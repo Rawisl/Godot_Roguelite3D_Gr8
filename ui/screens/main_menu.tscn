@@ -18,6 +18,50 @@ corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_update_normal"]
+content_margin_left = 29.0
+content_margin_top = 15.0
+content_margin_right = 29.0
+content_margin_bottom = 15.0
+bg_color = Color(0.1098, 0.1216, 0.149, 0.4)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.949, 0.9373, 0.902, 0.35)
+corner_radius_top_left = 13
+corner_radius_top_right = 13
+corner_radius_bottom_right = 13
+corner_radius_bottom_left = 13
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_update_hover"]
+content_margin_left = 29.0
+content_margin_top = 15.0
+content_margin_right = 29.0
+content_margin_bottom = 15.0
+bg_color = Color(0.1098, 0.1216, 0.149, 0.6)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.949, 0.9373, 0.902, 0.7)
+corner_radius_top_left = 13
+corner_radius_top_right = 13
+corner_radius_bottom_right = 13
+corner_radius_bottom_left = 13
+
+[sub_resource type="Gradient" id="Gradient_update_dot"]
+offsets = PackedFloat32Array(0.82, 0.92)
+colors = PackedColorArray(0.498, 0.6275, 0.3529, 1, 0.498, 0.6275, 0.3529, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_update_dot"]
+gradient = SubResource("Gradient_update_dot")
+width = 12
+height = 12
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
 [node name="MarginContainer" type="MarginContainer" unique_id=1116123521]
 texture_filter = 2
 anchors_preset = 15
@@ -220,3 +264,30 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.91764706, 0.8352941, 1)
 theme_override_font_sizes/font_size = 20
+
+[node name="TopRight" type="Control" parent="Safe"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="UpdateLog" type="Button" parent="Safe/TopRight"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -260.0
+offset_bottom = 66.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_colors/font_hover_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_colors/font_focus_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_colors/font_pressed_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_constants/h_separation = 13
+theme_override_font_sizes/font_size = 26
+theme_override_styles/normal = SubResource("StyleBoxFlat_update_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_update_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_update_hover")
+theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_update_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_update_hover")
+icon = SubResource("GradientTexture2D_update_dot")

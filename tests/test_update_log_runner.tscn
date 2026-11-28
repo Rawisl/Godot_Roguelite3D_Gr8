@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://bxe5e8uraoela"]
+
+[ext_resource type="Script" uid="uid://ds65uayxnsucx" path="res://tests/test_update_log_runner.gd" id="1_test"]
+
+[node name="TestUpdateLogRunner" type="Node" unique_id=12884900]
+script = ExtResource("1_test")

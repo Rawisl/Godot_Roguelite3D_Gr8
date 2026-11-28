@@ -1178,11 +1178,11 @@ Quy ước nhãn Nguồn: **CŨ** (không đổi), **CŨ-SỬA** (task cũ đổ
 ##### W11-NG5
 - Người: Ngọc
 - Tuần: 11 | Giờ ước tính: 4 | Nguồn: CŨ
-- Trạng thái: Đang làm
+- Trạng thái: Xong
 - Việc: Backend ổn định: kiểm tra giới hạn gói miễn phí, sao lưu dữ liệu, tài liệu API một trang, bản demo offline (ACCT-12)
 - Nghiệm thu: Tài liệu API đủ cho Khang và Mạnh tự gọi; tắt mạng vẫn chơi trọn vẹn
 - Cần xong trước: W10-NG6
-- Ghi chú W11: Rendered MainMenu-to-RunEnd runs passed with online disabled and with a configured but unreachable backend. Both profiles loaded correctly in a new process. Pending @Rawisl: replay the demo build with networking disconnected, check Database, Egress and Auth usage in dev and demo, create protected backups, and verify isolated restores against accounts, saves and leaderboard rows. Record the outcome for each project and keep backups in team-controlled storage.
+- Ghi chú W11: The API handoff is documented in `backend/README.md`. On 2026-11-28, dev and demo were healthy on the Free plan. Each reported 0.027 GB of database storage and zero egress. Dev reported 5 monthly active users and demo reported 0. Separate dumps were verified in isolated local restores. Dev matched the dump with 12 users, 12 identities, 12 profiles, 1 save and 8 leaderboard rows. Demo matched the dump with zero rows in those five tables. Neither restore had application rows without a matching user. The original dumps are stored outside the repository. Ngọc tested `EndlessWarDemo.exe` built from `db6c7cd` with networking disconnected. The game reached RunEnd through Abandon, prestige persisted after restarting offline and after reconnecting, and the purchased MetaShop level persisted after restart.
 
 ##### W11-NG6
 - Người: Ngọc
