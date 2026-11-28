@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="UpdateLogEntry" format=3 uid="uid://c7vbxtss1v6rq"]
+
+[ext_resource type="Script" path="res://common/update_log_item.gd" id="1_g0gg6"]
+[ext_resource type="Script" path="res://common/update_log_entry.gd" id="2_d4oku"]
+
+[sub_resource type="Resource" id="Resource_hbcbe"]
+script = ExtResource("1_g0gg6")
+text_key = &"update_log.v0_7.new.1"
+
+[sub_resource type="Resource" id="Resource_d8umj"]
+script = ExtResource("1_g0gg6")
+count = 4
+text_key = &"update_log.v0_7.new.2"
+
+[sub_resource type="Resource" id="Resource_1reit"]
+script = ExtResource("1_g0gg6")
+count = 3
+text_key = &"update_log.v0_7.new.3"
+
+[sub_resource type="Resource" id="Resource_kowrf"]
+script = ExtResource("1_g0gg6")
+text_key = &"update_log.v0_7.new.4"
+
+[sub_resource type="Resource" id="Resource_dpk8u"]
+script = ExtResource("1_g0gg6")
+text_key = &"update_log.v0_7.new.5"
+
+[resource]
+script = ExtResource("2_d4oku")
+version = "0.7"
+name_key = &"update_log.v0_7.name"
+date = "29/10/2026"
+new_features = Array[ExtResource("1_g0gg6")]([SubResource("Resource_hbcbe"), SubResource("Resource_d8umj"), SubResource("Resource_1reit"), SubResource("Resource_kowrf"), SubResource("Resource_dpk8u")])

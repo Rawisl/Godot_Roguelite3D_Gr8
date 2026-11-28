@@ -123,6 +123,8 @@ func _ready() -> void:
 	dialog.free()
 
 	# The menu opens it on the dialog layer, Esc closes it and focus returns to the button.
+	# The update log already opened this launch, so it does not take the dialog layer first.
+	UpdateLog.auto_opened_this_launch = true
 	var menu: Control = load("res://ui/screens/main_menu.tscn").instantiate()
 	add_child(menu)
 	await get_tree().process_frame

@@ -1,0 +1,129 @@
+[gd_resource type="Resource" script_class="UpdateLogEntry" format=3 uid="uid://bx3dck18a7kcl"]
+
+[ext_resource type="Script" path="res://common/update_log_item.gd" id="1_7i570"]
+[ext_resource type="Script" path="res://common/update_log_entry.gd" id="2_1d47n"]
+
+[sub_resource type="Resource" id="Resource_uyilt"]
+script = ExtResource("1_7i570")
+text_key = &"update_log.v0_8.bug.1"
+
+[sub_resource type="Resource" id="Resource_02aaw"]
+script = ExtResource("1_7i570")
+text_key = &"update_log.v0_8.bug.2"
+
+[sub_resource type="Resource" id="Resource_ird7l"]
+script = ExtResource("1_7i570")
+text_key = &"update_log.v0_8.bug.3"
+
+[sub_resource type="Resource" id="Resource_rryim"]
+script = ExtResource("1_7i570")
+text_key = &"update_log.v0_8.bug.4"
+
+[sub_resource type="Resource" id="Resource_5ehfa"]
+script = ExtResource("1_7i570")
+text_key = &"update_log.v0_8.bug.5"
+
+[sub_resource type="Resource" id="Resource_a4vxc"]
+script = ExtResource("1_7i570")
+text_key = &"update_log.v0_8.bug.6"
+
+[sub_resource type="Resource" id="Resource_uryro"]
+script = ExtResource("1_7i570")
+text_key = &"update_log.v0_8.gfx.1"
+
+[sub_resource type="Resource" id="Resource_tm5kx"]
+script = ExtResource("1_7i570")
+text_key = &"update_log.v0_8.gfx.2"
+
+[sub_resource type="Resource" id="Resource_nsggy"]
+script = ExtResource("1_7i570")
+text_key = &"update_log.v0_8.gfx.3"
+
+[sub_resource type="Resource" id="Resource_hq1m7"]
+script = ExtResource("1_7i570")
+text_key = &"update_log.v0_8.gfx.4"
+
+[sub_resource type="Resource" id="Resource_08qvc"]
+script = ExtResource("1_7i570")
+text_key = &"update_log.v0_8.gfx.5"
+
+[sub_resource type="Resource" id="Resource_3u6oe"]
+script = ExtResource("1_7i570")
+count = 1
+text_key = &"update_log.v0_8.new.1"
+sub_keys = Array[StringName]([&"update_log.v0_8.new.1.sub1"])
+
+[sub_resource type="Resource" id="Resource_awbwv"]
+script = ExtResource("1_7i570")
+count = 7
+text_key = &"update_log.v0_8.new.2"
+sub_keys = Array[StringName]([&"update_log.v0_8.new.2.sub1"])
+
+[sub_resource type="Resource" id="Resource_1fhx8"]
+script = ExtResource("1_7i570")
+count = 5
+text_key = &"update_log.v0_8.new.3"
+
+[sub_resource type="Resource" id="Resource_xwyrl"]
+script = ExtResource("1_7i570")
+count = 1
+text_key = &"update_log.v0_8.new.4"
+
+[sub_resource type="Resource" id="Resource_1jdk1"]
+script = ExtResource("1_7i570")
+count = 6
+text_key = &"update_log.v0_8.new.5"
+
+[sub_resource type="Resource" id="Resource_lhwgl"]
+script = ExtResource("1_7i570")
+text_key = &"update_log.v0_8.new.6"
+
+[sub_resource type="Resource" id="Resource_cueg0"]
+script = ExtResource("1_7i570")
+text_key = &"update_log.v0_8.new.7"
+
+[sub_resource type="Resource" id="Resource_ag3gi"]
+script = ExtResource("1_7i570")
+text_key = &"update_log.v0_8.new.8"
+
+[sub_resource type="Resource" id="Resource_q2s1t"]
+script = ExtResource("1_7i570")
+text_key = &"update_log.v0_8.new.9"
+
+[sub_resource type="Resource" id="Resource_o4itt"]
+script = ExtResource("1_7i570")
+text_key = &"update_log.v0_8.new.10"
+
+[sub_resource type="Resource" id="Resource_8pia6"]
+script = ExtResource("1_7i570")
+text_key = &"update_log.v0_8.qol.1"
+
+[sub_resource type="Resource" id="Resource_7terq"]
+script = ExtResource("1_7i570")
+text_key = &"update_log.v0_8.qol.2"
+
+[sub_resource type="Resource" id="Resource_4vbmc"]
+script = ExtResource("1_7i570")
+text_key = &"update_log.v0_8.qol.3"
+
+[sub_resource type="Resource" id="Resource_0evnb"]
+script = ExtResource("1_7i570")
+text_key = &"update_log.v0_8.qol.4"
+
+[sub_resource type="Resource" id="Resource_b70os"]
+script = ExtResource("1_7i570")
+text_key = &"update_log.v0_8.qol.5"
+
+[sub_resource type="Resource" id="Resource_yblyt"]
+script = ExtResource("1_7i570")
+text_key = &"update_log.v0_8.qol.6"
+
+[resource]
+script = ExtResource("2_1d47n")
+version = "0.8"
+name_key = &"update_log.v0_8.name"
+date = "28/11/2026"
+new_features = Array[ExtResource("1_7i570")]([SubResource("Resource_3u6oe"), SubResource("Resource_awbwv"), SubResource("Resource_1fhx8"), SubResource("Resource_xwyrl"), SubResource("Resource_1jdk1"), SubResource("Resource_lhwgl"), SubResource("Resource_cueg0"), SubResource("Resource_ag3gi"), SubResource("Resource_q2s1t"), SubResource("Resource_o4itt")])
+qol = Array[ExtResource("1_7i570")]([SubResource("Resource_8pia6"), SubResource("Resource_7terq"), SubResource("Resource_4vbmc"), SubResource("Resource_0evnb"), SubResource("Resource_b70os"), SubResource("Resource_yblyt")])
+bug_fixes = Array[ExtResource("1_7i570")]([SubResource("Resource_uyilt"), SubResource("Resource_02aaw"), SubResource("Resource_ird7l"), SubResource("Resource_rryim"), SubResource("Resource_5ehfa"), SubResource("Resource_a4vxc")])
+graphics = Array[ExtResource("1_7i570")]([SubResource("Resource_uryro"), SubResource("Resource_tm5kx"), SubResource("Resource_nsggy"), SubResource("Resource_hq1m7"), SubResource("Resource_08qvc")])
