@@ -320,6 +320,8 @@ weapon.effect.rampage,Cuồng hóa
 weapon.effect.swift,Thần tốc
 hud.xp.level,Cấp {level}
 hud.xp.percent,{value}%
+hud.xp.max,MAX
+hud.xp.cap_tip,Đã đạt cấp tối đa của lượt chơi này
 hud.xp.pending,+{count} lượt chọn
 hud.xp.tip,"XP {xp}/{max}
 Từ chỉ huy (đặc): {commander}
@@ -364,6 +366,7 @@ menu.leaderboard,Bảng xếp hạng
 settings.tab.account,Tài khoản
 shop.balance,Danh vọng: {value}
 shop.level,Cấp {level}/{max}
+shop.upgrade_count,Lượt nâng {level}
 shop.now,Hiện tại: {effect}
 shop.next,Cấp kế: {effect}
 shop.cost_short,"Giá {cost} danh vọng, thiếu {value}"
@@ -378,6 +381,8 @@ shop.gold_pct.name,Tay buôn giỏi
 shop.gold_pct.effect,+{value}% vàng từ quân và boss
 shop.cmd_hp.name,Thể chất chỉ huy
 shop.cmd_hp.effect,+{value} máu tối đa của chỉ huy
+shop.cmd_level_cap.name,Trần cấp chỉ huy
+shop.cmd_level_cap.effect,Chỉ huy có thể lên đến cấp {value}
 shop.emg_repair.name,Sửa chữa hiệu quả
 shop.emg_repair.effect,Mỗi lượt sửa khẩn cấp hồi {value}% máu Thành
 shop.emg_repair.note,"Chỉ tăng lượng hồi. Vẫn tối đa 3 lượt mỗi run, hồi chiêu không đổi."

@@ -155,6 +155,7 @@ signal hazard_leave_requested  # UI (Leave button) -> Wave: leave the room now
 #------------------------------------------------------#
 
 #-----------------------Progression-----------------------#
+## A zero to_next means the run's level cap has been reached.
 signal xp_changed(xp: float, level: int, to_next: float, pending_picks: int)
 signal xp_gained(amount: float, from_commander: bool)  # XpTracker -> HUD XP bar: one kill's XP and whether the commander hit it, sent before xp_changed
 signal level_up(new_level: int, pending_picks: int)

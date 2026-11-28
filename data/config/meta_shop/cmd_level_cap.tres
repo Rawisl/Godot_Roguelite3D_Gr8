@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ShopItem" format=3 uid="uid://drr0hhie5k348"]
+
+[ext_resource type="Script" uid="uid://dcnqvv477i1m0" path="res://common/shop_item.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"CMD_LEVEL_CAP"
+name_key = &"shop.cmd_level_cap.name"
+effect_key = &"shop.cmd_level_cap.effect"
+repeatable = true
+first_cost = 80
+cost_step = 40
+effect_base = 30.0
+effect_step = 1.0

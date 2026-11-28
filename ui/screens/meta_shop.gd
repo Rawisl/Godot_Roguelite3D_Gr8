@@ -1,5 +1,5 @@
 extends MarginContainer
-## Meta shop: the prestige balance and the four permanent upgrades. Levels and the balance are
+## Meta shop: the prestige balance and permanent upgrades. Levels and the balance are
 ## read from the save; buying is left to the shop service, which checks the balance, raises the
 ## level and saves in one step. One purchase at a time: every Buy button waits for the answer.
 

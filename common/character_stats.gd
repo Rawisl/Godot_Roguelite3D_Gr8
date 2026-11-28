@@ -1,6 +1,8 @@
 class_name CharacterStats
 extends Resource
 
+const MAX_INT := 9223372036854775807
+
 ## Commander stats. Starting values, tune in the .tres file during playtests.
 ## READ-ONLY at runtime: never assign to these fields. Meta bonuses (e.g. CMD_HP) are applied once in RunLoading and stored in RunState
 ## Do not enter percentages such as 60 or 80.
@@ -64,8 +66,26 @@ extends Resource
 ## XP needed for the first level, and how much more each next level needs.
 @export var xp_base: int = 5
 @export var xp_step: int = 4
+@export var hp_growth_target_level: int = 1
+@export var hp_growth_target: int = 0
+@export var hp_growth_after_target: int = 0
+@export var hp_growth_round_to: int = 1
+@export var damage_growth_per_level: float = 0.0
 
 
 ## XP needed to go from level - 1 to level.
 func get_xp_to_level(level: int) -> int:
-	return xp_base + xp_step * (maxi(1, level) - 1)
+	@warning_ignore("integer_division")
+	var largest_step := (MAX_INT - xp_base) / maxi(1, xp_step)
+	return xp_base + xp_step * mini(maxi(1, level) - 1, largest_step)
+
+
+func get_level_hp_bonus(level: int) -> int:
+	if level <= 0 or commander_max_hp <= 0 or hp_growth_target <= 0:
+		return 0
+	var target_level := maxi(1, hp_growth_target_level)
+	var raw_hp := float(commander_max_hp) * pow(
+		float(hp_growth_target) / commander_max_hp, float(mini(level, target_level)) / target_level)
+	raw_hp += float(hp_growth_after_target) * maxi(0, level - target_level)
+	var round_to := maxi(1, hp_growth_round_to)
+	return roundi(raw_hp / round_to) * round_to - commander_max_hp

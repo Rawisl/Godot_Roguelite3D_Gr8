@@ -25,7 +25,10 @@ func show_item(item: ShopItem, level: int, balance: int, busy: bool) -> void:
 	var max_level := item.get_max_level()
 	var cost := item.get_next_cost(level)
 	_name.text = tr(item.name_key)
-	_level.text = UiFormat.tr_fmt(&"shop.level", {"level": level, "max": max_level})
+	if item.repeatable:
+		_level.text = UiFormat.tr_fmt(&"shop.upgrade_count", {"level": level})
+	else:
+		_level.text = UiFormat.tr_fmt(&"shop.level", {"level": level, "max": max_level})
 	_effect.text = UiFormat.tr_fmt(&"shop.now", {"effect": _effect_text(item, level)})
 	_note.visible = item.note_key != &""
 	_note.text = tr(item.note_key) if _note.visible else ""
@@ -35,6 +38,7 @@ func show_item(item: ShopItem, level: int, balance: int, busy: bool) -> void:
 		_cost.text = ""
 		_buy.text = tr(&"shop.max")
 		_buy.disabled = true
+		_buy.tooltip_text = ""
 		return
 	_next.visible = true
 	_next.text = UiFormat.tr_fmt(&"shop.next", {"effect": _effect_text(item, level + 1)})
@@ -51,4 +55,6 @@ func show_item(item: ShopItem, level: int, balance: int, busy: bool) -> void:
 		_buy.tooltip_text = ""
 
 func _effect_text(item: ShopItem, level: int) -> String:
-	return UiFormat.tr_fmt(item.effect_key, {"value": UiFormat.num(item.get_effect(level))})
+	var effect := item.get_effect(level)
+	var value := String.num(effect, 0) if absf(effect) >= float(ShopItem.MAX_INT) else UiFormat.num(effect)
+	return UiFormat.tr_fmt(item.effect_key, {"value": value})

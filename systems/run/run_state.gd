@@ -55,6 +55,7 @@ var heal_hold: float = 0.0
 
 # --- Skill & XP ---
 var xp: float = 0.0
+var commander_level_cap: int = 0
 var commander_level: int = 0
 var pending_picks: int = 0
 var active_slots: Array = []
@@ -113,6 +114,7 @@ func _ready() -> void:
 	EventBus.emergency_repair_state_changed.connect(_on_emergency_repair_state_changed)
 	EventBus.mode_changed.connect(_on_commander_mode_changed)
 	EventBus.run_started.connect(_on_run_started)
+	EventBus.xp_changed.connect(_on_xp_changed)
 	_start_main_scene_run.call_deferred()
 
 
@@ -163,6 +165,8 @@ func _exit_tree() -> void:
 		EventBus.mode_changed.disconnect(_on_commander_mode_changed)
 	if EventBus.run_started.is_connected(_on_run_started):
 		EventBus.run_started.disconnect(_on_run_started)
+	if EventBus.xp_changed.is_connected(_on_xp_changed):
+		EventBus.xp_changed.disconnect(_on_xp_changed)
 
 
 func _process(delta: float) -> void:
@@ -174,6 +178,7 @@ func init_from_config(config: RunConfig) -> void:
 	if config == null:
 		return
 	_config = config
+	commander_level_cap = config.commander_level_cap
 	wave_index = config.start_wave
 	start_wave = config.start_wave
 	start_mult = config.start_mult
@@ -409,9 +414,18 @@ func _on_commander_mode_changed(mode: StringName) -> void:
 	commander_mode = mode
 
 
+func _on_xp_changed(current_xp: float, level: int, _to_next: float, picks: int) -> void:
+	xp = current_xp
+	commander_level = level
+	pending_picks = picks
+
+
 ## Mithril does not carry over between runs.
 func _on_run_started() -> void:
 	_run_started = true
+	xp = 0.0
+	commander_level = 0
+	pending_picks = 0
 	var previous := mithril
 	mithril = 0
 	if previous != 0:

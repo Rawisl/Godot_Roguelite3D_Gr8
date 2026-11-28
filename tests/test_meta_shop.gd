@@ -60,7 +60,7 @@ func _set_level(id: String, level: int) -> void:
 	_shop.refresh()
 
 func _reset_levels() -> void:
-	for id in ["FORT_HP", "GOLD_PCT", "CMD_HP", "EMG_REPAIR"]:
+	for id in ["FORT_HP", "GOLD_PCT", "CMD_HP", "EMG_REPAIR", "CMD_LEVEL_CAP"]:
 		SaveManager.get_section(&"meta")["levels"][id] = 0
 	_shop.refresh()
 
@@ -84,7 +84,18 @@ func _run_checks() -> void:
 	_reset_levels()
 	_set_prestige(100)
 	var rows := _shop.get_node("%Rows").get_children()
-	_check(rows.size() == 4 and rows.all(func(r: Control) -> bool: return r.visible), "the shop shows exactly the four items")
+	_check(rows.size() == 5 and rows.all(func(r: Control) -> bool: return r.visible), "the shop shows all five items")
+	_check((_row(4).get_node("%EffectLabel") as Label).text.contains("30")
+		and (_row(4).get_node("%NextLabel") as Label).text.contains("31"), "the repeatable row shows current and next cap")
+	_set_level("CMD_LEVEL_CAP", 2)
+	_check((_row(4).get_node("%LevelLabel") as Label).text == UiFormat.tr_fmt(&"shop.upgrade_count", {"level": 2})
+		and (_row(4).get_node("%EffectLabel") as Label).text.contains("32"), "a purchased rank updates both labels")
+	_check(_buy_button(4).disabled and (_row(4).get_node("%CostLabel") as Label).text
+		== UiFormat.tr_fmt(&"shop.cost_short", {"cost": 160, "value": 60}), "repeatable row shows the prestige shortfall")
+	_set_level("CMD_LEVEL_CAP", ShopItem.MAX_INT)
+	_check(_buy_button(4).disabled and _buy_button(4).text == tr(&"shop.max")
+		and not (_row(4).get_node("%NextLabel") as Label).visible, "an unrepresentable repeatable purchase clears the next effect")
+	_set_level("CMD_LEVEL_CAP", 0)
 	_check((_shop.get_node("%Balance") as Label).text.contains("100"), "the balance shows")
 	_check(not _buy_button(0).disabled and _buy_button(0).text == tr(&"shop.buy"), "100 prestige: the first level of Fortress HP can be bought")
 	_check((_row(0).get_node("%CostLabel") as Label).text.contains("60"), "the cost line gives the balance left after buying")
@@ -111,6 +122,15 @@ func _run_checks() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_check((_shop.get_node("%ErrorLabel") as Label).visible and _shop.get_balance() == 60, "a failed purchase shows the error and keeps the balance")
+	var scroll := _shop.get_node("%RowsScroll") as ScrollContainer
+	var error := _shop.get_node("%ErrorLabel") as Label
+	await get_tree().process_frame
+	var viewport := _shop.get_viewport_rect()
+	_check(_shop.get_combined_minimum_size().y <= 1080.0 and viewport.encloses(error.get_global_rect())
+		and viewport.encloses(scroll.get_global_rect()), "the shop and its error fit inside the viewport")
+	scroll.ensure_control_visible(_buy_button(4))
+	await get_tree().process_frame
+	_check(scroll.get_global_rect().encloses(_buy_button(4).get_global_rect()), "the fifth Buy button is reachable by scrolling")
 	_fake.purchase_ok = true
 	_set_prestige(100)
 	_buy_button(0).pressed.emit()
@@ -118,6 +138,8 @@ func _run_checks() -> void:
 	await get_tree().process_frame
 	_check(not (_shop.get_node("%ErrorLabel") as Label).visible and _shop.get_level(&"FORT_HP") == 2, "the next good purchase clears the error")
 	print("test_meta_shop: %d passed, %d failed" % [_passed, _failed])
+	if DisplayServer.get_name() == "headless":
+		get_tree().quit(0 if _failed == 0 else 1)
 
 func _check(ok: bool, label: String) -> void:
 	if ok:
