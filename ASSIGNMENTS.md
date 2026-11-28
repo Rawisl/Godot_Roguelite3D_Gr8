@@ -1160,11 +1160,11 @@ Quy ước nhãn Nguồn: **CŨ** (không đổi), **CŨ-SỬA** (task cũ đổ
 ##### W11-NG2
 - Người: Ngọc
 - Tuần: 11 | Giờ ước tính: 3 | Nguồn: CŨ-SỬA
-- Trạng thái: Đang làm
+- Trạng thái: Xong
 - Việc: Kiểm thử time scale toàn hệ thống x1/x2/x3 (gồm Hazard Trial và hiệu ứng vũ khí)
 - Nghiệm thu: Skill, projectile, boss clock, Cuồng nộ, hiệu ứng vũ khí đúng ở x1/x2/x3
 - Cần xong trước: W10-NG3
-- Ghi chú W11: TimeManager 23/23, Boss Timer 45/45, Active Skills 93/93 and Hazard Commander 70/70 passed on the gameplay branch based on `eb3cd6b`. The runners exercise Chain Lightning and Whirlwind cooldowns in Hazard, the boss countdown and enrage through engine physics frames at x1, x2 and x3. Pending @Rawisl: play the combat and Hazard flows at each speed with the new room camera and verify projectile impact and skill effects from player input.
+- Ghi chú W11: Ngọc completed the manual Combat and Hazard Trial playtest at x1, x2 and x3, covering projectile impacts, skill effects, the boss countdown, Enrage and weapon effects. On `db6c7cd`, TimeManager passed 23/23, Boss Timer 45/45, Active Skills 93/93 and Hazard Commander 70/70.
 
 ##### W11-NG3
 - Người: Ngọc
@@ -1196,13 +1196,13 @@ Quy ước nhãn Nguồn: **CŨ** (không đổi), **CŨ-SỬA** (task cũ đổ
 ##### W11-NG7
 - Người: Ngọc
 - Tuần: 11 | Giờ ước tính: 8 | Nguồn: MỚI
-- Trạng thái: Đang làm
+- Trạng thái: Xong
 - Việc: Hiệu ứng vũ khí: Frost (Slow 20%/3 s), Burn (tổng 50% dmg gốc/5 s), Chain Lightning (3 mục tiêu, 20%, bán kính 2 m, chain_cd 5 s dùng chung); kích hoạt cả với tick Firebomb và skill chủ động; sát thương hiệu ứng mang damage_type của đòn, tính hit_by_commander, không tự kích hoạt lại
 - Nghiệm thu: WP3, WP4, WP5, WP8 đạt; Frost làm chậm Bulwark pha 1; hiệu ứng bị trần 10% trong Hazard Trial (HZ3)
 - Tệp liên quan: entities/commander/commander.gd, systems/skill/skill_runner.gd, systems/skill/whirlwind_skill.gd
 - ID SRS: WPN-04..08
 - Cần xong trước: W9-NG5, W10-NG9, W10-NG10
-- Ghi chú W11: The runners cover weapon procs inside and outside Hazard, Chain target order, room isolation and cooldown restoration after swapping weapons. Pending @Rawisl: record gameplay results for WP3–WP5, WP8 and HZ3 using the merged room camera. @kimvux owns W11-KM8 icon and VFX acceptance. If that change touches proc timing or damage, recheck the affected cases in the asset PR.
+- Ghi chú W11: Ngọc completed the manual Frost, Burn and Chain Lightning playtest in Combat and Hazard Trial. WP3–WP5, WP8 and HZ3 were accepted after the playtest and automated checks. On `db6c7cd`, Hazard Commander passed 70/70, Status Effects 41/41 and Weapon FX 25/25. The runners cover proc damage and commander credit, resistance, chain targeting and cooldown, and the 10% damage cap in Hazard Trial. Kim owns icon and VFX acceptance in W11-KM8.
 
 ##### W11-NG8
 - Người: Ngọc
