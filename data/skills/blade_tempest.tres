@@ -2,7 +2,7 @@
 ; Hand-written prototype for tuning feel. Not generated from balance/balance.xlsx yet.
 
 [ext_resource type="Script" path="res://common/skill_data.gd" id="1_skill"]
-[ext_resource type="Texture2D" path="res://art/icons/skills/whirlwind_icon.png" id="2_icon"]
+[ext_resource type="Texture2D" uid="uid://ctu247tkk1tss" path="res://art/icons/skills/blade_tempest_icon.png" id="2_icon"]
 
 [resource]
 script = ExtResource("1_skill")
