@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="UpdateLogEntry" format=3 uid="uid://d051s2uf0hxk1"]
+
+[ext_resource type="Script" path="res://common/update_log_item.gd" id="1_qc4ml"]
+[ext_resource type="Script" path="res://common/update_log_entry.gd" id="2_xu4ar"]
+
+[sub_resource type="Resource" id="Resource_i16ek"]
+script = ExtResource("1_qc4ml")
+text_key = &"update_log.v1_0.bug.1"
+
+[sub_resource type="Resource" id="Resource_gtyye"]
+script = ExtResource("1_qc4ml")
+text_key = &"update_log.v1_0.new.1"
+
+[sub_resource type="Resource" id="Resource_fgr8y"]
+script = ExtResource("1_qc4ml")
+count = 4
+text_key = &"update_log.v1_0.new.2"
+
+[sub_resource type="Resource" id="Resource_lp8ak"]
+script = ExtResource("1_qc4ml")
+text_key = &"update_log.v1_0.new.3"
+
+[sub_resource type="Resource" id="Resource_jujah"]
+script = ExtResource("1_qc4ml")
+text_key = &"update_log.v1_0.qol.1"
+
+[resource]
+script = ExtResource("2_xu4ar")
+version = "1.0"
+name_key = &"update_log.v1_0.name"
+date = "31/10/2026"
+new_features = Array[ExtResource("1_qc4ml")]([SubResource("Resource_gtyye"), SubResource("Resource_fgr8y"), SubResource("Resource_lp8ak")])
+qol = Array[ExtResource("1_qc4ml")]([SubResource("Resource_jujah")])
+bug_fixes = Array[ExtResource("1_qc4ml")]([SubResource("Resource_i16ek")])

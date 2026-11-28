@@ -1,0 +1,73 @@
+[gd_resource type="Resource" script_class="UpdateLogEntry" format=3 uid="uid://b3q2fxm41vikx"]
+
+[ext_resource type="Script" path="res://common/update_log_item.gd" id="1_kvpwd"]
+[ext_resource type="Script" path="res://common/update_log_entry.gd" id="2_sggsm"]
+
+[sub_resource type="Resource" id="Resource_l6655"]
+script = ExtResource("1_kvpwd")
+text_key = &"update_log.v1_2.bug.1"
+
+[sub_resource type="Resource" id="Resource_vitwe"]
+script = ExtResource("1_kvpwd")
+text_key = &"update_log.v1_2.bug.2"
+
+[sub_resource type="Resource" id="Resource_t61mq"]
+script = ExtResource("1_kvpwd")
+text_key = &"update_log.v1_2.bug.3"
+
+[sub_resource type="Resource" id="Resource_4yv8i"]
+script = ExtResource("1_kvpwd")
+text_key = &"update_log.v1_2.gfx.1"
+
+[sub_resource type="Resource" id="Resource_6iirh"]
+script = ExtResource("1_kvpwd")
+text_key = &"update_log.v1_2.gfx.2"
+
+[sub_resource type="Resource" id="Resource_iphri"]
+script = ExtResource("1_kvpwd")
+text_key = &"update_log.v1_2.gfx.3"
+
+[sub_resource type="Resource" id="Resource_svx8c"]
+script = ExtResource("1_kvpwd")
+count = 2
+text_key = &"update_log.v1_2.new.1"
+sub_keys = Array[StringName]([&"update_log.v1_2.new.1.sub1"])
+
+[sub_resource type="Resource" id="Resource_hjp3e"]
+script = ExtResource("1_kvpwd")
+count = 8
+text_key = &"update_log.v1_2.new.2"
+sub_keys = Array[StringName]([&"update_log.v1_2.new.2.sub1", &"update_log.v1_2.new.2.sub2"])
+
+[sub_resource type="Resource" id="Resource_v145r"]
+script = ExtResource("1_kvpwd")
+count = 6
+text_key = &"update_log.v1_2.new.3"
+
+[sub_resource type="Resource" id="Resource_civ03"]
+script = ExtResource("1_kvpwd")
+count = 1
+text_key = &"update_log.v1_2.new.4"
+
+[sub_resource type="Resource" id="Resource_vqjid"]
+script = ExtResource("1_kvpwd")
+text_key = &"update_log.v1_2.qol.1"
+sub_keys = Array[StringName]([&"update_log.v1_2.qol.1.sub1", &"update_log.v1_2.qol.1.sub2"])
+
+[sub_resource type="Resource" id="Resource_pnni1"]
+script = ExtResource("1_kvpwd")
+text_key = &"update_log.v1_2.qol.2"
+
+[sub_resource type="Resource" id="Resource_fn18q"]
+script = ExtResource("1_kvpwd")
+text_key = &"update_log.v1_2.qol.3"
+
+[resource]
+script = ExtResource("2_sggsm")
+version = "1.2"
+name_key = &"update_log.v1_2.name"
+date = "28/11/2026"
+new_features = Array[ExtResource("1_kvpwd")]([SubResource("Resource_svx8c"), SubResource("Resource_hjp3e"), SubResource("Resource_v145r"), SubResource("Resource_civ03")])
+qol = Array[ExtResource("1_kvpwd")]([SubResource("Resource_vqjid"), SubResource("Resource_pnni1"), SubResource("Resource_fn18q")])
+bug_fixes = Array[ExtResource("1_kvpwd")]([SubResource("Resource_l6655"), SubResource("Resource_vitwe"), SubResource("Resource_t61mq")])
+graphics = Array[ExtResource("1_kvpwd")]([SubResource("Resource_4yv8i"), SubResource("Resource_6iirh"), SubResource("Resource_iphri")])
