@@ -55,7 +55,7 @@ const DEFAULT_DATA := {
 		"waves_cleared": 0,
 		"prestige_pending": 0,
 	},
-	"flags": {"tutorial_done": false},
+	"flags": {"tutorial_done": false, "update_log_skipped": ""},
 }
 
 ## Copy the current data came from: &"MAIN", &"TEMP", &"BACKUP" or SOURCE_DEFAULTS.
@@ -268,6 +268,18 @@ func mark_tutorial_done() -> Error:
 	var error := save()
 	EventBus.tutorial_completed.emit()
 	return error
+
+## Version the player ticked "do not show again" for in the update log. Empty = not skipped.
+func get_update_log_skipped() -> String:
+	return String(get_section(FLAGS).get("update_log_skipped", ""))
+
+## Empty clears the tick. Writes only when the value changes.
+func set_update_log_skipped(version: String) -> Error:
+	var flags := get_section(FLAGS)
+	if flags.get("update_log_skipped", "") == version:
+		return OK
+	flags["update_log_skipped"] = version
+	return save()
 
 ## Asks for a save without blocking: requests made in the same frame become one write of the latest data.
 func request_save() -> void:
