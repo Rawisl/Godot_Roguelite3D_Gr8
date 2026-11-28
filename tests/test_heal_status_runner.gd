@@ -28,6 +28,7 @@ func _ready() -> void:
 	await _test_hold_and_rate()
 	await _test_flash_priority()
 	await _test_station_lifecycle()
+	await _test_destroyed_or_drained_alert()
 	await _test_station_identity()
 	await _test_late_listener_and_reset()
 	await _test_translation_refresh()
@@ -251,6 +252,46 @@ func _test_station_lifecycle() -> void:
 	await _settle()
 	_expect_counts(0, 0)
 	_check(not _hud.visible, "clearing the last station hides HUD")
+
+
+## A station destroyed while it heals shows its own line and no drained toast; a drained one still toasts.
+func _test_destroyed_or_drained_alert() -> void:
+	var alerts: Array[StringName] = []
+	var record := func(_tier: int, key: StringName, _params: Dictionary) -> void:
+		alerts.append(key)
+	EventBus.alert_requested.connect(record)
+	_setup(true)
+	await _settle()
+	Input.action_press(&"heal_channel")
+	_advance(1.2)
+	await _settle()
+	_check(_channel.phase == HealChannel.HEALING, "healing before the station is destroyed")
+	_station().take_damage(DamageInfo.new(100000, Enums.DamageType.SLASH))
+	_advance(0.05)
+	await _settle()
+	_check(_slots[0].state == Enums.SlotState.RUINED, "enemy damage ruins the source station")
+	_expect(&"hud.heal.destroyed")
+	_check(not alerts.has(&"alert.heal_drained") and not alerts.has(&"alert.heal_drained_plain"),
+		"a destroyed station sends no drained toast")
+	Input.action_press(&"move_right")
+	_advance(0.05)
+	await _settle()
+	_expect(&"hud.heal.destroyed")
+	Input.action_release(&"move_right")
+	_release()
+
+	alerts.clear()
+	_setup(true)
+	_station().drain(_station().hp - 1.0)
+	await _settle()
+	Input.action_press(&"heal_channel")
+	_advance(1.2)
+	await _settle()
+	_expect(&"hud.heal.depleted")
+	_check(alerts.has(&"alert.heal_drained") or alerts.has(&"alert.heal_drained_plain"),
+		"a drained station still sends its toast")
+	_release()
+	EventBus.alert_requested.disconnect(record)
 
 
 func _test_station_identity() -> void:

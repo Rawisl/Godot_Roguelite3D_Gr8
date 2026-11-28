@@ -36,7 +36,7 @@ signal stuck_event_logged(tier: int, enemy_type: StringName, position: Vector3, 
 #-----------------------Commander-----------------------#
 signal commander_died
 signal commander_hp_changed(hp: int, max_hp: int)
-signal heal_state_changed(state: StringName, source_slot: StringName, hold_progress: float)  # IDLE | HOLD | HEALING | CANCELLED | DEPLETED, progress 0..1 and sent at most 10 times a second while holding
+signal heal_state_changed(state: StringName, source_slot: StringName, hold_progress: float)  # IDLE | HOLD | HEALING | CANCELLED | DEPLETED | DESTROYED, progress 0..1 and sent at most 10 times a second while holding
 ## HealStatusReporter -> heal HUD: state and first block reason (empty when ready),
 ## hold_progress 0..1, hold_remaining in game seconds (full duration while idle, zero while healing),
 ## heal_rate in HP/game second, alive_stations with stock and total_stations including rubble.

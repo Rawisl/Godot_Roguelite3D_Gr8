@@ -102,6 +102,7 @@ hud.heal.hold,Giữ E ({seconds} s)
 hud.heal.healing,Đang hồi (+{rate} HP/s)
 hud.heal.release,Nhả E rồi giữ lại
 hud.heal.depleted,Trạm đã cạn
+hud.heal.destroyed,Trạm bị phá
 hud.heal.full_hp,Đã đầy máu
 hud.heal.combat_only,Chỉ dùng khi chiến đấu
 hud.heal.frontline_only,Chỉ dùng khi chỉ huy ở tiền tuyến

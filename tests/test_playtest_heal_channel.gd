@@ -210,8 +210,9 @@ func _hurt(knockback_force := 0.0) -> void:
 func _drain_source() -> void:
 	var channel := _commander.get_node("HealChannel") as HealChannel
 	var source := channel.get_source() as HealStation
+	# Leaves half an HP so the channel's own drain empties it; a store emptied from outside reads as destroyed.
 	if source != null:
-		source.drain(source.hp)
+		source.drain(maxf(source.hp - 0.5, 0.0))
 
 
 func _toggle_pause() -> void:

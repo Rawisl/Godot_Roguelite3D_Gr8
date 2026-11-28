@@ -324,6 +324,8 @@ func _run_ducking() -> void:
 	_check("a drained station plays its cue over a full pool", _am.playing_count(&"heal_station_drained") == 1)
 	EventBus.heal_state_changed.emit(&"CANCELLED", &"slot_1", 0.0)
 	_check("cancelling plays no drained cue", _am.playing_count(&"heal_station_drained") == 1)
+	EventBus.heal_state_changed.emit(&"DESTROYED", &"slot_1", 0.0)
+	_check("a destroyed station plays no drained cue", _am.playing_count(&"heal_station_drained") == 1)
 
 	# Game cues, one sound each.
 	_new_manager()
