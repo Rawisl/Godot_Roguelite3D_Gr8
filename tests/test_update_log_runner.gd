@@ -76,13 +76,13 @@ func _check_dialog() -> void:
 	_check("the banner names the newest version", (dialog.get_node("%Banner") as Label).text.begins_with("UPDATE V1.0 - "))
 
 	var counted := _entry("1.4")
-	var subs: Array[StringName] = [&"update_log.v1_2.new.1.sub1"]
-	counted.new_features = [_item(2, &"update_log.v1_2.new.1", subs)]
+	var subs: Array[StringName] = [&"update_log.v0_8.new.1.sub1"]
+	counted.new_features = [_item(2, &"update_log.v0_8.new.1", subs)]
 	dialog.show_entries([counted])
 	var rows := _rows_text(dialog)
-	_check("a count is drawn bold before the text", rows.contains("[b]") and rows.contains("2[/color][/b] " + tr(&"update_log.v1_2.new.1")))
+	_check("a count is drawn bold before the text", rows.contains("[b]") and rows.contains("2[/color][/b] " + tr(&"update_log.v0_8.new.1")))
 	_check("a main line starts with -", rows.contains("- [b]"))
-	_check("a sub line starts with +", rows.contains("+ " + tr(&"update_log.v1_2.new.1.sub1")))
+	_check("a sub line starts with +", rows.contains("+ " + tr(&"update_log.v0_8.new.1.sub1")))
 	_check("section titles show without a dash", _section_titles(dialog) == [tr(&"update_log.section.new"), tr(&"update_log.section.qol"), tr(&"update_log.section.bug"), tr(&"update_log.section.gfx")])
 	_check("the scroll bar is hidden",
 		(dialog.get_node("%Scroll") as ScrollContainer).vertical_scroll_mode == ScrollContainer.SCROLL_MODE_SHOW_NEVER)
@@ -257,7 +257,11 @@ func _check_entries() -> void:
 	_check("empty sections are left out, order kept",
 		partial.sections().map(func(s: Dictionary) -> StringName: return s.id) == [&"new", &"bug"])
 	var shipped := UpdateLogEntry.load_latest()
-	_check("shipped entries load newest first", not shipped.is_empty() and shipped[0].version == "1.2")
+	_check("shipped entries load newest first", not shipped.is_empty() and shipped[0].version == "0.8")
+	_check("two versions ship: 0.8 Demo and 0.7 Prototype", shipped.size() == 2 and shipped[1].version == "0.7"
+		and tr(shipped[0].name_key) == "Demo" and tr(shipped[1].name_key) == "Prototype")
+	_check("0.7 only has New Feature", shipped.size() == 2 and shipped[1].sections().map(func(s: Dictionary) -> StringName: return s.id) == [&"new"])
+	_check("0.8 has all four sections", not shipped.is_empty() and shipped[0].sections().size() == 4)
 	_check("a missing folder gives no entries", UpdateLogEntry.load_latest("res://no_such_dir/").is_empty())
 	var keys_ok := true
 	for entry in shipped:
@@ -290,12 +294,12 @@ func _item(count: int, text_key: StringName, sub_keys: Array[StringName] = []) -
 func _entry(version: String) -> UpdateLogEntry:
 	var entry := UpdateLogEntry.new()
 	entry.version = version
-	entry.name_key = &"update_log.v1_2.name"
+	entry.name_key = &"update_log.v0_8.name"
 	entry.date = "28/11/2026"
-	entry.new_features = [_item(0, &"update_log.v1_2.new.3")]
-	entry.qol = [_item(0, &"update_log.v1_2.qol.2")]
-	entry.bug_fixes = [_item(0, &"update_log.v1_2.bug.1")]
-	entry.graphics = [_item(0, &"update_log.v1_2.gfx.1")]
+	entry.new_features = [_item(0, &"update_log.v0_8.new.3")]
+	entry.qol = [_item(0, &"update_log.v0_8.qol.2")]
+	entry.bug_fixes = [_item(0, &"update_log.v0_8.bug.1")]
+	entry.graphics = [_item(0, &"update_log.v0_8.gfx.1")]
 	return entry
 
 
