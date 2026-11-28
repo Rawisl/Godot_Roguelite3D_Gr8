@@ -1218,24 +1218,24 @@ Quy ước nhãn Nguồn: **CŨ** (không đổi), **CŨ-SỬA** (task cũ đổ
 ##### W11-NG9
 - Người: Ngọc
 - Tuần: 11 | Giờ ước tính: 8 | Nguồn: MỚI
-- Trạng thái: Đang làm
+- Trạng thái: Xong
 - Việc: Thắng ở victory_wave và endless: victory_reached, run_result, thua đè thắng, thứ tự WAVE-13 (SUMMARY -> màn thắng -> REWARD_PICK -> PREP), lý do Pause VICTORY ở TimeManager, run_victory và victory_continue_requested, Abandon sau thắng là SURVIVED, scale từ wave 31
 - Nghiệm thu: VC1..VC5 đạt; không thêm uy tín hay danh vọng khi thắng
 - Tệp liên quan: systems/wave/wave_manager.gd (advance_from_summary ~637), autoload/time_manager.gd:18-20 (REASONS), autoload/game_state.gd
 - ID SRS: END-07..10, WAVE-13, TIME-11, EVB-44, EVB-46, SCL-06
 - Cần xong trước: W9-KT3, W10-KT2, W11-KH6
-- Ghi chú W11: Wave FSM 101/101, Run Lifecycle 49/49 and Run Flow Screens 32/32 passed on the victory and balance branch. Defeat takes precedence in both same-frame death orders. The runner exercises manual and timed SUMMARY, two pending picks, and victory at wave 10 with no picks. Pending @Ender-Via: in W11-KT9, set `victory_wave = 10` and verify the real spawner reads WaveScript through wave 10 and uses ScaleConfig from wave 11. Use distinguishable coefficients and record the tested commit, observed values, and VC4 result.
+- Ghi chú W11: Verified on `db6c7cd`. Wave FSM passed 109/109, Run Lifecycle 49/49 and Run Flow Screens 32/32. The runners cover both same-frame defeat orders, manual and timed SUMMARY, and victory with and without pending picks. VC4 passed with `victory_wave = 10`: the spawner applied the injected WaveScript HP, damage and speed multipliers (1.73, 1.84, 1.31) at wave 10 and the ScaleConfig multipliers (2.4, 1.8, 1.05) at wave 11.
 
 ##### W11-NG10
 - Người: Ngọc
 - Tuần: 11 | Giờ ước tính: 4 | Nguồn: MỚI
-- Trạng thái: Đang làm
+- Trạng thái: Xong
 - Việc: Runner BAL tests/test_balance_config_runner.tscn (BAL-05, BL3, BL4)
 - Nghiệm thu: Pass với bảng chuẩn; fail khi thiếu cấp 36 hoặc spawn_duration 12 s
 - Tệp liên quan: mới: tests/test_balance_config_runner.tscn
 - ID SRS: BAL-05, BL3, BL4
 - Cần xong trước: W10-NG8, W11-MH11
-- Ghi chú W11: The BAL runner passed 779 checks on current data and failed as expected when Arrow lacked level 36 or wave 1 had a 12-second spawn duration. Pending @kiezroth: in W11-MH11, regenerate resources from the final workbook, run the BAL runner for BL3, and record the commit and output. Pending @Ender-Via: in W11-KT9, verify the live spawner uses WaveScript at wave 30 and ScaleConfig at wave 31, including continuity of HP, damage and speed for BL4. Record the tested commit and gameplay results.
+- Ghi chú W11: Verified on `db6c7cd`. The generator reported 177 resources up to date and zero changes. BL3 passed 784/784 and rejected each isolated invalid case: Arrow missing level 36 and a 12-second spawn duration for wave 1. For BL4, the wave 30 workbook multipliers matched the ScaleConfig formula at wave 30. The spawner applied the actual WaveScript HP, damage and speed multipliers (7.264, 4.422, 1.145) at wave 30 and the ScaleConfig multipliers (7.6, 4.6, 1.15) at wave 31. A run with distinct scripted multipliers also confirmed the source switch.
 
 ##### W11-MH5
 - Người: Ngọc
