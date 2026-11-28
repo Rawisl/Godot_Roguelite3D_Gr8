@@ -87,6 +87,10 @@ func _ready() -> void:
 	test_cheat_grant_slots()
 	await test_cheat_grant_keeps_open_offer()
 	await test_cheat_grant_empties_pool()
+	await tc_merge_pick_flow()
+	await tc_merge_skip_keeps_recipe()
+	await tc_merge_anim_blocks_input()
+	await tc_merge_screen_closed_mid_effect()
 
 	print("=======================================================")
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -480,4 +484,166 @@ func test_cheat_grant_empties_pool() -> void:
 	assert_true(env.log.count("P") == picked_before and env.skips == 0, "tc_grant_empty: no reward_picked, no skip")
 	assert_true(env.service.state.picks_used == 0 and env.tracker.pending_picks == pending,
 		"tc_grant_empty: picks_used and pending picks unchanged")
+	_teardown(env)
+
+## Whirlwind and Sword Wave at max level in slots 2 and 1 (slot 0 empty), both ready to merge.
+func _grant_merge_ingredients(env: Env) -> void:
+	var sword_wave: SkillData = load("res://data/skills/sword_wave.tres")
+	var whirlwind: SkillData = load("res://data/skills/whirlwind.tres")
+	for i in sword_wave.get_max_level():
+		env.service.grant(sword_wave, 1)
+	for i in whirlwind.get_max_level():
+		env.service.grant(whirlwind, 2)
+
+func _wait_for_offer(env: Env) -> void:
+	for i in MAX_FRAMES:
+		if env.offer_pending:
+			break
+		await get_tree().process_frame
+
+func tc_merge_pick_flow() -> void:
+	print("\n[TEST] picking the merge card")
+	var env := _build()
+	await get_tree().process_frame
+	_grant_merge_ingredients(env)
+	env.skill_runner._cooldowns[&"whirlwind"] = 4.0
+	var events: Array[String] = []
+	var on_removed := func(card_id: StringName, _slot_kind: StringName) -> void: events.append("R:%s" % card_id)
+	var on_granted := func(card_id: StringName, _slot_kind: StringName, level: int, slot: int) -> void:
+		events.append("G:%s:%d:%d" % [card_id, level, slot])
+	var on_picked := func(card_id: StringName, slot_kind: StringName, level: int) -> void:
+		events.append("P:%s:%s:%d" % [card_id, slot_kind, level])
+	EventBus.skill_removed.connect(on_removed)
+	EventBus.skill_granted.connect(on_granted)
+	EventBus.reward_picked.connect(on_picked)
+	_earn_picks(env, 1)
+	_advance_from_summary(env)
+	await _wait_for_offer(env)
+	var picks_before: int = env.service.state.picks_used
+	assert_true(not env.offer.is_empty() and env.offer[0]["kind"] == &"MERGE" and env.offer[0]["id"] == &"blade_tempest",
+		"tc_merge_pick_flow: the offer opens with the merge card")
+
+	EventBus.reward_pick_requested.emit(&"blade_tempest", &"MERGE", 1)
+	assert_true(events == ["R:whirlwind", "R:sword_wave", "G:blade_tempest:1:1", "P:blade_tempest:ACTIVE:1"],
+		"tc_merge_pick_flow: signal order is removed x2, granted, picked: %s" % [events])
+	var state: RunSkillState = env.service.state
+	assert_true(state.active == [&"", &"blade_tempest", &""], "tc_merge_pick_flow: service slots: %s" % [state.active])
+	assert_true(not state.levels.has(&"whirlwind") and not state.levels.has(&"sword_wave") and state.get_level(&"blade_tempest") == 1,
+		"tc_merge_pick_flow: ingredient levels gone, result at level 1")
+	var runner: SkillRunner = env.skill_runner
+	assert_true(runner.state.active == [&"", &"blade_tempest", &""], "tc_merge_pick_flow: SkillRunner slots match: %s" % [runner.state.active])
+	assert_true(runner.get_level(1) == 1 and runner.get_cooldown_left(1) == 0.0, "tc_merge_pick_flow: result is level 1 and ready")
+	assert_true(not runner._cooldowns.has(&"whirlwind") and not runner._cooldowns.has(&"sword_wave") and not runner.is_channeling(),
+		"tc_merge_pick_flow: ingredient cooldowns cleared, nothing channeling")
+	assert_true(state.picks_used == picks_before + 1, "tc_merge_pick_flow: the merge used exactly one pick")
+	var slot_name := ""
+	var slot_node := env.world.find_child("ActiveSlots", true, false)
+	if slot_node != null and slot_node.get_child_count() > 1:
+		var name_label := slot_node.get_child(1).find_child("Name", true, false) as Label
+		slot_name = name_label.text if name_label != null else ""
+	assert_true(slot_name == tr(&"skill.blade_tempest.name"), "tc_merge_pick_flow: the REWARD_PICK slot row names the merged skill: %s" % slot_name)
+	for i in MAX_FRAMES:
+		if env.wm.wave_state != Enums.WaveState.REWARD_PICK:
+			break
+		await get_tree().process_frame
+	assert_true(env.tracker.pending_picks == 0 and env.wm.wave_state == Enums.WaveState.PREP,
+		"tc_merge_pick_flow: pending picks 0 and the wave manager is in PREP")
+	assert_true(env.picked_ids.count(&"blade_tempest") == 1, "tc_merge_pick_flow: one reward_picked for the merge")
+	EventBus.skill_removed.disconnect(on_removed)
+	EventBus.skill_granted.disconnect(on_granted)
+	EventBus.reward_picked.disconnect(on_picked)
+	_teardown(env)
+
+func tc_merge_skip_keeps_recipe() -> void:
+	print("\n[TEST] skipping keeps the merge card for the next offer")
+	var env := _build()
+	await get_tree().process_frame
+	_grant_merge_ingredients(env)
+	var events: Array[String] = []
+	var on_removed := func(card_id: StringName, _slot_kind: StringName) -> void: events.append("R:%s" % card_id)
+	var on_granted := func(card_id: StringName, _slot_kind: StringName, _level: int, _slot: int) -> void: events.append("G:%s" % card_id)
+	EventBus.skill_removed.connect(on_removed)
+	EventBus.skill_granted.connect(on_granted)
+	_earn_picks(env, 2)
+	_advance_from_summary(env)
+	await _wait_for_offer(env)
+	var slots_before: Array[StringName] = env.service.state.active.duplicate()
+	env.offer_pending = false
+	EventBus.reward_skip_requested.emit()
+	await _wait_for_offer(env)
+	assert_true(events.is_empty() and env.service.state.active == slots_before, "tc_merge_skip: skipping changes no slot and removes nothing")
+	assert_true(env.skips == 1 and not env.offer.is_empty() and env.offer[0]["kind"] == &"MERGE", "tc_merge_skip: the next offer still opens with the merge card")
+	EventBus.skill_removed.disconnect(on_removed)
+	EventBus.skill_granted.disconnect(on_granted)
+	_teardown(env)
+
+func tc_merge_anim_blocks_input() -> void:
+	print("
+[TEST] the merge effect locks the other cards and Skip")
+	var env := _build()
+	await get_tree().process_frame
+	_grant_merge_ingredients(env)
+	var requests: Array[String] = []
+	var on_pick := func(card_id: StringName, _kind: StringName, _level: int) -> void: requests.append("pick:%s" % card_id)
+	var on_skip := func() -> void: requests.append("skip")
+	EventBus.reward_pick_requested.connect(on_pick)
+	EventBus.reward_skip_requested.connect(on_skip)
+	_earn_picks(env, 1)
+	_advance_from_summary(env)
+	await _wait_for_offer(env)
+	var cards := env.world.find_child("Cards", true, false)
+	var skip := env.world.find_child("SkipButton", true, false) as Button
+	var merge_card := cards.get_child(0) as RewardCard
+	assert_true(not env.offer.is_empty() and env.offer[0]["kind"] == &"MERGE" and not merge_card.disabled and not skip.disabled,
+		"tc_merge_anim: the merge card is first and everything is enabled")
+	merge_card.pressed.emit()
+	var others_locked := true
+	for i in range(1, cards.get_child_count()):
+		var other := cards.get_child(i) as RewardCard
+		others_locked = others_locked and (other.disabled or not other.visible)
+	assert_true(others_locked and skip.disabled, "tc_merge_anim: pressing the merge card locks the other cards and Skip at once")
+	assert_true(not merge_card.disabled, "tc_merge_anim: the pressed card stays enabled")
+	await get_tree().create_timer(0.3, true, false, true).timeout
+	assert_true(requests.is_empty() and env.picked_ids.is_empty() and env.wm.wave_state == Enums.WaveState.REWARD_PICK,
+		"tc_merge_anim: no request and no pick while the effect runs")
+	for i in 120:
+		if not env.picked_ids.is_empty():
+			break
+		await get_tree().create_timer(0.1, true, false, true).timeout
+	assert_true(requests == ["pick:blade_tempest"], "tc_merge_anim: exactly one pick request after the effect: %s" % [requests])
+	assert_true(env.picked_ids.count(&"blade_tempest") == 1 and env.picked_ids.size() == 1, "tc_merge_anim: exactly one reward_picked")
+	assert_true(env.service.state.active == [&"", &"blade_tempest", &""], "tc_merge_anim: the result sits in the lower ingredient slot: %s" % [env.service.state.active])
+	EventBus.reward_pick_requested.disconnect(on_pick)
+	EventBus.reward_skip_requested.disconnect(on_skip)
+	_teardown(env)
+
+func tc_merge_screen_closed_mid_effect() -> void:
+	print("
+[TEST] the screen closes while the merge effect runs")
+	var env := _build()
+	await get_tree().process_frame
+	_grant_merge_ingredients(env)
+	var requests: Array[String] = []
+	var on_pick := func(card_id: StringName, _kind: StringName, _level: int) -> void: requests.append("pick:%s" % card_id)
+	EventBus.reward_pick_requested.connect(on_pick)
+	_earn_picks(env, 1)
+	_advance_from_summary(env)
+	await _wait_for_offer(env)
+	var screen := env.world.find_child("RewardPick", true, false) as Control
+	var cards := env.world.find_child("Cards", true, false)
+	var skip := env.world.find_child("SkipButton", true, false) as Button
+	(cards.get_child(0) as RewardCard).pressed.emit()
+	await get_tree().create_timer(0.2, true, false, true).timeout
+	EventBus.state_changed.emit(&"PREP")
+	assert_true(screen != null and not screen.visible, "tc_merge_closed: the screen is hidden")
+	await get_tree().create_timer(5.0, true, false, true).timeout
+	assert_true(requests.is_empty() and env.picked_ids.is_empty(), "tc_merge_closed: no pick request and no reward_picked after the late effect: %s" % [requests])
+	env.offer_pending = false
+	EventBus.state_changed.emit(&"REWARD_PICK")
+	await _wait_for_offer(env)
+	var all_enabled := not skip.disabled
+	for card: RewardCard in cards.get_children():
+		all_enabled = all_enabled and (card.visible and not card.disabled or not card.visible)
+	assert_true(env.offer_pending and screen.visible and all_enabled, "tc_merge_closed: the next REWARD_PICK shows cards and Skip enabled")
+	EventBus.reward_pick_requested.disconnect(on_pick)
 	_teardown(env)
