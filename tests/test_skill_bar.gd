@@ -131,6 +131,11 @@ func _run_checks() -> void:
 	_check(dots.get_child(0).get_theme_stylebox(&"panel") == first.dot_full
 		and dots.get_child(1).get_theme_stylebox(&"panel") == first.dot_empty, "level dots: one full, then hollow")
 
+	EventBus.skill_slots_changed.emit([&"", &"blade_tempest", &""], [], {&"blade_tempest": 1})
+	var merged := active[1] as SkillCell
+	_check(merged.skill != null and merged.skill.id == &"blade_tempest" and merged.level == 1, "a merged skill outside the pool still shows in its slot")
+	_fill_slots()
+
 	EventBus.skill_cooldown_changed.emit(&"skill_1", 6.0, 6.0)
 	await get_tree().process_frame
 	await get_tree().process_frame
