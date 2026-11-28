@@ -1259,11 +1259,11 @@ Quy ước nhãn Nguồn: **CŨ** (không đổi), **CŨ-SỬA** (task cũ đổ
 ##### W11-MH7
 - Người: Ngọc
 - Tuần: 11 | Giờ ước tính: 3 | Nguồn: CŨ-SỬA + ĐỔI NGƯỜI (Mạnh sang Ngọc)
-- Trạng thái: Đang làm
+- Trạng thái: Xong
 - Việc: Hồi quy Trạm hồi phục: HT6..HT12, SELL-05, giới hạn 2 trạm, nâng cấp tới cấp 36
 - Nghiệm thu: HT6..HT12 đạt
 - Cần xong trước: W10-MH5
-- Ghi chú W11: Heal Station 126/126, ETG 27/27, Heal Channel 204/204, Panel 12/12 and Alerts/Hazard 36/36 passed on the gameplay branch. The rendered corridor walkthrough passed 37/37, including both ruin alerts, damage normalization, the third-station rejection, Fortress-only repairs, the half-store sale refund and MAX at level 36. Pending @Rawisl: run the corridor walkthrough on the merged commit and record the result before closing.
+- Ghi chú W11: Heal Station 126/126, ETG 27/27, Heal Channel 204/204, Panel 12/12 and Alerts/Hazard 36/36 passed on the gameplay branch. Ngọc confirmed the station behavior in manual play. The rendered corridor walkthrough passed 37/37 on `db6c7cd` with the updated assertion. It verified that draining the station shows the ALR-17 toast and enemy damage leaves the slot RUINED without a toast, as required by ALR-07. The walkthrough also covered damage normalization, the two-station limit, Fortress-only repairs, the half-store sale refund and MAX at level 36.
 
 #### Kiệt (Enemy & Wave), tuần 11, 43h
 

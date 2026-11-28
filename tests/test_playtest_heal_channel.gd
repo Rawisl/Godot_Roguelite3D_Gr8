@@ -375,8 +375,12 @@ func _check_station_economy() -> void:
 	await get_tree().process_frame
 	var alert_keys: Array = alerts.shown_keys()
 	_check(slot.state == Enums.SlotState.RUINED
-		and (&"alert.tower_ruined" in alert_keys or &"alert.tower_ruined_plain" in alert_keys),
-		"enemy damage ruins the station and shows the destruction alert")
+		and not alert_keys.has(&"alert.tower_ruined")
+		and not alert_keys.has(&"alert.tower_ruined_plain")
+		and not alert_keys.has(&"alert.towers_ruined")
+		and not alert_keys.has(&"alert.heal_drained")
+		and not alert_keys.has(&"alert.heal_drained_plain"),
+		"enemy damage ruins the station without showing a toast")
 
 	set_wave(&"PREP")
 	_check(not _build.build(empty_slot.slot_id, STATION_DATA.id) and _build.get_heal_station_count() == 2,
