@@ -143,6 +143,8 @@ func _ready() -> void:
 	EventBus.camera_view_changed.connect(_on_camera_view_changed)
 	EventBus.weapon_equipped.connect(_on_weapon_equipped)
 	EventBus.commander_enemy_killed.connect(_on_enemy_killed)
+	EventBus.run_started.connect(_on_progression_reset)
+	EventBus.level_up.connect(_on_level_up)
 	_sync_wave_state()
 	_sync_camera_view()
 	_apply_equipped_weapon()
@@ -168,6 +170,29 @@ func _on_stat_card_applied(_card_id: StringName) -> void:
 	var new_max := stat_block.get_max_hp()
 	if new_max != health.max_hp:
 		health.set_max_hp(new_max, true)
+
+
+func _on_progression_reset() -> void:
+	_on_level_up(0, 0)
+
+
+func _on_level_up(level: int, _pending_picks: int) -> void:
+	if stats == null:
+		return
+	stat_block.set_add(&"commander_max_hp", &"commander_level", stats.get_level_hp_bonus(level))
+	stat_block.set_add(&"level_damage_bonus", &"commander_level", stats.damage_growth_per_level * level)
+	var new_max := stat_block.get_max_hp()
+	if new_max != health.max_hp:
+		health.set_max_hp(new_max)
+
+
+func get_level_damage_scale() -> float:
+	return 1.0 + stat_block.get_add_total(&"level_damage_bonus")
+
+
+func _get_sword_raw_damage() -> float:
+	var base := stat_block.get_base(&"sword_damage") + stat_block.get_add_total(&"sword_damage")
+	return base * get_level_damage_scale()
 
 
 func _setup_health() -> void:
@@ -922,7 +947,7 @@ func _execute_sword_strike(combo_step: int) -> void:
 	var half_arc_rad: float = deg_to_rad(arc_deg * 0.5)
 
 	var max_targets: int = stats.sword_max_targets
-	var sword_raw: float = stat_block.get_base(&"sword_damage") + stat_block.get_add_total(&"sword_damage")
+	var sword_raw := _get_sword_raw_damage()
 	var knockback: float = 0.0
 
 	if combo_step == 3:
@@ -1002,7 +1027,7 @@ func on_weapon_hit(target: Enemy, info: DamageInfo) -> void:
 	var weapon := _equipped_weapon_data
 	if weapon == null:
 		return
-	var sword_raw := stat_block.get_base(&"sword_damage") + stat_block.get_add_total(&"sword_damage")
+	var sword_raw := _get_sword_raw_damage()
 	match weapon.effect_id:
 		&"slow":
 			target.apply_slow(weapon.get_param(&"frost_slow_pct"), weapon.get_param(&"frost_duration"), info.damage_type)

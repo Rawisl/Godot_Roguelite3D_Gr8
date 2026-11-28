@@ -173,9 +173,14 @@ func test_enter_and_win() -> void:
 	var kills_before := _rs.run_kills
 	var prestige_before := _rs.wave_prestige_buffer
 	var gold_before := _gold.gold
-	var tracker := _wm.get_xp_tracker()
+	var tracker := _wm.get_xp_tracker() as XpTracker
+	tracker.level_cap = 1
 	var xp_before: float = tracker.get(&"xp") + 0.0
 	var level_before: int = tracker.get(&"commander_level")
+	var level_on_exit := []
+	var capture_exit := func(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int) -> void:
+		level_on_exit.append(tracker.commander_level)
+	EventBus.hazard_trial_exited.connect(capture_exit, CONNECT_ONE_SHOT)
 	_states.clear()
 	_enemy_deaths = 0
 	EventBus.hazard_enter_requested.emit()
@@ -200,6 +205,7 @@ func test_enter_and_win() -> void:
 	assert_true(_enemy_deaths == 0 and _rs.run_kills == kills_before and _rs.wave_prestige_buffer == prestige_before,
 			"Room kills reach neither the wave nor the run tallies")
 	assert_true(trial.is_active(), "The result waits for the end of the frame")
+	assert_true(tracker.commander_level == level_before, "Kills in the room do not apply XP early")
 	await get_tree().process_frame
 	var exit: Dictionary = _exits.back() if not _exits.is_empty() else {}
 	assert_true(exit.get("result") == HazardTrial.WON and exit.get("kills") == GameConfig.hazard_enemy_count, "WON with 5 kills")
@@ -209,6 +215,9 @@ func test_enter_and_win() -> void:
 	var xp_now: float = tracker.get(&"xp")
 	var level_now: int = tracker.get(&"commander_level")
 	assert_true(float(exit.get("xp", 0.0)) > 0.0 and (xp_now > xp_before or level_now > level_before), "The room XP is added on leaving")
+	assert_true(level_on_exit == [level_before] and level_now == 1 and is_zero_approx(xp_now),
+			"Room XP reaches the cap only after the exit event restores the outside snapshot")
+	tracker.level_cap = MetaUpgrades.get_commander_level_cap()
 	assert_true(_wm.wave_state == Enums.WaveState.PREP and _states.back() == &"PREP" and _rs.hazard_used, "Back to PREP, room used")
 	assert_true(_wm.spawn_queue.size() == queue_before, "The wave's own queue is untouched")
 	assert_true(_commander.global_position.distance_to(outside) < 0.01, "The commander is back where it stood")

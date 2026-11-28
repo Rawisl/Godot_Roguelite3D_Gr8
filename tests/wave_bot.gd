@@ -11,6 +11,7 @@ extends "res://tests/cheat_main.gd"
 ##                     until the next PREP (default)
 ##   --waves=N         stop after N waves are cleared (default 20)
 ##   --speed=N         time scale during combat, 1..3 (default 3)
+##   --cap-upgrades=N  repeatable cap purchases in the test profile (default 0)
 ##   --soak            gold for every build and upgrade, the Fortress and the commander kept alive
 ##                     and a boss that reached Enrage put down, to check that every wave ends and
 ##                     how many units get stuck
@@ -36,6 +37,7 @@ var mode := &"frontline"
 var max_waves := 20
 var speed := 3
 var soak := false
+var cap_upgrades := 0
 var out_path := ""
 
 var _wm: WaveManager
@@ -70,6 +72,7 @@ func _enter_tree() -> void:
 	if tutorial != null:
 		tutorial.get_parent().remove_child(tutorial)
 		tutorial.queue_free()
+	RunLoader.hand_over(RunLoader.build_config({"CMD_LEVEL_CAP": cap_upgrades}, seed_value))
 	super._enter_tree()
 
 
@@ -84,6 +87,9 @@ func _ready() -> void:
 	EventBus.enemy_died.connect(_on_enemy_died)
 	EventBus.wave_cleared.connect(_on_wave_cleared)
 	EventBus.wave_started.connect(_on_wave_started)
+	EventBus.commander_hp_changed.connect(_on_commander_hp_changed)
+	EventBus.boss_defeated.connect(_on_boss_defeated)
+	EventBus.projectile_hit.connect(_on_projectile_hit)
 	EventBus.reward_offered.connect(_on_reward_offered)
 	EventBus.heal_state_changed.connect(_on_heal_state)
 	EventBus.skill_cast.connect(func(_id: StringName, _slot: int, _lv: int, _o: Vector3, _r: float) -> void: _skill_casts += 1)
@@ -114,6 +120,7 @@ func _read_args() -> void:
 			"waves": max_waves = int(value)
 			"speed": speed = clampi(int(value), 1, 3)
 			"soak": soak = true
+			"cap-upgrades": cap_upgrades = maxi(0, int(value))
 			"out": out_path = value
 
 
@@ -307,6 +314,27 @@ func _keep_alive() -> void:
 
 func _on_wave_started(_index: int) -> void:
 	_combat_time = 0.0
+	if is_instance_valid(_commander):
+		_wave_row["commander_hp_min"] = _commander.health.hp
+		_wave_row["commander_max_hp"] = _commander.health.max_hp
+
+
+func _on_commander_hp_changed(current_hp: int, max_hp: int) -> void:
+	if not _wave_row.has("commander_hp_min"):
+		return
+	if _wm.wave_state != Enums.WaveState.COMBAT and _wm.wave_state != Enums.WaveState.BOSS_COMBAT:
+		return
+	_wave_row["commander_hp_min"] = mini(current_hp, int(_wave_row["commander_hp_min"]))
+	_wave_row["commander_max_hp"] = max_hp
+
+
+func _on_boss_defeated() -> void:
+	_wave_row["boss_clear_s"] = snappedf(_combat_time, 0.1)
+
+
+func _on_projectile_hit(target: Node, amount: int, _damage_type: StringName, _resist: float) -> void:
+	if target is Enemy:
+		_wave_row["tower_damage"] = int(_wave_row.get("tower_damage", 0)) + amount
 
 
 func _on_stuck_logged(tier: int, _type: StringName, _pos: Vector3, _wave: int) -> void:
@@ -358,7 +386,7 @@ func _finish(result: StringName) -> void:
 	_result = result
 	TimeManager.reset_time_scale()
 	var row := {
-		"seed": seed_value, "mode": String(mode), "speed": speed, "soak": soak,
+		"seed": seed_value, "mode": String(mode), "speed": speed, "soak": soak, "cap_upgrades": cap_upgrades,
 		"result": String(result), "waves_cleared": _waves.size(),
 		"spawned": _spawned_total, "stuck_culls": _stuck_culls, "hard_cap_culls": _hard_cap_culls,
 		"cull_pct": 100.0 * float(_stuck_culls + _hard_cap_culls) / float(maxi(1, _spawned_total)),
@@ -367,6 +395,7 @@ func _finish(result: StringName) -> void:
 		"hung": _waves.any(func(w: Dictionary) -> bool: return w.get("hung", false)) or result == &"WAVE_HUNG",
 		"short_waves": _waves.filter(func(w: Dictionary) -> bool: return float(w.get("combat_s", 0.0)) + 0.05 < float(w.get("min_duration", 0.0))).map(func(w: Dictionary) -> int: return int(w.wave)),
 		"waves": _waves,
+		"last_wave": _wave_row,
 	}
 	var line := JSON.stringify(row)
 	print("[bot] RESULT ", line)

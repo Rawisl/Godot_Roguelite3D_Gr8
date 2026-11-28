@@ -1,7 +1,7 @@
 extends Node
 
 ## Automated test runner verifying:
-## - the shop catalog (four items, costs, max levels) and that the shop screen lists the same items
+## - the shop catalog and that the shop screen lists the same items
 ## - a purchase takes the cost, raises the level by one, saves, and is refused or undone otherwise
 ## - the run modifiers computed from meta levels, and that RunConfig accepts them
 ## - meta levels above an upgrade's max are clamped on load
@@ -60,9 +60,10 @@ func _ready() -> void:
 	EventBus.prestige_balance_changed.connect(_on_balance_changed)
 	EventBus.save_failed.connect(_on_save_failed)
 
-	test_catalog_four_items()
+	test_catalog_items()
 	test_catalog_matches_shop_screen()
 	test_buy_one_level()
+	test_repeatable_level_cap()
 	test_not_enough_changes_nothing()
 	test_no_level_skip_until_max()
 	test_unknown_item_refused()
@@ -102,7 +103,7 @@ func _ready() -> void:
 # Catalog
 # ---------------------------------------------------------------------------
 
-func test_catalog_four_items() -> void:
+func test_catalog_items() -> void:
 	print("\n--- Catalog ---")
 	var ids: Array = []
 	var total_cost := 0
@@ -110,9 +111,8 @@ func test_catalog_four_items() -> void:
 		ids.append(item.id)
 		for cost in item.costs:
 			total_cost += cost
-	assert_true(MetaUpgrades.ITEMS.size() == 4, "catalog has four items")
-	assert_true(ids == [&"FORT_HP", &"GOLD_PCT", &"CMD_HP", &"EMG_REPAIR"], "catalog ids in shop order")
-	assert_true(total_cost == 1720, "all costs add up to 1720")
+	assert_true(ids == [&"FORT_HP", &"GOLD_PCT", &"CMD_HP", &"EMG_REPAIR", &"CMD_LEVEL_CAP"], "catalog ids in shop order")
+	assert_true(total_cost == 1720, "finite costs add up to 1720")
 	assert_true(MetaUpgrades.get_max_levels() == {"FORT_HP": 5, "GOLD_PCT": 4, "CMD_HP": 3, "EMG_REPAIR": 3},
 			"max levels follow the cost lists")
 
@@ -143,6 +143,36 @@ func test_buy_one_level() -> void:
 	assert_true(_purchased == [[&"FORT_HP", 1]], "meta_item_purchased sent once with the new level")
 	assert_true(_balances == [0], "prestige_balance_changed sent once with the new balance")
 	assert_true(_order == [&"purchased", &"balance"], "purchase signal comes before the balance signal")
+
+func test_repeatable_level_cap() -> void:
+	_begin(800)
+	var item := MetaUpgrades.COMMANDER_LEVEL_CAP
+	var key := String(item.id)
+	assert_true(item.get_next_cost(0) == 80 and item.get_next_cost(4) == 240, "repeatable price uses the configured step")
+	assert_true(item.get_next_cost(9223372036854775807) == -1, "unrepresentable price is rejected")
+	var fixed_price := ShopItem.new()
+	fixed_price.repeatable = true
+	fixed_price.first_cost = 10
+	fixed_price.effect_base = 2.0
+	fixed_price.effect_step = 0.5
+	assert_true(fixed_price.get_next_cost(5) == 10 and is_equal_approx(fixed_price.get_effect(5), 4.5),
+		"a generic repeatable item can use a fixed price and fractional effect")
+	for rank in range(5):
+		assert_true(_service.purchase(item.id), "cap purchase %d succeeds" % (rank + 1))
+	var levels: Dictionary = SaveManager.get_section(SaveManager.META)["levels"]
+	assert_true(levels[key] == 5, "rank is saved beyond the finite catalog sizes")
+	assert_true(not _service.purchase(item.id), "the next rank requires more prestige")
+	SaveManager.load_save()
+	assert_true(RunLoader.build_config(RunLoader.saved_meta_levels()).commander_level_cap == 35, "save round trip supplies the new run cap")
+	var synced := SaveManager._with_synced_sections({"meta": {"levels": {key: 25}}})
+	assert_true(synced["meta"]["levels"][key] == 25, "synced repeatable rank is preserved")
+	_begin(80)
+	_mem.fail_with = ERR_CANT_CREATE
+	assert_true(not _service.purchase(item.id), "failed repeatable purchase is rejected")
+	assert_true(SaveManager.get_section(SaveManager.META)["levels"][key] == 0
+		and SaveManager.get_section(SaveManager.PROFILE)["prestige_balance"] == 80,
+		"failed repeatable purchase restores rank and balance")
+
 
 func test_not_enough_changes_nothing() -> void:
 	_begin(39)
@@ -239,7 +269,7 @@ func test_modifiers_from_levels() -> void:
 	var mods := MetaUpgrades.get_run_modifiers({"FORT_HP": 2, "GOLD_PCT": 1, "CMD_HP": 3, "EMG_REPAIR": 3})
 	var base_fort := MetaUpgrades.FORTRESS_STATS.max_hp
 	var base_cmd := MetaUpgrades.COMMANDER_STATS.commander_max_hp
-	assert_true(mods.size() == 4, "exactly four values are returned")
+	assert_true(mods["commander_level_cap"] == 30, "without purchases the commander cap is 30")
 	assert_true(mods["fortress_max_hp"] == roundi(base_fort * 1.10), "fortress HP grows by 10 percent at level 2")
 	assert_true(is_equal_approx(mods["commander_max_hp"], base_cmd + 30.0), "commander HP grows by 30 at level 3")
 	assert_true(is_equal_approx(mods["emg_repair_heal_pct"], GameConfig.emg_repair_base_heal_pct + 0.09)
@@ -280,6 +310,7 @@ func test_clamp_levels_above_max_on_load() -> void:
 	assert_true(levels["FORT_HP"] == 5 and levels["EMG_REPAIR"] == 3, "levels above max are set to max")
 	assert_true(levels["GOLD_PCT"] == 0 and levels["CMD_HP"] == 3, "negative set to 0, level at max kept")
 	assert_true(levels["SLOT_ACTIVE"] == 7, "an upgrade outside the catalog is left alone")
+	assert_true(levels["CMD_LEVEL_CAP"] == 0, "old saves start with zero cap purchases")
 
 func test_clamp_reports_changed_paths() -> void:
 	var d := SaveManager.DEFAULT_DATA.duplicate(true)

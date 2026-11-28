@@ -26,6 +26,7 @@ func _ready() -> void:
 	await test_grant_signals()
 	test_resource_untouched()
 	await test_commander_integration()
+	await test_commander_level_growth()
 	await test_lifesteal_kill_credit()
 
 	print("=======================================================")
@@ -241,6 +242,30 @@ func test_commander_integration() -> void:
 	var channel: HealChannel = commander.get_node("HealChannel")
 	assert_near(channel.get_heal_rate(), _stats.heal_rate_base + 10.0, "heal channel reads rate from stat block")
 
+	commander.queue_free()
+	await get_tree().process_frame
+
+
+func test_commander_level_growth() -> void:
+	var commander: Node = (load("res://entities/commander/commander.tscn") as PackedScene).instantiate()
+	add_child(commander)
+	await get_tree().process_frame
+	for fixture in [[0, 100], [1, 105], [2, 110], [8, 155], [30, 500], [31, 515]]:
+		assert_true(_stats.commander_max_hp + _stats.get_level_hp_bonus(fixture[0]) == fixture[1],
+			"level %d has %d innate HP" % fixture)
+	commander.stat_block.set_add(&"commander_max_hp", &"meta", 30)
+	EventBus.reward_picked.emit(&"vitality", &"STAT", 3)
+	commander.health.hp = 50
+	EventBus.level_up.emit(30, 1)
+	assert_true(commander.health.max_hp == 560 and commander.health.hp == 50,
+		"level HP adds to meta and vitality without healing")
+	assert_near(commander._get_sword_raw_damage(), 32.0, "sword and weapon effects share scaled raw damage")
+	var hit := DamageInfo.skill_hit(10.0, 1.15, Enums.DamageType.BLAST, commander, Vector3.ZERO, true)
+	assert_near(hit.raw, 16.0, "skill and DoT multiply the raw damage once")
+	assert_near(hit.dealt_mult, 1.15, "the skill multiplier is independent of the level multiplier")
+	EventBus.run_started.emit()
+	assert_true(commander.health.max_hp == 160, "run start clears the level HP modifier")
+	assert_near(commander._get_sword_raw_damage(), 20.0, "run start clears the level damage modifier")
 	commander.queue_free()
 	await get_tree().process_frame
 

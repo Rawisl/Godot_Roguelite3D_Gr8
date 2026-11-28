@@ -44,7 +44,7 @@ const DEFAULT_DATA := {
 		"stats": {"total_runs": 0, "total_kills": 0, "bosses_defeated": 0},
 	},
 	"meta": {
-		"levels": {"FORT_HP": 0, "GOLD_PCT": 0, "CMD_HP": 0, "EMG_REPAIR": 0},
+		"levels": {"FORT_HP": 0, "GOLD_PCT": 0, "CMD_HP": 0, "EMG_REPAIR": 0, "CMD_LEVEL_CAP": 0},
 		"unlocks": {},
 		"buff_stock": {},
 	},
