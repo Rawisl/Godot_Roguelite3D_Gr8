@@ -310,12 +310,22 @@ func test_weapon_effects_outside_hazard() -> void:
 			burn_hits.append(info))
 	burning.take_damage(DamageInfo.new(1, Enums.DamageType.BLAST, _commander))
 	var starting_hp := burning.health.hp
-	burning._tick_status(5.0)
 	# Level 30 sword damage: the base 20 grown by damage_growth_per_level each level.
 	var base: float = 20.0 * _level_30_scale()
-	# Five ticks carry the fraction, so float noise on the last tick can leave the total one short.
-	assert_true(absi(starting_hp - burning.health.hp - roundi(base * 0.5 * _commander.get_sword_dealt_mult())) <= 1,
-		"Burn deals half the level-scaled sword damage over five seconds")
+	assert_true(is_equal_approx(burning.burn_per_tick * 5.0, base * 0.5)
+		and is_equal_approx(burning.burn_dealt_mult, _commander.get_sword_dealt_mult()),
+		"Burn spreads half the level-scaled sword damage over five ticks")
+	# Each tick adds raw x dealt to the carried fraction and removes the whole part (DMG-06), so the
+	# expected HP loss is the same floor-and-carry sum, compared exactly.
+	var expected_loss := 0
+	var remainder := burning.health.dot_remainder
+	for i in 5:
+		var tick := DamageCalc.dot_tick(remainder, burning.burn_per_tick, burning.burn_dealt_mult, 1.0, 1.0)
+		expected_loss += int(tick[0])
+		remainder = float(tick[1])
+	burning._tick_status(5.0)
+	assert_true(starting_hp - burning.health.hp == expected_loss,
+		"Burn deals half the level-scaled sword damage over five seconds (%d, expected %d)" % [starting_hp - burning.health.hp, expected_loss])
 	assert_true(not burn_hits.is_empty() and burn_hits.all(func(info: DamageInfo) -> bool:
 		return info.damage_type == Enums.DamageType.BLAST and info.hit_by_commander) and burning.burn_timer == 0.0,
 		"Burn preserves the triggering type and credit without refreshing itself")
