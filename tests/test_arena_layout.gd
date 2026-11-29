@@ -1,0 +1,227 @@
+extends Node
+
+## Automated test runner for the arena level (levels/arena/arena_level.tscn):
+## - the navmesh stays between the river banks and stops a little behind the cave mouth
+## - both navmeshes reach the gate (normal agents) and boss_melee_point (large agent) from
+##   across the spawn zone, and no path leads past the city wall
+## - the spawn zone sits in front of the cave, BossSpawnPoint inside it
+## - lane_curve runs from the cave to the gate, the return zone and the command post sit at the gate
+## - W1-W4 are the WALL slots, on the square pads of the fortress model, and the command post
+##   keeps 3 m from every slot
+## - boss_melee_point is 1.6-2.0 m from the Fortress face
+## - the camera opens PREP on its CameraStart marker
+## - Grunts spawned across the spawn zone all reach the gate
+## Headless it runs the checks and quits.
+
+const LEVEL_SCENE: PackedScene = preload("res://levels/arena/arena_level.tscn")
+const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
+## x of the Fortress hit box face, where the gate is.
+const FORTRESS_FACE_X := -16.9
+## The river centre lines wander round z = +-25; the inner banks stay inside that.
+const RIVER_HALF_DEPTH := 25.0
+## The city wall behind the Fortress; nothing may walk past it.
+const CITY_WALL_X := -19.9
+## The cave mouth is at x 42.6; the navmesh may reach a few metres into it, no further.
+const NAV_END_X := 48.0
+## The Hazard Trial room is far away at z 100; navmesh past this belongs to it.
+const ARENA_Z_LIMIT := 40.0
+const NAV_LAYER_NORMAL := 1
+const NAV_LAYER_LARGE := 2
+
+@export var quit_when_done := DisplayServer.get_name() == "headless"
+
+var passes: int = 0
+var fails: int = 0
+var _level: Node3D
+
+
+func _ready() -> void:
+	print("\n=======================================================")
+	print("       ARENA LAYOUT TEST                               ")
+	print("=======================================================")
+	_level = LEVEL_SCENE.instantiate()
+	add_child(_level)
+	# Wait until the navigation map has synced the level's regions (see test_corridor_layout).
+	var map := _level.get_world_3d().navigation_map
+	var probe := _spawn_centre()
+	var start_iteration := NavigationServer3D.map_get_iteration_id(map)
+	for i in 120:
+		await get_tree().physics_frame
+		if i >= 4 and NavigationServer3D.map_get_iteration_id(map) > start_iteration \
+				and NavigationServer3D.map_get_closest_point(map, probe).distance_to(probe) < 1.0:
+			break
+
+	test_navmesh_bounds()
+	test_nav_paths()
+	test_spawn_zone()
+	test_markers()
+	test_wall_slots()
+	test_boss_melee_point()
+	test_camera_start()
+	await test_grunts_reach_gate()
+
+	Engine.time_scale = 1.0
+	_level.queue_free()
+	print("=======================================================")
+	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
+	print("=======================================================\n")
+	if quit_when_done:
+		get_tree().quit(0 if fails == 0 else 1)
+
+
+func assert_true(cond: bool, test_name: String) -> void:
+	if cond:
+		passes += 1
+		print("  [PASS] %s" % test_name)
+	else:
+		fails += 1
+		printerr("  [FAIL] %s" % test_name)
+
+
+#region Tests
+func test_navmesh_bounds() -> void:
+	for region_name in ["NavigationRegion3D", "NavigationRegionLarge"]:
+		var region: NavigationRegion3D = _level.get_node(region_name)
+		# Ground only: the tops of the wall and Fortress boxes are unreachable islands.
+		var arena := Array(region.navigation_mesh.get_vertices()).filter(func(v: Vector3) -> bool: return v.z < ARENA_Z_LIMIT and v.y < 1.0)
+		var max_x: float = arena.map(func(v: Vector3) -> float: return v.x).max()
+		var max_z: float = arena.map(func(v: Vector3) -> float: return absf(v.z)).max()
+		assert_true(max_x <= NAV_END_X, "%s stops just behind the cave mouth (x %.1f)" % [region_name, max_x])
+		assert_true(max_z <= RIVER_HALF_DEPTH, "%s stays between the river banks (|z| %.1f)" % [region_name, max_z])
+
+
+func test_nav_paths() -> void:
+	var gate := Vector3(FORTRESS_FACE_X + 0.6, 0, 0)
+	var boss_point: Marker3D = _level.get_node("Markers/BossMeleePoint")
+	var normal_ok := true
+	var large_ok := true
+	for from in _spawn_samples():
+		var to_gate := _path(from, gate, NAV_LAYER_NORMAL)
+		normal_ok = normal_ok and not to_gate.is_empty() and _flat(to_gate[-1]).distance_to(_flat(gate)) < 0.6
+		var to_point := _path(from, boss_point.global_position, NAV_LAYER_LARGE)
+		large_ok = large_ok and not to_point.is_empty() \
+			and _flat(to_point[-1]).distance_to(_flat(boss_point.global_position)) < 0.6
+	assert_true(normal_ok, "normal navmesh reaches the gate from across the spawn zone")
+	assert_true(large_ok, "large-agent navmesh reaches boss_melee_point from across the spawn zone")
+	var behind := _path(_spawn_centre(), Vector3(-30, 0, 0), NAV_LAYER_NORMAL)
+	assert_true(behind.is_empty() or behind[-1].x > CITY_WALL_X, "no navmesh path leads past the city wall")
+
+
+func test_spawn_zone() -> void:
+	var cave: Node3D = _level.get_node("Arena/EnemyCave/ExitIntoArena")
+	var gap := _flat(_spawn_centre()).distance_to(_flat(cave.global_position))
+	assert_true(gap < 8.0, "the spawn zone sits in front of the cave (%.1f m from its mouth)" % gap)
+	var point: Marker3D = _level.get_node("Markers/BossSpawnPoint")
+	var spawn: Area3D = _level.get_node("SpawnZone")
+	var box := (spawn.get_child(0) as CollisionShape3D).shape as BoxShape3D
+	var local := spawn.global_transform.affine_inverse() * point.global_position
+	assert_true(absf(local.x) < box.size.x * 0.5 and absf(local.z) < box.size.z * 0.5, "BossSpawnPoint is inside the spawn zone")
+	assert_true(point.is_in_group(&"boss_spawn_point"), "BossSpawnPoint is in its group")
+
+
+func test_markers() -> void:
+	var lane: Path3D = _level.get_node("LaneCurve")
+	var start := lane.to_global(lane.curve.get_point_position(0))
+	var gate_end := lane.to_global(lane.curve.get_point_position(lane.curve.point_count - 1))
+	assert_true(start.x > 38.0 and absf(gate_end.x - FORTRESS_FACE_X) < 0.5, "lane_curve runs from the cave to the gate")
+	var zone: Area3D = _level.get_node("Markers/ReturnZone")
+	var radius := ((zone.get_node("CollisionShape3D") as CollisionShape3D).shape as CylinderShape3D).radius
+	assert_true(_flat(zone.global_position).distance_to(Vector2(FORTRESS_FACE_X, 0)) <= radius, "the return zone covers the gate")
+	var post: Marker3D = _level.get_node("Markers/CommandPost")
+	assert_true(post.global_position.x < FORTRESS_FACE_X and post.global_position.y > 5.0, "the command post stands on top of the gatehouse")
+
+
+func test_wall_slots() -> void:
+	var walls: Array[Slot] = []
+	var all: Array[Slot] = []
+	for node in _level.get_node("Slots").find_children("*", "", true, false):
+		if node is Slot:
+			all.append(node)
+			if node.zone == Enums.SlotZone.WALL:
+				walls.append(node)
+	var ids := walls.map(func(w: Slot) -> String: return String(w.slot_id))
+	ids.sort()
+	assert_true(ids == ["W1", "W2", "W3", "W4"], "W1-W4 are the WALL slots (%s)" % ", ".join(ids))
+	var pads := _level.get_node("Arena/Fortress").find_children("TowerPad", "", true, false)
+	var on_pads := true
+	for w in walls:
+		var nearest := INF
+		for pad: Node3D in pads:
+			nearest = minf(nearest, w.global_position.distance_to(pad.global_position))
+		on_pads = on_pads and nearest < 0.2
+	assert_true(on_pads, "every WALL slot sits on a square pad of the fortress model")
+	var post: Marker3D = _level.get_node("Markers/CommandPost")
+	var nearest_slot := INF
+	for slot in all:
+		nearest_slot = minf(nearest_slot, slot.global_position.distance_to(post.global_position))
+	assert_true(nearest_slot >= 3.0 - 0.001, "the command post is at least 3 m from every slot (nearest %.2f m)" % nearest_slot)
+
+
+func test_boss_melee_point() -> void:
+	var point: Marker3D = _level.get_node("Markers/BossMeleePoint")
+	var gap := point.global_position.x - FORTRESS_FACE_X
+	assert_true(gap >= 1.6 - 0.001 and gap <= 2.0 + 0.001 and absf(point.global_position.z) < 0.01,
+		"boss_melee_point is %.2f m from the Fortress face, in the middle of the gate (1.6-2.0 m)" % gap)
+	assert_true(point.is_in_group(&"boss_melee_point"), "boss_melee_point is in its group")
+
+
+func test_camera_start() -> void:
+	var bounds: CameraBounds = _level.get_node("CameraBounds")
+	var start: Node3D = _level.get_node("Markers/CameraStart")
+	assert_true(bounds.prep_focus == start, "the camera opens PREP on the CameraStart marker")
+	assert_true(bounds.get_rect().has_point(_flat(start.global_position)), "CameraStart is inside the camera bounds")
+
+
+func test_grunts_reach_gate() -> void:
+	EventBus.state_changed.emit(&"COMBAT")
+	var grunts: Array[Enemy] = []
+	for from in _spawn_samples():
+		var g := GRUNT_SCENE.instantiate() as Enemy
+		g.data = g.data.duplicate()
+		g.data.target_rules = [&"FORTRESS"] as Array[StringName]
+		g.position = from + Vector3.UP * 0.1
+		_level.add_child(g)
+		g.spawn_grace = false
+		g.is_in_spawn_zone = false
+		g.change_state(Enums.EnemyState.ADVANCE)
+		grunts.append(g)
+	Engine.time_scale = 3.0
+	var elapsed := 0.0
+	var near_gate := func(g: Enemy) -> bool: return g.global_position.x < FORTRESS_FACE_X + 5.0
+	while elapsed < 45.0:
+		await get_tree().physics_frame
+		elapsed += get_physics_process_delta_time()
+		if grunts.all(near_gate):
+			break
+	Engine.time_scale = 1.0
+	var at_gate := grunts.filter(near_gate).size()
+	assert_true(at_gate == grunts.size(),
+		"Grunts spawned across the spawn zone all reach the gate (%d / %d in %.1f s game time)" % [at_gate, grunts.size(), elapsed])
+	EventBus.state_changed.emit(&"PREP")
+#endregion
+
+
+func _spawn_centre() -> Vector3:
+	var p := (_level.get_node("SpawnZone") as Node3D).global_position
+	return Vector3(p.x, 0, p.z)
+
+
+## Centre and four inner corners of the spawn zone, on the ground.
+func _spawn_samples() -> Array[Vector3]:
+	var spawn: Area3D = _level.get_node("SpawnZone")
+	var half := ((spawn.get_child(0) as CollisionShape3D).shape as BoxShape3D).size * 0.5 - Vector3(1, 0, 1)
+	var c := _spawn_centre()
+	var out: Array[Vector3] = [c]
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			out.append(c + Vector3(half.x * sx, 0, half.z * sz))
+	return out
+
+
+func _path(from: Vector3, to: Vector3, layers: int) -> PackedVector3Array:
+	var map := _level.get_world_3d().navigation_map
+	return NavigationServer3D.map_get_path(map, from, to, true, layers)
+
+
+func _flat(v: Vector3) -> Vector2:
+	return Vector2(v.x, v.z)

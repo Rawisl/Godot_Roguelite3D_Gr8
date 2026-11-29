@@ -201,6 +201,7 @@ curve = SubResource("Curve3D_lane")
 
 [node name="Slots" parent="." unique_id=1229477472 instance=ExtResource("12_slots")]
 unique_name_in_owner = true
+required_wall_ids = Array[StringName]([&"W1", &"W2", &"W3"])
 
 [node name="GroundGrid" type="Node3D" parent="Slots" unique_id=1748256093 node_paths=PackedStringArray("spawn_zone", "return_zone", "command_post", "boss_melee_point", "lane")]
 script = ExtResource("15_ggrid")
