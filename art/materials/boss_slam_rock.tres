@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://ih51wi7qf0pq"]
+
+[ext_resource type="Shader" path="res://art/shaders/boss_slam.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "boss_slam_rock"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/rock_mode = 1.0
+shader_parameter/rock_color = Color(0.560784, 0.537255, 0.482353, 1)

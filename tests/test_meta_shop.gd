@@ -83,61 +83,72 @@ func _buy_button(index: int) -> Button:
 func _run_checks() -> void:
 	_reset_levels()
 	_set_prestige(100)
+	_check(not _shop.get_node("%Panel").visible, "counter starts closed")
+	_shop.get_node("%StallButton").pressed.emit()
+	_check(_shop.get_node("%Panel").visible, "stall opens counter")
 	var rows := _shop.get_node("%Rows").get_children()
-	_check(rows.size() == 5 and rows.all(func(r: Control) -> bool: return r.visible), "the shop shows all five items")
-	_check((_row(4).get_node("%EffectLabel") as Label).text.contains("30")
-		and (_row(4).get_node("%NextLabel") as Label).text.contains("31"), "the repeatable row shows current and next cap")
-	_set_level("CMD_LEVEL_CAP", 2)
-	_check((_row(4).get_node("%LevelLabel") as Label).text == UiFormat.tr_fmt(&"shop.upgrade_count", {"level": 2})
-		and (_row(4).get_node("%EffectLabel") as Label).text.contains("32"), "a purchased rank updates both labels")
-	_check(_buy_button(4).disabled and (_row(4).get_node("%CostLabel") as Label).text
-		== UiFormat.tr_fmt(&"shop.cost_short", {"cost": 160, "value": 60}), "repeatable row shows the prestige shortfall")
-	_set_level("CMD_LEVEL_CAP", ShopItem.MAX_INT)
-	_check(_buy_button(4).disabled and _buy_button(4).text == tr(&"shop.max")
-		and not (_row(4).get_node("%NextLabel") as Label).visible, "an unrepresentable repeatable purchase clears the next effect")
-	_set_level("CMD_LEVEL_CAP", 0)
-	_check((_shop.get_node("%Balance") as Label).text.contains("100"), "the balance shows")
-	_check(not _buy_button(0).disabled and _buy_button(0).text == tr(&"shop.buy"), "100 prestige: the first level of Fortress HP can be bought")
-	_check((_row(0).get_node("%CostLabel") as Label).text.contains("60"), "the cost line gives the balance left after buying")
-	_check((_row(0).get_node("%NextLabel") as Label).text.contains("5%"), "the next level effect shows")
-	_check((_row(3).get_node("%NoteLabel") as Label).visible, "Emergency repair notes the 3 charge limit")
-	_check((_row(3).get_node("%EffectLabel") as Label).text.contains("20%"), "Emergency repair starts at 20%")
-	_set_prestige(30)
-	_check(_buy_button(0).disabled and (_row(0).get_node("%CostLabel") as Label).text == UiFormat.tr_fmt(&"shop.cost_short", {"cost": 40, "value": 10}),
-		"30 prestige: Buy grey, the cost line names the 10 missing")
+	_check(rows.size() == 5 and _row(0).visible and not _row(2).visible, "first two crates on the table")
+	_check((_shop.get_node("%Balance") as Label).text.contains("100"), "balance shows")
+	_check(not _buy_button(0).disabled and _row(0).get_node("%Price").text.contains("40"), "first upgrade price")
+	_check(_row(0).tooltip_text.contains("5%"), "next effect in tooltip")
+	_shop.get_node("%Next").pressed.emit()
+	_check(_row(3).visible and not _row(0).visible, "next page reveals repair crate")
 	_set_level("CMD_HP", 3)
-	_check(_buy_button(2).disabled and _buy_button(2).text == tr(&"shop.max"), "max level reads MAX")
+	_check(_buy_button(2).disabled and _row(2).get_node("%Price").text == tr(&"shop.max"), "max level reads MAX")
 	_set_level("CMD_HP", 0)
-
+	_shop.get_node("%Prev").pressed.emit()
+	_shop.get_node("%Next").pressed.emit()
+	_shop.get_node("%Next").pressed.emit()
+	await get_tree().process_frame
+	_check(_buy_button(4).is_visible_in_tree() and _shop.get_viewport_rect().encloses(_buy_button(4).get_global_rect()), "last page shows the commander cap crate within the viewport")
+	_check(_row(4).tooltip_text.contains("30") and _row(4).tooltip_text.contains("31"), "repeatable cap shows current and next effect")
+	_set_level("CMD_LEVEL_CAP", 2)
+	_check(_row(4).tooltip_text.contains(UiFormat.tr_fmt(&"shop.upgrade_count", {"level": 2})) and _row(4).tooltip_text.contains("32"), "repeatable crate shows purchased ranks")
+	_check(_row(4).get_node("%Price").text.contains("160") and _row(4).tooltip_text.contains("60"), "repeatable crate shows price and shortfall")
+	_set_level("CMD_LEVEL_CAP", ShopItem.MAX_INT)
+	_check(_buy_button(4).disabled and _row(4).get_node("%Price").text == tr(&"shop.max") and not _row(4).tooltip_text.contains(UiFormat.tr_fmt(&"shop.next", {"effect": ""})), "max rank disables purchase and removes next effect")
+	_set_level("CMD_LEVEL_CAP", 0)
+	_shop.get_node("%Prev").pressed.emit()
+	_shop.get_node("%Prev").pressed.emit()
+	_set_prestige(30)
+	_buy_button(0).pressed.emit()
+	_check(_shop.get_node("%ResultBody").text == "Giá của mặt hàng: 40 danh vọng" and _fake.purchases == 0, "quote before purchase")
+	_shop.go_back()
+	_check(not _shop.get_node("%PurchasePopup").visible and _fake.purchases == 0, "cancel does not purchase")
+	_buy_button(0).pressed.emit()
+	_shop.get_node("%ConfirmBuy").pressed.emit()
+	var popup := _shop.get_node("%PurchasePopup") as Control
+	_check(popup.is_visible_in_tree() and _shop.get_node("%ResultBody").text.contains("10"), "shortfall shown in modal")
+	_buy_button(1).pressed.emit()
+	_check(_fake.purchases == 0 and _shop.get_node("%ResultBody").text.contains("10"), "second click blocked by modal")
+	_shop.get_node("%Dismiss").pressed.emit()
 	_set_prestige(100)
 	_buy_button(0).pressed.emit()
+	_shop.get_node("%ConfirmBuy").pressed.emit()
 	_buy_button(1).pressed.emit()
 	_check(_fake.purchases == 1 and _buy_button(1).disabled, "while one purchase runs, the other Buy buttons wait")
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_check(_shop.get_level(&"FORT_HP") == 1 and _shop.get_balance() == 60, "the purchase raises the level and takes the cost")
-	_check((_row(0).get_node("%LevelLabel") as Label).text == UiFormat.tr_fmt(&"shop.level", {"level": 1, "max": 5}), "the row shows the new level")
+	_check(_row(0).tooltip_text.contains( UiFormat.tr_fmt(&"shop.level", {"level": 1, "max": 5})), "the row shows the new level")
+	_check(popup.visible and _shop.get_node("%ResultTitle").text == "Mua thành công", "purchase success dialog")
+	_shop.go_back()
 	_fake.purchase_ok = false
 	_buy_button(0).pressed.emit()
+	_shop.get_node("%ConfirmBuy").pressed.emit()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	_check((_shop.get_node("%ErrorLabel") as Label).visible and _shop.get_balance() == 60, "a failed purchase shows the error and keeps the balance")
-	var scroll := _shop.get_node("%RowsScroll") as ScrollContainer
-	var error := _shop.get_node("%ErrorLabel") as Label
-	await get_tree().process_frame
-	var viewport := _shop.get_viewport_rect()
-	_check(_shop.get_combined_minimum_size().y <= 1080.0 and viewport.encloses(error.get_global_rect())
-		and viewport.encloses(scroll.get_global_rect()), "the shop and its error fit inside the viewport")
-	scroll.ensure_control_visible(_buy_button(4))
-	await get_tree().process_frame
-	_check(scroll.get_global_rect().encloses(_buy_button(4).get_global_rect()), "the fifth Buy button is reachable by scrolling")
+	_check(popup.visible and _shop.get_node("%ResultTitle").text == "Mua thất bại" and _shop.get_balance() == 60, "a failed purchase shows the error and keeps the balance")
+	_shop.go_back()
 	_fake.purchase_ok = true
 	_set_prestige(100)
 	_buy_button(0).pressed.emit()
+	_shop.get_node("%ConfirmBuy").pressed.emit()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	_check(not (_shop.get_node("%ErrorLabel") as Label).visible and _shop.get_level(&"FORT_HP") == 2, "the next good purchase clears the error")
+	_check(popup.visible and _shop.get_node("%ResultTitle").text == "Mua thành công" and _shop.get_level(&"FORT_HP") == 2, "the next good purchase clears the error")
 	print("test_meta_shop: %d passed, %d failed" % [_passed, _failed])
+
 	if DisplayServer.get_name() == "headless":
 		get_tree().quit(0 if _failed == 0 else 1)
 

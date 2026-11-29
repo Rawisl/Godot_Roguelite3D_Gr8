@@ -25,6 +25,7 @@ signal fortress_repaired(amount: int, source: StringName)  # source: MITHRIL | E
 
 signal enemy_spawned(enemy: Node)
 signal enemy_died(enemy_type: StringName, position: Vector3, gold_base: float, prestige: int, is_cull: bool, hit_by_commander: bool)  # gold_base: kill gold with the wave multiplier and the commander bonus already applied, not rounded; listeners add it as is. is_cull: no reward, no kill credit, hit_by_commander 
+signal enemy_exploded(position: Vector3, radius: float, damage_center: Vector3)
 signal commander_enemy_killed(commander: Node)  # Enemy / Bulwark -> Commander: credited for the killing sword or skill hit.
 signal enemy_count_changed(alive: int, queued: int, total: int)  # reminder thresholds 20 and 45
 signal straggler_marker_shown(enemy: Node)  # after 60s
@@ -105,6 +106,7 @@ signal melee_telegraph_started(kind: StringName, origin: Vector3, forward: Vecto
 ## The telegraph of this kind started at this position ends with no hit (a lit Suicide Squad killed
 ## or culled, a Captain freed before its blast): its ring should go away (FBK-06).
 signal telegraph_cancelled(kind: StringName, position: Vector3)
+signal boss_slam_impacted(position: Vector3, radius: float)
 signal boss_defeated
 #------------------------------------------------------#
 

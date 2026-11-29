@@ -1,9 +1,28 @@
 [gd_scene format=3 uid="uid://id07jacgrd0x"]
 
 [ext_resource type="Script" uid="uid://dbl64rmb8wuax" path="res://ui/screens/pause_menu.gd" id="1_cu5t8"]
-[ext_resource type="Theme" path="res://ui/screens/wood_theme.tres" id="2_wood"]
-[ext_resource type="Texture2D" uid="uid://dwi6c542pan0b" path="res://ui/icons/wood/ivy_top_left.svg" id="3_ivy_tl"]
-[ext_resource type="Texture2D" uid="uid://ci3dld8q7f18c" path="res://ui/icons/wood/ivy_bottom_right.svg" id="4_ivy_br"]
+
+[ext_resource type="Script" path="res://ui/screens/pause_plank_button.gd" id="3_button"]
+[ext_resource type="FontVariation" path="res://ui/theme/fonts/castle_serif_vi.tres" id="4_bold"]
+
+[sub_resource type="FontVariation" id="PauseBold"]
+base_font = ExtResource("4_bold")
+variation_opentype = { 2003265652: 800.0 }
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_button"]
+
+[sub_resource type="Theme" id="PauseTheme"]
+default_font = ExtResource("4_bold")
+default_font_size = 23
+Button/colors/font_color = Color(0, 0, 0, 0)
+Button/colors/font_focus_color = Color(0, 0, 0, 0)
+Button/colors/font_hover_color = Color(0, 0, 0, 0)
+Button/colors/font_pressed_color = Color(0, 0, 0, 0)
+Button/colors/font_hover_pressed_color = Color(0, 0, 0, 0)
+Button/styles/focus = SubResource("StyleBoxEmpty_button")
+Button/styles/hover = SubResource("StyleBoxEmpty_button")
+Button/styles/normal = SubResource("StyleBoxEmpty_button")
+Button/styles/pressed = SubResource("StyleBoxEmpty_button")
 
 [node name="MarginContainer" type="MarginContainer" unique_id=1242798343]
 texture_filter = 2
@@ -13,109 +32,93 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme = ExtResource("2_wood")
+theme = SubResource("PauseTheme")
 script = ExtResource("1_cu5t8")
 
 [node name="Backdrop" type="ColorRect" parent="." unique_id=807455572]
 layout_mode = 2
-color = Color(0.10980392, 0.12156863, 0.14901961, 0.72)
+color = Color(0.045, 0.036, 0.03, 0.60)
 
-[node name="Center" type="CenterContainer" parent="." unique_id=1664620740]
+[node name="Arrangement" type="Control" parent="."]
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Board" type="PanelContainer" parent="Center" unique_id=1664620741]
-custom_minimum_size = Vector2(720, 0)
-layout_mode = 2
-theme_type_variation = &"WoodBoard"
-
-[node name="VBoxContainer" type="VBoxContainer" parent="Center/Board" unique_id=1664620739]
-layout_mode = 2
-theme_override_constants/separation = 18
-alignment = 1
-
-[node name="Title" type="Label" parent="Center/Board/VBoxContainer" unique_id=1211365583]
+[node name="Board" type="Control" parent="Arrangement"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"WoodTitle"
-horizontal_alignment = 1
-
-[node name="RunInfo" type="Label" parent="Center/Board/VBoxContainer" unique_id=1340894552]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"DimLabel"
-theme_override_font_sizes/font_size = 26
-horizontal_alignment = 1
-
-[node name="Gap" type="Control" parent="Center/Board/VBoxContainer" unique_id=1664620742]
-custom_minimum_size = Vector2(0, 8)
-layout_mode = 2
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = -374.0
+offset_right = 374.0
+offset_top = -275.0
+offset_bottom = 275.0
 mouse_filter = 2
 
-[node name="Resume" type="Button" parent="Center/Board/VBoxContainer" unique_id=1558445628]
+[node name="Resume" type="Button" parent="Arrangement/Board"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(400, 76)
-layout_mode = 2
-size_flags_horizontal = 4
+offset_left = 33.0
+offset_right = 683.0
+offset_top = 62.0
+offset_bottom = 158.0
+pivot_offset = Vector2(325,48)
+rotation = -0.029
+mouse_default_cursor_shape = 2
+theme_override_fonts/font = SubResource("PauseBold")
+theme_override_font_sizes/font_size = 46
+text = "Tiếp tục"
+script = ExtResource("3_button")
+stain = Color(0.83,0.62,0.33,1)
+symbol = 0
+points_left = false
 
-[node name="Settings" type="Button" parent="Center/Board/VBoxContainer" unique_id=1236140149]
+[node name="Settings" type="Button" parent="Arrangement/Board"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(400, 76)
-layout_mode = 2
-size_flags_horizontal = 4
+offset_left = 60.0
+offset_right = 710.0
+offset_top = 178.0
+offset_bottom = 274.0
+pivot_offset = Vector2(325,48)
+rotation = 0.026
+mouse_default_cursor_shape = 2
+theme_override_fonts/font = SubResource("PauseBold")
+theme_override_font_sizes/font_size = 40
+text = "Cài đặt"
+script = ExtResource("3_button")
+stain = Color(0.37,0.39,0.31,1)
+symbol = 3
+points_left = true
 
-[node name="Abandon" type="Button" parent="Center/Board/VBoxContainer" unique_id=277531518]
+[node name="Abandon" type="Button" parent="Arrangement/Board"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(400, 76)
-layout_mode = 2
-size_flags_horizontal = 4
+offset_left = 35.0
+offset_right = 685.0
+offset_top = 294.0
+offset_bottom = 390.0
+pivot_offset = Vector2(325,48)
+rotation = -0.018
+mouse_default_cursor_shape = 2
+theme_override_fonts/font = SubResource("PauseBold")
+theme_override_font_sizes/font_size = 40
+text = "Bỏ lượt chơi"
+script = ExtResource("3_button")
+stain = Color(0.48,0.33,0.24,1)
+symbol = 4
+points_left = false
 
-[node name="BottomGap" type="Control" parent="Center/Board/VBoxContainer" unique_id=1664620743]
-custom_minimum_size = Vector2(0, 40)
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Decor" type="Control" parent="Center/Board" unique_id=1664620744]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="IvyTopLeft" type="TextureRect" parent="Center/Board/Decor" unique_id=1664620745]
-layout_mode = 0
-offset_left = -96.0
-offset_top = -84.0
-offset_right = 124.0
-offset_bottom = 136.0
-mouse_filter = 2
-texture = ExtResource("3_ivy_tl")
-
-[node name="IvyBottomRight" type="TextureRect" parent="Center/Board/Decor" unique_id=1664620746]
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -150.0
-offset_top = -170.0
-offset_right = 70.0
-offset_bottom = 50.0
-grow_horizontal = 0
-grow_vertical = 0
-mouse_filter = 2
-texture = ExtResource("4_ivy_br")
-
-[node name="Quit" type="Button" parent="Center/Board/Decor" unique_id=1125450532]
+[node name="Quit" type="Button" parent="Arrangement/Board"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(220, 72)
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -200.0
-offset_top = -10.0
-offset_right = 20.0
-offset_bottom = 62.0
-grow_horizontal = 0
-grow_vertical = 0
+offset_left = 58.0
+offset_right = 708.0
+offset_top = 410.0
+offset_bottom = 506.0
+pivot_offset = Vector2(325,48)
+rotation = 0.027
+mouse_default_cursor_shape = 2
+theme_override_fonts/font = SubResource("PauseBold")
+theme_override_font_sizes/font_size = 40
+text = "Thoát"
+script = ExtResource("3_button")
+stain = Color(0.38,0.31,0.24,1)
+symbol = 4
+points_left = true

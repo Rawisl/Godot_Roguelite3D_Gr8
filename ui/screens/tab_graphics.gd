@@ -105,7 +105,7 @@ func _add_quality_rows() -> void:
 	_preset = _add_row(rows, &"settings.gfx.preset", PRESET_KEYS.map(func(k: StringName) -> String: return tr(k)))
 	_shadow = _add_row(rows, &"settings.gfx.shadows", SHADOW_KEYS.map(func(k: StringName) -> String: return tr(k)))
 	_particles = _add_row(rows, &"settings.gfx.particles",
-		QualitySettings.PARTICLE_LIMITS.map(func(n: int) -> String: return UiFormat.tr_fmt(&"settings.gfx.particles_value", {"value": n})))
+		PRESET_KEYS.slice(0, 3).map(func(k: StringName) -> String: return tr(k)))
 	_see_through = _add_row(rows, &"settings.gfx.see_through", SEE_THROUGH_KEYS.map(func(k: StringName) -> String: return tr(k)))
 	# The Keep panel stays last, under every row.
 	rows.move_child(_keep_panel, -1)

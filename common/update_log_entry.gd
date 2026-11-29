@@ -53,11 +53,13 @@ static func load_latest(dir: String = DATA_DIR) -> Array[UpdateLogEntry]:
 
 
 ## Sections that have lines, in display order: New Feature, QoL, Bugs Fix, Graphic Quality.
-func sections() -> Array[Dictionary]:
+func sections(include_empty := false) -> Array[Dictionary]:
 	var all: Array[Dictionary] = [
 		{"id": &"new", "title_key": &"update_log.section.new", "items": new_features},
 		{"id": &"qol", "title_key": &"update_log.section.qol", "items": qol},
 		{"id": &"bug", "title_key": &"update_log.section.bug", "items": bug_fixes},
 		{"id": &"gfx", "title_key": &"update_log.section.gfx", "items": graphics},
 	]
+	if include_empty:
+		return all
 	return all.filter(func(section: Dictionary) -> bool: return not section.items.is_empty())

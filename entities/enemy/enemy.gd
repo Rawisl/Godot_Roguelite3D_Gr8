@@ -42,6 +42,9 @@ static var stuck_cull_count: int = 0
 enum WaitPhase { NOT_MOVED, WALKING_IN, STANDING }
 
 @export var data: EnemyData
+@export var explosion_fallback_height: float = 1.2
+## Lowest height above the unit's feet the blast may start at, so a unit already lying down still bursts in the air.
+@export var explosion_min_height: float = 0.8
  
 var current_target: Node3D = null
 var current_target_position: Vector3 = Vector3.ZERO
@@ -487,6 +490,19 @@ func _notification(what: int) -> void:
 		_cancel_blast()
 
 
+## Captures the bomb's world position under Model before detonation side effects or fallback height.
+## Keeps the bomb's XZ but never lets the origin sit below explosion_min_height above the unit.
+func _get_explosion_position() -> Vector3:
+	var model := get_node_or_null(^"Model")
+	if model != null:
+		var bomb := model.find_child("Bomb", true, false) as Node3D
+		if bomb != null:
+			var pos := bomb.global_position
+			pos.y = maxf(pos.y, global_position.y + explosion_min_height)
+			return pos
+	return global_position + Vector3.UP * explosion_fallback_height
+
+
 ## Deals explode_damage (BLAST) in explode_radius around the unit to the commander in Frontline,
 ## every tower (wall slots included), Barricade and the Fortress. Never to other units. The
 ## commander takes nothing while dodging or in Commander mode (its own damage rules).
@@ -497,6 +513,7 @@ func detonate() -> Array[Node3D]:
 		return hits
 	var radius: float = data.explode_radius
 	var center := global_position
+	var explosion_pos := _get_explosion_position()
 	var amount := get_explode_damage()
 	var targets: Array[Node3D] = []
 	for grp in [&"commander", &"tower", &"barricade", &"fortress"]:
@@ -515,6 +532,10 @@ func detonate() -> Array[Node3D]:
 		tgt.take_damage(DamageInfo.new(amount, Enums.DamageType.BLAST, self, 0.0, hit_dir))
 		hits.append(tgt)
 	_set_model_flag(&"set_fuse", false)
+	var model := get_node_or_null(^"Model") as Node3D
+	if model != null:
+		model.hide()
+	EventBus.enemy_exploded.emit(explosion_pos, radius, center)
 	EventBus.screen_shake_requested.emit(0.3, &"explode")
 	blast_pending = false
 	blast_done.emit()

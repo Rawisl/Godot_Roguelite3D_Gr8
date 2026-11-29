@@ -1076,6 +1076,7 @@ func execute_stomp(custom_radius: float = -1.0, custom_shake: float = -1.0, dama
 
 	var radius: float = custom_radius if custom_radius > 0.0 else stomp_radius
 	var stomp_pos := center if center.is_finite() else get_stomp_center()
+	EventBus.boss_slam_impacted.emit(stomp_pos, radius)
 	var targets: Array[Node3D] = []
 
 	var commander := tree.get_first_node_in_group(&"commander") as Node3D

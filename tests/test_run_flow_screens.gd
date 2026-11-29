@@ -47,10 +47,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_show_summary(3)
 		KEY_6:
 			_only(_pause)
-			_pause.show_run_info({"wave_index": 12, "run_elapsed": 125.0})
+			_pause.set_run_snapshot({"wave_index": 12, "run_elapsed": 125.0})
 		KEY_7:
 			_only(_pause)
-			_pause.show_run_info({"wave_index": 12, "run_elapsed": 125.0, "prestige_gain": 48, "victory_reached": false})
+			_pause.set_run_snapshot({"wave_index": 12, "run_elapsed": 125.0, "prestige_gain": 48, "victory_reached": false})
 			_pause._abandon.pressed.emit()
 		KEY_8:
 			_only(_fortress_bar)
@@ -134,15 +134,13 @@ func _show_low_fortress_prep(mithril: int) -> void:
 	EventBus.state_changed.emit(&"PREP")
 
 func _check_pause() -> void:
-	_pause.show_run_info({})
-	_expect(not _pause._run_info.visible, "pause: no run info outside a run")
-	_pause.show_run_info({"wave_index": 12, "run_elapsed": 125.0, "prestige_gain": 48, "victory_reached": false})
-	_expect(_pause._run_info.text == UiFormat.tr_fmt(&"menu.paused_info", {"wave": 12, "time": "02:05"}), "pause: shows the wave and the time")
+	_expect(_pause.find_child("RunInfo") == null, "pause: no wave or time counter above buttons")
+	_pause.set_run_snapshot({"wave_index": 12, "run_elapsed": 125.0, "prestige_gain": 48, "victory_reached": false})
 	_pause._abandon.pressed.emit()
 	_expect(_dialog_has(UiFormat.tr_fmt(&"dialog.abandon.body_run", {"wave": 12})) and _dialog_has("+48"), "pause: Abandon names the wave and the prestige")
 	ScreenManager.close_top_dialog()
 	await get_tree().process_frame
-	_pause.show_run_info({"wave_index": 33, "run_elapsed": 125.0, "prestige_gain": 90, "victory_reached": true})
+	_pause.set_run_snapshot({"wave_index": 33, "run_elapsed": 125.0, "prestige_gain": 90, "victory_reached": true})
 	_pause._quit.pressed.emit()
 	_expect(_dialog_has(UiFormat.tr_fmt(&"dialog.quit_run.body_survived", {"wave": 33})) and _dialog_has("+90"), "pause: Quit after the victory says survived")
 	ScreenManager.close_top_dialog()

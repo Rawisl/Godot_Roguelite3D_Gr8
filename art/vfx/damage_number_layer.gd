@@ -65,7 +65,12 @@ func _on_node_added(node: Node) -> void:
 	health.damaged.connect(_on_damaged.bind(owner_node))
 	health.hp_changed.connect(_on_hp_changed.bind(health, owner_node))
 	health.tree_exiting.connect(func() -> void: _last_hp.erase(health))
-	_last_hp[health] = health.hp if health.hp > 0 else health.max_hp
+	# An enemy sets its wave-scaled HP in its own _ready, after this node entered the tree and without
+	# hp_changed. A baseline taken now would be the scene default and make its first hit read as a heal.
+	if owner_node.is_node_ready():
+		_last_hp[health] = health.hp
+	else:
+		owner_node.ready.connect(func() -> void: _last_hp[health] = health.hp, CONNECT_ONE_SHOT)
 
 
 func _on_damaged(amount: int, info: DamageInfo, target: Node3D) -> void:
