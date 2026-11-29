@@ -54,6 +54,25 @@ func _ready() -> void:
 	await test_fx_manager_reads_anchors()
 	await test_fx_manager_keeps_bulwark()
 	await test_fx_manager_hides_core()
+	await test_core_scene_replaces_sphere()
+	await test_core_armored_state()
+	await test_core_exposed_state()
+	await test_core_front_limit()
+	await test_core_enrage()
+	await test_core_pulse()
+	await test_core_defeated()
+	await test_core_hidden_without_show_core()
+	await test_core_data_defaults()
+	await test_core_placement_at_scale_3()
+	await test_core_follows_bone_in_attack()
+	await test_real_spawn_order_single_core()
+	await test_real_spawn_core_placement()
+	await test_real_spawn_core_size()
+	await test_two_bosses_each_have_a_core()
+	await test_two_bosses_armor_break_is_per_boss()
+	await test_two_bosses_enrage_lights_both()
+	await test_two_bosses_one_defeated()
+	await test_two_bosses_real_death_stays_dark()
 
 	print("=======================================================")
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -449,4 +468,496 @@ func test_fx_manager_hides_core() -> void:
 	EventBus.alert_requested.disconnect(on_alert)
 	mgr.free()
 	boss.free()
+	await get_tree().process_frame
+
+
+# --- crystal core ---
+
+const CORE_SCENE: PackedScene = preload("res://art/vfx/centipede_core.tscn")
+
+
+## Boss stand-in that asks for the crystal core on the front of the chest, like the real centipede.
+class FakeCoreBoss extends FakeCentipede:
+	var core_scene: PackedScene
+
+	func get_fx_anchors() -> Dictionary:
+		var anchors := super()
+		anchors["core_bone"] = &"Torso_Upper"
+		anchors["core_offset"] = Vector3(0.0, 0.10, 0.1063)
+		anchors["core_scene"] = core_scene
+		return anchors
+
+
+## Same, but the boss asks for no core.
+class FakeCoreBossNoShow extends FakeCoreBoss:
+	func get_fx_anchors() -> Dictionary:
+		var anchors := super()
+		anchors["show_core"] = false
+		return anchors
+
+
+## A boss with the crystal core and a manager that has built its rig. Returns {boss, mgr, core}.
+func _make_core_boss(boss_scale: float = 1.0, boss: FakeCoreBoss = null) -> Dictionary:
+	if boss == null:
+		boss = FakeCoreBoss.new()
+	boss.core_scene = CORE_SCENE
+	boss.scale = Vector3.ONE * boss_scale
+	boss.add_to_group(&"boss")
+	boss.add_child(MODEL_SCENE.instantiate())
+	add_child(boss)
+	var mgr := BossFxManager.new()
+	add_child(mgr)
+	EventBus.boss_spawned.emit()
+	EventBus.boss_phase_changed.emit(&"ARMORED")
+	return {"boss": boss, "mgr": mgr, "core": mgr.get_rig().get("custom_core")}
+
+
+func _free_core_boss(setup: Dictionary) -> void:
+	(setup.mgr as Node).free()
+	(setup.boss as Node).free()
+
+
+## Game time passes: the pulse reads TimeManager, the push reads the delta.
+func _run_game_time(setup: Dictionary, seconds: float, step: float = 0.02) -> Array[float]:
+	var out: Array[float] = []
+	var t := 0.0
+	while t < seconds:
+		TimeManager.game_time += step
+		(setup.core as CentipedeCore)._process(step)
+		(setup.mgr as BossFxManager)._process(step)
+		out.append((setup.mgr as BossFxManager).get_core_energy())
+		t += step
+	return out
+
+
+func _core_pulses_per_second(values: Array[float], step: float) -> float:
+	var lows := 0
+	for i in range(1, values.size() - 1):
+		if values[i] < values[i - 1] and values[i] <= values[i + 1]:
+			lows += 1
+	return lows / (values.size() * step)
+
+
+func _core_material(core: CentipedeCore) -> ShaderMaterial:
+	return (core.get_node("Crystal").get_child(0) as MeshInstance3D).material_override as ShaderMaterial
+
+
+func test_core_scene_replaces_sphere() -> void:
+	var setup := _make_core_boss()
+	var rig: Dictionary = (setup.mgr as BossFxManager).get_rig()
+	var core := setup.core as CentipedeCore
+	assert_true(core != null and core == rig.core, "tc14 the manager instances the crystal core when the boss names a core scene")
+	assert_true(core != null and _attached_bone(core.get_parent()) == "Torso_Upper", "tc14 the core rides the Torso_Upper bone")
+	assert_true(rig.core_material == null and not (rig.core is MeshInstance3D), "tc14 no sphere core is built")
+	_free_core_boss(setup)
+	await get_tree().process_frame
+
+
+func test_core_armored_state() -> void:
+	var setup := _make_core_boss()
+	var mgr := setup.mgr as BossFxManager
+	var core := setup.core as CentipedeCore
+	assert_true(core.visible, "tc15 armored: the core is visible from phase 1")
+	assert_true(not mgr.is_core_lit() and mgr.get_core_energy() == 0.0 and mgr.get_core_light() == 0.0, "tc15 armored: not lit, no glow energy, no light")
+	assert_true(not core.is_exposed() and is_equal_approx((core.get_node("Crystal") as Node3D).position.z, core.sunk_z), "tc15 armored: the crystal sits at its sunk z")
+	assert_true(_core_material(core) != load("res://art/materials/boss_centipede_core.tres"), "tc15 the core runs on its own copy of the material")
+	_free_core_boss(setup)
+	await get_tree().process_frame
+
+
+func test_core_exposed_state() -> void:
+	var setup := _make_core_boss()
+	var mgr := setup.mgr as BossFxManager
+	var core := setup.core as CentipedeCore
+	var crystal := core.get_node("Crystal") as Node3D
+	EventBus.boss_phase_changed.emit(&"TRANSITION")
+	assert_true(mgr.is_core_lit(), "tc16 TRANSITION lights the core")
+	var neon: Color = _core_material(core).get_shader_parameter(&"neon_color")
+	var light := mgr.get_rig().light as OmniLight3D
+	assert_true(light.light_color.is_equal_approx(neon) and core.get_glow_color().is_equal_approx(neon), "tc16 the light is the material's neon colour")
+	_run_game_time(setup, 1.0)
+	assert_true(absf(crystal.position.z - (core.sunk_z + core.push_distance)) < 0.00001, "tc16 the crystal slid forward by the push distance (%.4f)" % (crystal.position.z - core.sunk_z))
+	assert_true(core.crystal_front_z() <= core.frame_front + 0.00001, "tc16 after the push the front stays within the frame (%.4f)" % core.crystal_front_z())
+	EventBus.boss_phase_changed.emit(&"EXPOSED")
+	assert_true(mgr.is_core_lit() and core.is_exposed(), "tc16 EXPOSED keeps it lit and pushed out")
+	_free_core_boss(setup)
+	await get_tree().process_frame
+
+
+func test_core_front_limit() -> void:
+	var setup := _make_core_boss()
+	var core := setup.core as CentipedeCore
+	var worst := core.crystal_front_z()
+	assert_true(worst <= core.frame_front + 0.00001, "tc17 sunk: the crystal front stays behind the frame (%.4f <= %.4f)" % [worst, core.frame_front])
+	EventBus.boss_phase_changed.emit(&"TRANSITION")
+	_run_game_time(setup, 0.2)
+	worst = maxf(worst, core.crystal_front_z())
+	_run_game_time(setup, 5.0)
+	worst = maxf(worst, core.crystal_front_z())
+	assert_true(worst <= core.frame_front + 0.00001, "tc17 exposed: the front never passes the frame (%.4f <= %.4f)" % [worst, core.frame_front])
+	core.frame_front = core.sunk_z + 0.05
+	core.show_sunk()
+	core.show_exposed()
+	_run_game_time(setup, 1.0)
+	assert_true(core.crystal_front_z() <= core.frame_front + 0.00001, "tc17 a tighter frame clamps the push")
+	_free_core_boss(setup)
+	await get_tree().process_frame
+
+
+func test_core_enrage() -> void:
+	var setup := _make_core_boss()
+	var mgr := setup.mgr as BossFxManager
+	var core := setup.core as CentipedeCore
+	EventBus.boss_phase_changed.emit(&"EXPOSED")
+	var exposed_peak: float = _run_game_time(setup, 2.0).max()
+	EventBus.boss_enraged.emit()
+	var red: Color = _core_material(core).get_shader_parameter(&"enraged_color")
+	assert_true(core.get_glow_color().is_equal_approx(red) and (mgr.get_rig().light as OmniLight3D).light_color.is_equal_approx(red), "tc18 enrage turns the glow red")
+	assert_true(_run_game_time(setup, 2.0).max() > exposed_peak, "tc18 enrage glows brighter than exposed")
+	_free_core_boss(setup)
+	var armored := _make_core_boss()
+	var armored_core := armored.core as CentipedeCore
+	EventBus.boss_enraged.emit()
+	assert_true((armored.mgr as BossFxManager).is_core_lit() and armored_core.get_glow_color().is_equal_approx(red), "tc18 enraged while armored: lit red")
+	_run_game_time(armored, 1.0)
+	assert_true(not armored_core.is_exposed() and is_equal_approx((armored_core.get_node("Crystal") as Node3D).position.z, armored_core.sunk_z), "tc18 enraged while armored: still sunk")
+	_free_core_boss(armored)
+	await get_tree().process_frame
+
+
+func test_core_pulse() -> void:
+	var setup := _make_core_boss()
+	var mgr := setup.mgr as BossFxManager
+	EventBus.boss_phase_changed.emit(&"EXPOSED")
+	var step := 0.02
+	var glow := _run_game_time(setup, 4.0, step)
+	assert_true(glow.max() - glow.min() > 0.1, "tc19 the core pulses")
+	assert_true(_core_pulses_per_second(glow, step) <= 3.0, "tc19 the pulse stays under 3 per second (%.1f)" % _core_pulses_per_second(glow, step))
+	EventBus.settings_changed.emit(&"reduce_flash", true)
+	glow = _run_game_time(setup, 1.0, step)
+	assert_true(is_equal_approx(glow.max(), glow.min()), "tc19 Reduced flashing holds the glow steady")
+	EventBus.settings_changed.emit(&"reduce_flash", false)
+	mgr._process(0.016)
+	var held := mgr.get_core_energy()
+	mgr._process(0.016)
+	mgr._process(0.016)
+	assert_true(is_equal_approx(mgr.get_core_energy(), held), "tc19 the pulse holds while game time is stopped")
+	_free_core_boss(setup)
+	await get_tree().process_frame
+
+
+func test_core_defeated() -> void:
+	var setup := _make_core_boss()
+	var mgr := setup.mgr as BossFxManager
+	EventBus.boss_phase_changed.emit(&"EXPOSED")
+	EventBus.boss_defeated.emit()
+	_run_game_time(setup, 0.5)
+	assert_true(not mgr.is_core_lit() and mgr.get_core_energy() == 0.0 and mgr.get_core_light() == 0.0, "tc20 boss_defeated turns the glow off")
+	var core_mat := ((mgr.get_rig().custom_core as CentipedeCore).get_node(^"Crystal").find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).material_override as ShaderMaterial
+	assert_true(is_zero_approx(float(core_mat.get_shader_parameter(&"glow"))), "tc20 the crystal's shader emits nothing once the boss is dead")
+	_free_core_boss(setup)
+	await get_tree().process_frame
+
+
+func test_core_hidden_without_show_core() -> void:
+	var setup := _make_core_boss(1.0, FakeCoreBossNoShow.new())
+	var mgr := setup.mgr as BossFxManager
+	EventBus.boss_phase_changed.emit(&"TRANSITION")
+	var core := setup.core as CentipedeCore
+	assert_true(core != null and not core.visible and not mgr.is_core_lit(), "tc21 show_core false hides the custom core and keeps it dark")
+	_free_core_boss(setup)
+	await get_tree().process_frame
+
+
+func test_core_data_defaults() -> void:
+	var data := CentipedeBossData.new()
+	assert_true(data.fx_show_core == true and data.fx_core_bone == &"Torso_Upper", "tc22 the data defaults show the core on Torso_Upper")
+	var boss_data := load("res://data/bosses/skeletal_centipede_boss.tres") as CentipedeBossData
+	assert_true(boss_data.fx_core_scene == CORE_SCENE, "tc22 the centipede data names the core scene")
+	await get_tree().process_frame
+
+
+func test_core_placement_at_scale_3() -> void:
+	var setup := _make_core_boss(3.0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var boss := setup.boss as Node3D
+	var core := setup.core as CentipedeCore
+	var skeleton := boss.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var lower := skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(&"Torso_Upper")).origin
+	var upper := skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(&"Neck")).origin
+	var pos := core.global_position
+	assert_true(pos.y > lower.y and pos.y < upper.y, "tc23 the core sits between the Torso_Upper and Neck heights (%.2f in %.2f..%.2f)" % [pos.y, lower.y, upper.y])
+	assert_true(pos.z > lower.z, "tc23 the core is in front of the Torso_Upper bone (%.2f > %.2f)" % [pos.z, lower.z])
+	_free_core_boss(setup)
+	await get_tree().process_frame
+
+
+func test_core_follows_bone_in_attack() -> void:
+	var setup := _make_core_boss(3.0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var boss := setup.boss as Node3D
+	var core := setup.core as CentipedeCore
+	var skeleton := boss.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var player := boss.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+	var bone := skeleton.find_bone(&"Torso_Upper")
+	# Offset in the bone's own rest frame, the same way the manager places the core.
+	var local := skeleton.get_bone_global_pose(bone).basis.inverse() * Vector3(0.0, 0.10, 0.1063)
+	player.play(&"light_attack_combo")
+	player.pause()
+	player.seek(0.0, true)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var start := core.global_position
+	player.seek(1.5, true)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var expected := skeleton.global_transform * (skeleton.get_bone_global_pose(bone) * local)
+	assert_true(core.global_position.distance_to(expected) < 0.001, "tc24 mid-attack the core still sits on the bone-relative point (off by %.5f)" % core.global_position.distance_to(expected))
+	assert_true(core.global_position.distance_to(start) > 0.01, "tc24 the core moved with the bone during the attack (%.3f m)" % core.global_position.distance_to(start))
+	_free_core_boss(setup)
+	await get_tree().process_frame
+
+
+const REAL_BOSS_SCENE: PackedScene = preload("res://entities/enemy/skeletal_centipede.tscn")
+const CORE_OFFSET := Vector3(0.0, 0.10, 0.1063)
+## Front of the sternum at the core height (skeleton axes, from the Torso_Upper head), measured on the
+## skinned mesh in the idle, rest and walk poses.
+const STERNUM_SURFACE := 0.1159
+
+
+## The real spawn order: the manager exists, the boss enters the tree (its _ready announces the
+## armored phase), then the wave manager announces the spawn. Returns {boss, mgr, skeleton}.
+func _spawn_real_boss() -> Dictionary:
+	var mgr := BossFxManager.new()
+	add_child(mgr)
+	var boss := REAL_BOSS_SCENE.instantiate() as Node3D
+	add_child(boss)
+	EventBus.boss_spawned.emit()
+	var skeleton := boss.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	return {"boss": boss, "mgr": mgr, "skeleton": skeleton}
+
+
+func _free_real_boss(setup: Dictionary) -> void:
+	(setup.mgr as Node).free()
+	(setup.boss as Node).free()
+
+
+func _cores_under(boss: Node) -> int:
+	return boss.find_children("*", "CentipedeCore", true, false).size()
+
+
+func test_real_spawn_order_single_core() -> void:
+	var setup := _spawn_real_boss()
+	var boss := setup.boss as Node3D
+	assert_true(_cores_under(boss) == 1, "tc25 exactly one crystal core after the boss spawns (%d)" % _cores_under(boss))
+	EventBus.boss_phase_changed.emit(&"ARMORED")
+	EventBus.boss_phase_changed.emit(&"TRANSITION")
+	assert_true(_cores_under(boss) == 1, "tc25 exactly one crystal core after the armor break (%d)" % _cores_under(boss))
+	EventBus.boss_phase_changed.emit(&"EXPOSED")
+	assert_true(_cores_under(boss) == 1, "tc25 still one core while exposed (%d)" % _cores_under(boss))
+	var attachments := (setup.skeleton as Skeleton3D).find_children("BossCoreFx", "", true, false).size()
+	var vents := boss.find_children("BossVentFx_*", "", true, false).size()
+	assert_true(attachments == 1 and vents == 2, "tc25 one core holder and two vent holders (%d, %d)" % [attachments, vents])
+	_free_real_boss(setup)
+	await get_tree().process_frame
+	# Signals after the boss is freed are ignored.
+	var mgr := BossFxManager.new()
+	add_child(mgr)
+	EventBus.boss_phase_changed.emit(&"TRANSITION")
+	EventBus.boss_spawned.emit()
+	assert_true(mgr.get_rig().is_empty(), "tc25 no rig is built without a boss")
+	mgr.free()
+	await get_tree().process_frame
+
+
+func test_real_spawn_core_placement() -> void:
+	var setup := _spawn_real_boss()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var boss := setup.boss as Node3D
+	var skeleton := setup.skeleton as Skeleton3D
+	var core := boss.find_children("*", "CentipedeCore", true, false)[0] as CentipedeCore
+	var bone := skeleton.find_bone(&"Torso_Upper")
+	var local := skeleton.get_bone_global_rest(bone).basis.inverse() * CORE_OFFSET
+	var player := boss.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+	player.play(&"light_attack_combo")
+	player.pause()
+	for time in [0.0, 1.5]:
+		player.seek(time, true)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var expected := skeleton.global_transform * (skeleton.get_bone_global_pose(bone) * local)
+		assert_true(core.global_position.distance_to(expected) < 0.001, "tc26 the core sits on the bone-relative point at %.1f s (off by %.5f)" % [time, core.global_position.distance_to(expected)])
+	player.seek(0.0, true)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var mesh := core.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var armored_z := _crystal_centre_z(skeleton, bone, mesh)
+	var front := armored_z + (mesh.mesh.get_aabb().end.z)
+	assert_true(absf(front - (STERNUM_SURFACE + 0.002)) < 0.0012, "tc27 armored: only the front tip shows, %.4f past the sternum (front %.4f)" % [front - STERNUM_SURFACE, front])
+	EventBus.boss_phase_changed.emit(&"TRANSITION")
+	core._process(1.0)
+	await get_tree().process_frame
+	var exposed_z := _crystal_centre_z(skeleton, bone, mesh)
+	print("  crystal centre z armored %.4f, exposed %.4f, sternum %.4f" % [armored_z, exposed_z, STERNUM_SURFACE])
+	assert_true(absf(exposed_z - STERNUM_SURFACE) < 0.0012, "tc27 exposed: the crystal centre is on the sternum surface (z %.4f, wanted %.4f)" % [exposed_z, STERNUM_SURFACE])
+	_free_real_boss(setup)
+	await get_tree().process_frame
+
+
+## Crystal centre depth in skeleton axes, from the bone head.
+func _crystal_centre_z(skeleton: Skeleton3D, bone: int, mesh: MeshInstance3D) -> float:
+	var world_centre := mesh.global_transform * mesh.mesh.get_aabb().get_center()
+	var in_bone := skeleton.get_bone_global_pose(bone).affine_inverse() * (skeleton.global_transform.affine_inverse() * world_centre)
+	return (skeleton.get_bone_global_rest(bone).basis * in_bone).z
+
+
+func test_real_spawn_core_size() -> void:
+	var setup := _spawn_real_boss()
+	await get_tree().process_frame
+	var boss := setup.boss as Node3D
+	var core := boss.find_children("*", "CentipedeCore", true, false)[0] as CentipedeCore
+	var mesh := core.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var local_box := mesh.mesh.get_aabb()
+	var world_box := mesh.global_transform * local_box
+	var ratio := world_box.size.y / local_box.size.y
+	print("  crystal local aabb %s, world aabb size %s" % [local_box.size, world_box.size])
+	assert_true(absf(world_box.size.y - 0.196) < 0.01, "tc28 the crystal is about 0.196 m tall in the world (%.3f)" % world_box.size.y)
+	assert_true(absf(ratio - 3.0) < 0.05, "tc28 the crystal is three times its model size (%.2f)" % ratio)
+	_free_real_boss(setup)
+	await get_tree().process_frame
+
+
+## Two real bosses spawned one after the other, like a wave with two. Returns {mgr, a, b}.
+func _spawn_two_bosses() -> Dictionary:
+	var mgr := BossFxManager.new()
+	add_child(mgr)
+	var a := REAL_BOSS_SCENE.instantiate() as Node3D
+	add_child(a)
+	EventBus.boss_spawned.emit()
+	var b := REAL_BOSS_SCENE.instantiate() as Node3D
+	b.position = Vector3(6.0, 0.0, 0.0)
+	add_child(b)
+	EventBus.boss_spawned.emit()
+	return {"mgr": mgr, "a": a, "b": b}
+
+
+func _free_two_bosses(setup: Dictionary) -> void:
+	(setup.mgr as Node).free()
+	for key in ["a", "b"]:
+		if is_instance_valid(setup[key]):
+			(setup[key] as Node).free()
+
+
+func test_two_bosses_each_have_a_core() -> void:
+	var setup := _spawn_two_bosses()
+	var mgr := setup.mgr as BossFxManager
+	var a := setup.a as Node3D
+	var b := setup.b as Node3D
+	assert_true(_cores_under(a) == 1 and _cores_under(b) == 1, "tc29 each boss has exactly one core (%d, %d)" % [_cores_under(a), _cores_under(b)])
+	var rig_a := mgr.get_rig_for(a)
+	var rig_b := mgr.get_rig_for(b)
+	assert_true(not rig_a.is_empty() and not rig_b.is_empty() and rig_a.core != rig_b.core, "tc29 each boss has its own rig")
+	assert_true(mgr.get_rig() == rig_a, "tc29 get_rig answers for the first boss")
+	assert_true(not mgr.is_core_lit_for(a) and not mgr.is_core_lit_for(b), "tc29 both cores start dark")
+	_free_two_bosses(setup)
+	await get_tree().process_frame
+
+
+func test_two_bosses_armor_break_is_per_boss() -> void:
+	var setup := _spawn_two_bosses()
+	var mgr := setup.mgr as BossFxManager
+	var a := setup.a as Node3D
+	var b := setup.b as Node3D
+	var alerts: Array[StringName] = []
+	var on_alert := func(_tier: int, key: StringName, _args: Dictionary) -> void: alerts.append(key)
+	EventBus.alert_requested.connect(on_alert)
+	a.call(&"_start_armor_break_transition")
+	var core_a := mgr.get_rig_for(a).custom_core as CentipedeCore
+	var core_b := mgr.get_rig_for(b).custom_core as CentipedeCore
+	assert_true(mgr.is_core_lit_for(a) and core_a.is_exposed(), "tc30 the boss that broke has its core lit and exposed")
+	assert_true(not mgr.is_core_lit_for(b) and not core_b.is_exposed(), "tc30 the other boss keeps its core dark and sunk")
+	assert_true(alerts.count(&"alert.boss_core_exposed") == 1, "tc30 the armor-break alert played once (%d)" % alerts.count(&"alert.boss_core_exposed"))
+	assert_true((mgr.get_rig_for(a).plates as CPUParticles3D).emitting and not (mgr.get_rig_for(b).plates as CPUParticles3D).emitting, "tc30 only the boss that broke throws plates")
+	EventBus.alert_requested.disconnect(on_alert)
+	_free_two_bosses(setup)
+	await get_tree().process_frame
+
+
+func test_two_bosses_enrage_lights_both() -> void:
+	var setup := _spawn_two_bosses()
+	var mgr := setup.mgr as BossFxManager
+	var a := setup.a as Node3D
+	var b := setup.b as Node3D
+	var shakes: Array[StringName] = []
+	var on_shake := func(_intensity: float, source: StringName) -> void: shakes.append(source)
+	EventBus.screen_shake_requested.connect(on_shake)
+	EventBus.boss_enraged.emit()
+	var red: Color = _core_material(mgr.get_rig_for(a).custom_core).get_shader_parameter(&"enraged_color")
+	var both_red := true
+	for boss in [a, b]:
+		var core := mgr.get_rig_for(boss).custom_core as CentipedeCore
+		both_red = both_red and mgr.is_core_lit_for(boss) and core.get_glow_color().is_equal_approx(red)
+	assert_true(both_red, "tc31 enrage lights both cores red")
+	assert_true(shakes.count(&"enrage") == 1, "tc31 the screen shakes once (%d)" % shakes.count(&"enrage"))
+	EventBus.screen_shake_requested.disconnect(on_shake)
+	_free_two_bosses(setup)
+	await get_tree().process_frame
+
+
+func test_two_bosses_one_defeated() -> void:
+	var setup := _spawn_two_bosses()
+	var mgr := setup.mgr as BossFxManager
+	var a := setup.a as Node3D
+	var b := setup.b as Node3D
+	var rig_a := mgr.get_rig_for(a)
+	var holder_a := rig_a.roots[0] as Node
+	b.call(&"_start_armor_break_transition")
+	a.queue_free()
+	EventBus.boss_defeated.emit()
+	assert_true(not is_instance_valid(holder_a), "tc32 the rig of the freed boss is gone")
+	assert_true(mgr.get_rig_for(a).is_empty(), "tc32 the manager keeps no rig for it")
+	assert_true(_cores_under(b) == 1 and not mgr.get_rig_for(b).is_empty(), "tc32 the other boss keeps its core and rig")
+	assert_true(mgr.is_core_lit_for(b), "tc32 the other boss's core stays lit")
+	await get_tree().process_frame
+	assert_true(mgr.get_rig().core == mgr.get_rig_for(b).core, "tc32 get_rig now answers for the remaining boss")
+	_free_two_bosses(setup)
+	await get_tree().process_frame
+
+
+func test_two_bosses_real_death_stays_dark() -> void:
+	var setup := _spawn_two_bosses()
+	var mgr := setup.mgr as BossFxManager
+	var a := setup.a as Node3D
+	var b := setup.b as Node3D
+	for boss in [a, b]:
+		boss.call(&"_start_armor_break_transition")
+		boss.call(&"_on_transition_finished")
+	assert_true(mgr.is_core_lit_for(a) and mgr.is_core_lit_for(b), "tc33 both bosses exposed: both cores lit")
+	var health := a.get(&"health") as HealthComponent
+	health.take_damage(health.hp)
+	var rig_a := mgr.get_rig_for(a)
+	var vents_off := true
+	for vent: CPUParticles3D in rig_a.vents:
+		vents_off = vents_off and not vent.emitting
+	assert_true(a.get(&"is_dead") == true and is_instance_valid(a) and a.is_inside_tree(), "tc33 the dead boss's body is still in the tree")
+	assert_true(not mgr.is_core_lit_for(a) and vents_off, "tc33 the dead boss's core is dark and its vents are off")
+	assert_true(mgr.is_core_lit_for(b), "tc33 the other boss stays lit")
+	b.set(&"current_phase", Enums.BossPhase.TRANSITION)
+	EventBus.boss_phase_changed.emit(&"TRANSITION")
+	EventBus.boss_spawned.emit()
+	EventBus.boss_enraged.emit()
+	for vent: CPUParticles3D in rig_a.vents:
+		vents_off = vents_off and not vent.emitting
+	mgr._process(0.016)
+	assert_true(not mgr.is_core_lit_for(a) and vents_off and mgr.get_rig_for(a).get("defeated", false) == true, "tc33 phase, spawn and enrage signals do not relight the dead boss")
+	assert_true(mgr.is_core_lit_for(b), "tc33 the other boss is still lit after those signals")
+	a.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(mgr.get_rig_for(a).is_empty() if is_instance_valid(a) else true, "tc33 the freed boss's rig is gone")
+	assert_true(not mgr.get_rig_for(b).is_empty() and _cores_under(b) == 1 and mgr.is_core_lit_for(b), "tc33 the other boss keeps its rig and lit core")
+	_free_two_bosses(setup)
 	await get_tree().process_frame

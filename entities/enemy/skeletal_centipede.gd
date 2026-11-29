@@ -462,6 +462,7 @@ func get_fx_anchors() -> Dictionary:
 		"vent_offset": cdata.fx_vent_offset,
 		"vent_fallback": cdata.body_v3(cdata.fx_vent_fallback),
 		"show_core": cdata.fx_show_core,
+		"core_scene": cdata.fx_core_scene,
 	}
 
 

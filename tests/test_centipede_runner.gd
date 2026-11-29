@@ -899,7 +899,7 @@ func test_tc10_armor_phase() -> void:
 	assert_true(boss._move == &"" and not particles.emitting and is_zero_approx(mesh.get_blend_shape_value(0)),
 			"The running move stops, the stream goes out and the ribs close again")
 	assert_true(is_equal_approx(boss.get_resist(Enums.DamageType.SLASH), 1.5), "Transition resist is 1.5")
-	assert_true(boss.get_fx_anchors().get("show_core", true) == false, "The centipede asks the effects manager to keep its core dark")
+	assert_true(boss.get_fx_anchors().get("show_core", false) == true and boss.get_fx_anchors().get("core_scene") is PackedScene, "The centipede asks the effects manager to show its crystal core")
 	var t := 0.0
 	while boss.current_phase == Enums.BossPhase.TRANSITION and t < d.transition_duration + 1.0:
 		boss._physics_process(STEP)
