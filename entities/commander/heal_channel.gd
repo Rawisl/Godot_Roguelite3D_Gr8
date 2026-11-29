@@ -2,8 +2,10 @@ class_name HealChannel
 extends Node
 ## Heal-at-station channel (key E). Hold E for heal_hold_time of game time next to a
 ## station that still has HP, then HP flows from the station into the commander until
-## full, until the station runs dry, or until any cancelling action. After a cancel the
-## key has to be released and pressed again.
+## full, until the station runs dry, until it is destroyed, or until any cancelling action.
+## After a cancel the key has to be released and pressed again.
+## DEPLETED means this channel drained the store to 0; DESTROYED means the station died
+## between drains (enemy damage, Overload), so the HUD does not report it as drained.
 ##
 ## A station is any Node3D in the "heal_station" group with: slot_id (StringName),
 ## hp (float), is_alive() and drain(amount: float). The station may be freed at any time.
@@ -13,6 +15,7 @@ const HOLD := &"HOLD"
 const HEALING := &"HEALING"
 const CANCELLED := &"CANCELLED"
 const DEPLETED := &"DEPLETED"
+const DESTROYED := &"DESTROYED"
 
 const PROGRESS_INTERVAL := 0.1
 const EPSILON := 0.000001
@@ -104,8 +107,9 @@ func _tick_hold(held: bool, delta: float) -> void:
 
 
 func _tick_healing(delta: float) -> void:
+	# Died since the last drain, so something else took it down.
 	if not _source_alive():
-		_finish(DEPLETED)
+		_finish(DESTROYED)
 		return
 	if not _in_range(_source):
 		cancel()
@@ -195,10 +199,10 @@ func _set_phase(new_phase: StringName) -> void:
 	_emit_state(new_phase)
 
 
-## Back to IDLE; result is what subscribers are told (IDLE, CANCELLED or DEPLETED).
+## Back to IDLE; result is what subscribers are told (IDLE, CANCELLED, DEPLETED or DESTROYED).
 func _finish(result: StringName) -> void:
 	var source_id := _source_slot
-	if result == DEPLETED and Input.is_action_pressed(&"heal_channel"):
+	if (result == DEPLETED or result == DESTROYED) and Input.is_action_pressed(&"heal_channel"):
 		_needs_release = true
 	phase = IDLE
 	hold_time = 0.0

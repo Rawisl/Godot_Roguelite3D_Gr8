@@ -213,6 +213,19 @@ Whirlwind và Sword Wave đổi bộ màu theo kiếm đang cầm (id kiếm l�
 | skill_fire_rim | `#FFD46B` | Viền vùng cháy |
 | skill_fire_dark | `#C7541F` | Mảng lửa tối trong vùng cháy |
 
+### Viền icon skill ghép
+
+Icon skill thường có viền vàng chia 3 cung; skill ghép (Blade Tempest) đổi viền sang dải màu lửa theo độ sáng của viền gốc, để nhìn là biết skill ghép. Màu nằm trong chính file PNG (`art/icons/skills/blade_tempest_icon.png`), chỉnh bằng cách thay file icon.
+
+| Tên | Hex | Dùng cho |
+|---|---|---|
+| merge_ring_1 | `#3A0814` | Vùng tối nhất của viền |
+| merge_ring_2 | `#8E161E` | Bóng của viền |
+| merge_ring_3 | `#D2371A` | Thân viền, phần tối |
+| merge_ring_4 | `#F06E14` | Thân viền, phần sáng |
+| merge_ring_5 | `#FAA822` | Phần bắt sáng |
+| merge_ring_6 | `#FCE67A` | Điểm sáng nhất |
+
 ## Số nổi (FBK-01)
 
 | Tên | Hex | Dùng cho |
@@ -284,9 +297,13 @@ Biến thể (Theme Type Variation) cho TV4 dùng khi cần:
 | SpeedToggle | Button | khi bật (`toggle_mode` pressed): nền `ui_accent`, viền 3 px `ui_text`, chữ `ui_bg` |
 | RewardCard | Button | thẻ REWARD_PICK, bo 12 px, có bóng. Thường `#F1DEC3`, rê chuột `struct_stone_light` (bóng lớn hơn), nhấn `#E2C9A6`, xám `#B4ADA3`, đã chọn (`picked`) `struct_stone_light` với quầng `ui_accent` |
 | RewardCardTitle, RewardCardLevel, RewardCardText | Label | `ui_bg`, cỡ 32 / 24 / 22 (tên, cấp, mô tả trên thẻ) |
-| RewardFrameActive, RewardFramePassive, RewardFrameStat | Panel | chỉ viền 8 px theo loại thẻ: `ui_card_active`, `ui_card_passive`, `ui_card_stat` |
-| RewardKindActive, RewardKindPassive, RewardKindStat | PanelContainer | dải nhãn loại thẻ, nền theo loại, bo 8 px |
-| RewardKindLabel, RewardKindLabelLight | Label | chữ trên dải: `ui_bg` (dải vàng), `ui_text` (dải tím, xanh), cỡ 20 |
+| RewardFrameActive, RewardFramePassive, RewardFrameStat, RewardFrameMerge | Panel | chỉ viền 8 px theo loại thẻ: `ui_card_active`, `ui_card_passive`, `ui_card_stat`, `ui_card_merge` |
+| RewardKindActive, RewardKindPassive, RewardKindStat, RewardKindMerge | PanelContainer | dải nhãn loại thẻ, nền theo loại, bo 8 px |
+| RewardKindLabel, RewardKindLabelLight | Label | chữ trên dải: `ui_bg` (dải vàng), `ui_text` (dải tím, xanh dương, xanh lá), cỡ 20 |
+| round_icon.tres (`art/materials/`) | ShaderMaterial | icon gợi ý công thức trên thẻ cắt tròn có viền: `ring_color` = `ui_text`, `ring_width` 0.08 (tỉ lệ bán kính); chỉnh ở material |
+| skill_ring_progress.tres (`art/materials/`) | ShaderMaterial | ba cung tiến trình phủ lên icon skill ở thẻ ghép: nền trắng, viền đen, viền ngoài trắng; `fill_color` `#E8501A` (đỏ cam, hợp viền lửa của icon Bão Kiếm: #3A0814, #8E161E, #D2371A, #F06E14, #FAA822, #FCE67A) là màu duy nhất cho đốm và cung đã đầy; `glow_strength` 0.35 và `glow_width` 0.05 là quầng nhẹ quanh cung đã đầy; `ring_center` 0.881, `ring_width` 0.168, `gap_deg` 10, `outline_width` 0.02 (khớp viền icon 256 px) |
+| RewardCard `@export` (gợi ý) | RewardCard | `hint_icon_size` 48x48 (icon tròn), `tip_icon_size` 48x48, `tip_dot_radius` 4, `tip_dot_gap` 6, `tip_dot_color` trắng (chấm trong tooltip), `merge_result_size` 104x104 (icon kết quả trên thẻ ghép), `merge_ingredient_size` 36x36 (giới hạn trên, tự thu nhỏ để hai nguyên liệu và dấu + vừa chiều cao icon lớn) |
+| RewardCard `@export` (hiệu ứng ghép) | RewardCard | thời lượng (giây): `merge_shrink_time` 0.32, `merge_gather_time` 0.36, `merge_pop_time` 0.22, `merge_arrow_fade_time` 0.18, `merge_fly_time` 0.38, `merge_flash_time` 0.26, `merge_arc_time` 0.26 mỗi cung, `merge_hold_time` 0.12, `merge_blink_time` 0.52, `merge_settle_time` 0.38; cỡ và độ sáng: `merge_shrink_scale` 0.25, `merge_pop_scale` 2.3, `merge_dot_scale` 1.7, `merge_dot_radius` 7, `merge_dot_core_color` `#FCE67A` (lõi sáng của đốm), `merge_dot_core_scale` 0.55, `merge_dot_glow_scale` 2.6 (quầng, bội số bán kính), `merge_dot_glow_alpha` 0.55, `merge_dot_glow_steps` 8, `merge_fly_end_scale` 0.9, `merge_flash_brightness` 2.2, `merge_blink_count` 2, `merge_blink_alpha` 0.25, `merge_settle_scale` 1.18 |
 
 Màu loại thẻ (khung, dải nhãn; chủ động và bị động trùng màu nhóm ô slot trên cùng màn):
 
@@ -295,6 +312,7 @@ Màu loại thẻ (khung, dải nhãn; chủ động và bị động trùng mà
 | ui_card_active | `#FFC83D` | Kỹ năng chủ động |
 | ui_card_passive | `#7A4FA0` | Kỹ năng bị động |
 | ui_card_stat | `#2F6FA8` | Chỉ số |
+| ui_card_merge | `#276B43` | Thẻ ghép skill (chữ `ui_text` trên nền này tương phản khoảng 5.5) |
 
 Ô nhập (LineEdit) dùng chung trong theme, không cần biến thể: nền `ui_bg_alt`, viền 2 px `ui_text_dim`, focus viền `ui_accent`, chữ `ui_text` cỡ 26, gợi ý (placeholder) `ui_text_dim` 60%.
 
@@ -341,6 +359,11 @@ Màu loại thẻ (khung, dải nhãn; chủ động và bị động trùng mà
 | boss_spit_pool_core | `#1F8C14` (alpha 0,85) | Thân bãi độc trên sàn (`boss_spit_pool.tres`) |
 | boss_spit_pool_rim | `#8CFF2E` (alpha 0,95) | Mép sáng quanh mỗi vũng độc |
 | boss_spit_pool_bubble | `#E4FF8A` | Bọt sủi trong bãi độc |
+| boss_core_neon | `#A040FF` | Lõi pha lê gắn trước xương ức khi giáp vỡ, nhịp sáng chậm (`neon_color` trong `boss_centipede_core.tres`) |
+| boss_core_hot | `#EBD6FF` | Viền và mặt cạnh sáng của lõi khi bật sáng (`hot_color`) |
+| boss_core_dull | `#3A2448` | Lõi tối xỉn khi giáp còn nguyên, có ánh tím rất nhẹ (`dull_color`, độ đậm ở `dull_inner`) |
+| boss_core_enraged | `#FF2D2D` | Lõi khi boss nổi giận, sáng hơn (`enraged_color`) |
+| boss_core_enraged_hot | `#FFC9B8` | Viền sáng của lõi khi nổi giận (`enraged_hot_color`) |
 
 ## Fox Commander (VFX)
 

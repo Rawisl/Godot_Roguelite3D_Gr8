@@ -424,7 +424,7 @@ func test_destroyed_mid_heal() -> void:
 	assert_true(_destroyed == [&"G1"], "tower_destroyed emitted")
 	_tick(0.2)
 	assert_true(_channel.phase == HealChannel.IDLE, "channel back to IDLE")
-	assert_true(not _heal_states.is_empty() and _heal_states[-1] == [HealChannel.DEPLETED, &"G1"], "last state is DEPLETED for G1")
+	assert_true(not _heal_states.is_empty() and _heal_states[-1] == [HealChannel.DESTROYED, &"G1"], "last state is DESTROYED for G1")
 	assert_true(_commander.health.hp == hp, "commander HP unchanged")
 	await get_tree().process_frame
 	assert_true(not is_instance_valid(s), "station freed")

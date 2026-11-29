@@ -53,6 +53,7 @@ func _exit_tree() -> void:
 ## Start of a run: empty slots, no cooldowns.
 func reset() -> void:
 	stop_channel()
+	_use_run_state_skills()
 	state.reset()
 	_cooldowns.clear()
 
@@ -178,8 +179,9 @@ func set_skill_level(skill_id: StringName, new_level: int) -> int:
 		if slot == -1:
 			return -1
 		state.active[slot] = skill_id
-		if not _cooldowns.has(skill_id):
-			_cooldowns[skill_id] = 0.0
+	# The slot may already hold the skill when the state is shared with the reward service.
+	if not _cooldowns.has(skill_id):
+		_cooldowns[skill_id] = 0.0
 	state.levels[skill_id] = clampi(new_level, 1, data.get_max_level())
 	# A level-up keeps the time left but never above the new total.
 	var total := data.get_value(&"cooldown", state.get_level(skill_id))
@@ -198,7 +200,6 @@ func set_skill_slot(skill_id: StringName, slot: int, new_level: int) -> void:
 	var old_slot := state.active.find(skill_id)
 	if old_slot != -1 and old_slot != slot:
 		state.active[old_slot] = &""
-		_emit_empty_cooldown(old_slot)
 	state.active[slot] = skill_id
 	if not _cooldowns.has(skill_id):
 		_cooldowns[skill_id] = 0.0
@@ -206,20 +207,21 @@ func set_skill_slot(skill_id: StringName, slot: int, new_level: int) -> void:
 	var total := data.get_value(&"cooldown", state.get_level(skill_id))
 	if _cooldowns.get(skill_id, 0.0) > total:
 		_cooldowns[skill_id] = total
-	_emit_cooldown(slot)
+	# The reward service may have emptied the old slot already, so every slot is announced again.
+	_emit_all_cooldowns()
 
 
 ## Takes a skill out of its slot: stops its channel, drops its level and cooldown.
+## The reward service may have emptied the slot already, so the cleanup does not depend on finding it.
 func remove_skill(skill_id: StringName) -> void:
 	if _channel_id == skill_id:
 		stop_channel()
 	var slot := state.active.find(skill_id)
-	if slot == -1:
-		return
-	state.active[slot] = &""
-	state.levels.erase(skill_id)
+	if slot != -1:
+		state.active[slot] = &""
+		state.levels.erase(skill_id)
 	_cooldowns.erase(skill_id)
-	_emit_empty_cooldown(slot)
+	_emit_all_cooldowns()
 
 
 func _on_skill_removed(card_id: StringName, slot_kind: StringName) -> void:
@@ -267,6 +269,28 @@ func _find(skill_id: StringName) -> SkillData:
 
 func _valid_slot(slot: int) -> bool:
 	return slot >= 0 and slot < state.active.size()
+
+
+## Switches to the skill state of the RunState in the tree, so the reward service and this runner
+## see the same slots. Without a RunState the local state stays.
+func _use_run_state_skills() -> void:
+	if not is_inside_tree():
+		return
+	var run_state := get_tree().get_first_node_in_group(&"run_state")
+	if run_state == null:
+		return
+	var shared := run_state.get(&"skill_state") as RunSkillState
+	if shared != null:
+		state = shared
+
+
+## Every slot shows its skill's cooldown, an empty one shows none.
+func _emit_all_cooldowns() -> void:
+	for slot in state.active.size():
+		if state.active[slot] == &"":
+			_emit_empty_cooldown(slot)
+		else:
+			_emit_cooldown(slot)
 
 
 ## An emptied slot shows no cooldown.

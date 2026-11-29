@@ -1,0 +1,19 @@
+[gd_scene format=3 uid="uid://bxedv3q87qlyv"]
+
+[ext_resource type="Script" uid="uid://olk5k8d533j3" path="res://art/vfx/centipede_core.gd" id="1_script"]
+[ext_resource type="Material" uid="uid://cqe0l10ar8if8" path="res://art/materials/boss_centipede_core.tres" id="2_crystal"]
+[ext_resource type="ArrayMesh" uid="uid://d2unjy7n4vyai" path="res://art/vfx/centipede_core_crystal.tres" id="3_mesh"]
+
+[node name="CentipedeCore" type="Node3D" unique_id=2058541030]
+script = ExtResource("1_script")
+sunk_z = 0.0
+push_distance = 0.0096
+push_time = 0.4
+frame_front = 0.0222
+
+[node name="Crystal" type="Node3D" parent="." unique_id=892169963]
+
+[node name="CrystalMesh" type="MeshInstance3D" parent="Crystal" unique_id=1014318421]
+material_override = ExtResource("2_crystal")
+cast_shadow = 0
+mesh = ExtResource("3_mesh")
