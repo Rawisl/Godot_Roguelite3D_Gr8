@@ -12,5 +12,5 @@ name_key = &"skill.mastery.name"
 description_key = &"skill.mastery.desc"
 icon = ExtResource("2_icon")
 values = Dictionary[StringName, PackedFloat32Array]({
-&"skill_damage": PackedFloat32Array(0.05, 0.1, 0.15)
+&"skill_damage": PackedFloat32Array(0.12, 0.24, 0.36)
 })

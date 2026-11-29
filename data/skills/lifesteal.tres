@@ -12,5 +12,5 @@ name_key = &"skill.lifesteal.name"
 description_key = &"skill.lifesteal.desc"
 icon = ExtResource("2_icon")
 values = Dictionary[StringName, PackedFloat32Array]({
-&"lifesteal_pct": PackedFloat32Array(0.005, 0.01, 0.015)
+&"lifesteal_pct": PackedFloat32Array(0.015, 0.025, 0.035)
 })

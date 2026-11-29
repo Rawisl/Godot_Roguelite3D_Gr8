@@ -12,5 +12,5 @@ name_key = &"skill.armored.name"
 description_key = &"skill.armored.desc"
 icon = ExtResource("2_icon")
 values = Dictionary[StringName, PackedFloat32Array]({
-&"armor_pct": PackedFloat32Array(0.05, 0.1, 0.15)
+&"armor_pct": PackedFloat32Array(0.08, 0.15, 0.22)
 })
