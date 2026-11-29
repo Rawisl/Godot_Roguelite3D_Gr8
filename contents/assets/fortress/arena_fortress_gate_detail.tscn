@@ -1,0 +1,489 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Timber1"]
+albedo_color = Color(0.327, 0.223, 0.144, 1)
+metallic = 0
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="Timber2"]
+albedo_color = Color(0.364, 0.243, 0.149, 1)
+metallic = 0
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="Timber3"]
+albedo_color = Color(0.286, 0.191, 0.121, 1)
+metallic = 0
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="Timber4"]
+albedo_color = Color(0.399, 0.273, 0.177, 1)
+metallic = 0
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="Timber5"]
+albedo_color = Color(0.339, 0.226, 0.137, 1)
+metallic = 0
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="Timber6"]
+albedo_color = Color(0.32, 0.21, 0.128, 1)
+metallic = 0
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="Timber7"]
+albedo_color = Color(0.368, 0.259, 0.17, 1)
+metallic = 0
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="Recess"]
+albedo_color = Color(0.117, 0.085, 0.067, 1)
+metallic = 0
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="Iron"]
+albedo_color = Color(0.239, 0.245, 0.238, 1)
+metallic = 0.27
+roughness = 0.74
+
+[sub_resource type="StandardMaterial3D" id="IronPull"]
+albedo_color = Color(0.281, 0.269, 0.236, 1)
+metallic = 0.29
+roughness = 0.64
+
+[sub_resource type="StandardMaterial3D" id="RivetBronze"]
+albedo_color = Color(0.498, 0.367, 0.208, 1)
+metallic = 0.25
+roughness = 0.74
+
+[sub_resource type="StandardMaterial3D" id="RivetIron"]
+albedo_color = Color(0.38, 0.373, 0.332, 1)
+metallic = 0.29
+roughness = 0.65
+
+[sub_resource type="BoxMesh" id="Brace"]
+material = SubResource("Iron")
+size = Vector3(0.057, 2.37, 0.156)
+
+[sub_resource type="BoxMesh" id="CenterStile"]
+material = SubResource("Iron")
+size = Vector3(0.055, 4.67, 0.139)
+
+[sub_resource type="BoxMesh" id="EdgeStile"]
+material = SubResource("Iron")
+size = Vector3(0.055, 3.23, 0.125)
+
+[sub_resource type="SphereMesh" id="ClinchHead"]
+material = SubResource("RivetIron")
+radial_segments = 8
+rings = 4
+radius = 0.045
+height = 0.09
+
+[sub_resource type="SphereMesh" id="HingeRivet"]
+material = SubResource("RivetBronze")
+radial_segments = 8
+rings = 4
+radius = 0.065
+height = 0.13
+
+[sub_resource type="TorusMesh" id="RingPull"]
+material = SubResource("IronPull")
+inner_radius = 0.068
+outer_radius = 0.131
+rings = 12
+ring_segments = 8
+
+[node name="ArenaFortressGateDetail" type="Node3D"]
+
+[node name="ShadowBacking" type="CSGPolygon3D" parent="."]
+position = Vector3(-2.235, 0, 0)
+rotation = Vector3(0, -1.5708, 0)
+polygon = PackedVector2Array(-1.754, 0.037, 1.754, 0.037, 1.754, 3.1, 1.64437, 3.71037, 1.53475, 3.94915, 1.42512, 4.12251, 1.3155, 4.26016, 1.20588, 4.37373, 1.09625, 4.46922, 0.98662, 4.5502, 0.877, 4.61901, 0.76738, 4.67723, 0.65775, 4.726, 0.54812, 4.76616, 0.4385, 4.7983, 0.32888, 4.82289, 0.21925, 4.84024, 0.10963, 4.85057, 0, 4.854, -0.10963, 4.85057, -0.21925, 4.84024, -0.32888, 4.82289, -0.4385, 4.7983, -0.54813, 4.76616, -0.65775, 4.726, -0.76737, 4.67723, -0.877, 4.61901, -0.98663, 4.5502, -1.09625, 4.46922, -1.20587, 4.37373, -1.3155, 4.26016, -1.42512, 4.12251, -1.53475, 3.94915, -1.64438, 3.71037, -1.754, 3.1)
+depth = 0.068
+material = SubResource("Recess")
+
+[node name="NorthLeaf" type="Node3D" parent="."]
+
+[node name="Plank1" type="CSGPolygon3D" parent="NorthLeaf"]
+position = Vector3(-2.155, 0, 0)
+rotation = Vector3(0, -1.5708, 0)
+polygon = PackedVector2Array(-0.339, 0.044, -0.016, 0.044, -0.016, 4.81993, -0.0806, 4.81811, -0.1452, 4.81386, -0.2098, 4.80716, -0.2744, 4.79797, -0.339, 4.78626)
+depth = 0.155
+material = SubResource("Timber2")
+
+[node name="Plank2" type="CSGPolygon3D" parent="NorthLeaf"]
+position = Vector3(-2.155, 0, 0)
+rotation = Vector3(0, -1.5708, 0)
+polygon = PackedVector2Array(-0.691, 0.044, -0.351, 0.044, -0.351, 4.7838, -0.419, 4.76818, -0.487, 4.74962, -0.555, 4.728, -0.623, 4.70321, -0.691, 4.67509)
+depth = 0.164
+material = SubResource("Timber1")
+
+[node name="Plank3" type="CSGPolygon3D" parent="NorthLeaf"]
+position = Vector3(-2.155, 0, 0)
+rotation = Vector3(0, -1.5708, 0)
+polygon = PackedVector2Array(-1.055, 0.044, -0.703, 0.044, -0.703, 4.66977, -0.7734, 4.63631, -0.8438, 4.5988, -0.9142, 4.55693, -0.9846, 4.51031, -1.055, 4.45845)
+depth = 0.16
+material = SubResource("Timber5")
+
+[node name="Plank4" type="CSGPolygon3D" parent="NorthLeaf"]
+position = Vector3(-2.155, 0, 0)
+rotation = Vector3(0, -1.5708, 0)
+polygon = PackedVector2Array(-1.39, 0.044, -1.067, 0.044, -1.067, 4.44904, -1.1316, 4.39533, -1.1962, 4.33592, -1.2608, 4.26995, -1.3254, 4.19623, -1.39, 4.11306)
+depth = 0.149
+material = SubResource("Timber7")
+
+[node name="Plank5" type="CSGPolygon3D" parent="NorthLeaf"]
+position = Vector3(-2.155, 0, 0)
+rotation = Vector3(0, -1.5708, 0)
+polygon = PackedVector2Array(-1.731, 0.044, -1.402, 0.044, -1.402, 4.09639, -1.4678, 3.99664, -1.5336, 3.87876, -1.5994, 3.73271, -1.6652, 3.53071, -1.731, 3.1)
+depth = 0.162
+material = SubResource("Timber3")
+
+[node name="CenterStile" type="MeshInstance3D" parent="NorthLeaf"]
+position = Vector3(-1.974, 2.391, -0.087)
+mesh = SubResource("CenterStile")
+
+[node name="EdgeStile" type="MeshInstance3D" parent="NorthLeaf"]
+position = Vector3(-1.977, 1.685, -1.612)
+mesh = SubResource("EdgeStile")
+
+[node name="DiagonalBrace" type="MeshInstance3D" parent="NorthLeaf"]
+position = Vector3(-1.969, 1.73, -0.83)
+rotation = Vector3(-0.62, 0, 0)
+mesh = SubResource("Brace")
+
+[node name="HingeBand1" type="CSGPolygon3D" parent="NorthLeaf"]
+position = Vector3(-1.982, 0, 0)
+rotation = Vector3(0, -1.5708, 0)
+polygon = PackedVector2Array(-0.32, 0.713, -1.431, 0.713, -1.565, 0.754, -1.674, 0.709, -1.674, 0.531, -1.565, 0.486, -1.431, 0.527, -0.32, 0.527, -0.192, 0.62)
+depth = 0.06
+material = SubResource("Iron")
+
+[node name="Band1Clinch1" type="MeshInstance3D" parent="NorthLeaf"]
+position = Vector3(-1.925, 0.62, -0.38)
+scale = Vector3(0.54, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="Band1Clinch2" type="MeshInstance3D" parent="NorthLeaf"]
+position = Vector3(-1.925, 0.62, -0.75)
+scale = Vector3(0.54, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="Band1Clinch3" type="MeshInstance3D" parent="NorthLeaf"]
+position = Vector3(-1.925, 0.62, -1.095)
+scale = Vector3(0.54, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="Band1Clinch4" type="MeshInstance3D" parent="NorthLeaf"]
+position = Vector3(-1.925, 0.62, -1.39)
+scale = Vector3(0.54, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="Hinge1Boss" type="MeshInstance3D" parent="NorthLeaf"]
+position = Vector3(-1.928, 0.62, -1.56)
+scale = Vector3(0.48, 1, 1)
+mesh = SubResource("HingeRivet")
+
+[node name="HingeBand2" type="CSGPolygon3D" parent="NorthLeaf"]
+position = Vector3(-1.982, 0, 0)
+rotation = Vector3(0, -1.5708, 0)
+polygon = PackedVector2Array(-0.32, 2.053, -1.431, 2.053, -1.565, 2.094, -1.674, 2.049, -1.674, 1.871, -1.565, 1.826, -1.431, 1.867, -0.32, 1.867, -0.192, 1.96)
+depth = 0.06
+material = SubResource("Iron")
+
+[node name="Band2Clinch1" type="MeshInstance3D" parent="NorthLeaf"]
+position = Vector3(-1.925, 1.96, -0.38)
+scale = Vector3(0.54, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="Band2Clinch2" type="MeshInstance3D" parent="NorthLeaf"]
+position = Vector3(-1.925, 1.96, -0.75)
+scale = Vector3(0.54, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="Band2Clinch3" type="MeshInstance3D" parent="NorthLeaf"]
+position = Vector3(-1.925, 1.96, -1.095)
+scale = Vector3(0.54, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="Band2Clinch4" type="MeshInstance3D" parent="NorthLeaf"]
+position = Vector3(-1.925, 1.96, -1.39)
+scale = Vector3(0.54, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="Hinge2Boss" type="MeshInstance3D" parent="NorthLeaf"]
+position = Vector3(-1.928, 1.96, -1.56)
+scale = Vector3(0.48, 1, 1)
+mesh = SubResource("HingeRivet")
+
+[node name="HingeBand3" type="CSGPolygon3D" parent="NorthLeaf"]
+position = Vector3(-1.982, 0, 0)
+rotation = Vector3(0, -1.5708, 0)
+polygon = PackedVector2Array(-0.32, 3.123, -1.431, 3.123, -1.565, 3.164, -1.674, 3.119, -1.674, 2.941, -1.565, 2.896, -1.431, 2.937, -0.32, 2.937, -0.192, 3.03)
+depth = 0.06
+material = SubResource("Iron")
+
+[node name="Band3Clinch1" type="MeshInstance3D" parent="NorthLeaf"]
+position = Vector3(-1.925, 3.03, -0.38)
+scale = Vector3(0.54, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="Band3Clinch2" type="MeshInstance3D" parent="NorthLeaf"]
+position = Vector3(-1.925, 3.03, -0.75)
+scale = Vector3(0.54, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="Band3Clinch3" type="MeshInstance3D" parent="NorthLeaf"]
+position = Vector3(-1.925, 3.03, -1.095)
+scale = Vector3(0.54, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="Band3Clinch4" type="MeshInstance3D" parent="NorthLeaf"]
+position = Vector3(-1.925, 3.03, -1.39)
+scale = Vector3(0.54, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="Hinge3Boss" type="MeshInstance3D" parent="NorthLeaf"]
+position = Vector3(-1.928, 3.03, -1.56)
+scale = Vector3(0.48, 1, 1)
+mesh = SubResource("HingeRivet")
+
+[node name="PullPlate" type="CSGPolygon3D" parent="NorthLeaf"]
+position = Vector3(-1.971, 0, 0)
+rotation = Vector3(0, -1.5708, 0)
+polygon = PackedVector2Array(-0.16, 1.501, -0.16, 1.703, -0.203, 1.783, -0.368, 1.783, -0.411, 1.709, -0.411, 1.501, -0.368, 1.42, -0.203, 1.42)
+depth = 0.064
+material = SubResource("Iron")
+
+[node name="PulledRing" type="MeshInstance3D" parent="NorthLeaf"]
+position = Vector3(-1.879, 1.496, -0.286)
+rotation = Vector3(0, 0, 1.5708)
+mesh = SubResource("RingPull")
+
+[node name="RingBoss" type="MeshInstance3D" parent="NorthLeaf"]
+position = Vector3(-1.918, 1.618, -0.286)
+scale = Vector3(0.68, 1, 1)
+mesh = SubResource("HingeRivet")
+
+[node name="PlatePin" type="MeshInstance3D" parent="NorthLeaf"]
+position = Vector3(-1.911, 1.726, -0.286)
+scale = Vector3(0.54, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="SpineClinch1" type="MeshInstance3D" parent="NorthLeaf"]
+position = Vector3(-1.945, 0.21, -0.086)
+scale = Vector3(0.47, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="SpineClinch2" type="MeshInstance3D" parent="NorthLeaf"]
+position = Vector3(-1.945, 1.16, -0.086)
+scale = Vector3(0.47, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="SpineClinch3" type="MeshInstance3D" parent="NorthLeaf"]
+position = Vector3(-1.945, 2.51, -0.086)
+scale = Vector3(0.47, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="SpineClinch4" type="MeshInstance3D" parent="NorthLeaf"]
+position = Vector3(-1.945, 3.55, -0.086)
+scale = Vector3(0.47, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="SpineClinch5" type="MeshInstance3D" parent="NorthLeaf"]
+position = Vector3(-1.945, 4.36, -0.086)
+scale = Vector3(0.47, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="SouthLeaf" type="Node3D" parent="."]
+
+[node name="Plank1" type="CSGPolygon3D" parent="SouthLeaf"]
+position = Vector3(-2.155, 0, 0)
+rotation = Vector3(0, -1.5708, 0)
+polygon = PackedVector2Array(0.016, 0.044, 0.323, 0.044, 0.323, 4.7894, 0.2616, 4.79999, 0.2002, 4.80831, 0.1388, 4.81439, 0.0774, 4.81826, 0.016, 4.81993)
+depth = 0.164
+material = SubResource("Timber1")
+
+[node name="Plank2" type="CSGPolygon3D" parent="SouthLeaf"]
+position = Vector3(-2.155, 0, 0)
+rotation = Vector3(0, -1.5708, 0)
+polygon = PackedVector2Array(0.335, 0.044, 0.673, 0.044, 0.673, 4.68287, 0.6054, 4.70994, 0.5378, 4.73376, 0.4702, 4.75448, 0.4026, 4.77222, 0.335, 4.78706)
+depth = 0.16
+material = SubResource("Timber4")
+
+[node name="Plank3" type="CSGPolygon3D" parent="SouthLeaf"]
+position = Vector3(-2.155, 0, 0)
+rotation = Vector3(0, -1.5708, 0)
+polygon = PackedVector2Array(0.685, 0.044, 1.034, 0.044, 1.034, 4.4745, 0.9642, 4.52433, 0.8944, 4.56917, 0.8246, 4.60945, 0.7548, 4.64553, 0.685, 4.67771)
+depth = 0.149
+material = SubResource("Timber6")
+
+[node name="Plank4" type="CSGPolygon3D" parent="SouthLeaf"]
+position = Vector3(-2.155, 0, 0)
+rotation = Vector3(0, -1.5708, 0)
+polygon = PackedVector2Array(1.046, 0.044, 1.386, 0.044, 1.386, 4.11853, 1.318, 4.20511, 1.25, 4.28148, 1.182, 4.34951, 1.114, 4.4105, 1.046, 4.46539)
+depth = 0.162
+material = SubResource("Timber2")
+
+[node name="Plank5" type="CSGPolygon3D" parent="SouthLeaf"]
+position = Vector3(-2.155, 0, 0)
+rotation = Vector3(0, -1.5708, 0)
+polygon = PackedVector2Array(1.398, 0.044, 1.73, 0.044, 1.73, 3.1, 1.6636, 3.53685, 1.5972, 3.73824, 1.5308, 3.88425, 1.4644, 4.00218, 1.398, 4.102)
+depth = 0.155
+material = SubResource("Timber3")
+
+[node name="CenterStile" type="MeshInstance3D" parent="SouthLeaf"]
+position = Vector3(-1.974, 2.391, 0.087)
+mesh = SubResource("CenterStile")
+
+[node name="EdgeStile" type="MeshInstance3D" parent="SouthLeaf"]
+position = Vector3(-1.977, 1.685, 1.612)
+mesh = SubResource("EdgeStile")
+
+[node name="DiagonalBrace" type="MeshInstance3D" parent="SouthLeaf"]
+position = Vector3(-1.969, 1.73, 0.83)
+rotation = Vector3(0.62, 0, 0)
+mesh = SubResource("Brace")
+
+[node name="HingeBand1" type="CSGPolygon3D" parent="SouthLeaf"]
+position = Vector3(-1.982, 0, 0)
+rotation = Vector3(0, -1.5708, 0)
+polygon = PackedVector2Array(0.192, 0.62, 0.32, 0.527, 1.431, 0.527, 1.565, 0.486, 1.674, 0.531, 1.674, 0.709, 1.565, 0.754, 1.431, 0.713, 0.32, 0.713)
+depth = 0.06
+material = SubResource("Iron")
+
+[node name="Band1Clinch1" type="MeshInstance3D" parent="SouthLeaf"]
+position = Vector3(-1.925, 0.62, 0.38)
+scale = Vector3(0.54, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="Band1Clinch2" type="MeshInstance3D" parent="SouthLeaf"]
+position = Vector3(-1.925, 0.62, 0.75)
+scale = Vector3(0.54, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="Band1Clinch3" type="MeshInstance3D" parent="SouthLeaf"]
+position = Vector3(-1.925, 0.62, 1.095)
+scale = Vector3(0.54, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="Band1Clinch4" type="MeshInstance3D" parent="SouthLeaf"]
+position = Vector3(-1.925, 0.62, 1.39)
+scale = Vector3(0.54, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="Hinge1Boss" type="MeshInstance3D" parent="SouthLeaf"]
+position = Vector3(-1.928, 0.62, 1.56)
+scale = Vector3(0.48, 1, 1)
+mesh = SubResource("HingeRivet")
+
+[node name="HingeBand2" type="CSGPolygon3D" parent="SouthLeaf"]
+position = Vector3(-1.982, 0, 0)
+rotation = Vector3(0, -1.5708, 0)
+polygon = PackedVector2Array(0.192, 1.96, 0.32, 1.867, 1.431, 1.867, 1.565, 1.826, 1.674, 1.871, 1.674, 2.049, 1.565, 2.094, 1.431, 2.053, 0.32, 2.053)
+depth = 0.06
+material = SubResource("Iron")
+
+[node name="Band2Clinch1" type="MeshInstance3D" parent="SouthLeaf"]
+position = Vector3(-1.925, 1.96, 0.38)
+scale = Vector3(0.54, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="Band2Clinch2" type="MeshInstance3D" parent="SouthLeaf"]
+position = Vector3(-1.925, 1.96, 0.75)
+scale = Vector3(0.54, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="Band2Clinch3" type="MeshInstance3D" parent="SouthLeaf"]
+position = Vector3(-1.925, 1.96, 1.095)
+scale = Vector3(0.54, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="Band2Clinch4" type="MeshInstance3D" parent="SouthLeaf"]
+position = Vector3(-1.925, 1.96, 1.39)
+scale = Vector3(0.54, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="Hinge2Boss" type="MeshInstance3D" parent="SouthLeaf"]
+position = Vector3(-1.928, 1.96, 1.56)
+scale = Vector3(0.48, 1, 1)
+mesh = SubResource("HingeRivet")
+
+[node name="HingeBand3" type="CSGPolygon3D" parent="SouthLeaf"]
+position = Vector3(-1.982, 0, 0)
+rotation = Vector3(0, -1.5708, 0)
+polygon = PackedVector2Array(0.192, 3.03, 0.32, 2.937, 1.431, 2.937, 1.565, 2.896, 1.674, 2.941, 1.674, 3.119, 1.565, 3.164, 1.431, 3.123, 0.32, 3.123)
+depth = 0.06
+material = SubResource("Iron")
+
+[node name="Band3Clinch1" type="MeshInstance3D" parent="SouthLeaf"]
+position = Vector3(-1.925, 3.03, 0.38)
+scale = Vector3(0.54, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="Band3Clinch2" type="MeshInstance3D" parent="SouthLeaf"]
+position = Vector3(-1.925, 3.03, 0.75)
+scale = Vector3(0.54, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="Band3Clinch3" type="MeshInstance3D" parent="SouthLeaf"]
+position = Vector3(-1.925, 3.03, 1.095)
+scale = Vector3(0.54, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="Band3Clinch4" type="MeshInstance3D" parent="SouthLeaf"]
+position = Vector3(-1.925, 3.03, 1.39)
+scale = Vector3(0.54, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="Hinge3Boss" type="MeshInstance3D" parent="SouthLeaf"]
+position = Vector3(-1.928, 3.03, 1.56)
+scale = Vector3(0.48, 1, 1)
+mesh = SubResource("HingeRivet")
+
+[node name="PullPlate" type="CSGPolygon3D" parent="SouthLeaf"]
+position = Vector3(-1.971, 0, 0)
+rotation = Vector3(0, -1.5708, 0)
+polygon = PackedVector2Array(0.203, 1.42, 0.368, 1.42, 0.411, 1.501, 0.411, 1.709, 0.368, 1.783, 0.203, 1.783, 0.16, 1.703, 0.16, 1.501)
+depth = 0.064
+material = SubResource("Iron")
+
+[node name="PulledRing" type="MeshInstance3D" parent="SouthLeaf"]
+position = Vector3(-1.879, 1.496, 0.286)
+rotation = Vector3(0, 0, 1.5708)
+mesh = SubResource("RingPull")
+
+[node name="RingBoss" type="MeshInstance3D" parent="SouthLeaf"]
+position = Vector3(-1.918, 1.618, 0.286)
+scale = Vector3(0.68, 1, 1)
+mesh = SubResource("HingeRivet")
+
+[node name="PlatePin" type="MeshInstance3D" parent="SouthLeaf"]
+position = Vector3(-1.911, 1.726, 0.286)
+scale = Vector3(0.54, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="SpineClinch1" type="MeshInstance3D" parent="SouthLeaf"]
+position = Vector3(-1.945, 0.21, 0.086)
+scale = Vector3(0.47, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="SpineClinch2" type="MeshInstance3D" parent="SouthLeaf"]
+position = Vector3(-1.945, 1.16, 0.086)
+scale = Vector3(0.47, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="SpineClinch3" type="MeshInstance3D" parent="SouthLeaf"]
+position = Vector3(-1.945, 2.51, 0.086)
+scale = Vector3(0.47, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="SpineClinch4" type="MeshInstance3D" parent="SouthLeaf"]
+position = Vector3(-1.945, 3.55, 0.086)
+scale = Vector3(0.47, 1, 1)
+mesh = SubResource("ClinchHead")
+
+[node name="SpineClinch5" type="MeshInstance3D" parent="SouthLeaf"]
+position = Vector3(-1.945, 4.36, 0.086)
+scale = Vector3(0.47, 1, 1)
+mesh = SubResource("ClinchHead")

@@ -1,0 +1,6 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://contents/assets/fortress/texture/arena_fortress_masonry.gdshader" id="masonry"]
+
+[resource]
+shader = ExtResource("masonry")
