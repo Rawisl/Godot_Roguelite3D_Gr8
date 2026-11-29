@@ -3,12 +3,29 @@ extends Control
 
 const WALL := preload("res://contents/assets/environment/menu_room/textures/wall.png")
 
+## Tint of the masonry behind the frame: darker makes the text on it stand out more.
+@export var wall_tint := Color("#958a80"):
+	set(value):
+		wall_tint = value
+		queue_redraw()
+## Brightness of the oak planks (buttons and option buttons) in each state. Above 1 brightens.
+@export var plank_normal := Color.WHITE
+@export var plank_hover := Color(1.18, 1.13, 1.04)
+@export var plank_pressed := Color("#c7b5a3")
+@export var plank_disabled := Color("#938d88")
+## Tint of the tab planks.
+@export var tab_tint := Color.WHITE
+## Text on the planks and tabs, and the dark halo round it.
+@export var plank_text := Color("#fff2dc")
+@export var plank_text_halo := Color("#32251e")
+@export_range(0, 24) var plank_text_halo_size := 4
+
 func _draw() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 174
 	var tile_size := Vector2(660, 660)
 	draw_set_transform(Vector2.ZERO, 0, tile_size / WALL.get_size())
-	draw_texture_rect(WALL, Rect2(Vector2.ZERO, size * WALL.get_size() / tile_size), true, Color("#958a80"))
+	draw_texture_rect(WALL, Rect2(Vector2.ZERO, size * WALL.get_size() / tile_size), true, wall_tint)
 	draw_set_transform(Vector2.ZERO)
 	for side in 4:
 		var horizontal := side % 2 == 0
@@ -39,8 +56,8 @@ func _ready() -> void:
 		var tabs := kind == &"TabContainer"
 		var tab_rows := {"tab_unselected": 0, "tab_hovered": 1, "tab_selected": 2}
 		var finishes := tab_rows if tabs else {
-			"normal": Color.WHITE, "hover": Color(1.18, 1.13, 1.04), "pressed": Color("#c7b5a3"),
-			"hover_pressed": Color("#c7b5a3"), "disabled": Color("#938d88")}
+			"normal": plank_normal, "hover": plank_hover, "pressed": plank_pressed,
+			"hover_pressed": plank_pressed, "disabled": plank_disabled}
 		for state: String in finishes:
 			var source := base.get_stylebox(state, kind) as StyleBoxTexture
 			if source == null:
@@ -52,6 +69,7 @@ func _ready() -> void:
 				var height := atlas.get_height() / 3.0
 				style.texture = atlas
 				style.region_rect = Rect2(0, tab_rows[state] * height, atlas.get_width(), height)
+				style.modulate_color = tab_tint
 			else:
 				style.modulate_color = finishes[state]
 			local_theme.set_stylebox(state, kind, style)
@@ -63,7 +81,7 @@ func _ready() -> void:
 		var colors := ["font_selected_color", "font_hovered_color", "font_unselected_color"] if tabs else [
 			"font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color", "font_disabled_color"]
 		for color_name: String in colors:
-			local_theme.set_color(color_name, kind, Color("#fff2dc"))
-		local_theme.set_constant("outline_size", kind, 4)
-		local_theme.set_color("font_outline_color", kind, Color("#32251e"))
+			local_theme.set_color(color_name, kind, plank_text)
+		local_theme.set_constant("outline_size", kind, plank_text_halo_size)
+		local_theme.set_color("font_outline_color", kind, plank_text_halo)
 	screen.theme = local_theme

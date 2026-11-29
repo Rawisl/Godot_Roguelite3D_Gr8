@@ -1,13 +1,13 @@
 [gd_scene format=3 uid="uid://bd6xq1awwp1rt"]
 
 [ext_resource type="Script" uid="uid://cggchyctgagud" path="res://ui/screens/update_log.gd" id="1_log"]
-[ext_resource type="Theme" path="res://ui/screens/wood_theme.tres" id="2_wood"]
+[ext_resource type="Theme" path="res://ui/screens/wood_theme_vi.tres" id="2_wood"]
 [ext_resource type="Script" path="res://ui/screens/update_log_notices.gd" id="notices"]
 [ext_resource type="Script" path="res://ui/screens/castle_frame.gd" id="castle"]
 [ext_resource type="Script" path="res://ui/screens/leaderboard_sign.gd" id="sign"]
 [ext_resource type="Script" path="res://ui/screens/shop_close_button.gd" id="close"]
 [ext_resource type="Script" path="res://ui/screens/shop_page_arrow.gd" id="arrow"]
-[ext_resource type="FontVariation" path="res://ui/theme/fonts/castle_serif.tres" id="serif"]
+[ext_resource type="FontVariation" path="res://ui/theme/fonts/castle_serif_vi.tres" id="serif"]
 
 [ext_resource type="Texture2D" path="res://ui/icons/wood/notice_checked.svg" id="skip_checked"]
 [ext_resource type="Texture2D" path="res://ui/icons/wood/notice_unchecked.svg" id="skip_unchecked"]

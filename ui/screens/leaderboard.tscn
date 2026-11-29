@@ -1,20 +1,36 @@
 [gd_scene format=3 uid="uid://cufhia2itiib6"]
 
+[ext_resource type="Texture2D" uid="uid://cn6dx8itfkbi5" path="res://ui/icons/wood/arrow_back.svg" id="back_icon"]
 [ext_resource type="Script" uid="uid://bfh7r6iy6fawc" path="res://ui/screens/leaderboard.gd" id="1_lbd"]
 [ext_resource type="PackedScene" uid="uid://5nwf0881hn64" path="res://ui/screens/leaderboard_row.tscn" id="2_row"]
-[ext_resource type="Theme" path="res://ui/screens/wood_theme.tres" id="wood"]
-[ext_resource type="Script" path="res://ui/screens/castle_frame.gd" id="frame"]
-[ext_resource type="FontVariation" path="res://ui/theme/fonts/castle_serif.tres" id="10_bold"]
+[ext_resource type="FontVariation" path="res://ui/theme/fonts/castle_serif_vi.tres" id="10_bold"]
+[ext_resource type="Script" uid="uid://bt155yjb7gand" path="res://ui/screens/castle_frame.gd" id="frame"]
+[ext_resource type="Script" uid="uid://cn2d0ykrudcqv" path="res://ui/screens/leaderboard_sign.gd" id="sign"]
+[ext_resource type="Shader" uid="uid://be2stiksre7ro" path="res://ui/theme/shaders/stone_text.gdshader" id="stone_text"]
+[ext_resource type="Theme" uid="uid://days4jvgse65s" path="res://ui/screens/wood_theme_vi.tres" id="wood"]
 
-[ext_resource type="Script" path="res://ui/screens/leaderboard_sign.gd" id="sign"]
+[sub_resource type="ShaderMaterial" id="GoldStoneTitle"]
+shader = ExtResource("stone_text")
+shader_parameter/stone_light = Color(1, 0.86, 0.5, 1)
+shader_parameter/stone_dark = Color(0.66, 0.46, 0.18, 1)
+shader_parameter/use_stone_texture = false
+shader_parameter/texture_scale = 0.004
+shader_parameter/grain_scale = 0.06
+shader_parameter/crack_scale = 0.045
+shader_parameter/crack_width = 0.05
+shader_parameter/crack_cut = 0.6
+shader_parameter/bevel_pixels = 1.5
+shader_parameter/bevel_strength = 0.45
+shader_parameter/keep_shading = 0.0
+shader_parameter/stone_until_v = 1.0
 
 [sub_resource type="Theme" id="action_ink"]
 Button/colors/font_color = Color(1, 0.915, 0.775, 1)
 Button/colors/font_focus_color = Color(1, 0.84, 0.53, 1)
 Button/colors/font_hover_color = Color(1, 0.84, 0.53, 1)
-Button/colors/font_pressed_color = Color(0.97, 0.75, 0.43, 1)
 Button/colors/font_hover_pressed_color = Color(0.97, 0.75, 0.43, 1)
-Button/colors/font_outline_color = Color(0.18, 0.10, 0.055, 1)
+Button/colors/font_outline_color = Color(0.18, 0.1, 0.055, 1)
+Button/colors/font_pressed_color = Color(0.97, 0.75, 0.43, 1)
 Button/constants/outline_size = 5
 
 [node name="Leaderboard" type="MarginContainer" unique_id=1739300027]
@@ -27,17 +43,17 @@ grow_vertical = 2
 theme = ExtResource("wood")
 script = ExtResource("1_lbd")
 
-[node name="Background" type="Control" parent="."]
+[node name="Background" type="Control" parent="." unique_id=312935688]
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("frame")
 
-[node name="Margin" type="MarginContainer" parent="."]
+[node name="Margin" type="MarginContainer" parent="." unique_id=217754460]
 layout_mode = 2
-theme_override_constants/margin_top = 78
-theme_override_constants/margin_bottom = 68
 theme_override_constants/margin_left = 112
+theme_override_constants/margin_top = 78
 theme_override_constants/margin_right = 112
+theme_override_constants/margin_bottom = 68
 
 [node name="Content" type="VBoxContainer" parent="Margin" unique_id=1739300028]
 layout_mode = 2
@@ -45,43 +61,39 @@ theme_override_constants/separation = 16
 
 [node name="Title" type="Label" parent="Margin/Content" unique_id=1739300029]
 unique_name_in_owner = true
-layout_mode = 2
+material = SubResource("GoldStoneTitle")
 custom_minimum_size = Vector2(510, 94)
+layout_mode = 2
 size_flags_horizontal = 4
-vertical_alignment = 1
-theme_override_colors/font_color = Color(1, 0.81, 0.39, 1)
-theme_override_colors/font_outline_color = Color(0.16, 0.09, 0.04, 1)
-theme_override_constants/outline_size = 4
 theme_type_variation = &"LightHeading"
+theme_override_colors/font_color = Color(1, 0.81, 0.39, 1)
+theme_override_constants/outline_size = 0
 horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="HangingSign" type="Control" parent="Margin/Content/Title"]
+[node name="HangingSign" type="Control" parent="Margin/Content/Title" unique_id=1309099369]
 show_behind_parent = true
+anchors_preset = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("sign")
 
-[node name="Actions" type="HBoxContainer" parent="Margin/Content" unique_id=1739300030]
-theme = SubResource("action_ink")
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="Back" type="Button" parent="Margin/Content/Actions" unique_id=1739300031]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 56)
-layout_mode = 2
-
-[node name="Refresh" type="Button" parent="Margin/Content/Actions" unique_id=1739300032]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 56)
-layout_mode = 2
-
-[node name="SignIn" type="Button" parent="Margin/Content/Actions" unique_id=1739300033]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(340, 56)
-layout_mode = 2
+[node name="TitleOutline" type="Label" parent="Margin/Content/Title" unique_id=1839976584]
+show_behind_parent = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"LightHeading"
+theme_override_colors/font_color = Color(0.06, 0.035, 0.02, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 1)
+theme_override_constants/outline_size = 16
+text = "lbd.title"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="Panel" type="PanelContainer" parent="Margin/Content" unique_id=1739320003]
 layout_mode = 2
@@ -121,8 +133,8 @@ theme_override_constants/separation = 16
 
 [node name="HeaderRank" type="Label" parent="Margin/Content/Panel/Inner/Table/HeaderMargin/Header" unique_id=1739300038]
 unique_name_in_owner = true
-layout_mode = 2
 custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
 theme_override_fonts/font = ExtResource("10_bold")
 theme_override_font_sizes/font_size = 22
 
@@ -135,19 +147,19 @@ theme_override_font_sizes/font_size = 22
 
 [node name="HeaderWaves" type="Label" parent="Margin/Content/Panel/Inner/Table/HeaderMargin/Header" unique_id=1739300040]
 unique_name_in_owner = true
-layout_mode = 2
 custom_minimum_size = Vector2(240, 0)
-horizontal_alignment = 1
+layout_mode = 2
 theme_override_fonts/font = ExtResource("10_bold")
 theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
 
 [node name="HeaderTime" type="Label" parent="Margin/Content/Panel/Inner/Table/HeaderMargin/Header" unique_id=1739300041]
 unique_name_in_owner = true
-layout_mode = 2
 custom_minimum_size = Vector2(150, 0)
-horizontal_alignment = 2
+layout_mode = 2
 theme_override_fonts/font = ExtResource("10_bold")
 theme_override_font_sizes/font_size = 22
+horizontal_alignment = 2
 
 [node name="Scroll" type="ScrollContainer" parent="Margin/Content/Panel/Inner/Table" unique_id=1739300042]
 custom_minimum_size = Vector2(0, 240)
@@ -376,3 +388,33 @@ theme_override_font_sizes/font_size = 20
 [node name="OwnRow" parent="Margin/Content/Panel/Inner/OwnBox" unique_id=1739300096 instance=ExtResource("2_row")]
 unique_name_in_owner = true
 layout_mode = 2
+
+[node name="Actions" type="HBoxContainer" parent="Margin/Content" unique_id=1739300030]
+layout_mode = 2
+theme = SubResource("action_ink")
+theme_override_constants/separation = 16
+
+[node name="Back" type="Button" parent="Margin/Content/Actions" unique_id=1739300031]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 76)
+layout_mode = 2
+size_flags_vertical = 4
+icon = ExtResource("back_icon")
+
+[node name="Spacer" type="Control" parent="Margin/Content/Actions"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="SignIn" type="Button" parent="Margin/Content/Actions" unique_id=1739300033]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(340, 64)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Refresh" type="Button" parent="Margin/Content/Actions" unique_id=1739300032]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 64)
+layout_mode = 2
+size_flags_vertical = 4

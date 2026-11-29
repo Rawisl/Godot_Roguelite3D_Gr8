@@ -13,7 +13,7 @@ const SLIDE_TIME := 0.24
 ## How far a page starts from its resting place when it slides in, in px.
 const SLIDE_OFFSET := 115.0
 const BOLD_FONT := preload("res://ui/theme/fonts/BeVietnamPro-Bold.ttf")
-const SECTION_FONT := preload("res://ui/theme/fonts/notice_heading.tres")
+const SECTION_FONT := preload("res://ui/theme/fonts/notice_heading_vi.tres")
 const BODY_FONT := preload("res://ui/theme/fonts/BeVietnamPro-Regular.ttf")
 const SECTION_TITLE_SIZE := 36
 const LINE_SIZE := 25

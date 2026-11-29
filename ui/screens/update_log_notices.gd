@@ -2,7 +2,7 @@ extends Control
 ## Two pinned notices flank the readable changelog on the castle noticeboard.
 
 const OAK := preload("res://ui/icons/wood/noticeboard_grain.png")
-const TYPE := preload("res://ui/theme/fonts/castle_serif.tres")
+const TYPE := preload("res://ui/theme/fonts/castle_serif_vi.tres")
 const INK := Color("#4d3428")
 
 func _draw() -> void:

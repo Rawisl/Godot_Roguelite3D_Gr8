@@ -19,8 +19,8 @@ func bind_to_plane(plane: Node3D, camera: Camera3D, row_height: float) -> void:
 	_caption.font = get_theme_font(&"font")
 	_caption.font_size = get_theme_font_size(&"font_size")
 	_caption.pixel_size = 0.0027
-	_caption.outline_size = 4
-	_caption.outline_modulate = Color(0.045, 0.035, 0.025, 0.9)
+	_caption.outline_size = 9
+	_caption.outline_modulate = Color(0.045, 0.035, 0.025, 0.75)
 	_base_y = row_height
 	_camera = camera
 	_caption.position.y = row_height

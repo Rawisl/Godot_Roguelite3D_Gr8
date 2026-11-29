@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://dbl64rmb8wuax" path="res://ui/screens/pause_menu.gd" id="1_cu5t8"]
 
 [ext_resource type="Script" path="res://ui/screens/pause_plank_button.gd" id="3_button"]
-[ext_resource type="FontVariation" path="res://ui/theme/fonts/castle_serif.tres" id="4_bold"]
+[ext_resource type="FontVariation" path="res://ui/theme/fonts/castle_serif_vi.tres" id="4_bold"]
 
 [sub_resource type="FontVariation" id="PauseBold"]
 base_font = ExtResource("4_bold")
@@ -65,7 +65,7 @@ pivot_offset = Vector2(325,48)
 rotation = -0.029
 mouse_default_cursor_shape = 2
 theme_override_fonts/font = SubResource("PauseBold")
-theme_override_font_sizes/font_size = 36
+theme_override_font_sizes/font_size = 46
 text = "Tiếp tục"
 script = ExtResource("3_button")
 stain = Color(0.83,0.62,0.33,1)
@@ -82,7 +82,7 @@ pivot_offset = Vector2(325,48)
 rotation = 0.026
 mouse_default_cursor_shape = 2
 theme_override_fonts/font = SubResource("PauseBold")
-theme_override_font_sizes/font_size = 30
+theme_override_font_sizes/font_size = 40
 text = "Cài đặt"
 script = ExtResource("3_button")
 stain = Color(0.37,0.39,0.31,1)
@@ -99,7 +99,7 @@ pivot_offset = Vector2(325,48)
 rotation = -0.018
 mouse_default_cursor_shape = 2
 theme_override_fonts/font = SubResource("PauseBold")
-theme_override_font_sizes/font_size = 30
+theme_override_font_sizes/font_size = 40
 text = "Bỏ lượt chơi"
 script = ExtResource("3_button")
 stain = Color(0.48,0.33,0.24,1)
@@ -116,7 +116,7 @@ pivot_offset = Vector2(325,48)
 rotation = 0.027
 mouse_default_cursor_shape = 2
 theme_override_fonts/font = SubResource("PauseBold")
-theme_override_font_sizes/font_size = 30
+theme_override_font_sizes/font_size = 40
 text = "Thoát"
 script = ExtResource("3_button")
 stain = Color(0.38,0.31,0.24,1)
