@@ -287,13 +287,15 @@ func test_summary_frees_cursor() -> void:
 	_step(0.1)
 	var held := rig.is_cursor_captured()
 	EventBus.state_changed.emit(&"SUMMARY")
-	_step(0.1)
 	_check(held and not rig.is_cursor_captured() and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE
 			and not (rig.get_node("Crosshair") as CanvasLayer).visible and rig.is_third_person(),
 			"summary_frees_cursor: the panel can be clicked, the view stays")
 	EventBus.state_changed.emit(&"COMBAT")
 	_step(0.1)
 	_check(rig.is_cursor_captured(), "summary_frees_cursor: the next wave captures again")
+	EventBus.state_changed.emit(&"REWARD_PICK")
+	_check(not rig.is_cursor_captured() and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE,
+			"reward_pick_frees_cursor: immediately releases even before the tree pauses")
 
 
 func test_run_end_frees_cursor() -> void:
