@@ -10,14 +10,14 @@ script = ExtResource("3_script")
 [node name="VFX_SlashTrail_M1_Chop" parent="." index="0" unique_id=1652844581]
 visible = false
 material_override = ExtResource("2_mat")
-instance_shader_parameters/life = 4.0
+metadata/trail_life = 4.0
 
 [node name="VFX_SlashTrail_M2_Slice" parent="." index="1" unique_id=1994139411]
 visible = false
 material_override = ExtResource("2_mat")
-instance_shader_parameters/life = 4.0
+metadata/trail_life = 4.0
 
 [node name="VFX_SlashTrail_M3_Spin" parent="." index="2" unique_id=586943943]
 visible = false
 material_override = ExtResource("2_mat")
-instance_shader_parameters/life = 5.0
+metadata/trail_life = 5.0

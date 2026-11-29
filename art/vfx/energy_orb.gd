@@ -50,7 +50,7 @@ func set_base_height(height: float) -> void:
 
 
 func get_store() -> float:
-	var value = _core.get_instance_shader_parameter(&"store")
+	var value = ShaderParams.get_param(_core, &"store")
 	return 1.0 if value == null else clampf(float(value), 0.0, 1.0)
 
 

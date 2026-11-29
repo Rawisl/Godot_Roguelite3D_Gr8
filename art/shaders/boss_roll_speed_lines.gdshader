@@ -4,7 +4,7 @@ shader_type spatial;
 // across the line and towards the camera, so the line stays a thin even stroke from any angle.
 // Each line streams backwards in a loop: it slides away from the body and fades in and out, with
 // its own phase taken from UV2.x. The front end never moves towards the body. No outline.
-// intensity (per instance) shows or hides all lines.
+// intensity (a per-mesh material value) shows or hides all lines.
 render_mode unshaded, blend_mix, cull_disabled, shadows_disabled, depth_draw_never, skip_vertex_transform;
 
 // boss_roll_line in art/palette.md. Alpha is the opacity of a line at full intensity.
@@ -20,8 +20,8 @@ uniform float stretch_amount : hint_range(0.0, 1.0) = 0.4;
 uniform float flicker_amount : hint_range(0.0, 1.0) = 0.3;
 uniform float flicker_speed = 11.0;
 
-// Per-instance, set by CentipedeFx.set_speed_lines from the boss roll speed.
-instance uniform float intensity : hint_range(0.0, 1.0) = 1.0;
+// Per-mesh material copy, set by CentipedeFx.set_speed_lines from the boss roll speed.
+uniform float intensity : hint_range(0.0, 1.0) = 1.0;
 
 varying float v_fade;
 

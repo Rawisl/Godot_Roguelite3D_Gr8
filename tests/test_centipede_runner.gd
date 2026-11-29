@@ -750,8 +750,8 @@ func test_combo_cancel() -> void:
 	var vfx := _vfx_player(boss)
 	var trail := boss._fx.get_node("SlashCombo/VFX_SlashCombo_01") as GeometryInstance3D
 	assert_true(boss._windows.is_empty() and reported[0] == reported_before and not vfx.is_playing()
-			and is_zero_approx(trail.get_instance_shader_parameter(&"progress") as float)
-			and is_zero_approx(trail.get_instance_shader_parameter(&"opacity") as float),
+			and is_zero_approx(ShaderParams.get_param(trail, &"progress") as float)
+			and is_zero_approx(ShaderParams.get_param(trail, &"opacity") as float),
 			"The cancel drops the unfinished windows without a report and clears the trails")
 	assert_true(boss._combo_step_left == 0.0 and boss._combo_step_index == -1, "The cancel ends the step")
 	cmd.global_position.z = d.body(1.3)
@@ -816,7 +816,7 @@ func test_combo_cancel() -> void:
 
 ## Start and end of the 0 to 1 sweep of a trail's progress track.
 func _trail_span(animation: Animation, node_path: String) -> Vector2:
-	var track := animation.find_track(NodePath(node_path + ":instance_shader_parameters/progress"), Animation.TYPE_VALUE)
+	var track := animation.find_track(NodePath(node_path + ":material_override:shader_parameter/progress"), Animation.TYPE_VALUE)
 	var start := 0.0
 	var end := 0.0
 	for key in animation.track_get_key_count(track):
@@ -1644,7 +1644,7 @@ func _eye_glows(boss: SkeletalCentipede) -> Array[float]:
 	var nodes: Array[Node] = [fx.get_node("Head/EyeL"), fx.get_node("Head/EyeR"), fx.get_node("Head/EyeL/HaloL"), fx.get_node("Head/EyeR/HaloR")]
 	var glows: Array[float] = []
 	for node in nodes:
-		glows.append((node as GeometryInstance3D).get_instance_shader_parameter(&"glow") as float)
+		glows.append(ShaderParams.get_param(node as GeometryInstance3D, &"glow") as float)
 	return glows
 
 
@@ -2261,7 +2261,7 @@ func test_roll_speed_lines_intensity() -> void:
 		var guard := 0
 		while boss._move == case[1] and guard < 2400:
 			_step(boss, STEP)
-			var intensity := float(lines.get_instance_shader_parameter(&"intensity"))
+			var intensity := float(ShaderParams.get_param(lines, &"intensity"))
 			if boss._roll_phase == SkeletalCentipede.RollPhase.ROAR:
 				roar_peak = maxf(roar_peak, intensity)
 			elif boss._roll_phase == SkeletalCentipede.RollPhase.LOOP:
@@ -2270,7 +2270,7 @@ func test_roll_speed_lines_intensity() -> void:
 		assert_true(roar_peak == 0.0, "%s: no lines during the roar" % tag)
 		assert_true(loop_peak > 0.95, "%s: the lines are full in the loop (%.2f)" % [tag, loop_peak])
 		_step(boss, 3.0)
-		assert_true(is_zero_approx(float(lines.get_instance_shader_parameter(&"intensity"))), "%s: no lines once the roll is over" % tag)
+		assert_true(is_zero_approx(float(ShaderParams.get_param(lines, &"intensity"))), "%s: no lines once the roll is over" % tag)
 		_free_all([cmd, boss])
 
 

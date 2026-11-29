@@ -147,7 +147,7 @@ func stop() -> void:
 	visible = false
 	for mesh in _all_meshes():
 		mesh.visible = false
-		mesh.set_instance_shader_parameter(&"fx_state", Vector4(0.0, 0.0, _flicker, 1.0))
+		ShaderParams.set_param(mesh, &"fx_state", Vector4(0.0, 0.0, _flicker, 1.0))
 	if embers != null:
 		embers.emitting = false
 		embers.restart()
@@ -218,7 +218,7 @@ func _update_flash(cam_basis: Basis, normal: Vector3, size_scale: float) -> void
 		return
 	if elapsed >= flash_end_time:
 		flash_mesh.visible = false
-		flash_mesh.set_instance_shader_parameter(&"fx_state", Vector4(0.0, 0.0, _flicker, 1.0))
+		ShaderParams.set_param(flash_mesh, &"fx_state", Vector4(0.0, 0.0, _flicker, 1.0))
 		return
 	var diam: float
 	var fade_val: float
@@ -243,7 +243,7 @@ func _update_lobes(cam_basis: Basis, right: Vector3, up: Vector3, normal: Vector
 		for lobe in lobes:
 			if lobe != null:
 				lobe.visible = false
-				lobe.set_instance_shader_parameter(&"fx_state", Vector4(0.0, 0.0, _flicker, 1.0))
+				ShaderParams.set_param(lobe, &"fx_state", Vector4(0.0, 0.0, _flicker, 1.0))
 		return
 
 	var diam := lobe_peak_diameter
@@ -290,7 +290,7 @@ func _update_lobes(cam_basis: Basis, right: Vector3, up: Vector3, normal: Vector
 			continue
 		if i >= active_count:
 			lobe.visible = false
-			lobe.set_instance_shader_parameter(&"fx_state", Vector4(0.0, 0.0, _flicker, 1.0))
+			ShaderParams.set_param(lobe, &"fx_state", Vector4(0.0, 0.0, _flicker, 1.0))
 			continue
 		var base_off := lobe_offsets[i] if i < lobe_offsets.size() else Vector2.ZERO
 		var dir2 := base_off.normalized() if base_off.length_squared() > 0.0001 else Vector2.ZERO
@@ -308,7 +308,7 @@ func _update_puffs(cam_basis: Basis, right: Vector3, up: Vector3, normal: Vector
 		for puff in puffs:
 			if puff != null:
 				puff.visible = false
-				puff.set_instance_shader_parameter(&"fx_state", Vector4(0.0, 0.0, _flicker, 1.0))
+				ShaderParams.set_param(puff, &"fx_state", Vector4(0.0, 0.0, _flicker, 1.0))
 		return
 
 	var u := clampf((elapsed - puff_start_time) / maxf(puff_end_time - puff_start_time, 0.0001), 0.0, 1.0)
@@ -332,8 +332,8 @@ func _update_puffs(cam_basis: Basis, right: Vector3, up: Vector3, normal: Vector
 
 
 func _set_common_uniforms(mesh: MeshInstance3D, layer_id: int, fade_val: float, cool_val: float) -> void:
-	mesh.set_instance_shader_parameter(&"fx_state", Vector4(fade_val, cool_val, _flicker, float(layer_id)))
-	mesh.set_instance_shader_parameter(&"fx_bounds", Vector4(_damage_center.x, _damage_center.z, _radius, _damage_center.y))
+	ShaderParams.set_param(mesh, &"fx_state", Vector4(fade_val, cool_val, _flicker, float(layer_id)))
+	ShaderParams.set_param(mesh, &"fx_bounds", Vector4(_damage_center.x, _damage_center.z, _radius, _damage_center.y))
 
 
 func _billboard_axes() -> Dictionary:

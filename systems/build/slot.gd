@@ -162,19 +162,19 @@ func set_buildable_visible(v: bool) -> void:
 
 ## An empty ground cell while the ground building limit is reached: dim, dashed ring.
 func set_locked(v: bool) -> void:
-	marker.set_instance_shader_parameter(&"locked", 1.0 if v else 0.0)
+	ShaderParams.set_param(marker, &"locked", 1.0 if v else 0.0)
 
 func is_locked() -> bool:
-	var value: Variant = marker.get_instance_shader_parameter(&"locked")
+	var value: Variant = ShaderParams.get_param(marker, &"locked")
 	return value != null and float(value) > 0.5
 
 ## Mouse over the slot: the ring glows white.
 func set_hovered(v: bool) -> void:
-	marker.set_instance_shader_parameter(&"hovered", 1.0 if v else 0.0)
+	ShaderParams.set_param(marker, &"hovered", 1.0 if v else 0.0)
 
 ## The slot picked for building: the ring glows golden brown.
 func set_selected(v: bool) -> void:
-	marker.set_instance_shader_parameter(&"selected", 1.0 if v else 0.0)
+	ShaderParams.set_param(marker, &"selected", 1.0 if v else 0.0)
 
 ## While the tutorial waits for the starter towers every other slot hides its ring.
 func set_ring_suppressed(v: bool) -> void:
@@ -205,7 +205,7 @@ func _apply_state_visuals() -> void:
 	var ruined := state == Enums.SlotState.RUINED
 	# No ring under a new tower; it returns when the tower is ruined in PREP
 	marker.visible = _ring_visible()
-	marker.set_instance_shader_parameter(&"ruined", 1.0 if ruined else 0.0)
+	ShaderParams.set_param(marker, &"ruined", 1.0 if ruined else 0.0)
 	if not is_free():
 		set_hovered(false)
 		set_selected(false)

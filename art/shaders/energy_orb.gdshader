@@ -10,7 +10,7 @@ uniform vec4 empty_color : source_color = vec4(0.46, 0.49, 0.52, 1.0);
 uniform float swirl_speed = 0.3;
 uniform float swirl_strength = 0.14;
 // 1 full store, 0 empty. Set per station by HealFxManager.
-instance uniform float store = 1.0;
+uniform float store = 1.0;
 
 varying vec3 dir;
 

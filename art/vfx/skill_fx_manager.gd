@@ -338,9 +338,9 @@ func _spawn_due_sweeps(fx: Dictionary) -> void:
 		var reach: float = whirlwind_material.get_shader_parameter(&"outer_reach")
 		var mesh := _flat_mesh(_skill_material(&"whirlwind", whirlwind_material), fx.radius * reach + ring_margin)
 		mesh.global_position = fx.at
-		mesh.set_instance_shader_parameter(&"radius", fx.radius)
-		mesh.set_instance_shader_parameter(&"sweep", 0.0)
-		mesh.set_instance_shader_parameter(&"flicker", _flicker)
+		ShaderParams.set_param(mesh, &"radius", fx.radius)
+		ShaderParams.set_param(mesh, &"sweep", 0.0)
+		ShaderParams.set_param(mesh, &"flicker", _flicker)
 		sweeps.append({"mesh": mesh, "born": whirlwind_sweep_delays[i], "size": whirlwind_sweep_scales[i], "sweep": 0.0})
 		if fx.mesh == null:
 			fx.mesh = mesh
@@ -422,9 +422,9 @@ func _place_sweep(fx: Dictionary, sweep: Dictionary) -> void:
 	var fade := 1.0
 	if fx.fade_from >= 0.0:
 		fade = 1.0 - clampf((fx.elapsed - fx.fade_from) / maxf(fx.fade_len, 0.001), 0.0, 1.0)
-	mesh.set_instance_shader_parameter(&"sweep", sweep.sweep)
-	mesh.set_instance_shader_parameter(&"fade", fade)
-	mesh.set_instance_shader_parameter(&"flicker", _flicker)
+	ShaderParams.set_param(mesh, &"sweep", sweep.sweep)
+	ShaderParams.set_param(mesh, &"fade", fade)
+	ShaderParams.set_param(mesh, &"flicker", _flicker)
 	var flat := Basis(Vector3.UP, fx.head) * Basis.from_scale(Vector3.ONE * size)
 	mesh.global_basis = _view_tilt(fx.at, whirlwind_max_tilt) * flat
 	mesh.global_position = fx.at
@@ -500,11 +500,11 @@ func play_sword_wave(origin: Vector3, dir: Vector3, width: float, distance: floa
 	mesh.mesh = plane
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mesh.material_override = _skill_material(&"sword_wave", wave_material)
-	mesh.set_instance_shader_parameter(&"half_width", width * 0.5)
-	mesh.set_instance_shader_parameter(&"tail_scale", 0.0)
-	mesh.set_instance_shader_parameter(&"fade", 1.0)
-	mesh.set_instance_shader_parameter(&"game_time", 0.0)
-	mesh.set_instance_shader_parameter(&"flicker", _flicker)
+	ShaderParams.set_param(mesh, &"half_width", width * 0.5)
+	ShaderParams.set_param(mesh, &"tail_scale", 0.0)
+	ShaderParams.set_param(mesh, &"fade", 1.0)
+	ShaderParams.set_param(mesh, &"game_time", 0.0)
+	ShaderParams.set_param(mesh, &"flicker", _flicker)
 	add_child(mesh)
 	mesh.global_basis = Basis.looking_at(flat, Vector3.UP)
 	mesh.global_position = start + Vector3.UP * wave_height
@@ -554,11 +554,11 @@ func _update_sword_wave(fx: Dictionary) -> bool:
 	var travelled: float = fx.speed * t
 	_face_camera(mesh, fx.flat, fx.start + fx.dir * travelled, fx.floor, wave_max_tilt)
 	# The tail grows as the wave leaves, so it never reaches back past the commander.
-	mesh.set_instance_shader_parameter(&"tail_scale", clampf((travelled + fx.offset) / maxf(fx.tail, 0.001), 0.0, 1.0))
+	ShaderParams.set_param(mesh, &"tail_scale", clampf((travelled + fx.offset) / maxf(fx.tail, 0.001), 0.0, 1.0))
 	var fade := _fade_after(fx.elapsed, fx.fly_time)
-	mesh.set_instance_shader_parameter(&"fade", fade)
-	mesh.set_instance_shader_parameter(&"game_time", fx.elapsed)
-	mesh.set_instance_shader_parameter(&"flicker", _flicker)
+	ShaderParams.set_param(mesh, &"fade", fade)
+	ShaderParams.set_param(mesh, &"game_time", fx.elapsed)
+	ShaderParams.set_param(mesh, &"flicker", _flicker)
 	var sparks: CPUParticles3D = fx.get("particles")
 	if sparks != null and sparks.emitting:
 		sparks.global_position = mesh.global_position
@@ -595,8 +595,8 @@ func play_firebomb(from: Vector3, target: Vector3, radius: float, burn_time: flo
 	bomb.global_position = from + Vector3.UP * hand_height
 	var zone := _flat_mesh(fire_material, radius + ring_margin)
 	zone.global_position = target + Vector3.UP * ground_lift
-	zone.set_instance_shader_parameter(&"radius", radius)
-	zone.set_instance_shader_parameter(&"fade", 0.0)
+	ShaderParams.set_param(zone, &"radius", radius)
+	ShaderParams.set_param(zone, &"fade", 0.0)
 	zone.visible = false
 	_effects.append({"kind": &"firebomb", "mesh": zone, "bomb": bomb, "elapsed": 0.0,
 		"from": bomb.global_position, "target": target, "radius": radius, "burn_time": burn_time})
@@ -615,9 +615,9 @@ func _update_firebomb(fx: Dictionary) -> bool:
 	var zone: MeshInstance3D = fx.mesh
 	var burning := t - throw_time
 	var fade := minf(burning / maxf(fade_time * 0.5, 0.001), 1.0) * _fade_after(burning, fx.burn_time)
-	zone.set_instance_shader_parameter(&"fade", fade)
-	zone.set_instance_shader_parameter(&"game_time", burning)
-	zone.set_instance_shader_parameter(&"flicker", _flicker)
+	ShaderParams.set_param(zone, &"fade", fade)
+	ShaderParams.set_param(zone, &"game_time", burning)
+	ShaderParams.set_param(zone, &"flicker", _flicker)
 	var embers: CPUParticles3D = fx.get("particles")
 	if embers != null and burning >= fx.burn_time:
 		embers.emitting = false
@@ -745,7 +745,7 @@ func _flat_mesh(material: Material, half_size: float) -> MeshInstance3D:
 	mesh.mesh = plane
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mesh.material_override = material
-	mesh.set_instance_shader_parameter(&"fade", 1.0)
+	ShaderParams.set_param(mesh, &"fade", 1.0)
 	add_child(mesh)
 	return mesh
 

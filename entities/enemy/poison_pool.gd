@@ -77,8 +77,8 @@ func _update_look() -> void:
 	var opacity := 1.0
 	if _data.pool_fade_time > 0.0:
 		opacity = clampf(_life_left / _data.pool_fade_time, 0.0, 1.0)
-	_mesh.set_instance_shader_parameter(&"spread", spread)
-	_mesh.set_instance_shader_parameter(&"opacity", opacity)
+	ShaderParams.set_param(_mesh, &"spread", spread)
+	ShaderParams.set_param(_mesh, &"opacity", opacity)
 
 
 func _hurt_targets() -> void:

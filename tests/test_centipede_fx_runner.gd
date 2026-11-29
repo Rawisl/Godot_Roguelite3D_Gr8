@@ -110,7 +110,29 @@ func _free_rig(rig: Dictionary) -> void:
 
 
 func _uniform(node: Node, uniform: StringName) -> float:
-	return (node as GeometryInstance3D).get_instance_shader_parameter(uniform) as float
+	return ShaderParams.get_param(node as GeometryInstance3D, uniform) as float
+
+
+func test_no_instance_uniforms_and_per_mesh_values() -> void:
+	for shader_path in ["boss_blade_glow", "boss_roll_eye_glow", "boss_roll_eye_halo", "boss_roll_speed_lines", "boss_slash_crescent"]:
+		var code := FileAccess.get_file_as_string("res://art/shaders/%s.gdshader" % shader_path)
+		assert_true(not code.is_empty() and not code.contains("instance uniform"),
+			"%s declares no instance uniforms (Web build)" % shader_path)
+	var rig := _make_rig()
+	var fx := rig.fx as CentipedeFx
+	var eye_l := fx.get_node("Head/EyeL") as MeshInstance3D
+	var eye_r := fx.get_node("Head/EyeR") as MeshInstance3D
+	ShaderParams.set_param(eye_l, &"glow", 0.25)
+	ShaderParams.set_param(eye_r, &"glow", 0.75)
+	assert_true(is_equal_approx(_uniform(eye_l, &"glow"), 0.25) and is_equal_approx(_uniform(eye_r, &"glow"), 0.75)
+		and eye_l.material_override != eye_r.material_override,
+		"two eyes hold different glow at once (per-mesh material copy)")
+	var trail_a := fx.get_node("SlashCombo/VFX_SlashCombo_01") as MeshInstance3D
+	var trail_b := fx.get_node("SlashCombo/VFX_SlashCombo_02") as MeshInstance3D
+	assert_true(trail_a.material_override != trail_b.material_override,
+		"slash trails each own a material copy so the clips animate them separately")
+	_free_rig(rig)
+	await get_tree().process_frame
 
 
 func test_library_tracks_resolve() -> void:
@@ -192,7 +214,7 @@ func test_roll_switches() -> void:
 	fx.set_speed_lines(0.5)
 	assert_true(is_equal_approx(_uniform(fx.get_node("RollSpeedLines"), &"intensity"), 0.5), "tc5 speed line intensity is set")
 	fx.set_body_glow(0.4)
-	assert_true(is_equal_approx(_uniform(rig.mesh, &"glow"), 0.4), "tc5 body glow is set on the body mesh")
+	assert_true(is_equal_approx(float((rig.mesh as MeshInstance3D).material_overlay.get_shader_parameter(&"glow")), 0.4), "tc5 body glow is set on the body mesh")
 	_free_rig(rig)
 	await get_tree().process_frame
 
@@ -214,7 +236,7 @@ func test_stop_all_clears() -> void:
 			and not (fx.get_node("Head/SpitEmitter/Core") as CPUParticles3D).emitting \
 			and not (fx.get_node("ScytheR/StarParticlesR") as CPUParticles3D).emitting
 	assert_true(quiet, "tc6 stop_all silences sparks, spit and stars")
-	assert_true(is_zero_approx(_uniform(rig.mesh, &"glow")) and is_zero_approx(_uniform(fx.get_node("Head/EyeL"), &"glow")), "tc6 stop_all clears the glows")
+	assert_true(is_zero_approx(float((rig.mesh as MeshInstance3D).material_overlay.get_shader_parameter(&"glow"))) and is_zero_approx(_uniform(fx.get_node("Head/EyeL"), &"glow")), "tc6 stop_all clears the glows")
 	_free_rig(rig)
 	await get_tree().process_frame
 

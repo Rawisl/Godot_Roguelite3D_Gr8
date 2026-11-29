@@ -10,8 +10,6 @@ script = ExtResource("1_pool")
 [node name="Mesh" type="MeshInstance3D" parent="."]
 cast_shadow = 0
 material_override = ExtResource("3_mat")
-instance_shader_parameters/spread = 0.0
-instance_shader_parameters/opacity = 0.0
 script = ExtResource("2_mesh")
 length = 3.0
 angle_segments = 48
