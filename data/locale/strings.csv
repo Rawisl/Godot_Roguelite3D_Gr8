@@ -102,6 +102,7 @@ hud.heal.hold,Giữ E ({seconds} s)
 hud.heal.healing,Đang hồi (+{rate} HP/s)
 hud.heal.release,Nhả E rồi giữ lại
 hud.heal.depleted,Trạm đã cạn
+hud.heal.destroyed,Trạm bị phá
 hud.heal.full_hp,Đã đầy máu
 hud.heal.combat_only,Chỉ dùng khi chiến đấu
 hud.heal.frontline_only,Chỉ dùng khi chỉ huy ở tiền tuyến
@@ -194,7 +195,7 @@ skill.whirlwind.desc,Xoay vũ khí gây sát thương chém lên mọi kẻ đ�
 skill.sword_wave.name,Kiếm khí
 skill.sword_wave.desc,Chém ra một luồng kiếm khí gây sát thương lên mọi kẻ địch trên đường bay.
 skill.blade_tempest.name,Bão Kiếm
-skill.blade_tempest.desc,Xoay vũ khí liên tục quanh người và bắn kiếm khí ra theo năm hướng trong vài giây.
+skill.blade_tempest.desc,"Xoay kiếm nhanh quanh bản thân, phóng kiếm khí ra và gây sát thương lên kẻ địch xung quanh"
 skill.firebomb.name,Bom lửa
 skill.firebomb.desc,Ném bom lửa tạo vùng cháy gây sát thương mỗi giây lên kẻ địch trong vùng.
 skill.sharpness.name,Sắc bén
@@ -267,6 +268,11 @@ reward.kind.passive,Kỹ năng bị động
 reward.kind.stat,Chỉ số
 reward.level.new,Mới
 reward.level.up,Cấp {from} → {to}
+reward.kind.merge,Ghép skill
+reward.level.merge,Mới · Lv{level}
+reward.merge.plus,+
+reward.merge.equals,=
+reward.merge.arrow,→
 reward.card.tip,"{desc}
 Cấp tối đa: {max}"
 reward.slots.active,Chủ động
@@ -359,8 +365,7 @@ alert.hazard.won,"Thắng Hazard Trial: +{mithril} Mithril, +{gold} vàng, +{xp}
 alert.hazard.left,"Đã rời tháp: +{gold} vàng, +{xp} XP"
 alert.hazard.died,"Thất bại trong tháp: +{gold} vàng, +{xp} XP"
 alert.weapon_gained,Nhận vũ khí {name}. Đổi ở giai đoạn chuẩn bị
-alert.heal_drained,Trạm hồi phục ở ô {slot} đã cạn (xây lại {cost} vàng)
-alert.heal_drained_plain,Trạm hồi phục ở ô {slot} đã cạn
+alert.heal_drained,Trạm hồi phục này đã hỏng, không còn khả năng phục hồi
 alert.heal_low,Trạm hồi phục sắp cạn
 menu.leaderboard,Bảng xếp hạng
 settings.tab.account,Tài khoản

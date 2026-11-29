@@ -314,7 +314,27 @@ func _test_edge_cases() -> void:
 	_station().free()
 	_stations.clear()
 	_tick(TICK * 3)
-	_check("station freed during healing ends it", _channel.phase == HealChannel.IDLE and _events.has(HealChannel.DEPLETED))
+	_check("station freed during healing ends it as DESTROYED", _channel.phase == HealChannel.IDLE
+		and _events.has(HealChannel.DESTROYED) and not _events.has(HealChannel.DEPLETED))
+
+	# Enemy damage that ruins the source mid-healing is not reported as a drained store.
+	_setup()
+	_hold()
+	_tick(1.3)
+	var destroyed_slot: Array[StringName] = []
+	var record_end := func(state: StringName, slot: StringName, _value: float) -> void:
+		if state == HealChannel.DESTROYED or state == HealChannel.DEPLETED:
+			destroyed_slot.append(slot)
+	EventBus.heal_state_changed.connect(record_end)
+	_station().take_damage(DamageInfo.new(100000, Enums.DamageType.SLASH))
+	_tick(TICK * 3)
+	EventBus.heal_state_changed.disconnect(record_end)
+	_check("a station destroyed while healing ends the channel with DESTROYED",
+		_channel.phase == HealChannel.IDLE and _events.has(HealChannel.DESTROYED)
+		and not _events.has(HealChannel.DEPLETED))
+	_check("the DESTROYED event names the station", destroyed_slot.size() == 1 and destroyed_slot[0] == &"a")
+	_tick(1.5)
+	_check("E still held after DESTROYED does not start again", _channel.phase == HealChannel.IDLE)
 
 	# Wave leaving combat stops the channel and E must be pressed again.
 	_setup()
@@ -375,7 +395,8 @@ func _test_stations() -> void:
 	var second := _station(1)
 	_hold()
 	_tick(1.0 + 0.5)
-	_check("empty station ends the channel with DEPLETED", _events.has(HealChannel.DEPLETED))
+	_check("empty station ends the channel with DEPLETED", _events.has(HealChannel.DEPLETED)
+		and not _events.has(HealChannel.DESTROYED))
 	_check("the empty station is not drained further", _stations[0].hp == 0.0)
 	_tick(1.5)
 	_check("E still held does not start on the next station", _channel.phase == HealChannel.IDLE and second.hp == 300.0)

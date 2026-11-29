@@ -7,7 +7,7 @@ extends Control
 
 const DIALOG_SCENE := preload("res://ui/screens/confirm_dialog.tscn")
 
-## Same pool as RewardService, used only to show the skills already in the slots.
+## Same pool as RewardService, used only to show the skills already in the slots, merge results included.
 @export var pool: RewardPool
 
 var _busy := false
@@ -35,6 +35,7 @@ func _ready() -> void:
 	_pending.visible = false
 	_skip.pressed.connect(_on_skip_pressed)
 	for card: RewardCard in _cards.get_children():
+		card.choosing.connect(_on_card_choosing.bind(card))
 		card.chosen.connect(_on_card_chosen)
 	_show_slots([], [])
 	EventBus.run_started.connect(func() -> void: _show_slots([], []))
@@ -71,10 +72,20 @@ func _on_reward_offered(cards: Array, _rerolls_left: int) -> void:
 		if i < cards.size():
 			node.show_card(cards[i])
 		else:
+			node.reset_merge()
 			node.visible = false
 
+## A merge card plays its effect before chosen arrives, so the other cards and Skip are locked from the
+## first press. _busy stays off until chosen, so the pressed card's own chosen still goes through.
+func _on_card_choosing(_card: Dictionary, pressed: RewardCard) -> void:
+	for other: RewardCard in _cards.get_children():
+		if other != pressed:
+			other.disabled = true
+	_skip.disabled = true
+
+## A merge card's effect can end after the screen was closed; that late chosen is dropped.
 func _on_card_chosen(card: Dictionary) -> void:
-	if _busy:
+	if _busy or not visible:
 		return
 	_busy = true
 	_set_enabled(false)
@@ -114,6 +125,9 @@ func _on_xp_changed(_xp: float, _level: int, _to_next: float, pending_picks: int
 func _close() -> void:
 	visible = false
 	_busy = false
+	_set_enabled(true)
+	for card: RewardCard in _cards.get_children():
+		card.reset_merge()
 	if is_instance_valid(_skip_dialog):
 		_skip_dialog.cancel()
 
@@ -136,9 +150,4 @@ func _fill_slots(row: HBoxContainer, ids: Array, levels: Dictionary, count: int)
 		slot.set_skill(_find_skill(id), levels.get(id, 0))
 
 func _find_skill(id: StringName) -> SkillData:
-	if pool == null or id == &"":
-		return null
-	for data in pool.skills:
-		if data.id == id:
-			return data
-	return null
+	return pool.find_skill(id) if pool != null else null
