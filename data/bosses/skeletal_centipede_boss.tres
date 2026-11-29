@@ -1,9 +1,11 @@
 [gd_resource type="Resource" script_class="CentipedeBossData" format=3 uid="uid://d4bsu15pbr3do"]
 
 [ext_resource type="Script" uid="uid://8yi5wrdm30pf" path="res://common/centipede_boss_data.gd" id="1_data"]
+[ext_resource type="PackedScene" uid="uid://bxedv3q87qlyv" path="res://art/vfx/centipede_core.tscn" id="2_core"]
 
 [resource]
 script = ExtResource("1_data")
+fx_core_scene = ExtResource("2_core")
 combo_hit_windows = PackedVector2Array(0.25, 0.4, 0.65, 0.8, 1.1667, 1.2667, 1.4333, 1.5333, 2.1112, 2.2, 2.3778, 2.4667, 2.6548, 2.749, 2.9058, 3, 3.5667, 3.6667, 3.8333, 3.9333, 4.4833, 4.6667)
 combo_move_windows = PackedVector2Array(0.8167, 1.0167, 1.55, 1.95, 3.0167, 3.4167)
 armor_hp = 1000
