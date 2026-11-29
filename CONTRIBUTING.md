@@ -67,7 +67,7 @@ res://
     hazard/        Hazard Trial: phòng thử thách trong PREP, chọn nhóm quái, kết quả và thưởng.
     save/          Hệ thống lưu trữ, đọc dữ liệu và khôi phục tiến trình chơi, gồm SaveRepository và LocalSaveRepository.
     tutorial/      Tutorial một lần theo tài khoản: hướng dẫn xây hai trụ đầu.
-    camera/        CameraRig: Frontline bám nhân vật, Commander và PREP dịch bằng WASD trong camera_bounds, BOSS_INTRO, góc nhìn thứ ba (Hazard Trial, và F5 ở Frontline, Commander).
+    camera/        CameraRig: Frontline bám nhân vật, Commander và PREP dịch bằng WASD trong camera_bounds, BOSS_INTRO, góc nhìn thứ ba (Hazard Trial, và T ở Frontline, Commander).
     sync/          SyncService: kéo và đẩy profile, meta, flags với backend, không chặn UI.
     skill/         SkillRunner (phím 1-3, ô, cooldown) và StatBlock của chỉ huy.
     xp/            XpTracker: XP theo cờ hit_by_commander, cấp Chỉ huy, lượt chọn chờ.

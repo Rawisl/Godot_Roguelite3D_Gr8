@@ -7,7 +7,7 @@
 | Mã tài liệu | SRS-EW-2.0 |
 | Phiên bản | 2.0. Dựa trên v1.9, áp các thay đổi đã chốt trong bản xem trước `preview_srs_v2.0_hazard.md` (chốt 05/11). Sáu thay đổi lớn: (1) PREP không đếm ngược, người chơi tự bấm bắt đầu wave, bỏ gọi wave sớm và phím G; trong PREP được vào Hazard Trial một lần mỗi wave (HZT), thắng phòng được Mithril, dùng để sửa Fortress thay cho gold (MTH). (2) Vũ khí là biến thể của kiếm với 5 hiệu ứng, boss wave 5 đến 25 chắc chắn rơi một cây chưa có (WPN). (3) Xây ít chỗ hơn: 3 slot WALL và tối đa 3 công trình trên ô grid (tổng 6), lưới đất phủ cả bề ngang hành lang, bỏ no_build_lane, thêm luật cấm chặn kín đường (GRID-07); tower có cấp 1-36, đổi model ở cấp 13 và 25; bỏ di chuyển tower (MOV). (4) Mỗi run bắt đầu với 0 gold và hai trụ có sẵn (Arrow, Cannon); tutorial chạy một lần theo tài khoản. (5) Có màn thắng khi qua wave `victory_wave` (30), sau đó chơi tiếp endless. (6) Thêm 7 loại quân mới, sửa Brute, tắt va chạm giữa quân, mỗi wave tối đa 5 loại kể cả boss. Số liệu cân bằng lấy từ bảng Excel và công cụ dịch sang `.tres` (BAL). Mã bị bỏ ghi ở Phụ lục E. Bản này tự đứng được, không cần đọc kèm v1.9 |
 | Ngày phát hành | 05/11/2026 |
-| Nền tảng phát triển | Godot 4.x, 3D; camera orthographic isometric ở hành lang (bật thêm góc nhìn thứ ba bằng F5 ở Frontline và Commander, CAM-20), perspective góc nhìn thứ ba trong Hazard Trial |
+| Nền tảng phát triển | Godot 4.x, 3D; camera orthographic isometric ở hành lang (bật thêm góc nhìn thứ ba bằng T ở Frontline và Commander, CAM-20), perspective góc nhìn thứ ba trong Hazard Trial |
 | Đội ngũ, thời gian | 5 người, 13 tuần: Tuần 1-12 làm tính năng (đóng băng toàn bộ tính năng 6/12), Tuần 13 (7-14/12) chỉ test, sửa lỗi, báo cáo và nộp bài (đóng băng bản nộp 14/12), 15-16/12 dự phòng, 17/12 diễn tập (mục 7.3). Tuần 1-8 đã hoàn thành theo v1.9, phần v2.0 áp dụng từ Tuần 9 |
 | Trạng thái | **Thiết kế đã duyệt:** Đã duyệt toàn bộ yêu cầu v2.0 ở mục 3 đến 7.2 cùng các quyết định Phụ lục C mục 38 đến 66 ngày 05/11. **Chưa chốt:** lịch v2.0 (mục 7.3) và phân vai v2.0 (Phụ lục B), chờ bảng phân công cập nhật. Mọi con số là giá trị khởi điểm. Số liệu cân bằng (nhân vật, tower, skill, vũ khí, quân theo wave, thưởng theo wave) chỉnh trong bảng cân bằng (mục 6.10), các tham số khác chỉnh qua Resource/GameConfig khi playtest. Chỗ v2.0 tự đặt thêm ngoài bản xem trước ghi ở Phụ lục C mục 38 đến 66 |
 
@@ -142,7 +142,7 @@ Mục 3 và 4: yêu cầu chức năng và giao diện, mỗi mục con gồm m�
 
 | **Hạng mục** | **Nội dung** |
 | --- | --- |
-| Góc nhìn | Hành lang mặc định dùng camera orthographic isometric cố định góc, nhìn ngang từ trái sang phải; ở Frontline và Commander bấm F5 để chuyển sang góc nhìn thứ ba (CAM-20); Hazard Trial dùng camera góc nhìn thứ ba bám vai (CAM-16). Fortress ở cực trái, điểm spawn ở cực phải |
+| Góc nhìn | Hành lang mặc định dùng camera orthographic isometric cố định góc, nhìn ngang từ trái sang phải; ở Frontline và Commander bấm T để chuyển sang góc nhìn thứ ba (CAM-20); Hazard Trial dùng camera góc nhìn thứ ba bám vai (CAM-16). Fortress ở cực trái, điểm spawn ở cực phải |
 | Map | 1 map duy nhất. Tính ngẫu nhiên nằm ở nội dung wave, không ở địa hình. Người chơi học bố cục slot và tối ưu qua các run |
 | Điểm khác biệt | Người chơi tự chọn ra trận trực tiếp (rủi ro cao, thưởng cao) hoặc điều phối từ trên thành (an toàn, phụ thuộc bố trí) |
 | Trụ cột | Một vòng lặp chiều sâu: Chuẩn bị (kèm Hazard Trial tùy chọn), Chiến đấu, Tổng kết, Wave kế. Mọi thứ khác là mở rộng |
@@ -161,7 +161,7 @@ Mục 3 và 4: yêu cầu chức năng và giao diện, mỗi mục con gồm m�
 
 9. **Hồi máu chỉ có ở tiền tuyến.** Commander mode không còn regen. Trong wave, chỉ huy hồi máu bằng Lifesteal hoặc bằng Trạm hồi phục đặt trên mặt đất (hold E, đứng yên, không bị đánh). Đầu mỗi PREP vẫn hồi 35% cho cả hai chế độ (HLT, mục 3.5.7).
 
-10. Camera theo ngữ cảnh: Frontline bám nhân vật và zoom gần, Commander và PREP dịch bằng phím WASD trong giới hạn camera_bounds khi camera góc trên xuống; góc nhìn thứ ba bật bằng F5 thì WASD không dịch camera (CAM, CAM-20).
+10. Camera theo ngữ cảnh: Frontline bám nhân vật và zoom gần, Commander và PREP dịch bằng phím WASD trong giới hạn camera_bounds khi camera góc trên xuống; góc nhìn thứ ba bật bằng T thì WASD không dịch camera (CAM, CAM-20).
 
 11. \[MVP rút gọn] Yếu tố online: tài khoản, đồng bộ profile, bảng xếp hạng, luôn kèm chế độ chơi khách (ACCT, LBD).
 
@@ -1981,7 +1981,7 @@ Nút Nâng cấp dùng nền xanh bạc hà với mũi tên lên. Nút Bán có 
 | **Hành động** | **Phím** | **Ngữ cảnh** |
 | --- | --- | --- |
 | Di chuyển | W A S D | Frontline, COMBAT, BOSS_COMBAT theo trục màn hình; HAZARD_TRIAL và góc nhìn thứ ba ở hành lang theo trục camera (CAM-17, CAM-20) |
-| Bật tắt góc nhìn thứ ba | F5 | Frontline và Commander ở hành lang; không tác dụng ở PREP, BOSS_INTRO, Hazard Trial, Pause hoặc hộp thoại (CAM-20) |
+| Bật tắt góc nhìn thứ ba | T | Frontline và Commander ở hành lang; không tác dụng ở PREP, BOSS_INTRO, Hazard Trial, Pause hoặc hộp thoại (CAM-20) |
 | Xoay camera | Di chuột | HAZARD_TRIAL và góc nhìn thứ ba ở hành lang, khi con trỏ bị khóa (CAM-16, CAM-20) |
 | Zoom vào | Cuộn chuột | HAZARD_TRIAL và góc nhìn thứ ba ở hành lang; không zoom ra quá khoảng cách mặc định (CAM-16, CAM-20) |
 | Hiện con trỏ | Giữ Alt | HAZARD_TRIAL và góc nhìn thứ ba ở hành lang để bấm nút HUD; góc ngắm vẫn theo camera (CAM-17, CAM-20) |
@@ -2021,7 +2021,7 @@ Nút Nâng cấp dùng nền xanh bạc hà với mũi tên lên. Nút Bán có 
 
 ### 4.2.2 Chuột và camera
 
-Mặc định ở hành lang, camera orthographic với camera_pitch -45, camera_yaw 20 (giá trị khởi điểm, đọc qua Camera3D). Trong Hazard Trial, và ở Frontline hoặc Commander khi bấm F5, dùng Camera3D perspective riêng (CAM-16, CAM-20).
+Mặc định ở hành lang, camera orthographic với camera_pitch -45, camera_yaw 20 (giá trị khởi điểm, đọc qua Camera3D). Trong Hazard Trial, và ở Frontline hoặc Commander khi bấm T, dùng Camera3D perspective riêng (CAM-16, CAM-20).
 
 | **ID** | **Đặc tả** |
 | --- | --- |
@@ -3100,7 +3100,7 @@ Mã bị bỏ ở v2.0 liệt kê ở Phụ lục E, không dùng lại số cho
 | **#** | **Vấn đề** | **Quyết định** |
 | --- | --- | --- |
 | 70 | Camera cố định khung phòng khó theo dõi quái quanh chỉ huy trong phòng nhỏ | Hazard Trial chuyển sang góc nhìn thứ ba khóa chuột bám vai (CAM-16 đến CAM-19), còn hành lang giữ camera orthographic |
-| 71 | Muốn dùng góc nhìn thứ ba ở hành lang như trong Hazard Trial | Camera góc thứ ba ở hành lang 25/11: F5 bật tắt ở Frontline và Commander (CAM-20); PREP và boss intro luôn về camera orthographic rồi trả lại lựa chọn; Hazard Trial không đổi |
+| 71 | Muốn dùng góc nhìn thứ ba ở hành lang như trong Hazard Trial | Camera góc thứ ba ở hành lang 25/11: T bật tắt ở Frontline và Commander (CAM-20); PREP và boss intro luôn về camera orthographic rồi trả lại lựa chọn; Hazard Trial không đổi |
 
 ## Phụ lục D. Nhật ký đồng bộ (so với các bản soạn Phần 1-7)
 
