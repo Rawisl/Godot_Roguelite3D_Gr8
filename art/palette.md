@@ -395,7 +395,7 @@ Hiệu ứng nổ cho Suicide Squad và Captain (`art/shaders/enemy_explosion.gd
 
 ## Dậm đất Bulwark (Boss Slam VFX)
 
-Hiệu ứng dậm đất của Bulwark (`art/shaders/boss_slam.gdshader`, `art/materials/boss_slam.tres`, `art/materials/boss_slam_rock.tres`). Không dùng đỏ cảnh báo (vòng cảnh báo đỏ do game tự vẽ); mọi thứ trên sàn nằm trong bán kính R. Khi bật "Giảm nhấp nháy" hoặc vượt quá 3 tia lóe trắng mỗi giây thực, lõi sáng ở tâm chuyển sang `slam_crack_rim`.
+Hiệu ứng dậm đất của Bulwark (`art/shaders/boss_slam.gdshader`, `art/materials/boss_slam.tres`, `art/materials/boss_slam_rock.tres`, khói 3D bằng `art/shaders/boss_slam_dust.gdshader` + `art/materials/boss_slam_dust.tres`; màu khói đặt trong gradient của nút `Dust`, không có màu trong material khói). Không dùng đỏ cảnh báo (vòng cảnh báo đỏ do game tự vẽ); mọi thứ trên sàn nằm trong bán kính R. Khi bật "Giảm nhấp nháy" hoặc vượt quá 3 tia lóe trắng mỗi giây thực, lõi sáng ở tâm chuyển sang `slam_crack_rim`.
 
 | Tên | Hex | Dùng cho | File |
 |---|---|---|---|
@@ -403,7 +403,7 @@ Hiệu ứng dậm đất của Bulwark (`art/shaders/boss_slam.gdshader`, `art/
 | slam_crack_rim | `#3A3A3E` | Viền xám đậm của vết nứt (và màu thay thế khi giảm nhấp nháy) | `art/materials/boss_slam.tres` (`crack_rim_color`) |
 | slam_crack_halo | `#0E0E10` | Quầng tối mờ quanh vết nứt | `art/materials/boss_slam.tres` (`crack_halo_color`) |
 | slam_shockwave | `#EEF0F2` | Dải áp lực rộng trắng xám mờ và vệt gió | `art/materials/boss_slam.tres` (`shockwave_color`) |
-| slam_dust | `#8E8C88` | Bụi tro xám mới nổ lên | `art/materials/boss_slam.tres` (`dust_color`) |
-| slam_dust_cool | `#6F6D6A` | Bụi tro nguội dần | `art/materials/boss_slam.tres` (`dust_cool_color`) |
+| slam_dust | `#8E8C88` | Khói tro xám mới nổ lên (màu hạt đầu vòng đời, alpha vào - giữ - ra) | `art/vfx/boss_slam.tscn` (nút `Dust`, `color_ramp`, mốc đầu) |
+| slam_dust_cool | `#6F6D6A` | Khói tro nguội dần (màu hạt cuối vòng đời) | `art/vfx/boss_slam.tscn` (nút `Dust`, `color_ramp`, mốc cuối) |
 | slam_crack_stone | `#1A1A1C` | Lõi vết nứt đen than | `art/materials/boss_slam.tres` (`crack_stone_color`) |
 | slam_rock | `#8F897B` | Mảnh đá văng không đổ bóng | `art/materials/boss_slam_rock.tres` (`rock_color`) |

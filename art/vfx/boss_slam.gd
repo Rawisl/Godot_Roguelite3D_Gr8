@@ -1,8 +1,9 @@
 class_name BossSlam
 extends Node3D
 ## Reusable Bulwark ground slam presentation: brief contact glow, fixed branching dark cracks fading
-## out, a broad pressure band with wind streaks that ends exactly at the slam radius, soft ash-grey
-## dust puffs, and one unshaded rock chip burst. Floor content stays inside the slam radius.
+## out, a broad pressure band with wind streaks that ends exactly at the slam radius, edge-on air
+## streaks on one small upright quad, a one-shot burst of soft ash-grey 3D smoke puffs, and one
+## unshaded rock chip burst. Floor content stays inside the slam radius.
 
 @export_group("Timing")
 @export var total_lifetime: float = 2.5
@@ -20,9 +21,6 @@ extends Node3D
 @export var air_fade_time: float = 0.45
 @export var air_end_time: float = 0.47
 @export var dust_start_time: float = 0.10
-@export var dust_rise_time: float = 0.24
-@export var dust_broad_time: float = 0.55
-@export var dust_settle_time: float = 1.00
 @export var dust_end_time: float = 2.50
 @export var rock_emit_time: float = 0.10
 @export var rock_max_lifetime: float = 1.45
@@ -32,9 +30,6 @@ extends Node3D
 @export var ground_padding_ratio: float = 1.15
 @export var ground_y_offset: float = 0.025
 @export var crack_count: int = 6
-@export var dust_lobe_count: int = 8
-@export var dust_lobe_min_radius: float = 0.30
-@export var dust_lobe_max_radius: float = 0.55
 
 @export_group("Sizes")
 @export var flash_diameter: float = 0.36
@@ -48,12 +43,8 @@ extends Node3D
 @export var air_trail_width: float = 0.34
 @export var air_wobble_amp: float = 0.025
 @export var air_streak_height: float = 0.16
-@export var dust_lobe_width: float = 1.55
-@export var dust_peak_height: float = 0.92
-@export var dust_settled_height: float = 0.28
-@export var dust_drift_start_ratio: float = 0.35
-@export var dust_drift_end_ratio: float = 0.75
-@export var dust_max_spread_ratio: float = 1.80
+## Height in metres (at R = 3) of the upright quad carrying the air streaks.
+@export var streak_quad_height: float = 0.5
 
 @export_group("Opacity")
 @export var flash_alpha: float = 0.6
@@ -61,7 +52,23 @@ extends Node3D
 @export var crack_halo_alpha: float = 0.45
 @export var air_leading_alpha: float = 0.62
 @export var air_trail_alpha: float = 0.18
-@export var dust_peak_alpha: float = 0.6
+
+@export_group("Dust")
+## Puffs per slam; clamped to 24..32 and requested from the particle budget as one secondary burst.
+@export var dust_count: int = 32
+## Puff emission disc radius as a ratio of the slam radius (puff size and drift keep it inside R).
+@export var dust_emission_ratio: float = 0.55
+## Emission disc centre height and vertical thickness in metres at R = 3.
+@export var dust_start_height: float = 0.10
+@export var dust_height_range: float = 0.20
+## Puff diameter range in metres at R = 3 once fully grown (the colour ramp fades them out).
+@export var dust_diameter_min: float = 1.20
+@export var dust_diameter_max: float = 1.80
+## Initial puff speed and drag at R = 3 (m/s and m/s^2).
+@export var dust_speed_min: float = 0.35
+@export var dust_speed_max: float = 0.70
+@export var dust_drag_min: float = 0.80
+@export var dust_drag_max: float = 1.20
 
 @export_group("Rocks")
 @export var rock_count: int = 8
@@ -71,8 +78,8 @@ extends Node3D
 @export var rock_max_travel_ratio: float = 0.72
 
 @onready var ground_mesh: MeshInstance3D = $Ground
-@onready var dust_a_mesh: MeshInstance3D = $DustA
-@onready var dust_b_mesh: MeshInstance3D = $DustB
+@onready var streaks_mesh: MeshInstance3D = $Streaks
+@onready var dust: CPUParticles3D = $Dust
 @onready var rocks: CPUParticles3D = $Rocks
 
 var elapsed: float = 0.0
@@ -90,6 +97,10 @@ var _rocks_handled: bool = false
 var _rocks_started: bool = false
 var _rocks_end_age: float = 0.0
 var _active_rock_count: int = 0
+var _dust_handled: bool = false
+var _dust_started: bool = false
+var _dust_end_age: float = 0.0
+var _active_dust_count: int = 0
 var _quad_material: ShaderMaterial = null
 
 
@@ -148,21 +159,7 @@ func _sync_material_config() -> void:
 	_quad_material.set_shader_parameter(&"air_streak_height", air_streak_height)
 	_quad_material.set_shader_parameter(&"air_leading_alpha", air_leading_alpha)
 	_quad_material.set_shader_parameter(&"air_trail_alpha", air_trail_alpha)
-	_quad_material.set_shader_parameter(&"dust_start_time", dust_start_time)
-	_quad_material.set_shader_parameter(&"dust_rise_time", dust_rise_time)
-	_quad_material.set_shader_parameter(&"dust_broad_time", dust_broad_time)
-	_quad_material.set_shader_parameter(&"dust_settle_time", dust_settle_time)
-	_quad_material.set_shader_parameter(&"dust_end_time", dust_end_time)
-	_quad_material.set_shader_parameter(&"dust_lobe_width", dust_lobe_width)
-	_quad_material.set_shader_parameter(&"dust_lobe_count", dust_lobe_count)
-	_quad_material.set_shader_parameter(&"dust_lobe_min_radius", dust_lobe_min_radius)
-	_quad_material.set_shader_parameter(&"dust_lobe_max_radius", dust_lobe_max_radius)
-	_quad_material.set_shader_parameter(&"dust_peak_height", dust_peak_height)
-	_quad_material.set_shader_parameter(&"dust_settled_height", dust_settled_height)
-	_quad_material.set_shader_parameter(&"dust_drift_start_ratio", dust_drift_start_ratio)
-	_quad_material.set_shader_parameter(&"dust_drift_end_ratio", dust_drift_end_ratio)
-	_quad_material.set_shader_parameter(&"dust_max_spread_ratio", dust_max_spread_ratio)
-	_quad_material.set_shader_parameter(&"dust_peak_alpha", dust_peak_alpha)
+	_quad_material.set_shader_parameter(&"streak_quad_height", streak_quad_height)
 
 
 func _configure_rock_gradient() -> void:
@@ -183,7 +180,7 @@ func _configure_rock_gradient() -> void:
 
 func _all_meshes() -> Array[MeshInstance3D]:
 	var list: Array[MeshInstance3D] = []
-	for m in [ground_mesh, dust_a_mesh, dust_b_mesh]:
+	for m in [ground_mesh, streaks_mesh]:
 		if m != null:
 			list.append(m)
 	return list
@@ -206,6 +203,10 @@ func play(position: Vector3, radius: float, reduced: bool, flicker: float) -> vo
 	_rocks_started = false
 	_rocks_end_age = 0.0
 	_active_rock_count = 0
+	_dust_handled = reduced
+	_dust_started = false
+	_dust_end_age = 0.0
+	_active_dust_count = 0
 	global_position = _origin
 	visible = true
 	_apply_visuals()
@@ -222,6 +223,8 @@ func advance(delta: float) -> void:
 	var t_scale := _time_scale()
 	if not _reduced and not _rocks_handled and elapsed >= (rock_emit_time + rock_max_lifetime) * t_scale:
 		_rocks_handled = true
+	if not _reduced and not _dust_handled and get_reference_age() >= dust_end_time:
+		_dust_handled = true
 	_apply_visuals()
 
 
@@ -232,6 +235,10 @@ func stop() -> void:
 	_rocks_started = false
 	_rocks_end_age = 0.0
 	_active_rock_count = 0
+	_dust_handled = false
+	_dust_started = false
+	_dust_end_age = 0.0
+	_active_dust_count = 0
 	_contact_suppressed = false
 	elapsed = 0.0
 	visible = false
@@ -245,6 +252,11 @@ func stop() -> void:
 		rocks.restart()
 		rocks.emitting = false
 		rocks.visible = false
+	if dust != null:
+		dust.emitting = false
+		dust.restart()
+		dust.emitting = false
+		dust.visible = false
 
 
 func is_playing() -> bool:
@@ -316,13 +328,69 @@ func start_rocks(allowed: bool) -> void:
 	_rocks_end_age = elapsed + life_s
 
 
-## Conservative live particle count while the burst's particles can still be visible.
+## True once the dust start time is reached and the manager has not yet adjudicated budget.
+func wants_dust() -> bool:
+	if not _playing or _reduced or _dust_handled:
+		return false
+	var ref_age := get_reference_age()
+	return ref_age >= dust_start_time and ref_age < dust_end_time
+
+
+## Triggers the dust burst if allowed by the global budget; permanently skips for this play if denied.
+func start_dust(allowed: bool) -> void:
+	_dust_handled = true
+	if not allowed or not _playing or _reduced or dust == null:
+		_active_dust_count = 0
+		return
+	var s := _radius_scale()
+	var t_scale := _time_scale()
+	var count := get_dust_budget_cost()
+	var life_s := clampf((dust_end_time - dust_start_time) * t_scale, 0.05, maxf(total_lifetime - elapsed, 0.05))
+
+	dust.amount = count
+	dust.lifetime = life_s
+	dust.speed_scale = 1.0
+	dust.emission_ring_axis = Vector3.UP
+	dust.emission_ring_radius = get_dust_emission_radius()
+	dust.emission_ring_inner_radius = 0.0
+	dust.emission_ring_height = dust_height_range * s
+	dust.direction = Vector3.UP
+	dust.spread = 75.0
+	dust.gravity = Vector3.ZERO
+	dust.initial_velocity_min = dust_speed_min * s / t_scale
+	dust.initial_velocity_max = maxf(dust_speed_max * s / t_scale, dust.initial_velocity_min + 0.01)
+	dust.damping_min = dust_drag_min * s / (t_scale * t_scale)
+	dust.damping_max = maxf(dust_drag_max * s / (t_scale * t_scale), dust.damping_min + 0.01)
+	dust.scale_amount_min = dust_diameter_min * s
+	dust.scale_amount_max = maxf(dust_diameter_max * s, dust.scale_amount_min)
+	dust.global_position = _origin + Vector3.UP * (dust_start_height * s)
+	dust.visible = true
+	dust.restart()
+	dust.emitting = true
+	_dust_started = true
+	_active_dust_count = count
+	_dust_end_age = elapsed + life_s
+
+
+## Conservative live particle count (rocks plus dust) while a burst's particles can still be visible.
 func active_particles() -> int:
-	if not _playing or not _rocks_started:
+	if not _playing:
 		return 0
-	if elapsed >= _rocks_end_age:
-		return 0
-	return _active_rock_count
+	var total := 0
+	if _rocks_started and elapsed < _rocks_end_age:
+		total += _active_rock_count
+	if _dust_started and elapsed < _dust_end_age:
+		total += _active_dust_count
+	return total
+
+
+func get_dust_budget_cost() -> int:
+	return clampi(dust_count, 24, 32)
+
+
+## Radius of the disc puffs are emitted in, scaled with the slam radius.
+func get_dust_emission_radius() -> float:
+	return dust_emission_ratio * _radius
 
 
 func get_rock_budget_cost() -> int:
@@ -354,12 +422,10 @@ func _apply_visuals() -> void:
 	var ref_age := get_reference_age()
 	var axes := _billboard_axes()
 	var up: Vector3 = axes.up
-	var normal: Vector3 = axes.normal
 	var cam_basis: Basis = axes.basis
 
 	_update_ground(ref_age, s)
-	_update_dust(dust_a_mesh, 1, ref_age, s, cam_basis, up, normal, _dust_offset(1), true)
-	_update_dust(dust_b_mesh, 2, ref_age, s, cam_basis, up, normal, _dust_offset(2), not _reduced)
+	_update_streaks(ref_age, s, cam_basis, up)
 
 
 func _update_ground(ref_age: float, s: float) -> void:
@@ -372,32 +438,22 @@ func _update_ground(ref_age: float, s: float) -> void:
 	_set_quad_uniforms(ground_mesh, 0, ref_age, 1.0, s, 1.0)
 
 
-func _update_dust(mesh: MeshInstance3D, layer_id: int, ref_age: float, s: float,
-		cam_basis: Basis, up: Vector3, normal: Vector3, offset: Vector3, enabled: bool) -> void:
-	if mesh == null:
+## The upright quad only exists for the air-rush streaks seen edge-on, so it hides after the band ends.
+func _update_streaks(ref_age: float, s: float, cam_basis: Basis, up: Vector3) -> void:
+	if streaks_mesh == null:
 		return
-	if not enabled or ref_age < minf(air_start_time, dust_start_time) or ref_age >= dust_end_time:
-		mesh.visible = false
-		_set_quad_uniforms(mesh, layer_id, ref_age, 0.0, s, 0.0)
+	if ref_age < air_start_time or ref_age >= air_end_time:
+		streaks_mesh.visible = false
+		_set_quad_uniforms(streaks_mesh, 1, ref_age, 0.0, s, 0.0)
 		return
 	var quad_w := 2.0 * _radius * ground_padding_ratio
-	var world_h := dust_peak_height * s
+	var world_h := streak_quad_height * s
 	var up_y := clampf(absf(up.y), 0.55, 1.0)
 	var quad_h := world_h / up_y
-	mesh.visible = true
-	mesh.global_position = _origin + up * (quad_h * 0.5) + offset
-	mesh.global_basis = cam_basis * Basis.from_scale(Vector3(quad_w, 1.0, quad_h))
-	_set_quad_uniforms(mesh, layer_id, ref_age, 1.0, s, 1.0)
-
-
-## Seeded floor offset of a dust quad around the impact centre. The two quads sit at different
-## angles (roughly opposite sides) and distances so their lobes overlap without lining up.
-func _dust_offset(layer_id: int) -> Vector3:
-	var h := fposmod(sin((_seed * 91.7 + float(layer_id) * 37.3) * 12.9898) * 43758.5453, 1.0)
-	var h2 := fposmod(sin((_seed * 53.1 + float(layer_id) * 17.9) * 78.233) * 43758.5453, 1.0)
-	var angle := _seed * TAU + (0.0 if layer_id == 1 else PI) + (h - 0.5) * 1.2
-	var dist := (0.15 + 0.30 * h2) * _radius
-	return Vector3(cos(angle) * dist, 0.0, sin(angle) * dist)
+	streaks_mesh.visible = true
+	streaks_mesh.global_position = _origin + up * (quad_h * 0.5)
+	streaks_mesh.global_basis = cam_basis * Basis.from_scale(Vector3(quad_w, 1.0, quad_h))
+	_set_quad_uniforms(streaks_mesh, 1, ref_age, 1.0, s, 1.0)
 
 
 func _set_quad_uniforms(mesh: MeshInstance3D, layer_id: int, ref_age: float,

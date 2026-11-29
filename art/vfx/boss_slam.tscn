@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://art/vfx/boss_slam.gd" id="1_script"]
 [ext_resource type="Material" path="res://art/materials/boss_slam.tres" id="2_mat"]
 [ext_resource type="Material" path="res://art/materials/boss_slam_rock.tres" id="3_rock_mat"]
+[ext_resource type="Material" path="res://art/materials/boss_slam_dust.tres" id="4_dust_mat"]
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_quad"]
 size = Vector2(1, 1)
@@ -17,6 +18,18 @@ rings = 3
 [sub_resource type="Gradient" id="Gradient_rock"]
 offsets = PackedFloat32Array(0, 0.55, 0.82, 1)
 colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.25, 1, 1, 1, 0)
+
+[sub_resource type="QuadMesh" id="QuadMesh_dust"]
+material = ExtResource("4_dust_mat")
+size = Vector2(1, 1)
+
+[sub_resource type="Gradient" id="Gradient_dust"]
+offsets = PackedFloat32Array(0, 0.12, 0.55, 1)
+colors = PackedColorArray(0.556863, 0.54902, 0.533333, 0, 0.556863, 0.54902, 0.533333, 0.7, 0.496078, 0.488235, 0.47451, 0.55, 0.435294, 0.427451, 0.415686, 0)
+
+[sub_resource type="Curve" id="Curve_dust_scale"]
+_data = [Vector2(0, 0.4), 0.0, 0.0, 0, 0, Vector2(0.3, 0.78), 1.2, 1.2, 0, 0, Vector2(1, 1), 0.2, 0.0, 0, 0]
+point_count = 3
 
 [node name="BossSlam" type="Node3D"]
 visible = false
@@ -36,9 +49,6 @@ air_peak_time = 0.18
 air_fade_time = 0.45
 air_end_time = 0.47
 dust_start_time = 0.1
-dust_rise_time = 0.24
-dust_broad_time = 0.55
-dust_settle_time = 1.0
 dust_end_time = 2.5
 rock_emit_time = 0.1
 rock_max_lifetime = 1.45
@@ -46,9 +56,6 @@ base_radius = 3.0
 ground_padding_ratio = 1.15
 ground_y_offset = 0.025
 crack_count = 6
-dust_lobe_count = 8
-dust_lobe_min_radius = 0.3
-dust_lobe_max_radius = 0.55
 flash_diameter = 0.36
 crack_main_width = 0.042
 crack_fork_width = 0.018
@@ -59,18 +66,22 @@ air_leading_width = 0.06
 air_trail_width = 0.34
 air_wobble_amp = 0.025
 air_streak_height = 0.16
-dust_lobe_width = 2.6
-dust_peak_height = 1.0
-dust_settled_height = 0.28
-dust_drift_start_ratio = 0.35
-dust_drift_end_ratio = 0.85
-dust_max_spread_ratio = 1.8
+streak_quad_height = 0.5
+dust_count = 32
+dust_emission_ratio = 0.55
+dust_start_height = 0.45
+dust_height_range = 0.2
+dust_diameter_min = 1.0
+dust_diameter_max = 1.5
+dust_speed_min = 0.35
+dust_speed_max = 0.7
+dust_drag_min = 0.8
+dust_drag_max = 1.2
 flash_alpha = 0.6
 crack_alpha = 0.95
 crack_halo_alpha = 0.45
 air_leading_alpha = 0.62
 air_trail_alpha = 0.18
-dust_peak_alpha = 0.75
 rock_count = 8
 rock_diameter_min = 0.06
 rock_diameter_max = 0.11
@@ -83,17 +94,42 @@ material_override = ExtResource("2_mat")
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_quad")
 
-[node name="DustA" type="MeshInstance3D" parent="."]
+[node name="Streaks" type="MeshInstance3D" parent="."]
 visible = false
 material_override = ExtResource("2_mat")
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_quad")
 
-[node name="DustB" type="MeshInstance3D" parent="."]
+[node name="Dust" type="CPUParticles3D" parent="."]
 visible = false
-material_override = ExtResource("2_mat")
 cast_shadow = 0
-mesh = SubResource("PlaneMesh_quad")
+emitting = false
+amount = 32
+lifetime = 2.4
+one_shot = true
+explosiveness = 1.0
+randomness = 1.0
+lifetime_randomness = 0.45
+local_coords = false
+mesh = SubResource("QuadMesh_dust")
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.2
+emission_ring_radius = 1.65
+emission_ring_inner_radius = 0.0
+direction = Vector3(0, 1, 0)
+spread = 75.0
+gravity = Vector3(0, 0, 0)
+initial_velocity_min = 0.35
+initial_velocity_max = 0.7
+angle_max = 360.0
+damping_min = 0.8
+damping_max = 1.2
+scale_amount_min = 1.2
+scale_amount_max = 1.8
+scale_amount_curve = SubResource("Curve_dust_scale")
+color_ramp = SubResource("Gradient_dust")
+anim_offset_max = 1.0
 
 [node name="Rocks" type="CPUParticles3D" parent="."]
 visible = false

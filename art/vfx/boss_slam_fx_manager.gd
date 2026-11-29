@@ -2,7 +2,7 @@ class_name BossSlamFxManager
 extends Node
 ## Plays Bulwark ground slam effects in the level from a lazy capped pool (hard ceiling 4).
 ## Listens to EventBus.boss_slam_impacted, advances active effects on pausable game time,
-## arbitrates rock bursts against ParticleBudget, and enforces reduce_flash + <=3 white flashes/s.
+## arbitrates rock and dust bursts against ParticleBudget, and enforces reduce_flash + <=3 white flashes/s.
 
 const MAX_POOL_CAP: int = 4
 const MAX_WHITE_FLASHES_PER_SECOND: int = 3
@@ -41,6 +41,9 @@ func _process(delta: float) -> void:
 		if fx.wants_rocks():
 			var allowed := ParticleBudget.has_room(tree, fx.get_rock_budget_cost(), true)
 			fx.start_rocks(allowed)
+		if fx.wants_dust():
+			var dust_allowed := ParticleBudget.has_room(tree, fx.get_dust_budget_cost(), true)
+			fx.start_dust(dust_allowed)
 
 
 func _on_boss_slam_impacted(position: Vector3, radius: float) -> void:

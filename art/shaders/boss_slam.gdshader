@@ -1,7 +1,8 @@
 shader_type spatial;
 // Bulwark ground slam VFX: brief centre contact glow, fixed branching dark cracks fading out,
-// a broad pressure band with wind streaks that ends exactly at the slam radius, soft ash-grey dust puffs,
-// and material-selected unshaded rock chips. Nothing is drawn on the floor at or beyond the slam radius.
+// a broad pressure band with wind streaks that ends exactly at the slam radius, edge-on air streaks on a
+// small upright quad, and material-selected unshaded rock chips (the dust is a separate particle material).
+// Nothing is drawn on the floor at or beyond the slam radius.
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never, blend_premul_alpha;
 
 uniform float rock_mode = 0.0;
@@ -11,8 +12,6 @@ uniform vec4 core_color : source_color = vec4(1.0);
 uniform vec4 crack_rim_color : source_color = vec4(1.0);
 uniform vec4 crack_halo_color : source_color = vec4(1.0);
 uniform vec4 shockwave_color : source_color = vec4(1.0);
-uniform vec4 dust_color : source_color = vec4(1.0);
-uniform vec4 dust_cool_color : source_color = vec4(1.0);
 uniform vec4 crack_stone_color : source_color = vec4(1.0);
 
 uniform float base_radius = 3.0;
@@ -51,25 +50,11 @@ uniform float air_leading_alpha = 0.62;
 uniform float air_trail_alpha = 0.18;
 uniform float air_streak_count = 44.0;
 
-uniform float dust_start_time = 0.10;
-uniform float dust_rise_time = 0.24;
-uniform float dust_broad_time = 0.55;
-uniform float dust_settle_time = 1.00;
-uniform float dust_end_time = 2.50;
-uniform float dust_lobe_width = 1.55;
-// Puffs per dust quad (the second quad uses one fewer) and their size range in metres at R = 3.
-uniform int dust_lobe_count = 8;
-uniform float dust_lobe_min_radius = 0.30;
-uniform float dust_lobe_max_radius = 0.55;
-uniform float dust_peak_height = 0.92;
-uniform float dust_settled_height = 0.28;
-uniform float dust_drift_start_ratio = 0.35;
-uniform float dust_drift_end_ratio = 0.75;
-uniform float dust_max_spread_ratio = 1.80;
-uniform float dust_peak_alpha = 0.6;
+// Height in metres (at R = 3) of the upright quad that carries the edge-on air streaks.
+uniform float streak_quad_height = 0.5;
 
 // Packed two-vector quad payload:
-// fx_state: (reference_age_seconds, opacity, flash_strength, layer_id [0 floor, 1 DustA, 2 DustB])
+// fx_state: (reference_age_seconds, opacity, flash_strength, layer_id [0 floor, 1 upright air-streak quad])
 // fx_shape: (stable_seed, radius_scale, intensity, reserved)
 instance uniform vec4 fx_state = vec4(0.0, 1.0, 1.0, 0.0);
 instance uniform vec4 fx_shape = vec4(0.0, 1.0, 1.0, 0.0);
@@ -281,82 +266,23 @@ vec4 eval_air_floor(float r_m, float theta, float age_s, float seed, float flash
 	return vec4(shockwave_color.rgb * a, a);
 }
 
-// One soft rounded dust lobe with a slightly lumpy outline; alpha falls smoothly to zero at its rim.
-float puff_mask(vec2 p, vec2 c, float r, float ph) {
-	vec2 d = (p - c) / max(r, 0.02);
-	float ang = atan(d.y, d.x);
-	float lump = 1.0 + 0.14 * sin(ang * 4.0 + ph) + 0.09 * sin(ang * 7.0 - ph * 1.7);
-	return 1.0 - smoothstep(0.55, 1.0, length(d) / lump);
-}
-
-vec4 eval_dust_and_streaks(float x_m, float y_m, float age_s, float seed, int layer, float flash_strength) {
-	vec4 acc = vec4(0.0);
-
-	// 1. Billowing ash-grey puffs: soft lobes that fade to zero toward the floor line
-	if (age_s >= dust_start_time && age_s < dust_end_time) {
-		float settle_u = smoothstep(dust_broad_time, dust_settle_time, age_s);
-		float drift_u = smoothstep(dust_start_time, dust_settle_time, age_s);
-		float drift_r = mix(dust_drift_start_ratio, dust_drift_end_ratio, drift_u) * base_radius;
-		float height_k = dust_peak_height / 0.92;
-		float layer_k = (layer == 1) ? 1.0 : 0.82;
-		// Each quad owns a different lobe count so the two layers never repeat the same pattern.
-		int lobe_n = (layer == 1) ? dust_lobe_count : max(dust_lobe_count - 1, 1);
-
-		float a_in = smoothstep(dust_start_time, dust_start_time + 0.08, age_s);
-		float a_decay = 1.0 - smoothstep(dust_broad_time, 1.40, age_s) * 0.70;
-		a_decay *= 1.0 - smoothstep(1.30, 1.80, age_s) * 0.72;
-		a_decay *= 1.0 - smoothstep(1.75, dust_end_time, age_s);
-		float env = a_in * a_decay;
-
-		float m = 0.0;
-		for (int i = 0; i < 12; i++) {
-			if (i >= lobe_n) {
-				break;
-			}
-			float fi = float(i);
-			float hk = seed * 7.3 + fi * 3.1 + float(layer) * 5.7;
-			// Per-lobe randomised start delay, rise speed, drift, size and centre height
-			float delay = hash11(hk + 4.1) * 0.14;
-			float rise_len = (dust_rise_time - dust_start_time) * mix(0.7, 1.5, hash11(hk + 5.3));
-			float rise_u = smoothstep(dust_start_time + delay, dust_start_time + delay + rise_len, age_s);
-			float size_g = mix(0.35, 1.0, rise_u) * mix(1.0, 0.70, settle_u) * height_k;
-			float r_i = mix(dust_lobe_min_radius, dust_lobe_max_radius, hash11(hk + 1.7)) * size_g * layer_k;
-			float x_i = (hash11(hk) * 2.0 - 1.0) * drift_r * mix(0.6, 1.0, hash11(hk + 2.9));
-			float lift = hash11(hk + 3.3) * 0.5 * max(dust_peak_height * 0.9 - 2.0 * r_i, 0.0);
-			// Centre keeps the lobe bottom at or above the floor line
-			float c_i = r_i * mix(0.80, 1.0, rise_u) + lift * rise_u;
-			m = max(m, puff_mask(vec2(x_m, y_m), vec2(x_i, c_i), r_i, hk * 2.3));
-		}
-		float floor_fade = smoothstep(0.0, 0.30 * (dust_peak_height / 0.92), y_m);
-		float half_spread = dust_max_spread_ratio * 0.5 * base_radius;
-		float spread_mask = 1.0 - smoothstep(half_spread - 0.28, half_spread, abs(x_m));
-		// dust_peak_alpha caps each dust quad so the boss and units stay readable through it.
-		float d_a = clamp(m * floor_fade * spread_mask * dust_peak_alpha * env, 0.0, dust_peak_alpha);
-
-		float cool_u = smoothstep(0.42, 1.25, age_s);
-		vec3 d_col = mix(dust_color.rgb, dust_cool_color.rgb, cool_u);
-		d_col = mix(d_col, dust_cool_color.rgb, 0.25 * (1.0 - smoothstep(0.0, 0.8, y_m)));
-		acc = vec4(d_col * d_a, d_a);
+// Air rush seen edge-on at the two flanks of the band, hugging the floor; never past the slam radius.
+vec4 eval_air_streaks(float x_m, float y_m, float age_s, float seed) {
+	if (age_s < air_start_time || age_s >= air_end_time) {
+		return vec4(0.0);
 	}
-
-	// 2. Air rush seen edge-on at the two flanks of the band, hugging the floor; never past the slam radius
-	if (layer == 1 && age_s >= air_start_time && age_s < air_end_time) {
-		float r_front = pressure_front_radius(age_s);
-		float band_w = max(air_trail_width, 0.05) * base_radius * 0.8;
-		float sd = abs(x_m) - r_front;
-		float t = clamp(-sd / band_w, 0.0, 1.0);
-		float band = (1.0 - smoothstep(0.0, 0.14, sd)) * (1.0 - smoothstep(0.45, 1.0, -sd / band_w))
-			* (0.55 + 0.45 * (1.0 - smoothstep(0.0, 0.5, t)));
-		float h_fade = exp(-y_m / 0.16) * smoothstep(0.0, 0.03, y_m);
-		float line = smoothstep(0.35, 0.85, 0.5 + 0.5 * sin(y_m * 75.0 + abs(x_m) * 6.0 + seed * 9.0));
-		float edge = 1.0 - smoothstep(0.90 * base_radius, base_radius, abs(x_m));
-		float st_a = clamp(band * h_fade * (0.35 + 0.65 * line) * edge * pressure_envelope(age_s)
-			* air_leading_alpha * 0.9, 0.0, 0.7);
-		vec4 st_prem = vec4(shockwave_color.rgb * st_a, st_a);
-		acc = premul_over(st_prem, acc);
-	}
-
-	return acc;
+	float r_front = pressure_front_radius(age_s);
+	float band_w = max(air_trail_width, 0.05) * base_radius * 0.8;
+	float sd = abs(x_m) - r_front;
+	float t = clamp(-sd / band_w, 0.0, 1.0);
+	float band = (1.0 - smoothstep(0.0, 0.14, sd)) * (1.0 - smoothstep(0.45, 1.0, -sd / band_w))
+		* (0.55 + 0.45 * (1.0 - smoothstep(0.0, 0.5, t)));
+	float h_fade = exp(-y_m / 0.16) * smoothstep(0.0, 0.03, y_m);
+	float line = smoothstep(0.35, 0.85, 0.5 + 0.5 * sin(y_m * 75.0 + abs(x_m) * 6.0 + seed * 9.0));
+	float edge = 1.0 - smoothstep(0.90 * base_radius, base_radius, abs(x_m));
+	float st_a = clamp(band * h_fade * (0.35 + 0.65 * line) * edge * pressure_envelope(age_s)
+		* air_leading_alpha * 0.9, 0.0, 0.7);
+	return vec4(shockwave_color.rgb * st_a, st_a);
 }
 
 void fragment() {
@@ -393,8 +319,8 @@ void fragment() {
 			acc *= 1.0 - step(base_radius, r_m);
 		} else {
 			float x_m = q.x * ground_padding_ratio * base_radius;
-			float y_m = (1.0 - UV.y) * dust_peak_height;
-			acc = eval_dust_and_streaks(x_m, y_m, age_s, seed, layer, flash_strength);
+			float y_m = (1.0 - UV.y) * streak_quad_height;
+			acc = eval_air_streaks(x_m, y_m, age_s, seed);
 			float side_fade = 1.0 - smoothstep(0.92, 1.0, abs(q.x));
 			float top_keep = smoothstep(0.0, 0.05, UV.y);
 			acc *= side_fade * top_keep;

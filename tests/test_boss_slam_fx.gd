@@ -7,9 +7,10 @@ extends Node3D
 ## - payload resolution, fallbacks, and locked world origin across boss movement
 ## - 2.5 s timeline phases, continuous pressure front (no hold), and custom total_lifetime scaling
 ## - TimeManager pause freeze and x1/x2/x3 game clock without double scaling
-## - ParticleBudget accounting, permanent denial, and <= 32 rock cap
+## - ParticleBudget accounting, permanent denial, <= 32 rock cap, and the 3D ash dust burst
 ## - lazy 4-slot pool growth, dust-tail/oldest recycle, reduced Q2/rocks omission, and run_started clear
 ## - shader 2-vec4 instance uniform limit, premultiplied alpha, shadow-off, and 8-colour palette fidelity
+## - dust particle emitter: one-shot, world space, no instance uniforms, ash colour ramp, pool reuse, R scaling
 ## - radius scaling (3.0 / 4.5 / 6.6 m) without 1.0 clamp and tactical/low camera billboarding
 ## - reduce_flash accessibility and <= 3 white flashes per pausable real second window
 
@@ -17,10 +18,13 @@ const MANAGER_SCENE: PackedScene = preload("res://art/vfx/boss_slam_fx_manager.t
 const EFFECT_SCENE_PROBE: PackedScene = preload("res://art/vfx/boss_slam.tscn")
 const SLAM_MAT: ShaderMaterial = preload("res://art/materials/boss_slam.tres")
 const ROCK_MAT: ShaderMaterial = preload("res://art/materials/boss_slam_rock.tres")
+const DUST_MAT: ShaderMaterial = preload("res://art/materials/boss_slam_dust.tres")
 const BULWARK_SCENE: PackedScene = preload("res://entities/enemy/bulwark.tscn")
 const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
 
 const STEP: float = 1.0 / 60.0
+const ROCK_COUNT: int = 8
+const DUST_COUNT: int = 32
 
 @export var quit_when_done: bool = DisplayServer.get_name() == "headless"
 
@@ -61,6 +65,7 @@ func _ready() -> void:
 	await test_lifetime_and_phases()
 	await test_pause_and_speed()
 	await test_particle_budget()
+	await test_dust_particles()
 	await test_lazy_cap_and_recycle()
 	await test_shader_allocation_and_palette()
 	await test_geometry_and_scaling()
@@ -490,8 +495,8 @@ func test_lifetime_and_phases() -> void:
 		return
 
 	var ground := fx.get_node_or_null(^"Ground") as MeshInstance3D
-	var dust_a := fx.get_node_or_null(^"DustA") as MeshInstance3D
-	var dust_b := fx.get_node_or_null(^"DustB") as MeshInstance3D
+	var streaks := fx.get_node_or_null(^"Streaks") as MeshInstance3D
+	var dust := fx.get_node_or_null(^"Dust") as CPUParticles3D
 	var seed_t0 := fx.get_seed()
 
 	await TimeManager.wait_game(0.18 * _t)
@@ -499,8 +504,8 @@ func test_lifetime_and_phases() -> void:
 	var r_180 := _pressure_radius(fx, ref_180)
 	var a_180 := _pressure_alpha(fx, ref_180)
 	assert_true(_fx.get_active_count() == 1 and ground != null and ground.visible
-		and dust_a != null and dust_a.visible and dust_b != null and dust_b.visible,
-		"ground and dust quads active at 180 ms reference beat")
+		and streaks != null and streaks.visible and dust != null and dust.visible and dust.emitting,
+		"ground and streak quads and the dust emitter are active at 180 ms reference beat")
 	assert_true(is_equal_approx(fx.get_seed(), seed_t0), "crack seed remains fixed at 180 ms")
 
 	await TimeManager.wait_game((0.24 - 0.18) * _t)
@@ -537,11 +542,11 @@ func test_lifetime_and_phases() -> void:
 		"at 1.0 s slam remains active with fixed crack topology")
 
 	await TimeManager.wait_game((1.62 - 1.00) * _t)
-	assert_true(_fx.active_particles() == 0, "no rocks remain active at 1.6 s reference time")
+	assert_true(_fx.active_particles() == DUST_COUNT, "only the dust burst remains active at 1.6 s reference time")
 
 	await TimeManager.wait_game((1.80 - 1.62) * _t)
-	assert_true(_fx.get_active_count() == 1 and _fx.active_particles() == 0,
-		"at 1.8 s slam fades faintly with zero particles")
+	assert_true(_fx.get_active_count() == 1 and _fx.active_particles() == DUST_COUNT,
+		"at 1.8 s slam fades faintly with only the dust still counted")
 
 	await TimeManager.wait_game((2.58 - 1.80) * _t)
 	await _frames(2)
@@ -598,27 +603,27 @@ func test_pause_and_speed() -> void:
 	var expected_x2 := real_x2 * 2.0
 	assert_true(fx != null and fx.elapsed > expected_x2 * 0.65 and fx.elapsed < expected_x2 * 1.45,
 		"x2 elapsed advances at double rate without double scaling")
-	assert_true(_fx.active_particles() == 8, "rocks are active before pause freeze")
+	assert_true(_fx.active_particles() == ROCK_COUNT + DUST_COUNT, "rocks and dust are active before pause freeze")
 
 	TimeManager.request_pause(TimeManager.REASON_USER)
 	var held_age := fx.elapsed if fx != null else -1.0
 	var ground := fx.get_node_or_null(^"Ground") as MeshInstance3D if fx != null else null
-	var dust_a := fx.get_node_or_null(^"DustA") as MeshInstance3D if fx != null else null
+	var streaks := fx.get_node_or_null(^"Streaks") as MeshInstance3D if fx != null else null
 	var held_g_state: Vector4 = ground.get_instance_shader_parameter(&"fx_state") if ground != null else Vector4.ZERO
 	var held_g_shape: Vector4 = ground.get_instance_shader_parameter(&"fx_shape") if ground != null else Vector4.ZERO
-	var held_d_state: Vector4 = dust_a.get_instance_shader_parameter(&"fx_state") if dust_a != null else Vector4.ZERO
-	var held_d_xform := dust_a.global_transform if dust_a != null else Transform3D.IDENTITY
+	var held_d_state: Vector4 = streaks.get_instance_shader_parameter(&"fx_state") if streaks != null else Vector4.ZERO
+	var held_d_xform := streaks.global_transform if streaks != null else Transform3D.IDENTITY
 	var held_particles := _fx.active_particles()
 
 	await TimeManager.wait_real(0.20 * _t)
 	assert_true(fx != null and is_equal_approx(fx.elapsed, held_age), "elapsed freezes during pause")
-	assert_true(ground != null and dust_a != null
+	assert_true(ground != null and streaks != null
 		and (ground.get_instance_shader_parameter(&"fx_state") as Vector4).is_equal_approx(held_g_state)
 		and (ground.get_instance_shader_parameter(&"fx_shape") as Vector4).is_equal_approx(held_g_shape)
-		and (dust_a.get_instance_shader_parameter(&"fx_state") as Vector4).is_equal_approx(held_d_state)
-		and dust_a.global_transform.is_equal_approx(held_d_xform)
+		and (streaks.get_instance_shader_parameter(&"fx_state") as Vector4).is_equal_approx(held_d_state)
+		and streaks.global_transform.is_equal_approx(held_d_xform)
 		and _fx.active_particles() == held_particles,
-		"both instance vectors, transforms and rock particle accounting freeze during pause")
+		"both instance vectors, transforms and particle accounting freeze during pause")
 
 	TimeManager.release_pause(TimeManager.REASON_USER)
 	TimeManager.set_time_scale(1)
@@ -647,16 +652,17 @@ func test_particle_budget() -> void:
 	EventBus.boss_slam_impacted.emit(Vector3.ZERO, 3.0)
 	await TimeManager.wait_game(0.14 * _t)
 	assert_true(_fx.get_active_count() == 1, "limit=0 preserves slam quads")
-	assert_true(_fx.active_particles() == 0, "limit=0 denies rock burst")
+	assert_true(_fx.active_particles() == 0, "limit=0 denies rock and dust bursts")
 
 	ParticleBudget.limit = maxi(_saved_budget, 32)
 	await TimeManager.wait_game(0.12 * _t)
-	assert_true(_fx.active_particles() == 0, "restoring budget does not emit denied rock burst late")
+	assert_true(_fx.active_particles() == 0, "restoring budget does not emit denied bursts late")
 	_fx.clear()
 
 	EventBus.boss_slam_impacted.emit(Vector3.ZERO, 3.0)
 	await TimeManager.wait_game(0.14 * _t)
-	assert_true(_fx.active_particles() == 8, "fresh slam emits 8-rock burst when budget is available")
+	assert_true(_fx.active_particles() == ROCK_COUNT + DUST_COUNT,
+		"fresh slam emits the 8-rock and dust bursts when budget is available")
 	_fx.clear()
 	assert_true(_fx.active_particles() == 0, "clear immediately resets particle accounting to zero")
 
@@ -665,8 +671,8 @@ func test_particle_budget() -> void:
 	EventBus.boss_slam_impacted.emit(Vector3(-2.0, 0.0, 0.0), 3.0)
 	EventBus.boss_slam_impacted.emit(Vector3(2.0, 0.0, 0.0), 3.0)
 	await TimeManager.wait_game(0.14 * _t)
-	assert_true(_fx.get_active_count() == 2 and _fx.active_particles() == 8,
-		"limit=8 admits at most one 8-rock burst for simultaneous slams")
+	assert_true(_fx.get_active_count() == 2 and _fx.active_particles() == ROCK_COUNT,
+		"limit=8 admits at most one 8-rock burst and no dust for simultaneous slams")
 	await TimeManager.wait_game(1.55 * _t)
 	await _frames(2)
 	assert_true(_fx.active_particles() == 0, "particle count returns to zero after rock tail expiry")
@@ -677,8 +683,128 @@ func test_particle_budget() -> void:
 	for i in 4:
 		EventBus.boss_slam_impacted.emit(Vector3(float(i) * 2.0, 0.0, 0.0), 3.0)
 	await TimeManager.wait_game(0.14 * _t)
-	assert_true(_fx.active_particles() == 32, "four concurrent full slams account 32 rocks")
+	assert_true(_fx.active_particles() == 4 * (ROCK_COUNT + DUST_COUNT),
+		"four concurrent full slams account 32 rocks and 4 dust bursts")
 	_fx.clear()
+	ParticleBudget.limit = _saved_budget
+	await _frames(1)
+
+
+func test_dust_particles() -> void:
+	_fx.clear()
+	ParticleBudget.limit = maxi(_saved_budget, 64)
+
+	# Structure of the emitter and its shared material.
+	var probe := EFFECT_SCENE_PROBE.instantiate() as BossSlam
+	add_child(probe)
+	var dust := probe.get_node_or_null(^"Dust") as CPUParticles3D
+	assert_true(dust != null and dust.one_shot and not dust.local_coords and dust.explosiveness >= 1.0
+		and dust.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		and dust.mesh is QuadMesh and dust.mesh.surface_get_material(0) == DUST_MAT,
+		"Dust is a one-shot world-space shadow-off particle emitter with a quad mesh on the shared dust material")
+	var dust_code := _strip_shader_comments(DUST_MAT.shader.code)
+	assert_true(_find_instance_uniforms(dust_code).is_empty() and not dust_code.contains("instance uniform")
+		and dust_code.contains("unshaded") and dust_code.contains("blend_premul_alpha")
+		and dust_code.contains("depth_draw_never") and dust_code.contains("shadows_disabled"),
+		"dust material has no instance uniforms and is unshaded premultiplied with no depth writes")
+	var ramp: Gradient = dust.color_ramp if dust != null else null
+	var ramp_first := ramp.get_color(0) if ramp != null else Color.BLACK
+	var ramp_last := ramp.get_color(ramp.get_point_count() - 1) if ramp != null else Color.BLACK
+	var ramp_peak := 0.0
+	if ramp != null:
+		for i in ramp.get_point_count():
+			ramp_peak = maxf(ramp_peak, ramp.get_color(i).a)
+	assert_true(ramp != null and Color(ramp_first, 1.0).is_equal_approx(Color("#8E8C88"))
+		and Color(ramp_last, 1.0).is_equal_approx(Color("#6F6D6A"))
+		and ramp_first.a < 0.01 and ramp_last.a < 0.01 and ramp_peak > 0.2 and ramp_peak < 0.8,
+		"dust colour ramp goes fresh ash grey to cooled ash grey with alpha in, hold and out")
+	assert_true(dust != null and dust.scale_amount_curve != null
+		and dust.scale_amount_curve.sample(1.0) > dust.scale_amount_curve.sample(0.0),
+		"dust puffs grow over their life")
+
+	# Emission disc scales with R and puffs stay inside R.
+	var radii_ok := true
+	for r: float in [3.0, 4.5, 6.6]:
+		var s := r / 3.0
+		probe.play(Vector3.ZERO, r, false, 1.0)
+		probe.start_dust(true)
+		var reach := dust.emission_ring_radius + (probe.dust_speed_max * probe.dust_speed_max
+			/ (2.0 * probe.dust_drag_min) + 0.5 * probe.dust_diameter_max) * s
+		radii_ok = radii_ok and dust.emission_shape == CPUParticles3D.EMISSION_SHAPE_RING \
+			and is_equal_approx(dust.emission_ring_radius, probe.dust_emission_ratio * r) \
+			and is_equal_approx(dust.scale_amount_max, probe.dust_diameter_max * s) \
+			and is_equal_approx(dust.emission_ring_height, probe.dust_height_range * s) \
+			and dust.emission_ring_radius <= 0.85 * r and reach <= r \
+			and dust.amount >= 24 and dust.amount <= 32
+	assert_true(radii_ok, "dust emission disc scales with R and every puff stays within the slam radius")
+
+	# Pool reuse: replaying resets the emitter and restarts the burst cleanly.
+	probe.play(Vector3.ZERO, 3.0, false, 1.0)
+	assert_true(not dust.emitting and not dust.visible and probe.active_particles() == 0 and probe.wants_dust() == false,
+		"dust stays idle at age zero")
+	probe.advance(0.12 * _t)
+	assert_true(probe.wants_dust(), "dust is requested once the dust start time is reached")
+	probe.start_dust(true)
+	assert_true(dust.emitting and dust.visible and probe.active_particles() == DUST_COUNT and not probe.wants_dust(),
+		"dust burst starts once and counts its puffs")
+	probe.play(Vector3(1.0, 0.0, 1.0), 3.0, false, 1.0)
+	assert_true(not dust.emitting and not dust.visible and probe.active_particles() == 0,
+		"replaying the same slot clears the previous dust burst")
+	probe.advance(0.12 * _t)
+	assert_true(probe.wants_dust(), "replayed slot requests dust again")
+	probe.start_dust(true)
+	probe.stop()
+	assert_true(not dust.emitting and not dust.visible and probe.active_particles() == 0,
+		"stop hides the dust and zeroes its count")
+	probe.play(Vector3.ZERO, 3.0, true, 1.0)
+	probe.advance(0.12 * _t)
+	assert_true(not probe.wants_dust(), "reduced replays never request dust")
+	probe.free()
+
+	# Through the manager: appears after the impact, gone by the total lifetime.
+	EventBus.boss_slam_impacted.emit(Vector3.ZERO, 3.0)
+	var fx := _fx.get_active_effects()[0] if _fx.get_active_count() == 1 else null
+	assert_true(fx != null, "slam active for dust timeline")
+	if fx != null:
+		var live_dust := fx.get_node_or_null(^"Dust") as CPUParticles3D
+		assert_true(live_dust != null and not live_dust.emitting, "no dust before the impact beat")
+		await TimeManager.wait_game(0.14 * _t)
+		assert_true(live_dust.emitting and live_dust.visible and fx.active_particles() == ROCK_COUNT + DUST_COUNT,
+			"dust appears right after the impact")
+		await TimeManager.wait_game((2.45 - 0.14) * _t)
+		assert_true(fx.is_playing() and fx.active_particles() == DUST_COUNT,
+			"dust is still the only live burst near the end of the lifetime")
+		await TimeManager.wait_game(0.2 * _t)
+		await _frames(2)
+		assert_true(not fx.is_playing() and not live_dust.emitting and not live_dust.visible
+			and _fx.active_particles() == 0,
+			"dust is fully gone by the total lifetime")
+
+	# Budget denial: dust is skipped without error and counts zero, quads keep playing.
+	_fx.clear()
+	ParticleBudget.limit = ROCK_COUNT
+	EventBus.boss_slam_impacted.emit(Vector3.ZERO, 3.0)
+	await TimeManager.wait_game(0.14 * _t)
+	fx = _fx.get_active_effects()[0] if _fx.get_active_count() == 1 else null
+	var denied_dust := fx.get_node_or_null(^"Dust") as CPUParticles3D if fx != null else null
+	var denied_ground := fx.get_node_or_null(^"Ground") as MeshInstance3D if fx != null else null
+	assert_true(denied_dust != null and not denied_dust.emitting and not denied_dust.visible
+		and fx.active_particles() == ROCK_COUNT and denied_ground != null and denied_ground.visible,
+		"budget denial skips dust but keeps rocks counted and the floor quads playing")
+	ParticleBudget.limit = 0
+	_fx.clear()
+	EventBus.boss_slam_impacted.emit(Vector3.ZERO, 3.0)
+	await TimeManager.wait_game(0.14 * _t)
+	fx = _fx.get_active_effects()[0] if _fx.get_active_count() == 1 else null
+	assert_true(fx != null and not (fx.get_node(^"Dust") as CPUParticles3D).emitting
+		and fx.active_particles() == 0 and _fx.active_particles() == 0,
+		"zero budget counts no particles and never starts dust late")
+	ParticleBudget.limit = maxi(_saved_budget, 64)
+	await TimeManager.wait_game(0.3 * _t)
+	assert_true(fx != null and not (fx.get_node(^"Dust") as CPUParticles3D).emitting,
+		"restoring budget does not start denied dust late")
+	_fx.clear()
+	assert_true(_fx.active_particles() == 0, "clear zeroes dust accounting")
 	ParticleBudget.limit = _saved_budget
 	await _frames(1)
 
@@ -720,7 +846,7 @@ func test_lazy_cap_and_recycle() -> void:
 		for sub in child.get_children():
 			if sub is MeshInstance3D:
 				quad_count += 1
-	assert_true(quad_count <= 12, "saturated pool holds at most 12 quads")
+	assert_true(quad_count <= 8, "saturated pool holds at most 8 quads")
 
 	# 5th impact recycles the oldest dust-tail slot (origin 10, 0, 0).
 	var recycle_pos := Vector3(42.0, 0.0, -17.0)
@@ -736,13 +862,12 @@ func test_lazy_cap_and_recycle() -> void:
 		"cap recycle replaces oldest dust-tail slot without growing pool")
 	if recycled_fx != null:
 		var ground := recycled_fx.get_node_or_null(^"Ground") as MeshInstance3D
-		var dust_a := recycled_fx.get_node_or_null(^"DustA") as MeshInstance3D
-		var dust_b := recycled_fx.get_node_or_null(^"DustB") as MeshInstance3D
+		var recycled_dust := recycled_fx.get_node_or_null(^"Dust") as CPUParticles3D
 		assert_true(recycled_fx.elapsed < 0.02 and recycled_fx.active_particles() == 0
-			and not recycled_fx.wants_rocks()
+			and not recycled_fx.wants_rocks() and not recycled_fx.wants_dust()
 			and ground != null and ground.visible
-			and dust_a != null and dust_b != null and not dust_b.visible,
-			"recycled play resets age/particles, omits Q2 and rocks, and keeps fresh contact")
+			and recycled_dust != null and not recycled_dust.emitting and not recycled_dust.visible,
+			"recycled play resets age/particles, omits rocks and dust, and keeps fresh contact")
 
 	# When all 4 are in air phase, fallback recycles oldest visual (lowest spawn_order).
 	_fx.clear()
@@ -804,8 +929,6 @@ func test_shader_allocation_and_palette() -> void:
 		&"crack_rim_color": Color("#3A3A3E"),
 		&"crack_halo_color": Color("#0E0E10"),
 		&"shockwave_color": Color("#EEF0F2"),
-		&"dust_color": Color("#8E8C88"),
-		&"dust_cool_color": Color("#6F6D6A"),
 		&"crack_stone_color": Color("#1A1A1C"),
 	}
 	var danger_red := Color("#FF2D2D")
@@ -815,7 +938,7 @@ func test_shader_allocation_and_palette() -> void:
 		colors_ok = colors_ok and val.is_equal_approx(expected_main[key]) and not val.is_equal_approx(danger_red)
 	var rock_val := ROCK_MAT.get_shader_parameter(&"rock_color") as Color
 	colors_ok = colors_ok and rock_val.is_equal_approx(Color("#8F897B")) and not rock_val.is_equal_approx(danger_red)
-	assert_true(colors_ok, "main and rock materials match exact 8-colour hex palette with no danger red")
+	assert_true(colors_ok, "main and rock materials match their hex palette with no danger red")
 	assert_true(float(ROCK_MAT.get_shader_parameter(&"rock_mode")) > 0.5 and ROCK_MAT.shader == SLAM_MAT.shader,
 		"rock material uses the same shader in rock mode")
 
@@ -826,7 +949,7 @@ func test_shader_allocation_and_palette() -> void:
 		if not palette_text.contains(hex):
 			palette_ok = false
 	for u_name in ["core_color", "crack_rim_color", "crack_halo_color", "shockwave_color",
-			"dust_color", "dust_cool_color", "crack_stone_color", "rock_color"]:
+			"crack_stone_color", "rock_color", "boss_slam_dust"]:
 		if not palette_text.contains(u_name):
 			palette_ok = false
 	assert_true(palette_ok, "palette.md registers all eight slam hex colours and uniforms")
@@ -844,7 +967,7 @@ func test_shader_allocation_and_palette() -> void:
 	for child in probe.get_children():
 		if child is MeshInstance3D:
 			meshes.append(child as MeshInstance3D)
-	var quads_ok := meshes.size() == 3
+	var quads_ok := meshes.size() == 2
 	for m in meshes:
 		var mat := m.material_override as ShaderMaterial
 		if m.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or mat == null or mat.shader != SLAM_MAT.shader:
@@ -852,7 +975,7 @@ func test_shader_allocation_and_palette() -> void:
 	var rocks_node := probe.get_node_or_null(^"Rocks") as CPUParticles3D
 	var rocks_ok := rocks_node != null and rocks_node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF \
 		and rocks_node.mesh != null and rocks_node.mesh.surface_get_material(0) == ROCK_MAT
-	assert_true(quads_ok and rocks_ok, "effect has 3 shadow-off quads on packed shader and shadow-off rock chips")
+	assert_true(quads_ok and rocks_ok, "effect has 2 shadow-off quads on packed shader and shadow-off rock chips")
 	probe.free()
 
 	# Source materials remain immutable under overlap, reuse, and settings changes.
@@ -887,8 +1010,7 @@ func test_geometry_and_scaling() -> void:
 
 		var s := r / 3.0
 		var ground := fx.get_node_or_null(^"Ground") as MeshInstance3D
-		var dust_a := fx.get_node_or_null(^"DustA") as MeshInstance3D
-		var dust_b := fx.get_node_or_null(^"DustB") as MeshInstance3D
+		var streaks := fx.get_node_or_null(^"Streaks") as MeshInstance3D
 		var rocks := fx.get_node_or_null(^"Rocks") as CPUParticles3D
 
 		var g_scale := ground.global_basis.get_scale() if ground != null else Vector3.ZERO
@@ -897,19 +1019,18 @@ func test_geometry_and_scaling() -> void:
 			and is_equal_approx(ground.global_position.y, origin.y + 0.025),
 			"ground quad pads to 1.15R with constant 0.025 m floor offset at R=%.1f" % r)
 
-		var da_scale := dust_a.global_basis.get_scale() if dust_a != null else Vector3.ZERO
-		var up_vec := (-dust_a.global_basis.z).normalized() if dust_a != null else Vector3.UP
-		var top_y := dust_a.global_position.y + up_vec.y * (da_scale.z * 0.5) if dust_a != null else -1.0
-		var bot_y := dust_a.global_position.y - up_vec.y * (da_scale.z * 0.5) if dust_a != null else -1.0
-		assert_true(dust_a != null and dust_b != null
-			and is_equal_approx(da_scale.x, 2.0 * r * 1.15)
+		var sq_scale := streaks.global_basis.get_scale() if streaks != null else Vector3.ZERO
+		var up_vec := (-streaks.global_basis.z).normalized() if streaks != null else Vector3.UP
+		var top_y := streaks.global_position.y + up_vec.y * (sq_scale.z * 0.5) if streaks != null else -1.0
+		var bot_y := streaks.global_position.y - up_vec.y * (sq_scale.z * 0.5) if streaks != null else -1.0
+		assert_true(streaks != null and is_equal_approx(sq_scale.x, 2.0 * r * 1.15)
 			and absf(bot_y - origin.y) < 0.03
-			and top_y >= origin.y + 0.8 * s - 0.04 and top_y <= origin.y + 1.0 * s + 0.04,
-			"dust billboard is floor-anchored and scales width/height by s=%.2f without 1.0 clamp" % s)
+			and top_y >= origin.y + 0.4 * s - 0.04 and top_y <= origin.y + 0.5 * s + 0.04,
+			"streak quad is floor-anchored and scales width/height by s=%.2f without 1.0 clamp" % s)
 
 		var to_tac := _cam.global_basis.z.normalized()
-		assert_true(dust_a != null and dust_a.global_basis.y.normalized().dot(to_tac) > 0.95,
-			"dust billboards face tactical orthogonal camera at R=%.1f" % r)
+		assert_true(streaks != null and streaks.global_basis.y.normalized().dot(to_tac) > 0.95,
+			"streak quad faces tactical orthogonal camera at R=%.1f" % r)
 
 		assert_true(rocks != null and is_equal_approx(rocks.scale_amount_min, (fx.rock_diameter_min / 0.09) * s)
 			and rocks.emission_sphere_radius <= 0.8 * r,
@@ -923,15 +1044,15 @@ func test_geometry_and_scaling() -> void:
 	await TimeManager.wait_game(0.24 * _t)
 	var fx_low := _fx.get_active_effects()[0] if _fx.get_active_count() == 1 else null
 	if fx_low != null:
-		var da := fx_low.get_node_or_null(^"DustA") as MeshInstance3D
+		var da := fx_low.get_node_or_null(^"Streaks") as MeshInstance3D
 		var to_low := (_cam.global_position - Vector3.ZERO).normalized()
 		var da_scale := da.global_basis.get_scale() if da != null else Vector3.ZERO
 		var up_vec := (-da.global_basis.z).normalized() if da != null else Vector3.UP
 		var top_y := da.global_position.y + up_vec.y * (da_scale.z * 0.5) if da != null else -1.0
 		var bot_y := da.global_position.y - up_vec.y * (da_scale.z * 0.5) if da != null else -1.0
 		assert_true(da != null and da.global_basis.y.normalized().dot(to_low) > 0.95
-			and absf(bot_y) < 0.03 and top_y <= 1.0 * 1.5 + 0.05,
-			"dust billboards face low perspective camera and clamp height cleanly")
+			and absf(bot_y) < 0.03 and top_y <= 0.5 * 1.5 + 0.05,
+			"streak quad faces low perspective camera and clamps height cleanly")
 
 	_set_camera_tactical()
 	_fx.clear()
