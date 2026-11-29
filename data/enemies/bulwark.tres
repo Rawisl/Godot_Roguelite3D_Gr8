@@ -6,8 +6,8 @@
 [resource]
 script = ExtResource("1_x7rpu")
 id = &"bulwark"
-base_hp = 2100
-base_damage = 45
+base_hp = 1600
+base_damage = 30
 attack_interval = 2.5
 attack_range = 3
 move_speed = 1.6
