@@ -20,7 +20,7 @@ var _settings_overlay: Control
 ## The run when the menu opened; empty outside a run (F6 on this scene).
 var _snapshot: Dictionary = {}
 
-@onready var _board: Control = $Arrangement/Board
+@onready var _board: Control = %Board
 @onready var _resume: Button = %Resume
 @onready var _settings: Button = %Settings
 @onready var _abandon: Button = %Abandon

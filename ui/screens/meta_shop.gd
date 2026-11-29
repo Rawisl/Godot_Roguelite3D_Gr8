@@ -63,7 +63,7 @@ func _toggle_stall() -> void:
 	if _focus_tween:
 		_focus_tween.kill()
 	_focus_tween = create_tween().set_ignore_time_scale(true)
-	_focus_tween.tween_property($Background/Street.material, "shader_parameter/shop_focus",
+	_focus_tween.tween_property(%Street.material, "shader_parameter/shop_focus",
 			1.0 if opening else 0.0, 0.16 if opening else 0.62)
 	_table_tween = create_tween().set_ignore_time_scale(true)
 	if not opening:
