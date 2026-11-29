@@ -282,13 +282,15 @@ func test_summary_frees_cursor() -> void:
 	_step(0.1)
 	var held := rig.is_cursor_captured()
 	EventBus.state_changed.emit(&"SUMMARY")
-	_step(0.1)
 	_check(held and not rig.is_cursor_captured() and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE
 			and not (rig.get_node("Crosshair") as CanvasLayer).visible and rig.is_third_person(),
 			"summary_frees_cursor: the panel can be clicked, the view stays")
 	EventBus.state_changed.emit(&"COMBAT")
 	_step(0.1)
 	_check(rig.is_cursor_captured(), "summary_frees_cursor: the next wave captures again")
+	EventBus.state_changed.emit(&"REWARD_PICK")
+	_check(not rig.is_cursor_captured() and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE,
+			"reward_pick_frees_cursor: immediately releases even before the tree pauses")
 
 
 func test_run_end_frees_cursor() -> void:
@@ -716,7 +718,8 @@ func test_hazard_room_uses_wall_settings() -> void:
 
 
 func _mesh_alpha() -> float:
-	return float(commander_mesh.get_instance_shader_parameter(&"dither_alpha"))
+	var alpha: Variant = commander_mesh.material_override.get_shader_parameter(&"dither_alpha")
+	return 1.0 if alpha == null else float(alpha)
 
 
 ## Fade thresholds that read the full orbit distance as clear and a wall in the middle of the way
@@ -801,7 +804,7 @@ func test_commander_fade_follows_model_changes() -> void:
 	_step(0.3)
 	var swapped := _dither_mesh(mount)
 	_step(0.016)
-	_check(is_equal_approx(float(swapped.get_instance_shader_parameter(&"dither_alpha")), 0.0),
+	_check(is_equal_approx(float(swapped.material_override.get_shader_parameter(&"dither_alpha")), 0.0),
 			"commander_fade_model_change: a mesh added deep under the commander gets the current fade")
 	mount.free()
 	_step(0.3)
@@ -1232,7 +1235,7 @@ func test_unframed_flag_survives_a_target_switch() -> void:
 	fade.update(commander_mock, 5.0, 0.016, false)
 	fade.unframed = true
 	fade.update(other, 5.0, 0.016, true)
-	var hidden_at_once := is_zero_approx(float(mesh.get_instance_shader_parameter(&"dither_alpha")))
+	var hidden_at_once := is_zero_approx(float(mesh.material_override.get_shader_parameter(&"dither_alpha")))
 	fade.restore()
 	_check(hidden_at_once and not fade.unframed,
 			"unframed_switch: a new target is hidden on the first update, and restore clears the flag")

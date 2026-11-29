@@ -13,8 +13,7 @@ uniform float pool_radius = 0.69;
 uniform float swirl_speed = 0.12;
 uniform float swirl_arms = 3.0;
 uniform float swirl_strength = 0.1;
-// 1 full store, 0 empty. Set per station by HealFxManager. The station's other surfaces use
-// toon_dither, whose dither_alpha takes instance slot 0, so this one takes slot 1.
+// 1 full store, 0 empty. Set per station by HealFxManager.
 instance uniform float store : instance_index(1) = 1.0;
 
 varying vec3 local_pos;

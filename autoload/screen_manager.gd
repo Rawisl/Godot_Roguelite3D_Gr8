@@ -58,7 +58,10 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null) -> voi
 		return
 	_is_fading = true
 	_fade.mouse_filter = Control.MOUSE_FILTER_STOP
-	_fade.visible = prepared_scene == null
+	# The door cinematic ends in white. Carry that frame across the deferred
+	# scene swap, including the first draw of the arena on WebGL.
+	_fade.color = Color.WHITE if prepared_scene else Color.TRANSPARENT
+	_fade.visible = true
 
 	if prepared_scene == null:
 		await _tween_fade(1.0)
@@ -70,8 +73,9 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null) -> voi
 		screen_changed.emit(scene_path)
 	else:
 		push_error("ScreenManager: cannot load %s (error %d)" % [scene_path, err])
-	if prepared_scene == null:
-		await _tween_fade(0.0)
+	if prepared_scene and err == OK and DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+	await _tween_fade(0.0)
 
 	_fade.visible = false
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE

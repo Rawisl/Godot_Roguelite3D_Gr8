@@ -12,7 +12,7 @@ extends RefCounted
 ## again, once, on the next update after a child is added or removed on the target or on its
 ## weapon mount (a weapon swapping its model), never by scanning every frame.
 
-const DITHER_SHADER := preload("res://art/shaders/toon_dither.gdshader")
+const FadeMaterial := preload("res://art/occlusion/dither_fade.gd")
 ## Group of the node a weapon model is attached to.
 const WEAPON_MOUNT_GROUP := &"weapon_mount"
 
@@ -181,20 +181,15 @@ func _collect() -> void:
 
 
 func _has_dither(geo: GeometryInstance3D) -> bool:
-	if _is_dither_material(geo.material_override):
+	if FadeMaterial.uses_dither(geo.material_override):
 		return true
 	var mesh_instance := geo as MeshInstance3D
 	if mesh_instance == null or mesh_instance.mesh == null:
 		return false
 	for surface in mesh_instance.mesh.get_surface_count():
-		if _is_dither_material(mesh_instance.get_active_material(surface)):
+		if FadeMaterial.uses_dither(mesh_instance.get_active_material(surface)):
 			return true
 	return false
-
-
-func _is_dither_material(material: Material) -> bool:
-	var shader_material := material as ShaderMaterial
-	return shader_material != null and shader_material.shader == DITHER_SHADER
 
 
 func _apply() -> void:
@@ -203,7 +198,7 @@ func _apply() -> void:
 	_applied = _alpha
 	for geo in _meshes:
 		if is_instance_valid(geo):
-			geo.set_instance_shader_parameter(&"dither_alpha", _alpha)
+			FadeMaterial.apply(geo, _alpha)
 	var plain_shown := _alpha > min_alpha
 	for geo in _plain:
 		if not is_instance_valid(geo):

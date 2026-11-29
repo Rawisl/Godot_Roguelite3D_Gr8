@@ -6,6 +6,7 @@ extends Node
 ## Khi vật mờ, một bản sao chỉ đổ bóng (SHADOWS_ONLY, không dither) thay nó
 ## đổ bóng, để bóng không bị lỗ theo lưới dither.
 
+const FadeMaterial := preload("res://art/occlusion/dither_fade.gd")
 const OCCLUDER_GROUP := &"occluder"
 const SHADOW_PROXY_META := &"occlusion_shadow_proxy"
 
@@ -133,7 +134,7 @@ func _update_fades(real_delta: float) -> void:
 			continue
 		var goal := occluded_alpha if _occluding.has(geo) else 1.0
 		var value: float = move_toward(_alpha[geo], goal, step)
-		geo.set_instance_shader_parameter(&"dither_alpha", value)
+		FadeMaterial.apply(geo, value)
 		if value >= 1.0 and goal >= 1.0:
 			_alpha.erase(geo)
 			_remove_shadow_proxy(geo)

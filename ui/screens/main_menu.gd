@@ -67,7 +67,7 @@ func _ready() -> void:
 	_refresh_account()
 	_show_restore_problem(GameState.session_restore_error)
 	_credits.pressed.connect(_open_credits)
-	_quit.pressed.connect(get_tree().quit)
+	_quit.pressed.connect(GameState.quit_game)
 	_drawer_toggle.accessibility_name = tr(&"menu.stats_toggle")
 	_drawer_toggle.pressed.connect(_toggle_drawer)
 	_update_log.pressed.connect(_open_update_log)
