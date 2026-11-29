@@ -28,6 +28,12 @@ uniform float fill_alpha = 0.35;
 // The countdown arc sits inside the border.
 uniform float arc_width = 0.12;
 uniform float arc_gap = 0.08;
+// 0 ring around the mesh origin. 1 sector of half angle half_arc (radians) along local +Z from the
+// origin, radius = reach. 2 box along local +Z from the origin, radius = length, box_width wide.
+// The sector and the box fill outward from the origin and have no countdown arc.
+instance uniform int shape = 0;
+instance uniform float half_arc = 3.1415927;
+instance uniform float box_width = 1.0;
 // 0 at the start of the wind-up, 1 at the hit.
 instance uniform float progress = 0.0;
 // 0 hidden, 1 shown. Fades out right after the hit.
@@ -45,8 +51,25 @@ float band(float d, float inner, float outer) {
 	return a * b;
 }
 
+// Signed distance to the edge of the shape, negative inside.
+float shape_sdf(vec2 p) {
+	float r = length(p);
+	if (shape == 1) {
+		float ang = abs(atan(p.x, p.y));
+		float side = (ang >= 1.5707963 + half_arc) ? r : r * sin(ang - half_arc);
+		return max(r - radius, side);
+	}
+	if (shape == 2) {
+		return max(max(-p.y, p.y - radius), abs(p.x) - box_width * 0.5);
+	}
+	return r - radius;
+}
+
 void fragment() {
-	float r = length(local_xz);
+	// Every shape goes through the ring's bands as an equivalent radius: radius at the edge.
+	float r = shape_sdf(local_xz) + radius;
+	// How far the fill has to travel: from the centre for the ring and the sector, along the box.
+	float reach_d = shape == 2 ? local_xz.y : length(local_xz);
 	// Inside the area, border included.
 	float inside = 1.0 - smoothstep(radius, radius + edge_softness, r);
 
@@ -59,7 +82,7 @@ void fragment() {
 	float stripe = fract(local_xz.x / hatch_spacing);
 	float hatch = 1.0 - smoothstep(hatch_width, hatch_width + edge_softness * 2.0, stripe);
 
-	float filled = 1.0 - smoothstep(progress * radius, progress * radius + edge_softness, r);
+	float filled = 1.0 - smoothstep(progress * radius, progress * radius + edge_softness, reach_d);
 
 	// Arc swept clockwise from the top of the screen as the wind-up runs. Screen up on the
 	// ground is (-X, -Z) and screen right is (+X, -Z) for the game camera.
@@ -67,7 +90,7 @@ void fragment() {
 	float right = (local_xz.x - local_xz.y) * 0.7071;
 	float angle = fract(atan(right, up) / 6.2831853 + 1.0);
 	float arc_outer = radius - border_width - outline_width - arc_gap;
-	float arc = band(r, arc_outer - arc_width, arc_outer) * step(angle, progress);
+	float arc = band(r, arc_outer - arc_width, arc_outer) * step(angle, progress) * (shape == 0 ? 1.0 : 0.0);
 
 	vec3 color = danger_color.rgb;
 	float alpha = inside * max(base_alpha, filled * fill_alpha);

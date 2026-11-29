@@ -712,9 +712,17 @@ func _enter_combo_step(step: ComboStep) -> void:
 	var clip: StringName = CLIP_SLASH_1H
 	var step_name: StringName = &"SLASH_1H"
 	match step:
+		ComboStep.SLASH:
+			# BOSS-07: the slash and the stab show their hitbox on the ground over the wind-up.
+			EventBus.melee_telegraph_started.emit(&"slash", global_position, _combo_forward(),
+					boss_data.combo_slash_range, boss_data.combo_slash_arc_deg, 0.0,
+					boss_data.combo_slash_hit_time / speed)
 		ComboStep.STAB:
 			clip = CLIP_STAB_1H
 			step_name = &"STAB_1H"
+			EventBus.melee_telegraph_started.emit(&"stab", global_position, _combo_forward(),
+					boss_data.combo_stab_range, 0.0, boss_data.combo_stab_width,
+					boss_data.combo_stab_hit_time / speed)
 		ComboStep.SLAM:
 			clip = CLIP_SLAM_2H
 			step_name = &"2H_GROUND_SLAM"
