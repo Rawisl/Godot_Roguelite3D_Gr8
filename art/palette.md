@@ -380,3 +380,15 @@ Màu chữ và nền của bảng nằm trong `ui/screens/update_log.tscn` (Insp
 | update_button_bg | #1C1F26, độ đục 0,40 (rê chuột 0,60) | Nền trong mờ của nút UPDATE ở góc trên phải menu (`StyleBoxFlat_update_*` trong `main_menu.tscn`) |
 | update_button_border | #F2EFE6, độ đục 0,35 (rê chuột 0,70) | Viền nút UPDATE |
 | update_button_dot | #7FA05A | Chấm xanh trước chữ UPDATE |
+
+## Nổ quân địch (Enemy Explosion VFX)
+
+Hiệu ứng nổ cho Suicide Squad và Captain (`art/shaders/enemy_explosion.gdshader`, `art/materials/enemy_explosion.tres`, `art/materials/enemy_explosion_ember.tres`). Không dùng đỏ sau khi ngòi nổ kết thúc; bật "Giảm nhấp nháy" sẽ thay lõi trắng bằng `explosion_body`. Độ sáng chung chỉnh ở `brightness`, độ sáng khói tro (giữ khói sáng hơn sàn) ở `ash_brightness` trong `enemy_explosion.tres`.
+
+| Tên | Hex | Dùng cho | File |
+|---|---|---|---|
+| explosion_core | `#FFFBE6` | Lõi sáng trắng ngà của tia chớp và khối nổ | `enemy_explosion.tres` (`core_color`) |
+| explosion_body | `#FFE89A` | Thân khối nổ vàng nhạt (và màu thay thế khi bật Giảm nhấp nháy) | `enemy_explosion.tres` (`body_color`) |
+| explosion_rim | `#FFD34D` | Viền sáng quanh mỗi khối nổ | `enemy_explosion.tres` (`rim_color`) |
+| explosion_halo | `#FFB02E` | Quầng sáng hổ phách và hạt tàn lửa tròn | `enemy_explosion.tres` (`halo_color`), `enemy_explosion.tscn` (`Embers`) |
+| explosion_ash | `#B7AA8A` | Khói tro nguội dần ở giai đoạn tan | `enemy_explosion.tres` (`ash_color`) |
