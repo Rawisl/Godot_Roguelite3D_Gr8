@@ -652,7 +652,7 @@ update_log.v0_8.new.10,Cửa hàng danh vọng để nâng cấp giữa các lư
 update_log.v0_8.qol.1,"Hướng dẫn cho lần chơi đầu, có thể bỏ qua"
 update_log.v0_8.qol.2,Xem trước đợt quái và đặc tính của quái trong lượt chuẩn bị
 update_log.v0_8.qol.3,"Tự bấm Start wave để bắt đầu đợt, thay cho đếm ngược"
-update_log.v0_8.qol.4,Camera góc thứ ba (F5)
+update_log.v0_8.qol.4,Camera góc thứ ba (T)
 update_log.v0_8.qol.5,Lượt chơi bị gián đoạn được tự động kết thúc khi mở lại game
 update_log.v0_8.qol.6,"Cài đặt đồ họa, âm thanh và tùy chọn giảm nhấp nháy"
 update_log.v0_8.bug.1,Sửa quái bị kẹt trên đường đi

@@ -70,7 +70,7 @@ const VIEW_THIRD_PERSON := &"THIRD_PERSON"
 ## Numbers of the third-person view in the corridor. Without it the view cannot be turned on.
 @export var corridor_chase: ChaseCameraSettings = preload("res://data/config/corridor_chase_camera.tres")
 ## Turns the third-person view on and off in Frontline and Commander mode.
-@export var view_toggle_key: Key = KEY_F5
+@export var view_toggle_key: Key = KEY_T
 
 @export_group("Boss intro")
 ## Where the boss appears. Empty = the node in group "boss_spawn_point", then the spawn zone.
