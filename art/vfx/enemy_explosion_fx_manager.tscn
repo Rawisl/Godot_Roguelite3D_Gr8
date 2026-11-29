@@ -1,0 +1,11 @@
+[gd_scene format=3 uid="uid://bt87qdtqn0en0"]
+
+[ext_resource type="Script" path="res://art/vfx/enemy_explosion_fx_manager.gd" id="1_mgr"]
+[ext_resource type="PackedScene" path="res://art/vfx/enemy_explosion.tscn" id="2_fx"]
+
+[node name="EnemyExplosionFxManager" type="Node"]
+process_mode = 1
+script = ExtResource("1_mgr")
+effect_scene = ExtResource("2_fx")
+full_pool_size = 8
+reduced_pool_size = 8

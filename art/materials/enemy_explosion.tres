@@ -1,0 +1,30 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dea1pkj20lrwf"]
+
+[ext_resource type="Shader" path="res://art/shaders/enemy_explosion.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "enemy_explosion"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/core_color = Color(1, 0.984314, 0.901961, 1)
+shader_parameter/body_color = Color(1, 0.909804, 0.603922, 1)
+shader_parameter/rim_color = Color(1, 0.827451, 0.301961, 1)
+shader_parameter/halo_color = Color(1, 0.690196, 0.180392, 1)
+shader_parameter/ash_color = Color(0.717647, 0.666667, 0.541176, 1)
+shader_parameter/body_edge = 0.68
+shader_parameter/flash_edge = 0.52
+shader_parameter/core_fraction = 0.36
+shader_parameter/core_softness = 0.14
+shader_parameter/rim_width = 0.075
+shader_parameter/rim_strength = 0.95
+shader_parameter/edge_softness = 0.025
+shader_parameter/halo_width = 0.11
+shader_parameter/halo_reach = 0.96
+shader_parameter/halo_alpha = 0.55
+shader_parameter/notch_depth = 0.048
+shader_parameter/notch_count = 5.0
+shader_parameter/puff_dim = 0.85
+shader_parameter/brightness = 1.0
+shader_parameter/ash_brightness = 1.6
+shader_parameter/floor_softness = 0.25
+shader_parameter/bounds_softness = 0.28

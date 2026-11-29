@@ -330,10 +330,11 @@ func test_shop_screen_finds_real_service() -> void:
 	add_child(shop)
 	var found := get_tree().get_first_node_in_group(MetaShopService.GROUP)
 	assert_true(found is MetaShopService and found.get_parent() == shop, "the screen's own service is found")
-	await shop._buy(0)
-	var error_label: Label = shop.get_node("%ErrorLabel")
+	shop._ask_to_buy(0)
+	await shop._confirm_purchase()
+	var result_title: Label = shop.get_node("%ResultTitle")
 	assert_true(shop.get_level(&"FORT_HP") == 1 and shop.get_balance() == 0, "buying from the screen raises the level")
-	assert_true(not error_label.visible, "no error is shown after a good purchase")
+	assert_true(result_title.text == tr(&"shop.result.ok"), "the purchase is reported as done")
 	shop.queue_free()
 	await get_tree().process_frame
 	assert_true(get_tree().get_first_node_in_group(MetaShopService.GROUP) == null, "the service leaves with the screen")
@@ -343,10 +344,11 @@ func test_shop_screen_shows_error_on_failed_save() -> void:
 	_mem.fail_with = ERR_FILE_CANT_WRITE
 	var shop: Node = SHOP_SCENE.instantiate()
 	add_child(shop)
-	await shop._buy(0)
-	var error_label: Label = shop.get_node("%ErrorLabel")
+	shop._ask_to_buy(0)
+	await shop._confirm_purchase()
+	var result_title: Label = shop.get_node("%ResultTitle")
 	assert_true(shop.get_level(&"FORT_HP") == 0 and shop.get_balance() == 100, "a failed save leaves the screen's values")
-	assert_true(error_label.visible, "the error is shown")
+	assert_true(result_title.text == tr(&"shop.result.fail"), "the failure is reported")
 	shop.queue_free()
 	await get_tree().process_frame
 

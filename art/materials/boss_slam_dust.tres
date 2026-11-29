@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dcypvv0i722ob"]
+
+[ext_resource type="Shader" path="res://art/shaders/boss_slam_dust.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "boss_slam_dust"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/core_radius = 0.0
+shader_parameter/edge_lump = 0.07

@@ -1,0 +1,113 @@
+[gd_scene format=3 uid="uid://ct5vvntadtjuu"]
+
+[ext_resource type="Script" path="res://art/vfx/enemy_explosion.gd" id="1_script"]
+[ext_resource type="Material" path="res://art/materials/enemy_explosion.tres" id="2_mat"]
+[ext_resource type="Material" path="res://art/materials/enemy_explosion_ember.tres" id="3_ember_mat"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_quad"]
+size = Vector2(1, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_ember"]
+material = ExtResource("3_ember_mat")
+radius = 0.03
+height = 0.06
+radial_segments = 6
+rings = 3
+
+[sub_resource type="Gradient" id="Gradient_ember"]
+colors = PackedColorArray(1, 0.690196, 0.180392, 1, 1, 0.690196, 0.180392, 0)
+
+[node name="EnemyExplosion" type="Node3D"]
+visible = false
+script = ExtResource("1_script")
+total_lifetime = 2.5
+flash_peak_time = 0.038
+flash_end_time = 0.225
+lobe_start_time = 0.05
+lobe_peak_time = 0.45
+lobe_cool_time = 0.7
+lobe_shrink_time = 1.05
+lobe_end_time = 2.0
+puff_start_time = 0.25
+puff_end_time = 0.7
+ember_emit_time = 0.2
+ember_max_lifetime = 2.1
+base_radius = 3.0
+up_bias = 0.1
+lobe_offsets = Array[Vector2]([Vector2(0, 0.54), Vector2(-0.62, -0.27), Vector2(0.62, -0.27)])
+puff_offsets = Array[Vector2]([Vector2(-1.08, 0.45), Vector2(1.08, -0.42)])
+lobe_cool_outward_drift = 0.48
+lobe_cool_downward_drift = 0.18
+flash_start_diameter = 0.15
+flash_peak_diameter = 0.68
+lobe_start_diameter = 0.3
+lobe_peak_diameter = 1.74
+lobe_cool_diameter = 0.57
+lobe_end_diameter = 0.33
+puff_start_diameter = 0.21
+puff_peak_diameter = 0.39
+ember_count = 8
+ember_color_start = Color(1, 0.690196, 0.180392, 1)
+ember_color_end = Color(1, 0.690196, 0.180392, 0)
+ember_speed_min = 1.2
+ember_speed_max = 2.7
+ember_emission_radius = 0.5
+
+[node name="Flash" type="MeshInstance3D" parent="."]
+visible = false
+material_override = ExtResource("2_mat")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_quad")
+
+[node name="LobeA" type="MeshInstance3D" parent="."]
+visible = false
+material_override = ExtResource("2_mat")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_quad")
+
+[node name="LobeB" type="MeshInstance3D" parent="."]
+visible = false
+material_override = ExtResource("2_mat")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_quad")
+
+[node name="LobeC" type="MeshInstance3D" parent="."]
+visible = false
+material_override = ExtResource("2_mat")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_quad")
+
+[node name="PuffA" type="MeshInstance3D" parent="."]
+visible = false
+material_override = ExtResource("2_mat")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_quad")
+
+[node name="PuffB" type="MeshInstance3D" parent="."]
+visible = false
+material_override = ExtResource("2_mat")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_quad")
+
+[node name="Embers" type="CPUParticles3D" parent="."]
+visible = false
+cast_shadow = 0
+emitting = false
+amount = 8
+lifetime = 0.85
+one_shot = true
+explosiveness = 1.0
+local_coords = false
+mesh = SubResource("SphereMesh_ember")
+emission_shape = 1
+emission_sphere_radius = 0.35
+direction = Vector3(0, 0.2, 0)
+spread = 180.0
+gravity = Vector3(0, -1.6, 0)
+initial_velocity_min = 0.8
+initial_velocity_max = 1.8
+damping_min = 1.2
+damping_max = 2.0
+scale_amount_min = 0.7
+scale_amount_max = 1.2
+color_ramp = SubResource("Gradient_ember")

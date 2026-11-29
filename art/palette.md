@@ -251,6 +251,11 @@ Icon skill thường có viền vàng chia 3 cung; skill ghép (Blade Tempest) �
 | ui_border | `#474D5A` | Viền mảnh của khung Vàng/Mithril, khung thanh boss và ô slot màn chọn thưởng |
 | ui_badge_hover | `#FFDC73` | Nút "Sửa thành" trên HUD khi rê chuột (nền thường dùng `gold`) |
 | ui_badge_pressed | `#DAA32B` | Nút "Sửa thành" trên HUD khi bấm |
+| ui_ink | `#EDE6FF` | Chữ nút, dropdown và tab chưa chọn trên ván gỗ ở màn Cài đặt (`ui/screens/settings_ink_theme.tres`) |
+| ui_ink_hover | `#DDEFFF` | Chữ nút, dropdown và tab khi rê chuột hoặc đang chọn ở màn Cài đặt |
+| ui_ink_outline | `#050208` | Viền chữ 10 px cho `ui_ink` và `ui_ink_hover` |
+| (đậm tiêu đề nhóm) | | `variation_embolden = 0.8` cho tiêu đề nhóm ở tab Điều khiển (`WoodTitle` trong `settings_ink_theme.tres`) |
+| ui_title_gold_light | `#FFEDB8` | Màu sáng của tiêu đề Cài đặt (`stone_light` trong `settings.tscn`) |
 
 Nút và vùng nội dung dùng màu đá `struct_stone`, `struct_stone_light`, `env_dirt`, `struct_stone_dark` (mục Công trình, Môi trường) để đồng bộ với tường và tháp.
 
@@ -403,3 +408,157 @@ Màu chữ và nền của bảng nằm trong `ui/screens/update_log.tscn` (Insp
 | update_button_bg | #1C1F26, độ đục 0,40 (rê chuột 0,60) | Nền trong mờ của nút UPDATE ở góc trên phải menu (`StyleBoxFlat_update_*` trong `main_menu.tscn`) |
 | update_button_border | #F2EFE6, độ đục 0,35 (rê chuột 0,70) | Viền nút UPDATE |
 | update_button_dot | #7FA05A | Chấm xanh trước chữ UPDATE |
+
+## Nổ quân địch (Enemy Explosion VFX)
+
+Hiệu ứng nổ cho Suicide Squad và Captain (`art/shaders/enemy_explosion.gdshader`, `art/materials/enemy_explosion.tres`, `art/materials/enemy_explosion_ember.tres`). Không dùng đỏ sau khi ngòi nổ kết thúc; bật "Giảm nhấp nháy" sẽ thay lõi trắng bằng `explosion_body`. Độ sáng chung chỉnh ở `brightness`, độ sáng khói tro (giữ khói sáng hơn sàn) ở `ash_brightness` trong `enemy_explosion.tres`.
+
+| Tên | Hex | Dùng cho | File |
+|---|---|---|---|
+| explosion_core | `#FFFBE6` | Lõi sáng trắng ngà của tia chớp và khối nổ | `enemy_explosion.tres` (`core_color`) |
+| explosion_body | `#FFE89A` | Thân khối nổ vàng nhạt (và màu thay thế khi bật Giảm nhấp nháy) | `enemy_explosion.tres` (`body_color`) |
+| explosion_rim | `#FFD34D` | Viền sáng quanh mỗi khối nổ | `enemy_explosion.tres` (`rim_color`) |
+| explosion_halo | `#FFB02E` | Quầng sáng hổ phách và hạt tàn lửa tròn | `enemy_explosion.tres` (`halo_color`), `enemy_explosion.tscn` (`Embers`) |
+| explosion_ash | `#B7AA8A` | Khói tro nguội dần ở giai đoạn tan | `enemy_explosion.tres` (`ash_color`) |
+
+## Dậm đất Bulwark (Boss Slam VFX)
+
+Hiệu ứng dậm đất của Bulwark (`art/shaders/boss_slam.gdshader`, `art/materials/boss_slam.tres`, `art/materials/boss_slam_rock.tres`, khói 3D bằng `art/shaders/boss_slam_dust.gdshader` + `art/materials/boss_slam_dust.tres`; màu khói đặt trong gradient của nút `Dust`, không có màu trong material khói). Không dùng đỏ cảnh báo (vòng cảnh báo đỏ do game tự vẽ); mọi thứ trên sàn nằm trong bán kính R. Khi bật "Giảm nhấp nháy" hoặc vượt quá 3 tia lóe trắng mỗi giây thực, lõi sáng ở tâm chuyển sang `slam_crack_rim`.
+
+| Tên | Hex | Dùng cho | File |
+|---|---|---|---|
+| slam_core | `#FFFBE6` | Ánh sáng ấm nhạt ngắn ở tâm va chạm (150 ms đầu) | `art/materials/boss_slam.tres` (`core_color`) |
+| slam_crack_rim | `#3A3A3E` | Viền xám đậm của vết nứt (và màu thay thế khi giảm nhấp nháy) | `art/materials/boss_slam.tres` (`crack_rim_color`) |
+| slam_crack_halo | `#0E0E10` | Quầng tối mờ quanh vết nứt | `art/materials/boss_slam.tres` (`crack_halo_color`) |
+| slam_shockwave | `#EEF0F2` | Dải áp lực rộng trắng xám mờ và vệt gió | `art/materials/boss_slam.tres` (`shockwave_color`) |
+| slam_dust | `#8E8C88` | Khói tro xám mới nổ lên (màu hạt đầu vòng đời, alpha vào - giữ - ra) | `art/vfx/boss_slam.tscn` (nút `Dust`, `color_ramp`, mốc đầu) |
+| slam_dust_cool | `#6F6D6A` | Khói tro nguội dần (màu hạt cuối vòng đời) | `art/vfx/boss_slam.tscn` (nút `Dust`, `color_ramp`, mốc cuối) |
+| slam_crack_stone | `#1A1A1C` | Lõi vết nứt đen than | `art/materials/boss_slam.tres` (`crack_stone_color`) |
+| slam_rock | `#8F897B` | Mảnh đá văng không đổ bóng | `art/materials/boss_slam_rock.tres` (`rock_color`) |
+## Màn hình menu (vẽ bằng code)
+
+Màu vẽ tay trong các script menu, shop, pause và update log. Mỗi màu là một biến `@export` trong nhóm **Colours** của script, chỉnh được trong Inspector của node dùng script đó; riêng `pause_board_art.gd` chỉ có hàm static nên màu là `const` ở đầu file. Màu có độ đục tính lúc chạy (biển shop) chỉ lưu phần RGB.
+
+| Script | Tên | Hex | Dùng cho |
+|---|---|---|---|
+| `castle_frame.gd` | beam_shadow | #281C18 | Dark outer band of the wooden beam |
+| `castle_frame.gd` | beam_wood | #62432E | Main face of the wooden beam |
+| `castle_frame.gd` | beam_highlight | #906747 | Lit top strip of the beam |
+| `castle_frame.gd` | beam_lowlight | #493023 | Shaded bottom strip of the beam |
+| `castle_frame.gd` | beam_grain | #543824 | Grain lines on the beam |
+| `castle_frame.gd` | bracket_iron | #424044 | Iron bracket plate at the beam ends |
+| `castle_frame.gd` | bracket_edge | #706962 | Lit lower edge of the iron bracket |
+| `castle_frame.gd` | bolt_shadow | #252227 | Dark ring of the bracket bolts |
+| `castle_frame.gd` | bolt_head | #988877 | Bracket bolt heads |
+| `castle_frame.gd` | focus_border | #E2BF86 | Focus outline on the plank buttons |
+| `pause_board_art.gd` | BORE_SOCKET | #2C211A | Dark socket ring around the chain hole |
+| `pause_board_art.gd` | BORE_RIM | #756C59 | Worn iron rim of the chain hole |
+| `pause_board_art.gd` | BORE_HOLE | #161615 | Black inside of the chain hole |
+| `pause_board_art.gd` | CHAIN_SHADOW | #211E1B | Dark outline under the hanging chain |
+| `pause_board_art.gd` | CHAIN_LINK | #756E63 | Iron body of the hanging chain |
+| `pause_board_art.gd` | CHAIN_SHINE | #B8AFA1 | Light glint on the lower chain links |
+| `pause_board_art.gd` | BORE_SHINE | #8B7963 | Lit lower edge of the chain hole |
+| `pause_board_art.gd` | PLANK_SIDE | #39291F | Dark side face of a plaque plank |
+| `pause_board_art.gd` | PLANK_GRAIN_TINT | #AD8763, độ đục 0,26 | Tint over the wood grain texture on a plaque face |
+| `pause_board_art.gd` | FIBRE_LIGHT | #D19C61, độ đục 0,33 | Pale splintered fibres at the plank tip |
+| `pause_board_art.gd` | FIBRE_DARK | #2E1C12, độ đục 0,65 | Dark crack line beside the splintered fibres |
+| `pause_board_art.gd` | RIM_FOCUSED | #EDC083 | Plaque rim while the button has focus |
+| `pause_board_art.gd` | RIM_IDLE | #977B5C | Plaque rim while the button is idle |
+| `pause_board_art.gd` | NAIL_SLOT | #382D26 | Slot line on the plaque nail heads |
+| `pause_board_art.gd` | GOUGE_SHADOW | #29180B, độ đục 0,28 | Shadow inside knife gouges on the wood |
+| `pause_board_art.gd` | GOUGE_RIDGE | #F5C282, độ đục 0,23 | Lit ridge along knife gouges |
+| `pause_board_art.gd` | SCRATCH_DARK | #1F140D, độ đục 0,30 | Dark weathering scratches |
+| `pause_board_art.gd` | SCRATCH_LIGHT | #E8C291, độ đục 0,36 | Pale edge of weathering scratches |
+| `pause_board_art.gd` | CRACK_LINE | #2E1C12, độ đục 0,31 | Thin weathering cracks along the grain |
+| `pause_board_art.gd` | RIVET_SHADOW | #33251D | Drop shadow under a rivet |
+| `pause_board_art.gd` | RIVET_HEAD | #95714B | Brass rivet head |
+| `pause_board_art.gd` | RIVET_SHINE | #D0AB76 | Lit top edge of a rivet |
+| `pause_plank_button.gd` | play_ink | #FFF6CF | Caption colour on the play plank |
+| `pause_plank_button.gd` | caption_ink | #FFFDF6 | Caption colour on the other planks |
+| `pause_plank_button.gd` | stamp_ink | #211810 | Burnt-in symbol stamp |
+| `pause_plank_button.gd` | caption_shadow | #201710, độ đục 0,72 | Soft shadow outline under the caption |
+| `pause_plank_button.gd` | caption_outline | #201710 | Outline around the caption |
+| `update_log_paper.gd` | ink | #543A27 | Title ink; the update log sets it per entry type |
+| `update_log_paper.gd` | sheet_shadow | #291B16, độ đục 0,67 | Shadow under the paper sheet |
+| `update_log_paper.gd` | paper_read | #B5AA94 | Paper colour once the entry has been read |
+| `update_log_paper.gd` | paper_unread | #E4C697 | Paper colour while the entry is unread |
+| `update_log_paper.gd` | paper_border | #A18760 | Thin inner border on the paper |
+| `update_log_paper.gd` | highlight_border | #7E592F | Thicker border while the paper is highlighted |
+| `update_log_paper.gd` | ink_read | #504942 | Title ink once the entry has been read |
+| `update_log_paper.gd` | rule_line | #A68B63 | Rule line under the title |
+| `update_log_paper.gd` | body_ink | #473C31 | Description text |
+| `update_log_paper.gd` | seal_wax | #875541 | Wax seal disc |
+| `update_log_paper.gd` | seal_ring | #CD9970 | Ring pressed into the wax seal |
+| `update_log_paper.gd` | seal_text | #F0C39A | Stamp letters on the wax seal |
+| `update_log_paper.gd` | pin_shadow | #725437 | Dark base of the pin holding the paper |
+| `update_log_paper.gd` | pin_head | #CEB37D | Brass head of the pin |
+| `update_log_paper.gd` | unread_badge | #BD3133 | Red unread badge |
+| `update_log_notices.gd` | ink | #4D3428 | Ink for notice headings, portraits and route lines |
+| `update_log_notices.gd` | board_frame | #513724 | Frame around the notice board |
+| `update_log_notices.gd` | paper_shadow | #301E16, độ đục 0,67 | Shadow under each notice |
+| `update_log_notices.gd` | wanted_paper | #D9B985 | Wanted poster paper and its tape strips |
+| `update_log_notices.gd` | patrol_paper | #E3CDA5 | Patrol notice paper |
+| `update_log_notices.gd` | paper_border | #957345 | Inner border on each notice |
+| `update_log_notices.gd` | portrait_frame | #AE9872 | Frame around the wanted portrait |
+| `update_log_notices.gd` | text_lines | #92734F | Scribbled text lines at the bottom of a notice |
+| `update_log_notices.gd` | seal_wax | #884D38 | Wax seal disc |
+| `update_log_notices.gd` | seal_ring | #B47A51 | Ring pressed into the wax seal |
+| `update_log_notices.gd` | pin_shadow | #514335 | Dark base of the pin at the top |
+| `update_log_notices.gd` | pin_head | #BBA17D | Head of the pin at the top |
+| `update_log_button.gd` | gold_active | #FFE1A3 | Icon colour when hovered or focused |
+| `update_log_button.gd` | gold_idle | #DFBD7F | Icon colour when idle |
+| `update_log_button.gd` | badge_rim | #6B201C | Dark ring around the unread badge |
+| `update_log_button.gd` | badge_fill | #C63335 | Red unread badge |
+| `shop_table.gd` | plank_seam | #493020 | Seams between table planks |
+| `shop_table.gd` | table_shadow | #2C1C16, độ đục 0,69 | Shadow under the table front |
+| `shop_table.gd` | front_board | #AE855F | Tint of the table front board |
+| `shop_table.gd` | lip_highlight | #D3A16F | Lit front lip of the table top |
+| `shop_table.gd` | base_edge | #41281B | Dark bottom edge of the table front |
+| `shop_table.gd` | strap_iron | #554940 | Iron straps on the table front |
+| `shop_table.gd` | strap_edge | #9E8870 | Lit edge of the iron straps |
+| `shop_table.gd` | rivet_shadow | #302722 | Dark base of strap rivets |
+| `shop_table.gd` | rivet_head | #B8A38A | Strap rivet heads |
+| `shop_counter_sign.gd` | rim_tint | #80614A | Tint over the oak texture on the sign rim |
+| `shop_counter_sign.gd` | rim_outline | #3B2414 | Dark outer outline of the sign rim |
+| `shop_counter_sign.gd` | rim_highlight | #C99E5E | Light inner line of the sign rim |
+| `shop_counter_sign.gd` | hanger_wire | #423326 | Wire from the hook to the sign eye |
+| `shop_counter_sign.gd` | hanger_eye | #C2965C | Brass eye the sign hangs from |
+| `shop_counter_sign.gd` | hook_shank | #948A7D | Iron hook shank |
+| `shop_counter_sign.gd` | hook_head_shadow | #2E2926 | Dark base of the hook head |
+| `shop_counter_sign.gd` | hook_head | #BFB59C | Hook head |
+| `shop_page_arrow.gd` | edge_color | #463021 | Dark outline of the arrow |
+| `shop_page_arrow.gd` | brass_idle | #C9934D | Arrow body when idle |
+| `shop_page_arrow.gd` | bevel_idle | #FFE2A1 | Arrow bevel highlight when idle |
+| `shop_page_arrow.gd` | brass_disabled | #88684A | Arrow body when disabled |
+| `shop_page_arrow.gd` | bevel_disabled | #A68A67 | Arrow bevel when disabled |
+| `shop_page_arrow.gd` | brass_hover | #E4AC59 | Arrow body when hovered or focused |
+| `shop_page_arrow.gd` | bevel_hover | #FFF1C8 | Arrow bevel when hovered or focused |
+| `shop_crate_preview.gd` | crate_wood | #BB9468 | Main crate planks |
+| `shop_crate_preview.gd` | crate_rim | #FFDDA3 | Light rim planks of the crate |
+| `shop_crate_preview.gd` | crate_dark | #86613E | Dark inner planks of the crate |
+| `shop_crate_preview.gd` | label_text | #FFF1CB | Item name labels |
+| `shop_crate_preview.gd` | button_fill | #543B2A | Page button background |
+| `shop_crate_preview.gd` | button_border | #C5A470 | Page button border |
+| `shop_crate_preview.gd` | coin_metal | #B67E32 | Metal of the coin models |
+| `shop_close_button.gd` | drop_shadow | #211711 | Drop shadow under the button |
+| `shop_close_button.gd` | rim_active | #C7A06A | Outer ring when hovered or focused |
+| `shop_close_button.gd` | rim_idle | #92714D | Outer ring when idle |
+| `shop_close_button.gd` | face_active | #735243 | Inner disc when hovered or focused |
+| `shop_close_button.gd` | face_idle | #483B33 | Inner disc when idle |
+| `shop_close_button.gd` | cross_mark | #FFEBBC | The X mark |
+| `shop_mystery_traveller.gd` | ground_shadow | #211916, độ đục 0,53 | Shadow on the ground under the traveller |
+| `shop_mystery_traveller.gd` | cloak_color | #171518 | Traveller cloak |
+| `shop_mystery_traveller.gd` | hood_shadow | #09090B | Dark inside of the hood |
+| `shop_mystery_traveller.gd` | hood_fold | #3A3031 | Fold line on the hood |
+| `shop_mystery_traveller.gd` | cloak_fold | #2D272A | Fold line on the cloak |
+| `market_stall_button.gd` | focus_outline | #795018 | Dark outer focus outline |
+| `market_stall_button.gd` | focus_glow | #FFDA60 | Bright inner focus outline |
+| `leaderboard_sign.gd` | plank_frame | #39281D | Dark outer frame of the sign |
+| `leaderboard_sign.gd` | plank_trim | #AB8353 | Inner trim line of the sign |
+| `leaderboard_sign.gd` | chain_shadow | #2E2928 | Dark band behind the hanging chain |
+| `leaderboard_sign.gd` | chain_link | #ACA191 | Hanging chain links |
+| `leaderboard_sign.gd` | nail_shadow | #47382B | Dark base of the nails |
+| `leaderboard_sign.gd` | nail_head | #C4A374 | Nail heads |
+| `main_menu.gd` | room_ambient | #A1A6B4 | Ambient light in the menu room behind the main menu |
+| `menu_room_text_button.gd` | caption_outline | #0B0906, độ đục 0,75 | Outline around the 3D caption |
+| `menu_room_text_button.gd` | selected_tint | #FFCC55 | Caption tint while selected |

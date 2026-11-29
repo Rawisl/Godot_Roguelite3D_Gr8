@@ -5,10 +5,28 @@
 [ext_resource type="PackedScene" uid="uid://de2hmepwb0yla" path="res://ui/screens/tab_audio.tscn" id="2_yofeh"]
 [ext_resource type="PackedScene" uid="uid://ce1ndafvk0cow" path="res://ui/screens/tab_gameplay.tscn" id="5_wpins"]
 [ext_resource type="PackedScene" uid="uid://bbg0ghrmn2br1" path="res://ui/screens/tab_graphics.tscn" id="6_204y2"]
-[ext_resource type="Theme" path="res://ui/screens/wood_theme.tres" id="7_wood"]
+[ext_resource type="Theme" uid="uid://days4jvgse65s" path="res://ui/screens/wood_theme_vi.tres" id="7_wood"]
+[ext_resource type="Theme" uid="uid://dbj2s2jrqk486" path="res://ui/screens/settings_ink_theme.tres" id="11_ink"]
 [ext_resource type="PackedScene" uid="uid://bxnr1w0e4elwl" path="res://ui/screens/tab_account.tscn" id="8_account"]
-[ext_resource type="Texture2D" uid="uid://juklqmkr0dwo" path="res://ui/icons/wood/forest_backdrop.svg" id="9_forest"]
+[ext_resource type="Script" uid="uid://bt155yjb7gand" path="res://ui/screens/castle_frame.gd" id="9_forest"]
 [ext_resource type="Texture2D" uid="uid://cn6dx8itfkbi5" path="res://ui/icons/wood/arrow_back.svg" id="10_back"]
+[ext_resource type="Script" uid="uid://cn2d0ykrudcqv" path="res://ui/screens/leaderboard_sign.gd" id="sign"]
+[ext_resource type="Shader" uid="uid://be2stiksre7ro" path="res://ui/theme/shaders/stone_text.gdshader" id="stone_text"]
+
+[sub_resource type="ShaderMaterial" id="StoneTitle"]
+shader = ExtResource("stone_text")
+shader_parameter/stone_light = Color(1, 0.93, 0.72, 1)
+shader_parameter/stone_dark = Color(0.66, 0.46, 0.18, 1)
+shader_parameter/use_stone_texture = false
+shader_parameter/texture_scale = 0.004
+shader_parameter/grain_scale = 0.06
+shader_parameter/crack_scale = 0.045
+shader_parameter/crack_width = 0.05
+shader_parameter/crack_cut = 0.3
+shader_parameter/bevel_pixels = 1.5
+shader_parameter/bevel_strength = 0.45
+shader_parameter/keep_shading = 0.0
+shader_parameter/stone_until_v = 1.0
 
 [node name="Settings" type="PanelContainer" unique_id=43494788]
 texture_filter = 2
@@ -20,27 +38,62 @@ grow_vertical = 2
 theme = ExtResource("7_wood")
 script = ExtResource("1_yofeh")
 
-[node name="Background" type="TextureRect" parent="." unique_id=43494789]
+[node name="Background" type="Control" parent="." unique_id=43494789]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-texture = ExtResource("9_forest")
-expand_mode = 1
-stretch_mode = 6
+script = ExtResource("9_forest")
+wall_tint = Color(0.22390902, 0.20077959, 0.1796743, 1)
+plank_text = Color(1, 1, 1, 1)
+plank_text_halo = Color(0, 0, 0, 1)
 
 [node name="Margin" type="MarginContainer" parent="." unique_id=45674979]
 layout_mode = 2
 theme_type_variation = &"SafeArea"
+theme_override_constants/margin_left = 112
+theme_override_constants/margin_top = 66
+theme_override_constants/margin_right = 112
+theme_override_constants/margin_bottom = 68
 
 [node name="Content" type="VBoxContainer" parent="Margin" unique_id=2031333344]
 layout_mode = 2
+theme = ExtResource("11_ink")
 theme_override_constants/separation = 20
 
 [node name="Title" type="Label" parent="Margin/Content" unique_id=1066115371]
 unique_name_in_owner = true
+material = SubResource("StoneTitle")
+custom_minimum_size = Vector2(510, 94)
 layout_mode = 2
+size_flags_horizontal = 4
 theme_type_variation = &"LightHeading"
 horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="HangingSign" type="Control" parent="Margin/Content/Title" unique_id=1137640003]
+show_behind_parent = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("sign")
+
+[node name="TitleOutline" type="Label" parent="Margin/Content/Title" unique_id=544335202]
+show_behind_parent = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"LightHeading"
+theme_override_colors/font_color = Color(0.06, 0.035, 0.02, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 1)
+theme_override_constants/outline_size = 16
+text = "menu.settings"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="Tabs" type="TabContainer" parent="Margin/Content" unique_id=2026071650]
 unique_name_in_owner = true
@@ -51,7 +104,8 @@ size_flags_vertical = 3
 tab_alignment = 1
 current_tab = 0
 
-[node name="TabGameplay" parent="Margin/Content/Tabs" unique_id=500120670 instance=ExtResource("5_wpins")]
+[node name="TabGraphics" parent="Margin/Content/Tabs" unique_id=1662895451 instance=ExtResource("6_204y2")]
+unique_name_in_owner = true
 layout_mode = 2
 metadata/_tab_index = 0
 
@@ -60,8 +114,7 @@ visible = false
 layout_mode = 2
 metadata/_tab_index = 1
 
-[node name="TabGraphics" parent="Margin/Content/Tabs" unique_id=1662895451 instance=ExtResource("6_204y2")]
-unique_name_in_owner = true
+[node name="TabGameplay" parent="Margin/Content/Tabs" unique_id=500120670 instance=ExtResource("5_wpins")]
 visible = false
 layout_mode = 2
 metadata/_tab_index = 2

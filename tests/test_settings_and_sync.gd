@@ -135,7 +135,7 @@ func _check_settings_file() -> void:
 func _check_settings_screen() -> void:
 	await _open_settings(&"audio")
 	var tabs := _settings.get_node("%Tabs") as TabContainer
-	_expect(tabs.get_tab_count() == 5 and tabs.current_tab == 1 and tabs.get_tab_title(1) == tr(&"settings.tab.audio"),
+	_expect(tabs.get_tab_count() == 5 and tabs.current_tab == 1 and tabs.get_tab_title(1) == tr(&"settings.tab.audio").to_upper(),
 		"settings: five tabs, Controls and Data are gone")
 	EventBus.settings_changed.emit(&"volume_sfx", 0.25)
 	_expect(not _file_has("volume_sfx"), "settings: a change alone does not write the file")

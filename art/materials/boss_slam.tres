@@ -1,0 +1,47 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cb5v710kw8hyl"]
+
+[ext_resource type="Shader" path="res://art/shaders/boss_slam.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "boss_slam"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/rock_mode = 0.0
+shader_parameter/rock_color = Color(0.560784, 0.537255, 0.482353, 1)
+shader_parameter/core_color = Color(1, 0.984314, 0.901961, 1)
+shader_parameter/crack_rim_color = Color(0.227451, 0.227451, 0.243137, 1)
+shader_parameter/crack_halo_color = Color(0.054902, 0.054902, 0.062745, 1)
+shader_parameter/shockwave_color = Color(0.933333, 0.941176, 0.94902, 1)
+shader_parameter/crack_stone_color = Color(0.101961, 0.101961, 0.109804, 1)
+shader_parameter/base_radius = 3.0
+shader_parameter/ground_padding_ratio = 1.15
+shader_parameter/flash_peak_time = 0.04
+shader_parameter/flash_end_time = 0.22
+shader_parameter/flash_diameter = 0.36
+shader_parameter/flash_alpha = 0.6
+shader_parameter/crack_reveal_start = 0.02
+shader_parameter/crack_reveal_end = 0.18
+shader_parameter/crack_cool_start = 0.25
+shader_parameter/crack_cool_end = 0.7
+shader_parameter/crack_stone_time = 1.0
+shader_parameter/crack_faint_time = 1.8
+shader_parameter/crack_end_time = 2.5
+shader_parameter/crack_main_width = 0.042
+shader_parameter/crack_fork_width = 0.018
+shader_parameter/crack_halo_width = 0.036
+shader_parameter/crack_min_reach_ratio = 0.55
+shader_parameter/crack_max_reach_ratio = 0.85
+shader_parameter/crack_alpha = 0.95
+shader_parameter/crack_halo_alpha = 0.45
+shader_parameter/air_start_time = 0.08
+shader_parameter/air_peak_time = 0.18
+shader_parameter/air_fade_time = 0.45
+shader_parameter/air_end_time = 0.47
+shader_parameter/air_leading_width = 0.06
+shader_parameter/air_trail_width = 0.34
+shader_parameter/air_wobble_amp = 0.025
+shader_parameter/air_streak_height = 0.16
+shader_parameter/air_leading_alpha = 0.62
+shader_parameter/air_trail_alpha = 0.18
+shader_parameter/air_streak_count = 44.0
+shader_parameter/streak_quad_height = 0.5

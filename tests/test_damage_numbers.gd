@@ -3,6 +3,7 @@ extends Node
 ## Automated test runner verifying floating damage numbers:
 ## - a hit on an enemy shows a white number, on the commander a red one, a heal a green "+n"
 ## - heals add up and show once per 0.5 s tick, even if healing stops before the tick
+## - the first hit on a unit that sets its HP in _ready (wave-scaled, over 100) is not a heal
 ## - RESIST and IMMUNE show their tag in gray
 ## - hits from the same tower on the same target within 0.2 s add up into one number
 ## - at most 60 numbers on screen; the oldest is reused
@@ -62,6 +63,18 @@ func _ready() -> void:
 	var ticks := _count(DamageNumberLayer.Kind.HEAL)
 	assert_true(ticks >= 2 and ticks <= 3, "steady healing shows one number per 0.5 s tick (%d)" % ticks)
 	await get_tree().create_timer(0.6, true, false, true).timeout
+
+	var scaled := ScaledEnemy.new()
+	scaled.add_to_group(&"enemy")
+	var s_health := HealthComponent.new()
+	s_health.name = "Health"
+	scaled.add_child(s_health)
+	add_child(scaled)
+	s_health.take_damage(DamageInfo.new(20))
+	await get_tree().create_timer(0.6, true, false, true).timeout
+	assert_true(_count(DamageNumberLayer.Kind.HEAL) == 0 and layer._heal_pending.is_empty(),
+		"first hit on a unit with more HP than the scene default is not shown as a heal")
+	scaled.queue_free()
 
 	layer.show_number(enemy, 3, DamageNumberLayer.Kind.RESIST)
 	assert_true(layer._labels[_last_index()].text.ends_with(tr("fbk.resist")), "RESIST tag shown")
@@ -167,6 +180,14 @@ func _drip_heal(h: HealthComponent) -> void:
 			h.heal(1)
 			await get_tree().create_timer(0.05).timeout
 		await get_tree().create_timer(0.6).timeout
+
+## Sets its HP in _ready like Enemy does after the wave scale, above the HealthComponent default of 100.
+class ScaledEnemy extends Node3D:
+	func _ready() -> void:
+		var h: HealthComponent = get_node("Health")
+		h.max_hp = 250
+		h.hp = 250
+
 
 func _target(group: StringName, pos: Vector3) -> Node3D:
 	var n := Node3D.new()
