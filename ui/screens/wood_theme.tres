@@ -15,6 +15,8 @@
 [ext_resource type="Texture2D" uid="uid://bc7lw4m2erfiv" path="res://ui/icons/wood/knob.svg" id="13_knob"]
 [ext_resource type="Texture2D" uid="uid://cw7sasyklb0jv" path="res://ui/icons/wood/knob_hover.svg" id="14_knob_hover"]
 
+[ext_resource type="FontVariation" path="res://ui/theme/fonts/castle_serif.tres" id="serif"]
+
 [sub_resource type="StyleBoxTexture" id="plank_normal"]
 content_margin_left = 36.0
 content_margin_top = 12.0
@@ -177,6 +179,7 @@ corner_radius_bottom_right = 7
 corner_radius_bottom_left = 7
 
 [resource]
+default_font = ExtResource("serif")
 default_font_size = 26
 Button/colors/font_color = Color(0.1098, 0.1216, 0.149, 1)
 Button/colors/font_disabled_color = Color(0.4157, 0.3765, 0.2902, 1)

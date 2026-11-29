@@ -36,6 +36,7 @@ func _ready() -> void:
 	add_child(_fx)
 
 	await test_ring_placed()
+	await test_melee_shapes_placed()
 	await test_ring_fills_on_game_time()
 	await test_ring_fades_and_frees()
 	await test_rings_cleared_after_boss()
@@ -73,6 +74,29 @@ func test_ring_placed() -> void:
 		"the ring uses the given radius")
 	var plane := ring.mesh as PlaneMesh if ring != null else null
 	assert_true(plane != null and plane.size.x >= 2.0 * STOMP_RADIUS, "the plane is wide enough for the radius")
+	await _clear()
+
+
+func test_melee_shapes_placed() -> void:
+	var origin := Vector3(1, 0, 2)
+	EventBus.melee_telegraph_started.emit(&"slash", origin, Vector3.RIGHT, 3.2, 120.0, 0.0, 0.55)
+	EventBus.melee_telegraph_started.emit(&"stab", origin, Vector3.BACK, 3.8, 0.0, 1.2, 0.75)
+	await _frames(1)
+	assert_true(_fx.get_active_count() == 2, "melee_telegraph_started adds one shape per swing")
+	var slash := _ring(0)
+	var stab := _ring(1)
+	assert_true(slash != null and slash.get_instance_shader_parameter(&"shape") == TelegraphFxManager.SHAPE_SECTOR
+		and is_equal_approx(slash.get_instance_shader_parameter(&"half_arc"), deg_to_rad(60.0))
+		and is_equal_approx(slash.get_instance_shader_parameter(&"radius"), 3.2),
+		"a slash draws a 120 degree sector as long as its reach")
+	assert_true(stab != null and stab.get_instance_shader_parameter(&"shape") == TelegraphFxManager.SHAPE_BOX
+		and is_equal_approx(stab.get_instance_shader_parameter(&"box_width"), 1.2),
+		"a stab draws a box as wide as its hitbox")
+	# Local +Z of the shape points along the swing.
+	assert_true(slash != null and slash.global_basis.z.is_equal_approx(Vector3.RIGHT),
+		"the sector points the way the boss swings")
+	assert_true(stab != null and stab.global_position.distance_to(origin + Vector3.UP * _fx.ring_lift) < 0.001,
+		"the box starts at the boss")
 	await _clear()
 
 

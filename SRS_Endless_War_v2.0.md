@@ -203,7 +203,7 @@ Windows PC (mục tiêu chính), Godot 4.x, bàn phím và chuột. Gamepad là 
 | **Nhóm** | **Nội dung** |
 | --- | --- |
 | **Must (MVP)** | 1 map, Fortress, 4 slot WALL cố định và ô grid mặt đất phủ bề ngang hành lang (tối đa 3 công trình, tổng 7), luật cấm chặn kín (GRID-07), dọn đổ nát ở PREP, 1 nhân vật (Kiếm) với 5 vũ khí biến thể rơi từ boss (WPN), Frontline và Commander rút gọn, camera theo ngữ cảnh (Frontline bám nhân vật và zoom, Commander và PREP dịch bằng phím, CAM), 4 tower (Arrow, Cannon, Barricade và Trạm hồi phục) cấp 1-36 với 3 bậc model và 2 priority (First, Nearest), hai trụ có sẵn đầu run, 10 loại quân (Grunt, Archer, Brute bản sửa và 7 loại mới, mục 3.7.8), kịch bản wave 1-30 trong bảng cân bằng, công thức scale từ wave 31, thắng ở victory_wave rồi endless, 1 boss (Bulwark, lặp có scale) với pha giáp và đồng hồ Cuồng nộ, tổng kết wave, thưởng clear time, tua x2/x3, nút bắt đầu wave (PREP không đếm ngược), Hazard Trial và Mithril (HZT, MTH), vòng lặp Frontline (Aura, gold chỉ huy, XP, giới hạn bậc tower), Skill Tree MVP (3 chủ động, 4 bị động gồm Trạm hồi phục, 2 thẻ stat, level 3, 3+3 ô, không Reroll), Emergency repair (3 lượt), chỉ báo ngoài màn hình rút gọn (HUD-10), meta shop 5 mục (FORT_HP, GOLD_PCT, CMD_HP, EMG_REPAIR, CMD_LEVEL_CAP), save/load (ghi atomic, checksum, .bak, khôi phục run gián đoạn), thang xử lý kẹt MVP, tutorial một lần theo tài khoản (TUT-01, TUT-03, TUT-14, TUT-15), Settings (Âm thanh, Đồ họa, Tiếp cận cơ bản, Tài khoản), tài khoản, chơi khách, đồng bộ profile và bảng xếp hạng ở mức rút gọn (ACCT, LBD), bảng cân bằng Excel và công cụ dịch (BAL), tiếng Việt |
-| **Should** | Boss Barrage, Elite có giáp tiền tuyến (FRT-05), chiến lợi phẩm Brute (FRT-06), merge skill, skill level 4-5, Sword Throw, War Horn, Arrow Rain, mở ô skill và mở skill bằng danh vọng, kéo thả ô skill, Reroll mua thêm, priority Highest HP/Lowest HP và "Áp dụng cho mọi tower cùng loại", preview boss PNL-05, chỉ báo quân lẻ (phần còn lại của HUD-10), UI scale, LOD animation, con trỏ động, modifier wave, nhiều điểm spawn, StartSelect cùng chọn wave khởi đầu, buff một wave (BUFF\_CHARGE), bẫy, Bat, Healer, Debuffer, mục shop UNLOCK_TRAP, công tắc tự bắt đầu wave (WAVE-12), hoàn tác bán 3 s, tiếng Anh và pseudo-localization, 3 preset mù màu và chế độ tương phản cao, nhạc phân lớp, tăng tempo nhạc boss, panning theo vị trí, lọc thông thấp khi Pause, rebind phím, migration save, hop cục bộ, watchdog cấp wave, NAV-10, overlay debug và bot soak test 200 wave, online mở rộng (hàng đợi nền, hộp thoại chọn bản khi xung đột, lọc tên hiển thị, xóa tài khoản), Reroll, ducking AUD-05, tab Điều khiển và Dữ liệu của Settings, TUT-04/05, thẻ Bền thành, bị động Focus và Lightstep (cắt khỏi MVP ở v1.9), +1 giới hạn Trạm hồi phục theo Cấp Chỉ huy (HLT-12), edge-pan và look-ahead camera (CAM-03, CAM-06), gợi ý tutorial Trạm hồi phục (TUT-13) |
+| **Should** | Boss Barrage, Elite có giáp tiền tuyến (FRT-05), chiến lợi phẩm Brute (FRT-06), merge skill, skill level 4-5, Sword Throw, War Horn, Arrow Rain, mở ô skill và mở skill bằng danh vọng, kéo thả ô skill, Reroll mua thêm, priority Highest HP/Lowest HP và "Áp dụng cho mọi tower cùng loại", preview boss PNL-05, chỉ báo quân lẻ (phần còn lại của HUD-10), UI scale, LOD animation, con trỏ động, modifier wave, nhiều điểm spawn, StartSelect cùng chọn wave khởi đầu, buff một wave (BUFF\_CHARGE), bẫy, Bat, Healer, Debuffer, mục shop UNLOCK_TRAP, công tắc tự bắt đầu wave (WAVE-12), hoàn tác bán 3 s, tiếng Anh và pseudo-localization, 3 preset mù màu và chế độ tương phản cao, nhạc phân lớp, tăng tempo nhạc boss, panning theo vị trí, lọc thông thấp khi Pause, rebind phím, migration save, hop cục bộ, watchdog cấp wave, NAV-10, overlay debug và bot soak test 200 wave, online mở rộng (hàng đợi nền, hộp thoại chọn bản khi xung đột, lọc tên hiển thị, xóa tài khoản), Reroll, ducking AUD-05, tab Dữ liệu của Settings, TUT-04/05, thẻ Bền thành, bị động Focus và Lightstep (cắt khỏi MVP ở v1.9), +1 giới hạn Trạm hồi phục theo Cấp Chỉ huy (HLT-12), edge-pan và look-ahead camera (CAM-03, CAM-06), gợi ý tutorial Trạm hồi phục (TUT-13) |
 | **Could** | Xóa skill, skill tree nhiều nhánh, base upgrade nhiều nhánh, tower thứ 5-6, spell scroll, Shaman, boss thứ 3, relic tăng giờ boss, gamepad, reset shop hoàn 80%, zoom camera bằng cuộn chuột, kéo camera bằng chuột, Last Stand |
 | **Won't** | Xem mục 1.2 |
 
@@ -240,9 +240,9 @@ Run -> (Pause) -> Run | RunEnd (Abandon)
 | **State** | **Vào khi** | **Hành động cho phép** | **Ra khi** |
 | --- | --- | --- | --- |
 | Boot | Mở game | Đọc save, tải config, khôi phục run gián đoạn (mục 3.12.4), khôi phục phiên đăng nhập (ACCT-03) | Vào MainMenu |
-| MainMenu | Từ Boot, RunEnd, MetaShop | Play, Meta Shop, Settings, Quit, Đăng nhập, Bảng xếp hạng | Chọn nút. MVP: Play vào thẳng RunLoading |
+| MainMenu | Từ Boot, RunEnd, MetaShop | Play, Meta Shop, Settings, Quit, Đăng nhập, Bảng xếp hạng | Chọn nút. MVP: Play cho chỉ huy đi ra cửa quán (menu_room) rồi vào thẳng Run; scene Run được nạp nền từ lúc ở MainMenu nên không hiện màn chờ RunLoading |
 | StartSelect \[Should] | Bấm Play (khi đã làm StartSelect) | Chọn wave khởi đầu \[Should], nạp buff, xác nhận | Xác nhận hoặc Back |
-| RunLoading | Bấm Play (MVP), xác nhận StartSelect \[Should], hoặc Chơi lại ở RunEnd | Không (màn hình chờ) | Khởi tạo xong |
+| RunLoading | Bấm Play (MVP), xác nhận StartSelect \[Should], hoặc Chơi lại ở RunEnd | Không (màn hình chờ; chỉ hiện khi Chơi lại ở RunEnd hoặc khi nạp nền chưa xong lúc bấm Play) | Khởi tạo xong |
 | Run | Sau RunLoading | Theo state của wave (mục 3.3) | Điều kiện kết thúc (mục 3.2.4) |
 | RunEnd | Run kết thúc | Xem tổng kết (thua ở SCR-11 hoặc sống sót ở SCR-21, END-10), chọn bước kế | Chọn nút |
 | MetaShop | Từ MainMenu hoặc RunEnd | Mua, xem chi tiết | Back |
@@ -1625,10 +1625,10 @@ Toàn bộ mục 3.10.2 là \[Should] từ v1.4, gồm cả mục shop BUFF_CHAR
 | **ID** | **Luật** |
 | --- | --- |
 | SHP-05 | Mua là giao dịch nguyên tử: kiểm tra số dư, trừ, tăng cấp, ghi save. Ghi save lỗi thì hoàn tác và báo lỗi |
-| SHP-06 | Không đủ danh vọng: nút Mua xám, dòng giá ngay trên nút ghi số danh vọng còn thiếu bằng màu cảnh báo (kèm tooltip trên nút). Tối đa cấp: "MAX" |
+| SHP-06 | Không đủ danh vọng: nút Mua vẫn bấm được; bấm thì hộp xác nhận ghi giá, bấm Mua thì báo "Mua thất bại" kèm số danh vọng còn thiếu, không trừ danh vọng. Tối đa cấp: "MAX" |
 | SHP-07 | Khóa nút khi đang xử lý, chỉ nhận một lần bấm |
 | SHP-08 | Mua tuần tự, không nhảy cấp |
-| SHP-09 | Hiển thị tác dụng hiện tại, cấp kế, chi phí, số dư sau khi mua. Danh sách cuộn để truy cập mọi mục khi chiều cao thiếu. |
+| SHP-09 | Hiển thị tác dụng hiện tại, cấp kế và chi phí; số dư hiện tại nằm trên biển treo của quầy. Danh sách cuộn để truy cập mọi mục khi chiều cao thiếu. |
 | SHP-10 | Không hoàn tiền hay reset ở MVP (reset hoàn 80% là \[Could]) |
 | SHP-11 | Mục \[Should] chưa làm thì **ẩn** khỏi shop (MVP chỉ hiện 5 mục) |
 | SHP-12 | Dùng được từ MainMenu và RunEnd. Số dư cập nhật sau khi RunEnd áp prestige_gain |
@@ -1781,7 +1781,7 @@ Mục đích: thêm yếu tố online cho game. Tài khoản chỉ là lớp b�
 | ACCT-04 | **Dữ liệu đồng bộ:** profile, meta (levels, unlocks, buff_stock), flags (gồm tutorial_done, nên tutorial chỉ chạy một lần theo tài khoản dù đổi máy). **Không đồng bộ:** run_flag, settings.cfg, mọi trạng thái trong run, auth.cfg. endlesswar_save.json thêm ba trường ngoài `data` (mục 3.12.1): revision, updated_at, device_id | MVP |
 | ACCT-05 | **Thời điểm đồng bộ:** khi đăng nhập (kéo và so sánh), ở RunEnd, sau mỗi lần mua ở shop. Không đồng bộ trong suốt run, kể cả PREP và SUMMARY, để run đang chơi giữ nguyên profile và meta lúc bắt đầu (TUT-17); yêu cầu đồng bộ trong run được gửi khi run kết thúc (SAV-04). SUMMARY mỗi wave chỉ ghi cục bộ. Ghi cloud chạy bất đồng bộ, luôn ghi cục bộ trước, không chặn UI và không làm ghi save vượt ACP-06 | MVP |
 | ACCT-06 | **Xung đột (MVP rút gọn).** Cùng device_id thì bản có revision cao hơn thắng. Khác device_id và revision lệch nhau: lấy bản có revision cao hơn, hiện thông báo "Đã dùng dữ liệu từ máy khác" và giữ bản kia ở save.conflict.bak. \[Should] Hộp thoại cho người chơi chọn bản giữ lại, hiển thị prestige_balance, max_wave_cleared, total_runs của mỗi bên. **Không tự gộp** danh vọng | MVP / SHOULD |
-| ACCT-07 | **Mất mạng (MVP rút gọn).** Chơi tiếp bình thường. Yêu cầu gửi lỗi thì thử lại ở lần RunEnd hoặc mua shop kế tiếp (gửi bản mới nhất). Timeout sync_timeout 10 s. MainMenu hiện biểu tượng kèm chữ trạng thái: GUEST, SYNCED, SYNCING, OFFLINE, ERROR. Lỗi mạng không bao giờ chặn RunEnd hay mua shop. \[Should] Hàng đợi nền gộp bản mới nhất (như SAV-03) và trạng thái CONFLICT | MVP / SHOULD |
+| ACCT-07 | **Mất mạng (MVP rút gọn).** Chơi tiếp bình thường. Yêu cầu gửi lỗi thì thử lại ở lần RunEnd hoặc mua shop kế tiếp (gửi bản mới nhất). Timeout sync_timeout 10 s. Tab Tài khoản của Settings hiện biểu tượng kèm chữ trạng thái: GUEST, SYNCED, SYNCING, OFFLINE, ERROR. Lỗi mạng không bao giờ chặn RunEnd hay mua shop. \[Should] Hàng đợi nền gộp bản mới nhất (như SAV-03) và trạng thái CONFLICT | MVP / SHOULD |
 | ACCT-08 | **Đăng nhập lần đầu.** Máy đã có profile cục bộ và tài khoản chưa có dữ liệu: hỏi "Tải profile cục bộ lên tài khoản". Cả hai bên đều có dữ liệu: theo ACCT-06 | MVP |
 | ACCT-09 | **Bảo mật.** Chỉ dùng HTTPS, kiểm tra phản hồi, không ghi token vào log (NAV-14, xuất log lỗi). Phân quyền theo hàng ở phía máy chủ: mỗi tài khoản chỉ đọc và ghi dữ liệu của mình. Máy chủ từ chối giá trị vô lý như SAV-19. Chống gian lận chỉ ở mức LBD-06 | MVP |
 | ACCT-10 | **Phân công.** Phía máy chủ (bảng dữ liệu, xác thực, phân quyền, API) do vai Player & Combat đảm nhiệm: xác thực và bảng dữ liệu ở Tuần 6, API đồng bộ và bảng xếp hạng ở Tuần 10, ổn định và tài liệu API ở Tuần 11. Phía client (SaveRepository, màn Login, SyncService, màn Leaderboard) do vai UI/UX & Meta | MVP |
@@ -1859,10 +1859,10 @@ Hazard Trial là phòng thử thách tùy chọn trong PREP. Người chơi đá
 | **ID** | **Màn hình** | **Nội dung** | **Đi tới** |
 | --- | --- | --- | --- |
 | SCR-01 | Boot / Splash | Logo, thanh tải, kiểm tra save | MainMenu |
-| SCR-02 | MainMenu | Play, Meta Shop, Settings, Quit. Số dư danh vọng và kỷ lục. Nút Đăng nhập hoặc tên tài khoản, nút Bảng xếp hạng, biểu tượng trạng thái đồng bộ (ACCT-07) | RunLoading (MVP), StartSelect \[Should], MetaShop, Settings, Login (SCR-18), Leaderboard (SCR-19) |
+| SCR-02 | MainMenu | Play, Meta Shop, Settings, Quit. Số dư danh vọng và kỷ lục. Nút Đăng nhập hoặc tên tài khoản, nút Bảng xếp hạng. Trạng thái đồng bộ nằm ở tab Tài khoản (ACCT-07) | Run (nạp nền, xem mục 3.2), RunLoading, StartSelect \[Should], MetaShop, Settings, Login (SCR-18), Leaderboard (SCR-19) |
 | SCR-03 | StartSelect \[Should] | Thẻ mốc, nạp buff | RunLoading, Back |
 | SCR-04 | MetaShop | 4 mục MVP (thêm mục Should khi đã làm), số dư, chi tiết | Back |
-| SCR-05 | Settings | 4 tab MVP (Âm thanh, Đồ họa, Tiếp cận, Tài khoản), thêm tab Điều khiển chỉ đọc, Dữ liệu và Gameplay \[Should] (mục 4.6) | Back |
+| SCR-05 | Settings | 5 tab MVP (Âm thanh, Đồ họa, Điều khiển chỉ đọc, Tiếp cận, Tài khoản), thêm tab Dữ liệu và Gameplay \[Should] (mục 4.6) | Back |
 | SCR-06 | RunLoading | Thanh tải, mẹo chơi | Run |
 | SCR-07 | HUD trong Run | Mục 4.1.3 | Pause, RunEnd |
 | SCR-08 | PauseMenu | Resume, Settings, Abandon, Quit | Run, Settings, RunEnd |
@@ -2012,7 +2012,7 @@ Nút Nâng cấp dùng nền xanh bạc hà với mũi tên lên. Nút Bán có 
 | INP-02 | Ưu tiên khi nhiều phím cùng frame: **Dodge > Skill > Attack > Mode switch > Hồi máu (E)**; nhiều skill cùng frame thì ô số nhỏ trước. Pause và HUD xử lý độc lập |
 | INP-03 | **Esc theo chuỗi:** (1) đóng hộp thoại, (2) đóng panel đang xem (từ bảng kiếm quay về bảng Chỉ huy, lần Esc kế tiếp đóng bảng Chỉ huy), (3) hủy chế độ đặt hoặc bỏ chọn, (4) mở Pause. Mỗi lần bấm một bước |
 | INP-04 | Vô hiệu ui_focus_next, ui_focus_prev trong Run. Space trong gameplay không kích hoạt nút UI còn focus: **giải phóng focus** sau mỗi lần bấm nút UI |
-| INP-05 | **\[Should] Rebind:** không trùng phím trong cùng ngữ cảnh: hộp thoại "Đã dùng cho \[Hành động], hoán đổi?". Không gán Esc và F1. Có "Khôi phục mặc định". **MVP:** phím cố định theo InputMap, bảng phím chỉ đọc (tab Điều khiển) là \[Should] |
+| INP-05 | **\[Should] Rebind:** không trùng phím trong cùng ngữ cảnh: hộp thoại "Đã dùng cho \[Hành động], hoán đổi?". Không gán Esc và F1. Có "Khôi phục mặc định". **MVP:** phím cố định theo InputMap, bảng phím chỉ đọc ở tab Điều khiển (nút đổi phím chưa làm) |
 | INP-06 | Tua tốc độ **không có phím tắt**. Phím số 1-3 là skill chủ động (SKL-05) |
 | INP-07 | Đổi ngữ cảnh (đổi chế độ, mở panel, Pause): xóa toàn bộ input đang giữ |
 | INP-08 | Mất focus cửa sổ: nhả phím ảo, tự Pause nếu bật. Lấy lại focus không tự tiếp tục |
@@ -3208,6 +3208,7 @@ Các dòng 1 đến 53 là lịch sử đến v1.7, giữ nguyên để truy v�
 | 96 | 24/11/2026. Cân bằng XP lần 1 theo bot (balance/BALANCE_LOG.md): xp_commander_pct 1.0 lên 1.25, xp_tower_only_pct 0.5 xuống 0.4 (bảng XP mục 3.5.11, XP-06, CMD-10, FRT-03, mục 6.3, test F1, Phụ lục C mục 15). Hai giá trị nằm trong GameConfig, không sinh từ balance.xlsx. |
 | 97 | 25/11/2026. Camera góc thứ ba ở hành lang: F5 bật tắt ở Frontline và Commander (mục 2.2, 3.1, 3.2.3, MSE-01, MSE-10, mục 4.2.3, bảng phím, CAM-09, CAM-12, CAM-17, CAM-20, INP-01, Phụ lục C mục 71). Hazard Trial không đổi. Cập nhật 26/11: góc nhìn thứ ba chỉ khóa hướng ngắm, mặt chỉ huy theo hướng di chuyển (3.5.3, CAM-17, CAM-20). |
 | 98 | 29/11/2026. Slot WALL tăng từ 3 lên 4 (W1-W4), tổng công trình tối đa từ 6 lên 7 (mục 2.2, 2.7, 3.2.2, 3.6.2, SLOT-02, 7.1, Phụ lục C mục 22). Map arena mới có 4 ô vuông trên thành cho slot WALL. W2 vẫn là starter_cannon_slot. Số liệu cân bằng theo 6 công trình cần chạy lại với 7 |
+| 99 | 29/11/2026. Giao diện quán rượu và quầy hàng (PR 271): Play cho chỉ huy ra cửa rồi vào thẳng Run, Run nạp nền nên bỏ màn chờ RunLoading khi đi từ MainMenu (mục 3.2, SCR-02); trạng thái đồng bộ chuyển từ MainMenu sang tab Tài khoản (ACCT-07); nút Mua vẫn bấm được khi thiếu danh vọng và báo số còn thiếu trong hộp kết quả, bỏ dòng số dư sau khi mua (SHP-06, SHP-09); tab Điều khiển chỉ đọc vào MVP (SCR-05, INP-05) |
 
 ## Phụ lục E. Mã đã bỏ ở v2.0
 

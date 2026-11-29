@@ -22,11 +22,12 @@ run_end.main_menu,Về menu chính
 run_end.type.fortress_destroyed,Fortress bị phá hủy
 run_end.type.commander_died,Chỉ huy đã ngã xuống
 run_end.type.abandoned,Đã bỏ cuộc
-settings.tab.gameplay,Gameplay
+settings.tab.gameplay,Điều khiển
 settings.tab.audio,Âm thanh
 settings.tab.graphics,Đồ họa
-settings.tab.accessibility,Tiếp cận
+settings.tab.accessibility,Trợ năng
 menu.title,Chiến Tuyến Vô Tận
+menu.build_version,Bản phát triển (v{version})
 menu.prestige,Danh vọng: {value}
 menu.record,Kỷ lục: đợt {wave}
 menu.record_none,Kỷ lục: chưa có
@@ -148,7 +149,7 @@ settings.acc.shake,Rung màn hình
 settings.acc.shake_normal,Bình thường
 settings.acc.shake_half,Giảm 50%
 settings.acc.shake_off,Tắt
-settings.acc.reduce_flash,Giảm nhấp nháy
+settings.acc.reduce_flash,Giảm hiệu ứng
 settings.audio.master,Âm lượng chung
 settings.audio.music,Nhạc nền
 settings.audio.sfx,Hiệu ứng
@@ -417,7 +418,7 @@ sync.tip.offline,"Không kết nối được, tiến trình vẫn lưu trên m�
 sync.tip.error,"Đồng bộ lỗi, sẽ thử lại ở lần kết thúc run hoặc mua kế tiếp"
 account.title,Tài khoản
 account.guest,Khách
-account.sync,Đồng bộ
+account.sync,Tình trạng
 account.sync_now,Đồng bộ ngay
 account.offline,"Tính năng trực tuyến đang tắt, game vẫn chơi bình thường."
 run_end.result.defeat,Thất bại ở đợt quái thứ {wave}
@@ -485,7 +486,7 @@ settings.gfx.shadows,Chất lượng bóng:
 settings.gfx.shadow_off,Tắt
 settings.gfx.shadow_low,Thấp
 settings.gfx.shadow_high,Cao
-settings.gfx.particles,Giới hạn hạt:
+settings.gfx.particles,Mật độ hạt:
 settings.gfx.particles_value,{value} hạt
 settings.gfx.see_through,Kiểu xuyên thấu:
 settings.gfx.see_through_dither,Làm mờ vật che
@@ -628,6 +629,9 @@ credits.item.ai_models,"Fox Commander, Skeletal Centipede, Trạm hồi lực, C
 credits.by.team_ai,"Nhóm phát triển, dựng bằng Tripo 3D và Hyper3D"
 credits.by.team,Nhóm phát triển
 credits.thanks,Cảm ơn bạn đã chơi!
+loading.failed.title,Chưa thể vào trận
+loading.failed.body,Không tải được màn chơi. Hãy bấm Chơi để thử lại.
+shop.price,{cost} danh vọng
 update_log.section.new,New Feature
 update_log.section.qol,QoL
 update_log.section.bug,Bugs Fix
@@ -678,3 +682,44 @@ update_log.newer,Bản mới hơn
 update_log.button,UPDATE V{version}
 arena.preview.move,WASD · Di chuyển
 arena.preview.return_center,Quay lại sân giữa
+update_log.notice.wanted,Truy nã
+update_log.notice.patrol,Lịch tuần tra
+update_log.unread,{count} mục chưa đọc
+update_log.more,Xem chi tiết
+update_log.less,Thu gọn
+update_log.paper.new,Nội dung mới trong phiên bản
+update_log.paper.qol,Cải tiến thao tác khi chơi
+update_log.paper.bug,Các lỗi đã được sửa
+update_log.paper.gfx,Thay đổi hình ảnh và hiệu ứng
+update_log.paper.empty,Không có cập nhật
+shop.confirm.title,Xác nhận mua {name}?
+shop.confirm.body,Giá của mặt hàng: {price}
+shop.changed,Mặt hàng đã thay đổi. Vui lòng chọn lại.
+shop.result.ok,Mua thành công
+shop.result.fail,Mua thất bại
+shop.close_stall,Đóng gian hàng
+shop.coming_soon,Sắp ra mắt
+controls.group.play,Lối chơi
+controls.group.camera,Camera
+controls.group.character,Nhân vật
+controls.group.build,Công trình
+controls.group.other,Khác
+controls.hazard_enter,Vào thử thách tại cổng
+controls.camera_view,Đổi góc nhìn
+controls.camera_recenter,Đưa camera về tâm
+controls.move,Di chuyển
+controls.attack,Tấn công thường
+controls.dodge,Lướt né
+controls.battle_cry,Khiêu khích
+controls.skill_1,Kỹ năng 1
+controls.skill_2,Kỹ năng 2
+controls.skill_3,Kỹ năng 3
+controls.character_status,Bảng nhân vật
+controls.mode_switch,Đổi chế độ chỉ huy
+controls.heal_channel,Hồi máu tại trạm (giữ)
+controls.build_toggle,Mở bảng xây trụ
+controls.emergency_repair,Sửa thành khẩn cấp
+controls.show_ranges,Hiện tầm hoạt động (giữ)
+controls.pause,Tạm dừng
+controls.toggle_hud,Ẩn / hiện HUD
+controls.rebind_wip,Đổi phím: đang làm

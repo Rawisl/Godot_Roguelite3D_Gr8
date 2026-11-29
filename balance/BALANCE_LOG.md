@@ -82,3 +82,57 @@ một bên dọn hết tower, bên kia có Arrow cấp 1 và Cannon cấp 3. Bot
 
 Cả hai bố cục đều hạ boss 0/3, nên chưa có thời gian hạ boss để so và F14 chưa đạt trong ca bot này.
 Chưa xác nhận F13 trong run thường hoặc đường đi tới victory wave. Giữ số cân bằng hiện tại để đối chiếu với playtest có người chơi.
+
+## 2026-11-29: lần 2, chỉ số quân và boss (Kiệt)
+
+### Mục tiêu
+- Bulwark ở wave 5 hạ được bởi người chơi chủ động với chỉ huy cấp 4 và hai trụ có sẵn, trước khi Cuồng nộ.
+- Chỉ huy đầy máu sống qua trọn chuỗi Stomp x3 của Bulwark kể cả khi Cuồng nộ (TODO trong `common/boss_data.gd`).
+- Sát thương quân tăng chậm hơn máu chỉ huy, vì từ lần cân bằng ngày 28/11 máu chỉ huy tăng theo cấp (100 ở cấp 0, 500 ở cấp 30).
+- Đòn chém và đâm của Bulwark có wind-up đọc được theo BOSS-07.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| `hp_mult_linear` / `hp_mult_quadratic` | `data/config/scale_config.tres` | 0.10 / 0.004 | 0.08 / 0.003 |
+| `dmg_mult_linear` / `dmg_mult_quadratic` | `data/config/scale_config.tres` | 0.06 / 0.002 | 0.045 / 0.0015 |
+| `hp_mult`, `dmg_mult` wave 1-30 | `balance.xlsx` sheet `waves` | theo công thức cũ | theo công thức mới (khớp ScaleConfig ở wave 30) |
+| `armor_hp` / `core_hp` | `data/bosses/bulwark_boss.tres` | 1200 / 900 | 900 / 700 |
+| `stomp_damage` | `data/bosses/bulwark_boss.tres` | 45 | 30 |
+| `normal_attack_damage` | `data/bosses/bulwark_boss.tres` | 18 | 14 |
+| `combo_slash_damage` / `combo_stab_damage` | `data/bosses/bulwark_boss.tres` | 15 / 20 | 12 / 16 |
+| Grunt / Archer `base_damage` | sheet `enemies` | 6 / 8 | 5 / 6 |
+| Brute `base_hp` / `base_damage` / `impact_damage` | sheet `enemies` | 250 / 25 / 25 | 200 / 18 / 15 |
+| Knight `base_hp` / `base_damage` | sheet `enemies` | 300 / 18 | 260 / 14 |
+| Sniper / Assassin `base_damage` | sheet `enemies` | 14 / 12 | 11 / 9 |
+| Suicide Squad / Captain `explode_damage` | sheet `enemies` | 60 / 80 | 40 / 50 |
+| Bulwark trong sheet `enemies` (dùng cho XP) | sheet `enemies` | 2100 / 45 | 1600 / 30 |
+
+Hệ số theo wave sau khi đổi: wave 5 ×1.37 máu / ×1.20 sát thương (cũ ×1.46 / ×1.27), wave 10 ×1.96 / ×1.53
+(cũ ×2.22 / ×1.70), wave 30 ×5.84 / ×3.57 (cũ ×7.26 / ×4.42).
+
+Stomp x3 cả chuỗi bằng 1.75 lần Stomp. Ở wave 15 (lần xuất hiện thứ hai, mở Stomp x3) chuỗi gây khoảng 102, khi Cuồng nộ khoảng 153;
+chỉ huy cấp 11 có khoảng 180 HP nên sống được. Chưa đổi hệ số chuỗi nên chưa xóa TODO trong `boss_data.gd`.
+
+Skeletal Centipede chỉ đổi theo đường cong wave, chưa sửa số riêng.
+
+### Telegraph đòn chém và đâm
+Trước đây chỉ Stomp và đòn đập trong Combo có vòng đỏ dưới đất; nhát chém (đánh thường và Combo) và nhát đâm chỉ có
+animation. Thêm signal `EventBus.melee_telegraph_started` và hai hình mới trong `telegraph_ring.gdshader`: quạt 120°
+tầm 3.2 m cho nhát chém, hộp 1.2 × 3.8 m cho nhát đâm, đúng hitbox, đầy dần tới khung chạm (0.55 s và 0.75 s ở pha 1,
+nhanh hơn ở pha 2 và Cuồng nộ như animation).
+
+### Số liệu
+Bot Frontline, gold thật, seed 11/22/33, tối đa 12 wave ở x3. Trước khi đo phải chạy `--headless --import`: thiếu import
+asset `ui/icons/wood/*.svg` sau khi pull làm `skill_bar.gd`, `camera_rig.gd` và `skill_fx_manager.gd` không nạp được và bot
+không dùng skill nào.
+
+| Seed | Trước | Sau |
+| --- | --- | --- |
+| 11 | Fortress sập ở wave 5, chỉ huy còn tối thiểu 35/145 | Fortress sập ở wave 5, chỉ huy còn tối thiểu 70/145, tower gây 1855 (cũ 1234) |
+| 22 | Chỉ huy chết ở wave 5 | Qua wave 5, chỉ huy chết ở wave 10 (Skeletal Centipede) |
+| 33 | Chỉ huy chết ở wave 5 | Fortress sập ở wave 5, chỉ huy còn tối thiểu 55/135 |
+
+Qua wave 5: 0/3 trước, 1/3 sau. Không còn seed nào chỉ huy chết ở wave 5. Ở hai seed còn thua, bot rút về Commander mode khi
+dưới nửa máu và không quay lại tới PREP sau, nên Bulwark đập Fortress một mình; bot cũng không Dodge, nên telegraph mới
+không giúp gì cho bot. Cần playtest có người chơi để xem Bulwark wave 5 và Skeletal Centipede wave 10 đã vừa sức chưa.

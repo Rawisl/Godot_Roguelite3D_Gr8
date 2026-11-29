@@ -3,20 +3,32 @@ extends MarginContainer
 
 const SETTINGS_SCENE := preload("res://ui/screens/settings.tscn")
 const DIALOG_SCENE := preload("res://ui/screens/confirm_dialog.tscn")
+const BOARD_ART := preload("res://ui/screens/pause_board_art.gd")
 
+const ROLL_SPEED := 7.0
+const RELEASE_TIME := 0.52
+const CHAIN_SLACK := 48.0
+const GRAVITY := 2200.0
+const CATCH_DELAYS := [0.0, 0.12, 0.21, 0.08]
+const SETTLE_TIME := BOARD_ART.SWAY_DURATION
+
+var _swing_time := SETTLE_TIME
+var _rest_positions := PackedVector2Array()
+var _catch_times := PackedFloat32Array()
+var _rest_angles := PackedFloat32Array()
 var _settings_overlay: Control
 ## The run when the menu opened; empty outside a run (F6 on this scene).
 var _snapshot: Dictionary = {}
 
-@onready var _title: Label = %Title
-@onready var _run_info: Label = %RunInfo
+@onready var _board: Control = %Board
 @onready var _resume: Button = %Resume
 @onready var _settings: Button = %Settings
 @onready var _abandon: Button = %Abandon
 @onready var _quit: Button = %Quit
 
 func _ready() -> void:
-	_title.text = tr(&"menu.paused")
+	_board.draw.connect(func() -> void: BOARD_ART.draw_noticeboard(_board, _swing_time, _quit.position.y + _quit.pivot_offset.y - 3.0))
+	resized.connect(_board.queue_redraw)
 	_resume.text = tr(&"menu.resume")
 	_settings.text = tr(&"menu.settings")
 	_abandon.text = tr(&"menu.abandon")
@@ -25,14 +37,67 @@ func _ready() -> void:
 	_settings.pressed.connect(_open_settings)
 	_abandon.pressed.connect(_confirm_end.bind(&"dialog.abandon.title", "dialog.abandon", GameState.abandon_run))
 	_quit.pressed.connect(_confirm_end.bind(&"dialog.quit_run.title", "dialog.quit_run", GameState.quit_from_run))
-	show_run_info(GameState.run_snapshot())
-	for button: Button in [_resume, _settings, _abandon, _quit]:
+	set_run_snapshot(GameState.run_snapshot())
+	var rows: Array[Button] = [_resume, _settings, _abandon, _quit]
+	for button in rows:
 		# Hovering moves keyboard focus too, so only one button is ever highlighted.
 		button.mouse_entered.connect(button.grab_focus)
-	# Quit hangs off the board's corner, so the geometric guess would skip it.
-	_abandon.focus_neighbor_bottom = _abandon.get_path_to(_quit)
-	_quit.focus_neighbor_top = _quit.get_path_to(_abandon)
+	for i in range(rows.size() - 1):
+		rows[i].focus_neighbor_bottom = rows[i].get_path_to(rows[i + 1])
+		rows[i + 1].focus_neighbor_top = rows[i + 1].get_path_to(rows[i])
 	_resume.grab_focus()
+	_drop_board()
+
+func _drop_board() -> void:
+	var rest_top := _board.offset_top
+	var travel := get_viewport_rect().size.y * 0.5 + _board.size.y
+	for plank: Button in _board.get_children():
+		_rest_positions.append(plank.position)
+		_rest_angles.append(plank.rotation)
+	var caught_at := RELEASE_TIME
+	var link_fall := sqrt(2.0 * CHAIN_SLACK / GRAVITY)
+	for i in _rest_positions.size():
+		if i > 0:
+			caught_at += float(CATCH_DELAYS[i]) + link_fall
+		_catch_times.append(caught_at)
+	_set_swing(0.0, rest_top, travel)
+	var motion := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_ignore_time_scale(true)
+	motion.tween_method(_set_swing.bind(rest_top, travel), 0.0, SETTLE_TIME, SETTLE_TIME)
+	motion.parallel().tween_callback(AudioManager.play.bind(&"sign_chain"))
+	for caught_at_time in _catch_times:
+		motion.parallel().tween_callback(AudioManager.play.bind(&"plank_impact")).set_delay(caught_at_time)
+
+func _set_swing(time: float, rest_top: float, travel: float) -> void:
+	_swing_time = time
+	var fall := minf(time / RELEASE_TIME, 1.0)
+	var fade := 1.0 - smoothstep(1.9, SETTLE_TIME, time)
+	var top := rest_top - travel * (1.0 - fall * fall)
+	_board.position.y += top - _board.offset_top
+	var slack_offset := 0.0
+	var ceiling := -_board.global_position.y
+	for i in _rest_positions.size():
+		var plank = _board.get_child(i)
+		if i > 0:
+			# Uncaught planks share each released length of chain and pause together.
+			var falling := maxf(time - _catch_times[i - 1] - float(CATCH_DELAYS[i]), 0.0)
+			slack_offset -= maxf(CHAIN_SLACK - 0.5 * GRAVITY * falling * falling, 0.0)
+		var caught := maxf(time - _catch_times[i], 0.0)
+		var rebound := 5.0 * sin(caught * 20.0) * exp(-caught * 8.0) * fade
+		var dy := slack_offset + rebound
+		var center_y: float = _rest_positions[i].y + plank.pivot_offset.y + dy
+		var drift := BOARD_ART.chain_offset(center_y, ceiling, time)
+		plank.position = _rest_positions[i] + Vector2(drift, dy)
+		# Each board rolls about its horizontal mounting axis as the tension reaches it.
+		var phase := maxf(time - _catch_times[i] + 0.23, 0.0)
+		var pitch := 3.65 * sin(phase * ROLL_SPEED) * exp(-phase * 1.45) * fade
+		var face := cos(pitch)
+		plank.scale.y = maxf(absf(face), 0.065)
+		plank.back_facing = face < 0.0
+		# The first half-cycle ends when this plank returns face-on.
+		plank.show_caption = i == 0 or phase * ROLL_SPEED >= PI
+		plank.rotation = _rest_angles[i] + 0.07 * sin(phase * 8.0) * exp(-phase * 1.8) * fade
+		plank.queue_redraw()
+	_board.queue_redraw()
 
 ## Esc closes Settings first, then resumes. Settings closes through its own Back, so a window
 ## change not kept goes back and settings.cfg is written, the same as pressing Back.
@@ -55,13 +120,8 @@ func _open_settings() -> void:
 	_settings_overlay.closed.connect(_on_settings_closed)
 	get_parent().add_child(_settings_overlay)
 
-## Wave and fight time of the run under the title, hidden outside a run.
-func show_run_info(snapshot: Dictionary) -> void:
+func set_run_snapshot(snapshot: Dictionary) -> void:
 	_snapshot = snapshot
-	_run_info.visible = not snapshot.is_empty()
-	if _run_info.visible:
-		_run_info.text = UiFormat.tr_fmt(&"menu.paused_info", {"wave": int(snapshot.get("wave_index", 0)),
-			"time": UiFormat.time_mmss(float(snapshot.get("run_elapsed", 0.0)))})
 
 ## Ending the run says what it gives: the wave, defeat or survived, and the prestige.
 func _confirm_end(title_key: StringName, body_prefix: String, on_confirm: Callable) -> void:

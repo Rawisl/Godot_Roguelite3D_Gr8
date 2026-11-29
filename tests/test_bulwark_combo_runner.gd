@@ -103,7 +103,7 @@ func test_slash_hitbox() -> void:
 	front.global_position = Vector3(0.0, 0.0, 2.0)
 	bulwark.combo_step = Bulwark.ComboStep.SLASH
 	bulwark._strike_combo_step(Bulwark.ComboStep.SLASH)
-	assert_true(front.damage_taken == 15, "Combo slash deals 15 SLASH at wave 1")
+	assert_true(front.damage_taken == 12, "Combo slash deals 12 SLASH at wave 1")
 	assert_true(front.last_type == Enums.DamageType.SLASH, "Slash damage type is SLASH")
 	assert_true(front.knockback_taken == 0.0, "Slash has no knockback")
 	front.free()
@@ -123,13 +123,13 @@ func test_stab_hitbox() -> void:
 
 	cmd.global_position = Vector3(0.0, 0.0, 3.0)
 	bulwark._strike_combo_step(Bulwark.ComboStep.STAB)
-	assert_true(cmd.damage_taken == 20, "Stab deals 20 SLASH at wave 1")
+	assert_true(cmd.damage_taken == 16, "Stab deals 16 SLASH at wave 1")
 	assert_true(is_equal_approx(cmd.knockback_taken, 1.5), "Stab knocks the commander back 1.5")
 
 	bulwark.wave_dmg_mult = 2.0
 	cmd.damage_taken = 0
 	bulwark._strike_combo_step(Bulwark.ComboStep.STAB)
-	assert_true(cmd.damage_taken == 40, "Stab damage scales with the wave damage multiplier")
+	assert_true(cmd.damage_taken == 32, "Stab damage scales with the wave damage multiplier")
 	cmd.free()
 	bulwark.free()
 
@@ -145,7 +145,7 @@ func test_dodge_and_deploy() -> void:
 	cmd.is_dodging = false
 	cmd.is_deploying = true
 	bulwark._strike_combo_step(Bulwark.ComboStep.STAB)
-	assert_true(cmd.damage_taken == 20 and cmd.knockback_taken == 0.0, "Deploying commander takes the stab but no knockback")
+	assert_true(cmd.damage_taken == 16 and cmd.knockback_taken == 0.0, "Deploying commander takes the stab but no knockback")
 	cmd.free()
 	bulwark.free()
 
@@ -171,11 +171,11 @@ func test_full_combo_timeline() -> void:
 	_run_process(bulwark, 0.4)
 	assert_true(cmd.damage_taken == 0, "No damage before the slash lands")
 	_run_process(bulwark, 0.25)
-	assert_true(cmd.damage_taken == 15, "Slash lands at its hit time")
+	assert_true(cmd.damage_taken == 12, "Slash lands at its hit time")
 	_run_process(bulwark, 1.57 - 0.65 + 0.85)
-	assert_true(cmd.damage_taken == 35, "Stab lands during the second step")
+	assert_true(cmd.damage_taken == 28, "Stab lands during the second step")
 	_run_process(bulwark, 3.0)
-	assert_true(cmd.damage_taken == 69, "Slam lands for 75% of the stomp (34)")
+	assert_true(cmd.damage_taken == 51, "Slam lands for 75% of the stomp (23)")
 	_run_process(bulwark, 1.0)
 	assert_true(steps == [&"SLASH_1H", &"STAB_1H", &"2H_GROUND_SLAM"], "Steps run in order: slash, stab, slam")
 	assert_true(hit_steps == [&"SLASH_1H", &"STAB_1H", &"2H_GROUND_SLAM"], "Each step hits the commander exactly once")
@@ -395,7 +395,7 @@ func test_ai_hands_back_to_attack_state() -> void:
 	assert_true(bulwark.combo_step != Bulwark.ComboStep.NONE, "ATTACK state keeps the normal attack running")
 	assert_true(bulwark.velocity.x == 0.0 and bulwark.velocity.z == 0.0, "Boss stands still during the attack")
 	_run_process(bulwark, 0.6)
-	assert_true(cmd.damage_taken == 18, "Normal attack deals 18")
+	assert_true(cmd.damage_taken == 14, "Normal attack deals 14")
 	_run_process(bulwark, 1.57 - 0.6 + 0.05)
 	assert_true(bulwark.combo_step == Bulwark.ComboStep.NONE, "Normal attack is a single slash")
 	assert_true(bulwark.current_state == Enums.EnemyState.ATTACK, "Boss is still in ATTACK")
@@ -510,7 +510,7 @@ func test_triple_stomp_hits() -> void:
 	assert_true(hit_times.size() == 3 and absf(hit_times[0] - 0.97) < 0.03
 			and absf(hit_times[1] - (step_len + 0.97)) < 0.03, "Each stomp hits 0.97 s into its own clip")
 	assert_true(hits == [&"TRIPLE_STOMP_2", &"TRIPLE_STOMP_3"], "Commander 4 m from the impact point dodges the first ring, eats the bigger two")
-	assert_true(cmd.damage_taken == 57, "Second and third stomp deal 50% and 75% of 45 (23 + 34)")
+	assert_true(cmd.damage_taken == 38, "Second and third stomp deal 50% and 75% of 30 (15 + 23)")
 	cmd.free()
 	bulwark.free()
 
@@ -630,7 +630,7 @@ func test_stomp_lands_in_front() -> void:
 	at_boss.free()
 	var at_mace := _make_commander(center + Vector3(2.0, 0.0, 0.0))
 	bulwark.execute_stomp()
-	assert_true(at_mace.damage_taken == 45, "Standing 2 m from the impact point is hit")
+	assert_true(at_mace.damage_taken == 30, "Standing 2 m from the impact point is hit")
 
 	# The ring is fixed when it appears: turning the boss mid wind-up does not move the hit.
 	at_mace.damage_taken = 0

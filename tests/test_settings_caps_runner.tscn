@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://cc0jh830jyahh"]
+
+[ext_resource type="Script" uid="uid://ci5acddxfc8rd" path="res://tests/test_settings_caps_runner.gd" id="1_test"]
+
+[node name="TestSettingsCaps" type="Node"]
+script = ExtResource("1_test")
