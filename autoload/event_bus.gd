@@ -37,7 +37,7 @@ signal stuck_event_logged(tier: int, enemy_type: StringName, position: Vector3, 
 #-----------------------Commander-----------------------#
 signal commander_died
 signal commander_hp_changed(hp: int, max_hp: int)
-signal heal_state_changed(state: StringName, source_slot: StringName, hold_progress: float)  # IDLE | HOLD | HEALING | CANCELLED | DEPLETED, progress 0..1 and sent at most 10 times a second while holding
+signal heal_state_changed(state: StringName, source_slot: StringName, hold_progress: float)  # IDLE | HOLD | HEALING | CANCELLED | DEPLETED | DESTROYED, progress 0..1 and sent at most 10 times a second while holding
 ## HealStatusReporter -> heal HUD: state and first block reason (empty when ready),
 ## hold_progress 0..1, hold_remaining in game seconds (full duration while idle, zero while healing),
 ## heal_rate in HP/game second, alive_stations with stock and total_stations including rubble.
@@ -99,6 +99,10 @@ signal boss_hp_changed(armor_hp: int, core_hp: int, phase: StringName)
 signal boss_phase_changed(phase: StringName)  # ARMORED | TRANSITION | EXPOSED
 signal boss_enraged  # once per boss wave, when boss_timer reaches 0 with the boss still alive
 signal telegraph_started(kind: StringName, position: Vector3, radius: float, duration: float)
+## Wind-up of a boss melee swing: a sector of arc_deg (width 0) or a box width wide,
+## reach long, laid from origin along forward, filling until the hit in duration game seconds.
+signal melee_telegraph_started(kind: StringName, origin: Vector3, forward: Vector3, reach: float,
+		arc_deg: float, width: float, duration: float)
 ## The telegraph of this kind started at this position ends with no hit (a lit Suicide Squad killed
 ## or culled, a Captain freed before its blast): its ring should go away (FBK-06).
 signal telegraph_cancelled(kind: StringName, position: Vector3)
@@ -125,10 +129,10 @@ signal settings_changed(key: StringName, value: Variant)
 #-----------------------Skill and reward-----------------------#
 signal reward_pick_requested(card_id: StringName, kind: StringName, level: int)  # UI -> RewardService: the player picked a card of the open offer
 signal reward_skip_requested  # UI -> RewardService: the player gave up the open offer
-signal reward_picked(card_id: StringName, slot_kind: StringName, new_level: int)  # RewardService -> StatBlock, SkillRunner, XpTracker, RunState. new_level is the absolute level after the pick; (&"", &"SKIP", 0) for a skip
+signal reward_picked(card_id: StringName, slot_kind: StringName, new_level: int)  # RewardService -> StatBlock, SkillRunner, XpTracker, RunState. new_level is the absolute level after the pick; (&"", &"SKIP", 0) for a skip; a merge pick sends the result id at level 1
 signal skill_grant_requested(card_id: StringName, slot_index: int)  # Cheat panel -> RewardService: give the card at once, no pick used; slot_index 0..2 in the card's slot group, ignored for stat cards
-signal skill_removed(card_id: StringName, slot_kind: StringName)  # RewardService -> SkillRunner, StatCardApplier: the card was pushed out of its slot by a grant
-signal skill_granted(card_id: StringName, slot_kind: StringName, new_level: int, slot_index: int)  # RewardService -> SkillRunner, StatCardApplier: a card was given without a pick; slot_index is -1 for stat cards
+signal skill_removed(card_id: StringName, slot_kind: StringName)  # RewardService -> SkillRunner, StatCardApplier: the card was pushed out of its slot by a grant, or used up by a merge pick
+signal skill_granted(card_id: StringName, slot_kind: StringName, new_level: int, slot_index: int)  # RewardService -> SkillRunner, StatCardApplier: a card was given without a normal card pick: the cheat panel, or the result of a merge pick (sent before reward_picked); slot_index is -1 for stat cards
 signal skill_cast(skill_id: StringName, slot_index: int, level: int, origin: Vector3, radius: float)  # SkillRunner -> VFX, audio, once per cast
 signal skill_wave_fired(skill_id: StringName, origin: Vector3, dir: Vector3, level: int)  # SkillRunner -> VFX, once per wave of a channelled skill
 signal skill_channel_ended(skill_id: StringName)  # SkillRunner -> VFX, when a channelled skill finishes or is cut

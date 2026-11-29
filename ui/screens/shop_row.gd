@@ -1,58 +1,81 @@
 class_name ShopRow
 extends PanelContainer
-## One meta shop item: name and level, what it gives now and at the next level, the cost and the
-## balance left after buying. Short of prestige, the cost line names what is missing in the error
-## colour and Buy is grey; at max level Buy reads MAX.
-
 signal buy_pressed
 
-## Cost line colour when prestige is short, dark enough to read on the light shop panel.
-@export var short_color := Color(0.6902, 0.251, 0.1804)
-
-@onready var _name: Label = %NameLabel
-@onready var _level: Label = %LevelLabel
-@onready var _effect: Label = %EffectLabel
-@onready var _next: Label = %NextLabel
-@onready var _note: Label = %NoteLabel
-@onready var _cost: Label = %CostLabel
 @onready var _buy: Button = %BuyButton
+
+var _arrival: Tween
+
+func reset_arrival() -> void:
+	if _arrival:
+		_arrival.kill()
+	modulate.a = 1.0
+	%Art.position = Vector2.ZERO
+	%Art.rotation = 0.0
+
+func drop_after(delay: float) -> void:
+	reset_arrival()
+	modulate.a = 0.0
+	%Art.position.y = -95.0
+	_arrival = create_tween().set_ignore_time_scale(true)
+	_arrival.tween_interval(delay)
+	_arrival.tween_property(self, "modulate:a", 1.0, 0.12)
+	_arrival.parallel().tween_property(%Art, "position:y", 0, 0.23).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_arrival.tween_callback(_land)
+	_arrival.tween_property(%Art, "position:y", -5, 0.065).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_arrival.parallel().tween_property(%Art, "rotation_degrees", 1.0, 0.065)
+	_arrival.tween_property(%Art, "position:y", 0, 0.10)
+	_arrival.parallel().tween_property(%Art, "rotation_degrees", 0, 0.13)
+
+func topple(delay: float, direction: float) -> void:
+	if _arrival:
+		_arrival.kill()
+	if is_zero_approx(modulate.a):
+		return
+	var art: Control = %Art
+	art.pivot_offset = art.size * Vector2(0.5 + 0.25 * direction, 0.95)
+	_arrival = create_tween().set_ignore_time_scale(true)
+	_arrival.tween_interval(delay)
+	_arrival.tween_property(art, "rotation_degrees", direction * 8.0, 0.12)
+	_arrival.tween_property(art, "position:y", art.size.y * 0.55, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_arrival.parallel().tween_property(art, "rotation_degrees", direction * 17.0, 0.22)
+	_arrival.parallel().tween_property(self, "modulate:a", 0.0, 0.14).set_delay(0.08)
+	_arrival.tween_callback(AudioManager.play.bind(&"plank_impact"))
+
+func _land() -> void:
+	%Art.pivot_offset = %Art.size * Vector2(0.5, 0.95)
+	AudioManager.play(&"plank_impact")
 
 func _ready() -> void:
 	_buy.pressed.connect(buy_pressed.emit)
+	for changed in [_buy.mouse_entered, _buy.mouse_exited, _buy.focus_entered, _buy.focus_exited]:
+		changed.connect(_highlight)
 
-## busy is true while a purchase is being processed: every Buy button waits for it.
+func _highlight() -> void:
+	var active := not _buy.disabled and (_buy.is_hovered() or _buy.has_focus())
+	%Art.self_modulate = Color(1.22, 1.17, 1.06) if active else Color.WHITE
+
 func show_item(item: ShopItem, level: int, balance: int, busy: bool) -> void:
-	var max_level := item.get_max_level()
 	var cost := item.get_next_cost(level)
-	_name.text = tr(item.name_key)
-	if item.repeatable:
-		_level.text = UiFormat.tr_fmt(&"shop.upgrade_count", {"level": level})
-	else:
-		_level.text = UiFormat.tr_fmt(&"shop.level", {"level": level, "max": max_level})
-	_effect.text = UiFormat.tr_fmt(&"shop.now", {"effect": _effect_text(item, level)})
-	_note.visible = item.note_key != &""
-	_note.text = tr(item.note_key) if _note.visible else ""
-	_cost.remove_theme_color_override(&"font_color")
-	if cost < 0:
-		_next.visible = false
-		_cost.text = ""
-		_buy.text = tr(&"shop.max")
-		_buy.disabled = true
-		_buy.tooltip_text = ""
-		return
-	_next.visible = true
-	_next.text = UiFormat.tr_fmt(&"shop.next", {"effect": _effect_text(item, level + 1)})
-	var shortfall := cost - balance
-	_buy.text = tr(&"shop.buy")
-	if shortfall > 0:
-		_cost.text = UiFormat.tr_fmt(&"shop.cost_short", {"cost": cost, "value": shortfall})
-		_cost.add_theme_color_override(&"font_color", short_color)
-		_buy.disabled = true
-		_buy.tooltip_text = UiFormat.tr_fmt(&"shop.need", {"value": shortfall})
-	else:
-		_cost.text = UiFormat.tr_fmt(&"shop.cost_after", {"cost": cost, "after": balance - cost})
-		_buy.disabled = busy
-		_buy.tooltip_text = ""
+	var art_id := "cmd_hp" if item.id == &"CMD_LEVEL_CAP" else String(item.id).to_lower()
+	%Art.texture = load("res://ui/icons/shop/%s.png" % art_id)
+	%NameLabel.text = tr(item.name_key)
+	%Price.text = tr(&"shop.max") if cost < 0 else UiFormat.tr_fmt(&"shop.price", {"cost": cost})
+	_buy.disabled = busy or cost < 0
+	_highlight()
+	_buy.accessibility_name = "%s · %s" % [%NameLabel.text, %Price.text]
+	var level_text := UiFormat.tr_fmt(&"shop.upgrade_count", {"level": level}) if item.repeatable else UiFormat.tr_fmt(&"shop.level", {"level": level, "max": item.get_max_level()})
+	var details := PackedStringArray([level_text,
+		_effect_text(item,level)])
+	if cost >= 0:
+		details.append(UiFormat.tr_fmt(&"shop.next", {"effect":_effect_text(item,level+1)}))
+	if cost > balance:
+		details.append(UiFormat.tr_fmt(&"shop.need", {"value":cost-balance}))
+	if item.note_key != &"":
+		details.append(tr(item.note_key))
+	tooltip_text = "\n".join(details)
+	_buy.tooltip_text = tooltip_text
+	%NameLabel.tooltip_text = tooltip_text
 
 func _effect_text(item: ShopItem, level: int) -> String:
 	var effect := item.get_effect(level)

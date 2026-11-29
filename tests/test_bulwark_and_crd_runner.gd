@@ -145,7 +145,7 @@ func test_bulwark_attributes_and_resistances() -> void:
 	add_child(bulwark)
 
 	assert_true(bulwark.is_in_group(&"boss"), "Bulwark joins boss group")
-	assert_true(bulwark.stomp_damage == 45, "Bulwark stomp damage is 45")
+	assert_true(bulwark.stomp_damage == 30, "Bulwark stomp damage is 30")
 	assert_true(bulwark.stomp_radius == 3.0, "Bulwark stomp radius is 3.0")
 	assert_true(bulwark.stomp_knockback == 3.0, "Bulwark stomp knockback is 3.0")
 	assert_true(bulwark.stomp_stun_duration == 0.0, "Bulwark stomp stun duration default is 0.0")
@@ -164,9 +164,9 @@ func test_bulwark_attributes_and_resistances() -> void:
 	bulwark.current_phase = Enums.BossPhase.ARMORED
 	bulwark.spawn_grace = false
 	bulwark._init_boss_stats()
-	assert_true(bulwark.current_armor_hp == 1200, "Bulwark starts with 1200 armor HP")
-	assert_true(bulwark.current_core_hp == 900, "Bulwark starts with 900 core HP")
-	assert_true(bulwark.health.hp == 2100, "Bulwark total HP is 2100")
+	assert_true(bulwark.current_armor_hp == 900, "Bulwark starts with 900 armor HP")
+	assert_true(bulwark.current_core_hp == 700, "Bulwark starts with 700 core HP")
+	assert_true(bulwark.health.hp == 1600, "Bulwark total HP is 1600")
 	assert_true(bulwark.health.hit_by_commander == false, "Bulwark hit_by_commander initially false")
 
 	var hp_before := bulwark.health.hp
@@ -177,14 +177,14 @@ func test_bulwark_attributes_and_resistances() -> void:
 
 	var dealt_normal := bulwark.take_damage(DamageInfo.new(100, Enums.DamageType.BLAST))
 	assert_true(dealt_normal == 100, "take_damage returns actual HP deducted (100)")
-	assert_true(bulwark.current_armor_hp == 1100, "Armor absorbs 100 BLAST damage")
+	assert_true(bulwark.current_armor_hp == 800, "Armor absorbs 100 BLAST damage")
 	assert_true(bulwark.health.hit_by_commander == false, "Bulwark hit_by_commander false for non-commander damage")
 
 	var cmd_damage := DamageInfo.new(100, Enums.DamageType.BLAST)
 	cmd_damage.hit_by_commander = true
 	var dealt_cmd := bulwark.take_damage(cmd_damage)
 	assert_true(dealt_cmd == 100, "take_damage returns actual HP deducted (100)")
-	assert_true(bulwark.current_armor_hp == 1000, "Armor absorbs commander BLAST damage")
+	assert_true(bulwark.current_armor_hp == 700, "Armor absorbs commander BLAST damage")
 	assert_true(bulwark.health.hit_by_commander == true, "Bulwark hit_by_commander true after commander damage")
 
 	# Set up active attack state to verify interruption upon TRANSITION (Item 2)
@@ -198,12 +198,12 @@ func test_bulwark_attributes_and_resistances() -> void:
 		phase_data["phase"] = phase
 	EventBus.boss_phase_changed.connect(on_phase_changed)
 
-	# Break armor: current_armor_hp is 1000, hit is 2000.
-	# Overkill discarded, actual damage returned should be 1000 (Item 1).
+	# Break armor: current_armor_hp is 700, hit is 2000.
+	# Overkill discarded, actual damage returned should be 700 (Item 1).
 	var dealt_break := bulwark.take_damage(DamageInfo.new(2000, Enums.DamageType.BLAST))
-	assert_true(dealt_break == 1000, "take_damage returns actual damage deducted (1000) instead of incoming 2000 (no phantom damage)")
+	assert_true(dealt_break == 700, "take_damage returns actual damage deducted (700) instead of incoming 2000 (no phantom damage)")
 	assert_true(bulwark.current_armor_hp == 0, "Armor depleted to 0")
-	assert_true(bulwark.health.hp == 900, "Overkill discarded; core HP intact at 900")
+	assert_true(bulwark.health.hp == 700, "Overkill discarded; core HP intact at 700")
 	assert_true(bulwark.current_phase == Enums.BossPhase.TRANSITION, "Enters TRANSITION phase upon armor break")
 	assert_true(phase_data.get("phase") == &"TRANSITION", "boss_phase_changed emitted TRANSITION")
 
@@ -243,10 +243,10 @@ func test_bulwark_attributes_and_resistances() -> void:
 		death_event["defeated"] = true
 	EventBus.boss_defeated.connect(on_boss_defeated)
 
-	# Fatal core hit: current_core_hp is 900. Hit with 2000 TRUE damage.
-	# Actual damage deducted should be 900, not 2000 (Item 1).
+	# Fatal core hit: current_core_hp is 700. Hit with 2000 TRUE damage.
+	# Actual damage deducted should be 700, not 2000 (Item 1).
 	var fatal_dealt := bulwark.take_damage(DamageInfo.new(2000, Enums.DamageType.TRUE))
-	assert_true(fatal_dealt == 900, "take_damage returns remaining core HP (900) instead of incoming 2000 on fatal hit")
+	assert_true(fatal_dealt == 700, "take_damage returns remaining core HP (700) instead of incoming 2000 on fatal hit")
 	assert_true(bulwark.current_core_hp == 0, "Core HP reduced to 0")
 	assert_true(bulwark.health.hp == 0, "Total health reduced to 0")
 	assert_true(bulwark.is_dead == true, "Boss marked as dead")
@@ -407,7 +407,7 @@ func test_bulwark_stomp_commander_interaction() -> void:
 	add_child(cmd_mock)
 
 	bulwark.execute_stomp()
-	assert_true(cmd_mock.damage_taken == 45, "Commander takes 45 BLAST damage")
+	assert_true(cmd_mock.damage_taken == 30, "Commander takes 30 BLAST damage")
 	assert_true(cmd_mock.knockback_taken == 3.0, "Commander receives 3.0 knockback")
 	assert_true(cmd_mock.stun_duration == 0.0, "Commander receives zero stun by default")
 
@@ -457,7 +457,7 @@ func test_bulwark_stomp_deploy_immunity() -> void:
 	add_child(cmd_mock)
 
 	bulwark.execute_stomp()
-	assert_true(cmd_mock.damage_taken == 45, "Deploying commander still takes damage")
+	assert_true(cmd_mock.damage_taken == 30, "Deploying commander still takes damage")
 	assert_true(cmd_mock.knockback_taken == 0.0, "Deploying commander has zero knockback")
 	assert_true(cmd_mock.stun_duration == 0.0, "Deploying commander receives zero stun by default")
 

@@ -1,25 +1,37 @@
 [gd_scene format=3 uid="uid://cufhia2itiib6"]
 
+[ext_resource type="Texture2D" uid="uid://cn6dx8itfkbi5" path="res://ui/icons/wood/arrow_back.svg" id="back_icon"]
 [ext_resource type="Script" uid="uid://bfh7r6iy6fawc" path="res://ui/screens/leaderboard.gd" id="1_lbd"]
 [ext_resource type="PackedScene" uid="uid://5nwf0881hn64" path="res://ui/screens/leaderboard_row.tscn" id="2_row"]
-[ext_resource type="Theme" uid="uid://dmftlq5fad4lk" path="res://ui/theme/light_panel_theme.tres" id="9_light"]
-[ext_resource type="FontFile" uid="uid://c5eh65su1iw4t" path="res://ui/theme/fonts/BeVietnamPro-Bold.ttf" id="10_bold"]
+[ext_resource type="FontVariation" path="res://ui/theme/fonts/castle_serif_vi.tres" id="10_bold"]
+[ext_resource type="Script" uid="uid://bt155yjb7gand" path="res://ui/screens/castle_frame.gd" id="frame"]
+[ext_resource type="Script" uid="uid://cn2d0ykrudcqv" path="res://ui/screens/leaderboard_sign.gd" id="sign"]
+[ext_resource type="Shader" uid="uid://be2stiksre7ro" path="res://ui/theme/shaders/stone_text.gdshader" id="stone_text"]
+[ext_resource type="Theme" uid="uid://days4jvgse65s" path="res://ui/screens/wood_theme_vi.tres" id="wood"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-content_margin_left = 24.0
-content_margin_top = 24.0
-content_margin_right = 24.0
-content_margin_bottom = 24.0
-bg_color = Color(1, 0.9176, 0.8353, 1)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(0.749, 0.6235, 0.4588, 1)
-corner_radius_top_left = 12
-corner_radius_top_right = 12
-corner_radius_bottom_right = 12
-corner_radius_bottom_left = 12
+[sub_resource type="ShaderMaterial" id="GoldStoneTitle"]
+shader = ExtResource("stone_text")
+shader_parameter/stone_light = Color(1, 0.86, 0.5, 1)
+shader_parameter/stone_dark = Color(0.66, 0.46, 0.18, 1)
+shader_parameter/use_stone_texture = false
+shader_parameter/texture_scale = 0.004
+shader_parameter/grain_scale = 0.06
+shader_parameter/crack_scale = 0.045
+shader_parameter/crack_width = 0.05
+shader_parameter/crack_cut = 0.6
+shader_parameter/bevel_pixels = 1.5
+shader_parameter/bevel_strength = 0.45
+shader_parameter/keep_shading = 0.0
+shader_parameter/stone_until_v = 1.0
+
+[sub_resource type="Theme" id="action_ink"]
+Button/colors/font_color = Color(1, 0.915, 0.775, 1)
+Button/colors/font_focus_color = Color(1, 0.84, 0.53, 1)
+Button/colors/font_hover_color = Color(1, 0.84, 0.53, 1)
+Button/colors/font_hover_pressed_color = Color(0.97, 0.75, 0.43, 1)
+Button/colors/font_outline_color = Color(0.18, 0.1, 0.055, 1)
+Button/colors/font_pressed_color = Color(0.97, 0.75, 0.43, 1)
+Button/constants/outline_size = 5
 
 [node name="Leaderboard" type="MarginContainer" unique_id=1739300027]
 texture_filter = 2
@@ -28,329 +40,381 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_type_variation = &"SafeArea"
+theme = ExtResource("wood")
 script = ExtResource("1_lbd")
 
-[node name="Content" type="VBoxContainer" parent="." unique_id=1739300028]
+[node name="Background" type="Control" parent="." unique_id=312935688]
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("frame")
+
+[node name="Margin" type="MarginContainer" parent="." unique_id=217754460]
+layout_mode = 2
+theme_override_constants/margin_left = 112
+theme_override_constants/margin_top = 78
+theme_override_constants/margin_right = 112
+theme_override_constants/margin_bottom = 68
+
+[node name="Content" type="VBoxContainer" parent="Margin" unique_id=1739300028]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Title" type="Label" parent="Content" unique_id=1739300029]
+[node name="Title" type="Label" parent="Margin/Content" unique_id=1739300029]
 unique_name_in_owner = true
+material = SubResource("GoldStoneTitle")
+custom_minimum_size = Vector2(510, 94)
 layout_mode = 2
-theme_type_variation = &"TitleLabel"
+size_flags_horizontal = 4
+theme_type_variation = &"LightHeading"
+theme_override_colors/font_color = Color(1, 0.81, 0.39, 1)
+theme_override_constants/outline_size = 0
+horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="Actions" type="HBoxContainer" parent="Content" unique_id=1739300030]
-layout_mode = 2
-theme_override_constants/separation = 16
+[node name="HangingSign" type="Control" parent="Margin/Content/Title" unique_id=1309099369]
+show_behind_parent = true
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("sign")
 
-[node name="Back" type="Button" parent="Content/Actions" unique_id=1739300031]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 56)
-layout_mode = 2
+[node name="TitleOutline" type="Label" parent="Margin/Content/Title" unique_id=1839976584]
+show_behind_parent = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"LightHeading"
+theme_override_colors/font_color = Color(0.06, 0.035, 0.02, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.035, 0.02, 1)
+theme_override_constants/outline_size = 16
+text = "lbd.title"
+horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="Refresh" type="Button" parent="Content/Actions" unique_id=1739300032]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 56)
-layout_mode = 2
-
-[node name="SignIn" type="Button" parent="Content/Actions" unique_id=1739300033]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(340, 56)
-layout_mode = 2
-
-[node name="Panel" type="PanelContainer" parent="Content" unique_id=1739320003]
+[node name="Panel" type="PanelContainer" parent="Margin/Content" unique_id=1739320003]
 layout_mode = 2
 size_flags_vertical = 3
-theme = ExtResource("9_light")
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+theme_type_variation = &"WoodBoard"
 
-[node name="Inner" type="VBoxContainer" parent="Content/Panel" unique_id=1739320004]
+[node name="Inner" type="VBoxContainer" parent="Margin/Content/Panel" unique_id=1739320004]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Status" type="Label" parent="Content/Panel/Inner" unique_id=1739300034]
+[node name="Status" type="Label" parent="Margin/Content/Panel/Inner" unique_id=1739300034]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 26
 
-[node name="Retry" type="Button" parent="Content/Panel/Inner" unique_id=1739300035]
+[node name="Retry" type="Button" parent="Margin/Content/Panel/Inner" unique_id=1739300035]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(260, 56)
 layout_mode = 2
 size_flags_horizontal = 0
 
-[node name="Table" type="VBoxContainer" parent="Content/Panel/Inner" unique_id=1739300036]
+[node name="Table" type="VBoxContainer" parent="Margin/Content/Panel/Inner" unique_id=1739300036]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 8
 
-[node name="HeaderMargin" type="MarginContainer" parent="Content/Panel/Inner/Table" unique_id=1739309901]
+[node name="HeaderMargin" type="MarginContainer" parent="Margin/Content/Panel/Inner/Table" unique_id=1739309901]
 layout_mode = 2
 theme_override_constants/margin_left = 21
 theme_override_constants/margin_right = 33
 
-[node name="Header" type="HBoxContainer" parent="Content/Panel/Inner/Table/HeaderMargin" unique_id=1739300037]
+[node name="Header" type="HBoxContainer" parent="Margin/Content/Panel/Inner/Table/HeaderMargin" unique_id=1739300037]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="HeaderRank" type="Label" parent="Content/Panel/Inner/Table/HeaderMargin/Header" unique_id=1739300038]
+[node name="HeaderRank" type="Label" parent="Margin/Content/Panel/Inner/Table/HeaderMargin/Header" unique_id=1739300038]
 unique_name_in_owner = true
-layout_mode = 2
 custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
 theme_override_fonts/font = ExtResource("10_bold")
 theme_override_font_sizes/font_size = 22
 
-[node name="HeaderName" type="Label" parent="Content/Panel/Inner/Table/HeaderMargin/Header" unique_id=1739300039]
+[node name="HeaderName" type="Label" parent="Margin/Content/Panel/Inner/Table/HeaderMargin/Header" unique_id=1739300039]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_fonts/font = ExtResource("10_bold")
 theme_override_font_sizes/font_size = 22
 
-[node name="HeaderWaves" type="Label" parent="Content/Panel/Inner/Table/HeaderMargin/Header" unique_id=1739300040]
+[node name="HeaderWaves" type="Label" parent="Margin/Content/Panel/Inner/Table/HeaderMargin/Header" unique_id=1739300040]
 unique_name_in_owner = true
-layout_mode = 2
 custom_minimum_size = Vector2(240, 0)
-horizontal_alignment = 1
-theme_override_fonts/font = ExtResource("10_bold")
-theme_override_font_sizes/font_size = 22
-
-[node name="HeaderTime" type="Label" parent="Content/Panel/Inner/Table/HeaderMargin/Header" unique_id=1739300041]
-unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(150, 0)
-horizontal_alignment = 2
 theme_override_fonts/font = ExtResource("10_bold")
 theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
 
-[node name="Scroll" type="ScrollContainer" parent="Content/Panel/Inner/Table" unique_id=1739300042]
+[node name="HeaderTime" type="Label" parent="Margin/Content/Panel/Inner/Table/HeaderMargin/Header" unique_id=1739300041]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("10_bold")
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 2
+
+[node name="Scroll" type="ScrollContainer" parent="Margin/Content/Panel/Inner/Table" unique_id=1739300042]
 custom_minimum_size = Vector2(0, 240)
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="Rows" type="VBoxContainer" parent="Content/Panel/Inner/Table/Scroll" unique_id=1739300043]
+[node name="Rows" type="VBoxContainer" parent="Margin/Content/Panel/Inner/Table/Scroll" unique_id=1739300043]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 6
 
-[node name="Row01" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300044 instance=ExtResource("2_row")]
+[node name="Row01" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300044 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row02" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300045 instance=ExtResource("2_row")]
+[node name="Row02" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300045 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row03" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300046 instance=ExtResource("2_row")]
+[node name="Row03" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300046 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row04" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300047 instance=ExtResource("2_row")]
+[node name="Row04" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300047 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row05" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300048 instance=ExtResource("2_row")]
+[node name="Row05" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300048 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row06" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300049 instance=ExtResource("2_row")]
+[node name="Row06" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300049 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row07" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300050 instance=ExtResource("2_row")]
+[node name="Row07" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300050 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row08" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300051 instance=ExtResource("2_row")]
+[node name="Row08" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300051 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row09" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300052 instance=ExtResource("2_row")]
+[node name="Row09" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300052 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row10" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300053 instance=ExtResource("2_row")]
+[node name="Row10" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300053 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row11" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300054 instance=ExtResource("2_row")]
+[node name="Row11" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300054 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row12" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300055 instance=ExtResource("2_row")]
+[node name="Row12" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300055 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row13" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300056 instance=ExtResource("2_row")]
+[node name="Row13" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300056 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row14" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300057 instance=ExtResource("2_row")]
+[node name="Row14" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300057 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row15" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300058 instance=ExtResource("2_row")]
+[node name="Row15" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300058 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row16" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300059 instance=ExtResource("2_row")]
+[node name="Row16" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300059 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row17" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300060 instance=ExtResource("2_row")]
+[node name="Row17" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300060 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row18" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300061 instance=ExtResource("2_row")]
+[node name="Row18" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300061 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row19" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300062 instance=ExtResource("2_row")]
+[node name="Row19" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300062 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row20" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300063 instance=ExtResource("2_row")]
+[node name="Row20" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300063 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row21" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300064 instance=ExtResource("2_row")]
+[node name="Row21" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300064 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row22" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300065 instance=ExtResource("2_row")]
+[node name="Row22" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300065 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row23" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300066 instance=ExtResource("2_row")]
+[node name="Row23" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300066 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row24" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300067 instance=ExtResource("2_row")]
+[node name="Row24" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300067 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row25" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300068 instance=ExtResource("2_row")]
+[node name="Row25" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300068 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row26" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300069 instance=ExtResource("2_row")]
+[node name="Row26" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300069 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row27" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300070 instance=ExtResource("2_row")]
+[node name="Row27" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300070 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row28" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300071 instance=ExtResource("2_row")]
+[node name="Row28" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300071 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row29" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300072 instance=ExtResource("2_row")]
+[node name="Row29" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300072 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row30" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300073 instance=ExtResource("2_row")]
+[node name="Row30" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300073 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row31" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300074 instance=ExtResource("2_row")]
+[node name="Row31" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300074 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row32" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300075 instance=ExtResource("2_row")]
+[node name="Row32" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300075 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row33" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300076 instance=ExtResource("2_row")]
+[node name="Row33" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300076 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row34" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300077 instance=ExtResource("2_row")]
+[node name="Row34" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300077 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row35" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300078 instance=ExtResource("2_row")]
+[node name="Row35" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300078 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row36" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300079 instance=ExtResource("2_row")]
+[node name="Row36" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300079 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row37" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300080 instance=ExtResource("2_row")]
+[node name="Row37" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300080 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row38" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300081 instance=ExtResource("2_row")]
+[node name="Row38" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300081 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row39" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300082 instance=ExtResource("2_row")]
+[node name="Row39" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300082 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row40" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300083 instance=ExtResource("2_row")]
+[node name="Row40" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300083 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row41" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300084 instance=ExtResource("2_row")]
+[node name="Row41" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300084 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row42" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300085 instance=ExtResource("2_row")]
+[node name="Row42" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300085 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row43" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300086 instance=ExtResource("2_row")]
+[node name="Row43" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300086 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row44" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300087 instance=ExtResource("2_row")]
+[node name="Row44" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300087 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row45" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300088 instance=ExtResource("2_row")]
+[node name="Row45" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300088 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row46" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300089 instance=ExtResource("2_row")]
+[node name="Row46" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300089 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row47" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300090 instance=ExtResource("2_row")]
+[node name="Row47" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300090 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row48" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300091 instance=ExtResource("2_row")]
+[node name="Row48" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300091 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row49" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300092 instance=ExtResource("2_row")]
+[node name="Row49" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300092 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="Row50" parent="Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300093 instance=ExtResource("2_row")]
+[node name="Row50" parent="Margin/Content/Panel/Inner/Table/Scroll/Rows" unique_id=1739300093 instance=ExtResource("2_row")]
 visible = false
 layout_mode = 2
 
-[node name="OwnBox" type="VBoxContainer" parent="Content/Panel/Inner" unique_id=1739300094]
+[node name="OwnBox" type="VBoxContainer" parent="Margin/Content/Panel/Inner" unique_id=1739300094]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="OwnTitle" type="Label" parent="Content/Panel/Inner/OwnBox" unique_id=1739300095]
+[node name="OwnTitle" type="Label" parent="Margin/Content/Panel/Inner/OwnBox" unique_id=1739300095]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"DimLabel"
 theme_override_font_sizes/font_size = 20
 
-[node name="OwnRow" parent="Content/Panel/Inner/OwnBox" unique_id=1739300096 instance=ExtResource("2_row")]
+[node name="OwnRow" parent="Margin/Content/Panel/Inner/OwnBox" unique_id=1739300096 instance=ExtResource("2_row")]
 unique_name_in_owner = true
 layout_mode = 2
+
+[node name="Actions" type="HBoxContainer" parent="Margin/Content" unique_id=1739300030]
+layout_mode = 2
+theme = SubResource("action_ink")
+theme_override_constants/separation = 16
+
+[node name="Back" type="Button" parent="Margin/Content/Actions" unique_id=1739300031]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 76)
+layout_mode = 2
+size_flags_vertical = 4
+icon = ExtResource("back_icon")
+
+[node name="Spacer" type="Control" parent="Margin/Content/Actions"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="SignIn" type="Button" parent="Margin/Content/Actions" unique_id=1739300033]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(340, 64)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Refresh" type="Button" parent="Margin/Content/Actions" unique_id=1739300032]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 64)
+layout_mode = 2
+size_flags_vertical = 4

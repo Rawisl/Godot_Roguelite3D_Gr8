@@ -53,23 +53,25 @@ func _input(event: InputEvent) -> void:
 		screen.go_back()
 		get_viewport().set_input_as_handled()
 
-func change_scene(scene_path: String) -> void:
+func change_scene(scene_path: String, prepared_scene: PackedScene = null) -> void:
 	if _is_fading:
 		return
 	_is_fading = true
 	_fade.mouse_filter = Control.MOUSE_FILTER_STOP
-	_fade.visible = true
+	_fade.visible = prepared_scene == null
 
-	await _tween_fade(1.0)
+	if prepared_scene == null:
+		await _tween_fade(1.0)
 	close_all_dialogs()
-	var err := get_tree().change_scene_to_file(scene_path)
+	var err := get_tree().change_scene_to_packed(prepared_scene) if prepared_scene else get_tree().change_scene_to_file(scene_path)
 	if err == OK:
 		# The swap is deferred; wait until current_scene is the new screen.
 		await get_tree().scene_changed
 		screen_changed.emit(scene_path)
 	else:
 		push_error("ScreenManager: cannot load %s (error %d)" % [scene_path, err])
-	await _tween_fade(0.0)
+	if prepared_scene == null:
+		await _tween_fade(0.0)
 
 	_fade.visible = false
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE

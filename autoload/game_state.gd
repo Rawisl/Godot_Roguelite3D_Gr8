@@ -15,10 +15,10 @@ const SCENES := {
 	AppState.LEADERBOARD: "res://ui/screens/leaderboard.tscn",
 }
 
-## Allowed transitions. Play goes straight to RunLoading (no StartSelect yet).
+## Play enters a prepared run directly. Restart can use the loading screen.
 const TRANSITIONS := {
 	AppState.BOOT: [AppState.MAIN_MENU],
-	AppState.MAIN_MENU: [AppState.RUN_LOADING, AppState.META_SHOP, AppState.SETTINGS, AppState.LEADERBOARD],
+	AppState.MAIN_MENU: [AppState.RUN, AppState.RUN_LOADING, AppState.META_SHOP, AppState.SETTINGS, AppState.LEADERBOARD],
 	AppState.RUN_LOADING: [AppState.RUN],
 	AppState.RUN: [AppState.RUN_END],
 	AppState.RUN_END: [AppState.RUN_LOADING, AppState.META_SHOP, AppState.MAIN_MENU],
@@ -53,8 +53,31 @@ var settings_tab: StringName = &""
 var sync_state: StringName = &"GUEST"
 var sync_detail: String = ""
 
+# The request owns the loaded resource until Play claims it, even across menu changes.
+var _run_load_requested := false
+
+func warm_run_scene() -> void:
+	if not _run_load_requested:
+		_run_load_requested = ResourceLoader.load_threaded_request(SCENES[AppState.RUN], "PackedScene") == OK
+
+func run_load_status() -> ResourceLoader.ThreadLoadStatus:
+	if not _run_load_requested:
+		return ResourceLoader.THREAD_LOAD_INVALID_RESOURCE
+	return ResourceLoader.load_threaded_get_status(SCENES[AppState.RUN])
+
+func take_warmed_run() -> PackedScene:
+	if not _run_load_requested:
+		return null
+	_run_load_requested = false
+	return ResourceLoader.load_threaded_get(SCENES[AppState.RUN]) as PackedScene
+
 var _pause_layer: CanvasLayer
 var _pause_menu: Control
+
+func _exit_tree() -> void:
+	# Finish any unclaimed request before Godot tears down its resource loaders.
+	if _run_load_requested:
+		take_warmed_run()
 
 func _ready() -> void:
 	# Pause input and the pause menu must work while the tree is paused.
@@ -100,7 +123,7 @@ func _notification(what: int) -> void:
 		save_settings()
 
 ## Returns false if the transition is not allowed or a fade is running.
-func change_state(new_state: AppState) -> bool:
+func change_state(new_state: AppState, prepared_scene: PackedScene = null) -> bool:
 	if ScreenManager.is_fading():
 		return false
 	if new_state not in TRANSITIONS[current]:
@@ -113,7 +136,7 @@ func change_state(new_state: AppState) -> bool:
 		resume()
 		TimeManager.reset()
 	app_state_changed.emit(new_state, old_state)
-	ScreenManager.change_scene(SCENES[new_state])
+	ScreenManager.change_scene(SCENES[new_state], prepared_scene)
 	return true
 
 func open_pause() -> void:
