@@ -9,12 +9,17 @@
 [ext_resource type="Script" path="res://ui/screens/shop_page_arrow.gd" id="arrow"]
 [ext_resource type="FontVariation" path="res://ui/theme/fonts/castle_serif.tres" id="serif"]
 
+[ext_resource type="Texture2D" path="res://ui/icons/wood/notice_checked.svg" id="skip_checked"]
+[ext_resource type="Texture2D" path="res://ui/icons/wood/notice_unchecked.svg" id="skip_unchecked"]
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_band"]
 content_margin_left = 16.0
 content_margin_top = 6.0
 content_margin_right = 16.0
 content_margin_bottom = 6.0
-bg_color = Color(0.4784, 0.3216, 0.1961, 0.26)
+bg_color = Color(0.94, 0.84, 0.65, 1)
+shadow_size = 3
+shadow_offset = Vector2(2, 3)
 corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
@@ -25,7 +30,7 @@ content_margin_left = 16.0
 content_margin_top = 12.0
 content_margin_right = 16.0
 content_margin_bottom = 12.0
-bg_color = Color(0.4784, 0.3216, 0.1961, 0.1)
+bg_color = Color(0.97, 0.9, 0.76, 1)
 corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
@@ -125,9 +130,10 @@ mouse_filter = 2
 script = ExtResource("sign")
 
 [node name="Panel" type="PanelContainer" parent="Center/Case/Padding/Column" unique_id=1709142519]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(1075, 750)
 layout_mode = 2
-theme_type_variation = &"WoodBoard"
+theme_override_styles/panel = SubResource("StyleBoxEmpty_flat")
 
 [node name="Margin" type="MarginContainer" parent="Center/Case/Padding/Column/Panel" unique_id=1388701108]
 layout_mode = 2
@@ -143,11 +149,6 @@ theme_override_constants/separation = 12
 [node name="TopRow" type="HBoxContainer" parent="Center/Case/Padding/Column/Panel/Margin/Content" unique_id=1624500046]
 layout_mode = 2
 
-[node name="Balance" type="Control" parent="Center/Case/Padding/Column/Panel/Margin/Content/TopRow" unique_id=1826552466]
-custom_minimum_size = Vector2(56, 0)
-layout_mode = 2
-mouse_filter = 2
-
 [node name="GameName" type="VBoxContainer" parent="Center/Case/Padding/Column/Panel/Margin/Content/TopRow" unique_id=1221175843]
 layout_mode = 2
 size_flags_horizontal = 3
@@ -156,7 +157,7 @@ theme_override_constants/separation = 0
 [node name="GameEn" type="Label" parent="Center/Case/Padding/Column/Panel/Margin/Content/TopRow/GameName" unique_id=543648469]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"DimLabel"
+theme_type_variation = &"LightHeading"
 theme_override_fonts/font = ExtResource("serif")
 theme_override_font_sizes/font_size = 22
 horizontal_alignment = 1
@@ -164,21 +165,9 @@ horizontal_alignment = 1
 [node name="GameVi" type="Label" parent="Center/Case/Padding/Column/Panel/Margin/Content/TopRow/GameName" unique_id=619491867]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"WoodTitle"
+theme_type_variation = &"LightHeading"
 theme_override_font_sizes/font_size = 56
 horizontal_alignment = 1
-
-[node name="Close" type="Button" parent="Center/Case/Padding/Column/Panel/Margin/Content/TopRow" unique_id=774841516]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(56, 56)
-layout_mode = 2
-size_flags_vertical = 0
-theme_override_styles/normal = SubResource("StyleBoxEmpty_flat")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_flat")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_flat")
-theme_override_styles/focus = SubResource("StyleBoxEmpty_flat")
-flat = true
-script = ExtResource("close")
 
 [node name="Rule" type="HSeparator" parent="Center/Case/Padding/Column/Panel/Margin/Content" unique_id=1162379838]
 custom_minimum_size = Vector2(320, 0)
@@ -219,7 +208,7 @@ theme_override_constants/separation = 2
 [node name="PageTitle" type="Label" parent="Center/Case/Padding/Column/Panel/Margin/Content/Scroll/Page/Nav/Head" unique_id=1036381286]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"WoodTitle"
+theme_type_variation = &"LightHeading"
 theme_override_font_sizes/font_size = 42
 horizontal_alignment = 1
 autowrap_mode = 3
@@ -227,7 +216,7 @@ autowrap_mode = 3
 [node name="PageDate" type="Label" parent="Center/Case/Padding/Column/Panel/Margin/Content/Scroll/Page/Nav/Head" unique_id=1095864250]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"DimLabel"
+theme_type_variation = &"LightHeading"
 theme_override_font_sizes/font_size = 19
 horizontal_alignment = 1
 
@@ -245,10 +234,12 @@ flat = true
 theme_override_styles/focus = SubResource("StyleBoxEmpty_flat")
 script = ExtResource("arrow")
 
-[node name="Sections" type="VBoxContainer" parent="Center/Case/Padding/Column/Panel/Margin/Content/Scroll/Page" unique_id=124788349]
+[node name="Sections" type="GridContainer" parent="Center/Case/Padding/Column/Panel/Margin/Content/Scroll/Page" unique_id=124788349]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 14
+columns = 2
+theme_override_constants/h_separation = 20
+theme_override_constants/v_separation = 16
 
 [node name="Foot" type="HBoxContainer" parent="Center/Case/Padding/Column/Panel/Margin/Content" unique_id=1959505670]
 layout_mode = 2
@@ -257,12 +248,15 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.1098, 0.1216, 0.149, 1)
-theme_override_colors/font_focus_color = Color(0.3765, 0.1686, 0.04314, 1)
-theme_override_colors/font_pressed_color = Color(0.1098, 0.1216, 0.149, 1)
-theme_override_colors/font_hover_color = Color(0.3765, 0.1686, 0.04314, 1)
-theme_override_colors/font_hover_pressed_color = Color(0.3765, 0.1686, 0.04314, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(1, 0.91, 0.74, 1)
+theme_override_colors/font_focus_color = Color(1, 0.91, 0.74, 1)
+theme_override_colors/font_pressed_color = Color(1, 0.91, 0.74, 1)
+theme_override_colors/font_hover_color = Color(1, 0.91, 0.74, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 0.91, 0.74, 1)
+theme_override_icons/checked = ExtResource("skip_checked")
+theme_override_icons/unchecked = ExtResource("skip_unchecked")
+theme_override_constants/h_separation = 12
+theme_override_font_sizes/font_size = 30
 theme_override_styles/normal = SubResource("StyleBoxEmpty_flat")
 theme_override_styles/pressed = SubResource("StyleBoxEmpty_flat")
 theme_override_styles/hover = SubResource("StyleBoxEmpty_flat")
@@ -273,5 +267,72 @@ theme_override_styles/focus = SubResource("StyleBoxEmpty_flat")
 [node name="EscHint" type="Label" parent="Center/Case/Padding/Column/Panel/Margin/Content/Foot" unique_id=2062086361]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"DimLabel"
-theme_override_font_sizes/font_size = 19
+theme_type_variation = &"LightHeading"
+theme_override_font_sizes/font_size = 30
+
+[node name="Detail" type="PanelContainer" parent="Center/Case/Padding/Column"]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"WoodBoard"
+custom_minimum_size = Vector2(1075, 750)
+
+[node name="Inset" type="MarginContainer" parent="Center/Case/Padding/Column/Detail"]
+theme_override_constants/margin_left = 36
+theme_override_constants/margin_right = 36
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_bottom = 22
+
+[node name="Sheet" type="VBoxContainer" parent="Center/Case/Padding/Column/Detail/Inset"]
+theme_override_constants/separation = 18
+
+[node name="DetailTitle" type="Label" parent="Center/Case/Padding/Column/Detail/Inset/Sheet"]
+unique_name_in_owner = true
+theme_type_variation = &"WoodTitle"
+theme_override_font_sizes/font_size = 42
+horizontal_alignment = 1
+
+[node name="Rule" type="HSeparator" parent="Center/Case/Padding/Column/Detail/Inset/Sheet"]
+
+[node name="DetailScroll" type="ScrollContainer" parent="Center/Case/Padding/Column/Detail/Inset/Sheet"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+follow_focus = true
+
+[node name="DetailLines" type="VBoxContainer" parent="Center/Case/Padding/Column/Detail/Inset/Sheet/DetailScroll"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="Actions" type="HBoxContainer" parent="Center/Case/Padding/Column/Detail/Inset/Sheet"]
+alignment = 2
+theme_override_constants/separation = 16
+
+[node name="More" type="Button" parent="Center/Case/Padding/Column/Detail/Inset/Sheet/Actions"]
+unique_name_in_owner = true
+toggle_mode = true
+text = "update_log.more"
+
+[node name="DetailBack" type="Button" parent="Center/Case/Padding/Column/Detail/Inset/Sheet/Actions"]
+unique_name_in_owner = true
+text = "menu.back"
+
+[node name="Corner" type="Control" parent="Center/Case"]
+mouse_filter = 2
+
+[node name="Close" type="Button" parent="Center/Case/Corner" unique_id=774841516]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 56)
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -76.0
+offset_right = -12.0
+offset_top = 8.0
+offset_bottom = 72.0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_flat")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_flat")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_flat")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_flat")
+flat = true
+script = ExtResource("close")

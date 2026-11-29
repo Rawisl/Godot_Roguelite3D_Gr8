@@ -22,8 +22,6 @@ var _update_entries: Array[UpdateLogEntry] = []
 @onready var _settings: Button = %Settings
 @onready var _account: Button = %Account
 @onready var _leaderboard: Button = %Leaderboard
-## The dark badge around the sync status, so its light text reads on the parchment.
-@onready var _sync_status: Control = %SyncBadge
 @onready var _account_hint: Label = %AccountHint
 @onready var _credits: Button = %Credits
 @onready var _quit: Button = %Quit
@@ -70,11 +68,12 @@ func _ready() -> void:
 	_quit.pressed.connect(get_tree().quit)
 	_drawer_toggle.pressed.connect(_toggle_drawer)
 	_update_log.pressed.connect(_open_update_log)
-	for button: Button in [_account, _drawer_toggle, _update_log]:
+	for button: Button in [_drawer_toggle, _update_log]:
 		# Hovering moves keyboard focus too, so only one button is ever highlighted.
 		button.mouse_entered.connect(button.grab_focus)
 	_show_saved_meta()
 	SaveManager.save_loaded.connect(_show_saved_meta)
+	SaveManager.save_loaded.connect(_refresh_unread)
 	_set_drawer(false, false)
 	_apply_update_entries(UpdateLogEntry.load_latest())
 	_play.grab_focus()
@@ -166,7 +165,18 @@ func _apply_update_entries(list: Array[UpdateLogEntry]) -> void:
 	_update_entries = list
 	_update_log.visible = not list.is_empty()
 	if not list.is_empty():
-		_update_log.text = UiFormat.tr_fmt(&"update_log.button", {"version": list[0].version})
+		_update_log.tooltip_text = UiFormat.tr_fmt(&"update_log.button", {"version": list[0].version})
+
+	_refresh_unread()
+
+func _refresh_unread() -> void:
+	var count := 0
+	for entry in _update_entries:
+		for section in entry.sections():
+			if not SaveManager.has_read_update_section("%s/%s" % [entry.version, section.id]):
+				count += 1
+	_update_log.set("unread", count)
+	_update_log.accessibility_name = _update_log.tooltip_text + " · " + UiFormat.tr_fmt(&"update_log.unread", {"count": count})
 
 ## Update log over the menu on the dialog layer, like the credits. False when it did not open.
 func _open_update_log() -> bool:
@@ -174,6 +184,7 @@ func _open_update_log() -> bool:
 		return false
 	var update_log: UpdateLog = UPDATE_LOG_SCENE.instantiate()
 	update_log.entries = _update_entries
+	update_log.section_read.connect(_refresh_unread)
 	if not ScreenManager.open_dialog(update_log):
 		return false
 	update_log.tree_exited.connect(_on_update_log_closed)
@@ -224,7 +235,6 @@ func _on_login_closed() -> void:
 func _refresh_account() -> void:
 	_account.visible = AuthService.is_available()
 	_leaderboard.visible = AuthService.is_available()
-	_sync_status.visible = AuthService.is_available()
 	_meta_shop.focus_neighbor_bottom = _meta_shop.get_path_to(_leaderboard if _leaderboard.visible else _settings)
 	_settings.focus_neighbor_top = _settings.get_path_to(_leaderboard if _leaderboard.visible else _meta_shop)
 	_quit.focus_neighbor_bottom = _quit.get_path_to(_account if _account.visible else _play)

@@ -79,10 +79,24 @@ func _check_dialog() -> void:
 	var subs: Array[StringName] = [&"update_log.v0_8.new.1.sub1"]
 	counted.new_features = [_item(2, &"update_log.v0_8.new.1", subs)]
 	dialog.show_entries([counted])
+	var paper = dialog.get_node("%Sections").get_child(0).get_node("SectionTitle")
+	_check("visiting a page leaves its papers unread", paper.unread and not paper.button_pressed)
+	paper.pressed.emit()
+	_check("opening one paper marks only that section", SaveManager.has_read_update_section("1.4/new") and not SaveManager.has_read_update_section("1.4/qol"))
+	_check("a paper opens its own large board", dialog.get_node("%Detail").visible and not dialog.get_node("%Panel").visible and dialog.get_node("%DetailTitle").text == paper.text)
+	_check("extra details start folded", not dialog.get_node("%DetailLines").get_child(1).visible)
+	dialog.get_node("%More").button_pressed = true
+	_check("extra details expand on request", dialog.get_node("%DetailLines").get_child(1).visible)
 	var rows := _rows_text(dialog)
 	_check("a count is drawn bold before the text", rows.contains("[b]") and rows.contains("2[/color][/b] " + tr(&"update_log.v0_8.new.1")))
 	_check("a main line starts with -", rows.contains("- [b]"))
 	_check("a sub line starts with +", rows.contains("+ " + tr(&"update_log.v0_8.new.1.sub1")))
+	dialog.cancel()
+	_check("Esc returns to the same paper", dialog.get_node("%Panel").visible and paper.has_focus() and not paper.unread)
+	var second = dialog.get_node("%Sections").get_child(1).get_node("SectionTitle")
+	second.pressed.emit()
+	_check("switching papers replaces the content", dialog.get_node("%DetailTitle").text == second.text and not _rows_text(dialog).contains(tr(subs[0])))
+	dialog.get_node("%DetailBack").pressed.emit()
 	_check("section titles show without a dash", _section_titles(dialog) == [tr(&"update_log.section.new"), tr(&"update_log.section.qol"), tr(&"update_log.section.bug"), tr(&"update_log.section.gfx")])
 	_check("the scroll bar is hidden",
 		(dialog.get_node("%Scroll") as ScrollContainer).vertical_scroll_mode == ScrollContainer.SCROLL_MODE_SHOW_NEVER)
@@ -150,8 +164,17 @@ func _check_menu() -> void:
 	await _frames(3)
 	var button: Button = menu.get_node("%UpdateLog")
 	var newest := UpdateLogEntry.load_latest()[0].version
-	_check("the menu button names the newest version", button.visible and button.text == "UPDATE V" + newest)
+	_check("the menu button names the newest version", button.visible and button.tooltip_text == "UPDATE V" + newest and int(button.get("unread")) > 0)
 	_check("the first menu visit opens the log", ScreenManager.has_dialog() and UpdateLog.auto_opened_this_launch)
+	var initial_count := int(button.get("unread"))
+	var open_dialog := ScreenManager._dialog_holder.get_child(0)
+	var first_paper = open_dialog.get_node("%Sections").get_child(0).get_node("SectionTitle")
+	first_paper.pressed.emit()
+	_check("opening a paper decrements the menu badge", button.get("unread") == initial_count - 1)
+	open_dialog.cancel()
+	first_paper.pressed.emit()
+	_check("rereading a paper leaves the badge alone", button.get("unread") == initial_count - 1)
+	ScreenManager.close_top_dialog()
 	ScreenManager.close_top_dialog()
 	await get_tree().process_frame
 	_check("Esc closes it and focus returns to the button", not ScreenManager.has_dialog() and button.has_focus())
@@ -231,15 +254,15 @@ func _press_action(action: StringName) -> void:
 
 func _rows_text(dialog: Node) -> String:
 	var parts := PackedStringArray()
-	for label in dialog.get_node("%Sections").find_children("*", "RichTextLabel", true, false):
+	for label in dialog.get_node("%DetailLines").find_children("*", "RichTextLabel", true, false):
 		parts.append((label as RichTextLabel).text)
 	return "\n".join(parts)
 
 
 func _section_titles(dialog: Node) -> Array:
 	var titles := []
-	for label in dialog.get_node("%Sections").find_children("SectionTitle", "Label", true, false):
-		titles.append((label as Label).text)
+	for label in dialog.get_node("%Sections").find_children("SectionTitle", "Button", true, false):
+		titles.append((label as Button).text)
 	return titles
 
 

@@ -6,6 +6,9 @@ extends Control
 ## version so the menu stops opening the log on launch until a newer one ships. Close, Esc and a
 ## click on the dimmed backdrop close it.
 
+signal section_read
+
+const PAPER := preload("res://ui/screens/update_log_paper.gd")
 const SLIDE_TIME := 0.24
 ## How far a page starts from its resting place when it slides in, in px.
 const SLIDE_OFFSET := 115.0
@@ -37,6 +40,8 @@ var entries: Array[UpdateLogEntry] = []
 ## 0 = newest.
 var page := 0
 
+var _opened_paper: Button
+var _sub_lines: Array[Control] = []
 var _reduced_motion := false
 var _slide_tween: Tween
 ## Resting x of each sliding node, taken before the slide moved it.
@@ -53,7 +58,7 @@ var _slide_rest: Dictionary[Control, float] = {}
 @onready var _page_title: Label = %PageTitle
 @onready var _page_date: Label = %PageDate
 @onready var _dots: HBoxContainer = %Dots
-@onready var _sections: VBoxContainer = %Sections
+@onready var _sections: GridContainer = %Sections
 @onready var _skip: CheckBox = %Skip
 @onready var _esc_hint: Label = %EscHint
 
@@ -67,6 +72,8 @@ func _ready() -> void:
 	_older.tooltip_text = tr(&"update_log.older")
 	_newer.tooltip_text = tr(&"update_log.newer")
 	_reduced_motion = GameState.get_setting(&"reduced_motion", false) == true
+	%DetailBack.pressed.connect(_return_to_papers)
+	%More.toggled.connect(_show_sub_lines)
 	_close.pressed.connect(close)
 	_older.pressed.connect(older)
 	_newer.pressed.connect(newer)
@@ -89,7 +96,10 @@ static func should_auto_open(latest_version: String, skipped: String) -> bool:
 
 ## Esc on the dialog layer calls this through ScreenManager.close_top_dialog.
 func cancel() -> void:
-	close()
+	if %Detail.visible:
+		_return_to_papers()
+	else:
+		close()
 
 
 func close() -> void:
@@ -98,6 +108,8 @@ func close() -> void:
 
 ## Shows list from the newest page; the tick follows what the save already holds.
 func show_entries(list: Array[UpdateLogEntry]) -> void:
+	if %Detail.visible:
+		_return_to_papers()
 	entries = list
 	var skipped := SaveManager.get_update_log_skipped()
 	_skip.set_pressed_no_signal(not entries.is_empty() and skipped == entries[0].version)
@@ -121,7 +133,7 @@ func newer() -> void:
 ## Out of range does nothing. Pages run left to right like the dots, newest first, so going older
 ## slides in from the right and going newer from the left.
 func show_page(index: int, animate: bool = true) -> void:
-	if index < 0 or index >= entries.size() or index == page:
+	if %Detail.visible or index < 0 or index >= entries.size() or index == page:
 		return
 	var from_left := index < page
 	page = index
@@ -139,6 +151,8 @@ func show_page(index: int, animate: bool = true) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if %Detail.visible:
+		return
 	if event.is_action_pressed(&"ui_left"):
 		newer()
 	elif event.is_action_pressed(&"ui_right"):
@@ -167,29 +181,70 @@ func _build_sections(entry: UpdateLogEntry) -> void:
 		child.queue_free()
 	for section in entry.sections():
 		var color := _section_color(section.id)
+		var key := "%s/%s" % [entry.version, section.id]
 		var block := VBoxContainer.new()
-		block.add_theme_constant_override(&"separation", 6)
-		var band := PanelContainer.new()
-		band.add_theme_stylebox_override(&"panel", band_style)
-		var title := Label.new()
+		block.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		block.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		block.add_theme_constant_override(&"separation", 0)
+		var title := PAPER.new()
 		title.name = "SectionTitle"
 		title.text = tr(section.title_key)
+		title.custom_minimum_size = Vector2(0, 94)
+		title.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		title.unread = not SaveManager.has_read_update_section(key)
 		title.add_theme_font_override(&"font", SECTION_FONT)
-		title.add_theme_font_size_override(&"font_size", SECTION_TITLE_SIZE)
-		title.add_theme_color_override(&"font_color", color)
-		band.add_child(title)
-		block.add_child(band)
-		var box := PanelContainer.new()
-		box.add_theme_stylebox_override(&"panel", box_style)
-		var lines := VBoxContainer.new()
-		lines.add_theme_constant_override(&"separation", 4)
-		for item: UpdateLogItem in section.items:
-			lines.add_child(_line(_main_line_text(item, color), LINE_SIZE, 0, Color.TRANSPARENT))
-			for sub in item.sub_keys:
-				lines.add_child(_line("+ " + tr(sub), SUB_LINE_SIZE, SUB_INDENT, sub_text_color))
-		box.add_child(lines)
-		block.add_child(box)
+		title.add_theme_font_size_override(&"font_size", 31)
+		for state in [&"normal", &"hover", &"pressed", &"hover_pressed"]:
+			title.add_theme_stylebox_override(state, band_style)
+		for state in [&"font_color", &"font_hover_color", &"font_focus_color", &"font_pressed_color", &"font_hover_pressed_color"]:
+			title.add_theme_color_override(state, color)
+		title.add_theme_constant_override(&"outline_size", 0)
+		block.add_child(title)
+		title.pressed.connect(_open_section.bind(title, section, key))
 		_sections.add_child(block)
+
+
+func _open_section(paper: Button, section: Dictionary, key: String) -> void:
+	if %Detail.visible:
+		return
+	_opened_paper = paper
+	_sub_lines.clear()
+	for line in %DetailLines.get_children():
+		%DetailLines.remove_child(line)
+		line.queue_free()
+	var color := _section_color(section.id)
+	%DetailTitle.text = paper.text
+	for item: UpdateLogItem in section.items:
+		%DetailLines.add_child(_line(_main_line_text(item, color), LINE_SIZE, 0, Color.TRANSPARENT))
+		for sub in item.sub_keys:
+			var line := _line("+ " + tr(sub), SUB_LINE_SIZE, SUB_INDENT, sub_text_color)
+			%DetailLines.add_child(line)
+			_sub_lines.append(line)
+	%More.visible = not _sub_lines.is_empty()
+	%More.set_pressed_no_signal(false)
+	_show_sub_lines(false)
+	%Panel.hide()
+	%Detail.show()
+	%DetailScroll.scroll_vertical = 0
+	%DetailBack.grab_focus()
+	if paper.get("unread"):
+		SaveManager.mark_update_section_read(key)
+		paper.set("unread", false)
+		section_read.emit()
+
+
+func _show_sub_lines(expanded: bool) -> void:
+	for line in _sub_lines:
+		line.visible = expanded
+	%More.text = tr(&"update_log.less" if expanded else &"update_log.more")
+
+
+func _return_to_papers() -> void:
+	%Detail.hide()
+	%Panel.show()
+	if is_instance_valid(_opened_paper):
+		_opened_paper.grab_focus()
+	_opened_paper = null
 
 
 func _main_line_text(item: UpdateLogItem, color: Color) -> String:
@@ -262,4 +317,4 @@ func _on_dim_input(event: InputEvent) -> void:
 	var click := event as InputEventMouseButton
 	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
 		return
-	close()
+	cancel()

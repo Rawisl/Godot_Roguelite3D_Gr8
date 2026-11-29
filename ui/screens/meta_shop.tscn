@@ -38,8 +38,8 @@ content_margin_bottom = 108.0
 [sub_resource type="StyleBoxEmpty" id="close_clear"]
 
 [sub_resource type="StyleBoxEmpty" id="sign_padding"]
-content_margin_left = 42
-content_margin_right = 42
+content_margin_left = 54
+content_margin_right = 54
 
 [node name="MarginContainer" type="MarginContainer" unique_id=297996740]
 texture_filter = 2
@@ -86,11 +86,11 @@ anchor_right = 1.0
 offset_left = -760.0
 offset_right = -86.0
 offset_top = 49.0
-offset_bottom = 117.0
+offset_bottom = 149.0
 grow_horizontal = 0
 unique_name_in_owner = true
 mouse_filter = 2
-custom_minimum_size = Vector2(0, 68)
+custom_minimum_size = Vector2(0, 100)
 theme_override_constants/separation = 18
 script = ExtResource("shop_sign")
 
@@ -101,8 +101,12 @@ layout_mode = 2
 theme_type_variation = &"LightHeading"
 theme_override_colors/font_color = Color(1, 0.965, 0.865, 1)
 theme_override_constants/outline_size = 3
+theme_override_styles/normal = SubResource("sign_padding")
+theme_override_font_sizes/font_size = 34
+size_flags_vertical = 1
 size_flags_horizontal = 3
 horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="Balance" type="Label" parent="Background/Header" unique_id=1739300012]
 mouse_filter = 2
@@ -110,11 +114,12 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.86, 0.53, 1)
 horizontal_alignment = 1
+vertical_alignment = 1
 size_flags_vertical = 1
 theme_override_styles/normal = SubResource("sign_padding")
 theme_override_constants/outline_size = 3
 theme_override_colors/font_outline_color = Color(0.12, 0.08, 0.05, 1)
-theme_override_font_sizes/font_size = 30
+theme_override_font_sizes/font_size = 28
 
 [node name="CloseStall" type="Button" parent="Background/Header"]
 unique_name_in_owner = true

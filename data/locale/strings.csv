@@ -676,3 +676,6 @@ update_log.newer,Bản mới hơn
 update_log.button,UPDATE V{version}
 update_log.notice.wanted,Truy nã
 update_log.notice.patrol,Lịch tuần tra
+update_log.unread,{count} mục chưa đọc
+update_log.more,Xem chi tiết
+update_log.less,Thu gọn

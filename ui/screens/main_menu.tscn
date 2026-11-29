@@ -1,7 +1,6 @@
 [gd_scene format=3 uid="uid://csat6u6lpoh24"]
 
 [ext_resource type="Script" uid="uid://co7lhvwbt2cjv" path="res://ui/screens/main_menu.gd" id="1_iacjs"]
-[ext_resource type="PackedScene" uid="uid://csfm2eayy8mcu" path="res://ui/screens/sync_status.tscn" id="9_sync"]
 [ext_resource type="Theme" path="res://ui/screens/wood_theme.tres" id="2_wood"]
 
 [ext_resource type="PackedScene" path="res://levels/menu_room/menu_room.tscn" id="1_room"]
@@ -10,18 +9,7 @@
 
 [ext_resource type="Script" path="res://ui/screens/drawer_toggle.gd" id="11_drawer"]
 
-[ext_resource type="Texture2D" path="res://ui/icons/wood/settings_oak.png" id="oak"]
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_badge"]
-content_margin_left = 14.0
-content_margin_top = 6.0
-content_margin_right = 16.0
-content_margin_bottom = 6.0
-bg_color = Color(0.1098, 0.1216, 0.149, 1)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
+[ext_resource type="Script" path="res://ui/screens/update_log_button.gd" id="notice_button"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_button"]
 
@@ -60,12 +48,17 @@ content_margin_bottom = 8.0
 draw_center = false
 border_width_bottom = 4
 border_color = Color(1, 0.79, 0.45, 1)
-[sub_resource type="StyleBoxTexture" id="UpdateOak"]
-texture = ExtResource("oak")
-content_margin_left = 22.0
-content_margin_right = 22.0
-content_margin_top = 9.0
-content_margin_bottom = 9.0
+[sub_resource type="StyleBoxFlat" id="NoticeTile"]
+bg_color = Color(0.18, 0.13, 0.10, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.69, 0.52, 0.32, 1)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_left = 9
+corner_radius_bottom_right = 9
 
 [node name="MarginContainer" type="MarginContainer" unique_id=1116123521]
 texture_filter = 2
@@ -204,13 +197,13 @@ theme_override_font_sizes/font_size = 35
 text = "Thoát"
 script = ExtResource("6_text")
 focus_neighbor_top = NodePath("../Credits")
-focus_neighbor_bottom = NodePath("../../AccountCorner/Account")
+focus_neighbor_bottom = NodePath("../../AccountCorner/Actions/Account")
 
 [node name="AccountCorner" type="VBoxContainer" parent="Interface/Layout"]
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 42.0
-offset_top = -143.0
+offset_top = -112.0
 offset_right = 465.0
 offset_bottom = -25.0
 grow_horizontal = 1
@@ -218,17 +211,21 @@ grow_vertical = 0
 theme_override_constants/separation = 5
 mouse_filter = 2
 
-[node name="Account" type="Button" parent="Interface/Layout/AccountCorner"]
+[node name="Actions" type="HBoxContainer" parent="Interface/Layout/AccountCorner"]
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Account" type="Button" parent="Interface/Layout/AccountCorner/Actions"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 0
 custom_minimum_size = Vector2(189, 0)
 mouse_default_cursor_shape = 2
-focus_neighbor_right = NodePath("../../Menu/Quit")
-focus_neighbor_top = NodePath("../../Menu/Quit")
+focus_neighbor_right = NodePath("../UpdateLog")
+focus_neighbor_top = NodePath("../../../Menu/Quit")
 theme_override_colors/font_color = Color(0.95, 0.90, 0.80, 1)
 theme_override_colors/font_hover_color = Color(1, 0.83, 0.58, 1)
-theme_override_colors/font_focus_color = Color(1, 0.83, 0.58, 1)
+theme_override_colors/font_focus_color = Color(0.95, 0.90, 0.80, 1)
 theme_override_colors/font_pressed_color = Color(1, 0.83, 0.58, 1)
 theme_override_colors/font_hover_pressed_color = Color(1, 0.83, 0.58, 1)
 theme_override_styles/normal = SubResource("AccountPanel")
@@ -236,6 +233,17 @@ theme_override_styles/hover = SubResource("AccountPanel")
 theme_override_styles/pressed = SubResource("AccountPanel")
 theme_override_styles/focus = SubResource("AccountFocus")
 text = "Tài khoản"
+
+[node name="UpdateLog" type="Button" parent="Interface/Layout/AccountCorner/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 48)
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("NoticeTile")
+theme_override_styles/hover = SubResource("NoticeTile")
+theme_override_styles/pressed = SubResource("NoticeTile")
+theme_override_styles/focus = SubResource("AccountFocus")
+script = ExtResource("notice_button")
 
 [node name="Version" type="Label" parent="Interface/Layout/AccountCorner"]
 unique_name_in_owner = true
@@ -245,15 +253,6 @@ theme_override_font_sizes/font_size = 18
 theme_override_colors/font_color = Color(0.85, 0.81, 0.75, 1)
 theme_override_constants/outline_size = 4
 text = "Bản phát triển"
-
-[node name="SyncBadge" type="PanelContainer" parent="Interface/Layout/AccountCorner" unique_id=1739300119]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 0
-theme = ExtResource("2_wood")
-theme_override_styles/panel = SubResource("StyleBoxFlat_badge")
-
-[node name="SyncStatus" parent="Interface/Layout/AccountCorner/SyncBadge" unique_id=1739300118 instance=ExtResource("9_sync")]
 
 [node name="AccountHint" type="Label" parent="Interface/Layout"]
 unique_name_in_owner = true
@@ -322,26 +321,3 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.91764706, 0.8352941, 1)
 theme_override_font_sizes/font_size = 20
-
-[node name="UpdateLog" type="Button" parent="Interface/Layout"]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -292.0
-offset_right = -32.0
-offset_top = 26.0
-offset_bottom = 92.0
-grow_horizontal = 0
-theme_override_fonts/font = ExtResource("4_bold")
-theme_override_font_sizes/font_size = 26
-theme_override_constants/outline_size = 4
-theme_override_colors/font_outline_color = Color(0.18, 0.10, 0.055, 1)
-theme_override_colors/font_color = Color(1, 0.915, 0.775, 1)
-theme_override_colors/font_hover_color = Color(1, 0.84, 0.53, 1)
-theme_override_colors/font_focus_color = Color(1, 0.84, 0.53, 1)
-theme_override_styles/normal = SubResource("UpdateOak")
-theme_override_styles/hover = SubResource("UpdateOak")
-theme_override_styles/pressed = SubResource("UpdateOak")
-theme_override_styles/focus = SubResource("AccountFocus")
