@@ -129,7 +129,7 @@ Game PC một người chơi, thể loại Action Tower Defense, Strategy, Rogue
 | Điểm số | waves_cleared = số wave đã hoàn thành trọn vẹn. Chết ở wave N nghĩa là waves_cleared = N-1 |
 | Ưu tiên | \[MVP] bắt buộc, \[Should] làm nếu đủ tiến độ, \[Could] chỉ khi dư thời gian. Không đánh dấu nghĩa là MVP. ID của mục bị chuyển sang \[Should] được giữ nguyên để không gãy tham chiếu |
 | Làm tròn | Làm tròn một lần ở cuối công thức, trừ khi ghi khác. Mặc định: khoản người chơi nhận (gold, uy tín, danh vọng, tiền hoàn bán, HP sửa bằng Mithril) làm tròn xuống. Khoản người chơi phải trả là số nguyên trong dữ liệu (giá xây, nâng). Sát thương lên chỉ huy và Fortress làm tròn lên. Sát thương lên quân thường và boss làm tròn gần nhất (DMG-06). Chỉ số quân, boss và budget theo công thức scale làm tròn gần nhất |
-| Máu hồi | commander_hp lưu float trong RunState để hồi nhỏ (Lifesteal 0.5%, Healing theo frame) không bị cắt về 0. Chỉ làm tròn xuống khi hiển thị và khi phát commander_hp_changed (EVB-08). Chết khi commander_hp <= 0 |
+| Máu hồi | commander_hp lưu float trong RunState để hồi nhỏ (Lifesteal 1.5%, Healing theo frame) không bị cắt về 0. Chỉ làm tròn xuống khi hiển thị và khi phát commander_hp_changed (EVB-08). Chết khi commander_hp <= 0 |
 | Mức độ bắt buộc | "phải" là bắt buộc, "nên" là khuyến nghị, "có thể" là tùy chọn |
 
 ## 1.5 Cấu trúc tài liệu
@@ -676,7 +676,7 @@ Cân bằng thô: XP tích lũy để đạt cấp n là 2n² + 3n (cấp 4 = 44
 
 **Tăng chỉ số theo cấp.** Với cấp `L` từ 0 đến mốc `M`, HP theo cấp là `HP_gốc × (HP_mục_tiêu / HP_gốc)^(L/M)`. Qua mốc, cộng `HP_mỗi_cấp × (L − M)` vào HP mục tiêu. Cấu hình khởi điểm dùng 100 HP gốc, mốc cấp 30, mục tiêu 500 HP, thêm 15 HP mỗi cấp sau mốc, làm tròn đến bội 5 gần nhất rồi cộng phẳng CMD_HP và Thể lực. Lên cấp tăng HP tối đa và giữ lượng HP hiện tại. Thể lực vẫn hồi đúng phần tăng.
 
-Sát thương gốc kiếm và skill chủ động nhân `1 + damage_growth_per_level × L` (khởi điểm 2% mỗi cấp). Skill đọc hệ số khi trúng, kể cả từng tick Firebomb. Hiệu ứng Burn và Chain đọc damage kiếm đã scale đúng một lần. Áp hệ số cấp trước các hệ số skill, vũ khí và kháng hiện có. Các tham số tăng trưởng chỉ huy lấy từ sheet `character`.
+Sát thương gốc kiếm và skill chủ động nhân `1 + damage_growth_per_level × L` (3% mỗi cấp, khởi điểm v2.0 là 2%). Skill đọc hệ số khi trúng, kể cả từng tick Firebomb. Hiệu ứng Burn và Chain đọc damage kiếm đã scale đúng một lần. Áp hệ số cấp trước các hệ số skill, vũ khí và kháng hiện có. Các tham số tăng trưởng chỉ huy lấy từ sheet `character`.
 
 ### 3.5.12 Skill của chỉ huy \[MVP]
 
@@ -695,7 +695,7 @@ Sát thương gốc kiếm và skill chủ động nhân `1 + damage_growth_per_
 | SKL-11 | **Sword Wave** (chủ động, SLASH): kiếm khí lưỡi liềm bay thẳng về phía chuột, trúng mọi quân trên đường bay | MVP |
 | SKL-12 | **Firebomb** (chủ động, BLAST): ném tới vị trí chuột, vùng cháy gây sát thương theo tick mỗi giây. Dùng BLAST để tái dùng bảng kháng boss hiện có | MVP |
 | SKL-13 | Bị động Sharpness, Lifesteal; \[Should] Lightstep, Focus. Số liệu bảng 3.5.12.2 | MVP |
-| SKL-14 | Bị động Armored: +5% armor_pct mỗi level (L3 = 15%), vào trần 75% (APL-03). Là nguồn armor duy nhất ở MVP | MVP |
+| SKL-14 | Bị động Armored: armor_pct 8%, 15%, 22% ở level 1, 2, 3, vào trần 75% (APL-03). Là nguồn armor duy nhất ở MVP | MVP |
 | SKL-15 | Mọi bị động và stat ghi vào StatBlock theo add và mul, tính lại khi `reward_picked`. Không sửa trực tiếp CharacterStats hay TowerData. Riêng thẻ Thể lực và \[Should] Bền thành tăng commander_max_hp và fortress_max_hp hiệu dụng trong RunState (không sửa RunConfig): cộng phẳng theo giá trị gốc của RunConfig (không lãi kép), làm tròn xuống, hồi đúng lượng vừa tăng, xử lý một lần khi phát reward_picked (EVB-29). | MVP |
 | SKL-20 | **Merge:** hai skill cùng đạt level tối đa là nguyên liệu, cả hai biến mất, skill merge vào ô nguyên liệu chủ động (số nhỏ nếu cùng loại), vào ở level 1. Một thẻ trong lượt chọn chắc chắn là merge khi có công thức đủ điều kiện (nhiều công thức đủ điều kiện thì bốc một bằng RNG của lượt chọn); thẻ merge chiếm một trong các ô thẻ và tính là một lượt chọn. Sau khi merge, hai nguyên liệu không xuất hiện lại tới hết run; skill merge chỉ ra dưới dạng thẻ nâng cấp. Công thức nằm trong dữ liệu (`MergeRecipe` trong `reward_pool.tres`). Công thức đã làm: Blade Tempest (Whirlwind + Sword Wave, W12-MH7). Công thức dự kiến: Cyclone (Whirlwind + Lightstep), Inferno (Firebomb + Focus), chờ Lightstep và Focus | SHOULD |
 | SKL-21 | Gợi ý công thức trên thẻ nguyên liệu: chỉ hiện khi bộ ô đã có ít nhất một nguyên liệu của công thức đó (tính riêng từng công thức), trên thẻ của nguyên liệu kia (mới hay nâng cấp) và thẻ nâng cấp của nguyên liệu đang có. Icon tròn của skill merge nằm bên phải icon lớn, nhiều công thức thì xếp dọc. Rê chuột vào icon hiện tooltip `[nguyên liệu 1] + [nguyên liệu 2] = [skill merge]`, dưới mỗi nguyên liệu có số chấm trắng bằng level tối đa (nghĩa là cần cả hai max). Chọn thẻ merge có hiệu ứng ghép khoảng 3 s (theo thời gian thật, Reduced motion bỏ qua); skill merge có viền icon màu lửa | SHOULD |
@@ -709,9 +709,9 @@ Sát thương gốc kiếm và skill chủ động nhân `1 + damage_growth_per_
 
 | **Skill** | **damage_type** | **Level 1** | **Mỗi level** | **Level 3** |
 | --- | --- | --- | --- | --- |
-| Whirlwind (SKL-10) | SLASH | Xoay 1 vòng, bán kính 3 m, 15 sát thương, cooldown 6 s | +5 sát thương, −0.5 s | 25 sát thương, 5 s |
-| Sword Wave (SKL-11) | SLASH | Kiếm khí lưỡi liềm rộng 3 m, bay thẳng 4 m về phía chuột với tốc độ 20 m/s (skill_sword_wave_speed), dừng khi chạm tường, Barricade hoặc rìa spawn_zone, trúng mọi quân, 18 sát thương, cooldown 5 s | +3 sát thương, +0.5 m bề rộng | 24 sát thương, rộng 4 m |
-| Firebomb (SKL-12) | BLAST | Ném tới vị trí chuột trong tầm skill_firebomb_cast_range 10 m (chuột xa hơn thì rơi ở mép tầm, không vào spawn_zone), vùng cháy 2.5 m trong 4 s, 6 sát thương mỗi giây, cooldown 8 s | +2/s, +0.5 m | 10/s, vùng 3.5 m |
+| Whirlwind (SKL-10) | SLASH | Xoay 1 vòng, bán kính 3 m, 30 sát thương, cooldown 6 s | +8 sát thương, −0.5 s | 46 sát thương, 5 s |
+| Sword Wave (SKL-11) | SLASH | Kiếm khí lưỡi liềm rộng 3 m, bay thẳng 4 m về phía chuột với tốc độ 20 m/s (skill_sword_wave_speed), dừng khi chạm tường, Barricade hoặc rìa spawn_zone, trúng mọi quân, 35 sát thương, cooldown 5 s | +7 rồi +8 sát thương, +0.5 m bề rộng | 50 sát thương, rộng 4 m |
+| Firebomb (SKL-12) | BLAST | Ném tới vị trí chuột trong tầm skill_firebomb_cast_range 10 m (chuột xa hơn thì rơi ở mép tầm, không vào spawn_zone), vùng cháy 2.5 m trong 4 s, 12 sát thương mỗi giây, cooldown 8 s | +3/s, +0.5 m | 18/s, vùng 3.5 m |
 
 Tương tác với boss pha 1 (Bulwark): Whirlwind và Sword Wave còn 60% (SLASH), Firebomb 100% (BLAST), Cannon 100%, Arrow 0% (miễn nhiễm). Chỉ huy luôn có công cụ gây sát thương lên giáp ngay cả khi tower yếu.
 
@@ -721,8 +721,8 @@ Tương tác với boss pha 1 (Bulwark): Whirlwind và Sword Wave còn 60% (SLAS
 | --- | --- | --- | --- |
 | Sharpness | +8% sát thương kiếm và skill | +24% | |
 | Lightstep \[Should] | +5% tốc chạy, −0.1 s cooldown Dodge | +15%, −0.3 s | Dodge cooldown gốc 1.5 s |
-| Armored | +5% armor chỉ huy | 15% | Nguồn armor duy nhất ở MVP, trần 75% (APL-03) |
-| Lifesteal | Mỗi quân bị diệt bằng kiếm hoặc skill hồi 0.5% commander_max_hp | 1.5% | Frontline vốn không regen |
+| Armored | armor chỉ huy 8%, 15%, 22% ở level 1, 2, 3 | 22% | Nguồn armor duy nhất ở MVP, trần 75% (APL-03) |
+| Lifesteal | Mỗi quân bị diệt bằng kiếm hoặc skill hồi 1.5% commander_max_hp ở level 1, +1% mỗi level | 3.5% | Frontline vốn không regen |
 | Focus \[Should] | −6% cooldown mọi skill chủ động | −18% | |
 | Trạm hồi phục | +5 HP/s tốc độ hồi cho chỉ huy tại Trạm hồi phục (k tăng theo) | 25 HP/s, k = 1.25 | Level 0 là 10 HP/s. Pool lọc theo RWP-06 |
 
@@ -730,8 +730,8 @@ Tương tác với boss pha 1 (Bulwark): Whirlwind và Sword Wave còn 60% (SLAS
 
 | **Thẻ** | **Tác dụng mỗi lần** |
 | --- | --- |
-| Thể lực | +10 HP tối đa chỉ huy (cộng phẳng, hồi cùng lượng) |
-| Tinh thông | +5% sát thương skill chủ động |
+| Thể lực | HP tối đa chỉ huy tổng +15, +30, +50 sau lần 1, 2, 3 (cộng phẳng, hồi cùng lượng tăng) |
+| Tinh thông | +12% sát thương skill chủ động mỗi lần (tổng +36% sau 3 lần) |
 | Bền thành \[Should] | +4% fortress_max_hp gốc của RunConfig (làm tròn xuống), hồi đúng lượng tăng |
 
 Ước tính nhịp: kỷ lục dự kiến 10-20 wave tương ứng cấp 10-20, tức 10-20 lượt chọn. Tổng 3 chủ động × 3 + 3 bị động × 3 + 2 stat × 3 = 24 lượt để bão hòa mọi thứ (vượt xa một run), nên người chơi giỏi bão hòa được các skill mình chọn, người chơi mới thấy được một "build".
@@ -1671,7 +1671,7 @@ Từ v2.0, gold và công trình của StartPack ở mốc 5 trở lên phải s
 | --- | --- |
 | APL-01 | Mọi modifier meta lưu trong RunConfig **bất biến** suốt run. RunConfig giữ giá trị gốc; giá trị hiệu dụng nằm ở RunState. HP chỉ huy tăng theo cấp trong run và theo thẻ Thể lực (SKL-15) |
 | APL-02 | Cộng vào tham số gốc **một lần** khi RunLoading |
-| APL-03 | Trần: armor_pct chỉ huy 75%, fortress_armor_pct 60%. Trần chỉ áp lên giá trị armor; BUFF_WARD không phải armor mà là hệ số riêng ward_mult (mục 3.6.1). Ở MVP nguồn duy nhất cộng armor chỉ huy là bị động Armored (tối đa 15%, SKL-14) nên trần 75% chỉ để dự phòng, không dùng để cân bằng |
+| APL-03 | Trần: armor_pct chỉ huy 75%, fortress_armor_pct 60%. Trần chỉ áp lên giá trị armor; BUFF_WARD không phải armor mà là hệ số riêng ward_mult (mục 3.6.1). Ở MVP nguồn duy nhất cộng armor chỉ huy là bị động Armored (tối đa 22%, SKL-14) nên trần 75% chỉ để dự phòng, không dùng để cân bằng |
 | APL-04 | emergency_repair_cooldown (60 s) và emg_repair_charges_max (3) là hằng số của GameConfig, không bị meta, buff, relic hay skill thay đổi (SKL-09). Lượng hồi tối đa sau meta là 29% |
 
 ## 3.12 Save/Load
@@ -2790,14 +2790,14 @@ Các test Overload, Retreat, ép x1 ở T-20, cảnh báo y% và retarget sau Ov
 | F5 | Gold chỉ huy: Grunt wave 1 có cờ cho wave_gold_base 4 × 1.25 = 5 (chưa làm tròn); không cờ 4. boss_gold không nhân | FRT-02 |
 | F6 | Nâng tower theo bậc: Cấp Chỉ huy 3 thì Arrow cấp 12 không nâng lên cấp 13 được (nút xám "Yêu cầu chỉ huy: cấp 4"), nhưng cấp 1 lên 12 không bị chặn. Cấp 4: nâng được tới cấp 24, cấp 25 xám tới cấp 8. Chỉ huy cấp 8, tower cấp 25 bị phá: xây lại RUINED cấp 25 được (BLD-07 không kiểm gating). Xây tạm cấp 1 rồi nâng lại cũng được vì cấp Chỉ huy không giảm | FRT-03, UPG-06, BLD-07 |
 | F7 | REWARD_PICK: RNG theo run_seed cho cùng 3 thẻ; không có hai thẻ trùng; skill đã max không xuất hiện; pool rỗng bỏ qua state; \[Should] Reroll không tốn lượt; Skip hỏi xác nhận và mất lượt | RWP-01..07 |
-| F8 | Skill: phím 1-3 chỉ chạy ở Frontline; ở Commander không làm gì; cooldown đúng ở x1/x2/x3; Whirlwind 15 SLASH bán kính 3 m, Sword Wave, Firebomb (6/s BLAST) đúng bảng level; skill hủy recovery đòn kiếm | SKL-05, SKL-06, SKL-10..12 |
-| F9 | StatBlock: Sharpness L3 +24% sát thương, Armored L3 armor 15% (trần 75% giữ), Lifesteal L3 hồi 1.5% commander_max_hp mỗi kill, \[Should] Focus L3 −18% cooldown skill chủ động | SKL-13..15 |
+| F8 | Skill: phím 1-3 chỉ chạy ở Frontline; ở Commander không làm gì; cooldown đúng ở x1/x2/x3; Whirlwind 30 SLASH bán kính 3 m, Sword Wave 35, Firebomb (12/s BLAST) đúng bảng level; skill hủy recovery đòn kiếm | SKL-05, SKL-06, SKL-10..12 |
+| F9 | StatBlock: Sharpness L3 +24% sát thương, Armored L3 armor 22% (trần 75% giữ), Lifesteal L3 hồi 3.5% commander_max_hp mỗi kill, \[Should] Focus L3 −18% cooldown skill chủ động | SKL-13..15 |
 | F10 | Bulwark pha 1: Firebomb (BLAST) gây 100%, kiếm và Whirlwind 60%, Arrow không bắn (IMMUNE), Cannon 100% | DMG-01, DMG-02 |
 | F11 | Cuồng nộ: boss_timer về 0 thì boss_enraged = true một lần, tốc độ × 1.3, nhịp × 1.3, sát thương × 1.5; không có sát thương TRUE, không tower nào thành RUINED, chỉ huy Commander HP không đổi. Diệt sau Cuồng nộ: boss_gold và boss_prestige × 0.5, +1 lượt Emergency repair | ENR-01..06, BRW-02, BRW-07 |
 | F12 | Boss chết đúng frame T=0: không Cuồng nộ. Fortress sập cùng frame: FORTRESS_DESTROYED | ENR-04, BOSS-27, BOSS-28 |
 | F13 | Chiến lược AFK (bot đứng Commander, nâng tower tối đa có thể): đến wave 12 không vượt quá cấp tower cho phép bởi FRT-03, và Cấp Chỉ huy ≤ 0.65 × Cấp của bot Frontline cùng seed; tỷ lệ sống sót đến wave 15 thấp hơn bot Frontline ít nhất 20 điểm phần trăm (mục tiêu cân bằng, chỉnh qua tham số) | FRT-01..03, XP-02 |
 | F14 | Đường thắng: tắt mọi tower, chỉ huy Frontline vẫn hạ được Bulwark wave 5 trong 2 × boss_timer (sau Cuồng nộ có thể thua, ghi lại tỉ lệ) | mục 2.8 |
-| F15 | Làm tròn máu và DoT: Lifesteal cấp 1 với commander_max_hp 100 hồi cộng dồn 0.5 mỗi kill, đủ 1 HP sau 2 kill. Firebomb cấp 1 với Tinh thông +5% gây tổng 25 sau 4 tick (6.3 mỗi tick, không phải 24). \[Should] Thẻ Bền thành tăng fortress_max_hp và hồi đúng lượng tăng | DMG-06, SKL-15, mục 1.4 |
+| F15 | Làm tròn máu và DoT: Lifesteal cấp 1 với commander_max_hp 100 hồi cộng dồn 1.5 mỗi kill: HP hiển thị +1 sau kill đầu, +3 sau kill thứ hai. Firebomb cấp 1 ở level chỉ huy 0 với Tinh thông +12% gây tổng 53 sau 4 tick (13.44 mỗi tick, không phải 52). \[Should] Thẻ Bền thành tăng fortress_max_hp và hồi đúng lượng tăng | DMG-06, SKL-15, mục 1.4 |
 
 Pause, sửa bằng Mithril, trần armor, tải quét (v1.3, cập nhật v2.0), hoàn tác bán \[Should]
 
@@ -2805,7 +2805,7 @@ Pause, sửa bằng Mithril, trần armor, tải quét (v1.3, cập nhật v2.0)
 2. Pause ở PREP: mở panel, xây, nâng, bán, sửa vẫn hoạt động bình thường (PNL-12).
 3. Frontline trong COMBAT, không Pause: panel Tower không có nút đổi priority (PNL-07).
 4. Sửa bằng Mithril: Fortress 1000 HP còn 700, 2 Mithril: bấm một lần còn 1 Mithril, HP 900; bấm lần nữa HP 1000 (kẹp, tooltip "Hồi thừa"), còn 0 Mithril, nút xám. Fortress 1050 HP: một viên hồi floor(0.2 × 1050) = 210. Đầy máu: từ chối, không trừ Mithril. Ở COMBAT không có nút (MTH-03 đến MTH-05).
-5. Trần armor: ở MVP chỉ có bị động Armored cộng armor chỉ huy (tối đa 15%), armor Fortress luôn 0%. Ép giá trị 90% bằng công cụ debug: kẹp về 75% cho chỉ huy và 60% cho Fortress (APL-03).
+5. Trần armor: ở MVP chỉ có bị động Armored cộng armor chỉ huy (tối đa 22%), armor Fortress luôn 0%. Ép giá trị 90% bằng công cụ debug: kẹp về 75% cho chỉ huy và 60% cho Fortress (APL-03).
 6. Tải quét: 6 tower và 70 quân ở x1, chi phí quét mục tiêu dưới 1 ms/frame, tower không gọi tính đường. Quân đổi nav_progress thì priority First đổi theo trong một chu kỳ quét (TWR-15, ACP-01).
 7. \[Should] Bán tower cấp 1 rồi bấm Bắt đầu wave, sau đó bấm hoàn tác khi COMBAT đã bắt đầu: bị từ chối, toast đã biến mất, gold và slot giữ nguyên trạng thái sau bán (PNL-10, ALR-12, BLD-02).
 8. \[Should] Bán tower rồi xây, nâng hoặc sửa trong 3 s: hoàn tác bị hủy ngay. Bán rồi bấm Bắt đầu wave, vào Hazard Trial hoặc Abandon: cũng bị hủy (PNL-10).
