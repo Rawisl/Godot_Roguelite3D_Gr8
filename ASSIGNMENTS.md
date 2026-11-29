@@ -244,6 +244,7 @@ Quy ước nhãn Nguồn: **CŨ** (không đổi), **CŨ-SỬA** (task cũ đổ
 | W12-MH4 | Mạnh | 12 | 7 | CŨ-SỬA | Kiểm thử AC3, AC4 và hồi quy Trạm hồi phục, SELL-05; chạy BL1..BL4, VC1..VC5, TU1..TU4 |
 | W12-MH5 | Mạnh | 12 | 2 | MỚI | Chạy lại runner BAL sau mọi lần chỉnh bảng cuối; chốt balance.xlsx và bộ .tres sinh ra |
 | W12-MH6 | Mạnh | 12 | 6 | MỚI | Camera góc nhìn thứ ba ở hành lang, bật tắt bằng F5 ở Frontline và Commander (CAM-20) |
+| W12-MH8 | Mạnh | 12 | 6 | MỚI | Lõi tinh thể cho boss Skeletal Centipede: lõi gắn trước xương ức ở ngực, phase 1 đục, phase 2 nhô ra và sáng neon tím (FBK-07, ENR-05) |
 | W12-KH1 | Khang | 12 | 4 | CŨ-SỬA | QA giao diện tiếng Việt (dấu, tràn khung, LOC-03) gồm chuỗi v2.0; đo UI < 10% frame (ACP-0... |
 | W12-KH2 | Khang | 12 | 3 | CŨ | Sửa lỗi UI (đệm) |
 | W12-KH5 | Khang | 12 | 7 | CŨ | Hoàn thiện Leaderboard và Login, chạy AC tests phía giao diện, QA chữ tiếng Việt màn mới, ... |
@@ -1774,6 +1775,15 @@ Gameplay đóng băng 29/11, toàn bộ tính năng đóng băng 6/12. Tuần n�
 - Nghiệm thu: Runner test_corridor_chase_camera và các runner camera (camera_flow, camera_rig, camera_bounds, hazard_camera, boss_intro_camera) pass
 - Cần xong trước: Không
 - Ghi chú: Sửa thêm file của Kim (systems/camera/camera_rig.gd, chase_camera_settings.gd và chase_camera_fade.gd mới, levels/corridor/hazard_room.gd), của Ngọc (entities/commander/commander.gd) và của Khang (ui/world/selection_controller.gd: không hover, không chọn khi chuột bị khóa), cộng autoload/event_bus.gd (thêm signal camera_view_changed); thông số ở data/config/corridor_chase_camera.tres, phòng Hazard đọc data/config/hazard_chase_camera.tres. Cần tag @kimvux, @Rawisl và @WhoKeng trong PR.
+
+##### W12-MH8
+- Người: Mạnh
+- Tuần: 12 | Giờ ước tính: 6 | Nguồn: MỚI
+- Trạng thái: Xong
+- Việc: Lõi tinh thể riêng cho Skeletal Centipede thay quả cầu lõi chung: luôn hiện từ phase 1 (gắn trước xương ức ở ngực, đục, không sáng); vỡ giáp thì lõi nhô ra trước một chút và sáng neon tím theo nhịp; Cuồng nộ chuyển đỏ (FBK-07, FBK-11, ENR-05). Bật lại hiển thị lõi của boss này
+- Nghiệm thu: Runner test_centipede_fx_runner (gồm hai boss cùng lúc), test_boss_fx (Bulwark giữ quả cầu cũ), test_centipede_runner, test_boss_hud pass; main scene không lỗi đỏ; màu và độ sáng chỉnh trong art/materials/boss_centipede_core.tres
+- Cần xong trước: Không
+- Ghi chú: Mesh tinh thể lấy từ model Blender (art/vfx/centipede_core_crystal.tres). BossFxManager giờ giữ hiệu ứng riêng cho từng boss, nên hai boss cùng lúc đều có lõi. Sửa thêm file của Kim (art/vfx/boss_fx_manager.gd, art/palette.md; thêm shader, material và scene lõi trong art/) và của Kiệt (common/centipede_boss_data.gd, entities/enemy/skeletal_centipede.gd, data/bosses/skeletal_centipede_boss.tres). Cần tag @kimvux và @Ender-Via trong PR.
 
 #### Khang (UI/UX & Meta), tuần 12, 18h
 
