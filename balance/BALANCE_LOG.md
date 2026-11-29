@@ -177,3 +177,43 @@ Bot Frontline, gold thật, seed 11/22/33, tối đa 12 wave ở x3, trên nền
 
 Seed qua được wave 5 giờ đi hết 12 wave mà không rút lần nào. Wave 5 vẫn chặn hai seed còn lại; phần thiếu là tower và gold
 đầu game, để cho lần cân bằng tower và gold.
+
+## 2026-11-29: lần 4, gold đầu game (Kiệt)
+
+### Mục tiêu
+Có đủ gold ở wave 1-4 để nâng tower trước Bulwark wave 5. Bot Frontline có 0 / 50 / 66 / 80 / 100 gold ở PREP wave 1-5
+(seed 11), trong khi một lần nâng tower đầu game tốn 25-70 gold.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Grunt `gold_reward` | sheet `enemies` | 4 | 8 |
+| Archer `gold_reward` | sheet `enemies` | 7 | 10 |
+
+`starting_gold` giữ 0 theo SRS: hai tower dựng sẵn thay cho gold đầu game. Bản đầu của lần này đặt `starting_gold` 100 và
+Grunt 6; review chặn vì trái SRS, nên phần gold đó chuyển sang Grunt. Grunt chiếm gần hết quân wave 1-4 (8 / 10 / 13 / 11
+con), khoảng 56 lượt kill quy đổi sau hệ số wave và `frontline_gold_mult` trước wave 5, nên Grunt 6 -> 8 bù khoảng 110 gold,
+gần bằng 100 gold đầu đã bỏ nhưng đến dần theo wave thay vì có ngay ở PREP wave 1. Từ wave 6 trở đi thu nhập chỉ đổi theo
+số Grunt và Archer còn trong kịch bản. Không đổi số tower (giá, máu, sát thương).
+
+### Số liệu
+`tools/balance_simulator/simulate.py`, gold tích lũy kịch bản trung bình:
+
+| Bản | w10 | w20 | w30 | M1 | M5 | M6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `starting_gold` 100, Grunt 6 | 2 195 | 6 734 | 15 602 | w7 | 1.41 | 1.02 |
+| `starting_gold` 0, Grunt 8 | 2 327 | 7 130 | 16 398 | w6 | 1.34 | 1.07 |
+
+M1-M6 đều PASS ở cả hai bản. Thu nhập cả run tăng khoảng 5% so với bản đầu.
+
+Bot Frontline (seed 11/22/33, tối đa 12 wave ở x3) đo trên bản đầu (`starting_gold` 100, Grunt 6), chưa đo lại với bản này:
+
+| Seed | Lần 3 | Bản đầu lần 4 |
+| --- | --- | --- |
+| 11 | Chỉ huy chết ở wave 5, tower cao nhất cấp 2 ở wave 3 | Chỉ huy chết ở wave 5, tower cao nhất cấp 3 từ wave 3 |
+| 22 | Xong 12 wave, tower cao nhất cấp 5 | Xong 12 wave, tower cao nhất cấp 6, tower gây 1305 ở wave 12 (cũ 795) |
+| 33 | Chỉ huy chết ở wave 5, tower cao nhất cấp 2 | Chỉ huy chết ở wave 5, tower cao nhất cấp 3 từ wave 3 |
+
+Theo dõi sát thương lên chỉ huy ở wave 5 (seed 11): bot đứng trước Bulwark, không Dodge, không rút khi dưới nửa máu, nhận
+đánh thường 17 mỗi khoảng 2.2 s và một Stomp 36, chết ở giây 25 khi tower mới gây 115 sát thương. Hai seed còn thua là do bot
+đánh boss, không do gold hay tower. Cần playtest người chơi (có Dodge và telegraph) trước khi chỉnh thêm tower.
