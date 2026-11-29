@@ -551,9 +551,11 @@ func test_wave_same_frame_loss(wave: int, enemy_dies_first: bool) -> void:
 	add_child(run_state)
 	var gold_manager := GoldManager.new()
 	add_child(gold_manager)
-	var starting_gold := gold_manager.gold
 	var wm := WaveManager.new()
 	add_child(wm)
+	# GoldManager resets to the starting gold deferred; read the wallet after that.
+	await get_tree().process_frame
+	var starting_gold := gold_manager.gold
 	wm.wave_state = Enums.WaveState.BOSS_COMBAT if wm.is_boss_wave() else Enums.WaveState.COMBAT
 	wm.spawn_queue.clear()
 	wm.enemies_alive = 1
