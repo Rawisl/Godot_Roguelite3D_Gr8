@@ -30,7 +30,7 @@ static func targets_in_radius(caster: Node3D, radius: float) -> Array[Node3D]:
 			continue
 		if enemy.get("is_dead") == true or not enemy.has_method("take_damage"):
 			continue
-		var offset := enemy.global_position - caster.global_position
+		var offset := SkillGeometry.hit_point(enemy, caster.global_position) - caster.global_position
 		offset.y = 0.0
 		if offset.length_squared() > radius_sq:
 			continue

@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://bjk0kj6ayhc8k"]
+
+[ext_resource type="Script" path="res://tests/test_skill_hits_large_boss.gd" id="1_runner"]
+
+[node name="TestSkillHitsLargeBoss" type="Node3D"]
+script = ExtResource("1_runner")

@@ -41,7 +41,10 @@ static func strike(caster: Node3D, dir: Vector3, base_damage: float, width: floa
 			continue
 		if enemy.get("is_dead") == true or not enemy.has_method("take_damage"):
 			continue
-		var offset := enemy.global_position - caster.global_position
+		# A large enemy is measured at its point nearest the wave's centre line, not at its centre.
+		var centre_along := clampf((enemy.global_position - caster.global_position).dot(flat), start_offset, end)
+		var line_point := caster.global_position + flat * centre_along
+		var offset := SkillGeometry.hit_point(enemy, line_point) - caster.global_position
 		offset.y = 0.0
 		var along := offset.dot(flat)
 		var across := offset.dot(Vector3.UP.cross(flat))

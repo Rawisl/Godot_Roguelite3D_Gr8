@@ -52,7 +52,7 @@ func _burn() -> void:
 			continue
 		if enemy.get("is_dead") == true or not enemy.has_method("take_damage"):
 			continue
-		var offset := enemy.global_position - global_position
+		var offset := SkillGeometry.hit_point(enemy, global_position) - global_position
 		offset.y = 0.0
 		if offset.length_squared() > radius_sq:
 			continue
