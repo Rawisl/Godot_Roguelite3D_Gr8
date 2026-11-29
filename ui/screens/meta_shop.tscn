@@ -132,8 +132,6 @@ theme_override_styles/normal = SubResource("close_clear")
 theme_override_styles/hover = SubResource("close_clear")
 theme_override_styles/pressed = SubResource("close_clear")
 theme_override_styles/focus = SubResource("close_clear")
-accessibility_name = "Đóng gian hàng"
-tooltip_text = "Đóng gian hàng"
 script = ExtResource("close_button")
 
 [node name="Margin" type="MarginContainer" parent="."]
@@ -181,7 +179,7 @@ theme_override_colors/font_color = Color(1, 0.91, 0.73, 1)
 theme_override_colors/font_outline_color = Color(0.10, 0.07, 0.06, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 32
-text = "Coming soon"
+text = "shop.coming_soon"
 
 [node name="Panel" type="PanelContainer" parent="Margin/Columns/VBoxContainer" unique_id=1739320001]
 visible = false

@@ -685,3 +685,34 @@ update_log.paper.qol,Cải tiến thao tác khi chơi
 update_log.paper.bug,Các lỗi đã được sửa
 update_log.paper.gfx,Thay đổi hình ảnh và hiệu ứng
 update_log.paper.empty,Không có cập nhật
+shop.confirm.title,Xác nhận mua {name}?
+shop.confirm.body,Giá của mặt hàng: {price}
+shop.changed,Mặt hàng đã thay đổi. Vui lòng chọn lại.
+shop.result.ok,Mua thành công
+shop.result.fail,Mua thất bại
+shop.close_stall,Đóng gian hàng
+shop.coming_soon,Sắp ra mắt
+controls.group.play,Lối chơi
+controls.group.camera,Camera
+controls.group.character,Nhân vật
+controls.group.build,Công trình
+controls.group.other,Khác
+controls.hazard_enter,Vào thử thách tại cổng
+controls.camera_view,Đổi góc nhìn
+controls.camera_recenter,Đưa camera về tâm
+controls.move,Di chuyển
+controls.attack,Tấn công thường
+controls.dodge,Lướt né
+controls.battle_cry,Khiêu khích
+controls.skill_1,Kỹ năng 1
+controls.skill_2,Kỹ năng 2
+controls.skill_3,Kỹ năng 3
+controls.character_status,Bảng nhân vật
+controls.mode_switch,Đổi chế độ chỉ huy
+controls.heal_channel,Hồi máu tại trạm (giữ)
+controls.build_toggle,Mở bảng xây trụ
+controls.emergency_repair,Sửa thành khẩn cấp
+controls.show_ranges,Hiện tầm hoạt động (giữ)
+controls.pause,Tạm dừng
+controls.toggle_hud,Ẩn / hiện HUD
+controls.rebind_wip,Đổi phím: đang làm

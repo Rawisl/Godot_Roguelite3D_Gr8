@@ -1,18 +1,19 @@
 extends "res://ui/screens/drag_scroll.gd"
 
 # Actions use the project's actual input map. F5 is handled directly by CameraRig.
+# Group and row names are translation keys under controls.
 const GROUPS := {
-	"Lối chơi": [["Vào thử thách tại cổng", "hazard_enter"]],
-	"Camera": [["Đổi góc nhìn", "F5"], ["Đưa camera về tâm", "camera_recenter"]],
-	"Nhân vật": [
-		["Di chuyển", "move_up", "move_left", "move_down", "move_right"],
-		["Tấn công thường", "attack"], ["Lướt né", "dodge"], ["Khiêu khích", "battle_cry"],
-		["Kỹ năng 1", "skill_1"], ["Kỹ năng 2", "skill_2"], ["Kỹ năng 3", "skill_3"],
-		["Bảng nhân vật", "character_status"], ["Đổi chế độ chỉ huy", "mode_switch"],
-		["Hồi máu tại trạm (giữ)", "heal_channel"]],
-	"Công trình": [["Mở bảng xây trụ", "build_toggle"], ["Sửa thành khẩn cấp", "emergency_repair"],
-		["Hiện tầm hoạt động (giữ)", "show_ranges"]],
-	"Khác": [["Tạm dừng", "pause"], ["Ẩn / hiện HUD", "toggle_hud"]]
+	"controls.group.play": [["controls.hazard_enter", "hazard_enter"]],
+	"controls.group.camera": [["controls.camera_view", "F5"], ["controls.camera_recenter", "camera_recenter"]],
+	"controls.group.character": [
+		["controls.move", "move_up", "move_left", "move_down", "move_right"],
+		["controls.attack", "attack"], ["controls.dodge", "dodge"], ["controls.battle_cry", "battle_cry"],
+		["controls.skill_1", "skill_1"], ["controls.skill_2", "skill_2"], ["controls.skill_3", "skill_3"],
+		["controls.character_status", "character_status"], ["controls.mode_switch", "mode_switch"],
+		["controls.heal_channel", "heal_channel"]],
+	"controls.group.build": [["controls.build_toggle", "build_toggle"], ["controls.emergency_repair", "emergency_repair"],
+		["controls.show_ranges", "show_ranges"]],
+	"controls.group.other": [["controls.pause", "pause"], ["controls.toggle_hud", "toggle_hud"]]
 }
 
 func _ready() -> void:
@@ -22,7 +23,7 @@ func _ready() -> void:
 	add_child(list)
 	for group: String in GROUPS:
 		var heading := Label.new()
-		heading.text = group
+		heading.text = tr(group)
 		heading.theme_type_variation = &"WoodTitle"
 		heading.add_theme_font_size_override("font_size", 34)
 		list.add_child(heading)
@@ -31,7 +32,7 @@ func _ready() -> void:
 			var row := HBoxContainer.new()
 			list.add_child(row)
 			var label := Label.new()
-			label.text = entry[0]
+			label.text = tr(entry[0])
 			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.add_child(label)
 			var button := Button.new()
@@ -40,7 +41,7 @@ func _ready() -> void:
 				keys.append(_binding(action))
 			button.text = " / ".join(keys)
 			button.custom_minimum_size.x = 260
-			button.tooltip_text = "WIP - Rebind control"
+			button.tooltip_text = tr(&"controls.rebind_wip")
 			row.add_child(button)
 
 func _binding(action: String) -> String:

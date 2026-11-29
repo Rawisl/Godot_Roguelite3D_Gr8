@@ -7,8 +7,10 @@ const MODELS := [
 	preload("res://contents/assets/fortress/fortress_model.tscn"), ROOM,
 	preload("res://contents/assets/characters/commander/Assets/gltf/shield_round_color.gltf"),
 	preload("res://contents/assets/characters/commander/Assets/gltf/axe_1handed.gltf")]
-const NAMES := ["Thành kiên cố", "Tay buôn giỏi", "Thể chất chỉ huy", "Sửa chữa hiệu quả"]
-const PRICES := [40,60,40,50]
+## The shop items the crates stand for, in crate order; names and first prices come from them.
+const ITEMS: Array[ShopItem] = [
+	preload("res://data/config/meta_shop/fort_hp.tres"), preload("res://data/config/meta_shop/gold_pct.tres"),
+	preload("res://data/config/meta_shop/cmd_hp.tres"), preload("res://data/config/meta_shop/emg_repair.tres")]
 var page := 0
 var world := Node3D.new()
 var goods := Node3D.new()
@@ -125,7 +127,8 @@ func show_page(index: int) -> void:
 		child.queue_free()
 	for slot in 2:
 		var item := index*2+slot
-		labels[slot].text = "%s\n%d danh vọng" % [NAMES[item],PRICES[item]]
+		var shop_item: ShopItem = ITEMS[item]
+		labels[slot].text = "%s\n%s" % [tr(shop_item.name_key), UiFormat.tr_fmt(&"shop.price", {"cost": shop_item.get_next_cost(0)})]
 		var model := MODELS[item].instantiate() as Node3D
 		if item == 1:
 			var pile := Node3D.new()

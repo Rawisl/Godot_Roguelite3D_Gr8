@@ -36,6 +36,8 @@ func _ready() -> void:
 	_back.text = tr(&"menu.back")
 	%ConfirmBuy.pressed.connect(_confirm_purchase)
 	%Dismiss.pressed.connect(_dismiss_result)
+	%CloseStall.accessibility_name = tr(&"shop.close_stall")
+	%CloseStall.tooltip_text = tr(&"shop.close_stall")
 	_back.pressed.connect(go_back)
 	var rows := _rows.get_children()
 	for i in rows.size():
@@ -174,8 +176,8 @@ func _ask_to_buy(index: int) -> void:
 	_quoted_cost = cost
 	%ConfirmBuy.show()
 	%Dismiss.text = tr(&"dialog.cancel")
-	%ResultTitle.text = "Xác nhận mua %s?" % tr(item.name_key)
-	%ResultBody.text = "Giá của mặt hàng: %s" % UiFormat.tr_fmt(&"shop.price", {"cost": cost})
+	%ResultTitle.text = UiFormat.tr_fmt(&"shop.confirm.title", {"name": tr(item.name_key)})
+	%ResultBody.text = UiFormat.tr_fmt(&"shop.confirm.body", {"price": UiFormat.tr_fmt(&"shop.price", {"cost": cost})})
 	_open_popup()
 
 func _confirm_purchase() -> void:
@@ -185,7 +187,7 @@ func _confirm_purchase() -> void:
 	_pending_index = -1
 	var cost := item.get_next_cost(get_level(item.id))
 	if cost != _quoted_cost:
-		_show_result(false, "Mặt hàng đã thay đổi. Vui lòng chọn lại.")
+		_show_result(false, tr(&"shop.changed"))
 		return
 	var shortfall := cost - get_balance()
 	if shortfall > 0:
@@ -216,7 +218,7 @@ func _on_item_purchased(_item_id: StringName, _new_level: int) -> void:
 	refresh()
 
 func _show_result(success: bool, message: String) -> void:
-	%ResultTitle.text = "Mua thành công" if success else "Mua thất bại"
+	%ResultTitle.text = tr(&"shop.result.ok") if success else tr(&"shop.result.fail")
 	%ResultBody.text = message
 	%ConfirmBuy.hide()
 	%Dismiss.text = tr(&"dialog.close")
