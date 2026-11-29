@@ -14,11 +14,15 @@ const NOTICE_SCENE := preload("res://ui/screens/notice_dialog.tscn")
 @export var fade_duration: float = 0.25
 
 var _is_fading: bool = false
+## The spinner is the page's HTML copy (Web build) instead of the LoadingSpinner node.
+var use_html_spinner: bool = OS.has_feature("web")
+var _loading_shown := false
 ## System notices waiting for the current dialog or fade to finish.
 var _pending_notices: Array[Control] = []
 
 @onready var _fade: ColorRect = %Fade
 @onready var _dialog_holder: Control = %DialogHolder
+@onready var _loading: LoadingSpinner = %LoadingSpinner
 
 func _ready() -> void:
 	_dialog_holder.child_entered_tree.connect(func(_node: Node) -> void:
@@ -75,6 +79,8 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null) -> voi
 		push_error("ScreenManager: cannot load %s (error %d)" % [scene_path, err])
 	if prepared_scene and err == OK and DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
+	# The new screen has drawn (or failed to load): the wait the spinner stood for is over.
+	hide_loading()
 	await _tween_fade(0.0)
 
 	_fade.visible = false
@@ -84,6 +90,50 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null) -> voi
 
 func is_fading() -> bool:
 	return _is_fading
+
+## Shows the dot spinner in the bottom-right corner, after its short delay. On the Web build only the
+## HTML copy in game_web.html shows: it keeps turning while the page's main thread is busy.
+func show_loading() -> void:
+	if _loading_shown:
+		return
+	_loading_shown = true
+	if use_html_spinner:
+		JavaScriptBridge.eval("window.gr8ShowLoading && window.gr8ShowLoading()")
+	else:
+		_loading.start()
+
+func hide_loading() -> void:
+	_loading_shown = false
+	_loading.stop()
+	if use_html_spinner:
+		JavaScriptBridge.eval("window.gr8HideLoading && window.gr8HideLoading()")
+
+func is_loading_shown() -> bool:
+	return _loading_shown
+
+## Shows the spinner early (the menu calls it when the fox looks back at the door) if there will be
+## a wait: the run scene is still loading, or this is the Web build, where building it blocks.
+func show_loading_if(status: Callable) -> void:
+	if use_html_spinner or status.call() == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		show_loading()
+
+## Waits until status (returns a ResourceLoader.ThreadLoadStatus) is no longer in progress and
+## returns its last value. The spinner shows only when the first check is still loading, and always
+## on the Web build, where building the loaded scene still blocks the page for a while. On success
+## it stays on until change_scene has drawn the new scene; any other result hides it here.
+func wait_for_load(status: Callable) -> ResourceLoader.ThreadLoadStatus:
+	var result: ResourceLoader.ThreadLoadStatus = status.call()
+	if result != ResourceLoader.THREAD_LOAD_IN_PROGRESS and not use_html_spinner:
+		return result
+	show_loading()
+	# One frame first, so the Web page paints its spinner before the load blocks the main thread.
+	await get_tree().process_frame
+	while result == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		await get_tree().process_frame
+		result = status.call()
+	if result != ResourceLoader.THREAD_LOAD_LOADED:
+		hide_loading()
+	return result
 
 func open_dialog(dialog: Control) -> bool:
 	if has_dialog():

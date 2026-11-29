@@ -562,3 +562,4 @@ Màu vẽ tay trong các script menu, shop, pause và update log. Mỗi màu là
 | `main_menu.gd` | room_ambient | #A1A6B4 | Ambient light in the menu room behind the main menu |
 | `menu_room_text_button.gd` | caption_outline | #0B0906, độ đục 0,75 | Outline around the 3D caption |
 | `menu_room_text_button.gd` | selected_tint | #FFCC55 | Caption tint while selected |
+| `loading_spinner.gd` | dot_color | #4A443D | Dots of the run handoff spinner (same value in `export_templates/game_web.html`) |

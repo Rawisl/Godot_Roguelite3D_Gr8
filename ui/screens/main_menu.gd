@@ -109,8 +109,12 @@ func _start_run() -> void:
 	var fade := create_tween()
 	fade.tween_property(_layout, ^"modulate:a", 0.0, 0.22)
 	fade.tween_callback(_layout.hide)
-	_room.leave(func() -> bool: return GameState.run_load_status() != ResourceLoader.THREAD_LOAD_IN_PROGRESS)
+	# The spinner can start as the fox looks back, before the screen turns white.
+	_room.glanced_back.connect(ScreenManager.show_loading_if.bind(GameState.run_load_status), CONNECT_ONE_SHOT)
+	_room.leave()
 	await _room.left_room
+	# The cutscene always plays to white; a run still loading is waited for here, with the spinner.
+	await ScreenManager.wait_for_load(GameState.run_load_status)
 	var scene := GameState.take_warmed_run()
 	if scene == null:
 		ScreenManager.change_scene(GameState.SCENES[GameState.AppState.MAIN_MENU])

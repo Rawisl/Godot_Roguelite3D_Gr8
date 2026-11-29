@@ -101,11 +101,61 @@ body {
 	padding: .5rem 1.25rem;
 	cursor: pointer;
 }
+/* Run handoff spinner: same numbers as ui/screens/loading_spinner.gd. Only opacity animates, so
+   the browser keeps it turning while the game's main thread is busy. */
+#gr8-loading {
+	position: fixed;
+	right: 16px;
+	bottom: 16px;
+	width: 32px;
+	height: 32px;
+	pointer-events: none;
+	opacity: 0;
+	visibility: hidden;
+	z-index: 10;
+}
+
+#gr8-loading.shown {
+	visibility: visible;
+	animation: gr8-appear 0.25s linear 0.3s forwards;
+}
+
+#gr8-loading i {
+	position: absolute;
+	left: 13.25px;
+	top: 13.25px;
+	width: 5.5px;
+	height: 5.5px;
+	border-radius: 50%;
+	background: #4a443d;
+	animation: gr8-dot 0.9s linear infinite;
+	will-change: opacity;
+}
+
+@keyframes gr8-dot {
+	from { opacity: 1; }
+	to { opacity: 0.15; }
+}
+
+@keyframes gr8-appear {
+	from { opacity: 0; }
+	to { opacity: 1; }
+}
 		</style>
 		$GODOT_HEAD_INCLUDE
 
 	</head>
 	<body>
+		<div id="gr8-loading">
+			<i style="transform: translate(13.0px, 0.0px); animation-delay: -0.9000s"></i>
+			<i style="transform: translate(9.2px, 9.2px); animation-delay: -0.7875s"></i>
+			<i style="transform: translate(0.0px, 13.0px); animation-delay: -0.6750s"></i>
+			<i style="transform: translate(-9.2px, 9.2px); animation-delay: -0.5625s"></i>
+			<i style="transform: translate(-13.0px, 0.0px); animation-delay: -0.4500s"></i>
+			<i style="transform: translate(-9.2px, -9.2px); animation-delay: -0.3375s"></i>
+			<i style="transform: translate(-0.0px, -13.0px); animation-delay: -0.2250s"></i>
+			<i style="transform: translate(9.2px, -9.2px); animation-delay: -0.1125s"></i>
+		</div>
 		<canvas id="canvas">
 			Your browser does not support the canvas tag.
 		</canvas>
@@ -124,6 +174,20 @@ body {
 			<div id="status-notice"></div>
 		</div>
 
+		<script>
+window.gr8ShowLoading = function () {
+	document.getElementById('gr8-loading').classList.add('shown');
+};
+window.gr8HideLoading = function () {
+	document.getElementById('gr8-loading').classList.remove('shown');
+};
+// F5 switches the camera view in game; keep the browser from reloading the page (and the run).
+window.addEventListener('keydown', function (event) {
+	if (event.key === 'F5') {
+		event.preventDefault();
+	}
+}, true);
+		</script>
 		<script src="$GODOT_URL"></script>
 		<script>
 const GODOT_CONFIG = $GODOT_CONFIG;
