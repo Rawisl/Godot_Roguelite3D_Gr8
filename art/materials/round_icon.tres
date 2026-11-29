@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://4snnkssfyt86"]
+
+[ext_resource type="Shader" uid="uid://claoagvrowglr" path="res://art/shaders/round_icon.gdshader" id="1_h8phm"]
+
+[resource]
+shader = ExtResource("1_h8phm")
+shader_parameter/ring_color = Color(0.949, 0.9373, 0.902, 1)
+shader_parameter/ring_width = 0.08

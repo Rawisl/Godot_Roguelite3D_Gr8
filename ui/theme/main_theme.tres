@@ -358,6 +358,29 @@ corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
+[sub_resource type="StyleBoxFlat" id="card_frame_merge"]
+draw_center = false
+border_width_left = 8
+border_width_top = 8
+border_width_right = 8
+border_width_bottom = 8
+border_color = Color(0.1529, 0.4196, 0.2627, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="card_band_merge"]
+content_margin_left = 14.0
+content_margin_top = 4.0
+content_margin_right = 14.0
+content_margin_bottom = 4.0
+bg_color = Color(0.1529, 0.4196, 0.2627, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
 [sub_resource type="StyleBoxFlat" id="speed_on"]
 content_margin_left = 16.0
 content_margin_top = 8.0
@@ -524,6 +547,8 @@ RewardCardTitle/colors/font_color = Color(0.1098, 0.1216, 0.149, 1)
 RewardCardTitle/font_sizes/font_size = 32
 RewardFrameActive/base_type = &"Panel"
 RewardFrameActive/styles/panel = SubResource("card_frame_active")
+RewardFrameMerge/base_type = &"Panel"
+RewardFrameMerge/styles/panel = SubResource("card_frame_merge")
 RewardFramePassive/base_type = &"Panel"
 RewardFramePassive/styles/panel = SubResource("card_frame_passive")
 RewardFrameStat/base_type = &"Panel"
@@ -536,6 +561,8 @@ RewardKindLabel/font_sizes/font_size = 20
 RewardKindLabelLight/base_type = &"Label"
 RewardKindLabelLight/colors/font_color = Color(0.949, 0.9373, 0.902, 1)
 RewardKindLabelLight/font_sizes/font_size = 20
+RewardKindMerge/base_type = &"PanelContainer"
+RewardKindMerge/styles/panel = SubResource("card_band_merge")
 RewardKindPassive/base_type = &"PanelContainer"
 RewardKindPassive/styles/panel = SubResource("card_band_passive")
 RewardKindStat/base_type = &"PanelContainer"
