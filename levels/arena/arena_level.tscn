@@ -27,6 +27,7 @@
 [ext_resource type="NavigationMesh" path="res://levels/arena/arena_navmesh_large.tres" id="arena_nav_large"]
 [ext_resource type="PackedScene" path="res://levels/arena_blockout/arena_blockout.tscn" id="arena_scene"]
 [ext_resource type="PackedScene" path="res://systems/build/slot.tscn" id="slot_scene"]
+[ext_resource type="Resource" path="res://levels/arena/arena_grid_data.tres" id="arena_grid"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1fbt3"]
 
@@ -120,6 +121,7 @@ zone = 0
 
 [node name="GroundGrid" type="Node3D" parent="Slots" unique_id=1748256093 node_paths=PackedStringArray("spawn_zone", "return_zone", "command_post", "boss_melee_point", "lane")]
 script = ExtResource("15_ggrid")
+grid_data = ExtResource("arena_grid")
 spawn_zone = NodePath("../../SpawnZone")
 return_zone = NodePath("../../Markers/ReturnZone")
 command_post = NodePath("../../Markers/CommandPost")
@@ -149,7 +151,7 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -21.5, 5.6, 0)
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -15, 0, 0)
 
 [node name="BossSpawnPoint" type="Marker3D" parent="Markers" unique_id=847261953 groups=["boss_spawn_point"]]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 40, 0, -0.75)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 34.5, 0, -0.75)
 
 [node name="HazardPortal" parent="Markers" unique_id=1976050653 instance=ExtResource("23_hazardportal")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.5, 0, 16)
