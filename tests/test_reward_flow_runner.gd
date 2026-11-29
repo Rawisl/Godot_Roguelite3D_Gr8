@@ -91,6 +91,10 @@ func _ready() -> void:
 	await tc_merge_skip_keeps_recipe()
 	await tc_merge_anim_blocks_input()
 	await tc_merge_screen_closed_mid_effect()
+	tc_shared_skill_state()
+	tc_shared_merge_cooldowns()
+	tc_shared_grant_cooldowns()
+	tc_no_run_state_keeps_local_states()
 	await tc_merge_close_resets_cards()
 	await tc_offer_fewer_cards_resets_hidden()
 
@@ -649,6 +653,93 @@ func tc_merge_screen_closed_mid_effect() -> void:
 	assert_true(env.offer_pending and screen.visible and all_enabled, "tc_merge_closed: the next REWARD_PICK shows cards and Skip enabled")
 	EventBus.reward_pick_requested.disconnect(on_pick)
 	_teardown(env)
+
+## Last skill_cooldown_changed per slot id, as [left, total].
+func _watch_cooldowns(last: Dictionary) -> Callable:
+	var on_cooldown := func(slot_id: StringName, left: float, total: float) -> void: last[slot_id] = [left, total]
+	EventBus.skill_cooldown_changed.connect(on_cooldown)
+	return on_cooldown
+
+func tc_shared_skill_state() -> void:
+	print("
+[TEST] one skill state for the whole run")
+	var env := _build({"screen": false})
+	var run_state := env.run_state
+	assert_true(is_same(env.service.state, run_state.skill_state), "tc_shared: the reward service uses the state of RunState")
+	assert_true(is_same(env.skill_runner.state, run_state.skill_state), "tc_shared: the skill runner uses the state of RunState")
+
+	var offer := env.service.offer_next()
+	var card := _active_or_first(offer)
+	assert_true(env.service.pick(card["id"], card["kind"], card["next_level"]), "tc_shared_run: a card is picked")
+	env.service.offer_next()
+	assert_true(env.service.skip(), "tc_shared_run: the next offer is skipped")
+	assert_true(run_state.active_slots.has(card["id"]) or run_state.passive_slots.has(card["id"]) or run_state.stat_stacks.has(card["id"]),
+		"tc_shared_run: RunState reads the picked card")
+	assert_true(run_state.reward_picks_used == 2, "tc_shared_run: RunState counts the pick and the skip")
+
+	assert_true(not run_state.heal_station_built, "tc_shared_run: no heal station yet")
+	EventBus.tower_built.emit(&"slot_test", env.service.heal_station_data.id)
+	assert_true(run_state.heal_station_built, "tc_shared_run: building the heal station sets the flag in RunState")
+
+	var state_before := run_state.skill_state
+	run_state.init_from_config(RunConfig.create_default(0))
+	assert_true(is_same(run_state.skill_state, state_before) and is_same(env.service.state, state_before),
+		"tc_shared_reset: a new config keeps the same state object")
+	assert_true(run_state.active_slots == [&"", &"", &""] and run_state.active_slots.size() == GameConfig.skill_slots_active,
+		"tc_shared_reset: slots are empty: %s" % [run_state.active_slots])
+	assert_true(run_state.reward_picks_used == 0 and not run_state.heal_station_built and run_state.stat_stacks.is_empty(),
+		"tc_shared_reset: picks, flag and levels are cleared")
+	_teardown(env)
+
+func tc_shared_merge_cooldowns() -> void:
+	print("
+[TEST] merge with the shared state updates the cooldowns")
+	var env := _build({"screen": false})
+	_grant_merge_ingredients(env)
+	var runner: SkillRunner = env.skill_runner
+	runner._cooldowns[&"whirlwind"] = 4.0
+	var last: Dictionary = {}
+	var on_cooldown := _watch_cooldowns(last)
+	env.service.offer_next()
+	assert_true(env.service.pick(&"blade_tempest", &"MERGE", 1), "tc_shared_merge: the merge card is picked")
+	assert_true(last.get(&"skill_2", [-1.0, -1.0])[1] > 0.0, "tc_shared_merge: the lower ingredient slot shows the merged skill")
+	assert_true(last.get(&"skill_3") == [0.0, 0.0], "tc_shared_merge: the higher slot shows no cooldown: %s" % [last.get(&"skill_3")])
+	assert_true(not runner._cooldowns.has(&"whirlwind") and not runner._cooldowns.has(&"sword_wave"),
+		"tc_shared_merge: the ingredient cooldowns are gone")
+	assert_true(runner.state.active == [&"", &"blade_tempest", &""], "tc_shared_merge: slots: %s" % [runner.state.active])
+	EventBus.skill_cooldown_changed.disconnect(on_cooldown)
+	_teardown(env)
+
+func tc_shared_grant_cooldowns() -> void:
+	print("
+[TEST] grant with the shared state empties the old slot display")
+	var env := _build({"screen": false})
+	var whirlwind: SkillData = load("res://data/skills/whirlwind.tres")
+	var last: Dictionary = {}
+	var on_cooldown := _watch_cooldowns(last)
+	env.service.grant(whirlwind, 0)
+	assert_true(last.get(&"skill_1", [-1.0, -1.0])[1] > 0.0, "tc_shared_grant: the chosen slot shows the skill")
+	env.service.grant(whirlwind, 2)
+	assert_true(last.get(&"skill_1") == [0.0, 0.0], "tc_shared_grant: the slot the skill left shows no cooldown: %s" % [last.get(&"skill_1")])
+	assert_true(last.get(&"skill_3", [-1.0, -1.0])[1] > 0.0, "tc_shared_grant: the new slot shows the skill")
+	env.skill_runner._cooldowns[&"whirlwind"] = 4.0
+	assert_true(env.skill_runner._cooldowns.has(&"whirlwind"), "tc_shared_grant: whirlwind is cooling down before it is pushed out")
+	var blade: SkillData = load("res://data/skills/blade_tempest.tres")
+	env.service.grant(blade, 2)
+	assert_true(not env.skill_runner._cooldowns.has(&"whirlwind"), "tc_shared_grant: the pushed-out skill loses its cooldown")
+	assert_true(last.get(&"skill_3", [-1.0, -1.0])[0] == 0.0 and last.get(&"skill_3", [-1.0, -1.0])[1] > 0.0,
+		"tc_shared_grant: the slot shows the new skill ready, not the old cooldown: %s" % [last.get(&"skill_3")])
+	EventBus.skill_cooldown_changed.disconnect(on_cooldown)
+	_teardown(env)
+
+func tc_no_run_state_keeps_local_states() -> void:
+	print("
+[TEST] without a RunState each node keeps its own state")
+	var env := _build({"run_state": false, "screen": false})
+	assert_true(not is_same(env.service.state, env.skill_runner.state), "tc_local: the two states are separate objects")
+	env.service.grant(load("res://data/skills/whirlwind.tres"), 1)
+	assert_true(env.service.state.active[1] == &"whirlwind" and env.skill_runner.state.active[1] == &"whirlwind"
+		and env.skill_runner.get_level(1) == 1, "tc_local: a grant still reaches the runner through the signals")
 
 func tc_merge_close_resets_cards() -> void:
 	print("

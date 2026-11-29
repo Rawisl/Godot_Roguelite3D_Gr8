@@ -1,6 +1,10 @@
 class_name RunSkillState
 extends RefCounted
-# TODO(kiezroth): when RunState holds the skill state, move these slots, levels and flags into it and keep this class as a view
+## Slots, levels, flags and picks of one run. RunState owns the single instance of a run;
+## RewardService and SkillRunner use it, or keep a local one when no RunState is in the tree.
+
+## Flag set once a heal station is built.
+const HEAL_STATION_FLAG := &"heal_station_built"
 
 var active: Array[StringName] = []  # size GameConfig.skill_slots_active, &"" = empty slot
 var passive: Array[StringName] = []
