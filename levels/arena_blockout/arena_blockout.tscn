@@ -1,0 +1,1581 @@
+[gd_scene format=3 uid="uid://du1lcv8jo3gj5"]
+
+[ext_resource type="Script" uid="uid://bpoo2ndso8fgd" path="res://levels/arena_blockout/arena_blockout.gd" id="arena"]
+[ext_resource type="Texture2D" uid="uid://c6m764dqiirxk" path="res://contents/assets/environment/sky/arena_cloud_panorama.png" id="arena_cloud_panorama"]
+[ext_resource type="Shader" uid="uid://cviw5eeqifgfc" path="res://levels/arena_blockout/arena_sky.gdshader" id="arena_sky"]
+[ext_resource type="PackedScene" uid="uid://b3fyf1uikahcq" path="res://contents/assets/fortress/fbx/full/_BRAZIER_1.fbx" id="brazier"]
+[ext_resource type="PackedScene" uid="uid://cdtvsi2horm8n" path="res://contents/assets/environment/bush/Bush_temp_climate/Fbx/Bush_temp_climate_003.fbx" id="bush3"]
+[ext_resource type="PackedScene" uid="uid://cgjt8d3uaa7vq" path="res://contents/assets/environment/bush/Bush_temp_climate/Fbx/Bush_temp_climate_005.fbx" id="bush5"]
+[ext_resource type="PackedScene" uid="uid://ch51p3uh25l50" path="res://contents/assets/environment/bush/Bush_temp_climate/Fbx/Bush_temp_climate_008.fbx" id="bush8"]
+[ext_resource type="PackedScene" uid="uid://bnwo4lj8vt8li" path="res://contents/assets/environment/bush/Bush_temp_climate/Fbx/Bush_temp_climate_010.fbx" id="bush10"]
+[ext_resource type="PackedScene" uid="uid://bsx2fka0f7edp" path="res://contents/assets/environment/bush/Bush_temp_climate/Fbx/Bush_temp_climate_013.fbx" id="bush13"]
+[ext_resource type="Texture2D" uid="uid://c4rqq6i01divs" path="res://contents/assets/environment/bush/Bush_temp_climate/textures/T_Bush_temp_climate.png" id="bush_atlas"]
+[ext_resource type="Script" uid="uid://crjn2jkgywwl" path="res://systems/camera/camera_bounds.gd" id="camera_bounds"]
+[ext_resource type="Script" uid="uid://bjtky41gm1ecd" path="res://systems/camera/camera_rig.gd" id="camera_rig"]
+[ext_resource type="PackedScene" uid="uid://bq6ijsi6teog7" path="res://contents/assets/fortress/arena_fortress_model.tscn" id="fortress"]
+[ext_resource type="Material" uid="uid://bsw053arn2t03" path="res://contents/assets/fortress/texture/fortress_material.tres" id="fortress_material"]
+[ext_resource type="PackedScene" path="res://levels/arena_blockout/fortress_quarter.tscn" id="fortress_quarter"]
+[ext_resource type="PackedScene" path="res://levels/arena_blockout/fortress_rock_bands.tscn" id="fortress_rock_bands"]
+[ext_resource type="PackedScene" uid="uid://qx8s2u15mq1" path="res://contents/assets/environment/bush/Grass_temp_climate/Fbx/Grass_007.fbx" id="grass"]
+[ext_resource type="Texture2D" uid="uid://c7mma1wup1a30" path="res://contents/assets/environment/bush/Grass_temp_climate/Textures/T_Grass.png" id="grass_atlas"]
+[ext_resource type="Shader" uid="uid://drdimf3vjbnl2" path="res://levels/arena_blockout/arena_ground.gdshader" id="ground"]
+[ext_resource type="PackedScene" uid="uid://bic338dysvl0n" path="res://contents/assets/environment/stone/Fbx/Stone_mid_001.fbx" id="mid1"]
+[ext_resource type="PackedScene" uid="uid://dgx1fkh0gsm2x" path="res://contents/assets/environment/stone/Fbx/Stone_mid_003.fbx" id="mid3"]
+[ext_resource type="PackedScene" uid="uid://d2kh1vgl84cfw" path="res://contents/assets/environment/stone/Fbx/Stone_mid_005.fbx" id="mid5"]
+[ext_resource type="PackedScene" uid="uid://bqviyhw3um65t" path="res://contents/assets/environment/stone/Fbx/Stone_mid_008.fbx" id="mid8"]
+[ext_resource type="PackedScene" path="res://levels/arena_blockout/mountain_ranges.tscn" id="mountain_ranges"]
+[ext_resource type="PackedScene" path="res://levels/arena_blockout/old_forest.tscn" id="old_forest"]
+[ext_resource type="PackedScene" path="res://levels/arena_blockout/preview_player.tscn" id="player"]
+[ext_resource type="PackedScene" uid="uid://xpgba7ex0dvx" path="res://contents/assets/environment/stone/Fbx/Stone_big_003.fbx" id="rock3"]
+[ext_resource type="PackedScene" uid="uid://llglnr2ih2b5" path="res://contents/assets/environment/stone/Fbx/Stone_big_004.fbx" id="rock4"]
+[ext_resource type="PackedScene" uid="uid://b68tvk8jvhyrj" path="res://contents/assets/environment/stone/Fbx/Stone_big_008.fbx" id="rock8"]
+[ext_resource type="PackedScene" uid="uid://bvbeqhxy0tprv" path="res://contents/assets/environment/stone/Fbx/Stone_big_009.fbx" id="rock9"]
+[ext_resource type="PackedScene" uid="uid://ba5n2nn40orik" path="res://contents/assets/environment/rubble/rubble.glb" id="rubble"]
+[ext_resource type="Material" path="res://contents/assets/environment/stone/Textures/stone_material_static.tres" id="stone"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_clouds"]
+shader = ExtResource("arena_sky")
+shader_parameter/panorama = ExtResource("arena_cloud_panorama")
+
+[sub_resource type="Sky" id="Sky_mountains"]
+sky_material = SubResource("ShaderMaterial_clouds")
+
+[sub_resource type="Environment" id="Environment_arena"]
+background_mode = 2
+background_color = Color(0.09, 0.13, 0.135, 1)
+sky = SubResource("Sky_mountains")
+ambient_light_source = 2
+ambient_light_color = Color(0.72, 0.82, 0.86, 1)
+ambient_light_energy = 0.52
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.57, 0.665, 0.69, 1)
+fog_density = 0.48
+fog_sky_affect = 0.0
+fog_depth_curve = 1.35
+fog_depth_begin = 74.0
+fog_depth_end = 170.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ground"]
+render_priority = 0
+shader = ExtResource("ground")
+shader_parameter/center_origin = Vector2(10.85, 0)
+shader_parameter/center_radii = Vector2(27.6, 12.6)
+shader_parameter/north_river = PackedVector2Array(-21, -25.05, -8.05, -24.5, 2.45, -25.9, 14.45, -26.4, 27.95, -24.9, 41.45, -24.4, 56.45, -25.2, 74.45, -26.65, 105.95, -26.8)
+shader_parameter/south_river = PackedVector2Array(-21, 25.2, -8.05, 26.9, 2.45, 26.6, 14.45, 25.3, 27.95, 26.15, 41.45, 25.2, 56.45, 25.9, 74.45, 27.5, 105.95, 26.3)
+shader_parameter/river_half_width = 2.7
+shader_parameter/cave_origin = Vector2(45.275, -0.8)
+shader_parameter/cave_outward = Vector2(-0.999796, 0.020197)
+shader_parameter/soil = Color(0.49, 0.36, 0.23, 1)
+shader_parameter/silt = Color(0.68, 0.53, 0.36, 1)
+shader_parameter/moss = Color(0.36, 0.43, 0.25, 1)
+shader_parameter/deep_moss = Color(0.22, 0.29, 0.19, 1)
+shader_parameter/forest_floor = Color(0.115, 0.17, 0.159, 1)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
+size = Vector2(460, 290)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
+size = Vector3(132, 1, 75)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_west_wall"]
+size = Vector3(0.9, 4, 54)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_forest_edge"]
+size = Vector3(1, 4, 55)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cave"]
+shading_mode = 0
+albedo_color = Color(0.045, 0.037, 0.048, 1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_cave"]
+material = SubResource("StandardMaterial3D_cave")
+size = Vector2(6.25, 4.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_cave_gate"]
+size = Vector3(7.1, 4, 0.65)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_cave_side"]
+size = Vector3(0.65, 4, 3.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ember"]
+shading_mode = 0
+albedo_color = Color(1, 0.45, 0.16, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_ember"]
+material = SubResource("StandardMaterial3D_ember")
+radius = 0.22
+height = 0.46
+radial_segments = 9
+rings = 5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bush"]
+cull_mode = 2
+albedo_texture = ExtResource("bush_atlas")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_grass"]
+cull_mode = 2
+albedo_texture = ExtResource("grass_atlas")
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_controls"]
+content_margin_left = 15.0
+content_margin_top = 6.0
+content_margin_right = 15.0
+content_margin_bottom = 7.0
+bg_color = Color(0.043, 0.063, 0.064, 0.9)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_warning"]
+content_margin_left = 24.0
+content_margin_top = 9.0
+content_margin_right = 24.0
+content_margin_bottom = 10.0
+bg_color = Color(0.14, 0.085, 0.045, 0.94)
+border_width_bottom = 2
+border_color = Color(0.87, 0.58, 0.29, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+
+[node name="ArenaBlockout" type="Node3D" unique_id=2054784317]
+script = ExtResource("arena")
+
+[node name="Environment" type="WorldEnvironment" parent="." unique_id=2075148746]
+environment = SubResource("Environment_arena")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1980291090]
+transform = Transform3D(0.7866973, 0.5121828, -0.34463918, -0.104683675, 0.6608595, 0.74317294, 0.60839844, -0.5485741, 0.5735136, 0, 0, 0)
+light_color = Color(1, 0.83, 0.66, 1)
+light_energy = 0.96
+shadow_enabled = true
+directional_shadow_mode = 1
+directional_shadow_max_distance = 120.0
+
+[node name="Overview" type="Camera3D" parent="." unique_id=1709744610]
+transform = Transform3D(0.9832475, -0.1429283, 0.11311842, 0, 0.6205911, 0.7841343, -0.18227528, -0.7709981, 0.6101947, 16.25, 58, 43.4)
+projection = 1
+size = 63.5
+far = 180.0
+
+[node name="CameraRig" type="Node3D" parent="." unique_id=474714769 node_paths=PackedStringArray("bounds")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.8, 0, 0.8)
+script = ExtResource("camera_rig")
+bounds = NodePath("../CameraBounds")
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig" unique_id=638256734]
+transform = Transform3D(0.93969256, -0.24184471, 0.24184467, 0, 0.70710665, 0.70710677, -0.34202006, -0.664463, 0.6644629, 7.255, 21.213, 19.934)
+projection = 1
+current = true
+size = 14.0
+
+[node name="CameraBounds" type="Node3D" parent="." unique_id=1438632747]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.55, 0, 0)
+script = ExtResource("camera_bounds")
+size = Vector2(76.5, 45)
+frontline_depth = 39.0
+camera_size_overview = 23.5
+
+[node name="Terrain" type="Node3D" parent="." unique_id=1947772025]
+
+[node name="Ground" type="MeshInstance3D" parent="Terrain" unique_id=400398610]
+unique_name_in_owner = true
+material_override = SubResource("ShaderMaterial_ground")
+mesh = SubResource("PlaneMesh_ground")
+
+[node name="Floor" type="StaticBody3D" parent="Terrain" unique_id=377734292]
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Floor" unique_id=969235992]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+shape = SubResource("BoxShape3D_ground")
+
+[node name="RiverBanks" type="StaticBody3D" parent="Terrain" unique_id=2107077639]
+unique_name_in_owner = true
+collision_mask = 0
+
+[node name="LandBoundaries" type="StaticBody3D" parent="Terrain" unique_id=91375868]
+collision_mask = 0
+
+[node name="CityWall" type="CollisionShape3D" parent="Terrain/LandBoundaries" unique_id=537293328]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.9, 2, 0)
+shape = SubResource("BoxShape3D_west_wall")
+
+[node name="ForestEdge" type="CollisionShape3D" parent="Terrain/LandBoundaries" unique_id=1777566949]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.15, 2, 0.3)
+shape = SubResource("BoxShape3D_forest_edge")
+
+[node name="Fortress" parent="." unique_id=422264092 instance=ExtResource("fortress")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, 0)
+
+[node name="FortressRockBands" parent="." unique_id=182522510 instance=ExtResource("fortress_rock_bands")]
+
+[node name="FortressQuarter" parent="." unique_id=1460282591 instance=ExtResource("fortress_quarter")]
+
+[node name="FortressGate" type="Marker3D" parent="." unique_id=702631512]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.9, 0, 0)
+
+[node name="EnemyCave" type="Node3D" parent="." unique_id=1885868938]
+transform = Transform3D(0.020196617, 0, -0.99979603, 0, 1, 0, 0.99979603, 0, 0.020196617, 45.275, -0.025, -0.8)
+
+[node name="Recess" type="MeshInstance3D" parent="EnemyCave" unique_id=1600931615]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.05, -1.92)
+cast_shadow = 0
+mesh = SubResource("QuadMesh_cave")
+
+[node name="LeftJamb" parent="EnemyCave" unique_id=1021951948 instance=ExtResource("rock8")]
+transform = Transform3D(1.1774455, 0.12976278, -0.9188323, -0.21289493, 1.1883261, 0, 0.9535187, 0.10508447, 1.1346133, -3.4, -0.15, -0.62)
+
+[node name="Stone_big_008" parent="EnemyCave/LeftJamb" index="0" unique_id=340929137]
+material_override = ExtResource("stone")
+
+[node name="RightJamb" parent="EnemyCave" unique_id=1662377790 instance=ExtResource("rock9")]
+transform = Transform3D(0.350502, -0.029188607, 1.4554616, 0.17796831, 0.98261744, 0, -1.4060853, 0.117093965, 0.3628103, 3.5, -0.12, -0.56)
+
+[node name="Stone_big_009" parent="EnemyCave/RightJamb" index="0" unique_id=93354853]
+material_override = ExtResource("stone")
+
+[node name="Lintel" parent="EnemyCave" unique_id=1148452727 instance=ExtResource("rock4")]
+transform = Transform3D(0.041255374, -1.6320658, 0.10619938, 0.87090856, 0.056661732, -0.17115083, 0.119231865, 0.1508346, 1.2133958, 3.65, 5.55, -1.06)
+
+[node name="Stone_big_004" parent="EnemyCave/Lintel" index="0" unique_id=961766511]
+material_override = ExtResource("stone")
+
+[node name="NorthShoulder" parent="EnemyCave" unique_id=200674814 instance=ExtResource("rock3")]
+transform = Transform3D(1.1624134, 0.10193675, 0.58184177, -0.15802011, 0.9530963, 0, -0.60516506, -0.05306938, 1.1176136, -1.96, -0.16, -2.85)
+
+[node name="Stone_big_003" parent="EnemyCave/NorthShoulder" index="0" unique_id=12533623]
+material_override = ExtResource("stone")
+
+[node name="SouthShoulder" parent="EnemyCave" unique_id=1652228410 instance=ExtResource("rock4")]
+transform = Transform3D(1.0216721, -0.09479209, -0.79559624, 0.16074634, 0.87257445, 0, 0.6840663, -0.06346858, 1.1882452, 1.81, -0.15, -3.18)
+
+[node name="Stone_big_004" parent="EnemyCave/SouthShoulder" index="0" unique_id=961766511]
+material_override = ExtResource("stone")
+
+[node name="WoodlandScree" parent="EnemyCave" unique_id=1031549465 instance=ExtResource("mid8")]
+transform = Transform3D(0.78270555, 0, 1.2285162, 0, 1.47, 0, -1.7969341, 0, 0.535115, 0.41, -0.04, -5)
+
+[node name="Stone_mid_008" parent="EnemyCave/WoodlandScree" index="0" unique_id=533752841]
+material_override = ExtResource("stone")
+
+[node name="LeftScree" parent="EnemyCave" unique_id=378639556 instance=ExtResource("mid8")]
+transform = Transform3D(0.87933606, 0, -0.32555628, 0, 1.22, 0, 0.30276734, 0, 0.94552267, -3.12, 0, 1.45)
+
+[node name="Stone_mid_008" parent="EnemyCave/LeftScree" index="0" unique_id=533752841]
+material_override = ExtResource("stone")
+
+[node name="RightScree" parent="EnemyCave" unique_id=1830906169 instance=ExtResource("mid5")]
+transform = Transform3D(0.48597348, 0, 0.8972598, 0, 1.06, 0, -1.0422715, 0, 0.4183598, 3.26, 0, 1.85)
+
+[node name="Stone_mid_005" parent="EnemyCave/RightScree" index="0" unique_id=1970464947]
+material_override = ExtResource("stone")
+
+[node name="PlayerGate" type="StaticBody3D" parent="EnemyCave" unique_id=1502546964]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.3)
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="EnemyCave/PlayerGate" unique_id=835632160]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+shape = SubResource("BoxShape3D_cave_gate")
+
+[node name="LeftSide" type="CollisionShape3D" parent="EnemyCave/PlayerGate" unique_id=13375064]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.45, 2, -1.55)
+shape = SubResource("BoxShape3D_cave_side")
+
+[node name="RightSide" type="CollisionShape3D" parent="EnemyCave/PlayerGate" unique_id=1936761335]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.45, 2, -1.55)
+shape = SubResource("BoxShape3D_cave_side")
+
+[node name="BackWall" type="CollisionShape3D" parent="EnemyCave/PlayerGate" unique_id=25442626]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -3.25)
+shape = SubResource("BoxShape3D_cave_gate")
+
+[node name="EnemySpawn" type="Marker3D" parent="EnemyCave" unique_id=1819694216]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, -1.42)
+
+[node name="ExitIntoArena" type="Marker3D" parent="EnemyCave" unique_id=92712512]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 2.65)
+
+[node name="LeftBrazier" parent="EnemyCave" unique_id=331229172 instance=ExtResource("brazier")]
+transform = Transform3D(0.49433327, 0, 0.24111125, 0, 0.55, 0, -0.24111125, 0, 0.49433327, -2.9, 0.02, 1.65)
+
+[node name="BRAZIER_1" parent="EnemyCave/LeftBrazier" index="0" unique_id=1904734981]
+material_override = ExtResource("fortress_material")
+
+[node name="LeftEmbers" type="MeshInstance3D" parent="EnemyCave" unique_id=635413774]
+transform = Transform3D(0.8, 0, 0, 0, 0.55, 0, 0, 0, 0.8, -2.9, 1.15, 1.65)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_ember")
+
+[node name="LeftLight" type="OmniLight3D" parent="EnemyCave" unique_id=730223041]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9, 1.63, 1.65)
+light_color = Color(1, 0.45, 0.22, 1)
+light_energy = 1.45
+omni_range = 5.3
+omni_attenuation = 1.45
+
+[node name="RightBrazier" parent="EnemyCave" unique_id=1974726481 instance=ExtResource("brazier")]
+transform = Transform3D(0.49433327, 0, 0.24111125, 0, 0.55, 0, -0.24111125, 0, 0.49433327, 2.75, 0.02, 1.65)
+
+[node name="BRAZIER_1" parent="EnemyCave/RightBrazier" index="0" unique_id=1904734981]
+material_override = ExtResource("fortress_material")
+
+[node name="RightEmbers" type="MeshInstance3D" parent="EnemyCave" unique_id=83690356]
+transform = Transform3D(0.8, 0, 0, 0, 0.55, 0, 0, 0, 0.8, 2.75, 1.15, 1.65)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_ember")
+
+[node name="RightLight" type="OmniLight3D" parent="EnemyCave" unique_id=998084465]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.75, 1.63, 1.65)
+light_color = Color(1, 0.45, 0.22, 1)
+light_energy = 1.45
+omni_range = 5.3
+omni_attenuation = 1.45
+
+[node name="OldForest" parent="." unique_id=624695602 instance=ExtResource("old_forest")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9767075, 0, 0)
+
+[node name="MountainRanges" parent="." unique_id=511017525 instance=ExtResource("mountain_ranges")]
+
+[node name="RiverMeadows" type="Node3D" parent="." unique_id=449183595]
+
+[node name="Patch01" type="Node3D" parent="RiverMeadows" unique_id=1900496124]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.2, 0, -30.35)
+
+[node name="Shrub" parent="RiverMeadows/Patch01" unique_id=997508692 instance=ExtResource("bush5")]
+transform = Transform3D(1.1, 0, 0, 0, 0.803, 0, 0, 0, 1.1, 0, -0.03, 0)
+
+[node name="Bush_temp_climate_005" parent="RiverMeadows/Patch01/Shrub" index="0" unique_id=918543614]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Scree" parent="RiverMeadows/Patch01" unique_id=1839314918 instance=ExtResource("mid3")]
+transform = Transform3D(0.51748544, 0, 0.50309646, 0, 0.627, 0, -0.35403082, 0, 0.73537403, 0.792, -0.12, -0.715)
+
+[node name="Stone_mid_003" parent="RiverMeadows/Patch01/Scree" index="0" unique_id=1110570570]
+material_override = ExtResource("stone")
+
+[node name="Grass" parent="RiverMeadows/Patch01" unique_id=369051687 instance=ExtResource("grass")]
+transform = Transform3D(1.562, 0, 0, 0, 1.298, 0, 0, 0, 1.65, -0.88, 0, 0.528)
+
+[node name="Grass_007" parent="RiverMeadows/Patch01/Grass" index="0" unique_id=228163351]
+material_override = SubResource("StandardMaterial3D_grass")
+
+[node name="Patch02" type="Node3D" parent="RiverMeadows" unique_id=1073680096]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.725, 0, -32.66)
+
+[node name="Shrub" parent="RiverMeadows/Patch02" unique_id=1581100310 instance=ExtResource("bush3")]
+transform = Transform3D(-0.73001987, 0, 0.6687085, 0, 0.7227, 0, -0.6687085, 0, -0.73001987, 0, -0.03, 0)
+
+[node name="Bush_temp_climate_003" parent="RiverMeadows/Patch02/Shrub" index="0" unique_id=594110079]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Scree" parent="RiverMeadows/Patch02" unique_id=855911020 instance=ExtResource("mid5")]
+transform = Transform3D(-0.11719437, 0, 0.7844159, 0, 0.5643, 0, -0.55199635, 0, -0.16653937, 0.7128, -0.12, -0.6435)
+
+[node name="Stone_mid_005" parent="RiverMeadows/Patch02/Scree" index="0" unique_id=1970464947]
+material_override = ExtResource("stone")
+
+[node name="Patch03" type="Node3D" parent="RiverMeadows" unique_id=1633452075]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.525, 0, -38.75)
+
+[node name="Shrub" parent="RiverMeadows/Patch03" unique_id=184506264 instance=ExtResource("bush8")]
+transform = Transform3D(0.109373964, 0, -1.2452058, 0, 0.9125, 0, 1.2452058, 0, 0.109373964, 0, -0.03, 0)
+
+[node name="Bush_temp_climate_008" parent="RiverMeadows/Patch03/Shrub" index="0" unique_id=1693864812]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Scree" parent="RiverMeadows/Patch03" unique_id=399443242 instance=ExtResource("mid1")]
+transform = Transform3D(-0.70078456, 0, 0.1828537, 0, 0.7125, 0, -0.1286748, 0, -0.9958519, 0.9, -0.12, -0.8125)
+
+[node name="Stone_mid_001" parent="RiverMeadows/Patch03/Scree" index="0" unique_id=360331421]
+material_override = ExtResource("stone")
+
+[node name="Patch04" type="Node3D" parent="RiverMeadows" unique_id=856158447]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.325, 0, -32.2)
+
+[node name="Shrub" parent="RiverMeadows/Patch04" unique_id=1732444288 instance=ExtResource("bush10")]
+transform = Transform3D(0.79362434, 0, 1.0422381, 0, 0.9563, 0, -1.0422381, 0, 0.79362434, 0, -0.03, 0)
+
+[node name="Bush_temp_climate_010" parent="RiverMeadows/Patch04/Shrub" index="0" unique_id=1422342731]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Scree" parent="RiverMeadows/Patch04" unique_id=714522813 instance=ExtResource("mid5")]
+transform = Transform3D(-0.40444398, 0, -0.8919706, 0, 0.7467, 0, 0.627683, 0, -0.57473624, 0.9432, -0.12, -0.8515)
+
+[node name="Stone_mid_005" parent="RiverMeadows/Patch04/Scree" index="0" unique_id=1970464947]
+material_override = ExtResource("stone")
+
+[node name="Grass" parent="RiverMeadows/Patch04" unique_id=1340956741 instance=ExtResource("grass")]
+transform = Transform3D(-0.6886105, 0, 1.8254058, 0, 1.5458, 0, -1.7280508, 0, -0.7274054, -1.048, 0, 0.6288)
+
+[node name="Grass_007" parent="RiverMeadows/Patch04/Grass" index="0" unique_id=228163351]
+material_override = SubResource("StandardMaterial3D_grass")
+
+[node name="Patch05" type="Node3D" parent="RiverMeadows" unique_id=912255109]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.875, 0, -34.25)
+
+[node name="Shrub" parent="RiverMeadows/Patch05" unique_id=1193566764 instance=ExtResource("bush13")]
+transform = Transform3D(-0.66920674, 0, -0.1206744, 0, 0.4964, 0, 0.1206744, 0, -0.66920674, 0, -0.03, 0)
+
+[node name="Bush_temp_climate_013" parent="RiverMeadows/Patch05/Shrub" index="0" unique_id=82247199]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Scree" parent="RiverMeadows/Patch05" unique_id=1748252242 instance=ExtResource("mid3")]
+transform = Transform3D(0.22128388, 0, -0.45221463, 0, 0.3876, 0, 0.3182251, 0, 0.31445605, 0.4896, -0.12, -0.442)
+
+[node name="Stone_mid_003" parent="RiverMeadows/Patch05/Scree" index="0" unique_id=1110570570]
+material_override = ExtResource("stone")
+
+[node name="Patch06" type="Node3D" parent="RiverMeadows" unique_id=1076461025]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.975, 0, -30.24)
+
+[node name="Shrub" parent="RiverMeadows/Patch06" unique_id=488831487 instance=ExtResource("bush3")]
+transform = Transform3D(0.93011457, 0, -0.5872707, 0, 0.803, 0, 0.5872707, 0, 0.93011457, 0, -0.03, 0)
+
+[node name="Bush_temp_climate_003" parent="RiverMeadows/Patch06/Shrub" index="0" unique_id=594110079]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Scree" parent="RiverMeadows/Patch06" unique_id=87128957 instance=ExtResource("mid8")]
+transform = Transform3D(0.6123204, 0, 0.19167191, 0, 0.627, 0, -0.13488023, 0, 0.8701396, 0.792, -0.12, -0.715)
+
+[node name="Stone_mid_008" parent="RiverMeadows/Patch06/Scree" index="0" unique_id=533752841]
+material_override = ExtResource("stone")
+
+[node name="Patch07" type="Node3D" parent="RiverMeadows" unique_id=438415569]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.4, 0, -32.95)
+
+[node name="Shrub" parent="RiverMeadows/Patch07" unique_id=1987757497 instance=ExtResource("bush5")]
+transform = Transform3D(-0.29787958, 0, 1.079661, 0, 0.8176, 0, -1.079661, 0, -0.29787958, 0, -0.03, 0)
+
+[node name="Bush_temp_climate_005" parent="RiverMeadows/Patch07/Shrub" index="0" unique_id=918543614]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Scree" parent="RiverMeadows/Patch07" unique_id=2138764872 instance=ExtResource("mid3")]
+transform = Transform3D(0.10850704, 0, 0.894, 0, 0.6384, 0, -0.6291111, 0, 0.1541942, 0.8064, -0.12, -0.728)
+
+[node name="Stone_mid_003" parent="RiverMeadows/Patch07/Scree" index="0" unique_id=1110570570]
+material_override = ExtResource("stone")
+
+[node name="Grass" parent="RiverMeadows/Patch07" unique_id=838889137 instance=ExtResource("grass")]
+transform = Transform3D(-1.1545227, 0, -1.1554472, 0, 1.3216, 0, 1.0938234, 0, -1.2195661, -0.896, 0, 0.5376)
+
+[node name="Grass_007" parent="RiverMeadows/Patch07/Grass" index="0" unique_id=228163351]
+material_override = SubResource("StandardMaterial3D_grass")
+
+[node name="Patch08" type="Node3D" parent="RiverMeadows" unique_id=549200688]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.875, 0, -32.24)
+
+[node name="Shrub" parent="RiverMeadows/Patch08" unique_id=257966254 instance=ExtResource("bush8")]
+transform = Transform3D(-0.42316407, 0, -0.82814986, 0, 0.6789, 0, 0.82814986, 0, -0.42316407, 0, -0.03, 0)
+
+[node name="Bush_temp_climate_008" parent="RiverMeadows/Patch08/Shrub" index="0" unique_id=1693864812]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Scree" parent="RiverMeadows/Patch08" unique_id=420362902 instance=ExtResource("mid5")]
+transform = Transform3D(-0.44868088, 0, 0.4011586, 0, 0.5301, 0, -0.28229678, 0, -0.6375992, 0.6696, -0.12, -0.6045)
+
+[node name="Stone_mid_005" parent="RiverMeadows/Patch08/Scree" index="0" unique_id=1970464947]
+material_override = ExtResource("stone")
+
+[node name="Patch09" type="Node3D" parent="RiverMeadows" unique_id=345922844]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49.25, 0, -30.1)
+
+[node name="Shrub" parent="RiverMeadows/Patch09" unique_id=267902720 instance=ExtResource("bush10")]
+transform = Transform3D(1.2728196, 0, 0.47909296, 0, 0.9928, 0, -0.47909296, 0, 1.2728196, 0, -0.03, 0)
+
+[node name="Bush_temp_climate_010" parent="RiverMeadows/Patch09/Shrub" index="0" unique_id=1422342731]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Scree" parent="RiverMeadows/Patch09" unique_id=691829519 instance=ExtResource("mid8")]
+transform = Transform3D(-0.6316351, 0, -0.6386396, 0, 0.7752, 0, 0.44941306, 0, -0.8975868, 0.9792, -0.12, -0.884)
+
+[node name="Stone_mid_008" parent="RiverMeadows/Patch09/Scree" index="0" unique_id=533752841]
+material_override = ExtResource("stone")
+
+[node name="Patch10" type="Node3D" parent="RiverMeadows" unique_id=1009516859]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.6, 0, -33.95)
+
+[node name="Shrub" parent="RiverMeadows/Patch10" unique_id=41541896 instance=ExtResource("bush13")]
+transform = Transform3D(-1.122968, 0, 0.4506029, 0, 0.8833, 0, -0.4506029, 0, -1.122968, 0, -0.03, 0)
+
+[node name="Bush_temp_climate_013" parent="RiverMeadows/Patch10/Shrub" index="0" unique_id=82247199]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Scree" parent="RiverMeadows/Patch10" unique_id=1290767890 instance=ExtResource("mid1")]
+transform = Transform3D(0.15563141, 0, -0.95482147, 0, 0.6897, 0, 0.6719114, 0, 0.2211604, 0.8712, -0.12, -0.7865)
+
+[node name="Stone_mid_001" parent="RiverMeadows/Patch10/Scree" index="0" unique_id=360331421]
+material_override = ExtResource("stone")
+
+[node name="Grass" parent="RiverMeadows/Patch10" unique_id=832568217 instance=ExtResource("grass")]
+transform = Transform3D(1.5594954, 0, -0.7618719, 0, 1.4278, 0, 0.7212387, 0, 1.6473544, -0.968, 0, 0.5808)
+
+[node name="Grass_007" parent="RiverMeadows/Patch10/Grass" index="0" unique_id=228163351]
+material_override = SubResource("StandardMaterial3D_grass")
+
+[node name="Patch11" type="Node3D" parent="RiverMeadows" unique_id=2111629830]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65.525, 0, -31.69)
+
+[node name="Shrub" parent="RiverMeadows/Patch11" unique_id=52398613 instance=ExtResource("bush3")]
+transform = Transform3D(0.3592348, 0, -0.7482315, 0, 0.6059, 0, 0.7482315, 0, 0.3592348, 0, -0.03, 0)
+
+[node name="Bush_temp_climate_003" parent="RiverMeadows/Patch11/Shrub" index="0" unique_id=594110079]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Scree" parent="RiverMeadows/Patch11" unique_id=459788603 instance=ExtResource("mid3")]
+transform = Transform3D(0.46681476, 0, -0.109223284, 0, 0.4731, 0, 0.07686084, 0, 0.66336834, 0.5976, -0.12, -0.5395)
+
+[node name="Stone_mid_003" parent="RiverMeadows/Patch11/Scree" index="0" unique_id=1110570570]
+material_override = ExtResource("stone")
+
+[node name="Patch12" type="Node3D" parent="RiverMeadows" unique_id=1991684473]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80.15, 0, -30.14)
+
+[node name="Shrub" parent="RiverMeadows/Patch12" unique_id=1344754529 instance=ExtResource("bush10")]
+transform = Transform3D(0.3555269, 0, 1.1879396, 0, 0.9052, 0, -1.1879396, 0, 0.3555269, 0, -0.03, 0)
+
+[node name="Bush_temp_climate_010" parent="RiverMeadows/Patch12/Shrub" index="0" unique_id=1422342731]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Scree" parent="RiverMeadows/Patch12" unique_id=684574094 instance=ExtResource("mid5")]
+transform = Transform3D(0.36991507, 0, 0.8558573, 0, 0.7068, 0, -0.60226995, 0, 0.5256688, 0.8928, -0.12, -0.806)
+
+[node name="Stone_mid_005" parent="RiverMeadows/Patch12/Scree" index="0" unique_id=1970464947]
+material_override = ExtResource("stone")
+
+[node name="Patch13" type="Node3D" parent="RiverMeadows" unique_id=1993291118]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.425, 0, 30.35)
+
+[node name="Shrub" parent="RiverMeadows/Patch13" unique_id=1193253636 instance=ExtResource("bush3")]
+transform = Transform3D(-1.1160843, 0, -0.6666001, 0, 0.949, 0, 0.6666001, 0, -1.1160843, 0, -0.03, 0)
+
+[node name="Bush_temp_climate_003" parent="RiverMeadows/Patch13/Shrub" index="0" unique_id=594110079]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Scree" parent="RiverMeadows/Patch13" unique_id=1328627895 instance=ExtResource("mid1")]
+transform = Transform3D(-0.43607935, 0, 0.8513466, 0, 0.741, 0, -0.5990958, 0, -0.6196917, 0.936, -0.12, -0.845)
+
+[node name="Stone_mid_001" parent="RiverMeadows/Patch13/Scree" index="0" unique_id=360331421]
+material_override = ExtResource("stone")
+
+[node name="Grass" parent="RiverMeadows/Patch13" unique_id=772481564 instance=ExtResource("grass")]
+transform = Transform3D(0.093729734, 0, 1.9474849, 0, 1.534, 0, -1.8436189, 0, 0.09901028, -1.04, 0, 0.624)
+
+[node name="Grass_007" parent="RiverMeadows/Patch13/Grass" index="0" unique_id=228163351]
+material_override = SubResource("StandardMaterial3D_grass")
+
+[node name="Patch14" type="Node3D" parent="RiverMeadows" unique_id=1028394161]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 0, 31.15)
+
+[node name="Shrub" parent="RiverMeadows/Patch14" unique_id=1643945869 instance=ExtResource("bush8")]
+transform = Transform3D(1.087166, 0, -0.22398712, 0, 0.8103, 0, 0.22398712, 0, 1.087166, 0, -0.03, 0)
+
+[node name="Bush_temp_climate_008" parent="RiverMeadows/Patch14/Shrub" index="0" unique_id=1693864812]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Scree" parent="RiverMeadows/Patch14" unique_id=83107273 instance=ExtResource("mid5")]
+transform = Transform3D(-0.61480427, 0, -0.21232735, 0, 0.6327, 0, 0.14941555, 0, -0.8736692, 0.7992, -0.12, -0.7215)
+
+[node name="Stone_mid_005" parent="RiverMeadows/Patch14/Scree" index="0" unique_id=1970464947]
+material_override = ExtResource("stone")
+
+[node name="Patch15" type="Node3D" parent="RiverMeadows" unique_id=555554426]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.55, 0, 35.65)
+
+[node name="Shrub" parent="RiverMeadows/Patch15" unique_id=587783887 instance=ExtResource("bush10")]
+transform = Transform3D(-0.506111, 0, 0.6953069, 0, 0.6278, 0, -0.6953069, 0, -0.506111, 0, -0.03, 0)
+
+[node name="Bush_temp_climate_010" parent="RiverMeadows/Patch15/Shrub" index="0" unique_id=1422342731]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Scree" parent="RiverMeadows/Patch15" unique_id=1004409595 instance=ExtResource("mid3")]
+transform = Transform3D(-0.07441232, 0, -0.6885273, 0, 0.4902, 0, 0.4845192, 0, -0.105743825, 0.6192, -0.12, -0.559)
+
+[node name="Stone_mid_003" parent="RiverMeadows/Patch15/Scree" index="0" unique_id=1110570570]
+material_override = ExtResource("stone")
+
+[node name="Patch16" type="Node3D" parent="RiverMeadows" unique_id=1551946145]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.55, 0, 30.03)
+
+[node name="Shrub" parent="RiverMeadows/Patch16" unique_id=1376637215 instance=ExtResource("bush3")]
+transform = Transform3D(-0.15477061, 0, -1.3712935, 0, 1.0074, 0, 1.3712935, 0, -0.15477061, 0, -0.03, 0)
+
+[node name="Bush_temp_climate_003" parent="RiverMeadows/Patch16/Shrub" index="0" unique_id=594110079]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Scree" parent="RiverMeadows/Patch16" unique_id=388238417 instance=ExtResource("mid8")]
+transform = Transform3D(0.6733819, 0, -0.57775235, 0, 0.7866, 0, 0.4065665, 0, 0.95691115, 0.9936, -0.12, -0.897)
+
+[node name="Stone_mid_008" parent="RiverMeadows/Patch16/Scree" index="0" unique_id=533752841]
+material_override = ExtResource("stone")
+
+[node name="Grass" parent="RiverMeadows/Patch16" unique_id=367742925 instance=ExtResource("grass")]
+transform = Transform3D(-1.8548735, 0, -0.6676493, 0, 1.6284, 0, 0.6320414, 0, -1.9593734, -1.104, 0, 0.6624)
+
+[node name="Grass_007" parent="RiverMeadows/Patch16/Grass" index="0" unique_id=228163351]
+material_override = SubResource("StandardMaterial3D_grass")
+
+[node name="Patch17" type="Node3D" parent="RiverMeadows" unique_id=1409227820]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.425, 0, 33.43)
+
+[node name="Shrub" parent="RiverMeadows/Patch17" unique_id=1209890015 instance=ExtResource("bush5")]
+transform = Transform3D(0.7066974, 0, 0.6198216, 0, 0.6862, 0, -0.6198216, 0, 0.7066974, 0, -0.03, 0)
+
+[node name="Bush_temp_climate_005" parent="RiverMeadows/Patch17/Shrub" index="0" unique_id=918543614]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Scree" parent="RiverMeadows/Patch17" unique_id=1765711851 instance=ExtResource("mid1")]
+transform = Transform3D(0.4297629, 0, 0.4547046, 0, 0.5358, 0, -0.3199773, 0, 0.6107157, 0.6768, -0.12, -0.611)
+
+[node name="Stone_mid_001" parent="RiverMeadows/Patch17/Scree" index="0" unique_id=360331421]
+material_override = ExtResource("stone")
+
+[node name="Patch18" type="Node3D" parent="RiverMeadows" unique_id=70382253]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.6, 0, 31.35)
+
+[node name="Shrub" parent="RiverMeadows/Patch18" unique_id=1102200903 instance=ExtResource("bush10")]
+transform = Transform3D(-1.1997203, 0, 0.025909308, 0, 0.876, 0, -0.025909308, 0, -1.1997203, 0, -0.03, 0)
+
+[node name="Bush_temp_climate_010" parent="RiverMeadows/Patch18/Shrub" index="0" unique_id=1422342731]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Scree" parent="RiverMeadows/Patch18" unique_id=808063538 instance=ExtResource("mid5")]
+transform = Transform3D(-0.16869654, 0, 0.94197404, 0, 0.684, 0, -0.66287065, 0, -0.23972666, 0.864, -0.12, -0.78)
+
+[node name="Stone_mid_005" parent="RiverMeadows/Patch18/Scree" index="0" unique_id=1970464947]
+material_override = ExtResource("stone")
+
+[node name="Patch19" type="Node3D" parent="RiverMeadows" unique_id=331282629]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.79, 0, 35.82)
+
+[node name="Shrub" parent="RiverMeadows/Patch19" unique_id=10741455 instance=ExtResource("bush13")]
+transform = Transform3D(0.79490167, 0, -0.76034945, 0, 0.803, 0, 0.76034945, 0, 0.79490167, 0, -0.03, 0)
+
+[node name="Bush_temp_climate_013" parent="RiverMeadows/Patch19/Shrub" index="0" unique_id=82247199]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Scree" parent="RiverMeadows/Patch19" unique_id=306669138 instance=ExtResource("mid3")]
+transform = Transform3D(-0.6207253, 0, 0.12573792, 0, 0.627, 0, -0.08848224, 0, -0.8820833, 0.792, -0.12, -0.715)
+
+[node name="Stone_mid_003" parent="RiverMeadows/Patch19/Scree" index="0" unique_id=1110570570]
+material_override = ExtResource("stone")
+
+[node name="Grass" parent="RiverMeadows/Patch19" unique_id=469313829 instance=ExtResource("grass")]
+transform = Transform3D(1.0153316, 0, -1.2538629, 0, 1.298, 0, 1.1869903, 0, 1.0725334, -0.88, 0, 0.528)
+
+[node name="Grass_007" parent="RiverMeadows/Patch19/Grass" index="0" unique_id=228163351]
+material_override = SubResource("StandardMaterial3D_grass")
+
+[node name="Patch20" type="Node3D" parent="RiverMeadows" unique_id=1585900102]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.45, 0, 30.03)
+
+[node name="Shrub" parent="RiverMeadows/Patch20" unique_id=1357305241 instance=ExtResource("bush3")]
+transform = Transform3D(-0.08851, 0, 1.2769362, 0, 0.9344, 0, -1.2769362, 0, -0.08851, 0, -0.03, 0)
+
+[node name="Bush_temp_climate_003" parent="RiverMeadows/Patch20/Shrub" index="0" unique_id=594110079]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Scree" parent="RiverMeadows/Patch20" unique_id=1447427872 instance=ExtResource("mid8")]
+transform = Transform3D(-0.37034005, 0, -0.89330363, 0, 0.7296, 0, 0.62862104, 0, -0.5262727, 0.9216, -0.12, -0.832)
+
+[node name="Stone_mid_008" parent="RiverMeadows/Patch20/Scree" index="0" unique_id=533752841]
+material_override = ExtResource("stone")
+
+[node name="Patch21" type="Node3D" parent="RiverMeadows" unique_id=737253326]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 48.8, 0, 33.65)
+
+[node name="Shrub" parent="RiverMeadows/Patch21" unique_id=692449971 instance=ExtResource("bush5")]
+transform = Transform3D(-0.59794253, 0, -0.7510424, 0, 0.7008, 0, 0.7510424, 0, -0.59794253, 0, -0.03, 0)
+
+[node name="Bush_temp_climate_005" parent="RiverMeadows/Patch21/Shrub" index="0" unique_id=918543614]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Scree" parent="RiverMeadows/Patch21" unique_id=847073783 instance=ExtResource("mid3")]
+transform = Transform3D(0.33011645, 0, -0.6201571, 0, 0.5472, 0, 0.4364069, 0, 0.46911284, 0.6912, -0.12, -0.624)
+
+[node name="Stone_mid_003" parent="RiverMeadows/Patch21/Scree" index="0" unique_id=1110570570]
+material_override = ExtResource("stone")
+
+[node name="Patch22" type="Node3D" parent="RiverMeadows" unique_id=1098832017]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 55.55, 0, 32.15)
+
+[node name="Shrub" parent="RiverMeadows/Patch22" unique_id=1879919315 instance=ExtResource("bush13")]
+transform = Transform3D(1.2537786, 0, 0.20233412, 0, 0.9271, 0, -0.20233412, 0, 1.2537786, 0, -0.03, 0)
+
+[node name="Bush_temp_climate_013" parent="RiverMeadows/Patch22/Shrub" index="0" unique_id=82247199]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Scree" parent="RiverMeadows/Patch22" unique_id=1152451204 instance=ExtResource("mid5")]
+transform = Transform3D(0.70015895, 0, 0.2612908, 0, 0.7239, 0, -0.1838713, 0, 0.99496275, 0.9144, -0.12, -0.8255)
+
+[node name="Stone_mid_005" parent="RiverMeadows/Patch22/Scree" index="0" unique_id=1970464947]
+material_override = ExtResource("stone")
+
+[node name="Grass" parent="RiverMeadows/Patch22" unique_id=678192164 instance=ExtResource("grass")]
+transform = Transform3D(0.83404607, 0, 1.6890243, 0, 1.4986, 0, -1.5989431, 0, 0.88103455, -1.016, 0, 0.6096)
+
+[node name="Grass_007" parent="RiverMeadows/Patch22/Grass" index="0" unique_id=228163351]
+material_override = SubResource("StandardMaterial3D_grass")
+
+[node name="Patch23" type="Node3D" parent="RiverMeadows" unique_id=1347706662]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 66.35, 0, 34.25)
+
+[node name="Shrub" parent="RiverMeadows/Patch23" unique_id=299609950 instance=ExtResource("bush8")]
+transform = Transform3D(-1.0611978, 0, 0.6976815, 0, 0.9271, 0, -0.6976815, 0, -1.0611978, 0, -0.03, 0)
+
+[node name="Bush_temp_climate_008" parent="RiverMeadows/Patch23/Shrub" index="0" unique_id=1693864812]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Scree" parent="RiverMeadows/Patch23" unique_id=2038868313 instance=ExtResource("mid8")]
+transform = Transform3D(0.09441368, 0, 1.0199132, 0, 0.7239, 0, -0.71771675, 0, 0.1341668, 0.9144, -0.12, -0.8255)
+
+[node name="Stone_mid_008" parent="RiverMeadows/Patch23/Scree" index="0" unique_id=533752841]
+material_override = ExtResource("stone")
+
+[node name="Patch24" type="Node3D" parent="RiverMeadows" unique_id=491960003]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 84.35, 0, 33.62)
+
+[node name="Shrub" parent="RiverMeadows/Patch24" unique_id=1226639242 instance=ExtResource("bush10")]
+transform = Transform3D(0.28430274, 0, -1.1246207, 0, 0.8468, 0, 1.1246207, 0, 0.28430274, 0, -0.03, 0)
+
+[node name="Bush_temp_climate_010" parent="RiverMeadows/Patch24/Shrub" index="0" unique_id=1422342731]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Scree" parent="RiverMeadows/Patch24" unique_id=254410097 instance=ExtResource("mid3")]
+transform = Transform3D(-0.573278, 0, 0.46816674, 0, 0.6612, 0, -0.32945067, 0, -0.8146583, 0.8352, -0.12, -0.754)
+
+[node name="Stone_mid_003" parent="RiverMeadows/Patch24/Scree" index="0" unique_id=1110570570]
+material_override = ExtResource("stone")
+
+[node name="LowBoulder1" parent="RiverMeadows" unique_id=1433159978 instance=ExtResource("rock4")]
+transform = Transform3D(0.8, 0, 0, 0, 0.2816, 0, 0, 0, 0.64, -8.5, -0.25, -35.12)
+
+[node name="Stone_big_004" parent="RiverMeadows/LowBoulder1" index="0" unique_id=961766511]
+material_override = ExtResource("stone")
+
+[node name="LowBoulder2" parent="RiverMeadows" unique_id=975684818 instance=ExtResource("rock3")]
+transform = Transform3D(0.1863649, 0, 0.49816823, 0, 0.2288, 0, -0.6227103, 0, 0.14909191, 20.6, -0.25, -30.05)
+
+[node name="Stone_big_003" parent="RiverMeadows/LowBoulder2" index="0" unique_id=12533623]
+material_override = ExtResource("stone")
+
+[node name="LowBoulder3" parent="RiverMeadows" unique_id=691459680 instance=ExtResource("rock4")]
+transform = Transform3D(-0.69980556, 0, 0.3680682, 0, 0.2948, 0, -0.4600852, 0, -0.5598445, 52.055, -0.25, -34.96)
+
+[node name="Stone_big_004" parent="RiverMeadows/LowBoulder3" index="0" unique_id=961766511]
+material_override = ExtResource("stone")
+
+[node name="LowBoulder4" parent="RiverMeadows" unique_id=328931520 instance=ExtResource("rock3")]
+transform = Transform3D(-0.5456804, 0, -0.36650926, 0, 0.2508, 0, 0.45813656, 0, -0.43654436, 3.05, -0.25, 32.15)
+
+[node name="Stone_big_003" parent="RiverMeadows/LowBoulder4" index="0" unique_id=12533623]
+material_override = ExtResource("stone")
+
+[node name="LowBoulder5" parent="RiverMeadows" unique_id=1130751486 instance=ExtResource("rock4")]
+transform = Transform3D(0.2130742, 0, -0.39477032, 0, 0.1892, 0, 0.49346292, 0, 0.17045936, 30.65, -0.25, 34.65)
+
+[node name="Stone_big_004" parent="RiverMeadows/LowBoulder5" index="0" unique_id=961766511]
+material_override = ExtResource("stone")
+
+[node name="LowBoulder6" parent="RiverMeadows" unique_id=158562666 instance=ExtResource("rock3")]
+transform = Transform3D(0.7573035, 0, 0.07109507, 0, 0.2684, 0, -0.08886884, 0, 0.6058428, 58.34, -0.25, 31.25)
+
+[node name="Stone_big_003" parent="RiverMeadows/LowBoulder6" index="0" unique_id=12533623]
+material_override = ExtResource("stone")
+
+[node name="Dressing" type="Node3D" parent="." unique_id=139868061]
+
+[node name="RubbleWest" parent="Dressing" unique_id=903123695 instance=ExtResource("rubble")]
+transform = Transform3D(0.38517413, 0, 0.4871587, 0, 0.52, 0, -0.5111173, 0, 0.3671191, -14.8, -0.18, -16.2)
+
+[node name="RubbleEast" parent="Dressing" unique_id=1309489416 instance=ExtResource("rubble")]
+transform = Transform3D(-0.23242582, 0, -0.51660234, 0, 0.5, 0, 0.49847594, 0, -0.24087767, 38.45, -0.24, 14.34)
+
+[node name="Pocket01" type="Node3D" parent="Dressing" unique_id=969609395]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.7, 0, -13.35)
+
+[node name="Bush" parent="Dressing/Pocket01" unique_id=171747051 instance=ExtResource("bush3")]
+transform = Transform3D(-0.7003957, 0, 0.6418301, 0, 0.7885, 0, -0.6418301, 0, -0.7003957, 0, -0.09, 0)
+
+[node name="Bush_temp_climate_003" parent="Dressing/Pocket01/Bush" index="0" unique_id=594110079]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Rock" parent="Dressing/Pocket01" unique_id=453029850 instance=ExtResource("mid1")]
+transform = Transform3D(-0.6447949, 0, 0.047561664, 0, 0.665, 0, -0.039441384, 0, -0.7775467, 0.8075, -0.1, 0.38)
+
+[node name="Stone_mid_001" parent="Dressing/Pocket01/Rock" index="0" unique_id=360331421]
+material_override = ExtResource("stone")
+
+[node name="Pocket02" type="Node3D" parent="Dressing" unique_id=1838801483]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.05, 0, -17.625)
+
+[node name="Bush" parent="Dressing/Pocket02" unique_id=558864610 instance=ExtResource("bush8")]
+transform = Transform3D(0.094175905, 0, -1.0758861, 0, 0.8964, 0, 1.0758861, 0, 0.094175905, 0, -0.09, 0)
+
+[node name="Bush_temp_climate_008" parent="Dressing/Pocket02/Bush" index="0" unique_id=1693864812]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Rock" parent="Dressing/Pocket02" unique_id=1238021698 instance=ExtResource("mid3")]
+transform = Transform3D(0.51013917, 0, -0.63706815, 0, 0.756, 0, 0.5283004, 0, 0.6151678, 0.918, -0.1, 0.432)
+
+[node name="Stone_mid_003" parent="Dressing/Pocket02/Rock" index="0" unique_id=1110570570]
+material_override = ExtResource("stone")
+
+[node name="Grass" parent="Dressing/Pocket02" unique_id=2020294284 instance=ExtResource("grass")]
+transform = Transform3D(1.782, 0, 2.627244e-05, 0, 1.35, 0, -2.5803289e-05, 0, 1.8144, -0.5616, 0, 0.6264)
+
+[node name="Grass_007" parent="Dressing/Pocket02/Grass" index="0" unique_id=228163351]
+material_override = SubResource("StandardMaterial3D_grass")
+
+[node name="Pocket03" type="Node3D" parent="Dressing" unique_id=456180857]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.85, 0, -19.08)
+
+[node name="Bush" parent="Dressing/Pocket03" unique_id=1538844736 instance=ExtResource("bush10")]
+transform = Transform3D(0.51744574, 0, 0.67435145, 0, 0.7055, 0, -0.67435145, 0, 0.51744574, 0, -0.09, 0)
+
+[node name="Bush_temp_climate_010" parent="Dressing/Pocket03/Bush" index="0" unique_id=1422342731]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Rock" parent="Dressing/Pocket03" unique_id=980374876 instance=ExtResource("mid5")]
+transform = Transform3D(-0.015143992, 0, 0.6967607, 0, 0.595, 0, -0.5778016, 0, -0.018261874, 0.7225, -0.1, 0.34)
+
+[node name="Stone_mid_005" parent="Dressing/Pocket03/Rock" index="0" unique_id=1970464947]
+material_override = ExtResource("stone")
+
+[node name="Pocket04" type="Node3D" parent="Dressing" unique_id=266143775]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.9, 0, -20.85)
+
+[node name="Bush" parent="Dressing/Pocket04" unique_id=948017404 instance=ExtResource("bush5")]
+transform = Transform3D(-1.2310152, 0, -0.21702859, 0, 1.0375, 0, 0.21702859, 0, -1.2310152, 0, -0.09, 0)
+
+[node name="Bush_temp_climate_005" parent="Dressing/Pocket04/Bush" index="0" unique_id=918543614]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Rock" parent="Dressing/Pocket04" unique_id=977186045 instance=ExtResource("mid8")]
+transform = Transform3D(-0.5576528, 0, -0.7735746, 0, 0.875, 0, 0.6415009, 0, -0.6724636, 1.0625, -0.1, 0.5)
+
+[node name="Stone_mid_008" parent="Dressing/Pocket04/Rock" index="0" unique_id=533752841]
+material_override = ExtResource("stone")
+
+[node name="Grass" parent="Dressing/Pocket04" unique_id=1637985311 instance=ExtResource("grass")]
+transform = Transform3D(0.17984982, 0, -2.0920007, 0, 1.5625, 0, 2.0546436, 0, 0.1831198, -0.65, 0, 0.725)
+
+[node name="Grass_007" parent="Dressing/Pocket04/Grass" index="0" unique_id=228163351]
+material_override = SubResource("StandardMaterial3D_grass")
+
+[node name="Pocket05" type="Node3D" parent="Dressing" unique_id=341344106]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.15, 0, -18)
+
+[node name="Bush" parent="Dressing/Pocket05" unique_id=1604299813 instance=ExtResource("bush13")]
+transform = Transform3D(0.64943075, 0, -0.41369033, 0, 0.6391, 0, 0.41369033, 0, 0.64943075, 0, -0.09, 0)
+
+[node name="Bush_temp_climate_013" parent="Dressing/Pocket05/Bush" index="0" unique_id=82247199]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Rock" parent="Dressing/Pocket05" unique_id=1876645996 instance=ExtResource("mid1")]
+transform = Transform3D(0.5202361, 0, 0.07145647, 0, 0.539, 0, -0.059256583, 0, 0.62734354, 0.6545, -0.1, 0.308)
+
+[node name="Stone_mid_001" parent="Dressing/Pocket05/Rock" index="0" unique_id=360331421]
+material_override = ExtResource("stone")
+
+[node name="Pocket06" type="Node3D" parent="Dressing" unique_id=1893247846]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.4, 0, -21)
+
+[node name="Bush" parent="Dressing/Pocket06" unique_id=597663311 instance=ExtResource("bush3")]
+transform = Transform3D(-0.2588232, 0, 0.96592474, 0, 0.83, 0, -0.96592474, 0, -0.2588232, 0, -0.09, 0)
+
+[node name="Bush_temp_climate_003" parent="Dressing/Pocket06/Bush" index="0" unique_id=594110079]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Rock" parent="Dressing/Pocket06" unique_id=1639709072 instance=ExtResource("mid3")]
+transform = Transform3D(-0.5501419, 0, 0.4819668, 0, 0.7, 0, -0.39967978, 0, -0.6634064, 0.85, -0.1, 0.4)
+
+[node name="Stone_mid_003" parent="Dressing/Pocket06/Rock" index="0" unique_id=1110570570]
+material_override = ExtResource("stone")
+
+[node name="Grass" parent="Dressing/Pocket06" unique_id=62775323 instance=ExtResource("grass")]
+transform = Transform3D(-1.6249402, 0, -0.29168642, 0, 1.25, 0, 0.28647774, 0, -1.6544844, -0.52, 0, 0.58)
+
+[node name="Grass_007" parent="Dressing/Pocket06/Grass" index="0" unique_id=228163351]
+material_override = SubResource("StandardMaterial3D_grass")
+
+[node name="Pocket07" type="Node3D" parent="Dressing" unique_id=81312566]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.425, 0, -19.275)
+
+[node name="Bush" parent="Dressing/Pocket07" unique_id=2029141888 instance=ExtResource("bush8")]
+transform = Transform3D(-0.3370917, 0, -0.64751, 0, 0.6059, 0, 0.64751, 0, -0.3370917, 0, -0.09, 0)
+
+[node name="Bush_temp_climate_008" parent="Dressing/Pocket07/Bush" index="0" unique_id=1693864812]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Rock" parent="Dressing/Pocket07" unique_id=1045344203 instance=ExtResource("mid5")]
+transform = Transform3D(0.098965235, 0, -0.58658314, 0, 0.511, 0, 0.48643482, 0, 0.11934042, 0.6205, -0.1, 0.292)
+
+[node name="Stone_mid_005" parent="Dressing/Pocket07/Rock" index="0" unique_id=1970464947]
+material_override = ExtResource("stone")
+
+[node name="Pocket08" type="Node3D" parent="Dressing" unique_id=98233265]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.65, 0, -21.15)
+
+[node name="Bush" parent="Dressing/Pocket08" unique_id=403645653 instance=ExtResource("bush10")]
+transform = Transform3D(0.98666495, 0, 0.35915482, 0, 0.8715, 0, -0.35915482, 0, 0.98666495, 0, -0.09, 0)
+
+[node name="Bush_temp_climate_010" parent="Dressing/Pocket08/Bush" index="0" unique_id=1422342731]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Rock" parent="Dressing/Pocket08" unique_id=1925422832 instance=ExtResource("mid8")]
+transform = Transform3D(0.36776423, 0, 0.73800147, 0, 0.735, 0, -0.6120012, 0, 0.44348043, 0.8925, -0.1, 0.42)
+
+[node name="Stone_mid_008" parent="Dressing/Pocket08/Rock" index="0" unique_id=533752841]
+material_override = ExtResource("stone")
+
+[node name="Grass" parent="Dressing/Pocket08" unique_id=86662446 instance=ExtResource("grass")]
+transform = Transform3D(-0.44841117, 0, 1.7038913, 0, 1.3125, 0, -1.6734645, 0, -0.45656413, -0.546, 0, 0.609)
+
+[node name="Grass_007" parent="Dressing/Pocket08/Grass" index="0" unique_id=228163351]
+material_override = SubResource("StandardMaterial3D_grass")
+
+[node name="Pocket09" type="Node3D" parent="Dressing" unique_id=1941595626]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.975, 0, -18.3)
+
+[node name="Bush" parent="Dressing/Pocket09" unique_id=1355616340 instance=ExtResource("bush5")]
+transform = Transform3D(-0.8222549, 0, 0.34058303, 0, 0.7387, 0, -0.34058303, 0, -0.8222549, 0, -0.09, 0)
+
+[node name="Bush_temp_climate_005" parent="Dressing/Pocket09/Bush" index="0" unique_id=918543614]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Rock" parent="Dressing/Pocket09" unique_id=451664118 instance=ExtResource("mid1")]
+transform = Transform3D(-0.58027285, 0, -0.207294, 0, 0.623, 0, 0.17190234, 0, -0.6997408, 0.7565, -0.1, 0.356)
+
+[node name="Stone_mid_001" parent="Dressing/Pocket09/Rock" index="0" unique_id=360331421]
+material_override = ExtResource("stone")
+
+[node name="Pocket10" type="Node3D" parent="Dressing" unique_id=1239574405]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.15, 0, -19.8)
+
+[node name="Bush" parent="Dressing/Pocket10" unique_id=85586988 instance=ExtResource("bush13")]
+transform = Transform3D(0.49021503, 0, -1.0513273, 0, 0.9628, 0, 1.0513273, 0, 0.49021503, 0, -0.09, 0)
+
+[node name="Bush_temp_climate_013" parent="Dressing/Pocket10/Bush" index="0" unique_id=82247199]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Rock" parent="Dressing/Pocket10" unique_id=930498697 instance=ExtResource("mid3")]
+transform = Transform3D(0.7089689, 0, -0.41697833, 0, 0.812, 0, 0.3457869, 0, 0.8549331, 0.986, -0.1, 0.464)
+
+[node name="Stone_mid_003" parent="Dressing/Pocket10/Rock" index="0" unique_id=1110570570]
+material_override = ExtResource("stone")
+
+[node name="Grass" parent="Dressing/Pocket10" unique_id=137216054 instance=ExtResource("grass")]
+transform = Transform3D(1.7985398, 0, 0.6666181, 0, 1.45, 0, -0.6547143, 0, 1.8312404, -0.6032, 0, 0.6728)
+
+[node name="Grass_007" parent="Dressing/Pocket10/Grass" index="0" unique_id=228163351]
+material_override = SubResource("StandardMaterial3D_grass")
+
+[node name="Pocket11" type="Node3D" parent="Dressing" unique_id=331063890]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.95, 0, -16.05)
+
+[node name="Bush" parent="Dressing/Pocket11" unique_id=325223888 instance=ExtResource("bush3")]
+transform = Transform3D(0.30668455, 0, 0.97280246, 0, 0.8466, 0, -0.97280246, 0, 0.30668455, 0, -0.09, 0)
+
+[node name="Bush_temp_climate_003" parent="Dressing/Pocket11/Bush" index="0" unique_id=594110079]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Rock" parent="Dressing/Pocket11" unique_id=863291870 instance=ExtResource("mid5")]
+transform = Transform3D(-0.25417805, 0, 0.77821416, 0, 0.714, 0, -0.64534837, 0, -0.30650884, 0.867, -0.1, 0.408)
+
+[node name="Stone_mid_005" parent="Dressing/Pocket11/Rock" index="0" unique_id=1970464947]
+material_override = ExtResource("stone")
+
+[node name="Pocket12" type="Node3D" parent="Dressing" unique_id=383848070]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.05, 0, -13.5)
+
+[node name="Bush" parent="Dressing/Pocket12" unique_id=227485256 instance=ExtResource("bush8")]
+transform = Transform3D(-0.7014771, 0, -0.405006, 0, 0.6723, 0, 0.405006, 0, -0.7014771, 0, -0.09, 0)
+
+[node name="Bush_temp_climate_008" parent="Dressing/Pocket12/Bush" index="0" unique_id=1693864812]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Rock" parent="Dressing/Pocket12" unique_id=862831867 instance=ExtResource("mid8")]
+transform = Transform3D(-0.19737352, 0, -0.6200913, 0, 0.567, 0, 0.5142221, 0, -0.23800924, 0.6885, -0.1, 0.324)
+
+[node name="Stone_mid_008" parent="Dressing/Pocket12/Rock" index="0" unique_id=533752841]
+material_override = ExtResource("stone")
+
+[node name="Grass" parent="Dressing/Pocket12" unique_id=1278601776 instance=ExtResource("grass")]
+transform = Transform3D(0.5648038, 0, -1.2333158, 0, 1.0125, 0, 1.2112923, 0, 0.57507294, -0.4212, 0, 0.4698)
+
+[node name="Grass_007" parent="Dressing/Pocket12/Grass" index="0" unique_id=228163351]
+material_override = SubResource("StandardMaterial3D_grass")
+
+[node name="Pocket13" type="Node3D" parent="Dressing" unique_id=447231899]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.75, 0, -10.05)
+
+[node name="Bush" parent="Dressing/Pocket13" unique_id=1929269311 instance=ExtResource("bush10")]
+transform = Transform3D(0.55648637, 0, -0.123381205, 0, 0.4731, 0, 0.123381205, 0, 0.55648637, 0, -0.09, 0)
+
+[node name="Bush_temp_climate_010" parent="Dressing/Pocket13/Bush" index="0" unique_id=1422342731]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Rock" parent="Dressing/Pocket13" unique_id=361655108 instance=ExtResource("mid1")]
+transform = Transform3D(0.34687617, 0, 0.20855384, 0, 0.399, 0, -0.17294708, 0, 0.41829187, 0.4845, -0.1, 0.228)
+
+[node name="Stone_mid_001" parent="Dressing/Pocket13/Rock" index="0" unique_id=360331421]
+material_override = ExtResource("stone")
+
+[node name="Pocket14" type="Node3D" parent="Dressing" unique_id=2107300696]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44.9, 0, 9.75)
+
+[node name="Bush" parent="Dressing/Pocket14" unique_id=810980460 instance=ExtResource("bush5")]
+transform = Transform3D(-0.5391914, 0, 0.7699822, 0, 0.7802, 0, -0.7699822, 0, -0.5391914, 0, -0.09, 0)
+
+[node name="Bush_temp_climate_005" parent="Dressing/Pocket14/Bush" index="0" unique_id=918543614]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Rock" parent="Dressing/Pocket14" unique_id=1803570986 instance=ExtResource("mid3")]
+transform = Transform3D(-0.6144314, 0, 0.21249096, 0, 0.658, 0, -0.176212, 0, -0.740932, 0.799, -0.1, 0.376)
+
+[node name="Stone_mid_003" parent="Dressing/Pocket14/Rock" index="0" unique_id=1110570570]
+material_override = ExtResource("stone")
+
+[node name="Grass" parent="Dressing/Pocket14" unique_id=549272755 instance=ExtResource("grass")]
+transform = Transform3D(-1.3431988, 0, -0.7896117, 0, 1.175, 0, 0.77551144, 0, -1.3676206, -0.4888, 0, 0.5452)
+
+[node name="Grass_007" parent="Dressing/Pocket14/Grass" index="0" unique_id=228163351]
+material_override = SubResource("StandardMaterial3D_grass")
+
+[node name="Pocket15" type="Node3D" parent="Dressing" unique_id=803288083]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.1, 0, 13.8)
+
+[node name="Bush" parent="Dressing/Pocket15" unique_id=1098732047 instance=ExtResource("bush13")]
+transform = Transform3D(-0.13965161, 0, -1.0608475, 0, 0.8881, 0, 1.0608475, 0, -0.13965161, 0, -0.09, 0)
+
+[node name="Bush_temp_climate_013" parent="Dressing/Pocket15/Bush" index="0" unique_id=82247199]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Rock" parent="Dressing/Pocket15" unique_id=1902739653 instance=ExtResource("mid5")]
+transform = Transform3D(0.38018993, 0, -0.7480917, 0, 0.749, 0, 0.6203687, 0, 0.45846432, 0.9095, -0.1, 0.428)
+
+[node name="Stone_mid_005" parent="Dressing/Pocket15/Rock" index="0" unique_id=1970464947]
+material_override = ExtResource("stone")
+
+[node name="Pocket16" type="Node3D" parent="Dressing" unique_id=832478046]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.1, 0, 16.5)
+
+[node name="Bush" parent="Dressing/Pocket16" unique_id=1483519935 instance=ExtResource("bush3")]
+transform = Transform3D(0.6894583, 0, 0.578487, 0, 0.747, 0, -0.578487, 0, 0.6894583, 0, -0.09, 0)
+
+[node name="Bush_temp_climate_003" parent="Dressing/Pocket16/Bush" index="0" unique_id=594110079]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Rock" parent="Dressing/Pocket16" unique_id=1132780233 instance=ExtResource("mid8")]
+transform = Transform3D(0.11678116, 0, 0.72443944, 0, 0.63, 0, -0.6007546, 0, 0.14082433, 0.765, -0.1, 0.36)
+
+[node name="Stone_mid_008" parent="Dressing/Pocket16/Rock" index="0" unique_id=533752841]
+material_override = ExtResource("stone")
+
+[node name="Grass" parent="Dressing/Pocket16" unique_id=880400505 instance=ExtResource("grass")]
+transform = Transform3D(-0.8518078, 0, 1.2385246, 0, 1.125, 0, -1.216408, 0, -0.86729515, -0.468, 0, 0.522)
+
+[node name="Grass_007" parent="Dressing/Pocket16/Grass" index="0" unique_id=228163351]
+material_override = SubResource("StandardMaterial3D_grass")
+
+[node name="Pocket17" type="Node3D" parent="Dressing" unique_id=999694232]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.7, 0, 17.55)
+
+[node name="Bush" parent="Dressing/Pocket17" unique_id=1169372069 instance=ExtResource("bush8")]
+transform = Transform3D(-0.7692685, 0, 0.033555675, 0, 0.6391, 0, -0.033555675, 0, -0.7692685, 0, -0.09, 0)
+
+[node name="Bush_temp_climate_008" parent="Dressing/Pocket17/Bush" index="0" unique_id=1693864812]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Rock" parent="Dressing/Pocket17" unique_id=2025429240 instance=ExtResource("mid1")]
+transform = Transform3D(-0.42091122, 0, -0.37555188, 0, 0.539, 0, 0.3114333, 0, -0.50756943, 0.6545, -0.1, 0.308)
+
+[node name="Stone_mid_001" parent="Dressing/Pocket17/Rock" index="0" unique_id=360331421]
+material_override = ExtResource("stone")
+
+[node name="Pocket18" type="Node3D" parent="Dressing" unique_id=1747859908]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.575, 0, 19.8)
+
+[node name="Bush" parent="Dressing/Pocket18" unique_id=1632575604 instance=ExtResource("bush10")]
+transform = Transform3D(0.70711577, 0, -0.70709777, 0, 0.83, 0, 0.70709777, 0, 0.70711577, 0, -0.09, 0)
+
+[node name="Bush_temp_climate_010" parent="Dressing/Pocket18/Bush" index="0" unique_id=1422342731]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Rock" parent="Dressing/Pocket18" unique_id=833864810 instance=ExtResource("mid3")]
+transform = Transform3D(0.67627734, 0, -0.085685104, 0, 0.7, 0, 0.07105594, 0, 0.81551087, 0.85, -0.1, 0.4)
+
+[node name="Stone_mid_003" parent="Dressing/Pocket18/Rock" index="0" unique_id=1110570570]
+material_override = ExtResource("stone")
+
+[node name="Grass" parent="Dressing/Pocket18" unique_id=1208248913 instance=ExtResource("grass")]
+transform = Transform3D(1.2639915, 0, 1.079861, 0, 1.25, 0, -1.0605779, 0, 1.2869731, -0.52, 0, 0.58)
+
+[node name="Grass_007" parent="Dressing/Pocket18/Grass" index="0" unique_id=228163351]
+material_override = SubResource("StandardMaterial3D_grass")
+
+[node name="Pocket19" type="Node3D" parent="Dressing" unique_id=2131333971]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.65, 0, 20.55)
+
+[node name="Bush" parent="Dressing/Pocket19" unique_id=1672013553 instance=ExtResource("bush5")]
+transform = Transform3D(-0.037051406, 0, 0.8491921, 0, 0.7055, 0, -0.8491921, 0, -0.037051406, 0, -0.09, 0)
+
+[node name="Bush_temp_climate_005" parent="Dressing/Pocket19/Bush" index="0" unique_id=918543614]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Rock" parent="Dressing/Pocket19" unique_id=445655241 instance=ExtResource("mid5")]
+transform = Transform3D(-0.38299093, 0, 0.5220259, 0, 0.595, 0, -0.43289948, 0, -0.461842, 0.7225, -0.1, 0.34)
+
+[node name="Stone_mid_005" parent="Dressing/Pocket19/Rock" index="0" unique_id=1970464947]
+material_override = ExtResource("stone")
+
+[node name="Pocket20" type="Node3D" parent="Dressing" unique_id=175710946]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.75, 0, 18.45)
+
+[node name="Bush" parent="Dressing/Pocket20" unique_id=1272544744 instance=ExtResource("bush13")]
+transform = Transform3D(-0.41136318, 0, -0.49028593, 0, 0.5312, 0, 0.49028593, 0, -0.41136318, 0, -0.09, 0)
+
+[node name="Bush_temp_climate_013" parent="Dressing/Pocket20/Bush" index="0" unique_id=82247199]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Rock" parent="Dressing/Pocket20" unique_id=542316501 instance=ExtResource("mid8")]
+transform = Transform3D(-0.0076108007, 0, -0.5247197, 0, 0.448, 0, 0.43513346, 0, -0.00917773, 0.544, -0.1, 0.256)
+
+[node name="Stone_mid_008" parent="Dressing/Pocket20/Rock" index="0" unique_id=533752841]
+material_override = ExtResource("stone")
+
+[node name="Grass" parent="Dressing/Pocket20" unique_id=671102784 instance=ExtResource("grass")]
+transform = Transform3D(0.74671423, 0, -0.7602715, 0, 0.8, 0, 0.7466952, 0, 0.76029086, -0.3328, 0, 0.3712)
+
+[node name="Grass_007" parent="Dressing/Pocket20/Grass" index="0" unique_id=228163351]
+material_override = SubResource("StandardMaterial3D_grass")
+
+[node name="Pocket21" type="Node3D" parent="Dressing" unique_id=998193636]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.75, 0, 20.625)
+
+[node name="Bush" parent="Dressing/Pocket21" unique_id=930467345 instance=ExtResource("bush3")]
+transform = Transform3D(0.8923003, 0, 0.11747385, 0, 0.747, 0, -0.11747385, 0, 0.8923003, 0, -0.09, 0)
+
+[node name="Bush_temp_climate_003" parent="Dressing/Pocket21/Bush" index="0" unique_id=594110079]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Rock" parent="Dressing/Pocket21" unique_id=1540016123 instance=ExtResource("mid1")]
+transform = Transform3D(0.42126328, 0, 0.53533745, 0, 0.63, 0, -0.44393834, 0, 0.50799394, 0.765, -0.1, 0.36)
+
+[node name="Stone_mid_001" parent="Dressing/Pocket21/Rock" index="0" unique_id=360331421]
+material_override = ExtResource("stone")
+
+[node name="Pocket22" type="Node3D" parent="Dressing" unique_id=2103011200]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95, 0, 18.675)
+
+[node name="Bush" parent="Dressing/Pocket22" unique_id=2146140392 instance=ExtResource("bush8")]
+transform = Transform3D(-0.8191363, 0, 0.5735989, 0, 0.83, 0, -0.5735989, 0, -0.8191363, 0, -0.09, 0)
+
+[node name="Bush_temp_climate_008" parent="Dressing/Pocket22/Bush" index="0" unique_id=1693864812]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Rock" parent="Dressing/Pocket22" unique_id=1133023651 instance=ExtResource("mid3")]
+transform = Transform3D(-0.67834383, 0, -0.05719557, 0, 0.7, 0, 0.047430474, 0, -0.8180028, 0.85, -0.1, 0.4)
+
+[node name="Stone_mid_003" parent="Dressing/Pocket22/Rock" index="0" unique_id=1110570570]
+material_override = ExtResource("stone")
+
+[node name="Grass" parent="Dressing/Pocket22" unique_id=590234542 instance=ExtResource("grass")]
+transform = Transform3D(-1.0605457, 0, -1.2870005, 0, 1.25, 0, 1.2640184, 0, -1.0798283, -0.52, 0, 0.58)
+
+[node name="Grass_007" parent="Dressing/Pocket22/Grass" index="0" unique_id=228163351]
+material_override = SubResource("StandardMaterial3D_grass")
+
+[node name="Pocket23" type="Node3D" parent="Dressing" unique_id=1739022256]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.9, 0, 19.35)
+
+[node name="Bush" parent="Dressing/Pocket23" unique_id=247131822 instance=ExtResource("bush10")]
+transform = Transform3D(0.22730775, 0, -1.0251005, 0, 0.8715, 0, 1.0251005, 0, 0.22730775, 0, -0.09, 0)
+
+[node name="Bush_temp_climate_010" parent="Dressing/Pocket23/Bush" index="0" unique_id=1422342731]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Rock" parent="Dressing/Pocket23" unique_id=295425544 instance=ExtResource("mid5")]
+transform = Transform3D(0.55876726, 0, -0.5360078, 0, 0.735, 0, 0.44449428, 0, 0.67380756, 0.8925, -0.1, 0.42)
+
+[node name="Stone_mid_005" parent="Dressing/Pocket23/Rock" index="0" unique_id=1970464947]
+material_override = ExtResource("stone")
+
+[node name="Pocket24" type="Node3D" parent="Dressing" unique_id=280235789]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.075, 0, 17.4)
+
+[node name="Bush" parent="Dressing/Pocket24" unique_id=1727136314 instance=ExtResource("bush5")]
+transform = Transform3D(0.4049983, 0, 0.7014816, 0, 0.6723, 0, -0.7014816, 0, 0.4049983, 0, -0.09, 0)
+
+[node name="Bush_temp_climate_005" parent="Dressing/Pocket24/Bush" index="0" unique_id=918543614]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Rock" parent="Dressing/Pocket24" unique_id=1985145822 instance=ExtResource("mid8")]
+transform = Transform3D(-0.08617721, 0, 0.6560201, 0, 0.567, 0, -0.54401666, 0, -0.103919566, 0.6885, -0.1, 0.324)
+
+[node name="Stone_mid_008" parent="Dressing/Pocket24/Rock" index="0" unique_id=533752841]
+material_override = ExtResource("stone")
+
+[node name="Grass" parent="Dressing/Pocket24" unique_id=242514554 instance=ExtResource("grass")]
+transform = Transform3D(-1.0947757, 0, 0.7805534, 0, 1.0125, 0, -0.766615, 0, -1.1146808, -0.4212, 0, 0.4698)
+
+[node name="Grass_007" parent="Dressing/Pocket24/Grass" index="0" unique_id=228163351]
+material_override = SubResource("StandardMaterial3D_grass")
+
+[node name="Pocket25" type="Node3D" parent="Dressing" unique_id=1771959050]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.725, 0, 13.725)
+
+[node name="Bush" parent="Dressing/Pocket25" unique_id=1745823100 instance=ExtResource("bush13")]
+transform = Transform3D(-1.0586343, 0, -0.33375672, 0, 0.9213, 0, 0.33375672, 0, -1.0586343, 0, -0.09, 0)
+
+[node name="Bush_temp_climate_013" parent="Dressing/Pocket25/Bush" index="0" unique_id=82247199]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Rock" parent="Dressing/Pocket25" unique_id=1616230637 instance=ExtResource("mid1")]
+transform = Transform3D(-0.4166045, 0, -0.75900096, 0, 0.777, 0, 0.62941545, 0, -0.50237596, 0.9435, -0.1, 0.444)
+
+[node name="Stone_mid_001" parent="Dressing/Pocket25/Rock" index="0" unique_id=360331421]
+material_override = ExtResource("stone")
+
+[node name="Pocket26" type="Node3D" parent="Dressing" unique_id=402260246]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.1, 0, 10.875)
+
+[node name="Bush" parent="Dressing/Pocket26" unique_id=1719873200 instance=ExtResource("bush3")]
+transform = Transform3D(0.56192315, 0, -0.26199692, 0, 0.5146, 0, 0.26199692, 0, 0.56192315, 0, -0.09, 0)
+
+[node name="Bush_temp_climate_003" parent="Dressing/Pocket26/Bush" index="0" unique_id=594110079]
+material_override = SubResource("StandardMaterial3D_bush")
+
+[node name="Rock" parent="Dressing/Pocket26" unique_id=345351446 instance=ExtResource("mid3")]
+transform = Transform3D(0.40907988, 0, 0.12297768, 0, 0.434, 0, -0.10198149, 0, 0.49330223, 0.527, -0.1, 0.248)
+
+[node name="Stone_mid_003" parent="Dressing/Pocket26/Rock" index="0" unique_id=1110570570]
+material_override = ExtResource("stone")
+
+[node name="Grass" parent="Dressing/Pocket26" unique_id=1746367713 instance=ExtResource("grass")]
+transform = Transform3D(0.5114848, 0, 0.902061, 0, 0.775, 0, -0.8859528, 0, 0.52078456, -0.3224, 0, 0.3596)
+
+[node name="Grass_007" parent="Dressing/Pocket26/Grass" index="0" unique_id=228163351]
+material_override = SubResource("StandardMaterial3D_grass")
+
+[node name="LooseStone01" parent="Dressing" unique_id=205887693 instance=ExtResource("mid1")]
+transform = Transform3D(0.29, 0, 0, 0, 0.174, 0, 0, 0, 0.261, -13.9, -0.05, -9)
+
+[node name="Stone_mid_001" parent="Dressing/LooseStone01" index="0" unique_id=360331421]
+material_override = ExtResource("stone")
+
+[node name="LooseStone02" parent="Dressing" unique_id=874562778 instance=ExtResource("mid3")]
+transform = Transform3D(0.048700172, 0, 0.31193575, 0, 0.21, 0, -0.3465953, 0, 0.043830153, -13.3, -0.05, 7.725)
+
+[node name="Stone_mid_003" parent="Dressing/LooseStone02" index="0" unique_id=1110570570]
+material_override = ExtResource("stone")
+
+[node name="LooseStone03" parent="Dressing" unique_id=2026755614 instance=ExtResource("mid5")]
+transform = Transform3D(-0.37488773, 0, 0.09676223, 0, 0.234, 0, -0.107513584, 0, -0.337399, -11.05, -0.05, -8.1)
+
+[node name="Stone_mid_005" parent="Dressing/LooseStone03" index="0" unique_id=1970464947]
+material_override = ExtResource("stone")
+
+[node name="LooseStone04" parent="Dressing" unique_id=161705477 instance=ExtResource("mid8")]
+transform = Transform3D(-0.10168645, 0, -0.20554681, 0, 0.15, 0, 0.22838534, 0, -0.0915178, -9.1, -0.05, 10.5)
+
+[node name="Stone_mid_008" parent="Dressing/LooseStone04" index="0" unique_id=533752841]
+material_override = ExtResource("stone")
+
+[node name="LooseStone05" parent="Dressing" unique_id=927599095 instance=ExtResource("mid1")]
+transform = Transform3D(0.2798594, 0, -0.15738097, 0, 0.198, 0, 0.17486776, 0, 0.25187343, -7.75, -0.05, -12.15)
+
+[node name="Stone_mid_001" parent="Dressing/LooseStone05" index="0" unique_id=360331421]
+material_override = ExtResource("stone")
+
+[node name="LooseStone06" parent="Dressing" unique_id=1483680532 instance=ExtResource("mid3")]
+transform = Transform3D(0.18640055, 0, 0.19994353, 0, 0.174, 0, -0.22215946, 0, 0.1677605, -5.95, -0.05, 9.525)
+
+[node name="Stone_mid_003" parent="Dressing/LooseStone06" index="0" unique_id=1110570570]
+material_override = ExtResource("stone")
+
+[node name="LooseStone07" parent="Dressing" unique_id=1425605101 instance=ExtResource("mid5")]
+transform = Transform3D(-0.23418672, 0, 0.2340979, 0, 0.21, 0, -0.26010877, 0, -0.21076806, 0.8, -0.05, 13.125)
+
+[node name="Stone_mid_005" parent="Dressing/LooseStone07" index="0" unique_id=1970464947]
+material_override = ExtResource("stone")
+
+[node name="LooseStone08" parent="Dressing" unique_id=1496162449 instance=ExtResource("mid8")]
+transform = Transform3D(-0.32332566, 0, -0.19627535, 0, 0.234, 0, 0.21808371, 0, -0.29099312, 3.05, -0.05, -13.2)
+
+[node name="Stone_mid_008" parent="Dressing/LooseStone08" index="0" unique_id=533752841]
+material_override = ExtResource("stone")
+
+[node name="LooseStone09" parent="Dressing" unique_id=1014679199 instance=ExtResource("mid1")]
+transform = Transform3D(0.10959853, 0, -0.20222613, 0, 0.15, 0, 0.22469571, 0, 0.098638676, 6.5, -0.05, 13.05)
+
+[node name="Stone_mid_001" parent="Dressing/LooseStone09" index="0" unique_id=360331421]
+material_override = ExtResource("stone")
+
+[node name="LooseStone10" parent="Dressing" unique_id=1400036563 instance=ExtResource("mid3")]
+transform = Transform3D(0.3138445, 0, 0.09178955, 0, 0.198, 0, -0.1019884, 0, 0.28246003, 12.2, -0.05, -13.8)
+
+[node name="Stone_mid_003" parent="Dressing/LooseStone10" index="0" unique_id=1110570570]
+material_override = ExtResource("stone")
+
+[node name="LooseStone11" parent="Dressing" unique_id=1126876929 instance=ExtResource("mid5")]
+transform = Transform3D(-0.05034963, 0, 0.25703615, 0, 0.174, 0, -0.28559572, 0, -0.04531467, 16.85, -0.05, 12.675)
+
+[node name="Stone_mid_005" parent="Dressing/LooseStone11" index="0" unique_id=1970464947]
+material_override = ExtResource("stone")
+
+[node name="LooseStone12" parent="Dressing" unique_id=627136741 instance=ExtResource("mid8")]
+transform = Transform3D(-0.34978676, 0, -0.010993607, 0, 0.21, 0, 0.012215119, 0, -0.3148081, 20.3, -0.05, -14.25)
+
+[node name="Stone_mid_008" parent="Dressing/LooseStone12" index="0" unique_id=533752841]
+material_override = ExtResource("stone")
+
+[node name="LooseStone13" parent="Dressing" unique_id=1185961535 instance=ExtResource("mid1")]
+transform = Transform3D(-0.040754214, 0, -0.3490783, 0, 0.234, 0, 0.38786477, 0, -0.036678795, 26, -0.05, 12.75)
+
+[node name="Stone_mid_001" parent="Dressing/LooseStone13" index="0" unique_id=360331421]
+material_override = ExtResource("stone")
+
+[node name="LooseStone14" parent="Dressing" unique_id=1473323604 instance=ExtResource("mid3")]
+transform = Transform3D(0.24257155, 0, -0.054441035, 0, 0.15, 0, 0.060490042, 0, 0.2183144, 30.875, -0.05, -11.625)
+
+[node name="Stone_mid_003" parent="Dressing/LooseStone14" index="0" unique_id=1110570570]
+material_override = ExtResource("stone")
+
+[node name="LooseStone15" parent="Dressing" unique_id=1680000619 instance=ExtResource("mid5")]
+transform = Transform3D(0.12362749, 0, 0.27537096, 0, 0.198, 0, -0.30596775, 0, 0.111264735, 31.4, -0.05, 7.8)
+
+[node name="Stone_mid_005" parent="Dressing/LooseStone15" index="0" unique_id=1970464947]
+material_override = ExtResource("stone")
+
+[node name="LooseStone16" parent="Dressing" unique_id=329034190 instance=ExtResource("mid8")]
+transform = Transform3D(-0.25114825, 0, 0.13049862, 0, 0.174, 0, -0.14499845, 0, -0.22603343, 34.1, -0.05, -7.5)
+
+[node name="Stone_mid_008" parent="Dressing/LooseStone16" index="0" unique_id=533752841]
+material_override = ExtResource("stone")
+
+[node name="LooseStone17" parent="Dressing" unique_id=1965762995 instance=ExtResource("mid1")]
+transform = Transform3D(-0.21547154, 0, -0.2482304, 0, 0.21, 0, 0.27581155, 0, -0.19392438, 36.35, -0.05, 8.7)
+
+[node name="Stone_mid_001" parent="Dressing/LooseStone17" index="0" unique_id=360331421]
+material_override = ExtResource("stone")
+
+[node name="LooseStone18" parent="Dressing" unique_id=1466760014 instance=ExtResource("mid3")]
+transform = Transform3D(0.27090722, 0, -0.25249654, 0, 0.234, 0, 0.2805517, 0, 0.24381652, 39.35, -0.05, -5.1)
+
+[node name="Stone_mid_003" parent="Dressing/LooseStone18" index="0" unique_id=1110570570]
+material_override = ExtResource("stone")
+
+[node name="LooseStone19" parent="Dressing" unique_id=1816952075 instance=ExtResource("mid5")]
+transform = Transform3D(0.20225696, 0, 0.13224831, 0, 0.15, 0, -0.14694257, 0, 0.18203126, 39.95, -0.05, 5.25)
+
+[node name="Stone_mid_005" parent="Dressing/LooseStone19" index="0" unique_id=1970464947]
+material_override = ExtResource("stone")
+
+[node name="Center" type="Marker3D" parent="." unique_id=1428782437]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.85, 0, 0)
+
+[node name="PreviewPlayer" parent="." unique_id=1252690773 groups=["commander"] instance=ExtResource("player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.8, 0.02, 0.8)
+
+[node name="PreviewHUD" type="CanvasLayer" parent="." unique_id=1785047928]
+
+[node name="Controls" type="PanelContainer" parent="PreviewHUD" unique_id=132961296]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 26.0
+offset_top = -63.0
+offset_right = 210.0
+offset_bottom = -25.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_controls")
+
+[node name="Label" type="Label" parent="PreviewHUD/Controls" unique_id=1069072153]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.84, 0.8, 1)
+theme_override_font_sizes/font_size = 18
+text = "arena.preview.move"
+horizontal_alignment = 1
+
+[node name="ReturnWarning" type="PanelContainer" parent="PreviewHUD" unique_id=2138463521]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -260.0
+offset_top = 28.0
+offset_right = 260.0
+offset_bottom = 76.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_warning")
+
+[node name="Label" type="Label" parent="PreviewHUD/ReturnWarning" unique_id=2142264361]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.89, 0.7, 1)
+theme_override_font_sizes/font_size = 24
+text = "arena.preview.return_center"
+horizontal_alignment = 1
+
+[editable path="EnemyCave/LeftJamb"]
+[editable path="EnemyCave/RightJamb"]
+[editable path="EnemyCave/Lintel"]
+[editable path="EnemyCave/NorthShoulder"]
+[editable path="EnemyCave/SouthShoulder"]
+[editable path="EnemyCave/WoodlandScree"]
+[editable path="EnemyCave/LeftScree"]
+[editable path="EnemyCave/RightScree"]
+[editable path="EnemyCave/LeftBrazier"]
+[editable path="EnemyCave/RightBrazier"]
+[editable path="RiverMeadows/Patch01/Shrub"]
+[editable path="RiverMeadows/Patch01/Scree"]
+[editable path="RiverMeadows/Patch01/Grass"]
+[editable path="RiverMeadows/Patch02/Shrub"]
+[editable path="RiverMeadows/Patch02/Scree"]
+[editable path="RiverMeadows/Patch03/Shrub"]
+[editable path="RiverMeadows/Patch03/Scree"]
+[editable path="RiverMeadows/Patch04/Shrub"]
+[editable path="RiverMeadows/Patch04/Scree"]
+[editable path="RiverMeadows/Patch04/Grass"]
+[editable path="RiverMeadows/Patch05/Shrub"]
+[editable path="RiverMeadows/Patch05/Scree"]
+[editable path="RiverMeadows/Patch06/Shrub"]
+[editable path="RiverMeadows/Patch06/Scree"]
+[editable path="RiverMeadows/Patch07/Shrub"]
+[editable path="RiverMeadows/Patch07/Scree"]
+[editable path="RiverMeadows/Patch07/Grass"]
+[editable path="RiverMeadows/Patch08/Shrub"]
+[editable path="RiverMeadows/Patch08/Scree"]
+[editable path="RiverMeadows/Patch09/Shrub"]
+[editable path="RiverMeadows/Patch09/Scree"]
+[editable path="RiverMeadows/Patch10/Shrub"]
+[editable path="RiverMeadows/Patch10/Scree"]
+[editable path="RiverMeadows/Patch10/Grass"]
+[editable path="RiverMeadows/Patch11/Shrub"]
+[editable path="RiverMeadows/Patch11/Scree"]
+[editable path="RiverMeadows/Patch12/Shrub"]
+[editable path="RiverMeadows/Patch12/Scree"]
+[editable path="RiverMeadows/Patch13/Shrub"]
+[editable path="RiverMeadows/Patch13/Scree"]
+[editable path="RiverMeadows/Patch13/Grass"]
+[editable path="RiverMeadows/Patch14/Shrub"]
+[editable path="RiverMeadows/Patch14/Scree"]
+[editable path="RiverMeadows/Patch15/Shrub"]
+[editable path="RiverMeadows/Patch15/Scree"]
+[editable path="RiverMeadows/Patch16/Shrub"]
+[editable path="RiverMeadows/Patch16/Scree"]
+[editable path="RiverMeadows/Patch16/Grass"]
+[editable path="RiverMeadows/Patch17/Shrub"]
+[editable path="RiverMeadows/Patch17/Scree"]
+[editable path="RiverMeadows/Patch18/Shrub"]
+[editable path="RiverMeadows/Patch18/Scree"]
+[editable path="RiverMeadows/Patch19/Shrub"]
+[editable path="RiverMeadows/Patch19/Scree"]
+[editable path="RiverMeadows/Patch19/Grass"]
+[editable path="RiverMeadows/Patch20/Shrub"]
+[editable path="RiverMeadows/Patch20/Scree"]
+[editable path="RiverMeadows/Patch21/Shrub"]
+[editable path="RiverMeadows/Patch21/Scree"]
+[editable path="RiverMeadows/Patch22/Shrub"]
+[editable path="RiverMeadows/Patch22/Scree"]
+[editable path="RiverMeadows/Patch22/Grass"]
+[editable path="RiverMeadows/Patch23/Shrub"]
+[editable path="RiverMeadows/Patch23/Scree"]
+[editable path="RiverMeadows/Patch24/Shrub"]
+[editable path="RiverMeadows/Patch24/Scree"]
+[editable path="RiverMeadows/LowBoulder1"]
+[editable path="RiverMeadows/LowBoulder2"]
+[editable path="RiverMeadows/LowBoulder3"]
+[editable path="RiverMeadows/LowBoulder4"]
+[editable path="RiverMeadows/LowBoulder5"]
+[editable path="RiverMeadows/LowBoulder6"]
+[editable path="Dressing/Pocket01/Bush"]
+[editable path="Dressing/Pocket01/Rock"]
+[editable path="Dressing/Pocket02/Bush"]
+[editable path="Dressing/Pocket02/Rock"]
+[editable path="Dressing/Pocket02/Grass"]
+[editable path="Dressing/Pocket03/Bush"]
+[editable path="Dressing/Pocket03/Rock"]
+[editable path="Dressing/Pocket04/Bush"]
+[editable path="Dressing/Pocket04/Rock"]
+[editable path="Dressing/Pocket04/Grass"]
+[editable path="Dressing/Pocket05/Bush"]
+[editable path="Dressing/Pocket05/Rock"]
+[editable path="Dressing/Pocket06/Bush"]
+[editable path="Dressing/Pocket06/Rock"]
+[editable path="Dressing/Pocket06/Grass"]
+[editable path="Dressing/Pocket07/Bush"]
+[editable path="Dressing/Pocket07/Rock"]
+[editable path="Dressing/Pocket08/Bush"]
+[editable path="Dressing/Pocket08/Rock"]
+[editable path="Dressing/Pocket08/Grass"]
+[editable path="Dressing/Pocket09/Bush"]
+[editable path="Dressing/Pocket09/Rock"]
+[editable path="Dressing/Pocket10/Bush"]
+[editable path="Dressing/Pocket10/Rock"]
+[editable path="Dressing/Pocket10/Grass"]
+[editable path="Dressing/Pocket11/Bush"]
+[editable path="Dressing/Pocket11/Rock"]
+[editable path="Dressing/Pocket12/Bush"]
+[editable path="Dressing/Pocket12/Rock"]
+[editable path="Dressing/Pocket12/Grass"]
+[editable path="Dressing/Pocket13/Bush"]
+[editable path="Dressing/Pocket13/Rock"]
+[editable path="Dressing/Pocket14/Bush"]
+[editable path="Dressing/Pocket14/Rock"]
+[editable path="Dressing/Pocket14/Grass"]
+[editable path="Dressing/Pocket15/Bush"]
+[editable path="Dressing/Pocket15/Rock"]
+[editable path="Dressing/Pocket16/Bush"]
+[editable path="Dressing/Pocket16/Rock"]
+[editable path="Dressing/Pocket16/Grass"]
+[editable path="Dressing/Pocket17/Bush"]
+[editable path="Dressing/Pocket17/Rock"]
+[editable path="Dressing/Pocket18/Bush"]
+[editable path="Dressing/Pocket18/Rock"]
+[editable path="Dressing/Pocket18/Grass"]
+[editable path="Dressing/Pocket19/Bush"]
+[editable path="Dressing/Pocket19/Rock"]
+[editable path="Dressing/Pocket20/Bush"]
+[editable path="Dressing/Pocket20/Rock"]
+[editable path="Dressing/Pocket20/Grass"]
+[editable path="Dressing/Pocket21/Bush"]
+[editable path="Dressing/Pocket21/Rock"]
+[editable path="Dressing/Pocket22/Bush"]
+[editable path="Dressing/Pocket22/Rock"]
+[editable path="Dressing/Pocket22/Grass"]
+[editable path="Dressing/Pocket23/Bush"]
+[editable path="Dressing/Pocket23/Rock"]
+[editable path="Dressing/Pocket24/Bush"]
+[editable path="Dressing/Pocket24/Rock"]
+[editable path="Dressing/Pocket24/Grass"]
+[editable path="Dressing/Pocket25/Bush"]
+[editable path="Dressing/Pocket25/Rock"]
+[editable path="Dressing/Pocket26/Bush"]
+[editable path="Dressing/Pocket26/Rock"]
+[editable path="Dressing/Pocket26/Grass"]
+[editable path="Dressing/LooseStone01"]
+[editable path="Dressing/LooseStone02"]
+[editable path="Dressing/LooseStone03"]
+[editable path="Dressing/LooseStone04"]
+[editable path="Dressing/LooseStone05"]
+[editable path="Dressing/LooseStone06"]
+[editable path="Dressing/LooseStone07"]
+[editable path="Dressing/LooseStone08"]
+[editable path="Dressing/LooseStone09"]
+[editable path="Dressing/LooseStone10"]
+[editable path="Dressing/LooseStone11"]
+[editable path="Dressing/LooseStone12"]
+[editable path="Dressing/LooseStone13"]
+[editable path="Dressing/LooseStone14"]
+[editable path="Dressing/LooseStone15"]
+[editable path="Dressing/LooseStone16"]
+[editable path="Dressing/LooseStone17"]
+[editable path="Dressing/LooseStone18"]
+[editable path="Dressing/LooseStone19"]

@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://levels/arena_blockout/preview_player.gd" id="1_player"]
+[ext_resource type="PackedScene" path="res://contents/assets/characters/fox_commander/fox_commander_model.tscn" id="2_fox"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
+radius = 0.4
+height = 1.8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_marker"]
+shading_mode = 0
+albedo_color = Color(0.48, 0.85, 0.8, 1)
+
+[sub_resource type="TorusMesh" id="TorusMesh_marker"]
+material = SubResource("StandardMaterial3D_marker")
+inner_radius = 0.62
+outer_radius = 0.75
+rings = 24
+ring_segments = 8
+
+[node name="PreviewPlayer" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("1_player")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_player")
+
+[node name="GroundMarker" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.065, 0)
+cast_shadow = 0
+mesh = SubResource("TorusMesh_marker")
+
+[node name="Visual" parent="." instance=ExtResource("2_fox")]
+unique_name_in_owner = true
+rotation = Vector3(0, 1.5707964, 0)

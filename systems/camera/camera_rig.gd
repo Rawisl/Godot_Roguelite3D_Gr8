@@ -312,12 +312,12 @@ func _is_view_toggle(event: InputEvent) -> bool:
 
 
 ## Where the camera goes when entering a context: the commander in Frontline and Commander
-## mode, the middle of the bounds in PREP.
+## mode, the bounds' prep_focus (or their middle) in PREP.
 func get_default_focus() -> Vector3:
 	match _context():
 		CONTEXT_PREP:
 			if bounds != null:
-				var center := bounds.global_position
+				var center := bounds.prep_focus.global_position if bounds.prep_focus != null else bounds.global_position
 				return Vector3(center.x, _home.y, center.z)
 		_:
 			var commander := get_tree().get_first_node_in_group(&"commander") as Node3D

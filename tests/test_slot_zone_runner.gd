@@ -60,12 +60,15 @@ func _make_slot(parent: Node, id: StringName, zone: Enums.SlotZone) -> Slot:
 	parent.add_child(slot)
 	return slot
 
-## require_walls = false skips the W1-W3 check for small hand-made layouts.
-func _make_manager(root: Node, require_walls := true) -> SlotManager:
+## require_walls = false skips the required WALL id check for small hand-made layouts.
+## wall_ids, when given, replaces the default required WALL ids (a level that sets its own).
+func _make_manager(root: Node, require_walls := true, wall_ids: Array[StringName] = []) -> SlotManager:
 	var mgr := SlotManager.new()
 	mgr.slot_root = root
 	if not require_walls:
 		mgr.required_wall_ids = []
+	elif not wall_ids.is_empty():
+		mgr.required_wall_ids = wall_ids
 	add_child(mgr)
 	return mgr
 
@@ -80,7 +83,8 @@ func test_corridor_layout() -> void:
 	print("\n[GROUP 2] Corridor layout: 3 WALL + GridData GROUND cells")
 	var level := LEVEL_SCENE.instantiate()
 	add_child(level)
-	var mgr := _make_manager(level)
+	# The corridor keeps three WALL slots; its Slots node sets them over the four-slot default.
+	var mgr := _make_manager(level, true, (level.get_node("Slots") as SlotManager).required_wall_ids)
 	var cells: int = (level.get_node("Slots/GroundGrid") as GroundGrid).cells.size()
 	assert_true(mgr.get_all_slots().size() == 3 + cells, "corridor has %d slots (got %d)" % [3 + cells, mgr.get_all_slots().size()])
 	assert_true(mgr.get_slots_in_zone(Enums.SlotZone.WALL).size() == 3, "3 WALL slots")

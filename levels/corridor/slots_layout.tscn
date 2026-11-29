@@ -6,6 +6,7 @@
 
 [node name="Slots" type="Node3D" unique_id=1341269884]
 script = ExtResource("2_slotmgr")
+required_wall_ids = Array[StringName]([&"W1", &"W2", &"W3"])
 
 [node name="W1" parent="." unique_id=995670275 instance=ExtResource("1_4mr3i")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 4, -6)

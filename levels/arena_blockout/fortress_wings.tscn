@@ -1,0 +1,160 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://contents/assets/fortress/fbx/full/wall_1_full.fbx" id="wall"]
+[ext_resource type="PackedScene" path="res://contents/assets/fortress/fbx/full/tower_4_full.fbx" id="tower"]
+[ext_resource type="Material" path="res://contents/assets/fortress/texture/fortress_material.tres" id="masonry"]
+
+[node name="FortressWings" type="Node3D"]
+
+[node name="NorthWing" type="Node3D" parent="."]
+
+[node name="WallSegment1" parent="NorthWing" instance=ExtResource("wall")]
+transform = Transform3D(-0.436923, 0, 0, 0, 0.523076, 0, 0, 0, -0.406153, -20.3654, 0.12, -11.765)
+
+[node name="wall_1_part_02" parent="NorthWing/WallSegment1" index="0"]
+material_override = ExtResource("masonry")
+
+[node name="WALL_1_part_01" parent="NorthWing/WallSegment1" index="1"]
+material_override = ExtResource("masonry")
+
+[node name="WallSegment2" parent="NorthWing" instance=ExtResource("wall")]
+transform = Transform3D(-0.436923, 0, 0, 0, 0.523076, 0, 0, 0, -0.406153, -20.3654, 0.12, -12.945)
+
+[node name="wall_1_part_02" parent="NorthWing/WallSegment2" index="0"]
+material_override = ExtResource("masonry")
+
+[node name="WALL_1_part_01" parent="NorthWing/WallSegment2" index="1"]
+material_override = ExtResource("masonry")
+
+[node name="WallSegment3" parent="NorthWing" instance=ExtResource("wall")]
+transform = Transform3D(-0.436923, 0, 0, 0, 0.523076, 0, 0, 0, -0.406153, -20.3654, 0.12, -14.125)
+
+[node name="wall_1_part_02" parent="NorthWing/WallSegment3" index="0"]
+material_override = ExtResource("masonry")
+
+[node name="WALL_1_part_01" parent="NorthWing/WallSegment3" index="1"]
+material_override = ExtResource("masonry")
+
+[node name="WallSegment4" parent="NorthWing" instance=ExtResource("wall")]
+transform = Transform3D(-0.436923, 0, 0, 0, 0.523076, 0, 0, 0, -0.406153, -20.3654, 0.12, -15.305)
+
+[node name="wall_1_part_02" parent="NorthWing/WallSegment4" index="0"]
+material_override = ExtResource("masonry")
+
+[node name="WALL_1_part_01" parent="NorthWing/WallSegment4" index="1"]
+material_override = ExtResource("masonry")
+
+[node name="WallSegment5" parent="NorthWing" instance=ExtResource("wall")]
+transform = Transform3D(-0.436923, 0, 0, 0, 0.523076, 0, 0, 0, -0.406153, -20.3654, 0.12, -16.485)
+
+[node name="wall_1_part_02" parent="NorthWing/WallSegment5" index="0"]
+material_override = ExtResource("masonry")
+
+[node name="WALL_1_part_01" parent="NorthWing/WallSegment5" index="1"]
+material_override = ExtResource("masonry")
+
+[node name="WallSegment6" parent="NorthWing" instance=ExtResource("wall")]
+transform = Transform3D(-0.436923, 0, 0, 0, 0.523076, 0, 0, 0, -0.406153, -20.3654, 0.12, -17.665)
+
+[node name="wall_1_part_02" parent="NorthWing/WallSegment6" index="0"]
+material_override = ExtResource("masonry")
+
+[node name="WALL_1_part_01" parent="NorthWing/WallSegment6" index="1"]
+material_override = ExtResource("masonry")
+
+[node name="EndTower" parent="NorthWing" instance=ExtResource("tower")]
+position = Vector3(-21.05, -0.025, -17.65)
+scale = Vector3(0.43, 0.38, 0.4)
+
+[node name="TOWER_4_BASE_1" parent="NorthWing/EndTower" index="0"]
+material_override = ExtResource("masonry")
+
+[node name="TOWER_4_BASE_2" parent="NorthWing/EndTower" index="1"]
+material_override = ExtResource("masonry")
+
+[node name="TOWER_4_UP_1" parent="NorthWing/EndTower" index="2"]
+material_override = ExtResource("masonry")
+
+[node name="SouthWing" type="Node3D" parent="."]
+
+[node name="WallSegment1" parent="SouthWing" instance=ExtResource("wall")]
+transform = Transform3D(-0.436923, 0, 0, 0, 0.523076, 0, 0, 0, -0.406153, -20.3654, 0.12, 10.52)
+
+[node name="wall_1_part_02" parent="SouthWing/WallSegment1" index="0"]
+material_override = ExtResource("masonry")
+
+[node name="WALL_1_part_01" parent="SouthWing/WallSegment1" index="1"]
+material_override = ExtResource("masonry")
+
+[node name="WallSegment2" parent="SouthWing" instance=ExtResource("wall")]
+transform = Transform3D(-0.436923, 0, 0, 0, 0.523076, 0, 0, 0, -0.406153, -20.3654, 0.12, 11.7)
+
+[node name="wall_1_part_02" parent="SouthWing/WallSegment2" index="0"]
+material_override = ExtResource("masonry")
+
+[node name="WALL_1_part_01" parent="SouthWing/WallSegment2" index="1"]
+material_override = ExtResource("masonry")
+
+[node name="WallSegment3" parent="SouthWing" instance=ExtResource("wall")]
+transform = Transform3D(-0.436923, 0, 0, 0, 0.523076, 0, 0, 0, -0.406153, -20.3654, 0.12, 12.88)
+
+[node name="wall_1_part_02" parent="SouthWing/WallSegment3" index="0"]
+material_override = ExtResource("masonry")
+
+[node name="WALL_1_part_01" parent="SouthWing/WallSegment3" index="1"]
+material_override = ExtResource("masonry")
+
+[node name="WallSegment4" parent="SouthWing" instance=ExtResource("wall")]
+transform = Transform3D(-0.436923, 0, 0, 0, 0.523076, 0, 0, 0, -0.406153, -20.3654, 0.12, 14.06)
+
+[node name="wall_1_part_02" parent="SouthWing/WallSegment4" index="0"]
+material_override = ExtResource("masonry")
+
+[node name="WALL_1_part_01" parent="SouthWing/WallSegment4" index="1"]
+material_override = ExtResource("masonry")
+
+[node name="WallSegment5" parent="SouthWing" instance=ExtResource("wall")]
+transform = Transform3D(-0.436923, 0, 0, 0, 0.523076, 0, 0, 0, -0.406153, -20.3654, 0.12, 15.24)
+
+[node name="wall_1_part_02" parent="SouthWing/WallSegment5" index="0"]
+material_override = ExtResource("masonry")
+
+[node name="WALL_1_part_01" parent="SouthWing/WallSegment5" index="1"]
+material_override = ExtResource("masonry")
+
+[node name="WallSegment6" parent="SouthWing" instance=ExtResource("wall")]
+transform = Transform3D(-0.436923, 0, 0, 0, 0.523076, 0, 0, 0, -0.406153, -20.3654, 0.12, 16.42)
+
+[node name="wall_1_part_02" parent="SouthWing/WallSegment6" index="0"]
+material_override = ExtResource("masonry")
+
+[node name="WALL_1_part_01" parent="SouthWing/WallSegment6" index="1"]
+material_override = ExtResource("masonry")
+
+[node name="EndTower" parent="SouthWing" instance=ExtResource("tower")]
+position = Vector3(-21.05, -0.025, 17.65)
+scale = Vector3(0.43, 0.38, 0.4)
+
+[node name="TOWER_4_BASE_1" parent="SouthWing/EndTower" index="0"]
+material_override = ExtResource("masonry")
+
+[node name="TOWER_4_BASE_2" parent="SouthWing/EndTower" index="1"]
+material_override = ExtResource("masonry")
+
+[node name="TOWER_4_UP_1" parent="SouthWing/EndTower" index="2"]
+material_override = ExtResource("masonry")
+
+[editable path="NorthWing/WallSegment1"]
+[editable path="NorthWing/WallSegment2"]
+[editable path="NorthWing/WallSegment3"]
+[editable path="NorthWing/WallSegment4"]
+[editable path="NorthWing/WallSegment5"]
+[editable path="NorthWing/WallSegment6"]
+[editable path="NorthWing/EndTower"]
+[editable path="SouthWing/WallSegment1"]
+[editable path="SouthWing/WallSegment2"]
+[editable path="SouthWing/WallSegment3"]
+[editable path="SouthWing/WallSegment4"]
+[editable path="SouthWing/WallSegment5"]
+[editable path="SouthWing/WallSegment6"]
+[editable path="SouthWing/EndTower"]

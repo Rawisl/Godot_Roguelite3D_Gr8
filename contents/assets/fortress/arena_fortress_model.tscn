@@ -1,0 +1,829 @@
+[gd_scene format=3 uid="uid://bq6ijsi6teog7"]
+
+[ext_resource type="PackedScene" uid="uid://cuoxmnktu1r8b" path="res://contents/assets/fortress/fbx/full/_TOWER_2.fbx" id="6_u1vpq"]
+[ext_resource type="Material" uid="uid://bsw053arn2t03" path="res://contents/assets/fortress/texture/fortress_material.tres" id="atlas"]
+[ext_resource type="PackedScene" uid="uid://b3fyf1uikahcq" path="res://contents/assets/fortress/fbx/full/_BRAZIER_1.fbx" id="brazier"]
+[ext_resource type="PackedScene" path="res://contents/assets/fortress/arena_fortress_gate_detail.tscn" id="gate"]
+[ext_resource type="Material" path="res://contents/assets/fortress/texture/arena_fortress_masonry.tres" id="masonry"]
+[ext_resource type="PackedScene" path="res://contents/assets/fortress/arena_fortress_wings.tscn" id="wings"]
+
+[sub_resource type="StandardMaterial3D" id="StoneCourse"]
+albedo_color = Color(0.555, 0.532, 0.476, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_Threshold"]
+material = SubResource("StoneCourse")
+size = Vector3(4.45, 0.105, 3.74)
+
+[sub_resource type="BoxMesh" id="BoxMesh_StoneApron"]
+material = ExtResource("masonry")
+size = Vector3(2.29, 0.057, 4)
+
+[sub_resource type="StandardMaterial3D" id="StoneFoundation"]
+albedo_color = Color(0.385, 0.38, 0.337, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_LeftApronEdge"]
+material = SubResource("StoneFoundation")
+size = Vector3(1.63, 0.065, 0.14)
+
+[sub_resource type="BoxMesh" id="BoxMesh_Architrave"]
+material = SubResource("StoneCourse")
+size = Vector3(4.83, 0.19, 6.54)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ProjectingLedge"]
+material = SubResource("StoneFoundation")
+size = Vector3(4.94, 0.24, 6.45)
+
+[sub_resource type="StandardMaterial3D" id="ArchLimestone"]
+albedo_color = Color(0.655, 0.618, 0.531, 1)
+
+[sub_resource type="StandardMaterial3D" id="ArchWeathered"]
+albedo_color = Color(0.586, 0.558, 0.486, 1)
+
+[sub_resource type="StandardMaterial3D" id="Keystone"]
+albedo_color = Color(0.704, 0.658, 0.556, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_Foot"]
+material = SubResource("StoneFoundation")
+size = Vector3(0.42, 0.38, 0.63)
+
+[sub_resource type="BoxMesh" id="BoxMesh_Stone1"]
+material = SubResource("ArchLimestone")
+size = Vector3(0.35, 0.518, 0.45)
+
+[sub_resource type="BoxMesh" id="BoxMesh_Stone2"]
+material = SubResource("ArchWeathered")
+size = Vector3(0.35, 0.518, 0.47)
+
+[sub_resource type="BoxMesh" id="BoxMesh_Springer"]
+material = SubResource("Keystone")
+size = Vector3(0.42, 0.21, 0.58)
+
+[sub_resource type="StandardMaterial3D" id="BannerGreen"]
+albedo_color = Color(0.145, 0.256, 0.238, 1)
+
+[sub_resource type="StandardMaterial3D" id="BronzeTrim"]
+albedo_color = Color(0.57, 0.442, 0.239, 1)
+roughness = 0.68
+
+[sub_resource type="StandardMaterial3D" id="WarmEmbers"]
+shading_mode = 0
+albedo_color = Color(1, 0.41, 0.13, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_ember"]
+material = SubResource("WarmEmbers")
+radius = 0.245
+height = 0.58
+radial_segments = 7
+rings = 5
+
+[sub_resource type="StandardMaterial3D" id="EmberCore"]
+shading_mode = 0
+albedo_color = Color(1, 0.75, 0.29, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_ember_core"]
+material = SubResource("EmberCore")
+radius = 0.155
+height = 0.35
+radial_segments = 7
+rings = 5
+
+[sub_resource type="BoxMesh" id="BoxMesh_TowerPadPlinth"]
+material = ExtResource("masonry")
+size = Vector3(3.28, 0.43, 3.28)
+
+[sub_resource type="StandardMaterial3D" id="TowerPadStone"]
+albedo_color = Color(0.446, 0.451, 0.414, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_TowerPad"]
+material = SubResource("TowerPadStone")
+size = Vector3(3.2, 0.12, 3.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_Parapet1"]
+material = ExtResource("masonry")
+size = Vector3(4.15, 0.34, 0.35)
+
+[sub_resource type="BoxMesh" id="BoxMesh_Merlon1_1"]
+material = ExtResource("masonry")
+size = Vector3(0.7, 0.72, 0.48)
+
+[sub_resource type="BoxMesh" id="BoxMesh_MerlonCap1_1"]
+material = SubResource("StoneCourse")
+size = Vector3(0.8, 0.12, 0.55)
+
+[sub_resource type="BoxMesh" id="BoxMesh_Parapet2"]
+material = ExtResource("masonry")
+size = Vector3(0.851249, 0.34, 0.35)
+
+[sub_resource type="BoxMesh" id="BoxMesh_Parapet3"]
+material = ExtResource("masonry")
+size = Vector3(3.39, 0.34, 0.35)
+
+[sub_resource type="StandardMaterial3D" id="Niche"]
+albedo_color = Color(0.102, 0.115, 0.101, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ArrowSlit"]
+material = SubResource("Niche")
+size = Vector3(0.039, 0.91, 0.16)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ArrowSlitSill"]
+material = SubResource("StoneCourse")
+size = Vector3(0.2, 0.1, 0.42)
+
+[sub_resource type="BoxMesh" id="BoxMesh_BannerRod"]
+material = SubResource("BronzeTrim")
+size = Vector3(0.13, 0.105, 1.49)
+
+[node name="ArenaFortressModel" type="Node3D" unique_id=1033152948]
+
+[node name="CurtainWalls" parent="." unique_id=1911765394 instance=ExtResource("wings")]
+
+[node name="Gatehouse" type="Node3D" parent="." unique_id=936084792]
+
+[node name="VaultedMasonry" type="CSGPolygon3D" parent="Gatehouse" unique_id=840466675]
+transform = Transform3D(3.1391647e-07, 0, 1, 0, 0.7820461, 0, -1, 0, 3.1391647e-07, 0.28, 0, 0)
+polygon = PackedVector2Array(-3.68, -0.08, -1.82, -0.08, -1.82, 3.1, -1.78503, 3.45506, -1.68146, 3.79648, -1.51327, 4.11114, -1.28693, 4.38693, -1.01114, 4.61327, -0.69648, 4.78146, -0.35506, 4.88503, 0.055969357, 5.8236003, 0.35506, 4.88503, 0.69648, 4.78146, 1.01114, 4.61327, 1.28693, 4.38693, 1.51327, 4.11114, 1.68146, 3.79648, 1.78503, 3.45506, 1.82, 3.1, 1.82, -0.08, 3.68, -0.08, 3.68, 7.08, -3.68, 7.08)
+depth = 4.71
+material = ExtResource("masonry")
+
+[node name="RecessedTimberDoors" parent="Gatehouse" unique_id=450384216 instance=ExtResource("gate")]
+transform = Transform3D(1, 0, 0, 0, 0.7820461, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Threshold" type="MeshInstance3D" parent="Gatehouse" unique_id=596387750]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, -0.01, 0)
+mesh = SubResource("BoxMesh_Threshold")
+
+[node name="StoneApron" type="MeshInstance3D" parent="Gatehouse" unique_id=721604467]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.31, -0.025, 0)
+mesh = SubResource("BoxMesh_StoneApron")
+
+[node name="LeftApronEdge" type="MeshInstance3D" parent="Gatehouse" unique_id=1632034656]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.05, -0.005, -2)
+mesh = SubResource("BoxMesh_LeftApronEdge")
+
+[node name="RightApronEdge" type="MeshInstance3D" parent="Gatehouse" unique_id=834973416]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.05, -0.005, 2)
+mesh = SubResource("BoxMesh_LeftApronEdge")
+
+[node name="Architrave" type="MeshInstance3D" parent="Gatehouse" unique_id=773281507]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.03, 5.2316556, 0)
+mesh = SubResource("BoxMesh_Architrave")
+
+[node name="ProjectingLedge" type="MeshInstance3D" parent="Gatehouse" unique_id=1894636699]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.03, 5.451656, 0)
+mesh = SubResource("BoxMesh_ProjectingLedge")
+
+[node name="_TOWER_2" parent="Gatehouse" unique_id=1072815513 instance=ExtResource("6_u1vpq")]
+transform = Transform3D(0.5421135, 0, 0, 0, 0.34643823, 0, 0, 0, 0.509828, -3.45, 3.871041, 0)
+
+[node name="TOWER_2" parent="Gatehouse/_TOWER_2" index="0" unique_id=1502571595]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1102343, 0, 0)
+material_override = ExtResource("atlas")
+
+[node name="StoneTrim" type="Node3D" parent="Gatehouse" unique_id=131189368]
+transform = Transform3D(1, 0, 0, 0, 0.7820461, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Voussoir1" type="CSGPolygon3D" parent="Gatehouse/StoneTrim" unique_id=882498372]
+transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, 0.47, 0, 0)
+polygon = PackedVector2Array(1.79999, 3.1072, 2.27998, 3.10912, 2.25679, 3.42448, 2.1902, 3.73359, 1.7291, 3.60021, 1.78168, 3.35617)
+depth = 0.28
+material = SubResource("ArchLimestone")
+
+[node name="Voussoir2" type="CSGPolygon3D" parent="Gatehouse/StoneTrim" unique_id=1314416577]
+transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, 0.47, 0, 0)
+polygon = PackedVector2Array(1.72505, 3.61402, 2.18506, 3.7511, 2.07396, 4.04715, 1.92297, 4.32498, 1.51814, 4.06709, 1.63734, 3.84775)
+depth = 0.28
+material = SubResource("ArchWeathered")
+
+[node name="Voussoir3" type="CSGPolygon3D" parent="Gatehouse/StoneTrim" unique_id=2001480386]
+transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, 0.47, 0, 0)
+polygon = PackedVector2Array(1.51035, 4.0792, 1.91311, 4.34032, 1.72311, 4.59308, 1.49996, 4.81712, 1.18418, 4.45562, 1.36035, 4.27875)
+depth = 0.28
+material = SubResource("ArchLimestone")
+
+[node name="Voussoir4" type="CSGPolygon3D" parent="Gatehouse/StoneTrim" unique_id=455740260]
+transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, 0.47, 0, 0)
+polygon = PackedVector2Array(1.1733, 4.46505, 1.48618, 4.82907, 1.23266, 5.01806, 0.95543, 5.17016, 0.75429, 4.73433, 0.97315, 4.61426)
+depth = 0.28
+material = SubResource("ArchLimestone")
+
+[node name="Voussoir5" type="CSGPolygon3D" parent="Gatehouse/StoneTrim" unique_id=1634435099]
+transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, 0.47, 0, 0)
+polygon = PackedVector2Array(0.74119, 4.74032, 0.93884, 5.17773, 0.64235, 5.28764, 0.3335, 5.35548, 0.26329, 4.88064, 0.50712, 4.82709)
+depth = 0.28
+material = SubResource("ArchWeathered")
+
+[node name="Voussoir6" type="CSGPolygon3D" parent="Gatehouse/StoneTrim" unique_id=599962201]
+transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, 0.54, 0, 0)
+polygon = PackedVector2Array(0.24904, 4.88269, 0.33067, 5.46701, 0, 5.49, -0.33067, 5.46701, -0.24904, 4.88269, 0, 4.9)
+depth = 0.35
+material = SubResource("Keystone")
+
+[node name="Voussoir7" type="CSGPolygon3D" parent="Gatehouse/StoneTrim" unique_id=721092761]
+transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, 0.47, 0, 0)
+polygon = PackedVector2Array(-0.26329, 4.88064, -0.3335, 5.35548, -0.64235, 5.28764, -0.93884, 5.17773, -0.74119, 4.74032, -0.50712, 4.82709)
+depth = 0.28
+material = SubResource("ArchLimestone")
+
+[node name="Voussoir8" type="CSGPolygon3D" parent="Gatehouse/StoneTrim" unique_id=1953288458]
+transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, 0.47, 0, 0)
+polygon = PackedVector2Array(-0.75429, 4.73433, -0.95543, 5.17016, -1.23266, 5.01806, -1.48618, 4.82907, -1.1733, 4.46505, -0.97315, 4.61426)
+depth = 0.28
+material = SubResource("ArchWeathered")
+
+[node name="Voussoir9" type="CSGPolygon3D" parent="Gatehouse/StoneTrim" unique_id=1194323480]
+transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, 0.47, 0, 0)
+polygon = PackedVector2Array(-1.18418, 4.45562, -1.49996, 4.81712, -1.72311, 4.59308, -1.91311, 4.34032, -1.51035, 4.0792, -1.36035, 4.27875)
+depth = 0.28
+material = SubResource("ArchLimestone")
+
+[node name="Voussoir10" type="CSGPolygon3D" parent="Gatehouse/StoneTrim" unique_id=983864983]
+transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, 0.47, 0, 0)
+polygon = PackedVector2Array(-1.51814, 4.06709, -1.92297, 4.32498, -2.07396, 4.04715, -2.18506, 3.7511, -1.72505, 3.61402, -1.63734, 3.84775)
+depth = 0.28
+material = SubResource("ArchLimestone")
+
+[node name="Voussoir11" type="CSGPolygon3D" parent="Gatehouse/StoneTrim" unique_id=854821076]
+transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, 0.47, 0, 0)
+polygon = PackedVector2Array(-1.7291, 3.60021, -2.1902, 3.73359, -2.25679, 3.42448, -2.27998, 3.10912, -1.79999, 3.1072, -1.78168, 3.35617)
+depth = 0.28
+material = SubResource("ArchWeathered")
+
+[node name="SouthJamb" type="Node3D" parent="Gatehouse/StoneTrim" unique_id=258294227]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2.047)
+
+[node name="Foot" type="MeshInstance3D" parent="Gatehouse/StoneTrim/SouthJamb" unique_id=1600002033]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.283, 0.2, 0)
+mesh = SubResource("BoxMesh_Foot")
+
+[node name="Stone1" type="MeshInstance3D" parent="Gatehouse/StoneTrim/SouthJamb" unique_id=1622544501]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.29, 0.642, 0)
+mesh = SubResource("BoxMesh_Stone1")
+
+[node name="Stone2" type="MeshInstance3D" parent="Gatehouse/StoneTrim/SouthJamb" unique_id=1630660698]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.29, 1.172, 0)
+mesh = SubResource("BoxMesh_Stone2")
+
+[node name="Stone3" type="MeshInstance3D" parent="Gatehouse/StoneTrim/SouthJamb" unique_id=1915999401]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.29, 1.702, 0)
+mesh = SubResource("BoxMesh_Stone1")
+
+[node name="Stone4" type="MeshInstance3D" parent="Gatehouse/StoneTrim/SouthJamb" unique_id=433514338]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.29, 2.232, 0)
+mesh = SubResource("BoxMesh_Stone2")
+
+[node name="Stone5" type="MeshInstance3D" parent="Gatehouse/StoneTrim/SouthJamb" unique_id=1454459464]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.29, 2.762, 0)
+mesh = SubResource("BoxMesh_Stone1")
+
+[node name="Springer" type="MeshInstance3D" parent="Gatehouse/StoneTrim/SouthJamb" unique_id=15168047]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.295, 3.1, 0)
+mesh = SubResource("BoxMesh_Springer")
+
+[node name="NorthJamb" type="Node3D" parent="Gatehouse/StoneTrim" unique_id=659533208]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2.047)
+
+[node name="Foot" type="MeshInstance3D" parent="Gatehouse/StoneTrim/NorthJamb" unique_id=737031893]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.283, 0.2, 0)
+mesh = SubResource("BoxMesh_Foot")
+
+[node name="Stone1" type="MeshInstance3D" parent="Gatehouse/StoneTrim/NorthJamb" unique_id=1271469809]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.29, 0.642, 0)
+mesh = SubResource("BoxMesh_Stone1")
+
+[node name="Stone2" type="MeshInstance3D" parent="Gatehouse/StoneTrim/NorthJamb" unique_id=127642005]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.29, 1.172, 0)
+mesh = SubResource("BoxMesh_Stone2")
+
+[node name="Stone3" type="MeshInstance3D" parent="Gatehouse/StoneTrim/NorthJamb" unique_id=1513481400]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.29, 1.702, 0)
+mesh = SubResource("BoxMesh_Stone1")
+
+[node name="Stone4" type="MeshInstance3D" parent="Gatehouse/StoneTrim/NorthJamb" unique_id=1767706958]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.29, 2.232, 0)
+mesh = SubResource("BoxMesh_Stone2")
+
+[node name="Stone5" type="MeshInstance3D" parent="Gatehouse/StoneTrim/NorthJamb" unique_id=1329722952]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.29, 2.762, 0)
+mesh = SubResource("BoxMesh_Stone1")
+
+[node name="Springer" type="MeshInstance3D" parent="Gatehouse/StoneTrim/NorthJamb" unique_id=122538954]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.295, 3.1, 0)
+mesh = SubResource("BoxMesh_Springer")
+
+[node name="ShieldPlate" type="CSGPolygon3D" parent="Gatehouse" unique_id=1766216004]
+transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, 0.385, 4.61051, 0)
+polygon = PackedVector2Array(-0.52, 0.34, 0.52, 0.34, 0.52, -0.12, 0.38, -0.35, 0, -0.55, -0.38, -0.35, -0.52, -0.12)
+depth = 0.115
+material = SubResource("StoneCourse")
+
+[node name="ShieldInlay" type="CSGPolygon3D" parent="Gatehouse" unique_id=904549503]
+transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, 0.417, 4.61051, 0)
+polygon = PackedVector2Array(-0.416, 0.272, 0.416, 0.272, 0.416, -0.096, 0.304, -0.28, 0, -0.44, -0.304, -0.28, -0.416, -0.096)
+depth = 0.044
+material = SubResource("BannerGreen")
+
+[node name="Crest" type="CSGPolygon3D" parent="Gatehouse" unique_id=1874296518]
+transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, 0.44, 4.55051, 0)
+polygon = PackedVector2Array(0, 0.255, 0.2, 0, 0, -0.255, -0.2, 0)
+depth = 0.041
+material = SubResource("BronzeTrim")
+
+[node name="NorthBrazier" parent="Gatehouse" unique_id=1718943099 instance=ExtResource("brazier")]
+transform = Transform3D(0.53, 0, 0, 0, 0.53, 0, 0, 0, 0.53, 1.09, 0, -3.27)
+
+[node name="BRAZIER_1" parent="Gatehouse/NorthBrazier" index="0" unique_id=1904734981]
+material_override = ExtResource("atlas")
+
+[node name="NorthEmbers" type="MeshInstance3D" parent="Gatehouse" unique_id=1869264698]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.09, 1.26, -3.27)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_ember")
+
+[node name="NorthEmberCore" type="MeshInstance3D" parent="Gatehouse" unique_id=1859883590]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.13, 1.32, -3.27)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_ember_core")
+
+[node name="NorthFirelight" type="OmniLight3D" parent="Gatehouse" unique_id=1565462980]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.32, 1.46, -3.27)
+light_color = Color(1, 0.51, 0.25, 1)
+light_energy = 1.35
+omni_range = 4.1
+omni_attenuation = 1.45
+
+[node name="SouthBrazier" parent="Gatehouse" unique_id=1837745018 instance=ExtResource("brazier")]
+transform = Transform3D(0.53, 0, 0, 0, 0.53, 0, 0, 0, 0.53, 1.09, 0, 3.27)
+
+[node name="BRAZIER_1" parent="Gatehouse/SouthBrazier" index="0" unique_id=1904734981]
+material_override = ExtResource("atlas")
+
+[node name="SouthEmbers" type="MeshInstance3D" parent="Gatehouse" unique_id=1468402117]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.09, 1.26, 3.27)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_ember")
+
+[node name="SouthEmberCore" type="MeshInstance3D" parent="Gatehouse" unique_id=695545794]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.13, 1.32, 3.27)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_ember_core")
+
+[node name="SouthFirelight" type="OmniLight3D" parent="Gatehouse" unique_id=1154324084]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.32, 1.46, 3.27)
+light_color = Color(1, 0.51, 0.25, 1)
+light_energy = 1.35
+omni_range = 4.1
+omni_attenuation = 1.45
+
+[node name="NorthGateTower" type="Node3D" parent="." unique_id=914319466]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.05, 0, -4.62)
+
+[node name="ChamferedPlinth" type="CSGPolygon3D" parent="NorthGateTower" unique_id=1401429101]
+transform = Transform3D(1, 0, 0, 0, 3.1391647e-07, -1, 0, 1, 3.1391647e-07, 0, -0.08, 0)
+polygon = PackedVector2Array(-2.12, -2.225, 2.12, -2.225, 2.59, -1.755, 2.59, 1.755, 2.12, 2.225, -2.12, 2.225, -2.59, 1.755, -2.59, -1.755)
+depth = 0.82
+material = SubResource("StoneFoundation")
+
+[node name="StoneShaft" type="CSGPolygon3D" parent="NorthGateTower" unique_id=1784687516]
+transform = Transform3D(1, 0, 0, 0, 3.1391647e-07, -1, 0, 1, 3.1391647e-07, 0, 0.7, 0)
+polygon = PackedVector2Array(-1.8, -1.935, 1.8, -1.935, 2.28, -1.455, 2.28, 1.455, 1.8, 1.935, -1.8, 1.935, -2.28, 1.455, -2.28, -1.455)
+depth = 4.57
+material = ExtResource("masonry")
+
+[node name="FoundationCap" type="CSGPolygon3D" parent="NorthGateTower" unique_id=716234655]
+transform = Transform3D(1, 0, 0, 0, 3.1391647e-07, -1, 0, 1, 3.1391647e-07, 0, 0.71, 0)
+polygon = PackedVector2Array(-2.01, -2.07, 2.01, -2.07, 2.44, -1.64, 2.44, 1.64, 2.01, 2.07, -2.01, 2.07, -2.44, 1.64, -2.44, -1.64)
+depth = 0.2
+material = SubResource("StoneCourse")
+
+[node name="CorbelCourse" type="CSGPolygon3D" parent="NorthGateTower" unique_id=1766230003]
+transform = Transform3D(1, 0, 0, 0, 3.1391647e-07, -1, 0, 1, 3.1391647e-07, 0, 4.98, 0)
+polygon = PackedVector2Array(-1.945, -2.045, 1.945, -2.045, 2.375, -1.615, 2.375, 1.615, 1.945, 2.045, -1.945, 2.045, -2.375, 1.615, -2.375, -1.615)
+depth = 0.33
+material = SubResource("StoneFoundation")
+
+[node name="TowerDeck" type="CSGPolygon3D" parent="NorthGateTower" unique_id=181284409]
+transform = Transform3D(1, 0, 0, 0, 3.1391647e-07, -1, 0, 1, 3.1391647e-07, 0, 5.28, 0)
+polygon = PackedVector2Array(-2.08, -2.215, 2.08, -2.215, 2.58, -1.715, 2.58, 1.715, 2.08, 2.215, -2.08, 2.215, -2.58, 1.715, -2.58, -1.715)
+depth = 0.42
+material = SubResource("StoneCourse")
+
+[node name="TowerPadPlinth" type="MeshInstance3D" parent="NorthGateTower" unique_id=309912185]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.895, 0)
+mesh = SubResource("BoxMesh_TowerPadPlinth")
+
+[node name="TowerPad" type="MeshInstance3D" parent="NorthGateTower" unique_id=118606078]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.16, 0)
+mesh = SubResource("BoxMesh_TowerPad")
+
+[node name="Parapet1" type="MeshInstance3D" parent="NorthGateTower" unique_id=1491948656]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.85, -2.14)
+mesh = SubResource("BoxMesh_Parapet1")
+
+[node name="Merlon1_1" type="MeshInstance3D" parent="NorthGateTower" unique_id=154167312]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4472, 6.36, -2.14)
+mesh = SubResource("BoxMesh_Merlon1_1")
+
+[node name="MerlonCap1_1" type="MeshInstance3D" parent="NorthGateTower" unique_id=101363702]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4472, 6.755, -2.14)
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+
+[node name="Merlon1_2" type="MeshInstance3D" parent="NorthGateTower" unique_id=550612780]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.36, -2.14)
+mesh = SubResource("BoxMesh_Merlon1_1")
+
+[node name="MerlonCap1_2" type="MeshInstance3D" parent="NorthGateTower" unique_id=1800289944]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.755, -2.14)
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+
+[node name="Merlon1_3" type="MeshInstance3D" parent="NorthGateTower" unique_id=666985180]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4472, 6.36, -2.14)
+mesh = SubResource("BoxMesh_Merlon1_1")
+
+[node name="MerlonCap1_3" type="MeshInstance3D" parent="NorthGateTower" unique_id=1582780666]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4472, 6.755, -2.14)
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+
+[node name="Parapet2" type="MeshInstance3D" parent="NorthGateTower" unique_id=1241293788]
+transform = Transform3D(0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, 2.265, 5.85, -1.885)
+mesh = SubResource("BoxMesh_Parapet2")
+
+[node name="Merlon2_1" type="MeshInstance3D" parent="NorthGateTower" unique_id=293453556]
+transform = Transform3D(0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, 2.265, 6.36, -1.885)
+mesh = SubResource("BoxMesh_Merlon1_1")
+
+[node name="MerlonCap2_1" type="MeshInstance3D" parent="NorthGateTower" unique_id=2100395410]
+transform = Transform3D(0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, 2.265, 6.755, -1.885)
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+
+[node name="Parapet3" type="MeshInstance3D" parent="NorthGateTower" unique_id=1802624657]
+transform = Transform3D(3.1391647e-07, 0, -1, 0, 1, 0, 1, 0, 3.1391647e-07, 2.52, 5.85, 0)
+mesh = SubResource("BoxMesh_Parapet3")
+
+[node name="Merlon3_1" type="MeshInstance3D" parent="NorthGateTower" unique_id=643999001]
+transform = Transform3D(3.1391647e-07, 0, -1, 0, 1, 0, 1, 0, 3.1391647e-07, 2.52, 6.36, -1.1736)
+mesh = SubResource("BoxMesh_Merlon1_1")
+
+[node name="MerlonCap3_1" type="MeshInstance3D" parent="NorthGateTower" unique_id=840555605]
+transform = Transform3D(3.1391647e-07, 0, -1, 0, 1, 0, 1, 0, 3.1391647e-07, 2.52, 6.755, -1.1736)
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+
+[node name="Merlon3_2" type="MeshInstance3D" parent="NorthGateTower" unique_id=1383497743]
+transform = Transform3D(3.1391647e-07, 0, -1, 0, 1, 0, 1, 0, 3.1391647e-07, 2.52, 6.36, 0)
+mesh = SubResource("BoxMesh_Merlon1_1")
+
+[node name="MerlonCap3_2" type="MeshInstance3D" parent="NorthGateTower" unique_id=1398902366]
+transform = Transform3D(3.1391647e-07, 0, -1, 0, 1, 0, 1, 0, 3.1391647e-07, 2.52, 6.755, 0)
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+
+[node name="Merlon3_3" type="MeshInstance3D" parent="NorthGateTower" unique_id=416041818]
+transform = Transform3D(3.1391647e-07, 0, -1, 0, 1, 0, 1, 0, 3.1391647e-07, 2.52, 6.36, 1.1736)
+mesh = SubResource("BoxMesh_Merlon1_1")
+
+[node name="MerlonCap3_3" type="MeshInstance3D" parent="NorthGateTower" unique_id=1980828142]
+transform = Transform3D(3.1391647e-07, 0, -1, 0, 1, 0, 1, 0, 3.1391647e-07, 2.52, 6.755, 1.1736)
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+
+[node name="Parapet4" type="MeshInstance3D" parent="NorthGateTower" unique_id=937280494]
+transform = Transform3D(-0.707106, 0, -0.707107, 0, 1, 0, 0.707107, 0, -0.707106, 2.265, 5.85, 1.885)
+mesh = SubResource("BoxMesh_Parapet2")
+
+[node name="Merlon4_1" type="MeshInstance3D" parent="NorthGateTower" unique_id=2144556232]
+transform = Transform3D(-0.707106, 0, -0.707107, 0, 1, 0, 0.707107, 0, -0.707106, 2.265, 6.36, 1.885)
+mesh = SubResource("BoxMesh_Merlon1_1")
+
+[node name="MerlonCap4_1" type="MeshInstance3D" parent="NorthGateTower" unique_id=350543369]
+transform = Transform3D(-0.707106, 0, -0.707107, 0, 1, 0, 0.707107, 0, -0.707106, 2.265, 6.755, 1.885)
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+
+[node name="Parapet5" type="MeshInstance3D" parent="NorthGateTower" unique_id=1039939304]
+transform = Transform3D(-1, 0, 3.2584137e-07, 0, 1, 0, -3.2584137e-07, 0, -1, 0, 5.85, 2.14)
+mesh = SubResource("BoxMesh_Parapet1")
+
+[node name="Merlon5_1" type="MeshInstance3D" parent="NorthGateTower" unique_id=60021869]
+transform = Transform3D(-1, 0, 3.2584137e-07, 0, 1, 0, -3.2584137e-07, 0, -1, 1.4472, 6.36, 2.14)
+mesh = SubResource("BoxMesh_Merlon1_1")
+
+[node name="MerlonCap5_1" type="MeshInstance3D" parent="NorthGateTower" unique_id=745052782]
+transform = Transform3D(-1, 0, 3.2584137e-07, 0, 1, 0, -3.2584137e-07, 0, -1, 1.4472, 6.755, 2.14)
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+
+[node name="Merlon5_2" type="MeshInstance3D" parent="NorthGateTower" unique_id=1642245126]
+transform = Transform3D(-1, 0, 3.2584137e-07, 0, 1, 0, -3.2584137e-07, 0, -1, 0, 6.36, 2.14)
+mesh = SubResource("BoxMesh_Merlon1_1")
+
+[node name="MerlonCap5_2" type="MeshInstance3D" parent="NorthGateTower" unique_id=1960943450]
+transform = Transform3D(-1, 0, 3.2584137e-07, 0, 1, 0, -3.2584137e-07, 0, -1, 0, 6.755, 2.14)
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+
+[node name="Merlon5_3" type="MeshInstance3D" parent="NorthGateTower" unique_id=63247225]
+transform = Transform3D(-1, 0, 3.2584137e-07, 0, 1, 0, -3.2584137e-07, 0, -1, -1.4472, 6.36, 2.14)
+mesh = SubResource("BoxMesh_Merlon1_1")
+
+[node name="MerlonCap5_3" type="MeshInstance3D" parent="NorthGateTower" unique_id=1846744248]
+transform = Transform3D(-1, 0, 3.2584137e-07, 0, 1, 0, -3.2584137e-07, 0, -1, -1.4472, 6.755, 2.14)
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+
+[node name="Parapet6" type="MeshInstance3D" parent="NorthGateTower" unique_id=2045775551]
+transform = Transform3D(-0.707106, 0, 0.707107, 0, 1, 0, -0.707107, 0, -0.707106, -2.265, 5.85, 1.885)
+mesh = SubResource("BoxMesh_Parapet2")
+
+[node name="Merlon6_1" type="MeshInstance3D" parent="NorthGateTower" unique_id=839422688]
+transform = Transform3D(-0.707106, 0, 0.707107, 0, 1, 0, -0.707107, 0, -0.707106, -2.265, 6.36, 1.885)
+mesh = SubResource("BoxMesh_Merlon1_1")
+
+[node name="MerlonCap6_1" type="MeshInstance3D" parent="NorthGateTower" unique_id=1054916918]
+transform = Transform3D(-0.707106, 0, 0.707107, 0, 1, 0, -0.707107, 0, -0.707106, -2.265, 6.755, 1.885)
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+
+[node name="Parapet7" type="MeshInstance3D" parent="NorthGateTower" unique_id=2142506919]
+transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, -2.52, 5.85, 0)
+mesh = SubResource("BoxMesh_Parapet3")
+
+[node name="Merlon7_1" type="MeshInstance3D" parent="NorthGateTower" unique_id=689983908]
+transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, -2.52, 6.36, 1.1736)
+mesh = SubResource("BoxMesh_Merlon1_1")
+
+[node name="MerlonCap7_1" type="MeshInstance3D" parent="NorthGateTower" unique_id=883193511]
+transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, -2.52, 6.755, 1.1736)
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+
+[node name="Merlon7_2" type="MeshInstance3D" parent="NorthGateTower" unique_id=603532254]
+transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, -2.52, 6.36, 0)
+mesh = SubResource("BoxMesh_Merlon1_1")
+
+[node name="MerlonCap7_2" type="MeshInstance3D" parent="NorthGateTower" unique_id=22773391]
+transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, -2.52, 6.755, 0)
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+
+[node name="Merlon7_3" type="MeshInstance3D" parent="NorthGateTower" unique_id=515344441]
+transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, -2.52, 6.36, -1.1736)
+mesh = SubResource("BoxMesh_Merlon1_1")
+
+[node name="MerlonCap7_3" type="MeshInstance3D" parent="NorthGateTower" unique_id=380844999]
+transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, -2.52, 6.755, -1.1736)
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+
+[node name="Parapet8" type="MeshInstance3D" parent="NorthGateTower" unique_id=249292385]
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, -2.265, 5.85, -1.885)
+mesh = SubResource("BoxMesh_Parapet2")
+
+[node name="Merlon8_1" type="MeshInstance3D" parent="NorthGateTower" unique_id=1195944061]
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, -2.265, 6.36, -1.885)
+mesh = SubResource("BoxMesh_Merlon1_1")
+
+[node name="MerlonCap8_1" type="MeshInstance3D" parent="NorthGateTower" unique_id=1369967807]
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, -2.265, 6.755, -1.885)
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+
+[node name="ArrowSlit" type="MeshInstance3D" parent="NorthGateTower" unique_id=814085514]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.294, 2.56, 0)
+mesh = SubResource("BoxMesh_ArrowSlit")
+
+[node name="ArrowSlitSill" type="MeshInstance3D" parent="NorthGateTower" unique_id=1339321949]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.307, 2.052, 0)
+mesh = SubResource("BoxMesh_ArrowSlitSill")
+
+[node name="BannerRod" type="MeshInstance3D" parent="NorthGateTower" unique_id=371645063]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.37, 4.58, 0)
+mesh = SubResource("BoxMesh_BannerRod")
+
+[node name="Pennant" type="CSGPolygon3D" parent="NorthGateTower" unique_id=386527885]
+transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, 2.413, 4.56, 0)
+polygon = PackedVector2Array(-0.549, 0, 0.549, 0, 0.549, -1.77, 0, -2, -0.549, -1.77)
+depth = 0.046
+material = SubResource("BannerGreen")
+
+[node name="PennantEmblem" type="CSGPolygon3D" parent="NorthGateTower" unique_id=525999477]
+transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, 2.428, 4.77, 0)
+polygon = PackedVector2Array(0, 0.34, 0.25, 0, 0, -0.34, -0.25, 0)
+depth = 0.026
+material = SubResource("BronzeTrim")
+
+[node name="SouthGateTower" type="Node3D" parent="." unique_id=2044006451]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.05, 0, 4.62)
+
+[node name="ChamferedPlinth" type="CSGPolygon3D" parent="SouthGateTower" unique_id=147629518]
+transform = Transform3D(1, 0, 0, 0, 3.1391647e-07, -1, 0, 1, 3.1391647e-07, 0, -0.08, 0)
+polygon = PackedVector2Array(-2.12, -2.225, 2.12, -2.225, 2.59, -1.755, 2.59, 1.755, 2.12, 2.225, -2.12, 2.225, -2.59, 1.755, -2.59, -1.755)
+depth = 0.82
+material = SubResource("StoneFoundation")
+
+[node name="StoneShaft" type="CSGPolygon3D" parent="SouthGateTower" unique_id=381702648]
+transform = Transform3D(1, 0, 0, 0, 3.1391647e-07, -1, 0, 1, 3.1391647e-07, 0, 0.7, 0)
+polygon = PackedVector2Array(-1.8, -1.935, 1.8, -1.935, 2.28, -1.455, 2.28, 1.455, 1.8, 1.935, -1.8, 1.935, -2.28, 1.455, -2.28, -1.455)
+depth = 4.57
+material = ExtResource("masonry")
+
+[node name="FoundationCap" type="CSGPolygon3D" parent="SouthGateTower" unique_id=2060298163]
+transform = Transform3D(1, 0, 0, 0, 3.1391647e-07, -1, 0, 1, 3.1391647e-07, 0, 0.71, 0)
+polygon = PackedVector2Array(-2.01, -2.07, 2.01, -2.07, 2.44, -1.64, 2.44, 1.64, 2.01, 2.07, -2.01, 2.07, -2.44, 1.64, -2.44, -1.64)
+depth = 0.2
+material = SubResource("StoneCourse")
+
+[node name="CorbelCourse" type="CSGPolygon3D" parent="SouthGateTower" unique_id=1276107465]
+transform = Transform3D(1, 0, 0, 0, 3.1391647e-07, -1, 0, 1, 3.1391647e-07, 0, 4.98, 0)
+polygon = PackedVector2Array(-1.945, -2.045, 1.945, -2.045, 2.375, -1.615, 2.375, 1.615, 1.945, 2.045, -1.945, 2.045, -2.375, 1.615, -2.375, -1.615)
+depth = 0.33
+material = SubResource("StoneFoundation")
+
+[node name="TowerDeck" type="CSGPolygon3D" parent="SouthGateTower" unique_id=1602119328]
+transform = Transform3D(1, 0, 0, 0, 3.1391647e-07, -1, 0, 1, 3.1391647e-07, 0, 5.28, 0)
+polygon = PackedVector2Array(-2.08, -2.215, 2.08, -2.215, 2.58, -1.715, 2.58, 1.715, 2.08, 2.215, -2.08, 2.215, -2.58, 1.715, -2.58, -1.715)
+depth = 0.42
+material = SubResource("StoneCourse")
+
+[node name="TowerPadPlinth" type="MeshInstance3D" parent="SouthGateTower" unique_id=471906867]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.895, 0)
+mesh = SubResource("BoxMesh_TowerPadPlinth")
+
+[node name="TowerPad" type="MeshInstance3D" parent="SouthGateTower" unique_id=1958543740]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.16, 0)
+mesh = SubResource("BoxMesh_TowerPad")
+
+[node name="Parapet1" type="MeshInstance3D" parent="SouthGateTower" unique_id=1315461767]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.85, -2.14)
+mesh = SubResource("BoxMesh_Parapet1")
+
+[node name="Merlon1_1" type="MeshInstance3D" parent="SouthGateTower" unique_id=1855465368]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4472, 6.36, -2.14)
+mesh = SubResource("BoxMesh_Merlon1_1")
+
+[node name="MerlonCap1_1" type="MeshInstance3D" parent="SouthGateTower" unique_id=1504094677]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4472, 6.755, -2.14)
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+
+[node name="Merlon1_2" type="MeshInstance3D" parent="SouthGateTower" unique_id=1694488785]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.36, -2.14)
+mesh = SubResource("BoxMesh_Merlon1_1")
+
+[node name="MerlonCap1_2" type="MeshInstance3D" parent="SouthGateTower" unique_id=1450063610]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.755, -2.14)
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+
+[node name="Merlon1_3" type="MeshInstance3D" parent="SouthGateTower" unique_id=1772214466]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4472, 6.36, -2.14)
+mesh = SubResource("BoxMesh_Merlon1_1")
+
+[node name="MerlonCap1_3" type="MeshInstance3D" parent="SouthGateTower" unique_id=1374579999]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4472, 6.755, -2.14)
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+
+[node name="Parapet2" type="MeshInstance3D" parent="SouthGateTower" unique_id=96081161]
+transform = Transform3D(0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, 2.265, 5.85, -1.885)
+mesh = SubResource("BoxMesh_Parapet2")
+
+[node name="Merlon2_1" type="MeshInstance3D" parent="SouthGateTower" unique_id=1622058433]
+transform = Transform3D(0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, 2.265, 6.36, -1.885)
+mesh = SubResource("BoxMesh_Merlon1_1")
+
+[node name="MerlonCap2_1" type="MeshInstance3D" parent="SouthGateTower" unique_id=1734616562]
+transform = Transform3D(0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, 2.265, 6.755, -1.885)
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+
+[node name="Parapet3" type="MeshInstance3D" parent="SouthGateTower" unique_id=155628224]
+transform = Transform3D(3.1391647e-07, 0, -1, 0, 1, 0, 1, 0, 3.1391647e-07, 2.52, 5.85, 0)
+mesh = SubResource("BoxMesh_Parapet3")
+
+[node name="Merlon3_1" type="MeshInstance3D" parent="SouthGateTower" unique_id=2035580095]
+transform = Transform3D(3.1391647e-07, 0, -1, 0, 1, 0, 1, 0, 3.1391647e-07, 2.52, 6.36, -1.1736)
+mesh = SubResource("BoxMesh_Merlon1_1")
+
+[node name="MerlonCap3_1" type="MeshInstance3D" parent="SouthGateTower" unique_id=719302452]
+transform = Transform3D(3.1391647e-07, 0, -1, 0, 1, 0, 1, 0, 3.1391647e-07, 2.52, 6.755, -1.1736)
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+
+[node name="Merlon3_2" type="MeshInstance3D" parent="SouthGateTower" unique_id=34808728]
+transform = Transform3D(3.1391647e-07, 0, -1, 0, 1, 0, 1, 0, 3.1391647e-07, 2.52, 6.36, 0)
+mesh = SubResource("BoxMesh_Merlon1_1")
+
+[node name="MerlonCap3_2" type="MeshInstance3D" parent="SouthGateTower" unique_id=1983603829]
+transform = Transform3D(3.1391647e-07, 0, -1, 0, 1, 0, 1, 0, 3.1391647e-07, 2.52, 6.755, 0)
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+
+[node name="Merlon3_3" type="MeshInstance3D" parent="SouthGateTower" unique_id=1255504755]
+transform = Transform3D(3.1391647e-07, 0, -1, 0, 1, 0, 1, 0, 3.1391647e-07, 2.52, 6.36, 1.1736)
+mesh = SubResource("BoxMesh_Merlon1_1")
+
+[node name="MerlonCap3_3" type="MeshInstance3D" parent="SouthGateTower" unique_id=183241848]
+transform = Transform3D(3.1391647e-07, 0, -1, 0, 1, 0, 1, 0, 3.1391647e-07, 2.52, 6.755, 1.1736)
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+
+[node name="Parapet4" type="MeshInstance3D" parent="SouthGateTower" unique_id=400260822]
+transform = Transform3D(-0.707106, 0, -0.707107, 0, 1, 0, 0.707107, 0, -0.707106, 2.265, 5.85, 1.885)
+mesh = SubResource("BoxMesh_Parapet2")
+
+[node name="Merlon4_1" type="MeshInstance3D" parent="SouthGateTower" unique_id=1824974461]
+transform = Transform3D(-0.707106, 0, -0.707107, 0, 1, 0, 0.707107, 0, -0.707106, 2.265, 6.36, 1.885)
+mesh = SubResource("BoxMesh_Merlon1_1")
+
+[node name="MerlonCap4_1" type="MeshInstance3D" parent="SouthGateTower" unique_id=936790145]
+transform = Transform3D(-0.707106, 0, -0.707107, 0, 1, 0, 0.707107, 0, -0.707106, 2.265, 6.755, 1.885)
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+
+[node name="Parapet5" type="MeshInstance3D" parent="SouthGateTower" unique_id=330675225]
+transform = Transform3D(-1, 0, 3.2584137e-07, 0, 1, 0, -3.2584137e-07, 0, -1, 0, 5.85, 2.14)
+mesh = SubResource("BoxMesh_Parapet1")
+
+[node name="Merlon5_1" type="MeshInstance3D" parent="SouthGateTower" unique_id=563739778]
+transform = Transform3D(-1, 0, 3.2584137e-07, 0, 1, 0, -3.2584137e-07, 0, -1, 1.4472, 6.36, 2.14)
+mesh = SubResource("BoxMesh_Merlon1_1")
+
+[node name="MerlonCap5_1" type="MeshInstance3D" parent="SouthGateTower" unique_id=1443639772]
+transform = Transform3D(-1, 0, 3.2584137e-07, 0, 1, 0, -3.2584137e-07, 0, -1, 1.4472, 6.755, 2.14)
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+
+[node name="Merlon5_2" type="MeshInstance3D" parent="SouthGateTower" unique_id=936423980]
+transform = Transform3D(-1, 0, 3.2584137e-07, 0, 1, 0, -3.2584137e-07, 0, -1, 0, 6.36, 2.14)
+mesh = SubResource("BoxMesh_Merlon1_1")
+
+[node name="MerlonCap5_2" type="MeshInstance3D" parent="SouthGateTower" unique_id=963691871]
+transform = Transform3D(-1, 0, 3.2584137e-07, 0, 1, 0, -3.2584137e-07, 0, -1, 0, 6.755, 2.14)
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+
+[node name="Merlon5_3" type="MeshInstance3D" parent="SouthGateTower" unique_id=1429006528]
+transform = Transform3D(-1, 0, 3.2584137e-07, 0, 1, 0, -3.2584137e-07, 0, -1, -1.4472, 6.36, 2.14)
+mesh = SubResource("BoxMesh_Merlon1_1")
+
+[node name="MerlonCap5_3" type="MeshInstance3D" parent="SouthGateTower" unique_id=1225075010]
+transform = Transform3D(-1, 0, 3.2584137e-07, 0, 1, 0, -3.2584137e-07, 0, -1, -1.4472, 6.755, 2.14)
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+
+[node name="Parapet6" type="MeshInstance3D" parent="SouthGateTower" unique_id=525260456]
+transform = Transform3D(-0.707106, 0, 0.707107, 0, 1, 0, -0.707107, 0, -0.707106, -2.265, 5.85, 1.885)
+mesh = SubResource("BoxMesh_Parapet2")
+
+[node name="Merlon6_1" type="MeshInstance3D" parent="SouthGateTower" unique_id=1360188501]
+transform = Transform3D(-0.707106, 0, 0.707107, 0, 1, 0, -0.707107, 0, -0.707106, -2.265, 6.36, 1.885)
+mesh = SubResource("BoxMesh_Merlon1_1")
+
+[node name="MerlonCap6_1" type="MeshInstance3D" parent="SouthGateTower" unique_id=368632245]
+transform = Transform3D(-0.707106, 0, 0.707107, 0, 1, 0, -0.707107, 0, -0.707106, -2.265, 6.755, 1.885)
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+
+[node name="Parapet7" type="MeshInstance3D" parent="SouthGateTower" unique_id=268091595]
+transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, -2.52, 5.85, 0)
+mesh = SubResource("BoxMesh_Parapet3")
+
+[node name="Merlon7_1" type="MeshInstance3D" parent="SouthGateTower" unique_id=1181052254]
+transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, -2.52, 6.36, 1.1736)
+mesh = SubResource("BoxMesh_Merlon1_1")
+
+[node name="MerlonCap7_1" type="MeshInstance3D" parent="SouthGateTower" unique_id=1638447877]
+transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, -2.52, 6.755, 1.1736)
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+
+[node name="Merlon7_2" type="MeshInstance3D" parent="SouthGateTower" unique_id=758113018]
+transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, -2.52, 6.36, 0)
+mesh = SubResource("BoxMesh_Merlon1_1")
+
+[node name="MerlonCap7_2" type="MeshInstance3D" parent="SouthGateTower" unique_id=474882468]
+transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, -2.52, 6.755, 0)
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+
+[node name="Merlon7_3" type="MeshInstance3D" parent="SouthGateTower" unique_id=605877748]
+transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, -2.52, 6.36, -1.1736)
+mesh = SubResource("BoxMesh_Merlon1_1")
+
+[node name="MerlonCap7_3" type="MeshInstance3D" parent="SouthGateTower" unique_id=1249914690]
+transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, -2.52, 6.755, -1.1736)
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+
+[node name="Parapet8" type="MeshInstance3D" parent="SouthGateTower" unique_id=1779291707]
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, -2.265, 5.85, -1.885)
+mesh = SubResource("BoxMesh_Parapet2")
+
+[node name="Merlon8_1" type="MeshInstance3D" parent="SouthGateTower" unique_id=1550085631]
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, -2.265, 6.36, -1.885)
+mesh = SubResource("BoxMesh_Merlon1_1")
+
+[node name="MerlonCap8_1" type="MeshInstance3D" parent="SouthGateTower" unique_id=685451331]
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, -2.265, 6.755, -1.885)
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+
+[node name="ArrowSlit" type="MeshInstance3D" parent="SouthGateTower" unique_id=261057408]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.294, 2.56, 0)
+mesh = SubResource("BoxMesh_ArrowSlit")
+
+[node name="ArrowSlitSill" type="MeshInstance3D" parent="SouthGateTower" unique_id=487744543]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.307, 2.052, 0)
+mesh = SubResource("BoxMesh_ArrowSlitSill")
+
+[node name="BannerRod" type="MeshInstance3D" parent="SouthGateTower" unique_id=372602267]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.37, 4.58, 0)
+mesh = SubResource("BoxMesh_BannerRod")
+
+[node name="Pennant" type="CSGPolygon3D" parent="SouthGateTower" unique_id=1305702726]
+transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, 2.413, 4.56, 0)
+polygon = PackedVector2Array(-0.549, 0, 0.549, 0, 0.549, -1.77, 0, -2, -0.549, -1.77)
+depth = 0.046
+material = SubResource("BannerGreen")
+
+[node name="PennantEmblem" type="CSGPolygon3D" parent="SouthGateTower" unique_id=2078316798]
+transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, 2.428, 4.77, 0)
+polygon = PackedVector2Array(0, 0.34, 0.25, 0, 0, -0.34, -0.25, 0)
+depth = 0.026
+material = SubResource("BronzeTrim")
+
+[editable path="Gatehouse/_TOWER_2"]
+[editable path="Gatehouse/NorthBrazier"]
+[editable path="Gatehouse/SouthBrazier"]
