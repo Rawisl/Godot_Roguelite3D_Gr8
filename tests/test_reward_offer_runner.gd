@@ -41,6 +41,7 @@ func _ready() -> void:
 	test_result_upgrades_after_owned()
 	test_ingredients_gone_after_merge()
 	test_hint_rules()
+	test_hint_invalid_recipe()
 	test_has_offer_only_merge()
 	test_merge_pick_refused()
 	test_tc10_offer_next_emits()
@@ -605,6 +606,21 @@ func test_ingredients_gone_after_merge() -> void:
 	var restored := RunSkillState.new()
 	restored.from_dict(state.to_dict())
 	_ingredients_gone(restored, recipes, "ingredients gone after reload")
+
+func test_hint_invalid_recipe() -> void:
+	var x := _make_skill(&"ix", SkillData.Kind.ACTIVE)
+	var y := _make_skill(&"iy", SkillData.Kind.ACTIVE)
+	var good := _make_recipe(x, y, _make_skill(&"ip", SkillData.Kind.ACTIVE))
+	var no_result := MergeRecipe.new()
+	no_result.ingredient_a = x
+	no_result.ingredient_b = y
+	var no_ingredient := MergeRecipe.new()
+	no_ingredient.ingredient_a = x
+	no_ingredient.result = _make_skill(&"iq", SkillData.Kind.ACTIVE)
+	var state := RunSkillState.new()
+	state.levels[&"ix"] = 1
+	var hints := RewardOfferGenerator.hints_for(state, x, _recipes_of([no_result, no_ingredient, good]))
+	assert_true(hints == _recipes_of([good]), "hints: invalid recipes are skipped, the valid one stays")
 
 func test_hint_rules() -> void:
 	var recipe := _pool().recipes[0]

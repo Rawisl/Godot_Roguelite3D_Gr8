@@ -23,6 +23,7 @@ func _ready() -> void:
 
 	test_data_tables()
 	await test_whirlwind()
+	await test_whirlwind_cuts_third_hit()
 	await test_sword_wave()
 	await test_sword_wave_blocked()
 	await test_sword_wave_spawn_zone()
@@ -133,6 +134,34 @@ func test_whirlwind() -> void:
 	inside.free()
 	outside.free()
 	boss.free()
+	commander.free()
+	await get_tree().process_frame
+
+
+func test_whirlwind_cuts_third_hit() -> void:
+	print("\n[GROUP 2b] Whirlwind cutting the third combo hit restarts the spinning clip")
+	var commander := _new_commander()
+	EventBus.reward_picked.emit(&"whirlwind", &"ACTIVE", 1)
+	var ap: AnimationPlayer = commander._anim_player
+	var clip: StringName = commander.COMBO_ANIM_CLIPS[2]
+	assert_true(ap != null and ap.has_animation(clip), "commander has the spinning clip")
+	if ap == null or not ap.has_animation(clip):
+		commander.free()
+		return
+	var length := ap.get_animation(clip).length
+	# Third hit has landed and its clip is past the middle, which is when a skill may cut it.
+	commander._start_attack(3)
+	ap.seek(length * 0.6, true)
+	commander._has_struck = true
+	commander._try_skill(0)
+	assert_true(commander.is_using_skill, "Whirlwind starts while the third hit recovers")
+	assert_true(ap.current_animation == clip, "Whirlwind plays the spinning clip")
+	assert_true(ap.current_animation_position < 0.1, "spinning clip starts again from the top (at %.2f of %.2f s)" % [ap.current_animation_position, length])
+	var anim_time: float = commander.stats.skill_animation_time if commander.stats else 0.5
+	assert_true(is_equal_approx(ap.get_playing_speed(), length / anim_time), "spinning clip is fitted to the cast time, not the combo speed")
+	# Most of the cast later the commander is still spinning, not back to idle.
+	ap.advance(anim_time * 0.8)
+	assert_true(ap.is_playing() and ap.current_animation == clip, "spinning clip still plays most of the way through the cast")
 	commander.free()
 	await get_tree().process_frame
 

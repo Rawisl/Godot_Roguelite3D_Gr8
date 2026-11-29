@@ -1,5 +1,5 @@
 [gd_resource type="Resource" script_class="SkillData" format=3 uid="uid://b7dekxxwg5elr"]
-; Hand-written prototype for tuning feel. Not generated from balance/balance.xlsx yet.
+; AUTO-GENERATED from balance/balance.xlsx by tools/balance/generate.py. Edit the table, not this file.
 
 [ext_resource type="Script" path="res://common/skill_data.gd" id="1_skill"]
 [ext_resource type="Texture2D" uid="uid://ctu247tkk1tss" path="res://art/icons/skills/blade_tempest_icon.png" id="2_icon"]

@@ -95,6 +95,8 @@ func _ready() -> void:
 	tc_shared_merge_cooldowns()
 	tc_shared_grant_cooldowns()
 	tc_no_run_state_keeps_local_states()
+	await tc_merge_close_resets_cards()
+	await tc_offer_fewer_cards_resets_hidden()
 
 	print("=======================================================")
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -738,4 +740,46 @@ func tc_no_run_state_keeps_local_states() -> void:
 	env.service.grant(load("res://data/skills/whirlwind.tres"), 1)
 	assert_true(env.service.state.active[1] == &"whirlwind" and env.skill_runner.state.active[1] == &"whirlwind"
 		and env.skill_runner.get_level(1) == 1, "tc_local: a grant still reaches the runner through the signals")
+
+func tc_merge_close_resets_cards() -> void:
+	print("
+[TEST] closing the screen mid-effect resets the merge card")
+	var env := _build()
+	await get_tree().process_frame
+	_grant_merge_ingredients(env)
+	_earn_picks(env, 1)
+	_advance_from_summary(env)
+	await _wait_for_offer(env)
+	var cards := env.world.find_child("Cards", true, false)
+	var card := cards.get_child(0) as RewardCard
+	card.pressed.emit()
+	await get_tree().create_timer(0.8, true, false, true).timeout
+	EventBus.state_changed.emit(&"PREP")
+	var result := card.find_child("MergeResult", true, false) as CanvasItem
+	var ingredient := card.find_child("IngredientA", true, false) as CanvasItem
+	var fx := card.find_child("FxLayer", true, false) as Control
+	assert_true(fx.get_child_count() == 0, "tc_merge_close_reset: no dot left")
+	assert_true(result.modulate == Color.WHITE and ingredient.modulate == Color.WHITE,
+		"tc_merge_close_reset: result and ingredient are plain white")
+	card.mouse_entered.emit()
+	assert_true(not card._merging, "tc_merge_close_reset: the card is no longer merging")
+	_teardown(env)
+
+func tc_offer_fewer_cards_resets_hidden() -> void:
+	print("
+[TEST] an offer with fewer cards resets the hidden cards")
+	var env := _build()
+	await get_tree().process_frame
+	_grant_merge_ingredients(env)
+	_earn_picks(env, 1)
+	_advance_from_summary(env)
+	await _wait_for_offer(env)
+	var cards := env.world.find_child("Cards", true, false)
+	var merge_card := cards.get_child(0) as RewardCard
+	merge_card.pressed.emit()
+	await get_tree().create_timer(0.8, true, false, true).timeout
+	EventBus.reward_offered.emit([], 0)
+	var fx := merge_card.find_child("FxLayer", true, false) as Control
+	assert_true(not merge_card.visible and fx.get_child_count() == 0 and not merge_card._merging,
+		"tc_offer_fewer: the hidden merge card has its effect reset")
 	_teardown(env)

@@ -7,6 +7,7 @@ const HOLD := &"HOLD"
 const HEALING := &"HEALING"
 const CANCELLED := &"CANCELLED"
 const DEPLETED := &"DEPLETED"
+const DESTROYED := &"DESTROYED"
 ## How long a one-off message (cancelled, depleted, hit) stays, in real time.
 const FLASH_TIME := 1.5
 
@@ -71,9 +72,12 @@ func show_heal_state(state: StringName, source_slot: StringName, hold_progress: 
 		DEPLETED:
 			_flash(&"hud.heal.depleted")
 			_alert_drained.call_deferred(source_slot)
+		DESTROYED:
+			# The rubble already tells the player; the drained toast would give the wrong reason.
+			_flash(&"hud.heal.destroyed")
 		CANCELLED:
 			# A hit explains the cancel better than "release E", so it is kept.
-			if not _is_flashing(&"hud.heal.under_attack") and not _is_flashing(&"hud.heal.depleted"):
+			if not _is_flashing(&"hud.heal.under_attack") and not _is_station_lost_flashing():
 				_flash(&"hud.heal.release")
 	_refresh()
 
@@ -114,6 +118,10 @@ func _flash(key: StringName) -> void:
 func _is_flashing(key: StringName) -> bool:
 	return _flash_key == key and TimeManager.real_time < _flash_until
 
+## The source station ran dry or was destroyed a moment ago.
+func _is_station_lost_flashing() -> bool:
+	return _is_flashing(&"hud.heal.depleted") or _is_flashing(&"hud.heal.destroyed")
+
 func _refresh() -> void:
 	if _hold_bar.visible != (_state == HOLD):
 		_hold_bar.visible = _state == HOLD
@@ -147,7 +155,7 @@ func _status_key() -> StringName:
 		&"NO_STATION_IN_RANGE": return &"hud.heal.too_far"
 		&"DEPLETED": return &"hud.heal.depleted"
 		&"DEAD": return &"hud.heal.dead"
-	if _is_flashing(&"hud.heal.under_attack") or _is_flashing(&"hud.heal.depleted"):
+	if _is_flashing(&"hud.heal.under_attack") or _is_station_lost_flashing():
 		return _flash_key
 	if _block_reason == &"NOT_IDLE":
 		return &"hud.heal.busy"
@@ -157,15 +165,9 @@ func _status_key() -> StringName:
 		return _flash_key
 	return &"hud.heal.ready"
 
-## Drained by healing: the station is rubble now. Deferred so the slot already shows the rebuild cost.
+## Drained by healing: the station is rubble now and will not refill.
 func _alert_drained(slot_id: StringName) -> void:
-	var service := get_tree().get_first_node_in_group(&"build_service") as BuildService
-	var slot := service.find_slot(slot_id) if service != null and slot_id != &"" else null
-	var cost := slot.get_rebuild_cost() if slot != null else 0
-	if cost > 0:
-		EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.heal_drained", {"slot": slot_id, "cost": cost})
-	else:
-		EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.heal_drained_plain", {"slot": slot_id})
+	EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.heal_drained", {"slot": slot_id})
 
 ## Once per station per build, when its store first drops under the low share.
 func _on_station_store_changed(slot_id: StringName, new_hp: int, max_hp: int) -> void:

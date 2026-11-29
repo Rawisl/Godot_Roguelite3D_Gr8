@@ -156,6 +156,7 @@ func _run() -> void:
 	await _run_merge_card_checks()
 	await _run_merge_anim_checks()
 	await _run_merge_interrupt_checks()
+	await _run_merge_hover_and_invalid_checks()
 
 
 ## A made-up ACTIVE skill with the icon of one of the real ones.
@@ -440,6 +441,41 @@ func _run_merge_interrupt_checks() -> void:
 				_check("%s: the ingredients are back" % label,
 					(card.get_node("%MergeColumn") as CanvasItem).modulate == Color.WHITE)
 			card.queue_free()
+
+
+## Hover and press must not fight the effect's own transform; an invalid recipe must not break the card.
+func _run_merge_hover_and_invalid_checks() -> void:
+	var card := _merge_card(MERGE_RECIPE)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	card.pressed.emit()
+	await _wait_real(card.anim_time + 0.1)
+	var before := card.scale.x
+	card.mouse_entered.emit()
+	card.button_down.emit()
+	await _wait_real(card.anim_time + 0.1)
+	var held := card.scale.x
+	card.mouse_exited.emit()
+	card.button_up.emit()
+	await _wait_real(card.anim_time + 0.1)
+	_check("merge effect: hover and press leave the card scale alone",
+		is_equal_approx(held, before) and is_equal_approx(card.scale.x, before))
+	card.reset_merge()
+	_check("reset_merge: ends the effect, no dots left",
+		(card.get_node("%FxLayer") as Control).get_child_count() == 0)
+	card.queue_free()
+
+	var broken := MergeRecipe.new()
+	broken.ingredient_a = _fake_skill(&"bad_a", 0)
+	broken.result = _fake_skill(&"bad_r", 2)
+	var bad_card := CARD_SCENE.instantiate() as RewardCard
+	add_child(bad_card)
+	bad_card.size = bad_card.custom_minimum_size
+	bad_card.show_card({"id": &"bad_r", "kind": &"MERGE", "slot_kind": &"ACTIVE", "level": 0,
+			"next_level": 1, "is_new": true, "data": broken.result, "recipe": broken, "hints": []})
+	_check("invalid recipe: the merge card shows no ingredient icons and does not crash",
+		(bad_card.get_node("%IngredientA") as TextureRect).texture == null)
+	bad_card.queue_free()
 
 
 func _check_merge_end_state(card: RewardCard, mat: ShaderMaterial) -> void:

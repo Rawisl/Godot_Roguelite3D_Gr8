@@ -156,7 +156,7 @@ func _run_checks() -> void:
 	_check(not layer.shown_keys().has(&"alert.heal_low"), "the same station warns only once per build")
 	EventBus.heal_state_changed.emit(&"DEPLETED", &"G_1_4", 0.0)
 	await get_tree().process_frame
-	_check(layer.shown_keys().has(&"alert.heal_drained_plain") or layer.shown_keys().has(&"alert.heal_drained"), "a drained station shows its toast")
+	_check(layer.shown_keys().has(&"alert.heal_drained"), "a drained station shows its toast")
 	layer.clear()
 
 	# The Hazard Trial marker.

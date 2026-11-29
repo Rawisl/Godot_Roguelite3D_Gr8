@@ -72,6 +72,7 @@ func _on_reward_offered(cards: Array, _rerolls_left: int) -> void:
 		if i < cards.size():
 			node.show_card(cards[i])
 		else:
+			node.reset_merge()
 			node.visible = false
 
 ## A merge card plays its effect before chosen arrives, so the other cards and Skip are locked from the
@@ -125,6 +126,8 @@ func _close() -> void:
 	visible = false
 	_busy = false
 	_set_enabled(true)
+	for card: RewardCard in _cards.get_children():
+		card.reset_merge()
 	if is_instance_valid(_skip_dialog):
 		_skip_dialog.cancel()
 

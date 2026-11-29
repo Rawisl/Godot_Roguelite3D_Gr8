@@ -9,7 +9,7 @@ uniform float ring_width : hint_range(0.0, 0.5) = 0.08;
 void fragment() {
 	vec2 p = (UV - vec2(0.5)) * 2.0;
 	float r = length(p);
-	float aa = fwidth(r);
+	float aa = max(fwidth(r), 0.0001);
 	float inside = 1.0 - smoothstep(1.0 - aa, 1.0, r);
 	float ring = smoothstep(1.0 - ring_width - aa, 1.0 - ring_width, r);
 	vec4 tex = texture(TEXTURE, UV);
