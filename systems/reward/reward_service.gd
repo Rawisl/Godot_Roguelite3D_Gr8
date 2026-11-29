@@ -1,12 +1,12 @@
 class_name RewardService
 extends Node
-## Holds the run's skill state and builds REWARD_PICK offers from the reward pool.
+## Uses the run's skill state from RunState, or a local one when no RunState is in the tree, and builds
+## REWARD_PICK offers from the reward pool.
 ## The REWARD_PICK screen talks to it through EventBus only: reward_offer_requested asks for the next
 ## offer, reward_pick_requested and reward_skip_requested answer it. The public functions below are for
 ## tests and internal use; the UI does not call them.
-# TODO(kiezroth): when RunState holds the skill state, read picks_used and the slots from it instead of the local RunSkillState
 
-const HEAL_STATION_FLAG := &"heal_station_built"
+const HEAL_STATION_FLAG := RunSkillState.HEAL_STATION_FLAG
 ## Reroll is not in this version, so every offer carries 0 rerolls.
 const REROLLS_LEFT := 0
 const SKIP_KIND := &"SKIP"
@@ -21,6 +21,7 @@ var _offer_open := false
 
 func _ready() -> void:
 	add_to_group(&"reward_service")
+	_use_run_state_skills()
 	if pool == null:
 		push_warning("RewardService has no reward pool")
 	EventBus.run_started.connect(_on_run_started)
@@ -193,7 +194,20 @@ func _on_tower_built(_slot_id: StringName, type: StringName) -> void:
 	if heal_station_data != null and type == heal_station_data.id:
 		state.set_flag(HEAL_STATION_FLAG)
 
+## Switches to the skill state of the RunState in the tree. RunState may be ready after this node,
+## so run_started calls it again. Without a RunState the local state stays.
+func _use_run_state_skills() -> void:
+	if not is_inside_tree():
+		return
+	var run_state := get_tree().get_first_node_in_group(&"run_state")
+	if run_state == null:
+		return
+	var shared := run_state.get(&"skill_state") as RunSkillState
+	if shared != null:
+		state = shared
+
 func _on_run_started() -> void:
+	_use_run_state_skills()
 	state.reset()
 	_offer = []
 	_offer_open = false

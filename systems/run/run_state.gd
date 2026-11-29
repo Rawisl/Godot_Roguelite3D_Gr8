@@ -58,11 +58,24 @@ var xp: float = 0.0
 var commander_level_cap: int = 0
 var commander_level: int = 0
 var pending_picks: int = 0
-var active_slots: Array = []
-var passive_slots: Array = []
-var stat_stacks: Dictionary = {}
+## The one skill state of the run. RewardService and SkillRunner use this instance when a RunState
+## is in the tree; the fields below read and write through it.
+var skill_state := RunSkillState.new()
+var active_slots: Array[StringName]:
+	get: return skill_state.active
+var passive_slots: Array[StringName]:
+	get: return skill_state.passive
+## Levels of the slotted skills and stacks of the stat cards, by id.
+var stat_stacks: Dictionary[StringName, int]:
+	get: return skill_state.levels
+	set(value): skill_state.levels.assign(value)
+## Picks used this run, skips included.
+var reward_picks_used: int:
+	get: return skill_state.picks_used
+var heal_station_built: bool:
+	get: return skill_state.has_flag(RunSkillState.HEAL_STATION_FLAG)
+	set(value): skill_state.set_flag(RunSkillState.HEAL_STATION_FLAG, value)
 var rerolls_left: int = 1
-var heal_station_built: bool = false
 
 # --- Towers & Slots ---
 var is_starter: Dictionary = {}
@@ -196,11 +209,8 @@ func init_from_config(config: RunConfig) -> void:
 	xp = 0.0
 	commander_level = 0
 	pending_picks = 0
-	active_slots = []
-	passive_slots = []
-	stat_stacks = {}
+	skill_state.reset()
 	rerolls_left = config.rerolls_per_run
-	heal_station_built = false
 	mithril = 0
 	owned_weapons = [BASE_WEAPON]
 	equipped_weapon = BASE_WEAPON
