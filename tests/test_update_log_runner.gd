@@ -93,6 +93,8 @@ func _check_dialog() -> void:
 	_check("a sub line starts with +", rows.contains("+ " + tr(&"update_log.v0_8.new.1.sub1")))
 	dialog.cancel()
 	_check("Esc returns to the same paper", dialog.get_node("%Panel").visible and paper.has_focus() and not paper.unread)
+	await get_tree().create_timer(0.18).timeout
+	_check("restoring focus without a pointer hover leaves the paper at normal size", paper.scale.is_equal_approx(Vector2.ONE) and paper.z_index == 0)
 	var second = dialog.get_node("%Sections").get_child(1).get_node("SectionTitle")
 	second.pressed.emit()
 	_check("switching papers replaces the content", dialog.get_node("%DetailTitle").text == second.text and not _rows_text(dialog).contains(tr(subs[0])))

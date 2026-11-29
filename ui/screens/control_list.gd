@@ -1,4 +1,4 @@
-extends ScrollContainer
+extends "res://ui/screens/drag_scroll.gd"
 
 # Actions use the project's actual input map. F5 is handled directly by CameraRig.
 const GROUPS := {

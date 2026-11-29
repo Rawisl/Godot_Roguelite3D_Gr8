@@ -1,18 +1,14 @@
 extends Control
 ## Two pinned notices flank the readable changelog on the castle noticeboard.
 
-const OAK := preload("res://ui/icons/wood/settings_oak.png")
+const OAK := preload("res://ui/icons/wood/noticeboard_grain.png")
 const TYPE := preload("res://ui/theme/fonts/castle_serif.tres")
 const INK := Color("#4d3428")
 
 func _draw() -> void:
 	var board := Rect2(Vector2(66, 92), size - Vector2(132, 162))
-	draw_texture_rect(OAK, board, false, Color("#b89b7e"))
+	draw_texture_rect(OAK, board, true)
 	draw_rect(board, Color("#513724"), false, 6)
-	for i in range(1, 7):
-		var y := board.position.y + board.size.y * i / 7
-		draw_line(Vector2(board.position.x, y), Vector2(board.end.x, y), Color("#4c3426"), 3)
-		draw_line(Vector2(board.position.x, y + 2), Vector2(board.end.x, y + 2), Color("#a88765"), 1)
 	_draw_notice(Vector2(158, size.y * 0.43), -0.074, true)
 	_draw_notice(Vector2(size.x - 158, size.y * 0.54), 0.062, false)
 	draw_set_transform_matrix(Transform2D.IDENTITY)

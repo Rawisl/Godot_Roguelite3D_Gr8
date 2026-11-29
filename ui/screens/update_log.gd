@@ -13,7 +13,7 @@ const SLIDE_TIME := 0.24
 ## How far a page starts from its resting place when it slides in, in px.
 const SLIDE_OFFSET := 115.0
 const BOLD_FONT := preload("res://ui/theme/fonts/BeVietnamPro-Bold.ttf")
-const SECTION_FONT := preload("res://ui/theme/fonts/castle_serif.tres")
+const SECTION_FONT := preload("res://ui/theme/fonts/notice_heading.tres")
 const BODY_FONT := preload("res://ui/theme/fonts/BeVietnamPro-Regular.ttf")
 const SECTION_TITLE_SIZE := 36
 const LINE_SIZE := 25
@@ -179,26 +179,33 @@ func _build_sections(entry: UpdateLogEntry) -> void:
 	for child in _sections.get_children():
 		_sections.remove_child(child)
 		child.queue_free()
-	for section in entry.sections():
+	for section in entry.sections(true):
 		var color := _section_color(section.id)
 		var key := "%s/%s" % [entry.version, section.id]
-		var block := VBoxContainer.new()
+		var block := Control.new()
+		block.custom_minimum_size = Vector2(290, 190)
+		block.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		block.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		block.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		block.add_theme_constant_override(&"separation", 0)
 		var title := PAPER.new()
 		title.name = "SectionTitle"
 		title.text = tr(section.title_key)
-		title.custom_minimum_size = Vector2(0, 94)
+		title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		title.disabled = section.items.is_empty()
+		title.description = tr(&"update_log.paper.empty" if title.disabled else StringName("update_log.paper." + String(section.id)))
+		title.tooltip_text = title.description
+		title.ink = color
+		var slot := _sections.get_child_count()
+		title.tilt = deg_to_rad([-3.2, 2.0, 1.7, -2.7][slot])
+		title.stamp = ["N", "Q", "B", "G"][slot]
+		title.flat = true
 		title.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		title.unread = not SaveManager.has_read_update_section(key)
+		title.unread = not title.disabled and not SaveManager.has_read_update_section(key)
 		title.add_theme_font_override(&"font", SECTION_FONT)
 		title.add_theme_font_size_override(&"font_size", 31)
-		for state in [&"normal", &"hover", &"pressed", &"hover_pressed"]:
-			title.add_theme_stylebox_override(state, band_style)
-		for state in [&"font_color", &"font_hover_color", &"font_focus_color", &"font_pressed_color", &"font_hover_pressed_color"]:
-			title.add_theme_color_override(state, color)
-		title.add_theme_constant_override(&"outline_size", 0)
+		var clear := StyleBoxEmpty.new()
+		for state in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled", &"focus"]:
+			title.add_theme_stylebox_override(state, clear)
 		block.add_child(title)
 		title.pressed.connect(_open_section.bind(title, section, key))
 		_sections.add_child(block)
@@ -214,6 +221,8 @@ func _open_section(paper: Button, section: Dictionary, key: String) -> void:
 		line.queue_free()
 	var color := _section_color(section.id)
 	%DetailTitle.text = paper.text
+	%DetailTitle.add_theme_font_override(&"font", SECTION_FONT)
+	%DetailTitle.add_theme_color_override(&"font_color", color)
 	for item: UpdateLogItem in section.items:
 		%DetailLines.add_child(_line(_main_line_text(item, color), LINE_SIZE, 0, Color.TRANSPARENT))
 		for sub in item.sub_keys:
@@ -223,6 +232,7 @@ func _open_section(paper: Button, section: Dictionary, key: String) -> void:
 	%More.visible = not _sub_lines.is_empty()
 	%More.set_pressed_no_signal(false)
 	_show_sub_lines(false)
+	%Foot.hide()
 	%Panel.hide()
 	%Detail.show()
 	%DetailScroll.scroll_vertical = 0
@@ -241,6 +251,7 @@ func _show_sub_lines(expanded: bool) -> void:
 
 func _return_to_papers() -> void:
 	%Detail.hide()
+	%Foot.show()
 	%Panel.show()
 	if is_instance_valid(_opened_paper):
 		_opened_paper.grab_focus()

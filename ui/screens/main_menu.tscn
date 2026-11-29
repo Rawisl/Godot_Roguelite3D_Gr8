@@ -221,7 +221,7 @@ layout_mode = 2
 size_flags_horizontal = 0
 custom_minimum_size = Vector2(189, 0)
 mouse_default_cursor_shape = 2
-focus_neighbor_right = NodePath("../UpdateLog")
+focus_neighbor_right = NodePath("../../../UpdateLog")
 focus_neighbor_top = NodePath("../../../Menu/Quit")
 theme_override_colors/font_color = Color(0.95, 0.90, 0.80, 1)
 theme_override_colors/font_hover_color = Color(1, 0.83, 0.58, 1)
@@ -233,17 +233,6 @@ theme_override_styles/hover = SubResource("AccountPanel")
 theme_override_styles/pressed = SubResource("AccountPanel")
 theme_override_styles/focus = SubResource("AccountFocus")
 text = "Tài khoản"
-
-[node name="UpdateLog" type="Button" parent="Interface/Layout/AccountCorner/Actions"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(48, 48)
-size_flags_vertical = 4
-mouse_default_cursor_shape = 2
-theme_override_styles/normal = SubResource("NoticeTile")
-theme_override_styles/hover = SubResource("NoticeTile")
-theme_override_styles/pressed = SubResource("NoticeTile")
-theme_override_styles/focus = SubResource("AccountFocus")
-script = ExtResource("notice_button")
 
 [node name="Version" type="Label" parent="Interface/Layout/AccountCorner"]
 unique_name_in_owner = true
@@ -321,3 +310,19 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.91764706, 0.8352941, 1)
 theme_override_font_sizes/font_size = 20
+
+[node name="UpdateLog" type="Button" parent="Interface/Layout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 48)
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -90.0
+offset_right = -42.0
+offset_top = 32.0
+offset_bottom = 80.0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("NoticeTile")
+theme_override_styles/hover = SubResource("NoticeTile")
+theme_override_styles/pressed = SubResource("NoticeTile")
+theme_override_styles/focus = SubResource("AccountFocus")
+script = ExtResource("notice_button")
