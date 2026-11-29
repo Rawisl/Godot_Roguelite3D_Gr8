@@ -16,12 +16,20 @@ const GROUPS := {
 	"controls.group.other": [["controls.pause", "pause"], ["controls.toggle_hud", "toggle_hud"]]
 }
 
+## Extra space above each group heading after the first, on top of the list separation.
+const HEADING_GAP := 18.0
+
 func _ready() -> void:
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 6)
 	add_child(list)
+	var buttons: Array[Button] = []
 	for group: String in GROUPS:
+		if list.get_child_count() > 0:
+			var gap := Control.new()
+			gap.custom_minimum_size.y = HEADING_GAP
+			list.add_child(gap)
 		var heading := Label.new()
 		heading.text = tr(group)
 		heading.theme_type_variation = &"WoodTitle"
@@ -43,6 +51,14 @@ func _ready() -> void:
 			button.custom_minimum_size.x = 260
 			button.tooltip_text = tr(&"controls.rebind_wip")
 			row.add_child(button)
+			buttons.append(button)
+	# Every key plank takes the width of the widest one, so a long binding like W / A / S / D
+	# does not stick out of the column.
+	var widest := 0.0
+	for button in buttons:
+		widest = maxf(widest, button.get_combined_minimum_size().x)
+	for button in buttons:
+		button.custom_minimum_size.x = widest
 
 func _binding(action: String) -> String:
 	if action == "F5":
