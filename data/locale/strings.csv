@@ -27,6 +27,7 @@ settings.tab.audio,Âm thanh
 settings.tab.graphics,Đồ họa
 settings.tab.accessibility,Trợ năng
 menu.title,Chiến Tuyến Vô Tận
+menu.build_version,Bản phát triển (v{version})
 menu.prestige,Danh vọng: {value}
 menu.record,Kỷ lục: đợt {wave}
 menu.record_none,Kỷ lục: chưa có

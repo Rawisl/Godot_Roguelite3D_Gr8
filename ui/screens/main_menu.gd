@@ -52,9 +52,6 @@ func _ready() -> void:
 	for i in range(_rows.size()):
 		_rows[i].bind_to_plane(%TextPlane, %TextCamera, 0.37 - 0.18 * i)
 		_rows[i].emphasis_changed.connect(_space_menu_rows)
-	var version := str(ProjectSettings.get_setting("application/config/version", "")).strip_edges()
-	if not version.is_empty():
-		(%Version as Label).text = "v" + version.trim_prefix("v")
 	_play.pressed.connect(_start_run)
 	_meta_shop.pressed.connect(GameState.change_state.bind(GameState.AppState.META_SHOP))
 	_settings.pressed.connect(GameState.change_state.bind(GameState.AppState.SETTINGS))
@@ -164,8 +161,13 @@ func _open_credits() -> void:
 func _apply_update_entries(list: Array[UpdateLogEntry]) -> void:
 	_update_entries = list
 	_update_log.visible = not list.is_empty()
+	var version := str(ProjectSettings.get_setting("application/config/version", "")).strip_edges()
 	if not list.is_empty():
 		_update_log.tooltip_text = UiFormat.tr_fmt(&"update_log.button", {"version": list[0].version})
+		if version.is_empty():
+			version = list[0].version
+	if not version.is_empty():
+		(%Version as Label).text = UiFormat.tr_fmt(&"menu.build_version", {"version": version.trim_prefix("v")})
 
 	_refresh_unread()
 
