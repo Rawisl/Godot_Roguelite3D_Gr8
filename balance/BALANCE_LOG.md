@@ -136,3 +136,40 @@ không dùng skill nào.
 Qua wave 5: 0/3 trước, 1/3 sau. Không còn seed nào chỉ huy chết ở wave 5. Ở hai seed còn thua, bot rút về Commander mode khi
 dưới nửa máu và không quay lại tới PREP sau, nên Bulwark đập Fortress một mình; bot cũng không Dodge, nên telegraph mới
 không giúp gì cho bot. Cần playtest có người chơi để xem Bulwark wave 5 và Skeletal Centipede wave 10 đã vừa sức chưa.
+
+## 2026-11-29: lần 3, chỉ huy và skill (Kiệt)
+
+### Mục tiêu
+- Skill chủ động đáng dùng hơn chém thường: một lần dùng skill trúng mỗi mục tiêu bằng khoảng 1.5 đến 2.5 nhát kiếm.
+- Thẻ bị động và thẻ stat có tác dụng thấy được (Lifesteal cũ hồi 0.5 HP mỗi lần giết).
+- Sát thương chỉ huy tăng theo cấp đủ để theo kịp máu quân (máu quân ở wave 30 nhân 5.84 sau lần 2).
+
+### Thay đổi
+| Tham số | Sheet | Cũ | Mới |
+| --- | --- | --- | --- |
+| `damage_growth_per_level` | `character` | 0.02 | 0.03 |
+| Whirlwind `damage` cấp 1/2/3 | `skills` | 15 / 20 / 25 | 30 / 38 / 46 |
+| Sword Wave `damage` cấp 1/2/3 | `skills` | 18 / 21 / 24 | 35 / 42 / 50 |
+| Firebomb `dps` cấp 1/2/3 | `skills` | 6 / 8 / 10 | 12 / 15 / 18 |
+| Armored `armor_pct` cấp 1/2/3 | `skills` | 0.05 / 0.10 / 0.15 | 0.08 / 0.15 / 0.22 |
+| Lifesteal `lifesteal_pct` cấp 1/2/3 | `skills` | 0.005 / 0.01 / 0.015 | 0.015 / 0.025 / 0.035 |
+| Vitality `commander_max_hp` cấp 1/2/3 | `skills` | 10 / 20 / 30 | 15 / 30 / 50 |
+| Mastery `skill_damage` cấp 1/2/3 | `skills` | 0.05 / 0.10 / 0.15 | 0.12 / 0.24 / 0.36 |
+
+Chém thường gây 20 mỗi nhát, nhát 3 gấp 1.5. Whirlwind cấp 1 giờ bằng khoảng 1.5 nhát lên mọi quân trong 3 m, Sword Wave
+khoảng 1.75 nhát trên một đường. Cooldown giữ nguyên. Ở cấp 30, sát thương gốc nhân 1.9 (cũ 1.6).
+
+Blade Tempest vẫn là bản viết tay trong `data/skills/blade_tempest.tres`, chưa có trong bảng nên chưa đổi.
+`prep_heal_pct` giữ 0.35.
+
+### Số liệu
+Bot Frontline, gold thật, seed 11/22/33, tối đa 12 wave ở x3, trên nền lần 2:
+
+| Seed | Lần 2 | Lần 3 |
+| --- | --- | --- |
+| 11 | Fortress sập ở wave 5 | Chỉ huy chết ở wave 5 (5 lần rút về Commander mode) |
+| 22 | Chỉ huy chết ở wave 10 | Xong 12 wave, chỉ huy cấp 12, máu thấp nhất 138/220 |
+| 33 | Fortress sập ở wave 5 | Chỉ huy chết ở wave 5 (4 lần rút về Commander mode) |
+
+Seed qua được wave 5 giờ đi hết 12 wave mà không rút lần nào. Wave 5 vẫn chặn hai seed còn lại; phần thiếu là tower và gold
+đầu game, để cho lần cân bằng tower và gold.
