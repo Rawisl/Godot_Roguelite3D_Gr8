@@ -43,6 +43,8 @@ enum WaitPhase { NOT_MOVED, WALKING_IN, STANDING }
 
 @export var data: EnemyData
 @export var explosion_fallback_height: float = 1.2
+## Lowest height above the unit's feet the blast may start at, so a unit already lying down still bursts in the air.
+@export var explosion_min_height: float = 0.8
  
 var current_target: Node3D = null
 var current_target_position: Vector3 = Vector3.ZERO
@@ -489,12 +491,15 @@ func _notification(what: int) -> void:
 
 
 ## Captures the bomb's world position under Model before detonation side effects or fallback height.
+## Keeps the bomb's XZ but never lets the origin sit below explosion_min_height above the unit.
 func _get_explosion_position() -> Vector3:
 	var model := get_node_or_null(^"Model")
 	if model != null:
 		var bomb := model.find_child("Bomb", true, false) as Node3D
 		if bomb != null:
-			return bomb.global_position
+			var pos := bomb.global_position
+			pos.y = maxf(pos.y, global_position.y + explosion_min_height)
+			return pos
 	return global_position + Vector3.UP * explosion_fallback_height
 
 

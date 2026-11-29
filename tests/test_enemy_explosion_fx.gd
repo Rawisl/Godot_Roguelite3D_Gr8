@@ -182,6 +182,7 @@ func test_actual_captain_hook() -> void:
 	captain.blast_done.connect(func() -> void: blast_done_count[0] += 1)
 
 	var expected_center := captain.global_position
+	var expected_min_height := captain.explosion_min_height
 	var expected_radius := captain.data.explode_radius
 	var windup := captain.data.explode_windup
 	captain.take_damage(DamageInfo.new(captain.health.max_hp, Enums.DamageType.SLASH))
@@ -198,8 +199,12 @@ func test_actual_captain_hook() -> void:
 	assert_true(events.size() == 1, "captain emits exactly one enemy_exploded after windup")
 	if events.size() == 1:
 		var ev := events[0]
-		assert_true((ev.pos as Vector3).distance_to(ev.sampled_bomb) < 0.01,
-			"captain explosion origin matches Bomb.global_position sampled at detonation")
+		var cpos: Vector3 = ev.pos
+		var cbomb: Vector3 = ev.sampled_bomb
+		assert_true(Vector2(cpos.x, cpos.z).distance_to(Vector2(cbomb.x, cbomb.z)) < 0.01,
+			"captain explosion origin keeps the Bomb XZ sampled at detonation")
+		assert_true(cpos.y >= expected_center.y + expected_min_height - 0.001,
+			"captain explosion origin is at least explosion_min_height above the unit")
 		assert_true(is_equal_approx(float(ev.radius), expected_radius), "captain explosion radius matches EnemyData")
 		assert_true((ev.center as Vector3).is_equal_approx(expected_center),
 			"captain damage_center matches unit global_position")
