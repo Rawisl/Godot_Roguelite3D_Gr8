@@ -159,7 +159,11 @@ không giúp gì cho bot. Cần playtest có người chơi để xem Bulwark wa
 Chém thường gây 20 mỗi nhát, nhát 3 gấp 1.5. Whirlwind cấp 1 giờ bằng khoảng 1.5 nhát lên mọi quân trong 3 m, Sword Wave
 khoảng 1.75 nhát trên một đường. Cooldown giữ nguyên. Ở cấp 30, sát thương gốc nhân 1.9 (cũ 1.6).
 
-Blade Tempest vẫn là bản viết tay trong `data/skills/blade_tempest.tres`, chưa có trong bảng nên chưa đổi.
+Blade Tempest (sinh từ sheet `skills` như các skill khác) giữ nguyên `whirl_damage` 25 và `wave_damage` 24, có chủ ý.
+Đây là skill gộp, kênh 3 s và đánh nhiều lần mỗi lượt: vòng xoay trúng mỗi quân 3 / 5 / 6 lần theo cấp (75 / 125 / 150),
+còn sóng bắn lần lượt theo 5 hướng, mỗi hướng khoảng 3 / 4 / 5 sóng ở cấp 1/2/3. Một quân trong vòng xoay đã nhận nhiều
+hơn Whirlwind mới (30 / 38 / 46 một lần) khoảng 2.5 đến 3.3 lần, chưa tính sóng, nên vẫn là skill mạnh nhất mà không cần tăng
+theo lần này. Nếu playtest thấy Blade Tempest yếu so với hai skill gốc thì chỉnh `whirl_damage` trước.
 `prep_heal_pct` giữ 0.35.
 
 ### Số liệu
