@@ -25,6 +25,7 @@ extends Node
 ## and each wave announced on EventBus.skill_wave_fired is a Sword Wave leaving the ring edge.
 ## Nothing is added to the commander scene.
 
+const PARTICLE_MATERIAL := preload("res://art/materials/skill_fx_particle.tres")
 const SKILL_DIR := "res://data/skills/%s.tres"
 ## Points along the crescent where Sword Wave sparks start.
 const WAVE_SPARK_POINTS := 12
@@ -163,10 +164,7 @@ func _ready() -> void:
 	_particle_mesh.height = 0.12
 	_particle_mesh.radial_segments = 6
 	_particle_mesh.rings = 3
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.vertex_color_use_as_albedo = true
+	var mat := PARTICLE_MATERIAL.duplicate() as StandardMaterial3D
 	_particle_mesh.material = mat
 	# A long thin sphere, turned along the flight so each spark leaves a streak.
 	_spark_mesh = SphereMesh.new()

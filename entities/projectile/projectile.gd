@@ -4,6 +4,8 @@ extends Area3D
 ## Ranged projectile supporting linear and parabolic trajectories.
 ## Emits DamageInfo on impact; respects Dodge i-frames on the Commander.
  
+const FALLBACK_MATERIAL := preload("res://art/materials/projectile_fallback.tres")
+
 ## Pooled projectiles: ProjectilePool owns them, call release() instead of queue_free().
 ## Emitted by release(); the pool listens and takes the projectile back.
 signal released(projectile: Projectile)
@@ -49,9 +51,7 @@ func _ensure_visual_fallback() -> void:
 		var box := BoxMesh.new()
 		box.size = Vector3(0.08, 0.08, 0.4)
 		mesh_inst.mesh = box
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(0.9, 0.3, 0.2)
-		mesh_inst.material_override = mat
+		mesh_inst.material_override = FALLBACK_MATERIAL
 		model.add_child(mesh_inst)
  
 var intended_target: Node3D = null
