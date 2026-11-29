@@ -354,6 +354,11 @@ Màu loại thẻ (khung, dải nhãn; chủ động và bị động trùng mà
 | boss_spit_pool_core | `#1F8C14` (alpha 0,85) | Thân bãi độc trên sàn (`boss_spit_pool.tres`) |
 | boss_spit_pool_rim | `#8CFF2E` (alpha 0,95) | Mép sáng quanh mỗi vũng độc |
 | boss_spit_pool_bubble | `#E4FF8A` | Bọt sủi trong bãi độc |
+| boss_core_neon | `#A040FF` | Lõi pha lê gắn trước xương ức khi giáp vỡ, nhịp sáng chậm (`neon_color` trong `boss_centipede_core.tres`) |
+| boss_core_hot | `#EBD6FF` | Viền và mặt cạnh sáng của lõi khi bật sáng (`hot_color`) |
+| boss_core_dull | `#3A2448` | Lõi tối xỉn khi giáp còn nguyên, có ánh tím rất nhẹ (`dull_color`, độ đậm ở `dull_inner`) |
+| boss_core_enraged | `#FF2D2D` | Lõi khi boss nổi giận, sáng hơn (`enraged_color`) |
+| boss_core_enraged_hot | `#FFC9B8` | Viền sáng của lõi khi nổi giận (`enraged_hot_color`) |
 
 ## Fox Commander (VFX)
 

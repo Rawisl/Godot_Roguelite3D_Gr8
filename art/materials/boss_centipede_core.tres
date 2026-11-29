@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cqe0l10ar8if8"]
+
+[ext_resource type="Shader" uid="uid://duumrkcc3tcwn" path="res://art/shaders/boss_centipede_core.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/dull_color = Color(0.227451, 0.141176, 0.282353, 1)
+shader_parameter/neon_color = Color(0.627451, 0.25098, 1, 1)
+shader_parameter/hot_color = Color(0.921569, 0.839216, 1, 1)
+shader_parameter/enraged_color = Color(1, 0.176471, 0.176471, 1)
+shader_parameter/enraged_hot_color = Color(1, 0.788235, 0.721569, 1)
+shader_parameter/dull_inner = 0.12
+shader_parameter/rim_power = 3.0
+shader_parameter/rim_strength = 1.0
+shader_parameter/roughness = 0.25
+shader_parameter/glow = 0.0
+shader_parameter/glow_energy = 2.5
+shader_parameter/enraged = 0.0
