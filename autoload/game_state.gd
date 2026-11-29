@@ -55,6 +55,12 @@ var sync_detail: String = ""
 
 # The request owns the loaded resource until Play claims it, even across menu changes.
 var _run_load_requested := false
+## On by default on the Web build only: there WebGL compiles each shader the first time it draws,
+## so the menu draws the run's shaders once, behind the spinner, instead of the run's first frame.
+var warm_shaders_at_menu: bool = OS.has_feature("web")
+## What the menu draws; tests point it at a smaller list.
+var shader_warmup_list: ShaderWarmupList = preload("res://art/warmup/web_shader_warmup.tres")
+var _shaders_warmed := false
 
 func warm_run_scene() -> void:
 	if not _run_load_requested:
@@ -70,6 +76,20 @@ func take_warmed_run() -> PackedScene:
 		return null
 	_run_load_requested = false
 	return ResourceLoader.load_threaded_get(SCENES[AppState.RUN]) as PackedScene
+
+## Draws shader_warmup_list once per launch when warm_shaders_at_menu is on. The page freezes
+## while it draws, so the spinner shows first and gets one frame to appear.
+func warm_shaders() -> void:
+	if not warm_shaders_at_menu or _shaders_warmed:
+		return
+	_shaders_warmed = true
+	ScreenManager.show_loading()
+	await get_tree().process_frame
+	var warmup := ShaderWarmup.new()
+	warmup.list = shader_warmup_list
+	add_child(warmup)
+	await warmup.finished
+	ScreenManager.hide_loading()
 
 var _pause_layer: CanvasLayer
 var _pause_menu: Control

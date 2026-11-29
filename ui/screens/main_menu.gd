@@ -39,6 +39,7 @@ var _update_entries: Array[UpdateLogEntry] = []
 
 func _ready() -> void:
 	GameState.warm_run_scene()
+	GameState.warm_shaders()
 	var environment := (_room.get_node("WorldEnvironment") as WorldEnvironment).environment
 	environment.ambient_light_color = room_ambient
 	environment.ambient_light_energy = 0.26
