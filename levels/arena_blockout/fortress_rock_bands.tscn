@@ -1,0 +1,293 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://contents/assets/environment/stone/Fbx/Stone_big_002.fbx" id="big2"]
+[ext_resource type="PackedScene" path="res://contents/assets/environment/stone/Fbx/Stone_big_003.fbx" id="big3"]
+[ext_resource type="PackedScene" path="res://contents/assets/environment/stone/Fbx/Stone_big_004.fbx" id="big4"]
+[ext_resource type="PackedScene" path="res://contents/assets/environment/stone/Fbx/Stone_big_007.fbx" id="big7"]
+[ext_resource type="PackedScene" path="res://contents/assets/environment/stone/Fbx/Stone_big_008.fbx" id="big8"]
+[ext_resource type="PackedScene" path="res://contents/assets/environment/stone/Fbx/Stone_big_009.fbx" id="big9"]
+[ext_resource type="PackedScene" path="res://contents/assets/environment/stone/Fbx/Stone_big_010.fbx" id="big10"]
+[ext_resource type="PackedScene" path="res://contents/assets/environment/stone/Fbx/Stone_mid_001.fbx" id="mid1"]
+[ext_resource type="PackedScene" path="res://contents/assets/environment/stone/Fbx/Stone_mid_003.fbx" id="mid3"]
+[ext_resource type="PackedScene" path="res://contents/assets/environment/stone/Fbx/Stone_mid_005.fbx" id="mid5"]
+[ext_resource type="PackedScene" path="res://contents/assets/environment/stone/Fbx/Stone_mid_008.fbx" id="mid8"]
+[ext_resource type="Material" path="res://contents/assets/environment/stone/Textures/stone_material_static.tres" id="stone"]
+
+[node name="FortressRockBands" type="Node3D"]
+
+[node name="NorthBand" type="Node3D" parent="."]
+position = Vector3(-20.4, 0, -17.65)
+
+[node name="Ledge01" parent="NorthBand" instance=ExtResource("big4")]
+position = Vector3(0.05, -0.24, -2.3)
+rotation = Vector3(0, 0.54, 0.05)
+scale = Vector3(1, 0.48, 1.22)
+
+[node name="Stone_big_004" parent="NorthBand/Ledge01" index="0"]
+material_override = ExtResource("stone")
+
+[node name="Ledge02" parent="NorthBand" instance=ExtResource("big10")]
+position = Vector3(0.2, -0.33, -5.1)
+rotation = Vector3(0.068, -0.39, -0.15)
+scale = Vector3(1.24, 0.87, 1.44)
+
+[node name="Stone_big_010" parent="NorthBand/Ledge02" index="0"]
+material_override = ExtResource("stone")
+
+[node name="Ledge03" parent="NorthBand" instance=ExtResource("big3")]
+position = Vector3(-0.4, -0.34, -8.35)
+rotation = Vector3(-0.1, 0.83, 0.08)
+scale = Vector3(1.32, 1.16, 1.8)
+
+[node name="Stone_big_003" parent="NorthBand/Ledge03" index="0"]
+material_override = ExtResource("stone")
+
+[node name="Ledge04" parent="NorthBand" instance=ExtResource("big8")]
+position = Vector3(0.28, -0.28, -11.85)
+rotation = Vector3(0.079, -0.55, -0.11)
+scale = Vector3(1.28, 1.02, 1.41)
+
+[node name="Stone_big_008" parent="NorthBand/Ledge04" index="0"]
+material_override = ExtResource("stone")
+
+[node name="Ledge05" parent="NorthBand" instance=ExtResource("big9")]
+position = Vector3(-0.29, -0.33, -15.05)
+rotation = Vector3(-0.017, 0.23, 0.15)
+scale = Vector3(1.26, 1.19, 1.42)
+
+[node name="Stone_big_009" parent="NorthBand/Ledge05" index="0"]
+material_override = ExtResource("stone")
+
+[node name="Ledge06" parent="NorthBand" instance=ExtResource("big2")]
+position = Vector3(0.26, -0.29, -18.15)
+rotation = Vector3(-0.054, -0.33, -0.06)
+scale = Vector3(1.5, 1.06, 1.5)
+
+[node name="Stone_big_002" parent="NorthBand/Ledge06" index="0"]
+material_override = ExtResource("stone")
+
+[node name="Ledge07" parent="NorthBand" instance=ExtResource("big4")]
+position = Vector3(-0.43, -0.32, -22.05)
+rotation = Vector3(0.097, 0.94, 0.13)
+scale = Vector3(1.49, 1.11, 1.5)
+
+[node name="Stone_big_004" parent="NorthBand/Ledge07" index="0"]
+material_override = ExtResource("stone")
+
+[node name="Ledge08" parent="NorthBand" instance=ExtResource("big10")]
+position = Vector3(0.15, -0.32, -25.25)
+rotation = Vector3(-0.089, 0.31, 0.02)
+scale = Vector3(1.35, 1.02, 1.65)
+
+[node name="Stone_big_010" parent="NorthBand/Ledge08" index="0"]
+material_override = ExtResource("stone")
+
+[node name="Foot01" parent="NorthBand" instance=ExtResource("mid8")]
+position = Vector3(1.2, -0.12, -1.6)
+rotation = Vector3(0, 0.95, 0.05)
+scale = Vector3(0.93, 0.72, 1.12)
+
+[node name="Stone_mid_008" parent="NorthBand/Foot01" index="0"]
+material_override = ExtResource("stone")
+
+[node name="Foot02" parent="NorthBand" instance=ExtResource("big7")]
+position = Vector3(-1.05, -0.44, -6.7)
+rotation = Vector3(0.068, -0.13, -0.33)
+scale = Vector3(1.01, 0.63, 1.03)
+
+[node name="Stone_big_007" parent="NorthBand/Foot02" index="0"]
+material_override = ExtResource("stone")
+
+[node name="Foot03" parent="NorthBand" instance=ExtResource("big2")]
+position = Vector3(1.5, -0.43, -9.75)
+rotation = Vector3(-0.1, 1, 0.36)
+scale = Vector3(0.87, 0.39, 1.13)
+
+[node name="Stone_big_002" parent="NorthBand/Foot03" index="0"]
+material_override = ExtResource("stone")
+
+[node name="Foot04" parent="NorthBand" instance=ExtResource("mid3")]
+position = Vector3(2.25, -0.11, -11.1)
+rotation = Vector3(0.079, 0.37, -0.02)
+scale = Vector3(0.92, 0.72, 1.06)
+
+[node name="Stone_mid_003" parent="NorthBand/Foot04" index="0"]
+material_override = ExtResource("stone")
+
+[node name="Foot05" parent="NorthBand" instance=ExtResource("big4")]
+position = Vector3(-1.25, -0.44, -13.9)
+rotation = Vector3(-0.017, 0.52, -0.15)
+scale = Vector3(0.92, 0.52, 1.14)
+
+[node name="Stone_big_004" parent="NorthBand/Foot05" index="0"]
+material_override = ExtResource("stone")
+
+[node name="Foot06" parent="NorthBand" instance=ExtResource("mid5")]
+position = Vector3(1.65, -0.1, -16.7)
+rotation = Vector3(-0.054, -0.5, 0.04)
+scale = Vector3(1.09, 0.84, 1.13)
+
+[node name="Stone_mid_005" parent="NorthBand/Foot06" index="0"]
+material_override = ExtResource("stone")
+
+[node name="Foot07" parent="NorthBand" instance=ExtResource("big8")]
+position = Vector3(1.36, -0.48, -20.15)
+rotation = Vector3(0.097, 0.91, 0.2)
+scale = Vector3(0.88, 0.53, 0.93)
+
+[node name="Stone_big_008" parent="NorthBand/Foot07" index="0"]
+material_override = ExtResource("stone")
+
+[node name="SouthBand" type="Node3D" parent="."]
+position = Vector3(-20.4, 0, 17.65)
+
+[node name="Ledge01" parent="SouthBand" instance=ExtResource("big3")]
+position = Vector3(0.04, -0.33, 2.35)
+rotation = Vector3(0, -0.3, -0.13)
+scale = Vector3(1, 0.54, 1.22)
+
+[node name="Stone_big_003" parent="SouthBand/Ledge01" index="0"]
+material_override = ExtResource("stone")
+
+[node name="Ledge02" parent="SouthBand" instance=ExtResource("big8")]
+position = Vector3(0.35, -0.31, 5.12)
+rotation = Vector3(0.068, 0.45, 0.09)
+scale = Vector3(1.22, 0.86, 1.46)
+
+[node name="Stone_big_008" parent="SouthBand/Ledge02" index="0"]
+material_override = ExtResource("stone")
+
+[node name="Ledge03" parent="SouthBand" instance=ExtResource("big2")]
+position = Vector3(-0.26, -0.27, 8.55)
+rotation = Vector3(-0.1, -0.71, -0.03)
+scale = Vector3(1.52, 0.91, 1.43)
+
+[node name="Stone_big_002" parent="SouthBand/Ledge03" index="0"]
+material_override = ExtResource("stone")
+
+[node name="Ledge04" parent="SouthBand" instance=ExtResource("big10")]
+position = Vector3(0.28, -0.28, 12.18)
+rotation = Vector3(0.079, 0.22, 0.14)
+scale = Vector3(1.38, 1.02, 1.46)
+
+[node name="Stone_big_010" parent="SouthBand/Ledge04" index="0"]
+material_override = ExtResource("stone")
+
+[node name="Ledge05" parent="SouthBand" instance=ExtResource("big9")]
+position = Vector3(-0.3, -0.29, 15.44)
+rotation = Vector3(-0.017, -0.51, -0.11)
+scale = Vector3(1.29, 1.07, 1.54)
+
+[node name="Stone_big_009" parent="SouthBand/Ledge05" index="0"]
+material_override = ExtResource("stone")
+
+[node name="Ledge06" parent="SouthBand" instance=ExtResource("big4")]
+position = Vector3(0.27, -0.25, 18.84)
+rotation = Vector3(-0.054, 0.75, 0.09)
+scale = Vector3(1.45, 1.01, 1.54)
+
+[node name="Stone_big_004" parent="SouthBand/Ledge06" index="0"]
+material_override = ExtResource("stone")
+
+[node name="Ledge07" parent="SouthBand" instance=ExtResource("big8")]
+position = Vector3(-0.49, -0.36, 22.19)
+rotation = Vector3(0.097, -0.95, -0.1)
+scale = Vector3(1.48, 1.1, 1.59)
+
+[node name="Stone_big_008" parent="SouthBand/Ledge07" index="0"]
+material_override = ExtResource("stone")
+
+[node name="Ledge08" parent="SouthBand" instance=ExtResource("big2")]
+position = Vector3(0.03, -0.33, 25.64)
+rotation = Vector3(-0.089, 0.29, 0.04)
+scale = Vector3(1.42, 1.14, 1.66)
+
+[node name="Stone_big_002" parent="SouthBand/Ledge08" index="0"]
+material_override = ExtResource("stone")
+
+[node name="Foot01" parent="SouthBand" instance=ExtResource("mid1")]
+position = Vector3(1.51, -0.12, 1.55)
+rotation = Vector3(0, -0.4, -0.02)
+scale = Vector3(1.03, 0.84, 0.94)
+
+[node name="Stone_mid_001" parent="SouthBand/Foot01" index="0"]
+material_override = ExtResource("stone")
+
+[node name="Foot02" parent="SouthBand" instance=ExtResource("big7")]
+position = Vector3(-1.08, -0.38, 6.67)
+rotation = Vector3(0.068, 0.4, -0.31)
+scale = Vector3(1.12, 0.58, 1.17)
+
+[node name="Stone_big_007" parent="SouthBand/Foot02" index="0"]
+material_override = ExtResource("stone")
+
+[node name="Foot03" parent="SouthBand" instance=ExtResource("big4")]
+position = Vector3(1.32, -0.45, 10.25)
+rotation = Vector3(-0.1, -0.46, 0.32)
+scale = Vector3(0.95, 0.45, 1.05)
+
+[node name="Stone_big_004" parent="SouthBand/Foot03" index="0"]
+material_override = ExtResource("stone")
+
+[node name="Foot04" parent="SouthBand" instance=ExtResource("mid8")]
+position = Vector3(2.23, -0.08, 11.55)
+rotation = Vector3(0.079, 0.39, 0.02)
+scale = Vector3(0.87, 0.84, 1.22)
+
+[node name="Stone_mid_008" parent="SouthBand/Foot04" index="0"]
+material_override = ExtResource("stone")
+
+[node name="Foot05" parent="SouthBand" instance=ExtResource("big10")]
+position = Vector3(-1.24, -0.42, 14.35)
+rotation = Vector3(-0.017, -0.1, -0.3)
+scale = Vector3(0.9, 0.53, 1.09)
+
+[node name="Stone_big_010" parent="SouthBand/Foot05" index="0"]
+material_override = ExtResource("stone")
+
+[node name="Foot06" parent="SouthBand" instance=ExtResource("mid5")]
+position = Vector3(1.83, -0.13, 17.75)
+rotation = Vector3(-0.054, 0.8, -0.04)
+scale = Vector3(1.13, 0.85, 0.92)
+
+[node name="Stone_mid_005" parent="SouthBand/Foot06" index="0"]
+material_override = ExtResource("stone")
+
+[node name="Foot07" parent="SouthBand" instance=ExtResource("big3")]
+position = Vector3(1.31, -0.44, 20.73)
+rotation = Vector3(0.097, -0.64, 0.25)
+scale = Vector3(0.88, 0.48, 1.15)
+
+[node name="Stone_big_003" parent="SouthBand/Foot07" index="0"]
+material_override = ExtResource("stone")
+
+[editable path="NorthBand/Ledge01"]
+[editable path="NorthBand/Ledge02"]
+[editable path="NorthBand/Ledge03"]
+[editable path="NorthBand/Ledge04"]
+[editable path="NorthBand/Ledge05"]
+[editable path="NorthBand/Ledge06"]
+[editable path="NorthBand/Ledge07"]
+[editable path="NorthBand/Ledge08"]
+[editable path="NorthBand/Foot01"]
+[editable path="NorthBand/Foot02"]
+[editable path="NorthBand/Foot03"]
+[editable path="NorthBand/Foot04"]
+[editable path="NorthBand/Foot05"]
+[editable path="NorthBand/Foot06"]
+[editable path="NorthBand/Foot07"]
+[editable path="SouthBand/Ledge01"]
+[editable path="SouthBand/Ledge02"]
+[editable path="SouthBand/Ledge03"]
+[editable path="SouthBand/Ledge04"]
+[editable path="SouthBand/Ledge05"]
+[editable path="SouthBand/Ledge06"]
+[editable path="SouthBand/Ledge07"]
+[editable path="SouthBand/Ledge08"]
+[editable path="SouthBand/Foot01"]
+[editable path="SouthBand/Foot02"]
+[editable path="SouthBand/Foot03"]
+[editable path="SouthBand/Foot04"]
+[editable path="SouthBand/Foot05"]
+[editable path="SouthBand/Foot06"]
+[editable path="SouthBand/Foot07"]

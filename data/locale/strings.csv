@@ -676,3 +676,5 @@ update_log.esc_hint,Esc để đóng
 update_log.older,Bản cũ hơn
 update_log.newer,Bản mới hơn
 update_log.button,UPDATE V{version}
+arena.preview.move,WASD · Di chuyển
+arena.preview.return_center,Quay lại sân giữa
