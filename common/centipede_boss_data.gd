@@ -262,6 +262,20 @@ extends BossData
 @export var weight_dash_front: float = 1.5
 ## Share of the combo weight (on top of the HP rule) while the forward dash cools down.
 @export var combo_dash_front_cooldown_mult: float = 1.2
+## Game seconds a commander hit counts toward the hurt pressure.
+@export var hurt_window: float = 3.0
+## Commander hits in the window where the hurt pressure starts to rise, and where it is full.
+@export var hurt_min_hits: int = 0
+@export var hurt_full_hits: int = 4
+## Face weight multiplier at full hurt pressure, with the commander outside the boss's front.
+@export var hurt_face_max_mult: float = 4.0
+## Roll and Charge Roll weight multiplier at full hurt pressure, under the same condition.
+@export var hurt_roll_max_mult: float = 1.5
+## Push weight multiplier at full hurt pressure.
+@export var hurt_push_min_mult: float = 0.3
+## Share of the counted commander hits the boss keeps when it switches to pushing on (the newest
+## ones; rounded down), so each switch cuts the hurt pressure instead of carrying it over in full.
+@export_range(0.0, 1.0) var hurt_keep_on_push: float = 0.5
 
 
 func body(value: float) -> float:

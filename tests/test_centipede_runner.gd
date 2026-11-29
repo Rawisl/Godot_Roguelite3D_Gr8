@@ -63,6 +63,13 @@ func _ready() -> void:
 	test_tc21_charge_roll()
 	test_tc26_shared_roll_cooldown()
 	test_tc25_turn_pressure()
+	test_hurt_brain_scores()
+	test_hurt_pressure_builds_and_decays()
+	test_hurt_ignores_other_sources()
+	test_hurt_follows_process_delta()
+	test_hurt_drops_push_commit()
+	test_hurt_releases_structure_lock()
+	test_hurt_cut_on_push()
 	test_eye_glow_in_roar()
 	test_roar_cut_short_rests_arm()
 	test_roar_plays_out_without_target()
@@ -125,6 +132,203 @@ func _scaled_data(model_scale: float) -> CentipedeBossData:
 ## Length of the roar that opens Spit and Combo, in clip seconds (speed 1).
 func _roar(boss: SkeletalCentipede) -> float:
 	return boss._clip_length(SkeletalCentipede.CLIP_ROAR)
+
+
+func test_hurt_brain_scores() -> void:
+	print("\n[Hurt] Brain: the commander's hits raise Face and lower the push")
+	var d := BOSS_DATA
+	var base := {"in_front": false, "has_objective": true, "t_away": d.push_after + d.push_ramp, "off_angle_deg": 180.0}
+	var none := CentipedeBrain.score_all(_situation(base), d)
+	assert_true(float(none[CentipedeBrain.PUSH]) > float(none[CentipedeBrain.FACE]), "Without hits the push beats Face at the full ramp")
+	assert_true(_pick(_situation(base)) == CentipedeBrain.PUSH, "Without hits the pick is the push")
+	var one := CentipedeBrain.score_all(_situation(base.merged({"hurt_pressure": _pressure_of(1)})), d)
+	assert_true(float(one[CentipedeBrain.FACE]) > float(none[CentipedeBrain.FACE]), "One hit raises Face")
+	assert_true(float(one[CentipedeBrain.PUSH]) > float(one[CentipedeBrain.FACE]), "One hit does not yet beat the push")
+	var last_face := 0.0
+	var last_push := INF
+	var monotonic := true
+	for hits in d.hurt_full_hits + 1:
+		var scores := CentipedeBrain.score_all(_situation(base.merged({"hurt_pressure": _pressure_of(hits)})), d)
+		monotonic = monotonic and float(scores[CentipedeBrain.FACE]) >= last_face and float(scores[CentipedeBrain.PUSH]) <= last_push
+		last_face = float(scores[CentipedeBrain.FACE])
+		last_push = float(scores[CentipedeBrain.PUSH])
+	assert_true(monotonic, "Face only rises and the push only falls with each hit")
+	var full := base.merged({"hurt_pressure": 1.0})
+	var hurt := CentipedeBrain.score_all(_situation(full), d)
+	assert_true(float(hurt[CentipedeBrain.FACE]) > float(hurt[CentipedeBrain.PUSH]) + d.tie_margin, "At full pressure Face clearly beats the push")
+	assert_true(_pick(_situation(full)) == CentipedeBrain.FACE, "At full pressure the pick is Face")
+	var committed_state := full.merged({"push_committed": true, "pushing": true})
+	var committed := CentipedeBrain.score_all(_situation(committed_state), d)
+	assert_true(float(committed[CentipedeBrain.FACE]) > float(committed[CentipedeBrain.PUSH]) + d.tie_margin, "Face beats the push during a push commit at full pressure")
+	assert_true(_pick(_situation(committed_state)) != CentipedeBrain.PUSH, "A committed push is dropped at full pressure")
+	var calm := CentipedeBrain.score_all(_situation(base.merged({"push_committed": true})), d)
+	assert_true(is_zero_approx(float(calm[CentipedeBrain.FACE])), "A committed push ignores the commander without hits")
+	var rolls := {"roll_ready": true, "charge_roll_ready": true, "charge_roll_unlocked": true, "in_front": false}
+	var roll_plain := CentipedeBrain.score_all(_situation(rolls), d)
+	var roll_hurt := CentipedeBrain.score_all(_situation(rolls.merged({"hurt_pressure": 1.0})), d)
+	assert_true(is_equal_approx(float(roll_hurt[CentipedeBrain.ROLL]), float(roll_plain[CentipedeBrain.ROLL]) * d.hurt_roll_max_mult), "Full pressure multiplies the roll by hurt_roll_max_mult")
+	assert_true(is_equal_approx(float(roll_hurt[CentipedeBrain.CHARGE_ROLL]), float(roll_plain[CentipedeBrain.CHARGE_ROLL]) * d.hurt_roll_max_mult), "Full pressure multiplies the charge roll by hurt_roll_max_mult")
+	var front_plain := CentipedeBrain.score_all(_situation({"roll_ready": true}), d)
+	var front_hurt := CentipedeBrain.score_all(_situation({"roll_ready": true, "hurt_pressure": 1.0}), d)
+	assert_true(is_equal_approx(float(front_hurt[CentipedeBrain.ROLL]), float(front_plain[CentipedeBrain.ROLL])), "Pressure changes nothing while the commander is in front")
+
+
+## Hurt pressure for a number of hits, the way the boss ramps it.
+func _pressure_of(hits: int) -> float:
+	return UtilityBrain.ramp(float(hits), float(BOSS_DATA.hurt_min_hits), float(BOSS_DATA.hurt_full_hits))
+
+
+## A boss that minds the commander standing behind it, with the Fortress ahead to push on to.
+func _hurt_setup() -> Array:
+	var boss := _make_boss()
+	var cmd := _make_commander(Vector3(0.0, 0.0, -4.0))
+	var fortress := _make_structure(Vector3(0.0, 0.0, 14.0), &"fortress")
+	boss.current_target = cmd
+	boss.current_state = Enums.EnemyState.ATTACK
+	boss.provoked_by_player = true
+	return [boss, cmd, fortress]
+
+
+func _hit_from(boss: SkeletalCentipede, source: Node3D, times: int) -> void:
+	for i in times:
+		boss.take_damage(DamageInfo.new(1, Enums.DamageType.SLASH, source))
+
+
+func test_hurt_pressure_builds_and_decays() -> void:
+	print("\n[Hurt] Boss: pressure follows the commander's hits")
+	var d := BOSS_DATA
+	var setup := _hurt_setup()
+	var boss: SkeletalCentipede = setup[0]
+	var cmd: MockCommander = setup[1]
+	assert_true(is_zero_approx(boss.build_situation().hurt_pressure), "No hits, no pressure")
+	_hit_from(boss, cmd, 1)
+	var one := boss.build_situation().hurt_pressure
+	assert_true(one > 0.0 and one < 1.0, "One hit gives some pressure (%.2f)" % one)
+	_hit_from(boss, cmd, d.hurt_full_hits - 1)
+	assert_true(is_equal_approx(boss.build_situation().hurt_pressure, 1.0), "hurt_full_hits hits give full pressure")
+	assert_true(boss.choose_attack() != CentipedeBrain.PUSH, "At full pressure the boss does not push on (%s)" % boss.last_decision)
+	_step_process(boss, d.hurt_window + 0.1)
+	assert_true(is_zero_approx(boss.build_situation().hurt_pressure), "The pressure is gone hurt_window after the last hit")
+	_step_process(boss, d.push_after + d.push_ramp)
+	boss.choose_attack()
+	assert_true(float(boss.last_scores[CentipedeBrain.PUSH]) > float(boss.last_scores[CentipedeBrain.FACE]), "Without hits the push outscores Face again")
+	_free_all(setup)
+
+
+func test_hurt_ignores_other_sources() -> void:
+	print("\n[Hurt] Boss: a tower's hit adds no pressure")
+	var setup := _hurt_setup()
+	var boss: SkeletalCentipede = setup[0]
+	var other := _make_structure(Vector3(5.0, 0.0, 5.0), &"tower")
+	_hit_from(boss, other, 5)
+	boss.take_damage(1, Enums.DamageType.SLASH)
+	assert_true(is_zero_approx(boss.build_situation().hurt_pressure), "Hits from a tower or with no source add no pressure")
+	_free_all([other] + setup)
+	Enemy.invalidate_node_cache()
+
+
+func test_hurt_follows_process_delta() -> void:
+	print("\n[Hurt] Boss: the window runs on the delta _process gets")
+	var d := BOSS_DATA
+	var setup := _hurt_setup()
+	var boss: SkeletalCentipede = setup[0]
+	var cmd: MockCommander = setup[1]
+	_hit_from(boss, cmd, 1)
+	for i in 30:
+		boss._process(0.0)
+	assert_true(boss.build_situation().hurt_pressure > 0.0, "Frames with no game time do not spend the window")
+	boss._process(d.hurt_window * 0.5)
+	assert_true(boss.build_situation().hurt_pressure > 0.0, "Half the window of game time leaves the pressure")
+	boss._process(d.hurt_window * 0.5 + 0.01)
+	assert_true(is_zero_approx(boss.build_situation().hurt_pressure), "The full window of game time clears it")
+	_free_all(setup)
+
+
+func test_hurt_cut_on_push() -> void:
+	print("
+[Hurt] Boss: switching to the push cuts the pressure")
+	var d := BOSS_DATA
+	var setup := _hurt_setup()
+	var boss: SkeletalCentipede = setup[0]
+	var cmd: MockCommander = setup[1]
+	_hit_from(boss, cmd, d.hurt_full_hits)
+	boss._cut_hurt_on_push()
+	assert_true(is_equal_approx(boss.build_situation().hurt_pressure, 1.0 * d.hurt_keep_on_push),
+			"A cut keeps hurt_keep_on_push of the hits (%.2f)" % boss.build_situation().hurt_pressure)
+	boss._hurt_times = PackedFloat32Array()
+	_hit_from(boss, cmd, 3)
+	boss._cut_hurt_on_push()
+	assert_true(boss._hurt_times.size() == floori(3 * d.hurt_keep_on_push), "An odd count is rounded down")
+	# Real switch: one hit, the push far up its ramp, so the pick turns to the push. Rolls and dashes
+	# are weighted out so the pick is only push or face.
+	var quiet := d.duplicate() as CentipedeBossData
+	quiet.weight_roll = 0.0
+	quiet.weight_charge_roll = 0.0
+	quiet.weight_dash = 0.0
+	quiet.weight_dash_front = 0.0
+	# No draw between close scores, so the pick is the best one.
+	quiet.tie_margin = 0.0
+	boss.data = quiet
+	boss._hurt_times = PackedFloat32Array()
+	boss._pushing = false
+	_hit_from(boss, cmd, 1)
+	boss.provoked_by_player = true
+	boss.t_away = d.push_after + d.push_ramp
+	assert_true(boss.choose_attack() == CentipedeBrain.PUSH, "With one hit the push still wins (%s)" % boss.last_decision)
+	assert_true(boss._hurt_times.size() == floori(1 * d.hurt_keep_on_push), "Switching to the push cut the hits")
+	# Staying on the push does not cut again.
+	_hit_from(boss, cmd, 1)
+	boss.t_away = d.push_after + d.push_ramp
+	var before := boss._hurt_times.size()
+	if boss.choose_attack() == CentipedeBrain.PUSH:
+		assert_true(boss._hurt_times.size() == before, "A pick that stays on the push keeps the hits")
+	_free_all(setup)
+
+
+func test_hurt_drops_push_commit() -> void:
+	print("\n[Hurt] Boss: hits bring the fight back during a committed push")
+	var d := BOSS_DATA
+	var setup := _hurt_setup()
+	var boss: SkeletalCentipede = setup[0]
+	var cmd: MockCommander = setup[1]
+	boss._push_on()
+	assert_true(boss.push_commit_left > 0.0 and boss._pushing, "The boss is committed to the push")
+	boss.choose_attack()
+	assert_true(is_zero_approx(float(boss.last_scores[CentipedeBrain.FACE])), "While committed and unhurt it does not turn on the commander")
+	_hit_from(boss, cmd, d.hurt_full_hits)
+	assert_true(boss.choose_attack() != CentipedeBrain.PUSH, "At full pressure the committed push is dropped (%s)" % boss.last_decision)
+	_free_all(setup)
+
+
+func test_hurt_releases_structure_lock() -> void:
+	print("\n[Hurt] Boss: full pressure releases the structure lock")
+	var d := BOSS_DATA
+	var setup := _hurt_setup()
+	var boss: SkeletalCentipede = setup[0]
+	var cmd: MockCommander = setup[1]
+	var blocker := _make_structure(Vector3(3.0, 0.0, 3.0), &"tower")
+	blocker.set_meta(&"is_wall", false)
+	Enemy.invalidate_node_cache()
+	boss.change_state(Enums.EnemyState.CHASE)
+	boss._lock_onto_structure(blocker)
+	_hit_from(boss, cmd, 1)
+	assert_true(boss._structure_lock_holds(), "The lock holds after one hit")
+	_hit_from(boss, cmd, d.hurt_full_hits - 1)
+	assert_true(not boss._structure_lock_holds() and boss._locked_structure == null, "Full pressure releases the lock")
+	boss._find_best_target()
+	assert_true(boss.current_target == cmd, "The boss turns on the commander instead of the tower")
+	boss._lock_onto_structure(blocker)
+	assert_true(not boss._structure_lock_holds(), "The lock cannot hold while the pressure is full")
+	_free_all([blocker] + setup)
+	Enemy.invalidate_node_cache()
+
+
+## Runs only the boss's process clock for seconds of game time.
+func _step_process(boss: SkeletalCentipede, seconds: float) -> void:
+	var t := 0.0
+	while t < seconds - 0.0001:
+		boss._process(STEP)
+		t += STEP
 
 
 ## Runs the boss's process and state clocks for seconds of game time.

@@ -149,6 +149,8 @@ var _chase_blocked_time: float = 0.0
 ## The structure the boss turned on after being held back, and the seconds it stays on it.
 var _locked_structure: Node3D = null
 var _structure_lock_left: float = 0.0
+## When each commander hit landed, in _ai_clock seconds; the ones older than hurt_window drop out.
+var _hurt_times: PackedFloat32Array = PackedFloat32Array()
 
 var _move: StringName = &""
 var _move_time: float = 0.0
@@ -498,7 +500,8 @@ func _track_chase_block(before: Vector3, delta: float) -> void:
 	if is_dead or in_hazard_trial or current_phase == Enums.BossPhase.TRANSITION:
 		_chase_blocked_time = 0.0
 		return
-	if current_state != Enums.EnemyState.CHASE or not _is_commander(current_target) or _locked_structure != null:
+	if _hurt_pressure() >= 1.0 or current_state != Enums.EnemyState.CHASE \
+			or not _is_commander(current_target) or _locked_structure != null:
 		_chase_blocked_time = 0.0
 		return
 	var moved := Vector2(global_position.x - before.x, global_position.z - before.z).length()
@@ -549,14 +552,14 @@ func _release_structure_lock() -> void:
 
 
 ## True while the boss stays on the structure it turned on. Lets go when the structure is gone or
-## broken, the time is up, or the commander stands in reach.
+## broken, the time is up, the commander's hits weigh on the boss in full, or the commander stands in reach.
 func _structure_lock_holds() -> bool:
 	if _locked_structure == null:
 		return false
 	if not is_instance_valid(_locked_structure) or not _is_target_valid(_locked_structure):
 		_release_structure_lock()
 		return false
-	if _structure_lock_left <= 0.0:
+	if _structure_lock_left <= 0.0 or _hurt_pressure() >= 1.0:
 		_release_structure_lock()
 		return false
 	var cmd := _get_valid_commander()
@@ -854,12 +857,49 @@ func _commander_in_reach(cmd: Node3D) -> bool:
 	return _in_spit_pool(cmd)
 
 
+## Records a hit from the commander for the hurt pressure; other sources add nothing.
+func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.SLASH) -> int:
+	var dealt := super.take_damage(damage_input, p_damage_type)
+	if dealt <= 0 or cdata == null:
+		return dealt
+	if not damage_input is DamageInfo:
+		return dealt
+	var info: DamageInfo = damage_input
+	if info.source == null or not is_instance_valid(info.source):
+		return dealt
+	if info.source.is_in_group(&"commander"):
+		_hurt_times.append(_ai_clock)
+	return dealt
+
+
+## 0 to 1: the commander's hits within hurt_window, ramped between hurt_min_hits and hurt_full_hits.
+func _hurt_pressure() -> float:
+	if cdata == null:
+		return 0.0
+	var kept := PackedFloat32Array()
+	for time in _hurt_times:
+		if time > _ai_clock - cdata.hurt_window:
+			kept.append(time)
+	_hurt_times = kept
+	return UtilityBrain.ramp(float(kept.size()), float(cdata.hurt_min_hits), float(cdata.hurt_full_hits))
+
+
+## Switching to pushing on keeps only the newest hurt_keep_on_push share of the commander's hits,
+## so the hurt pressure drops (to half by default) and has to build up again.
+func _cut_hurt_on_push() -> void:
+	if cdata == null:
+		return
+	var keep := floori(_hurt_times.size() * cdata.hurt_keep_on_push)
+	_hurt_times = _hurt_times.slice(_hurt_times.size() - keep)
+
+
 ## What the boss knows about the fight right now, for CentipedeBrain.
 func build_situation() -> CentipedeBrain.Situation:
 	var s := CentipedeBrain.Situation.new()
 	s.hp_fraction = get_hp_fraction()
 	s.t_away = t_away
 	s.pushing = _pushing
+	s.hurt_pressure = _hurt_pressure()
 	s.push_committed = push_commit_left > 0.0
 	s.has_objective = not in_hazard_trial and _find_structure_target() != null
 	var appearance := get_moveset_appearance()
@@ -1063,7 +1103,10 @@ func choose_attack() -> StringName:
 	last_scores = CentipedeBrain.score_all(build_situation(), cdata)
 	last_decision = CentipedeBrain.pick(last_scores, cdata, _ai_roll)
 	if last_decision != &"":
+		var was_pushing := _pushing
 		_pushing = last_decision == CentipedeBrain.PUSH
+		if _pushing and not was_pushing:
+			_cut_hurt_on_push()
 		if not _pushing:
 			_left_commander = false
 	return last_decision
