@@ -244,6 +244,7 @@ Quy ước nhãn Nguồn: **CŨ** (không đổi), **CŨ-SỬA** (task cũ đổ
 | W12-MH4 | Mạnh | 12 | 7 | CŨ-SỬA | Kiểm thử AC3, AC4 và hồi quy Trạm hồi phục, SELL-05; chạy BL1..BL4, VC1..VC5, TU1..TU4 |
 | W12-MH5 | Mạnh | 12 | 2 | MỚI | Chạy lại runner BAL sau mọi lần chỉnh bảng cuối; chốt balance.xlsx và bộ .tres sinh ra |
 | W12-MH6 | Mạnh | 12 | 6 | MỚI | Camera góc nhìn thứ ba ở hành lang, bật tắt bằng F5 ở Frontline và Commander (CAM-20) |
+| W12-MH9 | Mạnh | 12 | 3 | MỚI | Skeletal Centipede đáp trả khi Commander đánh vào lưng thay vì bỏ đi đẩy công trình |
 | W12-KH1 | Khang | 12 | 4 | CŨ-SỬA | QA giao diện tiếng Việt (dấu, tràn khung, LOC-03) gồm chuỗi v2.0; đo UI < 10% frame (ACP-0... |
 | W12-KH2 | Khang | 12 | 3 | CŨ | Sửa lỗi UI (đệm) |
 | W12-KH5 | Khang | 12 | 7 | CŨ | Hoàn thiện Leaderboard và Login, chạy AC tests phía giao diện, QA chữ tiếng Việt màn mới, ... |
@@ -1774,6 +1775,15 @@ Gameplay đóng băng 29/11, toàn bộ tính năng đóng băng 6/12. Tuần n�
 - Nghiệm thu: Runner test_corridor_chase_camera và các runner camera (camera_flow, camera_rig, camera_bounds, hazard_camera, boss_intro_camera) pass
 - Cần xong trước: Không
 - Ghi chú: Sửa thêm file của Kim (systems/camera/camera_rig.gd, chase_camera_settings.gd và chase_camera_fade.gd mới, levels/corridor/hazard_room.gd), của Ngọc (entities/commander/commander.gd) và của Khang (ui/world/selection_controller.gd: không hover, không chọn khi chuột bị khóa), cộng autoload/event_bus.gd (thêm signal camera_view_changed); thông số ở data/config/corridor_chase_camera.tres, phòng Hazard đọc data/config/hazard_chase_camera.tres. Cần tag @kimvux, @Rawisl và @WhoKeng trong PR.
+
+##### W12-MH9
+- Người: Mạnh
+- Tuần: 12 | Giờ ước tính: 3 | Nguồn: MỚI
+- Trạng thái: Xong
+- Việc: Skeletal Centipede đáp trả khi Commander đánh vào lưng: số đòn của Commander trong vài giây gần nhất tạo ra áp lực tăng dần, làm điểm quay mặt và lăn tăng, điểm đẩy công trình giảm; đủ đòn thì boss bỏ cả đợt đẩy đã chốt và nhả khóa công trình. Hết đòn thì áp lực giảm về 0 và hành vi cũ quay lại. Bulwark không đổi
+- Nghiệm thu: Runner test_centipede_runner pass (áp lực tăng theo số đòn, FACE thắng PUSH khi đủ đòn kể cả lúc đang đẩy, PUSH thắng như cũ khi không bị đánh, đòn từ trụ không tính, áp lực chạy theo delta của game, khóa công trình chỉ nhả khi đủ đòn); test_centipede_ai và test_boss_hud pass
+- Cần xong trước: Không
+- Ghi chú: Sửa file của Kiệt (@Ender-Via): entities/enemy/skeletal_centipede.gd, entities/enemy/centipede_brain.gd và common/centipede_boss_data.gd (thêm các thông số hurt_*); thêm case vào tests/test_centipede_runner.gd. Cần Kiệt xem lại hành vi này khi cân bằng boss.
 
 #### Khang (UI/UX & Meta), tuần 12, 18h
 
