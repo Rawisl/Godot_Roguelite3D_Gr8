@@ -46,13 +46,14 @@ func _ready() -> void:
 
 func _run() -> void:
 	var bounds := _rig.bounds
-	var centre := _flat(bounds.global_position)
+	# PREP opens on the bounds' prep_focus when the level sets one, else on their middle.
+	var centre := _flat(bounds.prep_focus.global_position if bounds.prep_focus != null else bounds.global_position)
 
-	# Entering PREP: overview, middle of the corridor.
+	# Entering PREP: overview, on the PREP focus.
 	_waves.start_prep()
 	_check("entering PREP starts a glide", _rig.is_gliding())
 	await _wait(0.6)
-	_check("PREP focus is the middle of the bounds", _near(_focus(), centre))
+	_check("PREP opens on the PREP focus", _near(_focus(), centre))
 	_check("PREP uses the overview size", is_equal_approx(_camera.size, bounds.camera_size_overview))
 
 	# The bounds reach both ends of the map.
@@ -69,7 +70,8 @@ func _run() -> void:
 	_check("WASD pans in PREP", panned.distance_to(centre) > 1.0)
 	# Holding a pan key well past each end stops at the bounds.
 	var rect := bounds.get_rect()
-	await _hold(&"move_right", 3.0)
+	# Long enough to cross the whole bounds from the PREP focus.
+	await _hold(&"move_right", 5.2)
 	_check("holding right stops at the spawn end of the bounds", _focus().x <= rect.end.x + NEAR and _focus().x >= rect.end.x - 1.0)
 	await _hold(&"move_left", 6.0)
 	_check("holding left stops at the Fortress end of the bounds", _focus().x >= rect.position.x - NEAR and _focus().x <= rect.position.x + 1.0)
@@ -80,7 +82,7 @@ func _run() -> void:
 	await _wait(0.1)
 	_check("recenter glides, it does not jump", _rig.is_gliding() and _focus().distance_to(centre) > NEAR)
 	await _wait(0.3)
-	_check("C returns to the middle in 0.3 s", _near(_focus(), centre))
+	_check("C returns to the PREP focus in 0.3 s", _near(_focus(), centre))
 
 	# Pan still works while paused, on the real-time clock.
 	TimeManager.request_pause(TimeManager.REASON_USER)
@@ -112,7 +114,7 @@ func _run() -> void:
 	await _hold(&"move_right", 0.4)
 	_switch.request()
 	await _wait(0.6)
-	_check("Deploy in PREP goes back to the middle", _near(_focus(), centre))
+	_check("Deploy in PREP goes back to the PREP focus", _near(_focus(), centre))
 	_switch.request()
 	await _wait(0.6)
 	_check("entering Commander again does not keep the old pan", _near(_focus(), post))

@@ -21,6 +21,8 @@ extends Node3D
 @export var camera_size_overview: float = 18.0
 ## Camera position relative to its focus point on the ground (pitch -45, yaw 20).
 @export var camera_offset: Vector3 = Vector3(7.255, 21.213, 19.934)
+## Where the camera looks in PREP. Empty = the middle of the rectangle.
+@export var prep_focus: Node3D
 
 
 func get_rect(frontline := false) -> Rect2:
