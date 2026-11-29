@@ -40,6 +40,8 @@ func _ready() -> void:
 
 	await test_library_tracks_resolve()
 	await test_la1_trail_progresses()
+	await test_blade_white_shell_rests_dark()
+	await test_blade_white_shell_follows_glow()
 	await test_head_follows_bone()
 	await test_spit_switch()
 	await test_roll_switches()
@@ -1000,3 +1002,43 @@ func test_two_bosses_real_death_stays_dark() -> void:
 	assert_true(not mgr.get_rig_for(b).is_empty() and _cores_under(b) == 1 and mgr.is_core_lit_for(b), "tc33 the other boss keeps its rig and lit core")
 	_free_two_bosses(setup)
 	await get_tree().process_frame
+
+
+## Glow of every pass of a blade's material (the ink shell and its white next_pass shell).
+func _blade_pass_glows(fx: Node) -> Array[float]:
+	var glows: Array[float] = []
+	for name in ["ScytheR/BladeGlowR/VFX_BladeR", "ScytheL/BladeGlowL/VFX_BladeL"]:
+		var material := (fx.get_node(name) as MeshInstance3D).material_override as ShaderMaterial
+		while material != null:
+			var value: Variant = material.get_shader_parameter(&"glow")
+			glows.append(1.0 if value == null else float(value))
+			material = material.next_pass as ShaderMaterial
+	return glows
+
+
+func test_blade_white_shell_rests_dark() -> void:
+	var rig := _make_rig()
+	await get_tree().process_frame
+	var glows := _blade_pass_glows(rig.fx)
+	assert_true(glows.size() == 4 and glows.all(func(g: float) -> bool: return is_zero_approx(g)),
+			"blade_white_shell_rests_dark: ink and white shells of both blades at 0 (%s)" % [glows])
+	_free_rig(rig)
+
+
+func test_blade_white_shell_follows_glow() -> void:
+	var rig := _make_rig()
+	var fx := rig.fx as CentipedeFx
+	fx.play_slash(&"combo_vfx")
+	var player := fx.get_node("VfxPlayer") as AnimationPlayer
+	var peak := 0.0
+	var paired := true
+	for i in 160:
+		await get_tree().process_frame
+		var glows := _blade_pass_glows(fx)
+		# Right blade: ink pass then white pass.
+		paired = paired and is_equal_approx(glows[0], glows[1]) and is_equal_approx(glows[2], glows[3])
+		peak = maxf(peak, glows[0])
+		if not player.is_playing():
+			break
+	assert_true(peak > 0.1 and paired, "blade_white_shell_follows_glow: the white shell glows with the ink shell (peak %.2f)" % peak)
+	_free_rig(rig)

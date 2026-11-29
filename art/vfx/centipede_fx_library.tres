@@ -627,6 +627,30 @@ tracks/51/keys = {
 "update": 1,
 "values": [false, true, false, true, false, true, false, true, false, true, false, true, false]
 }
+tracks/52/type = "value"
+tracks/52/imported = false
+tracks/52/enabled = true
+tracks/52/path = NodePath("ScytheR/BladeGlowR/VFX_BladeR:material_override:next_pass:shader_parameter/glow")
+tracks/52/interp = 1
+tracks/52/loop_wrap = true
+tracks/52/keys = {
+"times": PackedFloat32Array(0, 0.15, 0.25, 0.29, 1, 1.1, 1.1667, 1.1933, 1.9333, 2.0445, 2.1112, 2.1378, 2.4667, 2.5882, 2.6548, 2.6815, 3.4, 3.5, 3.5667, 3.5933, 4.0833, 4.3833, 4.4833, 4.5233),
+"transitions": PackedFloat32Array(0.5, 1, 1, 1, 0.5, 1, 1, 1, 0.5, 1, 1, 1, 0.5, 1, 1, 1, 0.5, 1, 1, 1, 0.5, 1, 1, 1),
+"update": 0,
+"values": [0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0]
+}
+tracks/53/type = "value"
+tracks/53/imported = false
+tracks/53/enabled = true
+tracks/53/path = NodePath("ScytheL/BladeGlowL/VFX_BladeL:material_override:next_pass:shader_parameter/glow")
+tracks/53/interp = 1
+tracks/53/loop_wrap = true
+tracks/53/keys = {
+"times": PackedFloat32Array(0, 0.4, 0.55, 0.65, 0.69, 1.2667, 1.3667, 1.4333, 1.46, 2.2, 2.3112, 2.3778, 2.4045, 2.749, 2.8392, 2.9058, 2.9325, 3.6667, 3.7667, 3.8333, 3.86, 4.0833, 4.3833, 4.4833, 4.5233),
+"transitions": PackedFloat32Array(1, 0.5, 1, 1, 1, 0.5, 1, 1, 1, 0.5, 1, 1, 1, 0.5, 1, 1, 1, 0.5, 1, 1, 1, 0.5, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0]
+}
 
 [sub_resource type="Animation" id="Animation_r0tx0"]
 resource_name = "la1_vfx"
@@ -703,6 +727,18 @@ tracks/5/keys = {
 "update": 1,
 "values": [0.0, 1.0, 0.0]
 }
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("ScytheR/BladeGlowR/VFX_BladeR:material_override:next_pass:shader_parameter/glow")
+tracks/6/interp = 1
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 0.12, 0.45, 0.58, 0.64),
+"transitions": PackedFloat32Array(1, 0.5, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 1.0, 1.0, 0.0]
+}
 
 [sub_resource type="Animation" id="Animation_bwbix"]
 resource_name = "la2_vfx"
@@ -778,6 +814,18 @@ tracks/5/keys = {
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 1,
 "values": [0.0, 1.0, 0.0]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("ScytheL/BladeGlowL/VFX_BladeL:material_override:next_pass:shader_parameter/glow")
+tracks/6/interp = 1
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 0.12, 0.45, 0.58, 0.64),
+"transitions": PackedFloat32Array(1, 0.5, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 1.0, 1.0, 0.0]
 }
 
 [sub_resource type="Animation" id="Animation_nnoi6"]
@@ -926,6 +974,30 @@ tracks/11/keys = {
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 1,
 "values": [0.0, 1.0, 0.0]
+}
+tracks/12/type = "value"
+tracks/12/imported = false
+tracks/12/enabled = true
+tracks/12/path = NodePath("ScytheL/BladeGlowL/VFX_BladeL:material_override:next_pass:shader_parameter/glow")
+tracks/12/interp = 1
+tracks/12/loop_wrap = true
+tracks/12/keys = {
+"times": PackedFloat32Array(0, 0.12, 0.45, 0.58, 0.64),
+"transitions": PackedFloat32Array(1, 0.5, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 1.0, 1.0, 0.0]
+}
+tracks/13/type = "value"
+tracks/13/imported = false
+tracks/13/enabled = true
+tracks/13/path = NodePath("ScytheR/BladeGlowR/VFX_BladeR:material_override:next_pass:shader_parameter/glow")
+tracks/13/interp = 1
+tracks/13/loop_wrap = true
+tracks/13/keys = {
+"times": PackedFloat32Array(0, 0.12, 0.45, 0.58, 0.64),
+"transitions": PackedFloat32Array(1, 0.5, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 1.0, 1.0, 0.0]
 }
 
 [resource]
