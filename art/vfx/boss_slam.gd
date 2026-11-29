@@ -32,7 +32,9 @@ extends Node3D
 @export var ground_padding_ratio: float = 1.15
 @export var ground_y_offset: float = 0.025
 @export var crack_count: int = 6
-@export var dust_lobe_count: int = 3
+@export var dust_lobe_count: int = 8
+@export var dust_lobe_min_radius: float = 0.30
+@export var dust_lobe_max_radius: float = 0.55
 
 @export_group("Sizes")
 @export var flash_diameter: float = 0.36
@@ -152,6 +154,9 @@ func _sync_material_config() -> void:
 	_quad_material.set_shader_parameter(&"dust_settle_time", dust_settle_time)
 	_quad_material.set_shader_parameter(&"dust_end_time", dust_end_time)
 	_quad_material.set_shader_parameter(&"dust_lobe_width", dust_lobe_width)
+	_quad_material.set_shader_parameter(&"dust_lobe_count", dust_lobe_count)
+	_quad_material.set_shader_parameter(&"dust_lobe_min_radius", dust_lobe_min_radius)
+	_quad_material.set_shader_parameter(&"dust_lobe_max_radius", dust_lobe_max_radius)
 	_quad_material.set_shader_parameter(&"dust_peak_height", dust_peak_height)
 	_quad_material.set_shader_parameter(&"dust_settled_height", dust_settled_height)
 	_quad_material.set_shader_parameter(&"dust_drift_start_ratio", dust_drift_start_ratio)
@@ -353,8 +358,8 @@ func _apply_visuals() -> void:
 	var cam_basis: Basis = axes.basis
 
 	_update_ground(ref_age, s)
-	_update_dust(dust_a_mesh, 1, ref_age, s, cam_basis, up, normal, -0.02 * s, true)
-	_update_dust(dust_b_mesh, 2, ref_age, s, cam_basis, up, normal, 0.02 * s, not _reduced)
+	_update_dust(dust_a_mesh, 1, ref_age, s, cam_basis, up, normal, _dust_offset(1), true)
+	_update_dust(dust_b_mesh, 2, ref_age, s, cam_basis, up, normal, _dust_offset(2), not _reduced)
 
 
 func _update_ground(ref_age: float, s: float) -> void:
@@ -368,7 +373,7 @@ func _update_ground(ref_age: float, s: float) -> void:
 
 
 func _update_dust(mesh: MeshInstance3D, layer_id: int, ref_age: float, s: float,
-		cam_basis: Basis, up: Vector3, normal: Vector3, depth_bias: float, enabled: bool) -> void:
+		cam_basis: Basis, up: Vector3, normal: Vector3, offset: Vector3, enabled: bool) -> void:
 	if mesh == null:
 		return
 	if not enabled or ref_age < minf(air_start_time, dust_start_time) or ref_age >= dust_end_time:
@@ -380,9 +385,19 @@ func _update_dust(mesh: MeshInstance3D, layer_id: int, ref_age: float, s: float,
 	var up_y := clampf(absf(up.y), 0.55, 1.0)
 	var quad_h := world_h / up_y
 	mesh.visible = true
-	mesh.global_position = _origin + up * (quad_h * 0.5) + normal * depth_bias
+	mesh.global_position = _origin + up * (quad_h * 0.5) + offset
 	mesh.global_basis = cam_basis * Basis.from_scale(Vector3(quad_w, 1.0, quad_h))
 	_set_quad_uniforms(mesh, layer_id, ref_age, 1.0, s, 1.0)
+
+
+## Seeded floor offset of a dust quad around the impact centre. The two quads sit at different
+## angles (roughly opposite sides) and distances so their lobes overlap without lining up.
+func _dust_offset(layer_id: int) -> Vector3:
+	var h := fposmod(sin((_seed * 91.7 + float(layer_id) * 37.3) * 12.9898) * 43758.5453, 1.0)
+	var h2 := fposmod(sin((_seed * 53.1 + float(layer_id) * 17.9) * 78.233) * 43758.5453, 1.0)
+	var angle := _seed * TAU + (0.0 if layer_id == 1 else PI) + (h - 0.5) * 1.2
+	var dist := (0.15 + 0.30 * h2) * _radius
+	return Vector3(cos(angle) * dist, 0.0, sin(angle) * dist)
 
 
 func _set_quad_uniforms(mesh: MeshInstance3D, layer_id: int, ref_age: float,

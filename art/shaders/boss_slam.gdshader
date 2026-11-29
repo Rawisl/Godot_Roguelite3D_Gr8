@@ -57,6 +57,10 @@ uniform float dust_broad_time = 0.55;
 uniform float dust_settle_time = 1.00;
 uniform float dust_end_time = 2.50;
 uniform float dust_lobe_width = 1.55;
+// Puffs per dust quad (the second quad uses one fewer) and their size range in metres at R = 3.
+uniform int dust_lobe_count = 8;
+uniform float dust_lobe_min_radius = 0.30;
+uniform float dust_lobe_max_radius = 0.55;
 uniform float dust_peak_height = 0.92;
 uniform float dust_settled_height = 0.28;
 uniform float dust_drift_start_ratio = 0.35;
@@ -290,12 +294,13 @@ vec4 eval_dust_and_streaks(float x_m, float y_m, float age_s, float seed, int la
 
 	// 1. Billowing ash-grey puffs: soft lobes that fade to zero toward the floor line
 	if (age_s >= dust_start_time && age_s < dust_end_time) {
-		float rise_u = smoothstep(dust_start_time, dust_rise_time, age_s);
 		float settle_u = smoothstep(dust_broad_time, dust_settle_time, age_s);
 		float drift_u = smoothstep(dust_start_time, dust_settle_time, age_s);
 		float drift_r = mix(dust_drift_start_ratio, dust_drift_end_ratio, drift_u) * base_radius;
-		float size_g = mix(0.35, 1.0, rise_u) * mix(1.0, 0.70, settle_u) * (dust_peak_height / 0.92);
+		float height_k = dust_peak_height / 0.92;
 		float layer_k = (layer == 1) ? 1.0 : 0.82;
+		// Each quad owns a different lobe count so the two layers never repeat the same pattern.
+		int lobe_n = (layer == 1) ? dust_lobe_count : max(dust_lobe_count - 1, 1);
 
 		float a_in = smoothstep(dust_start_time, dust_start_time + 0.08, age_s);
 		float a_decay = 1.0 - smoothstep(dust_broad_time, 1.40, age_s) * 0.70;
@@ -304,13 +309,22 @@ vec4 eval_dust_and_streaks(float x_m, float y_m, float age_s, float seed, int la
 		float env = a_in * a_decay;
 
 		float m = 0.0;
-		for (int i = 0; i < 6; i++) {
+		for (int i = 0; i < 12; i++) {
+			if (i >= lobe_n) {
+				break;
+			}
 			float fi = float(i);
 			float hk = seed * 7.3 + fi * 3.1 + float(layer) * 5.7;
-			float x_i = ((fi / 5.0) * 2.0 - 1.0) * 0.95 * drift_r + (hash11(hk) - 0.5) * 0.35 * drift_r;
-			float r_i = (0.28 + 0.14 * hash11(hk + 1.7)) * size_g * layer_k;
-			// Centre sits about one radius above the floor so no lobe is built below it
-			float c_i = r_i * mix(0.80, 1.0, rise_u);
+			// Per-lobe randomised start delay, rise speed, drift, size and centre height
+			float delay = hash11(hk + 4.1) * 0.14;
+			float rise_len = (dust_rise_time - dust_start_time) * mix(0.7, 1.5, hash11(hk + 5.3));
+			float rise_u = smoothstep(dust_start_time + delay, dust_start_time + delay + rise_len, age_s);
+			float size_g = mix(0.35, 1.0, rise_u) * mix(1.0, 0.70, settle_u) * height_k;
+			float r_i = mix(dust_lobe_min_radius, dust_lobe_max_radius, hash11(hk + 1.7)) * size_g * layer_k;
+			float x_i = (hash11(hk) * 2.0 - 1.0) * drift_r * mix(0.6, 1.0, hash11(hk + 2.9));
+			float lift = hash11(hk + 3.3) * 0.5 * max(dust_peak_height * 0.9 - 2.0 * r_i, 0.0);
+			// Centre keeps the lobe bottom at or above the floor line
+			float c_i = r_i * mix(0.80, 1.0, rise_u) + lift * rise_u;
 			m = max(m, puff_mask(vec2(x_m, y_m), vec2(x_i, c_i), r_i, hk * 2.3));
 		}
 		float floor_fade = smoothstep(0.0, 0.30 * (dust_peak_height / 0.92), y_m);
