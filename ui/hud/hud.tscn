@@ -38,6 +38,7 @@
 [ext_resource type="PackedScene" uid="uid://dvkgn5hpjf1gi" path="res://ui/hud/parts/wave_preview.tscn" id="31_preview"]
 
 [ext_resource type="ShaderMaterial" uid="uid://cksir6f6ci11x" path="res://ui/theme/modal_blur.tres" id="modal_blur"]
+[ext_resource type="PackedScene" uid="uid://dqemf6ho0sd0x" path="res://ui/hud/parts/view_hint.tscn" id="40_vhint"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_resbox"]
 content_margin_left = 16.0
@@ -239,6 +240,15 @@ script = ExtResource("7_3mxrk")
 
 [node name="StartWaveButton" parent="Root/SafeArea/Frame/BottomCenter" unique_id=1260135002 instance=ExtResource("12_uyo40")]
 layout_mode = 2
+
+[node name="ViewHint" parent="Root/SafeArea/Frame/BottomCenter/StartWaveButton" instance=ExtResource("40_vhint")]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_top = -84.0
+offset_bottom = -50.0
+grow_horizontal = 2
 
 [node name="HazardHud" parent="Root/SafeArea/Frame/BottomCenter" unique_id=1739207201 instance=ExtResource("28_hhud")]
 layout_mode = 2

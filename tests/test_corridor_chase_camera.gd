@@ -92,6 +92,9 @@ func _ready() -> void:
 	test_dither_fade_ignores_other_materials()
 	test_dither_alpha_is_plain_uniform()
 	test_occlusion_shadow_proxy_uses_original_material()
+	test_combat_defaults_to_third_person()
+	test_boss_wave_defaults_to_third_person()
+	test_prep_stays_top_down()
 	_clear_rig()
 	commander_mock.free()
 	await test_commander_aims_along_camera()
@@ -116,6 +119,8 @@ func _new_rig() -> void:
 	add_child(bounds)
 	rig = CameraRig.new()
 	rig.bounds = bounds
+	# The older cases start every wave on the top-down view and turn the chase on themselves.
+	rig.combat_starts_third_person = false
 	corridor_camera = Camera3D.new()
 	corridor_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	rig.add_child(corridor_camera)
@@ -1479,3 +1484,40 @@ func test_occlusion_shadow_proxy_uses_original_material() -> void:
 			"occlusion_shadow_proxy_original_material: leaving the fade restores the shared material")
 	manager.free()
 	tower.free()
+
+
+func _default_rig() -> void:
+	_new_rig()
+	rig.combat_starts_third_person = true
+
+
+func test_combat_defaults_to_third_person() -> void:
+	_default_rig()
+	EventBus.state_changed.emit(&"COMBAT")
+	var first := rig.is_third_person()
+	rig.toggle_view()
+	var switched := not rig.is_third_person_chosen()
+	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"COMBAT")
+	_check(first and switched and rig.is_third_person_chosen() and rig.is_third_person(),
+			"combat_defaults_to_third_person: every wave starts third-person, even after F5 to top-down")
+
+
+func test_boss_wave_defaults_to_third_person() -> void:
+	_default_rig()
+	EventBus.state_changed.emit(&"COMBAT")
+	rig.toggle_view()
+	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"BOSS_INTRO")
+	var intro_top_down := rig.get_frame() == &"BOSS_INTRO" and not rig.is_third_person()
+	EventBus.state_changed.emit(&"BOSS_COMBAT")
+	_check(intro_top_down and rig.is_third_person(),
+			"boss_wave_defaults_to_third_person: the intro still plays top-down, then third-person")
+
+
+func test_prep_stays_top_down() -> void:
+	_default_rig()
+	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"PREP")
+	_check(not rig.is_third_person() and corridor_camera.current,
+			"prep_stays_top_down: building is still seen from above")

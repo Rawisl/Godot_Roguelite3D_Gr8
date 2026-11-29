@@ -71,6 +71,9 @@ const VIEW_THIRD_PERSON := &"THIRD_PERSON"
 @export var corridor_chase: ChaseCameraSettings = preload("res://data/config/corridor_chase_camera.tres")
 ## Turns the third-person view on and off in Frontline and Commander mode.
 @export var view_toggle_key: Key = KEY_F5
+## Every wave (COMBAT or a boss intro) starts on the third-person view, whatever was picked with
+## the key during the wave before. Off keeps the last pick.
+@export var combat_starts_third_person: bool = true
 
 @export_group("Boss intro")
 ## Where the boss appears. Empty = the node in group "boss_spawn_point", then the spawn zone.
@@ -569,6 +572,8 @@ func _on_state_changed(new_state: StringName) -> void:
 	var before := _context()
 	_state = new_state
 	_in_prep = (new_state == &"PREP")
+	if combat_starts_third_person and new_state in [&"COMBAT", STATE_BOSS_INTRO]:
+		_third_person_chosen = true
 	if _state in [STATE_SUMMARY, STATE_REWARD_PICK]:
 		_update_cursor()
 	_clear_held()
