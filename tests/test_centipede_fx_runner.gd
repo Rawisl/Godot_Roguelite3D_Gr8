@@ -72,6 +72,7 @@ func _ready() -> void:
 	await test_two_bosses_armor_break_is_per_boss()
 	await test_two_bosses_enrage_lights_both()
 	await test_two_bosses_one_defeated()
+	await test_rig_dropped_when_boss_leaves()
 	await test_two_bosses_real_death_stays_dark()
 
 	print("=======================================================")
@@ -917,12 +918,28 @@ func test_two_bosses_one_defeated() -> void:
 	b.call(&"_start_armor_break_transition")
 	a.queue_free()
 	EventBus.boss_defeated.emit()
-	assert_true(not is_instance_valid(holder_a), "tc32 the rig of the freed boss is gone")
+	assert_true(is_instance_valid(holder_a) and not holder_a.is_inside_tree(), "tc32 the rig of the freed boss is off the skeleton at once")
 	assert_true(mgr.get_rig_for(a).is_empty(), "tc32 the manager keeps no rig for it")
 	assert_true(_cores_under(b) == 1 and not mgr.get_rig_for(b).is_empty(), "tc32 the other boss keeps its core and rig")
 	assert_true(mgr.is_core_lit_for(b), "tc32 the other boss's core stays lit")
 	await get_tree().process_frame
+	assert_true(not is_instance_valid(holder_a), "tc32 the rig of the freed boss is freed by the end of the frame")
 	assert_true(mgr.get_rig().core == mgr.get_rig_for(b).core, "tc32 get_rig now answers for the remaining boss")
+	_free_two_bosses(setup)
+	await get_tree().process_frame
+
+
+func test_rig_dropped_when_boss_leaves() -> void:
+	var setup := _spawn_two_bosses()
+	var mgr := setup.mgr as BossFxManager
+	var a := setup.a as Node3D
+	mgr.set_process(false)
+	var holder_a := mgr.get_rig_for(a).roots[0] as Node
+	a.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	# No query and no _process ran: the boss leaving the tree dropped its rig on its own.
+	assert_true(mgr._rigs.size() == 1 and not is_instance_valid(holder_a), "tc32b the rig of a boss that leaves is dropped without polling")
 	_free_two_bosses(setup)
 	await get_tree().process_frame
 

@@ -102,10 +102,10 @@ func get_core_light() -> float:
 	return (rig.light as OmniLight3D).light_energy
 
 
+## Rigs of gone bosses are dropped when the boss leaves the tree or dies, not here.
 func _process(_delta: float) -> void:
-	_prune()
-	for rig: Dictionary in _live_rigs():
-		if not _is_lit(rig):
+	for rig: Dictionary in _rigs.values():
+		if rig.defeated or not _is_lit(rig):
 			continue
 		var base := enraged_energy if rig.enraged else exposed_energy
 		var rate := enraged_pulse_rate if rig.enraged else pulse_rate
@@ -290,7 +290,8 @@ func _restart(p: CPUParticles3D) -> void:
 	p.emitting = true
 
 
-## Frees the nodes a rig created on the skeleton or the boss.
+## Takes the nodes a rig created off the skeleton or the boss and frees them at the end of the
+## frame, so nothing still using them this frame sees them vanish.
 func _clear_rig(rig: Dictionary) -> void:
 	for entry in rig.get("roots", []):
 		if not is_instance_valid(entry):
@@ -298,7 +299,7 @@ func _clear_rig(rig: Dictionary) -> void:
 		var node := entry as Node
 		if node.get_parent() != null:
 			node.get_parent().remove_child(node)
-		node.free()
+		node.queue_free()
 
 
 ## The rigs that may still light: a boss that died is put out first and then skipped.
@@ -343,6 +344,9 @@ func _sync_rigs() -> void:
 		if node.get(&"is_dead") == true:
 			continue
 		_rigs[node.get_instance_id()] = _build_rig(node as Node3D)
+		# Deferred: the boss is still mid-removal when the signal fires.
+		if not node.tree_exiting.is_connected(_prune):
+			node.tree_exiting.connect(_prune, CONNECT_DEFERRED)
 
 
 ## Builds the rig on a boss.
