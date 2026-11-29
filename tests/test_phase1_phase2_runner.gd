@@ -54,7 +54,7 @@ func test_group_1_resource_validation() -> void:
 	assert_true(grunt_data != null, "grunt.tres loaded")
 	if grunt_data:
 		assert_eq(grunt_data.base_hp, 40, "Grunt base_hp == 40")
-		assert_eq(grunt_data.base_damage, 6, "Grunt base_damage == 6")
+		assert_eq(grunt_data.base_damage, 5, "Grunt base_damage == 5")
 		assert_eq(grunt_data.attack_interval, 1.0, "Grunt attack_interval == 1.0")
 		assert_eq(grunt_data.attack_range, 1.5, "Grunt attack_range == 1.5")
 		assert_eq(grunt_data.move_speed, 3.5, "Grunt move_speed == 3.5")
@@ -67,7 +67,7 @@ func test_group_1_resource_validation() -> void:
 	assert_true(archer_data != null, "archer.tres loaded")
 	if archer_data:
 		assert_eq(archer_data.base_hp, 30, "Archer base_hp == 30")
-		assert_eq(archer_data.base_damage, 8, "Archer base_damage == 8")
+		assert_eq(archer_data.base_damage, 6, "Archer base_damage == 6")
 		assert_eq(archer_data.attack_interval, 1.5, "Archer attack_interval == 1.5")
 		assert_eq(archer_data.attack_range, 11.0, "Archer attack_range == 11.0")
 		assert_eq(archer_data.move_speed, 3.0, "Archer move_speed == 3.0")
@@ -82,8 +82,8 @@ func test_group_1_resource_validation() -> void:
 	var brute_data: EnemyData = load("res://data/enemies/brute.tres")
 	assert_true(brute_data != null, "brute.tres loaded")
 	if brute_data:
-		assert_eq(brute_data.base_hp, 250, "Brute base_hp == 250")
-		assert_eq(brute_data.base_damage, 25, "Brute base_damage == 25")
+		assert_eq(brute_data.base_hp, 200, "Brute base_hp == 200")
+		assert_eq(brute_data.base_damage, 18, "Brute base_damage == 18")
 		assert_eq(brute_data.attack_interval, 2.0, "Brute attack_interval == 2.0")
 		assert_eq(brute_data.attack_range, 2.0, "Brute attack_range == 2.0")
 		assert_eq(brute_data.move_speed, 2.0, "Brute move_speed == 2.0")

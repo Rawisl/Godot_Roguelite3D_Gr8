@@ -1,6 +1,6 @@
 class_name BossData
 extends EnemyData
-# TODO(Ender-Via): when the boss-wave playtest numbers are in, retune the triple stomp and combo damage multipliers here so a full chain still leaves a full-health commander alive above wave 5.
+# TODO(Ender-Via): when the boss-wave playtest numbers are in, check the triple stomp and combo damage multipliers here against the lowered stomp_damage in bulwark_boss.tres and change them only if a full chain still feels too strong or too weak.
 
 ## Boss archetype definition with multi-phase mechanics 
 

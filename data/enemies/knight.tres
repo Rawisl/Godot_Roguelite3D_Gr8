@@ -7,8 +7,8 @@
 script = ExtResource("1_xtle2")
 id = &"knight"
 display_name_key = "enemy.knight"
-base_hp = 300
-base_damage = 18
+base_hp = 260
+base_damage = 14
 attack_interval = 1.5
 attack_range = 1.8
 move_speed = 2.4
