@@ -7,7 +7,6 @@
 [ext_resource type="Script" path="res://levels/menu_room/menu_room_text_button.gd" id="6_text"]
 [ext_resource type="FontVariation" path="res://ui/theme/fonts/castle_serif.tres" id="4_bold"]
 
-[ext_resource type="Script" path="res://ui/screens/drawer_toggle.gd" id="11_drawer"]
 
 [ext_resource type="Script" path="res://ui/screens/update_log_button.gd" id="notice_button"]
 
@@ -271,7 +270,6 @@ mouse_filter = 2
 theme_override_constants/separation = 0
 
 [node name="DrawerToggle" type="Button" parent="Interface/Layout/Corner/Drawer" unique_id=218288727]
-script = ExtResource("11_drawer")
 unique_name_in_owner = true
 custom_minimum_size = Vector2(64, 72)
 layout_mode = 2

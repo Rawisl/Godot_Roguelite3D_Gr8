@@ -63,6 +63,7 @@ func _ready() -> void:
 	_show_restore_problem(GameState.session_restore_error)
 	_credits.pressed.connect(_open_credits)
 	_quit.pressed.connect(get_tree().quit)
+	_drawer_toggle.accessibility_name = tr(&"menu.stats_toggle")
 	_drawer_toggle.pressed.connect(_toggle_drawer)
 	_update_log.pressed.connect(_open_update_log)
 	for button: Button in [_drawer_toggle, _update_log]:
@@ -131,7 +132,6 @@ func _toggle_drawer() -> void:
 
 func _set_drawer(open: bool, animate: bool) -> void:
 	_drawer_open = open
-	_drawer_toggle.tooltip_text = "" if open else tr(&"menu.stats_toggle")
 	_drawer_toggle.text = "‹" if open else "›"
 	# Measured on each call so the panel fits whatever the labels currently say.
 	var panel_size := _meta_panel.get_combined_minimum_size()
