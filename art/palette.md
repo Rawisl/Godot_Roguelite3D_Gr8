@@ -361,3 +361,22 @@ Khi tường đẩy camera góc thứ ba sát chỉ huy, model chỉ huy mờ d�
 | camera_max_screen_offset | 0,15 | Mức lệch tối đa khi tường đã kéo camera sát (vị trí tự nhiên khoảng 0,13); mức cho phép co theo khoảng thoáng của camera nên camera bị kéo hết cỡ thì chỉ huy về giữa màn hình (`max_screen_offset`) |
 | camera_shoulder_pull_power | 2,0 | Vai camera co theo `khoảng thoáng ^ số mũ` khi tường kéo camera sát, nên chỉ huy nhích đều về giữa màn hình (`shoulder_pull_power`) |
 | camera_screen_offset_blend | 0,2 | Phần đầu của khoảng thoáng (từ 1 trở xuống) dùng để chuyển mượt từ mức rộng sang mức chặt (`screen_offset_blend`) |
+
+## Bảng Update Log (main menu)
+
+Màu chữ và nền của bảng nằm trong `ui/screens/update_log.tscn` (Inspector của node gốc `UpdateLog` và các StyleBox con); nút mở bảng nằm trong `ui/screens/main_menu.tscn`.
+
+| Tên | Giá trị | Dùng cho |
+|---|---|---|
+| new_color | #3F7A2A | Tên mục New Feature và số in đậm trong mục (`UpdateLog.new_color`) |
+| qol_color | #2F6585 | Tên mục QoL và số in đậm (`UpdateLog.qol_color`) |
+| bug_color | #A2402A | Tên mục Bugs Fix và số in đậm (`UpdateLog.bug_color`) |
+| gfx_color | #7E4C98 | Tên mục Graphic Quality và số in đậm (`UpdateLog.gfx_color`) |
+| sub_text_color | #3A3528 | Chữ dòng ý phụ "+" (`UpdateLog.sub_text_color`) |
+| band_style | #7A5232, độ đục 0,26 | Dải nền sau tên mục (`StyleBoxFlat_band`) |
+| box_style | #7A5232, độ đục 0,10 | Ô nền chứa các ý của một mục (`StyleBoxFlat_box`) |
+| dot_on / dot_off | #602B0B / #BF9F75 | Chấm trang đang xem / trang khác (`StyleBoxFlat_dot_on`, `StyleBoxFlat_dot_off`) |
+| update_log_dim | #0C0D10, độ đục 0,66 | Nền tối sau bảng (node `Dim`) |
+| update_button_bg | #1C1F26, độ đục 0,40 (rê chuột 0,60) | Nền trong mờ của nút UPDATE ở góc trên phải menu (`StyleBoxFlat_update_*` trong `main_menu.tscn`) |
+| update_button_border | #F2EFE6, độ đục 0,35 (rê chuột 0,70) | Viền nút UPDATE |
+| update_button_dot | #7FA05A | Chấm xanh trước chữ UPDATE |

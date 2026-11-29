@@ -320,6 +320,8 @@ weapon.effect.rampage,Cuồng hóa
 weapon.effect.swift,Thần tốc
 hud.xp.level,Cấp {level}
 hud.xp.percent,{value}%
+hud.xp.max,MAX
+hud.xp.cap_tip,Đã đạt cấp tối đa của lượt chơi này
 hud.xp.pending,+{count} lượt chọn
 hud.xp.tip,"XP {xp}/{max}
 Từ chỉ huy (đặc): {commander}
@@ -364,6 +366,7 @@ menu.leaderboard,Bảng xếp hạng
 settings.tab.account,Tài khoản
 shop.balance,Danh vọng: {value}
 shop.level,Cấp {level}/{max}
+shop.upgrade_count,Lượt nâng {level}
 shop.now,Hiện tại: {effect}
 shop.next,Cấp kế: {effect}
 shop.cost_short,"Giá {cost} danh vọng, thiếu {value}"
@@ -378,6 +381,8 @@ shop.gold_pct.name,Tay buôn giỏi
 shop.gold_pct.effect,+{value}% vàng từ quân và boss
 shop.cmd_hp.name,Thể chất chỉ huy
 shop.cmd_hp.effect,+{value} máu tối đa của chỉ huy
+shop.cmd_level_cap.name,Trần cấp chỉ huy
+shop.cmd_level_cap.effect,Chỉ huy có thể lên đến cấp {value}
 shop.emg_repair.name,Sửa chữa hiệu quả
 shop.emg_repair.effect,Mỗi lượt sửa khẩn cấp hồi {value}% máu Thành
 shop.emg_repair.note,"Chỉ tăng lượng hồi. Vẫn tối đa 3 lượt mỗi run, hồi chiêu không đổi."
@@ -621,3 +626,53 @@ credits.thanks,Cảm ơn bạn đã chơi!
 loading.failed.title,Chưa thể vào trận
 loading.failed.body,Không tải được màn chơi. Hãy bấm Chơi để thử lại.
 shop.price,{cost} danh vọng
+update_log.section.new,New Feature
+update_log.section.qol,QoL
+update_log.section.bug,Bugs Fix
+update_log.section.gfx,Graphic Quality
+update_log.v0_8.name,Demo
+update_log.v0_8.new.1,boss mới
+update_log.v0_8.new.1.sub1,Có thời gian giới hạn và giai đoạn nổi giận
+update_log.v0_8.new.2,loại quái mới
+update_log.v0_8.new.2.sub1,"Có quái tàng hình, quái miễn sát thương tạm thời, quái hồi sinh và quái tự nổ"
+update_log.v0_8.new.3,kỹ năng mới
+update_log.v0_8.new.4,công thức ghép kỹ năng
+update_log.v0_8.new.5,"thanh kiếm cho chỉ huy, mỗi thanh có hiệu ứng riêng"
+update_log.v0_8.new.6,"Trụ nâng được tới 36 cấp, đổi model theo bậc"
+update_log.v0_8.new.7,Chế độ Hazard Trial
+update_log.v0_8.new.8,30 đợt quái theo kịch bản và màn chiến thắng
+update_log.v0_8.new.9,"Tài khoản, bảng xếp hạng và lưu tiến trình lên mạng"
+update_log.v0_8.new.10,Cửa hàng danh vọng để nâng cấp giữa các lượt chơi
+update_log.v0_8.qol.1,"Hướng dẫn cho lần chơi đầu, có thể bỏ qua"
+update_log.v0_8.qol.2,Xem trước đợt quái và đặc tính của quái trong lượt chuẩn bị
+update_log.v0_8.qol.3,"Tự bấm Start wave để bắt đầu đợt, thay cho đếm ngược"
+update_log.v0_8.qol.4,Camera góc thứ ba (F5)
+update_log.v0_8.qol.5,Lượt chơi bị gián đoạn được tự động kết thúc khi mở lại game
+update_log.v0_8.qol.6,"Cài đặt đồ họa, âm thanh và tùy chọn giảm nhấp nháy"
+update_log.v0_8.bug.1,Sửa quái bị kẹt trên đường đi
+update_log.v0_8.bug.2,Thua đúng lúc khi Thành vỡ ở đợt cuối
+update_log.v0_8.bug.3,Giữ được bản lưu khi hai máy ghi đè lên nhau
+update_log.v0_8.bug.4,Tiền bán trụ không còn bị tính vào vàng kiếm được
+update_log.v0_8.bug.5,Khóa WASD khi đang mở hộp thoại
+update_log.v0_8.bug.6,Trạm hồi phục giữ lại kho máu khi nâng cấp
+update_log.v0_8.gfx.1,Model mới cho 7 loại quái và boss
+update_log.v0_8.gfx.2,"Model trụ theo bậc, rào chắn và trạm hồi phục 3 bậc"
+update_log.v0_8.gfx.3,"Hiệu ứng kỹ năng theo màu kiếm, vệt chém của chỉ huy"
+update_log.v0_8.gfx.4,Hiệu ứng vỡ giáp và nổi giận của boss
+update_log.v0_8.gfx.5,"Giao diện gỗ cho menu, tạm dừng, cài đặt và phòng menu quán rượu"
+update_log.v0_7.name,Prototype
+update_log.v0_7.new.1,Hành lang phòng thủ với Thành và chỉ huy cáo
+update_log.v0_7.new.2,loại quái và 1 boss
+update_log.v0_7.new.3,loại trụ và trạm hồi phục
+update_log.v0_7.new.4,Kỹ năng chủ động và thẻ thưởng giữa các đợt
+update_log.v0_7.new.5,Vàng và kinh nghiệm thưởng theo từng đợt
+update_log.banner,UPDATE V{version} - {name}!
+update_log.page_title,UPDATE LOG V{version} - {name}
+update_log.game_en,ENDLESS WAR
+update_log.skip,Không hiện lại cho tới bản sau
+update_log.esc_hint,Esc để đóng
+update_log.older,Bản cũ hơn
+update_log.newer,Bản mới hơn
+update_log.button,UPDATE V{version}
+update_log.notice.wanted,Truy nã
+update_log.notice.patrol,Lịch tuần tra

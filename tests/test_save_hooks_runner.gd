@@ -67,6 +67,9 @@ func _ready() -> void:
 	test_summary_blocked_save_silent()
 	test_tutorial_done_saved()
 	test_tutorial_done_in_combat_deferred()
+	test_update_log_skip_saved()
+	test_update_log_skip_old_save()
+	test_update_log_skip_refused_save()
 	test_run_state_summary_keys()
 
 	EventBus.save_completed.disconnect(_on_save_completed)
@@ -456,6 +459,40 @@ func test_tutorial_done_in_combat_deferred() -> void:
 	assert_true(_disk(&"flags").get("tutorial_done", false) == false, "The disk is not written yet")
 	EventBus.state_changed.emit(&"SUMMARY")
 	assert_true(_disk(&"flags").get("tutorial_done", false) == true, "The held back flag is written when combat ends")
+
+
+func test_update_log_skip_saved() -> void:
+	print("\n[CASE] test_update_log_skip_saved")
+	_begin()
+	assert_true(SaveManager.get_update_log_skipped() == "", "A new save has no skipped update log")
+	assert_true(SaveManager.set_update_log_skipped("1.2") == OK, "Skipping a version works")
+	assert_true(_disk(&"flags").get("update_log_skipped", "") == "1.2", "The skipped version is on disk")
+	var saves := _saves
+	assert_true(SaveManager.set_update_log_skipped("1.2") == OK and _saves == saves, "Skipping the same version again does not write")
+	assert_true(SaveManager.set_update_log_skipped("") == OK and SaveManager.get_update_log_skipped() == "", "Clearing the tick saves an empty version")
+	assert_true(_disk(&"flags").get("update_log_skipped", "x") == "", "The cleared tick is on disk")
+
+
+func test_update_log_skip_old_save() -> void:
+	print("\n[CASE] test_update_log_skip_old_save")
+	_begin()
+	# A save written before the key existed.
+	SaveManager.save_now()
+	var stored_data: Dictionary = _repo.stored["data"]
+	(stored_data["flags"] as Dictionary).erase("update_log_skipped")
+	SaveManager.load_save()
+	assert_true(SaveManager.get_update_log_skipped() == "", "An old save loads with no skipped update log")
+
+
+func test_update_log_skip_refused_save() -> void:
+	print("\n[CASE] test_update_log_skip_refused_save")
+	_begin()
+	# Running on defaults after an unreadable save: writes are refused.
+	SaveManager.can_write = false
+	SaveManager.set_update_log_skipped("1.2")
+	assert_true(SaveManager.get_update_log_skipped() == "1.2", "A refused save keeps the tick in memory")
+	assert_true(_disk(&"flags").get("update_log_skipped", "") != "1.2", "Nothing reaches the disk")
+	SaveManager.can_write = true
 
 
 func test_run_state_summary_keys() -> void:

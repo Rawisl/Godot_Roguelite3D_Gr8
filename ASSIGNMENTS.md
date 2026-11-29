@@ -1160,11 +1160,11 @@ Quy ước nhãn Nguồn: **CŨ** (không đổi), **CŨ-SỬA** (task cũ đổ
 ##### W11-NG2
 - Người: Ngọc
 - Tuần: 11 | Giờ ước tính: 3 | Nguồn: CŨ-SỬA
-- Trạng thái: Đang làm
+- Trạng thái: Xong
 - Việc: Kiểm thử time scale toàn hệ thống x1/x2/x3 (gồm Hazard Trial và hiệu ứng vũ khí)
 - Nghiệm thu: Skill, projectile, boss clock, Cuồng nộ, hiệu ứng vũ khí đúng ở x1/x2/x3
 - Cần xong trước: W10-NG3
-- Ghi chú W11: TimeManager 23/23, Boss Timer 45/45, Active Skills 93/93 and Hazard Commander 70/70 passed on the gameplay branch based on `eb3cd6b`. The runners exercise Chain Lightning and Whirlwind cooldowns in Hazard, the boss countdown and enrage through engine physics frames at x1, x2 and x3. Pending @Rawisl: play the combat and Hazard flows at each speed with the new room camera and verify projectile impact and skill effects from player input.
+- Ghi chú W11: Ngọc completed the manual Combat and Hazard Trial playtest at x1, x2 and x3, covering projectile impacts, skill effects, the boss countdown, Enrage and weapon effects. On `db6c7cd`, TimeManager passed 23/23, Boss Timer 45/45, Active Skills 93/93 and Hazard Commander 70/70.
 
 ##### W11-NG3
 - Người: Ngọc
@@ -1178,11 +1178,11 @@ Quy ước nhãn Nguồn: **CŨ** (không đổi), **CŨ-SỬA** (task cũ đổ
 ##### W11-NG5
 - Người: Ngọc
 - Tuần: 11 | Giờ ước tính: 4 | Nguồn: CŨ
-- Trạng thái: Đang làm
+- Trạng thái: Xong
 - Việc: Backend ổn định: kiểm tra giới hạn gói miễn phí, sao lưu dữ liệu, tài liệu API một trang, bản demo offline (ACCT-12)
 - Nghiệm thu: Tài liệu API đủ cho Khang và Mạnh tự gọi; tắt mạng vẫn chơi trọn vẹn
 - Cần xong trước: W10-NG6
-- Ghi chú W11: Rendered MainMenu-to-RunEnd runs passed with online disabled and with a configured but unreachable backend. Both profiles loaded correctly in a new process. Pending @Rawisl: replay the demo build with networking disconnected, check Database, Egress and Auth usage in dev and demo, create protected backups, and verify isolated restores against accounts, saves and leaderboard rows. Record the outcome for each project and keep backups in team-controlled storage.
+- Ghi chú W11: The API handoff is documented in `backend/README.md`. On 2026-11-28, dev and demo were healthy on the Free plan. Each reported 0.027 GB of database storage and zero egress. Dev reported 5 monthly active users and demo reported 0. Separate dumps were verified in isolated local restores. Dev matched the dump with 12 users, 12 identities, 12 profiles, 1 save and 8 leaderboard rows. Demo matched the dump with zero rows in those five tables. Neither restore had application rows without a matching user. The original dumps are stored outside the repository. Ngọc tested `EndlessWarDemo.exe` built from `db6c7cd` with networking disconnected. The game reached RunEnd through Abandon, prestige persisted after restarting offline and after reconnecting, and the purchased MetaShop level persisted after restart.
 
 ##### W11-NG6
 - Người: Ngọc
@@ -1196,13 +1196,13 @@ Quy ước nhãn Nguồn: **CŨ** (không đổi), **CŨ-SỬA** (task cũ đổ
 ##### W11-NG7
 - Người: Ngọc
 - Tuần: 11 | Giờ ước tính: 8 | Nguồn: MỚI
-- Trạng thái: Đang làm
+- Trạng thái: Xong
 - Việc: Hiệu ứng vũ khí: Frost (Slow 20%/3 s), Burn (tổng 50% dmg gốc/5 s), Chain Lightning (3 mục tiêu, 20%, bán kính 2 m, chain_cd 5 s dùng chung); kích hoạt cả với tick Firebomb và skill chủ động; sát thương hiệu ứng mang damage_type của đòn, tính hit_by_commander, không tự kích hoạt lại
 - Nghiệm thu: WP3, WP4, WP5, WP8 đạt; Frost làm chậm Bulwark pha 1; hiệu ứng bị trần 10% trong Hazard Trial (HZ3)
 - Tệp liên quan: entities/commander/commander.gd, systems/skill/skill_runner.gd, systems/skill/whirlwind_skill.gd
 - ID SRS: WPN-04..08
 - Cần xong trước: W9-NG5, W10-NG9, W10-NG10
-- Ghi chú W11: The runners cover weapon procs inside and outside Hazard, Chain target order, room isolation and cooldown restoration after swapping weapons. Pending @Rawisl: record gameplay results for WP3–WP5, WP8 and HZ3 using the merged room camera. @kimvux owns W11-KM8 icon and VFX acceptance. If that change touches proc timing or damage, recheck the affected cases in the asset PR.
+- Ghi chú W11: Ngọc completed the manual Frost, Burn and Chain Lightning playtest in Combat and Hazard Trial. WP3–WP5, WP8 and HZ3 were accepted after the playtest and automated checks. On `db6c7cd`, Hazard Commander passed 70/70, Status Effects 41/41 and Weapon FX 25/25. The runners cover proc damage and commander credit, resistance, chain targeting and cooldown, and the 10% damage cap in Hazard Trial. Kim owns icon and VFX acceptance in W11-KM8.
 
 ##### W11-NG8
 - Người: Ngọc
@@ -1218,24 +1218,24 @@ Quy ước nhãn Nguồn: **CŨ** (không đổi), **CŨ-SỬA** (task cũ đổ
 ##### W11-NG9
 - Người: Ngọc
 - Tuần: 11 | Giờ ước tính: 8 | Nguồn: MỚI
-- Trạng thái: Đang làm
+- Trạng thái: Xong
 - Việc: Thắng ở victory_wave và endless: victory_reached, run_result, thua đè thắng, thứ tự WAVE-13 (SUMMARY -> màn thắng -> REWARD_PICK -> PREP), lý do Pause VICTORY ở TimeManager, run_victory và victory_continue_requested, Abandon sau thắng là SURVIVED, scale từ wave 31
 - Nghiệm thu: VC1..VC5 đạt; không thêm uy tín hay danh vọng khi thắng
 - Tệp liên quan: systems/wave/wave_manager.gd (advance_from_summary ~637), autoload/time_manager.gd:18-20 (REASONS), autoload/game_state.gd
 - ID SRS: END-07..10, WAVE-13, TIME-11, EVB-44, EVB-46, SCL-06
 - Cần xong trước: W9-KT3, W10-KT2, W11-KH6
-- Ghi chú W11: Wave FSM 101/101, Run Lifecycle 49/49 and Run Flow Screens 32/32 passed on the victory and balance branch. Defeat takes precedence in both same-frame death orders. The runner exercises manual and timed SUMMARY, two pending picks, and victory at wave 10 with no picks. Pending @Ender-Via: in W11-KT9, set `victory_wave = 10` and verify the real spawner reads WaveScript through wave 10 and uses ScaleConfig from wave 11. Use distinguishable coefficients and record the tested commit, observed values, and VC4 result.
+- Ghi chú W11: Verified on `db6c7cd`. Wave FSM passed 109/109, Run Lifecycle 49/49 and Run Flow Screens 32/32. The runners cover both same-frame defeat orders, manual and timed SUMMARY, and victory with and without pending picks. VC4 passed with `victory_wave = 10`: the spawner applied the injected WaveScript HP, damage and speed multipliers (1.73, 1.84, 1.31) at wave 10 and the ScaleConfig multipliers (2.4, 1.8, 1.05) at wave 11.
 
 ##### W11-NG10
 - Người: Ngọc
 - Tuần: 11 | Giờ ước tính: 4 | Nguồn: MỚI
-- Trạng thái: Đang làm
+- Trạng thái: Xong
 - Việc: Runner BAL tests/test_balance_config_runner.tscn (BAL-05, BL3, BL4)
 - Nghiệm thu: Pass với bảng chuẩn; fail khi thiếu cấp 36 hoặc spawn_duration 12 s
 - Tệp liên quan: mới: tests/test_balance_config_runner.tscn
 - ID SRS: BAL-05, BL3, BL4
 - Cần xong trước: W10-NG8, W11-MH11
-- Ghi chú W11: The BAL runner passed 779 checks on current data and failed as expected when Arrow lacked level 36 or wave 1 had a 12-second spawn duration. Pending @kiezroth: in W11-MH11, regenerate resources from the final workbook, run the BAL runner for BL3, and record the commit and output. Pending @Ender-Via: in W11-KT9, verify the live spawner uses WaveScript at wave 30 and ScaleConfig at wave 31, including continuity of HP, damage and speed for BL4. Record the tested commit and gameplay results.
+- Ghi chú W11: Verified on `db6c7cd`. The generator reported 177 resources up to date and zero changes. BL3 passed 784/784 and rejected each isolated invalid case: Arrow missing level 36 and a 12-second spawn duration for wave 1. For BL4, the wave 30 workbook multipliers matched the ScaleConfig formula at wave 30. The spawner applied the actual WaveScript HP, damage and speed multipliers (7.264, 4.422, 1.145) at wave 30 and the ScaleConfig multipliers (7.6, 4.6, 1.15) at wave 31. A run with distinct scripted multipliers also confirmed the source switch.
 
 ##### W11-MH5
 - Người: Ngọc
@@ -1259,11 +1259,11 @@ Quy ước nhãn Nguồn: **CŨ** (không đổi), **CŨ-SỬA** (task cũ đổ
 ##### W11-MH7
 - Người: Ngọc
 - Tuần: 11 | Giờ ước tính: 3 | Nguồn: CŨ-SỬA + ĐỔI NGƯỜI (Mạnh sang Ngọc)
-- Trạng thái: Đang làm
+- Trạng thái: Xong
 - Việc: Hồi quy Trạm hồi phục: HT6..HT12, SELL-05, giới hạn 2 trạm, nâng cấp tới cấp 36
 - Nghiệm thu: HT6..HT12 đạt
 - Cần xong trước: W10-MH5
-- Ghi chú W11: Heal Station 126/126, ETG 27/27, Heal Channel 204/204, Panel 12/12 and Alerts/Hazard 36/36 passed on the gameplay branch. The rendered corridor walkthrough passed 37/37, including both ruin alerts, damage normalization, the third-station rejection, Fortress-only repairs, the half-store sale refund and MAX at level 36. Pending @Rawisl: run the corridor walkthrough on the merged commit and record the result before closing.
+- Ghi chú W11: Heal Station 126/126, ETG 27/27, Heal Channel 204/204, Panel 12/12 and Alerts/Hazard 36/36 passed on the gameplay branch. Ngọc confirmed the station behavior in manual play. The rendered corridor walkthrough passed 37/37 on `db6c7cd` with the updated assertion. It verified that draining the station shows the ALR-17 toast and enemy damage leaves the slot RUINED without a toast, as required by ALR-07. The walkthrough also covered damage normalization, the two-station limit, Fortress-only repairs, the half-store sale refund and MAX at level 36.
 
 #### Kiệt (Enemy & Wave), tuần 11, 43h
 

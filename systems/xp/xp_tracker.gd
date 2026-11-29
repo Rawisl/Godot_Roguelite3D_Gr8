@@ -3,10 +3,12 @@ extends Node
 
 ## Tracks Commander XP, leveling, pending skill picks, and commander-vs-tower XP contributions.
 
+const DEFAULT_STATS: CharacterStats = preload("res://data/config/commander_stats.tres")
 ## Where the level curve (xp_base, xp_step) comes from.
-@export var stats: CharacterStats = preload("res://data/config/commander_stats.tres")
+@export var stats: CharacterStats = DEFAULT_STATS
 
 var commander_level: int = 0
+var level_cap: int = MetaUpgrades.get_commander_level_cap()
 var xp: float = 0.0
 var pending_picks: int = 0
 
@@ -30,9 +32,10 @@ func _init() -> void:
 
 func _ready() -> void:
 	add_to_group(&"xp_tracker")
+	_sync_run_level_cap()
 	EventBus.enemy_spawned.connect(_on_enemy_spawned)
 	EventBus.enemy_died.connect(_on_enemy_died)
-	EventBus.run_started.connect(reset)
+	EventBus.run_started.connect(_on_run_started)
 	EventBus.reward_picked.connect(_on_reward_picked)
 	EventBus.wave_started.connect(_on_wave_started)
 	# Emit initial state deferred so HUD gets it
@@ -44,8 +47,8 @@ func _exit_tree() -> void:
 		EventBus.enemy_spawned.disconnect(_on_enemy_spawned)
 	if EventBus.enemy_died.is_connected(_on_enemy_died):
 		EventBus.enemy_died.disconnect(_on_enemy_died)
-	if EventBus.run_started.is_connected(reset):
-		EventBus.run_started.disconnect(reset)
+	if EventBus.run_started.is_connected(_on_run_started):
+		EventBus.run_started.disconnect(_on_run_started)
 	if EventBus.reward_picked.is_connected(_on_reward_picked):
 		EventBus.reward_picked.disconnect(_on_reward_picked)
 	if EventBus.wave_started.is_connected(_on_wave_started):
@@ -80,7 +83,20 @@ func _on_enemy_spawned(enemy: Node) -> void:
 			_xp_value_cache[edata.id] = edata.xp_value
 
 
-func reset() -> void:
+func _sync_run_level_cap() -> void:
+	var run_state := get_tree().get_first_node_in_group(&"run_state") as RunState
+	if run_state != null and run_state.commander_level_cap > 0:
+		level_cap = run_state.commander_level_cap
+
+
+func _on_run_started() -> void:
+	_sync_run_level_cap()
+	reset(false)
+	# Publish after every HUD listener has processed run_started.
+	_emit_xp_changed.call_deferred()
+
+
+func reset(publish_state: bool = true) -> void:
 	commander_level = 0
 	xp = 0.0
 	pending_picks = 0
@@ -89,7 +105,8 @@ func reset() -> void:
 	total_xp_from_towers = 0.0
 	wave_xp_commander = 0.0
 	wave_xp_towers = 0.0
-	_emit_xp_changed()
+	if publish_state:
+		_emit_xp_changed()
 
 
 func _on_wave_started(wave_index: int) -> void:
@@ -124,33 +141,48 @@ func _on_enemy_died(enemy_type: StringName, _pos: Vector3, _gold_base: float, _p
 	var base_xp: int = get_xp_value_for_enemy(enemy_type)
 	var mult: float = GameConfig.xp_commander_pct if hit_by_commander else GameConfig.xp_tower_only_pct
 	var gained: float = float(base_xp) * mult * GameConfig.wave_rewards.get_xp_mult(_reward_wave)
-
-	if hit_by_commander:
-		total_xp_from_commander += gained
-		wave_xp_commander += gained
-	else:
-		total_xp_from_towers += gained
-		wave_xp_towers += gained
-
-	add_xp(gained)
+	_add_xp(gained, true, hit_by_commander)
 
 
 func add_xp(amount: float) -> void:
-	if amount <= 0.0:
-		return
-	xp += amount
+	_add_xp(amount, false, true)
 
-	var to_next := float(stats.get_xp_to_level(commander_level + 1))
-	while xp >= to_next:
-		xp -= to_next
+
+func _add_xp(amount: float, from_wave: bool, from_commander: bool) -> void:
+	if amount <= 0.0 or not is_finite(amount) or commander_level >= level_cap:
+		return
+	var remaining := amount
+	var to_next := _xp_to_next_level()
+	while to_next > 0.0 and remaining >= to_next - xp:
+		remaining -= to_next - xp
+		xp = 0.0
 		commander_level += 1
 		pending_picks += 1
+		_emit_xp_changed()
 		EventBus.level_up.emit(commander_level, pending_picks)
-		to_next = float(stats.get_xp_to_level(commander_level + 1))
+		to_next = _xp_to_next_level()
+	if commander_level >= level_cap:
+		amount -= remaining
+	else:
+		xp += remaining
 
+	if from_wave:
+		if from_commander:
+			total_xp_from_commander += amount
+			wave_xp_commander += amount
+		else:
+			total_xp_from_towers += amount
+			wave_xp_towers += amount
+	EventBus.xp_gained.emit(amount, from_commander)
 	_emit_xp_changed()
 
 
+func _xp_to_next_level() -> float:
+	if commander_level >= level_cap:
+		return 0.0
+	var curve := stats if stats != null else DEFAULT_STATS
+	return float(curve.get_xp_to_level(commander_level + 1))
+
+
 func _emit_xp_changed() -> void:
-	var to_next := float(stats.get_xp_to_level(commander_level + 1))
-	EventBus.xp_changed.emit(xp, commander_level, to_next, pending_picks)
+	EventBus.xp_changed.emit(xp, commander_level, _xp_to_next_level(), pending_picks)

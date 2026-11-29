@@ -220,15 +220,41 @@ func test_wave_manager_follows_run_state() -> void:
 	print("\n[GROUP 6] Wave manager reads the run")
 	var rs := RunState.new()
 	add_child(rs)
-	rs.init_from_config(RunLoader.build_config({"GOLD_PCT": 3}, 4321))
+	rs.init_from_config(RunLoader.build_config({"GOLD_PCT": 3, "CMD_LEVEL_CAP": 5}, 4321))
 	var wm := WaveManager.new()
 	add_child(wm)
 	assert_true(wm.run_seed == 4321, "Waves use the seed of the run")
 	assert_true(is_equal_approx(wm._gold_pct_total(), rs.gold_pct_meta) and rs.gold_pct_meta > 0.0,
 			"Wave and boss gold get the meta gold bonus")
+	rs.start_run()
+	var tracker := wm.get_xp_tracker() as XpTracker
+	assert_true(tracker.level_cap == 35 and tracker.commander_level == 0,
+			"The purchased cap applies at the start of wave 1")
+	var snapshots: Array[Vector3i] = []
+	var capture := func(_level: int, _picks: int) -> void:
+		snapshots.append(Vector3i(rs.commander_level, rs.pending_picks, int(rs.xp)))
+	EventBus.level_up.connect(capture)
+	tracker.add_xp(15)
+	EventBus.level_up.disconnect(capture)
+	assert_true(snapshots == [Vector3i(1, 1, 0), Vector3i(2, 2, 0)],
+			"Each level_up callback sees the current run level, picks and XP")
+	assert_true(rs.xp == 1.0 and rs.pending_picks == 2, "RunState receives the XP remainder and both picks")
+	tracker.add_xp(10000.0)
+	assert_true(tracker.commander_level == 35 and rs.build_summary(&"ABANDONED", &"DEFEAT")["commander_level"] == 35,
+			"The run summary uses the level reached under the purchased cap")
 	for node in [wm, rs]:
 		remove_child(node)
 		node.free()
+
+	var late_run := RunState.new()
+	add_child(late_run)
+	late_run.init_from_config(RunLoader.build_config({"CMD_LEVEL_CAP": 5}, 4321))
+	late_run.start_run()
+	var late_tracker := XpTracker.new()
+	add_child(late_tracker)
+	assert_true(late_tracker.level_cap == 35, "A tracker created after run start still uses the purchased cap")
+	late_tracker.free()
+	late_run.free()
 
 
 func test_run_result() -> void:

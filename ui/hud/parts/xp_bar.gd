@@ -37,7 +37,6 @@ func _reset() -> void:
 	_tower_xp = 0.0
 	_show()
 
-# TODO(Ender-Via): emit EventBus.xp_gained(gained, hit_by_commander) in XpTracker._on_enemy_died right before add_xp, so the bar can split commander and tower XP.
 func _on_xp_gained(amount: float, from_commander: bool) -> void:
 	if amount <= 0.0:
 		return
@@ -71,6 +70,11 @@ func _show() -> void:
 	_percent.text = UiFormat.tr_fmt(&"hud.xp.percent", {"value": floori(clampf(share, 0.0, 1.0) * 100.0)})
 	_pending_label.visible = _pending > 0
 	_pending_label.text = UiFormat.tr_fmt(&"hud.xp.pending", {"count": _pending})
+	if _level > 0 and _to_next <= 0.0:
+		_percent.text = tr(&"hud.xp.max")
+		_fill.set_parts(1.0, 0.0)
+		tooltip_text = tr(&"hud.xp.cap_tip")
+		return
 	if _to_next > 0.0:
 		_fill.set_parts(_commander_xp / _to_next, _tower_xp / _to_next)
 	else:

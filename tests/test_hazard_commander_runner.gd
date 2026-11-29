@@ -31,6 +31,7 @@ func _ready() -> void:
 	test_lazy_cap_and_boss()
 	await test_damage_sources()
 	test_weapon_effects_outside_hazard()
+	test_direct_skill_damage_at_commander_level()
 	await test_cooldowns_at_each_speed()
 	test_cleanup()
 	_commander.free()
@@ -287,6 +288,7 @@ func test_damage_sources() -> void:
 func test_weapon_effects_outside_hazard() -> void:
 	_commander.global_position = Vector3.ZERO
 	_commander.aim_dir = Vector3.RIGHT
+	EventBus.level_up.emit(30, 1)
 	var slash := DamageInfo.new(20, Enums.DamageType.SLASH, _commander)
 	var boss := _enemy(true) as Bulwark
 	_commander._apply_weapon(&"frost")
@@ -309,9 +311,9 @@ func test_weapon_effects_outside_hazard() -> void:
 	burning.take_damage(DamageInfo.new(1, Enums.DamageType.BLAST, _commander))
 	var starting_hp := burning.health.hp
 	burning._tick_status(5.0)
-	var base: float = _commander.stat_block.get_base(&"sword_damage") + _commander.stat_block.get_add_total(&"sword_damage")
+	var base := 32.0
 	assert_true(starting_hp - burning.health.hp == floori(base * 0.5 * _commander.get_sword_dealt_mult()),
-		"Burn deals half the base sword damage over five seconds")
+		"Burn deals half the level-scaled sword damage over five seconds")
 	assert_true(not burn_hits.is_empty() and burn_hits.all(func(info: DamageInfo) -> bool:
 		return info.damage_type == Enums.DamageType.BLAST and info.hit_by_commander) and burning.burn_timer == 0.0,
 		"Burn preserves the triggering type and credit without refreshing itself")
@@ -365,11 +367,49 @@ func test_weapon_effects_outside_hazard() -> void:
 	var bolt := maxi(1, roundi(base * 0.2 * _commander.get_sword_dealt_mult()))
 	assert_true(line[0].health.hp == 499 - bolt and line[1].health.hp == 500 - bolt
 		and line[2].health.hp == 500 - bolt and line[3].health.hp == 500,
-		"Chain hits exactly three distinct enemies for one fifth of base sword damage")
+		"Chain hits exactly three distinct enemies for one fifth of level-scaled sword damage")
 	assert_true(line[1].health.hit_by_commander and line[2].health.hit_by_commander,
 		"Chain jumps grant commander credit")
 	for target in line:
 		target.free()
+	EventBus.run_started.emit()
+
+
+func test_direct_skill_damage_at_commander_level() -> void:
+	var whirlwind := preload("res://data/skills/whirlwind.tres")
+	var sword_wave := preload("res://data/skills/sword_wave.tres")
+	var firebomb := preload("res://data/skills/firebomb.tres")
+	var blade_tempest := preload("res://data/skills/blade_tempest.tres")
+	_commander._apply_weapon(&"sword_base")
+	EventBus.level_up.emit(30, 1)
+	var target := _enemy()
+	var raw_hits: Array[float] = []
+	target.health.damaged.connect(func(_amount: int, info: DamageInfo) -> void:
+		raw_hits.append(info.raw))
+
+	WhirlwindSkill.cast(_commander, whirlwind, 1)
+	assert_true(raw_hits.size() == 1 and is_equal_approx(raw_hits[0], whirlwind.get_value(&"damage", 1) * 1.6),
+		"Whirlwind hit uses level-scaled raw damage")
+	raw_hits.clear()
+	SwordWaveSkill.cast(_commander, sword_wave, 1, 1.0, Vector3.RIGHT)
+	assert_true(raw_hits.size() == 1 and is_equal_approx(raw_hits[0], sword_wave.get_value(&"damage", 1) * 1.6),
+		"Sword Wave hit uses level-scaled raw damage")
+	raw_hits.clear()
+	var zone := FirebombZone.new()
+	zone.setup(_commander, firebomb, 1, 1.0)
+	add_child(zone)
+	zone.global_position = target.global_position
+	zone.tick(1.0)
+	assert_true(raw_hits.size() == 1 and is_equal_approx(raw_hits[0], firebomb.get_value(&"dps", 1) * 1.6),
+		"Firebomb tick uses level-scaled raw damage")
+	zone.free()
+	raw_hits.clear()
+	var channel := BladeTempestSkill.new(_commander, blade_tempest, 1, 1.0)
+	channel.tick(0.01)
+	assert_true(raw_hits.size() == 1 and is_equal_approx(raw_hits[0], blade_tempest.get_value(&"whirl_damage", 1) * 1.6),
+		"Blade Tempest hit uses level-scaled raw damage")
+	target.free()
+	EventBus.run_started.emit()
 
 
 func test_cooldowns_at_each_speed() -> void:

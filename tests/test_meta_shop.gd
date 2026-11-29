@@ -60,7 +60,7 @@ func _set_level(id: String, level: int) -> void:
 	_shop.refresh()
 
 func _reset_levels() -> void:
-	for id in ["FORT_HP", "GOLD_PCT", "CMD_HP", "EMG_REPAIR"]:
+	for id in ["FORT_HP", "GOLD_PCT", "CMD_HP", "EMG_REPAIR", "CMD_LEVEL_CAP"]:
 		SaveManager.get_section(&"meta")["levels"][id] = 0
 	_shop.refresh()
 
@@ -87,7 +87,7 @@ func _run_checks() -> void:
 	_shop.get_node("%StallButton").pressed.emit()
 	_check(_shop.get_node("%Panel").visible, "stall opens counter")
 	var rows := _shop.get_node("%Rows").get_children()
-	_check(rows.size() == 4 and _row(0).visible and not _row(2).visible, "first two crates on the table")
+	_check(rows.size() == 5 and _row(0).visible and not _row(2).visible, "first two crates on the table")
 	_check((_shop.get_node("%Balance") as Label).text.contains("100"), "balance shows")
 	_check(not _buy_button(0).disabled and _row(0).get_node("%Price").text.contains("40"), "first upgrade price")
 	_check(_row(0).tooltip_text.contains("5%"), "next effect in tooltip")
@@ -96,6 +96,19 @@ func _run_checks() -> void:
 	_set_level("CMD_HP", 3)
 	_check(_buy_button(2).disabled and _row(2).get_node("%Price").text == tr(&"shop.max"), "max level reads MAX")
 	_set_level("CMD_HP", 0)
+	_shop.get_node("%Prev").pressed.emit()
+	_shop.get_node("%Next").pressed.emit()
+	_shop.get_node("%Next").pressed.emit()
+	await get_tree().process_frame
+	_check(_buy_button(4).is_visible_in_tree() and _shop.get_viewport_rect().encloses(_buy_button(4).get_global_rect()), "last page shows the commander cap crate within the viewport")
+	_check(_row(4).tooltip_text.contains("30") and _row(4).tooltip_text.contains("31"), "repeatable cap shows current and next effect")
+	_set_level("CMD_LEVEL_CAP", 2)
+	_check(_row(4).tooltip_text.contains(UiFormat.tr_fmt(&"shop.upgrade_count", {"level": 2})) and _row(4).tooltip_text.contains("32"), "repeatable crate shows purchased ranks")
+	_check(_row(4).get_node("%Price").text.contains("160") and _row(4).tooltip_text.contains("60"), "repeatable crate shows price and shortfall")
+	_set_level("CMD_LEVEL_CAP", ShopItem.MAX_INT)
+	_check(_buy_button(4).disabled and _row(4).get_node("%Price").text == tr(&"shop.max") and not _row(4).tooltip_text.contains(UiFormat.tr_fmt(&"shop.next", {"effect": ""})), "max rank disables purchase and removes next effect")
+	_set_level("CMD_LEVEL_CAP", 0)
+	_shop.get_node("%Prev").pressed.emit()
 	_shop.get_node("%Prev").pressed.emit()
 	_set_prestige(30)
 	_buy_button(0).pressed.emit()
@@ -135,6 +148,9 @@ func _run_checks() -> void:
 	await get_tree().process_frame
 	_check(popup.visible and _shop.get_node("%ResultTitle").text == "Mua thành công" and _shop.get_level(&"FORT_HP") == 2, "the next good purchase clears the error")
 	print("test_meta_shop: %d passed, %d failed" % [_passed, _failed])
+
+	if DisplayServer.get_name() == "headless":
+		get_tree().quit(0 if _failed == 0 else 1)
 
 func _check(ok: bool, label: String) -> void:
 	if ok:

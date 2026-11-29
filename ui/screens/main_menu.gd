@@ -4,12 +4,15 @@ const LOGIN_SCENE := preload("res://ui/screens/login.tscn")
 const CREDITS_SCENE := preload("res://ui/screens/credits.tscn")
 const ROOM_SCRIPT := preload("res://levels/menu_room/menu_room.gd")
 const TEXT_BUTTON := preload("res://levels/menu_room/menu_room_text_button.gd")
+const UPDATE_LOG_SCENE := preload("res://ui/screens/update_log.tscn")
 const DRAWER_SLIDE_TIME := 0.2
 
 var _rows: Array[TEXT_BUTTON] = []
 var _drawer_open := false
 var _drawer_tween: Tween
 var _starting_run := false
+## Newest versions of the update log, newest first; empty hides the UPDATE button.
+var _update_entries: Array[UpdateLogEntry] = []
 
 @onready var _room: ROOM_SCRIPT = $Room
 @onready var _layout: Control = %Layout
@@ -29,6 +32,7 @@ var _starting_run := false
 @onready var _drawer_clip: Control = %DrawerClip
 @onready var _meta_panel: PanelContainer = %MetaPanel
 @onready var _drawer_toggle: Button = %DrawerToggle
+@onready var _update_log: Button = %UpdateLog
 
 func _ready() -> void:
 	GameState.warm_run_scene()
@@ -45,7 +49,7 @@ func _ready() -> void:
 	_credits.text = tr(&"menu.credits")
 	_quit.text = tr(&"menu.quit")
 	_rows.assign([_play, _meta_shop, _leaderboard, _settings, _credits, _quit])
-	for button: Button in [_play, _meta_shop, _leaderboard, _settings, _credits, _quit, _account, _drawer_toggle]:
+	for button: Button in [_play, _meta_shop, _leaderboard, _settings, _credits, _quit, _account, _drawer_toggle, _update_log]:
 		button.mouse_entered.connect(AudioManager.play.bind(&"menu_select"))
 	for i in range(_rows.size()):
 		_rows[i].bind_to_plane(%TextPlane, %TextCamera, 0.37 - 0.18 * i)
@@ -65,13 +69,16 @@ func _ready() -> void:
 	_credits.pressed.connect(_open_credits)
 	_quit.pressed.connect(get_tree().quit)
 	_drawer_toggle.pressed.connect(_toggle_drawer)
-	for button: Button in [_account, _drawer_toggle]:
+	_update_log.pressed.connect(_open_update_log)
+	for button: Button in [_account, _drawer_toggle, _update_log]:
 		# Hovering moves keyboard focus too, so only one button is ever highlighted.
 		button.mouse_entered.connect(button.grab_focus)
 	_show_saved_meta()
 	SaveManager.save_loaded.connect(_show_saved_meta)
 	_set_drawer(false, false)
+	_apply_update_entries(UpdateLogEntry.load_latest())
 	_play.grab_focus()
+	_auto_open_update_log()
 
 func _space_menu_rows() -> void:
 	var below := 0.0
@@ -153,6 +160,56 @@ func _open_credits() -> void:
 	var credits := CREDITS_SCENE.instantiate()
 	if ScreenManager.open_dialog(credits):
 		credits.tree_exited.connect(_on_credits_closed)
+
+## Names the newest version on the UPDATE button; no versions hides it.
+func _apply_update_entries(list: Array[UpdateLogEntry]) -> void:
+	_update_entries = list
+	_update_log.visible = not list.is_empty()
+	if not list.is_empty():
+		_update_log.text = UiFormat.tr_fmt(&"update_log.button", {"version": list[0].version})
+
+## Update log over the menu on the dialog layer, like the credits. False when it did not open.
+func _open_update_log() -> bool:
+	if _update_entries.is_empty():
+		return false
+	var update_log: UpdateLog = UPDATE_LOG_SCENE.instantiate()
+	update_log.entries = _update_entries
+	if not ScreenManager.open_dialog(update_log):
+		return false
+	update_log.tree_exited.connect(_on_update_log_closed)
+	return true
+
+## First menu visit of a launch, unless the newest version was skipped. System notices (a save
+## problem, a recovered run) come first: the log waits for the fade and for every open dialog to close.
+func _auto_open_update_log() -> void:
+	if _update_entries.is_empty():
+		return
+	if not UpdateLog.should_auto_open(_update_entries[0].version, SaveManager.get_update_log_skipped()):
+		return
+	# The menu can leave the tree mid-wait (a scene swap), so the tree comes from the autoload.
+	var tree := ScreenManager.get_tree()
+	while ScreenManager.is_fading():
+		await tree.process_frame
+	# Notices queued during the fade open on the frame it ends.
+	await tree.process_frame
+	if not is_inside_tree():
+		return
+	ScreenManager.dialog_context_changed.connect(_try_auto_open_update_log)
+	_try_auto_open_update_log()
+
+func _try_auto_open_update_log() -> void:
+	# A closing dialog is still in the holder when the signal fires, so look again next frame.
+	await ScreenManager.get_tree().process_frame
+	if not is_inside_tree() or _starting_run or UpdateLog.auto_opened_this_launch or ScreenManager.has_dialog():
+		return
+	if ScreenManager.dialog_context_changed.is_connected(_try_auto_open_update_log):
+		ScreenManager.dialog_context_changed.disconnect(_try_auto_open_update_log)
+	if _open_update_log():
+		UpdateLog.auto_opened_this_launch = true
+
+func _on_update_log_closed() -> void:
+	if _update_log.is_inside_tree():
+		_update_log.grab_focus()
 
 func _on_credits_closed() -> void:
 	if _credits.is_inside_tree():

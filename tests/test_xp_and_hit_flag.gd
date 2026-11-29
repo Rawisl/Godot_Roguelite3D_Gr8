@@ -31,6 +31,7 @@ func _ready() -> void:
 	test_health_component_flag_transitions()
 	test_battle_cry_does_not_flip_flag()
 	test_enemy_entity_flag_and_death_event()
+	test_level_cap_and_overflow_xp()
 
 	print("=======================================================")
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -162,6 +163,52 @@ func test_battle_cry_does_not_flip_flag() -> void:
 
 	cmd_dummy.queue_free()
 	grunt.queue_free()
+
+
+func test_level_cap_and_overflow_xp() -> void:
+	var tracker := XpTracker.new()
+	tracker.level_cap = 2
+	add_child(tracker)
+	var bar := preload("res://ui/hud/parts/xp_bar.tscn").instantiate()
+	add_child(bar)
+	var panel := preload("res://ui/panels/character_panel.tscn").instantiate()
+	add_child(panel)
+	var last_state := []
+	var capture := func(xp: float, level: int, to_next: float, picks: int) -> void:
+		last_state.assign([xp, level, to_next, picks])
+	EventBus.xp_changed.connect(capture)
+	tracker.add_xp(13.0)
+	assert_true(last_state == [8.0, 1, 9.0, 1], "XP remainder carries into the next level")
+	EventBus.enemy_died.emit(&"bulwark", Vector3.ZERO, 0.0, 0, false, false)
+	assert_true(last_state == [0.0, 2, 0.0, 2], "crossing the cap drops excess XP and publishes MAX")
+	assert_true(bar.get_node("%PercentLabel").text == tr(&"hud.xp.max")
+		and bar.get_node("%PendingLabel").visible, "the HUD shows MAX alongside queued picks")
+	var experience := panel.get_node("%ExperienceBar") as ProgressBar
+	assert_true(panel.get_node("%Experience").text == tr(&"hud.xp.max")
+		and experience.max_value > 0.0 and experience.value == experience.max_value,
+		"the character panel shows a full XP bar and MAX at the cap")
+	assert_true(is_equal_approx(tracker.total_xp_from_towers, 1.0), "only accepted XP counts for the wave")
+	tracker.add_xp(1000.0)
+	assert_true(tracker.commander_level == 2 and tracker.pending_picks == 2, "XP at the cap grants neither levels nor picks")
+	EventBus.reward_picked.emit(&"vitality", &"STAT", 1)
+	assert_true(last_state == [0.0, 2, 0.0, 1], "earned picks can be used at the cap")
+	tracker.reset()
+	tracker.add_xp(1000.0)
+	assert_true(last_state == [0.0, 2, 0.0, 2], "one award can cross multiple levels and stop at the cap")
+	EventBus.xp_changed.disconnect(capture)
+	tracker.free()
+	EventBus.run_started.emit()
+	assert_true(bar.get_node("%LevelLabel").text == tr(&"character.recruit")
+		and bar.get_node("%PercentLabel").text != tr(&"hud.xp.max"), "the XP HUD resets without a tracker")
+	panel.free()
+	bar.free()
+
+	var tracker_with_missing_resource := XpTracker.new()
+	tracker_with_missing_resource.stats = null
+	add_child(tracker_with_missing_resource)
+	tracker_with_missing_resource.add_xp(5.0)
+	assert_true(tracker_with_missing_resource.commander_level == 1, "the default XP curve is used if stats is null")
+	tracker_with_missing_resource.free()
 
 
 func test_enemy_entity_flag_and_death_event() -> void:

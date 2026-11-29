@@ -1,0 +1,277 @@
+[gd_scene format=3 uid="uid://bd6xq1awwp1rt"]
+
+[ext_resource type="Script" uid="uid://cggchyctgagud" path="res://ui/screens/update_log.gd" id="1_log"]
+[ext_resource type="Theme" path="res://ui/screens/wood_theme.tres" id="2_wood"]
+[ext_resource type="Script" path="res://ui/screens/update_log_notices.gd" id="notices"]
+[ext_resource type="Script" path="res://ui/screens/castle_frame.gd" id="castle"]
+[ext_resource type="Script" path="res://ui/screens/leaderboard_sign.gd" id="sign"]
+[ext_resource type="Script" path="res://ui/screens/shop_close_button.gd" id="close"]
+[ext_resource type="Script" path="res://ui/screens/shop_page_arrow.gd" id="arrow"]
+[ext_resource type="FontVariation" path="res://ui/theme/fonts/castle_serif.tres" id="serif"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_band"]
+content_margin_left = 16.0
+content_margin_top = 6.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+bg_color = Color(0.4784, 0.3216, 0.1961, 0.26)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_box"]
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 12.0
+bg_color = Color(0.4784, 0.3216, 0.1961, 0.1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dot_on"]
+bg_color = Color(0.3765, 0.1686, 0.04314, 1)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dot_off"]
+bg_color = Color(0.749, 0.6235, 0.4588, 1)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_flat"]
+
+[node name="UpdateLog" type="Control" unique_id=335457139]
+texture_filter = 2
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_wood")
+script = ExtResource("1_log")
+band_style = SubResource("StyleBoxFlat_band")
+box_style = SubResource("StyleBoxFlat_box")
+dot_on_style = SubResource("StyleBoxFlat_dot_on")
+dot_off_style = SubResource("StyleBoxFlat_dot_off")
+
+[node name="Dim" type="ColorRect" parent="." unique_id=1319128749]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04706, 0.05098, 0.06275, 0.66)
+
+[node name="Center" type="CenterContainer" parent="." unique_id=1925856000]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Case" type="PanelContainer" parent="Center"]
+theme = ExtResource("2_wood")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_flat")
+
+[node name="CastleFrame" type="Control" parent="Center/Case"]
+mouse_filter = 2
+script = ExtResource("castle")
+
+[node name="Notices" type="Control" parent="Center/Case"]
+mouse_filter = 2
+script = ExtResource("notices")
+
+[node name="Padding" type="MarginContainer" parent="Center/Case"]
+theme_override_constants/margin_left = 262
+theme_override_constants/margin_top = 60
+theme_override_constants/margin_right = 262
+theme_override_constants/margin_bottom = 60
+
+[node name="Column" type="VBoxContainer" parent="Center/Case/Padding" unique_id=1375148443]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="Banner" type="Label" parent="Center/Case/Padding/Column" unique_id=1543665603]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LightHeading"
+theme_override_font_sizes/font_size = 36
+theme_override_colors/font_color = Color(1, 0.86, 0.59, 1)
+theme_override_colors/font_outline_color = Color(0.16, 0.09, 0.04, 1)
+theme_override_constants/outline_size = 4
+custom_minimum_size = Vector2(0, 74)
+vertical_alignment = 1
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="HangingSign" type="Control" parent="Center/Case/Padding/Column/Banner"]
+show_behind_parent = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("sign")
+
+[node name="Panel" type="PanelContainer" parent="Center/Case/Padding/Column" unique_id=1709142519]
+custom_minimum_size = Vector2(1075, 750)
+layout_mode = 2
+theme_type_variation = &"WoodBoard"
+
+[node name="Margin" type="MarginContainer" parent="Center/Case/Padding/Column/Panel" unique_id=1388701108]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 12
+
+[node name="Content" type="VBoxContainer" parent="Center/Case/Padding/Column/Panel/Margin" unique_id=1100922278]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TopRow" type="HBoxContainer" parent="Center/Case/Padding/Column/Panel/Margin/Content" unique_id=1624500046]
+layout_mode = 2
+
+[node name="Balance" type="Control" parent="Center/Case/Padding/Column/Panel/Margin/Content/TopRow" unique_id=1826552466]
+custom_minimum_size = Vector2(56, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="GameName" type="VBoxContainer" parent="Center/Case/Padding/Column/Panel/Margin/Content/TopRow" unique_id=1221175843]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="GameEn" type="Label" parent="Center/Case/Padding/Column/Panel/Margin/Content/TopRow/GameName" unique_id=543648469]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+theme_override_fonts/font = ExtResource("serif")
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+
+[node name="GameVi" type="Label" parent="Center/Case/Padding/Column/Panel/Margin/Content/TopRow/GameName" unique_id=619491867]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"WoodTitle"
+theme_override_font_sizes/font_size = 56
+horizontal_alignment = 1
+
+[node name="Close" type="Button" parent="Center/Case/Padding/Column/Panel/Margin/Content/TopRow" unique_id=774841516]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+size_flags_vertical = 0
+theme_override_styles/normal = SubResource("StyleBoxEmpty_flat")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_flat")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_flat")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_flat")
+flat = true
+script = ExtResource("close")
+
+[node name="Rule" type="HSeparator" parent="Center/Case/Padding/Column/Panel/Margin/Content" unique_id=1162379838]
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="Scroll" type="ScrollContainer" parent="Center/Case/Padding/Column/Panel/Margin/Content" unique_id=869772361]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 3
+
+[node name="Page" type="VBoxContainer" parent="Center/Case/Padding/Column/Panel/Margin/Content/Scroll" unique_id=685062769]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 16
+
+[node name="Nav" type="HBoxContainer" parent="Center/Case/Padding/Column/Panel/Margin/Content/Scroll/Page" unique_id=975522063]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Newer" type="Button" parent="Center/Case/Padding/Column/Panel/Margin/Content/Scroll/Page/Nav" unique_id=246475476]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 60)
+size_flags_vertical = 0
+flat = true
+theme_override_styles/focus = SubResource("StyleBoxEmpty_flat")
+script = ExtResource("arrow")
+points_left = true
+
+[node name="Head" type="VBoxContainer" parent="Center/Case/Padding/Column/Panel/Margin/Content/Scroll/Page/Nav" unique_id=1938012802]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="PageTitle" type="Label" parent="Center/Case/Padding/Column/Panel/Margin/Content/Scroll/Page/Nav/Head" unique_id=1036381286]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"WoodTitle"
+theme_override_font_sizes/font_size = 42
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="PageDate" type="Label" parent="Center/Case/Padding/Column/Panel/Margin/Content/Scroll/Page/Nav/Head" unique_id=1095864250]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+theme_override_font_sizes/font_size = 19
+horizontal_alignment = 1
+
+[node name="Dots" type="HBoxContainer" parent="Center/Case/Padding/Column/Panel/Margin/Content/Scroll/Page/Nav/Head" unique_id=1997104569]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="Older" type="Button" parent="Center/Case/Padding/Column/Panel/Margin/Content/Scroll/Page/Nav" unique_id=1877907083]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 60)
+size_flags_vertical = 0
+flat = true
+theme_override_styles/focus = SubResource("StyleBoxEmpty_flat")
+script = ExtResource("arrow")
+
+[node name="Sections" type="VBoxContainer" parent="Center/Case/Padding/Column/Panel/Margin/Content/Scroll/Page" unique_id=124788349]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Foot" type="HBoxContainer" parent="Center/Case/Padding/Column/Panel/Margin/Content" unique_id=1959505670]
+layout_mode = 2
+
+[node name="Skip" type="CheckBox" parent="Center/Case/Padding/Column/Panel/Margin/Content/Foot" unique_id=339765270]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.1098, 0.1216, 0.149, 1)
+theme_override_colors/font_focus_color = Color(0.3765, 0.1686, 0.04314, 1)
+theme_override_colors/font_pressed_color = Color(0.1098, 0.1216, 0.149, 1)
+theme_override_colors/font_hover_color = Color(0.3765, 0.1686, 0.04314, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.3765, 0.1686, 0.04314, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("StyleBoxEmpty_flat")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_flat")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_flat")
+theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_flat")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_flat")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_flat")
+
+[node name="EscHint" type="Label" parent="Center/Case/Padding/Column/Panel/Margin/Content/Foot" unique_id=2062086361]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+theme_override_font_sizes/font_size = 19

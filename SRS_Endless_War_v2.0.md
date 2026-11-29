@@ -154,7 +154,7 @@ Mục 3 và 4: yêu cầu chức năng và giao diện, mỗi mục con gồm m�
 3. Xây dựng phòng thủ trên slot cố định: 3 slot WALL và ô grid phủ bề ngang hành lang (tối đa 3 công trình trên grid, tổng 6), 4 loại tower (Arrow, Cannon, Barricade, Trạm hồi phục), mỗi loại cấp 1-36 với ba bậc model. Nâng lên bậc 2 và bậc 3 bị giới hạn theo Cấp Chỉ huy (FRT-03). Luật cấm chặn kín đường (GRID-07). Dọn đống đổ nát ở PREP (CLR). Mỗi run có sẵn một Arrow và một Cannon.
 4. Kẻ địch data-driven với bảng ưu tiên mục tiêu: 3 loại gốc (Grunt, Archer, Brute bản sửa) và 7 loại mới (Sniper, Assassin, Rider, Suicide Squad, Suicide Squad Captain, Knight, Undead). Mỗi wave tối đa 5 loại kể cả boss.
 5. Wave boss với giáp theo pha, đồng hồ Cuồng nộ. Boss wave 5 đến 25 rơi vũ khí.
-6. Tiến triển roguelite: Danh vọng và meta shop 4 mục. Trong run: Skill Tree 3 chọn 1 từ XP, 5 vũ khí từ boss. Buff một wave và chọn wave khởi đầu là \[Should].
+6. Tiến triển roguelite: Danh vọng và meta shop 5 mục. Trong run: Skill Tree 3 chọn 1 từ XP, 5 vũ khí từ boss. Buff một wave và chọn wave khởi đầu là \[Should].
 7. Tua tốc độ thay cho checkpoint. PREP không giới hạn thời gian, người chơi tự bấm bắt đầu wave.
 
 8. Frontline có phần thưởng riêng và tạo ra sức mạnh mà Commander không có (FRT, XP, SKL).
@@ -202,7 +202,7 @@ Windows PC (mục tiêu chính), Godot 4.x, bàn phím và chuột. Gamepad là 
 
 | **Nhóm** | **Nội dung** |
 | --- | --- |
-| **Must (MVP)** | 1 map, Fortress, 3 slot WALL cố định và ô grid mặt đất phủ bề ngang hành lang (tối đa 3 công trình, tổng 6), luật cấm chặn kín (GRID-07), dọn đổ nát ở PREP, 1 nhân vật (Kiếm) với 5 vũ khí biến thể rơi từ boss (WPN), Frontline và Commander rút gọn, camera theo ngữ cảnh (Frontline bám nhân vật và zoom, Commander và PREP dịch bằng phím, CAM), 4 tower (Arrow, Cannon, Barricade và Trạm hồi phục) cấp 1-36 với 3 bậc model và 2 priority (First, Nearest), hai trụ có sẵn đầu run, 10 loại quân (Grunt, Archer, Brute bản sửa và 7 loại mới, mục 3.7.8), kịch bản wave 1-30 trong bảng cân bằng, công thức scale từ wave 31, thắng ở victory_wave rồi endless, 1 boss (Bulwark, lặp có scale) với pha giáp và đồng hồ Cuồng nộ, tổng kết wave, thưởng clear time, tua x2/x3, nút bắt đầu wave (PREP không đếm ngược), Hazard Trial và Mithril (HZT, MTH), vòng lặp Frontline (Aura, gold chỉ huy, XP, giới hạn bậc tower), Skill Tree MVP (3 chủ động, 4 bị động gồm Trạm hồi phục, 2 thẻ stat, level 3, 3+3 ô, không Reroll), Emergency repair (3 lượt), chỉ báo ngoài màn hình rút gọn (HUD-10), meta shop 4 mục (FORT_HP, GOLD_PCT, CMD_HP, EMG_REPAIR), save/load (ghi atomic, checksum, .bak, khôi phục run gián đoạn), thang xử lý kẹt MVP, tutorial một lần theo tài khoản (TUT-01, TUT-03, TUT-14, TUT-15), Settings (Âm thanh, Đồ họa, Tiếp cận cơ bản, Tài khoản), tài khoản, chơi khách, đồng bộ profile và bảng xếp hạng ở mức rút gọn (ACCT, LBD), bảng cân bằng Excel và công cụ dịch (BAL), tiếng Việt |
+| **Must (MVP)** | 1 map, Fortress, 3 slot WALL cố định và ô grid mặt đất phủ bề ngang hành lang (tối đa 3 công trình, tổng 6), luật cấm chặn kín (GRID-07), dọn đổ nát ở PREP, 1 nhân vật (Kiếm) với 5 vũ khí biến thể rơi từ boss (WPN), Frontline và Commander rút gọn, camera theo ngữ cảnh (Frontline bám nhân vật và zoom, Commander và PREP dịch bằng phím, CAM), 4 tower (Arrow, Cannon, Barricade và Trạm hồi phục) cấp 1-36 với 3 bậc model và 2 priority (First, Nearest), hai trụ có sẵn đầu run, 10 loại quân (Grunt, Archer, Brute bản sửa và 7 loại mới, mục 3.7.8), kịch bản wave 1-30 trong bảng cân bằng, công thức scale từ wave 31, thắng ở victory_wave rồi endless, 1 boss (Bulwark, lặp có scale) với pha giáp và đồng hồ Cuồng nộ, tổng kết wave, thưởng clear time, tua x2/x3, nút bắt đầu wave (PREP không đếm ngược), Hazard Trial và Mithril (HZT, MTH), vòng lặp Frontline (Aura, gold chỉ huy, XP, giới hạn bậc tower), Skill Tree MVP (3 chủ động, 4 bị động gồm Trạm hồi phục, 2 thẻ stat, level 3, 3+3 ô, không Reroll), Emergency repair (3 lượt), chỉ báo ngoài màn hình rút gọn (HUD-10), meta shop 5 mục (FORT_HP, GOLD_PCT, CMD_HP, EMG_REPAIR, CMD_LEVEL_CAP), save/load (ghi atomic, checksum, .bak, khôi phục run gián đoạn), thang xử lý kẹt MVP, tutorial một lần theo tài khoản (TUT-01, TUT-03, TUT-14, TUT-15), Settings (Âm thanh, Đồ họa, Tiếp cận cơ bản, Tài khoản), tài khoản, chơi khách, đồng bộ profile và bảng xếp hạng ở mức rút gọn (ACCT, LBD), bảng cân bằng Excel và công cụ dịch (BAL), tiếng Việt |
 | **Should** | Boss Barrage, Elite có giáp tiền tuyến (FRT-05), chiến lợi phẩm Brute (FRT-06), merge skill, skill level 4-5, Sword Throw, War Horn, Arrow Rain, mở ô skill và mở skill bằng danh vọng, kéo thả ô skill, Reroll mua thêm, priority Highest HP/Lowest HP và "Áp dụng cho mọi tower cùng loại", preview boss PNL-05, chỉ báo quân lẻ (phần còn lại của HUD-10), UI scale, LOD animation, con trỏ động, modifier wave, nhiều điểm spawn, StartSelect cùng chọn wave khởi đầu, buff một wave (BUFF\_CHARGE), bẫy, Bat, Healer, Debuffer, mục shop UNLOCK_TRAP, công tắc tự bắt đầu wave (WAVE-12), hoàn tác bán 3 s, tiếng Anh và pseudo-localization, 3 preset mù màu và chế độ tương phản cao, nhạc phân lớp, tăng tempo nhạc boss, panning theo vị trí, lọc thông thấp khi Pause, rebind phím, migration save, hop cục bộ, watchdog cấp wave, NAV-10, overlay debug và bot soak test 200 wave, online mở rộng (hàng đợi nền, hộp thoại chọn bản khi xung đột, lọc tên hiển thị, xóa tài khoản), Reroll, ducking AUD-05, tab Điều khiển và Dữ liệu của Settings, TUT-04/05, thẻ Bền thành, bị động Focus và Lightstep (cắt khỏi MVP ở v1.9), +1 giới hạn Trạm hồi phục theo Cấp Chỉ huy (HLT-12), edge-pan và look-ahead camera (CAM-03, CAM-06), gợi ý tutorial Trạm hồi phục (TUT-13) |
 | **Could** | Xóa skill, skill tree nhiều nhánh, base upgrade nhiều nhánh, tower thứ 5-6, spell scroll, Shaman, boss thứ 3, relic tăng giờ boss, gamepad, reset shop hoàn 80%, zoom camera bằng cuộn chuột, kéo camera bằng chuột, Last Stand |
 | **Won't** | Xem mục 1.2 |
@@ -284,7 +284,7 @@ Thứ tự bắt buộc:
 | Vũ khí | owned_weapons (danh sách weapon_id, luôn có kiếm thường), equipped_weapon, chain_cd (giây game time còn lại của Chain Lightning, WPN-07) |
 | Fortress | fortress_hp, fortress_max_hp (giá trị hiệu dụng, khởi tạo từ RunConfig, tăng được bởi thẻ Bền thành \[Should], SKL-15) |
 | Emergency repair | emg_repair_charges (0-3), emg_repair_cd (giây game time còn lại), emg_repair_heal_pct |
-| Chỉ huy | commander_hp (float), commander_max_hp (hiệu dụng, khởi tạo từ RunConfig, tăng được bởi thẻ Thể lực, SKL-15), mode, position, skill_cooldowns, heal_phase (IDLE, HOLD, HEALING), heal_hold (float, game time, HLT-03) |
+| Chỉ huy | commander_hp (float), commander_max_hp (hiệu dụng, gồm HP theo cấp, CMD_HP và thẻ Thể lực), mode, position, skill_cooldowns, heal_phase (IDLE, HOLD, HEALING), heal_hold (float, game time, HLT-03) |
 | Skill và XP \[MVP] | xp (float), commander_level, pending_picks, active_slots[3], passive_slots[3] (mỗi ô {id, level}), stat_stacks (Dictionary), rerolls_left, reward_rng, heal_station_built (bool, RWP-06). Mất khi hết run (RUN-01) |
 | Tower | Bảng slot_id (W1-W3 hoặc cell_id của ô grid) -> {state, tower_type, level, hp, target_priority, invested_gold, is_starter, ruined_type, ruined_level}. ruined_type và ruined_level chỉ có giá trị khi state = RUINED (SLOT-02, SLOT-08). is_starter chỉ đúng với trụ có sẵn còn nguyên (SELL-06) |
 | Thống kê run | run_kills (không tính quân bị cull, RWD-03, và quân trong Hazard Trial, HZT-04), run_commander_kills (số quân chết có hit_by_commander), run_gold_earned (gold nhận từ quân, boss, clear time, Hazard Trial; không tính tiền bán tower), run_bosses_defeated, damage_by_tower_type (sát thương tower gây ra, theo loại). Dùng cho RunEnd (mục 3.2.4). Chỉ run_kills và run_bosses_defeated cộng vào profile.stats ở RunEnd (mục 3.12.1); run_gold_earned, run_commander_kills và damage_by_tower_type chỉ dùng trong lượt chơi, không ghi xuống đĩa |
@@ -422,7 +422,7 @@ State nằm giữa SUMMARY và PREP. Người chơi dùng hết các lượt ch�
 | RWP-03 | **Reroll**: đổi cả 3 thẻ, không tốn lượt chọn, `rerolls_left` khởi đầu 1 mỗi run (SKL-08). Hết thì nút xám. Cắt khỏi MVP ở v1.9: MVP không có nút Reroll và rerolls_left = 0 | SHOULD |
 | RWP-04 | **Bỏ qua (Skip)**: mất luôn lượt chọn đó, có xác nhận một lần ("Bỏ qua sẽ mất lượt chọn này"), không bù gold | MVP |
 | RWP-05 | RNG riêng seed = hash(run_seed, "reward", số lượt đã dùng) để test và replay tái hiện được | MVP |
-| RWP-06 | Pool rỗng (mọi ô đầy, mọi skill và stat max) thì bỏ qua REWARD_PICK, XP vẫn tăng, Cấp Chỉ huy vẫn tăng (vì gating FRT-03). Pool chỉ có 1-2 thẻ thì hiện đúng 1-2 thẻ. Không có thẻ gold, thẻ hồi HP. **Lọc thẻ Trạm hồi phục (SKL-26):** chỉ vào pool khi heal_station_built = true (đã xây ít nhất một Trạm hồi phục trong run, cờ không tắt khi trạm bị phá hay bị bán). Chưa xây thì thẻ không hiện và pool tính như thiếu một thẻ bị động | MVP |
+| RWP-06 | Pool rỗng (mọi ô đầy, mọi skill và stat max) thì bỏ qua REWARD_PICK, XP vẫn tăng, Cấp Chỉ huy vẫn tăng đến trần (vì gating FRT-03). Pool chỉ có 1-2 thẻ thì hiện đúng 1-2 thẻ. Không có thẻ gold, thẻ hồi HP. **Lọc thẻ Trạm hồi phục (SKL-26):** chỉ vào pool khi heal_station_built = true (đã xây ít nhất một Trạm hồi phục trong run, cờ không tắt khi trạm bị phá hay bị bán). Chưa xây thì thẻ không hiện và pool tính như thiếu một thẻ bị động | MVP |
 | RWP-07 | Trọng số khởi điểm (chỉnh qua GameConfig, mục 6.3): skill đã có chưa max 40, skill mới (khi loại đó còn ô trống) 30, stat chưa đủ stat_max_stacks 20. Skill đã max không bao giờ hiện lại | MVP |
 | RWP-08 | Pause trong REWARD_PICK: cho phép (game đã dừng). Esc không đóng màn (chỉ mở Pause) | MVP |
 | RWP-09 | \[Should] Thẻ merge (SKL-20..22), skill hiếm ở lượt boss (BRW-03), Reroll mua thêm (REROLL_PLUS) | SHOULD |
@@ -454,7 +454,7 @@ Chỉ huy là một thực thể duy nhất với hai chế độ. Camera, HP v�
 
 | **Tham số** | **Giá trị** | **Ghi chú** |
 | --- | --- | --- |
-| commander_max_hp | 100 | Cộng meta CMD_HP (+10 mỗi cấp) |
+| commander_max_hp | 100 | HP gốc cấp 0, cộng CMD_HP (+10 mỗi cấp) và Thể lực |
 | move_speed | 6 m/s |  |
 | armor_pct | 0% | 0% gốc. Nguồn cộng duy nhất ở MVP: passive Armored (SKL-14). Trần 75% (APL-03) |
 | sword_damage | 20 | Đòn 1 và 2. Đòn 3 nhân 1.5. damage_type = SLASH |
@@ -668,11 +668,15 @@ Giả định kỹ thuật: Cấp Chỉ huy (commander_level) chỉ tăng, khôn
 | XP-01 | xp_value theo loại (EnemyData): Grunt 1, Archer 2, Brute 5, boss 30, Bat 2 \[Should]; 7 loại mới theo bảng cân bằng. Wave 1-30 nhân thêm xp_mult(w) của bảng thưởng theo wave (mặc định 1, mục 6.10), từ wave 31 hệ số là 1. XP là điểm kinh nghiệm trong run, không phải tiền tệ, không mua bán được. Tiền tệ gồm gold, Mithril (chỉ trong run) và danh vọng (mục 3.9) | MVP |
 | XP-02 | Bảng hệ số ở trên. XP lẻ cộng dồn dạng số thực, thanh XP hiển thị làm tròn xuống | MVP |
 | XP-03 | Cờ hit_by_commander bật ở lần đầu chỉ huy gây ≥ 1 điểm sát thương thật (kiếm hoặc skill, gồm tick vùng cháy). Battle Cry (taunt) và shockwave Deploy không gây sát thương nên không tính. Cờ thuộc về quân, không mất khi recycle (NAV-08) | MVP |
-| XP-04 | Chỉ huy bắt đầu run ở **cấp 0**. XP cần để lên cấp n (n ≥ 1): xp_to_level(n) = xp_base + xp_step × (n − 1) = 5 + 4 × (n − 1). XP dư chuyển sang cấp kế. Mỗi lần lên cấp: commander_level += 1, pending_picks += 1, phát level_up. Một wave lên nhiều cấp thì nhiều lượt chọn. RunState.xp là XP trong cấp hiện tại (reset về phần dư khi lên cấp), to_next = xp_to_level(commander_level + 1). Tổng tích lũy chỉ dùng để cân bằng và test, không lưu. | MVP |
-| XP-05 | Thanh XP và số lượt chờ hiển thị ở HUD trong COMBAT (HUD-15) nhưng không dừng trận. Chọn ở REWARD_PICK (RWP-01). Đã max hết skill và stat: XP và cấp vẫn tăng (vẫn mở khóa nâng cấp tower), không có lượt chọn mới | MVP |
+| XP-04 | Chỉ huy bắt đầu run ở **cấp 0**. XP cần để lên cấp n (n ≥ 1): xp_to_level(n) = xp_base + xp_step × (n − 1) = 5 + 4 × (n − 1). XP dư chuyển sang cấp kế khi còn dưới trần. Trần mặc định là 30, cộng số cấp trần đã mua trong meta shop và áp dụng từ lúc nạp run. Mỗi lần lên cấp: commander_level += 1, pending_picks += 1, phát level_up. Một wave lên nhiều cấp thì nhiều lượt chọn. RunState.xp là XP trong cấp hiện tại (reset về phần dư khi lên cấp), to_next = xp_to_level(commander_level + 1). Khi đạt trần, bỏ XP dư, phát xp = 0 và to_next = 0, dừng nhận XP và giữ các lượt chọn đã kiếm được. Tổng tích lũy chỉ dùng để cân bằng và test, không lưu. | MVP |
+| XP-05 | Thanh XP và số lượt chờ hiển thị ở HUD trong COMBAT (HUD-15) nhưng không dừng trận. Chọn ở REWARD_PICK (RWP-01). Đã max hết skill và stat: XP và cấp vẫn tăng đến trần (vẫn mở khóa nâng cấp tower), không có lượt chọn mới | MVP |
 | XP-06 | **XP trong Hazard Trial.** Quân trong phòng cho xp_value như ngoài wave (hệ số xp_commander_pct = 125% vì chỉ chỉ huy giết được). XP tích trong phòng và chỉ cộng vào chỉ huy khi rời phòng (thắng, bấm rời hoặc chết, HZT-08). Lên cấp từ khoản này sinh lượt chọn như thường, chờ tới REWARD_PICK của wave đó (RWP-01) | MVP |
 
 Cân bằng thô: XP tích lũy để đạt cấp n là 2n² + 3n (cấp 4 = 44, cấp 8 = 152, cấp 10 = 230). Tổng ngân sách quân đến wave 10 khoảng 194, cộng boss (30 mỗi boss) khoảng 60, tức khoảng 254 XP nếu 100%, tương ứng cấp 10. Người chỉ để tower giết nhận khoảng một nửa nên chạm cấp 8 ở khoảng wave 11-12. **Mục tiêu playtest:** người chơi chủ động chạm cấp 4 ở wave 4 ± 1 và cấp 8 ở wave 8 ± 1. Từ v2.0 các ước tính này tính lại theo kịch bản wave và xp_mult(w) trong bảng cân bằng; xp_base và xp_step cũng nằm trong bảng (sheet nhân vật).
+
+**Tăng chỉ số theo cấp.** Với cấp `L` từ 0 đến mốc `M`, HP theo cấp là `HP_gốc × (HP_mục_tiêu / HP_gốc)^(L/M)`. Qua mốc, cộng `HP_mỗi_cấp × (L − M)` vào HP mục tiêu. Cấu hình khởi điểm dùng 100 HP gốc, mốc cấp 30, mục tiêu 500 HP, thêm 15 HP mỗi cấp sau mốc, làm tròn đến bội 5 gần nhất rồi cộng phẳng CMD_HP và Thể lực. Lên cấp tăng HP tối đa và giữ lượng HP hiện tại. Thể lực vẫn hồi đúng phần tăng.
+
+Sát thương gốc kiếm và skill chủ động nhân `1 + damage_growth_per_level × L` (khởi điểm 2% mỗi cấp). Skill đọc hệ số khi trúng, kể cả từng tick Firebomb. Hiệu ứng Burn và Chain đọc damage kiếm đã scale đúng một lần. Áp hệ số cấp trước các hệ số skill, vũ khí và kháng hiện có. Các tham số tăng trưởng chỉ huy lấy từ sheet `character`.
 
 ### 3.5.12 Skill của chỉ huy \[MVP]
 
@@ -985,7 +989,7 @@ Skill Trạm hồi phục (SKL-26) chỉ nâng tốc độ hồi cho chỉ huy. 
 | 2 | 20 HP/s | 1.0 | 300 HP |
 | 3 | 25 HP/s | 1.25 | 375 HP |
 
-Lượng hồi thực tế bị kẹp ở commander_max_hp (khoảng 100 cộng 10 mỗi cấp CMD_HP), nên phần kho dư không phải lúc nào cũng dùng hết.
+Lượng hồi thực tế bị kẹp ở commander_max_hp (gồm HP theo cấp, CMD_HP và Thể lực), nên phần kho dư không phải lúc nào cũng dùng hết.
 
 | **ID** | **Luật** | **Tag** |
 | --- | --- | --- |
@@ -1575,7 +1579,7 @@ Mithril là tài nguyên trong run, kiếm duy nhất bằng cách thắng Hazar
 
 ### 3.10.1 Cấu trúc
 
-Một màn hình. Không hoàn tiền ở MVP. MVP có 4 mục (FORT_HP, GOLD_PCT, CMD_HP, EMG_REPAIR). STARTER_KIT và UNLOCK_WAND đã bỏ ở v2.0 (thay bằng trụ có sẵn và vũ khí rơi từ boss, Phụ lục E).
+Một màn hình. Không hoàn tiền ở MVP. MVP có 5 mục (FORT_HP, GOLD_PCT, CMD_HP, EMG_REPAIR, CMD_LEVEL_CAP). STARTER_KIT và UNLOCK_WAND đã bỏ ở v2.0 (thay bằng trụ có sẵn và vũ khí rơi từ boss, Phụ lục E).
 
 | **ID mục** | **Tên** | **Tác dụng mỗi cấp** | **Số cấp** | **Chi phí (danh vọng)** | **Phạm vi** |
 | --- | --- | --- | --- | --- | --- |
@@ -1583,6 +1587,7 @@ Một màn hình. Không hoàn tiền ở MVP. MVP có 4 mục (FORT_HP, GOLD_PC
 | GOLD_PCT | Tay buôn giỏi | +4% gold từ quân và boss | 4 | 60 / 100 / 160 / 240 | MVP |
 | CMD_HP | Thể chất chỉ huy | +10 commander_max_hp | 3 | 40 / 80 / 140 | MVP |
 | EMG_REPAIR | Sửa chữa hiệu quả | +3 điểm % lượng hồi mỗi lượt Emergency repair (20% lên 23 / 26 / 29%) | 3 | 50 / 90 / 150 | MVP |
+| CMD_LEVEL_CAP | Trần cấp chỉ huy | +1 cấp trần cho mọi wave của run mới | Mua lặp | Giá lượt đầu 80, thêm 40 mỗi lượt sau | MVP |
 | BUFF_CHARGE | Bùa một wave | Mua lượt buff | Kho tối đa 5 mỗi loại | 20 mỗi lượt | Should |
 | UNLOCK_TRAP | Mở khóa Bẫy | Thêm Bẫy vào menu xây | 1 | 100 | Should |
 | SLOT_ACTIVE | Ô kỹ năng chủ động | Mở ô chủ động thứ 4, 5 (SKL-24) | 2 | 80 / 180 | Should |
@@ -1590,7 +1595,9 @@ Một màn hình. Không hoàn tiền ở MVP. MVP có 4 mục (FORT_HP, GOLD_PC
 | REROLL_PLUS | Thêm lượt đổi thẻ | +1 Reroll mỗi run (SKL-08) | 2 | 50 / 100 | Should |
 | SKILL_UNLOCK_* | Mở skill mới vào pool | Thêm Sword Throw, War Horn, Arrow Rain... (SKL-24) | 1 mỗi mục | 60 đến 120 mỗi mục | Should |
 
-Tổng chi phí các mục vĩnh viễn MVP = 610 (FORT_HP) + 560 (GOLD_PCT) + 260 (CMD_HP) + 290 (EMG_REPAIR) = 1 720 danh vọng. Cộng lại chỉ đưa lên khoảng +25% HP thành, +16% gold, +30 HP chỉ huy ("chi phí cao, buff thấp").
+Tổng chi phí bốn mục hữu hạn MVP = 610 (FORT_HP) + 560 (GOLD_PCT) + 260 (CMD_HP) + 290 (EMG_REPAIR) = 1 720 danh vọng. Cộng lại chỉ đưa lên khoảng +25% HP thành, +16% gold, +30 HP chỉ huy ("chi phí cao, buff thấp").
+
+Cấu hình mục CMD_LEVEL_CAP nằm trong ShopItem. Mua bằng Danh vọng khi đủ số dư. `meta.levels.CMD_LEVEL_CAP` lưu số lượt mua, save cũ thiếu khóa dùng 0. Trần được chốt lúc nạp run, chỉ huy vẫn bắt đầu cấp 0. Shop hiện trần hiện tại, trần kế và giá lượt mua kế tiếp.
 
 ### 3.10.2 Buff một wave \[Should]
 
@@ -1621,9 +1628,9 @@ Toàn bộ mục 3.10.2 là \[Should] từ v1.4, gồm cả mục shop BUFF_CHAR
 | SHP-06 | Không đủ danh vọng: nút Mua xám, dòng giá ngay trên nút ghi số danh vọng còn thiếu bằng màu cảnh báo (kèm tooltip trên nút). Tối đa cấp: "MAX" |
 | SHP-07 | Khóa nút khi đang xử lý, chỉ nhận một lần bấm |
 | SHP-08 | Mua tuần tự, không nhảy cấp |
-| SHP-09 | Hiển thị tác dụng hiện tại, cấp kế, chi phí, số dư sau khi mua |
+| SHP-09 | Hiển thị tác dụng hiện tại, cấp kế, chi phí, số dư sau khi mua. Danh sách cuộn để truy cập mọi mục khi chiều cao thiếu. |
 | SHP-10 | Không hoàn tiền hay reset ở MVP (reset hoàn 80% là \[Could]) |
-| SHP-11 | Mục \[Should] chưa làm thì **ẩn** khỏi shop (MVP chỉ hiện 4 mục) |
+| SHP-11 | Mục \[Should] chưa làm thì **ẩn** khỏi shop (MVP chỉ hiện 5 mục) |
 | SHP-12 | Dùng được từ MainMenu và RunEnd. Số dư cập nhật sau khi RunEnd áp prestige_gain |
 | SHP-13 | EMG_REPAIR chỉ tăng **lượng hồi**. Không mục shop nào đổi được số lượt tối đa (3), số lượt khởi đầu (3) hay cooldown (60 s) của Emergency repair. Mô tả mục trong shop nêu rõ giới hạn 3 lượt mỗi run |
 
@@ -1662,7 +1669,7 @@ Từ v2.0, gold và công trình của StartPack ở mốc 5 trở lên phải s
 
 | **ID** | **Đặc tả** |
 | --- | --- |
-| APL-01 | Mọi modifier meta lưu trong RunConfig **bất biến** suốt run. RunConfig giữ giá trị gốc; giá trị hiệu dụng (fortress_max_hp, commander_max_hp) nằm ở RunState và chỉ tăng bởi thẻ stat (SKL-15) |
+| APL-01 | Mọi modifier meta lưu trong RunConfig **bất biến** suốt run. RunConfig giữ giá trị gốc; giá trị hiệu dụng nằm ở RunState. HP chỉ huy tăng theo cấp trong run và theo thẻ Thể lực (SKL-15) |
 | APL-02 | Cộng vào tham số gốc **một lần** khi RunLoading |
 | APL-03 | Trần: armor_pct chỉ huy 75%, fortress_armor_pct 60%. Trần chỉ áp lên giá trị armor; BUFF_WARD không phải armor mà là hệ số riêng ward_mult (mục 3.6.1). Ở MVP nguồn duy nhất cộng armor chỉ huy là bị động Armored (tối đa 15%, SKL-14) nên trần 75% chỉ để dự phòng, không dùng để cân bằng |
 | APL-04 | emergency_repair_cooldown (60 s) và emg_repair_charges_max (3) là hằng số của GameConfig, không bị meta, buff, relic hay skill thay đổi (SKL-09). Lượng hồi tối đa sau meta là 29% |
@@ -1693,7 +1700,7 @@ Từ v2.0, gold và công trình của StartPack ở mốc 5 trở lên phải s
 "stats": { "total_runs": 9, "total_kills": 1450, "bosses_defeated": 3 }\
 },\
 "meta": {\
-"levels": { "FORT_HP": 2, "GOLD_PCT": 1, "CMD_HP": 0, "EMG_REPAIR": 0 },\
+"levels": { "FORT_HP": 2, "GOLD_PCT": 1, "CMD_HP": 0, "EMG_REPAIR": 0, "CMD_LEVEL_CAP": 0 },\
 "unlocks": { "TRAP": false, "WAND": false },\
 "buff_stock": { "FURY": 1, "WARD": 0, "FORTUNE": 2 }\
 },\
@@ -1818,7 +1825,7 @@ Hazard Trial là phòng thử thách tùy chọn trong PREP. Người chơi đá
 | HZT-03 | **Chỉ số quái** y như quân của wave đó ngoài wave thật: cùng EnemyData, BossData, cùng hệ số hp_mult, dmg_mult, speed_mult của wave (mục 3.7.6), cùng trait (mục 3.7.8). Boss trong phòng có pha giáp như thường (mục 3.8.4) nhưng không có BOSS_INTRO, không có boss_timer và không Cuồng nộ | MVP |
 | HZT-04 | **Không đụng wave thật.** Giết quái trong phòng không làm wave thật ít quân đi (spawn_queue của COMBAT không đổi), không cộng uy tín, không tính vào run_kills, run_bosses_defeated hay profile.stats. Boss trong phòng cho boss_gold và XP boss như ngoài (GLD-10, XP-06) nhưng không có boss_prestige, không +1 Emergency repair (BRW-07) và không rơi vũ khí (WPN-11) | MVP |
 | HZT-05 | **Giới hạn sát thương 10%.** Mỗi lần hero gây sát thương lên một quái trong phòng (mỗi đòn trên mỗi mục tiêu, mỗi tick vùng cháy, mỗi tia Chain Lightning, mỗi tick Burn) bị kẹp tối đa floor(hazard_damage_cap_pct × hp_cap_ref). hp_cap_ref là máu tối đa của con nhiều máu nhất trong nhóm, chốt lúc tạo nhóm; với boss chỉ tính core_hp (không cộng armor_hp). Kẹp áp sau mọi hệ số (DMG-06, DMG-01). Áp cho mọi nguồn sát thương của hero trong phòng (đòn thường, skill, hiệu ứng vũ khí). Ngoài phòng không áp | MVP |
-| HZT-06 | **Chỉ số độc lập, một chiều.** Lúc vào, phòng chép chỉ số hiện tại của chỉ huy: commander_hp, commander_max_hp, commander_level, ô skill và level, StatBlock, vũ khí đang trang bị, cooldown hiện tại. Trong phòng chỉ bản sao này thay đổi (máu mất, cooldown, hiệu ứng, Lifesteal). Trạng thái bên ngoài đóng băng trong lúc ở phòng. Rời tháp thì bỏ bản sao, chỉ huy về PREP với đúng trạng thái lúc vào. Chỉ phần thưởng (gold, XP, Mithril) mang ra (HZT-08) | MVP |
+| HZT-06 | **Chỉ số độc lập, một chiều.** Lúc vào, phòng chép chỉ số hiện tại của chỉ huy: commander_hp, commander_max_hp, commander_level, ô skill và level, StatBlock, vũ khí đang trang bị, cooldown hiện tại. Trong phòng chỉ bản sao này thay đổi (máu mất, cooldown, hiệu ứng, Lifesteal). Trạng thái bên ngoài đóng băng trong lúc ở phòng. Rời tháp thì bỏ bản sao, chỉ huy về PREP với đúng trạng thái lúc vào. Chỉ phần thưởng (gold, XP, Mithril) mang ra (HZT-08). XP được áp sau khi khôi phục trạng thái ngoài phòng và tuân theo trần của run | MVP |
 | HZT-07 | **Kết thúc phòng.** Ba kết quả: WON khi mọi con trong nhóm đã **xử lý xong** (bị diệt hẳn hoặc tự nổ, HZT-16) và HP bản sao còn trên 0; LEFT khi bấm nút Rời tháp (HUD-22); DIED khi HP bản sao về 0 (DEAD-11). Kết quả chốt **một lần ở cuối frame** (như END-01): trong cùng frame có nhiều điều kiện thì ưu tiên DIED, rồi WON, rồi LEFT; sau khi đã chốt, điều kiện đến sau bị bỏ qua. Với mọi kết quả, hero bị đưa ra ngoài, không mất gì, wave FSM về PREP, hazard_used = true, phát hazard_trial_exited (EVB-41). WON hiện toast kết quả rồi tự đưa ra. Esc trong phòng mở Pause, không rời phòng (INP-03) | MVP |
 | HZT-08 | **Phần thưởng.** Gold (GLD-10) và XP (XP-06) tính theo số con đã giết (quân tự nổ không tính, HZT-16), cộng khi rời phòng với mọi kết quả. WON cộng thêm mithril_reward(w) Mithril (MTH-02). Gold và XP được thông báo khi rời phòng | MVP |
 | HZT-09 | **Không vào lại.** Sau khi rời phòng với bất kỳ kết quả nào, Tháp khóa đến PREP của wave sau. Tháp hiện trạng thái "Đã dùng ở wave này" | MVP |
@@ -1926,7 +1933,7 @@ Game dừng ở REWARD_PICK (RWP-01) và ở màn thắng (SCR-20).
 | HUD-12 | F1 bật/tắt HUD (cho ảnh chụp), không ảnh hưởng gameplay |
 | HUD-13 | **Ô Emergency repair:** hiển thị n/3 bằng ba chấm kèm số, vòng quét cooldown 60 s kèm số giây. Khóa thì xám kèm lý do khi rê chuột: "Đang hồi (còn xx s)", "Hết lượt. +1 lượt khi diệt boss", "Fortress đầy HP", "Chỉ dùng ở Commander mode". Khi nhận +1 lượt: viền sáng 0.3 s và toast T3 "Emergency repair +1 (n/3)". Thông tin không chỉ dựa vào màu (UI-05) |
 | HUD-14 | Một nút trong khung tài nguyên chuyển vòng x1 → x2 → x3 → x1. Ký hiệu >, >>, >>> biểu thị tốc độ thực tế. Khóa khi Pause, BOSS_INTRO, SUMMARY và REWARD_PICK; tooltip ghi lý do. |
-| HUD-15 \[MVP] | Thanh XP dưới thanh HP chỉ huy: cấp 0 hiển thị “Tân binh”, từ cấp 1 hiện số cấp, % tiến trình, số lượt chọn đang chờ. Khi lên cấp: viền sáng 0.3 s và toast T3 "Lên cấp n (+1 lượt chọn)". Hiển thị tách hai màu **kèm họa tiết** cho XP từ chỉ huy và từ tower (UI-05) |
+| HUD-15 \[MVP] | Thanh XP dưới thanh HP chỉ huy: cấp 0 hiển thị “Tân binh”, từ cấp 1 hiện số cấp, % tiến trình, số lượt chọn đang chờ. Khi chạm trần, thanh đầy và hiện MAX, lượt chọn đã kiếm vẫn hiển thị. Khi lên cấp: viền sáng 0.3 s và toast T3 "Lên cấp n (+1 lượt chọn)". Hiển thị tách hai màu **kèm họa tiết** cho XP từ chỉ huy và từ tower (UI-05) |
 | HUD-16 \[MVP] | HUD hiển thị ba ô chủ động ứng với phím 1–3, icon, chấm cấp, quạt hồi chiêu và số giây. Ô trống có viền nét đứt. Ở Commander mode ô chủ động xám kèm khóa. Ba ô bị động nằm trong bảng Chỉ huy (HUD-24). |
 | HUD-17 \[MVP] | Biểu tượng Aura ở góc cạnh thanh HP chỉ huy khi Aura hoạt động, kèm tooltip "+20% sát thương tower trong 12 m" |
 | HUD-18 \[MVP] | **Trạng thái Trạm hồi phục** cạnh thanh HP chỉ huy khi có ít nhất 1 trạm: biểu tượng phím E kèm chữ trạng thái: "Sẵn sàng", "Giữ E (0.6 s)", "Đang hồi (+15 HP/s)", hoặc lý do không dùng được ("Quá xa trạm", "Đã đầy máu", "Chỉ dùng khi chiến đấu", "Trạm đã cạn", "Đang bị tấn công"), theo HUD-05. Kèm số trạm còn kho trên tổng (ví dụ 2/2). Không phụ thuộc màu (UI-05) |
@@ -1935,7 +1942,7 @@ Game dừng ở REWARD_PICK (RWP-01) và ở màn thắng (SCR-20).
 | HUD-21 \[MVP] | **Ô vũ khí** trong bảng Chỉ huy: biểu tượng vũ khí đang trang bị và tên hiệu ứng, số vũ khí đã có trên 6 (kiếm thường và 5 cây). Chuột trái vào ô ở PREP mở panel vũ khí (PNL-15). Ngoài PREP chỉ đọc kèm tooltip "Đổi vũ khí ở giai đoạn chuẩn bị". Chain Lightning hiện vòng cooldown kèm số giây (ACC-07) |
 | HUD-22 \[MVP] | Trong phòng, một bảng trên giữa hiển thị Hazard Trial và số đợt hiện tại. Nút Rời tháp ở dưới giữa. Thanh HP chỉ huy hiển thị HP bản sao. Khi kết thúc, toast hiện kết quả và phần thưởng. |
 | HUD-23 \[MVP] | **Tháp Hazard Trial** trên bản đồ ở PREP: biểu tượng trên cùng (như MSE-04), trạng thái "Sẵn sàng (E)", "Cần Frontline", "Đã dùng ở wave này" kèm biểu tượng; rê chuột hiện danh sách loại quái của nhóm (HZT-02) và phần thưởng Mithril. Ẩn ngoài PREP |
-| HUD-24 | Khi HUD hiện và không có hộp thoại hoặc menu Pause, bảng Chỉ huy mở bằng V hoặc bấm thanh máu chỉ huy trong PREP, COMBAT, BOSS_COMBAT và HAZARD_TRIAL. V hoặc Esc đóng bảng. Bảng hiển thị cấp, thanh sinh lực và XP riêng kèm số, ba ô chủ động, ba ô bị động và ô vũ khí. Mở bảng khi đang chiến đấu vẫn cho điều khiển nhân vật. Cài đặt Gameplay liệt kê V và B. |
+| HUD-24 | Khi HUD hiện và không có hộp thoại hoặc menu Pause, bảng Chỉ huy mở bằng V hoặc bấm thanh máu chỉ huy trong PREP, COMBAT, BOSS_COMBAT và HAZARD_TRIAL. V hoặc Esc đóng bảng. Bảng hiển thị cấp, thanh sinh lực và XP riêng kèm số hoặc MAX khi chạm trần cấp, ba ô chủ động, ba ô bị động và ô vũ khí. Mở bảng khi đang chiến đấu vẫn cho điều khiển nhân vật. Cài đặt Gameplay liệt kê V và B. |
 | HUD-25 \[Should] | **Xem trước đợt quái ở PREP** (EN-18, mục 3.3.2): khung bên phải dưới Tháp Hazard Trial, tiêu đề "Đợt quái thứ N" (đợt boss thêm "(Boss)"), tối đa 5 loại quân kể cả boss (boss đứng đầu, rồi loại đông nhất), mỗi dòng có tên, số lượng và biểu tượng trait kèm chữ; đợt boss có rơi vũ khí ghi "Hạ boss: nhận 1 vũ khí ngẫu nhiên (còn N thanh kiếm chưa sở hữu)" (WPN-11). Bề rộng cố định để cột phải không nhảy. **Nút mũi tên** nằm bên trái khung, ẩn hoặc hiện cả khung xem trước: ">" khi đang hiện (bấm để đẩy khung sang phải và ẩn), "<" khi đã ẩn (bấm để hiện lại); khi ẩn chỉ còn nút "<", không còn tiêu đề hay nội dung. Tooltip "Ẩn xem trước đợt quái" hoặc "Hiện xem trước đợt quái", không nhận focus, không phím tắt. Run mới luôn hiện lại. Tạm ẩn khi bảng ngữ cảnh bên phải mở. Ẩn ngoài PREP |
 
 ### 4.1.4 Panel tương tác
@@ -2282,7 +2289,7 @@ Từ v2.0 tutorial **chạy một lần theo tài khoản**: chạy ở run có 
 | WeaponData \[MVP] | Kiếm thường và 5 vũ khí: range_mult, model, VFX, hiệu ứng và tham số. Sinh từ bảng cân bằng | 3.5.13, 6.10 | Player & Combat |
 | WaveModifier \[Should] | Hệ số modifier wave | 3.7.5 | Enemy & Wave |
 | StartPack \[Should] | Gói xuất phát theo mốc | 3.11.1 | UI/UX & Meta |
-| ShopItem | Giá, số cấp, tác dụng mỗi cấp (4 mục MVP), một tệp mỗi mục trong data/config/meta_shop/. Sửa tay | 3.10.1, 6.6 | UI/UX & Meta |
+| ShopItem | Giá, số cấp, tác dụng mỗi cấp (5 mục MVP), một tệp mỗi mục trong data/config/meta_shop/. Sửa tay | 3.10.1, 6.6 | UI/UX & Meta |
 | SkillData \[MVP] | Skill và thẻ stat: id, loại ACTIVE / PASSIVE / STAT, max_level, bảng giá trị theo level, icon, damage_type, tag, trọng số. Bảng giá trị sinh từ bảng cân bằng | 3.5.12, 6.6 | Player & Combat (nội dung), Tower & Build (RewardOfferGenerator) |
 
 ## 6.3 GameConfig
@@ -2485,7 +2492,7 @@ Từ v2.0 CharacterStats sinh từ sheet character của bảng cân bằng (m�
 
 | **Tham số** | **Giá trị** | **Ghi chú** |
 | --- | --- | --- |
-| commander_max_hp | 100 | Giá trị gốc. HP thực = 100 + 10 × cấp CMD_HP, tính ở RunLoading |
+| commander_max_hp | 100 | HP gốc cấp 0. HP hiệu dụng gồm HP theo cấp, CMD_HP từ RunLoading và thẻ Thể lực |
 | armor_pct | 0.0 | 0 gốc. Nguồn cộng duy nhất ở MVP: passive Armored (SKL-14). Trần lấy từ commander_armor_cap (GameConfig) |
 | prep_heal_pct | 0.35 | Hạ từ 0.60 ở v1.9. Áp cho cả hai chế độ |
 | heal_hold_time* | 1.0 s | Game time. Thời gian giữ E để được phép hồi ở Trạm hồi phục (HLT-03). commander_regen_pct_per_sec đã xóa ở v1.9 |
@@ -2523,7 +2530,7 @@ Bảng giá trị đầy đủ nằm ở mục đã trỏ. Bảng này chỉ ghi
 | BossData | 3.8.2 | xp_value = 30 (XP-01). nav_radius* = 1.6 m (BOSS-03). resist_table pha TRANSITION = ×1.5 và EXPOSED = ×1.25 cho mọi loại, không miễn nhiễm (3.8.4). Bộ đòn Bulwark (mục 3.8.2.1): stomp_forward_offset_heights = 1.25, fallback_model_height* = 3.17 m; ai_front_arc_deg = 120°, ai_turn_rate_deg = 90°/s, hazard_turn_rate_mult = 2, triple_stomp_cooldown = 8 s, commander_stomp_cooldown = 6 s, combo_hp_threshold = 0.5, commander_leash = 8 m; điểm số (BOSS-46): ai_think_interval = 0.3 s, tie_margin = 0.1, stickiness = 1.15, weight_normal = 1, weight_combo = 1, weight_commander_stomp = 0.9, weight_triple_stomp = 1.1, weight_chase = 0.5, weight_face = 0.5, weight_push = 1.5, push_base = 0.2, push_after = 2.5 s, push_ramp = 1.5 s, reach_reset_time = 1 s, push_commit_time = 4 s; attack_recovery = 0.6 s, heavy_attack_recovery = 1.75 s, triple_stomp_unlock_appearance = 2, combo_unlock_appearance = 3, hazard_appearance_offset = 1; normal_attack_damage = 18; combo_slash_* (15, 3.2 m, 120°, clip 1.57 s, chạm 0.55 s), combo_stab_* (20, hộp 3.8 × 1.2 m, knockback 1.5 m, clip 1.40 s, chạm 0.75 s), combo_slam_* (×0.75 Stomp, chạm 1.0 s, clip 2.83 s); triple_stomp_clip_cut = 0.75, triple_stomp_hit_time = 0.97 s, triple_stomp_radius_mults = [1, 1.5, 2.2], triple_stomp_damage_mults = [0.5, 0.5, 0.75] |
 | ScaleConfig | 3.7.6 | scale_soft_cap_wave = 40. budget_soft_cap_factor* = 0.5 (SCL-02) |
 | WaveTable | 3.7.5 | archer_max_ratio* = 0.40 (SPN-05). support_max_ratio* = 0.20 (SPN-06). support_min_combat* = 3 (SPN-07). group_count = clamp(2 + floor(w/5), 2, 6). Khoảng cách spawn trong nhóm 0.4 đến 0.8 s, nghỉ giữa nhóm 3 s. spawn_overlap_radius* = 1 m, spawn_retry_delay* = 0.2 s, spawn_retry_timeout* = 3 s (SPN-03). escort_budget_ratio* = 0.5 (SPN-10). intro_count*: Archer 2, Bat 2, Brute 1 (bước 2 của thuật toán mục 3.7.5) |
-| ShopItem | 3.10.1 | Trường: id (trùng khóa trong meta.levels của save), name_key, effect_key, note_key (ghi chú giới hạn, có thể trống), costs (giá từng cấp, số phần tử là số cấp tối đa), effect_base (giá trị ở cấp 0), effect_step (cộng thêm mỗi cấp). Hai trường cuối tính theo đơn vị hiển thị: FORT_HP +5 (%), GOLD_PCT +4 (%), CMD_HP +10 (HP), EMG_REPAIR gốc 20 và +3 (điểm %), trong đó gốc 20 phải khớp emg_repair_base_heal_pct (0.20); hệ thống áp meta chia 100 cho các mục tính theo %. \[Should]: SLOT_ACTIVE, SLOT_PASSIVE, REROLL_PLUS, SKILL_UNLOCK_*, BUFF_CHARGE, UNLOCK_TRAP. STARTER_KIT và UNLOCK_WAND đã bỏ ở v2.0 |
+| ShopItem | 3.10.1 | Trường: id (trùng khóa trong meta.levels của save), name_key, effect_key, note_key (ghi chú giới hạn, có thể trống), costs (giá từng cấp, số phần tử là số cấp tối đa), effect_base (giá trị ở cấp 0), effect_step (cộng thêm mỗi cấp). Mục lặp dùng `repeatable`, `first_cost`, `cost_step` để tính giá và áp dụng `effect_base + rank × effect_step` cho mọi lượt mua. `effect_base` và `effect_step` tính theo đơn vị hiển thị: FORT_HP +5 (%), GOLD_PCT +4 (%), CMD_HP +10 (HP), EMG_REPAIR gốc 20 và +3 (điểm %), trong đó gốc 20 phải khớp emg_repair_base_heal_pct (0.20); hệ thống áp meta chia 100 cho các mục tính theo %. \[Should]: SLOT_ACTIVE, SLOT_PASSIVE, REROLL_PLUS, SKILL_UNLOCK_*, BUFF_CHARGE, UNLOCK_TRAP. STARTER_KIT và UNLOCK_WAND đã bỏ ở v2.0 |
 | WeaponData | 3.5.13 | frost_slow_pct* = 0.20, frost_duration* = 3 s; chain_damage_pct* = 0.20, chain_max_targets* = 3, chain_radius* = 2 m, chain_cooldown* = 5 s; burn_total_pct* = 0.50, burn_duration* = 5 s; rampage bậc (0.8, 0.5, 0.3) và bonus (0.10, 0.25, 0.50); swift_attack_speed_mult* = 1.5, swift_range_mult* = 0.7. Sinh từ sheet weapons (BAL) |
 | WaveScript | 3.7.5, SPN-13 | Mỗi wave 1-30: danh sách {enemy_type, count, is_escort}, spawn_duration, hp_mult, dmg_mult, speed_mult. Sinh từ sheet waves (BAL) |
 | WaveRewardTable | 3.9.1, MTH-02 | Mỗi wave 1-30: gold_mult, xp_mult, mithril_reward. Sinh từ sheet wave_rewards (BAL) |
@@ -2533,7 +2540,7 @@ Bảng giá trị đầy đủ nằm ở mục đã trỏ. Bảng này chỉ ghi
 
 | **Đối tượng** | **Chứa** | **Ghi chú** |
 | --- | --- | --- |
-| RunConfig | start_wave, starting_gold, start_mult (MVP cố định, chỉ đổi khi có \[Should] chọn wave khởi đầu), run_seed và các giá trị gốc đã cộng meta: fortress_max_hp, commander_max_hp, emg_repair_heal_pct, gold_pct_meta | Tạo ở RunLoading, bất biến suốt run (APL-01). emg_repair_heal_pct = emg_repair_base_heal_pct + 0.03 × cấp EMG_REPAIR |
+| RunConfig | start_wave, starting_gold, start_mult (MVP cố định, chỉ đổi khi có \[Should] chọn wave khởi đầu), run_seed và các giá trị gốc đã cộng meta: fortress_max_hp, commander_max_hp, commander_level_cap, emg_repair_heal_pct, gold_pct_meta | Tạo ở RunLoading, bất biến suốt run (APL-01). emg_repair_heal_pct = emg_repair_base_heal_pct + 0.03 × cấp EMG_REPAIR |
 | RunState | Theo bảng 3.2.2, gồm emg_repair_charges, emg_repair_cd, wave_index, gold, mithril, owned_weapons, equipped_weapon, chain_cd, hazard_used, hazard_session, victory_reached, is_starter theo slot, ruined_type và ruined_level theo slot (slot WALL và ô grid), xp, commander_level, pending_picks, active_slots, passive_slots, stat_stacks, rerolls_left, reward_rng, boss_enraged, thống kê run... | Không ghi xuống đĩa giữa run (RUN-01) Thêm heal_phase, heal_hold, heal_station_built (3.2.2) và HP kho của từng Trạm hồi phục theo slot. |
 | Dữ liệu trong scene (Marker3D, Area3D) | spawn_zone 12 m đầu hành lang, return_zone bán kính 5 m, 3 slot WALL, node GroundGrid (sinh ô grid từ GridData), command_post, deploy_point, boss_melee_point (BOSS-40), lane_curve (TWR-16), hazard_portal (Tháp Hazard Trial gần Fortress, HZT-01), hazard_room (khu vực phòng: điểm xuất hiện chỉ huy, các điểm sinh quái, thông số camera góc nhìn thứ ba và nền khối cầu, CAM-16, CAM-19) | Cố định theo level, người làm Level sở hữu |
 
@@ -2571,7 +2578,7 @@ Danh mục này là nguồn chuẩn cho tên và payload tín hiệu của autol
 | EVB-22 | meta_changed(item_id: StringName, new_level: int, prestige: int) | UI/UX & Meta (shop). Nghe: UI |
 | EVB-23 | settings_changed(section: StringName, key: StringName, value: Variant) | UI/UX & Meta (Settings). Nghe: Audio, camera, UI |
 | EVB-24 | \[ĐÃ XÓA v1.8] retreat_zone_changed | Retreat không còn. Không dùng lại số này |
-| EVB-26 | xp_changed(xp: float, level: int, to_next: float, pending_picks: int) | RunState. Nghe: UI (HUD-15) |
+| EVB-26 | xp_changed(xp: float, level: int, to_next: float, pending_picks: int) | XpTracker. Nghe: RunState, UI (HUD-15). `to_next = 0` khi đạt trần. Phát trạng thái cấp mới trước mỗi `level_up`, sau đó phát XP dư của cấp hiện tại khi đã xử lý xong khoản XP. |
 | EVB-27 | level_up(new_level: int, pending_picks: int) | RunState. Nghe: UI, Audio, panel Tower (UPG-06) |
 | EVB-28 | reward_offered(cards: Array, rerolls_left: int) | Tower & Build (RewardOfferGenerator). Nghe: UI (SCR-17) |
 | EVB-29 | reward_picked(card_id: StringName, slot_kind: StringName, new_level: int) | UI. Nghe: Player & Combat (StatBlock, SkillRunner), RunState |
@@ -2592,7 +2599,7 @@ Danh mục này là nguồn chuẩn cho tên và payload tín hiệu của autol
 | EVB-44 | run_victory(wave_index: int, stats: Dictionary) | WaveManager. Phát một lần khi mở SCR-20 sau SummaryPanel, kèm snapshot của RunState và danh sách vũ khí. Nghe: UI và Audio |
 | EVB-45 | tutorial_completed() | UI/UX & Meta (tutorial). Phát khi ghi tutorial_done = true (TUT-08, TUT-15). Nghe: Save, SyncService |
 | EVB-46 | victory_continue_requested() | UI/UX & Meta (màn thắng SCR-20). Phát khi bấm "Chơi tiếp", một lần. Nghe: Enemy & Wave (bỏ lý do Pause VICTORY, đi tiếp WAVE-13: REWARD_PICK nếu pending_picks > 0, ngược lại PREP của wave victory_wave + 1) |
-| EVB-47 | xp_gained(amount: float, from_commander: bool) | XpTracker. Phát mỗi lần quân chết cho XP, ngay trước xp_changed; from_commander theo cờ hit_by_commander (XP-01). Nghe: UI (HUD-15, tách phần XP từ chỉ huy và từ tower) |
+| EVB-47 | xp_gained(amount: float, from_commander: bool) | XpTracker. Phát lượng XP được nhận ngay trước xp_changed cuối của khoản XP. Quân trong wave xác định from_commander theo hit_by_commander (XP-01), XP phòng Hazard tính cho chỉ huy. Nghe: UI (HUD-15, tách phần XP từ chỉ huy và từ tower) |
 | EVB-48 | hazard_trial_offered(wave_index: int, enemy_types: Array, mithril: int) | Enemy & Wave (HazardTrial). Phát ở đầu PREP khi đã chốt nhóm quái (HZT-02), mithril là thưởng nếu thắng (MTH-02). Nghe: UI (HUD-23 tooltip, HUD-22) |
 | EVB-49 | hazard_trial_progress(remaining: int, total: int, gold: int, xp: float) | Enemy & Wave (HazardTrial). Phát mỗi khi một con trong nhóm xử lý xong (HZT-16) hoặc phần tạm tính đổi (HZT-08). Nghe: UI (HUD-22) |
 | EVB-50 | hazard_enter_requested() | UI/UX & Meta (phím E hoặc bấm Tháp, HUD-23). Nghe: Enemy & Wave (kiểm lại điều kiện HZT-01 rồi vào tháp) |
@@ -2721,7 +2728,7 @@ Các test Overload, Retreat, ép x1 ở T-20, cảnh báo y% và retarget sau Ov
 2. clear_mult không đổi khi tua tốc độ. gold_pct_total chỉ áp lên gold từ quân và boss.
 3. Thua giữa wave: gold không cộng, buffer uy tín tính 50%, waves_cleared không tăng.
 4. prestige_gain với start_mult 1.0 khớp công thức, làm tròn xuống một lần. \[Should] Với start_mult 0.6 cũng khớp.
-5. Shop MVP chỉ hiện 4 mục (FORT_HP, GOLD_PCT, CMD_HP, EMG_REPAIR), mục \[Should] bị ẩn; tổng chi phí 1 720 danh vọng (SHP-11, mục 3.10.1).
+5. Shop MVP hiện 5 mục (FORT_HP, GOLD_PCT, CMD_HP, EMG_REPAIR, CMD_LEVEL_CAP). Bốn mục hữu hạn tốn tổng cộng 1 720 danh vọng. Nâng trần cấp mua lặp được, giá theo cấu hình (SHP-11, mục 3.10.1).
 6. Mua từng cấp: không nhảy cấp, không mua khi thiếu tiền, bấm liên tục chỉ trừ một lần. Ghi save lỗi thì hoàn tác (SHP-05 đến 08).
 7. Gold Hazard Trial cộng khi rời phòng, không nhân clear_mult; gold quân trong wave thật vẫn cộng ở SUMMARY (GLD-02, GLD-10).
 8. \[Should] Nạp 2 buff, kích hoạt 1: kho trừ đúng 1, hết run hoàn lượt còn lại.

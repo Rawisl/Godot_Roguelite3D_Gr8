@@ -57,13 +57,15 @@ func _highlight() -> void:
 
 func show_item(item: ShopItem, level: int, balance: int, busy: bool) -> void:
 	var cost := item.get_next_cost(level)
-	%Art.texture = load("res://ui/icons/shop/%s.png" % String(item.id).to_lower())
+	var art_id := "cmd_hp" if item.id == &"CMD_LEVEL_CAP" else String(item.id).to_lower()
+	%Art.texture = load("res://ui/icons/shop/%s.png" % art_id)
 	%NameLabel.text = tr(item.name_key)
 	%Price.text = tr(&"shop.max") if cost < 0 else UiFormat.tr_fmt(&"shop.price", {"cost": cost})
 	_buy.disabled = busy or cost < 0
 	_highlight()
 	_buy.accessibility_name = "%s · %s" % [%NameLabel.text, %Price.text]
-	var details := PackedStringArray([UiFormat.tr_fmt(&"shop.level", {"level":level,"max":item.get_max_level()}),
+	var level_text := UiFormat.tr_fmt(&"shop.upgrade_count", {"level": level}) if item.repeatable else UiFormat.tr_fmt(&"shop.level", {"level": level, "max": item.get_max_level()})
+	var details := PackedStringArray([level_text,
 		_effect_text(item,level)])
 	if cost >= 0:
 		details.append(UiFormat.tr_fmt(&"shop.next", {"effect":_effect_text(item,level+1)}))
@@ -76,4 +78,6 @@ func show_item(item: ShopItem, level: int, balance: int, busy: bool) -> void:
 	%NameLabel.tooltip_text = tooltip_text
 
 func _effect_text(item: ShopItem, level: int) -> String:
-	return UiFormat.tr_fmt(item.effect_key, {"value": UiFormat.num(item.get_effect(level))})
+	var effect := item.get_effect(level)
+	var value := String.num(effect, 0) if absf(effect) >= float(ShopItem.MAX_INT) else UiFormat.num(effect)
+	return UiFormat.tr_fmt(item.effect_key, {"value": value})
