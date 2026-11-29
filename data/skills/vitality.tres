@@ -12,5 +12,5 @@ name_key = &"skill.vitality.name"
 description_key = &"skill.vitality.desc"
 icon = ExtResource("2_icon")
 values = Dictionary[StringName, PackedFloat32Array]({
-&"commander_max_hp": PackedFloat32Array(10, 20, 30)
+&"commander_max_hp": PackedFloat32Array(15, 30, 50)
 })

@@ -136,3 +136,84 @@ không dùng skill nào.
 Qua wave 5: 0/3 trước, 1/3 sau. Không còn seed nào chỉ huy chết ở wave 5. Ở hai seed còn thua, bot rút về Commander mode khi
 dưới nửa máu và không quay lại tới PREP sau, nên Bulwark đập Fortress một mình; bot cũng không Dodge, nên telegraph mới
 không giúp gì cho bot. Cần playtest có người chơi để xem Bulwark wave 5 và Skeletal Centipede wave 10 đã vừa sức chưa.
+
+## 2026-11-29: lần 3, chỉ huy và skill (Kiệt)
+
+### Mục tiêu
+- Skill chủ động đáng dùng hơn chém thường: một lần dùng skill trúng mỗi mục tiêu bằng khoảng 1.5 đến 2.5 nhát kiếm.
+- Thẻ bị động và thẻ stat có tác dụng thấy được (Lifesteal cũ hồi 0.5 HP mỗi lần giết).
+- Sát thương chỉ huy tăng theo cấp đủ để theo kịp máu quân (máu quân ở wave 30 nhân 5.84 sau lần 2).
+
+### Thay đổi
+| Tham số | Sheet | Cũ | Mới |
+| --- | --- | --- | --- |
+| `damage_growth_per_level` | `character` | 0.02 | 0.03 |
+| Whirlwind `damage` cấp 1/2/3 | `skills` | 15 / 20 / 25 | 30 / 38 / 46 |
+| Sword Wave `damage` cấp 1/2/3 | `skills` | 18 / 21 / 24 | 35 / 42 / 50 |
+| Firebomb `dps` cấp 1/2/3 | `skills` | 6 / 8 / 10 | 12 / 15 / 18 |
+| Armored `armor_pct` cấp 1/2/3 | `skills` | 0.05 / 0.10 / 0.15 | 0.08 / 0.15 / 0.22 |
+| Lifesteal `lifesteal_pct` cấp 1/2/3 | `skills` | 0.005 / 0.01 / 0.015 | 0.015 / 0.025 / 0.035 |
+| Vitality `commander_max_hp` cấp 1/2/3 | `skills` | 10 / 20 / 30 | 15 / 30 / 50 |
+| Mastery `skill_damage` cấp 1/2/3 | `skills` | 0.05 / 0.10 / 0.15 | 0.12 / 0.24 / 0.36 |
+
+Chém thường gây 20 mỗi nhát, nhát 3 gấp 1.5. Whirlwind cấp 1 giờ bằng khoảng 1.5 nhát lên mọi quân trong 3 m, Sword Wave
+khoảng 1.75 nhát trên một đường. Cooldown giữ nguyên. Ở cấp 30, sát thương gốc nhân 1.9 (cũ 1.6).
+
+Blade Tempest (sinh từ sheet `skills` như các skill khác) giữ nguyên `whirl_damage` 25 và `wave_damage` 24, có chủ ý.
+Đây là skill gộp, kênh 3 s và đánh nhiều lần mỗi lượt: vòng xoay trúng mỗi quân 3 / 5 / 6 lần theo cấp (75 / 125 / 150),
+còn sóng bắn lần lượt theo 5 hướng, mỗi hướng khoảng 3 / 4 / 5 sóng ở cấp 1/2/3. Một quân trong vòng xoay đã nhận nhiều
+hơn Whirlwind mới (30 / 38 / 46 một lần) khoảng 2.5 đến 3.3 lần, chưa tính sóng, nên vẫn là skill mạnh nhất mà không cần tăng
+theo lần này. Nếu playtest thấy Blade Tempest yếu so với hai skill gốc thì chỉnh `whirl_damage` trước.
+`prep_heal_pct` giữ 0.35.
+
+### Số liệu
+Bot Frontline, gold thật, seed 11/22/33, tối đa 12 wave ở x3, trên nền lần 2:
+
+| Seed | Lần 2 | Lần 3 |
+| --- | --- | --- |
+| 11 | Fortress sập ở wave 5 | Chỉ huy chết ở wave 5 (5 lần rút về Commander mode) |
+| 22 | Chỉ huy chết ở wave 10 | Xong 12 wave, chỉ huy cấp 12, máu thấp nhất 138/220 |
+| 33 | Fortress sập ở wave 5 | Chỉ huy chết ở wave 5 (4 lần rút về Commander mode) |
+
+Seed qua được wave 5 giờ đi hết 12 wave mà không rút lần nào. Wave 5 vẫn chặn hai seed còn lại; phần thiếu là tower và gold
+đầu game, để cho lần cân bằng tower và gold.
+
+## 2026-11-29: lần 4, gold đầu game (Kiệt)
+
+### Mục tiêu
+Có đủ gold ở wave 1-4 để nâng tower trước Bulwark wave 5. Bot Frontline có 0 / 50 / 66 / 80 / 100 gold ở PREP wave 1-5
+(seed 11), trong khi một lần nâng tower đầu game tốn 25-70 gold.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Grunt `gold_reward` | sheet `enemies` | 4 | 8 |
+| Archer `gold_reward` | sheet `enemies` | 7 | 10 |
+
+`starting_gold` giữ 0 theo SRS: hai tower dựng sẵn thay cho gold đầu game. Bản đầu của lần này đặt `starting_gold` 100 và
+Grunt 6; review chặn vì trái SRS, nên phần gold đó chuyển sang Grunt. Grunt chiếm gần hết quân wave 1-4 (8 / 10 / 13 / 11
+con), khoảng 56 lượt kill quy đổi sau hệ số wave và `frontline_gold_mult` trước wave 5, nên Grunt 6 -> 8 bù khoảng 110 gold,
+gần bằng 100 gold đầu đã bỏ nhưng đến dần theo wave thay vì có ngay ở PREP wave 1. Từ wave 6 trở đi thu nhập chỉ đổi theo
+số Grunt và Archer còn trong kịch bản. Không đổi số tower (giá, máu, sát thương).
+
+### Số liệu
+`tools/balance_simulator/simulate.py`, gold tích lũy kịch bản trung bình:
+
+| Bản | w10 | w20 | w30 | M1 | M5 | M6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `starting_gold` 100, Grunt 6 | 2 195 | 6 734 | 15 602 | w7 | 1.41 | 1.02 |
+| `starting_gold` 0, Grunt 8 | 2 327 | 7 130 | 16 398 | w6 | 1.34 | 1.07 |
+
+M1-M6 đều PASS ở cả hai bản. Thu nhập cả run tăng khoảng 5% so với bản đầu.
+
+Bot Frontline (seed 11/22/33, tối đa 12 wave ở x3) đo trên bản đầu (`starting_gold` 100, Grunt 6), chưa đo lại với bản này:
+
+| Seed | Lần 3 | Bản đầu lần 4 |
+| --- | --- | --- |
+| 11 | Chỉ huy chết ở wave 5, tower cao nhất cấp 2 ở wave 3 | Chỉ huy chết ở wave 5, tower cao nhất cấp 3 từ wave 3 |
+| 22 | Xong 12 wave, tower cao nhất cấp 5 | Xong 12 wave, tower cao nhất cấp 6, tower gây 1305 ở wave 12 (cũ 795) |
+| 33 | Chỉ huy chết ở wave 5, tower cao nhất cấp 2 | Chỉ huy chết ở wave 5, tower cao nhất cấp 3 từ wave 3 |
+
+Theo dõi sát thương lên chỉ huy ở wave 5 (seed 11): bot đứng trước Bulwark, không Dodge, không rút khi dưới nửa máu, nhận
+đánh thường 17 mỗi khoảng 2.2 s và một Stomp 36, chết ở giây 25 khi tower mới gây 115 sát thương. Hai seed còn thua là do bot
+đánh boss, không do gold hay tower. Cần playtest người chơi (có Dodge và telegraph) trước khi chỉnh thêm tower.

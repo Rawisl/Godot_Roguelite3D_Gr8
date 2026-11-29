@@ -49,5 +49,5 @@ hp_growth_target_level = 30
 hp_growth_target = 500
 hp_growth_after_target = 15
 hp_growth_round_to = 5
-damage_growth_per_level = 0.02
+damage_growth_per_level = 0.03
 metadata/_custom_type_script = "uid://dwmou5l5vufl6"

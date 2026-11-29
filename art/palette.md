@@ -409,6 +409,32 @@ Màu chữ và nền của bảng nằm trong `ui/screens/update_log.tscn` (Insp
 | update_button_border | #F2EFE6, độ đục 0,35 (rê chuột 0,70) | Viền nút UPDATE |
 | update_button_dot | #7FA05A | Chấm xanh trước chữ UPDATE |
 
+## Nổ quân địch (Enemy Explosion VFX)
+
+Hiệu ứng nổ cho Suicide Squad và Captain (`art/shaders/enemy_explosion.gdshader`, `art/materials/enemy_explosion.tres`, `art/materials/enemy_explosion_ember.tres`). Không dùng đỏ sau khi ngòi nổ kết thúc; bật "Giảm nhấp nháy" sẽ thay lõi trắng bằng `explosion_body`. Độ sáng chung chỉnh ở `brightness`, độ sáng khói tro (giữ khói sáng hơn sàn) ở `ash_brightness` trong `enemy_explosion.tres`.
+
+| Tên | Hex | Dùng cho | File |
+|---|---|---|---|
+| explosion_core | `#FFFBE6` | Lõi sáng trắng ngà của tia chớp và khối nổ | `enemy_explosion.tres` (`core_color`) |
+| explosion_body | `#FFE89A` | Thân khối nổ vàng nhạt (và màu thay thế khi bật Giảm nhấp nháy) | `enemy_explosion.tres` (`body_color`) |
+| explosion_rim | `#FFD34D` | Viền sáng quanh mỗi khối nổ | `enemy_explosion.tres` (`rim_color`) |
+| explosion_halo | `#FFB02E` | Quầng sáng hổ phách và hạt tàn lửa tròn | `enemy_explosion.tres` (`halo_color`), `enemy_explosion.tscn` (`Embers`) |
+| explosion_ash | `#B7AA8A` | Khói tro nguội dần ở giai đoạn tan | `enemy_explosion.tres` (`ash_color`) |
+
+## Dậm đất Bulwark (Boss Slam VFX)
+
+Hiệu ứng dậm đất của Bulwark (`art/shaders/boss_slam.gdshader`, `art/materials/boss_slam.tres`, `art/materials/boss_slam_rock.tres`, khói 3D bằng `art/shaders/boss_slam_dust.gdshader` + `art/materials/boss_slam_dust.tres`; màu khói đặt trong gradient của nút `Dust`, không có màu trong material khói). Không dùng đỏ cảnh báo (vòng cảnh báo đỏ do game tự vẽ); mọi thứ trên sàn nằm trong bán kính R. Khi bật "Giảm nhấp nháy" hoặc vượt quá 3 tia lóe trắng mỗi giây thực, lõi sáng ở tâm chuyển sang `slam_crack_rim`.
+
+| Tên | Hex | Dùng cho | File |
+|---|---|---|---|
+| slam_core | `#FFFBE6` | Ánh sáng ấm nhạt ngắn ở tâm va chạm (150 ms đầu) | `art/materials/boss_slam.tres` (`core_color`) |
+| slam_crack_rim | `#3A3A3E` | Viền xám đậm của vết nứt (và màu thay thế khi giảm nhấp nháy) | `art/materials/boss_slam.tres` (`crack_rim_color`) |
+| slam_crack_halo | `#0E0E10` | Quầng tối mờ quanh vết nứt | `art/materials/boss_slam.tres` (`crack_halo_color`) |
+| slam_shockwave | `#EEF0F2` | Dải áp lực rộng trắng xám mờ và vệt gió | `art/materials/boss_slam.tres` (`shockwave_color`) |
+| slam_dust | `#8E8C88` | Khói tro xám mới nổ lên (màu hạt đầu vòng đời, alpha vào - giữ - ra) | `art/vfx/boss_slam.tscn` (nút `Dust`, `color_ramp`, mốc đầu) |
+| slam_dust_cool | `#6F6D6A` | Khói tro nguội dần (màu hạt cuối vòng đời) | `art/vfx/boss_slam.tscn` (nút `Dust`, `color_ramp`, mốc cuối) |
+| slam_crack_stone | `#1A1A1C` | Lõi vết nứt đen than | `art/materials/boss_slam.tres` (`crack_stone_color`) |
+| slam_rock | `#8F897B` | Mảnh đá văng không đổ bóng | `art/materials/boss_slam_rock.tres` (`rock_color`) |
 ## Màn hình menu (vẽ bằng code)
 
 Màu vẽ tay trong các script menu, shop, pause và update log. Mỗi màu là một biến `@export` trong nhóm **Colours** của script, chỉnh được trong Inspector của node dùng script đó; riêng `pause_board_art.gd` chỉ có hàm static nên màu là `const` ở đầu file. Màu có độ đục tính lúc chạy (biển shop) chỉ lưu phần RGB.

@@ -55,6 +55,10 @@ func _new_enemy(scene: String, pos: Vector3) -> Enemy:
 	enemy.spawn_grace = false
 	enemy.is_in_spawn_zone = false
 	enemy.set_physics_process(false)
+	# Enough HP that no skill hit here kills a regular unit, so every check reads the full damage.
+	if not (enemy is BossEnemy):
+		enemy.health.max_hp = 1000
+		enemy.health.hp = 1000
 	return enemy
 
 
@@ -103,7 +107,7 @@ func test_slots_and_levels() -> void:
 func test_whirlwind_table() -> void:
 	print("\n[GROUP 2] Whirlwind numbers from SkillData")
 	var data: SkillData = load("res://data/skills/whirlwind.tres")
-	var damage := [15.0, 20.0, 25.0]
+	var damage := [30.0, 38.0, 46.0]
 	var cooldown := [6.0, 5.5, 5.0]
 	for i in 3:
 		assert_true(is_equal_approx(data.get_value(&"damage", i + 1), damage[i]), "level %d damage %d" % [i + 1, damage[i]])
@@ -143,9 +147,9 @@ func test_whirlwind_hits() -> void:
 
 	var all_hit := true
 	for i in ring.size():
-		if before[i] - ring[i].health.hp != 15:
+		if before[i] - ring[i].health.hp != 30:
 			all_hit = false
-	assert_true(all_hit, "all 12 enemies at 2.9 m take 15 SLASH at level 1")
+	assert_true(all_hit, "all 12 enemies at 2.9 m take 30 SLASH at level 1")
 	assert_true(outside.health.hp == outside_before, "enemy at 3.2 m is untouched")
 	assert_true(brute.health.hp < brute.health.max_hp, "a Brute in range is hit too")
 	assert_true(casts == [[&"whirlwind", 0, 1, 3.0]], "skill_cast signalled once with slot, level, radius")
@@ -158,7 +162,8 @@ func test_whirlwind_hits() -> void:
 		ring[0].health.hp = ring[0].health.max_hp
 		var hp_before := ring[0].health.hp
 		runner.activate(0)
-		assert_true(hp_before - ring[0].health.hp == 15 + 5 * (level - 1), "level %d deals %d" % [level, 15 + 5 * (level - 1)])
+		var expected: int = [30, 38, 46][level - 1]
+		assert_true(hp_before - ring[0].health.hp == expected, "level %d deals %d" % [level, expected])
 		assert_true(is_equal_approx(runner.get_cooldown_left(0), 6.5 - 0.5 * level), "level %d cooldown %.1f s" % [level, 6.5 - 0.5 * level])
 
 	print("[GROUP 3b] Bulwark armored phase takes 60% from SLASH")
@@ -167,7 +172,7 @@ func test_whirlwind_hits() -> void:
 	runner.tick(10.0)
 	var boss_before := boss.health.hp
 	runner.activate(0)
-	assert_true(boss_before - boss.health.hp == 15, "level 3 Whirlwind 25 x 0.6 = 15 on the armored Bulwark")
+	assert_true(boss_before - boss.health.hp == 28, "level 3 Whirlwind 46 x 0.6 = 28 on the armored Bulwark")
 
 	var detached := Node3D.new()
 	var whirlwind: SkillData = load("res://data/skills/whirlwind.tres")
@@ -206,7 +211,7 @@ func test_cooldown_clamp_and_damage_mult() -> void:
 	grunt.health.hp = grunt.health.max_hp
 	var before := grunt.health.hp
 	runner.activate(0)
-	assert_true(before - grunt.health.hp == 16, "Sharpness L1 (+8%%): 15 x 1.08 = 16")
+	assert_true(before - grunt.health.hp == 32, "Sharpness L1 (+8%%): 30 x 1.08 = 32")
 	runner.tick(10.0)
 	EventBus.reward_picked.emit(&"sharpness", &"PASSIVE", 3)
 	EventBus.reward_picked.emit(&"mastery", &"STAT", 1)
@@ -214,8 +219,8 @@ func test_cooldown_clamp_and_damage_mult() -> void:
 	before = grunt.health.hp
 	var boss_before := boss.health.hp
 	runner.activate(0)
-	assert_true(before - grunt.health.hp == 19, "Sharpness L3 + Mastery (+29%%): 15 x 1.29 = 19")
-	assert_true(boss_before - boss.health.hp == 12, "same multiplier on the armored Bulwark: 15 x 1.29 x 0.6 = 12, rounded once")
+	assert_true(before - grunt.health.hp == 41, "Sharpness L3 + Mastery (+36%%): 30 x 1.36 = 41")
+	assert_true(boss_before - boss.health.hp == 24, "same multiplier on the armored Bulwark: 30 x 1.36 x 0.6 = 24, rounded once")
 
 	grunt.free()
 	boss.free()
@@ -260,7 +265,7 @@ func test_keys_and_modes() -> void:
 	assert_true(enemy.health.hp == hp and runner.get_cooldown_left(0) == 0.0, "Empty slot 2: key 2 does nothing")
 
 	await _press_and_step(commander, &"skill_1")
-	assert_true(enemy.health.hp == hp - 15, "Frontline: key 1 casts Whirlwind")
+	assert_true(enemy.health.hp == hp - 30, "Frontline: key 1 casts Whirlwind")
 	assert_true(commander.is_using_skill, "the cast locks the commander for the skill animation")
 	assert_true(runner.get_cooldown_left(0) > 5.9, "cooldown started")
 	assert_true(not commander._skill_locks_movement, "an active slot skill does not lock movement")

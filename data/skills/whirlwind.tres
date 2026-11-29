@@ -12,6 +12,6 @@ description_key = &"skill.whirlwind.desc"
 icon = ExtResource("2_icon")
 values = Dictionary[StringName, PackedFloat32Array]({
 &"cooldown": PackedFloat32Array(6, 5.5, 5),
-&"damage": PackedFloat32Array(15, 20, 25),
+&"damage": PackedFloat32Array(30, 38, 46),
 &"radius": PackedFloat32Array(3, 3, 3)
 })
