@@ -245,7 +245,8 @@ Quy ước nhãn Nguồn: **CŨ** (không đổi), **CŨ-SỬA** (task cũ đổ
 | W12-MH5 | Mạnh | 12 | 2 | MỚI | Chạy lại runner BAL sau mọi lần chỉnh bảng cuối; chốt balance.xlsx và bộ .tres sinh ra |
 | W12-MH6 | Mạnh | 12 | 6 | MỚI | Camera góc nhìn thứ ba ở hành lang, bật tắt bằng F5 ở Frontline và Commander (CAM-20) |
 | W12-MH7 | Mạnh | 12 | 8 | MỚI | Ghép skill ở màn chọn thẻ: công thức Blade Tempest (Whirlwind + Sword Wave), gợi ý công thức trên thẻ, hiệu ứng ghép, icon Blade Tempest |
-| W12-MH8 | Mạnh | 12 | 6 | MỚI | Lõi tinh thể cho boss Skeletal Centipede: lõi gắn trước xương ức ở ngực, phase 1 đục, phase 2 nhô ra và sáng neon tím (FBK-07, ENR-05) |
+| W12-MH8 | Mạnh | 12 | 3 | MỚI | Skeletal Centipede đáp trả khi Commander đánh vào lưng thay vì bỏ đi đẩy công trình |
+| W12-MH9 | Mạnh | 12 | 6 | MỚI | Lõi tinh thể cho boss Skeletal Centipede: lõi gắn trước xương ức ở ngực, phase 1 đục, phase 2 nhô ra và sáng neon tím (FBK-07, ENR-05) |
 | W12-KH1 | Khang | 12 | 4 | CŨ-SỬA | QA giao diện tiếng Việt (dấu, tràn khung, LOC-03) gồm chuỗi v2.0; đo UI < 10% frame (ACP-0... |
 | W12-KH2 | Khang | 12 | 3 | CŨ | Sửa lỗi UI (đệm) |
 | W12-KH5 | Khang | 12 | 7 | CŨ | Hoàn thiện Leaderboard và Login, chạy AC tests phía giao diện, QA chữ tiếng Việt màn mới, ... |
@@ -1788,6 +1789,14 @@ Gameplay đóng băng 29/11, toàn bộ tính năng đóng băng 6/12. Tuần n�
 - Ghi chú: Sửa thêm file của Khang (ui/screens/reward_card.gd và .tscn, reward_pick.gd, ui/hud/parts/skill_bar.gd, data/locale/strings.csv, tests/test_skill_bar.gd; thêm ui/screens/reward_merge_hint.gd), của Kim (ui/theme/main_theme.tres, art/palette.md, tests/test_reward_card.gd; thêm art/shaders/round_icon.gdshader, skill_ring_progress.gdshader và hai material cùng tên, icon blade_tempest_icon.png) và của Ngọc (data/skills/blade_tempest.tres: chỉ đổi icon), cộng autoload/event_bus.gd (chỉ sửa chú thích signal). Cần tag @WhoKeng, @kimvux và @Rawisl trong PR. Việc đọc lượt chọn và ô skill từ RunState trong systems/reward/reward_service.gd vẫn để lại vì RunState chưa giữ trạng thái skill.
 
 ##### W12-MH8
+- Người: Mạnh
+- Tuần: 12 | Giờ ước tính: 3 | Nguồn: MỚI
+- Trạng thái: Xong
+- Việc: Skeletal Centipede đáp trả khi Commander đánh vào lưng: số đòn của Commander trong vài giây gần nhất tạo ra áp lực tăng dần, làm điểm quay mặt và lăn tăng, điểm đẩy công trình giảm; đủ đòn thì boss bỏ cả đợt đẩy đã chốt và nhả khóa công trình. Hết đòn thì áp lực giảm về 0 và hành vi cũ quay lại. Bulwark không đổi
+- Nghiệm thu: Runner test_centipede_runner pass (áp lực tăng theo số đòn, FACE thắng PUSH khi đủ đòn kể cả lúc đang đẩy, PUSH thắng như cũ khi không bị đánh, đòn từ trụ không tính, áp lực chạy theo delta của game, khóa công trình chỉ nhả khi đủ đòn); test_centipede_ai và test_boss_hud pass
+- Cần xong trước: Không
+- Ghi chú: Sửa file của Kiệt (@Ender-Via): entities/enemy/skeletal_centipede.gd, entities/enemy/centipede_brain.gd và common/centipede_boss_data.gd (thêm các thông số hurt_*); thêm case vào tests/test_centipede_runner.gd. Cần Kiệt xem lại hành vi này khi cân bằng boss.
+##### W12-MH9
 - Người: Mạnh
 - Tuần: 12 | Giờ ước tính: 6 | Nguồn: MỚI
 - Trạng thái: Xong
