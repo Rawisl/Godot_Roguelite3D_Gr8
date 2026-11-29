@@ -360,8 +360,7 @@ alert.hazard.won,"Thắng Hazard Trial: +{mithril} Mithril, +{gold} vàng, +{xp}
 alert.hazard.left,"Đã rời tháp: +{gold} vàng, +{xp} XP"
 alert.hazard.died,"Thất bại trong tháp: +{gold} vàng, +{xp} XP"
 alert.weapon_gained,Nhận vũ khí {name}. Đổi ở giai đoạn chuẩn bị
-alert.heal_drained,Trạm hồi phục ở ô {slot} đã cạn (xây lại {cost} vàng)
-alert.heal_drained_plain,Trạm hồi phục ở ô {slot} đã cạn
+alert.heal_drained,Trạm hồi phục này đã hỏng, không còn khả năng phục hồi
 alert.heal_low,Trạm hồi phục sắp cạn
 menu.leaderboard,Bảng xếp hạng
 settings.tab.account,Tài khoản

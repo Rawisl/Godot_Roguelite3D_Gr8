@@ -165,15 +165,9 @@ func _status_key() -> StringName:
 		return _flash_key
 	return &"hud.heal.ready"
 
-## Drained by healing: the station is rubble now. Deferred so the slot already shows the rebuild cost.
+## Drained by healing: the station is rubble now and will not refill.
 func _alert_drained(slot_id: StringName) -> void:
-	var service := get_tree().get_first_node_in_group(&"build_service") as BuildService
-	var slot := service.find_slot(slot_id) if service != null and slot_id != &"" else null
-	var cost := slot.get_rebuild_cost() if slot != null else 0
-	if cost > 0:
-		EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.heal_drained", {"slot": slot_id, "cost": cost})
-	else:
-		EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.heal_drained_plain", {"slot": slot_id})
+	EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.heal_drained", {"slot": slot_id})
 
 ## Once per station per build, when its store first drops under the low share.
 func _on_station_store_changed(slot_id: StringName, new_hp: int, max_hp: int) -> void:

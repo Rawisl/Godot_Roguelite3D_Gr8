@@ -271,7 +271,7 @@ func _test_destroyed_or_drained_alert() -> void:
 	await _settle()
 	_check(_slots[0].state == Enums.SlotState.RUINED, "enemy damage ruins the source station")
 	_expect(&"hud.heal.destroyed")
-	_check(not alerts.has(&"alert.heal_drained") and not alerts.has(&"alert.heal_drained_plain"),
+	_check(not alerts.has(&"alert.heal_drained"),
 		"a destroyed station sends no drained toast")
 	Input.action_press(&"move_right")
 	_advance(0.05)
@@ -288,7 +288,7 @@ func _test_destroyed_or_drained_alert() -> void:
 	_advance(1.2)
 	await _settle()
 	_expect(&"hud.heal.depleted")
-	_check(alerts.has(&"alert.heal_drained") or alerts.has(&"alert.heal_drained_plain"),
+	_check(alerts.has(&"alert.heal_drained"),
 		"a drained station still sends its toast")
 	_release()
 	EventBus.alert_requested.disconnect(record)

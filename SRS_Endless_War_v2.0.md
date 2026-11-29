@@ -2085,7 +2085,7 @@ Mặc định ở hành lang, các chế độ dùng Camera3D orthographic chung
 | ALR-10 | FPS tụt, tự hạ tốc độ | T2 | "Đã hạ về x2 để giữ ổn định" |
 | ALR-11 | Lưu thất bại | T1 | Hộp thoại |
 | ALR-12 | \[Should] Bán, hoàn tác 3 s | T3 | "Hoàn tác (3)". Biến mất khi hoàn tác bị hủy. Tooltip "Hết hạn khi vào chiến đấu" |
-| ALR-17 | Trạm hồi phục bị hút cạn (HLT-07) | T2 | "Trạm hồi phục ở ô G3 đã cạn (xây lại 80 gold)". Trạm bị quân phá chỉ hiện đổ nát theo ALR-07 |
+| ALR-17 | Trạm hồi phục bị hút cạn (HLT-07) | T2 | "Trạm hồi phục này đã hỏng, không còn khả năng phục hồi". Trạm bị quân phá chỉ hiện đổ nát theo ALR-07 |
 | ALR-18 | Kho Trạm hồi phục dưới 20% (một lần mỗi trạm mỗi lần xây) | T3 | "Trạm hồi phục sắp cạn" (HLT-11) |
 | ALR-19 | Nhận vũ khí từ boss (WPN-11) | T2 | "Nhận vũ khí Hàn Sương Kiếm. Đổi ở giai đoạn chuẩn bị" |
 | ALR-20 | Kết thúc Hazard Trial (HZT-07) | T3 | "Thắng Hazard Trial: +1 Mithril, +34 gold, +12 XP" hoặc "Đã rời tháp: +20 gold, +6 XP" |

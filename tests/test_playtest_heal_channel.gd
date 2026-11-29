@@ -290,7 +290,7 @@ func _walkthrough() -> void:
 	var alerts := _main.find_child("AlertLayer", true, false)
 	var alert_keys: Array = alerts.shown_keys()
 	_check(depleted_slot.state == Enums.SlotState.RUINED, "an exhausted corridor station becomes rubble")
-	_check(&"alert.heal_drained" in alert_keys or &"alert.heal_drained_plain" in alert_keys,
+	_check(&"alert.heal_drained" in alert_keys,
 		"the HUD distinguishes a drained station")
 	_check(_hud_text() == tr(&"hud.heal.depleted"), "depletion explains why the channel stopped with another station alive")
 	_key(KEY_W, true)
@@ -379,8 +379,7 @@ func _check_station_economy() -> void:
 		and not alert_keys.has(&"alert.tower_ruined")
 		and not alert_keys.has(&"alert.tower_ruined_plain")
 		and not alert_keys.has(&"alert.towers_ruined")
-		and not alert_keys.has(&"alert.heal_drained")
-		and not alert_keys.has(&"alert.heal_drained_plain"),
+		and not alert_keys.has(&"alert.heal_drained"),
 		"enemy damage ruins the station without showing a toast")
 
 	set_wave(&"PREP")
