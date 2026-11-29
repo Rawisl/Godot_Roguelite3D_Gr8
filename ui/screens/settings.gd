@@ -27,7 +27,19 @@ func _ready() -> void:
 	if tab != -1 and tab < _tabs.get_tab_count():
 		_tabs.current_tab = tab
 	GameState.settings_tab = &""
+	_tabs.tab_changed.connect(func(_tab: int) -> void: CapsText.apply(self))
+	CapsText.apply(self)
 	_back.grab_focus()
+
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_TRANSLATION_CHANGED or not is_node_ready():
+		return
+	# New language: put the strings back, then upper-case them again.
+	_title.text = tr(&"menu.settings")
+	for i in TAB_KEYS.size():
+		_tabs.set_tab_title(i, tr(TAB_KEYS[i]))
+	_back.text = tr(&"menu.back")
+	CapsText.apply(self)
 
 ## Leaving is when settings.cfg is written. A window change still waiting for Keep goes back first.
 func go_back() -> void:

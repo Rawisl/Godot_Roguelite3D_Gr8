@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" uid="uid://ce1ndafvk0cow" path="res://ui/screens/tab_gameplay.tscn" id="5_wpins"]
 [ext_resource type="PackedScene" uid="uid://bbg0ghrmn2br1" path="res://ui/screens/tab_graphics.tscn" id="6_204y2"]
 [ext_resource type="Theme" uid="uid://days4jvgse65s" path="res://ui/screens/wood_theme_vi.tres" id="7_wood"]
+[ext_resource type="Theme" uid="uid://dbj2s2jrqk486" path="res://ui/screens/settings_ink_theme.tres" id="11_ink"]
 [ext_resource type="PackedScene" uid="uid://bxnr1w0e4elwl" path="res://ui/screens/tab_account.tscn" id="8_account"]
 [ext_resource type="Script" uid="uid://bt155yjb7gand" path="res://ui/screens/castle_frame.gd" id="9_forest"]
 [ext_resource type="Texture2D" uid="uid://cn6dx8itfkbi5" path="res://ui/icons/wood/arrow_back.svg" id="10_back"]
@@ -14,14 +15,14 @@
 
 [sub_resource type="ShaderMaterial" id="StoneTitle"]
 shader = ExtResource("stone_text")
-shader_parameter/stone_light = Color(1, 0.86, 0.5, 1)
+shader_parameter/stone_light = Color(1, 0.93, 0.72, 1)
 shader_parameter/stone_dark = Color(0.66, 0.46, 0.18, 1)
 shader_parameter/use_stone_texture = false
 shader_parameter/texture_scale = 0.004
 shader_parameter/grain_scale = 0.06
 shader_parameter/crack_scale = 0.045
 shader_parameter/crack_width = 0.05
-shader_parameter/crack_cut = 0.6
+shader_parameter/crack_cut = 0.3
 shader_parameter/bevel_pixels = 1.5
 shader_parameter/bevel_strength = 0.45
 shader_parameter/keep_shading = 0.0
@@ -56,6 +57,7 @@ theme_override_constants/margin_bottom = 68
 
 [node name="Content" type="VBoxContainer" parent="Margin" unique_id=2031333344]
 layout_mode = 2
+theme = ExtResource("11_ink")
 theme_override_constants/separation = 20
 
 [node name="Title" type="Label" parent="Margin/Content" unique_id=1066115371]

@@ -238,6 +238,11 @@ Whirlwind và Sword Wave đổi bộ màu theo kiếm đang cầm (id kiếm l�
 | ui_border | `#474D5A` | Viền mảnh của khung Vàng/Mithril, khung thanh boss và ô slot màn chọn thưởng |
 | ui_badge_hover | `#FFDC73` | Nút "Sửa thành" trên HUD khi rê chuột (nền thường dùng `gold`) |
 | ui_badge_pressed | `#DAA32B` | Nút "Sửa thành" trên HUD khi bấm |
+| ui_ink | `#EDE6FF` | Chữ nút, dropdown và tab chưa chọn trên ván gỗ ở màn Cài đặt (`ui/screens/settings_ink_theme.tres`) |
+| ui_ink_hover | `#DDEFFF` | Chữ nút, dropdown và tab khi rê chuột hoặc đang chọn ở màn Cài đặt |
+| ui_ink_outline | `#050208` | Viền chữ 10 px cho `ui_ink` và `ui_ink_hover` |
+| (đậm tiêu đề nhóm) | | `variation_embolden = 0.8` cho tiêu đề nhóm ở tab Điều khiển (`WoodTitle` trong `settings_ink_theme.tres`) |
+| ui_title_gold_light | `#FFEDB8` | Màu sáng của tiêu đề Cài đặt (`stone_light` trong `settings.tscn`) |
 
 Nút và vùng nội dung dùng màu đá `struct_stone`, `struct_stone_light`, `env_dirt`, `struct_stone_dark` (mục Công trình, Môi trường) để đồng bộ với tường và tháp.
 
