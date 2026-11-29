@@ -7,7 +7,7 @@
 [ext_resource type="PackedScene" uid="uid://bbg0ghrmn2br1" path="res://ui/screens/tab_graphics.tscn" id="6_204y2"]
 [ext_resource type="Theme" path="res://ui/screens/wood_theme.tres" id="7_wood"]
 [ext_resource type="PackedScene" uid="uid://bxnr1w0e4elwl" path="res://ui/screens/tab_account.tscn" id="8_account"]
-[ext_resource type="Texture2D" uid="uid://juklqmkr0dwo" path="res://ui/icons/wood/forest_backdrop.svg" id="9_forest"]
+[ext_resource type="Script" path="res://ui/screens/castle_frame.gd" id="9_forest"]
 [ext_resource type="Texture2D" uid="uid://cn6dx8itfkbi5" path="res://ui/icons/wood/arrow_back.svg" id="10_back"]
 
 [node name="Settings" type="PanelContainer" unique_id=43494788]
@@ -20,17 +20,17 @@ grow_vertical = 2
 theme = ExtResource("7_wood")
 script = ExtResource("1_yofeh")
 
-[node name="Background" type="TextureRect" parent="." unique_id=43494789]
+[node name="Background" type="Control" parent="." unique_id=43494789]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-texture = ExtResource("9_forest")
-expand_mode = 1
-stretch_mode = 6
+script = ExtResource("9_forest")
 
 [node name="Margin" type="MarginContainer" parent="." unique_id=45674979]
 layout_mode = 2
 theme_type_variation = &"SafeArea"
+theme_override_constants/margin_top = 66
+theme_override_constants/margin_bottom = 66
 
 [node name="Content" type="VBoxContainer" parent="Margin" unique_id=2031333344]
 layout_mode = 2
@@ -51,7 +51,8 @@ size_flags_vertical = 3
 tab_alignment = 1
 current_tab = 0
 
-[node name="TabGameplay" parent="Margin/Content/Tabs" unique_id=500120670 instance=ExtResource("5_wpins")]
+[node name="TabGraphics" parent="Margin/Content/Tabs" unique_id=1662895451 instance=ExtResource("6_204y2")]
+unique_name_in_owner = true
 layout_mode = 2
 metadata/_tab_index = 0
 
@@ -60,8 +61,7 @@ visible = false
 layout_mode = 2
 metadata/_tab_index = 1
 
-[node name="TabGraphics" parent="Margin/Content/Tabs" unique_id=1662895451 instance=ExtResource("6_204y2")]
-unique_name_in_owner = true
+[node name="TabGameplay" parent="Margin/Content/Tabs" unique_id=500120670 instance=ExtResource("5_wpins")]
 visible = false
 layout_mode = 2
 metadata/_tab_index = 2

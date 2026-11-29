@@ -1,5 +1,9 @@
 [gd_scene format=3 uid="uid://b1tsbvbhrmocw"]
 
+[ext_resource type="Script" path="res://ui/screens/shop_table.gd" id="table_depth"]
+[ext_resource type="Script" path="res://ui/screens/shop_page_arrow.gd" id="page_arrow"]
+[ext_resource type="Script" path="res://ui/screens/market_stall_button.gd" id="stall_button"]
+[ext_resource type="Texture2D" path="res://ui/screens/market_street.png" id="market"]
 [ext_resource type="Script" uid="uid://bu0axc17awppn" path="res://ui/screens/meta_shop.gd" id="1_8sgkt"]
 [ext_resource type="Script" uid="uid://dcnqvv477i1m0" path="res://common/shop_item.gd" id="2_prtp2"]
 [ext_resource type="PackedScene" uid="uid://vpp3bfkttu4q" path="res://ui/screens/shop_row.tscn" id="2_row"]
@@ -7,24 +11,34 @@
 [ext_resource type="Resource" uid="uid://c4lbh3uruew2s" path="res://data/config/meta_shop/gold_pct.tres" id="4_i1"]
 [ext_resource type="Resource" uid="uid://b8dumkpfhlslg" path="res://data/config/meta_shop/cmd_hp.tres" id="5_i2"]
 [ext_resource type="Resource" uid="uid://b46fvo66xdil2" path="res://data/config/meta_shop/emg_repair.tres" id="6_i3"]
-[ext_resource type="Theme" uid="uid://dmftlq5fad4lk" path="res://ui/theme/light_panel_theme.tres" id="9_light"]
+[ext_resource type="Script" path="res://ui/screens/shop_close_button.gd" id="close_button"]
+[ext_resource type="Script" path="res://ui/screens/shop_mystery_traveller.gd" id="traveller"]
+[ext_resource type="Script" path="res://ui/screens/shop_counter_sign.gd" id="shop_sign"]
+[ext_resource type="Theme" path="res://ui/screens/wood_theme.tres" id="wood"]
+[ext_resource type="Script" path="res://ui/screens/castle_frame.gd" id="frame"]
 [ext_resource type="Script" uid="uid://bn2xn25tjibhx" path="res://systems/economy/meta_shop_service.gd" id="10_service"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-content_margin_left = 24.0
-content_margin_top = 24.0
-content_margin_right = 24.0
-content_margin_bottom = 24.0
-bg_color = Color(1, 0.9176, 0.8353, 1)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(0.749, 0.6235, 0.4588, 1)
-corner_radius_top_left = 12
-corner_radius_top_right = 12
-corner_radius_bottom_right = 12
-corner_radius_bottom_left = 12
+[ext_resource type="Shader" path="res://ui/screens/market_masonry.gdshader" id="masonry_shader"]
+[ext_resource type="Texture2D" path="res://contents/assets/environment/menu_room/textures/wall.png" id="masonry"]
+
+
+[sub_resource type="ShaderMaterial" id="street_surface"]
+resource_local_to_scene = true
+shader = ExtResource("masonry_shader")
+shader_parameter/masonry = ExtResource("masonry")
+shader_parameter/shop_focus = 0.0
+
+[sub_resource type="StyleBoxEmpty" id="table_style"]
+content_margin_left = 54.0
+content_margin_right = 62.0
+content_margin_top = 28.0
+content_margin_bottom = 108.0
+
+[sub_resource type="StyleBoxEmpty" id="close_clear"]
+
+[sub_resource type="StyleBoxEmpty" id="sign_padding"]
+content_margin_left = 42
+content_margin_right = 42
 
 [node name="MarginContainer" type="MarginContainer" unique_id=297996740]
 texture_filter = 2
@@ -33,64 +47,232 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_type_variation = &"SafeArea"
+theme = ExtResource("wood")
 script = ExtResource("1_8sgkt")
 items = Array[ExtResource("2_prtp2")]([ExtResource("3_i0"), ExtResource("4_i1"), ExtResource("5_i2"), ExtResource("6_i3")])
 
-[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=163728926]
+[node name="Background" type="Control" parent="."]
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("frame")
+
+[node name="Street" type="TextureRect" parent="Background"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 66.0
+offset_top = 66.0
+offset_right = -66.0
+offset_bottom = -66.0
+mouse_filter = 2
+texture_filter = 4
+material = SubResource("street_surface")
+texture = ExtResource("market")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="StallButton" type="BaseButton" parent="Background/Street"]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_default_cursor_shape = 2
+accessibility_name = "Gian hàng của cáo"
+script = ExtResource("stall_button")
+
+[node name="Header" type="HBoxContainer" parent="Background"]
+visible = false
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -760.0
+offset_right = -86.0
+offset_top = 49.0
+offset_bottom = 117.0
+grow_horizontal = 0
+unique_name_in_owner = true
+mouse_filter = 2
+custom_minimum_size = Vector2(0, 68)
+theme_override_constants/separation = 18
+script = ExtResource("shop_sign")
+
+[node name="Title" type="Label" parent="Background/Header" unique_id=822675748]
+mouse_filter = 2
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LightHeading"
+theme_override_colors/font_color = Color(1, 0.965, 0.865, 1)
+theme_override_constants/outline_size = 3
+size_flags_horizontal = 3
+horizontal_alignment = 1
+
+[node name="Balance" type="Label" parent="Background/Header" unique_id=1739300012]
+mouse_filter = 2
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.53, 1)
+horizontal_alignment = 1
+size_flags_vertical = 1
+theme_override_styles/normal = SubResource("sign_padding")
+theme_override_constants/outline_size = 3
+theme_override_colors/font_outline_color = Color(0.12, 0.08, 0.05, 1)
+theme_override_font_sizes/font_size = 30
+
+[node name="CloseStall" type="Button" parent="Background/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 60)
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+flat = true
+theme_override_styles/normal = SubResource("close_clear")
+theme_override_styles/hover = SubResource("close_clear")
+theme_override_styles/pressed = SubResource("close_clear")
+theme_override_styles/focus = SubResource("close_clear")
+accessibility_name = "Đóng gian hàng"
+tooltip_text = "Đóng gian hàng"
+script = ExtResource("close_button")
+
+[node name="Margin" type="MarginContainer" parent="."]
+mouse_filter = 2
+layout_mode = 2
+theme_override_constants/margin_top = 152
+theme_override_constants/margin_bottom = 68
+theme_override_constants/margin_left = 0
+theme_override_constants/margin_right = 82
+
+[node name="Columns" type="HBoxContainer" parent="Margin"]
+mouse_filter = 2
+layout_mode = 2
+
+[node name="Stall" type="Control" parent="Margin/Columns"]
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.84
+mouse_filter = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Margin/Columns" unique_id=163728926]
+mouse_filter = 2
+size_flags_horizontal = 3
 layout_mode = 2
 theme_override_constants/separation = 20
 
-[node name="Title" type="Label" parent="VBoxContainer" unique_id=822675748]
+[node name="ClosedSpace" type="Control" parent="Margin/Columns/VBoxContainer"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+mouse_filter = 2
+script = ExtResource("traveller")
+
+[node name="ComingSoon" type="Label" parent="Margin/Columns/VBoxContainer/ClosedSpace"]
+anchor_left = 0.52
+anchor_right = 0.52
+anchor_top = 0.82
+anchor_bottom = 0.82
+offset_left = -174.0
+offset_right = 174.0
+offset_top = 8.0
+offset_bottom = 56.0
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(1, 0.91, 0.73, 1)
+theme_override_colors/font_outline_color = Color(0.10, 0.07, 0.06, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 32
+text = "Coming soon"
+
+[node name="Panel" type="PanelContainer" parent="Margin/Columns/VBoxContainer" unique_id=1739320001]
+visible = false
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"TitleLabel"
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("table_style")
+script = ExtResource("table_depth")
 
-[node name="Back" type="Button" parent="VBoxContainer" unique_id=810106182]
+[node name="Inner" type="VBoxContainer" parent="Margin/Columns/VBoxContainer/Panel" unique_id=1739320002]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Deck" type="HBoxContainer" parent="Margin/Columns/VBoxContainer/Panel/Inner"]
+size_flags_vertical = 3
+alignment = 1
+
+[node name="Prev" type="BaseButton" parent="Margin/Columns/VBoxContainer/Panel/Inner/Deck"]
+unique_name_in_owner = true
+size_flags_vertical = 4
+custom_minimum_size = Vector2(72, 84)
+mouse_default_cursor_shape = 2
+accessibility_name = "Gian trước"
+script = ExtResource("page_arrow")
+points_left = true
+
+[node name="Rows" type="HBoxContainer" parent="Margin/Columns/VBoxContainer/Panel/Inner/Deck"]
+unique_name_in_owner = true
+size_flags_vertical = 4
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="Next" type="BaseButton" parent="Margin/Columns/VBoxContainer/Panel/Inner/Deck"]
+unique_name_in_owner = true
+size_flags_vertical = 4
+custom_minimum_size = Vector2(72, 84)
+mouse_default_cursor_shape = 2
+accessibility_name = "Gian sau"
+script = ExtResource("page_arrow")
+
+[node name="Row1" parent="Margin/Columns/VBoxContainer/Panel/Inner/Deck/Rows" unique_id=1739300014 instance=ExtResource("2_row")]
+layout_mode = 2
+
+[node name="Row2" parent="Margin/Columns/VBoxContainer/Panel/Inner/Deck/Rows" unique_id=1739300015 instance=ExtResource("2_row")]
+layout_mode = 2
+
+[node name="Row3" parent="Margin/Columns/VBoxContainer/Panel/Inner/Deck/Rows" unique_id=1739300016 instance=ExtResource("2_row")]
+layout_mode = 2
+
+[node name="Row4" parent="Margin/Columns/VBoxContainer/Panel/Inner/Deck/Rows" unique_id=1739300017 instance=ExtResource("2_row")]
+layout_mode = 2
+
+[node name="Back" type="Button" parent="Margin/Columns/VBoxContainer" unique_id=810106182]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(320, 56)
 layout_mode = 2
-size_flags_horizontal = 0
-
-[node name="Balance" type="Label" parent="VBoxContainer" unique_id=1739300012]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.9098, 0.7608, 0.3529, 1)
-theme_override_font_sizes/font_size = 30
-
-[node name="Panel" type="PanelContainer" parent="VBoxContainer" unique_id=1739320001]
-layout_mode = 2
-size_flags_vertical = 3
-theme = ExtResource("9_light")
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
-
-[node name="Inner" type="VBoxContainer" parent="VBoxContainer/Panel" unique_id=1739320002]
-layout_mode = 2
-theme_override_constants/separation = 14
-
-[node name="Rows" type="VBoxContainer" parent="VBoxContainer/Panel/Inner" unique_id=1739300013]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 14
-
-[node name="Row1" parent="VBoxContainer/Panel/Inner/Rows" unique_id=1739300014 instance=ExtResource("2_row")]
-layout_mode = 2
-
-[node name="Row2" parent="VBoxContainer/Panel/Inner/Rows" unique_id=1739300015 instance=ExtResource("2_row")]
-layout_mode = 2
-
-[node name="Row3" parent="VBoxContainer/Panel/Inner/Rows" unique_id=1739300016 instance=ExtResource("2_row")]
-layout_mode = 2
-
-[node name="Row4" parent="VBoxContainer/Panel/Inner/Rows" unique_id=1739300017 instance=ExtResource("2_row")]
-layout_mode = 2
-
-[node name="ErrorLabel" type="Label" parent="VBoxContainer/Panel/Inner" unique_id=1739300018]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_colors/font_color = Color(0.6902, 0.251, 0.1804, 1)
-theme_override_font_sizes/font_size = 22
+size_flags_horizontal = 8
 
 [node name="MetaShopService" type="Node" parent="." unique_id=783914223]
 script = ExtResource("10_service")
+
+[node name="PurchasePopup" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+color = Color(0.06,0.04,0.03,0.68)
+mouse_filter = 0
+
+[node name="Center" type="CenterContainer" parent="PurchasePopup"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Card" type="PanelContainer" parent="PurchasePopup/Center"]
+custom_minimum_size = Vector2(640, 300)
+theme_type_variation = &"WoodBoard"
+
+[node name="Content" type="VBoxContainer" parent="PurchasePopup/Center/Card"]
+alignment = 1
+theme_override_constants/separation = 20
+
+[node name="ResultTitle" type="Label" parent="PurchasePopup/Center/Card/Content"]
+unique_name_in_owner = true
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 38
+
+[node name="ResultBody" type="Label" parent="PurchasePopup/Center/Card/Content"]
+unique_name_in_owner = true
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 26
+
+[node name="Actions" type="HBoxContainer" parent="PurchasePopup/Center/Card/Content"]
+alignment = 1
+theme_override_constants/separation = 20
+
+[node name="ConfirmBuy" type="Button" parent="PurchasePopup/Center/Card/Content/Actions"]
+unique_name_in_owner = true
+text = "shop.buy"
+
+[node name="Dismiss" type="Button" parent="PurchasePopup/Center/Card/Content/Actions"]
+unique_name_in_owner = true
+size_flags_horizontal = 4
+text = "dialog.close"

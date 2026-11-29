@@ -9,40 +9,145 @@ const META := &"meta"
 ## The items the shop shows, in order. Items not built yet stay out of this list.
 @export var items: Array[ShopItem] = []
 
+var _focus_tween: Tween
+var _table_tween: Tween
+var _closing := false
+const TABLE_FADE_TIME := 0.44
+var _page := 0
 var _busy := false
-var _failed := false
+var _pending_index := -1
+var _quoted_cost := 0
 
 @onready var _title: Label = %Title
 @onready var _balance: Label = %Balance
-@onready var _rows: VBoxContainer = %Rows
-@onready var _error: Label = %ErrorLabel
+@onready var _rows: HBoxContainer = %Rows
+@onready var _popup: Control = %PurchasePopup
+var _return_button: Button
 @onready var _back: Button = %Back
 
 func _ready() -> void:
+	%StallButton.pressed.connect(_toggle_stall)
+	%CloseStall.pressed.connect(go_back)
+	%Panel.item_rect_changed.connect(_center_signs)
+	%Header.sort_children.connect(_center_signs, CONNECT_DEFERRED)
+	%Prev.pressed.connect(_turn_page.bind(-1))
+	%Next.pressed.connect(_turn_page.bind(1))
 	_title.text = tr(&"menu.meta_shop")
 	_back.text = tr(&"menu.back")
-	_error.text = tr(&"shop.error")
+	%ConfirmBuy.pressed.connect(_confirm_purchase)
+	%Dismiss.pressed.connect(_dismiss_result)
 	_back.pressed.connect(go_back)
 	var rows := _rows.get_children()
 	for i in rows.size():
-		(rows[i] as ShopRow).buy_pressed.connect(_buy.bind(i))
+		(rows[i] as ShopRow).buy_pressed.connect(_ask_to_buy.bind(i))
 	EventBus.prestige_balance_changed.connect(_on_balance_changed)
 	EventBus.meta_item_purchased.connect(_on_item_purchased)
 	SaveManager.save_loaded.connect(refresh)
 	refresh()
 	_back.grab_focus()
 
+func _center_signs() -> void:
+	if not %Header.visible:
+		return
+	var panel: Control = %Panel
+	var header: Control = %Header
+	var plaques_center := (_title.position.x + _balance.position.x + _balance.size.x) * 0.5
+	header.global_position.x = panel.global_position.x + panel.size.x * 0.5 - plaques_center
+
+func _toggle_stall() -> void:
+	if _closing or _popup.visible:
+		return
+	var opening: bool = not %Panel.visible
+	if _table_tween:
+		_table_tween.kill()
+	if _focus_tween:
+		_focus_tween.kill()
+	_focus_tween = create_tween().set_ignore_time_scale(true)
+	_focus_tween.tween_property($Background/Street.material, "shader_parameter/shop_focus",
+			1.0 if opening else 0.0, 0.16 if opening else 0.62)
+	_table_tween = create_tween().set_ignore_time_scale(true)
+	if not opening:
+		_collapse_stall()
+		return
+	%Panel.show()
+	%Header.show()
+	_center_signs()
+	%CloseStall.disabled = false
+	%Header.mount_signs()
+	%ClosedSpace.hide()
+	%Panel.modulate.a = 0.0
+	AudioManager.play(&"table_chisel")
+	_table_tween.tween_property(%Panel, "modulate:a", 1, TABLE_FADE_TIME).set_trans(Tween.TRANS_SINE)
+	var delay := TABLE_FADE_TIME
+	for row: ShopRow in _rows.get_children():
+		if row.visible:
+			row.drop_after(delay)
+			delay += 0.12
+
+func _collapse_stall() -> void:
+	_closing = true
+	%CloseStall.disabled = true
+	var removal_time: float = %Header.remove_signs()
+	var panel: Control = %Panel
+	panel.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	panel.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	%StallButton.grab_focus()
+	var delay := removal_time + 0.14
+	var direction := -1.0
+	for row: ShopRow in _rows.get_children():
+		if row.visible:
+			row.topple(delay, direction)
+			delay += 0.08
+			direction = -direction
+	_table_tween.tween_interval(removal_time)
+	_table_tween.tween_property(panel, "collapse", 0.22, 0.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_table_tween.tween_property(panel, "collapse", 1.0, 0.29).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_table_tween.parallel().tween_callback(AudioManager.play.bind(&"table_collapse"))
+	_table_tween.tween_property(panel, "modulate:a", 0.0, 0.21)
+	_table_tween.tween_callback(_finish_collapse)
+
+func _finish_collapse() -> void:
+	%Panel.hide()
+	%Header.hide()
+	%ClosedSpace.show()
+	%Panel.collapse = 0.0
+	%Panel.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+	%Panel.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
+	for row: ShopRow in _rows.get_children():
+		row.reset_arrival()
+	_closing = false
+
 func go_back() -> void:
+	if _popup.visible:
+		_dismiss_result()
+		return
+	if %Panel.visible:
+		_toggle_stall()
+		%StallButton.grab_focus()
+		return
 	GameState.change_state(GameState.AppState.MAIN_MENU)
+
+func _turn_page(direction: int) -> void:
+	if _closing:
+		return
+	if _table_tween:
+		_table_tween.kill()
+	%Panel.modulate.a = 1.0
+	for row: ShopRow in _rows.get_children():
+		row.reset_arrival()
+	_page += direction
+	refresh()
+	(%Next if direction < 0 else %Prev).grab_focus()
 
 func refresh() -> void:
 	var balance := get_balance()
 	_balance.text = UiFormat.tr_fmt(&"shop.balance", {"value": balance})
-	_error.visible = _failed
+	%Prev.disabled = _page == 0
+	%Next.disabled = (_page + 1) * 2 >= items.size()
 	var rows := _rows.get_children()
 	for i in rows.size():
 		var row := rows[i] as ShopRow
-		row.visible = i < items.size()
+		row.visible = i < items.size() and i / 2 == _page
 		if row.visible:
 			row.show_item(items[i], get_level(items[i].id), balance, _busy)
 
@@ -56,21 +161,52 @@ func get_level(id: StringName) -> int:
 func _service() -> Node:
 	return get_tree().get_first_node_in_group(&"meta_shop_service")
 
-## The row only enables Buy when it can be bought; the service checks again when it runs.
-func _buy(index: int) -> void:
-	if _busy or index >= items.size():
+## Explain the shortfall immediately. The service validates the actual transaction.
+func _ask_to_buy(index: int) -> void:
+	if _closing or _popup.visible or _busy or index >= items.size():
+		return
+	_return_button = _rows.get_child(index).get_node("%BuyButton")
+	var item := items[index]
+	var cost := item.get_next_cost(get_level(item.id))
+	if cost < 0:
+		return
+	_pending_index = index
+	_quoted_cost = cost
+	%ConfirmBuy.show()
+	%Dismiss.text = tr(&"dialog.cancel")
+	%ResultTitle.text = "Xác nhận mua %s?" % tr(item.name_key)
+	%ResultBody.text = "Giá của mặt hàng: %s" % UiFormat.tr_fmt(&"shop.price", {"cost": cost})
+	_open_popup()
+
+func _confirm_purchase() -> void:
+	if _pending_index < 0 or _busy:
+		return
+	var item := items[_pending_index]
+	_pending_index = -1
+	var cost := item.get_next_cost(get_level(item.id))
+	if cost != _quoted_cost:
+		_show_result(false, "Mặt hàng đã thay đổi. Vui lòng chọn lại.")
+		return
+	var shortfall := cost - get_balance()
+	if shortfall > 0:
+		_show_result(false, UiFormat.tr_fmt(&"shop.need", {"value": shortfall}))
 		return
 	var service := _service()
 	if service == null or not service.has_method(&"purchase"):
-		_failed = true
-		refresh()
+		_show_result(false, tr(&"shop.error"))
 		return
 	_busy = true
-	_failed = false
+	%ConfirmBuy.disabled = true
+	%Dismiss.disabled = true
 	refresh()
-	var ok: bool = await service.call(&"purchase", items[index].id)
+	var ok: bool = await service.call(&"purchase", item.id)
 	_busy = false
-	_failed = not ok
+	%ConfirmBuy.disabled = false
+	%Dismiss.disabled = false
+	if ok:
+		_show_result(true, "%s · %s" % [tr(item.name_key), UiFormat.tr_fmt(&"shop.level", {"level": get_level(item.id), "max": item.get_max_level()})])
+	else:
+		_show_result(false, tr(&"shop.error"))
 	refresh()
 
 func _on_balance_changed(_value: int) -> void:
@@ -78,3 +214,30 @@ func _on_balance_changed(_value: int) -> void:
 
 func _on_item_purchased(_item_id: StringName, _new_level: int) -> void:
 	refresh()
+
+func _show_result(success: bool, message: String) -> void:
+	%ResultTitle.text = "Mua thành công" if success else "Mua thất bại"
+	%ResultBody.text = message
+	%ConfirmBuy.hide()
+	%Dismiss.text = tr(&"dialog.close")
+	_open_popup()
+
+func _open_popup() -> void:
+	%CloseStall.disabled = true
+	$Margin.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	%StallButton.focus_mode = Control.FOCUS_NONE
+	_popup.show()
+	%Dismiss.grab_focus()
+
+func _dismiss_result() -> void:
+	if _busy:
+		return
+	_pending_index = -1
+	_popup.hide()
+	%CloseStall.disabled = false
+	$Margin.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+	%StallButton.focus_mode = Control.FOCUS_ALL
+	if _return_button.is_visible_in_tree() and not _return_button.disabled:
+		_return_button.grab_focus()
+	else:
+		_back.grab_focus()

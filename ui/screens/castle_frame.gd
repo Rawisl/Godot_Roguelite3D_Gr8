@@ -1,0 +1,69 @@
+extends Control
+## Dressed masonry behind an oak frame with forged corner straps.
+
+const WALL := preload("res://contents/assets/environment/menu_room/textures/wall.png")
+
+func _draw() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 174
+	var tile_size := Vector2(660, 660)
+	draw_set_transform(Vector2.ZERO, 0, tile_size / WALL.get_size())
+	draw_texture_rect(WALL, Rect2(Vector2.ZERO, size * WALL.get_size() / tile_size), true, Color("#958a80"))
+	draw_set_transform(Vector2.ZERO)
+	for side in 4:
+		var horizontal := side % 2 == 0
+		var length := size.x if horizontal else size.y
+		var origin := [Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]
+		draw_set_transform(origin[side], side * PI / 2, Vector2.ONE)
+		draw_rect(Rect2(0, 0, length, 58), Color("#281c18"))
+		draw_rect(Rect2(0, 4, length, 47), Color("#62432e"))
+		draw_rect(Rect2(0, 8, length, 4), Color("#906747"))
+		draw_rect(Rect2(0, 45, length, 4), Color("#493023"))
+		for i in range(ceili(length / 20)):
+			var start := Vector2(rng.randf_range(0, length), rng.randf_range(15, 42))
+			draw_polyline(PackedVector2Array([start, start + Vector2(25, -1), start + Vector2(rng.randf_range(48, 120), 1)]), Color("#543824"), 1.6)
+		for end_x: float in [0.0, length - 88.0]:
+			draw_rect(Rect2(end_x, 0, 88, 54), Color("#424044"))
+			draw_line(Vector2(end_x, 52), Vector2(end_x + 88, 52), Color("#706962"), 2)
+			for pin in [16, 71]:
+				draw_circle(Vector2(end_x + pin, 27), 6, Color("#252227"))
+				draw_circle(Vector2(end_x + pin - 1, 25), 4, Color("#988877"))
+	draw_set_transform(Vector2.ZERO)
+
+func _ready() -> void:
+	var screen := get_parent_control()
+	var base := screen.theme
+	var local_theme := base.duplicate() as Theme
+	var oak := preload("res://ui/icons/wood/settings_oak.png")
+	for kind: StringName in [&"Button", &"OptionButton", &"TabContainer"]:
+		var tabs := kind == &"TabContainer"
+		var tab_rows := {"tab_unselected": 0, "tab_hovered": 1, "tab_selected": 2}
+		var finishes := tab_rows if tabs else {
+			"normal": Color.WHITE, "hover": Color(1.18, 1.13, 1.04), "pressed": Color("#c7b5a3"),
+			"hover_pressed": Color("#c7b5a3"), "disabled": Color("#938d88")}
+		for state: String in finishes:
+			var source := base.get_stylebox(state, kind) as StyleBoxTexture
+			if source == null:
+				source = base.get_stylebox("pressed", kind) as StyleBoxTexture
+			var style := source.duplicate() as StyleBoxTexture
+			style.texture = oak
+			if tabs:
+				var atlas := preload("res://ui/icons/wood/settings_tabs.png")
+				var height := atlas.get_height() / 3.0
+				style.texture = atlas
+				style.region_rect = Rect2(0, tab_rows[state] * height, atlas.get_width(), height)
+			else:
+				style.modulate_color = finishes[state]
+			local_theme.set_stylebox(state, kind, style)
+		var focus := StyleBoxFlat.new()
+		focus.draw_center = false
+		focus.set_border_width_all(2)
+		focus.border_color = Color("#e2bf86")
+		local_theme.set_stylebox("tab_focus" if tabs else "focus", kind, focus)
+		var colors := ["font_selected_color", "font_hovered_color", "font_unselected_color"] if tabs else [
+			"font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color", "font_disabled_color"]
+		for color_name: String in colors:
+			local_theme.set_color(color_name, kind, Color("#fff2dc"))
+		local_theme.set_constant("outline_size", kind, 4)
+		local_theme.set_color("font_outline_color", kind, Color("#32251e"))
+	screen.theme = local_theme

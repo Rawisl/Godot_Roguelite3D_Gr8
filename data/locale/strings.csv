@@ -22,10 +22,10 @@ run_end.main_menu,Về menu chính
 run_end.type.fortress_destroyed,Fortress bị phá hủy
 run_end.type.commander_died,Chỉ huy đã ngã xuống
 run_end.type.abandoned,Đã bỏ cuộc
-settings.tab.gameplay,Gameplay
+settings.tab.gameplay,Điều khiển
 settings.tab.audio,Âm thanh
 settings.tab.graphics,Đồ họa
-settings.tab.accessibility,Tiếp cận
+settings.tab.accessibility,Trợ năng
 menu.title,Chiến Tuyến Vô Tận
 menu.prestige,Danh vọng: {value}
 menu.record,Kỷ lục: đợt {wave}
@@ -147,7 +147,7 @@ settings.acc.shake,Rung màn hình
 settings.acc.shake_normal,Bình thường
 settings.acc.shake_half,Giảm 50%
 settings.acc.shake_off,Tắt
-settings.acc.reduce_flash,Giảm nhấp nháy
+settings.acc.reduce_flash,Giảm hiệu ứng
 settings.audio.master,Âm lượng chung
 settings.audio.music,Nhạc nền
 settings.audio.sfx,Hiệu ứng
@@ -407,7 +407,7 @@ sync.tip.offline,"Không kết nối được, tiến trình vẫn lưu trên m�
 sync.tip.error,"Đồng bộ lỗi, sẽ thử lại ở lần kết thúc run hoặc mua kế tiếp"
 account.title,Tài khoản
 account.guest,Khách
-account.sync,Đồng bộ
+account.sync,Tình trạng
 account.sync_now,Đồng bộ ngay
 account.offline,"Tính năng trực tuyến đang tắt, game vẫn chơi bình thường."
 run_end.result.defeat,Thất bại ở đợt quái thứ {wave}
@@ -475,7 +475,7 @@ settings.gfx.shadows,Chất lượng bóng:
 settings.gfx.shadow_off,Tắt
 settings.gfx.shadow_low,Thấp
 settings.gfx.shadow_high,Cao
-settings.gfx.particles,Giới hạn hạt:
+settings.gfx.particles,Mật độ hạt:
 settings.gfx.particles_value,{value} hạt
 settings.gfx.see_through,Kiểu xuyên thấu:
 settings.gfx.see_through_dither,Làm mờ vật che
@@ -618,3 +618,6 @@ credits.item.ai_models,"Fox Commander, Skeletal Centipede, Trạm hồi lực, C
 credits.by.team_ai,"Nhóm phát triển, dựng bằng Tripo 3D và Hyper3D"
 credits.by.team,Nhóm phát triển
 credits.thanks,Cảm ơn bạn đã chơi!
+loading.failed.title,Chưa thể vào trận
+loading.failed.body,Không tải được màn chơi. Hãy bấm Chơi để thử lại.
+shop.price,{cost} danh vọng

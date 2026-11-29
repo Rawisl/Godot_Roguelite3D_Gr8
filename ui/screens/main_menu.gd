@@ -2,12 +2,18 @@ extends MarginContainer
 
 const LOGIN_SCENE := preload("res://ui/screens/login.tscn")
 const CREDITS_SCENE := preload("res://ui/screens/credits.tscn")
+const ROOM_SCRIPT := preload("res://levels/menu_room/menu_room.gd")
+const TEXT_BUTTON := preload("res://levels/menu_room/menu_room_text_button.gd")
 const DRAWER_SLIDE_TIME := 0.2
 
+var _rows: Array[TEXT_BUTTON] = []
 var _drawer_open := false
 var _drawer_tween: Tween
+var _starting_run := false
 
-@onready var _title: Label = %Title
+@onready var _room: ROOM_SCRIPT = $Room
+@onready var _layout: Control = %Layout
+@onready var _title: Label3D = %Title
 @onready var _play: Button = %Play
 @onready var _meta_shop: Button = %MetaShop
 @onready var _settings: Button = %Settings
@@ -25,7 +31,12 @@ var _drawer_tween: Tween
 @onready var _drawer_toggle: Button = %DrawerToggle
 
 func _ready() -> void:
-	_title.text = tr(&"menu.title")
+	GameState.warm_run_scene()
+	var environment := (_room.get_node("WorldEnvironment") as WorldEnvironment).environment
+	environment.ambient_light_color = Color("#a1a6b4")
+	environment.ambient_light_energy = 0.26
+	(_room.get_node("Vignette") as CanvasLayer).layer = 0
+	_title.text = tr(&"menu.title").to_upper()
 	_play.text = tr(&"menu.play")
 	_meta_shop.text = tr(&"menu.meta_shop")
 	_settings.text = tr(&"menu.settings")
@@ -33,7 +44,16 @@ func _ready() -> void:
 	_leaderboard.text = tr(&"menu.leaderboard")
 	_credits.text = tr(&"menu.credits")
 	_quit.text = tr(&"menu.quit")
-	_play.pressed.connect(GameState.change_state.bind(GameState.AppState.RUN_LOADING))
+	_rows.assign([_play, _meta_shop, _leaderboard, _settings, _credits, _quit])
+	for button: Button in [_play, _meta_shop, _leaderboard, _settings, _credits, _quit, _account, _drawer_toggle]:
+		button.mouse_entered.connect(AudioManager.play.bind(&"menu_select"))
+	for i in range(_rows.size()):
+		_rows[i].bind_to_plane(%TextPlane, %TextCamera, 0.37 - 0.18 * i)
+		_rows[i].emphasis_changed.connect(_space_menu_rows)
+	var version := str(ProjectSettings.get_setting("application/config/version", "")).strip_edges()
+	if not version.is_empty():
+		(%Version as Label).text = "v" + version.trim_prefix("v")
+	_play.pressed.connect(_start_run)
 	_meta_shop.pressed.connect(GameState.change_state.bind(GameState.AppState.META_SHOP))
 	_settings.pressed.connect(GameState.change_state.bind(GameState.AppState.SETTINGS))
 	_account.pressed.connect(_on_account_pressed)
@@ -44,15 +64,51 @@ func _ready() -> void:
 	_show_restore_problem(GameState.session_restore_error)
 	_credits.pressed.connect(_open_credits)
 	_quit.pressed.connect(get_tree().quit)
-	_drawer_toggle.tooltip_text = tr(&"menu.stats_toggle")
 	_drawer_toggle.pressed.connect(_toggle_drawer)
-	for button: Button in [_play, _meta_shop, _leaderboard, _settings, _account, _credits, _quit, _drawer_toggle]:
+	for button: Button in [_account, _drawer_toggle]:
 		# Hovering moves keyboard focus too, so only one button is ever highlighted.
 		button.mouse_entered.connect(button.grab_focus)
 	_show_saved_meta()
 	SaveManager.save_loaded.connect(_show_saved_meta)
 	_set_drawer(false, false)
 	_play.grab_focus()
+
+func _space_menu_rows() -> void:
+	var below := 0.0
+	for row in _rows:
+		if row.visible:
+			below += row.extra_half_height
+	var above := 0.0
+	for row in _rows:
+		if row.visible:
+			below -= row.extra_half_height
+			row.set_row_offset(below - above)
+			above += row.extra_half_height
+
+func _start_run() -> void:
+	if _starting_run or GameState.current != GameState.AppState.MAIN_MENU or ScreenManager.is_fading():
+		return
+	if GameState.run_load_status() in [ResourceLoader.THREAD_LOAD_INVALID_RESOURCE, ResourceLoader.THREAD_LOAD_FAILED]:
+		GameState.take_warmed_run()
+		GameState.warm_run_scene()
+	if GameState.run_load_status() == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		ScreenManager.show_notice(&"loading.failed.title", &"loading.failed.body")
+		return
+	_starting_run = true
+	_layout.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	var fade := create_tween()
+	fade.tween_property(_layout, ^"modulate:a", 0.0, 0.22)
+	fade.tween_callback(_layout.hide)
+	_room.leave(func() -> bool: return GameState.run_load_status() != ResourceLoader.THREAD_LOAD_IN_PROGRESS)
+	await _room.left_room
+	var scene := GameState.take_warmed_run()
+	if scene == null:
+		ScreenManager.change_scene(GameState.SCENES[GameState.AppState.MAIN_MENU])
+		ScreenManager.show_notice(&"loading.failed.title", &"loading.failed.body")
+		return
+	RunLoader.hand_over(RunLoader.build_config(RunLoader.saved_meta_levels()))
+	GameState.change_state(GameState.AppState.RUN, scene)
 
 ## Prestige and best wave come from the save; a save that loads later refreshes them.
 func _show_saved_meta() -> void:
@@ -72,6 +128,7 @@ func _toggle_drawer() -> void:
 
 func _set_drawer(open: bool, animate: bool) -> void:
 	_drawer_open = open
+	_drawer_toggle.tooltip_text = "" if open else tr(&"menu.stats_toggle")
 	_drawer_toggle.text = "‹" if open else "›"
 	# Measured on each call so the panel fits whatever the labels currently say.
 	var panel_size := _meta_panel.get_combined_minimum_size()
@@ -111,6 +168,9 @@ func _refresh_account() -> void:
 	_account.visible = AuthService.is_available()
 	_leaderboard.visible = AuthService.is_available()
 	_sync_status.visible = AuthService.is_available()
+	_meta_shop.focus_neighbor_bottom = _meta_shop.get_path_to(_leaderboard if _leaderboard.visible else _settings)
+	_settings.focus_neighbor_top = _settings.get_path_to(_leaderboard if _leaderboard.visible else _meta_shop)
+	_quit.focus_neighbor_bottom = _quit.get_path_to(_account if _account.visible else _play)
 	if AuthService.is_signed_in():
 		_account.text = UiFormat.tr_fmt(&"menu.account_signed_in", {"name": _account_name()})
 	else:
