@@ -223,6 +223,13 @@ func test_hurt_ignores_other_sources() -> void:
 	_hit_from(boss, other, 5)
 	boss.take_damage(1, Enums.DamageType.SLASH)
 	assert_true(is_zero_approx(boss.build_situation().hurt_pressure), "Hits from a tower or with no source add no pressure")
+	var cmd: MockCommander = setup[1]
+	for i in BOSS_DATA.hurt_full_hits:
+		boss.take_damage(DamageInfo.outgoing(1.0, 1.0, Enums.DamageType.SLASH, cmd, 0.0, Vector3.ZERO, true))
+	assert_true(is_zero_approx(boss.build_situation().hurt_pressure), "The commander's burn ticks add no pressure")
+	_hit_from(boss, cmd, 1)
+	var one := boss.build_situation().hurt_pressure
+	assert_true(one > 0.0 and one < 1.0, "One slash after burn ticks is still a single hit (%.2f)" % one)
 	_free_all([other] + setup)
 	Enemy.invalidate_node_cache()
 

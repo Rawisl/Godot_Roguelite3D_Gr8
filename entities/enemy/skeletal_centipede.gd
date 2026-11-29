@@ -865,6 +865,9 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 	if not damage_input is DamageInfo:
 		return dealt
 	var info: DamageInfo = damage_input
+	# Burn ticks carry the commander as source but are not fresh hits.
+	if info.is_dot:
+		return dealt
 	if info.source == null or not is_instance_valid(info.source):
 		return dealt
 	if info.source.is_in_group(&"commander"):
