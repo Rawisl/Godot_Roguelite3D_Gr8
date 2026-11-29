@@ -311,8 +311,10 @@ func test_weapon_effects_outside_hazard() -> void:
 	burning.take_damage(DamageInfo.new(1, Enums.DamageType.BLAST, _commander))
 	var starting_hp := burning.health.hp
 	burning._tick_status(5.0)
-	var base := 32.0
-	assert_true(starting_hp - burning.health.hp == floori(base * 0.5 * _commander.get_sword_dealt_mult()),
+	# Level 30 sword damage: the base 20 grown by damage_growth_per_level each level.
+	var base: float = 20.0 * _level_30_scale()
+	# Five ticks carry the fraction, so float noise on the last tick can leave the total one short.
+	assert_true(absi(starting_hp - burning.health.hp - roundi(base * 0.5 * _commander.get_sword_dealt_mult())) <= 1,
 		"Burn deals half the level-scaled sword damage over five seconds")
 	assert_true(not burn_hits.is_empty() and burn_hits.all(func(info: DamageInfo) -> bool:
 		return info.damage_type == Enums.DamageType.BLAST and info.hit_by_commander) and burning.burn_timer == 0.0,
@@ -375,6 +377,10 @@ func test_weapon_effects_outside_hazard() -> void:
 	EventBus.run_started.emit()
 
 
+func _level_30_scale() -> float:
+	return 1.0 + _commander.stats.damage_growth_per_level * 30
+
+
 func test_direct_skill_damage_at_commander_level() -> void:
 	var whirlwind := preload("res://data/skills/whirlwind.tres")
 	var sword_wave := preload("res://data/skills/sword_wave.tres")
@@ -388,11 +394,11 @@ func test_direct_skill_damage_at_commander_level() -> void:
 		raw_hits.append(info.raw))
 
 	WhirlwindSkill.cast(_commander, whirlwind, 1)
-	assert_true(raw_hits.size() == 1 and is_equal_approx(raw_hits[0], whirlwind.get_value(&"damage", 1) * 1.6),
+	assert_true(raw_hits.size() == 1 and is_equal_approx(raw_hits[0], whirlwind.get_value(&"damage", 1) * _level_30_scale()),
 		"Whirlwind hit uses level-scaled raw damage")
 	raw_hits.clear()
 	SwordWaveSkill.cast(_commander, sword_wave, 1, 1.0, Vector3.RIGHT)
-	assert_true(raw_hits.size() == 1 and is_equal_approx(raw_hits[0], sword_wave.get_value(&"damage", 1) * 1.6),
+	assert_true(raw_hits.size() == 1 and is_equal_approx(raw_hits[0], sword_wave.get_value(&"damage", 1) * _level_30_scale()),
 		"Sword Wave hit uses level-scaled raw damage")
 	raw_hits.clear()
 	var zone := FirebombZone.new()
@@ -400,13 +406,13 @@ func test_direct_skill_damage_at_commander_level() -> void:
 	add_child(zone)
 	zone.global_position = target.global_position
 	zone.tick(1.0)
-	assert_true(raw_hits.size() == 1 and is_equal_approx(raw_hits[0], firebomb.get_value(&"dps", 1) * 1.6),
+	assert_true(raw_hits.size() == 1 and is_equal_approx(raw_hits[0], firebomb.get_value(&"dps", 1) * _level_30_scale()),
 		"Firebomb tick uses level-scaled raw damage")
 	zone.free()
 	raw_hits.clear()
 	var channel := BladeTempestSkill.new(_commander, blade_tempest, 1, 1.0)
 	channel.tick(0.01)
-	assert_true(raw_hits.size() == 1 and is_equal_approx(raw_hits[0], blade_tempest.get_value(&"whirl_damage", 1) * 1.6),
+	assert_true(raw_hits.size() == 1 and is_equal_approx(raw_hits[0], blade_tempest.get_value(&"whirl_damage", 1) * _level_30_scale()),
 		"Blade Tempest hit uses level-scaled raw damage")
 	target.free()
 	EventBus.run_started.emit()

@@ -64,6 +64,10 @@ func _new_enemy(scene: String, pos: Vector3) -> Enemy:
 	enemy.spawn_grace = false
 	enemy.is_in_spawn_zone = false
 	enemy.set_physics_process(false)
+	# Enough HP that no skill hit here kills a regular unit, so every check reads the full damage.
+	if not (enemy is BossEnemy):
+		enemy.health.max_hp = 1000
+		enemy.health.hp = 1000
 	return enemy
 
 
@@ -106,9 +110,9 @@ func test_data_tables() -> void:
 	assert_true(wave.damage_type == Enums.DamageType.SLASH, "Sword Wave is SLASH")
 	assert_true(bomb.damage_type == Enums.DamageType.BLAST, "Firebomb is BLAST")
 	for i in 3:
-		assert_true(is_equal_approx(wave.get_value(&"damage", i + 1), [18.0, 21.0, 24.0][i]), "Sword Wave level %d damage" % [i + 1])
+		assert_true(is_equal_approx(wave.get_value(&"damage", i + 1), [35.0, 42.0, 50.0][i]), "Sword Wave level %d damage" % [i + 1])
 		assert_true(is_equal_approx(wave.get_value(&"width", i + 1), [3.0, 3.5, 4.0][i]), "Sword Wave level %d width" % [i + 1])
-		assert_true(is_equal_approx(bomb.get_value(&"dps", i + 1), [6.0, 8.0, 10.0][i]), "Firebomb level %d damage per second" % [i + 1])
+		assert_true(is_equal_approx(bomb.get_value(&"dps", i + 1), [12.0, 15.0, 18.0][i]), "Firebomb level %d damage per second" % [i + 1])
 		assert_true(is_equal_approx(bomb.get_value(&"radius", i + 1), [2.5, 3.0, 3.5][i]), "Firebomb level %d radius" % [i + 1])
 	assert_true(is_equal_approx(wave.get_value(&"cooldown", 1), 5.0) and is_equal_approx(bomb.get_value(&"cooldown", 1), 8.0), "cooldowns 5 s and 8 s")
 	assert_true(SkillRunner.SKILLS.has(wave) and SkillRunner.SKILLS.has(bomb), "SkillRunner knows both skills")
@@ -127,9 +131,9 @@ func test_whirlwind() -> void:
 	var armor_before := boss.current_armor_hp
 	assert_true(not boss.hit_by_commander, "Bulwark has no commander hit before Whirlwind")
 	commander.skill_runner.activate(0)
-	assert_true(before - inside.health.hp == 15, "enemy at 2.5 m takes 15")
+	assert_true(before - inside.health.hp == 30, "enemy at 2.5 m takes 30")
 	assert_true(outside.health.hp == outside.health.max_hp, "enemy at 3.5 m is untouched")
-	assert_true(armor_before - boss.current_armor_hp == 9, "armored Bulwark takes 60% from Whirlwind")
+	assert_true(armor_before - boss.current_armor_hp == 18, "armored Bulwark takes 60% from Whirlwind")
 	assert_true(boss.hit_by_commander, "Whirlwind counts as a commander hit on Bulwark")
 	inside.free()
 	outside.free()
@@ -185,8 +189,8 @@ func test_sword_wave() -> void:
 	var data: SkillData = commander.skill_runner.activate(0)
 	EventBus.skill_cast.disconnect(on_cast)
 	assert_true(data != null and data.id == &"sword_wave", "slot 1 casts Sword Wave")
-	assert_true(near_before - hit_near.health.hp == 18, "enemy 1 m ahead takes 18")
-	assert_true(far_before - hit_far.health.hp == 18, "enemy 3.8 m ahead, 1.4 m aside takes 18")
+	assert_true(near_before - hit_near.health.hp == 35, "enemy 1 m ahead takes 35")
+	assert_true(far_before - hit_far.health.hp == 35, "enemy 3.8 m ahead, 1.4 m aside takes 35")
 	assert_true(too_wide.health.hp == too_wide.health.max_hp, "enemy 1.6 m aside is outside the 3 m width")
 	assert_true(too_far.health.hp == too_far.health.max_hp, "enemy 4.3 m ahead is outside the 4 m range")
 	assert_true(behind.health.hp == behind.health.max_hp, "enemy behind the caster is untouched")
@@ -280,7 +284,7 @@ func test_sword_wave_levels_and_bulwark() -> void:
 	var core_before := boss.current_core_hp
 	assert_true(not boss.hit_by_commander, "Bulwark has no commander hit before Sword Wave")
 	runner.activate(0)
-	assert_true(armor_before - boss.current_armor_hp == 11, "18 x 0.6 = 10.8 rounds to 11 armor damage on Bulwark")
+	assert_true(armor_before - boss.current_armor_hp == 21, "35 x 0.6 = 21 armor damage on Bulwark")
 	assert_true(boss.current_core_hp == core_before, "Sword Wave leaves the core intact while armor remains")
 	assert_true(boss.hit_by_commander, "Sword Wave counts as a commander hit on Bulwark")
 	boss.free()
@@ -314,7 +318,7 @@ func test_firebomb_levels() -> void:
 
 
 func test_firebomb() -> void:
-	print("\n[GROUP 5] Firebomb: 4 ticks of 6, XP flag, skill damage bonus, Bulwark")
+	print("\n[GROUP 5] Firebomb: 4 ticks of 12, XP flag, skill damage bonus, Bulwark")
 	var commander := _new_commander()
 	var runner: SkillRunner = commander.skill_runner
 	var grunt := _new_enemy(GRUNT, Vector3(5, 0, 0))
@@ -337,13 +341,13 @@ func test_firebomb() -> void:
 	zone.tick(0.5)
 	assert_true(grunt.health.hp == start, "no damage before the first second")
 	zone.tick(0.5)
-	assert_true(start - grunt.health.hp == 6, "tick 1 deals 6")
+	assert_true(start - grunt.health.hp == 12, "tick 1 deals 12")
 	assert_true(grunt.hit_by_commander, "the burn counts as a commander hit")
 	zone.tick(1.0)
 	zone.tick(1.0)
 	assert_true(not zone.is_queued_for_deletion(), "zone lives until the 4th tick")
 	zone.tick(1.0)
-	assert_true(start - grunt.health.hp == 24, "4 ticks deal 24")
+	assert_true(start - grunt.health.hp == 48, "4 ticks deal 48")
 	assert_true(zone.is_queued_for_deletion(), "zone frees itself after the 4th tick")
 	assert_true(outside.health.hp == outside.health.max_hp, "enemy outside 2.5 m takes nothing")
 
@@ -358,7 +362,7 @@ func test_firebomb() -> void:
 	zone = _zones()[0]
 	for i in 4:
 		zone.tick(1.0)
-	assert_true(start - grunt.health.hp == 25, "4 ticks of 6.3 total 25 with the remainder carried")
+	assert_true(start - grunt.health.hp == 50, "4 ticks of 12.6 total 50 with the remainder carried")
 	commander.stat_block.clear_source(&"test")
 
 	print("[GROUP 5c] Bulwark phase 1 takes 100%")
@@ -380,7 +384,7 @@ func test_firebomb() -> void:
 	zone = _zones()[0]
 	zone.tick(1.0)
 	EventBus.damage_immune.disconnect(on_immune)
-	assert_true(armor_before - boss.current_armor_hp == 6, "armored Bulwark takes the full 6 per tick")
+	assert_true(armor_before - boss.current_armor_hp == 12, "armored Bulwark takes the full 12 per tick")
 	assert_true(boss.current_core_hp == core_before, "Firebomb leaves the core intact while armor remains")
 	assert_true(boss.hit_by_commander, "Firebomb tick counts as a commander hit on Bulwark")
 	assert_true(immune_boss.health.hp == immune_hp_before, "a BLAST-immune boss takes no Firebomb damage")

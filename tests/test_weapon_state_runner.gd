@@ -260,10 +260,10 @@ func test_rampage_damage() -> void:
 	var firebomb := runner.set_skill_level(&"firebomb", 1)
 	before = target.health.hp
 	runner.activate(whirlwind)
-	assert_true(before - target.health.hp == 23, "Whirlwind gets Sharpness, Mastery and Rampage additively")
+	assert_true(before - target.health.hp == 48, "Whirlwind gets Sharpness, Mastery and Rampage additively")
 	before = target.health.hp
 	runner.activate(sword_wave)
-	assert_true(before - target.health.hp == 28, "Sword Wave gets Sharpness, Mastery and Rampage additively")
+	assert_true(before - target.health.hp == 56, "Sword Wave gets Sharpness, Mastery and Rampage additively")
 
 	health.hp = 90
 	commander.aim_point = target.global_position
@@ -274,11 +274,11 @@ func test_rampage_damage() -> void:
 		before = target.health.hp
 		health.hp = 30
 		zone.tick(1.0)
-		assert_true(before - target.health.hp == 10, "first Firebomb tick uses HP after casting")
+		assert_true(before - target.health.hp == 22, "first Firebomb tick uses HP after casting")
 		before = target.health.hp
 		health.hp = 90
 		zone.tick(1.0)
-		assert_true(before - target.health.hp == 8, "second Firebomb tick reads the new HP and carries fractional damage")
+		assert_true(before - target.health.hp == 16, "second Firebomb tick reads the new HP and carries fractional damage")
 		zone.free()
 
 	EventBus.state_changed.emit(&"PREP")

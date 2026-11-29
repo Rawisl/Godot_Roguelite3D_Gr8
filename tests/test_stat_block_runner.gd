@@ -129,15 +129,15 @@ func test_card_table_levels() -> void:
 	assert_near(block.get_value(&"sword_damage"), float(_stats.sword_damage) * 1.24, "sharpness L3 damage")
 
 	applier.apply_pick(&"armored", 3)
-	assert_near(block.get_capped(&"armor_pct", GameConfig.commander_armor_cap), 0.15, "armored L3 is 15%")
+	assert_near(block.get_capped(&"armor_pct", GameConfig.commander_armor_cap), 0.22, "armored L3 is 22%")
 
 	assert_near(block.get_mul_total(&"skill_damage"), 0.24, "sharpness L3 also raises skill damage")
 	applier.apply_pick(&"mastery", 3)
-	assert_near(block.get_mul_total(&"skill_damage"), 0.39, "mastery stacks with sharpness on skill damage")
+	assert_near(block.get_mul_total(&"skill_damage"), 0.60, "mastery stacks with sharpness on skill damage")
 	assert_near(block.get_mul_total(&"sword_damage"), 0.24, "mastery leaves sword damage alone")
 
 	applier.apply_pick(&"lifesteal", 3)
-	assert_near(block.get_value(&"lifesteal_pct"), 0.015, "lifesteal L3 is 1.5%")
+	assert_near(block.get_value(&"lifesteal_pct"), 0.035, "lifesteal L3 is 3.5%")
 
 	applier.apply_pick(&"heal_station", 0)
 	assert_near(block.get_value(&"heal_rate_add"), 0.0, "heal station L0 adds nothing")
@@ -181,10 +181,10 @@ func test_grant_signals() -> void:
 	EventBus.skill_granted.emit(&"sharpness", &"PASSIVE", 2, 0)
 	assert_near(block.get_value(&"sword_damage"), before * 1.16, "a granted stat card takes effect")
 	EventBus.skill_granted.emit(&"mastery", &"STAT", 1, -1)
-	assert_near(block.get_mul_total(&"skill_damage"), 0.16 + 0.05, "a granted stat card without a slot takes effect")
+	assert_near(block.get_mul_total(&"skill_damage"), 0.16 + 0.12, "a granted stat card without a slot takes effect")
 	EventBus.skill_removed.emit(&"sharpness", &"PASSIVE")
 	assert_near(block.get_value(&"sword_damage"), before, "a removed passive loses its source")
-	assert_near(block.get_mul_total(&"skill_damage"), 0.05, "removal touches only that source")
+	assert_near(block.get_mul_total(&"skill_damage"), 0.12, "removal touches only that source")
 	applier.queue_free()
 	await get_tree().process_frame
 	EventBus.skill_granted.emit(&"sharpness", &"PASSIVE", 2, 0)
@@ -221,22 +221,22 @@ func test_commander_integration() -> void:
 
 	commander.health.hp = 50
 	EventBus.reward_picked.emit(&"vitality", &"STAT", 1)
-	assert_true(commander.health.max_hp == base_max + 10, "vitality 1 adds 10 max hp")
-	assert_true(commander.health.hp == 60, "heals exactly the amount gained")
+	assert_true(commander.health.max_hp == base_max + 15, "vitality 1 adds 15 max hp")
+	assert_true(commander.health.hp == 65, "heals exactly the amount gained")
 
 	EventBus.reward_picked.emit(&"vitality", &"STAT", 1)
-	assert_true(commander.health.hp == 60, "repeated event heals nothing")
+	assert_true(commander.health.hp == 65, "repeated event heals nothing")
 
 	EventBus.reward_picked.emit(&"vitality", &"STAT", 3)
-	assert_true(commander.health.max_hp == base_max + 30, "vitality 3 is flat, not compounding")
-	assert_true(commander.health.hp == 80, "second and third pick heal 20 in total")
+	assert_true(commander.health.max_hp == base_max + 50, "vitality 3 is flat, not compounding")
+	assert_true(commander.health.hp == 100, "second and third pick heal 35 in total")
 
 	commander.health.hp = commander.health.max_hp
 	EventBus.reward_picked.emit(&"armored", &"PASSIVE", 3)
 	var before_hp: int = commander.health.hp
 	commander.take_damage(DamageInfo.new(100, Enums.DamageType.SLASH))
-	# Damage is rounded up, so float noise in 1 - 0.15 may land on 85 or 86.
-	assert_true(absf(float(before_hp - commander.health.hp) - 85.0) <= 1.0, "armor 15% reduces 100 damage to about 85")
+	# Damage is rounded up, so float noise in 1 - 0.22 may land on 78 or 79.
+	assert_true(absf(float(before_hp - commander.health.hp) - 78.0) <= 1.0, "armor 22% reduces 100 damage to about 78")
 
 	EventBus.reward_picked.emit(&"heal_station", &"PASSIVE", 2)
 	var channel: HealChannel = commander.get_node("HealChannel")
@@ -257,14 +257,14 @@ func test_commander_level_growth() -> void:
 	EventBus.reward_picked.emit(&"vitality", &"STAT", 3)
 	commander.health.hp = 50
 	EventBus.level_up.emit(30, 1)
-	assert_true(commander.health.max_hp == 560 and commander.health.hp == 50,
+	assert_true(commander.health.max_hp == 580 and commander.health.hp == 50,
 		"level HP adds to meta and vitality without healing")
-	assert_near(commander._get_sword_raw_damage(), 32.0, "sword and weapon effects share scaled raw damage")
+	assert_near(commander._get_sword_raw_damage(), 38.0, "sword and weapon effects share scaled raw damage")
 	var hit := DamageInfo.skill_hit(10.0, 1.15, Enums.DamageType.BLAST, commander, Vector3.ZERO, true)
-	assert_near(hit.raw, 16.0, "skill and DoT multiply the raw damage once")
+	assert_near(hit.raw, 19.0, "skill and DoT multiply the raw damage once")
 	assert_near(hit.dealt_mult, 1.15, "the skill multiplier is independent of the level multiplier")
 	EventBus.run_started.emit()
-	assert_true(commander.health.max_hp == 160, "run start clears the level HP modifier")
+	assert_true(commander.health.max_hp == 180, "run start clears the level HP modifier")
 	assert_near(commander._get_sword_raw_damage(), 20.0, "run start clears the level damage modifier")
 	commander.queue_free()
 	await get_tree().process_frame
@@ -301,9 +301,9 @@ func test_lifesteal_kill_credit() -> void:
 	var sword_target := _new_kill_target()
 	sword_target.take_damage(DamageInfo.new(100, Enums.DamageType.SLASH, commander))
 	sword_target.take_damage(DamageInfo.new(100, Enums.DamageType.SLASH, commander))
-	assert_near(commander.health.get_precise_hp(), 50.5, "one sword kill heals exactly half an HP")
-	assert_near(run_state.commander_hp, 50.5, "run state keeps fractional HP")
-	assert_true(shown_hp[0] == 50, "HUD gets floored HP")
+	assert_near(commander.health.get_precise_hp(), 51.5, "one sword kill heals exactly one and a half HP")
+	assert_near(run_state.commander_hp, 51.5, "run state keeps fractional HP")
+	assert_true(shown_hp[0] == 51, "HUD gets floored HP")
 	sword_target.free()
 
 	var burn_target := _new_kill_target()
@@ -313,8 +313,8 @@ func test_lifesteal_kill_credit() -> void:
 	add_child(zone)
 	zone.tick(1.0)
 	assert_true(burn_target.is_dead, "firebomb tick kills its target")
-	assert_near(commander.health.get_precise_hp(), 51.0, "a second kill from a Firebomb tick completes one HP")
-	assert_true(shown_hp[0] == 51, "HUD shows the completed HP")
+	assert_near(commander.health.get_precise_hp(), 53.0, "a second kill from a Firebomb tick completes the HP")
+	assert_true(shown_hp[0] == 53, "HUD shows the completed HP")
 	zone.free()
 	burn_target.free()
 
@@ -326,11 +326,11 @@ func test_lifesteal_kill_credit() -> void:
 	var blast := DamageInfo.new(10, Enums.DamageType.BLAST, commander)
 	boss.take_damage(blast)
 	assert_true(not boss.is_dead, "breaking Bulwark's armor leaves its core alive")
-	assert_near(commander.health.get_precise_hp(), 51.0, "breaking armor grants no lifesteal")
+	assert_near(commander.health.get_precise_hp(), 53.0, "breaking armor grants no lifesteal")
 	boss.current_core_hp = 1
 	boss.take_damage(blast)
 	assert_true(boss.is_dead, "the lethal hit destroys Bulwark's core")
-	assert_near(commander.health.get_precise_hp(), 51.5, "the final core hit grants lifesteal once")
+	assert_near(commander.health.get_precise_hp(), 54.5, "the final core hit grants lifesteal once")
 	boss.free()
 
 	EventBus.commander_hp_changed.disconnect(track_hp)
