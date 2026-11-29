@@ -157,6 +157,19 @@ func get_turn_rate_rad() -> float:
 	return deg_to_rad(rate)
 
 
+## The point of the hurt box nearest to from. The commander's sword and the area skills measure to it
+## instead of to the boss's centre, which on a large boss lies further off than they reach. A boss
+## whose hurt box is not a box is measured at its centre.
+func get_hit_point(from: Vector3) -> Vector3:
+	var shape_node := get_node_or_null(^"HurtBox/CollisionShape3D") as CollisionShape3D
+	if shape_node == null or not shape_node.shape is BoxShape3D:
+		return global_position
+	var half := (shape_node.shape as BoxShape3D).size * 0.5
+	var local := shape_node.global_transform.affine_inverse() * from
+	var inside := Vector3(clampf(local.x, -half.x, half.x), clampf(local.y, -half.y, half.y), clampf(local.z, -half.z, half.z))
+	return shape_node.global_transform * inside
+
+
 func get_resist(dmg_type: Enums.DamageType) -> float:
 	var boss_data := data as BossData
 	if boss_data == null:

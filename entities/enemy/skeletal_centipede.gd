@@ -417,18 +417,6 @@ func _size_box(shape_node: CollisionShape3D, size: Vector3, center: Vector3) -> 
 	shape_node.position = cdata.body_v3(center)
 
 
-## The point of the hurt box nearest to from; the commander's sword measures to it instead of to
-## the boss's centre, which lies further off than the sword reaches.
-func get_hit_point(from: Vector3) -> Vector3:
-	var shape_node := _hurt_shape()
-	if shape_node == null or not shape_node.shape is BoxShape3D:
-		return global_position
-	var half := (shape_node.shape as BoxShape3D).size * 0.5
-	var local := shape_node.global_transform.affine_inverse() * from
-	var inside := Vector3(clampf(local.x, -half.x, half.x), clampf(local.y, -half.y, half.y), clampf(local.z, -half.z, half.z))
-	return shape_node.global_transform * inside
-
-
 ## Reach of the walk-up: the boss starts acting on a target this close.
 func get_attack_range() -> float:
 	return cdata.body(cdata.attack_range) if cdata != null else 1.5
