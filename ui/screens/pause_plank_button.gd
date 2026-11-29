@@ -8,6 +8,19 @@ var show_caption := true
 enum Symbol { PLAY, SHOP, LEADERBOARD, SETTINGS, SMALL }
 
 @export var stain := Color("#825d39")
+@export_group("Colours")
+## Caption colour on the play plank.
+@export var play_ink := Color("#fff6cf")
+## Caption colour on the other planks.
+@export var caption_ink := Color("#fffdf6")
+## Burnt-in symbol stamp.
+@export var stamp_ink := Color("#211810")
+## Soft shadow outline under the caption.
+@export var caption_shadow := Color("#201710b8")
+## Outline around the caption.
+@export var caption_outline := Color("#201710")
+@export_group("")
+
 @export var symbol: Symbol
 @export var points_left := false
 
@@ -31,7 +44,7 @@ func _draw() -> void:
 	WOOD.draw_plaque(self, size, name.hash(), wood_color, has_focus(), points_left)
 	if not show_caption:
 		return
-	var ink := Color("#fff6cf") if symbol == Symbol.PLAY else Color("#fffdf6")
+	var ink := play_ink if symbol == Symbol.PLAY else caption_ink
 	var font := get_theme_font(&"font")
 	var font_size := get_theme_font_size(&"font_size")
 	var text_width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
@@ -39,12 +52,12 @@ func _draw() -> void:
 	var x := (size.x - text_width + icon_space) * 0.5
 	var center_y := (size.y - 6.0) * 0.5
 	if symbol != Symbol.SMALL:
-		_draw_stamp(Vector2(x - 21.0, center_y + 4.0), Color("#211810"))
+		_draw_stamp(Vector2(x - 21.0, center_y + 4.0), stamp_ink)
 		_draw_stamp(Vector2(x - 23.0, center_y + 2.0), ink)
 	var baseline := center_y + (font.get_ascent(font_size) - font.get_descent(font_size)) * 0.5
 	var origin := Vector2(x, baseline)
-	draw_string_outline(font, origin + Vector2(0, 2), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 5, Color("#201710b8"))
-	draw_string_outline(font, origin, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 3, Color("#201710"))
+	draw_string_outline(font, origin + Vector2(0, 2), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 5, caption_shadow)
+	draw_string_outline(font, origin, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 3, caption_outline)
 	draw_string(font, Vector2(x, baseline), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, ink)
 
 

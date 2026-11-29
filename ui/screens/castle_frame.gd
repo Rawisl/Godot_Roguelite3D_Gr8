@@ -20,6 +20,29 @@ const WALL := preload("res://contents/assets/environment/menu_room/textures/wall
 @export var plank_text_halo := Color("#32251e")
 @export_range(0, 24) var plank_text_halo_size := 4
 
+@export_group("Colours")
+## Dark outer band of the wooden beam.
+@export var beam_shadow := Color("#281c18")
+## Main face of the wooden beam.
+@export var beam_wood := Color("#62432e")
+## Lit top strip of the beam.
+@export var beam_highlight := Color("#906747")
+## Shaded bottom strip of the beam.
+@export var beam_lowlight := Color("#493023")
+## Grain lines on the beam.
+@export var beam_grain := Color("#543824")
+## Iron bracket plate at the beam ends.
+@export var bracket_iron := Color("#424044")
+## Lit lower edge of the iron bracket.
+@export var bracket_edge := Color("#706962")
+## Dark ring of the bracket bolts.
+@export var bolt_shadow := Color("#252227")
+## Bracket bolt heads.
+@export var bolt_head := Color("#988877")
+## Focus outline on the plank buttons.
+@export var focus_border := Color("#e2bf86")
+@export_group("")
+
 func _draw() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 174
@@ -32,19 +55,19 @@ func _draw() -> void:
 		var length := size.x if horizontal else size.y
 		var origin := [Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]
 		draw_set_transform(origin[side], side * PI / 2, Vector2.ONE)
-		draw_rect(Rect2(0, 0, length, 58), Color("#281c18"))
-		draw_rect(Rect2(0, 4, length, 47), Color("#62432e"))
-		draw_rect(Rect2(0, 8, length, 4), Color("#906747"))
-		draw_rect(Rect2(0, 45, length, 4), Color("#493023"))
+		draw_rect(Rect2(0, 0, length, 58), beam_shadow)
+		draw_rect(Rect2(0, 4, length, 47), beam_wood)
+		draw_rect(Rect2(0, 8, length, 4), beam_highlight)
+		draw_rect(Rect2(0, 45, length, 4), beam_lowlight)
 		for i in range(ceili(length / 20)):
 			var start := Vector2(rng.randf_range(0, length), rng.randf_range(15, 42))
-			draw_polyline(PackedVector2Array([start, start + Vector2(25, -1), start + Vector2(rng.randf_range(48, 120), 1)]), Color("#543824"), 1.6)
+			draw_polyline(PackedVector2Array([start, start + Vector2(25, -1), start + Vector2(rng.randf_range(48, 120), 1)]), beam_grain, 1.6)
 		for end_x: float in [0.0, length - 88.0]:
-			draw_rect(Rect2(end_x, 0, 88, 54), Color("#424044"))
-			draw_line(Vector2(end_x, 52), Vector2(end_x + 88, 52), Color("#706962"), 2)
+			draw_rect(Rect2(end_x, 0, 88, 54), bracket_iron)
+			draw_line(Vector2(end_x, 52), Vector2(end_x + 88, 52), bracket_edge, 2)
 			for pin in [16, 71]:
-				draw_circle(Vector2(end_x + pin, 27), 6, Color("#252227"))
-				draw_circle(Vector2(end_x + pin - 1, 25), 4, Color("#988877"))
+				draw_circle(Vector2(end_x + pin, 27), 6, bolt_shadow)
+				draw_circle(Vector2(end_x + pin - 1, 25), 4, bolt_head)
 	draw_set_transform(Vector2.ZERO)
 
 func _ready() -> void:
@@ -76,7 +99,7 @@ func _ready() -> void:
 		var focus := StyleBoxFlat.new()
 		focus.draw_center = false
 		focus.set_border_width_all(2)
-		focus.border_color = Color("#e2bf86")
+		focus.border_color = focus_border
 		local_theme.set_stylebox("tab_focus" if tabs else "focus", kind, focus)
 		var colors := ["font_selected_color", "font_hovered_color", "font_unselected_color"] if tabs else [
 			"font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color", "font_disabled_color"]

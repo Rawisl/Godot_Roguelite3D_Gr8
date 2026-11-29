@@ -7,6 +7,13 @@ const EDGE := [
 	Vector2(301,137), Vector2(295,140), Vector2(306,298), Vector2(294,301),
 	Vector2(47,301), Vector2(53,239), Vector2(58,140), Vector2(46,137)
 ]
+@export_group("Colours")
+## Dark outer focus outline.
+@export var focus_outline := Color("#795018")
+## Bright inner focus outline.
+@export var focus_glow := Color("#ffda60")
+@export_group("")
+
 var keyboard_focus := false
 var outline := PackedVector2Array()
 
@@ -33,8 +40,8 @@ func _has_point(point: Vector2) -> bool:
 
 func _draw() -> void:
 	if outline.size() > 1 and (is_hovered() or has_focus() and keyboard_focus):
-		draw_polyline(outline, Color("#795018"), 7.0, true)
-		draw_polyline(outline, Color("#ffda60"), 3.5, true)
+		draw_polyline(outline, focus_outline, 7.0, true)
+		draw_polyline(outline, focus_glow, 3.5, true)
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion or event is InputEventMouseButton:

@@ -2,17 +2,34 @@ extends BaseButton
 
 @export var points_left := false
 
+@export_group("Colours")
+## Dark outline of the arrow.
+@export var edge_color := Color("#463021")
+## Arrow body when idle.
+@export var brass_idle := Color("#c9934d")
+## Arrow bevel highlight when idle.
+@export var bevel_idle := Color("#ffe2a1")
+## Arrow body when disabled.
+@export var brass_disabled := Color("#88684a")
+## Arrow bevel when disabled.
+@export var bevel_disabled := Color("#a68a67")
+## Arrow body when hovered or focused.
+@export var brass_hover := Color("#e4ac59")
+## Arrow bevel when hovered or focused.
+@export var bevel_hover := Color("#fff1c8")
+@export_group("")
+
 func _draw() -> void:
 	var highlighted := is_hovered() or has_focus()
-	var edge := Color("#463021")
-	var brass := Color("#c9934d")
-	var bevel := Color("#ffe2a1")
+	var edge := edge_color
+	var brass := brass_idle
+	var bevel := bevel_idle
 	if disabled:
-		brass = Color("#88684a")
-		bevel = Color("#a68a67")
+		brass = brass_disabled
+		bevel = bevel_disabled
 	elif highlighted:
-		brass = Color("#e4ac59")
-		bevel = Color("#fff1c8")
+		brass = brass_hover
+		bevel = bevel_hover
 	var origin := size * 0.5
 	if is_pressed() and not disabled:
 		origin.y += 2

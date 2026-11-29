@@ -4,6 +4,27 @@ const OAK := preload("res://ui/icons/wood/settings_oak.png")
 const VIEW_ANGLE := PI / 4
 const FRONT_HEIGHT := 108.0
 const PLANK_COUNT := 7
+@export_group("Colours")
+## Seams between table planks.
+@export var plank_seam := Color("#493020")
+## Shadow under the table front.
+@export var table_shadow := Color("#2c1c16b0")
+## Tint of the table front board.
+@export var front_board := Color("#ae855f")
+## Lit front lip of the table top.
+@export var lip_highlight := Color("#d3a16f")
+## Dark bottom edge of the table front.
+@export var base_edge := Color("#41281b")
+## Iron straps on the table front.
+@export var strap_iron := Color("#554940")
+## Lit edge of the iron straps.
+@export var strap_edge := Color("#9e8870")
+## Dark base of strap rivets.
+@export var rivet_shadow := Color("#302722")
+## Strap rivet heads.
+@export var rivet_head := Color("#b8a38a")
+@export_group("")
+
 var _uv := PackedVector2Array([Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.DOWN])
 
 var collapse := 0.0:
@@ -34,20 +55,20 @@ func _draw() -> void:
 		var r := back_r.lerp(lip_r, near)
 		_board(back_l.lerp(lip_l, far), back_r.lerp(lip_r, far), r, l,
 				Color.WHITE.darkened(0.18 * (1.0 - near)))
-		draw_line(l, r, Color("#493020"), 2, true)
+		draw_line(l, r, plank_seam, 2, true)
 	var base_l := Vector2(0, size.y - 6)
 	var base_r := Vector2(width, base_l.y)
-	draw_rect(Rect2(base_l + Vector2(5,0), Vector2(width,6)), Color("#2c1c16b0"))
-	_board(lip_l, lip_r, base_r, base_l, Color("#ae855f"))
-	draw_line(lip_l, lip_r, Color("#d3a16f"), 5, true)
-	draw_line(base_l, base_r, Color("#41281b"), 5, true)
+	draw_rect(Rect2(base_l + Vector2(5,0), Vector2(width,6)), table_shadow)
+	_board(lip_l, lip_r, base_r, base_l, front_board)
+	draw_line(lip_l, lip_r, lip_highlight, 5, true)
+	draw_line(base_l, base_r, base_edge, 5, true)
 	for x: float in [12.0, width * 0.5, width - 24.0]:
 		var strap := Rect2(x, lip_y + 3, 12, base_l.y - lip_y - 4)
-		draw_rect(strap, Color("#554940"))
-		draw_line(strap.position, Vector2(x, base_l.y - 2), Color("#9e8870"), 2)
+		draw_rect(strap, strap_iron)
+		draw_line(strap.position, Vector2(x, base_l.y - 2), strap_edge, 2)
 		for y: float in [lip_y + 14, base_l.y - 11]:
-			draw_circle(Vector2(x + 6, y), 3.5, Color("#302722"))
-			draw_circle(Vector2(x + 5, y - 1), 1.8, Color("#b8a38a"))
+			draw_circle(Vector2(x + 6, y), 3.5, rivet_shadow)
+			draw_circle(Vector2(x + 5, y - 1), 1.8, rivet_head)
 
 func _board(a: Vector2, b: Vector2, c: Vector2, d: Vector2, tint: Color) -> void:
 	draw_colored_polygon(PackedVector2Array([a,b,c,d]), tint, _uv, OAK)

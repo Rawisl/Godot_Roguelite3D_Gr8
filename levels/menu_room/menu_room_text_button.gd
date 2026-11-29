@@ -3,6 +3,13 @@ extends Button
 signal emphasis_changed
 
 const HALF_HEIGHT := 0.084
+@export_group("Colours")
+## Outline around the 3D caption.
+@export var caption_outline := Color(0.045, 0.035, 0.025, 0.75)
+## Caption tint while selected.
+@export var selected_tint := Color("#ffcc55")
+@export_group("")
+
 var extra_half_height := 0.0
 var _base_y: float
 var _camera: Camera3D
@@ -20,7 +27,7 @@ func bind_to_plane(plane: Node3D, camera: Camera3D, row_height: float) -> void:
 	_caption.font_size = get_theme_font_size(&"font_size")
 	_caption.pixel_size = 0.0027
 	_caption.outline_size = 9
-	_caption.outline_modulate = Color(0.045, 0.035, 0.025, 0.75)
+	_caption.outline_modulate = caption_outline
 	_base_y = row_height
 	_camera = camera
 	_caption.position.y = row_height
@@ -79,7 +86,7 @@ func _refresh() -> void:
 	if selected == _selected:
 		return
 	_selected = selected
-	var tint := Color("#ffcc55") if selected else Color.WHITE
+	var tint := selected_tint if selected else Color.WHITE
 	if _motion:
 		_motion.kill()
 	_motion = create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)

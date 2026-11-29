@@ -11,6 +11,23 @@ const MODELS := [
 const ITEMS: Array[ShopItem] = [
 	preload("res://data/config/meta_shop/fort_hp.tres"), preload("res://data/config/meta_shop/gold_pct.tres"),
 	preload("res://data/config/meta_shop/cmd_hp.tres"), preload("res://data/config/meta_shop/emg_repair.tres")]
+@export_group("Colours")
+## Main crate planks.
+@export var crate_wood := Color("#bb9468")
+## Light rim planks of the crate.
+@export var crate_rim := Color("#ffdda3")
+## Dark inner planks of the crate.
+@export var crate_dark := Color("#86613e")
+## Item name labels.
+@export var label_text := Color("#fff1cb")
+## Page button background.
+@export var button_fill := Color("#543b2a")
+## Page button border.
+@export var button_border := Color("#c5a470")
+## Metal of the coin models.
+@export var coin_metal := Color("#b67e32")
+@export_group("")
+
 var page := 0
 var world := Node3D.new()
 var goods := Node3D.new()
@@ -65,9 +82,9 @@ func _ready() -> void:
 	env.ambient_light_color = Color.WHITE
 	env.ambient_light_energy = 0.4
 	cam.environment = env
-	var wood := timber(Color("#bb9468"))
-	var rim := timber(Color("#ffdda3"))
-	var dark := timber(Color("#86613e"))
+	var wood := timber(crate_wood)
+	var rim := timber(crate_rim)
+	var dark := timber(crate_dark)
 	for i in range(-8,9):
 		plank(Vector3(0,-0.24,i*0.65),Vector3(10,0.35,0.64),wood)
 	for x: float in [-2.1,2.1]:
@@ -87,7 +104,7 @@ func _ready() -> void:
 		label.offset_left = -170
 		label.offset_right = 170
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.add_theme_color_override("font_color",Color("#fff1cb"))
+		label.add_theme_color_override("font_color",label_text)
 		label.add_theme_constant_override("outline_size",8)
 		label.add_theme_font_size_override("font_size",27)
 		labels.append(label)
@@ -104,8 +121,8 @@ func _ready() -> void:
 		button.offset_left = -68 if right else 0
 		button.offset_right = 0 if right else 68
 		var skin := StyleBoxFlat.new()
-		skin.bg_color = Color("#543b2a")
-		skin.border_color = Color("#c5a470")
+		skin.bg_color = button_fill
+		skin.border_color = button_border
 		skin.set_border_width_all(3)
 		button.add_theme_stylebox_override("normal",skin)
 		button.pressed.connect(show_page.bind(1 if right else 0))
@@ -136,7 +153,7 @@ func show_page(index: int) -> void:
 				var coin := MeshInstance3D.new()
 				coin.mesh = model.find_child("Coin_Floor0",true,false).mesh
 				var metal := StandardMaterial3D.new()
-				metal.albedo_color = Color("#b67e32")
+				metal.albedo_color = coin_metal
 				coin.material_override = metal
 				pile.add_child(coin)
 				var diameter := coin.get_aabb().size.x

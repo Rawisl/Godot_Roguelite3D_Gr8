@@ -14,6 +14,11 @@ var _starting_run := false
 ## Newest versions of the update log, newest first; empty hides the UPDATE button.
 var _update_entries: Array[UpdateLogEntry] = []
 
+@export_group("Colours")
+## Ambient light in the menu room behind the main menu.
+@export var room_ambient := Color("#a1a6b4")
+@export_group("")
+
 @onready var _room: ROOM_SCRIPT = $Room
 @onready var _layout: Control = %Layout
 @onready var _title: Label3D = %Title
@@ -35,7 +40,7 @@ var _update_entries: Array[UpdateLogEntry] = []
 func _ready() -> void:
 	GameState.warm_run_scene()
 	var environment := (_room.get_node("WorldEnvironment") as WorldEnvironment).environment
-	environment.ambient_light_color = Color("#a1a6b4")
+	environment.ambient_light_color = room_ambient
 	environment.ambient_light_energy = 0.26
 	(_room.get_node("Vignette") as CanvasLayer).layer = 0
 	_title.text = tr(&"menu.title").to_upper()
