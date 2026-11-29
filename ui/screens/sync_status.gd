@@ -6,8 +6,6 @@ extends HBoxContainer
 
 const STATES: Array[StringName] = [&"GUEST", &"SYNCED", &"SYNCING", &"OFFLINE", &"ERROR"]
 
-@export var connection_label := false
-
 var state: StringName = &"GUEST"
 
 @onready var _glyph: SyncGlyph = %Glyph
@@ -21,8 +19,6 @@ func show_state(new_state: StringName, detail: String = "") -> void:
 	state = new_state if STATES.has(new_state) else &"ERROR"
 	_glyph.state = state
 	_label.text = tr(StringName("sync.state.%s" % String(state).to_lower()))
-	if connection_label:
-		_label.text = "Trực tuyến" if state in [&"SYNCED", &"SYNCING"] else "Ngoại tuyến"
 	tooltip_text = detail if detail != "" else tr(StringName("sync.tip.%s" % String(state).to_lower()))
 
 func _on_sync_state_changed(new_state: StringName, detail: String) -> void:
