@@ -176,6 +176,16 @@ func quit_from_run() -> void:
 		rs.end_run(&"ABANDONED")
 	else:
 		last_run_end_type = &"ABANDONED"
+	quit_game()
+
+
+func quit_game() -> void:
+	if OS.has_feature("web"):
+		# Stop samples while Chrome's AudioContext still exists. During teardown
+		# Godot can otherwise try to pause a sample after closing the context.
+		for player_type in ["AudioStreamPlayer", "AudioStreamPlayer2D", "AudioStreamPlayer3D"]:
+			for player in get_tree().root.find_children("*", player_type, true, false):
+				player.call(&"stop")
 	get_tree().quit()
 
 

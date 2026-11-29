@@ -5,6 +5,9 @@ extends Node3D
 
 signal state_changed(slot: Slot, new_state: Enums.SlotState)
 
+const RUBBLE_MODEL := preload("res://contents/assets/towers/rubble_model.tscn")
+var _rubble_model: Node3D
+
 @export var slot_id: StringName
 @export var zone: Enums.SlotZone = Enums.SlotZone.GROUND
 @export var allowed_types: Array[StringName] = []
@@ -209,6 +212,9 @@ func _apply_state_visuals() -> void:
 	if not is_free():
 		set_hovered(false)
 		set_selected(false)
+	if ruined and _rubble_model == null:
+		_rubble_model = RUBBLE_MODEL.instantiate() as Node3D
+		rubble.add_child(_rubble_model)
 	rubble.visible = ruined
 	# Deferred: the state can change inside a physics callback (tower killed by a hit)
 	rubble_shape.set_deferred(&"disabled", not ruined)
