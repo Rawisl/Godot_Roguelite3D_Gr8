@@ -4,6 +4,8 @@ extends Node
 ## resource and the RewardService offer, skip and flag behaviour.
 
 const WHIRLWIND: SkillData = preload("res://data/skills/whirlwind.tres")
+const SWORD_WAVE: SkillData = preload("res://data/skills/sword_wave.tres")
+const FIREBOMB: SkillData = preload("res://data/skills/firebomb.tres")
 const SHARPNESS: SkillData = preload("res://data/skills/sharpness.tres")
 const VITALITY: SkillData = preload("res://data/skills/vitality.tres")
 const HEAL_STATION: SkillData = preload("res://data/skills/heal_station.tres")
@@ -29,6 +31,19 @@ func _ready() -> void:
 	test_tc5_empty_and_small_pools()
 	test_tc7_card_format()
 	test_tc9_pool_and_main_scene()
+	test_merge_recipe_validate()
+	test_merge_eligibility()
+	test_merge_state()
+	test_merge_card_always_present()
+	test_merge_pick_among_several()
+	test_merge_rng_stream_kept()
+	test_result_never_new()
+	test_result_upgrades_after_owned()
+	test_ingredients_gone_after_merge()
+	test_hint_rules()
+	test_hint_invalid_recipe()
+	test_has_offer_only_merge()
+	test_merge_pick_refused()
 	test_tc10_offer_next_emits()
 	await test_tc11_skip_and_pick()
 	test_tc12_heal_station_flag_flow()
@@ -275,13 +290,14 @@ func test_tc7_card_format() -> void:
 	for c in cards:
 		var keys: Array = c.keys()
 		keys.sort()
-		keys_ok = keys_ok and keys == ["data", "id", "is_new", "kind", "level", "next_level"]
+		keys_ok = keys_ok and keys == ["data", "hints", "id", "is_new", "kind", "level", "next_level"]
 		var data: SkillData = c["data"]
 		kind_ok = kind_ok and c["kind"] is StringName and c["kind"] == StringName(SkillData.Kind.keys()[data.kind])
 		level_ok = level_ok and c["next_level"] == c["level"] + 1
 		new_ok = new_ok and c["is_new"] == (c["level"] == 0)
 		data_ok = data_ok and data.id == c["id"]
-	assert_true(keys_ok, "TC7: every card has exactly the 6 keys")
+		data_ok = data_ok and c["hints"] is Array and c["hints"].is_empty()
+	assert_true(keys_ok, "TC7: every card has exactly the 7 keys")
 	assert_true(kind_ok, "TC7: kind is the StringName of SkillData.Kind")
 	assert_true(level_ok, "TC7: next_level == level + 1")
 	assert_true(new_ok, "TC7: is_new == (level == 0)")
@@ -313,6 +329,26 @@ func test_tc9_pool_and_main_scene() -> void:
 		assert_true(ids.has(id), "TC9: pool contains %s" % id)
 	assert_true(pool.cards_per_pick == 3, "TC9: cards_per_pick is 3")
 
+	assert_true(pool.recipes.size() == 1, "TC9: pool has one merge recipe (%d)" % pool.recipes.size())
+	if pool.recipes.size() == 1 and pool.recipes[0] != null:
+		var recipe := pool.recipes[0]
+		assert_true(recipe.ingredient_a != null and recipe.ingredient_b != null and recipe.result != null, "TC9: recipe has all three skills")
+		if recipe.ingredient_a != null and recipe.ingredient_b != null and recipe.result != null:
+			assert_true(recipe.ingredient_a.id == &"whirlwind" and recipe.ingredient_b.id == &"sword_wave" and recipe.result.id == &"blade_tempest", "TC9: recipe is whirlwind + sword_wave = blade_tempest")
+			assert_true(recipe.validate().is_empty(), "TC9: recipe validates")
+			assert_true(not ids.has(&"blade_tempest"), "TC9: pool skills do not contain the merge result")
+			assert_true(pool.find_skill(&"blade_tempest") == recipe.result, "TC9: find_skill finds the merge result")
+			assert_true(recipe.result.icon != null and recipe.result.icon.resource_path == "res://art/icons/skills/blade_tempest_icon.png" and recipe.result.icon != recipe.ingredient_a.icon, "TC9: the merge result has its own icon")
+	var result_is_ingredient := false
+	for r in pool.recipes:
+		for other in pool.recipes:
+			if other.has_ingredient(r.result.id):
+				result_is_ingredient = true
+	assert_true(not result_is_ingredient, "TC9: no merge result is an ingredient of a recipe")
+	assert_true(pool.find_skill(&"whirlwind") != null and pool.find_skill(&"whirlwind").id == &"whirlwind", "TC9: find_skill finds a pool skill")
+	assert_true(pool.find_skill(&"nope") == null, "TC9: find_skill returns null for an unknown id")
+	assert_true(pool.find_skill(&"") == null, "TC9: find_skill returns null for an empty id")
+
 	var scene := load("res://main.tscn") as PackedScene
 	assert_true(scene != null, "TC9: main.tscn loads")
 	if scene == null:
@@ -329,6 +365,333 @@ func test_tc9_pool_and_main_scene() -> void:
 				pool_ok = scene_state.get_node_property_value(i, p) != null
 	assert_true(found, "TC9: main.tscn has a RewardService node")
 	assert_true(pool_ok, "TC9: main.tscn RewardService has a pool")
+
+func _make_recipe(a: SkillData, b: SkillData, r: SkillData) -> MergeRecipe:
+	var recipe := MergeRecipe.new()
+	recipe.ingredient_a = a
+	recipe.ingredient_b = b
+	recipe.result = r
+	return recipe
+
+func test_merge_recipe_validate() -> void:
+	var a := _make_skill(&"ma", SkillData.Kind.ACTIVE)
+	var b := _make_skill(&"mb", SkillData.Kind.ACTIVE)
+	var r := _make_skill(&"mr", SkillData.Kind.ACTIVE)
+	var good := _make_recipe(a, b, r)
+	assert_true(good.validate().is_empty(), "merge recipe: three ACTIVE skills validate")
+	assert_true(not _make_recipe(null, b, r).validate().is_empty(), "merge recipe: missing ingredient_a fails")
+	assert_true(not _make_recipe(a, null, r).validate().is_empty(), "merge recipe: missing ingredient_b fails")
+	assert_true(not _make_recipe(a, b, null).validate().is_empty(), "merge recipe: missing result fails")
+	assert_true(not _make_recipe(a, a, r).validate().is_empty(), "merge recipe: same ingredient twice fails")
+	var stat := _make_skill(&"ms", SkillData.Kind.STAT)
+	assert_true(not _make_recipe(a, b, stat).validate().is_empty(), "merge recipe: STAT result fails")
+	var passive := _make_skill(&"mp", SkillData.Kind.PASSIVE)
+	assert_true(not _make_recipe(passive, b, r).validate().is_empty(), "merge recipe: PASSIVE ingredient with ACTIVE result fails")
+	assert_true(not _make_recipe(a, b, a).validate().is_empty(), "merge recipe: result equal to an ingredient fails")
+	assert_true(good.has_ingredient(a.id) and good.has_ingredient(b.id), "merge recipe: has_ingredient true for both ingredients")
+	assert_true(not good.has_ingredient(r.id), "merge recipe: has_ingredient false for the result")
+
+## Both ingredients of the real recipe in the active slots at max level.
+func _merge_ready_state() -> RunSkillState:
+	var state := RunSkillState.new()
+	state.active[0] = &"whirlwind"
+	state.active[1] = &"sword_wave"
+	state.levels[&"whirlwind"] = WHIRLWIND.get_max_level()
+	state.levels[&"sword_wave"] = SWORD_WAVE.get_max_level()
+	return state
+
+func test_merge_eligibility() -> void:
+	var recipe := _pool().recipes[0]
+	assert_true(not RunSkillState.new().can_merge(recipe), "merge eligibility: an empty state cannot merge")
+	var state := _merge_ready_state()
+	assert_true(state.can_merge(recipe), "merge eligibility: both maxed in slots can merge")
+	state.levels[&"sword_wave"] = SWORD_WAVE.get_max_level() - 1
+	assert_true(not state.can_merge(recipe), "merge eligibility: one ingredient below max cannot merge")
+	state = _merge_ready_state()
+	state.active[1] = &""
+	assert_true(not state.can_merge(recipe), "merge eligibility: an ingredient with a level but no slot cannot merge")
+	state = _merge_ready_state()
+	state.levels[&"blade_tempest"] = 1
+	assert_true(not state.can_merge(recipe), "merge eligibility: an owned result cannot merge again")
+	var broken := _make_recipe(WHIRLWIND, WHIRLWIND, recipe.result)
+	assert_true(not _merge_ready_state().can_merge(broken), "merge eligibility: an invalid recipe cannot merge")
+	assert_true(not _merge_ready_state().can_merge(null), "merge eligibility: a null recipe cannot merge")
+
+func test_merge_state() -> void:
+	var recipe := _pool().recipes[0]
+	var recipes: Array[MergeRecipe] = [recipe]
+	var state := RunSkillState.new()
+	state.active = [&"", &"sword_wave", &"whirlwind"]
+	state.levels[&"whirlwind"] = 3
+	state.levels[&"sword_wave"] = 3
+	state.picks_used = 4
+	assert_true(not state.is_merged_away(&"whirlwind", recipes), "merge state: not merged away before the merge")
+	var result := state.merge(recipe)
+	var expected := {"slot_kind": &"ACTIVE", "slot_index": 1, "new_level": 1, "removed": [&"whirlwind", &"sword_wave"]}
+	assert_true(result == expected, "merge state: result dictionary is right: %s" % [result])
+	assert_true(state.active == [&"", &"blade_tempest", &""], "merge state: result sits in the lower slot, the other is empty: %s" % [state.active])
+	assert_true(not state.levels.has(&"whirlwind") and not state.levels.has(&"sword_wave"), "merge state: ingredient levels are gone")
+	assert_true(state.get_level(&"blade_tempest") == 1, "merge state: result is level 1")
+	assert_true(state.picks_used == 4, "merge state: picks_used is untouched")
+	var before := state.to_dict()
+	assert_true(state.merge(recipe).is_empty() and state.to_dict() == before, "merge state: a second merge is refused and changes nothing")
+	assert_true(state.is_merged_away(&"whirlwind", recipes) and state.is_merged_away(&"sword_wave", recipes), "merge state: both ingredients are merged away")
+	assert_true(not state.is_merged_away(&"firebomb", recipes), "merge state: an unrelated skill is not merged away")
+	assert_true(not state.is_merged_away(&"blade_tempest", recipes), "merge state: the result is not merged away")
+
+	var restored := RunSkillState.new()
+	restored.from_dict(state.to_dict())
+	assert_true(not restored.can_merge(recipe), "merge state: cannot merge after a save round trip")
+	assert_true(restored.is_merged_away(&"sword_wave", recipes), "merge state: merged away survives a save round trip")
+
+	var other := RunSkillState.new()
+	other.active = [&"whirlwind", &"firebomb", &"sword_wave"]
+	other.levels[&"whirlwind"] = 3
+	other.levels[&"sword_wave"] = 3
+	other.levels[&"firebomb"] = 2
+	var other_result := other.merge(recipe)
+	assert_true(other_result.get("slot_index", -1) == 0, "merge state: result takes the lower slot 0")
+	assert_true(other.active == [&"blade_tempest", &"firebomb", &""], "merge state: the third slot empties and firebomb stays: %s" % [other.active])
+	assert_true(other.get_level(&"firebomb") == 2, "merge state: an unrelated skill keeps its level")
+
+func _recipes_of(list: Array) -> Array[MergeRecipe]:
+	var out: Array[MergeRecipe] = []
+	for r in list:
+		out.append(r)
+	return out
+
+func _real_catalog() -> Array[SkillData]:
+	return _pool().skills
+
+func _count_kind(cards: Array[Dictionary], kind: StringName) -> int:
+	var n := 0
+	for c in cards:
+		if c["kind"] == kind:
+			n += 1
+	return n
+
+func test_merge_card_always_present() -> void:
+	var recipe := _pool().recipes[0]
+	var recipes := _recipes_of([recipe])
+	var catalog := _real_catalog()
+	var state := _merge_ready_state()
+	var all_ok := true
+	var keys_ok := true
+	for s in SEED_RUNS:
+		var cards := RewardOfferGenerator.generate(state, catalog, RewardOfferGenerator.make_rng(s, 0), 3, recipes)
+		var ids := _ids(cards)
+		var ok := cards.size() == 3 and _count_kind(cards, &"MERGE") == 1 and _all_distinct(ids)
+		ok = ok and not ids.has(&"whirlwind") and not ids.has(&"sword_wave")
+		if ok:
+			var first := cards[0]
+			ok = first["kind"] == &"MERGE" and first["id"] == &"blade_tempest" and first["recipe"] == recipe
+			ok = ok and first["next_level"] == 1 and first["slot_kind"] == &"ACTIVE"
+			var keys: Array = first.keys()
+			keys.sort()
+			keys_ok = keys_ok and keys == ["data", "hints", "id", "is_new", "kind", "level", "next_level", "recipe", "slot_kind"]
+		all_ok = all_ok and ok
+	assert_true(all_ok, "merge card: every offer has the merge card first, 3 distinct cards, no ingredient cards")
+	assert_true(keys_ok, "merge card: the merge card has exactly the 9 keys")
+
+func test_merge_pick_among_several() -> void:
+	var recipe_one := _make_recipe(_make_skill(&"x1", SkillData.Kind.ACTIVE), _make_skill(&"y1", SkillData.Kind.ACTIVE), _make_skill(&"p1", SkillData.Kind.ACTIVE))
+	var recipe_two := _make_recipe(recipe_one.ingredient_a, _make_skill(&"y2", SkillData.Kind.ACTIVE), _make_skill(&"p2", SkillData.Kind.ACTIVE))
+	var recipes := _recipes_of([recipe_one, recipe_two])
+	var state := RunSkillState.new()
+	for r in recipes:
+		var sub: MergeRecipe = r
+		for ing in [sub.ingredient_a, sub.ingredient_b]:
+			if not state.active.has(ing.id):
+				state.active[state.active.find(&"")] = ing.id
+			state.levels[ing.id] = ing.get_max_level()
+	var catalog := _make_catalog()
+	var one_ok := true
+	var seen: Dictionary = {}
+	var repeat_ok := true
+	for s in SEED_RUNS:
+		var cards := RewardOfferGenerator.generate(state, catalog, RewardOfferGenerator.make_rng(s, 0), 3, recipes)
+		one_ok = one_ok and _count_kind(cards, &"MERGE") == 1 and cards[0]["kind"] == &"MERGE"
+		seen[cards[0]["recipe"]] = true
+		var again := RewardOfferGenerator.generate(state, catalog, RewardOfferGenerator.make_rng(s, 0), 3, recipes)
+		repeat_ok = repeat_ok and again[0]["recipe"] == cards[0]["recipe"]
+	assert_true(one_ok, "merge several: each offer has exactly one merge card, first")
+	assert_true(seen.has(recipe_one) and seen.has(recipe_two), "merge several: both recipes show up over %d seeds" % SEED_RUNS)
+	assert_true(repeat_ok, "merge several: the same seed picks the same recipe")
+
+func test_merge_rng_stream_kept() -> void:
+	var recipe := _pool().recipes[0]
+	var recipes := _recipes_of([recipe])
+	var catalog := _real_catalog()
+	var none_ok := true
+	var state := RunSkillState.new()
+	state.take(WHIRLWIND)
+	for s in SEED_RUNS:
+		var with_recipes := _ids(RewardOfferGenerator.generate(state, catalog, RewardOfferGenerator.make_rng(s, 0), 3, recipes))
+		var without := _ids(RewardOfferGenerator.generate(state, catalog, RewardOfferGenerator.make_rng(s, 0), 3))
+		none_ok = none_ok and with_recipes == without
+	assert_true(none_ok, "merge rng: no eligible recipe gives the same offer as no recipes on %d seeds" % SEED_RUNS)
+	var ready := _merge_ready_state()
+	var shift_ok := true
+	for s in SEED_RUNS:
+		var with_recipes := _ids(RewardOfferGenerator.generate(ready, catalog, RewardOfferGenerator.make_rng(s, 0), 3, recipes))
+		var without := _ids(RewardOfferGenerator.generate(ready, catalog, RewardOfferGenerator.make_rng(s, 0), 3))
+		shift_ok = shift_ok and with_recipes.size() == 3 and with_recipes[1] == without[0] and with_recipes[2] == without[1]
+	assert_true(shift_ok, "merge rng: one eligible recipe leaves the ordinary cards unchanged, shifted by one")
+
+func test_result_never_new() -> void:
+	var recipe := _pool().recipes[0]
+	var recipes := _recipes_of([recipe])
+	var catalog := _real_catalog()
+	var states: Array[RunSkillState] = [RunSkillState.new()]
+	var one := RunSkillState.new()
+	one.take(WHIRLWIND)
+	states.append(one)
+	var two := RunSkillState.new()
+	two.active[0] = &"whirlwind"
+	two.active[1] = &"sword_wave"
+	two.levels[&"whirlwind"] = 2
+	two.levels[&"sword_wave"] = 2
+	states.append(two)
+	var almost := _merge_ready_state()
+	almost.levels[&"sword_wave"] = 2
+	states.append(almost)
+	var never := true
+	for state in states:
+		for s in SEED_RUNS:
+			var cards := RewardOfferGenerator.generate(state, catalog, RewardOfferGenerator.make_rng(s, 0), 3, recipes)
+			never = never and not _has_id(cards, &"blade_tempest")
+	assert_true(never, "result never new: blade_tempest is not offered before the merge")
+	assert_true(RewardOfferGenerator.get_weight(RunSkillState.new(), recipe.result, recipes) == 0, "result never new: unowned result has weight 0")
+
+func test_result_upgrades_after_owned() -> void:
+	var recipe := _pool().recipes[0]
+	var recipes := _recipes_of([recipe])
+	var catalog := _real_catalog()
+	var state := _merge_ready_state()
+	state.merge(recipe)
+	var found := false
+	for s in SEED_RUNS:
+		var card := _card_by_id(RewardOfferGenerator.generate(state, catalog, RewardOfferGenerator.make_rng(s, 0), 3, recipes), &"blade_tempest")
+		if card.is_empty():
+			continue
+		found = card["kind"] == &"ACTIVE" and card["level"] == 1 and card["next_level"] == 2 and not card["is_new"]
+		break
+	assert_true(found, "result upgrade: the owned result is offered as a normal ACTIVE upgrade 1 -> 2")
+	assert_true(RewardOfferGenerator.get_weight(state, recipe.result, recipes) == GameConfig.reward_weight_owned, "result upgrade: owned weight applies")
+	state.levels[&"blade_tempest"] = recipe.result.get_max_level()
+	var never := true
+	for s in SEED_RUNS:
+		never = never and not _has_id(RewardOfferGenerator.generate(state, catalog, RewardOfferGenerator.make_rng(s, 0), 3, recipes), &"blade_tempest")
+	assert_true(never, "result upgrade: a maxed result is not offered")
+
+func _ingredients_gone(state: RunSkillState, recipes: Array[MergeRecipe], label: String) -> void:
+	var catalog := _real_catalog()
+	var recipe := recipes[0]
+	assert_true(RewardOfferGenerator.get_weight(state, WHIRLWIND, recipes) == 0, "%s: whirlwind has weight 0" % label)
+	assert_true(RewardOfferGenerator.get_weight(state, SWORD_WAVE, recipes) == 0, "%s: sword_wave has weight 0" % label)
+	var clean := true
+	for s in SEED_RUNS:
+		var cards := RewardOfferGenerator.generate(state, catalog, RewardOfferGenerator.make_rng(s, 0), 3, recipes)
+		clean = clean and not _has_id(cards, &"whirlwind") and not _has_id(cards, &"sword_wave") and _count_kind(cards, &"MERGE") == 0
+		for c in cards:
+			clean = clean and not c["hints"].has(recipe)
+	assert_true(clean, "%s: no ingredient card, merge card or hint on %d seeds" % [label, SEED_RUNS])
+
+func test_ingredients_gone_after_merge() -> void:
+	var recipe := _pool().recipes[0]
+	var recipes := _recipes_of([recipe])
+	var state := _merge_ready_state()
+	state.merge(recipe)
+	_ingredients_gone(state, recipes, "ingredients gone")
+	var restored := RunSkillState.new()
+	restored.from_dict(state.to_dict())
+	_ingredients_gone(restored, recipes, "ingredients gone after reload")
+
+func test_hint_invalid_recipe() -> void:
+	var x := _make_skill(&"ix", SkillData.Kind.ACTIVE)
+	var y := _make_skill(&"iy", SkillData.Kind.ACTIVE)
+	var good := _make_recipe(x, y, _make_skill(&"ip", SkillData.Kind.ACTIVE))
+	var no_result := MergeRecipe.new()
+	no_result.ingredient_a = x
+	no_result.ingredient_b = y
+	var no_ingredient := MergeRecipe.new()
+	no_ingredient.ingredient_a = x
+	no_ingredient.result = _make_skill(&"iq", SkillData.Kind.ACTIVE)
+	var state := RunSkillState.new()
+	state.levels[&"ix"] = 1
+	var hints := RewardOfferGenerator.hints_for(state, x, _recipes_of([no_result, no_ingredient, good]))
+	assert_true(hints == _recipes_of([good]), "hints: invalid recipes are skipped, the valid one stays")
+
+func test_hint_rules() -> void:
+	var recipe := _pool().recipes[0]
+	var recipes := _recipes_of([recipe])
+	var state := RunSkillState.new()
+	assert_true(RewardOfferGenerator.hints_for(state, WHIRLWIND, recipes).is_empty(), "hints: none for whirlwind with an empty state")
+	assert_true(RewardOfferGenerator.hints_for(state, SWORD_WAVE, recipes).is_empty(), "hints: none for sword_wave with an empty state")
+	state.take(WHIRLWIND)
+	assert_true(RewardOfferGenerator.hints_for(state, WHIRLWIND, recipes) == recipes, "hints: whirlwind owned hints the recipe on its own card")
+	assert_true(RewardOfferGenerator.hints_for(state, SWORD_WAVE, recipes) == recipes, "hints: whirlwind owned hints the recipe on the sword_wave card")
+	assert_true(RewardOfferGenerator.hints_for(state, FIREBOMB, recipes).is_empty(), "hints: an unrelated skill gets none")
+	var late := RunSkillState.new()
+	late.active[0] = &"whirlwind"
+	late.levels[&"whirlwind"] = 3
+	late.active[1] = &"sword_wave"
+	late.levels[&"sword_wave"] = 1
+	assert_true(RewardOfferGenerator.hints_for(late, SWORD_WAVE, recipes) == recipes, "hints: sword_wave at level 1 still hints")
+	late.levels[&"blade_tempest"] = 1
+	assert_true(RewardOfferGenerator.hints_for(late, SWORD_WAVE, recipes).is_empty() and RewardOfferGenerator.hints_for(late, WHIRLWIND, recipes).is_empty(), "hints: an owned result removes the hints")
+
+	var x := _make_skill(&"hx", SkillData.Kind.ACTIVE)
+	var y := _make_skill(&"hy", SkillData.Kind.ACTIVE)
+	var z := _make_skill(&"hz", SkillData.Kind.ACTIVE)
+	var r1 := _make_recipe(x, y, _make_skill(&"hp", SkillData.Kind.ACTIVE))
+	var r2 := _make_recipe(x, z, _make_skill(&"hq", SkillData.Kind.ACTIVE))
+	var both := _recipes_of([r1, r2])
+	var only_z := RunSkillState.new()
+	only_z.levels[&"hz"] = 1
+	assert_true(RewardOfferGenerator.hints_for(only_z, x, both) == _recipes_of([r2]), "hints: only the recipe with an owned ingredient shows")
+	var y_and_z := RunSkillState.new()
+	y_and_z.levels[&"hy"] = 1
+	y_and_z.levels[&"hz"] = 1
+	assert_true(RewardOfferGenerator.hints_for(y_and_z, x, both) == both, "hints: two recipes keep the list order")
+	assert_true(RewardOfferGenerator.hints_for(y_and_z, x, _recipes_of([r2, r1])) == _recipes_of([r2, r1]), "hints: a reversed list reverses the hints")
+
+	var offered_ok := true
+	var ready := RunSkillState.new()
+	ready.take(WHIRLWIND)
+	for s in 20:
+		for c in RewardOfferGenerator.generate(ready, _real_catalog(), RewardOfferGenerator.make_rng(s, 0), 3, recipes):
+			offered_ok = offered_ok and c["hints"] == RewardOfferGenerator.hints_for(ready, c["data"], recipes)
+	assert_true(offered_ok, "hints: generated cards carry hints_for of their skill")
+
+func test_has_offer_only_merge() -> void:
+	var recipe := _pool().recipes[0]
+	var recipes := _recipes_of([recipe])
+	var catalog: Array[SkillData] = [WHIRLWIND, SWORD_WAVE]
+	var state := _merge_ready_state()
+	assert_true(not RewardOfferGenerator.has_offer(state, catalog), "has_offer merge: maxed ingredients alone offer nothing")
+	assert_true(RewardOfferGenerator.has_offer(state, catalog, recipes), "has_offer merge: the recipe makes an offer")
+	var cards := RewardOfferGenerator.generate(state, catalog, RewardOfferGenerator.make_rng(1, 0), 3, recipes)
+	assert_true(cards.size() == 1 and cards[0]["kind"] == &"MERGE", "has_offer merge: generate gives exactly the merge card")
+
+func test_merge_pick_refused() -> void:
+	var service := _make_service()
+	service.state.active[0] = &"whirlwind"
+	service.state.active[1] = &"sword_wave"
+	service.state.levels[&"whirlwind"] = WHIRLWIND.get_max_level()
+	service.state.levels[&"sword_wave"] = SWORD_WAVE.get_max_level()
+	var offer := service.offer_next()
+	assert_true(not offer.is_empty() and offer[0]["kind"] == &"MERGE", "merge refused: the offer holds the merge card")
+	var picked: Array = []
+	var on_picked := func(card_id: StringName, slot_kind: StringName, new_level: int) -> void:
+		picked.append([card_id, slot_kind, new_level])
+	EventBus.reward_picked.connect(on_picked)
+	service.state.levels[&"whirlwind"] = 2
+	assert_true(not service.pick(&"blade_tempest", &"MERGE", 1), "merge refused: pick returns false once an ingredient is no longer maxed")
+	assert_true(picked.is_empty() and service.state.picks_used == 0, "merge refused: no reward_picked and picks_used unchanged")
+	assert_true(not service.get_current_offer().is_empty(), "merge refused: the offer stays open")
+	EventBus.reward_picked.disconnect(on_picked)
+	service.free()
 
 func test_tc10_offer_next_emits() -> void:
 	var service := _make_service()

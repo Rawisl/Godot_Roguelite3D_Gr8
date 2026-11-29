@@ -244,6 +244,7 @@ Quy ước nhãn Nguồn: **CŨ** (không đổi), **CŨ-SỬA** (task cũ đổ
 | W12-MH4 | Mạnh | 12 | 7 | CŨ-SỬA | Kiểm thử AC3, AC4 và hồi quy Trạm hồi phục, SELL-05; chạy BL1..BL4, VC1..VC5, TU1..TU4 |
 | W12-MH5 | Mạnh | 12 | 2 | MỚI | Chạy lại runner BAL sau mọi lần chỉnh bảng cuối; chốt balance.xlsx và bộ .tres sinh ra |
 | W12-MH6 | Mạnh | 12 | 6 | MỚI | Camera góc nhìn thứ ba ở hành lang, bật tắt bằng F5 ở Frontline và Commander (CAM-20) |
+| W12-MH7 | Mạnh | 12 | 8 | MỚI | Ghép skill ở màn chọn thẻ: công thức Blade Tempest (Whirlwind + Sword Wave), gợi ý công thức trên thẻ, hiệu ứng ghép, icon Blade Tempest |
 | W12-KH1 | Khang | 12 | 4 | CŨ-SỬA | QA giao diện tiếng Việt (dấu, tràn khung, LOC-03) gồm chuỗi v2.0; đo UI < 10% frame (ACP-0... |
 | W12-KH2 | Khang | 12 | 3 | CŨ | Sửa lỗi UI (đệm) |
 | W12-KH5 | Khang | 12 | 7 | CŨ | Hoàn thiện Leaderboard và Login, chạy AC tests phía giao diện, QA chữ tiếng Việt màn mới, ... |
@@ -1732,7 +1733,7 @@ Gameplay đóng băng 29/11, toàn bộ tính năng đóng băng 6/12. Tuần n�
 - Nghiệm thu: Không blocker
 - Cần xong trước: W12-KM5
 
-#### Mạnh (Tower & Build), tuần 12, 24h
+#### Mạnh (Tower & Build), tuần 12, 32h
 
 ##### W12-MH1
 - Người: Mạnh
@@ -1774,6 +1775,16 @@ Gameplay đóng băng 29/11, toàn bộ tính năng đóng băng 6/12. Tuần n�
 - Nghiệm thu: Runner test_corridor_chase_camera và các runner camera (camera_flow, camera_rig, camera_bounds, hazard_camera, boss_intro_camera) pass
 - Cần xong trước: Không
 - Ghi chú: Sửa thêm file của Kim (systems/camera/camera_rig.gd, chase_camera_settings.gd và chase_camera_fade.gd mới, levels/corridor/hazard_room.gd), của Ngọc (entities/commander/commander.gd) và của Khang (ui/world/selection_controller.gd: không hover, không chọn khi chuột bị khóa), cộng autoload/event_bus.gd (thêm signal camera_view_changed); thông số ở data/config/corridor_chase_camera.tres, phòng Hazard đọc data/config/hazard_chase_camera.tres. Cần tag @kimvux, @Rawisl và @WhoKeng trong PR.
+
+
+##### W12-MH7
+- Người: Mạnh
+- Tuần: 12 | Giờ ước tính: 8 | Nguồn: MỚI
+- Trạng thái: Xong
+- Việc: Ghép skill ở REWARD_PICK: công thức nằm trong dữ liệu (`data/config/merge_blade_tempest.tres` trong `reward_pool.tres`), công thức đầu tiên Blade Tempest = Whirlwind + Sword Wave. Hai nguyên liệu cùng max thì lượt chọn chắc chắn có một thẻ ghép; chọn thẻ thì hai nguyên liệu biến mất, Blade Tempest vào ô nhỏ hơn ở Lv1 và tính là một lượt chọn; nguyên liệu không ra lại tới hết run. Thẻ nguyên liệu có icon gợi ý công thức và tooltip tự vẽ khi đã có ít nhất một nguyên liệu. Hiệu ứng ghép khi chọn thẻ, icon Blade Tempest viền màu lửa (SKL-20, SKL-21, SKL-22)
+- Nghiệm thu: Runner test_reward_offer_runner, test_reward_flow_runner, test_reward_card, test_skill_bar, test_skill_runner, test_theme_accessibility, test_blade_tempest_runner, test_skill_data_runner pass; main scene không lỗi đỏ
+- Cần xong trước: Không
+- Ghi chú: Sửa thêm file của Khang (ui/screens/reward_card.gd và .tscn, reward_pick.gd, ui/hud/parts/skill_bar.gd, data/locale/strings.csv, tests/test_skill_bar.gd; thêm ui/screens/reward_merge_hint.gd), của Kim (ui/theme/main_theme.tres, art/palette.md, tests/test_reward_card.gd; thêm art/shaders/round_icon.gdshader, skill_ring_progress.gdshader và hai material cùng tên, icon blade_tempest_icon.png) và của Ngọc (data/skills/blade_tempest.tres: chỉ đổi icon), cộng autoload/event_bus.gd (chỉ sửa chú thích signal). Cần tag @WhoKeng, @kimvux và @Rawisl trong PR. Việc đọc lượt chọn và ô skill từ RunState trong systems/reward/reward_service.gd vẫn để lại vì RunState chưa giữ trạng thái skill.
 
 #### Khang (UI/UX & Meta), tuần 12, 18h
 

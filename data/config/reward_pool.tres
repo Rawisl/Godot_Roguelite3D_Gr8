@@ -11,7 +11,10 @@
 [ext_resource type="Resource" uid="uid://b5d5mqcr0wwr0" path="res://data/skills/armored.tres" id="9_armored"]
 [ext_resource type="Resource" uid="uid://doup2sjahn8hk" path="res://data/skills/lifesteal.tres" id="10_lifesteal"]
 [ext_resource type="Resource" uid="uid://d205iacxdgauc" path="res://data/skills/mastery.tres" id="11_mastery"]
+[ext_resource type="Script" uid="uid://b41l47vg4swv2" path="res://systems/reward/merge_recipe.gd" id="12_recipe_script"]
+[ext_resource type="Resource" uid="uid://b8qps5j7dr6a8" path="res://data/config/merge_blade_tempest.tres" id="13_blade_tempest"]
 
 [resource]
 script = ExtResource("1_pool")
 skills = Array[ExtResource("2_skill")]([ExtResource("3_whirlwind"), ExtResource("4_sharpness"), ExtResource("5_heal_station"), ExtResource("6_vitality"), ExtResource("7_sword_wave"), ExtResource("8_firebomb"), ExtResource("9_armored"), ExtResource("10_lifesteal"), ExtResource("11_mastery")])
+recipes = Array[ExtResource("12_recipe_script")]([ExtResource("13_blade_tempest")])

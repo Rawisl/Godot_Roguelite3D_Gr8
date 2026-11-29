@@ -195,7 +195,7 @@ skill.whirlwind.desc,Xoay vũ khí gây sát thương chém lên mọi kẻ đ�
 skill.sword_wave.name,Kiếm khí
 skill.sword_wave.desc,Chém ra một luồng kiếm khí gây sát thương lên mọi kẻ địch trên đường bay.
 skill.blade_tempest.name,Bão Kiếm
-skill.blade_tempest.desc,Xoay vũ khí liên tục quanh người và bắn kiếm khí ra theo năm hướng trong vài giây.
+skill.blade_tempest.desc,"Xoay kiếm nhanh quanh bản thân, phóng kiếm khí ra và gây sát thương lên kẻ địch xung quanh"
 skill.firebomb.name,Bom lửa
 skill.firebomb.desc,Ném bom lửa tạo vùng cháy gây sát thương mỗi giây lên kẻ địch trong vùng.
 skill.sharpness.name,Sắc bén
@@ -268,6 +268,11 @@ reward.kind.passive,Kỹ năng bị động
 reward.kind.stat,Chỉ số
 reward.level.new,Mới
 reward.level.up,Cấp {from} → {to}
+reward.kind.merge,Ghép skill
+reward.level.merge,Mới · Lv{level}
+reward.merge.plus,+
+reward.merge.equals,=
+reward.merge.arrow,→
 reward.card.tip,"{desc}
 Cấp tối đa: {max}"
 reward.slots.active,Chủ động
