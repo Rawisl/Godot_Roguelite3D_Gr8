@@ -73,9 +73,20 @@ func _ready() -> void:
 			_finish(false, "MainMenu did not reopen after the leaderboard error")
 			return
 
+	var visited: Array[String] = []
+	var record_screen := func(path: String) -> void: visited.append(path)
+	ScreenManager.screen_changed.connect(record_screen)
+	if GameState.run_load_status() not in [ResourceLoader.THREAD_LOAD_IN_PROGRESS, ResourceLoader.THREAD_LOAD_LOADED]:
+		_finish(false, "The run was not warming before Play")
+		return
 	_press("%Play")
 	if not await _wait_for_scene(RUN_SCENE):
-		_finish(false, "RunLoading did not open the production run")
+		_finish(false, "The tavern door did not open the production run")
+		return
+
+	ScreenManager.screen_changed.disconnect(record_screen)
+	if visited != [RUN_SCENE]:
+		_finish(false, "Play showed an intermediate screen before the run")
 		return
 
 	var tutorial := get_tree().current_scene.find_child("TutorialService", true, false) as TutorialService
@@ -135,11 +146,13 @@ func _purchase_upgrade() -> bool:
 	_press("%MetaShop")
 	if not await _wait_for_scene(SHOP_SCENE):
 		return false
+	_press("%StallButton")
 	var row := get_tree().current_scene.get_node("%Rows").get_child(0) as ShopRow
 	var buy := row.get_node("%BuyButton") as Button
 	if buy.disabled:
 		return false
 	buy.pressed.emit()
+	_press("%ConfirmBuy")
 	return _shop_purchase_saved()
 
 

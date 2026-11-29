@@ -269,6 +269,15 @@ func mark_tutorial_done() -> Error:
 	EventBus.tutorial_completed.emit()
 	return error
 
+func has_read_update_section(key: String) -> bool:
+	return get_section(FLAGS).get("update_log_read", {}).has(key)
+
+func mark_update_section_read(key: String) -> void:
+	if has_read_update_section(key):
+		return
+	get_section(FLAGS).get_or_add("update_log_read", {})[key] = true
+	request_save()
+
 ## Version the player ticked "do not show again" for in the update log. Empty = not skipped.
 func get_update_log_skipped() -> String:
 	return String(get_section(FLAGS).get("update_log_skipped", ""))

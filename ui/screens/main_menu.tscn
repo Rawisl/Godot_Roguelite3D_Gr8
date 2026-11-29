@@ -1,66 +1,70 @@
 [gd_scene format=3 uid="uid://csat6u6lpoh24"]
 
 [ext_resource type="Script" uid="uid://co7lhvwbt2cjv" path="res://ui/screens/main_menu.gd" id="1_iacjs"]
-[ext_resource type="PackedScene" uid="uid://csfm2eayy8mcu" path="res://ui/screens/sync_status.tscn" id="9_sync"]
-[ext_resource type="Theme" path="res://ui/screens/wood_theme.tres" id="2_wood"]
-[ext_resource type="Texture2D" uid="uid://juklqmkr0dwo" path="res://ui/icons/wood/forest_backdrop.svg" id="3_forest"]
-[ext_resource type="Texture2D" uid="uid://dwi6c542pan0b" path="res://ui/icons/wood/ivy_top_left.svg" id="4_ivy_tl"]
-[ext_resource type="Texture2D" uid="uid://ci3dld8q7f18c" path="res://ui/icons/wood/ivy_bottom_right.svg" id="5_ivy_br"]
+[ext_resource type="Theme" path="res://ui/screens/wood_theme_vi.tres" id="2_wood"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_badge"]
-content_margin_left = 14.0
-content_margin_top = 6.0
-content_margin_right = 16.0
-content_margin_bottom = 6.0
-bg_color = Color(0.1098, 0.1216, 0.149, 1)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
+[ext_resource type="PackedScene" path="res://levels/menu_room/menu_room.tscn" id="1_room"]
+[ext_resource type="Script" path="res://levels/menu_room/menu_room_text_button.gd" id="6_text"]
+[ext_resource type="FontVariation" path="res://ui/theme/fonts/castle_serif_vi.tres" id="4_bold"]
+[ext_resource type="Shader" path="res://ui/theme/shaders/stone_text.gdshader" id="stone_text"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_update_normal"]
-content_margin_left = 29.0
-content_margin_top = 15.0
-content_margin_right = 29.0
-content_margin_bottom = 15.0
-bg_color = Color(0.1098, 0.1216, 0.149, 0.4)
+
+[ext_resource type="Script" path="res://ui/screens/update_log_button.gd" id="notice_button"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_button"]
+
+[sub_resource type="Theme" id="MenuTextTheme"]
+default_font = ExtResource("4_bold")
+default_font_size = 23
+Button/colors/font_color = Color(0, 0, 0, 0)
+Button/colors/font_focus_color = Color(0, 0, 0, 0)
+Button/colors/font_hover_color = Color(0, 0, 0, 0)
+Button/colors/font_pressed_color = Color(0, 0, 0, 0)
+Button/colors/font_hover_pressed_color = Color(0, 0, 0, 0)
+Button/styles/focus = SubResource("StyleBoxEmpty_button")
+Button/styles/hover = SubResource("StyleBoxEmpty_button")
+Button/styles/normal = SubResource("StyleBoxEmpty_button")
+Button/styles/pressed = SubResource("StyleBoxEmpty_button")
+
+[sub_resource type="Gradient" id="Gradient_left"]
+offsets = PackedFloat32Array(0, 0.36, 0.7, 1)
+colors = PackedColorArray(0.022, 0.027, 0.036, 0.92, 0.022, 0.027, 0.036, 0.75, 0.022, 0.027, 0.036, 0, 0.022, 0.027, 0.036, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_left"]
+gradient = SubResource("Gradient_left")
+width = 512
+height = 2
+
+[sub_resource type="StyleBoxFlat" id="AccountPanel"]
+bg_color = Color(0.10, 0.09, 0.08, 0.94)
+border_width_bottom = 2
+border_color = Color(0.58, 0.46, 0.31, 1)
+content_margin_left = 19.0
+content_margin_right = 19.0
+content_margin_top = 8.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="AccountFocus"]
+draw_center = false
+border_width_bottom = 4
+border_color = Color(1, 0.79, 0.45, 1)
+[sub_resource type="StyleBoxFlat" id="NoticeTile"]
+bg_color = Color(0.18, 0.13, 0.10, 0.98)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.949, 0.9373, 0.902, 0.35)
-corner_radius_top_left = 13
-corner_radius_top_right = 13
-corner_radius_bottom_right = 13
-corner_radius_bottom_left = 13
+border_color = Color(0.69, 0.52, 0.32, 1)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_left = 9
+corner_radius_bottom_right = 9
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_update_hover"]
-content_margin_left = 29.0
-content_margin_top = 15.0
-content_margin_right = 29.0
-content_margin_bottom = 15.0
-bg_color = Color(0.1098, 0.1216, 0.149, 0.6)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.949, 0.9373, 0.902, 0.7)
-corner_radius_top_left = 13
-corner_radius_top_right = 13
-corner_radius_bottom_right = 13
-corner_radius_bottom_left = 13
-
-[sub_resource type="Gradient" id="Gradient_update_dot"]
-offsets = PackedFloat32Array(0.82, 0.92)
-colors = PackedColorArray(0.498, 0.6275, 0.3529, 1, 0.498, 0.6275, 0.3529, 0)
-
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_update_dot"]
-gradient = SubResource("Gradient_update_dot")
-width = 12
-height = 12
-fill = 1
-fill_from = Vector2(0.5, 0.5)
-fill_to = Vector2(1, 0.5)
+[sub_resource type="ShaderMaterial" id="StoneTitle"]
+shader = ExtResource("stone_text")
+shader_parameter/keep_shading = 0.8
+shader_parameter/bevel_pixels = 1.0
+shader_parameter/stone_until_v = 0.24
 
 [node name="MarginContainer" type="MarginContainer" unique_id=1116123521]
 texture_filter = 2
@@ -69,175 +73,223 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme = ExtResource("2_wood")
 script = ExtResource("1_iacjs")
 
-[node name="Background" type="TextureRect" parent="." unique_id=381682761]
-layout_mode = 2
+[node name="Room" parent="." instance=ExtResource("1_room")]
+
+[node name="FoxFill" type="OmniLight3D" parent="."]
+position = Vector3(4.1, 3.2, -2.0)
+light_color = Color(0.65, 0.77, 1, 1)
+light_energy = 1.35
+omni_range = 5.5
+
+[node name="Interface" type="CanvasLayer" parent="."]
+layer = 1
+
+[node name="Layout" type="Control" parent="Interface"]
+texture_filter = 2
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("3_forest")
+theme = SubResource("MenuTextTheme")
+
+[node name="Shade" type="TextureRect" parent="Interface/Layout"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_left")
 expand_mode = 1
-stretch_mode = 6
 
-[node name="Safe" type="MarginContainer" parent="." unique_id=381682762]
-layout_mode = 2
+[node name="Menu" type="Control" parent="Interface/Layout"]
+unique_name_in_owner = true
+anchor_left = 0.025
+anchor_right = 0.025
+anchor_top = 0.51
+anchor_bottom = 0.51
+offset_top = -380.0
+offset_right = 730.0
+offset_bottom = 380.0
 mouse_filter = 2
-theme_type_variation = &"SafeArea"
 
-[node name="Left" type="MarginContainer" parent="Safe" unique_id=381682763]
-layout_mode = 2
+[node name="Lettering" type="SubViewportContainer" parent="Interface/Layout/Menu"]
+material = SubResource("StoneTitle")
+offset_right = 730.0
+offset_bottom = 760.0
 mouse_filter = 2
-theme_override_constants/margin_left = 120
 
-[node name="Board" type="PanelContainer" parent="Safe/Left" unique_id=381682764]
-custom_minimum_size = Vector2(640, 0)
+[node name="Viewport" type="SubViewport" parent="Interface/Layout/Menu/Lettering"]
+size = Vector2i(730, 760)
+own_world_3d = true
+transparent_bg = true
+gui_disable_input = true
+msaa_3d = 2
+
+[node name="TextCamera" type="Camera3D" parent="Interface/Layout/Menu/Lettering/Viewport"]
+unique_name_in_owner = true
+current = true
+fov = 42.0
+
+[node name="TextPlane" type="Node3D" parent="Interface/Layout/Menu/Lettering/Viewport"]
+unique_name_in_owner = true
+position = Vector3(0, 0, -2.15)
+rotation_degrees = Vector3(9, 34, 3)
+
+[node name="Title" type="Label3D" parent="Interface/Layout/Menu/Lettering/Viewport/TextPlane"]
+unique_name_in_owner = true
+position = Vector3(0, 0.61, 0)
+pixel_size = 0.0025
+font = ExtResource("4_bold")
+font_size = 52
+outline_size = 9
+outline_modulate = Color(0.045, 0.035, 0.025, 0.75)
+text = "menu.title"
+
+[node name="Play" type="Button" parent="Interface/Layout/Menu"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 40
+text = "menu.play"
+script = ExtResource("6_text")
+focus_neighbor_bottom = NodePath("../MetaShop")
+
+[node name="MetaShop" type="Button" parent="Interface/Layout/Menu"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 35
+text = "menu.meta_shop"
+script = ExtResource("6_text")
+focus_neighbor_top = NodePath("../Play")
+focus_neighbor_bottom = NodePath("../Leaderboard")
+
+[node name="Leaderboard" type="Button" parent="Interface/Layout/Menu"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 35
+text = "menu.leaderboard"
+script = ExtResource("6_text")
+focus_neighbor_top = NodePath("../MetaShop")
+focus_neighbor_bottom = NodePath("../Settings")
+
+[node name="Settings" type="Button" parent="Interface/Layout/Menu"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 35
+text = "menu.settings"
+script = ExtResource("6_text")
+focus_neighbor_top = NodePath("../Leaderboard")
+focus_neighbor_bottom = NodePath("../Credits")
+
+[node name="Credits" type="Button" parent="Interface/Layout/Menu"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 35
+text = "menu.credits"
+script = ExtResource("6_text")
+focus_neighbor_top = NodePath("../Settings")
+focus_neighbor_bottom = NodePath("../Quit")
+
+[node name="Quit" type="Button" parent="Interface/Layout/Menu"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 35
+text = "menu.quit"
+script = ExtResource("6_text")
+focus_neighbor_top = NodePath("../Credits")
+focus_neighbor_bottom = NodePath("../../AccountCorner/Actions/Account")
+
+[node name="AccountCorner" type="VBoxContainer" parent="Interface/Layout"]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 42.0
+offset_top = -112.0
+offset_right = 465.0
+offset_bottom = -25.0
+grow_horizontal = 1
+grow_vertical = 0
+theme_override_constants/separation = 5
+mouse_filter = 2
+
+[node name="Actions" type="HBoxContainer" parent="Interface/Layout/AccountCorner"]
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Account" type="Button" parent="Interface/Layout/AccountCorner/Actions"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 0
-size_flags_vertical = 4
-theme_type_variation = &"WoodBoard"
+custom_minimum_size = Vector2(189, 0)
+mouse_default_cursor_shape = 2
+focus_neighbor_right = NodePath("../../../UpdateLog")
+focus_neighbor_top = NodePath("../../../Menu/Quit")
+theme_override_colors/font_color = Color(0.95, 0.90, 0.80, 1)
+theme_override_colors/font_hover_color = Color(1, 0.83, 0.58, 1)
+theme_override_colors/font_focus_color = Color(0.95, 0.90, 0.80, 1)
+theme_override_colors/font_pressed_color = Color(1, 0.83, 0.58, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 0.83, 0.58, 1)
+theme_override_styles/normal = SubResource("AccountPanel")
+theme_override_styles/hover = SubResource("AccountPanel")
+theme_override_styles/pressed = SubResource("AccountPanel")
+theme_override_styles/focus = SubResource("AccountFocus")
+text = "Tài khoản"
 
-[node name="VBoxContainer" type="VBoxContainer" parent="Safe/Left/Board" unique_id=381682760]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="Title" type="Label" parent="Safe/Left/Board/VBoxContainer" unique_id=1555129263]
+[node name="Version" type="Label" parent="Interface/Layout/AccountCorner"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"WoodTitle"
-horizontal_alignment = 1
+horizontal_alignment = 0
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.85, 0.81, 0.75, 1)
+theme_override_constants/outline_size = 4
+text = "Bản phát triển"
 
-[node name="TitleGap" type="Control" parent="Safe/Left/Board/VBoxContainer" unique_id=629822797]
-custom_minimum_size = Vector2(0, 12)
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Play" type="Button" parent="Safe/Left/Board/VBoxContainer" unique_id=1417147528]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 76)
-layout_mode = 2
-size_flags_horizontal = 4
-
-[node name="MetaShop" type="Button" parent="Safe/Left/Board/VBoxContainer" unique_id=343663515]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 76)
-layout_mode = 2
-size_flags_horizontal = 4
-
-[node name="Leaderboard" type="Button" parent="Safe/Left/Board/VBoxContainer" unique_id=1739300117]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 76)
-layout_mode = 2
-size_flags_horizontal = 4
-
-[node name="Settings" type="Button" parent="Safe/Left/Board/VBoxContainer" unique_id=294000506]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 76)
-layout_mode = 2
-size_flags_horizontal = 4
-
-[node name="Account" type="Button" parent="Safe/Left/Board/VBoxContainer" unique_id=1321895484]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 76)
-layout_mode = 2
-size_flags_horizontal = 4
-
-[node name="SyncBadge" type="PanelContainer" parent="Safe/Left/Board/VBoxContainer" unique_id=1739300119]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 4
-theme_override_styles/panel = SubResource("StyleBoxFlat_badge")
-
-[node name="SyncStatus" parent="Safe/Left/Board/VBoxContainer/SyncBadge" unique_id=1739300118 instance=ExtResource("9_sync")]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="AccountHint" type="Label" parent="Safe/Left/Board/VBoxContainer" unique_id=55864920]
+[node name="AccountHint" type="Label" parent="Interface/Layout"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(480, 0)
-layout_mode = 2
-theme_type_variation = &"DimLabel"
-horizontal_alignment = 1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 42.0
+offset_right = 940.0
+offset_top = -205.0
+offset_bottom = -158.0
+theme_override_font_sizes/font_size = 21
+theme_override_constants/outline_size = 5
 autowrap_mode = 3
-
-[node name="Credits" type="Button" parent="Safe/Left/Board/VBoxContainer" unique_id=112135321]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 76)
-layout_mode = 2
-size_flags_horizontal = 4
-
-[node name="BottomGap" type="Control" parent="Safe/Left/Board/VBoxContainer" unique_id=242236651]
-custom_minimum_size = Vector2(0, 36)
-layout_mode = 2
 mouse_filter = 2
 
-[node name="Decor" type="Control" parent="Safe/Left/Board" unique_id=242236652]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="IvyTopLeft" type="TextureRect" parent="Safe/Left/Board/Decor" unique_id=242236653]
-layout_mode = 0
-offset_left = -96.0
-offset_top = -84.0
-offset_right = 124.0
-offset_bottom = 136.0
-mouse_filter = 2
-texture = ExtResource("4_ivy_tl")
-
-[node name="IvyBottomRight" type="TextureRect" parent="Safe/Left/Board/Decor" unique_id=242236654]
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
+[node name="Corner" type="Control" parent="Interface/Layout" unique_id=703337818]
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -150.0
-offset_top = -170.0
-offset_right = 70.0
-offset_bottom = 50.0
-grow_horizontal = 0
-grow_vertical = 0
-mouse_filter = 2
-texture = ExtResource("5_ivy_br")
-
-[node name="Quit" type="Button" parent="Safe/Left/Board/Decor" unique_id=112135320]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(220, 72)
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -200.0
-offset_top = -10.0
-offset_right = 20.0
-offset_bottom = 62.0
-grow_horizontal = 0
-grow_vertical = 0
-
-[node name="Corner" type="Control" parent="Safe" unique_id=703337818]
-layout_mode = 2
+theme = ExtResource("2_wood")
 mouse_filter = 2
 
-[node name="Drawer" type="HBoxContainer" parent="Safe/Corner" unique_id=703337817]
+[node name="Drawer" type="HBoxContainer" parent="Interface/Layout/Corner" unique_id=703337817]
 layout_mode = 0
+offset_top = 26.0
 mouse_filter = 2
 theme_override_constants/separation = 0
 
-[node name="DrawerToggle" type="Button" parent="Safe/Corner/Drawer" unique_id=218288727]
+[node name="DrawerToggle" type="Button" parent="Interface/Layout/Corner/Drawer" unique_id=218288727]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(64, 72)
 layout_mode = 2
 size_flags_horizontal = 0
 
-[node name="DrawerClip" type="Control" parent="Safe/Corner/Drawer" unique_id=954222697]
+[node name="DrawerClip" type="Control" parent="Interface/Layout/Corner/Drawer" unique_id=954222697]
 unique_name_in_owner = true
 clip_contents = true
 layout_mode = 2
 mouse_filter = 2
 
-[node name="MetaPanel" type="PanelContainer" parent="Safe/Corner/Drawer/DrawerClip" unique_id=1536537351]
+[node name="MetaPanel" type="PanelContainer" parent="Interface/Layout/Corner/Drawer/DrawerClip" unique_id=1536537351]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 4
@@ -249,45 +301,34 @@ offset_bottom = 30.0
 grow_vertical = 2
 theme_type_variation = &"DrawerPanel"
 
-[node name="Meta" type="VBoxContainer" parent="Safe/Corner/Drawer/DrawerClip/MetaPanel" unique_id=677840464]
+[node name="Meta" type="VBoxContainer" parent="Interface/Layout/Corner/Drawer/DrawerClip/MetaPanel" unique_id=677840464]
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Prestige" type="Label" parent="Safe/Corner/Drawer/DrawerClip/MetaPanel/Meta" unique_id=823106924]
+[node name="Prestige" type="Label" parent="Interface/Layout/Corner/Drawer/DrawerClip/MetaPanel/Meta" unique_id=823106924]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9098039, 0.7607843, 0.3529412, 1)
 theme_override_font_sizes/font_size = 20
 
-[node name="Record" type="Label" parent="Safe/Corner/Drawer/DrawerClip/MetaPanel/Meta" unique_id=1952032705]
+[node name="Record" type="Label" parent="Interface/Layout/Corner/Drawer/DrawerClip/MetaPanel/Meta" unique_id=1952032705]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.91764706, 0.8352941, 1)
 theme_override_font_sizes/font_size = 20
 
-[node name="TopRight" type="Control" parent="Safe"]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="UpdateLog" type="Button" parent="Safe/TopRight"]
+[node name="UpdateLog" type="Button" parent="Interface/Layout"]
 unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 1
+custom_minimum_size = Vector2(48, 48)
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -260.0
-offset_bottom = 66.0
-grow_horizontal = 0
-theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
-theme_override_colors/font_hover_color = Color(0.949, 0.9373, 0.902, 1)
-theme_override_colors/font_focus_color = Color(0.949, 0.9373, 0.902, 1)
-theme_override_colors/font_pressed_color = Color(0.949, 0.9373, 0.902, 1)
-theme_override_colors/font_hover_pressed_color = Color(0.949, 0.9373, 0.902, 1)
-theme_override_constants/h_separation = 13
-theme_override_font_sizes/font_size = 26
-theme_override_styles/normal = SubResource("StyleBoxFlat_update_normal")
-theme_override_styles/hover = SubResource("StyleBoxFlat_update_hover")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_update_hover")
-theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_update_hover")
-theme_override_styles/focus = SubResource("StyleBoxFlat_update_hover")
-icon = SubResource("GradientTexture2D_update_dot")
+offset_left = -90.0
+offset_right = -42.0
+offset_top = 32.0
+offset_bottom = 80.0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("NoticeTile")
+theme_override_styles/hover = SubResource("NoticeTile")
+theme_override_styles/pressed = SubResource("NoticeTile")
+theme_override_styles/focus = SubResource("AccountFocus")
+script = ExtResource("notice_button")
