@@ -377,6 +377,9 @@ func _send(method: int, path: String, body: Variant, token: String = "", prefer:
 		headers.append("Prefer: %s" % prefer)
 	var request := HTTPRequest.new()
 	request.timeout = GameConfig.sync_timeout
+	# In a browser the fetch API has already unpacked a gzip body, but the Content-Encoding
+	# header still shows, so unpacking it again here would fail every database call.
+	request.accept_gzip = not OS.has_feature("web")
 	add_child(request)
 	var payload := "" if body == null else JSON.stringify(body)
 	if request.request(GameConfig.backend_url + path, headers, method, payload) != OK:
