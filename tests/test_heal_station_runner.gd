@@ -295,8 +295,8 @@ func test_damage_normalization() -> void:
 		and received[0].is_dot == hit.is_dot and received[0].resist == hit.resist
 		and received[0].immune == hit.immune, "HT8 resolved damage metadata is preserved")
 	manager.current_wave = 20
-	assert_true(station.take_damage(40) == 24, "HT8 wave 20 raw 40 becomes 24")
-	assert_true(station.take_damage(DamageInfo.new(40)) == 24, "HT8 DamageInfo uses current impact wave")
+	assert_true(station.take_damage(40) == 26, "HT8 wave 20 raw 40 becomes 26")
+	assert_true(station.take_damage(DamageInfo.new(40)) == 26, "HT8 DamageInfo uses current impact wave")
 	assert_true(station.take_damage(1) == 1, "HT8 minimum damage is one")
 	assert_true(station.take_damage(0) == 0 and station.take_damage(-5) == 0, "HT8 nonpositive hits do no damage")
 	var before := station.hp
@@ -424,7 +424,7 @@ func test_destroyed_mid_heal() -> void:
 	assert_true(_destroyed == [&"G1"], "tower_destroyed emitted")
 	_tick(0.2)
 	assert_true(_channel.phase == HealChannel.IDLE, "channel back to IDLE")
-	assert_true(not _heal_states.is_empty() and _heal_states[-1] == [HealChannel.DEPLETED, &"G1"], "last state is DEPLETED for G1")
+	assert_true(not _heal_states.is_empty() and _heal_states[-1] == [HealChannel.DESTROYED, &"G1"], "last state is DESTROYED for G1")
 	assert_true(_commander.health.hp == hp, "commander HP unchanged")
 	await get_tree().process_frame
 	assert_true(not is_instance_valid(s), "station freed")

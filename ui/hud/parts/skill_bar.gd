@@ -2,7 +2,7 @@ extends HBoxContainer
 
 const COMMANDER := &"COMMANDER"
 
-## Same pool as RewardService, to find each skill's icon and name.
+## Same pool as RewardService, to find each skill's icon and name, merge results included.
 @export var pool: RewardPool
 
 @export var passive := false
@@ -67,9 +67,4 @@ func _set_locked(value: bool) -> void:
 		(cell as SkillCell).set_locked(value)
 
 func _find_skill(id: StringName) -> SkillData:
-	if pool == null or id == &"":
-		return null
-	for data in pool.skills:
-		if data.id == id:
-			return data
-	return null
+	return pool.find_skill(id) if pool != null else null

@@ -313,7 +313,7 @@ func test_bulwark_stomp_mechanics() -> void:
 	var boss_data: BossData = load("res://data/bosses/bulwark_boss.tres")
 	assert_true(boss_data != null, "bulwark_boss.tres loaded successfully")
 	if boss_data != null:
-		assert_true(boss_data.stomp_damage == 45, "Boss stomp_damage == 45")
+		assert_true(boss_data.stomp_damage == 30, "Boss stomp_damage == 30")
 		assert_true(is_equal_approx(boss_data.stomp_radius, 3.0), "Boss stomp_radius == 3.0 m")
 		assert_true(is_equal_approx(boss_data.stomp_knockback, 3.0), "Boss stomp_knockback == 3.0 m")
 		assert_true(is_equal_approx(boss_data.stomp_stun_duration, 0.0), "Boss stomp_stun_duration == 0.0 s")

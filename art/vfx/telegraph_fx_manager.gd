@@ -1,6 +1,7 @@
 class_name TelegraphFxManager
 extends Node
-## Boss AoE telegraphs: a red ring on the ground for every EventBus.telegraph_started.
+## Boss AoE telegraphs: a red ring on the ground for every EventBus.telegraph_started, and a
+## sector or box in front of the boss for every EventBus.melee_telegraph_started (slash, stab).
 ## The area fills from the centre and a countdown arc sweeps round over the wind-up, so the
 ## hit time reads without sound. Drawn without depth test, so nothing hides it.
 ## Runs on game time: it follows x2 / x3 and holds while the game is paused, like the wind-up.
@@ -9,6 +10,10 @@ extends Node
 ## nothing behind.
 
 const BOSS_STATE := &"BOSS_COMBAT"
+## Values of the shader's shape uniform.
+const SHAPE_RING := 0
+const SHAPE_SECTOR := 1
+const SHAPE_BOX := 2
 
 ## Colour, line and hatching are tuned in this material; radius, progress and fade are set per ring.
 @export var ring_material: ShaderMaterial = preload("res://art/materials/telegraph_ring.tres")
@@ -24,6 +29,7 @@ var _rings: Array[Dictionary] = []  # {mesh, duration, elapsed}
 
 func _ready() -> void:
 	EventBus.telegraph_started.connect(_on_telegraph_started)
+	EventBus.melee_telegraph_started.connect(_on_melee_telegraph_started)
 	EventBus.state_changed.connect(_on_state_changed)
 
 
@@ -44,6 +50,18 @@ func _on_state_changed(new_state: StringName) -> void:
 
 
 func _on_telegraph_started(_kind: StringName, pos: Vector3, radius: float, duration: float) -> void:
+	_add_shape(SHAPE_RING, pos, Vector3.FORWARD, radius, PI, 0.0, duration)
+
+
+## A sector (width 0) or a box (width > 0) laid from origin along forward, like the slash and stab hitboxes.
+func _on_melee_telegraph_started(_kind: StringName, origin: Vector3, forward: Vector3, reach: float,
+		arc_deg: float, width: float, duration: float) -> void:
+	var shape := SHAPE_BOX if width > 0.0 else SHAPE_SECTOR
+	_add_shape(shape, origin, forward, reach, deg_to_rad(arc_deg) * 0.5, width, duration)
+
+
+func _add_shape(shape: int, pos: Vector3, forward: Vector3, radius: float, half_arc: float, width: float,
+		duration: float) -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE * 2.0 * (radius + ring_margin)
 	var mesh := MeshInstance3D.new()
@@ -51,11 +69,17 @@ func _on_telegraph_started(_kind: StringName, pos: Vector3, radius: float, durat
 	mesh.mesh = plane
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mesh.material_override = ring_material
+	mesh.set_instance_shader_parameter(&"shape", shape)
 	mesh.set_instance_shader_parameter(&"radius", radius)
+	mesh.set_instance_shader_parameter(&"half_arc", half_arc)
+	mesh.set_instance_shader_parameter(&"box_width", width)
 	mesh.set_instance_shader_parameter(&"progress", 0.0)
 	mesh.set_instance_shader_parameter(&"fade", 1.0)
 	add_child(mesh)
 	mesh.global_position = pos + Vector3.UP * ring_lift
+	if shape != SHAPE_RING:
+		# The shader lays the shape along local +Z.
+		mesh.rotation.y = atan2(forward.x, forward.z)
 	_rings.append({"mesh": mesh, "duration": maxf(duration, 0.001), "elapsed": 0.0})
 
 

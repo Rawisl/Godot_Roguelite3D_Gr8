@@ -1,6 +1,5 @@
 class_name CentipedeBossData
 extends BossData
-# TODO(kiezroth): when the centipede gets a core model of its own, set fx_show_core back to true (script default and skeletal_centipede_boss.tres) so the armor break lights its core again.
 
 ## Skeletal Centipede: model scale, move numbers and AI weights on top of the shared boss fields.
 ## Every distance, speed and size marked "(body)" is the value at model_scale 1. The boss reads
@@ -64,16 +63,20 @@ extends BossData
 @export var death_tilt_deg: float = 12.0
 
 @export_group("Effect Anchors")
-## Where the boss's electric core and its vents sit, read by BossFxManager.
+## Where the boss's crystal core and its vents sit, read by BossFxManager.
 @export var fx_core_bone: StringName = &"Torso_Upper"
-@export var fx_core_offset: Vector3 = Vector3(0.0, 0.1, 0.3)
+## In skeleton space, from the bone head: at chest height, with the crystal centre 0.0096 behind the
+## front of the sternum surface (0.1159 on the skinned mesh), so only the front tip shows while armored.
+@export var fx_core_offset: Vector3 = Vector3(0.0, 0.10, 0.1063)
 @export var fx_vent_bones: Array[StringName] = [&"Shoulder.L", &"Shoulder.R"]
 @export var fx_vent_offset: Vector3 = Vector3(0.0, 0.15, -0.1)
 ## (body) Used when a bone is missing.
 @export var fx_core_fallback: Vector3 = Vector3(0.0, 0.6, 0.7)
 @export var fx_vent_fallback: Vector3 = Vector3(0.0, 1.0, 0.3)
-## Whether the armor break lights the electric core on this boss.
-@export var fx_show_core: bool = false
+## Scene of the crystal core on the sternum; without it the manager falls back to its glowing sphere.
+@export var fx_core_scene: PackedScene
+## Whether the boss shows a core: visible from the start, lit from the armor break on.
+@export var fx_show_core: bool = true
 ## Share of the spit particles' authored speed, so the stream lands in the pool.
 @export var fx_spit_speed_scale: float = 0.6
 
@@ -262,6 +265,20 @@ extends BossData
 @export var weight_dash_front: float = 1.5
 ## Share of the combo weight (on top of the HP rule) while the forward dash cools down.
 @export var combo_dash_front_cooldown_mult: float = 1.2
+## Game seconds a commander hit counts toward the hurt pressure.
+@export var hurt_window: float = 3.0
+## Commander hits in the window where the hurt pressure starts to rise, and where it is full.
+@export var hurt_min_hits: int = 0
+@export var hurt_full_hits: int = 4
+## Face weight multiplier at full hurt pressure, with the commander outside the boss's front.
+@export var hurt_face_max_mult: float = 4.0
+## Roll and Charge Roll weight multiplier at full hurt pressure, under the same condition.
+@export var hurt_roll_max_mult: float = 1.5
+## Push weight multiplier at full hurt pressure.
+@export var hurt_push_min_mult: float = 0.3
+## Share of the counted commander hits the boss keeps when it switches to pushing on (the newest
+## ones; rounded down), so each switch cuts the hurt pressure instead of carrying it over in full.
+@export_range(0.0, 1.0) var hurt_keep_on_push: float = 0.5
 
 
 func body(value: float) -> float:

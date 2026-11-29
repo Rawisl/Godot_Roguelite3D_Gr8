@@ -71,6 +71,9 @@ class Situation extends RefCounted:
 	var push_committed: bool = false
 	## The boss is currently pushing on rather than fighting the commander.
 	var pushing: bool = false
+	## 0 to 1: how much the commander's recent hits weigh on the boss. Rises with the hits in the
+	## hurt window and pulls the boss back to the commander instead of pushing on.
+	var hurt_pressure: float = 0.0
 
 
 static func is_commander_action(action: StringName) -> bool:
@@ -83,7 +86,8 @@ static func _b(cond: bool) -> float:
 
 ## Score of every action (0 = not possible right now).
 static func score_all(s: Situation, d: CentipedeBossData) -> Dictionary:
-	var fight := _b(s.engaged and not s.push_committed)
+	# A committed push ignores the commander, until the hits pile up and bring the fight back.
+	var fight := _b(s.engaged) * (s.hurt_pressure if s.push_committed else 1.0)
 	var front := _b(s.in_front)
 	var in_slash := _b(s.in_slash)
 	var buff_face := d.dash_buff_face_mult if s.dash_buff else 1.0
@@ -97,6 +101,11 @@ static func score_all(s: Situation, d: CentipedeBossData) -> Dictionary:
 			* _b(s.distance <= d.body(d.dash_trigger_reach)) \
 			* (d.dash_side_front_mult if s.in_front else d.dash_side_off_front_mult)
 	var dash_front_cooling := s.dash_unlocked and not s.dash_front_ready
+	# Hit from outside the front: turn on the commander and roll over it rather than walk away.
+	var hurt := 0.0 if s.in_front else s.hurt_pressure
+	var hurt_face := lerpf(1.0, d.hurt_face_max_mult, hurt)
+	var hurt_roll := lerpf(1.0, d.hurt_roll_max_mult, hurt)
+	var hurt_push := lerpf(1.0, d.hurt_push_min_mult, hurt)
 	var turn_pressure := UtilityBrain.ramp(float(s.recent_turns), float(d.turn_roll_min_turns), float(d.turn_roll_full_turns))
 	var scores := {
 		SLASH: d.weight_slash * fight * front * in_slash,
@@ -107,17 +116,17 @@ static func score_all(s: Situation, d: CentipedeBossData) -> Dictionary:
 				* _b(s.spit_unlocked) * _b(s.spit_ready),
 		# The rolls ignore where the commander stands (inside slash reach, behind, near or far); turn
 		# pressure only raises the roll's weight.
-		ROLL: d.weight_roll * buff_roll * fight * _b(s.roll_unlocked) * _b(s.roll_ready)
+		ROLL: d.weight_roll * buff_roll * hurt_roll * fight * _b(s.roll_unlocked) * _b(s.roll_ready)
 				* lerpf(1.0, d.turn_roll_max_mult, turn_pressure),
-		CHARGE_ROLL: d.weight_charge_roll * buff_charge * fight * _b(s.charge_roll_unlocked) * _b(s.charge_roll_ready),
+		CHARGE_ROLL: d.weight_charge_roll * buff_charge * hurt_roll * fight * _b(s.charge_roll_unlocked) * _b(s.charge_roll_ready),
 		DASH_LEFT: dash_base * s.dash_left_share * _dash_away_share(s, 1.0, d),
 		DASH_RIGHT: dash_base * s.dash_right_share * _dash_away_share(s, -1.0, d),
 		DASH_FRONT: d.weight_dash_front * fight * front * _b(not s.in_slash) * _b(s.dash_unlocked)
 				* _b(s.dash_front_ready) * s.dash_front_share
 				* _b(s.distance >= d.body(d.dash_front_min_distance) and s.distance <= d.body(d.dash_front_max_distance)),
 		CHASE: d.weight_chase * fight * front * _b(not s.in_slash) * s.chase_fortress_share,
-		FACE: d.weight_face * buff_face * fight * _b(needs_face),
-		PUSH: d.weight_push * _b(s.has_objective)
+		FACE: d.weight_face * buff_face * hurt_face * fight * _b(needs_face),
+		PUSH: d.weight_push * hurt_push * _b(s.has_objective)
 				* (d.push_base + (1.0 - d.push_base) * UtilityBrain.ramp(s.t_away, d.push_after, d.push_after + d.push_ramp)),
 	}
 	for action: StringName in ACTIONS:
