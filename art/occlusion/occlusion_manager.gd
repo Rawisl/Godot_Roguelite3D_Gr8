@@ -133,7 +133,7 @@ func _update_fades(real_delta: float) -> void:
 			continue
 		var goal := occluded_alpha if _occluding.has(geo) else 1.0
 		var value: float = move_toward(_alpha[geo], goal, step)
-		geo.set_instance_shader_parameter(&"dither_alpha", value)
+		DitherFade.set_alpha(geo, value)
 		if value >= 1.0 and goal >= 1.0:
 			_alpha.erase(geo)
 			_remove_shadow_proxy(geo)

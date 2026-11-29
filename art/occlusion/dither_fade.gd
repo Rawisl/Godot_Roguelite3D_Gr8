@@ -1,0 +1,98 @@
+class_name DitherFade
+extends RefCounted
+## Fades a mesh that uses the toon_dither material. dither_alpha is a plain uniform (an instance
+## uniform reads wrong on the Web build), so a fading mesh gets its own copy of the material and
+## sets the uniform there. At full opacity the original materials are put back, so a mesh that is
+## not fading shares the material again and keeps its batching.
+
+const DITHER_SHADER := preload("res://art/shaders/toon_dither.gdshader")
+const ALPHA_PARAM := &"dither_alpha"
+## Meta on the mesh while it holds private copies: the materials to put back.
+const ORIGINALS_META := &"dither_fade_originals"
+
+
+## Sets the opacity of the dither materials of geo. Does nothing for a mesh without them.
+static func set_alpha(geo: GeometryInstance3D, alpha: float) -> void:
+	if geo == null:
+		return
+	if alpha >= 1.0:
+		_restore(geo)
+		return
+	if not geo.has_meta(ORIGINALS_META):
+		if not _make_copies(geo):
+			return
+	for material in _copies(geo):
+		material.set_shader_parameter(ALPHA_PARAM, alpha)
+
+
+## Opacity of the mesh, 1.0 when it has no private copy.
+static func get_alpha(geo: GeometryInstance3D) -> float:
+	if geo == null or not geo.has_meta(ORIGINALS_META):
+		return 1.0
+	var copies := _copies(geo)
+	if copies.is_empty():
+		return 1.0
+	return float(copies[0].get_shader_parameter(ALPHA_PARAM))
+
+
+static func _is_dither(material: Material) -> bool:
+	var shader_material := material as ShaderMaterial
+	return shader_material != null and shader_material.shader == DITHER_SHADER
+
+
+## Gives geo a private copy of each dither material it shows. False when it has none.
+static func _make_copies(geo: GeometryInstance3D) -> bool:
+	var originals := {"override": null, "override_copied": false, "surfaces": {}}
+	if _is_dither(geo.material_override):
+		originals["override"] = geo.material_override
+		originals["override_copied"] = true
+		geo.material_override = geo.material_override.duplicate()
+	elif geo.material_override == null:
+		var mesh_instance := geo as MeshInstance3D
+		if mesh_instance != null and mesh_instance.mesh != null:
+			for i in mesh_instance.mesh.get_surface_count():
+				var active := mesh_instance.get_active_material(i)
+				if not _is_dither(active):
+					continue
+				originals["surfaces"][i] = mesh_instance.get_surface_override_material(i)
+				mesh_instance.set_surface_override_material(i, active.duplicate())
+	if not originals["override_copied"] and originals["surfaces"].is_empty():
+		return false
+	geo.set_meta(ORIGINALS_META, originals)
+	return true
+
+
+## The private copies geo currently holds.
+static func _copies(geo: GeometryInstance3D) -> Array[ShaderMaterial]:
+	var result: Array[ShaderMaterial] = []
+	var originals: Dictionary = geo.get_meta(ORIGINALS_META, {})
+	if originals.get("override_copied", false):
+		var override := geo.material_override as ShaderMaterial
+		if override != null:
+			result.append(override)
+	var mesh_instance := geo as MeshInstance3D
+	if mesh_instance == null:
+		return result
+	for i in originals.get("surfaces", {}):
+		if i >= mesh_instance.get_surface_override_material_count():
+			continue
+		var surface := mesh_instance.get_surface_override_material(i) as ShaderMaterial
+		if surface != null:
+			result.append(surface)
+	return result
+
+
+static func _restore(geo: GeometryInstance3D) -> void:
+	if not geo.has_meta(ORIGINALS_META):
+		return
+	var originals: Dictionary = geo.get_meta(ORIGINALS_META)
+	geo.remove_meta(ORIGINALS_META)
+	if originals.get("override_copied", false):
+		geo.material_override = originals["override"]
+	var mesh_instance := geo as MeshInstance3D
+	if mesh_instance == null:
+		return
+	var surfaces: Dictionary = originals.get("surfaces", {})
+	for i in surfaces:
+		if i < mesh_instance.get_surface_override_material_count():
+			mesh_instance.set_surface_override_material(i, surfaces[i])
