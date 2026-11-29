@@ -315,7 +315,7 @@ func test_weapon_effects_outside_hazard() -> void:
 	assert_true(is_equal_approx(burning.burn_per_tick * 5.0, base * 0.5)
 		and is_equal_approx(burning.burn_dealt_mult, _commander.get_sword_dealt_mult()),
 		"Burn spreads half the level-scaled sword damage over five ticks")
-	# Each tick adds raw x dealt to the carried fraction and removes the whole part (DMG-06), so the
+	# Each tick adds raw x dealt to the carried fraction and removes the whole part, so the
 	# expected HP loss is the same floor-and-carry sum, compared exactly.
 	var expected_loss := 0
 	var remainder := burning.health.dot_remainder
