@@ -1,12 +1,12 @@
 class_name RewardService
 extends Node
-## Holds the run's skill state and builds REWARD_PICK offers from the reward pool.
+## Uses the run's skill state from RunState, or a local one when no RunState is in the tree, and builds
+## REWARD_PICK offers from the reward pool.
 ## The REWARD_PICK screen talks to it through EventBus only: reward_offer_requested asks for the next
 ## offer, reward_pick_requested and reward_skip_requested answer it. The public functions below are for
 ## tests and internal use; the UI does not call them.
-# TODO(kiezroth): when RunState holds the skill state, read picks_used and the slots from it instead of the local RunSkillState
 
-const HEAL_STATION_FLAG := &"heal_station_built"
+const HEAL_STATION_FLAG := RunSkillState.HEAL_STATION_FLAG
 ## Reroll is not in this version, so every offer carries 0 rerolls.
 const REROLLS_LEFT := 0
 const SKIP_KIND := &"SKIP"
@@ -21,6 +21,7 @@ var _offer_open := false
 
 func _ready() -> void:
 	add_to_group(&"reward_service")
+	_use_run_state_skills()
 	if pool == null:
 		push_warning("RewardService has no reward pool")
 	EventBus.run_started.connect(_on_run_started)
@@ -36,14 +37,20 @@ func get_catalog() -> Array[SkillData]:
 		return empty
 	return pool.skills
 
+func get_recipes() -> Array[MergeRecipe]:
+	if pool == null:
+		var empty: Array[MergeRecipe] = []
+		return empty
+	return pool.recipes
+
 func has_offer() -> bool:
-	return RewardOfferGenerator.has_offer(state, get_catalog())
+	return RewardOfferGenerator.has_offer(state, get_catalog(), get_recipes())
 
 ## Same state and seed give the same cards, so calling again before a pick returns the same offer.
 ## Returns [] and emits nothing when no card can be offered.
 func offer_next() -> Array[Dictionary]:
 	var rng := RewardOfferGenerator.make_rng(_run_seed(), state.picks_used)
-	_offer = RewardOfferGenerator.generate(state, get_catalog(), rng, pool.cards_per_pick if pool else 0)
+	_offer = RewardOfferGenerator.generate(state, get_catalog(), rng, pool.cards_per_pick if pool else 0, get_recipes())
 	_offer_open = not _offer.is_empty()
 	if _offer_open:
 		EventBus.reward_offered.emit(_offer, REROLLS_LEFT)
@@ -64,12 +71,17 @@ func skip() -> bool:
 ## Takes one card of the open offer. False when no offer is open, card_id is not in it, or the run state refuses the card.
 ## The card in the offer decides what happens: it is written to the run state, and reward_picked carries
 ## the card's kind and the new level from the state. The kind and level parameters are ignored.
+## A merge card (kind MERGE) takes both ingredients out and puts the result in the lower ingredient slot;
+## the signals go out as skill_removed x2, skill_granted, reward_picked, so the skill runner has the
+## result in its slot before reward_picked reaches it.
 func pick(card_id: StringName, _kind: StringName, _level: int) -> bool:
 	if not _offer_open:
 		return false
 	var card := _find_card(card_id)
 	if card.is_empty():
 		return false
+	if card.get("kind") == RewardOfferGenerator.MERGE_KIND:
+		return _pick_merge(card)
 	var data := card.get("data") as SkillData
 	if data == null:
 		return false
@@ -119,6 +131,22 @@ func grant(data: SkillData, slot_index: int) -> Dictionary:
 			EventBus.reward_offered.emit([], REROLLS_LEFT)
 	return {"slot_kind": kind, "slot_index": slot_index, "new_level": new_level}
 
+## False, with the offer still open, when the state no longer allows the merge.
+func _pick_merge(card: Dictionary) -> bool:
+	var recipe := card.get("recipe") as MergeRecipe
+	var merged := state.merge(recipe)
+	if merged.is_empty():
+		return false
+	_close_offer()
+	var slot_kind: StringName = merged["slot_kind"]
+	var removed: Array = merged["removed"]
+	for id: StringName in removed:
+		EventBus.skill_removed.emit(id, slot_kind)
+	EventBus.skill_granted.emit(recipe.result.id, slot_kind, merged["new_level"], merged["slot_index"])
+	EventBus.reward_picked.emit(recipe.result.id, slot_kind, merged["new_level"])
+	_emit_slots()
+	return true
+
 ## Looks in the reward pool first, then in the skills the runner knows that the pool does not hold.
 func find_card_data(card_id: StringName) -> SkillData:
 	for data in get_catalog() + SkillRunner.SKILLS:
@@ -166,7 +194,20 @@ func _on_tower_built(_slot_id: StringName, type: StringName) -> void:
 	if heal_station_data != null and type == heal_station_data.id:
 		state.set_flag(HEAL_STATION_FLAG)
 
+## Switches to the skill state of the RunState in the tree. RunState may be ready after this node,
+## so run_started calls it again. Without a RunState the local state stays.
+func _use_run_state_skills() -> void:
+	if not is_inside_tree():
+		return
+	var run_state := get_tree().get_first_node_in_group(&"run_state")
+	if run_state == null:
+		return
+	var shared := run_state.get(&"skill_state") as RunSkillState
+	if shared != null:
+		state = shared
+
 func _on_run_started() -> void:
+	_use_run_state_skills()
 	state.reset()
 	_offer = []
 	_offer_open = false

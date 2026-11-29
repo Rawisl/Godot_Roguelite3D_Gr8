@@ -697,8 +697,8 @@ Sát thương gốc kiếm và skill chủ động nhân `1 + damage_growth_per_
 | SKL-13 | Bị động Sharpness, Lifesteal; \[Should] Lightstep, Focus. Số liệu bảng 3.5.12.2 | MVP |
 | SKL-14 | Bị động Armored: +5% armor_pct mỗi level (L3 = 15%), vào trần 75% (APL-03). Là nguồn armor duy nhất ở MVP | MVP |
 | SKL-15 | Mọi bị động và stat ghi vào StatBlock theo add và mul, tính lại khi `reward_picked`. Không sửa trực tiếp CharacterStats hay TowerData. Riêng thẻ Thể lực và \[Should] Bền thành tăng commander_max_hp và fortress_max_hp hiệu dụng trong RunState (không sửa RunConfig): cộng phẳng theo giá trị gốc của RunConfig (không lãi kép), làm tròn xuống, hồi đúng lượng vừa tăng, xử lý một lần khi phát reward_picked (EVB-29). | MVP |
-| SKL-20 | **Merge:** hai skill cùng đạt level tối đa là nguyên liệu, cả hai biến mất, skill merge vào ô nguyên liệu chủ động (số nhỏ nếu cùng loại), vào ở level 1. Một thẻ trong lượt chọn chắc chắn là merge khi có công thức đủ điều kiện. Công thức đầu tiên: Cyclone (Whirlwind + Lightstep), Inferno (Firebomb + Focus) | SHOULD |
-| SKL-21 | Panel gợi ý công thức ở thẻ (icon + "Cần cả hai max") | SHOULD |
+| SKL-20 | **Merge:** hai skill cùng đạt level tối đa là nguyên liệu, cả hai biến mất, skill merge vào ô nguyên liệu chủ động (số nhỏ nếu cùng loại), vào ở level 1. Một thẻ trong lượt chọn chắc chắn là merge khi có công thức đủ điều kiện (nhiều công thức đủ điều kiện thì bốc một bằng RNG của lượt chọn); thẻ merge chiếm một trong các ô thẻ và tính là một lượt chọn. Sau khi merge, hai nguyên liệu không xuất hiện lại tới hết run; skill merge chỉ ra dưới dạng thẻ nâng cấp. Công thức nằm trong dữ liệu (`MergeRecipe` trong `reward_pool.tres`). Công thức đã làm: Blade Tempest (Whirlwind + Sword Wave, W12-MH7). Công thức dự kiến: Cyclone (Whirlwind + Lightstep), Inferno (Firebomb + Focus), chờ Lightstep và Focus | SHOULD |
+| SKL-21 | Gợi ý công thức trên thẻ nguyên liệu: chỉ hiện khi bộ ô đã có ít nhất một nguyên liệu của công thức đó (tính riêng từng công thức), trên thẻ của nguyên liệu kia (mới hay nâng cấp) và thẻ nâng cấp của nguyên liệu đang có. Icon tròn của skill merge nằm bên phải icon lớn, nhiều công thức thì xếp dọc. Rê chuột vào icon hiện tooltip `[nguyên liệu 1] + [nguyên liệu 2] = [skill merge]`, dưới mỗi nguyên liệu có số chấm trắng bằng level tối đa (nghĩa là cần cả hai max). Chọn thẻ merge có hiệu ứng ghép khoảng 3 s (theo thời gian thật, Reduced motion bỏ qua); skill merge có viền icon màu lửa | SHOULD |
 | SKL-22 | Skill merge không làm nguyên liệu tiếp | SHOULD |
 | SKL-23 | Kéo thả đổi ô (PREP, REWARD_PICK, Pause trong PREP), hoán đổi hoặc chuyển ô trống | SHOULD |
 | SKL-24 | Mở ô thứ 4, 5 (SLOT_ACTIVE, SLOT_PASSIVE) và mở skill vào pool bằng danh vọng, level tối đa 5, thêm Sword Throw (Disarmed), War Horn, Arrow Rain | SHOULD |
@@ -2085,7 +2085,7 @@ Mặc định ở hành lang, các chế độ dùng Camera3D orthographic chung
 | ALR-10 | FPS tụt, tự hạ tốc độ | T2 | "Đã hạ về x2 để giữ ổn định" |
 | ALR-11 | Lưu thất bại | T1 | Hộp thoại |
 | ALR-12 | \[Should] Bán, hoàn tác 3 s | T3 | "Hoàn tác (3)". Biến mất khi hoàn tác bị hủy. Tooltip "Hết hạn khi vào chiến đấu" |
-| ALR-17 | Trạm hồi phục bị hút cạn (HLT-07) | T2 | "Trạm hồi phục ở ô G3 đã cạn (xây lại 80 gold)". Trạm bị quân phá chỉ hiện đổ nát theo ALR-07 |
+| ALR-17 | Trạm hồi phục bị hút cạn (HLT-07) | T2 | "Trạm hồi phục này đã hỏng, không còn khả năng phục hồi". Trạm bị quân phá chỉ hiện đổ nát theo ALR-07 |
 | ALR-18 | Kho Trạm hồi phục dưới 20% (một lần mỗi trạm mỗi lần xây) | T3 | "Trạm hồi phục sắp cạn" (HLT-11) |
 | ALR-19 | Nhận vũ khí từ boss (WPN-11) | T2 | "Nhận vũ khí Hàn Sương Kiếm. Đổi ở giai đoạn chuẩn bị" |
 | ALR-20 | Kết thúc Hazard Trial (HZT-07) | T3 | "Thắng Hazard Trial: +1 Mithril, +34 gold, +12 XP" hoặc "Đã rời tháp: +20 gold, +6 XP" |

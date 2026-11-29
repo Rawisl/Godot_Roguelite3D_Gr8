@@ -510,6 +510,9 @@ func _try_skill(slot: int) -> void:
 		if not skill_runner.is_channeling():
 			speed = _anim_player.get_animation(clip).length / maxf(0.01, anim_time)
 		_anim_player.play(clip, 0.05, speed)
+		# play() keeps going from where the clip is when the third combo hit is already
+		# playing it, so the skill would only show the tail of the spin.
+		_anim_player.seek(0.0, true)
 
 
 ## Loops the spinning segment of the clip while the channel runs, and resumes it inside the loop

@@ -1,6 +1,10 @@
 class_name RunSkillState
 extends RefCounted
-# TODO(week 10): move into RunState once it exists (RunState).
+## Slots, levels, flags and picks of one run. RunState owns the single instance of a run;
+## RewardService and SkillRunner use it, or keep a local one when no RunState is in the tree.
+
+## Flag set once a heal station is built.
+const HEAL_STATION_FLAG := &"heal_station_built"
 
 var active: Array[StringName] = []  # size GameConfig.skill_slots_active, &"" = empty slot
 var passive: Array[StringName] = []
@@ -72,6 +76,48 @@ func take(data: SkillData) -> Dictionary:
 		"slot_index": slot_index,
 		"new_level": new_level,
 	}
+
+## True when the recipe is valid, both ingredients sit in slots of the result's group at max level,
+## and the result is not owned.
+func can_merge(recipe: MergeRecipe) -> bool:
+	if recipe == null or not recipe.validate().is_empty():
+		return false
+	if get_level(recipe.result.id) > 0:
+		return false
+	return _is_maxed_in_slot(recipe.ingredient_a, recipe.result.kind) and _is_maxed_in_slot(recipe.ingredient_b, recipe.result.kind)
+
+## Pure state change, no signal, picks_used untouched. Both ingredients leave their slots and levels;
+## the result takes the lower of their two slots at level 1, the other slot stays empty.
+## Returns {"slot_kind", "slot_index", "new_level": 1, "removed": [a.id, b.id]}, {} when can_merge is false.
+func merge(recipe: MergeRecipe) -> Dictionary:
+	if not can_merge(recipe):
+		return {}
+	var slots := _slot_array(recipe.result.kind)
+	var index_a := slots.find(recipe.ingredient_a.id)
+	var index_b := slots.find(recipe.ingredient_b.id)
+	var slot_index := mini(index_a, index_b)
+	slots[index_a] = &""
+	slots[index_b] = &""
+	slots[slot_index] = recipe.result.id
+	levels.erase(recipe.ingredient_a.id)
+	levels.erase(recipe.ingredient_b.id)
+	levels[recipe.result.id] = 1
+	return {
+		"slot_kind": StringName(SkillData.Kind.keys()[recipe.result.kind]),
+		"slot_index": slot_index,
+		"new_level": 1,
+		"removed": [recipe.ingredient_a.id, recipe.ingredient_b.id],
+	}
+
+## True when some recipe in the list has this id as an ingredient and its result is owned.
+func is_merged_away(id: StringName, recipes: Array[MergeRecipe]) -> bool:
+	for recipe in recipes:
+		if recipe != null and recipe.result != null and recipe.has_ingredient(id) and get_level(recipe.result.id) > 0:
+			return true
+	return false
+
+func _is_maxed_in_slot(data: SkillData, kind: SkillData.Kind) -> bool:
+	return _slot_array(kind).has(data.id) and is_maxed(data)
 
 func _slot_array(kind: SkillData.Kind) -> Array[StringName]:
 	return active if kind == SkillData.Kind.ACTIVE else passive

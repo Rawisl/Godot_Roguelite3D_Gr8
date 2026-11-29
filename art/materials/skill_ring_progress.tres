@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dn6ntb7wtjbhc"]
+
+[ext_resource type="Shader" uid="uid://b6lgbkgbsvl0i" path="res://art/shaders/skill_ring_progress.gdshader" id="1_ring"]
+
+[resource]
+resource_name = "skill_ring_progress"
+shader = ExtResource("1_ring")
+shader_parameter/ring_center = 0.881
+shader_parameter/ring_width = 0.168
+shader_parameter/gap_deg = 10.0
+shader_parameter/base_color = Color(1, 1, 1, 1)
+shader_parameter/outline_color = Color(0, 0, 0, 1)
+shader_parameter/outer_outline_color = Color(1, 1, 1, 1)
+shader_parameter/outline_width = 0.02
+shader_parameter/fill_color = Color(0.9098, 0.3137, 0.102, 1)
+shader_parameter/progress = 0.0
+shader_parameter/glow_strength = 0.35
+shader_parameter/glow_width = 0.05
