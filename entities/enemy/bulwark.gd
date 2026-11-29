@@ -713,7 +713,7 @@ func _enter_combo_step(step: ComboStep) -> void:
 	var step_name: StringName = &"SLASH_1H"
 	match step:
 		ComboStep.SLASH:
-			# BOSS-07: the slash and the stab show their hitbox on the ground over the wind-up.
+			# The slash and the stab show their hitbox on the ground over the wind-up.
 			EventBus.melee_telegraph_started.emit(&"slash", global_position, _combo_forward(),
 					boss_data.combo_slash_range, boss_data.combo_slash_arc_deg, 0.0,
 					boss_data.combo_slash_hit_time / speed)
