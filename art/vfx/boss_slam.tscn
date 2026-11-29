@@ -1,0 +1,117 @@
+[gd_scene format=3 uid="uid://dibwyhvau88se"]
+
+[ext_resource type="Script" path="res://art/vfx/boss_slam.gd" id="1_script"]
+[ext_resource type="Material" path="res://art/materials/boss_slam.tres" id="2_mat"]
+[ext_resource type="Material" path="res://art/materials/boss_slam_rock.tres" id="3_rock_mat"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_quad"]
+size = Vector2(1, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_rock"]
+material = ExtResource("3_rock_mat")
+radius = 0.045
+height = 0.09
+radial_segments = 6
+rings = 3
+
+[sub_resource type="Gradient" id="Gradient_rock"]
+offsets = PackedFloat32Array(0, 0.55, 0.82, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.25, 1, 1, 1, 0)
+
+[node name="BossSlam" type="Node3D"]
+visible = false
+script = ExtResource("1_script")
+total_lifetime = 2.5
+flash_peak_time = 0.04
+flash_end_time = 0.22
+crack_reveal_start = 0.02
+crack_reveal_end = 0.18
+crack_cool_start = 0.25
+crack_cool_end = 0.7
+crack_stone_time = 1.0
+crack_faint_time = 1.8
+crack_end_time = 2.5
+air_start_time = 0.08
+air_peak_time = 0.18
+air_fade_time = 0.45
+air_end_time = 0.47
+dust_start_time = 0.1
+dust_rise_time = 0.24
+dust_broad_time = 0.55
+dust_settle_time = 1.0
+dust_end_time = 2.5
+rock_emit_time = 0.1
+rock_max_lifetime = 1.45
+base_radius = 3.0
+ground_padding_ratio = 1.15
+ground_y_offset = 0.025
+crack_count = 6
+dust_lobe_count = 3
+flash_diameter = 0.36
+crack_main_width = 0.042
+crack_fork_width = 0.018
+crack_halo_width = 0.036
+crack_min_reach_ratio = 0.55
+crack_max_reach_ratio = 0.85
+air_leading_width = 0.06
+air_trail_width = 0.34
+air_wobble_amp = 0.025
+air_streak_height = 0.16
+dust_lobe_width = 1.55
+dust_peak_height = 0.92
+dust_settled_height = 0.28
+dust_drift_start_ratio = 0.35
+dust_drift_end_ratio = 0.75
+dust_max_spread_ratio = 1.8
+flash_alpha = 0.6
+crack_alpha = 0.95
+crack_halo_alpha = 0.45
+air_leading_alpha = 0.62
+air_trail_alpha = 0.18
+dust_peak_alpha = 0.6
+rock_count = 8
+rock_diameter_min = 0.06
+rock_diameter_max = 0.11
+rock_hop_height = 0.45
+rock_max_travel_ratio = 0.72
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+visible = false
+material_override = ExtResource("2_mat")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_quad")
+
+[node name="DustA" type="MeshInstance3D" parent="."]
+visible = false
+material_override = ExtResource("2_mat")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_quad")
+
+[node name="DustB" type="MeshInstance3D" parent="."]
+visible = false
+material_override = ExtResource("2_mat")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_quad")
+
+[node name="Rocks" type="CPUParticles3D" parent="."]
+visible = false
+cast_shadow = 0
+emitting = false
+amount = 8
+lifetime = 1.45
+one_shot = true
+explosiveness = 1.0
+local_coords = false
+mesh = SubResource("SphereMesh_rock")
+emission_shape = 1
+emission_sphere_radius = 0.54
+direction = Vector3(0, 1, 0)
+spread = 45.0
+gravity = Vector3(0, -2.4, 0)
+initial_velocity_min = 2.0
+initial_velocity_max = 2.7
+damping_min = 1.35
+damping_max = 1.85
+scale_amount_min = 0.67
+scale_amount_max = 1.22
+color_ramp = SubResource("Gradient_rock")

@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://cqkchfwx0mmgx"]
+
+[ext_resource type="Script" path="res://art/vfx/boss_slam_fx_manager.gd" id="1_mgr"]
+[ext_resource type="PackedScene" path="res://art/vfx/boss_slam.tscn" id="2_fx"]
+
+[node name="BossSlamFxManager" type="Node"]
+process_mode = 1
+script = ExtResource("1_mgr")
+effect_scene = ExtResource("2_fx")
+pool_cap = 4

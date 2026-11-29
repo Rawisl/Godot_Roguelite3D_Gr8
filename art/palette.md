@@ -392,3 +392,18 @@ Hiệu ứng nổ cho Suicide Squad và Captain (`art/shaders/enemy_explosion.gd
 | explosion_rim | `#FFD34D` | Viền sáng quanh mỗi khối nổ | `enemy_explosion.tres` (`rim_color`) |
 | explosion_halo | `#FFB02E` | Quầng sáng hổ phách và hạt tàn lửa tròn | `enemy_explosion.tres` (`halo_color`), `enemy_explosion.tscn` (`Embers`) |
 | explosion_ash | `#B7AA8A` | Khói tro nguội dần ở giai đoạn tan | `enemy_explosion.tres` (`ash_color`) |
+
+## Dậm đất Bulwark (Boss Slam VFX)
+
+Hiệu ứng dậm đất của Bulwark (`art/shaders/boss_slam.gdshader`, `art/materials/boss_slam.tres`, `art/materials/boss_slam_rock.tres`). Không dùng đỏ cảnh báo (vòng cảnh báo đỏ do game tự vẽ); mọi thứ trên sàn nằm trong bán kính R. Khi bật "Giảm nhấp nháy" hoặc vượt quá 3 tia lóe trắng mỗi giây thực, lõi sáng ở tâm chuyển sang `slam_crack_rim`.
+
+| Tên | Hex | Dùng cho | File |
+|---|---|---|---|
+| slam_core | `#FFFBE6` | Ánh sáng ấm nhạt ngắn ở tâm va chạm (150 ms đầu) | `art/materials/boss_slam.tres` (`core_color`) |
+| slam_crack_rim | `#3A3A3E` | Viền xám đậm của vết nứt (và màu thay thế khi giảm nhấp nháy) | `art/materials/boss_slam.tres` (`crack_rim_color`) |
+| slam_crack_halo | `#0E0E10` | Quầng tối mờ quanh vết nứt | `art/materials/boss_slam.tres` (`crack_halo_color`) |
+| slam_shockwave | `#EEF0F2` | Dải áp lực rộng trắng xám mờ và vệt gió | `art/materials/boss_slam.tres` (`shockwave_color`) |
+| slam_dust | `#8E8C88` | Bụi tro xám mới nổ lên | `art/materials/boss_slam.tres` (`dust_color`) |
+| slam_dust_cool | `#6F6D6A` | Bụi tro nguội dần | `art/materials/boss_slam.tres` (`dust_cool_color`) |
+| slam_crack_stone | `#1A1A1C` | Lõi vết nứt đen than | `art/materials/boss_slam.tres` (`crack_stone_color`) |
+| slam_rock | `#8F897B` | Mảnh đá văng không đổ bóng | `art/materials/boss_slam_rock.tres` (`rock_color`) |

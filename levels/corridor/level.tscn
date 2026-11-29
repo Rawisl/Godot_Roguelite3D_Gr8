@@ -26,6 +26,7 @@
 [ext_resource type="PackedScene" uid="uid://cd384eh4o2vce" path="res://levels/corridor/hazard_portal.tscn" id="23_hazardportal"]
 [ext_resource type="Script" uid="uid://wmc162fpih1r" path="res://art/vfx/weapon_fx_manager.gd" id="24_weaponfx"]
 [ext_resource type="PackedScene" path="res://art/vfx/enemy_explosion_fx_manager.tscn" id="25_enemyexplfx"]
+[ext_resource type="PackedScene" path="res://art/vfx/boss_slam_fx_manager.tscn" id="26_bossslamfx"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1fbt3"]
 
@@ -291,6 +292,8 @@ script = ExtResource("21_immunefx")
 script = ExtResource("24_weaponfx")
 
 [node name="EnemyExplosionFxManager" parent="." unique_id=1468203959 instance=ExtResource("25_enemyexplfx")]
+
+[node name="BossSlamFxManager" parent="." unique_id=1468203960 instance=ExtResource("26_bossslamfx")]
 
 [node name="ProjectilePool" parent="." unique_id=1691879813 instance=ExtResource("8_a28fg")]
 
