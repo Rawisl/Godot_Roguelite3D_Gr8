@@ -1,38 +1,52 @@
 class_name ShaderWarmup
-extends SubViewport
-## Draws every mesh and material from a ShaderWarmupList once, out of sight, then frees itself.
-## WebGL compiles a shader the first time something drawn with it reaches the screen, which froze
-## the first frame of a run for seconds; drawing everything here moves that wait to the menu. The
-## page still freezes while this frame draws, so the caller shows the spinner around it.
+extends Node3D
+## Draws every mesh and material from a ShaderWarmupList once in front of the current camera,
+## then frees itself. WebGL compiles a shader the first time something drawn with it reaches the
+## screen, so effects, enemies and towers each froze the page the first time they showed in a run.
+## Added to the run's own world behind the white screen, so the arena's lights, shadows and
+## environment pick the same shader versions the run will use. Each mesh is drawn twice: once lit
+## only by the sun and once inside an omni light, since effects add omni lights during a run.
 
 signal finished
 
 ## Frames drawn before freeing: the first compiles, the second makes sure it reached the screen.
 const FRAMES := 2
+## Distance in front of the camera and size of each drawn mesh, in metres.
+const DISTANCE := 4.0
+const MESH_SIZE := 0.5
 
 var list: ShaderWarmupList
 
 
 func _ready() -> void:
-	size = Vector2i(64, 64)
-	own_world_3d = true
-	render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var camera := get_viewport().get_camera_3d()
+	if camera != null:
+		global_transform = camera.global_transform.translated_local(Vector3(0, 0, -DISTANCE))
 	var found := collect(list)
-	_add_stage(found.get("environment") as Environment)
-	for entry: Array in found["meshes"]:
-		_add_mesh(entry[0], entry[1])
-	for material: Material in found["materials"]:
-		_add_mesh(QuadMesh.new(), [material])
+	var plain := _add_group(Vector3(-0.6, 0, 0))
+	var lit := _add_group(Vector3(0.6, 0, 0))
+	var omni := OmniLight3D.new()
+	omni.omni_range = 1.0
+	lit.add_child(omni)
+	for group in [plain, lit]:
+		for entry: Array in found["meshes"]:
+			_add_mesh(group, entry[0], entry[1], entry[2])
+		for material: Material in found["materials"]:
+			_add_mesh(group, QuadMesh.new(), [material], null)
 	for i in FRAMES:
-		await get_tree().process_frame
+		if DisplayServer.get_name() == "headless":
+			await get_tree().process_frame
+		else:
+			await RenderingServer.frame_post_draw
 	finished.emit()
 	queue_free()
 
 
-## Everything the list points at: "meshes" holds [Mesh, Array[Material]] pairs, "materials" the
-## loose materials, "environment" the first Environment met in the scenes (or null).
+## Everything the list points at: "meshes" holds [Mesh, Array[Material], instancing] where
+## instancing is null for a plain mesh or [use_colors, use_custom_data] for multimesh and CPU
+## particle meshes; "materials" holds the loose materials.
 static func collect(warm_list: ShaderWarmupList) -> Dictionary:
-	var found := {"meshes": [], "materials": [], "environment": null}
+	var found := {"meshes": [], "materials": []}
 	if warm_list == null:
 		return found
 	var seen := {}
@@ -56,18 +70,20 @@ static func collect(warm_list: ShaderWarmupList) -> Dictionary:
 
 
 static func _collect_node(node: Node, found: Dictionary, seen: Dictionary) -> void:
-	if node is WorldEnvironment and found["environment"] == null:
-		found["environment"] = (node as WorldEnvironment).environment
 	var mesh: Mesh = null
+	var instancing: Variant = null
 	if node is MeshInstance3D:
 		mesh = (node as MeshInstance3D).mesh
 	elif node is MultiMeshInstance3D and (node as MultiMeshInstance3D).multimesh != null:
-		mesh = (node as MultiMeshInstance3D).multimesh.mesh
+		var multimesh := (node as MultiMeshInstance3D).multimesh
+		mesh = multimesh.mesh
+		instancing = [multimesh.use_colors, multimesh.use_custom_data]
 	elif node is CPUParticles3D:
 		mesh = (node as CPUParticles3D).mesh
+		# CPU particles draw through a multimesh with a colour and custom value per particle.
+		instancing = [true, true]
 	if mesh != null:
-		var materials := _materials_of(node as GeometryInstance3D, mesh)
-		var key := [mesh, materials]
+		var key := [mesh, _materials_of(node as GeometryInstance3D, mesh), instancing]
 		if not seen.has(key):
 			seen[key] = true
 			found["meshes"].append(key)
@@ -117,38 +133,38 @@ static func _files_in(folder: String, extensions: Array) -> Array:
 	return paths
 
 
-## Camera and the light kinds a run uses, so the lit and shadowed versions of each shader compile.
-func _add_stage(environment: Environment) -> void:
-	var camera := Camera3D.new()
-	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 4.0
-	camera.position = Vector3(0, 0, 5)
-	add_child(camera)
-	if environment != null:
-		var world := WorldEnvironment.new()
-		world.environment = environment
-		add_child(world)
-	var sun := DirectionalLight3D.new()
-	sun.shadow_enabled = true
-	sun.rotation = Vector3(-0.8, 0.4, 0)
-	add_child(sun)
-	var omni := OmniLight3D.new()
-	omni.position = Vector3(0, 1, 2)
-	add_child(omni)
-	var spot := SpotLight3D.new()
-	spot.position = Vector3(0, 0, 3)
-	add_child(spot)
+func _add_group(offset: Vector3) -> Node3D:
+	var group := Node3D.new()
+	group.position = offset
+	add_child(group)
+	return group
 
 
-## Every mesh sits at the middle of the view, scaled to fit, so none is culled.
-func _add_mesh(mesh: Mesh, materials: Array) -> void:
-	var instance := MeshInstance3D.new()
-	instance.mesh = mesh
-	for i in mini(materials.size(), mesh.get_surface_count()):
-		if materials[i] != null:
-			instance.set_surface_override_material(i, materials[i])
+## Every mesh sits at the middle of its group, scaled to MESH_SIZE, so none is culled.
+func _add_mesh(group: Node3D, mesh: Mesh, materials: Array, instancing: Variant) -> void:
+	var instance: GeometryInstance3D
+	if instancing == null:
+		var plain := MeshInstance3D.new()
+		plain.mesh = mesh
+		for i in mini(materials.size(), mesh.get_surface_count()):
+			if materials[i] != null:
+				plain.set_surface_override_material(i, materials[i])
+		instance = plain
+	else:
+		var multimesh := MultiMesh.new()
+		multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		multimesh.use_colors = instancing[0]
+		multimesh.use_custom_data = instancing[1]
+		multimesh.mesh = mesh
+		multimesh.instance_count = 1
+		var multi := MultiMeshInstance3D.new()
+		multi.multimesh = multimesh
+		# Materials of a multimesh come from the mesh; an override stands in for the first one.
+		if not materials.is_empty() and materials[0] != null:
+			multi.material_override = materials[0]
+		instance = multi
 	var box := mesh.get_aabb()
 	var longest := maxf(box.get_longest_axis_size(), 0.001)
-	instance.scale = Vector3.ONE * (2.0 / longest)
+	instance.scale = Vector3.ONE * (MESH_SIZE / longest)
 	instance.position = -box.get_center() * instance.scale
-	add_child(instance)
+	group.add_child(instance)

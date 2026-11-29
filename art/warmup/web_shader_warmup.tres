@@ -4,3 +4,5 @@
 
 [resource]
 script = ExtResource("1_list")
+scene_folders = PackedStringArray("res://entities", "res://art/vfx", "res://systems")
+shader_folders = PackedStringArray("res://art", "res://systems", "res://levels", "res://entities")

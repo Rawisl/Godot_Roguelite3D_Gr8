@@ -17,6 +17,12 @@ var _is_fading: bool = false
 ## The spinner is the page's HTML copy (Web build) instead of the LoadingSpinner node.
 var use_html_spinner: bool = OS.has_feature("web")
 var _loading_shown := false
+## On by default on the Web build only, where WebGL compiles each shader the first time it draws:
+## the first run draws every effect, enemy and tower once behind the covered screen, so those
+## shaders compile there instead of mid-wave. See ShaderWarmup.
+var warm_shaders_on_first_run: bool = OS.has_feature("web")
+var shader_warmup_list: ShaderWarmupList = preload("res://art/warmup/web_shader_warmup.tres")
+var _shaders_warmed := false
 ## System notices waiting for the current dialog or fade to finish.
 var _pending_notices: Array[Control] = []
 
@@ -75,6 +81,7 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null) -> voi
 		# The swap is deferred; wait until current_scene is the new screen.
 		await get_tree().scene_changed
 		screen_changed.emit(scene_path)
+		await _warm_shaders(scene_path)
 	else:
 		push_error("ScreenManager: cannot load %s (error %d)" % [scene_path, err])
 	if prepared_scene and err == OK and DisplayServer.get_name() != "headless":
@@ -87,6 +94,19 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null) -> voi
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_is_fading = false
 	_open_next_notice()
+
+## Draws shader_warmup_list once per launch, the first time the run scene opens, while the fade
+## still covers the screen.
+func _warm_shaders(scene_path: String) -> void:
+	if not warm_shaders_on_first_run or _shaders_warmed:
+		return
+	if scene_path != GameState.SCENES[GameState.AppState.RUN]:
+		return
+	_shaders_warmed = true
+	var warmup := ShaderWarmup.new()
+	warmup.list = shader_warmup_list
+	get_tree().current_scene.add_child(warmup)
+	await warmup.finished
 
 func is_fading() -> bool:
 	return _is_fading
