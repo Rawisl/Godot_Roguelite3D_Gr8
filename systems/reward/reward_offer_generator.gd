@@ -105,7 +105,7 @@ static func make_merge_card(recipe: MergeRecipe) -> Dictionary:
 static func hints_for(state: RunSkillState, data: SkillData, recipes: Array[MergeRecipe]) -> Array[MergeRecipe]:
 	var out: Array[MergeRecipe] = []
 	for recipe in recipes:
-		if recipe == null or recipe.result == null or not recipe.has_ingredient(data.id):
+		if recipe == null or not recipe.validate().is_empty() or not recipe.has_ingredient(data.id):
 			continue
 		if state.get_level(recipe.result.id) > 0:
 			continue

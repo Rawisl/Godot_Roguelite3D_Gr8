@@ -114,11 +114,17 @@ func _ready() -> void:
 	EventBus.settings_changed.connect(_on_settings_changed)
 	pressed.connect(_on_pressed)
 	mouse_entered.connect(func() -> void:
-		if not disabled:
+		if not disabled and not _merging:
 			_scale_to(hover_scale))
-	mouse_exited.connect(func() -> void: _scale_to(_rest_scale()))
-	button_down.connect(func() -> void: _scale_to(press_scale))
-	button_up.connect(func() -> void: _scale_to(hover_scale if is_hovered() else _rest_scale()))
+	mouse_exited.connect(func() -> void:
+		if not _merging:
+			_scale_to(_rest_scale()))
+	button_down.connect(func() -> void:
+		if not _merging:
+			_scale_to(press_scale))
+	button_up.connect(func() -> void:
+		if not _merging:
+			_scale_to(hover_scale if is_hovered() else _rest_scale()))
 	resized.connect(func() -> void: pivot_offset = size * 0.5)
 	pivot_offset = size * 0.5
 	# Each card animates its own copy of the ring material.
@@ -192,7 +198,7 @@ func _show_hints(recipes: Array) -> void:
 	_hint_spacer.custom_minimum_size.x = hint_icon_size.x
 
 func _show_merge_icons(recipe: MergeRecipe) -> void:
-	if recipe == null:
+	if recipe == null or not recipe.validate().is_empty():
 		return
 	_ingredient_a.texture = recipe.ingredient_a.icon
 	_ingredient_b.texture = recipe.ingredient_b.icon
@@ -337,6 +343,10 @@ func _flash_result() -> void:
 	_flash_tween = _ui_tween()
 	_flash_tween.tween_property(_merge_result, ^"modulate", peak, merge_flash_time * 0.5)
 	_flash_tween.tween_property(_merge_result, ^"modulate", Color.WHITE, merge_flash_time * 0.5)
+
+## Lets the screen cut the merge effect short when it closes or hides this card.
+func reset_merge() -> void:
+	_reset_merge()
 
 ## Back to the first frame of the merge effect, also when the effect was cut short.
 func _reset_merge() -> void:
