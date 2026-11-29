@@ -22,7 +22,7 @@ const HEAL_STATION: TowerData = preload("res://data/towers/heal_station.tres")
 const ARROW_SCENE: PackedScene = preload("res://entities/tower/arrow.tscn")
 const CANNON_SCENE: PackedScene = preload("res://entities/tower/cannon.tscn")
 const BARRICADE_SCENE: PackedScene = preload("res://entities/tower/barricade.tscn")
-## Same ids as the default of SlotManager.required_wall_ids (an instance export, not readable without a node).
+## Same ids as the corridor level's SlotManager.required_wall_ids override (the default is W1-W4).
 const WALL_IDS: Array[StringName] = [&"W1", &"W2", &"W3"]
 const HEAL_STATION_SCENE: PackedScene = preload("res://entities/tower/heal_station.tscn")
 const LONG_ID := &"arrow_long"
