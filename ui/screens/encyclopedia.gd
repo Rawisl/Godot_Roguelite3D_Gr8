@@ -29,7 +29,7 @@ var index_font := TYPE.duplicate() as FontVariation
 var expanded := ""
 var target := ""
 var target_group := ""
-var target_attacks := false
+var target_view := 0
 var moving := false
 var leaving := false
 var groups := {}
@@ -38,7 +38,7 @@ var lists := {}
 func _ready() -> void:
 	index_font.variation_embolden = 0.8
 	$Back.pressed.connect(go_back)
-	sheet.content.boss_tab_requested.connect(_pick_boss_tab)
+	sheet.content.view_requested.connect(_pick_view)
 	for group: String in INDEX:
 		var parent := _button(group, false)
 		entries.add_child(parent)
@@ -46,7 +46,7 @@ func _ready() -> void:
 		parent.pressed.connect(_pick_group.bind(group))
 		var list := VBoxContainer.new()
 		list.add_theme_constant_override("separation", 1)
-		entries.add_child(list)
+		%SubEntries.add_child(list)
 		lists[group] = list
 		list.hide()
 		for item: String in INDEX[group]:
@@ -59,12 +59,14 @@ func _ready() -> void:
 func _button(caption: String, child: bool) -> Button:
 	var b := Button.new()
 	b.set_meta("caption", caption)
+	b.text = tr(caption)
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.flat = true
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.custom_minimum_size.y = 45 if child else 58
+	b.custom_minimum_size.y = 58
 	b.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	b.add_theme_font_override("font", index_font)
-	b.add_theme_font_size_override("font_size", 29 if child else 32)
+	b.add_theme_font_size_override("font_size", 32)
 	b.add_theme_constant_override("outline_size", 6)
 	b.add_theme_color_override("font_outline_color", Color.BLACK)
 	b.add_theme_color_override("font_color", Color("#fff1d9"))
@@ -95,13 +97,14 @@ func _pick_group(group: String) -> void:
 		_pick_leaf(group, group)
 	else:
 		expanded = "" if expanded == group else group
+		$SubIndex.scroll_vertical = 0
 		_update_index()
 
 func _pick_leaf(group: String, item: String) -> void:
 	if leaving:
 		return
 	if target != item or target_group != group:
-		target_attacks = false
+		target_view = 0
 	target = item
 	target_group = group
 	_update_index()
@@ -110,14 +113,13 @@ func _pick_leaf(group: String, item: String) -> void:
 func _update_index() -> void:
 	for group: String in INDEX:
 		var open := group == expanded
-		var active := group == target_group or open
-		var marker := "◇" if INDEX[group].is_empty() else ("−" if open else "+")
-		groups[group].text = "   " + marker + "   " + tr(group)
+		var active := open or (expanded.is_empty() and group == target_group)
 		groups[group].add_theme_color_override("font_color", Color("#ffcf78") if active else Color("#f6e5c9"))
 		lists[group].visible = open
 		for child: Button in lists[group].get_children():
 			var item: String = child.get_meta("caption")
-			child.text = ("       ◆   " if target_group == group and target == item else "       ·    ") + tr(item)
+			var chosen := target_group == group and target == item
+			child.add_theme_color_override("font_color", Color("#ffcf78") if chosen else Color("#fff1d9"))
 
 func _transition() -> void:
 	if moving or _at_selected_page():
@@ -137,26 +139,30 @@ func _transition() -> void:
 			break
 		if sheet.page != target or sheet.group != target_group:
 			sheet.set_page(target_group, target)
-		if sheet.content.attacks != target_attacks:
-			sheet.content.show_boss_tab(target_attacks)
+		if sheet.content.view_index != target_view:
+			sheet.content.show_view(target_view)
 		await _fade_content(1.0, 0.18)
 	moving = false
 	transition_finished.emit()
 
 func _at_selected_page() -> bool:
-	return sheet.page == target and sheet.group == target_group and sheet.content.attacks == target_attacks
+	return sheet.page == target and sheet.group == target_group and sheet.content.view_index == target_view
 
 func _fade_content(opacity: float, duration: float) -> void:
-	var tween := create_tween().set_trans(Tween.TRANS_SINE)
+	var distance := 0.0 if GameState.get_setting(&"reduced_motion", false) else 24.0
+	var entering := opacity > 0.0
+	sheet.content_shift = distance if entering else 0.0
+	var tween := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	tween.tween_property(sheet, "content_shift", 0.0 if entering else -distance, duration)
 	tween.tween_property(sheet.scroll, "modulate:a", opacity, duration)
 	await tween.finished
 
-func _pick_boss_tab(second: bool) -> void:
+func _pick_view(index: int) -> void:
 	if leaving:
 		return
 	target_group = sheet.group
 	target = sheet.page
-	target_attacks = second
+	target_view = index
 	_update_index()
 	_transition()
 
@@ -210,9 +216,12 @@ func _sound(clip: AudioStream) -> void:
 
 func _draw() -> void:
 	draw_texture_rect(STONE, Rect2(Vector2.ZERO,size), true, Color("#514d45"))
-	var left := Rect2(size * Vector2(.045,.045), size * Vector2(.275,.90))
-	var rail := Rect2(size * Vector2(.33,.045), size * Vector2(.625,.225))
-	for rect: Rect2 in [left, rail]:
+	var left := Rect2(size * Vector2(.017,.045), size * Vector2(.178,.90))
+	var middle := Rect2(Vector2(left.end.x, left.position.y), Vector2.ZERO)
+	middle.end = Vector2(size.x * .396, left.end.y)
+	var rail := Rect2(Vector2(middle.end.x, left.position.y), Vector2.ZERO)
+	rail.end = size * Vector2(.983, .27)
+	for rect: Rect2 in [left, middle, rail]:
 		draw_rect(Rect2(rect.position+Vector2(4,7),rect.size),Color("#160e0bbb"))
 		draw_texture_rect(OAK,rect,true,Color("#a79580"))
 		draw_rect(rect,Color("#39271d"),false,6)

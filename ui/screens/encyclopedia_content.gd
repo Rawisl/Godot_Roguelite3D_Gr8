@@ -1,18 +1,28 @@
 extends VBoxContainer
 ## Typeset the pinned sheet with live controls so text wraps and tables can scroll.
-signal boss_tab_requested(second: bool)
+signal view_requested(index: int)
 
 const FACE := preload("res://ui/theme/fonts/castle_serif_vi.tres")
-const CONTROLS := preload("res://ui/screens/control_list.gd")
+const DRAG_SCROLL := preload("res://ui/screens/drag_scroll.gd")
 const INK := Color("#382318")
 const RED := Color("#772e23")
 const OCHRE := Color("#ceb083")
 const DARK := Color("#684b36")
 const PALE := Color("#fff0d4")
 const EMPTY := "—"
+## Tutorial titles in reading order; one indicator per page. Accepts translation keys or text.
+@export var tutorial_pages: Array[String] = ["controls.group.play", "controls.group.camera",
+	"controls.group.character", "controls.group.build", "controls.group.other"]
+
+@export var guide_pages: Dictionary[String, Array] = {
+	"encyclopedia.vong_mot_dot": ["hud.state.prep","hud.state.combat","hud.state.summary","hud.state.reward_pick"],
+	"encyclopedia.hai_che_do_chi_huy": ["hud.mode.frontline","hud.mode.commander"],
+	"encyclopedia.boss_va_cuong_no": ["encyclopedia.giap","encyclopedia.choang","encyclopedia.loi","encyclopedia.cuong_no"],
+	"encyclopedia.loai_sat_thuong": ["damage.pierce","damage.blast","damage.slash","damage.magic","damage.trap","damage.true"],
+}
 var category := ""
 var entry := ""
-var attacks := false
+var view_index := 0
 var face := FACE.duplicate() as FontVariation
 
 func _ready() -> void:
@@ -21,7 +31,7 @@ func _ready() -> void:
 func populate(group: String, page: String) -> void:
 	category = group
 	entry = page
-	attacks = false
+	view_index = 0
 	_render()
 
 func _render() -> void:
@@ -30,11 +40,13 @@ func _render() -> void:
 		old.queue_free()
 	if entry.is_empty():
 		return
+	if category == "encyclopedia.huong_dan_choi":
+		_tutorial()
+		return
 	_label(self, category if category != entry else "encyclopedia.bach_khoa_toan_thu", 26, RED)
 	_label(self, entry, 52)
 	add_child(HSeparator.new())
 	match category:
-		"encyclopedia.huong_dan_choi": _guide()
 		"encyclopedia.tien_te": _currency()
 		"controls.group.build": _tower()
 		"encyclopedia.quan_dich": _enemy()
@@ -129,31 +141,59 @@ func _blank_rows(count: int, width: int) -> Array:
 		rows.append(row)
 	return rows
 
-func _guide() -> void:
-	if entry == "encyclopedia.bang_phim":
-		var grid := _grid(self,3)
-		for header: String in ["encyclopedia.nhom","encyclopedia.phim","encyclopedia.hanh_dong"]:
-			_cell(grid,header,DARK,true)
-		for group: String in CONTROLS.GROUPS:
-			for action: Array in CONTROLS.GROUPS[group]:
-				var keys := PackedStringArray()
-				for key: String in action.slice(1):
-					keys.append(CONTROLS.binding(key))
-				_cell(grid,group,OCHRE)
-				_cell(grid," / ".join(keys),Color("#5c5040"),true)
-				_cell(grid,action[0],Color("#e8d1aa"))
+func tutorial_titles() -> Array:
+	return tutorial_pages if entry == "encyclopedia.bang_phim" else guide_pages.get(entry, [entry])
+
+func _tutorial() -> void:
+	var titles := tutorial_titles()
+	if titles.is_empty():
+		_label(self, entry, 48)
 		return
-	_hero("encyclopedia.minh_hoa","encyclopedia.giai_thich")
-	match entry:
-		"encyclopedia.vong_mot_dot": _fields(["hud.state.prep","hud.state.combat","hud.state.summary","hud.state.reward_pick"])
-		"encyclopedia.hai_che_do_chi_huy": _table(["hud.mode.frontline","hud.mode.commander"],[[EMPTY,EMPTY]])
-		"encyclopedia.boss_va_cuong_no": _fields(["encyclopedia.giap","encyclopedia.choang","encyclopedia.loi","encyclopedia.cuong_no"])
-		"encyclopedia.loai_sat_thuong": _table(["encyclopedia.loai_sat_thuong","encyclopedia.nguon_gay_ra"],_blank_rows(6,2))
-	_label(self,"encyclopedia.phim_lien_quan")
-	var keys := _grid(self,2)
-	_cell(keys,CONTROLS.binding("mode_switch"),DARK,true)
-	_label(keys,"controls.mode_switch")
-	_cell(self,tr("encyclopedia.meo")+"\n"+EMPTY,OCHRE)
+	_label(self, titles[view_index], 48)
+	var row := HBoxContainer.new()
+	row.name = "TutorialCarousel"
+	row.add_theme_constant_override("separation", 22)
+	add_child(row)
+	if titles.size() > 1:
+		_tutorial_button(row, "‹", posmod(view_index - 1, titles.size()), false)
+	var image := _cell(row, "encyclopedia.minh_hoa", OCHRE)
+	image.custom_minimum_size.y = 275
+	image.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if titles.size() > 1:
+		_tutorial_button(row, "›", (view_index + 1) % titles.size(), false)
+	var dots := HBoxContainer.new()
+	dots.name = "TutorialDots"
+	dots.alignment = BoxContainer.ALIGNMENT_CENTER
+	add_child(dots)
+	for i in titles.size():
+		_tutorial_button(dots, "●" if i == view_index else "○", i, true)
+	var description := DRAG_SCROLL.new()
+	description.name = "TutorialDescription"
+	description.size_flags_vertical = SIZE_EXPAND_FILL
+	description.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	description.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	add_child(description)
+	var sample := tr("encyclopedia.tutorial_sample") % tr(titles[view_index])
+	_cell(description, sample, Color("#ead4b0"))
+
+func _tutorial_button(parent: Control, glyph: String, destination: int, dot: bool) -> void:
+	var button := Button.new()
+	button.text = glyph
+	button.flat = true
+	button.set_meta("view", destination)
+	button.tooltip_text = tr(tutorial_titles()[destination])
+	button.accessibility_name = button.tooltip_text
+	button.custom_minimum_size.x = 40 if dot else 58
+	button.size_flags_vertical = SIZE_SHRINK_CENTER
+	button.add_theme_color_override("font_color", RED if dot and destination == view_index else INK)
+	button.add_theme_font_size_override("font_size", 27 if dot else 46)
+	button.toggle_mode = dot
+	button.button_pressed = dot and destination == view_index
+	parent.add_child(button)
+	button.pressed.connect(func():
+		button.set_pressed_no_signal(dot and destination == view_index)
+		view_requested.emit(destination)
+	)
 
 func _currency() -> void:
 	if entry == "menu.meta_shop":
@@ -181,12 +221,6 @@ func _tower() -> void:
 		rows[i][0] = ["1","12","24","36"][i]
 	_table(columns,rows)
 
-func _rewards() -> void:
-	_label(self,"encyclopedia.thuong")
-	var row := _grid(self,3)
-	for pair in [["●","summary.row.gold"],["◆","encyclopedia.uy_tin"],["✦","encyclopedia.xp"]]:
-		_cell(row,pair[0]+"  "+tr(pair[1])+"  "+EMPTY,OCHRE)
-
 func _enemy() -> void:
 	if entry == "encyclopedia.chua_gap":
 		var shade := _cell(self,"",Color("#b99a71"),true,52)
@@ -205,8 +239,7 @@ func _enemy() -> void:
 	_badge("●  "+tr("encyclopedia.dac_tinh")+"  "+EMPTY,DARK)
 	_hero("encyclopedia.minh_hoa","encyclopedia.lore")
 	_fields(["encyclopedia.mau","tower.stat.damage","encyclopedia.loai_sat_thuong","encyclopedia.toc_do","encyclopedia.tam_danh","encyclopedia.uu_tien_muc_tieu"])
-	_rewards()
-	_cell(self,tr("encyclopedia.cach_doi_pho")+"  "+EMPTY,OCHRE)
+	_cell(self,tr("encyclopedia.dac_diem")+"  "+EMPTY,OCHRE)
 
 func _boss() -> void:
 	_label(self,tr("encyclopedia.danh_hieu")+"  "+EMPTY,30,RED)
@@ -222,13 +255,13 @@ func _boss() -> void:
 			button.add_theme_color_override(state,PALE)
 		button.add_theme_color_override("font_outline_color",Color.BLACK)
 		button.toggle_mode = true
-		button.button_pressed = (i == int(attacks))
+		button.button_pressed = (i == view_index)
 		tabs.add_child(button)
 		button.pressed.connect(func():
-			button.set_pressed_no_signal(i == int(attacks))
-			boss_tab_requested.emit(i == 1)
+			button.set_pressed_no_signal(i == view_index)
+			view_requested.emit(i)
 		)
-	if attacks:
+	if view_index == 1:
 		_table(["encyclopedia.ten_don","encyclopedia.mo_ta","encyclopedia.mo_tu_lan"],_blank_rows(4 if entry == "enemy.bulwark" else 6,3))
 		_fields(["encyclopedia.pha_hai","encyclopedia.cuong_no"])
 		_cell(self,tr("encyclopedia.chien_thuat")+"  "+EMPTY,OCHRE)
@@ -239,14 +272,16 @@ func _boss() -> void:
 		_cell(self,tr(bar[0])+"  "+EMPTY,bar[1],true)
 	_badge("⊘  "+tr("encyclopedia.mien_nhiem_pha_giap"),DARK)
 	_table(["damage.pierce","damage.blast","damage.slash","damage.magic","damage.trap","damage.true"],[["encyclopedia.mien_nhiem",EMPTY,"encyclopedia.khang_mot_phan",EMPTY,EMPTY,EMPTY]])
-	_rewards()
 
-func show_boss_tab(second: bool) -> void:
-	attacks = second
+func show_view(index: int) -> void:
+	view_index = index
 	_render()
 	(get_parent() as ScrollContainer).scroll_vertical = 0
 	var tabs := find_children("*","Button",true,false)
-	(tabs[int(second)] as Button).grab_focus()
+	for button: Button in tabs:
+		if button.button_pressed:
+			button.grab_focus()
+			break
 
 func _skill() -> void:
 	var kind := "reward.slots.active"
