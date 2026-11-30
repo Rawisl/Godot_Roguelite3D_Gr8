@@ -35,8 +35,6 @@ func _fit_content() -> void:
 	scroll.size = Vector2(890, 627) * factor
 
 func _draw() -> void:
-	if page.is_empty():
-		return
 	# The sheet uses a fixed typesetting grid; the paper fits inside its anchors.
 	var factor := minf(size.x / 1000.0, size.y / 810.0)
 	var start := Vector2((size.x - 1000 * factor) * .5, 0)

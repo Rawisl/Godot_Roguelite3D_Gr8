@@ -29,6 +29,7 @@ var index_font := TYPE.duplicate() as FontVariation
 var expanded := ""
 var target := ""
 var target_group := ""
+var target_attacks := false
 var moving := false
 var leaving := false
 var groups := {}
@@ -87,7 +88,7 @@ func _button(caption: String, child: bool) -> Button:
 	return b
 
 func _pick_group(group: String) -> void:
-	if _navigation_blocked():
+	if leaving:
 		return
 	if INDEX[group].is_empty():
 		expanded = ""
@@ -97,8 +98,10 @@ func _pick_group(group: String) -> void:
 		_update_index()
 
 func _pick_leaf(group: String, item: String) -> void:
-	if _navigation_blocked():
+	if leaving:
 		return
+	if target != item or target_group != group:
+		target_attacks = false
 	target = item
 	target_group = group
 	_update_index()
@@ -117,46 +120,45 @@ func _update_index() -> void:
 			child.text = ("       ◆   " if target_group == group and target == item else "       ·    ") + tr(item)
 
 func _transition() -> void:
-	if sheet.page == target and sheet.group == target_group:
-		return
-	if sheet.visible:
-		await _change_content(sheet.set_page.bind(target_group, target))
+	if moving or _at_selected_page():
 		return
 	moving = true
-	sheet.set_page(target_group, target)
-	sheet.show()
-	await _slide(true)
-	for i in 2:
-		_sound(STRIKE)
-		await _pin(i, 1.0)
+	if not sheet.visible:
+		sheet.scroll.modulate.a = 0.0
+		sheet.show()
+		await _slide(true)
+		for i in 2:
+			_sound(STRIKE)
+			await _pin(i, 1.0)
+	while not leaving and not _at_selected_page():
+		if sheet.scroll.modulate.a > 0.0:
+			await _fade_content(0.0, 0.12)
+		if leaving:
+			break
+		if sheet.page != target or sheet.group != target_group:
+			sheet.set_page(target_group, target)
+		if sheet.content.attacks != target_attacks:
+			sheet.content.show_boss_tab(target_attacks)
+		await _fade_content(1.0, 0.18)
 	moving = false
 	transition_finished.emit()
 
-func _change_content(update: Callable) -> void:
-	moving = true
+func _at_selected_page() -> bool:
+	return sheet.page == target and sheet.group == target_group and sheet.content.attacks == target_attacks
+
+func _fade_content(opacity: float, duration: float) -> void:
 	var tween := create_tween().set_trans(Tween.TRANS_SINE)
-	tween.tween_property(sheet.scroll, "modulate:a", 0.0, 0.12)
-	tween.tween_callback(update)
-	tween.tween_property(sheet.scroll, "modulate:a", 1.0, 0.18)
+	tween.tween_property(sheet.scroll, "modulate:a", opacity, duration)
 	await tween.finished
-	moving = false
-	transition_finished.emit()
 
 func _pick_boss_tab(second: bool) -> void:
-	if not _navigation_blocked():
-		_change_content(sheet.content.show_boss_tab.bind(second))
-
-func _navigation_blocked() -> bool:
 	if leaving:
-		return true
-	if moving and not $PaceNotice.visible:
-		_show_pace_notice()
-	return moving
-
-func _show_pace_notice() -> void:
-	$PaceNotice.show()
-	await get_tree().create_timer(3.0, true, false, true).timeout
-	$PaceNotice.hide()
+		return
+	target_group = sheet.group
+	target = sheet.page
+	target_attacks = second
+	_update_index()
+	_transition()
 
 func _pin(index: int, value: float) -> void:
 	var tween := create_tween()
@@ -229,7 +231,6 @@ func go_back() -> void:
 	if leaving:
 		return
 	leaving = true
-	$PaceNotice.hide()
 	if moving:
 		await transition_finished
 	if sheet.visible:

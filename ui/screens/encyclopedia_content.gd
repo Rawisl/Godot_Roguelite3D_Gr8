@@ -226,8 +226,7 @@ func _boss() -> void:
 		tabs.add_child(button)
 		button.pressed.connect(func():
 			button.set_pressed_no_signal(i == int(attacks))
-			if i != int(attacks):
-				boss_tab_requested.emit(i == 1)
+			boss_tab_requested.emit(i == 1)
 		)
 	if attacks:
 		_table(["encyclopedia.ten_don","encyclopedia.mo_ta","encyclopedia.mo_tu_lan"],_blank_rows(4 if entry == "enemy.bulwark" else 6,3))

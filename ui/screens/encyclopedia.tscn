@@ -7,38 +7,6 @@
 [ext_resource type="Script" path="res://ui/screens/drag_scroll.gd" id="drag"]
 [ext_resource type="Script" path="res://ui/screens/encyclopedia_content.gd" id="content"]
 
-[sub_resource type="StyleBoxFlat" id="PaceFrame"]
-bg_color = Color(0.64, 0.16, 0.14, 1)
-border_color = Color(0.40, 0.09, 0.08, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-corner_radius_top_left = 12
-corner_radius_top_right = 12
-corner_radius_bottom_left = 12
-corner_radius_bottom_right = 12
-content_margin_left = 12.0
-content_margin_right = 12.0
-content_margin_top = 10.0
-content_margin_bottom = 10.0
-
-[sub_resource type="StyleBoxFlat" id="PaceStyle"]
-bg_color = Color(1, 0.917647, 0.835294, 1)
-border_color = Color(0.416, 0.376, 0.29, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_left = 8
-corner_radius_bottom_right = 8
-content_margin_left = 28.0
-content_margin_right = 28.0
-content_margin_top = 10.0
-content_margin_bottom = 10.0
-
 [node name="Encyclopedia" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -118,24 +86,3 @@ bus = &"SFX"
 
 [node name="PaperSound" type="AudioStreamPlayer" parent="."]
 bus = &"SFX"
-
-[node name="PaceNotice" type="PanelContainer" parent="."]
-visible = false
-z_index = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_top = 12.0
-grow_horizontal = 2
-mouse_filter = 2
-theme_override_styles/panel = SubResource("PaceFrame")
-
-[node name="Caption" type="Label" parent="PaceNotice"]
-mouse_filter = 2
-theme_override_styles/normal = SubResource("PaceStyle")
-theme_override_fonts/font = ExtResource("3")
-theme_override_font_sizes/font_size = 36
-theme_override_colors/font_color = Color(0.20, 0.12, 0.075, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 1
-horizontal_alignment = 1
-text = "encyclopedia.slow_down"
