@@ -1,5 +1,7 @@
 extends Control
 
+signal transition_finished
+
 const OAK := preload("res://ui/icons/wood/noticeboard_grain.png")
 const STONE := preload("res://contents/assets/environment/menu_room/textures/wall.png")
 const TYPE := preload("res://ui/theme/fonts/castle_serif_vi.tres")
@@ -28,6 +30,7 @@ var expanded := ""
 var target := ""
 var target_group := ""
 var moving := false
+var leaving := false
 var groups := {}
 var lists := {}
 
@@ -91,20 +94,13 @@ func _pick_group(group: String) -> void:
 		_pick_leaf(group, group)
 	else:
 		expanded = "" if expanded == group else group
-		target = ""
-		target_group = ""
 		_update_index()
-		_transition()
 
 func _pick_leaf(group: String, item: String) -> void:
 	if _navigation_blocked():
 		return
-	if target == item and target_group == group:
-		target = ""
-		target_group = ""
-	else:
-		target = item
-		target_group = group
+	target = item
+	target_group = group
 	_update_index()
 	_transition()
 
@@ -123,28 +119,36 @@ func _update_index() -> void:
 func _transition() -> void:
 	if sheet.page == target and sheet.group == target_group:
 		return
-	moving = true
 	if sheet.visible:
-		for i in [1, 0]:
-			_sound(PULL)
-			await _pin(i, 0.0)
-		await _slide(false)
-		sheet.hide()
-		sheet.set_page("", "")
-	if not target.is_empty():
-		sheet.set_page(target_group, target)
-		sheet.show()
-		await _slide(true)
-		for i in 2:
-			_sound(STRIKE)
-			await _pin(i, 1.0)
+		await _change_content(sheet.set_page.bind(target_group, target))
+		return
+	moving = true
+	sheet.set_page(target_group, target)
+	sheet.show()
+	await _slide(true)
+	for i in 2:
+		_sound(STRIKE)
+		await _pin(i, 1.0)
 	moving = false
+	transition_finished.emit()
+
+func _change_content(update: Callable) -> void:
+	moving = true
+	var tween := create_tween().set_trans(Tween.TRANS_SINE)
+	tween.tween_property(sheet.scroll, "modulate:a", 0.0, 0.12)
+	tween.tween_callback(update)
+	tween.tween_property(sheet.scroll, "modulate:a", 1.0, 0.18)
+	await tween.finished
+	moving = false
+	transition_finished.emit()
 
 func _pick_boss_tab(second: bool) -> void:
 	if not _navigation_blocked():
-		sheet.content.show_boss_tab(second)
+		_change_content(sheet.content.show_boss_tab.bind(second))
 
 func _navigation_blocked() -> bool:
+	if leaving:
+		return true
 	if moving and not $PaceNotice.visible:
 		_show_pace_notice()
 	return moving
@@ -222,6 +226,18 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		go_back()
 
 func go_back() -> void:
+	if leaving:
+		return
+	leaving = true
+	$PaceNotice.hide()
+	if moving:
+		await transition_finished
+	if sheet.visible:
+		for i in [1, 0]:
+			_sound(PULL)
+			await _pin(i, 0.0)
+		await _slide(false)
+		sheet.hide()
 	if GameState.current == GameState.AppState.MAIN_MENU:
 		get_tree().change_scene_to_file(GameState.SCENES[GameState.AppState.MAIN_MENU])
 	else:
