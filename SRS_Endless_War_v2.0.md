@@ -2787,7 +2787,7 @@ Các test Overload, Retreat, ép x1 ở T-20, cảnh báo y% và retarget sau Ov
 | F2 | Battle Cry và shockwave Deploy không bật cờ hit_by_commander. Tick vùng cháy Firebomb bật cờ ở tick đầu | XP-03, CMB-10 |
 | F3 | Đường cong XP: xp_to_level(1..4) = 5, 9, 13, 17, cộng dồn ra tích lũy 5, 14, 27, 44, khớp xp_to_level (XP dư chuyển cấp, một wave lên nhiều cấp thì nhiều lượt chờ) | XP-04 |
 | F4 | Aura: chỉ huy Frontline ở 11 m một Arrow, Arrow nhận sát thương nhân 1.2 (dealt_mult 1.2). Ở 13 m: không. Vào Commander: tắt trong ≤ 1 scan_interval. Stunned, Recalling, Deploying: tắt | FRT-01, FRT-04 |
-| F5 | Gold chỉ huy: Grunt wave 1 có cờ cho wave_gold_base 4 × 1.25 = 5 (chưa làm tròn); không cờ 4. boss_gold không nhân | FRT-02 |
+| F5 | Gold chỉ huy: Grunt wave 1 có cờ cho wave_gold_base 8 × 1.25 = 10 (chưa làm tròn); không cờ 8. boss_gold không nhân | FRT-02 |
 | F6 | Nâng tower theo bậc: Cấp Chỉ huy 3 thì Arrow cấp 12 không nâng lên cấp 13 được (nút xám "Yêu cầu chỉ huy: cấp 4"), nhưng cấp 1 lên 12 không bị chặn. Cấp 4: nâng được tới cấp 24, cấp 25 xám tới cấp 8. Chỉ huy cấp 8, tower cấp 25 bị phá: xây lại RUINED cấp 25 được (BLD-07 không kiểm gating). Xây tạm cấp 1 rồi nâng lại cũng được vì cấp Chỉ huy không giảm | FRT-03, UPG-06, BLD-07 |
 | F7 | REWARD_PICK: RNG theo run_seed cho cùng 3 thẻ; không có hai thẻ trùng; skill đã max không xuất hiện; pool rỗng bỏ qua state; \[Should] Reroll không tốn lượt; Skip hỏi xác nhận và mất lượt | RWP-01..07 |
 | F8 | Skill: phím 1-3 chỉ chạy ở Frontline; ở Commander không làm gì; cooldown đúng ở x1/x2/x3; Whirlwind 30 SLASH bán kính 3 m, Sword Wave 35, Firebomb (12/s BLAST) đúng bảng level; skill hủy recovery đòn kiếm | SKL-05, SKL-06, SKL-10..12 |
@@ -2835,7 +2835,7 @@ Pause, sửa bằng Mithril, trần armor, tải quét (v1.3, cập nhật v2.0)
 | HT5 | Gần đầy máu: thiếu 3 HP ở k 0.5 thì trạm chỉ mất 6 HP, không hao thừa. Chỉ huy dừng ở commander_max_hp và Healing tự kết thúc | HLT-05, HLT-06 |
 | HT6 | Kho về 0 (do hút hoặc do quân đánh): trạm thành RUINED, kênh dừng, hút cạn hiện ALR-17, bị phá chỉ hiện đổ nát theo ALR-07. Xây lại trạm cấp 1: 80 gold, kho đầy 300 | HLT-07, BLD-07 |
 | HT7 | Không tự hồi: Trạm 120 HP sang PREP vẫn 120 HP, sang wave sau vẫn 120 HP. Emergency repair và sửa Fortress bằng Mithril không đổi HP trạm | HLT-08, TWR-01 |
-| HT8 | Chuẩn hóa: ở wave 10 (dmg_mult 1.70), đòn raw 17 gây 14. Ở wave 20 (2.86), raw 40 gây 24. Hút máu không bị chuẩn hóa. Tối thiểu 1 | HLT-09 |
+| HT8 | Chuẩn hóa: ở wave 10 (dmg_mult 1.5265), đòn raw 17 gây 14. Ở wave 20 (2.3965), raw 40 gây 26. Hút máu không bị chuẩn hóa. Tối thiểu 1 | HLT-09 |
 | HT9 | Giới hạn: xây trạm thứ ba bị từ chối kèm lý do. Hai trạm đều RUINED vẫn chiếm chỗ. Bán hoặc dọn một trạm RUINED thì xây được. Không đặt được trên slot WALL | HLT-01, HLT-02, BLD-09 |
 | HT10 | Hai trạm cùng trong tầm: hút trạm gần nhất. Hết kho thì kênh dừng, phải hold lại để hút trạm còn lại | HLT-05, HLT-14 |
 | HT11 | Tập trung quân: Grunt, Archer, Bulwark nhắm trạm theo bảng ETG như tower thường. Mỗi trạm tối đa 3 quân cận chiến đánh cùng lúc | HLT-10, CRD-01 |

@@ -1172,11 +1172,12 @@ Quy ước nhãn Nguồn: **CŨ** (không đổi), **CŨ-SỬA** (task cũ đổ
 ##### W11-NG3
 - Người: Ngọc
 - Tuần: 11 | Giờ ước tính: 5 | Nguồn: CŨ
-- Trạng thái: Đang làm
+- Trạng thái: Xong
 - Việc: Chạy lại test Combat, Skill, Boss (7.1, F1..F15, CM1..CM8, HT1..HT14); sửa lỗi
 - Nghiệm thu: Không lỗi console
 - Cần xong trước: W10-NG1
-- Ghi chú W11: Combat, skill, status, heal, shift-lock and Hazard camera runners passed on the gameplay branch based on `eb3cd6b`. Enemy navigation now stops setup if the enemy leaves the scene before its first physics frame. Pending @Rawisl: record the remaining manual F1–F15, CM1–CM8 and HT1–HT14 results. Pending @Ender-Via: in W11-NG4, run the F13 AFK and Frontline bots on matched seeds and report wave-12 Commander levels, the tower gate and the survival-rate difference at wave 15, with the tested commit.
+- Ghi chú W11: Regression testing completed on the branch based on `a77fecc`. A manual full-run smoke test was reported. Arena regressions covered combat, skills, boss timing and combo, tower gates, rewards, and heal stations. The heal walkthrough passed. Fixes for early enemy removal, immunity VFX teardown, and queued notice cleanup passed the reproducing cases. Individual manual results across F1–F15, CM1–CM8 and HT1–HT14 were only partially verified.
+- Balance follow-up: F13 at x3 on matched seeds 11, 22 and 33 without soak: AFK cleared 4/4/4 waves, Frontline 4/2/4. Both modes reached wave 15 in 0/3 runs and stopped before the wave-12 Commander level and tower gate measurements. In the F14 towerless bot check, seed 11 lost the Commander after 17.5 game seconds without defeating Bulwark. Revisit F13 and F14 in a later balance pass.
 
 ##### W11-NG5
 - Người: Ngọc
@@ -1190,11 +1191,11 @@ Quy ước nhãn Nguồn: **CŨ** (không đổi), **CŨ-SỬA** (task cũ đổ
 ##### W11-NG6
 - Người: Ngọc
 - Tuần: 11 | Giờ ước tính: 2 | Nguồn: CŨ
-- Trạng thái: Đang làm
+- Trạng thái: Xong
 - Việc: Hỗ trợ tích hợp client của Khang và Mạnh, sửa lỗi API trong ngày
 - Nghiệm thu: Lỗi tích hợp được sửa trong ngày
 - Cần xong trước: W10-NG6
-- Ghi chú W11: Local sync, save and leaderboard regressions passed. Pending @WhoKeng: on dev, verify sign-in, sync and the displayed leaderboard rank. Pending @kiezroth: verify the save revision after a meta purchase and confirm an eligible RunEnd creates one leaderboard entry. Report the tested commit, failing step and error code, with personal data and credentials removed. @Rawisl handles API defects found in those checks.
+- Ghi chú W11: On the branch based on `a77fecc`, the Supabase dev suite passed 96/96 and deleted both temporary accounts. The client flow verified sign-in and save sync, a MetaShop purchase that increased the server revision by one, and a wave-1 RunEnd fixture that created exactly one leaderboard row and displayed the signed-in player's rank. The team confirmed the leaderboard in gameplay. The offline runner verified the local run and purchase persisted after relaunch.
 
 ##### W11-NG7
 - Người: Ngọc

@@ -31,6 +31,8 @@ func _ready() -> void:
 
 ## Towers already blocked before this node was ready.
 func _sync_existing() -> void:
+	if not is_inside_tree():
+		return
 	for node in get_tree().get_nodes_in_group(&"tower"):
 		var tower := node as Tower
 		if tower != null and tower.is_immune_blocked:
@@ -38,6 +40,8 @@ func _sync_existing() -> void:
 
 
 func _on_tower_immunity_changed(slot_id: StringName, is_immune: bool) -> void:
+	if not is_inside_tree():
+		return
 	var tower := _find_tower(slot_id)
 	if tower != null:
 		_set_shown(tower, is_immune)
