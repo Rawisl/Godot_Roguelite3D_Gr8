@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://d27c3cl4r77ms"]
 
-[ext_resource type="Texture2D" path="res://art/icons/aura_alter_icon.png" id="1_dtcli"]
-[ext_resource type="Texture2D" path="res://art/icons/tower_immune_icon.png" id="2_jx8jm"]
-[ext_resource type="Texture2D" path="res://art/icons/traits/trait_undying.png" id="3_kjcme"]
+[ext_resource type="Texture2D" uid="uid://bds5rwi0cndn7" path="res://art/icons/aura_alter_icon.png" id="1_dtcli"]
+[ext_resource type="Texture2D" uid="uid://bqkeic50g41bt" path="res://art/icons/tower_immune_icon.png" id="2_jx8jm"]
+[ext_resource type="Texture2D" uid="uid://dqqkk6nxt7c4c" path="res://art/icons/traits/trait_undying.png" id="3_kjcme"]
 
 [node name="WebWarmupSprites" type="Node3D" unique_id=424686013]
 
