@@ -28,14 +28,13 @@ var expanded := ""
 var target := ""
 var target_group := ""
 var moving := false
-var removing_sheet := false
 var groups := {}
 var lists := {}
 
 func _ready() -> void:
 	index_font.variation_embolden = 0.8
 	$Back.pressed.connect(go_back)
-	sheet.content.boss_tab_changed.connect(_notify_during_removal)
+	sheet.content.boss_tab_requested.connect(_pick_boss_tab)
 	for group: String in INDEX:
 		var parent := _button(group, false)
 		entries.add_child(parent)
@@ -85,11 +84,12 @@ func _button(caption: String, child: bool) -> Button:
 	return b
 
 func _pick_group(group: String) -> void:
+	if _navigation_blocked():
+		return
 	if INDEX[group].is_empty():
 		expanded = ""
 		_pick_leaf(group, group)
 	else:
-		_notify_during_removal()
 		expanded = "" if expanded == group else group
 		target = ""
 		target_group = ""
@@ -97,8 +97,8 @@ func _pick_group(group: String) -> void:
 		_transition()
 
 func _pick_leaf(group: String, item: String) -> void:
-	if group != target_group or item != target:
-		_notify_during_removal()
+	if _navigation_blocked():
+		return
 	if target == item and target_group == group:
 		target = ""
 		target_group = ""
@@ -121,31 +121,35 @@ func _update_index() -> void:
 			child.text = ("       ◆   " if target_group == group and target == item else "       ·    ") + tr(item)
 
 func _transition() -> void:
-	if moving:
+	if sheet.page == target and sheet.group == target_group:
 		return
 	moving = true
-	while sheet.page != target or sheet.group != target_group:
-		if sheet.visible:
-			removing_sheet = true
-			for i in [1, 0]:
-				_sound(PULL)
-				await _pin(i, 0.0)
-			await _slide(false)
-			sheet.hide()
-			removing_sheet = false
-			sheet.set_page("", "")
-		if not target.is_empty():
-			sheet.set_page(target_group, target)
-			sheet.show()
-			await _slide(true)
-			for i in 2:
-				_sound(STRIKE)
-				await _pin(i, 1.0)
+	if sheet.visible:
+		for i in [1, 0]:
+			_sound(PULL)
+			await _pin(i, 0.0)
+		await _slide(false)
+		sheet.hide()
+		sheet.set_page("", "")
+	if not target.is_empty():
+		sheet.set_page(target_group, target)
+		sheet.show()
+		await _slide(true)
+		for i in 2:
+			_sound(STRIKE)
+			await _pin(i, 1.0)
 	moving = false
 
-func _notify_during_removal() -> void:
-	if not removing_sheet or $PaceNotice.visible:
-		return
+func _pick_boss_tab(second: bool) -> void:
+	if not _navigation_blocked():
+		sheet.content.show_boss_tab(second)
+
+func _navigation_blocked() -> bool:
+	if moving and not $PaceNotice.visible:
+		_show_pace_notice()
+	return moving
+
+func _show_pace_notice() -> void:
 	$PaceNotice.show()
 	await get_tree().create_timer(3.0, true, false, true).timeout
 	$PaceNotice.hide()

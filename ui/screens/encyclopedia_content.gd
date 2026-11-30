@@ -1,6 +1,6 @@
 extends VBoxContainer
 ## Typeset the pinned sheet with live controls so text wraps and tables can scroll.
-signal boss_tab_changed
+signal boss_tab_requested(second: bool)
 
 const FACE := preload("res://ui/theme/fonts/castle_serif_vi.tres")
 const CONTROLS := preload("res://ui/screens/control_list.gd")
@@ -224,7 +224,11 @@ func _boss() -> void:
 		button.toggle_mode = true
 		button.button_pressed = (i == int(attacks))
 		tabs.add_child(button)
-		button.pressed.connect(_boss_tab.bind(i == 1))
+		button.pressed.connect(func():
+			button.set_pressed_no_signal(i == int(attacks))
+			if i != int(attacks):
+				boss_tab_requested.emit(i == 1)
+		)
 	if attacks:
 		_table(["encyclopedia.ten_don","encyclopedia.mo_ta","encyclopedia.mo_tu_lan"],_blank_rows(4 if entry == "enemy.bulwark" else 6,3))
 		_fields(["encyclopedia.pha_hai","encyclopedia.cuong_no"])
@@ -238,9 +242,7 @@ func _boss() -> void:
 	_table(["damage.pierce","damage.blast","damage.slash","damage.magic","damage.trap","damage.true"],[["encyclopedia.mien_nhiem",EMPTY,"encyclopedia.khang_mot_phan",EMPTY,EMPTY,EMPTY]])
 	_rewards()
 
-func _boss_tab(second: bool) -> void:
-	if second != attacks:
-		boss_tab_changed.emit()
+func show_boss_tab(second: bool) -> void:
 	attacks = second
 	_render()
 	(get_parent() as ScrollContainer).scroll_vertical = 0
