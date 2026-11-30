@@ -46,7 +46,7 @@ func _ready() -> void:
 			var button := Button.new()
 			var keys := PackedStringArray()
 			for action: String in entry.slice(1):
-				keys.append(_binding(action))
+				keys.append(binding(action))
 			button.text = " / ".join(keys)
 			button.custom_minimum_size.x = 260
 			button.tooltip_text = tr(&"controls.rebind_wip")
@@ -60,7 +60,7 @@ func _ready() -> void:
 	for button in buttons:
 		button.custom_minimum_size.x = widest
 
-func _binding(action: String) -> String:
+static func binding(action: String) -> String:
 	if action == "F5":
 		return action
 	for event in InputMap.action_get_events(action):
