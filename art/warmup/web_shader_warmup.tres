@@ -4,5 +4,6 @@
 
 [resource]
 script = ExtResource("1_list")
+scenes = PackedStringArray("res://art/warmup/web_warmup_sprites.tscn")
 scene_folders = PackedStringArray("res://entities", "res://art/vfx", "res://systems")
-shader_folders = PackedStringArray("res://art", "res://systems", "res://levels", "res://entities")
+shader_folders = PackedStringArray("res://art", "res://systems", "res://levels", "res://entities", "res://ui/world")

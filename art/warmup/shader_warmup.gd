@@ -6,6 +6,7 @@ extends Node3D
 ## Added to the run's own world behind the white screen, so the arena's lights, shadows and
 ## environment pick the same shader versions the run will use. Each mesh is drawn twice: once lit
 ## only by the sun and once inside an omni light, since effects add omni lights during a run.
+## Sprites and labels are drawn the same way, and canvas shaders on a small rect under the fade.
 
 signal finished
 
@@ -14,6 +15,13 @@ const FRAMES := 2
 ## Distance in front of the camera and size of each drawn mesh, in metres.
 const DISTANCE := 4.0
 const MESH_SIZE := 0.5
+## Distance between the plain group and the one inside the omni light. The light reaches
+## OMNI_RANGE from its group, so the plain group stays out of it and keeps the shader version
+## most of the run uses, the one without omni lights.
+const GROUP_GAP := 3.0
+const OMNI_RANGE := 1.0
+## Below the screen fade, so the canvas shaders draw without showing.
+const CANVAS_LAYER := -100
 
 var list: ShaderWarmupList
 
@@ -23,16 +31,23 @@ func _ready() -> void:
 	if camera != null:
 		global_transform = camera.global_transform.translated_local(Vector3(0, 0, -DISTANCE))
 	var found := collect(list)
-	var plain := _add_group(Vector3(-0.6, 0, 0))
-	var lit := _add_group(Vector3(0.6, 0, 0))
+	var plain := _add_group(Vector3(-GROUP_GAP * 0.5, 0, 0))
+	var lit := _add_group(Vector3(GROUP_GAP * 0.5, 0, 0))
 	var omni := OmniLight3D.new()
-	omni.omni_range = 1.0
+	omni.omni_range = OMNI_RANGE
 	lit.add_child(omni)
 	for group in [plain, lit]:
 		for entry: Array in found["meshes"]:
 			_add_mesh(group, entry[0], entry[1], entry[2])
 		for material: Material in found["materials"]:
 			_add_mesh(group, QuadMesh.new(), [material], null)
+			if _reads_instance_color(material):
+				# GPU particles draw these instanced, which is another shader version.
+				_add_mesh(group, QuadMesh.new(), [material], [true, true])
+	for node: Node3D in found["sprites"]:
+		_add_sprite(lit, node.duplicate())
+		_add_sprite(plain, node)
+	_add_canvas(found["canvas"])
 	for i in FRAMES:
 		if DisplayServer.get_name() == "headless":
 			await get_tree().process_frame
@@ -44,9 +59,11 @@ func _ready() -> void:
 
 ## Everything the list points at: "meshes" holds [Mesh, Array[Material], instancing] where
 ## instancing is null for a plain mesh or [use_colors, use_custom_data] for multimesh and CPU
-## particle meshes; "materials" holds the loose materials.
+## particle meshes; "materials" holds the loose spatial materials, "canvas" the canvas item ones
+## and "sprites" copies of the scenes' Sprite3D and Label3D nodes, which build their material
+## inside the engine. The caller frees the sprites it does not add to the tree.
 static func collect(warm_list: ShaderWarmupList) -> Dictionary:
-	var found := {"meshes": [], "materials": []}
+	var found := {"meshes": [], "materials": [], "canvas": [], "sprites": []}
 	if warm_list == null:
 		return found
 	var seen := {}
@@ -62,14 +79,22 @@ static func collect(warm_list: ShaderWarmupList) -> Dictionary:
 		root.free()
 	for folder in warm_list.shader_folders:
 		for path: String in _files_in(folder, ["gdshader", "tres", "material"]):
-			var material := _material_from(load(path))
+			var resource := load(path)
+			var material := _material_from(resource, Shader.MODE_SPATIAL)
+			var key := "materials"
+			if material == null:
+				material = _material_from(resource, Shader.MODE_CANVAS_ITEM)
+				key = "canvas"
 			if material != null and not seen.has(material):
 				seen[material] = true
-				found["materials"].append(material)
+				found[key].append(material)
 	return found
 
 
 static func _collect_node(node: Node, found: Dictionary, seen: Dictionary) -> void:
+	if node is SpriteBase3D or node is Label3D:
+		# Without scripts, so the copy does nothing but draw.
+		found["sprites"].append(node.duplicate(0))
 	var mesh: Mesh = null
 	var instancing: Variant = null
 	if node is MeshInstance3D:
@@ -104,18 +129,29 @@ static func _materials_of(geometry: GeometryInstance3D, mesh: Mesh) -> Array:
 	return materials
 
 
-## A drawable material from a shader or material file; null for anything else, including shaders
-## that are not spatial (particles and canvas shaders draw another way).
-static func _material_from(resource: Resource) -> Material:
+## A material that colours from the vertex or instance colour, which particle materials do.
+static func _reads_instance_color(material: Material) -> bool:
+	if material is BaseMaterial3D:
+		var base := material as BaseMaterial3D
+		return base.vertex_color_use_as_albedo or base.billboard_mode == BaseMaterial3D.BILLBOARD_PARTICLES
+	if material is ShaderMaterial:
+		var code := (material as ShaderMaterial).shader.code
+		return code.contains("COLOR") or code.contains("INSTANCE_CUSTOM")
+	return false
+
+
+## A drawable material of the given shader mode (spatial or canvas item) from a shader or material
+## file; null for anything else, including particle shaders, which draw another way.
+static func _material_from(resource: Resource, mode: Shader.Mode) -> Material:
 	if resource is Shader:
-		if (resource as Shader).get_mode() != Shader.MODE_SPATIAL:
+		if (resource as Shader).get_mode() != mode:
 			return null
 		var material := ShaderMaterial.new()
 		material.shader = resource
 		return material
 	if resource is ShaderMaterial and (resource as ShaderMaterial).shader != null:
-		return resource if (resource as ShaderMaterial).shader.get_mode() == Shader.MODE_SPATIAL else null
-	if resource is BaseMaterial3D:
+		return resource if (resource as ShaderMaterial).shader.get_mode() == mode else null
+	if resource is BaseMaterial3D and mode == Shader.MODE_SPATIAL:
 		return resource
 	return null
 
@@ -157,6 +193,12 @@ func _add_mesh(group: Node3D, mesh: Mesh, materials: Array, instancing: Variant)
 		multimesh.use_custom_data = instancing[1]
 		multimesh.mesh = mesh
 		multimesh.instance_count = 1
+		# Written out so the one instance has real data and bounds to draw with.
+		multimesh.set_instance_transform(0, Transform3D.IDENTITY)
+		if multimesh.use_colors:
+			multimesh.set_instance_color(0, Color.WHITE)
+		if multimesh.use_custom_data:
+			multimesh.set_instance_custom_data(0, Color(0.5, 0.5, 0.5, 0.5))
 		var multi := MultiMeshInstance3D.new()
 		multi.multimesh = multimesh
 		# Materials of a multimesh come from the mesh; an override stands in for the first one.
@@ -168,3 +210,24 @@ func _add_mesh(group: Node3D, mesh: Mesh, materials: Array, instancing: Variant)
 	instance.scale = Vector3.ONE * (MESH_SIZE / longest)
 	instance.position = -box.get_center() * instance.scale
 	group.add_child(instance)
+
+
+## A sprite or label at the middle of its group, shown even if its scene hides it at first.
+func _add_sprite(group: Node3D, node: Node3D) -> void:
+	node.transform = Transform3D.IDENTITY
+	node.visible = true
+	group.add_child(node)
+
+
+## One small rect per canvas item material, on a layer under the screen fade.
+func _add_canvas(materials: Array) -> void:
+	if materials.is_empty():
+		return
+	var layer := CanvasLayer.new()
+	layer.layer = CANVAS_LAYER
+	add_child(layer)
+	for material: Material in materials:
+		var rect := ColorRect.new()
+		rect.size = Vector2(8, 8)
+		rect.material = material
+		layer.add_child(rect)
