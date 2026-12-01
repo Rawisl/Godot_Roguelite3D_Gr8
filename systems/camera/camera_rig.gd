@@ -28,6 +28,7 @@ extends Node3D
 ## Overview frame.
 
 const MOVE_ACTIONS: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right"]
+const NO_BODIES: Array[RID] = []
 const CONTEXT_FRONTLINE := &"FRONTLINE"
 const CONTEXT_COMMANDER := &"COMMANDER"
 const CONTEXT_PREP := &"PREP"
@@ -752,12 +753,11 @@ func _follow_chase(real_delta: float) -> void:
 ## the Hazard Trial the room's walls) and the reduced motion setting.
 func _sync_orbit(commander: Node3D, focus: Vector3) -> void:
 	var body := commander as CollisionObject3D
-	var excluded: Array[RID] = []
-	if body != null:
-		excluded.append(body.get_rid())
+	_orbit.exclude_body(body)
 	if _hazard and is_instance_valid(_room):
-		excluded.append_array(_room.get_camera_ignored_bodies())
-	_orbit.exclude = excluded
+		_orbit.exclude_extra(_room.get_camera_ignored_bodies())
+	else:
+		_orbit.exclude_extra(NO_BODIES)
 	_orbit.reduced_motion = reduced_motion
 	_orbit.actual_focus = focus
 
