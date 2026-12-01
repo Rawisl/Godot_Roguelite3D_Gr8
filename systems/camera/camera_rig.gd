@@ -737,13 +737,15 @@ func _follow_chase(real_delta: float) -> void:
 	_fade.update(commander, _orbit.get_pivot_gap(), real_delta, reduced_motion)
 
 
-## Gives the orbit what only the rig knows: the commander's body, which the wall check ignores, and
-## the reduced motion setting.
+## Gives the orbit what only the rig knows: the bodies the wall check ignores (the commander, and in
+## the Hazard Trial the room's walls) and the reduced motion setting.
 func _sync_orbit(commander: Node3D, focus: Vector3) -> void:
 	var body := commander as CollisionObject3D
 	var excluded: Array[RID] = []
 	if body != null:
 		excluded.append(body.get_rid())
+	if _hazard and is_instance_valid(_room):
+		excluded.append_array(_room.get_camera_ignored_bodies())
 	_orbit.exclude = excluded
 	_orbit.reduced_motion = reduced_motion
 	_orbit.actual_focus = focus
