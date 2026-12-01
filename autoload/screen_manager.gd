@@ -41,6 +41,11 @@ func _ready() -> void:
 	EventBus.run_recovered.connect(_on_run_recovered)
 	_watch_startup_load_failure()
 
+func _exit_tree() -> void:
+	for notice in _pending_notices:
+		notice.free()
+	_pending_notices.clear()
+
 func _input(event: InputEvent) -> void:
 	# Lock all input while fading
 	if _is_fading:
