@@ -4,3 +4,5 @@
 
 [resource]
 script = ExtResource("1_phv7d")
+pitch_max_deg = 0.0
+distance_up = 6.0
