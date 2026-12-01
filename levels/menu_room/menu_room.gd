@@ -31,6 +31,12 @@ const HEAD_TOP := 0.6
 const EYE_UP := 0.28
 const EYE_FORWARD := 0.24
 const EYE_SIDE := 0.17
+## The menu vignette's clear middle and dark edge, as set on Vignette/Shade, and how far they
+## grow for the shop view (past 1.25, the farthest screen corner).
+const VIGNETTE_INNER := 0.35
+const VIGNETTE_OUTER := 0.95
+const VIGNETTE_INNER_WIDE := 1.3
+const VIGNETTE_OUTER_WIDE := 1.9
 
 @export_group("Walk")
 ## Playback speed of the jump off the barrel. Above 1 is quicker.
@@ -53,6 +59,8 @@ const EYE_SIDE := 0.17
 @export var look_ahead := 1.8
 @export var look_height := 1.5
 @export var follow_smoothing := 3.0
+## How long the camera takes to glide from the menu view to Markers/ShopCamera.
+@export var shop_travel_time := 0.9
 @export_group("Sword")
 @export var grab_time := 0.2
 ## How long the grip takes to come down from the bar to the paw's carrying spot.
@@ -156,6 +164,9 @@ var _coin_in_hand := false
 var _barrels: Array[Vector3] = []
 var _scratch_weight := 0.0
 var _scratched := false
+## Where the camera stood before it glided to the shop, to glide back.
+var _menu_view := Transform3D()
+var _menu_fov := 75.0
 
 @onready var _room: Node3D = $Room
 @onready var _fox: Node3D = $Fox
@@ -220,6 +231,43 @@ func _process(delta: float) -> void:
 		return
 	var t := (1.0 - exp(-follow_smoothing * delta)) * _track_weight
 	_camera.global_transform = _camera.global_transform.interpolate_with(_follow_transform(), t)
+
+
+## Glides the camera to Markers/ShopCamera (place and preview it in the editor), position, angle
+## and field of view together. Returns once the camera has arrived.
+func go_to_shop() -> void:
+	var target: Camera3D = %ShopCamera
+	_menu_view = _camera.global_transform
+	_menu_fov = _camera.fov
+	var glide := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	glide.tween_method(_shop_glide_step.bind(_camera.global_transform, target.global_transform),
+			0.0, 1.0, shop_travel_time)
+	glide.tween_property(_camera, "fov", target.fov, shop_travel_time)
+	# The board is read at full light: the clear middle of the vignette widens past the screen
+	# edges over the same glide, so the dark corners slide away instead of switching off.
+	glide.tween_method(_widen_vignette, 0.0, 1.0, shop_travel_time)
+	await glide.finished
+
+
+## Glides the camera back to where it stood before go_to_shop().
+func return_from_shop() -> void:
+	var glide := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	glide.tween_method(_shop_glide_step.bind(_camera.global_transform, _menu_view),
+			0.0, 1.0, shop_travel_time)
+	glide.tween_property(_camera, "fov", _menu_fov, shop_travel_time)
+	glide.tween_method(_widen_vignette, 1.0, 0.0, shop_travel_time)
+	await glide.finished
+
+
+## 0 is the menu's vignette, 1 has its clear middle grown past every screen corner.
+func _widen_vignette(weight: float) -> void:
+	var shade := (%Shade as ColorRect).material as ShaderMaterial
+	shade.set_shader_parameter(&"inner", lerpf(VIGNETTE_INNER, VIGNETTE_INNER_WIDE, weight))
+	shade.set_shader_parameter(&"outer", lerpf(VIGNETTE_OUTER, VIGNETTE_OUTER_WIDE, weight))
+
+
+func _shop_glide_step(weight: float, from: Transform3D, to: Transform3D) -> void:
+	_camera.global_transform = from.interpolate_with(to, weight)
 
 
 func leave(door_ready := Callable()) -> void:

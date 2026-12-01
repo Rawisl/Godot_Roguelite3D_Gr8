@@ -3,11 +3,22 @@ extends MarginContainer
 ## read from the save; buying is left to the shop service, which checks the balance, raises the
 ## level and saves in one step. One purchase at a time: every Buy button waits for the answer.
 
+## Sent instead of leaving for the main menu when the shop sits on the board in the menu room.
+signal closed
+
 const PROFILE := &"profile"
 const META := &"meta"
 
 ## The items the shop shows, in order. Items not built yet stay out of this list.
 @export var items: Array[ShopItem] = []
+
+## Set before the shop enters the tree: it then sits on the board behind the bar in the menu
+## room, with no street, no frame and no table of its own, and Back closes it in place.
+var in_room := false
+## Margins that fit the shop onto the board, in viewport pixels: left, top, right, bottom.
+@export var room_margins := Vector4(560, 250, 160, 150)
+## Back button in the room: from the left and bottom screen edges, as on the settings screen.
+@export var room_back_margin := Vector2(112, 68)
 
 var _focus_tween: Tween
 var _table_tween: Tween
@@ -46,7 +57,31 @@ func _ready() -> void:
 	EventBus.meta_item_purchased.connect(_on_item_purchased)
 	SaveManager.save_loaded.connect(refresh)
 	refresh()
+	if in_room:
+		_set_up_room()
 	_back.grab_focus()
+
+## No street to click: the crates come straight onto the board.
+func _set_up_room() -> void:
+	%Street.hide()
+	%Background.self_modulate.a = 0.0
+	%Stall.hide()
+	%Panel.draw_table = false
+	%CloseStall.hide()
+	# Back sits where the settings screen keeps it: bottom left of the screen, not on the board.
+	_back.reparent(%Background)
+	_back.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	var back_size := _back.custom_minimum_size
+	_back.offset_left = room_back_margin.x
+	_back.offset_right = room_back_margin.x + back_size.x
+	_back.offset_bottom = -room_back_margin.y
+	_back.offset_top = -room_back_margin.y - back_size.y
+	var margin: MarginContainer = %Margin
+	margin.add_theme_constant_override(&"margin_left", int(room_margins.x))
+	margin.add_theme_constant_override(&"margin_top", int(room_margins.y))
+	margin.add_theme_constant_override(&"margin_right", int(room_margins.z))
+	margin.add_theme_constant_override(&"margin_bottom", int(room_margins.w))
+	_toggle_stall()
 
 func _center_signs() -> void:
 	if not %Header.visible:
@@ -122,6 +157,9 @@ func _finish_collapse() -> void:
 func go_back() -> void:
 	if _popup.visible:
 		_dismiss_result()
+		return
+	if in_room:
+		closed.emit()
 		return
 	if %Panel.visible:
 		_toggle_stall()

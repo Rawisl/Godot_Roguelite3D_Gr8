@@ -27,12 +27,20 @@ const PLANK_COUNT := 7
 
 var _uv := PackedVector2Array([Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.DOWN])
 
+## Off when the crates stand on a board in the menu room, which is their surface already.
+var draw_table := true:
+	set(value):
+		draw_table = value
+		queue_redraw()
+
 var collapse := 0.0:
 	set(value):
 		collapse = value
 		queue_redraw()
 
 func _draw() -> void:
+	if not draw_table:
+		return
 	# Move the timber independently so the crates briefly hang as their support gives way.
 	var pivot := size * Vector2(0.48, 0.98)
 	var surface := Transform2D(deg_to_rad(6.0 * collapse), Vector2(1, 1.0 - 0.92 * collapse), 0, Vector2.ZERO)
