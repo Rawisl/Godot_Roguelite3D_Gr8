@@ -6,11 +6,15 @@ const ROOM_SCRIPT := preload("res://levels/menu_room/menu_room.gd")
 const TEXT_BUTTON := preload("res://levels/menu_room/menu_room_text_button.gd")
 const UPDATE_LOG_SCENE := preload("res://ui/screens/update_log.tscn")
 const DRAWER_SLIDE_TIME := 0.2
+const SKIP_GRACE_MS := 300
 const SHOP_SCENE := preload("res://ui/screens/meta_shop.tscn")
 
 var _rows: Array[TEXT_BUTTON] = []
 var _drawer_open := false
 var _drawer_tween: Tween
+## True from the Play press until the run takes over: any press then skips the cinematic.
+var _starting_run := false
+var _run_started_ms := 0
 ## True while the menu hands over to the run or the shop, so a second press does nothing.
 var _leaving_menu := false
 ## The shop while it sits on the board behind the bar, null otherwise.
@@ -40,6 +44,7 @@ var _update_entries: Array[UpdateLogEntry] = []
 @onready var _meta_panel: PanelContainer = %MetaPanel
 @onready var _drawer_toggle: Button = %DrawerToggle
 @onready var _update_log: Button = %UpdateLog
+@onready var _skip_hint: Label = %SkipHint
 
 func _ready() -> void:
 	GameState.warm_run_scene()
@@ -98,6 +103,21 @@ func _space_menu_rows() -> void:
 			row.set_row_offset(below - above)
 			above += row.extra_half_height
 
+## Any key, mouse button or pad button skips the walk to the door. The press that started the run
+## (and its key repeat) is ignored for a moment so it cannot skip its own cinematic.
+func _unhandled_input(event: InputEvent) -> void:
+	if not _starting_run or not event.is_pressed() or event.is_echo():
+		return
+	if not (event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton):
+		return
+	if Time.get_ticks_msec() - _run_started_ms < SKIP_GRACE_MS:
+		return
+	# skip() emits left_room, which resumes _start_run at once and can take the menu out of the
+	# tree, so the viewport is taken and the press consumed first.
+	var viewport := get_viewport()
+	viewport.set_input_as_handled()
+	_room.skip()
+
 func _start_run() -> void:
 	if _leaving_menu or GameState.current != GameState.AppState.MAIN_MENU or ScreenManager.is_fading():
 		return
@@ -113,10 +133,15 @@ func _start_run() -> void:
 	var fade := create_tween()
 	fade.tween_property(_layout, ^"modulate:a", 0.0, 0.22)
 	fade.tween_callback(_layout.hide)
+	_starting_run = true
+	_run_started_ms = Time.get_ticks_msec()
+	_skip_hint.text = tr(&"menu.skip_hint")
+	_skip_hint.show()
 	# The spinner can start as the fox looks back, before the screen turns white.
 	_room.glanced_back.connect(ScreenManager.show_loading_if.bind(GameState.run_load_status), CONNECT_ONE_SHOT)
 	_room.leave()
 	await _room.left_room
+	_skip_hint.hide()
 	# The cutscene always plays to white; a run still loading is waited for here, with the spinner.
 	await ScreenManager.wait_for_load(GameState.run_load_status)
 	var scene := GameState.take_warmed_run()
