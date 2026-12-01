@@ -99,11 +99,45 @@ func _station(index := 0) -> HealStation:
 
 func _run() -> void:
 	_test_hold_gate()
+	_test_pointer_hold()
 	_test_conditions()
 	_test_cancels()
 	await _test_formula()
 	_test_edge_cases()
 	_test_stations()
+
+# Holding the mouse on the heal prompt counts as holding E: same hold time, same cancels.
+func _test_pointer_hold() -> void:
+	_setup()
+	_channel.set_pointer_held(true)
+	_tick(0.9)
+	_check("pointer: hold in progress at 0.9 s", _channel.phase == HealChannel.HOLD)
+	_check("pointer: no HP healed while holding", _commander.health.hp == 50 and _station().hp == 300.0)
+	_tick(0.2)
+	_check("pointer: healing after 1.0 s of hold", _channel.phase == HealChannel.HEALING)
+	_channel.set_pointer_held(false)
+
+	_setup()
+	_channel.set_pointer_held(true)
+	_tick(0.6)
+	_channel.set_pointer_held(false)
+	_tick(TICK * 2)
+	_check("pointer: releasing early resets the hold", _channel.phase == HealChannel.IDLE and _channel.hold_time == 0.0)
+
+	_setup()
+	_channel.set_pointer_held(true)
+	_tick(0.5)
+	_channel.cancel()
+	_tick(TICK * 2)
+	_check("pointer: a cancel while held is not restarted by the same hold", _channel.phase == HealChannel.IDLE)
+	_tick(1.2)
+	_check("pointer: still idle until the mouse is released and pressed again", _channel.phase == HealChannel.IDLE)
+	_channel.set_pointer_held(false)
+	_tick(TICK * 2)
+	_channel.set_pointer_held(true)
+	_tick(1.1)
+	_check("pointer: pressing again starts a new hold", _channel.phase == HealChannel.HEALING)
+	_channel.set_pointer_held(false)
 
 func _test_hold_gate() -> void:
 	_setup()
