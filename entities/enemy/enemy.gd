@@ -287,7 +287,12 @@ func _init_spawn_zone_bounds() -> void:
 func _setup_navigation() -> void:
 	if not is_inside_tree():
 		return
-	await get_tree().physics_frame
+	var next_frame := get_tree().physics_frame
+	if not next_frame.is_connected(_resolve_initial_target):
+		next_frame.connect(_resolve_initial_target, CONNECT_ONE_SHOT)
+
+
+func _resolve_initial_target() -> void:
 	if is_inside_tree() and not has_target_position and current_target == null:
 		_find_default_target()
  
