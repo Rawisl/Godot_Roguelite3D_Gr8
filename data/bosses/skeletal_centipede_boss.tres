@@ -2,12 +2,49 @@
 
 [ext_resource type="Script" uid="uid://8yi5wrdm30pf" path="res://common/centipede_boss_data.gd" id="1_data"]
 [ext_resource type="PackedScene" uid="uid://bxedv3q87qlyv" path="res://art/vfx/centipede_core.tscn" id="2_core"]
+[ext_resource type="Script" uid="uid://dxo37ml7i4uxu" path="res://common/hurt_part.gd" id="3_hurt"]
+[ext_resource type="Script" uid="uid://i1uah26dt8yd" path="res://common/hit_shape.gd" id="4_hit"]
+
+[sub_resource type="Resource" id="HitShape_scythe_l"]
+script = ExtResource("4_hit")
+kind = 2
+size = Vector3(0.22, 1.1, 0)
+center = Vector3(0, 0.4, 0)
+bone = &"Scythe.L"
+
+[sub_resource type="Resource" id="HitShape_scythe_r"]
+script = ExtResource("4_hit")
+kind = 2
+size = Vector3(0.22, 1.1, 0)
+center = Vector3(0, 0.4, 0)
+bone = &"Scythe.R"
+
+[sub_resource type="Resource" id="HurtPart_0"]
+script = ExtResource("3_hurt")
+size = Vector3(0.9, 1.06, 0.7)
+center = Vector3(0, 0.53, 0.6)
+bone = &"Torso_Upper"
+
+[sub_resource type="Resource" id="HurtPart_1"]
+script = ExtResource("3_hurt")
+size = Vector3(0.8, 0.48, 0.9)
+center = Vector3(0, 0.24, -0.1)
+bone = &"Body_03"
+
+[sub_resource type="Resource" id="HurtPart_2"]
+script = ExtResource("3_hurt")
+size = Vector3(0.5, 0.4, 0.45)
+center = Vector3(0, 0.2, -0.72)
+bone = &"Tail_01"
 
 [resource]
 script = ExtResource("1_data")
 fx_core_scene = ExtResource("2_core")
 combo_hit_windows = PackedVector2Array(0.25, 0.4, 0.65, 0.8, 1.1667, 1.2667, 1.4333, 1.5333, 2.1112, 2.2, 2.3778, 2.4667, 2.6548, 2.749, 2.9058, 3, 3.5667, 3.6667, 3.8333, 3.9333, 4.4833, 4.6667)
 combo_move_windows = PackedVector2Array(0.8167, 1.0167, 1.55, 1.95, 3.0167, 3.4167)
+hurt_parts = Array[ExtResource("3_hurt")]([SubResource("HurtPart_0"), SubResource("HurtPart_1"), SubResource("HurtPart_2")])
+scythe_hitbox_l = SubResource("HitShape_scythe_l")
+scythe_hitbox_r = SubResource("HitShape_scythe_r")
 armor_hp = 1000
 core_hp = 800
 resist_table_phase1 = {

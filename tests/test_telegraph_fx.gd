@@ -41,6 +41,7 @@ func _ready() -> void:
 	await test_ring_fades_and_frees()
 	await test_rings_cleared_after_boss()
 	test_draws_on_top()
+	test_shaders_have_no_instance_uniform()
 	await test_shake_capped_and_settles()
 	await test_shake_settings()
 	await test_shake_pause()
@@ -70,11 +71,27 @@ func test_ring_placed() -> void:
 	var ring := _ring(0)
 	assert_true(ring != null and ring.global_position.distance_to(Vector3(2, _fx.ring_lift, -1)) < 0.001,
 		"the ring sits on the given point, just above the floor")
-	assert_true(ring != null and is_equal_approx(ring.get_instance_shader_parameter(&"radius"), STOMP_RADIUS),
+	assert_true(ring != null and is_equal_approx(ShaderParams.get_param(ring, &"radius"), STOMP_RADIUS),
 		"the ring uses the given radius")
 	var plane := ring.mesh as PlaneMesh if ring != null else null
 	assert_true(plane != null and plane.size.x >= 2.0 * STOMP_RADIUS, "the plane is wide enough for the radius")
 	await _clear()
+
+
+func test_shaders_have_no_instance_uniform() -> void:
+	var paths := [
+		"res://art/shaders/aura_ring.gdshader", "res://art/shaders/boss_poison_pool.gdshader",
+		"res://art/shaders/energy_orb.gdshader", "res://art/shaders/energy_orb_glow.gdshader",
+		"res://art/shaders/heal_beam.gdshader", "res://art/shaders/heal_progress.gdshader",
+		"res://art/shaders/heal_water.gdshader", "res://art/shaders/skill_fire_zone.gdshader",
+		"res://art/shaders/skill_sword_wave.gdshader", "res://art/shaders/skill_whirlwind.gdshader",
+		"res://art/shaders/telegraph_ring.gdshader", "res://art/shaders/vfx_star_sparkle.gdshader",
+		"res://systems/build/slot_ring.gdshader",
+	]
+	for path: String in paths:
+		var text := FileAccess.get_file_as_string(path)
+		assert_true(not text.is_empty() and not text.contains("instance uniform"),
+			"%s has no instance uniform (Web build)" % path.get_file())
 
 
 func test_melee_shapes_placed() -> void:
@@ -85,13 +102,16 @@ func test_melee_shapes_placed() -> void:
 	assert_true(_fx.get_active_count() == 2, "melee_telegraph_started adds one shape per swing")
 	var slash := _ring(0)
 	var stab := _ring(1)
-	assert_true(slash != null and slash.get_instance_shader_parameter(&"shape") == TelegraphFxManager.SHAPE_SECTOR
-		and is_equal_approx(slash.get_instance_shader_parameter(&"half_arc"), deg_to_rad(60.0))
-		and is_equal_approx(slash.get_instance_shader_parameter(&"radius"), 3.2),
+	assert_true(slash != null and ShaderParams.get_param(slash, &"shape") == TelegraphFxManager.SHAPE_SECTOR
+		and is_equal_approx(ShaderParams.get_param(slash, &"half_arc"), deg_to_rad(60.0))
+		and is_equal_approx(ShaderParams.get_param(slash, &"radius"), 3.2),
 		"a slash draws a 120 degree sector as long as its reach")
-	assert_true(stab != null and stab.get_instance_shader_parameter(&"shape") == TelegraphFxManager.SHAPE_BOX
-		and is_equal_approx(stab.get_instance_shader_parameter(&"box_width"), 1.2),
+	assert_true(stab != null and ShaderParams.get_param(stab, &"shape") == TelegraphFxManager.SHAPE_BOX
+		and is_equal_approx(ShaderParams.get_param(stab, &"box_width"), 1.2),
 		"a stab draws a box as wide as its hitbox")
+	assert_true(slash != null and stab != null and slash.material_override != stab.material_override
+		and ShaderParams.get_param(slash, &"shape") != ShaderParams.get_param(stab, &"shape"),
+		"two live telegraphs hold different values at once on their own material copies")
 	# Local +Z of the shape points along the swing.
 	assert_true(slash != null and slash.global_basis.z.is_equal_approx(Vector3.RIGHT),
 		"the sector points the way the boss swings")
@@ -235,12 +255,12 @@ func _ring(index: int) -> MeshInstance3D:
 
 func _progress(index: int) -> float:
 	var ring := _ring(index)
-	return ring.get_instance_shader_parameter(&"progress") if ring != null else -1.0
+	return ShaderParams.get_param(ring, &"progress") if ring != null else -1.0
 
 
 func _fade(index: int) -> float:
 	var ring := _ring(index)
-	return ring.get_instance_shader_parameter(&"fade") if ring != null else -1.0
+	return ShaderParams.get_param(ring, &"fade") if ring != null else -1.0
 
 
 func _clear() -> void:

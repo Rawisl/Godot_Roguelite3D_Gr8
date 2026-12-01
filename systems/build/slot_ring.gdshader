@@ -26,10 +26,10 @@ uniform float pulse_speed = 2.5;
 uniform float pulse_amount = 0.3;
 
 // Set per slot from slot.gd.
-instance uniform float ruined = 0.0;
-instance uniform float hovered = 0.0;
-instance uniform float selected = 0.0;
-instance uniform float locked = 0.0;
+uniform float ruined = 0.0;
+uniform float hovered = 0.0;
+uniform float selected = 0.0;
+uniform float locked = 0.0;
 
 varying vec2 local_xz;
 

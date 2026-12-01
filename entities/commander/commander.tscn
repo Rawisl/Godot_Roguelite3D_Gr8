@@ -14,10 +14,6 @@ height = 1.8
 radius = 0.4
 height = 1.8
 
-[sub_resource type="CylinderShape3D" id="CylinderShape3D_6uqi0"]
-height = 1.5
-radius = 2.6
-
 [node name="Commander" type="CharacterBody3D" unique_id=1106804585 node_paths=PackedStringArray("_anim_player") groups=["commander"]]
 collision_layer = 2
 collision_mask = 13
@@ -31,8 +27,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("CapsuleShape3D_xepy2")
 
 [node name="HurtBox" type="Area3D" parent="." unique_id=1683221690]
-collision_layer = 0
-collision_mask = 32
+collision_layer = 128
+collision_mask = 0
+monitoring = false
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="HurtBox" unique_id=1710944290]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
@@ -49,12 +46,3 @@ unique_name_in_owner = true
 
 [node name="CommanderModel" parent="AimPivot/Model" unique_id=52484259 instance=ExtResource("4_2akwn")]
 
-[node name="SwordArea" type="Area3D" parent="AimPivot/Model" unique_id=52479625]
-unique_name_in_owner = true
-collision_layer = 0
-collision_mask = 4
-monitorable = false
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="AimPivot/Model/SwordArea" unique_id=1923382067]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-shape = SubResource("CylinderShape3D_6uqi0")

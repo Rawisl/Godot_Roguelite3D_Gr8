@@ -69,6 +69,14 @@ func _run_checks(knight: Node3D) -> void:
 	var trails := _commander.find_child("FoxSlashTrails", true, false)
 	var ribbons: Array[Node] = trails.find_children("*", "GeometryInstance3D", true, false) if trails != null else []
 	_check("model has the 3 slash trails", ribbons.size() == 3)
+	_check("slash trail shader declares no instance uniforms (Web build)",
+		not FileAccess.get_file_as_string("res://art/shaders/fox_slash_trail.gdshader").contains("instance uniform"))
+	var lives: Array = []
+	for ribbon in ribbons:
+		lives.append(float(ShaderParams.get_param(ribbon as GeometryInstance3D, &"life")))
+	_check("trails keep their own life on separate materials %s" % [lives],
+		ribbons.size() == 3 and is_equal_approx(float(lives[0]), 4.0) and is_equal_approx(float(lives[2]), 5.0)
+		and (ribbons[0] as GeometryInstance3D).material_override != (ribbons[2] as GeometryInstance3D).material_override)
 	EventBus.settings_changed.emit(&"reduce_flash", true)
 	_check("reduced flashing hides every trail", _trail_opacities(ribbons) == [0.0, 0.0, 0.0])
 	EventBus.settings_changed.emit(&"reduce_flash", false)
@@ -121,7 +129,7 @@ func _process(_delta: float) -> void:
 func _trail_opacities(ribbons: Array[Node]) -> Array:
 	var out := []
 	for r in ribbons:
-		out.append(float((r as GeometryInstance3D).get_instance_shader_parameter(&"opacity")))
+		out.append(float(ShaderParams.get_param(r as GeometryInstance3D, &"opacity")))
 	return out
 
 

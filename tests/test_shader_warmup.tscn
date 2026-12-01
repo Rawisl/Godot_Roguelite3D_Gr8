@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://eh454r662ktn"]
+
+[ext_resource type="Script" uid="uid://bu2dnjnofx2hg" path="res://tests/test_shader_warmup.gd" id="1_runner"]
+
+[node name="TestShaderWarmup" type="Node" unique_id=1494399439]
+script = ExtResource("1_runner")

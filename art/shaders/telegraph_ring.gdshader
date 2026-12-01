@@ -11,8 +11,8 @@ uniform vec4 outline_color : source_color = vec4(0.25, 0.0, 0.0, 1.0);
 // Light so the countdown stands out from the red.
 uniform vec4 arc_color : source_color = vec4(1.0, 0.92, 0.88, 0.95);
 // Sizes are in metres. The plane must be at least 2 x (radius + outline_width) wide.
-// Set per telegraph by TelegraphFxManager, so the shared material is never written to.
-instance uniform float radius = 3.0;
+// Set per telegraph by TelegraphFxManager on the mesh's own material copy.
+uniform float radius = 3.0;
 uniform float border_width = 0.22;
 uniform float outline_width = 0.07;
 uniform float edge_softness = 0.03;
@@ -31,13 +31,13 @@ uniform float arc_gap = 0.08;
 // 0 ring around the mesh origin. 1 sector of half angle half_arc (radians) along local +Z from the
 // origin, radius = reach. 2 box along local +Z from the origin, radius = length, box_width wide.
 // The sector and the box fill outward from the origin and have no countdown arc.
-instance uniform int shape = 0;
-instance uniform float half_arc = 3.1415927;
-instance uniform float box_width = 1.0;
+uniform int shape = 0;
+uniform float half_arc = 3.1415927;
+uniform float box_width = 1.0;
 // 0 at the start of the wind-up, 1 at the hit.
-instance uniform float progress = 0.0;
+uniform float progress = 0.0;
 // 0 hidden, 1 shown. Fades out right after the hit.
-instance uniform float fade = 1.0;
+uniform float fade = 1.0;
 
 varying vec2 local_xz;
 

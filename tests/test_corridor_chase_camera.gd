@@ -87,6 +87,14 @@ func _ready() -> void:
 	await test_final_check_accept_restarts_release_delay()
 	await test_commander_fade_with_real_settings()
 	test_commander_materials_use_dither()
+	test_dither_fade_private_copy()
+	test_dither_fade_restores_original()
+	test_dither_fade_ignores_other_materials()
+	test_dither_alpha_is_plain_uniform()
+	test_occlusion_shadow_proxy_uses_original_material()
+	test_combat_defaults_to_third_person()
+	test_boss_wave_defaults_to_third_person()
+	test_prep_stays_top_down()
 	_clear_rig()
 	commander_mock.free()
 	await test_commander_aims_along_camera()
@@ -111,6 +119,8 @@ func _new_rig() -> void:
 	add_child(bounds)
 	rig = CameraRig.new()
 	rig.bounds = bounds
+	# The older cases start every wave on the top-down view and turn the chase on themselves.
+	rig.combat_starts_third_person = false
 	corridor_camera = Camera3D.new()
 	corridor_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	rig.add_child(corridor_camera)
@@ -282,13 +292,15 @@ func test_summary_frees_cursor() -> void:
 	_step(0.1)
 	var held := rig.is_cursor_captured()
 	EventBus.state_changed.emit(&"SUMMARY")
-	_step(0.1)
 	_check(held and not rig.is_cursor_captured() and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE
 			and not (rig.get_node("Crosshair") as CanvasLayer).visible and rig.is_third_person(),
 			"summary_frees_cursor: the panel can be clicked, the view stays")
 	EventBus.state_changed.emit(&"COMBAT")
 	_step(0.1)
 	_check(rig.is_cursor_captured(), "summary_frees_cursor: the next wave captures again")
+	EventBus.state_changed.emit(&"REWARD_PICK")
+	_check(not rig.is_cursor_captured() and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE,
+			"reward_pick_frees_cursor: immediately releases even before the tree pauses")
 
 
 func test_run_end_frees_cursor() -> void:
@@ -716,7 +728,7 @@ func test_hazard_room_uses_wall_settings() -> void:
 
 
 func _mesh_alpha() -> float:
-	return float(commander_mesh.get_instance_shader_parameter(&"dither_alpha"))
+	return DitherFade.get_alpha(commander_mesh)
 
 
 ## Fade thresholds that read the full orbit distance as clear and a wall in the middle of the way
@@ -801,7 +813,7 @@ func test_commander_fade_follows_model_changes() -> void:
 	_step(0.3)
 	var swapped := _dither_mesh(mount)
 	_step(0.016)
-	_check(is_equal_approx(float(swapped.get_instance_shader_parameter(&"dither_alpha")), 0.0),
+	_check(is_equal_approx(DitherFade.get_alpha(swapped), 0.0),
 			"commander_fade_model_change: a mesh added deep under the commander gets the current fade")
 	mount.free()
 	_step(0.3)
@@ -843,8 +855,8 @@ func test_commander_fade_covers_weapon_material() -> void:
 			"commander_fade_weapon: a mesh without the dither material fades out through transparency")
 	_check(not weapon.visible and not other.visible,
 			"commander_fade_weapon: a mesh without the dither material is hidden once the model is faded")
-	_check(weapon.get_instance_shader_parameter(&"dither_alpha") == null
-			and other.get_instance_shader_parameter(&"dither_alpha") == null,
+	_check(weapon.material_override is StandardMaterial3D and other.material_override == other_shader
+			and DitherFade.get_alpha(weapon) == 1.0 and DitherFade.get_alpha(other) == 1.0,
 			"commander_fade_weapon: only dither meshes get the dither parameter")
 	wall.free()
 	await get_tree().physics_frame
@@ -1232,7 +1244,7 @@ func test_unframed_flag_survives_a_target_switch() -> void:
 	fade.update(commander_mock, 5.0, 0.016, false)
 	fade.unframed = true
 	fade.update(other, 5.0, 0.016, true)
-	var hidden_at_once := is_zero_approx(float(mesh.get_instance_shader_parameter(&"dither_alpha")))
+	var hidden_at_once := is_zero_approx(DitherFade.get_alpha(mesh))
 	fade.restore()
 	_check(hidden_at_once and not fade.unframed,
 			"unframed_switch: a new target is hidden on the first update, and restore clears the flag")
@@ -1380,3 +1392,132 @@ func test_commander_aims_along_camera() -> void:
 			"commander_aims_along_camera: top-down frees the aim")
 	camera.free()
 	commander.free()
+
+
+func _dither_material() -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = load("res://art/shaders/toon_dither.gdshader") as Shader
+	return material
+
+
+func test_dither_fade_private_copy() -> void:
+	var shared := _dither_material()
+	var faded := MeshInstance3D.new()
+	faded.mesh = BoxMesh.new()
+	faded.material_override = shared
+	var other := MeshInstance3D.new()
+	other.mesh = BoxMesh.new()
+	other.material_override = shared
+	add_child(faded)
+	add_child(other)
+	DitherFade.set_alpha(faded, 0.4)
+	_check(faded.material_override != shared and other.material_override == shared
+			and is_equal_approx(DitherFade.get_alpha(faded), 0.4)
+			and is_equal_approx(DitherFade.get_alpha(other), 1.0)
+			and shared.get_shader_parameter(&"dither_alpha") == null,
+			"dither_fade_private_copy: the faded mesh gets its own material, the other keeps the shared one")
+	faded.free()
+	other.free()
+
+
+func test_dither_fade_restores_original() -> void:
+	var shared := _dither_material()
+	var by_override := MeshInstance3D.new()
+	by_override.mesh = BoxMesh.new()
+	by_override.material_override = shared
+	var by_surface := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.material = shared
+	by_surface.mesh = mesh
+	add_child(by_override)
+	add_child(by_surface)
+	DitherFade.set_alpha(by_override, 0.5)
+	DitherFade.set_alpha(by_surface, 0.5)
+	var surface_copy := by_surface.get_surface_override_material(0)
+	DitherFade.set_alpha(by_override, 1.0)
+	DitherFade.set_alpha(by_surface, 1.0)
+	_check(surface_copy != null and surface_copy != shared
+			and by_override.material_override == shared
+			and by_surface.get_surface_override_material(0) == null
+			and by_surface.get_active_material(0) == shared
+			and not by_override.has_meta(DitherFade.ORIGINALS_META)
+			and not by_surface.has_meta(DitherFade.ORIGINALS_META),
+			"dither_fade_restores_original: full opacity puts the exact original materials back")
+	by_override.free()
+	by_surface.free()
+
+
+func test_dither_fade_ignores_other_materials() -> void:
+	var mesh := _plain_mesh(self, StandardMaterial3D.new())
+	var material := mesh.material_override
+	DitherFade.set_alpha(mesh, 0.2)
+	_check(mesh.material_override == material and DitherFade.get_alpha(mesh) == 1.0,
+			"dither_fade_ignores_other_materials: a mesh without the dither material is left alone")
+	mesh.free()
+
+
+func test_dither_alpha_is_plain_uniform() -> void:
+	var source := FileAccess.get_file_as_string("res://art/shaders/toon_dither.gdshader")
+	var regex := RegEx.create_from_string("(?m)^\\s*instance\\s+uniform[^;]*dither_alpha")
+	_check(source.contains("uniform float dither_alpha") and regex.search(source) == null,
+			"dither_alpha_is_plain_uniform: the dither shader has no instance uniform (Web build)")
+
+
+func test_occlusion_shadow_proxy_uses_original_material() -> void:
+	var shared := _dither_material()
+	var tower := MeshInstance3D.new()
+	tower.mesh = BoxMesh.new()
+	tower.material_override = shared
+	add_child(tower)
+	var manager := OcclusionManager.new()
+	add_child(manager)
+	manager.set_process(false)
+	manager._occluding[tower] = true
+	manager._update_fades(0.016)
+	var proxy: MeshInstance3D = manager._shadow_proxies[tower][0]
+	_check(tower.material_override != shared and proxy.material_override == shared
+			and DitherFade.get_alpha(tower) < 1.0,
+			"occlusion_shadow_proxy_original_material: the shadow copy keeps the undithered material")
+	manager._occluding.clear()
+	manager._update_fades(10.0)
+	_check(tower.material_override == shared and manager._shadow_proxies.is_empty(),
+			"occlusion_shadow_proxy_original_material: leaving the fade restores the shared material")
+	manager.free()
+	tower.free()
+
+
+func _default_rig() -> void:
+	_new_rig()
+	rig.combat_starts_third_person = true
+
+
+func test_combat_defaults_to_third_person() -> void:
+	_default_rig()
+	EventBus.state_changed.emit(&"COMBAT")
+	var first := rig.is_third_person()
+	rig.toggle_view()
+	var switched := not rig.is_third_person_chosen()
+	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"COMBAT")
+	_check(first and switched and rig.is_third_person_chosen() and rig.is_third_person(),
+			"combat_defaults_to_third_person: every wave starts third-person, even after F5 to top-down")
+
+
+func test_boss_wave_defaults_to_third_person() -> void:
+	_default_rig()
+	EventBus.state_changed.emit(&"COMBAT")
+	rig.toggle_view()
+	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"BOSS_INTRO")
+	var intro_top_down := rig.get_frame() == &"BOSS_INTRO" and not rig.is_third_person()
+	EventBus.state_changed.emit(&"BOSS_COMBAT")
+	_check(intro_top_down and rig.is_third_person(),
+			"boss_wave_defaults_to_third_person: the intro still plays top-down, then third-person")
+
+
+func test_prep_stays_top_down() -> void:
+	_default_rig()
+	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"PREP")
+	_check(not rig.is_third_person() and corridor_camera.current,
+			"prep_stays_top_down: building is still seen from above")

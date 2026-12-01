@@ -11,7 +11,7 @@ uniform float band_speed = 1.2;
 // How much darker the gaps between bands are than the full colour.
 uniform float band_strength = 0.25;
 uniform float end_fade = 0.12;
-instance uniform float fade = 1.0;
+uniform float fade = 1.0;
 
 void fragment() {
 	// UV.y runs along the beam: 0 at the station, 1 at the commander.
