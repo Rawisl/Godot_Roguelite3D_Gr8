@@ -1,4 +1,4 @@
-# HUD cáo: vòng logo và hai thanh máu (bản chốt 30/11)
+# HUD chính trong run (bản chốt 30/11)
 
 ## Tóm tắt
 Tài liệu thiết kế cho đợt làm lại toàn bộ HUD, chưa đưa vào Godot.
@@ -15,11 +15,11 @@ Tài liệu thiết kế cho đợt làm lại toàn bộ HUD, chưa đưa vào 
 - Màn thắng thu gọn. Màn giới thiệu boss tách sang tài liệu riêng `design_boss_intro.md`.
 - Mỗi mục có ghi file game hiện tại sẽ bị ảnh hưởng và các lưu ý khi đưa vào code.
 
-Mockup: `mockup_preview/hud_fox_bars_mockup.html`.
+Mockup: `mockup_preview/main_hud_in_run_mockup.html`.
 
 ## Bố cục
-- Avatar cáo cùng hai thanh HP ở góc trên trái; các ô skill và ô đổi vũ khí (hình thoi ghép) ở góc dưới trái.
-- Vòng tròn chứa logo cáo (avatar Commander, bán kính 88, vòng XP 103), viền vàng, nền đen phủ khe giữa avatar và vòng XP để che đầu các thanh HP.
+- Avatar Commander cùng hai thanh HP ở góc trên trái; các ô skill và ô đổi vũ khí (hình thoi ghép) ở góc dưới trái.
+- Vòng tròn chứa logo (avatar Commander, mockup tạm vẽ hình cáo; bán kính 88, vòng XP 103), viền vàng, nền đen phủ khe giữa avatar và vòng XP để che đầu các thanh HP.
 - Vòng XP bao ngoài avatar, đầy theo chiều kim đồng hồ từ đỉnh; lên cấp thì vòng sáng neon (màu `--lvup-neon`) khoảng 1 giây, dòng "LV UP" kèm mũi tên lên hiện trên avatar rồi bay lên mờ dần, sau đó vòng đếm lại. Lên cấp chỉ báo bằng hiệu ứng này, bỏ toast tier 3 "lên cấp" ở góc dưới phải (hiện phát từ `ui/hud/parts/xp_bar.gd`; chốt 30/11).
 - Hai thanh HP gắn ngang bên phải vòng, đầu trái lùi dưới vòng, hai thanh sát nhau không khe:
   - Trên: HP Commander, đỏ `#b3261e`, dài 420, cao 47 (đơn vị viewBox).
@@ -33,7 +33,7 @@ Mockup: `mockup_preview/hud_fox_bars_mockup.html`.
 ## Hành vi
 - Số máu (`84/120`) ẩn mặc định, chỉ hiện khi rê chuột lên đúng thanh đó.
 - Thay đổi máu: thanh nhảy ngay tới giá trị mới; phần chênh lệch phủ lớp trắng trong suốt (`--trail`), đứng 0,35 s rồi trượt theo khoảng 60%/s. Bị đánh liên tiếp thì lớp trắng chờ đòn cuối.
-- Dưới 25%: chỉ viền của thanh đó sáng đỏ phập phồng. Không rung, không đổi viền vòng cáo.
+- Dưới 25%: chỉ viền của thanh đó sáng đỏ phập phồng. Không rung, không đổi viền vòng avatar.
 
 ## Skill chủ động
 - Ba ô hình thoi xếp nửa trên hình thoi ở góc dưới trái: phím 1 bên trái, phím 2 ở đỉnh, phím 3 bên phải. Hai ô cạnh nhau dùng chung một cạnh, không khe.
@@ -132,7 +132,7 @@ Lưu ý: hai thông báo trạm hồi đang được phát từ `ui/hud/parts/he
 - Thanh giữ E khi hồi máu ở trạm: không đặt trên HUD. Một task khác (người khác làm) sẽ thêm billboard tương tác hiện khi chỉ huy đến gần trạm, thanh giữ E nằm ở đó.
 - Hai thông báo "Trạm hồi cạn" và "Trạm hồi phục sắp cạn": bỏ toast, để billboard của trạm tự hiện trạng thái cạn.
 - Thông tin miễn nhiễm của boss (sau khi bỏ toast kiểm tra miễn nhiễm, và dòng miễn nhiễm ở thẻ giới thiệu theo `design_boss_intro.md`): hiện ngay dưới thanh máu boss, dạng icon loại sát thương bị miễn nhiễm.
-- Logo cáo: dùng icon brand của game, chờ TV5 (@kimvux) vẽ; mockup giữ hình tạm tới khi có.
+- Logo avatar: dùng icon brand của game, chờ TV5 (@kimvux) vẽ; mockup giữ hình tạm tới khi có.
 
 ## Còn mở
 - Chưa đưa vào Godot.

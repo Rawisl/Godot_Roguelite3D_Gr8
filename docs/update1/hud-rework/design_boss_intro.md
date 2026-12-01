@@ -1,7 +1,7 @@
 # Màn giới thiệu boss: dải chém chéo (bản chốt 30/11)
 
 ## Tóm tắt
-Tài liệu thiết kế cho màn giới thiệu boss (state BOSS_INTRO), tách riêng khỏi tài liệu làm lại HUD (`design_hud_fox_bars.md`); chưa đưa vào Godot.
+Tài liệu thiết kế cho màn giới thiệu boss (state BOSS_INTRO), tách riêng khỏi tài liệu làm lại HUD (`design_main_hud_in_run.md`); chưa đưa vào Godot.
 
 ## Nội dung chính
 - Thay thẻ nhỏ hiện tại (tên boss + dòng miễn nhiễm) bằng một dải chéo kiểu truyện tranh ngang giữa màn hình.
