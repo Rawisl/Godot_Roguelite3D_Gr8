@@ -20,11 +20,11 @@ uniform vec4 core_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 uniform vec4 band_color : source_color = vec4(0.72, 0.72, 0.72, 1.0);
 uniform vec4 ink_color : source_color = vec4(0.02, 0.02, 0.02, 1.0);
 
-// Per-instance, driven over time by the attack (AnimationPlayer for now).
-instance uniform float progress : hint_range(0.0, 1.0) = 1.0;
-instance uniform float crack : hint_range(0.0, 1.0) = 0.0;
-instance uniform float shatter : hint_range(0.0, 1.0) = 0.0;
-instance uniform float opacity : hint_range(0.0, 1.0) = 1.0;
+// Per-mesh material copy, driven over time by the attack (AnimationPlayer for now).
+uniform float progress : hint_range(0.0, 1.0) = 1.0;
+uniform float crack : hint_range(0.0, 1.0) = 0.0;
+uniform float shatter : hint_range(0.0, 1.0) = 0.0;
+uniform float opacity : hint_range(0.0, 1.0) = 1.0;
 
 // Distance between the ribbon's two edges in the mesh, in metres.
 uniform float mesh_width = 0.54;

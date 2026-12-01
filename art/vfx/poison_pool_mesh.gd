@@ -6,7 +6,8 @@ extends MeshInstance3D
 ## plane with its (cut away) tip at the node origin and opens along +Z: the part nearer than
 ## cut_fraction * length is left out and the far end is an arc at length from the tip.
 ## Place the node on the floor right under the mouth. The shader (boss_poison_pool.gdshader)
-## breaks the fan up into puddles; drive its "spread" and "opacity" instance uniforms.
+## breaks the fan up into puddles; drive its "spread" and "opacity"
+## shader parameters through ShaderParams.
 ##
 ## UV.x is 0 on the cut edge and 1 on the far arc; UV.y runs 0..1 across the fan.
 ##

@@ -3,7 +3,7 @@ shader_type spatial;
 // of the head (no depth test), so the glow stays readable from the zoomed-out game camera even
 // when the head turns away or the eye is only a few pixels wide. Added over the scene, brightest
 // in the middle and fading to nothing at the quad edge.
-// glow (per instance) fades it in and out.
+// glow (a per-mesh material value) fades it in and out.
 render_mode unshaded, blend_add, depth_test_disabled, cull_disabled, shadows_disabled;
 
 // boss_roll_eye_halo in art/palette.md. Alpha is the strength at the centre at full glow.
@@ -11,8 +11,8 @@ uniform vec4 color : source_color = vec4(1.0, 0.55, 0.12, 0.8);
 // How fast the strength falls off from the centre to the quad edge (higher: tighter core).
 uniform float falloff : hint_range(0.1, 8.0) = 1.6;
 
-// Per-instance, set by CentipedeFx.set_eye_glow together with the eye sphere.
-instance uniform float glow : hint_range(0.0, 1.0) = 1.0;
+// Per-mesh material copy, set by CentipedeFx.set_eye_glow together with the eye sphere.
+uniform float glow : hint_range(0.0, 1.0) = 1.0;
 
 void vertex() {
 	// Face the camera but keep the node's scale, so the quad size follows the boss's model scale.

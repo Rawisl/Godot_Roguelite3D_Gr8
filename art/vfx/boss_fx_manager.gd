@@ -11,6 +11,9 @@ extends Node
 ## fights the see-through shader. Particles run on game time: they follow x2 / x3 and stop
 ## while paused. The boss's music dips are in AudioManager.
 
+const CORE_MATERIAL := preload("res://art/materials/boss_core_sphere.tres")
+const PLATE_MATERIAL := preload("res://art/materials/boss_armor_plate.tres")
+const PUFF_MATERIAL := preload("res://art/materials/boss_steam_puff.tres")
 const CORE_BONE := &"chest"
 ## Core position in front of the chest, in skeleton space (before the model's 0.75 scale).
 const CORE_OFFSET := Vector3(0.0, 0.05, 0.85)
@@ -380,9 +383,7 @@ func _build_rig(boss: Node3D) -> Dictionary:
 		sphere.radius = core_radius
 		sphere.height = core_radius * 2.0
 		sphere_core.mesh = sphere
-		core_mat = StandardMaterial3D.new()
-		core_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		core_mat.emission_enabled = true
+		core_mat = CORE_MATERIAL.duplicate() as StandardMaterial3D
 		sphere_core.material_override = core_mat
 		sphere_core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		core = sphere_core
@@ -468,11 +469,7 @@ func _make_plates() -> CPUParticles3D:
 	p.local_coords = false
 	var box := BoxMesh.new()
 	box.size = Vector3(0.38, 0.38, 0.1)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("#6E6A64")
-	mat.metallic = 0.6
-	mat.roughness = 0.5
-	box.material = mat
+	box.material = PLATE_MATERIAL
 	p.mesh = box
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	p.emission_sphere_radius = 0.6
@@ -506,12 +503,8 @@ func _make_steam(count: int, burst: bool) -> CPUParticles3D:
 	p.local_coords = false
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.7, 0.7)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	# Dithered cut-out instead of a blend: no sorting against the boss or the see-through shader.
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
-	mat.vertex_color_use_as_albedo = true
+	var mat := PUFF_MATERIAL.duplicate() as StandardMaterial3D
 	mat.albedo_texture = _puff_texture()
 	quad.material = mat
 	p.mesh = quad

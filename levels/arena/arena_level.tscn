@@ -28,6 +28,8 @@
 [ext_resource type="PackedScene" path="res://levels/arena_blockout/arena_blockout.tscn" id="arena_scene"]
 [ext_resource type="PackedScene" path="res://systems/build/slot.tscn" id="slot_scene"]
 [ext_resource type="Resource" path="res://levels/arena/arena_grid_data.tres" id="arena_grid"]
+[ext_resource type="PackedScene" path="res://art/vfx/enemy_explosion_fx_manager.tscn" id="40_enemyexplfx"]
+[ext_resource type="PackedScene" path="res://art/vfx/boss_slam_fx_manager.tscn" id="41_bossslamfx"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1fbt3"]
 
@@ -200,6 +202,10 @@ script = ExtResource("18_telegraphfx")
 
 [node name="SkillFxManager" type="Node" parent="." unique_id=1952406317]
 script = ExtResource("19_skillfx")
+
+[node name="EnemyExplosionFxManager" parent="." instance=ExtResource("40_enemyexplfx")]
+
+[node name="BossSlamFxManager" parent="." instance=ExtResource("41_bossslamfx")]
 
 [node name="BossFxManager" type="Node" parent="." unique_id=583914276]
 script = ExtResource("20_bossfx")

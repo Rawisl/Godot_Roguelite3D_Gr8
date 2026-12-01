@@ -27,6 +27,9 @@ func _ready() -> void:
 	add_child(_main)
 	await _frames(5)
 	_rig = _main.find_child("CameraRig", true, false) as CameraRig
+	if _rig != null:
+		# These checks are about the top-down camera; a wave would otherwise open on the chase view.
+		_rig.combat_starts_third_person = false
 	_waves = _main.find_child("WaveManager", true, false) as WaveManager
 	_commander = get_tree().get_first_node_in_group(&"commander") as Node3D
 	if _commander == null:

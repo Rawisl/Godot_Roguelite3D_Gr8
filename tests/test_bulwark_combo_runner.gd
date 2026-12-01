@@ -1,8 +1,8 @@
 extends Node3D
 
 ## Bulwark slash -> stab -> slam combo: hitboxes, full timeline, speed-up, and the AI that picks
-## the combo inside the ATTACK state. The boss's own clocks are stepped by hand so the results
-## do not depend on frame timing.
+## the combo inside the ATTACK state. The boss's own clocks (and its animation, which moves the
+## mace hitbox) are stepped by hand so the results do not depend on frame timing.
 
 const BULWARK_SCENE: PackedScene = preload("res://entities/enemy/bulwark.tscn")
 const STEP: float = 1.0 / 60.0
@@ -70,18 +70,42 @@ func _make_bulwark() -> Bulwark:
 
 func _make_commander(pos: Vector3) -> MockCommander:
 	var cmd := MockCommander.new()
+	# Physics bodies take their place when they enter the tree: a node moved afterwards only shows
+	# up in hit queries once its hurt box is synced (MockCommander.sync_physics).
+	cmd.position = pos
 	add_child(cmd)
-	cmd.global_position = pos
 	return cmd
 
 
-func _run_process(bulwark: Bulwark, seconds: float, advance_anim: bool = false) -> void:
+func _run_process(bulwark: Bulwark, seconds: float, advance_anim: bool = true) -> void:
 	var t := 0.0
 	while t < seconds:
 		bulwark._process(STEP)
 		if advance_anim and bulwark.anim_player != null:
 			bulwark.anim_player.advance(STEP)
 		t += STEP
+
+
+## Freezes the boss's animation at one pose, so the mace hitbox sits where the clip puts it.
+func _pose(bulwark: Bulwark, clip: StringName, time: float) -> void:
+	bulwark.anim_player.play(clip, 0.0)
+	bulwark.anim_player.seek(time, true)
+	bulwark.anim_player.advance(0.0)
+
+
+## Runs one swing step of a fresh boss through its whole hit window and reports whether a commander
+## standing at pos was hurt at any point of it.
+func _swing_hits(step: Bulwark.ComboStep, pos: Vector3) -> bool:
+	var bulwark := _make_bulwark()
+	var cmd := _make_commander(pos)
+	bulwark.is_in_attack_sequence = true
+	bulwark._enter_combo_step(step)
+	var window := bulwark._combo_step_window(step)
+	_run_process(bulwark, window.y + 0.1)
+	var hit := cmd.damage_taken > 0
+	cmd.free()
+	bulwark.free()
+	return hit
 
 
 func test_slash_hitbox() -> void:
@@ -100,8 +124,19 @@ func test_slash_hitbox() -> void:
 	front.global_position = Vector3(0.0, 0.0, reach + 0.5)
 	assert_true(not bulwark._in_slash_hitbox(front, reach, arc), "Target past the slash reach is not hit")
 
-	front.global_position = Vector3(0.0, 0.0, 2.0)
+	# The slash itself hurts where the mace is over its hit window; the same probe points as the
+	# sector above give the same answers.
+	var slash := Bulwark.ComboStep.SLASH
+	assert_true(_swing_hits(slash, Vector3(0.0, 0.0, 2.5)), "Swing hits a target 2.5 m in front")
+	assert_true(_swing_hits(slash, Vector3(1.2, 0.0, 2.0)), "Swing hits a target 31 degrees off-center")
+	assert_true(not _swing_hits(slash, Vector3(2.5, 0.0, 0.0)), "Swing misses a target at 90 degrees")
+	assert_true(not _swing_hits(slash, Vector3(0.0, 0.0, -2.5)), "Swing misses a target behind the boss")
+	assert_true(not _swing_hits(slash, Vector3(0.0, 0.0, reach + 0.5)), "Swing misses a target past the slash reach")
+
+	front.free()
+	front = _make_commander(Vector3(0.0, 0.0, 2.0))
 	bulwark.combo_step = Bulwark.ComboStep.SLASH
+	_pose(bulwark, Bulwark.CLIP_SLASH_1H, 0.55)
 	bulwark._strike_combo_step(Bulwark.ComboStep.SLASH)
 	assert_true(front.damage_taken == 12, "Combo slash deals 12 SLASH at wave 1")
 	assert_true(front.last_type == Enums.DamageType.SLASH, "Slash damage type is SLASH")
@@ -114,14 +149,13 @@ func test_stab_hitbox() -> void:
 	print("\n[GROUP 2] Stab hitbox (narrow box ahead)")
 	var bulwark := _make_bulwark()
 	var boss_data := bulwark.data as BossData
-	var cmd := _make_commander(Vector3(0.0, 0.0, 3.5))
-	assert_true(bulwark._in_stab_hitbox(cmd, boss_data.combo_stab_range, boss_data.combo_stab_width), "Target 3.5 m straight ahead is inside the stab")
-	cmd.global_position = Vector3(1.5, 0.0, 2.0)
-	assert_true(not bulwark._in_stab_hitbox(cmd, boss_data.combo_stab_range, boss_data.combo_stab_width), "Target 1.5 m to the side is outside the stab")
-	cmd.global_position = Vector3(0.0, 0.0, -1.0)
-	assert_true(not bulwark._in_stab_hitbox(cmd, boss_data.combo_stab_range, boss_data.combo_stab_width), "Target behind is outside the stab")
+	var stab := Bulwark.ComboStep.STAB
+	assert_true(_swing_hits(stab, Vector3(0.0, 0.0, 3.5)), "Target 3.5 m straight ahead is inside the stab")
+	assert_true(not _swing_hits(stab, Vector3(1.5, 0.0, 2.0)), "Target 1.5 m to the side is outside the stab")
+	assert_true(not _swing_hits(stab, Vector3(0.0, 0.0, -1.0)), "Target behind is outside the stab")
 
-	cmd.global_position = Vector3(0.0, 0.0, 3.0)
+	var cmd := _make_commander(Vector3(0.0, 0.0, 3.0))
+	_pose(bulwark, Bulwark.CLIP_STAB_1H, boss_data.combo_stab_hit_time)
 	bulwark._strike_combo_step(Bulwark.ComboStep.STAB)
 	assert_true(cmd.damage_taken == 16, "Stab deals 16 SLASH at wave 1")
 	assert_true(is_equal_approx(cmd.knockback_taken, 1.5), "Stab knocks the commander back 1.5")
@@ -139,7 +173,9 @@ func test_dodge_and_deploy() -> void:
 	var bulwark := _make_bulwark()
 	var cmd := _make_commander(Vector3(0.0, 0.0, 2.0))
 	cmd.is_dodging = true
+	_pose(bulwark, Bulwark.CLIP_SLASH_1H, 0.55)
 	bulwark._strike_combo_step(Bulwark.ComboStep.SLASH)
+	_pose(bulwark, Bulwark.CLIP_STAB_1H, 0.7)
 	bulwark._strike_combo_step(Bulwark.ComboStep.STAB)
 	assert_true(cmd.damage_taken == 0, "Dodging commander takes no slash or stab damage")
 	cmd.is_dodging = false
@@ -781,8 +817,10 @@ func _circle_commander(bulwark: Bulwark, cmd: MockCommander, seconds: float, on_
 			bulwark.provoked_by_player = true
 			bulwark.provoked_timer = GameConfig.aggro_duration
 		cmd.global_position = Vector3(radius * sin(angle), 0.0, radius * cos(angle))
+		cmd.sync_physics()
 		bulwark._update_state(STEP)
 		bulwark._process(STEP)
+		bulwark.anim_player.advance(STEP)
 		t += STEP
 		if not on_step.call(t):
 			return
@@ -855,8 +893,8 @@ func test_structure_turn_first() -> void:
 	print("\n[GROUP 20] A structure beside the boss: turn on the spot, then stomp it")
 	var bulwark := _make_bulwark()
 	var tower := MockTower.new()
+	tower.position = Vector3(3.0, 0.0, 0.0)  # 90 degrees off the boss's facing
 	add_child(tower)
-	tower.global_position = Vector3(3.0, 0.0, 0.0)  # 90 degrees off the boss's facing
 	bulwark.current_target = tower
 	bulwark.change_state(Enums.EnemyState.ATTACK)
 	assert_true(bulwark.last_chosen_move != Bulwark.MOVE_STOMP, "Ring would miss the tower: no stomp yet")
@@ -882,8 +920,8 @@ func test_structure_turn_first() -> void:
 	add_child(melee_point)
 	melee_point.global_position = Vector3.ZERO
 	var fortress := MockFortress.new()
+	fortress.position = Vector3(-3.0, 0.0, 0.0)
 	add_child(fortress)
-	fortress.global_position = Vector3(-3.0, 0.0, 0.0)
 	var fortress_hit := [false]
 	bulwark.attack_hit.connect(func(_id: int, _s: StringName, targets: Array) -> void:
 		if targets.has(fortress):
@@ -937,26 +975,55 @@ class MockCommander extends Node3D:
 
 	func _init() -> void:
 		add_to_group(&"commander")
+		# The hurt box the boss's hit queries find, same shape and layer as the real commander's.
+		var hurt := Area3D.new()
+		hurt.name = &"HurtBox"
+		hurt.collision_layer = HitboxQuery.COMMANDER_HURT_LAYER
+		hurt.collision_mask = 0
+		hurt.monitoring = false
+		var capsule := CapsuleShape3D.new()
+		capsule.radius = 0.4
+		capsule.height = 1.8
+		var col := CollisionShape3D.new()
+		col.shape = capsule
+		col.position = Vector3(0.0, 0.9, 0.0)
+		hurt.add_child(col)
+		add_child(hurt)
 
 	func take_damage(info: DamageInfo) -> void:
 		damage_taken += info.amount
 		knockback_taken = info.knockback_force
 		last_type = info.damage_type
 
+	## Pushes the hurt box's new place to the physics space right away (it is queued otherwise).
+	func sync_physics() -> void:
+		(get_node(^"HurtBox") as Node3D).force_update_transform()
 
-class MockTower extends Node3D:
+
+## A structure body on the structure layer, the way towers and the Fortress are found.
+class MockStructure extends StaticBody3D:
 	var damage_taken: int = 0
 
-	func _init() -> void:
-		add_to_group(&"tower")
+	func _init(group: StringName, layer: int, size: Vector3) -> void:
+		add_to_group(group)
+		collision_layer = layer
+		var col := CollisionShape3D.new()
+		col.name = "CollisionShape3D"
+		var box := BoxShape3D.new()
+		box.size = size
+		col.shape = box
+		col.position = Vector3(0.0, size.y * 0.5, 0.0)
+		add_child(col)
 
 	func take_damage(info: DamageInfo) -> void:
 		damage_taken += info.amount
 
 
-class MockFortress extends Node3D:
+class MockTower extends MockStructure:
 	func _init() -> void:
-		add_to_group(&"fortress")
+		super._init(&"tower", 9, Vector3(1.0, 2.0, 1.0))
 
-	func take_damage(_info: DamageInfo) -> void:
-		pass
+
+class MockFortress extends MockStructure:
+	func _init() -> void:
+		super._init(&"fortress", 8, Vector3(2.0, 2.0, 2.0))

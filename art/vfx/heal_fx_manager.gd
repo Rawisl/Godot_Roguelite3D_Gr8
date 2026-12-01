@@ -108,12 +108,12 @@ func _update_rings(commander: Node3D, step: float) -> void:
 		if not is_equal_approx(entry.radius, radius):
 			entry.radius = radius
 			(mesh.mesh as PlaneMesh).size = Vector2.ONE * 2.0 * (radius + ring_margin)
-			mesh.set_instance_shader_parameter(&"radius", radius)
+			ShaderParams.set_param(mesh, &"radius", radius)
 		var wanted := show_all or (_in_frontline(commander) and _flat_distance(station, commander) <= radius)
 		entry.fade = move_toward(entry.fade, 1.0 if wanted else 0.0, step)
 		mesh.visible = entry.fade > 0.0
 		mesh.global_position = station.global_position + Vector3.UP * ring_lift
-		mesh.set_instance_shader_parameter(&"fade", entry.fade)
+		ShaderParams.set_param(mesh, &"fade", entry.fade)
 		_update_pool(station, entry)
 
 
@@ -124,8 +124,8 @@ func _update_progress(commander: Node3D, step: float) -> void:
 	if not _progress_ring.visible:
 		return
 	_progress_ring.global_position = commander.global_position + Vector3.UP * progress_lift
-	_progress_ring.set_instance_shader_parameter(&"progress", _progress)
-	_progress_ring.set_instance_shader_parameter(&"fade", _progress_fade)
+	ShaderParams.set_param(_progress_ring, &"progress", _progress)
+	ShaderParams.set_param(_progress_ring, &"fade", _progress_fade)
 
 
 func _update_beam(commander: Node3D, step: float) -> void:
@@ -154,7 +154,7 @@ func _update_beam(commander: Node3D, step: float) -> void:
 	var x := y.cross(Vector3.FORWARD if absf(y.dot(Vector3.FORWARD)) < 0.9 else Vector3.RIGHT).normalized()
 	var z := x.cross(y)
 	_beam.global_transform = Transform3D(Basis(x, y * length, z), (start + end) * 0.5)
-	_beam.set_instance_shader_parameter(&"fade", _beam_fade)
+	ShaderParams.set_param(_beam, &"fade", _beam_fade)
 
 
 ## Pool colour follows the store: full is bright, empty fades to grey water.
@@ -170,7 +170,7 @@ func _update_pool(station: Node3D, entry: Dictionary) -> void:
 	entry.store = store
 	for mesh in entry.meshes:
 		if is_instance_valid(mesh):
-			(mesh as MeshInstance3D).set_instance_shader_parameter(&"store", store)
+			ShaderParams.set_param(mesh as MeshInstance3D, &"store", store)
 
 
 func _beam_origin(station: Node3D) -> Vector3:

@@ -80,6 +80,23 @@ var _combo_attack_id: int = COMBO_SLAM_ID
 var _combo_step_time: float = 0.0
 var _combo_hit_done: bool = false
 var _combo_from_ai: bool = false
+## Nodes the current swing window already looked at (each is hurt at most once per window), the
+## ones it actually damaged, and whether the window ran a query yet.
+var _combo_checked: Array[Node3D] = []
+var _combo_hits: Array[Node3D] = []
+var _combo_window_ticked: bool = false
+
+## What the swings and the stomps can hurt: structure bodies and the commander's hurt box.
+const HIT_MASK: int = HitboxQuery.STRUCTURE_LAYER | HitboxQuery.COMMANDER_HURT_LAYER
+## The slash and stab areas, the very shapes the ground telegraph draws (a sector prism and a box),
+## and where they were fixed: the boss's origin and facing when the telegraph went out.
+var _swing_query := HitboxQuery.new(HIT_MASK)
+var _slash_shapes: Array[ConvexPolygonShape3D] = []
+var _stab_shape := BoxShape3D.new()
+var _swing_origin: Vector3 = Vector3.INF
+var _swing_forward: Vector3 = Vector3.ZERO
+var _stomp_query := HitboxQuery.new(HIT_MASK, 64)
+var _stomp_shape := CylinderShape3D.new()
 
 ## Where the stomp being wound up will land, fixed when its telegraph appears so the ring and
 ## the hit always match. Vector3.INF when no stomp is pending.
@@ -708,19 +725,24 @@ func _enter_combo_step(step: ComboStep) -> void:
 	combo_step = step
 	_combo_step_time = 0.0
 	_combo_hit_done = false
+	_combo_window_ticked = false
+	_combo_checked.clear()
+	_combo_hits.clear()
 	var speed := _combo_speed()
 	var clip: StringName = CLIP_SLASH_1H
 	var step_name: StringName = &"SLASH_1H"
 	match step:
 		ComboStep.SLASH:
 			# The slash and the stab show their hitbox on the ground over the wind-up.
-			EventBus.melee_telegraph_started.emit(&"slash", global_position, _combo_forward(),
+			_lock_swing_area()
+			EventBus.melee_telegraph_started.emit(&"slash", _swing_origin, _swing_forward,
 					boss_data.combo_slash_range, boss_data.combo_slash_arc_deg, 0.0,
 					boss_data.combo_slash_hit_time / speed)
 		ComboStep.STAB:
 			clip = CLIP_STAB_1H
 			step_name = &"STAB_1H"
-			EventBus.melee_telegraph_started.emit(&"stab", global_position, _combo_forward(),
+			_lock_swing_area()
+			EventBus.melee_telegraph_started.emit(&"stab", _swing_origin, _swing_forward,
 					boss_data.combo_stab_range, 0.0, boss_data.combo_stab_width,
 					boss_data.combo_stab_hit_time / speed)
 		ComboStep.SLAM:
@@ -746,13 +768,17 @@ func _tick_combo(delta: float) -> void:
 
 	# Step time advances faster in phase 2 and Enrage, so the data timings stay in clip seconds.
 	_combo_step_time += delta * _combo_speed()
-	if not _combo_hit_done:
-		# Lock rotation in attack state: do not track combo target while swinging.
+	var window := _combo_step_window(combo_step)
+	if window.y > window.x:
+		_tick_hit_window(combo_step, window)
+		if combo_step == ComboStep.NONE:
+			return  # the hit ended the combo (the boss died or broke its armor)
+	elif not _combo_hit_done:
 		if _combo_step_time >= _combo_step_hit_time(combo_step):
 			_combo_hit_done = true
 			_strike_combo_step(combo_step)
 			if combo_step == ComboStep.NONE:
-				return  # the hit ended the combo (the boss died or broke its armor)
+				return
 
 	if _combo_step_time >= _combo_step_duration(combo_step):
 		if combo_step == _combo_last_step:
@@ -767,30 +793,125 @@ func _track_combo_target(_delta: float) -> void:
 	return
 
 
-func _strike_combo_step(step: ComboStep) -> void:
+## Clip seconds in which the drawn area hurts during a swing step; an empty range (the slam)
+## means the step hits once at its hit time.
+func _combo_step_window(step: ComboStep) -> Vector2:
 	var boss_data := data as BossData
-	var hits: Array[Node3D] = []
-	var step_name: StringName = &""
 	match step:
 		ComboStep.SLASH:
-			step_name = &"SLASH_1H"
-			for tgt in _collect_combo_targets():
-				if _in_slash_hitbox(tgt, boss_data.combo_slash_range, boss_data.combo_slash_arc_deg):
-					var slash_damage := boss_data.normal_attack_damage if _combo_attack_id == NORMAL_ATTACK_ID else boss_data.combo_slash_damage
-					if _apply_combo_hit(tgt, slash_damage, 0.0):
-						hits.append(tgt)
+			return boss_data.combo_slash_hit_window
 		ComboStep.STAB:
-			step_name = &"STAB_1H"
-			for tgt in _collect_combo_targets():
-				if _in_stab_hitbox(tgt, boss_data.combo_stab_range, boss_data.combo_stab_width):
-					if _apply_combo_hit(tgt, boss_data.combo_stab_damage, boss_data.combo_stab_knockback):
-						hits.append(tgt)
+			return boss_data.combo_stab_hit_window
+	return Vector2.ZERO
+
+
+func _combo_step_name(step: ComboStep) -> StringName:
+	match step:
+		ComboStep.SLASH:
+			return &"SLASH_1H"
+		ComboStep.STAB:
+			return &"STAB_1H"
 		ComboStep.SLAM:
-			step_name = &"2H_GROUND_SLAM"
-			hits = execute_stomp(stomp_radius * boss_data.combo_slam_radius_mult, boss_data.combo_slam_screen_shake,
-					boss_data.combo_slam_damage_mult, _locked_stomp_center)
-			_locked_stomp_center = Vector3.INF
-	attack_hit.emit(_combo_attack_id, step_name, hits)
+			return &"2H_GROUND_SLAM"
+	return &""
+
+
+## Asks the physics space what the drawn area touches on every tick inside the window (at least once,
+## even when one long frame jumps over it), and closes the window with attack_hit once it passes.
+func _tick_hit_window(step: ComboStep, window: Vector2) -> void:
+	if _combo_hit_done or _combo_step_time < window.x:
+		return
+	var inside := _combo_step_time <= window.y
+	if inside or not _combo_window_ticked:
+		_combo_window_ticked = true
+		_swing_tick(step)
+		if combo_step == ComboStep.NONE:
+			return
+	if not inside:
+		_close_hit_window(step)
+
+
+func _close_hit_window(step: ComboStep) -> void:
+	_combo_hit_done = true
+	_swing_origin = Vector3.INF
+	attack_hit.emit(_combo_attack_id, _combo_step_name(step), _combo_hits.duplicate())
+
+
+## One query of the drawn area: every valid node it touches and has not met yet in this window takes
+## the step's hit.
+func _swing_tick(step: ComboStep) -> void:
+	var boss_data := data as BossData
+	var damage := boss_data.combo_stab_damage
+	var knockback := boss_data.combo_stab_knockback
+	if step == ComboStep.SLASH:
+		damage = boss_data.normal_attack_damage if _combo_attack_id == NORMAL_ATTACK_ID else boss_data.combo_slash_damage
+		knockback = 0.0
+	for tgt in _query_swing(step):
+		if _combo_checked.has(tgt) or not tgt.has_method(&"take_damage") or not _is_target_valid(tgt):
+			continue
+		_combo_checked.append(tgt)
+		if _apply_combo_hit(tgt, damage, knockback):
+			_combo_hits.append(tgt)
+
+
+## Resolves a step right now. A swing is a whole window in one query of the drawn area;
+## the slam is the stomp.
+func _strike_combo_step(step: ComboStep) -> void:
+	var boss_data := data as BossData
+	if step == ComboStep.SLAM:
+		var hits := execute_stomp(stomp_radius * boss_data.combo_slam_radius_mult, boss_data.combo_slam_screen_shake,
+				boss_data.combo_slam_damage_mult, _locked_stomp_center)
+		_locked_stomp_center = Vector3.INF
+		attack_hit.emit(_combo_attack_id, _combo_step_name(step), hits)
+		return
+	_combo_checked.clear()
+	_combo_hits.clear()
+	_swing_tick(step)
+	_close_hit_window(step)
+
+
+## Fixes the swing area where the boss stands and faces now; the telegraph and every query of the
+## hit window use these, so the hit area stays where the red shape was drawn if the boss turns.
+func _lock_swing_area() -> void:
+	_swing_origin = global_position
+	_swing_forward = _combo_forward()
+
+
+## Nodes the slash sector or the stab box touches, laid out from the locked origin and facing
+## (the boss's own, when no telegraph fixed them).
+func _query_swing(step: ComboStep) -> Array[Node3D]:
+	var boss_data := data as BossData
+	if boss_data == null or not is_inside_tree():
+		return []
+	var origin := _swing_origin if _swing_origin.is_finite() else global_position
+	var forward := _swing_forward if _swing_origin.is_finite() else _combo_forward()
+	var basis := Basis.looking_at(forward, Vector3.UP)
+	var height := boss_data.swing_hit_height
+	var space := get_world_3d().direct_space_state
+	if step == ComboStep.STAB:
+		# The box starts at the origin and runs forward, as the telegraph draws it.
+		_stab_shape.size = Vector3(boss_data.combo_stab_width, height, boss_data.combo_stab_range)
+		_swing_query.set_shape(_stab_shape)
+		var center := origin + forward * (boss_data.combo_stab_range * 0.5) + Vector3.UP * (height * 0.5)
+		return _swing_query.hit(space, Transform3D(basis, center))
+	if _slash_shapes.is_empty():
+		_slash_shapes = HitboxQuery.make_sector_prism(boss_data.combo_slash_range, boss_data.combo_slash_arc_deg, height)
+	HitboxQuery.update_sector_prism(_slash_shapes, boss_data.combo_slash_range, boss_data.combo_slash_arc_deg, height)
+	_swing_query.set_shapes(_slash_shapes)
+	return _swing_query.hit(space, Transform3D(basis, origin))
+
+
+## Nodes inside a stomp's cylinder: radius around the ground point, standing on the ground.
+func _query_stomp(stomp_pos: Vector3, radius: float) -> Array[Node3D]:
+	var boss_data := data as BossData
+	if not is_inside_tree():
+		return []
+	var height := boss_data.stomp_hit_height if boss_data != null else 4.0
+	_stomp_shape.radius = radius
+	_stomp_shape.height = height
+	_stomp_query.set_shape(_stomp_shape)
+	var center := stomp_pos + Vector3.UP * (height * 0.5)
+	return _stomp_query.hit(get_world_3d().direct_space_state, Transform3D(Basis.IDENTITY, center))
 
 
 func _finish_combo() -> void:
@@ -963,8 +1084,9 @@ func _tick_triple_stomp(delta: float) -> void:
 				_hand_back_to_attack_state(_triple_stomp_speed(), true)
 
 
-## Hitbox of one attack step, for debug drawing: {shape, reach, arc_deg, width, radius}.
-## shape is &"sector", &"box" or &"circle"; empty when the step has no hitbox.
+## Hitbox of one attack step, for debug drawing: the same shape the ground telegraph draws.
+## shape is &"sector" (reach, arc_deg), &"box" (reach, width) or &"circle" (radius, height,
+## forward_offset: a stomp cylinder); empty when the step has no hitbox.
 func get_step_hitbox(attack_id: int, step_name: StringName) -> Dictionary:
 	var boss_data := data as BossData
 	if boss_data == null:
@@ -978,13 +1100,18 @@ func get_step_hitbox(attack_id: int, step_name: StringName) -> Dictionary:
 			&"STAB_1H":
 				return {"shape": &"box", "reach": boss_data.combo_stab_range, "width": boss_data.combo_stab_width}
 			&"2H_GROUND_SLAM":
-				return {"shape": &"circle", "radius": stomp_radius * boss_data.combo_slam_radius_mult, "forward_offset": get_stomp_forward_offset()}
+				return _stomp_hitbox(stomp_radius * boss_data.combo_slam_radius_mult)
 	elif attack_id == TRIPLE_STOMP_ID:
 		var index := String(step_name).trim_prefix("TRIPLE_STOMP_").to_int() - 1
-		return {"shape": &"circle", "radius": get_triple_stomp_radius(index), "forward_offset": get_stomp_forward_offset()}
+		return _stomp_hitbox(get_triple_stomp_radius(index))
 	elif attack_id == 1 and step_name == &"STOMP_WINDUP":
-		return {"shape": &"circle", "radius": stomp_radius, "forward_offset": get_stomp_forward_offset()}
+		return _stomp_hitbox(stomp_radius)
 	return {}
+
+
+func _stomp_hitbox(radius: float) -> Dictionary:
+	var boss_data := data as BossData
+	return {"shape": &"circle", "radius": radius, "height": boss_data.stomp_hit_height, "forward_offset": get_stomp_forward_offset()}
 
 
 ## Executes a single attack animation cleanly.
@@ -1047,6 +1174,7 @@ func stop_attack_sequence() -> void:
 	_triple_index = -1
 	_triple_from_ai = false
 	_locked_stomp_center = Vector3.INF
+	_swing_origin = Vector3.INF
 	_stomp_recovering = false
 	_turn_walking = false
 	is_in_attack_sequence = false
@@ -1060,6 +1188,18 @@ func stop_attack_sequence() -> void:
 
 ## Returns every node the stomp damaged.
 ## center: where the mace lands; Vector3.INF means "in front of the boss right now".
+## The slam shakes the whole ground, so it also reaches towers on the wall, which the swings and
+## other ground melee attacks skip. Every other target still goes through the usual target rules.
+func _stomp_can_hit(tgt: Node3D) -> bool:
+	if not tgt.is_in_group(&"tower"):
+		return _is_target_valid(tgt)
+	if tgt.is_queued_for_deletion():
+		return false
+	if "health" in tgt and tgt.health != null and tgt.health.hp <= 0:
+		return false
+	return true
+
+
 func execute_stomp(custom_radius: float = -1.0, custom_shake: float = -1.0, damage_mult: float = 1.0,
 		center: Vector3 = Vector3.INF) -> Array[Node3D]:
 	var hits: Array[Node3D] = []
@@ -1077,24 +1217,12 @@ func execute_stomp(custom_radius: float = -1.0, custom_shake: float = -1.0, dama
 	var radius: float = custom_radius if custom_radius > 0.0 else stomp_radius
 	var stomp_pos := center if center.is_finite() else get_stomp_center()
 	EventBus.boss_slam_impacted.emit(stomp_pos, radius)
-	var targets: Array[Node3D] = []
-
-	var commander := tree.get_first_node_in_group(&"commander") as Node3D
-	if commander != null and is_instance_valid(commander):
-		if _get_distance_to_target(commander, stomp_pos) <= radius:
-			targets.append(commander)
-
-	var structure_groups: Array[StringName] = [&"tower", &"fortress", &"barricade"]
-	for grp in structure_groups:
-		var nodes := tree.get_nodes_in_group(grp)
-		for node in nodes:
-			var node3d := node as Node3D
-			if node3d != null and is_instance_valid(node3d) and not targets.has(node3d):
-				if _get_distance_to_target(node3d, stomp_pos) <= radius:
-					targets.append(node3d)
+	var targets := _query_stomp(stomp_pos, radius)
 
 	for tgt in targets:
 		if not is_instance_valid(tgt) or not tgt.has_method("take_damage"):
+			continue
+		if not _stomp_can_hit(tgt):
 			continue
 
 		var diff := tgt.global_position - stomp_pos

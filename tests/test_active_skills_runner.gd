@@ -126,6 +126,8 @@ func test_whirlwind() -> void:
 	var inside := _new_enemy(GRUNT, Vector3(2.5, 0, 0))
 	var outside := _new_enemy(GRUNT, Vector3(3.5, 0, 0))
 	var boss := _new_enemy(BULWARK, Vector3(0, 0, 2.5)) as Bulwark
+	await get_tree().physics_frame
+	await get_tree().physics_frame
 	EventBus.reward_picked.emit(&"whirlwind", &"ACTIVE", 1)
 	var before := inside.health.hp
 	var armor_before := boss.current_armor_hp
@@ -135,6 +137,7 @@ func test_whirlwind() -> void:
 	assert_true(outside.health.hp == outside.health.max_hp, "enemy at 3.5 m is untouched")
 	assert_true(armor_before - boss.current_armor_hp == 18, "armored Bulwark takes 60% from Whirlwind")
 	assert_true(boss.hit_by_commander, "Whirlwind counts as a commander hit on Bulwark")
+	await get_tree().physics_frame
 	inside.free()
 	outside.free()
 	boss.free()
@@ -176,9 +179,11 @@ func test_sword_wave() -> void:
 	commander.aim_dir = Vector3.RIGHT
 	var hit_near := _new_enemy(GRUNT, Vector3(1.0, 0, 0))
 	var hit_far := _new_enemy(GRUNT, Vector3(3.8, 0, 1.4))
-	var too_wide := _new_enemy(GRUNT, Vector3(2.0, 0, 1.6))
-	var too_far := _new_enemy(GRUNT, Vector3(4.3, 0, 0))
+	var too_wide := _new_enemy(GRUNT, Vector3(2.0, 0, 2.0))
+	var too_far := _new_enemy(GRUNT, Vector3(4.5, 0, 0))
 	var behind := _new_enemy(GRUNT, Vector3(-1.0, 0, 0))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
 	EventBus.reward_picked.emit(&"sword_wave", &"ACTIVE", 1)
 	var casts: Array = []
 	var on_cast := func(skill_id: StringName, slot: int, _level: int, _origin: Vector3, size: float) -> void:
@@ -191,11 +196,12 @@ func test_sword_wave() -> void:
 	assert_true(data != null and data.id == &"sword_wave", "slot 1 casts Sword Wave")
 	assert_true(near_before - hit_near.health.hp == 35, "enemy 1 m ahead takes 35")
 	assert_true(far_before - hit_far.health.hp == 35, "enemy 3.8 m ahead, 1.4 m aside takes 35")
-	assert_true(too_wide.health.hp == too_wide.health.max_hp, "enemy 1.6 m aside is outside the 3 m width")
-	assert_true(too_far.health.hp == too_far.health.max_hp, "enemy 4.3 m ahead is outside the 4 m range")
+	assert_true(too_wide.health.hp == too_wide.health.max_hp, "enemy 1.6 m (to its edge) aside is outside the 3 m width")
+	assert_true(too_far.health.hp == too_far.health.max_hp, "enemy 4.1 m (to its edge) ahead is outside the 4 m range")
 	assert_true(behind.health.hp == behind.health.max_hp, "enemy behind the caster is untouched")
 	assert_true(hit_near.hit_by_commander, "the hit counts as a commander hit")
 	assert_true(casts == [[&"sword_wave", 0, 3.0]], "skill_cast carries the width")
+	await get_tree().physics_frame
 	for node in [hit_near, hit_far, too_wide, too_far, behind, commander]:
 		node.free()
 	await get_tree().process_frame
@@ -218,6 +224,7 @@ func test_sword_wave_blocked() -> void:
 	commander.skill_runner.tick(10.0)
 	commander.skill_runner.activate(0)
 	assert_true(behind_wall.health.hp < behind_wall.health.max_hp, "a tower that is not a barricade lets the wave through")
+	await get_tree().physics_frame
 	for node in [before_wall, behind_wall, wall, commander]:
 		node.free()
 	await get_tree().process_frame
@@ -245,12 +252,15 @@ func test_sword_wave_spawn_zone() -> void:
 	var spawn := _spawn_zone(Vector3(5, 0, 0), "SpawnShape")
 	var before_edge := _new_enemy(GRUNT, Vector3(1.5, 0, 0))
 	var inside_zone := _new_enemy(GRUNT, Vector3(3.0, 0, 0))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
 	EventBus.reward_picked.emit(&"sword_wave", &"ACTIVE", 1)
 	commander.skill_runner.activate(0)
 	assert_true(before_edge.health.hp < before_edge.health.max_hp, "enemy before the zone edge (x = 2) is hit")
 	assert_true(inside_zone.health.hp == inside_zone.health.max_hp, "enemy inside the zone is not")
 	var clear := SwordWaveSkill.spawn_zone_distance(commander, Vector3.LEFT, 4.0)
 	assert_true(is_equal_approx(clear, 4.0), "aiming away from the zone leaves the range alone")
+	await get_tree().physics_frame
 	for node in [before_edge, inside_zone, spawn, commander]:
 		node.free()
 	await get_tree().process_frame
@@ -262,8 +272,10 @@ func test_sword_wave_levels_and_bulwark() -> void:
 	var commander := _new_commander()
 	commander.aim_dir = Vector3.RIGHT
 	var runner: SkillRunner = commander.skill_runner
-	var edge_15 := _new_enemy(GRUNT, Vector3(2.0, 0, 1.7))
-	var edge_19 := _new_enemy(GRUNT, Vector3(2.0, 0, -1.9))
+	var edge_15 := _new_enemy(GRUNT, Vector3(2.0, 0, 2.1))
+	var edge_19 := _new_enemy(GRUNT, Vector3(2.0, 0, -2.3))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
 	for level in [1, 2, 3]:
 		edge_15.health.hp = edge_15.health.max_hp
 		edge_19.health.hp = edge_19.health.max_hp
@@ -272,12 +284,15 @@ func test_sword_wave_levels_and_bulwark() -> void:
 		runner.activate(0)
 		var hit_15 := edge_15.health.hp < edge_15.health.max_hp
 		var hit_19 := edge_19.health.hp < edge_19.health.max_hp
-		assert_true(hit_15 == (level >= 2), "level %d: enemy 1.7 m aside is %s" % [level, "hit" if level >= 2 else "outside"])
-		assert_true(hit_19 == (level == 3), "level %d: enemy 1.9 m aside is %s" % [level, "hit" if level == 3 else "outside"])
+		assert_true(hit_15 == (level >= 2), "level %d: enemy 1.7 m (to its edge) aside is %s" % [level, "hit" if level >= 2 else "outside"])
+		assert_true(hit_19 == (level == 3), "level %d: enemy 1.9 m (to its edge) aside is %s" % [level, "hit" if level == 3 else "outside"])
+	await get_tree().physics_frame
 	edge_15.free()
 	edge_19.free()
 	var boss := _new_enemy(BULWARK, Vector3(2.0, 0, 0)) as Bulwark
 	boss.current_phase = Enums.BossPhase.ARMORED
+	await get_tree().physics_frame
+	await get_tree().physics_frame
 	EventBus.reward_picked.emit(&"sword_wave", &"ACTIVE", 1)
 	runner.tick(10.0)
 	var armor_before := boss.current_armor_hp
@@ -298,8 +313,10 @@ func test_firebomb_levels() -> void:
 	var commander := _new_commander()
 	var runner: SkillRunner = commander.skill_runner
 	commander.aim_point = Vector3(5, 0, 0)
-	var near := _new_enemy(GRUNT, Vector3(7.8, 0, 0))
-	var far := _new_enemy(GRUNT, Vector3(8.3, 0, 0))
+	var near := _new_enemy(GRUNT, Vector3(8.2, 0, 0))
+	var far := _new_enemy(GRUNT, Vector3(8.7, 0, 0))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
 	for level in [1, 2, 3]:
 		near.health.hp = near.health.max_hp
 		far.health.hp = far.health.max_hp
@@ -308,9 +325,10 @@ func test_firebomb_levels() -> void:
 		runner.activate(0)
 		var zone := _zones()[-1]
 		zone.tick(1.0)
-		assert_true((near.health.hp < near.health.max_hp) == (level >= 2), "level %d: enemy 2.8 m from the centre is %s" % [level, "burnt" if level >= 2 else "outside"])
-		assert_true((far.health.hp < far.health.max_hp) == (level == 3), "level %d: enemy 3.3 m from the centre is %s" % [level, "burnt" if level == 3 else "outside"])
+		assert_true((near.health.hp < near.health.max_hp) == (level >= 2), "level %d: enemy 2.8 m (to its edge) from the centre is %s" % [level, "burnt" if level >= 2 else "outside"])
+		assert_true((far.health.hp < far.health.max_hp) == (level == 3), "level %d: enemy 3.3 m (to its edge) from the centre is %s" % [level, "burnt" if level == 3 else "outside"])
 		zone.free()
+	await get_tree().physics_frame
 	near.free()
 	far.free()
 	commander.free()
@@ -323,6 +341,8 @@ func test_firebomb() -> void:
 	var runner: SkillRunner = commander.skill_runner
 	var grunt := _new_enemy(GRUNT, Vector3(5, 0, 0))
 	var outside := _new_enemy(GRUNT, Vector3(9, 0, 0))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
 	commander.aim_point = Vector3(5, 0, 0)
 	EventBus.reward_picked.emit(&"firebomb", &"ACTIVE", 1)
 	var casts: Array = []
@@ -372,6 +392,8 @@ func test_firebomb() -> void:
 	var immune_data := immune_boss.data.duplicate(true) as BossData
 	immune_data.resist_table_phase1[Enums.DamageType.BLAST] = 0.0
 	immune_boss.data = immune_data
+	await get_tree().physics_frame
+	await get_tree().physics_frame
 	var immune_events: Array[Node3D] = []
 	var on_immune := func(target: Node3D, _info: DamageInfo) -> void: immune_events.append(target)
 	EventBus.damage_immune.connect(on_immune)
@@ -390,6 +412,7 @@ func test_firebomb() -> void:
 	assert_true(immune_boss.health.hp == immune_hp_before, "a BLAST-immune boss takes no Firebomb damage")
 	assert_true(not immune_boss.hit_by_commander, "an immune Firebomb tick gives no commander credit")
 	assert_true(immune_events == [immune_boss], "only the immune boss emits damage_immune")
+	await get_tree().physics_frame
 	zone.free()
 	for node in [grunt, outside, boss, immune_boss, commander]:
 		node.free()
@@ -454,6 +477,7 @@ func test_boss_intro_lock() -> void:
 	EventBus.state_changed.emit(&"COMBAT")
 	await _press_and_step(commander, &"skill_1")
 	assert_true(enemy.health.hp < hp, "after BOSS_INTRO the skill works again")
+	await get_tree().physics_frame
 	enemy.free()
 	commander.free()
 	fortress.free()

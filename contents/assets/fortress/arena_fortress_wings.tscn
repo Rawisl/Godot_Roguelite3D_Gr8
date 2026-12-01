@@ -184,6 +184,54 @@ height = 0.15
 radial_segments = 8
 rings = 0
 
+[sub_resource type="MultiMesh" id="MultiMesh_1_Battlements"]
+transform_format = 1
+instance_count = 6
+mesh = SubResource("merlon")
+buffer = PackedFloat32Array(1, 0, 0, -0.303, 0, 1, 0, 4.392, 0, 0, 1, -6.53, 1, 0, 0, -0.303, 0, 1, 0, 4.392, 0, 0, 1, -9.1, 1, 0, 0, -0.303, 0, 1, 0, 4.392, 0, 0, 1, -10.28, 1, 0, 0, -0.303, 0, 1, 0, 4.392, 0, 0, 1, -12.68, 1, 0, 0, -0.303, 0, 1, 0, 4.392, 0, 0, 1, -13.88, 1, 0, 0, -0.303, 0, 1, 0, 4.392, 0, 0, 1, -16.23)
+
+[sub_resource type="MultiMesh" id="MultiMesh_2_Battlements"]
+transform_format = 1
+instance_count = 6
+mesh = SubResource("merlon_cap")
+buffer = PackedFloat32Array(1, 0, 0, -0.263, 0, 1, 0, 4.757, 0, 0, 1, -6.53, 1, 0, 0, -0.263, 0, 1, 0, 4.757, 0, 0, 1, -9.1, 1, 0, 0, -0.263, 0, 1, 0, 4.757, 0, 0, 1, -10.28, 1, 0, 0, -0.263, 0, 1, 0, 4.757, 0, 0, 1, -12.68, 1, 0, 0, -0.263, 0, 1, 0, 4.757, 0, 0, 1, -13.88, 1, 0, 0, -0.263, 0, 1, 0, 4.757, 0, 0, 1, -16.23)
+
+[sub_resource type="MultiMesh" id="MultiMesh_3_Battlements"]
+transform_format = 1
+instance_count = 3
+mesh = SubResource("merlon_tall")
+buffer = PackedFloat32Array(1, 0, 0, -0.303, 0, 1, 0, 4.457, 0, 0, 1, -7.87, 1, 0, 0, -0.303, 0, 1, 0, 4.457, 0, 0, 1, -11.44, 1, 0, 0, -0.303, 0, 1, 0, 4.457, 0, 0, 1, -14.99)
+
+[sub_resource type="MultiMesh" id="MultiMesh_4_Battlements"]
+transform_format = 1
+instance_count = 3
+mesh = SubResource("merlon_tall_cap")
+buffer = PackedFloat32Array(1, 0, 0, -0.263, 0, 1, 0, 4.865, 0, 0, 1, -7.87, 1, 0, 0, -0.263, 0, 1, 0, 4.865, 0, 0, 1, -11.44, 1, 0, 0, -0.263, 0, 1, 0, 4.865, 0, 0, 1, -14.99)
+
+[sub_resource type="MultiMesh" id="MultiMesh_5_Battlements"]
+transform_format = 1
+instance_count = 6
+mesh = SubResource("merlon")
+buffer = PackedFloat32Array(1, 0, 0, -0.303, 0, 1, 0, 4.392, 0, 0, 1, 6.53, 1, 0, 0, -0.303, 0, 1, 0, 4.392, 0, 0, 1, 9.1, 1, 0, 0, -0.303, 0, 1, 0, 4.392, 0, 0, 1, 10.28, 1, 0, 0, -0.303, 0, 1, 0, 4.392, 0, 0, 1, 12.68, 1, 0, 0, -0.303, 0, 1, 0, 4.392, 0, 0, 1, 13.88, 1, 0, 0, -0.303, 0, 1, 0, 4.392, 0, 0, 1, 16.23)
+
+[sub_resource type="MultiMesh" id="MultiMesh_6_Battlements"]
+transform_format = 1
+instance_count = 6
+mesh = SubResource("merlon_cap")
+buffer = PackedFloat32Array(1, 0, 0, -0.263, 0, 1, 0, 4.757, 0, 0, 1, 6.53, 1, 0, 0, -0.263, 0, 1, 0, 4.757, 0, 0, 1, 9.1, 1, 0, 0, -0.263, 0, 1, 0, 4.757, 0, 0, 1, 10.28, 1, 0, 0, -0.263, 0, 1, 0, 4.757, 0, 0, 1, 12.68, 1, 0, 0, -0.263, 0, 1, 0, 4.757, 0, 0, 1, 13.88, 1, 0, 0, -0.263, 0, 1, 0, 4.757, 0, 0, 1, 16.23)
+
+[sub_resource type="MultiMesh" id="MultiMesh_7_Battlements"]
+transform_format = 1
+instance_count = 3
+mesh = SubResource("merlon_tall")
+buffer = PackedFloat32Array(1, 0, 0, -0.303, 0, 1, 0, 4.457, 0, 0, 1, 7.87, 1, 0, 0, -0.303, 0, 1, 0, 4.457, 0, 0, 1, 11.44, 1, 0, 0, -0.303, 0, 1, 0, 4.457, 0, 0, 1, 14.99)
+
+[sub_resource type="MultiMesh" id="MultiMesh_8_Battlements"]
+transform_format = 1
+instance_count = 3
+mesh = SubResource("merlon_tall_cap")
+buffer = PackedFloat32Array(1, 0, 0, -0.263, 0, 1, 0, 4.865, 0, 0, 1, 7.87, 1, 0, 0, -0.263, 0, 1, 0, 4.865, 0, 0, 1, 11.44, 1, 0, 0, -0.263, 0, 1, 0, 4.865, 0, 0, 1, 14.99)
+
 [node name="FortressCurtainWings" type="Node3D"]
 
 [node name="NorthWing" type="Node3D" parent="."]
@@ -397,77 +445,31 @@ mesh = SubResource("buttress_collar")
 
 [node name="Battlements" type="Node3D" parent="NorthWing"]
 
-[node name="Merlon1" type="MeshInstance3D" parent="NorthWing/Battlements"]
-position = Vector3(-0.303, 4.392, -6.53)
-mesh = SubResource("merlon")
+[node name="BattlementBatch1" type="MultiMeshInstance3D" parent="NorthWing/Battlements"]
+multimesh = SubResource("MultiMesh_1_Battlements")
 
-[node name="Coping1" type="MeshInstance3D" parent="NorthWing/Battlements"]
-position = Vector3(-0.263, 4.757, -6.53)
-mesh = SubResource("merlon_cap")
+[node name="BattlementBatch2" type="MultiMeshInstance3D" parent="NorthWing/Battlements"]
+multimesh = SubResource("MultiMesh_2_Battlements")
 
-[node name="Merlon2" type="MeshInstance3D" parent="NorthWing/Battlements"]
-position = Vector3(-0.303, 4.457, -7.87)
-mesh = SubResource("merlon_tall")
+[node name="BattlementBatch3" type="MultiMeshInstance3D" parent="NorthWing/Battlements"]
+multimesh = SubResource("MultiMesh_3_Battlements")
 
-[node name="Coping2" type="MeshInstance3D" parent="NorthWing/Battlements"]
-position = Vector3(-0.263, 4.865, -7.87)
-mesh = SubResource("merlon_tall_cap")
+[node name="BattlementBatch4" type="MultiMeshInstance3D" parent="NorthWing/Battlements"]
+multimesh = SubResource("MultiMesh_4_Battlements")
 
-[node name="Merlon3" type="MeshInstance3D" parent="NorthWing/Battlements"]
-position = Vector3(-0.303, 4.392, -9.1)
-mesh = SubResource("merlon")
 
-[node name="Coping3" type="MeshInstance3D" parent="NorthWing/Battlements"]
-position = Vector3(-0.263, 4.757, -9.1)
-mesh = SubResource("merlon_cap")
 
-[node name="Merlon4" type="MeshInstance3D" parent="NorthWing/Battlements"]
-position = Vector3(-0.303, 4.392, -10.28)
-mesh = SubResource("merlon")
 
-[node name="Coping4" type="MeshInstance3D" parent="NorthWing/Battlements"]
-position = Vector3(-0.263, 4.757, -10.28)
-mesh = SubResource("merlon_cap")
 
-[node name="Merlon5" type="MeshInstance3D" parent="NorthWing/Battlements"]
-position = Vector3(-0.303, 4.457, -11.44)
-mesh = SubResource("merlon_tall")
 
-[node name="Coping5" type="MeshInstance3D" parent="NorthWing/Battlements"]
-position = Vector3(-0.263, 4.865, -11.44)
-mesh = SubResource("merlon_tall_cap")
 
-[node name="Merlon6" type="MeshInstance3D" parent="NorthWing/Battlements"]
-position = Vector3(-0.303, 4.392, -12.68)
-mesh = SubResource("merlon")
 
-[node name="Coping6" type="MeshInstance3D" parent="NorthWing/Battlements"]
-position = Vector3(-0.263, 4.757, -12.68)
-mesh = SubResource("merlon_cap")
 
-[node name="Merlon7" type="MeshInstance3D" parent="NorthWing/Battlements"]
-position = Vector3(-0.303, 4.392, -13.88)
-mesh = SubResource("merlon")
 
-[node name="Coping7" type="MeshInstance3D" parent="NorthWing/Battlements"]
-position = Vector3(-0.263, 4.757, -13.88)
-mesh = SubResource("merlon_cap")
 
-[node name="Merlon8" type="MeshInstance3D" parent="NorthWing/Battlements"]
-position = Vector3(-0.303, 4.457, -14.99)
-mesh = SubResource("merlon_tall")
 
-[node name="Coping8" type="MeshInstance3D" parent="NorthWing/Battlements"]
-position = Vector3(-0.263, 4.865, -14.99)
-mesh = SubResource("merlon_tall_cap")
 
-[node name="Merlon9" type="MeshInstance3D" parent="NorthWing/Battlements"]
-position = Vector3(-0.303, 4.392, -16.23)
-mesh = SubResource("merlon")
 
-[node name="Coping9" type="MeshInstance3D" parent="NorthWing/Battlements"]
-position = Vector3(-0.263, 4.757, -16.23)
-mesh = SubResource("merlon_cap")
 
 [node name="WallOpenings" type="Node3D" parent="NorthWing"]
 
@@ -765,77 +767,31 @@ mesh = SubResource("buttress_collar")
 
 [node name="Battlements" type="Node3D" parent="SouthWing"]
 
-[node name="Merlon1" type="MeshInstance3D" parent="SouthWing/Battlements"]
-position = Vector3(-0.303, 4.392, 6.53)
-mesh = SubResource("merlon")
+[node name="BattlementBatch5" type="MultiMeshInstance3D" parent="SouthWing/Battlements"]
+multimesh = SubResource("MultiMesh_5_Battlements")
 
-[node name="Coping1" type="MeshInstance3D" parent="SouthWing/Battlements"]
-position = Vector3(-0.263, 4.757, 6.53)
-mesh = SubResource("merlon_cap")
+[node name="BattlementBatch6" type="MultiMeshInstance3D" parent="SouthWing/Battlements"]
+multimesh = SubResource("MultiMesh_6_Battlements")
 
-[node name="Merlon2" type="MeshInstance3D" parent="SouthWing/Battlements"]
-position = Vector3(-0.303, 4.457, 7.87)
-mesh = SubResource("merlon_tall")
+[node name="BattlementBatch7" type="MultiMeshInstance3D" parent="SouthWing/Battlements"]
+multimesh = SubResource("MultiMesh_7_Battlements")
 
-[node name="Coping2" type="MeshInstance3D" parent="SouthWing/Battlements"]
-position = Vector3(-0.263, 4.865, 7.87)
-mesh = SubResource("merlon_tall_cap")
+[node name="BattlementBatch8" type="MultiMeshInstance3D" parent="SouthWing/Battlements"]
+multimesh = SubResource("MultiMesh_8_Battlements")
 
-[node name="Merlon3" type="MeshInstance3D" parent="SouthWing/Battlements"]
-position = Vector3(-0.303, 4.392, 9.1)
-mesh = SubResource("merlon")
 
-[node name="Coping3" type="MeshInstance3D" parent="SouthWing/Battlements"]
-position = Vector3(-0.263, 4.757, 9.1)
-mesh = SubResource("merlon_cap")
 
-[node name="Merlon4" type="MeshInstance3D" parent="SouthWing/Battlements"]
-position = Vector3(-0.303, 4.392, 10.28)
-mesh = SubResource("merlon")
 
-[node name="Coping4" type="MeshInstance3D" parent="SouthWing/Battlements"]
-position = Vector3(-0.263, 4.757, 10.28)
-mesh = SubResource("merlon_cap")
 
-[node name="Merlon5" type="MeshInstance3D" parent="SouthWing/Battlements"]
-position = Vector3(-0.303, 4.457, 11.44)
-mesh = SubResource("merlon_tall")
 
-[node name="Coping5" type="MeshInstance3D" parent="SouthWing/Battlements"]
-position = Vector3(-0.263, 4.865, 11.44)
-mesh = SubResource("merlon_tall_cap")
 
-[node name="Merlon6" type="MeshInstance3D" parent="SouthWing/Battlements"]
-position = Vector3(-0.303, 4.392, 12.68)
-mesh = SubResource("merlon")
 
-[node name="Coping6" type="MeshInstance3D" parent="SouthWing/Battlements"]
-position = Vector3(-0.263, 4.757, 12.68)
-mesh = SubResource("merlon_cap")
 
-[node name="Merlon7" type="MeshInstance3D" parent="SouthWing/Battlements"]
-position = Vector3(-0.303, 4.392, 13.88)
-mesh = SubResource("merlon")
 
-[node name="Coping7" type="MeshInstance3D" parent="SouthWing/Battlements"]
-position = Vector3(-0.263, 4.757, 13.88)
-mesh = SubResource("merlon_cap")
 
-[node name="Merlon8" type="MeshInstance3D" parent="SouthWing/Battlements"]
-position = Vector3(-0.303, 4.457, 14.99)
-mesh = SubResource("merlon_tall")
 
-[node name="Coping8" type="MeshInstance3D" parent="SouthWing/Battlements"]
-position = Vector3(-0.263, 4.865, 14.99)
-mesh = SubResource("merlon_tall_cap")
 
-[node name="Merlon9" type="MeshInstance3D" parent="SouthWing/Battlements"]
-position = Vector3(-0.303, 4.392, 16.23)
-mesh = SubResource("merlon")
 
-[node name="Coping9" type="MeshInstance3D" parent="SouthWing/Battlements"]
-position = Vector3(-0.263, 4.757, 16.23)
-mesh = SubResource("merlon_cap")
 
 [node name="WallOpenings" type="Node3D" parent="SouthWing"]
 

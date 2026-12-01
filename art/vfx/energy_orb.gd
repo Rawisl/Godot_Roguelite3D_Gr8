@@ -8,6 +8,8 @@ extends Node3D
 ## The light and the sparks take their colour from core_material (halfway between core_color
 ## and rim_color, and empty_color when empty), so the orb's colours are set in one place.
 
+const SPARK_MATERIAL := preload("res://art/materials/energy_orb_spark.tres")
+
 @export var core_material: ShaderMaterial = preload("res://art/materials/energy_orb_core.tres")
 @export var glow_material: ShaderMaterial = preload("res://art/materials/energy_orb_glow.tres")
 @export var radius := 0.27
@@ -50,7 +52,7 @@ func set_base_height(height: float) -> void:
 
 
 func get_store() -> float:
-	var value = _core.get_instance_shader_parameter(&"store")
+	var value = ShaderParams.get_param(_core, &"store")
 	return 1.0 if value == null else clampf(float(value), 0.0, 1.0)
 
 
@@ -106,12 +108,7 @@ func _make_sparks() -> CPUParticles3D:
 	sparks.scale_amount_curve = curve
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE * 0.08
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mat.vertex_color_use_as_albedo = true
+	var mat := SPARK_MATERIAL.duplicate() as StandardMaterial3D
 	# Soft round dot instead of a square.
 	var dot := GradientTexture2D.new()
 	dot.fill = GradientTexture2D.FILL_RADIAL

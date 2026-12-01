@@ -1,14 +1,15 @@
 extends RefCounted
 
 
-static func targets(tree: SceneTree, caster: Node3D, aim: Vector3) -> Array[Node]:
-	var enemies := tree.get_nodes_in_group(&"enemy")
+## Puts the owners a hitbox query returned in hit order. While the caster's weapon chain can start,
+## nearest first (then by angle to aim, then id) so the chain lands on the same target as the sword;
+## otherwise the query order is kept.
+static func order(candidates: Array[Node3D], caster: Node3D, aim: Vector3) -> Array[Node3D]:
 	if caster == null or not caster.has_method(&"can_start_weapon_chain") or not caster.call(&"can_start_weapon_chain"):
-		return enemies
+		return candidates
 
 	var ranked: Array[Dictionary] = []
-	for node in enemies:
-		var enemy := node as Node3D
+	for enemy in candidates:
 		if enemy == null or enemy.is_queued_for_deletion():
 			continue
 		var offset := enemy.global_position - caster.global_position
@@ -26,7 +27,7 @@ static func targets(tree: SceneTree, caster: Node3D, aim: Vector3) -> Array[Node
 			return a.angle < b.angle
 		return a.id < b.id)
 
-	var ordered: Array[Node] = []
+	var ordered: Array[Node3D] = []
 	for entry in ranked:
 		ordered.append(entry.enemy)
 	return ordered

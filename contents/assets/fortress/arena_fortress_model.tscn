@@ -133,6 +133,30 @@ size = Vector3(0.2, 0.1, 0.42)
 material = SubResource("BronzeTrim")
 size = Vector3(0.13, 0.105, 1.49)
 
+[sub_resource type="MultiMesh" id="MultiMesh_1_Battlements"]
+transform_format = 1
+instance_count = 16
+mesh = SubResource("BoxMesh_Merlon1_1")
+buffer = PackedFloat32Array(1, 0, 0, -1.4472, 0, 1, 0, 6.36, 0, 0, 1, -2.14, 1, 0, 0, 0, 0, 1, 0, 6.36, 0, 0, 1, -2.14, 1, 0, 0, 1.4472, 0, 1, 0, 6.36, 0, 0, 1, -2.14, 0.707107, 0, -0.707107, 2.265, 0, 1, 0, 6.36, 0.707107, 0, 0.707107, -1.885, 3.1391647e-07, 0, -1, 2.52, 0, 1, 0, 6.36, 1, 0, 3.1391647e-07, -1.1736, 3.1391647e-07, 0, -1, 2.52, 0, 1, 0, 6.36, 1, 0, 3.1391647e-07, 0, 3.1391647e-07, 0, -1, 2.52, 0, 1, 0, 6.36, 1, 0, 3.1391647e-07, 1.1736, -0.707106, 0, -0.707107, 2.265, 0, 1, 0, 6.36, 0.707107, 0, -0.707106, 1.885, -1, 0, 3.2584137e-07, 1.4472, 0, 1, 0, 6.36, -3.2584137e-07, 0, -1, 2.14, -1, 0, 3.2584137e-07, 0, 0, 1, 0, 6.36, -3.2584137e-07, 0, -1, 2.14, -1, 0, 3.2584137e-07, -1.4472, 0, 1, 0, 6.36, -3.2584137e-07, 0, -1, 2.14, -0.707106, 0, 0.707107, -2.265, 0, 1, 0, 6.36, -0.707107, 0, -0.707106, 1.885, 3.1391647e-07, 0, 1, -2.52, 0, 1, 0, 6.36, -1, 0, 3.1391647e-07, 1.1736, 3.1391647e-07, 0, 1, -2.52, 0, 1, 0, 6.36, -1, 0, 3.1391647e-07, 0, 3.1391647e-07, 0, 1, -2.52, 0, 1, 0, 6.36, -1, 0, 3.1391647e-07, -1.1736, 0.707107, 0, 0.707107, -2.265, 0, 1, 0, 6.36, -0.707107, 0, 0.707107, -1.885)
+
+[sub_resource type="MultiMesh" id="MultiMesh_2_Battlements"]
+transform_format = 1
+instance_count = 16
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+buffer = PackedFloat32Array(1, 0, 0, -1.4472, 0, 1, 0, 6.755, 0, 0, 1, -2.14, 1, 0, 0, 0, 0, 1, 0, 6.755, 0, 0, 1, -2.14, 1, 0, 0, 1.4472, 0, 1, 0, 6.755, 0, 0, 1, -2.14, 0.707107, 0, -0.707107, 2.265, 0, 1, 0, 6.755, 0.707107, 0, 0.707107, -1.885, 3.1391647e-07, 0, -1, 2.52, 0, 1, 0, 6.755, 1, 0, 3.1391647e-07, -1.1736, 3.1391647e-07, 0, -1, 2.52, 0, 1, 0, 6.755, 1, 0, 3.1391647e-07, 0, 3.1391647e-07, 0, -1, 2.52, 0, 1, 0, 6.755, 1, 0, 3.1391647e-07, 1.1736, -0.707106, 0, -0.707107, 2.265, 0, 1, 0, 6.755, 0.707107, 0, -0.707106, 1.885, -1, 0, 3.2584137e-07, 1.4472, 0, 1, 0, 6.755, -3.2584137e-07, 0, -1, 2.14, -1, 0, 3.2584137e-07, 0, 0, 1, 0, 6.755, -3.2584137e-07, 0, -1, 2.14, -1, 0, 3.2584137e-07, -1.4472, 0, 1, 0, 6.755, -3.2584137e-07, 0, -1, 2.14, -0.707106, 0, 0.707107, -2.265, 0, 1, 0, 6.755, -0.707107, 0, -0.707106, 1.885, 3.1391647e-07, 0, 1, -2.52, 0, 1, 0, 6.755, -1, 0, 3.1391647e-07, 1.1736, 3.1391647e-07, 0, 1, -2.52, 0, 1, 0, 6.755, -1, 0, 3.1391647e-07, 0, 3.1391647e-07, 0, 1, -2.52, 0, 1, 0, 6.755, -1, 0, 3.1391647e-07, -1.1736, 0.707107, 0, 0.707107, -2.265, 0, 1, 0, 6.755, -0.707107, 0, 0.707107, -1.885)
+
+[sub_resource type="MultiMesh" id="MultiMesh_3_Battlements"]
+transform_format = 1
+instance_count = 16
+mesh = SubResource("BoxMesh_Merlon1_1")
+buffer = PackedFloat32Array(1, 0, 0, -1.4472, 0, 1, 0, 6.36, 0, 0, 1, -2.14, 1, 0, 0, 0, 0, 1, 0, 6.36, 0, 0, 1, -2.14, 1, 0, 0, 1.4472, 0, 1, 0, 6.36, 0, 0, 1, -2.14, 0.707107, 0, -0.707107, 2.265, 0, 1, 0, 6.36, 0.707107, 0, 0.707107, -1.885, 3.1391647e-07, 0, -1, 2.52, 0, 1, 0, 6.36, 1, 0, 3.1391647e-07, -1.1736, 3.1391647e-07, 0, -1, 2.52, 0, 1, 0, 6.36, 1, 0, 3.1391647e-07, 0, 3.1391647e-07, 0, -1, 2.52, 0, 1, 0, 6.36, 1, 0, 3.1391647e-07, 1.1736, -0.707106, 0, -0.707107, 2.265, 0, 1, 0, 6.36, 0.707107, 0, -0.707106, 1.885, -1, 0, 3.2584137e-07, 1.4472, 0, 1, 0, 6.36, -3.2584137e-07, 0, -1, 2.14, -1, 0, 3.2584137e-07, 0, 0, 1, 0, 6.36, -3.2584137e-07, 0, -1, 2.14, -1, 0, 3.2584137e-07, -1.4472, 0, 1, 0, 6.36, -3.2584137e-07, 0, -1, 2.14, -0.707106, 0, 0.707107, -2.265, 0, 1, 0, 6.36, -0.707107, 0, -0.707106, 1.885, 3.1391647e-07, 0, 1, -2.52, 0, 1, 0, 6.36, -1, 0, 3.1391647e-07, 1.1736, 3.1391647e-07, 0, 1, -2.52, 0, 1, 0, 6.36, -1, 0, 3.1391647e-07, 0, 3.1391647e-07, 0, 1, -2.52, 0, 1, 0, 6.36, -1, 0, 3.1391647e-07, -1.1736, 0.707107, 0, 0.707107, -2.265, 0, 1, 0, 6.36, -0.707107, 0, 0.707107, -1.885)
+
+[sub_resource type="MultiMesh" id="MultiMesh_4_Battlements"]
+transform_format = 1
+instance_count = 16
+mesh = SubResource("BoxMesh_MerlonCap1_1")
+buffer = PackedFloat32Array(1, 0, 0, -1.4472, 0, 1, 0, 6.755, 0, 0, 1, -2.14, 1, 0, 0, 0, 0, 1, 0, 6.755, 0, 0, 1, -2.14, 1, 0, 0, 1.4472, 0, 1, 0, 6.755, 0, 0, 1, -2.14, 0.707107, 0, -0.707107, 2.265, 0, 1, 0, 6.755, 0.707107, 0, 0.707107, -1.885, 3.1391647e-07, 0, -1, 2.52, 0, 1, 0, 6.755, 1, 0, 3.1391647e-07, -1.1736, 3.1391647e-07, 0, -1, 2.52, 0, 1, 0, 6.755, 1, 0, 3.1391647e-07, 0, 3.1391647e-07, 0, -1, 2.52, 0, 1, 0, 6.755, 1, 0, 3.1391647e-07, 1.1736, -0.707106, 0, -0.707107, 2.265, 0, 1, 0, 6.755, 0.707107, 0, -0.707106, 1.885, -1, 0, 3.2584137e-07, 1.4472, 0, 1, 0, 6.755, -3.2584137e-07, 0, -1, 2.14, -1, 0, 3.2584137e-07, 0, 0, 1, 0, 6.755, -3.2584137e-07, 0, -1, 2.14, -1, 0, 3.2584137e-07, -1.4472, 0, 1, 0, 6.755, -3.2584137e-07, 0, -1, 2.14, -0.707106, 0, 0.707107, -2.265, 0, 1, 0, 6.755, -0.707107, 0, -0.707106, 1.885, 3.1391647e-07, 0, 1, -2.52, 0, 1, 0, 6.755, -1, 0, 3.1391647e-07, 1.1736, 3.1391647e-07, 0, 1, -2.52, 0, 1, 0, 6.755, -1, 0, 3.1391647e-07, 0, 3.1391647e-07, 0, 1, -2.52, 0, 1, 0, 6.755, -1, 0, 3.1391647e-07, -1.1736, 0.707107, 0, 0.707107, -2.265, 0, 1, 0, 6.755, -0.707107, 0, 0.707107, -1.885)
+
 [node name="ArenaFortressModel" type="Node3D" unique_id=1033152948]
 
 [node name="CurtainWalls" parent="." unique_id=1911765394 instance=ExtResource("wings")]
@@ -419,161 +443,69 @@ mesh = SubResource("BoxMesh_TowerPad")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.85, -2.14)
 mesh = SubResource("BoxMesh_Parapet1")
 
-[node name="Merlon1_1" type="MeshInstance3D" parent="NorthGateTower" unique_id=154167312]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4472, 6.36, -2.14)
-mesh = SubResource("BoxMesh_Merlon1_1")
+[node name="BattlementBatch1" type="MultiMeshInstance3D" parent="NorthGateTower"]
+multimesh = SubResource("MultiMesh_1_Battlements")
 
-[node name="MerlonCap1_1" type="MeshInstance3D" parent="NorthGateTower" unique_id=101363702]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4472, 6.755, -2.14)
-mesh = SubResource("BoxMesh_MerlonCap1_1")
+[node name="BattlementBatch2" type="MultiMeshInstance3D" parent="NorthGateTower"]
+multimesh = SubResource("MultiMesh_2_Battlements")
 
-[node name="Merlon1_2" type="MeshInstance3D" parent="NorthGateTower" unique_id=550612780]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.36, -2.14)
-mesh = SubResource("BoxMesh_Merlon1_1")
 
-[node name="MerlonCap1_2" type="MeshInstance3D" parent="NorthGateTower" unique_id=1800289944]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.755, -2.14)
-mesh = SubResource("BoxMesh_MerlonCap1_1")
 
-[node name="Merlon1_3" type="MeshInstance3D" parent="NorthGateTower" unique_id=666985180]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4472, 6.36, -2.14)
-mesh = SubResource("BoxMesh_Merlon1_1")
 
-[node name="MerlonCap1_3" type="MeshInstance3D" parent="NorthGateTower" unique_id=1582780666]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4472, 6.755, -2.14)
-mesh = SubResource("BoxMesh_MerlonCap1_1")
 
 [node name="Parapet2" type="MeshInstance3D" parent="NorthGateTower" unique_id=1241293788]
 transform = Transform3D(0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, 2.265, 5.85, -1.885)
 mesh = SubResource("BoxMesh_Parapet2")
 
-[node name="Merlon2_1" type="MeshInstance3D" parent="NorthGateTower" unique_id=293453556]
-transform = Transform3D(0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, 2.265, 6.36, -1.885)
-mesh = SubResource("BoxMesh_Merlon1_1")
 
-[node name="MerlonCap2_1" type="MeshInstance3D" parent="NorthGateTower" unique_id=2100395410]
-transform = Transform3D(0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, 2.265, 6.755, -1.885)
-mesh = SubResource("BoxMesh_MerlonCap1_1")
 
 [node name="Parapet3" type="MeshInstance3D" parent="NorthGateTower" unique_id=1802624657]
 transform = Transform3D(3.1391647e-07, 0, -1, 0, 1, 0, 1, 0, 3.1391647e-07, 2.52, 5.85, 0)
 mesh = SubResource("BoxMesh_Parapet3")
 
-[node name="Merlon3_1" type="MeshInstance3D" parent="NorthGateTower" unique_id=643999001]
-transform = Transform3D(3.1391647e-07, 0, -1, 0, 1, 0, 1, 0, 3.1391647e-07, 2.52, 6.36, -1.1736)
-mesh = SubResource("BoxMesh_Merlon1_1")
 
-[node name="MerlonCap3_1" type="MeshInstance3D" parent="NorthGateTower" unique_id=840555605]
-transform = Transform3D(3.1391647e-07, 0, -1, 0, 1, 0, 1, 0, 3.1391647e-07, 2.52, 6.755, -1.1736)
-mesh = SubResource("BoxMesh_MerlonCap1_1")
 
-[node name="Merlon3_2" type="MeshInstance3D" parent="NorthGateTower" unique_id=1383497743]
-transform = Transform3D(3.1391647e-07, 0, -1, 0, 1, 0, 1, 0, 3.1391647e-07, 2.52, 6.36, 0)
-mesh = SubResource("BoxMesh_Merlon1_1")
 
-[node name="MerlonCap3_2" type="MeshInstance3D" parent="NorthGateTower" unique_id=1398902366]
-transform = Transform3D(3.1391647e-07, 0, -1, 0, 1, 0, 1, 0, 3.1391647e-07, 2.52, 6.755, 0)
-mesh = SubResource("BoxMesh_MerlonCap1_1")
 
-[node name="Merlon3_3" type="MeshInstance3D" parent="NorthGateTower" unique_id=416041818]
-transform = Transform3D(3.1391647e-07, 0, -1, 0, 1, 0, 1, 0, 3.1391647e-07, 2.52, 6.36, 1.1736)
-mesh = SubResource("BoxMesh_Merlon1_1")
 
-[node name="MerlonCap3_3" type="MeshInstance3D" parent="NorthGateTower" unique_id=1980828142]
-transform = Transform3D(3.1391647e-07, 0, -1, 0, 1, 0, 1, 0, 3.1391647e-07, 2.52, 6.755, 1.1736)
-mesh = SubResource("BoxMesh_MerlonCap1_1")
 
 [node name="Parapet4" type="MeshInstance3D" parent="NorthGateTower" unique_id=937280494]
 transform = Transform3D(-0.707106, 0, -0.707107, 0, 1, 0, 0.707107, 0, -0.707106, 2.265, 5.85, 1.885)
 mesh = SubResource("BoxMesh_Parapet2")
 
-[node name="Merlon4_1" type="MeshInstance3D" parent="NorthGateTower" unique_id=2144556232]
-transform = Transform3D(-0.707106, 0, -0.707107, 0, 1, 0, 0.707107, 0, -0.707106, 2.265, 6.36, 1.885)
-mesh = SubResource("BoxMesh_Merlon1_1")
 
-[node name="MerlonCap4_1" type="MeshInstance3D" parent="NorthGateTower" unique_id=350543369]
-transform = Transform3D(-0.707106, 0, -0.707107, 0, 1, 0, 0.707107, 0, -0.707106, 2.265, 6.755, 1.885)
-mesh = SubResource("BoxMesh_MerlonCap1_1")
 
 [node name="Parapet5" type="MeshInstance3D" parent="NorthGateTower" unique_id=1039939304]
 transform = Transform3D(-1, 0, 3.2584137e-07, 0, 1, 0, -3.2584137e-07, 0, -1, 0, 5.85, 2.14)
 mesh = SubResource("BoxMesh_Parapet1")
 
-[node name="Merlon5_1" type="MeshInstance3D" parent="NorthGateTower" unique_id=60021869]
-transform = Transform3D(-1, 0, 3.2584137e-07, 0, 1, 0, -3.2584137e-07, 0, -1, 1.4472, 6.36, 2.14)
-mesh = SubResource("BoxMesh_Merlon1_1")
 
-[node name="MerlonCap5_1" type="MeshInstance3D" parent="NorthGateTower" unique_id=745052782]
-transform = Transform3D(-1, 0, 3.2584137e-07, 0, 1, 0, -3.2584137e-07, 0, -1, 1.4472, 6.755, 2.14)
-mesh = SubResource("BoxMesh_MerlonCap1_1")
 
-[node name="Merlon5_2" type="MeshInstance3D" parent="NorthGateTower" unique_id=1642245126]
-transform = Transform3D(-1, 0, 3.2584137e-07, 0, 1, 0, -3.2584137e-07, 0, -1, 0, 6.36, 2.14)
-mesh = SubResource("BoxMesh_Merlon1_1")
 
-[node name="MerlonCap5_2" type="MeshInstance3D" parent="NorthGateTower" unique_id=1960943450]
-transform = Transform3D(-1, 0, 3.2584137e-07, 0, 1, 0, -3.2584137e-07, 0, -1, 0, 6.755, 2.14)
-mesh = SubResource("BoxMesh_MerlonCap1_1")
 
-[node name="Merlon5_3" type="MeshInstance3D" parent="NorthGateTower" unique_id=63247225]
-transform = Transform3D(-1, 0, 3.2584137e-07, 0, 1, 0, -3.2584137e-07, 0, -1, -1.4472, 6.36, 2.14)
-mesh = SubResource("BoxMesh_Merlon1_1")
 
-[node name="MerlonCap5_3" type="MeshInstance3D" parent="NorthGateTower" unique_id=1846744248]
-transform = Transform3D(-1, 0, 3.2584137e-07, 0, 1, 0, -3.2584137e-07, 0, -1, -1.4472, 6.755, 2.14)
-mesh = SubResource("BoxMesh_MerlonCap1_1")
 
 [node name="Parapet6" type="MeshInstance3D" parent="NorthGateTower" unique_id=2045775551]
 transform = Transform3D(-0.707106, 0, 0.707107, 0, 1, 0, -0.707107, 0, -0.707106, -2.265, 5.85, 1.885)
 mesh = SubResource("BoxMesh_Parapet2")
 
-[node name="Merlon6_1" type="MeshInstance3D" parent="NorthGateTower" unique_id=839422688]
-transform = Transform3D(-0.707106, 0, 0.707107, 0, 1, 0, -0.707107, 0, -0.707106, -2.265, 6.36, 1.885)
-mesh = SubResource("BoxMesh_Merlon1_1")
 
-[node name="MerlonCap6_1" type="MeshInstance3D" parent="NorthGateTower" unique_id=1054916918]
-transform = Transform3D(-0.707106, 0, 0.707107, 0, 1, 0, -0.707107, 0, -0.707106, -2.265, 6.755, 1.885)
-mesh = SubResource("BoxMesh_MerlonCap1_1")
 
 [node name="Parapet7" type="MeshInstance3D" parent="NorthGateTower" unique_id=2142506919]
 transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, -2.52, 5.85, 0)
 mesh = SubResource("BoxMesh_Parapet3")
 
-[node name="Merlon7_1" type="MeshInstance3D" parent="NorthGateTower" unique_id=689983908]
-transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, -2.52, 6.36, 1.1736)
-mesh = SubResource("BoxMesh_Merlon1_1")
 
-[node name="MerlonCap7_1" type="MeshInstance3D" parent="NorthGateTower" unique_id=883193511]
-transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, -2.52, 6.755, 1.1736)
-mesh = SubResource("BoxMesh_MerlonCap1_1")
 
-[node name="Merlon7_2" type="MeshInstance3D" parent="NorthGateTower" unique_id=603532254]
-transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, -2.52, 6.36, 0)
-mesh = SubResource("BoxMesh_Merlon1_1")
 
-[node name="MerlonCap7_2" type="MeshInstance3D" parent="NorthGateTower" unique_id=22773391]
-transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, -2.52, 6.755, 0)
-mesh = SubResource("BoxMesh_MerlonCap1_1")
 
-[node name="Merlon7_3" type="MeshInstance3D" parent="NorthGateTower" unique_id=515344441]
-transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, -2.52, 6.36, -1.1736)
-mesh = SubResource("BoxMesh_Merlon1_1")
 
-[node name="MerlonCap7_3" type="MeshInstance3D" parent="NorthGateTower" unique_id=380844999]
-transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, -2.52, 6.755, -1.1736)
-mesh = SubResource("BoxMesh_MerlonCap1_1")
 
 [node name="Parapet8" type="MeshInstance3D" parent="NorthGateTower" unique_id=249292385]
 transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, -2.265, 5.85, -1.885)
 mesh = SubResource("BoxMesh_Parapet2")
 
-[node name="Merlon8_1" type="MeshInstance3D" parent="NorthGateTower" unique_id=1195944061]
-transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, -2.265, 6.36, -1.885)
-mesh = SubResource("BoxMesh_Merlon1_1")
 
-[node name="MerlonCap8_1" type="MeshInstance3D" parent="NorthGateTower" unique_id=1369967807]
-transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, -2.265, 6.755, -1.885)
-mesh = SubResource("BoxMesh_MerlonCap1_1")
 
 [node name="ArrowSlit" type="MeshInstance3D" parent="NorthGateTower" unique_id=814085514]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.294, 2.56, 0)
@@ -644,161 +576,69 @@ mesh = SubResource("BoxMesh_TowerPad")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.85, -2.14)
 mesh = SubResource("BoxMesh_Parapet1")
 
-[node name="Merlon1_1" type="MeshInstance3D" parent="SouthGateTower" unique_id=1855465368]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4472, 6.36, -2.14)
-mesh = SubResource("BoxMesh_Merlon1_1")
+[node name="BattlementBatch3" type="MultiMeshInstance3D" parent="SouthGateTower"]
+multimesh = SubResource("MultiMesh_3_Battlements")
 
-[node name="MerlonCap1_1" type="MeshInstance3D" parent="SouthGateTower" unique_id=1504094677]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4472, 6.755, -2.14)
-mesh = SubResource("BoxMesh_MerlonCap1_1")
+[node name="BattlementBatch4" type="MultiMeshInstance3D" parent="SouthGateTower"]
+multimesh = SubResource("MultiMesh_4_Battlements")
 
-[node name="Merlon1_2" type="MeshInstance3D" parent="SouthGateTower" unique_id=1694488785]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.36, -2.14)
-mesh = SubResource("BoxMesh_Merlon1_1")
 
-[node name="MerlonCap1_2" type="MeshInstance3D" parent="SouthGateTower" unique_id=1450063610]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.755, -2.14)
-mesh = SubResource("BoxMesh_MerlonCap1_1")
 
-[node name="Merlon1_3" type="MeshInstance3D" parent="SouthGateTower" unique_id=1772214466]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4472, 6.36, -2.14)
-mesh = SubResource("BoxMesh_Merlon1_1")
 
-[node name="MerlonCap1_3" type="MeshInstance3D" parent="SouthGateTower" unique_id=1374579999]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4472, 6.755, -2.14)
-mesh = SubResource("BoxMesh_MerlonCap1_1")
 
 [node name="Parapet2" type="MeshInstance3D" parent="SouthGateTower" unique_id=96081161]
 transform = Transform3D(0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, 2.265, 5.85, -1.885)
 mesh = SubResource("BoxMesh_Parapet2")
 
-[node name="Merlon2_1" type="MeshInstance3D" parent="SouthGateTower" unique_id=1622058433]
-transform = Transform3D(0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, 2.265, 6.36, -1.885)
-mesh = SubResource("BoxMesh_Merlon1_1")
 
-[node name="MerlonCap2_1" type="MeshInstance3D" parent="SouthGateTower" unique_id=1734616562]
-transform = Transform3D(0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, 2.265, 6.755, -1.885)
-mesh = SubResource("BoxMesh_MerlonCap1_1")
 
 [node name="Parapet3" type="MeshInstance3D" parent="SouthGateTower" unique_id=155628224]
 transform = Transform3D(3.1391647e-07, 0, -1, 0, 1, 0, 1, 0, 3.1391647e-07, 2.52, 5.85, 0)
 mesh = SubResource("BoxMesh_Parapet3")
 
-[node name="Merlon3_1" type="MeshInstance3D" parent="SouthGateTower" unique_id=2035580095]
-transform = Transform3D(3.1391647e-07, 0, -1, 0, 1, 0, 1, 0, 3.1391647e-07, 2.52, 6.36, -1.1736)
-mesh = SubResource("BoxMesh_Merlon1_1")
 
-[node name="MerlonCap3_1" type="MeshInstance3D" parent="SouthGateTower" unique_id=719302452]
-transform = Transform3D(3.1391647e-07, 0, -1, 0, 1, 0, 1, 0, 3.1391647e-07, 2.52, 6.755, -1.1736)
-mesh = SubResource("BoxMesh_MerlonCap1_1")
 
-[node name="Merlon3_2" type="MeshInstance3D" parent="SouthGateTower" unique_id=34808728]
-transform = Transform3D(3.1391647e-07, 0, -1, 0, 1, 0, 1, 0, 3.1391647e-07, 2.52, 6.36, 0)
-mesh = SubResource("BoxMesh_Merlon1_1")
 
-[node name="MerlonCap3_2" type="MeshInstance3D" parent="SouthGateTower" unique_id=1983603829]
-transform = Transform3D(3.1391647e-07, 0, -1, 0, 1, 0, 1, 0, 3.1391647e-07, 2.52, 6.755, 0)
-mesh = SubResource("BoxMesh_MerlonCap1_1")
 
-[node name="Merlon3_3" type="MeshInstance3D" parent="SouthGateTower" unique_id=1255504755]
-transform = Transform3D(3.1391647e-07, 0, -1, 0, 1, 0, 1, 0, 3.1391647e-07, 2.52, 6.36, 1.1736)
-mesh = SubResource("BoxMesh_Merlon1_1")
 
-[node name="MerlonCap3_3" type="MeshInstance3D" parent="SouthGateTower" unique_id=183241848]
-transform = Transform3D(3.1391647e-07, 0, -1, 0, 1, 0, 1, 0, 3.1391647e-07, 2.52, 6.755, 1.1736)
-mesh = SubResource("BoxMesh_MerlonCap1_1")
 
 [node name="Parapet4" type="MeshInstance3D" parent="SouthGateTower" unique_id=400260822]
 transform = Transform3D(-0.707106, 0, -0.707107, 0, 1, 0, 0.707107, 0, -0.707106, 2.265, 5.85, 1.885)
 mesh = SubResource("BoxMesh_Parapet2")
 
-[node name="Merlon4_1" type="MeshInstance3D" parent="SouthGateTower" unique_id=1824974461]
-transform = Transform3D(-0.707106, 0, -0.707107, 0, 1, 0, 0.707107, 0, -0.707106, 2.265, 6.36, 1.885)
-mesh = SubResource("BoxMesh_Merlon1_1")
 
-[node name="MerlonCap4_1" type="MeshInstance3D" parent="SouthGateTower" unique_id=936790145]
-transform = Transform3D(-0.707106, 0, -0.707107, 0, 1, 0, 0.707107, 0, -0.707106, 2.265, 6.755, 1.885)
-mesh = SubResource("BoxMesh_MerlonCap1_1")
 
 [node name="Parapet5" type="MeshInstance3D" parent="SouthGateTower" unique_id=330675225]
 transform = Transform3D(-1, 0, 3.2584137e-07, 0, 1, 0, -3.2584137e-07, 0, -1, 0, 5.85, 2.14)
 mesh = SubResource("BoxMesh_Parapet1")
 
-[node name="Merlon5_1" type="MeshInstance3D" parent="SouthGateTower" unique_id=563739778]
-transform = Transform3D(-1, 0, 3.2584137e-07, 0, 1, 0, -3.2584137e-07, 0, -1, 1.4472, 6.36, 2.14)
-mesh = SubResource("BoxMesh_Merlon1_1")
 
-[node name="MerlonCap5_1" type="MeshInstance3D" parent="SouthGateTower" unique_id=1443639772]
-transform = Transform3D(-1, 0, 3.2584137e-07, 0, 1, 0, -3.2584137e-07, 0, -1, 1.4472, 6.755, 2.14)
-mesh = SubResource("BoxMesh_MerlonCap1_1")
 
-[node name="Merlon5_2" type="MeshInstance3D" parent="SouthGateTower" unique_id=936423980]
-transform = Transform3D(-1, 0, 3.2584137e-07, 0, 1, 0, -3.2584137e-07, 0, -1, 0, 6.36, 2.14)
-mesh = SubResource("BoxMesh_Merlon1_1")
 
-[node name="MerlonCap5_2" type="MeshInstance3D" parent="SouthGateTower" unique_id=963691871]
-transform = Transform3D(-1, 0, 3.2584137e-07, 0, 1, 0, -3.2584137e-07, 0, -1, 0, 6.755, 2.14)
-mesh = SubResource("BoxMesh_MerlonCap1_1")
 
-[node name="Merlon5_3" type="MeshInstance3D" parent="SouthGateTower" unique_id=1429006528]
-transform = Transform3D(-1, 0, 3.2584137e-07, 0, 1, 0, -3.2584137e-07, 0, -1, -1.4472, 6.36, 2.14)
-mesh = SubResource("BoxMesh_Merlon1_1")
 
-[node name="MerlonCap5_3" type="MeshInstance3D" parent="SouthGateTower" unique_id=1225075010]
-transform = Transform3D(-1, 0, 3.2584137e-07, 0, 1, 0, -3.2584137e-07, 0, -1, -1.4472, 6.755, 2.14)
-mesh = SubResource("BoxMesh_MerlonCap1_1")
 
 [node name="Parapet6" type="MeshInstance3D" parent="SouthGateTower" unique_id=525260456]
 transform = Transform3D(-0.707106, 0, 0.707107, 0, 1, 0, -0.707107, 0, -0.707106, -2.265, 5.85, 1.885)
 mesh = SubResource("BoxMesh_Parapet2")
 
-[node name="Merlon6_1" type="MeshInstance3D" parent="SouthGateTower" unique_id=1360188501]
-transform = Transform3D(-0.707106, 0, 0.707107, 0, 1, 0, -0.707107, 0, -0.707106, -2.265, 6.36, 1.885)
-mesh = SubResource("BoxMesh_Merlon1_1")
 
-[node name="MerlonCap6_1" type="MeshInstance3D" parent="SouthGateTower" unique_id=368632245]
-transform = Transform3D(-0.707106, 0, 0.707107, 0, 1, 0, -0.707107, 0, -0.707106, -2.265, 6.755, 1.885)
-mesh = SubResource("BoxMesh_MerlonCap1_1")
 
 [node name="Parapet7" type="MeshInstance3D" parent="SouthGateTower" unique_id=268091595]
 transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, -2.52, 5.85, 0)
 mesh = SubResource("BoxMesh_Parapet3")
 
-[node name="Merlon7_1" type="MeshInstance3D" parent="SouthGateTower" unique_id=1181052254]
-transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, -2.52, 6.36, 1.1736)
-mesh = SubResource("BoxMesh_Merlon1_1")
 
-[node name="MerlonCap7_1" type="MeshInstance3D" parent="SouthGateTower" unique_id=1638447877]
-transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, -2.52, 6.755, 1.1736)
-mesh = SubResource("BoxMesh_MerlonCap1_1")
 
-[node name="Merlon7_2" type="MeshInstance3D" parent="SouthGateTower" unique_id=758113018]
-transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, -2.52, 6.36, 0)
-mesh = SubResource("BoxMesh_Merlon1_1")
 
-[node name="MerlonCap7_2" type="MeshInstance3D" parent="SouthGateTower" unique_id=474882468]
-transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, -2.52, 6.755, 0)
-mesh = SubResource("BoxMesh_MerlonCap1_1")
 
-[node name="Merlon7_3" type="MeshInstance3D" parent="SouthGateTower" unique_id=605877748]
-transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, -2.52, 6.36, -1.1736)
-mesh = SubResource("BoxMesh_Merlon1_1")
 
-[node name="MerlonCap7_3" type="MeshInstance3D" parent="SouthGateTower" unique_id=1249914690]
-transform = Transform3D(3.1391647e-07, 0, 1, 0, 1, 0, -1, 0, 3.1391647e-07, -2.52, 6.755, -1.1736)
-mesh = SubResource("BoxMesh_MerlonCap1_1")
 
 [node name="Parapet8" type="MeshInstance3D" parent="SouthGateTower" unique_id=1779291707]
 transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, -2.265, 5.85, -1.885)
 mesh = SubResource("BoxMesh_Parapet2")
 
-[node name="Merlon8_1" type="MeshInstance3D" parent="SouthGateTower" unique_id=1550085631]
-transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, -2.265, 6.36, -1.885)
-mesh = SubResource("BoxMesh_Merlon1_1")
 
-[node name="MerlonCap8_1" type="MeshInstance3D" parent="SouthGateTower" unique_id=685451331]
-transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, -2.265, 6.755, -1.885)
-mesh = SubResource("BoxMesh_MerlonCap1_1")
 
 [node name="ArrowSlit" type="MeshInstance3D" parent="SouthGateTower" unique_id=261057408]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.294, 2.56, 0)

@@ -203,7 +203,7 @@ func _apply() -> void:
 	_applied = _alpha
 	for geo in _meshes:
 		if is_instance_valid(geo):
-			geo.set_instance_shader_parameter(&"dither_alpha", _alpha)
+			DitherFade.set_alpha(geo, _alpha)
 	var plain_shown := _alpha > min_alpha
 	for geo in _plain:
 		if not is_instance_valid(geo):
