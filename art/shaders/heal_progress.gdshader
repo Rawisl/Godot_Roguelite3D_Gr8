@@ -9,8 +9,8 @@ uniform float radius = 0.8;
 uniform float width = 0.13;
 uniform float edge_softness = 0.02;
 // 0..1, set by HealFxManager.
-instance uniform float progress = 0.0;
-instance uniform float fade = 1.0;
+uniform float progress = 0.0;
+uniform float fade = 1.0;
 
 varying vec2 local_xz;
 

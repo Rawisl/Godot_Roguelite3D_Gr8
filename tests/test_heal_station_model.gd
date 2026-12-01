@@ -76,4 +76,4 @@ func _ring(parent: Node3D, at: Vector3, ruined: bool) -> void:
 	ring.material_override = RING
 	ring.position = at
 	parent.add_child(ring)
-	ring.set_instance_shader_parameter(&"ruined", 1.0 if ruined else 0.0)
+	ShaderParams.set_param(ring, &"ruined", 1.0 if ruined else 0.0)

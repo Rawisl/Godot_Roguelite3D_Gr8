@@ -5,7 +5,7 @@ render_mode unshaded, shadows_disabled, cull_back, depth_draw_never, blend_add;
 
 uniform vec4 glow_color : source_color = vec4(0.45, 0.92, 0.55, 1.0);
 uniform float strength = 0.28;
-instance uniform float store = 1.0;
+uniform float store = 1.0;
 
 void fragment() {
 	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);

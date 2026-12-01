@@ -11,6 +11,8 @@ extends Node3D
 const COMMANDER_SCENE := preload("res://entities/commander/commander.tscn")
 const GRUNT_SCENE := preload("res://entities/enemy/grunt.tscn")
 const BULWARK_SCENE := preload("res://entities/enemy/bulwark.tscn")
+## Radius of the Grunt hurt capsule.
+const GRUNT_HURT_RADIUS: float = 0.4
 const WHIRLWIND_DATA := preload("res://data/skills/whirlwind.tres")
 
 const DUMMY_HP := 99999
@@ -108,9 +110,10 @@ func _process(delta: float) -> void:
 	_update_info()
 
 
-## Centre-to-centre distance at which the sword still reaches a target.
+## Centre-to-centre distance at which the sword still reaches a Grunt: the sword measures to the
+## hurt capsule surface, so its radius is added to the range.
 func _sword_reach() -> float:
-	return _commander.get_stat(&"sword_range", 2.2) + _commander.TARGET_COLLIDER_PADDING
+	return _commander.get_stat(&"sword_range", 2.2) + GRUNT_HURT_RADIUS
 
 
 func _build_range_ring() -> void:

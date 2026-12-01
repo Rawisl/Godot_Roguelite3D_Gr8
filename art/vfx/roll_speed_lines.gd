@@ -7,7 +7,7 @@ extends MeshInstance3D
 ## ring (radius - overlap) and trails backwards along -Z, so it never crosses the body.
 ## Place this node at the centre of the ring, as a child of the boss, with +Z pointing the way
 ## the boss rolls. The shader (boss_roll_speed_lines.gdshader) turns each quad's width towards
-## the camera and animates it; drive its "intensity" instance uniform to show or hide the lines.
+## the camera and animates it; drive its "intensity" uniform to show or hide the lines.
 ##
 ## Vertex layout per line: 0-1 at the front end, 2-3 at the tail. UV.x is 0 at the front and 1
 ## at the tail, UV.y is -1 / +1 for the two sides. UV2 is (random value of the line, length).

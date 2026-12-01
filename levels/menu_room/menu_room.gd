@@ -7,6 +7,8 @@ extends Node3D
 ## the camera rushes in to catch his face and the screen fades to white. Then left_room is emitted.
 
 signal left_room
+## The fox looks back over his shoulder at the door, just before the screen turns white.
+signal glanced_back
 
 const ENV_DIR := "res://contents/assets/environment/menu_room/"
 ## Room materials by the material name exported from Blender.
@@ -222,7 +224,7 @@ func _process(delta: float) -> void:
 	_camera.global_transform = _camera.global_transform.interpolate_with(_follow_transform(), t)
 
 
-func leave(door_ready := Callable()) -> void:
+func leave() -> void:
 	if _leaving:
 		return
 	_leaving = true
@@ -247,7 +249,7 @@ func leave(door_ready := Callable()) -> void:
 	var points := _walk_path.get_children()
 	for i in points.size():
 		var marker := points[i] as Node3D
-		await _walk_to(marker.global_position, i == points.size() - 1, door_ready)
+		await _walk_to(marker.global_position, i == points.size() - 1)
 		if marker.name == &"CoinFlip":
 			_flick_coin()
 	_anim.play(&"general/Idle_A", 0.3)
@@ -538,7 +540,7 @@ func _bake_root_motion() -> void:
 
 ## Turns smoothly towards the point while walking. The fox slows down while it still faces away,
 ## so it curves round instead of snapping to the new direction.
-func _walk_to(point: Vector3, last := false, door_ready := Callable()) -> void:
+func _walk_to(point: Vector3, last := false) -> void:
 	var flat := Vector3(point.x, _fox.global_position.y, point.z)
 	while _fox.global_position.distance_to(flat) > 0.05:
 		await get_tree().process_frame
@@ -563,11 +565,6 @@ func _walk_to(point: Vector3, last := false, door_ready := Callable()) -> void:
 		if not _scratched and _fox.global_position.distance_to(_door_center()) < scratch_distance:
 			_scratch()
 		if not _door_opened and last and _distance_to_leaves() < _door_lead():
-			if door_ready.is_valid() and not door_ready.call():
-				_anim.play(&"general/Idle_A", 0.2)
-				while not door_ready.call():
-					await get_tree().process_frame
-				_anim.play(&"move/Fox_Walk", 0.2)
 			_open_door()
 
 
@@ -634,6 +631,7 @@ func _open_door() -> Tween:
 
 ## In front of the door the fox looks back over his right shoulder, towards the camera.
 func _glance_back() -> void:
+	glanced_back.emit()
 	var tween := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_method(func(v: float) -> void: _glance = v, 0.0, 1.0, glance_time)
 	await tween.finished

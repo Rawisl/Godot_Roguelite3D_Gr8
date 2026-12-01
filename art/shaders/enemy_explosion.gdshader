@@ -1,6 +1,6 @@
 shader_type spatial;
 // Enemy explosion: round flash, three-lobe bloom, peripheral puffs and cooling ash puffs.
-// Driven by EnemyExplosion via the packed instance uniforms fx_state and fx_bounds
+// Driven by EnemyExplosion via the packed uniforms fx_state and fx_bounds
 // so it follows pause and time_scale without reading an independent clock.
 // Premultiplied alpha blends solid ivory/gold puffs cleanly with a soft amber halo.
 // Depth test remains enabled so walls and structures occlude the blast.
@@ -31,12 +31,11 @@ uniform float ash_brightness = 1.6;
 uniform float floor_softness = 0.25;
 uniform float bounds_softness = 0.28;
 
-// Packed into two slots per quad: every pooled quad reserves its slots in the shared
-// global shader variable buffer, so fewer instance uniforms keeps other effects working.
+// Packed into two vectors per quad, written on each quad's own material copy.
 // fx_state: x fade, y cooling, z flicker, w layer (0 flash, 1 lobe, 2 small or cooling puff).
-instance uniform vec4 fx_state = vec4(0.0, 0.0, 1.0, 1.0);
+uniform vec4 fx_state = vec4(0.0, 0.0, 1.0, 1.0);
 // fx_bounds: xy damage centre on XZ, z blast radius, w floor height.
-instance uniform vec4 fx_bounds = vec4(0.0, 0.0, 3.0, 0.0);
+uniform vec4 fx_bounds = vec4(0.0, 0.0, 3.0, 0.0);
 
 varying vec3 world_position;
 

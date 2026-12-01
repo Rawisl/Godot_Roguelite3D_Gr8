@@ -56,8 +56,8 @@ uniform float streak_quad_height = 0.5;
 // Packed two-vector quad payload:
 // fx_state: (reference_age_seconds, opacity, flash_strength, layer_id [0 floor, 1 upright air-streak quad])
 // fx_shape: (stable_seed, radius_scale, intensity, reserved)
-instance uniform vec4 fx_state = vec4(0.0, 1.0, 1.0, 0.0);
-instance uniform vec4 fx_shape = vec4(0.0, 1.0, 1.0, 0.0);
+uniform vec4 fx_state = vec4(0.0, 1.0, 1.0, 0.0);
+uniform vec4 fx_shape = vec4(0.0, 1.0, 1.0, 0.0);
 
 float hash11(float p) {
 	return fract(sin(p * 127.1 + 311.7) * 43758.5453123);

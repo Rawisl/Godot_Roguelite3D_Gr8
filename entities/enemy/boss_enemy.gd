@@ -3,8 +3,8 @@ extends Enemy
 ## Shared base of every boss. Holds what the bosses have in common: the armored, transition and
 ## exposed phases with their resist table, Enrage, the Hazard Trial flag, the utility AI's
 ## bookkeeping (RNG, push-on and away timers, scores), target picking between the commander and
-## structures, turning between moves, the stuck ladder, and the hitbox measuring helpers (sector
-## and box tests against the nearest point of a target's collider).
+## structures, turning between moves, the stuck ladder, and the reach helpers (sector
+## test against the nearest point of a target's collider, for the AI's reach prediction).
 ## A concrete boss extends this and overrides the hooks at the bottom: it owns its moves, its
 ## animation and its brain.
 
@@ -48,15 +48,99 @@ const BOSS_POINT_DIRECT_APPROACH := 2.0
 var _stuck_timer: float = 0.0
 var _last_stuck_progress: float = -INF
 var _normal_progress_timer: float = 0.0
+## Hurt boxes that follow a bone: the shape, the bone's index in _hurt_skeleton, and the box's
+## transform relative to the bone at the rest pose.
+var _hurt_skeleton: Skeleton3D
+var _bone_shapes: Array[CollisionShape3D] = []
+var _bone_indices: PackedInt32Array = PackedInt32Array()
+var _bone_offsets: Array[Transform3D] = []
 var _current_stuck_tier: int = 0
 
 
 func _ready() -> void:
 	super._ready()
 	add_to_group(&"boss")
+	_size_hurt_box()
 	_init_boss_stats()
 	EventBus.boss_enraged.connect(enter_enrage)
 	_use_large_navmesh.call_deferred()
+
+
+## Builds the hurt boxes from BossData.hurt_parts (at most MAX_HURT_PARTS); no parts keeps the
+## shape the scene has. The first part uses the scene's shape, the rest are extra shapes of the
+## HurtBox. Safe to call again (the centipede does after scaling its model): extra shapes are
+## reused and surplus ones removed.
+func _size_hurt_box() -> void:
+	var boss_data := data as BossData
+	if boss_data == null or boss_data.hurt_parts.is_empty() or _hurt_shape == null:
+		return
+	var parts := boss_data.hurt_parts
+	if parts.size() > BossData.MAX_HURT_PARTS:
+		push_warning("BossEnemy: %d hurt parts given, only the first %d are built." % [parts.size(), BossData.MAX_HURT_PARTS])
+	var count := mini(parts.size(), BossData.MAX_HURT_PARTS)
+	var hurt_box := _hurt_shape.get_parent()
+	for i in count:
+		var shape_node := _hurt_shape
+		if i > 0:
+			var shape_name := "HurtShape%d" % i
+			shape_node = hurt_box.get_node_or_null(shape_name) as CollisionShape3D
+			if shape_node == null:
+				shape_node = CollisionShape3D.new()
+				shape_node.name = shape_name
+				hurt_box.add_child(shape_node)
+		_size_box(shape_node, _box_v3(parts[i].size), _box_v3(parts[i].center))
+	var extra := count
+	while true:
+		var surplus := hurt_box.get_node_or_null("HurtShape%d" % extra) as CollisionShape3D
+		if surplus == null:
+			break
+		hurt_box.remove_child(surplus)
+		surplus.free()
+		extra += 1
+	_collect_hurt_shapes()
+	_bind_hurt_bones(parts, count)
+
+
+## Remembers, for every part with a bone, where its box sits relative to that bone at the rest
+## pose (in the boss's own space), so _update_hurt_parts can carry the box along with the bone.
+func _bind_hurt_bones(parts: Array[HurtPart], count: int) -> void:
+	_bone_shapes.clear()
+	_bone_indices.clear()
+	_bone_offsets.clear()
+	_hurt_skeleton = null
+	var skeletons := find_children("*", "Skeleton3D", true, false)
+	if skeletons.is_empty():
+		return
+	var skeleton := skeletons[0] as Skeleton3D
+	var boss_inv := global_transform.affine_inverse()
+	for i in count:
+		if parts[i].bone == &"":
+			continue
+		var idx := skeleton.find_bone(parts[i].bone)
+		if idx < 0:
+			push_warning("BossEnemy: hurt part bone '%s' not found, its box stays put." % parts[i].bone)
+			continue
+		var bone_rest := (boss_inv * skeleton.global_transform * skeleton.get_bone_global_rest(idx)).orthonormalized()
+		var shape_node := _hurt_shapes[i]
+		var box_in_boss := boss_inv * shape_node.global_transform
+		_bone_shapes.append(shape_node)
+		_bone_indices.append(idx)
+		_bone_offsets.append(bone_rest.affine_inverse() * box_in_boss)
+	if not _bone_shapes.is_empty():
+		_hurt_skeleton = skeleton
+
+
+## Moves every bone-following hurt box to its bone's current pose. The skeleton's scale is dropped
+## so a scaled model does not stretch the box.
+func _update_hurt_parts() -> void:
+	if _hurt_skeleton == null or is_dead or not is_inside_tree():
+		return
+	var skeleton_in_world := _hurt_skeleton.global_transform
+	var boss_xform := global_transform
+	var boss_inv := boss_xform.affine_inverse()
+	for i in _bone_shapes.size():
+		var bone_pose := (boss_inv * skeleton_in_world * _hurt_skeleton.get_bone_global_pose(_bone_indices[i])).orthonormalized()
+		_bone_shapes[i].global_transform = boss_xform * bone_pose * _bone_offsets[i]
 
 
 ## Paths on the navmesh baked for the large agent (BossData.nav_layers), which keeps a wide enough
@@ -111,6 +195,7 @@ func apply_wave_scale(hp_mult: float, dmg_mult: float, p_speed_mult: float, wave
 
 
 func _physics_process(delta: float) -> void:
+	_update_hurt_parts()
 	if current_phase == Enums.BossPhase.TRANSITION:
 		velocity = Vector3.ZERO
 		_tick_status(delta)
@@ -155,6 +240,27 @@ func get_turn_rate_rad() -> float:
 	if in_hazard_trial:
 		rate *= boss_data.hazard_turn_rate_mult
 	return deg_to_rad(rate)
+
+
+## Gives the shape its own box of this size and centre. The scene's shape is shared by every
+## instance, so each boss sizes its own copy. A shape that is not a box is replaced by a box.
+func _size_box(shape_node: CollisionShape3D, size: Vector3, center: Vector3) -> void:
+	if shape_node == null:
+		return
+	var box: BoxShape3D
+	if shape_node.shape is BoxShape3D:
+		box = (shape_node.shape as BoxShape3D).duplicate() as BoxShape3D
+	else:
+		box = BoxShape3D.new()
+	box.size = size
+	shape_node.shape = box
+	shape_node.position = center
+
+
+## Maps a box size or centre from BossData into the boss's own space. A boss that scales its body
+## (the centipede's model_scale) overrides it.
+func _box_v3(value: Vector3) -> Vector3:
+	return value
 
 
 func get_resist(dmg_type: Enums.DamageType) -> float:
@@ -467,35 +573,14 @@ func _combo_speed() -> float:
 	return maxf(1.0, boss_data.attack_interval / maxf(0.1, _get_attack_interval()))
 
 
-## Everything a sword swing can hurt: the commander in Frontline and structures on the ground.
-## Wall towers are out of reach, as for every ground melee attacker.
-func _collect_combo_targets() -> Array[Node3D]:
-	var out: Array[Node3D] = []
-	var tree := get_tree()
-	if tree == null:
-		return out
-	var candidates: Array[Node] = []
-	var cmd := tree.get_first_node_in_group(&"commander")
-	if cmd != null:
-		candidates.append(cmd)
-	for grp: StringName in [&"tower", &"barricade", &"fortress"]:
-		candidates.append_array(tree.get_nodes_in_group(grp))
-	for node in candidates:
-		var n3d := node as Node3D
-		if n3d == null or out.has(n3d) or not n3d.has_method(&"take_damage"):
-			continue
-		if _is_target_valid(n3d):
-			out.append(n3d)
-	return out
-
-
 func _combo_forward() -> Vector3:
 	var fwd := global_transform.basis.z
 	fwd.y = 0.0
 	return fwd.normalized() if fwd.length_squared() > 0.001 else Vector3.LEFT
 
 
-## Sector in front of the boss, measured to the nearest point of the target's body.
+## Sector in front of the boss, measured to the nearest point of the target's body. It only
+## predicts reach for the AI; what a swing actually hurts is decided by the weapon hitbox query.
 func _in_slash_hitbox(target: Node3D, reach: float, arc_deg: float) -> bool:
 	var offset := _closest_point_on_target(target, global_position) - global_position
 	offset.y = 0.0
@@ -505,18 +590,6 @@ func _in_slash_hitbox(target: Node3D, reach: float, arc_deg: float) -> bool:
 	if offset.length() < 0.3:
 		return true
 	return rad_to_deg(_combo_forward().angle_to(offset)) <= arc_deg * 0.5
-
-
-## Narrow box straight ahead of the boss.
-func _in_stab_hitbox(target: Node3D, reach: float, width: float) -> bool:
-	var offset := _closest_point_on_target(target, global_position) - global_position
-	offset.y = 0.0
-	var fwd := _combo_forward()
-	var right := Vector3.UP.cross(fwd)
-	var pad := _target_body_radius(target)
-	var along := offset.dot(fwd)
-	var lateral := absf(offset.dot(right))
-	return along >= -pad and along <= reach + pad and lateral <= width * 0.5 + pad
 
 
 ## Commander capsules have no closest-point helper; count their radius as reach instead.

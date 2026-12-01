@@ -101,7 +101,8 @@ var _dust_handled: bool = false
 var _dust_started: bool = false
 var _dust_end_age: float = 0.0
 var _active_dust_count: int = 0
-var _quad_material: ShaderMaterial = null
+## One material copy per quad, so the ground and the air streaks keep their own packed state.
+var _quad_materials: Array[ShaderMaterial] = []
 
 
 func _ready() -> void:
@@ -111,55 +112,66 @@ func _ready() -> void:
 
 
 func _ensure_quad_material() -> void:
-	if _quad_material == null:
+	if _quad_materials.is_empty():
 		var source_mat: ShaderMaterial = null
 		for mesh in _all_meshes():
 			if mesh.material_override is ShaderMaterial:
 				source_mat = mesh.material_override as ShaderMaterial
 				break
 		if source_mat != null:
-			_quad_material = source_mat.duplicate() as ShaderMaterial
 			for mesh in _all_meshes():
-				mesh.material_override = _quad_material
-	if _quad_material != null:
+				var copy := source_mat.duplicate() as ShaderMaterial
+				mesh.material_override = copy
+				_quad_materials.append(copy)
+	if not _quad_materials.is_empty():
 		_sync_material_config()
 
 
+## Writes a packed value on the quad's own material copy (made in _ensure_quad_material).
+func _set_quad_param(mesh: MeshInstance3D, name: StringName, value: Variant) -> void:
+	var material := mesh.material_override as ShaderMaterial
+	if material != null:
+		material.set_shader_parameter(name, value)
+
+
 func _sync_material_config() -> void:
-	if _quad_material == null:
-		return
-	_quad_material.set_shader_parameter(&"rock_mode", 0.0)
-	_quad_material.set_shader_parameter(&"base_radius", base_radius)
-	_quad_material.set_shader_parameter(&"ground_padding_ratio", ground_padding_ratio)
-	_quad_material.set_shader_parameter(&"flash_peak_time", flash_peak_time)
-	_quad_material.set_shader_parameter(&"flash_end_time", flash_end_time)
-	_quad_material.set_shader_parameter(&"flash_diameter", flash_diameter)
-	_quad_material.set_shader_parameter(&"flash_alpha", flash_alpha)
-	_quad_material.set_shader_parameter(&"crack_reveal_start", crack_reveal_start)
-	_quad_material.set_shader_parameter(&"crack_reveal_end", crack_reveal_end)
-	_quad_material.set_shader_parameter(&"crack_cool_start", crack_cool_start)
-	_quad_material.set_shader_parameter(&"crack_cool_end", crack_cool_end)
-	_quad_material.set_shader_parameter(&"crack_stone_time", crack_stone_time)
-	_quad_material.set_shader_parameter(&"crack_faint_time", crack_faint_time)
-	_quad_material.set_shader_parameter(&"crack_end_time", crack_end_time)
-	_quad_material.set_shader_parameter(&"crack_main_width", crack_main_width)
-	_quad_material.set_shader_parameter(&"crack_fork_width", crack_fork_width)
-	_quad_material.set_shader_parameter(&"crack_halo_width", crack_halo_width)
-	_quad_material.set_shader_parameter(&"crack_min_reach_ratio", crack_min_reach_ratio)
-	_quad_material.set_shader_parameter(&"crack_max_reach_ratio", crack_max_reach_ratio)
-	_quad_material.set_shader_parameter(&"crack_alpha", crack_alpha)
-	_quad_material.set_shader_parameter(&"crack_halo_alpha", crack_halo_alpha)
-	_quad_material.set_shader_parameter(&"air_start_time", air_start_time)
-	_quad_material.set_shader_parameter(&"air_peak_time", air_peak_time)
-	_quad_material.set_shader_parameter(&"air_fade_time", air_fade_time)
-	_quad_material.set_shader_parameter(&"air_end_time", air_end_time)
-	_quad_material.set_shader_parameter(&"air_leading_width", air_leading_width)
-	_quad_material.set_shader_parameter(&"air_trail_width", air_trail_width)
-	_quad_material.set_shader_parameter(&"air_wobble_amp", air_wobble_amp)
-	_quad_material.set_shader_parameter(&"air_streak_height", air_streak_height)
-	_quad_material.set_shader_parameter(&"air_leading_alpha", air_leading_alpha)
-	_quad_material.set_shader_parameter(&"air_trail_alpha", air_trail_alpha)
-	_quad_material.set_shader_parameter(&"streak_quad_height", streak_quad_height)
+	for material in _quad_materials:
+		_sync_one_material(material)
+
+
+func _sync_one_material(material: ShaderMaterial) -> void:
+	material.set_shader_parameter(&"rock_mode", 0.0)
+	material.set_shader_parameter(&"base_radius", base_radius)
+	material.set_shader_parameter(&"ground_padding_ratio", ground_padding_ratio)
+	material.set_shader_parameter(&"flash_peak_time", flash_peak_time)
+	material.set_shader_parameter(&"flash_end_time", flash_end_time)
+	material.set_shader_parameter(&"flash_diameter", flash_diameter)
+	material.set_shader_parameter(&"flash_alpha", flash_alpha)
+	material.set_shader_parameter(&"crack_reveal_start", crack_reveal_start)
+	material.set_shader_parameter(&"crack_reveal_end", crack_reveal_end)
+	material.set_shader_parameter(&"crack_cool_start", crack_cool_start)
+	material.set_shader_parameter(&"crack_cool_end", crack_cool_end)
+	material.set_shader_parameter(&"crack_stone_time", crack_stone_time)
+	material.set_shader_parameter(&"crack_faint_time", crack_faint_time)
+	material.set_shader_parameter(&"crack_end_time", crack_end_time)
+	material.set_shader_parameter(&"crack_main_width", crack_main_width)
+	material.set_shader_parameter(&"crack_fork_width", crack_fork_width)
+	material.set_shader_parameter(&"crack_halo_width", crack_halo_width)
+	material.set_shader_parameter(&"crack_min_reach_ratio", crack_min_reach_ratio)
+	material.set_shader_parameter(&"crack_max_reach_ratio", crack_max_reach_ratio)
+	material.set_shader_parameter(&"crack_alpha", crack_alpha)
+	material.set_shader_parameter(&"crack_halo_alpha", crack_halo_alpha)
+	material.set_shader_parameter(&"air_start_time", air_start_time)
+	material.set_shader_parameter(&"air_peak_time", air_peak_time)
+	material.set_shader_parameter(&"air_fade_time", air_fade_time)
+	material.set_shader_parameter(&"air_end_time", air_end_time)
+	material.set_shader_parameter(&"air_leading_width", air_leading_width)
+	material.set_shader_parameter(&"air_trail_width", air_trail_width)
+	material.set_shader_parameter(&"air_wobble_amp", air_wobble_amp)
+	material.set_shader_parameter(&"air_streak_height", air_streak_height)
+	material.set_shader_parameter(&"air_leading_alpha", air_leading_alpha)
+	material.set_shader_parameter(&"air_trail_alpha", air_trail_alpha)
+	material.set_shader_parameter(&"streak_quad_height", streak_quad_height)
 
 
 func _configure_rock_gradient() -> void:
@@ -245,8 +257,8 @@ func stop() -> void:
 	for i in _all_meshes().size():
 		var mesh := _all_meshes()[i]
 		mesh.visible = false
-		mesh.set_instance_shader_parameter(&"fx_state", Vector4(0.0, 0.0, _flicker, float(i)))
-		mesh.set_instance_shader_parameter(&"fx_shape", Vector4(_seed, 1.0, 0.0, 0.0))
+		_set_quad_param(mesh, &"fx_state", Vector4(0.0, 0.0, _flicker, float(i)))
+		_set_quad_param(mesh, &"fx_shape", Vector4(_seed, 1.0, 0.0, 0.0))
 	if rocks != null:
 		rocks.emitting = false
 		rocks.restart()
@@ -458,8 +470,8 @@ func _update_streaks(ref_age: float, s: float, cam_basis: Basis, up: Vector3) ->
 
 func _set_quad_uniforms(mesh: MeshInstance3D, layer_id: int, ref_age: float,
 		opacity: float, s: float, intensity: float) -> void:
-	mesh.set_instance_shader_parameter(&"fx_state", Vector4(ref_age, opacity, _flicker, float(layer_id)))
-	mesh.set_instance_shader_parameter(&"fx_shape", Vector4(_seed, s, intensity, 0.0))
+	_set_quad_param(mesh, &"fx_state", Vector4(ref_age, opacity, _flicker, float(layer_id)))
+	_set_quad_param(mesh, &"fx_shape", Vector4(_seed, s, intensity, 0.0))
 
 
 func _billboard_axes() -> Dictionary:

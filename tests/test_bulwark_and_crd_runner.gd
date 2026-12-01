@@ -606,6 +606,20 @@ class MockCommander extends Node3D:
 
 	func _init() -> void:
 		add_to_group(&"commander")
+		# The hurt box the boss's hit queries find, same shape and layer as the real commander's.
+		var hurt := Area3D.new()
+		hurt.name = &"HurtBox"
+		hurt.collision_layer = HitboxQuery.COMMANDER_HURT_LAYER
+		hurt.collision_mask = 0
+		hurt.monitoring = false
+		var capsule := CapsuleShape3D.new()
+		capsule.radius = 0.4
+		capsule.height = 1.8
+		var col := CollisionShape3D.new()
+		col.shape = capsule
+		col.position = Vector3(0.0, 0.9, 0.0)
+		hurt.add_child(col)
+		add_child(hurt)
 
 	func take_damage(info: DamageInfo) -> void:
 		damage_taken += info.amount

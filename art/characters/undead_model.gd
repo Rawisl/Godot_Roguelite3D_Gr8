@@ -3,6 +3,9 @@ extends Node3D
 ## small green bones swirl up around it and a faint green ring glows on the ground. The swirl is
 ## a slow drift, nothing blinks. Particles follow game time like the other unit effects.
 
+const BONE_MATERIAL := preload("res://art/materials/undead_bone.tres")
+const RING_MATERIAL := preload("res://art/materials/undead_ring.tres")
+
 @export var bone_color := Color(0.75, 1.0, 0.6)
 @export var ring_color := Color(0.35, 0.9, 0.4, 0.5)
 @export var bone_count := 14
@@ -21,10 +24,8 @@ func _ready() -> void:
 	_bones.lifetime = 1.6
 	var bone := BoxMesh.new()
 	bone.size = Vector3(0.05, 0.18, 0.05)
-	var bone_mat := StandardMaterial3D.new()
-	bone_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var bone_mat := BONE_MATERIAL.duplicate() as StandardMaterial3D
 	bone_mat.albedo_color = bone_color
-	bone_mat.emission_enabled = true
 	bone_mat.emission = bone_color
 	bone.material = bone_mat
 	_bones.mesh = bone
@@ -52,9 +53,7 @@ func _ready() -> void:
 	torus.outer_radius = radius
 	torus.rings = 24
 	_ring.mesh = torus
-	var ring_mat := StandardMaterial3D.new()
-	ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var ring_mat := RING_MATERIAL.duplicate() as StandardMaterial3D
 	ring_mat.albedo_color = ring_color
 	_ring.material_override = ring_mat
 	_ring.scale = Vector3(1, 0.05, 1)
