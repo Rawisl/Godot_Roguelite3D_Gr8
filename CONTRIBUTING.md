@@ -83,6 +83,7 @@ res://
   art/             Chứa các hiệu ứng hình ảnh, shader và VFX được làm riêng cho game.
   audio/           Quản lý nhạc nền dưới dạng đuôi .ogg và hiệu ứng âm thanh dưới dạng đuôi .wav.
   tests/           Thư mục chứa scene hoặc script phục vụ mục đích kiểm thử.
+  docs/            Tài liệu build plan theo từng bản cập nhật: docs/update<n>/<chủ-đề>/ gồm file thiết kế .md, mockup_preview/ (mockup HTML, ảnh) nếu cần mockup preview cho task, không nhúng mã ảnh trực tiếp vào html.
   backend/         Mã và cấu hình phía máy chủ (BaaS): bảng dữ liệu, phân quyền, hướng dẫn API. Chỉ chứa khóa công khai, không bao giờ chứa khóa quản trị.
   balance/         balance.xlsx: nguồn gốc duy nhất của số liệu cân bằng (nhân vật, skill, tower 36 cấp, vũ khí, quân, kịch bản wave 1-30, thưởng theo wave).
   tools/balance/   Script Python (openpyxl) đọc balance.xlsx và sinh lại các .tres ở data/. Chạy bằng một lệnh, không cần Godot.
