@@ -1,6 +1,0 @@
-[gd_scene format=3 uid="uid://ccl1r1kr6w6er"]
-
-[ext_resource type="Script" path="res://tests/test_view_hint.gd" id="1_runner"]
-
-[node name="TestViewHint" type="Node"]
-script = ExtResource("1_runner")

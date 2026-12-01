@@ -723,4 +723,3 @@ controls.show_ranges,Hiện tầm hoạt động (giữ)
 controls.pause,Tạm dừng
 controls.toggle_hud,Ẩn / hiện HUD
 controls.rebind_wip,Đổi phím: đang làm
-hud.view_hint,{key} để chuyển sang góc nhìn thượng đế khi chiến đấu
