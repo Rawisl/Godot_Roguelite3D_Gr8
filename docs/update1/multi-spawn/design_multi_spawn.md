@@ -30,7 +30,7 @@ Lối phụ gần cổng hơn lối chính (khoảng 43 m so với 55 m) vì qu�
 
 ## Phần map (Kim)
 - Dựng 2 miệng mộ mới bằng đá có sẵn của `EnemyCave`, chất liệu `stone_material_static`.
-- Lửa ma ở miệng mộ bật lên lúc PREP cho lối của wave tới.
+- Lửa ma ở miệng mộ bật lên cho lối của wave tới trong lúc đồng hồ wave hiện tại đang chạy (trận không còn PREP).
 - Bake lại `arena_navmesh.tres` và `arena_navmesh_large.tres`; kiểm tra `arena_grid_data.tres` không có ô trùng vùng spawn; mở rộng camera bounds nếu cần.
 
 ## Xong khi

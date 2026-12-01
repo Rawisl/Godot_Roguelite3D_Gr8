@@ -7,10 +7,11 @@ Tài liệu thiết kế phần hình ảnh và âm thanh của thời tiết. C
 - Mỗi kiểu thời tiết nhìn và nghe khác hẳn nhau, người chơi nhận ra ngay mà không cần đọc HUD.
 - Cách làm (texture overlay chạy trước camera, hạt, fog...) do người làm tự chọn; yêu cầu là kết quả nhìn thấy và hiệu năng.
 - Fog chuyển từ modifier wave sang thời tiết.
+- Thời tiết đổi khi wave thường ngay sau wave boss bắt đầu (wave 6, 11, 16…).
 
 ## Yêu cầu chung
 - Đổi thời tiết chuyển dần, không giật cảnh.
-- Tắt trong Hazard Trial.
+- Tắt trong Hazard Trial. Map chính vẫn giữ thời tiết khi Commander đang ở Hazard (trận chính vẫn chạy).
 - Chạy mượt, không giật lag: bật thời tiết vẫn giữ từ 50 fps trở lên trên máy nhóm, cả bản PC lẫn bản web.
 
 ## Từng kiểu (đề xuất)
@@ -34,7 +35,7 @@ Mỗi kiểu nhìn là nhận ra; quân và tower vẫn nhìn rõ; giữ từ 50
 Thêm mục thời tiết; bỏ Fog khỏi bảng modifier 3.7.5; thêm màu vào `art/palette.md` và nguồn âm vào CREDITS.
 
 ## Cần chốt
-- Có 4 hay 6 kiểu (roadmap ghi "6 kiểu, 5 wave" nhưng mô tả mới có 4), cứ mấy wave đổi một lần.
+- Có 4 hay 6 kiểu (roadmap ghi "6 kiểu, 5 wave" nhưng mô tả mới có 4).
 
 ## Credit
 Âm thanh mới (mưa, gió, chuông) nếu lấy từ nguồn CC BY thì phải ghi vào `audio/CREDITS.md` và màn Credits.

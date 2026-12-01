@@ -1,1 +1,1 @@
-Chưa làm. Chờ nhóm chốt N và tỷ giá sửa, cách tính Mithril khi PREP thưa, và bố cục ô vũ khí trong HUD mới
+Chưa làm. Chờ chốt độ bền tối đa từng cây và tỉ lệ Mithril rơi; quy tắc hao theo số quái diệt, sửa 1 Mithril = 10 độ bền, đổi và sửa trong trận đã chốt

@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luồng trận liền mạch</title>
+<style>
+:root{
+  --bg:#f7f6f2;--card:#ffffff;--text:#1f1e1b;--muted:#6b6a64;--line:#dcdad2;
+  --old-bg:#f3f1ec;--old-tx:#6b6a64;
+  --new-bg:#e1f5ee;--new-bd:#0f6e56;--new-tx:#085041;
+  --acc:#534ab7;--acc-bg:#eeedfe;
+  --boss:#a32d2d;--boss-bg:#fcebeb;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1b1a18;--card:#252421;--text:#ecebe6;--muted:#a3a29b;--line:#3b3a36;
+  --old-bg:#2c2b28;--old-tx:#a3a29b;
+  --new-bg:#0c3b30;--new-bd:#5dcaa5;--new-tx:#d7f3e8;
+  --acc:#afa9ec;--acc-bg:#2e2a63;
+  --boss:#f09595;--boss-bg:#4a1d1d;
+}}
+:root[data-theme="dark"]{
+  --bg:#1b1a18;--card:#252421;--text:#ecebe6;--muted:#a3a29b;--line:#3b3a36;
+  --old-bg:#2c2b28;--old-tx:#a3a29b;
+  --new-bg:#0c3b30;--new-bd:#5dcaa5;--new-tx:#d7f3e8;
+  --acc:#afa9ec;--acc-bg:#2e2a63;
+  --boss:#f09595;--boss-bg:#4a1d1d;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:980px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:28px;font-weight:650;margin:0 0 4px}
+h2{font-size:20px;font-weight:600;margin:44px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+h3{font-size:16px;font-weight:600;margin:0 0 6px}
+.sub{color:var(--muted);margin:0 0 20px}
+.lead{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.lead ul{margin:6px 0 0;padding-left:20px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 0}
+nav a{font-size:13px;color:var(--acc);background:var(--acc-bg);padding:3px 10px;border-radius:999px;text-decoration:none}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+@media (max-width:640px){.cmp{grid-template-columns:1fr}}
+.cmp>div{border-radius:10px;padding:12px 14px}
+.old{background:var(--old-bg);color:var(--old-tx)}
+.new{background:var(--new-bg);color:var(--new-tx);border-left:4px solid var(--new-bd)}
+.cmp>div>b{display:block;font-size:12px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:4px;opacity:.85}
+.cmp ul{margin:0;padding-left:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0}
+.card ul{margin:4px 0;padding-left:18px}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;background:var(--acc-bg);color:var(--acc);margin-left:6px;vertical-align:2px}
+.figure{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto;margin:12px 0}
+.figure svg{display:block;width:100%;min-width:620px;height:auto}
+.cap{font-size:13px;color:var(--muted);margin-top:6px}
+svg text{fill:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+svg .mut{fill:var(--muted)}
+svg .ln{stroke:var(--line)}
+svg .wv{fill:var(--new-bg);stroke:var(--new-bd)}
+svg .bs{fill:var(--boss-bg);stroke:var(--boss)}
+svg .bt{fill:var(--boss)}
+svg .cd{fill:var(--acc-bg);stroke:var(--acc)}
+svg .scr{fill:var(--card);stroke:var(--text)}
+svg .cardr{fill:var(--acc-bg);stroke:var(--acc)}
+svg .bar{fill:var(--boss)}
+.wheelwrap{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start;margin-top:12px}
+.wfig{margin:0;flex:none;width:260px;max-width:100%;text-align:center}
+.wfig figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+.wheel{width:100%;height:auto;display:block}
+.wheelnote{flex:1 1 100%;margin:4px 0 0;padding-left:18px}
+.wheel{background:#1b2a24;border-radius:14px}
+.wh-bg{fill:#0d1a22;opacity:.55}
+.wh-seg{fill:#123241;fill-opacity:.82;stroke:#7fc9e6;stroke-opacity:.45;stroke-width:1.5}
+.wh-hot{fill:#1d5a73;stroke:#bdf0ff;stroke-opacity:.95;stroke-width:2}
+.wh-off{fill-opacity:.45}
+.wh-sweep{fill:#05141b;fill-opacity:.55;stroke:none}
+.wh-lock{stroke:#6f8f9c;fill:#6f8f9c}
+.wh-lock path{fill:none}
+.wh-ico{fill:none;stroke:#8fd8f2;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.wh-ico-hot{stroke:#ffffff}
+.wh-ico-off{stroke:#6f8f9c}
+.wh-lock-sm{transform-box:fill-box;transform-origin:center;transform:scale(.75)}
+.wh-img-off{opacity:.4}
+.wh-lock-img{opacity:.75}
+svg .wh-tn{font-size:12.5px}
+svg text.wh-gold{fill:#f2c14e;font-weight:700;font-size:12px;opacity:1}
+.wh-core{fill:#0a141a;stroke:#7fc9e6;stroke-width:2}
+svg .wh-t{fill:#8fd8f2;font-size:15px;font-weight:600}
+svg .wh-s{fill:#8fd8f2;font-size:11px;opacity:.85}
+svg .wh-hot-t{fill:#ffffff}
+svg .wh-off-t{fill:#6f8f9c}
+svg .wh-c{fill:#ffffff;font-size:16px;font-weight:700}
+svg .wh-cs{fill:#bcdbe6;font-size:12px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--old-bg)}
+.tablewrap{overflow-x:auto}
+</style>
+</head>
+<body>
+<main>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><image id="ic-arrow" href="../../../../art/icons/arrow_icon.png" width="34" height="34"/><image id="ic-cannon" href="../../../../art/icons/cannon_icon.png" width="34" height="34"/><image id="ic-barricade" href="../../../../art/icons/barricade_icon.png" width="34" height="34"/><image id="ic-heal_station" href="../../../../art/icons/heal_station_icon.png" width="34" height="34"/><image id="ic-gold" href="../../../../art/icons/gold_icon.png" width="14" height="14"/><image id="ic-lock" href="../../../../art/icons/lock_icon.png" width="16" height="16"/><filter id="dim"><feColorMatrix type="saturate" values="0"/></filter></defs></svg>
+<h1>Luồng trận liền mạch</h1>
+<p class="sub">Unyielding Twilight (Tàn dương bất diệt): các tính năng mới và thay đổi so với bản hiện tại.</p>
+
+<div class="lead">
+<b>Ý chính</b>
+<ul>
+<li>Trận đấu chạy liền mạch, không có khoảng dừng bắt buộc nào ngoài lúc người chơi tự pause.</li>
+<li>Mọi việc trước đây phải làm trong giai đoạn chuẩn bị (xây, nâng cấp, sửa thành, đổi vũ khí, chọn thẻ) giờ làm ngay trong trận, vào lúc người chơi tự chọn.</li>
+<li>Hero là nguồn sát thương chính (khoảng 70% Hero, 30% trụ); vàng thưởng nhiều nhất khi Hero tự tay kết liễu.</li>
+</ul>
+<nav>
+<a href="#wave">Nhịp wave</a><a href="#gold">Vàng last-hit</a><a href="#build">Xây trong trận</a><a href="#reward">Thẻ thưởng</a><a href="#hazard">Hazard Trial</a><a href="#weapon">Mithril, độ bền</a><a href="#hud">HUD</a><a href="#other">Khác</a>
+</nav>
+</div>
+
+<h2 id="wave">1. Nhịp wave</h2>
+<div class="cmp">
+<div class="old"><b>Trước</b><ul>
+<li>Giai đoạn chuẩn bị giữa mọi wave, phải bấm Bắt đầu wave.</li>
+<li>Hết wave có bảng tổng kết.</li>
+<li>Boss có màn giới thiệu trước wave boss.</li>
+</ul></div>
+<div class="new"><b>Giờ</b><ul>
+<li>Bỏ giai đoạn chuẩn bị và nút Bắt đầu wave.</li>
+<li>Wave chạy theo đồng hồ, nối nhau liên tục.</li>
+<li>Bỏ bảng tổng kết wave, không thay bằng gì.</li>
+</ul></div>
+</div>
+
+<div class="card">
+<h3>Đồng hồ wave</h3>
+<ul>
+<li>Vào trận có <b>đếm ngược 30 giây</b> trước wave 1 để đặt trụ đầu tiên; vàng khởi điểm như cũ.</li>
+<li>Mỗi wave thường có đồng hồ riêng (khởi điểm <b>45 giây</b>, tính từ lúc wave bắt đầu spawn). Hết giờ thì wave sau spawn dù quái cũ còn.</li>
+<li>Dọn sớm thì phần thời gian còn lại là thời gian tự do, người chơi làm gì tùy ý.</li>
+</ul>
+</div>
+
+<div class="card">
+<h3>Nút wave kế tiếp</h3>
+<ul>
+<li>Icon hai cây kiếm bắt chéo nhau, mũi hướng lên. Bấm thì gọi wave sau ngay lập tức; đồng hồ tính lại từ đầu. Không có thưởng, không giới hạn số lần bấm.</li>
+<li>Wave thường: nút chỉ hiện sau khi wave đã chạy 30 giây.</li>
+<li>Wave boss: không có nút khi boss còn sống; boss chết thì nút hiện ngay.</li>
+<li>Bấm được trong đếm ngược trước wave 1 để vào trận sớm.</li>
+</ul>
+</div>
+
+<div class="card">
+<h3>Wave boss</h3>
+<ul>
+<li>Chạy theo đồng hồ như wave thường. <b>Boss xuất hiện khi đã spawn khoảng một nửa số quái</b> của wave đó, kèm màn giới thiệu boss nhưng <b>không dừng game</b>.</li>
+<li>Không chồng wave: wave sau không spawn khi boss còn sống. Boss chết thì bắt đầu <b>đếm ngược 30 giây</b> cho wave sau.</li>
+<li>Thắng: boss wave 30 chết thì toàn bộ quân địch trên map chết theo, hiện bảng thắng như hiện tại; có chỗ cho một đoạn kết trước khi sang chế độ vô tận.</li>
+</ul>
+</div>
+
+<div class="figure">
+<svg viewBox="0 0 900 190" role="img"><title>Dòng thời gian wave</title><desc>Đếm ngược 30 giây, wave 1 đến 4 nối nhau theo đồng hồ, wave 5 là wave boss với boss xuất hiện ở giữa, đếm ngược 30 giây sau khi boss chết rồi tới wave 6.</desc>
+<line class="ln" x1="20" y1="120" x2="880" y2="120" stroke-width="2"/>
+<rect class="cd" x="20" y="70" width="70" height="40" rx="6"/><text x="55" y="95" text-anchor="middle" font-size="12">30 s</text>
+<rect class="wv" x="94" y="70" width="110" height="40" rx="6"/><text x="149" y="95" text-anchor="middle" font-size="13">Wave 1</text>
+<rect class="wv" x="208" y="70" width="110" height="40" rx="6"/><text x="263" y="95" text-anchor="middle" font-size="13">Wave 2</text>
+<rect class="wv" x="322" y="70" width="80" height="40" rx="6"/><text x="362" y="95" text-anchor="middle" font-size="13">Wave 3</text>
+<rect class="wv" x="406" y="70" width="110" height="40" rx="6"/><text x="461" y="95" text-anchor="middle" font-size="13">Wave 4</text>
+<rect class="bs" x="520" y="70" width="190" height="40" rx="6"/><text x="560" y="95" text-anchor="middle" font-size="13">Wave 5</text>
+<path class="bt" d="M612 62 l8 -12 l8 12 z"/><text x="620" y="40" text-anchor="middle" font-size="12" class="bt">boss ra (~50%)</text>
+<rect class="cd" x="714" y="70" width="70" height="40" rx="6"/><text x="749" y="95" text-anchor="middle" font-size="12">30 s</text>
+<rect class="wv" x="788" y="70" width="92" height="40" rx="6"/><text x="834" y="95" text-anchor="middle" font-size="13">Wave 6</text>
+<text x="362" y="140" text-anchor="middle" font-size="12" class="mut">wave kế tiếp</text>
+<text x="362" y="156" text-anchor="middle" font-size="12" class="mut">(sau 30 s)</text>
+<text x="710" y="140" text-anchor="middle" font-size="12" class="mut">boss chết</text>
+<text x="834" y="140" text-anchor="middle" font-size="12" class="mut">đổi thời tiết</text>
+</svg>
+<div class="cap">Wave thường nối nhau theo đồng hồ (wave 3 được gọi sớm bằng nút wave kế tiếp). Wave boss giữ chặn tới khi boss chết, sau đó có 30 giây nghỉ.</div>
+</div>
+
+<h2 id="gold">2. Vàng last-hit</h2>
+<div class="cmp">
+<div class="old"><b>Trước</b><ul>
+<li>Chỉ cần Hero từng đánh trúng quái là được nhân thêm vàng, ai kết liễu cũng như nhau.</li>
+<li>Thưởng vàng cộng dồn lúc hết wave.</li>
+</ul></div>
+<div class="new"><b>Giờ</b><ul>
+<li>Hero kết liễu (kể cả skill và sát thương theo thời gian của Hero): <b>100% vàng</b>.</li>
+<li>Trụ, barricade và mọi nguồn khác kết liễu: <b>30–40% vàng</b>.</li>
+<li>Quái tự nổ hoặc đi hết đường: không rơi vàng kết liễu.</li>
+<li>Vàng, XP nhận ngay khi tiêu diệt; không còn thưởng cuối wave.</li>
+<li>Hero kết liễu có số vàng và XP nổi lên kiểu đặc biệt.</li>
+</ul></div>
+</div>
+
+<h2 id="build">3. Xây và quản lý trụ trong trận</h2>
+<div class="cmp">
+<div class="old"><b>Trước</b><ul>
+<li>Xây, bán, nâng cấp, dọn đổ nát, sửa thành chỉ làm được trong giai đoạn chuẩn bị.</li>
+<li>Thao tác qua click slot.</li>
+</ul></div>
+<div class="new"><b>Giờ</b><ul>
+<li>Xây, nâng cấp, sửa thành, đổi vũ khí làm được ngay trong trận.</li>
+<li>Hai cách tương tác với slot, dùng song song: click ở góc nhìn từ trên xuống, hoặc chạy Hero tới slot.</li>
+</ul></div>
+</div>
+
+<div class="card">
+<h3>Vòng chọn tại slot <span class="tag">mới</span></h3>
+<p style="margin:0">Chạy Hero tới slot, giữ phím để mở vòng chọn gồm: <b>Xây</b>, <b>Nâng cấp</b>, <b>Bán</b>, <b>Thu hồi</b>. Không dừng game.</p>
+<div class="wheelwrap">
+<figure class="wfig"><svg class="wheel" viewBox="0 0 320 320" role="img"><title>Vòng chọn: trụ vừa đặt</title><desc>Trụ Archer cấp 1 vừa đặt: Nâng cấp, Bán, Thu hồi dùng được; ô Thu hồi có lớp phủ tối quét từ mép ngoài vào trong; Xây khóa và mờ.</desc>
+<circle class="wh-bg" cx="160" cy="160" r="150"/>
+<path class="wh-seg wh-hot" d="M162.4 20.0 A140 140 0 0 1 300.0 157.6 L218.0 159.0 A58 58 0 0 0 161.0 102.0 Z"/>
+<path class="wh-seg" d="M300.0 162.4 A140 140 0 0 1 162.4 300.0 L161.0 218.0 A58 58 0 0 0 218.0 161.0 Z"/>
+<path class="wh-seg" d="M157.6 300.0 A140 140 0 0 1 20.0 162.4 L102.0 161.0 A58 58 0 0 0 159.0 218.0 Z"/>
+<path class="wh-sweep" d="M157.6 300.0 A140 140 0 0 1 20.0 162.4 L52.8 161.9 A107.2 107.2 0 0 0 158.1 267.2 Z"/>
+<path class="wh-seg wh-off" d="M20.0 157.6 A140 140 0 0 1 157.6 20.0 L159.0 102.0 A58 58 0 0 0 102.0 159.0 Z"/>
+<circle class="wh-core" cx="160" cy="160" r="50"/>
+<text class="wh-t wh-hot-t" x="230" y="88" text-anchor="middle">Nâng cấp</text>
+<text class="wh-s wh-gold" x="214.8" y="106" text-anchor="start">25</text><use href="#ic-gold" x="232.2" y="95.5" width="13" height="13"/>
+<text class="wh-t" x="230" y="228" text-anchor="middle">Bán</text>
+<text class="wh-s wh-gold" x="211.2" y="246" text-anchor="start">+18</text><use href="#ic-gold" x="235.8" y="235.5" width="13" height="13"/>
+<text class="wh-t" x="90" y="228" text-anchor="middle">Thu hồi</text>
+<text class="wh-s wh-gold" x="71.2" y="246" text-anchor="start">+20</text><use href="#ic-gold" x="95.8" y="235.5" width="13" height="13"/>
+<use href="#ic-lock" x="79" y="62" width="22" height="22" class="wh-lock-img"/>
+<text class="wh-t wh-off-t" x="90" y="106" text-anchor="middle">Xây</text>
+<text class="wh-c" x="160" y="157" text-anchor="middle">Archer</text>
+<text class="wh-cs" x="160" y="175" text-anchor="middle">Cấp 1</text></svg><figcaption>Trụ vừa đặt, chưa bắn: Thu hồi đang đếm ngược</figcaption></figure>
+<figure class="wfig"><svg class="wheel" viewBox="0 0 320 320" role="img"><title>Vòng chọn: trụ đã dùng</title><desc>Trụ Archer cấp 2 đã bắn: Nâng cấp, Bán dùng được; Thu hồi và Xây khóa, mờ, không hiện số vàng.</desc>
+<circle class="wh-bg" cx="160" cy="160" r="150"/>
+<path class="wh-seg wh-hot" d="M162.4 20.0 A140 140 0 0 1 300.0 157.6 L218.0 159.0 A58 58 0 0 0 161.0 102.0 Z"/>
+<path class="wh-seg" d="M300.0 162.4 A140 140 0 0 1 162.4 300.0 L161.0 218.0 A58 58 0 0 0 218.0 161.0 Z"/>
+<path class="wh-seg wh-off" d="M157.6 300.0 A140 140 0 0 1 20.0 162.4 L102.0 161.0 A58 58 0 0 0 159.0 218.0 Z"/>
+<path class="wh-seg wh-off" d="M20.0 157.6 A140 140 0 0 1 157.6 20.0 L159.0 102.0 A58 58 0 0 0 102.0 159.0 Z"/>
+<circle class="wh-core" cx="160" cy="160" r="50"/>
+<text class="wh-t wh-hot-t" x="230" y="88" text-anchor="middle">Nâng cấp</text>
+<text class="wh-s wh-gold" x="214.8" y="106" text-anchor="start">30</text><use href="#ic-gold" x="232.2" y="95.5" width="13" height="13"/>
+<text class="wh-t" x="230" y="228" text-anchor="middle">Bán</text>
+<text class="wh-s wh-gold" x="211.2" y="246" text-anchor="start">+40</text><use href="#ic-gold" x="235.8" y="235.5" width="13" height="13"/>
+<use href="#ic-lock" x="79" y="202" width="22" height="22" class="wh-lock-img"/>
+<text class="wh-t wh-off-t" x="90" y="246" text-anchor="middle">Thu hồi</text>
+<use href="#ic-lock" x="79" y="62" width="22" height="22" class="wh-lock-img"/>
+<text class="wh-t wh-off-t" x="90" y="106" text-anchor="middle">Xây</text>
+<text class="wh-c" x="160" y="157" text-anchor="middle">Archer</text>
+<text class="wh-cs" x="160" y="175" text-anchor="middle">Cấp 2</text></svg><figcaption>Trụ đã bắn hoặc đã quá 30 giây: Thu hồi bị khóa</figcaption></figure>
+<ul class="wheelnote">
+<li>Vòng luôn có đủ 4 ô, chia theo dấu +: Nâng cấp (trên phải), Bán (dưới phải), Thu hồi (dưới trái), Xây (trên trái). Giữa vòng là tên trụ đang đứng trên slot và cấp hiện tại.</li>
+<li>Ô sáng là ô đang trỏ tới. Dòng phụ ghi rõ số vàng: giá nâng cấp, số vàng nhận lại khi Bán (90% tổng đã bỏ vào trụ) hoặc Thu hồi (100%).</li>
+<li>Ô không dùng được thì mờ đi, hiện icon ổ khóa và ẩn số vàng. Ví dụ: slot đã có trụ thì khóa Xây; slot trống thì khóa Nâng cấp, Bán, Thu hồi.</li>
+<li>Thu hồi đếm ngược 30 giây từ lúc đặt trụ: một lớp phủ trong suốt, tối hơn màu ô (cùng tông màu vòng), quét từ mép ngoài vào trong ô theo thời gian, không hiện số giây. Phủ kín ô hoặc trụ đã được dùng thì ô Thu hồi bị khóa.</li>
+</ul>
+<p class="cap" style="margin:4px 0 0;flex-basis:100%">Hình minh họa bố cục; số vàng tính theo giá Archer hiện tại (cấp 1: 20, cấp 2: 25).</p>
+</div>
+</div>
+
+<div class="card">
+<h3>Chọn trụ khi bấm Xây <span class="tag">mới</span></h3>
+<p style="margin:0">Ở slot trống chỉ có ô Xây dùng được. Bấm Xây thì vòng chuyển sang danh sách trụ xây được, cùng kiểu vòng 4 ô.</p>
+<div class="wheelwrap">
+<figure class="wfig"><svg class="wheel" viewBox="0 0 320 320" role="img"><title>Vòng chọn: slot trống</title><desc>Slot trống: chỉ Xây dùng được; Nâng cấp, Bán, Thu hồi khóa và mờ.</desc>
+<circle class="wh-bg" cx="160" cy="160" r="150"/>
+<path class="wh-seg wh-off" d="M162.4 20.0 A140 140 0 0 1 300.0 157.6 L218.0 159.0 A58 58 0 0 0 161.0 102.0 Z"/>
+<path class="wh-seg wh-off" d="M300.0 162.4 A140 140 0 0 1 162.4 300.0 L161.0 218.0 A58 58 0 0 0 218.0 161.0 Z"/>
+<path class="wh-seg wh-off" d="M157.6 300.0 A140 140 0 0 1 20.0 162.4 L102.0 161.0 A58 58 0 0 0 159.0 218.0 Z"/>
+<path class="wh-seg wh-hot" d="M20.0 157.6 A140 140 0 0 1 157.6 20.0 L159.0 102.0 A58 58 0 0 0 102.0 159.0 Z"/>
+<circle class="wh-core" cx="160" cy="160" r="50"/>
+<use href="#ic-lock" x="219" y="62" width="22" height="22" class="wh-lock-img"/>
+<text class="wh-t wh-off-t" x="230" y="106" text-anchor="middle">Nâng cấp</text>
+<use href="#ic-lock" x="219" y="202" width="22" height="22" class="wh-lock-img"/>
+<text class="wh-t wh-off-t" x="230" y="246" text-anchor="middle">Bán</text>
+<use href="#ic-lock" x="79" y="202" width="22" height="22" class="wh-lock-img"/>
+<text class="wh-t wh-off-t" x="90" y="246" text-anchor="middle">Thu hồi</text>
+<text class="wh-t wh-hot-t" x="90" y="95" text-anchor="middle">Xây</text>
+<text class="wh-c" x="160" y="166" text-anchor="middle">Slot trống</text></svg><figcaption>Slot trống: chỉ còn Xây</figcaption></figure>
+<figure class="wfig"><svg class="wheel" viewBox="0 0 320 320" role="img"><title>Vòng chọn trụ để xây</title><desc>Sau khi bấm Xây: mỗi ô có icon và tên trụ kèm giá; Archer 20 vàng, Cannon 50 vàng, Barricade 80 vàng dùng được; Trạm hồi phục khóa vì không đủ vàng.</desc>
+<circle class="wh-bg" cx="160" cy="160" r="150"/>
+<path class="wh-seg wh-hot" d="M162.4 20.0 A140 140 0 0 1 300.0 157.6 L218.0 159.0 A58 58 0 0 0 161.0 102.0 Z"/>
+<path class="wh-seg" d="M300.0 162.4 A140 140 0 0 1 162.4 300.0 L161.0 218.0 A58 58 0 0 0 218.0 161.0 Z"/>
+<path class="wh-seg wh-off" d="M157.6 300.0 A140 140 0 0 1 20.0 162.4 L102.0 161.0 A58 58 0 0 0 159.0 218.0 Z"/>
+<path class="wh-seg" d="M20.0 157.6 A140 140 0 0 1 157.6 20.0 L159.0 102.0 A58 58 0 0 0 102.0 159.0 Z"/>
+<circle class="wh-core" cx="160" cy="160" r="50"/>
+<use href="#ic-arrow" x="213" y="55"/>
+<text class="wh-t wh-tn wh-hot-t" x="230" y="100" text-anchor="middle">Archer</text>
+<text class="wh-s wh-gold" x="214.8" y="116" text-anchor="start">20</text><use href="#ic-gold" x="232.2" y="105.5" width="13" height="13"/>
+<use href="#ic-cannon" x="213" y="195"/>
+<text class="wh-t wh-tn" x="230" y="240" text-anchor="middle">Cannon</text>
+<text class="wh-s wh-gold" x="214.8" y="256" text-anchor="start">50</text><use href="#ic-gold" x="232.2" y="245.5" width="13" height="13"/>
+<use href="#ic-heal_station" x="73" y="195" class="wh-img-off" filter="url(#dim)"/><use href="#ic-lock" x="100" y="188"/><text class="wh-t wh-tn wh-off-t" x="90" y="242" text-anchor="middle">Trạm hồi</text>
+<use href="#ic-barricade" x="73" y="55"/>
+<text class="wh-t wh-tn" x="90" y="100" text-anchor="middle">Barricade</text>
+<text class="wh-s wh-gold" x="74.8" y="116" text-anchor="start">80</text><use href="#ic-gold" x="92.2" y="105.5" width="13" height="13"/>
+<text class="wh-c" x="160" y="157" text-anchor="middle">Xây trụ</text>
+<text class="wh-cs wh-gold" x="141.2" y="175" text-anchor="start">100</text><use href="#ic-gold" x="165.8" y="164.5" width="13" height="13"/></svg><figcaption>Sau khi bấm Xây: chọn loại trụ</figcaption></figure>
+<ul class="wheelnote">
+<li>Mỗi ô là một loại trụ xây được (Archer, Cannon, Barricade, Trạm hồi phục), gồm icon trụ (dùng icon có sẵn trong game), tên và giá xây cấp 1.</li>
+<li>Giữa vòng ghi "Xây trụ" và số vàng đang có.</li>
+<li>Trụ không xây được (không đủ vàng hoặc không hợp loại slot) thì icon và tên mờ đi, có ổ khóa nhỏ cạnh icon, ẩn giá.</li>
+<li>Rê vào ô thì hiện vòng tầm bắn xem trước tại slot; click để xây ngay, không dừng game. Thoát vòng (nhả phím hoặc chuột phải) thì quay lại vòng chọn chính.</li>
+</ul>
+<p class="cap" style="margin:4px 0 0;flex-basis:100%">Giá xây cấp 1 lấy theo số liệu hiện tại; số vàng đang có chỉ là ví dụ.</p>
+</div>
+</div>
+<div class="card">
+<h3>Bán và thu hồi <span class="tag">mới</span></h3>
+<ul>
+<li><b>Bán:</b> hoàn 90% tổng vàng đã bỏ vào trụ.</li>
+<li><b>Thu hồi:</b> trong 30 giây đầu sau khi đặt, nếu trụ chưa được dùng thì hoàn 100%. "Chưa được dùng": Archer, Cannon là chưa bắn phát nào; Barricade, trạm hồi phục là chưa mất HP.</li>
+<li><b>Nâng cấp "Hoàn vốn" trong shop danh vọng:</b> mỗi cấp tăng tỉ lệ hoàn khi bán thêm 1%, từ 90% lên 100% (10 cấp). Thu hồi vẫn là 100%.</li>
+</ul>
+</div>
+
+<h2 id="reward">4. Thẻ thưởng khi lên cấp</h2>
+<div class="cmp">
+<div class="old"><b>Trước</b><ul>
+<li>Lên cấp thì giữ lượt; bảng chọn thẻ che màn hình mở sau tổng kết wave và dừng game.</li>
+</ul></div>
+<div class="new"><b>Giờ</b><ul>
+<li>Không dừng game; chọn lúc nào cũng được.</li>
+<li>3 lá bài nằm ở giữa đáy màn hình, chọn bằng click chuột.</li>
+</ul></div>
+</div>
+
+<div class="figure">
+<svg viewBox="0 0 900 300" role="img"><title>Vị trí 3 lá bài thưởng</title><desc>Màn hình với thanh máu boss phía trên và ba lá bài nhô lên một nửa từ mép dưới ở giữa; lá bên phải được rê chuột nên nâng cao hơn.</desc>
+<rect class="scr" x="60" y="10" width="780" height="250" rx="8" stroke-width="3"/>
+<text x="450" y="168" text-anchor="middle" font-size="12" class="mut">thanh máu boss</text><rect class="bar" x="230" y="176" width="440" height="14" rx="4"/>
+<rect class="cardr" x="320" y="200" width="70" height="95" rx="6" stroke-width="2"/>
+<rect class="cardr" x="415" y="200" width="70" height="95" rx="6" stroke-width="2"/>
+<rect class="cardr" x="510" y="172" width="70" height="123" rx="6" stroke-width="2.5"/>
+<text x="355" y="232" text-anchor="middle" font-size="11">icon</text><text x="450" y="232" text-anchor="middle" font-size="11">icon</text><text x="545" y="205" text-anchor="middle" font-size="11" dy="0">đang rê</text>
+<text x="615" y="230" font-size="13" class="mut">×2</text></svg>
+<div class="cap">Ba lá nhô lên khoảng một nửa từ mép dưới; lá được rê chuột nâng lên hết cỡ. Số nhỏ cạnh xấp bài cho biết còn bao nhiêu lượt chọn.</div>
+</div>
+
+<div class="card">
+<ul>
+<li>Chỉ hiện khi đang có lượt chọn; hết lượt thì cả 3 lá trượt xuống ẩn đi.</li>
+<li>Khi xuất hiện, 3 lá úp rồi lật lần lượt. Mỗi lá có icon và tên kỹ năng.</li>
+<li>Rê chuột vào lá nào thì lá đó nâng lên để đọc tên và mô tả ngắn; click để chọn, lá được chọn bay vào thanh skill, hai lá còn lại rút xuống.</li>
+<li>Lên cấp nhiều lần thì giữ dồn lượt, chọn lần lượt.</li>
+<li>Mô tả chi tiết xem ở tab mới trong bảng thông tin nhân vật (phím V, hoặc bấm vào avatar).</li>
+<li><b>Con trỏ ở góc nhìn thứ ba:</b> ALT để hiện hoặc khóa con trỏ. Panel nào cần con trỏ thì mở ra là con trỏ hiện; mọi panel đó đóng hết thì con trỏ tự khóa lại. ALT khóa được cả khi panel đang mở.</li>
+</ul>
+</div>
+
+<h2 id="hazard">5. Hazard Trial</h2>
+<div class="cmp">
+<div class="old"><b>Trước</b><ul>
+<li>Chỉ được mời vào trong giai đoạn chuẩn bị.</li>
+<li>Phải diệt đủ số quái giới hạn; có thắng hoặc thua.</li>
+<li>Sát thương của Commander bị giới hạn.</li>
+<li>Thưởng (kể cả Mithril) chỉ có khi thắng.</li>
+</ul></div>
+<div class="new"><b>Giờ</b><ul>
+<li>Cổng luôn mở, <b>vào lúc nào cũng được</b>, rời lúc nào cũng được.</li>
+<li>Quái spawn liên tục như một bãi quái, không còn giới hạn số quái phải diệt.</li>
+<li>Sát thương của Commander không bị giới hạn; quái trong Hazard nhiều máu hơn quái ngoài map.</li>
+<li>Thưởng theo từng quái: diệt quái nào nhận vàng, XP, Mithril ngay quái đó (nhiều hơn ngoài map).</li>
+</ul></div>
+</div>
+
+<div class="card">
+<h3>Trận chính vẫn chạy</h3>
+<ul>
+<li>Khi Hero ở trong Hazard, map chính vẫn chạy bình thường: đồng hồ wave, quái đi đường, trụ bắn và tự giữ thành.</li>
+<li>Thanh máu Thành cạnh avatar vẫn hiện trong Hazard; khi thành bị đánh có thông báo "Thành đang bị tấn công" (tối đa 1 lần mỗi 10 giây).</li>
+<li>Rời Hazard thì Hero trở về đúng chỗ đã vào; thông báo khi rời tóm tắt tổng thưởng đã nhận.</li>
+<li><b>Commander chết trong Hazard là thua run.</b> Thành vỡ khi Hero đang ở Hazard cũng thua như bình thường.</li>
+<li>Gọi wave sớm không có thưởng; Hazard là nơi duy nhất để kiếm thêm vàng, XP.</li>
+</ul>
+</div>
+
+<h2 id="weapon">6. Mithril và độ bền vũ khí</h2>
+<div class="cmp">
+<div class="old"><b>Trước</b><ul>
+<li>Mithril chỉ có khi thắng Hazard Trial, dùng để sửa thành.</li>
+<li>Vũ khí không có độ bền.</li>
+</ul></div>
+<div class="new"><b>Giờ</b><ul>
+<li>Mithril rơi khi diệt quái: chỉ một số loại quái rơi, tỉ lệ thấp; boss luôn rơi, và rơi nhiều hơn 1 Mithril. Cộng thêm Mithril theo từng quái trong Hazard.</li>
+<li>Giá sửa thành bằng Mithril được cân bằng lại, không còn 1 Mithril mỗi lần.</li>
+<li>Vũ khí có độ bền, sửa bằng Mithril.</li>
+</ul></div>
+</div>
+
+<div class="card">
+<h3>Độ bền vũ khí <span class="tag">mới</span></h3>
+<ul>
+<li>Mỗi quái Hero kết liễu bằng vũ khí đang cầm thì trừ 1 độ bền; quái do trụ giết thì không trừ.</li>
+<li>Hết độ bền thì tự chuyển về kiếm thường. Vũ khí 0 độ bền vẫn nằm trong túi nhưng không cầm lại được cho tới khi sửa. Kiếm thường không có độ bền.</li>
+<li>Sửa: khởi điểm 1 Mithril hồi 10 độ bền. Mithril dùng chung với việc sửa thành, người chơi tự chọn tiêu vào đâu.</li>
+<li>Hiển thị: hiệu ứng progress chạy theo viền ngay trên nút đổi vũ khí, không hiện số.</li>
+<li>Đổi vũ khí làm được ngay trong trận.</li>
+</ul>
+</div>
+
+<h2 id="hud">7. Thay đổi trên HUD</h2>
+<div class="tablewrap"><table>
+<tr><th>Phần</th><th>Trước</th><th>Giờ</th></tr>
+<tr><td>Nút bắt đầu wave</td><td>Bấm để bắt đầu wave trong giai đoạn chuẩn bị</td><td>Thành nút wave kế tiếp (icon hai kiếm chéo) theo luật ở mục 1</td></tr>
+<tr><td>Nút đổi vũ khí</td><td>Chỉ bấm được trong giai đoạn chuẩn bị</td><td>Bấm được trong trận; viền nút là thanh độ bền</td></tr>
+<tr><td>Icon đầu lâu cạnh số wave</td><td>Báo wave boss sắp tới trong giai đoạn chuẩn bị</td><td>Hiện từ wave ngay trước wave boss và suốt wave boss</td></tr>
+<tr><td>Xem trước wave</td><td>Trong giai đoạn chuẩn bị</td><td>Hiện khi đồng hồ wave sau sắp hết</td></tr>
+<tr><td>Bảng tổng kết wave</td><td>Che màn hình sau mỗi wave</td><td>Bỏ</td></tr>
+<tr><td>Chọn thẻ thưởng</td><td>Bảng lớn che màn hình, dừng game</td><td>3 lá bài ở giữa đáy màn hình, không dừng game</td></tr>
+<tr><td>Thanh máu boss</td><td>Giữa đáy màn hình</td><td>Dời lên sát ngay trên các lá bài; lá đang rê nâng lên đè tạm lên thanh máu</td></tr>
+<tr><td>Gợi ý góc nhìn</td><td>Hiện 5 giây đầu trận</td><td>Bỏ</td></tr>
+<tr><td>Thông báo kết quả Hazard</td><td>Thắng / Đã rời / Thất bại</td><td>Chỉ còn khi rời, tóm tắt tổng thưởng; chết trong Hazard thì vào màn thua run</td></tr>
+<tr><td>Cảnh báo thành bị đánh</td><td>Không có</td><td>Thông báo khi Hero ở Hazard và thành bị đánh</td></tr>
+<tr><td>Màn giới thiệu boss</td><td>Chạy trước wave boss</td><td>Chạy khi boss xuất hiện giữa wave, không dừng game</td></tr>
+</table></div>
+
+<h2 id="other">8. Khác</h2>
+<div class="card">
+<ul>
+<li><b>Tên game mới:</b> Unyielding Twilight (Tàn dương bất diệt).</li>
+<li><b>Camera:</b> mặc định nhìn từ trên xuống; vẫn đổi được sang góc nhìn thứ ba.</li>
+<li><b>Thời tiết:</b> đổi khi wave thường ngay sau wave boss bắt đầu (wave 6, 11, 16…), chuyển dần. Hazard không có thời tiết; map chính vẫn giữ thời tiết khi Hero ở Hazard.</li>
+<li><b>Lối spawn báo trước:</b> báo lối của wave tới trong lúc đồng hồ wave sau đang chạy; boss vẫn chỉ ra lối chính.</li>
+<li><b>Bộ bài đợt quái:</b> rút lá khi wave mới bắt đầu, không chặn thao tác trong trận.</li>
+<li><b>Hero chết:</b> giữ như hiện tại.</li>
+</ul>
+</div>
+</main>
+</body>
+</html>
