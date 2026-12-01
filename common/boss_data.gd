@@ -24,6 +24,13 @@ extends EnemyData
 	Enums.DamageType.TRUE: 1.0,
 }
 
+@export_group("Hurt Box")
+## Box that takes hits (the sword, towers, shots, skills), in the boss's own space; the centipede
+## gives it at model_scale 1. Zero keeps the shape the scene has. A boss with a wide or long body
+## sets it to cover the body, so the reach is measured to its surface.
+@export var hurt_box_size: Vector3 = Vector3.ZERO
+@export var hurt_box_center: Vector3 = Vector3.ZERO
+
 @export_group("Navigation")
 ## Navigation layers of the navmesh baked for the large agent (agent_radius). 0 keeps the
 ## regular navmesh.

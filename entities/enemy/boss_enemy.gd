@@ -54,9 +54,18 @@ var _current_stuck_tier: int = 0
 func _ready() -> void:
 	super._ready()
 	add_to_group(&"boss")
+	_size_hurt_box()
 	_init_boss_stats()
 	EventBus.boss_enraged.connect(enter_enrage)
 	_use_large_navmesh.call_deferred()
+
+
+## Sizes the hurt box from BossData; a zero size keeps the shape the scene has.
+func _size_hurt_box() -> void:
+	var boss_data := data as BossData
+	if boss_data == null or boss_data.hurt_box_size == Vector3.ZERO:
+		return
+	_size_box(_hurt_shape, _box_v3(boss_data.hurt_box_size), _box_v3(boss_data.hurt_box_center))
 
 
 ## Paths on the navmesh baked for the large agent (BossData.nav_layers), which keeps a wide enough
@@ -157,17 +166,25 @@ func get_turn_rate_rad() -> float:
 	return deg_to_rad(rate)
 
 
-## The point of the hurt box nearest to from. The commander's sword and the area skills measure to it
-## instead of to the boss's centre, which on a large boss lies further off than they reach. A boss
-## whose hurt box is not a box is measured at its centre.
-func get_hit_point(from: Vector3) -> Vector3:
-	var shape_node := get_node_or_null(^"HurtBox/CollisionShape3D") as CollisionShape3D
-	if shape_node == null or not shape_node.shape is BoxShape3D:
-		return global_position
-	var half := (shape_node.shape as BoxShape3D).size * 0.5
-	var local := shape_node.global_transform.affine_inverse() * from
-	var inside := Vector3(clampf(local.x, -half.x, half.x), clampf(local.y, -half.y, half.y), clampf(local.z, -half.z, half.z))
-	return shape_node.global_transform * inside
+## Gives the shape its own box of this size and centre. The scene's shape is shared by every
+## instance, so each boss sizes its own copy. A shape that is not a box is replaced by a box.
+func _size_box(shape_node: CollisionShape3D, size: Vector3, center: Vector3) -> void:
+	if shape_node == null:
+		return
+	var box: BoxShape3D
+	if shape_node.shape is BoxShape3D:
+		box = (shape_node.shape as BoxShape3D).duplicate() as BoxShape3D
+	else:
+		box = BoxShape3D.new()
+	box.size = size
+	shape_node.shape = box
+	shape_node.position = center
+
+
+## Maps a box size or centre from BossData into the boss's own space. A boss that scales its body
+## (the centipede's model_scale) overrides it.
+func _box_v3(value: Vector3) -> Vector3:
+	return value
 
 
 func get_resist(dmg_type: Enums.DamageType) -> float:

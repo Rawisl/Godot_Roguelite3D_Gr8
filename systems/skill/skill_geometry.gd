@@ -14,9 +14,10 @@ static func find_box_shape(area: Area3D) -> CollisionShape3D:
 	return null
 
 
-## The point of enemy that an area skill measures to from `from`: the nearest point of a large
-## target's hurt box (get_hit_point, as the commander's sword uses), else the enemy's centre.
+## The point of enemy that an area skill measures to from `from`: the nearest point of an
+## enemy's hurt shape at its own height (get_flat_hit_point, as the commander's sword uses), else
+## the node's centre. Every skill measures the result flat.
 static func hit_point(enemy: Node3D, from: Vector3) -> Vector3:
-	if enemy.has_method(&"get_hit_point"):
-		return enemy.call(&"get_hit_point", from)
+	if enemy.has_method(&"get_flat_hit_point"):
+		return enemy.call(&"get_flat_hit_point", from)
 	return enemy.global_position

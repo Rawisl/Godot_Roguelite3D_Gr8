@@ -170,6 +170,8 @@ static var _lane_ref_length: float = 0.0
 @onready var health: HealthComponent = %Health
 @onready var nav: NavigationAgent3D = %NavAgent
 @onready var _body_shape := get_node_or_null(^"CollisionShape3D") as CollisionShape3D
+## The shape of the HurtBox area: what the commander's sword, towers, shots and area skills measure to.
+@onready var _hurt_shape := get_node_or_null(^"HurtBox/CollisionShape3D") as CollisionShape3D
 
 ## Undead: revives used so far, and the game seconds left lying down before the next one.
 var revives_used: int = 0
@@ -450,6 +452,58 @@ func _closest_point_on_target(target: Node3D, from_pos: Vector3) -> Vector3:
 				return from_pos
 			return col_shape.global_position + to_from.normalized() * sph.radius
 	return target.global_position
+
+
+## The point of the hurt box nearest to from; from itself when it lies inside. Everything that hits
+## a unit by distance measures to this point instead of to the unit's origin, so a wide body is
+## reached at its surface. A unit with no hurt shape (or a disabled one) is measured at its origin.
+## A shape other than box, sphere, capsule or cylinder is measured at the shape's centre.
+func get_hit_point(from: Vector3) -> Vector3:
+	if _hurt_shape == null or _hurt_shape.shape == null or _hurt_shape.disabled:
+		return global_position
+	var xform := _hurt_shape.global_transform
+	var local := xform.affine_inverse() * from
+	var shape := _hurt_shape.shape
+	if shape is BoxShape3D:
+		var half := (shape as BoxShape3D).size * 0.5
+		local = Vector3(clampf(local.x, -half.x, half.x), clampf(local.y, -half.y, half.y), clampf(local.z, -half.z, half.z))
+	elif shape is SphereShape3D:
+		local = local.limit_length((shape as SphereShape3D).radius)
+	elif shape is CapsuleShape3D:
+		var capsule := shape as CapsuleShape3D
+		var core_y := maxf(0.0, capsule.height * 0.5 - capsule.radius)
+		var axis_point := Vector3(0.0, clampf(local.y, -core_y, core_y), 0.0)
+		local = axis_point + (local - axis_point).limit_length(capsule.radius)
+	elif shape is CylinderShape3D:
+		var cylinder := shape as CylinderShape3D
+		var flat := Vector2(local.x, local.z).limit_length(cylinder.radius)
+		local = Vector3(flat.x, clampf(local.y, -cylinder.height * 0.5, cylinder.height * 0.5), flat.y)
+	else:
+		return xform.origin
+	return xform * local
+
+
+## True when this unit has an enabled hurt shape to measure to.
+func has_hurt_shape() -> bool:
+	return _hurt_shape != null and _hurt_shape.shape != null and not _hurt_shape.disabled
+
+
+## get_hit_point for reach checks that ignore height: from is lifted to the hurt shape's own height
+## first, so a point on the ground reaches the capsule's side rather than its lower cap. Allocation free.
+func get_flat_hit_point(from: Vector3) -> Vector3:
+	if _hurt_shape != null:
+		from.y = _hurt_shape.global_position.y
+	return get_hit_point(from)
+
+
+## Squared flat (XZ) distance from from to the hurt box. The height is taken from the hurt shape
+## itself, so a tall body is not counted as far away by the height difference. Allocation free:
+## towers call it on every scan.
+func flat_hit_distance_sq(from: Vector3) -> float:
+	if _hurt_shape != null:
+		from.y = _hurt_shape.global_position.y
+	var diff := get_hit_point(from) - from
+	return diff.x * diff.x + diff.z * diff.z
 
 
 ## Blast damage of this unit: explode_damage scaled by the wave damage multiplier.

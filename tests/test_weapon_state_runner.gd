@@ -161,7 +161,7 @@ func test_equip_in_prep() -> void:
 	assert_true(run_state.equip_weapon(&"swift"), "swift equips in PREP")
 	assert_true(run_state.equipped_weapon == &"swift" and _equipped == [&"swift"], "equipped_weapon changed and weapon_equipped sent once")
 	assert_true(is_equal_approx(commander.get_stat(&"sword_range", 2.2), 2.2 * 0.7), "sword range is 2.2 x 0.7")
-	assert_true((area_shape.shape as CylinderShape3D).radius >= 2.2 * 0.7 + commander.TARGET_COLLIDER_PADDING, "sword area still covers the new range")
+	assert_true((area_shape.shape as CylinderShape3D).radius >= 2.2 * 0.7, "sword area still covers the new range")
 	assert_true(is_equal_approx((commander.get("stats") as CharacterStats).sword_range, 2.2), "CharacterStats is not written to")
 	commander._start_attack(1)
 	assert_true(is_equal_approx(commander._attack_timer, 0.30), "Swift starts an attack with a 0.30 s interval")

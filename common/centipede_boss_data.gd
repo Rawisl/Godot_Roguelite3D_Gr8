@@ -13,10 +13,6 @@ extends BossData
 ## (body) Collision box of the torso.
 @export var body_box_size: Vector3 = Vector3(1.1, 0.9, 1.8)
 @export var body_box_center: Vector3 = Vector3(0.0, 0.45, 0.0)
-## (body) Box that takes hits (the sword, towers, shots). It reaches further ahead than the torso, so
-## a commander facing the boss lands its swings and the scythes are covered while they swing.
-@export var hurt_box_size: Vector3 = Vector3(1.1, 0.9, 2.0)
-@export var hurt_box_center: Vector3 = Vector3(0.0, 0.45, 0.1)
 ## (body) Centre of the roll's hit circle, in the boss's own space.
 @export var roll_ring_center: Vector3 = Vector3(0.0, 0.0, 0.375)
 

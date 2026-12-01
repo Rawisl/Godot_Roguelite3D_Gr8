@@ -17,7 +17,7 @@ extends BossEnemy
 ## The Combo stops its clip three times to take a longer step (the walk plays, the body turns toward
 ## the commander), and is cancelled into a pull-back to rest when the commander is far and no hit
 ## window is open.
-## The commander's sword measures to the nearest point of the hurt box (see get_hit_point), which
+## The commander's sword measures to the nearest point of the hurt box (see Enemy.get_hit_point), which
 ## reaches ahead of the torso, so a swing from the front lands.
 ## A boss chasing the commander that a tower or Barricade holds back for blocked_retarget_time turns
 ## on that structure and stays at it until it breaks, blocked_lock_time runs out, or the commander
@@ -397,24 +397,15 @@ func _apply_model_scale() -> void:
 	var s := cdata.model_scale
 	if _model != null:
 		_model.scale = Vector3.ONE * s
-	_size_box(_body_shape, cdata.body_box_size, cdata.body_box_center)
-	_size_box(_hurt_shape(), cdata.hurt_box_size, cdata.hurt_box_center)
+	_size_box(_body_shape, _box_v3(cdata.body_box_size), _box_v3(cdata.body_box_center))
+	_size_hurt_box()
 	nav.radius = maxf(cdata.agent_radius, cdata.body(cdata.body_box_size.z * 0.5))
 	nav.target_desired_distance = get_attack_range()
 
 
-func _hurt_shape() -> CollisionShape3D:
-	return get_node_or_null(^"HurtBox/CollisionShape3D") as CollisionShape3D
-
-
-## The scene's shape is shared by every instance, so each boss sizes its own copy.
-func _size_box(shape_node: CollisionShape3D, size: Vector3, center: Vector3) -> void:
-	if shape_node == null or not shape_node.shape is BoxShape3D:
-		return
-	var box := (shape_node.shape as BoxShape3D).duplicate() as BoxShape3D
-	box.size = cdata.body_v3(size)
-	shape_node.shape = box
-	shape_node.position = cdata.body_v3(center)
+## Box sizes and centres in BossData are given at model_scale 1.
+func _box_v3(value: Vector3) -> Vector3:
+	return cdata.body_v3(value) if cdata != null else value
 
 
 ## Reach of the walk-up: the boss starts acting on a target this close.

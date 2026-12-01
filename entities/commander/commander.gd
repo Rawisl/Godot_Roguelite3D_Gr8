@@ -13,7 +13,6 @@ extends CharacterBody3D
 
 # Combat & hit constants
 const COLLISION_LAYER_ENEMY: int = 3
-const TARGET_COLLIDER_PADDING: float = 0.4
 const WEAPON_DATA_PATH := "res://data/weapons/%s.tres"
 const WEAPON_SOURCE: StringName = &"weapon"
 const WEAPON_DEALT_BONUS: StringName = &"weapon_dealt_bonus"
@@ -268,8 +267,7 @@ func _setup_sword_area() -> void:
 		var cylinder := col_shape.shape as CylinderShape3D
 		if _sword_area_base_radius < 0.0:
 			_sword_area_base_radius = cylinder.radius
-		var required_radius: float = get_stat(&"sword_range", 2.2) + TARGET_COLLIDER_PADDING
-		cylinder.radius = maxf(_sword_area_base_radius, required_radius)
+		cylinder.radius = maxf(_sword_area_base_radius, get_stat(&"sword_range", 2.2))
 
 
 func _physics_process(delta: float) -> void:
@@ -945,7 +943,7 @@ func _execute_sword_strike(combo_step: int) -> void:
 	if _sword_area == null or stats == null:
 		return
 
-	var max_range: float = get_stat(&"sword_range", 2.2) + TARGET_COLLIDER_PADDING
+	var max_range: float = get_stat(&"sword_range", 2.2)
 	var arc_deg: float = COMBO_HIT3_ARC_DEG if combo_step == 3 else stats.sword_arc_deg
 	var half_arc_rad: float = deg_to_rad(arc_deg * 0.5)
 
@@ -958,14 +956,22 @@ func _execute_sword_strike(combo_step: int) -> void:
 		knockback = stats.combo_hit3_knockback
 
 	var candidates: Array[Dictionary] = []
-	var bodies := _sword_area.get_overlapping_bodies()
+	# Enemies are reached through their hurt box areas; bodies cover nodes without one. An enemy can show up in both.
+	var bodies: Array[Node3D] = _sword_area.get_overlapping_bodies()
+	for area in _sword_area.get_overlapping_areas():
+		var area_owner := area.get_parent() as Enemy
+		if area_owner != null and not bodies.has(area_owner):
+			bodies.append(area_owner)
 
 	for body in bodies:
 		if body == self or not body.has_method("take_damage"):
 			continue
 
-		# A large target says which of its points the sword measures to; others are measured to their centre.
-		var aim_point: Vector3 = body.get_hit_point(global_position) if body.has_method(&"get_hit_point") else body.global_position
+		# Enemies are measured to the nearest point of their hurt shape; other nodes to their centre.
+		var enemy_body := body as Enemy
+		if enemy_body != null and enemy_body.is_dead:
+			continue
+		var aim_point: Vector3 = enemy_body.get_flat_hit_point(global_position) if enemy_body != null else body.global_position
 		var to_target := aim_point - global_position
 		to_target.y = 0.0
 		var dist := to_target.length()
@@ -1072,8 +1078,7 @@ func _chain_weapon_hit(target: Enemy, damage_type: Enums.DamageType, weapon: Wea
 				continue
 			if candidate.in_hazard_room != target.in_hazard_room:
 				continue
-			var offset := candidate.global_position - current.global_position
-			var distance := Vector2(offset.x, offset.z).length()
+			var distance := sqrt(candidate.flat_hit_distance_sq(current.global_position))
 			if distance > weapon.get_param(&"chain_radius"):
 				continue
 			if next == null or distance < nearest or (is_equal_approx(distance, nearest) and _weapon_target_id(candidate) < _weapon_target_id(next)):

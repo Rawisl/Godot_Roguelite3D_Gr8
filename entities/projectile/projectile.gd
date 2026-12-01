@@ -189,7 +189,10 @@ func _on_impact_at_target() -> void:
 		if source_is_enemy and intended_target.is_in_group(&"enemy"):
 			queue_free()
 			return
-		var diff := global_position - intended_target.global_position
+		var hit_point := intended_target.global_position
+		if intended_target.has_method(&"get_flat_hit_point"):
+			hit_point = intended_target.get_flat_hit_point(global_position)
+		var diff := global_position - hit_point
 		diff.y = 0.0
 		if diff.length() <= IMPACT_RADIUS and intended_target.has_method("take_damage"):
 			_apply_hit(intended_target)

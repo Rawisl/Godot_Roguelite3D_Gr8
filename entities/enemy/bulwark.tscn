@@ -5,18 +5,11 @@
 [ext_resource type="Script" uid="uid://baoeh56vabt6s" path="res://entities/enemy/bulwark.gd" id="2_j8uxv"]
 [ext_resource type="PackedScene" uid="uid://dw13vvxcmm42y" path="res://contents/assets/characters/enemy and boss/boss_bulwark_model.tscn" id="3_bulwark_model"]
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_hurt"]
-size = Vector3(4, 3, 2.6)
-
 [node name="EnemyBase" unique_id=829913656 instance=ExtResource("1_72e2d")]
 script = ExtResource("2_j8uxv")
 data = ExtResource("2_5mda6")
 
 [node name="BossBulwarkModel" parent="Model" parent_id_path=PackedInt32Array(1049866202) index="0" unique_id=1849204812 instance=ExtResource("3_bulwark_model")]
-
-[node name="CollisionShape3D" parent="HurtBox" index="0"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0.65)
-shape = SubResource("BoxShape3D_hurt")
 
 [node name="PhaseController" type="Node" parent="." index="5" unique_id=1288198212]
 

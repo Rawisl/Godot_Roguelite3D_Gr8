@@ -176,8 +176,8 @@ func test_sword_wave() -> void:
 	commander.aim_dir = Vector3.RIGHT
 	var hit_near := _new_enemy(GRUNT, Vector3(1.0, 0, 0))
 	var hit_far := _new_enemy(GRUNT, Vector3(3.8, 0, 1.4))
-	var too_wide := _new_enemy(GRUNT, Vector3(2.0, 0, 1.6))
-	var too_far := _new_enemy(GRUNT, Vector3(4.3, 0, 0))
+	var too_wide := _new_enemy(GRUNT, Vector3(2.0, 0, 2.0))
+	var too_far := _new_enemy(GRUNT, Vector3(4.5, 0, 0))
 	var behind := _new_enemy(GRUNT, Vector3(-1.0, 0, 0))
 	EventBus.reward_picked.emit(&"sword_wave", &"ACTIVE", 1)
 	var casts: Array = []
@@ -191,8 +191,8 @@ func test_sword_wave() -> void:
 	assert_true(data != null and data.id == &"sword_wave", "slot 1 casts Sword Wave")
 	assert_true(near_before - hit_near.health.hp == 35, "enemy 1 m ahead takes 35")
 	assert_true(far_before - hit_far.health.hp == 35, "enemy 3.8 m ahead, 1.4 m aside takes 35")
-	assert_true(too_wide.health.hp == too_wide.health.max_hp, "enemy 1.6 m aside is outside the 3 m width")
-	assert_true(too_far.health.hp == too_far.health.max_hp, "enemy 4.3 m ahead is outside the 4 m range")
+	assert_true(too_wide.health.hp == too_wide.health.max_hp, "enemy 1.6 m (to its edge) aside is outside the 3 m width")
+	assert_true(too_far.health.hp == too_far.health.max_hp, "enemy 4.1 m (to its edge) ahead is outside the 4 m range")
 	assert_true(behind.health.hp == behind.health.max_hp, "enemy behind the caster is untouched")
 	assert_true(hit_near.hit_by_commander, "the hit counts as a commander hit")
 	assert_true(casts == [[&"sword_wave", 0, 3.0]], "skill_cast carries the width")
@@ -262,8 +262,8 @@ func test_sword_wave_levels_and_bulwark() -> void:
 	var commander := _new_commander()
 	commander.aim_dir = Vector3.RIGHT
 	var runner: SkillRunner = commander.skill_runner
-	var edge_15 := _new_enemy(GRUNT, Vector3(2.0, 0, 1.7))
-	var edge_19 := _new_enemy(GRUNT, Vector3(2.0, 0, -1.9))
+	var edge_15 := _new_enemy(GRUNT, Vector3(2.0, 0, 2.1))
+	var edge_19 := _new_enemy(GRUNT, Vector3(2.0, 0, -2.3))
 	for level in [1, 2, 3]:
 		edge_15.health.hp = edge_15.health.max_hp
 		edge_19.health.hp = edge_19.health.max_hp
@@ -272,8 +272,8 @@ func test_sword_wave_levels_and_bulwark() -> void:
 		runner.activate(0)
 		var hit_15 := edge_15.health.hp < edge_15.health.max_hp
 		var hit_19 := edge_19.health.hp < edge_19.health.max_hp
-		assert_true(hit_15 == (level >= 2), "level %d: enemy 1.7 m aside is %s" % [level, "hit" if level >= 2 else "outside"])
-		assert_true(hit_19 == (level == 3), "level %d: enemy 1.9 m aside is %s" % [level, "hit" if level == 3 else "outside"])
+		assert_true(hit_15 == (level >= 2), "level %d: enemy 1.7 m (to its edge) aside is %s" % [level, "hit" if level >= 2 else "outside"])
+		assert_true(hit_19 == (level == 3), "level %d: enemy 1.9 m (to its edge) aside is %s" % [level, "hit" if level == 3 else "outside"])
 	edge_15.free()
 	edge_19.free()
 	var boss := _new_enemy(BULWARK, Vector3(2.0, 0, 0)) as Bulwark
@@ -298,8 +298,8 @@ func test_firebomb_levels() -> void:
 	var commander := _new_commander()
 	var runner: SkillRunner = commander.skill_runner
 	commander.aim_point = Vector3(5, 0, 0)
-	var near := _new_enemy(GRUNT, Vector3(7.8, 0, 0))
-	var far := _new_enemy(GRUNT, Vector3(8.3, 0, 0))
+	var near := _new_enemy(GRUNT, Vector3(8.2, 0, 0))
+	var far := _new_enemy(GRUNT, Vector3(8.7, 0, 0))
 	for level in [1, 2, 3]:
 		near.health.hp = near.health.max_hp
 		far.health.hp = far.health.max_hp
@@ -308,8 +308,8 @@ func test_firebomb_levels() -> void:
 		runner.activate(0)
 		var zone := _zones()[-1]
 		zone.tick(1.0)
-		assert_true((near.health.hp < near.health.max_hp) == (level >= 2), "level %d: enemy 2.8 m from the centre is %s" % [level, "burnt" if level >= 2 else "outside"])
-		assert_true((far.health.hp < far.health.max_hp) == (level == 3), "level %d: enemy 3.3 m from the centre is %s" % [level, "burnt" if level == 3 else "outside"])
+		assert_true((near.health.hp < near.health.max_hp) == (level >= 2), "level %d: enemy 2.8 m (to its edge) from the centre is %s" % [level, "burnt" if level >= 2 else "outside"])
+		assert_true((far.health.hp < far.health.max_hp) == (level == 3), "level %d: enemy 3.3 m (to its edge) from the centre is %s" % [level, "burnt" if level == 3 else "outside"])
 		zone.free()
 	near.free()
 	far.free()
