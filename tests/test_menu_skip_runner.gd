@@ -76,7 +76,7 @@ func test_menu_input_grace_and_keys() -> void:
 
 	# Start the exit by hand so no run scene is taken afterwards.
 	menu._starting_run = true
-	menu._run_started_ms = Time.get_ticks_msec()
+	menu._run_started = TimeManager.real_time
 	menu._room.leave()
 	var key := InputEventKey.new()
 	key.keycode = KEY_SPACE
@@ -84,7 +84,7 @@ func test_menu_input_grace_and_keys() -> void:
 	menu._unhandled_input(key)
 	assert_true(not menu._room._skipped, "a press inside the grace time is ignored")
 
-	menu._run_started_ms = Time.get_ticks_msec() - MainMenuScript.SKIP_GRACE_MS - 50
+	menu._run_started = TimeManager.real_time - MainMenuScript.SKIP_GRACE - 0.05
 	var echo := InputEventKey.new()
 	echo.keycode = KEY_SPACE
 	echo.pressed = true

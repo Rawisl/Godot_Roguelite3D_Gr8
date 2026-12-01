@@ -6,7 +6,7 @@ const ROOM_SCRIPT := preload("res://levels/menu_room/menu_room.gd")
 const TEXT_BUTTON := preload("res://levels/menu_room/menu_room_text_button.gd")
 const UPDATE_LOG_SCENE := preload("res://ui/screens/update_log.tscn")
 const DRAWER_SLIDE_TIME := 0.2
-const SKIP_GRACE_MS := 300
+const SKIP_GRACE := 0.3
 const SHOP_SCENE := preload("res://ui/screens/meta_shop.tscn")
 
 var _rows: Array[TEXT_BUTTON] = []
@@ -14,7 +14,7 @@ var _drawer_open := false
 var _drawer_tween: Tween
 ## True from the Play press until the run takes over: any press then skips the cinematic.
 var _starting_run := false
-var _run_started_ms := 0
+var _run_started := 0.0
 ## True while the menu hands over to the run or the shop, so a second press does nothing.
 var _leaving_menu := false
 ## The shop while it sits on the board behind the bar, null otherwise.
@@ -110,7 +110,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not (event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton):
 		return
-	if Time.get_ticks_msec() - _run_started_ms < SKIP_GRACE_MS:
+	if TimeManager.real_time - _run_started < SKIP_GRACE:
 		return
 	# skip() emits left_room, which resumes _start_run at once and can take the menu out of the
 	# tree, so the viewport is taken and the press consumed first.
@@ -134,7 +134,7 @@ func _start_run() -> void:
 	fade.tween_property(_layout, ^"modulate:a", 0.0, 0.22)
 	fade.tween_callback(_layout.hide)
 	_starting_run = true
-	_run_started_ms = Time.get_ticks_msec()
+	_run_started = TimeManager.real_time
 	_skip_hint.text = tr(&"menu.skip_hint")
 	_skip_hint.show()
 	# The spinner can start as the fox looks back, before the screen turns white.
