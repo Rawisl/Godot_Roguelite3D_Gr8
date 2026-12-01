@@ -172,6 +172,8 @@ static var _lane_ref_length: float = 0.0
 @onready var _body_shape := get_node_or_null(^"CollisionShape3D") as CollisionShape3D
 ## The shape of the HurtBox area: what the commander's sword, towers, shots and area skills measure to.
 @onready var _hurt_shape := get_node_or_null(^"HurtBox/CollisionShape3D") as CollisionShape3D
+## Every shape of the HurtBox (a boss can have several); _hurt_shape is the first.
+var _hurt_shapes: Array[CollisionShape3D] = []
 
 ## Undead: revives used so far, and the game seconds left lying down before the next one.
 var revives_used: int = 0
@@ -200,6 +202,7 @@ var hit_by_commander: bool:
  
 func _ready() -> void:
 	add_to_group(&"enemy")
+	_collect_hurt_shapes()
 
 	if not _node_cache_events_connected and EventBus != null:
 		_node_cache_events_connected = true
@@ -454,16 +457,46 @@ func _closest_point_on_target(target: Node3D, from_pos: Vector3) -> Vector3:
 	return target.global_position
 
 
+## Gathers every CollisionShape3D under the HurtBox. Call again after shapes are added or removed.
+func _collect_hurt_shapes() -> void:
+	_hurt_shapes.clear()
+	var hurt_box := get_node_or_null(^"HurtBox")
+	if hurt_box == null:
+		return
+	for child in hurt_box.get_children():
+		if child is CollisionShape3D:
+			_hurt_shapes.append(child as CollisionShape3D)
+	_hurt_shape = _hurt_shapes[0] if not _hurt_shapes.is_empty() else null
+
+
 ## The point of the hurt box nearest to from; from itself when it lies inside. Everything that hits
 ## a unit by distance measures to this point instead of to the unit's origin, so a wide body is
 ## reached at its surface. A unit with no hurt shape (or a disabled one) is measured at its origin.
+## A boss with several shapes returns the nearest point over all of them.
 ## A shape other than box, sphere, capsule or cylinder is measured at the shape's centre.
 func get_hit_point(from: Vector3) -> Vector3:
-	if _hurt_shape == null or _hurt_shape.shape == null or _hurt_shape.disabled:
+	if _hurt_shapes.size() <= 1:
+		return _nearest_on_shape(_hurt_shape, from)
+	var best := global_position
+	var best_dist := INF
+	for shape_node in _hurt_shapes:
+		if shape_node.disabled or shape_node.shape == null:
+			continue
+		var point := _nearest_on_shape(shape_node, from)
+		var dist := point.distance_squared_to(from)
+		if dist < best_dist:
+			best_dist = dist
+			best = point
+	return best
+
+
+## The point of one hurt shape nearest to from; the unit's origin when the shape is missing or disabled.
+func _nearest_on_shape(shape_node: CollisionShape3D, from: Vector3) -> Vector3:
+	if shape_node == null or shape_node.shape == null or shape_node.disabled:
 		return global_position
-	var xform := _hurt_shape.global_transform
+	var xform := shape_node.global_transform
 	var local := xform.affine_inverse() * from
-	var shape := _hurt_shape.shape
+	var shape := shape_node.shape
 	if shape is BoxShape3D:
 		var half := (shape as BoxShape3D).size * 0.5
 		local = Vector3(clampf(local.x, -half.x, half.x), clampf(local.y, -half.y, half.y), clampf(local.z, -half.z, half.z))
@@ -483,27 +516,57 @@ func get_hit_point(from: Vector3) -> Vector3:
 	return xform * local
 
 
-## True when this unit has an enabled hurt shape to measure to.
+## True when this unit has at least one enabled hurt shape to measure to.
 func has_hurt_shape() -> bool:
-	return _hurt_shape != null and _hurt_shape.shape != null and not _hurt_shape.disabled
+	for shape_node in _hurt_shapes:
+		if shape_node.shape != null and not shape_node.disabled:
+			return true
+	return false
 
 
 ## get_hit_point for reach checks that ignore height: from is lifted to the hurt shape's own height
 ## first, so a point on the ground reaches the capsule's side rather than its lower cap. Allocation free.
 func get_flat_hit_point(from: Vector3) -> Vector3:
-	if _hurt_shape != null:
-		from.y = _hurt_shape.global_position.y
-	return get_hit_point(from)
+	if _hurt_shapes.size() <= 1:
+		if _hurt_shape != null:
+			from.y = _hurt_shape.global_position.y
+		return get_hit_point(from)
+	var best := global_position
+	var best_dist := INF
+	for shape_node in _hurt_shapes:
+		if shape_node.disabled or shape_node.shape == null:
+			continue
+		var lifted := from
+		lifted.y = shape_node.global_position.y
+		var point := _nearest_on_shape(shape_node, lifted)
+		var dist := point.distance_squared_to(lifted)
+		if dist < best_dist:
+			best_dist = dist
+			best = point
+	return best
 
 
 ## Squared flat (XZ) distance from from to the hurt box. The height is taken from the hurt shape
-## itself, so a tall body is not counted as far away by the height difference. Allocation free:
-## towers call it on every scan.
+## itself, so a tall body is not counted as far away by the height difference. A boss with several
+## shapes takes the nearest one. Allocation free: towers call it on every scan.
 func flat_hit_distance_sq(from: Vector3) -> float:
-	if _hurt_shape != null:
-		from.y = _hurt_shape.global_position.y
-	var diff := get_hit_point(from) - from
-	return diff.x * diff.x + diff.z * diff.z
+	if _hurt_shapes.size() <= 1:
+		if _hurt_shape != null:
+			from.y = _hurt_shape.global_position.y
+		var diff := get_hit_point(from) - from
+		return diff.x * diff.x + diff.z * diff.z
+	var best := INF
+	for shape_node in _hurt_shapes:
+		if shape_node.disabled or shape_node.shape == null:
+			continue
+		var lifted := from
+		lifted.y = shape_node.global_position.y
+		var diff := _nearest_on_shape(shape_node, lifted) - lifted
+		best = minf(best, diff.x * diff.x + diff.z * diff.z)
+	if best == INF:
+		var diff := global_position - from
+		return diff.x * diff.x + diff.z * diff.z
+	return best
 
 
 ## Blast damage of this unit: explode_damage scaled by the wave damage multiplier.
@@ -2192,8 +2255,7 @@ func _on_died() -> void:
 	var col_shape := get_node_or_null("CollisionShape3D") as CollisionShape3D
 	if col_shape != null:
 		col_shape.set_deferred("disabled", true)
-	var hurt_shape := get_node_or_null("HurtBox/CollisionShape3D") as CollisionShape3D
-	if hurt_shape != null:
+	for hurt_shape in _hurt_shapes:
 		hurt_shape.set_deferred("disabled", true)
  
 	# A room unit is counted by the Hazard Trial when it reaches DEAD, never by the wave.

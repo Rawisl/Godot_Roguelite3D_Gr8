@@ -48,6 +48,12 @@ const BOSS_POINT_DIRECT_APPROACH := 2.0
 var _stuck_timer: float = 0.0
 var _last_stuck_progress: float = -INF
 var _normal_progress_timer: float = 0.0
+## Hurt boxes that follow a bone: the shape, the bone's index in _hurt_skeleton, and the box's
+## transform relative to the bone at the rest pose.
+var _hurt_skeleton: Skeleton3D
+var _bone_shapes: Array[CollisionShape3D] = []
+var _bone_indices: PackedInt32Array = PackedInt32Array()
+var _bone_offsets: Array[Transform3D] = []
 var _current_stuck_tier: int = 0
 
 
@@ -60,12 +66,81 @@ func _ready() -> void:
 	_use_large_navmesh.call_deferred()
 
 
-## Sizes the hurt box from BossData; a zero size keeps the shape the scene has.
+## Builds the hurt boxes from BossData.hurt_parts (at most MAX_HURT_PARTS); no parts keeps the
+## shape the scene has. The first part uses the scene's shape, the rest are extra shapes of the
+## HurtBox. Safe to call again (the centipede does after scaling its model): extra shapes are
+## reused and surplus ones removed.
 func _size_hurt_box() -> void:
 	var boss_data := data as BossData
-	if boss_data == null or boss_data.hurt_box_size == Vector3.ZERO:
+	if boss_data == null or boss_data.hurt_parts.is_empty() or _hurt_shape == null:
 		return
-	_size_box(_hurt_shape, _box_v3(boss_data.hurt_box_size), _box_v3(boss_data.hurt_box_center))
+	var parts := boss_data.hurt_parts
+	if parts.size() > BossData.MAX_HURT_PARTS:
+		push_warning("BossEnemy: %d hurt parts given, only the first %d are built." % [parts.size(), BossData.MAX_HURT_PARTS])
+	var count := mini(parts.size(), BossData.MAX_HURT_PARTS)
+	var hurt_box := _hurt_shape.get_parent()
+	for i in count:
+		var shape_node := _hurt_shape
+		if i > 0:
+			var shape_name := "HurtShape%d" % i
+			shape_node = hurt_box.get_node_or_null(shape_name) as CollisionShape3D
+			if shape_node == null:
+				shape_node = CollisionShape3D.new()
+				shape_node.name = shape_name
+				hurt_box.add_child(shape_node)
+		_size_box(shape_node, _box_v3(parts[i].size), _box_v3(parts[i].center))
+	var extra := count
+	while true:
+		var surplus := hurt_box.get_node_or_null("HurtShape%d" % extra) as CollisionShape3D
+		if surplus == null:
+			break
+		hurt_box.remove_child(surplus)
+		surplus.free()
+		extra += 1
+	_collect_hurt_shapes()
+	_bind_hurt_bones(parts, count)
+
+
+## Remembers, for every part with a bone, where its box sits relative to that bone at the rest
+## pose (in the boss's own space), so _update_hurt_parts can carry the box along with the bone.
+func _bind_hurt_bones(parts: Array[HurtPart], count: int) -> void:
+	_bone_shapes.clear()
+	_bone_indices.clear()
+	_bone_offsets.clear()
+	_hurt_skeleton = null
+	var skeletons := find_children("*", "Skeleton3D", true, false)
+	if skeletons.is_empty():
+		return
+	var skeleton := skeletons[0] as Skeleton3D
+	var boss_inv := global_transform.affine_inverse()
+	for i in count:
+		if parts[i].bone == &"":
+			continue
+		var idx := skeleton.find_bone(parts[i].bone)
+		if idx < 0:
+			push_warning("BossEnemy: hurt part bone '%s' not found, its box stays put." % parts[i].bone)
+			continue
+		var bone_rest := (boss_inv * skeleton.global_transform * skeleton.get_bone_global_rest(idx)).orthonormalized()
+		var shape_node := _hurt_shapes[i]
+		var box_in_boss := boss_inv * shape_node.global_transform
+		_bone_shapes.append(shape_node)
+		_bone_indices.append(idx)
+		_bone_offsets.append(bone_rest.affine_inverse() * box_in_boss)
+	if not _bone_shapes.is_empty():
+		_hurt_skeleton = skeleton
+
+
+## Moves every bone-following hurt box to its bone's current pose. The skeleton's scale is dropped
+## so a scaled model does not stretch the box.
+func _update_hurt_parts() -> void:
+	if _hurt_skeleton == null or is_dead or not is_inside_tree():
+		return
+	var skeleton_in_world := _hurt_skeleton.global_transform
+	var boss_xform := global_transform
+	var boss_inv := boss_xform.affine_inverse()
+	for i in _bone_shapes.size():
+		var bone_pose := (boss_inv * skeleton_in_world * _hurt_skeleton.get_bone_global_pose(_bone_indices[i])).orthonormalized()
+		_bone_shapes[i].global_transform = boss_xform * bone_pose * _bone_offsets[i]
 
 
 ## Paths on the navmesh baked for the large agent (BossData.nav_layers), which keeps a wide enough
@@ -120,6 +195,7 @@ func apply_wave_scale(hp_mult: float, dmg_mult: float, p_speed_mult: float, wave
 
 
 func _physics_process(delta: float) -> void:
+	_update_hurt_parts()
 	if current_phase == Enums.BossPhase.TRANSITION:
 		velocity = Vector3.ZERO
 		_tick_status(delta)

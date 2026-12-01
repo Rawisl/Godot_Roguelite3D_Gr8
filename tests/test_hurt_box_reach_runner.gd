@@ -3,7 +3,8 @@ extends Node3D
 ## Automated test runner for measuring to the hurt box (branch week12/hot-fix-v08):
 ## - Enemy.get_hit_point: nearest point of capsule, sphere, cylinder and box hurt shapes,
 ##   the point itself from inside, the origin for a disabled shape
-## - the Bulwark hurt box comes from its BossData, not from the scene
+## - the Bulwark hurt boxes come from its BossData, not from the scene
+## - boss hurt parts: at most three, nearest point over all of them, bone following, death
 ## - the commander's sword reaches a wide body at its edge and a Grunt at the capsule surface
 ## - towers pick and range-check by the hurt box edge, min_range included
 ## - cannon blast radius and falloff are measured to the hurt box
@@ -12,6 +13,8 @@ extends Node3D
 const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
 const BULWARK_SCENE: PackedScene = preload("res://entities/enemy/bulwark.tscn")
 const BULWARK_DATA: BossData = preload("res://data/bosses/bulwark_boss.tres")
+const CENTIPEDE_SCENE: PackedScene = preload("res://entities/enemy/skeletal_centipede.tscn")
+const CENTIPEDE_DATA: BossData = preload("res://data/bosses/skeletal_centipede_boss.tres")
 const ARROW_SCENE: PackedScene = preload("res://entities/tower/arrow.tscn")
 const CANNON_SCENE: PackedScene = preload("res://entities/tower/cannon.tscn")
 const ARROW: TowerData = preload("res://data/towers/arrow.tres")
@@ -38,6 +41,12 @@ func _ready() -> void:
 	await test_tower_range_and_min_range()
 	await test_cannon_blast()
 	await test_projectile_impact()
+	await test_tc1_parts_match_data()
+	await test_tc2_part_cap()
+	await test_tc3_nearest_over_parts()
+	await test_tc4_reach_beside_parts()
+	await test_tc5_parts_follow_bones()
+	await test_tc6_death_disables_all_shapes()
 
 	print("=======================================================")
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -69,12 +78,20 @@ func _grunt(pos: Vector3) -> Enemy:
 	return g
 
 
-## Bulwark placed so the middle of its hurt box sits at z = lane_z and its near x edge at edge_x.
-## The hurt box (4 wide in x, 2.6 deep in z, centre offset 0.65 in z) comes from the boss data.
+## Half the depth of the Bulwark chest box (the part at sword height), measured from the boss origin.
+func _bulwark_half_depth() -> float:
+	var chest: HurtPart = BULWARK_DATA.hurt_parts[0]
+	return absf(chest.center.z) + chest.size.z * 0.5
+
+
+## Bulwark turned a quarter turn, so its arms point along z and the chest faces the x axis: the chest
+## box is the nearest part to something on the x axis and its near x edge sits at edge_x. The
+## chest lies on z = lane_z. The parts come from the boss data.
 func _bulwark_with_edge(edge_x: float, lane_z: float) -> Bulwark:
 	var b := BULWARK_SCENE.instantiate() as Bulwark
 	b.data = BULWARK_DATA
-	b.position = Vector3(edge_x + BULWARK_DATA.hurt_box_size.x * 0.5, 0.0, lane_z - BULWARK_DATA.hurt_box_center.z)
+	b.rotation.y = PI * 0.5
+	b.position = Vector3(edge_x + _bulwark_half_depth(), 0.0, lane_z)
 	add_child(b)
 	b.set_physics_process(false)
 	b.spawn_grace = false
@@ -157,18 +174,20 @@ func test_hit_point_per_shape() -> void:
 
 
 func test_bulwark_hurt_box_from_data() -> void:
-	print("\n[GROUP 2] Bulwark hurt box comes from its data")
+	print("\n[GROUP 2] Bulwark hurt boxes come from its data")
 	var b := _bulwark_with_edge(30.0, 40.0)
-	var shape_node := b.get_node(^"HurtBox/CollisionShape3D") as CollisionShape3D
-	var box := shape_node.shape as BoxShape3D
-	assert_true(box != null and box.size.is_equal_approx(Vector3(4, 3, 2.6)), "hurt box is a 4 x 3 x 2.6 box")
-	assert_true(shape_node.position.is_equal_approx(Vector3(0, 1.5, 0.65)), "hurt box centre is (0, 1.5, 0.65)")
-	assert_true(box != null and box.size.is_equal_approx(BULWARK_DATA.hurt_box_size)
-			and shape_node.position.is_equal_approx(BULWARK_DATA.hurt_box_center), "hurt box matches the BossData fields")
+	var parts := BULWARK_DATA.hurt_parts
+	var matches := b._hurt_shapes.size() == parts.size()
+	for i in b._hurt_shapes.size():
+		if i >= parts.size():
+			break
+		var box := b._hurt_shapes[i].shape as BoxShape3D
+		matches = matches and box != null and box.size.is_equal_approx(parts[i].size) and b._hurt_shapes[i].position.is_equal_approx(parts[i].center)
+	assert_true(matches, "every hurt box matches its BossData part")
 	var scene_text := FileAccess.get_file_as_string("res://entities/enemy/bulwark.tscn")
 	assert_true(not scene_text.contains("BoxShape3D"), "bulwark scene holds no hurt box numbers")
-	var hit := b.get_hit_point(Vector3(0, 1.5, 40.0))
-	assert_true(is_equal_approx(hit.x, 30.0) and is_equal_approx(hit.z, 40.0), "nearest point is on the near x edge (%s)" % hit)
+	var hit := b.get_hit_point(Vector3(0, 2.0, 40.0))
+	assert_true(is_equal_approx(hit.x, 30.0) and is_equal_approx(hit.z, 40.0), "nearest point is on the near arm edge (%s)" % hit)
 	_clear([b])
 
 
@@ -224,7 +243,7 @@ func test_tower_range_and_min_range() -> void:
 	print("\n[GROUP 4] Tower range and min_range measured to the hurt box edge")
 	var arrow := _tower(ARROW_SCENE, Vector3(0, 0, 500))
 	var arrow_range: float = arrow.data.levels[0].attack_range
-	var wide_in := _bulwark_with_edge(arrow_range - 1.0, 500.0)
+	var wide_in := _bulwark_with_edge(arrow_range - 0.4, 500.0)
 	await _physics_frames()
 	assert_true(wide_in.global_position.x > arrow_range, "Bulwark centre is outside the Arrow range")
 	assert_true(arrow._pick_target() == wide_in, "Bulwark centre outside the range, edge inside: the Arrow picks it")
@@ -262,7 +281,7 @@ func test_tower_range_and_min_range() -> void:
 
 	var cannon := _tower(CANNON_SCENE, Vector3(0, 0, 800))
 	var min_range: float = cannon.data.min_range
-	var too_close := _bulwark_with_edge(min_range - 1.0, 800.0)
+	var too_close := _bulwark_with_edge(min_range - 0.4, 800.0)
 	await _physics_frames()
 	assert_true(too_close.global_position.x > min_range, "Bulwark centre is beyond min_range")
 	assert_true(cannon._pick_target() == null, "Bulwark edge inside min_range: not targeted")
@@ -320,3 +339,138 @@ func test_projectile_impact() -> void:
 	proj._on_impact_at_target()
 	assert_true(_hp(b) == hp, "lands 1.2 m from the edge: miss")
 	_clear([proj, b])
+
+
+func _spawn_boss(scene: PackedScene, boss_data: BossData, pos: Vector3) -> BossEnemy:
+	var boss := scene.instantiate() as BossEnemy
+	boss.data = boss_data
+	boss.position = pos
+	add_child(boss)
+	boss.set_physics_process(false)
+	boss.set_process(false)
+	boss.spawn_grace = false
+	boss.is_in_spawn_zone = false
+	return boss
+
+
+func test_tc1_parts_match_data() -> void:
+	print("\n[TC1] Both bosses carry one to three parts that match the data")
+	var bulwark_numbers := [
+		[Vector3(1.8, 3.2, 1.4), Vector3(0, 1.6, -0.05), &"chest"],
+		[Vector3(1.15, 0.7, 0.7), Vector3(1.38, 2.0, 0), &"lowerarm.l"],
+		[Vector3(1.15, 0.7, 0.7), Vector3(-1.38, 2.0, 0), &"lowerarm.r"]]
+	var centipede_numbers := [
+		[Vector3(0.9, 1.06, 0.7), Vector3(0, 0.53, 0.6), &"Torso_Upper"],
+		[Vector3(0.8, 0.48, 0.9), Vector3(0, 0.24, -0.1), &"Body_03"],
+		[Vector3(0.5, 0.4, 0.45), Vector3(0, 0.2, -0.72), &"Tail_01"]]
+	for entry in [["Bulwark", BULWARK_DATA, bulwark_numbers, BULWARK_SCENE], ["Centipede", CENTIPEDE_DATA, centipede_numbers, CENTIPEDE_SCENE]]:
+		var boss_data: BossData = entry[1]
+		var numbers: Array = entry[2]
+		var count := boss_data.hurt_parts.size()
+		assert_true(count >= 1 and count <= BossData.MAX_HURT_PARTS, "%s has 1 to %d parts" % [entry[0], BossData.MAX_HURT_PARTS])
+		var same := count == numbers.size()
+		for i in mini(count, numbers.size()):
+			var part := boss_data.hurt_parts[i]
+			same = same and part.size.is_equal_approx(numbers[i][0]) and part.center.is_equal_approx(numbers[i][1]) and part.bone == numbers[i][2]
+		assert_true(same, "%s parts hold the agreed size, centre and bone" % entry[0])
+		var boss := _spawn_boss(entry[3], boss_data, Vector3(5000, 0, 0))
+		assert_true(boss._hurt_shapes.size() == count, "%s spawns one hurt shape per part (%d)" % [entry[0], boss._hurt_shapes.size()])
+		_clear([boss])
+
+
+func test_tc2_part_cap() -> void:
+	print("\n[TC2] More than three parts: only three are built")
+	var fake := BULWARK_DATA.duplicate() as BossData
+	var four: Array[HurtPart] = []
+	for i in 4:
+		var part := HurtPart.new()
+		part.size = Vector3(0.5, 0.5, 0.5)
+		part.center = Vector3(float(i) * 0.6, 1.0, 0.0)
+		four.append(part)
+	fake.hurt_parts = four
+	var boss := _spawn_boss(BULWARK_SCENE, fake, Vector3(5100, 0, 0))
+	assert_true(boss._hurt_shapes.size() == BossData.MAX_HURT_PARTS, "four parts give %d hurt shapes" % boss._hurt_shapes.size())
+	assert_true(boss.get_node(^"HurtBox").get_child_count() == BossData.MAX_HURT_PARTS, "the HurtBox holds no fourth shape")
+	_clear([boss])
+
+
+func test_tc3_nearest_over_parts() -> void:
+	print("\n[TC3] The nearest point is taken over all parts")
+	var origin := Vector3(5200, 0, 5200)
+	var b := _spawn_boss(BULWARK_SCENE, BULWARK_DATA, origin)
+	var arm: HurtPart = BULWARK_DATA.hurt_parts[1]
+	var arm_reach := arm.center.x + arm.size.x * 0.5
+	var chest: HurtPart = BULWARK_DATA.hurt_parts[0]
+	var chest_reach := chest.center.x + chest.size.x * 0.5
+	var hit := b.get_hit_point(Vector3(origin.x + 4.0, arm.center.y, origin.z))
+	assert_true(is_equal_approx(hit.x, origin.x + arm_reach) and arm_reach > chest_reach + 0.1,
+			"a point beside the left arm lands on the arm box, not the chest box (x = %.3f)" % hit.x)
+	var flat := b.flat_hit_distance_sq(Vector3(origin.x + 4.0, 0.0, origin.z))
+	assert_true(absf(flat - pow(4.0 - arm_reach, 2.0)) < 0.01, "flat distance is the minimum over the parts (%.3f)" % flat)
+	var flat_point := b.get_flat_hit_point(Vector3(origin.x + 4.0, 0.0, origin.z))
+	assert_true(is_equal_approx(flat_point.x, origin.x + arm_reach), "the flat hit point is on the arm box too")
+	var mirrored := b.get_hit_point(Vector3(origin.x - 4.0, arm.center.y, origin.z))
+	assert_true(is_equal_approx(mirrored.x, origin.x - arm_reach), "the right arm is on the other side (x = %.3f)" % mirrored.x)
+	_clear([b])
+
+
+func test_tc4_reach_beside_parts() -> void:
+	print("\n[TC4] Reach hugs the parts; the old oversized box corner is out of reach")
+	var origin := Vector3(5300, 0, 5300)
+	var b := _spawn_boss(BULWARK_SCENE, BULWARK_DATA, origin)
+	var arm_reach := BULWARK_DATA.hurt_parts[1].center.x + BULWARK_DATA.hurt_parts[1].size.x * 0.5
+	var beside_arm := b.flat_hit_distance_sq(origin + Vector3(arm_reach + 0.5, 0.0, 0.0))
+	assert_true(beside_arm < 0.5 * 0.5 + 0.001, "0.5 m beside the arm is within a 0.5 m reach (%.3f)" % beside_arm)
+	var old_corner := b.flat_hit_distance_sq(origin + Vector3(1.9, 0.0, 1.9))
+	assert_true(old_corner > 1.5 * 1.5, "the corner of the old 4 x 2.6 box is more than 1.5 m from the body (%.3f)" % old_corner)
+	_clear([b])
+
+	var centipede_origin := Vector3(5400, 0, 5400)
+	var c := _spawn_boss(CENTIPEDE_SCENE, CENTIPEDE_DATA, centipede_origin)
+	var model_scale: float = (c as SkeletalCentipede).cdata.model_scale
+	var tail: HurtPart = CENTIPEDE_DATA.hurt_parts[2]
+	var beside_tail := c.flat_hit_distance_sq(centipede_origin + Vector3(tail.size.x * 0.5 * model_scale + 0.5, 0.0, tail.center.z * model_scale))
+	assert_true(beside_tail < 0.5 * 0.5 + 0.001, "0.5 m beside the tail is within a 0.5 m reach (%.3f)" % beside_tail)
+	var old_front := c.flat_hit_distance_sq(centipede_origin + Vector3(1.6, 0.0, 2.9))
+	assert_true(old_front > 0.2 * 0.2, "the front corner of the old centipede box is now off the body (%.3f)" % old_front)
+	var old_rear := c.flat_hit_distance_sq(centipede_origin + Vector3(1.6, 0.0, -2.16))
+	assert_true(old_rear > 0.5 * 0.5, "beside the tail at the old box width is more than 0.5 m away (%.3f)" % old_rear)
+	_clear([c])
+
+
+func test_tc5_parts_follow_bones() -> void:
+	print("\n[TC5] An arm box follows its bone during an attack clip")
+	var b := _spawn_boss(BULWARK_SCENE, BULWARK_DATA, Vector3(5500, 0, 5500))
+	var arm_shape := b._hurt_shapes[1]
+	var rest_pos := arm_shape.global_position
+	var player: AnimationPlayer = null
+	for candidate in b.find_children("*", "AnimationPlayer", true, false):
+		if (candidate as AnimationPlayer).has_animation(&"melee/Melee_2H_Slam"):
+			player = candidate
+	assert_true(player != null, "the Bulwark model has the slam clip")
+	if player == null:
+		_clear([b])
+		return
+	player.play(&"melee/Melee_2H_Slam")
+	player.seek(player.get_animation(&"melee/Melee_2H_Slam").length * 0.5, true)
+	player.pause()
+	b._update_hurt_parts()
+	var skeleton := b._hurt_skeleton
+	var bone_pos := (skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(&"lowerarm.l"))).origin
+	assert_true(arm_shape.global_position.distance_to(rest_pos) > 0.3, "the arm box moved from its rest place (%.2f m)" % arm_shape.global_position.distance_to(rest_pos))
+	assert_true(arm_shape.global_position.distance_to(bone_pos) < 0.5, "and stays within 0.5 m of its bone (%.2f m)" % arm_shape.global_position.distance_to(bone_pos))
+	_clear([b])
+
+
+func test_tc6_death_disables_all_shapes() -> void:
+	print("\n[TC6] Death turns off every hurt shape")
+	var b := _spawn_boss(BULWARK_SCENE, BULWARK_DATA, Vector3(5600, 0, 5600))
+	assert_true(b.has_hurt_shape(), "a live boss has a hurt shape")
+	b._on_died()
+	await _physics_frames()
+	var all_off := not b._hurt_shapes.is_empty()
+	for shape_node in b._hurt_shapes:
+		all_off = all_off and shape_node.disabled
+	assert_true(all_off, "every hurt shape is disabled")
+	assert_true(not b.has_hurt_shape(), "has_hurt_shape is false")
+	_clear([b])

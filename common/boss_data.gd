@@ -24,12 +24,15 @@ extends EnemyData
 	Enums.DamageType.TRUE: 1.0,
 }
 
+## Most hurt boxes a boss builds; parts past this are ignored.
+const MAX_HURT_PARTS := 3
+
 @export_group("Hurt Box")
-## Box that takes hits (the sword, towers, shots, skills), in the boss's own space; the centipede
-## gives it at model_scale 1. Zero keeps the shape the scene has. A boss with a wide or long body
-## sets it to cover the body, so the reach is measured to its surface.
-@export var hurt_box_size: Vector3 = Vector3.ZERO
-@export var hurt_box_center: Vector3 = Vector3.ZERO
+## Boxes that take hits (the sword, towers, shots, skills), in the boss's own space at the rest
+## pose; the centipede gives them at model_scale 1. Empty keeps the shape the scene has. A boss
+## with a wide or long body covers it with a few boxes that follow its bones, so the reach is
+## measured to its surface.
+@export var hurt_parts: Array[HurtPart] = []
 
 @export_group("Navigation")
 ## Navigation layers of the navmesh baked for the large agent (agent_radius). 0 keeps the

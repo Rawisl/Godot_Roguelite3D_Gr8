@@ -1231,13 +1231,20 @@ func test_tc16_default_scale() -> void:
 	var model := a.get_node("Model") as Node3D
 	assert_true(model.scale.is_equal_approx(Vector3.ONE * 3.0), "The model is scaled 3.0")
 	var body_shape := a.get_node("CollisionShape3D") as CollisionShape3D
-	var hurt_shape := a.get_node("HurtBox/CollisionShape3D") as CollisionShape3D
-	assert_true((body_shape.shape as BoxShape3D).size.is_equal_approx(d.body_box_size * 3.0) and (hurt_shape.shape as BoxShape3D).size.is_equal_approx(d.hurt_box_size * 3.0),
-			"The body box and the hurt box are the data's boxes times the scale")
-	assert_true(hurt_shape.position.is_equal_approx(d.hurt_box_center * 3.0) and body_shape.position.is_equal_approx(d.body_box_center * 3.0),
-			"The hurt box and the body box sit where the data puts them")
-	assert_true(absf(a.get_hit_point(Vector3(0.0, 0.0, 20.0)).z - d.body(1.1)) < 0.01,
-			"The hit point seen from far ahead is the hurt box's front face, 1.1 body ahead of the centre")
+	var hurt_parts_match := a._hurt_shapes.size() == d.hurt_parts.size()
+	var hurt_centres_match := hurt_parts_match
+	for i in a._hurt_shapes.size():
+		if i >= d.hurt_parts.size():
+			break
+		hurt_parts_match = hurt_parts_match and ((a._hurt_shapes[i].shape as BoxShape3D).size.is_equal_approx(d.hurt_parts[i].size * 3.0))
+		hurt_centres_match = hurt_centres_match and a._hurt_shapes[i].position.is_equal_approx(d.hurt_parts[i].center * 3.0)
+	assert_true((body_shape.shape as BoxShape3D).size.is_equal_approx(d.body_box_size * 3.0) and hurt_parts_match,
+			"The body box and every hurt part are the data's boxes times the scale")
+	assert_true(hurt_centres_match and body_shape.position.is_equal_approx(d.body_box_center * 3.0),
+			"The hurt parts and the body box sit where the data puts them")
+	var front: HurtPart = d.hurt_parts[0]
+	assert_true(absf(a.get_hit_point(Vector3(0.0, 0.0, 20.0)).z - d.body(front.center.z + front.size.z * 0.5)) < 0.01,
+			"The hit point seen from far ahead is the front part's front face")
 	var wrapper := a.get_node_or_null("Model/SkeletalCentipedeModel")
 	assert_true(wrapper != null and String(wrapper.scene_file_path).ends_with("skeletal_centipede_model.tscn"), "The model is the wrapper scene")
 	assert_true(a.anim_player != null and a.anim_player.has_animation(SkeletalCentipede.CLIP_SLASH_1) and a.anim_player.has_animation(SkeletalCentipede.CLIP_ROAR)
@@ -1262,9 +1269,13 @@ func test_tc17_scale_is_proportional() -> void:
 		var tag := "scale %.1f" % model_scale
 		var sized := _make_boss(d)
 		var sized_box := (sized.get_node("CollisionShape3D") as CollisionShape3D).shape as BoxShape3D
-		var sized_hurt := (sized.get_node("HurtBox/CollisionShape3D") as CollisionShape3D).shape as BoxShape3D
-		assert_true(sized_box.size.is_equal_approx(d.body_box_size * model_scale) and sized_hurt.size.is_equal_approx(d.hurt_box_size * model_scale),
-				"%s: body box and hurt box follow the scale" % tag)
+		var parts_follow := sized._hurt_shapes.size() == d.hurt_parts.size()
+		for i in sized._hurt_shapes.size():
+			if i >= d.hurt_parts.size():
+				break
+			parts_follow = parts_follow and (sized._hurt_shapes[i].shape as BoxShape3D).size.is_equal_approx(d.hurt_parts[i].size * model_scale) 					and sized._hurt_shapes[i].position.is_equal_approx(d.hurt_parts[i].center * model_scale)
+		assert_true(sized_box.size.is_equal_approx(d.body_box_size * model_scale) and parts_follow,
+				"%s: body box and hurt parts follow the scale" % tag)
 		assert_true(is_equal_approx(sized.nav.radius, maxf(d.agent_radius, d.body(d.body_box_size.z * 0.5))), "%s: agent radius follows the body" % tag)
 		assert_true(is_equal_approx(sized.get_attack_range(), d.body(d.attack_range)), "%s: walk-up range follows the scale" % tag)
 		_free_all([sized])
