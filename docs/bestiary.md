@@ -846,7 +846,8 @@ Quy ước chung:
 ## Sổ tay tiền tệ
 
 Nguồn: SRS v2.0 mục 3.9 (Kinh tế), 3.5.11 (XP), 3.10 (Meta shop), `autoload/game_config.gd`,
-`data/config/commander_stats.tres`, `common/fortress_stats.gd`, `data/config/meta_shop/*.tres`.
+`data/config/commander_stats.tres`, `common/fortress_stats.gd`, `data/waves/wave_rewards.tres`,
+`data/config/meta_shop/*.tres`.
 
 ---
 
@@ -866,6 +867,22 @@ Nguồn: SRS v2.0 mục 3.9 (Kinh tế), 3.5.11 (XP), 3.10 (Meta shop), `autoloa
   - Tự tay chạm vào quân trước khi tháp kết liễu để ăn thêm 25% vàng.
   - Dọn wave nhanh được thêm 25%.
   - Meta "Tay buôn giỏi" cộng % vàng từ quân và boss, nhưng không áp lên tiền bán công trình.
+
+### Mithril
+
+- **Mô tả:** Mithril là khoáng thạch quý hiếm chỉ thu được khi vượt qua thử thách trong tháp Hazard Trial. Khác với vàng dùng cho tháp canh, Mithril là tài nguyên duy nhất dùng để sửa Thành trong giai đoạn Chuẩn bị.
+- **Phạm vi:** Trong run. Bắt đầu mỗi run với 0 Mithril. Hết run thì mất, không mang sang run sau, không quy đổi thành Danh vọng, không mua được bằng vàng hay Danh vọng.
+- **Kiếm từ đâu:**
+  - Thắng Hazard Trial: nhận thưởng theo đợt (hiện tại là **1 Mithril** mỗi lần thắng, cả wave 1-30 lẫn Endless), cộng ngay vào kho khi rời tháp.
+  - Điều kiện thắng phòng: xử lý hết nhóm quái trong phòng (tiêu diệt hoặc tự nổ) mà bản sao Chỉ huy vẫn còn sống. Rời phòng sớm hoặc ngã xuống trong phòng thì **không** có Mithril.
+  - Không kiếm được từ diệt quái hay boss ở wave thường, bán công trình hay Sửa khẩn cấp.
+- **Công dụng:**
+  - Sửa Thành trong giai đoạn **PREP** (ở cả hai chế độ Tiền tuyến và Chỉ huy, kể cả khi đang tạm dừng): bấm vào Thành trên bản đồ hoặc nút **Sửa thành** cạnh ô Mithril trên HUD để mở bảng Thành, rồi bấm **Sửa bằng Mithril (+20%)**.
+  - Mỗi lần bấm tốn **1 Mithril** và hồi **20% máu tối đa hiệu dụng** của Thành (làm tròn xuống, kẹp ở máu tối đa). Không dùng để sửa tháp hay Trạm hồi phục.
+- **Mẹo:**
+  - Nếu Thành đang thiếu dưới 20% máu thì vẫn sửa được và vẫn tốn 1 Mithril (nút hiện cảnh báo "Hồi thừa", phần máu dư bị bỏ); khi Thành đầy máu thì không sửa được và không trừ Mithril.
+  - Nên ưu tiên sửa bằng Mithril ở giai đoạn Chuẩn bị, để dành 3 lượt **Sửa khẩn cấp (R)** miễn phí cho lúc chiến đấu.
+  - Nâng cấp **Thành kiên cố** ở Cửa hàng tăng máu tối đa của Thành, nên lượng máu hồi mỗi viên Mithril cũng tăng theo (từ 200 HP gốc lên tối đa 250 HP ở cấp 5).
 
 ### Uy tín
 
@@ -962,9 +979,9 @@ Khung theo màn Bách khoa toàn thư: mỗi mục gồm một hoặc nhiều tr
 
   Mỗi đợt bắt đầu bằng giai đoạn Chuẩn bị. Lúc này chưa có kẻ địch, và không có đồng hồ đếm ngược.
 
-  Đây là lúc xây, nâng cấp hoặc bán công trình, đổi vũ khí và vào Hazard Trial. Bảng xem trước cho biết đợt sắp tới có những loại quân nào.
+  Đây là lúc xây, nâng cấp hoặc bán công trình, sửa Thành bằng Mithril, đổi vũ khí và vào Hazard Trial. Bảng xem trước cho biết đợt sắp tới có những loại quân nào.
 
-  Đầu giai đoạn Chuẩn bị, mọi tháp được hồi đầy máu và chỉ huy hồi 35% máu.
+  Đầu giai đoạn Chuẩn bị, mọi tháp được hồi đầy máu (trừ Trạm hồi phục) và chỉ huy hồi 35% máu. Riêng Thành không tự hồi, chỉ sửa được bằng Mithril.
 
   Khi đã sẵn sàng, bấm nút Bắt đầu wave.
 
@@ -975,7 +992,7 @@ Khung theo màn Bách khoa toàn thư: mỗi mục gồm một hoặc nhiều tr
 
   Kẻ địch kéo tới từ cuối hành lang. Đợt kết thúc khi toàn bộ quân của đợt đó đã bị tiêu diệt.
 
-  Trong lúc chiến đấu không xây, nâng cấp hay bán được gì. Bạn có thể chiến đấu ở tiền tuyến hoặc lui về vị trí chỉ huy.
+  Trong lúc chiến đấu không xây, nâng cấp, bán hay sửa Thành bằng Mithril. Bạn có thể chiến đấu ở tiền tuyến hoặc lui về vị trí chỉ huy.
 
   Dùng các nút tốc độ trên HUD để tua x1, x2 hoặc x3.
 
@@ -1031,7 +1048,7 @@ Khung theo màn Bách khoa toàn thư: mỗi mục gồm một hoặc nhiều tr
 
   Từ trên cao, bạn quan sát toàn bộ hành lang, chọn tháp để đổi mục tiêu ưu tiên, và dùng Sửa khẩn cấp (R) để hồi máu cho Thành.
 
-  Sửa khẩn cấp hồi 20% máu Thành, có 3 lượt cho cả lượt chơi và hồi chiêu 60 giây. Hạ boss được thêm 1 lượt.
+  Sửa khẩn cấp hồi 20% máu Thành (không tốn Mithril), có 3 lượt cho cả lượt chơi và hồi chiêu 60 giây. Hạ boss được thêm 1 lượt.
 
   Cái giá: chỉ huy không đánh, không dùng kỹ năng, tháp mất phần sát thương cộng thêm, và quân do tháp tự hạ chỉ cho 40% XP.
 
@@ -1065,7 +1082,7 @@ Khung theo màn Bách khoa toàn thư: mỗi mục gồm một hoặc nhiều tr
 
   Chỉ huy vào phòng với một bản sao chỉ số. Ngã xuống trong phòng không làm thua lượt chơi, chỉ bị đẩy ra ngoài. Mỗi đòn đánh chỉ gây tối đa 10% máu của con nhiều máu nhất trong nhóm.
 
-  Vàng và XP tính theo số quái đã hạ, được cộng khi rời phòng. Giết quái trong phòng không làm đợt thật ít quân đi.
+  Thắng phòng (xử lý hết nhóm quái mà bản sao vẫn còn sống) nhận 1 Mithril để sửa Thành trong giai đoạn Chuẩn bị (mỗi viên hồi 20% máu tối đa của Thành). Vàng và XP tính theo số quái đã hạ; dù thắng, rời sớm hay ngã xuống vẫn giữ vàng và XP đã kiếm được, nhưng rời sớm hoặc thua thì không có Mithril. Mọi phần thưởng đều cộng ngay lúc rời tháp, và giết quái trong phòng không làm đợt thật ít quân đi.
 
 ---
 
