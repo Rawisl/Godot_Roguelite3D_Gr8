@@ -40,27 +40,28 @@ func _ready() -> void:
 	await test_tc7_spit_pool()
 	await test_tc24_commander_sword()
 	test_tc1_brain_scores()
-	test_tc4_slash()
-	test_la3_cooldown()
-	test_tc5_combo()
+	await test_tc4_slash()
+	await test_la3_cooldown()
+	await test_tc5_combo()
+	await test_scythe_hitboxes()
 	test_combo_steps()
 	test_combo_step_turn()
 	test_combo_step_side_target()
-	test_combo_cancel()
-	test_tc6_spit_stream()
-	test_tc8_roll()
+	await test_combo_cancel()
+	await test_tc6_spit_stream()
+	await test_tc8_roll()
 	test_roll_speed_lines_intensity()
 	test_tc9_turn()
 	test_turn_in_place_plays_walk()
-	test_tc10_armor_phase()
+	await test_tc10_armor_phase()
 	test_tc13_death()
-	test_tc15_chains_stay_survivable()
+	await test_tc15_chains_stay_survivable()
 	test_tc16_default_scale()
-	test_tc17_scale_is_proportional()
+	await test_tc17_scale_is_proportional()
 	test_tc19_brain_v2()
 	test_tc19b_dash_scores()
-	test_tc20_roar_lead_in()
-	test_tc21_charge_roll()
+	await test_tc20_roar_lead_in()
+	await test_tc21_charge_roll()
 	test_tc26_shared_roll_cooldown()
 	test_tc25_turn_pressure()
 	test_hurt_brain_scores()
@@ -120,6 +121,14 @@ func _make_structure(pos: Vector3, group: StringName = &"tower") -> MockStructur
 	add_child(structure)
 	structure.global_position = pos
 	return structure
+
+
+## A structure the boss's attacks can touch. Wait a physics frame or two (_settle) before using it.
+func _make_body(pos: Vector3, group: StringName = &"tower") -> MockBody:
+	var body := MockBody.new(group)
+	add_child(body)
+	body.global_position = pos
+	return body
 
 
 ## Data copy at another model scale.
@@ -344,7 +353,20 @@ func _step(boss: SkeletalCentipede, seconds: float) -> void:
 	while t < seconds - 0.0001:
 		boss._process(STEP)
 		boss._update_state(STEP)
+		_pose_to_move_time(boss)
 		t += STEP
+
+
+## The animation player does not run while the test steps the boss's clocks by hand, so a swing's
+## scythes would stay at the rest pose. Advances the animation by the same step, which also lets
+## the blend into the swing's clip finish as it does in play. Idle during the roar, which hurts nothing.
+func _pose_to_move_time(boss: SkeletalCentipede) -> void:
+	if boss._move != SLASH and boss._move != COMBO:
+		return
+	if boss._roar_left > 0.0:
+		return
+	if boss.anim_player != null and boss.anim_player.current_animation != &"":
+		_advance_pose(boss, STEP)
 
 
 ## Puts the boss in the ATTACK state against target and starts move, as the AI would.
@@ -361,6 +383,7 @@ func _free_all(nodes: Array) -> void:
 	for child in get_children():
 		if child is PoisonPool:
 			child.free()
+	Enemy.invalidate_node_cache()
 
 
 func _pools() -> Array[PoisonPool]:
@@ -439,6 +462,7 @@ func test_tc4_slash() -> void:
 	var d := BOSS_DATA
 	var boss := _make_boss()
 	var cmd := _make_commander(Vector3(0.0, 0.0, d.body(1.2)))
+	await _settle()
 	var clips: Array[StringName] = []
 	boss.move_started.connect(func(_move: StringName, clip: StringName, _dur: float) -> void: clips.append(clip))
 	boss.combo_cooldown_left = 99.0
@@ -457,6 +481,7 @@ func test_tc4_slash() -> void:
 	for case in [["right", -d.body(0.8), SkeletalCentipede.CLIP_SLASH_1], ["left", d.body(0.8), SkeletalCentipede.CLIP_SLASH_2]]:
 		var side_boss := _make_boss()
 		var side_cmd := _make_commander(Vector3(case[1], 0.0, d.body(1.2)))
+		await _settle()
 		var side_clips: Array[StringName] = []
 		side_boss.move_started.connect(func(_move: StringName, clip: StringName, _dur: float) -> void: side_clips.append(clip))
 		_start(side_boss, side_cmd, SLASH)
@@ -467,11 +492,13 @@ func test_tc4_slash() -> void:
 
 	var back_boss := _make_boss()
 	var back_cmd := _make_commander(Vector3(0.0, 0.0, -d.body(1.0)))
+	await _settle()
 	_start(back_boss, back_cmd, SLASH)
 	_step(back_boss, 1.2)
 	assert_true(back_cmd.hits.is_empty(), "Commander behind the boss is not hit")
 	back_cmd.is_dodging = true
 	back_cmd.global_position = Vector3(0.0, 0.0, d.body(1.2))
+	await _settle()
 	_start(back_boss, back_cmd, SLASH)
 	_step(back_boss, 1.2)
 	assert_true(back_cmd.hits.is_empty(), "A dodging commander is not hit")
@@ -479,16 +506,18 @@ func test_tc4_slash() -> void:
 
 	var other := _make_boss()
 	var target := _make_commander(Vector3(8.0, 0.0, 8.0))
-	var wall := _make_structure(Vector3(0.0, 0.0, d.body(1.2)), &"tower")
+	var wall := _make_body(Vector3(0.0, 0.0, d.body(1.2)), &"tower")
 	wall.add_to_group(&"tower_wall")
-	var enemy := _make_structure(Vector3(0.0, 0.0, d.body(1.0)), &"enemy")
+	var enemy := _make_body(Vector3(0.0, 0.0, d.body(1.0)), &"enemy")
+	await _settle()
 	_start(other, target, SLASH)
 	_step(other, 1.2)
 	assert_true(wall.hits.is_empty() and enemy.hits.is_empty(), "A wall tower and an enemy unit in the sector are not hit")
-	var ground := _make_structure(Vector3(0.0, 0.0, d.body(1.2)), &"tower")
+	var ground := _make_body(Vector3(0.0, 0.0, d.body(1.2)), &"tower")
+	await _settle()
 	_start(other, target, SLASH)
 	_step(other, 1.2)
-	assert_true(ground.hits.size() == 1, "A ground tower in the sector is hit")
+	assert_true(ground.hits.size() == 1, "A ground tower in the sector is hit (%d hits)" % ground.hits.size())
 	_free_all([target, wall, enemy, ground, other])
 
 
@@ -497,6 +526,7 @@ func test_tc5_combo() -> void:
 	var d := BOSS_DATA
 	var boss := _make_boss()
 	var cmd := _make_commander(Vector3(0.0, 0.0, d.body(1.2)))
+	await _settle()
 	var windows_hit := [0]
 	boss.move_hit.connect(func(_move: StringName, _window: int, targets: Array) -> void:
 		if targets.has(cmd):
@@ -529,6 +559,83 @@ func test_tc5_combo() -> void:
 			print("    window %d is %s, trail %s" % [i, window, span])
 	assert_true(matched == 11, "Every hit window matches its slash trail in the effect library (%d of 11)" % matched)
 	_free_all([cmd, boss])
+
+
+# --- Scythe hitboxes ---------------------------------------------------------------------------
+
+## Puts the boss's skeleton at one moment of a clip and holds it there, so the physics frames a case
+## waits for do not move the scythes on.
+func _hold_pose(boss: SkeletalCentipede, clip: StringName, time: float) -> void:
+	boss.anim_player.play(clip)
+	boss.anim_player.seek(time, true)
+	boss.anim_player.pause()
+	boss.anim_player.advance(0.0)
+
+
+## World position of a scythe bone's head.
+func _scythe_head(boss: SkeletalCentipede, bone: int) -> Vector3:
+	return (boss._skeleton.global_transform * boss._skeleton.get_bone_global_pose(bone)).origin
+
+
+func test_scythe_hitboxes() -> void:
+	print("
+[Hitbox] The scythes hurt what the blades touch")
+	var d := BOSS_DATA
+	assert_true(d.combo_hit_arms.size() == d.combo_hit_windows.size() and d.combo_hit_arms[d.combo_hit_arms.size() - 1] == SkeletalCentipede.ARMS_BOTH,
+			"Every combo window names its scythes and the finisher uses both")
+
+	# The combo's windows name the scythe that is up in the clip: the one whose head is higher.
+	var combo_boss := _make_boss()
+	var left_bone: int = combo_boss._scythe_bones[0]
+	var right_bone: int = combo_boss._scythe_bones[1]
+	var wrong: Array[int] = []
+	for i in d.combo_hit_windows.size():
+		var window := d.combo_hit_windows[i]
+		_hold_pose(combo_boss, SkeletalCentipede.CLIP_COMBO, (window.x + window.y) * 0.5)
+		var lift := _scythe_head(combo_boss, left_bone).y - _scythe_head(combo_boss, right_bone).y
+		var arms := d.combo_hit_arms[i]
+		var matches := absf(lift) < 0.05 * d.model_scale if arms == SkeletalCentipede.ARMS_BOTH 				else (lift > 0.0 if arms == SkeletalCentipede.ARM_LEFT else lift < 0.0)
+		if not matches:
+			wrong.append(i)
+	assert_true(wrong.is_empty(), "The combo windows name the scythe that swings in the clip (windows out of step: %s)" % [wrong])
+	_free_all([combo_boss])
+
+	# Each swing clip drives its own scythe: the first the right, the second the left.
+	var boss := _make_boss()
+	var probe := _make_commander(Vector3(40.0, 0.0, 40.0))
+	await _settle()
+	for case in [[SkeletalCentipede.CLIP_SLASH_1, SkeletalCentipede.ARM_RIGHT, 1], [SkeletalCentipede.CLIP_SLASH_2, SkeletalCentipede.ARM_LEFT, 0]]:
+		_hold_pose(boss, case[0], 0.75)
+		var swinging: int = boss._scythe_bones[case[2]]
+		var head := _scythe_head(boss, swinging)
+		probe.global_position = Vector3(head.x, 0.0, head.z)
+		await _settle()
+		var other_arm: int = SkeletalCentipede.ARM_LEFT if case[1] == SkeletalCentipede.ARM_RIGHT else SkeletalCentipede.ARM_RIGHT
+		assert_true(boss._scythe_hits(case[1]).has(probe) and not boss._scythe_hits(other_arm).has(probe),
+				"%s: only the %s scythe reaches a commander under it" % [case[0], "right" if case[1] == SkeletalCentipede.ARM_RIGHT else "left"])
+		assert_true(boss._slash_arms(case[0]) == case[1], "%s drives the %s scythe" % [case[0], "right" if case[1] == SkeletalCentipede.ARM_RIGHT else "left"])
+
+	# The heavy swing: both blades meet in front, and a commander both touch is hurt by one hit.
+	_hold_pose(boss, SkeletalCentipede.CLIP_SLASH_3, 0.8)
+	probe.global_position = Vector3(0.0, 0.0, d.body(1.0))
+	await _settle()
+	assert_true(boss._scythe_hits(SkeletalCentipede.ARM_LEFT).has(probe) and boss._scythe_hits(SkeletalCentipede.ARM_RIGHT).has(probe),
+			"At the end of the heavy swing both scythes reach a commander dead ahead")
+	assert_true(boss._scythe_hits(SkeletalCentipede.ARMS_BOTH).size() == 1, "A commander both scythes touch is listed once")
+	assert_true(boss._slash_arms(SkeletalCentipede.CLIP_SLASH_3) == SkeletalCentipede.ARMS_BOTH, "The heavy swing drives both scythes")
+	_free_all([probe, boss])
+
+	# A commander inside the slash sector the AI uses, out to the side where no blade comes: not hit.
+	for side in [-1.0, 1.0]:
+		var side_boss := _make_boss()
+		var angle := deg_to_rad(55.0)
+		var side_cmd := _make_commander(Vector3(side * sin(angle), 0.0, cos(angle)) * d.body(1.5))
+		await _settle()
+		_start(side_boss, side_cmd, SLASH)
+		_step(side_boss, 1.2)
+		assert_true(side_boss._in_slash_hitbox(side_cmd, d.body(d.slash_range), d.slash_arc_deg) and side_cmd.hits.is_empty(),
+				"A commander %.0f degrees to the %s at 1.5 body-metres is inside the slash sector but no blade touches it" % [rad_to_deg(angle), "left" if side > 0.0 else "right"])
+		_free_all([side_cmd, side_boss])
 
 
 # --- Combo steps and cancel --------------------------------------------------------------------
@@ -729,6 +836,7 @@ func test_combo_cancel() -> void:
 	# In the middle of a step.
 	var boss := _make_boss()
 	var cmd := _make_commander(Vector3(0.0, 0.0, d.body(1.3)))
+	await _settle()
 	var moves: Array[StringName] = []
 	var reported := [0]
 	boss.move_started.connect(func(move: StringName, _clip: StringName, _duration: float) -> void: moves.append(move))
@@ -755,6 +863,7 @@ func test_combo_cancel() -> void:
 			"The cancel drops the unfinished windows without a report and clears the trails")
 	assert_true(boss._combo_step_left == 0.0 and boss._combo_step_index == -1, "The cancel ends the step")
 	cmd.global_position.z = d.body(1.3)
+	await _settle()
 	var finished_frames := 0
 	while boss._move == SkeletalCentipede.MOVE_COMBO_CANCEL and finished_frames < 600:
 		_step(boss, STEP)
@@ -775,6 +884,7 @@ func test_combo_cancel() -> void:
 	# Never in the middle of a swing: the cancel waits for the open window to end.
 	var swing_boss := _make_boss()
 	var target := _make_commander(Vector3(0.0, 0.0, d.body(1.3)))
+	await _settle()
 	var window := d.combo_hit_windows[0]
 	var closed := [0]
 	swing_boss.move_hit.connect(func(_move: StringName, _window: int, _targets: Array) -> void: closed[0] += 1)
@@ -800,6 +910,7 @@ func test_combo_cancel() -> void:
 	# During the roar, before the clip has begun.
 	var roar_boss := _make_boss()
 	var roar_target := _make_commander(Vector3(0.0, 0.0, d.body(1.3)))
+	await _settle()
 	_start(roar_boss, roar_target, COMBO)
 	roar_target.global_position.z = far_z
 	_step(roar_boss, _roar(roar_boss) - 2.0 * STEP)
@@ -837,6 +948,7 @@ func test_tc6_spit_stream() -> void:
 	_start(boss, cmd, SPIT)
 	var apex := boss.get_spit_apex()
 	cmd.global_position = apex + Vector3(0.0, 0.0, d.body(2.5))
+	await _settle()
 	var yaw_changed := false
 	var t := 0.0
 	while boss._move == SPIT and t < 9.0:
@@ -860,6 +972,7 @@ func test_tc6_spit_stream() -> void:
 	var outside := _make_commander(Vector3(5.0, 0.0, 1.0))
 	_start(boss, outside, SPIT)
 	outside.global_position = boss.get_spit_apex() + Vector3(d.body(3.0), 0.0, d.body(1.0))
+	await _settle()
 	_step(boss, _roar(boss) + 4.5)
 	assert_true(outside.hits.is_empty(), "A commander outside the cone takes nothing")
 	_free_all([outside, boss])
@@ -873,12 +986,14 @@ func test_tc6_spit_stream() -> void:
 	to_pool.y = 0.0
 	var reach := to_pool.length() + d.pool_radius
 	reach_target.global_position = reach_apex + Vector3(0.0, 0.0, reach - 0.3)
+	await _settle()
 	reach_boss._hurt_in_stream()
 	assert_true(reach_target.hits.size() == 1, "A commander just inside the pool's far edge is in the stream (reach %.2f m)" % reach)
 	reach_target.hits.clear()
-	reach_target.global_position = reach_apex + Vector3(0.0, 0.0, reach + 0.3)
+	reach_target.global_position = reach_apex + Vector3(0.0, 0.0, reach + 0.6)
+	await _settle()
 	reach_boss._hurt_in_stream()
-	assert_true(reach_target.hits.is_empty(), "A commander just past the far edge is not")
+	assert_true(reach_target.hits.is_empty(), "A commander just past the far edge is not (its hurt capsule is 0.4 m wide)")
 	_free_all([reach_target, reach_boss])
 
 
@@ -917,22 +1032,31 @@ func _spit_pool_case(model_scale: float) -> void:
 	assert_true(pool.global_position.distance_to(origin) < 0.01 and absf(pool.rotation.y - spit_yaw) < 0.001,
 			"%s: the pool is centred where the data says, facing where the boss faced" % tag)
 	assert_true(pool.scale.is_equal_approx(Vector3.ONE), "%s: the pool is not scaled with the model" % tag)
-	assert_true(pool.contains_point(origin + Vector3(2.9, 0.0, 0.0)) and not pool.contains_point(origin + Vector3(3.1, 0.0, 0.0))
-			and pool.contains_point(origin + Vector3(0.0, 0.0, -2.9)) and not pool.contains_point(origin + Vector3(0.0, 0.0, -3.1)),
-			"%s: the pool is a disc 3 m in radius, the same at every scale" % tag)
+	assert_true(is_equal_approx(pool._hit_shape.radius, d.pool_radius) and is_equal_approx(pool._hit_shape.height, d.pool_hit_height),
+			"%s: the pool's hit disc is pool_radius wide and pool_hit_height high, the same at every scale" % tag)
 
 	var inside := _make_commander(origin + Vector3(0.0, 0.0, 1.5))
+	await _settle()
 	for i in 63:
 		pool._physics_process(STEP)
 	assert_true(inside.hits.size() == 2 and inside.hits[0].is_dot and inside.hits[0].damage_type == Enums.DamageType.MAGIC,
 			"%s: a commander in the pool takes a MAGIC tick every 0.5 s (%d in 1.05 s)" % [tag, inside.hits.size()])
+	# The commander's hurt capsule is 0.4 m wide: standing a little past the edge still touches the disc.
+	for case in [[0.3, 1], [0.5, 0]]:
+		inside.hits.clear()
+		inside.global_position = origin + Vector3(0.0, 0.0, d.pool_radius + case[0])
+		await get_tree().physics_frame
+		for i in 31:
+			pool._physics_process(STEP)
+		assert_true(inside.hits.size() == case[1], "%s: a commander %.1f m past the edge takes %d tick(s) (%d)" % [tag, case[0], case[1], inside.hits.size()])
 	inside.hits.clear()
 	inside.global_position = origin + Vector3(0.0, 0.0, d.pool_radius + 1.0)
+	await get_tree().physics_frame
 	for i in 63:
 		pool._physics_process(STEP)
 	assert_true(inside.hits.is_empty(), "%s: a commander just outside the disc takes nothing" % tag)
 	inside.global_position = Vector3(30.0, 0.0, 0.0)
-	var steps := 126
+	var steps := 188
 	while not pool.is_queued_for_deletion() and steps < 600:
 		pool._physics_process(STEP)
 		steps += 1
@@ -943,6 +1067,9 @@ func _spit_pool_case(model_scale: float) -> void:
 	boss.rotation.y = 0.0
 	boss.anim_player.play(SkeletalCentipede.CLIP_SPIT)
 	boss.anim_player.seek(d.spit_freeze_time, true)
+	# Hold the clip at that pose: the frame awaited below would otherwise advance it by a frame time
+	# that depends on machine load, and the core lands where the head has moved to.
+	boss.anim_player.pause()
 	await get_tree().process_frame
 	var landing := _core_landing(boss)
 	var miss := Vector2(landing.x - origin.x, landing.z - origin.z).length()
@@ -986,6 +1113,7 @@ func test_tc8_roll() -> void:
 	var d := BOSS_DATA
 	var boss := _make_boss()
 	var cmd := _make_commander(Vector3(0.0, 0.0, 8.0))
+	await _settle()
 	_start(boss, cmd, ROLL)
 	_step(boss, 1.5)
 	assert_true(boss.global_position.length() < 0.001, "The roar keeps the boss still for its 1.5 s")
@@ -1010,7 +1138,8 @@ func test_tc8_roll() -> void:
 
 	var tower_boss := _make_boss()
 	var far := _make_commander(Vector3(0.0, 0.0, 40.0))
-	var tower := _make_structure(Vector3(0.0, 0.0, 6.0))
+	var tower := _make_body(Vector3(0.0, 0.0, 6.0))
+	await _settle()
 	_start(tower_boss, far, ROLL)
 	guard = 0
 	while tower.hits.is_empty() and guard < 1200:
@@ -1122,6 +1251,7 @@ func test_tc10_armor_phase() -> void:
 
 	var combo_boss := _make_boss()
 	var front := _make_commander(Vector3(0.0, 0.0, d.body(1.2)))
+	await _settle()
 	_start(combo_boss, front, COMBO)
 	_step(combo_boss, _roar(combo_boss) + 0.5)
 	var hits_before := front.hits.size()
@@ -1170,6 +1300,7 @@ func test_tc15_chains_stay_survivable() -> void:
 	boss.apply_wave_scale(1.0, Enemy.DEFAULT_SCALE_CONFIG.get_dmg_mult(5), 1.0, 5)
 	var d := BOSS_DATA
 	var cmd := _make_commander(Vector3(0.0, 0.0, d.body(1.2)))
+	await _settle()
 	_start(boss, cmd, COMBO)
 	_run_combo(boss)
 	var combo_total := _damage_sum(cmd)
@@ -1179,6 +1310,7 @@ func test_tc15_chains_stay_survivable() -> void:
 	cmd.hits.clear()
 	_start(boss, cmd, SPIT)
 	cmd.global_position = boss.get_spit_apex() + Vector3(0.0, 0.0, d.body(2.5))
+	await _settle()
 	_step(boss, _roar(boss) + 4.5)
 	var stream_total := _damage_sum(cmd)
 	print("  spit stream total: %d" % stream_total)
@@ -1187,6 +1319,7 @@ func test_tc15_chains_stay_survivable() -> void:
 	pool.set_physics_process(false)
 	cmd.hits.clear()
 	cmd.global_position = pool.global_position + Vector3(0.0, 0.0, 1.5)
+	await _settle()
 	var steps := 0
 	while not pool.is_queued_for_deletion() and steps < 600:
 		pool._physics_process(STEP)
@@ -1197,6 +1330,7 @@ func test_tc15_chains_stay_survivable() -> void:
 
 	cmd.hits.clear()
 	cmd.global_position = Vector3(0.0, 0.0, d.body(5.0))
+	await _settle()
 	_start(boss, cmd, CHARGE_ROLL)
 	var guard := 0
 	while boss._move == CHARGE_ROLL and guard < 1500:
@@ -1273,7 +1407,9 @@ func test_tc17_scale_is_proportional() -> void:
 		for i in sized._hurt_shapes.size():
 			if i >= d.hurt_parts.size():
 				break
-			parts_follow = parts_follow and (sized._hurt_shapes[i].shape as BoxShape3D).size.is_equal_approx(d.hurt_parts[i].size * model_scale) 					and sized._hurt_shapes[i].position.is_equal_approx(d.hurt_parts[i].center * model_scale)
+			var size_ok := (sized._hurt_shapes[i].shape as BoxShape3D).size.is_equal_approx(d.hurt_parts[i].size * model_scale)
+			var center_ok := sized._hurt_shapes[i].position.is_equal_approx(d.hurt_parts[i].center * model_scale)
+			parts_follow = parts_follow and size_ok and center_ok
 		assert_true(sized_box.size.is_equal_approx(d.body_box_size * model_scale) and parts_follow,
 				"%s: body box and hurt parts follow the scale" % tag)
 		assert_true(is_equal_approx(sized.nav.radius, maxf(d.agent_radius, d.body(d.body_box_size.z * 0.5))), "%s: agent radius follows the body" % tag)
@@ -1282,6 +1418,7 @@ func test_tc17_scale_is_proportional() -> void:
 		for case in [[0.9, 1], [1.1, 0]]:
 			var boss := _make_boss(d)
 			var cmd := _make_commander(Vector3(0.0, 0.0, d.body(d.slash_range) * case[0]))
+			await _settle()
 			_start(boss, cmd, SLASH)
 			_step(boss, 1.2)
 			assert_true(cmd.hits.size() == case[1], "%s: commander at %.1fx the slash range: %d hit(s)" % [tag, case[0], case[1]])
@@ -1291,8 +1428,7 @@ func test_tc17_scale_is_proportional() -> void:
 		pool.setup(self, 4, d)
 		add_child(pool)
 		pool.set_physics_process(false)
-		assert_true(pool.contains_point(pool.global_position + Vector3(0.0, 0.0, 2.9)) and not pool.contains_point(pool.global_position + Vector3(0.0, 0.0, 3.1)),
-				"%s: the pool is 3 m in radius whatever the scale" % tag)
+		assert_true(is_equal_approx(pool._hit_shape.radius, 3.0), "%s: the pool is 3 m in radius whatever the scale" % tag)
 		pool.free()
 
 		var roller := _make_boss(d)
@@ -1322,6 +1458,7 @@ func test_tc17_scale_is_proportional() -> void:
 			var target := _make_commander(Vector3(0.0, 0.0, 60.0))
 			_start(spitter, target, SPIT)
 			target.global_position = spitter.get_spit_apex() + Vector3(0.0, 0.0, _stream_reach(spitter, d) * case[0])
+			await _settle()
 			spitter._hurt_in_stream()
 			assert_true(target.hits.is_empty() != case[1], "%s: stream at %.1fx its reach %s" % [tag, case[0], "hits" if case[1] else "misses"])
 			_free_all([target, spitter])
@@ -1520,6 +1657,7 @@ func test_tc20_roar_lead_in() -> void:
 	EventBus.telegraph_started.disconnect(on_telegraph)
 	var roar := _roar(boss)
 	cmd.global_position = boss.get_spit_apex() + Vector3(0.0, 0.0, d.body(2.5))
+	await _settle()
 	assert_true(clips == [SkeletalCentipede.CLIP_ROAR], "The spit is announced with the roar clip")
 	assert_true(warnings.size() == 1 and is_equal_approx(warnings[0], roar + d.pool_spawn_time),
 			"The warning runs the roar plus the time to the pool (%s)" % [warnings])
@@ -1539,6 +1677,7 @@ func test_tc20_roar_lead_in() -> void:
 
 	var combo_boss := _make_boss()
 	var front := _make_commander(Vector3(0.0, 0.0, d.body(1.2)))
+	await _settle()
 	_start(combo_boss, front, COMBO)
 	_step(combo_boss, _roar(combo_boss) + 0.2)
 	assert_true(front.hits.is_empty(), "The combo's first hit waits for the roar")
@@ -1693,6 +1832,7 @@ func test_tc21_charge_roll() -> void:
 	var boss := _make_boss()
 	var cmd := _make_commander(Vector3(0.0, 0.0, -9.0))
 	cmd.is_dodging = true
+	await _settle()
 	_start(boss, cmd, CHARGE_ROLL)
 	_step(boss, _roar(boss) - 0.1)
 	assert_true(boss.global_position.length() < 0.001 and absf(boss.rotation.y) < 0.0001, "The roar keeps the boss still and facing the way it did")
@@ -1726,6 +1866,7 @@ func test_tc21_charge_roll() -> void:
 
 	var hit_boss := _make_boss()
 	var target := _make_commander(Vector3(0.0, 0.0, 14.0))
+	await _settle()
 	_start(hit_boss, target, CHARGE_ROLL)
 	var frame := 0
 	var hit_frame := -1
@@ -1746,7 +1887,8 @@ func test_tc21_charge_roll() -> void:
 
 	var tower_boss := _make_boss()
 	var far := _make_commander(Vector3(0.0, 0.0, 40.0))
-	var tower := _make_structure(Vector3(0.0, 0.0, 6.0))
+	var tower := _make_body(Vector3(0.0, 0.0, 6.0))
+	await _settle()
 	_start(tower_boss, far, CHARGE_ROLL)
 	guard = 0
 	while tower.hits.is_empty() and guard < 1200:
@@ -1954,6 +2096,7 @@ func test_la3_cooldown() -> void:
 	assert_true(is_equal_approx(d.la3_cooldown, 4.0), "The heavy swing waits 4 s")
 	var boss := _make_boss()
 	var cmd := _make_commander(Vector3(0.0, 0.0, d.body(1.2)))
+	await _settle()
 	var clips: Array[StringName] = []
 	boss.move_started.connect(func(_move: StringName, clip: StringName, _dur: float) -> void: clips.append(clip))
 	boss.combo_cooldown_left = 99.0
@@ -2163,6 +2306,7 @@ func test_chase_blocked_by_tower() -> void:
 	while tower.hits.is_empty() and guard < 6.0:
 		boss._process(STEP)
 		boss._physics_process(STEP)
+		_pose_to_move_time(boss)
 		guard += STEP
 	assert_true(tower.hits.size() >= 1, "It swings at the tower (%d hits in %.1f s)" % [tower.hits.size(), guard])
 	run["nodes"].erase(tower)
@@ -2370,6 +2514,7 @@ func _structure_case(model_scale: float, kind: StringName) -> void:
 	while t < seconds:
 		boss._process(STEP)
 		boss._physics_process(STEP)
+		_pose_to_move_time(boss)
 		t += STEP
 	var needed := 1 if kind == &"tower" else 2
 	assert_true(target.hits.size() >= needed, "%s: the boss lands %d or more swings on it in %.0f s (%d)" % [tag, needed, seconds, target.hits.size()])
@@ -2379,7 +2524,8 @@ func _structure_case(model_scale: float, kind: StringName) -> void:
 	_free_all(nodes)
 
 
-## A static box that counts the hits it takes; group "" leaves it out of every group.
+## A static box that counts the hits it takes; group "" leaves it out of every group. A box in a group
+## is also on the structure layer, as towers and the Fortress are.
 func _make_solid(pos: Vector3, size: Vector3, group: StringName) -> MockSolid:
 	var solid := MockSolid.new()
 	var shape := CollisionShape3D.new()
@@ -2390,11 +2536,13 @@ func _make_solid(pos: Vector3, size: Vector3, group: StringName) -> MockSolid:
 	solid.add_child(shape)
 	if group != &"":
 		solid.add_to_group(group)
+		solid.collision_layer |= HitboxQuery.STRUCTURE_LAYER
 	add_child(solid)
 	solid.global_position = pos
 	return solid
 
 
+## A commander stand-in with the hurt box of the real one: a capsule on the commander hurt layer.
 class MockCommander extends Node3D:
 	var is_dodging: bool = false
 	var is_deploying: bool = false
@@ -2403,6 +2551,19 @@ class MockCommander extends Node3D:
 
 	func _init() -> void:
 		add_to_group(&"commander")
+		var hurt_box := Area3D.new()
+		hurt_box.name = &"HurtBox"
+		hurt_box.collision_layer = HitboxQuery.COMMANDER_HURT_LAYER
+		hurt_box.collision_mask = 0
+		hurt_box.monitoring = false
+		var shape := CollisionShape3D.new()
+		var capsule := CapsuleShape3D.new()
+		capsule.radius = 0.4
+		capsule.height = 1.8
+		shape.shape = capsule
+		shape.position.y = 0.9
+		hurt_box.add_child(shape)
+		add_child(hurt_box)
 
 	func take_damage(info: DamageInfo) -> void:
 		hits.append(info)
@@ -2415,6 +2576,26 @@ class MockStructure extends Node3D:
 
 	func _init(group: StringName) -> void:
 		add_to_group(group)
+
+	func take_damage(info: DamageInfo) -> void:
+		hits.append(info)
+
+
+## A structure that attacks can touch: a box body on the structure layer, as towers and the Fortress
+## have.
+class MockBody extends StaticBody3D:
+	var hits: Array[DamageInfo] = []
+
+	func _init(group: StringName) -> void:
+		add_to_group(group)
+		collision_layer = HitboxQuery.STRUCTURE_LAYER
+		collision_mask = 0
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(2.0, 3.0, 2.0)
+		shape.shape = box
+		shape.position.y = 1.5
+		add_child(shape)
 
 	func take_damage(info: DamageInfo) -> void:
 		hits.append(info)

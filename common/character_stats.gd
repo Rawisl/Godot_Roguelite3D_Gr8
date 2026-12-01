@@ -28,6 +28,9 @@ const MAX_INT := 9223372036854775807
 @export var sword_range: float = 2.2
 @export var sword_arc_deg: float = 120.0
 @export var sword_max_targets: int = 3
+## Height of the sword's hit volume and the height of its middle above the commander's feet.
+@export var sword_hit_height: float = 1.5
+@export var sword_hit_center_y: float = 0.9
 @export var attack_interval: float = 0.45
 @export var combo_hit3_mult: float = 1.5
 @export var combo_window: float = 0.35

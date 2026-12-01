@@ -2,7 +2,9 @@ class_name CentipedeBossData
 extends BossData
 
 ## Skeletal Centipede: model scale, move numbers and AI weights on top of the shared boss fields.
-## Every distance, speed and size marked "(body)" is the value at model_scale 1. The boss reads
+## Every distance, speed and size marked "(body)" is the value at model_scale 1. The attacks hurt
+## through hitbox shapes (the scythe blades, the roll disc, the spit sector, the pool disc); the
+## slash range and arc below only tell the AI how far a swing reaches. The boss reads
 ## them through body() so a bigger or smaller model keeps the same proportions; times, damage and
 ## the speed caps (which are set by the size of the lane, not of the boss) are not scaled.
 ## The stomp and triple stomp fields of BossData are not used by this boss.
@@ -15,6 +17,20 @@ extends BossData
 @export var body_box_center: Vector3 = Vector3(0.0, 0.45, 0.0)
 ## (body) Centre of the roll's hit circle, in the boss's own space.
 @export var roll_ring_center: Vector3 = Vector3(0.0, 0.0, 0.375)
+
+@export_group("Hitboxes")
+## Volume of each scythe blade in the space of its bone, at model_scale 1 (the boss scales it).
+## The bone's own axis runs along the blade, so a capsule along Y covers it.
+@export var scythe_hitbox_l: HitShape
+@export var scythe_hitbox_r: HitShape
+## Which scythes hurt in each combo hit window, one entry per window: 1 left, 2 right, 3 both.
+## The swings alternate right, left and end with both.
+@export var combo_hit_arms: PackedInt32Array = PackedInt32Array([2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 3])
+## (body) Height of the roll's hit disc above the floor.
+@export var roll_hit_height: float = 1.0
+## Metres, not scaled: height of the spit stream's sector and of the pool's disc above the floor.
+@export var spit_hit_height: float = 2.5
+@export var pool_hit_height: float = 2.0
 
 @export_group("Engagement")
 ## (body) The boss minds a commander this close, and one that hit it recently within the leash.
@@ -77,9 +93,10 @@ extends BossData
 @export var fx_spit_speed_scale: float = 0.6
 
 @export_group("Slash")
-## (body) Sector in front of the boss. A commander on the right half gets the first swing, on the
-## left half the second, and dead ahead (slash_center_deg) the heavy third swing.
-@export var slash_range: float = 1.7
+## (body) Sector in front of the boss that the AI treats as within a swing's reach. A commander on
+## the right half gets the first swing, on the left half the second, and dead ahead
+## (slash_center_deg) the heavy third swing. The swing itself hurts what its scythes touch.
+@export var slash_range: float = 1.55
 @export var slash_arc_deg: float = 120.0
 @export var slash_center_deg: float = 12.0
 ## Clip seconds in which the swing can hit (start, end).
@@ -87,21 +104,15 @@ extends BossData
 @export var la_damage: int = 14
 @export var la3_damage: int = 22
 @export var la3_knockback: float = 1.0
-@export var la3_arc_deg: float = 150.0
 ## Seconds before the heavy third swing can be picked again; meanwhile a commander dead ahead gets the side swing.
 @export var la3_cooldown: float = 4.0
 
 @export_group("Combo")
-## (body)
-@export var combo_range: float = 1.7
-@export var combo_arc_deg: float = 120.0
-## Arc of the last hit, the heavy swing with both scythes.
-@export var combo_finisher_arc_deg: float = 150.0
 @export var combo_hit_damage: int = 4
 @export var combo_finisher_damage: int = 12
 @export var combo_finisher_knockback: float = 1.0
 ## Clip seconds of every hit (start, end); they follow the slash trails of the combo clip. The last
-## one is the finisher.
+## one is the finisher, the heavy swing with both scythes (see combo_hit_arms).
 @export var combo_hit_windows: PackedVector2Array = PackedVector2Array([
 	Vector2(0.25, 0.4), Vector2(0.65, 0.8), Vector2(1.1667, 1.2667), Vector2(1.4333, 1.5333),
 	Vector2(2.1112, 2.2), Vector2(2.3778, 2.4667), Vector2(2.6548, 2.749), Vector2(2.9058, 3.0),
@@ -136,14 +147,12 @@ extends BossData
 @export var spit_stream_start: float = 0.6
 @export var spit_stream_duration: float = 3.0
 @export var spit_stream_tick: float = 0.3
-## The stream is a cone on the floor: its tip is under the mouth and it reaches the far edge of the pool.
+## The stream is a sector on the floor: its tip is under the mouth and it reaches the far edge of the pool.
 @export var spit_stream_half_angle_deg: float = 20.0
 @export var spit_stream_tick_damage: int = 3
 @export var spit_cooldown: float = 30.0
 ## (body) Where the stream starts, ahead of the boss, when the effect is not there to say.
 @export var spit_apex_fallback: float = 0.8
-## (body) A target this close to the stream's tip is always inside the cone.
-@export var spit_cone_tip_radius: float = 0.3
 @export var spit_unlock_appearance: int = 1
 
 @export_group("Poison Pool")

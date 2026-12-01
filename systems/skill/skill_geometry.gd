@@ -2,6 +2,10 @@ class_name SkillGeometry
 extends RefCounted
 ## Shape helpers shared by the active skills.
 
+## Enemy hurt boxes only: skills never touch structures.
+const HIT_MASK := HitboxQuery.ENEMY_HURT_LAYER
+const MAX_RESULTS := 128
+
 
 ## First box shape among the children of an area, whatever the node is called. Null when there is none.
 static func find_box_shape(area: Area3D) -> CollisionShape3D:
@@ -14,10 +18,37 @@ static func find_box_shape(area: Area3D) -> CollisionShape3D:
 	return null
 
 
-## The point of enemy that an area skill measures to from `from`: the nearest point of an
-## enemy's hurt shape at its own height (get_flat_hit_point, as the commander's sword uses), else
-## the node's centre. Every skill measures the result flat.
-static func hit_point(enemy: Node3D, from: Vector3) -> Vector3:
-	if enemy.has_method(&"get_flat_hit_point"):
-		return enemy.call(&"get_flat_hit_point", from)
-	return enemy.global_position
+## A query for enemy hurt boxes with one shape, ready for hit().
+static func make_query(shape: Shape3D) -> HitboxQuery:
+	var query := HitboxQuery.new(HIT_MASK, MAX_RESULTS)
+	query.set_shape(shape)
+	return query
+
+
+## A cylinder shape standing on the ground plane: radius, height (the volume spans y 0..height).
+static func make_cylinder(radius: float, height: float) -> CylinderShape3D:
+	var cylinder := CylinderShape3D.new()
+	set_cylinder(cylinder, radius, height)
+	return cylinder
+
+
+static func set_cylinder(cylinder: CylinderShape3D, radius: float, height: float) -> void:
+	cylinder.radius = radius
+	cylinder.height = height
+
+
+## World transform that puts a cylinder or box of the given height on the ground at foot.
+static func standing_transform(foot: Vector3, height: float, basis: Basis = Basis.IDENTITY) -> Transform3D:
+	return Transform3D(basis, foot + Vector3.UP * (height * 0.5))
+
+
+## Drops anything that is gone, dying or cannot take damage.
+static func damageable(candidates: Array[Node3D]) -> Array[Node3D]:
+	var result: Array[Node3D] = []
+	for enemy in candidates:
+		if enemy == null or not is_instance_valid(enemy) or enemy.is_queued_for_deletion():
+			continue
+		if enemy.get("is_dead") == true or not enemy.has_method("take_damage"):
+			continue
+		result.append(enemy)
+	return result

@@ -3,8 +3,8 @@ extends Enemy
 ## Shared base of every boss. Holds what the bosses have in common: the armored, transition and
 ## exposed phases with their resist table, Enrage, the Hazard Trial flag, the utility AI's
 ## bookkeeping (RNG, push-on and away timers, scores), target picking between the commander and
-## structures, turning between moves, the stuck ladder, and the hitbox measuring helpers (sector
-## and box tests against the nearest point of a target's collider).
+## structures, turning between moves, the stuck ladder, and the reach helpers (sector
+## test against the nearest point of a target's collider, for the AI's reach prediction).
 ## A concrete boss extends this and overrides the hooks at the bottom: it owns its moves, its
 ## animation and its brain.
 
@@ -573,35 +573,14 @@ func _combo_speed() -> float:
 	return maxf(1.0, boss_data.attack_interval / maxf(0.1, _get_attack_interval()))
 
 
-## Everything a sword swing can hurt: the commander in Frontline and structures on the ground.
-## Wall towers are out of reach, as for every ground melee attacker.
-func _collect_combo_targets() -> Array[Node3D]:
-	var out: Array[Node3D] = []
-	var tree := get_tree()
-	if tree == null:
-		return out
-	var candidates: Array[Node] = []
-	var cmd := tree.get_first_node_in_group(&"commander")
-	if cmd != null:
-		candidates.append(cmd)
-	for grp: StringName in [&"tower", &"barricade", &"fortress"]:
-		candidates.append_array(tree.get_nodes_in_group(grp))
-	for node in candidates:
-		var n3d := node as Node3D
-		if n3d == null or out.has(n3d) or not n3d.has_method(&"take_damage"):
-			continue
-		if _is_target_valid(n3d):
-			out.append(n3d)
-	return out
-
-
 func _combo_forward() -> Vector3:
 	var fwd := global_transform.basis.z
 	fwd.y = 0.0
 	return fwd.normalized() if fwd.length_squared() > 0.001 else Vector3.LEFT
 
 
-## Sector in front of the boss, measured to the nearest point of the target's body.
+## Sector in front of the boss, measured to the nearest point of the target's body. It only
+## predicts reach for the AI; what a swing actually hurts is decided by the weapon hitbox query.
 func _in_slash_hitbox(target: Node3D, reach: float, arc_deg: float) -> bool:
 	var offset := _closest_point_on_target(target, global_position) - global_position
 	offset.y = 0.0
@@ -611,18 +590,6 @@ func _in_slash_hitbox(target: Node3D, reach: float, arc_deg: float) -> bool:
 	if offset.length() < 0.3:
 		return true
 	return rad_to_deg(_combo_forward().angle_to(offset)) <= arc_deg * 0.5
-
-
-## Narrow box straight ahead of the boss.
-func _in_stab_hitbox(target: Node3D, reach: float, width: float) -> bool:
-	var offset := _closest_point_on_target(target, global_position) - global_position
-	offset.y = 0.0
-	var fwd := _combo_forward()
-	var right := Vector3.UP.cross(fwd)
-	var pad := _target_body_radius(target)
-	var along := offset.dot(fwd)
-	var lateral := absf(offset.dot(right))
-	return along >= -pad and along <= reach + pad and lateral <= width * 0.5 + pad
 
 
 ## Commander capsules have no closest-point helper; count their radius as reach instead.

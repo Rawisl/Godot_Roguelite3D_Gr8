@@ -129,20 +129,32 @@ func _init() -> void:
 ## One-handed slash; it uses the slash hitbox and timing of the combo below.
 @export var normal_attack_damage: int = 18
 
+@export_group("Hit Volumes")
+## Height of the slash sector and the stab box (the area the ground telegraph draws); both stand on
+## the ground. The damage comes from asking the physics space who the drawn area touches.
+@export var swing_hit_height: float = 4.0
+## Height of the stomp cylinders (the stomp, the combo slam and the triple stomp); the radius
+## stays stomp_radius times the move's multiplier. The cylinder stands on the ground.
+@export var stomp_hit_height: float = 4.0
+
 @export_group("Combo Slam Attack")
 @export var combo_slash_damage: int = 15
-## Slash hitbox: a sector in front of the boss.
+## Slash area: a sector in front of the boss, drawn by the ground telegraph and hit exactly there.
 @export var combo_slash_range: float = 3.2
 @export var combo_slash_arc_deg: float = 120.0
 @export var combo_slash_duration: float = 1.57
 @export var combo_slash_hit_time: float = 0.55
+## Clip seconds in which the weapon hitbox can hurt during the slash (holds the hit time).
+@export var combo_slash_hit_window: Vector2 = Vector2(0.45, 0.6)
 @export var combo_stab_damage: int = 20
-## Stab hitbox: a narrow box straight ahead of the boss.
+## Stab area: a narrow box from the boss straight ahead, drawn by the ground telegraph and hit exactly there.
 @export var combo_stab_range: float = 3.8
 @export var combo_stab_width: float = 1.2
 @export var combo_stab_knockback: float = 1.5
 @export var combo_stab_duration: float = 1.40
 @export var combo_stab_hit_time: float = 0.75
+## Clip seconds in which the weapon hitbox can hurt during the stab (holds the hit time).
+@export var combo_stab_hit_window: Vector2 = Vector2(0.65, 0.95)
 ## The finisher is a stomp (BLAST) with its own timing, radius and share of stomp_damage.
 @export var combo_slam_damage_mult: float = 0.75
 @export var combo_slam_windup: float = 1.0

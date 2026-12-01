@@ -124,8 +124,10 @@ func test_whirlwind_hits() -> void:
 	for i in 12:
 		var angle := TAU * float(i) / 12.0
 		ring.append(_new_enemy("res://entities/enemy/grunt.tscn", Vector3(cos(angle), 0, sin(angle)) * 2.9))
-	var outside := _new_enemy("res://entities/enemy/grunt.tscn", Vector3(3.2, 0, 0))
+	var outside := _new_enemy("res://entities/enemy/grunt.tscn", Vector3(3.6, 0, 0))
 	var brute := _new_enemy("res://entities/enemy/brute.tscn", Vector3(0, 0, -1.5))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
 	var before: Array[int] = []
 	for e in ring:
 		before.append(e.health.hp)
@@ -150,7 +152,7 @@ func test_whirlwind_hits() -> void:
 		if before[i] - ring[i].health.hp != 30:
 			all_hit = false
 	assert_true(all_hit, "all 12 enemies at 2.9 m take 30 SLASH at level 1")
-	assert_true(outside.health.hp == outside_before, "enemy at 3.2 m is untouched")
+	assert_true(outside.health.hp == outside_before, "enemy at 3.6 m (beyond the 3 m radius plus the hurt capsule) is untouched")
 	assert_true(brute.health.hp < brute.health.max_hp, "a Brute in range is hit too")
 	assert_true(casts == [[&"whirlwind", 0, 1, 3.0]], "skill_cast signalled once with slot, level, radius")
 	assert_true(is_equal_approx(runner.get_cooldown_left(0), 6.0), "level 1 cooldown 6.0 s")
@@ -169,6 +171,8 @@ func test_whirlwind_hits() -> void:
 	print("[GROUP 3b] Bulwark armored phase takes 60% from SLASH")
 	var boss := _new_enemy("res://entities/enemy/bulwark.tscn", Vector3(2.0, 0, 2.0))
 	boss.current_phase = Enums.BossPhase.ARMORED
+	await get_tree().physics_frame
+	await get_tree().physics_frame
 	runner.tick(10.0)
 	var boss_before := boss.health.hp
 	runner.activate(0)
@@ -178,6 +182,7 @@ func test_whirlwind_hits() -> void:
 	var whirlwind: SkillData = load("res://data/skills/whirlwind.tres")
 	assert_true(WhirlwindSkill.cast(null, whirlwind, 1) == 0, "cast returns 0 for null caster")
 	assert_true(WhirlwindSkill.cast(detached, whirlwind, 1) == 0, "cast returns 0 for detached caster")
+	await get_tree().physics_frame
 	detached.free()
 
 	for e in ring:
@@ -195,6 +200,8 @@ func test_cooldown_clamp_and_damage_mult() -> void:
 	var runner: SkillRunner = commander.skill_runner
 	var grunt := _new_enemy("res://entities/enemy/grunt.tscn", Vector3(2, 0, 0))
 	var boss := _new_enemy("res://entities/enemy/bulwark.tscn", Vector3(0, 0, 2))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
 	boss.current_phase = Enums.BossPhase.ARMORED
 	EventBus.reward_picked.emit(&"whirlwind", &"ACTIVE", 1)
 	runner.activate(0)
@@ -222,6 +229,7 @@ func test_cooldown_clamp_and_damage_mult() -> void:
 	assert_true(before - grunt.health.hp == 41, "Sharpness L3 + Mastery (+36%%): 30 x 1.36 = 41")
 	assert_true(boss_before - boss.health.hp == 24, "same multiplier on the armored Bulwark: 30 x 1.36 x 0.6 = 24, rounded once")
 
+	await get_tree().physics_frame
 	grunt.free()
 	boss.free()
 	commander.free()
@@ -280,6 +288,7 @@ func test_keys_and_modes() -> void:
 	await _press_and_step(commander, &"skill_1")
 	assert_true(not recalling or not commander.is_recalling(), "pressing a skill while recalling cancels the recall")
 
+	await get_tree().physics_frame
 	enemy.free()
 	commander.free()
 	await get_tree().process_frame

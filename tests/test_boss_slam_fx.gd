@@ -335,13 +335,17 @@ func test_blocking_structure_hook() -> void:
 	EventBus.screen_shake_requested.connect(on_shake)
 
 	var tower := MockTower.new()
+	tower.position = bulwark.get_stomp_center() + Vector3(0.0, 0.0, bulwark.stomp_radius + 1.5)
 	add_child(tower)
-	tower.global_position = bulwark.get_stomp_center() + Vector3(0.0, 0.0, bulwark.stomp_radius + 1.5)
 	bulwark._break_blocking_structure(tower)
 	assert_true(events.is_empty() and shake_count[0] == 0 and tower.damage_taken == 0,
 		"blocking structure out of reach emits no slam, shake or damage")
 
-	tower.global_position = bulwark.get_stomp_center() + Vector3(0.5, 0.0, 0.0)
+	# A physics body takes its place when it enters the tree, so the in-range tower is a new one.
+	tower.free()
+	tower = MockTower.new()
+	tower.position = bulwark.get_stomp_center() + Vector3(0.5, 0.0, 0.0)
+	add_child(tower)
 	var expected_center := bulwark.get_stomp_center()
 	bulwark._break_blocking_structure(tower)
 	assert_true(events.size() == 1 and shake_count[0] == 1 and tower.damage_taken > 0,
@@ -1339,11 +1343,20 @@ class MockCommander extends Node3D:
 		damage_taken += info.amount
 
 
-class MockTower extends Node3D:
+## A tower body on the structure layer, the way the boss's hit queries find towers.
+class MockTower extends StaticBody3D:
 	var damage_taken: int = 0
 
 	func _init() -> void:
 		add_to_group(&"tower")
+		collision_layer = 9
+		var col := CollisionShape3D.new()
+		col.name = "CollisionShape3D"
+		var box := BoxShape3D.new()
+		box.size = Vector3(1.0, 2.0, 1.0)
+		col.shape = box
+		col.position = Vector3(0.0, 1.0, 0.0)
+		add_child(col)
 
 	func take_damage(info: DamageInfo) -> void:
 		damage_taken += info.amount

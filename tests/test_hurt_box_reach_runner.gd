@@ -192,7 +192,7 @@ func test_bulwark_hurt_box_from_data() -> void:
 
 
 ## One sword strike along +x from (0, 0, lane_z) at a target; true when it lost HP.
-## The commander moves first and the sword area needs a physics step to see the target.
+## The commander moves first and the hurt boxes need a physics step to be seen by the query.
 func _strike_hits(cmd: CharacterBody3D, lane_z: float, target: Enemy) -> bool:
 	cmd.position = Vector3(0, 0, lane_z)
 	await _physics_frames()
@@ -229,7 +229,29 @@ func test_sword_reach() -> void:
 	var grunt_out := _grunt(Vector3(reach + radius + 0.01, 0, 400.0))
 	await _physics_frames()
 	assert_true(not await _strike_hits(cmd, 400.0, grunt_out), "Grunt centre at range + radius + 0.01 is not hit")
-	_clear([grunt_out, cmd])
+	_clear([grunt_out])
+
+	# Behind the strike direction and outside the arc: no hit. Hit 3 is wide enough for 100 degrees.
+	var behind := _grunt(Vector3(-1.5, 0, 500.0))
+	var side := _grunt(Vector3(1.5 * cos(deg_to_rad(100.0)), 0, 600.0 + 1.5 * sin(deg_to_rad(100.0))))
+	await _physics_frames()
+	assert_true(not await _strike_hits(cmd, 500.0, behind), "Grunt behind the commander is not hit")
+	assert_true(not await _strike_hits(cmd, 600.0, side), "Grunt 100 degrees off is outside the normal arc")
+	cmd.position = Vector3(0, 0, 600.0)
+	cmd._attack_strike_dir = Vector3.RIGHT
+	var side_hp := _hp(side)
+	cmd._execute_sword_strike(3)
+	assert_true(_hp(side) < side_hp, "Grunt 100 degrees off is hit by the third combo hit")
+	_clear([behind, side])
+
+	# A boss with several hurt parts is returned once.
+	var boss := _bulwark_with_edge(reach - 0.2, 700.0)
+	await _physics_frames()
+	cmd.position = Vector3(0, 0, 700.0)
+	cmd._attack_strike_dir = Vector3.RIGHT
+	var boss_hits: Array[Node3D] = cmd._query_sword_hits(reach, 120.0, 0)
+	assert_true(boss_hits.size() == 1 and boss_hits[0] == boss, "a boss with several hurt parts is one target")
+	_clear([boss, cmd])
 
 
 func _grunt_radius() -> float:

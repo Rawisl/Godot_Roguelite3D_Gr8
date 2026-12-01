@@ -467,18 +467,18 @@ func _add_hitbox(hitbox: Dictionary, origin: Vector3, forward: Vector3, color: C
 			var prev := origin + forward.rotated(Vector3.UP, -half) * reach
 			_add_line(origin, prev, color)
 			for i in range(1, segments + 1):
-				var a := lerpf(-half, half, float(i) / segments)
-				var p := origin + forward.rotated(Vector3.UP, a) * reach
+				var ang := lerpf(-half, half, float(i) / segments)
+				var p := origin + forward.rotated(Vector3.UP, ang) * reach
 				_add_line(prev, p, color)
 				prev = p
 			_add_line(prev, origin, color)
 		&"box":
-			var reach := float(hitbox["reach"])
+			var box_reach := float(hitbox["reach"])
 			var w := float(hitbox["width"]) * 0.5
 			var a := origin - right * w
 			var b := origin + right * w
-			var c := b + forward * reach
-			var d := a + forward * reach
+			var c := b + forward * box_reach
+			var d := a + forward * box_reach
 			_add_line(a, b, color)
 			_add_line(b, c, color)
 			_add_line(c, d, color)
@@ -853,6 +853,17 @@ class ShowcaseCommander extends StaticBody3D:
 		col.shape = shape
 		col.position = Vector3(0.0, 0.9, 0.0)
 		add_child(col)
+		# The hurt box the boss's hit queries find, same shape and layer as the real commander's.
+		var hurt := Area3D.new()
+		hurt.name = &"HurtBox"
+		hurt.collision_layer = HitboxQuery.COMMANDER_HURT_LAYER
+		hurt.collision_mask = 0
+		hurt.monitoring = false
+		var hurt_col := CollisionShape3D.new()
+		hurt_col.shape = shape
+		hurt_col.position = Vector3(0.0, 0.9, 0.0)
+		hurt.add_child(hurt_col)
+		add_child(hurt)
 
 	func add_model(scene: PackedScene) -> void:
 		_model = scene.instantiate() as Node3D

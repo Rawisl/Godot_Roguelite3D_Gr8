@@ -1,6 +1,6 @@
 class_name SwordWaveSkill
 extends RefCounted
-## Sword Wave: one instant strike along the aim. Hits every enemy in a rectangle that starts at the
+## Sword Wave: one instant strike along the aim. Hits every enemy whose hurt box touches a box that starts at the
 ## caster and runs range metres forward, width metres across. A barricade or a wall in the way
 ## shortens the rectangle, and so does the edge of the spawn zone. The flying slash is only a visual and is drawn by the VFX.
 
@@ -18,38 +18,34 @@ static func cast(caster: Node3D, data: SkillData, level: int, damage_mult: float
 	if caster == null or not is_instance_valid(caster) or not caster.is_inside_tree() or data == null:
 		return 0
 	return strike(caster, aim_dir, data.get_value(&"damage", level), data.get_value(&"width", level),
-			data.get_value(&"range", level), 0.0, data.damage_type, damage_mult)
+			data.get_value(&"range", level), 0.0, data.damage_type, damage_mult, data.hit_height)
 
 
-## Hits every enemy whose distance along dir is in [start_offset, start_offset + reach] and within half
-## the width to either side. The wall, barricade and spawn zone clip run over start_offset + reach from the
+## Hits every enemy whose hurt box touches the box from start_offset to start_offset + reach along dir,
+## width across. The wall, barricade and spawn zone clip run over start_offset + reach from the
 ## caster, so a blocker between the caster and start_offset also stops the strike.
 ## Returns how many enemies were hit. dir is flattened to the ground; a zero vector aims forward.
 static func strike(caster: Node3D, dir: Vector3, base_damage: float, width: float, reach: float,
-		start_offset: float, damage_type: Enums.DamageType, damage_mult: float) -> int:
+		start_offset: float, damage_type: Enums.DamageType, damage_mult: float,
+		hit_height: float = SkillData.DEFAULT_HIT_HEIGHT) -> int:
 	if caster == null or not is_instance_valid(caster) or not caster.is_inside_tree():
 		return 0
 	var flat := Vector3(dir.x, 0.0, dir.z)
 	flat = flat.normalized() if flat.length_squared() > 0.0001 else Vector3.FORWARD
-	var half_width := width * 0.5
 	var end := clear_distance(caster, flat, start_offset + reach)
 	end = minf(end, spawn_zone_distance(caster, flat, end))
+	var length := end - start_offset
+	var world := caster.get_world_3d()
+	if length <= 0.0 or world == null:
+		return 0
+	var box := BoxShape3D.new()
+	box.size = Vector3(width, hit_height, length)
+	# Looking along flat puts the long axis of the box (-Z) on the wave.
+	var centre := caster.global_position + flat * (start_offset + length * 0.5)
+	var xform := SkillGeometry.standing_transform(centre, hit_height, Basis.looking_at(flat, Vector3.UP))
+	var found := SkillGeometry.make_query(box).hit(world.direct_space_state, xform)
 	var hits := 0
-	for node in SkillHitOrder.targets(caster.get_tree(), caster, flat):
-		var enemy := node as Node3D
-		if enemy == null or not is_instance_valid(enemy) or enemy.is_queued_for_deletion():
-			continue
-		if enemy.get("is_dead") == true or not enemy.has_method("take_damage"):
-			continue
-		# An enemy is measured at its hurt shape point nearest the wave's centre line, not at its centre.
-		var centre_along := clampf((enemy.global_position - caster.global_position).dot(flat), start_offset, end)
-		var line_point := caster.global_position + flat * centre_along
-		var offset := SkillGeometry.hit_point(enemy, line_point) - caster.global_position
-		offset.y = 0.0
-		var along := offset.dot(flat)
-		var across := offset.dot(Vector3.UP.cross(flat))
-		if along < start_offset or along > end or absf(across) > half_width:
-			continue
+	for enemy in SkillGeometry.damageable(SkillHitOrder.order(found, caster, flat)):
 		enemy.call(&"take_damage", DamageInfo.skill_hit(base_damage, damage_mult, damage_type, caster, flat))
 		hits += 1
 	return hits
