@@ -39,6 +39,8 @@ var _level_sun_color := Color.WHITE
 var _level_sun_energy := 1.0
 var _level_sun_known := false
 var _tween: Tween
+## Built on the first call, since the camera asks for it every tick.
+var _ignored_bodies: Array[RID] = []
 
 @onready var _commander_spawn: Marker3D = %CommanderSpawn
 @onready var _enemy_spawns: Node3D = %EnemySpawns
@@ -84,10 +86,9 @@ func get_camera_focus() -> Vector3:
 ## Bodies the chase camera passes through. The walls block walking up to 3 m, but only low stones
 ## show, so the camera would be pulled in by a wall that is not there to the eye.
 func get_camera_ignored_bodies() -> Array[RID]:
-	var result: Array[RID] = []
-	if _walls != null:
-		result.append(_walls.get_rid())
-	return result
+	if _ignored_bodies.is_empty() and _walls != null:
+		_ignored_bodies.append(_walls.get_rid())
+	return _ignored_bodies
 
 
 ## Profile for the reusable chase orbit, from the room's chase camera resource.

@@ -209,7 +209,7 @@ func _test_walls_do_not_pull_camera() -> void:
 	_check(free, "next to the rim the camera keeps its full distance at every pitch")
 	# The same spot with the walls counted again: the 3 m collision does pull the camera in.
 	rig._orbit.pitch_deg = settings.pitch_deg
-	rig._orbit.exclude = []
+	rig._orbit.exclude_extra(CameraRig.NO_BODIES)
 	rig._orbit.snap(rig.global_position)
 	_check(_chase().global_position.distance_to(_wanted_camera()) > 0.5,
 			"without the exception the invisible wall pulls the camera in at that spot")
