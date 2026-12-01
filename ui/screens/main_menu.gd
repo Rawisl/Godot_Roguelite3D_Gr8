@@ -11,7 +11,8 @@ const SHOP_SCENE := preload("res://ui/screens/meta_shop.tscn")
 var _rows: Array[TEXT_BUTTON] = []
 var _drawer_open := false
 var _drawer_tween: Tween
-var _starting_run := false
+## True while the menu hands over to the run or the shop, so a second press does nothing.
+var _leaving_menu := false
 ## The shop while it sits on the board behind the bar, null otherwise.
 var _shop: Node
 ## Newest versions of the update log, newest first; empty hides the UPDATE button.
@@ -98,7 +99,7 @@ func _space_menu_rows() -> void:
 			above += row.extra_half_height
 
 func _start_run() -> void:
-	if _starting_run or GameState.current != GameState.AppState.MAIN_MENU or ScreenManager.is_fading():
+	if _leaving_menu or GameState.current != GameState.AppState.MAIN_MENU or ScreenManager.is_fading():
 		return
 	if GameState.run_load_status() in [ResourceLoader.THREAD_LOAD_INVALID_RESOURCE, ResourceLoader.THREAD_LOAD_FAILED]:
 		GameState.take_warmed_run()
@@ -106,7 +107,7 @@ func _start_run() -> void:
 	if GameState.run_load_status() == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		ScreenManager.show_notice(&"loading.failed.title", &"loading.failed.body")
 		return
-	_starting_run = true
+	_leaving_menu = true
 	_layout.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 	_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 	var fade := create_tween()
@@ -124,9 +125,9 @@ func _start_run() -> void:
 
 ## The menu fades out while the room camera glides to the bar, then the shop opens.
 func _open_shop() -> void:
-	if _starting_run or GameState.current != GameState.AppState.MAIN_MENU or ScreenManager.is_fading():
+	if _leaving_menu or GameState.current != GameState.AppState.MAIN_MENU or ScreenManager.is_fading():
 		return
-	_starting_run = true
+	_leaving_menu = true
 	_layout.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 	_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 	var fade := create_tween()
@@ -135,6 +136,7 @@ func _open_shop() -> void:
 	await _room.go_to_shop()
 	_shop = SHOP_SCENE.instantiate()
 	_shop.in_room = true
+	_shop.board_rect = _room.shop_board_rect
 	_shop.closed.connect(_close_shop)
 	add_child(_shop)
 
@@ -151,7 +153,7 @@ func _close_shop() -> void:
 	await fade.finished
 	_layout.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
 	_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
-	_starting_run = false
+	_leaving_menu = false
 	_meta_shop.grab_focus()
 
 ## Esc in the shop does what its Back button does.
@@ -258,7 +260,7 @@ func _auto_open_update_log() -> void:
 func _try_auto_open_update_log() -> void:
 	# A closing dialog is still in the holder when the signal fires, so look again next frame.
 	await ScreenManager.get_tree().process_frame
-	if not is_inside_tree() or _starting_run or UpdateLog.auto_opened_this_launch or ScreenManager.has_dialog():
+	if not is_inside_tree() or _leaving_menu or UpdateLog.auto_opened_this_launch or ScreenManager.has_dialog():
 		return
 	if ScreenManager.dialog_context_changed.is_connected(_try_auto_open_update_log):
 		ScreenManager.dialog_context_changed.disconnect(_try_auto_open_update_log)

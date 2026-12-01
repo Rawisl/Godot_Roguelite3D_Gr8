@@ -15,8 +15,8 @@ const META := &"meta"
 ## Set before the shop enters the tree: it then sits on the board behind the bar in the menu
 ## room, with no street, no frame and no table of its own, and Back closes it in place.
 var in_room := false
-## Margins that fit the shop onto the board, in viewport pixels: left, top, right, bottom.
-@export var room_margins := Vector4(560, 250, 160, 150)
+## In the room: returns the board's rect on screen, so the crates follow it at any window shape.
+var board_rect := Callable()
 ## Back button in the room: from the left and bottom screen edges, as on the settings screen.
 @export var room_back_margin := Vector2(112, 68)
 
@@ -76,12 +76,21 @@ func _set_up_room() -> void:
 	_back.offset_right = room_back_margin.x + back_size.x
 	_back.offset_bottom = -room_back_margin.y
 	_back.offset_top = -room_back_margin.y - back_size.y
-	var margin: MarginContainer = %Margin
-	margin.add_theme_constant_override(&"margin_left", int(room_margins.x))
-	margin.add_theme_constant_override(&"margin_top", int(room_margins.y))
-	margin.add_theme_constant_override(&"margin_right", int(room_margins.z))
-	margin.add_theme_constant_override(&"margin_bottom", int(room_margins.w))
+	_fit_to_board()
+	get_viewport().size_changed.connect(_fit_to_board)
 	_toggle_stall()
+
+## Sets the crate margins from the board's corners as the room camera sees them.
+func _fit_to_board() -> void:
+	if not board_rect.is_valid():
+		return
+	var board: Rect2 = board_rect.call()
+	var screen := get_viewport_rect().size
+	var margin: MarginContainer = %Margin
+	margin.add_theme_constant_override(&"margin_left", roundi(board.position.x))
+	margin.add_theme_constant_override(&"margin_top", roundi(board.position.y))
+	margin.add_theme_constant_override(&"margin_right", roundi(screen.x - board.end.x))
+	margin.add_theme_constant_override(&"margin_bottom", roundi(screen.y - board.end.y))
 
 func _center_signs() -> void:
 	if not %Header.visible:

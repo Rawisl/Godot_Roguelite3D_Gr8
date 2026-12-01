@@ -31,10 +31,8 @@ const HEAD_TOP := 0.6
 const EYE_UP := 0.28
 const EYE_FORWARD := 0.24
 const EYE_SIDE := 0.17
-## The menu vignette's clear middle and dark edge, as set on Vignette/Shade, and how far they
-## grow for the shop view (past 1.25, the farthest screen corner).
-const VIGNETTE_INNER := 0.35
-const VIGNETTE_OUTER := 0.95
+## How far the vignette's clear middle and dark edge grow for the shop view (past 1.25, the
+## farthest screen corner). The menu values are read from the Vignette/Shade material.
 const VIGNETTE_INNER_WIDE := 1.3
 const VIGNETTE_OUTER_WIDE := 1.9
 
@@ -167,6 +165,9 @@ var _scratched := false
 ## Where the camera stood before it glided to the shop, to glide back.
 var _menu_view := Transform3D()
 var _menu_fov := 75.0
+## The vignette as set on the Vignette/Shade material, read in _ready.
+var _vignette_inner := 0.35
+var _vignette_outer := 0.95
 
 @onready var _room: Node3D = $Room
 @onready var _fox: Node3D = $Fox
@@ -217,6 +218,9 @@ func _ready() -> void:
 		_barrels.append(Vector3(centre.x, centre.z, maxf(box.size.x, box.size.z) * 0.5))
 	_add_glance()
 	_setup_flicker()
+	var shade := (%Shade as ColorRect).material as ShaderMaterial
+	_vignette_inner = shade.get_shader_parameter(&"inner")
+	_vignette_outer = shade.get_shader_parameter(&"outer")
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -262,8 +266,16 @@ func return_from_shop() -> void:
 ## 0 is the menu's vignette, 1 has its clear middle grown past every screen corner.
 func _widen_vignette(weight: float) -> void:
 	var shade := (%Shade as ColorRect).material as ShaderMaterial
-	shade.set_shader_parameter(&"inner", lerpf(VIGNETTE_INNER, VIGNETTE_INNER_WIDE, weight))
-	shade.set_shader_parameter(&"outer", lerpf(VIGNETTE_OUTER, VIGNETTE_OUTER_WIDE, weight))
+	shade.set_shader_parameter(&"inner", lerpf(_vignette_inner, VIGNETTE_INNER_WIDE, weight))
+	shade.set_shader_parameter(&"outer", lerpf(_vignette_outer, VIGNETTE_OUTER_WIDE, weight))
+
+
+## The shop board on screen, from Markers/ShopBoardTopLeft and ShopBoardBottomRight as the camera
+## sees them now. Only meaningful once go_to_shop() has finished.
+func shop_board_rect() -> Rect2:
+	var top_left := _camera.unproject_position((%ShopBoardTopLeft as Marker3D).global_position)
+	var bottom_right := _camera.unproject_position((%ShopBoardBottomRight as Marker3D).global_position)
+	return Rect2(top_left, bottom_right - top_left)
 
 
 func _shop_glide_step(weight: float, from: Transform3D, to: Transform3D) -> void:
