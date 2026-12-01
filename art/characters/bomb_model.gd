@@ -4,6 +4,8 @@ extends Node3D
 ## Reduce flashing it glows steady instead. The red ring on the ground comes from the unit's
 ## telegraph_started, drawn by TelegraphFxManager.
 
+const GLOW_MATERIAL := preload("res://art/materials/bomb_glow.tres")
+
 ## Pulses a second while the fuse burns; kept under 3.
 @export_range(0.0, 3.0) var pulse_rate := 2.5
 @export var glow_color := Color(1.0, 0.25, 0.1)
@@ -19,9 +21,7 @@ var _meshes: Array[MeshInstance3D] = []
 func _ready() -> void:
 	_reduce_flash = GameState.get_setting(&"reduce_flash", false) == true
 	EventBus.settings_changed.connect(_on_settings_changed)
-	_glow = StandardMaterial3D.new()
-	_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_glow = GLOW_MATERIAL.duplicate() as StandardMaterial3D
 	_glow.albedo_color = Color(glow_color, 0.0)
 	var bomb := find_child("Bomb", true, false)
 	if bomb != null:

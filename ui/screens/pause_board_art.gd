@@ -1,6 +1,7 @@
 extends RefCounted
 
 const SWAY_DURATION := 3.55
+const WOOD_MARKS := preload("res://ui/screens/pause_wood_marks.png")
 
 const GRAIN := preload("res://contents/assets/environment/menu_room/textures/wood_column_face.png")
 
@@ -11,12 +12,10 @@ const BORE_SOCKET := Color("#2c211a")
 const BORE_RIM := Color("#756c59")
 ## Black inside of the chain hole.
 const BORE_HOLE := Color("#161615")
-## Dark outline under the hanging chain.
-const CHAIN_SHADOW := Color("#211e1b")
-## Iron body of the hanging chain.
-const CHAIN_LINK := Color("#756e63")
-## Light glint on the lower chain links.
-const CHAIN_SHINE := Color("#b8afa1")
+## Wide and edge-on iron links share an atlas so the chains draw as textured quads.
+const LINKS := preload("res://ui/screens/pause_chain_links.svg")
+const LINK_RECT := Rect2(-10, -14, 20, 28)
+const LINK_SOURCE := Vector2(40, 56)
 ## Lit lower edge of the chain hole.
 const BORE_SHINE := Color("#8b7963")
 ## Dark side face of a plaque plank.
@@ -33,16 +32,6 @@ const RIM_FOCUSED := Color("#edc083")
 const RIM_IDLE := Color("#977b5c")
 ## Slot line on the plaque nail heads.
 const NAIL_SLOT := Color("#382d26")
-## Shadow inside knife gouges on the wood.
-const GOUGE_SHADOW := Color(0.16,0.095,0.045,0.28)
-## Lit ridge along knife gouges.
-const GOUGE_RIDGE := Color(0.96,0.76,0.51,0.23)
-## Dark weathering scratches.
-const SCRATCH_DARK := Color(0.12,0.08,0.05,0.30)
-## Pale edge of weathering scratches.
-const SCRATCH_LIGHT := Color(0.91,0.76,0.57,0.36)
-## Thin weathering cracks along the grain.
-const CRACK_LINE := Color(0.18,0.11,0.07,0.31)
 ## Drop shadow under a rivet.
 const RIVET_SHADOW := Color("#33251d")
 ## Brass rivet head.
@@ -80,14 +69,10 @@ static func _draw_suspension(canvas: CanvasItem, hole: Vector2, top_y: float, ti
 		var shift := chain_offset(center.y, top_y, time)
 		var tilt := -atan((chain_offset(center.y + 4.0, top_y, time) - chain_offset(center.y - 4.0, top_y, time)) / 8.0)
 		center.x += shift
-		var half_width := 5.2 if index % 2 == 0 else 2.3
-		var points := PackedVector2Array()
-		for step in range(25):
-			var angle := TAU * step / 24.0
-			points.append(center + Vector2(cos(angle) * half_width, sin(angle) * 10.0).rotated(tilt))
-		canvas.draw_polyline(points, CHAIN_SHADOW, 6.5, true)
-		canvas.draw_polyline(points, CHAIN_LINK, 3.9, true)
-		canvas.draw_polyline(points.slice(12, 20), CHAIN_SHINE, 1.35, true)
+		canvas.draw_set_transform(center, tilt)
+		var source := Rect2(Vector2(index % 2 * LINK_SOURCE.x, 0), LINK_SOURCE)
+		canvas.draw_texture_rect_region(LINKS, LINK_RECT, source)
+	canvas.draw_set_transform(Vector2.ZERO)
 	canvas.draw_arc(bore, 9.5, 0.26, PI - 0.26, 14, BORE_SHINE, 2.2, true)
 
 
@@ -103,7 +88,7 @@ static func plank_outline(extent: Vector2, points_left: bool) -> PackedVector2Ar
 	return points
 
 
-static func draw_plaque(canvas: CanvasItem, extent: Vector2, seed_value: int, stain: Color, focused: bool, points_left: bool) -> void:
+static func draw_plaque(canvas: CanvasItem, extent: Vector2, seed_value: int, marks_row: int, stain: Color, focused: bool, points_left: bool) -> void:
 	var face := plank_outline(extent, points_left)
 	var side := PackedVector2Array()
 	var shade := PackedColorArray()
@@ -124,49 +109,15 @@ static func draw_plaque(canvas: CanvasItem, extent: Vector2, seed_value: int, st
 			var fibre := end + Vector2(inward*10.0, 0)
 			canvas.draw_colored_polygon(PackedVector2Array([start,end,fibre]), FIBRE_LIGHT)
 			canvas.draw_line(end, fibre+Vector2(inward*9.0,0), FIBRE_DARK,1,true)
-	canvas.draw_set_transform(Vector2(70,6), 0, Vector2.ONE)
-	draw_weathering(canvas, extent - Vector2(140,19), seed_value)
-	_draw_gouges(canvas, extent - Vector2(140,19), seed_value)
-	canvas.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	# Each row stores the original scratches and gouges at twice their design resolution.
+	var marks := Rect2(Vector2(70, 6), extent - Vector2(140, 19))
+	canvas.draw_texture_rect_region(WOOD_MARKS, marks, Rect2(2, marks_row * 160 + 2, 1020, 154))
 	face.append(face[0])
 	var rim := RIM_FOCUSED if focused else RIM_IDLE
 	canvas.draw_polyline(face, rim, 2.5 if focused else 1.1, true)
 	for pos in [Vector2(78,12), Vector2(extent.x-79, extent.y-18)]:
 		_rivet(canvas, pos, 4.8)
 		canvas.draw_line(pos-Vector2(2,-1),pos+Vector2(2,-1),NAIL_SLOT,1.5,true)
-
-
-static func _draw_gouges(canvas: CanvasItem, area: Vector2, seed_value: int) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value + 73
-	for i in range(43):
-		var tip := Vector2(rng.randf_range(0.01,0.9),rng.randf_range(0.10,0.90)) * area
-		var ridge := tip + Vector2(rng.randf_range(4,12),rng.randf_range(-2,0))
-		var end := ridge + Vector2(rng.randf_range(3,14),rng.randf_range(-1,1))
-		canvas.draw_colored_polygon(PackedVector2Array([tip,ridge-Vector2(0,1.7),end,ridge+Vector2.DOWN]),
-			GOUGE_SHADOW)
-		canvas.draw_line(ridge+Vector2.DOWN,end,GOUGE_RIDGE,1,true)
-
-
-static func draw_weathering(canvas: CanvasItem, extent: Vector2, seed_value: int) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value
-	# Short, lengthwise checks and exposed fibres follow the grain of each timber.
-	for i in range(clampi(roundi(extent.x * extent.y / 580.0), 8, 118)):
-		var start := Vector2(rng.randf_range(0.02,0.88), rng.randf_range(0.05,0.95)) * extent
-		var length := minf(extent.x-start.x, rng.randf_range(6,extent.x*0.15))
-		var mid := start + Vector2(length*0.47,rng.randf_range(-1.5,1.5))
-		var end := start + Vector2(length,rng.randf_range(-1,1))
-		canvas.draw_polyline(PackedVector2Array([start,mid,end]), SCRATCH_DARK, 1.3, true)
-		if i % 4 == 0:
-			canvas.draw_line(mid+Vector2.DOWN*1.6,end,SCRATCH_LIGHT,1.4,true)
-	var knot := Vector2(rng.randf_range(0.17,0.81), rng.randf_range(0.2,0.8)) * extent
-	for ring in range(1,4):
-		var line := PackedVector2Array()
-		for i in range(25):
-			var angle := TAU*i/24.0
-			line.append(knot + Vector2(cos(angle)*ring*3.7, sin(angle)*ring*minf(1.1,extent.y*0.022)))
-		canvas.draw_polyline(line,CRACK_LINE,1,true)
 
 
 static func _rivet(canvas: CanvasItem, center: Vector2, radius: float) -> void:

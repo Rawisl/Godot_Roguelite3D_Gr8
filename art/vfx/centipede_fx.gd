@@ -21,12 +21,13 @@ extends Node3D
 @export var body_glow_rise: float = 0.15
 @export var body_glow_hold: float = 0.6
 @export var body_glow_fall: float = 0.23
-## Overlay material that lights the whole body; needs an instance uniform named "glow".
+## Overlay material that lights the whole body; needs a uniform named "glow"; bind() gives the boss its own copy.
 @export var body_glow_material: Material = preload("res://art/materials/boss_roll_body_glow.tres")
 
 const _SLASH_UNIFORMS: Array[StringName] = [&"progress", &"opacity", &"crack", &"shatter"]
 
 var _body_mesh: MeshInstance3D
+var _body_glow: ShaderMaterial
 
 @onready var _vfx_player: AnimationPlayer = $VfxPlayer
 @onready var _eyes: Array[MeshInstance3D] = [%EyeL, %EyeR]
@@ -43,6 +44,7 @@ var _body_mesh: MeshInstance3D
 func _ready() -> void:
 	# The hit flash skips this whole subtree, so the effects do not turn white with the body.
 	add_to_group(HitReactionManager.NO_FLASH_GROUP)
+	_apply_rest_values()
 
 
 ## Points every bone attachment at the model's skeleton and puts the glow overlay on the body
@@ -59,7 +61,9 @@ func bind(skeleton: Skeleton3D, body_mesh: MeshInstance3D) -> void:
 		attachment.on_skeleton_update()
 	_body_mesh = body_mesh
 	if _body_mesh != null:
-		_body_mesh.material_overlay = body_glow_material
+		# Each boss lights its own copy, so another boss sharing the export does not glow with it.
+		_body_glow = body_glow_material.duplicate() as ShaderMaterial
+		_body_mesh.material_overlay = _body_glow
 	set_body_glow(0.0)
 
 
@@ -108,9 +112,9 @@ func stop_all() -> void:
 ## Lights the eye spheres and the halos drawn over them (0 dark, 1 full).
 func set_eye_glow(value: float) -> void:
 	for eye in _eyes:
-		eye.set_instance_shader_parameter(&"glow", value)
+		ShaderParams.set_param(eye, &"glow", value)
 	for halo in _eye_halos:
-		halo.set_instance_shader_parameter(&"glow", value)
+		ShaderParams.set_param(halo, &"glow", value)
 
 
 func set_eye_sparks(on: bool) -> void:
@@ -119,12 +123,12 @@ func set_eye_sparks(on: bool) -> void:
 
 
 func set_speed_lines(value: float) -> void:
-	_speed_lines.set_instance_shader_parameter(&"intensity", value)
+	ShaderParams.set_param(_speed_lines, &"intensity", value)
 
 
 func set_body_glow(value: float) -> void:
-	if _body_mesh != null:
-		_body_mesh.set_instance_shader_parameter(&"glow", value)
+	if _body_glow != null:
+		_body_glow.set_shader_parameter(&"glow", value)
 
 
 func set_spit_emitting(on: bool) -> void:
@@ -189,8 +193,8 @@ func _make_slash_ghost() -> Node3D:
 		var copy := source.duplicate() as MeshInstance3D
 		ghost.add_child(copy)
 		copy.global_transform = source.global_transform
-		for uniform in _SLASH_UNIFORMS:
-			copy.set_instance_shader_parameter(uniform, source.get_instance_shader_parameter(uniform))
+		# The copy gets its own material (with the trail's current values) so it plays out alone.
+		copy.material_override = (source.material_override as Material).duplicate()
 		source.visible = false
 		_copy_trail_tracks(clip, source, ghost_clip)
 	var player := AnimationPlayer.new()
@@ -211,7 +215,7 @@ func _showing_trails(clip: Animation, at_time: float) -> Array[MeshInstance3D]:
 		var mesh := get_node_or_null(NodePath(clip.track_get_path(i).get_concatenated_names())) as MeshInstance3D
 		if mesh == null or found.has(mesh) or not mesh.name.begins_with("VFX_Slash"):
 			continue
-		var opacity: Variant = mesh.get_instance_shader_parameter(&"opacity")
+		var opacity: Variant = ShaderParams.get_param(mesh, &"opacity")
 		if opacity == null or float(opacity) <= 0.0:
 			continue
 		if _trail_end(clip, mesh) <= at_time:
@@ -247,12 +251,24 @@ func _copy_trail_tracks(clip: Animation, mesh: Node, ghost_clip: Animation) -> v
 		ghost_clip.length = maxf(ghost_clip.length, clip.track_get_key_time(i, clip.track_get_key_count(i) - 1))
 
 
+## Puts every effect at its dark rest value. The scene no longer stores these per mesh: the first
+## write also gives each mesh its own material copy, which the trail clips then animate.
+func _apply_rest_values() -> void:
+	for node in find_children("VFX_Slash*", "MeshInstance3D", true, false):
+		for uniform in _SLASH_UNIFORMS:
+			ShaderParams.set_param(node as MeshInstance3D, uniform, 0.0)
+	for blade in _blades:
+		ShaderParams.set_param(blade, &"glow", 0.0)
+	set_eye_glow(0.0)
+	set_speed_lines(0.0)
+
+
 func _reset_slash_trails() -> void:
 	for node in find_children("VFX_Slash*", "MeshInstance3D", true, false):
 		(node as MeshInstance3D).visible = true
 		for uniform in _SLASH_UNIFORMS:
-			(node as MeshInstance3D).set_instance_shader_parameter(uniform, 0.0)
+			ShaderParams.set_param(node as MeshInstance3D, uniform, 0.0)
 	for blade in _blades:
-		blade.set_instance_shader_parameter(&"glow", 0.0)
+		ShaderParams.set_param(blade, &"glow", 0.0)
 	for stars in _star_particles:
 		stars.emitting = false

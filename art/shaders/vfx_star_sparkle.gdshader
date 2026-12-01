@@ -2,7 +2,7 @@ shader_type spatial;
 // An inked star sparkle on a camera-facing quad (QuadMesh, size 1 x 1). points sets how many
 // spikes it has (4 for a twinkle, 6 for a "*").
 // Over its life the star grows, peaks half way and shrinks away, turning a little as it goes.
-// The life comes from the per-instance pop (a sparkle placed by hand), or, with
+// The life comes from the per-material pop (a sparkle placed by hand), or, with
 // particle_life on, from the particle's own life (CPUParticles3D).
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 
@@ -10,7 +10,7 @@ render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 uniform vec4 core_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 uniform vec4 ink_color : source_color = vec4(0.02, 0.02, 0.02, 1.0);
 
-instance uniform float pop : hint_range(0.0, 1.0) = 0.5;
+uniform float pop : hint_range(0.0, 1.0) = 0.5;
 uniform bool particle_life = false;
 uniform int points = 4;
 // Size of the star at its peak, in metres.

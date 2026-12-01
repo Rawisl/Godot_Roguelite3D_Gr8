@@ -924,7 +924,7 @@ class TestStructure extends StaticBody3D:
 		hp = p_hp
 		max_hp = p_hp
 		health = self
-		collision_layer = 0
+		collision_layer = HitboxQuery.STRUCTURE_LAYER
 		collision_mask = 0
 		var col := CollisionShape3D.new()
 		col.name = "CollisionShape3D"
@@ -1005,6 +1005,17 @@ class TestCommander extends StaticBody3D:
 		col.shape = shape
 		col.position = Vector3(0.0, 0.9, 0.0)
 		add_child(col)
+		# The hurt box the boss's hit queries find, same shape and layer as the real commander's.
+		var hurt := Area3D.new()
+		hurt.name = &"HurtBox"
+		hurt.collision_layer = HitboxQuery.COMMANDER_HURT_LAYER
+		hurt.collision_mask = 0
+		hurt.monitoring = false
+		var hurt_col := CollisionShape3D.new()
+		hurt_col.shape = shape
+		hurt_col.position = Vector3(0.0, 0.9, 0.0)
+		hurt.add_child(hurt_col)
+		add_child(hurt)
 
 	func add_model(scene: PackedScene) -> void:
 		_model = scene.instantiate() as Node3D

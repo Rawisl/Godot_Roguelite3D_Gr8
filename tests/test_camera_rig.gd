@@ -21,6 +21,8 @@ func _new_rig() -> void:
 		_rig.bounds.free()
 		_rig.free()
 	_rig = CameraRig.new()
+	# These checks are about the top-down camera; a wave would otherwise open on the chase view.
+	_rig.combat_starts_third_person = false
 	_camera = Camera3D.new()
 	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_rig.add_child(_camera)

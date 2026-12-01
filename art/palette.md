@@ -562,3 +562,29 @@ Màu vẽ tay trong các script menu, shop, pause và update log. Mỗi màu là
 | `main_menu.gd` | room_ambient | #A1A6B4 | Ambient light in the menu room behind the main menu |
 | `menu_room_text_button.gd` | caption_outline | #0B0906, độ đục 0,75 | Outline around the 3D caption |
 | `menu_room_text_button.gd` | selected_tint | #FFCC55 | Caption tint while selected |
+| `loading_spinner.gd` | dot_color | #4A443D | Dots of the run handoff spinner (same value in `export_templates/game_web.html`) |
+
+## Vật liệu hiệu ứng dựng bằng code (nạp từ `.tres` để warm-up shader trên Web vẽ đúng tổ hợp)
+
+Mỗi file là một `StandardMaterial3D`; màu động (theo `@export`, cài đặt Reduce flashing hay từng đơn vị) vẫn do code gán lên bản sao. Chỉ chỉnh ở đây các thuộc tính cố định (không bóng, trong suốt, cộng màu, billboard).
+
+| Tên | Dùng cho | File |
+|---|---|---|
+| bomb_glow | Quầng đỏ trên quả bom của Suicide Squad / Captain khi ngòi cháy (màu `glow_color` ở `bomb_model.gd`) | `art/materials/bomb_glow.tres` |
+| knight_glow | Quầng vàng (cộng màu) trên giáp Knight khi bất khả xâm phạm (màu `glow_color` ở `knight_model.gd`) | `art/materials/knight_glow.tres` |
+| undead_bone | Xương xanh quay quanh Undead lúc chờ hồi sinh (màu `bone_color` ở `undead_model.gd`) | `art/materials/undead_bone.tres` |
+| undead_ring | Vòng xanh trên đất dưới Undead lúc chờ hồi sinh (màu `ring_color`) | `art/materials/undead_ring.tres` |
+| boss_core_sphere | Quả cầu lõi của boss khi không có lõi riêng (màu phát sáng do `boss_fx_manager.gd` gán) | `art/materials/boss_core_sphere.tres` |
+| boss_armor_plate | Mảnh giáp văng ra khi boss vỡ giáp: màu `#6E6A64`, kim loại 0,6, nhám 0,5 | `art/materials/boss_armor_plate.tres` |
+| boss_steam_puff | Hơi nước của boss (hạt billboard, cắt dither; ảnh khói vẽ bằng code) | `art/materials/boss_steam_puff.tres` |
+| energy_orb_spark | Tia lửa nhỏ quanh quả cầu trạm hồi máu (cộng màu, billboard) | `art/materials/energy_orb_spark.tres` |
+| skill_fx_particle | Hạt và tia lửa của kỹ năng (màu theo hạt) | `art/materials/skill_fx_particle.tres` |
+| weapon_blade_particle | Hạt quanh lưỡi kiếm Rampage (cộng màu, billboard hạt) | `art/materials/weapon_blade_particle.tres` |
+| weapon_chain_orb | Quả cầu trắng tại đơn vị trúng Chain Lightning (màu `orb_color` ở `weapon_fx_manager.gd`) | `art/materials/weapon_chain_orb.tres` |
+| weapon_chain_line | Tia sét Chain Lightning và cung nhỏ quanh quả cầu | `art/materials/weapon_chain_line.tres` |
+| weapon_frost_tint | Lớp phủ xanh nhạt trên đơn vị bị Frost làm chậm (màu `frost_tint`) | `art/materials/weapon_frost_tint.tres` |
+| weapon_particle_alpha | Sương Frost (hạt billboard, pha màu thường) | `art/materials/weapon_particle_alpha.tres` |
+| weapon_particle_add | Lửa Burn (hạt billboard, cộng màu) | `art/materials/weapon_particle_add.tres` |
+| projectile_fallback | Hộp đỏ `#E64D33` thay thế khi đạn không có model | `art/materials/projectile_fallback.tres` |
+| range_ring | Vòng tầm bắn của tháp, vẽ xuyên tường (màu `color` / `blocked_color` ở `range_ring.gd`) | `art/materials/range_ring.tres` |
+| range_ring_ghost | Bóng mờ của tháp sắp xây (màu `ghost_color` / `ghost_blocked_color`) | `art/materials/range_ring_ghost.tres` |

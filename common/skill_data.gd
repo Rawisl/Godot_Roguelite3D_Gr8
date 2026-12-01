@@ -3,6 +3,9 @@ extends Resource
 
 enum Kind { ACTIVE, PASSIVE, STAT }
 
+## Default height of the area skills' hit volumes: tall enough to touch every hurt part of the biggest boss.
+const DEFAULT_HIT_HEIGHT := 8.0
+
 @export var id: StringName
 @export var kind: Kind = Kind.ACTIVE
 @export var name_key: StringName  # locale key, UI calls tr(name_key)
@@ -10,6 +13,8 @@ enum Kind { ACTIVE, PASSIVE, STAT }
 @export var icon: Texture2D
 @export var damage_type: Enums.DamageType = Enums.DamageType.SLASH  # only read for ACTIVE
 @export var tags: Array[StringName] = []
+## Height of the hit volume of an area skill, from the feet up. Only read for ACTIVE.
+@export var hit_height: float = DEFAULT_HIT_HEIGHT
 ## 0 = use GameConfig (skill_max_level, or stat_max_stacks for STAT).
 @export var max_level_override: int = 0
 ## Run flag that must be true before the card can be offered, e.g. &"heal_station_built". Empty = always.

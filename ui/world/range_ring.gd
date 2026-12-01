@@ -4,6 +4,9 @@ extends MeshInstance3D
 ## translucent ghost of that tower on the slot: white when the build is allowed, red when it would
 ## seal the path. The ghost keeps the meshes only; no script, collision or animation runs from it.
 
+const RING_MATERIAL := preload("res://art/materials/range_ring.tres")
+const GHOST_MATERIAL := preload("res://art/materials/range_ring_ghost.tres")
+
 @export var color: Color = Color(1, 1, 1, 0.6)
 ## Shown when a build would seal the path (ghost preview in the forbidden colour). Palette `danger`.
 @export var blocked_color: Color = Color("#FF2D2D", 0.6)
@@ -17,10 +20,7 @@ var _ghost: Node3D = null
 func _ready() -> void:
 	visible = false
 	mesh = TorusMesh.new()
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.no_depth_test = true
+	var mat := RING_MATERIAL.duplicate() as StandardMaterial3D
 	mat.albedo_color = color
 	material_override = mat
 
@@ -48,9 +48,7 @@ func _show_ghost(pos: Vector3, blocked: bool, tower_scene: PackedScene) -> void:
 	if ghost == null:
 		return
 	_strip_logic(ghost)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var mat := GHOST_MATERIAL.duplicate() as StandardMaterial3D
 	mat.albedo_color = ghost_blocked_color if blocked else ghost_color
 	for node in ghost.find_children("*", "MeshInstance3D", true, false):
 		(node as MeshInstance3D).material_override = mat

@@ -17,8 +17,11 @@ extends BossEnemy
 ## The Combo stops its clip three times to take a longer step (the walk plays, the body turns toward
 ## the commander), and is cancelled into a pull-back to rest when the commander is far and no hit
 ## window is open.
-## The commander's sword measures to the nearest point of the hurt box (see get_hit_point), which
+## The commander's sword measures to the nearest point of the hurt box (see Enemy.get_hit_point), which
 ## reaches ahead of the torso, so a swing from the front lands.
+## Every attack hurts what its hitbox volume touches, asked of the physics space with a HitboxQuery:
+## the scythe blades follow their bones through a swing's hit window, the roll is a disc on the floor,
+## the spit stream a sector and the pool a disc. The slash range only tells the AI what is in reach.
 ## A boss chasing the commander that a tower or Barricade holds back for blocked_retarget_time turns
 ## on that structure and stays at it until it breaks, blocked_lock_time runs out, or the commander
 ## comes into reach. No move carries the body onto a structure: a step that lifts it is undone.
@@ -110,6 +113,13 @@ const FALLBACK_CLIP_LENGTH: float = 1.0
 ## its swing reaches (see _structure_in_strike_reach).
 const STRUCTURE_NAV_ARRIVE: float = 0.5
 
+## Scythes of a hit window (bit flags).
+const ARM_LEFT: int = 1
+const ARM_RIGHT: int = 2
+const ARMS_BOTH: int = 3
+## What the boss's attacks can hurt: the commander's hurt box and structure bodies.
+const HIT_MASK: int = HitboxQuery.COMMANDER_HURT_LAYER | HitboxQuery.STRUCTURE_LAYER
+
 signal move_started(move: StringName, clip: StringName, duration: float)
 ## One hit window of a move closed; targets holds every node it damaged (empty on a whiff).
 signal move_hit(move: StringName, window: int, targets: Array)
@@ -123,8 +133,7 @@ class HitWindow extends RefCounted:
 	var end: float = 0.0
 	var damage: int = 0
 	var knockback: float = 0.0
-	var reach: float = 0.0
-	var arc_deg: float = 0.0
+	var arms: int = 0
 	var swept: bool = false
 	var closed: bool = false
 	var hit: Array[Node3D] = []
@@ -220,6 +229,13 @@ var _model: Node3D
 var _skeleton: Skeleton3D
 var _body_mesh: MeshInstance3D
 var _fx: CentipedeFx
+## Hitbox queries, one per attack, and the shapes they reuse (built by _build_hitboxes).
+var _scythe_queries: Array[HitboxQuery] = []
+var _scythe_bones: PackedInt32Array = PackedInt32Array()
+var _roll_query: HitboxQuery
+var _roll_shape: CylinderShape3D
+var _spit_query: HitboxQuery
+var _spit_shapes: Array[ConvexPolygonShape3D] = []
 
 var cdata: CentipedeBossData:
 	get:
@@ -236,6 +252,7 @@ func _ready() -> void:
 		_body_mesh = _model.find_child("SkeletalCentipede_Mesh", true, false) as MeshInstance3D
 		_fx = _model.get_node_or_null(^"CentipedeFx") as CentipedeFx
 	_apply_model_scale()
+	_build_hitboxes()
 	if _fx != null and _skeleton != null:
 		_fx.bind(_skeleton, _body_mesh)
 		_fx.apply_scale(cdata.model_scale)
@@ -397,36 +414,63 @@ func _apply_model_scale() -> void:
 	var s := cdata.model_scale
 	if _model != null:
 		_model.scale = Vector3.ONE * s
-	_size_box(_body_shape, cdata.body_box_size, cdata.body_box_center)
-	_size_box(_hurt_shape(), cdata.hurt_box_size, cdata.hurt_box_center)
+	_size_box(_body_shape, _box_v3(cdata.body_box_size), _box_v3(cdata.body_box_center))
+	_size_hurt_box()
 	nav.radius = maxf(cdata.agent_radius, cdata.body(cdata.body_box_size.z * 0.5))
 	nav.target_desired_distance = get_attack_range()
 
 
-func _hurt_shape() -> CollisionShape3D:
-	return get_node_or_null(^"HurtBox/CollisionShape3D") as CollisionShape3D
+## One query per attack, each with the shapes it reuses: the two scythe blades (sized for the model
+## scale, following their bones), the roll's disc and the spit stream's sector (reach set per tick).
+func _build_hitboxes() -> void:
+	var exclude: Array[RID] = [get_rid()]
+	_scythe_queries.clear()
+	_scythe_bones.clear()
+	for shape in [cdata.scythe_hitbox_l, cdata.scythe_hitbox_r]:
+		var query := HitboxQuery.new(HIT_MASK)
+		query.set_exclude(exclude)
+		var bone := -1
+		if shape != null:
+			query.set_shape(shape.make_shape(cdata.model_scale))
+			if _skeleton != null and shape.bone != &"":
+				bone = _skeleton.find_bone(shape.bone)
+		_scythe_queries.append(query)
+		_scythe_bones.append(bone)
+	_roll_shape = CylinderShape3D.new()
+	_roll_shape.radius = cdata.body(cdata.roll_hit_radius)
+	_roll_shape.height = cdata.body(cdata.roll_hit_height)
+	_roll_query = HitboxQuery.new(HIT_MASK)
+	_roll_query.set_exclude(exclude)
+	_roll_query.set_shape(_roll_shape)
+	_spit_shapes = HitboxQuery.make_sector_prism(1.0, cdata.spit_stream_half_angle_deg * 2.0, cdata.spit_hit_height)
+	_spit_query = HitboxQuery.new(HIT_MASK)
+	_spit_query.set_exclude(exclude)
+	_spit_query.set_shapes(_spit_shapes)
 
 
-## The scene's shape is shared by every instance, so each boss sizes its own copy.
-func _size_box(shape_node: CollisionShape3D, size: Vector3, center: Vector3) -> void:
-	if shape_node == null or not shape_node.shape is BoxShape3D:
-		return
-	var box := (shape_node.shape as BoxShape3D).duplicate() as BoxShape3D
-	box.size = cdata.body_v3(size)
-	shape_node.shape = box
-	shape_node.position = cdata.body_v3(center)
+## World transform of a hitbox shape: its place on the bone (the boss's own space without one), with
+## the skeleton's scale dropped so the shape keeps the size it was built with.
+func _hitbox_transform(shape: HitShape, bone: int) -> Transform3D:
+	var anchor := global_transform
+	if _skeleton != null and bone >= 0:
+		var pose := _skeleton.global_transform * _skeleton.get_bone_global_pose(bone)
+		anchor = Transform3D(pose.basis.orthonormalized(), pose.origin)
+	return anchor * shape.local_transform(cdata.model_scale)
 
 
-## The point of the hurt box nearest to from; the commander's sword measures to it instead of to
-## the boss's centre, which lies further off than the sword reaches.
-func get_hit_point(from: Vector3) -> Vector3:
-	var shape_node := _hurt_shape()
-	if shape_node == null or not shape_node.shape is BoxShape3D:
-		return global_position
-	var half := (shape_node.shape as BoxShape3D).size * 0.5
-	var local := shape_node.global_transform.affine_inverse() * from
-	var inside := Vector3(clampf(local.x, -half.x, half.x), clampf(local.y, -half.y, half.y), clampf(local.z, -half.z, half.z))
-	return shape_node.global_transform * inside
+## What an attack's query touched that the boss may hurt: the commander (not in Commander mode) and
+## structures on the ground (not wall towers or ruins).
+func _valid_targets(touched: Array[Node3D]) -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	for target in touched:
+		if target.has_method(&"take_damage") and _is_target_valid(target):
+			out.append(target)
+	return out
+
+
+## Box sizes and centres in BossData are given at model_scale 1.
+func _box_v3(value: Vector3) -> Vector3:
+	return cdata.body_v3(value) if cdata != null else value
 
 
 ## Reach of the walk-up: the boss starts acting on a target this close.
@@ -1395,14 +1439,13 @@ func _direction_to(target: Node3D) -> Vector3:
 
 # --- Hit windows (slash and combo) -------------------------------------------------------------
 
-func _new_window(span: Vector2, damage: int, knockback: float, reach: float, arc_deg: float) -> HitWindow:
+func _new_window(span: Vector2, damage: int, knockback: float, arms: int) -> HitWindow:
 	var window := HitWindow.new()
 	window.start = span.x
 	window.end = span.y
 	window.damage = damage
 	window.knockback = knockback
-	window.reach = reach
-	window.arc_deg = arc_deg
+	window.arms = arms
 	return window
 
 
@@ -1417,14 +1460,31 @@ func _tick_windows() -> void:
 			_close_window(index)
 
 
-## Hurts every target inside the window's sector that this window has not hurt yet.
+## Hurts every target the window's scythes touch that this window has not hurt yet.
 func _sweep_window(window: HitWindow) -> void:
 	window.swept = true
-	for target in _collect_combo_targets():
-		if window.hit.has(target) or not _in_slash_hitbox(target, window.reach, window.arc_deg):
+	for target in _scythe_hits(window.arms):
+		if window.hit.has(target):
 			continue
 		if _strike_target(target, window.damage, window.knockback, Enums.DamageType.SLASH):
 			window.hit.append(target)
+
+
+## Everything the scythes in arms touch right now (a target both touch is listed once).
+func _scythe_hits(arms: int) -> Array[Node3D]:
+	var touched: Array[Node3D] = []
+	var space := get_world_3d().direct_space_state
+	# Index 0 is the left scythe (ARM_LEFT, bit 0), index 1 the right one (ARM_RIGHT, bit 1).
+	for i in _scythe_queries.size():
+		if arms & (1 << i) == 0:
+			continue
+		var shape: HitShape = cdata.scythe_hitbox_l if i == 0 else cdata.scythe_hitbox_r
+		if shape == null:
+			continue
+		for node in _scythe_queries[i].hit(space, _hitbox_transform(shape, _scythe_bones[i])):
+			if not touched.has(node):
+				touched.append(node)
+	return _valid_targets(touched)
 
 
 func _close_window(index: int) -> void:
@@ -1457,10 +1517,19 @@ func _begin_slash(clip: StringName) -> void:
 		la3_cooldown_left = cdata.la3_cooldown
 	var damage := cdata.la3_damage if heavy else cdata.la_damage
 	var knockback := cdata.la3_knockback if heavy else 0.0
-	var arc := cdata.la3_arc_deg if heavy else cdata.slash_arc_deg
-	_windows.append(_new_window(cdata.slash_hit_window, damage, knockback, cdata.body(cdata.slash_range), arc))
+	_windows.append(_new_window(cdata.slash_hit_window, damage, knockback, _slash_arms(clip)))
 	if _fx != null:
 		_fx.play_slash(_slash_vfx(clip), _move_clip_speed)
+
+
+## The scythes a swing clip moves: the first swings the right one, the second the left, the heavy third both.
+func _slash_arms(clip: StringName) -> int:
+	match clip:
+		CLIP_SLASH_1:
+			return ARM_RIGHT
+		CLIP_SLASH_2:
+			return ARM_LEFT
+	return ARMS_BOTH
 
 
 func _slash_vfx(clip: StringName) -> StringName:
@@ -1481,8 +1550,8 @@ func _begin_combo() -> void:
 		var finisher := i == spans.size() - 1
 		var damage := cdata.combo_finisher_damage if finisher else cdata.combo_hit_damage
 		var knockback := cdata.combo_finisher_knockback if finisher else 0.0
-		var arc := cdata.combo_finisher_arc_deg if finisher else cdata.combo_arc_deg
-		_windows.append(_new_window(spans[i], damage, knockback, cdata.body(cdata.combo_range), arc))
+		var arms := cdata.combo_hit_arms[i] if i < cdata.combo_hit_arms.size() else ARMS_BOTH
+		_windows.append(_new_window(spans[i], damage, knockback, arms))
 	# The slash trails start with the combo's own clip, once the roar is over (see _tick_roar_lead_in).
 
 
@@ -1589,12 +1658,17 @@ func _cancel_combo() -> void:
 
 # --- Spit --------------------------------------------------------------------------------------
 
+## Where the poison lands, fixed when the telegraph goes out; the pool spawns exactly there.
+var _spit_pool_center: Vector3 = Vector3.INF
+
+
 func _begin_spit() -> void:
 	_spit_pool_spawned = false
+	_spit_pool_center = _pool_center_world()
 	_spit_next_tick = cdata.spit_stream_start + cdata.spit_stream_tick
 	_begin_roared_move(MOVE_SPIT, CLIP_SPIT, _clip_length(CLIP_SPIT) + cdata.spit_stream_duration)
 	# The warning starts with the roar, so it runs for the roar and then the time to the pool.
-	EventBus.telegraph_started.emit(&"poison", _pool_center_world(), cdata.pool_radius,
+	EventBus.telegraph_started.emit(&"poison", _spit_pool_center, cdata.pool_radius,
 			(_clip_length(CLIP_ROAR) + cdata.pool_spawn_time) / _move_clip_speed)
 
 
@@ -1626,11 +1700,13 @@ func get_spit_apex() -> Vector3:
 	return apex
 
 
+## One tick of the stream: a flat sector from the mouth that reaches the far edge of the pool.
 func _hurt_in_stream() -> void:
 	var apex := get_spit_apex()
-	for target in _collect_combo_targets():
-		if _in_spit_cone(target, apex):
-			_strike_dot(target, cdata.spit_stream_tick_damage)
+	HitboxQuery.update_sector_prism(_spit_shapes, _spit_stream_reach(apex), cdata.spit_stream_half_angle_deg * 2.0, cdata.spit_hit_height)
+	var xform := Transform3D(Basis.looking_at(_combo_forward(), Vector3.UP), apex)
+	for target in _valid_targets(_spit_query.hit(get_world_3d().direct_space_state, xform)):
+		_strike_dot(target, cdata.spit_stream_tick_damage)
 
 
 ## The stream reaches the far edge of the pool.
@@ -1640,16 +1716,6 @@ func _spit_stream_reach(apex: Vector3) -> float:
 	return to_pool.length() + cdata.pool_radius
 
 
-func _in_spit_cone(target: Node3D, apex: Vector3) -> bool:
-	var offset := _closest_point_on_target(target, apex) - apex
-	offset.y = 0.0
-	if offset.length() - _target_body_radius(target) > _spit_stream_reach(apex):
-		return false
-	if offset.length() < cdata.body(cdata.spit_cone_tip_radius):
-		return true
-	return rad_to_deg(_combo_forward().angle_to(offset)) <= cdata.spit_stream_half_angle_deg
-
-
 func _spawn_pool() -> void:
 	var pool := POOL_SCENE.instantiate() as PoisonPool
 	pool.setup(self, _scale_attack_damage(cdata.pool_tick_damage), cdata)
@@ -1657,7 +1723,8 @@ func _spawn_pool() -> void:
 	if world == null:
 		world = get_parent()
 	world.add_child(pool)
-	pool.global_position = _pool_center_world()
+	# Where the telegraph was drawn, even if the boss turned since.
+	pool.global_position = _spit_pool_center if _spit_pool_center.is_finite() else _pool_center_world()
 	pool.rotation.y = rotation.y
 
 
@@ -1857,11 +1924,9 @@ func _roll_hits() -> void:
 	if _roll_speed < _roll_full_speed() * ROLL_HIT_SPEED_SHARE:
 		return
 	var center := to_global(cdata.body_v3(cdata.roll_ring_center))
-	var radius := cdata.body(cdata.roll_hit_radius)
-	for target in _collect_combo_targets():
+	center.y += _roll_shape.height * 0.5
+	for target in _valid_targets(_roll_query.hit(get_world_3d().direct_space_state, Transform3D(Basis.IDENTITY, center))):
 		if _roll_hit.has(target):
-			continue
-		if _get_distance_to_target(target, center) - _target_body_radius(target) > radius:
 			continue
 		if target.is_in_group(&"commander"):
 			if _strike_target(target, _roll_damage(), cdata.roll_knockback, Enums.DamageType.BLAST, _roll_throw_direction(target)):

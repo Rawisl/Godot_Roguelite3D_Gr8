@@ -5,7 +5,7 @@ shader_type spatial;
 // The shell's back faces only show around the blade's silhouette, so they draw the white rim
 // and the ink outline. Its front faces cover the blade itself and are drawn at veil opacity,
 // so the blade's own texture stays visible under a light wash.
-// The mesh needs smooth normals. glow (per instance) grows the shell and fades it in.
+// The mesh needs smooth normals. glow (a per-mesh material value) grows the shell and fades it in.
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 
 // boss_slash_core / boss_slash_ink in art/palette.md.
@@ -21,8 +21,8 @@ uniform float inflate = 0.025;
 uniform float pulse_amount = 0.006;
 uniform float pulse_speed = 9.0;
 
-// Per-instance, driven over time by the attack (AnimationPlayer for now).
-instance uniform float glow : hint_range(0.0, 1.0) = 1.0;
+// Per-mesh material copy, driven over time by the attack (AnimationPlayer for now).
+uniform float glow : hint_range(0.0, 1.0) = 1.0;
 
 void vertex() {
 	float pulse = sin(TIME * pulse_speed * TAU) * pulse_amount;

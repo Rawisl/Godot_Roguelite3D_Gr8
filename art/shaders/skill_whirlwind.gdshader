@@ -40,15 +40,15 @@ uniform float outer_reach = 1.25;
 // Overall brightness. The Compatibility renderer has no HDR, so a high value burns to white.
 uniform float brightness = 1.6;
 // Sizes are in metres at scale 1.
-instance uniform float radius = 3.0;
+uniform float radius = 3.0;
 // Radians of the turn the sword has drawn since this sweep started.
-instance uniform float sweep = 0.0;
+uniform float sweep = 0.0;
 // 0 hidden, 1 shown.
-instance uniform float fade = 1.0;
+uniform float fade = 1.0;
 // 1 normal, 0 when flashing is reduced: no white head and no extra brightness.
-instance uniform float flicker = 1.0;
+uniform float flicker = 1.0;
 // Strength of this sweep.
-instance uniform float weight = 1.0;
+uniform float weight = 1.0;
 
 varying vec2 local_xz;
 

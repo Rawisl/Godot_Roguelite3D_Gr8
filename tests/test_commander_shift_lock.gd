@@ -319,6 +319,7 @@ func _test_late_commander_reads_the_view() -> void:
 	var unlocked_without_rig: bool = not before._is_view_locked()
 	before.free()
 	var rig := CameraRig.new()
+	rig.combat_starts_third_person = false
 	rig.add_child(Camera3D.new())
 	add_child(rig)
 	EventBus.state_changed.emit(&"COMBAT")
