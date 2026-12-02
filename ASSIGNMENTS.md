@@ -1673,7 +1673,7 @@ Quy ước nhãn Nguồn: **CŨ** (không đổi), **CŨ-SỬA** (task cũ đổ
 
 **Đổi kế hoạch ngày 3/12:** tuần này làm cho xong Update 1 theo SRS, không chạy lại bộ test của luật cũ. Đóng băng tính năng vẫn là 6/12. Test của phần nào đi cùng PR của phần đó (Definition of Done, mục 1), ngày 6/12 chỉ chơi thử một lượt và build. Yêu cầu chi tiết nằm ở SRS; tài liệu trong `docs/update1/` chỉ để tham khảo, **lệch với SRS thì theo SRS**. Bảng Excel chưa được cập nhật theo kế hoạch này.
 
-**Chốt 3/12: giữ theo SRS** ở ba chỗ commit d1f48ee7 ghi khác: đồng hồ wave = spawn_duration + 30 s; boss rơi 5 Mithril, boss trong Hazard không rơi 5 viên này; giới thiệu boss 2 s, đóng băng tất cả. Tài liệu trong `docs/update1/` chưa sửa theo.
+**Chốt 3/12: giữ theo SRS** ở bốn chỗ commit d1f48ee7 ghi khác: đồng hồ wave = spawn_duration + 30 s; boss rơi 5 Mithril, boss trong Hazard không rơi 5 viên này; giới thiệu boss 2 s, đóng băng tất cả; boss chết mà map còn quân thì chờ sạch map rồi mới vào PREP 30 s, wave sau không ra trước đó (WAVE-20). Tài liệu trong `docs/update1/` chưa sửa theo.
 
 **Chia lại so với mục 2:** tuần này Mạnh làm luồng wave, Kim làm Hazard Trial, Kiệt nhận kinh tế, sửa thành, xây và bán. Sửa tệp thuộc thư mục người khác thì tag chủ thư mục trong PR.
 
@@ -1881,10 +1881,10 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Người: Mạnh
 - Tuần: 12 | Giờ ước tính: 10 | Nguồn: Nháp tuần 12 (rework HUD)
 - Trạng thái: Chưa bắt đầu
-- Việc: HUD chính trong trận theo bản chốt: bố cục mới, thanh skill và ô đổi vũ khí, khối 'Wave N / 30' có nút gọi wave sau, nháy 5 s cuối, thu gọn thông báo, bỏ màn tổng kết và khung xem trước đợt cũ
+- Việc: HUD chính trong trận theo bản chốt: bố cục mới, thanh skill và ô đổi vũ khí, khối 'Wave N / 30' có nút gọi wave sau, nháy 5 s cuối trước wave mới và phóng to nhãn khi sang wave, thu gọn thông báo, bỏ màn tổng kết và khung xem trước đợt cũ
 - Nghiệm thu: 1920x1080 và 1280x720 không đè nhau; không còn toast đã bỏ; runner HUD cập nhật pass
 - Tệp liên quan: ui/hud/
-- ID SRS: HUD-24, HUD-26..31, ALR-21..25
+- ID SRS: HUD-24, HUD-26..32, ALR-21..25
 - Cần xong trước: W12-MH17, W12-NG6
 - Ghi chú: Thiết kế: docs/update1/hud-rework. ui/ thuộc Khang, báo trước khi sửa
 

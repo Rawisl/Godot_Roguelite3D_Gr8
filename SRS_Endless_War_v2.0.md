@@ -2034,6 +2034,7 @@ Không còn thành phần nào làm game dừng ngoài menu Pause, panel vũ kh�
 | HUD-29 \[MVP] | **Ô đổi vũ khí** (phím F) trong khối thoi dưới trái: icon vũ khí đang cầm, viền ô là thanh độ bền (không hiện số), quạt hồi chiêu 30 s kèm số giây. Bấm chuyển cây kế tiếp, giữ mở vòng chọn có 2 đến 6 ô, cây hư hỏng mờ kèm khóa (WPN-14, WPN-16). Bị từ chối thì nút rung. Chain Lightning giữ vòng cooldown (ACC-07) |
 | HUD-30 \[MVP] | **Billboard** hiện khi chỉ huy đến gần: ô phím E, tên và một dòng phụ. Trạm hồi phục: "Giữ để hồi máu", máu còn lại của trạm, thanh hold (HLT-20); cạn thì đổi sang "Trạm hồi đã cạn". Cổng Hazard: "Hazard Trial", hệ số thưởng và nhóm quái của wave; đã dùng thì ghi "Đã dùng ở wave này" và mờ phím (HZT-17). Lý do không dùng được hiện thành chữ trên billboard (UI-05) |
 | HUD-31 \[MVP] | **XP** là vòng quanh avatar chạy từ mốc 12 giờ, ô cấp hình thoi ở 6 giờ. Lên cấp: vòng sáng khoảng 1 s và chữ "LV UP", không toast. Không hiện số lượt chọn đang chờ. Chạm trần thì vòng đầy và hiện MAX. XP từ chỉ huy và từ tower tách hai màu kèm họa tiết (UI-05). Số HP chỉ hiện khi rê chuột lên thanh |
+| HUD-32 \[MVP] | **Báo wave sắp ra:** trong wave_warning_window (5 s) cuối trước khi wave sau spawn, cả khối số wave (HUD-27) nháy nhẹ mỗi giây một lần (quầng sáng vàng, sáng lên rồi tắt), không hiện số giây. Áp cho đồng hồ wave thường (kể cả đang ở PREP giành được), PREP mở đầu và PREP sau boss; gọi wave sớm thì không có nhịp báo. Mỗi lần sang wave mới, kể cả gọi sớm, nhãn "Wave N / 30" phóng to rồi thu về cỡ cũ một lần (khoảng 0.6 s, to nhất khoảng 1.45 lần). Màu quầng sáng đặt trong theme và ghi vào art/palette.md |
 
 ### 4.1.4 Panel tương tác
 
@@ -2394,6 +2395,7 @@ Từ v2.0 tutorial **chạy một lần theo tài khoản**: chạy ở run có 
 | opening_countdown | 30 s | WAVE-21. PREP mở đầu |
 | wave_clock_extra | 30 s | WAVE-16. Đồng hồ wave = spawn_duration + giá trị này |
 | next_wave_min_age | 30 s | WAVE-17. Wave phải chạy đủ lâu mới gọi được wave sau |
+| wave_warning_window | 5 s | HUD-32. Khoảng nháy báo trước khi wave sau spawn |
 | post_boss_prep | 30 s | WAVE-20 |
 | prep_tower_heal_pct | 0.35 | TWR-18. Tower hồi khi vào PREP giành được hoặc sau boss |
 | boss_wave_interval* | 5 | BOSS-22: wave boss khi w chia hết cho giá trị này |
@@ -2698,7 +2700,7 @@ Danh mục này là nguồn chuẩn cho tên và payload tín hiệu của autol
 | EVB-50 | hazard_enter_requested() | UI/UX & Meta (phím E ở cổng, HUD-30). Nghe: Enemy & Wave (kiểm lại điều kiện HZT-17 rồi vào phòng) |
 | EVB-51 | hazard_leave_requested() | UI/UX & Meta (nút Rời tháp, HUD-22). Nghe: Enemy & Wave (rời phòng theo HZT-23) |
 | EVB-52 | heal_status_updated(state: StringName, block_reason: StringName, hold_progress: float, hold_remaining: float, heal_rate: float, alive_stations: int, total_stations: int) | Player & Combat (HealStatusReporter), nghe: UI (billboard HUD-30). Snapshot bổ sung cho heal_state_changed; giữ nguyên signal cũ cho VFX. state là phase IDLE/HOLD/HEALING; block_reason là lý do đầu tiên của HealChannel (rỗng khi sẵn sàng), DEAD khi chỉ huy chết, DEPLETED khi không còn trạm có kho thay cho NO_STATION_IN_RANGE. hold_progress thuộc 0..1; hold_remaining tính bằng giây game time (toàn bộ thời gian hold khi IDLE, phần còn lại khi HOLD, 0 khi HEALING); heal_rate là HP/giây game time qua StatBlock. alive_stations đếm trạm sống có kho dương; total_stations gồm trạm và đổ nát, không gồm slot đã bán/dọn. Phát heartbeat tối đa 10 lần/giây thực kể cả Pause để UI khởi tạo muộn vẫn nhận dữ liệu; khi reporter rời cây gửi thêm snapshot IDLE rỗng, số trạm 0/0 để xóa HUD cũ. |
-| EVB-56 | wave_clock_changed(seconds_left: float, can_call_next: bool) | Enemy & Wave. Phát tối đa 10 lần/giây. Nghe: UI (HUD-28) |
+| EVB-56 | wave_clock_changed(seconds_left: float, can_call_next: bool) | Enemy & Wave. Phát tối đa 10 lần/giây. Nghe: UI (HUD-28, HUD-32) |
 | EVB-57 | wave_announced(wave_index: int, counts_by_type: Dictionary, curse_id: StringName, lane: StringName) | Enemy & Wave. Phát khi một wave bắt đầu và khi wave kế được chốt lối (SPN-16). Nghe: UI (DCK), Level (dấu hiệu lối, MAP-03) |
 | EVB-58 | enemy_types_remaining_changed(counts_by_type: Dictionary) | Enemy & Wave. Số còn lại theo loại, gồm cả hàng chờ (DCK-03). Nghe: UI |
 | EVB-59 | weather_changed(weather_id: StringName) | Enemy & Wave. Nghe: Art, Audio, UI, Tower & Build (hệ số tầm) |
@@ -3038,6 +3040,7 @@ Các test Overload, Retreat, ép x1 ở T-20, cảnh báo y% và retarget sau Ov
 | U10 | Bộ bài wave: chuỗi lật không dừng game; số trên thẻ bằng số quân còn sống cộng chờ spawn theo loại; về 0 thì thẻ rời | DCK-01, DCK-03, DCK-04 |
 | U11 | Ba lối spawn: wave 1 đến 3 chỉ lối chính; boss và hộ tống ở lối chính; dấu hiệu lối của wave kế bật trong lúc đồng hồ chạy; từ mọi lối quân tới được Fortress và GRID-07 chặn đúng | SPN-16, MAP-02, MAP-03 |
 | U12 | Mithril: boss rơi 5; quân thường rơi theo tỷ lệ bất kể ai kết liễu; quân tự nổ, bị cull, bị dọn lúc thắng không rơi | MTH-08, END-11 |
+| U13 | Báo wave: khối số wave nháy đúng 5 nhịp trước khi wave sau spawn (wave thường, mở đầu, sau boss), không hiện số giây; gọi wave sớm không có nhịp; mỗi lần sang wave nhãn phóng to một lần | HUD-32 |
 
 
 ## 7.2 Định nghĩa "Hoàn thành" (Definition of Done)
@@ -3348,6 +3351,7 @@ Các dòng 1 đến 53 là lịch sử đến v1.7, giữ nguyên để truy v�
 | 100 | **03/12/2026. Update 1, đợt 1 (vòng đời run, wave, thời gian):** PREP thành phần thưởng có điều kiện; wave chạy theo đồng hồ spawn_duration + 30 s; clear tuần tự; nút wave kế tiếp không thưởng; wave boss không có đồng hồ wave, có PREP 30 s sau boss; bỏ SUMMARY, state REWARD_PICK, par_time, clear_mult; uy tín cộng ngay; giới thiệu boss 2 s đóng băng tất cả; thắng không Pause; chọn thẻ không dừng game, bỏ nút Bỏ qua (mục 1.2, 2.8, 3.1 đến 3.4, Phụ lục E) |
 | 101 | **03/12/2026. Update 1, đợt 2:** trạm hồi phục dùng được ở PREP, tốc độ được trả lại sau giới thiệu boss; xây, bán, thu hồi trong trận và vòng chọn; sửa Fortress ba điều kiện; độ bền vũ khí; hiệu ứng trạng thái; ba lối spawn trên map arena; boss ra giữa wave; gold theo đòn kết liễu; nguồn Mithril mới; mục shop SELL_REFUND; thời điểm ghi save; Hazard Trial viết lại; thêm mục 3.16 thời tiết, 3.17 thẻ nguyền rủa và bộ bài wave, 3.18 map arena (chương 3, Phụ lục A, C, E) |
 | 102 | **03/12/2026. Update 1, đợt 3 (mục 1.3, 2.1 đến 2.7, chương 4 đến 7):** thuật ngữ và phạm vi theo luật mới; HUD, dock panel, vòng chọn, phím F, cảnh báo thu gọn theo wireframe 02/12; PREP không có khung camera riêng; tham số GameConfig và tín hiệu EventBus mới; test case viết lại, thêm nhóm U. Mã bỏ ghi ở Phụ lục E |
+| 103 | **03/12/2026.** Bổ sung HUD-32 (nháy khối số wave 5 s cuối, phóng to nhãn khi sang wave) và tham số wave_warning_window, theo design_main_hud_in_run.md |
 
 ## Phụ lục E. Mã đã bỏ ở v2.0 và Update 1
 
