@@ -119,7 +119,7 @@ Thẻ giới thiệu boss cũ (440×145 ở 740, 320) không còn: thiết kế 
 
 ## Dock panel bên phải (chốt 02/12)
 - Bốn panel dùng chung một dock (1541, 224, 379×553): **Fortress**, **Xây**, **Tháp** và **Nhân vật**. Chỉ hiện một panel tại một thời điểm, theo thứ người chơi đang chọn (chọn thành, ô trống, trụ, hoặc avatar / phím V). Không có hàng nút tab; mỗi panel có dấu ✕ ở góc để đóng.
-- **Gom panel sửa / xây tower (chốt 02/12):** việc gom này chính là dock chung ở trên: không chia tab, người chơi tương tác với thứ gì thì chỉ mở đúng panel của thứ đó, giữ như thiết kế HUD hiện tại. Các nút thao tác nhanh nằm ngay trong panel (nút Nâng cấp ở panel Tháp, nút Sửa thành ở panel Fortress), không thêm panel hay nút riêng.
+- **Gom panel sửa / xây tower (chốt 02/12):** việc gom này chính là dock chung ở trên: không chia tab, người chơi tương tác với thứ gì thì chỉ mở đúng panel của thứ đó, giữ như thiết kế HUD hiện tại. Các nút thao tác nhanh nằm ngay trong panel (nút Nâng cấp ở panel Tháp, nút Sửa thành ở panel Fortress), không thêm panel hay nút riêng. Ở chế độ Commander, click thẳng vào tháp hoặc slot để mở panel của nó; ở chế độ Frontline phải chạy tới slot rồi giữ phím mở vòng chọn (xem `core-update-rehearsal` mục 3.2).
 - Trạm hồi phục cũng là một loại tháp nên dùng chung panel Tháp, không có tab hay panel riêng. Khung xem trước wave bỏ (bộ bài wave thay thế).
 - **Panel Tháp**, từ trên xuống:
   1. Thanh máu hiện tại của tháp.

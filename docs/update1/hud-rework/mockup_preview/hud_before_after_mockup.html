@@ -505,7 +505,7 @@ function slotWheelHTML(){
   const o=SLOT.occupied;
   return wheelSVG([{img:GAME_DIR+'emergency_repair_icon.png',label:'Xây',lock:o},{icon:'⬆️',label:'Nâng cấp',price:55,lock:!o},{icon:'💰',label:'Bán',price:'+45',lock:!o},{icon:'↩️',label:'Thu hồi',price:'+50',lock:!o}],`<text x="300" y="296" font-size="22">Slot</text><text x="300" y="324" font-size="18" fill="#9aa0aa">${o?'Tháp cung · cấp 1':'Trống'}</text>`,180);
 }
-function showSlotWheel(root){ openWheel(root,slotWheelHTML()); wireSlotWheel(root); if(SLOT.mode==='main'&&SLOT.occupied) recallSweep(root); }
+function showSlotWheel(root){ if(modeName==='Chỉ huy'){ toast(root,'y','Chế độ Chỉ huy','Click thẳng vào tháp hoặc slot để thao tác'); return; } openWheel(root,slotWheelHTML()); wireSlotWheel(root); if(SLOT.mode==='main'&&SLOT.occupied) recallSweep(root); }
 function lockSector(g){
   if(!g||g.dataset.locked) return; g.dataset.locked='1'; g.classList.add('lk');
   $$(g,'image[href$="gold_icon.png"],text.gold').forEach(e=>e.remove());
@@ -611,7 +611,7 @@ const S = [
  {id:'wheel',name:'Vòng chọn slot',before:'02_build_panel',bg:'bg_prep',
   build:()=>hud({wave:'Wave 4 / 30'})+toastCol([])+box(920,480,80,80,'','',`border-radius:50%;border:${px(5)} dashed #fff;opacity:.7`),
   controls:[['Giữ để mở vòng (hoặc phím B)',null,'hold'],['Slot: có trụ / trống',r=>{SLOT.occupied=!SLOT.occupied;SLOT.mode='main';closeWheel(r);}],['Góc nhìn: top-down / thứ ba',r=>{r.dataset.view=r.dataset.view==='tp'?'td':'tp';}],['Đóng vòng (Esc)',r=>closeWheel(r)]],
-  note:'Vòng 4 ô chia theo dấu +; ô không dùng được mờ, có khóa, ẩn giá; ô Thu hồi có lớp tối quét từ mép ngoài vào (30 s, mô phỏng 14 s). Bấm Xây thì vòng chuyển sang danh sách trụ (rê vào ô thì hiện vòng tầm bắn, giữa vòng là "Xây trụ" và số vàng, bấm giữa để quay lại). Ở góc nhìn thứ ba có tâm ngắm giữa màn; mở vòng thì hiện con trỏ, đóng thì khóa lại. Nền vẫn top-down vì game chưa có góc nhìn thứ ba.'},
+  note:'Vòng 4 ô chia theo dấu +; ô không dùng được mờ, có khóa, ẩn giá; ô Thu hồi có lớp tối quét từ mép ngoài vào (30 s, mô phỏng 14 s). Bấm Xây thì vòng chuyển sang danh sách trụ (rê vào ô thì hiện vòng tầm bắn, giữa vòng là "Xây trụ" và số vàng, bấm giữa để quay lại). Ở góc nhìn thứ ba có tâm ngắm giữa màn; mở vòng thì hiện con trỏ, đóng thì khóa lại. Nền vẫn top-down vì game chưa có góc nhìn thứ ba. Vòng chọn chỉ dùng ở chế độ Tiền tuyến: phải chạy tới slot rồi giữ phím. Ở chế độ Chỉ huy thì click thẳng vào tháp hoặc slot để thao tác, không có vòng (bấm nút "Chế độ" rồi giữ phím sẽ thấy gợi ý).'},
  {id:'weapon',name:'Đổi vũ khí',before:'05_character_panel',bg:'bg_prep',
   build:()=>hud({wave:'Wave 4 / 30'})+toastCol([]),
   controls:[['Bấm F: vũ khí kế tiếp',r=>cycleWeapon(r)],['Giữ F (hoặc phím F)',null,'holdF'],['Bỏ hồi chiêu',r=>{const w=$(r,'.wbtn'); w._skipcd=true;}],['Thêm vũ khí',r=>changeWeapons(r,1)],['Bớt vũ khí',r=>changeWeapons(r,-1)],['Góc nhìn: top-down / thứ ba',r=>{r.dataset.view=r.dataset.view==='tp'?'td':'tp';}]],

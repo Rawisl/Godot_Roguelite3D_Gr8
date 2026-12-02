@@ -51,9 +51,9 @@ Trận đấu phải chạy liền mạch, không có khoảng dừng bắt bu�
 - Xây, nâng cấp, sửa thành, đổi vũ khí làm được ngay trong combat.
 - **Sửa thành (chốt 02/12):** gộp Emergency repair và sửa bằng Mithril thành một hành động (phím R hoặc nút Sửa thành trong panel Fortress). Chỉ chạy khi đủ ba điều kiện: **còn lượt sửa** (lượt emergency repair, không đang hồi), **có Mithril**, **Hero ở gần thành**. Vùng gần thành cũng là nơi đổi chế độ Tiền tuyến / Chỉ huy (vùng `ReturnZone` của game, bán kính 5 m); Hero ở chế độ Commander luôn tính là gần thành. Mỗi lần sửa tốn 1 lượt và Mithril, hồi một phần máu thành; không còn khóa PREP và không còn điều kiện chỉ ở chế độ Commander. Luật đầy đủ: `fortress-repair/design_fortress_repair.md`; giao diện: `hud-rework/design_main_hud_in_run.md`, mục Sửa thành: ba điều kiện.
 - **Đổi vũ khí:** bấm F để chuyển sang vũ khí kế tiếp trong túi (bỏ qua cây 0 độ bền), giữ F để mở vòng chọn vũ khí (số ô bằng số vũ khí đang có), có hồi chiêu 30 s sau mỗi lần đổi; nhận vũ khí mới từ boss thì tự cầm ngay và không tính là đổi. Chi tiết ở `hud-rework/design_main_hud_in_run.md`, mục Ô đổi vũ khí.
-- **Hai cách tương tác với slot, dùng song song:**
-  - Click slot ở camera top-down (luồng chọn slot đang có).
-  - Chạy Hero tới slot, **giữ phím** để mở **vòng chọn (wheel)**: Xây, Nâng cấp, Bán, Thu hồi.
+- **Cách tương tác với slot và tháp theo chế độ** (chốt 02/12):
+  - **Commander:** click thẳng vào tháp hoặc slot (camera top-down) để thao tác (luồng chọn slot đang có); dock bên phải mở panel của thứ vừa chọn: panel Xây cho slot trống, panel Tháp cho tháp. Không dùng vòng chọn.
+  - **Frontline:** phải chạy Hero tới slot, **giữ phím** để mở **vòng chọn (wheel)**: Xây, Nâng cấp, Bán, Thu hồi. Không thao tác từ xa bằng click.
     - Vòng luôn hiện đủ 4 ô. Ô dùng được ghi rõ số vàng (giá nâng cấp, vàng nhận lại khi Bán hoặc Thu hồi), dạng số màu vàng kèm icon vàng trong game, không dùng chữ "vàng". Ô không dùng được thì mờ đi, có icon ổ khóa, ẩn số vàng.
     - Ô Thu hồi đếm ngược 30 s bằng lớp phủ trong suốt, tối hơn màu ô (cùng tông màu vòng), quét từ mép ngoài vào trong ô, không hiện số giây; phủ kín hoặc trụ đã được dùng thì ô bị khóa: lớp phủ biến mất, giá vàng đổi thành icon ổ khóa và ô mờ đi giống mọi ô khóa khác.
     - Ô "Xây" bị khóa khi slot đã có trụ; ba ô Nâng cấp, Bán, Thu hồi bị khóa khi slot trống.
@@ -115,8 +115,8 @@ Tầng 1 là những việc trực tiếp sửa lỗi đứt quãng và cân b�
 ### Tầng 1: luồng liền mạch và cân bằng
 1. Đồng hồ wave, nút gọi wave sớm, luật wave boss + đếm ngược 30 s.
 2. Bỏ PREP và màn tổng kết khỏi luồng trận.
-3. Gỡ khóa PREP cho xây, nâng cấp, sửa thành (sửa thành thêm ba điều kiện, mục 3.2 và `fortress-repair`); click slot ở top-down chạy được trong combat.
-4. Vòng chọn tại slot (giữ phím): Xây, Nâng cấp, Bán 90%, Thu hồi 100%.
+3. Gỡ khóa PREP cho xây, nâng cấp, sửa thành (sửa thành thêm ba điều kiện, mục 3.2 và `fortress-repair`); click tháp và slot ở chế độ Commander chạy được trong combat.
+4. Vòng chọn tại slot ở chế độ Frontline (giữ phím): Xây, Nâng cấp, Bán 90%, Thu hồi 100%.
 5. Thẻ reward: 3 lá bài ở giữa đáy màn hình, không pause, chọn bằng click chuột, tab mô tả trong bảng V.
 6. Cổng Hazard Trial: mỗi wave vào một lần, nhóm 5 đến 10 quân, hệ số thưởng x2 đến x5 (mục 3.4).
 7. Cân bằng 70/30, nerf cung thủ đầu game, vàng theo last-hit (Hero kết liễu 100%, trụ 30–40%).
