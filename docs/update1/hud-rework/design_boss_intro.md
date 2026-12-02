@@ -23,7 +23,7 @@ Mockup: `mockup_preview/hud_before_after_mockup.html`, tab "Intro boss" (có nú
   - 0,4 đến 1,4 s: tên boss hiện từng chữ cái; mỗi chữ chỉ mờ dần hiện ra (0,2 s), không phóng to, thu nhỏ hay nảy, và cả tên cũng không nhịp thở sau chữ cuối. Tổng thời gian hiện hết tên luôn là 1 s dù tên dài hay ngắn (khoảng cách giữa các chữ tự chia theo số chữ).
   - 2,65 đến 3 s: ảnh boss mờ đi và trượt nhẹ sang phải, dải thu lại trượt sang trái.
 - Miễn nhiễm: bỏ cả toast "kiểm tra miễn nhiễm" lẫn dòng miễn nhiễm ở đây; thông tin miễn nhiễm chuyển xuống dưới thanh máu boss (chốt 01/12).
-- Ảnh boss trong mockup: bản vẽ kiểu manga do Codex sinh từ ảnh chụp model trong game (`mockup_preview/boss_intro_assets/art_*.png`, 1254 px nền trong suốt; mockup dùng bản `_800`). Ảnh do AI sinh, cần nhóm duyệt trước khi đưa vào game.
+- Ảnh boss trong mockup: bản vẽ kiểu manga do Codex sinh từ ảnh chụp model trong game (`mockup_preview/boss_intro_assets/art_*.png`, 1254 px nền trong suốt; mockup dùng bản `_800`). Ảnh do AI sinh, chỉ dùng cho mockup, không dùng cho game.
 - Font: Bangers là font mở (giấy phép OFL) tải ngoài; cần nhóm duyệt và thêm file font vào dự án (`ui/theme/`, chủ file TV4 @WhoKeng). Chưa có thì dùng font có sẵn của game.
 
 ## File game bị ảnh hưởng

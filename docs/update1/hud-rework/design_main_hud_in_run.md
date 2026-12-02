@@ -12,7 +12,7 @@ Tài liệu thiết kế cho đợt làm lại toàn bộ HUD, chưa đưa vào 
 - Số wave luôn có icon đầu lâu (trắng không sừng ở wave thường, đỏ có sừng ở wave boss); chữ hiển thị là "Wave", không dùng "Đợt". Bên cạnh là xấp bài wave, thay khung xem trước wave.
 - Panel bên phải là một dock chung cho Fortress, Xây, Tháp (gồm cả trạm hồi phục) và Nhân vật, không có hàng nút tab.
 - Bảng nhân vật (phím V) có hai tab Thông tin / Kỹ năng; tab Kỹ năng cho xem mô tả và chỉ số của mọi kỹ năng đang giữ. Panel vũ khí hiện độ bền bằng số dưới icon và có nút sửa (icon búa và đe, tốn Mithril, bấm thì hiện số đỏ nổi "-1 Mithril").
-- Sửa thành (nút tròn sửa khẩn cấp hoặc nút trong panel Fortress) làm được trong trận khi đủ ba điều kiện: còn lượt sửa, có Mithril, Hero ở gần thành (vùng cũng là nơi đổi Tiền tuyến / Chỉ huy).
+- Sửa thành (nút tròn sửa khẩn cấp hoặc nút trong panel Fortress) làm được trong trận khi đủ ba điều kiện: còn lượt sửa, có Mithril, Hero ở gần thành (vùng cũng là nơi đổi Tiền tuyến / Chỉ huy; chế độ Chỉ huy luôn tính là gần thành).
 - Thu gọn thông báo: gộp thành một cột toast cam/vàng (tối đa 3); lên cấp, wave boss, thấp máu báo bằng hiệu ứng trên HUD.
 - Bỏ panel trạng thái hồi máu ở trạm; trạm hồi phục và cổng Hazard Trial có billboard tương tác tại chỗ.
 - Theo luồng trận liền mạch (không còn PREP và tổng kết wave): chọn thưởng là 3 thẻ bài ở giữa đáy màn hình, không che màn; thanh máu boss nằm ngay trên các thẻ; thẻ vũ khí boss rơi bay vào nút đổi vũ khí.
@@ -83,7 +83,7 @@ Bố cục xuất từ mockup ngày 02/12 (x, y là góc trên trái, tính theo
 | Chế độ Frontline/Commander (icon + tên) | 215, 24 | 230×49 |
 | Gold · Mithril (icon + số, hàng ngang) | 214, 174 | 249×50 |
 | Sửa khẩn cấp (nút tròn, mờ khi chưa đủ điều kiện sửa thành) | 478, 162 | 80×80 |
-| Xấp bài wave | 652, 86 | 110×114 (vị trí đề xuất, chưa chốt với người làm bộ bài) |
+| Xấp bài wave | 652, 86 | 110×114 (vị trí chốt theo mockup, 02/12) |
 | Số wave (kèm icon đầu lâu) | 776, 80 | 388×114 |
 | Nút wave kế tiếp (hai kiếm chéo) | 1190, 92 | 84×84 |
 | Nút rời Hazard (cửa mở, chỉ trong Hazard) | 1701, 27 | 84×84 |
@@ -139,7 +139,7 @@ Luật đầy đủ (ba điều kiện, giá, hồi chiêu, vùng gần thành, 
 Hiện tại trong game: nút tròn sửa khẩn cấp (phím R, `ui/hud/parts/emergency_repair.gd`) mờ theo chế độ và chỉ dùng được ở Commander; nút Sửa bằng Mithril trong panel Fortress (`ui/panels/fortress_panel.gd`) chỉ dùng được ở PREP.
 
 Sau plan (mockup: tab "Giao tranh" và "Panel bên phải", thử bằng hai nút "Vị trí" và "Mithril" trên thanh nút):
-- Sửa thành là một hành động, bấm bằng nút tròn sửa khẩn cấp (phím R) hoặc nút Sửa thành trong panel Fortress; chỉ chạy khi đủ ba điều kiện: **còn lượt sửa**, **có Mithril**, **Hero ở gần thành** (vùng cũng là nơi đổi chế độ Tiền tuyến / Chỉ huy).
+- Sửa thành là một hành động, bấm bằng nút tròn sửa khẩn cấp (phím R) hoặc nút Sửa thành trong panel Fortress; chỉ chạy khi đủ ba điều kiện: **còn lượt sửa**, **có Mithril**, **Hero ở gần thành** (vùng cũng là nơi đổi chế độ Tiền tuyến / Chỉ huy; Hero ở chế độ Chỉ huy luôn tính là gần thành).
 - **Nút tròn sửa khẩn cấp:** đủ điều kiện thì sáng rõ, thiếu điều kiện nào thì mờ. Rê chuột hiện bảng nhỏ gồm tên "Sửa thành (R)", **chỉ các dòng của điều kiện còn thiếu** (dấu ✗ đỏ kèm chữ; điều kiện đã đạt thì không viết dòng nào) và dòng giá. Ba dòng chữ: "Không đủ lượt sửa", "Không đủ mithril (<số Mithril đang có>)" và "Hãy di chuyển đến gần thành trì để sửa chữa". Lượt đang hồi chiêu cũng dùng dòng "Không đủ lượt sửa" (số giây hồi đã nằm trên nút). Đủ cả ba điều kiện thì bảng chỉ còn tên và dòng giá.
 - Bấm lúc đang thiếu thì nút rung và bảng nhỏ hiện thêm 2,2 s. Bấm thành công thì thành hồi máu, một chấm lượt chuyển từ đặc sang rỗng, hồi chiêu chạy trên nút, và số đỏ nổi "-1 Mithril" bay lên khỏi nút rồi mờ (cùng kiểu với nút sửa vũ khí).
 - **Panel Fortress** (dock bên phải): thanh máu thành, Mithril, số lượt sửa (hoặc "đang hồi"), các dòng điều kiện còn thiếu (cùng ba dòng chữ và cùng quy tắc "thiếu điều kiện nào mới viết điều kiện đó" như bảng của nút tròn), rồi nút **Sửa thành** (icon Mithril, giá, +20%). Thiếu điều kiện thì nút xám; thành đầy máu thì nút xám kèm dòng cam "Thành đang đầy máu". Nút này và nút tròn dùng chung một hàm sửa nên luôn cùng trạng thái.
@@ -196,7 +196,7 @@ Sau plan (mockup: tab "Bảng nhân vật: tab Kỹ năng"):
   - Thẻ chủ động bay thẳng vào ô skill tương ứng (thẻ ghi rõ "Chủ động · ô N"), ô đó lóe sáng.
   - Thẻ bị động bay thẳng vào avatar, vòng avatar lóe sáng.
   - Hai thẻ còn lại rút xuống. Nếu còn lượt chọn chờ (lên cấp nhiều lần) thì bộ 3 thẻ kế tiếp nhô lên ngay sau đó; không có chỉ báo số lượt trên HUD.
-- **Thẻ vũ khí rơi từ boss:** khi boss chết và rơi vũ khí chưa có, một thẻ vũ khí hiện giữa màn hình, lật ra, giữ khoảng 1,6 s rồi tan thành đốm sáng neon bay vào nút đổi vũ khí và ô lóe sáng, kèm toast vàng "Nhận vũ khí {name}.". Mockup còn minh họa icon trên nút trượt sang vũ khí mới (tự cầm); hiện game chỉ cho vũ khí vào túi, có tự cầm hay không do người làm chốt. Không pause game; bấm vào thẻ để bỏ qua phần lật và chờ, chỉ còn đốm sáng bay vào. Cách làm cùng kiểu với thẻ bài của bộ bài wave.
+- **Thẻ vũ khí rơi từ boss:** khi boss chết và rơi vũ khí chưa có, một thẻ vũ khí hiện giữa màn hình, lật ra, giữ khoảng 1,6 s rồi tan thành đốm sáng neon bay vào nút đổi vũ khí và ô lóe sáng, kèm toast vàng "Nhận vũ khí {name}.". Vũ khí mới được **tự cầm ngay** (chốt 02/12): icon trên nút trượt sang vũ khí mới, không tính là đổi vũ khí nên không kích hoạt hồi chiêu. Hiện game chỉ cho vũ khí vào túi, nên cần đổi sang tự cầm (xem `weapon-durability`, quy tắc 8). Không pause game; bấm vào thẻ để bỏ qua phần lật và chờ, chỉ còn đốm sáng bay vào. Cách làm cùng kiểu với thẻ bài của bộ bài wave.
 - File game: `ui/hud/parts/boss_bar.*`, `ui/screens/reward_pick.gd`, `reward_card.gd`, `reward_slot.gd`, `ui/hud/parts/weapon_slot.gd`.
 
 ## Khung HUD có sẵn trong game (vẽ nét đứt trong mockup)
@@ -258,8 +258,7 @@ Lưu ý: hai thông báo trạm hồi đang được phát từ `ui/hud/parts/he
 
 ## Còn mở
 - Chưa đưa vào Godot.
-- Ảnh trong `mockup_preview/hud_assets/` (icon huy chương, kiếm đâm đầu lâu, mũi tên lên, cờ đầu hàng, Wall defend, mũ hiệp sĩ, ảnh quái, texture thẻ bài) là ảnh tạm do AI sinh, cần nhóm duyệt hoặc TV5 (@kimvux) vẽ lại trước khi đưa vào game.
-- Vị trí xấp bài wave (652, 86) chờ thống nhất với người làm bộ bài.
+- Ảnh trong `mockup_preview/hud_assets/` (icon huy chương, kiếm đâm đầu lâu, mũi tên lên, cờ đầu hàng, Wall defend, mũ hiệp sĩ, ảnh quái, texture thẻ bài) là ảnh tạm do AI sinh, chỉ dùng cho mockup, không dùng cho game.
 - Ngưỡng hạng xếp loại ở màn thắng và màn hết endless, nội dung bộ mẹo chiến thuật: do người làm cân bằng và viết chữ chốt.
 
 ## Màn thắng (chốt 01/12, cập nhật 02/12)

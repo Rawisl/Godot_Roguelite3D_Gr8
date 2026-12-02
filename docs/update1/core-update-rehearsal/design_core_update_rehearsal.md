@@ -49,8 +49,8 @@ Trận đấu phải chạy liền mạch, không có khoảng dừng bắt bu�
 
 ### 3.2. Việc trong trận
 - Xây, nâng cấp, sửa thành, đổi vũ khí làm được ngay trong combat.
-- **Sửa thành (chốt 02/12):** gộp Emergency repair và sửa bằng Mithril thành một hành động (phím R hoặc nút Sửa thành trong panel Fortress). Chỉ chạy khi đủ ba điều kiện: **còn lượt sửa** (lượt emergency repair, không đang hồi), **có Mithril**, **Hero ở gần thành**. Vùng gần thành cũng là nơi đổi chế độ Tiền tuyến / Chỉ huy (vùng `ReturnZone` của game). Mỗi lần sửa tốn 1 lượt và Mithril, hồi một phần máu thành; không còn khóa PREP và không còn điều kiện chỉ ở chế độ Commander. Luật đầy đủ: `fortress-repair/design_fortress_repair.md`; giao diện: `hud-rework/design_main_hud_in_run.md`, mục Sửa thành: ba điều kiện.
-- **Đổi vũ khí:** bấm F để chuyển sang vũ khí kế tiếp trong túi (bỏ qua cây 0 độ bền), giữ F để mở vòng chọn vũ khí (số ô bằng số vũ khí đang có), có hồi chiêu 30 s sau mỗi lần đổi; nhận vũ khí mới từ boss không tính là đổi. Chi tiết ở `hud-rework/design_main_hud_in_run.md`, mục Ô đổi vũ khí.
+- **Sửa thành (chốt 02/12):** gộp Emergency repair và sửa bằng Mithril thành một hành động (phím R hoặc nút Sửa thành trong panel Fortress). Chỉ chạy khi đủ ba điều kiện: **còn lượt sửa** (lượt emergency repair, không đang hồi), **có Mithril**, **Hero ở gần thành**. Vùng gần thành cũng là nơi đổi chế độ Tiền tuyến / Chỉ huy (vùng `ReturnZone` của game, bán kính 5 m); Hero ở chế độ Commander luôn tính là gần thành. Mỗi lần sửa tốn 1 lượt và Mithril, hồi một phần máu thành; không còn khóa PREP và không còn điều kiện chỉ ở chế độ Commander. Luật đầy đủ: `fortress-repair/design_fortress_repair.md`; giao diện: `hud-rework/design_main_hud_in_run.md`, mục Sửa thành: ba điều kiện.
+- **Đổi vũ khí:** bấm F để chuyển sang vũ khí kế tiếp trong túi (bỏ qua cây 0 độ bền), giữ F để mở vòng chọn vũ khí (số ô bằng số vũ khí đang có), có hồi chiêu 30 s sau mỗi lần đổi; nhận vũ khí mới từ boss thì tự cầm ngay và không tính là đổi. Chi tiết ở `hud-rework/design_main_hud_in_run.md`, mục Ô đổi vũ khí.
 - **Hai cách tương tác với slot, dùng song song:**
   - Click slot ở camera top-down (luồng chọn slot đang có).
   - Chạy Hero tới slot, **giữ phím** để mở **vòng chọn (wheel)**: Xây, Nâng cấp, Bán, Thu hồi.
@@ -127,7 +127,7 @@ Tầng 1 là những việc trực tiếp sửa lỗi đứt quãng và cân b�
 
 ## 5. Còn mở
 
-- Đổi chế độ Tiền tuyến / Chỉ huy ngoài vùng gần thành: giữ như hiện tại (kênh 3 s, `recall_time_outside`) hay chỉ cho đổi trong vùng. Plan này mới dùng chung vùng cho sửa thành, chưa đổi luật đổi chế độ.
+Không còn mục nào.
 
 ## 6. Để người làm tự quyết
 
@@ -135,7 +135,7 @@ Tầng 1 là những việc trực tiếp sửa lỗi đứt quãng và cân b�
 - Hồi chiêu đổi vũ khí (khởi điểm 30 s) và ngưỡng hạng xếp loại ở màn thắng, màn hết endless.
 - Kích thước lá bài, độ nhô, tốc độ trượt và lật.
 - Giá danh vọng từng cấp của mục meta shop "Hoàn vốn".
-- Loại quái nào có tỉ lệ rơi Mithril, tỉ lệ rơi, số Mithril boss rơi, giá Mithril và % máu hồi cho mỗi lần sửa thành, hồi chiêu giữa hai lần sửa thành, bán kính vùng gần thành, độ bền tối đa của từng vũ khí, tinh chỉnh tỉ lệ sửa vũ khí bằng Mithril.
+- Loại quái nào có tỉ lệ rơi Mithril, tỉ lệ rơi, số Mithril boss rơi, giá Mithril cho mỗi lần sửa thành, độ bền tối đa của từng vũ khí, tinh chỉnh tỉ lệ sửa vũ khí bằng Mithril.
 - Con số cân bằng cụ thể cho trụ, Hero, cung thủ.
 
 ## 7. Đối chiếu với plan Update 1 (PR #281, nhánh `week12/update1-plan`, chưa chốt)
@@ -147,7 +147,7 @@ Plan Update 1 viết khi còn PREP. Các mục dưới đây đã sửa theo lu�
 | `hud-rework/design_main_hud_in_run.md`: avatar cáo + 2 thanh HP | HP Commander (đỏ) và HP Thành (xanh) gắn cạnh avatar, luôn hiện | Giữ nguyên; đây là chỗ báo máu thành khi Hero ở Hazard (giữ hiện trong Hazard) |
 | HUD: nút ▶ bắt đầu wave (PREP) / cửa → rời Hazard | Nút icon ở (1139, 75) | Tách thành hai nút riêng cỡ 84×84: nút ▶ thành nút **wave kế tiếp** (icon hai kiếm chéo, ở 1190, 92): ẩn khi chưa đủ 30 s của wave thường hoặc khi boss còn sống; nút rời Hazard (cửa mở) nằm bên trái nút tua, chỉ hiện trong Hazard |
 | HUD: nút đổi vũ khí (phím F) | Chỉ bấm được trong PREP | Bấm được trong combat; bấm F đổi vòng, giữ F mở vòng chọn, hồi chiêu 30 s; hiện độ bền bằng hiệu ứng progress chạy theo viền ngay trên nút đó, không hiện số |
-| HUD: nút sửa khẩn cấp (phím R) và nút sửa bằng Mithril ở panel Fortress | Emergency repair miễn phí, chỉ ở chế độ Commander, 3 lượt, hồi chiêu 60 s; sửa bằng Mithril chỉ ở PREP | Một hành động sửa thành, làm được trong combat khi đủ ba điều kiện: còn lượt, có Mithril, ở gần thành (vùng cũng dùng để đổi chế độ); nút tròn và nút trong panel Fortress dùng chung điều kiện (`fortress-repair/design_fortress_repair.md`; giao diện ở `hud-rework/design_main_hud_in_run.md`, mục Sửa thành: ba điều kiện) |
+| HUD: nút sửa khẩn cấp (phím R) và nút sửa bằng Mithril ở panel Fortress | Emergency repair miễn phí, chỉ ở chế độ Commander, 3 lượt, hồi chiêu 60 s; sửa bằng Mithril chỉ ở PREP | Một hành động sửa thành, làm được trong combat khi đủ ba điều kiện: còn lượt, có Mithril, ở gần thành (vùng cũng dùng để đổi chế độ; chế độ Commander luôn tính là gần thành); nút tròn và nút trong panel Fortress dùng chung điều kiện (`fortress-repair/design_fortress_repair.md`; giao diện ở `hud-rework/design_main_hud_in_run.md`, mục Sửa thành: ba điều kiện) |
 | HUD: icon đầu lâu cạnh số wave | Hiện trong PREP của wave boss | Luôn có icon: đầu lâu trắng không sừng ở wave thường, đầu lâu đỏ có sừng từ wave ngay trước wave boss và suốt wave boss; chữ "Wave" thay "Đợt" |
 | HUD: xem trước wave, gợi ý Hazard | Chỉ trong PREP | Khung xem trước wave bỏ, thay bằng xấp bài wave cạnh số wave (`wave-card-deck`); gợi ý Hazard thành billboard (phím E) tại cổng khi Hero tới gần |
 | HUD: panel bên phải | Mỗi loại một khung, có tab | Một dock chung, không có hàng tab, mỗi lúc một panel (Fortress, Xây, Tháp gồm cả trạm hồi phục, Nhân vật) |

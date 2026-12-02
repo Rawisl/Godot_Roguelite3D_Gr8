@@ -26,6 +26,7 @@ Thêm biến số cho nửa sau trận đấu mà không làm đứt nhịp: th�
 - Bộ bài wave (`wave-card-deck`) gồm nhiều thẻ, mỗi thẻ là một loại quái của wave. Modifier là một **thẻ nguyền rủa**, nằm chung trong bộ bài đó như thêm một thẻ.
 - Khi wave bắt đầu mà wave đó dính modifier, thẻ nguyền rủa được rút ra cùng các thẻ loại quái của wave, rồi nằm trong xấp bài trên HUD để xem lại.
 - Thẻ nguyền rủa chỉ thuộc về wave đã rút ra nó, nên không gộp với thẻ nguyền rủa của wave khác (khác với thẻ loại quái, được gộp theo loại).
+- Thẻ nguyền rủa rời xấp khi quân cuối cùng của wave đó chết (chốt 02/12).
 
 ### 3.2. Luật rút
 - Chỉ từ **wave 21** trở đi (sau khi đã hạ boss wave 20).
@@ -67,7 +68,6 @@ Thêm biến số cho nửa sau trận đấu mà không làm đứt nhịp: th�
 - Màu, viền, icon của thẻ nguyền rủa và dấu hiệu trên quân (màu ghi vào `art/palette.md`, đặt trong `art/materials/`). Mockup dùng icon khiên của game cho Bền bỉ và hai mũi tên nhanh vẽ tạm cho Linh hoạt.
 - Cách chọn thẻ khi trúng (đều nhau hay có trọng số).
 - Quân boss hoặc quân đặc biệt có miễn modifier hay không, theo luật miễn hiện có của boss.
-- Thẻ nguyền rủa nằm trong xấp bài tới khi nào (tới khi quân cuối của wave đó chết, hoặc giữ cả run; mockup giữ tối đa 8 thẻ và bỏ thẻ nguyền rủa cũ nhất trước).
 
 ## 7. Xong khi
 

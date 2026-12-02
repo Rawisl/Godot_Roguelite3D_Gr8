@@ -384,14 +384,14 @@ const frOf = r => r._fr || (r._fr = {charges:FR_MAX});
 const frHpPct = r => { const hp=$(r,'.hp[data-k=f]'); return hp ? parseFloat(hp.style.getPropertyValue('--w')) : 100; };
 function frState(r){
   const f=frOf(r), e=$(r,'#emg'), ws=wsOf(r), cd=!!(e&&e._cd);
-  return {charges:f.charges, cd, mith:ws.mithril, full:frHpPct(r)>=100, c1:f.charges>0&&!cd, c2:ws.mithril>=FR_COST, c3:frNear};
+  return {charges:f.charges, cd, mith:ws.mithril, full:frHpPct(r)>=100, c1:f.charges>0&&!cd, c2:ws.mithril>=FR_COST, c3:frNear||modeName==='Chỉ huy'};
 }
 const frMissing = s => [[!s.c1,'Không đủ lượt sửa'],[!s.c2,`Không đủ mithril (${s.mith})`],[!s.c3,'Hãy di chuyển đến gần thành trì để sửa chữa']].filter(m=>m[0]).map(m=>m[1]);
 const frReason = s => frMissing(s)[0] || (s.full ? 'Thành đang đầy máu' : '');
 const frChecks = s => frMissing(s).map(t=>`<div class="ck no"><b>✗</b>${t}</div>`).join('');
 function frBarSync(){
   const n=document.getElementById('bNear'), m=document.getElementById('bMith'); if(!n||!m) return;
-  n.textContent='Vị trí: '+(frNear?'gần thành':'xa thành'); m.textContent='Mithril: '+(afterRoot?wsOf(afterRoot).mithril:'-');
+  n.textContent='Vị trí: '+(modeName==='Chỉ huy'?'gần thành (Chỉ huy)':frNear?'gần thành':'xa thành'); m.textContent='Mithril: '+(afterRoot?wsOf(afterRoot).mithril:'-');
 }
 function frRefresh(r){
   if(!r) return;
@@ -573,7 +573,7 @@ const S = [
  {id:'prep',name:'Đầu trận',before:'01_prep_wave1',bg:'bg_prep',
   build:()=>hud({wave:'Wave 1 / 30'})+tutorial()+nextBtn()+toastCol([]),
   controls:[['Dùng 3 skill',r=>$$(r,'.sk').forEach((c,i)=>T(()=>startCd(r,c,5),i*400))]],
-  note:'Hiện tại: PREP có nút "Bắt đầu wave" chữ lớn, hộp Hazard Trial dưới trái. Sau plan: không còn PREP, vào trận có đếm ngược 30 s để đặt trụ đầu (nút hai kiếm chéo vào wave sớm). Gợi ý tutorial dạng mục tiêu: tiêu đề in đậm, mô tả có icon hai hình vuông chồng nhau (một thẳng, một xoay 45°). Ô skill: ảnh cắt theo hình thoi, viền vàng là skill thường, viền đỏ là skill hợp nhất (ô 3, Bão Kiếm). Vàng, Mithril, sửa khẩn cấp dịch sang trái để cách avatar. Nút sửa khẩn cấp (phím R) chỉ mở khi đủ 3 điều kiện: còn lượt sửa, có Mithril, đứng ở gần thành (cùng vùng đổi Tiền tuyến / Chỉ huy); rê chuột lên nút thì chỉ hiện dòng của điều kiện còn thiếu, thử bằng hai nút "Vị trí" và "Mithril" trên thanh nút.'},
+  note:'Hiện tại: PREP có nút "Bắt đầu wave" chữ lớn, hộp Hazard Trial dưới trái. Sau plan: không còn PREP, vào trận có đếm ngược 30 s để đặt trụ đầu (nút hai kiếm chéo vào wave sớm). Gợi ý tutorial dạng mục tiêu: tiêu đề in đậm, mô tả có icon hai hình vuông chồng nhau (một thẳng, một xoay 45°). Ô skill: ảnh cắt theo hình thoi, viền vàng là skill thường, viền đỏ là skill hợp nhất (ô 3, Bão Kiếm). Vàng, Mithril, sửa khẩn cấp dịch sang trái để cách avatar. Nút sửa khẩn cấp (phím R) chỉ mở khi đủ 3 điều kiện: còn lượt sửa, có Mithril, đứng ở gần thành (cùng vùng đổi Tiền tuyến / Chỉ huy; ở chế độ Chỉ huy luôn tính là gần thành); rê chuột lên nút thì chỉ hiện dòng của điều kiện còn thiếu, thử bằng hai nút "Vị trí" và "Mithril" trên thanh nút.'},
  {id:'combat',name:'Giao tranh',before:'08_combat_commander',bg:'bg_prep',
   build:()=>hud({wave:'Wave 3 / 30',xp:.5})+nextBtn()+toastCol([['y','Nhận vũ khí Nộ Kiếm.','']]),
   controls:[['Chỉ huy bị đánh −25%',r=>hit(r,'c',-25)],['Thành bị đánh −20%',r=>hit(r,'f',-20)],['Hồi đầy',r=>{hit(r,'c',100);hit(r,'f',100);}],['Dùng 3 skill',r=>$$(r,'.sk').forEach((c,i)=>T(()=>startCd(r,c,5+i*2),i*300))],['Nhận XP',r=>{const x=$(r,'.xpring');x.style.setProperty('--p',Math.min(.95,(parseFloat(getComputedStyle(x).getPropertyValue('--p'))||.5)+.15));}]],
@@ -581,8 +581,8 @@ const S = [
  {id:'deck',name:'Bộ bài wave',before:'07_combat_frontline',bg:'bg_prep',
   build:()=>hud({wave:'Wave 21 / 30'})+nextBtn()+toastCol([])+'<div id="deckstage"></div>',
   init:r=>{ r._wave=21; },
-  controls:[['Wave mới (không có thẻ nguyền rủa)',r=>drawDeck(r)],['Wave có thẻ nguyền rủa: Linh hoạt',r=>drawDeck(r,'swift')],['Wave có thẻ nguyền rủa: Bền bỉ',r=>drawDeck(r,'armored')],['Bỏ qua',r=>r._skip&&r._skip()]],
-  note:'Mỗi thẻ quái là một loại quái kèm số lượng; wave sau gặp loại quái đã có thì gộp vào thẻ cũ (cộng số lượng), loại mới thì thêm thẻ mới. Thẻ nguyền rủa là modifier của wave theo design_wave_modifier.md: chỉ từ wave 21, mỗi wave thường 10% rút một thẻ (tối đa 1), wave boss không có, hai loại Linh hoạt (tên gốc Swift, tốc độ +25%) và Bền bỉ (tên gốc Armored, trụ và nguồn không phải Hero −20%, Hero −10%). Thẻ nguyền rủa chỉ áp lên quân của chính wave đó nên không gộp: mỗi thẻ ghi rõ wave của nó, khung tím, rút sau cùng. Số trên xấp bài là số thẻ đang giữ. Thông tin wave chỉ hiện lúc lật thẻ (tiêu đề "Wave N" trên hàng bài). Luồng: thẻ úp lật lần lượt, dàn hàng, tan thành đốm neon bay vào xấp bài; không pause, bỏ qua được; rê chuột vào xấp để xem các thẻ đang giữ. Vị trí xấp bài là đề xuất tạm vì plan chưa chốt.'},
+  controls:[['Wave mới (không có thẻ nguyền rủa)',r=>drawDeck(r)],['Wave có thẻ nguyền rủa: Linh hoạt',r=>drawDeck(r,'swift')],['Wave có thẻ nguyền rủa: Bền bỉ',r=>drawDeck(r,'armored')],['Quân chết: trừ 5',r=>killDeck(r,5)],['Hạ hết quân wave nguyền rủa',r=>clearCurse(r)],['Bỏ qua',r=>r._skip&&r._skip()]],
+  note:'Mỗi thẻ quái là một loại quái kèm số lượng; wave sau gặp loại quái đã có thì gộp vào thẻ cũ (cộng số lượng), loại mới thì thêm thẻ mới. Thẻ nguyền rủa là modifier của wave theo design_wave_modifier.md: chỉ từ wave 21, mỗi wave thường 10% rút một thẻ (tối đa 1), wave boss không có, hai loại Linh hoạt (tên gốc Swift, tốc độ +25%) và Bền bỉ (tên gốc Armored, trụ và nguồn không phải Hero −20%, Hero −10%). Thẻ nguyền rủa chỉ áp lên quân của chính wave đó nên không gộp: mỗi thẻ ghi rõ wave của nó, khung tím, rút sau cùng. Số trên mỗi thẻ quái là số quân loại đó còn sống trên map: mỗi quân chết trừ 1, hết quân loại đó thì thẻ rời xấp; thẻ nguyền rủa rời xấp khi quân cuối của wave đó chết (thử bằng "Quân chết: trừ 5" và "Hạ hết quân wave nguyền rủa"). Số trên xấp bài là số thẻ đang giữ. Thông tin wave chỉ hiện lúc lật thẻ (tiêu đề "Wave N" trên hàng bài). Luồng: thẻ úp lật lần lượt, dàn hàng, tan thành đốm neon bay vào xấp bài; không pause, bỏ qua được; rê chuột vào xấp để xem các thẻ đang giữ. Vị trí xấp bài (652, 86) chốt theo mockup.'},
  {id:'lvup',name:'Lên cấp',before:'09_level_up',bg:'bg_prep',
   build:()=>hud({wave:'Wave 2 / 30',xp:.8})+toastCol([]),
   controls:[['Lên cấp',r=>levelUp(r)]],
@@ -601,7 +601,7 @@ const S = [
   build:()=>hud({wave:'Wave 5 / 30',skull:true})+warnBoxHTML(),
   init:r=>playIntro(r),
   controls:[['Bulwark',r=>{bossIdx=0;playIntro(r);}],['Skeletal Centipede (tên dài)',r=>{bossIdx=1;playIntro(r);}]],
-  note:'Chạy ngay khi boss vừa xuất hiện, tổng 3 s, không dừng game và không bỏ qua được. Nền panel trắng, viền đen gập khúc; các tia gai chỉ màu đen, bắn từ tận mép xa của panel (kể cả mép trái) dồn về boss, được làm mờ nhẹ và phủ sẵn lớp vàng hổ phách (đậm dần về phía phải, đối nghịch với màu tím của boss nên boss nổi rõ) ngay từ khi dải mở ra, không có hiệu ứng quét. Không còn chữ WARNING và không còn icon chấm than: chỉ có tên boss, dùng font riêng (Bangers, nếu máy không có mạng thì dùng Impact), chữ đỏ viền đen; tên hai từ xuống dòng, mỗi từ một dòng. Từng chữ chỉ hiện dần (không phóng to hay thu nhỏ), luôn xuất hiện trong đúng 1 s dù tên dài hay ngắn. Ảnh boss lùi khỏi lề phải, đỉnh đầu chạm viền trên, sừng nhô ra, phần dưới bị cắt theo đúng đường viền gập khúc phía dưới của dải nên không thò ra ngoài. Ảnh boss là bản vẽ AI trong PR, chờ nhóm duyệt.'},
+  note:'Chạy ngay khi boss vừa xuất hiện, tổng 3 s, không dừng game và không bỏ qua được. Nền panel trắng, viền đen gập khúc; các tia gai chỉ màu đen, bắn từ tận mép xa của panel (kể cả mép trái) dồn về boss, được làm mờ nhẹ và phủ sẵn lớp vàng hổ phách (đậm dần về phía phải, đối nghịch với màu tím của boss nên boss nổi rõ) ngay từ khi dải mở ra, không có hiệu ứng quét. Không còn chữ WARNING và không còn icon chấm than: chỉ có tên boss, dùng font riêng (Bangers, nếu máy không có mạng thì dùng Impact), chữ đỏ viền đen; tên hai từ xuống dòng, mỗi từ một dòng. Từng chữ chỉ hiện dần (không phóng to hay thu nhỏ), luôn xuất hiện trong đúng 1 s dù tên dài hay ngắn. Ảnh boss lùi khỏi lề phải, đỉnh đầu chạm viền trên, sừng nhô ra, phần dưới bị cắt theo đúng đường viền gập khúc phía dưới của dải nên không thò ra ngoài. Ảnh boss là bản vẽ AI chỉ dùng cho mockup, không dùng cho game.'},
  {id:'dock',name:'Panel bên phải',before:'06_fortress_panel',bg:'bg_prep',
   build:()=>hud({wave:'Wave 1 / 30'})+'<div id="dockhost"></div>',
   init:r=>mountDock(r,'arrow'),
@@ -703,6 +703,11 @@ function renderDeck(r,changed){
   if(changed) [...v.children].forEach((m,i)=>{ if(changed.includes(r._deck[i].k)){ m.style.animation='bump .6s'; } });
   $(r,'.deck .n').textContent=r._deck.length;
 }
+function killDeck(r,n){
+  let left=n; for(const e of r._deck){ if(left<=0) break; if(e.mod) continue; const d=Math.min(left,e.c); e.c-=d; left-=d; }
+  r._deck=r._deck.filter(e=>e.mod||e.c>0); renderDeck(r);
+}
+function clearCurse(r){ const i=r._deck.findIndex(e=>e.mod); if(i>=0) r._deck.splice(i,1); renderDeck(r); }
 async function drawDeck(r,mod){
   const stage=$(r,'#deckstage'); stage.innerHTML=''; let skipped=false; r._skip=()=>{skipped=true;};
   r._wave=(r._wave||21)+1;
@@ -988,7 +993,7 @@ document.getElementById('bAfter').onclick=()=>{view_='after';render();};
 document.getElementById('bSplit').onclick=()=>{view_='split';render();};
 document.getElementById('bNear').onclick=()=>{ frNear=!frNear; frBarSync(); frRefresh(afterRoot); };
 document.getElementById('bMith').onclick=()=>{ if(!afterRoot) return; const ws=wsOf(afterRoot); ws.mithril=ws.mithril>0?0:6; renderWp(afterRoot); frRefresh(afterRoot); };
-document.getElementById('bMode').onclick=()=>{modeName=modeName==='Tiền tuyến'?'Chỉ huy':'Tiền tuyến';document.getElementById('bMode').textContent='Chế độ: '+modeName+' (Tab)';const m=document.getElementById('modechip');if(m)m.innerHTML=modeInner();};
+document.getElementById('bMode').onclick=()=>{modeName=modeName==='Tiền tuyến'?'Chỉ huy':'Tiền tuyến';document.getElementById('bMode').textContent='Chế độ: '+modeName+' (Tab)';const m=document.getElementById('modechip');if(m)m.innerHTML=modeInner();frRefresh(afterRoot);};
 window.addEventListener('mouseup',()=>{ if(afterRoot) wUp(afterRoot); });
 window.addEventListener('keydown',e=>{ if(!afterRoot||e.repeat) return; const k=e.key.toLowerCase();
   if(k==='r') frUse(afterRoot);

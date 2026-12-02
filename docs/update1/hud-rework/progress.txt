@@ -1,2 +1,2 @@
 Đã soạn (cập nhật 02/12): HUD chính trong run (avatar, level, skill, đổi vũ khí), dock panel bên phải, bảng nhân vật (tab Thông tin và tab Kỹ năng), panel vũ khí (độ bền, nút sửa), sửa thành với ba điều kiện (còn lượt, có Mithril, ở gần thành), billboard trạm hồi và cổng Hazard, thẻ thưởng, vị trí xấp bài wave, intro boss, màn thắng, màn thua, màn hết endless. Mockup: mockup_preview/hud_before_after_mockup.html.
-Chưa soạn: các màn menu ngoài trận.
+Các màn menu ngoài trận không thuộc task này.

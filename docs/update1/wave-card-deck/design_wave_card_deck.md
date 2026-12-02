@@ -21,8 +21,8 @@ Tài liệu thiết kế cho bộ bài thông tin wave hiện khi mỗi wave b�
 5. Bấm bỏ qua: bỏ phần lật và dừng, chỉ còn đốm sáng bay vào.
 
 ## Nội dung thẻ
-- **Thẻ loại quái:** hình quái, tên, số lượng (dạng "×8"), đặc điểm (như dòng quân của khung xem trước wave cũ). Wave boss thì thẻ boss có viền riêng, kèm cảnh báo vũ khí sẽ rơi. Trong xấp bài, mỗi loại chỉ có một thẻ với số lượng đã gộp.
-- **Thẻ nguyền rủa (modifier):** khung tím khác hẳn thẻ quái, có chip "Thẻ nguyền rủa", icon, tên modifier (Linh hoạt, Bền bỉ) và một dòng tác dụng; trong xấp bài ghi thêm wave của thẻ. Mỗi thẻ nguyền rủa là một thẻ riêng, không gộp dù cùng loại.
+- **Thẻ loại quái:** hình quái, tên, số lượng (dạng "×8"), đặc điểm (như dòng quân của khung xem trước wave cũ). Wave boss thì thẻ boss có viền riêng, kèm cảnh báo vũ khí sẽ rơi. Trong xấp bài, mỗi loại chỉ có một thẻ với số lượng đã gộp. **Số lượng là số quân loại đó còn sống trên map** (chốt 02/12): mỗi quân chết thì trừ 1, hết quân loại đó thì thẻ rời xấp; wave sau có cùng loại thì cộng thêm vào số còn sống.
+- **Thẻ nguyền rủa (modifier):** khung tím khác hẳn thẻ quái, có chip "Thẻ nguyền rủa", icon, tên modifier (Linh hoạt, Bền bỉ) và một dòng tác dụng; trong xấp bài ghi thêm wave của thẻ. Mỗi thẻ nguyền rủa là một thẻ riêng, không gộp dù cùng loại. Thẻ rời xấp khi quân cuối cùng của wave đó chết (chốt 02/12).
 - **Xấp bài trên HUD:** ba thẻ chồng lệch nhau; số trên xấp là số thẻ đang giữ. Danh sách khi rê chuột tối đa 8 thẻ; quá 8 thì bỏ thẻ nguyền rủa cũ nhất trước.
 - Thời tiết hiện bằng icon trên HUD, gắn thêm vào bộ bài sau nếu cần.
 
@@ -35,7 +35,7 @@ Khung và icon theo kiểu riêng của game (gỗ, đá, giấy da, chữ Cormo
 - Giữ từ 50 fps trở lên; không dùng `instance uniform` trong shader (bản web đọc ra 0).
 
 ## Phần người khác
-Vị trí xấp bài trong HUD mới: đề xuất (652, 86) cạnh khối số wave, cần thống nhất với người làm HUD (TV4 @WhoKeng). Khung `wave_preview` hiện tại được thay bằng bộ bài (đã chốt).
+Vị trí xấp bài trong HUD mới: (652, 86) cạnh khối số wave, chốt theo mockup (02/12); người làm HUD (TV4 @WhoKeng) làm theo vị trí này. Khung `wave_preview` hiện tại được thay bằng bộ bài (đã chốt).
 
 ## Xong khi
 Mỗi wave thấy đủ một thẻ cho mỗi loại quái (và thẻ nguyền rủa khi có), đủ luồng lật, dàn hàng, bay vào; loại quái trùng gộp vào thẻ cũ; bỏ qua được; rê chuột xem lại được; thông tin khớp với wave thật; `test_alerts_and_wave_preview` vẫn pass (sửa theo khi bỏ khung xem trước cũ).
@@ -43,6 +43,3 @@ Mỗi wave thấy đủ một thẻ cho mỗi loại quái (và thẻ nguyền r
 ## Ảnh hưởng SRS
 Sửa HUD-25 và PNL-05 theo dạng lá bài.
 
-## Cần chốt
-- Số trên thẻ loại quái là số quân loại đó còn sống trên map (đề xuất, thay cho bộ đếm quân địch; thẻ rời xấp khi hết quân loại đó) hay là số quân đã ra từ đầu. Mockup chỉ minh họa phần gộp, chưa trừ khi quân chết.
-- Khi nào thẻ nguyền rủa rời xấp (xem `design_wave_modifier.md`, mục Để người làm tự quyết).
