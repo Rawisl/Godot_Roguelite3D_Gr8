@@ -2,7 +2,7 @@
 
 File này dành cho cả người lẫn agent. Bản bảng tính của nhóm là `Bang_phan_cong_v2.0.xlsx`; file này là bản chữ cùng nội dung, chia nhỏ theo task để đọc từng phần. Khi hai bản lệch nhau thì bản Excel là bản đúng, hãy báo để sửa lại file này.
 
-Yêu cầu chức năng nằm ở `SRS_Endless_War_v2.0.md` (tìm theo ID như `HZT-05`, `GRID-07`). Quy tắc viết code, Git và cấu trúc thư mục nằm ở `CONTRIBUTING.md`.
+Yêu cầu chức năng nằm ở `SRS_Endless_War_v3.0.md` (tìm theo ID như `HZT-05`, `GRID-07`). Các task dưới đây viết theo SRS v2.0: mã đã bỏ ở v3.0 (ví dụ `WAVE-11`, `HZT-01`, `WPN-03`) tra Phụ lục E của SRS v3.0 để biết mã thay thế. Quy tắc viết code, Git và cấu trúc thư mục nằm ở `CONTRIBUTING.md`.
 
 ## Cách agent dùng file này
 
