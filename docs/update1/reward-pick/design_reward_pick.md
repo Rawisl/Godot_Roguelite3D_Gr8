@@ -17,7 +17,8 @@ Tài liệu thiết kế cho việc chọn thẻ thưởng khi lên cấp, theo 
 - Rê chuột vào lá nào thì lá đó nâng lên hết cỡ để đọc tên và mô tả ngắn; click để chọn: thẻ chủ động bay vào đúng ô skill tương ứng trên thanh skill (thẻ ghi "Chủ động · ô N"), thẻ bị động bay thẳng vào avatar; hai lá còn lại rút xuống.
 - Lên cấp nhiều lần thì giữ dồn lượt, chọn lần lượt: chọn xong lượt này thì bộ 3 lá của lượt kế tiếp nhô lên ngay. Không hiện số lượt còn chờ trên HUD (chốt 02/12; bản trước là số nhỏ cạnh xấp bài).
 - Màu viền theo loại thẻ: chủ động, bị động, stat. Không chỉ dựa vào màu, có icon hoặc chữ loại.
-- Giữ gợi ý merge, reroll và bỏ qua như hiện tại.
+- Giữ gợi ý merge và reroll như hiện tại.
+- Bỏ nút Bỏ qua (mất lượt chọn) cùng hộp xác nhận của nó (chốt 03/12). Lượt chờ giữ tới khi người chơi chọn, không giới hạn thời gian.
 - Mô tả chi tiết xem ở tab Kỹ năng trong bảng thông tin nhân vật (phím V, hoặc bấm avatar trên HUD mới): danh sách kỹ năng đang giữ theo nhóm chủ động và bị động (thẻ chỉ số nằm trong nhóm bị động), mỗi dòng mở ra mô tả và chỉ số cấp hiện tại, cấp kế tiếp hiện số xanh chanh (xem `docs/update1/hud-rework/design_main_hud_in_run.md`, mục Bảng nhân vật).
 - Góc nhìn thứ ba: ALT để hiện hoặc khóa con trỏ. Panel nào cần con trỏ thì mở ra là con trỏ hiện; mọi panel đó đóng hết thì con trỏ tự khóa lại. ALT khóa được cả khi panel đang mở.
 - Thanh máu boss nằm sát ngay trên các lá; các lá luôn vẽ trước thanh máu (kể cả khi hạ xuống), không bị thanh máu che.
@@ -30,4 +31,4 @@ Giữ từ 50 fps trở lên; chữ qua `tr()`.
 RewardService không đổi. Vị trí trên HUD theo `docs/update1/hud-rework/design_main_hud_in_run.md`.
 
 ## Xong khi
-Các test reward hiện có vẫn pass; chọn, reroll, bỏ qua và merge vẫn đúng; lên cấp trong trận không dừng game; chọn được ở cả hai góc nhìn.
+Các test reward hiện có vẫn pass (test của nút bỏ qua sửa theo việc bỏ nút); chọn, reroll và merge vẫn đúng; không còn cách bỏ lượt chọn; lên cấp trong trận không dừng game; chọn được ở cả hai góc nhìn.

@@ -4,7 +4,7 @@
 Tài liệu thiết kế cho bộ bài thông tin wave hiện khi mỗi wave bắt đầu (Excel Should 38): mỗi loại quái của wave là một thẻ. Mockup: tab "Bộ bài wave" trong `docs/update1/hud-rework/mockup_preview/hud_before_after_mockup.html`; vị trí xấp bài trên HUD theo `docs/update1/hud-rework/design_main_hud_in_run.md`.
 
 ## Nội dung chính
-- Khi mỗi wave bắt đầu (trận không còn PREP), mỗi loại quái của wave đó xuất hiện như một thẻ bài được rút ra (tối đa 5 thẻ, giống giới hạn 5 loại mỗi wave), rồi gom thành một xấp trên HUD để xem lại.
+- Khi mỗi wave bắt đầu spawn, mỗi loại quái của wave đó xuất hiện như một thẻ bài được rút ra (tối đa 5 thẻ, giống giới hạn 5 loại mỗi wave), rồi gom thành một xấp trên HUD để xem lại.
 - Mỗi thẻ gồm **loại quái và số lượng loại đó**; xấp bài thay cho bộ đếm số quân trên HUD. Thông tin của riêng một wave (số thứ tự wave) chỉ hiện lúc thẻ được lật, không phải trên xấp bài.
 - **Gộp theo loại:** wave sau có loại quái đã có thẻ trong xấp thì cộng số lượng vào thẻ cũ (thẻ cũ nháy nhẹ), không tạo thẻ trùng; loại mới thì thêm thẻ mới.
 - Wave dính modifier thì có thêm một **thẻ nguyền rủa**, rút sau cùng (xem `docs/update1/core-update-rehearsal/design_wave_modifier.md`). Thẻ nguyền rủa chỉ áp lên quân của chính wave đó nên không bao giờ gộp.

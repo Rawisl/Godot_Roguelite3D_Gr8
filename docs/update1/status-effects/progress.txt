@@ -1,1 +1,1 @@
-Chưa làm. Chờ chốt có làm Debuffer trong Update 1 không, luật ghép với modifier wave và vị trí icon trên HUD mới
+Chưa làm. Đã chốt 03/12: không làm Debuffer trong Update 1, Sniper bắn trúng trụ thì trụ chậm bắn, không có Weaken, trạm hồi không xóa hiệu ứng. Còn chờ vị trí icon trạng thái trên HUD mới

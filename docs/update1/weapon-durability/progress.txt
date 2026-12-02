@@ -1,1 +1,1 @@
-Chưa làm. Chờ chốt độ bền tối đa từng cây và tỉ lệ Mithril rơi; quy tắc hao theo số quái diệt, sửa 1 Mithril = 10 độ bền, đổi và sửa trong trận đã chốt
+Chưa làm. Thiết kế đã chốt 03/12: độ bền tối đa 40 mỗi cây, boss rơi 3 Mithril, Grunt và Archer rơi 1%, loại khác 2%, Hazard nhân tỉ lệ với hệ số; quy tắc hao theo số quái diệt, sửa 1 Mithril = 10 độ bền, đổi và sửa trong trận

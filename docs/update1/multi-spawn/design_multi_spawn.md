@@ -1,7 +1,7 @@
 # Nhiều điểm spawn trên map arena
 
 ## Tóm tắt
-Tài liệu thiết kế cho việc thêm lối sinh quái trên map arena. Người làm map viết tài liệu này; người làm logic sinh quái theo đúng các quy ước ở mục "Quy ước cho logic". Hai bên chốt vị trí vùng spawn trước khi làm.
+Tài liệu thiết kế cho việc thêm lối sinh quái trên map arena. Người làm map viết tài liệu này; người làm logic sinh quái theo đúng các quy ước ở mục "Quy ước cho logic". Vị trí vùng spawn theo mục Bố cục.
 
 ## Nội dung chính
 - Map arena có 3 lối sinh quái: lối chính hiện tại (vùng trước hang) và 2 lối mới ở hai bên bờ sông. Concept của lối (hang, miệng mộ, vòng triệu hồi, cổng...) không cố định trong tài liệu này: người dựng map tự quyết (ghi chú ở mục Phần map).
@@ -13,7 +13,7 @@ Tài liệu thiết kế cho việc thêm lối sinh quái trên map arena. Ngư
 - `systems/wave/wave_manager.gd` chỉ lấy `get_first_node_in_group(&"spawn_zone")`, tức chỉ đọc một vùng.
 - Navmesh arena nằm giữa hai bờ sông (|z| ≤ 24.25), từ cổng (x -18.75) tới miệng hang (x 47).
 
-## Bố cục (đề xuất, chốt với người làm logic)
+## Bố cục (chốt 03/12, chỉnh sau bằng wave bot)
 | Lối | Tâm vùng spawn | Kích thước | Ghi chú |
 |---|---|---|---|
 | `SpawnMain` | x 37.5, z -0.75 (giữ nguyên) | 8 × 10 m | Lối chính; boss chỉ ra lối này |
@@ -25,12 +25,12 @@ Lối phụ gần cổng hơn lối chính (khoảng 43 m so với 55 m) vì qu�
 ## Quy ước cho logic
 - Mọi vùng spawn là `Area3D` có `CollisionShape3D` dạng box, nằm trong group `spawn_zone`, giống vùng hiện có.
 - Lối chính có thêm group `spawn_zone_main`. Boss và hộ tống wave boss chỉ sinh ở vùng này; `BossSpawnPoint` giữ nguyên.
-- Mỗi wave thường chọn một vùng theo RNG của wave. Đề xuất: wave 1-3 chỉ dùng lối chính để phần hướng dẫn không rối.
+- Mỗi wave thường chọn một vùng theo RNG của wave. Wave 1-3 chỉ dùng lối chính để phần hướng dẫn không rối (chốt 03/12).
 - Map bảo đảm từ mọi vùng có đường navmesh tới cổng; logic không cần tự kiểm tra.
 
 ## Phần map
 - **Ghi chú cho chủ art:** concept lối sinh quái ở ngoài map (hang, miệng mộ) của bản đề xuất cũ đã bỏ. Khi dựng map, người làm art tự quyết concept cho cả ba lối, ví dụ vòng triệu hồi dưới đất, cổng.
-- Dấu hiệu báo trước của lối bật lên cho lối của wave tới trong lúc đồng hồ wave hiện tại đang chạy (trận không còn PREP) và tắt khi wave đó sinh xong quái; hình thức theo concept đã chọn. Nếu chọn vòng tròn dưới đất thì thêm một dấu hiệu nhìn thấy từ xa cho góc nhìn thứ ba.
+- Dấu hiệu báo trước của lối bật lên cho lối của wave tới trong lúc đồng hồ wave hiện tại đang chạy (kể cả lúc PREP và đếm ngược 30 s sau boss) và tắt khi wave đó sinh xong quái; hình thức theo concept đã chọn. Nếu chọn vòng tròn dưới đất thì thêm một dấu hiệu nhìn thấy từ xa cho góc nhìn thứ ba.
 - Bake lại `arena_navmesh.tres` và `arena_navmesh_large.tres`; kiểm tra `arena_grid_data.tres` không có ô trùng vùng spawn; mở rộng camera bounds nếu cần.
 
 ## Xong khi
@@ -41,6 +41,4 @@ Lối phụ gần cổng hơn lối chính (khoảng 43 m so với 55 m) vì qu�
 SPN-01 chuyển phần [Should] sang làm: ghi 3 lối và quy tắc boss chỉ ra lối chính; thêm dòng changelog.
 
 ## Cần chốt
-- Vị trí và kích thước 3 vùng spawn (người làm map và người làm logic).
 - Concept lối sinh quái: chủ art quyết khi dựng map.
-- Wave 1-3 chỉ dùng lối chính hay random ngay từ đầu.

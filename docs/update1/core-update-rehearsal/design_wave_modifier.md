@@ -45,29 +45,28 @@ Thêm biến số cho nửa sau trận đấu mà không làm đứt nhịp: th�
 
 ### 3.4. Phạm vi áp
 - Chỉ áp lên **quân của wave rút được thẻ nguyền rủa**: quân được gắn modifier lúc spawn và giữ tới khi chết. Hai wave chồng nhau thì mỗi nhóm quân mang modifier của wave mình.
-- Quân mang modifier có dấu hiệu nhìn thấy được trên map (ví dụ viền hoặc hào quang theo màu thẻ nguyền rủa).
+- Quân mang modifier có dấu hiệu nhìn thấy được trên map: hào quang dưới chân hoặc icon trên đầu, theo màu thẻ nguyền rủa (chốt 03/12). Không dùng viền, vì viền dành cho quân tồn đọng của wave cũ (`design_core_update_rehearsal.md`, mục 3.1a); một quân có thể vừa mang modifier vừa bị viền.
+- Quân boss và quân hộ tống không bao giờ mang modifier, vì wave boss không rút thẻ nguyền rủa.
 
 ## 4. Cách làm: gắn modifier lên từng quân lúc spawn
 
 - Mỗi modifier là một Resource `.tres` trong `data/waves/` (id, tên qua `tr()`, icon thẻ, hệ số tốc độ, hệ số sát thương nhận từ trụ, hệ số sát thương nhận từ Hero). Tỉ lệ rút 10% và wave bắt đầu (21) nằm trong `GameConfig`.
-- Lúc wave bắt đầu: rút theo RNG của wave (cùng run seed thì cùng kết quả). Trúng thì chọn một thẻ trong danh sách.
-- Lúc spawn quân của wave đó: gắn modifier lên quân. Linh hoạt nhân vào hệ số tốc độ theo wave; Bền bỉ nhân vào sát thương nhận trong `take_damage`, chọn hệ số theo việc đòn có đến từ Commander hay không.
+- Lúc wave bắt đầu: rút theo RNG của wave (cùng run seed thì cùng kết quả). Trúng thì chọn một thẻ trong danh sách, hai thẻ có cơ hội bằng nhau.
+- Lúc spawn quân của wave đó: gắn modifier lên quân, cùng chỗ gắn nhãn wave của quân (plan core mục 3.1a). Linh hoạt nhân vào hệ số tốc độ theo wave; Bền bỉ nhân vào sát thương nhận trong `take_damage`, chọn hệ số theo việc đòn có đến từ Commander hay không.
 - Phần nhận biết nguồn đòn (Commander hay trụ) dùng chung với vàng last-hit trong plan core.
 - Gửi thông tin thẻ nguyền rủa kèm dữ liệu xem trước wave để bộ bài wave rút thẻ.
-- Không dùng bảng hệ số chung cho cả run; hệ số thời tiết làm riêng trong phần thời tiết.
+- Không dùng bảng hệ số chung cho cả run. Chỉ số thời tiết nằm ở `weather/design_weather.md`; tốc độ của quân nhân cả hệ số thẻ nguyền rủa lẫn hệ số thời tiết.
 
 ## 5. Hiển thị
 
 - **Thẻ nguyền rủa:** cùng kích thước khung thẻ với các thẻ loại quái nhưng khung tím, có chip "Thẻ nguyền rủa", icon và một dòng tác dụng (mockup: "Tốc độ +25%" và "Trụ −20% · Hero −10%"); trong xấp bài ghi thêm wave của thẻ. Rút ra sau cùng, sau các thẻ loại quái, cùng luồng lật, trượt, bay vào xấp bài; không chặn thao tác trong trận. Mockup: tab "Bộ bài wave" trong `docs/update1/hud-rework/mockup_preview/hud_before_after_mockup.html` (có nút rút wave có Linh hoạt / Bền bỉ).
 - **Xấp bài trên HUD:** rê chuột vào xem lại các thẻ loại quái và thẻ nguyền rủa của các wave đang có quân trên map.
-- **Quân mang modifier:** dấu hiệu trên thân quân theo màu thẻ nguyền rủa, đủ rõ ở cả góc nhìn từ trên xuống.
+- **Quân mang modifier:** hào quang dưới chân hoặc icon trên đầu theo màu thẻ nguyền rủa, đủ rõ ở cả góc nhìn từ trên xuống và vẫn phân biệt được khi quân đó đang bị viền tồn đọng. Màn hình có thể có tới 70 quân, nên hiệu ứng phải giữ được từ 50 fps trở lên.
 - Không dùng toast cho thẻ nguyền rủa.
 
 ## 6. Để người làm tự quyết
 
-- Màu, viền, icon của thẻ nguyền rủa và dấu hiệu trên quân (màu ghi vào `art/palette.md`, đặt trong `art/materials/`). Mockup dùng icon khiên của game cho Bền bỉ và hai mũi tên nhanh vẽ tạm cho Linh hoạt.
-- Cách chọn thẻ khi trúng (đều nhau hay có trọng số).
-- Quân boss hoặc quân đặc biệt có miễn modifier hay không, theo luật miễn hiện có của boss.
+- Màu, viền, icon của thẻ nguyền rủa; chọn hào quang hay icon cho dấu hiệu trên quân (màu ghi vào `art/palette.md`, đặt trong `art/materials/`). Mockup dùng icon khiên của game cho Bền bỉ và hai mũi tên nhanh vẽ tạm cho Linh hoạt.
 
 ## 7. Xong khi
 

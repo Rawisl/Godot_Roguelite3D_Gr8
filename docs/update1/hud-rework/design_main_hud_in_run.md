@@ -15,7 +15,7 @@ Tài liệu thiết kế cho đợt làm lại toàn bộ HUD, chưa đưa vào 
 - Sửa thành (nút tròn sửa khẩn cấp hoặc nút trong panel Fortress) làm được trong trận khi đủ ba điều kiện: còn lượt sửa, có Mithril, Hero ở gần thành (vùng cũng là nơi đổi Tiền tuyến / Chỉ huy; chế độ Chỉ huy luôn tính là gần thành).
 - Thu gọn thông báo: gộp thành một cột toast cam/vàng (tối đa 3); lên cấp, wave boss, thấp máu báo bằng hiệu ứng trên HUD.
 - Bỏ panel trạng thái hồi máu ở trạm; trạm hồi phục và cổng Hazard Trial có billboard tương tác tại chỗ.
-- Theo luồng trận liền mạch (không còn PREP và tổng kết wave): chọn thưởng là 3 thẻ bài ở giữa đáy màn hình, không che màn; thanh máu boss nằm ngay trên các thẻ; thẻ vũ khí boss rơi bay vào nút đổi vũ khí.
+- Theo luồng trận liền mạch (PREP không còn bắt buộc, bỏ tổng kết wave): chọn thưởng là 3 thẻ bài ở giữa đáy màn hình, không che màn, không có nút Bỏ qua; thanh máu boss nằm ngay trên các thẻ; thẻ vũ khí boss rơi bay vào nút đổi vũ khí.
 - Gợi ý tutorial viết dạng mục tiêu: tiêu đề in đậm, các bước mô tả bên dưới.
 - Màn thắng, màn thua và màn hết endless là panel trực quan bo tròn, có hạng xếp loại. Màn giới thiệu boss tách sang tài liệu riêng `design_boss_intro.md`.
 - Vị trí và kích thước mọi khối trên màn 1920×1080.
@@ -64,6 +64,7 @@ Mockup: `mockup_preview/hud_before_after_mockup.html` (ảnh game hiện tại �
 
 ## Số wave, xấp bài wave và các nút cạnh
 - Khối số wave hiện "Wave N / 30" (chữ "Wave" thay "Đợt" ở mọi chỗ hiển thị trong game; các khóa trong `data/locale/strings.csv` chứa chữ "đợt" như `run_end.result.defeat`, `run_end.result.survived`, `run_end.badge.victory`, `lbd.col.waves`, `menu.record`, `dialog.*` đổi theo).
+- **Báo wave sắp ra** (chốt 03/12): 5 s cuối trước khi wave sau spawn, cả khối số wave nháy nhẹ mỗi giây một lần (quầng sáng vàng và sáng lên một chút rồi tắt), 5 nhịp, không hiện số giây. Wave mới bắt đầu spawn thì số wave tăng và cả nhãn "Wave N / 30" phóng to rồi thu nhỏ về cỡ cũ một lần (khoảng 0,6 s, to nhất khoảng 1,45 lần); hiệu ứng phóng to này có ở mọi lần sang wave mới, kể cả khi gọi wave sớm. Nhịp nháy áp cho đồng hồ wave thường, đếm ngược trước wave 1 và đếm ngược 30 s sau boss; gọi wave sớm thì không có nhịp báo. Màu quầng sáng đặt trong theme và ghi vào `art/palette.md`. Mockup: tab "Giao tranh", nút "5 s trước wave mới".
 - Cạnh chữ luôn có icon đầu lâu: đầu lâu trắng không sừng ở wave thường; đầu lâu đỏ có hai sừng từ wave ngay trước wave boss tới hết wave boss.
 - Xấp bài wave nằm bên trái khối số wave, mỗi thẻ là một loại quái kèm số lượng; số trên xấp là số thẻ đang giữ. Rê chuột vào để xem các thẻ (chi tiết ở `docs/update1/wave-card-deck/design_wave_card_deck.md`). Khung xem trước wave cũ bỏ vì bộ bài thay thế (chốt 02/12).
 - Nút **wave kế tiếp** (hai kiếm chéo) cỡ 84×84, đứng riêng bên phải khối số wave; luật hiện nút giữ như ở `core-update-rehearsal` mục 3.1.
@@ -109,7 +110,7 @@ Màn che lớn:
 | Màn thua / hết endless | 480, 70 | 960×940 |
 | Panel vũ khí | 564, 261 | 816×486 (không đổi so với game hiện tại) |
 
-Thẻ giới thiệu boss cũ (440×145 ở 740, 320) không còn: thiết kế mới là dải chéo ở `design_boss_intro.md`, không dừng game.
+Thẻ giới thiệu boss cũ (440×145 ở 740, 320) không còn: thiết kế mới là dải chéo ở `design_boss_intro.md`; trận dừng 2,65 s trong lúc dải chạy (chốt 03/12).
 
 ## Gợi ý tutorial (chốt 02/12)
 - Viết dạng mục tiêu: dòng tiêu đề là mục tiêu, in đậm; bên dưới là các bước hướng dẫn. Cả hai cỡ chữ đủ dễ đọc (mockup: tiêu đề 32, bước 25 trên màn 1920×1080).
@@ -127,7 +128,7 @@ Thẻ giới thiệu boss cũ (440×145 ở 740, 320) không còn: thiết kế 
   3. Cấp: chỉ hiện số.
   4. Một hàng ngang riêng gồm ba chỉ số: ATK (icon kiếm, đỏ), Máu tối đa (icon dấu cộng, xanh lá), Tầm (icon cung và mũi tên, vàng). Mỗi chỉ số là icon cộng số.
   5. Nút Nâng cấp kèm giá vàng. Rê chuột vào nút thì mọi số sẽ đổi sau khi nâng (Cấp, ATK, Máu tối đa, Tầm) hiện số mới màu xanh chanh thay cho số cũ; số không đổi giữ nguyên. Bấm thì nâng.
-  6. Nút **Bán** kèm số vàng nhận lại (90% tổng vàng đã bỏ vào trụ).
+  6. Nút **Bán** kèm số vàng nhận lại (90% tổng vàng đã bỏ vào trụ, tới 95% với mục meta shop Hoàn vốn). Bấm Bán hoặc Thu hồi thì hiện hộp xác nhận, game không dừng trong lúc hộp mở (chốt 03/12); vòng chọn ở Frontline dùng cùng hộp xác nhận.
   7. Nút **Thu hồi** kèm số vàng nhận lại (100%), chỉ hiện trong 30 s đầu sau khi đặt và khi trụ chưa được dùng; vạch mảnh dưới nút chạy hết 30 s thì nút biến mất. Hai nút Bán và Thu hồi nằm cạnh nhau ngay dưới nút Nâng cấp. Chế độ Frontline dùng vòng chọn tại slot thay cho các nút này.
   8. Ưu tiên mục tiêu nằm sát đáy panel: một nút chỉ có chữ mã tiếng Anh (`FIRST`, `NEAREST`). Bấm nhanh thì đổi vòng sang lựa chọn kế; nhấn giữ chuột (khoảng 0,25 s) thì hiện danh sách thả xuống phía trên nút, chọn bằng cách thả chuột lên mục muốn chọn.
 - **Trạm hồi phục** dùng cùng bố cục nhưng ô ATK thay bằng hồi máu mỗi giây, icon ba dấu cộng (một to hai nhỏ), màu xanh nhạt; không có ưu tiên mục tiêu.
@@ -261,6 +262,8 @@ Lưu ý: hai thông báo trạm hồi đang được phát từ `ui/hud/parts/he
 
 ## Còn mở
 - Chưa đưa vào Godot.
+- Cách báo PREP có điều kiện trên HUD (plan core mục 3.1a): lúc PREP bắt đầu và thưởng PREP (Hero hồi 10%, trụ hồi 35%, uy tín hoàn thành wave). HUD vẫn không có đồng hồ đếm ngược tới wave kế.
+- Icon thời tiết chưa có vị trí trong bố cục. Từ 03/12 mỗi kiểu thời tiết có chỉ số gameplay (`weather/design_weather.md`), nên người chơi cần thấy kiểu đang có và chỉ số của nó.
 - Ảnh trong `mockup_preview/hud_assets/` (icon huy chương, kiếm đâm đầu lâu, mũi tên lên, cờ đầu hàng, Wall defend, mũ hiệp sĩ, ảnh quái, texture thẻ bài) là ảnh tạm do AI sinh, chỉ dùng cho mockup, không dùng cho game.
 - Ngưỡng hạng xếp loại ở màn thắng và màn hết endless, nội dung bộ mẹo chiến thuật: do người làm cân bằng và viết chữ chốt.
 
