@@ -1,0 +1,110 @@
+extends Node
+## Weather over the arena: which wave gets which weather, that a run replays the same skies, that
+## a change blends instead of jumping, and that the Hazard Trial room hides it and gives it back.
+
+const WEATHER := preload("res://art/weather/weather.tscn")
+
+var passes := 0
+var fails := 0
+var world: WorldEnvironment
+var sun: DirectionalLight3D
+var weather: WeatherController
+
+
+func _ready() -> void:
+	world = WorldEnvironment.new()
+	world.environment = Environment.new()
+	world.environment.fog_enabled = true
+	world.environment.fog_density = 0.3
+	world.environment.ambient_light_energy = 0.5
+	add_child(world)
+	sun = DirectionalLight3D.new()
+	sun.light_color = Color(1, 0.9, 0.8)
+	sun.light_energy = 1.0
+	add_child(sun)
+	weather = WEATHER.instantiate() as WeatherController
+	weather.world = world
+	weather.sun = sun
+	weather.transition_time = 0.2
+	weather.hazard_fade_time = 0.1
+	add_child(weather)
+	await get_tree().process_frame
+	_test_schedule()
+	_test_profiles()
+	await _test_blend()
+	await _test_hazard()
+	_test_fog_sheets()
+	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
+	get_tree().quit(0 if fails == 0 else 1)
+
+
+func _test_schedule() -> void:
+	_check(weather.weather_for_wave(1, 42) == WeatherController.CLEAR
+			and weather.weather_for_wave(5, 42) == WeatherController.CLEAR, "no weather before wave 6")
+	_check(weather.weather_for_wave(6, 42) != WeatherController.CLEAR, "wave 6 gets a weather")
+	var same := true
+	var holds := true
+	var changes := true
+	for stretch in 8:
+		var wave := 6 + stretch * 5
+		same = same and weather.weather_for_wave(wave, 42) == weather.weather_for_wave(wave, 42)
+		for offset in 5:
+			holds = holds and weather.weather_for_wave(wave + offset, 42) == weather.weather_for_wave(wave, 42)
+		if stretch > 0:
+			changes = changes and weather.weather_for_wave(wave, 42) != weather.weather_for_wave(wave - 5, 42)
+	_check(same, "the same seed gives the same weather")
+	_check(holds, "a weather lasts the five waves up to the next boss wave")
+	_check(changes, "the weather never rolls the same kind twice in a row")
+
+
+func _test_profiles() -> void:
+	var ids := {}
+	for profile in weather.profiles:
+		ids[profile.id] = true
+		_check(profile.name_key != &"",
+				"%s has a name key" % profile.id)
+	_check(ids.has(&"rain") and ids.has(&"fog") and ids.has(&"sandstorm") and ids.has(&"blood_moon"),
+			"the four planned weathers are in the scene")
+
+
+func _test_blend() -> void:
+	var clear_energy := sun.light_energy
+	weather.set_weather(&"blood_moon")
+	await get_tree().process_frame
+	var target := weather.get_profile(&"blood_moon").sun_energy
+	_check(not is_equal_approx(sun.light_energy, target) or is_equal_approx(clear_energy, target),
+			"a change does not jump straight to the new light")
+	await get_tree().create_timer(0.35).timeout
+	_check(is_equal_approx(sun.light_energy, target), "after the blend the sun has the blood moon's light")
+	_check(world.environment.fog_depth_begin < 60.0, "the weather brings its own fog")
+
+
+func _test_hazard() -> void:
+	weather.set_weather(&"rain", true)
+	var overlay := weather.get_node("Layer/Overlay") as ColorRect
+	_check(overlay.visible, "rain shows the screen overlay")
+	EventBus.hazard_trial_entered.emit(6, [])
+	await get_tree().create_timer(0.2).timeout
+	_check(not overlay.visible, "the overlay is hidden in the Hazard Trial room")
+	_check(weather.current == &"rain", "the main map keeps its weather while the room is in use")
+	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
+	await get_tree().create_timer(0.45).timeout
+	_check(overlay.visible, "leaving the room brings the rain back")
+	_check(is_equal_approx(sun.light_energy, 0.45), "leaving the room brings the rain's light back")
+
+
+func _test_fog_sheets() -> void:
+	var slices := weather.fog_slices
+	slices.set_budget(500)
+	_check(slices.get_sheet_count() == 4, "the lowest particle limit draws 4 fog sheets")
+	slices.set_budget(3000)
+	_check(slices.get_sheet_count() == 8, "the highest particle limit draws every fog sheet")
+
+
+func _check(ok: bool, label: String) -> void:
+	if ok:
+		passes += 1
+		print("[PASS] %s" % label)
+	else:
+		fails += 1
+		printerr("[FAIL] %s" % label)

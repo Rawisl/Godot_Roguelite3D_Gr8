@@ -724,3 +724,8 @@ controls.show_ranges,Hiện tầm hoạt động (giữ)
 controls.pause,Tạm dừng
 controls.toggle_hud,Ẩn / hiện HUD
 controls.rebind_wip,Đổi phím: đang làm
+weather.clear,Trời quang
+weather.rain,Mưa
+weather.fog,Sương mù
+weather.sandstorm,Bão cát
+weather.blood_moon,Trăng máu
