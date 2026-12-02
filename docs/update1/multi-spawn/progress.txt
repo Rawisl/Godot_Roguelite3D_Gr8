@@ -1,1 +1,1 @@
-Đang chờ chốt vị trí 3 vùng spawn với người làm logic, chưa dựng lại map
+Vị trí 3 vùng spawn giữ theo bảng trong design_multi_spawn.md, wave 1-3 chỉ dùng lối chính (chốt 03/12); chưa dựng lại map

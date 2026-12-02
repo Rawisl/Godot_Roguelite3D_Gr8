@@ -200,6 +200,10 @@
   .deck .c { position: absolute; width: calc(var(--u)*78); height: calc(var(--u)*104); border-radius: calc(var(--u)*8); background: #4a3a6a; border: calc(var(--u)*3) solid var(--frame); }
   .deck .n { position: absolute; inset: 0; display: grid; place-items: center; z-index: 2; color: #fff; font-size: calc(var(--u)*34); font-weight: 800; text-shadow: 0 1px 3px #000; }
   .deck.bump { animation: bump .5s; } @keyframes bump { 40% { transform: scale(1.18); filter: brightness(1.5); } }
+  /* last 5 s before the next wave: the wave block pulses softly once per second, no seconds shown */
+  /* new wave starts: the "Wave N / 30" label scales up then back down */
+  .wnum { display: inline-block; transform-origin: center; } .wpop { animation: wpop .6s ease-out; } @keyframes wpop { 0% { transform: scale(1); } 35% { transform: scale(1.45); } 100% { transform: scale(1); } }
+  .wtick { animation: wtick 1s ease-out 5; } @keyframes wtick { 0% { box-shadow: 0 0 0 0 #ffd36e00; filter: brightness(1); } 18% { box-shadow: 0 0 calc(var(--u)*18) calc(var(--u)*2) #ffd36e99; filter: brightness(1.35); } 100% { box-shadow: 0 0 0 0 #ffd36e00; filter: brightness(1); } }
   .deckview { position: absolute; left: calc(var(--u)*-70); top: calc(var(--u)*124); display: none; gap: calc(var(--u)*8); background: var(--hud-bg); border: calc(var(--u)*3) solid var(--frame); border-radius: calc(var(--u)*10); padding: calc(var(--u)*10); z-index: 25; }
   .deckhost:hover .deckview { display: flex; }
   .mini { width: calc(var(--u)*110); border-radius: calc(var(--u)*8); background: var(--card); color: #2a2230; text-align: center; padding: calc(var(--u)*6); font-size: calc(var(--u)*19); font-weight: 700; }
@@ -230,11 +234,12 @@
     <tr><td>Kinh nghiệm</td><td>Thanh "Tân binh 0%"</td><td class="chg">Vòng XP quanh avatar; lên cấp sáng neon + "LV UP"</td></tr>
     <tr><td>Vàng · Mithril · tua · sửa khẩn cấp</td><td>Panel chữ ở góc trên phải; khối "Sửa khẩn cấp" đè dưới skill</td><td class="chg">Icon + số hàng ngang; tua và sửa khẩn cấp thành nút tròn; sửa thành chỉ dùng được khi còn lượt, có Mithril và đứng gần thành</td></tr>
     <tr><td>Số wave</td><td>Chữ nhiều dòng (trạng thái, địch, đồng hồ)</td><td class="chg">Khối số wave; đầu lâu hai sừng khi sắp/đang wave boss; xấp bài wave bên cạnh</td></tr>
-    <tr><td>Bắt đầu wave</td><td>Nút chữ lớn đáy màn (PREP)</td><td class="del">Bỏ PREP; nút icon hai kiếm chéo gọi wave sớm (hiện sau 30 s)</td></tr>
+    <tr><td>Bắt đầu wave</td><td>Nút chữ lớn đáy màn (PREP)</td><td class="del">Bỏ nút Bắt đầu wave; PREP chỉ còn khi dọn sạch map trước wave sau (có thưởng); nút icon hai kiếm chéo gọi wave sớm (hiện sau 30 s)</td></tr>
     <tr><td>Skill / đổi vũ khí</td><td>Ba ô vuông nhỏ; đổi vũ khí chỉ ở panel Chỉ huy</td><td class="chg">Bốn ô hình thoi, ảnh cắt theo thoi, viền vàng skill thường / đỏ skill hợp nhất; bấm F = chạy vòng vũ khí kế tiếp, giữ F = vòng chọn chia theo số vũ khí; viền ô là độ bền</td></tr>
     <tr><td>Panel bên phải</td><td>Mỗi loại một khung riêng</td><td class="chg">Một dock chung cho Fortress · Xây · Tháp / Trạm hồi phục · Nhân vật, không có hàng tab </td></tr>
-    <tr><td>Xây / nâng cấp / bán tại slot</td><td>Panel Xây ở PREP</td><td class="new">Click slot hoặc giữ phím gần slot để mở vòng 4 ô (Xây, Nâng cấp, Bán, Thu hồi), làm được trong trận</td></tr>
-    <tr><td>Thông báo / tổng kết / chọn thưởng</td><td>Toast rải rác; bảng tổng kết; hộp thoại chọn thưởng pause</td><td class="chg">Cột toast tối đa 3; bỏ tổng kết; 3 lá bài nhô ở đáy, không pause</td></tr>
+    <tr><td>Xây / nâng cấp / bán tại slot</td><td>Panel Xây ở PREP</td><td class="new">Chế độ Chỉ huy: click tháp hoặc slot để mở panel ở dock; Tiền tuyến: giữ phím gần slot để mở vòng 4 ô (Xây, Nâng cấp, Bán, Thu hồi); làm được trong trận; Bán và Thu hồi có hộp xác nhận không dừng game</td></tr>
+    <tr><td>Thông báo / tổng kết / chọn thưởng</td><td>Toast rải rác; bảng tổng kết; hộp thoại chọn thưởng pause</td><td class="chg">Cột toast tối đa 3; bỏ tổng kết; 3 lá bài nhô ở đáy, không pause, không có nút Bỏ qua</td></tr>
+    <tr><td>Giới thiệu boss</td><td>Thẻ nhỏ giữa trên màn hình trong state trước wave boss</td><td class="chg">Dải tên boss 3 s khi boss xuất hiện; cả trận dừng 2,65 s (Hero, trụ, quân, boss) rồi chạy lại cùng lúc</td></tr>
     <tr><td>Thẻ vũ khí boss</td><td>Toast "Nhận vũ khí…"</td><td class="new">Thẻ lật, tan thành đốm neon bay vào nút đổi vũ khí; không pause, bỏ qua được</td></tr>
     <tr><td>Màn thắng / thua / endless</td><td>Bảng dài nhiều dòng; nút chơi tiếp</td><td class="chg">Panel trực quan bo tròn; thắng tự đóng sau 5 s hoặc bấm |>>; thua tông đỏ; hết endless tông xanh, không lý do thua</td></tr>
   </table>
@@ -323,6 +328,18 @@ function deck(){
   return box(652,86,110,114,`<div class="deck"><div class="c" style="left:${px(22)};top:${px(4)};transform:rotate(8deg)"></div><div class="c" style="left:${px(12)};top:${px(8)};transform:rotate(-2deg)"></div><div class="c" style="left:${px(2)};top:${px(10)};transform:rotate(-8deg);background:#5a4880"></div><div class="n">${cards.length}</div></div>
    <div class="deckview">${cards.map(miniCard).join('')}</div>`,'deckhost');
 }
+// last 5 s before the next wave: five soft pulses one second apart, then the wave number goes up
+function waveWarn(r){
+  const n=$(r,'.wnum'); if(!n) return; const blk=n.parentElement;
+  blk.classList.remove('wtick'); void blk.offsetWidth; blk.classList.add('wtick');
+  T(()=>{ blk.classList.remove('wtick'); waveNext(r); },5000);
+}
+// a new wave starts: "Wave N / 30" scales up and back down once
+function wavePop(r){ const n=$(r,'.wnum'); if(!n) return; n.classList.remove('wpop'); void n.offsetWidth; n.classList.add('wpop'); }
+function waveNext(r){
+  const n=$(r,'.wnum'); if(!n) return; const m=n.textContent.match(/Wave (\d+) \/ (\d+)/);
+  if(m) n.textContent=`Wave ${Math.min(+m[1]+1,+m[2])} / ${m[2]}`; wavePop(r);
+}
 function waveBlock(txt,skull){
   return box(776,80,388,114,`<div class="t" style="text-align:center;background:var(--hud-bg);border-radius:${px(12)};padding:${px(14)};display:flex;gap:${px(16)};justify-content:center;align-items:center;height:100%"><span style="width:${px(64)};height:${px(64)};display:inline-block">${skull?IC.skullB:IC.skullP}</span><span class="wnum">${txt}</span></div>`) + deck();
 }
@@ -358,7 +375,7 @@ function wireHud(root){
   $$(root,'.sk').forEach(c=>c.onclick=()=>startCd(root,c,6));
   const wb=$(root,'.wbtn'); if(wb) wb.onmousedown=e=>{e.preventDefault();wDown(root);};
   const db=$(root,'.doorbtn'); if(db) db.onclick=()=>leaveGate(root);
-  const nb=$(root,'.nextbtn'); if(nb) nb.onclick=()=>toast(root,'y','Wave kế tiếp đã được gọi','');
+  const nb=$(root,'.nextbtn'); if(nb) nb.onclick=()=>{ toast(root,'y','Wave kế tiếp đã được gọi',''); waveNext(root); };
   root.addEventListener('mousemove',e=>{const r=root.getBoundingClientRect(),c=$(root,'.cur');if(c){c.style.left=((e.clientX-r.left)/r.width*100)+'%';c.style.top=((e.clientY-r.top)/r.height*100)+'%';}});
   const eb=$(root,'#emg'); if(eb) $(eb,'.emc').onclick=()=>frUse(root);
   frRefresh(root);
@@ -578,11 +595,11 @@ const S = [
  {id:'prep',name:'Đầu trận',before:'01_prep_wave1',bg:'bg_prep',
   build:()=>hud({wave:'Wave 1 / 30'})+tutorial()+nextBtn()+toastCol([]),
   controls:[['Dùng 3 skill',r=>$$(r,'.sk').forEach((c,i)=>T(()=>startCd(r,c,5),i*400))]],
-  note:'Hiện tại: PREP có nút "Bắt đầu wave" chữ lớn, hộp Hazard Trial dưới trái. Sau plan: không còn PREP, vào trận có đếm ngược 30 s để đặt trụ đầu (nút hai kiếm chéo vào wave sớm). Gợi ý tutorial dạng mục tiêu: tiêu đề in đậm, mô tả có icon hai hình vuông chồng nhau (một thẳng, một xoay 45°). Ô skill: ảnh cắt theo hình thoi, viền vàng là skill thường, viền đỏ là skill hợp nhất (ô 3, Bão Kiếm). Vàng, Mithril, sửa khẩn cấp dịch sang trái để cách avatar. Nút sửa khẩn cấp (phím R) chỉ mở khi đủ 3 điều kiện: còn lượt sửa, có Mithril, đứng ở gần thành (cùng vùng đổi Tiền tuyến / Chỉ huy; ở chế độ Chỉ huy luôn tính là gần thành); rê chuột lên nút thì chỉ hiện dòng của điều kiện còn thiếu, thử bằng hai nút "Vị trí" và "Mithril" trên thanh nút.'},
+  note:'Hiện tại: PREP có nút "Bắt đầu wave" chữ lớn, hộp Hazard Trial dưới trái. Sau plan: không còn PREP bắt buộc, vào trận có đếm ngược 30 s để đặt trụ đầu (nút hai kiếm chéo vào wave sớm); sau đó PREP chỉ có khi dọn sạch map trước khi wave sau ra. Gợi ý tutorial dạng mục tiêu: tiêu đề in đậm, mô tả có icon hai hình vuông chồng nhau (một thẳng, một xoay 45°). Ô skill: ảnh cắt theo hình thoi, viền vàng là skill thường, viền đỏ là skill hợp nhất (ô 3, Bão Kiếm). Vàng, Mithril, sửa khẩn cấp dịch sang trái để cách avatar. Nút sửa khẩn cấp (phím R) chỉ mở khi đủ 3 điều kiện: còn lượt sửa, có Mithril, đứng ở gần thành (cùng vùng đổi Tiền tuyến / Chỉ huy; ở chế độ Chỉ huy luôn tính là gần thành); rê chuột lên nút thì chỉ hiện dòng của điều kiện còn thiếu, thử bằng hai nút "Vị trí" và "Mithril" trên thanh nút.'},
  {id:'combat',name:'Giao tranh',before:'08_combat_commander',bg:'bg_prep',
   build:()=>hud({wave:'Wave 3 / 30',xp:.5})+nextBtn()+toastCol([['y','Nhận vũ khí Nộ Kiếm.','']]),
-  controls:[['Chỉ huy bị đánh −25%',r=>hit(r,'c',-25)],['Thành bị đánh −20%',r=>hit(r,'f',-20)],['Hồi đầy',r=>{hit(r,'c',100);hit(r,'f',100);}],['Dùng 3 skill',r=>$$(r,'.sk').forEach((c,i)=>T(()=>startCd(r,c,5+i*2),i*300))],['Nhận XP',r=>{const x=$(r,'.xpring');x.style.setProperty('--p',Math.min(.95,(parseFloat(getComputedStyle(x).getPropertyValue('--p'))||.5)+.15));}]],
-  note:'Rê chuột lên thanh máu để thấy số; bấm "bị đánh" để xem lớp trắng đứng 0,35 s rồi trượt; dưới 25% viền sáng đỏ phập phồng. Thanh máu chỉ lấp dưới vòng avatar khoảng 10 px và giữ góc vuông bên trái. Vòng XP đầy theo chiều kim đồng hồ từ mốc 12 giờ. Nút hai kiếm chéo bên phải số wave gọi wave sớm. Sửa thành: bấm "Thành bị đánh", rồi bấm nút tròn sửa khẩn cấp hoặc phím R; tốn 1 lượt (một chấm rỗng, hồi chiêu chạy trên nút) và 1 Mithril (số đỏ "-1 Mithril" nổi lên), hồi 20% máu thành. Thiếu một trong 3 điều kiện (lượt, Mithril, gần thành) thì nút mờ, bấm vào thì rung và hiện dòng báo điều kiện thiếu ("Không đủ lượt sửa", "Không đủ mithril (số đang có)", "Hãy di chuyển đến gần thành trì để sửa chữa"); đủ điều kiện nào thì không viết dòng của điều kiện đó.'},
+  controls:[['5 s trước wave mới',waveWarn],['Chỉ huy bị đánh −25%',r=>hit(r,'c',-25)],['Thành bị đánh −20%',r=>hit(r,'f',-20)],['Hồi đầy',r=>{hit(r,'c',100);hit(r,'f',100);}],['Dùng 3 skill',r=>$$(r,'.sk').forEach((c,i)=>T(()=>startCd(r,c,5+i*2),i*300))],['Nhận XP',r=>{const x=$(r,'.xpring');x.style.setProperty('--p',Math.min(.95,(parseFloat(getComputedStyle(x).getPropertyValue('--p'))||.5)+.15));}]],
+  note:'Rê chuột lên thanh máu để thấy số; bấm "bị đánh" để xem lớp trắng đứng 0,35 s rồi trượt; dưới 25% viền sáng đỏ phập phồng. Thanh máu chỉ lấp dưới vòng avatar khoảng 10 px và giữ góc vuông bên trái. Vòng XP đầy theo chiều kim đồng hồ từ mốc 12 giờ. Nút hai kiếm chéo bên phải số wave gọi wave sớm. Nút "5 s trước wave mới": khối số wave nháy nhẹ mỗi giây một lần trong 5 giây cuối trước khi wave sau ra, không hiện số giây; hết 5 giây thì số wave tăng. Sửa thành: bấm "Thành bị đánh", rồi bấm nút tròn sửa khẩn cấp hoặc phím R; tốn 1 lượt (một chấm rỗng, hồi chiêu chạy trên nút) và 1 Mithril (số đỏ "-1 Mithril" nổi lên), hồi 20% máu thành. Thiếu một trong 3 điều kiện (lượt, Mithril, gần thành) thì nút mờ, bấm vào thì rung và hiện dòng báo điều kiện thiếu ("Không đủ lượt sửa", "Không đủ mithril (số đang có)", "Hãy di chuyển đến gần thành trì để sửa chữa"); đủ điều kiện nào thì không viết dòng của điều kiện đó.'},
  {id:'deck',name:'Bộ bài wave',before:'07_combat_frontline',bg:'bg_prep',
   build:()=>hud({wave:'Wave 21 / 30'})+nextBtn()+toastCol([])+'<div id="deckstage"></div>',
   init:r=>{ r._wave=21; },
@@ -596,7 +613,7 @@ const S = [
   build:()=>hud({wave:'Wave 5 / 30',skull:true,pending:2})+rewardCards()+toastCol([]),
   init:r=>initCards(r),
   controls:[['Phát lại',resetCards],['Chọn kỹ năng chủ động → ô skill 2',r=>pickCard(r,0)],['Chọn kỹ năng bị động → avatar',r=>pickCard(r,1)]],
-  note:'3 lá úp lật lần lượt, nhô nửa lá ở giữa đáy; rê chuột thì lá nâng lên hết cỡ. Click lá chủ động: lá bay đúng vào ô skill tương ứng (lá ghi "ô 2"), hai lá còn lại rút xuống. Click lá bị động: lá bay thẳng vào avatar. Có hai lượt chọn chờ: chọn xong lá đầu thì bộ 3 lá tiếp theo nhô lên cho lượt còn lại, hết lượt thì các lá rút xuống. Thẻ luôn nằm trước thanh máu boss. Không pause. Tên và icon skill là của game.'},
+  note:'3 lá úp lật lần lượt, nhô nửa lá ở giữa đáy; rê chuột thì lá nâng lên hết cỡ. Click lá chủ động: lá bay đúng vào ô skill tương ứng (lá ghi "ô 2"), hai lá còn lại rút xuống. Click lá bị động: lá bay thẳng vào avatar. Có hai lượt chọn chờ: chọn xong lá đầu thì bộ 3 lá tiếp theo nhô lên cho lượt còn lại, hết lượt thì các lá rút xuống. Thẻ luôn nằm trước thanh máu boss. Không pause. Không có nút Bỏ qua: lượt chờ giữ tới khi chọn. Tên và icon skill là của game.'},
  {id:'boss',name:'Wave boss',before:'15_boss_combat_later',bg:'bg_boss',
   build:()=>hud({wave:'Wave 5 / 30',skull:true,xp:.7,pending:2})+rewardCards()+bossBar()+toastCol([['w','Thành đang bị tấn công',''],['w','Boss sắp cuồng nộ','Còn 20 giây']]),
   init:r=>{initCards(r);hit(r,'c',-60);},
@@ -606,7 +623,7 @@ const S = [
   build:()=>hud({wave:'Wave 5 / 30',skull:true})+warnBoxHTML(),
   init:r=>playIntro(r),
   controls:[['Bulwark',r=>{bossIdx=0;playIntro(r);}],['Skeletal Centipede (tên dài)',r=>{bossIdx=1;playIntro(r);}]],
-  note:'Chạy ngay khi boss vừa xuất hiện, tổng 3 s, không dừng game và không bỏ qua được. Nền panel trắng, viền đen gập khúc; các tia gai chỉ màu đen, bắn từ tận mép xa của panel (kể cả mép trái) dồn về boss, được làm mờ nhẹ và phủ sẵn lớp vàng hổ phách (đậm dần về phía phải, đối nghịch với màu tím của boss nên boss nổi rõ) ngay từ khi dải mở ra, không có hiệu ứng quét. Không còn chữ WARNING và không còn icon chấm than: chỉ có tên boss, dùng font riêng (Bangers, nếu máy không có mạng thì dùng Impact), chữ đỏ viền đen; tên hai từ xuống dòng, mỗi từ một dòng. Từng chữ chỉ hiện dần (không phóng to hay thu nhỏ), luôn xuất hiện trong đúng 1 s dù tên dài hay ngắn. Ảnh boss lùi khỏi lề phải, đỉnh đầu chạm viền trên, sừng nhô ra, phần dưới bị cắt theo đúng đường viền gập khúc phía dưới của dải nên không thò ra ngoài. Ảnh boss là bản vẽ AI chỉ dùng cho mockup, không dùng cho game.'},
+  note:'Chạy ngay khi boss vừa xuất hiện, tổng 3 s, không bỏ qua được. Cả trận dừng (Hero, trụ, quân, boss, chặn input gameplay) từ lúc dải hiện tới lúc dải bắt đầu thu lại ở 2,65 s, rồi mọi bên chạy lại cùng lúc; chữ "Trận tạm dừng" góc dưới chỉ để minh họa khoảng dừng, không có trong game. Nền panel trắng, viền đen gập khúc; các tia gai chỉ màu đen, bắn từ tận mép xa của panel (kể cả mép trái) dồn về boss, được làm mờ nhẹ và phủ sẵn lớp vàng hổ phách (đậm dần về phía phải, đối nghịch với màu tím của boss nên boss nổi rõ) ngay từ khi dải mở ra, không có hiệu ứng quét. Không còn chữ WARNING và không còn icon chấm than: chỉ có tên boss, dùng font riêng (Bangers, nếu máy không có mạng thì dùng Impact), chữ đỏ viền đen; tên hai từ xuống dòng, mỗi từ một dòng. Từng chữ chỉ hiện dần (không phóng to hay thu nhỏ), luôn xuất hiện trong đúng 1 s dù tên dài hay ngắn. Ảnh boss lùi khỏi lề phải, đỉnh đầu chạm viền trên, sừng nhô ra, phần dưới bị cắt theo đúng đường viền gập khúc phía dưới của dải nên không thò ra ngoài. Ảnh boss là bản vẽ AI chỉ dùng cho mockup, không dùng cho game.'},
  {id:'dock',name:'Panel bên phải',before:'06_fortress_panel',bg:'bg_prep',
   build:()=>hud({wave:'Wave 1 / 30'})+'<div id="dockhost"></div>',
   init:r=>mountDock(r,'arrow'),
@@ -640,7 +657,7 @@ const S = [
   build:()=>hud({wave:'Wave 5 / 30'})+nextBtn()+doorBtn('display:none')+billboard(330,770,'gate','Hazard Trial','Vào phòng thử thách<br>Thưởng x3',false)+toastCol([]),
   extra:[['d_hazard_in','Trong phòng Hazard']],
   controls:[['Commander tới gần / rời xa cổng',r=>{const b=$(r,'#gate');b.classList.toggle('off');}],['Bấm E vào cổng',r=>enterGate(r)],['Bấm nút rời tháp',r=>leaveGate(r)],['Wave mới: mở lại cổng (hệ số ngẫu nhiên)',r=>gateLock(r,false,2+Math.floor(Math.random()*4))],['Bấm nút gọi wave sớm',r=>{const n=$(r,'.nextbtn'); if(n) n.click();}]],
-  note:'Cổng có billboard tương tác như trạm hồi: hiện khi Commander tới gần, chứa phím E và tên; bấm E để vào. Trong phòng: nút icon cửa mở (84 px) nằm bên trái nút tăng tốc (cũng thu còn 84 px) để rời bất kỳ lúc nào, tách riêng với nút gọi wave sớm (hai kiếm chéo cạnh số wave); hai thanh máu vẫn hiện; toast rời có tối đa 3 dòng phụ. Mỗi wave chỉ vào một lần: billboard ghi hệ số thưởng của wave (x2 đến x5, rút ngẫu nhiên) và sau khi rời thì đổi thành "Đã dùng ở wave này", ô E mờ đi, bấm E không vào được cho tới wave sau (nút "Wave mới" mở lại và rút hệ số mới). Rời thì quân trong phòng bị dọn; chết trong phòng chỉ bị trừ máu bên ngoài, không thua run.'},
+  note:'Cổng có billboard tương tác như trạm hồi: hiện khi Commander tới gần, chứa phím E và tên; bấm E để vào. Trong phòng: nút icon cửa mở (84 px) nằm bên trái nút tăng tốc (cũng thu còn 84 px) để rời bất kỳ lúc nào, tách riêng với nút gọi wave sớm (hai kiếm chéo cạnh số wave); hai thanh máu vẫn hiện; toast rời có tối đa 3 dòng phụ. Mỗi wave chỉ vào một lần: billboard ghi hệ số thưởng của wave (x2 đến x5, rút ngẫu nhiên) và sau khi rời thì đổi thành "Đã dùng ở wave này", ô E mờ đi, bấm E không vào được cho tới wave sau (nút "Wave mới" mở lại và rút hệ số mới). Rời thì quân trong phòng bị dọn; chết trong phòng chỉ bị trừ máu bên ngoài, không thua run. Ở wave boss, phòng có boss của wave cùng quân thường; boss trong phòng rơi Mithril nhưng không rơi vũ khí, không có dải tên boss.'},
  {id:'victory',name:'Màn thắng',before:'e_victory',bg:'bg_boss',
   build:()=>hud({wave:'Wave 30 / 30',skull:true,xp:.6})+'<div id="vic"></div>',
   init:r=>playVictory(r),
@@ -701,7 +718,17 @@ function mountDock(r,which){
       +`<div class="upg" id="upg">⬆ Nâng cấp ${ic('gold_icon.png',d.cost)}</div>`
       +`<div class="sr"><div class="sb" id="sellb">Bán ${ic('gold_icon.png','+'+sellV)}</div>${recall?`<div class="sb" id="recb">Thu hồi ${ic('gold_icon.png','+'+recV)}<i class="rb"></i></div>`:''}</div>`
       +(d.prio?`<div style="margin-top:auto"><div style="font-size:${px(22)};color:#bfc3cc">Ưu tiên mục tiêu</div><div class="pbtn" id="pbtn">${PRIO[prioIdx]}</div></div>`:''));
-    $$(host,'#sellb,#recb').forEach(b=>b.onclick=()=>{ host.innerHTML=''; r._dockWhich=null; });
+    // Sell and Recall ask for confirmation in a small box inside the dock; the game keeps running while it is open.
+    $$(host,'#sellb,#recb').forEach(b=>b.onclick=()=>{
+      const dk=$(host,'.dock'); const old=$(dk,'.cfm'); if(old) old.remove();
+      const isSell=b.id==='sellb', v=isSell?sellV:recV;
+      dk.insertAdjacentHTML('beforeend',`<div class="cfm" style="position:absolute;left:${px(14)};right:${px(14)};bottom:${px(14)};background:#14171c;border:${px(3)} solid var(--frame);border-radius:${px(10)};padding:${px(14)};font-size:${px(22)};z-index:5">`
+        +`<div>${isSell?'Bán':'Thu hồi'} ${d.name} ${ROMAN[d.tier]}? Nhận ${ic('gold_icon.png','+'+v)}</div>`
+        +`<div style="font-size:${px(18)};color:#bfc3cc;margin-top:${px(4)}">Game vẫn chạy trong lúc hộp này mở.</div>`
+        +`<div style="display:flex;gap:${px(10)};margin-top:${px(10)}"><div class="upg" id="cfy" style="flex:1;margin:0">${isSell?'Bán':'Thu hồi'}</div><div class="upg off" id="cfn" style="flex:1;margin:0;cursor:pointer">Hủy</div></div></div>`);
+      $(dk,'#cfy').onclick=()=>{ host.innerHTML=''; r._dockWhich=null; };
+      $(dk,'#cfn').onclick=()=>{ const c=$(dk,'.cfm'); if(c) c.remove(); };
+    });
     const u=$(host,'#upg'); u.onmouseenter=()=>{ if(lv<1) apply(1,true); }; u.onmouseleave=()=>apply(lv,false); u.onclick=()=>{ if(lv<1){ lv=1; draw(); } };
     const pb=$(host,'#pbtn'); if(pb){
       let t=null, opened=false;
@@ -726,7 +753,7 @@ function clearCurse(r){ const i=r._deck.findIndex(e=>e.mod); if(i>=0) r._deck.sp
 async function drawDeck(r,mod){
   const stage=$(r,'#deckstage'); stage.innerHTML=''; let skipped=false; r._skip=()=>{skipped=true;};
   r._wave=(r._wave||21)+1;
-  const wn=$(r,'.wnum'); if(wn) wn.textContent='Wave '+r._wave+' / 30';
+  const wn=$(r,'.wnum'); if(wn) wn.textContent='Wave '+r._wave+' / 30'; wavePop(r);
   const defs=[{k:'grunt',c:8},{k:'knight',c:3},{k:'undead',c:9}];
   if(mod) defs.push({k:mod,mod:true,wave:r._wave});   // the curse card is drawn last
   const x0=960-(defs.length*210-10)/2;
@@ -807,6 +834,10 @@ function playIntro(r){
     <div class="txt"><div class="nrow"><div class="bname" style="font-size:${px(size)}">${lines}</div></div></div></div>
     <div class="bosswrap" style="top:${px(-76)};height:${px(456)};clip-path:${bossClip(1.6)}"><img src="${BOSS_DIR}${b.img}" alt=""></div></div>`;
   const w=$(host,'.warn'); void w.offsetWidth; w.classList.add('play'); vig.classList.remove('play'); void vig.offsetWidth; vig.classList.add('play');
+  // mockup-only tag: the whole fight stands still from 0 to 2.65 s, until the banner starts to retract
+  const oldTag=$(r,'#pausetag'); if(oldTag) oldTag.remove();
+  host.insertAdjacentHTML('beforeend',`<div id="pausetag" style="position:absolute;left:${px(24)};bottom:${px(24)};padding:${px(6)} ${px(14)};background:#000a;border:${px(2)} solid #fff6;border-radius:${px(8)};color:#fff;font-size:${px(22)};z-index:60">Trận tạm dừng (2,65 s)</div>`);
+  T(()=>{ const t=$(r,'#pausetag'); if(t) t.remove(); },2650);
 }
 const VIC_RANKS=[['C','33:50'],['B','28:15'],['A','23:40']];
 function statBox(bg,icbg,icolor,icon,val,label,span){ return `<div class="stat" style="background:${bg};text-align:left;${span?'grid-column:1/-1;':''}"><div class="ic" style="background:${icbg};color:${icolor}">${icon}</div><div>${val}<small>${label}</small></div></div>`; }

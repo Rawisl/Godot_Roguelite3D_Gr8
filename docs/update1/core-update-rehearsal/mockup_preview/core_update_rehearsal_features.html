@@ -103,8 +103,9 @@ th{background:var(--old-bg)}
 <div class="lead">
 <b>Ý chính</b>
 <ul>
-<li>Trận đấu chạy liền mạch, không có khoảng dừng bắt buộc nào ngoài lúc người chơi tự pause.</li>
+<li>Trận đấu chạy liền mạch. Ngoài lúc người chơi tự pause, trận chỉ dừng 2,65 giây khi boss xuất hiện.</li>
 <li>Mọi việc trước đây phải làm trong giai đoạn chuẩn bị (xây, nâng cấp, sửa thành, đổi vũ khí, chọn thẻ) giờ làm ngay trong trận, vào lúc người chơi tự chọn.</li>
+<li>Giai đoạn chuẩn bị (PREP) không còn bắt buộc: chỉ có khi người chơi dọn sạch map trước khi wave sau ra, và kèm thưởng.</li>
 <li>Hero là nguồn sát thương chính (khoảng 70% Hero, 30% trụ); vàng thưởng nhiều nhất khi Hero tự tay kết liễu.</li>
 </ul>
 <nav>
@@ -120,7 +121,7 @@ th{background:var(--old-bg)}
 <li>Boss có màn giới thiệu trước wave boss.</li>
 </ul></div>
 <div class="new"><b>Giờ</b><ul>
-<li>Bỏ giai đoạn chuẩn bị và nút Bắt đầu wave.</li>
+<li>Bỏ nút Bắt đầu wave; giai đoạn chuẩn bị chỉ còn là phần thưởng khi dọn sạch map sớm.</li>
 <li>Wave chạy theo đồng hồ, nối nhau liên tục.</li>
 <li>Bỏ bảng tổng kết wave, không thay bằng gì.</li>
 </ul></div>
@@ -130,8 +131,18 @@ th{background:var(--old-bg)}
 <h3>Đồng hồ wave</h3>
 <ul>
 <li>Vào trận có <b>đếm ngược 30 giây</b> trước wave 1 để đặt trụ đầu tiên; vàng khởi điểm như cũ.</li>
-<li>Mỗi wave thường có đồng hồ riêng (khởi điểm <b>45 giây</b>, tính từ lúc wave bắt đầu spawn). Hết giờ thì wave sau spawn dù quái cũ còn.</li>
-<li>Dọn sớm thì phần thời gian còn lại là thời gian tự do, người chơi làm gì tùy ý.</li>
+<li>Mỗi wave thường có đồng hồ riêng, tính từ lúc wave bắt đầu spawn, dài bằng thời gian spawn của wave đó cộng <b>15 giây</b>: từ 30 giây ở wave 1 tới 44,5 giây ở wave 30. Hết giờ thì wave sau spawn dù quái cũ còn.</li>
+<li>Quân của wave cũ còn sống khi wave mới ra thì có viền màu: vàng (cũ một wave), cam (cũ hai wave), đỏ (cũ ba wave trở lên).</li>
+</ul>
+</div>
+
+<div class="card">
+<h3>Giai đoạn chuẩn bị có điều kiện <span class="tag">mới</span></h3>
+<ul>
+<li>Một wave chỉ tính là dọn xong khi mọi quân của nó và của mọi wave trước đã chết.</li>
+<li>Dọn sạch cả map trước khi wave sau ra thì phần thời gian còn lại của đồng hồ là giai đoạn chuẩn bị, dù chỉ còn 1 giây.</li>
+<li>Thưởng, nhận một lần khi giai đoạn chuẩn bị bắt đầu: Hero hồi 10% máu, mọi trụ hồi 35% máu, cộng uy tín hoàn thành wave.</li>
+<li>Quân lẻ không chết (kẹt góc map) sẽ bị dọn sau 300 giây và tính như đã chết.</li>
 </ul>
 </div>
 
@@ -148,8 +159,9 @@ th{background:var(--old-bg)}
 <div class="card">
 <h3>Wave boss</h3>
 <ul>
-<li>Chạy theo đồng hồ như wave thường. <b>Boss xuất hiện khi đã spawn khoảng một nửa số quái</b> của wave đó, kèm màn giới thiệu boss nhưng <b>không dừng game</b>.</li>
-<li>Không chồng wave: wave sau không spawn khi boss còn sống. Boss chết thì bắt đầu <b>đếm ngược 30 giây</b> cho wave sau.</li>
+<li>Không có đồng hồ wave; nhịp là đồng hồ Cuồng nộ của boss. <b>Boss xuất hiện khi đã spawn khoảng một nửa số quái</b> của wave đó.</li>
+<li>Khi boss xuất hiện, dải tên boss chạy 3 giây và <b>cả trận dừng 2,65 giây</b> (Hero, trụ, quân, boss), tới lúc dải bắt đầu thu lại thì mọi bên chạy lại cùng lúc.</li>
+<li>Không chồng wave: wave sau không spawn khi boss còn sống. Boss chết thì bắt đầu <b>đếm ngược 30 giây</b> cho wave sau. Dọn sạch wave boss thì luôn có đủ 30 giây chuẩn bị.</li>
 <li>Thắng: boss wave 30 chết thì toàn bộ quân địch trên map chết theo, hiện bảng thắng như hiện tại; có chỗ cho một đoạn kết trước khi sang chế độ vô tận.</li>
 </ul>
 </div>
@@ -159,19 +171,21 @@ th{background:var(--old-bg)}
 <line class="ln" x1="20" y1="120" x2="880" y2="120" stroke-width="2"/>
 <rect class="cd" x="20" y="70" width="70" height="40" rx="6"/><text x="55" y="95" text-anchor="middle" font-size="12">30 s</text>
 <rect class="wv" x="94" y="70" width="110" height="40" rx="6"/><text x="149" y="95" text-anchor="middle" font-size="13">Wave 1</text>
-<rect class="wv" x="208" y="70" width="110" height="40" rx="6"/><text x="263" y="95" text-anchor="middle" font-size="13">Wave 2</text>
+<rect class="wv" x="208" y="70" width="72" height="40" rx="6"/><text x="244" y="95" text-anchor="middle" font-size="13">Wave 2</text>
+<rect class="cd" x="282" y="70" width="36" height="40" rx="6"/><text x="300" y="95" text-anchor="middle" font-size="10">PREP</text>
 <rect class="wv" x="322" y="70" width="80" height="40" rx="6"/><text x="362" y="95" text-anchor="middle" font-size="13">Wave 3</text>
 <rect class="wv" x="406" y="70" width="110" height="40" rx="6"/><text x="461" y="95" text-anchor="middle" font-size="13">Wave 4</text>
 <rect class="bs" x="520" y="70" width="190" height="40" rx="6"/><text x="560" y="95" text-anchor="middle" font-size="13">Wave 5</text>
-<path class="bt" d="M612 62 l8 -12 l8 12 z"/><text x="620" y="40" text-anchor="middle" font-size="12" class="bt">boss ra (~50%)</text>
+<path class="bt" d="M612 62 l8 -12 l8 12 z"/><text x="620" y="40" text-anchor="middle" font-size="12" class="bt">boss ra (~50%), dừng 2,65 s</text>
 <rect class="cd" x="714" y="70" width="70" height="40" rx="6"/><text x="749" y="95" text-anchor="middle" font-size="12">30 s</text>
 <rect class="wv" x="788" y="70" width="92" height="40" rx="6"/><text x="834" y="95" text-anchor="middle" font-size="13">Wave 6</text>
 <text x="362" y="140" text-anchor="middle" font-size="12" class="mut">wave kế tiếp</text>
 <text x="362" y="156" text-anchor="middle" font-size="12" class="mut">(sau 30 s)</text>
 <text x="710" y="140" text-anchor="middle" font-size="12" class="mut">boss chết</text>
 <text x="834" y="140" text-anchor="middle" font-size="12" class="mut">đổi thời tiết</text>
+<text x="300" y="60" text-anchor="middle" font-size="12" class="mut">dọn sạch sớm</text>
 </svg>
-<div class="cap">Wave thường nối nhau theo đồng hồ (wave 3 được gọi sớm bằng nút wave kế tiếp). Wave boss giữ chặn tới khi boss chết, sau đó có 30 giây nghỉ.</div>
+<div class="cap">Wave thường nối nhau theo đồng hồ. Wave 2 được dọn sạch trước khi hết giờ nên phần còn lại là PREP có thưởng; wave 3 được gọi sớm bằng nút wave kế tiếp. Wave boss giữ chặn tới khi boss chết, sau đó có 30 giây đếm ngược.</div>
 </div>
 
 <h2 id="gold">2. Vàng last-hit</h2>
@@ -197,7 +211,8 @@ th{background:var(--old-bg)}
 </ul></div>
 <div class="new"><b>Giờ</b><ul>
 <li>Xây, nâng cấp, sửa thành, đổi vũ khí làm được ngay trong trận.</li>
-<li>Hai cách tương tác với slot, dùng song song: click ở góc nhìn từ trên xuống, hoặc chạy Hero tới slot.</li>
+<li>Tương tác với slot theo chế độ: Chỉ huy thì click thẳng vào tháp hoặc slot (panel mở ở dock bên phải); Tiền tuyến thì chạy Hero tới slot và giữ phím mở vòng chọn.</li>
+<li>Xây trên ô grid giữa trận bị từ chối khi có quân trong ô hoặc trong khoảng 1,5 m quanh ô, hoặc khi công trình làm chặn đường.</li>
 </ul></div>
 </div>
 
@@ -302,7 +317,9 @@ th{background:var(--old-bg)}
 <ul>
 <li><b>Bán:</b> hoàn 90% tổng vàng đã bỏ vào trụ.</li>
 <li><b>Thu hồi:</b> trong 30 giây đầu sau khi đặt, nếu trụ chưa được dùng thì hoàn 100%. "Chưa được dùng": Archer, Cannon là chưa bắn phát nào; Barricade, trạm hồi phục là chưa mất HP.</li>
-<li><b>Nâng cấp "Hoàn vốn" trong shop danh vọng:</b> mỗi cấp tăng tỉ lệ hoàn khi bán thêm 1%, từ 90% lên 100% (10 cấp). Thu hồi vẫn là 100%.</li>
+<li><b>Nâng cấp "Hoàn vốn" trong shop danh vọng:</b> mỗi cấp tăng tỉ lệ hoàn khi bán thêm 1%, từ 90% lên tối đa 95% (5 cấp). Thu hồi vẫn là 100%.</li>
+<li><b>Xác nhận:</b> bấm Bán hoặc Thu hồi thì hiện hộp xác nhận, game vẫn chạy trong lúc hộp mở.</li>
+<li>Trụ có sẵn đầu run bán được từ lúc wave 3 bắt đầu.</li>
 </ul>
 </div>
 
@@ -325,16 +342,17 @@ th{background:var(--old-bg)}
 <rect class="cardr" x="415" y="200" width="70" height="95" rx="6" stroke-width="2"/>
 <rect class="cardr" x="510" y="172" width="70" height="123" rx="6" stroke-width="2.5"/>
 <text x="355" y="232" text-anchor="middle" font-size="11">icon</text><text x="450" y="232" text-anchor="middle" font-size="11">icon</text><text x="545" y="205" text-anchor="middle" font-size="11" dy="0">đang rê</text>
-<text x="615" y="230" font-size="13" class="mut">×2</text></svg>
-<div class="cap">Ba lá nhô lên khoảng một nửa từ mép dưới; lá được rê chuột nâng lên hết cỡ. Số nhỏ cạnh xấp bài cho biết còn bao nhiêu lượt chọn.</div>
+</svg>
+<div class="cap">Ba lá nhô lên khoảng một nửa từ mép dưới; lá được rê chuột nâng lên hết cỡ. Không hiện số lượt chọn còn chờ.</div>
 </div>
 
 <div class="card">
 <ul>
 <li>Chỉ hiện khi đang có lượt chọn; hết lượt thì cả 3 lá trượt xuống ẩn đi.</li>
 <li>Khi xuất hiện, 3 lá úp rồi lật lần lượt. Mỗi lá có icon và tên kỹ năng.</li>
-<li>Rê chuột vào lá nào thì lá đó nâng lên để đọc tên và mô tả ngắn; click để chọn, lá được chọn bay vào thanh skill, hai lá còn lại rút xuống.</li>
-<li>Lên cấp nhiều lần thì giữ dồn lượt, chọn lần lượt.</li>
+<li>Rê chuột vào lá nào thì lá đó nâng lên để đọc tên và mô tả ngắn; click để chọn: thẻ chủ động bay vào đúng ô skill, thẻ bị động bay vào avatar, hai lá còn lại rút xuống.</li>
+<li>Lên cấp nhiều lần thì giữ dồn lượt, chọn lần lượt: chọn xong thì bộ 3 lá kế tiếp nhô lên ngay.</li>
+<li>Không có nút Bỏ qua; lượt chờ giữ tới khi người chơi chọn. Reroll giữ như hiện tại.</li>
 <li>Mô tả chi tiết xem ở tab mới trong bảng thông tin nhân vật (phím V, hoặc bấm vào avatar).</li>
 <li><b>Con trỏ ở góc nhìn thứ ba:</b> ALT để hiện hoặc khóa con trỏ. Panel nào cần con trỏ thì mở ra là con trỏ hiện; mọi panel đó đóng hết thì con trỏ tự khóa lại. ALT khóa được cả khi panel đang mở.</li>
 </ul>
@@ -349,10 +367,11 @@ th{background:var(--old-bg)}
 <li>Thưởng (kể cả Mithril) chỉ có khi thắng.</li>
 </ul></div>
 <div class="new"><b>Giờ</b><ul>
-<li>Cổng luôn mở, <b>vào lúc nào cũng được</b>, rời lúc nào cũng được.</li>
-<li>Quái spawn liên tục như một bãi quái, không còn giới hạn số quái phải diệt.</li>
+<li>Cổng luôn có trên map, <b>mỗi wave vào một lần</b>, vào lúc nào trong wave cũng được, rời lúc nào cũng được.</li>
+<li>Mỗi wave rút một hệ số thưởng <b>x2 đến x5</b>, ghi trên billboard của cổng. Hệ số càng cao thì nhóm quân càng đông (5 đến 10 quân) và đánh càng đau; máu quân tăng chậm hơn thưởng (x5 là 3 lần máu, 5 lần thưởng).</li>
 <li>Sát thương của Commander không bị giới hạn; quái trong Hazard nhiều máu hơn quái ngoài map.</li>
-<li>Thưởng theo từng quái: diệt quái nào nhận vàng, XP, Mithril ngay quái đó (nhiều hơn ngoài map).</li>
+<li>Thưởng theo từng quái: vàng và XP nhân hệ số; Mithril rơi theo tỉ lệ của loại quái nhân hệ số.</li>
+<li>Wave boss: trong phòng có boss của wave cùng quân thường; boss trong phòng rơi 3 Mithril nhưng không rơi vũ khí, không cộng lượt sửa thành.</li>
 </ul></div>
 </div>
 
@@ -362,7 +381,7 @@ th{background:var(--old-bg)}
 <li>Khi Hero ở trong Hazard, map chính vẫn chạy bình thường: đồng hồ wave, quái đi đường, trụ bắn và tự giữ thành.</li>
 <li>Thanh máu Thành cạnh avatar vẫn hiện trong Hazard; khi thành bị đánh có thông báo "Thành đang bị tấn công" (tối đa 1 lần mỗi 10 giây).</li>
 <li>Rời Hazard thì Hero trở về đúng chỗ đã vào; thông báo khi rời tóm tắt tổng thưởng đã nhận.</li>
-<li><b>Commander chết trong Hazard là thua run.</b> Thành vỡ khi Hero đang ở Hazard cũng thua như bình thường.</li>
+<li><b>Chết trong Hazard không thua run:</b> Hero được đưa ra, máu bên ngoài bị trừ 30% lượng máu đã mất trong phòng (rời phòng cũng bị trừ như vậy), không bao giờ về 0. Thành vỡ khi Hero đang ở Hazard thì thua như bình thường.</li>
 <li>Gọi wave sớm không có thưởng; Hazard là nơi duy nhất để kiếm thêm vàng, XP.</li>
 </ul>
 </div>
@@ -374,9 +393,9 @@ th{background:var(--old-bg)}
 <li>Vũ khí không có độ bền.</li>
 </ul></div>
 <div class="new"><b>Giờ</b><ul>
-<li>Mithril rơi khi diệt quái: chỉ một số loại quái rơi, tỉ lệ thấp; boss luôn rơi, và rơi nhiều hơn 1 Mithril. Cộng thêm Mithril theo từng quái trong Hazard.</li>
-<li>Giá sửa thành bằng Mithril được cân bằng lại, không còn 1 Mithril mỗi lần.</li>
-<li>Vũ khí có độ bền, sửa bằng Mithril.</li>
+<li>Mithril rơi khi diệt quái: boss luôn rơi 3; Grunt và Archer rơi 1% mỗi con, các loại khác 2%. Trong Hazard tỉ lệ nhân với hệ số thưởng của wave.</li>
+<li>Sửa thành tốn 1 Mithril mỗi lần, cần còn lượt sửa và đứng gần thành.</li>
+<li>Vũ khí có độ bền (tối đa 40), sửa bằng Mithril.</li>
 </ul></div>
 </div>
 
@@ -397,14 +416,15 @@ th{background:var(--old-bg)}
 <tr><td>Nút bắt đầu wave</td><td>Bấm để bắt đầu wave trong giai đoạn chuẩn bị</td><td>Thành nút wave kế tiếp (icon hai kiếm chéo) theo luật ở mục 1</td></tr>
 <tr><td>Nút đổi vũ khí</td><td>Chỉ bấm được trong giai đoạn chuẩn bị</td><td>Bấm được trong trận; viền nút là thanh độ bền</td></tr>
 <tr><td>Icon đầu lâu cạnh số wave</td><td>Báo wave boss sắp tới trong giai đoạn chuẩn bị</td><td>Hiện từ wave ngay trước wave boss và suốt wave boss</td></tr>
-<tr><td>Xem trước wave</td><td>Trong giai đoạn chuẩn bị</td><td>Hiện khi đồng hồ wave sau sắp hết</td></tr>
+<tr><td>Xem trước wave</td><td>Trong giai đoạn chuẩn bị</td><td>Thay bằng bộ bài wave: rút thẻ khi wave bắt đầu spawn, gom thành xấp cạnh số wave</td></tr>
 <tr><td>Bảng tổng kết wave</td><td>Che màn hình sau mỗi wave</td><td>Bỏ</td></tr>
-<tr><td>Chọn thẻ thưởng</td><td>Bảng lớn che màn hình, dừng game</td><td>3 lá bài ở giữa đáy màn hình, không dừng game</td></tr>
+<tr><td>Chọn thẻ thưởng</td><td>Bảng lớn che màn hình, dừng game</td><td>3 lá bài ở giữa đáy màn hình, không dừng game, không có nút Bỏ qua</td></tr>
+<tr><td>Bán, Thu hồi trụ</td><td>Hộp xác nhận dừng game</td><td>Hộp xác nhận vẫn có nhưng game không dừng</td></tr>
 <tr><td>Thanh máu boss</td><td>Giữa đáy màn hình</td><td>Dời lên sát ngay trên các lá bài; lá đang rê nâng lên đè tạm lên thanh máu</td></tr>
 <tr><td>Gợi ý góc nhìn</td><td>Hiện 5 giây đầu trận</td><td>Bỏ</td></tr>
-<tr><td>Thông báo kết quả Hazard</td><td>Thắng / Đã rời / Thất bại</td><td>Chỉ còn khi rời, tóm tắt tổng thưởng; chết trong Hazard thì vào màn thua run</td></tr>
+<tr><td>Thông báo kết quả Hazard</td><td>Thắng / Đã rời / Thất bại</td><td>Chỉ còn khi rời, tóm tắt tổng thưởng; chết trong Hazard không thua run, chỉ bị trừ máu bên ngoài</td></tr>
 <tr><td>Cảnh báo thành bị đánh</td><td>Không có</td><td>Thông báo khi Hero ở Hazard và thành bị đánh</td></tr>
-<tr><td>Màn giới thiệu boss</td><td>Chạy trước wave boss</td><td>Chạy khi boss xuất hiện giữa wave, không dừng game</td></tr>
+<tr><td>Màn giới thiệu boss</td><td>Chạy trước wave boss</td><td>Chạy khi boss xuất hiện giữa wave; cả trận dừng 2,65 giây rồi chạy lại cùng lúc</td></tr>
 </table></div>
 
 <h2 id="other">8. Khác</h2>
@@ -412,9 +432,11 @@ th{background:var(--old-bg)}
 <ul>
 <li><b>Tên game mới:</b> Unyielding Twilight (Tàn dương bất diệt).</li>
 <li><b>Camera:</b> mặc định nhìn từ trên xuống; vẫn đổi được sang góc nhìn thứ ba.</li>
-<li><b>Thời tiết:</b> đổi khi wave thường ngay sau wave boss bắt đầu (wave 6, 11, 16…), chuyển dần. Hazard không có thời tiết; map chính vẫn giữ thời tiết khi Hero ở Hazard.</li>
-<li><b>Lối spawn báo trước:</b> báo lối của wave tới trong lúc đồng hồ wave sau đang chạy; boss vẫn chỉ ra lối chính.</li>
-<li><b>Bộ bài đợt quái:</b> rút lá khi wave mới bắt đầu, không chặn thao tác trong trận.</li>
+<li><b>Map chính:</b> arena.</li>
+<li><b>Thời tiết:</b> 4 kiểu, đổi khi wave thường ngay sau wave boss bắt đầu (wave 6, 11, 16…), chuyển dần. Mỗi kiểu có một chỉ số nhẹ: Mưa giảm nửa thời lượng Burn; Sương mù giảm 15% tầm mọi trụ; Bão cát giảm 10% tầm Tháp cung và 10% tốc độ quân địch; Trăng máu tăng 10% sát thương và tốc độ quân địch. Hazard không có thời tiết; map chính vẫn giữ thời tiết khi Hero ở Hazard.</li>
+<li><b>Lối spawn báo trước:</b> 3 lối trên arena; báo lối của wave tới trong lúc đồng hồ wave hiện tại đang chạy; wave 1 tới 3 và boss chỉ ra lối chính.</li>
+<li><b>Bộ bài wave:</b> rút lá khi wave mới bắt đầu, không chặn thao tác trong trận.</li>
+<li><b>Hiệu ứng trạng thái:</b> Sniper bắn trúng trụ thì trụ chậm bắn 30% trong 5 giây; vũng độc Centipede làm Hero chậm.</li>
 <li><b>Hero chết:</b> giữ như hiện tại.</li>
 </ul>
 </div>
