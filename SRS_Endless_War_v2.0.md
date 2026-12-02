@@ -5,11 +5,12 @@
 | **Hạng mục** | **Nội dung** |
 | --- | --- |
 | Mã tài liệu | SRS-EW-2.0 |
-| Phiên bản | 2.0. Dựa trên v1.9, áp các thay đổi đã chốt trong bản xem trước `preview_srs_v2.0_hazard.md` (chốt 05/11). Sáu thay đổi lớn: (1) PREP không đếm ngược, người chơi tự bấm bắt đầu wave, bỏ gọi wave sớm và phím G; trong PREP được vào Hazard Trial một lần mỗi wave (HZT), thắng phòng được Mithril, dùng để sửa Fortress thay cho gold (MTH). (2) Vũ khí là biến thể của kiếm với 5 hiệu ứng, boss wave 5 đến 25 chắc chắn rơi một cây chưa có (WPN). (3) Xây ít chỗ hơn: 3 slot WALL và tối đa 3 công trình trên ô grid (tổng 6), lưới đất phủ cả bề ngang hành lang, bỏ no_build_lane, thêm luật cấm chặn kín đường (GRID-07); tower có cấp 1-36, đổi model ở cấp 13 và 25; bỏ di chuyển tower (MOV). (4) Mỗi run bắt đầu với 0 gold và hai trụ có sẵn (Arrow, Cannon); tutorial chạy một lần theo tài khoản. (5) Có màn thắng khi qua wave `victory_wave` (30), sau đó chơi tiếp endless. (6) Thêm 7 loại quân mới, sửa Brute, tắt va chạm giữa quân, mỗi wave tối đa 5 loại kể cả boss. Số liệu cân bằng lấy từ bảng Excel và công cụ dịch sang `.tres` (BAL). Mã bị bỏ ghi ở Phụ lục E. Bản này tự đứng được, không cần đọc kèm v1.9 |
+| Phiên bản | **2.1 (Update 1; thay đổi của 2.1 ở Phụ lục D mục 100 đến 102).** Phần sau mô tả bản 2.0, chỗ nào về PREP và gọi wave đã bị 2.1 thay: dựa trên v1.9, áp các thay đổi đã chốt trong bản xem trước `preview_srs_v2.0_hazard.md` (chốt 05/11). Sáu thay đổi lớn: (1) PREP không đếm ngược, người chơi tự bấm bắt đầu wave, bỏ gọi wave sớm và phím G; trong PREP được vào Hazard Trial một lần mỗi wave (HZT), thắng phòng được Mithril, dùng để sửa Fortress thay cho gold (MTH). (2) Vũ khí là biến thể của kiếm với 5 hiệu ứng, boss wave 5 đến 25 chắc chắn rơi một cây chưa có (WPN). (3) Xây ít chỗ hơn: 3 slot WALL và tối đa 3 công trình trên ô grid (tổng 6), lưới đất phủ cả bề ngang hành lang, bỏ no_build_lane, thêm luật cấm chặn kín đường (GRID-07); tower có cấp 1-36, đổi model ở cấp 13 và 25; bỏ di chuyển tower (MOV). (4) Mỗi run bắt đầu với 0 gold và hai trụ có sẵn (Arrow, Cannon); tutorial chạy một lần theo tài khoản. (5) Có màn thắng khi qua wave `victory_wave` (30), sau đó chơi tiếp endless. (6) Thêm 7 loại quân mới, sửa Brute, tắt va chạm giữa quân, mỗi wave tối đa 5 loại kể cả boss. Số liệu cân bằng lấy từ bảng Excel và công cụ dịch sang `.tres` (BAL). Mã bị bỏ ghi ở Phụ lục E. Bản này tự đứng được, không cần đọc kèm v1.9 |
 | Ngày phát hành | 05/11/2026 |
 | Nền tảng phát triển | Godot 4.x, 3D; camera orthographic isometric ở hành lang (bật thêm góc nhìn thứ ba bằng F5 ở Frontline và Commander, CAM-20), perspective góc nhìn thứ ba trong Hazard Trial |
 | Đội ngũ, thời gian | 5 người, 13 tuần: Tuần 1-12 làm tính năng (đóng băng toàn bộ tính năng 6/12), Tuần 13 (7-14/12) chỉ test, sửa lỗi, báo cáo và nộp bài (đóng băng bản nộp 14/12), 15-16/12 dự phòng, 17/12 diễn tập (mục 7.3). Tuần 1-8 đã hoàn thành theo v1.9, phần v2.0 áp dụng từ Tuần 9 |
 | Trạng thái | **Thiết kế đã duyệt:** Đã duyệt toàn bộ yêu cầu v2.0 ở mục 3 đến 7.2 cùng các quyết định Phụ lục C mục 38 đến 66 ngày 05/11. **Chưa chốt:** lịch v2.0 (mục 7.3) và phân vai v2.0 (Phụ lục B), chờ bảng phân công cập nhật. Mọi con số là giá trị khởi điểm. Số liệu cân bằng (nhân vật, tower, skill, vũ khí, quân theo wave, thưởng theo wave) chỉnh trong bảng cân bằng (mục 6.10), các tham số khác chỉnh qua Resource/GameConfig khi playtest. Chỗ v2.0 tự đặt thêm ngoài bản xem trước ghi ở Phụ lục C mục 38 đến 66 |
+| **Update 1: phần nào đã cập nhật** | **Đã theo Update 1 (đợt 1 đến 3, 03/12):** mục 1.2, 1.3, 2.1 đến 2.8, chương 3 đến 6, mục 7.1 và các phụ lục. **Chưa thiết kế lại:** 3.10.2 buff một wave \[Should], 3.11 StartSelect \[Should] (còn dùng cách nói theo PREP cũ), lịch mục 7.3 và phân vai Phụ lục B (chờ bảng phân công mới). Nhật ký Phụ lục C, D giữ nguyên từ ngữ lúc chốt. Mã đã bỏ tra ở Phụ lục E |
 
 ## Mục lục
 
@@ -63,29 +64,34 @@ Tài liệu đặc tả đầy đủ yêu cầu của game Chiến Tuyến Vô T
 
 Game PC một người chơi, thể loại Action Tower Defense, Strategy, Roguelite. Người chơi là chỉ huy bảo vệ **Fortress** trước các làn sóng quái vật, điểm số là **số wave hoàn thành** trong một run. Qua wave victory_wave (30) là thắng, sau đó run chơi tiếp ở chế độ endless đến khi thua hoặc bỏ (mục 3.2.4). Giữa các run, người chơi dùng **Danh vọng** để mạnh dần qua meta shop.
 
-**Ngoài phạm vi (Won't):** material và crafting, nhiều map, xây dựng tự do (free-placement; ô grid ở mục 3.6.2 không phải free-placement vì mỗi ô là một slot cố định), cơ chế "bỏ thành" và 3 lần bỏ thành, checkpoint giữa run, multiplayer thời gian thực, đồng bộ trạng thái run lên đám mây (tài khoản, đồng bộ profile và bảng xếp hạng ở mục 3.13 và 3.14 chỉ ở mức rút gọn \[MVP], phần mở rộng là \[Should]), lồng tiếng, tự bạo boss gây sát thương TRUE (Overload) và hành động Retreat. Bỏ ở v2.0: di chuyển và hoán đổi tower (MOV), gọi wave sớm, đếm ngược PREP, sửa Fortress bằng gold, STARTER_KIT, Trượng phép và mục shop UNLOCK_WAND (Phụ lục E).
+**Ngoài phạm vi (Won't):** material và crafting, nhiều map, xây dựng tự do (free-placement; ô grid ở mục 3.6.2 không phải free-placement vì mỗi ô là một slot cố định), cơ chế "bỏ thành" và 3 lần bỏ thành, checkpoint giữa run, multiplayer thời gian thực, đồng bộ trạng thái run lên đám mây (tài khoản, đồng bộ profile và bảng xếp hạng ở mục 3.13 và 3.14 chỉ ở mức rút gọn \[MVP], phần mở rộng là \[Should]), lồng tiếng, tự bạo boss gây sát thương TRUE (Overload) và hành động Retreat. Bỏ ở Update 1: màn tổng kết sau wave (SUMMARY), màn chọn thưởng dừng game, nút Bỏ qua lượt chọn thẻ, công tắc tự bắt đầu wave. Bỏ ở v2.0: di chuyển và hoán đổi tower (MOV), thưởng gọi wave sớm (nút gọi wave sớm trở lại ở Update 1 nhưng không có thưởng, WAVE-17), sửa Fortress bằng gold, STARTER_KIT, Trượng phép và mục shop UNLOCK_WAND (Phụ lục E).
 
 ## 1.3 Thuật ngữ
 
 | **Thuật ngữ** | **Định nghĩa** |
 | --- | --- |
 | Run | Một lượt chơi từ lúc xuất phát đến khi thua hoặc bỏ. Không lưu giữa chừng. Qua victory_wave thì run đã thắng và chơi tiếp endless (mục 3.2.4) |
-| Wave | Một đợt quân địch. Gồm các state PREP, COMBAT, SUMMARY (và BOSS_INTRO, BOSS_COMBAT ở wave boss). Trong PREP có thể vào HAZARD_TRIAL rồi quay lại PREP |
+| Wave | Một đợt quân địch. State của wave FSM gồm PREP, COMBAT, BOSS_INTRO, BOSS_COMBAT (mục 3.3). Các wave nối nhau theo đồng hồ wave, quân wave cũ còn sống vẫn ở lại |
+| Đồng hồ wave | Đếm ngược tới lúc wave kế spawn, bằng spawn_duration + 30 s; wave boss không dùng (WAVE-16, WAVE-20) |
+| PREP | Khoảng nghỉ chỉ có trong ba trường hợp: mở đầu run (30 s), giành được khi dọn sạch map trước lúc wave sau spawn, và sau boss (mục 3.3.2) |
+| Clear wave | Wave N được clear khi mọi quân của wave 1 đến N đã spawn hết và đã chết (WAVE-15) |
 | Fortress | Thành chính, duy nhất, cố định. HP về 0 thì hết run |
 | Tower | Công trình tấn công hoặc phòng thủ (Arrow, Cannon, Barricade, Trạm hồi phục), đặt trong build slot. Cấp 1 đến 36, chia ba bậc model (TWR-17) |
 | Build slot | Vị trí xây cố định, thuộc zone WALL hoặc GROUND. Slot WALL là Marker3D đặt tay; slot GROUND là ô grid sinh sẵn từ GridData lúc nạp level (mục 3.6.2). Zone NEAR và FAR của v1.6 gộp thành GROUND vì có cùng luật |
 | Ô grid (cell) | Một slot GROUND có kích thước grid_cell_size, slot_id là cell_id dạng G_c_r (GRID-01) |
 | BLOCKS_PATH | Lý do từ chối xây khi công trình định xây làm mất đường đi từ spawn_zone tới cổng Fortress hoặc tới boss_melee_point (GRID-07). Thay cho no_build_lane của v1.9 |
-| Frontline | Chế độ chỉ huy chiến đấu trực tiếp trên mặt đất. Là chế độ tăng trưởng: XP, skill, Aura, gold chỉ huy (mục 3.5.10 đến 3.5.12) |
+| Frontline | Chế độ chỉ huy chiến đấu trực tiếp trên mặt đất. Là chế độ tăng trưởng: XP đầy đủ, skill, Aura, đòn kết liễu nhận 100% gold (mục 3.5.10 đến 3.5.12) |
 | Commander | Chế độ chỉ huy đứng trên tường Fortress điều phối, bất khả xâm phạm nhưng không gây sát thương và không nhận bonus Frontline (CMD-10) |
-| Recall | Channel để đổi từ Frontline về Commander, có thể bị ngắt |
+| Recall | Channel để đổi chế độ từ Frontline về Commander, có thể bị ngắt. Khác với thu hồi công trình (SELL-11) |
+| Thu hồi công trình | Gỡ công trình mới đặt trong recall_window (30 s game time), hoàn 100% (SELL-11) |
+| Đòn kết liễu | Đòn đưa HP quân về 0, quyết định tỷ lệ gold nhận được (FRT-07) |
 | Telegraph | Vùng cảnh báo hiển thị trước đòn AoE |
 | Enrage (Cuồng nộ) | Trạng thái boss khi đồng hồ boss_timer về 0 mà boss còn sống: nhanh hơn, đánh mạnh hơn, vĩnh viễn đến khi chết (ENR-01) |
-| XP, Cấp Chỉ huy | XP nhận khi quân chết, chia theo cờ hit_by_commander (XP-01). Đủ XP thì lên Cấp Chỉ huy, mỗi cấp cho 1 lượt chọn ở REWARD_PICK và mở khóa nâng cấp tower (FRT-03). Chỉ tồn tại trong run |
+| XP, Cấp Chỉ huy | XP nhận khi quân chết, chia theo cờ hit_by_commander (XP-01). Đủ XP thì lên Cấp Chỉ huy, mỗi cấp cho 1 lượt chọn thẻ và mở khóa nâng cấp tower (FRT-03). Chỉ tồn tại trong run |
 | hit_by_commander | Cờ của từng quân, bật ở lần đầu chỉ huy gây ≥ 1 sát thương lên quân đó (XP-03) |
 | Aura Tiền tuyến | Bonus sát thương cho tower trong bán kính khi chỉ huy ở Frontline (FRT-01) |
-| Skill | Kỹ năng nhặt trong run qua REWARD_PICK: chủ động (phím 1-3), bị động. Khác kỹ năng nền (đòn kiếm, Dodge, Battle Cry, Recall/Deploy, Emergency repair) không chiếm ô (SKL-01) |
-| REWARD_PICK | State sau SUMMARY: người chơi dùng hết lượt chọn đang chờ, mỗi lượt 3 chọn 1 (mục 3.3.6) |
+| Skill | Kỹ năng nhặt trong run qua thẻ thưởng: chủ động (phím 1-3), bị động. Khác kỹ năng nền (đòn kiếm, Dodge, Battle Cry, Recall/Deploy, Sửa Fortress) không chiếm ô (SKL-01) |
+| Thẻ thưởng (3 chọn 1) | Lớp phủ 3 lá bài ở đáy màn hình mỗi khi có lượt chờ; không phải state và không dừng game (mục 3.3.6) |
 | Uy tín (prestige_pending) | Điểm tích lũy trong run |
 | Danh vọng (prestige_balance) | Tiền tệ vĩnh viễn, quy đổi từ Uy tín khi hết run |
 | StartPack \[Should] | Gói xuất phát cố định theo mốc wave (gold, công trình, hệ số) |
@@ -93,27 +99,31 @@ Game PC một người chơi, thể loại Action Tower Defense, Strategy, Rogue
 | Resource | Tệp dữ liệu .tres của Godot chứa tham số, chỉnh không cần sửa code |
 | EventBus | Autoload phát tín hiệu chung giữa hệ thống |
 | damage_type | Loại sát thương: PIERCE, BLAST, SLASH, MAGIC, TRAP, TRUE (TRUE ở v1.8 chỉ còn cú rơi khỏi map) |
-| RUINED | Trạng thái build slot khi tower bị phá. Slot nhớ loại và cấp của tower đã mất để xây lại giữ cấp (SLOT-02, SLOT-08). Người chơi có thể dọn đống đổ nát để slot về EMPTY (CLR-01) |
+| RUINED | Trạng thái build slot khi tower bị phá. Slot nhớ loại và cấp của tower đã mất để xây lại giữ cấp (SLOT-02, SLOT-08). Người chơi có thể dọn đống đổ nát để slot về EMPTY (CLR-05) |
 | nav_progress | Mét đã đi dọc lane_curve, tính bằng lane_ref_length trừ số mét còn lại tới cổng Fortress. Dùng chung cho quân đi bộ và quân bay để xếp thứ tự First (TWR-16) |
 | lane_curve | Curve3D tim hành lang từ spawn_zone đến cổng Fortress, do Level sở hữu (TWR-16) |
 | Xây lại (rebuild) | Dựng lại tower bị phá ở đúng cấp cũ trong một lần bấm, giá bằng tổng cost cấp 1 đến cấp đó theo TowerData (BLD-07) |
-| Dọn đổ nát (clear ruin) | Đưa slot RUINED về EMPTY ở PREP, miễn phí, bỏ đống đổ nát cùng ruined_type và ruined_level (CLR-01) |
-| clear_mult, par_time | Hệ số gold theo tốc độ dọn wave (Fast 1.25, Normal 1.00, Slow 0.80), so clear time với par_time (mục 3.3.3) |
-| Emergency repair | Hồi HP Fortress miễn phí gold, chỉ ở Commander mode, tối đa 3 lượt mỗi run, +1 lượt khi diệt boss (CMD-02, BRW-07) |
+| Dọn đổ nát (clear ruin) | Đưa slot RUINED về EMPTY, miễn phí, bỏ đống đổ nát cùng ruined_type và ruined_level (CLR-05) |
+| Thẻ nguyền rủa, bộ bài wave | Luật làm khó áp lên quân của một wave, và hàng lá bài trên HUD báo trước các wave sắp tới (mục 3.17) |
+| Thời tiết | Điều kiện toàn map đổi theo wave, tác động lên quân và hiệu ứng (mục 3.16) |
+| Lối spawn | Một trong ba lối vào của map arena: bắc, đông, nam (mục 3.18) |
+| Hiệu ứng trạng thái | Burn, Slow và các hiệu ứng có thời hạn khác dùng chung một hệ (STA-01 đến STA-05) |
+| Độ bền vũ khí | Lượng sử dụng còn lại của vũ khí boss, hết thì vỡ; sửa bằng Mithril. Kiếm thường không có độ bền (mục 3.5.13) |
+| Sửa Fortress | Hành động duy nhất để hồi HP Fortress: cần còn lượt, hết cooldown và đủ 1 Mithril (REP-08 đến REP-10). Tên cũ: Emergency repair |
 | FRENZY | Trạng thái quân lẻ sau 240 s: tốc độ x1.5, đi thẳng Fortress (EN-02) |
 | Recycle, Cull | Hai bậc cuối của thang xử lý kẹt: đưa quân về spawn_zone (NAV-08), hoặc xóa quân không thưởng (NAV-09) |
 | RunConfig, RunState | RunConfig: giá trị cố định của một run, tạo ở RunLoading. RunState: trạng thái thay đổi trong run (mục 3.2.2, 6.7) |
 | Trạm hồi phục (heal tower) | Loại tower thứ tư, cấp 1-36 như tower khác (kho HP theo cấp), chỉ đặt trên ô grid. HP của trạm vừa là máu vừa là kho để chỉ huy Frontline hút hồi máu. Hết kho hoặc bị quân phá thì thành RUINED, không tự hồi (mục 3.6.6) |
-| Hold, Healing | Hai pha của heal_channel (phím E). Hold: giữ phím đủ heal_hold_time để được phép hồi. Healing: hồi liên tục đến khi có hành động khác, đầy máu hoặc hết kho (HLT-03 đến HLT-05) |
+| Hold, Healing | Hai pha của heal_channel (phím E). Hold: giữ phím đủ heal_hold_time để được phép hồi. Healing: hồi liên tục đến khi có hành động khác, đầy máu hoặc hết kho (HLT-04 đến HLT-06, HLT-20) |
 | camera_bounds | Hình chữ nhật trên mặt phẳng ngang do Level đặt tay, giới hạn điểm focus của camera (CAM-04) |
 | Chơi khách, tài khoản \[MVP rút gọn] | Chơi khách là chế độ mặc định, không cần mạng, không có hạng. Tài khoản đồng bộ profile lên máy chủ và cho phép lên bảng xếp hạng (mục 3.13, 3.14) |
-| Hazard Trial (HAZARD_TRIAL) | Phòng thử thách bên trong Tháp Hazard Trial, một công trình đứng gần Fortress (không phải cổng). Vào được một lần mỗi wave, chỉ trong PREP: 5 quái lấy từ wave sắp tới. Thắng phòng được Mithril. Chỉ số chỉ huy trong phòng độc lập với bên ngoài (mục 3.15) |
-| Mithril | Tài nguyên trong run, chỉ kiếm từ Hazard Trial, dùng để sửa Fortress ở PREP. Mỗi viên sửa 20% fortress_max_hp (mục 3.9.3) |
-| Vũ khí (weapon) | Biến thể của kiếm, khác tầm đánh, VFX, model và một hiệu ứng (Frost, Chain Lightning, Burn, Rampage, Swift). Chỉ giữ trong run (mục 3.5.13) |
+| Hazard Trial (HAZARD_TRIAL) | Phòng thử thách bên trong Tháp Hazard Trial, một công trình đứng gần Fortress. Mỗi wave vào tối đa một lần, vào được cả khi đang combat; map bên ngoài vẫn chạy. Quái đến theo từng đợt trong phòng với hệ số x2 đến x5; thắng phòng được Mithril (mục 3.15) |
+| Mithril | Tài nguyên trong run, đến từ boss, quân rơi ngẫu nhiên và Hazard Trial. Dùng để sửa Fortress và sửa độ bền vũ khí (mục 3.9.3) |
+| Vũ khí (weapon) | Biến thể của kiếm, khác tầm đánh, VFX, model và một hiệu ứng (Frost, Chain Lightning, Burn, Rampage, Swift), có độ bền. Chỉ giữ trong run (mục 3.5.13) |
 | Kiếm thường | Vũ khí mặc định đầu run, không có hiệu ứng (WPN-02) |
-| victory_wave | Wave mốc thắng, mặc định 30, trong GameConfig. Hoàn thành wave này là thắng (END-07) |
+| victory_wave | Wave mốc thắng, mặc định 30, trong GameConfig. Clear được wave này là thắng (END-11) |
 | Endless | Phần run sau khi đã thắng. Chết hay bỏ ở endless là "sống sót", tổng kết ghi số wave (END-10) |
-| Trụ có sẵn (starter tower) | Một Arrow và một Cannon cấp 1 đặt ở slot mặc định đầu mỗi run khi tutorial đã xong (mục 3.2.1, SELL-06) |
+| Trụ có sẵn (starter tower) | Một Arrow và một Cannon cấp 1 đặt ở slot mặc định đầu mỗi run khi tutorial đã xong (mục 3.2.1, SELL-10) |
 | tutorial_done | Cờ trong profile.flags, bật khi hoàn thành hoặc bỏ qua tutorial; đồng bộ theo tài khoản (mục 4.7, ACCT-04) |
 | Bậc model (tier) | Nhóm cấp tower dùng chung một model: bậc 1 cấp 1-12, bậc 2 cấp 13-24, bậc 3 cấp 25-36 (TWR-17) |
 | Bảng cân bằng | Tệp `balance/balance.xlsx`, nguồn gốc duy nhất của số liệu cân bằng; công cụ dịch sinh `.tres` từ bảng (mục 6.10) |
@@ -142,39 +152,41 @@ Mục 3 và 4: yêu cầu chức năng và giao diện, mỗi mục con gồm m�
 
 | **Hạng mục** | **Nội dung** |
 | --- | --- |
-| Góc nhìn | Hành lang mặc định dùng camera orthographic isometric cố định góc, nhìn ngang từ trái sang phải; ở Frontline và Commander bấm F5 để chuyển sang góc nhìn thứ ba (CAM-20); Hazard Trial dùng camera góc nhìn thứ ba bám vai (CAM-16). Fortress ở cực trái, điểm spawn ở cực phải |
+| Góc nhìn | Hành lang mặc định dùng camera orthographic isometric cố định góc, nhìn ngang từ trái sang phải; ở Frontline và Commander bấm F5 để chuyển sang góc nhìn thứ ba (CAM-20); Hazard Trial dùng camera góc nhìn thứ ba bám vai (CAM-16). Map chính là arena (mục 3.18): quân vào từ ba lối bắc, đông, nam |
 | Map | 1 map duy nhất. Tính ngẫu nhiên nằm ở nội dung wave, không ở địa hình. Người chơi học bố cục slot và tối ưu qua các run |
 | Điểm khác biệt | Người chơi tự chọn ra trận trực tiếp (rủi ro cao, thưởng cao) hoặc điều phối từ trên thành (an toàn, phụ thuộc bố trí) |
-| Trụ cột | Một vòng lặp chiều sâu: Chuẩn bị (kèm Hazard Trial tùy chọn), Chiến đấu, Tổng kết, Wave kế. Mọi thứ khác là mở rộng |
+| Trụ cột | Một vòng lặp chiều sâu: trận chạy liền theo đồng hồ wave; dọn sạch sớm thì giành được PREP có thưởng; Hazard Trial là canh bạc tùy chọn ngay giữa trận. Mọi thứ khác là mở rộng |
 
 ## 2.2 Chức năng chính
 
-1. Vòng lặp wave: wave 1-30 theo kịch bản trong bảng cân bằng, qua victory_wave (30) là thắng, sau đó endless với công thức scale (mục 3.7.6).
-2. Hai chế độ điều khiển (Frontline, Commander) dùng chung một camera, một nhân vật. Frontline là chế độ tăng trưởng (XP, skill, Aura, gold chỉ huy, Hazard Trial); Commander là chế độ phòng thủ và quản lý (priority, Emergency repair).
-3. Xây dựng phòng thủ trên slot cố định: 4 slot WALL và ô grid phủ bề ngang hành lang (tối đa 3 công trình trên grid, tổng 7), 4 loại tower (Arrow, Cannon, Barricade, Trạm hồi phục), mỗi loại cấp 1-36 với ba bậc model. Nâng lên bậc 2 và bậc 3 bị giới hạn theo Cấp Chỉ huy (FRT-03). Luật cấm chặn kín đường (GRID-07). Dọn đống đổ nát ở PREP (CLR). Mỗi run có sẵn một Arrow và một Cannon.
+1. Vòng lặp wave: wave 1-30 theo kịch bản trong bảng cân bằng, nối nhau theo đồng hồ wave; clear được victory_wave (30) là thắng, sau đó endless với công thức scale (mục 3.7.6). Quân vào từ ba lối spawn, có thời tiết và thẻ nguyền rủa, bộ bài wave báo trước (mục 3.16 đến 3.18).
+2. Hai chế độ điều khiển (Frontline, Commander) dùng chung một camera, một nhân vật. Frontline là chế độ tăng trưởng (XP, skill, Aura, trọn gold khi kết liễu, Hazard Trial); Commander là chế độ phòng thủ và quản lý (priority, quản lý công trình).
+3. Xây dựng phòng thủ trên slot cố định: 4 slot WALL và ô grid phủ bề ngang hành lang (tối đa 3 công trình trên grid, tổng 7), 4 loại tower (Arrow, Cannon, Barricade, Trạm hồi phục), mỗi loại cấp 1-36 với ba bậc model. Nâng lên bậc 2 và bậc 3 bị giới hạn theo Cấp Chỉ huy (FRT-03). Luật cấm chặn kín đường (GRID-07). Xây, nâng, bán, thu hồi và dọn đổ nát làm được ngay giữa trận (mục 3.6.4). Mỗi run có sẵn một Arrow và một Cannon.
 4. Kẻ địch data-driven với bảng ưu tiên mục tiêu: 3 loại gốc (Grunt, Archer, Brute bản sửa) và 7 loại mới (Sniper, Assassin, Rider, Suicide Squad, Suicide Squad Captain, Knight, Undead). Mỗi wave tối đa 5 loại kể cả boss.
-5. Wave boss với giáp theo pha, đồng hồ Cuồng nộ. Boss wave 5 đến 25 rơi vũ khí.
-6. Tiến triển roguelite: Danh vọng và meta shop 5 mục. Trong run: Skill Tree 3 chọn 1 từ XP, 5 vũ khí từ boss. Buff một wave và chọn wave khởi đầu là \[Should].
-7. Tua tốc độ thay cho checkpoint. PREP không giới hạn thời gian, người chơi tự bấm bắt đầu wave.
+5. Wave boss: boss ra giữa wave kèm 2 s giới thiệu, giáp theo pha, đồng hồ Cuồng nộ. Boss wave 5 đến 25 rơi vũ khí.
+6. Tiến triển roguelite: Danh vọng và meta shop 6 mục. Trong run: Skill Tree 3 chọn 1 từ XP, 5 vũ khí từ boss. Buff một wave và chọn wave khởi đầu là \[Should].
+7. Tua tốc độ thay cho checkpoint. PREP là phần thưởng cho người dọn sạch sớm, không phải nhịp nghỉ cố định (mục 3.3).
 
 8. Frontline có phần thưởng riêng và tạo ra sức mạnh mà Commander không có (FRT, XP, SKL).
 
-9. **Hồi máu chỉ có ở tiền tuyến.** Commander mode không còn regen. Trong wave, chỉ huy hồi máu bằng Lifesteal hoặc bằng Trạm hồi phục đặt trên mặt đất (hold E, đứng yên, không bị đánh). Đầu mỗi PREP vẫn hồi 35% cho cả hai chế độ (HLT, mục 3.5.7).
+9. **Hồi máu chỉ có ở tiền tuyến.** Commander mode không hồi máu theo thời gian. Chỉ huy hồi máu bằng Lifesteal hoặc bằng Trạm hồi phục đặt trên mặt đất (hold E, đứng yên, không bị đánh). Giành được PREP thì hồi 10% cho cả hai chế độ (HLT, mục 3.5.7).
 
-10. Camera theo ngữ cảnh: Frontline bám nhân vật và zoom gần, Commander và PREP dịch bằng phím WASD trong giới hạn camera_bounds khi camera góc trên xuống; góc nhìn thứ ba bật bằng F5 thì WASD không dịch camera (CAM, CAM-20).
+10. Camera theo ngữ cảnh: Frontline bám nhân vật và zoom gần, Commander dịch bằng phím WASD trong giới hạn camera_bounds khi camera góc trên xuống; góc nhìn thứ ba bật bằng F5 thì WASD không dịch camera (CAM, CAM-20).
 
 11. \[MVP rút gọn] Yếu tố online: tài khoản, đồng bộ profile, bảng xếp hạng, luôn kèm chế độ chơi khách (ACCT, LBD).
 
-12. **Hazard Trial và Mithril (v2.0).** Mỗi PREP được vào một phòng 5 quái của wave sắp tới. Thắng phòng được Mithril, cách duy nhất để sửa Fortress ở PREP (HZT, MTH).
+12. **Hazard Trial và Mithril.** Mỗi wave được vào phòng thử thách một lần, cả khi đang combat. Mithril dùng để sửa Fortress và sửa vũ khí (HZT, MTH).
 
 13. **Số liệu cân bằng từ bảng Excel (v2.0).** Một tệp `balance/balance.xlsx`, một lệnh sinh lại mọi `.tres` cân bằng, một runner kiểm config sinh ra (BAL).
+
+14. **Vũ khí có độ bền và hiệu ứng trạng thái dùng chung** (mục 3.5.13, 3.5.7).
 
 ## 2.3 Nhóm người dùng
 
 | **Nhóm** | **Đặc điểm** | **Hệ quả yêu cầu** |
 | --- | --- | --- |
-| Người chơi mới | Chưa biết cơ chế | Tutorial một lần theo tài khoản, hướng dẫn xây hai trụ đầu (mục 4.7), PREP không giới hạn thời gian, wave 1-2 chỉ Grunt, cảnh báo boss rõ |
-| Người chơi thành thạo | Chơi lặp, tối ưu | Tua x2/x3, Hazard Trial lấy Mithril, chọn vũ khí, target priority, endless sau wave 30. \[Should] chọn wave khởi đầu |
+| Người chơi mới | Chưa biết cơ chế | Tutorial một lần theo tài khoản, hướng dẫn xây hai trụ đầu (mục 4.7), PREP mở đầu 30 s (đồng hồ đứng tới khi xong bước xây của tutorial), wave 1-2 chỉ Grunt, cảnh báo boss rõ |
+| Người chơi thành thạo | Chơi lặp, tối ưu | Tua x2/x3, dọn sớm để giành PREP, gọi wave kế tiếp, Hazard Trial lấy Mithril, chọn vũ khí, target priority, endless sau wave 30. \[Should] chọn wave khởi đầu |
 | Nhóm phát triển (5 vai) | Combat, Enemy & Wave, Tower & Build, UI/Meta, Art/Level/Audio | Dữ liệu tách khỏi code, EventBus, scene sở hữu riêng (mục 5) |
 
 ## 2.4 Môi trường vận hành
@@ -189,7 +201,7 @@ Windows PC (mục tiêu chính), Godot 4.x, bàn phím và chuột. Gamepad là 
 | Asset | Ưu tiên low-poly có sẵn (Kenney, Quaternius), thống nhất palette và shader toon/flat. Mỗi loại tower cần 3 model theo bậc (TWR-17), mỗi vũ khí một model |
 | Dữ liệu | Toàn bộ chỉ số trong Resource hoặc CSV, không hard-code. Số liệu cân bằng sinh từ bảng Excel bằng script Python (mục 6.10) |
 | Git | Mỗi người sở hữu scene riêng, tách dữ liệu bằng Resource, tránh xung đột .tscn |
-| Camera | Hành lang giữ góc pitch, yaw cố định: Frontline bám nhân vật và zoom gần, Commander và PREP dịch bằng WASD có clamp. Hazard Trial dùng góc nhìn thứ ba bám vai, điều khiển bằng chuột (CAM-16). F5 bật tắt góc nhìn thứ ba ở Frontline và Commander, không ở PREP (CAM-20). Zoom và kéo chuột ở hành lang khi chưa bật góc nhìn thứ ba là [Could] |
+| Camera | Hành lang giữ góc pitch, yaw cố định: Frontline bám nhân vật và zoom gần, Commander dịch bằng WASD có clamp. Hazard Trial dùng góc nhìn thứ ba bám vai, điều khiển bằng chuột (CAM-16). F5 bật tắt góc nhìn thứ ba ở Frontline và Commander (CAM-20). Zoom và kéo chuột ở hành lang khi chưa bật góc nhìn thứ ba là [Could] |
 
 ## 2.6 Giả định và phụ thuộc
 
@@ -202,8 +214,8 @@ Windows PC (mục tiêu chính), Godot 4.x, bàn phím và chuột. Gamepad là 
 
 | **Nhóm** | **Nội dung** |
 | --- | --- |
-| **Must (MVP)** | 1 map, Fortress, 4 slot WALL cố định và ô grid mặt đất phủ bề ngang hành lang (tối đa 3 công trình, tổng 7), luật cấm chặn kín (GRID-07), dọn đổ nát ở PREP, 1 nhân vật (Kiếm) với 5 vũ khí biến thể rơi từ boss (WPN), Frontline và Commander rút gọn, camera theo ngữ cảnh (Frontline bám nhân vật và zoom, Commander và PREP dịch bằng phím, CAM), 4 tower (Arrow, Cannon, Barricade và Trạm hồi phục) cấp 1-36 với 3 bậc model và 2 priority (First, Nearest), hai trụ có sẵn đầu run, 10 loại quân (Grunt, Archer, Brute bản sửa và 7 loại mới, mục 3.7.8), kịch bản wave 1-30 trong bảng cân bằng, công thức scale từ wave 31, thắng ở victory_wave rồi endless, 1 boss (Bulwark, lặp có scale) với pha giáp và đồng hồ Cuồng nộ, tổng kết wave, thưởng clear time, tua x2/x3, nút bắt đầu wave (PREP không đếm ngược), Hazard Trial và Mithril (HZT, MTH), vòng lặp Frontline (Aura, gold chỉ huy, XP, giới hạn bậc tower), Skill Tree MVP (3 chủ động, 4 bị động gồm Trạm hồi phục, 2 thẻ stat, level 3, 3+3 ô, không Reroll), Emergency repair (3 lượt), chỉ báo ngoài màn hình rút gọn (HUD-10), meta shop 5 mục (FORT_HP, GOLD_PCT, CMD_HP, EMG_REPAIR, CMD_LEVEL_CAP), save/load (ghi atomic, checksum, .bak, khôi phục run gián đoạn), thang xử lý kẹt MVP, tutorial một lần theo tài khoản (TUT-01, TUT-03, TUT-14, TUT-15), Settings (Âm thanh, Đồ họa, Tiếp cận cơ bản, Tài khoản), tài khoản, chơi khách, đồng bộ profile và bảng xếp hạng ở mức rút gọn (ACCT, LBD), bảng cân bằng Excel và công cụ dịch (BAL), tiếng Việt |
-| **Should** | Boss Barrage, Elite có giáp tiền tuyến (FRT-05), chiến lợi phẩm Brute (FRT-06), merge skill, skill level 4-5, Sword Throw, War Horn, Arrow Rain, mở ô skill và mở skill bằng danh vọng, kéo thả ô skill, Reroll mua thêm, priority Highest HP/Lowest HP và "Áp dụng cho mọi tower cùng loại", preview boss PNL-05, chỉ báo quân lẻ (phần còn lại của HUD-10), UI scale, LOD animation, con trỏ động, modifier wave, nhiều điểm spawn, StartSelect cùng chọn wave khởi đầu, buff một wave (BUFF\_CHARGE), bẫy, Bat, Healer, Debuffer, mục shop UNLOCK_TRAP, công tắc tự bắt đầu wave (WAVE-12), hoàn tác bán 3 s, tiếng Anh và pseudo-localization, 3 preset mù màu và chế độ tương phản cao, nhạc phân lớp, tăng tempo nhạc boss, panning theo vị trí, lọc thông thấp khi Pause, rebind phím, migration save, hop cục bộ, watchdog cấp wave, NAV-10, overlay debug và bot soak test 200 wave, online mở rộng (hàng đợi nền, hộp thoại chọn bản khi xung đột, lọc tên hiển thị, xóa tài khoản), Reroll, ducking AUD-05, tab Dữ liệu của Settings, TUT-04/05, thẻ Bền thành, bị động Focus và Lightstep (cắt khỏi MVP ở v1.9), +1 giới hạn Trạm hồi phục theo Cấp Chỉ huy (HLT-12), edge-pan và look-ahead camera (CAM-03, CAM-06), gợi ý tutorial Trạm hồi phục (TUT-13) |
+| **Must (MVP)** | 1 map, Fortress, 4 slot WALL cố định và ô grid mặt đất phủ bề ngang hành lang (tối đa 3 công trình, tổng 7), luật cấm chặn kín (GRID-07), bán, thu hồi và dọn đổ nát giữa trận, 1 nhân vật (Kiếm) với 5 vũ khí biến thể rơi từ boss, có độ bền (WPN), hiệu ứng trạng thái (STA), Frontline và Commander rút gọn, camera theo ngữ cảnh (Frontline bám nhân vật và zoom, Commander dịch bằng phím, CAM), 4 tower (Arrow, Cannon, Barricade và Trạm hồi phục) cấp 1-36 với 3 bậc model và 2 priority (First, Nearest), hai trụ có sẵn đầu run, 10 loại quân (Grunt, Archer, Brute bản sửa và 7 loại mới, mục 3.7.8), kịch bản wave 1-30 trong bảng cân bằng, công thức scale từ wave 31, thắng ở victory_wave rồi endless, 1 boss (Bulwark, lặp có scale) với giới thiệu 2 s, pha giáp và đồng hồ Cuồng nộ, đồng hồ wave và PREP giành được, nút wave kế tiếp, gold theo đòn kết liễu, tua x2/x3, thời tiết, thẻ nguyền rủa và bộ bài wave, ba lối spawn trên map arena, Hazard Trial và Mithril (HZT, MTH), vòng lặp Frontline (Aura, gold chỉ huy, XP, giới hạn bậc tower), Skill Tree MVP (3 chủ động, 4 bị động gồm Trạm hồi phục, 2 thẻ stat, level 3, 3+3 ô, không Reroll), Sửa Fortress (3 lượt, tốn Mithril), chỉ báo ngoài màn hình rút gọn (HUD-10), meta shop 6 mục (FORT_HP, GOLD_PCT, CMD_HP, EMG_REPAIR, CMD_LEVEL_CAP, SELL_REFUND), save/load (ghi atomic, checksum, .bak, khôi phục run gián đoạn), thang xử lý kẹt MVP, tutorial một lần theo tài khoản (TUT-01, TUT-03, TUT-14, TUT-15), Settings (Âm thanh, Đồ họa, Tiếp cận cơ bản, Tài khoản), tài khoản, chơi khách, đồng bộ profile và bảng xếp hạng ở mức rút gọn (ACCT, LBD), bảng cân bằng Excel và công cụ dịch (BAL), tiếng Việt |
+| **Should** | Boss Barrage, Elite có giáp tiền tuyến (FRT-05), chiến lợi phẩm Brute (FRT-06), merge skill, skill level 4-5, Sword Throw, War Horn, Arrow Rain, mở ô skill và mở skill bằng danh vọng, kéo thả ô skill, Reroll mua thêm, priority Highest HP/Lowest HP và "Áp dụng cho mọi tower cùng loại", chỉ báo quân lẻ (phần còn lại của HUD-10), UI scale, LOD animation, con trỏ động, StartSelect cùng chọn wave khởi đầu, buff một wave (BUFF\_CHARGE), bẫy, Bat, Healer, Debuffer, mục shop UNLOCK_TRAP, hoàn tác bán 3 s, tiếng Anh và pseudo-localization, 3 preset mù màu và chế độ tương phản cao, nhạc phân lớp, tăng tempo nhạc boss, panning theo vị trí, lọc thông thấp khi Pause, rebind phím, migration save, hop cục bộ, watchdog cấp wave, NAV-10, overlay debug và bot soak test 200 wave, online mở rộng (hàng đợi nền, hộp thoại chọn bản khi xung đột, lọc tên hiển thị, xóa tài khoản), Reroll, ducking AUD-05, tab Dữ liệu của Settings, TUT-04/05, thẻ Bền thành, bị động Focus và Lightstep (cắt khỏi MVP ở v1.9), +1 giới hạn Trạm hồi phục theo Cấp Chỉ huy (HLT-12), edge-pan và look-ahead camera (CAM-03, CAM-06), gợi ý tutorial Trạm hồi phục (TUT-13) |
 | **Could** | Xóa skill, skill tree nhiều nhánh, base upgrade nhiều nhánh, tower thứ 5-6, spell scroll, Shaman, boss thứ 3, relic tăng giờ boss, gamepad, reset shop hoàn 80%, zoom camera bằng cuộn chuột, kéo camera bằng chuột, Last Stand |
 | **Won't** | Xem mục 1.2 |
 
@@ -212,15 +224,15 @@ Windows PC (mục tiêu chính), Godot 4.x, bàn phím và chuột. Gamepad là 
 | **Nguyên tắc** | **Hệ quả** |
 | --- | --- |
 | Chuyển chế độ không phải nút thoát hiểm tức thì | Recall có channel, hủy khi bị đánh (MODE-01) |
-| Mọi quyết định đầu tư diễn ra ở PREP | Xây, nâng, bán bằng gold, sửa Fortress bằng Mithril, đổi vũ khí chỉ ở PREP |
+| Trận chạy liền mạch | Không có khoảng dừng bắt buộc nào ngoài Pause do người chơi bấm, panel vũ khí do người chơi mở và 2 s giới thiệu boss. Xây, nâng cấp, bán, sửa Fortress, đổi vũ khí, chọn thẻ làm được ngay trong combat (Update 1) |
 | Gold luôn khan hiếm | Buộc chọn tower, slot và cấp. Run bắt đầu với 0 gold, chỉ có hai trụ có sẵn |
-| Sửa thành phải đổi bằng rủi ro | Mithril chỉ kiếm từ Hazard Trial: người chơi đánh 5 quái của wave sắp tới để có tài nguyên sửa thành (HZT, MTH) |
-| PREP không ép thời gian | Không đếm ngược, người chơi tự bấm bắt đầu wave; tốc độ chơi đến từ tua x2/x3 (WAVE-11) |
+| Sửa thành phải đổi bằng rủi ro | Sửa cần lượt, Mithril và chỉ huy đứng gần thành (Commander mode luôn tính là gần). Mithril kiếm từ boss, tỉ lệ rơi khi diệt quân và Hazard Trial (MTH, HZT) |
+| PREP là phần thưởng | Không wave nào tự có PREP. Chỉ ai dọn sạch map trước khi wave sau spawn mới được PREP kèm hồi máu và uy tín (WAVE-18). Ngoại lệ: 30 s mở đầu run và 30 s sau mỗi boss (WAVE-20, WAVE-21) |
 | Boss là bài kiểm tra cách xây dựng | Mỗi boss miễn nhiễm loại sát thương của một loại tower ở pha 1 |
-| Luôn có đường thắng, không bế tắc | Kiếm luôn gây sát thương lên boss (60% ở pha giáp), boss luôn có thể bị hạ, wave luôn kết thúc khi hết quân (ENR-06) |
+| Luôn có đường thắng, không bế tắc | Kiếm luôn gây sát thương lên boss (60% ở pha giáp), boss luôn có thể bị hạ, quân kẹt luôn bị thang quân lẻ dọn nên map luôn clear được (ENR-06, WAVE-05) |
 | Thua boss không đồng nghĩa thua run | Hạ boss chậm bị phạt bằng Cuồng nộ, boss mạnh lên chứ không xóa tower hay Fortress tức thì (ENR-01..06) |
-| Sức mạnh trong run đến từ chiến đấu trực tiếp | Cấp tower, skill, gold bonus đều gắn với việc chỉ huy gây sát thương (FRT-01..03, XP-01..05). Tower tự giết vẫn cho phần thưởng nhưng chậm hơn |
-| Máu chỉ huy phải đổi bằng rủi ro | Commander mode không hồi máu. Giữa wave chỉ có hồi đầu PREP (35%). Trong wave chỉ có Lifesteal và Trạm hồi phục, mà trạm đòi chỉ huy ra Frontline, đứng yên và không bị đánh (HLT-03 đến HLT-06) |
+| Sức mạnh trong run đến từ chiến đấu trực tiếp | Cấp tower, skill gắn với việc chỉ huy gây sát thương (FRT-01, FRT-03, FRT-07, XP-01..05). Gold tính theo đòn kết liễu: chỉ huy (kể cả skill, sát thương theo thời gian) nhận 100%, tower và nguồn khác chỉ 30 đến 40% |
+| Máu chỉ huy phải đổi bằng rủi ro | Commander mode không hồi máu. Hồi 10% chỉ khi giành được PREP (WAVE-18). Trong wave chỉ có Lifesteal và Trạm hồi phục, mà trạm đòi chỉ huy ra Frontline, đứng yên và không bị đánh (HLT-04 đến HLT-06, HLT-20) |
 | Kết quả xác định, dễ test | RNG theo luồng riêng mỗi wave, tie-break theo entity_id |
 
 # 3. YÊU CẦU CHỨC NĂNG
@@ -251,7 +263,7 @@ Run -> (Pause) -> Run | RunEnd (Abandon)
 | --- | --- | --- |
 | FLOW-01 | Lần chạy đầu, chưa có save | Tạo save mặc định với flags.tutorial_done = false, chỉ mở wave 1. Run đầu chạy tutorial (có nút Skip) cho tới khi tutorial_done = true (mục 4.7). Đăng nhập tài khoản đã có tutorial_done = true thì đồng bộ về và không chạy lại (ACCT-04) |
 | FLOW-02 | Save hỏng hoặc sai version | Theo quy trình SAV-01, SAV-02: thử .tmp, .bak, rồi cho "Tạo save mới" và giữ tệp hỏng đổi tên .corrupt |
-| FLOW-03 | Tắt game đột ngột giữa Run | Không lưu trạng thái Run. run_flag (run_in_progress, start_wave, start_mult, waves_cleared, prestige_pending) được ghi khi bắt đầu Run và ở mỗi SUMMARY. Lần mở sau chốt run như ABANDONED (mục 3.12.4) |
+| FLOW-03 | Tắt game đột ngột giữa Run | Không lưu trạng thái Run. run_flag (run_in_progress, start_wave, start_mult, waves_cleared, prestige_pending) được ghi khi bắt đầu Run, mỗi khi một wave bắt đầu spawn và khi boss chết (mục 3.3.4). Lần mở sau chốt run như ABANDONED (mục 3.12.4) |
 | FLOW-04 | Bấm Quit khi đang ở Run | Hộp thoại xác nhận. Đồng ý thì chốt ABANDONED rồi thoát |
 | FLOW-05 | Cửa sổ mất focus | Tự pause (mặc định bật; MVP luôn bật, tùy chọn tắt ở tab Gameplay là \[Should]) |
 | FLOW-06 | MVP: không có StartSelect | Play vào thẳng RunLoading với start_wave = 1, starting_gold = 0, start_mult = 1.0, kèm hai trụ có sẵn hoặc tutorial (mục 3.2.1). \[Should] Khi đã làm StartSelect: bỏ qua màn này nếu chưa mở mốc nào ngoài wave 1 và kho buff rỗng |
@@ -268,38 +280,49 @@ Thứ tự bắt buộc:
 | 1 | Tạo RunConfig. MVP: start_wave = 1, starting_gold = 0, start_mult = 1.0. \[Should] Lấy từ StartSelect: start_wave, starting_gold, StartPack, start_mult, buff đã nạp |
 | 2 | Sinh run_seed. Mỗi wave dùng luồng RNG riêng seed = hash(run_seed, wave_index) |
 | 3 | Nạp map, đặt Fortress với fortress_max_hp = 1000 × (1 + 0.05 × cấp FORT_HP), HP đầy (FORT-04). Đặt chỉ huy ở chế độ Frontline tại deploy_point |
-| 4 | **Trụ có sẵn \[MVP].** Khi start_wave = 1 và profile.flags.tutorial_done = true: đặt một Arrow cấp 1 ở slot starter_arrow_slot và một Cannon cấp 1 ở slot starter_cannon_slot (GameConfig, mục 6.3), HP đầy, priority mặc định, invested_gold = 0, cờ is_starter = true (SELL-06). Khi tutorial_done = false: không đặt, tutorial hướng dẫn người chơi xây hai trụ này miễn phí ở đúng hai slot đó (TUT-01, TUT-14). \[Should] Khi start_wave > 1: đặt công trình của StartPack thay cho trụ có sẵn |
-| 5 | Áp meta: commander_max_hp = 100 + 10 × cấp CMD_HP, lượng hồi Emergency repair emg_repair_heal_pct = 20% + 3% × cấp EMG_REPAIR, gold_pct_meta = 0.04 × cấp GOLD_PCT. Đặt Emergency repair về trạng thái khởi đầu: emg_repair_charges = 3 (tối đa emg_repair_charges_max = 3), emg_repair_cd = 0. **Khởi tạo Skill và XP \[MVP]:** xp = 0, commander_level = 0, pending_picks = 0, ô skill trống, stat_stacks rỗng, rerolls_left = rerolls_per_run, reward_rng seed = hash(run_seed, "reward", 0), heal_station_built = false (RWP-06). **Khởi tạo v2.0:** mithril = 0 (MTH-01), owned_weapons = \[kiếm thường], equipped_weapon = kiếm thường (WPN-02), hazard_used = false (HZT-01), victory_reached = false (END-07) |
+| 4 | **Trụ có sẵn \[MVP].** Khi start_wave = 1 và profile.flags.tutorial_done = true: đặt một Arrow cấp 1 ở slot starter_arrow_slot và một Cannon cấp 1 ở slot starter_cannon_slot (GameConfig, mục 6.3), HP đầy, priority mặc định, invested_gold = 0, cờ is_starter = true (SELL-10). Khi tutorial_done = false: không đặt, tutorial hướng dẫn người chơi xây hai trụ này miễn phí ở đúng hai slot đó (TUT-01, TUT-14). \[Should] Khi start_wave > 1: đặt công trình của StartPack thay cho trụ có sẵn |
+| 5 | Áp meta: commander_max_hp = 100 + 10 × cấp CMD_HP, lượng hồi Sửa Fortress emg_repair_heal_pct = 20% + 3% × cấp EMG_REPAIR, gold_pct_meta = 0.04 × cấp GOLD_PCT, sell_refund_pct = 90% + 1% × cấp SELL_REFUND. Đặt lượt Sửa Fortress về trạng thái khởi đầu: emg_repair_charges = 3 (tối đa emg_repair_charges_max = 3), emg_repair_cd = 0. **Khởi tạo Skill và XP \[MVP]:** xp = 0, commander_level = 0, pending_picks = 0, ô skill trống, stat_stacks rỗng, rerolls_left = rerolls_per_run, reward_rng seed = hash(run_seed, "reward", 0), heal_station_built = false (RWP-06). **Khởi tạo v2.0:** mithril = 0 (MTH-01), owned_weapons = \[kiếm thường], equipped_weapon = kiếm thường (WPN-02), hazard_used = false (HZT-17), victory_reached = false (END-11). **Khởi tạo Update 1:** độ bền mỗi vũ khí nhặt được tối đa weapon_durability_max (40), hồi chiêu đổi vũ khí = 0, highest_cleared_wave = 0, wave_clock = 0, thời tiết = không có (đổi lần đầu ở wave 6), không có thẻ nguyền rủa |
 | 6 | \[Should] Nạp các lượt buff đã chọn vào run_buffs_loaded |
 | 7 | Ghi run_in_progress = true vào save |
-| 8 | Vào PREP của wave start_wave |
+| 8 | Vào PREP mở đầu của wave start_wave, đếm ngược opening_countdown (30 s, WAVE-21) |
 
 ### 3.2.2 RunState
 
 | **Nhóm** | **Trường** |
 | --- | --- |
-| Tiến trình | wave_index, waves_cleared, run_elapsed (game time chỉ của COMBAT và BOSS_COMBAT, RUN-02), run_seed, victory_reached (bool, END-07) |
-| Kinh tế | gold, mithril (MTH-01), prestige_pending, wave_gold_base, wave_prestige_buffer |
-| Hazard Trial | hazard_used (bool, reset khi vào PREP của wave mới), hazard_session khi đang trong phòng: nhóm quái, max HP lớn nhất của nhóm, bản sao chỉ số chỉ huy, gold và XP tạm tính, số con đã giết (mục 3.15). Xóa khi rời phòng |
-| Vũ khí | owned_weapons (danh sách weapon_id, luôn có kiếm thường), equipped_weapon, chain_cd (giây game time còn lại của Chain Lightning, WPN-07) |
+| Tiến trình | wave_index (wave mới nhất đã bắt đầu spawn), waves_cleared (wave cao nhất đã clear, WAVE-15), run_elapsed (RUN-03), run_seed, victory_reached (bool, END-11) |
+| Kinh tế | gold, gold_remainder (phần lẻ, RWD-07), mithril (MTH-01), prestige_pending |
+| Hazard Trial | hazard_used (bool, reset khi một wave mới bắt đầu), hazard_multiplier (x2 đến x5, rút khi wave bắt đầu), hazard_session khi đang trong phòng (mục 3.15). Xóa khi rời phòng |
+| Vũ khí | owned_weapons (danh sách weapon_id, luôn có kiếm thường), equipped_weapon, weapon_durability (theo weapon_id, kiếm thường không có), weapon_swap_cd (giây game time còn lại), chain_cd (giây game time còn lại của Chain Lightning, WPN-07) |
 | Fortress | fortress_hp, fortress_max_hp (giá trị hiệu dụng, khởi tạo từ RunConfig, tăng được bởi thẻ Bền thành \[Should], SKL-15) |
-| Emergency repair | emg_repair_charges (0-3), emg_repair_cd (giây game time còn lại), emg_repair_heal_pct |
-| Chỉ huy | commander_hp (float), commander_max_hp (hiệu dụng, gồm HP theo cấp, CMD_HP và thẻ Thể lực), mode, position, skill_cooldowns, heal_phase (IDLE, HOLD, HEALING), heal_hold (float, game time, HLT-03) |
+| Sửa Fortress | emg_repair_charges (0-3), emg_repair_cd (giây game time còn lại), emg_repair_heal_pct. Giữ tên trường cũ; từ Update 1 đây là lượt của hành động sửa duy nhất, tốn thêm 1 Mithril |
+| Chỉ huy | commander_hp (float), commander_max_hp (hiệu dụng, gồm HP theo cấp, CMD_HP và thẻ Thể lực), mode, position, skill_cooldowns, heal_phase (IDLE, HOLD, HEALING), heal_hold (float, game time, HLT-20) |
 | Skill và XP \[MVP] | xp (float), commander_level, pending_picks, active_slots[3], passive_slots[3] (mỗi ô {id, level}), stat_stacks (Dictionary), rerolls_left, reward_rng, heal_station_built (bool, RWP-06). Mất khi hết run (RUN-01) |
-| Tower | Bảng slot_id (W1-W4 hoặc cell_id của ô grid) -> {state, tower_type, level, hp, target_priority, invested_gold, is_starter, ruined_type, ruined_level}. ruined_type và ruined_level chỉ có giá trị khi state = RUINED (SLOT-02, SLOT-08). is_starter chỉ đúng với trụ có sẵn còn nguyên (SELL-06) |
-| Thống kê run | run_kills (không tính quân bị cull, RWD-03, và quân trong Hazard Trial, HZT-04), run_commander_kills (số quân chết có hit_by_commander), run_gold_earned (gold nhận từ quân, boss, clear time, Hazard Trial; không tính tiền bán tower), run_bosses_defeated, damage_by_tower_type (sát thương tower gây ra, theo loại). Dùng cho RunEnd (mục 3.2.4). Chỉ run_kills và run_bosses_defeated cộng vào profile.stats ở RunEnd (mục 3.12.1); run_gold_earned, run_commander_kills và damage_by_tower_type chỉ dùng trong lượt chơi, không ghi xuống đĩa |
-| Wave | wave_modifiers, spawn_queue, enemies_alive, wave_clear_timer |
+| Tower | Bảng slot_id (W1-W4 hoặc cell_id của ô grid) -> {state, tower_type, level, hp, target_priority, invested_gold, is_starter, ruined_type, ruined_level}. ruined_type và ruined_level chỉ có giá trị khi state = RUINED (SLOT-02, SLOT-08). is_starter chỉ đúng với trụ có sẵn còn nguyên (SELL-10) |
+| Thống kê run | run_kills (không tính quân bị cull, RWD-03, và quân trong Hazard Trial, HZT-04), run_commander_kills (số quân chết có hit_by_commander), run_gold_earned (gold nhận từ quân, boss, Hazard Trial; không tính tiền bán và thu hồi tower), run_bosses_defeated, damage_by_tower_type (sát thương tower gây ra, theo loại). Dùng cho RunEnd (mục 3.2.4). Chỉ run_kills và run_bosses_defeated cộng vào profile.stats ở RunEnd (mục 3.12.1); run_gold_earned, run_commander_kills và damage_by_tower_type chỉ dùng trong lượt chơi, không ghi xuống đĩa |
+| Wave | wave_clock (giây game time còn lại tới khi wave sau spawn, WAVE-16), wave_age (giây từ lần spawn đầu của wave mới nhất), spawn_queue (mỗi phần tử mang wave_index), enemies_alive và số quân còn lại theo từng wave_index (WAVE-19), thẻ nguyền rủa theo wave, thời tiết hiện tại |
 | Boss | boss_timer, phase, boss_enraged |
 | Buff \[Should] | run_buffs_loaded, active_buff |
-| Điều khiển | time_scale, is_paused (dẫn xuất từ pause_requests, TIME-11) |
+| Điều khiển | time_scale, is_paused (dẫn xuất từ pause_requests, TIME-15) |
 
-**RUN-01.** Không trường nào của RunState (kể cả xp, Cấp Chỉ huy, skill đã nhặt, Mithril, vũ khí) được ghi xuống đĩa giữa Run, trừ run_flag (FLOW-03) và \[Should] kho buff khi kích hoạt (BUF-04). Số lượt Emergency repair không được lưu: mỗi run mới (kể cả sau khi khôi phục run gián đoạn) luôn bắt đầu ở 3/3.
+**RUN-01.** Không trường nào của RunState (kể cả xp, Cấp Chỉ huy, skill đã nhặt, Mithril, vũ khí) được ghi xuống đĩa giữa Run, trừ run_flag (FLOW-03) và \[Should] kho buff khi kích hoạt (BUF-04). Số lượt sửa Fortress và độ bền vũ khí không được lưu: mỗi run mới (kể cả sau khi khôi phục run gián đoạn) luôn bắt đầu ở 3/3.
 
-**RUN-02.** run_elapsed (giây, float) là tổng game time (TIME-10 loại a: đã nhân time_scale, dừng khi Pause) trôi qua trong hai state COMBAT và BOSS_COMBAT, tính từ frame vào state tới frame wave kết thúc (mục 3.3.3, SPN-11). Không tính: RunLoading, PREP (không giới hạn), HAZARD_TRIAL, BOSS_INTRO, SUMMARY, REWARD_PICK, màn thắng SCR-20, RunEnd, và mọi lúc Pause (game time đứng yên). Tua x2, x3 không làm run_elapsed nhỏ đi vì game time đã nhân time_scale: một wave chơi ở x3 có cùng run_elapsed như ở x1 nếu diễn biến như nhau. Wave đang dở lúc run kết thúc vẫn cộng phần đã chơi. Dùng cho SCR-20, RunEnd và bảng xếp hạng (LBD-04, LBD-06).
+**RUN-03.** run_elapsed (giây, float) là tổng game time (TIME-10 loại a: đã nhân time_scale, dừng khi Pause) của cả run, tính từ lúc vào PREP mở đầu tới lúc run kết thúc. Tính cả combat, mọi PREP và thời gian ở Hazard Trial. Không tính: RunLoading, mọi lúc Pause (kể cả 2 s giới thiệu boss, TIME-15) và RunEnd. Dùng cho màn thắng, hạng xếp loại C/B/A theo thời gian, RunEnd và bảng xếp hạng (LBD-11, LBD-06).
 
 ### 3.2.3 Tham số Run
 
-PREP không có thời lượng (WAVE-11). max_alive 70. victory_wave 30 (END-07). Tên tham số và nơi lưu ở mục 6.3.
+| **Tham số** | **Giá trị khởi điểm** | **Ghi chú** |
+| --- | --- | --- |
+| Đồng hồ wave | spawn_duration + wave_clock_extra (30 s) | Wave 1 đến 30: 45 đến 59.5 s (WAVE-16) |
+| opening_countdown | 30 s | PREP mở đầu (WAVE-21) |
+| next_wave_min_age | 30 s | Wave phải chạy đủ lâu mới hiện nút gọi wave sau (WAVE-17) |
+| post_boss_prep | 30 s | PREP bảo đảm sau boss (WAVE-20) |
+| prep_tower_heal_pct | 35% HP tối đa | Thưởng PREP (WAVE-18) |
+| prep_heal_pct | 10% HP tối đa của chỉ huy | Thưởng PREP, giảm từ 35% |
+| max_alive | 70 | WAVE-01 |
+| victory_wave | 30 | END-11 |
+
+Tên tham số và nơi lưu ở mục 6.3.
 
 ### 3.2.4 Kết thúc Run
 
@@ -309,17 +332,17 @@ PREP không có thời lượng (WAVE-11). max_alive 70. victory_wave 30 (END-07
 | COMMANDER_DIED | commander_hp <= 0 ở Frontline (Commander mode không thể chết, CMD-10) |
 | ABANDONED | Abandon ở Pause, FLOW-03, FLOW-04 |
 
-Hai điều kiện thua cùng frame thì ghi FORTRESS_DESTROYED. Chết trong Hazard Trial không phải COMMANDER_DIED (DEAD-11).
+Hai điều kiện thua cùng frame thì ghi FORTRESS_DESTROYED. Chết trong Hazard Trial không phải COMMANDER_DIED (DEAD-12).
 
 **Thắng và endless (v2.0).** Ngoài end_type, mỗi run có run_result:
 
 | **run_result** | **Điều kiện** | **Tổng kết** |
 | --- | --- | --- |
 | DEFEAT (thua) | Run kết thúc (mọi end_type) khi victory_reached = false, tức chết hoặc bỏ ở wave 1 đến victory_wave | RunEnd thua (SCR-11) |
-| VICTORY (thắng) | Hoàn thành wave victory_wave (mặc định 30). Run không kết thúc: hiện màn thắng rồi chơi tiếp endless | Màn thắng giữa run (SCR-20) |
-| SURVIVED (sống sót) | Run kết thúc khi victory_reached = true, tức chết hoặc bỏ từ wave victory_wave + 1 | RunEnd endless (SCR-21), ghi số wave |
+| VICTORY (thắng) | Boss của wave victory_wave (mặc định 30) chết (END-11). Run không kết thúc: bảng thắng hiện đè lên trận rồi chơi tiếp endless | Bảng thắng giữa run (SCR-20) |
+| SURVIVED (sống sót) | Run kết thúc khi victory_reached = true, tức chết hoặc bỏ sau khi đã thắng | RunEnd endless (SCR-21): tông xanh, tiêu đề "đã sống sót", hạng A+/S/S+/SS/SSS theo số wave, ô kỷ lục |
 
-Thắng không cho thêm uy tín hay danh vọng. Bảng xếp hạng vẫn xếp theo waves_cleared nên người sống lâu trong endless xếp trên (LBD-04).
+Thắng không cho thêm uy tín hay danh vọng. Bảng xếp hạng vẫn xếp theo waves_cleared nên người sống lâu trong endless xếp trên (LBD-11).
 
 **Trình tự kết thúc:**
 
@@ -327,16 +350,16 @@ Thắng không cho thêm uy tín hay danh vọng. Bảng xếp hạng vẫn xế
 2. Dừng spawner, hủy toàn bộ quân và projectile.
 3. Tính danh vọng:
 
-prestige_gain = floor( (prestige_pending + 0.5 × wave_prestige_buffer) × conversion_rate × start_mult )
+prestige_gain = floor( prestige_pending × conversion_rate × start_mult )
 
-conversion_rate = 30% cho cả ba loại kết thúc. wave_prestige_buffer là uy tín từ quân đã diệt trong wave đang dở.
+conversion_rate = 30% cho cả ba loại kết thúc. Uy tín từ quân cộng vào prestige_pending ngay khi giết; uy tín hoàn thành wave chỉ cộng khi giành được PREP (WAVE-18). Không còn bộ đệm uy tín của wave đang dở.
 
 Phạm vi của start_mult: chỉ nhân vào prestige_gain (bù cho việc bỏ qua các wave đầu). start_mult không ảnh hưởng độ khó wave (scale theo wave_index thật, mục 3.7.6), gold thưởng, đồng hồ boss hay bất kỳ công thức nào khác.
 
 4. Cập nhật save: cộng danh vọng, cộng thống kê run (run_kills, run_bosses_defeated), tăng total_runs thêm 1 vào profile.stats, cập nhật max_wave_cleared và best_by_start, đặt run_in_progress = false, kiểm tra mốc mới mở.
 5. Vào RunEnd (SCR-11 nếu run_result = DEFEAT, SCR-21 nếu SURVIVED), chờ người chơi bấm nút, không tự chuyển màn.
 
-**RunEnd hiển thị:** loại kết thúc, run_result ("Thất bại ở đợt quái thứ N" hoặc "Sống sót đến đợt quái thứ N"), waves_cleared, so với kỷ lục ("Kỷ lục mới"), tổng quân diệt, gold kiếm được, uy tín thu về, conversion_rate, start_mult, prestige_gain, số dư mới, mốc mới mở, bosses_defeated, Cấp Chỉ huy đạt được, số quân chỉ huy tự hạ (run_commander_kills), loại tower gây nhiều sát thương nhất (damage_by_tower_type, không tính Barricade, ẩn dòng nếu chưa có tower nào gây sát thương). Nút: **Chơi lại** (vào RunLoading, \[Should] vào StartSelect khi đã có), **Meta Shop**, **Menu chính**.
+**RunEnd hiển thị:** loại kết thúc, run_result ("Thất bại ở wave N" kèm lý do và mẹo chiến thuật, hoặc "Sống sót đến wave N"), waves_cleared, so với kỷ lục ("Kỷ lục mới"), tổng quân diệt, gold kiếm được, uy tín thu về, conversion_rate, start_mult, prestige_gain, số dư mới, mốc mới mở, bosses_defeated, Cấp Chỉ huy đạt được, số quân chỉ huy tự hạ (run_commander_kills), loại tower gây nhiều sát thương nhất (damage_by_tower_type, không tính Barricade, ẩn dòng nếu chưa có tower nào gây sát thương). Nút: **Chơi lại** (vào RunLoading, \[Should] vào StartSelect khi đã có), **Meta Shop**, **Menu chính**.
 
 | **ID** | **Tình huống** | **Xử lý** |
 | --- | --- | --- |
@@ -346,85 +369,93 @@ Phạm vi của start_mult: chỉ nhân vào prestige_gain (bù cho việc bỏ 
 | END-04 | Bấm Chơi lại liên tục | Chỉ nhận một lần bấm, khóa nút cho đến khi chuyển màn |
 | END-05 | Kết thúc run trong lúc ghi save | Hoàn tất ghi save trước rồi mới chuyển màn |
 | END-06 | Đạt mốc mở khóa nhưng đồng thời thua | Mốc vẫn mở (dựa max_wave_cleared đã cập nhật ở bước 4) |
-| END-07 | Hoàn thành wave victory_wave | Khi wave có wave_index = victory_wave vào SUMMARY và waves_cleared tăng (không thua cùng frame, WAVE-02): đặt victory_reached = true một lần mỗi run ngay khi vào SUMMARY. Rời SUMMARY theo đúng thứ tự của WAVE-13: SUMMARY (bấm Tiếp tục hoặc hết 10 s) → màn thắng SCR-20 (phát run_victory, EVB-44; game dừng, TIME-11, lý do VICTORY) → bấm "Chơi tiếp" (EVB-46) → REWARD_PICK nếu pending_picks > 0 → PREP của wave victory_wave + 1. Bấm Tiếp tục hay hết 10 s đều đi qua màn thắng trước, không bao giờ vào thẳng REWARD_PICK hay PREP. victory_wave nằm trong GameConfig, mặc định 30 |
-| END-08 | Fortress sập hoặc chỉ huy chết đúng frame hoàn thành wave victory_wave | Thua đè thắng (WAVE-02): không thắng, run_result = DEFEAT, waves_cleared = victory_wave − 1 |
+| END-11 | Boss của wave victory_wave chết | Mọi quân còn trên map chết theo (không rơi gold kết liễu, XP hay uy tín), nên map sạch và waves_cleared = victory_wave. Đặt victory_reached = true một lần mỗi run, phát run_victory (EVB-44). Bảng thắng (SCR-20) hiện đè lên trận, **không Pause**, tự đóng sau 5 s hoặc khi bấm nút bỏ qua; không còn nút "Chơi tiếp". Bảng ghi thời gian, uy tín, số quân diệt, Cấp Chỉ huy và hạng C/B/A theo run_elapsed. Run chuyển sang endless, PREP sau boss chạy bình thường (WAVE-20). victory_wave nằm trong GameConfig, mặc định 30 |
+| END-08 | Fortress sập hoặc chỉ huy chết đúng frame boss wave victory_wave chết | Thua đè thắng (WAVE-14): không thắng, run_result = DEFEAT, waves_cleared giữ giá trị trước đó |
 | END-09 | \[Should] start_wave > 1 | Mốc thắng vẫn theo wave tuyệt đối victory_wave, không trừ các wave đã bỏ qua |
-| END-10 | Run kết thúc khi victory_reached = true | run_result = SURVIVED với mọi end_type (kể cả ABANDONED khi bỏ ở Pause). RunEnd endless ghi "Sống sót đến đợt quái thứ N" (N = wave_index lúc kết thúc), waves_cleared và các chỉ số như RunEnd thường. Công thức danh vọng không đổi |
+| END-10 | Run kết thúc khi victory_reached = true | run_result = SURVIVED với mọi end_type (kể cả ABANDONED khi bỏ ở Pause). RunEnd endless ghi "Sống sót đến wave N" (N = wave_index lúc kết thúc), waves_cleared và các chỉ số như RunEnd thường. Công thức danh vọng như mục trên |
 
 ## 3.3 Wave
 
+Update 1: trận chạy liền mạch theo đồng hồ wave. PREP không còn đến sau mỗi wave mà phải giành được.
+
 ### 3.3.1 State machine
 
-PREP -> COMBAT -> SUMMARY -> REWARD_PICK -> PREP (wave n+1)\
-PREP -> BOSS_INTRO -> BOSS_COMBAT -> SUMMARY -> REWARD_PICK -> PREP\
-PREP -> HAZARD_TRIAL -> PREP (cùng wave, tối đa một lần, mục 3.15)\
-SUMMARY (wave victory_wave) -> màn thắng SCR-20 (FSM vẫn ở SUMMARY) -> REWARD_PICK -> PREP (END-07, WAVE-13)\
+PREP mở đầu (30 s) -> COMBAT (wave 1)\
+COMBAT (wave n) -> COMBAT (wave n+1): đồng hồ hết hoặc bấm nút wave kế tiếp, map chưa sạch\
+COMBAT (wave n) -> PREP -> COMBAT (wave n+1): dọn sạch map trước khi đồng hồ hết\
+Wave boss: COMBAT -> BOSS_INTRO (2 s, khi boss spawn) -> BOSS_COMBAT -> (boss chết và map sạch) PREP 30 s -> COMBAT (wave n+1)\
 Mọi state -> RUN_END (khi thỏa mục 3.2.4)
 
-REWARD_PICK là \[MVP]. Không có lượt chờ (pending_picks = 0) hoặc pool rỗng thì bỏ qua state này (RWP-06). HAZARD_TRIAL là state của wave FSM nhưng không phải một phần của wave: quay về PREP không chạy lại các việc đầu PREP (hồi 35% chỉ huy, hồi đầy tower, TWR-01).
+- Luồng không còn đi vào SUMMARY và REWARD_PICK. Chọn thẻ là lớp phủ trên mọi state (mục 3.3.6).
+- Hazard Trial **không còn là state của wave FSM**: phòng chạy song song, đồng hồ wave, spawner, quân và tower ngoài map vẫn chạy (mục 3.15).
+- Bảng thắng không phải state và không Pause (END-11).
 
 ### 3.3.2 PREP
 
 | **Hạng mục** | **Đặc tả** |
 | --- | --- |
-| Thời lượng | Không giới hạn, không đếm ngược (WAVE-11). Wave boss cũng vậy |
-| Cho phép | Xây, nâng cấp, bán, sửa Fortress bằng Mithril (MTH-03), đổi target priority, đổi vũ khí (WPN-03), vào Hazard Trial một lần (HZT-01), dịch camera bằng WASD ở cả hai chế độ khi camera góc trên xuống, không dịch khi góc nhìn thứ ba đang bật (nhân vật đứng yên, CAM-02, CAM-20), đổi chế độ (không cooldown, không channel). \[Should] Kích hoạt buff |
-| Không có quái | Chỉ huy và Fortress không nhận sát thương (trong Hazard Trial chỉ bản sao chỉ số của chỉ huy nhận sát thương, HZT-06). Tower hồi đầy HP ở đầu PREP (TWR-01, trừ Trạm hồi phục, HLT-08). Chỉ huy hồi prep_heal_pct (35%, cả hai chế độ, một lần khi vào PREP từ SUMMARY hoặc REWARD_PICK, không lặp lại khi ra khỏi Hazard Trial). Không dùng được Trạm hồi phục ở PREP (HLT-03) |
-| **Kết thúc** | Bấm nút **Bắt đầu wave** (HUD-19, WAVE-11) |
-| Preview | Loại quân sắp tới (tối đa 5 loại kể cả boss, SPN-14), modifier \[Should]. Wave boss: tên boss kèm nhãn "(Boss)" và vũ khí sẽ rơi nếu còn (WPN-11), hiển thị theo HUD-25; \[Should] miễn nhiễm pha 1, boss_timer, PNL-05 đầy đủ và cảnh báo BOSS-15 |
+| Khi nào có | (a) PREP mở đầu run (WAVE-21); (b) PREP giành được: map sạch trước khi wave sau spawn (WAVE-18); (c) PREP sau boss (WAVE-20). Không có trường hợp nào khác |
+| Thời lượng | (a) 30 s. (b) phần còn lại của đồng hồ wave, có thể chỉ 1 s. (c) 30 s kể từ lúc map sạch |
+| Thưởng | (b) và (c): tower hồi 35% HP tối đa (không hồi Trạm hồi phục, HLT-21; không hồi sinh tower đổ nát), chỉ huy hồi 10% HP tối đa (cả hai chế độ), cộng uy tín hoàn thành của wave vừa clear. Thưởng áp một lần ngay khi vào PREP. (a) không có thưởng |
+| Không gắn với PREP | Gold và XP khi giết quân, thẻ lên cấp, ghi save, tiến độ waves_cleared |
+| Điều khiển | Như trong combat: xây, nâng, bán, thu hồi, sửa Fortress, đổi vũ khí, chọn thẻ, vào Hazard Trial. Đổi chế độ theo luật thường (cooldown, channel), không còn đổi tức thì. Dùng được Trạm hồi phục theo luật thường (HLT-20) |
+| Kết thúc | Đồng hồ về 0, hoặc bấm nút wave kế tiếp (WAVE-17) |
+| Báo trước wave | Bộ bài wave (mục 3.17.2) và dấu hiệu lối spawn (MAP-03); không còn khung preview riêng của PREP |
 
 ### 3.3.3 COMBAT
 
-- Khóa xây, nâng, bán, sửa bằng Mithril, đổi vũ khí. Emergency repair (Commander) vẫn dùng được.
+- Xây, nâng, bán, thu hồi, sửa Fortress, đổi vũ khí làm được ngay trong combat, khi không Pause.
 - Chỉ huy đang Commander thì ở command_post. Đang Frontline thì giữ vị trí.
-- Kết thúc khi spawn_queue rỗng và enemies_alive == 0.
-- **Clear time** đo bằng game time từ lần spawn đầu đến lần diệt cuối, nên tua tốc độ không ảnh hưởng thưởng.
-- par_time = spawn_duration + 15 s (wave thường). Wave boss dùng par_time_boss = 0.6 × boss_timer (BRW-04).
+- COMBAT không kết thúc vì hết quân spawn: wave sau đến theo đồng hồ (WAVE-16) dù quân cũ còn sống.
+- Đòn kết liễu quyết định gold: chỉ huy (kể cả skill và sát thương theo thời gian) 100%, tower, Barricade và nguồn khác 30 đến 40%; quân tự nổ hoặc chết vì hết đường không rơi gold kết liễu (FRT-07, RWD-07).
+- Không còn par_time, clear_mult, mốc Fast/Normal/Slow và gold thưởng cuối wave.
 
-| **Mốc** | **Điều kiện** | **Hệ số gold (clear\_mult)** |
-| --- | --- | --- |
-| Fast | clear_time ≤ 0.7 × par_time | 1.25 |
-| Normal | ≤ 1.3 × par_time | 1.00 |
-| Slow | lớn hơn | 0.80 |
+### 3.3.4 Thời điểm nhận thưởng và ghi save
 
-### 3.3.4 SUMMARY
+Thay cho state SUMMARY và màn tổng kết (đã bỏ, không thay bằng màn nào).
 
-- Hiển thị: quân đã diệt (theo loại), clear time và mốc, gold (gốc, hệ số, tổng), uy tín, HP Fortress, tower bị phá (kèm giá xây lại), lượt Emergency repair nhận được khi diệt boss (nếu có, BRW-07), vũ khí nhận được khi diệt boss (nếu có, WPN-11), XP nhận (từ chỉ huy / từ tower), Cấp Chỉ huy, số lượt chọn đang chờ. Gold, XP và Mithril từ Hazard Trial đã cộng lúc rời phòng nên không hiện lại ở đây.
-- Áp gold và prestige_pending ngay khi vào state, không chờ bấm (GLD-08). Tăng waves_cleared. Ghi save trước rồi mới hiển thị (SAV-05).
-- Tự chuyển sau 10 giây thời gian thực, hoặc bấm Continue: SummaryPanel phát summary_continue_requested (EVB-37) và wave FSM rời SUMMARY theo thứ tự cố định của WAVE-13: (1) nếu vừa thắng (END-07) thì hiện màn thắng SCR-20 và chờ "Chơi tiếp"; (2) nếu pending_picks > 0 thì sang REWARD_PICK; (3) sang PREP của wave kế.
-- Chỉ huy không nhận sát thương ở SUMMARY.
+| **Sự kiện** | **Xảy ra** |
+| --- | --- |
+| Quân chết | Gold, XP, uy tín của quân và Mithril rơi (nếu có) cộng ngay |
+| Boss chết | Thưởng boss (BRW), 5 Mithril, vũ khí rơi (WPN-13), +1 lượt sửa Fortress (BRW-10), ghi save |
+| Map sạch | waves_cleared tăng tới wave mới nhất đã spawn xong (WAVE-15) |
+| Vào PREP (b), (c) | Thưởng PREP (mục 3.3.2) |
+| Wave bắt đầu spawn | Ghi save (SAV-20), reset hazard_used, rút hazard_multiplier, rút thẻ nguyền rủa và đổi thời tiết nếu tới lượt |
 
 ### 3.3.5 Edge case của wave
 
 | **ID** | **Tình huống** | **Xử lý** |
 | --- | --- | --- |
 | WAVE-01 | Spawn vượt max_alive (70) | Quân dư chờ trong spawn\_queue, spawn tiếp khi số quân sống giảm dưới max_alive |
-| WAVE-02 | Fortress sập và diệt quân cuối cùng frame | Thua đè thắng: kết thúc run, wave đó không tính vào waves_cleared, không cộng gold (GLD-08) |
+| WAVE-14 | Fortress sập hoặc chỉ huy chết đúng frame diệt quân cuối cùng | Thua đè thắng: kết thúc run, không vào PREP, không tăng waves_cleared |
 | WAVE-03 | Quân kẹt | Theo thang xử lý kẹt NAV-01 đến NAV-09: sửa nhẹ trước, không xóa quân ngay. \[Should] NAV-07, NAV-10, NAV-11 |
 | WAVE-04 | Quân rơi ngoài map | Theo NAV-04 |
-| WAVE-05 | Còn quân lẻ | 60 s sau lần spawn cuối: marker định vị (EN-01). 240 s: FRENZY (EN-02). 300 s: giới hạn cứng, cull mọi quân còn lại không phải boss (NAV-13) |
+| WAVE-05 | Còn quân lẻ | Tính riêng từng wave: 60 s sau lần spawn cuối của wave đó: marker định vị (EN-01). 240 s: FRENZY (EN-02). 300 s: giới hạn cứng, cull mọi quân còn lại của wave đó trừ boss (NAV-13). Quân bị cull tính là đã chết khi xét clear |
 | WAVE-06 | Tua x3 rồi Fortress tụt nhanh | Không tự giảm tốc (giữ quyền kiểm soát), HUD cảnh báo dưới 30% HP |
 | WAVE-08 | Wave có 0 quân (lỗi bảng) | Ép tối thiểu 1 Grunt, ghi cảnh báo |
-| WAVE-09 | Boss wave có Cuồng nộ | Cuồng nộ không kết thúc wave (ENR-06): wave vẫn kết thúc khi spawn_queue rỗng và enemies_alive == 0. Diệt boss sau Cuồng nộ vẫn tính hoàn thành, thưởng boss nhân enrage_reward_mult (BRW-02) |
+| WAVE-09 | Boss wave có Cuồng nộ | Cuồng nộ không kết thúc wave (ENR-06): wave boss vẫn chỉ clear khi map sạch. Diệt boss sau Cuồng nộ vẫn tính hoàn thành, thưởng boss nhân enrage_reward_mult (BRW-02) |
 | WAVE-10 | Pause lúc wave chuyển state | Chuyển state theo game time, không mất sự kiện |
-| WAVE-11 | Kết thúc PREP | PREP không có đồng hồ. Chỉ kết thúc khi người chơi bấm nút Bắt đầu wave (HUD-19), nút phát wave_start_requested (EVB-38), wave FSM chuyển sang COMBAT hoặc BOSS_INTRO. Không có phím tắt (phím G và thưởng gọi wave sớm đã bỏ). Nút xám kèm lý do khi: đang Pause, đang có hộp thoại giao dịch, tutorial chưa xây xong hai trụ (TUT-15). Bấm đúng frame đang xử lý giao dịch thì giao dịch hoàn tất trước hoặc bị từ chối (BLD-02) |
-| WAVE-12 \[Should] | Công tắc tự bắt đầu wave | Tùy chọn QoL ở tab Gameplay: khi bật, PREP tự kết thúc sau một khoảng chờ (auto_start_delay, chưa chốt) nếu người chơi không thao tác. Mặc định tắt. MVP không có |
-| WAVE-13 \[MVP] | Rời SUMMARY | Một thứ tự duy nhất, wave FSM chạy khi nhận summary_continue_requested (EVB-37), một lần mỗi SUMMARY (bấm Tiếp tục đúng lúc hết 10 s chỉ tính một lần, tín hiệu đến sau bị bỏ). (1) SummaryPanel đóng. (2) Nếu SUMMARY này vừa bật victory_reached (END-07): mở màn thắng SCR-20, phát run_victory (EVB-44), thêm lý do Pause VICTORY (TIME-11); wave FSM vẫn ở SUMMARY, không đếm ngược, chờ victory_continue_requested (EVB-46) rồi bỏ lý do VICTORY. (3) Nếu pending_picks > 0 và pool không rỗng (RWP-06): sang REWARD_PICK, chọn hết lượt chờ. (4) Sang PREP của wave kế. Bấm Tiếp tục hay hết 10 s đều đi đủ các bước theo đúng thứ tự này; bước (2) chỉ có ở wave victory_wave, một lần mỗi run |
+| WAVE-15 | Clear tuần tự | Wave N được clear khi mọi quân của wave 1 đến N đã spawn hết và đã chết, tức map sạch. Không thể clear wave sau khi wave trước còn quân. waves_cleared là wave cao nhất đã clear, luôn liên tục, tính cả khi không được PREP. Quân trong Hazard không thuộc wave nào |
+| WAVE-16 | Đồng hồ wave | Wave thường: đồng hồ = spawn_duration + 30 s, chạy theo game time từ lần spawn đầu của wave. Về 0 thì wave sau bắt đầu spawn dù quân cũ còn. Wave boss không dùng đồng hồ này (WAVE-20) |
+| WAVE-17 | Nút wave kế tiếp (hai kiếm chéo) | Chỉ hiện khi wave thường đã chạy 30 s (kể cả đang ở PREP giành được), hoặc trong PREP mở đầu và PREP sau boss (hiện ngay). Bấm thì wave sau spawn ngay, đồng hồ tính lại. Không thưởng, không giới hạn số lần. Ẩn khi boss còn sống hoặc đang chờ map sạch sau boss; xám khi Pause. Phát wave_start_requested (EVB-38). Không có phím tắt |
+| WAVE-18 | Giành PREP | Map sạch và đồng hồ wave còn lớn hơn 0 (sớm hơn 1 s cũng tính) thì vào PREP và nhận thưởng mục 3.3.2. Uy tín hoàn thành chỉ tính cho wave vừa clear kịp (wave mới nhất); các wave tồn đọng được clear cùng lúc không được cộng bù. Nếu đồng hồ đã về 0 trong cùng frame thì wave sau spawn, không có PREP |
+| WAVE-19 | Wave chồng nhau | Mỗi quân mang wave_index. Khi wave mới spawn mà quân wave cũ còn sống thì quân cũ được viền theo số wave đã trễ: 1 wave vàng, 2 wave cam, từ 3 wave đỏ. Viền chỉ dùng cho việc này; thẻ nguyền rủa dùng kênh khác (hào quang chân hoặc icon trên đầu). Trần max_alive và hàng chờ giữ nguyên (WAVE-01) |
+| WAVE-20 | Wave boss | Boss spawn khi khoảng 50% quân của wave đã ra. Không có đồng hồ wave; nhịp duy nhất là boss_timer của Cuồng nộ. Không spawn wave sau khi boss còn sống. Boss chết thì chờ map sạch (kể cả quân wave cũ), rồi vào PREP 30 s bảo đảm, có thưởng mục 3.3.2; nút wave kế tiếp dùng được ngay |
+| WAVE-21 | Mở đầu run | Run bắt đầu bằng PREP đếm ngược 30 s để đặt tower đầu tiên, không có thưởng. Hết giờ hoặc bấm nút wave kế tiếp thì wave đầu spawn. Tutorial chưa xây xong hai trụ thì đồng hồ đứng và nút xám (TUT-15) |
 
-### 3.3.6 REWARD_PICK (3 chọn 1) \[MVP]
+### 3.3.6 Chọn thẻ thưởng (3 chọn 1) \[MVP]
 
-State nằm giữa SUMMARY và PREP. Người chơi dùng hết các lượt chọn đang chờ (pending_picks, sinh ra từ lên Cấp Chỉ huy, XP-04), mỗi lượt chọn 1 trong tối đa 3 thẻ. Màn hình là SCR-17.
+Không còn là state của wave FSM và không dừng game. Mỗi khi có lượt chờ (pending_picks, sinh ra từ lên Cấp Chỉ huy, XP-04), 3 lá bài nhô lên ở giữa đáy màn hình, trên HUD; người chơi chọn lúc nào cũng được, kể cả đang đánh hoặc đang ở Hazard. Màn hình là SCR-17.
 
 | **ID** | **Đặc tả** | **Tag** |
 | --- | --- | --- |
-| RWP-01 | Vào REWARD_PICK khi pending_picks > 0. Game dừng. Lượt chọn sinh ra từ XP của Hazard Trial (XP-06) chờ tới REWARD_PICK của wave đó. Người chơi chọn lần lượt hết các lượt chờ, rồi vào PREP. Khi có nhiều lượt chờ, màn REWARD_PICK gọi RewardOfferGenerator tuần tự: lượt kế chỉ được sinh sau khi lượt trước đã phát reward_picked và RunSkillState đã cập nhật, không sinh trước. | MVP |
+| RWP-10 | Có lượt chờ thì 3 lá úp rồi lật lần lượt, nhô khoảng nửa lá từ mép dưới. Rê chuột thì lá nâng lên hết cỡ để đọc; **chỉ chọn bằng click chuột** (phím 1-2-3 dành cho skill). Thẻ chủ động bay vào ô skill, thẻ bị động bay vào avatar. Lượt chờ không giới hạn, không hiện số lượt; lượt kế chỉ được sinh sau khi lượt trước đã phát reward_picked và RunSkillState đã cập nhật. Hết lượt thì lá ẩn đi | MVP |
 | RWP-02 | Mỗi lượt hiển thị tối đa 3 thẻ, không trùng nhau. Loại thẻ: skill chủ động, skill bị động, stat. \[Should] thẻ merge | MVP |
 | RWP-03 | **Reroll**: đổi cả 3 thẻ, không tốn lượt chọn, `rerolls_left` khởi đầu 1 mỗi run (SKL-08). Hết thì nút xám. Cắt khỏi MVP ở v1.9: MVP không có nút Reroll và rerolls_left = 0 | SHOULD |
-| RWP-04 | **Bỏ qua (Skip)**: mất luôn lượt chọn đó, có xác nhận một lần ("Bỏ qua sẽ mất lượt chọn này"), không bù gold | MVP |
 | RWP-05 | RNG riêng seed = hash(run_seed, "reward", số lượt đã dùng) để test và replay tái hiện được | MVP |
-| RWP-06 | Pool rỗng (mọi ô đầy, mọi skill và stat max) thì bỏ qua REWARD_PICK, XP vẫn tăng, Cấp Chỉ huy vẫn tăng đến trần (vì gating FRT-03). Pool chỉ có 1-2 thẻ thì hiện đúng 1-2 thẻ. Không có thẻ gold, thẻ hồi HP. **Lọc thẻ Trạm hồi phục (SKL-26):** chỉ vào pool khi heal_station_built = true (đã xây ít nhất một Trạm hồi phục trong run, cờ không tắt khi trạm bị phá hay bị bán). Chưa xây thì thẻ không hiện và pool tính như thiếu một thẻ bị động | MVP |
+| RWP-06 | Pool rỗng (mọi ô đầy, mọi skill và stat max) thì không hiện lá bài, XP vẫn tăng, Cấp Chỉ huy vẫn tăng đến trần (vì gating FRT-03). Pool chỉ có 1-2 thẻ thì hiện đúng 1-2 thẻ. Không có thẻ gold, thẻ hồi HP. **Lọc thẻ Trạm hồi phục (SKL-26):** chỉ vào pool khi heal_station_built = true (đã xây ít nhất một Trạm hồi phục trong run, cờ không tắt khi trạm bị phá hay bị bán). Chưa xây thì thẻ không hiện và pool tính như thiếu một thẻ bị động | MVP |
 | RWP-07 | Trọng số khởi điểm (chỉnh qua GameConfig, mục 6.3): skill đã có chưa max 40, skill mới (khi loại đó còn ô trống) 30, stat chưa đủ stat_max_stacks 20. Skill đã max không bao giờ hiện lại | MVP |
-| RWP-08 | Pause trong REWARD_PICK: cho phép (game đã dừng). Esc không đóng màn (chỉ mở Pause) | MVP |
+| RWP-11 | Khi Pause hoặc đang giới thiệu boss, không chọn được thẻ (TIME-14). Không có cách bỏ lượt hay đóng lá bài; ở góc nhìn thứ ba bấm ALT để hiện con trỏ | MVP |
 | RWP-09 | \[Should] Thẻ merge (SKL-20..22), skill hiếm ở lượt boss (BRW-03), Reroll mua thêm (REROLL_PLUS) | SHOULD |
 
 Cài đặt: RewardOfferGenerator là hàm thuần nhận RunSkillState, danh sách SkillData và RNG, trả 3 thẻ; test bằng GUT, không đụng scene. Chọn thẻ phát `reward_picked` (EVB-29), StatBlock tính lại ngay (SKL-15).
@@ -434,16 +465,16 @@ Cài đặt: RewardOfferGenerator là hàm thuần nhận RunSkillState, danh s�
 | **ID** | **Đặc tả** |
 | --- | --- |
 | TIME-01 | time_scale có ba mức x1, x2, x3, chọn bằng nút trên HUD (TIME-09, HUD-14), không có phím tắt. Pause là trạng thái riêng, không phải time_scale = 0 |
-| TIME-02 | Pause được ở mọi state của Run (PREP, HAZARD_TRIAL, COMBAT, BOSS_INTRO, BOSS_COMBAT, SUMMARY, REWARD_PICK). Khi pause mọi timer gameplay dừng, UI vẫn chạy. Bộ đếm tự chuyển 10 s của SUMMARY (thời gian thực) cũng dừng khi Pause |
-| TIME-03 | Mức tốc độ chọn được giữ từ PREP sang COMBAT của cùng wave. Tự về x1 (nút tua hiển thị >) khi vào BOSS_INTRO và khi vào SUMMARY. Từ SUMMARY, REWARD_PICK sang PREP kế tiếp mức luôn x1 , không khôi phục mức người chơi đã chọn ở wave trước (HUD-14). Không còn khóa x1 theo đồng hồ boss: BOSS_COMBAT cho tua x2/x3 bình thường |
+| TIME-12 | Pause được ở mọi state của Run (PREP, COMBAT, BOSS_INTRO, BOSS_COMBAT) và khi đang ở Hazard Trial. Khi Pause mọi timer gameplay dừng (kể cả đồng hồ wave và đếm ngược PREP), UI vẫn chạy |
+| TIME-13 | Mức tốc độ chọn được giữ qua wave và PREP. Khi vào BOSS_INTRO, TimeManager nhớ mức đang chọn và về x1 (nút tua hiển thị >); hết giới thiệu thì tự trả lại đúng mức đã nhớ (x2 hoặc x3). Không khóa x1 theo đồng hồ boss: BOSS_COMBAT cho tua x2/x3 bình thường |
 | TIME-04 | Tween, Timer, particle, animation gameplay chạy theo time_scale. Animation UI bỏ qua time scale |
 | TIME-05 | Âm thanh không đổi tốc độ và pitch khi tua. Giảm tải bằng giới hạn tần suất SFX (AUD-01, AUD-03) |
-| TIME-06 | Giới hạn max_physics_steps_per_frame (Project Setting của Godot, mặc định 8, mục 6.3). FPS dưới 30 liên tục 3 s ở x3 thì tự hạ về x2 kèm thông báo (ALR-10). Hạ time scale trước khi đụng tới logic AI hay tần suất quét |
-| TIME-07 | Cooldown kỹ năng, cooldown đổi chế độ, đồng hồ boss, clear time đều tính bằng game time |
-| TIME-08 | Không dùng Pause để né cooldown hay tối ưu quyết định. Ở COMBAT, BOSS_COMBAT và HAZARD_TRIAL, khi Pause mọi panel chỉ đọc: không đổi priority, không Emergency repair, không đổi chế độ, không dùng skill. PREP không bị giới hạn |
+| TIME-06 | Giới hạn max_physics_steps_per_frame (Project Setting của Godot, mặc định 8, mục 6.3). FPS dưới 30 liên tục 3 s ở x3 thì tự hạ về x2, không hiện thông báo. Hạ time scale trước khi đụng tới logic AI hay tần suất quét |
+| TIME-07 | Cooldown kỹ năng, đổi chế độ, đổi vũ khí, sửa Fortress; đồng hồ wave, đếm ngược PREP, đồng hồ boss và cửa sổ thu hồi 30 s đều tính bằng game time |
+| TIME-14 | Không dùng Pause để né cooldown hay tối ưu quyết định. Khi Pause (do người chơi hoặc do giới thiệu boss) mọi panel chỉ đọc ở mọi state: không xây, nâng, bán, thu hồi, đổi priority, sửa Fortress, đổi chế độ, chọn thẻ hay dùng skill. Ngoại lệ duy nhất: panel vũ khí tự thêm lý do WEAPON_PICK và cho chọn vũ khí |
 | TIME-09 | Nút tốc độ chuyển đến mức kế tiếp theo HUD-14. Khi Pause, TimeManager từ chối thay đổi tốc độ. |
-| TIME-10 \[MVP] | **Ba loại đồng hồ** do TimeManager cung cấp: (a) game time, đã nhân time_scale và dừng khi Pause, cho mọi timer gameplay (TIME-07, CHAR-05), gồm heal_hold_time và nhịp hút máu của Trạm hồi phục (HLT-03, HLT-06); (b) **thời gian thực có thể pause** (không nhân time_scale, dừng khi Pause), cho bộ đếm 10 s của SUMMARY (TIME-02), đếm BOSS_INTRO, hoàn tác bán 3 s \[Should] (PNL-10); (c) **thời gian thực thuần**, không dừng khi Pause, cho animation UI, chuyển camera 0.5 s và dịch camera bằng phím, kể cả khi Pause (MSE-08, CAM-03), retarget_delay 0.3 s (CMD-01), crossfade nhạc. Mọi timer mới phải khai báo thuộc loại nào |
-| TIME-11 \[MVP] | **Pause theo tập lý do:** TimeManager giữ tập `pause_requests` với các lý do `USER` (Esc, nút Pause, mất focus cửa sổ vì INP-08 mở menu Pause), `REWARD_PICK` (RWP-01), `WEAPON_PICK` (đang chọn kiếm trong PREP, PNL-15), `STRUCTURE_CONFIRM` (xác nhận bán công trình, SCR-14) và `VICTORY` (màn thắng SCR-20, END-07). `is_paused = pause_requests không rỗng`. Thêm hoặc bỏ một lý do không ảnh hưởng lý do khác (Esc trong REWARD_PICK thêm `USER`, bỏ `USER` thì game vẫn dừng vì còn `REWARD_PICK`). `pause_changed` (EVB-19) chỉ phát khi `is_paused` thực sự đổi. Lấy lại focus không tự bỏ `USER` (INP-08). Đổi time_scale khi đang Pause bị từ chối (TIME-09) |
+| TIME-10 \[MVP] | **Ba loại đồng hồ** do TimeManager cung cấp: (a) game time, đã nhân time_scale và dừng khi Pause, cho mọi timer gameplay (TIME-07, CHAR-05), gồm heal_hold_time và nhịp hút máu của Trạm hồi phục (HLT-20, HLT-06); (b) **thời gian thực có thể pause** (không nhân time_scale, dừng khi Pause), cho 2 s giới thiệu boss (bộ đếm này bỏ qua chính lý do BOSS_INTRO, TIME-15), 5 s của bảng thắng (END-11), hoàn tác bán 3 s \[Should] (PNL-17); (c) **thời gian thực thuần**, không dừng khi Pause, cho animation UI, chuyển camera 0.5 s và dịch camera bằng phím, kể cả khi Pause (MSE-08, CAM-03), retarget_delay 0.3 s (CMD-01), crossfade nhạc. Mọi timer mới phải khai báo thuộc loại nào |
+| TIME-15 \[MVP] | **Pause theo tập lý do:** TimeManager giữ tập `pause_requests` với các lý do `USER` (Esc, nút Pause, mất focus cửa sổ vì INP-08 mở menu Pause), `WEAPON_PICK` (người chơi mở panel vũ khí, PNL-20) và `BOSS_INTRO` (2 s giới thiệu boss: **đóng băng tất cả**, gồm chỉ huy, tower, quân, boss, đạn, đồng hồ và phòng Hazard; không bỏ qua được). `is_paused = pause_requests không rỗng`. Thêm hoặc bỏ một lý do không ảnh hưởng lý do khác. `pause_changed` (EVB-19) chỉ phát khi `is_paused` thực sự đổi. Lấy lại focus không tự bỏ `USER` (INP-08). Đổi time_scale khi đang Pause bị từ chối (TIME-09). Chọn thẻ, xác nhận bán và bảng thắng không Pause |
 Kiểm tra mọi hệ thống (projectile, DoT, đồng hồ boss) đúng ở x1/x2/x3 là hạng mục nghiệm thu bắt buộc của tuần 6.
 
 ## 3.5 Nhân vật chỉ huy
@@ -468,9 +499,9 @@ Chỉ huy là một thực thể duy nhất với hai chế độ. Camera, HP v�
 | dodge_cooldown | 1.5 s |  |
 | skill_cooldown | 12 s | Battle Cry |
 | mode_switch_cooldown | 5 s | Cả hai chiều |
-| prep_heal_pct | 35% | Hồi khi vào PREP, áp cho cả hai chế độ (hạ từ 60% ở v1.9) |
+| prep_heal_pct | 10% | Hồi khi giành PREP hoặc vào PREP sau boss, cả hai chế độ (hạ từ 35% ở Update 1) |
 | commander_regen_pct_per_sec | \[ĐÃ XÓA v1.9] | Commander mode không còn regen (mục 3.5.7). Chỉ huy ở chế độ này bất khả xâm phạm nên HP không đổi |
-| heal_hold_time* | 1.0 s | Game time. Thời gian giữ E để được phép hồi (HLT-03) |
+| heal_hold_time* | 1.0 s | Game time. Thời gian giữ E để được phép hồi (HLT-20) |
 | combo_window* | 0.35 s | 3.5.2, 3.5.3. Cửa sổ nối đòn, mở ngay khi hết attack_interval. `combo_reset_time` đã bỏ ở v1.8 (CHAR-07) |
 | combo_hit3_knockback* | 1.5 m | 3.5.3 |
 | input_buffer_time* | 0.15 s | CHAR-04 |
@@ -498,26 +529,26 @@ Move/Idle -> Dodge -> Idle\
 Move/Idle -> Skill -> Idle\
 Any -> Stunned -> Idle\
 Idle/Move -> Recalling -> Arriving -> Commanding\
-Idle -> HealHold -> Healing -> Idle (heal_channel, HLT-03 đến HLT-05)\
+Idle -> HealHold -> Healing -> Idle (heal_channel, HLT-04, HLT-05, HLT-20)\
 Commander:  Commanding -> Deploying -> Idle (Frontline)\
 Any -> Dead
 
 | **State** | **Cho phép** | **Ngắt bởi** |
 | --- | --- | --- |
-| Idle, Move | Mọi hành động Frontline ở COMBAT, BOSS_COMBAT và HAZARD_TRIAL. Ở PREP nhân vật đứng yên, WASD dịch camera (CAM-02) |  |
+| Idle, Move | Mọi hành động Frontline ở PREP, COMBAT, BOSS_COMBAT và trong Hazard Trial |  |
 | Attack | Đòn kế trong cửa sổ combo 0.35 s. Dodge hủy được recovery. | Stun |
 | Dodge | Bất tử dodge_iframe, xuyên qua quân địch | Không ngắt được |
 | Skill | Battle Cry: animation 0.5 s, khóa di chuyển. **Skill chủ động (SKL-xx): theo từng skill, mặc định hủy được recovery đòn kiếm như Dodge, không khóa di chuyển** | Stun (mất cooldown) |
 | Stunned | Không hành động | Hết thời gian |
 | Recalling | Đứng yên, channel về thành | Nhận sát thương, di chuyển, Dodge |
-| HealHold | Đứng yên, giữ E đủ heal_hold_time cạnh một Trạm hồi phục còn kho (HLT-03) | Mọi hành động và mọi sát thương (HLT-04), nhả E |
+| HealHold | Đứng yên, giữ E đủ heal_hold_time cạnh một Trạm hồi phục còn kho (HLT-20) | Mọi hành động và mọi sát thương (HLT-04), nhả E |
 | Healing | Đứng yên, hồi máu từ Trạm hồi phục (HLT-05, HLT-06) | Mọi hành động và mọi sát thương (HLT-04), đầy máu, hết kho |
 | Deploying | Bất tử 0.6 s, không tấn công | Không ngắt được |
 | Commanding | Các lệnh Commander. Bất khả xâm phạm (CMD-10) | Chuyển chế độ |
 
 ### 3.5.3 Frontline
 
-- **Di chuyển:** WASD theo trục màn hình trong COMBAT và BOSS_COMBAT; trong HAZARD_TRIAL và khi góc nhìn thứ ba đang bật theo trục camera (CAM-17, CAM-20). Chuẩn hóa vector chéo. Ở PREP WASD dịch camera (CAM-02).
+- **Di chuyển:** WASD theo trục màn hình trong PREP, COMBAT và BOSS_COMBAT; trong Hazard Trial và khi góc nhìn thứ ba đang bật theo trục camera (CAM-17, CAM-20). Chuẩn hóa vector chéo. PREP điều khiển như combat.
 - **Aim:** khi góc nhìn thứ ba tắt, raycast chuột xuống mặt phẳng ngang tại chân chỉ huy (MSE-01); ray không trúng thì giữ hướng cũ. Trong Hazard Trial và khi góc nhìn thứ ba đang bật, hướng đánh theo camera và điểm ngắm theo tâm màn hình (CAM-17, CAM-18, CAM-20); mặt chỉ huy theo hướng di chuyển, chỉ quay về hướng ngắm khi đánh hoặc tung skill.
 - **Đánh thường:** combo 3 đòn, đòn 3 có knockback nhẹ 1.5 m (Brute và boss miễn). Nối đòn theo CHAR-07: không bấm trong combo_window thì combo về đòn 1. Mỗi đòn trúng tối đa sword_max_targets mục tiêu (CMB-09). Tầm và hiệu ứng theo vũ khí đang trang bị (mục 3.5.13).
 - **Dodge:** theo hướng di chuyển. Đứng yên thì lùi về sau hướng aim.
@@ -533,7 +564,7 @@ Any -> Dead
 | CMB-05 | Không friendly fire từ tower của mình. Sát thương AoE của quân địch và boss thì có |
 | CMB-06 | Dodge xuyên thân quân địch, không xuyên Barricade, tower, tường |
 | CMB-07 | Va chạm mềm với quân địch. Bị vây kín thì Dodge là đường thoát |
-| CMB-08 | Cooldown chạy theo game time, tiếp tục đếm trong PREP và SUMMARY. Cooldown dừng trong REWARD_PICK (game dừng). Lên cấp skill ở REWARD_PICK thì cooldown còn lại giữ nguyên và kẹp xuống tối đa cooldown mới (remaining <= total). |
+| CMB-08 | Cooldown chạy theo game time, tiếp tục đếm trong PREP. Chọn thẻ lên cấp skill khi cooldown đang chạy thì cooldown còn lại giữ nguyên và kẹp xuống tối đa cooldown mới (remaining <= total). |
 | CMB-09 | Giới hạn cleave: đòn đánh thường quét hình quạt 120 độ, tầm sword_range 2.2 m, chỉ trúng tối đa sword_max_targets (3) mục tiêu. Chọn theo thứ tự: khoảng cách tới chỉ huy gần hơn, rồi góc lệch so với hướng aim nhỏ hơn, rồi entity_id nhỏ hơn (kết quả xác định, không phụ thuộc thứ tự va chạm của engine). Danh sách mục tiêu chốt một lần ở khung active (CMB-02). Knockback của đòn 3 chỉ áp lên các mục tiêu đã trúng. Battle Cry không gây sát thương nên không chịu giới hạn này |
 | CMB-10 \[MVP] | Sát thương từ skill chủ động của chỉ huy (gồm vùng cháy gây sát thương theo tick) đều tính là sát thương chỉ huy cho cờ hit_by_commander (XP-03). Mỗi skill khai báo damage_type và source = commander. Skill không chịu giới hạn sword_max_targets |
 
@@ -548,15 +579,13 @@ Any -> Dead
 | **ID** | **Lệnh và luật** |
 | --- | --- |
 | CMD-01 | Chỉnh target priority. \[MVP] 2 lựa chọn: First, Nearest. \[Should] Highest HP, Lowest HP, Flying, Boss và nút "Áp dụng cho mọi tower cùng loại". retarget_delay 0.3 s. Chỉ đổi được ở Commander mode và theo thời gian thực, không đổi được khi Pause (CMD-04) |
-| CMD-02 | **Emergency repair (R):** hồi emg_repair_heal_pct (20% + 3% × cấp EMG_REPAIR, tối đa 29%) của fortress_max_hp, miễn phí gold, chỉ ở Commander mode. Giới hạn 3 lượt trong cả run (emg_repair_charges, khởi đầu 3/3). Mỗi lần dùng tốn 1 lượt và bắt đầu cooldown emergency_repair_cooldown = 60 s game time giữa hai lần dùng. Cooldown chạy xuyên wave, không giảm được bằng meta hay relic. Hết lượt (0/3) thì không dùng được dù cooldown đã về 0. Lượt được cộng lại theo BRW-07 (+1 khi diệt boss) |
 | CMD-03 | \[Could] Skill tower, spell scroll, tối đa 1 spell |
-| CMD-04 | Ở COMBAT và BOSS_COMBAT, đổi priority chỉ thực hiện được khi game chạy, chịu retarget_delay 0.3 s. Panel mở khi Pause thì chỉ đọc (TIME-08, PNL-12). \[MVP] 2 priority |
-| CMD-05 | Trong PREP, panel đổi target, xây dựng, sửa Fortress bằng Mithril và đổi vũ khí dùng được ở cả hai chế độ. Riêng vào Hazard Trial cần Frontline (HZT-01) |
+| CMD-04 | Đổi priority chỉ thực hiện được khi game chạy, chịu retarget_delay 0.3 s. Panel mở khi Pause thì chỉ đọc (TIME-14, PNL-19). \[MVP] 2 priority |
+| CMD-11 | Xây, nâng, bán, thu hồi, sửa Fortress, đổi vũ khí và chọn thẻ làm được ở cả hai chế độ, trong mọi lúc game chạy. Cách thao tác tại slot khác nhau theo chế độ (BLD-15). Đổi priority chỉ ở Commander mode (CMD-01). Vào Hazard Trial cần Frontline (HZT-17) |
 | CMD-06 | Tower bị phá thì priority của slot reset mặc định khi xây lại |
-| CMD-07 | Emergency repair khi Fortress đầy HP: từ chối, không tốn lượt, không tốn cooldown |
-| CMD-08 | Dùng khi Fortress chỉ thiếu ít hơn lượng hồi (nhưng chưa đầy): vẫn tốn 1 lượt và cooldown, HP kẹp ở max (FORT-03). HUD hiện tooltip "Hồi thừa" khi Fortress thiếu dưới 10% |
-| CMD-09 | Điều kiện dùng Emergency repair: đang Commander mode, emg_repair_charges > 0, emg_repair_cd = 0, Fortress chưa đầy HP, không Pause (TIME-08). Thiếu điều kiện nào thì từ chối và HUD báo đúng lý do (HUD-13) |
-| CMD-10 | **Bất khả xâm phạm ở Commander mode:** từ frame vào Arriving đến hết Commanding, chỉ huy không thể bị nhắm và không nhận sát thương từ bất kỳ nguồn nào (đạn, AoE, telegraph). Đạn và vùng nổ đang tác dụng lên vị trí chỉ huy bị vô hiệu, không gây knockback hay hiệu ứng trạng thái. Cái giá của chế độ này (v1.8): không gây sát thương, XP từ tower chỉ 40% (xp_tower_only_pct, XP-02), không có Aura (FRT-01), không có gold chỉ huy (FRT-02), không dùng được skill chủ động (SKL-06), không dùng được Trạm hồi phục (HLT-03), không có regen (mục 3.5.7), không được bonus clear time do chỉ huy đánh. Rủi ro khi chuyển chế độ nằm ở Recall (channel) và Deploy |
+| CMD-07 | Sửa Fortress khi đang đầy HP: từ chối, không tốn lượt, Mithril hay cooldown |
+| CMD-08 | Sửa khi Fortress chỉ thiếu ít hơn lượng hồi (nhưng chưa đầy): vẫn tốn lượt, Mithril và cooldown, HP kẹp ở max (FORT-03). HUD hiện tooltip "Hồi thừa" khi Fortress thiếu dưới 10% |
+| CMD-10 | **Bất khả xâm phạm ở Commander mode:** từ frame vào Arriving đến hết Commanding, chỉ huy không thể bị nhắm và không nhận sát thương từ bất kỳ nguồn nào (đạn, AoE, telegraph). Đạn và vùng nổ đang tác dụng lên vị trí chỉ huy bị vô hiệu, không gây knockback hay hiệu ứng trạng thái. Cái giá của chế độ này (v1.8): không gây sát thương, XP từ tower chỉ 40% (xp_tower_only_pct, XP-02), không có Aura (FRT-01), không có gold chỉ huy (FRT-07), không dùng được skill chủ động (SKL-06), không dùng được Trạm hồi phục (HLT-20), không có regen (mục 3.5.7), không nhận gold kết liễu 100% (FRT-07). Rủi ro khi chuyển chế độ nằm ở Recall (channel) và Deploy |
 
 ### 3.5.5 Chuyển chế độ
 
@@ -567,9 +596,9 @@ Chuyển chế độ **không được là nút thoát hiểm tức thì**.
 | **Commander sang Frontline (Deploy)** | Tab. Hạ xuống deploy_point ở cổng thành, bất tử 0.6 s, không tấn công. Sinh shockwave đẩy lùi (không sát thương) quanh điểm hạ (deploy_shockwave_radius 3 m, đẩy lùi deploy_shockwave_distance 2 m, gây STAGGER theo AI-04, Brute và boss miễn) |
 | **Frontline sang Commander (Recall)** | Tab. Trong return_zone (bán kính 5 m quanh cổng): channel 0.6 s. Ngoài: 3 s. Bị đánh, di chuyển hoặc Dodge thì hủy, không tốn cooldown |
 | Cooldown | mode_switch_cooldown 5 s sau khi **hoàn tất** một lần chuyển |
-| PREP | Chuyển tự do |
-| HAZARD_TRIAL | Khóa chuyển chế độ (Tab không làm gì, không Recall) |
-| BOSS_INTRO | Khóa chuyển chế độ |
+| PREP | Như trong combat (cooldown và channel bình thường), không còn chuyển tự do |
+| Đang ở Hazard Trial | Khóa chuyển chế độ (Tab không làm gì, không Recall) |
+| BOSS_INTRO | Khóa chuyển chế độ (game đóng băng, TIME-15) |
 
 | **ID** | **Tình huống** | **Xử lý** |
 | --- | --- | --- |
@@ -578,7 +607,6 @@ Chuyển chế độ **không được là nút thoát hiểm tức thì**.
 | MODE-03 | Bấm Tab trong cooldown | HUD hiện cooldown, không xếp hàng lệnh |
 | MODE-04 | Đang Attack hoặc Skill mà bấm Tab | Bỏ qua, không hủy đòn |
 | MODE-05 | Hoàn tất Recall đúng lúc có sát thương chưa xử lý | Trước frame chuyển tính theo Frontline. Từ frame Arriving chỉ huy bất khả xâm phạm, mọi sát thương và đạn chưa xử lý bị hủy (CMD-10) |
-| MODE-06 | Chuyển chế độ khi wave chuyển sang SUMMARY | Hoàn tất bình thường |
 | MODE-07 | Recall thành công | Mọi quân đang nhắm chỉ huy reset về bảng ưu tiên gốc |
 | MODE-08 | \[ĐÃ XÓA v1.8] | Retreat không còn |
 
@@ -601,14 +629,22 @@ damage_taken = raw × (1 - min(armor_pct, 0.75)) × skill_mult
 
 | **Nguồn hồi** | **Luật** |
 | --- | --- |
-| Đầu PREP | prep_heal_pct × commander_max_hp, không vượt max. Áp cho cả hai chế độ, một lần khi vào PREP (không áp lại khi ra khỏi Hazard Trial) |
-| Hazard Trial | Máu mất hay hồi trong phòng chỉ đổi bản sao chỉ số của phòng, không mang ra ngoài (HZT-06) |
+| PREP giành được hoặc PREP sau boss | prep_heal_pct (10%) × commander_max_hp, không vượt max. Cả hai chế độ, một lần khi vào PREP (WAVE-18, WAVE-20) |
+| Hazard Trial | Máu mất hay hồi trong phòng chỉ đổi bản sao chỉ số của phòng; khi ra, máu ngoài bị trừ 30% lượng đã mất trong phòng (HZT-21) |
 | Regen Commander | \[ĐÃ XÓA v1.9] Commander mode không còn regen. Chỉ huy ở chế độ này bất khả xâm phạm (CMD-10) nên HP không đổi |
-| Lifesteal, thẻ Thể lực | Từ REWARD_PICK (SKL-13, mục 3.5.12.3). Không có thẻ hồi HP trực tiếp (RWP-06) |
-| Trạm hồi phục | Chỉ ở Frontline, trong COMBAT và BOSS_COMBAT. Đứng yên trong heal_range, giữ E rồi hồi liên tục, tốc độ 10 HP/s và tăng theo skill Trạm hồi phục (SKL-26). Tiêu hao HP kho của trạm (mục 3.6.6) |
+| Lifesteal, thẻ Thể lực | Từ chọn thẻ thưởng (SKL-13, mục 3.5.12.3). Không có thẻ hồi HP trực tiếp (RWP-06) |
+| Trạm hồi phục | Chỉ ở Frontline, trong PREP, COMBAT và BOSS_COMBAT (HLT-20). Đứng yên trong heal_range, giữ E rồi hồi liên tục, tốc độ 10 HP/s và tăng theo skill Trạm hồi phục (SKL-26). Tiêu hao HP kho của trạm (mục 3.6.6) |
 | Frontline | Không có regen tự nhiên. Ngoài các nguồn trên không có nguồn hồi nào khác |
 
-**Hiệu ứng trạng thái** (từ Debuffer, boss; \[Should]): Slow (-40% tốc độ, tối đa 3 s), Stun (tối đa 1.5 s rồi miễn stun 3 s), Weaken (-25% sát thương gây ra, tối đa 5 s). Không cộng dồn, chỉ làm mới. Dodge không xóa hiệu ứng.
+**Hiệu ứng trạng thái \[MVP].** Gồm Stun và Slow lên chỉ huy, và giảm tốc bắn lên tower. Không có Weaken và không làm quân Debuffer ở Update 1.
+
+| **ID** | **Đặc tả** |
+| --- | --- |
+| STA-01 | **Luật chung.** Chạy theo game time. Không cộng dồn: trúng lại chỉ làm mới thời gian (lấy giá trị lớn hơn giữa thời gian còn lại và thời lượng mới, kẹp ở tối đa), khác cường độ thì giữ cường độ mạnh nhất. Dodge và Trạm hồi phục không xóa hiệu ứng. Boss miễn mọi hiệu ứng (BOSS-01). Không dùng toast cho trạng thái |
+| STA-02 | **Stun chỉ huy.** Nguồn: Stomp của Bulwark. Tối đa 1.5 s, hết thì miễn Stun 3 s |
+| STA-03 | **Slow chỉ huy.** Nguồn: vũng độc của Skeletal Centipede, làm mới khi còn đứng trong vũng. −40% tốc độ, tối đa 3 s |
+| STA-04 | **Tower bắn chậm.** Đạn Sniper trúng Arrow hoặc Cannon làm tốc bắn giảm 30% trong 5 s. Barricade và Trạm hồi phục không bắn nên không nhận. Tower đang bị chậm có dấu hiệu nhìn thấy được |
+| STA-05 | **Hazard Trial.** Hiệu ứng trên chỉ huy nằm trên bản sao chỉ số, không mang ra ngoài; hiệu ứng ngoài phòng cũng không mang vào |
 
 ### 3.5.8 Chết và trạng thái đặc biệt
 
@@ -618,13 +654,13 @@ damage_taken = raw × (1 - min(armor_pct, 0.75)) × skill_mult
 | DEAD-02 | Hai sát thương chí mạng cùng frame | Xử lý cái đầu, cờ is_dead chặn lần hai |
 | DEAD-03 | Chết khi Recall, Stunned | Như DEAD-01. Deploying bất tử nên không chết được |
 | DEAD-04 | \[ĐÃ XÓA v1.8] | Overload không còn |
-| DEAD-05 | Chết trong PREP hoặc SUMMARY | Không xảy ra. Ngoại lệ là bản sao chỉ số trong Hazard Trial (DEAD-11) |
+| DEAD-05 | Chết trong PREP | Chỉ xảy ra nếu còn vùng sát thương sót lại; xử lý như DEAD-01. Trong Hazard Trial xem DEAD-12 |
 | DEAD-06 | Rơi khỏi map, kẹt địa hình | Dịch về deploy_point, chịu 15% commander_max_hp (TRUE), HP tối thiểu 1, ghi log |
 | DEAD-07 | HP dưới 25% | Viền đỏ, nhịp tim, giảm nhạc nền. Không đổi cơ chế |
 | DEAD-08 | \[Could] Last Stand | Chỉ nếu có tài nguyên, làm mục meta shop |
 | DEAD-09 | Chỉ huy ở Commander mode | Không thể chết: mọi nguồn sát thương bị vô hiệu (CMD-10). Run chỉ kết thúc qua Fortress sập hoặc Abandon khi ở chế độ này |
 | DEAD-10 \[MVP] | Phát tín hiệu chết | Chỉ huy phát `commander_died(cause)` (EVB-10) đúng một lần mỗi run, chặn bằng cờ is_dead (DEAD-02); cờ chỉ xóa khi bắt đầu run mới. `cause` ở MVP chỉ có `ENEMY_DAMAGE` (cú rơi khỏi map không giết được, DEAD-06). Tín hiệu `commander_died` không phải end_type: end_type COMMANDER_DIED do RunState ghi vào `run_ended` theo END-01 |
-| DEAD-11 \[MVP] | HP chỉ huy về 0 trong Hazard Trial | Không phải chết thật: **không** phát `commander_died`, không kết thúc run, không bật cờ is_dead. Phòng kết thúc với kết quả DIED (HZT-07), chỉ huy về PREP với đúng HP và trạng thái lúc vào phòng, giữ gold và XP của số con đã giết (HZT-08) |
+| DEAD-12 \[MVP] | HP chỉ huy về 0 trong Hazard Trial | Không phải chết thật: **không** phát `commander_died`, không kết thúc run, không bật cờ is_dead. Chỉ huy bị đưa ra khỏi phòng, quân trong phòng bị dọn, máu ngoài bị trừ theo HZT-21 (tối thiểu còn 1), giữ nguyên phần thưởng đã nhận |
 
 ### 3.5.9 Edge case input của nhân vật
 
@@ -637,7 +673,7 @@ damage_taken = raw × (1 - min(armor_pct, 0.75)) × skill_mult
 | CHAR-05 | Time scale x3 | Buffer, cửa sổ combo, i-frame theo game time. Kiểm thử cảm giác ở x2, x3 |
 | CHAR-06 | Pause giữa Dodge, Skill, Recall | Đóng băng nguyên trạng |
 | CHAR-07 \[MVP] | Timeline combo | `attack_interval` 0.45 s tính từ lúc bắt đầu đòn, gồm cả recovery. Hết `attack_interval` thì mở `combo_window` 0.35 s để nối đòn kế (đòn 1 sang 2 sang 3). Lệnh Attack bấm sớm hơn nằm trong buffer (CHAR-08). Hết cửa sổ mà không bấm thì combo về đòn 1. Sau đòn 3 combo cũng về đòn 1. Không còn tham số combo_reset_time |
-| CHAR-08 \[MVP] | Quy tắc buffer | (a) Chỉ buffer `dodge`, `skill_1..3`, `attack`. **Không buffer `mode_switch` và `heal_channel`** (MODE-03, MODE-04, HLT-03). (b) Chỉ 1 ô. Lệnh mới ghi đè lệnh trong ô khi ưu tiên cao hơn hoặc bằng (Dodge > Skill > Attack, INP-02), thấp hơn thì bỏ. (c) Cửa sổ 0.15 s đo ngược từ thời điểm state hiện tại cho phép hành động kế: hết attack_interval với Attack, hết state Dodge với Dodge, hết skill_animation_time với Skill. (d) Chạy lệnh trong buffer ngay khi state cho phép. Hết hạn thì bỏ. (e) Xóa buffer khi đổi ngữ cảnh, Pause hoặc mất focus (INP-07, INP-08), vào Stunned, Recalling, Dead. (f) Theo game time (CHAR-05): ở x3, 0.15 s game time bằng 50 ms thời gian thực, đây là chủ đích |
+| CHAR-08 \[MVP] | Quy tắc buffer | (a) Chỉ buffer `dodge`, `skill_1..3`, `attack`. **Không buffer `mode_switch` và `heal_channel`** (MODE-03, MODE-04, HLT-20). (b) Chỉ 1 ô. Lệnh mới ghi đè lệnh trong ô khi ưu tiên cao hơn hoặc bằng (Dodge > Skill > Attack, INP-02), thấp hơn thì bỏ. (c) Cửa sổ 0.15 s đo ngược từ thời điểm state hiện tại cho phép hành động kế: hết attack_interval với Attack, hết state Dodge với Dodge, hết skill_animation_time với Skill. (d) Chạy lệnh trong buffer ngay khi state cho phép. Hết hạn thì bỏ. (e) Xóa buffer khi đổi ngữ cảnh, Pause hoặc mất focus (INP-07, INP-08), vào Stunned, Recalling, Dead. (f) Theo game time (CHAR-05): ở x3, 0.15 s game time bằng 50 ms thời gian thực, đây là chủ đích |
 
 ### 3.5.10 Vòng lặp Frontline \[MVP]
 
@@ -646,9 +682,9 @@ Mục tiêu: Commander vẫn an toàn và vẫn thắng được, nhưng chậm 
 | **ID** | **Đặc tả** | **Tag** |
 | --- | --- | --- |
 | FRT-01 | **Aura Tiền tuyến.** Khi chỉ huy ở Frontline (kể cả đang Dodge, không áp khi Stunned, Recalling, Deploying), mọi tower (WALL, ô grid) trong frontline_aura_radius (12 m) quanh chỉ huy có dealt_mult cộng thêm frontline_aura_dmg_bonus (+0.20), cộng dồn với các khoản dealt_mult khác theo DMG-06. Quét mỗi scan_interval (0.2 s, lệch pha), tower chỉ đọc cờ `aura_active`. Hiển thị vòng sáng quanh chỉ huy và biểu tượng nhỏ trên tower nhận. Tower Barricade và Trạm hồi phục không tấn công nên không hưởng | MVP |
-| FRT-02 | **Gold chỉ huy.** Quân chết có hit_by_commander = true cộng vào wave_gold_base với hệ số frontline_gold_mult (1.25) trên gold_reward(w), tức kill_gold của RWD-02. Quân không có cờ thì 1.0. Hệ số áp một lần mỗi quân, kể cả trong Hazard Trial (GLD-10). Hệ số này nằm **trong** wave_gold_base nên chịu gold_pct_total và clear_mult như mọi khoản gold từ quân (mục 3.9.1). Không áp lên boss_gold. Số nổi gold hiển thị đã gồm hệ số, kèm biểu tượng kiếm | MVP |
+| FRT-07 | **Gold theo đòn kết liễu.** Quân chết do chỉ huy (đòn kiếm, skill, hiệu ứng vũ khí, sát thương theo thời gian do chỉ huy gây) cho 100% gold. Do tower, Barricade hay nguồn khác của người chơi cho tower_last_hit_gold_pct (35%, chỉnh trong khoảng 30 đến 40%). Quân chết không do phe người chơi (tự nổ, hết đường, bị cull, bị dọn khi thắng) không cho gold. Số nổi gold và XP khi chỉ huy kết liễu có kiểu riêng kèm biểu tượng kiếm. Công thức ở RWD-07 | MVP |
 | FRT-03 | **Giới hạn bậc tower theo Cấp Chỉ huy.** Cổng chỉ đặt ở đầu bậc model (TWR-17): nâng tower lên cấp tower_tier2_level (13) cần commander_level >= tower_gate_tier2 (4); lên cấp tower_tier3_level (25) cần commander_level >= tower_gate_tier3 (8). Trong cùng một bậc không có cổng. Áp cho cả bốn loại tower, kể cả Trạm hồi phục. Xây mới luôn cấp 1. Xây lại (BLD-07) không bị chặn vì commander_level không giảm. Nút Nâng cấp xám kèm "Yêu cầu chỉ huy: cấp N" (UPG-06). Ước lượng: người chơi chủ động đạt cấp 4 ở khoảng wave 4, cấp 8 ở khoảng wave 8; người đứng yên chỉ nhận 40% XP (quân chỉ huy đã đánh cho 125%) nên chậm khoảng 1,6 lần (bot đo 24/11: cấp 7 so với 11 ở wave 12, tỉ lệ 0.64 dưới mức 0.65 của F13) | MVP |
-| FRT-04 | Aura và gold chỉ huy tắt hoàn toàn ở Commander mode. Đổi chế độ cập nhật cờ aura_active trong cùng frame (không trễ quá 1 scan_interval) | MVP |
+| FRT-04 | Aura tắt hoàn toàn ở Commander mode và khi chỉ huy đang ở Hazard Trial. Đổi chế độ cập nhật cờ aura_active trong cùng frame (không trễ quá 1 scan_interval) | MVP |
 | FRT-05 | **Elite có giáp tiền tuyến.** Từ wave 8, mỗi wave 1 Brute "Giáp nặng" với kháng PIERCE 0.4, BLAST 0.4, SLASH 1.0 (EnemyData thêm resist_table tùy chọn). Buộc có chỉ huy hoặc skill SLASH để giải quyết | SHOULD |
 | FRT-06 | **Chiến lợi phẩm.** Brute chết rơi 1 gói tiếp tế ở vị trí chết, bán kính nhặt 1 m, tồn tại 12 s game time: cộng gold bằng 1.0 × gold_reward(w) và hồi 2% fortress_max_hp, tối đa 3 gói mỗi wave. Chỉ chỉ huy Frontline nhặt được | SHOULD |
 
@@ -669,8 +705,8 @@ Giả định kỹ thuật: Cấp Chỉ huy (commander_level) chỉ tăng, khôn
 | XP-02 | Bảng hệ số ở trên. XP lẻ cộng dồn dạng số thực, thanh XP hiển thị làm tròn xuống | MVP |
 | XP-03 | Cờ hit_by_commander bật ở lần đầu chỉ huy gây ≥ 1 điểm sát thương thật (kiếm hoặc skill, gồm tick vùng cháy). Battle Cry (taunt) và shockwave Deploy không gây sát thương nên không tính. Cờ thuộc về quân, không mất khi recycle (NAV-08) | MVP |
 | XP-04 | Chỉ huy bắt đầu run ở **cấp 0**. XP cần để lên cấp n (n ≥ 1): xp_to_level(n) = xp_base + xp_step × (n − 1) = 5 + 4 × (n − 1). XP dư chuyển sang cấp kế khi còn dưới trần. Trần mặc định là 30, cộng số cấp trần đã mua trong meta shop và áp dụng từ lúc nạp run. Mỗi lần lên cấp: commander_level += 1, pending_picks += 1, phát level_up. Một wave lên nhiều cấp thì nhiều lượt chọn. RunState.xp là XP trong cấp hiện tại (reset về phần dư khi lên cấp), to_next = xp_to_level(commander_level + 1). Khi đạt trần, bỏ XP dư, phát xp = 0 và to_next = 0, dừng nhận XP và giữ các lượt chọn đã kiếm được. Tổng tích lũy chỉ dùng để cân bằng và test, không lưu. | MVP |
-| XP-05 | Thanh XP và số lượt chờ hiển thị ở HUD trong COMBAT (HUD-15) nhưng không dừng trận. Chọn ở REWARD_PICK (RWP-01). Đã max hết skill và stat: XP và cấp vẫn tăng đến trần (vẫn mở khóa nâng cấp tower), không có lượt chọn mới | MVP |
-| XP-06 | **XP trong Hazard Trial.** Quân trong phòng cho xp_value như ngoài wave (hệ số xp_commander_pct = 125% vì chỉ chỉ huy giết được). XP tích trong phòng và chỉ cộng vào chỉ huy khi rời phòng (thắng, bấm rời hoặc chết, HZT-08). Lên cấp từ khoản này sinh lượt chọn như thường, chờ tới REWARD_PICK của wave đó (RWP-01) | MVP |
+| XP-05 | Thanh XP hiển thị ở HUD (HUD-31), không dừng trận. Chọn thẻ theo RWP-10, không hiện số lượt chờ. Đã max hết skill và stat: XP và cấp vẫn tăng đến trần (vẫn mở khóa nâng cấp tower), không có lượt chọn mới | MVP |
+| XP-07 | **XP trong Hazard Trial.** Mỗi quân bị giết trong phòng cho ngay xp_value × xp_commander_pct × hazard_multiplier (HZT-22). Lên cấp từ khoản này sinh lượt chọn như thường, chọn được ngay trong phòng; thẻ chọn trong phòng áp cho cả chỉ huy ngoài và bản sao trong phòng | MVP |
 
 Cân bằng thô: XP tích lũy để đạt cấp n là 2n² + 3n (cấp 4 = 44, cấp 8 = 152, cấp 10 = 230). Tổng ngân sách quân đến wave 10 khoảng 194, cộng boss (30 mỗi boss) khoảng 60, tức khoảng 254 XP nếu 100%, tương ứng cấp 10. Người chỉ để tower giết nhận khoảng một nửa nên chạm cấp 8 ở khoảng wave 11-12. **Mục tiêu playtest:** người chơi chủ động chạm cấp 4 ở wave 4 ± 1 và cấp 8 ở wave 8 ± 1. Từ v2.0 các ước tính này tính lại theo kịch bản wave và xp_mult(w) trong bảng cân bằng; xp_base và xp_step cũng nằm trong bảng (sheet nhân vật).
 
@@ -682,7 +718,7 @@ Sát thương gốc kiếm và skill chủ động nhân `1 + damage_growth_per_
 
 | **ID** | **Đặc tả** | **Tag** |
 | --- | --- | --- |
-| SKL-01 | Hai nhóm ô: 3 ô chủ động (phím 1, 2, 3) và 3 ô bị động, trống khi bắt đầu run. Skill nền (đòn kiếm, Dodge, Battle Cry Q, Recall/Deploy, Emergency repair R) không chiếm ô | MVP |
+| SKL-01 | Hai nhóm ô: 3 ô chủ động (phím 1, 2, 3) và 3 ô bị động, trống khi bắt đầu run. Skill nền (đòn kiếm, Dodge, Battle Cry Q, Recall/Deploy, Sửa Fortress R) không chiếm ô | MVP |
 | SKL-02 | Skill có level 1 đến `skill_max_level` = 3 ở MVP (\[Should] 5). Chọn lại thẻ đã có thì lên level. Max thì không xuất hiện lại | MVP |
 | SKL-03 | Skill mới vào ô trống có số nhỏ nhất. Ô không dồn lại khi một ô trống (MVP không có xóa skill) | MVP |
 | SKL-04 | Pool MVP: chủ động Whirlwind, Sword Wave, Firebomb. Bị động Sharpness, Armored, Lifesteal, Trạm hồi phục (SKL-26); \[Should] Lightstep, Focus (cắt khỏi MVP ở v1.9). Stat Thể lực, Tinh thông; \[Should] Bền thành (cắt khỏi MVP ở v1.9). Mỗi stat tối đa `stat_max_stacks` = 3. Số liệu ở bảng 3.5.12.1 đến 3.5.12.3 | MVP |
@@ -690,7 +726,7 @@ Sát thương gốc kiếm và skill chủ động nhân `1 + damage_growth_per_
 | SKL-06 | Skill chủ động chỉ chạy ở Frontline. Ở Commander mode phím 1-3 không làm gì, HUD xám. Không dùng được khi Stunned; khi Recalling thì bấm skill hủy Recall như di chuyển | MVP |
 | SKL-07 | Skill bị động liên quan chỉ huy chỉ có tác dụng ở Frontline (đa số tính theo hành động chiến đấu). Lifesteal hồi theo kill bằng kiếm hoặc skill | MVP |
 | SKL-08 | Reroll khởi đầu 1 lần mỗi run (RWP-03), cắt khỏi MVP ở v1.9. \[Should] mua thêm bằng danh vọng (REROLL_PLUS) | SHOULD |
-| SKL-09 | Skill chủ động nhân sát thương theo DMG-06 và kháng boss theo DMG-01 như mọi nguồn khác. Cấm skill nào đổi số lượt hay cooldown Emergency repair (APL-04), đổi CMD-10 hay làm chỉ huy bị đánh ở Commander mode | MVP |
+| SKL-09 | Skill chủ động nhân sát thương theo DMG-06 và kháng boss theo DMG-01 như mọi nguồn khác. Cấm skill nào đổi số lượt hay cooldown của Sửa Fortress (APL-04), đổi CMD-10 hay làm chỉ huy bị đánh ở Commander mode | MVP |
 | SKL-10 | **Whirlwind** (chủ động, SLASH): xoay 1 vòng quanh người, trúng mọi quân trong bán kính. Số liệu bảng 3.5.12.1 | MVP |
 | SKL-11 | **Sword Wave** (chủ động, SLASH): kiếm khí lưỡi liềm bay thẳng về phía chuột, trúng mọi quân trên đường bay | MVP |
 | SKL-12 | **Firebomb** (chủ động, BLAST): ném tới vị trí chuột, vùng cháy gây sát thương theo tick mỗi giây. Dùng BLAST để tái dùng bảng kháng boss hiện có | MVP |
@@ -700,10 +736,10 @@ Sát thương gốc kiếm và skill chủ động nhân `1 + damage_growth_per_
 | SKL-20 | **Merge:** hai skill cùng đạt level tối đa là nguyên liệu, cả hai biến mất, skill merge vào ô nguyên liệu chủ động (số nhỏ nếu cùng loại), vào ở level 1. Một thẻ trong lượt chọn chắc chắn là merge khi có công thức đủ điều kiện (nhiều công thức đủ điều kiện thì bốc một bằng RNG của lượt chọn); thẻ merge chiếm một trong các ô thẻ và tính là một lượt chọn. Sau khi merge, hai nguyên liệu không xuất hiện lại tới hết run; skill merge chỉ ra dưới dạng thẻ nâng cấp. Công thức nằm trong dữ liệu (`MergeRecipe` trong `reward_pool.tres`). Công thức đã làm: Blade Tempest (Whirlwind + Sword Wave, W12-MH7). Công thức dự kiến: Cyclone (Whirlwind + Lightstep), Inferno (Firebomb + Focus), chờ Lightstep và Focus | SHOULD |
 | SKL-21 | Gợi ý công thức trên thẻ nguyên liệu: chỉ hiện khi bộ ô đã có ít nhất một nguyên liệu của công thức đó (tính riêng từng công thức), trên thẻ của nguyên liệu kia (mới hay nâng cấp) và thẻ nâng cấp của nguyên liệu đang có. Icon tròn của skill merge nằm bên phải icon lớn, nhiều công thức thì xếp dọc. Rê chuột vào icon hiện tooltip `[nguyên liệu 1] + [nguyên liệu 2] = [skill merge]`, dưới mỗi nguyên liệu có số chấm trắng bằng level tối đa (nghĩa là cần cả hai max). Chọn thẻ merge có hiệu ứng ghép khoảng 3 s (theo thời gian thật, Reduced motion bỏ qua); skill merge có viền icon màu lửa | SHOULD |
 | SKL-22 | Skill merge không làm nguyên liệu tiếp | SHOULD |
-| SKL-23 | Kéo thả đổi ô (PREP, REWARD_PICK, Pause trong PREP), hoán đổi hoặc chuyển ô trống | SHOULD |
+| SKL-23 | Kéo thả đổi ô (bất cứ lúc nào game chạy), hoán đổi hoặc chuyển ô trống | SHOULD |
 | SKL-24 | Mở ô thứ 4, 5 (SLOT_ACTIVE, SLOT_PASSIVE) và mở skill vào pool bằng danh vọng, level tối đa 5, thêm Sword Throw (Disarmed), War Horn, Arrow Rain | SHOULD |
 | SKL-25 | Xóa skill | COULD |
-| SKL-26 \[MVP] | **Trạm hồi phục** (bị động): mỗi level +5 HP/s tốc độ hồi cho chỉ huy khi hồi tại Trạm hồi phục (level 1, 2, 3 cho 15, 20, 25 HP/s; chưa có skill là 10 HP/s). Vì heal_drain_rate cố định, nâng tốc độ hồi cũng là nâng hệ số k (0.75, 1.0, 1.25). Không đổi HP kho (theo cấp trạm trong bảng cân bằng, cấp 1 là 300), không đổi heal_range, không làm trạm tự hồi (HLT-08). Ghi vào StatBlock theo SKL-15 (khóa heal_rate_add), không sửa TowerData. Lọc khỏi pool theo RWP-06 | MVP |
+| SKL-26 \[MVP] | **Trạm hồi phục** (bị động): mỗi level +5 HP/s tốc độ hồi cho chỉ huy khi hồi tại Trạm hồi phục (level 1, 2, 3 cho 15, 20, 25 HP/s; chưa có skill là 10 HP/s). Vì heal_drain_rate cố định, nâng tốc độ hồi cũng là nâng hệ số k (0.75, 1.0, 1.25). Không đổi HP kho (theo cấp trạm trong bảng cân bằng, cấp 1 là 300), không đổi heal_range, không làm trạm tự hồi (HLT-21). Ghi vào StatBlock theo SKL-15 (khóa heal_rate_add), không sửa TowerData. Lọc khỏi pool theo RWP-06 | MVP |
 
 **3.5.12.1 Skill chủ động \[MVP]** (số liệu khởi điểm; từ v2.0 SkillData sinh từ sheet skill của bảng cân bằng, mục 6.10)
 
@@ -753,7 +789,10 @@ Mọi vũ khí là biến thể của kiếm: dùng chung kiểu cầm, animatio
 | --- | --- | --- |
 | WPN-01 | **Dữ liệu.** Mỗi vũ khí là một WeaponData (mục 6.6): weapon_id, khóa tên, model, VFX, range_mult, effect_id và tham số hiệu ứng. Số liệu sinh từ sheet vũ khí của bảng cân bằng (BAL-04). Sát thương đòn kiếm vẫn là SLASH (DMG-01) | MVP |
 | WPN-02 | **Đầu run.** owned_weapons = \[kiếm thường], equipped_weapon = kiếm thường. Kiếm thường không mất, luôn chọn lại được | MVP |
-| WPN-03 | **Đổi vũ khí** bất cứ lúc nào trong PREP, ở cả hai chế độ, qua ô vũ khí trong bảng Chỉ huy (HUD-21) hoặc panel vũ khí (PNL-15). Mỗi lần chọn kiếm khác sẽ trang bị tức thì, miễn phí và phát weapon_equipped (EVB-43). Không đổi được ở HAZARD_TRIAL, COMBAT, BOSS_INTRO, BOSS_COMBAT, SUMMARY, REWARD_PICK. Hazard Trial dùng vũ khí đang trang bị lúc vào phòng (HZT-06) | MVP |
+| WPN-14 | **Đổi vũ khí** bất cứ lúc nào game chạy, ở cả hai chế độ: bấm F chuyển sang cây kế tiếp dùng được, giữ F mở vòng chọn, hoặc chọn trong panel vũ khí (PNL-20). Sau mỗi lần đổi có hồi chiêu weapon_swap_cooldown (30 s game time), đang hồi thì từ chối. Không đổi được cây hư hỏng (WPN-16) và không đổi trong Hazard Trial (phòng dùng vũ khí lúc vào). Đổi miễn phí, phát weapon_equipped (EVB-43). Tự chuyển do hư hỏng và tự cầm cây mới rơi không tính là đổi, không kích hoạt hồi chiêu | MVP |
+| WPN-15 | **Độ bền.** 5 vũ khí rơi từ boss có weapon_durability_max (40). Mỗi quân chết mà đòn kết liễu đến từ chỉ huy khi đang cầm cây đó thì trừ 1; tower hay nguồn khác kết liễu thì không trừ. Kiếm thường không có độ bền. Không trừ trong Hazard Trial | MVP |
+| WPN-16 | **Hư hỏng.** Độ bền về 0 thì tự chuyển về kiếm thường ngay và phát weapon_equipped. Cây hư hỏng vẫn nằm trong owned_weapons nhưng không cầm được cho tới khi sửa | MVP |
+| WPN-17 | **Sửa vũ khí** bằng nút trong panel vũ khí, bất cứ lúc nào game chạy trừ khi đang ở Hazard Trial: 1 Mithril cộng weapon_repair_per_mithril (10) độ bền, kẹp ở tối đa; đầy thì từ chối, không trừ Mithril. Giao dịch nguyên tử (BLD-12) | MVP |
 | WPN-04 | **Phạm vi hiệu ứng.** Hiệu ứng kích hoạt ở mọi lần trúng có sát thương > 0 của đòn kiếm thường và skill chủ động (gồm tick vùng cháy Firebomb). Battle Cry và shockwave Deploy không gây sát thương nên không kích hoạt. Sát thương do chính hiệu ứng gây ra (tia Chain Lightning, tick Burn) không kích hoạt hiệu ứng lần nữa. **Sát thương hiệu ứng** = tỷ lệ của hiệu ứng × sát thương cơ bản (sword_damage qua StatBlock, không gồm hệ số đòn 3), rồi nhân dealt_mult của chỉ huy và kháng của mục tiêu theo DMG-06; tính là sát thương chỉ huy (XP-03, CMB-10) và mang damage_type của đòn kích hoạt (SLASH với kiếm, Whirlwind, Sword Wave; BLAST với Firebomb). Không áp cho quân còn spawn_grace (SPN-02) | MVP |
 | WPN-05 | **Lên boss.** Hiệu ứng có tác dụng lên boss, kể cả làm chậm của Frost (ngoại lệ của BOSS-01), trừ khi boss đang ở pha có resist(damage_type của đòn kích hoạt) = 0 (DMG-01, DMG-02). Sát thương hiệu ứng lên boss nhân resist như mọi nguồn khác. Làm chậm của Frost nhân với hệ số tốc độ Cuồng nộ (ENR-02) | MVP |
 | WPN-06 | **Frost.** Đòn trúng đặt Slow frost_slow_pct (0.20) trong frost_duration (3 s game time) lên mục tiêu. Trúng lại làm mới thời gian, không cộng dồn với chính nó. Không cooldown | MVP |
@@ -761,8 +800,8 @@ Mọi vũ khí là biến thể của kiếm: dùng chung kiểu cầm, animatio
 | WPN-08 | **Burn.** Đòn trúng đặt Burn: tổng burn_total_pct (0.50) sát thương cơ bản chia đều theo tick mỗi giây trong burn_duration (5 s). Trúng lại khi đang cháy chỉ làm mới thời gian về 5 s, không cộng dồn lượng. Tick dùng dot_remainder như DMG-06 | MVP |
 | WPN-09 | **Rampage.** Cộng vào dealt_mult của sát thương kiếm và mọi skill chủ động, cùng nhóm với Sharpness và Tinh thông (DMG-06): +0.10 khi tỷ lệ máu trong (0.5, 0.8], +0.25 trong (0.3, 0.5], +0.50 khi ≤ 0.3. Tỷ lệ máu đọc lúc trúng đích (PRJ-07). Trong Hazard Trial dùng máu của bản sao trong phòng | MVP |
 | WPN-10 | **Swift.** attack_interval chia swift_attack_speed_mult (1.5), sword_range nhân swift_range_mult (0.7). Animation đòn kiếm tăng tốc cùng tỷ lệ; combo_window (CHAR-07) và input_buffer_time không đổi | MVP |
-| WPN-11 | **Rơi từ boss.** Ở các wave trong weapon_drop_waves (5, 10, 15, 20, 25): khi boss bị diệt (kể cả sau Cuồng nộ) và wave vào SUMMARY với waves_cleared tăng (cùng điều kiện với BRW-07), thêm một vũ khí chưa có vào owned_weapons, chọn ngẫu nhiên đều trong các cây chưa có bằng RNG riêng seed = hash(run_seed, "weapon", wave_index), không trùng. Không cần nhặt, không tự trang bị; SUMMARY hiện dòng "Nhận vũ khí X", toast ALR-19, phát weapon_gained (EVB-42). Đủ 5 cây thì không rơi gì; boss sau wave 25 không rơi. Thua đè thắng trong wave đó thì không nhận (GLD-08). Boss trong Hazard Trial không rơi vũ khí (HZT-04). \[Should] start_wave > 1: boss đã bỏ qua không tính bù (như STR-08) | MVP |
-| WPN-12 | **Chỉ trong run.** Vũ khí mất khi hết run, không ghi save (RUN-01), không có trong meta shop | MVP |
+| WPN-13 | **Rơi từ boss.** Boss ở các wave trong weapon_drop_waves (5, 10, 15, 20, 25) bị diệt (kể cả sau Cuồng nộ): ngay lúc đó thêm một vũ khí chưa có vào owned_weapons với đủ độ bền, chọn ngẫu nhiên đều bằng RNG riêng seed = hash(run_seed, "weapon", wave_index), và **tự cầm ngay**. Thẻ vũ khí hiện rồi bay vào ô vũ khí, phát weapon_gained (EVB-42). Đủ 5 cây thì không rơi; boss sau wave 25 không rơi. Thua cùng frame thì không nhận. Boss trong Hazard Trial không rơi (HZT-04) | MVP |
+| WPN-12 | **Chỉ trong run.** Vũ khí và độ bền mất khi hết run, không ghi save (RUN-01), không có trong meta shop | MVP |
 
 ## 3.6 Fortress, Build slot, Grid và Tower
 
@@ -772,19 +811,21 @@ Thực thể duy nhất, cố định, không xây, không bán, không di chuy�
 
 | **Tham số** | **Giá trị** | **Ghi chú** |
 | --- | --- | --- |
-| fortress_max_hp | 1000 | Cộng meta FORT_HP (+5% mỗi cấp). Sửa bằng Mithril tính theo % nên một viên luôn hồi cùng tỷ lệ (MTH-03) |
+| fortress_max_hp | 1000 | Cộng meta FORT_HP (+5% mỗi cấp). Sửa tính theo % nên mỗi lần hồi cùng tỷ lệ (REP-10) |
 | fortress_armor_pct | 0% | Luôn 0% ở MVP. Trần 60% chỉ dự phòng cho nâng cấp thành \[Could] |
 | fortress_melee_slots | 12 | Vị trí quân cận chiến đánh cùng lúc |
-| mithril_repair_pct | 20% | HP hồi cho mỗi viên Mithril, tính trên fortress_max_hp hiệu dụng. Chỉ PREP (MTH-03) |
+| emg_repair_heal_pct | 20% | HP hồi mỗi lần sửa, tính trên fortress_max_hp hiệu dụng, cộng meta EMG_REPAIR (+3 điểm % mỗi cấp) |
+| repair_mithril_cost | 1 | Mithril mỗi lần sửa |
 | low_hp_warning_pct | 30% | Cảnh báo HUD |
 
 fortress_damage = raw × (1 - fortress_armor_pct) × ward_mult, làm tròn lên một lần ở cuối, tối thiểu 1 (trừ TRUE). ward_mult = 0.75 khi BUFF_WARD \[Should] đang hoạt động, ngược lại 1. BUFF_WARD là hệ số giảm sát thương độc lập, không cộng vào fortress_armor_pct nên không chịu trần APL-03. Grunt, Brute đứng ở melee_slot dọc tường. Archer bắn Fortress khi không còn mục tiêu ưu tiên. Boss đánh thường (kể cả khi Cuồng nộ, ENR-02).
 
 | **ID** | **Sửa chữa** |
 | --- | --- |
-| REP-02 | **Emergency repair** theo CMD-02. Không đổi ở v2.0, không tốn Mithril (MTH-06) |
+| REP-08 | **Một hành động sửa duy nhất**, gọi từ phím R, nút tròn trên HUD hoặc nút trong panel Fortress; cùng hàm, cùng điều kiện, cùng kết quả. Làm được ở cả combat và PREP |
 | REP-03 | Không có regen tự nhiên ở MVP |
-| REP-07 | **Sửa trong PREP chỉ bằng Mithril** theo mục 3.9.3 (MTH-03 đến MTH-05). Không còn sửa bằng gold |
+| REP-09 | **Ba điều kiện, thiếu một là từ chối:** (a) còn lượt (emg_repair_charges > 0) và emg_repair_cd = 0; (b) mithril ≥ repair_mithril_cost; (c) chỉ huy gần thành: Commander mode luôn tính là gần, Frontline phải đứng trong return_zone (bán kính 5 m, cùng vùng đổi chế độ nhanh). Ngoài ra từ chối khi Pause, Fortress đã vỡ hoặc đầy HP, chỉ huy đang ở Hazard Trial. Từ chối không tốn gì; HUD hiện đủ mọi điều kiện còn thiếu |
+| REP-10 | **Kết quả.** Trong cùng một lượt xử lý: trừ 1 lượt, trừ Mithril, hồi floor(emg_repair_heal_pct × fortress_max_hp) HP kẹp ở max, bắt đầu cooldown emergency_repair_cooldown (60 s game time, chạy xuyên wave, không giảm được bằng meta hay vật phẩm). Lượt: đầu run 3, tối đa 3, mỗi boss bị diệt +1 (BRW-10) |
 
 | **ID** | **Edge case Fortress** | **Xử lý** |
 | --- | --- | --- |
@@ -792,8 +833,8 @@ fortress_damage = raw × (1 - fortress_armor_pct) × ward_mult, làm tròn lên 
 | FORT-02 | Nhiều sát thương làm HP dưới 0 cùng frame | Chốt fortress_hp = 0 một lần, phát fortress_destroyed một lần |
 | FORT-03 | Sát thương âm hoặc hồi vượt max | Kẹp trong \[0, fortress_max_hp] |
 | FORT-04 | Meta FORT_HP giữa hai run | Áp khi RunLoading, HP khởi đầu luôn đầy |
-| FORT-05 | Fortress bị đánh ở PREP, SUMMARY | Không xảy ra |
-| FORT-06 | SUMMARY khi Fortress dưới 30% | Giữ cảnh báo HUD, gợi ý "Sửa Fortress bằng Mithril" ở PREP kế (gợi ý vào Hazard Trial nếu mithril = 0) |
+| FORT-05 | Fortress bị đánh ở PREP | Không có quân nên không xảy ra |
+| FORT-07 | Fortress dưới 30% | Giữ cảnh báo HUD. Nếu thiếu điều kiện sửa thì nêu điều kiện thiếu (REP-09) |
 
 ### 3.6.2 Build slot và Grid
 
@@ -824,12 +865,12 @@ Bố cục grid của mỗi map do Level khai báo trong GridData (số cột, g
 | **ID** | **Luật** |
 | --- | --- |
 | SLOT-01 | Mỗi slot (slot WALL hoặc ô grid) chứa tối đa 1 công trình. Trạng thái: EMPTY, OCCUPIED, RUINED. Slot RUINED nhớ ruined_type và ruined_level của tower vừa mất (SLOT-08) |
-| SLOT-02 | RUINED hoạt động như trống (xây được ở PREP) nhưng hiện đống đổ nát, có collision và obstacle, và còn nhớ loại, cấp của tower đã mất (SLOT-08). Ô grid RUINED vẫn chiếm 1 chỗ trong trần max_ground_buildings (GRID-04) cho tới khi được xây lên hoặc dọn (CLR-01). Đống đổ nát tính là vật cản khi kiểm chặn kín đường (GRID-07) |
+| SLOT-02 | RUINED hoạt động như trống (xây được) nhưng hiện đống đổ nát, có collision và obstacle, và còn nhớ loại, cấp của tower đã mất (SLOT-08). Ô grid RUINED vẫn chiếm 1 chỗ trong trần max_ground_buildings (GRID-04) cho tới khi được xây lên hoặc dọn (CLR-05). Đống đổ nát tính là vật cản khi kiểm chặn kín đường (GRID-07) |
 | SLOT-04 | \[Could] Thêm slot WALL chỉ cần thêm marker và dữ liệu; thêm ô grid chỉ cần sửa GridData |
 | SLOT-05 | Vị trí slot WALL và cell_id của ô grid cố định qua các run. Kiểm tra lúc nạp level: đủ W1-W4, tiền tố slot_id (W cho WALL, G cho GROUND) khớp zone, không trùng slot_id, starter_cannon_slot là slot WALL có thật, starter_arrow_slot là ô grid hợp lệ (không nằm trong spawn_zone, return_zone, vùng cấm quanh boss_melee_point của GRID-08 hay quá gần command_post) \[LOG] |
-| SLOT-06 | Vòng sáng slot ở PREP, tắt ở COMBAT, chỉ hiện trên slot còn xây được; với ô grid là lưới ô hiện ở PREP. Khi đủ max_ground_buildings, ô grid EMPTY hiện màu khóa. Biểu tượng vẽ trên cùng (MSE-04) |
+| SLOT-09 | Vòng sáng slot và lưới ô hiện trong PREP và khi đang mở panel Xây hoặc vòng chọn, chỉ trên slot còn xây được. Khi đủ max_ground_buildings, ô grid EMPTY hiện màu khóa. Biểu tượng vẽ trên cùng (MSE-04) |
 | SLOT-07 | Vật che tầm nhìn dùng shader xuyên thấu (MSE-05) |
-| SLOT-08 | Ghi nhớ khi tower bị phá: slot RUINED lưu ruined_type và ruined_level, là loại và cấp của tower trước khi bị phá, để xây lại giữ cấp (BLD-07). ruined_type và ruined_level bị xóa khi xây bất kỳ công trình nào lên slot hoặc khi dọn đổ nát (CLR-01). Slot RUINED không bán được. Mất mức nhớ khi xây đè là chủ đích: xây lại một lần hay xây cấp 1 rồi nâng có cùng tổng gold (BLD-07) nên người chơi không thiệt. |
+| SLOT-08 | Ghi nhớ khi tower bị phá: slot RUINED lưu ruined_type và ruined_level, là loại và cấp của tower trước khi bị phá, để xây lại giữ cấp (BLD-07). ruined_type và ruined_level bị xóa khi xây bất kỳ công trình nào lên slot hoặc khi dọn đổ nát (CLR-05). Slot RUINED không bán được. Mất mức nhớ khi xây đè là chủ đích: xây lại một lần hay xây cấp 1 rồi nâng có cùng tổng gold (BLD-07) nên người chơi không thiệt. |
 
 | **ID** | **Luật grid** |
 | --- | --- |
@@ -839,9 +880,10 @@ Bố cục grid của mỗi map do Level khai báo trong GridData (số cột, g
 | GRID-04 | Phân biệt hai giá trị. **Trần** max_ground_buildings (3) cố định suốt run, không thao tác nào làm trần tăng hay giảm. **Số chỗ đã dùng** ground_used là số ô grid đang OCCUPIED hoặc RUINED, luôn ≤ trần. Khi ground_used = trần thì mục xây trên ô EMPTY xám kèm lý do (BLD-08). Xây trên ô RUINED (xây lại hoặc xây loại khác) không bị chặn vì ô đó đã chiếm chỗ. Bán (SELL-03) hoặc dọn đổ nát (CLR-02) trên ô grid làm ground_used giảm 1, tức trả lại 1 chỗ |
 | GRID-05 | Collider chọn (pickable) của ô grid nhỏ hơn ô một chút (mặc định 1.9 m với ô 2 m) để không chồng lên ô bên cạnh (MSE-02) |
 | GRID-06 | Lưới ô, vòng sáng và collider chọn của ô grid không nằm trong nhóm nguồn bake navmesh. Thân công trình đang đứng trên ô grid (tower, Barricade, Trạm hồi phục) và đống đổ nát của ô grid RUINED thì nằm trong nhóm nguồn bake, để navmesh của quân thường và của agent lớn đi vòng chúng (GRID-09) |
-| GRID-07 \[MVP] | **Cấm chặn kín đường.** Lúc xác nhận xây trên ô grid EMPTY (kể cả xây loại khác lên ô RUINED), kiểm tra còn đường đi từ spawn_zone tới cả hai đích: (1) cổng Fortress và (2) boss_melee_point (BOSS-40, thiếu marker thì dùng điểm dự phòng của BOSS-40), khi coi mọi ô OCCUPIED, RUINED và ô định xây là vật cản (đống đổ nát và Barricade cũng là vật cản). Với đích (2), đường phải đưa được tâm agent lớn tới đúng điểm đó. Mất đường tới một trong hai đích thì từ chối giao dịch, không trừ gold, lý do BLOCKS_PATH; mục xây hiện xám kèm "Đường đi sẽ bị chặn" (BLD-10, HUD-05). Đường phải đủ rộng cho agent lớn của boss (path_check_min_width, mặc định 3.2 m bằng hai lần bán kính nav_layer_large, BOSS-03). Kiểm bằng hàm thuần trên lưới ô của GridData (hàm kiểm không đọc hay bake navmesh; navmesh chỉ được bake lại sau khi giao dịch xong, theo GRID-09), nguyên tử như BLD-02. Xây lại cùng chỗ (BLD-07) không bao giờ làm đổi tập vật cản nên không cần kiểm |
+| GRID-07 \[MVP] | **Cấm chặn kín đường.** Lúc xác nhận xây trên ô grid EMPTY (kể cả xây loại khác lên ô RUINED), kiểm tra còn đường đi từ spawn_zone tới cả hai đích: (1) cổng Fortress và (2) boss_melee_point (BOSS-40, thiếu marker thì dùng điểm dự phòng của BOSS-40), khi coi mọi ô OCCUPIED, RUINED và ô định xây là vật cản (đống đổ nát và Barricade cũng là vật cản). Với đích (2), đường phải đưa được tâm agent lớn tới đúng điểm đó. Mất đường tới một trong hai đích thì từ chối giao dịch, không trừ gold, lý do BLOCKS_PATH; mục xây hiện xám kèm "Đường đi sẽ bị chặn" (BLD-10, HUD-05). Đường phải đủ rộng cho agent lớn của boss (path_check_min_width, mặc định 3.2 m bằng hai lần bán kính nav_layer_large, BOSS-03). Kiểm bằng hàm thuần trên lưới ô của GridData (hàm kiểm không đọc hay bake navmesh; navmesh chỉ được bake lại sau khi giao dịch xong, theo GRID-09), nguyên tử như BLD-12. Xây lại cùng chỗ (BLD-07) không bao giờ làm đổi tập vật cản nên không cần kiểm |
 | GRID-08 \[MVP] | **Vùng cấm xây quanh điểm đứng của Bulwark.** Ô grid có điểm gần nhất (theo hình vuông grid_cell_size của ô) cách boss_melee_point dưới boss_point_clear_radius (GameConfig, khởi điểm 3.2 m, bằng hai lần bán kính nav_layer_large 1.6 m: thân boss cộng một khoảng trống bằng thân boss để agent lớn tiến vào và quay mặt) thì không được sinh slot: bỏ lúc nạp như GRID-03 và ghi \[LOG]. Thiếu marker thì vùng cấm tính quanh điểm dự phòng của BOSS-40. starter_arrow_slot không được nằm trong vùng này (SLOT-05). Cùng với đích (2) của GRID-07, luật này bảo đảm Bulwark luôn tới được điểm đứng và Stomp chạm Fortress dù người chơi xây thế nào |
 | GRID-09 \[MVP] | **Bake lại navmesh khi vật cản trên ô grid đổi.** Mỗi khi một ô grid đổi trạng thái (xây, xây lại, bán, dọn đổ nát, tower thành RUINED, reset đầu run), bake lại navmesh của quân thường và navmesh agent lớn (nav_layer_large) từ nhóm nguồn bake (GRID-06). Bake chạy trên luồng phụ; mọi thay đổi trong cùng một frame gộp thành một lần bake, có thay đổi mới khi đang bake thì bake thêm một lần sau khi xong. Slot WALL không gây bake. Quân đang đi tự lấy đường mới khi navmesh đổi. Lý do: navmesh bake sẵn không biết công trình, quân lao vào khe 0.9 m giữa hai công trình ở ô kề nhau mà né tránh coi là kín nên đứng kẹt. GRID-07 vẫn là luật quyết định được xây hay không |
+| GRID-10 \[MVP] | **Xây giữa trận.** Xây công trình trên ô grid bị từ chối nếu có quân địch đứng trong ô hoặc cách mép ô dưới build_enemy_clear_radius (1.5 m). Kiểm cả điều kiện này và GRID-07 lại ngay lúc xác nhận, nguyên tử như BLD-12. Không áp cho slot WALL |
 
 ### 3.6.3 Tower
 
@@ -862,54 +904,59 @@ Ai đánh được tower: tower trên ô grid (kể cả Trạm hồi phục) v�
 
 | **ID** | **Hồi HP, phá hủy** |
 | --- | --- |
-| TWR-01 | Tower hồi đầy HP miễn phí ở đầu mỗi PREP (tower_full_heal_on_prep = true). Ngoại lệ: Trạm hồi phục không tự hồi bao giờ (HLT-08) |
+| TWR-18 | Vào PREP giành được hoặc PREP sau boss: mỗi tower còn sống hồi prep_tower_heal_pct (35%) HP tối đa, không vượt max. PREP mở đầu không hồi. Ngoại lệ: Trạm hồi phục không tự hồi bao giờ (HLT-21). Không có cách hồi tower nào khác ngoài nâng cấp (UPG-02) |
 | TWR-02 | HP = 0 trong wave: vào RUINED, hủy projectile chưa rời nòng, không rơi thưởng, ghi ruined_type và ruined_level (SLOT-08) |
-| TWR-03 | Tower bị phá không hoàn tiền. Xây lại ở PREP giữ nguyên cấp đã có, giá bằng tổng cost từ cấp 1 đến cấp đó theo TowerData (SLOT-08, BLD-07) |
+| TWR-03 | Tower bị phá không hoàn tiền. Xây lại giữ nguyên cấp đã có, giá bằng tổng cost từ cấp 1 đến cấp đó theo TowerData (SLOT-08, BLD-07) |
 | TWR-04 | Projectile đã rời nòng vẫn bay tiếp đến khi va chạm hoặc hết tầm |
 
-### 3.6.4 Xây, nâng cấp, bán, dọn đổ nát (chỉ PREP)
+### 3.6.4 Xây, nâng cấp, bán, thu hồi, dọn đổ nát
+
+Mọi thao tác ở mục này làm được bất cứ lúc nào game chạy, cả combat lẫn PREP; bị khóa khi Pause (TIME-14) và khi chỉ huy ở Hazard Trial.
 
 **Luồng xây:** chọn slot trống hoặc slot RUINED (slot WALL hoặc ô grid), hiện menu loại cho phép, chọn loại (ghost preview kèm vòng tầm bắn), xác nhận (kiểm tra gold, kiểm tra chặn kín đường với ô grid theo GRID-07, trừ gold, tạo tower, animation dựng 0.5 s chỉ là hiệu ứng, tower hoạt động ngay). Từ v2.0 không còn di chuyển hay hoán đổi tower: người chơi tự chọn loại và slot khi xây.
 
 | **ID** | **Xây** | **Xử lý** |
 | --- | --- | --- |
 | BLD-01 | Không đủ gold | Nút xám, hiện giá và số thiếu |
-| BLD-02 | Bấm Xây đúng frame PREP kết thúc | Giao dịch nguyên tử: hoàn tất trước khi chuyển state hoặc bị từ chối. \[Should] Việc hủy hoàn tác bán khi PREP kết thúc cũng nguyên tử với chuyển state |
+| BLD-12 | Giao dịch nguyên tử | Mọi giao dịch (xây, nâng, bán, thu hồi, sửa) kiểm tra lại toàn bộ điều kiện đúng lúc xác nhận rồi hoặc hoàn tất trọn vẹn, hoặc từ chối không đổi gì |
 | BLD-03 | Bấm nhiều lần trên một slot | Khóa slot khi đang xử lý |
-| BLD-04 | Xây khi Pause | Cho phép (PREP vẫn là PREP) |
-| BLD-05 | Bấm Bắt đầu wave hoặc vào Hazard Trial khi đang mở menu xây | Đóng menu, hủy lựa chọn chưa xác nhận |
+| BLD-13 | Xây khi Pause | Không: panel chỉ đọc (TIME-14) |
+| BLD-14 | Đang mở menu hay vòng chọn mà vào Hazard Trial, đổi chế độ hoặc slot đổi trạng thái | Đóng menu, hủy lựa chọn chưa xác nhận. Wave mới spawn không đóng menu |
 | BLD-06 | Slot không hợp lệ với loại tower | Loại đó không xuất hiện trong menu |
-| BLD-07 | Xây lại ở slot RUINED | Ở PREP, menu xây của slot RUINED có thêm mục đầu tiên "Xây lại \[loại] cấp n": tạo ngay tower đó ở đúng cấp n với giá rebuild_cost = tổng cost cấp 1 đến cấp n của loại đó trong TowerData (hệ số 1.00, tính theo dữ liệu, không theo invested_gold hay giá bán). Đây chỉ là tiện ích thao tác: tổng gold bằng xây cấp 1 rồi nâng lần lượt. Các mục xây thường ở cấp 1 vẫn còn. Kiểm tra gold >= rebuild_cost rồi trừ, nguyên tử như BLD-02. Không đủ gold: nút xám kèm giá và số thiếu (BLD-01). Tower xây lại đầy HP, target_priority về mặc định (CMD-06), invested_gold = rebuild_cost |
-| BLD-08 | Xây trên ô grid EMPTY khi grid đã đủ max_ground_buildings | Các mục xây thường xám kèm lý do "Đã đủ 3 công trình trên mặt đất". Chỉ bán (SELL-03) hoặc dọn đổ nát (CLR-02) mới trả lại chỗ (ground_used giảm 1); ô RUINED chưa dọn vẫn chiếm chỗ. Kiểm tra trần lại ngay lúc xác nhận, nguyên tử như BLD-02 (GRID-04) |
-| BLD-09 | Xây Trạm hồi phục khi đã đủ heal_tower_max_count | Mục xây xám kèm lý do "Tối đa 2 Trạm hồi phục". Đếm cả ô OCCUPIED và RUINED (HLT-02). Kiểm tra lại ngay lúc xác nhận, nguyên tử như BLD-02 |
-| BLD-10 \[MVP] | Xây trên ô grid làm mất đường đi | Từ chối với lý do BLOCKS_PATH theo GRID-07, không trừ gold. Ghost preview hiện màu cấm kèm tooltip "Đường đi sẽ bị chặn". Kiểm tra lại ngay lúc xác nhận, nguyên tử như BLD-02 |
-| BLD-11 \[MVP] | Xây trong lúc tutorial chưa xong (tutorial_done = false) | Chỉ hai slot mặc định sáng; slot starter_arrow_slot chỉ cho Arrow, slot starter_cannon_slot chỉ cho Cannon, giá 0 gold, invested_gold = 0 và is_starter = true như trụ có sẵn (SELL-06). Mọi slot khác khóa kèm lý do "Làm theo hướng dẫn" cho tới khi xây xong cả hai (TUT-15) |
+| BLD-07 | Xây lại ở slot RUINED | Menu xây của slot RUINED có thêm mục đầu tiên "Xây lại \[loại] cấp n": tạo ngay tower đó ở đúng cấp n với giá rebuild_cost = tổng cost cấp 1 đến cấp n của loại đó trong TowerData (hệ số 1.00, tính theo dữ liệu, không theo invested_gold hay giá bán). Đây chỉ là tiện ích thao tác: tổng gold bằng xây cấp 1 rồi nâng lần lượt. Các mục xây thường ở cấp 1 vẫn còn. Kiểm tra gold >= rebuild_cost rồi trừ, nguyên tử như BLD-12. Không đủ gold: nút xám kèm giá và số thiếu (BLD-01). Tower xây lại đầy HP, target_priority về mặc định (CMD-06), invested_gold = rebuild_cost |
+| BLD-08 | Xây trên ô grid EMPTY khi grid đã đủ max_ground_buildings | Các mục xây thường xám kèm lý do "Đã đủ 3 công trình trên mặt đất". Chỉ bán (SELL-03) hoặc dọn đổ nát (CLR-02) mới trả lại chỗ (ground_used giảm 1); ô RUINED chưa dọn vẫn chiếm chỗ. Kiểm tra trần lại ngay lúc xác nhận, nguyên tử như BLD-12 (GRID-04) |
+| BLD-09 | Xây Trạm hồi phục khi đã đủ heal_tower_max_count | Mục xây xám kèm lý do "Tối đa 2 Trạm hồi phục". Đếm cả ô OCCUPIED và RUINED (HLT-02). Kiểm tra lại ngay lúc xác nhận, nguyên tử như BLD-12 |
+| BLD-10 \[MVP] | Xây trên ô grid làm mất đường đi | Từ chối với lý do BLOCKS_PATH theo GRID-07, không trừ gold. Ghost preview hiện màu cấm kèm tooltip "Đường đi sẽ bị chặn". Kiểm tra lại ngay lúc xác nhận, nguyên tử như BLD-12 |
+| BLD-11 \[MVP] | Xây trong lúc tutorial chưa xong (tutorial_done = false) | Chỉ hai slot mặc định sáng; slot starter_arrow_slot chỉ cho Arrow, slot starter_cannon_slot chỉ cho Cannon, giá 0 gold, invested_gold = 0 và is_starter = true như trụ có sẵn (SELL-10). Mọi slot khác khóa kèm lý do "Làm theo hướng dẫn" cho tới khi xây xong cả hai (TUT-15) |
+| BLD-15 \[MVP] | Cách thao tác theo chế độ | **Commander:** click vào slot hoặc tower, dock bên phải mở panel Xây (slot trống, đổ nát) hoặc panel Tháp (Nâng cấp, Bán, Thu hồi, priority ở cuối). Không dùng vòng chọn. **Frontline:** chạy tới slot rồi giữ phím để mở vòng chọn, không click từ xa được. Vòng không dừng game |
+| BLD-16 \[MVP] | Vòng chọn ở Frontline | 4 ô theo hình dấu cộng: Xây, Nâng cấp, Bán, Thu hồi. Ô dùng được ghi số gold (giá hoặc tiền nhận lại); ô không dùng được thì mờ, có ổ khóa, ẩn số. Slot trống chỉ mở ô Xây; slot có tower khóa ô Xây. Slot đổ nát: ô Xây mở danh sách có tower cũ đứng đầu, ô Bán đổi thành "Dọn đổ nát", hai ô còn lại khóa. Bấm Xây thì vòng đổi sang 4 loại tower kèm giá cấp 1, rê vào hiện vòng tầm bắn. Phím giữ và thời gian giữ chốt khi làm (Phụ lục C) |
 
 | **ID** | **Nâng cấp** |
 | --- | --- |
 | UPG-01 | Tốn gold theo bảng cấp kế (cost của cấp n + 1 trong TowerData). Mỗi lần bấm Nâng cấp, công trình tăng ngay một cấp, và phải đủ điều kiện Cấp Chỉ huy khi qua ranh giới bậc (UPG-06) |
-| UPG-02 | Giữ target_priority, HP hồi đầy theo max_hp mới. Ngoại lệ: Trạm hồi phục chỉ cộng phần max_hp tăng thêm vào kho, không hồi đầy (HLT-08) |
+| UPG-02 | Giữ target_priority, HP hồi đầy theo max_hp mới. Ngoại lệ: Trạm hồi phục chỉ cộng phần max_hp tăng thêm vào kho, không hồi đầy (HLT-21) |
 | UPG-03 | Cấp tower_max_level (36): hiện "MAX" |
 | UPG-04 | Không nâng được tower RUINED |
 | UPG-05 | Không đủ gold: như BLD-01 |
-| UPG-06 \[MVP] | Nâng lên cấp tower_tier2_level (13) yêu cầu commander_level ≥ tower_gate_tier2 (4), lên cấp tower_tier3_level (25) yêu cầu ≥ tower_gate_tier3 (8) (FRT-03). Các cấp khác không cần điều kiện. Không đủ: nút xám kèm "Yêu cầu chỉ huy: cấp N". Kiểm tra lại lúc xác nhận như BLD-02 |
+| UPG-06 \[MVP] | Nâng lên cấp tower_tier2_level (13) yêu cầu commander_level ≥ tower_gate_tier2 (4), lên cấp tower_tier3_level (25) yêu cầu ≥ tower_gate_tier3 (8) (FRT-03). Các cấp khác không cần điều kiện. Không đủ: nút xám kèm "Yêu cầu chỉ huy: cấp N". Kiểm tra lại lúc xác nhận như BLD-12 |
 
 | **ID** | **Bán** |
 | --- | --- |
-| SELL-01 | Hoàn sell_refund_pct 60% tổng gold đã đầu tư (invested_gold: xây cộng các lần nâng), làm tròn xuống |
-| SELL-02 | Chỉ PREP. MVP: xác nhận ở mọi cấp bằng hộp thoại chung (SCR-14). Hộp thoại giao dịch tuân theo SCR-14 về tự đóng và kiểm tra lại state lúc xác nhận. \[Should] Khi đã làm hoàn tác 3 s thời gian thực (PNL-10) thì bán cấp 1 không cần xác nhận |
-| SELL-03 | Slot về EMPTY, priority reset mặc định, không giữ ruined_type và ruined_level. Bán công trình trên ô grid trả lại 1 chỗ: ground_used giảm 1, trần max_ground_buildings vẫn là 3 (GRID-04). Slot RUINED không bán được, muốn bỏ thì dùng Dọn đổ nát (CLR-01) |
-| SELL-04 | Công trình đặt sẵn (trụ có sẵn và \[Should] StartPack): giá trị đầu tư của cấp đặt sẵn là 0, cộng giá các lần nâng sau đó; bán hoàn 60% phần đó |
-| SELL-05 | Bán Trạm hồi phục hoàn sell_refund_pct × invested_gold × (hp / max_hp của cấp hiện tại), làm tròn xuống. Kho đã hút bớt thì hoàn ít hơn, để không có cách "mua, hút máu, bán lại" kiếm lời (HLT-08). Trạm RUINED không bán được, chỉ dọn (CLR-01) |
-| SELL-06 \[MVP] | **Trụ có sẵn.** Arrow và Cannon có sẵn đầu run (mục 3.2.1) và hai trụ xây theo tutorial (BLD-11) có is_starter = true: không bán được cho tới PREP của wave starter_sell_unlock_wave (3); trước đó nút Bán xám kèm "Bán được từ wave 3". Từ PREP wave 3 bán theo SELL-01 và SELL-04: đầu tư cấp 1 tính là 0, nên chỉ hoàn 60% số gold đã bỏ ra nâng cấp. Trụ có sẵn bị phá rồi xây lại là tower thường (TWR-13), is_starter = false, bán được ngay |
+| SELL-07 | Bán hoàn sell_refund_pct tổng gold đã đầu tư (invested_gold), làm tròn xuống. sell_refund_pct = 90% + sell_refund_per_level (1%) × cấp meta SELL_REFUND, tối đa 95% (mục 3.10.1) |
+| SELL-08 | Bán bất cứ lúc nào game chạy. Xác nhận ở mọi cấp bằng hộp thoại chung (SCR-14) **không dừng game**; kiểm tra lại lúc xác nhận (BLD-12), tower đã bị phá trong lúc chờ thì hủy. \[Should] Khi đã làm hoàn tác 3 s (PNL-17) thì bán cấp 1 không cần xác nhận |
+| SELL-03 | Slot về EMPTY, priority reset mặc định, không giữ ruined_type và ruined_level. Bán công trình trên ô grid trả lại 1 chỗ: ground_used giảm 1, trần max_ground_buildings vẫn là 3 (GRID-04). Slot RUINED không bán được, muốn bỏ thì dùng Dọn đổ nát (CLR-05) |
+| SELL-09 | Công trình đặt sẵn (trụ có sẵn và \[Should] StartPack): giá trị đầu tư của cấp đặt sẵn là 0, cộng giá các lần nâng sau đó; bán hoàn sell_refund_pct phần đó |
+| SELL-05 | Bán Trạm hồi phục hoàn sell_refund_pct × invested_gold × (hp / max_hp của cấp hiện tại), làm tròn xuống. Kho đã hút bớt thì hoàn ít hơn, để không có cách "mua, hút máu, bán lại" kiếm lời (HLT-21). Trạm RUINED không bán được, chỉ dọn (CLR-05) |
+| SELL-10 \[MVP] | **Trụ có sẵn.** Arrow và Cannon đầu run (mục 3.2.1) và hai trụ tutorial (BLD-11) có is_starter = true: chỉ bán được từ lúc wave starter_sell_unlock_wave (3) bắt đầu; trước đó nút Bán xám kèm "Bán được từ wave 3". Bán theo SELL-07 và SELL-09. Bị phá rồi xây lại thì là tower thường (TWR-13), bán được ngay |
+| SELL-11 \[MVP] | **Thu hồi.** Trong recall_window (30 s game time) sau khi đặt (xây mới hoặc xây lại), nếu công trình chưa được dùng thì thu hồi được, hoàn 100% invested_gold; slot về EMPTY. "Chưa được dùng": Arrow, Cannon chưa bắn phát nào; Barricade, Trạm hồi phục chưa mất HP (kể cả do hút máu). Nâng cấp trong cửa sổ không đặt lại đồng hồ. Công trình đặt sẵn miễn phí không có Thu hồi |
 
-**Dọn đổ nát \[MVP]:** chọn slot RUINED, panel Build (PNL-01) có nút "Dọn đổ nát" ở cuối menu. Bấm là slot về EMPTY ngay.
+**Dọn đổ nát \[MVP]:** chọn slot RUINED, panel Build (PNL-01) có nút "Dọn đổ nát" ở cuối menu (Frontline: ô trong vòng chọn, BLD-16). Bấm là slot về EMPTY ngay.
 
 | **ID** | **Dọn đổ nát** |
 | --- | --- |
-| CLR-01 | Chỉ ở PREP (kể cả PREP boss và lúc Pause như BLD-04), trên slot RUINED (slot WALL hoặc ô grid). Slot về EMPTY: bỏ đống đổ nát, collision và NavigationObstacle3D, xóa ruined_type và ruined_level nên mất mục "Xây lại" (BLD-07) |
+| CLR-05 | Bất cứ lúc nào game chạy, trên slot RUINED (slot WALL hoặc ô grid). Slot về EMPTY: bỏ đống đổ nát, collision và NavigationObstacle3D, xóa ruined_type và ruined_level nên mất mục "Xây lại" (BLD-07) |
 | CLR-02 | Miễn phí, không hoàn gold. Không cần hộp thoại xác nhận vì không mất gold: xây lại chỉ là tiện ích, tổng gold bằng xây cấp 1 rồi nâng (BLD-07). Dọn trên ô grid trả lại 1 chỗ: ground_used giảm 1, trần max_ground_buildings vẫn là 3 (GRID-04) |
-| CLR-03 | Nguyên tử như BLD-02, khóa slot khi đang xử lý như BLD-03. Kiểm tra lại state PREP và slot vẫn RUINED ngay lúc bấm |
+| CLR-03 | Nguyên tử như BLD-12, khóa slot khi đang xử lý như BLD-03. Kiểm tra lại slot vẫn RUINED ngay lúc bấm |
 | CLR-04 | Phát slot_changed (EVB-13) với slot_state EMPTY. RunState xóa ruined_type, ruined_level của slot đó |
 
 ### 3.6.5 Hành vi tower trong chiến đấu
@@ -944,7 +991,7 @@ Sát thương tower gây ra = base × dealt_mult, với dealt_mult = 1 + (aura_a
 | PRJ-03 | Nổ Cannon không friendly fire với chỉ huy và tower |
 | PRJ-04 | Object pool, max_projectiles 200. Vượt thì tower chờ lượt kế (không mất lượt) |
 | PRJ-05 | Chạy theo game time, đúng ở x1/x2/x3 |
-| PRJ-06 | Hủy mọi projectile khi hết SUMMARY hoặc kết thúc Run |
+| PRJ-06 | Hủy mọi projectile khi kết thúc Run |
 | PRJ-07 | Buff (\[Should] BUFF_FURY, meta, modifier) tính lúc trúng đích |
 | PRJ-08 | Nổ Cannon (BLAST, bán kính theo cấp trong bảng cân bằng) không gây knockback và không gây STAGGER lên quân địch ở MVP. Lý do: STAGGER ngắt đòn 0.4 s rồi miễn knockback 2 s (AI-04); nếu mỗi viên đạn diện rộng đều gây hiệu ứng này, cả cụm quân đang đánh Barricade bị gián đoạn đồng loạt, nhả slot (CRD-03) và tăng ca kẹt (NAV-03). Nguồn knockback lên quân thường ở MVP chỉ gồm đòn 3 của chỉ huy (combo_hit3_knockback) và shockwave khi Deploy (mục 3.5.5, deploy_shockwave_*). Đòn của Bulwark (Stomp, nhát đâm của Combo) chỉ knockback chỉ huy (BOSS-07). \[Could] Knockback nhẹ cho Cannon bậc 3 nếu playtest cần |
 
@@ -955,13 +1002,11 @@ Sát thương tower gây ra = base × dealt_mult, với dealt_mult = 1 + (aura_a
 | TWR-07 | Bị phá | Quân đang nhắm chọn lại theo bảng ưu tiên, không đứng khựng |
 | TWR-08 | \[ĐÃ XÓA v1.8] | Không còn Overload phá tower |
 | TWR-09 | \[ĐÃ XÓA v1.8] | |
-| TWR-10 | Bán trước boss | Bán trước boss vẫn hợp lệ ở PREP, hoàn 60% |
-| TWR-11 | Tower phá đúng frame wave hết quân | Wave vẫn kết thúc, RUINED sang PREP |
 | TWR-12 | Abandon | RunState bị hủy, không ảnh hưởng |
-| TWR-13 | Công trình đặt sẵn (trụ có sẵn, \[Should] StartPack) bị phá | Xây lại theo SLOT-08: giữ cấp đã có, giá bằng tổng cost từ cấp 1 đến cấp đó (ví dụ trụ Arrow có sẵn còn cấp 1: 50 gold). Công trình xây lại là tower thường: giá trị đầu tư bằng số gold đã trả, hoàn bán 60% (SELL-01), is_starter = false nên không bị khóa bán (SELL-06), không còn đánh dấu miễn phí (SELL-04 chỉ áp cho bản đặt sẵn). Slot vẫn RUINED thì trụ có sẵn không tự đặt lại |
+| TWR-13 | Công trình đặt sẵn (trụ có sẵn, \[Should] StartPack) bị phá | Xây lại theo SLOT-08: giữ cấp đã có, giá bằng tổng cost từ cấp 1 đến cấp đó (ví dụ trụ Arrow có sẵn còn cấp 1: 50 gold). Công trình xây lại là tower thường: giá trị đầu tư bằng số gold đã trả, bán theo SELL-07, is_starter = false nên không bị khóa bán (SELL-10), không còn đánh dấu miễn phí (SELL-09 chỉ áp cho bản đặt sẵn). Slot vẫn RUINED thì trụ có sẵn không tự đặt lại |
 | TWR-14 | Arrow bắn trên không | Chỉ kiểm chứng được khi có Bat \[Should] |
 | TWR-15 | Tua x3 với 6 tower (3 WALL + 3 trên grid) | Quét theo scan_interval game time, các tower lệch pha theo slot_id, ứng viên lấy bằng area query. Không tính đường theo tower. FPS tụt thì hạ time scale trước (TIME-06). Dự phòng: nếu level chưa có lane_curve thì dùng hình chiếu x dọc hành lang (cùng công thức TWR-16 với đường thẳng) |
-| TWR-16 | nav_progress thống nhất cho quân đi bộ và quân bay | nav_remaining = chiều dài lane_curve trừ lane_curve.get_closest_offset(vị trí quân), tức số mét còn lại tới cổng Fortress. nav_progress = lane_ref_length - nav_remaining (mét), lane_ref_length là chiều dài lane dài nhất của level, nên mọi lane so sánh trực tiếp theo quãng còn lại tới thành. lane_curve là Curve3D tim hành lang từ spawn_zone đến cổng Fortress, một đường ở MVP (SPN-01; khi đó nav_progress chạy từ 0 tại spawn đến lane_ref_length tại cổng), do Level sở hữu. Mọi quân dùng cùng công thức: quân đi bộ chỉ lấy hình chiếu, không dùng quãng navmesh còn lại, nên đi vòng Barricade không làm lệch thứ tự với quân bay; quân bay (Bat) tính theo hình chiếu vị trí bay xuống mặt phẳng ngang. Cập nhật mỗi path_update_interval 0.3 s (lệch pha), tower chỉ đọc. Hòa nav_progress: TGT-01. \[Should] Nhiều điểm spawn: mỗi điểm một lane_curve nối vào đoạn cuối chung, nav_remaining tính trên lane của chính quân đó |
+| TWR-16 | nav_progress thống nhất cho quân đi bộ và quân bay | nav_remaining = chiều dài lane_curve trừ lane_curve.get_closest_offset(vị trí quân), tức số mét còn lại tới cổng Fortress. nav_progress = lane_ref_length - nav_remaining (mét), lane_ref_length là chiều dài lane dài nhất của level, nên mọi lane so sánh trực tiếp theo quãng còn lại tới thành. lane_curve là Curve3D tim hành lang từ spawn_zone đến cổng Fortress, mỗi lối spawn một đường (SPN-16; nav_progress chạy từ 0 tại spawn đến lane_ref_length tại cổng), do Level sở hữu. Mọi quân dùng cùng công thức: quân đi bộ chỉ lấy hình chiếu, không dùng quãng navmesh còn lại, nên đi vòng Barricade không làm lệch thứ tự với quân bay; quân bay (Bat) tính theo hình chiếu vị trí bay xuống mặt phẳng ngang. Cập nhật mỗi path_update_interval 0.3 s (lệch pha), tower chỉ đọc. Hòa nav_progress: TGT-01. Các lane_curve nối vào đoạn cuối chung, nav_remaining tính trên lane của chính quân đó |
 
 ### 3.6.6 Trạm hồi phục (heal tower)
 
@@ -975,7 +1020,7 @@ Trạm hồi phục là tower thứ tư, không tấn công. Chỉ huy ở Front
 | heal_drain_rate | 20 HP/s | Tốc độ trạm mất HP khi hồi ở mức đầy, cố định |
 | heal_rate_base | 10 HP/s | Tốc độ hồi cho chỉ huy khi chưa có skill SKL-26 |
 | k (suy ra) | heal_rate / heal_drain_rate | 0.5 khi chưa có skill. Không phải tham số riêng |
-| heal_store_low_pct | 0.20 | Dưới tỷ lệ kho này trạm cảnh báo một lần mỗi lần xây (HLT-11, ALR-18) |
+| heal_store_low_pct | 0.20 | Dưới tỷ lệ kho này trạm cảnh báo một lần mỗi lần xây (HLT-11, HLT-11) |
 | heal_hold_time | 1.0 s | Game time, thuộc CharacterStats (mục 6.4) |
 | heal_tower_max_count | 2 | GameConfig. Đếm cả ô OCCUPIED và RUINED |
 | heal_tower_dmg_norm_exp | 0.5 | Hệ số e của HLT-09 |
@@ -995,26 +1040,25 @@ Lượng hồi thực tế bị kẹp ở commander_max_hp (gồm HP theo cấp,
 | --- | --- | --- |
 | HLT-01 | **Loại và vị trí.** Trạm hồi phục có cấp 1 đến tower_max_level (36) như tower khác, chịu cổng bậc theo Cấp Chỉ huy (FRT-03) và đổi model theo bậc (TWR-17). Không tấn công, không có target_priority, không nhận Aura (FRT-01). Chỉ đặt trên ô grid (zone GROUND), không đặt trên slot WALL (BLD-06). Chiếm 1 trong max_ground_buildings ô (GRID-04). Cấp 36 hiện "MAX" (UPG-03) | MVP |
 | HLT-02 | **Giới hạn số lượng.** Tối đa heal_tower_max_count (2) Trạm hồi phục cùng lúc, đếm cả ô OCCUPIED và RUINED để không né giới hạn bằng cách để trạm bị phá. Bán hoặc dọn đổ nát trả lại 1 chỗ. Xây lại trên ô RUINED (BLD-07) không tăng số đếm. Xây loại khác đè lên ô RUINED của trạm cũng trả lại 1 chỗ. Vượt giới hạn: BLD-09 | MVP |
-| HLT-03 | **Phím E và hold.** Action heal_channel. Giữ E liên tục heal_hold_time (1.0 s game time) để được phép hồi. Hold chỉ là cổng điều kiện, chưa hồi gì trong lúc hold. Điều kiện để hold tăng, phải thỏa đủ: chỉ huy ở Frontline và state Idle (đứng yên); wave đang ở COMBAT hoặc BOSS_COMBAT (không dùng ở PREP, HAZARD_TRIAL, BOSS_INTRO, SUMMARY); chân chỉ huy cách tâm một Trạm hồi phục có HP > 0 không quá heal_range; commander_hp < commander_max_hp; game không Pause. Thiếu điều kiện thì hold không tăng và HUD báo đúng lý do (HUD-05, HUD-18). Hold đo bằng game time (TIME-10 loại a): ở x3 hold đủ sau 0.33 s thực, đúng chủ đích | MVP |
+| HLT-20 | **Phím E và hold.** Action heal_channel. Giữ E liên tục heal_hold_time (1.0 s game time) để được phép hồi. Hold chỉ là cổng điều kiện, chưa hồi gì trong lúc hold. Điều kiện để hold tăng, phải thỏa đủ: chỉ huy ở Frontline và state Idle (đứng yên); state là PREP, COMBAT hoặc BOSS_COMBAT (không dùng khi BOSS_INTRO hay đang ở Hazard Trial); chân chỉ huy cách tâm một Trạm hồi phục có HP > 0 không quá heal_range; commander_hp < commander_max_hp; game không Pause. Thiếu điều kiện thì hold không tăng và HUD báo đúng lý do (HUD-05, HUD-30). Hold đo bằng game time (TIME-10 loại a): ở x3 hold đủ sau 0.33 s thực, đúng chủ đích | MVP |
 | HLT-04 | **Hành động hủy** (dùng chung cho hold và Healing): (1) di chuyển, (2) Dodge, (3) đánh thường, (4) skill chủ động hoặc Battle Cry, (5) bấm Tab, (6) nhận sát thương từ bất kỳ nguồn nào kể cả AoE và đạn, (7) bị knockback hoặc Stun, (8) rời heal_range của trạm đang hút, (9) Pause hoặc mất focus (INP-07, INP-08 xóa input đang giữ), (10) chỉ huy chết. Hủy lúc hold: heal_hold về 0. Hủy lúc Healing: HP đã hồi giữ nguyên. Sau khi bị hủy phải nhả E rồi giữ lại, không tự hold lại. Cùng frame có cả điều kiện đủ hold và một hành động hủy thì hủy thắng | MVP |
 | HLT-05 | **Healing.** Hold đủ thì vào state Healing và hồi liên tục theo HLT-06. Nhả E trong lúc Healing không dừng hồi. Healing kết thúc khi: có hành động hủy (HLT-04); commander_hp đạt commander_max_hp (tự dừng, chỉ huy vẫn đứng yên ở Idle); trạm đang hút hết kho (HLT-07), khi đó phải hold lại để hút từ trạm kế, kể cả khi còn trạm khác trong tầm | MVP |
 | HLT-06 | **Công thức hồi.** heal_rate = heal_rate_base + 5 × level skill SKL-26 (đọc qua StatBlock): 10, 15, 20, 25 HP/s. k = heal_rate / heal_drain_rate. Mỗi physics tick (game time, dt): heal = min(heal_rate × dt, commander_max_hp − commander_hp, hp_trạm × k); hp_trạm −= heal / k; commander_hp += heal (float, mục 1.4). Chỉ trừ HP trạm đúng bằng phần chỉ huy dùng được, nên khi gần đầy máu không bị hao thừa. Trạm nguồn là trạm trong heal_range gần chỉ huy nhất (hòa: slot_id nhỏ hơn), chốt lúc bắt đầu hold và giữ đến hết Healing. Kết quả giống nhau ở x1, x2, x3 | MVP |
-| HLT-07 | **Hết máu là bể trụ.** HP trạm về 0, do quân phá hoặc do bị hút cạn, thì trạm thành RUINED theo TWR-02 (ghi ruined_type = heal_station, ruined_level = cấp lúc bị phá, SLOT-08), kênh đang hút kết thúc, không rơi thưởng. Bị hút cạn: toast ALR-17. Bị quân phá: hiện đổ nát theo ALR-07. Xây lại ở PREP giữ cấp theo BLD-07 (giá bằng tổng cost cấp 1 đến cấp đó), kho đầy theo max_hp của cấp đó | MVP |
-| HLT-08 | **Không tự hồi, là vật tiêu hao.** HP trạm không bao giờ tự hồi: TWR-01 không áp dụng (không hồi đầy ở đầu PREP), không hồi trong COMBAT, không sửa bằng Mithril, Emergency repair không áp dụng, skill và meta không tăng HP tối đa hay tốc độ nạp kho. Nâng cấp là ngoại lệ của UPG-02: hp += max_hp(cấp mới) − max_hp(cấp cũ), không hồi đầy, để nâng cấp không thành cách nạp lại kho. HP còn lại giữ nguyên qua các wave. Cách duy nhất có kho đầy là xây lại sau khi RUINED. Bán theo SELL-05. Không dùng Trạm hồi phục ở PREP (HLT-03) để khỏi phí kho | MVP |
+| HLT-07 | **Hết máu là bể trụ.** HP trạm về 0, do quân phá hoặc do bị hút cạn, thì trạm thành RUINED theo TWR-02 (ghi ruined_type = heal_station, ruined_level = cấp lúc bị phá, SLOT-08), kênh đang hút kết thúc, không rơi thưởng. Bị hút cạn: billboard của trạm hiện trạng thái cạn (HUD-30). Bị quân phá: hiện đổ nát theo ALR-07. Xây lại giữ cấp theo BLD-07 (giá bằng tổng cost cấp 1 đến cấp đó), kho đầy theo max_hp của cấp đó | MVP |
+| HLT-21 | **Không tự hồi, là vật tiêu hao.** HP trạm không bao giờ tự hồi: không áp hồi tower của PREP (TWR-18), không hồi trong combat, không sửa bằng Mithril, hành động Sửa Fortress không áp dụng, skill và meta không tăng HP tối đa hay tốc độ nạp kho. Nâng cấp là ngoại lệ của UPG-02: hp += max_hp(cấp mới) − max_hp(cấp cũ), không hồi đầy, để nâng cấp không thành cách nạp lại kho. HP còn lại giữ nguyên qua các wave. Cách duy nhất có kho đầy là xây lại sau khi RUINED. Bán theo SELL-05 | MVP |
 | HLT-09 | **Chuẩn hóa sát thương nhận.** Mọi sát thương của quân địch và boss (kể cả AoE) lên Trạm hồi phục = ceil(raw ÷ dmg_mult(w)^e), e = heal_tower_dmg_norm_exp (0.5), w = wave_index hiện tại, tối thiểu 1, áp lúc trúng đích (PRJ-07). raw đã gồm dmg_mult(w) (SCL-05), nên ở wave 10 (dmg_mult 1.70) trạm chịu khoảng 77% sát thương thô, ở wave 20 (2.86) khoảng 59%. Hút máu (HLT-06) không phải sát thương nên không bị chuẩn hóa. Mục đích: chống "tower giấy" ở wave cao khi HP trạm không tự hồi | MVP |
 | HLT-10 | **Mục tiêu của quân.** Trạm hồi phục là TOWER_GROUND: bị Grunt (ưu tiên 3), Archer, Bulwark (ưu tiên 3 trong 8 m phía trước) và AoE nhắm theo bảng ETG như mọi tower trên ô grid, chiếm slot đánh theo max_attackers_per_tower (3). Barricade vẫn thu hút Grunt trước. Không có luật nhắm riêng | MVP |
-| HLT-11 | **Hiển thị.** Khi chỉ huy Frontline trong tầm hoặc giữ Shift: vòng heal_range quanh trạm. Thanh kho HP (có số) hiện khi trạm bị thương hoặc đang hồi. Dưới 20% kho: đổi hình dạng thanh (viền gạch, biểu tượng) và toast ALR-18. Lúc hold: vòng tiến trình quanh chân chỉ huy kèm số giây. Lúc Healing: tia sáng từ trạm sang chỉ huy và số nổi xanh lục (FBK-12, FBK-01). Mọi trạng thái có biểu tượng hoặc chữ ngoài màu (UI-05), giảm nhấp nháy theo ACC-06 | MVP |
+| HLT-11 | **Hiển thị.** Khi chỉ huy Frontline trong tầm hoặc giữ Shift: vòng heal_range quanh trạm. Thanh kho HP (có số) hiện khi trạm bị thương hoặc đang hồi. Dưới 20% kho: đổi hình dạng thanh (viền gạch, biểu tượng), billboard đổi trạng thái (HUD-30). Lúc hold: vòng tiến trình quanh chân chỉ huy kèm số giây. Lúc Healing: tia sáng từ trạm sang chỉ huy và số nổi xanh lục (FBK-12, FBK-01). Mọi trạng thái có biểu tượng hoặc chữ ngoài màu (UI-05), giảm nhấp nháy theo ACC-06 | MVP |
 | HLT-12 | **Mở thêm giới hạn.** Khi commander_level ≥ heal_tower_limit_lv (6), heal_tower_max_count tăng thêm 1 (tối đa 3), như cổng cấp của FRT-03. Cấp Chỉ huy không giảm nên giới hạn không giảm trong run | SHOULD |
-| HLT-13 | **Tương tác khác.** Commander mode không dùng được (HLT-03). Recall và đổi chế độ bằng Tab hủy hồi (HLT-04). Hazard Trial không có trạm nên không hồi được trong phòng. Dọn đổ nát như tower thường (CLR). BOSS_INTRO khóa input nên không dùng được (BOSS-18) | MVP |
+| HLT-13 | **Tương tác khác.** Commander mode không dùng được (HLT-20). Recall và đổi chế độ bằng Tab hủy hồi (HLT-04). Hazard Trial không có trạm nên không hồi được trong phòng. Dọn đổ nát như tower thường (CLR). BOSS_INTRO khóa input nên không dùng được (TIME-15) | MVP |
 
 | **ID** | **Tình huống** | **Xử lý** |
 | --- | --- | --- |
 | HLT-14 | Hai trạm cùng trong tầm | Hút trạm gần nhất. Hết kho thì kênh kết thúc, hold lại để hút trạm còn lại (HLT-05) |
 | HLT-15 | Trạm bị phá đúng lúc đang hút | RUINED, kênh kết thúc, phần HP đã hồi giữ nguyên (HLT-07) |
-| HLT-16 | Hold đủ đúng frame wave sang SUMMARY | Hủy, vì không còn COMBAT (HLT-03) |
 | HLT-17 | Bị sát thương đúng frame hold đủ | Hủy thắng, không vào Healing (HLT-04) |
 | HLT-18 | Lifesteal hồi đầy máu giữa lúc Healing | Tự dừng, không hút thêm từ tick đó (HLT-05, HLT-06) |
-| HLT-19 | Vừa Deploy xuống sát trạm | Deploying bất tử nhưng không hold được. Hold bắt đầu sau khi về Idle (HLT-03) |
+| HLT-19 | Vừa Deploy xuống sát trạm | Deploying bất tử nhưng không hold được. Hold bắt đầu sau khi về Idle (HLT-20) |
 
 ## 3.7 Kẻ địch, Spawner và Scale
 
@@ -1162,14 +1206,14 @@ Va chạm (v2.0): quân không va chạm với nhau (kể cả boss và Brute), 
 
 | **ID** | **Đặc tả** |
 | --- | --- |
-| SPN-01 | MVP có 1 điểm spawn ở cực phải (vùng chữ nhật rộng bằng hành lang). \[Should] 2-3 điểm, mỗi wave chọn ngẫu nhiên |
+| SPN-16 | **Ba lối spawn** trên map arena (mục 3.18). Mỗi wave thường dùng đúng một lối, chọn bằng RNG của wave; wave 1 đến 3 chỉ dùng lối chính. Boss và hộ tống của wave boss chỉ ra ở lối chính. Lối và thành phần của wave kế được chốt khi wave trước bắt đầu, để dấu hiệu báo lối bật trong lúc đồng hồ đang chạy |
 | SPN-02 | spawn_zone (12 m đầu hành lang): chỉ huy Frontline không vào được (tường vô hình đẩy mềm), tower không nhắm quân còn spawn_grace (EN-04). Skill có hướng (Sword Wave, Firebomb) cũng không gây sát thương và không bật hit_by_commander lên quân còn spawn_grace |
 | SPN-03 | Vị trí sinh ngẫu nhiên theo RNG wave. Bị chiếm (overlap 1 m) thì hoãn 0.2 s và thử lại. Quá 3 s thì sinh ở vị trí cuối thử được |
 | SPN-04 | Spawn dựa hoàn toàn vào spawn_queue |
 
-**Wave 1 đến victory_wave (30): kịch bản cố định \[MVP].** Thành phần mỗi wave (loại quân, số lượng, hộ tống của wave boss) lấy từ sheet kịch bản wave của bảng cân bằng (WaveScript, mục 6.10). Spawner chỉ xếp thứ tự và chia nhóm theo bước 4, 5 bên dưới, không rút ngẫu nhiên thành phần. Danh sách vẫn sinh một lần khi vào PREP để preview và Hazard Trial dùng đúng (HZT-02).
+**Wave 1 đến victory_wave (30): kịch bản cố định \[MVP].** Thành phần mỗi wave (loại quân, số lượng, hộ tống của wave boss) lấy từ sheet kịch bản wave của bảng cân bằng (WaveScript, mục 6.10). Spawner chỉ xếp thứ tự và chia nhóm theo bước 4, 5 bên dưới, không rút ngẫu nhiên thành phần. Danh sách của wave n+1 được chốt khi wave n bắt đầu (wave đầu: lúc nạp run).
 
-**Từ wave 31: thuật toán sinh thành phần** (chạy một lần khi vào PREP để preview đúng, dùng RNG hash(run_seed, wave_index)):
+**Từ wave 31: thuật toán sinh thành phần** (chạy một lần khi wave trước bắt đầu, dùng RNG hash(run_seed, wave_index)):
 
 1. Tính budget(w) và spawn_duration(w).
 2. Rút tập loại của wave: tối đa wave_max_enemy_types (5) loại kể cả boss (SPN-14), rút theo weight trong các loại đủ min_wave, không trùng. Loại quân mới xuất hiện lần đầu (min_wave = w) đảm bảo intro_count (2 với Archer và Bat, 1 với Brute), trừ ngân sách trước. Từ wave 31 mọi loại đã qua min_wave nên bước intro thường không còn tác dụng.
@@ -1194,26 +1238,18 @@ Va chạm (v2.0): quân không va chạm với nhau (kể cả boss và Brute), 
 | SPN-06 | Quân hỗ trợ tổng không quá 20% |
 | SPN-07 | Không sinh hỗ trợ nếu chưa có ít nhất 3 quân chiến đấu |
 | SPN-08 | Wave 1-2 chỉ có Grunt (ràng buộc khi soạn kịch bản wave trong bảng cân bằng) |
-| SPN-09 | Boss sinh ở giây 0 của BOSS_COMBAT, vị trí riêng trong spawn_zone |
+| SPN-17 | **Boss xuất hiện giữa wave.** Boss sinh ngay sau khi hộ tống thứ ceil(N/2) của wave đã ra (N là số hộ tống), ở boss_spawn_point trên lối chính, rồi vào BOSS_INTRO (BOSS-51). Hộ tống còn lại tiếp tục ra theo lịch |
 | SPN-10 | Quân hộ tống: wave 1-30 theo kịch bản; từ wave 31 dùng 0.5 × budget(w), trải trong spawn_duration, sinh theo cùng thuật toán thành phần ở mục 3.7.5 |
-| SPN-11 | Wave boss kết thúc khi spawn_queue rỗng và enemies_alive == 0 |
 | SPN-12 | Wave sau boss dùng công thức thường, không bù ngân sách |
 | SPN-13 \[MVP] | **Kịch bản wave 1-30.** Thành phần wave 1 đến victory_wave lấy nguyên từ WaveScript (bảng cân bằng), xác định, không phụ thuộc run_seed. Từ wave victory_wave + 1 dùng thuật toán ngẫu nhiên ở trên. Wave trong kịch bản thiếu dữ liệu thì xử lý như WAVE-08 và ghi lỗi |
 | SPN-14 \[MVP] | **Tối đa 5 loại mỗi wave**, đếm cả boss là một loại (wave_max_enemy_types, GameConfig). Áp cho kịch bản (runner BAL kiểm, BAL-05) và cho thuật toán từ wave 31 (bước 2) |
-| SPN-15 \[MVP] | **Lịch sinh trải đủ spawn_duration.** Áp cho mọi wave (kịch bản wave 1-30 và thuật toán từ wave 31), kể cả hộ tống của wave boss. Sau khi chia nhóm (bước 4), nếu quân cuối cùng có thời điểm sinh kế hoạch sớm hơn spawn_duration(w) game time tính từ đầu COMBAT hoặc BOSS_COMBAT thì giãn đều khoảng nghỉ giữa các nhóm để quân cuối sinh đúng ở spawn_duration(w); lịch vốn dài hơn thì giữ nguyên. WAVE-01 (max_alive) và SPN-03 (thử lại vị trí) chỉ làm lịch dài thêm. Vì wave chỉ kết thúc khi spawn_queue rỗng (mục 3.3.3, SPN-11), mỗi wave đã hoàn thành kéo dài ít nhất spawn_duration(w) game time dù người chơi hạ quân nhanh tới đâu. Wave boss: boss sinh ở giây 0 (SPN-09), hộ tống trải tới spawn_duration; kịch bản wave boss phải có ít nhất 1 hộ tống (BAL-05). Lịch chỉ có một nhóm (ví dụ wave boss có đúng một hộ tống, hoặc mọi quân cùng một nhóm) thì không có khoảng nghỉ để giãn: dời thẳng mục sinh cuối cùng tới đúng spawn_duration(w); các mục trước nó giữ thời điểm cũ |
+| SPN-15 \[MVP] | **Lịch sinh trải đủ spawn_duration.** Áp cho mọi wave (kịch bản wave 1-30 và thuật toán từ wave 31), kể cả hộ tống của wave boss. Sau khi chia nhóm (bước 4), nếu quân cuối cùng có thời điểm sinh kế hoạch sớm hơn spawn_duration(w) game time tính từ lần spawn đầu thì giãn đều khoảng nghỉ giữa các nhóm để quân cuối sinh đúng ở spawn_duration(w); lịch vốn dài hơn thì giữ nguyên. WAVE-01 (max_alive) và SPN-03 (thử lại vị trí) chỉ làm lịch dài thêm. Nhờ vậy không wave nào được clear sớm hơn spawn_duration(w) game time tính từ lúc nó bắt đầu. Kịch bản wave boss phải có ít nhất 1 hộ tống (BAL-05). Lịch chỉ có một nhóm thì không có khoảng nghỉ để giãn: dời thẳng mục sinh cuối cùng tới đúng spawn_duration(w); các mục trước nó giữ thời điểm cũ |
 
-**Modifier wave \[Should]:** rút 0 hoặc 1 từ wave 4, xác suất p = clamp(0.1 + 0.02w, 0, 0.5), không ở wave boss, hiển thị ở preview.
-
-| **Modifier** | **Tác dụng** |
-| --- | --- |
-| Swift | Tốc độ quân +25% |
-| Armored | Sát thương quân nhận -20% |
-| Horde | Ngân sách +30%, HP quân -20% |
-| Fog | Tầm bắn mọi tower -20% |
+**Modifier wave:** thay bằng thẻ nguyền rủa (mục 3.17). Bỏ Horde; Fog chuyển sang thời tiết (mục 3.16).
 
 ### 3.7.6 Công thức scale (endless)
 
-Từ v2.0 công thức chỉ dùng từ wave 31 (wave victory_wave + 1), cho wave w là số thứ tự tuyệt đối, nằm trong ScaleConfig. Wave 1 đến 30 dùng hệ số hp_mult, dmg_mult, speed_mult của từng wave trong sheet kịch bản wave của bảng cân bằng (WaveScript, SPN-13); giá trị khởi điểm của bảng là chính công thức dưới đây nên sang wave 31 không bị gãy. budget(w) và spawn_duration(w) của wave 1-30 cũng thay bằng kịch bản (spawn_duration ghi trong bảng, dùng cho par_time).
+Từ v2.0 công thức chỉ dùng từ wave 31 (wave victory_wave + 1), cho wave w là số thứ tự tuyệt đối, nằm trong ScaleConfig. Wave 1 đến 30 dùng hệ số hp_mult, dmg_mult, speed_mult của từng wave trong sheet kịch bản wave của bảng cân bằng (WaveScript, SPN-13); giá trị khởi điểm của bảng là chính công thức dưới đây nên sang wave 31 không bị gãy. budget(w) và spawn_duration(w) của wave 1-30 cũng thay bằng kịch bản (spawn_duration ghi trong bảng, dùng cho đồng hồ wave, WAVE-16).
 
 | **Đại lượng** | **Công thức** |
 | --- | --- |
@@ -1236,7 +1272,6 @@ Từ v2.0 công thức chỉ dùng từ wave 31 (wave victory_wave + 1), cho wav
 | --- | --- |
 | SCL-01 | Mọi hệ số trong ScaleConfig, đổi không cần sửa code |
 | SCL-02 | Sau scale_soft_cap_wave 40, tốc độ tăng budget giảm còn một nửa: budget(w) = round(f(40) + budget_soft_cap_factor × (f(w) − f(40))), f là công thức budget ở bảng trên chưa làm tròn. hp_mult, dmg_mult vẫn tăng. Chủ động khiến run phải kết thúc |
-| SCL-03 | par_time dùng thời lượng kế hoạch. Queue bị dồn do max_alive thì wave tự xuống Slow |
 | SCL-04 | Mục tiêu cân bằng: người thành thạo chạm victory_wave (30). Không đặt mốc wave cố định mà người mới phải thua |
 | SCL-06 \[MVP] | Công thức chỉ áp từ wave victory_wave + 1. Wave 1-30 đọc hệ số từ WaveScript; thiếu thì dùng công thức và ghi cảnh báo |
 | SCL-05 | Hệ số áp lúc sinh quân, không đổi khi đã sống. Armored, Horde chồng lên |
@@ -1245,12 +1280,12 @@ Từ v2.0 công thức chỉ dùng từ wave 31 (wave victory_wave + 1), cho wav
 
 | **ID** | **Đặc tả** |
 | --- | --- |
-| EN-01 | 60 s sau lần spawn cuối: marker định vị trên HUD (HUD-10, phần quân lẻ là \[Should]) |
-| EN-02 | 240 s: FRENZY. Tốc độ x1.5, mục tiêu cố định FORTRESS, bỏ qua taunt và slot chờ. Tầm xa đến tầm bắn Fortress rồi bắn. Frenzy không thay thế thang xử lý kẹt và vẫn chịu giới hạn cứng 300 s (NAV-13). Quân bị recycle trong FRENZY giữ trạng thái FRENZY (NAV-08, EN-03) |
+| EN-01 | 60 s sau lần spawn cuối của một wave: marker định vị quân còn lại của wave đó trên HUD (HUD-10, phần quân lẻ là \[Should]) |
+| EN-02 | 240 s sau lần spawn cuối của wave đó: FRENZY. Tốc độ x1.5, mục tiêu cố định FORTRESS, bỏ qua taunt và slot chờ. Tầm xa đến tầm bắn Fortress rồi bắn. Frenzy không thay thế thang xử lý kẹt và vẫn chịu giới hạn cứng 300 s (NAV-13). Quân bị recycle trong FRENZY giữ trạng thái FRENZY (NAV-08, EN-03) |
 | EN-03 | Đã FRENZY không quay lại. Cờ FRENZY thuộc về quân, không mất khi recycle (NAV-08), stagger hay đổi mục tiêu |
 | EN-04 | spawn_grace: quân mới sinh (kể cả boss) bất tử, không bị nhắm, không tấn công và không dừng hold cho đến khi rời spawn_zone. Backstop: spawn_grace tự hết sau spawn_grace_max_time (10 s) dù chưa rời vùng, để không quân nào bất tử vĩnh viễn |
-| RWD-01 | Thưởng hiển thị tức thì khi chết (số nổi là kill_gold theo RWD-02, tức đã gồm frontline_gold_mult nếu quân có cờ hit_by_commander (FRT-02), trước gold_pct_total và clear_mult, làm tròn gần nhất để hiển thị), ví thật cộng ở SUMMARY (GLD-02). Một lần theo cờ is_dead. wave_gold_base cộng giá trị chưa làm tròn, chỉ làm tròn một lần ở công thức gold_gain (mục 3.9.1) |
-| RWD-02 | **Công thức gold chung của một quân thường** (dùng ở cả wave thật và Hazard Trial). gold_reward(w) = gold_reward_gốc × gold_mult(w), chưa gồm hệ số chỉ huy. kill_gold = gold_reward(w) × cmd_mult, với cmd_mult = frontline_gold_mult (1.25) nếu quân có cờ hit_by_commander (FRT-02), ngược lại 1.0. Hệ số chỉ huy áp đúng một lần, ở bước này; không công thức nào phía sau nhân lại. Wave 1-30: gold_mult(w) lấy từ bảng thưởng theo wave (WaveRewardTable, mục 6.10), khởi điểm bằng (1 + 0.04(w-1)). Từ wave 31: gold_mult(w) = 1 + 0.04(w-1). Boss không dùng kill_gold mà dùng boss_gold(w) (BRW-01), không nhân cmd_mult. prestige_reward cố định theo loại |
+| RWD-06 | Gold, XP, uy tín và Mithril rơi cộng ngay khi quân chết, một lần theo cờ is_dead. Số nổi gold là đúng số cộng vào ví |
+| RWD-07 | **Công thức gold một quân thường.** gold_reward(w) = gold_reward_gốc × gold_mult(w). kill_gold = gold_reward(w) × last_hit_mult × (1 + gold_pct_total), last_hit_mult = 1.0 nếu đòn kết liễu do chỉ huy, tower_last_hit_gold_pct (0.35) nếu do nguồn khác của người chơi (FRT-07). Cộng số thực, phần lẻ giữ ở gold_remainder, ví chỉ nhận phần nguyên. Wave 1-30: gold_mult(w) lấy từ WaveRewardTable, khởi điểm (1 + 0.04(w-1)); từ wave 31: 1 + 0.04(w-1). w là wave của chính con quân. Boss dùng boss_gold(w) (BRW-01), không nhân last_hit_mult. prestige_reward cố định theo loại |
 | RWD-03 | Kill do tower, chỉ huy (kiếm hoặc skill) đều tính. Quân bị cull do chống kẹt (NAV-09, NAV-13) hoặc dọn cuối run không thưởng và không tính kill. Recycle không ảnh hưởng thưởng |
 | RWD-04 | Kill trong FRENZY nhận đủ thưởng |
 | RWD-05 | Thưởng gốc (gold / uy tín): Grunt 4/1, Archer 7/2, Brute 20/5, Bat 6/2, Healer 12/3, Debuffer 9/3, Shaman 12/3. 7 loại mới theo bảng cân bằng |
@@ -1264,15 +1299,14 @@ Từ v2.0 công thức chỉ dùng từ wave 31 (wave victory_wave + 1), cho wav
 | EN-12 | Bị knockback vào Fortress hoặc Barricade: kẹp ngoài collider |
 | EN-13 | Tua x3 với 70 quân: khớp TIME-06 |
 | EN-14 | Chỉ huy chết khi quân đang ATTACK: hủy theo trình tự kết thúc Run |
-| EN-15 | Quân sống sót qua PREP (lỗi): hủy khi vào PREP kế, ghi log, không tính kill |
 
 ### 3.7.8 Quân mới và va chạm (v2.0) \[MVP]
 
 | **ID** | **Đặc tả** |
 | --- | --- |
 | EN-16 | **Tắt va chạm giữa quân.** Mọi quân (kể cả boss) không va chạm vật lý và không né nhau (không avoidance giữa quân). Quân vẫn va chạm với chỉ huy (mềm), tower, Barricade, đống đổ nát, tường, Fortress. Hệ slot đánh (CRD-01 đến CRD-05, max_attackers_*) giữ nguyên để quân không dồn một chỗ |
-| EN-17 | **Tối đa 5 loại mỗi wave** kể cả boss: xem SPN-14. Áp cho cả Hazard Trial vì nhóm quái lấy từ wave (HZT-02) |
-| EN-18 | **Hiển thị trait.** Preview wave ở PREP, Tháp Hazard Trial (HUD-23) và hover quân (MSE-06) hiện biểu tượng trait của loại quân: tàng hình, tự nổ, bất tử một lần, hồi sinh, ủi thẳng, kèm chữ (UI-05). Người chơi biết trước wave có gì để chọn tower và vũ khí |
+| EN-17 | **Tối đa 5 loại mỗi wave** kể cả boss: xem SPN-14. Áp cho cả Hazard Trial vì nhóm quái lấy từ wave (HZT-19) |
+| EN-18 | **Hiển thị trait.** Bộ bài wave (mục 3.17), cổng Hazard Trial (HUD-30) và hover quân (MSE-06) hiện biểu tượng trait của loại quân: tàng hình, tự nổ, bất tử một lần, hồi sinh, ủi thẳng, kèm chữ (UI-05). Người chơi đọc được wave có gì để chọn tower và vũ khí |
 | EN-19 | **Sniper.** Quân tầm xa (is_ranged), attack_range lớn hơn tầm Arrow cấp 1 (giá trị trong bảng cân bằng). Chọn mục tiêu và dừng bắn như Archer (bảng ETG-01, EN-08, EN-11); đạn như AI-02 |
 | EN-20 | **Assassin.** is_stealth: tower không chọn Assassin làm mục tiêu (bỏ khỏi danh sách hợp lệ của mục 3.6.5), Assassin không tính là "quân trong tầm" của tower. Sát thương vùng của nổ Cannon vẫn trúng Assassin nếu nó nằm trong vùng nổ của mục tiêu khác. Chỉ huy thấy Assassin ở độ mờ stealth_opacity (0.5, EnemyData, áp qua material), đánh được bằng kiếm, skill và hiệu ứng vũ khí. Máu thấp. Thanh máu (HUD-09) và hover vẫn hiện |
 | EN-21 | **Rider.** move_speed cao (bảng cân bằng), cận chiến như Grunt. Không có luật riêng khác |
@@ -1285,7 +1319,7 @@ Từ v2.0 công thức chỉ dùng từ wave 31 (wave victory_wave + 1), cho wav
 
 ## 3.8 Boss
 
-Mỗi wave boss có đúng một boss. Không có hai boss đồng thời ở MVP. Boss trong Hazard Trial của PREP boss là bản sao riêng trong phòng, tồn tại trước khi boss thật sinh ở BOSS_COMBAT nên không đồng thời (HZT-03).
+Mỗi wave boss có đúng một boss. Không có hai boss đồng thời trên map chính ở MVP (WAVE-20). Boss trong Hazard Trial là bản sao riêng trong phòng, có thể tồn tại cùng lúc với boss ngoài map (HZT-19).
 
 ### 3.8.1 Loại sát thương
 
@@ -1411,21 +1445,21 @@ ARMORED | TRANSITION | EXPOSED --(boss_timer = 0)--> thêm cờ ENRAGED (không 
 
 ### 3.8.6 Flow wave boss
 
-PREP (boss) -> BOSS_INTRO -> BOSS_COMBAT -> SUMMARY
+COMBAT (hộ tống ra dần) -> boss spawn ở khoảng 50% -> BOSS_INTRO (2 s) -> BOSS_COMBAT -> boss chết, map sạch -> PREP 30 s (WAVE-20)
 
-**PREP boss:** không giới hạn thời gian như mọi PREP (WAVE-11). Preview: tên boss, miễn nhiễm pha 1, boss_timer, vũ khí sẽ rơi nếu còn (WPN-11). Hazard Trial của PREP boss gồm boss cộng 4 quân (HZT-02). \[Should] PNL-05 đầy đủ.
+Wave boss không có đồng hồ wave và không có nút wave kế tiếp khi boss còn sống. Không còn PREP riêng trước boss; việc chuẩn bị làm ngay trong trận.
 
-| **ID** | **PREP boss** |
+| **ID** | **Cảnh báo boss** |
 | --- | --- |
-| BOSS-15 \[Should] | Cảnh báo không chặn nếu không có tower gây được sát thương lên boss ở pha 1 (Frontline luôn gây được 60% nên không bế tắc) |
+| BOSS-15 \[Should] | Khi wave boss bắt đầu, cảnh báo không chặn nếu không có tower gây được sát thương lên boss ở pha 1 (Frontline luôn gây được 60% nên không bế tắc) |
 | BOSS-16 | \[ĐÃ XÓA v1.8] |
 
 | **ID** | **BOSS\_INTRO** |
 | --- | --- |
-| BOSS-17 | 4 s game time. Camera lia tới boss, hiện tên và biểu tượng miễn nhiễm |
-| BOSS-18 | Khóa input gameplay và chuyển chế độ. Chỉ huy bất tử. Cho Pause và Skip (sau 1 s) |
-| BOSS-19 | time_scale về x1. Đồng hồ chưa chạy |
-| BOSS-20 | Kết thúc intro: boss và hộ tống sinh, đồng hồ chạy |
+| BOSS-51 | Chạy ngay khi boss spawn. Dài boss_intro_duration (2 s), **đóng băng tất cả** (TIME-15), không bỏ qua được |
+| BOSS-52 | Hiện dải tên boss chéo giữa màn hình: tên rất lớn bên trái, ảnh boss bên phải. Không có chữ cảnh báo hay dòng miễn nhiễm; miễn nhiễm hiện dưới thanh máu boss |
+| BOSS-53 | Tốc độ về x1 và được trả lại sau đó (TIME-13). Đồng hồ Cuồng nộ chưa chạy |
+| BOSS-54 | Hết 2 s: vào BOSS_COMBAT, đồng hồ Cuồng nộ chạy, boss còn spawn_grace như quân mới (EN-04) |
 | BOSS-21 | Boss chết trước giờ: chuỗi chết 2 s, hủy đồng hồ, không Cuồng nộ |
 
 ### 3.8.7 Cuồng nộ (Enrage, thay Overload)
@@ -1439,7 +1473,7 @@ Xảy ra khi boss_timer về 0 và boss còn sống. Không có sát thương TR
 | ENR-03 | Không sát thương TRUE, không phá tower, không phạt chỉ huy. Chỉ huy Commander vẫn bất khả xâm phạm (CMD-10). Fortress chỉ chịu sát thương thường từ đòn boss (đã nhân) | MVP |
 | ENR-04 | Boss chết đúng frame timer = 0: xử lý boss chết trước, không Cuồng nộ. Fortress sập cùng frame: thua đè thắng (BOSS-28) | MVP |
 | ENR-05 | Khi Cuồng nộ, lõi boss phát sáng đỏ và xuất hiện banner ALR-04. | MVP |
-| ENR-06 | Wave boss vẫn kết thúc khi spawn_queue rỗng và enemies_alive == 0 (SPN-11). Cuồng nộ không có lối thoát: cách duy nhất là hạ boss. Luôn có đường thắng vì kiếm gây ≥ 60% lên boss (mục 2.8) | MVP |
+| ENR-06 | Cuồng nộ không có lối thoát: cách duy nhất là hạ boss; wave boss chỉ clear khi map sạch (WAVE-20). Luôn có đường thắng vì kiếm gây ≥ 60% lên boss (mục 2.8) | MVP |
 
 ### 3.8.8 Retreat \[ĐÃ XÓA v1.8]
 
@@ -1449,15 +1483,14 @@ Toàn bộ mục này bị xóa: RET-01 đến RET-12, Retreat Zone, phím F, n�
 
 | **ID** | **Đặc tả** |
 | --- | --- |
-| BRW-01 | Diệt boss: boss_gold(w) = boss_gold_base (100) × gold_mult(w) (wave 1-30 theo WaveRewardTable, khởi điểm 100 × (1 + 0.04(w-1)); từ wave 31 theo công thức), boss_prestige 15. clear_mult và frontline_gold_mult không áp lên boss_gold (FRT-02); gold_pct_total có áp (mục 3.9.1) |
+| BRW-01 | Diệt boss: boss_gold(w) = boss_gold_base (100) × gold_mult(w) (wave 1-30 theo WaveRewardTable, khởi điểm 100 × (1 + 0.04(w-1)); từ wave 31 theo công thức), boss_prestige 15. Boss luôn cho đủ 100% dù ai kết liễu (không nhân last_hit_mult); gold_pct_total có áp (mục 3.9.1) |
 | BRW-02 | Diệt boss sau khi Cuồng nộ: boss_gold và boss_prestige nhân enrage_reward_mult (0.5), làm tròn xuống. Thưởng từ hộ tống tính bình thường |
 | BRW-03 | \[Should] Diệt boss cho lượt 3 chọn 1 nâng hạng (skill hiếm) |
-| BRW-04 | par_time_boss = 0.6 × boss_timer. Mốc 0.7 / 1.3 như wave thường. Clear time tính đến khi cả boss và hộ tống chết |
 | BRW-05 | \[ĐÃ XÓA v1.8] |
 | BRW-06 | Ghi bosses_defeated, hiển thị ở RunEnd |
-| BRW-07 | **Lượt Emergency repair:** khi boss bị diệt (kể cả sau Cuồng nộ) và wave vào SUMMARY với waves_cleared tăng, cộng +1 vào emg_repair_charges, tối đa 3. Nếu đang 3/3 thì lượt thừa bị bỏ, không bảo lưu. Không cộng nếu run kết thúc trong wave đó (thua đè thắng, GLD-08). Wave thường không cộng. Cộng cùng lúc với gold ở SUMMARY và hiển thị dòng "Emergency repair +1 (n/3)" |
-| BRW-08 | Lượt thưởng không đổi emg_repair_cd: cooldown 60 s tiếp tục đếm bình thường (chạy cả ở SUMMARY và PREP). Chủ đích: lượt thưởng là kho dự trữ cho các lần dùng sau; cooldown không bị reset để không dùng liên tiếp được. Với start_wave > 1 \[Should], các boss đã bỏ qua khi xuất phát không được tính bù (STR-08) |
-| BRW-09 \[MVP] | **Vũ khí:** boss ở wave 5, 10, 15, 20, 25 bị diệt thì nhận một vũ khí chưa có theo WPN-11, cùng thời điểm và cùng điều kiện với BRW-07. Boss trong Hazard Trial không cho BRW-01 phần uy tín, BRW-07 hay BRW-09 (HZT-04) |
+| BRW-10 | **Thưởng ngay khi boss chết** (kể cả sau Cuồng nộ): +1 lượt sửa Fortress (tối đa 3, thừa thì bỏ), boss_mithril_drop (5) Mithril (MTH-08), vũ khí (WPN-13), ghi save (SAV-20). Thua cùng frame thì không nhận. Wave thường không cộng lượt |
+| BRW-08 | Lượt thưởng không đổi emg_repair_cd: cooldown 60 s tiếp tục đếm bình thường (chạy cả ở PREP). Chủ đích: lượt thưởng là kho dự trữ cho các lần dùng sau; cooldown không bị reset để không dùng liên tiếp được. Với start_wave > 1 \[Should], các boss đã bỏ qua khi xuất phát không được tính bù (STR-08) |
+| BRW-09 \[MVP] | **Vũ khí:** boss ở wave 5, 10, 15, 20, 25 bị diệt thì nhận một vũ khí theo WPN-13. Boss trong Hazard Trial không cho uy tín, lượt sửa, 5 Mithril hay vũ khí (HZT-04) |
 
 ### 3.8.10 Boss trong endless
 
@@ -1492,7 +1525,7 @@ Kiểm tra cân bằng thô wave 5: Cannon cấp 1 (\~14 dps mỗi cái, 2 cái)
 | BOSS-33 \[Should] | Barrage không có mục tiêu trong 18 m | ADVANCE tới khi có |
 | BOSS-34 | Chỉ huy đứng giữa vòng Stomp và Battle Cry | Không taunt boss nhưng taunt hộ tống. Stomp theo target_rules |
 | BOSS-35 | Chuyển pha khi chỉ huy đang đánh | Đòn tiếp theo chảy vào core_hp với x1.5 |
-| BOSS-36 | \[ĐÃ XÓA v1.8] | BOSS_COMBAT cho tua x2/x3 bình thường (TIME-03) |
+| BOSS-36 | \[ĐÃ XÓA v1.8] | BOSS_COMBAT cho tua x2/x3 bình thường (TIME-13) |
 | BOSS-37 | Boss trong spawn_zone chưa bị nhắm | Bất tử. Ra khỏi vùng sau ~8 s, tối đa spawn_grace_max_time 10 s (EN-04) |
 | BOSS-38 | Abandon giữa wave boss | Chốt ABANDONED |
 | BOSS-39 | enemies_alive == 0 nhưng đồng hồ còn (lỗi) | Coi như boss chết (BOSS-21), ghi log |
@@ -1506,9 +1539,9 @@ Từ v2.0 game có ba loại tiền tệ: gold và Mithril chỉ tồn tại tro
 |  | **Gold** | **Mithril** | **Uy tín và Danh vọng** |
 | --- | --- | --- | --- |
 | Phạm vi | Trong run, mất khi hết run | Trong run, mất khi hết run | Uy tín tích lũy trong run, quy đổi thành Danh vọng lưu vĩnh viễn |
-| Kiếm từ | Diệt quân, boss, clear time, Hazard Trial, bán tower | Thắng Hazard Trial (MTH-02) | Diệt quân, boss, hoàn thành wave (không từ Hazard Trial) |
-| Tiêu vào | Xây, nâng cấp | Sửa Fortress ở PREP (MTH-03) | Meta shop, mở khóa |
-| Vai trò | Áp lực chọn lựa trong run | Đổi rủi ro ở Hazard Trial lấy độ bền thành | Tiến triển giữa các run |
+| Kiếm từ | Diệt quân, boss, Hazard Trial, bán và thu hồi tower | Boss, tỉ lệ rơi khi diệt quân, Hazard Trial (MTH-08) | Diệt quân, boss, giành PREP (không từ Hazard Trial) |
+| Tiêu vào | Xây, nâng cấp | Sửa Fortress, sửa vũ khí | Meta shop, mở khóa |
+| Vai trò | Áp lực chọn lựa trong run | Chọn giữa giữ thành và giữ vũ khí | Tiến triển giữa các run |
 
 **Nguyên tắc:** gold luôn khan hiếm. Run bắt đầu với 0 gold và hai trụ có sẵn. Giá 36 cấp tower và thưởng gold theo wave nằm trong bảng cân bằng (mục 6.10); bảng phải giữ được nguyên tắc người chơi không đủ gold để nâng mọi công trình cùng lúc và phải chọn.
 
@@ -1516,37 +1549,29 @@ Từ v2.0 game có ba loại tiền tệ: gold và Mithril chỉ tồn tại tro
 
 | **Nguồn** | **Công thức** |
 | --- | --- |
-| Diệt quân | kill_gold = gold_reward_gốc × gold_mult(w) × (hit_by_commander ? frontline_gold_mult : 1), cộng vào wave_gold_base (RWD-02, FRT-02) |
-| Diệt boss | boss_gold(w) = boss_gold_base × gold_mult(w) (khởi điểm 100 × (1 + 0.04(w-1))), không nhân clear_mult, không nhân frontline_gold_mult; nhân enrage_reward_mult nếu boss chết sau Cuồng nộ (BRW-02) |
-| Clear time | clear_mult (1.25 / 1.00 / 0.80) lên wave_gold_base |
-| Hazard Trial | Gold của số quái đã giết trong phòng, cộng khi rời phòng (GLD-10) |
-| Bán tower | 60% tổng đầu tư, làm tròn xuống |
+| Diệt quân | RWD-07: chỉ huy kết liễu 100%, nguồn khác 35% |
+| Diệt boss | boss_gold(w) × (1 + gold_pct_total) (BRW-01); nhân enrage_reward_mult nếu boss chết sau Cuồng nộ (BRW-02) |
+| Hazard Trial | Theo từng quái, nhân hazard_multiplier (HZT-22) |
+| Bán, thu hồi | SELL-07 (90 đến 95%), SELL-11 (100%) |
 
-gold_gain = floor( wave_gold_base × (1 + gold_pct_total) × clear_mult )\
-\+ floor( boss_gold × (1 + gold_pct_total) )
+gold_pct_total = gold_pct_meta + gold_pct_buff (cộng, không nhân chồng). MVP: gold_pct_buff = 0 vì buff là \[Should]. Không áp lên tiền bán và thu hồi. gold_mult(w) của wave 1-30 lấy từ bảng thưởng theo wave (WaveRewardTable), từ wave 31 bằng 1 + 0.04(w-1).
 
-gold_pct_total = gold_pct_meta + gold_pct_buff (cộng, không nhân chồng). MVP: gold_pct_buff = 0 vì buff là \[Should]. Không áp lên tiền bán tower. Làm tròn một lần ở cuối. gold_mult(w) của wave 1-30 lấy từ bảng thưởng theo wave (WaveRewardTable), từ wave 31 bằng 1 + 0.04(w-1).
-
-Số liệu gold theo wave của v1.9 không còn dùng làm tham chiếu: nhịp gold đến wave 30 được cân bằng trực tiếp trong bảng cân bằng. **Mục tiêu playtest:** gold đủ để xây thêm và nâng dần, không đủ để đưa cả 7 công trình lên bậc cao cùng lúc trước wave 30.
+Không còn gold thưởng cuối wave hay theo clear time. Vì tower kết liễu chỉ cho 35% nên giá tower và thưởng trong bảng cân bằng phải cân lại. **Mục tiêu playtest:** chỉ huy là nguồn sát thương chính (khoảng 70% so với 30% của tower); gold đủ để xây thêm và nâng dần, không đủ để đưa cả 7 công trình lên bậc cao cùng lúc trước wave 30.
 
 | **ID** | **Luật** |
 | --- | --- |
 | GLD-01 | Gold là số nguyên không âm. Kiểm tra gold >= cost trước khi trừ, giao dịch nguyên tử |
-| GLD-02 | Số nổi hiển thị kill_gold theo RWD-02 (đã gồm frontline_gold_mult nếu có cờ), trước gold_pct_total và clear_mult (RWD-01). Ví thật chỉ tăng ở SUMMARY, trừ gold của Hazard Trial (GLD-10) |
-| GLD-03 | Thua giữa wave: gold chưa cộng bị hủy, không quy đổi sang danh vọng |
 | GLD-04 | Không lãi, không trần. Gold dư không mang sang run sau |
-| GLD-05 | HUD: gold hiện có và "+xx" mờ tích lũy |
 | GLD-06 | starting_gold: MVP cố định 0 (GameConfig). \[Should] lấy từ StartPack |
-| GLD-08 | Gold ở SUMMARY cộng đúng một lần. Wave kết thúc cùng lúc thua: không cộng |
-| GLD-10 \[MVP] | **Gold Hazard Trial.** Dùng đúng công thức của wave thật (RWD-02, BRW-01, mục 3.9.1), w là wave_index của PREP, bỏ clear_mult: hazard_gold = floor( hazard_gold_base × (1 + gold_pct_total) ) + floor( hazard_boss_gold × (1 + gold_pct_total) ). hazard_gold_base = Σ kill_gold của các quân thường đã giết trong phòng (HZT-16). Trong phòng chỉ chỉ huy gây sát thương nên mọi quân bị giết đều có cờ hit_by_commander, cmd_mult = frontline_gold_mult đã nằm sẵn trong kill_gold và không nhân thêm lần nữa. hazard_boss_gold = boss_gold(w) nếu boss trong phòng bị diệt, ngược lại 0; không nhân frontline_gold_mult (FRT-02), không có enrage_reward_mult vì boss trong phòng không Cuồng nộ (HZT-03). Quân tự nổ (EN-22) cho 0. Cộng vào ví ngay khi rời phòng với mọi kết quả (thắng, rời, chết), phát gold_changed (EVB-06), tính vào run_gold_earned |
+| GLD-11 | Gold từ mọi nguồn vào ví ngay lúc sự kiện xảy ra, phát gold_changed (EVB-06) và tính vào run_gold_earned (trừ bán, thu hồi). Không còn khoản gold chờ cộng |
 
 ### 3.9.2 Uy tín và Danh vọng
 
 | **Nguồn uy tín** | **Giá trị** | **Cộng vào prestige\_pending** |
 | --- | --- | --- |
-| Diệt quân | prestige_reward cố định theo loại | SUMMARY |
-| Diệt boss | 15 | SUMMARY |
-| Hoàn thành wave | 2 + floor(w/5) | SUMMARY |
+| Diệt quân | prestige_reward cố định theo loại | Ngay khi quân chết |
+| Diệt boss | 15 | Ngay khi boss chết |
+| Giành PREP | 2 + floor(w/5), w là wave vừa clear kịp | Khi vào PREP (WAVE-18, WAVE-20) |
 
 Quy đổi theo công thức ở mục 3.2.4. conversion_rate 30%.
 
@@ -1555,39 +1580,36 @@ Quy đổi theo công thức ở mục 3.2.4. conversion_rate 30%.
 | PRS-01 | Danh vọng là số nguyên không âm, không trần ở MVP |
 | PRS-02 | Không có uy tín từ bán tower, sửa Fortress, tua tốc độ hay quái trong Hazard Trial (HZT-04). Thắng ở victory_wave không thưởng thêm uy tín hay danh vọng |
 | PRS-03 | ABANDONED quy đổi như hai loại kia (không lợi thế hơn chơi tiếp) |
-| PRS-04 | Kết thúc ở wave 1 trước khi hoàn thành wave: chỉ có buffer 50% |
-| PRS-05 | FLOW-03 (crash): dùng prestige_pending ghi ở SUMMARY gần nhất, buffer wave dở mất |
+| PRS-07 | Kết thúc run: quy đổi toàn bộ prestige_pending, không có phần bị giảm vì wave đang dở |
+| PRS-08 | FLOW-03 (crash): dùng prestige_pending ở lần ghi save gần nhất (SAV-20) |
 | PRS-06 | RunEnd hiển thị đủ chi tiết quy đổi |
 
-Ước tính (xuất phát wave 1, chưa buffer): waves_cleared 5 cho ~23 danh vọng, 9 cho ~55, 10 cho ~65, 20 cho ~217. Mục tiêu nhịp: món đầu tiên (40) sau 1-2 run, khoảng 30% cửa hàng sau ~10 run.
+Ước tính theo luật 2.0 (chưa tính lại cho Update 1, cần đo lại): waves_cleared 5 cho ~23 danh vọng, 9 cho ~55, 10 cho ~65, 20 cho ~217. Mục tiêu nhịp: món đầu tiên (40) sau 1-2 run, khoảng 30% cửa hàng sau ~10 run.
 
 ### 3.9.3 Mithril \[MVP]
 
-Mithril là tài nguyên trong run, kiếm duy nhất bằng cách thắng Hazard Trial (mục 3.15), và là cách duy nhất để sửa Fortress trong PREP, thay cho sửa bằng gold của v1.9.
+Mithril là tài nguyên trong run, tiêu cho hai việc: sửa Fortress (REP-08 đến REP-10) và sửa vũ khí (WPN-17). Người chơi tự chọn.
 
 | **ID** | **Đặc tả** |
 | --- | --- |
 | MTH-01 | Mithril là số nguyên không âm trong RunState, khởi đầu 0 mỗi run (kể cả \[Should] start_wave > 1), mất khi hết run, không quy đổi danh vọng, không ghi save (RUN-01), không mua bằng gold hay danh vọng |
-| MTH-02 | **Nguồn.** Thắng Hazard Trial (kết quả WON: mọi con trong nhóm đã bị diệt hoặc tự nổ và chỉ huy còn sống, HZT-07, HZT-16) cộng mithril_reward(w) Mithril, w là wave_index của PREP. Wave 1-30 lấy từ bảng thưởng theo wave (WaveRewardTable, khởi điểm 1 mỗi wave); từ wave 31 dùng giá trị của wave victory_wave. Rời tháp hoặc chết trong phòng không có Mithril. Phát mithril_changed (EVB-39) và toast ALR-20 |
-| MTH-03 | **Sửa Fortress.** Chỉ ở PREP (kể cả PREP boss và lúc Pause trong PREP như BLD-04), ở cả hai chế độ (CMD-05), qua panel Fortress (PNL-04). Mỗi lần bấm tốn đúng 1 Mithril và hồi floor(mithril_repair_pct × fortress_max_hp) HP (mithril_repair_pct = 0.20, FortressStats), kẹp ở fortress_max_hp (FORT-03). fortress_max_hp là giá trị hiệu dụng ở RunState nên một viên luôn hồi 20% dù cấp FORT_HP khác nhau |
-| MTH-04 | Fortress đầy HP: từ chối, không trừ Mithril. Fortress thiếu ít hơn 20%: vẫn cho sửa, tốn 1 Mithril, HP kẹp ở max; nút hiện tooltip "Hồi thừa" (như CMD-08). mithril = 0: nút xám kèm "Cần Mithril, thắng Hazard Trial để nhận" (HUD-05) |
-| MTH-05 | Không sửa bằng Mithril ở HAZARD_TRIAL, COMBAT, BOSS_INTRO, BOSS_COMBAT, SUMMARY, REWARD_PICK. Giao dịch nguyên tử như BLD-02: bấm đúng frame PREP kết thúc thì hoàn tất trước hoặc bị từ chối, kiểm tra lại state và số Mithril lúc xác nhận |
-| MTH-06 | Emergency repair (CMD-02) giữ nguyên, không tốn và không cho Mithril. Trạm hồi phục không sửa được bằng Mithril (HLT-08) |
-| MTH-07 | HUD hiện ô Mithril cạnh gold (HUD-20). Số Mithril thưởng theo wave đến wave 30 nằm trong bảng cân bằng |
+| MTH-08 | **Nguồn.** (a) Boss ngoài map bị diệt: boss_mithril_drop (5). (b) Quân thường bị diệt: mỗi con có tỉ lệ rơi 1 viên, Grunt và Archer 1%, loại khác 2%, bất kể ai kết liễu; RNG riêng theo wave. (c) Hazard Trial: mỗi quái có tỉ lệ rơi như (b) nhân hazard_multiplier (HZT-22). Quân tự nổ, bị cull hay bị dọn không rơi. Phát mithril_changed (EVB-39) |
+| MTH-07 | HUD hiện số Mithril cạnh gold (mục 4.1.3). Tỉ lệ rơi và số Mithril boss rơi nằm trong GameConfig hoặc bảng cân bằng |
 
 ## 3.10 Meta shop và Buff một wave
 
 ### 3.10.1 Cấu trúc
 
-Một màn hình. Không hoàn tiền ở MVP. MVP có 5 mục (FORT_HP, GOLD_PCT, CMD_HP, EMG_REPAIR, CMD_LEVEL_CAP). STARTER_KIT và UNLOCK_WAND đã bỏ ở v2.0 (thay bằng trụ có sẵn và vũ khí rơi từ boss, Phụ lục E).
+Một màn hình. Không hoàn tiền ở MVP. MVP có 6 mục (FORT_HP, GOLD_PCT, CMD_HP, EMG_REPAIR, CMD_LEVEL_CAP, SELL_REFUND). STARTER_KIT và UNLOCK_WAND đã bỏ ở v2.0 (thay bằng trụ có sẵn và vũ khí rơi từ boss, Phụ lục E).
 
 | **ID mục** | **Tên** | **Tác dụng mỗi cấp** | **Số cấp** | **Chi phí (danh vọng)** | **Phạm vi** |
 | --- | --- | --- | --- | --- | --- |
 | FORT_HP | Thành kiên cố | +5% fortress_max_hp | 5 | 40 / 70 / 110 / 160 / 230 | MVP |
 | GOLD_PCT | Tay buôn giỏi | +4% gold từ quân và boss | 4 | 60 / 100 / 160 / 240 | MVP |
 | CMD_HP | Thể chất chỉ huy | +10 commander_max_hp | 3 | 40 / 80 / 140 | MVP |
-| EMG_REPAIR | Sửa chữa hiệu quả | +3 điểm % lượng hồi mỗi lượt Emergency repair (20% lên 23 / 26 / 29%) | 3 | 50 / 90 / 150 | MVP |
+| EMG_REPAIR | Sửa chữa hiệu quả | +3 điểm % lượng hồi mỗi lần sửa Fortress (20% lên 23 / 26 / 29%) | 3 | 50 / 90 / 150 | MVP |
 | CMD_LEVEL_CAP | Trần cấp chỉ huy | +1 cấp trần cho mọi wave của run mới | Mua lặp | Giá lượt đầu 80, thêm 40 mỗi lượt sau | MVP |
+| SELL_REFUND | Hoàn vốn | +1 điểm % tiền hoàn khi bán (90% lên tối đa 95%); không ảnh hưởng thu hồi | 5 | Chưa chốt, đặt trong ShopItem | MVP |
 | BUFF_CHARGE | Bùa một wave | Mua lượt buff | Kho tối đa 5 mỗi loại | 20 mỗi lượt | Should |
 | UNLOCK_TRAP | Mở khóa Bẫy | Thêm Bẫy vào menu xây | 1 | 100 | Should |
 | SLOT_ACTIVE | Ô kỹ năng chủ động | Mở ô chủ động thứ 4, 5 (SKL-24) | 2 | 80 / 180 | Should |
@@ -1600,6 +1622,8 @@ Tổng chi phí bốn mục hữu hạn MVP = 610 (FORT_HP) + 560 (GOLD_PCT) + 2
 Cấu hình mục CMD_LEVEL_CAP nằm trong ShopItem. Mua bằng Danh vọng khi đủ số dư. `meta.levels.CMD_LEVEL_CAP` lưu số lượt mua, save cũ thiếu khóa dùng 0. Trần được chốt lúc nạp run, chỉ huy vẫn bắt đầu cấp 0. Shop hiện trần hiện tại, trần kế và giá lượt mua kế tiếp.
 
 ### 3.10.2 Buff một wave \[Should]
+
+> Update 1 chưa thiết kế lại buff theo luồng mới. Phần này giữ để tham khảo; trước khi làm phải chốt lại thời điểm kích hoạt và thời hạn.
 
 Toàn bộ mục 3.10.2 là \[Should] từ v1.4, gồm cả mục shop BUFF_CHARGE và màn StartSelect dùng để nạp buff. Khi chưa làm, MVP không có kho buff, không có panel PNL-06 và gold_pct_buff = 0.
 
@@ -1630,9 +1654,9 @@ Toàn bộ mục 3.10.2 là \[Should] từ v1.4, gồm cả mục shop BUFF_CHAR
 | SHP-08 | Mua tuần tự, không nhảy cấp |
 | SHP-09 | Hiển thị tác dụng hiện tại, cấp kế và chi phí; số dư hiện tại nằm trên biển treo của quầy. Danh sách cuộn để truy cập mọi mục khi chiều cao thiếu. |
 | SHP-10 | Không hoàn tiền hay reset ở MVP (reset hoàn 80% là \[Could]) |
-| SHP-11 | Mục \[Should] chưa làm thì **ẩn** khỏi shop (MVP chỉ hiện 5 mục) |
+| SHP-11 | Mục \[Should] chưa làm thì **ẩn** khỏi shop (MVP chỉ hiện 6 mục) |
 | SHP-12 | Dùng được từ MainMenu và RunEnd. Số dư cập nhật sau khi RunEnd áp prestige_gain |
-| SHP-13 | EMG_REPAIR chỉ tăng **lượng hồi**. Không mục shop nào đổi được số lượt tối đa (3), số lượt khởi đầu (3) hay cooldown (60 s) của Emergency repair. Mô tả mục trong shop nêu rõ giới hạn 3 lượt mỗi run |
+| SHP-13 | EMG_REPAIR chỉ tăng **lượng hồi**. Không mục shop nào đổi được số lượt tối đa (3), số lượt khởi đầu (3), cooldown (60 s) hay giá Mithril của việc sửa Fortress. Mô tả mục trong shop nêu rõ giới hạn lượt |
 
 ## 3.11 Chọn wave khởi đầu và áp dụng meta
 
@@ -1663,7 +1687,7 @@ Từ v2.0, gold và công trình của StartPack ở mốc 5 trở lên phải s
 | STR-05 | Công trình đặt sẵn hoạt động ngay ở PREP đầu với HP đầy, priority mặc định |
 | STR-06 | Tutorial chỉ chạy khi start_wave = 1 và profile.flags.tutorial_done = false (mục 4.7). Mốc muộn không chạy tutorial và không đặt trụ có sẵn (dùng StartPack) |
 | STR-07 | Quay lại sau khi nạp buff: hủy lựa chọn nạp, không mất gì |
-| STR-08 | Fortress và chỉ huy đầy HP, cooldown các kỹ năng khởi đầu bằng 0. Emergency repair luôn khởi đầu ở **3/3 lượt** với emg_repair_cd = 0, ở mọi mốc xuất phát. Các wave boss bị bỏ qua khi xuất phát ở mốc muộn không được tính bù thêm lượt (BRW-08) hay vũ khí (WPN-11). Mithril khởi đầu 0, vũ khí chỉ có kiếm thường |
+| STR-08 | Fortress và chỉ huy đầy HP, cooldown các kỹ năng khởi đầu bằng 0. Số lượt sửa Fortress luôn khởi đầu ở **3/3 lượt** với emg_repair_cd = 0, ở mọi mốc xuất phát. Các wave boss bị bỏ qua khi xuất phát ở mốc muộn không được tính bù thêm lượt (BRW-08) hay vũ khí (WPN-13). Mithril khởi đầu 0, vũ khí chỉ có kiếm thường |
 
 ### 3.11.2 Áp dụng meta \[MVP]
 
@@ -1700,7 +1724,7 @@ Từ v2.0, gold và công trình của StartPack ở mốc 5 trở lên phải s
 "stats": { "total_runs": 9, "total_kills": 1450, "bosses_defeated": 3 }\
 },\
 "meta": {\
-"levels": { "FORT_HP": 2, "GOLD_PCT": 1, "CMD_HP": 0, "EMG_REPAIR": 0, "CMD_LEVEL_CAP": 0 },\
+"levels": { "FORT_HP": 2, "GOLD_PCT": 1, "CMD_HP": 0, "EMG_REPAIR": 0, "CMD_LEVEL_CAP": 0, "SELL_REFUND": 0 },\
 "unlocks": { "TRAP": false, "WAND": false },\
 "buff_stock": { "FURY": 1, "WARD": 0, "FORTUNE": 2 }\
 },\
@@ -1715,7 +1739,7 @@ Từ v2.0, gold và công trình của StartPack ở mốc 5 trở lên phải s
 }\
 }
 
-unlocked_starts **không lưu**, luôn tính lại từ max_wave_cleared. Ba trường ngoài `data` là revision (số nguyên, tăng 1 mỗi lần ghi save thành công), updated_at và device_id (uuid sinh một lần ở máy, lưu cùng save). Chúng chỉ phục vụ đồng bộ tài khoản \[Should] (ACCT-04, ACCT-06); thiếu thì dùng revision 0 và sinh device_id mới, không ảnh hưởng chơi offline và không đổi save_version. Checksum chỉ để phát hiện hỏng tệp, không chống gian lận. Các trường unlocks và buff_stock phục vụ mục \[Should]; ở MVP có thể bỏ trống hoặc không ghi, thiếu thì dùng giá trị mặc định (SAV-10). Các cấp \[Should] của meta.levels (SLOT_ACTIVE, SLOT_PASSIVE, REROLL_PLUS, SKILL_UNLOCK_*) cũng thiếu thì mặc định 0. Dữ liệu skill và XP của run không ghi xuống đĩa (RUN-01). **flags.tutorial_done (v2.0):** false ở save mới; bật true một lần khi tutorial xây xong hai trụ hoặc khi bấm Bỏ qua (TUT-08, TUT-15), ghi save ngay (SAV-04). Từ đó mọi run có trụ có sẵn (mục 3.2.1). Thiếu trường thì coi là false (SAV-10). Cấu trúc save không đổi nên save_version vẫn là 1.
+unlocked_starts **không lưu**, luôn tính lại từ max_wave_cleared. Ba trường ngoài `data` là revision (số nguyên, tăng 1 mỗi lần ghi save thành công), updated_at và device_id (uuid sinh một lần ở máy, lưu cùng save). Chúng chỉ phục vụ đồng bộ tài khoản \[Should] (ACCT-04, ACCT-06); thiếu thì dùng revision 0 và sinh device_id mới, không ảnh hưởng chơi offline và không đổi save_version. Checksum chỉ để phát hiện hỏng tệp, không chống gian lận. Các trường unlocks và buff_stock phục vụ mục \[Should]; ở MVP có thể bỏ trống hoặc không ghi, thiếu thì dùng giá trị mặc định (SAV-10). Các cấp \[Should] của meta.levels (SLOT_ACTIVE, SLOT_PASSIVE, REROLL_PLUS, SKILL_UNLOCK_*) cũng thiếu thì mặc định 0; SELL_REFUND thiếu ở save cũ cũng là 0 (SAV-10). Dữ liệu skill và XP của run không ghi xuống đĩa (RUN-01). **flags.tutorial_done (v2.0):** false ở save mới; bật true một lần khi tutorial xây xong hai trụ hoặc khi bấm Bỏ qua (TUT-08, TUT-15), ghi save ngay (SAV-20). Từ đó mọi run có trụ có sẵn (mục 3.2.1). Thiếu trường thì coi là false (SAV-10). Cấu trúc save không đổi nên save_version vẫn là 1.
 
 ### 3.12.2 Quy trình ghi
 
@@ -1729,8 +1753,7 @@ unlocked_starts **không lưu**, luôn tính lại từ max_wave_cleared. Ba tr�
 | SAV-01 | **Thứ tự tải:** endlesswar_save.json, endlesswar_save.tmp (nếu hợp lệ), endlesswar_save.bak. Bản đầu tiên qua checksum và version được dùng |
 | SAV-02 | Tất cả hỏng: thông báo, "Tạo save mới", giữ tệp hỏng đổi tên .corrupt |
 | SAV-03 | Ghi một luồng có hàng đợi. Nhiều yêu cầu gần nhau gộp thành một lần ghi mới nhất |
-| SAV-04 | **Thời điểm ghi:** xác nhận StartSelect \[Should], SUMMARY mỗi wave, RunEnd, mua ở shop, kích hoạt buff \[Should], hoàn tất tutorial. **Không ghi trong COMBAT** |
-| SAV-05 | Ghi ở SUMMARY hoàn tất trước khi hiển thị màn tổng kết |
+| SAV-20 | **Thời điểm ghi:** xác nhận StartSelect \[Should], mỗi khi một wave bắt đầu spawn, khi boss chết, RunEnd, mua ở shop, kích hoạt buff \[Should], hoàn tất tutorial. Hai thời điểm trong run rơi vào giữa trận nên ghi không được làm khựng khung hình (SAV-03) |
 | SAV-06 | Dọn endlesswar_save.tmp mồ côi khi khởi động (sau khi xét SAV-01) |
 
 ### 3.12.3 Migration
@@ -1749,7 +1772,7 @@ MVP chỉ có save_version = 1 nên chưa cần migration. Khi phát hành bản
 
 Khi khởi động, **trước** MainMenu, nếu run_in_progress = true:
 
-1. Chốt run như ABANDONED với prestige_gain = floor(prestige_pending × conversion_rate × start_mult). Không có buffer (PRS-05).
+1. Chốt run như ABANDONED với prestige_gain = floor(prestige_pending × conversion_rate × start_mult). Giá trị lấy từ lần ghi cuối (PRS-08).
 2. Cập nhật max_wave_cleared, best_by_start, prestige_balance.
 3. Đặt run_in_progress = false, ghi save.
 4. Hiện một lần thông báo “Lượt chơi bị gián đoạn”, với biểu tượng thông tin, dòng “Danh vọng nhận được” kèm số thực tế và nút “Đã hiểu”.
@@ -1779,7 +1802,7 @@ Mục đích: thêm yếu tố online cho game. Tài khoản chỉ là lớp b�
 | ACCT-02 | **Chơi khách.** Trạng thái mặc định là GUEST. Mọi chức năng chơi được như cũ, không có hạng trên bảng xếp hạng. Đăng nhập là tùy chọn, từ MainMenu hoặc Settings | MVP |
 | ACCT-03 | **Đăng ký, đăng nhập, đăng xuất** bằng email và mật khẩu qua dịch vụ xác thực có sẵn của nhà cung cấp backend. Client không tự lưu mật khẩu, không chứa khóa quản trị, chỉ dùng khóa công khai. Phiên đăng nhập (token, có hạn dùng và được làm mới) lưu ở tệp riêng user://auth.cfg, **không nằm trong endlesswar_save.json** và không nằm trong quy trình chuyển máy (SAV-17). Đăng xuất xóa auth.cfg và về GUEST. Khởi động thử khôi phục phiên, không được thì về GUEST và báo nhẹ | MVP |
 | ACCT-04 | **Dữ liệu đồng bộ:** profile, meta (levels, unlocks, buff_stock), flags (gồm tutorial_done, nên tutorial chỉ chạy một lần theo tài khoản dù đổi máy). **Không đồng bộ:** run_flag, settings.cfg, mọi trạng thái trong run, auth.cfg. endlesswar_save.json thêm ba trường ngoài `data` (mục 3.12.1): revision, updated_at, device_id | MVP |
-| ACCT-05 | **Thời điểm đồng bộ:** khi đăng nhập (kéo và so sánh), ở RunEnd, sau mỗi lần mua ở shop. Không đồng bộ trong suốt run, kể cả PREP và SUMMARY, để run đang chơi giữ nguyên profile và meta lúc bắt đầu (TUT-17); yêu cầu đồng bộ trong run được gửi khi run kết thúc (SAV-04). SUMMARY mỗi wave chỉ ghi cục bộ. Ghi cloud chạy bất đồng bộ, luôn ghi cục bộ trước, không chặn UI và không làm ghi save vượt ACP-06 | MVP |
+| ACCT-05 | **Thời điểm đồng bộ:** khi đăng nhập (kéo và so sánh), ở RunEnd, sau mỗi lần mua ở shop. Không đồng bộ trong suốt run, kể cả lúc PREP, để run đang chơi giữ nguyên profile và meta lúc bắt đầu (TUT-17); yêu cầu đồng bộ trong run được gửi khi run kết thúc (SAV-20). Các lần ghi trong run chỉ ghi cục bộ. Ghi cloud chạy bất đồng bộ, luôn ghi cục bộ trước, không chặn UI và không làm ghi save vượt ACP-06 | MVP |
 | ACCT-06 | **Xung đột (MVP rút gọn).** Cùng device_id thì bản có revision cao hơn thắng. Khác device_id và revision lệch nhau: lấy bản có revision cao hơn, hiện thông báo "Đã dùng dữ liệu từ máy khác" và giữ bản kia ở save.conflict.bak. \[Should] Hộp thoại cho người chơi chọn bản giữ lại, hiển thị prestige_balance, max_wave_cleared, total_runs của mỗi bên. **Không tự gộp** danh vọng | MVP / SHOULD |
 | ACCT-07 | **Mất mạng (MVP rút gọn).** Chơi tiếp bình thường. Yêu cầu gửi lỗi thì thử lại ở lần RunEnd hoặc mua shop kế tiếp (gửi bản mới nhất). Timeout sync_timeout 10 s. Tab Tài khoản của Settings hiện biểu tượng kèm chữ trạng thái: GUEST, SYNCED, SYNCING, OFFLINE, ERROR. Lỗi mạng không bao giờ chặn RunEnd hay mua shop. \[Should] Hàng đợi nền gộp bản mới nhất (như SAV-03) và trạng thái CONFLICT | MVP / SHOULD |
 | ACCT-08 | **Đăng nhập lần đầu.** Máy đã có profile cục bộ và tài khoản chưa có dữ liệu: hỏi "Tải profile cục bộ lên tài khoản". Cả hai bên đều có dữ liệu: theo ACCT-06 | MVP |
@@ -1797,10 +1820,10 @@ Làm sau ACCT-03 đến ACCT-05 (cần đăng nhập và đồng bộ chạy). M
 | LBD-01 | Mỗi tài khoản có đúng một dòng: **lượt chơi tốt nhất**, không cộng dồn qua các lượt | MVP |
 | LBD-02 | **Lượt hợp lệ để gửi điểm:** đã đăng nhập; start_wave = 1 (mốc xuất phát cao có start_mult khác nên không so được); kết thúc bình thường ở RunEnd, tính cả ba loại kết thúc (bỏ cuộc ở wave N cũng chỉ được waves_cleared = N-1 như thua nên không có lợi thế); **không phải lượt bị gián đoạn rồi khôi phục (FLOW-03)** vì thiếu run_elapsed đầy đủ. Tài khoản khách không có hạng | MVP |
 | LBD-03 | Gửi điểm ở RunEnd, sau khi save cục bộ hoàn tất (END-05). Thất bại thì thử lại ở RunEnd kế tiếp (ACCT-07) | MVP |
-| LBD-04 | **Thứ tự xếp:** (1) waves_cleared giảm dần; (2) hòa thì run_elapsed (RUN-02: game time chỉ của COMBAT và BOSS_COMBAT, đã nhân time_scale nên tua nhanh, thời gian suy nghĩ ở PREP và Hazard Trial không ảnh hưởng) nhỏ hơn xếp trên; (3) vẫn hòa thì ai gửi trước (timestamp của máy chủ, không dùng giờ máy) xếp trên. Nhờ vậy mọi hạng đều duy nhất | MVP |
+| LBD-11 | **Thứ tự xếp:** (1) waves_cleared giảm dần; (2) hòa thì run_elapsed (RUN-03: game time cả run trừ lúc Pause) nhỏ hơn xếp trên; (3) vẫn hòa thì ai gửi trước (timestamp của máy chủ, không dùng giờ máy) xếp trên. Nhờ vậy mọi hạng đều duy nhất | MVP |
 | LBD-05 | **Dữ liệu gửi:** waves_cleared, run_elapsed, run_seed, game_version, tên hiển thị. Điểm lấy từ RunState của lượt vừa chơi, **không lấy từ max_wave_cleared trong save** (save chỉ có checksum chống hỏng tệp, sửa tay được) | MVP |
-| LBD-06 | **Kiểm tra ở máy chủ (mức rẻ):** run_elapsed + lbd_elapsed_tolerance (1 s) ≥ lbd_min_seconds_per_wave (15 s) × waves_cleared, và waves_cleared không vượt trần hợp lý do máy chủ cấu hình. Không mô phỏng lại game. Sàn này không bao giờ từ chối một lượt chơi thật: mỗi wave đã hoàn thành có COMBAT hoặc BOSS_COMBAT kéo dài ít nhất spawn_duration(w) game time (SPN-15), spawn_duration của mọi wave không nhỏ hơn lbd_min_seconds_per_wave (BAL-05 kiểm wave 1-30; công thức từ wave 31 luôn ≥ 15 s), và run_elapsed đếm đúng phần thời gian đó (RUN-02). Đổi lbd_min_seconds_per_wave thì phải giữ nó ≤ spawn_duration nhỏ nhất. Gian lận tinh vi hơn được chấp nhận ở phạm vi đồ án (Phụ lục C) | MVP |
-| LBD-07 | **Phiên bản.** Mỗi dòng ghi game_version. Bảng chỉ hiển thị bản đang chạy, và phát hành bản đổi cân bằng thì bảng mới bắt đầu lại, để điểm không so sánh sai giữa hai bản cân bằng | MVP |
+| LBD-06 | **Kiểm tra ở máy chủ (mức rẻ):** run_elapsed + lbd_elapsed_tolerance (1 s) ≥ lbd_min_seconds_per_wave (15 s) × waves_cleared, và waves_cleared không vượt trần hợp lý do máy chủ cấu hình. Không mô phỏng lại game. Sàn này không từ chối lượt chơi thật: các wave bắt đầu cách nhau ít nhất spawn_duration (WAVE-17, WAVE-20) và một wave không clear được trước spawn_duration của nó (SPN-15), spawn_duration không nhỏ hơn lbd_min_seconds_per_wave (BAL-05). Đổi lbd_min_seconds_per_wave thì phải giữ nó ≤ spawn_duration nhỏ nhất. Gian lận tinh vi hơn được chấp nhận ở phạm vi đồ án (Phụ lục C) | MVP |
+| LBD-07 | **Phiên bản.** Mỗi dòng ghi game_version. Update 1 đổi luật tính điểm nên mở bảng mới. Bảng chỉ hiển thị bản đang chạy, và phát hành bản đổi cân bằng thì bảng mới bắt đầu lại, để điểm không so sánh sai giữa hai bản cân bằng | MVP |
 | LBD-08 | **Hiển thị.** Top lbd_top_n (50) và hạng của chính người chơi (hiện thêm một dòng riêng nếu ngoài top 50): hạng, tên hiển thị, waves_cleared, run_elapsed dạng mm:ss. Làm mới khi mở màn. Lỗi mạng: "Không tải được bảng xếp hạng" kèm nút Thử lại. Khách: nút "Đăng nhập để có hạng". Client lấy dữ liệu qua fetch_leaderboard(top_n), trả về {ok, rows, own}: rows là các dòng top theo thứ tự hạng của game_version đang chạy, own là dòng của người chơi đã đăng nhập hoặc rỗng; mỗi dòng có rank, display_name, waves_cleared, run_elapsed | MVP |
 | LBD-09 | **Tên hiển thị** dài từ display_name_min_len (3) đến display_name_max_len (16) ký tự, đặt khi đăng ký. Bộ lọc tên phản cảm và chức năng báo cáo là \[Should] (Phụ lục C mục 34) | MVP |
 | LBD-10 | Bảng xếp hạng phản ánh cả tiến triển meta (FORT_HP, CMD_HP...), không chỉ kỹ năng. Chấp nhận ở phạm vi này, không làm bảng riêng không tính meta | MVP |
@@ -1809,34 +1832,102 @@ Từ v2.0 thứ tự xếp giữ nguyên theo waves_cleared: run đã thắng v�
 
 ## 3.15 Hazard Trial \[MVP]
 
-Hazard Trial là phòng thử thách tùy chọn trong PREP. Người chơi đánh trước 5 quái của wave sắp tới để lấy gold, XP và Mithril, nhưng chỉ số trong phòng không ảnh hưởng chỉ huy bên ngoài. Phòng là một khu vực riêng do Level đặt (hazard_room, mục 6.7), quân của wave thật không vào được.
+Phòng thử thách tùy chọn, vào được ngay trong trận. Đổi rủi ro (bỏ mặc thành, mất máu) lấy gold, XP và Mithril nhân hệ số. Phòng là một khu vực riêng do Level đặt (hazard_room, mục 6.7); quân ngoài map không vào được. **Trận chính vẫn chạy** trong lúc chỉ huy ở phòng.
 
 | **Tham số** | **Giá trị khởi điểm** | **Ghi chú** |
 | --- | --- | --- |
-| hazard_enemy_count | 5 | Số quái trong nhóm (HZT-02) |
-| hazard_damage_cap_pct | 0.10 | Trần mỗi lần gây sát thương của hero, theo máu tối đa của con nhiều máu nhất nhóm (HZT-05) |
-| mithril_reward(w) | 1 mỗi wave | Bảng thưởng theo wave (WaveRewardTable), wave 1-30 (MTH-02) |
-| hazard_boss_escorts | 4 | Wave boss: boss cộng 4 quân (HZT-02) |
+| hazard_multiplier | Số nguyên 2 đến 5, ngẫu nhiên mỗi wave | HZT-18 |
+| hazard_group_size | x2: 5, x3: 7, x4: 8, x5: 10 | HZT-19 |
+| Hệ số máu quái | 1 + 0.5 × (x − 1) | HZT-20 |
+| Hệ số sát thương quái | Cao hơn 1, tăng theo x | Chưa có số, đặt khi cân bằng (Phụ lục C) |
+| hazard_hp_penalty_pct | 0.30 | HZT-21 |
+| siege_warning_cooldown | 10 s | HZT-24 |
 
 | **ID** | **Đặc tả** | **Tag** |
 | --- | --- | --- |
-| HZT-01 | **Vào phòng.** Chỉ trong PREP (kể cả PREP boss), **một lần mỗi wave** (hazard_used, reset khi vào PREP của wave mới), chỉ khi chỉ huy ở Frontline, không Pause, không có hộp thoại đang mở. Tháp Hazard Trial đặt gần Fortress (hazard_portal). Vì ở PREP nhân vật đứng yên (CAM-02), người chơi vào bằng phím E (action hazard_enter) hoặc bấm chuột vào Tháp, không cần đi tới Tháp. Vào phòng thì đóng panel và hộp thoại đang mở (BLD-05, SCR-14), wave FSM chuyển PREP sang HAZARD_TRIAL, phát hazard_trial_entered (EVB-40). Thiếu điều kiện thì cổng xám kèm lý do (HUD-23) | MVP |
-| HZT-02 | **Nhóm quái.** hazard_enemy_count (5) con lấy từ các loại quân của wave sắp tới (wave_index của PREP này, theo kịch bản SPN-13 hoặc danh sách đã sinh từ wave 31), loại nào cũng có ít nhất 1 con; các con còn lại rút theo tỷ lệ số lượng từng loại trong wave bằng RNG riêng seed = hash(run_seed, "hazard", wave_index). Wave boss: nhóm gồm boss cộng hazard_boss_escorts (4) quân của wave đó, mỗi loại hộ tống ít nhất 1 con. Wave chỉ có ít loại hơn số chỗ thì lặp lại các loại đã có. Danh sách nhóm hiện ở cổng trước khi vào | MVP |
-| HZT-03 | **Chỉ số quái** y như quân của wave đó ngoài wave thật: cùng EnemyData, BossData, cùng hệ số hp_mult, dmg_mult, speed_mult của wave (mục 3.7.6), cùng trait (mục 3.7.8). Boss trong phòng có pha giáp như thường (mục 3.8.4) nhưng không có BOSS_INTRO, không có boss_timer và không Cuồng nộ | MVP |
-| HZT-04 | **Không đụng wave thật.** Giết quái trong phòng không làm wave thật ít quân đi (spawn_queue của COMBAT không đổi), không cộng uy tín, không tính vào run_kills, run_bosses_defeated hay profile.stats. Boss trong phòng cho boss_gold và XP boss như ngoài (GLD-10, XP-06) nhưng không có boss_prestige, không +1 Emergency repair (BRW-07) và không rơi vũ khí (WPN-11) | MVP |
-| HZT-05 | **Giới hạn sát thương 10%.** Mỗi lần hero gây sát thương lên một quái trong phòng (mỗi đòn trên mỗi mục tiêu, mỗi tick vùng cháy, mỗi tia Chain Lightning, mỗi tick Burn) bị kẹp tối đa floor(hazard_damage_cap_pct × hp_cap_ref). hp_cap_ref là máu tối đa của con nhiều máu nhất trong nhóm, chốt lúc tạo nhóm; với boss chỉ tính core_hp (không cộng armor_hp). Kẹp áp sau mọi hệ số (DMG-06, DMG-01). Áp cho mọi nguồn sát thương của hero trong phòng (đòn thường, skill, hiệu ứng vũ khí). Ngoài phòng không áp | MVP |
-| HZT-06 | **Chỉ số độc lập, một chiều.** Lúc vào, phòng chép chỉ số hiện tại của chỉ huy: commander_hp, commander_max_hp, commander_level, ô skill và level, StatBlock, vũ khí đang trang bị, cooldown hiện tại. Trong phòng chỉ bản sao này thay đổi (máu mất, cooldown, hiệu ứng, Lifesteal). Trạng thái bên ngoài đóng băng trong lúc ở phòng. Rời tháp thì bỏ bản sao, chỉ huy về PREP với đúng trạng thái lúc vào. Chỉ phần thưởng (gold, XP, Mithril) mang ra (HZT-08). XP được áp sau khi khôi phục trạng thái ngoài phòng và tuân theo trần của run | MVP |
-| HZT-07 | **Kết thúc phòng.** Ba kết quả: WON khi mọi con trong nhóm đã **xử lý xong** (bị diệt hẳn hoặc tự nổ, HZT-16) và HP bản sao còn trên 0; LEFT khi bấm nút Rời tháp (HUD-22); DIED khi HP bản sao về 0 (DEAD-11). Kết quả chốt **một lần ở cuối frame** (như END-01): trong cùng frame có nhiều điều kiện thì ưu tiên DIED, rồi WON, rồi LEFT; sau khi đã chốt, điều kiện đến sau bị bỏ qua. Với mọi kết quả, hero bị đưa ra ngoài, không mất gì, wave FSM về PREP, hazard_used = true, phát hazard_trial_exited (EVB-41). WON hiện toast kết quả rồi tự đưa ra. Esc trong phòng mở Pause, không rời phòng (INP-03) | MVP |
-| HZT-08 | **Phần thưởng.** Gold (GLD-10) và XP (XP-06) tính theo số con đã giết (quân tự nổ không tính, HZT-16), cộng khi rời phòng với mọi kết quả. WON cộng thêm mithril_reward(w) Mithril (MTH-02). Gold và XP được thông báo khi rời phòng | MVP |
-| HZT-09 | **Không vào lại.** Sau khi rời phòng với bất kỳ kết quả nào, Tháp khóa đến PREP của wave sau. Tháp hiện trạng thái "Đã dùng ở wave này" | MVP |
-| HZT-10 | **Hành động trong phòng.** Như Frontline ở COMBAT: di chuyển, đánh, Dodge, Battle Cry, skill chủ động. Không xây, nâng, bán, sửa, đổi vũ khí, đổi priority; Tab bị khóa (mục 3.5.5); không có Emergency repair; không có Trạm hồi phục (HLT-13). Tua x1/x2/x3 dùng như COMBAT; vào và ra phòng không đổi mức tua | MVP |
+| HZT-17 | **Vào phòng.** **Một lần mỗi wave** (hazard_used, đặt lại khi một wave mới bắt đầu spawn, kể cả do gọi sớm), vào được bất cứ lúc nào sau khi wave 1 bắt đầu, cả combat lẫn PREP. Chỉ huy phải ở Frontline, đi tới cổng Hazard (hazard_portal) và bấm E trên biển tương tác; không vào từ xa. Không vào được khi Pause, đang giới thiệu boss hay có hộp thoại mở. Biển cổng hiện hệ số của wave, nhóm quái và dòng "Đã dùng ở wave này". Vào phòng thì đóng panel (BLD-14), phát hazard_trial_entered (EVB-40) | MVP |
+| HZT-18 | **Hệ số thưởng.** Mỗi wave rút một số nguyên 2 đến 5 khi wave bắt đầu, RNG seed = hash(run_seed, "hazard_mult", wave_index). Nhân vào gold, XP và tỉ lệ rơi Mithril trong phòng | MVP |
+| HZT-19 | **Nhóm quái.** Cỡ nhóm theo hệ số (bảng trên). Lấy các loại quân của wave hiện tại, mỗi loại ít nhất 1 con, phần còn lại rút theo tỷ lệ trong wave bằng RNG riêng seed = hash(run_seed, "hazard", wave_index). Wave boss: nhóm có boss, tổng cả boss vẫn bằng cỡ nhóm. Quân trong phòng không mang thẻ nguyền rủa và không chịu thời tiết | MVP |
+| HZT-20 | **Chỉ số quái.** EnemyData, BossData, hệ số wave và trait như ngoài (mục 3.7.6, 3.7.8), rồi máu nhân 1 + 0.5 × (x − 1) và sát thương nhân hệ số cao hơn theo x. Boss trong phòng có pha giáp như thường nhưng không có BOSS_INTRO, boss_timer hay Cuồng nộ. **Không còn trần 10% sát thương** của chỉ huy | MVP |
+| HZT-06 | **Chỉ số trong phòng là bản sao.** Lúc vào, chép commander_hp, commander_max_hp, commander_level, ô skill, StatBlock, vũ khí đang cầm, cooldown. Trong phòng chỉ bản sao thay đổi (máu, cooldown, hiệu ứng, Lifesteal); ra khỏi phòng thì cooldown và hiệu ứng trở lại như lúc vào, máu ngoài tính theo HZT-21. Vũ khí không hao độ bền | MVP |
+| HZT-21 | **Phạt máu khi ra.** Với mọi cách ra (hết quái, bấm rời, chết): commander_hp ngoài = max(1, commander_hp lúc vào − floor(0.30 × tổng sát thương bản sao đã nhận trong lượt)). Chỉ huy về đúng chỗ đã đứng lúc vào | MVP |
+| HZT-04 | **Không đụng wave thật.** Giết quái trong phòng không làm wave thật ít quân đi, không cộng uy tín, không tính vào run_kills, run_bosses_defeated hay profile.stats. Boss trong phòng cho boss_gold và XP boss nhân hệ số nhưng không có boss_prestige, không +1 lượt sửa, không có 5 Mithril và không rơi vũ khí | MVP |
+| HZT-22 | **Thưởng theo từng quái, nhận ngay.** Gold = gold_reward(w) × hazard_multiplier × (1 + gold_pct_total) (boss: boss_gold(w) thay gold_reward), XP theo XP-07, Mithril theo MTH-08(c). Rời phòng không mất phần đã nhận. Quân tự nổ không cho gì | MVP |
+| HZT-23 | **Kết thúc.** Hết quái (HZT-25), bấm Rời tháp (HUD-22), hoặc bản sao hết máu (DEAD-12). Không còn thắng hay thua phòng. Rời sớm thì quái còn lại bị dọn. Chốt một lần ở cuối frame; ra ngoài, hazard_used = true, phát hazard_trial_exited (EVB-41) và hiện một toast tóm tắt phần thưởng đã nhận. Esc mở Pause, không rời phòng (INP-03) | MVP |
+| HZT-24 | **Trận chính chạy tiếp.** Đồng hồ wave, spawner, quân, tower và Fortress vẫn chạy; có thể giành PREP trong lúc ở phòng. Thanh HP Fortress vẫn hiện. Fortress bị đánh thì toast cam "Thành đang bị tấn công", tối đa một lần mỗi 10 s. Fortress sập thì thua ngay. Thời tiết tắt trong phòng, giữ ở map chính. 2 s giới thiệu boss đóng băng cả phòng (TIME-15) | MVP |
+| HZT-10 | **Hành động trong phòng.** Di chuyển, đánh, Dodge, Battle Cry, skill chủ động, chọn thẻ thưởng. Không xây, nâng, bán, sửa Fortress, đổi hay sửa vũ khí, đổi priority; Tab bị khóa (mục 3.5.5); không có Trạm hồi phục (HLT-13). Tua x1/x2/x3 như thường | MVP |
 | HZT-11 | **Camera.** Trong phòng dùng góc nhìn thứ ba bám vai chỉ huy: chuột xoay, cuộn chuột zoom vào, giữ Alt để hiện con trỏ bấm nút Rời tháp. WASD di chuyển theo trục camera; C không có tác dụng (CAM-16 đến CAM-18) | MVP |
-| HZT-12 | **Pause, thoát.** Pause được (TIME-02); ở Pause mọi panel chỉ đọc (TIME-08). Abandon hay Quit trong phòng chốt run như thường (FLOW-04), phần thưởng phòng chưa rời thì mất. Crash trong phòng xử lý theo FLOW-03 | MVP |
-| HZT-13 | **Ngoài phòng.** Trong lúc ở phòng, bản đồ chính không có quân, Fortress và tower không đổi. Không có cách nào sinh quân thật trước khi bấm Bắt đầu wave | MVP |
+| HZT-12 | **Pause, thoát.** Pause được (TIME-12); khi Pause mọi panel chỉ đọc (TIME-14). Abandon hay Quit trong phòng chốt run như thường (FLOW-04). Crash trong phòng xử lý theo FLOW-03 | MVP |
 | HZT-14 | **AI trong phòng.** Mục tiêu duy nhất của quái là chỉ huy (không có tower, Barricade, Fortress trong phòng). Sniper, Archer bắn chỉ huy; Suicide Squad lao vào chỉ huy rồi nổ; Brute ủi về phía chỉ huy (EN-25); Assassin hiện mờ như ngoài (EN-20). Battle Cry vẫn taunt quân thường. Boss dùng bảng mục tiêu riêng với PLAYER là lựa chọn duy nhất, chọn đòn theo BOSS-46 với bộ đòn lùi một lần xuất hiện (BOSS-48), không có hành động Tiến lên, quay nhanh hơn theo hazard_turn_rate_mult (BOSS-47) | MVP |
-| HZT-15 | **Giao dịch đang dở.** Vào phòng đúng frame đang xác nhận giao dịch (xây, bán, sửa) thì giao dịch hoàn tất trước hoặc bị từ chối (BLD-02) | MVP |
-| HZT-16 | **Khi nào một con tính là xử lý xong** (cho WON ở HZT-07). (a) **Bị diệt hẳn:** HP về 0 và không còn lần hồi sinh; Undead đang nằm chờ hồi sinh (EN-26) chưa xong. (b) **Tự nổ:** Suicide Squad đã nổ (EN-22) thì biến mất và tính là xong, nhưng không cho gold, XP và không tính vào số con đã giết. (c) **Captain chờ nổ:** Suicide Squad Captain có HP về 0 thì gold và XP tính ngay lúc đó như ngoài (EN-23), nhưng chỉ tính là xong khi vụ nổ sau explode_windup đã gây sát thương; trong lúc chờ nổ phòng chưa WON, và nếu vụ nổ làm HP bản sao về 0 thì kết quả là DIED. Số con đã giết (kills ở EVB-41, gold và XP ở HZT-08) chỉ đếm (a) và (c). Nhóm toàn quân tự nổ hết mà chỉ huy còn sống vẫn là WON và vẫn có Mithril (MTH-02) | MVP |
+| HZT-25 | **Khi nào một con tính là xử lý xong.** (a) Bị diệt hẳn: HP về 0 và không còn lần hồi sinh (Undead đang nằm chờ, EN-26, chưa xong). (b) Tự nổ: Suicide Squad đã nổ thì tính là xong, không cho thưởng. (c) Suicide Squad Captain hết máu thì cho thưởng ngay nhưng chỉ tính xong sau khi vụ nổ đã gây sát thương; nếu vụ nổ làm bản sao hết máu thì xử lý như chết | MVP |
 
+## 3.16 Thời tiết \[MVP]
+
+| **ID** | **Đặc tả** |
+| --- | --- |
+| WTH-01 | **4 kiểu:** Mưa, Sương mù, Bão cát, Trăng máu. Wave 1 đến 5 không có thời tiết đặc biệt |
+| WTH-02 | **Đổi** khi wave thường ngay sau wave boss bắt đầu (wave 6, 11, 16…), kể cả endless. Chọn ngẫu nhiên, không trùng kiểu vừa có, RNG seed = hash(run_seed, "weather", wave_index). Chuyển dần, không giật cảnh |
+| WTH-03 | **Hazard Trial** không có thời tiết; map chính vẫn giữ thời tiết khi chỉ huy ở phòng |
+| WTH-04 | **Thể hiện.** Nhận ra ngay bằng hình và âm không cần đọc HUD; thêm icon trên HUD. Quân, tower và telegraph vẫn nhìn rõ; đỏ cảnh báo phải nổi hơn nền Trăng máu. Giữ từ 50 fps trở lên trên máy nhóm, cả bản PC và web. Nguồn âm ghi vào audio/CREDITS.md |
+
+| **Kiểu** | **Ảnh hưởng chỉ số** | **Hình, âm (đề xuất)** |
+| --- | --- | --- |
+| Mưa | Thời lượng Burn của Xích Tiêu Kiếm −50% (5 s còn 2.5 s, mỗi tick giữ nguyên nên tổng sát thương cháy còn một nửa) | Mưa xiên, tối, ướt, ánh `#7D8A99`; tiếng mưa, sấm xa |
+| Sương mù | Tầm bắn mọi tower −15% | Vật xa mờ, sương sát đất, ánh `#C9CED1`; gió nhẹ |
+| Bão cát | Tầm bắn Arrow −10%; tốc độ đi của quân địch −10% | Bụi bay ngang, ánh `#B8925A`; gió rít |
+| Trăng máu | Sát thương và tốc độ của quân địch +10% | Trời tối, ánh `#9E2B2B`, trăng to; chuông ngân chậm |
+
+Chỉ số thời tiết áp theo thời điểm hiện tại cho mọi quân đang sống ngoài map, kể cả boss và quân tồn đọng từ wave trước, và nhân với hệ số của thẻ nguyền rủa.
+
+## 3.17 Thẻ nguyền rủa và bộ bài wave \[MVP]
+
+### 3.17.1 Thẻ nguyền rủa
+
+| **ID** | **Đặc tả** |
+| --- | --- |
+| CUR-01 | Từ wave curse_min_wave (21), mỗi wave thường có curse_chance (10%) mang một thẻ nguyền rủa, tối đa 1 mỗi wave, kể cả endless. Wave boss không bao giờ có. Rút bằng RNG của wave; trúng thì chọn đều giữa các thẻ |
+| CUR-02 | **Linh hoạt** (id swift): tốc độ đi +25%. **Bền bỉ** (id armored): sát thương nhận từ tower và nguồn không phải chỉ huy −20%, từ chỉ huy −10% |
+| CUR-03 | Chỉ áp lên quân của chính wave đó, gắn lúc spawn và giữ tới khi chết. Quân mang thẻ có dấu hiệu trên thân (hào quang chân hoặc icon trên đầu, không dùng viền vì viền dành cho quân tồn đọng, WAVE-19) |
+| CUR-04 | Mỗi thẻ là một Resource trong data/waves (id, khóa tên, icon, hệ số tốc độ, hệ số sát thương nhận từ tower, từ chỉ huy). Cùng run_seed cho cùng kết quả |
+
+### 3.17.2 Bộ bài wave
+
+Thay khung xem trước wave cũ.
+
+| **ID** | **Đặc tả** |
+| --- | --- |
+| DCK-01 | Khi một wave bắt đầu: tiêu đề "Wave N", mỗi loại quân của wave là một thẻ (tối đa 5, SPN-14), lật lần lượt, thẻ nguyền rủa lật sau cùng, rồi bay vào xấp bài trên HUD. Cả chuỗi khoảng 2 đến 3 s, bỏ qua được, **không dừng game và không chặn thao tác** |
+| DCK-02 | Thẻ loại quân: hình, tên, số lượng, đặc điểm (EN-18). Thẻ boss có viền riêng kèm vũ khí sẽ rơi nếu còn (WPN-13) |
+| DCK-03 | Trong xấp, mỗi loại quân chỉ có một thẻ, gộp qua các wave. Số trên thẻ là số quân loại đó còn lại (đang sống hoặc chờ spawn), giảm khi quân chết; về 0 thì thẻ rời xấp |
+| DCK-04 | Mỗi thẻ nguyền rủa là một thẻ riêng, không gộp, ghi wave của nó, rời xấp khi quân cuối của wave đó chết |
+| DCK-05 | Rê chuột vào xấp để xem lại, tối đa 8 thẻ; quá thì ẩn thẻ nguyền rủa cũ nhất trước. Chữ qua tr(). Giữ từ 50 fps |
+
+## 3.18 Map arena và lối spawn \[MVP]
+
+Map chính của Update 1 là arena (levels/arena/arena_level.tscn). Ở mọi mục, "hành lang" nghĩa là dải đất chiến đấu của arena, giữa hai bờ sông (|z| ≤ 24.25 m), chạy từ miệng hang (x 47) tới cổng thành (x −18.75). Trục x tăng từ thành về phía spawn.
+
+| **Vị trí** | **Tọa độ (x, z)** | **Ghi chú** |
+| --- | --- | --- |
+| Fortress | (−19.4, 0) | |
+| return_zone | (−14, 0), bán kính 5 m | Đổi chế độ nhanh và sửa Fortress (REP-09) |
+| deploy_point, boss_melee_point | (−15, 0) | |
+| command_post | (−21.5, 0), cao 5.6 m | |
+| hazard_portal | (−13.5, 16) | HZT-17 |
+| Ô grid | Gốc x −13, 9 cột, 9 hàng tại z 0, ±2.5, ±5, ±7.5, ±10; bỏ 13 ô sát thành | arena_grid_data.tres |
+| boss_spawn_point | (34.5, −0.75) | Trên lối chính |
+
+| **Lối** | **Tâm (x, z)** | **Kích thước** | **Cách cổng** | **Ghi chú** |
+| --- | --- | --- | --- | --- |
+| SpawnMain | (37.5, −0.75) | 8 × 10 m | khoảng 55 m | Đã có; boss và hộ tống chỉ ra đây |
+| SpawnNorth | (24, −18) | 8 × 6 m | khoảng 43 m | Chưa có trong scene |
+| SpawnSouth | (24, 18) | 8 × 6 m | khoảng 43 m | Chưa có trong scene |
+
+| **ID** | **Đặc tả** |
+| --- | --- |
+| MAP-01 | Mỗi vùng spawn là Area3D có hộp va chạm, thuộc group spawn_zone; lối chính thêm group spawn_zone_main. Các luật về spawn_zone (SPN-02, EN-04, GRID-03) áp cho cả ba vùng |
+| MAP-02 | Từ mọi vùng có đường navmesh tới cổng và boss_melee_point; luật cấm chặn kín (GRID-07) kiểm từ cả ba vùng. Ô grid không được trùng vùng spawn. Bake lại hai navmesh của arena |
+| MAP-03 | Dấu hiệu báo lối của wave kế bật trong lúc đồng hồ wave hiện tại chạy (SPN-16) và tắt khi wave đó spawn xong; nhìn được cả ở góc nhìn thứ ba. Hình thức (vòng triệu hồi, cổng…) do người dựng map chọn |
+| MAP-04 | Vị trí và kích thước hai lối phụ là giá trị khởi điểm, chỉnh sau khi chạy wave bot |
 
 # 4. YÊU CẦU GIAO DIỆN NGOÀI
 
@@ -1861,67 +1952,68 @@ Hazard Trial là phòng thử thách tùy chọn trong PREP. Người chơi đá
 | SCR-01 | Boot / Splash | Logo, thanh tải, kiểm tra save | MainMenu |
 | SCR-02 | MainMenu | Play, Meta Shop, Settings, Quit. Số dư danh vọng và kỷ lục. Nút Đăng nhập hoặc tên tài khoản, nút Bảng xếp hạng. Trạng thái đồng bộ nằm ở tab Tài khoản (ACCT-07) | Run (nạp nền, xem mục 3.2), RunLoading, StartSelect \[Should], MetaShop, Settings, Login (SCR-18), Leaderboard (SCR-19) |
 | SCR-03 | StartSelect \[Should] | Thẻ mốc, nạp buff | RunLoading, Back |
-| SCR-04 | MetaShop | 4 mục MVP (thêm mục Should khi đã làm), số dư, chi tiết | Back |
+| SCR-04 | MetaShop | 6 mục MVP (thêm mục Should khi đã làm), số dư, chi tiết | Back |
 | SCR-05 | Settings | 5 tab MVP (Âm thanh, Đồ họa, Điều khiển chỉ đọc, Tiếp cận, Tài khoản), thêm tab Dữ liệu và Gameplay \[Should] (mục 4.6) | Back |
 | SCR-06 | RunLoading | Thanh tải, mẹo chơi | Run |
 | SCR-07 | HUD trong Run | Mục 4.1.3 | Pause, RunEnd |
 | SCR-08 | PauseMenu | Resume, Settings, Abandon, Quit | Run, Settings, RunEnd |
-| SCR-09 | SummaryPanel | Tổng kết wave, XP, Cấp Chỉ huy, lượt chọn chờ, vũ khí nhận được (WPN-11) | Màn thắng (SCR-20) ở wave victory_wave, REWARD_PICK (SCR-17) hoặc wave kế |
-| SCR-10 | BossIntro overlay | Tên boss, miễn nhiễm pha 1 | BOSS_COMBAT |
-| SCR-11 | RunEnd (thua) | Mục 3.2.4, run_result = DEFEAT: "Thất bại ở đợt quái thứ N" | RunLoading, MetaShop, MainMenu |
+| SCR-10 | Dải tên boss | 2 s giới thiệu boss, đóng băng game (BOSS-51 đến BOSS-54) | BOSS_COMBAT |
+| SCR-11 | RunEnd (thua) | Mục 3.2.4, run_result = DEFEAT: tông đỏ, "Thất bại ở wave N", dòng lý do ("Thành trì đã thất thủ" hoặc "Chỉ huy tử trận"), các ô số liệu (wave sống sót, thời gian, quân đã diệt, cấp, danh vọng nhận) và một mẹo chiến thuật chọn ngẫu nhiên bằng RNG của giao diện | RunLoading, MetaShop, MainMenu |
 | SCR-12 | Hộp thoại hệ thống | Xác nhận, lỗi save, khôi phục run, cảnh báo hiệu năng | Đóng |
-| SCR-17 \[MVP] | RewardPick | 3 thẻ, thanh slot hiện tại, \[Should] nút Reroll (còn n), nút Bỏ qua (có xác nhận), dòng giải thích tĩnh cách chọn 3 chọn 1 | PREP |
+| SCR-17 \[MVP] | Thẻ thưởng (lớp phủ, không phải màn) | 3 lá bài ở giữa đáy màn hình, không dừng game, chọn bằng click (RWP-10, RWP-11). \[Should] nút Reroll (còn n) | Không chuyển màn |
 | SCR-18 | Login | Đăng nhập, đăng ký, tiếp tục chơi khách (ACCT-02, ACCT-03). Thông báo lỗi nêu rõ nguyên nhân (sai mật khẩu, mất mạng, email đã dùng) | MainMenu |
-| SCR-20 \[MVP] | Màn thắng (giữa run) | Hiện một lần khi hoàn thành victory_wave (END-07): tiêu đề chiến thắng, waves_cleared, run_elapsed (thời gian chiến đấu, RUN-02), quân đã diệt, gold kiếm được, uy tín đang tích (chưa quy đổi), bosses_defeated, Cấp Chỉ huy, vũ khí đã có. Game dừng (TIME-11, lý do VICTORY). Một nút "Chơi tiếp (endless)", phát victory_continue_requested (EVB-46); không tự đóng, không đếm ngược | REWARD_PICK hoặc PREP của wave kế (WAVE-13) |
-| SCR-21 \[MVP] | RunEnd (endless) | Mục 3.2.4, run_result = SURVIVED: "Sống sót đến đợt quái thứ N", cùng các chỉ số của RunEnd và nhãn đã thắng | RunLoading, MetaShop, MainMenu |
+| SCR-20 \[MVP] | Bảng thắng (giữa run) | Hiện một lần khi boss wave victory_wave chết (END-11): thời gian, uy tín đang tích, quân đã diệt, Cấp Chỉ huy, hạng C/B/A theo run_elapsed. **Không dừng game**, tự đóng sau 5 s hoặc bấm nút bỏ qua | Trận chạy tiếp (endless) |
+| SCR-21 \[MVP] | RunEnd (endless) | Mục 3.2.4, run_result = SURVIVED: tông xanh, "Bạn đã sống sót tới wave N", hạng A+/S/S+/SS/SSS theo số wave, ô kỷ lục ("Kỷ lục mới!" hoặc kỷ lục hiện tại), cùng năm ô số liệu như SCR-11, không có dòng lý do và mẹo | RunLoading, MetaShop, MainMenu |
 | SCR-19 | Leaderboard | Top 50 và hạng của chính người chơi (LBD-08). Nút Làm mới, Thử lại khi lỗi | MainMenu |
 
 | **ID** | **Luật điều hướng** |
 | --- | --- |
 | SCR-13 | Back và Esc cùng tác dụng ở mọi màn ngoài Run. Esc trong Run theo INP-03 |
-| SCR-14 | Hộp thoại xác nhận dùng một mẫu chung: biểu tượng, tiêu đề, hậu quả cụ thể, nút hủy (mặc định focus), nút xác nhận. Hộp thoại giao dịch (bán, sửa bằng Mithril, hủy xây) chỉ hợp lệ trong PREP: (1) khi PREP kết thúc hoặc khi vào Hazard Trial thì tự đóng như hủy, không thực hiện giao dịch (trong lúc có hộp thoại giao dịch, nút Bắt đầu wave và Tháp Hazard Trial đã xám theo WAVE-11, HZT-01, nên ca này chỉ xảy ra do lỗi hoặc tự động); (2) bấm Xác nhận ở đúng frame chuyển state theo BLD-02 (nguyên tử: hoàn tất hoặc bị từ chối, không có trạng thái giữa); (3) kiểm tra lại state PREP và trạng thái slot ngay lúc xác nhận, không dựa vào lúc mở hộp thoại. Hộp thoại bán làm mờ hậu cảnh và dừng game trong lúc chờ quyết định. Xác nhận hành động, Hủy hoặc Esc đóng hộp thoại và giải phóng lý do STRUCTURE_CONFIRM. Khi bỏ cuộc hoặc thoát giữa lượt, hộp thoại hiển thị đợt, kết quả và một hàng riêng cho danh vọng sẽ nhận. Hộp thoại hệ thống không liên quan giao dịch (SET-01, Abandon, thoát) không bị ràng buộc này |
+| SCR-14 | Hộp thoại xác nhận dùng một mẫu chung: biểu tượng, tiêu đề, hậu quả cụ thể, nút hủy (mặc định focus), nút xác nhận. Hộp thoại giao dịch (bán) mở được bất cứ lúc nào game chạy và **không dừng game** (SELL-08): (1) vào Hazard Trial, đổi chế độ hoặc slot đổi trạng thái thì tự đóng như hủy (BLD-14); (2) wave mới spawn không đóng hộp thoại; (3) kiểm tra lại toàn bộ điều kiện ngay lúc xác nhận, hoàn tất trọn vẹn hoặc từ chối (BLD-12). Xác nhận, Hủy hoặc Esc đóng hộp thoại. Khi bỏ cuộc hoặc thoát giữa lượt, hộp thoại hiển thị wave, kết quả và một hàng riêng cho danh vọng sẽ nhận. Hộp thoại hệ thống không liên quan giao dịch (SET-01, Abandon, thoát) không bị ràng buộc này |
 | SCR-15 | Chuyển màn fade 0.25 s (thời gian thực), khóa input trong lúc fade |
 | SCR-16 | Menu điều hướng bằng chuột, mũi tên và Enter. Focus luôn rõ. ui_focus_next (Tab) **vô hiệu trong Run** |
 
 ### 4.1.3 HUD trong run
 
+Chữ hiển thị trong game dùng "Wave" thay "Đợt". Vị trí và kích thước tham khảo theo wireframe trong `docs/update1/hud-rework/design_main_hud_in_run.md`; chỗ nào wireframe khác SRS thì SRS thắng.
+
 | **Vùng** | **Thành phần** |
 | --- | --- |
-| Trên trái | Thanh HP Fortress (lớn, có số), HP chỉ huy (nhỏ hơn), biểu tượng Aura cạnh HP chỉ huy (HUD-17), thanh XP ngay dưới HP chỉ huy (HUD-15) |
-| Trên giữa | Số wave (kèm "/ 30" trước khi thắng, nhãn "Endless" sau khi thắng), trạng thái và bộ đếm quân |
-| Trên phải | Một khung chứa Gold (kèm "+xx"), Mithril (HUD-20) và nút chuyển tốc độ (HUD-14). Nút Pause ở vùng trên phải. |
-| Dưới trái | Ba ô kỹ năng chủ động (HUD-16), bên dưới là Emergency repair (HUD-13). |
-| Dưới giữa | Nút Bắt đầu wave (HUD-19) hoặc nút Rời tháp trong Hazard Trial (HUD-22). |
-| Giữa cạnh phải | Một bảng ngữ cảnh trượt sát biên để xem công trình, chỉ huy hoặc vũ khí (mục 4.1.4). |
-| Dưới phải | Chỉ báo chế độ và hồi chuyển chế độ. \[Should] Buff đang hoạt động và nút kích hoạt buff |
-| Giữa (tạm thời) | Banner cảnh báo và thông báo wave |
+| Trên trái | Avatar chỉ huy trong vòng XP, ô cấp (HUD-31), hai thanh HP gắn bên phải: chỉ huy (trên) và Thành (dưới). Chế độ Frontline/Commander (icon và tên). Hàng Gold · Mithril chỉ icon và số, cạnh nút sửa Thành tròn (HUD-26) |
+| Trên giữa | Xấp bài wave (DCK), khối "Wave N / 30" kèm icon đầu lâu (HUD-27), nút wave kế tiếp (HUD-28), icon thời tiết (WTH-04) |
+| Trên phải | Nút Pause, nút tốc độ (HUD-14); nút rời Hazard bên trái nút tốc độ khi ở trong phòng (HUD-22) |
+| Dưới trái | Ba ô skill chủ động và ô đổi vũ khí ghép thành khối hình thoi (HUD-16, HUD-29) |
+| Dưới giữa | Thanh máu boss (HUD-02) ngay trên 3 lá bài thưởng (SCR-17) |
+| Giữa cạnh phải | Dock một bảng ngữ cảnh: Fortress, Xây, Tháp, Nhân vật (mục 4.1.4) |
+| Dưới phải | Cột toast, tối đa 3 (mục 4.3). \[Should] Buff đang hoạt động và nút kích hoạt buff |
+| Trong thế giới | Billboard ở Trạm hồi phục và cổng Hazard (HUD-30), viền quân tồn đọng (WAVE-19), dấu hiệu quân mang thẻ nguyền rủa (CUR-03), dấu hiệu lối spawn (MAP-03) |
+| Giữa (tạm thời) | Banner cảnh báo, chuỗi lật bài đầu wave (DCK-01), thẻ vũ khí rơi (WPN-13), dải tên boss (SCR-10) |
 
 Không có minimap.
 
-**Thanh kỹ năng:** Frontline gồm Đánh (chuột trái), Dodge (Space), Battle Cry (Q), **Skill 1-3**, Đổi chế độ (Tab), ô vũ khí xem trong bảng Chỉ huy (HUD-21). Commander gồm Emergency repair (R, hiển thị **số lượt còn lại n/3** cùng cooldown) và Đổi chế độ (Tab); **skill 1-3 hiển thị xám kèm biểu tượng khóa**. Cooldown có vòng quét kèm **số giây**.
+**Thanh kỹ năng:** Frontline gồm Đánh (chuột trái), Dodge (Space), Battle Cry (Q), **Skill 1-3**, Đổi chế độ (Tab), đổi vũ khí (F). Commander gồm Đổi chế độ (Tab) và đổi vũ khí (F); **skill 1-3 hiển thị xám kèm biểu tượng khóa**. Sửa Thành (R) dùng được ở cả hai chế độ khi đủ điều kiện (REP-09). Cooldown có vòng quét kèm **số giây**.
 
-| **Thành phần** | **PREP** | **HAZARD\_TRIAL** | **COMBAT** | **BOSS\_INTRO** | **BOSS\_COMBAT** | **SUMMARY** | **REWARD\_PICK** |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| HP Fortress, chỉ huy | Có | HP bản sao trong phòng; HP Fortress mờ | Có | Có | Có | Có | Tối thiểu |
-| Đồng hồ | Không (PREP không giới hạn) | Không | Clear time tạm tính (mờ) | Không | Cảnh báo sắp cuồng nộ và cuồng nộ | Không | Không |
-| Nút Bắt đầu wave | Có | Ẩn | Ẩn | Ẩn | Ẩn | Ẩn | Ẩn |
-| Tháp Hazard Trial (chỉ báo) | Có | Ẩn | Ẩn | Ẩn | Ẩn | Ẩn | Ẩn |
-| Nút Rời tháp, số quái còn, gold và XP tạm tính | Ẩn | Có | Ẩn | Ẩn | Ẩn | Ẩn | Ẩn |
-| Gold, Mithril | Có | Có | Có | Có | Có | Có | Tối thiểu |
-| Ô vũ khí trong bảng Chỉ huy | Đổi được | Chỉ đọc | Chỉ đọc | Ẩn | Chỉ đọc | Ẩn | Ẩn |
-| Tua tốc độ | Có | Có | Có | Khóa | Có | Khóa (về x1) | Khóa (về x1) |
-| Panel Build/Tower | Có | Ẩn | Chỉ đọc | Ẩn | Chỉ đọc | Ẩn | Ẩn |
-| Thanh HP boss | Ẩn | Có nếu nhóm có boss | Ẩn | Hiện tên | Có | Ẩn | Ẩn |
-| Thanh XP, ô skill | Có | Có (của bản sao) | Có | Có | Có | Có | Có (màn SCR-17) |
-| Kích hoạt buff \[Should] | Có | Ẩn | Ẩn | Ẩn | Ẩn | Ẩn | Ẩn |
+| **Thành phần** | **PREP** | **COMBAT** | **BOSS\_INTRO (đóng băng)** | **BOSS\_COMBAT** | **Đang ở Hazard Trial** |
+| --- | --- | --- | --- | --- | --- |
+| HP Fortress, chỉ huy | Có | Có | Có | Có | HP chỉ huy là bản sao; HP Thành vẫn hiện (HZT-24) |
+| Số wave, xấp bài | Có | Có | Có | Có | Có |
+| Nút wave kế tiếp | Có ở PREP mở đầu và sau boss; PREP giành được theo WAVE-17 | Hiện khi wave đã chạy 30 s | Ẩn | Ẩn | Theo state của map chính |
+| Nút Rời tháp | Ẩn | Ẩn | Ẩn | Ẩn | Có |
+| Gold, Mithril | Có | Có | Có | Có | Có |
+| Ô đổi vũ khí | Dùng được | Dùng được | Khóa | Dùng được | Khóa (WPN-14) |
+| Nút sửa Thành | Theo REP-09 | Theo REP-09 | Khóa | Theo REP-09 | Khóa |
+| Nút tốc độ | Có | Có | Khóa (x1) | Có | Có |
+| Bảng Xây, Tháp | Có | Có | Chỉ đọc | Có | Ẩn |
+| Thanh HP boss | Ẩn | Ẩn | Ẩn | Có | Có nếu nhóm có boss |
+| Thẻ thưởng | Có | Có | Hiện, không chọn được | Có | Có |
+| Kích hoạt buff \[Should] | Có | Ẩn | Ẩn | Ẩn | Ẩn |
 
-Game dừng ở REWARD_PICK (RWP-01) và ở màn thắng (SCR-20).
+Không còn thành phần nào làm game dừng ngoài menu Pause, panel vũ khí và 2 s giới thiệu boss (TIME-15).
 
 | **ID** | **Luật HUD** |
 | --- | --- |
 | HUD-01 | Khi HP Fortress chạm hoặc xuống dưới 30%, thanh HP hiện nhãn NGUY CẤP, viền sáng một lần và giữ cho đến khi hồi qua ngưỡng. Giảm chớp dùng viền tĩnh. |
-| HUD-02 | Thanh máu boss ở dưới giữa, phía trên nút Rời tháp. Giáp xám phủ lên lõi đỏ. Cạnh tên Bulwark hiện icon xuyên và phép có gạch chéo khi miễn nhiễm. |
-| HUD-03 | Số đếm quân = enemies_alive + len(spawn_queue) trên tổng của wave. Boss hiển thị riêng |
+| HUD-02 | Thanh máu boss ở dưới giữa, ngay trên 3 lá bài thưởng; lá bài vẽ trước thanh. Giáp xám phủ lên lõi đỏ. Icon loại sát thương boss đang miễn nhiễm nằm ngay dưới thanh. Khi Cuồng nộ viền thanh đổi đỏ thẫm và phát sáng |
 | HUD-04 | Cảnh báo Cuồng nộ qua banner ALR-03 và ALR-04 cùng hiệu ứng trên boss. |
 | HUD-05 | Nút bị khóa: xám kèm lý do khi rê chuột. Không phát âm lỗi quá 1 lần mỗi 0.5 s |
 | HUD-06 | Cooldown chuyển chế độ trên nút Tab. Bấm trong cooldown chỉ nhấp nháy số giây |
@@ -1931,48 +2023,43 @@ Game dừng ở REWARD_PICK (RWP-01) và ở màn thắng (SCR-20).
 | HUD-10 \[MVP rút gọn] | Chỉ báo ngoài màn hình ở mép khung: mũi tên boss chưa vào khung, mũi tên Fortress bị tấn công khi camera ở xa (Frontline bám nhân vật nên Fortress thường ngoài khung). Mũi tên có biểu tượng kèm màu (UI-05). \[Should] Bản đầy đủ: thêm quân lẻ sau 60 s |
 | HUD-11 | \[ĐÃ XÓA v1.9] Biểu tượng regen Commander mode. Regen 2%/s bị bỏ, thay bằng Trạm hồi phục (3.6.6) |
 | HUD-12 | F1 bật/tắt HUD (cho ảnh chụp), không ảnh hưởng gameplay |
-| HUD-13 | **Ô Emergency repair:** hiển thị n/3 bằng ba chấm kèm số, vòng quét cooldown 60 s kèm số giây. Khóa thì xám kèm lý do khi rê chuột: "Đang hồi (còn xx s)", "Hết lượt. +1 lượt khi diệt boss", "Fortress đầy HP", "Chỉ dùng ở Commander mode". Khi nhận +1 lượt: viền sáng 0.3 s và toast T3 "Emergency repair +1 (n/3)". Thông tin không chỉ dựa vào màu (UI-05) |
-| HUD-14 | Một nút trong khung tài nguyên chuyển vòng x1 → x2 → x3 → x1. Ký hiệu >, >>, >>> biểu thị tốc độ thực tế. Khóa khi Pause, BOSS_INTRO, SUMMARY và REWARD_PICK; tooltip ghi lý do. |
-| HUD-15 \[MVP] | Thanh XP dưới thanh HP chỉ huy: cấp 0 hiển thị “Tân binh”, từ cấp 1 hiện số cấp, % tiến trình, số lượt chọn đang chờ. Khi chạm trần, thanh đầy và hiện MAX, lượt chọn đã kiếm vẫn hiển thị. Khi lên cấp: viền sáng 0.3 s và toast T3 "Lên cấp n (+1 lượt chọn)". Hiển thị tách hai màu **kèm họa tiết** cho XP từ chỉ huy và từ tower (UI-05) |
-| HUD-16 \[MVP] | HUD hiển thị ba ô chủ động ứng với phím 1–3, icon, chấm cấp, quạt hồi chiêu và số giây. Ô trống có viền nét đứt. Ở Commander mode ô chủ động xám kèm khóa. Ba ô bị động nằm trong bảng Chỉ huy (HUD-24). |
-| HUD-17 \[MVP] | Biểu tượng Aura ở góc cạnh thanh HP chỉ huy khi Aura hoạt động, kèm tooltip "+20% sát thương tower trong 12 m" |
-| HUD-18 \[MVP] | **Trạng thái Trạm hồi phục** cạnh thanh HP chỉ huy khi có ít nhất 1 trạm: biểu tượng phím E kèm chữ trạng thái: "Sẵn sàng", "Giữ E (0.6 s)", "Đang hồi (+15 HP/s)", hoặc lý do không dùng được ("Quá xa trạm", "Đã đầy máu", "Chỉ dùng khi chiến đấu", "Trạm đã cạn", "Đang bị tấn công"), theo HUD-05. Kèm số trạm còn kho trên tổng (ví dụ 2/2). Không phụ thuộc màu (UI-05) |
-| HUD-19 \[MVP] | **Nút Bắt đầu wave** ở dưới giữa, chỉ hiện ở PREP. Bấm thì phát wave_start_requested (EVB-38) và PREP kết thúc (WAVE-11). Ở wave boss nút ghi "Bắt đầu wave boss". Xám kèm lý do khi Pause, khi có hộp thoại giao dịch, khi tutorial chưa xây xong hai trụ (TUT-15) (HUD-05). Nút không nhận focus bàn phím (INP-04). Nếu chưa dùng Hazard Trial ở wave này, nút có dòng nhắc nhỏ "Chưa vào Hazard Trial", không chặn |
-| HUD-20 \[MVP] | **Ô Mithril** cạnh gold: biểu tượng kèm số. Nhận Mithril: viền sáng 0.3 s. Ở PREP khi Fortress thiếu máu và mithril > 0, ô hiện nút nhỏ "Sửa thành" bên trái số Mithril. Bấm nút thì mở panel Fortress (PNL-04) giống như bấm vào Fortress trên bản đồ; việc sửa vẫn bấm trong panel, nút không tự trừ Mithril. Nút không nhận focus bàn phím (INP-04). Không phụ thuộc màu (UI-05) |
-| HUD-21 \[MVP] | **Ô vũ khí** trong bảng Chỉ huy: biểu tượng vũ khí đang trang bị và tên hiệu ứng, số vũ khí đã có trên 6 (kiếm thường và 5 cây). Chuột trái vào ô ở PREP mở panel vũ khí (PNL-15). Ngoài PREP chỉ đọc kèm tooltip "Đổi vũ khí ở giai đoạn chuẩn bị". Chain Lightning hiện vòng cooldown kèm số giây (ACC-07) |
-| HUD-22 \[MVP] | Trong phòng, một bảng trên giữa hiển thị Hazard Trial và số đợt hiện tại. Nút Rời tháp ở dưới giữa. Thanh HP chỉ huy hiển thị HP bản sao. Khi kết thúc, toast hiện kết quả và phần thưởng. |
-| HUD-23 \[MVP] | **Tháp Hazard Trial** trên bản đồ ở PREP: biểu tượng trên cùng (như MSE-04), trạng thái "Sẵn sàng (E)", "Cần Frontline", "Đã dùng ở wave này" kèm biểu tượng; rê chuột hiện danh sách loại quái của nhóm (HZT-02) và phần thưởng Mithril. Ẩn ngoài PREP |
-| HUD-24 | Khi HUD hiện và không có hộp thoại hoặc menu Pause, bảng Chỉ huy mở bằng V hoặc bấm thanh máu chỉ huy trong PREP, COMBAT, BOSS_COMBAT và HAZARD_TRIAL. V hoặc Esc đóng bảng. Bảng hiển thị cấp, thanh sinh lực và XP riêng kèm số hoặc MAX khi chạm trần cấp, ba ô chủ động, ba ô bị động và ô vũ khí. Mở bảng khi đang chiến đấu vẫn cho điều khiển nhân vật. Cài đặt Gameplay liệt kê V và B. |
-| HUD-25 \[Should] | **Xem trước đợt quái ở PREP** (EN-18, mục 3.3.2): khung bên phải dưới Tháp Hazard Trial, tiêu đề "Đợt quái thứ N" (đợt boss thêm "(Boss)"), tối đa 5 loại quân kể cả boss (boss đứng đầu, rồi loại đông nhất), mỗi dòng có tên, số lượng và biểu tượng trait kèm chữ; đợt boss có rơi vũ khí ghi "Hạ boss: nhận 1 vũ khí ngẫu nhiên (còn N thanh kiếm chưa sở hữu)" (WPN-11). Bề rộng cố định để cột phải không nhảy. **Nút mũi tên** nằm bên trái khung, ẩn hoặc hiện cả khung xem trước: ">" khi đang hiện (bấm để đẩy khung sang phải và ẩn), "<" khi đã ẩn (bấm để hiện lại); khi ẩn chỉ còn nút "<", không còn tiêu đề hay nội dung. Tooltip "Ẩn xem trước đợt quái" hoặc "Hiện xem trước đợt quái", không nhận focus, không phím tắt. Run mới luôn hiện lại. Tạm ẩn khi bảng ngữ cảnh bên phải mở. Ẩn ngoài PREP |
+| HUD-14 | Nút tốc độ chuyển vòng x1 → x2 → x3 → x1. Ký hiệu >, >>, >>> biểu thị tốc độ thực tế. Khóa khi Pause và khi đang giới thiệu boss; tooltip ghi lý do (TIME-13) |
+| HUD-16 \[MVP] | Ba ô chủ động hình thoi ứng với phím 1–3: icon cắt theo thoi, viền vàng (skill thường) hoặc đỏ (skill hợp nhất), quạt hồi chiêu và số giây. Ô trống có viền nét đứt. Ở Commander mode xám kèm khóa. Ba ô bị động nằm trong bảng Chỉ huy (HUD-24) |
+| HUD-17 \[MVP] | Biểu tượng Aura cạnh thanh HP chỉ huy khi Aura hoạt động, kèm tooltip "+20% sát thương tower trong 12 m" |
+| HUD-22 \[MVP] | Trong phòng có số quái còn lại, hệ số thưởng và nút Rời tháp (icon cửa mở). Thanh HP chỉ huy hiển thị HP bản sao. Rời phòng thì một toast tóm tắt phần đã nhận (HZT-23, ALR-23) |
+| HUD-24 | Khi HUD hiện và không có hộp thoại hoặc menu Pause, bảng Chỉ huy mở bằng V hoặc bấm avatar ở mọi state, kể cả trong Hazard Trial. V hoặc Esc đóng bảng. Hai tab con: **Thông tin** (cấp và XP, sinh lực, tấn công, tầm đánh, tốc đánh, 3 ô chủ động, 3 ô bị động, ô vũ khí kèm độ bền) và **Kỹ năng** (danh sách skill đang giữ, bấm một dòng để xem mô tả và chỉ số). Mở bảng khi đang chiến đấu vẫn điều khiển được nhân vật. Cài đặt Gameplay liệt kê V và B |
+| HUD-26 \[MVP] | **Nút sửa Thành** (tròn, phím R): chấm lượt n/3 theo cung dưới nút, cooldown quét kèm số giây. Sáng khi đủ ba điều kiện (REP-09), thiếu thì mờ. Rê chuột hoặc bấm lúc thiếu: bảng nhỏ chỉ liệt kê điều kiện còn thiếu ("Không đủ lượt sửa", "Không đủ Mithril", "Hãy di chuyển đến gần thành trì để sửa chữa") và giá; Thành đầy máu thì ghi "Thành đang đầy máu". Sửa thành công hiện số đỏ "-1 Mithril". Không phụ thuộc màu (UI-05) |
+| HUD-27 \[MVP] | **Số wave:** "Wave N / 30" (sau khi thắng ghi Endless), luôn có icon đầu lâu: trắng không sừng ở wave thường, đỏ hai sừng từ wave ngay trước wave boss tới hết wave boss. Thay toast báo trước boss. Đếm quân nằm trên xấp bài (DCK-03) |
+| HUD-28 \[MVP] | **Nút wave kế tiếp** (hai kiếm chéo) bên phải số wave, hiện và khóa theo WAVE-17; bấm phát wave_start_requested (EVB-38). Khóa thì tooltip nêu lý do (Pause, tutorial chưa xây xong, TUT-15). Không nhận focus bàn phím (INP-04) |
+| HUD-29 \[MVP] | **Ô đổi vũ khí** (phím F) trong khối thoi dưới trái: icon vũ khí đang cầm, viền ô là thanh độ bền (không hiện số), quạt hồi chiêu 30 s kèm số giây. Bấm chuyển cây kế tiếp, giữ mở vòng chọn có 2 đến 6 ô, cây hư hỏng mờ kèm khóa (WPN-14, WPN-16). Bị từ chối thì nút rung. Chain Lightning giữ vòng cooldown (ACC-07) |
+| HUD-30 \[MVP] | **Billboard** hiện khi chỉ huy đến gần: ô phím E, tên và một dòng phụ. Trạm hồi phục: "Giữ để hồi máu", máu còn lại của trạm, thanh hold (HLT-20); cạn thì đổi sang "Trạm hồi đã cạn". Cổng Hazard: "Hazard Trial", hệ số thưởng và nhóm quái của wave; đã dùng thì ghi "Đã dùng ở wave này" và mờ phím (HZT-17). Lý do không dùng được hiện thành chữ trên billboard (UI-05) |
+| HUD-31 \[MVP] | **XP** là vòng quanh avatar chạy từ mốc 12 giờ, ô cấp hình thoi ở 6 giờ. Lên cấp: vòng sáng khoảng 1 s và chữ "LV UP", không toast. Không hiện số lượt chọn đang chờ. Chạm trần thì vòng đầy và hiện MAX. XP từ chỉ huy và từ tower tách hai màu kèm họa tiết (UI-05). Số HP chỉ hiện khi rê chuột lên thanh |
 
 ### 4.1.4 Panel tương tác
 
-Bảng Xây, Trụ, Trạm hồi phục, Thành và Chỉ huy trượt từ giữa cạnh phải trong 0,22 giây, mặt bảng nối sát mép game. Mỗi lần hiện một bảng, nút × ở đầu bảng. Chọn lại ô đất hoặc công trình đang xem để đóng. Xác nhận bán trụ hoặc trạm hồi phục hiện giữa màn hình như bảng chọn kiếm, với hai nút Hủy và Bán. Bảng trụ tấn công hiện ba chỉ số bằng biểu tượng và số. Rê chuột để xem loại sát thương, tầm bắn hoặc tốc bắn. Nút Nâng cấp hiển thị giá và áp dụng ngay một cấp khi đủ điều kiện. Bảng bán hiển thị tên, cấp công trình và một dòng riêng cho số vàng thu về. Thông báo lượt chơi gián đoạn hiển thị số danh vọng trong một dòng riêng.
+Bảng Xây, Tháp (gồm cả Trạm hồi phục), Thành và Chỉ huy dùng chung một dock ở giữa cạnh phải, trượt vào trong 0,22 giây, không có hàng nút tab. Mỗi lần hiện một bảng theo thứ người chơi đang chọn, nút × ở đầu bảng. Chọn lại ô đất hoặc công trình đang xem để đóng. Mở bằng click chỉ có ở Commander mode; Frontline dùng vòng chọn tại slot (BLD-15, BLD-16). Xác nhận bán hiện giữa màn hình với hai nút Hủy và Bán, **không dừng game**. Bảng trụ tấn công hiện ba chỉ số bằng biểu tượng và số. Rê chuột để xem loại sát thương, tầm bắn hoặc tốc bắn; rê nút Nâng cấp thì các số sẽ đổi hiện giá trị mới. Nút Nâng cấp hiển thị giá và áp dụng ngay một cấp khi đủ điều kiện. Bảng bán hiển thị tên, cấp công trình và một dòng riêng cho số vàng thu về. Thông báo lượt chơi gián đoạn hiển thị số danh vọng trong một dòng riêng.
 
-Các bảng trượt cạnh phải rộng 370 đơn vị ở độ phân giải thiết kế 1920 × 1080 (khoảng 247 px ở 1280 × 720). Bảng chọn kiếm mở giữa màn hình, làm mờ hậu cảnh và tạm dừng trò chơi. Người chơi có thể đổi kiếm nhiều lần trong PREP. Nút × hoặc Esc đóng bảng kiếm, bỏ lý do tạm dừng WEAPON_PICK và hiện lại bảng Chỉ huy với kiếm vừa trang bị. Bấm V hoặc Esc lần nữa để đóng bảng Chỉ huy.
+Các bảng trượt cạnh phải rộng khoảng 379 đơn vị ở độ phân giải thiết kế 1920 × 1080. Panel vũ khí mở giữa màn hình, làm mờ hậu cảnh và tạm dừng trò chơi (lý do WEAPON_PICK). Nút × hoặc Esc đóng panel, bỏ lý do tạm dừng và hiện lại bảng Chỉ huy. Bấm V hoặc Esc lần nữa để đóng bảng Chỉ huy.
 
-Nút Nâng cấp dùng nền xanh bạc hà với mũi tên lên. Nút Bán có nền tối, viền san hô và dấu trừ. Sửa Thành dùng dấu cộng, Dọn đổ nát dùng dấu ×. Các nút dùng chung phản hồi rê và nhấn. Khi bị khóa, mặt nút chuyển xám và hiện lý do hoặc mức thiếu theo ngữ cảnh (HUD-05, PNL-09).
+Nút Nâng cấp dùng nền xanh bạc hà với mũi tên lên. Nút Bán có nền tối, viền san hô và dấu trừ. Nút Thu hồi nằm cạnh nút Bán, có vạch thời gian chạy hết trong 30 s. Sửa Thành dùng dấu cộng, Dọn đổ nát dùng dấu ×. Các nút dùng chung phản hồi rê và nhấn. Khi bị khóa, mặt nút chuyển xám và hiện lý do hoặc mức thiếu theo ngữ cảnh (HUD-05, PNL-09).
 
 | **ID** | **Panel** | **Nội dung** | **Mở khi** |
 | --- | --- | --- | --- |
-| PNL-01 | Build | Mỗi dòng hiện icon, tên và giá. Tooltip nêu chỉ số cấp 1 hoặc lý do khóa. Rê chuột hiện ghost preview kèm vòng tầm bắn. Slot RUINED: mục đầu là "Xây lại \[loại] cấp n" kèm tổng giá, hiện số thiếu nếu không đủ gold; cuối menu có nút "Dọn đổ nát" (CLR-01). Ô grid EMPTY khi grid đã đủ max_ground_buildings: các mục xây xám kèm lý do (BLD-08). Xây sẽ chặn kín đường: mục xây xám kèm lý do BLOCKS_PATH (BLD-10). Tutorial chưa xong: chỉ hai slot mặc định (BLD-11) | PREP, chọn slot hoặc ô grid |
-| PNL-02 | Tower | Icon, tên, cấp và bậc, thanh HP kèm số. Trụ tấn công hiện ba cột sát thương, tầm và tốc bắn. Tooltip Nâng cấp so sánh chỉ số với cấp kế. Nâng cấp lên cấp kế kèm giá (xám kèm "Yêu cầu chỉ huy: cấp N" khi qua ranh giới bậc mà chưa đủ, UPG-06), bậc model hiện tại (TWR-17), Bán (xám kèm "Bán được từ wave 3" với trụ có sẵn, SELL-06), priority | PREP hoặc COMBAT, chọn tower |
-| PNL-03 | Commander (priority) | 2 lựa chọn (First, Nearest); \[Should] 4 lựa chọn và nút "Áp dụng cho mọi tower cùng loại" | Chọn tower ở Commander hoặc PREP |
-| PNL-04 | Fortress | HP, số Mithril đang có, nút "Sửa bằng Mithril (+20%)" (MTH-03), tooltip ghi sẵn số HP sẽ hồi và "Hồi thừa" khi thiếu dưới 20% (MTH-04). Nút xám khi Fortress đầy máu hoặc mithril = 0, kèm lý do. **Số lượt Emergency repair còn lại n/3, cooldown 60 s** và dòng gợi ý "Nhận +1 lượt khi diệt boss" khi lượt dưới 3 | PREP, chọn Fortress |
-| PNL-05 \[Should] | Wave preview | Bản đầy đủ của khung xem trước HUD-25: thêm modifier và cảnh báo boss. Ẩn hiện bằng nút ">" / "<" như HUD-25 | PREP |
-| PNL-06 | Buff \[Should] | Kho buff, chọn 1 để kích hoạt | PREP, phím tắt cho buff chưa chốt |
+| PNL-01 | Build | Mỗi dòng hiện icon, tên và giá. Tooltip nêu chỉ số cấp 1 hoặc lý do khóa. Rê chuột hiện ghost preview kèm vòng tầm bắn. Slot RUINED: mục đầu là "Xây lại \[loại] cấp n" kèm tổng giá, hiện số thiếu nếu không đủ gold; cuối menu có nút "Dọn đổ nát" (CLR-05). Ô grid EMPTY khi grid đã đủ max_ground_buildings: các mục xây xám kèm lý do (BLD-08). Xây sẽ chặn kín đường: mục xây xám kèm lý do BLOCKS_PATH (BLD-10). Tutorial chưa xong: chỉ hai slot mặc định (BLD-11) | Commander mode, chọn slot hoặc ô grid, lúc nào game chạy |
+| PNL-02 | Tower | Thanh HP, tên kèm bậc số La Mã, cấp, ba chỉ số (sát thương, máu tối đa, tầm). Nút Nâng cấp kèm giá (xám kèm "Yêu cầu chỉ huy: cấp N" khi qua ranh giới bậc mà chưa đủ, UPG-06). Nút Bán kèm số gold nhận lại (SELL-07; trụ có sẵn xám kèm "Bán được từ wave 3", SELL-10) và nút Thu hồi khi còn hiệu lực (SELL-11). Ưu tiên mục tiêu sát đáy: nút chữ FIRST/NEAREST, bấm để đổi vòng, giữ để chọn từ danh sách | Commander mode, chọn tower |
+| PNL-03 | Ưu tiên mục tiêu (phần cuối bảng Tháp) | 2 lựa chọn (First, Nearest); \[Should] 4 lựa chọn và nút "Áp dụng cho mọi tower cùng loại" | Chọn tower ở Commander mode |
+| PNL-16 | Fortress | Thanh HP Thành, Mithril, số lượt sửa (hoặc đang hồi), các điều kiện còn thiếu (cùng chữ với HUD-26) và nút Sửa Thành ghi giá và phần trăm hồi; gọi cùng một hàm với nút trên HUD (REP-08). Thiếu điều kiện hoặc Thành đầy máu thì nút xám kèm lý do | Chọn Fortress ở Commander mode |
+| PNL-06 | Buff \[Should] | Kho buff, chọn 1 để kích hoạt. Thời điểm kích hoạt theo luật mới chưa thiết kế (mục 3.10.2) | Chưa chốt |
 
 | **ID** | **Luật** |
 | --- | --- |
-| PNL-07 | COMBAT: panel Tower không có Nâng cấp và Bán. Chỉ đổi priority ở Commander mode và khi không Pause. Frontline không đổi được priority trong chiến đấu |
 | PNL-08 | Giao dịch cập nhật ngay và **giữ panel mở**. Khóa nút 0.15 s giữa hai lần bấm |
 | PNL-09 | Không đủ gold: nút xám kèm số thiếu. Tối đa cấp: "MAX" |
-| PNL-10 | **\[Should] Hoàn tác bán.** Khi chưa làm: bán ở mọi cấp đều có xác nhận (SELL-02). Khi làm: bán cấp 2+ có xác nhận. Bán cấp 1 không xác nhận, có hoàn tác 3 s thời gian thực; bộ đếm tạm dừng khi Pause và chạy tiếp phần còn lại khi bỏ Pause. Hoàn tác tự hủy khi: PREP kết thúc (bấm Bắt đầu wave), vào Hazard Trial, có giao dịch khác (xây, nâng, bán, sửa), hoặc Abandon. Hoàn tác khôi phục loại, cấp, target_priority, invested_gold và HP đầy. Áp dụng cả công trình đặt sẵn (SELL-04) |
-| PNL-11 | Panel tự đóng khi: vào COMBAT (trừ Commander), tower thành RUINED, Esc, chọn thứ khác. Hộp thoại giao dịch đang mở của panel đó đóng cùng lúc, không thực hiện giao dịch (SCR-14) |
-| PNL-12 | Mở panel khi Pause: ở PREP cho phép mọi thao tác. Ở COMBAT, BOSS_COMBAT và HAZARD_TRIAL panel chỉ đọc, các nút đổi priority xám kèm tooltip "Không đổi được khi tạm dừng" |
-| PNL-13 | Panel Fortress (PNL-04) chỉ **hiển thị** trạng thái Emergency repair, không có nút kích hoạt (dùng bằng phím R ở Commander mode). Vì lượt khan hiếm, tooltip ở PREP gợi ý ưu tiên sửa bằng Mithril và để dành lượt cho COMBAT |
-| PNL-14 | **Panel Trạm hồi phục:** tên, cấp, thanh kho HP kèm số, tốc độ hồi chỉ huy và cấp trạm ở hai cột bên dưới (theo skill SKL-26), nút Nâng cấp (tooltip nêu chỉ cộng phần kho tăng thêm, HLT-08; "MAX" ở cấp 36), nút Bán (tooltip nêu hoàn theo HP còn, SELL-05). **Không có** nút priority hay sửa (HLT-08). Khi RUINED dùng panel đổ nát chung (xây lại, dọn) |
-| PNL-15 \[MVP] | **Panel vũ khí:** bảng giữa màn hình với lưới hai cột, gồm owned_weapons (kiếm thường luôn có), mỗi dòng có biểu tượng, tên, tầm đánh, mô tả hiệu ứng với số liệu hiện tại; vũ khí chưa có hiện ô khóa kèm "Rơi từ boss". Chọn một ô để trang bị ngay. Có thể chọn tiếp cho đến khi đóng bằng × hoặc Esc (WPN-03). Khi đóng, quay lại bảng Chỉ huy. Ngoài PREP ô vũ khí trong bảng Chỉ huy chỉ đọc |
+| PNL-17 | **\[Should] Hoàn tác bán.** Khi chưa làm: bán ở mọi cấp đều có xác nhận (SELL-08). Khi làm: bán cấp 2+ có xác nhận. Bán cấp 1 không xác nhận, có hoàn tác 3 s thời gian thực; bộ đếm tạm dừng khi Pause và chạy tiếp khi bỏ Pause. Hoàn tác tự hủy khi: vào Hazard Trial, slot có giao dịch khác, hoặc Abandon. Hoàn tác khôi phục loại, cấp, target_priority, invested_gold và HP lúc bán, kể cả công trình đặt sẵn (SELL-09) |
+| PNL-18 | Panel và vòng chọn tự đóng khi: vào Hazard Trial, đổi chế độ, slot đang xem đổi trạng thái (tower thành RUINED), Esc, chọn thứ khác (BLD-14). Wave mới spawn không đóng. Hộp thoại giao dịch của panel đó đóng cùng lúc, không thực hiện giao dịch (SCR-14) |
+| PNL-19 | Mở panel khi Pause: **chỉ đọc ở mọi state** (TIME-14), nút xám kèm tooltip "Không thao tác được khi tạm dừng". Ngoại lệ duy nhất là panel vũ khí (PNL-20) |
+| PNL-14 | **Panel Trạm hồi phục:** tên, cấp, thanh kho HP kèm số, tốc độ hồi chỉ huy và cấp trạm ở hai cột bên dưới (theo skill SKL-26), nút Nâng cấp (tooltip nêu chỉ cộng phần kho tăng thêm, HLT-21; "MAX" ở cấp 36), nút Bán (tooltip nêu hoàn theo HP còn, SELL-05). **Không có** nút priority hay sửa (HLT-21). Khi RUINED dùng panel đổ nát chung (xây lại, dọn) |
+| PNL-20 \[MVP] | **Panel vũ khí:** bảng giữa màn hình, lưới hai cột, tiêu đề ghi số vũ khí đã có và Mithril. Mỗi thẻ: icon, **độ bền bằng số** dưới icon (cam khi còn từ 30% trở xuống, đỏ khi 0; kiếm thường ghi ∞), tên, mô tả hiệu ứng, nút Sửa (búa và đe; giá 1 Mithril ở tooltip, WPN-17). Trạng thái: Đang dùng, Hư hỏng, Chưa có ("Rơi từ boss"). Bấm thẻ để trang bị, theo hồi chiêu 30 s dùng chung với phím F (WPN-14). Sửa và trang bị bị khóa trong Hazard Trial. Mở từ ô vũ khí trong bảng Chỉ huy; panel tạm dừng game, đóng bằng × hoặc Esc |
 
 ## 4.2 Input, chuột và camera trong isometric
 
@@ -1980,37 +2067,39 @@ Nút Nâng cấp dùng nền xanh bạc hà với mũi tên lên. Nút Bán có 
 
 | **Hành động** | **Phím** | **Ngữ cảnh** |
 | --- | --- | --- |
-| Di chuyển | W A S D | Frontline, COMBAT, BOSS_COMBAT theo trục màn hình; HAZARD_TRIAL và góc nhìn thứ ba ở hành lang theo trục camera (CAM-17, CAM-20) |
-| Bật tắt góc nhìn thứ ba | F5 | Frontline và Commander ở hành lang; không tác dụng ở PREP, BOSS_INTRO, Hazard Trial, Pause hoặc hộp thoại (CAM-20) |
+| Di chuyển | W A S D | Frontline theo trục màn hình; HAZARD_TRIAL và góc nhìn thứ ba ở hành lang theo trục camera (CAM-17, CAM-20) |
+| Bật tắt góc nhìn thứ ba | F5 | Frontline và Commander ở hành lang; không tác dụng ở BOSS_INTRO, Hazard Trial, Pause hoặc hộp thoại (CAM-20) |
 | Xoay camera | Di chuột | HAZARD_TRIAL và góc nhìn thứ ba ở hành lang, khi con trỏ bị khóa (CAM-16, CAM-20) |
 | Zoom vào | Cuộn chuột | HAZARD_TRIAL và góc nhìn thứ ba ở hành lang; không zoom ra quá khoảng cách mặc định (CAM-16, CAM-20) |
 | Hiện con trỏ | Giữ Alt | HAZARD_TRIAL và góc nhìn thứ ba ở hành lang để bấm nút HUD; góc ngắm vẫn theo camera (CAM-17, CAM-20) |
-| Dịch camera | W A S D | Commander mode và PREP khi camera góc trên xuống (CAM-02); không tác dụng khi góc nhìn thứ ba đang bật (CAM-20). Cùng phím, khác ngữ cảnh |
-| Hồi máu ở Trạm hồi phục | E (giữ) | Frontline, COMBAT, đứng yên trong tầm trạm (HLT-03) |
-| Vào Hazard Trial | E (bấm) hoặc chuột trái vào Tháp | PREP, Frontline (HZT-01). Cùng phím E với hồi máu nhưng khác ngữ cảnh |
-| Đưa camera về giữa | C | Commander mode và PREP (CAM-08) |
+| Dịch camera | W A S D | Commander mode khi camera góc trên xuống (CAM-02); không tác dụng khi góc nhìn thứ ba đang bật (CAM-20). Cùng phím, khác ngữ cảnh |
+| Hồi máu ở Trạm hồi phục | E (giữ) | Frontline, PREP hoặc COMBAT, đứng yên trong tầm trạm (HLT-20) |
+| Vào Hazard Trial | E (bấm) | Frontline, đứng ở cổng Hazard (HZT-17). Không vào từ xa. Cùng phím E với hồi máu nhưng khác vị trí |
+| Đưa camera về giữa | C | Commander mode (CAM-08) |
 | Đánh thường | Chuột trái | Frontline, không trên UI |
 | Dodge | Space | Frontline |
 | Battle Cry | Q | Frontline |
-| Skill chủ động 1-3 | 1, 2, 3 | Frontline (ở REWARD_PICK: chọn thẻ bằng chuột hoặc phím 1-3 khi có focus thẻ) |
+| Skill chủ động 1-3 | 1, 2, 3 | Frontline. Thẻ thưởng chỉ chọn bằng click chuột (RWP-10) |
 | Đổi chế độ | Tab | Cả hai |
-| Emergency repair | R | Commander |
-| Mở hoặc đóng bảng xây tại ô có vòng xây gần con trỏ nhất trong khung nhìn | B | PREP |
-| Mở hoặc đóng bảng Chỉ huy | V | PREP, COMBAT, BOSS_COMBAT, HAZARD_TRIAL |
-| Nâng cấp tower đang chọn | U | PREP |
-| Bán tower đang chọn | Delete | PREP |
+| Sửa Thành | R | Cả hai chế độ, đủ điều kiện REP-09 |
+| Đổi vũ khí | F (bấm: cây kế tiếp, giữ: vòng chọn) | Cả hai chế độ, ngoài Hazard Trial (WPN-14) |
+| Mở vòng chọn tại slot | Giữ phím (chốt khi làm, Phụ lục C U3) | Frontline, đứng cạnh slot (BLD-15, BLD-16) |
+| Mở hoặc đóng bảng xây tại ô có vòng xây gần con trỏ nhất trong khung nhìn | B | Commander mode |
+| Mở hoặc đóng bảng Chỉ huy | V | Mọi state, kể cả trong Hazard Trial |
+| Nâng cấp tower đang chọn | U | Commander mode |
+| Bán tower đang chọn | Delete | Commander mode |
 | Hiện tầm bắn mọi tower | Giữ Shift | Mọi lúc |
-| Chọn, đặt | Chuột trái | PREP, Commander |
-| Bắt đầu wave, Rời tháp, đổi vũ khí | Chuột trái vào nút HUD (HUD-19, HUD-22, HUD-21) | PREP, HAZARD_TRIAL. Không có phím tắt |
+| Chọn, đặt | Chuột trái | Commander mode; thẻ thưởng ở mọi chế độ |
+| Wave kế tiếp, Rời tháp, tốc độ | Chuột trái vào nút HUD (HUD-28, HUD-22, HUD-14) | Theo trạng thái nút. Không có phím tắt |
 | Hủy, bỏ chọn | Chuột phải | Mọi lúc |
 | Đóng panel, Pause | Esc | Mọi lúc |
 | Ẩn HUD | F1 | Mọi lúc |
 
 | **ID** | **Luật input** |
 | --- | --- |
-| INP-01 | Mọi hành động qua InputMap. Tên thống nhất: move_up, move_down, move_right, move_left, attack, dodge, battle_cry, skill_1, skill_2, skill_3, mode_switch, emergency_repair, heal_channel, hazard_enter, camera_recenter, build_toggle, character_status, upgrade, sell, show_ranges, pause, select, cancel, toggle_hud và \[Should] buff_menu. Tua nhanh, Bắt đầu wave và Rời tháp không nằm trong InputMap vì chỉ có nút HUD (HUD-14, HUD-19, HUD-22). Giữ Alt để hiện con trỏ trong Hazard Trial và F5 bật tắt góc nhìn thứ ba ở hành lang đọc theo phím vật lý, không qua InputMap (CAM-16, CAM-20). call_wave và relocate đã bỏ ở v2.0 |
+| INP-01 | Mọi hành động qua InputMap. Tên thống nhất: move_up, move_down, move_right, move_left, attack, dodge, battle_cry, skill_1, skill_2, skill_3, mode_switch, emergency_repair, weapon_swap, slot_wheel, heal_channel, hazard_enter, camera_recenter, build_toggle, character_status, upgrade, sell, show_ranges, pause, select, cancel, toggle_hud và \[Should] buff_menu. Tua nhanh, wave kế tiếp và Rời tháp không nằm trong InputMap vì chỉ có nút HUD (HUD-14, HUD-28, HUD-22). Giữ Alt để hiện con trỏ trong Hazard Trial và F5 bật tắt góc nhìn thứ ba ở hành lang đọc theo phím vật lý, không qua InputMap (CAM-16, CAM-20). call_wave và relocate đã bỏ ở v2.0; action retreat còn sót trong code phải gỡ trước khi gán F cho weapon_swap |
 | INP-02 | Ưu tiên khi nhiều phím cùng frame: **Dodge > Skill > Attack > Mode switch > Hồi máu (E)**; nhiều skill cùng frame thì ô số nhỏ trước. Pause và HUD xử lý độc lập |
-| INP-03 | **Esc theo chuỗi:** (1) đóng hộp thoại, (2) đóng panel đang xem (từ bảng kiếm quay về bảng Chỉ huy, lần Esc kế tiếp đóng bảng Chỉ huy), (3) hủy chế độ đặt hoặc bỏ chọn, (4) mở Pause. Mỗi lần bấm một bước |
+| INP-03 | **Esc theo chuỗi:** (1) đóng hộp thoại, (2) đóng panel đang xem (từ bảng kiếm quay về bảng Chỉ huy, lần Esc kế tiếp đóng bảng Chỉ huy), (3) đóng vòng chọn, hủy chế độ đặt hoặc bỏ chọn, (4) mở Pause. Mỗi lần bấm một bước |
 | INP-04 | Vô hiệu ui_focus_next, ui_focus_prev trong Run. Space trong gameplay không kích hoạt nút UI còn focus: **giải phóng focus** sau mỗi lần bấm nút UI |
 | INP-05 | **\[Should] Rebind:** không trùng phím trong cùng ngữ cảnh: hộp thoại "Đã dùng cho \[Hành động], hoán đổi?". Không gán Esc và F1. Có "Khôi phục mặc định". **MVP:** phím cố định theo InputMap, bảng phím chỉ đọc ở tab Điều khiển (nút đổi phím chưa làm) |
 | INP-06 | Tua tốc độ **không có phím tắt**. Phím số 1-3 là skill chủ động (SKL-05) |
@@ -2028,11 +2117,11 @@ Mặc định ở hành lang, camera orthographic với camera_pitch -45, camera
 | MSE-01 | **Aim:** khi góc nhìn thứ ba tắt, raycast qua con trỏ xuống mặt phẳng ngang tại độ cao chân chỉ huy; không trúng thì giữ hướng cũ. Trong Hazard Trial và khi góc nhìn thứ ba đang bật dùng tia qua tâm màn hình (CAM-18, CAM-20) |
 | MSE-02 | **Chọn công trình, slot:** physics picking trên tầng pickable (collider lớn hơn mesh 20%; collider ô grid theo GRID-05), không phụ thuộc mesh bị mờ |
 | MSE-03 | Thứ tự chọn: UI > tower > Fortress > slot trống > quân địch (chỉ hover) > mặt đất |
-| MSE-04 | Biểu tượng slot và ô grid vẽ **trên cùng** (billboard, tắt depth test) ở PREP nên slot sau tường vẫn bấm được |
+| MSE-04 | Biểu tượng slot và ô grid vẽ **trên cùng** (billboard, tắt depth test) khi đang hiện (SLOT-09) nên slot sau tường vẫn bấm được |
 | MSE-05 | **Xuyên thấu:** vật thể nhóm occluder dither mờ alpha 0.3 khi che (a) chỉ huy, (b) quân trong 3 m quanh chỉ huy, (c) vật đang hover. Bán kính 2.5 m, chuyển 0.15 s. Dùng dithering, không blend |
 | MSE-06 | Hover công trình: outline và vòng tầm bắn. Hover quân: tên, HP, trait (EN-18), mục tiêu hiện tại sau 0.3 s (hover_info_delay) |
 | MSE-07 | \[Should] Con trỏ đổi hình theo ngữ cảnh (mặc định, chọn được, cấm, mục tiêu). Kích thước theo UI scale. MVP: con trỏ hệ thống mặc định |
-| MSE-08 | Camera Frontline bám chỉ huy có smoothing, zoom gần, kẹp trong camera_bounds. Commander và PREP dùng khung overview, dịch bằng phím (CAM-02). Chuyển camera 0.5 s **thời gian thực** (CAM-05) |
+| MSE-08 | Camera Frontline bám chỉ huy có smoothing, zoom gần, kẹp trong camera_bounds. Commander dùng khung overview, dịch bằng phím (CAM-02). Chuyển camera 0.5 s **thời gian thực** (CAM-05) |
 | MSE-09 | \[Could] Kéo chuột giữa dịch camera |
 | MSE-10 | Con trỏ ra ngoài cửa sổ: giữ hướng aim cuối. Tùy chọn khóa con trỏ mặc định tắt ở hành lang; Hazard Trial và góc nhìn thứ ba ở hành lang tự khóa con trỏ, trừ khi giữ Alt, Pause hoặc mở hộp thoại (CAM-16, CAM-20) |
 
@@ -2042,25 +2131,24 @@ Mặc định ở hành lang, các chế độ dùng Camera3D orthographic chung
 
 | **ID** | **Đặc tả** | **Tag** |
 | --- | --- | --- |
-| CAM-01 | **Frontline (COMBAT, BOSS_COMBAT).** Focus bám chỉ huy với smoothing (camera_follow_smooth 0.15 s), size gần camera_size_frontline sao cho nhìn thấy khoảng 12 đến 14 m mỗi bên chỉ huy theo chiều hành lang. Không dịch tay, không zoom tay. Chuột không điều khiển camera | MVP |
-| CAM-02 | **Commander mode và PREP.** Camera chuyển sang khung overview (size camera_size_overview, lớn hơn Frontline). Nhân vật đứng yên, WASD dịch focus của camera với tốc độ camera_pan_speed (không phải di chuyển nhân vật). Chiều ngang hành lang luôn nằm trọn khung, chiều dài hành lang xem bằng cách dịch. Mỗi ngữ cảnh chỉ có một nghĩa cho WASD (CAM-10) | MVP |
+| CAM-01 | **Frontline (PREP, COMBAT, BOSS_COMBAT).** Focus bám chỉ huy với smoothing (camera_follow_smooth 0.15 s), size gần camera_size_frontline sao cho nhìn thấy khoảng 12 đến 14 m mỗi bên chỉ huy theo chiều hành lang. Không dịch tay, không zoom tay. Chuột không điều khiển camera | MVP |
+| CAM-02 | **Commander mode.** PREP không có khung riêng: camera theo chế độ đang chơi. Camera chuyển sang khung overview (size camera_size_overview, lớn hơn Frontline). Nhân vật đứng yên, WASD dịch focus của camera với tốc độ camera_pan_speed (không phải di chuyển nhân vật). Chiều ngang hành lang luôn nằm trọn khung, chiều dài hành lang xem bằng cách dịch. Mỗi ngữ cảnh chỉ có một nghĩa cho WASD (CAM-10) | MVP |
 | CAM-03 | **Dịch bằng phím.** Dịch theo trục màn hình, vector chéo chuẩn hóa, có gia tốc ngắn (0.1 s) để không giật. Tốc độ theo **thời gian thực**, vẫn dịch được khi Pause (xem layout lúc suy nghĩ), giống TIME-10 loại b. \\[Should] Edge-pan: chuột chạm mép màn hình thì dịch, tắt được trong Settings | MVP (phím), SHOULD (edge-pan) |
 | CAM-04 | **camera_bounds.** Hình chữ nhật trên mặt phẳng ngang do Level đặt tay trong scene (không tính tự động từ mesh), giới hạn điểm focus. Phải đủ rộng để Fortress ở cực trái và điểm spawn ở cực phải đều vào được khung ở Commander và PREP. Mọi chế độ đều kẹp focus trong camera_bounds | MVP |
-| CAM-05 | **Chuyển khung.** Đổi chế độ (Tab), Recall, Deploy và vào/ra PREP: nội suy focus và size trong 0.5 s **thời gian thực** (MSE-08). Trong lúc chuyển, input dịch camera bị bỏ qua. Nội suy dùng ease-out, tắt thành cắt tức thì khi bật Giảm chuyển động (ACC-05) | MVP |
+| CAM-05 | **Chuyển khung.** Đổi chế độ (Tab), Recall và Deploy: nội suy focus và size trong 0.5 s **thời gian thực** (MSE-08). Trong lúc chuyển, input dịch camera bị bỏ qua. Nội suy dùng ease-out, tắt thành cắt tức thì khi bật Giảm chuyển động (ACC-05) | MVP |
 | CAM-06 | \\[Should] **Look-ahead.** Ở Frontline focus lệch tối đa camera_lookahead (2 m) về phía con trỏ để thấy xa hơn hướng đang đánh. Tắt được trong Settings | SHOULD |
-| CAM-07 | **Không nhớ vị trí dịch.** Mỗi lần vào Commander hoặc vào PREP, camera đặt về focus mặc định: Commander lấy vị trí chỉ huy kẹp trong camera_bounds, PREP lấy giữa hành lang. Không lưu vị trí dịch qua lần chuyển hay qua wave | MVP |
-| CAM-08 | **Về giữa.** Phím C (camera_recenter) đưa focus về mặc định của CAM-07 trong 0.3 s thời gian thực. Chỉ ở Commander mode và PREP khi camera góc trên xuống; không tác dụng khi góc nhìn thứ ba đang bật (CAM-20) | MVP |
+| CAM-07 | **Không nhớ vị trí dịch.** Mỗi lần vào Commander, camera đặt về focus mặc định là vị trí chỉ huy kẹp trong camera_bounds. Không lưu vị trí dịch qua lần chuyển hay qua wave | MVP |
+| CAM-08 | **Về giữa.** Phím C (camera_recenter) đưa focus về mặc định của CAM-07 trong 0.3 s thời gian thực. Chỉ ở Commander mode khi camera góc trên xuống; không tác dụng khi góc nhìn thứ ba đang bật (CAM-20) | MVP |
 | CAM-09 | **Zoom tay.** Khi góc nhìn thứ ba tắt, cuộn chuột không đổi size và kéo chuột không dịch camera ở MVP. Trong Hazard Trial và khi góc nhìn thứ ba ở hành lang đang bật, cuộn chuột zoom vào theo CAM-16, CAM-20. \[Could] Zoom bằng cuộn chuột và kéo chuột giữa ở hành lang (MSE-09), size kẹp trong [camera_size_frontline, camera_size_overview] | COULD |
-| CAM-10 | **Phím WASD theo ngữ cảnh.** Đổi ngữ cảnh (Tab, đổi state) xóa input đang giữ (INP-07) để không bị trôi nhân vật hay trôi camera. Trong các state khóa input (BOSS_INTRO, REWARD_PICK, hộp thoại) WASD không làm gì | MVP |
-| CAM-11 | **BOSS_INTRO.** Camera tự lia tới boss trong 4 s game time (BOSS-17) bất kể chế độ, khóa dịch tay. Hết intro camera về khung của state kế tiếp theo CAM-05 | MVP |
+| CAM-10 | **Phím WASD theo ngữ cảnh.** Đổi ngữ cảnh (Tab, đổi state) xóa input đang giữ (INP-07) để không bị trôi nhân vật hay trôi camera. Trong các state khóa input (BOSS_INTRO, hộp thoại) WASD không làm gì | MVP |
 | CAM-12 | **Picking và aim theo camera hiện tại.** Khi góc nhìn thứ ba tắt, raycast chuột (MSE-01, MSE-02) dùng camera đang hoạt động trong frame đó, nên dịch camera không làm sai chọn slot hay hướng đánh. Trong Hazard Trial và khi góc nhìn thứ ba đang bật, aim dùng tia qua tâm camera (CAM-18, CAM-20). Xuyên thấu (MSE-05) áp theo chỉ huy, không theo focus camera | MVP |
 | CAM-13 | **Rung màn hình** (FBK-03) cộng vào vị trí camera sau khi kẹp, biên độ có trần, không đưa camera ra ngoài camera_bounds quá 0.3 m | MVP |
 | CAM-14 | **Chiếu sáng và bóng.** Camera Frontline thấy ít vùng hơn nên tắt render, animation và âm thanh vị trí của quân ngoài khung theo LOD (\\[Should], mục 3.7) nhưng **không** giảm logic AI hay tấn công | SHOULD |
-| CAM-16 \[MVP] | **Camera Hazard Trial.** Vào phòng: cắt sang Camera3D perspective riêng, FOV mặc định 60°, bám pivot cao 1.4 m trên chân chỉ huy, lệch vai phải 1 m và ngẩng tầm ngắm 10°. Yaw khởi đầu theo camera hành lang, pitch -45°; chuột bị khóa và ẩn, di chuột xoay yaw tự do và pitch kẹp [-70°, +30°]. Khoảng cách mặc định 9 m ở pitch -15°, nội suy về 6 m khi nhìn xuống -70° và 3 m khi nhìn lên +30°; camera luôn cao hơn sàn ít nhất 0.5 m. Cuộn chuột zoom vào từng nấc 10%, tối thiểu 35%, tối đa 100%, làm mượt 0.08 s thời gian thực; bật Giảm chuyển động thì đổi ngay. Tâm ngắm nhỏ ở giữa màn hình khi khóa chuột. Giữ Alt, Pause hoặc mở hộp thoại thì hiện con trỏ và ngừng xoay nhưng camera vẫn bám chỉ huy. Không dịch camera bằng WASD, C không tác dụng. Các thông số nằm ở hazard_room và được đưa cho bộ điều khiển orbit dùng chung. Rời phòng: hiện con trỏ, cắt về khung PREP mặc định (CAM-07), phát camera_frame_changed với frame HAZARD_TRIAL khi vào phòng (EVB-35) | MVP |
+| CAM-16 \[MVP] | **Camera Hazard Trial.** Vào phòng: cắt sang Camera3D perspective riêng, FOV mặc định 60°, bám pivot cao 1.4 m trên chân chỉ huy, lệch vai phải 1 m và ngẩng tầm ngắm 10°. Yaw khởi đầu theo camera hành lang, pitch -45°; chuột bị khóa và ẩn, di chuột xoay yaw tự do và pitch kẹp [-70°, +30°]. Khoảng cách mặc định 9 m ở pitch -15°, nội suy về 6 m khi nhìn xuống -70° và 3 m khi nhìn lên +30°; camera luôn cao hơn sàn ít nhất 0.5 m. Cuộn chuột zoom vào từng nấc 10%, tối thiểu 35%, tối đa 100%, làm mượt 0.08 s thời gian thực; bật Giảm chuyển động thì đổi ngay. Tâm ngắm nhỏ ở giữa màn hình khi khóa chuột. Giữ Alt, Pause hoặc mở hộp thoại thì hiện con trỏ và ngừng xoay nhưng camera vẫn bám chỉ huy. Không dịch camera bằng WASD, C không tác dụng. Các thông số nằm ở hazard_room và được đưa cho bộ điều khiển orbit dùng chung. Rời phòng: hiện con trỏ, cắt về khung của chế độ đang chơi (CAM-07), phát camera_frame_changed với frame HAZARD_TRIAL khi vào phòng (EVB-35) | MVP |
 | CAM-17 \[MVP] | **Hướng ngắm theo camera trong góc nhìn thứ ba.** Khi góc nhìn thứ ba đang bật, kể cả khi giữ Alt và con trỏ hiện, hướng ngắm (aim) theo hướng ngang của camera, không theo con trỏ; xoay camera không làm chỉ huy quay mặt. Mặt chỉ huy theo hướng di chuyển như điều khiển thường: W tiến theo camera, A/D đi ngang, S lùi, chỉ huy quay mặt về hướng đang đi và chạy bằng hoạt ảnh chạy xuôi; đứng yên thì giữ nguyên hướng mặt. Dodge đi theo hướng di chuyển như thường; không bấm hướng thì lùi về sau hướng ngắm. Khi đánh thường, tung skill thì chỉ huy quay về hướng ngắm lấy tại lúc bắt đầu đòn hoặc skill (hướng camera tại frame đó) và giữ hướng ấy suốt hoạt ảnh, xoay camera giữa chừng không làm chỉ huy quay theo; sau đòn giữ hướng đó tới khi chỉ huy di chuyển. Trạng thái này lấy từ camera_view_changed (THIRD_PERSON hoặc TOP_DOWN), độc lập với mouse_mode. Khi góc nhìn thứ ba tắt dùng điều khiển cũ | MVP |
 | CAM-18 \[MVP] | **Điểm ngắm trong Hazard Trial.** Tính aim_point từ tia qua tâm màn hình cắt mặt phẳng ngang ở chân chỉ huy. Khi camera hướng lên trên và tia không cắt mặt phẳng, aim_point = INF; Firebomb rơi tại tầm tối đa theo hướng camera. Khi giữ Alt, hướng và điểm ngắm vẫn theo camera, không theo vị trí con trỏ; nhân vật di chuyển thì điểm ngắm được tính lại | MVP |
 | CAM-19 \[MVP] | **Nền phòng Hazard Trial.** Khối cầu bán kính 60 m bám theo camera, dùng shader unshaded, chỉ hiển thị trong phòng. Nửa dưới tạo vòng mây quanh camera, nửa trên tạo các dải mây mờ dần lên đỉnh. Vật liệu đặt ở art/materials/hazard_sky.tres | MVP |
-| CAM-20 \[MVP] | **Góc nhìn thứ ba ở hành lang.** F5 bật tắt giữa camera orthographic và góc nhìn thứ ba (cùng bộ điều khiển orbit như CAM-16) ở Frontline và Commander; không tác dụng ở PREP, BOSS_INTRO, Hazard Trial, khi Pause hoặc mở hộp thoại. Bật hoặc tắt là cắt cứng, không nội suy: bật thì camera đặt ngay sau chỉ huy, yaw khởi đầu nhìn dọc hành lang về phía quân tới, pitch và zoom về mặc định; tắt thì camera orthographic đứng ở vị trí chỉ huy (kẹp trong camera_bounds) với size đúng ngữ cảnh. Lựa chọn được nhớ: vào PREP hoặc boss intro thì tự về camera orthographic, hết thì góc nhìn thứ ba bật lại; Hazard Trial không đổi. Khi bật, WASD và C không dịch camera, Tab, Deploy và Recall không nội suy camera, chuột bị khóa như CAM-16 (giữ Alt để hiện con trỏ), chỉ huy ngắm theo tâm màn hình còn mặt vẫn quay theo hướng di chuyển (CAM-17, CAM-18). Ở Commander tâm xoay là chỉ huy ở độ cao thật. Camera phát camera_view_changed (TOP_DOWN hoặc THIRD_PERSON) khi đổi; camera_frame_changed giữ nguyên. Thông số nằm ở data/config/corridor_chase_camera.tres; F5 đọc theo phím vật lý như Alt, không qua InputMap | MVP |
+| CAM-20 \[MVP] | **Góc nhìn thứ ba ở hành lang.** F5 bật tắt giữa camera orthographic và góc nhìn thứ ba (cùng bộ điều khiển orbit như CAM-16) ở Frontline và Commander; không tác dụng ở BOSS_INTRO, Hazard Trial, khi Pause hoặc mở hộp thoại. Bật hoặc tắt là cắt cứng, không nội suy: bật thì camera đặt ngay sau chỉ huy, yaw khởi đầu nhìn dọc hành lang về phía quân tới, pitch và zoom về mặc định; tắt thì camera orthographic đứng ở vị trí chỉ huy (kẹp trong camera_bounds) với size đúng ngữ cảnh. Lựa chọn được nhớ: vào boss intro thì tự về camera orthographic, hết thì góc nhìn thứ ba bật lại; Hazard Trial không đổi. Khi bật, WASD và C không dịch camera, Tab, Deploy và Recall không nội suy camera, chuột bị khóa như CAM-16 (giữ Alt để hiện con trỏ), chỉ huy ngắm theo tâm màn hình còn mặt vẫn quay theo hướng di chuyển (CAM-17, CAM-18). Ở Commander tâm xoay là chỉ huy ở độ cao thật. Camera phát camera_view_changed (TOP_DOWN hoặc THIRD_PERSON) khi đổi; camera_frame_changed giữ nguyên. Thông số nằm ở data/config/corridor_chase_camera.tres; F5 đọc theo phím vật lý như Alt, không qua InputMap | MVP |
 | CAM-15 | **Settings.** \\[Should] Tốc độ dịch camera (0.5x đến 2x), bật tắt edge-pan, bật tắt look-ahead. MVP dùng giá trị mặc định | SHOULD |
 
 
@@ -2068,9 +2156,9 @@ Mặc định ở hành lang, các chế độ dùng Camera3D orthographic chung
 
 | **Tầng** | **Ví dụ** | **Hiển thị** | **Âm thanh** |
 | --- | --- | --- | --- |
-| **T1 (nghiêm trọng)** | Fortress dưới 30%, chỉ huy dưới 25%, boss Cuồng nộ (T-0) | Banner giữa, viền HUD nhấp nháy | Còi, không bị nhạc lấn |
-| **T2 (quan trọng)** | Tower bị phá, tua bị hạ, boss sắp Cuồng nộ (T-30), nhận vũ khí | Toast góc trên giữa 2.5 s | Chuông ngắn |
-| **T3 (thông tin)** | Đã lưu, nhận gold, nhận Mithril, mở khóa mốc, lên cấp | Toast nhỏ góc dưới phải 2 s | Không hoặc nhẹ |
+| **T1 (nghiêm trọng)** | Fortress dưới 30%, chỉ huy dưới 25%, boss Cuồng nộ (T-0) | Tại thanh HP, hoặc banner giữa cho Cuồng nộ | Còi, không bị nhạc lấn |
+| **T2 (quan trọng)** | Boss sắp Cuồng nộ (T-30), Thành bị tấn công khi đang ở Hazard | Toast cam trong cột góc dưới phải | Chuông ngắn |
+| **T3 (thông tin)** | Đã lưu, mở khóa mốc, nhận vũ khí, thêm lượt sửa, kết quả Hazard | Toast vàng trong cùng cột | Không hoặc nhẹ |
 
 | **ID** | **Điều kiện** | **Tầng** | **Nội dung mẫu** |
 | --- | --- | --- | --- |
@@ -2081,22 +2169,20 @@ Mặc định ở hành lang, các chế độ dùng Camera3D orthographic chung
 | ALR-05 | \[ĐÃ XÓA v1.8] | | |
 | ALR-06 | \[ĐÃ XÓA v1.8] | | |
 | ALR-07 | Một hoặc nhiều tower bị phá | Tại ô xây | Công trình chuyển thành đổ nát. Người chơi chọn ô để xem giá xây lại. Bỏ toast trụ bị phá và toast gộp nhiều trụ. |
-| ALR-09 | Wave kế là boss (một lần mỗi wave, kể cả khi ra khỏi Hazard Trial về lại PREP) | T2 | "Boss ở đợt quái thứ N", dòng phụ "Kiểm tra miễn nhiễm trước khi bắt đầu" |
-| ALR-10 | FPS tụt, tự hạ tốc độ | T2 | "Đã hạ về x2 để giữ ổn định" |
 | ALR-11 | Lưu thất bại | T1 | Hộp thoại |
-| ALR-12 | \[Should] Bán, hoàn tác 3 s | T3 | "Hoàn tác (3)". Biến mất khi hoàn tác bị hủy. Tooltip "Hết hạn khi vào chiến đấu" |
-| ALR-17 | Trạm hồi phục bị hút cạn (HLT-07) | T2 | "Trạm hồi phục này đã hỏng, không còn khả năng phục hồi". Trạm bị quân phá chỉ hiện đổ nát theo ALR-07 |
-| ALR-18 | Kho Trạm hồi phục dưới 20% (một lần mỗi trạm mỗi lần xây) | T3 | "Trạm hồi phục sắp cạn" (HLT-11) |
-| ALR-19 | Nhận vũ khí từ boss (WPN-11) | T2 | "Nhận vũ khí Hàn Sương Kiếm. Đổi ở giai đoạn chuẩn bị" |
-| ALR-20 | Kết thúc Hazard Trial (HZT-07) | T3 | "Thắng Hazard Trial: +1 Mithril, +34 gold, +12 XP" hoặc "Đã rời tháp: +20 gold, +6 XP" |
+| ALR-12 | \[Should] Bán, hoàn tác 3 s | T3 | "Hoàn tác (3)". Biến mất khi hoàn tác bị hủy. Tooltip "Hết hạn sau 3 giây" |
+| ALR-22 | Nhận vũ khí từ boss (WPN-13) | T3 | "Nhận vũ khí Hàn Sương Kiếm", đi kèm thẻ vũ khí bay vào ô vũ khí |
+| ALR-23 | Rời Hazard Trial (HZT-23) | T3 | "Đã rời tháp", mỗi loại thưởng một dòng phụ: "+1 Mithril", "+34 vàng", "+12 XP" |
+| ALR-24 | Thêm lượt sửa khi diệt boss (BRW-10) | T3 | "Sửa khẩn cấp +1 (n/3)" |
+| ALR-25 | Fortress mất máu khi chỉ huy đang ở Hazard Trial (HZT-24), tối đa 1 lần mỗi 10 s | T2 | "Thành đang bị tấn công" |
 
 | **ID** | **Luật** |
 | --- | --- |
-| ALR-13 | Tối đa **1 banner** và **3 toast**. Vượt thì xếp hàng theo tầng rồi thời gian. T1 chen được T2, T3 |
+| ALR-13 | Tối đa **1 banner** và **3 toast**, toast xếp một cột ở góc dưới phải, không đè nhau. Vượt thì xếp hàng theo tầng rồi thời gian. T1 chen được T2, T3 |
 | ALR-14 | Cùng loại không hiện lại trong 5 s (trừ số đếm từ T-10) |
 | ALR-15 | Hiển thị và thời gian sống theo **thời gian thực** |
 | ALR-16 | Không che hành lang và nút kỹ năng. \[Should] T2, T3 tắt được trong Settings (tab Gameplay), MVP luôn bật. **T1 không tắt được** |
-| ALR-21 | Mỗi banner và toast có biểu tượng theo tầng (tam giác "!" cho T1 và T2, vòng tròn "i" cho T3, kèm màu tầng), một dòng chính ngắn và một dòng phụ khi cần (giá, số giây, gợi ý). Không dùng câu có dấu chấm câu trong cảnh báo. Banner và toast ở giữa rộng tối đa 440 px (khung 1920), dài hơn thì xuống dòng, để không che khung xem trước đợt quái (HUD-25) và cột bên trái |
+| ALR-21 | Mỗi banner và toast có biểu tượng theo tầng (tam giác "!" cho T1 và T2, vòng tròn "i" cho T3, kèm màu tầng), một dòng chính ngắn và một dòng phụ khi cần (giá, số giây, gợi ý). Không dùng câu có dấu chấm câu trong cảnh báo. Banner và toast ở giữa rộng tối đa 440 px (khung 1920), dài hơn thì xuống dòng, để không che dock bên phải và cột bên trái |
 
 ## 4.4 Phản hồi và hiệu ứng
 
@@ -2115,7 +2201,8 @@ Mặc định ở hành lang, các chế độ dùng Camera3D orthographic chung
 | FBK-11 \[MVP] | Cuồng nộ boss: lõi đỏ phát sáng, hơi nước, giảm nhạc 0.5 s, rung màn hình theo ACC-05 |
 | FBK-13 \[MVP] | Hiệu ứng vũ khí: mỗi vũ khí có VFX riêng trên lưỡi kiếm; Frost hiện lớp băng trên quân bị chậm, Chain Lightning vẽ tia giữa các mục tiêu, Burn hiện lửa trên quân đang cháy, Rampage đổi ánh kiếm theo bậc máu kèm biểu tượng (UI-05), Swift có vệt chém nhanh. Giảm nhấp nháy theo ACC-06 |
 | FBK-14 \[MVP] | Quân mới: Assassin vẽ ở độ mờ stealth_opacity qua material (không hardcode, EN-20); Knight bất tử có lớp giáp sáng; Undead chờ hồi sinh có hiệu ứng xương; Suicide Squad có telegraph trước nổ (FBK-06) |
-| FBK-12 \[MVP] | Trạm hồi phục: vòng tiến trình hold quanh chân chỉ huy, tia sáng từ trạm sang chỉ huy khi đang hồi, số nổi xanh lục (FBK-01) gộp 0.5 s, trạm cạn: khói và hiệu ứng như FBK-08. Giảm nhấp nháy theo ACC-06 |
+| FBK-12 \[MVP] | Trạm hồi phục: vòng tiến trình hold quanh chân chỉ huy và thanh hold trên billboard (HUD-30), tia sáng từ trạm sang chỉ huy khi đang hồi, số nổi xanh lục (FBK-01) gộp 0.5 s, trạm cạn: khói và hiệu ứng như FBK-08. Giảm nhấp nháy theo ACC-06 |
+| FBK-15 \[MVP] | Dấu hiệu của luật mới đọc được không cần HUD: tower đang bị bắn chậm (STA-04), viền quân tồn đọng (WAVE-19), quân mang thẻ nguyền rủa (CUR-03), thời tiết (WTH-04), dấu hiệu lối spawn (MAP-03), thẻ vũ khí bay vào ô vũ khí (WPN-13) |
 
 ## 4.5 Âm thanh
 
@@ -2129,12 +2216,11 @@ Mặc định ở hành lang, các chế độ dùng Camera3D orthographic chung
 | **State** | **Nhạc** |
 | --- | --- |
 | MainMenu, MetaShop | Vòng lặp nhạc menu |
-| PREP | Nhạc nhẹ, nhịp chậm |
+| PREP | Nhạc nhẹ, nhịp chậm (crossfade theo AUD-06, kể cả khi PREP chỉ vài giây) |
 | COMBAT | MVP: một vòng lặp nhạc chiến đấu. \[Should] Nhạc theo lớp: thêm lớp khi enemies_alive vượt 20 và 45 |
 | BOSS_INTRO, BOSS_COMBAT | Nhạc boss riêng. \[Should] Pha lõi thêm lớp, T-30 tăng tempo |
-| SUMMARY | Sting thắng rồi nhạc PREP |
-| HAZARD_TRIAL | Dùng nhạc COMBAT (nhạc boss nếu nhóm có boss) |
-| Màn thắng (SCR-20) | Sting chiến thắng riêng, rồi nhạc PREP khi chơi tiếp |
+| Đang ở Hazard Trial | Dùng nhạc COMBAT (nhạc boss nếu nhóm có boss) |
+| Bảng thắng (SCR-20) | Sting chiến thắng riêng, nhạc của state đang chạy tiếp |
 | RunEnd | Sting thua rồi nhạc nền lặng. RunEnd endless dùng sting riêng nhẹ hơn |
 
 | **ID** | **Đặc tả** |
@@ -2156,7 +2242,7 @@ Lưu trong user://settings.cfg, tách khỏi save. Áp dụng ngay, riêng Video
 
 | **Tab** | **Mục** |
 | --- | --- |
-| Gameplay \[Should] | Tự pause khi mất focus (mặc định bật), khóa con trỏ, hiển thị số sát thương, bật/tắt cảnh báo T2 và T3, tự bắt đầu wave (WAVE-12), Xem lại hướng dẫn, Ngôn ngữ. MVP: các giá trị này cố định theo mặc định, chưa có tab \[Should] Tốc độ dịch camera, edge-pan, look-ahead (CAM-15). |
+| Gameplay \[Should] | Tự pause khi mất focus (mặc định bật), khóa con trỏ, hiển thị số sát thương, bật/tắt cảnh báo T2 và T3, Xem lại hướng dẫn, Ngôn ngữ. MVP: các giá trị này cố định theo mặc định, chưa có tab \[Should] Tốc độ dịch camera, edge-pan, look-ahead (CAM-15). |
 | Điều khiển \[Should] | Bảng phím chỉ đọc. Rebind toàn bộ, Khôi phục mặc định (INP-05) |
 | Âm thanh | Master, Music, SFX, UI, tắt tiếng khi mất focus |
 | Đồ họa | Chế độ cửa sổ, độ phân giải, VSync, giới hạn FPS (60, 120, không), preset chất lượng, chất lượng bóng, giới hạn hạt, kiểu xuyên thấu. \[Should] UI scale 80-150% |
@@ -2175,27 +2261,27 @@ Lưu trong user://settings.cfg, tách khỏi save. Áp dụng ngay, riêng Video
 
 ## 4.7 Hướng dẫn (tutorial)
 
-Từ v2.0 tutorial **chạy một lần theo tài khoản**: chạy ở run có start_wave = 1 khi profile.flags.tutorial_done = false. Phần lõi là hướng dẫn xây **hai trụ đầu** (một Arrow, một Cannon) miễn phí ở hai slot mặc định trong dữ liệu (starter_arrow_slot, starter_cannon_slot). Xây xong cả hai thì ghi tutorial_done = true vào profile, ghi save (SAV-04) và đồng bộ theo tài khoản (ACCT-04); các run sau game tự xây hai trụ này ở cùng chỗ khi bắt đầu run (mục 3.2.1). Gợi ý ngữ cảnh khác trong wave 1-3 mỗi gợi ý hiện một lần trong run đó. **MVP có TUT-01, TUT-03, TUT-14, TUT-15**; TUT-04, TUT-05, TUT-06, TUT-07, TUT-12, TUT-13, TUT-16 là \[Should]. Phần giải thích 3 chọn 1 không làm bằng hệ tutorial mà là dòng chữ tĩnh trong SCR-17 (\[MVP]).
+Từ v2.0 tutorial **chạy một lần theo tài khoản**: chạy ở run có start_wave = 1 khi profile.flags.tutorial_done = false. Phần lõi là hướng dẫn xây **hai trụ đầu** (một Arrow, một Cannon) miễn phí ở hai slot mặc định trong dữ liệu (starter_arrow_slot, starter_cannon_slot). Xây xong cả hai thì ghi tutorial_done = true vào profile, ghi save (SAV-20) và đồng bộ theo tài khoản (ACCT-04); các run sau game tự xây hai trụ này ở cùng chỗ khi bắt đầu run (mục 3.2.1). Gợi ý ngữ cảnh khác trong wave 1-3 mỗi gợi ý hiện một lần trong run đó. **MVP có TUT-01, TUT-03, TUT-14, TUT-15**; TUT-04, TUT-05, TUT-06, TUT-07, TUT-12, TUT-13, TUT-16 là \[Should]. Phần giải thích 3 chọn 1 không làm bằng hệ tutorial mà là dòng chữ tĩnh trên lớp thẻ thưởng (SCR-17, \[MVP]).
 
 | **ID** | **Wave / State** | **Gợi ý** | **Điều kiện qua bước** |
 | --- | --- | --- | --- |
-| TUT-01 | Wave 1, PREP | "Bấm vào ô sáng trên mặt đất để xây Arrow miễn phí. Dùng WASD để dịch camera xem toàn bản đồ" | Xây Arrow ở starter_arrow_slot (BLD-11) |
-| TUT-14 | Wave 1, PREP, sau TUT-01 | "Bấm vào slot sáng trên tường để xây Cannon miễn phí" | Xây Cannon ở starter_cannon_slot (BLD-11) |
-| TUT-15 | Wave 1, PREP, sau TUT-14 | "Chuẩn bị xong thì bấm Bắt đầu wave. Không có giới hạn thời gian" | Bấm Bắt đầu wave. Nút Bắt đầu wave xám cho tới khi xây xong cả hai trụ (WAVE-11); xây xong là ghi tutorial_done = true ngay, trước khi bấm |
-| TUT-03 | Wave 1, COMBAT | "WASD di chuyển, chuột trái đánh, Space né. Đánh trúng quân để nhận XP đầy đủ và mở nâng cấp tower" | Đánh trúng 1 quân |
-| TUT-04 \[Should] | Wave 2, PREP | "Bấm Tab để chuyển sang Commander" | Chuyển được |
-| TUT-05 \[Should] | Wave 2, COMBAT | "Chọn tower, đổi mục tiêu ưu tiên" | Đổi được |
-| TUT-06 \[Should] | Wave 3, PREP | "Sửa Fortress bằng Mithril khi bị thương" | Nếu Fortress bị thương và có Mithril, không bắt buộc |
-| TUT-16 \[Should] | Wave 2, PREP | "Vào Tháp Hazard Trial (E) để đánh trước 5 quái của wave sắp tới và nhận Mithril" | Vào phòng hoặc bỏ qua |
-| TUT-07 \[Should] | Wave 5, PREP | Giới thiệu boss: pha giáp, miễn nhiễm, đồng hồ Cuồng nộ, vũ khí sẽ rơi | Xem ít nhất 2 s |
-| TUT-13 \[Should] | Wave 3, COMBAT, khi đã có Trạm hồi phục và HP chỉ huy dưới 50% | "Đứng cạnh Trạm hồi phục, đứng yên và giữ E để hồi máu" | Hồi được ít nhất 1 lần |
+| TUT-01 | PREP mở đầu | "Chạy tới ô sáng trên mặt đất, giữ phím mở vòng chọn và xây Arrow miễn phí" (đang ở Commander thì bấm thẳng vào ô, BLD-15) | Xây Arrow ở starter_arrow_slot (BLD-11) |
+| TUT-14 | PREP mở đầu, sau TUT-01 | "Xây Cannon miễn phí ở slot sáng trên tường" (cách thao tác như TUT-01) | Xây Cannon ở starter_cannon_slot (BLD-11) |
+| TUT-15 | PREP mở đầu, sau TUT-14 | "Wave tự đến khi hết giờ. Bấm nút hai kiếm nếu muốn đánh ngay" | Đồng hồ mở đầu chạy hoặc bấm nút. Đồng hồ đứng và nút xám cho tới khi xây xong cả hai trụ (WAVE-21); xây xong là ghi tutorial_done = true ngay |
+| TUT-03 | Wave 1 | "WASD di chuyển, chuột trái đánh, Space né. Đánh trúng quân để nhận XP đầy đủ và mở nâng cấp tower" | Đánh trúng 1 quân |
+| TUT-04 \[Should] | Wave 2 | "Bấm Tab để chuyển sang Commander" | Chuyển được |
+| TUT-05 \[Should] | Wave 2 | "Chọn tower, đổi mục tiêu ưu tiên" | Đổi được |
+| TUT-06 \[Should] | Lần đầu Fortress mất máu và có Mithril | "Về gần thành và bấm R để sửa" | Không bắt buộc |
+| TUT-16 \[Should] | Wave 2 | "Đến cổng Hazard và bấm E: thắng quái trong phòng để lấy thưởng và Mithril, nhưng ngoài kia trận vẫn chạy" | Vào phòng hoặc bỏ qua |
+| TUT-07 \[Should] | Khi wave 5 bắt đầu | Giới thiệu boss: pha giáp, miễn nhiễm, đồng hồ Cuồng nộ, vũ khí sẽ rơi | Xem ít nhất 2 s |
+| TUT-13 \[Should] | Wave 3, khi đã có Trạm hồi phục và HP chỉ huy dưới 50% | "Đứng cạnh Trạm hồi phục, đứng yên và giữ E để hồi máu" | Hồi được ít nhất 1 lần |
 
 | **ID** | **Luật** |
 | --- | --- |
 | TUT-08 | Nút **Bỏ qua** luôn có. Bỏ qua khi chưa xây xong hai trụ thì game tự xây ngay những trụ còn thiếu ở slot mặc định (như run sau), ghi tutorial_done = true |
-| TUT-09 | Gợi ý không chặn gameplay, trừ nút Bắt đầu wave chờ hai trụ (TUT-15). TUT-01 chờ tối đa 30 s rồi nhắc lại |
+| TUT-09 | Gợi ý không chặn gameplay, trừ đồng hồ mở đầu và nút wave kế tiếp chờ hai trụ (TUT-15). TUT-01 chờ tối đa 30 s rồi nhắc lại. Gợi ý viết dạng mục tiêu: tiêu đề in đậm, các bước bên dưới |
 | TUT-10 | Thoát giữa chừng trước khi xây xong hai trụ: tutorial_done vẫn false, run sau chạy lại tutorial. Sau khi đã xong: gợi ý còn lại không tự hiện ở run sau. Có "Xem lại hướng dẫn" ở Settings (tab Gameplay \[Should]), chỉ hiện lại gợi ý, không đặt lại tutorial_done |
-| TUT-11 | Tutorial không đổi kịch bản wave hay chỉ số. Hai trụ xây theo tutorial giống hệt trụ có sẵn: cấp 1, invested_gold = 0, khóa bán tới wave 3 (SELL-06) |
+| TUT-11 | Tutorial không đổi kịch bản wave hay chỉ số. Hai trụ xây theo tutorial giống hệt trụ có sẵn: cấp 1, invested_gold = 0, khóa bán tới wave 3 (SELL-10) |
 | TUT-12 \[Should] | Gợi ý Aura Tiền tuyến ở wave 3 ("Đứng gần tower khi đang chiến đấu để tăng sát thương cho chúng") |
 | TUT-17 | Tài khoản đã có tutorial_done = true đăng nhập trên máy mới: sau khi đồng bộ (ACCT-05), run kế tiếp có trụ có sẵn, không chạy tutorial. Run đang chơi lúc đăng nhập không đổi |
 
@@ -2210,7 +2296,7 @@ Từ v2.0 tutorial **chạy một lần theo tài khoản**: chạy ở run có 
 | ACP-03 | RunLoading dưới 5 s | SSD, lần đầu và lần sau |
 | ACP-04 | Bộ nhớ khoảng 1.5 GB cho toàn game | Sau 30 phút chơi liên tục |
 | ACP-05 | Không rò rỉ: sau 10 run liên tiếp, node và bộ nhớ không tăng quá 5% | Performance monitors |
-| ACP-06 | Ghi save dưới 50 ms | SAV-05 |
+| ACP-06 | Ghi save dưới 50 ms | SAV-03, SAV-20 |
 | ACP-07 | UI tối đa 10% thời gian frame | UI-06 |
 | ACP-08 | Đồng bộ cloud và tải bảng xếp hạng chạy bất đồng bộ, không làm percentile 1% FPS thấp hơn ACP-01, không chặn UI quá 100 ms; mất mạng không làm chậm RunEnd hay shop | Mạng chậm 1 s và mất mạng, ở MainMenu, RunEnd, MetaShop |
 
@@ -2226,7 +2312,7 @@ Từ v2.0 tutorial **chạy một lần theo tài khoản**: chạy ở run có 
 | ACC-04 | Tùy chọn giữ-hoặc-bật cho Shift và các phím giữ |
 | ACC-05 | Giảm rung màn hình: Bình thường, Giảm 50%, Tắt |
 | ACC-06 | Giảm nhấp nháy: tắt flash trắng, viền cảnh báo tĩnh, không nhấp nháy quá 3 lần/giây. Giới hạn 3 lần/giây áp dụng cho mọi hiệu ứng nhấp nháy ngay cả khi tùy chọn đang tắt |
-| ACC-07 | Đồng hồ và cooldown trên giao diện đang hiển thị luôn kèm số. Hồi chiêu chủ động nằm trên HUD, hồi chiêu vũ khí nằm trong bảng Chỉ huy. F1 ẩn toàn bộ HUD. |
+| ACC-07 | Đồng hồ và cooldown trên giao diện đang hiển thị luôn kèm số. Hồi chiêu chủ động nằm trên HUD, hồi chiêu đổi vũ khí và sửa Thành nằm trên HUD (HUD-29, HUD-26). F1 ẩn toàn bộ HUD. |
 | ACC-08 | Chơi được chỉ bằng chuột và phím bên trái bàn phím, không yêu cầu hai phím xa nhau cùng lúc |
 | ACC-09 | Không có thông tin quan trọng nào chỉ truyền bằng âm thanh. MVP: tiếng Stomp chuẩn bị nện đất có telegraph vòng đỏ kèm họa tiết và thanh đếm wind-up 1.0 s (UI-05); banner ở T-30 và T-0 kèm hiệu ứng cuồng nộ (ALR-03, ALR-04, ACC-07, ENR-05); còi T1 có chỉ báo thị giác tương ứng, gồm cảnh báo tại thanh HP cho ALR-01 và ALR-02. \[Should] Tùy chọn Settings "Chỉ báo thị giác thay âm thanh" thêm biểu tượng hướng và viền màn hình theo loại sự kiện |
 
@@ -2245,16 +2331,16 @@ Từ v2.0 tutorial **chạy một lần theo tài khoản**: chạy ở run có 
 
 - Ghi save atomic và có bản sao lưu (mục 3.12). Không có trạng thái mà cả ba tệp đều không đọc được (SAV-13).
 - Mất mạng, hết hạn phiên hay máy chủ lỗi không làm mất tiến trình cục bộ và không chặn lối chơi (ACCT-07, ACCT-12). Bản cục bộ luôn được ghi trước khi gửi lên cloud.
-- Mọi giao dịch (xây, nâng, bán, sửa bằng Mithril, đổi vũ khí, mua) nguyên tử (BLD-02, GLD-01, MTH-05, SHP-05).
+- Mọi giao dịch (xây, nâng, bán, thu hồi, sửa Fortress, sửa vũ khí, mua) nguyên tử (BLD-12, GLD-01, REP-10, SHP-05).
 - Sự kiện thua và thưởng xử lý đúng một lần (is_dead, boss_enraged, END-01).
 - Kết quả sinh wave xác định theo run_seed và wave_index.
 - Không có tình huống bế tắc: quân lẻ có FRENZY, boss luôn hạ được (kiếm gây ≥ 60%, ENR-06), kẹt có thang xử lý (không xóa quân ngay), giới hạn cứng 300 s. \[Should] Thêm watchdog cấp wave.
 
 ## 5.5 Khả năng bảo trì và kiểm thử
 
-- Toàn bộ chỉ số nằm trong Resource hoặc CSV (GameConfig, CharacterStats, TowerData, EnemyData, BossData, ScaleConfig, WaveTable, WaveScript, WaveRewardTable, WeaponData, WaveModifier, StartPack, ShopItem). Số liệu cân bằng sinh từ `balance/balance.xlsx` bằng một lệnh, có runner kiểm config (mục 6.10).
+- Toàn bộ chỉ số nằm trong Resource hoặc CSV (GameConfig, CharacterStats, TowerData, EnemyData, BossData, ScaleConfig, WaveTable, WaveScript, WaveRewardTable, WeaponData, CurseCardData, WeatherData, StartPack, ShopItem). Số liệu cân bằng sinh từ `balance/balance.xlsx` bằng một lệnh, có runner kiểm config (mục 6.10).
 - Autoload EventBus cho tín hiệu chung. Mỗi người sở hữu scene riêng.
-- Ghi log cho các sự kiện bất thường (kẹt, hủy quân, giá trị vô lý, quân sống sót qua PREP).
+- Ghi log cho các sự kiện bất thường (kẹt, hủy quân, giá trị vô lý, quân bị cull theo giới hạn cứng).
 - Seed cố định cho phép tái hiện lỗi wave.
 
 # 6. YÊU CẦU DỮ LIỆU
@@ -2265,7 +2351,7 @@ Từ v2.0 tutorial **chạy một lần theo tài khoản**: chạy ở run có 
 | --- | --- |
 | DAT-01 | Mỗi tham số có đúng một Resource sở hữu. Hệ thống khác đọc qua tham chiếu, không chép giá trị. Số liệu ghi ở nhiều mục của SRS (ví dụ 12 slot Fortress ở 3.6.1 và 3.7.4) thì mục thứ hai chỉ trỏ về tên biến |
 | DAT-02 | Quy tắc chọn chỗ: (1) mô tả một thực thể hoặc một loại thực thể thì thuộc Resource của thực thể đó. (2) Luật toàn cục dùng chung nhiều hệ thống, hoặc số chỉnh nhịp game thì thuộc GameConfig. (3) Bảng, công thức theo wave, mốc, cấp thì thuộc ScaleConfig, WaveTable, StartPack, ShopItem |
-| DAT-03 | Resource chỉ đọc khi chạy. Giá trị đã cộng meta (max HP Fortress, max HP chỉ huy, mức hồi Emergency repair, gold_pct_meta) được tính một lần ở RunLoading và lưu vào RunConfig, không ghi ngược vào Resource (APL-01, APL-02) |
+| DAT-03 | Resource chỉ đọc khi chạy. Giá trị đã cộng meta (max HP Fortress, max HP chỉ huy, mức hồi Sửa Fortress, gold_pct_meta, sell_refund_pct) được tính một lần ở RunLoading và lưu vào RunConfig, không ghi ngược vào Resource (APL-01, APL-02) |
 | DAT-04 | Tham số dạng tỷ lệ (*_pct, *_ratio) lưu trong khoảng 0.0 đến 1.0 (60% ghi 0.6). Mục tiêu đơn vị: mét, giây game time. Giá trị thời gian thực ghi rõ trong ghi chú |
 | DAT-05 | Cùng một khái niệm không được dùng một tên cho nhiều giá trị. Biến cấu hình (Resource) và biến trạng thái (RunState) phải khác tên |
 | DAT-06 | Nguồn chuẩn của giá trị: bảng ở các mục 3.5.1, 3.6.1, 3.6.2 (GridData), 3.6.3, 3.7.1, 3.7.5, 3.7.6, 3.8.2, 3.10.1, 3.11.1 cho Resource tương ứng, mục 6.3 cho GameConfig. Mục 6.4 đến 6.7 là bản tra cứu nơi lưu. Hai nơi lệch nhau thì sửa theo nguồn chuẩn và ghi vào Phụ lục D. **Từ v2.0, với số liệu cân bằng (mục 6.10) nguồn chuẩn là bảng cân bằng**; số trong SRS chỉ là khởi điểm |
@@ -2285,11 +2371,12 @@ Từ v2.0 tutorial **chạy một lần theo tài khoản**: chạy ở run có 
 | ScaleConfig | Công thức scale endless | 3.7.6, 6.6 | Enemy & Wave |
 | WaveTable | Trọng số và trần sinh quân (dùng từ wave 31) | 3.7.5, 6.6 | Enemy & Wave |
 | WaveScript \[MVP] | Kịch bản wave 1-30: loại quân, số lượng, hộ tống, spawn_duration, hp_mult, dmg_mult, speed_mult mỗi wave. Sinh từ bảng cân bằng | 3.7.5, 3.7.6, 6.10 | Enemy & Wave |
-| WaveRewardTable \[MVP] | Thưởng theo wave 1-30: gold_mult, xp_mult, mithril_reward. Sinh từ bảng cân bằng | 3.9, 6.10 | Tower & Build (kinh tế) |
-| WeaponData \[MVP] | Kiếm thường và 5 vũ khí: range_mult, model, VFX, hiệu ứng và tham số. Sinh từ bảng cân bằng | 3.5.13, 6.10 | Player & Combat |
-| WaveModifier \[Should] | Hệ số modifier wave | 3.7.5 | Enemy & Wave |
+| WaveRewardTable \[MVP] | Thưởng theo wave 1-30: gold_mult, xp_mult. Sinh từ bảng cân bằng | 3.9, 6.10 | Tower & Build (kinh tế) |
+| WeaponData \[MVP] | Kiếm thường và 5 vũ khí: range_mult, model, VFX, hiệu ứng, tham số và độ bền tối đa. Sinh từ bảng cân bằng | 3.5.13, 6.10 | Player & Combat |
+| CurseCardData \[MVP] | Thẻ nguyền rủa: id, khóa tên, icon, hệ số tốc độ, hệ số sát thương nhận (CUR-04), đặt trong data/waves | 3.17.1 | Enemy & Wave |
+| WeatherData \[MVP] | 4 kiểu thời tiết: hệ số gameplay, hình, âm | 3.16 | Enemy & Wave (luật), Art / Level / Audio (hình, âm) |
 | StartPack \[Should] | Gói xuất phát theo mốc | 3.11.1 | UI/UX & Meta |
-| ShopItem | Giá, số cấp, tác dụng mỗi cấp (5 mục MVP), một tệp mỗi mục trong data/config/meta_shop/. Sửa tay | 3.10.1, 6.6 | UI/UX & Meta |
+| ShopItem | Giá, số cấp, tác dụng mỗi cấp (6 mục MVP), một tệp mỗi mục trong data/config/meta_shop/. Sửa tay | 3.10.1, 6.6 | UI/UX & Meta |
 | SkillData \[MVP] | Skill và thẻ stat: id, loại ACTIVE / PASSIVE / STAT, max_level, bảng giá trị theo level, icon, damage_type, tag, trọng số. Bảng giá trị sinh từ bảng cân bằng | 3.5.12, 6.6 | Player & Combat (nội dung), Tower & Build (RewardOfferGenerator) |
 
 ## 6.3 GameConfig
@@ -2298,50 +2385,58 @@ Từ v2.0 tutorial **chạy một lần theo tài khoản**: chạy ở run có 
 
 | **Tham số** | **Giá trị** | **Ghi chú** |
 | --- | --- | --- |
-| starting_gold | 0 | GLD-06. MVP cố định (v2.0, trước là 150) |
-| victory_wave | 30 | END-07. Wave mốc thắng; công thức scale dùng từ victory_wave + 1 (SCL-06) |
+| starting_gold | 0 | GLD-06. MVP cố định |
+| victory_wave | 30 | END-11. Wave mốc thắng; công thức scale dùng từ victory_wave + 1 (SCL-06) |
 | starter_arrow_slot / starter_cannon_slot | Ô grid ở hàng giữa (hàng 4), cột hợp lệ gần Fortress nhất, ngoài vùng cấm quanh boss_melee_point (GRID-08) (cell_id khai trong GameConfig theo GridData của map) / W2 | mục 3.2.1, BLD-11. Vị trí mặc định của hai trụ có sẵn |
-| starter_sell_unlock_wave | 3 | SELL-06. Trụ có sẵn bán được từ PREP của wave này |
+| starter_sell_unlock_wave | 3 | SELL-10 |
 | max_alive | 70 | WAVE-01 |
 | wave_max_enemy_types | 5 | SPN-14. Đếm cả boss |
-| summary_auto_advance* | 10 s | Thời gian thực (3.3.4) |
+| opening_countdown | 30 s | WAVE-21. PREP mở đầu |
+| wave_clock_extra | 30 s | WAVE-16. Đồng hồ wave = spawn_duration + giá trị này |
+| next_wave_min_age | 30 s | WAVE-17. Wave phải chạy đủ lâu mới gọi được wave sau |
+| post_boss_prep | 30 s | WAVE-20 |
+| prep_tower_heal_pct | 0.35 | TWR-18. Tower hồi khi vào PREP giành được hoặc sau boss |
 | boss_wave_interval* | 5 | BOSS-22: wave boss khi w chia hết cho giá trị này |
-| weapon_drop_waves | 5, 10, 15, 20, 25 | WPN-11 |
+| weapon_drop_waves | 5, 10, 15, 20, 25 | WPN-13 |
+| curse_min_wave / curse_chance | 21 / 0.10 | CUR-01 |
 
 **Hazard Trial và Mithril (v2.0)**
 
 | **Tham số** | **Giá trị** | **Ghi chú** |
 | --- | --- | --- |
-| hazard_enemy_count | 5 | HZT-02 |
-| hazard_boss_escorts | 4 | HZT-02. Số quân đi cùng boss trong phòng |
-| hazard_damage_cap_pct | 0.10 | HZT-05 |
-| mithril_reward(w) | Bảng thưởng theo wave (khởi điểm 1) | MTH-02. Nằm trong WaveRewardTable, không phải GameConfig |
+| hazard_group_size | x2: 5, x3: 7, x4: 8, x5: 10 | HZT-19. Wave boss: tổng cả boss bằng cỡ nhóm |
+| hazard_hp_mult_step | 0.5 | HZT-20. Máu quái nhân 1 + 0.5 × (x − 1) |
+| hazard_damage_mult | Chưa chốt | HZT-20, Phụ lục C U1 |
+| hazard_hp_penalty_pct | 0.30 | HZT-21 |
+| siege_warning_cooldown | 10 s | HZT-24, ALR-25 |
+| boss_mithril_drop | 5 | MTH-08 |
+| mithril_drop_pct_basic / mithril_drop_pct_other | 0.01 / 0.02 | MTH-08. basic = Grunt, Archer |
+| repair_mithril_cost | 1 | REP-09 |
+| weapon_repair_per_mithril | 10 | WPN-17 |
+| weapon_swap_cooldown | 30 s | WPN-14, game time |
 
 **Kinh tế**
 
 | **Tham số** | **Giá trị** | **Ghi chú** |
 | --- | --- | --- |
-| clear_mult_fast* / clear_mult_normal* / clear_mult_slow* | 1.25 / 1.00 / 0.80 | clear_mult là kết quả chọn theo mốc |
-| clear_fast_threshold* / clear_slow_threshold* | 0.7 / 1.3 | Nhân với par_time |
-| par_time_offset* | 15 s | par_time = spawn_duration + offset |
-| par_time_boss_ratio* | 0.6 | par_time_boss = ratio × boss_timer |
-| gold_reward_growth_per_wave* | 0.04 | RWD-02, dùng cho cả boss_gold từ wave 31; wave 1-30 dùng gold_mult(w) của WaveRewardTable |
+| tower_last_hit_gold_pct | 0.35 | FRT-07, RWD-07. Khoảng cân bằng 0.30 đến 0.40 |
+| gold_reward_growth_per_wave* | 0.04 | RWD-07, dùng cho cả boss_gold từ wave 31; wave 1-30 dùng gold_mult(w) của WaveRewardTable |
 | boss_gold_base* | 100 |  |
 | boss_prestige | 15 |  |
-| wave_prestige_base* / wave_prestige_step* | 2 / 5 | wave_prestige(w) = base + floor(w / step) |
-| prestige_buffer_ratio* | 0.5 | Hệ số buffer uy tín wave dở (3.2.4) |
+| wave_prestige_base* / wave_prestige_step* | 2 / 5 | wave_prestige(w) = base + floor(w / step), cộng khi giành PREP |
 | conversion_rate | 0.30 |  |
-| sell_refund_pct | 0.60 |  |
+| sell_refund_pct / sell_refund_per_level | 0.90 / 0.01 | SELL-07. Mức gốc và cộng mỗi cấp meta SELL_REFUND, trần 0.95 |
+| recall_window | 30 s | SELL-11, game time |
 
-**Emergency repair**
+**Sửa Fortress**
 
 | **Tham số** | **Giá trị** | **Ghi chú** |
 | --- | --- | --- |
 | emg_repair_charges_max | 3 | Hằng số, meta và buff không đổi được (APL-04) |
 | emg_repair_charges_start* | 3 | Mọi mốc xuất phát |
 | emg_repair_base_heal_pct* | 0.20 | Mức hồi gốc. Bonus +0.03 mỗi cấp nằm ở ShopItem EMG_REPAIR |
-| emergency_repair_cooldown | 60 s | Hằng số, chạy xuyên wave |
-| emg_repair_boss_refund | 1 | BRW-07 |
+| emergency_repair_cooldown | 60 s | REP-10. Hằng số, chạy xuyên wave |
+| emg_repair_boss_refund | 1 | BRW-10 |
 
 **Trần giáp (APL-03)**
 
@@ -2357,10 +2452,10 @@ Từ v2.0 tutorial **chạy một lần theo tài khoản**: chạy ở run có 
 | max_projectiles | 200 | PRJ-04 |
 | scan_interval | 0.2 s |  |
 | retarget_delay | 0.3 s |  |
-| tower_full_heal_on_prep | true | TWR-01 |
+| build_enemy_clear_radius | 1.5 m | GRID-10 |
 | max_attackers_per_barricade | 5 | TWR-06 |
 | max_attackers_per_tower* | 3 | Tower trên ô grid không phải Barricade, gồm cả Trạm hồi phục (HLT-10). Giá trị khởi điểm, cần playtest |
-| sell_undo_window* | 3 s | \[Should] Thời gian thực, dừng khi Pause (PNL-10) |
+| sell_undo_window* | 3 s | \[Should] Thời gian thực, dừng khi Pause (PNL-17) |
 
 **Grid**
 
@@ -2419,7 +2514,7 @@ Từ v2.0 tutorial **chạy một lần theo tài khoản**: chạy ở run có 
 
 | **Tham số** | **Giá trị** | **Ghi chú** |
 | --- | --- | --- |
-| boss_intro_duration* / boss_intro_skip_delay* | 4 s / 1 s | BOSS-17, BOSS-18 |
+| boss_intro_duration | 2 s | BOSS-51. Thời gian thực có thể pause, không bỏ qua được |
 | boss_transition_time* | 2.5 s | Pha TRANSITION |
 | boss_timer_base* / _step* / _max* | 90 / 3 / 120 s | boss_timer(n) = min(max, base + step × (n−1)), n = w / 5 |
 | enrage_warn_time* | 30 s | BTM-04 |
@@ -2433,7 +2528,6 @@ Từ v2.0 tutorial **chạy một lần theo tài khoản**: chạy ở run có 
 | --- | --- | --- |
 | frontline_aura_radius* | 12 m | FRT-01 |
 | frontline_aura_dmg_bonus* | 0.20 | FRT-01 |
-| frontline_gold_mult* | 1.25 | FRT-02 |
 | xp_commander_pct* / xp_tower_only_pct* | 1.25 / 0.4 | XP-02. Chỉnh 24/11 theo bot (balance/BALANCE_LOG.md); nằm trong GameConfig, không sinh từ balance.xlsx |
 | xp_base* / xp_step* | 5 / 4 | XP-04 |
 | tower_max_level | 36 | UPG-03 |
@@ -2458,17 +2552,18 @@ Nút cân bằng ưu tiên khi chỉnh (không sửa code): tower_gate_tier2/tie
 
 | **Tham số** | **Giá trị** | **Ghi chú** |
 | --- | --- | --- |
-| heal_tower_cost / heal_tower_hp | 80 gold / 300 | HLT-01, HLT-08. Không có level |
+| heal_tower_cost / heal_tower_hp | 80 gold / 300 | HLT-01, HLT-21. Giá trị cấp 1 |
 | heal_range / heal_drain_rate / heal_rate_base | 3 m / 20 HP/s / 10 HP/s | HLT-06. heal_rate tăng 5 HP/s mỗi level SKL-26 |
 | heal_tower_max_count / heal_tower_limit_lv | 2 / 6 | HLT-02. heal_tower_limit_lv chỉ dùng khi làm HLT-12 \[Should] |
 | heal_tower_dmg_norm_exp | 0.5 | HLT-09 |
+| heal_store_low_pct | 0.20 | HLT-11 |
 | camera_size_frontline / camera_size_overview | theo CAM-01 (12-14 m mỗi bên) / chốt ở tuần 1 | CAM-01, CAM-02. Chỉnh bằng mắt trên map thật |
 | camera_follow_smooth / camera_pan_speed | 0.15 s / chốt ở tuần 1 | CAM-01, CAM-03. Thời gian thực |
 | camera_lookahead | 2 m | \[Should] CAM-06 |
 | online_enabled / backend_url | true / để trống trong repo | ACCT-12. Không đưa khóa riêng vào repo |
 | sync_timeout / lbd_top_n | 10 s / 50 | ACCT-07, LBD-08 |
 | hover_info_delay | 0.3 s (thời gian thực) | MSE-06 |
-| lbd_min_seconds_per_wave | 15 s | LBD-06. Phải ≤ spawn_duration nhỏ nhất của mọi wave (SPN-15, BAL-05) |
+| lbd_min_seconds_per_wave | 15 s | LBD-06. Phải ≤ spawn_duration nhỏ nhất của mọi wave (SPN-15, BAL-05); LBD-06 xem mục 3.14 |
 | lbd_elapsed_tolerance | 1 s | LBD-06. Sai số tổng do làm tròn frame |
 | display_name_min_len / display_name_max_len | 3 / 16 | LBD-09 |
 
@@ -2494,8 +2589,8 @@ Từ v2.0 CharacterStats sinh từ sheet character của bảng cân bằng (m�
 | --- | --- | --- |
 | commander_max_hp | 100 | HP gốc cấp 0. HP hiệu dụng gồm HP theo cấp, CMD_HP từ RunLoading và thẻ Thể lực |
 | armor_pct | 0.0 | 0 gốc. Nguồn cộng duy nhất ở MVP: passive Armored (SKL-14). Trần lấy từ commander_armor_cap (GameConfig) |
-| prep_heal_pct | 0.35 | Hạ từ 0.60 ở v1.9. Áp cho cả hai chế độ |
-| heal_hold_time* | 1.0 s | Game time. Thời gian giữ E để được phép hồi ở Trạm hồi phục (HLT-03). commander_regen_pct_per_sec đã xóa ở v1.9 |
+| prep_heal_pct | 0.10 | Hồi khi vào PREP giành được hoặc sau boss, cả hai chế độ (WAVE-18) |
+| heal_hold_time* | 1.0 s | Game time. Thời gian giữ E để được phép hồi ở Trạm hồi phục (HLT-20). commander_regen_pct_per_sec đã xóa ở v1.9 |
 | commander_low_hp_warning_pct* | 0.25 | ALR-02, DEAD-07 |
 | move_speed | 6 m/s |  |
 | dodge_distance / dodge_iframe / dodge_cooldown | 4 m / 0.3 s / 1.5 s |  |
@@ -2507,6 +2602,7 @@ Từ v2.0 CharacterStats sinh từ sheet character của bảng cân bằng (m�
 | attack_interval / combo_hit3_mult | 0.45 s / 1.5 |  |
 | skill_cooldown | 12 s | Battle Cry |
 | mode_switch_cooldown | 5 s | Cả hai chiều |
+| weapon_durability_max | 40 | WPN-15. Giá trị khởi điểm, có thể đặt riêng theo cây trong WeaponData |
 | Tham số kỹ thuật khác* | combo\_\*, input_buffer_time, skill_animation_time, battle_cry\_\*, recall_time\_\*, deploy\_* (gồm deploy_clear_radius, deploy_shockwave_*), fall_damage_pct | Cùng thuộc CharacterStats, giá trị ở bảng mục 3.5.1 |
 
 ## 6.5 FortressStats
@@ -2516,7 +2612,6 @@ Từ v2.0 CharacterStats sinh từ sheet character của bảng cân bằng (m�
 | fortress_max_hp | 1000 | Giá trị gốc. HP thực = 1000 × (1 + 0.05 × cấp FORT_HP), tính ở RunLoading |
 | fortress_armor_pct | 0.0 | Luôn 0 ở MVP. Trần lấy từ fortress_armor_cap (GameConfig) |
 | fortress_melee_slots | 12 | Nguồn duy nhất của số 12 (3.7.4 trỏ về đây) |
-| mithril_repair_pct | 0.20 | HP hồi mỗi viên Mithril, theo fortress_max_hp hiệu dụng (MTH-03). Thay repair_gold_per_pct của v1.9 |
 | low_hp_warning_pct | 0.30 | UI đọc từ đây (ALR-01, HUD-01) |
 
 ## 6.6 Các Resource còn lại
@@ -2533,16 +2628,16 @@ Bảng giá trị đầy đủ nằm ở mục đã trỏ. Bảng này chỉ ghi
 | ShopItem | 3.10.1 | Trường: id (trùng khóa trong meta.levels của save), name_key, effect_key, note_key (ghi chú giới hạn, có thể trống), costs (giá từng cấp, số phần tử là số cấp tối đa), effect_base (giá trị ở cấp 0), effect_step (cộng thêm mỗi cấp). Mục lặp dùng `repeatable`, `first_cost`, `cost_step` để tính giá và áp dụng `effect_base + rank × effect_step` cho mọi lượt mua. `effect_base` và `effect_step` tính theo đơn vị hiển thị: FORT_HP +5 (%), GOLD_PCT +4 (%), CMD_HP +10 (HP), EMG_REPAIR gốc 20 và +3 (điểm %), trong đó gốc 20 phải khớp emg_repair_base_heal_pct (0.20); hệ thống áp meta chia 100 cho các mục tính theo %. \[Should]: SLOT_ACTIVE, SLOT_PASSIVE, REROLL_PLUS, SKILL_UNLOCK_*, BUFF_CHARGE, UNLOCK_TRAP. STARTER_KIT và UNLOCK_WAND đã bỏ ở v2.0 |
 | WeaponData | 3.5.13 | frost_slow_pct* = 0.20, frost_duration* = 3 s; chain_damage_pct* = 0.20, chain_max_targets* = 3, chain_radius* = 2 m, chain_cooldown* = 5 s; burn_total_pct* = 0.50, burn_duration* = 5 s; rampage bậc (0.8, 0.5, 0.3) và bonus (0.10, 0.25, 0.50); swift_attack_speed_mult* = 1.5, swift_range_mult* = 0.7. Sinh từ sheet weapons (BAL) |
 | WaveScript | 3.7.5, SPN-13 | Mỗi wave 1-30: danh sách {enemy_type, count, is_escort}, spawn_duration, hp_mult, dmg_mult, speed_mult. Sinh từ sheet waves (BAL) |
-| WaveRewardTable | 3.9.1, MTH-02 | Mỗi wave 1-30: gold_mult, xp_mult, mithril_reward. Sinh từ sheet wave_rewards (BAL) |
+| WaveRewardTable | 3.9.1 | Mỗi wave 1-30: gold_mult, xp_mult. Sinh từ sheet wave_rewards (BAL) |
 | SkillData | 3.5.12 | Một Resource cho mỗi skill, bảng giá trị theo level tại 3.5.12.1 đến 3.5.12.3. Trọng số reward lấy từ GameConfig (reward_weight_*) SKL-26 (Trạm hồi phục): bảng heal_rate theo level 10, 15, 20, 25 HP/s (3.6.6). |
 
 ## 6.7 Dữ liệu chạy (không phải Resource)
 
 | **Đối tượng** | **Chứa** | **Ghi chú** |
 | --- | --- | --- |
-| RunConfig | start_wave, starting_gold, start_mult (MVP cố định, chỉ đổi khi có \[Should] chọn wave khởi đầu), run_seed và các giá trị gốc đã cộng meta: fortress_max_hp, commander_max_hp, commander_level_cap, emg_repair_heal_pct, gold_pct_meta | Tạo ở RunLoading, bất biến suốt run (APL-01). emg_repair_heal_pct = emg_repair_base_heal_pct + 0.03 × cấp EMG_REPAIR |
-| RunState | Theo bảng 3.2.2, gồm emg_repair_charges, emg_repair_cd, wave_index, gold, mithril, owned_weapons, equipped_weapon, chain_cd, hazard_used, hazard_session, victory_reached, is_starter theo slot, ruined_type và ruined_level theo slot (slot WALL và ô grid), xp, commander_level, pending_picks, active_slots, passive_slots, stat_stacks, rerolls_left, reward_rng, boss_enraged, thống kê run... | Không ghi xuống đĩa giữa run (RUN-01) Thêm heal_phase, heal_hold, heal_station_built (3.2.2) và HP kho của từng Trạm hồi phục theo slot. |
-| Dữ liệu trong scene (Marker3D, Area3D) | spawn_zone 12 m đầu hành lang, return_zone bán kính 5 m, 4 slot WALL, node GroundGrid (sinh ô grid từ GridData), command_post, deploy_point, boss_melee_point (BOSS-40), lane_curve (TWR-16), hazard_portal (Tháp Hazard Trial gần Fortress, HZT-01), hazard_room (khu vực phòng: điểm xuất hiện chỉ huy, các điểm sinh quái, thông số camera góc nhìn thứ ba và nền khối cầu, CAM-16, CAM-19) | Cố định theo level, người làm Level sở hữu |
+| RunConfig | start_wave, starting_gold, start_mult (MVP cố định, chỉ đổi khi có \[Should] chọn wave khởi đầu), run_seed và các giá trị gốc đã cộng meta: fortress_max_hp, commander_max_hp, commander_level_cap, emg_repair_heal_pct, gold_pct_meta, sell_refund_pct | Tạo ở RunLoading, bất biến suốt run (APL-01). emg_repair_heal_pct = emg_repair_base_heal_pct + 0.03 × cấp EMG_REPAIR |
+| RunState | Theo bảng 3.2.2, gồm emg_repair_charges, emg_repair_cd, wave_index, gold, mithril, owned_weapons, equipped_weapon, weapon_durability, weapon_swap_cd, chain_cd, wave_clock, waves_cleared, weather, hazard_multiplier, hazard_used, hazard_session, victory_reached, is_starter theo slot, ruined_type và ruined_level theo slot (slot WALL và ô grid), xp, commander_level, pending_picks, active_slots, passive_slots, stat_stacks, rerolls_left, reward_rng, boss_enraged, thống kê run... | Không ghi xuống đĩa giữa run (RUN-01) Thêm heal_phase, heal_hold, heal_station_built (3.2.2) và HP kho của từng Trạm hồi phục theo slot. |
+| Dữ liệu trong scene (Marker3D, Area3D) | ba vùng spawn_zone và boss_spawn_point trên map arena (mục 3.18), return_zone bán kính 5 m, 4 slot WALL, node GroundGrid (sinh ô grid từ GridData), command_post, deploy_point, boss_melee_point (BOSS-40), lane_curve (TWR-16), hazard_portal (cổng Hazard Trial gần Fortress, HZT-17), hazard_room (khu vực phòng: điểm xuất hiện chỉ huy, các điểm sinh quái, thông số camera góc nhìn thứ ba và nền khối cầu, CAM-16, CAM-19) | Cố định theo level, người làm Level sở hữu |
 
 ## 6.8 Cấu trúc save
 
@@ -2550,22 +2645,22 @@ Xem mục 3.12.1. settings.cfg là tệp riêng, cấu trúc ConfigFile của Go
 
 ## 6.9 Danh mục tín hiệu EventBus
 
-Danh mục này là nguồn chuẩn cho tên và payload tín hiệu của autoload EventBus (UI-04, mục 5.5). Quy ước: (1) tên snake_case, động từ ở thì quá khứ (gold_changed); (2) payload có kiểu tường minh, không truyền tham chiếu node, chỉ giá trị; (3) chỉ vai phát bởi mới được emit, vai khác chỉ lắng nghe; (4) thêm hoặc đổi tín hiệu phải sửa bảng này và ghi vào Phụ lục D trước khi merge; (5) giá trị StringName dùng đúng tên state và loại đã nêu trong SRS (PREP, HAZARD_TRIAL, COMBAT, BOSS_INTRO, BOSS_COMBAT, SUMMARY, REWARD_PICK, RUN_END; FRONTLINE, COMMANDER).
+Danh mục này là nguồn chuẩn cho tên và payload tín hiệu của autoload EventBus (UI-04, mục 5.5). Quy ước: (1) tên snake_case, động từ ở thì quá khứ (gold_changed); (2) payload có kiểu tường minh, không truyền tham chiếu node, chỉ giá trị; (3) chỉ vai phát bởi mới được emit, vai khác chỉ lắng nghe; (4) thêm hoặc đổi tín hiệu phải sửa bảng này và ghi vào Phụ lục D trước khi merge; (5) giá trị StringName dùng đúng tên state và loại đã nêu trong SRS (PREP, COMBAT, BOSS_INTRO, BOSS_COMBAT, RUN_END; FRONTLINE, COMMANDER).
 
 | **ID** | **Tín hiệu (payload)** | **Phát bởi, lắng nghe** |
 | --- | --- | --- |
 | EVB-01 | state_changed(new_state: StringName, old_state: StringName) | Enemy & Wave (wave FSM). Nghe: UI, Audio, thời gian |
 | EVB-02 | wave_started(wave_index: int, is_boss: bool) | Enemy & Wave. Nghe: UI, Audio |
-| EVB-03 | wave_cleared(wave_index: int, clear_time: float, summary_data: Dictionary) | Enemy & Wave. Nghe: UI (SummaryPanel), RunState. summary_data gồm kills_by_type, gold_base, gold_mult, gold_total, prestige_gain_wave, fortress_hp, ruined_towers (kèm giá xây lại), emg_repair_gained (mục 3.3.4), weapon_gained (WPN-11, rỗng nếu không có), xp_from_commander, xp_from_towers, commander_level, pending_picks |
+| EVB-53 | wave_cleared(wave_index: int) | Enemy & Wave. Phát khi map sạch, wave_index là waves_cleared mới (WAVE-15). Nghe: RunState, UI |
 | EVB-04 | enemy_count_changed(alive: int, queued: int, total: int) | Enemy & Wave. Nghe: UI |
-| EVB-05 | enemy_died(enemy_type: StringName, gold_reward: float, world_pos: Vector3, source: StringName, hit_by_commander: bool) | Enemy & Wave. gold_reward mang giá trị kill_gold (RWD-02, đã gồm hệ số chỉ huy), bên nghe không nhân thêm frontline_gold_mult. Nghe: UI (số nổi), RunState (kill, thống kê), XpTracker (XP-01..03) |
+| EVB-05 | enemy_died(enemy_type: StringName, gold_reward: float, world_pos: Vector3, source: StringName, hit_by_commander: bool) | Enemy & Wave. gold_reward mang giá trị kill_gold (RWD-07, đã tính theo đòn kết liễu), bên nghe không nhân thêm. Nghe: UI (số nổi), RunState (kill, thống kê), XpTracker (XP-01..03) |
 | EVB-06 | gold_changed(new_gold: int, delta: int) | RunState. Nghe: UI, panel Tower |
 | EVB-07 | fortress_hp_changed(new_hp: int, max_hp: int, delta: int) | Tower & Build (Fortress). Nghe: UI, cảnh báo ALR |
 | EVB-08 | commander_hp_changed(new_hp: int, max_hp: int, delta: int) | Player & Combat. Nghe: UI, cảnh báo ALR |
 | EVB-09 | commander_mode_changed(new_mode: StringName) | Player & Combat. Nghe: UI, camera, Audio |
 | EVB-10 | commander_died(cause: StringName) | Player & Combat. Phát đúng một lần (DEAD-10). cause MVP: `ENEMY_DAMAGE`. Nghe: RunState (END-01) |
 | EVB-11 | skill_cooldown_changed(skill_id: StringName, remaining: float, total: float) | Player & Combat. skill_id: battle_cry, dodge, mode_switch, emg_repair, skill_1, skill_2, skill_3, chain_lightning. Nghe: UI |
-| EVB-12 | emg_repair_changed(charges: int, cooldown_left: float) | Player & Combat. Nghe: UI (HUD-13) |
+| EVB-12 | emg_repair_changed(charges: int, cooldown_left: float) | Player & Combat. Nghe: UI (HUD-26) |
 | EVB-13 | slot_changed(slot_id: StringName, slot_state: StringName, tower_type: StringName, level: int) | Tower & Build. Nghe: UI, panel Tower, Art |
 | EVB-14 | target_priority_changed(slot_id: StringName, priority: StringName) | Tower & Build. Nghe: panel Tower |
 | EVB-15 | boss_timer_changed(seconds_left: float) | Enemy & Wave (boss). Nghe: UI, cảnh báo ALR, Audio |
@@ -2578,33 +2673,37 @@ Danh mục này là nguồn chuẩn cho tên và payload tín hiệu của autol
 | EVB-22 | meta_changed(item_id: StringName, new_level: int, prestige: int) | UI/UX & Meta (shop). Nghe: UI |
 | EVB-23 | settings_changed(section: StringName, key: StringName, value: Variant) | UI/UX & Meta (Settings). Nghe: Audio, camera, UI |
 | EVB-24 | \[ĐÃ XÓA v1.8] retreat_zone_changed | Retreat không còn. Không dùng lại số này |
-| EVB-26 | xp_changed(xp: float, level: int, to_next: float, pending_picks: int) | XpTracker. Nghe: RunState, UI (HUD-15). `to_next = 0` khi đạt trần. Phát trạng thái cấp mới trước mỗi `level_up`, sau đó phát XP dư của cấp hiện tại khi đã xử lý xong khoản XP. |
+| EVB-26 | xp_changed(xp: float, level: int, to_next: float, pending_picks: int) | XpTracker. Nghe: RunState, UI (HUD-31). `to_next = 0` khi đạt trần. Phát trạng thái cấp mới trước mỗi `level_up`, sau đó phát XP dư của cấp hiện tại khi đã xử lý xong khoản XP. |
 | EVB-27 | level_up(new_level: int, pending_picks: int) | RunState. Nghe: UI, Audio, panel Tower (UPG-06) |
 | EVB-28 | reward_offered(cards: Array, rerolls_left: int) | Tower & Build (RewardOfferGenerator). Nghe: UI (SCR-17) |
 | EVB-29 | reward_picked(card_id: StringName, slot_kind: StringName, new_level: int) | UI. Nghe: Player & Combat (StatBlock, SkillRunner), RunState |
 | EVB-30 | skill_slots_changed(active: Array, passive: Array, levels: Dictionary) | Player & Combat. levels là cấp của từng skill đang nằm trong ô (id -> cấp). Nghe: UI (HUD-16, ô skill ở SCR-17) |
 | EVB-31 | aura_changed(active: bool) | Player & Combat. Nghe: UI (HUD-17), Tower & Build |
 | EVB-32 | commander_low_hp_changed(is_low: bool) | Player & Combat. Phát khi HP chỉ huy xuống dưới commander_low_hp_warning_pct (is_low = true) hoặc lên lại (false), chỉ khi trạng thái đổi (DEAD-07). Nghe: UI (viền đỏ, nhịp tim), Audio (giảm nhạc nền) |
-| EVB-33 | heal_state_changed(state: StringName, source_slot: StringName, hold_progress: float) | Player & Combat. state thuộc IDLE, HOLD, HEALING, CANCELLED, DEPLETED. Phát khi đổi state, hold_progress cập nhật tối đa 10 lần/giây. Nghe: UI (HUD-18, HLT-11), Audio (AUD-07), hiệu ứng (FBK-12) |
-| EVB-34 | heal_tower_hp_changed(slot_id: StringName, new_hp: int, max_hp: int) | Tower & Build. Phát khi HP kho đổi, gộp tối đa 10 lần/giây. Nghe: UI (HLT-11, PNL-14), cảnh báo ALR-17, ALR-18 |
-| EVB-35 | camera_frame_changed(frame: StringName) | Art / Level / Audio (CameraRig). frame thuộc FRONTLINE, OVERVIEW, BOSS_INTRO, HAZARD_TRIAL. Phát khi bắt đầu chuyển khung (CAM-05). Nghe: UI (HUD-10, tooltip phím), Audio |
+| EVB-33 | heal_state_changed(state: StringName, source_slot: StringName, hold_progress: float) | Player & Combat. state thuộc IDLE, HOLD, HEALING, CANCELLED, DEPLETED. Phát khi đổi state, hold_progress cập nhật tối đa 10 lần/giây. Nghe: UI (HUD-30, HLT-11), Audio (AUD-07), hiệu ứng (FBK-12) |
+| EVB-34 | heal_tower_hp_changed(slot_id: StringName, new_hp: int, max_hp: int) | Tower & Build. Phát khi HP kho đổi, gộp tối đa 10 lần/giây. Nghe: UI (HLT-11, PNL-14, HUD-30) |
+| EVB-35 | camera_frame_changed(frame: StringName) | Art / Level / Audio (CameraRig). frame thuộc FRONTLINE, OVERVIEW, HAZARD_TRIAL. Phát khi bắt đầu chuyển khung (CAM-05). Nghe: UI (HUD-10, tooltip phím), Audio |
 | EVB-36 | sync_state_changed(state: StringName, detail: String) | UI/UX & Meta (SyncService). state thuộc GUEST, SYNCED, SYNCING, OFFLINE, ERROR (ACCT-07; CONFLICT là \[Should]). Nghe: UI (MainMenu, Settings) |
-| EVB-37 | summary_continue_requested() | UI/UX & Meta (SummaryPanel). Phát khi bấm Tiếp tục hoặc hết 10 s đếm ngược ở SUMMARY (thời gian thực, dừng khi Pause), tối đa một lần mỗi SUMMARY. Nghe: Enemy & Wave (rời SUMMARY theo WAVE-13: màn thắng SCR-20 nếu vừa thắng, rồi REWARD_PICK nếu pending_picks > 0, rồi PREP) |
-| EVB-38 | wave_start_requested() | UI/UX & Meta (nút Bắt đầu wave, HUD-19). Nghe: Enemy & Wave (kết thúc PREP, WAVE-11) |
-| EVB-39 | mithril_changed(new_mithril: int, delta: int) | RunState. Nghe: UI (HUD-20, PNL-04) |
+| EVB-38 | wave_start_requested() | UI/UX & Meta (nút wave kế tiếp, HUD-28). Nghe: Enemy & Wave (kiểm WAVE-17 rồi spawn wave sau) |
+| EVB-39 | mithril_changed(new_mithril: int, delta: int) | RunState. Nghe: UI (HUD, PNL-16, PNL-20) |
 | EVB-40 | hazard_trial_entered(wave_index: int, enemy_types: Array) | Enemy & Wave (HazardTrial). Nghe: UI (HUD-22), camera (CAM-16), Audio, Player & Combat (tạo bản sao chỉ số, HZT-06) |
-| EVB-41 | hazard_trial_exited(result: StringName, kills: int, gold: int, xp: float, mithril: int) | Enemy & Wave (HazardTrial). result thuộc WON, LEFT, DIED. Phát sau khi RunState đã cộng thưởng. Nghe: UI (toast ALR-20, HUD-23), camera, Audio |
-| EVB-42 | weapon_gained(weapon_id: StringName) | RunState. Nghe: UI (SummaryPanel, ALR-19, HUD-21) |
-| EVB-43 | weapon_equipped(weapon_id: StringName) | Player & Combat. Nghe: UI (HUD-21, PNL-15), Art (model, VFX) |
-| EVB-44 | run_victory(wave_index: int, stats: Dictionary) | WaveManager. Phát một lần khi mở SCR-20 sau SummaryPanel, kèm snapshot của RunState và danh sách vũ khí. Nghe: UI và Audio |
+| EVB-41 | hazard_trial_exited(reason: StringName, kills: int, gold: int, xp: float, mithril: int, hp_penalty: int) | Enemy & Wave (HazardTrial). reason thuộc CLEARED, LEFT, DIED (chỉ để hiển thị, không còn thắng thua). Thưởng đã cộng theo từng quái (HZT-22). Nghe: UI (toast ALR-23, billboard HUD-30), camera, Audio |
+| EVB-42 | weapon_gained(weapon_id: StringName) | RunState. Nghe: UI (thẻ vũ khí, ALR-22, HUD-29) |
+| EVB-43 | weapon_equipped(weapon_id: StringName) | Player & Combat. Nghe: UI (HUD-29, PNL-20), Art (model, VFX) |
+| EVB-44 | run_victory(wave_index: int, stats: Dictionary) | WaveManager. Phát một lần khi mở bảng thắng SCR-20 (END-11), kèm snapshot của RunState và danh sách vũ khí. Nghe: UI và Audio |
 | EVB-45 | tutorial_completed() | UI/UX & Meta (tutorial). Phát khi ghi tutorial_done = true (TUT-08, TUT-15). Nghe: Save, SyncService |
-| EVB-46 | victory_continue_requested() | UI/UX & Meta (màn thắng SCR-20). Phát khi bấm "Chơi tiếp", một lần. Nghe: Enemy & Wave (bỏ lý do Pause VICTORY, đi tiếp WAVE-13: REWARD_PICK nếu pending_picks > 0, ngược lại PREP của wave victory_wave + 1) |
-| EVB-47 | xp_gained(amount: float, from_commander: bool) | XpTracker. Phát lượng XP được nhận ngay trước xp_changed cuối của khoản XP. Quân trong wave xác định from_commander theo hit_by_commander (XP-01), XP phòng Hazard tính cho chỉ huy. Nghe: UI (HUD-15, tách phần XP từ chỉ huy và từ tower) |
-| EVB-48 | hazard_trial_offered(wave_index: int, enemy_types: Array, mithril: int) | Enemy & Wave (HazardTrial). Phát ở đầu PREP khi đã chốt nhóm quái (HZT-02), mithril là thưởng nếu thắng (MTH-02). Nghe: UI (HUD-23 tooltip, HUD-22) |
-| EVB-49 | hazard_trial_progress(remaining: int, total: int, gold: int, xp: float) | Enemy & Wave (HazardTrial). Phát mỗi khi một con trong nhóm xử lý xong (HZT-16) hoặc phần tạm tính đổi (HZT-08). Nghe: UI (HUD-22) |
-| EVB-50 | hazard_enter_requested() | UI/UX & Meta (phím E hoặc bấm Tháp, HUD-23). Nghe: Enemy & Wave (kiểm lại điều kiện HZT-01 rồi vào tháp) |
-| EVB-51 | hazard_leave_requested() | UI/UX & Meta (nút Rời tháp, HUD-22). Nghe: Enemy & Wave (kết quả LEFT theo HZT-07) |
-| EVB-52 | heal_status_updated(state: StringName, block_reason: StringName, hold_progress: float, hold_remaining: float, heal_rate: float, alive_stations: int, total_stations: int) | Player & Combat (HealStatusReporter), nghe: UI (HUD-18). Snapshot bổ sung cho heal_state_changed; giữ nguyên signal cũ cho VFX. state là phase IDLE/HOLD/HEALING; block_reason là lý do đầu tiên của HealChannel (rỗng khi sẵn sàng), DEAD khi chỉ huy chết, DEPLETED khi không còn trạm có kho thay cho NO_STATION_IN_RANGE. hold_progress thuộc 0..1; hold_remaining tính bằng giây game time (toàn bộ thời gian hold khi IDLE, phần còn lại khi HOLD, 0 khi HEALING); heal_rate là HP/giây game time qua StatBlock. alive_stations đếm trạm sống có kho dương; total_stations gồm trạm và đổ nát, không gồm slot đã bán/dọn. Phát heartbeat tối đa 10 lần/giây thực kể cả Pause để UI khởi tạo muộn vẫn nhận dữ liệu; khi reporter rời cây gửi thêm snapshot IDLE rỗng, số trạm 0/0 để xóa HUD cũ. |
+| EVB-47 | xp_gained(amount: float, from_commander: bool) | XpTracker. Phát lượng XP được nhận ngay trước xp_changed cuối của khoản XP. Quân trong wave xác định from_commander theo hit_by_commander (XP-01), XP phòng Hazard tính cho chỉ huy. Nghe: UI (HUD-31, tách phần XP từ chỉ huy và từ tower) |
+| EVB-54 | hazard_trial_offered(wave_index: int, enemy_types: Array, multiplier: int) | Enemy & Wave (HazardTrial). Phát khi một wave bắt đầu và đã chốt hệ số, nhóm quái (HZT-18, HZT-19). Nghe: UI (billboard HUD-30) |
+| EVB-55 | hazard_trial_progress(remaining: int, total: int) | Enemy & Wave (HazardTrial). Phát mỗi khi một con trong nhóm xử lý xong (HZT-25). Nghe: UI (HUD-22) |
+| EVB-50 | hazard_enter_requested() | UI/UX & Meta (phím E ở cổng, HUD-30). Nghe: Enemy & Wave (kiểm lại điều kiện HZT-17 rồi vào phòng) |
+| EVB-51 | hazard_leave_requested() | UI/UX & Meta (nút Rời tháp, HUD-22). Nghe: Enemy & Wave (rời phòng theo HZT-23) |
+| EVB-52 | heal_status_updated(state: StringName, block_reason: StringName, hold_progress: float, hold_remaining: float, heal_rate: float, alive_stations: int, total_stations: int) | Player & Combat (HealStatusReporter), nghe: UI (billboard HUD-30). Snapshot bổ sung cho heal_state_changed; giữ nguyên signal cũ cho VFX. state là phase IDLE/HOLD/HEALING; block_reason là lý do đầu tiên của HealChannel (rỗng khi sẵn sàng), DEAD khi chỉ huy chết, DEPLETED khi không còn trạm có kho thay cho NO_STATION_IN_RANGE. hold_progress thuộc 0..1; hold_remaining tính bằng giây game time (toàn bộ thời gian hold khi IDLE, phần còn lại khi HOLD, 0 khi HEALING); heal_rate là HP/giây game time qua StatBlock. alive_stations đếm trạm sống có kho dương; total_stations gồm trạm và đổ nát, không gồm slot đã bán/dọn. Phát heartbeat tối đa 10 lần/giây thực kể cả Pause để UI khởi tạo muộn vẫn nhận dữ liệu; khi reporter rời cây gửi thêm snapshot IDLE rỗng, số trạm 0/0 để xóa HUD cũ. |
+| EVB-56 | wave_clock_changed(seconds_left: float, can_call_next: bool) | Enemy & Wave. Phát tối đa 10 lần/giây. Nghe: UI (HUD-28) |
+| EVB-57 | wave_announced(wave_index: int, counts_by_type: Dictionary, curse_id: StringName, lane: StringName) | Enemy & Wave. Phát khi một wave bắt đầu và khi wave kế được chốt lối (SPN-16). Nghe: UI (DCK), Level (dấu hiệu lối, MAP-03) |
+| EVB-58 | enemy_types_remaining_changed(counts_by_type: Dictionary) | Enemy & Wave. Số còn lại theo loại, gồm cả hàng chờ (DCK-03). Nghe: UI |
+| EVB-59 | weather_changed(weather_id: StringName) | Enemy & Wave. Nghe: Art, Audio, UI, Tower & Build (hệ số tầm) |
+| EVB-60 | weapon_durability_changed(weapon_id: StringName, value: int, max_value: int) | Player & Combat. Nghe: UI (HUD-29, PNL-20) |
+| EVB-61 | commander_status_changed(status_id: StringName, remaining: float) | Player & Combat (STA-01). remaining = 0 khi hết. Nghe: UI, Art |
 
 ## 6.10 Bảng cân bằng Excel và công cụ dịch sang config \[MVP]
 
@@ -2615,10 +2714,10 @@ Từ v2.0 mọi số liệu cân bằng lấy từ một bảng Excel và đư�
 | character | Chỉ số nhân vật (CharacterStats, mục 3.5.1 và 6.4), gồm xp_base, xp_step | `data/config/commander_stats.tres` |
 | skills | Bảng giá trị theo level của skill chủ động, bị động và thẻ stat (mục 3.5.12) | `data/skills/*.tres` (SkillData) |
 | towers | Giá và chỉ số 36 cấp của Arrow, Cannon, Barricade, Trạm hồi phục (mục 3.6.3, 3.6.6), một dòng mỗi loại mỗi cấp | `data/towers/<loại>.tres` và `data/towers/<loại>_l<n>.tres` (TowerData và dữ liệu theo cấp) |
-| weapons | Kiếm thường và 5 vũ khí: range_mult, tham số hiệu ứng (mục 3.5.13) | `data/weapons/*.tres` (WeaponData) |
+| weapons | Kiếm thường và 5 vũ khí: range_mult, tham số hiệu ứng, độ bền tối đa (mục 3.5.13) | `data/weapons/*.tres` (WeaponData) |
 | enemies | Chỉ số gốc, trait, thưởng gốc, xp_value của mọi loại quân (mục 3.7.1, 3.7.8) | `data/enemies/*.tres` (EnemyData) |
 | waves | Kịch bản wave 1-30: mỗi wave một dòng mỗi loại quân (loại, số lượng, là hộ tống hay không), spawn_duration, hp_mult, dmg_mult, speed_mult (SPN-13, mục 3.7.6) | `data/waves/wave_script.tres` (WaveScript) |
-| wave_rewards | Thưởng theo wave 1-30: gold_mult, xp_mult, mithril_reward (RWD-02, XP-01, MTH-02) | `data/waves/wave_rewards.tres` (WaveRewardTable) |
+| wave_rewards | Thưởng theo wave 1-30: gold_mult, xp_mult (RWD-07, XP-01) | `data/waves/wave_rewards.tres` (WaveRewardTable) |
 
 | **ID** | **Đặc tả** |
 | --- | --- |
@@ -2634,21 +2733,21 @@ Từ v2.0 mọi số liệu cân bằng lấy từ một bảng Excel và đư�
 
 ## 7.1 Test case bắt buộc
 
-Từ v2.0 đã bỏ các test của gọi wave sớm, đếm ngược PREP, sửa Fortress bằng gold, 8 Barricade sát no_build_lane, di chuyển và hoán đổi tower (MOV) và STARTER_KIT; thêm các nhóm HZ, WP, NE, VC, TU, BL ở cuối mục.
+Từ v2.0 đã bỏ các test của gọi wave sớm, sửa Fortress bằng gold, 8 Barricade sát no_build_lane, di chuyển và hoán đổi tower (MOV) và STARTER_KIT; thêm các nhóm HZ, WP, NE, VC, TU, BL. Từ Update 1 các test về SUMMARY, REWARD_PICK, par_time và PREP cố định đã được viết lại, thêm nhóm U ở cuối mục.
 
 **Flow, wave, thời gian**
 
 1. Cùng run_seed và wave_index: danh sách quân và boss sinh ra giống hệt qua nhiều lần chạy. Wave 1-30 có đúng thành phần của WaveScript, không phụ thuộc run_seed (SPN-13).
 2. Bảng scale mục 3.7.6 và bảng boss mục 3.8.10 khớp công thức (hp_mult và dmg_mult chưa làm tròn, làm tròn gần nhất một lần) ở wave 31 trở lên; wave 1-30 đọc hệ số từ WaveScript (SCL-06). Từ wave 31 mỗi wave có tối đa 5 loại kể cả boss (SPN-14).
-3. Vượt max_alive: quân dư chờ trong queue, không bị hủy, wave vẫn kết thúc.
-4. FRENZY ở giây 240 và giới hạn cứng ở giây 300: quân cuối luôn chết hoặc bị cull, wave không treo (EN-02, NAV-13). Quân kẹt thật ở giây 250 bị recycle vẫn giữ FRENZY, đi thẳng Fortress với tốc độ x1.5; nếu không kịp thì bị cull ở giây 300 có log cờ frenzy (NAV-08).
-5. Tua x1/x2/x3 không làm sai clear time, cooldown, combo, đồng hồ boss, telegraph, projectile (TIME-04).
-6. Wave kết thúc cùng lúc Fortress sập: thua đè thắng, không cộng gold (WAVE-02, GLD-08).
+3. Vượt max_alive: quân dư chờ trong queue, không bị hủy; wave chưa tính là clear khi hàng chờ còn quân (WAVE-01, WAVE-15).
+4. FRENZY ở giây 240 và giới hạn cứng ở giây 300, tính riêng từng wave: quân lẻ luôn chết hoặc bị cull, map luôn sạch được (EN-02, NAV-13, WAVE-05). Quân kẹt thật ở giây 250 bị recycle vẫn giữ FRENZY, đi thẳng Fortress với tốc độ x1.5; nếu không kịp thì bị cull ở giây 300 có log cờ frenzy (NAV-08).
+5. Tua x1/x2/x3 không làm sai đồng hồ wave, cooldown, combo, đồng hồ boss, cửa sổ thu hồi, telegraph, projectile (TIME-04, TIME-07).
+6. Fortress sập đúng frame diệt quân cuối: thua đè thắng, không vào PREP, waves_cleared không tăng (WAVE-14).
 7. Nhấn Play ở MainMenu vào thẳng RunLoading, start_wave = 1, starting_gold = 0; tutorial_done = true thì có Arrow cấp 1 ở starter_arrow_slot và Cannon cấp 1 ở starter_cannon_slot (FLOW-06, mục 3.2.1).
-8. Pause ở BOSS_INTRO và SUMMARY: mở được Pause, đồng hồ BOSS_INTRO và bộ đếm 10 s của SUMMARY dừng, bỏ Pause thì chạy tiếp (TIME-02).
-9. PREP không tự kết thúc dù để yên 10 phút game time; chỉ bấm nút Bắt đầu wave mới sang COMBAT (hoặc BOSS_INTRO). Phím G không làm gì. Nút xám khi Pause và khi có hộp thoại giao dịch (WAVE-11, HUD-19).
+8. Pause ở mọi state và khi đang ở Hazard Trial: đồng hồ wave, đếm ngược PREP và đồng hồ boss dừng, bỏ Pause thì chạy tiếp (TIME-12). Trong 2 s giới thiệu boss mọi thứ đóng băng, kể cả phòng Hazard, không bỏ qua được; chọn x3 trước đó thì sau giới thiệu tự trở lại x3 (TIME-13, TIME-15).
+9. Mở run: PREP đếm ngược 30 s, hết giờ hoặc bấm nút hai kiếm thì wave 1 spawn, không có thưởng (WAVE-21). Wave thường: nút ẩn cho tới khi wave chạy 30 s; đồng hồ = spawn_duration + 30 s, về 0 thì wave sau spawn dù quân cũ còn (WAVE-16, WAVE-17). Phím G không làm gì.
 10. Vào Run: chỉ huy ở Frontline tại deploy_point, HP đầy (mục 3.2.1).
-11. Wave sinh 0 quân do bảng lỗi: ép tối thiểu 1 Grunt, ghi cảnh báo, wave vẫn chạy và kết thúc (WAVE-08).
+11. Wave sinh 0 quân do bảng lỗi: ép tối thiểu 1 Grunt, ghi cảnh báo, wave vẫn chạy và clear được (WAVE-08).
 
 **Chỉ huy**
 
@@ -2666,26 +2765,26 @@ Từ v2.0 đã bỏ các test của gọi wave sớm, đếm ngược PREP, sử
 
 **Fortress, tower**
 
-1. Xây, nâng, bán từng loại tower: tổng gold khớp TowerData sinh từ bảng cân bằng. Trụ có sẵn hoàn 0 + 60% phần gold nâng cấp (SELL-04, SELL-06). \[Should] Tower từ StartPack hoàn 0.
-2. Bán tower ở mọi cấp đều hiện hộp thoại xác nhận (SELL-02, PNL-10 chưa làm). Đang mở hộp thoại bán thì nút Bắt đầu wave và Tháp Hazard Trial xám; ép PREP kết thúc bằng công cụ debug: hộp thoại tự đóng, tower không bị bán, gold và slot giữ nguyên (SCR-14).
-3. Bấm Xây đúng frame PREP kết thúc: không mất gold, không có tower ma (BLD-02).
+1. Xây, nâng, bán từng loại tower: tổng gold khớp TowerData sinh từ bảng cân bằng. Bán hoàn 90% tổng đầu tư, mỗi cấp SELL_REFUND thêm 1%, tối đa 95%. Trụ có sẵn hoàn sell_refund_pct của phần gold nâng cấp (SELL-07, SELL-09). \[Should] Tower từ StartPack hoàn 0.
+2. Bán tower ở mọi cấp đều hiện hộp thoại xác nhận và **game không dừng** (SELL-08, PNL-17 chưa làm). Tower bị phá trong lúc hộp thoại mở: hộp thoại tự đóng, gold không đổi (BLD-12, BLD-14). Wave mới spawn không đóng hộp thoại.
+3. Bấm Xây đúng frame slot đổi trạng thái hoặc quân bước vào ô: giao dịch hoặc hoàn tất trọn vẹn hoặc bị từ chối, không mất gold, không có tower ma (BLD-12, GRID-10).
 4. Chặn kín đường: dựng bố cục thử trên GridData có một điểm hẹp, xây công trình thứ ba ở ô làm mất đường rộng 3.2 m thì bị từ chối với BLOCKS_PATH, gold không đổi; ô khác vẫn xây được. Đống đổ nát và Barricade tính là vật cản. Bố cục thử thứ hai: công trình thứ ba còn để đường rộng 3.2 m tới cổng nhưng làm mất đường tới boss_melee_point thì cũng bị từ chối với BLOCKS_PATH. Với 3 công trình ở mọi bố cục hợp lệ, quân tới được cổng và Bulwark tới được boss_melee_point (GRID-07, BLD-10, BOSS-03).
 5. Hai priority MVP (First, Nearest) chọn đúng mục tiêu trong kịch bản cố định 5 quân, kết quả xác định (TGT-01). \[Should] Thêm Highest HP, Lowest HP.
-6. Emergency repair và sửa bằng Mithril không cùng lúc làm HP vượt max (FORT-03, MTH-04).
+6. Hai nguồn gọi sửa (phím R và nút panel) đúng cùng frame: chỉ sửa một lần, HP không vượt max (REP-08, REP-10, FORT-03).
 7. Nổ Cannon không gây sát thương cho chỉ huy và tower (PRJ-03).
 8. Slot Fortress: 20 quân đến cùng lúc, đúng 12 đánh, 8 chờ, slot giải phóng khi quân chết (CRD-01 đến 04). Quân không va chạm nhau nhưng vẫn giữ đúng số slot (EN-16).
-9. Tower cấp 14 bị phá: slot RUINED nhớ loại và cấp. Ở PREP kế, "Xây lại" tạo đúng tower cấp 14 với giá là tổng cost cấp 1 đến 14 theo TowerData, không phụ thuộc gold đã đầu tư, model bậc 2. Hoàn bán tower xây lại là 60% số gold đã trả, priority về mặc định (SLOT-08, BLD-07, TWR-03, TWR-17, CMD-06).
-10. Slot RUINED không đủ gold: nút "Xây lại" xám kèm số thiếu, vẫn xây thường cấp 1 được. Xây thường hoặc xây loại khác thì slot quên cấp cũ. Bấm "Xây lại" đúng frame PREP kết thúc: không mất gold, không có tower ma (BLD-07, BLD-02).
-11. Trụ có sẵn bị phá ở wave 1 rồi xây lại: giữ cấp, trả giá thường, giá trị đầu tư bằng gold đã trả, is_starter = false nên bán được ngay ở wave 2, hoàn 60% (TWR-13, SELL-06).
+9. Tower cấp 14 bị phá: slot RUINED nhớ loại và cấp. "Xây lại" (làm được ngay trong combat) tạo đúng tower cấp 14 với giá là tổng cost cấp 1 đến 14 theo TowerData, model bậc 2. Bán tower xây lại hoàn sell_refund_pct số gold đã trả, priority về mặc định (SLOT-08, BLD-07, TWR-03, TWR-17, CMD-06).
+10. Slot RUINED không đủ gold: nút "Xây lại" xám kèm số thiếu, vẫn xây thường cấp 1 được. Xây thường hoặc xây loại khác thì slot quên cấp cũ (BLD-07).
+11. Trụ có sẵn bị phá ở wave 1 rồi xây lại: giữ cấp, trả giá thường, giá trị đầu tư bằng gold đã trả, is_starter = false nên bán được ngay ở wave 2 (TWR-13, SELL-10).
 12. Nổ Cannon trúng cụm 10 Grunt đang đánh Barricade: không quân nào vào STAGGER hay bị knockback, slot đánh giữ nguyên (PRJ-08, CRD-03).
 13. nav_progress thống nhất: quân đi bộ và quân bay cùng hình chiếu trên lane_curve có nav_progress bằng nhau (sai số dưới 0.01 m). Quân đi bộ vòng qua Barricade không làm thứ tự First đảo ngược so với quân bay. Quân bay vượt lên trước thì Arrow ở priority First chọn quân bay (TWR-16, cần Bat nên là \[Should]). \[Should] Hai lane khác độ dài: quân cùng nav_remaining có cùng nav_progress.
 14. Đủ 3 công trình trên grid (kể cả ô RUINED): mục xây trên ô EMPTY xám kèm lý do "Đã đủ 3 công trình trên mặt đất", không xây được công trình thứ 4; xây trên ô RUINED vẫn được. Bán một công trình thì xây thêm được một (GRID-04, BLD-08).
 15. Nạp level: có đúng 4 slot WALL W1-W4; số ô grid sinh ra đúng số ô khai báo trong GridData, mỗi cột 9 ô cách nhau 0.5 m (trừ ô bị bỏ theo GRID-03, GRID-08), không ô nào nằm trong spawn_zone, return_zone hay vùng cấm quanh boss_melee_point; slot_id không trùng; bấm vào mép giữa hai ô chỉ chọn một ô (GRID-02, GRID-03, GRID-05, GRID-08, SLOT-05).
 16. Sang run mới mọi ô grid về EMPTY, cell_id không đổi (SLOT-05). (Test Overload phá ô grid của v1.7 đã xóa cùng TWR-08.)
-17. \[MVP] Dọn đổ nát ở PREP: slot RUINED về EMPTY ngay, không có hộp thoại, gold không đổi, mất mục "Xây lại". Dọn đống đổ nát Barricade thì obstacle mất. Grid đang đủ 3 (có ô RUINED): dọn một ô thì ground_used còn 2 (trần vẫn 3) và xây được trên ô EMPTY khác. Ở COMBAT không có nút. Bấm đúng frame PREP kết thúc: hoặc dọn xong trước khi chuyển state hoặc bị từ chối (CLR-01 đến CLR-04, GRID-04).
+17. \[MVP] Dọn đổ nát giữa combat: slot RUINED về EMPTY ngay, không có hộp thoại, gold không đổi, mất mục "Xây lại". Dọn đống đổ nát Barricade thì obstacle mất. Grid đang đủ 3 (có ô RUINED): dọn một ô thì ground_used còn 2 và xây được trên ô EMPTY khác (CLR-02 đến CLR-05, GRID-04).
 18. Nâng cấp 36 cấp: Arrow cấp 12 nâng lên 13 khi commander_level = 3 bị chặn kèm "Yêu cầu chỉ huy: cấp 4"; ở cấp 4 thì nâng được và model đổi sang bậc 2; cấp 13 lên 24 không cần thêm điều kiện; lên 25 cần cấp 8; cấp 36 hiện "MAX" (FRT-03, UPG-01, UPG-03, UPG-06, TWR-17).
-19. Trụ có sẵn: ở PREP wave 1 và 2 nút Bán xám kèm "Bán được từ wave 3"; ở PREP wave 3 bán được. Arrow có sẵn nâng lên cấp 2 rồi bán: hoàn floor(0.6 × cost cấp 2) (SELL-06, SELL-04).
-20. Trạm hồi phục cấp 1 còn 120/300 kho, nâng lên cấp 2: kho tăng đúng phần max_hp tăng thêm, không hồi đầy. Bị phá ở cấp 2 rồi xây lại: giữ cấp 2, kho đầy theo cấp 2 (HLT-07, HLT-08, UPG-02).
+19. Trụ có sẵn: trước khi wave 3 bắt đầu nút Bán xám kèm "Bán được từ wave 3"; từ wave 3 bán được. Arrow có sẵn nâng lên cấp 2 rồi bán: hoàn floor(sell_refund_pct × cost cấp 2) (SELL-09, SELL-10).
+20. Trạm hồi phục cấp 1 còn 120/300 kho, nâng lên cấp 2: kho tăng đúng phần max_hp tăng thêm, không hồi đầy. Bị phá ở cấp 2 rồi xây lại: giữ cấp 2, kho đầy theo cấp 2 (HLT-07, HLT-21, UPG-02).
 21. \[MVP] Vùng cấm và điểm đứng của Bulwark, nghiệm thu trên map thật: (a) nạp level thì không có ô grid nào có điểm gần nhất cách boss_melee_point dưới boss_point_clear_radius (3.2 m), starter_arrow_slot nằm ngoài vùng đó; (b) bố cục xấu nhất: runner thử mọi tập 3 ô mà GRID-07 chấp nhận (xây lần lượt) trong các ô cách boss_melee_point không quá 10 m, chọn tập có khe hẹp nhất trên đường tới boss_melee_point theo hàm kiểm của GridData, đặt Barricade ở cả 3 ô, 4 slot WALL có tower; (c) sinh Bulwark wave 5 ở x1 và x3, không cho tower và chỉ huy gây sát thương: Bulwark dừng trong 0.3 m quanh boss_melee_point, không kích hoạt bậc 2 hay bậc 3 của BOSS-04, quay mặt về Fortress và Stomp đầu tiên làm fortress_hp giảm (GRID-07, GRID-08, BOSS-03, BOSS-32, BOSS-40).
 
 **Kẻ địch**
@@ -2694,12 +2793,12 @@ Từ v2.0 đã bỏ các test của gọi wave sớm, đếm ngược PREP, sử
 2. Archer ưu tiên tower rồi người chơi rồi Barricade, dừng đúng tầm 11 m.
 3. Quân melee không nhắm tower WALL.
 4. Quân trong spawn_zone không bị tower nhắm, chỉ huy không vào được (SPN-02, EN-04).
-5. Thưởng chỉ tính một lần khi hai sát thương chí mạng cùng frame (RWD-01).
+5. Thưởng chỉ tính một lần khi hai sát thương chí mạng cùng frame, tỷ lệ gold theo đúng một đòn kết liễu (FRT-07, RWD-07).
 6. Kẹt giả lập (khóa quân bằng vật cản): đi đúng bậc 1, rồi bậc 3 (recycle), rồi bậc 4 (cull); mỗi bậc chỉ kích hoạt khi bậc trước không gỡ được, bộ đếm reset sau 10 s tiến triển (NAV-06, NAV-08, NAV-09). \[Should] Có thêm bậc 2 hop (NAV-07).
 7. \[Should] Hop cục bộ không vượt qua Barricade, tower hoặc tường, không tiến quá 4 m về phía Fortress (NAV-07).
 8. Quân không va chạm nhau: 10 Grunt đi qua nhau không chen, không có ca kẹt do đồng đội; quân ở WAIT không bị tính kẹt (EN-16, NAV-02). \[Should] Quân ATTACK hụt 3 đòn liên tiếp chọn lại mục tiêu (NAV-10).
 9. Cull chỉ xảy ra sau khi recycle đủ 2 lần, không thưởng, không tính kill, có log (NAV-08, NAV-09, RWD-03).
-10. Sau 300 s kể từ lần spawn cuối, wave luôn kết thúc (NAV-13). \[Should] Watchdog: giữ 5 quân bất động ngoài tầm mọi tower, sau 45 s bị recycle (NAV-11).
+10. Sau 300 s kể từ lần spawn cuối của một wave, mọi quân còn lại của wave đó trừ boss bị cull (NAV-13, WAVE-05). \[Should] Watchdog: giữ 5 quân bất động ngoài tầm mọi tower, sau 45 s bị recycle (NAV-11).
 11. Kiểm tra kẹt MVP: chạy tay hoặc script ít nhất 20 wave ở x3 với seed khác nhau, mọi wave kết thúc, quân bị cull dưới 0.1% (NAV-14). \[Should] Soak test bằng bot 200 wave ở x3.
 12. \[Should] Spawn_queue rỗng, còn hai Healer là quân cuối: cả hai chuyển hành xử Archer và wave kết thúc. Còn một Healer cùng một Grunt thì chưa chuyển (EN-10).
 13. \[Should] Sát thương lên quân thường: BUFF_FURY cùng Armored, raw 20 gây đúng 20 (1.25 × 0.8, không phải 21 như khi cộng chung); raw 1 gây 1. Lên boss không có sàn 1 (DMG-06, DMG-04).
@@ -2711,9 +2810,9 @@ Từ v2.0 đã bỏ các test của gọi wave sớm, đếm ngược PREP, sử
 3. TRANSITION: boss không di chuyển, không tấn công, nhận x1.5, đồng hồ không dừng (BOSS-11).
 4. Bulwark bị Barricade chặn đường quá 5 s: đặt vật cản làm mục tiêu bắt buộc rồi phá đường. Boss không bao giờ bị recycle hay cull (BOSS-04, NAV-12).
 5. Bulwark tới Fortress dừng đúng boss_melee_point, Stomp chạm tường, không chiếm melee_slot. Thiếu marker thì dùng điểm dự phòng và ghi log (BOSS-32, BOSS-40).
-6. enemies_alive == 0 khi đồng hồ boss chưa về 0 (lỗi giả lập): coi như boss chết, wave kết thúc không Cuồng nộ, có log (BOSS-39, BOSS-21).
+6. enemies_alive của wave boss == 0 khi đồng hồ boss chưa về 0 mà boss chưa báo chết (lỗi giả lập): coi như boss chết, không Cuồng nộ, có log (BOSS-39, BOSS-21).
 7. \[Should] Barrage tiến vào 18 m của Arrow cấp 1 (tầm 14 m): vẫn bắn nhưng tiếp tục ADVANCE, dừng ở 13 m rồi bị Arrow bắn trả. Barrage không dừng và không bắn khi còn trong spawn_zone dù có tower trong 18 m; spawn_grace tự hết sau tối đa 10 s (BOSS-41, EN-04).
-8. Tua x2/x3 dùng được suốt BOSS_COMBAT, không có khóa theo đồng hồ boss (TIME-03).
+8. Tua x2/x3 dùng được suốt BOSS_COMBAT, không có khóa theo đồng hồ boss (TIME-13).
 9. Tâm Stomp nằm 1.25 chiều cao boss phía trước: chỉ huy đứng ngay sau lưng boss không trúng Stomp, đứng cách điểm chùy nện 2 m thì trúng. Xoay boss trong lúc wind-up không đổi chỗ trúng, telegraph vẽ đúng điểm đó (BOSS-45, FBK-06).
 10. Chọn hành động (BOSS-46): chỉ huy trước mặt trong tầm, boss đầy máu: luôn Đánh thường. Ở hông hoặc sau lưng: Stomp x3, rồi quay về phía chỉ huy trong 8 s cooldown, không vung vào khoảng trống. Boss dưới 50% máu, chỉ huy trước mặt, Combo đã mở: Combo chiếm khoảng 50% qua nhiều lần rút; cùng seed thì cùng dãy lựa chọn. Chỉ huy ở xa và chưa đánh boss: boss tiến lên, mục tiêu là Fortress thì luôn Stomp. Chỉ huy chạy vòng quanh boss hết tốc độ, dừng lại chém: boss bỏ chỉ huy đi phá công trình, và trong push_commit_time bị chém thêm cũng không quay lại. Trong Hazard Trial cùng tình huống đó: boss không bỏ chỉ huy, quay 180°/s và đánh trúng được. Tower hoặc Fortress lệch 90° so với hướng boss: boss quay tại chỗ rồi Stomp trúng, không rời boss_melee_point. Đuổi chỉ huy ra khỏi lane không tính là kẹt (BOSS-04).
 11. Mở khóa (BOSS-48): Bulwark ở wave 5 (lần 1) không có Stomp x3 và Combo (sau lưng thì Stomp); ở wave 15 (lần 2) có Stomp x3, chưa có Combo; ở wave 25 (lần 3) có cả hai. Boss trong Hazard Trial của wave 25 không có Combo. Skeletal Centipede ở wave 10 (lần 1) có Spit, chưa có Roll và Dash; ở wave 20 (lần 2) có Roll và Dash; ở wave 30 (lần 3) có thêm Charge Roll.
@@ -2724,17 +2823,17 @@ Các test Overload, Retreat, ép x1 ở T-20, cảnh báo y% và retarget sau Ov
 
 **Kinh tế, shop, save**
 
-1. Wave 1 mặc định: 0 gold và hai trụ có sẵn (tutorial_done = true) hoặc tutorial xây hai trụ (tutorial_done = false). Gold sau wave 1 khớp WaveRewardTable và số quân diệt (GLD-06, RWD-02).
-2. clear_mult không đổi khi tua tốc độ. gold_pct_total chỉ áp lên gold từ quân và boss.
-3. Thua giữa wave: gold không cộng, buffer uy tín tính 50%, waves_cleared không tăng.
+1. Wave 1 mặc định: 0 gold và hai trụ có sẵn (tutorial_done = true) hoặc tutorial xây hai trụ (tutorial_done = false). Gold cộng ngay lúc quân chết, khớp WaveRewardTable và tỷ lệ theo đòn kết liễu (GLD-06, GLD-11, RWD-07).
+2. Chỉ huy kết liễu nhận 100%, tower và Barricade kết liễu nhận 35%; Burn do chỉ huy gây rồi quân chết cháy tính là chỉ huy. Quân tự nổ không rơi gold. gold_pct_total chỉ áp lên gold từ quân và boss (FRT-07).
+3. Thua giữa wave: gold và uy tín từ quân đã nhận giữ nguyên trong run, không có uy tín hoàn thành của wave dở, waves_cleared không tăng (PRS-07).
 4. prestige_gain với start_mult 1.0 khớp công thức, làm tròn xuống một lần. \[Should] Với start_mult 0.6 cũng khớp.
-5. Shop MVP hiện 5 mục (FORT_HP, GOLD_PCT, CMD_HP, EMG_REPAIR, CMD_LEVEL_CAP). Bốn mục hữu hạn tốn tổng cộng 1 720 danh vọng. Nâng trần cấp mua lặp được, giá theo cấu hình (SHP-11, mục 3.10.1).
+5. Shop MVP hiện 6 mục (FORT_HP, GOLD_PCT, CMD_HP, EMG_REPAIR, CMD_LEVEL_CAP, SELL_REFUND). Nâng trần cấp mua lặp được, giá theo cấu hình (SHP-11, mục 3.10.1). SELL_REFUND tối đa 5 cấp.
 6. Mua từng cấp: không nhảy cấp, không mua khi thiếu tiền, bấm liên tục chỉ trừ một lần. Ghi save lỗi thì hoàn tác (SHP-05 đến 08).
-7. Gold Hazard Trial cộng khi rời phòng, không nhân clear_mult; gold quân trong wave thật vẫn cộng ở SUMMARY (GLD-02, GLD-10).
+7. Gold của quân trong Hazard Trial vào ví ngay từng con, rời phòng không mất phần đã nhận (HZT-22).
 8. \[Should] Nạp 2 buff, kích hoạt 1: kho trừ đúng 1, hết run hoàn lượt còn lại.
 9. \[Should] BUFF_WARD bật, ép fortress_armor_pct = 60% bằng công cụ debug: raw 100 gây ceil(100 × 0.4 × 0.75) = 30. TRUE (cú rơi khỏi map) không bị giảm (DMG-05, mục 3.6.1, APL-03).
 10. \[Should] Mở mốc 10 sau khi hoàn thành wave 10. Chơi từ mốc 10 lên wave 20 mở mốc 20 và ghi best_by_start\["10"] riêng.
-11. Mất điện giữa wave 7 (hoặc khi đang ở Hazard Trial của PREP wave 7): lần mở sau tự chốt run theo waves_cleared đã ghi ở SUMMARY wave 6, thông báo một lần.
+11. Mất điện giữa wave 7 (kể cả khi đang ở Hazard Trial): lần mở sau tự chốt run theo lần ghi save gần nhất (khi wave 7 bắt đầu spawn), thông báo một lần (SAV-20).
 12. Xóa endlesswar_save.json giữa lúc chơi: nạp từ endlesswar_save.bak. Hỏng cả hai: thông báo, giữ .corrupt.
 13. Sửa checksum: chuyển .bak. save_version lớn hơn: từ chối nạp, không ghi đè (SAV-09). \[Should] Migrate không mất dữ liệu (SAV-07, SAV-08).
 14. RunEnd: run_kills, run_gold_earned, bosses_defeated và loại tower gây nhiều sát thương nhất khớp số liệu chơi. run_kills và bosses_defeated cộng vào profile.stats, tăng profile.stats.total_runs thêm 1, đúng một lần, run_gold_earned và damage_by_tower_type không lưu (mục 3.2.4, BRW-06).
@@ -2744,9 +2843,9 @@ Các test Overload, Retreat, ép x1 ở T-20, cảnh báo y% và retarget sau Ov
 **UI, input, âm thanh, tiếp cận**
 
 1. Esc theo chuỗi: hộp thoại, panel, hủy chọn, Pause (INP-03).
-2. Space khi nút UI còn focus: là Dodge, không kích hoạt nút (INP-04). Tab trong Run đổi chế độ (trừ HAZARD_TRIAL). E ở PREP vào Hazard Trial, ở COMBAT là hold hồi máu (HZT-01, HLT-03).
+2. Space khi nút UI còn focus: là Dodge, không kích hoạt nút (INP-04). Tab trong Run đổi chế độ (trừ trong Hazard Trial). E cạnh trạm là hold hồi máu, E ở cổng là vào Hazard Trial (HLT-20, HZT-17).
 3. WASD theo vị trí phím vật lý (physical_keycode trong InputMap), đúng trên bố cục AZERTY. Esc và F1 không gán được. Tab Điều khiển hiển thị bảng phím chỉ đọc. \[Should] Rebind trùng phím hiện hộp thoại hoán đổi.
-4. Slot sau tường vẫn bấm được ở PREP, tường mờ khi chỉ huy đứng sau. Aim đúng ở địa hình cao.
+4. Slot sau tường vẫn bấm được ở Commander khi vòng slot đang hiện, tường mờ khi chỉ huy đứng sau. Aim đúng ở địa hình cao.
 5. Ở x3 cảnh báo T1 hiện đủ thời gian thực. Tối đa 1 banner và 3 toast, T1 chen T2 (ALR-13, ALR-15).
 6. Thanh máu quân không vượt 40 với 70 quân. Nhạc không đổi pitch ở x3, SFX lặp bị giới hạn.
 7. \[Should] Cảnh báo T1 vẫn nghe rõ khi nhạc đang phát (ducking, AUD-05). MVP: âm T1 to hơn nhạc nền.
@@ -2754,30 +2853,30 @@ Các test Overload, Retreat, ép x1 ở T-20, cảnh báo y% và retarget sau Ov
 9. Chữ tiếng Việt đúng dấu, không tràn khung ở 1280x720 đến 3840x2160 (LOC-02, LOC-03). \[Should] Đổi ngôn ngữ giữa Pause: chữ đổi ngay, không tràn khung.
 10. Telegraph vẫn nhận biết bằng họa tiết (UI-05, FBK-06). Giảm nhấp nháy bật: không flash trắng, viền cảnh báo tĩnh. Mọi hiệu ứng không nhấp nháy quá 3 lần/giây (ACC-06). \[Should] Ba preset mù màu (ACC-01).
 11. Chạy 30 phút liên tục: FPS và bộ nhớ trong ngưỡng ACP-01, ACP-04, ACP-05.
-12. \[Should] Bán tower cấp 1 rồi hoàn tác trong 3 s thời gian thực (kể cả ở x2, x3): gold, slot, loại, cấp và priority trở lại đúng (PNL-10).
-13. \[Should] Bán tower cấp 1 rồi bấm Pause: bộ đếm 3 s dừng, bỏ Pause thì chạy tiếp phần còn lại, hoàn tác vẫn bấm được trong phần đó (PNL-10).
+12. \[Should] Bán tower cấp 1 rồi hoàn tác trong 3 s thời gian thực (kể cả ở x2, x3): gold, slot, loại, cấp và priority trở lại đúng (PNL-17).
+13. \[Should] Bán tower cấp 1 rồi bấm Pause: bộ đếm 3 s dừng, bỏ Pause thì chạy tiếp phần còn lại, hoàn tác vẫn bấm được trong phần đó (PNL-17).
 14. Bấm nút tua ba lần từ x1: tốc độ lần lượt là x2, x3 rồi x1. Phím 1–3 dùng cho kỹ năng.
-15. Nút tua khóa ở BOSS_INTRO, SUMMARY, REWARD_PICK và khi Pause; khi mở lại phải hiển thị đúng tốc độ thực.
-16. Crossfade nhạc 1.5 s thời gian thực khi chuyển PREP sang COMBAT: không ngắt, không đổi pitch, chạy đúng khi Pause và ở x3 (AUD-06).
+15. Nút tua khóa khi Pause và khi giới thiệu boss; khi mở lại phải hiển thị đúng tốc độ thực.
+16. Crossfade nhạc 1.5 s thời gian thực khi chuyển PREP sang COMBAT, kể cả khi PREP chỉ 1 s: không ngắt, không đổi pitch, chạy đúng khi Pause và ở x3 (AUD-06).
 17. Tắt hết âm thanh vẫn nhận biết đủ: telegraph Stomp (vòng đỏ có họa tiết, thanh wind-up), hiệu ứng Cuồng nộ và banner ở T-30 và T-0 (ACC-09, ALR-03, ALR-04, ENR-05).
-18. Mọi tín hiệu ở mục 6.9 tồn tại trong EventBus đúng tên và kiểu payload. HUD vẫn chạy khi chỉ nhận tín hiệu, không đọc trực tiếp node gameplay (UI-04, EVB-01 đến EVB-46; EVB-24 đã xóa ở v1.8, EVB-25 đã bỏ ở v2.0).
+18. Mọi tín hiệu ở mục 6.9 tồn tại trong EventBus đúng tên và kiểu payload. HUD vẫn chạy khi chỉ nhận tín hiệu, không đọc trực tiếp node gameplay (UI-04, toàn bộ mã EVB còn hiệu lực ở mục 6.9).
 
-19. Ở PREP, bấm B hai lần để mở rồi đóng bảng xây. Bấm một ô khác đổi mục tiêu. Bấm lại đúng ô, trụ, trạm hoặc Thành để đóng bảng đang xem. Ở COMBAT, bấm V rồi Esc để xem và đóng bảng Chỉ huy, nhân vật vẫn điều khiển được trong lúc xem.
+19. Ở Commander, bấm B hai lần để mở rồi đóng bảng xây. Bấm một ô khác đổi mục tiêu. Bấm lại đúng ô, trụ, trạm hoặc Thành để đóng bảng đang xem. Ở Frontline click vào slot từ xa không làm gì; đứng cạnh slot giữ phím thì mở vòng chọn (BLD-15, BLD-16). Trong combat bấm V rồi Esc để xem và đóng bảng Chỉ huy, nhân vật vẫn điều khiển được trong lúc xem.
 20. Kiểm tra nút nâng cấp khi đủ vàng và thiếu vàng, nút bán khi được phép và khi bị khóa. Đọc được hành động, giá và lý do khóa ở 1280×720. Nâng cấp áp dụng ngay, bán yêu cầu xác nhận. Kiểm tra cùng trạng thái trên trạm hồi phục.
-21. Cho Chỉ huy và Thành cùng xuống ngưỡng nguy cấp rồi hồi máu riêng từng đối tượng. Mỗi thanh HP cập nhật cảnh báo độc lập. Phá nhiều trụ cùng lúc chỉ để lại đổ nát. Kiểm tra thông báo hút cạn kho trạm riêng theo ALR-17.
+21. Cho Chỉ huy và Thành cùng xuống ngưỡng nguy cấp rồi hồi máu riêng từng đối tượng. Mỗi thanh HP cập nhật cảnh báo độc lập. Phá nhiều trụ cùng lúc chỉ để lại đổ nát. Trạm bị hút cạn: billboard đổi trạng thái (HUD-30).
 
-**Emergency repair (giới hạn lượt)**
+**Sửa Fortress (giới hạn lượt)**
 
 1. Xuất phát ở wave 1: luôn 3/3 lượt, emg_repair_cd = 0. Run mới sau khi khôi phục run gián đoạn cũng 3/3 (STR-08, RUN-01). \[Should] Xuất phát ở mốc muộn cũng 3/3.
-2. Dùng lần 1: còn 2/3, cooldown 60 s. Bấm R trong 60 s: từ chối, không tốn lượt, HUD hiện "Đang hồi" (CMD-02, HUD-13).
-3. Cooldown chạy xuyên wave (dùng cuối COMBAT, sang PREP wave sau vẫn còn) và không đổi khi tua x1/x2/x3 (theo game time).
-4. Dùng hết 3 lượt: 0/3, R xám kèm "Hết lượt" dù cooldown đã về 0 (CMD-02, CMD-09).
-5. Fortress đầy HP: R bị từ chối, không tốn lượt lẫn cooldown (CMD-07). Fortress thiếu ít hơn lượng hồi: tốn 1 lượt, HP kẹp ở max (CMD-08, FORT-03).
-6. Từ 0/3 diệt boss bằng bất kỳ cách nào: thành 1/3. Wave boss mà boss bị Cuồng nộ rồi mới chết vẫn +1. Boss không bị diệt thì không cộng. Wave thường: không đổi (BRW-07).
-7. Đang 3/3 diệt boss: vẫn 3/3, không bảo lưu. Đang 2/3 qua boss: 3/3. Lượt thưởng không reset emg_repair_cd (BRW-07, BRW-08).
-8. Thua đúng frame wave boss kết thúc: không cộng lượt (GLD-08). \[Should] Xuất phát ở mốc muộn: không tính bù các boss đã bỏ qua (STR-08).
+2. Đủ điều kiện, dùng lần 1: còn 2/3, trừ 1 Mithril, cooldown 60 s. Bấm R trong 60 s: từ chối, không tốn gì, HUD báo thiếu lượt (REP-09, HUD-26).
+3. Cooldown chạy xuyên wave và PREP, không đổi theo tua x1/x2/x3 (theo game time).
+4. Dùng hết 3 lượt: 0/3, nút mờ dù cooldown đã về 0 và còn Mithril (REP-09).
+5. Fortress đầy HP: bị từ chối, không tốn lượt, Mithril hay cooldown (CMD-07). Fortress thiếu ít hơn lượng hồi: tốn đủ 1 lượt và 1 Mithril, HP kẹp ở max (CMD-08, FORT-03).
+6. Từ 0/3 diệt boss bằng bất kỳ cách nào: thành 1/3 ngay khi boss chết, kể cả sau Cuồng nộ. Boss không bị diệt thì không cộng. Wave thường: không đổi (BRW-10).
+7. Đang 3/3 diệt boss: vẫn 3/3, không bảo lưu. Đang 2/3 diệt boss: 3/3. Lượt thưởng không reset emg_repair_cd (BRW-08, BRW-10).
+8. Thua đúng frame boss chết: không cộng lượt, không rơi Mithril hay vũ khí (BRW-10). \[Should] Xuất phát ở mốc muộn: không tính bù các boss đã bỏ qua (STR-08).
 9. Meta EMG_REPAIR cấp 0/1/2/3 hồi 20/23/26/29%. Không đổi được số lượt hay cooldown, không thể mua cấp vượt 3 (SHP-13, APL-04).
-10. Dùng R khi đang Pause hoặc ở Frontline: bị từ chối, không tốn lượt (CMD-09, TIME-08).
+10. Bấm sửa khi Pause, hết Mithril, ở Hazard Trial, hoặc đang Frontline ngoài return_zone: bị từ chối, không tốn gì, HUD nêu đủ mọi điều kiện thiếu. Frontline trong return_zone và Commander ở bất kỳ đâu: sửa được, cả trong combat (REP-09).
 
 **Frontline, XP, Skill, Cuồng nộ \[MVP]** (nhóm test mới của v1.8)
 
@@ -2787,60 +2886,60 @@ Các test Overload, Retreat, ép x1 ở T-20, cảnh báo y% và retarget sau Ov
 | F2 | Battle Cry và shockwave Deploy không bật cờ hit_by_commander. Tick vùng cháy Firebomb bật cờ ở tick đầu | XP-03, CMB-10 |
 | F3 | Đường cong XP: xp_to_level(1..4) = 5, 9, 13, 17, cộng dồn ra tích lũy 5, 14, 27, 44, khớp xp_to_level (XP dư chuyển cấp, một wave lên nhiều cấp thì nhiều lượt chờ) | XP-04 |
 | F4 | Aura: chỉ huy Frontline ở 11 m một Arrow, Arrow nhận sát thương nhân 1.2 (dealt_mult 1.2). Ở 13 m: không. Vào Commander: tắt trong ≤ 1 scan_interval. Stunned, Recalling, Deploying: tắt | FRT-01, FRT-04 |
-| F5 | Gold chỉ huy: Grunt wave 1 có cờ cho wave_gold_base 4 × 1.25 = 5 (chưa làm tròn); không cờ 4. boss_gold không nhân | FRT-02 |
+| F5 | Gold theo đòn kết liễu: cùng một Grunt, chỉ huy kết liễu nhận kill_gold đầy đủ, tower kết liễu nhận 35% dù chỉ huy đã đánh trước đó. boss_gold luôn đủ | FRT-07, RWD-07 |
 | F6 | Nâng tower theo bậc: Cấp Chỉ huy 3 thì Arrow cấp 12 không nâng lên cấp 13 được (nút xám "Yêu cầu chỉ huy: cấp 4"), nhưng cấp 1 lên 12 không bị chặn. Cấp 4: nâng được tới cấp 24, cấp 25 xám tới cấp 8. Chỉ huy cấp 8, tower cấp 25 bị phá: xây lại RUINED cấp 25 được (BLD-07 không kiểm gating). Xây tạm cấp 1 rồi nâng lại cũng được vì cấp Chỉ huy không giảm | FRT-03, UPG-06, BLD-07 |
-| F7 | REWARD_PICK: RNG theo run_seed cho cùng 3 thẻ; không có hai thẻ trùng; skill đã max không xuất hiện; pool rỗng bỏ qua state; \[Should] Reroll không tốn lượt; Skip hỏi xác nhận và mất lượt | RWP-01..07 |
+| F7 | Thẻ thưởng: RNG theo run_seed cho cùng 3 thẻ; không có hai thẻ trùng; skill đã max không xuất hiện; pool rỗng thì không hiện lá bài; game không dừng khi lá bài hiện; phím 1-3 chỉ dùng skill, không chọn thẻ; Pause thì không chọn được. \[Should] Reroll không tốn lượt | RWP-02, RWP-05, RWP-06, RWP-10, RWP-11 |
 | F8 | Skill: phím 1-3 chỉ chạy ở Frontline; ở Commander không làm gì; cooldown đúng ở x1/x2/x3; Whirlwind 30 SLASH bán kính 3 m, Sword Wave 35, Firebomb (12/s BLAST) đúng bảng level; skill hủy recovery đòn kiếm | SKL-05, SKL-06, SKL-10..12 |
 | F9 | StatBlock: Sharpness L3 +24% sát thương, Armored L3 armor 22% (trần 75% giữ), Lifesteal L3 hồi 3.5% commander_max_hp mỗi kill, \[Should] Focus L3 −18% cooldown skill chủ động | SKL-13..15 |
 | F10 | Bulwark pha 1: Firebomb (BLAST) gây 100%, kiếm và Whirlwind 60%, Arrow không bắn (IMMUNE), Cannon 100% | DMG-01, DMG-02 |
-| F11 | Cuồng nộ: boss_timer về 0 thì boss_enraged = true một lần, tốc độ × 1.3, nhịp × 1.3, sát thương × 1.5; không có sát thương TRUE, không tower nào thành RUINED, chỉ huy Commander HP không đổi. Diệt sau Cuồng nộ: boss_gold và boss_prestige × 0.5, +1 lượt Emergency repair | ENR-01..06, BRW-02, BRW-07 |
+| F11 | Cuồng nộ: boss_timer về 0 thì boss_enraged = true một lần, tốc độ × 1.3, nhịp × 1.3, sát thương × 1.5; không có sát thương TRUE, không tower nào thành RUINED, chỉ huy Commander HP không đổi. Diệt sau Cuồng nộ: boss_gold và boss_prestige × 0.5, +1 lượt sửa Fortress | ENR-01..06, BRW-02, BRW-10 |
 | F12 | Boss chết đúng frame T=0: không Cuồng nộ. Fortress sập cùng frame: FORTRESS_DESTROYED | ENR-04, BOSS-27, BOSS-28 |
-| F13 | Chiến lược AFK (bot đứng Commander, nâng tower tối đa có thể): đến wave 12 không vượt quá cấp tower cho phép bởi FRT-03, và Cấp Chỉ huy ≤ 0.65 × Cấp của bot Frontline cùng seed; tỷ lệ sống sót đến wave 15 thấp hơn bot Frontline ít nhất 20 điểm phần trăm (mục tiêu cân bằng, chỉnh qua tham số) | FRT-01..03, XP-02 |
+| F13 | Chiến lược AFK (bot đứng Commander, nâng tower tối đa có thể): đến wave 12 không vượt quá cấp tower cho phép bởi FRT-03, và Cấp Chỉ huy ≤ 0.65 × Cấp của bot Frontline cùng seed; tỷ lệ sống sót đến wave 15 thấp hơn bot Frontline ít nhất 20 điểm phần trăm (mục tiêu cân bằng, chỉnh qua tham số) | FRT-01, FRT-03, FRT-07, XP-02 |
 | F14 | Đường thắng: tắt mọi tower, chỉ huy Frontline vẫn hạ được Bulwark wave 5 trong 2 × boss_timer (sau Cuồng nộ có thể thua, ghi lại tỉ lệ) | mục 2.8 |
 | F15 | Làm tròn máu và DoT: Lifesteal cấp 1 với commander_max_hp 100 hồi cộng dồn 1.5 mỗi kill: HP hiển thị +1 sau kill đầu, +3 sau kill thứ hai. Firebomb cấp 1 ở level chỉ huy 0 với Tinh thông +12% gây tổng 53 sau 4 tick (13.44 mỗi tick, không phải 52). \[Should] Thẻ Bền thành tăng fortress_max_hp và hồi đúng lượng tăng | DMG-06, SKL-15, mục 1.4 |
 
-Pause, sửa bằng Mithril, trần armor, tải quét (v1.3, cập nhật v2.0), hoàn tác bán \[Should]
+**Pause, sửa, trần armor, tải quét, hoàn tác bán \[Should]**
 
-1. Pause trong COMBAT ở Commander mode: mở panel Tower, nút đổi priority xám kèm tooltip, bấm không có tác dụng. Bỏ Pause rồi đổi: áp dụng sau retarget_delay 0.3 s (TIME-08, CMD-04, PNL-12).
-2. Pause ở PREP: mở panel, xây, nâng, bán, sửa vẫn hoạt động bình thường (PNL-12).
-3. Frontline trong COMBAT, không Pause: panel Tower không có nút đổi priority (PNL-07).
-4. Sửa bằng Mithril: Fortress 1000 HP còn 700, 2 Mithril: bấm một lần còn 1 Mithril, HP 900; bấm lần nữa HP 1000 (kẹp, tooltip "Hồi thừa"), còn 0 Mithril, nút xám. Fortress 1050 HP: một viên hồi floor(0.2 × 1050) = 210. Đầy máu: từ chối, không trừ Mithril. Ở COMBAT không có nút (MTH-03 đến MTH-05).
+1. Pause trong combat ở Commander mode: mở panel Tower, mọi nút xám kèm tooltip, bấm không có tác dụng. Bỏ Pause rồi đổi priority: áp dụng sau retarget_delay 0.3 s (TIME-14, CMD-04, PNL-19).
+2. Pause ở PREP: panel cũng chỉ đọc. Panel vũ khí là ngoại lệ duy nhất cho chọn vũ khí (TIME-14, PNL-20).
+3. Frontline: không mở được panel Tower bằng click, nên không đổi được priority (BLD-15, CMD-01).
+4. Sửa giữa combat: Fortress 1000 HP còn 700, 2 Mithril, meta EMG_REPAIR 0: một lần sửa còn 1 Mithril, HP 900. Chờ hết cooldown sửa lần nữa: HP 1000 (kẹp), 0 Mithril. Fortress 1050 HP: một lần hồi floor(0.2 × 1050) = 210 (REP-10).
 5. Trần armor: ở MVP chỉ có bị động Armored cộng armor chỉ huy (tối đa 22%), armor Fortress luôn 0%. Ép giá trị 90% bằng công cụ debug: kẹp về 75% cho chỉ huy và 60% cho Fortress (APL-03).
 6. Tải quét: 6 tower và 70 quân ở x1, chi phí quét mục tiêu dưới 1 ms/frame, tower không gọi tính đường. Quân đổi nav_progress thì priority First đổi theo trong một chu kỳ quét (TWR-15, ACP-01).
-7. \[Should] Bán tower cấp 1 rồi bấm Bắt đầu wave, sau đó bấm hoàn tác khi COMBAT đã bắt đầu: bị từ chối, toast đã biến mất, gold và slot giữ nguyên trạng thái sau bán (PNL-10, ALR-12, BLD-02).
-8. \[Should] Bán tower rồi xây, nâng hoặc sửa trong 3 s: hoàn tác bị hủy ngay. Bán rồi bấm Bắt đầu wave, vào Hazard Trial hoặc Abandon: cũng bị hủy (PNL-10).
-9. \[Should] Hoàn tác bán khôi phục đúng loại, cấp, target_priority, invested_gold, HP đầy. Bán tower StartPack rồi hoàn tác: tower trở lại, gold không đổi (PNL-10, SELL-04).
+7. \[Should] Bán tower cấp 1, chờ quá 3 s thời gian thực rồi bấm hoàn tác: toast đã biến mất, gold và slot giữ nguyên (PNL-17, ALR-12).
+8. \[Should] Bán tower rồi có giao dịch khác ở slot đó, vào Hazard Trial hoặc Abandon: hoàn tác bị hủy ngay (PNL-17).
+9. \[Should] Hoàn tác bán khôi phục đúng loại, cấp, target_priority, invested_gold và HP lúc bán (PNL-17, SELL-09).
 
 **Camera (v1.9)**
 
 | # | Test | Liên quan |
 | --- | --- | --- |
 | CM1 | Frontline: chỉ huy đứng giữa khung, thấy 12 đến 14 m mỗi bên theo chiều hành lang. Chỉ huy chạy hết hành lang: camera bám có smoothing và không vượt camera_bounds | CAM-01, CAM-04 |
-| CM2 | PREP: WASD dịch camera, nhân vật không nhúc nhích. Dịch về hai đầu hành lang: thấy được Fortress và điểm spawn, giữ phím tiếp cũng không đi quá camera_bounds | CAM-02, CAM-03, CAM-04 |
-| CM3 | Dịch camera ở PREP rồi vào COMBAT, sau đó Tab sang Commander: camera ở focus mặc định, không giữ vị trí dịch cũ. C đưa focus về mặc định trong 0.3 s | CAM-07, CAM-08 |
-| CM4 | Giữ W lúc Tab: sau khi đổi ngữ cảnh không có nhân vật trôi hay camera trôi cho đến khi nhấn lại. Ở REWARD_PICK và hộp thoại, WASD không làm gì | CAM-10, INP-07 |
+| CM2 | Commander mode: WASD dịch camera, nhân vật không nhúc nhích. Dịch về hai đầu map: thấy được Fortress và cả ba lối spawn, giữ phím tiếp cũng không đi quá camera_bounds. Vào PREP giành được không đổi khung camera | CAM-02, CAM-03, CAM-04 |
+| CM3 | Dịch camera ở Commander, Tab về Frontline rồi Tab lại: camera ở focus mặc định, không giữ vị trí dịch cũ. C đưa focus về mặc định trong 0.3 s | CAM-07, CAM-08 |
+| CM4 | Giữ W lúc Tab: sau khi đổi ngữ cảnh không có nhân vật trôi hay camera trôi cho đến khi nhấn lại. Khi giới thiệu boss và khi mở hộp thoại, WASD không làm gì | CAM-10, INP-07 |
 | CM5 | Chuyển khung mất 0.5 s thời gian thực ở x1, x2, x3 và không đổi khi Pause. Dịch camera vẫn hoạt động khi Pause | CAM-03, CAM-05, TIME-10 |
 | CM6 | Sau khi dịch camera, bấm slot và aim bằng chuột vẫn trúng đúng vị trí dưới con trỏ | CAM-12, MSE-01, MSE-02 |
-| CM7 | BOSS_INTRO: camera lia tới boss trong 4 s game time, WASD không dịch được, xong về đúng khung của COMBAT | CAM-11, BOSS-17 |
+| CM7 | Giới thiệu boss: camera không lia, game đóng băng đúng 2 s, dải tên boss hiện rồi tắt | BOSS-51 đến BOSS-54 |
 | CM8 | Frontline ở Fortress bị đánh: HUD-10 hiện mũi tên mép khung chỉ về Fortress. Boss chưa vào khung: mũi tên boss | HUD-10 |
 
 **Trạm hồi phục (v1.9)**
 
 | # | Test | Liên quan |
 | --- | --- | --- |
-| HT1 | Hold: giữ E 1.0 s game time cạnh trạm có kho khi chỉ huy thiếu máu thì vào Healing. Ở x3, hold đủ sau khoảng 0.33 s thời gian thực. Nhả E trước 1.0 s: hold về 0 | HLT-03, TIME-10 |
+| HT1 | Hold: giữ E 1.0 s game time cạnh trạm có kho khi chỉ huy thiếu máu thì vào Healing. Ở x3, hold đủ sau khoảng 0.33 s thời gian thực. Nhả E trước 1.0 s: hold về 0 | HLT-20, TIME-10 |
 | HT2 | Mỗi hành động hủy đều ngắt hold và ngắt Healing (di chuyển, Dodge, đánh, skill, Tab, nhận sát thương kể cả AoE, knockback, rời tầm, Pause). Sau khi hủy phải nhả rồi nhấn lại E mới hold lại. HP đã hồi giữ nguyên | HLT-04 |
-| HT3 | Điều kiện: không hold được ở PREP, SUMMARY, Commander mode, khi đầy máu, khi quá 3 m, khi trạm 0 HP. HUD-18 hiện đúng lý do từng trường hợp | HLT-03, HUD-18 |
+| HT3 | Điều kiện: hold được ở PREP, COMBAT, BOSS_COMBAT; không hold được khi giới thiệu boss, ở Hazard Trial, ở Commander, khi đầy máu, khi quá 3 m, khi trạm 0 HP. Billboard hiện đúng lý do | HLT-20, HUD-30 |
 | HT4 | Công thức: chưa có SKL-26, thiếu 100 HP, 300 kho: sau 10 s chỉ huy +100, trạm −200 (k 0.5). SKL-26 level 2 (20 HP/s, k 1.0): chỉ huy +200, trạm −200 sau 10 s. Kết quả giống nhau ở x1, x2, x3 (sai lệch dưới 1 HP) | HLT-06 |
 | HT5 | Gần đầy máu: thiếu 3 HP ở k 0.5 thì trạm chỉ mất 6 HP, không hao thừa. Chỉ huy dừng ở commander_max_hp và Healing tự kết thúc | HLT-05, HLT-06 |
-| HT6 | Kho về 0 (do hút hoặc do quân đánh): trạm thành RUINED, kênh dừng, hút cạn hiện ALR-17, bị phá chỉ hiện đổ nát theo ALR-07. Xây lại trạm cấp 1: 80 gold, kho đầy 300 | HLT-07, BLD-07 |
-| HT7 | Không tự hồi: Trạm 120 HP sang PREP vẫn 120 HP, sang wave sau vẫn 120 HP. Emergency repair và sửa Fortress bằng Mithril không đổi HP trạm | HLT-08, TWR-01 |
+| HT6 | Kho về 0 (do hút hoặc do quân đánh): trạm thành RUINED, kênh dừng; hút cạn thì billboard báo cạn, bị phá chỉ hiện đổ nát theo ALR-07. Xây lại trạm cấp 1: 80 gold, kho đầy 300 | HLT-07, BLD-07 |
+| HT7 | Không tự hồi: trạm 120 HP vào PREP giành được vẫn 120 HP. Sửa Fortress không đổi HP trạm | HLT-21, TWR-18 |
 | HT8 | Chuẩn hóa: ở wave 10 (dmg_mult 1.70), đòn raw 17 gây 14. Ở wave 20 (2.86), raw 40 gây 24. Hút máu không bị chuẩn hóa. Tối thiểu 1 | HLT-09 |
 | HT9 | Giới hạn: xây trạm thứ ba bị từ chối kèm lý do. Hai trạm đều RUINED vẫn chiếm chỗ. Bán hoặc dọn một trạm RUINED thì xây được. Không đặt được trên slot WALL | HLT-01, HLT-02, BLD-09 |
 | HT10 | Hai trạm cùng trong tầm: hút trạm gần nhất. Hết kho thì kênh dừng, phải hold lại để hút trạm còn lại | HLT-05, HLT-14 |
 | HT11 | Tập trung quân: Grunt, Archer, Bulwark nhắm trạm theo bảng ETG như tower thường. Mỗi trạm tối đa 3 quân cận chiến đánh cùng lúc | HLT-10, CRD-01 |
 | HT12 | Panel: trạm có nút Nâng cấp (cấp 36 hiện "MAX"), không có priority, sửa. Bán trạm còn 150/300 HP hoàn bằng một nửa mức hoàn của trạm đầy | PNL-14, UPG-03, SELL-05 |
-| HT13 | Bỏ regen: Commander mode giữ nguyên HP (bất khả xâm phạm), vào PREP hồi 35% commander_max_hp một lần. Passive Lifesteal vẫn hồi khi giết quân | CMD-10, 3.5.7 |
+| HT13 | Bỏ regen: Commander mode giữ nguyên HP (bất khả xâm phạm). Giành PREP hồi 10% commander_max_hp một lần; wave bị tự gọi hoặc hết đồng hồ thì không hồi. Passive Lifesteal vẫn hồi khi giết quân | CMD-10, WAVE-18 |
 | HT14 | Thẻ SKL-26 chỉ vào pool thưởng sau khi đã xây ít nhất một trạm trong run; sau đó không bị loại kể cả khi trạm bị phá hoặc bán | SKL-26, RWP-06, RUN |
 
 **Tài khoản và bảng xếp hạng \[MVP rút gọn] (v1.9)**
@@ -2852,34 +2951,34 @@ Pause, sửa bằng Mithril, trần armor, tải quét (v1.3, cập nhật v2.0)
 | AC3 | Hai máy lệch revision: lấy bản revision cao hơn, hiện thông báo, bản kia giữ ở save.conflict.bak. \[Should] Hộp thoại chọn bản. Không tự gộp | ACCT-06 |
 | AC4 | Ngắt mạng giữa lúc RunEnd: RunEnd và shop vẫn hoàn tất, yêu cầu gửi lại ở RunEnd hoặc mua shop kế tiếp, biểu tượng đúng trạng thái | ACCT-05, ACCT-07 |
 | AC5 | Không gửi đồng bộ trong COMBAT. Ghi save cục bộ vẫn dưới 50 ms khi đang đồng bộ | ACCT-05, ACP-06, ACP-08 |
-| AC6 | Xếp hạng: hai tài khoản cùng waves_cleared thì run_elapsed nhỏ hơn xếp trên; trùng cả hai thì gửi trước xếp trên. Hạng của chính mình hiện dòng riêng khi ngoài top 50 | LBD-04, LBD-08 |
+| AC6 | Xếp hạng: hai tài khoản cùng waves_cleared thì run_elapsed nhỏ hơn xếp trên; trùng cả hai thì gửi trước xếp trên. Hạng của chính mình hiện dòng riêng khi ngoài top 50 | LBD-11, LBD-08 |
 | AC7 | Không được tính điểm: tài khoản khách, run bắt đầu từ wave > 1, run khôi phục sau gián đoạn. Điểm lấy từ RunState, sửa max_wave_cleared trong endlesswar_save.json không đổi hạng | LBD-02, LBD-05 |
 | AC8 | Máy chủ từ chối điểm vô lý (ví dụ 40 wave trong 100 s) và dữ liệu của tài khoản khác | LBD-06, ACCT-09 |
-| AC9 | Lượt chơi thật nhanh nhất không bị từ chối: công cụ debug cho sát thương vô hạn, chơi wave 1 đến 10 ở x3, bấm Bắt đầu wave ngay ở mỗi PREP, có vào Hazard Trial và Pause giữa trận. Mỗi wave (kể cả wave boss 5 và 10, boss chết ngay) có COMBAT hoặc BOSS_COMBAT kéo dài ≥ spawn_duration(w) game time; run_elapsed bằng tổng game time của COMBAT và BOSS_COMBAT (sai số dưới 0.1 s), không tăng trong PREP, HAZARD_TRIAL, BOSS_INTRO, SUMMARY, REWARD_PICK và khi Pause; chạy lại ở x1 với cùng run_seed thì run_elapsed lệch dưới 1 s so với lần x3. Máy chủ chấp nhận điểm. Gửi tay run_elapsed = 15 × waves_cleared − 2 thì bị từ chối. Thêm ca một nhóm: wave boss chỉnh kịch bản còn đúng 1 hộ tống, boss chết ngay ở giây đầu; hộ tống sinh đúng ở spawn_duration(w) và BOSS_COMBAT kéo dài ≥ spawn_duration(w) | RUN-02, SPN-15, LBD-06 |
+| AC9 | Lượt chơi thật nhanh nhất không bị từ chối: công cụ debug cho sát thương vô hạn, chơi wave 1 đến 10 ở x3, bấm nút wave kế tiếp ngay khi được, có vào Hazard Trial và Pause giữa trận. run_elapsed bằng game time của cả run trừ lúc Pause (RUN-03); chạy lại ở x1 cùng run_seed lệch dưới 1 s. Máy chủ chấp nhận điểm theo luật chống gian lận LBD-06 | RUN-03, SPN-15, LBD-06 |
 
-**Hazard Trial \[MVP] (v2.0)**
+**Hazard Trial \[MVP]**
 
 | # | Test | Liên quan |
 | --- | --- | --- |
-| HZ1 | Vào phòng: ở PREP, Frontline, bấm E hoặc bấm vào Tháp thì vào; ở Commander, khi Pause hoặc khi có hộp thoại thì Tháp xám kèm lý do. Vào lần hai trong cùng PREP bị từ chối ("Đã dùng ở wave này"); PREP wave sau vào lại được | HZT-01, HZT-09, HUD-23 |
-| HZ2 | Nhóm quái: wave có 3 loại thì nhóm 5 con có đủ cả 3 loại; cùng run_seed và wave_index cho cùng nhóm. Wave boss: boss cộng 4 quân của wave đó. Chỉ số quái khớp quân của wave thật (hp_mult, dmg_mult) | HZT-02, HZT-03 |
-| HZ3 | Giới hạn 10%: nhóm có con máu tối đa 500, đòn kiếm 80 sát thương chỉ gây 50; tick Firebomb, tia Chain Lightning, tick Burn cũng bị kẹp. Ngoài phòng đòn đó gây đủ 80 | HZT-05 |
-| HZ4 | Chỉ số một chiều: vào phòng với 70/100 HP, mất 50 HP trong phòng, rời phòng thì HP ngoài vẫn 70; cooldown và hiệu ứng trong phòng không mang ra. Lên skill hay đổi vũ khí ở PREP rồi mới vào thì phòng dùng bản mới | HZT-06, WPN-03 |
-| HZ5 | Thắng phòng: giết đủ 5 con thì +mithril_reward(w) Mithril (mặc định 1), gold và XP của 5 con cộng khi ra; toast ALR-20. Rời tháp sau khi giết 2 con: gold và XP của 2 con, 0 Mithril. Chết trong phòng: không phát commander_died, run không kết thúc, giữ gold và XP của số đã giết, 0 Mithril | HZT-07, HZT-08, DEAD-11, MTH-02, GLD-10, XP-06 |
-| HZ6 | Không đụng wave thật: giết 5 con trong phòng, wave thật vẫn có đủ số quân của WaveScript; prestige_pending không đổi; run_kills không đổi. Boss trong phòng chết: có boss_gold, không +1 Emergency repair, không rơi vũ khí | HZT-04, BRW-09 |
-| HZ7 | Trong phòng Tab không làm gì, không xây hay đổi vũ khí; chuột xoay góc nhìn thứ ba, pitch kẹp [-70°, +30°], cuộn chuột chỉ zoom vào đến 35%, camera không xuống dưới sàn. Chỉ huy ngắm theo camera kể cả khi giữ Alt để bấm Rời tháp; nhìn lên trời rồi tung Firebomb thì rơi ở tầm tối đa. Esc mở Pause, không rời phòng. Rời phòng hiện con trỏ, trở về khung PREP; không hồi thêm 35% máu hay hồi đầy tower lần nữa | HZT-10, HZT-11, CAM-16, CAM-17, CAM-18, mục 3.3.1 |
-| HZ8 | XP trong phòng đủ lên cấp: thanh XP chỉ tăng khi rời phòng; lượt chọn mới chờ tới REWARD_PICK sau SUMMARY của wave đó | XP-06, RWP-01 |
-| HZ9 | Quân tự nổ: con cuối là Suicide Squad tự nổ vào chỉ huy, bản sao còn HP: kết quả WON, +mithril_reward(w), gold và XP chỉ của 4 con đã giết, kills = 4 ở hazard_trial_exited. Nhóm 5 Suicide Squad đều tự nổ, chỉ huy còn sống: WON, 0 gold, 0 XP, vẫn +Mithril | HZT-07, HZT-16, EN-22, MTH-02 |
-| HZ10 | Cùng frame: con cuối bị diệt (hoặc tự nổ) đúng frame HP bản sao về 0: kết quả DIED, 0 Mithril, giữ gold và XP của số con đã giết, hazard_trial_exited phát đúng một lần với result DIED. Bấm Rời tháp đúng frame con cuối bị diệt: kết quả WON | HZT-07, HZT-16, DEAD-11 |
-| HZ11 | Captain chờ nổ: Captain là con cuối, HP về 0 thì gold và XP của nó vào phần tạm tính ngay, nhưng trong explode_windup phòng chưa WON và phòng còn 1 con. Vụ nổ không giết bản sao (Dodge hoặc đứng ngoài explode_radius): WON sau khi nổ xong. Vụ nổ đưa HP bản sao về 0: DIED, giữ gold và XP của Captain, 0 Mithril. Undead là con cuối đang nằm chờ hồi sinh: chưa WON cho tới lần chết thứ hai | HZT-07, HZT-16, EN-23, EN-26, HUD-22 |
-| HZ12 | Gold phòng có số cụ thể, nhóm dựng sẵn bằng công cụ test, WaveRewardTable khởi điểm (gold_mult(w) = 1 + 0.04(w−1)), frontline_gold_mult 1.25. (a) PREP wave 3, gold_pct_total = 0, nhóm 3 Grunt (gốc 4) và 2 Archer (gốc 7), giết cả 5: kill_gold Grunt = 4 × 1.08 × 1.25 = 5.4, Archer = 7 × 1.08 × 1.25 = 9.45, hazard_gold = floor(35.1) = **35** (nhân 1.25 hai lần sẽ ra 43, là lỗi). (b) Như (a) với gold_pct_total = 0.10: floor(38.61) = **38**. (c) PREP wave 5, gold_pct_total = 0.10, Bulwark và 4 Grunt, giết cả 5: phần quân floor(4 × 4 × 1.16 × 1.25 × 1.1) = floor(25.52) = 25, phần boss floor(100 × 1.16 × 1.1) = floor(127.6) = 127, hazard_gold = **152**. Gold trong hazard_trial_exited khớp các số này; wave_gold_base của wave thật không đổi | GLD-10, RWD-02, FRT-02, BRW-01 |
+| HZ1 | Vào phòng: cả trong combat, Frontline đứng ở cổng bấm E. Từ xa, ở Commander, khi Pause, khi giới thiệu boss hoặc có hộp thoại thì không vào được. Vào lần hai trong cùng wave bị từ chối ("Đã dùng ở wave này"); wave mới spawn (kể cả do gọi sớm) vào lại được. Trước wave 1 cổng đóng | HZT-17, HUD-30 |
+| HZ2 | Hệ số 2 đến 5 giống nhau với cùng run_seed và wave_index; cỡ nhóm 5, 7, 8, 10. Nhóm có đủ mọi loại quân của wave; wave boss gồm cả boss trong cỡ nhóm. Quân trong phòng không mang thẻ nguyền rủa, không chịu thời tiết | HZT-18, HZT-19 |
+| HZ3 | Chỉ số: ở x3 máu quái bằng máu thật nhân 2. Đòn kiếm không còn bị kẹp 10% | HZT-20 |
+| HZ4 | Bản sao và phạt máu: vào với 70/100 HP, nhận tổng 50 sát thương trong phòng, ra thì HP ngoài = 70 − 15 = 55; không bao giờ xuống dưới 1. Cooldown và hiệu ứng trong phòng không mang ra | HZT-06, HZT-21, STA-05 |
+| HZ5 | Thưởng theo từng quái: gold, XP, Mithril rơi vào ngay khi quái chết; hết quái, bấm Rời tháp hoặc chết đều giữ phần đã nhận, một toast tóm tắt. Chết trong phòng: không phát commander_died, run không kết thúc | HZT-22, HZT-23, DEAD-12, XP-07 |
+| HZ6 | Không đụng wave thật: giết hết quái trong phòng, wave thật vẫn đủ quân; prestige_pending và run_kills không đổi. Boss trong phòng chết: có gold boss, không +1 lượt sửa, không rơi vũ khí | HZT-04, BRW-09 |
+| HZ7 | Trong phòng Tab không làm gì, không xây hay đổi, sửa vũ khí; chuột xoay góc nhìn thứ ba, pitch kẹp [-70°, +30°], cuộn chuột chỉ zoom vào đến 35%, camera không xuống dưới sàn. Chỉ huy ngắm theo camera kể cả khi giữ Alt. Esc mở Pause, không rời phòng. Rời phòng chỉ huy về đúng chỗ đã đứng, camera về khung của chế độ | HZT-10, HZT-11, HZT-21, CAM-16, CAM-17, CAM-18 |
+| HZ8 | XP trong phòng đủ lên cấp: lá bài hiện ngay trong phòng, chọn được, skill mới dùng được cả trong phòng lẫn sau khi ra | XP-07, RWP-10 |
+| HZ9 | Trận chính chạy tiếp: đứng trong phòng, đồng hồ wave vẫn giảm, quân vẫn đi, Fortress mất máu thì toast tối đa một lần mỗi 10 s; Fortress sập thì thua ngay. Dọn sạch map ngoài (bằng tower) khi đang ở phòng vẫn giành được PREP | HZT-24, ALR-25 |
+| HZ10 | Cùng frame: quái cuối chết đúng frame bản sao hết máu thì ra phòng một lần, hazard_trial_exited phát đúng một lần | HZT-23, HZT-25, DEAD-12 |
+| HZ11 | Captain chờ nổ: là con cuối, HP về 0 thì thưởng ngay nhưng phòng chỉ đóng sau vụ nổ. Undead đang nằm chờ hồi sinh: phòng chưa đóng cho tới lần chết thứ hai. Suicide Squad tự nổ tính là xong, không thưởng | HZT-25, EN-22, EN-23, EN-26 |
+| HZ12 | Gold phòng: hazard_multiplier 3, gold_pct_total 0.10, Grunt gốc 4 ở wave 3 (gold_mult 1.08): mỗi con nhận theo gold_reward × 3 × 1.1 = 14.26 (phần lẻ theo RWD-07), không phụ thuộc đòn kết liễu | HZT-22, RWD-07 |
 
 **Vũ khí \[MVP] (v2.0)**
 
 | # | Test | Liên quan |
 | --- | --- | --- |
-| WP1 | Đầu run chỉ có kiếm thường. Diệt Bulwark wave 5: SUMMARY hiện "Nhận vũ khí X", owned_weapons có 2 cây, không tự trang bị. Đến wave 25 có đủ 5 cây khác nhau; boss wave 30 không rơi gì. Cùng run_seed cho cùng thứ tự rơi. Thua đúng frame wave boss kết thúc: không nhận | WPN-02, WPN-11, BRW-09 |
-| WP2 | Trong PREP, mở bảng kiếm từ bảng V và đổi kiếm liên tiếp. Thử cả × và Esc: bảng V hiện lại với kiếm vừa chọn, đồng hồ chạy tiếp nếu không còn lý do tạm dừng. Nhấn Esc tiếp để đóng bảng V. Trong COMBAT và HAZARD_TRIAL, ô vũ khí chỉ đọc | WPN-03, HUD-21, PNL-15 |
+| WP1 | Đầu run chỉ có kiếm thường. Diệt boss wave 5: nhận ngay một cây, **tự cầm**, đủ độ bền, không kích hoạt hồi chiêu đổi; game không dừng. Đến wave 25 có đủ 5 cây khác nhau; boss sau đó không rơi. Cùng run_seed cho cùng thứ tự. Thua đúng frame boss chết: không nhận | WPN-02, WPN-13, BRW-10 |
+| WP2 | Đổi giữa combat bằng F, vòng chọn hoặc panel: được, sau đó hồi chiêu 30 s thì bị từ chối. Độ bền chỉ giảm khi chỉ huy kết liễu; về 0 thì tự về kiếm thường, cây đó không cầm được tới khi sửa. Một lần sửa tốn 1 Mithril, +10 độ bền, kẹp 40; đầy thì không trừ Mithril. Trong Hazard Trial không đổi, không sửa, không trừ độ bền | WPN-14 đến WPN-17 |
 | WP3 | Frost: đòn trúng làm chậm 20% trong 3 s, đánh lại làm mới thời gian, không cộng dồn. Lên Bulwark pha 1 bằng kiếm (SLASH 0.6) vẫn làm chậm | WPN-06, WPN-05, BOSS-01 |
 | WP4 | Chain Lightning: 4 Grunt đứng cách nhau 1.5 m, đòn trúng con đầu thì 3 con nhận 20% sát thương cơ bản, con thứ tư không; đòn trong 5 s kế không mở chuỗi; không con nào trúng hai lần | WPN-07 |
 | WP5 | Burn: tổng 50% sát thương cơ bản trong 5 s qua 5 tick; trúng lại ở giây 3 làm mới về 5 s, không cộng dồn lượng. Tick dùng dot_remainder | WPN-08, DMG-06 |
@@ -2904,12 +3003,12 @@ Pause, sửa bằng Mithril, trần armor, tải quét (v1.3, cập nhật v2.0)
 
 | # | Test | Liên quan |
 | --- | --- | --- |
-| VC1 | Hoàn thành wave 30: victory_reached = true, run_victory phát một lần, sau SUMMARY hiện màn thắng, game dừng; bấm "Chơi tiếp" thì sang REWARD_PICK hoặc PREP wave 31. Không có thêm uy tín hay danh vọng | END-07, SCR-20, PRS-02 |
-| VC2 | Chết ở wave 30: RunEnd thua (DEFEAT), waves_cleared 29. Fortress sập đúng frame hoàn thành wave 30: thua đè thắng, không hiện màn thắng | END-08, WAVE-02 |
-| VC3 | Chết ở wave 34 sau khi thắng: RunEnd endless "Sống sót đến đợt quái thứ 34", waves_cleared 33, run_result SURVIVED. Abandon ở wave 32 cũng là SURVIVED. Bảng xếp hạng nhận waves_cleared như thường | END-10, SCR-21, LBD-04 |
-| VC4 | Đổi victory_wave trong GameConfig thành 10: thắng ở wave 10, công thức scale dùng từ wave 11 | END-07, SCL-06 |
-| VC5 | Hoàn thành wave 30 khi có 2 lượt chọn đang chờ (pending_picks = 2), chạy hai lần: (a) bấm Tiếp tục ở SUMMARY; (b) không bấm, chờ hết 10 s. Cả hai lần đúng thứ tự SUMMARY → màn thắng → REWARD_PICK → PREP wave 31: màn thắng hiện trước, REWARD_PICK không mở khi màn thắng còn mở, màn thắng không tự đóng sau 10 s; bấm "Chơi tiếp" thì vào REWARD_PICK chọn đủ 2 lượt rồi vào PREP wave 31. summary_continue_requested và run_victory mỗi tín hiệu phát đúng một lần; bấm Tiếp tục đúng frame hết 10 s cũng chỉ một lần. Lặp lại với pending_picks = 0: màn thắng rồi thẳng PREP wave 31 | WAVE-13, END-07, EVB-37, EVB-44, EVB-46, SCR-20, RWP-01 |
-| TU1 | Save mới (tutorial_done = false): run đầu không có trụ có sẵn, chỉ hai slot mặc định sáng, xây Arrow rồi Cannon miễn phí, nút Bắt đầu wave mở sau khi xây xong, tutorial_done = true được ghi save ngay | TUT-01, TUT-14, TUT-15, BLD-11, SAV-04 |
+| VC1 | Boss wave 30 chết: mọi quân còn lại chết theo (không gold, XP, uy tín), victory_reached = true, run_victory phát một lần, bảng thắng hiện, **game không dừng**, tự đóng sau 5 s hoặc bấm bỏ qua rồi chạy tiếp endless. Không thêm uy tín hay danh vọng | END-11, SCR-20, PRS-02 |
+| VC2 | Chết ở wave 30: RunEnd thua (DEFEAT). Fortress sập đúng frame boss wave 30 chết: thua đè thắng, không hiện bảng thắng | END-08, WAVE-14 |
+| VC3 | Chết ở wave 34 sau khi thắng: RunEnd endless "Bạn đã sống sót tới wave 34", run_result SURVIVED. Abandon ở wave 32 cũng là SURVIVED. Bảng xếp hạng nhận waves_cleared như thường | END-10, SCR-21, LBD-11 |
+| VC4 | Đổi victory_wave trong GameConfig thành 10: thắng ở wave 10, công thức scale dùng từ wave 11 | END-11, SCL-06 |
+| VC5 | Đang có 2 lượt chọn chờ khi thắng: lá bài vẫn chọn được khi bảng thắng hiện hoặc sau đó, không mất lượt; run_victory phát đúng một lần | END-11, RWP-10, EVB-44 |
+| TU1 | Save mới (tutorial_done = false): run đầu không có trụ có sẵn, chỉ hai slot mặc định sáng, đồng hồ mở đầu đứng và nút wave kế tiếp xám cho tới khi xây xong Arrow rồi Cannon miễn phí; tutorial_done = true được ghi save ngay | TUT-01, TUT-14, TUT-15, BLD-11, WAVE-21, SAV-20 |
 | TU2 | Run sau (tutorial_done = true): vào PREP wave 1 đã có Arrow và Cannon cấp 1 ở đúng hai slot mặc định, 0 gold, không có gợi ý xây | mục 3.2.1, FLOW-06 |
 | TU3 | Bỏ qua tutorial khi mới xây Arrow: game tự xây Cannon, tutorial_done = true. Thoát game trước khi xây xong: run sau chạy lại tutorial | TUT-08, TUT-10 |
 | TU4 | Đăng nhập tài khoản đã có tutorial_done = true trên máy mới: sau đồng bộ, run kế tiếp có trụ có sẵn, không chạy tutorial | ACCT-04, TUT-17 |
@@ -2923,12 +3022,31 @@ Pause, sửa bằng Mithril, trần armor, tải quét (v1.3, cập nhật v2.0)
 | BL3 | Runner `test_balance_config_runner` pass với bảng chuẩn: đủ 36 cấp mỗi loại tower, đủ wave 1-30, mỗi wave ≤ 5 loại kể cả boss, wave boss có đúng một boss và ít nhất 1 hộ tống, spawn_duration mọi wave ≥ 15 s, không ô trống, không số âm. Sửa tay một `.tres` để thiếu cấp 36, hoặc đặt spawn_duration một wave 12 s: runner fail | BAL-05 |
 | BL4 | Wave 31 trở đi đọc ScaleConfig, không đọc WaveScript; hệ số wave 30 của bảng khởi điểm và công thức ở wave 31 liền mạch | BAL-04, SCL-06 |
 
+**Update 1 \[MVP]**
+
+| # | Test | Liên quan |
+| --- | --- | --- |
+| U1 | PREP giành được: dọn sạch map khi đồng hồ còn 1 s thì vào PREP, tower hồi 35%, chỉ huy 10%, cộng uy tín của đúng wave đó. Đồng hồ về 0 cùng frame thì không có PREP | WAVE-18, TWR-18 |
+| U2 | Clear tuần tự: quân wave 1 còn sống, giết hết quân wave 2 thì wave 2 chưa clear. Diệt nốt wave 1 thì waves_cleared = 2, uy tín hoàn thành chỉ cộng cho wave 2 khi còn kịp đồng hồ | WAVE-15, WAVE-18 |
+| U3 | Viền quân tồn đọng: trễ 1 wave vàng, 2 wave cam, từ 3 wave đỏ | WAVE-19 |
+| U4 | Wave boss: boss ra sau hộ tống thứ ceil(N/2), game đóng băng 2 s; boss còn sống thì không spawn wave sau và nút ẩn; boss chết và map sạch thì PREP 30 s | WAVE-20, SPN-17, BOSS-51 |
+| U5 | Thu hồi: xây Arrow rồi thu hồi trước khi nó bắn: hoàn 100%. Đã bắn một phát hoặc quá 30 s game time: chỉ còn Bán | SELL-11 |
+| U6 | Xây giữa trận: ô có quân đứng trong 1.5 m bị từ chối | GRID-10 |
+| U7 | Hiệu ứng trạng thái: trúng lại chỉ làm mới thời gian; Stomp làm Stun tối đa 1.5 s rồi miễn 3 s; đạn Sniper làm Arrow bắn chậm 30% trong 5 s; boss miễn | STA-01 đến STA-04 |
+| U8 | Thời tiết: wave 1 đến 5 không có; đổi ở wave 6, 11, 16, không trùng kiểu liền trước; cùng run_seed cho cùng chuỗi; Mưa làm Burn còn 2.5 s; Sương mù giảm tầm tower 15% | WTH-01, WTH-02 |
+| U9 | Thẻ nguyền rủa: không có trước wave 21 và ở wave boss; chỉ quân của wave đó mang; giữ tới khi chết | CUR-01, CUR-03 |
+| U10 | Bộ bài wave: chuỗi lật không dừng game; số trên thẻ bằng số quân còn sống cộng chờ spawn theo loại; về 0 thì thẻ rời | DCK-01, DCK-03, DCK-04 |
+| U11 | Ba lối spawn: wave 1 đến 3 chỉ lối chính; boss và hộ tống ở lối chính; dấu hiệu lối của wave kế bật trong lúc đồng hồ chạy; từ mọi lối quân tới được Fortress và GRID-07 chặn đúng | SPN-16, MAP-02, MAP-03 |
+| U12 | Mithril: boss rơi 5; quân thường rơi theo tỷ lệ bất kể ai kết liễu; quân tự nổ, bị cull, bị dọn lúc thắng không rơi | MTH-08, END-11 |
+
 
 ## 7.2 Định nghĩa "Hoàn thành" (Definition of Done)
 
 Chạy đúng ở x1, x2, x3; có test case tương ứng; không lỗi console; giá trị chỉnh được qua Resource hoặc CSV; không chuỗi viết cứng.
 
 ## 7.3 Lịch nghiệm thu
+
+Bảng lịch dưới đây lập trước Update 1: tên state và tính năng cũ giữ nguyên như lúc chốt, chưa có mốc cho phần Update 1 (chờ bảng phân công mới).
 
 | **Tuần** | **Mốc chức năng** | **Chính** |
 | --- | --- | --- |
@@ -2992,6 +3110,11 @@ Từ v1.9, tuần 10 đến 12 mỗi người làm 3 buổi mỗi tuần (khoả
 | DAT | Sở hữu và nguồn chuẩn của dữ liệu | 6.1 |
 | EVB | Danh mục tín hiệu EventBus | 6.9 |
 | BAL | Bảng cân bằng Excel và công cụ dịch (v2.0) | 6.10 |
+| STA | Hiệu ứng trạng thái (Update 1) | 3.5.7 |
+| WTH | Thời tiết (Update 1) | 3.16 |
+| CUR | Thẻ nguyền rủa (Update 1) | 3.17.1 |
+| DCK | Bộ bài wave (Update 1) | 3.17.2 |
+| MAP | Map arena và lối spawn (Update 1) | 3.18 |
 
 Mã bị bỏ ở v2.0 liệt kê ở Phụ lục E, không dùng lại số cho nghĩa mới.
 
@@ -2999,10 +3122,10 @@ Mã bị bỏ ở v2.0 liệt kê ở Phụ lục E, không dùng lại số cho
 
 | **Vai** | **Phụ trách** |
 | --- | --- |
-| Player & Combat | Nhân vật, vũ khí, chuyển chế độ, HP và damage system dùng chung. Từ v1.8: Aura Tiền tuyến, SkillRunner, StatBlock, nội dung SkillData. Từ v1.9: heal_channel (HLT-03 đến HLT-06). Phía máy chủ của tài khoản và bảng xếp hạng (ACCT-10) |
+| Player & Combat | Nhân vật, vũ khí, chuyển chế độ, HP và damage system dùng chung. Từ v1.8: Aura Tiền tuyến, SkillRunner, StatBlock, nội dung SkillData. Từ v1.9: heal_channel (HLT-04 đến HLT-06, HLT-20). Phía máy chủ của tài khoản và bảng xếp hạng (ACCT-10) |
 | Enemy & Wave | State machine, target priority, spawner, scale, boss (Bulwark, Cuồng nộ), XpTracker (XP, cờ hit_by_commander). Từ v1.9: thang xử lý kẹt (NAV), TIME-06 tự hạ x2, nhắm Trạm hồi phục theo ETG (HLT-10). Từ v2.0 (đề xuất): kịch bản wave 1-30 và WaveScript, 7 loại quân mới, Brute sửa, tắt va chạm giữa quân (EN-16 trở đi), Hazard Trial phần sinh nhóm quái, state HAZARD_TRIAL và nút Bắt đầu wave ở wave FSM |
-| Tower & Build | Slot, ô grid (GroundGrid sinh slot từ GridData, trần max_ground_buildings), đặt/nâng cấp (kèm cổng cấp UPG-06), targeting priority, projectile, RewardOfferGenerator (hàm thuần, test bằng GUT). Từ v1.9: Trạm hồi phục (kho HP, RUINED, giới hạn số lượng, HLT-01, HLT-02, HLT-07 đến HLT-09), save/load và SaveRepository (ACCT-01). Từ v2.0 (đề xuất): grid 3 + 3 và GRID-07, tower 36 cấp và bậc model, trụ có sẵn (SELL-06), Mithril và sửa Fortress (MTH), WaveRewardTable, công cụ dịch bảng cân bằng và runner BAL (sở hữu data/config) |
-| UI/UX & Meta | HUD (gồm thanh XP, ô skill), panel Commander, màn RewardPick, shop 4 mục, tổng kết. Từ v1.9: HUD-18, PNL-14, màn Login, Leaderboard, SyncService (ACCT, LBD phía client). \[Should] menu chọn wave và nạp buff. Từ v2.0 (đề xuất): HUD-19 đến HUD-23, PNL-15, màn thắng SCR-20 và RunEnd endless SCR-21, tutorial một lần theo tài khoản |
+| Tower & Build | Slot, ô grid (GroundGrid sinh slot từ GridData, trần max_ground_buildings), đặt/nâng cấp (kèm cổng cấp UPG-06), targeting priority, projectile, RewardOfferGenerator (hàm thuần, test bằng GUT). Từ v1.9: Trạm hồi phục (kho HP, RUINED, giới hạn số lượng, HLT-01, HLT-02, HLT-07, HLT-09, HLT-21), save/load và SaveRepository (ACCT-01). Từ v2.0 (đề xuất): grid 3 + 3 và GRID-07, tower 36 cấp và bậc model, trụ có sẵn (SELL-10), Mithril và sửa Fortress (MTH), WaveRewardTable, công cụ dịch bảng cân bằng và runner BAL (sở hữu data/config) |
+| UI/UX & Meta | HUD (gồm thanh XP, ô skill), panel Commander, màn RewardPick, shop 4 mục, tổng kết. Từ v1.9: HUD-18, PNL-14, màn Login, Leaderboard, SyncService (ACCT, LBD phía client). \[Should] menu chọn wave và nạp buff. Từ v2.0 (đề xuất): HUD-19 đến HUD-23, PNL-15, màn thắng SCR-20 và RunEnd endless SCR-21, tutorial một lần theo tài khoản Các mã HUD-18, HUD-19, HUD-23, PNL-15 trong ô này đã bỏ ở Update 1 (thay bằng HUD-30, HUD-28, PNL-20); chờ phân công mới |
 | Art / Level / Audio | Camera (CAM, CameraRig, CAM-16), blockout và dựng map, hành lang rộng 23.5 m, GridData của map (bố cục ô 9 hàng, grid_rows), boss_melee_point (BOSS-40, GRID-08), hazard_portal và hazard_room, 3 model bậc cho mỗi tower, model vũ khí và quân mới, prop, VFX, âm thanh, tích hợp asset, shader xuyên thấu |
 
 ## Phụ lục C. Vấn đề còn mở
@@ -3101,6 +3224,19 @@ Mã bị bỏ ở v2.0 liệt kê ở Phụ lục E, không dùng lại số cho
 | --- | --- | --- |
 | 70 | Camera cố định khung phòng khó theo dõi quái quanh chỉ huy trong phòng nhỏ | Hazard Trial chuyển sang góc nhìn thứ ba khóa chuột bám vai (CAM-16 đến CAM-19), còn hành lang giữ camera orthographic |
 | 71 | Muốn dùng góc nhìn thứ ba ở hành lang như trong Hazard Trial | Camera góc thứ ba ở hành lang 25/11: F5 bật tắt ở Frontline và Commander (CAM-20); PREP và boss intro luôn về camera orthographic rồi trả lại lựa chọn; Hazard Trial không đổi |
+
+### Update 1: còn mở
+
+| **#** | **Vấn đề** |
+| --- | --- |
+| U1 | Hệ số sát thương của quân Hazard theo hazard_multiplier (HZT-20) |
+| U2 | Giá danh vọng 5 cấp của SELL_REFUND |
+| U3 | Phím giữ và thời gian giữ để mở vòng chọn tại slot (BLD-16) |
+| U4 | Ngưỡng hạng C/B/A của bảng thắng và A+ đến SSS của endless |
+| U5 | Cân lại giá tower và thưởng gold vì tower kết liễu chỉ cho 35% (mục 3.9.1) |
+| U6 | Thiết kế lại buff một wave và StartSelect \[Should] theo luật không còn PREP cố định (3.10.2, 3.11, PNL-06) |
+| U7 | Lịch mục 7.3 và phân vai Phụ lục B cho phần Update 1 |
+| U8 | Tên và payload tín hiệu EVB-53 đến EVB-61 là đề xuất, chốt khi người làm module nhận việc |
 
 ## Phụ lục D. Nhật ký đồng bộ (so với các bản soạn Phần 1-7)
 
@@ -3209,8 +3345,11 @@ Các dòng 1 đến 53 là lịch sử đến v1.7, giữ nguyên để truy v�
 | 97 | 25/11/2026. Camera góc thứ ba ở hành lang: F5 bật tắt ở Frontline và Commander (mục 2.2, 3.1, 3.2.3, MSE-01, MSE-10, mục 4.2.3, bảng phím, CAM-09, CAM-12, CAM-17, CAM-20, INP-01, Phụ lục C mục 71). Hazard Trial không đổi. Cập nhật 26/11: góc nhìn thứ ba chỉ khóa hướng ngắm, mặt chỉ huy theo hướng di chuyển (3.5.3, CAM-17, CAM-20). |
 | 98 | 29/11/2026. Slot WALL tăng từ 3 lên 4 (W1-W4), tổng công trình tối đa từ 6 lên 7 (mục 2.2, 2.7, 3.2.2, 3.6.2, SLOT-02, 7.1, Phụ lục C mục 22). Map arena mới có 4 ô vuông trên thành cho slot WALL. W2 vẫn là starter_cannon_slot. Số liệu cân bằng theo 6 công trình cần chạy lại với 7 |
 | 99 | 29/11/2026. Giao diện quán rượu và quầy hàng (PR 271): Play cho chỉ huy ra cửa rồi vào thẳng Run, Run nạp nền nên bỏ màn chờ RunLoading khi đi từ MainMenu (mục 3.2, SCR-02); trạng thái đồng bộ chuyển từ MainMenu sang tab Tài khoản (ACCT-07); nút Mua vẫn bấm được khi thiếu danh vọng và báo số còn thiếu trong hộp kết quả, bỏ dòng số dư sau khi mua (SHP-06, SHP-09); tab Điều khiển chỉ đọc vào MVP (SCR-05, INP-05) |
+| 100 | **03/12/2026. Update 1, đợt 1 (vòng đời run, wave, thời gian):** PREP thành phần thưởng có điều kiện; wave chạy theo đồng hồ spawn_duration + 30 s; clear tuần tự; nút wave kế tiếp không thưởng; wave boss không có đồng hồ wave, có PREP 30 s sau boss; bỏ SUMMARY, state REWARD_PICK, par_time, clear_mult; uy tín cộng ngay; giới thiệu boss 2 s đóng băng tất cả; thắng không Pause; chọn thẻ không dừng game, bỏ nút Bỏ qua (mục 1.2, 2.8, 3.1 đến 3.4, Phụ lục E) |
+| 101 | **03/12/2026. Update 1, đợt 2:** trạm hồi phục dùng được ở PREP, tốc độ được trả lại sau giới thiệu boss; xây, bán, thu hồi trong trận và vòng chọn; sửa Fortress ba điều kiện; độ bền vũ khí; hiệu ứng trạng thái; ba lối spawn trên map arena; boss ra giữa wave; gold theo đòn kết liễu; nguồn Mithril mới; mục shop SELL_REFUND; thời điểm ghi save; Hazard Trial viết lại; thêm mục 3.16 thời tiết, 3.17 thẻ nguyền rủa và bộ bài wave, 3.18 map arena (chương 3, Phụ lục A, C, E) |
+| 102 | **03/12/2026. Update 1, đợt 3 (mục 1.3, 2.1 đến 2.7, chương 4 đến 7):** thuật ngữ và phạm vi theo luật mới; HUD, dock panel, vòng chọn, phím F, cảnh báo thu gọn theo wireframe 02/12; PREP không có khung camera riêng; tham số GameConfig và tín hiệu EventBus mới; test case viết lại, thêm nhóm U. Mã bỏ ghi ở Phụ lục E |
 
-## Phụ lục E. Mã đã bỏ ở v2.0
+## Phụ lục E. Mã đã bỏ ở v2.0 và Update 1
 
 Các mã dưới đây đã xóa khỏi bảng của mục 3 đến 7. Số mã không được dùng lại cho nghĩa mới.
 
@@ -3229,7 +3368,116 @@ Các mã dưới đây đã xóa khỏi bảng của mục 3 đến 7. Số mã 
 | SHP-01 đến SHP-04 | Luật STARTER_KIT \[Should] | Thay bằng hai trụ có sẵn đầu run (mục 3.2.1, SELL-06) |
 | ALR-08 | Cảnh báo PREP còn 5 s | PREP không còn đếm ngược |
 | TUT-02 | Gợi ý gọi wave sớm (G) | Bỏ phím G; thay bằng TUT-15 (bấm Bắt đầu wave) |
+| WAVE-02 | Thua đè thắng, không cộng gold của wave | Gold nhận ngay khi giết; thay bằng WAVE-14 |
+| WAVE-11 | PREP không đếm ngược, kết thúc bằng nút Bắt đầu wave | Thay bằng đồng hồ wave và nút wave kế tiếp (WAVE-16, WAVE-17, WAVE-21) |
+| WAVE-12 | Công tắc tự bắt đầu wave \[Should] | Wave đã tự chạy theo đồng hồ |
+| WAVE-13 | Thứ tự rời SUMMARY | Bỏ SUMMARY (mục 3.3.4) |
+| RWP-01 | Vào state REWARD_PICK, game dừng | Thay bằng RWP-10 |
+| RWP-04 | Bỏ qua lượt chọn | Bỏ hẳn nút Bỏ qua |
+| RWP-08 | Pause trong REWARD_PICK, Esc không đóng màn | Thay bằng RWP-11 |
+| TIME-02 | Pause ở mọi state, kể cả bộ đếm SUMMARY | Thay bằng TIME-12 |
+| TIME-03 | Tự về x1 khi vào BOSS_INTRO và SUMMARY | Thay bằng TIME-13 |
+| TIME-08 | Khi Pause ở combat panel chỉ đọc, PREP không giới hạn | Thay bằng TIME-14 |
+| TIME-11 | Lý do Pause gồm REWARD_PICK, STRUCTURE_CONFIRM, VICTORY | Thay bằng TIME-15 |
+| RUN-02 | run_elapsed chỉ tính COMBAT và BOSS_COMBAT | Thay bằng RUN-03 |
+| END-07 | Thắng khi wave victory_wave vào SUMMARY, màn thắng dừng game | Thay bằng END-11 |
+| CMD-02 | Emergency repair: miễn phí, chỉ ở Commander mode | Gộp vào hành động Sửa Fortress (REP-08 đến REP-10) |
+| CMD-05 | Trong PREP, panel dùng được ở cả hai chế độ | Thay bằng CMD-11 |
+| CMD-09 | Điều kiện dùng Emergency repair: Commander mode, còn lượt, hết cooldown | Thay bằng REP-09 |
+| MODE-06 | Chuyển chế độ khi wave chuyển sang SUMMARY | Bỏ SUMMARY |
+| DEAD-11 | Chết trong Hazard Trial: về PREP với đúng HP lúc vào | Thay bằng DEAD-12 |
+| FRT-02 | Gold chỉ huy: quân từng bị chỉ huy đánh nhân 1.25 | Thay bằng gold theo đòn kết liễu (FRT-07) |
+| XP-06 | XP Hazard tích trong phòng, cộng khi rời | Thay bằng XP-07 |
+| WPN-03 | Đổi vũ khí chỉ trong PREP, không cooldown | Thay bằng WPN-14 |
+| WPN-11 | Boss rơi vũ khí khi wave vào SUMMARY, không tự trang bị | Thay bằng WPN-13 |
+| REP-02 | Emergency repair theo CMD-02, không tốn Mithril | Gộp thành một hành động (REP-08) |
+| REP-07 | Sửa trong PREP chỉ bằng Mithril | Thay bằng REP-08 đến REP-10 |
+| FORT-06 | SUMMARY khi Fortress dưới 30%: gợi ý sửa ở PREP kế | Thay bằng FORT-07 |
+| SLOT-06 | Vòng sáng slot hiện ở PREP, tắt ở COMBAT | Thay bằng SLOT-09 |
+| TWR-01 | Tower hồi đầy HP ở đầu mỗi PREP | Thay bằng TWR-18 |
+| BLD-02 | Giao dịch đúng frame PREP kết thúc | Thay bằng BLD-12 |
+| BLD-04 | Xây khi Pause: cho phép | Thay bằng BLD-13 |
+| BLD-05 | Bấm Bắt đầu wave hoặc vào Hazard khi đang mở menu xây | Thay bằng BLD-14 |
+| SELL-01 | Bán hoàn 60% tổng đầu tư | Thay bằng SELL-07 |
+| SELL-02 | Bán chỉ ở PREP, hộp thoại dừng game | Thay bằng SELL-08 |
+| SELL-04 | Công trình đặt sẵn bán hoàn 60% phần nâng cấp | Thay bằng SELL-09 |
+| SELL-06 | Trụ có sẵn bán được từ PREP wave 3 | Thay bằng SELL-10 |
+| CLR-01 | Dọn đổ nát chỉ ở PREP | Thay bằng CLR-05 |
+| TWR-10 | Bán trước boss hợp lệ ở PREP, hoàn 60% | Bán được mọi lúc (SELL-08) |
+| TWR-11 | Tower phá đúng frame wave hết quân | Wave không còn kết thúc theo kiểu cũ (WAVE-15) |
+| HLT-03 | Hold E chỉ dùng được ở COMBAT và BOSS_COMBAT | Thay bằng HLT-20 (thêm PREP) |
+| HLT-08 | Trạm không tự hồi, không dùng ở PREP | Thay bằng HLT-21 |
+| HLT-16 | Hold đủ đúng frame wave sang SUMMARY thì hủy | Bỏ SUMMARY |
+| SPN-01 | Một điểm spawn ở cực phải, nhiều điểm là Should | Thay bằng SPN-16 (3 lối trên map arena) |
+| SPN-09 | Boss sinh ở giây 0 của BOSS_COMBAT | Thay bằng SPN-17 |
+| SPN-11 | Wave boss kết thúc khi spawn_queue rỗng và enemies_alive == 0 | Thay bằng luật clear (WAVE-15, WAVE-20) |
+| Bảng modifier wave (không có mã) | Swift, Armored, Horde, Fog, rút từ wave 4 | Thay bằng thẻ nguyền rủa (CUR) và thời tiết (WTH) |
+| RWD-01 | Số nổi khi chết, ví cộng ở SUMMARY | Thay bằng RWD-06 |
+| RWD-02 | Công thức gold có frontline_gold_mult theo cờ hit_by_commander | Thay bằng RWD-07 |
+| EN-15 | Quân sống sót qua PREP thì hủy khi vào PREP kế | Quân tồn đọng giữa các wave là hợp lệ (WAVE-19) |
+| BOSS-17 | BOSS_INTRO 4 s, camera lia tới boss | Thay bằng BOSS-51 đến BOSS-54 |
+| BOSS-18 | Khóa input, chỉ huy bất tử, cho Skip | Thay bằng BOSS-51 đến BOSS-54 |
+| BOSS-19 | time_scale về x1, đồng hồ chưa chạy | Thay bằng BOSS-51 đến BOSS-54 |
+| BOSS-20 | Kết thúc intro thì boss và hộ tống sinh | Thay bằng BOSS-51 đến BOSS-54 |
+| BRW-04 | par_time_boss = 0.6 × boss_timer | Bỏ clear time |
+| BRW-07 | +1 lượt Emergency repair khi wave boss vào SUMMARY | Thay bằng BRW-10 |
+| GLD-02 | Số nổi trước hệ số, ví tăng ở SUMMARY | Thay bằng GLD-11 và HZT-22 |
+| GLD-03 | Thua giữa wave thì gold chưa cộng bị hủy | Thay bằng GLD-11 và HZT-22 |
+| GLD-05 | HUD hiện gold mờ tích lũy | Thay bằng GLD-11 và HZT-22 |
+| GLD-08 | Gold cộng một lần ở SUMMARY | Thay bằng GLD-11 và HZT-22 |
+| GLD-10 | Gold Hazard cộng khi rời phòng | Thay bằng GLD-11 và HZT-22 |
+| PRS-04 | Kết thúc ở wave 1: chỉ có buffer 50% | Thay bằng PRS-07 |
+| PRS-05 | Crash: dùng prestige_pending ở SUMMARY gần nhất | Thay bằng PRS-08 |
+| MTH-02 | Mithril chỉ từ thắng Hazard Trial | Thay bằng MTH-08, REP-08 đến REP-10 |
+| MTH-03 | Sửa Fortress chỉ ở PREP, 1 Mithril hồi 20% | Thay bằng MTH-08, REP-08 đến REP-10 |
+| MTH-04 | Fortress đầy thì từ chối | Thay bằng MTH-08, REP-08 đến REP-10 |
+| MTH-05 | Không sửa bằng Mithril ngoài PREP | Thay bằng MTH-08, REP-08 đến REP-10 |
+| MTH-06 | Emergency repair không tốn Mithril | Thay bằng MTH-08, REP-08 đến REP-10 |
+| SAV-04 | Ghi ở SUMMARY mỗi wave, không ghi trong COMBAT | Thay bằng SAV-20 |
+| SAV-05 | Ghi ở SUMMARY xong trước khi hiện màn tổng kết | Bỏ SUMMARY |
+| LBD-04 | Hòa waves_cleared thì run_elapsed chỉ tính COMBAT và BOSS_COMBAT | Thay bằng LBD-11 |
+| HZT-01 | Vào phòng chỉ trong PREP, bấm từ xa được | Thay bằng HZT-17 |
+| HZT-02 | Nhóm 5 con của wave sắp tới, boss cộng 4 quân | Thay bằng HZT-19 |
+| HZT-03 | Chỉ số quái y như wave thật | Thay bằng HZT-20 |
+| HZT-05 | Trần 10% sát thương mỗi lần của hero | Thay bằng HZT-20 (bỏ trần) |
+| HZT-07 | Ba kết quả WON, LEFT, DIED, về PREP không mất gì | Thay bằng HZT-23 |
+| HZT-08 | Thưởng cộng khi rời phòng, WON thêm Mithril | Thay bằng HZT-22 |
+| HZT-09 | Tháp khóa đến PREP của wave sau | Thay bằng HZT-17 |
+| HZT-13 | Trong lúc ở phòng map chính không có quân | Thay bằng HZT-24 |
+| HZT-15 | Giao dịch đang dở lúc vào phòng | Thay bằng BLD-12, BLD-14 |
+| HZT-16 | Xử lý xong để tính WON | Thay bằng HZT-25 |
+| SCR-09 | SummaryPanel: tổng kết wave | Bỏ SUMMARY (mục 3.3.4) |
+| HUD-03 | Bộ đếm quân sống cộng hàng chờ trên tổng của wave | Số quân còn lại hiện trên xấp bài (DCK-03) |
+| HUD-13 | Ô Emergency repair dưới trái, chỉ ở Commander mode | Thay bằng HUD-26 |
+| HUD-15 | Thanh XP có hiện số lượt chọn đang chờ và toast lên cấp | Thay bằng HUD-31 |
+| HUD-18 | Panel trạng thái Trạm hồi phục cạnh thanh HP | Thay bằng HUD-30 |
+| HUD-19 | Nút Bắt đầu wave ở dưới giữa, chỉ ở PREP | Thay bằng HUD-28 |
+| HUD-20 | Ô Mithril có nút Sửa thành ở PREP | Thay bằng HUD-26 |
+| HUD-21 | Ô vũ khí trong bảng Chỉ huy, chỉ đổi ở PREP | Thay bằng HUD-29 |
+| HUD-23 | Tháp Hazard Trial hiện chỉ báo ở PREP | Thay bằng HUD-30 |
+| HUD-25 | Khung xem trước đợt quái ở PREP | Thay bằng bộ bài wave (DCK) |
+| PNL-04 | Panel Fortress: sửa bằng Mithril ở PREP và chỉ hiển thị Emergency repair | Thay bằng PNL-16 |
+| PNL-05 | Khung xem trước wave đầy đủ | Thay bằng bộ bài wave (DCK-01 đến DCK-05) |
+| PNL-07 | COMBAT: panel Tower không có Nâng cấp và Bán | Xây, nâng, bán được mọi lúc (CMD-11) |
+| PNL-10 | Hoàn tác bán, tự hủy khi PREP kết thúc | Thay bằng PNL-17 |
+| PNL-11 | Panel tự đóng khi vào COMBAT | Thay bằng PNL-18 |
+| PNL-12 | Mở panel khi Pause ở PREP cho phép mọi thao tác | Thay bằng PNL-19 |
+| PNL-13 | Panel Fortress chỉ hiển thị trạng thái Emergency repair | Panel Fortress có nút sửa (PNL-16) |
+| PNL-15 | Panel vũ khí chỉ trang bị được ở PREP, không độ bền | Thay bằng PNL-20 |
+| CAM-11 | Camera tự lia tới boss trong 4 s ở BOSS_INTRO | Giới thiệu boss 2 s không lia camera (BOSS-51, BOSS-52) |
+| ALR-09 | Toast báo wave kế là boss | Báo bằng icon đầu lâu đỏ (HUD-27) |
+| ALR-10 | Toast đã tự hạ tốc độ | Tự hạ tốc độ không báo (TIME-06) |
+| ALR-17 | Toast Trạm hồi phục bị hút cạn | Billboard của trạm tự hiện (HUD-30) |
+| ALR-18 | Toast kho trạm dưới 20% | Thanh kho và billboard của trạm tự hiện (HUD-30) |
+| ALR-19 | Toast nhận vũ khí, đổi ở giai đoạn chuẩn bị | Thay bằng ALR-22 |
+| ALR-20 | Toast kết quả thắng, thua, rời Hazard | Thay bằng ALR-23 |
+| SCL-03 | par_time dùng thời lượng kế hoạch, queue dồn thì wave tự xuống Slow | Bỏ par_time (mục 3.3.3) |
+| EVB-03 | wave_cleared kèm clear_time và summary_data cho SummaryPanel | Thay bằng EVB-53 |
+| EVB-37 | summary_continue_requested | Bỏ SUMMARY |
+| EVB-46 | victory_continue_requested | Bảng thắng không dừng game, tự đóng (END-11) |
+| EVB-48 | hazard_trial_offered ở đầu PREP kèm thưởng Mithril | Thay bằng EVB-54 |
+| EVB-49 | hazard_trial_progress kèm gold, XP tạm tính | Thay bằng EVB-55 |
 
-**Tham số, phím và mục bỏ theo** (không phải mã yêu cầu): prep_time_early, prep_time_late, prep_early_until_wave, prep_time_boss, early_call_gold_per_sec, early_call_cap, early_call_bonus (RunState), repair_gold_per_pct, repair_step_small_pct, repair_step_large_pct, no_build_lane_min_width, no_build_lane_min_ratio, ally_phase_time, avoid_radius và avoid_priority (EnemyData), tower_gate_lv2 và tower_gate_lv3 (đổi tên thành tower_gate_tier2, tower_gate_tier3), phím G (call_wave), phím M (relocate), slot W4 đến W6, mục shop STARTER_KIT và UNLOCK_WAND, Trượng phép, bảng chỉ số tower 3 cấp (thay bằng 36 cấp trong bảng cân bằng), bảng gold theo wave tham chiếu v1.7.
+**Tham số, phím và mục bỏ theo** (không phải mã yêu cầu): prep_time_early, prep_time_late, prep_early_until_wave, prep_time_boss, early_call_gold_per_sec, early_call_cap, early_call_bonus (RunState), repair_gold_per_pct, repair_step_small_pct, repair_step_large_pct, no_build_lane_min_width, no_build_lane_min_ratio, ally_phase_time, avoid_radius và avoid_priority (EnemyData), tower_gate_lv2 và tower_gate_lv3 (đổi tên thành tower_gate_tier2, tower_gate_tier3), phím G (call_wave), phím M (relocate), slot W4 đến W6, mục shop STARTER_KIT và UNLOCK_WAND, Trượng phép, bảng chỉ số tower 3 cấp (thay bằng 36 cấp trong bảng cân bằng), bảng gold theo wave tham chiếu v1.7. **Bỏ ở Update 1:** par_time, par_time_offset, par_time_boss, clear_mult, gold_gain cuối wave, wave_gold_base, wave_prestige_buffer, bộ đếm 10 s của SUMMARY, lý do Pause REWARD_PICK, STRUCTURE_CONFIRM, VICTORY, nút Bắt đầu wave kiểu cũ.
 
 Hết tài liệu SRS-EW-2.0 (Hazard Trial).
