@@ -26,7 +26,7 @@ Tài liệu thiết kế phần hình ảnh và âm thanh của thời tiết. C
 
 ## Phần người khác
 - Chỉ số của từng kiểu qua modifier (Mạnh).
-- Icon thời tiết trên HUD theo bố cục mới (Mạnh); lá thời tiết trong bộ bài đợt quái (Kim, xem `wave-card-deck`).
+- Icon thời tiết trên HUD theo bố cục mới (Mạnh); lá thời tiết trong bộ bài wave (Kim, xem `wave-card-deck`).
 
 ## Xong khi
 Mỗi kiểu nhìn là nhận ra; quân và tower vẫn nhìn rõ; giữ từ 50 fps trở lên; vào Hazard Trial thì thời tiết tắt; bản web hiện đúng.

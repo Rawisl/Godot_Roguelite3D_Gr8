@@ -1,17 +1,17 @@
-# Thiết kế: modifier wave dạng lá bài bẫy
+# Thiết kế: modifier wave dạng thẻ nguyền rủa
 
 Tài liệu này bổ sung plan luồng trận liền mạch (`core-update-rehearsal`) và thay phần modifier wave trong roadmap cũ. Chỗ nào lệch với roadmap cũ thì theo tài liệu này.
 
 ## 1. Mục đích
 
-Thêm biến số cho nửa sau trận đấu mà không làm đứt nhịp: thỉnh thoảng một wave mang theo một "lá bài bẫy" làm quân của wave đó khó chơi hơn. Lá bẫy nằm chung trong bộ bài đợt quái (các lá loại quái) nên người chơi thấy ngay wave này có gì khác.
+Thêm biến số cho nửa sau trận đấu mà không làm đứt nhịp: thỉnh thoảng một wave mang theo một "thẻ nguyền rủa" làm quân của wave đó khó chơi hơn. Thẻ nguyền rủa nằm chung trong bộ bài wave (các thẻ loại quái) nên người chơi thấy ngay wave này có gì khác.
 
-**Đạt khi:** người chơi nhìn lá bẫy là biết quân nào mang modifier và modifier làm gì; Hero vẫn là người xử lý quân mang modifier tốt nhất.
+**Đạt khi:** người chơi nhìn thẻ nguyền rủa là biết quân nào mang modifier và modifier làm gì; Hero vẫn là người xử lý quân mang modifier tốt nhất.
 
 **Chưa đạt dù code chạy đúng:**
 - Modifier áp lên quân của wave khác (wave cũ đang còn trên map bỗng nhanh hơn hoặc trâu hơn).
 - Không nhận ra quân nào đang mang modifier.
-- Armored làm trụ gần như vô dụng hoặc làm Hero khó kết liễu hơn trụ.
+- Bền bỉ làm trụ gần như vô dụng hoặc làm Hero khó kết liễu hơn trụ.
 
 ## 2. Hiện trạng (origin/main `a77fecc`)
 
@@ -22,58 +22,60 @@ Thêm biến số cho nửa sau trận đấu mà không làm đứt nhịp: th�
 
 ## 3. Quyết định đã chốt
 
-### 3.1. Lá bài bẫy
-- Bộ bài đợt quái (`wave-card-deck`) gồm nhiều lá, mỗi lá là một loại quái của wave. Modifier là một **lá bài bẫy**, nằm chung trong bộ bài đó như thêm một lá.
-- Khi wave bắt đầu mà wave đó dính modifier, lá bẫy được rút ra cùng các lá loại quái của wave, rồi nằm trong xấp bài trên HUD để xem lại.
+### 3.1. Thẻ nguyền rủa
+- Bộ bài wave (`wave-card-deck`) gồm nhiều thẻ, mỗi thẻ là một loại quái của wave. Modifier là một **thẻ nguyền rủa**, nằm chung trong bộ bài đó như thêm một thẻ.
+- Khi wave bắt đầu mà wave đó dính modifier, thẻ nguyền rủa được rút ra cùng các thẻ loại quái của wave, rồi nằm trong xấp bài trên HUD để xem lại.
+- Thẻ nguyền rủa chỉ thuộc về wave đã rút ra nó, nên không gộp với thẻ nguyền rủa của wave khác (khác với thẻ loại quái, được gộp theo loại).
 
 ### 3.2. Luật rút
 - Chỉ từ **wave 21** trở đi (sau khi đã hạ boss wave 20).
-- Mỗi wave thường có **10%** rút ra một lá bẫy; tỉ lệ cố định, không tăng theo wave. Mỗi wave tối đa 1 lá.
-- **Wave boss không có lá bẫy.**
+- Mỗi wave thường có **10%** rút ra một thẻ nguyền rủa; tỉ lệ cố định, không tăng theo wave. Mỗi wave tối đa 1 thẻ.
+- **Wave boss không có thẻ nguyền rủa.**
 - Áp cho cả chế độ vô tận sau wave 30.
 
 ### 3.3. Danh sách modifier
-| Lá bẫy | Tác dụng lên quân của wave đó |
-| --- | --- |
-| Swift | Tốc độ di chuyển +25% |
-| Armored | Nhận ít hơn 20% sát thương từ trụ (và mọi nguồn không phải Hero); nhận ít hơn 10% sát thương từ Hero |
+| Thẻ nguyền rủa | Tên gốc | Tác dụng lên quân của wave đó |
+| --- | --- | --- |
+| Linh hoạt | Swift | Tốc độ di chuyển +25% |
+| Bền bỉ | Armored | Nhận ít hơn 20% sát thương từ trụ (và mọi nguồn không phải Hero); nhận ít hơn 10% sát thương từ Hero |
 
+- Tên hiển thị trong game là tên tiếng Việt ở cột đầu; id trong dữ liệu giữ `swift`, `armored`.
 - Bỏ Horde. Fog chuyển sang thời tiết.
 
 ### 3.4. Phạm vi áp
-- Chỉ áp lên **quân của wave rút được lá bẫy**: quân được gắn modifier lúc spawn và giữ tới khi chết. Hai wave chồng nhau thì mỗi nhóm quân mang modifier của wave mình.
-- Quân mang modifier có dấu hiệu nhìn thấy được trên map (ví dụ viền hoặc hào quang theo màu lá bẫy).
+- Chỉ áp lên **quân của wave rút được thẻ nguyền rủa**: quân được gắn modifier lúc spawn và giữ tới khi chết. Hai wave chồng nhau thì mỗi nhóm quân mang modifier của wave mình.
+- Quân mang modifier có dấu hiệu nhìn thấy được trên map (ví dụ viền hoặc hào quang theo màu thẻ nguyền rủa).
 
 ## 4. Cách làm: gắn modifier lên từng quân lúc spawn
 
-- Mỗi modifier là một Resource `.tres` trong `data/waves/` (id, tên qua `tr()`, icon lá bẫy, hệ số tốc độ, hệ số sát thương nhận từ trụ, hệ số sát thương nhận từ Hero). Tỉ lệ rút 10% và wave bắt đầu (21) nằm trong `GameConfig`.
-- Lúc wave bắt đầu: rút theo RNG của wave (cùng run seed thì cùng kết quả). Trúng thì chọn một lá trong danh sách.
-- Lúc spawn quân của wave đó: gắn modifier lên quân. Swift nhân vào hệ số tốc độ theo wave; Armored nhân vào sát thương nhận trong `take_damage`, chọn hệ số theo việc đòn có đến từ Commander hay không.
+- Mỗi modifier là một Resource `.tres` trong `data/waves/` (id, tên qua `tr()`, icon thẻ, hệ số tốc độ, hệ số sát thương nhận từ trụ, hệ số sát thương nhận từ Hero). Tỉ lệ rút 10% và wave bắt đầu (21) nằm trong `GameConfig`.
+- Lúc wave bắt đầu: rút theo RNG của wave (cùng run seed thì cùng kết quả). Trúng thì chọn một thẻ trong danh sách.
+- Lúc spawn quân của wave đó: gắn modifier lên quân. Linh hoạt nhân vào hệ số tốc độ theo wave; Bền bỉ nhân vào sát thương nhận trong `take_damage`, chọn hệ số theo việc đòn có đến từ Commander hay không.
 - Phần nhận biết nguồn đòn (Commander hay trụ) dùng chung với vàng last-hit trong plan core.
-- Gửi thông tin lá bẫy kèm dữ liệu xem trước wave để bộ bài đợt quái rút lá bẫy.
+- Gửi thông tin thẻ nguyền rủa kèm dữ liệu xem trước wave để bộ bài wave rút thẻ.
 - Không dùng bảng hệ số chung cho cả run; hệ số thời tiết làm riêng trong phần thời tiết.
 
 ## 5. Hiển thị
 
-- **Lá bẫy:** cùng khung lá bài với các lá loại quái, viền và màu khác hẳn (dễ nhận ra là bẫy), có icon và một dòng tác dụng. Rút ra sau cùng, sau các lá loại quái, cùng luồng lật, trượt, bay vào xấp bài; không chặn thao tác trong trận.
-- **Xấp bài trên HUD:** rê chuột vào xem lại các lá loại quái và lá bẫy của các wave đang có quân trên map.
-- **Quân mang modifier:** dấu hiệu trên thân quân theo màu lá bẫy, đủ rõ ở cả góc nhìn từ trên xuống.
-- Không dùng toast cho lá bẫy.
+- **Thẻ nguyền rủa:** cùng kích thước khung thẻ với các thẻ loại quái nhưng khung tím, có chip "Thẻ nguyền rủa", icon và một dòng tác dụng (mockup: "Tốc độ +25%" và "Trụ −20% · Hero −10%"); trong xấp bài ghi thêm wave của thẻ. Rút ra sau cùng, sau các thẻ loại quái, cùng luồng lật, trượt, bay vào xấp bài; không chặn thao tác trong trận. Mockup: tab "Bộ bài wave" trong `docs/update1/hud-rework/mockup_preview/hud_before_after_mockup.html` (có nút rút wave có Linh hoạt / Bền bỉ).
+- **Xấp bài trên HUD:** rê chuột vào xem lại các thẻ loại quái và thẻ nguyền rủa của các wave đang có quân trên map.
+- **Quân mang modifier:** dấu hiệu trên thân quân theo màu thẻ nguyền rủa, đủ rõ ở cả góc nhìn từ trên xuống.
+- Không dùng toast cho thẻ nguyền rủa.
 
 ## 6. Để người làm tự quyết
 
-- Màu, viền, icon của lá bẫy và dấu hiệu trên quân (màu ghi vào `art/palette.md`, đặt trong `art/materials/`).
-- Cách chọn lá khi trúng (đều nhau hay có trọng số).
+- Màu, viền, icon của thẻ nguyền rủa và dấu hiệu trên quân (màu ghi vào `art/palette.md`, đặt trong `art/materials/`). Mockup dùng icon khiên của game cho Bền bỉ và hai mũi tên nhanh vẽ tạm cho Linh hoạt.
+- Cách chọn thẻ khi trúng (đều nhau hay có trọng số).
 - Quân boss hoặc quân đặc biệt có miễn modifier hay không, theo luật miễn hiện có của boss.
-- Lá bẫy nằm trong xấp bài tới khi nào (tới khi quân cuối của wave đó chết, hoặc giữ cả run).
+- Thẻ nguyền rủa nằm trong xấp bài tới khi nào (tới khi quân cuối của wave đó chết, hoặc giữ cả run; mockup giữ tối đa 8 thẻ và bỏ thẻ nguyền rủa cũ nhất trước).
 
 ## 7. Xong khi
 
-- Runner kiểm: trước wave 21 không bao giờ rút; wave boss không bao giờ rút; tỉ lệ rút khoảng 10% trên nhiều seed; cùng seed cho cùng kết quả; quân của wave có lá bẫy mang modifier, quân của wave khác không; Swift tăng đúng 25% tốc độ; Armored giảm đúng 20% sát thương từ trụ và 10% từ Hero.
-- Trong game thấy lá bẫy rút ra cùng các lá loại quái và quân mang modifier có dấu hiệu.
+- Runner kiểm: trước wave 21 không bao giờ rút; wave boss không bao giờ rút; tỉ lệ rút khoảng 10% trên nhiều seed; cùng seed cho cùng kết quả; quân của wave có thẻ nguyền rủa mang modifier, quân của wave khác không; Linh hoạt tăng đúng 25% tốc độ; Bền bỉ giảm đúng 20% sát thương từ trụ và 10% từ Hero.
+- Trong game thấy thẻ nguyền rủa rút ra cùng các thẻ loại quái và quân mang modifier có dấu hiệu.
 - Test hiện có của wave và quân vẫn pass.
 
 ## 8. Phụ thuộc
 
-- Bộ bài đợt quái (`wave-card-deck`) cần thêm loại lá bẫy bên cạnh các lá loại quái.
+- Bộ bài wave (`wave-card-deck`) cần thêm loại thẻ nguyền rủa bên cạnh các thẻ loại quái (không gộp).
 - Nguồn đòn kết liễu dùng chung với vàng last-hit của plan core.

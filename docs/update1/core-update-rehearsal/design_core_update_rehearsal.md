@@ -1,6 +1,6 @@
 # Thiết kế: luồng trận liền mạch cho bản Rehearsal (Unyielding Twilight)
 
-Tài liệu này là phần bổ sung của plan Update 1 (PR #281), nằm cùng các tài liệu thời tiết, bộ bài đợt quái, nhiều điểm spawn, Index book, lore. Chỗ nào các tài liệu khác của Update 1 hoặc roadmap cũ lệch với tài liệu này thì theo tài liệu này.
+Tài liệu này là phần bổ sung của plan Update 1 (PR #281), nằm cùng các tài liệu thời tiết, bộ bài wave, nhiều điểm spawn, Index book, lore. Chỗ nào các tài liệu khác của Update 1 hoặc roadmap cũ lệch với tài liệu này thì theo tài liệu này.
 
 Vấn đề cần giải quyết: game bị đứt quãng, hết wave như bấm Esc; PREP thừa vì người chơi chỉ nâng cấp chứ không xây lại. Tham khảo: hiện trạng `origin/main` `a77fecc`.
 
@@ -38,7 +38,9 @@ Trận đấu phải chạy liền mạch, không có khoảng dừng bắt bu�
 - **Wave boss:** chạy theo đồng hồ như wave thường; **boss xuất hiện khi đã spawn khoảng 50% quái của wave đó**, kèm intro boss trên HUD như trong plan update1 (`week12/update1-plan`, PR #281).
 - **Wave boss không chồng wave:** wave sau không spawn khi boss còn sống. Boss chết thì mới bắt đầu đếm ngược **30 s** cho wave sau.
 - Bỏ màn tổng kết sau wave, không thay bằng gì. Vàng, XP và mọi phần thưởng từ quái nhận ngay khi tiêu diệt; không còn khoản thưởng cộng dồn lúc hết wave.
-- **Thắng:** boss wave 30 chết thì toàn bộ quân địch trên map chết theo, thắng như hiện tại (bảng thắng). Có thể thêm outro trước khi sang chế độ vô tận; bản rehearsal để placeholder.
+- **Thắng:** boss wave 30 chết thì toàn bộ quân địch trên map chết theo, thắng như hiện tại. Bảng thắng mới là panel trực quan tự đóng sau 5 s (hoặc bấm nút bỏ qua), không pause và không còn nút chơi tiếp; đóng xong thì trận sang chế độ vô tận (xem `hud-rework/design_main_hud_in_run.md`, mục Màn thắng). Có thể thêm outro trước khi sang chế độ vô tận; bản rehearsal để placeholder.
+- **Hết ở chế độ vô tận không tính là thua:** dùng cùng panel kết thúc với màn thua nhưng tông xanh, tiêu đề "đã sống sót", không có lý do thua, có hạng xếp loại theo số wave sống sót và ô kỷ lục (xem cùng tài liệu HUD, mục Màn thua và màn hết endless).
+- Chữ hiển thị là "Wave", không dùng "Đợt".
 
 ### 3.1b. Vàng last-hit
 - Đòn kết liễu từ phía người chơi (Hero, kể cả skill và sát thương theo thời gian của Hero) nhận **100%** vàng; từ trụ chỉ **30–40%**.
@@ -47,11 +49,16 @@ Trận đấu phải chạy liền mạch, không có khoảng dừng bắt bu�
 
 ### 3.2. Việc trong trận
 - Xây, nâng cấp, sửa thành, đổi vũ khí làm được ngay trong combat.
+- **Sửa thành (chốt 02/12):** gộp Emergency repair và sửa bằng Mithril thành một hành động (phím R hoặc nút Sửa thành trong panel Fortress). Chỉ chạy khi đủ ba điều kiện: **còn lượt sửa** (lượt emergency repair, không đang hồi), **có Mithril**, **Hero ở gần thành**. Vùng gần thành cũng là nơi đổi chế độ Tiền tuyến / Chỉ huy (vùng `ReturnZone` của game). Mỗi lần sửa tốn 1 lượt và Mithril, hồi một phần máu thành; không còn khóa PREP và không còn điều kiện chỉ ở chế độ Commander. Luật đầy đủ: `fortress-repair/design_fortress_repair.md`; giao diện: `hud-rework/design_main_hud_in_run.md`, mục Sửa thành: ba điều kiện.
+- **Đổi vũ khí:** bấm F để chuyển sang vũ khí kế tiếp trong túi (bỏ qua cây 0 độ bền), giữ F để mở vòng chọn vũ khí (số ô bằng số vũ khí đang có), có hồi chiêu 30 s sau mỗi lần đổi; nhận vũ khí mới từ boss không tính là đổi. Chi tiết ở `hud-rework/design_main_hud_in_run.md`, mục Ô đổi vũ khí.
 - **Hai cách tương tác với slot, dùng song song:**
   - Click slot ở camera top-down (luồng chọn slot đang có).
   - Chạy Hero tới slot, **giữ phím** để mở **vòng chọn (wheel)**: Xây, Nâng cấp, Bán, Thu hồi.
     - Vòng luôn hiện đủ 4 ô. Ô dùng được ghi rõ số vàng (giá nâng cấp, vàng nhận lại khi Bán hoặc Thu hồi), dạng số màu vàng kèm icon vàng trong game, không dùng chữ "vàng". Ô không dùng được thì mờ đi, có icon ổ khóa, ẩn số vàng.
-    - Ô Thu hồi đếm ngược 30 s bằng lớp phủ trong suốt, tối hơn màu ô (cùng tông màu vòng), quét từ mép ngoài vào trong ô, không hiện số giây; phủ kín hoặc trụ đã được dùng thì ô bị khóa.
+    - Ô Thu hồi đếm ngược 30 s bằng lớp phủ trong suốt, tối hơn màu ô (cùng tông màu vòng), quét từ mép ngoài vào trong ô, không hiện số giây; phủ kín hoặc trụ đã được dùng thì ô bị khóa: lớp phủ biến mất, giá vàng đổi thành icon ổ khóa và ô mờ đi giống mọi ô khóa khác.
+    - Ô "Xây" bị khóa khi slot đã có trụ; ba ô Nâng cấp, Bán, Thu hồi bị khóa khi slot trống.
+    - Tên trụ trong vòng Xây theo tên trong game (Tháp cung, Tháp pháo, Barricade, Trạm hồi); giữa vòng ghi tên bước đang chọn ("Slot" hoặc "Xây trụ" kèm số vàng đang có), bấm giữa vòng để quay lại vòng chính.
+    - Ở góc nhìn thứ ba: có tâm ngắm giữa màn hình; mở vòng thì con trỏ hiện, đóng vòng thì con trỏ khóa lại. Ở top-down dùng con trỏ chuột bình thường.
     - 4 ô chia theo dấu + (đường chia dọc và ngang).
     - Bấm Xây thì vòng chuyển sang danh sách trụ xây được (Archer, Cannon, Barricade, Trạm hồi phục), cùng kiểu vòng 4 ô: mỗi ô có icon trụ (dùng icon có sẵn trong game, ổ khóa cũng dùng icon khóa trong game), tên và giá xây cấp 1, giữa vòng ghi "Xây trụ" và số vàng đang có; trụ không xây được (không đủ vàng hoặc không hợp loại slot) thì icon và tên mờ, có ổ khóa nhỏ, ẩn giá. Rê vào ô thì hiện vòng tầm bắn xem trước; click để xây; thoát vòng thì quay lại vòng chọn chính.
 - **Bán:** hoàn 90% tổng vàng đã bỏ vào trụ.
@@ -62,16 +69,16 @@ Trận đấu phải chạy liền mạch, không có khoảng dừng bắt bu�
 ### 3.3. Thẻ reward
 - Không pause, **chọn bằng click chuột** (phím 1-2-3 đã dùng cho skill), chọn lúc nào cũng được.
 - **3 lá bài ở giữa đáy màn hình, trên HUD:** chỉ hiện khi có lượt chọn đang giữ; 3 lá nhô lên khoảng một nửa từ mép dưới (nửa còn lại nằm dưới mép màn hình), mỗi lá có icon và tên kỹ năng. Hết lượt chọn thì cả 3 lá trượt xuống ẩn đi.
-- Rê chuột vào lá nào thì lá đó nâng lên hết cỡ để đọc tên và mô tả ngắn; click để chọn: lá được chọn bay vào thanh skill, hai lá còn lại rút xuống.
-- Lên cấp nhiều lần thì giữ dồn lượt chọn, chọn lần lượt; số lượt còn chờ hiện bằng số nhỏ cạnh xấp bài (ví dụ ×2).
+- Rê chuột vào lá nào thì lá đó nâng lên hết cỡ để đọc tên và mô tả ngắn; click để chọn: thẻ chủ động bay vào đúng ô skill tương ứng, thẻ bị động bay vào avatar; hai lá còn lại rút xuống. Thẻ luôn vẽ trước thanh máu boss.
+- Lên cấp nhiều lần thì giữ dồn lượt chọn, chọn lần lượt: chọn xong lượt này thì bộ 3 lá của lượt kế tiếp nhô lên ngay. Không hiện số lượt chờ trên HUD (chốt 02/12; trước đó là số nhỏ cạnh xấp bài).
 - Khi xuất hiện, 3 lá úp rồi lật lần lượt (dùng lại thiết kế lá bài trong `reward-pick` của plan Update 1).
-- Mô tả chi tiết xem ở tab mới trong bảng thông tin nhân vật (phím V; sau rework HUD có thể mở bằng cách bấm avatar).
+- Mô tả chi tiết xem ở tab Kỹ năng trong bảng thông tin nhân vật (phím V hoặc bấm avatar); bố cục tab và panel vũ khí (độ bền, nút sửa) ở `hud-rework/design_main_hud_in_run.md`.
 - **Con trỏ ở góc nhìn thứ ba:** giữ/bấm ALT để hiện con trỏ (bấm được vào 3 lá bài). Panel nào cần con trỏ thì mở ra là con trỏ hiện; khi mọi panel cần con trỏ đã đóng thì con trỏ tự khóa lại theo góc nhìn đó. ALT cũng khóa lại con trỏ được kể cả khi panel đang mở.
 
 ### 3.4. Hazard Trial
 - Giữ lại. Đây là nơi duy nhất cho thưởng thêm vàng/XP (gọi wave sớm không thưởng).
 - **Vào lúc nào cũng được**, không gắn với wave boss hay khoảng nghỉ nào.
-- Cổng luôn mở trên map (bỏ lời mời theo PREP), vẫn giữ các điều kiện từ chối vào hiện có của `entry_refusal()` trừ điều kiện về pha.
+- Cổng luôn mở trên map (bỏ lời mời theo PREP), vẫn giữ các điều kiện từ chối vào hiện có của `entry_refusal()` trừ điều kiện về pha. Cổng có billboard tương tác hiện khi Hero tới gần (phím E, cùng kiểu billboard của trạm hồi phục); không còn khung gợi ý hay toast "bấm E để vào" trên HUD.
 - **Kiểu chiến đấu mới:** không còn giới hạn số quái phải diệt; quái spawn tuần tự liên tục như một bãi quái.
 - Trong Hazard, sát thương của Commander (cáo) không bị giới hạn; bù lại quái trong Hazard có lượng máu nhiều hơn quái ngoài map.
 - **Rời Hazard bất kỳ lúc nào.**
@@ -90,6 +97,7 @@ Trận đấu phải chạy liền mạch, không có khoảng dừng bắt bu�
   - Mỗi quái bị Hero kết liễu bằng vũ khí đang cầm thì trừ 1 độ bền; trụ giết thì không trừ.
   - Về 0 thì tự chuyển về kiếm thường; vũ khí 0 độ bền vẫn nằm trong túi nhưng không cầm lại được cho tới khi đã sửa. Kiếm thường không có độ bền.
   - Hiển thị: hiệu ứng progress chạy theo viền ngay trên nút đổi vũ khí (ô chứa icon vũ khí) của HUD; không hiện số độ bền.
+  - Đổi vũ khí có hồi chiêu 30 s sau mỗi lần đổi (HUD hiển thị như skill); đang hồi thì từ chối. Vũ khí nhận từ boss không tính là đổi, không kích hoạt hồi chiêu.
   - Sửa bằng Mithril theo tỉ lệ, khởi điểm 1 Mithril hồi 10 độ bền (cân bằng sau). Mithril vẫn dùng để sửa thành, người chơi tự chọn tiêu vào đâu.
   - Cần sửa tài liệu yêu cầu mục WPN và MTH cho khớp.
 
@@ -106,7 +114,7 @@ Tầng 1 là những việc trực tiếp sửa lỗi đứt quãng và cân b�
 ### Tầng 1: luồng liền mạch và cân bằng
 1. Đồng hồ wave, nút gọi wave sớm, luật wave boss + đếm ngược 30 s.
 2. Bỏ PREP và màn tổng kết khỏi luồng trận.
-3. Gỡ khóa PREP cho xây, nâng cấp, sửa thành; click slot ở top-down chạy được trong combat.
+3. Gỡ khóa PREP cho xây, nâng cấp, sửa thành (sửa thành thêm ba điều kiện, mục 3.2 và `fortress-repair`); click slot ở top-down chạy được trong combat.
 4. Vòng chọn tại slot (giữ phím): Xây, Nâng cấp, Bán 90%, Thu hồi 100%.
 5. Thẻ reward: 3 lá bài ở giữa đáy màn hình, không pause, chọn bằng click chuột, tab mô tả trong bảng V.
 6. Cổng Hazard Trial vào được bất cứ lúc nào, kiểu bãi quái mới.
@@ -119,14 +127,15 @@ Tầng 1 là những việc trực tiếp sửa lỗi đứt quãng và cân b�
 
 ## 5. Còn mở
 
-Không còn mục nào.
+- Đổi chế độ Tiền tuyến / Chỉ huy ngoài vùng gần thành: giữ như hiện tại (kênh 3 s, `recall_time_outside`) hay chỉ cho đổi trong vùng. Plan này mới dùng chung vùng cho sửa thành, chưa đổi luật đổi chế độ.
 
 ## 6. Để người làm tự quyết
 
-- Phím giữ để mở vòng chọn, thời gian giữ, bố cục vòng chọn.
+- Phím giữ để mở vòng chọn, thời gian giữ, bố cục vòng chọn (mockup dùng khoảng 0,25 s, tâm vòng giữa màn hình).
+- Hồi chiêu đổi vũ khí (khởi điểm 30 s) và ngưỡng hạng xếp loại ở màn thắng, màn hết endless.
 - Kích thước lá bài, độ nhô, tốc độ trượt và lật.
 - Giá danh vọng từng cấp của mục meta shop "Hoàn vốn".
-- Loại quái nào có tỉ lệ rơi Mithril, tỉ lệ rơi, số Mithril boss rơi, giá Mithril cho mỗi lần sửa thành, độ bền tối đa của từng vũ khí, tinh chỉnh tỉ lệ sửa vũ khí bằng Mithril.
+- Loại quái nào có tỉ lệ rơi Mithril, tỉ lệ rơi, số Mithril boss rơi, giá Mithril và % máu hồi cho mỗi lần sửa thành, hồi chiêu giữa hai lần sửa thành, bán kính vùng gần thành, độ bền tối đa của từng vũ khí, tinh chỉnh tỉ lệ sửa vũ khí bằng Mithril.
 - Con số cân bằng cụ thể cho trụ, Hero, cung thủ.
 
 ## 7. Đối chiếu với plan Update 1 (PR #281, nhánh `week12/update1-plan`, chưa chốt)
@@ -136,17 +145,20 @@ Plan Update 1 viết khi còn PREP. Các mục dưới đây đã sửa theo lu�
 | Tài liệu Update 1 | Đang ghi | Đổi theo luồng mới |
 | --- | --- | --- |
 | `hud-rework/design_main_hud_in_run.md`: avatar cáo + 2 thanh HP | HP Commander (đỏ) và HP Thành (xanh) gắn cạnh avatar, luôn hiện | Giữ nguyên; đây là chỗ báo máu thành khi Hero ở Hazard (giữ hiện trong Hazard) |
-| HUD: nút ▶ bắt đầu wave (PREP) / cửa → rời Hazard | Nút icon ở (1139, 75) | Nút ▶ thành nút **wave kế tiếp** (icon hai kiếm chéo): ẩn khi chưa đủ 30 s của wave thường hoặc khi boss còn sống; nút rời Hazard giữ |
-| HUD: nút đổi vũ khí (phím F) | Chỉ bấm được trong PREP | Bấm được trong combat; hiện độ bền bằng hiệu ứng progress chạy theo viền ngay trên nút đó, không hiện số |
-| HUD: icon đầu lâu cạnh số wave | Hiện trong PREP của wave boss | Hiện trong đồng hồ của wave ngay trước wave boss và suốt wave boss |
-| HUD: xem trước wave, gợi ý Hazard | Chỉ trong PREP | Xem trước wave hiện khi đồng hồ wave sau còn ít (người làm chọn mốc); gợi ý Hazard bỏ hoặc hiện khi Hero tới gần cổng |
+| HUD: nút ▶ bắt đầu wave (PREP) / cửa → rời Hazard | Nút icon ở (1139, 75) | Tách thành hai nút riêng cỡ 84×84: nút ▶ thành nút **wave kế tiếp** (icon hai kiếm chéo, ở 1190, 92): ẩn khi chưa đủ 30 s của wave thường hoặc khi boss còn sống; nút rời Hazard (cửa mở) nằm bên trái nút tua, chỉ hiện trong Hazard |
+| HUD: nút đổi vũ khí (phím F) | Chỉ bấm được trong PREP | Bấm được trong combat; bấm F đổi vòng, giữ F mở vòng chọn, hồi chiêu 30 s; hiện độ bền bằng hiệu ứng progress chạy theo viền ngay trên nút đó, không hiện số |
+| HUD: nút sửa khẩn cấp (phím R) và nút sửa bằng Mithril ở panel Fortress | Emergency repair miễn phí, chỉ ở chế độ Commander, 3 lượt, hồi chiêu 60 s; sửa bằng Mithril chỉ ở PREP | Một hành động sửa thành, làm được trong combat khi đủ ba điều kiện: còn lượt, có Mithril, ở gần thành (vùng cũng dùng để đổi chế độ); nút tròn và nút trong panel Fortress dùng chung điều kiện (`fortress-repair/design_fortress_repair.md`; giao diện ở `hud-rework/design_main_hud_in_run.md`, mục Sửa thành: ba điều kiện) |
+| HUD: icon đầu lâu cạnh số wave | Hiện trong PREP của wave boss | Luôn có icon: đầu lâu trắng không sừng ở wave thường, đầu lâu đỏ có sừng từ wave ngay trước wave boss và suốt wave boss; chữ "Wave" thay "Đợt" |
+| HUD: xem trước wave, gợi ý Hazard | Chỉ trong PREP | Khung xem trước wave bỏ, thay bằng xấp bài wave cạnh số wave (`wave-card-deck`); gợi ý Hazard thành billboard (phím E) tại cổng khi Hero tới gần |
+| HUD: panel bên phải | Mỗi loại một khung, có tab | Một dock chung, không có hàng tab, mỗi lúc một panel (Fortress, Xây, Tháp gồm cả trạm hồi phục, Nhân vật) |
 | HUD: màn che "Tổng kết wave", "Chọn thưởng" | Màn che lớn | Bỏ tổng kết wave; chọn thưởng thành 3 lá bài nhô lên ở giữa đáy màn hình (mục 3.3), không che màn, click chuột |
 | HUD: toast "Kết quả Hazard Trial" | Hiện khi rời phòng (Thắng / Đã rời / Thất bại) | Không còn thắng/thất bại trong Hazard: chỉ còn toast khi rời, tóm tắt tổng phần thưởng đã nhận trong lượt vào đó; chết trong Hazard thì vào màn thua run. Thêm toast cam cảnh báo thành bị đánh khi đang ở Hazard (mục 3.4) |
 | HUD: gợi ý góc nhìn | Hiện 5 giây đầu ở giữa đáy màn hình | Bỏ |
-| HUD: thanh máu boss | Giữa đáy màn hình, khoảng y 863–916 | Dời lên sát ngay trên mép trên của các lá bài đang nhô (ngang đỉnh lá đang được rê); chỉ lá đang được rê mới đè tạm lên |
-| HUD: màn thắng thu gọn | Như đã chốt 01/12 | Giữ; thêm chỗ cho outro placeholder trước khi sang endless |
-| `hud-rework/design_boss_intro.md`: dải chém chéo khoảng 3,4 s | Chạy trong state BOSS_INTRO trước wave boss | Chạy khi boss xuất hiện (khoảng 50% quái của wave boss); **không pause game**, không chặn input |
-| `reward-pick/design_reward_pick.md`: 3 lá úp lật lần lượt | Màn chọn sau wave | Giữ khung lá bài và hiệu ứng lật; đặt ở giữa đáy màn hình theo mục 3.3, không pause, không che màn |
-| `wave-card-deck/design_wave_card_deck.md`: lá bài rút ra đầu PREP | "Không chặn thao tác PREP" | Rút lá khi wave mới bắt đầu (hoặc khi đồng hồ wave sau sắp hết), không chặn thao tác combat |
+| HUD: thanh máu boss | Giữa đáy màn hình, khoảng y 863–916 | Dời lên sát ngay trên mép trên của các lá bài đang nhô; các lá luôn vẽ trước thanh máu (kể cả lá đang rê). Khi boss cuồng nộ, viền thanh máu đổi đỏ thẫm và phát sáng neon nhẹ |
+| HUD: màn thắng, màn thua | Màn thắng như đã chốt 01/12; màn thua chưa có plan | Màn thắng thành panel trực quan tự đóng sau 5 s, có hạng C/B/A, không còn nút chơi tiếp, thêm chỗ cho outro placeholder; màn thua có mẹo chiến thuật; hết endless dùng cùng panel tông xanh có hạng và kỷ lục (`hud-rework/design_main_hud_in_run.md`) |
+| `hud-rework/design_boss_intro.md`: dải chém chéo khoảng 3,4 s | Chạy trong state BOSS_INTRO trước wave boss | Đã làm lại thành dải tên boss đúng 3 s (chữ tên boss lớn, tia nền đen, blur vàng); chạy khi boss xuất hiện (khoảng 50% quái của wave boss); **không pause game**, không chặn input, không bỏ qua được |
+| `reward-pick/design_reward_pick.md`: 3 lá úp lật lần lượt | Màn chọn sau wave | Giữ khung lá bài và hiệu ứng lật; đặt ở giữa đáy màn hình theo mục 3.3, không pause, không che màn; thẻ chủ động bay vào ô skill, thẻ bị động bay vào avatar; lượt chờ nối tiếp bằng bộ 3 lá kế tiếp, không hiện số lượt |
+| `wave-card-deck/design_wave_card_deck.md`: lá bài rút ra đầu PREP | "Không chặn thao tác PREP" | Rút thẻ khi wave mới bắt đầu (hoặc khi đồng hồ wave sau sắp hết), không chặn thao tác combat; thẻ theo loại quái và gộp qua các wave, thẻ nguyền rủa riêng từng wave |
+| `weapon-durability/design_weapon_durability.md`: đổi vũ khí tự do trong trận | Không nói hồi chiêu | Đổi vũ khí có hồi chiêu 30 s; vòng chọn vũ khí theo số vũ khí đang có |
 | `multi-spawn/design_multi_spawn.md`: lửa ma báo lối | Bật lúc PREP cho lối của wave tới | Bật khi đồng hồ wave sau đang chạy; boss vẫn chỉ ra lối chính |
 | `weather/design_weather.md` | Đổi thời tiết theo cụm wave (roadmap cũ: ở PREP của wave 6, 11, 16…) | Đổi thời tiết khi wave thường ngay sau wave boss bắt đầu (wave 6, 11, 16…), chuyển dần; Hazard không có thời tiết, map chính vẫn giữ thời tiết khi Hero ở Hazard |
