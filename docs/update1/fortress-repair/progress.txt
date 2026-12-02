@@ -1,0 +1,1 @@
+Chưa làm. Thiết kế đã chốt 02/12 (ba điều kiện: còn lượt, có Mithril, ở gần thành); mockup nằm ở hud-rework/mockup_preview. Chờ chốt giá Mithril, phần trăm hồi, hồi chiêu và bán kính vùng gần thành
