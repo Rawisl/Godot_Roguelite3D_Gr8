@@ -127,10 +127,12 @@ Thẻ giới thiệu boss cũ (440×145 ở 740, 320) không còn: thiết kế 
   3. Cấp: chỉ hiện số.
   4. Một hàng ngang riêng gồm ba chỉ số: ATK (icon kiếm, đỏ), Máu tối đa (icon dấu cộng, xanh lá), Tầm (icon cung và mũi tên, vàng). Mỗi chỉ số là icon cộng số.
   5. Nút Nâng cấp kèm giá vàng. Rê chuột vào nút thì mọi số sẽ đổi sau khi nâng (Cấp, ATK, Máu tối đa, Tầm) hiện số mới màu xanh chanh thay cho số cũ; số không đổi giữ nguyên. Bấm thì nâng.
-  6. Ưu tiên mục tiêu nằm sát đáy panel: một nút chỉ có chữ mã tiếng Anh (`FIRST`, `NEAREST`). Bấm nhanh thì đổi vòng sang lựa chọn kế; nhấn giữ chuột (khoảng 0,25 s) thì hiện danh sách thả xuống phía trên nút, chọn bằng cách thả chuột lên mục muốn chọn.
+  6. Nút **Bán** kèm số vàng nhận lại (90% tổng vàng đã bỏ vào trụ).
+  7. Nút **Thu hồi** kèm số vàng nhận lại (100%), chỉ hiện trong 30 s đầu sau khi đặt và khi trụ chưa được dùng; vạch mảnh dưới nút chạy hết 30 s thì nút biến mất. Hai nút Bán và Thu hồi nằm cạnh nhau ngay dưới nút Nâng cấp. Chế độ Frontline dùng vòng chọn tại slot thay cho các nút này.
+  8. Ưu tiên mục tiêu nằm sát đáy panel: một nút chỉ có chữ mã tiếng Anh (`FIRST`, `NEAREST`). Bấm nhanh thì đổi vòng sang lựa chọn kế; nhấn giữ chuột (khoảng 0,25 s) thì hiện danh sách thả xuống phía trên nút, chọn bằng cách thả chuột lên mục muốn chọn.
 - **Trạm hồi phục** dùng cùng bố cục nhưng ô ATK thay bằng hồi máu mỗi giây, icon ba dấu cộng (một to hai nhỏ), màu xanh nhạt; không có ưu tiên mục tiêu.
 - **Panel Nhân vật**: tên kèm icon mũ sắt hiệp sĩ (ảnh tạm) và hai tab con Thông tin / Kỹ năng (xem mục "Bảng nhân vật: tab Thông tin và tab Kỹ năng").
-- **Panel Xây**: danh sách trụ xây được kèm icon trụ của game và giá vàng.
+- **Panel Xây**: danh sách trụ xây được kèm icon trụ của game và giá vàng. Ở slot đổ nát, trụ cũ đứng đầu danh sách (xây lại giữ cấp, giá bằng tổng giá các cấp) và có thêm nút **Dọn đổ nát** miễn phí.
 - **Panel Fortress**: thanh máu thành, Mithril, số lượt sửa, ba dòng điều kiện và nút Sửa thành (xem mục Sửa thành: ba điều kiện).
 - File game: `ui/panels/panel_host.gd` (quản lý một panel hiện tại, đã có), `fortress_panel.*`, `build_panel.*`, `tower_panel.*`, `heal_station_panel.*`, `character_panel.*`, `priority_panel.*` (ưu tiên thành nút chữ). Số liệu ATK, máu, tầm lấy từ `TowerData` / `TowerLevelData`; số "mới" khi rê nâng cấp tính từ cấp kế tiếp.
 

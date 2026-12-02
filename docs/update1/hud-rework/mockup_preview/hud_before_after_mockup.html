@@ -153,6 +153,10 @@
   .dock .stats .new b { color: #9dff3b; } .dock .row .new { color: #9dff3b; }
   .dock .upg { margin-top: calc(var(--u)*12); display: flex; justify-content: center; align-items: center; gap: calc(var(--u)*10); background: #2f6b3b; border: calc(var(--u)*3) solid #4fae62; border-radius: calc(var(--u)*10); padding: calc(var(--u)*12); font-size: calc(var(--u)*26); font-weight: 700; cursor: pointer; }
   .dock .upg:hover { background: #3a8449; }
+  .dock .sr { display: flex; gap: calc(var(--u)*10); margin-top: calc(var(--u)*10); }
+  .dock .sb { flex: 1; position: relative; overflow: hidden; display: flex; justify-content: center; align-items: center; gap: calc(var(--u)*4); white-space: nowrap; background: #ffffff1a; border: calc(var(--u)*3) solid var(--frame); border-radius: calc(var(--u)*10); padding: calc(var(--u)*10) calc(var(--u)*2); font-size: calc(var(--u)*20); font-weight: 700; cursor: pointer; }
+  .dock .sb:hover { background: #c99a3d33; }
+  .dock .sb .rb { position: absolute; left: 0; bottom: 0; height: calc(var(--u)*4); background: #6ec3e8; animation: rbshrink 14s linear forwards; } @keyframes rbshrink { from { width: 100%; } to { width: 0; } }
   .dock .pbtn { margin-top: calc(var(--u)*8); position: relative; background: #ffffff1a; border: calc(var(--u)*3) solid var(--frame); border-radius: calc(var(--u)*10); padding: calc(var(--u)*10); text-align: center; font-size: calc(var(--u)*26); font-weight: 700; letter-spacing: calc(var(--u)*2); cursor: pointer; }
   .dock .dd { position: absolute; left: 0; right: 0; bottom: 100%; z-index: 5; margin-bottom: calc(var(--u)*4); background: #0d0f13f2; border: calc(var(--u)*3) solid var(--frame); border-radius: calc(var(--u)*10); overflow: hidden; }
   .dock .dd div { padding: calc(var(--u)*10); } .dock .dd div:hover { background: #c99a3d55; } .dock .dd div.on { color: var(--frame); }
@@ -481,6 +485,7 @@ function wheelSVG(items,center,start){
     s+= it.img ? `<image href="${it.img}" x="${tx-isz/2}" y="${ty-isz-6}" width="${isz}" height="${isz}" pointer-events="none"/>` : `<text x="${tx}" y="${ty-26}" font-size="46">${it.icon}</text>`;
     s+=`<text x="${tx}" y="${ty+14}" font-size="${fs}" font-weight="700">${it.label}</text>`;
     if(it.lock) s+=`<image href="${GAME_DIR}lock_icon.png" x="${tx-17}" y="${ty+22}" width="34" height="34" pointer-events="none"/>`;
+    else if(it.free) s+=`<text class="gold" x="${tx}" y="${ty+48}" font-size="24">Miễn phí</text>`;
     else if(it.price) s+=`<image href="${GAME_DIR}gold_icon.png" x="${tx-52}" y="${ty+22}" width="34" height="34" pointer-events="none"/><text class="gold" x="${tx+10}" y="${ty+48}" font-size="28">${it.price}</text>`;
     s+=`</g>`;
   });
@@ -497,13 +502,13 @@ function openWeaponWheel(root){
   openWheel(root,wheelSVG(l.map(w=>({img:GAME_DIR+w.f,label:w.n,lock:w.dur===0,arc:w.dur})),`<text x="300" y="292" font-size="22">Vũ khí</text><text x="300" y="322" font-size="18" fill="#e8c34a">${l[root._w.idx].n}</text>`));
   $$(root,'.wheelwrap .sec').forEach(g=>{ g.onmouseenter=()=>root._wsel=+g.dataset.i; g.onmouseleave=()=>root._wsel=null; });
 }
-const SLOT = {occupied:true, mode:'main', gold:40};
+const SLOT = {occupied:true, mode:'main', gold:40, ruined:false};
 const TOWERS=[['arrow_icon.png','Tháp cung',20],['cannon_icon.png','Tháp pháo',50],['barricade_icon.png','Barricade',30],['heal_station_icon.png','Trạm hồi',80]];
 function slotWheelHTML(){
   if(SLOT.mode==='build')
     return wheelSVG(TOWERS.map(x=>({img:GAME_DIR+x[0],label:x[1],price:x[2],lock:SLOT.gold<x[2]})),`<text x="300" y="286" font-size="21">Xây trụ</text><image href="${GAME_DIR}gold_icon.png" x="262" y="294" width="34" height="34"/><text class="gold" x="318" y="320" font-size="24">${SLOT.gold}</text>`,180);
-  const o=SLOT.occupied;
-  return wheelSVG([{img:GAME_DIR+'emergency_repair_icon.png',label:'Xây',lock:o},{icon:'⬆️',label:'Nâng cấp',price:55,lock:!o},{icon:'💰',label:'Bán',price:'+45',lock:!o},{icon:'↩️',label:'Thu hồi',price:'+50',lock:!o}],`<text x="300" y="296" font-size="22">Slot</text><text x="300" y="324" font-size="18" fill="#9aa0aa">${o?'Tháp cung · cấp 1':'Trống'}</text>`,180);
+  const o=SLOT.occupied, ru=SLOT.ruined;
+  return wheelSVG([{img:GAME_DIR+'emergency_repair_icon.png',label:'Xây',lock:o},{icon:'⬆️',label:'Nâng cấp',price:55,lock:!o},(ru?{icon:'🧹',label:'Dọn đổ nát',free:true}:{icon:'💰',label:'Bán',price:'+45',lock:!o}),{icon:'↩️',label:'Thu hồi',price:'+50',lock:!o}],`<text x="300" y="296" font-size="22">Slot</text><text x="300" y="324" font-size="18" fill="#9aa0aa">${ru?'Đổ nát · Tháp cung II':o?'Tháp cung · cấp 1':'Trống'}</text>`,180);
 }
 function showSlotWheel(root){ if(modeName==='Chỉ huy'){ toast(root,'y','Chế độ Chỉ huy','Click thẳng vào tháp hoặc slot để thao tác'); return; } openWheel(root,slotWheelHTML()); wireSlotWheel(root); if(SLOT.mode==='main'&&SLOT.occupied) recallSweep(root); }
 function lockSector(g){
@@ -525,8 +530,8 @@ function wireSlotWheel(root){
     g.onmouseenter=()=>{ if(SLOT.mode==='build'&&!g.classList.contains('lk')&&ranges[i]){ const r=$(root,'#rng'); r.style.cssText=`display:block;left:${px(960)};top:${px(520)};width:${px(ranges[i]*2)};height:${px(ranges[i]*2)}`; } };
     g.onmouseleave=()=>{ const r=$(root,'#rng'); if(r) r.style.display='none'; };
     g.onclick=()=>{ if(g.classList.contains('lk')) return;
-      if(SLOT.mode==='main'){ if(i===0){ SLOT.mode='build'; showSlotWheel(root);} else { closeWheel(root); toast(root,'y',['','Nâng cấp lên cấp 2 (−55)','Đã bán trụ (+45)','Đã thu hồi (+50)'][i],''); } }
-      else { closeWheel(root); toast(root,'y','Đã xây '+TOWERS[i][1]+' (−'+TOWERS[i][2]+')',''); SLOT.mode='main'; SLOT.occupied=true; } };
+      if(SLOT.mode==='main'){ if(i===0){ SLOT.mode='build'; showSlotWheel(root);} else { closeWheel(root); if(SLOT.ruined&&i===2){ SLOT.ruined=false; toast(root,'y','Đã dọn đổ nát',''); } else toast(root,'y',['','Nâng cấp lên cấp 2 (−55)','Đã bán trụ (+45)','Đã thu hồi (+50)'][i],''); } }
+      else { closeWheel(root); toast(root,'y','Đã xây '+TOWERS[i][1]+' (−'+TOWERS[i][2]+')',''); SLOT.mode='main'; SLOT.occupied=true; SLOT.ruined=false; } };
   });
   $(root,'.hole').onclick=()=>{ if(SLOT.mode==='build'){ SLOT.mode='main'; showSlotWheel(root);} else closeWheel(root); };
 }
@@ -605,13 +610,13 @@ const S = [
  {id:'dock',name:'Panel bên phải',before:'06_fortress_panel',bg:'bg_prep',
   build:()=>hud({wave:'Wave 1 / 30'})+'<div id="dockhost"></div>',
   init:r=>mountDock(r,'arrow'),
-  controls:[['Fortress',r=>mountDock(r,'fortress')],['Thành bị đánh −20%',r=>hit(r,'f',-20)],['Slot trống (Xây)',r=>mountDock(r,'build')],['Tháp cung',r=>mountDock(r,'arrow')],['Trạm hồi phục',r=>mountDock(r,'heal')],['Nhân vật',r=>mountDock(r,'char')]],
+  controls:[['Fortress',r=>mountDock(r,'fortress')],['Thành bị đánh −20%',r=>hit(r,'f',-20)],['Slot trống (Xây)',r=>mountDock(r,'build')],['Slot đổ nát (Xây)',r=>mountDock(r,'ruined')],['Tháp cung',r=>mountDock(r,'arrow')],['Trạm hồi phục',r=>mountDock(r,'heal')],['Nhân vật',r=>mountDock(r,'char')]],
   extra:[['02_build_panel','Xây dựng'],['03_tower_panel','Tháp'],['05_character_panel','Chỉ huy']],
-  note:'Bốn panel (Fortress, Xây, Tháp / Trạm hồi phục, Nhân vật) dùng chung một dock, mỗi lúc chỉ hiện một panel theo thứ đang chọn (chọn thành, ô trống, trụ hoặc avatar), không có hàng nút tab. Panel Tháp: thanh máu hiện tại của tháp trên cùng, tên kèm bậc số La Mã, Cấp, rồi một hàng riêng gồm ATK (kiếm đỏ), Máu tối đa (dấu cộng xanh), Tầm (cung tên vàng). Rê chuột vào nút Nâng cấp thì số nào đổi sẽ hiện số mới màu xanh chanh (cả Cấp); bấm để nâng. Ưu tiên mục tiêu nằm sát đáy dock, là nút chữ FIRST / NEAREST: bấm nhanh để đổi vòng, nhấn giữ để mở danh sách (mở lên phía trên). Trạm hồi phục thay ATK bằng hồi máu mỗi giây (ba dấu cộng). Panel Fortress có thanh máu, Mithril, số lượt sửa, các dòng báo điều kiện còn thiếu (chỉ viết dòng của điều kiện thiếu, dấu ✗ đỏ) và nút Sửa thành; nút xám khi thiếu điều kiện (thử nút "Thành bị đánh", "Vị trí" và "Mithril").'},
+  note:'Bốn panel (Fortress, Xây, Tháp / Trạm hồi phục, Nhân vật) dùng chung một dock, mỗi lúc chỉ hiện một panel theo thứ đang chọn (chọn thành, ô trống, trụ hoặc avatar), không có hàng nút tab. Panel Tháp: thanh máu hiện tại của tháp trên cùng, tên kèm bậc số La Mã, Cấp, rồi một hàng riêng gồm ATK (kiếm đỏ), Máu tối đa (dấu cộng xanh), Tầm (cung tên vàng). Rê chuột vào nút Nâng cấp thì số nào đổi sẽ hiện số mới màu xanh chanh (cả Cấp); bấm để nâng. Ưu tiên mục tiêu nằm sát đáy dock, là nút chữ FIRST / NEAREST: bấm nhanh để đổi vòng, nhấn giữ để mở danh sách (mở lên phía trên). Trạm hồi phục thay ATK bằng hồi máu mỗi giây (ba dấu cộng). Panel Fortress có thanh máu, Mithril, số lượt sửa, các dòng báo điều kiện còn thiếu (chỉ viết dòng của điều kiện thiếu, dấu ✗ đỏ) và nút Sửa thành; nút xám khi thiếu điều kiện (thử nút "Thành bị đánh", "Vị trí" và "Mithril"). Panel Tháp có thêm nút Bán (hoàn 90%) và nút Thu hồi (hoàn 100%, chỉ hiện trong 30 s đầu sau khi đặt: vạch xanh dưới nút chạy hết rồi nút biến mất, mockup rút còn 14 s). Slot đổ nát (nút "Slot đổ nát (Xây)"): trụ cũ đứng đầu danh sách (xây lại giữ cấp) và có nút Dọn đổ nát miễn phí.'},
  {id:'wheel',name:'Vòng chọn slot',before:'02_build_panel',bg:'bg_prep',
   build:()=>hud({wave:'Wave 4 / 30'})+toastCol([])+box(920,480,80,80,'','',`border-radius:50%;border:${px(5)} dashed #fff;opacity:.7`),
-  controls:[['Giữ để mở vòng (hoặc phím B)',null,'hold'],['Slot: có trụ / trống',r=>{SLOT.occupied=!SLOT.occupied;SLOT.mode='main';closeWheel(r);}],['Góc nhìn: top-down / thứ ba',r=>{r.dataset.view=r.dataset.view==='tp'?'td':'tp';}],['Đóng vòng (Esc)',r=>closeWheel(r)]],
-  note:'Vòng 4 ô chia theo dấu +; ô không dùng được mờ, có khóa, ẩn giá; ô Thu hồi có lớp tối quét từ mép ngoài vào (30 s, mô phỏng 14 s). Bấm Xây thì vòng chuyển sang danh sách trụ (rê vào ô thì hiện vòng tầm bắn, giữa vòng là "Xây trụ" và số vàng, bấm giữa để quay lại). Ở góc nhìn thứ ba có tâm ngắm giữa màn; mở vòng thì hiện con trỏ, đóng thì khóa lại. Nền vẫn top-down vì game chưa có góc nhìn thứ ba. Vòng chọn chỉ dùng ở chế độ Tiền tuyến: phải chạy tới slot rồi giữ phím. Ở chế độ Chỉ huy thì click thẳng vào tháp hoặc slot để thao tác, không có vòng (bấm nút "Chế độ" rồi giữ phím sẽ thấy gợi ý).'},
+  controls:[['Giữ để mở vòng (hoặc phím B)',null,'hold'],['Slot: có trụ / trống',r=>{SLOT.ruined=false;SLOT.occupied=!SLOT.occupied;SLOT.mode='main';closeWheel(r);}],['Slot đổ nát',r=>{SLOT.occupied=false;SLOT.ruined=true;SLOT.mode='main';closeWheel(r);}],['Góc nhìn: top-down / thứ ba',r=>{r.dataset.view=r.dataset.view==='tp'?'td':'tp';}],['Đóng vòng (Esc)',r=>closeWheel(r)]],
+  note:'Vòng 4 ô chia theo dấu +; ô không dùng được mờ, có khóa, ẩn giá; ô Thu hồi có lớp tối quét từ mép ngoài vào (30 s, mô phỏng 14 s). Bấm Xây thì vòng chuyển sang danh sách trụ (rê vào ô thì hiện vòng tầm bắn, giữa vòng là "Xây trụ" và số vàng, bấm giữa để quay lại). Ở góc nhìn thứ ba có tâm ngắm giữa màn; mở vòng thì hiện con trỏ, đóng thì khóa lại. Slot đổ nát: ô Xây vẫn là Xây (không đổi thành Xây lại), ô Bán đổi thành Dọn đổ nát (miễn phí), Nâng cấp và Thu hồi khóa (nút "Slot đổ nát" để thử). Nền vẫn top-down vì game chưa có góc nhìn thứ ba. Vòng chọn chỉ dùng ở chế độ Tiền tuyến: phải chạy tới slot rồi giữ phím. Ở chế độ Chỉ huy thì click thẳng vào tháp hoặc slot để thao tác, không có vòng (bấm nút "Chế độ" rồi giữ phím sẽ thấy gợi ý).'},
  {id:'weapon',name:'Đổi vũ khí',before:'05_character_panel',bg:'bg_prep',
   build:()=>hud({wave:'Wave 4 / 30'})+toastCol([]),
   controls:[['Bấm F: vũ khí kế tiếp',r=>cycleWeapon(r)],['Giữ F (hoặc phím F)',null,'holdF'],['Bỏ hồi chiêu',r=>{const w=$(r,'.wbtn'); w._skipcd=true;}],['Thêm vũ khí',r=>changeWeapons(r,1)],['Bớt vũ khí',r=>changeWeapons(r,-1)],['Góc nhìn: top-down / thứ ba',r=>{r.dataset.view=r.dataset.view==='tp'?'td':'tp';}]],
@@ -669,6 +674,12 @@ function mountDock(r,which){
     const fb=$(host,'#frbtn'); if(fb) fb.onclick=()=>frUse(r);
     return;
   }
+  if(which==='ruined'){
+    const trow=t=>row(`<span style="display:inline-flex;align-items:center;gap:${px(10)}"><span style="width:${px(46)};height:${px(46)};display:inline-block">${G(t[0])}</span>${t[1]==='Trạm hồi'?'Trạm hồi phục':t[1]}</span>`,ic('gold_icon.png',t[2]));
+    show(head('Xây dựng')+row(`<span style="display:inline-flex;align-items:center;gap:${px(10)}"><span style="width:${px(46)};height:${px(46)};display:inline-block">${G('arrow_icon.png')}</span>Tháp cung II · xây lại</span>`,ic('gold_icon.png',75)).replace('class="row"',`class="row" style="outline:${px(3)} solid #9dff3b"`)+TOWERS.slice(1).map(trow).join('')+`<div class="upg" id="clr" style="margin-top:auto">Dọn đổ nát <span style="color:#9dff3b">Miễn phí</span></div>`);
+    const c=$(host,'#clr'); if(c) c.onclick=()=>{ host.innerHTML=''; r._dockWhich=null; };
+    return;
+  }
   if(which==='build') return show(head('Xây dựng')+TOWERS.map(t=>row(`<span style="display:inline-flex;align-items:center;gap:${px(10)}"><span style="width:${px(46)};height:${px(46)};display:inline-block">${G(t[0])}</span>${t[1]==='Trạm hồi'?'Trạm hồi phục':t[1]}</span>`,ic('gold_icon.png',t[2]))).join(''));
   if(which==='char') return mountChar(r,'info');
   // tower panel: HP bar on top, level, one row of stats, upgrade button (hover previews the next level), target priority
@@ -680,13 +691,17 @@ function mountDock(r,which){
     const l=$(host,'#lvl'); l.textContent=d.lvl[n]; l.classList.toggle('new',!!preview);
     set('s1',first[2](d[first[1]][n]),first[1]); set('s2',d.mhp[n],'mhp'); set('s3',d.rng[n],'rng');
   };
+  let recall=true; T(()=>{ recall=false; const b=$(host,'#recb'); if(b) b.remove(); },14000);
+  const sellV = which==='heal'?112:45, recV = which==='heal'?125:50;
   const draw=()=>{
     show(head(`${d.name} ${ROMAN[d.tier]}`)
       +`<div class="tbar"><i style="width:${Math.round(d.cur/d.mhp[lv]*100)}%"></i><span>${d.cur}/${d.mhp[lv]}</span></div>`
       +row('Cấp',d.lvl[lv],'lvl')
       +`<div class="stats">${stat('s1',first[0],first[2](d[first[1]][lv]))}${stat('s2',IC.plusG,d.mhp[lv])}${stat('s3',IC.bow,d.rng[lv])}</div>`
       +`<div class="upg" id="upg">⬆ Nâng cấp ${ic('gold_icon.png',d.cost)}</div>`
+      +`<div class="sr"><div class="sb" id="sellb">Bán ${ic('gold_icon.png','+'+sellV)}</div>${recall?`<div class="sb" id="recb">Thu hồi ${ic('gold_icon.png','+'+recV)}<i class="rb"></i></div>`:''}</div>`
       +(d.prio?`<div style="margin-top:auto"><div style="font-size:${px(22)};color:#bfc3cc">Ưu tiên mục tiêu</div><div class="pbtn" id="pbtn">${PRIO[prioIdx]}</div></div>`:''));
+    $$(host,'#sellb,#recb').forEach(b=>b.onclick=()=>{ host.innerHTML=''; r._dockWhich=null; });
     const u=$(host,'#upg'); u.onmouseenter=()=>{ if(lv<1) apply(1,true); }; u.onmouseleave=()=>apply(lv,false); u.onclick=()=>{ if(lv<1){ lv=1; draw(); } };
     const pb=$(host,'#pbtn'); if(pb){
       let t=null, opened=false;
