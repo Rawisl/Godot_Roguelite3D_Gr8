@@ -24,6 +24,7 @@ func _ready() -> void:
 	await test_rampage_damage()
 	test_weapon_lookup_outside_tree()
 	test_weapon_model_swap()
+	await test_chain_uses_hurt_box_radius()
 
 	print("=======================================================")
 	print("WEAPON STATE TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -146,8 +147,8 @@ func test_equip_in_prep() -> void:
 	var run_state := _new_run_state()
 	var commander := _new_commander()
 	await get_tree().process_frame
-	var area_shape := (commander.get("_sword_area") as Area3D).get_node("CollisionShape3D") as CollisionShape3D
-	var base_radius := (area_shape.shape as CylinderShape3D).radius
+	commander._query_sword_hits(commander.get_stat(&"sword_range", 2.2), 120.0, 0)
+	var base_reach: float = commander._sword_prism_keys[0].x
 	var animator := commander.get("_anim_player") as AnimationPlayer
 	var input_buffer: float = commander._cmd_input.buffer_time
 	commander._start_attack(1)
@@ -161,7 +162,8 @@ func test_equip_in_prep() -> void:
 	assert_true(run_state.equip_weapon(&"swift"), "swift equips in PREP")
 	assert_true(run_state.equipped_weapon == &"swift" and _equipped == [&"swift"], "equipped_weapon changed and weapon_equipped sent once")
 	assert_true(is_equal_approx(commander.get_stat(&"sword_range", 2.2), 2.2 * 0.7), "sword range is 2.2 x 0.7")
-	assert_true((area_shape.shape as CylinderShape3D).radius >= 2.2 * 0.7 + commander.TARGET_COLLIDER_PADDING, "sword area still covers the new range")
+	commander._query_sword_hits(commander.get_stat(&"sword_range", 2.2), 120.0, 0)
+	assert_true(is_equal_approx(commander._sword_prism_keys[0].x, 2.2 * 0.7), "sword prism is rebuilt for the new range")
 	assert_true(is_equal_approx((commander.get("stats") as CharacterStats).sword_range, 2.2), "CharacterStats is not written to")
 	commander._start_attack(1)
 	assert_true(is_equal_approx(commander._attack_timer, 0.30), "Swift starts an attack with a 0.30 s interval")
@@ -173,7 +175,8 @@ func test_equip_in_prep() -> void:
 
 	assert_true(run_state.equip_weapon(&"sword_base"), "the base sword can always be picked again")
 	assert_true(is_equal_approx(commander.get_stat(&"sword_range", 2.2), 2.2), "range is back to 2.2 m")
-	assert_true((area_shape.shape as CylinderShape3D).radius == base_radius, "sword area is back to its scene radius")
+	commander._query_sword_hits(commander.get_stat(&"sword_range", 2.2), 120.0, 0)
+	assert_true(is_equal_approx(commander._sword_prism_keys[0].x, base_reach), "sword prism is back to the base range")
 	assert_true(_equipped == [&"swift", &"sword_base"], "each equip sent weapon_equipped")
 	commander._start_attack(1)
 	assert_true(is_equal_approx(commander._attack_timer, 0.45), "base sword restores the attack interval")
@@ -286,5 +289,40 @@ func test_rampage_damage() -> void:
 	assert_true(run_state.equip_weapon(&"sword_base"), "base sword can replace Rampage in PREP")
 	assert_true(is_equal_approx(commander.get_sword_dealt_mult(), 1.24), "unequipping Rampage clears its bonus and keeps Sharpness")
 	target.free()
+	commander.free()
+	run_state.free()
+
+
+func test_chain_uses_hurt_box_radius() -> void:
+	print("
+[GROUP 7] Chain lightning jumps to enemies whose hurt box is inside the radius")
+	var run_state := _new_run_state()
+	var commander := _new_commander()
+	EventBus.state_changed.emit(&"PREP")
+	run_state.grant_weapon(&"chain_lightning")
+	assert_true(run_state.equip_weapon(&"chain_lightning"), "chain lightning equips in PREP")
+	EventBus.state_changed.emit(&"COMBAT")
+	var grunt_scene := preload("res://entities/enemy/grunt.tscn")
+	var grunts: Array[Enemy] = []
+	# First enemy is the struck one; the second is close enough; the third is just out of the radius.
+	for x in [0.0, 1.5, 6.0]:
+		var g := grunt_scene.instantiate() as Enemy
+		g.position = Vector3(x, 0, 0)
+		add_child(g)
+		g.set_physics_process(false)
+		g.spawn_grace = false
+		g.is_in_spawn_zone = false
+		g.health.max_hp = 500
+		g.health.hp = 500
+		grunts.append(g)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var info := DamageInfo.outgoing(10.0, 1.0, Enums.DamageType.SLASH, commander)
+	commander.on_weapon_hit(grunts[0], info)
+	assert_true(grunts[0].health.hp < 500, "the struck enemy takes the bolt")
+	assert_true(grunts[1].health.hp < 500, "an enemy 1.5 m away is chained")
+	assert_true(grunts[2].health.hp == 500, "an enemy 6 m away is not chained")
+	for g in grunts:
+		g.free()
 	commander.free()
 	run_state.free()

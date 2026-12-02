@@ -6,7 +6,7 @@ shader_type spatial;
 // - Rim: a bright edge along the blade, white in the middle.
 // - Glow: a soft haze just in front of the blade.
 // Shape maths runs in "wave space" q (X across, +Y forward) where the half width of the arc is
-// arc_half; the plane is scaled so that arc_half lands on the half_width instance uniform.
+// arc_half; the plane is scaled so that arc_half lands on the half_width uniform.
 // Local -Z is the flight direction and the node sits on the middle of the front edge.
 // SkillFxManager moves the plane and sets half_width, tail_scale, fade, game_time and flicker, so
 // it follows x2 / x3 and holds on Pause. Depth test stays on so walls, towers and units hide it.
@@ -56,15 +56,15 @@ uniform float front_margin = 0.45;
 // Overall brightness. The Compatibility renderer has no HDR, so a high value burns to white.
 uniform float brightness = 1.7;
 // Half the width of the wave, tip to tip.
-instance uniform float half_width = 1.5;
+uniform float half_width = 1.5;
 // 0..1: the trail grows to full length as the wave leaves the commander.
-instance uniform float tail_scale = 1.0;
+uniform float tail_scale = 1.0;
 // 0 hidden, 1 shown.
-instance uniform float fade = 1.0;
+uniform float fade = 1.0;
 // Seconds since the cast, on game time. Drives the growth.
-instance uniform float game_time = 0.0;
+uniform float game_time = 0.0;
 // 1 normal, 0 when flashing is reduced: no white blade and no extra brightness.
-instance uniform float flicker = 1.0;
+uniform float flicker = 1.0;
 
 varying vec2 local_xz;
 

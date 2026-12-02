@@ -53,6 +53,7 @@ const SECTIONS: Array[Dictionary] = [
 			{"name": "credits.item.towers_env", "by": "CraftPix (craftpix.net)", "licence": "CraftPix File License", "url": "https://craftpix.net/file-licenses/", "source": ["contents/assets/towers", "contents/assets/fortress", "contents/assets/environment/bush", "contents/assets/environment/stone"]},
 			{"name": "credits.item.barricade", "by": "credits.by.team_rodin"},
 			{"name": "credits.item.ai_models", "by": "credits.by.team_ai"},
+			{"name": "credits.item.shopkeeper", "by": "credits.by.team_rodin"},
 			{"name": "credits.item.rubble", "by": "credits.by.team"},
 		],
 	},
@@ -60,6 +61,7 @@ const SECTIONS: Array[Dictionary] = [
 		"title": &"credits.section.font",
 		"entries": [
 			{"name": "Be Vietnam Pro", "by": "The Be Vietnam Pro Project Authors", "licence": "SIL Open Font License 1.1", "url": "https://github.com/bettergui/BeVietnamPro", "source": ["ui/theme/fonts"]},
+			{"name": "Cormorant SC", "by": "The Cormorant Project Authors", "licence": "SIL Open Font License 1.1", "url": "https://github.com/CatharsisFonts/Cormorant", "source": ["ui/theme/fonts"]},
 		],
 	},
 	{

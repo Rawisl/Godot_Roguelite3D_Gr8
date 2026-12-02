@@ -87,7 +87,7 @@ func explode(center: Vector3) -> int:
 		var e := node as Enemy
 		if e == null or not is_instance_valid(e) or e.is_dead:
 			continue
-		var d := e.global_position.distance_to(center)
+		var d := sqrt(e.flat_hit_distance_sq(center))
 		if d > _radius:
 			continue
 		# Falloff and dealt_mult are applied before the single rounding.

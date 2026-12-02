@@ -1,0 +1,6 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dv5udfl1m3uv2"]
+
+[resource]
+resource_name = "range_ring_ghost"
+transparency = 1
+shading_mode = 0

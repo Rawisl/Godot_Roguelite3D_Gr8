@@ -22,6 +22,22 @@ class DummyEnemy extends Node3D:
 	var is_dead: bool = false
 	var hits: Array[DamageInfo] = []
 
+	## A hurt box like the real enemies have: the skills hit what their volume touches.
+	func _init() -> void:
+		var hurt_box := Area3D.new()
+		hurt_box.name = &"HurtBox"
+		hurt_box.collision_layer = HitboxQuery.ENEMY_HURT_LAYER
+		hurt_box.collision_mask = 0
+		hurt_box.monitoring = false
+		var shape := CollisionShape3D.new()
+		var capsule := CapsuleShape3D.new()
+		capsule.radius = 0.4
+		capsule.height = 1.8
+		shape.shape = capsule
+		shape.position = Vector3(0, 0.9, 0)
+		hurt_box.add_child(shape)
+		add_child(hurt_box)
+
 	func take_damage(info: DamageInfo) -> void:
 		hits.append(info)
 
@@ -41,9 +57,9 @@ func _ready() -> void:
 	test_wave_dir_clockwise()
 	test_wave_count_per_level()
 	test_wave_order_is_world_locked()
-	test_whirl_hits_per_level()
-	test_whirl_interval_survives_leaving()
-	test_wave_starts_at_ring_edge()
+	await test_whirl_hits_per_level()
+	await test_whirl_interval_survives_leaving()
+	await test_wave_starts_at_ring_edge()
 	await test_wave_stops_at_wall()
 	test_data_and_strings()
 	test_channel_emits_waves()
@@ -58,7 +74,7 @@ func _ready() -> void:
 	test_spin_not_replayed_after_dodge()
 	test_spin_not_replayed_after_channel_end()
 	test_spin_resumes_in_loop_after_hit()
-	test_whirl_schedule_ignores_tick_size()
+	await test_whirl_schedule_ignores_tick_size()
 	test_import_state_stops_channel()
 	test_stops_on_run_ended()
 	test_exit_tree_ends_channel()
@@ -161,6 +177,7 @@ func test_whirl_hits_per_level() -> void:
 	var expected := [3, 5, 6]
 	for level in [1, 2, 3]:
 		var enemy := _new_enemy(Vector3(0, 0, -1))
+		await get_tree().physics_frame
 		_run_channel(BladeTempestSkill.new(caster, BLADE_TEMPEST, level, 1.0))
 		assert_true(enemy.count(WHIRL_DAMAGE) == expected[level - 1], "level %d: %d whirl hits of 25 (got %d)" % [level, expected[level - 1], enemy.count(WHIRL_DAMAGE)])
 		enemy.free()
@@ -171,6 +188,7 @@ func test_whirl_interval_survives_leaving() -> void:
 	print("\n[GROUP 5] whirl_interval_survives_leaving (RF4)")
 	var caster := _new_caster()
 	var enemy := _new_enemy(Vector3(0, 0, -1))
+	await get_tree().physics_frame
 	var skill := BladeTempestSkill.new(caster, BLADE_TEMPEST, 1, 1.0)
 	var first_contact := false
 	var hits_before_one_second := 0
@@ -192,6 +210,7 @@ func test_wave_starts_at_ring_edge() -> void:
 	var caster := _new_caster()
 	var inside := _new_enemy(Vector3(2.0, 0, 0))
 	var outside := _new_enemy(Vector3(3.5, 0, 0))
+	await get_tree().physics_frame
 	_run_channel(BladeTempestSkill.new(caster, BLADE_TEMPEST, 1, 1.0))
 	assert_true(inside.count(WAVE_DAMAGE) == 0, "enemy 2 m out takes no wave damage")
 	assert_true(inside.count(WHIRL_DAMAGE) > 0, "enemy 2 m out is still in the ring")
@@ -207,6 +226,7 @@ func test_wave_stops_at_wall() -> void:
 	var caster := _new_caster()
 	# Control: with no wall the same enemy 5 m out is hit by the waves.
 	var open := _new_enemy(Vector3(5.0, 0, 0))
+	await get_tree().physics_frame
 	_run_channel(BladeTempestSkill.new(caster, BLADE_TEMPEST, 1, 1.0))
 	assert_true(open.count(WAVE_DAMAGE) > 0, "control: enemy 5 m out takes wave damage without a wall")
 	open.free()
@@ -222,6 +242,7 @@ func test_wave_stops_at_wall() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	var behind := _new_enemy(Vector3(5.0, 0, 0))
+	await get_tree().physics_frame
 	_run_channel(BladeTempestSkill.new(caster, BLADE_TEMPEST, 1, 1.0))
 	assert_true(behind.count(WAVE_DAMAGE) == 0, "enemy behind a wall at 4 m takes no wave damage")
 	behind.free()
@@ -387,6 +408,7 @@ func test_cooldown_full_after_cut() -> void:
 func _whirl_hits(level: int, step: float, enter_at: float) -> int:
 	var caster := _new_caster()
 	var enemy := _new_enemy(Vector3(0, 0, -1) if enter_at <= 0.0 else Vector3(0, 0, -8))
+	await get_tree().physics_frame
 	var skill := BladeTempestSkill.new(caster, BLADE_TEMPEST, level, 1.0)
 	var running := true
 	while running:
@@ -404,10 +426,10 @@ func test_whirl_schedule_ignores_tick_size() -> void:
 	var expected := [3, 5, 6]
 	for level in [1, 2, 3]:
 		for step in [STEP, 3.0 * STEP]:
-			var hits := _whirl_hits(level, step, 0.0)
+			var hits := await _whirl_hits(level, step, 0.0)
 			assert_true(hits == expected[level - 1], "level %d, step %.4f: %d hits from t=0 (got %d)" % [level, step, expected[level - 1], hits])
-	var fine := _whirl_hits(3, STEP, 0.05)
-	var coarse := _whirl_hits(3, 3.0 * STEP, 0.05)
+	var fine := await _whirl_hits(3, STEP, 0.05)
+	var coarse := await _whirl_hits(3, 3.0 * STEP, 0.05)
 	assert_true(fine == coarse, "level 3 enemy entering at 0.05 s: same hits at both tick sizes (%d vs %d)" % [fine, coarse])
 
 

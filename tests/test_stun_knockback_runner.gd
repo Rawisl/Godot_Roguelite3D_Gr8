@@ -169,10 +169,21 @@ func test_knockback_immunities() -> void:
 	commander.free()
 
 
-class DummyStructure extends Node3D:
+## A structure on the structure physics layer with a small box collider, the way the boss's hit
+## queries find towers and the Fortress.
+class DummyStructure extends StaticBody3D:
 	var received_damage: int = 0
 	var received_type: int = -1
 	var hit_count: int = 0
+
+	func _init() -> void:
+		collision_layer = HitboxQuery.STRUCTURE_LAYER
+		var col := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(1.0, 2.0, 1.0)
+		col.shape = box
+		col.position = Vector3(0.0, 1.0, 0.0)
+		add_child(col)
 
 	func take_damage(info: Variant, _type: int = 0) -> void:
 		hit_count += 1
@@ -284,31 +295,33 @@ func test_bulwark_stomp_mechanics() -> void:
 	bulwark.is_in_spawn_zone = false
 
 	var cmd_scene: PackedScene = load("res://entities/commander/commander.tscn")
+	# Physics nodes take their place when they enter the tree, so every position is set first.
 	var commander: CharacterBody3D = cmd_scene.instantiate()
+	commander.position = Vector3(0.0, 0.0, 1.5)
 	add_child(commander)
-	commander.global_position = Vector3(0.0, 0.0, 1.5)
 
-	# Allied structures inside and outside stomp radius
+	# Allied structures inside and outside stomp radius, placed around where the mace lands
+	var impact := bulwark.get_stomp_center()
 	var tower := DummyStructure.new()
 	tower.add_to_group(&"tower")
+	tower.position = impact + Vector3(1.5, 0.0, 0.0)
 	add_child(tower)
-	tower.global_position = Vector3(1.5, 0.0, 0.0)
 
 	var fortress := DummyStructure.new()
 	fortress.add_to_group(&"fortress")
+	fortress.position = impact + Vector3(0.0, 0.0, -2.0)
 	add_child(fortress)
-	fortress.global_position = Vector3(0.0, 0.0, -2.0)
 
 	var far_tower := DummyStructure.new()
 	far_tower.add_to_group(&"tower")
+	far_tower.position = impact + Vector3(8.0, 0.0, 0.0)
 	add_child(far_tower)
-	far_tower.global_position = Vector3(5.0, 0.0, 0.0)
 
 	var dual_structure := DummyStructure.new()
 	dual_structure.add_to_group(&"tower")
 	dual_structure.add_to_group(&"barricade")
+	dual_structure.position = impact + Vector3(1.0, 0.0, 0.0)
 	add_child(dual_structure)
-	dual_structure.global_position = Vector3(1.0, 0.0, 0.0)
 
 	var boss_data: BossData = load("res://data/bosses/bulwark_boss.tres")
 	assert_true(boss_data != null, "bulwark_boss.tres loaded successfully")
@@ -389,7 +402,6 @@ func test_bulwark_stomp_mechanics() -> void:
 	fort_col.shape = fort_box
 	walled_fortress.add_child(fort_col)
 	add_child(walled_fortress)
-	walled_fortress.global_position = Vector3.ZERO
 
 	# Standing 3.8m from center but 1.8m from collider surface (within 3.0m radius)
 	bulwark.global_position = Vector3(3.8, 0.0, 0.0)

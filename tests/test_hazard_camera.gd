@@ -20,10 +20,13 @@ func _ready() -> void:
 	room = ROOM_SCENE.instantiate() as HazardRoom
 	room.position = Vector3(0, 0, 100)
 	add_child(room)
+	# The physics server sees the room's bodies only after a physics frame.
+	await get_tree().physics_frame
 	EventBus.camera_frame_changed.connect(func(frame: StringName) -> void: frames.append(frame))
 	_test_entry_and_motion()
 	_test_cursor_and_zoom()
 	_test_exit_orders()
+	_test_walls_do_not_pull_camera()
 	_clear_rig()
 	room.free()
 	commander.free()
@@ -173,6 +176,48 @@ func _test_cursor_and_zoom() -> void:
 	_check(is_equal_approx(rig._orbit.yaw, yaw), "free cursor does not turn the view")
 	TimeManager.release_pause(TimeManager.REASON_USER)
 	_check(rig.is_cursor_captured(), "unpausing captures the cursor")
+
+
+## Where the camera stands with nothing in the way, from the orbit's own numbers.
+func _wanted_camera() -> Vector3:
+	var orbit := rig._orbit
+	var basis := Basis.from_euler(Vector3(deg_to_rad(orbit.pitch_deg), orbit.yaw, 0.0))
+	var pivot := rig.global_position + Vector3.UP * orbit.pivot_height
+	return pivot + basis.z * orbit.orbit_distance() + basis.x * orbit.shoulder
+
+
+func _test_walls_do_not_pull_camera() -> void:
+	_new_rig()
+	_enter()
+	var settings := room.chase_camera
+	var ignored := room.get_camera_ignored_bodies()
+	var floor_body := room.get_node("Geometry/Floor") as StaticBody3D
+	_check(ignored.size() == 1 and not ignored.has(floor_body.get_rid()),
+			"the room hands the camera its walls to pass through, not its floor")
+	_check(settings.pitch_max_deg <= 0.0,
+			"the room camera never looks up from below the pivot, so it stays above the stones")
+	# 0.6 m inside the rim, on the side the camera backs onto at yaw 0.
+	var spawn_y := room.get_commander_spawn().global_position.y
+	commander.global_position = Vector3(room.global_position.x, spawn_y, room.global_position.z + 14.4)
+	rig._orbit.yaw = 0.0
+	var free := true
+	for pitch in [settings.pitch_min_deg, settings.pitch_deg, settings.far_pitch_deg, settings.pitch_max_deg]:
+		rig._orbit.pitch_deg = pitch
+		rig._snap_chase()
+		_step(0.3)
+		free = free and _chase().global_position.distance_to(_wanted_camera()) < 0.05
+	_check(free, "next to the rim the camera keeps its full distance at every pitch")
+	# The same spot with the walls counted again: the 3 m collision does pull the camera in.
+	rig._orbit.pitch_deg = settings.pitch_deg
+	rig._orbit.exclude_extra(CameraRig.NO_BODIES)
+	rig._orbit.snap(rig.global_position)
+	_check(_chase().global_position.distance_to(_wanted_camera()) > 0.5,
+			"without the exception the invisible wall pulls the camera in at that spot")
+	# The floor still counts: a camera tilted past the limit stays above it.
+	rig._orbit.pitch_deg = 30.0
+	rig._snap_chase()
+	_check(_chase().global_position.y - rig.global_position.y >= settings.min_height - 0.001,
+			"the camera stays above the floor even tilted past the room's limit")
 
 
 func _test_exit_orders() -> void:

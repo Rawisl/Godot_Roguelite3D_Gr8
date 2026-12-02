@@ -364,13 +364,13 @@ func _check_station_economy() -> void:
 		if candidate.is_ground() and candidate.state == Enums.SlotState.EMPTY:
 			empty_slot = candidate
 			break
-	_check(empty_slot != null, "the corridor has a third ground slot")
+	_check(empty_slot != null, "the level has a third ground slot")
 	if empty_slot == null:
 		return
 	_waves.current_wave = 10
-	_check(station.take_damage(17) == 14, "the corridor station normalizes damage at wave 10")
+	_check(station.take_damage(17) == 14, "the station normalizes damage at wave 10")
 	_waves.current_wave = 20
-	_check(station.take_damage(40) == 24, "the corridor station normalizes damage at wave 20")
+	_check(station.take_damage(40) == 26, "the station normalizes damage at wave 20")
 	_waves.current_wave = 1
 	station.take_damage(10000)
 	await get_tree().process_frame

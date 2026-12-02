@@ -54,8 +54,10 @@ var screen_offset_blend: float = 0.2
 var shoulder_pull_power: float = 2.0
 ## Replaces the ease back out with a cut.
 var reduced_motion: bool = false
-## Bodies the sweep ignores, such as the commander being followed.
-var exclude: Array[RID] = []
+## The commander being followed, which the sweep ignores.
+var _excluded_body := RID()
+## Other bodies the sweep ignores, such as the Hazard room's walls.
+var _extra_excluded: Array[RID] = []
 ## Share of the free distance the camera stands at, 1 when nothing blocks it.
 var _clearance: float = 1.0
 ## Real seconds the way has been clearer than the camera stands.
@@ -115,6 +117,9 @@ func configure(view: Camera3D, settings: Dictionary, initial_yaw: float) -> void
 	camera.far = settings.far
 	collision_mask = settings.get("collision_mask", 9)
 	probe_radius = settings.get("probe_radius", 0.3)
+	_probe.radius = probe_radius
+	_query.shape = _probe
+	_query.collision_mask = collision_mask
 	min_distance = settings.get("min_distance", 1.0)
 	return_time = settings.get("return_time", 0.25)
 	release_delay = settings.get("release_delay", 0.15)
@@ -349,14 +354,33 @@ func _free_fraction(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3
 
 ## The sphere the camera is checked with, standing at a point.
 func _probe_at(point: Vector3) -> PhysicsShapeQueryParameters3D:
-	_probe.radius = probe_radius
-	_query.shape = _probe
 	_query.transform = Transform3D(Basis.IDENTITY, point)
-	_query.collision_mask = collision_mask
-	_query.exclude = exclude
 	# A sweep sets a motion on the query, so the next use starts from none.
 	_query.motion = Vector3.ZERO
 	return _query
+
+
+func exclude_body(body: CollisionObject3D) -> void:
+	var rid := body.get_rid() if body != null else RID()
+	if rid != _excluded_body:
+		_excluded_body = rid
+		_refresh_exclusions()
+
+
+## Sets the bodies the sweep ignores besides the followed commander. The query is only rebuilt
+## when the list changes.
+func exclude_extra(bodies: Array[RID]) -> void:
+	if bodies != _extra_excluded:
+		_extra_excluded = bodies.duplicate()
+		_refresh_exclusions()
+
+
+func _refresh_exclusions() -> void:
+	var excluded: Array[RID] = []
+	if _excluded_body.is_valid():
+		excluded.append(_excluded_body)
+	excluded.append_array(_extra_excluded)
+	_query.exclude = excluded
 
 
 ## Blocked pulls in at once. A way that is only a little clearer changes nothing. A clearly clearer

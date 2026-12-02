@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://cbwo72gywau4x"]
+
+[resource]
+resource_name = "range_ring"
+transparency = 1
+shading_mode = 0
+no_depth_test = true

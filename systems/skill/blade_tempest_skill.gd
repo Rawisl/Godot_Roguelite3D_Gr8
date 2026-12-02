@@ -19,6 +19,8 @@ var _level: int
 var _damage_mult: float
 ## Instance id of an enemy to the channel time at which the ring may hit it again.
 var _next_whirl_hit: Dictionary[int, float] = {}
+var _whirl_query: HitboxQuery
+var _whirl_shape: CylinderShape3D
 
 
 ## Direction of wave number index, clockwise seen from above (+X right, +Z down on a top view).
@@ -49,7 +51,12 @@ func tick(delta: float) -> bool:
 func _whirl() -> void:
 	var base_damage := _value(&"whirl_damage")
 	var interval := _value(&"hit_interval")
-	for enemy in WhirlwindSkill.targets_in_radius(_caster, _value(&"radius")):
+	var radius := _value(&"radius")
+	if _whirl_query == null:
+		_whirl_shape = SkillGeometry.make_cylinder(radius, _data.hit_height)
+		_whirl_query = SkillGeometry.make_query(_whirl_shape)
+	SkillGeometry.set_cylinder(_whirl_shape, radius, _data.hit_height)
+	for enemy in WhirlwindSkill.targets_in_radius(_caster, radius, _data.hit_height, _whirl_query):
 		var id := enemy.get_instance_id()
 		# A new enemy is due at once. The schedule advances by whole intervals from the previous
 		# due time, so the tick size does not shift later hits.
@@ -73,7 +80,7 @@ func _fire_due_waves(duration: float) -> void:
 			return
 		var dir := wave_dir(waves_fired, _value(&"start_angle"))
 		SwordWaveSkill.strike(_caster, dir, _value(&"wave_damage"), _value(&"width"), _value(&"range"),
-				_value(&"radius"), _data.damage_type, _damage_mult)
+				_value(&"radius"), _data.damage_type, _damage_mult, _data.hit_height)
 		waves_fired += 1
 		if on_wave.is_valid():
 			on_wave.call(_caster.global_position, dir)

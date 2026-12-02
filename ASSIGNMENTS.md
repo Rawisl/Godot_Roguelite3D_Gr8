@@ -247,6 +247,7 @@ Quy ước nhãn Nguồn: **CŨ** (không đổi), **CŨ-SỬA** (task cũ đổ
 | W12-MH7 | Mạnh | 12 | 8 | MỚI | Ghép skill ở màn chọn thẻ: công thức Blade Tempest (Whirlwind + Sword Wave), gợi ý công thức trên thẻ, hiệu ứng ghép, icon Blade Tempest |
 | W12-MH8 | Mạnh | 12 | 3 | MỚI | Skeletal Centipede đáp trả khi Commander đánh vào lưng thay vì bỏ đi đẩy công trình |
 | W12-MH9 | Mạnh | 12 | 6 | MỚI | Lõi tinh thể cho boss Skeletal Centipede: lõi gắn trước xương ức ở ngực, phase 1 đục, phase 2 nhô ra và sáng neon tím (FBK-07, ENR-05) |
+| W12-MH10 | Mạnh | 12 | 10 | MỚI | Sửa nóng v0.8 cho bản Web: vật thể hiện đủ, bảng xếp hạng và đồng bộ chạy, làm nóng shader sau màn hình trắng, spinner khi vào trận, wave bắt đầu ở góc nhìn thứ ba, skill vùng trúng boss lớn |
 | W12-KH1 | Khang | 12 | 4 | CŨ-SỬA | QA giao diện tiếng Việt (dấu, tràn khung, LOC-03) gồm chuỗi v2.0; đo UI < 10% frame (ACP-0... |
 | W12-KH2 | Khang | 12 | 3 | CŨ | Sửa lỗi UI (đệm) |
 | W12-KH5 | Khang | 12 | 7 | CŨ | Hoàn thiện Leaderboard và Login, chạy AC tests phía giao diện, QA chữ tiếng Việt màn mới, ... |
@@ -1172,11 +1173,12 @@ Quy ước nhãn Nguồn: **CŨ** (không đổi), **CŨ-SỬA** (task cũ đổ
 ##### W11-NG3
 - Người: Ngọc
 - Tuần: 11 | Giờ ước tính: 5 | Nguồn: CŨ
-- Trạng thái: Đang làm
+- Trạng thái: Xong
 - Việc: Chạy lại test Combat, Skill, Boss (7.1, F1..F15, CM1..CM8, HT1..HT14); sửa lỗi
 - Nghiệm thu: Không lỗi console
 - Cần xong trước: W10-NG1
-- Ghi chú W11: Combat, skill, status, heal, shift-lock and Hazard camera runners passed on the gameplay branch based on `eb3cd6b`. Enemy navigation now stops setup if the enemy leaves the scene before its first physics frame. Pending @Rawisl: record the remaining manual F1–F15, CM1–CM8 and HT1–HT14 results. Pending @Ender-Via: in W11-NG4, run the F13 AFK and Frontline bots on matched seeds and report wave-12 Commander levels, the tower gate and the survival-rate difference at wave 15, with the tested commit.
+- Ghi chú W11: Regression testing completed on the branch based on `a77fecc`. A manual full-run smoke test was reported. Arena regressions covered combat, skills, boss timing and combo, tower gates, rewards, and heal stations. The heal walkthrough passed. Fixes for early enemy removal, immunity VFX teardown, and queued notice cleanup passed the reproducing cases. Individual manual results across F1–F15, CM1–CM8 and HT1–HT14 were only partially verified.
+- Balance follow-up: F13 at x3 on matched seeds 11, 22 and 33 without soak: AFK cleared 4/4/4 waves, Frontline 4/2/4. Both modes reached wave 15 in 0/3 runs and stopped before the wave-12 Commander level and tower gate measurements. In the F14 towerless bot check, seed 11 lost the Commander after 17.5 game seconds without defeating Bulwark. Revisit F13 and F14 in a later balance pass.
 
 ##### W11-NG5
 - Người: Ngọc
@@ -1190,11 +1192,11 @@ Quy ước nhãn Nguồn: **CŨ** (không đổi), **CŨ-SỬA** (task cũ đổ
 ##### W11-NG6
 - Người: Ngọc
 - Tuần: 11 | Giờ ước tính: 2 | Nguồn: CŨ
-- Trạng thái: Đang làm
+- Trạng thái: Xong
 - Việc: Hỗ trợ tích hợp client của Khang và Mạnh, sửa lỗi API trong ngày
 - Nghiệm thu: Lỗi tích hợp được sửa trong ngày
 - Cần xong trước: W10-NG6
-- Ghi chú W11: Local sync, save and leaderboard regressions passed. Pending @WhoKeng: on dev, verify sign-in, sync and the displayed leaderboard rank. Pending @kiezroth: verify the save revision after a meta purchase and confirm an eligible RunEnd creates one leaderboard entry. Report the tested commit, failing step and error code, with personal data and credentials removed. @Rawisl handles API defects found in those checks.
+- Ghi chú W11: On the branch based on `a77fecc`, the Supabase dev suite passed 96/96 and deleted both temporary accounts. The client flow verified sign-in and save sync, a MetaShop purchase that increased the server revision by one, and a wave-1 RunEnd fixture that created exactly one leaderboard row and displayed the signed-in player's rank. The team confirmed the leaderboard in gameplay. The offline runner verified the local run and purchase persisted after relaunch.
 
 ##### W11-NG7
 - Người: Ngọc
@@ -1804,6 +1806,15 @@ Gameplay đóng băng 29/11, toàn bộ tính năng đóng băng 6/12. Tuần n�
 - Nghiệm thu: Runner test_centipede_fx_runner (gồm hai boss cùng lúc), test_boss_fx (Bulwark giữ quả cầu cũ), test_centipede_runner, test_boss_hud pass; main scene không lỗi đỏ; màu và độ sáng chỉnh trong art/materials/boss_centipede_core.tres
 - Cần xong trước: Không
 - Ghi chú: Mesh tinh thể lấy từ model Blender (art/vfx/centipede_core_crystal.tres). BossFxManager giờ giữ hiệu ứng riêng cho từng boss, nên hai boss cùng lúc đều có lõi. Sửa thêm file của Kim (art/vfx/boss_fx_manager.gd, art/palette.md; thêm shader, material và scene lõi trong art/) và của Kiệt (common/centipede_boss_data.gd, entities/enemy/skeletal_centipede.gd, data/bosses/skeletal_centipede_boss.tres). Cần tag @kimvux và @Ender-Via trong PR.
+
+##### W12-MH10
+- Người: Mạnh
+- Tuần: 12 | Giờ ước tính: 10 | Nguồn: MỚI
+- Trạng thái: Xong
+- Việc: Sửa nóng v0.8, chủ yếu cho bản Web (PR #278): bỏ mọi giá trị shader riêng từng mesh để chỉ huy, tower, đống đổ nát và quân hiện đủ trên Web; gộp phần hiệu năng Web của nhánh w11/web-performance-v0.8; bảng xếp hạng và đồng bộ tài khoản chạy trên Web (không giải nén phản hồi hai lần); lần đầu vào trận trên Web vẽ trước mọi shader sau màn hình trắng; spinner sau cảnh ra cửa; mỗi wave bắt đầu ở góc nhìn thứ ba; Whirlwind, Blade Tempest, Sword Wave, Firebomb đo tới thân boss lớn; thêm hiệu ứng Slam và nổ vào arena; sửa lưỡi Centipede sáng mãi (mục 2.4, 3.2, CAM-20, SKL-27)
+- Nghiệm thu: Các runner liệt kê ở mục Tested của PR #278 pass (gồm test_shader_warmup, test_loading_spinner, test_run_handoff, test_skill_hits_large_boss, test_auth_service); main scene không lỗi đỏ; bản Web hiện đủ vật thể và bảng xếp hạng; số shader biên dịch giữa wave 1 trên Web giảm từ 64 xuống 5
+- Cần xong trước: Không
+- Ghi chú: Sửa file của Kim (art/, arena level, menu room; 18 material hiệu ứng chuyển từ code sang art/materials/), của Khang (autoload/screen_manager.gd: spinner và làm nóng shader; ui/world/range_ring.gd), của Kiệt (entities/enemy/: điểm trúng chung cho boss, hurt box của Bulwark) và của Ngọc (systems/auth/auth_service.gd, các runner camera tắt mặc định góc nhìn thứ ba). Preset Web cần đặt export_templates/game_web.html làm Custom HTML Shell. Cần tag @kimvux, @WhoKeng, @Ender-Via và @Rawisl trong PR.
 
 #### Khang (UI/UX & Meta), tuần 12, 18h
 
