@@ -1,7 +1,7 @@
 # Thời tiết sân đấu
 
 ## Tóm tắt
-Tài liệu thiết kế phần hình ảnh và âm thanh của thời tiết. Chỉ số gameplay của từng kiểu (tầm, tốc...) nằm ở phần modifier wave của Mạnh, không ở đây.
+Tài liệu thiết kế phần hình ảnh và âm thanh của thời tiết. Chỉ số gameplay của từng kiểu (tầm, tốc...) nằm ở phần modifier wave, không ở đây.
 
 ## Nội dung chính
 - Mỗi kiểu thời tiết nhìn và nghe khác hẳn nhau, người chơi nhận ra ngay mà không cần đọc HUD.
@@ -25,8 +25,8 @@ Tài liệu thiết kế phần hình ảnh và âm thanh của thời tiết. C
 Đỏ trăng máu là màu nền; telegraph vẫn phải nổi hơn (palette: đỏ cảnh báo chỉ dùng cho nguy hiểm).
 
 ## Phần người khác
-- Chỉ số của từng kiểu qua modifier (Mạnh).
-- Icon thời tiết trên HUD theo bố cục mới (Mạnh); lá thời tiết trong bộ bài wave (Kim, xem `wave-card-deck`).
+- Chỉ số của từng kiểu qua modifier.
+- Icon thời tiết trên HUD theo bố cục mới; lá thời tiết trong bộ bài wave (xem `wave-card-deck`).
 
 ## Xong khi
 Mỗi kiểu nhìn là nhận ra; quân và tower vẫn nhìn rõ; giữ từ 50 fps trở lên; vào Hazard Trial thì thời tiết tắt; bản web hiện đúng.

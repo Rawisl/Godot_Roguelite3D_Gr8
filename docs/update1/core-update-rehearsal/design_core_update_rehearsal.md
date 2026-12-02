@@ -77,13 +77,14 @@ Trận đấu phải chạy liền mạch, không có khoảng dừng bắt bu�
 
 ### 3.4. Hazard Trial
 - Giữ lại. Đây là nơi duy nhất cho thưởng thêm vàng/XP (gọi wave sớm không thưởng).
-- **Vào lúc nào cũng được**, không gắn với wave boss hay khoảng nghỉ nào.
-- Cổng luôn mở trên map (bỏ lời mời theo PREP), vẫn giữ các điều kiện từ chối vào hiện có của `entry_refusal()` trừ điều kiện về pha. Cổng có billboard tương tác hiện khi Hero tới gần (phím E, cùng kiểu billboard của trạm hồi phục); không còn khung gợi ý hay toast "bấm E để vào" trên HUD.
-- **Kiểu chiến đấu mới:** không còn giới hạn số quái phải diệt; quái spawn tuần tự liên tục như một bãi quái.
+- **Mỗi wave vào một lần** (chốt 02/12): cổng mở lại ở mỗi wave mới; vào rồi ra thì cổng khóa tới wave sau để không ra vào liên tục. Dùng lại cờ `hazard_used` đang có (đặt khi phòng kết thúc, đặt lại khi wave mới bắt đầu) và lý do từ chối `hud.hazard.used`. Khóa tính theo wave: bấm wave kế tiếp sớm cũng mở khóa cho wave mới (số wave hữu hạn, gọi sớm không có thưởng). Trong wave, vào lúc nào cũng được, không gắn với wave boss hay khoảng nghỉ nào.
+- Cổng luôn có trên map (bỏ lời mời theo PREP; khóa theo luật mỗi wave một lần), vẫn giữ các điều kiện từ chối vào hiện có của `entry_refusal()` trừ điều kiện về pha. Cổng có billboard tương tác hiện khi Hero tới gần (phím E, cùng kiểu billboard của trạm hồi phục); không còn khung gợi ý hay toast "bấm E để vào" trên HUD. Billboard ghi thêm hệ số thưởng của wave và, khi đã dùng trong wave, dòng "Đã dùng ở wave này".
+- **Nhóm quân:** giữ cách sinh hiện tại (lấy loại quân của wave và chia theo tỉ lệ, mỗi loại ít nhất một con), nhưng số lượng tăng lên **5 đến 10 quân** tùy độ khó của lượt vào (độ khó theo hệ số thưởng, bên dưới). Không còn spawn vô hạn.
 - Trong Hazard, sát thương của Commander (cáo) không bị giới hạn; bù lại quái trong Hazard có lượng máu nhiều hơn quái ngoài map.
-- **Rời Hazard bất kỳ lúc nào.**
-- **Thưởng theo từng quái:** diệt quái nào trong Hazard thì nhận vàng, XP, Mithril ngay quái đó, nhiều hơn quái ngoài map; rời Hazard không mất thưởng đã nhận.
-- **Commander chết trong Hazard là thua run** (chết trong Hazard cũng là chết ở ngoài).
+- **Hệ số thưởng ngẫu nhiên** (chốt 02/12, chờ cân bằng): mỗi wave rút một hệ số **x2 đến x5** nhân với vàng và XP nhận trong Hazard. Hệ số càng cao thì quân càng nhiều máu và sát thương, và nhóm quân càng đông (x2 là 5 quân, x5 là 10 quân, tăng đều ở giữa). Hệ số rút khi wave bắt đầu và hiện trên billboard của cổng trước khi vào, nên người chơi chọn vào hay không khi đã biết độ khó.
+- **Rời Hazard bất kỳ lúc nào.** Rời thì quân còn lại trong phòng bị dọn hết ngay, giữ cách của bản cũ (không giữ quân để dùng lại vì tốn kém và dễ lỗi); diệt hết nhóm quân thì phòng tự kết thúc và Hero được đưa ra như hiện nay. Vì mỗi wave chỉ vào một lần nên dọn quân không mở đường cho việc ra vào lại để lợi dụng.
+- **Thưởng theo từng quái:** diệt quái nào trong Hazard thì nhận vàng, XP, Mithril ngay quái đó, nhiều hơn quái ngoài map; rời Hazard không mất thưởng đã nhận. Vàng và XP nhân với hệ số của wave.
+- **Chết trong Hazard không thua run** (chốt 02/12), chỉ bị phạt máu bên ngoài; Hero được đưa ra khỏi phòng và quân trong phòng bị dọn. Mức phạt là **quy đổi**: máu Commander bên ngoài bị trừ 30% lượng máu Commander đã mất trong lượt vào đó, tính cả khi chết lẫn khi rời (nên bấm rời lúc thấp máu cũng không né được), và không làm Hero chết (máu bên ngoài tối thiểu 1).
 - **Trận chính chạy tiếp** khi Hero ở trong Hazard: đồng hồ wave, quái, trụ vẫn chạy, trụ tự giữ thành. Vào Hazard lúc quái đông thì thành phải tự chống đỡ lâu hơn.
 - Báo tình hình thành khi Hero ở Hazard: dùng luôn thanh HP Thành gắn cạnh avatar cáo của HUD mới (mục 7), giữ hiện cả trong Hazard; số wave vẫn hiện. Thành vỡ trong lúc Hero ở Hazard thì thua như bình thường.
 - Map chính tiếp tục spawn, quái đi đường, trụ bắn khi Hero ở không gian Hazard; rời Hazard thì Hero trở về đúng chỗ đã vào.
@@ -103,7 +104,7 @@ Trận đấu phải chạy liền mạch, không có khoảng dừng bắt bu�
 
 ### 3.6. Khác
 - Camera mặc định top-down, giữ nút đổi sang góc nhìn thứ ba.
-- Đổi tên game thành **Unyielding Twilight** (khi thuyết trình giải nghĩa: Tàn dương bất diệt). Đụng `project.godot`, màn hình tiêu đề, `data/locale/strings.csv`; theo CONTRIBUTING không sửa `project.godot` trong nhánh tính năng, nên làm trên một nhánh riêng, TV1 (@Rawisl) duyệt.
+- Đổi tên game thành **Unyielding Twilight** (khi thuyết trình giải nghĩa: Tàn dương bất diệt). Đụng `project.godot`, màn hình tiêu đề, `data/locale/strings.csv`; theo CONTRIBUTING không sửa `project.godot` trong nhánh tính năng, nên làm trên một nhánh riêng.
 - Hero chết: giữ cách xử lý hiện có.
 - Pha trận trong code: giữ enum hiện có, chỉ ngừng đi vào PREP/SUMMARY/REWARD_PICK trong luồng chính; các chỗ kiểm `is_prep()` ở `build_service.gd` và `fortress.gd` đổi sang điều kiện "không pause, Hero không ở trong Hazard". Sau rehearsal cân nhắc refactor để bỏ hẳn các pha không còn dùng.
 
@@ -117,7 +118,7 @@ Tầng 1 là những việc trực tiếp sửa lỗi đứt quãng và cân b�
 3. Gỡ khóa PREP cho xây, nâng cấp, sửa thành (sửa thành thêm ba điều kiện, mục 3.2 và `fortress-repair`); click slot ở top-down chạy được trong combat.
 4. Vòng chọn tại slot (giữ phím): Xây, Nâng cấp, Bán 90%, Thu hồi 100%.
 5. Thẻ reward: 3 lá bài ở giữa đáy màn hình, không pause, chọn bằng click chuột, tab mô tả trong bảng V.
-6. Cổng Hazard Trial vào được bất cứ lúc nào, kiểu bãi quái mới.
+6. Cổng Hazard Trial: mỗi wave vào một lần, nhóm 5 đến 10 quân, hệ số thưởng x2 đến x5 (mục 3.4).
 7. Cân bằng 70/30, nerf cung thủ đầu game, vàng theo last-hit (Hero kết liễu 100%, trụ 30–40%).
 8. Đổi tên game.
 
@@ -135,7 +136,7 @@ Không còn mục nào.
 - Hồi chiêu đổi vũ khí (khởi điểm 30 s) và ngưỡng hạng xếp loại ở màn thắng, màn hết endless.
 - Kích thước lá bài, độ nhô, tốc độ trượt và lật.
 - Giá danh vọng từng cấp của mục meta shop "Hoàn vốn".
-- Loại quái nào có tỉ lệ rơi Mithril, tỉ lệ rơi, số Mithril boss rơi, giá Mithril cho mỗi lần sửa thành, độ bền tối đa của từng vũ khí, tinh chỉnh tỉ lệ sửa vũ khí bằng Mithril.
+- Loại quái nào có tỉ lệ rơi Mithril, tỉ lệ rơi, số Mithril boss rơi, giá Mithril cho mỗi lần sửa thành, công thức máu và sát thương của quân Hazard theo hệ số thưởng x2 đến x5 và số quân 5 đến 10 theo hệ số, độ bền tối đa của từng vũ khí, tinh chỉnh tỉ lệ sửa vũ khí bằng Mithril.
 - Con số cân bằng cụ thể cho trụ, Hero, cung thủ.
 
 ## 7. Đối chiếu với plan Update 1 (PR #281, nhánh `week12/update1-plan`, chưa chốt)
@@ -152,7 +153,7 @@ Plan Update 1 viết khi còn PREP. Các mục dưới đây đã sửa theo lu�
 | HUD: xem trước wave, gợi ý Hazard | Chỉ trong PREP | Khung xem trước wave bỏ, thay bằng xấp bài wave cạnh số wave (`wave-card-deck`); gợi ý Hazard thành billboard (phím E) tại cổng khi Hero tới gần |
 | HUD: panel bên phải | Mỗi loại một khung, có tab | Một dock chung, không có hàng tab, mỗi lúc một panel (Fortress, Xây, Tháp gồm cả trạm hồi phục, Nhân vật) |
 | HUD: màn che "Tổng kết wave", "Chọn thưởng" | Màn che lớn | Bỏ tổng kết wave; chọn thưởng thành 3 lá bài nhô lên ở giữa đáy màn hình (mục 3.3), không che màn, click chuột |
-| HUD: toast "Kết quả Hazard Trial" | Hiện khi rời phòng (Thắng / Đã rời / Thất bại) | Không còn thắng/thất bại trong Hazard: chỉ còn toast khi rời, tóm tắt tổng phần thưởng đã nhận trong lượt vào đó; chết trong Hazard thì vào màn thua run. Thêm toast cam cảnh báo thành bị đánh khi đang ở Hazard (mục 3.4) |
+| HUD: toast "Kết quả Hazard Trial" | Hiện khi rời phòng (Thắng / Đã rời / Thất bại) | Không còn thắng/thất bại trong Hazard: chỉ còn toast khi rời, tóm tắt tổng phần thưởng đã nhận trong lượt vào đó; chết trong Hazard không thua run mà bị trừ máu bên ngoài (mục 3.4). Thêm toast cam cảnh báo thành bị đánh khi đang ở Hazard (mục 3.4) |
 | HUD: gợi ý góc nhìn | Hiện 5 giây đầu ở giữa đáy màn hình | Bỏ |
 | HUD: thanh máu boss | Giữa đáy màn hình, khoảng y 863–916 | Dời lên sát ngay trên mép trên của các lá bài đang nhô; các lá luôn vẽ trước thanh máu (kể cả lá đang rê). Khi boss cuồng nộ, viền thanh máu đổi đỏ thẫm và phát sáng neon nhẹ |
 | HUD: màn thắng, màn thua | Màn thắng như đã chốt 01/12; màn thua chưa có plan | Màn thắng thành panel trực quan tự đóng sau 5 s, có hạng C/B/A, không còn nút chơi tiếp, thêm chỗ cho outro placeholder; màn thua có mẹo chiến thuật; hết endless dùng cùng panel tông xanh có hạng và kỷ lục (`hud-rework/design_main_hud_in_run.md`) |
@@ -160,5 +161,5 @@ Plan Update 1 viết khi còn PREP. Các mục dưới đây đã sửa theo lu�
 | `reward-pick/design_reward_pick.md`: 3 lá úp lật lần lượt | Màn chọn sau wave | Giữ khung lá bài và hiệu ứng lật; đặt ở giữa đáy màn hình theo mục 3.3, không pause, không che màn; thẻ chủ động bay vào ô skill, thẻ bị động bay vào avatar; lượt chờ nối tiếp bằng bộ 3 lá kế tiếp, không hiện số lượt |
 | `wave-card-deck/design_wave_card_deck.md`: lá bài rút ra đầu PREP | "Không chặn thao tác PREP" | Rút thẻ khi wave mới bắt đầu (hoặc khi đồng hồ wave sau sắp hết), không chặn thao tác combat; thẻ theo loại quái và gộp qua các wave, thẻ nguyền rủa riêng từng wave |
 | `weapon-durability/design_weapon_durability.md`: đổi vũ khí tự do trong trận | Không nói hồi chiêu | Đổi vũ khí có hồi chiêu 30 s; vòng chọn vũ khí theo số vũ khí đang có |
-| `multi-spawn/design_multi_spawn.md`: lửa ma báo lối | Bật lúc PREP cho lối của wave tới | Bật khi đồng hồ wave sau đang chạy; boss vẫn chỉ ra lối chính |
+| `multi-spawn/design_multi_spawn.md`: lối sinh quân và dấu hiệu báo lối | Lửa ma ở miệng mộ, bật lúc PREP cho lối của wave tới | Bỏ concept hang và miệng mộ; chủ art quyết concept lối khi dựng map (vòng triệu hồi, cổng...); dấu hiệu báo lối của wave tới bật khi đồng hồ wave sau đang chạy; boss vẫn chỉ ra lối chính |
 | `weather/design_weather.md` | Đổi thời tiết theo cụm wave (roadmap cũ: ở PREP của wave 6, 11, 16…) | Đổi thời tiết khi wave thường ngay sau wave boss bắt đầu (wave 6, 11, 16…), chuyển dần; Hazard không có thời tiết, map chính vẫn giữ thời tiết khi Hero ở Hazard |

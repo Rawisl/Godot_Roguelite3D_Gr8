@@ -27,7 +27,7 @@ Tài liệu thiết kế cho việc chọn thẻ thưởng khi lên cấp, theo 
 Giữ từ 50 fps trở lên; chữ qua `tr()`.
 
 ## Phần người khác
-RewardService không đổi (kiezroth); file UI của WhoKeng, tag khi sửa. Vị trí trên HUD theo `docs/update1/hud-rework/design_main_hud_in_run.md`.
+RewardService không đổi. Vị trí trên HUD theo `docs/update1/hud-rework/design_main_hud_in_run.md`.
 
 ## Xong khi
 Các test reward hiện có vẫn pass; chọn, reroll, bỏ qua và merge vẫn đúng; lên cấp trong trận không dừng game; chọn được ở cả hai góc nhìn.

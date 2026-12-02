@@ -38,7 +38,7 @@ Tài liệu thiết kế cho hiệu ứng trạng thái trong run: gom Slow, Stu
 - **Không refactor quân vội.** Giữ `Enemy.apply_slow` cho tới khi component ổn, vì Frost đang chạy và có test. Chỉ chuyển quân sang component ở bước sau nếu cần.
 - Commander: nếu `StatBlock` hỗ trợ modifier có hạn thì Slow và Weaken cắm vào đó; nếu không thì component trả hệ số để `commander.gd` nhân.
 - Tower: component trả hệ số tốc bắn để nhân vào chỗ đặt `_cooldown`.
-- Nguồn từ modifier wave hoặc thời tiết (Mạnh giữ chỉ số tầm, tốc): đi qua cùng component, nhân với debuff, và có một sàn tốc độ để Slow cộng modifier không làm Commander đứng yên. Chưa có số sàn, cần thử.
+- Nguồn từ modifier wave hoặc thời tiết (phần chỉ số tầm, tốc do modifier wave giữ): đi qua cùng component, nhân với debuff, và có một sàn tốc độ để Slow cộng modifier không làm Commander đứng yên. Chưa có số sàn, cần thử.
 
 ## Nguồn hiệu ứng
 | Bước | Nguồn | Hiệu ứng | Ghi chú |
@@ -54,10 +54,10 @@ Tài liệu thiết kế cho hiệu ứng trạng thái trong run: gom Slow, Stu
 - Mục tiêu theo SRS 3.7.3: 1. Tower (giảm tốc bắn 30%, 5 s). 2. Commander (Slow hoặc Weaken). Không cộng dồn.
 - Trong Hazard Trial chỉ có Commander (HZT-14), nên Debuffer ở đó rơi xuống mục tiêu Commander; cần ghi thêm vào SRS.
 - Cần thêm: dòng trong sheet quân của bảng cân bằng (sinh EnemyData), vị trí trong kịch bản wave, model (tái dùng Archer đổi màu như cách Sniper làm), dòng "đặc điểm" trên lá bài đợt quái và xem trước wave (`wave-card-deck`, HUD-25).
-- Lưu ý Kim: nếu multi-spawn có lối phụ gần cổng hơn lối chính (43 m so với 55 m), Debuffer ra từ lối phụ sẽ vào tầm tower sớm hơn. Cần chạy thử.
+- Lưu ý cho phần map: nếu multi-spawn có lối phụ gần cổng hơn lối chính (43 m so với 55 m), Debuffer ra từ lối phụ sẽ vào tầm tower sớm hơn. Cần chạy thử.
 
 ## HUD
-- Tài liệu HUD chính (`docs/update1/hud-rework/design_main_hud_in_run.md`) chưa có chỗ cho icon trạng thái. Đề xuất một hàng icon nhỏ gần hai thanh HP, mỗi icon có lớp tối hình quạt đếm ngược như ô skill. Cần Mạnh xác nhận vị trí trên màn 1920×1080 và kiểm chỗ trống giữa thanh HP và hàng Gold · Mithril.
+- Tài liệu HUD chính (`docs/update1/hud-rework/design_main_hud_in_run.md`) chưa có chỗ cho icon trạng thái. Đề xuất một hàng icon nhỏ gần hai thanh HP, mỗi icon có lớp tối hình quạt đếm ngược như ô skill. Cần xác nhận vị trí trên màn 1920×1080 và kiểm chỗ trống giữa thanh HP và hàng Gold · Mithril.
 - Cần 4 icon: Slow, Stun, Weaken, chậm bắn tower. Người vẽ icon chưa xác định; phần hình ảnh HUD nằm ở tài liệu riêng.
 - Tower bị chậm bắn: một icon nhỏ hoặc hiệu ứng trên tower (chưa chốt).
 - Tín hiệu đề xuất: `status_effect_changed(target, effect_id, active, duration)` (tên và payload do người làm chốt, ghi vào mục 6.9 SRS).
@@ -69,7 +69,7 @@ Tài liệu thiết kế cho hiệu ứng trạng thái trong run: gom Slow, Stu
 - Thời tiết tắt trong phòng (tài liệu weather); debuff từ quân thì giữ.
 
 ## Phần người khác
-- HUD và vị trí icon, modifier wave: Mạnh.
+- HUD và vị trí icon, modifier wave: theo tài liệu HUD và tài liệu modifier wave.
 - Thời tiết (hình, âm): `weather`. Chỉ số của từng kiểu qua modifier.
 - Kịch bản wave và EnemyData: sheet quân của bảng cân bằng.
 - File của chủ module khác (commander, tower, enemy) cần tag chủ file khi sửa (CONTRIBUTING mục 2).

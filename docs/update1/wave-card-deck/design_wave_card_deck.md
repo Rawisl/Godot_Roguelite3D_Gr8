@@ -35,7 +35,7 @@ Khung và icon theo kiểu riêng của game (gỗ, đá, giấy da, chữ Cormo
 - Giữ từ 50 fps trở lên; không dùng `instance uniform` trong shader (bản web đọc ra 0).
 
 ## Phần người khác
-Vị trí xấp bài trong HUD mới: (652, 86) cạnh khối số wave, chốt theo mockup (02/12); người làm HUD (TV4 @WhoKeng) làm theo vị trí này. Khung `wave_preview` hiện tại được thay bằng bộ bài (đã chốt).
+Vị trí xấp bài trong HUD mới: (652, 86) cạnh khối số wave, chốt theo mockup (02/12); phần HUD làm theo vị trí này. Khung `wave_preview` hiện tại được thay bằng bộ bài (đã chốt).
 
 ## Xong khi
 Mỗi wave thấy đủ một thẻ cho mỗi loại quái (và thẻ nguyền rủa khi có), đủ luồng lật, dàn hàng, bay vào; loại quái trùng gộp vào thẻ cũ; bỏ qua được; rê chuột xem lại được; thông tin khớp với wave thật; `test_alerts_and_wave_preview` vẫn pass (sửa theo khi bỏ khung xem trước cũ).

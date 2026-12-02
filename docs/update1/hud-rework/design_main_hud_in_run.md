@@ -119,6 +119,7 @@ Thẻ giới thiệu boss cũ (440×145 ở 740, 320) không còn: thiết kế 
 
 ## Dock panel bên phải (chốt 02/12)
 - Bốn panel dùng chung một dock (1541, 224, 379×553): **Fortress**, **Xây**, **Tháp** và **Nhân vật**. Chỉ hiện một panel tại một thời điểm, theo thứ người chơi đang chọn (chọn thành, ô trống, trụ, hoặc avatar / phím V). Không có hàng nút tab; mỗi panel có dấu ✕ ở góc để đóng.
+- **Gom panel sửa / xây tower (chốt 02/12):** việc gom này chính là dock chung ở trên: không chia tab, người chơi tương tác với thứ gì thì chỉ mở đúng panel của thứ đó, giữ như thiết kế HUD hiện tại. Các nút thao tác nhanh nằm ngay trong panel (nút Nâng cấp ở panel Tháp, nút Sửa thành ở panel Fortress), không thêm panel hay nút riêng.
 - Trạm hồi phục cũng là một loại tháp nên dùng chung panel Tháp, không có tab hay panel riêng. Khung xem trước wave bỏ (bộ bài wave thay thế).
 - **Panel Tháp**, từ trên xuống:
   1. Thanh máu hiện tại của tháp.
@@ -184,7 +185,7 @@ Sau plan (mockup: tab "Bảng nhân vật: tab Kỹ năng"):
 
 ## Billboard tại trạm hồi phục và cổng Hazard Trial (chốt 02/12)
 - Cả hai dùng cùng một kiểu billboard nổi trên đầu công trình, chỉ hiện khi Commander đến gần: ô phím **E** (hình phím, chữ E) kèm tên và một dòng phụ, chữ có bóng viền để đọc trên nền map. Không có tấm nền phủ phía sau nút E.
-- **Cổng Hazard Trial:** billboard "Hazard Trial" kèm dòng "Vào phòng thử thách"; bấm E để vào (phím `hazard_enter`). Không còn khung gợi ý trên HUD và không còn toast "bấm E để vào". Khi bấm, ô phím lún xuống rồi billboard mờ đi; trong phòng thì hiện nút rời Hazard (84×84) trên HUD.
+- **Cổng Hazard Trial:** billboard "Hazard Trial" kèm dòng "Vào phòng thử thách"; bấm E để vào (phím `hazard_enter`). Billboard có thêm dòng **hệ số thưởng** của wave này (ví dụ "Thưởng x3", rút ngẫu nhiên từ x2 đến x5); khi đã dùng trong wave thì dòng đó đổi thành "Đã dùng ở wave này" (khóa `hud.hazard.used`) và ô phím E mờ đi, cho tới wave sau (xem plan lõi, mục 3.4). Không còn khung gợi ý trên HUD và không còn toast "bấm E để vào". Khi bấm, ô phím lún xuống rồi billboard mờ đi; trong phòng thì hiện nút rời Hazard (84×84) trên HUD.
 - **Trạm hồi phục:** billboard "Giữ để hồi máu" kèm máu còn lại của trạm; giữ E thì thanh giữ chạy đầy ngay dưới chữ (ô phím lún xuống khi giữ). Khi trạm hết máu, billboard đổi sang "Trạm hồi đã cạn" kèm dòng "Không còn khả năng phục hồi". Thay hẳn panel trạng thái hồi máu và hai toast trạm cạn cũ.
 - Billboard do task khác làm (xem mục "Đã chốt các câu còn mở"); mockup vẽ theo mô tả.
 - File game: `ui/hud/parts/hazard_gate.*`, `heal_status.*` (xóa), `systems/hazard/hazard_trial.gd`, `entities/tower/heal_station.*`.
@@ -237,7 +238,7 @@ Còn giữ:
 | Toast cam | Boss sắp cuồng nộ | "Boss sắp cuồng nộ" / "Còn {seconds} giây" | Đồng hồ boss chạm mốc cảnh báo |
 | Toast vàng | Nhận vũ khí | "Nhận vũ khí {name}." | Boss rơi vũ khí chưa có |
 | Toast vàng | Thêm lượt sửa khẩn cấp | "Sửa khẩn cấp +1 ({value}/{max})" | Hạ boss được thêm lượt |
-| Toast vàng | Rời Hazard Trial | Dòng chính "Đã rời tháp". Dưới đó tổng thưởng đã nhận trong lượt vào, mỗi loại một dòng phụ: "+{mithril} Mithril", "+{gold} vàng", "+{xp} XP". Hazard không còn thắng/thua; chết trong Hazard thì vào màn thua run | Rời phòng Hazard |
+| Toast vàng | Rời Hazard Trial | Dòng chính "Đã rời tháp". Dưới đó tổng thưởng đã nhận trong lượt vào, mỗi loại một dòng phụ: "+{mithril} Mithril", "+{gold} vàng", "+{xp} XP". Hazard không còn thắng/thua; chết trong Hazard không thua run, chỉ bị trừ máu bên ngoài (plan lõi, mục 3.4) | Rời phòng Hazard |
 | Toast cam | Thành bị tấn công | "Thành đang bị tấn công" | Commander đang ở Hazard Trial và thành mất máu; tối đa 1 lần mỗi 10 s |
 | Toast cam (đề xuất) | Đổi vũ khí đang hồi | "Đổi vũ khí đang hồi" / "Chờ hết 30 giây hồi chiêu" | Bấm đổi vũ khí khi đang hồi chiêu; người làm có thể bỏ nếu chỉ rung nút là đủ |
 
@@ -250,11 +251,11 @@ Lưu ý: hai thông báo trạm hồi đang được phát từ `ui/hud/parts/he
 ## Đã chốt các câu còn mở (01/12)
 - Sửa khẩn cấp (nút tròn): số lượt còn lại là các chấm nhỏ xếp theo cung dưới viền nút, chấm đặc là còn, chấm rỗng là đã dùng. Khi hồi chiêu thì hiện giống ô skill: lớp tối hình quạt rút dần từ đỉnh theo chiều kim đồng hồ, số giây ở giữa, hồi xong viền lóe sáng. Phím giữ R như game hiện tại. Điều kiện để nút mở: xem mục Sửa thành: ba điều kiện (chốt 02/12).
 - Nút đổi vũ khí: bấm được ngay trong trận, phím **F** (thay nhãn tạm "Q" trong mockup). Vũ khí 0 độ bền không chọn được cho tới khi sửa.
-  - Lưu ý: tài liệu yêu cầu v2.0 đã xóa Retreat và phím F từ v1.8, nhưng code trên `main` vẫn còn sót: action `retreat` gán phím F trong `project.godot`, signal `retreat_availability_changed` / `retreat_performed` trong `autoload/event_bus.gd`, `can_retreat()` trong `entities/commander/commander.gd`, `retreat_fade_time` trong `common/character_stats.gd`. Khi gán F cho đổi vũ khí cần gỡ phần Retreat còn sót (file của chủ module commander và TV1 với `project.godot`).
+  - Lưu ý: tài liệu yêu cầu v2.0 đã xóa Retreat và phím F từ v1.8, nhưng code trên `main` vẫn còn sót: action `retreat` gán phím F trong `project.godot`, signal `retreat_availability_changed` / `retreat_performed` trong `autoload/event_bus.gd`, `can_retreat()` trong `entities/commander/commander.gd`, `retreat_fade_time` trong `common/character_stats.gd`. Khi gán F cho đổi vũ khí cần gỡ phần Retreat còn sót (gồm `project.godot` và module commander).
 - Thanh giữ E khi hồi máu ở trạm: không đặt trên HUD. Một task khác (người khác làm) sẽ thêm billboard tương tác hiện khi chỉ huy đến gần trạm, thanh giữ E nằm ở đó.
 - Hai thông báo "Trạm hồi cạn" và "Trạm hồi phục sắp cạn": bỏ toast, để billboard của trạm tự hiện trạng thái cạn.
 - Thông tin miễn nhiễm của boss (sau khi bỏ toast kiểm tra miễn nhiễm, và dòng miễn nhiễm ở thẻ giới thiệu theo `design_boss_intro.md`): hiện ngay dưới thanh máu boss, dạng icon loại sát thương bị miễn nhiễm.
-- Logo avatar: dùng icon brand của game, chờ TV5 (@kimvux) vẽ; mockup giữ hình tạm tới khi có.
+- Logo avatar: dùng icon brand của game, chờ bản vẽ; mockup giữ hình tạm tới khi có.
 
 ## Còn mở
 - Chưa đưa vào Godot.

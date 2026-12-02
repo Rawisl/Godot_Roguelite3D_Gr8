@@ -24,7 +24,7 @@ Mockup: `mockup_preview/hud_before_after_mockup.html`, tab "Intro boss" (có nú
   - 2,65 đến 3 s: ảnh boss mờ đi và trượt nhẹ sang phải, dải thu lại trượt sang trái.
 - Miễn nhiễm: bỏ cả toast "kiểm tra miễn nhiễm" lẫn dòng miễn nhiễm ở đây; thông tin miễn nhiễm chuyển xuống dưới thanh máu boss (chốt 01/12).
 - Ảnh boss trong mockup: bản vẽ kiểu manga do Codex sinh từ ảnh chụp model trong game (`mockup_preview/boss_intro_assets/art_*.png`, 1254 px nền trong suốt; mockup dùng bản `_800`). Ảnh do AI sinh, chỉ dùng cho mockup, không dùng cho game.
-- Font: Bangers là font mở (giấy phép OFL) tải ngoài; cần nhóm duyệt và thêm file font vào dự án (`ui/theme/`, chủ file TV4 @WhoKeng). Chưa có thì dùng font có sẵn của game.
+- Font: Bangers là font mở (giấy phép OFL) tải ngoài; cần nhóm duyệt và thêm file font vào dự án (`ui/theme/`). Chưa có thì dùng font có sẵn của game.
 
 ## File game bị ảnh hưởng
 `ui/screens/boss_intro.tscn`, `boss_intro.gd` (dựng lại thành dải); `systems/wave/wave_manager.gd` (phát `boss_intro_started` lúc boss spawn thay vì vào state BOSS_INTRO, không pause); `art/vfx/boss_fx_manager.gd`; ảnh và tên boss lấy từ `BossData`.

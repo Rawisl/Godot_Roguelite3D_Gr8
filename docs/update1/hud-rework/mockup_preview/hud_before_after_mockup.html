@@ -632,10 +632,10 @@ const S = [
   controls:[['Giữ E hồi',r=>{const b=$(r,'#bill');b.classList.remove('hold');b.classList.add('press');void b.offsetWidth;b.classList.add('hold');}],['Nhả E',r=>{const b=$(r,'#bill');b.classList.remove('press','hold');}],['Trạm cạn',r=>{const b=$(r,'#bill');b.classList.remove('hold','press');b.innerHTML='<div><b>Trạm hồi đã cạn</b><span class="s">Không còn khả năng phục hồi</span></div>';}]],
   note:'Hiện tại: bấm trạm mở panel "Trạm hồi phục"; góc trên trái còn dòng gợi ý phím E của panel trạng thái hồi máu. Sau plan: bỏ panel trạng thái đó; billboard ngay tại trạm vừa là nút tương tác (phím E, giữ để hồi) vừa hiện thanh giữ và trạng thái cạn, không có nền tấm phủ phía sau nút E. Panel bên phải là panel Trạm hồi phục (thay ATK bằng hồi máu mỗi giây).'},
  {id:'hazard',name:'Hazard Trial',before:'c_hazard_offer',bg:'bg_prep',
-  build:()=>hud({wave:'Wave 5 / 30'})+nextBtn()+doorBtn('display:none')+billboard(330,770,'gate','Hazard Trial','Vào phòng thử thách',false)+toastCol([]),
+  build:()=>hud({wave:'Wave 5 / 30'})+nextBtn()+doorBtn('display:none')+billboard(330,770,'gate','Hazard Trial','Vào phòng thử thách<br>Thưởng x3',false)+toastCol([]),
   extra:[['d_hazard_in','Trong phòng Hazard']],
-  controls:[['Commander tới gần / rời xa cổng',r=>{const b=$(r,'#gate');b.classList.toggle('off');}],['Bấm E vào cổng',r=>enterGate(r)],['Bấm nút rời tháp',r=>leaveGate(r)],['Bấm nút gọi wave sớm',r=>{const n=$(r,'.nextbtn'); if(n) n.click();}]],
-  note:'Cổng có billboard tương tác như trạm hồi: hiện khi Commander tới gần, chứa phím E và tên; bấm E để vào. Trong phòng: nút icon cửa mở (84 px) nằm bên trái nút tăng tốc (cũng thu còn 84 px) để rời bất kỳ lúc nào, tách riêng với nút gọi wave sớm (hai kiếm chéo cạnh số wave); hai thanh máu vẫn hiện; toast rời có tối đa 3 dòng phụ.'},
+  controls:[['Commander tới gần / rời xa cổng',r=>{const b=$(r,'#gate');b.classList.toggle('off');}],['Bấm E vào cổng',r=>enterGate(r)],['Bấm nút rời tháp',r=>leaveGate(r)],['Wave mới: mở lại cổng (hệ số ngẫu nhiên)',r=>gateLock(r,false,2+Math.floor(Math.random()*4))],['Bấm nút gọi wave sớm',r=>{const n=$(r,'.nextbtn'); if(n) n.click();}]],
+  note:'Cổng có billboard tương tác như trạm hồi: hiện khi Commander tới gần, chứa phím E và tên; bấm E để vào. Trong phòng: nút icon cửa mở (84 px) nằm bên trái nút tăng tốc (cũng thu còn 84 px) để rời bất kỳ lúc nào, tách riêng với nút gọi wave sớm (hai kiếm chéo cạnh số wave); hai thanh máu vẫn hiện; toast rời có tối đa 3 dòng phụ. Mỗi wave chỉ vào một lần: billboard ghi hệ số thưởng của wave (x2 đến x5, rút ngẫu nhiên) và sau khi rời thì đổi thành "Đã dùng ở wave này", ô E mờ đi, bấm E không vào được cho tới wave sau (nút "Wave mới" mở lại và rút hệ số mới). Rời thì quân trong phòng bị dọn; chết trong phòng chỉ bị trừ máu bên ngoài, không thua run.'},
  {id:'victory',name:'Màn thắng',before:'e_victory',bg:'bg_boss',
   build:()=>hud({wave:'Wave 30 / 30',skull:true,xp:.6})+'<div id="vic"></div>',
   init:r=>playVictory(r),
@@ -743,11 +743,16 @@ async function bossWeapon(r){
     const w=$(r,'.wbtn'); w.classList.remove('flash'); void w.offsetWidth; w.classList.add('flash'); toast(r,'y','Nhận vũ khí '+nw.n+'.','');
   });
 }
+function gateLock(r,on,mult){
+  const g=$(r,'#gate'); if(!g) return; const sub=$(g,'.s'), cap=$(g,'.cap'); g._locked=on;
+  if(sub) sub.innerHTML = on ? 'Đã dùng ở wave này' : 'Vào phòng thử thách<br>Thưởng x'+(mult||3);
+  if(cap) cap.style.opacity = on ? '.4' : '1';
+}
 function enterGate(r){
-  const g=$(r,'#gate'); g.classList.add('press'); T(()=>{ g.classList.add('off'); g.classList.remove('press'); const d=$(r,'.doorbtn'); d.style.display='grid'; d.classList.remove('pin'); void d.offsetWidth; d.classList.add('pin'); },260);
+  const g=$(r,'#gate'); if(g._locked) return; g.classList.add('press'); T(()=>{ g.classList.add('off'); g.classList.remove('press'); const d=$(r,'.doorbtn'); d.style.display='grid'; d.classList.remove('pin'); void d.offsetWidth; d.classList.add('pin'); },260);
 }
 function leaveGate(r){
-  const d=$(r,'.doorbtn'); d.style.display='none'; const g=$(r,'#gate'); if(g) g.classList.remove('off');
+  const d=$(r,'.doorbtn'); d.style.display='none'; const g=$(r,'#gate'); if(g){ g.classList.remove('off'); gateLock(r,true); }
   toast(r,'y','Đã rời tháp','+3 Mithril · +420 vàng · +180 XP');
 }
 const BOSSES=[{n:'BULWARK',img:'art_bulwark_800.png'},{n:'SKELETAL CENTIPEDE',img:'art_centipede_800.png'}];
