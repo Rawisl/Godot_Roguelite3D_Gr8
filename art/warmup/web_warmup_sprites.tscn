@@ -1,0 +1,31 @@
+[gd_scene format=3 uid="uid://d27c3cl4r77ms"]
+
+[ext_resource type="Texture2D" uid="uid://bds5rwi0cndn7" path="res://art/icons/aura_alter_icon.png" id="1_dtcli"]
+[ext_resource type="Texture2D" uid="uid://bqkeic50g41bt" path="res://art/icons/tower_immune_icon.png" id="2_jx8jm"]
+[ext_resource type="Texture2D" uid="uid://dqqkk6nxt7c4c" path="res://art/icons/traits/trait_undying.png" id="3_kjcme"]
+
+[node name="WebWarmupSprites" type="Node3D" unique_id=424686013]
+
+[node name="AuraIcon" type="Sprite3D" parent="." unique_id=1616669936]
+billboard = 1
+no_depth_test = true
+render_priority = 10
+texture = ExtResource("1_dtcli")
+
+[node name="ImmuneIcon" type="Sprite3D" parent="." unique_id=877128363]
+billboard = 1
+no_depth_test = true
+render_priority = 10
+texture = ExtResource("2_jx8jm")
+
+[node name="KnightIcon" type="Sprite3D" parent="." unique_id=1704145356]
+billboard = 1
+no_depth_test = true
+texture = ExtResource("3_kjcme")
+
+[node name="RampageMark" type="Label3D" parent="." unique_id=174501347]
+billboard = 1
+no_depth_test = true
+text = "^"
+font_size = 48
+outline_size = 10

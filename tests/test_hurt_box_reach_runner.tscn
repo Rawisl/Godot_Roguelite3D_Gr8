@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://bumlivk0kdkei"]
+
+[ext_resource type="Script" path="res://tests/test_hurt_box_reach_runner.gd" id="1_run"]
+
+[node name="TestHurtBoxReachRunner" type="Node3D"]
+script = ExtResource("1_run")

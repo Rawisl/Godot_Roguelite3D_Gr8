@@ -1,6 +1,6 @@
 # Hướng dẫn làm việc nhóm
 
-Tài liệu này dành cho 5 thành viên của dự án Chiến Tuyến Vô Tận (Endless War), sử dụng Godot 4 với đồ họa 3D và góc máy orthographic isometric. Vui lòng đọc kỹ toàn bộ nội dung trước khi bắt đầu viết code. Mọi yêu cầu chức năng đều nằm trong tài liệu **SRS-EW v2.0** (`SRS_Endless_War_v2.0.md`). Việc ai làm gì, thư mục nào của ai, lịch từng tuần và các mốc tích hợp nằm ở `PHAN_CONG.md` (bản bảng tính của nhóm là `Bang_phan_cong_v2.0.xlsx`).
+Tài liệu này dành cho 5 thành viên của dự án Tàn Dương Bất Diệt (Unyielding Twilight), sử dụng Godot 4 với đồ họa 3D và góc máy orthographic isometric. Vui lòng đọc kỹ toàn bộ nội dung trước khi bắt đầu viết code. Mọi yêu cầu chức năng đều nằm trong tài liệu **SRS-EW v2.0** (`SRS_Endless_War_v2.0.md`). Việc ai làm gì, thư mục nào của ai, lịch từng tuần và các mốc tích hợp nằm ở `PHAN_CONG.md` (bản bảng tính của nhóm là `Bang_phan_cong_v2.0.xlsx`).
 
 ---
 

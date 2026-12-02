@@ -18,13 +18,13 @@ uniform float drift_speed = 0.35;
 // Brightness swell. Never above 3 per second.
 uniform float flicker_hz = 1.2;
 uniform float flicker_amount = 0.2;
-instance uniform float radius = 2.5;
+uniform float radius = 2.5;
 // Seconds of game time since the fire started.
-instance uniform float game_time = 0.0;
+uniform float game_time = 0.0;
 // 0 with reduced flashing on, 1 otherwise.
-instance uniform float flicker = 1.0;
+uniform float flicker = 1.0;
 // 0 hidden, 1 shown.
-instance uniform float fade = 1.0;
+uniform float fade = 1.0;
 
 varying vec2 local_xz;
 

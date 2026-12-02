@@ -48,7 +48,7 @@ Cuối mỗi tuần cả nhóm chơi thử một lượt theo mô tả bên dư�
 | 9 | 15/11 | Mốc B1 trên map và luật xây mới | Chơi đến hết Bulwark wave 5 (pha giáp, Cuồng nộ), nhặt 3 skill chủ động ở REWARD_PICK; xây trên 3 slot WALL và 3 ô grid, ô chặn kín đường bị từ chối; sửa Fortress bằng Mithril (cấp bằng debug); công cụ dịch sinh được CharacterStats, SkillData, TowerData, EnemyData từ xlsx; quân không còn va chạm nhau. | W9-KT2, W9-KH2, W9-MH4b, W9-MH5, W9-MH2, W9-NG7, W9-KT5, W9-KM7 |
 | 10 | 22/11 | Mốc B2 và vòng Hazard Trial | Từ PREP bấm E vào Hazard Trial, đánh 5 quái, thắng nhận Mithril rồi sửa Fortress; run mới có sẵn Arrow và Cannon; tower nâng tới cấp 36 và đổi model ở 13, 25; vũ khí đổi được và có Swift, Rampage; RunLoading -> RunEnd -> save; MetaShop 4 mục; bảng xếp hạng nối backend. | W10-KT5, W10-NG10, W10-KH7, W10-MH9, W10-MH10, W10-NG9, W10-KT2, W10-NG6 |
 | 11 | 29/11 | Đóng băng gameplay: một run trọn vẹn | Từ MainMenu: tutorial lần đầu -> wave 1-30 theo kịch bản với 10 loại quân -> mỗi PREP có Hazard -> boss wave 5..25 rơi vũ khí có hiệu ứng -> wave 30 màn thắng -> endless -> RunEnd (SURVIVED) -> nộp điểm lên bảng xếp hạng; bot chạy hết 30 wave ở x3. | W11-NG1, W11-KT9, W11-KT7, W11-KT8, W11-NG7, W11-MH9, W11-NG9, W11-KH6, W11-KH4, W11-NG4 |
-| 12 | 6/12 | Update 1 vào `main`, đóng băng tính năng | Từ MainMenu: đặt trụ trong 30 s đầu -> wave nối nhau không màn dừng -> chọn thẻ khi đang đánh -> xây, bán giữa trận -> boss ra giữa wave có giới thiệu -> vào Hazard Trial -> đổi và sửa vũ khí -> RunEnd; bản build Windows chạy được | W12-MH17, W12-MH18, W12-KM9, W12-KT14, W12-NG9, W12-KM13, W12-MH10, W12-NG12 |
+| 12 | 6/12 | Update 1 vào `main`, đóng băng tính năng | Từ MainMenu: đặt trụ trong 30 s đầu -> wave nối nhau không màn dừng -> chọn thẻ khi đang đánh -> xây, bán giữa trận -> boss ra giữa wave có giới thiệu -> vào Hazard Trial -> đổi và sửa vũ khí -> RunEnd; bản build Windows chạy được | W12-MH17, W12-MH18, W12-KM9, W12-KT14, W12-NG9, W12-KM13, W12-MH13, W12-NG12 |
 | 13 | 14/12 | Nộp bài | Chỉ báo cáo, video, đệm sửa lỗi; 17/12 diễn tập. | W12-KM1, W12-KH3 |
 
 **Chuỗi phụ thuộc găng** (trễ một mắt thì dồn tuần sau): `W8B-KM1` hành lang -> `W9-KM6` -> `W9-KM7` GridData -> `W9-MH5` GRID-07 -> `W10-MH10` trụ có sẵn -> `W11-NG1` tutorial. Và `W8B-NG1` DMG-06 -> `W9-NG5` Slow/DoT -> `W11-NG7` hiệu ứng vũ khí. Và `W10-KT7` trait quân -> `W11-KT7`, `W11-KT8` -> `W11-KT9` spawner theo WaveScript. Và `W8B-KT1` RunState -> mọi task dùng Mithril, vũ khí, thắng/endless.
@@ -85,7 +85,7 @@ Tính năng và task bảo đảm nó (logic, giao diện, art, test):
 | 9 | 30 | 28 | 28 | 21 | 25 | 12h |
 | 10 | 45 | 48 | 38 | 34 | 31.5 | 18h |
 | 11 | 47 | 43 | 31 | 38 | 36.5 | 18h |
-| 12 | 32 | 33 | 58 | 29 | 34 | 18h |
+| 12 | 32 | 33 | 68 | 29 | 34 | 18h |
 | 13 | 25 | 21 | 27 | 27 | 24 | 12h |
 
 Giờ là ước lượng. Tuần 12 gồm cả giờ của task đã xong trong tuần; giờ task mới xem ở đầu mục Tuần 12. Tuần 9 đến 11 đang vượt sức chứa của bảng cũ; nếu trễ thì cắt theo thứ tự: bậc model 2 và 3 của tower dùng chung model bậc 1 chỉ đổi màu; công cụ dịch chỉ sinh nhóm dữ liệu nhiều số nhất trước; phòng Hazard dùng lại một góc map; sau đó theo Phụ lục C mục 17 của SRS (Firebomb, edge-pan camera, HLT-12, bảng xếp hạng, đồng bộ tài khoản).
@@ -247,9 +247,9 @@ Quy ước nhãn Nguồn: **CŨ** (không đổi), **CŨ-SỬA** (task cũ đổ
 | W12-KT9 | Kiệt | 12 | 4 | Nháp tuần 12 | Logic ba lối spawn |
 | W12-KM13 | Kim | 12 | 8 | MỚI | Hazard Trial luật mới |
 | W12-KT11 | Kiệt | 12 | 3 | Nháp tuần 12 | Nội dung lore, quân, boss cho bách khoa |
-| W12-MH10 | Mạnh | 12 | 10 | Nháp tuần 12 | HUD chính trong trận theo bản chốt |
 | W12-MH11 | Mạnh | 12 | 6 | MỚI | Ba phần UI đi kèm rework |
 | W12-MH12 | Mạnh | 12 | 4 | Nháp tuần 12 | Thẻ nguyền rủa |
+| W12-MH13 | Mạnh | 12 | 10 | Nháp tuần 12 | HUD chính trong trận theo bản chốt |
 | W12-KT12 | Kiệt | 12 | 5 | MỚI | Kinh tế mới |
 | W12-KT13 | Kiệt | 12 | 3 | MỚI | Một hành động sửa Fortress duy nhất, ba điều kiện |
 | W12-KT14 | Kiệt | 12 | 7 | MỚI | Xây, nâng, bán, thu hồi giữa trận |
@@ -279,6 +279,7 @@ Quy ước nhãn Nguồn: **CŨ** (không đổi), **CŨ-SỬA** (task cũ đổ
 | W12-MH7 | Mạnh | 12 | 8 | MỚI | Ghép skill ở màn chọn thẻ: công thức Blade Tempest (Whirlwind + Sword Wave), gợi ý công thức trên thẻ, hiệu ứng ghép, icon Blade Tempest |
 | W12-MH8 | Mạnh | 12 | 3 | MỚI | Skeletal Centipede đáp trả khi Commander đánh vào lưng thay vì bỏ đi đẩy công trình |
 | W12-MH9 | Mạnh | 12 | 6 | MỚI | Lõi tinh thể cho boss Skeletal Centipede: lõi gắn trước xương ức ở ngực, phase 1 đục, phase 2 nhô ra và sáng neon tím (FBK-07, ENR-05) |
+| W12-MH10 | Mạnh | 12 | 10 | MỚI | Sửa nóng v0.8 cho bản Web: vật thể hiện đủ, bảng xếp hạng và đồng bộ chạy, làm nóng shader sau màn hình trắng, spinner khi vào trận, wave bắt đầu ở góc nhìn thứ ba, skill vùng trúng boss lớn |
 | W12-KH1 | Khang | 13 | 4 | CŨ-SỬA | QA giao diện tiếng Việt (dấu, tràn khung, LOC-03) gồm chuỗi v2.0; đo UI < 10% frame (ACP-0... |
 | W12-KH5 | Khang | 13 | 7 | CŨ | Hoàn thiện Leaderboard và Login, chạy AC tests phía giao diện, QA chữ tiếng Việt màn mới, ... |
 | W12-KH6 | Khang | 13 | 2 | MỚI | Kiểm toàn bộ luồng người chơi mới |
@@ -1202,11 +1203,12 @@ Quy ước nhãn Nguồn: **CŨ** (không đổi), **CŨ-SỬA** (task cũ đổ
 ##### W11-NG3
 - Người: Ngọc
 - Tuần: 11 | Giờ ước tính: 5 | Nguồn: CŨ
-- Trạng thái: Đang làm
+- Trạng thái: Xong
 - Việc: Chạy lại test Combat, Skill, Boss (7.1, F1..F15, CM1..CM8, HT1..HT14); sửa lỗi
 - Nghiệm thu: Không lỗi console
 - Cần xong trước: W10-NG1
-- Ghi chú W11: Combat, skill, status, heal, shift-lock and Hazard camera runners passed on the gameplay branch based on `eb3cd6b`. Enemy navigation now stops setup if the enemy leaves the scene before its first physics frame. Pending @Rawisl: record the remaining manual F1–F15, CM1–CM8 and HT1–HT14 results. Pending @Ender-Via: in W11-NG4, run the F13 AFK and Frontline bots on matched seeds and report wave-12 Commander levels, the tower gate and the survival-rate difference at wave 15, with the tested commit.
+- Ghi chú W11: Regression testing completed on the branch based on `a77fecc`. A manual full-run smoke test was reported. Arena regressions covered combat, skills, boss timing and combo, tower gates, rewards, and heal stations. The heal walkthrough passed. Fixes for early enemy removal, immunity VFX teardown, and queued notice cleanup passed the reproducing cases. Individual manual results across F1–F15, CM1–CM8 and HT1–HT14 were only partially verified.
+- Balance follow-up: F13 at x3 on matched seeds 11, 22 and 33 without soak: AFK cleared 4/4/4 waves, Frontline 4/2/4. Both modes reached wave 15 in 0/3 runs and stopped before the wave-12 Commander level and tower gate measurements. In the F14 towerless bot check, seed 11 lost the Commander after 17.5 game seconds without defeating Bulwark. Revisit F13 and F14 in a later balance pass.
 
 ##### W11-NG5
 - Người: Ngọc
@@ -1220,11 +1222,11 @@ Quy ước nhãn Nguồn: **CŨ** (không đổi), **CŨ-SỬA** (task cũ đổ
 ##### W11-NG6
 - Người: Ngọc
 - Tuần: 11 | Giờ ước tính: 2 | Nguồn: CŨ
-- Trạng thái: Đang làm
+- Trạng thái: Xong
 - Việc: Hỗ trợ tích hợp client của Khang và Mạnh, sửa lỗi API trong ngày
 - Nghiệm thu: Lỗi tích hợp được sửa trong ngày
 - Cần xong trước: W10-NG6
-- Ghi chú W11: Local sync, save and leaderboard regressions passed. Pending @WhoKeng: on dev, verify sign-in, sync and the displayed leaderboard rank. Pending @kiezroth: verify the save revision after a meta purchase and confirm an eligible RunEnd creates one leaderboard entry. Report the tested commit, failing step and error code, with personal data and credentials removed. @Rawisl handles API defects found in those checks.
+- Ghi chú W11: On the branch based on `a77fecc`, the Supabase dev suite passed 96/96 and deleted both temporary accounts. The client flow verified sign-in and save sync, a MetaShop purchase that increased the server revision by one, and a wave-1 RunEnd fixture that created exactly one leaderboard row and displayed the signed-in player's rank. The team confirmed the leaderboard in gameplay. The offline runner verified the local run and purchase persisted after relaunch.
 
 ##### W11-NG7
 - Người: Ngọc
@@ -1902,25 +1904,14 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Người: Kiệt
 - Tuần: 12 | Giờ ước tính: 3 | Nguồn: MỚI (task ẩn)
 - Trạng thái: Chưa bắt đầu
-- Việc: Camera theo luồng mới: bỏ khung camera riêng của PREP, bỏ chuyển cảnh camera ở giới thiệu boss, bỏ các nhánh REWARD_PICK và SUMMARY; sửa test camera
-- Nghiệm thu: Vào PREP camera giữ theo chế độ đang chơi; giới thiệu boss không lia camera; các runner camera pass
-- Tệp liên quan: systems/camera/camera_rig.gd, systems/camera/camera_bounds.gd, tests/test_camera_flow.gd
+- Việc: Camera theo luồng mới: bỏ khung camera riêng của PREP, bỏ chuyển cảnh camera ở giới thiệu boss, bỏ các nhánh REWARD_PICK và SUMMARY; góc nhìn thứ ba chỉ tự bật khi rời PREP, giới thiệu boss và boss chết không đổi góc nhìn (_on_state_changed đang bật lại ở mọi lần vào COMBAT và BOSS_INTRO); sửa test camera
+- Nghiệm thu: Vào PREP khung giữ theo chế độ đang chơi (đang ở góc nhìn thứ ba thì về orthographic), rời PREP vào lại góc nhìn thứ ba; đang top-down mà boss ra giữa wave thì sau đó vẫn top-down; giới thiệu boss không lia camera; các runner camera pass
+- Tệp liên quan: systems/camera/camera_rig.gd, systems/camera/camera_bounds.gd, tests/test_camera_flow.gd, tests/test_corridor_chase_camera.gd
 - ID SRS: CAM-01, CAM-02, CAM-10, CAM-20, BOSS-51
 - Cần xong trước: W12-NG7
 - Ghi chú: systems/camera thuộc Kim
 
 #### Mạnh (Tower & Build), tuần 12, 35h
-
-##### W12-MH10
-- Người: Mạnh
-- Tuần: 12 | Giờ ước tính: 10 | Nguồn: Nháp tuần 12 (rework HUD)
-- Trạng thái: Chưa bắt đầu
-- Việc: HUD chính trong trận theo bản chốt: bố cục mới, thanh skill và ô đổi vũ khí, khối 'Wave N / 30' có nút gọi wave sau, nháy 5 s cuối trước wave mới và phóng to nhãn khi sang wave, thu gọn thông báo, bỏ màn tổng kết và khung xem trước đợt cũ; HUD trong phòng Hazard; vòng vũ khí chọn bằng cách thả F trên ô
-- Nghiệm thu: 1920x1080 và 1280x720 không đè nhau; không còn toast đã bỏ; runner HUD cập nhật pass
-- Tệp liên quan: ui/hud/
-- ID SRS: HUD-24, HUD-26..32, ALR-21..25, HUD-02, HUD-14, HUD-16, HUD-17, HUD-22, XP-05
-- Cần xong trước: W12-MH17, W12-NG6
-- Ghi chú: Thiết kế: docs/update1/hud-rework. ui/ thuộc Khang, báo trước khi sửa
 
 ##### W12-MH11
 - Người: Mạnh
@@ -1942,6 +1933,17 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - ID SRS: CUR-01..04, EVB-57
 - Cần xong trước: W12-MH17
 - Ghi chú: Cắt đầu tiên nếu thiếu giờ. Phần hiển thị lá bài do W12-KM8
+
+##### W12-MH13
+- Người: Mạnh
+- Tuần: 12 | Giờ ước tính: 10 | Nguồn: Nháp tuần 12 (rework HUD)
+- Trạng thái: Chưa bắt đầu
+- Việc: HUD chính trong trận theo bản chốt: bố cục mới, thanh skill và ô đổi vũ khí, khối 'Wave N / 30' có nút gọi wave sau, nháy 5 s cuối trước wave mới và phóng to nhãn khi sang wave, thu gọn thông báo, bỏ màn tổng kết và khung xem trước đợt cũ; HUD trong phòng Hazard; vòng vũ khí chọn bằng cách thả F trên ô
+- Nghiệm thu: 1920x1080 và 1280x720 không đè nhau; không còn toast đã bỏ; runner HUD cập nhật pass
+- Tệp liên quan: ui/hud/
+- ID SRS: HUD-24, HUD-26..32, ALR-21..25, HUD-02, HUD-14, HUD-16, HUD-17, HUD-22, XP-05
+- Cần xong trước: W12-MH17, W12-NG6
+- Ghi chú: Thiết kế: docs/update1/hud-rework. ui/ thuộc Khang, báo trước khi sửa
 
 ##### W12-MH17
 - Người: Mạnh
@@ -1999,6 +2001,15 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Nghiệm thu: Runner test_centipede_fx_runner (gồm hai boss cùng lúc), test_boss_fx (Bulwark giữ quả cầu cũ), test_centipede_runner, test_boss_hud pass; main scene không lỗi đỏ; màu và độ sáng chỉnh trong art/materials/boss_centipede_core.tres
 - Cần xong trước: Không
 - Ghi chú: Mesh tinh thể lấy từ model Blender (art/vfx/centipede_core_crystal.tres). BossFxManager giờ giữ hiệu ứng riêng cho từng boss, nên hai boss cùng lúc đều có lõi. Sửa thêm file của Kim (art/vfx/boss_fx_manager.gd, art/palette.md; thêm shader, material và scene lõi trong art/) và của Kiệt (common/centipede_boss_data.gd, entities/enemy/skeletal_centipede.gd, data/bosses/skeletal_centipede_boss.tres). Cần tag @kimvux và @Ender-Via trong PR.
+
+##### W12-MH10
+- Người: Mạnh
+- Tuần: 12 | Giờ ước tính: 10 | Nguồn: MỚI
+- Trạng thái: Xong
+- Việc: Sửa nóng v0.8, chủ yếu cho bản Web (PR #278): bỏ mọi giá trị shader riêng từng mesh để chỉ huy, tower, đống đổ nát và quân hiện đủ trên Web; gộp phần hiệu năng Web của nhánh w11/web-performance-v0.8; bảng xếp hạng và đồng bộ tài khoản chạy trên Web (không giải nén phản hồi hai lần); lần đầu vào trận trên Web vẽ trước mọi shader sau màn hình trắng; spinner sau cảnh ra cửa; mỗi wave bắt đầu ở góc nhìn thứ ba; Whirlwind, Blade Tempest, Sword Wave, Firebomb đo tới thân boss lớn; thêm hiệu ứng Slam và nổ vào arena; sửa lưỡi Centipede sáng mãi (mục 2.4, 3.2, CAM-20, SKL-27)
+- Nghiệm thu: Các runner liệt kê ở mục Tested của PR #278 pass (gồm test_shader_warmup, test_loading_spinner, test_run_handoff, test_skill_hits_large_boss, test_auth_service); main scene không lỗi đỏ; bản Web hiện đủ vật thể và bảng xếp hạng; số shader biên dịch giữa wave 1 trên Web giảm từ 64 xuống 5
+- Cần xong trước: Không
+- Ghi chú: Sửa file của Kim (art/, arena level, menu room; 18 material hiệu ứng chuyển từ code sang art/materials/), của Khang (autoload/screen_manager.gd: spinner và làm nóng shader; ui/world/range_ring.gd), của Kiệt (entities/enemy/: điểm trúng chung cho boss, hurt box của Bulwark) và của Ngọc (systems/auth/auth_service.gd, các runner camera tắt mặc định góc nhìn thứ ba). Preset Web cần đặt export_templates/game_web.html làm Custom HTML Shell. Cần tag @kimvux, @WhoKeng, @Ender-Via và @Rawisl trong PR.
 
 #### Khang (UI/UX & Meta), tuần 12, 29h
 

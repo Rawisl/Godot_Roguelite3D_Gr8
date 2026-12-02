@@ -467,6 +467,7 @@ func _build_scene() -> void:
 	var floor_shape := _add(root, floor_body, CollisionShape3D.new(), "Shape") as CollisionShape3D
 	floor_shape.shape = load(MESH_DIR + "hazard_room_floor_shape.res")
 	var walls_body := _add(root, geometry, StaticBody3D.new(), "Walls") as StaticBody3D
+	walls_body.unique_name_in_owner = true
 	var walls_mesh := _add(root, walls_body, MeshInstance3D.new(), "Mesh") as MeshInstance3D
 	walls_mesh.mesh = load(MESH_DIR + "hazard_room_walls.res")
 	var walls_shape := _add(root, walls_body, CollisionShape3D.new(), "Shape") as CollisionShape3D

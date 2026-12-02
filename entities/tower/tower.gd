@@ -262,26 +262,39 @@ func _get_commander() -> Node3D:
 	return _commander
 
 ## One pass over the area query: each candidate is checked and scored once.
+## Enemies are found through their hurt box, so a wide body is reached at its surface; the
+## bodies pass only picks up an enemy that has no hurt shape to overlap.
 func _pick_target() -> Enemy:
+	var picker := _TargetPicker.new()
+	for area in range_area.get_overlapping_areas():
+		var e := area.get_parent() as Enemy
+		if e != null:
+			_consider(e, picker)
+	for body in range_area.get_overlapping_bodies():
+		var e := body as Enemy
+		if e != null and not e.has_hurt_shape():
+			_consider(e, picker)
+	# Idle with only immune enemies in range shows the immune icon.
+	_set_immune_blocked(picker.best == null and picker.saw_immune)
+	return picker.best  # null means idle
+
+func _consider(e: Enemy, picker: _TargetPicker) -> void:
+	var d2 := _target_distance_sq(e)
+	if d2 == IMMUNE:
+		picker.saw_immune = true
+	if d2 < 0.0:
+		return
+	var s := _score(e, d2)
+	if picker.best == null or _is_better(s, d2, e, picker.best_score, picker.best_d2, picker.best):
+		picker.best = e
+		picker.best_score = s
+		picker.best_d2 = d2
+
+class _TargetPicker:
 	var best: Enemy = null
 	var best_score := 0.0
 	var best_d2 := 0.0
 	var saw_immune := false
-	for body in range_area.get_overlapping_bodies():
-		var e := body as Enemy
-		var d2 := _target_distance_sq(e)
-		if d2 == IMMUNE:
-			saw_immune = true
-		if d2 < 0.0:
-			continue
-		var s := _score(e, d2)
-		if best == null or _is_better(s, d2, e, best_score, best_d2, best):
-			best = e
-			best_score = s
-			best_d2 = d2
-	# Idle with only immune enemies in range shows the immune icon.
-	_set_immune_blocked(best == null and saw_immune)
-	return best  # null means idle
 
 ## Emits EventBus.tower_immunity_changed only when the state changes.
 func _set_immune_blocked(value: bool) -> void:
@@ -346,6 +359,9 @@ func _score(e: Enemy, d2: float) -> float:
 	return 0.0
 
 func _flat_distance_sq(e: Node3D) -> float:
+	var enemy := e as Enemy
+	if enemy != null:
+		return enemy.flat_hit_distance_sq(global_position)
 	var d := e.global_position - global_position
 	d.y = 0.0
 	return d.length_squared()

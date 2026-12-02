@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="Endless War"
+config/name="Unyielding Twilight"
 run/main_scene="uid://255psr2byxet"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="EndlessWar"

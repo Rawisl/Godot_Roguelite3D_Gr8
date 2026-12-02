@@ -10,6 +10,20 @@ const TEST_EMAIL_DOMAIN := "example.com"
 # Network calls time out on their own, this only catches a test that stops making progress.
 const STALL_SECONDS := 30.0
 
+class TestSaveRepository extends SaveRepository:
+	var envelope: Dictionary = {}
+
+	func has_data() -> bool:
+		return not envelope.is_empty()
+
+	func load_data() -> Dictionary:
+		last_error = OK if has_data() else ERR_FILE_NOT_FOUND
+		return envelope.duplicate(true)
+
+	func save_data(value: Dictionary) -> Error:
+		envelope = value.duplicate(true)
+		return OK
+
 var _pass := 0
 var _fail := 0
 var _last_step := "start"
@@ -17,6 +31,7 @@ var _last_progress_ms := 0
 var _finished := false
 var _saved_auth: PackedByteArray = PackedByteArray()
 var _had_auth := false
+var _original_repository: SaveRepository
 
 func _ready() -> void:
 	if "--demo" in OS.get_cmdline_user_args():
@@ -24,9 +39,14 @@ func _ready() -> void:
 		GameConfig.backend_public_key = "sb_publishable_OuqURJWJg373n3vjoHg7OA_rgtNo1dk"
 	_last_progress_ms = Time.get_ticks_msec()
 	_backup_auth()
+	_original_repository = SaveManager.repository
+	SaveManager.set_repository(TestSaveRepository.new())
+	SaveManager.load_save()
 	await _run()
-	_restore_auth()
+	if _finished:
+		return
 	_finished = true
+	_restore_test_state()
 	print("[test] done: %d passed, %d failed" % [_pass, _fail])
 	# Output is sent in per-frame batches, quitting at once can drop the last lines.
 	await get_tree().create_timer(0.5, true, false, true).timeout
@@ -36,11 +56,17 @@ func _process(_delta: float) -> void:
 	if _finished or Time.get_ticks_msec() - _last_progress_ms < int(STALL_SECONDS * 1000.0):
 		return
 	_finished = true
-	_restore_auth()
+	_restore_test_state()
 	print("[test] STUCK, no progress after: %s" % _last_step)
 	print("[test] done: %d passed, %d failed (unfinished)" % [_pass, _fail + 1])
 	await get_tree().create_timer(0.5, true, false, true).timeout
 	get_tree().quit(1)
+
+func _restore_test_state() -> void:
+	AuthService._forget_memory()
+	SaveManager.set_repository(_original_repository)
+	SaveManager.load_save()
+	_restore_auth()
 
 func _run() -> void:
 	_check("online config is usable", AuthService.is_available())
@@ -173,6 +199,7 @@ func _run() -> void:
 	var b_renames := await AuthService.rest(HTTPClient.METHOD_PATCH, "/rest/v1/leaderboard?user_id=eq.%s" % id_b,
 			{"display_name": "someone else"}, true, "return=representation")
 	_check("display name on the ranking cannot be set by the client", not b_renames["ok"])
+	await _test_client_flow(name_b, stamp)
 
 	# Score rules.
 	var too_fast := await _submit(10, 10.0, "test")
@@ -252,6 +279,70 @@ func _best_waves(id: String) -> int:
 	if not response["ok"] or response["data"].is_empty():
 		return -1
 	return int(response["data"][0]["waves_cleared"])
+
+
+func _test_client_flow(display_name: String, stamp: String) -> void:
+	var repository := SaveManager.repository
+	var prompt := SyncService.upload_prompt
+	var version := GameConfig.game_version
+	SaveManager.set_repository(TestSaveRepository.new())
+	SaveManager.load_save()
+	SyncService.upload_prompt = func() -> bool: return true
+	GameConfig.game_version = "client_" + stamp
+	var item := MetaUpgrades.find_item(&"FORT_HP")
+	SaveManager.get_section(SaveManager.PROFILE)["prestige_balance"] = item.get_next_cost(0)
+	_check("client starts with a local profile", SaveManager.save_now() == OK)
+	await SyncService.request_sync()
+	await _wait_for_client_requests()
+	var api := AccountApi.new()
+	var before := await api.pull_save()
+	_check("signed-in client syncs its local save to dev", before.get("ok", false)
+		and int(before.get("revision", 0)) > 0 and SyncService.state == SyncService.SYNCED)
+	var shop := MetaShopService.new()
+	_check("client buys a metashop upgrade", shop.purchase(item.id))
+	shop.free()
+	await _wait_for_client_requests()
+	var after := await api.pull_save()
+	_check("metashop purchase increments the cloud revision and saves the level", after.get("ok", false)
+		and int(after.get("revision", 0)) == int(before.get("revision", 0)) + 1
+		and int(after.get("data", {}).get("meta", {}).get("levels", {}).get(String(item.id), 0)) == 1)
+
+	var run := RunState.new()
+	run.run_seed = 42
+	run.start_run()
+	run.waves_cleared = 1
+	run.run_elapsed = 15.0
+	EventBus.run_ended.disconnect(GameState._on_run_ended)
+	run.end_run(&"ABANDONED")
+	EventBus.run_ended.connect(GameState._on_run_ended)
+	run.free()
+	await _wait_for_client_requests()
+	var rows := await AuthService.rest(HTTPClient.METHOD_GET,
+		"/rest/v1/leaderboard?user_id=eq.%s&select=waves_cleared,game_version" % AuthService.user_id.uri_encode())
+	_check("one eligible RunEnd creates exactly one dev leaderboard row", rows.get("ok", false)
+		and rows["data"].size() == 1 and int(rows["data"][0]["waves_cleared"]) == 1
+		and rows["data"][0]["game_version"] == GameConfig.game_version)
+	var screen := preload("res://ui/screens/leaderboard.tscn").instantiate()
+	add_child(screen)
+	var deadline := Time.get_ticks_msec() + int(STALL_SECONDS * 1000)
+	while screen.is_loading() and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+	var row: LeaderboardRow = screen.get_node("%Rows").get_child(0)
+	_check("leaderboard displays the signed-in player's rank", row.is_visible_in_tree()
+		and row.get_node("%Rank").text == "1" and row.get_node("%PlayerName").text == display_name
+		and row.get_node("%YouTag").visible)
+	screen.free()
+	GameConfig.game_version = version
+	SyncService.upload_prompt = prompt
+	SaveManager.set_repository(repository)
+	SaveManager.load_save()
+
+
+func _wait_for_client_requests() -> void:
+	await get_tree().process_frame
+	var deadline := Time.get_ticks_msec() + int(STALL_SECONDS * 1000)
+	while (SyncService.is_busy() or AuthService._submitting) and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
 
 
 func _test_saves() -> void:

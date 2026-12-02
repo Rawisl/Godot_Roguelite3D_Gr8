@@ -1,15 +1,15 @@
 // Toon shader có dither xuyên thấu, dùng cho vật trong nhóm occluder (tower) và cho model
 // chỉ huy (làm mờ khi camera góc thứ ba bị tường đẩy sát).
-// `instance uniform` chiếm một chỗ trong bộ đệm biến instance cho mỗi mesh dùng shader này,
-// nên chỉ chỉ huy (một instance) dùng, không dùng cho quân địch (số lượng lớn).
+// dither_alpha là uniform thường vì `instance uniform` đọc sai trên bản Web, nên mesh đang mờ
+// có bản sao material riêng (DitherFade); mờ xong thì trả lại material dùng chung.
 shader_type spatial;
 render_mode cull_disabled;
 
 #include "res://art/shaders/toon_common.gdshaderinc"
 
-// Độ đặc của vật che, OcclusionManager chỉnh theo từng instance (model chỉ huy: ChaseCameraFade).
+// Độ đặc của vật che, OcclusionManager chỉnh qua DitherFade (model chỉ huy: ChaseCameraFade).
 // Dither theo ma trận Bayer 8x8 (discard), không dùng alpha blend.
-instance uniform float dither_alpha : hint_range(0.0, 1.0) = 1.0;
+uniform float dither_alpha : hint_range(0.0, 1.0) = 1.0;
 
 const float BAYER_8X8[64] = float[](
 	0.0, 32.0, 8.0, 40.0, 2.0, 34.0, 10.0, 42.0,

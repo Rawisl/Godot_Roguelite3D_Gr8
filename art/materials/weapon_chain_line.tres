@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dwhym8w3tfy8d"]
+
+[resource]
+resource_name = "weapon_chain_line"
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+no_depth_test = true
+vertex_color_use_as_albedo = true
