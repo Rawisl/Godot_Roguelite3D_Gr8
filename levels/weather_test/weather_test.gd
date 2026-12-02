@@ -13,9 +13,10 @@ const FOX := preload("res://contents/assets/characters/fox_commander/fox_command
 @export var orbit_sensitivity := 0.3
 
 @onready var _weather := $Weather as WeatherController
-@onready var _top_camera := $Level/CameraRig/Camera3D as Camera3D
 
 var _fox: Node3D
+## The level's own top-down camera, the one in use when the scene starts.
+var _top_camera: Camera3D
 var _camera: Camera3D
 var _yaw := 90.0
 var _pitch := -14.0
@@ -26,6 +27,7 @@ var _info: Label
 
 
 func _ready() -> void:
+	_top_camera = get_viewport().get_camera_3d()
 	_fox = FOX.instantiate() as Node3D
 	add_child(_fox)
 	_fox.global_position = start
