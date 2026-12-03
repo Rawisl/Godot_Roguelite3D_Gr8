@@ -723,7 +723,7 @@ scale = Vector3(1.1664, 1.08, 1.188)
 mesh = SubResource("ArrayMesh_v16rx")
 
 [node name="Tree13" type="MeshInstance3D" parent="OuterGroves/NorthBluffs"]
-position = Vector3(26.33, -0.035, -29.3)
+position = Vector3(21.83, -0.035, -31.3)
 rotation = Vector3(0, 0.35, 0)
 scale = Vector3(0.9776, 0.94, 0.9682)
 mesh = SubResource("ArrayMesh_me0vh")
@@ -837,7 +837,7 @@ scale = Vector3(0.5985, 0.63, 0.693)
 mesh = SubResource("ArrayMesh_htgbq")
 
 [node name="Tree32" type="MeshInstance3D" parent="OuterGroves/NorthBluffs"]
-position = Vector3(29.825, -0.035, -25.9)
+position = Vector3(33.325, -0.035, -28.9)
 rotation = Vector3(0, 1, 0)
 scale = Vector3(0.5915, 0.65, 0.6695)
 mesh = SubResource("ArrayMesh_v71e3")
@@ -930,13 +930,13 @@ scale = Vector3(0.931, 0.98, 1.029)
 mesh = SubResource("ArrayMesh_s3q4f")
 
 [node name="Tree11" type="MeshInstance3D" parent="OuterGroves/SouthLowlands"]
-position = Vector3(26.555, -0.035, 29)
+position = Vector3(24.555, -0.035, 32.5)
 rotation = Vector3(0, 2.3, 0)
 scale = Vector3(1.0374, 1.14, 1.1172)
 mesh = SubResource("ArrayMesh_v71e3")
 
 [node name="Tree12" type="MeshInstance3D" parent="OuterGroves/SouthLowlands"]
-position = Vector3(31.085, -0.035, 25.75)
+position = Vector3(35.585, -0.035, 25.75)
 rotation = Vector3(0, -0.57, 0)
 scale = Vector3(0.8424, 0.78, 0.858)
 mesh = SubResource("ArrayMesh_v16rx")
@@ -1038,13 +1038,13 @@ scale = Vector3(0.8025, 0.75, 0.6975)
 mesh = SubResource("ArrayMesh_v71e3")
 
 [node name="Tree29" type="MeshInstance3D" parent="OuterGroves/SouthLowlands"]
-position = Vector3(22.37, -0.035, 24.8)
+position = Vector3(19.87, -0.035, 23.8)
 rotation = Vector3(0, 0.4, 0)
 scale = Vector3(0.6695, 0.65, 0.6825)
 mesh = SubResource("ArrayMesh_v71e3")
 
 [node name="Tree30" type="MeshInstance3D" parent="OuterGroves/SouthLowlands"]
-position = Vector3(29.18, -0.035, 26.9)
+position = Vector3(34.18, -0.035, 29.9)
 rotation = Vector3(0, 2.97, 0)
 scale = Vector3(0.6732, 0.68, 0.6664)
 mesh = SubResource("ArrayMesh_htgbq")

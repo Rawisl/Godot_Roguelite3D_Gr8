@@ -134,7 +134,8 @@ func _show_tower_ring(slot_id: StringName) -> void:
 	if info.is_empty() or info.range <= 0.0:
 		_ring.hide_ring()
 		return
-	_ring.show_at(service.get_slot_position(slot_id), info.range)
+	var tower_data := info.data as TowerData
+	_ring.show_at(service.get_slot_position(slot_id), info.range, false, null, tower_data.min_range if tower_data != null else 0.0)
 
 ## Only selections made by SelectionController open the Build panel, and only in PREP.
 func _on_slot_selected(slot_id: StringName) -> void:
@@ -187,14 +188,14 @@ func _on_mode_changed(mode: StringName) -> void:
 	if service != null and not service.is_prep() and mode != &"COMMANDER" and _any_open():
 		close_all()
 
-func _on_preview_requested(slot_id: StringName, type: StringName, radius: float, blocked: bool) -> void:
+func _on_preview_requested(slot_id: StringName, type: StringName, radius: float, blocked: bool, min_radius: float) -> void:
 	var service := _service()
 	if service == null:
 		_ring.hide_ring()
 		return
 	# Barricade and heal station have no attack range: the ring stays hidden but the ghost still shows.
 	var tower_scene := service.tower_scenes.get(type) as PackedScene
-	_ring.show_at(service.get_slot_position(slot_id), radius, blocked, tower_scene)
+	_ring.show_at(service.get_slot_position(slot_id), radius, blocked, tower_scene, min_radius)
 
 func _service() -> BuildService:
 	return get_tree().get_first_node_in_group(&"build_service") as BuildService

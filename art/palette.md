@@ -72,6 +72,13 @@ Thân trạm (`contents/assets/towers/heal_station.glb`) dùng màu phẳng, m�
 | heal_hold_track | `#5BE37A` 25% alpha | Rãnh vòng tiến trình lúc giữ E (màu `heal`) | `heal_hold_ring.tres` |
 | heal_hold_fill | `#9EFFB2` 95% alpha | Phần đã đầy của vòng tiến trình | `heal_hold_ring.tres` |
 
+Billboard "Giữ E để hồi máu" (`ui/hud/parts/heal_prompt.tscn`) hiện trong `heal_range`. Ô phím E mờ khi không dùng được. Thanh giữ dùng các StyleBox sau:
+
+| Tên | Hex | Dùng cho | File |
+|---|---|---|---|
+| heal_prompt_bar_track | `#5BE37A` 25% alpha | Rãnh thanh giữ 1,0 s (cùng `heal_hold_track`) | `heal_prompt_bar_track.tres` |
+| heal_prompt_bar_fill | `#9EFFB2` 95% alpha | Phần đã đầy của thanh giữ (cùng `heal_hold_fill`) | `heal_prompt_bar_fill.tres` |
+
 Đèn và hạt sáng của quả cầu không có màu riêng: `energy_orb.gd` lấy giữa `heal_orb_core` và `heal_orb_rim`, nên chỉ cần chỉnh trong `energy_orb_core.tres`.
 
 ### Hazard Trial (tháp và phòng)
@@ -127,6 +134,8 @@ Không trùng màu với model để vòng chọn, thanh máu, aura luôn tách 
 | build_ring | `#FFFFFF` 60% alpha | Vòng build slot ở PREP |
 | ruined | `#4A4038` | Tông chung của đống đổ nát, chưa file nào dùng trực tiếp. Model dùng bộ `rubble_*` ở mục Công trình |
 | ruined_ring | `#A8876B` 80% alpha | Vòng slot RUINED trên sàn (sáng hơn `ruined` để đọc được trên cỏ) |
+| min_range_zone | `#FF9A2E` 25% alpha | Đĩa tô mờ trong vùng cấm `min_range` của tháp (Cannon), hiện cùng vòng tầm khi xem trước lúc xây và khi chọn tháp. Cam cảnh báo (cùng `ui_alert_t2`), không dùng đỏ vì đỏ chỉ dành cho telegraph | `art/materials/min_range_zone.tres` |
+| min_range_edge | `#FF9A2E` 80% alpha | Vành ở bán kính `min_range` | `art/materials/min_range_edge.tres` |
 | gold | `#FFC83D` | Gold, phần thưởng |
 
 ## Skill chỉ huy (VFX)

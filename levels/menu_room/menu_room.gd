@@ -124,6 +124,8 @@ const VIGNETTE_OUTER_WIDE := 1.9
 @export var rush_end_distance := 0.12
 
 var _leaving := false
+var _skipped := false
+var _left_emitted := false
 var _tracking := false
 var _rushing := false
 var _door_opened := false
@@ -317,6 +319,23 @@ func leave() -> void:
 	await _rush_to_face()
 	# Let the final white frame register before handing the viewport to the run.
 	await get_tree().create_timer(0.18).timeout
+	_emit_left()
+
+
+## Cuts the exit short: the screen goes white at once and left_room is emitted. The rest of the
+## walk keeps running unseen behind the white until the room is freed with the menu.
+func skip() -> void:
+	if not _leaving or _skipped:
+		return
+	_skipped = true
+	_white.color.a = 1.0
+	_emit_left()
+
+
+func _emit_left() -> void:
+	if _left_emitted:
+		return
+	_left_emitted = true
 	left_room.emit()
 
 

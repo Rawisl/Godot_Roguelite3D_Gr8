@@ -1,17 +1,25 @@
 extends Node
 
 ## Automated test runner for the arena level (levels/arena/arena_level.tscn):
-## - the navmesh stays between the river banks and stops a little behind the cave mouth
+## - the navmesh stays between the river banks, except on the two earth causeways to the side lanes'
+##   glades, and stops a little behind the cave mouth
 ## - both navmeshes reach the gate (normal agents) and boss_melee_point (large agent) from
 ##   across the spawn zone, and no path leads past the city wall
 ## - the spawn zone sits in front of the cave, BossSpawnPoint inside it
+## - three spawn lanes: the main one before the cave (spawn_zone_main) and one by each river
+##   bank, each with its summoning circle and its own lane_curve to the gate, none on a grid cell
 ## - lane_curve runs from the cave to the gate, the return zone and the command post sit at the gate
 ## - W1-W4 are the WALL slots, on the square pads of the fortress model, and the command post
 ##   keeps 3 m from every slot
 ## - boss_melee_point is 1.6-2.0 m from the Fortress face
 ## - the camera opens PREP on its CameraStart marker
-## - Grunts spawned across the spawn zone all reach the gate
+## - Grunts spawned across every spawn zone all reach the gate
+## - wave_lane_chosen lights the circle of that lane only; it stays lit through the pauses between
+##   spawn groups and goes out once the last unit of its wave has spawned
 ## Headless it runs the checks and quits.
+
+## The three spawn zones, the main one first, and the lane_curve each one feeds.
+const SPAWN_ZONES: Array[String] = ["SpawnMain", "SpawnNorth", "SpawnSouth"]
 
 const LEVEL_SCENE: PackedScene = preload("res://levels/arena/arena_level.tscn")
 const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
@@ -19,6 +27,11 @@ const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
 const FORTRESS_FACE_X := -16.9
 ## The river centre lines wander round z = +-25; the inner banks stay inside that.
 const RIVER_HALF_DEPTH := 25.0
+## The causeways cross both rivers at this x; past the rivers the navmesh only covers them and
+## their glades, which end at GLADE_FAR_Z.
+const CROSSING_X := 24.0
+const GLADE_HALF_WIDTH := 5.0
+const GLADE_FAR_Z := 37.5
 ## The city wall behind the Fortress; nothing may walk past it.
 const CITY_WALL_X := -19.9
 ## The cave mouth is at x 42.6; the navmesh may reach a few metres into it, no further.
@@ -54,11 +67,13 @@ func _ready() -> void:
 	test_navmesh_bounds()
 	test_nav_paths()
 	test_spawn_zone()
+	test_spawn_lanes()
 	test_markers()
 	test_wall_slots()
 	test_boss_melee_point()
 	test_camera_start()
 	await test_grunts_reach_gate()
+	await test_lane_warning()
 
 	Engine.time_scale = 1.0
 	_level.queue_free()
@@ -85,9 +100,13 @@ func test_navmesh_bounds() -> void:
 		# Ground only: the tops of the wall and Fortress boxes are unreachable islands.
 		var arena := Array(region.navigation_mesh.get_vertices()).filter(func(v: Vector3) -> bool: return v.z < ARENA_Z_LIMIT and v.y < 1.0)
 		var max_x: float = arena.map(func(v: Vector3) -> float: return v.x).max()
-		var max_z: float = arena.map(func(v: Vector3) -> float: return absf(v.z)).max()
+		var field := arena.filter(func(v: Vector3) -> bool: return absf(v.x - CROSSING_X) > GLADE_HALF_WIDTH + 0.01)
+		var max_z: float = field.map(func(v: Vector3) -> float: return absf(v.z)).max()
+		var crossing := arena.filter(func(v: Vector3) -> bool: return absf(v.x - CROSSING_X) <= GLADE_HALF_WIDTH + 0.01)
+		var far_z: float = crossing.map(func(v: Vector3) -> float: return absf(v.z)).max()
 		assert_true(max_x <= NAV_END_X, "%s stops just behind the cave mouth (x %.1f)" % [region_name, max_x])
-		assert_true(max_z <= RIVER_HALF_DEPTH, "%s stays between the river banks (|z| %.1f)" % [region_name, max_z])
+		assert_true(max_z <= RIVER_HALF_DEPTH, "%s stays between the river banks away from the causeways (|z| %.1f)" % [region_name, max_z])
+		assert_true(far_z <= GLADE_FAR_Z, "%s ends in the glades past the causeways (|z| %.1f)" % [region_name, far_z])
 
 
 func test_nav_paths() -> void:
@@ -95,16 +114,27 @@ func test_nav_paths() -> void:
 	var boss_point: Marker3D = _level.get_node("Markers/BossMeleePoint")
 	var normal_ok := true
 	var large_ok := true
-	for from in _spawn_samples():
+	for from in _all_spawn_samples():
 		var to_gate := _path(from, gate, NAV_LAYER_NORMAL)
 		normal_ok = normal_ok and not to_gate.is_empty() and _flat(to_gate[-1]).distance_to(_flat(gate)) < 0.6
 		var to_point := _path(from, boss_point.global_position, NAV_LAYER_LARGE)
 		large_ok = large_ok and not to_point.is_empty() \
 			and _flat(to_point[-1]).distance_to(_flat(boss_point.global_position)) < 0.6
-	assert_true(normal_ok, "normal navmesh reaches the gate from across the spawn zone")
-	assert_true(large_ok, "large-agent navmesh reaches boss_melee_point from across the spawn zone")
-	var behind := _path(_spawn_centre(), Vector3(-30, 0, 0), NAV_LAYER_NORMAL)
-	assert_true(behind.is_empty() or behind[-1].x > CITY_WALL_X, "no navmesh path leads past the city wall")
+	assert_true(normal_ok, "normal navmesh reaches the gate from across every spawn zone")
+	assert_true(large_ok, "large-agent navmesh reaches boss_melee_point from across every spawn zone")
+	var walled_in := true
+	for zone_name in SPAWN_ZONES:
+		var behind := _path(_zone_centre(zone_name), Vector3(-30, 0, 0), NAV_LAYER_NORMAL)
+		walled_in = walled_in and (behind.is_empty() or behind[-1].x > CITY_WALL_X)
+	assert_true(walled_in, "no navmesh path from any spawn zone leads past the city wall")
+	# Nothing walks off a causeway into the river: a point in the water beside it is not reachable.
+	var dry := true
+	for zone_name in ["SpawnNorth", "SpawnSouth"]:
+		var c := _zone_centre(zone_name)
+		var water := Vector3(CROSSING_X + 8.0, 0, signf(c.z) * 25.5)
+		var into := _path(c, water, NAV_LAYER_NORMAL)
+		dry = dry and (into.is_empty() or _flat(into[-1]).distance_to(_flat(water)) > 1.5)
+	assert_true(dry, "the river beside the causeways cannot be walked")
 
 
 func test_spawn_zone() -> void:
@@ -112,11 +142,43 @@ func test_spawn_zone() -> void:
 	var gap := _flat(_spawn_centre()).distance_to(_flat(cave.global_position))
 	assert_true(gap < 8.0, "the spawn zone sits in front of the cave (%.1f m from its mouth)" % gap)
 	var point: Marker3D = _level.get_node("Markers/BossSpawnPoint")
-	var spawn: Area3D = _level.get_node("SpawnZone")
+	var spawn: Area3D = _level.get_node("SpawnMain")
 	var box := (spawn.get_child(0) as CollisionShape3D).shape as BoxShape3D
 	var local := spawn.global_transform.affine_inverse() * point.global_position
 	assert_true(absf(local.x) < box.size.x * 0.5 and absf(local.z) < box.size.z * 0.5, "BossSpawnPoint is inside the spawn zone")
 	assert_true(point.is_in_group(&"boss_spawn_point"), "BossSpawnPoint is in its group")
+
+
+func test_spawn_lanes() -> void:
+	var zones := get_tree().get_nodes_in_group(&"spawn_zone")
+	assert_true(zones.size() == 3, "the arena has three spawn zones (%d)" % zones.size())
+	assert_true(zones[0] == _level.get_node("SpawnMain"), "the main spawn zone is the first of its group")
+	var main := get_tree().get_nodes_in_group(&"spawn_zone_main")
+	assert_true(main.size() == 1 and main[0] == _level.get_node("SpawnMain"), "only the zone before the cave is spawn_zone_main")
+	for zone_name in ["SpawnNorth", "SpawnSouth"]:
+		var z := absf(_zone_centre(zone_name).z)
+		assert_true(z > RIVER_HALF_DEPTH + 3.0, "%s is in the woods past the river (|z| %.1f)" % [zone_name, z])
+	var lanes_ok := true
+	var circles_ok := true
+	for zone_name in SPAWN_ZONES:
+		var zone: Area3D = _level.get_node(zone_name)
+		var lane := zone.get_node_or_null(zone.get_meta(&"lane", NodePath())) as Path3D
+		if lane == null or not lane.is_in_group(&"lane_curve"):
+			lanes_ok = false
+			continue
+		var start := _flat(lane.to_global(lane.curve.get_point_position(0)))
+		var end := lane.to_global(lane.curve.get_point_position(lane.curve.point_count - 1))
+		lanes_ok = lanes_ok and start.distance_to(_flat(zone.global_position)) < 5.5 				and absf(end.x - FORTRESS_FACE_X) < 0.5
+		var circle := zone.get_node_or_null("Circle") as SpawnCircle
+		circles_ok = circles_ok and circle != null and circle.is_in_group(&"spawn_circle") 				and absf(circle.global_position.y) < 0.1 and not circle.awake
+	assert_true(lanes_ok, "each spawn zone has its own lane_curve from the zone to the gate")
+	assert_true(circles_ok, "each spawn zone has a sleeping summoning circle on the ground")
+	var free_of_cells := true
+	for node in _level.get_node("Slots").find_children("*", "", true, false):
+		if node is Slot and node.zone != Enums.SlotZone.WALL:
+			for zone_name in SPAWN_ZONES:
+				free_of_cells = free_of_cells and not _inside_zone(zone_name, node.global_position)
+	assert_true(free_of_cells, "no grid cell lies in a spawn zone")
 
 
 func test_markers() -> void:
@@ -175,7 +237,7 @@ func test_camera_start() -> void:
 func test_grunts_reach_gate() -> void:
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	var grunts: Array[Enemy] = []
-	for from in _spawn_samples():
+	for from in _all_spawn_samples():
 		var g := GRUNT_SCENE.instantiate() as Enemy
 		g.data = g.data.duplicate()
 		g.data.target_rules = [&"FORTRESS"] as Array[StringName]
@@ -196,25 +258,79 @@ func test_grunts_reach_gate() -> void:
 	Engine.time_scale = 1.0
 	var at_gate := grunts.filter(near_gate).size()
 	assert_true(at_gate == grunts.size(),
-		"Grunts spawned across the spawn zone all reach the gate (%d / %d in %.1f s game time)" % [at_gate, grunts.size(), elapsed])
+		"Grunts spawned across every spawn zone all reach the gate (%d / %d in %.1f s game time)" % [at_gate, grunts.size(), elapsed])
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+
+
+func test_lane_warning() -> void:
+	var circle := func(zone_name: String) -> SpawnCircle: return _level.get_node(zone_name + "/Circle")
+	# A unit appearing in the north zone, as the wave manager would spawn it.
+	var unit := Node3D.new()
+	_level.add_child(unit)
+	unit.global_position = _zone_centre("SpawnNorth")
+	EventBus.wave_lane_chosen.emit(7, &"SpawnNorth")
+	assert_true(circle.call("SpawnNorth").awake and not circle.call("SpawnMain").awake
+			and not circle.call("SpawnSouth").awake, "wave_lane_chosen lights only that lane's circle")
+	EventBus.enemy_count_changed.emit(0, 0, 0)
+	assert_true(circle.call("SpawnNorth").awake, "the circle stays lit until its wave starts")
+	EventBus.wave_started.emit(7, false)
+	EventBus.enemy_count_changed.emit(0, 12, 12)
+	EventBus.enemy_spawned.emit(unit)
+	EventBus.enemy_count_changed.emit(1, 11, 12)
+	# A pause between spawn groups longer than group_pause (3 s) must not put it out.
+	await get_tree().create_timer(3.5).timeout
+	assert_true(circle.call("SpawnNorth").awake, "it stays lit through the pause between spawn groups")
+	EventBus.wave_lane_chosen.emit(8, &"SpawnNorth")
+	EventBus.enemy_spawned.emit(unit)
+	EventBus.enemy_count_changed.emit(12, 0, 12)
+	assert_true(circle.call("SpawnNorth").awake, "the same lane chosen for the next wave stays lit")
+	EventBus.wave_started.emit(8, false)
+	EventBus.enemy_count_changed.emit(12, 6, 6)
+	EventBus.enemy_spawned.emit(unit)
+	EventBus.enemy_count_changed.emit(13, 5, 6)
+	assert_true(circle.call("SpawnNorth").awake, "it stays lit while units of its wave are still queued")
+	EventBus.enemy_count_changed.emit(18, 0, 6)
+	await get_tree().create_timer(0.8).timeout
+	assert_true(not circle.call("SpawnNorth").awake, "the circle goes out once the last unit of its wave has spawned")
+	unit.queue_free()
 #endregion
 
 
 func _spawn_centre() -> Vector3:
-	var p := (_level.get_node("SpawnZone") as Node3D).global_position
+	return _zone_centre("SpawnMain")
+
+
+func _zone_centre(zone_name: String) -> Vector3:
+	var p := (_level.get_node(zone_name) as Node3D).global_position
 	return Vector3(p.x, 0, p.z)
 
 
-## Centre and four inner corners of the spawn zone, on the ground.
-func _spawn_samples() -> Array[Vector3]:
-	var spawn: Area3D = _level.get_node("SpawnZone")
-	var half := ((spawn.get_child(0) as CollisionShape3D).shape as BoxShape3D).size * 0.5 - Vector3(1, 0, 1)
-	var c := _spawn_centre()
+func _zone_half(zone_name: String) -> Vector3:
+	var shape := _level.get_node(zone_name).get_node("CollisionShape3D") as CollisionShape3D
+	return (shape.shape as BoxShape3D).size * 0.5
+
+
+func _inside_zone(zone_name: String, point: Vector3) -> bool:
+	var local := point - _zone_centre(zone_name)
+	var half := _zone_half(zone_name)
+	return absf(local.x) < half.x and absf(local.z) < half.z
+
+
+## Centre and four inner corners of a spawn zone, on the ground.
+func _spawn_samples(zone_name := "SpawnMain") -> Array[Vector3]:
+	var half := _zone_half(zone_name) - Vector3(1, 0, 1)
+	var c := _zone_centre(zone_name)
 	var out: Array[Vector3] = [c]
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
 			out.append(c + Vector3(half.x * sx, 0, half.z * sz))
+	return out
+
+
+func _all_spawn_samples() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for zone_name in SPAWN_ZONES:
+		out.append_array(_spawn_samples(zone_name))
 	return out
 
 
