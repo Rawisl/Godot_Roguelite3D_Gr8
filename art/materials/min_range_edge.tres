@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "min_range_edge"
+render_priority = 1
+transparency = 1
+shading_mode = 0
+no_depth_test = true
+albedo_color = Color(1, 0.6039, 0.1804, 0.8)

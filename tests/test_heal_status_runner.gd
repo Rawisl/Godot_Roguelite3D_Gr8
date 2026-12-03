@@ -4,7 +4,7 @@ extends Node
 const SLOT_SCENE := preload("res://systems/build/slot.tscn")
 const STATION_SCENE := preload("res://entities/tower/heal_station.tscn")
 const STATION_DATA := preload("res://data/towers/heal_station.tres")
-const HUD_SCENE := preload("res://ui/hud/parts/heal_status.tscn")
+const HUD_SCENE := preload("res://ui/hud/parts/heal_prompt.tscn")
 const COMMANDER_SCENE := preload("res://entities/commander/commander.tscn")
 
 var _passed := 0
@@ -16,6 +16,7 @@ var _build: BuildService
 var _hud: Control
 var _slots: Array[Slot] = []
 var _samples: Array[float] = []
+var _station_counts := Vector2i.ZERO
 
 
 func _ready() -> void:
@@ -26,7 +27,6 @@ func _ready() -> void:
 	EventBus.heal_status_updated.connect(_on_status)
 	await _test_conditions()
 	await _test_hold_and_rate()
-	await _test_flash_priority()
 	await _test_station_lifecycle()
 	await _test_destroyed_or_drained_alert()
 	await _test_station_identity()
@@ -54,7 +54,7 @@ func _setup(two_stations := false) -> void:
 	_build.towers = [STATION_DATA]
 	_build.tower_scenes = {STATION_DATA.id: STATION_SCENE}
 	_fixture.add_child(_build)
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	for index in (2 if two_stations else 1):
 		var slot := SLOT_SCENE.instantiate() as Slot
 		slot.slot_id = StringName("heal_%d" % index)
@@ -69,32 +69,32 @@ func _setup(two_stations := false) -> void:
 	_commander.health.hp = 50
 	_channel = _commander.get_node("HealChannel") as HealChannel
 	_channel.set_physics_process(false)
-	EventBus.mode_changed.emit(&"FRONTLINE")
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.commander_mode_changed.emit(&"FRONTLINE")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 
 
 func _test_conditions() -> void:
 	_setup()
 	await _settle()
 	_check(_hud.visible, "real station makes HUD visible")
-	_expect(&"hud.heal.ready")
+	_expect(&"hud.heal.prompt")
 	for state in [&"PREP", &"SUMMARY", &"BOSS_INTRO", &"HAZARD_TRIAL"]:
-		EventBus.state_changed.emit(state)
+		EventBus.state_changed.emit(state, GameState.wave_state)
 		await _settle()
 		_expect(&"hud.heal.combat_only")
-	EventBus.state_changed.emit(&"BOSS_COMBAT")
+	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
 	await _settle()
-	_expect(&"hud.heal.ready")
-	EventBus.mode_changed.emit(&"COMMANDER")
+	_expect(&"hud.heal.prompt")
+	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	await _settle()
 	_expect(&"hud.heal.frontline_only")
-	EventBus.mode_changed.emit(&"FRONTLINE")
+	EventBus.commander_mode_changed.emit(&"FRONTLINE")
 	_commander.global_position = Vector3(4, 0, 0)
 	await _settle()
-	_expect(&"hud.heal.ready")
+	_expect(&"hud.heal.prompt")
 	_commander.global_position.x += 0.001
 	await _settle()
-	_expect(&"hud.heal.too_far")
+	_check(not _hud.visible, "billboard hides outside heal range")
 	_commander.global_position = Vector3.ZERO
 	_commander.health.hp = 100
 	await _settle()
@@ -103,7 +103,7 @@ func _test_conditions() -> void:
 	_commander.health.heal_fractional(0.6)
 	EventBus.commander_hp_changed.emit(_commander.health.hp, 100)
 	await _settle()
-	_expect(&"hud.heal.ready")
+	_expect(&"hud.heal.prompt")
 	Input.action_press(&"move_right")
 	await _settle()
 	_expect(&"hud.heal.busy")
@@ -116,13 +116,13 @@ func _test_conditions() -> void:
 	_commander.health.hp_changed.emit(50, 100)
 	await _settle()
 	_commander.take_damage(DamageInfo.new(5, Enums.DamageType.BLAST))
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	await _settle()
 	_expect(&"hud.heal.combat_only")
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_station().drain(_station().hp)
 	await _settle()
-	_expect(&"hud.heal.depleted")
+	_expect(&"hud.heal.prompt_drained")
 	_check(_hud.visible, "ruined station keeps the empty-store reason visible")
 
 
@@ -133,9 +133,8 @@ func _test_hold_and_rate() -> void:
 		Input.action_press(&"heal_channel")
 		_advance(0.4)
 		await _settle()
-		_check(_text() == UiFormat.tr_fmt(&"hud.heal.hold", {"seconds": "0.6"}),
-			"hold countdown uses game seconds at x%d" % speed)
-		var bar := _hud.get_node("Column/HoldBar") as ProgressBar
+		_expect(&"hud.heal.prompt")
+		var bar := _hud.get_node("%HoldBar") as ProgressBar
 		_check(bar.visible and absf(bar.value - 0.4) < 0.03, "hold bar follows real channel progress")
 		_advance(0.7)
 		await _settle()
@@ -151,7 +150,7 @@ func _test_hold_and_rate() -> void:
 		_advance(0.05)
 		TimeManager.real_time += 2.0
 		await _settle()
-		_expect(&"hud.heal.ready")
+		_expect(&"hud.heal.prompt")
 		_samples.clear()
 		var start := TimeManager.real_time
 		await _wait(1.05)
@@ -167,64 +166,8 @@ func _test_hold_and_rate() -> void:
 	TimeManager.request_pause(TimeManager.REASON_USER)
 	await _settle()
 	_expect(&"hud.heal.paused")
-	_check(not (_hud.get_node("Column/HoldBar") as ProgressBar).visible, "pause clears the hold bar")
+	_check(not (_hud.get_node("%HoldBar") as ProgressBar).visible, "pause clears the hold bar")
 	TimeManager.release_pause(TimeManager.REASON_USER)
-	await _settle()
-	_expect(&"hud.heal.release")
-
-
-func _test_flash_priority() -> void:
-	_setup(true)
-	await _settle()
-	Input.action_press(&"heal_channel")
-	_advance(1.1)
-	await _settle()
-	_commander.take_damage(DamageInfo.new(5, Enums.DamageType.BLAST, null, 1.0, Vector3.RIGHT))
-	_check(not _commander.is_idle(), "a real hit starts knockback")
-	await _settle()
-	_expect(&"hud.heal.under_attack")
-	_commander._knockback_velocity = Vector3.ZERO
-	Input.action_press(&"move_right")
-	_advance(0.05)
-	await _settle()
-	_expect(&"hud.heal.under_attack")
-	Input.action_release(&"move_right")
-	_commander.is_attacking = true
-	await _settle()
-	_expect(&"hud.heal.under_attack")
-	await _wait(1.5)
-	_expect(&"hud.heal.busy")
-	_commander.is_attacking = false
-	await _settle()
-	_expect(&"hud.heal.release")
-	_release()
-	_advance(0.05)
-	Input.action_press(&"heal_channel")
-	_advance(0.4)
-	_commander.take_damage(DamageInfo.new(5, Enums.DamageType.BLAST, null, 1.0, Vector3.RIGHT))
-	TimeManager.request_pause(TimeManager.REASON_USER)
-	await _settle()
-	_expect(&"hud.heal.paused")
-	TimeManager.release_pause(TimeManager.REASON_USER)
-	EventBus.state_changed.emit(&"SUMMARY")
-	await _settle()
-	_expect(&"hud.heal.combat_only")
-
-	_setup(true)
-	_station().drain(_station().hp - 1.0)
-	await _settle()
-	Input.action_press(&"heal_channel")
-	_advance(1.2)
-	await _settle()
-	_expect_counts(1, 2)
-	_expect(&"hud.heal.depleted")
-	Input.action_press(&"move_right")
-	_advance(0.05)
-	await _settle()
-	_expect(&"hud.heal.depleted")
-	await _wait(1.5)
-	_expect(&"hud.heal.busy")
-	Input.action_release(&"move_right")
 	await _settle()
 	_expect(&"hud.heal.release")
 
@@ -239,12 +182,13 @@ func _test_station_lifecycle() -> void:
 	_slots[1].tower.take_damage(DamageInfo.new(1000, Enums.DamageType.SLASH))
 	await _settle()
 	_expect_counts(0, 2)
-	_expect(&"hud.heal.depleted")
-	EventBus.state_changed.emit(&"PREP")
+	_expect(&"hud.heal.prompt_drained")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	(get_tree().get_first_node_in_group(&"gold_manager") as GoldManager).gold = 10000
 	_check(_build.build(_slots[0].slot_id, STATION_DATA.id), "real station rebuilds")
 	await _settle()
 	_expect_counts(1, 2)
+	_expect(&"hud.heal.combat_only")
 	_check(_build.sell(_slots[0].slot_id), "real station sells")
 	await _settle()
 	_expect_counts(0, 1)
@@ -254,7 +198,7 @@ func _test_station_lifecycle() -> void:
 	_check(not _hud.visible, "clearing the last station hides HUD")
 
 
-## A station destroyed while it heals shows its own line and no drained toast; a drained one still toasts.
+## Only rubble from a depleted store shows the drained billboard.
 func _test_destroyed_or_drained_alert() -> void:
 	var alerts: Array[StringName] = []
 	var record := func(_tier: int, key: StringName, _params: Dictionary) -> void:
@@ -270,13 +214,13 @@ func _test_destroyed_or_drained_alert() -> void:
 	_advance(0.05)
 	await _settle()
 	_check(_slots[0].state == Enums.SlotState.RUINED, "enemy damage ruins the source station")
-	_expect(&"hud.heal.destroyed")
+	_check(_text() != tr(&"hud.heal.prompt_drained"), "enemy damage does not show a drained billboard")
 	_check(not alerts.has(&"alert.heal_drained"),
 		"a destroyed station sends no drained toast")
 	Input.action_press(&"move_right")
 	_advance(0.05)
 	await _settle()
-	_expect(&"hud.heal.destroyed")
+	_check(_text() != tr(&"hud.heal.prompt_drained"), "enemy damage does not show a drained billboard")
 	Input.action_release(&"move_right")
 	_release()
 
@@ -287,9 +231,10 @@ func _test_destroyed_or_drained_alert() -> void:
 	Input.action_press(&"heal_channel")
 	_advance(1.2)
 	await _settle()
-	_expect(&"hud.heal.depleted")
-	_check(alerts.has(&"alert.heal_drained"),
-		"a drained station still sends its toast")
+	_expect(&"hud.heal.prompt_drained")
+	_check(not alerts.has(&"alert.heal_drained"), "a drained station sends no toast")
+	_check((_hud.get_node("%Store") as Label).text == tr(&"hud.heal.prompt_drained_detail"),
+		"drained billboard explains that healing is unavailable")
 	_release()
 	EventBus.alert_requested.disconnect(record)
 
@@ -306,7 +251,7 @@ func _test_station_identity() -> void:
 	_station().drain(_station().hp)
 	await _settle()
 	_expect_counts(0, 1)
-	_check(_build.get_heal_station_count() == 1, "build limit and HUD share configured station identity")
+	_check(_build.get_heal_station_count() == 1, "build limit and reporter share configured station identity")
 
 
 func _test_late_listener_and_reset() -> void:
@@ -317,13 +262,17 @@ func _test_late_listener_and_reset() -> void:
 	_hud = HUD_SCENE.instantiate()
 	add_child(_hud)
 	await _settle()
-	_check(_hud.visible, "late HUD receives station counts without input")
-	_expect(&"hud.heal.too_far")
+	_check(not _hud.visible, "a late billboard hides outside heal range")
+	_expect_counts(1, 1)
+	_commander.global_position = Vector3.ZERO
+	await _settle()
+	_check(_hud.visible, "a late billboard appears on approach")
 	_fixture.free()
-	_check(not _hud.visible, "commander teardown clears stale HUD")
+	await _settle()
+	_check(not _hud.visible, "commander teardown clears the billboard")
 	_setup()
 	await _settle()
-	_expect(&"hud.heal.ready")
+	_expect(&"hud.heal.prompt")
 	_expect_counts(1, 1)
 	TimeManager.reset_clocks()
 	_samples.clear()
@@ -340,21 +289,21 @@ func _test_late_listener_and_reset() -> void:
 func _test_translation_refresh() -> void:
 	_setup()
 	await _settle()
-	_expect(&"hud.heal.ready")
+	_expect(&"hud.heal.prompt")
 	var translation := Translation.new()
 	translation.locale = "en"
-	translation.add_message(&"hud.heal.ready", &"Ready to heal")
-	translation.add_message(&"hud.heal.stations", &"Stations {alive}/{total}")
+	translation.add_message(&"hud.heal.prompt", &"Ready to heal")
+	translation.add_message(&"hud.heal.prompt_store", &"Store {hp}/{max}")
 	TranslationServer.add_translation(translation)
 	TranslationServer.set_locale("en")
 	await _settle()
 	_check(_text() == "Ready to heal", "unchanged status refreshes after a language change")
-	_check((_hud.get_node("Column/Stations") as Label).text == "Stations 1/1",
-		"unchanged station counts refresh after a language change")
+	_check((_hud.get_node("%Store") as Label).text.begins_with("Store "),
+		"store text refreshes after a language change")
 	TranslationServer.set_locale("vi")
 	TranslationServer.remove_translation(translation)
 	await _settle()
-	_expect(&"hud.heal.ready")
+	_expect(&"hud.heal.prompt")
 	_expect_counts(1, 1)
 
 
@@ -383,7 +332,7 @@ func _release() -> void:
 
 
 func _text() -> String:
-	return (_hud.get_node("Column/Status") as Label).text
+	return (_hud.get_node("%Status") as Label).text
 
 
 func _expect(key: StringName) -> void:
@@ -396,13 +345,12 @@ func _expect_rate(rate: float) -> void:
 
 
 func _expect_counts(alive: int, total: int) -> void:
-	var text := (_hud.get_node("Column/Stations") as Label).text
-	_check(text == UiFormat.tr_fmt(&"hud.heal.stations", {"alive": alive, "total": total}),
-		"station counts are %d/%d (got %s)" % [alive, total, text])
+	_check(_station_counts == Vector2i(alive, total), "reporter counts %d/%d" % [alive, total])
 
 
 func _on_status(_state: StringName, _reason: StringName, _progress: float,
-		_remaining: float, _rate: float, _alive: int, _total: int) -> void:
+		_remaining: float, _rate: float, alive: int, total: int) -> void:
+	_station_counts = Vector2i(alive, total)
 	_samples.append(TimeManager.real_time)
 
 

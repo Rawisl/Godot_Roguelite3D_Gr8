@@ -30,7 +30,7 @@ var _rings: Array[Dictionary] = []  # {mesh, duration, elapsed}
 func _ready() -> void:
 	EventBus.telegraph_started.connect(_on_telegraph_started)
 	EventBus.melee_telegraph_started.connect(_on_melee_telegraph_started)
-	EventBus.state_changed.connect(_on_state_changed)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 
 
 ## Number of telegraphs still on screen, fading ones included.

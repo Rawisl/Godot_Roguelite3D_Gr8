@@ -49,23 +49,14 @@ func _ready() -> void:
 	EventBus.tower_upgraded.connect(_on_tower_upgraded)
 	EventBus.tower_sold.connect(_on_tower_sold)
 	EventBus.tower_destroyed.connect(_on_tower_destroyed)
-	EventBus.state_changed.connect(_on_state_changed)
-	EventBus.mode_changed.connect(_on_mode_changed)
-	EventBus.wave_start_requested.connect(close_all)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
+	EventBus.commander_mode_changed.connect(_on_mode_changed)
+	EventBus.next_wave_requested.connect(close_all)
 
 ## Runs before GameState in the tree order, so Esc closes the panel before opening Pause.
 ## While the pause menu is open, Esc belongs to it.
 func _unhandled_input(event: InputEvent) -> void:
 	if TimeManager.has_pause_reason(TimeManager.REASON_USER):
-		return
-	if event.is_action_pressed(&"build_toggle") and is_visible_in_tree() and not ScreenManager.has_dialog():
-		var service := _service()
-		if service != null and service.is_prep():
-			if _build_panel.visible:
-				close_all()
-			else:
-				_selection.open_build_at_cursor()
-			get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed(&"character_status") and _toggle_character():
 		get_viewport().set_input_as_handled()
@@ -143,7 +134,8 @@ func _show_tower_ring(slot_id: StringName) -> void:
 	if info.is_empty() or info.range <= 0.0:
 		_ring.hide_ring()
 		return
-	_ring.show_at(service.get_slot_position(slot_id), info.range)
+	var tower_data := info.data as TowerData
+	_ring.show_at(service.get_slot_position(slot_id), info.range, false, null, tower_data.min_range if tower_data != null else 0.0)
 
 ## Only selections made by SelectionController open the Build panel, and only in PREP.
 func _on_slot_selected(slot_id: StringName) -> void:
@@ -196,14 +188,14 @@ func _on_mode_changed(mode: StringName) -> void:
 	if service != null and not service.is_prep() and mode != &"COMMANDER" and _any_open():
 		close_all()
 
-func _on_preview_requested(slot_id: StringName, type: StringName, radius: float, blocked: bool) -> void:
+func _on_preview_requested(slot_id: StringName, type: StringName, radius: float, blocked: bool, min_radius: float) -> void:
 	var service := _service()
 	if service == null:
 		_ring.hide_ring()
 		return
 	# Barricade and heal station have no attack range: the ring stays hidden but the ghost still shows.
 	var tower_scene := service.tower_scenes.get(type) as PackedScene
-	_ring.show_at(service.get_slot_position(slot_id), radius, blocked, tower_scene)
+	_ring.show_at(service.get_slot_position(slot_id), radius, blocked, tower_scene, min_radius)
 
 func _service() -> BuildService:
 	return get_tree().get_first_node_in_group(&"build_service") as BuildService

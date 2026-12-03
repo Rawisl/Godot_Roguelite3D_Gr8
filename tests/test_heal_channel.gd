@@ -53,7 +53,7 @@ func _setup(station_hp := 300.0, station_distance := 1.0, second_distance := INF
 	_rewards = RewardService.new()
 	_rewards.pool = REWARD_POOL
 	_fixture.add_child(_rewards)
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	var second: HealStation
 	if is_finite(second_distance):
 		second = _add_station(&"b", second_distance, 300.0)
@@ -64,8 +64,8 @@ func _setup(station_hp := 300.0, station_distance := 1.0, second_distance := INF
 	_commander = (load("res://entities/commander/commander.tscn") as PackedScene).instantiate()
 	_fixture.add_child(_commander)
 	_commander.set_physics_process(false)
-	EventBus.mode_changed.emit(&"FRONTLINE")
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.commander_mode_changed.emit(&"FRONTLINE")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_commander.health.hp = 50
 	_channel = _commander.get_node("HealChannel") as HealChannel
 	_channel.set_physics_process(false)
@@ -136,19 +136,19 @@ func _test_hold_gate() -> void:
 func _test_conditions() -> void:
 	for state in [&"PREP", &"SUMMARY", &"BOSS_INTRO", &"HAZARD_TRIAL"]:
 		_setup()
-		EventBus.state_changed.emit(state)
+		EventBus.state_changed.emit(state, GameState.wave_state)
 		_hold()
 		_tick(1.5)
 		_check_blocked("no hold in %s" % state, &"WAVE_STATE")
 
 	_setup()
-	EventBus.state_changed.emit(&"BOSS_COMBAT")
+	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
 	_hold()
 	_tick(1.2)
 	_check("hold works in BOSS_COMBAT", _channel.phase == HealChannel.HEALING)
 
 	_setup()
-	EventBus.mode_changed.emit(&"COMMANDER")
+	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	_hold()
 	_tick(1.5)
 	_check_blocked("no hold in Commander mode", &"COMMANDER_MODE")
@@ -220,7 +220,7 @@ func _test_cancels() -> void:
 			_commander._knockback_velocity = Vector3.ZERO
 			_commander._mode_switch.interrupt_recall()
 			TimeManager.release_pause(TimeManager.REASON_USER)
-			EventBus.mode_changed.emit(&"FRONTLINE")
+			EventBus.commander_mode_changed.emit(&"FRONTLINE")
 			_commander.global_position = Vector3.ZERO
 			Input.action_release(&"move_right")
 			if label == "death":
@@ -285,7 +285,7 @@ func _start_timed_heal(speed: int) -> int:
 	return frames
 
 func _pick_heal_station_twice() -> void:
-	EventBus.state_changed.emit(&"REWARD_PICK")
+	EventBus.state_changed.emit(&"REWARD_PICK", GameState.wave_state)
 	for level in [1, 2]:
 		for _attempt in 30:
 			_rewards.offer_next()
@@ -293,7 +293,7 @@ func _pick_heal_station_twice() -> void:
 				break
 			_rewards.skip()
 		_check("heal station skill level %d picked from the real reward pool" % level, _rewards.state.get_level(&"heal_station") == level)
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 
 func _test_edge_cases() -> void:
 	# A station freed mid-hold ends the hold without errors.
@@ -340,10 +340,10 @@ func _test_edge_cases() -> void:
 	_setup()
 	_hold()
 	_tick(1.3)
-	EventBus.state_changed.emit(&"SUMMARY")
+	EventBus.state_changed.emit(&"SUMMARY", GameState.wave_state)
 	_tick(TICK * 3)
 	_check("leaving combat ends healing", _channel.phase == HealChannel.IDLE and _events.has(HealChannel.CANCELLED))
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_tick(1.5)
 	_check("E still held after combat resumes does not restart", _channel.phase == HealChannel.IDLE)
 

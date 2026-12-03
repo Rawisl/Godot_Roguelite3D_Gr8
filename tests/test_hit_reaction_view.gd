@@ -128,7 +128,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_auto = not _auto
 		KEY_R:
 			_reduce = not _reduce
-			EventBus.settings_changed.emit(&"reduce_flash", _reduce)
+			EventBus.settings_changed.emit(&"settings", &"reduce_flash", _reduce)
 		KEY_D:
 			for unit in _units:
 				_hit(unit, true)
@@ -155,4 +155,4 @@ func _update_label() -> void:
 
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
-	EventBus.settings_changed.emit(&"reduce_flash", false)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)

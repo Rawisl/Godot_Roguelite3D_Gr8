@@ -78,7 +78,7 @@ func _ready() -> void:
 			TimeManager.request_pause(TimeManager.REASON_STRUCTURE_CONFIRM)
 		else:
 			_dock_transaction()
-		EventBus.state_changed.connect(_on_wave_state_changed)
+		EventBus.state_changed.connect(_on_wave_state_changed.unbind(1))
 	if is_notice():
 		_confirm_button.grab_focus()
 	else:

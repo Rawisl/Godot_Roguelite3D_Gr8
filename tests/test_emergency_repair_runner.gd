@@ -71,7 +71,7 @@ func _fresh(hp: int, commander_mode: bool = true) -> void:
 	_repaired.clear()
 	_repair.reset()
 	_fortress.health.hp = hp
-	EventBus.mode_changed.emit(&"COMMANDER" if commander_mode else &"FRONTLINE")
+	EventBus.commander_mode_changed.emit(&"COMMANDER" if commander_mode else &"FRONTLINE")
 
 
 func test_start_state() -> void:
@@ -164,7 +164,7 @@ func test_boss_refund() -> void:
 	assert_true(_repair.charges == 1, "the refund is used up after one wave")
 
 	EventBus.boss_defeated.emit()
-	EventBus.wave_started.emit(8)
+	EventBus.wave_started.emit(8, false)
 	EventBus.wave_cleared.emit(8)
 	assert_true(_repair.charges == 1, "a boss flag from an earlier wave does not carry over")
 

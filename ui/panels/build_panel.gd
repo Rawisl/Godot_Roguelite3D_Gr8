@@ -2,7 +2,7 @@ class_name BuildPanel
 extends PanelContainer
 
 signal closed
-signal preview_requested(slot_id: StringName, type: StringName, radius: float, blocked: bool)
+signal preview_requested(slot_id: StringName, type: StringName, radius: float, blocked: bool, min_radius: float)
 signal preview_cleared
 
 const BUTTON_LOCK_TIME := 0.15
@@ -118,7 +118,7 @@ func _make_button(opt: Dictionary) -> Button:
 		"damage": lv.damage, "range": UiFormat.decimal(lv.attack_range),
 		"rate": UiFormat.decimal(lv.fire_rate), "hp": lv.max_hp})
 	b.pressed.connect(_on_build_pressed.bind(data.id, opt.level))
-	b.mouse_entered.connect(func(): preview_requested.emit(slot_id, data.id, lv.attack_range, reason == BLOCKS_PATH))
+	b.mouse_entered.connect(func(): preview_requested.emit(slot_id, data.id, lv.attack_range, reason == BLOCKS_PATH, data.min_range))
 	b.mouse_exited.connect(preview_cleared.emit)
 	return b
 

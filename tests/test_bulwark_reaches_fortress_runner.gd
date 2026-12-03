@@ -44,7 +44,7 @@ func _ready() -> void:
 	for i in 5:
 		await get_tree().physics_frame
 	gold.gold = 1000000
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 
 	_check_clear_zone()
 	await _check_hop_stays_on_large_navmesh()
@@ -53,7 +53,7 @@ func _ready() -> void:
 	if layout.size() == 3:
 		for speed in [1, 3]:
 			await _build_layout(layout)
-			EventBus.state_changed.emit(&"COMBAT")
+			EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 			await _run_boss(speed)
 
 	TimeManager.reset_time_scale()
@@ -244,7 +244,7 @@ func _run_boss(speed: int) -> void:
 
 ## Fresh Barricades on the layout (the last boss may have broken them).
 func _build_layout(layout: Array) -> void:
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	for node in _grid.cells.values():
 		var slot := node as Slot
 		if slot.state == Enums.SlotState.OCCUPIED:

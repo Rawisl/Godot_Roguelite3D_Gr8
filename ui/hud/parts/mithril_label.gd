@@ -25,7 +25,7 @@ func _ready() -> void:
 	_glow.modulate.a = 0.0
 	EventBus.mithril_changed.connect(_on_mithril_changed)
 	EventBus.fortress_hp_changed.connect(_on_fortress_hp_changed)
-	EventBus.state_changed.connect(_on_state_changed)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.run_started.connect(_on_run_started)
 	_in_prep = GameState.wave_state == &"PREP"
 	_refresh()

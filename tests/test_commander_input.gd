@@ -109,11 +109,11 @@ func _run() -> void:
 	Input.action_release(&"move_right")
 
 	_press([&"attack"])
-	EventBus.mode_changed.emit(&"COMMANDER")
+	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	_check("mode change clears pending presses", _next() == &"")
 
 	Input.action_press(&"move_up")
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_check("wave state change drops held keys", _input.get_move_vector() == Vector2.ZERO)
 	Input.action_release(&"move_up")
 	_next()

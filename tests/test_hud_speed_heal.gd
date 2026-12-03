@@ -23,7 +23,7 @@ var _next_status := 0.0
 func _ready() -> void:
 	await get_tree().process_frame
 	EventBus.commander_hp_changed.emit(_hp, MAX_HP)
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_publish_status()
 
 func _process(_delta: float) -> void:
@@ -84,7 +84,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_send_heal(&"IDLE", 0.0)
 		KEY_M:
 			_commander = not _commander
-			EventBus.mode_changed.emit(&"COMMANDER" if _commander else &"FRONTLINE")
+			EventBus.commander_mode_changed.emit(&"COMMANDER" if _commander else &"FRONTLINE")
 			_cancel_channel()
 
 func _wave(state: StringName) -> void:
@@ -95,7 +95,7 @@ func _wave(state: StringName) -> void:
 	# Mirrors the wave FSM: these states reset the speed to x1.
 	if state == &"BOSS_INTRO" or state == &"SUMMARY":
 		TimeManager.reset_time_scale()
-	EventBus.state_changed.emit(state)
+	EventBus.state_changed.emit(state, GameState.wave_state)
 
 ## Same gate as the heal channel: no hold in Commander mode, outside combat or at full HP.
 func _can_hold() -> bool:

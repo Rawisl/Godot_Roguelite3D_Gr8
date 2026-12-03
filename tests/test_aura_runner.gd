@@ -99,7 +99,7 @@ func _commander(pos: Vector3, script_override: Script = null):
 		c.set_script(script_override)
 	c.position = pos
 	add_child(c)
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	return c
 
 
@@ -195,13 +195,13 @@ func test_commander_mode() -> void:
 	await _one_scan()
 	assert_true(t.aura_active and t2.aura_active, "both towers within 12 m have the aura")
 	_aura_events.clear()
-	EventBus.mode_changed.emit(&"COMMANDER")
+	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	assert_true(not t.aura_active and not t2.aura_active,
 		"mode_changed(COMMANDER): every tower drops the aura before the next frame")
 	assert_true(_aura_events == [false], "aura_changed(false) emitted once")
 	await _one_scan()
 	assert_true(not t.aura_active, "still off on the next scan while in Commander mode")
-	EventBus.mode_changed.emit(&"FRONTLINE")
+	EventBus.commander_mode_changed.emit(&"FRONTLINE")
 	assert_true(_aura_events == [false, true], "back to Frontline: aura_changed(true)")
 	assert_true(t.aura_active, "back to Frontline: on at once, no wait for the scan")
 	_clear([t, t2, c])

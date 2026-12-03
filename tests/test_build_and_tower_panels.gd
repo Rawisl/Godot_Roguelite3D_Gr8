@@ -10,6 +10,7 @@ extends Control
 const ARROW := preload("res://data/towers/arrow.tres")
 const HEAL := preload("res://data/towers/heal_station.tres")
 const BARRICADE := preload("res://data/towers/barricade.tres")
+const CANNON := preload("res://data/towers/cannon.tres")
 const GHOST_POS := Vector3(4, 0, -2)
 
 var _passed := 0
@@ -61,13 +62,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_R:
 			_show_ruined()
 
-func _on_preview(_slot_id: StringName, type: StringName, radius: float, blocked: bool) -> void:
-	_ring.show_at(GHOST_POS, radius, blocked, _fake.tower_scenes.get(type) as PackedScene)
+func _on_preview(_slot_id: StringName, type: StringName, radius: float, blocked: bool, min_radius: float) -> void:
+	_ring.show_at(GHOST_POS, radius, blocked, _fake.tower_scenes.get(type) as PackedScene, min_radius)
 
 func _run_checks() -> void:
 	await _check_build_entries()
 	await _check_blocked_preview()
 	await _check_ghost_without_range()
+	await _check_dead_zone()
 	await _check_clear_rubble()
 	_check_hover_after_target_destroyed()
 	_check_tower_locked_upgrade()
@@ -134,7 +136,7 @@ func _check_blocked_preview() -> void:
 	var blocked := _buttons(_build)[0]
 	_expect(blocked.disabled and blocked.tooltip_text == tr(&"panel.build.blocks_path"), "build: blocked path greys the entry")
 	var got: Array = []
-	_build.preview_requested.connect(func(_id, _type, _radius, flag): got.append(flag), CONNECT_ONE_SHOT)
+	_build.preview_requested.connect(func(_id, _type, _radius, flag, _min): got.append(flag), CONNECT_ONE_SHOT)
 	blocked.mouse_entered.emit()
 	_expect(got == [true], "build: blocked entry asks for the red preview")
 	_expect(blocked.tooltip_text == tr(&"panel.build.blocks_path"), "build: blocked entry tooltip says why")
@@ -154,6 +156,22 @@ func _check_ghost_without_range() -> void:
 	_expect(not _ring.visible and _ghost_color() == GHOST_BLOCKED, "preview: a tower with no range still shows its red ghost")
 	b.mouse_exited.emit()
 	_expect(_ring._ghost == null, "preview: leaving removes the ghost of a tower with no range")
+
+## Cannon cannot hit inside its min_range: the preview draws a disc and rim there; Arrow draws none.
+func _check_dead_zone() -> void:
+	_fake.tower_scenes[&"cannon"] = preload("res://entities/tower/cannon.tscn")
+	await _show_build([_option(&"", 0, 0, CANNON)])
+	_buttons(_build)[0].mouse_entered.emit()
+	_expect(_ring._dead_disc.visible and _ring._dead_edge.visible, "preview: cannon shows its dead zone")
+	_expect(is_equal_approx((_ring._dead_disc.mesh as CylinderMesh).top_radius, CANNON.min_range), "preview: the dead zone has the radius min_range")
+	_ring.hide_ring()
+	_expect(not _ring._dead_disc.visible and not _ring._dead_edge.visible, "preview: hiding the ring hides the dead zone")
+	await _show_build(_normal_options())
+	_buttons(_build)[0].mouse_entered.emit()
+	_expect(_ring.visible and not _ring._dead_disc.visible, "preview: a tower with min_range 0 draws no dead zone")
+	_ring.show_at(GHOST_POS, 3.0, false, null, 4.0)
+	_expect(not _ring._dead_disc.visible, "preview: a dead zone as wide as the range is not drawn")
+	_ring.hide_ring()
 
 ## A ruined slot offers "Dọn đổ nát" at the end; pressing it clears the slot and the button goes away.
 func _check_clear_rubble() -> void:

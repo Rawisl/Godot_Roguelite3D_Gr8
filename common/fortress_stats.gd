@@ -13,7 +13,6 @@ extends Resource
 
 @export_group("Repair")
 ## Share of max_hp one Mithril heals, capped at max_hp.
-@export_range(0.01, 1.0, 0.01) var mithril_repair_pct: float = 0.20
 
 
 @export_group("Warning")

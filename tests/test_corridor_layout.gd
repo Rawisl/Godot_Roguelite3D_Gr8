@@ -207,7 +207,7 @@ func test_boss_spawn_point() -> void:
 
 
 func test_grunts_reach_gate() -> void:
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	var grunts: Array[Enemy] = []
 	for i in 7:
 		var g := GRUNT_SCENE.instantiate() as Enemy
@@ -230,12 +230,12 @@ func test_grunts_reach_gate() -> void:
 	var at_gate := grunts.filter(func(g: Enemy) -> bool: return g.global_position.x < -10.0).size()
 	assert_true(at_gate == grunts.size(),
 		"Grunts spawned across the spawn zone all reach the gate (%d / %d in %.1f s game time)" % [at_gate, grunts.size(), elapsed])
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 #endregion
 
 
 func test_bulwark_reaches_point() -> void:
-	EventBus.state_changed.emit(&"BOSS_COMBAT")
+	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
 	var point: Marker3D = _level.get_node("Markers/BossMeleePoint")
 	var boss := BULWARK_SCENE.instantiate() as Enemy
 	boss.position = Vector3(15, 0.1, 6)
@@ -261,7 +261,7 @@ func test_bulwark_reaches_point() -> void:
 		"the Bulwark reaches boss_melee_point and starts attacking within %.1f m (%.2f m)" % [reach, distance])
 	if is_instance_valid(boss):
 		boss.queue_free()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 
 
 func _ray(from: Vector3, to: Vector3) -> Dictionary:

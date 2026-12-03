@@ -202,12 +202,10 @@ func test_stun_state_and_immunities() -> void:
 
 	# 1. Stun clamping & application
 	assert_true(not commander.is_stunned, "Commander initially not stunned")
-	assert_true(commander.can_retreat(), "Commander can retreat initially")
 
 	assert_true(bool(commander.apply_stun(2.5)), "apply_stun returns true on valid target")
 	assert_true(commander.is_stunned, "Commander is now stunned")
 	assert_true(is_equal_approx(commander._stun_timer, 1.5), "Stun duration capped at 1.5 s")
-	assert_true(not commander.can_retreat(), "can_retreat returns false while stunned")
 
 	# 2. Re-stun refreshes duration without stacking beyond maximum cap
 	commander._stun_timer = 0.5
@@ -240,7 +238,6 @@ func test_stun_state_and_immunities() -> void:
 	commander._update_cooldowns_and_timers(0.06)
 	assert_true(not commander.is_stunned, "Stun expires when timer drops to 0")
 	assert_true(is_equal_approx(commander._stun_immunity_timer, 3.0), "Commander gains 3.0 s stun immunity after stun expires")
-	assert_true(commander.can_retreat(), "can_retreat returns true after stun expires")
 
 	# 6. Immune during 3s immunity period
 	assert_true(not bool(commander.apply_stun(1.0)), "Cannot stun during 3.0 s immunity")
@@ -280,7 +277,6 @@ func test_stun_state_and_immunities() -> void:
 	assert_true(not commander.is_stunned, "Death resets is_stunned")
 	assert_true(commander._stun_timer == 0.0, "Death resets _stun_timer")
 	assert_true(commander._stun_immunity_timer == 0.0, "Death resets _stun_immunity_timer")
-	assert_true(not commander.can_retreat(), "Dead commander cannot retreat")
 
 	commander.free()
 
