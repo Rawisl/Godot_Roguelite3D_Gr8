@@ -1,0 +1,6 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://cnti14r8sitnc"]
+
+[resource]
+resource_name = "undead_ring"
+transparency = 1
+shading_mode = 0

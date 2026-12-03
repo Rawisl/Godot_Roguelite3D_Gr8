@@ -153,14 +153,12 @@ func test_commander_scene_and_groups() -> void:
 	assert_true(commander.collision_layer == 2, "Commander collision_layer == 2 (Layer 2: commander)")
 	assert_true(commander.collision_mask == 13, "Commander collision_mask == 13 (Layers 1, 3, 4)")
 
-	# Verify sword area mask and shape radius covering range + padding
-	var sword_area: Area3D = commander.get_node_or_null("%SwordArea")
-	assert_true(sword_area != null and sword_area.collision_mask == 4, "SwordArea collision_mask == 4 (Layer 3: enemy)")
-	var sword_col: CollisionShape3D = sword_area.get_node_or_null("CollisionShape3D") if sword_area else null
-	assert_true(sword_col != null and sword_col.shape is CylinderShape3D, "SwordArea has CylinderShape3D")
-	if sword_col and sword_col.shape is CylinderShape3D:
-		var cyl := sword_col.shape as CylinderShape3D
-		assert_true(cyl.radius >= 2.59, "SwordArea radius (%.2f) covers range + padding (>= 2.6m)" % cyl.radius)
+	# The sword is a physics query, not a standing area; the old area node is gone.
+	assert_true(commander.get_node_or_null("%SwordArea") == null, "Commander has no SwordArea node")
+	var sword_hits: Array[Node3D] = commander._query_sword_hits(2.2, 120.0, 0)
+	assert_true(sword_hits.is_empty(), "Sword query with nothing in reach returns no targets")
+	var prism_key: Vector3 = commander._sword_prism_keys[0]
+	assert_true(is_equal_approx(prism_key.x, 2.2) and is_equal_approx(prism_key.y, 120.0), "Sword prism is built for the reach and arc")
 
 	commander.queue_free()
 

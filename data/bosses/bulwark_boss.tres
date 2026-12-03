@@ -1,6 +1,25 @@
 [gd_resource type="Resource" script_class="BossData" format=3 uid="uid://dmtjvtt64ofto"]
 
 [ext_resource type="Script" uid="uid://bhfhlrn5orfb" path="res://common/boss_data.gd" id="1_00uft"]
+[ext_resource type="Script" uid="uid://dxo37ml7i4uxu" path="res://common/hurt_part.gd" id="3_hurt"]
+
+[sub_resource type="Resource" id="HurtPart_0"]
+script = ExtResource("3_hurt")
+size = Vector3(1.8, 3.2, 1.4)
+center = Vector3(0, 1.6, -0.05)
+bone = &"chest"
+
+[sub_resource type="Resource" id="HurtPart_1"]
+script = ExtResource("3_hurt")
+size = Vector3(1.15, 0.7, 0.7)
+center = Vector3(1.38, 2, 0)
+bone = &"lowerarm.l"
+
+[sub_resource type="Resource" id="HurtPart_2"]
+script = ExtResource("3_hurt")
+size = Vector3(1.15, 0.7, 0.7)
+center = Vector3(-1.38, 2, 0)
+bone = &"lowerarm.r"
 
 [resource]
 script = ExtResource("1_00uft")
@@ -15,6 +34,7 @@ knockback_immune = true
 aggro_range = 4.0
 agent_radius = 1.6
 target_rules = Array[StringName]([&"PLAYER", &"BARRICADE", &"TOWER_GROUND", &"FORTRESS"])
+hurt_parts = Array[ExtResource("3_hurt")]([SubResource("HurtPart_0"), SubResource("HurtPart_1"), SubResource("HurtPart_2")])
 armor_hp = 900
 core_hp = 700
 stomp_damage = 30

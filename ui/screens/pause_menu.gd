@@ -96,7 +96,6 @@ func _set_swing(time: float, rest_top: float, travel: float) -> void:
 		# The first half-cycle ends when this plank returns face-on.
 		plank.show_caption = i == 0 or phase * ROLL_SPEED >= PI
 		plank.rotation = _rest_angles[i] + 0.07 * sin(phase * 8.0) * exp(-phase * 1.8) * fade
-		plank.queue_redraw()
 	_board.queue_redraw()
 
 ## Esc closes Settings first, then resumes. Settings closes through its own Back, so a window

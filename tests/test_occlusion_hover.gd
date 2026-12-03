@@ -59,6 +59,5 @@ func _report() -> void:
 func _alpha(tower: Node3D) -> float:
 	for mesh in tower.find_children("*", "MeshInstance3D", true, false):
 		if mesh.is_visible_in_tree():
-			var a = mesh.get_instance_shader_parameter(&"dither_alpha")
-			return 1.0 if a == null else float(a)
+			return DitherFade.get_alpha(mesh)
 	return 1.0

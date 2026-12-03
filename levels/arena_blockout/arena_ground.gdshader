@@ -107,7 +107,9 @@ void fragment() {
 
 	float quarter = 1.0 - smoothstep(-21.55, -19.65, point.x);
 	quarter *= smoothstep(-82.0, -69.0, point.x) * (1.0 - smoothstep(44.0, 55.0, abs(point.y)));
-	ground = mix(ground, fortress_ground(point, patches, grit), quarter);
+	if (quarter > 0.0) {
+		ground = mix(ground, fortress_ground(point, patches, grit), quarter);
+	}
 
 	if (point.x > north_river[0].x && abs(point.y) > 18.0 && abs(point.y) < 34.0) {
 		float channel_center = point.y < 0.0 ? river_center(point.x, north_river) : river_center(point.x, south_river);

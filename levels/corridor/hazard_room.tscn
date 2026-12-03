@@ -38,6 +38,7 @@ mesh = ExtResource("1_uljog")
 shape = ExtResource("2_mb4cy")
 
 [node name="Walls" type="StaticBody3D" parent="Geometry" unique_id=809206445]
+unique_name_in_owner = true
 
 [node name="Mesh" type="MeshInstance3D" parent="Geometry/Walls" unique_id=1804418958]
 mesh = ExtResource("3_4t8bq")

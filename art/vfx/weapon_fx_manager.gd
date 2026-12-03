@@ -17,6 +17,12 @@ extends Node
 ## violet strand only, dimmer and without the white and yellow strands, and the orbs dimmer
 ## and without arcs.
 
+const ORB_MATERIAL := preload("res://art/materials/weapon_chain_orb.tres")
+const LINE_MATERIAL := preload("res://art/materials/weapon_chain_line.tres")
+const TINT_MATERIAL := preload("res://art/materials/weapon_frost_tint.tres")
+const PARTICLE_ALPHA_MATERIAL := preload("res://art/materials/weapon_particle_alpha.tres")
+const PARTICLE_ADD_MATERIAL := preload("res://art/materials/weapon_particle_add.tres")
+
 @export_group("Frost")
 @export var frost_amount := 12
 @export var frost_height := 0.6
@@ -252,10 +258,7 @@ func _spawn_orb(center: Vector3, size := 1.0) -> void:
 	sphere.height = orb_radius * size * 2.0
 	sphere.radial_segments = 12
 	sphere.rings = 6
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.no_depth_test = true
+	var mat := ORB_MATERIAL.duplicate() as StandardMaterial3D
 	mat.albedo_color = orb_color * Color(1, 1, 1, 0.6 if _reduce_flash else 1.0)
 	sphere.material = mat
 	orb.mesh = sphere
@@ -275,13 +278,7 @@ func _spawn_orb(center: Vector3, size := 1.0) -> void:
 
 
 func _line_material() -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.vertex_color_use_as_albedo = true
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.no_depth_test = true
-	return mat
+	return LINE_MATERIAL.duplicate() as StandardMaterial3D
 
 
 func _update_bolts(delta: float) -> void:
@@ -337,11 +334,8 @@ func _build_resources() -> void:
 	_frost_mesh = _particle_quad(Vector2(0.3, 0.3), false)
 	_fire_process = _rising_process(0.25, 0.6, 1.2, 1.5, fire_color_start, fire_color_end)
 	_fire_mesh = _particle_quad(Vector2(0.22, 0.3), true)
-	_tint_material = StandardMaterial3D.new()
+	_tint_material = TINT_MATERIAL.duplicate() as StandardMaterial3D
 	_tint_material.albedo_color = frost_tint
-	_tint_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_tint_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_tint_material.render_priority = 1
 
 
 func _rising_process(radius: float, speed_min: float, speed_max: float, lift: float,
@@ -372,14 +366,7 @@ func _rising_process(radius: float, speed_min: float, speed_max: float, lift: fl
 func _particle_quad(size: Vector2, additive: bool) -> QuadMesh:
 	var quad := QuadMesh.new()
 	quad.size = size
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	if additive:
-		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mat.vertex_color_use_as_albedo = true
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	quad.material = mat
+	quad.material = PARTICLE_ADD_MATERIAL if additive else PARTICLE_ALPHA_MATERIAL
 	return quad
 
 

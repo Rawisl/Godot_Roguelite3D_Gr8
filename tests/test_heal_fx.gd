@@ -59,7 +59,7 @@ func test_ring_in_range() -> void:
 	await _settle()
 	var ring := _fx.get_ring(_station)
 	assert_true(ring != null and ring.visible, "a Frontline commander 2 m away shows the ring")
-	assert_true(ring != null and is_equal_approx(ring.get_instance_shader_parameter(&"radius"), 3.0), "the ring uses heal_range (3 m)")
+	assert_true(ring != null and is_equal_approx(ShaderParams.get_param(ring, &"radius"), 3.0), "the ring uses heal_range (3 m)")
 	assert_true(ring != null and ring.global_position.distance_to(_station.global_position) < 0.1, "the ring sits on the station")
 	_commander.position = Vector3(5, 0, 0)
 	await _settle()
@@ -83,7 +83,7 @@ func test_hold_ring() -> void:
 	await _settle()
 	var ring := _fx.get_node("HealHoldRing") as MeshInstance3D
 	assert_true(ring.visible, "HOLD shows the progress ring")
-	assert_true(is_equal_approx(ring.get_instance_shader_parameter(&"progress"), 0.5), "the ring shows the hold progress")
+	assert_true(is_equal_approx(ShaderParams.get_param(ring, &"progress"), 0.5), "the ring shows the hold progress")
 	assert_true(Vector2(ring.global_position.x - _commander.global_position.x, ring.global_position.z - _commander.global_position.z).length() < 0.01,
 		"the progress ring is at the commander's feet")
 	EventBus.heal_state_changed.emit(&"CANCELLED", &"slot_a", 0.0)
@@ -110,7 +110,7 @@ func test_pool_follows_store() -> void:
 	_station.hp = 75.0
 	await _settle()
 	var pool := _station.find_child("HealStationL*", true, false) as MeshInstance3D
-	assert_true(pool != null and is_equal_approx(pool.get_instance_shader_parameter(&"store"), 0.25), "a quarter store sets the pool to 0.25")
+	assert_true(pool != null and is_equal_approx(ShaderParams.get_param(pool, &"store"), 0.25), "a quarter store sets the pool to 0.25")
 	var orb := _station.find_child("EnergyOrb", true, false) as EnergyOrb
 	assert_true(orb != null and is_equal_approx(orb.get_store(), 0.25), "the energy orb follows the store")
 	var light := orb.get_node("Light") as OmniLight3D
