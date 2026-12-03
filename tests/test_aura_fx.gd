@@ -72,7 +72,7 @@ func _commander(pos: Vector3):
 	var c = COMMANDER_SCENE.instantiate()
 	c.position = pos
 	add_child(c)
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	return c
 
 
@@ -149,11 +149,11 @@ func test_commander_mode() -> void:
 	var c = _commander(Vector3(5, 0, 0))
 	await _settle()
 	assert_true(_fx.has_icon(arrow) and is_equal_approx(_fx.ring_fade(), 1.0), "Frontline: ring and icon on")
-	EventBus.mode_changed.emit(&"COMMANDER")
+	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	await _settle()
 	assert_true(_fx.ring_fade() == 0.0, "Commander mode: ring faded out")
 	assert_true(not _fx.has_icon(arrow), "Commander mode: icon gone")
-	EventBus.mode_changed.emit(&"FRONTLINE")
+	EventBus.commander_mode_changed.emit(&"FRONTLINE")
 	await _settle()
 	assert_true(is_equal_approx(_fx.ring_fade(), 1.0) and _fx.has_icon(arrow), "back to Frontline: both come back")
 	_clear([arrow, c])

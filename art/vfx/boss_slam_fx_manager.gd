@@ -116,7 +116,7 @@ func _admit_white_flash() -> float:
 	return 1.0
 
 
-func _on_settings_changed(key: StringName, value: Variant) -> void:
+func _on_settings_changed(_section: StringName, key: StringName, value: Variant) -> void:
 	if key == &"reduce_flash":
 		_set_reduce_flash(value == true)
 

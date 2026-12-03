@@ -1,8 +1,8 @@
 extends Node
 
 ## Automated test runner for the boss reward:
-## - boss gold from the reward table, shown on death and paid at the summary step
-## - boss prestige paid at the summary step, both halved when the boss died after Enrage
+## - boss gold from the reward table, shown on death and paid when the wave is cleared
+## - boss prestige paid when the wave is cleared, both halved when the boss died after Enrage
 ## - boss killed as the last unit of the wave still counts (Emergency repair charge, gold)
 
 const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
@@ -15,7 +15,6 @@ var passes: int = 0
 var fails: int = 0
 
 # Listener logs, cleared by _reset_logs() at the start of every case.
-var _summaries: Array[Dictionary] = []
 var _deltas: Array[int] = []
 var _pending: Array[int] = []
 var _died: Array = []
@@ -48,32 +47,28 @@ func _ready() -> void:
 	SaveManager.set_repository(MemorySaveRepository.new())
 	SaveManager.load_save()
 
-	EventBus.wave_summary_ready.connect(_on_summary)
 	EventBus.gold_delta.connect(_on_delta)
 	EventBus.prestige_pending_changed.connect(_on_pending)
 	EventBus.enemy_died.connect(_on_died)
 	EventBus.boss_defeated.connect(_on_boss_defeated_logged)
 	EventBus.wave_cleared.connect(_on_wave_cleared_logged)
 
-	await test_boss_gold_from_table_at_summary()
+	await test_boss_gold_from_table_at_clear()
 	await test_boss_popup_without_wallet_change()
-	await test_boss_gold_ignores_clear_mult_and_commander_flag()
+	await test_boss_gold_ignores_commander_flag()
 	await test_enraged_boss_halves_gold_and_prestige()
-	await test_boss_prestige_at_summary()
-	test_summary_keys_unchanged()
+	await test_boss_prestige_at_clear()
 	await test_escort_reward_normal_after_enrage()
 	test_enrage_flag_resets_next_boss_wave()
 	test_enrage_after_boss_death_ignored()
 	await test_boss_killed_last_pays_reward()
 	await test_emergency_charge_cap_and_normal_wave()
 	await test_enraged_boss_still_gives_charge()
-	test_boss_par_time()
 	await test_bosses_defeated_counted()
 	await test_no_boss_reward_when_run_lost()
 	await test_boss_reward_past_table()
 	test_no_popup_without_boss()
 
-	EventBus.wave_summary_ready.disconnect(_on_summary)
 	EventBus.gold_delta.disconnect(_on_delta)
 	EventBus.prestige_pending_changed.disconnect(_on_pending)
 	EventBus.enemy_died.disconnect(_on_died)
@@ -98,10 +93,6 @@ func assert_true(cond: bool, test_name: String) -> void:
 		printerr("  [FAIL] %s" % test_name)
 
 
-func _on_summary(summary: Dictionary) -> void:
-	_summaries.append(summary)
-
-
 func _on_delta(delta: int) -> void:
 	_deltas.append(delta)
 
@@ -124,25 +115,26 @@ func _on_wave_cleared_logged(_wave_index: int) -> void:
 
 
 func _reset_logs() -> void:
-	_summaries.clear()
 	_deltas.clear()
 	_pending.clear()
 	_died.clear()
 	_order.clear()
 
 
-func _last_summary() -> Dictionary:
-	if _summaries.is_empty():
-		return {}
-	return _summaries.back()
-
-
 func _new_wave_manager(wave: int) -> WaveManager:
 	var wm := WaveManager.new()
-	wm.auto_advance_summary = false
 	wm.current_wave = wave
 	add_child(wm)
 	return wm
+
+
+## Clears the wave the manager stands on, as if its last unit had just died.
+func _end_wave(wm: WaveManager) -> void:
+	wm.wave_state = Enums.WaveState.BOSS_COMBAT if wm.is_boss_wave() else Enums.WaveState.COMBAT
+	wm.waves_cleared = wm.current_wave - 1
+	wm.spawn_queue.clear()
+	wm._spawn_waves.clear()
+	wm._finish_wave_clear()
 
 
 func _new_gold_manager() -> GoldManager:
@@ -172,6 +164,7 @@ func _kill_boss_in_prep() -> void:
 func _enter_boss_combat_with_last_boss(wm: WaveManager) -> void:
 	wm.wave_state = Enums.WaveState.BOSS_COMBAT
 	wm.spawn_queue.clear()
+	wm._spawn_waves.clear()
 	wm.enemies_alive = 1
 
 
@@ -196,9 +189,9 @@ func _enraged_boss_prestige() -> int:
 	return WaveRewardTable.floor_gold(float(GameConfig.boss_prestige) * GameConfig.enrage_reward_mult)
 
 
-## Gold the summary paid for the wave kills, so the rest of gold_total is the boss part.
-func _escort_gold(wm: WaveManager, summary: Dictionary) -> int:
-	return WaveRewardTable.floor_gold(wm._wave_gold_base * float(summary.gold_mult))
+## Gold the clear pays for the wave kills tallied so far. Read it before the clear.
+func _escort_gold(wm: WaveManager) -> int:
+	return WaveRewardTable.floor_gold(wm._wave_gold_base)
 
 
 ## Kills one Grunt scaled to `wave`; free it only after navigation setup ran.
@@ -212,17 +205,16 @@ func _kill_grunt(wave: int) -> Enemy:
 	return e
 
 
-func test_boss_gold_from_table_at_summary() -> void:
-	print("\n[CASE] test_boss_gold_from_table_at_summary")
+func test_boss_gold_from_table_at_clear() -> void:
+	print("\n[CASE] test_boss_gold_from_table_at_clear")
 	_reset_logs()
 	var gold_mgr := _new_gold_manager()
 	var wm := _new_wave_manager(BOSS_WAVE)
 	var start := gold_mgr.gold
 	EventBus.boss_defeated.emit()
-	wm._end_combat_to_summary()
-	var summary := _last_summary()
-	assert_true(not summary.is_empty(), "Summary was built")
-	var expected: int = _escort_gold(wm, summary) + _boss_gold(BOSS_WAVE)
+	var expected: int = _escort_gold(wm) + _boss_gold(BOSS_WAVE)
+	_end_wave(wm)
+	assert_true(_order.count("wave_cleared") == 1, "The wave is cleared")
 	assert_true(gold_mgr.gold - start == expected, "Wallet gains the wave gold plus the table boss gold")
 	print("  [INFO] boss gold at wave %d: %d" % [BOSS_WAVE, _boss_gold(BOSS_WAVE)])
 	wm.free()
@@ -237,30 +229,28 @@ func test_boss_popup_without_wallet_change() -> void:
 	var start := gold_mgr.gold
 	await _kill_boss_in_prep()
 	assert_true(_deltas.size() == 1 and _deltas[0] == _boss_gold(BOSS_WAVE), "Boss death shows exactly one number equal to the table boss gold")
-	assert_true(gold_mgr.gold == start, "Wallet is unchanged before the summary")
-	wm._end_combat_to_summary()
-	assert_true(gold_mgr.gold - start == _boss_gold(BOSS_WAVE), "Summary pays the wallet exactly the number that was shown")
-	assert_true(_deltas.size() == 1, "Summary shows no second number")
+	assert_true(gold_mgr.gold == start, "Wallet is unchanged before the clear")
+	_end_wave(wm)
+	assert_true(gold_mgr.gold - start == _boss_gold(BOSS_WAVE), "The clear pays the wallet exactly the number that was shown")
+	assert_true(_deltas.size() == 1, "The clear shows no second number")
 	wm.free()
 	gold_mgr.free()
 
 
-func test_boss_gold_ignores_clear_mult_and_commander_flag() -> void:
-	print("\n[CASE] test_boss_gold_ignores_clear_mult_and_commander_flag")
+func test_boss_gold_ignores_commander_flag() -> void:
+	print("\n[CASE] test_boss_gold_ignores_commander_flag")
 	_reset_logs()
 	var gold_mgr := _new_gold_manager()
 	var wm := _new_wave_manager(BOSS_WAVE)
 	wm._wave_gold_base = 50.0
-	wm._clear_time = 0.0
 	var start := gold_mgr.gold
 	var bulwark := _spawn_bulwark()
 	bulwark.hit_by_commander = true
 	bulwark._on_died()
-	wm._end_combat_to_summary()
-	var summary := _last_summary()
-	assert_true(not summary.is_empty(), "Summary was built")
-	assert_true(summary.gold_total - _escort_gold(wm, summary) == _boss_gold(BOSS_WAVE), "Boss part of gold_total ignores the clear multiplier and the commander bonus")
-	assert_true(gold_mgr.gold - start == summary.gold_total, "Wallet gains gold_total")
+	var escort := _escort_gold(wm)
+	_end_wave(wm)
+	assert_true(_order.count("wave_cleared") == 1, "The wave is cleared")
+	assert_true(gold_mgr.gold - start - escort == _boss_gold(BOSS_WAVE), "Boss part of the paid gold ignores the commander bonus")
 	wm.free()
 	gold_mgr.free()
 	await _free_after_nav_setup([bulwark])
@@ -274,40 +264,26 @@ func test_enraged_boss_halves_gold_and_prestige() -> void:
 	var start := gold_mgr.gold
 	EventBus.boss_enraged.emit()
 	await _kill_boss_in_prep()
-	wm._end_combat_to_summary()
-	var summary := _last_summary()
+	var escort := _escort_gold(wm)
+	_end_wave(wm)
 	assert_true(_deltas.size() == 1 and _deltas[0] == _enraged_boss_gold(BOSS_WAVE), "Shown boss gold is cut by the Enrage multiplier")
-	assert_true(gold_mgr.gold - start == _enraged_boss_gold(BOSS_WAVE) + _escort_gold(wm, summary), "Wallet gains the cut boss gold")
-	assert_true(summary.prestige_gain_wave == _enraged_boss_prestige() + PrestigeCalc.wave_clear_prestige(BOSS_WAVE), "Boss prestige is cut by the Enrage multiplier and rounded down")
+	assert_true(gold_mgr.gold - start == _enraged_boss_gold(BOSS_WAVE) + escort, "Wallet gains the cut boss gold")
+	assert_true(wm._prestige_pending == _enraged_boss_prestige() + PrestigeCalc.wave_clear_prestige(BOSS_WAVE), "Boss prestige is cut by the Enrage multiplier and rounded down")
 	print("  [INFO] enraged boss gold %d, prestige %d" % [_enraged_boss_gold(BOSS_WAVE), _enraged_boss_prestige()])
 	wm.free()
 	gold_mgr.free()
 
 
-func test_boss_prestige_at_summary() -> void:
-	print("\n[CASE] test_boss_prestige_at_summary")
+func test_boss_prestige_at_clear() -> void:
+	print("\n[CASE] test_boss_prestige_at_clear")
 	_reset_logs()
 	var wm := _new_wave_manager(BOSS_WAVE)
 	await _kill_boss_in_prep()
 	assert_true(_died.size() == 1 and _died[0][2] == 0, "Boss enemy_died carries 0 prestige")
-	assert_true(wm._wave_prestige == 0, "Wave prestige is unchanged before the summary")
-	wm._end_combat_to_summary()
-	var summary := _last_summary()
-	assert_true(summary.prestige_gain_wave == GameConfig.boss_prestige + PrestigeCalc.wave_clear_prestige(BOSS_WAVE), "Summary adds the full boss prestige")
+	assert_true(wm._wave_prestige == 0, "Wave prestige is unchanged before the clear")
+	_end_wave(wm)
+	assert_true(wm._prestige_pending == GameConfig.boss_prestige + PrestigeCalc.wave_clear_prestige(BOSS_WAVE), "The clear adds the full boss prestige")
 	assert_true(not _pending.is_empty() and _pending.back() == GameConfig.boss_prestige + PrestigeCalc.wave_clear_prestige(BOSS_WAVE), "Pending prestige includes the boss prestige")
-	wm.free()
-
-
-func test_summary_keys_unchanged() -> void:
-	print("\n[CASE] test_summary_keys_unchanged")
-	_reset_logs()
-	var wm := _new_wave_manager(BOSS_WAVE)
-	EventBus.boss_defeated.emit()
-	wm._end_combat_to_summary()
-	var summary := _last_summary()
-	assert_true(not summary.is_empty(), "Summary was built")
-	assert_true(not summary.has("boss_gold"), "Summary has no boss_gold key")
-	assert_true(not summary.has("boss_enraged"), "Summary has no boss_enraged key")
 	wm.free()
 
 
@@ -327,34 +303,41 @@ func test_escort_reward_normal_after_enrage() -> void:
 func test_enrage_flag_resets_next_boss_wave() -> void:
 	print("\n[CASE] test_enrage_flag_resets_next_boss_wave")
 	_reset_logs()
+	var gold_mgr := _new_gold_manager()
 	var wm := _new_wave_manager(BOSS_WAVE)
 	EventBus.boss_enraged.emit()
 	EventBus.boss_defeated.emit()
-	wm._end_combat_to_summary()
 	assert_true(wm._boss_enraged_this_wave, "Flag is set while the wave 5 boss dies enraged")
+	_end_wave(wm)
 	_reset_logs()
 	wm.current_wave = BOSS_WAVE * 2
 	wm.start_prep()
 	assert_true(not wm._boss_enraged_this_wave, "start_prep clears the Enrage flag")
+	var start := gold_mgr.gold
+	var pending: int = wm._prestige_pending
 	EventBus.boss_defeated.emit()
-	wm._end_combat_to_summary()
-	var summary := _last_summary()
-	assert_true(summary.gold_total - _escort_gold(wm, summary) == _boss_gold(BOSS_WAVE * 2), "Next boss wave pays the full boss gold")
-	assert_true(summary.prestige_gain_wave == GameConfig.boss_prestige + PrestigeCalc.wave_clear_prestige(BOSS_WAVE * 2), "Next boss wave pays the full boss prestige")
+	var escort := _escort_gold(wm)
+	_end_wave(wm)
+	assert_true(gold_mgr.gold - start - escort == _boss_gold(BOSS_WAVE * 2), "Next boss wave pays the full boss gold")
+	assert_true(wm._prestige_pending - pending == GameConfig.boss_prestige + PrestigeCalc.wave_clear_prestige(BOSS_WAVE * 2), "Next boss wave pays the full boss prestige")
 	wm.free()
+	gold_mgr.free()
 
 
 func test_enrage_after_boss_death_ignored() -> void:
 	print("\n[CASE] test_enrage_after_boss_death_ignored")
 	_reset_logs()
+	var gold_mgr := _new_gold_manager()
 	var wm := _new_wave_manager(BOSS_WAVE)
+	var start := gold_mgr.gold
 	EventBus.boss_defeated.emit()
 	EventBus.boss_enraged.emit()
-	wm._end_combat_to_summary()
-	var summary := _last_summary()
-	assert_true(summary.gold_total - _escort_gold(wm, summary) == _boss_gold(BOSS_WAVE), "Enrage after the boss died leaves the boss gold whole")
-	assert_true(summary.prestige_gain_wave == GameConfig.boss_prestige + PrestigeCalc.wave_clear_prestige(BOSS_WAVE), "Enrage after the boss died leaves the boss prestige whole")
+	var escort := _escort_gold(wm)
+	_end_wave(wm)
+	assert_true(gold_mgr.gold - start - escort == _boss_gold(BOSS_WAVE), "Enrage after the boss died leaves the boss gold whole")
+	assert_true(wm._prestige_pending == GameConfig.boss_prestige + PrestigeCalc.wave_clear_prestige(BOSS_WAVE), "Enrage after the boss died leaves the boss prestige whole")
 	wm.free()
+	gold_mgr.free()
 
 
 ## Builds a boss fight where the boss is the last unit, with a real Emergency repair holding `charges`.
@@ -385,12 +368,11 @@ func test_boss_killed_last_pays_reward() -> void:
 	var fight := await _setup_last_boss_fight(2, false)
 	var start: int = fight.gold_mgr.gold
 	var bulwark := _spawn_bulwark()
+	var escort := _escort_gold(fight.wm)
 	bulwark._on_died()
 	await get_tree().process_frame
-	assert_true(_summaries.size() == 1, "Exactly one summary is built")
-	var summary := _last_summary()
-	assert_true(not summary.is_empty() and fight.gold_mgr.gold - start == _escort_gold(fight.wm, summary) + _boss_gold(BOSS_WAVE), "Wallet includes the boss gold")
-	assert_true(not summary.is_empty() and summary.emg_repair_gained == 1, "Summary reports the extra Emergency repair charge")
+	assert_true(_order.count("wave_cleared") == 1, "The wave is cleared exactly once")
+	assert_true(fight.gold_mgr.gold - start == escort + _boss_gold(BOSS_WAVE), "Wallet includes the boss gold")
 	var defeated_at: int = _order.find("boss_defeated")
 	assert_true(defeated_at != -1 and defeated_at < _order.find("wave_cleared"), "boss_defeated arrives before wave_cleared")
 	assert_true(fight.repair.charges == 3, "Emergency repair gained one charge")
@@ -410,11 +392,14 @@ func test_emergency_charge_cap_and_normal_wave() -> void:
 
 	var normal := await _setup_last_boss_fight(2, false)
 	normal.wm.current_wave = BOSS_WAVE - 1
+	normal.wm.waves_cleared = BOSS_WAVE - 2
 	normal.wm.wave_state = Enums.WaveState.COMBAT
+	normal.wm.spawn_queue.clear()
+	normal.wm._spawn_waves.clear()
+	_order.clear()
 	var grunt := _kill_grunt(BOSS_WAVE - 1)
 	await get_tree().process_frame
-	var summary := _last_summary()
-	assert_true(not summary.is_empty() and summary.emg_repair_gained == 0, "Normal wave reports no extra charge")
+	assert_true(_order.count("wave_cleared") == 1, "The normal wave is cleared")
 	assert_true(normal.repair.charges == 2, "Normal wave leaves the charges alone")
 	_free_fight(normal)
 	await _free_after_nav_setup([grunt])
@@ -426,21 +411,9 @@ func test_enraged_boss_still_gives_charge() -> void:
 	var bulwark := _spawn_bulwark()
 	bulwark._on_died()
 	await get_tree().process_frame
-	var summary := _last_summary()
 	assert_true(fight.repair.charges == 3, "Enraged boss death still refunds a charge")
-	assert_true(not summary.is_empty() and summary.emg_repair_gained == 1, "Summary reports the charge")
 	_free_fight(fight)
 	await _free_after_nav_setup([bulwark])
-
-
-func test_boss_par_time() -> void:
-	print("\n[CASE] test_boss_par_time")
-	_reset_logs()
-	var wm := _new_wave_manager(BOSS_WAVE)
-	wm._end_combat_to_summary()
-	var summary := _last_summary()
-	assert_true(not summary.is_empty() and is_equal_approx(summary.par_time, GameConfig.par_time_boss_ratio * GameConfig.get_boss_timer(1)), "Boss wave par time follows the boss timer")
-	wm.free()
 
 
 func test_bosses_defeated_counted() -> void:
@@ -469,9 +442,9 @@ func test_no_boss_reward_when_run_lost() -> void:
 	var wm := _new_wave_manager(BOSS_WAVE)
 	var start := gold_mgr.gold
 	await _kill_boss_in_prep()
-	wm._end_combat_to_summary()
+	_end_wave(wm)
 	assert_true(gold_mgr.gold == start, "Wallet is unchanged when the run is lost")
-	assert_true(_summaries.is_empty(), "No summary is built when the run is lost")
+	assert_true(_order.count("wave_cleared") == 0, "No wave is cleared when the run is lost")
 	assert_true(_pending.is_empty(), "No pending prestige is announced when the run is lost")
 	wm.free()
 	fortress.free()
@@ -482,25 +455,32 @@ func test_boss_reward_past_table() -> void:
 	print("\n[CASE] test_boss_reward_past_table")
 	_reset_logs()
 	var wave: int = GameConfig.victory_wave + 5
+	var gold_mgr := _new_gold_manager()
 	var wm := _new_wave_manager(wave)
+	var start := gold_mgr.gold
 	EventBus.boss_enraged.emit()
 	await _kill_boss_in_prep()
-	wm._end_combat_to_summary()
-	var summary := _last_summary()
+	var escort := _escort_gold(wm)
+	_end_wave(wm)
 	var formula: float = float(GameConfig.boss_gold_base) * (1.0 + GameConfig.gold_reward_growth_per_wave * float(wave - 1))
 	assert_true(is_equal_approx(GameConfig.wave_rewards.get_boss_gold(wave), formula), "Table gives the formula boss gold past the last row")
-	assert_true(not summary.is_empty() and summary.gold_total - _escort_gold(wm, summary) == _enraged_boss_gold(wave), "Boss gold past the table is cut by Enrage")
-	assert_true(not summary.is_empty() and summary.prestige_gain_wave == _enraged_boss_prestige() + PrestigeCalc.wave_clear_prestige(wave), "Boss prestige past the table is the same cut value")
+	assert_true(gold_mgr.gold - start - escort == _enraged_boss_gold(wave), "Boss gold past the table is cut by Enrage")
+	assert_true(wm._prestige_pending == _enraged_boss_prestige() + PrestigeCalc.wave_clear_prestige(wave), "Boss prestige past the table is the same cut value")
 	wm.free()
+	gold_mgr.free()
 
 
 func test_no_popup_without_boss() -> void:
 	print("\n[CASE] test_no_popup_without_boss")
 	_reset_logs()
+	var gold_mgr := _new_gold_manager()
 	var wm := _new_wave_manager(BOSS_WAVE)
-	wm._end_combat_to_summary()
-	var summary := _last_summary()
+	var start := gold_mgr.gold
+	var escort := _escort_gold(wm)
+	_end_wave(wm)
+	assert_true(_order.count("wave_cleared") == 1, "The wave is cleared")
 	assert_true(_deltas.is_empty(), "No boss number without a boss death")
-	assert_true(not summary.is_empty() and summary.gold_total == _escort_gold(wm, summary), "No boss gold without a boss death")
-	assert_true(not summary.is_empty() and summary.prestige_gain_wave == PrestigeCalc.wave_clear_prestige(BOSS_WAVE), "No boss prestige without a boss death")
+	assert_true(gold_mgr.gold - start == escort, "No boss gold without a boss death")
+	assert_true(wm._prestige_pending == PrestigeCalc.wave_clear_prestige(BOSS_WAVE), "No boss prestige without a boss death")
 	wm.free()
+	gold_mgr.free()

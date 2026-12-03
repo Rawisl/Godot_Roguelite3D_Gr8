@@ -176,7 +176,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_log("Picked Whirlwind, level %d" % _whirlwind_level)
 		KEY_F2:
 			var to_commander: bool = not _commander.is_commander_mode
-			EventBus.mode_changed.emit(&"COMMANDER" if to_commander else &"FRONTLINE")
+			EventBus.commander_mode_changed.emit(&"COMMANDER" if to_commander else &"FRONTLINE")
 			_log("Mode: %s" % ("COMMANDER (keys 1-3 must do nothing)" if to_commander else "FRONTLINE"))
 		KEY_F3:
 			var next := 1 if TimeManager.get_time_scale() == 3 else TimeManager.get_time_scale() + 1

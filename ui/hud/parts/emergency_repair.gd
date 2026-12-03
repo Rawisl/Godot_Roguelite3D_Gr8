@@ -49,7 +49,7 @@ func _ready() -> void:
 	EventBus.emergency_repair_denied.connect(_on_denied)
 	EventBus.emergency_repair_charge_granted.connect(_on_charge_granted)
 	EventBus.fortress_hp_changed.connect(_on_fortress_hp_changed)
-	EventBus.mode_changed.connect(_on_mode_changed)
+	EventBus.commander_mode_changed.connect(_on_mode_changed)
 	EventBus.pause_changed.connect(_on_pause_changed)
 
 func _process(_delta: float) -> void:

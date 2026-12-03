@@ -63,7 +63,7 @@ func _ready() -> void:
 
 	EventBus.slot_state_changed.connect(_on_slot_state_changed)
 	EventBus.projectile_hit.connect(_on_projectile_hit)
-	call_button.pressed.connect(func(): EventBus.wave_start_requested.emit())
+	call_button.pressed.connect(func(): EventBus.next_wave_requested.emit())
 
 
 func _make_button(text: String, cb: Callable) -> Button:

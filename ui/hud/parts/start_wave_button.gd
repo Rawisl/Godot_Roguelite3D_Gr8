@@ -1,11 +1,13 @@
 class_name StartWaveButton
 extends Button
-## Ends PREP: PREP has no countdown, the player starts the next wave here. Shown only in PREP,
-## mouse only (no shortcut, no keyboard focus). Grey with the reason while paused or while a
-## transaction dialog is open. Until the Hazard Trial of this wave is used, a small line above it
-## reminds the player; it never blocks the button.
+## Calls the next wave early. Waves also start by themselves when their clock runs out; the button
+## is there during the opening countdown, once a normal wave is old enough (in combat or in PREP) and
+## in the PREP after a boss. Shown while WaveManager says the next wave can be called, never in the
+## Hazard Trial room, mouse only (no shortcut, no keyboard focus). Grey with the reason while paused
+## or while a transaction dialog is open. Until the Hazard Trial of this wave is used, a small line
+## above it reminds the player; it never blocks the button.
 
-var _in_prep := false
+var _available := false
 var _paused := false
 var _sent := false
 var _next_wave := 1
@@ -25,13 +27,13 @@ func _ready() -> void:
 	focus_mode = Control.FOCUS_NONE
 	pressed.connect(_request)
 	EventBus.run_started.connect(_on_run_started)
-	EventBus.state_changed.connect(_on_state_changed)
-	EventBus.wave_started.connect(_on_wave_started)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
+	EventBus.wave_started.connect(_on_wave_started.unbind(1))
+	EventBus.next_wave_available_changed.connect(_on_next_wave_available_changed)
 	EventBus.wave_preview_ready.connect(_on_wave_preview_ready)
 	EventBus.pause_changed.connect(_on_pause_changed)
 	EventBus.hazard_trial_exited.connect(_on_hazard_exited)
 	_hazard_hint.text = tr(&"hud.start_wave.hazard_hint")
-	_in_prep = GameState.wave_state == &"PREP"
 	_set_next_wave(1)
 	_refresh()
 
@@ -46,7 +48,7 @@ func _request() -> void:
 		return
 	_sent = true
 	_refresh()
-	EventBus.wave_start_requested.emit()
+	EventBus.next_wave_requested.emit()
 
 func _lock_reason() -> StringName:
 	if _paused:
@@ -71,8 +73,10 @@ func _refresh_text() -> void:
 	text = tr(&"hud.start_wave.boss" if _next_is_boss else &"hud.start_wave")
 
 func _refresh() -> void:
-	visible = _in_prep
-	_hazard_hint.visible = _in_prep and not _hazard_used
+	visible = _available and _state != &"HAZARD_TRIAL"
+	# The Hazard Trial is only offered in PREP, while the button also shows during a wave.
+	var in_wave := _state == &"COMBAT" or _state == &"BOSS_COMBAT"
+	_hazard_hint.visible = visible and not _hazard_used and not in_wave
 	var reason := _lock_reason()
 	disabled = _sent or reason != &""
 	tooltip_text = tr(reason) if reason != &"" else ""
@@ -87,7 +91,11 @@ func _on_state_changed(new_state: StringName) -> void:
 	if new_state == &"PREP" and _state != &"HAZARD_TRIAL":
 		_hazard_used = false
 	_state = new_state
-	_in_prep = new_state == &"PREP"
+	_sent = false
+	_refresh()
+
+func _on_next_wave_available_changed(available: bool) -> void:
+	_available = available
 	_sent = false
 	_refresh()
 
@@ -95,7 +103,7 @@ func _on_state_changed(new_state: StringName) -> void:
 func _on_wave_started(wave_index: int) -> void:
 	_set_next_wave(wave_index + 1)
 
-func _on_wave_preview_ready(wave_index: int, _composition: Dictionary, is_boss: bool) -> void:
+func _on_wave_preview_ready(wave_index: int, _composition: Dictionary, is_boss: bool, _modifier_id: StringName) -> void:
 	_next_wave = wave_index
 	_next_is_boss = is_boss
 	_refresh_text()

@@ -329,6 +329,7 @@ func test_wave01_max_alive_queue_throttling() -> void:
 	# Build a large queue of 85 units to thoroughly test surplus units waiting scenario
 	wm.current_wave = 25
 	wm.spawn_queue.clear()
+	wm._spawn_waves.clear()
 	const LARGE_WAVE_COUNT := 85
 	for _i in range(LARGE_WAVE_COUNT):
 		wm.spawn_queue.append(GRUNT_SCENE)

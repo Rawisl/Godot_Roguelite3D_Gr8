@@ -158,7 +158,7 @@ func test_equip_in_prep() -> void:
 	assert_true(is_equal_approx(commander.get_stat(&"sword_range", 2.2), 2.2), "base sword range 2.2 m")
 	run_state.grant_weapon(&"swift")
 	_equipped.clear()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	assert_true(run_state.equip_weapon(&"swift"), "swift equips in PREP")
 	assert_true(run_state.equipped_weapon == &"swift" and _equipped == [&"swift"], "equipped_weapon changed and weapon_equipped sent once")
 	assert_true(is_equal_approx(commander.get_stat(&"sword_range", 2.2), 2.2 * 0.7), "sword range is 2.2 x 0.7")
@@ -173,7 +173,8 @@ func test_equip_in_prep() -> void:
 	assert_true(is_equal_approx(commander._combo_reset_timer, 0.35), "Swift keeps the 0.35 s combo window")
 	assert_true(is_equal_approx(commander._cmd_input.buffer_time, input_buffer), "Swift keeps the input buffer")
 
-	assert_true(run_state.equip_weapon(&"sword_base"), "the base sword can always be picked again")
+	run_state.weapon_swap_cd = 0.0
+	assert_true(run_state.equip_weapon(&"sword_base"), "the base sword can be picked again after the cooldown")
 	assert_true(is_equal_approx(commander.get_stat(&"sword_range", 2.2), 2.2), "range is back to 2.2 m")
 	commander._query_sword_hits(commander.get_stat(&"sword_range", 2.2), 120.0, 0)
 	assert_true(is_equal_approx(commander._sword_prism_keys[0].x, base_reach), "sword prism is back to the base range")
@@ -186,20 +187,29 @@ func test_equip_in_prep() -> void:
 
 
 func test_equip_refused() -> void:
-	print("\n[GROUP 4] Equip refused outside PREP and for weapons not owned")
+	print("\n[GROUP 4] Equip in any wave state; refused in the boss intro and for weapons not owned")
 	var run_state := _new_run_state()
 	run_state.grant_weapon(&"swift")
-	for state in [&"COMBAT", &"HAZARD_TRIAL", &"BOSS_INTRO", &"BOSS_COMBAT", &"SUMMARY", &"REWARD_PICK"]:
-		EventBus.state_changed.emit(state)
+	for state in [&"COMBAT", &"HAZARD_TRIAL", &"BOSS_COMBAT", &"SUMMARY", &"REWARD_PICK"]:
+		EventBus.state_changed.emit(state, GameState.wave_state)
+		run_state.weapon_swap_cd = 0.0
+		run_state.equipped_weapon = &"sword_base"
 		_equipped.clear()
-		assert_true(not run_state.equip_weapon(&"swift"), "%s: refused" % state)
-		assert_true(_equipped.is_empty() and run_state.equipped_weapon == &"sword_base", "%s: no signal, weapon unchanged" % state)
-	EventBus.state_changed.emit(&"PREP")
+		assert_true(run_state.equip_weapon(&"swift") and _equipped == [&"swift"], "%s: equips" % state)
+	run_state.weapon_swap_cd = 0.0
+	run_state.equipped_weapon = &"sword_base"
+	EventBus.state_changed.emit(&"BOSS_INTRO", GameState.wave_state)
+	_equipped.clear()
+	assert_true(not run_state.equip_weapon(&"swift"), "BOSS_INTRO: refused")
+	assert_true(_equipped.is_empty() and run_state.equipped_weapon == &"sword_base", "BOSS_INTRO: no signal, weapon unchanged")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_equipped.clear()
 	assert_true(not run_state.equip_weapon(&"frost"), "a weapon that is not owned is refused")
 	assert_true(_equipped.is_empty() and run_state.equipped_weapon == &"sword_base", "no signal for it either")
-	assert_true(run_state.equip_weapon(&"swift"), "back in PREP the equip works")
+	assert_true(run_state.equip_weapon(&"swift"), "out of the intro the equip works")
+	assert_true(not run_state.equip_weapon(&"sword_base"), "a second change during the cooldown is refused")
 
+	run_state.weapon_swap_cd = 0.0
 	run_state.end_run(&"ABANDONED")
 	_equipped.clear()
 	assert_true(not run_state.equip_weapon(&"sword_base"), "after the run has ended the equip is refused")
@@ -211,7 +221,7 @@ func test_late_commander() -> void:
 	print("\n[GROUP 5] A commander that appears later takes the equipped weapon")
 	var run_state := _new_run_state()
 	run_state.grant_weapon(&"swift")
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	run_state.equip_weapon(&"swift")
 	var commander := _new_commander()
 	await get_tree().process_frame
@@ -225,12 +235,12 @@ func test_rampage_damage() -> void:
 	print("\n[GROUP 6] Rampage uses the commander's HP when damage lands")
 	var run_state := _new_run_state()
 	var commander := _new_commander()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	run_state.grant_weapon(&"rampage")
 	assert_true(run_state.equip_weapon(&"rampage"), "Rampage equips in PREP")
 	EventBus.reward_picked.emit(&"sharpness", &"PASSIVE", 3)
 	EventBus.reward_picked.emit(&"mastery", &"STAT", 1)
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	var health: HealthComponent = commander.health
 	for tier in [[90, 0.0], [81, 0.0], [80, 0.10], [70, 0.10], [51, 0.10], [50, 0.25], [40, 0.25], [31, 0.25], [30, 0.50]]:
 		health.hp = tier[0]
@@ -284,9 +294,10 @@ func test_rampage_damage() -> void:
 		assert_true(before - target.health.hp == 16, "second Firebomb tick reads the new HP and carries fractional damage")
 		zone.free()
 
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	health.hp = 30
-	assert_true(run_state.equip_weapon(&"sword_base"), "base sword can replace Rampage in PREP")
+	run_state.weapon_swap_cd = 0.0
+	assert_true(run_state.equip_weapon(&"sword_base"), "base sword can replace Rampage")
 	assert_true(is_equal_approx(commander.get_sword_dealt_mult(), 1.24), "unequipping Rampage clears its bonus and keeps Sharpness")
 	target.free()
 	commander.free()
@@ -298,10 +309,10 @@ func test_chain_uses_hurt_box_radius() -> void:
 [GROUP 7] Chain lightning jumps to enemies whose hurt box is inside the radius")
 	var run_state := _new_run_state()
 	var commander := _new_commander()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	run_state.grant_weapon(&"chain_lightning")
 	assert_true(run_state.equip_weapon(&"chain_lightning"), "chain lightning equips in PREP")
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	var grunt_scene := preload("res://entities/enemy/grunt.tscn")
 	var grunts: Array[Enemy] = []
 	# First enemy is the struck one; the second is close enough; the third is just out of the radius.

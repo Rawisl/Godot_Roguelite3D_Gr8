@@ -9,6 +9,7 @@
 [ext_resource type="Shader" path="res://ui/theme/shaders/stone_text.gdshader" id="stone_text"]
 
 
+[ext_resource type="Texture2D" path="res://ui/icons/open_book.svg" id="book_icon"]
 [ext_resource type="Script" path="res://ui/screens/update_log_button.gd" id="notice_button"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_button"]
@@ -177,15 +178,6 @@ theme_override_font_sizes/font_size = 35
 text = "menu.leaderboard"
 script = ExtResource("6_text")
 focus_neighbor_top = NodePath("../MetaShop")
-focus_neighbor_bottom = NodePath("../Encyclopedia")
-
-[node name="Encyclopedia" type="Button" parent="Interface/Layout/Menu"]
-unique_name_in_owner = true
-mouse_default_cursor_shape = 2
-theme_override_font_sizes/font_size = 35
-text = "menu.encyclopedia"
-script = ExtResource("6_text")
-focus_neighbor_top = NodePath("../Leaderboard")
 focus_neighbor_bottom = NodePath("../Settings")
 
 [node name="Settings" type="Button" parent="Interface/Layout/Menu"]
@@ -194,7 +186,7 @@ mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 35
 text = "menu.settings"
 script = ExtResource("6_text")
-focus_neighbor_top = NodePath("../Encyclopedia")
+focus_neighbor_top = NodePath("../Leaderboard")
 focus_neighbor_bottom = NodePath("../Credits")
 
 [node name="Credits" type="Button" parent="Interface/Layout/Menu"]
@@ -326,6 +318,27 @@ layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.91764706, 0.8352941, 1)
 theme_override_font_sizes/font_size = 20
 
+[node name="Encyclopedia" type="Button" parent="Interface/Layout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 48)
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -150.0
+offset_right = -102.0
+offset_top = 32.0
+offset_bottom = 80.0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("NoticeTile")
+theme_override_styles/hover = SubResource("NoticeTile")
+theme_override_styles/pressed = SubResource("NoticeTile")
+theme_override_styles/focus = SubResource("AccountFocus")
+script = ExtResource("notice_button")
+draw_notice_glyph = false
+icon = ExtResource("book_icon")
+expand_icon = true
+icon_alignment = 1
+focus_neighbor_right = NodePath("../UpdateLog")
+
 [node name="UpdateLog" type="Button" parent="Interface/Layout"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(48, 48)
@@ -340,6 +353,7 @@ theme_override_styles/normal = SubResource("NoticeTile")
 theme_override_styles/hover = SubResource("NoticeTile")
 theme_override_styles/pressed = SubResource("NoticeTile")
 theme_override_styles/focus = SubResource("AccountFocus")
+focus_neighbor_left = NodePath("../Encyclopedia")
 script = ExtResource("notice_button")
 
 [node name="SkipHint" type="Label" parent="Interface"]

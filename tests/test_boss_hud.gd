@@ -14,9 +14,9 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	await get_tree().process_frame
 	EventBus.run_started.emit()
-	EventBus.wave_started.emit(5)
+	EventBus.wave_started.emit(5, true)
 	_run_checks()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
@@ -24,11 +24,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	match key.keycode:
 		KEY_1:
-			EventBus.state_changed.emit(&"BOSS_INTRO")
-			EventBus.boss_intro_started.emit(&"bulwark")
+			EventBus.state_changed.emit(&"BOSS_INTRO", GameState.wave_state)
+			EventBus.boss_intro_started.emit(&"bulwark", 10)
 			EventBus.boss_timer_changed.emit(90.0)
 		KEY_2:
-			EventBus.state_changed.emit(&"BOSS_COMBAT")
+			EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
 			EventBus.boss_spawned.emit()
 			EventBus.boss_hp_changed.emit(1200, 900, &"ARMORED")
 			EventBus.boss_phase_changed.emit(&"ARMORED")
@@ -45,7 +45,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			EventBus.boss_defeated.emit()
 		KEY_P:
 			_countdown = false
-			EventBus.state_changed.emit(&"PREP")
+			EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 
 ## Armor gone: a short transition, then the core is exposed and nothing is immune any more.
 func _break_armor() -> void:
@@ -80,8 +80,8 @@ func _run_checks() -> void:
 	var core := bar.get_node("%CoreBar") as ProgressBar
 	var resist_row := bar.get_node("%ResistRow") as Control
 
-	EventBus.state_changed.emit(&"BOSS_INTRO")
-	EventBus.boss_intro_started.emit(&"bulwark")
+	EventBus.state_changed.emit(&"BOSS_INTRO", GameState.wave_state)
+	EventBus.boss_intro_started.emit(&"bulwark", 10)
 	EventBus.boss_timer_changed.emit(90.0)
 	_check(intro.visible, "intro card shows in BOSS_INTRO")
 	_check((intro.get_node("%BossName") as Label).text == tr(&"enemy.bulwark"), "intro card names the boss")
@@ -89,7 +89,7 @@ func _run_checks() -> void:
 	_check(bar.visible and not bar.has_node("%Timer"), "compact boss bar omits the countdown")
 	_check(not (bar.get_node("%Bars") as Control).visible, "no HP bar before the boss spawns")
 
-	EventBus.state_changed.emit(&"BOSS_COMBAT")
+	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
 	EventBus.boss_spawned.emit()
 	EventBus.boss_hp_changed.emit(1200, 900, &"ARMORED")
 	_check(not intro.visible, "intro card hides in BOSS_COMBAT")

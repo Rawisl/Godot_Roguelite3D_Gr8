@@ -1,7 +1,8 @@
 class_name PanelHost
 extends Control
-## Shows one panel at a time. The Build panel lives only in PREP; the Tower panel
-## also stays open in combat while the commander is in Commander mode.
+## Shows one panel at a time. Build, Tower and heal station panels open from a click in Commander
+## mode, in PREP or combat, and close when the player switches to Frontline or enters the Hazard
+## Trial; Frontline uses the slot wheel instead. While paused they stay open, read only.
 
 ## A tower built from this data opens the heal station panel instead of the Tower panel.
 @export var heal_station_data: TowerData = preload("res://data/towers/heal_station.tres")
@@ -49,23 +50,14 @@ func _ready() -> void:
 	EventBus.tower_upgraded.connect(_on_tower_upgraded)
 	EventBus.tower_sold.connect(_on_tower_sold)
 	EventBus.tower_destroyed.connect(_on_tower_destroyed)
-	EventBus.state_changed.connect(_on_state_changed)
-	EventBus.mode_changed.connect(_on_mode_changed)
-	EventBus.wave_start_requested.connect(close_all)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
+	EventBus.commander_mode_changed.connect(_on_mode_changed)
+	EventBus.next_wave_requested.connect(close_all)
 
 ## Runs before GameState in the tree order, so Esc closes the panel before opening Pause.
 ## While the pause menu is open, Esc belongs to it.
 func _unhandled_input(event: InputEvent) -> void:
 	if TimeManager.has_pause_reason(TimeManager.REASON_USER):
-		return
-	if event.is_action_pressed(&"build_toggle") and is_visible_in_tree() and not ScreenManager.has_dialog():
-		var service := _service()
-		if service != null and service.is_prep():
-			if _build_panel.visible:
-				close_all()
-			else:
-				_selection.open_build_at_cursor()
-			get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed(&"character_status") and _toggle_character():
 		get_viewport().set_input_as_handled()
@@ -108,6 +100,11 @@ func close_all() -> void:
 	_hide_panels()
 	_selection.clear_selection()
 
+## Closes the panels of a slot, a tower or the Fortress; the Character panel stays.
+func close_slot_panels() -> void:
+	if _build_panel.visible or _tower_panel.visible or _heal_panel.visible or _fortress_panel.visible:
+		close_all()
+
 func _hide_panels() -> void:
 	_character.hide()
 	_build_panel.visible = false
@@ -146,10 +143,9 @@ func _show_tower_ring(slot_id: StringName) -> void:
 	var tower_data := info.data as TowerData
 	_ring.show_at(service.get_slot_position(slot_id), info.range, false, null, tower_data.min_range if tower_data != null else 0.0)
 
-## Only selections made by SelectionController open the Build panel, and only in PREP.
+## Only selections made by SelectionController (Commander mode) open the Build panel.
 func _on_slot_selected(slot_id: StringName) -> void:
-	var service := _service()
-	if service == null or not service.is_prep() or _selection.selected_slot != slot_id:
+	if _selection.selected_slot != slot_id:
 		return
 	if _build_panel.visible and _build_panel.slot_id == slot_id:
 		close_all()
@@ -180,21 +176,19 @@ func _on_tower_destroyed(slot_id: StringName) -> void:
 	if _tower_or_heal_open(slot_id):
 		close_all()
 
+## Entering the Hazard Trial closes the slot panels; waves starting or ending do not.
 func _on_state_changed(new_state: StringName) -> void:
-	if new_state == &"PREP":
-		return
-	if (_tower_panel.visible or _heal_panel.visible) and _mode == &"COMMANDER":
-		return
-	close_all()
+	if new_state == &"HAZARD_TRIAL":
+		close_slot_panels()
 
 func _tower_or_heal_open(slot_id: StringName) -> bool:
 	return (_tower_panel.visible and slot_id == _tower_panel.slot_id) \
 			or (_heal_panel.visible and slot_id == _heal_panel.slot_id)
 
+## Frontline has no remote panels: Build and Tower close, the Fortress panel stays.
 func _on_mode_changed(mode: StringName) -> void:
 	_mode = mode
-	var service := _service()
-	if service != null and not service.is_prep() and mode != &"COMMANDER" and _any_open():
+	if mode != &"COMMANDER" and (_build_panel.visible or _tower_panel.visible or _heal_panel.visible):
 		close_all()
 
 func _on_preview_requested(slot_id: StringName, type: StringName, radius: float, blocked: bool, min_radius: float) -> void:

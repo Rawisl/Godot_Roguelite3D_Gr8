@@ -12,6 +12,7 @@ const ITEMS: Array[ShopItem] = [
 	preload("res://data/config/meta_shop/cmd_hp.tres"),
 	preload("res://data/config/meta_shop/emg_repair.tres"),
 	COMMANDER_LEVEL_CAP,
+	preload("res://data/config/meta_shop/sell_refund.tres"),
 ]
 const FORTRESS_STATS: FortressStats = preload("res://data/config/fortress_stats.tres")
 const COMMANDER_STATS: CharacterStats = preload("res://data/config/commander_stats.tres")
@@ -44,12 +45,15 @@ static func get_run_modifiers(levels: Dictionary) -> Dictionary:
 	var cmd_add := _effect_added(&"CMD_HP", levels)
 	var emg_add := _effect_added(&"EMG_REPAIR", levels)
 	var gold_add := _effect_added(&"GOLD_PCT", levels)
+	var sell_add := _effect_added(&"SELL_REFUND", levels)
 	return {
 		"fortress_max_hp": roundi(FORTRESS_STATS.max_hp * (1.0 + fort_add / 100.0)),
 		"commander_max_hp": float(COMMANDER_STATS.commander_max_hp) + cmd_add,
 		"commander_level_cap": get_commander_level_cap(int(levels.get(String(COMMANDER_LEVEL_CAP.id), 0))),
 		"emg_repair_heal_pct": GameConfig.emg_repair_base_heal_pct + emg_add / 100.0,
 		"gold_pct_meta": gold_add / 100.0,
+		# 0.90 to 0.95, capped so a sale always loses at least 5%.
+		"sell_refund_pct": minf(GameConfig.sell_refund_pct + sell_add / 100.0, GameConfig.sell_refund_cap),
 	}
 
 ## What the saved level of an item adds on top of level 0, in the item's display unit.

@@ -400,10 +400,11 @@ class CliAndRenderingTests(unittest.TestCase):
         plan = generate.Plan()
         generate.gen_enemies(tables["enemies"], plan)
         self.assertFalse(plan.warnings)
-        trait_columns = tables["enemies"].header[17:]
+        header = tables["enemies"].header
+        trait_columns = header[17:header.index("tower_fire_slow_pct")]
         declared = generate.parse_script(generate.ROOT / "common/enemy_data.gd")
         self.assertEqual(len(trait_columns), 15)
-        for column in trait_columns:
+        for column in [*trait_columns, "tower_fire_slow_pct", "tower_fire_slow_duration"]:
             self.assertIn(column, declared)
         for text in plan.files.values():
             for column in trait_columns:
@@ -671,6 +672,18 @@ class WritePlanTests(unittest.TestCase):
             self.assertEqual(len(backups), 1)
             self.assertEqual(backups[0].read_bytes(), b"original\n")
             self.assertEqual(paths[1].read_bytes(), b"original\n")
+
+
+class SubResourceTests(unittest.TestCase):
+    def test_boss_hurt_boxes_survive_a_rewrite(self):
+        path = generate.ROOT / "data" / "bosses" / "bulwark_boss.tres"
+        old = generate.parse_tres(path)
+        self.assertEqual(len(old.subs), 3)
+        script = generate.ROOT / "common" / "boss_data.gd"
+        text = generate.render(script, "BossData", old, {})
+        self.assertEqual(text.count("[sub_resource "), 3)
+        self.assertIn('path="res://common/hurt_part.gd"', text)
+        self.assertLess(text.index("[sub_resource "), text.index("[resource]"))
 
 
 if __name__ == "__main__":

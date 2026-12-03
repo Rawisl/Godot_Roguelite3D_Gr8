@@ -78,14 +78,14 @@ func _ready() -> void:
 	_build_skill_list()
 	_build_slot_list()
 	skill_option.item_selected.connect(_on_skill_selected)
-	EventBus.state_changed.connect(_on_state_changed)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.run_ended.connect(_on_run_ended)
 	refresh()
 
 
 func _exit_tree() -> void:
-	if EventBus.state_changed.is_connected(_on_state_changed):
-		EventBus.state_changed.disconnect(_on_state_changed)
+	if EventBus.state_changed.is_connected(_on_state_changed.unbind(1)):
+		EventBus.state_changed.disconnect(_on_state_changed.unbind(1))
 	if EventBus.run_ended.is_connected(_on_run_ended):
 		EventBus.run_ended.disconnect(_on_run_ended)
 
@@ -180,13 +180,12 @@ func summon(scene: PackedScene) -> Node:
 	var boss_data := enemy.data as BossData
 	# The boss id first, so the boss bar names this boss instead of the first one it knows.
 	if boss_data != null:
-		EventBus.boss_intro_started.emit(boss_data.id)
+		EventBus.boss_intro_started.emit(boss_data.id, wave)
 	if wm.enemy_container != null and is_instance_valid(wm.enemy_container):
 		wm.enemy_container.add_child(enemy)
 	else:
 		wm.add_child(enemy)
-	wm.enemies_alive += 1
-	wm.total_wave_enemies += 1
+	wm.register_wave_unit(enemy)
 	EventBus.enemy_spawned.emit(enemy)
 	EventBus.enemy_count_changed.emit(wm.enemies_alive, wm.spawn_queue.size(), wm.total_wave_enemies)
 	# Lets the boss bar and the boss effects attach to it, as for a boss the wave spawns.
