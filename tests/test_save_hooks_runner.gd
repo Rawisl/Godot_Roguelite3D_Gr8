@@ -189,7 +189,11 @@ func _clear_wave(wm: WaveManager, prestige: int) -> void:
 	wm.spawn_queue.clear()
 	wm._spawn_waves.clear()
 	wm.enemies_alive = 1
-	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, 1.0, prestige, false, false)
+	# The dying unit pays its own prestige before enemy_died (PRS-07).
+	var rs := get_tree().get_first_node_in_group(&"run_state") as RunState
+	if rs != null:
+		rs.add_prestige(prestige)
+	EventBus.enemy_died.emit(&"grunt", 1, 1, 0.0, 0, Vector3.ZERO, &"TOWER", false, false)
 	await get_tree().process_frame
 
 
@@ -303,11 +307,11 @@ func test_loss_mid_wave() -> void:
 	wm.spawn_queue.clear()
 	wm._spawn_waves.clear()
 	wm.enemies_alive = 3
-	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, 4.0, 6, false, false)
+	EventBus.enemy_died.emit(&"grunt", 1, 4, 0.0, 0, Vector3.ZERO, &"TOWER", false, false)
 	var buffer := rs.wave_prestige_buffer
 	EventBus.fortress_destroyed.emit()
 	rs.end_run(&"FORTRESS_DESTROYED")
-	assert_true(buffer > 0, "the kill filled the wave buffer")
+	assert_true(buffer == 0, "no wave buffer any more: a kill pays its prestige when it dies")
 	assert_true(_preps == 0, "no PREP after the lost wave")
 	assert_true(gold.gold == gold_before, "gold of the lost wave is not paid")
 	var profile := _disk(&"profile")
@@ -315,7 +319,7 @@ func test_loss_mid_wave() -> void:
 	assert_true(int(profile.get("max_wave_cleared", -1)) == 4 and int(best.get("1", -1)) == 4,
 			"waves cleared stays at 4")
 	assert_true(int(profile.get("prestige_balance", -1)) == _expected_gain(30, buffer, 1.0),
-			"the unfinished wave's buffer counts at the configured ratio")
+			"the lost wave adds nothing on top of what was pending")
 	assert_true(_disk(&"run_flag").get("run_in_progress", true) == false, "the run flag is cleared")
 	wm.free()
 	rs.free()

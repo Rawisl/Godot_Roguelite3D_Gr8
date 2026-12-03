@@ -699,22 +699,31 @@ func test_transaction_lock() -> void:
 	assert_true(_service.build(&"W1", &"arrow"), "build on the slot works after the transaction")
 
 func test_heal_on_prep() -> void:
-	print("\n[GROUP 11] HP refill at the start of PREP")
+	print("
+[GROUP 11] PREP reward heal: prep_tower_heal_pct of max HP (TWR-18)")
 	_reset()
 	_service.build(&"W1", &"arrow")
 	var t := _slot(&"W1").tower
-	t.take_damage(10)
-	assert_true(t.health.hp < t.health.max_hp, "tower is damaged")
+	var max_hp: int = t.health.max_hp
+	var step: int = floori(GameConfig.prep_tower_heal_pct * float(max_hp))
+	t.take_damage(max_hp - 1)
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-	assert_true(t.health.hp == t.health.max_hp, "full HP in PREP")
-	var saved := GameConfig.tower_full_heal_on_prep
-	GameConfig.tower_full_heal_on_prep = false
-	t.take_damage(10)
+	assert_true(t.health.hp == 1 + step, "a conditional PREP heals floor(35% x max HP), not to full")
+	t.take_damage(1)
+	var low: int = t.health.hp
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+	assert_true(t.health.hp == low, "a PREP not reached from a fight (the opening countdown) does not heal")
+	EventBus.state_changed.emit(&"HAZARD_TRIAL", GameState.wave_state)
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+	assert_true(t.health.hp == low, "coming back from the Hazard Trial room is the same PREP: no second heal")
+	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-	GameConfig.tower_full_heal_on_prep = saved
-	assert_true(t.health.hp < t.health.max_hp, "no refill when the option is off")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+	assert_true(t.health.hp == max_hp, "the heal stops at max HP")
 
 func _ground_id(i: int) -> StringName:
 	return StringName("G%d" % (i + 1))

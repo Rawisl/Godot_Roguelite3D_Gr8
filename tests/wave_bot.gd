@@ -386,8 +386,8 @@ func _on_stuck_logged(tier: int, _type: StringName, _pos: Vector3, wave: int) ->
 		row["stuck_culls"] = int(row.get("stuck_culls", 0)) + 1
 
 
-func _on_enemy_died(_id: StringName, _p: Vector3, _g: float, _pr: int, is_cull: bool, _c: bool) -> void:
-	if is_cull and _wm.wave_state != Enums.WaveState.PREP and _combat_time >= GameConfig.wave_hard_cap:
+func _on_enemy_died(_id: StringName, _w: int, _g: int, _x: float, _m: int, _p: Vector3, killer: StringName, _c: bool, _h: bool) -> void:
+	if killer == &"OTHER" and _wm.wave_state != Enums.WaveState.PREP and _combat_time >= GameConfig.wave_hard_cap:
 		_hard_cap_culls += 1
 		_wave_row["hard_cap_culls"] = int(_wave_row.get("hard_cap_culls", 0)) + 1
 

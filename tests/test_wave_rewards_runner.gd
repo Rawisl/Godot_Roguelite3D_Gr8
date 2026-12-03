@@ -3,10 +3,9 @@ extends Node
 ## Automated test runner for:
 ## - Wave FSM (PREP-COMBAT-PREP), clear time, fast forward kept across a clear
 ## - XpTracker (hit_by_commander 100% vs 50%, level curve 5, 14, 27, 44, pending_picks)
-## - Commander kill gold bonus (frontline_gold_mult = 1.25)
-## - Commander kill gold in the wave total: wave_gold_base, cull, wallet at the clear (group 3B)
-## - Boss gold paid at the clear is not multiplied by frontline_gold_mult (group 3C)
-## - Kill gold comes from WaveRewardTable with the commander bonus applied once (enemy.gd)
+## - Last-hit kill gold: full when the commander kills, tower_last_hit_gold_pct otherwise (RWD-07)
+## - Kill gold paid the frame the unit dies, through gold_carry (group 3B, GLD-12)
+## - Boss gold paid when the boss dies, in full whoever killed it (group 3C, GLD-13)
 
 const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
 const ARCHER_SCENE: PackedScene = preload("res://entities/enemy/archer.tscn")
@@ -142,71 +141,82 @@ func test_xp_tracker_damage_sources_and_cull() -> void:
 	var cmd := GameConfig.xp_commander_pct
 	var tow := GameConfig.xp_tower_only_pct
 	# 1. Grunt killed by tower only (base XP 1)
-	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, 4, 1, false, false)
+	EventBus.enemy_died.emit(&"grunt", 1, 4, xp_tracker.get_kill_xp(&"grunt", false), 0, Vector3.ZERO, &"TOWER", false, false)
 	assert_true(is_equal_approx(xp_tracker.xp, 1.0 * tow), "Tower-only Grunt kill gives %.2f XP" % tow)
 	assert_true(is_equal_approx(xp_tracker.total_xp_from_towers, 1.0 * tow), "total_xp_from_towers recorded %.2f" % tow)
 
 	# 2. Grunt killed with hit_by_commander (base XP 1)
-	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, 4, 1, false, true)
+	EventBus.enemy_died.emit(&"grunt", 1, 4, xp_tracker.get_kill_xp(&"grunt", true), 0, Vector3.ZERO, &"HERO", true, false)
 	assert_true(is_equal_approx(xp_tracker.xp, tow + cmd), "Commander Grunt kill adds %.2f XP" % cmd)
 	assert_true(is_equal_approx(xp_tracker.total_xp_from_commander, cmd), "total_xp_from_commander recorded %.2f" % cmd)
 
 	# 3. Archer killed by tower only (base XP 2)
-	EventBus.enemy_died.emit(&"archer", Vector3.ZERO, 7, 2, false, false)
+	EventBus.enemy_died.emit(&"archer", 1, 7, xp_tracker.get_kill_xp(&"archer", false), 0, Vector3.ZERO, &"TOWER", false, false)
 	assert_true(is_equal_approx(xp_tracker.xp, 3.0 * tow + cmd), "Tower-only Archer kill adds %.2f XP" % (2.0 * tow))
 
 	# 4. Brute killed with hit_by_commander (base XP 5): crosses the 5 XP of level 1
 	var before_brute: float = float(xp_tracker.xp)
-	EventBus.enemy_died.emit(&"brute", Vector3.ZERO, 20, 5, false, true)
+	EventBus.enemy_died.emit(&"brute", 1, 20, xp_tracker.get_kill_xp(&"brute", true), 0, Vector3.ZERO, &"HERO", true, false)
 	assert_true(xp_tracker.commander_level == 1, "XP from Brute triggers Level 1")
 	assert_true(is_equal_approx(xp_tracker.xp, before_brute + 5.0 * cmd - 5.0), "XP remainder carries over to Level 1")
 
 	# 5. Culled enemy gives 0 XP
 	var xp_before: float = float(xp_tracker.xp)
-	EventBus.enemy_died.emit(&"brute", Vector3.ZERO, 20, 5, true, false)
+	EventBus.enemy_died.emit(&"brute", 1, 20, xp_tracker.get_kill_xp(&"brute", false), 0, Vector3.ZERO, &"OTHER", false, false)
 	assert_true(xp_tracker.xp == xp_before, "Culled enemy gives 0 XP (is_cull == true)")
 
 	# 6. Boss kill gives 30 XP
-	EventBus.enemy_died.emit(&"bulwark", Vector3.ZERO, 100, 15, false, true)
+	EventBus.enemy_died.emit(&"bulwark", 1, 100, xp_tracker.get_kill_xp(&"bulwark", true), 0, Vector3.ZERO, &"HERO", true, false)
 	assert_true(xp_tracker.commander_level >= 2, "Boss kill (30 XP) advances Commander Level")
 
 	xp_tracker.free()
 
 
 func test_commander_kill_gold_multiplier() -> void:
-	print("\n[GROUP 3] Testing Commander Kill Gold Multiplier (frontline_gold_mult = 1.25)")
-	assert_true(GameConfig.frontline_gold_mult == 1.25, "GameConfig.frontline_gold_mult is 1.25")
-
-	var grunt: Enemy = GRUNT_SCENE.instantiate() as Enemy
-	grunt.position = Vector3(0.0, 0.0, 0.0)
-	add_child(grunt)
+	print("\n[GROUP 3] Last-hit kill gold: full for the commander, tower_last_hit_gold_pct for the rest")
+	assert_true(is_equal_approx(GameConfig.tower_last_hit_gold_pct, 0.35), "GameConfig.tower_last_hit_gold_pct is 0.35")
 
 	var deltas: Array[int] = []
 	var on_gold_delta := func(d: int): deltas.append(d)
 	EventBus.gold_delta.connect(on_gold_delta)
 
-	# 1. Kill without hit_by_commander -> rounded table kill gold
+	# 1. A tower kill: the tower share of the table gold.
+	var grunt: Enemy = GRUNT_SCENE.instantiate() as Enemy
+	add_child(grunt)
 	grunt.spawn_grace = false
-	grunt.hit_by_commander = false
-	grunt._on_died()
-	var plain_gold: int = int(round(GameConfig.wave_rewards.get_kill_gold(grunt.data.gold_reward, 1, false)))
-	assert_true(deltas.size() == 1 and deltas[0] == plain_gold, "Regular enemy death emits the rounded kill gold")
-
+	grunt.health.take_damage(DamageInfo.new(9999, Enums.DamageType.PIERCE, null))
+	var tower_gold: float = GameConfig.wave_rewards.get_kill_gold(grunt.data.gold_reward, 1, false)
+	assert_true(grunt.killer_source == &"TOWER", "A hit from no commander is a tower kill")
+	assert_true(is_equal_approx(tower_gold, float(grunt.data.gold_reward) * GameConfig.wave_rewards.get_gold_mult(1) * GameConfig.tower_last_hit_gold_pct), "Tower kill gold is gold_reward x gold_mult x tower_last_hit_gold_pct")
+	assert_true(deltas.size() == 1 and deltas[0] == int(round(tower_gold)), "A tower kill shows the rounded tower share")
 	grunt.free()
 
-	# 2. Kill with hit_by_commander -> table kill gold with frontline_gold_mult
+	# 2. A commander kill: the full table gold.
 	deltas.clear()
 	var grunt_comm: Enemy = GRUNT_SCENE.instantiate() as Enemy
-	grunt_comm.position = Vector3(0.0, 0.0, 0.0)
 	add_child(grunt_comm)
-
 	grunt_comm.spawn_grace = false
-	grunt_comm.hit_by_commander = true
-	grunt_comm._on_died()
-	var commander_gold: int = int(round(GameConfig.wave_rewards.get_kill_gold(grunt_comm.data.gold_reward, 1, true)))
-	assert_true(deltas.size() == 1 and deltas[0] == commander_gold, "Commander hit enemy death emits the rounded kill gold with frontline_gold_mult")
-
+	var sword := Node3D.new()
+	sword.add_to_group(&"commander")
+	add_child(sword)
+	grunt_comm.health.take_damage(DamageInfo.new(9999, Enums.DamageType.SLASH, sword))
+	var hero_gold: float = GameConfig.wave_rewards.get_kill_gold(grunt_comm.data.gold_reward, 1, true)
+	assert_true(grunt_comm.killer_source == &"HERO", "A commander hit is a hero kill")
+	assert_true(is_equal_approx(hero_gold, float(grunt_comm.data.gold_reward) * GameConfig.wave_rewards.get_gold_mult(1)), "Hero kill gold is the full table gold")
+	assert_true(deltas.size() == 1 and deltas[0] == int(round(hero_gold)), "A hero kill shows the full rounded gold")
 	grunt_comm.free()
+	sword.free()
+
+	# 3. The commander hit it earlier, a tower landed the last hit: tower share (GLD-11).
+	deltas.clear()
+	var mixed: Enemy = GRUNT_SCENE.instantiate() as Enemy
+	add_child(mixed)
+	mixed.spawn_grace = false
+	mixed.hit_by_commander = true
+	mixed.health.take_damage(DamageInfo.new(9999, Enums.DamageType.PIERCE, null))
+	assert_true(mixed.killer_source == &"TOWER" and deltas.size() == 1 and deltas[0] == int(round(tower_gold)),
+		"Only the last hit counts: a tower finishing a commander-hit unit pays the tower share")
+	mixed.free()
 	EventBus.gold_delta.disconnect(on_gold_delta)
 
 
@@ -230,53 +240,53 @@ func _free_after_nav_setup(nodes: Array) -> void:
 
 
 func test_commander_kill_gold_in_wave_total() -> void:
-	print("\n[GROUP 3B] Commander kill gold in the wave total (WaveManager wave 1)")
+	print("\n[GROUP 3B] Kill gold goes to the wallet the frame the unit dies (GLD-12)")
+	var gold_mgr := GoldManager.new()
+	add_child(gold_mgr)
+	gold_mgr.reset()
 	var wave_manager := WaveManager.new()
 	add_child(wave_manager)
 	EventBus.next_wave_requested.emit()
 	assert_true(wave_manager.current_wave == 1, "WaveManager is on wave 1")
-	assert_true(wave_manager._wave_gold_base == 0.0, "wave_gold_base starts at 0 in COMBAT")
 
-	# Without the flag: the table kill gold.
-	var plain := _kill_grunt(false)
-	var base: float = GameConfig.wave_rewards.get_kill_gold(plain.data.gold_reward, 1, false)
-	assert_true(base > 0.0, "Grunt kill gold is positive")
-	assert_true(is_equal_approx(wave_manager._wave_gold_base, base), "Grunt kill gold on wave 1 comes from WaveRewardTable")
-
-	# With the flag: the same kill gold with frontline_gold_mult applied once.
-	var before: float = wave_manager._wave_gold_base
-	var flagged := _kill_grunt(true)
-	var flagged_gold: float = GameConfig.wave_rewards.get_kill_gold(flagged.data.gold_reward, 1, true)
-	assert_true(is_equal_approx(wave_manager._wave_gold_base - before, flagged_gold), "Kill with the commander flag adds the commander kill gold to wave_gold_base")
-	assert_true(wave_manager._wave_gold_base > before + base, "Flagged kill adds more than an unflagged one")
-
-	# A culled enemy adds nothing, flag or not.
-	var culled_before: float = wave_manager._wave_gold_base
-	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, base, 1, true, true)
-	assert_true(wave_manager._wave_gold_base == culled_before, "Culled kill with the commander flag adds no gold")
-	wave_manager.free()
-	await _free_after_nav_setup([plain, flagged])
-
-	# Wave with a single flagged Grunt: the clear pays the accumulated kill gold.
-	var gold_mgr := GoldManager.new()
-	add_child(gold_mgr)
-	gold_mgr.reset()
 	var start := gold_mgr.gold
-	var clear_manager := WaveManager.new()
-	add_child(clear_manager)
-	EventBus.next_wave_requested.emit()
-	var single := _kill_grunt(true)
-	assert_true(is_equal_approx(clear_manager._wave_gold_base, flagged_gold), "wave_gold_base holds the commander kill gold before the clear")
-	_end_wave(clear_manager)
-	assert_true(clear_manager.waves_cleared == 1, "The single-Grunt wave is cleared")
-	assert_true(gold_mgr.gold - start == WaveRewardTable.floor_gold(flagged_gold), "The clear pays the commander kill gold")
-	clear_manager.free()
+	var hero := _kill_grunt(true)
+	var hero_gold: float = GameConfig.wave_rewards.get_kill_gold(hero.data.gold_reward, 1, true)
+	assert_true(gold_mgr.gold - start == WaveRewardTable.floor_gold(hero_gold), "A hero kill pays the wallet at once")
+
+	# gold_carry: ten tower kills of 4-gold Grunts pay 10 x 1.4 = 14, not 10 x floor(1.4) (MT2).
+	var t := WaveRewardTable.new()
+	t.gold_mult = PackedFloat32Array([1.0])
+	t.xp_mult = PackedFloat32Array([1.0])
+	t.mithril_reward = PackedInt32Array([0])
+	var saved_table := GameConfig.wave_rewards
+	GameConfig.wave_rewards = t
+	gold_mgr.gold_carry = 0.0
+	var before := gold_mgr.gold
+	var towers: Array = []
+	for n in 10:
+		towers.append(_kill_grunt(false))
+	GameConfig.wave_rewards = saved_table
+	var each: float = float(hero.data.gold_reward) * GameConfig.tower_last_hit_gold_pct
+	assert_true(gold_mgr.gold - before == WaveRewardTable.floor_gold(10.0 * each), "Ten tower kills pay the summed fractions, not each one rounded down")
+
+	# A cull pays nothing.
+	var culled_before := gold_mgr.gold
+	EventBus.enemy_died.emit(&"grunt", 1, 0, 0.0, 0, Vector3.ZERO, &"OTHER", true, false)
+	assert_true(gold_mgr.gold == culled_before, "A cull pays no gold")
+
+	# The clear itself pays no gold any more.
+	var at_clear := gold_mgr.gold
+	_end_wave(wave_manager)
+	assert_true(wave_manager.waves_cleared == 1 and gold_mgr.gold == at_clear, "The wave clear pays no gold")
+	wave_manager.free()
 	gold_mgr.free()
-	await _free_after_nav_setup([single])
+	towers.append(hero)
+	await _free_after_nav_setup(towers)
 
 
 func test_boss_gold_ignores_commander_multiplier() -> void:
-	print("\n[GROUP 3C] Boss gold is not multiplied by frontline_gold_mult")
+	print("\n[GROUP 3C] Boss gold is paid in full when the boss dies, whoever killed it")
 	var wave := 5
 	var gold_mgr := GoldManager.new()
 	add_child(gold_mgr)
@@ -291,17 +301,14 @@ func test_boss_gold_ignores_commander_multiplier() -> void:
 	bulwark.spawn_grace = false
 	bulwark.is_in_spawn_zone = false
 	add_child(bulwark)
-	bulwark.hit_by_commander = true
-	# Emits boss_defeated and enemy_died with the commander flag.
+	bulwark.hit_by_commander = false
 	bulwark._on_died()
 	assert_true(wave_manager._boss_defeated_this_wave, "Boss death marks the boss as defeated this wave")
-	assert_true(wave_manager._wave_gold_base == 0.0, "Boss death adds no kill gold")
+	var expected_boss := WaveRewardTable.floor_gold(GameConfig.wave_rewards.get_boss_gold(wave))
+	assert_true(gold_mgr.gold - start == expected_boss, "A tower-killed boss pays the full boss gold at once")
 
 	_end_wave(wave_manager)
-	var expected_boss := WaveRewardTable.floor_gold(GameConfig.wave_rewards.get_boss_gold(wave))
-	var gain: int = gold_mgr.gold - start
-	assert_true(gain == expected_boss, "Boss gold paid is boss_gold_base scaled by wave only, no frontline_gold_mult")
-	assert_true(gain != int(floor(float(expected_boss) * GameConfig.frontline_gold_mult)), "Boss gold differs from the boss gold with frontline_gold_mult applied")
+	assert_true(gold_mgr.gold - start == expected_boss, "The clear does not pay the boss again")
 
 	wave_manager.free()
 	gold_mgr.free()
@@ -309,7 +316,7 @@ func test_boss_gold_ignores_commander_multiplier() -> void:
 
 
 func test_wave_clear_and_wallet_crediting(speed: int) -> void:
-	print("\n[GROUP 5] Testing Wave Clear & Wallet Crediting at x%d" % speed)
+	print("\n[GROUP 5] Testing Wave Clear & Wallet at x%d" % speed)
 	var gold_mgr := GoldManager.new()
 	add_child(gold_mgr)
 	gold_mgr.reset()
@@ -322,28 +329,18 @@ func test_wave_clear_and_wallet_crediting(speed: int) -> void:
 	var on_cleared := func(w: int): cleared.append(w)
 	EventBus.wave_cleared.connect(on_cleared)
 
-	# 1. Start prep and begin combat via next_wave_requested
 	EventBus.next_wave_requested.emit()
 	assert_true(gold_mgr.gold == starting_gold, "Wallet does NOT change when combat starts")
 
-	# 2. Simulate 4 Grunts dying: 2 with hit_by_commander, 2 tower-only; the kill gold already carries the commander bonus
-	var grunt_gold: int = preload("res://data/enemies/grunt.tres").gold_reward
-	var kg_cmd: float = GameConfig.wave_rewards.get_kill_gold(grunt_gold, 1, true)
-	var kg_plain: float = GameConfig.wave_rewards.get_kill_gold(grunt_gold, 1, false)
-	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, kg_cmd, 1, false, true)
-	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, kg_cmd, 1, false, true)
-	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, kg_plain, 1, false, false)
-	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, kg_plain, 1, false, false)
-
-	assert_true(gold_mgr.gold == starting_gold, "Wallet does NOT change when enemies die in COMBAT")
+	# enemy_died is sent after the dying unit paid; listeners never pay it again.
+	EventBus.enemy_died.emit(&"grunt", 1, 5, 0.0, 0, Vector3.ZERO, &"HERO", true, false)
+	EventBus.enemy_died.emit(&"grunt", 1, 2, 0.0, 0, Vector3.ZERO, &"TOWER", false, false)
+	assert_true(gold_mgr.gold == starting_gold, "Listeners of enemy_died do not pay the gold a second time")
 
 	TimeManager.set_time_scale(speed)
-
 	_end_wave(wave_manager)
 
-	# Verify wallet crediting:
-	var expected_gain := WaveRewardTable.floor_gold(2.0 * kg_cmd + 2.0 * kg_plain)
-	assert_true(gold_mgr.gold == starting_gold + expected_gain, "Wallet credits the accumulated gold at the clear")
+	assert_true(gold_mgr.gold == starting_gold, "The clear pays no wave gold")
 	assert_true(cleared == [1], "EventBus.wave_cleared emitted exactly once for wave 1")
 	assert_true(TimeManager.get_time_scale() == speed, "Clearing a wave keeps the fast forward level")
 	TimeManager.reset_time_scale()
@@ -369,16 +366,16 @@ func test_boss_gold_only_on_boss_defeated() -> void:
 	assert_true(gold_mgr.gold == starting_gold, "Wave 5 without boss_defeated gives 0 boss gold")
 	wave_manager.free()
 
-	# 2. End combat on wave 5 WITH boss_defeated firing -> Grants boss gold
+	# 2. boss_defeated pays the boss gold at once; the clear adds nothing.
 	var wave_manager_boss := WaveManager.new()
 	wave_manager_boss.current_wave = 5
 	add_child(wave_manager_boss)
 
 	EventBus.boss_defeated.emit()
-	_end_wave(wave_manager_boss)
-
 	var expected_boss_gold := WaveRewardTable.floor_gold(GameConfig.wave_rewards.get_boss_gold(5))
-	assert_true(gold_mgr.gold == starting_gold + expected_boss_gold, "Wave 5 with boss_defeated gives scaled boss gold")
+	assert_true(gold_mgr.gold == starting_gold + expected_boss_gold, "boss_defeated pays the scaled boss gold at once")
+	_end_wave(wave_manager_boss)
+	assert_true(gold_mgr.gold == starting_gold + expected_boss_gold, "The clear pays the boss only once")
 
 	wave_manager_boss.free()
 	gold_mgr.free()
@@ -397,7 +394,7 @@ func test_loss_cancels_wave_gold_and_bonus() -> void:
 	EventBus.next_wave_requested.emit()
 
 	# Kill enemy
-	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, 4, 1, false, true)
+	EventBus.enemy_died.emit(&"grunt", 1, 4, 0.0, 0, Vector3.ZERO, &"HERO", true, false)
 
 	# Fortress destroyed before the clear
 	EventBus.fortress_destroyed.emit()

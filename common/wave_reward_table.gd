@@ -49,10 +49,11 @@ func get_mithril_reward(wave: int) -> int:
 	return mithril_reward[row - 1]
 
 
-## gold_reward * gold_mult(wave), times frontline_gold_mult once when the commander hit the unit.
-func get_kill_gold(gold_reward: int, wave: int, hit_by_commander: bool) -> float:
-	var commander_mult: float = GameConfig.frontline_gold_mult if hit_by_commander else 1.0
-	return float(gold_reward) * get_gold_mult(wave) * commander_mult
+## gold_reward * gold_mult(wave) * last_hit_mult (RWD-07, GLD-11): the full amount when the
+## commander landed the killing hit, tower_last_hit_gold_pct when a tower or anything else did.
+func get_kill_gold(gold_reward: int, wave: int, hero_last_hit: bool) -> float:
+	var last_hit_mult: float = 1.0 if hero_last_hit else GameConfig.tower_last_hit_gold_pct
+	return float(gold_reward) * get_gold_mult(wave) * last_hit_mult
 
 
 ## boss_gold_base * gold_mult(wave); no commander multiplier.

@@ -45,7 +45,7 @@ func _ready() -> void:
 	EventBus.hazard_trial_offered.connect(func(w: int, m: int, size: int, types: Array) -> void: _offers.append([w, types, m, size]))
 	EventBus.hazard_trial_exited.connect(func(r: StringName, k: int, g: int, x: float, m: int) -> void: _exits.append({"result": r, "kills": k, "gold": g, "xp": x, "mithril": m}))
 	EventBus.state_changed.connect(func(s: StringName, _old_state: StringName) -> void: _states.append(s))
-	EventBus.enemy_died.connect(func(_a, _b, _c, _d, _e, _f) -> void: _enemy_deaths += 1)
+	EventBus.enemy_died.connect(func(_a, _b, _c, _d, _e, _f, _g, _i, _j) -> void: _enemy_deaths += 1)
 	EventBus.boss_defeated.connect(func() -> void: _boss_defeats += 1)
 	EventBus.alert_requested.connect(func(_t: int, key: StringName, _p: Dictionary) -> void: _alerts.append(key))
 	await _setup()
