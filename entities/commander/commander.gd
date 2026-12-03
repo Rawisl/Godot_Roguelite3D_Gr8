@@ -197,11 +197,22 @@ func _on_progression_reset() -> void:
 func _on_level_up(level: int, _pending_picks: int) -> void:
 	if stats == null:
 		return
-	stat_block.set_add(&"commander_max_hp", &"commander_level", stats.get_level_hp_bonus(level))
-	stat_block.set_add(&"level_damage_bonus", &"commander_level", stats.damage_growth_per_level * level)
+	if hazard_trial_state != null and hazard_trial_state.is_in_room():
+		hazard_trial_state.apply_outside_level(level)
+		return
+	apply_level_modifiers(stat_block, level)
 	var new_max := stat_block.get_max_hp()
 	if new_max != health.max_hp:
 		health.set_max_hp(new_max)
+
+
+func apply_level_modifiers(block: StatBlock, level: int) -> void:
+	block.set_add(&"commander_max_hp", &"commander_level", stats.get_level_hp_bonus(level))
+	block.set_add(&"level_damage_bonus", &"commander_level", stats.damage_growth_per_level * level)
+
+
+func is_in_hazard_room() -> bool:
+	return hazard_trial_state != null and hazard_trial_state.is_in_room()
 
 
 func get_level_damage_scale() -> float:
@@ -1146,6 +1157,8 @@ func take_damage(damage_input: Variant) -> void:
 	else:
 		return
 
+	if is_instance_valid(info.source) and info.source is Enemy and info.source.in_hazard_room != is_in_hazard_room():
+		return
 	if (is_dodging or is_deploying) and info.damage_type != Enums.DamageType.TRUE:
 		return
 

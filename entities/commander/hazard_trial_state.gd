@@ -11,6 +11,7 @@ const COMMANDER_FIELDS: Array[StringName] = [
 var _commander: CharacterBody3D
 var _run_state: RunState
 var _in_room := false
+var _damage_taken := 0
 
 
 func _ready() -> void:
@@ -18,6 +19,7 @@ func _ready() -> void:
 	EventBus.hazard_trial_entered.connect(_on_entered)
 	EventBus.hazard_trial_exited.connect(_on_exited)
 	EventBus.run_ended.connect(_on_run_ended)
+	_commander.health.damaged.connect(_on_damaged)
 
 
 func _exit_tree() -> void:
@@ -36,6 +38,23 @@ func heal_outside(share: float) -> void:
 	if saved["hp"] <= 0.0:
 		return
 	saved["hp"] = minf(float(saved["max_hp"]), saved["hp"] + floorf(float(saved["max_hp"]) * share))
+
+
+## Level gains from the running match update the outside snapshot.
+func apply_outside_level(level: int) -> void:
+	var saved := _run_state.hazard_session
+	var outside := StatBlock.new(_commander.stats)
+	outside.import_state(saved["stats"])
+	_commander.apply_level_modifiers(outside, level)
+	var new_max := outside.get_max_hp()
+	saved["hp"] = clampf(saved["hp"] + maxi(0, new_max - int(saved["max_hp"])), 0.0, new_max)
+	saved["max_hp"] = new_max
+	saved["stats"] = outside.export_state()
+
+
+func _on_damaged(amount: int, _info: DamageInfo) -> void:
+	if _in_room:
+		_damage_taken += amount
 
 
 func _on_entered(_wave_index: int, _enemy_types: Array) -> void:
@@ -59,10 +78,25 @@ func _on_entered(_wave_index: int, _enemy_types: Array) -> void:
 		"mode_cooldown": _commander._mode_switch.cooldown_left,
 		"chain_cd": _run_state.chain_cd,
 	}
+	_damage_taken = 0
 	_in_room = true
+	var heal_channel := _commander.get_node_or_null(^"HealChannel") as HealChannel
+	if heal_channel != null:
+		heal_channel.cancel()
+	if _commander.is_dodging:
+		_commander._end_dodge()
+	_commander._interrupt_attack()
+	_commander._interrupt_skill()
+	for enemy in get_tree().get_nodes_in_group(&"enemy"):
+		if enemy is Enemy and not enemy.in_hazard_room:
+			enemy.release_commander_aggro()
 
 
 func _on_exited(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int) -> void:
+	restore_outside()
+
+
+func restore_outside() -> void:
 	if not _in_room:
 		return
 	if is_instance_valid(_run_state) and not _run_state.hazard_session.is_empty():
@@ -89,7 +123,9 @@ func _on_exited(_result: StringName, _kills: int, _gold: int, _xp: float, _mithr
 		_commander.skill_runner.import_state(saved["skills"])
 		EventBus.skill_cooldown_changed.emit(&"chain_lightning", _run_state.chain_cd, CHAIN_LIGHTNING.get_param(&"chain_cooldown"))
 		_commander._mode_switch.cooldown_left = saved["mode_cooldown"]
-		_commander.health.restore_state(saved["hp"], saved["max_hp"], saved["dot_remainder"])
+		var penalty := floori(GameConfig.hazard_hp_penalty_pct * _damage_taken)
+		var outside_hp := maxf(1.0, float(saved["hp"]) - penalty)
+		_commander.health.restore_state(outside_hp, saved["max_hp"], saved["dot_remainder"])
 		EventBus.skill_cooldown_changed.emit(&"dodge", _commander._dodge_cooldown_timer,
 			_commander.get_stat(&"dodge_cooldown", 1.5))
 		EventBus.skill_cooldown_changed.emit(&"battle_cry", _commander._battle_cry_cd_timer,
@@ -108,3 +144,4 @@ func _clear() -> void:
 		if is_instance_valid(_run_state):
 			_run_state.hazard_session.clear()
 	_in_room = false
+	_damage_taken = 0
