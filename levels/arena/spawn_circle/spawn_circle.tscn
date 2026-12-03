@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://levels/arena/spawn_circle/spawn_circle.gd" id="1_script"]
+[ext_resource type="Shader" path="res://levels/arena/spawn_circle/spawn_circle.gdshader" id="2_circle"]
+[ext_resource type="Shader" path="res://levels/arena/spawn_circle/spawn_beam.gdshader" id="3_beam"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_circle"]
+size = Vector2(7, 7)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_circle"]
+render_priority = 1
+shader = ExtResource("2_circle")
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_beam"]
+top_radius = 1.2
+bottom_radius = 1.75
+height = 14.0
+radial_segments = 32
+rings = 1
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_beam"]
+shader = ExtResource("3_beam")
+
+[node name="SpawnCircle" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Circle" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 0)
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_circle")
+material_override = SubResource("ShaderMaterial_circle")
+
+[node name="Beam" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_beam")
+material_override = SubResource("ShaderMaterial_beam")
+
+[node name="Light" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+light_color = Color(0.68, 0.45, 1, 1)
+light_energy = 0.0
+omni_range = 8.0
