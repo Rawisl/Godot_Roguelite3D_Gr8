@@ -1,13 +1,13 @@
 extends Node
-## Runner for the last-hit economy (W12-KT12):
+## Runner for the last-hit economy:
 ## - the killing hit names the killer: commander sword, commander burn -> HERO; tower -> TOWER;
-##   a cull -> OTHER with no gold, no Mithril, no kill (GLD-11)
-## - kill gold goes to the wallet the frame the unit dies, with gold_carry and the gold bonus (GLD-12)
-## - enemy_died carries the EVB-54 fields
+##   a cull -> OTHER with no gold, no Mithril, no kill
+## - kill gold goes to the wallet the frame the unit dies, with gold_carry and the gold bonus
+## - enemy_died carries every kill field
 ## - Mithril drops: per-wave generator from run_seed, about 1% for Grunt and Archer, 2% for the rest,
-##   boss 5 on the main map and none in the Hazard Trial room (MTH-08, BRW-12)
-## - kill and boss prestige are added at once, the wave clear only adds the PREP prestige (PRS-07)
-## - the PREP heal skips the Heal Station (HLT-21)
+##   boss 5 on the main map and none in the Hazard Trial room
+## - kill and boss prestige are added at once, the wave clear only adds the PREP prestige
+## - the PREP heal skips the Heal Station
 
 const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
 const BRUTE_SCENE: PackedScene = preload("res://entities/enemy/brute.tscn")

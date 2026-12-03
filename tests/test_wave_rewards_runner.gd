@@ -3,9 +3,9 @@ extends Node
 ## Automated test runner for:
 ## - Wave FSM (PREP-COMBAT-PREP), clear time, fast forward kept across a clear
 ## - XpTracker (hit_by_commander 100% vs 50%, level curve 5, 14, 27, 44, pending_picks)
-## - Last-hit kill gold: full when the commander kills, tower_last_hit_gold_pct otherwise (RWD-07)
-## - Kill gold paid the frame the unit dies, through gold_carry (group 3B, GLD-12)
-## - Boss gold paid when the boss dies, in full whoever killed it (group 3C, GLD-13)
+## - Last-hit kill gold: full when the commander kills, tower_last_hit_gold_pct otherwise
+## - Kill gold paid the frame the unit dies, through gold_carry (group 3B)
+## - Boss gold paid when the boss dies, in full whoever killed it (group 3C)
 
 const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
 const ARCHER_SCENE: PackedScene = preload("res://entities/enemy/archer.tscn")
@@ -207,7 +207,7 @@ func test_commander_kill_gold_multiplier() -> void:
 	grunt_comm.free()
 	sword.free()
 
-	# 3. The commander hit it earlier, a tower landed the last hit: tower share (GLD-11).
+	# 3. The commander hit it earlier, a tower landed the last hit: tower share.
 	deltas.clear()
 	var mixed: Enemy = GRUNT_SCENE.instantiate() as Enemy
 	add_child(mixed)

@@ -289,7 +289,7 @@ func _end_victory_wave_units() -> void:
 			enemy.cull(&"VICTORY")
 
 
-## Boss reward paid the frame the boss dies (GLD-13, PRS-07, BRW-12): boss gold in full whoever
+## Boss reward paid the frame the boss dies: boss gold in full whoever
 ## killed it, boss prestige, boss_mithril_drop. The Enrage cut touches gold and prestige, not
 ## Mithril. A loss in the same frame wins over it: nothing is paid.
 func _pay_boss_reward() -> void:
@@ -1180,7 +1180,7 @@ func register_wave_unit(enemy: Enemy) -> void:
 
 
 func _on_enemy_died(_enemy_type: StringName, _wave_label: int, _gold: int, _xp: float, _mithril: int, _pos: Vector3, _killer: StringName, _hit_by_commander: bool, _in_hazard: bool) -> void:
-	# The kill already paid its gold and prestige (RWD-06); the wave only counts who is left.
+	# The kill already paid its gold and prestige; the wave only counts who is left.
 	_prune_wave_units()
 	enemies_alive = _wave_units.size()
 	EventBus.enemy_count_changed.emit(enemies_alive, spawn_queue.size(), total_wave_enemies)
@@ -1264,8 +1264,8 @@ func _finish_wave_clear() -> void:
 		_announce_victory()
 
 
-## Marks one wave cleared. Kills and the boss were paid when they died (RWD-06); the only wave
-## reward left is the PREP prestige, paid by _finish_wave_clear when the map is clean (WAVE-23).
+## Marks one wave cleared. Kills and the boss were paid when they died; the only wave
+## reward left is the PREP prestige, paid by _finish_wave_clear when the map is clean.
 func _clear_wave(wave_num: int, _latest: int) -> void:
 	waves_cleared = wave_num
 	_stragglers.erase(wave_num)
