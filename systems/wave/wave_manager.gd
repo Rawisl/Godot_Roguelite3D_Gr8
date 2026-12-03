@@ -1247,22 +1247,8 @@ func _clear_wave(wave_num: int, latest: int) -> void:
 	var rs := _get_run_state()
 	if rs != null and wave_num == GameConfig.victory_wave:
 		rs.victory_reached = true
-	if boss_killed:
-		_grant_boss_weapon(rs, wave_num)
 
 	EventBus.wave_cleared.emit(wave_num)
-
-
-## Grants the boss weapon of a wave to the run; &"" when nothing drops.
-func _grant_boss_weapon(rs: RunState, wave_num: int) -> StringName:
-	if rs == null:
-		return &""
-	if not GameConfig.weapon_drop_waves.has(wave_num):
-		return &""
-	var id := WeaponDrop.pick(rs.run_seed, wave_num, rs.owned_weapons, GameConfig.boss_drop_weapons)
-	if not rs.grant_weapon(id):
-		return &""
-	return id
 
 
 func _announce_victory() -> void:

@@ -173,7 +173,8 @@ func test_equip_in_prep() -> void:
 	assert_true(is_equal_approx(commander._combo_reset_timer, 0.35), "Swift keeps the 0.35 s combo window")
 	assert_true(is_equal_approx(commander._cmd_input.buffer_time, input_buffer), "Swift keeps the input buffer")
 
-	assert_true(run_state.equip_weapon(&"sword_base"), "the base sword can always be picked again")
+	run_state.weapon_swap_cd = 0.0
+	assert_true(run_state.equip_weapon(&"sword_base"), "the base sword can be picked again after the cooldown")
 	assert_true(is_equal_approx(commander.get_stat(&"sword_range", 2.2), 2.2), "range is back to 2.2 m")
 	commander._query_sword_hits(commander.get_stat(&"sword_range", 2.2), 120.0, 0)
 	assert_true(is_equal_approx(commander._sword_prism_keys[0].x, base_reach), "sword prism is back to the base range")
@@ -186,20 +187,29 @@ func test_equip_in_prep() -> void:
 
 
 func test_equip_refused() -> void:
-	print("\n[GROUP 4] Equip refused outside PREP and for weapons not owned")
+	print("\n[GROUP 4] Equip in any wave state; refused in the boss intro and for weapons not owned")
 	var run_state := _new_run_state()
 	run_state.grant_weapon(&"swift")
-	for state in [&"COMBAT", &"HAZARD_TRIAL", &"BOSS_INTRO", &"BOSS_COMBAT", &"SUMMARY", &"REWARD_PICK"]:
+	for state in [&"COMBAT", &"HAZARD_TRIAL", &"BOSS_COMBAT", &"SUMMARY", &"REWARD_PICK"]:
 		EventBus.state_changed.emit(state, GameState.wave_state)
+		run_state.weapon_swap_cd = 0.0
+		run_state.equipped_weapon = &"sword_base"
 		_equipped.clear()
-		assert_true(not run_state.equip_weapon(&"swift"), "%s: refused" % state)
-		assert_true(_equipped.is_empty() and run_state.equipped_weapon == &"sword_base", "%s: no signal, weapon unchanged" % state)
+		assert_true(run_state.equip_weapon(&"swift") and _equipped == [&"swift"], "%s: equips" % state)
+	run_state.weapon_swap_cd = 0.0
+	run_state.equipped_weapon = &"sword_base"
+	EventBus.state_changed.emit(&"BOSS_INTRO", GameState.wave_state)
+	_equipped.clear()
+	assert_true(not run_state.equip_weapon(&"swift"), "BOSS_INTRO: refused")
+	assert_true(_equipped.is_empty() and run_state.equipped_weapon == &"sword_base", "BOSS_INTRO: no signal, weapon unchanged")
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_equipped.clear()
 	assert_true(not run_state.equip_weapon(&"frost"), "a weapon that is not owned is refused")
 	assert_true(_equipped.is_empty() and run_state.equipped_weapon == &"sword_base", "no signal for it either")
-	assert_true(run_state.equip_weapon(&"swift"), "back in PREP the equip works")
+	assert_true(run_state.equip_weapon(&"swift"), "out of the intro the equip works")
+	assert_true(not run_state.equip_weapon(&"sword_base"), "a second change during the cooldown is refused")
 
+	run_state.weapon_swap_cd = 0.0
 	run_state.end_run(&"ABANDONED")
 	_equipped.clear()
 	assert_true(not run_state.equip_weapon(&"sword_base"), "after the run has ended the equip is refused")
@@ -286,7 +296,8 @@ func test_rampage_damage() -> void:
 
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	health.hp = 30
-	assert_true(run_state.equip_weapon(&"sword_base"), "base sword can replace Rampage in PREP")
+	run_state.weapon_swap_cd = 0.0
+	assert_true(run_state.equip_weapon(&"sword_base"), "base sword can replace Rampage")
 	assert_true(is_equal_approx(commander.get_sword_dealt_mult(), 1.24), "unequipping Rampage clears its bonus and keeps Sharpness")
 	target.free()
 	commander.free()

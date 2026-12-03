@@ -28,6 +28,16 @@ func is_in_room() -> bool:
 	return _in_room
 
 
+## Heals the HP waiting outside the room by a share of its max, leaving the room copy alone.
+func heal_outside(share: float) -> void:
+	if not _in_room or not is_instance_valid(_run_state) or _run_state.hazard_session.is_empty():
+		return
+	var saved := _run_state.hazard_session
+	if saved["hp"] <= 0.0:
+		return
+	saved["hp"] = minf(float(saved["max_hp"]), saved["hp"] + floorf(float(saved["max_hp"]) * share))
+
+
 func _on_entered(_wave_index: int, _enemy_types: Array) -> void:
 	if _in_room:
 		return
@@ -46,7 +56,6 @@ func _on_entered(_wave_index: int, _enemy_types: Array) -> void:
 		"skills": _commander.skill_runner.export_state(),
 		"fields": fields,
 		"mode_cooldown": _commander._mode_switch.cooldown_left,
-		"weapon": _run_state.equipped_weapon,
 		"chain_cd": _run_state.chain_cd,
 	}
 	_in_room = true
@@ -69,10 +78,11 @@ func _on_exited(_result: StringName, _kills: int, _gold: int, _xp: float, _mithr
 		_commander._post_action_timer = 0.0
 		for field in COMMANDER_FIELDS:
 			_commander.set(field, saved["fields"][field])
-		_run_state.equipped_weapon = saved["weapon"]
 		_run_state.chain_cd = saved["chain_cd"]
-		_commander._apply_weapon(saved["weapon"])
 		_commander.stat_block.import_state(saved["stats"])
+		# The snapshot still holds the modifiers of the weapon taken in; a change made in the room
+		# stays, so the one in hand now is applied over them.
+		_commander._apply_weapon(_run_state.equipped_weapon)
 		_commander.skill_runner.import_state(saved["skills"])
 		EventBus.skill_cooldown_changed.emit(&"chain_lightning", _run_state.chain_cd, CHAIN_LIGHTNING.get_param(&"chain_cooldown"))
 		_commander._mode_switch.cooldown_left = saved["mode_cooldown"]

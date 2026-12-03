@@ -673,5 +673,17 @@ class WritePlanTests(unittest.TestCase):
             self.assertEqual(paths[1].read_bytes(), b"original\n")
 
 
+class SubResourceTests(unittest.TestCase):
+    def test_boss_hurt_boxes_survive_a_rewrite(self):
+        path = generate.ROOT / "data" / "bosses" / "bulwark_boss.tres"
+        old = generate.parse_tres(path)
+        self.assertEqual(len(old.subs), 3)
+        script = generate.ROOT / "common" / "boss_data.gd"
+        text = generate.render(script, "BossData", old, {})
+        self.assertEqual(text.count("[sub_resource "), 3)
+        self.assertIn('path="res://common/hurt_part.gd"', text)
+        self.assertLess(text.index("[sub_resource "), text.index("[resource]"))
+
+
 if __name__ == "__main__":
     unittest.main()

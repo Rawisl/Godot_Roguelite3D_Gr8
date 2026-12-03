@@ -1,9 +1,41 @@
 [gd_scene format=3 uid="uid://c6o0nicaqf7gs"]
 
 [ext_resource type="Script" uid="uid://c1kgi48lsgf88" path="res://ui/screens/credits.gd" id="1_credits"]
-[ext_resource type="Texture2D" uid="uid://dr5t78tcaumig" path="res://ui/icons/close.svg" id="2_close"]
+[ext_resource type="Theme" uid="uid://days4jvgse65s" path="res://ui/screens/wood_theme_vi.tres" id="2_wood"]
+[ext_resource type="Script" uid="uid://bt155yjb7gand" path="res://ui/screens/castle_frame.gd" id="3_castle"]
+[ext_resource type="Script" uid="uid://cn2d0ykrudcqv" path="res://ui/screens/leaderboard_sign.gd" id="4_sign"]
+[ext_resource type="Script" path="res://ui/screens/shop_close_button.gd" id="5_close"]
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_close"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_band"]
+content_margin_left = 22.0
+content_margin_top = 6.0
+content_margin_right = 22.0
+content_margin_bottom = 6.0
+bg_color = Color(0.94, 0.84, 0.65, 1)
+shadow_size = 3
+shadow_offset = Vector2(2, 3)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_flat"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_sheet"]
+content_margin_left = 24.0
+content_margin_top = 14.0
+content_margin_right = 24.0
+content_margin_bottom = 14.0
+bg_color = Color(0.09, 0.066, 0.043, 0.88)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.54, 0.41, 0.25, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
 
 [node name="Credits" type="Control" unique_id=1301500001]
 texture_filter = 2
@@ -13,16 +45,18 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme = ExtResource("2_wood")
 script = ExtResource("1_credits")
+band_style = SubResource("StyleBoxFlat_band")
 
-[node name="ColorRect" type="ColorRect" parent="." unique_id=1301500002]
+[node name="Dim" type="ColorRect" parent="." unique_id=1301500002]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0, 0, 0, 0.7019608)
+color = Color(0.04706, 0.05098, 0.06275, 0.66)
 
 [node name="Center" type="CenterContainer" parent="." unique_id=1301500003]
 layout_mode = 1
@@ -31,65 +65,101 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 
-[node name="Panel" type="PanelContainer" parent="Center" unique_id=1301500004]
-layout_mode = 2
-theme_type_variation = &"DialogPanel"
-
-[node name="Margin" type="MarginContainer" parent="Center/Panel" unique_id=1301500005]
-layout_mode = 2
-theme_override_constants/margin_left = 32
-theme_override_constants/margin_top = 16
-theme_override_constants/margin_right = 32
-theme_override_constants/margin_bottom = 24
-
-[node name="Content" type="VBoxContainer" parent="Center/Panel/Margin" unique_id=1301500006]
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="TopBar" type="HBoxContainer" parent="Center/Panel/Margin/Content" unique_id=1301500007]
-layout_mode = 2
-
-[node name="Title" type="Label" parent="Center/Panel/Margin/Content/TopBar" unique_id=1301500008]
+[node name="Case" type="PanelContainer" parent="Center" unique_id=1301500004]
 unique_name_in_owner = true
+clip_contents = true
 layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"TitleLabel"
+theme = ExtResource("2_wood")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_flat")
+
+[node name="CastleFrame" type="Control" parent="Center/Case" unique_id=1301500013]
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("3_castle")
+
+[node name="Padding" type="MarginContainer" parent="Center/Case" unique_id=1301500005]
+layout_mode = 2
+theme_override_constants/margin_left = 120
+theme_override_constants/margin_top = 60
+theme_override_constants/margin_right = 120
+theme_override_constants/margin_bottom = 48
+
+[node name="Content" type="VBoxContainer" parent="Center/Case/Padding" unique_id=1301500006]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Center/Case/Padding/Content" unique_id=1301500008]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 74)
+layout_mode = 2
+theme_type_variation = &"LightHeading"
+theme_override_colors/font_color = Color(1, 0.99, 0.93, 1)
+theme_override_colors/font_outline_color = Color(0.16, 0.09, 0.04, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 36
+horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Close" type="Button" parent="Center/Panel/Margin/Content/TopBar" unique_id=1301500009]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(72, 72)
-layout_mode = 2
-theme_override_colors/icon_normal_color = Color(0.9490196, 0.9372549, 0.9019608, 1)
-theme_override_colors/icon_focus_color = Color(0.9098039, 0.7607843, 0.3529412, 1)
-theme_override_colors/icon_pressed_color = Color(0.9098039, 0.7607843, 0.3529412, 1)
-theme_override_colors/icon_hover_color = Color(0.9098039, 0.7607843, 0.3529412, 1)
-theme_override_colors/icon_hover_pressed_color = Color(0.9098039, 0.7607843, 0.3529412, 1)
-theme_override_styles/normal = SubResource("StyleBoxEmpty_close")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_close")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_close")
-theme_override_styles/disabled = SubResource("StyleBoxEmpty_close")
-theme_override_styles/focus = SubResource("StyleBoxEmpty_close")
-icon = ExtResource("2_close")
-flat = true
-icon_alignment = 1
-expand_icon = true
+[node name="HangingSign" type="Control" parent="Center/Case/Padding/Content/Title" unique_id=1301500014]
+show_behind_parent = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("4_sign")
 
-[node name="Scroll" type="ScrollContainer" parent="Center/Panel/Margin/Content" unique_id=1301500010]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(960, 600)
+[node name="Sheet" type="PanelContainer" parent="Center/Case/Padding/Content" unique_id=1301500016]
 layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_sheet")
+
+[node name="Scroll" type="ScrollContainer" parent="Center/Case/Padding/Content/Sheet" unique_id=1301500010]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(920, 540)
+layout_mode = 2
+size_flags_vertical = 3
 horizontal_scroll_mode = 0
+vertical_scroll_mode = 3
 
-[node name="List" type="VBoxContainer" parent="Center/Panel/Margin/Content/Scroll" unique_id=1301500011]
+[node name="List" type="VBoxContainer" parent="Center/Case/Padding/Content/Sheet/Scroll" unique_id=1301500011]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 2
 
-[node name="Back" type="Button" parent="Center/Panel/Margin/Content" unique_id=1301500012]
+[node name="Back" type="Button" parent="Center/Case/Padding/Content" unique_id=1301500012]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(240, 0)
+custom_minimum_size = Vector2(260, 60)
 layout_mode = 2
 size_flags_horizontal = 4
+
+[node name="Corner" type="Control" parent="Center/Case" unique_id=1301500015]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Close" type="Button" parent="Center/Case/Corner" unique_id=1301500009]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -76.0
+offset_top = 8.0
+offset_right = -12.0
+offset_bottom = 72.0
+grow_horizontal = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_flat")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_flat")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_flat")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_flat")
+flat = true
+script = ExtResource("5_close")
+

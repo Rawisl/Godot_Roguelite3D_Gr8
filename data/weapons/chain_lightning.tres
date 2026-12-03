@@ -17,5 +17,6 @@ params = Dictionary[StringName, float]({
 &"chain_damage_pct": 0.2,
 &"chain_max_targets": 3,
 &"chain_radius": 2,
-&"chain_cooldown": 5
+&"chain_cooldown": 5,
+&"max_durability": 40
 })
