@@ -1,0 +1,1 @@
+Chưa làm. Thiết kế đã chốt 03/12: độ bền tối đa 40 mỗi cây, boss ngoài map rơi 5 Mithril (boss trong phòng không rơi), Grunt và Archer rơi 1%, loại khác 2%, Hazard nhân tỉ lệ với hệ số; quy tắc hao theo số quái diệt, sửa 1 Mithril = 10 độ bền, đổi và sửa trong trận

@@ -588,3 +588,14 @@ Mỗi file là một `StandardMaterial3D`; màu động (theo `@export`, cài đ
 | projectile_fallback | Hộp đỏ `#E64D33` thay thế khi đạn không có model | `art/materials/projectile_fallback.tres` |
 | range_ring | Vòng tầm bắn của tháp, vẽ xuyên tường (màu `color` / `blocked_color` ở `range_ring.gd`) | `art/materials/range_ring.tres` |
 | range_ring_ghost | Bóng mờ của tháp sắp xây (màu `ghost_color` / `ghost_blocked_color`) | `art/materials/range_ring_ghost.tres` |
+
+## Thời tiết
+
+Màu nền của từng kiểu thời tiết (`docs/update1/weather/design_weather.md`). Ánh sáng, sương và màu trời của từng kiểu nằm trong `art/weather/profiles/*.tres`, lấy theo các màu này. Đỏ trăng máu là màu nền; telegraph vẫn phải nổi hơn.
+
+| Kiểu | Hex | Dùng cho |
+|---|---|---|
+| weather_rain | `#7D8A99` | Ánh sáng xanh xám, sương và vệt mưa |
+| weather_fog | `#C9CED1` | Ánh sáng trắng sữa, màu sương |
+| weather_sandstorm | `#B8925A` | Cảnh vàng nâu, bụi bay |
+| weather_blood_moon | `#9E2B2B` | Đèn đỏ, trăng và trời |
