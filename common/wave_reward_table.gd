@@ -49,7 +49,7 @@ func get_mithril_reward(wave: int) -> int:
 	return mithril_reward[row - 1]
 
 
-## gold_reward * gold_mult(wave) * last_hit_mult (RWD-07, GLD-11): the full amount when the
+## gold_reward * gold_mult(wave) * last_hit_mult: the full amount when the
 ## commander landed the killing hit, tower_last_hit_gold_pct when a tower or anything else did.
 func get_kill_gold(gold_reward: int, wave: int, hero_last_hit: bool) -> float:
 	var last_hit_mult: float = 1.0 if hero_last_hit else GameConfig.tower_last_hit_gold_pct

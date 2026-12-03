@@ -33,7 +33,7 @@ signal hazard_fortress_attacked  # Fortress lost HP while the commander is in th
 #-----------------------Enemy-----------------------#
 
 signal enemy_spawned(enemy: Node)
-signal enemy_died(enemy_type: StringName, wave_label: int, gold_reward: int, xp_reward: float, mithril_drop: int, world_pos: Vector3, killer_source: StringName, hit_by_commander: bool, in_hazard: bool)  # EVB-54. Sent once, after the rewards were already added to the run. gold_reward: kill gold with the last-hit share, rounded (what the floating number shows). killer_source: HERO | TOWER | OTHER; OTHER (self-destruct, cull, no killing hit) pays nothing and is no kill
+signal enemy_died(enemy_type: StringName, wave_label: int, gold_reward: int, xp_reward: float, mithril_drop: int, world_pos: Vector3, killer_source: StringName, hit_by_commander: bool, in_hazard: bool)  # Sent once, after the rewards were already added to the run. gold_reward: kill gold with the last-hit share, rounded (what the floating number shows). killer_source: HERO | TOWER | OTHER; OTHER (self-destruct, cull, no killing hit) pays nothing and is no kill
 signal enemy_exploded(position: Vector3, radius: float, damage_center: Vector3)
 signal commander_enemy_killed(commander: Node)  # Enemy / Bulwark -> Commander: credited for the killing sword or skill hit.
 signal enemy_count_changed(alive: int, queued: int, total: int)  # reminder thresholds 20 and 45

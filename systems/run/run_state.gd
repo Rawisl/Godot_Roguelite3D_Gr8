@@ -44,7 +44,7 @@ var mithril: int = 0
 var prestige_pending: int = 0
 var wave_gold_base: float = 0.0
 var wave_prestige_buffer: int = 0
-## One Mithril drop generator per wave (MTH-08), made on the first draw of that wave.
+## One Mithril drop generator per wave, made on the first draw of that wave.
 var _mithril_rngs: Dictionary = {}
 ## Gold bonus from the meta shop, added to wave gold and boss gold.
 var gold_pct_meta: float = 0.0
@@ -449,7 +449,7 @@ func get_current_state() -> StringName:
 	return _current_state if _current_state != &"" else &"PREP"
 
 
-## Prestige of a kill or a boss, added the frame it dies (PRS-07). No wave buffer any more.
+## Prestige of a kill or a boss, added the frame it dies. No wave buffer any more.
 func add_prestige(amount: int) -> void:
 	if amount <= 0:
 		return
@@ -457,7 +457,7 @@ func add_prestige(amount: int) -> void:
 	EventBus.prestige_pending_changed.emit(prestige_pending)
 
 
-## One Mithril draw for a unit of `wave` (MTH-08): 1 with probability `chance`, else 0. Each wave
+## One Mithril draw for a unit of `wave`: 1 with probability `chance`, else 0. Each wave
 ## has its own generator seeded from run_seed, drawn in kill order, so a run can be replayed.
 func roll_mithril(wave: int, chance: float) -> int:
 	if chance <= 0.0:

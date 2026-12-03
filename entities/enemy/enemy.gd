@@ -121,7 +121,7 @@ var breaking_through: bool = false
 ## A unit of the Hazard Trial room: it goes for the commander only, pays nothing on its own
 ## (the room counts the kill) and is never sent back or removed by the stuck ladder.
 var in_hazard_room: bool = false
-## Who landed the hit that took HP to 0 (GLD-11): HERO, TOWER or OTHER (no killing hit).
+## Who landed the hit that took HP to 0: HERO, TOWER or OTHER (no killing hit).
 var killer_source: StringName = &"OTHER"
 var _charge_impacts: Dictionary[int, bool] = {}
 var _charge_hit_ready_at: float = 0.0
@@ -2261,7 +2261,7 @@ func _on_health_damaged(_amount: int, info: DamageInfo) -> void:
 	if health.hp > 0:
 		_check_invuln_trigger()
 		return
-	# The hit that takes HP to 0 names the killer (GLD-11); TRUE damage is scripted, not a kill.
+	# The hit that takes HP to 0 names the killer; TRUE damage is scripted, not a kill.
 	if info != null and info.damage_type != Enums.DamageType.TRUE:
 		killer_source = &"HERO" if info.is_from_commander() else &"TOWER"
 	# A unit about to revive is not killed yet.
@@ -2303,8 +2303,8 @@ func _on_died() -> void:
 	change_state(Enums.EnemyState.DEAD)
 
 
-## Pays the kill the frame the unit dies (RWD-06): gold with the last-hit share through gold_carry,
-## prestige, XP and one Mithril draw, then sends enemy_died (EVB-54). A boss pays its own reward
+## Pays the kill the frame the unit dies: gold with the last-hit share through gold_carry,
+## prestige, XP and one Mithril draw, then sends enemy_died. A boss pays its own reward
 ## through boss_defeated, so its enemy_died carries 0 gold and 0 Mithril.
 func _grant_kill_rewards() -> void:
 	# A death with no hit on record (a script calling the death directly) is put on the last hitter.
@@ -2343,7 +2343,7 @@ func _emit_died_without_reward() -> void:
 
 
 ## Gold this unit pays on death with the last-hit share, at the wave it spawned in, before the
-## gold bonus. A room unit is always killed by the commander (GLD-14). Bosses pay boss gold instead.
+## gold bonus. A room unit is always killed by the commander. Bosses pay boss gold instead.
 func _get_kill_gold() -> float:
 	if data is BossData:
 		return 0.0
@@ -2360,7 +2360,7 @@ func _get_kill_prestige() -> int:
 	return data.prestige_reward
 
 
-## Chance of one Mithril on death (RWD-08): basic for Grunt and Archer, other for the rest.
+## Chance of one Mithril on death: basic for Grunt and Archer, other for the rest.
 ## Bosses drop theirs through boss_defeated.
 func _mithril_drop_chance() -> float:
 	if data is BossData:

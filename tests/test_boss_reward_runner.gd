@@ -1,7 +1,7 @@
 extends Node
 
 ## Automated test runner for the boss reward:
-## - boss gold from the reward table, shown and paid the frame the boss dies (GLD-13)
+## - boss gold from the reward table, shown and paid the frame the boss dies
 ## - boss prestige paid when the boss dies, both halved when the boss died after Enrage
 ## - boss killed as the last unit of the wave still counts (Emergency repair charge, gold)
 
@@ -191,7 +191,7 @@ func _enraged_boss_prestige() -> int:
 	return WaveRewardTable.floor_gold(float(GameConfig.boss_prestige) * GameConfig.enrage_reward_mult)
 
 
-## Gold the clear pays for the wave kills: none since kills pay when they die (RWD-06).
+## Gold the clear pays for the wave kills: none since kills pay when they die.
 func _escort_gold(_wm: WaveManager) -> int:
 	return 0
 

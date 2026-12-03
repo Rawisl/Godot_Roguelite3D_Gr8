@@ -189,7 +189,7 @@ func _clear_wave(wm: WaveManager, prestige: int) -> void:
 	wm.spawn_queue.clear()
 	wm._spawn_waves.clear()
 	wm.enemies_alive = 1
-	# The dying unit pays its own prestige before enemy_died (PRS-07).
+	# The dying unit pays its own prestige before enemy_died.
 	var rs := get_tree().get_first_node_in_group(&"run_state") as RunState
 	if rs != null:
 		rs.add_prestige(prestige)

@@ -4,7 +4,7 @@ extends Node
 ## so a transaction either finishes or changes nothing.
 
 var _fallback_gold: int = 0
-## Fractions of kill gold not paid yet (GLD-12): ten 1.4-gold kills pay 14, not 10.
+## Fractions of kill gold not paid yet: ten 1.4-gold kills pay 14, not 10.
 var gold_carry: float = 0.0
 
 var gold: int:
