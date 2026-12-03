@@ -575,7 +575,7 @@ func _end(slot_id: StringName) -> void:
 	_busy.erase(slot_id)
 
 func _on_state_changed(new_state: StringName) -> void:
-	# Only a PREP reached by clearing the map heals (TWR-18). The countdown before the first wave
+	# Only a PREP reached by clearing the map heals. The countdown before the first wave
 	# and the way back from the Hazard Trial room (the same PREP) do not.
 	var from_fight := _wave_state == &"COMBAT" or _wave_state == &"BOSS_COMBAT"
 	_wave_state = new_state
@@ -583,7 +583,7 @@ func _on_state_changed(new_state: StringName) -> void:
 		_heal_towers_for_prep()
 
 ## Every standing tower gets back floor(prep_tower_heal_pct x max HP), capped at max HP.
-## The Heal Station never heals by itself (HLT-21).
+## The Heal Station never heals by itself.
 func _heal_towers_for_prep() -> void:
 	for node in get_tree().get_nodes_in_group(&"slot"):
 		var slot := node as Slot

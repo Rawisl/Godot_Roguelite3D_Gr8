@@ -80,7 +80,7 @@ func restore_full_hp() -> void:
 		return
 	health.heal(health.max_hp - health.hp)
 
-## The PREP reward heal (TWR-18): floor(pct x max HP), capped at max HP. A ruined tower stays down.
+## The PREP reward heal: floor(pct x max HP), capped at max HP. A ruined tower stays down.
 func heal_for_prep(pct: float) -> void:
 	if health.hp <= 0 or pct <= 0.0:
 		return
