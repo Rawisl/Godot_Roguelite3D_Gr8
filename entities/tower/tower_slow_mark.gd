@@ -1,7 +1,7 @@
 class_name TowerSlowMark
 extends MeshInstance3D
 
-## Mark over a tower whose fire rate is slowed by a Sniper hit (TWR-19, CMB-17): a small
+## Mark over a tower whose fire rate is slowed by a Sniper hit: a small
 ## billboard diamond above the roof, shown while status_effect_changed says FIRE_SLOW is on for
 ## this tower's slot. No toast. Colour in art/materials/tower_fire_slow_mark.tres and art/palette.md.
 

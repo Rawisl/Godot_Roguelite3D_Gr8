@@ -1,5 +1,5 @@
 shader_type spatial;
-// Straggler outline (WAVE-24, EN-31, FBK-16): an inverted hull pushed out along the normals and
+// Straggler outline: an inverted hull pushed out along the normals and
 // drawn as a flat colour behind the model. Set as material_overlay, so one shared material per
 // age tier serves every unit and 70 outlined units cost no extra material copies.
 render_mode unshaded, cull_front, shadows_disabled;

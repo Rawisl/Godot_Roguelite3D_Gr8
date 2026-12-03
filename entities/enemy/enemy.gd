@@ -70,7 +70,7 @@ var is_dead: bool = false
 var spawn_wave: int = 1
 ## Curse card of the wave this unit spawned with, null without one. Kept until the unit dies.
 var curse: WaveModifierData = null
-## Straggler outline and curse aura (W12-KT16).
+## Straggler outline and curse aura.
 var _markers: UnitMarkers = null
 var wave_hp_mult: float = 1.0
 var wave_dmg_mult: float = 1.0

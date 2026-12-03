@@ -1,11 +1,11 @@
 class_name UnitMarkers
 extends Node3D
 
-## In-world markers of one enemy (W12-KT16):
-## - straggler outline (WAVE-24, EN-31, FBK-16): when a newer wave starts spawning, a unit of an
+## In-world markers of one enemy:
+## - straggler outline: when a newer wave starts spawning, a unit of an
 ##   older wave gets an outline by age = newest wave - its wave: 1 yellow, 2 orange, 3+ red.
 ##   Bosses never get one. Drawn as material_overlay with one shared material per tier.
-## - curse aura (MOD-05, FBK-17): a ring under the feet in the curse card's colour, never an
+## - curse aura: a ring under the feet in the curse card's colour, never an
 ##   outline, so it still reads when the unit is outlined too.
 ## Colours live in art/materials/ and art/palette.md.
 
