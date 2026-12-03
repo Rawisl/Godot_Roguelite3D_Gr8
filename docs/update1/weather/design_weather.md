@@ -7,7 +7,7 @@ Tài liệu thiết kế thời tiết: hình ảnh, âm thanh và chỉ số ga
 - Mỗi kiểu thời tiết nhìn và nghe khác hẳn nhau, người chơi nhận ra ngay mà không cần đọc HUD.
 - Cách làm (texture overlay chạy trước camera, hạt, fog...) do người làm tự chọn; yêu cầu là kết quả nhìn thấy và hiệu năng.
 - Fog chuyển từ modifier wave sang thời tiết.
-- Thời tiết đổi khi wave thường ngay sau wave boss bắt đầu (wave 6, 11, 16…). Có 4 kiểu; wave 1 tới 5 không có thời tiết, kiểu thứ năm (wave 26) lặp lại kiểu đầu.
+- Thời tiết đổi khi wave thường ngay sau wave boss bắt đầu (wave 6, 11, 16…). Có 4 kiểu; wave 1 tới 5 không có thời tiết. Kiểu mới chọn ngẫu nhiên, không trùng kiểu vừa có, bằng RNG seed theo `hash(run_seed, "weather", wave_index)`; vẫn đổi ở wave 6, 11, 16…, kể cả chế độ vô tận. Không có thứ tự cố định.
 - Mỗi kiểu có một chỉ số gameplay nhẹ (chốt 03/12), bảng ở mục Chỉ số gameplay.
 
 ## Yêu cầu chung

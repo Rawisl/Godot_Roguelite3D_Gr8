@@ -7,7 +7,7 @@ Tài liệu thiết kế cho bộ bài thông tin wave hiện khi mỗi wave b�
 - Khi mỗi wave bắt đầu spawn, mỗi loại quái của wave đó xuất hiện như một thẻ bài được rút ra (tối đa 5 thẻ, giống giới hạn 5 loại mỗi wave), rồi gom thành một xấp trên HUD để xem lại.
 - Mỗi thẻ gồm **loại quái và số lượng loại đó**; xấp bài thay cho bộ đếm số quân trên HUD. Thông tin của riêng một wave (số thứ tự wave) chỉ hiện lúc thẻ được lật, không phải trên xấp bài.
 - **Gộp theo loại:** wave sau có loại quái đã có thẻ trong xấp thì cộng số lượng vào thẻ cũ (thẻ cũ nháy nhẹ), không tạo thẻ trùng; loại mới thì thêm thẻ mới.
-- Wave dính modifier thì có thêm một **thẻ nguyền rủa**, rút sau cùng (xem `docs/update1/core-update-rehearsal/design_wave_modifier.md`). Thẻ nguyền rủa chỉ áp lên quân của chính wave đó nên không bao giờ gộp.
+- Wave dính modifier thì có thêm một **thẻ nguyền rủa**, lật sau cùng; việc dính modifier được rút từ lúc chốt wave kế nhưng thẻ chỉ lật khi wave đó bắt đầu, không báo trước (xem `docs/update1/core-update-rehearsal/design_wave_modifier.md`). Thẻ nguyền rủa chỉ áp lên quân của chính wave đó nên không bao giờ gộp.
 - Dùng lại dữ liệu sẵn có của khung xem trước wave, không tính lại thành phần wave. Khung xem trước wave cũ bỏ, bộ bài thay thế (chốt 02/12).
 
 ## Hiện tại
@@ -21,7 +21,7 @@ Tài liệu thiết kế cho bộ bài thông tin wave hiện khi mỗi wave b�
 5. Bấm bỏ qua: bỏ phần lật và dừng, chỉ còn đốm sáng bay vào.
 
 ## Nội dung thẻ
-- **Thẻ loại quái:** hình quái, tên, số lượng (dạng "×8"), đặc điểm (như dòng quân của khung xem trước wave cũ). Wave boss thì thẻ boss có viền riêng, kèm cảnh báo vũ khí sẽ rơi. Trong xấp bài, mỗi loại chỉ có một thẻ với số lượng đã gộp. **Số lượng là số quân loại đó còn sống trên map** (chốt 02/12): mỗi quân chết thì trừ 1, hết quân loại đó thì thẻ rời xấp; wave sau có cùng loại thì cộng thêm vào số còn sống.
+- **Thẻ loại quái:** hình quái, tên, số lượng (dạng "×8"), đặc điểm (như dòng quân của khung xem trước wave cũ). Wave boss thì thẻ boss có viền riêng, kèm cảnh báo vũ khí sẽ rơi. Trong xấp bài, mỗi loại chỉ có một thẻ với số lượng đã gộp. **Số lượng là số quân loại đó còn lại, gồm cả quân đang sống và quân chờ spawn** (chốt 02/12, sửa 03/12): mỗi quân chết thì trừ 1, về 0 thì thẻ rời xấp; wave sau có cùng loại thì cộng thêm vào số còn lại.
 - **Thẻ nguyền rủa (modifier):** khung tím khác hẳn thẻ quái, có chip "Thẻ nguyền rủa", icon, tên modifier (Linh hoạt, Bền bỉ) và một dòng tác dụng; trong xấp bài ghi thêm wave của thẻ. Mỗi thẻ nguyền rủa là một thẻ riêng, không gộp dù cùng loại. Thẻ rời xấp khi quân cuối cùng của wave đó chết (chốt 02/12).
 - **Xấp bài trên HUD:** ba thẻ chồng lệch nhau; số trên xấp là số thẻ đang giữ. Danh sách khi rê chuột tối đa 8 thẻ; quá 8 thì bỏ thẻ nguyền rủa cũ nhất trước.
 - Thời tiết hiện bằng icon trên HUD, gắn thêm vào bộ bài sau nếu cần.

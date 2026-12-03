@@ -66,7 +66,7 @@ Mockup: `mockup_preview/hud_before_after_mockup.html` (ảnh game hiện tại �
 - Khối số wave hiện "Wave N / 30" (chữ "Wave" thay "Đợt" ở mọi chỗ hiển thị trong game; các khóa trong `data/locale/strings.csv` chứa chữ "đợt" như `run_end.result.defeat`, `run_end.result.survived`, `run_end.badge.victory`, `lbd.col.waves`, `menu.record`, `dialog.*` đổi theo).
 - **Báo wave sắp ra** (chốt 03/12): 5 s cuối trước khi wave sau spawn, cả khối số wave nháy nhẹ mỗi giây một lần (quầng sáng vàng và sáng lên một chút rồi tắt), 5 nhịp, không hiện số giây. Wave mới bắt đầu spawn thì số wave tăng và cả nhãn "Wave N / 30" phóng to rồi thu nhỏ về cỡ cũ một lần (khoảng 0,6 s, to nhất khoảng 1,45 lần); hiệu ứng phóng to này có ở mọi lần sang wave mới, kể cả khi gọi wave sớm. Nhịp nháy áp cho đồng hồ wave thường, đếm ngược trước wave 1 và đếm ngược 30 s sau boss; gọi wave sớm thì không có nhịp báo. Màu quầng sáng đặt trong theme và ghi vào `art/palette.md`. Mockup: tab "Giao tranh", nút "5 s trước wave mới".
 - Cạnh chữ luôn có icon đầu lâu: đầu lâu trắng không sừng ở wave thường; đầu lâu đỏ có hai sừng từ wave ngay trước wave boss tới hết wave boss.
-- Xấp bài wave nằm bên trái khối số wave, mỗi thẻ là một loại quái kèm số lượng; số trên xấp là số thẻ đang giữ. Rê chuột vào để xem các thẻ (chi tiết ở `docs/update1/wave-card-deck/design_wave_card_deck.md`). Khung xem trước wave cũ bỏ vì bộ bài thay thế (chốt 02/12).
+- Xấp bài wave nằm bên trái khối số wave, mỗi thẻ là một loại quái kèm số lượng; số trên xấp là số thẻ đang giữ; số trên mỗi thẻ loại quân là số quân loại đó còn lại, gồm đang sống và chờ spawn. Rê chuột vào để xem các thẻ (chi tiết ở `docs/update1/wave-card-deck/design_wave_card_deck.md`). Khung xem trước wave cũ bỏ vì bộ bài thay thế (chốt 02/12).
 - Nút **wave kế tiếp** (hai kiếm chéo) cỡ 84×84, đứng riêng bên phải khối số wave; luật hiện nút giữ như ở `core-update-rehearsal` mục 3.1.
 - Nút **tua** thu còn 84×84 ở góc trên phải; nút **rời Hazard** (cánh cửa mở kèm mũi tên) cũng 84×84, đặt ngay bên trái nút tua và chỉ hiện khi Commander đang ở trong Hazard. Hai nút wave kế tiếp và rời Hazard là hai nút riêng, không dùng chung vị trí hay hành vi (bấm rời Hazard không được gọi wave sau).
 - Chế độ Frontline/Commander: chỉ hiện icon chế độ và tên ("Tiền tuyến" / "Chỉ huy"), căn trái, không còn dòng "Tab đổi sang…".
@@ -110,7 +110,7 @@ Màn che lớn:
 | Màn thua / hết endless | 480, 70 | 960×940 |
 | Panel vũ khí | 564, 261 | 816×486 (không đổi so với game hiện tại) |
 
-Thẻ giới thiệu boss cũ (440×145 ở 740, 320) không còn: thiết kế mới là dải chéo ở `design_boss_intro.md`; trận dừng 2,65 s trong lúc dải chạy (chốt 03/12).
+Thẻ giới thiệu boss cũ (440×145 ở 740, 320) không còn: thiết kế mới là dải chéo ở `design_boss_intro.md`; trận dừng 2 s trong lúc dải chạy (chốt 03/12).
 
 ## Gợi ý tutorial (chốt 02/12)
 - Viết dạng mục tiêu: dòng tiêu đề là mục tiêu, in đậm; bên dưới là các bước hướng dẫn. Cả hai cỡ chữ đủ dễ đọc (mockup: tiêu đề 32, bước 25 trên màn 1920×1080).
@@ -120,7 +120,7 @@ Thẻ giới thiệu boss cũ (440×145 ở 740, 320) không còn: thiết kế 
 
 ## Dock panel bên phải (chốt 02/12)
 - Bốn panel dùng chung một dock (1541, 224, 379×553): **Fortress**, **Xây**, **Tháp** và **Nhân vật**. Chỉ hiện một panel tại một thời điểm, theo thứ người chơi đang chọn (chọn thành, ô trống, trụ, hoặc avatar / phím V). Không có hàng nút tab; mỗi panel có dấu ✕ ở góc để đóng.
-- **Gom panel sửa / xây tower (chốt 02/12):** việc gom này chính là dock chung ở trên: không chia tab, người chơi tương tác với thứ gì thì chỉ mở đúng panel của thứ đó, giữ như thiết kế HUD hiện tại. Các nút thao tác nhanh nằm ngay trong panel (nút Nâng cấp ở panel Tháp, nút Sửa thành ở panel Fortress), không thêm panel hay nút riêng. Ở chế độ Commander, click thẳng vào tháp hoặc slot để mở panel của nó; ở chế độ Frontline phải chạy tới slot rồi giữ phím mở vòng chọn (xem `core-update-rehearsal` mục 3.2).
+- **Gom panel sửa / xây tower (chốt 02/12):** việc gom này chính là dock chung ở trên: không chia tab, người chơi tương tác với thứ gì thì chỉ mở đúng panel của thứ đó, giữ như thiết kế HUD hiện tại. Các nút thao tác nhanh nằm ngay trong panel (nút Nâng cấp ở panel Tháp, nút Sửa thành ở panel Fortress), không thêm panel hay nút riêng. Ở chế độ Commander, click thẳng vào tháp hoặc slot để mở panel của nó; ở chế độ Frontline phải chạy tới slot rồi giữ phím G (0,25 s, cách slot không quá 2,5 m) mở vòng chọn (xem `core-update-rehearsal` mục 3.2).
 - Trạm hồi phục cũng là một loại tháp nên dùng chung panel Tháp, không có tab hay panel riêng. Khung xem trước wave bỏ (bộ bài wave thay thế).
 - **Panel Tháp**, từ trên xuống:
   1. Thanh máu hiện tại của tháp.
@@ -187,7 +187,7 @@ Sau plan (mockup: tab "Bảng nhân vật: tab Kỹ năng"):
 - File game: `ui/panels/character_panel.gd`, `character_panel.tscn` (đổi bố cục tab Thông tin, thêm hai tab con và danh sách kỹ năng; ô vũ khí thành nút, bỏ nút mở riêng); dữ liệu kỹ năng đang giữ từ `RunState` / `SkillRunner` và tín hiệu `skill_slots_changed(active, passive, levels)` đã có trên EventBus; số tấn công, tầm đánh, tốc đánh từ `CharacterStats` (`common/character_stats.gd`); `ui/screens/reward_merge_hint.gd` hiện gợi ý ghép khi chọn thẻ, còn tab Kỹ năng chỉ ghi nguồn của kỹ năng đã hợp nhất (có gợi ý cho kỹ năng chưa ghép hay không do người làm quyết).
 
 ## Billboard tại trạm hồi phục và cổng Hazard Trial (chốt 02/12)
-- Cả hai dùng cùng một kiểu billboard nổi trên đầu công trình, chỉ hiện khi Commander đến gần: ô phím **E** (hình phím, chữ E) kèm tên và một dòng phụ, chữ có bóng viền để đọc trên nền map. Không có tấm nền phủ phía sau nút E.
+- Cả hai dùng cùng một kiểu billboard nổi trên đầu công trình, chỉ hiện khi Commander đến gần: ô phím **E** (hình phím, chữ E; hiện khi chỉ huy đến gần, không đòi Hero ở Frontline; thiếu điều kiện vào phòng hoặc giữ hồi máu thì ô E mờ) kèm tên và một dòng phụ, chữ có bóng viền để đọc trên nền map. Không có tấm nền phủ phía sau nút E.
 - **Cổng Hazard Trial:** billboard "Hazard Trial" kèm dòng "Vào phòng thử thách"; bấm E để vào (phím `hazard_enter`). Billboard có thêm dòng **hệ số thưởng** của wave này (ví dụ "Thưởng x3", rút ngẫu nhiên từ x2 đến x5); khi đã dùng trong wave thì dòng đó đổi thành "Đã dùng ở wave này" (khóa `hud.hazard.used`) và ô phím E mờ đi, cho tới wave sau (xem plan lõi, mục 3.4). Không còn khung gợi ý trên HUD và không còn toast "bấm E để vào". Khi bấm, ô phím lún xuống rồi billboard mờ đi; trong phòng thì hiện nút rời Hazard (84×84) trên HUD.
 - **Trạm hồi phục:** billboard "Giữ để hồi máu" kèm máu còn lại của trạm; giữ E thì thanh giữ chạy đầy ngay dưới chữ (ô phím lún xuống khi giữ). Khi trạm hết máu, billboard đổi sang "Trạm hồi đã cạn" kèm dòng "Không còn khả năng phục hồi". Thay hẳn panel trạng thái hồi máu và hai toast trạm cạn cũ.
 - Billboard do task khác làm (xem mục "Đã chốt các câu còn mở"); mockup vẽ theo mô tả.
@@ -213,7 +213,7 @@ Sau plan (mockup: tab "Bảng nhân vật: tab Kỹ năng"):
 - Xóa panel trạng thái hồi máu có trạm (`ui/hud/parts/heal_status.tscn`, chốt 30/11). Panel này hiện đang hiện phím E, việc giữ E đang làm (thanh giữ khi hồi), số trạm còn HP, và phát hai thông báo "Trạm hồi cạn" (tier 2) và "Trạm hồi phục sắp cạn" (tier 3). Sau khi xóa, hai thông báo và thanh giữ E chuyển sang billboard tương tác của trạm (chốt 01/12).
 - Emergency repair (chốt 30/11): thành nút tròn, đặt ngay cạnh Mithril trong hàng Gold · Mithril; chỉ còn nút (bỏ chữ, bỏ khung). Nút mờ khi chưa đủ ba điều kiện sửa thành (còn lượt, có Mithril, ở gần thành; xem mục Sửa thành: ba điều kiện, chốt 02/12), không còn mờ theo chế độ Frontline. Số lượt còn lại và thời gian hồi: xem mục "Đã chốt các câu còn mở (01/12)". Từ 02/12 hàng Gold · Mithril và nút sửa khẩn cấp dời sang trái cho cách avatar một khoảng nhỏ (xem bảng vị trí).
 - Tách khối Gold/Mithril/nút tua (chốt 30/11): nút tua thành nút tròn riêng; Gold và Mithril chỉ còn icon + số hiện có, xếp một hàng ngang (bỏ nền panel, bỏ chữ phụ).
-- Nút wave kế tiếp / rời Hazard thành nút icon, bỏ chữ: wave kế tiếp là icon hai cây kiếm bắt chéo nhau, mũi kiếm hướng lên; bấm thì gọi wave sau ngay, không có thưởng; wave thường chỉ hiện sau khi wave đã chạy 30 s, wave boss chỉ hiện sau khi boss chết; rời phòng Hazard Trial là icon cánh cửa mở kèm mũi tên sang phải. Chữ "Bắt đầu wave boss" không còn; wave boss báo bằng icon đầu lâu đỏ cạnh số wave. Lý do không bấm được (đang tạm dừng, hộp thoại mở, tutorial) vẫn cần chỗ hiện, đề xuất tooltip khi rê chuột.
+- Nút wave kế tiếp / rời Hazard thành nút icon, bỏ chữ: wave kế tiếp là icon hai cây kiếm bắt chéo nhau, mũi kiếm hướng lên; bấm thì gọi wave sau ngay, không có thưởng; wave thường chỉ hiện sau khi wave đã chạy 30 s, wave boss ẩn suốt wave và lúc chờ map sạch sau boss, hiện khi PREP sau boss bắt đầu; rời phòng Hazard Trial là icon cánh cửa mở kèm mũi tên sang phải. Chữ "Bắt đầu wave boss" không còn; wave boss báo bằng icon đầu lâu đỏ cạnh số wave. Lý do không bấm được (đang tạm dừng, hộp thoại mở, tutorial) vẫn cần chỗ hiện, đề xuất tooltip khi rê chuột.
 
 ## Thu gọn thông báo (chốt 30/11)
 Mục tiêu: bớt toast, để HUD tự báo khi được.
@@ -252,7 +252,7 @@ Lưu ý: toast hiện chỉ có một dòng phụ (`ui/hud/parts/alert_layer.tsc
 Lưu ý: hai thông báo trạm hồi đang được phát từ `ui/hud/parts/heal_status.gd`, file sẽ bị xóa cùng panel trạng thái hồi máu; hai thông báo này bỏ khỏi toast, billboard của trạm hiện thay (chốt 01/12).
 
 ## Đã chốt các câu còn mở (01/12)
-- Sửa khẩn cấp (nút tròn): số lượt còn lại là các chấm nhỏ xếp theo cung dưới viền nút, chấm đặc là còn, chấm rỗng là đã dùng. Khi hồi chiêu thì hiện giống ô skill: lớp tối hình quạt rút dần từ đỉnh theo chiều kim đồng hồ, số giây ở giữa, hồi xong viền lóe sáng. Phím giữ R như game hiện tại. Điều kiện để nút mở: xem mục Sửa thành: ba điều kiện (chốt 02/12).
+- Sửa khẩn cấp (nút tròn): số lượt còn lại là các chấm nhỏ xếp theo cung dưới viền nút, chấm đặc là còn, chấm rỗng là đã dùng. Khi hồi chiêu thì hiện giống ô skill: lớp tối hình quạt rút dần từ đỉnh theo chiều kim đồng hồ, số giây ở giữa, hồi xong viền lóe sáng. Bấm R để sửa. Điều kiện để nút mở: xem mục Sửa thành: ba điều kiện (chốt 02/12).
 - Nút đổi vũ khí: bấm được ngay trong trận, phím **F** (thay nhãn tạm "Q" trong mockup). Vũ khí 0 độ bền không chọn được cho tới khi sửa.
   - Lưu ý: tài liệu yêu cầu v2.0 đã xóa Retreat và phím F từ v1.8, nhưng code trên `main` vẫn còn sót: action `retreat` gán phím F trong `project.godot`, signal `retreat_availability_changed` / `retreat_performed` trong `autoload/event_bus.gd`, `can_retreat()` trong `entities/commander/commander.gd`, `retreat_fade_time` trong `common/character_stats.gd`. Khi gán F cho đổi vũ khí cần gỡ phần Retreat còn sót (gồm `project.godot` và module commander).
 - Thanh giữ E khi hồi máu ở trạm: không đặt trên HUD. Một task khác (người khác làm) sẽ thêm billboard tương tác hiện khi chỉ huy đến gần trạm, thanh giữ E nằm ở đó.
@@ -309,7 +309,7 @@ Dùng chung một panel (480, 70, 960×940): chữ nhật bo góc lớn, ô số
   - Vào Hazard Trial lúc quái đông thì thành phải tự chống đỡ lâu hơn; chọn lúc vắng quái để vào.
   - Đặt Barricade gần tháp cung để quái bị giữ lại trong tầm bắn.
   - Bán trụ hoàn 90% vàng; thu hồi trong 30 giây đầu hoàn 100% nếu trụ chưa được dùng.
-  - Wave boss không chồng wave: hạ boss xong mới đếm ngược 30 giây cho wave sau.
+  - Wave boss không chồng wave: hạ boss xong, dọn sạch map thì có 30 giây chuẩn bị trước wave sau.
   - Xem miễn nhiễm của boss dưới thanh máu trước khi chọn trụ chủ lực.
   - Skill viền đỏ là skill hợp nhất; chọn đúng hai kỹ năng nguồn để mở công thức.
 

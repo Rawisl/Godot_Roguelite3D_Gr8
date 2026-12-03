@@ -1,1 +1,1 @@
-Chưa làm. Đã chốt 03/12: không làm Debuffer trong Update 1, Sniper bắn trúng trụ thì trụ chậm bắn, không có Weaken, trạm hồi không xóa hiệu ứng. Còn chờ vị trí icon trạng thái trên HUD mới
+Chưa làm. Đã chốt 03/12: không làm Debuffer trong Update 1, Sniper bắn trúng Tháp cung hoặc Tháp pháo thì trụ đó chậm bắn (Barricade, Trạm hồi phục chỉ mất HP), không có Weaken, trạm hồi không xóa hiệu ứng. Còn chờ vị trí icon trạng thái trên HUD mới
