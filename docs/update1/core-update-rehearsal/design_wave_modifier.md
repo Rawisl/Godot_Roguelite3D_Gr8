@@ -24,7 +24,7 @@ Thêm biến số cho nửa sau trận đấu mà không làm đứt nhịp: th�
 
 ### 3.1. Thẻ nguyền rủa
 - Bộ bài wave (`wave-card-deck`) gồm nhiều thẻ, mỗi thẻ là một loại quái của wave. Modifier là một **thẻ nguyền rủa**, nằm chung trong bộ bài đó như thêm một thẻ.
-- Khi wave bắt đầu mà wave đó dính modifier, thẻ nguyền rủa được rút ra cùng các thẻ loại quái của wave, rồi nằm trong xấp bài trên HUD để xem lại.
+- Việc có dính modifier hay không được rút cùng lúc chốt thành phần và lối spawn của wave kế (wave w + 1 chốt khi wave w bắt đầu spawn; wave 1 chốt khi vào trận), bằng RNG của wave. Bộ bài vẫn chỉ lật thẻ khi wave đó bắt đầu: thẻ nguyền rủa được lật cùng các thẻ loại quái của wave, rồi nằm trong xấp bài trên HUD để xem lại, không báo trước.
 - Thẻ nguyền rủa chỉ thuộc về wave đã rút ra nó, nên không gộp với thẻ nguyền rủa của wave khác (khác với thẻ loại quái, được gộp theo loại).
 - Thẻ nguyền rủa rời xấp khi quân cuối cùng của wave đó chết (chốt 02/12).
 
@@ -50,8 +50,8 @@ Thêm biến số cho nửa sau trận đấu mà không làm đứt nhịp: th�
 
 ## 4. Cách làm: gắn modifier lên từng quân lúc spawn
 
-- Mỗi modifier là một Resource `.tres` trong `data/waves/` (id, tên qua `tr()`, icon thẻ, hệ số tốc độ, hệ số sát thương nhận từ trụ, hệ số sát thương nhận từ Hero). Tỉ lệ rút 10% và wave bắt đầu (21) nằm trong `GameConfig`.
-- Lúc wave bắt đầu: rút theo RNG của wave (cùng run seed thì cùng kết quả). Trúng thì chọn một thẻ trong danh sách, hai thẻ có cơ hội bằng nhau.
+- Mỗi modifier là một Resource `.tres` trong `data/waves/` (id, tên qua `tr()`, icon thẻ, hệ số tốc độ, hệ số sát thương nhận từ trụ, hệ số sát thương nhận từ Hero). Tỉ lệ rút `curse_chance` = 10% và wave bắt đầu `curse_min_wave` = 21 nằm trong `GameConfig`.
+- Lúc chốt wave kế (cùng chỗ chốt thành phần và lối spawn): rút theo RNG của wave (cùng run seed thì cùng kết quả). Trúng thì chọn một thẻ trong danh sách, hai thẻ có cơ hội bằng nhau.
 - Lúc spawn quân của wave đó: gắn modifier lên quân, cùng chỗ gắn nhãn wave của quân (plan core mục 3.1a). Linh hoạt nhân vào hệ số tốc độ theo wave; Bền bỉ nhân vào sát thương nhận trong `take_damage`, chọn hệ số theo việc đòn có đến từ Commander hay không.
 - Phần nhận biết nguồn đòn (Commander hay trụ) dùng chung với vàng last-hit trong plan core.
 - Gửi thông tin thẻ nguyền rủa kèm dữ liệu xem trước wave để bộ bài wave rút thẻ.

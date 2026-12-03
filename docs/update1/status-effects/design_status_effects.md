@@ -6,7 +6,7 @@ Tài liệu thiết kế cho hiệu ứng trạng thái trong run: gom Slow, Stu
 ## Nội dung chính
 - Một component hiệu ứng nhỏ: mỗi hiệu ứng có id, cường độ, thời lượng, luật làm mới (không cộng dồn) và thời gian miễn sau khi kết thúc (chỉ Stun). Mỗi chủ thể chỉ đăng ký hiệu ứng nó nhận, không phải ma trận đầy đủ.
 - Commander nhận Slow (−40%, tối đa 3 s) và Stun (tối đa 1.5 s rồi miễn 3 s).
-- Tower nhận một hiệu ứng: giảm tốc bắn 30% trong 5 s, từ Sniper.
+- Tower nhận một hiệu ứng: giảm tốc bắn 30% trong 5 s, từ Sniper; chỉ Tháp cung và Tháp pháo bị chậm bắn, Barricade và Trạm hồi phục chỉ mất HP.
 - **Không làm quân Debuffer trong Update 1** (chốt 03/12): Debuffer giữ mức [Should]. Nguồn chậm bắn trụ chuyển sang Sniper, quân đã có.
 - **Không có Weaken trong Update 1:** Weaken chỉ có nguồn là Debuffer, nên chưa làm. Sniper không gây Weaken.
 - Tín hiệu EventBus để HUD hiện icon trạng thái.
@@ -27,7 +27,7 @@ Tài liệu thiết kế cho hiệu ứng trạng thái trong run: gom Slow, Stu
 | --- | --- | --- | --- |
 | Quân | Có (Frost, đã chạy) | Không (AI-05, Brute miễn) | Không |
 | Commander | −40%, 3 s | 1.5 s rồi miễn 3 s (đã có) | Không |
-| Tower | Không | Không | −30%, 5 s |
+| Tháp cung, Tháp pháo | Không | Không | −30%, 5 s |
 | Boss | Miễn (BOSS-01), trừ Frost theo WPN-05 | Miễn | Không |
 
 ## Component (đề xuất)
@@ -46,7 +46,7 @@ Tài liệu thiết kế cho hiệu ứng trạng thái trong run: gom Slow, Stu
 | --- | --- | --- | --- |
 | 1 | Bulwark Stomp (đã có) | Stun | Chuyển sang component, giữ nguyên số |
 | 1 | Vũng độc Centipede | Slow lên Commander khi đứng trong vũng | Dùng `contains_point` có sẵn; làm mới theo tick. Là nguồn thử đầu tiên |
-| 2 | Sniper bắn trúng tower | Chậm bắn tower 30%, 5 s | Cần component trên tower. Trúng lại chỉ làm mới thời gian. Sniper bắn Commander, Barricade hay Fortress thì không gây hiệu ứng |
+| 2 | Sniper bắn trúng tower | Chậm bắn tower 30%, 5 s | Cần component trên tower. Trúng lại chỉ làm mới thời gian. Chỉ Tháp cung và Tháp pháo bị chậm; Sniper bắn Commander, Barricade, Trạm hồi phục hay Fortress thì chỉ gây sát thương, không gây hiệu ứng |
 
 ## Hazard Trial
 - Trong phòng chỉ có Commander (HZT-14) nên Sniper không có tower để gây chậm bắn; Sniper trong phòng bắn Commander như hiện tại, không gây hiệu ứng.
