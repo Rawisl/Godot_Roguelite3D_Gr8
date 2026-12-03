@@ -1,0 +1,6 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://d1d4vexfc8qqr"]
+
+[resource]
+resource_name = "undead_bone"
+shading_mode = 0
+emission_enabled = true

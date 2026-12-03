@@ -295,14 +295,11 @@ func test_f5_wave1() -> void:
 	EventBus.wave_start_requested.emit()
 	var first := _kill_unit(GRUNT_SCENE, 1, true)
 	var after_first: float = wm._wave_gold_base
-	assert_true(is_equal_approx(after_first, t.get_kill_gold(GRUNT_DATA.gold_reward, 1, true)), "Flagged Grunt adds its commander kill gold")
+	var base_gold := GRUNT_DATA.gold_reward * t.get_gold_mult(1)
+	assert_true(is_equal_approx(after_first, base_gold * GameConfig.frontline_gold_mult), "Flagged Grunt applies the commander multiplier once")
 	var second := _kill_unit(GRUNT_SCENE, 1, false)
 	var gain: float = wm._wave_gold_base - after_first
-	assert_true(is_equal_approx(gain, t.get_kill_gold(GRUNT_DATA.gold_reward, 1, false)), "Unflagged Grunt adds its plain kill gold")
-	if GRUNT_DATA.gold_reward == 4 and t.get_gold_mult(1) == 1.0 and GameConfig.frontline_gold_mult == 1.25:
-		assert_true(is_equal_approx(after_first, 5.0) and is_equal_approx(gain, 4.0), "Pinned example: flagged Grunt 5.0, unflagged 4.0")
-	else:
-		print("  [SKIP] F5 pinned numbers: data changed")
+	assert_true(is_equal_approx(gain, base_gold), "Unflagged Grunt adds its plain kill gold")
 	wm.free()
 	await _free_after_nav_setup([first, second])
 

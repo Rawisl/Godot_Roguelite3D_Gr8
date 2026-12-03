@@ -37,6 +37,7 @@ func _ready() -> void:
 	await test_blocked_before_start()
 	await test_freed_tower()
 	await test_height_cached()
+	await test_detached_manager()
 
 	print("[immune fx] done: %d passed, %d failed" % [passes, fails])
 	if quit_when_done:
@@ -125,6 +126,7 @@ func test_above_aura_icon() -> void:
 func test_blocked_before_start() -> void:
 	print("[GROUP 4] Tower blocked before the manager starts")
 	var t := _tower(&"W3", Vector3(0, 0, 4))
+	t.process_mode = Node.PROCESS_MODE_DISABLED
 	t.is_immune_blocked = true
 	var late := ImmuneFxManager.new()
 	add_child(late)
@@ -166,3 +168,13 @@ func test_height_cached() -> void:
 	assert_true(icon.global_position.y > y0 + 1.5, "showing it again measures the new height (+%.2f m)" % (icon.global_position.y - y0))
 	t.free()
 	await _frames(2)
+
+
+func test_detached_manager() -> void:
+	var manager := ImmuneFxManager.new()
+	add_child(manager)
+	remove_child(manager)
+	EventBus.tower_immunity_changed.emit(&"W1", false)
+	await _frames(2)
+	assert_true(manager.get_child_count() == 0, "a detached manager ignores pending immunity updates")
+	manager.free()

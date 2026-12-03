@@ -162,7 +162,7 @@ func _shop_purchase_saved() -> bool:
 
 
 func _press(path: NodePath) -> void:
-	var button := get_tree().current_scene.get_node(path) as Button
+	var button := get_tree().current_scene.get_node(path) as BaseButton
 	button.pressed.emit()
 
 

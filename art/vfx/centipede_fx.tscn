@@ -83,7 +83,6 @@ transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
 [node name="VFX_BladeR" parent="ScytheR/BladeGlowR" index="0" unique_id=856182020]
 material_override = ExtResource("3_x7tg6")
 cast_shadow = 0
-instance_shader_parameters/glow = 0.0
 
 [node name="StarParticlesR" type="CPUParticles3D" parent="ScytheR" unique_id=1366166076]
 unique_name_in_owner = true
@@ -120,7 +119,6 @@ transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
 [node name="VFX_BladeL" parent="ScytheL/BladeGlowL" index="0" unique_id=1283861772]
 material_override = ExtResource("3_x7tg6")
 cast_shadow = 0
-instance_shader_parameters/glow = 0.0
 
 [node name="StarParticlesL" type="CPUParticles3D" parent="ScytheL" unique_id=45807888]
 unique_name_in_owner = true
@@ -149,136 +147,72 @@ scale_amount_max = 1.4
 [node name="VFX_SlashLA1" parent="SlashLA1" index="0" unique_id=1145416547]
 material_override = ExtResource("7_3nhsi")
 cast_shadow = 0
-instance_shader_parameters/crack = 0.0
-instance_shader_parameters/opacity = 0.0
-instance_shader_parameters/progress = 0.0
-instance_shader_parameters/shatter = 0.0
 
 [node name="SlashLA2" parent="." unique_id=1337304828 instance=ExtResource("8_hdpyd")]
 
 [node name="VFX_SlashLA2" parent="SlashLA2" index="0" unique_id=2008135422]
 material_override = ExtResource("7_3nhsi")
 cast_shadow = 0
-instance_shader_parameters/crack = 0.0
-instance_shader_parameters/opacity = 0.0
-instance_shader_parameters/progress = 0.0
-instance_shader_parameters/shatter = 0.0
 
 [node name="SlashLA3" parent="." unique_id=1096963520 instance=ExtResource("9_gubcu")]
 
 [node name="VFX_SlashLA3_L" parent="SlashLA3" index="0" unique_id=2001525126]
 material_override = ExtResource("7_3nhsi")
 cast_shadow = 0
-instance_shader_parameters/crack = 0.0
-instance_shader_parameters/opacity = 0.0
-instance_shader_parameters/progress = 0.0
-instance_shader_parameters/shatter = 0.0
 
 [node name="VFX_SlashLA3_R" parent="SlashLA3" index="1" unique_id=1563160403]
 material_override = ExtResource("7_3nhsi")
 cast_shadow = 0
-instance_shader_parameters/crack = 0.0
-instance_shader_parameters/opacity = 0.0
-instance_shader_parameters/progress = 0.0
-instance_shader_parameters/shatter = 0.0
 
 [node name="SlashCombo" parent="." unique_id=1444796322 instance=ExtResource("10_adoho")]
 
 [node name="VFX_SlashCombo_01" parent="SlashCombo" index="0" unique_id=1064237547]
 material_override = ExtResource("7_3nhsi")
 cast_shadow = 0
-instance_shader_parameters/crack = 0.0
-instance_shader_parameters/opacity = 0.0
-instance_shader_parameters/progress = 0.0
-instance_shader_parameters/shatter = 0.0
 
 [node name="VFX_SlashCombo_02" parent="SlashCombo" index="1" unique_id=1304082168]
 material_override = ExtResource("7_3nhsi")
 cast_shadow = 0
-instance_shader_parameters/crack = 0.0
-instance_shader_parameters/opacity = 0.0
-instance_shader_parameters/progress = 0.0
-instance_shader_parameters/shatter = 0.0
 
 [node name="VFX_SlashCombo_03" parent="SlashCombo" index="2" unique_id=1827013866]
 material_override = ExtResource("7_3nhsi")
 cast_shadow = 0
-instance_shader_parameters/crack = 0.0
-instance_shader_parameters/opacity = 0.0
-instance_shader_parameters/progress = 0.0
-instance_shader_parameters/shatter = 0.0
 
 [node name="VFX_SlashCombo_04" parent="SlashCombo" index="3" unique_id=699428439]
 material_override = ExtResource("7_3nhsi")
 cast_shadow = 0
-instance_shader_parameters/crack = 0.0
-instance_shader_parameters/opacity = 0.0
-instance_shader_parameters/progress = 0.0
-instance_shader_parameters/shatter = 0.0
 
 [node name="VFX_SlashCombo_05" parent="SlashCombo" index="4" unique_id=215884939]
 material_override = ExtResource("7_3nhsi")
 cast_shadow = 0
-instance_shader_parameters/crack = 0.0
-instance_shader_parameters/opacity = 0.0
-instance_shader_parameters/progress = 0.0
-instance_shader_parameters/shatter = 0.0
 
 [node name="VFX_SlashCombo_06" parent="SlashCombo" index="5" unique_id=1040205252]
 material_override = ExtResource("7_3nhsi")
 cast_shadow = 0
-instance_shader_parameters/crack = 0.0
-instance_shader_parameters/opacity = 0.0
-instance_shader_parameters/progress = 0.0
-instance_shader_parameters/shatter = 0.0
 
 [node name="VFX_SlashCombo_07" parent="SlashCombo" index="6" unique_id=1709914771]
 material_override = ExtResource("7_3nhsi")
 cast_shadow = 0
-instance_shader_parameters/crack = 0.0
-instance_shader_parameters/opacity = 0.0
-instance_shader_parameters/progress = 0.0
-instance_shader_parameters/shatter = 0.0
 
 [node name="VFX_SlashCombo_08" parent="SlashCombo" index="7" unique_id=1769111064]
 material_override = ExtResource("7_3nhsi")
 cast_shadow = 0
-instance_shader_parameters/crack = 0.0
-instance_shader_parameters/opacity = 0.0
-instance_shader_parameters/progress = 0.0
-instance_shader_parameters/shatter = 0.0
 
 [node name="VFX_SlashCombo_09" parent="SlashCombo" index="8" unique_id=2103894422]
 material_override = ExtResource("7_3nhsi")
 cast_shadow = 0
-instance_shader_parameters/crack = 0.0
-instance_shader_parameters/opacity = 0.0
-instance_shader_parameters/progress = 0.0
-instance_shader_parameters/shatter = 0.0
 
 [node name="VFX_SlashCombo_10" parent="SlashCombo" index="9" unique_id=1642763145]
 material_override = ExtResource("7_3nhsi")
 cast_shadow = 0
-instance_shader_parameters/crack = 0.0
-instance_shader_parameters/opacity = 0.0
-instance_shader_parameters/progress = 0.0
-instance_shader_parameters/shatter = 0.0
 
 [node name="VFX_SlashCombo_11_L" parent="SlashCombo" index="10" unique_id=2039455798]
 material_override = ExtResource("7_3nhsi")
 cast_shadow = 0
-instance_shader_parameters/crack = 0.0
-instance_shader_parameters/opacity = 0.0
-instance_shader_parameters/progress = 0.0
-instance_shader_parameters/shatter = 0.0
 
 [node name="VFX_SlashCombo_11_R" parent="SlashCombo" index="11" unique_id=679942941]
 material_override = ExtResource("7_3nhsi")
 cast_shadow = 0
-instance_shader_parameters/crack = 0.0
-instance_shader_parameters/opacity = 0.0
-instance_shader_parameters/progress = 0.0
-instance_shader_parameters/shatter = 0.0
 
 [node name="Head" type="BoneAttachment3D" parent="." unique_id=1538980517]
 bone_name = "Head"
@@ -291,14 +225,12 @@ unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0548, 0.1958, 0.0228)
 material_override = ExtResource("11_w5qh7")
 cast_shadow = 0
-instance_shader_parameters/glow = 0.0
 mesh = SubResource("Eye_mesh")
 
 [node name="HaloL" type="MeshInstance3D" parent="Head/EyeL"]
 unique_name_in_owner = true
 material_override = ExtResource("19_halo")
 cast_shadow = 0
-instance_shader_parameters/glow = 0.0
 mesh = SubResource("Eye_halo_mesh")
 
 [node name="SparksL" type="CPUParticles3D" parent="Head/EyeL" unique_id=646988842]
@@ -328,14 +260,12 @@ unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0552, 0.1958, 0.0228)
 material_override = ExtResource("11_w5qh7")
 cast_shadow = 0
-instance_shader_parameters/glow = 0.0
 mesh = SubResource("Eye_mesh")
 
 [node name="HaloR" type="MeshInstance3D" parent="Head/EyeR"]
 unique_name_in_owner = true
 material_override = ExtResource("19_halo")
 cast_shadow = 0
-instance_shader_parameters/glow = 0.0
 mesh = SubResource("Eye_halo_mesh")
 
 [node name="SparksR" type="CPUParticles3D" parent="Head/EyeR" unique_id=12492230]
@@ -418,7 +348,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0.375)
 material_override = ExtResource("16_8ehhr")
 cast_shadow = 0
 extra_cull_margin = 1.0
-instance_shader_parameters/intensity = 0.0
 script = ExtResource("17_umcsb")
 
 [node name="VfxPlayer" type="AnimationPlayer" parent="." unique_id=176345073]

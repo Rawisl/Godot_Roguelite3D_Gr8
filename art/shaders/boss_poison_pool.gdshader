@@ -2,7 +2,7 @@ shader_type spatial;
 // Poison pool on the floor after the boss's spit, on the fan built by PoisonPoolMesh
 // (art/vfx/poison_pool_mesh.gd). Noise breaks the fan into ragged puddles: a dark green body,
 // a bright lime rim along each puddle's edge and small pale bubbles that pop in and out. No ink
-// outline. spread (per instance) grows every puddle from its own centre out to its edge (the
+// outline. spread (per mesh) grows every puddle from its own centre out to its edge (the
 // noise threshold drops from seed_level to its full-coverage value); opacity fades them and
 // shrinks them back into smaller pools.
 render_mode unshaded, blend_mix, cull_disabled, shadows_disabled, depth_draw_never;
@@ -28,9 +28,9 @@ uniform float bubble_speed = 1.4;
 // How far the pools shrink while fading out (raises the noise threshold).
 uniform float fade_shrink : hint_range(0.0, 1.0) = 0.35;
 
-// Per-instance, set by PoisonPool as the pool spreads and fades.
-instance uniform float spread : hint_range(0.0, 1.0) = 1.0;
-instance uniform float opacity : hint_range(0.0, 1.0) = 1.0;
+// Per mesh (own material copy), set by PoisonPool as the pool spreads and fades.
+uniform float spread : hint_range(0.0, 1.0) = 1.0;
+uniform float opacity : hint_range(0.0, 1.0) = 1.0;
 
 varying vec2 floor_pos;
 

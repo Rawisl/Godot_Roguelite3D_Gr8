@@ -28,6 +28,7 @@ extends Node3D
 ## Overview frame.
 
 const MOVE_ACTIONS: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right"]
+const NO_BODIES: Array[RID] = []
 const CONTEXT_FRONTLINE := &"FRONTLINE"
 const CONTEXT_COMMANDER := &"COMMANDER"
 const CONTEXT_PREP := &"PREP"
@@ -71,6 +72,9 @@ const VIEW_THIRD_PERSON := &"THIRD_PERSON"
 @export var corridor_chase: ChaseCameraSettings = preload("res://data/config/corridor_chase_camera.tres")
 ## Turns the third-person view on and off in Frontline and Commander mode.
 @export var view_toggle_key: Key = KEY_F5
+## Every wave (COMBAT or a boss intro) starts on the third-person view, whatever was picked with
+## the key during the wave before. Off keeps the last pick.
+@export var combat_starts_third_person: bool = true
 
 @export_group("Boss intro")
 ## Where the boss appears. Empty = the node in group "boss_spawn_point", then the spawn zone.
@@ -277,6 +281,10 @@ func get_shake_offset() -> Vector2:
 func _input(event: InputEvent) -> void:
 	if not _captured:
 		return
+	if OS.has_feature("web") and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		# Chrome may require a fresh click after the previous wave released pointer lock.
+		if _wants_captured_cursor() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var motion := event as InputEventMouseMotion
 	if motion != null:
 		_turn_chase(motion.screen_relative)
@@ -565,6 +573,10 @@ func _on_state_changed(new_state: StringName) -> void:
 	var before := _context()
 	_state = new_state
 	_in_prep = (new_state == &"PREP")
+	if combat_starts_third_person and new_state in [&"COMBAT", STATE_BOSS_INTRO]:
+		_third_person_chosen = true
+	if _state in [STATE_SUMMARY, STATE_REWARD_PICK]:
+		_update_cursor()
 	_clear_held()
 	if new_state == STATE_HAZARD_TRIAL:
 		_enter_hazard()
@@ -737,14 +749,15 @@ func _follow_chase(real_delta: float) -> void:
 	_fade.update(commander, _orbit.get_pivot_gap(), real_delta, reduced_motion)
 
 
-## Gives the orbit what only the rig knows: the commander's body, which the wall check ignores, and
-## the reduced motion setting.
+## Gives the orbit what only the rig knows: the bodies the wall check ignores (the commander, and in
+## the Hazard Trial the room's walls) and the reduced motion setting.
 func _sync_orbit(commander: Node3D, focus: Vector3) -> void:
 	var body := commander as CollisionObject3D
-	var excluded: Array[RID] = []
-	if body != null:
-		excluded.append(body.get_rid())
-	_orbit.exclude = excluded
+	_orbit.exclude_body(body)
+	if _hazard and is_instance_valid(_room):
+		_orbit.exclude_extra(_room.get_camera_ignored_bodies())
+	else:
+		_orbit.exclude_extra(NO_BODIES)
 	_orbit.reduced_motion = reduced_motion
 	_orbit.actual_focus = focus
 
@@ -785,7 +798,7 @@ func _wants_captured_cursor() -> bool:
 		return false
 	if TimeManager.is_paused or ScreenManager.has_dialog():
 		return false
-	if _state == STATE_SUMMARY or _run_over:
+	if _state in [STATE_SUMMARY, STATE_REWARD_PICK] or _run_over:
 		return false
 	if _has_selection():
 		return false
@@ -803,6 +816,10 @@ func _has_selection() -> bool:
 func _update_cursor() -> void:
 	var want := _wants_captured_cursor()
 	if want == _captured:
+		# Pointer lock completes asynchronously. A late browser grant must
+		# not leave the summary or reward panel with a hidden cursor.
+		if not want and _chase_on and OS.has_feature("web") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		return
 	_captured = want
 	if _crosshair != null:

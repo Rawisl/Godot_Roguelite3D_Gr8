@@ -2,8 +2,16 @@ extends Button
 
 const WOOD := preload("res://ui/screens/pause_board_art.gd")
 
-var back_facing := false
-var show_caption := true
+var back_facing := false:
+	set(value):
+		if back_facing != value:
+			back_facing = value
+			queue_redraw()
+var show_caption := true:
+	set(value):
+		if show_caption != value:
+			show_caption = value
+			queue_redraw()
 
 enum Symbol { PLAY, SHOP, LEADERBOARD, SETTINGS, SMALL }
 
@@ -39,9 +47,9 @@ func _draw() -> void:
 	if button_pressed:
 		wood_color = wood_color.darkened(0.08)
 	if back_facing:
-		WOOD.draw_plaque(self, size, name.hash() + 1, stain.darkened(0.24), false, points_left)
+		WOOD.draw_plaque(self, size, name.hash() + 1, get_index() * 2 + 1, stain.darkened(0.24), false, points_left)
 		return
-	WOOD.draw_plaque(self, size, name.hash(), wood_color, has_focus(), points_left)
+	WOOD.draw_plaque(self, size, name.hash(), get_index() * 2, wood_color, has_focus(), points_left)
 	if not show_caption:
 		return
 	var ink := play_ink if symbol == Symbol.PLAY else caption_ink

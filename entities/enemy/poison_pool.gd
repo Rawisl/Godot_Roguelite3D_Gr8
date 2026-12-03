@@ -5,11 +5,14 @@ extends Node3D
 ## and structures standing in it every tick, and fades away. It lives in the world, not under the
 ## boss, so it stays when the boss dies; it then fades at once and stops hurting.
 ## The disc's radius is in metres and does not follow the boss's model scale; the node stays at
-## scale 1, so the mesh and the hit test are one shape.
+## scale 1, so the mesh and the hit volume are one shape. Each tick asks the physics space what the
+## disc touches (the commander's hurt box, structure bodies).
 
-const GROUPS: Array[StringName] = [&"commander", &"tower", &"barricade", &"fortress"]
+const HIT_MASK: int = HitboxQuery.COMMANDER_HURT_LAYER | HitboxQuery.STRUCTURE_LAYER
 
 var _data: CentipedeBossData
+var _hit_query: HitboxQuery
+var _hit_shape: CylinderShape3D
 var _source: Node3D
 var _tick_damage: int = 0
 var _age: float = 0.0
@@ -26,6 +29,11 @@ func setup(source: Node3D, tick_damage: int, data: CentipedeBossData) -> void:
 	_tick_damage = tick_damage
 	_data = data
 	_life_left = data.pool_lifetime
+	_hit_shape = CylinderShape3D.new()
+	_hit_shape.radius = data.pool_radius
+	_hit_shape.height = data.pool_hit_height
+	_hit_query = HitboxQuery.new(HIT_MASK)
+	_hit_query.set_shape(_hit_shape)
 
 
 func _ready() -> void:
@@ -56,14 +64,6 @@ func _physics_process(delta: float) -> void:
 		_hurt_targets()
 
 
-## True when a body of radius pad centred at world_pos touches the disc.
-func contains_point(world_pos: Vector3, pad: float = 0.0) -> bool:
-	if _data == null:
-		return false
-	var local := to_local(world_pos)
-	return Vector2(local.x, local.z).length() <= _data.pool_radius + pad
-
-
 func _source_alive() -> bool:
 	if not is_instance_valid(_source):
 		return false
@@ -77,25 +77,18 @@ func _update_look() -> void:
 	var opacity := 1.0
 	if _data.pool_fade_time > 0.0:
 		opacity = clampf(_life_left / _data.pool_fade_time, 0.0, 1.0)
-	_mesh.set_instance_shader_parameter(&"spread", spread)
-	_mesh.set_instance_shader_parameter(&"opacity", opacity)
+	ShaderParams.set_param(_mesh, &"spread", spread)
+	ShaderParams.set_param(_mesh, &"opacity", opacity)
 
 
 func _hurt_targets() -> void:
-	var tree := get_tree()
-	if tree == null:
+	if not is_inside_tree():
 		return
-	var hit: Array[Node3D] = []
-	for group in GROUPS:
-		for node in tree.get_nodes_in_group(group):
-			var target := node as Node3D
-			if target == null or hit.has(target) or not target.has_method(&"take_damage"):
-				continue
-			if target.is_in_group(&"tower_wall") or not _can_hurt(target):
-				continue
-			if contains_point(target.global_position, _body_pad(target)):
-				hit.append(target)
-	for target in hit:
+	var center := global_position + Vector3.UP * (_hit_shape.height * 0.5)
+	var touched := _hit_query.hit(get_world_3d().direct_space_state, Transform3D(Basis.IDENTITY, center))
+	for target in touched:
+		if not target.has_method(&"take_damage") or target.is_in_group(&"tower_wall") or not _can_hurt(target):
+			continue
 		_damage(target)
 
 
@@ -112,15 +105,3 @@ func _damage(target: Node3D) -> void:
 	var info := DamageInfo.outgoing(float(_tick_damage), 1.0, Enums.DamageType.MAGIC, from, 0.0, away.normalized(), true)
 	target.take_damage(info)
 
-
-## Radius to add to a target's position so a body standing at the edge still counts.
-func _body_pad(target: Node3D) -> float:
-	var shape := target.get_node_or_null("CollisionShape3D") as CollisionShape3D
-	if shape == null or shape.shape == null:
-		return 0.0
-	if shape.shape is CapsuleShape3D:
-		return (shape.shape as CapsuleShape3D).radius
-	if shape.shape is BoxShape3D:
-		var size := (shape.shape as BoxShape3D).size
-		return maxf(size.x, size.z) * 0.5
-	return 0.0
