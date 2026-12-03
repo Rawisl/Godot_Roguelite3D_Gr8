@@ -29,7 +29,7 @@ func _ready() -> void:
 	_check(bar.value == 150, "HT12 hidden panel ignores store updates")
 	_panel.show()
 	_show(0, 300, 0, false)
-	_check(bar.value == 0 and sell.visible and sell.disabled and not upgrade.visible,
+	_check(bar.value == 0 and sell.visible and sell.disabled and upgrade.visible and upgrade.disabled,
 		"HT12 depleted store disables sell in combat")
 	var commander := COMMANDER.instantiate()
 	add_child(commander)
