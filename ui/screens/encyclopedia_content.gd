@@ -97,7 +97,14 @@ func _cell(parent: Control, caption: String, fill: Color, light := false, px := 
 	label.add_theme_stylebox_override("normal",box)
 	return label
 
-func _hero(picture: String, description: String, tiers := false) -> void:
+## Bestiary text of the open entry (W12-KT11): bestiary.<id>.<field>, from docs/bestiary.md.
+## Falls back to the blank mark when the key has no text.
+func _lore(field: String) -> String:
+	var key := "bestiary.%s.%s" % [entry.trim_prefix("enemy."), field]
+	var text := tr(key)
+	return EMPTY if text == key else text
+
+func _hero(picture: String, description: String, tiers := false, body := EMPTY) -> void:
 	var grid := _grid(self,2)
 	var frames := _grid(grid,3 if tiers else 1)
 	for i in frames.columns:
@@ -105,12 +112,13 @@ func _hero(picture: String, description: String, tiers := false) -> void:
 		var image := _cell(frames,caption,OCHRE)
 		image.custom_minimum_size.y = 120
 		image.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_cell(grid,tr(description)+"\n"+EMPTY,Color("#ead4b0"))
+	_cell(grid,tr(description)+"\n"+body,Color("#ead4b0"))
 
-func _fields(names: Array) -> void:
+func _fields(names: Array, values: Array = []) -> void:
 	var grid := _grid(self,3)
-	for field: String in names:
-		_cell(grid,tr(field)+"  "+EMPTY,Color("#e1c699"))
+	for i in names.size():
+		var value: String = values[i] if i < values.size() else EMPTY
+		_cell(grid,tr(names[i])+"  "+value,Color("#e1c699"))
 
 func _badge(caption: String, color: Color) -> void:
 	var row := HBoxContainer.new()
@@ -236,13 +244,15 @@ func _enemy() -> void:
 		question.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		question.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		return
-	_badge("●  "+tr("encyclopedia.dac_tinh")+"  "+EMPTY,DARK)
-	_hero("encyclopedia.minh_hoa","encyclopedia.lore")
-	_fields(["encyclopedia.mau","tower.stat.damage","encyclopedia.loai_sat_thuong","encyclopedia.toc_do","encyclopedia.tam_danh","encyclopedia.uu_tien_muc_tieu"])
-	_cell(self,tr("encyclopedia.dac_diem")+"  "+EMPTY,OCHRE)
+	_badge("●  "+tr("encyclopedia.dac_tinh")+"  "+_lore("trait"),DARK)
+	_hero("encyclopedia.minh_hoa","encyclopedia.lore",false,_lore("lore"))
+	_fields(["encyclopedia.mau","tower.stat.damage","encyclopedia.loai_sat_thuong","encyclopedia.toc_do","encyclopedia.tam_danh","encyclopedia.uu_tien_muc_tieu"],
+		[_lore("hp"),_lore("damage"),_lore("damage_type"),_lore("speed"),_lore("range"),_lore("priority")])
+	_cell(self,tr("encyclopedia.dac_diem")+"  "+_lore("notes"),OCHRE)
+	_cell(self,_lore("reward")+"\n"+tr("bestiary.enemy.mithril"),Color("#e1c699"))
 
 func _boss() -> void:
-	_label(self,tr("encyclopedia.danh_hieu")+"  "+EMPTY,30,RED)
+	_label(self,tr("encyclopedia.danh_hieu")+"  "+_lore("title"),30,RED)
 	var tabs := _grid(self,2)
 	for i in 2:
 		var button := Button.new()
@@ -262,16 +272,43 @@ func _boss() -> void:
 			view_requested.emit(i)
 		)
 	if view_index == 1:
-		_table(["encyclopedia.ten_don","encyclopedia.mo_ta","encyclopedia.mo_tu_lan"],_blank_rows(4 if entry == "enemy.bulwark" else 6,3))
-		_fields(["encyclopedia.pha_hai","encyclopedia.cuong_no"])
-		_cell(self,tr("encyclopedia.chien_thuat")+"  "+EMPTY,OCHRE)
+		_table(["encyclopedia.ten_don","encyclopedia.mo_ta","encyclopedia.mo_tu_lan"],_skill_rows())
+		_fields(["encyclopedia.pha_hai","encyclopedia.cuong_no"],[_lore("phase_two"),_lore("enrage")])
+		_cell(self,tr("encyclopedia.chien_thuat")+"\n"+_lore("tactics"),OCHRE)
 		return
-	_hero("encyclopedia.minh_hoa","encyclopedia.lore")
-	_fields(["encyclopedia.dot_xuat_hien"])
-	for bar in [["encyclopedia.mau_giap",Color("#64615d")],["encyclopedia.mau_loi",Color("#8c453a")]]:
-		_cell(self,tr(bar[0])+"  "+EMPTY,bar[1],true)
-	_badge("⊘  "+tr("encyclopedia.mien_nhiem_pha_giap"),DARK)
-	_table(["damage.pierce","damage.blast","damage.slash","damage.magic","damage.trap","damage.true"],[["encyclopedia.mien_nhiem",EMPTY,"encyclopedia.khang_mot_phan",EMPTY,EMPTY,EMPTY]])
+	_hero("encyclopedia.minh_hoa","encyclopedia.lore",false,_lore("lore"))
+	_fields(["encyclopedia.dot_xuat_hien"],[_lore("waves")])
+	for bar in [["encyclopedia.mau_giap",Color("#64615d"),"armor_hp"],["encyclopedia.mau_loi",Color("#8c453a"),"core_hp"]]:
+		_cell(self,tr(bar[0])+"  "+_lore(bar[2]),bar[1],true)
+	_badge("⊘  "+tr("encyclopedia.mien_nhiem_pha_giap")+"  "+_lore("immune"),DARK)
+	_table(["damage.pierce","damage.blast","damage.slash","damage.magic","damage.trap","damage.true"],[_resist_row()])
+	_cell(self,tr("bestiary.boss.reward"),Color("#e1c699"))
+
+## One row per boss attack: name, description with base damage, first appearance that has it.
+func _skill_rows() -> Array:
+	var rows := []
+	var i := 1
+	while _lore("skill_%d.name" % i) != EMPTY:
+		rows.append([_lore("skill_%d.name" % i),_lore("skill_%d.desc" % i),_lore("skill_%d.from" % i)])
+		i += 1
+	return rows if not rows.is_empty() else _blank_rows(4,3)
+
+## Armored-phase damage factors: 0 is immune, below 1 is partial resistance.
+func _resist_row() -> Array:
+	var row := []
+	for value in _lore("resist").split(" | "):
+		var factor := value.to_float()
+		if value == EMPTY:
+			row.append(EMPTY)
+		elif factor <= 0.0:
+			row.append("encyclopedia.mien_nhiem")
+		elif factor < 1.0:
+			row.append("encyclopedia.khang_mot_phan")
+		else:
+			row.append(value)
+	while row.size() < 6:
+		row.append(EMPTY)
+	return row
 
 func show_view(index: int) -> void:
 	view_index = index
