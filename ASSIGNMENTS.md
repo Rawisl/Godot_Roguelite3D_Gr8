@@ -1786,13 +1786,13 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-NG9
 - Người: Ngọc
 - Tuần: 12 | Giờ ước tính: 8 | Nguồn: Nháp tuần 12 (độ bền kiếm)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: Độ bền và đổi vũ khí trong trận: độ bền 40, trừ 1 mỗi quân chỉ huy kết liễu, về 0 thì tự cầm kiếm thường, sửa 1 Mithril = 10 độ bền, phím F đổi vũ khí có hồi chiêu 30 s, đổi được cả trong Hazard Trial (ra phòng vẫn cầm cây đã đổi), bỏ khóa 'chỉ đổi ở PREP'; thưởng hồi 10% máu khi vào PREP; boss rơi vũ khí thì cầm ngay với đủ độ bền; hàm sửa vũ khí chạy được khi panel đang làm game tạm dừng
 - Nghiệm thu: Tower kết liễu không trừ độ bền; vũ khí hỏng không cầm lại được tới khi sửa; đổi được giữa combat; Hazard không hao; có runner; sửa được trong panel đang tạm dừng; quân chết vì Burn sau khi đã đổi cây thì trừ cây đang cầm, đang cầm kiếm thường thì không trừ (WP2)
 - Tệp liên quan: entities/commander/commander.gd, common/weapon_data.gd, common/run_skill_state.gd, data/weapons/, systems/reward/weapon_drop.gd
 - ID SRS: WPN-13..20, MTH-10, TIME-14, EVB-63, EVB-64, HZT-10, HZT-26
 - Cần xong trước: W12-NG6; riêng thưởng hồi 10% khi vào PREP cần W12-MH17
-- Ghi chú: Thiết kế: docs/update1/weapon-durability. Panel vũ khí do W12-MH11 làm, thống nhất tín hiệu trước
+- Ghi chú: Thiết kế: docs/update1/weapon-durability. Panel vũ khí do W12-MH11 làm, thống nhất tín hiệu trước. Phần luật đã xong; UI bản chốt chờ W12-MH11 và W12-MH13. UI tạm đã có: số độ bền và nút Sửa trong panel vũ khí, ô vũ khí hiện hồi chiêu đổi và rung khi bị từ chối; khi chưa có vòng chọn thì giữ F rồi thả vẫn đổi sang cây kế tiếp (lệch WPN-20, MH13 gỡ). Điểm cắm còn lại: weapon_panel.gd (bố cục PNL-21, số nổi "-1 Mithril", rung thẻ; MH11) và weapon_slot.gd (viền độ bền, vòng chọn, thẻ bay; MH13) có TODO(kiezroth). Đã ghép luồng wave liền mạch (W12-MH17): hồi 10% chỉ theo prep_started, đã gỡ nhánh dự phòng của luồng cũ. Sửa thêm file của Mạnh (systems/wave/wave_manager.gd: bỏ hàm cấp vũ khí boss), của Kiệt (systems/run/run_state.gd), của Khang (ui/hud/parts/weapon_slot.gd, ui/panels/weapon_*.gd); cần tag @kiezroth, @Ender-Via và @WhoKeng trong PR. Kèm sửa công cụ cân bằng (giữ sub_resource của file boss) và đưa prep_heal_pct trong balance.xlsx về 0.10 cho khớp .tres
 
 ##### W12-NG10
 - Người: Ngọc

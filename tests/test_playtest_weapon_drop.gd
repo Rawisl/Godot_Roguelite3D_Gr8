@@ -107,6 +107,7 @@ func clear_next_boss_wave() -> void:
 	_wave_manager.current_wave = wave
 	_wave_manager.start_prep()
 	EventBus.boss_defeated.emit()
+	await get_tree().process_frame
 	_finish_wave(wave)
 	_boss_index += 1
 	_end_action()
@@ -124,6 +125,8 @@ func lose_next_boss_wave() -> void:
 	_wave_manager.current_wave = wave
 	_wave_manager.start_prep()
 	EventBus.boss_defeated.emit()
+	# The drop is decided a frame later, while the fallen Fortress is still there.
+	await get_tree().process_frame
 	_finish_wave(wave)
 	fortress.free()
 	_end_action()
@@ -135,8 +138,11 @@ func hazard_boss_then_wave_end() -> void:
 	_wave_manager.current_wave = wave
 	_wave_manager.start_prep()
 	_wave_manager.wave_state = Enums.WaveState.HAZARD_TRIAL
+	EventBus.state_changed.emit(&"HAZARD_TRIAL", GameState.wave_state)
 	EventBus.boss_defeated.emit()
+	await get_tree().process_frame
 	_wave_manager.wave_state = Enums.WaveState.BOSS_COMBAT
+	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
 	_finish_wave(wave)
 	_end_action()
 
