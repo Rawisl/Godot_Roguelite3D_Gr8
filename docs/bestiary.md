@@ -1295,7 +1295,7 @@ Khung theo màn Bách khoa toàn thư: mỗi mục gồm một hoặc nhiều tr
 
   C: đưa camera về giữa (ở vị trí chỉ huy).
 
-  F5: bật tắt góc nhìn thứ ba.
+  T: bật tắt góc nhìn thứ ba.
 
   Ở góc nhìn thứ ba và trong Hazard Trial: di chuột để xoay, cuộn chuột để zoom, giữ Alt để hiện con trỏ.
 

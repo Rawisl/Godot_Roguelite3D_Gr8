@@ -128,7 +128,7 @@ Trận đấu phải chạy liền mạch. Ngoài lúc người chơi tự bấm
   - Cần sửa tài liệu yêu cầu mục WPN và MTH cho khớp.
 
 ### 3.6. Khác
-- Camera đầu run mặc định góc trên xuống; sau đó game không tự đổi góc nữa (không tự bật góc nhìn thứ ba khi rời PREP hay sang wave); chỉ phím F5 đổi sang góc nhìn thứ ba.
+- Camera đầu run mặc định góc trên xuống; sau đó game không tự đổi góc nữa (không tự bật góc nhìn thứ ba khi rời PREP hay sang wave); chỉ phím F5 (nay là T) đổi sang góc nhìn thứ ba.
 - Đổi tên game thành **Unyielding Twilight** (khi thuyết trình giải nghĩa: Tàn dương bất diệt). Đụng `project.godot`, màn hình tiêu đề, `data/locale/strings.csv`; theo CONTRIBUTING không sửa `project.godot` trong nhánh tính năng, nên làm trên một nhánh riêng.
 - Hero chết: giữ cách xử lý hiện có.
 - **Map chính là arena** (`levels/arena/`, chốt 03/12). Tài liệu yêu cầu viết lại theo arena: slot, ô grid, ba lối spawn (`multi-spawn`), số đo. Arena dùng chung cảnh cổng và phòng Hazard (`hazard_portal.tscn`, `hazard_room.tscn`) đang nằm trong `levels/corridor/`.
