@@ -137,10 +137,10 @@ func _show_tower_ring(slot_id: StringName) -> void:
 	var tower_data := info.data as TowerData
 	_ring.show_at(service.get_slot_position(slot_id), info.range, false, null, tower_data.min_range if tower_data != null else 0.0)
 
-## Only selections made by SelectionController open the Build panel, and only in PREP.
+## Only selections made by SelectionController open the Build panel, whenever building is allowed.
 func _on_slot_selected(slot_id: StringName) -> void:
 	var service := _service()
-	if service == null or not service.is_prep() or _selection.selected_slot != slot_id:
+	if service == null or not service.can_operate() or _selection.selected_slot != slot_id:
 		return
 	if _build_panel.visible and _build_panel.slot_id == slot_id:
 		close_all()
@@ -171,12 +171,10 @@ func _on_tower_destroyed(slot_id: StringName) -> void:
 	if _tower_or_heal_open(slot_id):
 		close_all()
 
+## Only entering the Hazard Trial closes the build panels; wave phases do not.
 func _on_state_changed(new_state: StringName) -> void:
-	if new_state == &"PREP":
-		return
-	if (_tower_panel.visible or _heal_panel.visible) and _mode == &"COMMANDER":
-		return
-	close_all()
+	if new_state == &"HAZARD_TRIAL":
+		close_all()
 
 func _tower_or_heal_open(slot_id: StringName) -> bool:
 	return (_tower_panel.visible and slot_id == _tower_panel.slot_id) \

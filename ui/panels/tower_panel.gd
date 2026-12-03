@@ -86,8 +86,8 @@ func refresh() -> void:
 	_range_metric.text = UiFormat.tr_fmt(&"tower.range_m", {"value": UiFormat.decimal(lv.attack_range)})
 	_rate.text = UiFormat.tr_fmt(&"tower.rate_s", {"value": UiFormat.decimal(lv.fire_rate)})
 
-	# Upgrade and sell exist only in PREP.
-	var in_prep := service.is_prep()
+	# Upgrade and sell show whenever building actions are allowed (any wave phase).
+	var in_prep := service.can_operate()
 	_upgrade.visible = in_prep
 	_sell.visible = in_prep
 	_upgrade.tooltip_text = ""
@@ -195,8 +195,8 @@ func _on_upgrade_pressed() -> void:
 		service.upgrade(slot_id)
 	refresh()
 
-## Selling always asks first. The dialog re-checks PREP and the tower when confirmed,
-## and closes by itself as a cancel when PREP ends.
+## Selling always asks first. The game keeps running; the dialog re-checks the tower and the
+## building rule when confirmed, and closes by itself as a cancel when the commander enters the Hazard Trial.
 func _on_sell_pressed() -> void:
 	if not _try_lock() or is_instance_valid(_transaction_dialog):
 		return
@@ -210,7 +210,7 @@ func _on_sell_pressed() -> void:
 	var dialog := CONFIRM_DIALOG.instantiate()
 	dialog.setup(&"dialog.sell.title", &"dialog.sell.body",
 		{"name": tr((info.data as TowerData).display_name), "level": info.level, "gold": info.sell_value},
-		true, func() -> bool: return service.is_prep() and not service.get_tower_info(id).is_empty())
+		true, func() -> bool: return service.can_operate() and not service.get_tower_info(id).is_empty())
 	dialog.confirmed.connect(func(): service.sell(id))
 	if ScreenManager.open_dialog(dialog):
 		_transaction_dialog = dialog

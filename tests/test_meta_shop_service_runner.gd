@@ -111,9 +111,9 @@ func test_catalog_items() -> void:
 		ids.append(item.id)
 		for cost in item.costs:
 			total_cost += cost
-	assert_true(ids == [&"FORT_HP", &"GOLD_PCT", &"CMD_HP", &"EMG_REPAIR", &"CMD_LEVEL_CAP"], "catalog ids in shop order")
-	assert_true(total_cost == 1720, "finite costs add up to 1720")
-	assert_true(MetaUpgrades.get_max_levels() == {"FORT_HP": 5, "GOLD_PCT": 4, "CMD_HP": 3, "EMG_REPAIR": 3},
+	assert_true(ids == [&"FORT_HP", &"GOLD_PCT", &"CMD_HP", &"EMG_REPAIR", &"CMD_LEVEL_CAP", &"SELL_REFUND"], "catalog ids in shop order")
+	assert_true(total_cost == 1720 + 390, "finite costs add up to 1720, plus 390 for SELL_REFUND (SRS 3.10)")
+	assert_true(MetaUpgrades.get_max_levels() == {"FORT_HP": 5, "GOLD_PCT": 4, "CMD_HP": 3, "EMG_REPAIR": 3, "SELL_REFUND": 5},
 			"max levels follow the cost lists")
 
 func test_catalog_matches_shop_screen() -> void:

@@ -434,4 +434,7 @@ func test_priority_access_in_prep() -> void:
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	assert_true(service.can_change_priority(), "COMBAT, Commander: allowed")
 	EventBus.commander_mode_changed.emit(&"FRONTLINE")
-	assert_true(not service.can_change_priority(), "COMBAT, Frontline: denied")
+	assert_true(service.can_change_priority(), "COMBAT, Frontline: allowed (BLD-13, any phase and mode)")
+	TimeManager.request_pause(TimeManager.REASON_USER)
+	assert_true(not service.can_change_priority(), "paused: denied")
+	TimeManager.release_pause(TimeManager.REASON_USER)
