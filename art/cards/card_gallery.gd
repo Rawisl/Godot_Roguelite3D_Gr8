@@ -40,7 +40,7 @@ func _ready() -> void:
 				load(PORTRAITS % id))
 	for curse in CURSES:
 		_add_card(FlipCard.Kind.CURSE, tr("wave_card.curse.%s.name" % curse), 0,
-				tr("wave_card.curse.%s.desc" % curse), load(CURSE_ICONS % curse), 22)
+				tr("wave_card.curse.%s.desc" % curse), load(CURSE_ICONS % curse))
 	_add_card(FlipCard.Kind.ENEMY, "", 0, "", null).angle = 180.0
 	var help := Label.new()
 	help.text = "← → để xem các thẻ"
@@ -66,9 +66,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _add_card(kind: FlipCard.Kind, title: String, count: int, traits: String,
-		portrait: Texture2D, wave := 0) -> FlipCard:
+		portrait: Texture2D) -> FlipCard:
 	var card := FlipCard.new()
-	card.wave = wave
 	card.kind = kind
 	card.title = title
 	card.count = count

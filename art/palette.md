@@ -588,3 +588,14 @@ Mỗi file là một `StandardMaterial3D`; màu động (theo `@export`, cài đ
 | projectile_fallback | Hộp đỏ `#E64D33` thay thế khi đạn không có model | `art/materials/projectile_fallback.tres` |
 | range_ring | Vòng tầm bắn của tháp, vẽ xuyên tường (màu `color` / `blocked_color` ở `range_ring.gd`) | `art/materials/range_ring.tres` |
 | range_ring_ghost | Bóng mờ của tháp sắp xây (màu `ghost_color` / `ghost_blocked_color`) | `art/materials/range_ring_ghost.tres` |
+
+## Thẻ bài wave
+
+Màu của thẻ trong bộ bài wave (`art/cards/looks/*.tres`, dùng ở `art/cards/flip_card.gd`). Họa tiết vẽ bằng `art/shaders/card_pattern.gdshader` theo màu nét và màu nhấn.
+
+| Thẻ | Nền | Viền, bảng tên | Nét họa tiết | Nhấn | Chữ tên | Chữ số lượng, hiệu ứng |
+|---|---|---|---|---|---|---|
+| Quân thường | `#EDDBB2` | `#6B4526` | `#6B4526` (80%) | `#B88038` | `#332114` | `#99261A` |
+| Boss | `#E6CCA8` | `#801714` | `#2E292B` (90%) | `#A81A1A` | `#400F0D` | `#A81A1A` |
+| Nguyền rủa | `#2B1A38` | `#6B3899` | `#8C59BF` (80%) | `#C78CFF` | `#EBD9FF` | `#D9A6FF` |
+| Mặt sau | `#38241A` | `#C7994C` | `#C7994C` (70%) | `#D1A152` | | |

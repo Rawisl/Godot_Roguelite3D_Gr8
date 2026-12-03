@@ -35,7 +35,6 @@ func _ready() -> void:
 		card.count = data[1]
 		card.traits = tr(data[2])
 		card.kind = data[3]
-		card.wave = 22
 		if card.kind == FlipCard.Kind.CURSE:
 			card.portrait = load(CURSE_ICONS % data[4])
 		elif data[4] != "":

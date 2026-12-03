@@ -9,18 +9,14 @@ enum Kind { ENEMY, BOSS, CURSE }
 
 const FLIP_SHADER := preload("res://art/shaders/card_flip.gdshader")
 const PATTERN_SHADER := preload("res://art/shaders/card_pattern.gdshader")
-## Colours of each kind: paper, border, ornament lines, ornament accent, title ink, count ink.
+## Colours of each kind, in art/cards/looks/ and listed in art/palette.md.
 const LOOKS := {
-	Kind.ENEMY: [Color(0.93, 0.86, 0.7), Color(0.42, 0.27, 0.15), Color(0.42, 0.27, 0.15, 0.8),
-			Color(0.72, 0.5, 0.22), Color(0.2, 0.13, 0.08), Color(0.6, 0.15, 0.1)],
-	Kind.BOSS: [Color(0.9, 0.8, 0.66), Color(0.5, 0.09, 0.08), Color(0.18, 0.16, 0.17, 0.9),
-			Color(0.66, 0.1, 0.1), Color(0.25, 0.06, 0.05), Color(0.66, 0.1, 0.1)],
-	Kind.CURSE: [Color(0.17, 0.1, 0.22), Color(0.42, 0.22, 0.6), Color(0.55, 0.35, 0.75, 0.8),
-			Color(0.78, 0.55, 1.0), Color(0.92, 0.85, 1.0), Color(0.85, 0.65, 1.0)],
+	Kind.ENEMY: preload("res://art/cards/looks/enemy.tres"),
+	Kind.BOSS: preload("res://art/cards/looks/boss.tres"),
+	Kind.CURSE: preload("res://art/cards/looks/curse.tres"),
 }
 ## The back, the same for every kind: wood, gold border, gold ornaments.
-const BACK_LOOK := [Color(0.22, 0.14, 0.1), Color(0.78, 0.6, 0.3), Color(0.78, 0.6, 0.3, 0.7),
-		Color(0.82, 0.63, 0.32)]
+const BACK_LOOK: CardLook = preload("res://art/cards/looks/back.tres")
 ## Every text on the card: a plain sans that stays readable at card size.
 const CARD_FONT := preload("res://ui/theme/fonts/BeVietnamPro-Bold.ttf")
 ## The card is drawn this many times bigger than shown, then scaled down by the shader.
@@ -32,14 +28,17 @@ const SUPERSAMPLE := 2
 ## Seconds of one flip, and how high the card lifts on the way.
 @export var flip_time := 0.55
 @export var title := "Grunt"
-@export var count := 8
+## Enemies of this type still left; the deck lowers it as they die.
+@export var count := 8:
+	set(value):
+		count = value
+		if _count_label:
+			_count_label.text = "×%d" % value
 @export var traits := "Melee"
 @export var portrait: Texture2D
 ## How much the portrait is enlarged inside its window.
 @export var portrait_zoom := 1.0
 @export var kind := Kind.ENEMY
-## Curse cards only: the wave whose enemies carry the curse, shown at the top of the card.
-@export var wave := 0
 
 ## Turn in degrees: 0 shows the front, 180 the back.
 var angle := 180.0:
@@ -55,6 +54,7 @@ var lift := 0.0:
 
 var _material: ShaderMaterial
 var _tween: Tween
+var _count_label: Label
 
 
 func _ready() -> void:
@@ -69,7 +69,7 @@ func _ready() -> void:
 	_material.set_shader_parameter(&"back_texture", back.get_texture())
 	_material.set_shader_parameter(&"card_size", card_size)
 	_material.set_shader_parameter(&"rect_size", rect_size)
-	_material.set_shader_parameter(&"edge_color", (LOOKS[kind][1] as Color).darkened(0.45))
+	_material.set_shader_parameter(&"edge_color", (LOOKS[kind] as CardLook).border.darkened(0.45))
 	var face := ColorRect.new()
 	face.material = _material
 	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -96,7 +96,8 @@ func set_shader_value(key: StringName, value: Variant) -> void:
 func _flip(target: float, delay: float) -> void:
 	if _tween:
 		_tween.kill()
-	_tween = create_tween().set_parallel()
+	# The deck draws on real time: game speed does not hurry the flip; pause still stops it.
+	_tween = create_tween().set_parallel().set_ignore_time_scale(true)
 	_tween.tween_property(self, "angle", target, flip_time).set_delay(delay) \
 			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	_tween.tween_property(self, "lift", 1.0, flip_time * 0.45).set_delay(delay) \
@@ -156,34 +157,36 @@ func _label(text: String, font_size: int, color: Color, pos: Vector2, width: flo
 
 
 func _build_front() -> Control:
-	var look: Array = LOOKS[kind]
-	var panel := _panel(look[0], look[1], 10 if kind == Kind.BOSS else 7)
-	panel.add_child(_pattern(kind, look[2], look[3]))
+	var look: CardLook = LOOKS[kind]
+	var panel := _panel(look.paper, look.border, 10 if kind == Kind.BOSS else 7)
+	panel.add_child(_pattern(kind, look.lines, look.accent))
 	var width := card_size.x - 20.0
 	if kind == Kind.CURSE:
-		# Curse card: its wave at the top, the modifier's icon, its name on a banner and its effect.
-		_add_banner(panel, tr("hud.wave_value").format({"wave": wave}), 18, 20, 130, look)
+		# Curse card: the "curse card" chip, the modifier's icon, its name on a banner and its effect
+		# in one short line. Its wave shows on the deck, not on the card.
+		_add_banner(panel, tr("wave_card.curse_chip"), 14, 22, 130, look)
 		_add_picture(panel, Rect2(card_size.x * 0.5 - 40, 60, 80, 80), Color(0.1, 0.05, 0.14))
 		_add_banner(panel, title, 18, 150, card_size.x - 40, look)
-		panel.add_child(_label(traits, 13, look[5], Vector2(18, 188), card_size.x - 36))
+		panel.add_child(_bold(_label(traits, 15, look.count_ink, Vector2(18, 196), card_size.x - 36)))
 		return panel
 	_add_picture(panel, Rect2(22, 22, card_size.x - 44, 136), Color(0.25, 0.22, 0.2))
 	_add_banner(panel, title, 18, 166, card_size.x - 40, look)
-	panel.add_child(_label("×%d" % count, 24, look[5], Vector2(10, 198), width))
-	panel.add_child(_label(traits, 13, look[4], Vector2(10, 236), width))
+	_count_label = _label("×%d" % count, 24, look.count_ink, Vector2(10, 198), width)
+	panel.add_child(_count_label)
+	panel.add_child(_label(traits, 13, look.title_ink, Vector2(10, 236), width))
 	return panel
 
 
 ## A name plate: text in the paper colour on a strip of the border colour, centred at height top.
 func _add_banner(panel: Panel, text: String, font_size: int, top: float, width: float,
-		look: Array) -> void:
+		look: CardLook) -> void:
 	var height := font_size + 12.0
-	var plate := _panel(look[1], look[3], 1)
+	var plate := _panel(look.border, look.accent, 1)
 	plate.position = Vector2((card_size.x - width) * 0.5, top) * SUPERSAMPLE
 	plate.size = Vector2(width, height) * SUPERSAMPLE
 	(plate.get_theme_stylebox(&"panel") as StyleBoxFlat).set_corner_radius_all(int(height * 0.5) * SUPERSAMPLE)
 	panel.add_child(plate)
-	var text_color: Color = look[4] if kind == Kind.CURSE else look[0]
+	var text_color: Color = look.title_ink if kind == Kind.CURSE else look.paper
 	# Long names shrink until they fit on one line of the plate.
 	var fitted := font_size
 	while fitted > 10 and CARD_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1,
@@ -226,6 +229,6 @@ func _add_picture(panel: Panel, area: Rect2, backing: Color) -> void:
 
 
 func _build_back() -> Control:
-	var panel := _panel(BACK_LOOK[0], BACK_LOOK[1], 7)
-	panel.add_child(_pattern(3, BACK_LOOK[2], BACK_LOOK[3]))
+	var panel := _panel(BACK_LOOK.paper, BACK_LOOK.border, 7)
+	panel.add_child(_pattern(3, BACK_LOOK.lines, BACK_LOOK.accent))
 	return panel
