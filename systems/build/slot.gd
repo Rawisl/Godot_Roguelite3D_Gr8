@@ -6,6 +6,7 @@ extends Node3D
 signal state_changed(slot: Slot, new_state: Enums.SlotState)
 
 const RUBBLE_MODEL := preload("res://contents/assets/towers/rubble_model.tscn")
+const DRAINED_HEAL_STATION_GROUP := &"drained_heal_station"
 var _rubble_model: Node3D
 
 @export var slot_id: StringName
@@ -56,6 +57,8 @@ func set_state(new_state: Enums.SlotState) -> void:
 	if state != Enums.SlotState.RUINED:
 		last_data = null
 		last_level = 0
+		if is_in_group(DRAINED_HEAL_STATION_GROUP):
+			remove_from_group(DRAINED_HEAL_STATION_GROUP)
 	_forget_in_run_state()
 	_apply_state_visuals()
 	state_changed.emit(self, state)
@@ -111,6 +114,8 @@ func ruin() -> void:
 		return
 	var data := tower.data
 	var level := tower.level
+	if tower is HealStation and (tower as HealStation).store_drained:
+		add_to_group(DRAINED_HEAL_STATION_GROUP)
 	set_state(Enums.SlotState.RUINED)
 	last_data = data
 	last_level = level

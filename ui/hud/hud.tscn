@@ -5,7 +5,6 @@
 [ext_resource type="PackedScene" uid="uid://dx1yjttn4bkfe" path="res://ui/hud/parts/alert_layer.tscn" id="1_xmswo"]
 [ext_resource type="PackedScene" uid="uid://b6r4bkfncysts" path="res://ui/hud/parts/commander_frame.tscn" id="2_wkyli"]
 [ext_resource type="PackedScene" uid="uid://bplnw3dwp8nlw" path="res://ui/hud/parts/commander_status.tscn" id="3_e0nub"]
-[ext_resource type="PackedScene" uid="uid://ttr6y87n11lf" path="res://ui/hud/parts/heal_status.tscn" id="4_hk13k"]
 [ext_resource type="PackedScene" uid="uid://daiai1f0exqp0" path="res://ui/hud/parts/emergency_repair.tscn" id="4_w75iv"]
 [ext_resource type="PackedScene" uid="uid://b0j2regl1w6bn" path="res://ui/hud/parts/enemy_bar_layer.tscn" id="5_kwc50"]
 [ext_resource type="PackedScene" uid="uid://ckn53m8u1tj1p" path="res://ui/hud/parts/fortress_bar.tscn" id="6_o2lis"]
@@ -119,7 +118,6 @@ layout_mode = 2
 [node name="XpBar" parent="Root/SafeArea/Frame/TopLeft" unique_id=1739205101 instance=ExtResource("21_xpbar")]
 layout_mode = 2
 
-[node name="HealStatus" parent="Root/SafeArea/Frame/TopLeft" unique_id=1623376205 instance=ExtResource("4_hk13k")]
 layout_mode = 2
 
 [node name="TopCenter" type="VBoxContainer" parent="Root/SafeArea/Frame" unique_id=359687537]

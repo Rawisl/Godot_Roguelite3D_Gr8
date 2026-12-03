@@ -28,8 +28,6 @@ var _source: Node3D
 var _source_slot: StringName = &""
 var _needs_release: bool = false
 var _progress_timer: float = 0.0
-## True while the mouse is held on the heal prompt: it counts as holding E.
-var _pointer_held: bool = false
 
 
 func _ready() -> void:
@@ -48,14 +46,8 @@ func get_source() -> Node3D:
 	return _source if is_instance_valid(_source) else null
 
 
-## The heal prompt calls this on mouse down and up. It stands in for holding E, so the hold time,
-## the cancels and the release-and-press rule are the same for both.
-func set_pointer_held(held: bool) -> void:
-	_pointer_held = held
-
-
 func _is_held() -> bool:
-	return _pointer_held or Input.is_action_pressed(&"heal_channel")
+	return Input.is_action_pressed(&"heal_channel")
 
 
 func get_heal_rate() -> float:

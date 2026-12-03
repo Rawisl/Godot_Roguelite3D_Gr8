@@ -4,7 +4,7 @@ extends Node
 ## - shows only while a living station is within the Commander's heal_range
 ## - says what holding does, or why it cannot, and greys out when it cannot
 ## - the hold bar follows the progress, the store shows what is left
-## - holding the mouse on it tells the heal channel, and lets go when it locks or hides
+## - the marker ignores mouse input
 
 const HealPromptScene := preload("res://ui/hud/parts/heal_prompt.tscn")
 const DummyCommander := preload("res://tests/dummy_heal_commander.gd")
@@ -34,7 +34,7 @@ func _ready() -> void:
 	test_range_and_visibility()
 	test_status_lines()
 	test_hold_bar_and_store()
-	test_pointer_hold()
+	test_passive_marker()
 	test_dead_commander_and_empty_station()
 
 	print("=======================================================")
@@ -113,13 +113,13 @@ func test_status_lines() -> void:
 	print("\n[CASE] test_status_lines")
 	_status(&"IDLE", &"")
 	assert_true(_prompt.get_node("%Status").text == tr(&"hud.heal.prompt"), "ready: says to hold to heal")
-	assert_true(not _prompt.disabled and _prompt.get_node("%KeyCap").visible, "ready: button live with the key cap")
-	assert_true(_prompt.get_node("%Body").modulate == Color.WHITE, "ready: not greyed")
+	assert_true(_prompt.can_use() and _prompt.get_node("%KeyCap").visible, "ready: available with the key cap")
+	assert_true(_prompt.get_node("%KeyCap").modulate == Color.WHITE, "ready: not greyed")
 
 	_status(&"IDLE", &"WAVE_STATE")
 	assert_true(_prompt.get_node("%Status").text == tr(&"hud.heal.combat_only"), "outside combat: says combat only")
-	assert_true(_prompt.disabled and not _prompt.get_node("%KeyCap").visible, "outside combat: button locked, key cap hidden")
-	assert_true(_prompt.get_node("%Body").modulate == _prompt.locked_modulate, "outside combat: greyed")
+	assert_true(not _prompt.can_use() and _prompt.get_node("%KeyCap").visible, "outside combat: locked with the key cap still visible")
+	assert_true(_prompt.get_node("%KeyCap").modulate == _prompt.locked_modulate, "outside combat: greyed")
 
 	_status(&"IDLE", &"FULL_HP")
 	assert_true(_prompt.get_node("%Status").text == tr(&"hud.heal.full_hp"), "full HP: says so")
@@ -127,12 +127,12 @@ func test_status_lines() -> void:
 	assert_true(_prompt.get_node("%Status").text == tr(&"hud.heal.frontline_only"), "commander mode: needs Frontline")
 	_status(&"IDLE", &"RELEASE_AND_PRESS_E")
 	assert_true(_prompt.get_node("%Status").text == tr(&"hud.heal.release"), "after a cancel: release and press again")
-	assert_true(_prompt.disabled, "after a cancel: locked until released")
+	assert_true(not _prompt.can_use(), "after a cancel: locked until released")
 
 	_status(&"HEALING", &"", 1.0, 12.0)
 	assert_true(_prompt.get_node("%Status").text == UiFormat.tr_fmt(&"hud.heal.healing", {"rate": UiFormat.num(12.0)}),
 		"healing: shows the rate")
-	assert_true(not _prompt.disabled, "healing: stays live")
+	assert_true(_prompt.can_use(), "healing: stays live")
 	_status(&"IDLE", &"")
 
 
@@ -145,8 +145,10 @@ func test_hold_bar_and_store() -> void:
 	for i in 5:
 		_tick()
 	assert_true(bar.visible and is_equal_approx(bar.value, 0.5), "holding: bar follows the progress")
+	assert_true(_prompt.get_node("%KeyCap").position.y > 0.0, "holding depresses the key cap")
 	_status(&"IDLE", &"")
 	assert_true(not bar.visible and bar.value == 0.0, "hold ended: bar hidden and empty")
+	assert_true(_prompt.get_node("%KeyCap").position.y == 0.0, "key cap returns after the hold")
 	_station.hp = 120.0
 	_tick()
 	var expected := UiFormat.tr_fmt(&"hud.heal.prompt_store", {"hp": UiFormat.num(120.0), "max": UiFormat.num(300.0)})
@@ -154,25 +156,9 @@ func test_hold_bar_and_store() -> void:
 	_station.hp = 300.0
 
 
-func test_pointer_hold() -> void:
-	print("\n[CASE] test_pointer_hold")
-	_status(&"IDLE", &"")
-	_prompt.button_down.emit()
-	assert_true(_channel.pointer_held, "mouse down tells the channel to hold")
-	_prompt.button_up.emit()
-	assert_true(not _channel.pointer_held, "mouse up lets go")
-
-	_prompt.button_down.emit()
-	_status(&"IDLE", &"FULL_HP")
-	assert_true(not _channel.pointer_held, "locking while held lets go, so no hold stays stuck")
-
-	_status(&"IDLE", &"")
-	_prompt.button_down.emit()
-	_commander.global_position = Vector3(30, 0, 0)
-	_tick()
-	assert_true(not _prompt.visible and not _channel.pointer_held, "leaving the range hides the marker and lets go")
-	_commander.global_position = Vector3.ZERO
-	_tick()
+func test_passive_marker() -> void:
+	assert_true(_prompt.get_class() == "Control", "billboard is a passive control")
+	assert_true(_prompt.mouse_filter == Control.MOUSE_FILTER_IGNORE, "billboard passes through mouse input")
 
 
 func test_dead_commander_and_empty_station() -> void:

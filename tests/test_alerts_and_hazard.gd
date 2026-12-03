@@ -150,13 +150,10 @@ func _run_checks() -> void:
 	EventBus.weapon_gained.emit(&"frost")
 	_check(layer.shown_keys().has(&"alert.weapon_gained"), "a weapon from a boss shows its toast")
 	EventBus.heal_tower_hp_changed.emit(&"G_1_4", 50, 300)
-	_check(layer.shown_keys().has(&"alert.heal_low"), "a heal station under 20% warns")
-	layer.clear()
-	EventBus.heal_tower_hp_changed.emit(&"G_1_4", 30, 300)
-	_check(not layer.shown_keys().has(&"alert.heal_low"), "the same station warns only once per build")
+	_check(not layer.shown_keys().has(&"alert.heal_low"), "a low heal store sends no toast")
 	EventBus.heal_state_changed.emit(&"DEPLETED", &"G_1_4", 0.0)
 	await get_tree().process_frame
-	_check(layer.shown_keys().has(&"alert.heal_drained"), "a drained station shows its toast")
+	_check(not layer.shown_keys().has(&"alert.heal_drained"), "a drained heal store sends no toast")
 	layer.clear()
 
 	# The Hazard Trial marker.

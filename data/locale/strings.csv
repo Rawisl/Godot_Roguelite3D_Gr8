@@ -112,6 +112,8 @@ hud.heal.under_attack,Đang bị tấn công
 hud.heal.stations,Trạm {alive}/{total}
 hud.heal.prompt,Giữ để hồi máu
 hud.heal.prompt_store,Trạm còn {hp}/{max}
+hud.heal.prompt_drained,Trạm hồi đã cạn
+hud.heal.prompt_drained_detail,Không còn khả năng phục hồi
 hud.heal.too_far,Quá xa trạm
 hud.heal.busy,Đang hành động
 hud.heal.paused,Đang tạm dừng
