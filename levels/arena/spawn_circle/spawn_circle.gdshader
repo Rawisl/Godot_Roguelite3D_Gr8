@@ -9,6 +9,8 @@ uniform vec4 hot_color : source_color = vec4(0.9, 0.78, 1.0, 1.0);
 uniform float glow : hint_range(0.0, 1.0) = 0.0;
 uniform float idle_strength : hint_range(0.0, 1.0) = 0.3;
 uniform float spin_speed = 0.12;
+// Fades the whole circle out without dimming its colour (the per-unit summon circles).
+uniform float fade : hint_range(0.0, 1.0) = 1.0;
 
 float ring(float r, float at, float width) {
 	return 1.0 - smoothstep(0.0, width, abs(r - at));
@@ -57,5 +59,5 @@ void fragment() {
 	float alpha = max(line * strength, pool);
 	alpha *= 1.0 - smoothstep(0.97, 1.0, r);
 	ALBEDO = mix(color.rgb * mix(0.55, 1.0, glow), hot_color.rgb, line * glow * 0.6);
-	ALPHA = clamp(alpha, 0.0, 1.0);
+	ALPHA = clamp(alpha * fade, 0.0, 1.0);
 }
