@@ -1,6 +1,6 @@
 class_name VictoryScreen
 extends Control
-## Shown once after the summary of the victory wave, while the game is paused for it. One button goes
+## Shown once after the victory wave is cleared; the game keeps running behind it. One button goes
 ## on to endless; the screen never closes by itself and has no countdown.
 
 var _sent := false
@@ -46,7 +46,7 @@ func show_stats(wave_index: int, stats: Dictionary) -> void:
 	visible = true
 	_continue.grab_focus()
 
-## One press only: the wave side leaves the victory pause and goes on to rewards or the next PREP.
+## One press only: the wave side then starts the countdown to the endless waves.
 func _on_continue_pressed() -> void:
 	if _sent:
 		return

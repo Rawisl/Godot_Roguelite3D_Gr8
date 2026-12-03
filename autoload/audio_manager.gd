@@ -318,7 +318,9 @@ func _on_app_state_changed(new_state: int, _old_state: int) -> void:
 			play_sting(sting, music.run_end)
 
 func _update_music_volume() -> void:
-	var offset := _music_db + _duck_db + (pause_music_db if get_tree().paused else 0.0)
+	# The boss intro freezes the battle but its music plays at full volume.
+	var paused := get_tree().paused and not TimeManager.has_pause_reason(TimeManager.REASON_BOSS_INTRO)
+	var offset := _music_db + _duck_db + (pause_music_db if paused else 0.0)
 	for i in _decks.size():
 		_decks[i].volume_db = linear_to_db(maxf(_deck_gain[i], 0.0001)) + offset
 	_sting.volume_db = offset

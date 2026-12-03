@@ -432,10 +432,10 @@ func get_wave_state() -> StringName:
 	return _wave_state
 
 
-## Movement and combat commands only run while a wave is being fought. An empty state
-## means no wave system is running (isolated test scenes), so nothing is locked.
+## Movement and combat commands run for the whole battle, the PREP between waves included. An
+## empty state means no wave system is running (isolated test scenes), so nothing is locked.
 func _ground_actions_allowed() -> bool:
-	return _wave_state in [&"", &"COMBAT", &"BOSS_COMBAT", &"HAZARD_TRIAL"]
+	return _wave_state in [&"", &"PREP", &"COMBAT", &"BOSS_COMBAT", &"HAZARD_TRIAL"]
 
 
 func _move_input() -> Vector2:
@@ -1129,7 +1129,7 @@ func _rampage_bonus() -> float:
 
 
 func take_damage(damage_input: Variant) -> void:
-	if is_dead or is_commander_mode or _wave_state == &"PREP" or _wave_state == &"SUMMARY" or _wave_state == &"BOSS_INTRO":
+	if is_dead or is_commander_mode or _wave_state == &"BOSS_INTRO":
 		return
 
 	var info: DamageInfo = null
