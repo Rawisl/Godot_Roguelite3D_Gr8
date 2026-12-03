@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="WeatherStats" format=3 uid="uid://ddr2r50d2kb34"]
+
+[ext_resource type="Script" uid="uid://bui0i8lwb0uno" path="res://common/weather_stats.gd" id="1_stats"]
+
+[resource]
+script = ExtResource("1_stats")
+id = &"sandstorm"
+arrow_range_mult = 0.9
+enemy_speed_mult = 0.9

@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="WeatherStats" format=3 uid="uid://bsvjyp5n8xsmw"]
+
+[ext_resource type="Script" uid="uid://bui0i8lwb0uno" path="res://common/weather_stats.gd" id="1_stats"]
+
+[resource]
+script = ExtResource("1_stats")
+id = &"rain"
+burn_duration_mult = 0.5

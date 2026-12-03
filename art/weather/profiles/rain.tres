@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="WeatherProfile" format=3]
 
 [ext_resource type="Script" path="res://art/weather/weather_profile.gd" id="1_profile"]
+[ext_resource type="Resource" path="res://data/weather/rain.tres" id="2_stats"]
 
 [resource]
 script = ExtResource("1_profile")
@@ -18,3 +19,4 @@ sky_tint = Color(0.42, 0.46, 0.52, 1)
 rain = 0.85
 screen_tint = Color(0.2, 0.26, 0.34, 0.18)
 lightning = true
+stats = ExtResource("2_stats")

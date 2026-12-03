@@ -9,6 +9,12 @@ extends Node
 ## replays the same skies. Inside the Hazard Trial room the weather is hidden; the main map keeps
 ## it and it comes back on leaving. The level's sun is left alone while the commander is in the
 ## room, because the room tints it and puts it back on leaving.
+##
+## Each weather also changes the fight on the main map through its WeatherStats. Code that owns a
+## stat (tower range, enemy speed and damage, Burn) reads WeatherController.multiplier(unit, key)
+## with a WeatherStats property name as the key; it is 1 when there is no weather, when the
+## weather is clear and for a unit inside the Hazard Trial room. The stats change at once when the
+## weather is set, while the look still blends.
 
 signal weather_changed(id: StringName)
 
@@ -81,6 +87,7 @@ var _slices_strength := -1.0
 
 
 func _ready() -> void:
+	add_to_group(&"weather")
 	# The level copies the arena's environment and sun in its own _ready, after this one.
 	_set_up.call_deferred()
 	EventBus.wave_started.connect(_on_wave_started)
@@ -124,6 +131,33 @@ func set_weather(id: StringName, instant := false) -> void:
 	weather_changed.emit(id)
 	if not _in_hazard:
 		_blend_to(_look(profile), 0.0 if instant else transition_time)
+
+
+## Stats of the current weather; null while clear.
+func get_stats() -> WeatherStats:
+	var profile := get_profile(current)
+	return profile.stats if profile != null else null
+
+
+## Multiplier of the current weather for a WeatherStats property such as &"tower_range_mult".
+func get_multiplier(key: StringName) -> float:
+	var stats := get_stats()
+	if stats == null:
+		return 1.0
+	var value: Variant = stats.get(key)
+	if typeof(value) != TYPE_FLOAT:
+		push_warning("Weather: no stat '%s'" % key)
+		return 1.0
+	return value
+
+
+## Multiplier for a unit or a tower on the map: 1 when there is no weather controller in the
+## scene and for anything inside the Hazard Trial room.
+static func multiplier(node: Node, key: StringName) -> float:
+	if node == null or not node.is_inside_tree() or node.get(&"in_hazard_room") == true:
+		return 1.0
+	var controller := node.get_tree().get_first_node_in_group(&"weather") as WeatherController
+	return 1.0 if controller == null else controller.get_multiplier(key)
 
 
 ## Which weather a wave has: clear before first_wave, then one roll per period of waves.

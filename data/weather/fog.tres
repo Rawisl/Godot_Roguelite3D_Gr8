@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="WeatherStats" format=3 uid="uid://bxqgbwjqa0j0m"]
+
+[ext_resource type="Script" uid="uid://bui0i8lwb0uno" path="res://common/weather_stats.gd" id="1_stats"]
+
+[resource]
+script = ExtResource("1_stats")
+id = &"fog"
+tower_range_mult = 0.85
