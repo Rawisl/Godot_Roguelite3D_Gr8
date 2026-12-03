@@ -9,17 +9,34 @@ const RED := Color("#772e23")
 const OCHRE := Color("#ceb083")
 const DARK := Color("#684b36")
 const PALE := Color("#fff0d4")
-const EMPTY := "—"
-## Reading font for bestiary body text; the small-caps FACE stays for headings and labels.
+## Reading fonts for the sheet; the small-caps FACE stays for the sheet title.
 const BODY := preload("res://ui/theme/fonts/BeVietnamPro-Regular.ttf")
+const HEAD := preload("res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf")
 const PAPER := Color("#ead4b0")
 const PAPER_DARK := Color("#e1c699")
+## Model shots taken in tools/showcase, one file per unit, building tier or weapon.
+const PICTURE := "res://contents/assets/encyclopedia/%s.png"
+const CURRENCY_IDS := {"summary.row.gold": "gold", "Mithril": "mithril", "encyclopedia.uy_tin": "reputation",
+	"summary.row.prestige": "prestige", "encyclopedia.xp": "xp", "menu.meta_shop": "shop"}
+const CURRENCY_ICONS := {"gold": "res://art/icons/gold_icon.png", "mithril": "res://art/icons/mithril_icon.png"}
+const GUIDE_IDS := {"encyclopedia.muc_tieu": "goal", "encyclopedia.vong_mot_dot": "wave",
+	"encyclopedia.hai_che_do_chi_huy": "modes", "panel.build.title": "build", "hud.hazard.title": "hazard",
+	"encyclopedia.boss_va_cuong_no": "boss", "encyclopedia.loai_sat_thuong": "damage", "encyclopedia.bang_phim": "keys"}
+## Pages without entries: their blocks, read from bestiary.world.<page>.<block>.title and .text.
+const WORLD := {
+	"encyclopedia.thoi_tiet": ["weather", ["intro", "rain", "fog", "sandstorm", "blood_moon", "note"]],
+	"encyclopedia.modifier_dot": ["curse", ["intro", "swift", "armored", "note"]],
+	"encyclopedia.debuff": ["status", ["intro", "slow", "stun", "tower_slow"]],
+	"encyclopedia.bo_bai_dot_quai": ["deck", ["cards", "boss", "spawn", "curse", "old"]],
+}
+const WORLD_ICONS := {"curse.swift": "res://art/icons/curse_swift_icon.png", "curse.armored": "res://art/icons/curse_armored_icon.png"}
+const SKILL_MERGE := ["skill.whirlwind.name", "skill.sword_wave.name", "skill.blade_tempest.name"]
 ## Tutorial titles in reading order; one indicator per page. Accepts translation keys or text.
 @export var tutorial_pages: Array[String] = ["controls.group.play", "controls.group.camera",
 	"controls.group.character", "controls.group.build", "controls.group.other"]
 
 @export var guide_pages: Dictionary[String, Array] = {
-	"encyclopedia.vong_mot_dot": ["hud.state.prep","hud.state.combat","hud.state.summary","hud.state.reward_pick"],
+	"encyclopedia.vong_mot_dot": ["bestiary.page.clock","hud.state.prep","bestiary.page.reward","bestiary.page.deck"],
 	"encyclopedia.hai_che_do_chi_huy": ["hud.mode.frontline","hud.mode.commander"],
 	"encyclopedia.boss_va_cuong_no": ["encyclopedia.giap","encyclopedia.choang","encyclopedia.loi","encyclopedia.cuong_no"],
 	"encyclopedia.loai_sat_thuong": ["damage.pierce","damage.blast","damage.slash","damage.magic","damage.trap","damage.true"],
@@ -47,8 +64,8 @@ func _render() -> void:
 	if category == "encyclopedia.huong_dan_choi":
 		_tutorial()
 		return
-	_label(self, category if category != entry else "encyclopedia.bach_khoa_toan_thu", 26, RED)
-	_label(self, entry, 52)
+	_label(self, category if category != entry else "encyclopedia.bach_khoa_toan_thu", 26, RED, true)
+	_label(self, entry, 52, INK, true)
 	add_child(HSeparator.new())
 	match category:
 		"encyclopedia.tien_te": _currency()
@@ -56,24 +73,20 @@ func _render() -> void:
 		"encyclopedia.quan_dich": _enemy()
 		"hud.offscreen.boss": _boss()
 		"encyclopedia.ky_nang": _skill()
-		"panel.weapon.title":
-			_badge("encyclopedia.ten_hieu_ung", DARK)
-			_hero("encyclopedia.minh_hoa","encyclopedia.mo_ta_hieu_ung")
-			_fields(["encyclopedia.tam_so_voi_kiem_thuong","encyclopedia.cach_nhan","encyclopedia.do_ben"])
-		_:
-			_hero("encyclopedia.bieu_tuong","encyclopedia.mo_ta")
-			_fields(["encyclopedia.tac_dung","encyclopedia.khi_nao_xuat_hien","encyclopedia.thoi_luong","encyclopedia.meo"])
+		"panel.weapon.title": _weapon()
+		_: _world()
 
-func _label(parent: Control, caption: String, px := 29, color := INK) -> Label:
+## A label in the heading font; `title` switches to the small-caps face of the sheet title.
+func _label(parent: Control, caption: String, px := 29, color := INK, title := false) -> Label:
 	var label := Label.new()
 	label.text = tr(caption)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.size_flags_horizontal = SIZE_EXPAND_FILL
-	label.add_theme_font_override("font", face)
+	label.add_theme_font_override("font", face if title else HEAD)
 	label.add_theme_font_size_override("font_size",px)
 	label.add_theme_color_override("font_color",color)
 	label.add_theme_color_override("font_outline_color",Color.BLACK)
-	label.add_theme_constant_override("outline_size",3 if color == PALE else 1)
+	label.add_theme_constant_override("outline_size",(3 if color == PALE else 1) if title else 0)
 	parent.add_child(label)
 	return label
 
@@ -101,49 +114,12 @@ func _cell(parent: Control, caption: String, fill: Color, light := false, px := 
 	label.add_theme_stylebox_override("normal",box)
 	return label
 
-func _hero(picture: String, description: String, tiers := false) -> void:
-	var grid := _grid(self,2)
-	var frames := _grid(grid,3 if tiers else 1)
-	for i in frames.columns:
-		var caption := tr("encyclopedia.bac_d") % (i+1) if tiers else picture
-		var image := _cell(frames,caption,OCHRE)
-		image.custom_minimum_size.y = 120
-		image.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_cell(grid,tr(description)+"\n"+EMPTY,Color("#ead4b0"))
-
-func _fields(names: Array) -> void:
-	var grid := _grid(self,3)
-	for field: String in names:
-		_cell(grid,tr(field)+"  "+EMPTY,Color("#e1c699"))
-
 func _badge(caption: String, color: Color) -> void:
 	var row := HBoxContainer.new()
 	add_child(row)
-	var badge := _cell(row,caption,color,true)
+	var badge := _cell(row,caption,color,true,22)
 	badge.size_flags_horizontal = SIZE_SHRINK_BEGIN
 	badge.autowrap_mode = TextServer.AUTOWRAP_OFF
-
-func _table(columns: Array, rows: Array) -> void:
-	var grid := _grid(self,columns.size())
-	for header: String in columns:
-		_cell(grid,header,DARK,true)
-	for row: Array in rows:
-		for value: String in row:
-			var tint := Color("#e1c699")
-			if value == "encyclopedia.mien_nhiem":
-				tint = Color("#a24b3e")
-			elif value == "encyclopedia.khang_mot_phan":
-				tint = Color("#686461")
-			_cell(grid,value,tint,value in ["encyclopedia.mien_nhiem","encyclopedia.khang_mot_phan"])
-
-func _blank_rows(count: int, width: int) -> Array:
-	var rows := []
-	for i in count:
-		var row := []
-		row.resize(width)
-		row.fill(EMPTY)
-		rows.append(row)
-	return rows
 
 func tutorial_titles() -> Array:
 	return tutorial_pages if entry == "encyclopedia.bang_phim" else guide_pages.get(entry, [entry])
@@ -151,9 +127,9 @@ func tutorial_titles() -> Array:
 func _tutorial() -> void:
 	var titles := tutorial_titles()
 	if titles.is_empty():
-		_label(self, entry, 48)
+		_label(self, entry, 48, INK, true)
 		return
-	_label(self, titles[view_index], 48)
+	_label(self, titles[view_index], 48, INK, true)
 	var row := HBoxContainer.new()
 	row.name = "TutorialCarousel"
 	row.add_theme_constant_override("separation", 22)
@@ -177,8 +153,9 @@ func _tutorial() -> void:
 	description.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	description.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	add_child(description)
-	var sample := tr("encyclopedia.tutorial_sample") % tr(titles[view_index])
-	_cell(description, sample, Color("#ead4b0"))
+	var page := _section(description, "")
+	page.add_theme_constant_override("separation", 12)
+	_text(page, _fmt("bestiary.guide.%s.%d" % [GUIDE_IDS.get(entry, ""), view_index + 1]))
 
 func _tutorial_button(parent: Control, glyph: String, destination: int, dot: bool) -> void:
 	var button := Button.new()
@@ -200,30 +177,36 @@ func _tutorial_button(parent: Control, glyph: String, destination: int, dot: boo
 	)
 
 func _currency() -> void:
-	if entry == "menu.meta_shop":
-		_label(self,tr("encyclopedia.mo_ta")+"  "+EMPTY)
-		var rows := []
-		for item in ["shop.fort_hp.name","shop.gold_pct.name","shop.cmd_hp.name","shop.cmd_level_cap.name","shop.emg_repair.name"]:
-			rows.append(["◇",item,EMPTY,EMPTY,EMPTY])
-		_table(["encyclopedia.bieu_tuong","encyclopedia.ten_mon","encyclopedia.hieu_ung_moi_cap","encyclopedia.so_cap_toi_da","encyclopedia.gia_tung_cap"],rows)
+	var icon := _texture(CURRENCY_ICONS.get(_entry_id().trim_prefix("currency."), ""))
+	if icon != null:
+		_lore_block(icon,"encyclopedia.mo_ta",_lore("desc"))
 	else:
-		_hero("encyclopedia.bieu_tuong","encyclopedia.mo_ta")
-		_fields(["encyclopedia.pham_vi","encyclopedia.kiem_tu_dau","encyclopedia.cong_dung","encyclopedia.meo"])
+		_text(_section(self,"encyclopedia.mo_ta"),_lore("desc"))
+	if entry == "menu.meta_shop":
+		var items := _section(self,"bestiary.currency.shop.items")
+		for item in MetaUpgrades.ITEMS:
+			var card := _section(items,"",PAPER_DARK)
+			_label(card,item.name_key,23,RED)
+			var slug := String(item.name_key).trim_prefix("shop.").trim_suffix(".name")
+			_text(card,_fmt("bestiary.currency.shop.%s" % slug))
+		return
+	_text(_section(self,"encyclopedia.pham_vi"),_lore("scope"))
+	_text(_section(self,"encyclopedia.kiem_tu_dau"),_lore("sources"),true)
+	_text(_section(self,"encyclopedia.cong_dung"),_lore("uses"),true)
+	_text(_section(self,"encyclopedia.meo"),_lore("tips"),true)
 
 func _tower() -> void:
-	_hero("encyclopedia.minh_hoa","encyclopedia.lore",true)
-	_fields(["encyclopedia.vai_tro","encyclopedia.loai_sat_thuong","encyclopedia.muc_tieu_bay","encyclopedia.noi_dat","encyclopedia.gia_xay","encyclopedia.dieu_kien_mo_bac","encyclopedia.meo"])
-	var columns := ["panel.heal.level"]
-	if entry in ["tower.arrow","tower.cannon"]:
-		columns.append_array(["tower.stat.damage","tower.stat.rate","tower.stat.range"])
-	if entry == "tower.cannon":
-		columns.append("encyclopedia.vung_no")
-	columns.append("panel.heal.store" if entry == "skill.heal_station.name" else "encyclopedia.mau")
-	columns.append("encyclopedia.gia_nang")
-	var rows := _blank_rows(4,columns.size())
-	for i in 4:
-		rows[i][0] = ["1","12","24","36"][i]
-	_table(columns,rows)
+	var frames := _grid(self,3)
+	for tier in range(1,4):
+		var column := VBoxContainer.new()
+		column.size_flags_horizontal = SIZE_EXPAND_FILL
+		frames.add_child(column)
+		_picture(column,_texture(PICTURE % ("building_%s_tier%d" % [_entry_id().trim_prefix("tower."),tier])),Vector2(0,190))
+		_label(column,tr("encyclopedia.bac_d") % tier,20,DARK).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_text(_section(self,"encyclopedia.lore"),_lore("lore"))
+	_text(_section(self,"encyclopedia.vai_tro"),_lore("role"),true)
+	_text(_section(self,"encyclopedia.meo"),_lore("tips"),true)
+	_text(_section(self,"bestiary.section.rules"),_fmt("bestiary.tower.rules"),true)
 
 func _enemy() -> void:
 	if entry == "encyclopedia.chua_gap":
@@ -246,15 +229,7 @@ func _enemy() -> void:
 	var unit_trait := _lore("trait")
 	if not unit_trait.is_empty():
 		_badge("●  "+tr("encyclopedia.dac_tinh")+"  "+unit_trait,DARK)
-	_lore_block()
-	_label(self,"bestiary.section.stats",26,RED)
-	var stats := _grid(self,3)
-	_stat(stats,"encyclopedia.mau",str(data.base_hp))
-	_stat(stats,"tower.stat.damage",UiFormat.tr_fmt(&"bestiary.fmt.per_hit",{"value": data.base_damage}))
-	_stat(stats,"bestiary.stat.attack_rate",UiFormat.tr_fmt(&"bestiary.fmt.every",{"value": UiFormat.num(data.attack_interval)}))
-	_stat(stats,"encyclopedia.loai_sat_thuong",tr(_damage_key(data.damage_type)))
-	_stat(stats,"encyclopedia.toc_do",UiFormat.tr_fmt(&"bestiary.fmt.speed",{"value": UiFormat.num(data.move_speed)}))
-	_stat(stats,"encyclopedia.tam_danh",UiFormat.tr_fmt(&"bestiary.fmt.ranged" if data.is_ranged else &"bestiary.fmt.melee",{"value": UiFormat.num(data.attack_range)}))
+	_lore_block(_texture(PICTURE % ("enemy_" + _entry_id())))
 	var target := _section(self,"encyclopedia.uu_tien_muc_tieu")
 	if data.is_charger:
 		_text(target,tr("bestiary.target.charger"))
@@ -272,12 +247,6 @@ func _enemy() -> void:
 		"delay": UiFormat.num(data.revive_delay),
 		"mult": UiFormat.num(data.revive_dmg_mult),
 	}),true)
-	var reward := _section(self,"bestiary.section.reward")
-	_text(reward,UiFormat.tr_fmt(&"bestiary.fmt.reward",{"gold": data.gold_reward,"prestige": data.prestige_reward,"xp": data.xp_value}))
-	# Grunt and Archer use the basic Mithril chance, every other unit the higher one.
-	var chance: float = GameConfig.mithril_drop_pct_basic if data.id in [&"grunt",&"archer"] else GameConfig.mithril_drop_pct_other
-	_text(reward,UiFormat.tr_fmt(&"bestiary.fmt.last_hit",{"pct": roundi(GameConfig.tower_last_hit_gold_pct*100.0)}),true)
-	_text(reward,UiFormat.tr_fmt(&"bestiary.fmt.mithril",{"pct": UiFormat.num(chance*100.0)}),true)
 
 func _boss() -> void:
 	var data := load("res://data/bosses/%s_boss.tres" % _entry_id()) as BossData
@@ -287,8 +256,8 @@ func _boss() -> void:
 		var button := Button.new()
 		button.text = tr(["encyclopedia.tong_quan","encyclopedia.don_danh_va_chien_thuat"][i])
 		button.size_flags_horizontal = SIZE_EXPAND_FILL
-		button.add_theme_font_override("font",face)
-		button.add_theme_font_size_override("font_size",27)
+		button.add_theme_font_override("font",HEAD)
+		button.add_theme_font_size_override("font_size",24)
 		button.add_theme_constant_override("outline_size",4)
 		for state in ["font_color","font_pressed_color","font_focus_color","font_hover_color","font_hover_pressed_color"]:
 			button.add_theme_color_override(state,PALE)
@@ -303,62 +272,182 @@ func _boss() -> void:
 	if data == null:
 		return
 	if view_index == 1:
-		_boss_attacks(data)
+		_boss_attacks()
 		return
-	_lore_block()
-	_text(_section(self,"encyclopedia.dot_xuat_hien"),_lore("appear"))
-	var bars := _grid(self,2)
-	_stat(bars,"encyclopedia.mau_giap",UiFormat.tr_fmt(&"bestiary.fmt.hp_base",{"value": data.armor_hp}))
-	_stat(bars,"encyclopedia.mau_loi",UiFormat.tr_fmt(&"bestiary.fmt.hp_base",{"value": data.core_hp}))
 	var immune := PackedStringArray()
-	var row := []
 	for type in [Enums.DamageType.PIERCE,Enums.DamageType.BLAST,Enums.DamageType.SLASH,Enums.DamageType.MAGIC,Enums.DamageType.TRAP,Enums.DamageType.TRUE]:
-		var factor := data.get_resist(type,Enums.BossPhase.ARMORED)
-		if factor <= 0.0:
+		if data.get_resist(type,Enums.BossPhase.ARMORED) <= 0.0:
 			immune.append(tr(_damage_key(type)))
-			row.append("encyclopedia.mien_nhiem")
-		elif factor < 1.0:
-			row.append("encyclopedia.khang_mot_phan")
-		else:
-			row.append("%d%%" % roundi(factor*100.0))
 	_badge("⊘  "+tr("encyclopedia.mien_nhiem_pha_giap")+"  "+", ".join(immune),DARK)
-	_table(["damage.pierce","damage.blast","damage.slash","damage.magic","damage.trap","damage.true"],[row])
-	var reward := _section(self,"bestiary.section.reward")
-	_text(reward,UiFormat.tr_fmt(&"bestiary.fmt.boss_reward",{"gold": data.boss_gold,"prestige": data.boss_prestige,"mithril": GameConfig.boss_mithril_drop}))
-	_text(reward,tr("bestiary.boss.reward_extra"),true)
+	_lore_block(_texture(PICTURE % ("enemy_" + _entry_id())))
+	_text(_section(self,"encyclopedia.dot_xuat_hien"),_lore("appear"))
 
 ## Attacks and tactics tab: one card per attack, then phase two, Enrage and tactics.
-func _boss_attacks(data: BossData) -> void:
+func _boss_attacks() -> void:
 	var i := 1
 	while not _lore("skill_%d.name" % i).is_empty():
 		var card := _section(self,"",PAPER_DARK)
 		var head := HBoxContainer.new()
 		card.add_child(head)
-		_label(head,_lore("skill_%d.name" % i),24,RED)
+		_label(head,_lore("skill_%d.name" % i),23,RED)
 		var unlock := _label(head,_lore("skill_%d.from" % i),20,DARK)
 		unlock.autowrap_mode = TextServer.AUTOWRAP_OFF
 		unlock.size_flags_horizontal = SIZE_SHRINK_END
 		_text(card,_lore("skill_%d.desc" % i))
 		i += 1
 	_text(_section(self,"bestiary.section.phase_two"),_lore("phase_two"),true)
-	var enrage := _section(self,"encyclopedia.cuong_no")
-	_text(enrage,UiFormat.tr_fmt(&"bestiary.fmt.timer",{"value": UiFormat.num(data.boss_timer)}))
-	_text(enrage,tr("bestiary.boss.enrage"),true)
+	_text(_section(self,"encyclopedia.cuong_no"),tr("bestiary.boss.enrage"),true)
 	_text(_section(self,"encyclopedia.chien_thuat"),_lore("tactics"),true)
 
-func _entry_id() -> String:
-	return entry.trim_prefix("enemy.")
+func _weapon() -> void:
+	var id := _entry_id().trim_prefix("weapon.")
+	var data := load("res://data/weapons/%s.tres" % id) as WeaponData
+	if data == null:
+		return
+	_badge("◆  "+tr("encyclopedia.ten_hieu_ung")+"  "+_lore("effect"),DARK)
+	_lore_block(_texture(PICTURE % ("weapon_" + id)))
+	var values := {"range": roundi(data.range_mult*100.0), "durability": roundi(data.get_param(&"max_durability")),
+		"repair": GameConfig.weapon_repair_per_mithril, "swap": UiFormat.num(GameConfig.weapon_swap_cooldown)}
+	for key: StringName in data.params:
+		var value: float = data.params[key]
+		# Fractions such as 0.2 read as percents; counts, metres and seconds stay as they are.
+		values[String(key)] = roundi(value*100.0) if value < 1.0 else UiFormat.num(value)
+	_text(_section(self,"encyclopedia.mo_ta_hieu_ung"),_fmt("bestiary.%s.desc" % _entry_id(),values))
+	var notes := _lore("notes")
+	if not notes.is_empty():
+		_text(_section(self,"encyclopedia.dac_diem"),notes,true)
+	if data.effect_id == &"none":
+		_text(_section(self,"encyclopedia.cach_nhan"),_lore("obtain"))
+		_text(_section(self,"bestiary.section.rules"),_fmt("bestiary.weapon.rules",values),true)
+	else:
+		_text(_section(self,"encyclopedia.cach_nhan"),tr("bestiary.weapon.obtain"))
+		_text(_section(self,"encyclopedia.do_ben"),_fmt("bestiary.weapon.durability",values),true)
 
-## Bestiary text of the open entry, bestiary.<id>.<field>; empty when there is none.
+func _skill() -> void:
+	var data := load("res://data/skills/%s.tres" % _entry_id().trim_prefix("skill.")) as SkillData
+	if data == null:
+		return
+	var kind := "reward.slots.active"
+	var tint := Color("#805136")
+	var when := "bestiary.skill.when.active"
+	if entry == "skill.blade_tempest.name":
+		kind = "encyclopedia.ghep"
+		tint = Color("#71507b")
+		when = "bestiary.skill.when.merge"
+	elif data.kind == SkillData.Kind.STAT:
+		kind = "reward.kind.stat"
+		tint = Color("#506863")
+		when = "bestiary.skill.when.stat"
+	elif data.kind == SkillData.Kind.PASSIVE:
+		kind = "reward.slots.passive"
+		tint = Color("#506540")
+		when = "bestiary.skill.when.passive"
+	if not data.requires_flag.is_empty():
+		when = "bestiary.skill.when.heal_station"
+	_badge(kind,tint)
+	var body := tr(data.description_key)
+	if data.kind == SkillData.Kind.ACTIVE:
+		body += "\n" + UiFormat.tr_fmt(&"bestiary.skill.damage",{"type": tr(_damage_key(data.damage_type))})
+	_lore_block(data.icon,"encyclopedia.mo_ta",body)
+	_text(_section(self,"encyclopedia.dieu_kien_xuat_hien"),tr(when))
+	_text(_section(self,"encyclopedia.dac_diem"),_lore("notes"),true)
+	if entry in SKILL_MERGE:
+		var recipe := _section(self,"encyclopedia.cong_thuc_ghep")
+		var row := _grid(recipe,5)
+		for token: String in [SKILL_MERGE[0],"+",SKILL_MERGE[1],"=",SKILL_MERGE[2]]:
+			var part := token in SKILL_MERGE
+			var slot := _cell(row,token,DARK if part else OCHRE,part,21)
+			slot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			slot.size_flags_horizontal = SIZE_EXPAND_FILL if part else SIZE_FILL
+			slot.custom_minimum_size.x = 0.0 if part else 36.0
+		_text(recipe,tr("bestiary.skill.merge_note"))
+
+## Pages without entries (weather, wave curses, status effects, the wave deck): headed text blocks.
+func _world() -> void:
+	if not WORLD.has(entry):
+		return
+	var page: String = WORLD[entry][0]
+	var values := _world_values()
+	for block: String in WORLD[entry][1]:
+		var key := "bestiary.world.%s.%s" % [page,block]
+		var title := tr(key + ".title")
+		var column := _section(self,"" if title == key + ".title" else title)
+		var icon := _texture(WORLD_ICONS.get(page + "." + block, ""))
+		if icon != null:
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation",12)
+			column.add_child(row)
+			_picture(row,icon,Vector2(72,72))
+			column = VBoxContainer.new()
+			column.size_flags_horizontal = SIZE_EXPAND_FILL
+			row.add_child(column)
+		_text(column,_fmt(key + ".text",values))
+
+## Numbers the world pages quote, read from GameConfig and the weather and curse data.
+func _world_values() -> Dictionary:
+	var values := {"start": GameConfig.weather_start_wave, "interval": GameConfig.weather_interval,
+		"min_wave": GameConfig.curse_min_wave, "chance": roundi(GameConfig.curse_chance*100.0)}
+	var rain := load("res://data/weather/rain.tres") as WeatherData
+	var fog := load("res://data/weather/fog.tres") as WeatherData
+	var sand := load("res://data/weather/sandstorm.tres") as WeatherData
+	var moon := load("res://data/weather/blood_moon.tres") as WeatherData
+	var swift := load("res://data/waves/curse_swift.tres") as WaveModifierData
+	var armored := load("res://data/waves/curse_armored.tres") as WaveModifierData
+	values["burn"] = roundi(rain.burn_duration_mult*100.0)
+	values["range"] = roundi((1.0-fog.tower_range_mult)*100.0)
+	values["arrow"] = roundi((1.0-sand.arrow_range_mult)*100.0)
+	values["slow"] = roundi((1.0-sand.enemy_speed_mult)*100.0)
+	values["fast"] = roundi((moon.enemy_speed_mult-1.0)*100.0)
+	values["damage"] = roundi((moon.enemy_damage_mult-1.0)*100.0)
+	values["speed"] = roundi((swift.speed_mult-1.0)*100.0)
+	values["tower"] = roundi((1.0-armored.taken_mult_other)*100.0)
+	values["hero"] = roundi((1.0-armored.taken_mult_commander)*100.0)
+	return values
+
+## Key of the open entry inside bestiary.*: grunt, tower.arrow, weapon.frost, skill.whirlwind,
+## currency.gold. The Heal Station is both a building and a skill, so the group decides.
+func _entry_id() -> String:
+	if category == "encyclopedia.tien_te":
+		return "currency." + CURRENCY_IDS.get(entry, "")
+	var id := entry.trim_prefix("enemy.").trim_suffix(".name")
+	if category == "controls.group.build":
+		id = "tower." + id.get_slice(".",1)
+	return id
+
+## Bestiary text of the open entry, bestiary.<id>.<field>, with the shared numbers filled in;
+## empty when there is none.
 func _lore(field: String) -> String:
 	var key := "bestiary.%s.%s" % [_entry_id(),field]
-	var text := tr(key)
+	var text := _fmt(key)
 	return "" if text == key else text
+
+## A translation with {named} values filled: the given ones, then the shared GameConfig numbers.
+func _fmt(key: String, values := {}) -> String:
+	var shared := {
+		"last_hit": roundi(GameConfig.tower_last_hit_gold_pct*100.0),
+		"sell": roundi(GameConfig.sell_refund_pct*100.0),
+		"reclaim": UiFormat.num(GameConfig.reclaim_window),
+		"tier2": GameConfig.tower_tier2_level, "tier3": GameConfig.tower_tier3_level,
+		"gate2": GameConfig.tower_gate_tier2, "gate3": GameConfig.tower_gate_tier3,
+		"boss_mithril": GameConfig.boss_mithril_drop,
+		"mithril_basic": UiFormat.num(GameConfig.mithril_drop_pct_basic*100.0),
+		"mithril_other": UiFormat.num(GameConfig.mithril_drop_pct_other*100.0),
+		"repair": roundi(GameConfig.emg_repair_base_heal_pct*100.0),
+		"repair_cooldown": UiFormat.num(GameConfig.emergency_repair_cooldown),
+		"charges": GameConfig.emg_repair_charges_max,
+		"weapon_repair": GameConfig.weapon_repair_per_mithril,
+		"xp_cmd": roundi(GameConfig.xp_commander_pct*100.0),
+		"xp_tower": roundi(GameConfig.xp_tower_only_pct*100.0),
+		"countdown": UiFormat.num(GameConfig.opening_countdown),
+		"clock_extra": UiFormat.num(GameConfig.wave_clock_extra),
+	}
+	shared.merge(values,true)
+	return UiFormat.tr_fmt(StringName(key),shared)
 
 func _damage_key(type: Enums.DamageType) -> String:
 	return "damage." + String(Enums.DamageType.keys()[type]).to_lower()
 
-## Paper block with an optional small-caps heading; returns the column to fill.
+## Paper block with an optional heading; returns the column to fill.
 func _section(parent: Control, heading: String, fill := PAPER) -> VBoxContainer:
 	var panel := PanelContainer.new()
 	var box := StyleBoxFlat.new()
@@ -376,7 +465,7 @@ func _section(parent: Control, heading: String, fill := PAPER) -> VBoxContainer:
 	column.add_theme_constant_override("separation",4)
 	panel.add_child(column)
 	if not heading.is_empty():
-		_label(column,heading,24,RED)
+		_label(column,heading,23,RED)
 	return column
 
 ## Body text in the reading font, one label per line; bulleted when `bullets`.
@@ -391,22 +480,40 @@ func _text(parent: Control, text: String, bullets := false, px := 21) -> void:
 		label.add_theme_color_override("font_color",INK)
 		parent.add_child(label)
 
-## Stat card: small-caps caption over its value.
-func _stat(grid: GridContainer, caption: String, value: String) -> void:
-	var column := _section(grid,"",PAPER_DARK)
-	_label(column,caption,20,DARK)
-	_text(column,value,false,22)
+func _texture(path: String) -> Texture2D:
+	return load(path) as Texture2D if not path.is_empty() and ResourceLoader.exists(path) else null
 
-## Picture frame beside the lore text.
-func _lore_block() -> void:
+## Picture on an ochre frame; the "Minh họa" placeholder when there is no picture yet.
+func _picture(parent: Control, texture: Texture2D, min_size: Vector2) -> void:
+	if texture == null:
+		var image := _cell(parent,"encyclopedia.minh_hoa",OCHRE)
+		image.custom_minimum_size = min_size
+		image.size_flags_horizontal = SIZE_FILL if min_size.x > 0.0 else SIZE_EXPAND_FILL
+		image.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		return
+	var frame := PanelContainer.new()
+	var box := StyleBoxFlat.new()
+	box.bg_color = OCHRE
+	box.set_content_margin_all(8)
+	box.border_width_bottom = 2
+	box.border_color = Color("#a3835d")
+	frame.add_theme_stylebox_override("panel",box)
+	frame.custom_minimum_size = min_size
+	frame.size_flags_horizontal = SIZE_FILL if min_size.x > 0.0 else SIZE_EXPAND_FILL
+	parent.add_child(frame)
+	var rect := TextureRect.new()
+	rect.texture = texture
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	frame.add_child(rect)
+
+## Picture beside a text block: the lore by default.
+func _lore_block(texture: Texture2D, heading := "encyclopedia.lore", body := "") -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation",4)
 	add_child(row)
-	var image := _cell(row,"encyclopedia.minh_hoa",OCHRE)
-	image.custom_minimum_size = Vector2(200,150)
-	image.size_flags_horizontal = SIZE_FILL
-	image.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_text(_section(row,"encyclopedia.lore"),_lore("lore"))
+	_picture(row,texture,Vector2(230,230))
+	_text(_section(row,heading),body if not body.is_empty() else _lore("lore"))
 
 func show_view(index: int) -> void:
 	view_index = index
@@ -417,26 +524,3 @@ func show_view(index: int) -> void:
 		if button.button_pressed:
 			button.grab_focus()
 			break
-
-func _skill() -> void:
-	var kind := "reward.slots.active"
-	var tint := Color("#805136")
-	if entry == "skill.blade_tempest.name":
-		kind = "encyclopedia.ghep"
-		tint = Color("#71507b")
-	elif entry in ["skill.vitality.name","skill.mastery.name"]:
-		kind = "reward.kind.stat"
-		tint = Color("#506863")
-	elif entry in ["skill.sharpness.name","skill.armored.name","skill.lifesteal.name","skill.heal_station.name"]:
-		kind = "reward.slots.passive"
-		tint = Color("#506540")
-	_badge(kind,tint)
-	_hero("encyclopedia.bieu_tuong","encyclopedia.mo_ta")
-	_fields(["encyclopedia.loai_sat_thuong","encyclopedia.hoi_chieu","encyclopedia.dieu_kien_xuat_hien"])
-	_table(["reward.kind.stat","encyclopedia.lv1","encyclopedia.lv2","encyclopedia.lv3"],_blank_rows(3,4))
-	if entry in ["skill.blade_tempest.name","skill.whirlwind.name","skill.sword_wave.name"]:
-		_label(self,"encyclopedia.cong_thuc_ghep")
-		var recipe := _grid(self,5)
-		for token: String in ["A","+","B","=","C"]:
-			var slot := _cell(recipe,token,DARK if token in ["A","B","C"] else OCHRE,token in ["A","B","C"])
-			slot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
