@@ -15,7 +15,7 @@ const EMPTY := "—"
 	"controls.group.character", "controls.group.build", "controls.group.other"]
 
 @export var guide_pages: Dictionary[String, Array] = {
-	"encyclopedia.vong_mot_dot": ["hud.state.prep","hud.state.combat","hud.state.summary","hud.state.reward_pick"],
+	"encyclopedia.vong_mot_dot": ["hud.state.prep","hud.state.combat","hud.state.boss_combat","hud.state.hazard_trial"],
 	"encyclopedia.hai_che_do_chi_huy": ["hud.mode.frontline","hud.mode.commander"],
 	"encyclopedia.boss_va_cuong_no": ["encyclopedia.giap","encyclopedia.choang","encyclopedia.loi","encyclopedia.cuong_no"],
 	"encyclopedia.loai_sat_thuong": ["damage.pierce","damage.blast","damage.slash","damage.magic","damage.trap","damage.true"],

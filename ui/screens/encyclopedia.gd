@@ -1,6 +1,10 @@
 extends Control
+## Encyclopedia: an index on the left, a pinned sheet on the right. Opened over the main menu (on
+## the dialog layer) or over Pause (on the pause layer, with the run frozen); Back, Esc and
+## cancel() take the sheet down and free it.
 
 signal transition_finished
+signal closed
 
 const OAK := preload("res://ui/icons/wood/noticeboard_grain.png")
 const STONE := preload("res://contents/assets/environment/menu_room/textures/wall.png")
@@ -11,7 +15,7 @@ const FALL := preload("res://audio/sfx/paper_fall.wav")
 const STRIKE := preload("res://audio/sfx/nail_strike.wav")
 const PULL := preload("res://audio/sfx/nail_pull.wav")
 
-# Only index terms belong in this prototype. Page values are intentionally blank.
+# Only index terms belong here. Page values stay blank until the content is written.
 const INDEX := {
 	"encyclopedia.huong_dan_choi": ["encyclopedia.muc_tieu", "encyclopedia.vong_mot_dot", "encyclopedia.hai_che_do_chi_huy", "panel.build.title", "hud.hazard.title", "encyclopedia.boss_va_cuong_no", "encyclopedia.loai_sat_thuong", "encyclopedia.bang_phim"],
 	"encyclopedia.tien_te": ["summary.row.gold", "Mithril", "encyclopedia.uy_tin", "summary.row.prestige", "encyclopedia.xp", "menu.meta_shop"],
@@ -36,7 +40,10 @@ var groups := {}
 var lists := {}
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	index_font.variation_embolden = 0.8
+	$Title.text = tr(&"encyclopedia.bach_khoa_toan_thu")
+	$Back.text = tr(&"menu.back")
 	$Back.pressed.connect(go_back)
 	sheet.content.view_requested.connect(_pick_view)
 	for group: String in INDEX:
@@ -248,7 +255,21 @@ func go_back() -> void:
 			await _pin(i, 0.0)
 		await _slide(false)
 		sheet.hide()
-	if GameState.current == GameState.AppState.MAIN_MENU:
-		get_tree().change_scene_to_file(GameState.SCENES[GameState.AppState.MAIN_MENU])
-	else:
-		GameState.change_state(GameState.AppState.MAIN_MENU)
+	closed.emit()
+	queue_free()
+
+
+## Esc on the dialog layer calls this through ScreenManager.close_top_dialog.
+func cancel() -> void:
+	go_back()
+
+
+## Opens the sheet on one page, as if the player had picked it in the index. False when the
+## page is not in the index.
+func open_page(group: String, item: String) -> bool:
+	if not INDEX.has(group) or (item != group and not item in INDEX[group]):
+		return false
+	if item != group:
+		expanded = group
+	_pick_leaf(group, item)
+	return true
