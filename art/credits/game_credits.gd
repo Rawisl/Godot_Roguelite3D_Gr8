@@ -54,6 +54,7 @@ const SECTIONS: Array[Dictionary] = [
 			{"name": "credits.item.barricade", "by": "credits.by.team_rodin"},
 			{"name": "credits.item.ai_models", "by": "credits.by.team_ai"},
 			{"name": "credits.item.shopkeeper", "by": "credits.by.team_rodin"},
+			{"name": "credits.item.shopkeeper_kick", "by": "Mixamo by Adobe (www.mixamo.com)", "url": "https://www.mixamo.com"},
 			{"name": "credits.item.rubble", "by": "credits.by.team"},
 		],
 	},
