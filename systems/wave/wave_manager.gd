@@ -13,6 +13,7 @@ extends Node
 ## by the ScaleConfig. Every schedule is stretched so the last unit spawns no sooner than the
 ## wave's spawn duration.
 ## A scripted boss wave sends the boss its WaveScript boss row names; other boss waves send boss_data.
+## From curse_min_wave a normal wave may draw one curse card, which its spawned units carry.
 ##
 # TODO(kiezroth): when the boss spawns mid-wave, count the pending boss as a queued unit of its wave
 # TODO(kimvux): when the Hazard Trial room stops taking over wave_state, keep the wave clock, the next wave button and the spawns running while the commander is in the room
@@ -58,6 +59,11 @@ var _fallback_run_seed: int = 0
 @export var wave_table: WaveTable = preload("res://data/waves/wave_table.tres")
 ## Units, spawn duration and scale of waves 1 to victory_wave.
 @export var wave_script: WaveScript = preload("res://data/waves/wave_script.tres")
+## Curse cards a wave can draw, each equally likely.
+@export var curse_cards: Array[WaveModifierData] = [
+	preload("res://data/waves/curse_swift.tres"),
+	preload("res://data/waves/curse_armored.tres"),
+]
 
 const FALLBACK_ENEMY_ID := &"grunt"
 
@@ -489,6 +495,25 @@ func is_boss_wave(w: int = -1) -> bool:
 	return (wave_num > 0 and wave_num % GameConfig.boss_wave_interval == 0)
 
 
+## The curse card of a wave, or null. It depends only on the run seed and the wave number, so it
+## is fixed before the wave spawns and stays the same after a load. Its own RNG stream leaves the
+## spawn positions and compositions untouched. Boss waves never draw one.
+func get_wave_curse(wave_num: int) -> WaveModifierData:
+	if wave_num < GameConfig.curse_min_wave or is_boss_wave(wave_num) or curse_cards.is_empty():
+		return null
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([run_seed, wave_num, "curse"])
+	if rng.randf() >= GameConfig.curse_chance:
+		return null
+	return curse_cards[rng.randi_range(0, curse_cards.size() - 1)]
+
+
+## Id of the curse card of a wave, &"" when it has none.
+func get_wave_curse_id(wave_num: int) -> StringName:
+	var curse := get_wave_curse(wave_num)
+	return curse.id if curse != null else &""
+
+
 func _on_next_wave_requested() -> void:
 	if wave_state != Enums.WaveState.PREP and wave_state != Enums.WaveState.COMBAT:
 		return
@@ -918,7 +943,7 @@ func _append_wave_to_queue(wave_num: int) -> void:
 
 func _send_wave_preview() -> void:
 	var wave_num := _upcoming_wave()
-	EventBus.wave_preview_ready.emit(wave_num, get_wave_plan(wave_num), is_boss_wave(wave_num), &"")
+	EventBus.wave_preview_ready.emit(wave_num, get_wave_plan(wave_num), is_boss_wave(wave_num), get_wave_curse_id(wave_num))
 
 
 ## What a wave brings, by enemy id, plus the boss on a boss wave; the upcoming wave when wave_num
@@ -1111,6 +1136,10 @@ func _spawn_enemy_at(spawn_pos: Vector3) -> void:
 
 	# Apply wave scale factors at spawn time. Immutable while alive.
 	apply_wave_scale_to(enemy, label)
+	# Only spawner units carry a card; the Hazard Trial scales its units without one.
+	var curse := get_wave_curse(label)
+	if curse != null:
+		enemy.apply_curse(curse)
 
 	if enemy_container != null and is_instance_valid(enemy_container):
 		enemy_container.add_child(enemy)
