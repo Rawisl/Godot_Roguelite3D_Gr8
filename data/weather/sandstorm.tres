@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="WeatherData" format=3 uid="uid://ddr2r50d2kb34"]
+
+[ext_resource type="Script" uid="uid://bui0i8lwb0uno" path="res://common/weather_data.gd" id="1_stats"]
+[ext_resource type="Resource" path="res://art/weather/profiles/sandstorm.tres" id="2_look"]
+
+[resource]
+script = ExtResource("1_stats")
+id = &"sandstorm"
+name_key = &"weather.sandstorm"
+look = ExtResource("2_look")
+arrow_range_mult = 0.9
+enemy_speed_mult = 0.9
