@@ -2037,7 +2037,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-KH9
 - Người: Khang
 - Tuần: 12 | Giờ ước tính: 5 | Nguồn: Nháp tuần 12 (guide trong game)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: Mở đúng trang bách khoa khi người chơi gặp cơ chế lần đầu; sửa tutorial theo luật mới (run bắt đầu ở Frontline, giữ G mở vòng chọn tại slot, không còn nút Bắt đầu wave)
 - Nghiệm thu: Mỗi trang chỉ tự mở một lần theo tài khoản; tutorial qua được từ đầu đến cuối; không khóa cứng
 - Tệp liên quan: systems/tutorial/, ui/screens/, autoload/save_manager.gd (cờ đã xem)
