@@ -1,13 +1,21 @@
 class_name WaveManager
 extends Node
 
-## Wave FSM (PREP - COMBAT - SUMMARY) and Spawner.
+## Wave FSM (PREP - COMBAT, or PREP - BOSS_INTRO - BOSS_COMBAT) and Spawner.
+## A wave is cleared once none of its units is alive or queued; the wave gold is paid then and the
+## next PREP starts right away, until next_wave_requested starts the next wave.
 ## Supports queue-based spawning, spawn_zone placement, spawn_grace, group scheduling and queue
 ## throttling. Waves 1 to victory_wave take their units and scale from the WaveScript, the same for
 ## every run; later waves draw their units from the WaveTable with an RNG of the run seed and scale
 ## by the ScaleConfig. Every schedule is stretched so the last unit spawns no sooner than the
 ## wave's spawn duration.
 ## A scripted boss wave sends the boss its WaveScript boss row names; other boss waves send boss_data.
+##
+# TODO(kiezroth): add the wave clock (spawn_duration + wave_clock_extra), the opening countdown, early calls during COMBAT, wave_warning and the post-boss PREP timer; pass the clock's remaining time as seconds_left of prep_started
+# TODO(kiezroth): once waves can overlap, run the straggler clock per wave label, append each new wave to the spawn queue instead of rebuilding it, and keep current_wave as the latest wave that started
+# TODO(kiezroth): when the boss spawns mid-wave, count the pending boss as a queued unit of its wave
+# TODO(Ender-Via): when kill gold moves to the last hit, drop the wave gold and prestige buffer paid in _clear_wave
+# TODO(Rawisl): when saving moves to wave start and boss death, drop the record_wave_summary call in _finish_wave_clear
 
 signal wave_fsm_state_changed(new_state: Enums.WaveState, old_state: Enums.WaveState)
 
@@ -53,8 +61,6 @@ const FALLBACK_ENEMY_ID := &"grunt"
 
 @export var spawn_interval: float = 0.6
 @export var default_wave_1_count: int = 8
-@export var auto_advance_summary: bool = true
-@export var enable_reward_pick: bool = true
 @export var enable_victory_screen: bool = true
 
 var _intro_timer: float = 0.0
@@ -77,6 +83,12 @@ var wave_state: Enums.WaveState = Enums.WaveState.PREP
 
 var spawn_queue: Array[PackedScene] = []
 var _spawn_delays: Array[float] = []
+## Wave label of each spawn_queue entry, in the same order.
+var _spawn_waves: Array[int] = []
+## Main map units this manager spawned that may still be alive.
+var _wave_units: Array[Enemy] = []
+var _latest_started_wave: int = 0
+var _next_wave_available: bool = false
 var _next_spawn_delay: float = 0.6
 
 var _fallback_enemies_alive: int = 0
@@ -92,8 +104,18 @@ var enemies_alive: int:
 
 var total_wave_enemies: int = 0
 
+var _fallback_waves_cleared: int = 0
+var waves_cleared: int:
+	get:
+		var rs := _get_run_state()
+		return rs.waves_cleared if rs != null else _fallback_waves_cleared
+	set(value):
+		_fallback_waves_cleared = value
+		var rs := _get_run_state()
+		if rs != null:
+			rs.waves_cleared = value
+
 var spawn_timer: float = 0.0
-var summary_timer: float = 0.0
 
 var spawn_point: Vector3 = Vector3(14.0, 0.0, 0.0)
 var spawn_zone_half_extents: Vector3 = Vector3(6.0, 2.0, 8.0)
@@ -165,9 +187,8 @@ var _boss_timer: Node = null
 
 func _ready() -> void:
 	add_to_group(&"wave_manager")
-	EventBus.wave_start_requested.connect(_on_wave_start_requested)
+	EventBus.next_wave_requested.connect(_on_next_wave_requested)
 	EventBus.enemy_died.connect(_on_enemy_died)
-	EventBus.summary_continue_requested.connect(_on_summary_continue_requested)
 	EventBus.fortress_destroyed.connect(_on_run_lost)
 	EventBus.commander_died.connect(_on_run_lost)
 	EventBus.boss_defeated.connect(_on_boss_defeated)
@@ -175,23 +196,22 @@ func _ready() -> void:
 	_setup_xp_tracker()
 	_setup_boss_timer()
 	_setup_hazard_trial()
-	EventBus.reward_picked.connect(_on_reward_picked)
 	EventBus.victory_continue_requested.connect(_on_victory_continue_requested)
 	_setup_container.call_deferred()
+	_fallback_waves_cleared = maxi(0, current_wave - 1)
 	start_prep()
 	# The HUD is not ready yet on the first PREP; tell it again once it is.
 	_send_wave_preview.call_deferred()
+	_announce_opening_prep.call_deferred()
 
 
 func _exit_tree() -> void:
 	if _waiting_victory_continue:
 		TimeManager.release_pause(TimeManager.REASON_VICTORY)
-	if EventBus.wave_start_requested.is_connected(_on_wave_start_requested):
-		EventBus.wave_start_requested.disconnect(_on_wave_start_requested)
+	if EventBus.next_wave_requested.is_connected(_on_next_wave_requested):
+		EventBus.next_wave_requested.disconnect(_on_next_wave_requested)
 	if EventBus.enemy_died.is_connected(_on_enemy_died):
 		EventBus.enemy_died.disconnect(_on_enemy_died)
-	if EventBus.summary_continue_requested.is_connected(_on_summary_continue_requested):
-		EventBus.summary_continue_requested.disconnect(_on_summary_continue_requested)
 	if EventBus.fortress_destroyed.is_connected(_on_run_lost):
 		EventBus.fortress_destroyed.disconnect(_on_run_lost)
 	if EventBus.commander_died.is_connected(_on_run_lost):
@@ -200,24 +220,25 @@ func _exit_tree() -> void:
 		EventBus.boss_defeated.disconnect(_on_boss_defeated)
 	if EventBus.boss_enraged.is_connected(_on_boss_enraged):
 		EventBus.boss_enraged.disconnect(_on_boss_enraged)
-	if EventBus.reward_picked.is_connected(_on_reward_picked):
-		EventBus.reward_picked.disconnect(_on_reward_picked)
 	if EventBus.victory_continue_requested.is_connected(_on_victory_continue_requested):
 		EventBus.victory_continue_requested.disconnect(_on_victory_continue_requested)
 
 
 func _on_boss_defeated() -> void:
-	# A boss in the Hazard Trial room is not the wave's boss: no flag, no number, no summary reward.
+	# A boss in the Hazard Trial room is not the wave's boss: no flag, no number, no clear reward.
 	if wave_state == Enums.WaveState.HAZARD_TRIAL:
 		return
 	if _boss_defeated_this_wave:
 		return
 	_boss_defeated_this_wave = true
 	_boss_instance = null
-	# Floating "+xx" only; the wallet gets the same amount at the summary step.
+	# Floating "+xx" only; the wallet gets the same amount when the wave is cleared.
 	var shown: int = _boss_gold_amount()
 	if shown > 0:
 		EventBus.gold_delta.emit(shown)
+	var fighting := wave_state == Enums.WaveState.COMBAT or wave_state == Enums.WaveState.BOSS_COMBAT
+	if fighting and current_wave == GameConfig.victory_wave and not _victory_handled:
+		_end_victory_wave_units()
 
 
 func _on_boss_enraged() -> void:
@@ -238,13 +259,25 @@ func _gold_pct_total() -> float:
 	return rs.gold_pct_meta if rs != null else 0.0
 
 
-## Boss gold paid at the summary step and shown when the boss dies: table gold, Enrage cut, gold bonus, rounded down once.
-func _boss_gold_amount() -> int:
-	var boss_gold: float = GameConfig.wave_rewards.get_boss_gold(current_wave)
+## Killing the boss of the victory wave wins the run: every other unit is removed without reward
+## and nothing more spawns. The dying boss refuses the cull and ends the wave with its own death.
+func _end_victory_wave_units() -> void:
+	spawn_queue.clear()
+	_spawn_delays.clear()
+	_spawn_waves.clear()
+	for enemy in _wave_units.duplicate():
+		if is_instance_valid(enemy) and not enemy.is_dead:
+			enemy.cull(&"VICTORY")
+
+
+## Boss gold paid when the wave is cleared and shown when the boss dies: table gold, Enrage cut, gold bonus, rounded down once.
+func _boss_gold_amount(wave_num: int = -1) -> int:
+	var wave: int = current_wave if wave_num < 0 else wave_num
+	var boss_gold: float = GameConfig.wave_rewards.get_boss_gold(wave)
 	return WaveRewardTable.floor_gold(boss_gold * _boss_reward_mult() * (1.0 + _gold_pct_total()))
 
 
-## Boss prestige added at the summary step, rounded down after the Enrage cut.
+## Boss prestige added when the wave is cleared, rounded down after the Enrage cut.
 func _boss_prestige_amount() -> int:
 	return WaveRewardTable.floor_gold(float(GameConfig.boss_prestige) * _boss_reward_mult())
 
@@ -379,6 +412,7 @@ func start_prep() -> void:
 	var old_state := wave_state
 	wave_state = Enums.WaveState.PREP
 	_remove_leftover_units()
+	_wave_units.clear()
 	_build_spawn_queue_for_wave(current_wave)
 
 	# Reset per-wave tracking
@@ -400,6 +434,7 @@ func start_prep() -> void:
 	# Before PREP is announced, so the PREP alerts already know whether a boss is coming.
 	_send_wave_preview()
 	EventBus.state_changed.emit(&"PREP", StringName(Enums.WaveState.keys()[old_state]))
+	_set_next_wave_available(true)
 	if hazard_trial != null:
 		# Deferred: on the first PREP the HUD gate is not ready yet when the wave manager is.
 		hazard_trial.offer.call_deferred(current_wave)
@@ -410,12 +445,29 @@ func is_boss_wave(w: int = -1) -> bool:
 	return (wave_num > 0 and wave_num % GameConfig.boss_wave_interval == 0)
 
 
-func _on_wave_start_requested() -> void:
-	if wave_state == Enums.WaveState.PREP:
-		if is_boss_wave(current_wave):
-			start_boss_intro()
-		else:
-			start_combat()
+func _on_next_wave_requested() -> void:
+	if wave_state != Enums.WaveState.PREP or not _next_wave_available or _waiting_victory_continue:
+		return
+	if is_boss_wave(current_wave):
+		start_boss_intro()
+	else:
+		start_combat()
+
+
+func _set_next_wave_available(available: bool) -> void:
+	if _next_wave_available == available:
+		return
+	_next_wave_available = available
+	EventBus.next_wave_available_changed.emit(available)
+
+
+## The PREP that opens a run has no cleared wave to reward. Sent deferred, with the button state
+## again, because listeners are not ready yet when the wave manager is.
+func _announce_opening_prep() -> void:
+	if wave_state != Enums.WaveState.PREP:
+		return
+	EventBus.next_wave_available_changed.emit(_next_wave_available)
+	EventBus.prep_started.emit(waves_cleared, 0, 0.0)
 
 
 func start_boss_intro() -> void:
@@ -426,6 +478,7 @@ func start_boss_intro() -> void:
 	wave_fsm_state_changed.emit(wave_state, old_state)
 	EventBus.state_changed.emit(&"BOSS_INTRO", StringName(Enums.WaveState.keys()[old_state]))
 	EventBus.boss_intro_started.emit(get_boss_id(), current_wave)
+	_set_next_wave_available(false)
 
 
 func start_combat() -> void:
@@ -434,12 +487,16 @@ func start_combat() -> void:
 	wave_state = Enums.WaveState.BOSS_COMBAT if is_boss else Enums.WaveState.COMBAT
 	wave_fsm_state_changed.emit(wave_state, old_state)
 	EventBus.state_changed.emit(&"BOSS_COMBAT" if is_boss else &"COMBAT", StringName(Enums.WaveState.keys()[old_state]))
+	_latest_started_wave = current_wave
 	EventBus.wave_started.emit(current_wave, is_boss)
+	_set_next_wave_available(false)
 
 	if spawn_queue.is_empty():
 		_build_spawn_queue_for_wave(current_wave)
+	_sync_spawn_waves(current_wave)
 	total_wave_enemies = spawn_queue.size()
-	enemies_alive = 0
+	_prune_wave_units()
+	enemies_alive = _wave_units.size()
 	_retry_elapsed = 0.0
 	spawn_timer = 0.0
 	_combat_timer = 0.0
@@ -685,6 +742,7 @@ func _schedule_units(units: Array[Dictionary], wave_num: int, rng: RandomNumberG
 func _build_spawn_queue_for_wave(wave_num: int) -> void:
 	spawn_queue.clear()
 	_spawn_delays.clear()
+	_spawn_waves.clear()
 
 	_wave_rng = RandomNumberGenerator.new()
 	_wave_rng.seed = hash([run_seed, wave_num])
@@ -695,6 +753,7 @@ func _build_spawn_queue_for_wave(wave_num: int) -> void:
 		var scene := item.scene as PackedScene
 		if scene != null:
 			spawn_queue.append(scene)
+			_spawn_waves.append(wave_num)
 			_spawn_delays.append(float(item.delay))
 			var id: StringName = item.get("id", &"")
 			_queue_plan[id] = int(_queue_plan.get(id, 0)) + 1
@@ -733,15 +792,6 @@ func _physics_process(delta: float) -> void:
 				if non_boss_count < GameConfig.max_alive:
 					_try_spawn_next_enemy()
 			_update_straggler_clock(delta)
-
-		Enums.WaveState.SUMMARY:
-			if auto_advance_summary:
-				summary_timer -= delta
-				if summary_timer <= 0.0:
-					advance_from_summary()
-
-		Enums.WaveState.REWARD_PICK:
-			pass
 
 
 func _reset_straggler_clock() -> void:
@@ -860,6 +910,9 @@ func _spawn_enemy_at(spawn_pos: Vector3) -> void:
 		return
 
 	var scene := spawn_queue.pop_front() as PackedScene
+	var label: int = _latest_started_wave
+	if not _spawn_waves.is_empty():
+		label = _spawn_waves.pop_front()
 	if scene == null:
 		return
 
@@ -872,17 +925,26 @@ func _spawn_enemy_at(spawn_pos: Vector3) -> void:
 	enemy.is_in_spawn_zone = true
 
 	# Apply wave scale factors at spawn time. Immutable while alive.
-	apply_wave_scale_to(enemy, current_wave)
+	apply_wave_scale_to(enemy, label)
 
 	if enemy_container != null and is_instance_valid(enemy_container):
 		enemy_container.add_child(enemy)
 	else:
 		add_child(enemy)
 
+	_wave_units.append(enemy)
 	_first_enemy_spawned = true
 	enemies_alive += 1
 	EventBus.enemy_spawned.emit(enemy)
 	EventBus.enemy_count_changed.emit(enemies_alive, spawn_queue.size(), total_wave_enemies)
+
+
+## Counts a unit placed on the main map from outside the spawner (a debug summon) as part of the
+## running wave, so it holds back the clear and is not removed at the next PREP.
+func register_wave_unit(enemy: Enemy) -> void:
+	_wave_units.append(enemy)
+	enemies_alive += 1
+	total_wave_enemies += 1
 
 
 func _on_enemy_died(enemy_type: StringName, _pos: Vector3, gold_base: float, prestige: int, is_cull: bool, _hit_by_commander: bool = false) -> void:
@@ -892,25 +954,41 @@ func _on_enemy_died(enemy_type: StringName, _pos: Vector3, gold_base: float, pre
 		_wave_gold_base += gold_base
 		_wave_prestige += prestige
 
-	if wave_state == Enums.WaveState.COMBAT or wave_state == Enums.WaveState.BOSS_COMBAT:
-		enemies_alive = maxi(0, enemies_alive - 1)
-		EventBus.enemy_count_changed.emit(enemies_alive, spawn_queue.size(), total_wave_enemies)
-		if spawn_queue.is_empty() and enemies_alive == 0 and not _wave_clear_pending:
-			_clear_time = _combat_timer
-			# A lethal hit in the same frame invalidates the clear and its rewards.
-			_wave_clear_pending = true
-			_finish_wave_clear.call_deferred(current_wave)
+	_prune_wave_units()
+	enemies_alive = _wave_units.size()
+	EventBus.enemy_count_changed.emit(enemies_alive, spawn_queue.size(), total_wave_enemies)
+	if not _wave_clear_pending:
+		_clear_time = _combat_timer
+		# A lethal hit in the same frame invalidates the clear and its rewards.
+		_wave_clear_pending = true
+		_finish_wave_clear.call_deferred()
 
 
-func _finish_wave_clear(wave: int) -> void:
-	_wave_clear_pending = false
-	if current_wave != wave or _is_run_lost or not spawn_queue.is_empty() or enemies_alive != 0:
-		return
-	if wave_state == Enums.WaveState.COMBAT or wave_state == Enums.WaveState.BOSS_COMBAT:
-		_end_combat_to_summary()
+func _prune_wave_units() -> void:
+	for i in range(_wave_units.size() - 1, -1, -1):
+		if not is_instance_valid(_wave_units[i]) or _wave_units[i].is_dead:
+			_wave_units.remove_at(i)
 
 
-func _end_combat_to_summary() -> void:
+## Keeps one label per queued unit; entries put into spawn_queue directly get wave_num.
+func _sync_spawn_waves(wave_num: int) -> void:
+	while _spawn_waves.size() < spawn_queue.size():
+		_spawn_waves.append(wave_num)
+	_spawn_waves.resize(spawn_queue.size())
+
+
+## True while a unit of wave_num or of an earlier wave is alive or still queued.
+func _has_units_up_to(wave_num: int) -> bool:
+	for enemy in _wave_units:
+		if enemy.spawn_wave <= wave_num:
+			return true
+	for label in _spawn_waves:
+		if label <= wave_num:
+			return true
+	return false
+
+
+func _check_run_lost() -> bool:
 	var fort := get_tree().get_first_node_in_group(&"fortress")
 	if fort != null and "health" in fort and fort.health != null and fort.health.hp <= 0:
 		_is_run_lost = true
@@ -918,123 +996,83 @@ func _end_combat_to_summary() -> void:
 	var cmd := get_tree().get_first_node_in_group(&"commander")
 	if cmd != null and "health" in cmd and cmd.health != null and cmd.health.hp <= 0:
 		_is_run_lost = true
+	return _is_run_lost
 
-	if _is_run_lost:
+
+## Clears the waves in order and, once the map is empty, starts the next PREP.
+func _finish_wave_clear() -> void:
+	_wave_clear_pending = false
+	if _check_run_lost():
+		return
+	var fighting := wave_state == Enums.WaveState.COMBAT or wave_state == Enums.WaveState.BOSS_COMBAT
+	var latest: int = maxi(_latest_started_wave, current_wave) if fighting else _latest_started_wave
+	_prune_wave_units()
+	_sync_spawn_waves(latest)
+
+	var cleared_before: int = waves_cleared
+	for wave_num in range(cleared_before + 1, latest + 1):
+		if _has_units_up_to(wave_num):
+			break
+		_clear_wave(wave_num, latest)
+	var cleared: int = waves_cleared
+	var any_cleared: bool = cleared > cleared_before
+	var map_clean: bool = fighting and _wave_units.is_empty() and spawn_queue.is_empty()
+
+	var prep_gain: int = 0
+	if any_cleared and map_clean:
+		prep_gain = PrestigeCalc.wave_clear_prestige(cleared)
+		_prestige_pending += prep_gain
+		EventBus.prestige_pending_changed.emit(_prestige_pending)
+	if any_cleared:
+		# Save before the PREP is announced; a failed write does not hold the run back.
+		var rs := _get_run_state()
+		var start_wave: int = rs.start_wave if rs != null else 1
+		var start_mult: float = rs.start_mult if rs != null else 1.0
+		SaveManager.record_wave_summary(cleared, _prestige_pending, start_wave, start_mult)
+	if not map_clean:
 		return
 
-	var old_state := wave_state
-	wave_state = Enums.WaveState.SUMMARY
-	summary_timer = GameConfig.summary_auto_advance
+	advance_to_next_wave()
+	EventBus.prep_started.emit(cleared, prep_gain, 0.0)
+	var won: bool = cleared_before < GameConfig.victory_wave and cleared >= GameConfig.victory_wave
+	if won and not _victory_handled:
+		_announce_victory()
 
-	# Return to x1 on entering SUMMARY
-	TimeManager.reset_time_scale()
 
-	# Total gold gain
-	var gold_pct_total: float = _gold_pct_total()
-	var wave_gold_scaled: int = WaveRewardTable.floor_gold(_wave_gold_base * (1.0 + gold_pct_total))
-	# Boss gold - only granted if boss was defeated this wave
-	var boss_gold_scaled: int = _boss_gold_amount() if _boss_defeated_this_wave else 0
-	var total_gold_gain: int = wave_gold_scaled + boss_gold_scaled
+## Pays one cleared wave. The gold and boss flags tallied since the last PREP are paid once.
+func _clear_wave(wave_num: int, latest: int) -> void:
+	waves_cleared = wave_num
+	var boss_killed: bool = _boss_defeated_this_wave and wave_num == latest
 
-	# Credit gold to GoldManager, false avoids double "+xx" popup on SUMMARY
+	var total_gold_gain: int = WaveRewardTable.floor_gold(_wave_gold_base * (1.0 + _gold_pct_total()))
+	if boss_killed:
+		total_gold_gain += _boss_gold_amount(wave_num)
+	_wave_gold_base = 0.0
+	# false: each kill and the boss already showed its "+xx"
 	var gold_mgr := get_tree().get_first_node_in_group(&"gold_manager") as GoldManager
 	if gold_mgr != null:
 		gold_mgr.add(total_gold_gain, false)
 
-	# Boss prestige is paid here, after the run-lost check above
-	if _boss_defeated_this_wave:
+	# Boss prestige is paid here, after the run-lost check
+	if boss_killed:
 		_wave_prestige += _boss_prestige_amount()
-
-	# Clearing the wave pays prestige too; the wave's part moves into the run total
-	var wave_prestige_total: int = _wave_prestige + PrestigeCalc.wave_clear_prestige(current_wave)
-	_prestige_pending += wave_prestige_total
+	_prestige_pending += _wave_prestige
 	_wave_prestige = 0
 	EventBus.prestige_pending_changed.emit(_prestige_pending)
 
 	var rs := _get_run_state()
-	if rs != null:
-		rs.waves_cleared = current_wave
-		if current_wave == GameConfig.victory_wave:
-			rs.victory_reached = true
-	# RunState grants the boss weapon; its deferred grant is queued before this wave clear.
-	var weapon_gained: StringName = rs.boss_weapon_by_wave.get(current_wave, &"") if rs != null else &""
+	if rs != null and wave_num == GameConfig.victory_wave:
+		rs.victory_reached = true
 
-	# Save progress before the summary shows; a failed write does not hold the summary back
-	var start_wave: int = rs.start_wave if rs != null else 1
-	var start_mult: float = rs.start_mult if rs != null else 1.0
-	SaveManager.record_wave_summary(current_wave, _prestige_pending, start_wave, start_mult)
-
-	# Fortress HP
-	var fortress_hp := 0
-	var fortress_max_hp := 0
-	if fort != null and "health" in fort and fort.health != null:
-		fortress_hp = fort.health.hp
-		fortress_max_hp = fort.health.max_hp
-
-	# Ruined towers read from Slot instances (Slot.state == RUINED)
-	var ruined_towers: Array = []
-	for s in get_tree().get_nodes_in_group(&"slot"):
-		var slot := s as Slot
-		if slot != null and slot.state == Enums.SlotState.RUINED and slot.last_data != null:
-			ruined_towers.append({
-				"type": slot.last_data.id,
-				"level": slot.last_level,
-				"rebuild_cost": slot.get_rebuild_cost(),
-			})
-
-	# XP stats
-	var xp_cmd: int = 0
-	var xp_tow: int = 0
-	var cmd_lv: int = 0
-	var pend_picks: int = 0
-	if _xp_tracker != null:
-		xp_cmd = int(round(_xp_tracker.wave_xp_commander))
-		xp_tow = int(round(_xp_tracker.wave_xp_towers))
-		cmd_lv = _xp_tracker.commander_level
-		pend_picks = _xp_tracker.pending_picks
-
-	var summary: Dictionary = {
-		"wave_index": current_wave,
-		"clear_time": _clear_time,
-		"kills_by_type": _kills_by_type.duplicate(),
-		"gold_base": int(round(_wave_gold_base)),
-		"gold_total": total_gold_gain,
-		"prestige_gain_wave": wave_prestige_total,
-		"fortress_hp": fortress_hp,
-		"fortress_max_hp": fortress_max_hp,
-		"ruined_towers": ruined_towers,
-		"emg_repair_gained": 1 if _boss_defeated_this_wave else 0,
-		"weapon_gained": weapon_gained,
-		"xp_from_commander": xp_cmd,
-		"xp_from_towers": xp_tow,
-		"commander_level": cmd_lv,
-		"pending_picks": pend_picks,
-	}
-
-	wave_fsm_state_changed.emit(wave_state, old_state)
-	EventBus.state_changed.emit(&"SUMMARY", StringName(Enums.WaveState.keys()[old_state]))
-	# After the state change, so a panel that clears its data on entering SUMMARY keeps this summary.
-	EventBus.wave_summary_ready.emit(summary)
-	EventBus.wave_cleared.emit(current_wave)
+	EventBus.wave_cleared.emit(wave_num)
 
 
-func advance_from_summary() -> void:
-	if wave_state != Enums.WaveState.SUMMARY or _waiting_victory_continue or _is_run_lost:
-		return
-
-	_cleanup_projectiles()
-
-	var rs := _get_run_state()
-	if current_wave == GameConfig.victory_wave and not _victory_handled and (rs == null or rs.victory_reached):
-		_victory_handled = true
-		if enable_victory_screen:
-			_waiting_victory_continue = true
-			TimeManager.request_pause(TimeManager.REASON_VICTORY)
-		EventBus.run_victory.emit(current_wave, GameState.run_snapshot())
-		if enable_victory_screen:
-			return
-
-	_advance_past_summary_and_rewards()
+func _announce_victory() -> void:
+	_victory_handled = true
+	if enable_victory_screen:
+		_waiting_victory_continue = true
+		TimeManager.request_pause(TimeManager.REASON_VICTORY)
+	EventBus.run_victory.emit(GameConfig.victory_wave, GameState.run_snapshot())
 
 
 func _on_victory_continue_requested() -> void:
@@ -1042,57 +1080,6 @@ func _on_victory_continue_requested() -> void:
 		return
 	_waiting_victory_continue = false
 	TimeManager.release_pause(TimeManager.REASON_VICTORY)
-	_advance_past_summary_and_rewards()
-
-
-func _advance_past_summary_and_rewards() -> void:
-	var pending: int = _xp_tracker.pending_picks if _xp_tracker != null else 0
-	if enable_reward_pick and pending > 0 and _has_reward_offer():
-		start_reward_pick()
-	else:
-		advance_to_next_wave()
-
-
-func _has_reward_offer() -> bool:
-	var service := get_tree().get_first_node_in_group(&"reward_service")
-	if service == null:
-		return true
-	if service.has_method(&"has_offer"):
-		return service.has_offer()
-	return true
-
-
-func start_reward_pick() -> void:
-	var old_state := wave_state
-	wave_state = Enums.WaveState.REWARD_PICK
-	TimeManager.request_pause(TimeManager.REASON_REWARD_PICK)
-	wave_fsm_state_changed.emit(wave_state, old_state)
-	EventBus.state_changed.emit(&"REWARD_PICK", StringName(Enums.WaveState.keys()[old_state]))
-
-
-func finish_reward_pick() -> void:
-	if wave_state != Enums.WaveState.REWARD_PICK:
-		return
-	TimeManager.release_pause(TimeManager.REASON_REWARD_PICK)
-	advance_to_next_wave()
-
-
-func _on_reward_picked(_card_id: StringName, _slot_kind: StringName, _new_level: int) -> void:
-	if wave_state != Enums.WaveState.REWARD_PICK:
-		return
-	var pending: int = _xp_tracker.pending_picks if _xp_tracker != null else 0
-	if pending <= 0:
-		finish_reward_pick()
-
-
-func _cleanup_projectiles() -> void:
-	var pool := get_tree().get_first_node_in_group(&"projectile_pool") as ProjectilePool
-	if pool != null:
-		pool.release_all()
-	else:
-		for p in get_tree().get_nodes_in_group(&"projectile"):
-			if is_instance_valid(p) and p.has_method("release"):
-				p.release()
 
 
 func _spawn_boss() -> void:
@@ -1123,16 +1110,12 @@ func _spawn_boss() -> void:
 		add_child(boss_inst)
 
 	_boss_instance = boss_inst
+	_wave_units.append(boss_inst)
 	_first_enemy_spawned = true
 	enemies_alive += 1
 	total_wave_enemies += 1
 	EventBus.enemy_spawned.emit(boss_inst)
 	EventBus.boss_spawned.emit()
-
-
-func _on_summary_continue_requested() -> void:
-	if wave_state == Enums.WaveState.SUMMARY:
-		advance_from_summary()
 
 
 func _on_run_lost() -> void:

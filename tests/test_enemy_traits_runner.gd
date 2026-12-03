@@ -77,7 +77,6 @@ func test_wave_preview() -> void:
 	EventBus.wave_preview_ready.connect(on_preview)
 	EventBus.state_changed.connect(on_state.unbind(1))
 	var wm := WaveManager.new()
-	wm.auto_advance_summary = false
 	add_child(wm)
 	await get_tree().process_frame
 	assert_true(_events.filter(func(e: Array) -> bool: return e[0] == "preview").size() >= 2,

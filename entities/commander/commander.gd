@@ -106,7 +106,6 @@ var _debug_timer: float = 0.0
 var _cmd_input: CommanderInput
 var _spawn_position: Vector3
 var _wave_state: StringName = &""
-var _prev_wave_state: StringName = &""
 var _is_low_hp: bool = false
 ## True while the camera is in the Hazard Trial frame.
 var _view_locked: bool = false
@@ -1332,13 +1331,7 @@ func _weapon_attack_speed() -> float:
 
 
 func _on_wave_state_changed(new_state: StringName) -> void:
-	_prev_wave_state = _wave_state
 	_wave_state = new_state
-	# The wave flow with a summary reaches the PREP after a cleared wave only from these two states.
-	# TODO(Rawisl): when wave_manager emits prep_started (continuous waves), remove this branch in
-	# the same merge, so prep_started alone decides the heal.
-	if new_state == &"PREP" and (_prev_wave_state == &"SUMMARY" or _prev_wave_state == &"REWARD_PICK"):
-		_grant_prep_heal()
 
 
 func _on_prep_started(_cleared_wave: int, _prestige_gain: int, _seconds_left: float) -> void:

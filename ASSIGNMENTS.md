@@ -1791,7 +1791,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Tệp liên quan: entities/commander/commander.gd, common/weapon_data.gd, common/run_skill_state.gd, data/weapons/, systems/reward/weapon_drop.gd
 - ID SRS: WPN-13..20, MTH-10, TIME-14, EVB-63, EVB-64, HZT-10, HZT-26
 - Cần xong trước: W12-NG6; riêng thưởng hồi 10% khi vào PREP cần W12-MH17
-- Ghi chú: Thiết kế: docs/update1/weapon-durability. Panel vũ khí do W12-MH11 làm, thống nhất tín hiệu trước. Điểm cắm: weapon_panel.gd (nút Sửa, số độ bền, báo từ chối; MH11) và weapon_slot.gd (viền độ bền, rung, vòng chọn, thẻ bay; MH13) có TODO(kiezroth). Hồi 10% theo luồng cũ còn một nhánh dự phòng trong commander.gd, gỡ trong lượt ghép W12-MH17. Sửa thêm file của Mạnh (systems/wave/wave_manager.gd: bỏ hàm cấp vũ khí boss), của Kiệt (systems/run/run_state.gd), của Khang (ui/hud/parts/weapon_slot.gd, ui/panels/weapon_*.gd); cần tag @kiezroth, @Ender-Via và @WhoKeng trong PR. Kèm sửa công cụ cân bằng (giữ sub_resource của file boss) và đưa prep_heal_pct trong balance.xlsx về 0.10 cho khớp .tres
+- Ghi chú: Thiết kế: docs/update1/weapon-durability. Panel vũ khí do W12-MH11 làm, thống nhất tín hiệu trước. Điểm cắm: weapon_panel.gd (nút Sửa, số độ bền, báo từ chối; MH11) và weapon_slot.gd (viền độ bền, rung, vòng chọn, thẻ bay; MH13) có TODO(kiezroth). Đã ghép luồng wave liền mạch (W12-MH17): hồi 10% chỉ theo prep_started, đã gỡ nhánh dự phòng của luồng cũ. Sửa thêm file của Mạnh (systems/wave/wave_manager.gd: bỏ hàm cấp vũ khí boss), của Kiệt (systems/run/run_state.gd), của Khang (ui/hud/parts/weapon_slot.gd, ui/panels/weapon_*.gd); cần tag @kiezroth, @Ender-Via và @WhoKeng trong PR. Kèm sửa công cụ cân bằng (giữ sub_resource của file boss) và đưa prep_heal_pct trong balance.xlsx về 0.10 cho khớp .tres
 
 ##### W12-NG10
 - Người: Ngọc
@@ -2047,7 +2047,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-KH10
 - Người: Khang
 - Tuần: 12 | Giờ ước tính: 2 | Nguồn: Nháp tuần 12 (làm lại credit)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: Làm lại màn credit
 - Nghiệm thu: Đủ tên nhóm và nguồn asset khớp CREDITS.md, audio/CREDITS.md
 - Tệp liên quan: ui/screens/, art/credits/game_credits.gd

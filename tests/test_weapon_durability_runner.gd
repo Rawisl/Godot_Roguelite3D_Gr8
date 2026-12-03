@@ -17,7 +17,7 @@ var _commander: CharacterBody3D
 var _equipped: Array[StringName] = []
 var _wheel: Array = []
 var _denied: Array = []
-var _summaries: Array[Dictionary] = []
+var _cleared: Array[int] = []
 
 
 class MemorySaveRepository extends SaveRepository:
@@ -41,7 +41,7 @@ func _ready() -> void:
 	EventBus.weapon_equipped.connect(func(id: StringName) -> void: _equipped.append(id))
 	EventBus.weapon_wheel_requested.connect(func(open: bool, commit: bool) -> void: _wheel.append([open, commit]))
 	EventBus.weapon_swap_denied.connect(func(reason: StringName, left: float) -> void: _denied.append([reason, left]))
-	EventBus.wave_summary_ready.connect(func(summary: Dictionary) -> void: _summaries.append(summary))
+	EventBus.wave_cleared.connect(func(wave: int) -> void: _cleared.append(wave))
 
 	_commander = (load("res://entities/commander/commander.tscn") as PackedScene).instantiate()
 	_commander.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -95,7 +95,7 @@ func _new_run(weapons: Array[StringName] = []) -> RunState:
 	_equipped.clear()
 	_wheel.clear()
 	_denied.clear()
-	_summaries.clear()
+	_cleared.clear()
 	return rs
 
 
@@ -271,16 +271,15 @@ func test_cooldown_clock() -> void:
 ## The wave manager of a boss wave with the given number of enemies left, the boss included.
 func _boss_wave(alive: int) -> WaveManager:
 	var wm := WaveManager.new()
-	wm.auto_advance_summary = false
-	wm.enable_reward_pick = false
 	wm.enable_victory_screen = false
 	add_child(wm)
 	wm.current_wave = 5
+	wm.waves_cleared = 4
 	wm.wave_state = Enums.WaveState.BOSS_COMBAT
 	wm.spawn_queue.clear()
 	wm.enemies_alive = alive
 	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
-	_summaries.clear()
+	_cleared.clear()
 	return wm
 
 
@@ -297,11 +296,7 @@ func test_boss_drop() -> void:
 	assert_true(rs.get_durability(&"frost") == 39, "the killing blow on the boss wears the old weapon")
 	assert_true(rs.equipped_weapon == expected and rs.get_durability(expected) == 40 and rs.weapon_swap_cd == 0.0,
 			"the new weapon is in hand, full, without a cooldown")
-	assert_true(_summaries.size() == 1 and _summaries[0].weapon_gained == expected, "the boss as last unit: the summary names the weapon")
-	wm.current_wave = 6
-	wm.wave_state = Enums.WaveState.COMBAT
-	wm._end_combat_to_summary()
-	assert_true(_summaries.size() == 2 and _summaries[1].weapon_gained == &"", "the next summary does not name it again")
+	assert_true(_cleared == [5], "the boss as last unit: the wave is cleared")
 	boss.free()
 	wm.free()
 	rs.free()
@@ -309,12 +304,17 @@ func test_boss_drop() -> void:
 	rs = _new_run([&"frost"])
 	wm = _boss_wave(2)
 	boss = _boss()
+	var escort := _enemy()
+	escort.spawn_wave = 5
+	wm.register_wave_unit(escort)
 	_hit(boss, _commander)
 	await get_tree().process_frame
-	assert_true(rs.owned_weapons.size() == 3 and _summaries.is_empty(), "with an escort left the weapon comes at once, the summary later")
+	assert_true(rs.owned_weapons.size() == 3 and _cleared.is_empty(), "with an escort left the weapon comes at once, the clear later")
+	escort.is_dead = true
 	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, 0.0, 0, false, false)
 	await get_tree().process_frame
-	assert_true(_summaries.size() == 1 and _summaries[0].weapon_gained == rs.equipped_weapon, "the summary after the escort names it")
+	assert_true(_cleared == [5] and rs.owned_weapons.size() == 3, "clearing the escort grants no second weapon")
+	escort.free()
 	boss.free()
 	wm.free()
 	rs.free()
@@ -356,7 +356,7 @@ func _hp() -> float:
 
 
 func test_prep_heal() -> void:
-	print("\n[CASE] the PREP heal has one source per wave flow")
+	print("\n[CASE] only prep_started heals in PREP")
 	var rs := _new_run()
 	var health: HealthComponent = _commander.health
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
@@ -370,12 +370,6 @@ func test_prep_heal() -> void:
 	assert_true(_hp() == 50.0, "the opening countdown and the way back from the Hazard Trial: no heal")
 	EventBus.prep_started.emit(5, 0, 30.0)
 	assert_true(_hp() == 60.0, "prep_started heals 10% once")
-	for state in [&"SUMMARY", &"REWARD_PICK"]:
-		health.restore_state(50.0, 100, 0.0)
-		EventBus.state_changed.emit(state, GameState.wave_state)
-		EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-		assert_true(_hp() == 60.0, "%s then PREP heals 10%% once" % state)
-
 	health.restore_state(50.0, 100, 0.0)
 	EventBus.hazard_trial_entered.emit(1, [&"grunt"])
 	EventBus.state_changed.emit(&"HAZARD_TRIAL", GameState.wave_state)

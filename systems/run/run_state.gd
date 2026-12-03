@@ -59,7 +59,7 @@ var chain_cd: float = 0.0
 var weapon_durability: Dictionary[StringName, int] = {}
 ## Seconds of game time until the player may change weapon again.
 var weapon_swap_cd: float = 0.0
-## The weapon the boss of each wave dropped, for the wave summary.
+## The weapon the boss of each wave dropped; a wave drops only once.
 var boss_weapon_by_wave: Dictionary[int, StringName] = {}
 
 # --- Fortress & Emergency Repair ---
