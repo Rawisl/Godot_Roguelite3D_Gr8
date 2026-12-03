@@ -5,10 +5,9 @@ extends Control
 ## the |>> button, fades out and sends victory_continue_requested so the run goes on to endless.
 
 const FADE_TIME := 0.35
-const DEFAULT_PANEL_TIME := 5.0
 
 var _left := 0.0
-var _total := DEFAULT_PANEL_TIME
+var _total := 0.0
 var _last_real := 0.0
 var _closing := false
 var _sent := false
@@ -51,9 +50,7 @@ func show_stats(stats: Dictionary) -> void:
 	_kills.set_tile(str(int(stats.get("run_kills", 0))), tr(&"victory.tile.kills"))
 	_level.set_tile(UiFormat.tr_fmt(&"panel.tower.level", {"level": int(stats.get("commander_level", 0))}), tr(&"victory.tile.level"))
 	_rank.rank = RunRank.victory_rank(elapsed)
-	# TODO(kiezroth): read GameConfig.victory_panel_time directly once it is declared there.
-	var configured: Variant = GameConfig.get(&"victory_panel_time")
-	_total = float(configured) if configured != null else DEFAULT_PANEL_TIME
+	_total = GameConfig.victory_panel_time
 	_left = _total
 	_last_real = TimeManager.real_time
 	_closing = false
