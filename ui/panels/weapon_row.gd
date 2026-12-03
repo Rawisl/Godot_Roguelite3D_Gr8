@@ -17,10 +17,12 @@ func _ready() -> void:
 func _fit_height() -> void:
 	custom_minimum_size.y = maxf(92.0, _row.get_combined_minimum_size().y + _row.offset_top - _row.offset_bottom)
 
-## can_change is false outside PREP: every row is then read only.
-func show_weapon(data: WeaponData, owned: bool, equipped: bool, can_change: bool,
+## block is RunState.equip_block_reason of this weapon: anything but BLOCK_NONE, or the weapon
+## already in hand, makes the row read only.
+func show_weapon(data: WeaponData, owned: bool, equipped: bool, block: StringName,
 		range_text: String, effect_text: String) -> void:
-	focus_mode = Control.FOCUS_ALL if owned and can_change else Control.FOCUS_NONE
+	var usable := owned and (block == RunState.BLOCK_NONE or block == RunState.BLOCK_EQUIPPED)
+	focus_mode = Control.FOCUS_ALL if usable else Control.FOCUS_NONE
 	_name.text = tr(data.name_key)
 	var icon: Variant = data.get(&"icon")
 	_icon.texture = icon as Texture2D
@@ -35,12 +37,15 @@ func show_weapon(data: WeaponData, owned: bool, equipped: bool, can_change: bool
 		_effect.text = tr(&"panel.weapon.locked")
 		tooltip_text = tr(&"panel.weapon.locked")
 		return
-	disabled = not can_change
+	disabled = not usable
 	_tag.text = tr(&"panel.weapon.equipped") if equipped else ""
 	_range.text = range_text
 	_effect.text = effect_text
-	if not can_change:
-		tooltip_text = tr(&"hud.weapon.prep_only")
+	if block == RunState.BLOCK_BROKEN:
+		_tag.text = tr(&"panel.weapon.broken_tag")
+		tooltip_text = tr(&"hud.weapon.broken")
+	elif block == RunState.BLOCK_COOLDOWN:
+		tooltip_text = tr(&"hud.weapon.cooldown_tip")
 	elif equipped:
 		tooltip_text = tr(&"panel.weapon.equipped")
 	else:

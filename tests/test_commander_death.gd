@@ -68,12 +68,13 @@ func _run() -> void:
 	# Prep heal: 10% of max, capped, not when dead.
 	c = _spawn()
 	c.health.hp = 20
+	EventBus.state_changed.emit(&"SUMMARY", GameState.wave_state)
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_check("prep heal adds 10 HP", c.health.hp == 30)
-	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
+	EventBus.state_changed.emit(&"SUMMARY", GameState.wave_state)
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_check("second prep heal stacks", c.health.hp == 40)
-	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
+	EventBus.state_changed.emit(&"SUMMARY", GameState.wave_state)
 	c.health.hp = 95
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_check("prep heal capped at max HP", c.health.hp == 100)

@@ -257,6 +257,7 @@ class Tres:
     uid: str = ""
     exts: list[Ext] = field(default_factory=list)
     fields: dict[str, str] = field(default_factory=dict)  # name -> raw value text, in file order
+    subs: list[list[str]] = field(default_factory=list)  # sub_resource blocks, written back as they were
 
 
 def parse_tres(path: Path) -> Tres | None:
@@ -265,6 +266,7 @@ def parse_tres(path: Path) -> Tres | None:
         return None
     result: Tres | None = None
     in_resource = False
+    sub: list[str] | None = None
     for line in path.read_text(encoding="utf-8").splitlines():
         line = line.rstrip("\r")
         if not line.strip() or line.startswith(";"):
@@ -280,11 +282,17 @@ def parse_tres(path: Path) -> Tres | None:
             result.exts.append(Ext(ext.group(1), ext.group(2) or "", ext.group(3), ext.group(4)))
         elif line == "[resource]":
             in_resource = True
+            sub = None
+        elif line.startswith("[sub_resource ") and not in_resource:
+            sub = [line]
+            result.subs.append(sub)
         elif line.startswith("["):
             raise BalanceError(f"{path}: section {line} is not supported by the generator")
         elif in_resource and " = " in line:
             key, _, raw = line.partition(" = ")
             result.fields[key.strip()] = raw
+        elif sub is not None:
+            sub.append(line)
     if result is None:
         raise BalanceError(f"{path}: no [gd_resource] header")
     return result
@@ -334,11 +342,14 @@ def render(script: Path, script_class: str, old: Tres | None, managed: dict[str,
     for ext in ext_last or []:
         if ext.path not in {e.path for e in exts}:
             exts.append(ext)
-    used = [e for e in exts if e.id == script_ext.id or f'ExtResource("{e.id}")' in body_text]
+    subs_text = "\n\n".join("\n".join(block) for block in old.subs)
+    used = [e for e in exts if e.id == script_ext.id or f'ExtResource("{e.id}")' in body_text + subs_text]
 
     uid = f' uid="{old.uid}"' if old.uid else ""
     lines = [f'[gd_resource type="Resource" script_class="{script_class}" format=3{uid}]', HEADER_COMMENT, ""]
     lines += [e.line() for e in used]
+    if subs_text:
+        lines += ["", subs_text]
     lines += ["", "[resource]", body_text]
     return "\n".join(lines) + "\n"
 

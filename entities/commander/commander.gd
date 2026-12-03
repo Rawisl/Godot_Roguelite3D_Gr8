@@ -119,6 +119,8 @@ var _mode_switch: ModeSwitch
 ## Keys 1-3: active skill slots, cooldowns and levels.
 var skill_runner: SkillRunner
 var hazard_trial_state: HazardTrialState
+## The weapon swap key.
+var weapon_swap: WeaponSwap
 
 @onready var _aim_pivot: Node3D = %AimPivot
 @onready var health: HealthComponent = %Health
@@ -138,6 +140,8 @@ func _ready() -> void:
 	_setup_mode_switch()
 	_setup_skill_runner()
 	_setup_hazard_trial_state()
+	_setup_weapon_swap()
+	EventBus.prep_started.connect(_on_prep_started)
 	EventBus.commander_mode_changed.connect(_on_mode_changed)
 	EventBus.state_changed.connect(_on_wave_state_changed.unbind(1))
 	EventBus.camera_frame_changed.connect(_on_camera_frame_changed)
@@ -251,6 +255,12 @@ func _setup_hazard_trial_state() -> void:
 	hazard_trial_state = HazardTrialState.new()
 	hazard_trial_state.name = "HazardTrialState"
 	add_child(hazard_trial_state)
+
+
+func _setup_weapon_swap() -> void:
+	weapon_swap = WeaponSwap.new()
+	weapon_swap.name = "WeaponSwap"
+	add_child(weapon_swap)
 
 
 func _setup_input() -> void:
@@ -1220,6 +1230,10 @@ func _on_hp_changed(current_hp: int, max_hp: int) -> void:
 func _on_enemy_killed(killer: Node) -> void:
 	if killer == self and not is_commander_mode and not is_dead:
 		health.heal_fractional(health.max_hp * stat_block.get_value(&"lifesteal_pct"))
+		if not is_instance_valid(_weapon_run_state):
+			_weapon_run_state = get_tree().get_first_node_in_group(&"run_state") as RunState
+		if _weapon_run_state != null:
+			_weapon_run_state.wear_equipped_weapon()
 
 
 func _update_low_hp(current_hp: float, max_hp: int) -> void:
@@ -1320,8 +1334,23 @@ func _weapon_attack_speed() -> float:
 func _on_wave_state_changed(new_state: StringName) -> void:
 	_prev_wave_state = _wave_state
 	_wave_state = new_state
-	if new_state == &"PREP" and _prev_wave_state != &"HAZARD_TRIAL" and not is_dead:
-		var heal_pct: float = stats.prep_heal_pct if stats else 0.10
+	# The wave flow with a summary reaches the PREP after a cleared wave only from these two states.
+	# TODO(Rawisl): when wave_manager emits prep_started (continuous waves), remove this branch in
+	# the same merge, so prep_started alone decides the heal.
+	if new_state == &"PREP" and (_prev_wave_state == &"SUMMARY" or _prev_wave_state == &"REWARD_PICK"):
+		_grant_prep_heal()
+
+
+func _on_prep_started(_cleared_wave: int, _prestige_gain: int, _seconds_left: float) -> void:
+	_grant_prep_heal()
+
+
+## The PREP reward of the commander. In the Hazard Trial room it goes to the HP left outside.
+func _grant_prep_heal() -> void:
+	var heal_pct: float = stats.prep_heal_pct if stats else 0.10
+	if hazard_trial_state != null and hazard_trial_state.is_in_room():
+		hazard_trial_state.heal_outside(heal_pct)
+	elif not is_dead:
 		health.heal(floori(float(health.max_hp) * heal_pct))
 
 

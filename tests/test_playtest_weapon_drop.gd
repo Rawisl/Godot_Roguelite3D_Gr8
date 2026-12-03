@@ -107,6 +107,7 @@ func clear_next_boss_wave() -> void:
 	_wave_manager.current_wave = wave
 	_wave_manager.start_prep()
 	EventBus.boss_defeated.emit()
+	await get_tree().process_frame
 	_wave_manager._end_combat_to_summary()
 	_boss_index += 1
 	_end_action()

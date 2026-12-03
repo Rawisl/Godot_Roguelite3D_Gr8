@@ -1,9 +1,14 @@
 class_name WeaponSlot
 extends Button
 ## The equipped weapon next to the skill slots: its name, its effect and how many of the run's
-## weapons are owned. A click in PREP (paused PREP too) asks for the weapon panel; in any other
-## state the slot is read only and says so in its tooltip. A weapon with a cooldown (Chain
-## Lightning) shows the ring with the seconds left.
+## weapons are owned. A click asks for the weapon panel in every wave state. A weapon with a
+## cooldown (Chain Lightning) shows the ring with the seconds left.
+# TODO(kiezroth): with the new HUD slot, draw the durability border from weapon_durability_changed,
+# the swap cooldown from skill_cooldown_changed(RunState.SWAP_COOLDOWN_ID), a shake on
+# weapon_swap_denied, the card flying in on weapon_gained, and the weapon wheel on
+# weapon_wheel_requested(open, commit): on commit call RunState.equip_weapon(hovered), then close.
+# While the wheel is open in the third-person view the cursor has to be shown, and captured again
+# when it closes.
 
 signal open_requested
 
@@ -78,12 +83,10 @@ func _show() -> void:
 	_icon.visible = _icon.texture != null
 	# The drawn sword keeps the spot until the weapon has its own icon.
 	_placeholder.visible = not _icon.visible
-	disabled = _state != PREP
-	tooltip_text = tr(&"hud.weapon.change_tip") if _state == PREP else tr(&"hud.weapon.prep_only")
+	tooltip_text = tr(&"hud.weapon.change_tip")
 
 func _on_pressed() -> void:
-	if _state == PREP:
-		open_requested.emit()
+	open_requested.emit()
 
 func _on_equipped(weapon_id: StringName) -> void:
 	_equipped = weapon_id

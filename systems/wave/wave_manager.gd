@@ -956,7 +956,8 @@ func _end_combat_to_summary() -> void:
 		rs.waves_cleared = current_wave
 		if current_wave == GameConfig.victory_wave:
 			rs.victory_reached = true
-	var weapon_gained: StringName = _grant_boss_weapon(rs)
+	# RunState grants the boss weapon; its deferred grant is queued before this wave clear.
+	var weapon_gained: StringName = rs.boss_weapon_by_wave.get(current_wave, &"") if rs != null else &""
 
 	# Save progress before the summary shows; a failed write does not hold the summary back
 	var start_wave: int = rs.start_wave if rs != null else 1
@@ -1015,20 +1016,6 @@ func _end_combat_to_summary() -> void:
 	# After the state change, so a panel that clears its data on entering SUMMARY keeps this summary.
 	EventBus.wave_summary_ready.emit(summary)
 	EventBus.wave_cleared.emit(current_wave)
-
-
-## The boss weapon of this wave, granted to the run; &"" when nothing drops.
-func _grant_boss_weapon(rs: RunState) -> StringName:
-	if rs == null:
-		return &""
-	if not _boss_defeated_this_wave:
-		return &""
-	if not GameConfig.weapon_drop_waves.has(current_wave):
-		return &""
-	var id := WeaponDrop.pick(rs.run_seed, current_wave, rs.owned_weapons, GameConfig.boss_drop_weapons)
-	if not rs.grant_weapon(id):
-		return &""
-	return id
 
 
 func advance_from_summary() -> void:
