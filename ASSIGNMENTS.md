@@ -1927,7 +1927,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-MH12
 - Người: Mạnh
 - Tuần: 12 | Giờ ước tính: 4 | Nguồn: Nháp tuần 12 (modifier wave)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: Thẻ nguyền rủa: từ wave 21, 10% mỗi wave thường; Linh hoạt (tốc độ +25%) và Bền bỉ; chỉ áp lên quân của wave đó
 - Nghiệm thu: Cùng run_seed cho cùng kết quả; quân wave cũ không đổi chỉ số; có runner
 - Tệp liên quan: data/waves/, systems/wave/
