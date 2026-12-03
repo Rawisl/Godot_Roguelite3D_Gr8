@@ -146,8 +146,6 @@ var waves_cleared: int:
 var spawn_timer: float = 0.0
 
 var spawn_point: Vector3 = Vector3(14.0, 0.0, 0.0)
-## Waves 1 to this one only spawn on the main lane, so the tutorial stays simple.
-const LANE_MAIN_ONLY_WAVES := 3
 ## Every spawn zone of the level, sorted by name so the lane draw is stable, and the main
 ## one (group spawn_zone_main, else the first). Empty without a level: spawn_point is used.
 var _spawn_zones: Array[Area3D] = []
@@ -403,7 +401,7 @@ func _collect_spawn_zones() -> void:
 		_main_zone = _spawn_zones[0]
 
 
-## The spawn zone a wave uses: the main one for waves 1 to lane_main_only_waves, boss
+## The spawn zone a wave uses: the main one for waves 1 to GameConfig.lane_main_only_waves, boss
 ## waves and a level with one zone; otherwise one zone drawn by an RNG seeded from run_seed and
 ## the wave, so the same run_seed gives the same lanes.
 func get_wave_zone(wave_num: int) -> Area3D:
@@ -411,7 +409,7 @@ func get_wave_zone(wave_num: int) -> Area3D:
 	for zone in _spawn_zones:
 		if is_instance_valid(zone):
 			zones.append(zone)
-	if zones.size() <= 1 or wave_num <= LANE_MAIN_ONLY_WAVES or is_boss_wave(wave_num):
+	if zones.size() <= 1 or wave_num <= GameConfig.lane_main_only_waves or is_boss_wave(wave_num):
 		return _main_zone if is_instance_valid(_main_zone) else (zones[0] if not zones.is_empty() else null)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([run_seed, "lane", wave_num])
