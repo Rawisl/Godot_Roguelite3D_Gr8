@@ -47,6 +47,11 @@ var _muzzle_node: Node3D = null
 
 ## _target_distance_sq result for an enemy that is valid except for immunity.
 const IMMUNE := -2.0
+const FIRE_SLOW_MARK := preload("res://entities/tower/fire_slow_mark.tscn")
+
+## Fire slow from a Sniper hit (TWR-19).
+var status := StatusComponent.new(StatusComponent.TARGET_TOWER)
+var _fire_slow_mark: Node3D = null
 
 @onready var health: HealthComponent = %Health
 @onready var range_area: Area3D = %RangeArea
@@ -67,12 +72,38 @@ func _ready() -> void:
 	apply_level(level)
 	# A destroyed tower frees every attacker's slot before the Slot turns RUINED.
 	health.died.connect(melee_slots.release_all)
+	# A ruined tower loses its effects; connected before destroyed, which the Slot reacts to.
+	health.died.connect(_clear_status)
 	health.died.connect(func(): destroyed.emit(self))
 	EventBus.aura_changed.connect(_on_aura_changed)
 	_scan_t = scan_phase * GameConfig.scan_interval
 
 func _exit_tree() -> void:
 	_set_immune_blocked(false)
+	_clear_status()
+
+## Slows the fire of a shooting tower; refreshes without stacking. Towers that never
+## shoot only take damage, so they refuse it.
+func apply_fire_slow(pct: float, duration: float) -> bool:
+	if pct <= 0.0 or not can_attack() or health.hp <= 0:
+		return false
+	status.target_id = slot_id
+	if not status.apply(StatusComponent.FIRE_SLOW, clampf(pct, 0.0, 0.95), duration, duration):
+		return false
+	if _fire_slow_mark == null:
+		_fire_slow_mark = FIRE_SLOW_MARK.instantiate()
+		add_child(_fire_slow_mark)
+	_fire_slow_mark.visible = true
+	return true
+
+## 1 normally, below 1 while slowed. Multiplies the speed the cooldown runs out at.
+func get_fire_rate_mult() -> float:
+	return 1.0 - status.strength(StatusComponent.FIRE_SLOW)
+
+func _clear_status() -> void:
+	status.clear()
+	if _fire_slow_mark != null:
+		_fire_slow_mark.visible = false
 
 ## Refills HP to max through HealthComponent so hp_changed reaches the health bar.
 func restore_full_hp() -> void:
@@ -206,7 +237,11 @@ func _physics_process(delta: float) -> void:
 		_scan()
 
 	if _cooldown > 0.0:
-		_cooldown -= delta
+		# Slowed fire runs the cooldown out slower: the gap is 1 / (fire_rate * (1 - pct)).
+		_cooldown -= delta * get_fire_rate_mult()
+	status.tick(delta)
+	if _fire_slow_mark != null:
+		_fire_slow_mark.visible = status.has(StatusComponent.FIRE_SLOW)
 
 	if _release_t >= 0.0:
 		_release_t -= delta
