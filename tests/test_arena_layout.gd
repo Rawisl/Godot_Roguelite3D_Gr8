@@ -14,10 +14,12 @@ extends Node
 ## - boss_melee_point is 1.6-2.0 m from the Fortress face
 ## - the camera opens PREP on its CameraStart marker
 ## - Grunts spawned across every spawn zone all reach the gate
+## - wave_lane_chosen lights the circle of that lane only, and it goes out once its wave has
+##   started and nothing has spawned there for a while
 ## Headless it runs the checks and quits.
 
 ## The three spawn zones, the main one first, and the lane_curve each one feeds.
-const SPAWN_ZONES: Array[String] = ["SpawnZone", "SpawnNorth", "SpawnSouth"]
+const SPAWN_ZONES: Array[String] = ["SpawnMain", "SpawnNorth", "SpawnSouth"]
 
 const LEVEL_SCENE: PackedScene = preload("res://levels/arena/arena_level.tscn")
 const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
@@ -71,6 +73,7 @@ func _ready() -> void:
 	test_boss_melee_point()
 	test_camera_start()
 	await test_grunts_reach_gate()
+	await test_lane_warning()
 
 	Engine.time_scale = 1.0
 	_level.queue_free()
@@ -139,7 +142,7 @@ func test_spawn_zone() -> void:
 	var gap := _flat(_spawn_centre()).distance_to(_flat(cave.global_position))
 	assert_true(gap < 8.0, "the spawn zone sits in front of the cave (%.1f m from its mouth)" % gap)
 	var point: Marker3D = _level.get_node("Markers/BossSpawnPoint")
-	var spawn: Area3D = _level.get_node("SpawnZone")
+	var spawn: Area3D = _level.get_node("SpawnMain")
 	var box := (spawn.get_child(0) as CollisionShape3D).shape as BoxShape3D
 	var local := spawn.global_transform.affine_inverse() * point.global_position
 	assert_true(absf(local.x) < box.size.x * 0.5 and absf(local.z) < box.size.z * 0.5, "BossSpawnPoint is inside the spawn zone")
@@ -149,9 +152,9 @@ func test_spawn_zone() -> void:
 func test_spawn_lanes() -> void:
 	var zones := get_tree().get_nodes_in_group(&"spawn_zone")
 	assert_true(zones.size() == 3, "the arena has three spawn zones (%d)" % zones.size())
-	assert_true(zones[0] == _level.get_node("SpawnZone"), "the main spawn zone is the first of its group")
+	assert_true(zones[0] == _level.get_node("SpawnMain"), "the main spawn zone is the first of its group")
 	var main := get_tree().get_nodes_in_group(&"spawn_zone_main")
-	assert_true(main.size() == 1 and main[0] == _level.get_node("SpawnZone"), "only the zone before the cave is spawn_zone_main")
+	assert_true(main.size() == 1 and main[0] == _level.get_node("SpawnMain"), "only the zone before the cave is spawn_zone_main")
 	for zone_name in ["SpawnNorth", "SpawnSouth"]:
 		var z := absf(_zone_centre(zone_name).z)
 		assert_true(z > RIVER_HALF_DEPTH + 3.0, "%s is in the woods past the river (|z| %.1f)" % [zone_name, z])
@@ -257,11 +260,29 @@ func test_grunts_reach_gate() -> void:
 	assert_true(at_gate == grunts.size(),
 		"Grunts spawned across every spawn zone all reach the gate (%d / %d in %.1f s game time)" % [at_gate, grunts.size(), elapsed])
 	EventBus.state_changed.emit(&"PREP")
+func test_lane_warning() -> void:
+	var warning: LaneWarning = _level.get_node("LaneWarning")
+	warning.quiet_time = 0.3
+	var circle := func(zone_name: String) -> SpawnCircle: return _level.get_node(zone_name + "/Circle")
+	EventBus.wave_lane_chosen.emit(7, &"SpawnNorth")
+	assert_true(circle.call("SpawnNorth").awake and not circle.call("SpawnMain").awake
+			and not circle.call("SpawnSouth").awake, "wave_lane_chosen lights only that lane's circle")
+	await get_tree().create_timer(0.6).timeout
+	assert_true(circle.call("SpawnNorth").awake, "the circle stays lit until its wave starts")
+	EventBus.wave_started.emit(7)
+	await get_tree().create_timer(0.15).timeout
+	assert_true(circle.call("SpawnNorth").awake, "it stays lit while the wave is spawning")
+	EventBus.wave_lane_chosen.emit(8, &"SpawnNorth")
+	await get_tree().create_timer(0.5).timeout
+	assert_true(circle.call("SpawnNorth").awake, "the same lane chosen for the next wave stays lit")
+	EventBus.wave_started.emit(8)
+	await get_tree().create_timer(0.5).timeout
+	assert_true(not circle.call("SpawnNorth").awake, "the circle goes out once its wave has finished spawning")
 #endregion
 
 
 func _spawn_centre() -> Vector3:
-	return _zone_centre("SpawnZone")
+	return _zone_centre("SpawnMain")
 
 
 func _zone_centre(zone_name: String) -> Vector3:
@@ -281,7 +302,7 @@ func _inside_zone(zone_name: String, point: Vector3) -> bool:
 
 
 ## Centre and four inner corners of a spawn zone, on the ground.
-func _spawn_samples(zone_name := "SpawnZone") -> Array[Vector3]:
+func _spawn_samples(zone_name := "SpawnMain") -> Array[Vector3]:
 	var half := _zone_half(zone_name) - Vector3(1, 0, 1)
 	var c := _zone_centre(zone_name)
 	var out: Array[Vector3] = [c]

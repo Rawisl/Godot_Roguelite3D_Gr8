@@ -32,6 +32,7 @@
 [ext_resource type="PackedScene" path="res://art/vfx/boss_slam_fx_manager.tscn" id="41_bossslamfx"]
 [ext_resource type="PackedScene" path="res://levels/arena/spawn_circle/spawn_circle.tscn" id="42_spawncircle"]
 [ext_resource type="Script" path="res://art/vfx/summon_fx_manager.gd" id="43_summonfx"]
+[ext_resource type="Script" path="res://levels/arena/spawn_circle/lane_warning.gd" id="44_lanewarning"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1fbt3"]
 
@@ -177,7 +178,7 @@ zone = 0
 [node name="GroundGrid" type="Node3D" parent="Slots" unique_id=1748256093 node_paths=PackedStringArray("spawn_zone", "return_zone", "command_post", "boss_melee_point", "lane")]
 script = ExtResource("15_ggrid")
 grid_data = ExtResource("arena_grid")
-spawn_zone = NodePath("../../SpawnZone")
+spawn_zone = NodePath("../../SpawnMain")
 return_zone = NodePath("../../Markers/ReturnZone")
 command_post = NodePath("../../Markers/CommandPost")
 boss_melee_point = NodePath("../../Markers/BossMeleePoint")
@@ -215,16 +216,16 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.5, 0, 16)
 transform = Transform3D(0.9396926, 0, 0.34202015, 0, 1, 0, -0.34202015, 0, 0.9396926, 0, 0, 100)
 sun = NodePath("../DirectionalLight3D")
 
-[node name="SpawnZone" type="Area3D" parent="." unique_id=232184628 groups=["level", "spawn_zone", "spawn_zone_main"]]
+[node name="SpawnMain" type="Area3D" parent="." unique_id=232184628 groups=["level", "spawn_zone", "spawn_zone_main"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.5, 2, -0.75)
 collision_layer = 0
 collision_mask = 0
 metadata/lane = NodePath("../LaneCurve")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="SpawnZone" unique_id=363129922]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SpawnMain" unique_id=363129922]
 shape = SubResource("BoxShape3D_8dto7")
 
-[node name="Circle" parent="SpawnZone" instance=ExtResource("42_spawncircle")]
+[node name="Circle" parent="SpawnMain" instance=ExtResource("42_spawncircle")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2, 0)
 radius = 4.5
 
@@ -296,6 +297,10 @@ script = ExtResource("20_bossfx")
 
 [node name="ImmuneFxManager" type="Node" parent="." unique_id=1468203957]
 script = ExtResource("21_immunefx")
+
+[node name="LaneWarning" type="Node" parent="."]
+process_mode = 1
+script = ExtResource("44_lanewarning")
 
 [node name="SummonFxManager" type="Node" parent="."]
 process_mode = 1
