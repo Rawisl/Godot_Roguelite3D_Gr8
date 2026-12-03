@@ -97,7 +97,7 @@ func _cell(parent: Control, caption: String, fill: Color, light := false, px := 
 	label.add_theme_stylebox_override("normal",box)
 	return label
 
-## Bestiary text of the open entry (W12-KT11): bestiary.<id>.<field>, from docs/bestiary.md.
+## Bestiary text of the open entry: bestiary.<id>.<field>, from docs/bestiary.md.
 ## Falls back to the blank mark when the key has no text.
 func _lore(field: String) -> String:
 	var key := "bestiary.%s.%s" % [entry.trim_prefix("enemy."), field]
