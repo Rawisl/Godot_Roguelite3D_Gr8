@@ -1,7 +1,8 @@
 extends Node
 
 ## Automated test runner for the arena level (levels/arena/arena_level.tscn):
-## - the navmesh stays between the river banks and stops a little behind the cave mouth
+## - the navmesh stays between the river banks, except on the two earth causeways to the side lanes'
+##   glades, and stops a little behind the cave mouth
 ## - both navmeshes reach the gate (normal agents) and boss_melee_point (large agent) from
 ##   across the spawn zone, and no path leads past the city wall
 ## - the spawn zone sits in front of the cave, BossSpawnPoint inside it
@@ -24,6 +25,11 @@ const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
 const FORTRESS_FACE_X := -16.9
 ## The river centre lines wander round z = +-25; the inner banks stay inside that.
 const RIVER_HALF_DEPTH := 25.0
+## The causeways cross both rivers at this x; past the rivers the navmesh only covers them and
+## their glades, which end at GLADE_FAR_Z.
+const CROSSING_X := 24.0
+const GLADE_HALF_WIDTH := 5.0
+const GLADE_FAR_Z := 37.5
 ## The city wall behind the Fortress; nothing may walk past it.
 const CITY_WALL_X := -19.9
 ## The cave mouth is at x 42.6; the navmesh may reach a few metres into it, no further.
@@ -91,9 +97,13 @@ func test_navmesh_bounds() -> void:
 		# Ground only: the tops of the wall and Fortress boxes are unreachable islands.
 		var arena := Array(region.navigation_mesh.get_vertices()).filter(func(v: Vector3) -> bool: return v.z < ARENA_Z_LIMIT and v.y < 1.0)
 		var max_x: float = arena.map(func(v: Vector3) -> float: return v.x).max()
-		var max_z: float = arena.map(func(v: Vector3) -> float: return absf(v.z)).max()
+		var field := arena.filter(func(v: Vector3) -> bool: return absf(v.x - CROSSING_X) > GLADE_HALF_WIDTH + 0.01)
+		var max_z: float = field.map(func(v: Vector3) -> float: return absf(v.z)).max()
+		var crossing := arena.filter(func(v: Vector3) -> bool: return absf(v.x - CROSSING_X) <= GLADE_HALF_WIDTH + 0.01)
+		var far_z: float = crossing.map(func(v: Vector3) -> float: return absf(v.z)).max()
 		assert_true(max_x <= NAV_END_X, "%s stops just behind the cave mouth (x %.1f)" % [region_name, max_x])
-		assert_true(max_z <= RIVER_HALF_DEPTH, "%s stays between the river banks (|z| %.1f)" % [region_name, max_z])
+		assert_true(max_z <= RIVER_HALF_DEPTH, "%s stays between the river banks away from the causeways (|z| %.1f)" % [region_name, max_z])
+		assert_true(far_z <= GLADE_FAR_Z, "%s ends in the glades past the causeways (|z| %.1f)" % [region_name, far_z])
 
 
 func test_nav_paths() -> void:
@@ -114,6 +124,14 @@ func test_nav_paths() -> void:
 		var behind := _path(_zone_centre(zone_name), Vector3(-30, 0, 0), NAV_LAYER_NORMAL)
 		walled_in = walled_in and (behind.is_empty() or behind[-1].x > CITY_WALL_X)
 	assert_true(walled_in, "no navmesh path from any spawn zone leads past the city wall")
+	# Nothing walks off a causeway into the river: a point in the water beside it is not reachable.
+	var dry := true
+	for zone_name in ["SpawnNorth", "SpawnSouth"]:
+		var c := _zone_centre(zone_name)
+		var water := Vector3(CROSSING_X + 8.0, 0, signf(c.z) * 25.5)
+		var into := _path(c, water, NAV_LAYER_NORMAL)
+		dry = dry and (into.is_empty() or _flat(into[-1]).distance_to(_flat(water)) > 1.5)
+	assert_true(dry, "the river beside the causeways cannot be walked")
 
 
 func test_spawn_zone() -> void:
@@ -134,6 +152,9 @@ func test_spawn_lanes() -> void:
 	assert_true(zones[0] == _level.get_node("SpawnZone"), "the main spawn zone is the first of its group")
 	var main := get_tree().get_nodes_in_group(&"spawn_zone_main")
 	assert_true(main.size() == 1 and main[0] == _level.get_node("SpawnZone"), "only the zone before the cave is spawn_zone_main")
+	for zone_name in ["SpawnNorth", "SpawnSouth"]:
+		var z := absf(_zone_centre(zone_name).z)
+		assert_true(z > RIVER_HALF_DEPTH + 3.0, "%s is in the woods past the river (|z| %.1f)" % [zone_name, z])
 	var lanes_ok := true
 	var circles_ok := true
 	for zone_name in SPAWN_ZONES:
