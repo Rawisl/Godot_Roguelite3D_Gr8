@@ -58,6 +58,9 @@ func _on_entered(_wave_index: int, _enemy_types: Array) -> void:
 		"mode_cooldown": _commander._mode_switch.cooldown_left,
 		"chain_cd": _run_state.chain_cd,
 	}
+	# Reward cards picked in the room are for the commander outside: they wait until leaving.
+	_commander.skill_runner.hold_picks = true
+	_commander._stat_applier.hold_picks = true
 	_in_room = true
 
 
@@ -84,6 +87,9 @@ func _on_exited(_result: StringName, _kills: int, _gold: int, _xp: float, _mithr
 		# stays, so the one in hand now is applied over them.
 		_commander._apply_weapon(_run_state.equipped_weapon)
 		_commander.skill_runner.import_state(saved["skills"])
+		# The picks made in the room land on the state just restored.
+		_commander._stat_applier.hold_picks = false
+		_commander.skill_runner.hold_picks = false
 		EventBus.skill_cooldown_changed.emit(&"chain_lightning", _run_state.chain_cd, CHAIN_LIGHTNING.get_param(&"chain_cooldown"))
 		_commander._mode_switch.cooldown_left = saved["mode_cooldown"]
 		_commander.health.restore_state(saved["hp"], saved["max_hp"], saved["dot_remainder"])
@@ -101,6 +107,9 @@ func _on_run_ended(_end_type: StringName, _summary: Dictionary) -> void:
 
 
 func _clear() -> void:
+	if _in_room and is_instance_valid(_commander):
+		_commander._stat_applier.hold_picks = false
+		_commander.skill_runner.hold_picks = false
 	if _in_room:
 		if is_instance_valid(_run_state):
 			_run_state.hazard_session.clear()
