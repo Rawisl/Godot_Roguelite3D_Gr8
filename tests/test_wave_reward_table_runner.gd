@@ -378,6 +378,7 @@ func test_clear_boss_gold_from_table() -> void:
 	EventBus.boss_defeated.emit()
 	wm.wave_state = Enums.WaveState.BOSS_COMBAT
 	wm.spawn_queue.clear()
+	wm._spawn_waves.clear()
 	wm._finish_wave_clear()
 	assert_true(gold_mgr.gold - start == WaveRewardTable.floor_gold(float(GameConfig.boss_gold_base) * 2.5), "Paid boss gold comes from the table row")
 	_restore()

@@ -1948,7 +1948,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-MH17
 - Người: Mạnh
 - Tuần: 12 | Giờ ước tính: 11 | Nguồn: MỚI (task ẩn, đường găng)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: Luồng wave liền mạch: đếm ngược 30 s trước wave 1; đồng hồ wave = spawn_duration + wave_clock_extra; điều kiện hiện nút gọi wave sau; mỗi quân mang số wave; clear tuần tự; PREP có điều kiện; ngừng đi vào SUMMARY và REWARD_PICK; thắng/thua cùng frame; thang quân lẻ tính riêng từng wave; đồng hồ mở đầu đứng khi tutorial chưa xây đủ hai trụ; thắng thì bỏ cả quân đang chờ spawn
 - Nghiệm thu: Chơi từ wave 1 đến 5 không có màn dừng nào; còn quân wave 1 thì wave 2 không clear; dọn sạch trước khi wave sau spawn mới có PREP; có runner
 - Tệp liên quan: systems/wave/wave_manager.gd, entities/enemy/enemy.gd (thang quân lẻ), common/enums.gd, systems/run/

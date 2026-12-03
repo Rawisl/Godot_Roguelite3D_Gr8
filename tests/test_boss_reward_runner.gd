@@ -133,6 +133,7 @@ func _end_wave(wm: WaveManager) -> void:
 	wm.wave_state = Enums.WaveState.BOSS_COMBAT if wm.is_boss_wave() else Enums.WaveState.COMBAT
 	wm.waves_cleared = wm.current_wave - 1
 	wm.spawn_queue.clear()
+	wm._spawn_waves.clear()
 	wm._finish_wave_clear()
 
 
@@ -163,6 +164,7 @@ func _kill_boss_in_prep() -> void:
 func _enter_boss_combat_with_last_boss(wm: WaveManager) -> void:
 	wm.wave_state = Enums.WaveState.BOSS_COMBAT
 	wm.spawn_queue.clear()
+	wm._spawn_waves.clear()
 	wm.enemies_alive = 1
 
 
@@ -394,6 +396,7 @@ func test_emergency_charge_cap_and_normal_wave() -> void:
 	normal.wm.waves_cleared = BOSS_WAVE - 2
 	normal.wm.wave_state = Enums.WaveState.COMBAT
 	normal.wm.spawn_queue.clear()
+	normal.wm._spawn_waves.clear()
 	_order.clear()
 	var grunt := _kill_grunt(BOSS_WAVE - 1)
 	await get_tree().process_frame

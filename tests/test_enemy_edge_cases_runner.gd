@@ -74,6 +74,7 @@ func _wave_manager(wave: int) -> WaveManager:
 func _start_with(wm: WaveManager, scenes: Array[PackedScene]) -> Array[Enemy]:
 	wm.start_combat()
 	wm.spawn_queue.clear()
+	wm._spawn_waves.clear()
 	wm.spawn_queue.append_array(scenes)
 	wm._spawn_delays.clear()
 	for s in scenes:
