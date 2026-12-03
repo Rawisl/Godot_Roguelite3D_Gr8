@@ -270,6 +270,19 @@ func _setup_input() -> void:
 	add_child(_cmd_input)
 
 
+## The commander never walks into any of the spawn zones (SPN-02): a step that would end inside
+## one is undone on the ground plane.
+func _keep_out_of_spawn_zones(before: Vector3) -> void:
+	for node in get_tree().get_nodes_in_group(&"spawn_zone"):
+		var zone := node as Area3D
+		if WaveManager.is_in_zone(zone, global_position) and not WaveManager.is_in_zone(zone, before):
+			global_position.x = before.x
+			global_position.z = before.z
+			velocity.x = 0.0
+			velocity.z = 0.0
+			return
+
+
 func _physics_process(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
@@ -341,7 +354,9 @@ func _physics_process(delta: float) -> void:
 		velocity.z += _knockback_velocity.z
 		_knockback_velocity = _knockback_velocity.move_toward(Vector3.ZERO, _knockback_decay * delta)
 
+	var before_move := global_position
 	move_and_slide()
+	_keep_out_of_spawn_zones(before_move)
 
 	if is_dodging and _dodge_timer <= 0.0:
 		_end_dodge()
