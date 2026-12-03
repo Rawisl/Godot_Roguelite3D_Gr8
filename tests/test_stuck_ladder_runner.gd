@@ -219,6 +219,7 @@ func test_wave_clock() -> void:
 	var b := _walker(Vector3(-4.0, 0.0, 3.0))
 	wm.wave_state = Enums.WaveState.COMBAT
 	wm.spawn_queue.clear()
+	wm._spawn_waves.clear()
 	wm._first_enemy_spawned = true
 	wm.register_wave_unit(a)
 	wm.register_wave_unit(b)
@@ -245,8 +246,13 @@ func test_wave_clock() -> void:
 	wm._reset_straggler_clock()
 	wm._first_enemy_spawned = true
 	wm.spawn_queue.clear()
+	wm._spawn_waves.clear()
 	wm.spawn_queue.append(GRUNT_SCENE)
+	wm._spawn_waves.append(1)
+	wm._restart_straggler_clock(1)
 	wm._update_straggler_clock(GameConfig.wave_hard_cap + 1.0)
-	assert_true(wm._since_last_spawn < 0.0, "The clock waits while units are still queued")
+	assert_true(wm.straggler_age(1) < 0.0, "No straggler age while units are still queued")
 	wm.spawn_queue.clear()
+	wm._spawn_waves.clear()
+	assert_true(wm.straggler_age(1) == 0.0, "The clock waits while units are still queued")
 	await _free(wm)

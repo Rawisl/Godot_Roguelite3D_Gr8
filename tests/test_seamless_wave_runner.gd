@@ -97,6 +97,8 @@ func _setup(wave: int = 1) -> void:
 	_gold = GoldManager.new()
 	add_child(_gold)
 	_wm = WaveManager.new()
+	# These cases drive every wave by request; the clock has its own runner.
+	_wm.wave_clock_enabled = false
 	add_child(_wm)
 	# GoldManager resets and the opening PREP is announced deferred.
 	await get_tree().process_frame
@@ -123,6 +125,7 @@ func _spawn_all() -> void:
 ## Starts the current wave from PREP with `count` grunts instead of its script.
 func _start_small(count: int) -> void:
 	_wm.spawn_queue.clear()
+	_wm._spawn_waves.clear()
 	for i in range(count):
 		_wm.spawn_queue.append(GRUNT_SCENE)
 	EventBus.next_wave_requested.emit()

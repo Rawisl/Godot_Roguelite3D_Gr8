@@ -1,5 +1,6 @@
 extends Node
 # TODO(kiezroth): remove wave_summary_ready and summary_continue_requested together with the summary panel in the HUD rework
+# TODO(kiezroth): in the HUD rework, drop the SUMMARY and REWARD_PICK branches left in the camera, time manager, boss timer, commander, audio manager and HUD parts, which no wave reaches any more
 @warning_ignore_start("unused_signal")
 
 #-----------------------Run and Wave-----------------------#
@@ -64,6 +65,8 @@ signal commander_mode_changed(new_mode: StringName)  # FRONTLINE | COMMANDER
 signal weapon_equipped(weapon_id: StringName)  # RunState -> HUD, weapon panel, Commander, Art
 signal weapon_durability_changed(weapon_id: StringName, value: int, max_value: int)  # Combat -> HUD, weapon panel
 signal weapon_repaired(weapon_id: StringName, value: int)  # RunState -> UI, audio: after 1 Mithril was paid
+signal weapon_wheel_requested(open: bool, commit: bool)  # Commander (F held) -> HUD wheel: on commit the wheel equips the hovered weapon, then closes
+signal weapon_swap_denied(reason: StringName, remaining: float)  # Commander (F) -> HUD: reason is a RunState.BLOCK_ value, remaining = cooldown seconds
 signal status_effect_changed(target_kind: StringName, target_id: StringName, effect_id: StringName, active: bool, duration: float)  # COMMANDER | TOWER (target_id = slot id); SLOW | STUN | FIRE_SLOW
 signal mode_switch_denied(reason: StringName, remaining: float)
 signal mode_switch_cooldown_started(duration: float)  # ModeSwitch -> HUD, only when the switch costs a cooldown

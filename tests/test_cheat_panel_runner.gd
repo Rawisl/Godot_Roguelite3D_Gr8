@@ -407,6 +407,7 @@ func test_summon_holds_back_clear() -> void:
 	print("\n[GROUP F2] A summoned unit counts for the wave clear")
 	var summoned := _panel.summon(load(GRUNT_PATH) as PackedScene) as Enemy
 	_wm.spawn_queue.clear()
+	_wm._spawn_waves.clear()
 	for node in get_tree().get_nodes_in_group(&"enemy"):
 		if node != summoned:
 			node.queue_free()

@@ -19,5 +19,6 @@ params = Dictionary[StringName, float]({
 &"rampage_hp_lo": 0.3,
 &"rampage_bonus_hi": 0.1,
 &"rampage_bonus_mid": 0.25,
-&"rampage_bonus_lo": 0.5
+&"rampage_bonus_lo": 0.5,
+&"max_durability": 40
 })

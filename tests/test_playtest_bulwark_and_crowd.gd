@@ -33,6 +33,7 @@ func _disable_auto_wave_spawning() -> void:
 		return
 	wave_manager.set_physics_process(false)
 	wave_manager.spawn_queue.clear()
+	wave_manager._spawn_waves.clear()
 
 
 func _setup_ui_connections() -> void:
@@ -271,6 +272,7 @@ func kill_all_enemies() -> void:
 	if wave_manager != null:
 		wave_manager.set_physics_process(false)
 		wave_manager.spawn_queue.clear()
+		wave_manager._spawn_waves.clear()
 	var count := 0
 	for enemy in get_tree().get_nodes_in_group(&"enemy"):
 		var e := enemy as Enemy

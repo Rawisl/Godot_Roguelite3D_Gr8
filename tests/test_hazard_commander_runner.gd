@@ -59,6 +59,17 @@ func _leave() -> void:
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 
 
+## A StatBlock state without the empty lists that taking a weapon off leaves behind.
+func _modifiers(state: Dictionary) -> Dictionary:
+	var out := {}
+	for table in state:
+		out[table] = {}
+		for stat in state[table]:
+			if not (state[table][stat] as Dictionary).is_empty():
+				out[table][stat] = state[table][stat]
+	return out
+
+
 func _enemy(boss: bool = false) -> Enemy:
 	var scene := "res://entities/enemy/bulwark.tscn" if boss else "res://entities/enemy/grunt.tscn"
 	var enemy := (load(scene) as PackedScene).instantiate() as Enemy
@@ -126,10 +137,14 @@ func test_snapshot_and_locks() -> void:
 	EventBus.skill_cooldown_changed.disconnect(capture)
 	assert_true(restored_chain == [Vector2(3.0, 5.0)], "room exit refreshes the shared cooldown with another weapon equipped")
 	assert_true(health.hp == 70 and health.max_hp == 100 and health.dot_remainder == 0.25, "70/100 HP and DoT remainder restored without PREP heal")
-	assert_true(_commander.stat_block.export_state() == stats, "deep StatBlock snapshot survives room mutations")
+	assert_true(_run_state.equipped_weapon == &"swift" and is_equal_approx(_commander.get_stat(&"sword_range", 2.2), 2.2 * 0.7),
+		"the weapon changed in the room stays in hand with its range")
+	_run_state.equipped_weapon = &"sword_base"
+	_commander._apply_weapon(&"sword_base")
+	assert_true(_modifiers(_commander.stat_block.export_state()) == _modifiers(stats), "deep StatBlock snapshot survives room mutations")
 	assert_true(_commander.skill_runner.export_state() == skills, "skill slots, levels and cooldowns restored")
 	assert_true(_commander._dodge_cooldown_timer == 1.25 and _commander._battle_cry_cd_timer == 7.5 and _commander._mode_switch.cooldown_left == 2.5, "commander and mode cooldowns restored")
-	assert_true(not _commander.is_stunned and _run_state.equipped_weapon == &"sword_base" and _run_state.chain_cd == 3.0, "status, weapon and chain cooldown restored")
+	assert_true(not _commander.is_stunned and _run_state.chain_cd == 3.0, "status and chain cooldown restored")
 	assert_true(not DamageCalc.has_cap_hook() and _run_state.hazard_session.is_empty(), "room exit clears cap and session")
 	health.restore_state(69.5, 100, 0.125)
 	_enter_without_prep()
