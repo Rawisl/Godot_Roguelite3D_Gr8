@@ -86,7 +86,7 @@ func _ready() -> void:
 	EventBus.stuck_event_logged.connect(_on_stuck_logged)
 	EventBus.enemy_died.connect(_on_enemy_died)
 	EventBus.wave_cleared.connect(_on_wave_cleared)
-	EventBus.wave_started.connect(_on_wave_started)
+	EventBus.wave_started.connect(_on_wave_started.unbind(1))
 	EventBus.commander_hp_changed.connect(_on_commander_hp_changed)
 	EventBus.boss_defeated.connect(_on_boss_defeated)
 	EventBus.projectile_hit.connect(_on_projectile_hit)

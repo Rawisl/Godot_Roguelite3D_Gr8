@@ -85,7 +85,7 @@ func _ready() -> void:
 	EventBus.meta_item_purchased.disconnect(_on_purchased)
 	EventBus.prestige_balance_changed.disconnect(_on_balance_changed)
 	EventBus.save_failed.disconnect(_on_save_failed)
-	EventBus.state_changed.emit(&"SUMMARY")
+	EventBus.state_changed.emit(&"SUMMARY", GameState.wave_state)
 	SaveManager.repository = real_repository
 	SaveManager.data = real_data
 	SaveManager.can_write = real_can_write
@@ -244,16 +244,16 @@ func test_write_blocked_rolls_back() -> void:
 
 func test_combat_save_held_rolls_back() -> void:
 	_begin(100)
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	var ok := _service.purchase(&"FORT_HP")
 	var writes_in_combat := _mem.writes
-	EventBus.state_changed.emit(&"SUMMARY")
+	EventBus.state_changed.emit(&"SUMMARY", GameState.wave_state)
 	assert_true(not ok, "purchase fails while the save is held back by combat")
 	assert_true(_level(&"FORT_HP") == 0 and _balance() == 100 and writes_in_combat == 0, "nothing changed or written")
 
 func test_buy_after_run_ended_in_combat() -> void:
 	_begin(100)
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	EventBus.run_ended.emit(&"FORTRESS_DESTROYED", {})
 	var ok := _service.purchase(&"FORT_HP")
 	var stored_data: Dictionary = _mem.stored["data"]
@@ -358,7 +358,7 @@ func test_shop_screen_shows_error_on_failed_save() -> void:
 
 ## Fresh in-memory save with the given prestige balance and no signal records.
 func _begin(balance: int) -> void:
-	EventBus.state_changed.emit(&"SUMMARY")
+	EventBus.state_changed.emit(&"SUMMARY", GameState.wave_state)
 	_mem = MemorySaveRepository.new()
 	SaveManager.set_repository(_mem)
 	SaveManager.load_save()

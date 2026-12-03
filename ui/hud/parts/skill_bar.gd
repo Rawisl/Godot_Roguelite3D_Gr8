@@ -19,7 +19,7 @@ func _ready() -> void:
 	EventBus.skill_slots_changed.connect(_on_slots_changed)
 	if not passive:
 		EventBus.skill_cooldown_changed.connect(_on_cooldown_changed)
-		EventBus.mode_changed.connect(_on_mode_changed)
+		EventBus.commander_mode_changed.connect(_on_mode_changed)
 
 ## The key comes from the InputMap action, so the label follows the binding.
 func _key_text(index: int) -> String:

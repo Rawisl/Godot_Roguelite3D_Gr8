@@ -206,7 +206,7 @@ func _put_out(rig: Dictionary) -> void:
 		(rig.core as Node3D).visible = false
 
 
-func _on_settings_changed(key: StringName, value: Variant) -> void:
+func _on_settings_changed(_section: StringName, key: StringName, value: Variant) -> void:
 	if key == &"reduce_flash":
 		_reduce_flash = value == true
 

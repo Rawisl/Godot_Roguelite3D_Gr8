@@ -98,10 +98,10 @@ func _clear_records() -> void:
 
 # Back to a clean PREP state, then a boss wave in combat.
 func _start_boss_wave(wave: int) -> void:
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_clear_records()
-	EventBus.wave_started.emit(wave)
-	EventBus.state_changed.emit(&"BOSS_COMBAT")
+	EventBus.wave_started.emit(wave, wave % GameConfig.boss_wave_interval == 0)
+	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
 
 
 func _spawn_boss() -> Bulwark:
@@ -149,15 +149,15 @@ func test_duration() -> void:
 
 func test_intro_holds_full() -> void:
 	print("\n[GROUP 2] Intro holds the full value")
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_clear_records()
-	EventBus.wave_started.emit(5)
-	EventBus.state_changed.emit(&"BOSS_INTRO")
+	EventBus.wave_started.emit(5, true)
+	EventBus.state_changed.emit(&"BOSS_INTRO", GameState.wave_state)
 	var full: float = GameConfig.get_boss_timer(1)
 	_timer.tick(5.0)
 	assert_true(is_equal_approx(_timer.time_left, full), "test_intro_holds_full: time does not drop during BOSS_INTRO")
 	assert_true(_changed_values.size() == 1 and is_equal_approx(_changed_values[0], full), "test_intro_holds_full: full value announced exactly once")
-	EventBus.state_changed.emit(&"BOSS_COMBAT")
+	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
 	_timer.tick(5.0)
 	assert_true(is_equal_approx(_timer.time_left, full - 5.0), "test_intro_holds_full: time drops once BOSS_COMBAT starts")
 
@@ -335,9 +335,9 @@ func test_reset_next_wave() -> void:
 	await _wait_frames(3)
 	assert_true(_enraged_count[0] == 1 and _timer.enraged, "test_reset_next_wave: first wave enraged")
 	boss.free()
-	EventBus.state_changed.emit(&"SUMMARY")
+	EventBus.state_changed.emit(&"SUMMARY", GameState.wave_state)
 	assert_true(_run_state.boss_enraged and not _timer.running, "test_reset_next_wave: SUMMARY keeps boss_enraged readable")
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	assert_true(not _timer.enraged and not _timer.running and not _run_state.boss_enraged, "test_reset_next_wave: flags cleared after PREP")
 	boss = _spawn_boss()
 	_start_boss_wave(10)
@@ -345,14 +345,14 @@ func test_reset_next_wave() -> void:
 	_timer.tick(_timer.time_left + 1.0)
 	await _wait_frames(3)
 	assert_true(_enraged_count[0] == 1, "test_reset_next_wave: enrage can fire once more")
-	EventBus.state_changed.emit(&"SUMMARY")
-	EventBus.wave_started.emit(15)
+	EventBus.state_changed.emit(&"SUMMARY", GameState.wave_state)
+	EventBus.wave_started.emit(15, true)
 	assert_true(not _timer.enraged and not _run_state.boss_enraged, "test_reset_next_wave: next wave_started clears boss_enraged")
 	boss.free()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_start_boss_wave(GameConfig.boss_wave_interval)
 	_timer.tick(1.0)
 	assert_true(_run_state.boss_timer > 0.0, "test_reset_next_wave: boss wave writes time left")
-	EventBus.state_changed.emit(&"SUMMARY")
-	EventBus.wave_started.emit(GameConfig.boss_wave_interval + 1)
+	EventBus.state_changed.emit(&"SUMMARY", GameState.wave_state)
+	EventBus.wave_started.emit(GameConfig.boss_wave_interval + 1, false)
 	assert_true(is_zero_approx(_timer.time_left) and is_zero_approx(_run_state.boss_timer), "test_reset_next_wave: normal wave clears the leftover time")

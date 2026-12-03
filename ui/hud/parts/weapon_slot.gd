@@ -38,7 +38,7 @@ func _ready() -> void:
 	EventBus.run_started.connect(_reset)
 	EventBus.weapon_equipped.connect(_on_equipped)
 	EventBus.weapon_gained.connect(_on_gained)
-	EventBus.state_changed.connect(_on_state_changed)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.skill_cooldown_changed.connect(_on_cooldown_changed)
 
 func _reset() -> void:

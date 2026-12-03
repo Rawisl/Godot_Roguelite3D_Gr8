@@ -6,7 +6,7 @@ var _active: Array[Projectile] = []
 
 func _ready() -> void:
 	add_to_group(&"projectile_pool")
-	EventBus.state_changed.connect(_on_state_changed)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.run_ended.connect(_on_run_ended)
 
 func can_acquire() -> bool:

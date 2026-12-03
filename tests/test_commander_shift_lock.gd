@@ -322,7 +322,7 @@ func _test_late_commander_reads_the_view() -> void:
 	rig.combat_starts_third_person = false
 	rig.add_child(Camera3D.new())
 	add_child(rig)
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	rig.toggle_view()
 	var late := CommanderScene.instantiate()
 	add_child(late)

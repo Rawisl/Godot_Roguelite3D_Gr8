@@ -22,6 +22,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			EventBus.emergency_repair_state_changed.emit(1, 60.0, 0.2)
 			EventBus.skill_cooldown_changed.emit(&"emg_repair", 42.0, 60.0)
 		KEY_7:
-			EventBus.state_changed.emit(&"COMBAT")
+			EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 		KEY_8:
-			EventBus.state_changed.emit(&"PREP")
+			EventBus.state_changed.emit(&"PREP", GameState.wave_state)

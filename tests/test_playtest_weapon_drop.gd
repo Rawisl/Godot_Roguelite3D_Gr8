@@ -159,7 +159,7 @@ func new_run() -> void:
 	_wave_manager.enable_victory_screen = false
 	add_child(_wave_manager)
 	EventBus.run_started.emit()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_log("New run, seed %d" % _run_state.run_seed)
 	_log_owned()
 

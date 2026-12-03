@@ -401,7 +401,7 @@ func test_combat_cheats() -> void:
 		and _boss_events == [&"skeletal_centipede", &"spawned"], "test_f8_summon_centipede_boss")
 
 
-func _catch_boss_intro(boss_id: StringName) -> void:
+func _catch_boss_intro(boss_id: StringName, _wave_index: int) -> void:
 	_boss_events.append(boss_id)
 
 

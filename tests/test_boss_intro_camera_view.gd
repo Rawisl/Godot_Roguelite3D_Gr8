@@ -3,7 +3,7 @@ extends Node
 ## PREP -> BOSS_INTRO -> BOSS_COMBAT with fake state signals, so it works before the wave
 ## manager sends BOSS_INTRO. The Bulwark model stands on BossSpawnPoint and a fox stands in
 ## for the commander. Not shipped.
-## Keys: Space restart the loop, S skip the intro (after 1 s, like the game), Tab Frontline /
+## Keys: Space restart the loop, Tab Frontline /
 ## Commander, P pause, 1 / 2 / 3 game speed, R reduced motion on / off.
 
 const LEVEL_SCENE: PackedScene = preload("res://levels/corridor/level.tscn")
@@ -76,7 +76,7 @@ func _go(state: StringName) -> void:
 			TimeManager.game_time - _state_start, Vector2(_rig.position.x - boss.x, _rig.position.z - boss.z).length()])
 	_state = state
 	_state_start = TimeManager.game_time
-	EventBus.state_changed.emit(state)
+	EventBus.state_changed.emit(state, GameState.wave_state)
 
 
 func _process(_delta: float) -> void:
@@ -100,12 +100,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	match (event as InputEventKey).physical_keycode:
 		KEY_SPACE:
 			_go(&"PREP")
-		KEY_S:
-			if _state == &"BOSS_INTRO" and TimeManager.game_time - _state_start >= GameConfig.boss_intro_skip_delay:
-				_go(&"BOSS_COMBAT")
 		KEY_TAB:
 			_commander_mode = not _commander_mode
-			EventBus.mode_changed.emit(&"COMMANDER" if _commander_mode else &"FRONTLINE")
+			EventBus.commander_mode_changed.emit(&"COMMANDER" if _commander_mode else &"FRONTLINE")
 		KEY_P:
 			if TimeManager.is_paused:
 				TimeManager.release_pause(TimeManager.REASON_USER)
@@ -115,7 +112,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			TimeManager.set_time_scale((event as InputEventKey).physical_keycode - KEY_0)
 		KEY_R:
 			_reduced = not _reduced
-			EventBus.settings_changed.emit(&"reduced_motion", _reduced)
+			EventBus.settings_changed.emit(&"settings", &"reduced_motion", _reduced)
 		_:
 			return
 	get_viewport().set_input_as_handled()
@@ -133,6 +130,6 @@ func _refresh(t: float) -> void:
 			_rig.position.x, _rig.position.z, _camera.size, gap],
 		"Intro pan: %s" % ("yes" if _rig.is_in_boss_intro() else "no"),
 		"",
-		"Space restart   S skip intro   Tab mode   P pause   1/2/3 speed   R reduced motion",
+		"Space restart   Tab mode   P pause   1/2/3 speed   R reduced motion",
 	]
 	_label.text = "\n".join(lines)

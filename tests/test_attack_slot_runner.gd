@@ -450,7 +450,7 @@ func test_fortress_in_level() -> void:
 	var level := LEVEL_SCENE.instantiate()
 	add_child(level)
 	var fortress := get_tree().get_first_node_in_group(&"fortress") as Fortress
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	await _frames(3)
 	var probe := Node3D.new()
 	var gate_x := fortress.get_melee_slot_position(probe).x

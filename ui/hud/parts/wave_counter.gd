@@ -36,9 +36,9 @@ func _ready() -> void:
 	_endless.text = tr(&"hud.endless")
 	_set_enemies_visible(false)
 	EventBus.run_started.connect(_on_run_started)
-	EventBus.state_changed.connect(_on_state_changed)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.hazard_trial_entered.connect(_on_trial_entered)
-	EventBus.wave_started.connect(_on_wave_started)
+	EventBus.wave_started.connect(_on_wave_started.unbind(1))
 	EventBus.enemy_count_changed.connect(_on_enemy_count_changed)
 	EventBus.enemy_spawned.connect(func(_enemy: Node) -> void: _first_spawned = true)
 

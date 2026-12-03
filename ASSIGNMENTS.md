@@ -1753,13 +1753,13 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-NG6
 - Người: Ngọc
 - Tuần: 12 | Giờ ước tính: 5 | Nguồn: MỚI (task ẩn)
-- Trạng thái: Chưa bắt đầu
-- Việc: Hợp đồng chung, làm trước mọi task khác: commit và đưa SRS Update 1 lên nhánh chung; khai báo tín hiệu EVB-53..71 trong EventBus đúng tên và tham số ở SRS v3.0 mục 6.9, tham số mới (SRS 6.3) trong GameConfig, action `weapon_swap` (F), `slot_wheel` (G) và `slot_highlight_toggle` (phím chốt khi làm); gỡ phần Retreat còn sót (action `retreat` đang chiếm phím F, tín hiệu, `can_retreat()`) trên nhánh riêng vì đụng project.godot; đối chiếu các tín hiệu cũ đã đổi ở SRS mục 6.9 với event_bus.gd (ví dụ EVB-54, EVB-55 đang khác chữ ký); tín hiệu đổi chữ ký thì sửa mọi chỗ emit và connect trong cùng PR
+- Trạng thái: Xong
+- Việc: Đồng bộ hợp đồng chung Update 1. Khai báo EVB-49 và EVB-53..71 theo SRS mục 6.9, trừ EVB-54 (W12-KT12) và EVB-65 (W12-KT13). Đồng bộ chữ ký `state_changed`, `wave_started`, `commander_mode_changed` và `settings_changed` ở nơi phát, nơi nghe và test. Bổ sung tham số GameConfig mục 6.3 và đồng bộ giá trị khởi điểm theo EV2. Khai báo phím vật lý F (`weapon_swap`), G (`slot_wheel`), H (`slot_highlight_toggle`); gỡ Retreat và `build_toggle`.
 - Nghiệm thu: Mọi người pull được SRS mới; project mở không lỗi đỏ; các module khác nối tín hiệu và đọc tham số được ngay, chưa cần logic phía sau
 - Tệp liên quan: autoload/event_bus.gd, autoload/game_config.gd, project.godot, SRS_Endless_War_v3.0.md
 - ID SRS: EVB-53..71, EVB-49, SRS 6.3, INP-01
 - Cần xong trước: Không
-- Ghi chú: game_config.gd thuộc Kiệt (@Ender-Via), tag khi mở PR
+- Ghi chú: Tag Kiệt (@Ender-Via), Khang (@WhoKeng) và Kim (@kimvux) khi mở PR. NG6 gỡ hệ số dọn wave, tỉ lệ sửa Mithril riêng, trần sát thương Hazard và tùy chọn bỏ qua intro boss. SUMMARY còn trả vàng đã tích lũy tới khi KT12 chuyển sang trả theo đòn kết liễu. KT13 hợp nhất giao dịch sửa thành; KM13 đổi luật thưởng và phạt máu Hazard; MH18 và NG10 hoàn thiện cơ chế pause của intro; NG9 nối hồi máu vào thưởng PREP mới; KH7, KT14 và NG9 nối logic cho G, H và F. Đã chạy main và các runner liên quan bằng Godot 4.7.2 headless.
 
 ##### W12-NG7
 - Người: Ngọc
@@ -1851,12 +1851,12 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Người: Kiệt
 - Tuần: 12 | Giờ ước tính: 5 | Nguồn: MỚI (task ẩn)
 - Trạng thái: Chưa bắt đầu
-- Việc: Kinh tế mới: vàng theo đòn kết liễu (tower 35%), bỏ vàng cuối wave và clear_mult; uy tín cộng ngay, thưởng wave chỉ khi có PREP; tower hồi 35% khi vào PREP; Mithril rơi từ quân và boss; thưởng boss
+- Việc: Kinh tế mới: vàng theo đòn kết liễu (tower 35%), bỏ trả vàng cuối wave; uy tín cộng ngay, thưởng wave chỉ khi có PREP; tower hồi 35% khi vào PREP; Mithril rơi từ quân và boss; thưởng boss
 - Nghiệm thu: Vàng đúng theo nguồn kết liễu; Mithril rơi đúng tỉ lệ với RNG theo wave; trạm hồi không tự hồi; có runner
 - Tệp liên quan: systems/economy/, systems/reward/, entities/enemy/enemy.gd (nguồn kết liễu), data/waves/wave_rewards.tres
-- ID SRS: GLD-11..13, FRT-07, RWD-06..08, PRS-02, PRS-07, MTH-08, BRW-10, BRW-12, TWR-18, WAVE-23, HLT-21
+- ID SRS: GLD-11..13, FRT-07, RWD-06..08, PRS-02, PRS-07, MTH-08, BRW-10, BRW-12, TWR-18, WAVE-23, HLT-21, EVB-54
 - Cần xong trước: W12-MH17
-- Ghi chú: systems/economy và systems/reward thuộc Mạnh
+- Ghi chú: systems/economy và systems/reward thuộc Mạnh. NG6 đã bỏ hệ số dọn wave; task này chuyển vàng từ SUMMARY sang trả theo đòn kết liễu, đổi `enemy_died` sang EVB-54 và sửa mọi chỗ emit, connect trong cùng PR.
 
 ##### W12-KT13
 - Người: Kiệt
@@ -1865,9 +1865,9 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Việc: Một hành động sửa Fortress duy nhất, ba điều kiện: còn lượt và hết hồi chiêu, có 1 Mithril, chỉ huy ở gần (Commander mode luôn tính là gần); bỏ khóa chỉ sửa được ở PREP (fortress.gd, fortress_panel.gd)
 - Nghiệm thu: Thiếu một điều kiện thì từ chối kèm lý do; gọi được từ phím R và từ panel; có runner
 - Tệp liên quan: entities/fortress/, systems/build/, entities/commander/emergency_repair.gd, ui/panels/fortress_panel.gd
-- ID SRS: REP-08..13, CMD-11..13, MTH-09, FORT-07
+- ID SRS: REP-08..13, CMD-11..13, MTH-09, FORT-07, EVB-65
 - Cần xong trước: W12-KT12
-- Ghi chú: Thiết kế: docs/update1/fortress-repair. entities/fortress và systems/build thuộc Mạnh
+- Ghi chú: Thiết kế: docs/update1/fortress-repair. entities/fortress và systems/build thuộc Mạnh. NG6 đã chuyển tỉ lệ hồi gốc sang `GameConfig.emg_repair_base_heal_pct`; task này hợp nhất giao dịch, đổi `fortress_repaired` sang EVB-65 và sửa mọi chỗ emit, connect trong cùng PR.
 
 ##### W12-KT14
 - Người: Kiệt
@@ -1954,7 +1954,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Tệp liên quan: systems/wave/wave_manager.gd, entities/enemy/enemy.gd (thang quân lẻ), common/enums.gd, systems/run/
 - ID SRS: WAVE-14..17, WAVE-20..23, EN-30, END-11, TUT-18, EVB-53, EVB-57..60
 - Cần xong trước: W12-NG6
-- Ghi chú: Nhiều task của cả nhóm chờ task này; mở PR sớm dù chưa trọn. Thư mục systems/wave và systems/run thuộc Kiệt. Merge hai đợt, phần khung đi trước (xem 'Chống nghẽn')
+- Ghi chú: Nhiều task của cả nhóm chờ task này; mở PR sớm dù chưa trọn. Thư mục systems/wave và systems/run thuộc Kiệt. Merge hai đợt, phần khung đi trước (xem 'Chống nghẽn'). Gỡ luôn tín hiệu wave_start_requested, wave_summary_ready, summary_continue_requested (NG6 còn giữ)
 
 ##### W12-MH18
 - Người: Mạnh
@@ -2108,7 +2108,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Tệp liên quan: ui/screens/reward_card.gd, ui/screens/reward_pick.gd, systems/reward/reward_service.gd
 - ID SRS: RWP-10..13, XP-07, HZT-10, HUD-35, SKL-27
 - Cần xong trước: W12-MH17
-- Ghi chú: Bắt buộc vì REWARD_PICK bị bỏ; thiếu task này thì lên cấp không chọn được skill
+- Ghi chú: Bắt buộc vì REWARD_PICK bị bỏ; thiếu task này thì lên cấp không chọn được skill. Gỡ luôn tín hiệu reward_skip_requested (NG6 còn giữ)
 
 ##### W12-KM10
 - Người: Kim

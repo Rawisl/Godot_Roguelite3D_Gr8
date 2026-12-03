@@ -40,10 +40,10 @@ func _ready() -> void:
 	_upgrade.pressed.connect(_on_upgrade_pressed)
 	_sell.tooltip_text = tr(&"panel.heal.sell_tip")
 	_sell.pressed.connect(_on_sell_pressed)
-	EventBus.state_changed.connect(_on_any_change)
+	EventBus.state_changed.connect(_on_any_change.unbind(1))
 	EventBus.gold_changed.connect(_on_any_change)
 	EventBus.pause_changed.connect(_on_any_change)
-	EventBus.mode_changed.connect(_on_any_change)
+	EventBus.commander_mode_changed.connect(_on_any_change)
 	EventBus.heal_tower_hp_changed.connect(_on_store_changed)
 	EventBus.heal_status_updated.connect(_on_heal_status_updated)
 

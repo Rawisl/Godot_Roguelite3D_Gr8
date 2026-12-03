@@ -58,7 +58,6 @@ const FALLBACK_ENEMY_ID := &"grunt"
 @export var enable_victory_screen: bool = true
 
 var _intro_timer: float = 0.0
-var _intro_elapsed: float = 0.0
 var _victory_handled: bool = false
 var _waiting_victory_continue: bool = false
 var _wave_clear_pending: bool = false
@@ -274,7 +273,7 @@ func enter_hazard_state() -> void:
 	var old_state := wave_state
 	wave_state = Enums.WaveState.HAZARD_TRIAL
 	wave_fsm_state_changed.emit(wave_state, old_state)
-	EventBus.state_changed.emit(&"HAZARD_TRIAL")
+	EventBus.state_changed.emit(&"HAZARD_TRIAL", StringName(Enums.WaveState.keys()[old_state]))
 
 
 ## Back to the same PREP after the room, without anything a new PREP does again (spawn queue,
@@ -285,7 +284,7 @@ func leave_hazard_state() -> void:
 	var old_state := wave_state
 	wave_state = Enums.WaveState.PREP
 	wave_fsm_state_changed.emit(wave_state, old_state)
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", StringName(Enums.WaveState.keys()[old_state]))
 
 
 func _setup_boss_timer() -> void:
@@ -400,7 +399,7 @@ func start_prep() -> void:
 	wave_fsm_state_changed.emit(wave_state, old_state)
 	# Before PREP is announced, so the PREP alerts already know whether a boss is coming.
 	_send_wave_preview()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", StringName(Enums.WaveState.keys()[old_state]))
 	if hazard_trial != null:
 		# Deferred: on the first PREP the HUD gate is not ready yet when the wave manager is.
 		hazard_trial.offer.call_deferred(current_wave)
@@ -423,28 +422,10 @@ func start_boss_intro() -> void:
 	var old_state := wave_state
 	wave_state = Enums.WaveState.BOSS_INTRO
 	_intro_timer = GameConfig.boss_intro_duration
-	_intro_elapsed = 0.0
 	TimeManager.set_time_scale(1)
 	wave_fsm_state_changed.emit(wave_state, old_state)
-	EventBus.state_changed.emit(&"BOSS_INTRO")
-	EventBus.boss_intro_started.emit(get_boss_id())
-
-
-func skip_boss_intro() -> void:
-	if wave_state != Enums.WaveState.BOSS_INTRO:
-		return
-	if _intro_elapsed < GameConfig.boss_intro_skip_delay:
-		return
-	start_combat()
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if wave_state == Enums.WaveState.BOSS_INTRO:
-		if event.is_action_pressed(&"pause"):
-			return
-		if event.is_action_pressed(&"select") or event.is_action_pressed(&"ui_accept"):
-			if _intro_elapsed >= GameConfig.boss_intro_skip_delay:
-				skip_boss_intro()
+	EventBus.state_changed.emit(&"BOSS_INTRO", StringName(Enums.WaveState.keys()[old_state]))
+	EventBus.boss_intro_started.emit(get_boss_id(), current_wave)
 
 
 func start_combat() -> void:
@@ -452,8 +433,8 @@ func start_combat() -> void:
 	var is_boss: bool = is_boss_wave(current_wave)
 	wave_state = Enums.WaveState.BOSS_COMBAT if is_boss else Enums.WaveState.COMBAT
 	wave_fsm_state_changed.emit(wave_state, old_state)
-	EventBus.state_changed.emit(&"BOSS_COMBAT" if is_boss else &"COMBAT")
-	EventBus.wave_started.emit(current_wave)
+	EventBus.state_changed.emit(&"BOSS_COMBAT" if is_boss else &"COMBAT", StringName(Enums.WaveState.keys()[old_state]))
+	EventBus.wave_started.emit(current_wave, is_boss)
 
 	if spawn_queue.is_empty():
 		_build_spawn_queue_for_wave(current_wave)
@@ -720,7 +701,7 @@ func _build_spawn_queue_for_wave(wave_num: int) -> void:
 
 
 func _send_wave_preview() -> void:
-	EventBus.wave_preview_ready.emit(current_wave, get_wave_plan(), is_boss_wave(current_wave))
+	EventBus.wave_preview_ready.emit(current_wave, get_wave_plan(), is_boss_wave(current_wave), &"")
 
 
 ## What the wave brings, by enemy id: the queue just built, plus the boss on a boss wave. The
@@ -739,7 +720,6 @@ func _physics_process(delta: float) -> void:
 			pass
 
 		Enums.WaveState.BOSS_INTRO:
-			_intro_elapsed += delta
 			_intro_timer -= delta
 			if _intro_timer <= 0.0:
 				start_combat()
@@ -949,24 +929,9 @@ func _end_combat_to_summary() -> void:
 	# Return to x1 on entering SUMMARY
 	TimeManager.reset_time_scale()
 
-	# Par time & Clear multiplier
-	var spawn_dur: float = get_spawn_duration(current_wave)
-	var is_boss: bool = (current_wave % GameConfig.boss_wave_interval == 0)
-	var boss_n: int = current_wave / GameConfig.boss_wave_interval
-	var boss_time: float = GameConfig.get_boss_timer(boss_n)
-	var par_time: float = GameConfig.get_par_time(spawn_dur, is_boss, boss_time)
-	var clear_mult: float = GameConfig.get_clear_mult(_clear_time, par_time)
-
-	var clear_tier: String = "NORMAL"
-	if par_time > 0.0:
-		if _clear_time <= GameConfig.clear_fast_threshold * par_time:
-			clear_tier = "FAST"
-		elif _clear_time > GameConfig.clear_slow_threshold * par_time:
-			clear_tier = "SLOW"
-
 	# Total gold gain
 	var gold_pct_total: float = _gold_pct_total()
-	var wave_gold_scaled: int = WaveRewardTable.floor_gold(_wave_gold_base * (1.0 + gold_pct_total) * clear_mult)
+	var wave_gold_scaled: int = WaveRewardTable.floor_gold(_wave_gold_base * (1.0 + gold_pct_total))
 	# Boss gold - only granted if boss was defeated this wave
 	var boss_gold_scaled: int = _boss_gold_amount() if _boss_defeated_this_wave else 0
 	var total_gold_gain: int = wave_gold_scaled + boss_gold_scaled
@@ -1030,11 +995,8 @@ func _end_combat_to_summary() -> void:
 	var summary: Dictionary = {
 		"wave_index": current_wave,
 		"clear_time": _clear_time,
-		"clear_tier": clear_tier,
-		"par_time": par_time,
 		"kills_by_type": _kills_by_type.duplicate(),
 		"gold_base": int(round(_wave_gold_base)),
-		"gold_mult": clear_mult,
 		"gold_total": total_gold_gain,
 		"prestige_gain_wave": wave_prestige_total,
 		"fortress_hp": fortress_hp,
@@ -1049,7 +1011,7 @@ func _end_combat_to_summary() -> void:
 	}
 
 	wave_fsm_state_changed.emit(wave_state, old_state)
-	EventBus.state_changed.emit(&"SUMMARY")
+	EventBus.state_changed.emit(&"SUMMARY", StringName(Enums.WaveState.keys()[old_state]))
 	# After the state change, so a panel that clears its data on entering SUMMARY keeps this summary.
 	EventBus.wave_summary_ready.emit(summary)
 	EventBus.wave_cleared.emit(current_wave)
@@ -1118,7 +1080,7 @@ func start_reward_pick() -> void:
 	wave_state = Enums.WaveState.REWARD_PICK
 	TimeManager.request_pause(TimeManager.REASON_REWARD_PICK)
 	wave_fsm_state_changed.emit(wave_state, old_state)
-	EventBus.state_changed.emit(&"REWARD_PICK")
+	EventBus.state_changed.emit(&"REWARD_PICK", StringName(Enums.WaveState.keys()[old_state]))
 
 
 func finish_reward_pick() -> void:

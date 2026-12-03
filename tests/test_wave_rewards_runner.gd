@@ -1,7 +1,7 @@
 extends Node
 
 ## Automated test runner for:
-## - Wave FSM (PREP-COMBAT-SUMMARY), clear time, par_time, clear_mult, x1 downscale, projectile cleanup
+## - Wave FSM (PREP-COMBAT-SUMMARY), clear time, x1 downscale, projectile cleanup
 ## - XpTracker (hit_by_commander 100% vs 50%, level curve 5, 14, 27, 44, pending_picks)
 ## - Commander kill gold bonus (frontline_gold_mult = 1.25)
 ## - Commander kill gold in the wave total: wave_gold_base, cull, summary gold_base (group 3B)
@@ -42,15 +42,15 @@ func _ready() -> void:
 	test_commander_kill_gold_multiplier()
 	await test_commander_kill_gold_in_wave_total()
 	await test_boss_gold_ignores_commander_multiplier()
-	test_clear_time_multiplier_and_tiers()
-	test_wave_summary_and_wallet_crediting()
+	for speed in [1, 2, 3]:
+		test_wave_summary_and_wallet_crediting(speed)
 	test_ruined_towers_from_slots()
 	test_boss_gold_only_on_boss_defeated()
 	test_loss_cancels_wave_gold_and_bonus()
 	test_summary_continue_requested_advances_wave()
 	test_prj06_projectile_cleanup_at_end_of_summary()
 	test_time03_auto_revert_to_x1_on_boss_intro()
-	test_clear_multiplier_invariance_under_fast_forward()
+	test_game_time_under_fast_forward()
 	test_cmb10_firebomb_dot_tick_commander_xp()
 	test_bulwark_get_resist_and_death_signal()
 	await test_pooled_arrow_reuse_after_five_seconds()
@@ -251,7 +251,7 @@ func test_commander_kill_gold_in_wave_total() -> void:
 	wave_manager.free()
 	await _free_after_nav_setup([plain, flagged])
 
-	# Wave with a single flagged Grunt: the summary reports base x mult as gold_base.
+	# Wave with a single flagged Grunt: the summary reports the accumulated kill gold.
 	var summary_manager := WaveManager.new()
 	summary_manager.auto_advance_summary = false
 	add_child(summary_manager)
@@ -301,7 +301,7 @@ func test_boss_gold_ignores_commander_multiplier() -> void:
 	if summaries.size() == 1:
 		var s: Dictionary = summaries[0]
 		var expected_boss := WaveRewardTable.floor_gold(GameConfig.wave_rewards.get_boss_gold(wave))
-		var wave_part := WaveRewardTable.floor_gold(wave_manager._wave_gold_base * float(s.get("gold_mult")))
+		var wave_part := WaveRewardTable.floor_gold(wave_manager._wave_gold_base)
 		assert_true(int(s.get("gold_total")) - wave_part == expected_boss, "Boss part of gold_total is boss_gold_base scaled by wave only, no frontline_gold_mult")
 		assert_true(int(s.get("gold_total")) - wave_part != int(floor(float(expected_boss) * GameConfig.frontline_gold_mult)), "Boss part differs from the boss gold with frontline_gold_mult applied")
 
@@ -310,23 +310,8 @@ func test_boss_gold_ignores_commander_multiplier() -> void:
 	await _free_after_nav_setup([bulwark])
 
 
-func test_clear_time_multiplier_and_tiers() -> void:
-	print("\n[GROUP 4] Testing Par Time & Clear Multiplier (Fast 1.25, Normal 1.00, Slow 0.80)")
-	var par_time := 30.0 # e.g. 15s spawn + 15s offset
-	# Fast: <= 0.7 * 30.0 = 21.0s -> 1.25
-	assert_true(GameConfig.get_clear_mult(20.0, par_time) == 1.25, "Clear time 20s (<= 21s) gets Fast 1.25x")
-	assert_true(GameConfig.get_clear_mult(21.0, par_time) == 1.25, "Clear time 21s (== 21s) gets Fast 1.25x")
-
-	# Normal: <= 1.3 * 30.0 = 39.0s -> 1.00
-	assert_true(GameConfig.get_clear_mult(25.0, par_time) == 1.00, "Clear time 25s (21..39s) gets Normal 1.00x")
-	assert_true(GameConfig.get_clear_mult(39.0, par_time) == 1.00, "Clear time 39s (== 39s) gets Normal 1.00x")
-
-	# Slow: > 39.0s -> 0.80
-	assert_true(GameConfig.get_clear_mult(40.0, par_time) == 0.80, "Clear time 40s (> 39s) gets Slow 0.80x")
-
-
-func test_wave_summary_and_wallet_crediting() -> void:
-	print("\n[GROUP 5] Testing Wave Summary & Wallet Crediting")
+func test_wave_summary_and_wallet_crediting(speed: int) -> void:
+	print("\n[GROUP 5] Testing Wave Summary & Wallet Crediting at x%d" % speed)
 	var gold_mgr := GoldManager.new()
 	add_child(gold_mgr)
 	gold_mgr.reset()
@@ -355,8 +340,9 @@ func test_wave_summary_and_wallet_crediting() -> void:
 
 	assert_true(gold_mgr.gold == starting_gold, "Wallet does NOT change when enemies die in COMBAT")
 
-	# Set clear time to 15s (Fast tier on Wave 1: par_time is 15 + 15 = 30s -> Fast <= 21s)
-	wave_manager.set("_clear_time", 15.0)
+	# Different clear times must credit the same accumulated gold.
+	TimeManager.set_time_scale(speed)
+	wave_manager.set("_clear_time", 15.0 * speed)
 	wave_manager.set("spawn_queue", [])
 	wave_manager.set("enemies_alive", 0)
 
@@ -364,16 +350,14 @@ func test_wave_summary_and_wallet_crediting() -> void:
 	wave_manager._end_combat_to_summary()
 
 	# Verify wallet crediting:
-	# wave_gold_base * clear_mult_fast, floored
-	var expected_gain := WaveRewardTable.floor_gold((2.0 * kg_cmd + 2.0 * kg_plain) * GameConfig.clear_mult_fast)
-	assert_true(gold_mgr.gold == starting_gold + expected_gain, "Wallet credited the floored fast-clear gold at SUMMARY")
+	var expected_gain := WaveRewardTable.floor_gold(2.0 * kg_cmd + 2.0 * kg_plain)
+	assert_true(gold_mgr.gold == starting_gold + expected_gain, "Wallet credits the accumulated gold at SUMMARY")
 
 	# Verify Summary dictionary
 	assert_true(summaries.size() == 1, "EventBus.wave_summary_ready emitted exactly once")
 	var s: Dictionary = summaries[0]
 	assert_true(s.get("wave_index") == 1, "Summary wave_index is 1")
-	assert_true(s.get("clear_tier") == "FAST", "Summary clear_tier is FAST")
-	assert_true(s.get("gold_mult") == 1.25, "Summary gold_mult is 1.25")
+	assert_true(not s.has("clear_tier") and not s.has("gold_mult"), "Summary omits the old clear tier and multiplier")
 	assert_true(not s.has("early_call_bonus"), "Summary excludes early_call_bonus")
 	assert_true(s.get("gold_total") == expected_gain, "Summary gold_total matches the wallet gain")
 	assert_true(s.get("kills_by_type", {}).get("grunt") == 4, "Summary records 4 Grunt kills")
@@ -541,20 +525,19 @@ func test_time03_auto_revert_to_x1_on_boss_intro() -> void:
 	assert_true(TimeManager.get_time_scale() == 2, "TimeManager speed set to x2")
 
 	# Entering BOSS_INTRO
-	EventBus.state_changed.emit(&"BOSS_INTRO")
+	EventBus.state_changed.emit(&"BOSS_INTRO", GameState.wave_state)
 	assert_true(TimeManager.get_time_scale() == 1, "TimeManager auto-drops to x1 on BOSS_INTRO")
 
 	TimeManager.set_time_scale(3)
 	assert_true(TimeManager.get_time_scale() == 3, "TimeManager speed set to x3")
 
 	# Entering SUMMARY
-	EventBus.state_changed.emit(&"SUMMARY")
+	EventBus.state_changed.emit(&"SUMMARY", GameState.wave_state)
 	assert_true(TimeManager.get_time_scale() == 1, "TimeManager auto-drops to x1 on SUMMARY")
 
 
-func test_clear_multiplier_invariance_under_fast_forward() -> void:
-	print("\n[GROUP 13] Testing Clear Multiplier Invariance Under Fast-Forward")
-	var par_time := 30.0
+func test_game_time_under_fast_forward() -> void:
+	print("\n[GROUP 13] Testing Game Time Under Fast-Forward")
 	var prev_scale := Engine.time_scale
 
 	# 1. Simulate encounter cleared at x1 speed
@@ -565,7 +548,6 @@ func test_clear_multiplier_invariance_under_fast_forward() -> void:
 	for i in 150:
 		wm_x1._physics_process(0.1 * Engine.time_scale)
 	var clear_time_x1: float = wm_x1.get("_combat_timer")
-	var mult_x1 := GameConfig.get_clear_mult(clear_time_x1, par_time)
 	assert_true(is_equal_approx(clear_time_x1, 15.0), "Combat timer reaches 15.0s game time at x1")
 
 	# 2. Simulate same encounter cleared at x3 speed (fast-forward finishes in 1/3 the wall clock time)
@@ -576,9 +558,7 @@ func test_clear_multiplier_invariance_under_fast_forward() -> void:
 	for i in 50:
 		wm_x3._physics_process(0.1 * Engine.time_scale)
 	var clear_time_x3: float = wm_x3.get("_combat_timer")
-	var mult_x3 := GameConfig.get_clear_mult(clear_time_x3, par_time)
 	assert_true(is_equal_approx(clear_time_x3, 15.0), "Combat timer reaches 15.0s game time at x3 in 1/3 the frames")
-	assert_true(mult_x1 == mult_x3, "Clear multiplier is identical between x1 and x3 (1.25)")
 
 	TimeManager.reset_time_scale()
 	Engine.time_scale = prev_scale

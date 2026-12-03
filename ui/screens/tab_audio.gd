@@ -25,7 +25,7 @@ func _ready() -> void:
 	_rows.move_child(_mute, -1)
 	_mute.text = tr(&"settings.audio.mute_on_focus_loss")
 	_mute.button_pressed = bool(AudioManager.get_setting(&"mute_on_focus_loss"))
-	_mute.toggled.connect(func(on: bool) -> void: EventBus.settings_changed.emit(&"mute_on_focus_loss", on))
+	_mute.toggled.connect(func(on: bool) -> void: EventBus.settings_changed.emit(&"settings", &"mute_on_focus_loss", on))
 
 func _add_slider(key: StringName, label_key: StringName) -> void:
 	var row := HBoxContainer.new()
@@ -51,7 +51,7 @@ func _add_slider(key: StringName, label_key: StringName) -> void:
 	value.text = UiFormat.tr_fmt(&"settings.audio.percent", {"value": int(slider.value)})
 	slider.value_changed.connect(func(v: float) -> void:
 		value.text = UiFormat.tr_fmt(&"settings.audio.percent", {"value": int(v)})
-		EventBus.settings_changed.emit(key, v / 100.0))
+		EventBus.settings_changed.emit(&"settings", key, v / 100.0))
 	row.add_child(label)
 	row.add_child(slider)
 	row.add_child(value)

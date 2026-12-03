@@ -117,7 +117,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	add_to_group(&"run_state")
-	EventBus.state_changed.connect(_on_state_changed)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.enemy_died.connect(_on_enemy_died)
 	EventBus.boss_defeated.connect(_on_boss_defeated)
 	EventBus.fortress_destroyed.connect(_on_fortress_destroyed)
@@ -125,7 +125,7 @@ func _ready() -> void:
 	EventBus.fortress_hp_changed.connect(_on_fortress_hp_changed)
 	EventBus.commander_hp_changed.connect(_on_commander_hp_changed)
 	EventBus.emergency_repair_state_changed.connect(_on_emergency_repair_state_changed)
-	EventBus.mode_changed.connect(_on_commander_mode_changed)
+	EventBus.commander_mode_changed.connect(_on_commander_mode_changed)
 	EventBus.run_started.connect(_on_run_started)
 	EventBus.xp_changed.connect(_on_xp_changed)
 	_start_main_scene_run.call_deferred()
@@ -158,8 +158,8 @@ func start_run() -> void:
 
 
 func _exit_tree() -> void:
-	if EventBus.state_changed.is_connected(_on_state_changed):
-		EventBus.state_changed.disconnect(_on_state_changed)
+	if EventBus.state_changed.is_connected(_on_state_changed.unbind(1)):
+		EventBus.state_changed.disconnect(_on_state_changed.unbind(1))
 	if EventBus.enemy_died.is_connected(_on_enemy_died):
 		EventBus.enemy_died.disconnect(_on_enemy_died)
 	if EventBus.boss_defeated.is_connected(_on_boss_defeated):
@@ -174,8 +174,8 @@ func _exit_tree() -> void:
 		EventBus.commander_hp_changed.disconnect(_on_commander_hp_changed)
 	if EventBus.emergency_repair_state_changed.is_connected(_on_emergency_repair_state_changed):
 		EventBus.emergency_repair_state_changed.disconnect(_on_emergency_repair_state_changed)
-	if EventBus.mode_changed.is_connected(_on_commander_mode_changed):
-		EventBus.mode_changed.disconnect(_on_commander_mode_changed)
+	if EventBus.commander_mode_changed.is_connected(_on_commander_mode_changed):
+		EventBus.commander_mode_changed.disconnect(_on_commander_mode_changed)
 	if EventBus.run_started.is_connected(_on_run_started):
 		EventBus.run_started.disconnect(_on_run_started)
 	if EventBus.xp_changed.is_connected(_on_xp_changed):

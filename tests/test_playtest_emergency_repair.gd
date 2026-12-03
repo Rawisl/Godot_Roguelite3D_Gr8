@@ -98,7 +98,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_F1:
 			_fortress.health.hp = maxi(1, _fortress.health.hp - int(_fortress.get_max_hp() * 0.3))
 		KEY_F2:
-			EventBus.mode_changed.emit(&"FRONTLINE" if _commander.is_commander_mode else &"COMMANDER")
+			EventBus.commander_mode_changed.emit(&"FRONTLINE" if _commander.is_commander_mode else &"COMMANDER")
 		KEY_F3:
 			TimeManager.set_time_scale(1 if TimeManager.get_time_scale() == 3 else TimeManager.get_time_scale() + 1)
 		KEY_F4:

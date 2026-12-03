@@ -29,12 +29,12 @@ func _ready() -> void:
 	_commander.position = START_POS
 	add_child(_commander)
 	_switch = _commander.get_node("ModeSwitch") as ModeSwitch
-	EventBus.state_changed.emit(_state)
-	EventBus.mode_changed.emit(&"FRONTLINE")
+	EventBus.state_changed.emit(_state, GameState.wave_state)
+	EventBus.commander_mode_changed.emit(&"FRONTLINE")
 	EventBus.recall_started.connect(func(duration: float) -> void: _log("Recall started (%.1f s)" % duration))
 	EventBus.recall_cancelled.connect(func() -> void: _log("Recall cancelled"))
 	EventBus.recall_completed.connect(func() -> void: _log("Recall completed"))
-	EventBus.mode_changed.connect(func(mode: StringName) -> void: _log("Mode -> %s" % mode))
+	EventBus.commander_mode_changed.connect(func(mode: StringName) -> void: _log("Mode -> %s" % mode))
 	EventBus.mode_switch_denied.connect(func(reason: StringName, remaining: float) -> void:
 		_log("Denied: %s (%.1f s)" % [reason, remaining])
 	)
@@ -60,7 +60,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_commander.take_damage(DamageInfo.new(30, Enums.DamageType.SLASH))
 		KEY_3:
 			_state = &"PREP" if _state != &"PREP" else &"COMBAT"
-			EventBus.state_changed.emit(_state)
+			EventBus.state_changed.emit(_state, GameState.wave_state)
 			_log("Wave state -> %s" % _state)
 		KEY_4:
 			_clear_enemies()

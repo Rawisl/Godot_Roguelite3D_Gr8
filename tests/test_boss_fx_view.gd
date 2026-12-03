@@ -95,7 +95,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_new_boss()
 		KEY_F:
 			_reduce_flash = not _reduce_flash
-			EventBus.settings_changed.emit(&"reduce_flash", _reduce_flash)
+			EventBus.settings_changed.emit(&"settings", &"reduce_flash", _reduce_flash)
 		KEY_P:
 			if TimeManager.is_paused:
 				TimeManager.release_pause(TimeManager.REASON_USER)

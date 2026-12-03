@@ -138,8 +138,8 @@ func _ready() -> void:
 	_setup_mode_switch()
 	_setup_skill_runner()
 	_setup_hazard_trial_state()
-	EventBus.mode_changed.connect(_on_mode_changed)
-	EventBus.state_changed.connect(_on_wave_state_changed)
+	EventBus.commander_mode_changed.connect(_on_mode_changed)
+	EventBus.state_changed.connect(_on_wave_state_changed.unbind(1))
 	EventBus.camera_frame_changed.connect(_on_camera_frame_changed)
 	EventBus.camera_view_changed.connect(_on_camera_view_changed)
 	EventBus.weapon_equipped.connect(_on_weapon_equipped)
@@ -1211,10 +1211,6 @@ func apply_stun(duration: float = -1.0) -> bool:
 	return true
 
 
-func can_retreat() -> bool:
-	return not is_commander_mode and not is_stunned and health != null and health.hp > 0
-
-
 func _on_hp_changed(current_hp: int, max_hp: int) -> void:
 	_refresh_weapon_dealt_bonus()
 	EventBus.commander_hp_changed.emit(current_hp, max_hp)
@@ -1325,7 +1321,7 @@ func _on_wave_state_changed(new_state: StringName) -> void:
 	_prev_wave_state = _wave_state
 	_wave_state = new_state
 	if new_state == &"PREP" and _prev_wave_state != &"HAZARD_TRIAL" and not is_dead:
-		var heal_pct: float = stats.prep_heal_pct if stats else 0.35
+		var heal_pct: float = stats.prep_heal_pct if stats else 0.10
 		health.heal(floori(float(health.max_hp) * heal_pct))
 
 

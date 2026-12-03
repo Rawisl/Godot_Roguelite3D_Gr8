@@ -51,7 +51,7 @@ func _ready() -> void:
 	EventBus.weapon_gained.connect(_on_gained)
 	EventBus.weapon_equipped.connect(_on_equipped)
 	EventBus.wave_summary_ready.connect(_on_summary)
-	EventBus.state_changed.connect(_on_state_changed)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.gold_delta.connect(_on_delta)
 
 	test_pool_matches_weapon_files()
@@ -90,7 +90,7 @@ func _ready() -> void:
 	EventBus.weapon_gained.disconnect(_on_gained)
 	EventBus.weapon_equipped.disconnect(_on_equipped)
 	EventBus.wave_summary_ready.disconnect(_on_summary)
-	EventBus.state_changed.disconnect(_on_state_changed)
+	EventBus.state_changed.disconnect(_on_state_changed.unbind(1))
 	EventBus.gold_delta.disconnect(_on_delta)
 	SaveManager.set_repository(real_repo)
 	SaveManager.load_save()

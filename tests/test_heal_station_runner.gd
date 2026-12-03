@@ -119,8 +119,8 @@ func _reset() -> void:
 	# Towers of the last group are freed on the next frame.
 	await get_tree().process_frame
 	EventBus.run_started.emit()
-	EventBus.state_changed.emit(&"PREP")
-	EventBus.mode_changed.emit(&"FRONTLINE")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+	EventBus.commander_mode_changed.emit(&"FRONTLINE")
 	await get_tree().process_frame
 	_gold.gold = 5000
 	_denied.clear()
@@ -244,8 +244,8 @@ func test_no_refill() -> void:
 	s.drain(float(s.health.max_hp - left))
 	arrow.take_damage(10)
 	assert_true(not s.heals_on_prep(), "heals_on_prep is false")
-	EventBus.state_changed.emit(&"COMBAT")
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	assert_true(s.health.hp == left, "station keeps its store")
 	assert_true(arrow.health.hp == arrow.health.max_hp, "arrow refilled")
 
@@ -382,8 +382,8 @@ func test_store_signal() -> void:
 func _spawn_commander() -> void:
 	_commander = COMMANDER_SCENE.instantiate()
 	add_child(_commander)
-	EventBus.mode_changed.emit(&"FRONTLINE")
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.commander_mode_changed.emit(&"FRONTLINE")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_commander.health.hp = 50
 	_channel = _commander.get_node("HealChannel") as HealChannel
 
@@ -463,8 +463,8 @@ func test_upgrade_keeps_store() -> void:
 			flashed = true
 	assert_true(not flashed, "no store signal shows a full store")
 	var hp := s.health.hp
-	EventBus.state_changed.emit(&"COMBAT")
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	assert_true(s.health.hp == hp, "the store is not refilled at PREP")
 
 func test_upgrade_to_max_station() -> void:
@@ -517,7 +517,7 @@ func test_rebuild_full_store() -> void:
 	assert_true(_slot(&"G1").state == Enums.SlotState.RUINED, "slot is RUINED")
 	assert_true(_slot(&"G1").last_level == REBUILD_LEVEL, "last_level is the lost level")
 	EventBus.run_started.emit()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_gold.gold = 1000000
 	var o := _option(&"G1", &"heal_station", true)
 	var summed := 0
