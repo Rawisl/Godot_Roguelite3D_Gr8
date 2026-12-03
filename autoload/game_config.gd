@@ -14,6 +14,10 @@ extends Node
 @export var wave_max_enemy_types: int = 5
 @export var summary_auto_advance: float = 10.0
 @export var boss_wave_interval: int = 5
+## First wave with weather, and how many waves each weather lasts: it changes on 6, 11, 16...,
+## the normal wave right after each boss wave (WTH-01).
+@export var weather_start_wave: int = 6
+@export var weather_interval: int = 5
 @export var weapon_drop_waves: Array[int] = [5, 10, 15, 20, 25]
 ## Weapons a boss can drop, the base sword excluded; ids match data/weapons/<id>.tres.
 @export var boss_drop_weapons: Array[StringName] = [&"frost", &"chain_lightning", &"burn", &"rampage", &"swift"]

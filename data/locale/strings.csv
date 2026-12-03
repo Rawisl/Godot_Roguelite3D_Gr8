@@ -730,3 +730,8 @@ wave_card.curse.swift.name,Linh hoạt
 wave_card.curse.swift.desc,Tốc độ +25%
 wave_card.curse.armored.name,Bền bỉ
 wave_card.curse.armored.desc,Trụ −20% · Hero −10%
+weather.clear,Trời quang
+weather.rain,Mưa
+weather.fog,Sương mù
+weather.sandstorm,Bão cát
+weather.blood_moon,Trăng máu

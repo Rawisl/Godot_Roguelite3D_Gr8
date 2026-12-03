@@ -599,3 +599,14 @@ Màu của thẻ trong bộ bài wave (`art/cards/looks/*.tres`, dùng ở `art/
 | Boss | `#E6CCA8` | `#801714` | `#2E292B` (90%) | `#A81A1A` | `#400F0D` | `#A81A1A` |
 | Nguyền rủa | `#2B1A38` | `#6B3899` | `#8C59BF` (80%) | `#C78CFF` | `#EBD9FF` | `#D9A6FF` |
 | Mặt sau | `#38241A` | `#C7994C` | `#C7994C` (70%) | `#D1A152` | | |
+
+## Thời tiết
+
+Màu nền của từng kiểu thời tiết (`docs/update1/weather/design_weather.md`). Ánh sáng, sương và màu trời của từng kiểu nằm trong `art/weather/profiles/*.tres`, lấy theo các màu này. Đỏ trăng máu là màu nền; telegraph vẫn phải nổi hơn.
+
+| Kiểu | Hex | Dùng cho |
+|---|---|---|
+| weather_rain | `#7D8A99` | Ánh sáng xanh xám, sương và vệt mưa |
+| weather_fog | `#C9CED1` | Ánh sáng trắng sữa, màu sương |
+| weather_sandstorm | `#B8925A` | Cảnh vàng nâu, bụi bay |
+| weather_blood_moon | `#9E2B2B` | Đèn đỏ, trăng và trời |

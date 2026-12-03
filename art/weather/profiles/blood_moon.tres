@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WeatherProfile" format=3]
+
+[ext_resource type="Script" path="res://art/weather/weather_profile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+id = &"blood_moon"
+sun_color = Color(0.85, 0.42, 0.4, 1)
+sun_energy = 0.6
+ambient_color = Color(0.42, 0.3, 0.4, 1)
+ambient_energy = 0.45
+fog_color = Color(0.22, 0.06, 0.08, 1)
+fog_density = 0.55
+fog_begin = 50.0
+fog_end = 150.0
+sky_tint = Color(0.32, 0.12, 0.14, 1)
+moon = 1.0
+moon_color = Color(0.62, 0.17, 0.17, 1)
+screen_tint = Color(0.3, 0.02, 0.05, 0.06)

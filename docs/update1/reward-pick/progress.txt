@@ -1,0 +1,1 @@
+Chưa làm. Không còn optional: chọn thẻ không dừng game là phần của luồng trận liền mạch

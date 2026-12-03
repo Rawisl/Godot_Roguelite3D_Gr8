@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="WeatherData" format=3 uid="uid://bsvjyp5n8xsmw"]
+
+[ext_resource type="Script" uid="uid://bui0i8lwb0uno" path="res://common/weather_data.gd" id="1_stats"]
+[ext_resource type="Resource" path="res://art/weather/profiles/rain.tres" id="2_look"]
+
+[resource]
+script = ExtResource("1_stats")
+id = &"rain"
+name_key = &"weather.rain"
+look = ExtResource("2_look")
+burn_duration_mult = 0.5

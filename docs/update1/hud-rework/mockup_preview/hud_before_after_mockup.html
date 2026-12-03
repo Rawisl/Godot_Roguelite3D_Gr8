@@ -1,0 +1,1061 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HUD trước và sau plan PR 281</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
+<style>
+  @property --p { syntax: '<number>'; inherits: false; initial-value: 0.35; }
+  :root {
+    --page: #14171d; --text: #e6e3da; --muted: #9aa0aa; --line: #3a4250;
+    --commander: #b3261e; --fortress: #3d7a45; --track: #0d0f13d9; --frame: #c99a3d;
+    --toast-bg: #14171df2; --toast-warn: #f08a24; --toast-info: #e8c34a;
+    --skill-bg: #1c2027; --skill-icon: #f3e6c8; --xp: #e8b04a; --neon: #ffd76a; --neon2: #7ff0ff;
+    --hud-bg: #0d0f13c4; --boss: #c0392b; --card: #f1e4c6; --trail: #ffffff66; --low: #e5484d;
+    --win-bg: #15251a; --win-line: #3d7a45; --win-chip: #1f3a27; --win-ink: #cfeccd;
+    --lose-bg: #2a1214; --lose-line: #b3261e; --lose-chip: #43191c; --lose-ink: #f2c9c6;
+    --ok-bg: #12281a; --ok-line: #4fae62; --ok-chip: #1c4026; --ok-ink: #d3f3d9;
+    --wheel: #1c2027e6; --wheel-hover: #3b4558; --wheel-line: #0a0c10;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text); font: 14px/1.5 system-ui, "Segoe UI", sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 16px; margin: 32px 0 10px; }
+  .sub { color: var(--muted); margin: 0 0 16px; max-width: 90ch; }
+  .tabs, .bar, .ctl { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; align-items: center; }
+  button { background: #2a313c; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 11px; font: inherit; cursor: pointer; }
+  button[aria-pressed="true"] { background: #c99a3d; color: #1a1a1a; border-color: #c99a3d; }
+  .ctl button { background: #243a2c; border-color: #3d7a45; }
+  .shot { position: relative; aspect-ratio: 16/9; border-radius: 10px; overflow: hidden; background: #000; container-type: inline-size; --u: calc(100cqw / 1920); user-select: none; }
+  .shot > img.bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .tag { position: absolute; top: 8px; right: 8px; z-index: 50; background: #000a; padding: 2px 10px; border-radius: 99px; font-size: 12px; }
+  .note { color: var(--muted); font-size: 13px; margin: 8px 0 0; max-width: 110ch; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 900px) { .cols { grid-template-columns: 1fr; } }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  .new { color: #8fd18f; } .del { color: #e58a84; } .chg { color: #e8c34a; }
+
+  .e { position: absolute; }
+  .t { font-size: calc(var(--u) * 26); font-weight: 700; color: #fff; text-shadow: 0 1px 3px #000; }
+  .round { border-radius: 50%; background: var(--hud-bg); border: calc(var(--u)*3) solid var(--frame); display: grid; place-items: center; cursor: pointer; }
+  .round svg { width: 56%; height: 56%; }
+  .emg .emc { position: absolute; inset: 0; box-sizing: border-box; padding: calc(var(--u)*8); }
+  .emg.lock .emc { opacity: .5; cursor: not-allowed; }
+  .emg .emc .sw { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(transparent calc((1 - var(--r, 0)) * 360deg), #000000b0 0); }
+  .emg .emc .cdn { position: absolute; color: #fff; font-size: calc(var(--u)*30); font-weight: 700; text-shadow: 0 0 4px #000; }
+  .emg .dots { position: absolute; bottom: calc(var(--u)*-10); left: 0; right: 0; text-align: center; font-size: calc(var(--u)*14); color: #fff; letter-spacing: calc(var(--u)*4); }
+  .emg .tip { display: none; position: absolute; left: 0; top: calc(100% + var(--u)*24); z-index: 40; width: calc(var(--u)*560); background: #0d0f13f2; border: calc(var(--u)*3) solid var(--frame); border-radius: calc(var(--u)*10); padding: calc(var(--u)*12) calc(var(--u)*16); color: #fff; font-weight: 600; text-align: left; }
+  .emg:hover .tip, .emg.showtip .tip { display: block; }
+  .emg .tip .tt { display: block; font-size: calc(var(--u)*24); color: var(--frame); margin-bottom: calc(var(--u)*4); }
+  .emg .tip .sub { margin-top: calc(var(--u)*8); font-size: calc(var(--u)*18); color: #bfc3cc; font-weight: 400; }
+  .emg.deny { animation: shk .35s; } @keyframes shk { 20% { translate: calc(var(--u)*-6) 0; } 60% { translate: calc(var(--u)*6) 0; } }
+  .ck { display: flex; align-items: flex-start; gap: calc(var(--u)*10); font-size: calc(var(--u)*22); margin-top: calc(var(--u)*6); }
+  .ck b { flex: none; width: calc(var(--u)*26); text-align: center; font-size: calc(var(--u)*24); }
+  .ck.ok b { color: #7be08a; } .ck.no b { color: #ff6b61; } .ck.no { color: #ffb4ae; }
+  .dock .ck { font-size: calc(var(--u)*24); }
+  .dock .upg.off { background: #2a2f38; border-color: #3a4250; color: #7a808c; cursor: not-allowed; } .dock .upg.off:hover { background: #2a2f38; }
+  .hp { position: absolute; inset: 0; background: var(--track); border-radius: 0 calc(var(--u)*6) calc(var(--u)*6) 0; overflow: hidden; }
+  .hp i { position: absolute; inset: 0 auto 0 0; display: block; }
+  .hp .fl { width: var(--w, 100%); }
+  .hp .tr { background: var(--trail); width: var(--t, 100%); transition: width var(--d, 0s) linear var(--dl, 0s); z-index: 1; }
+  .hp .fl { z-index: 2; }
+  .hp b { position: absolute; z-index: 3; right: calc(var(--u)*10); top: 50%; translate: 0 -50%; color: #fff; font-size: calc(var(--u)*24); text-shadow: 0 0 2px #000; }
+  .hp .num { position: absolute; z-index: 3; left: calc(var(--u)*90); top: 50%; translate: 0 -50%; color: #fff; font-size: calc(var(--u)*22); opacity: 0; transition: opacity .15s; text-shadow: 0 1px 2px #000; }
+  .hp:hover .num { opacity: 1; }
+  .hp.low { animation: lowp .9s ease-in-out infinite; }
+  @keyframes lowp { 50% { box-shadow: inset 0 0 0 calc(var(--u)*5) var(--low), 0 0 calc(var(--u)*16) var(--low); } }
+  .xpring { position: absolute; border-radius: 50%; background: conic-gradient(var(--xp) calc(var(--p) * 1turn), #ffffff22 0); transition: --p .8s ease-out; }
+  .xpring.nt { transition: none; }
+  .xpring.glow { box-shadow: 0 0 calc(var(--u)*34) var(--neon); background: var(--neon); }
+  .dia { position: absolute; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: var(--frame); cursor: pointer; }
+  .dia .in { position: absolute; inset: calc(var(--u)*5); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: var(--skill-bg); display: grid; place-items: center; color: var(--skill-icon); font-size: calc(var(--u)*58); overflow: hidden; }
+  .dia .sw { position: absolute; inset: 0; background: conic-gradient(transparent calc((1 - var(--r, 0)) * 360deg), #000000b0 0); }
+  .dia .cdn { position: absolute; color: #fff; font-size: calc(var(--u)*34); font-weight: 700; text-shadow: 0 0 4px #000; }
+  .dia .key { position: absolute; bottom: calc(var(--u)*24); left: 50%; translate: -50% 0; background: #000c; color: #fff; width: calc(var(--u)*30); height: calc(var(--u)*30); border-radius: 50%; display: grid; place-items: center; font-size: calc(var(--u)*20); z-index: 3; }
+  .dia.flash { animation: flash .6s; } @keyframes flash { 30% { filter: brightness(2.2); } }
+  .wv { position: absolute; inset: 0; overflow: hidden; display: grid; place-items: center; }
+  .wv .wi { position: absolute; font-size: calc(var(--u)*58); }
+  .toastcol { position: absolute; display: flex; flex-direction: column; justify-content: flex-end; gap: calc(var(--u)*12); }
+  .toast { background: var(--toast-bg); border: calc(var(--u)*3) solid var(--c); border-left-width: calc(var(--u)*14); border-radius: calc(var(--u)*8); padding: calc(var(--u)*8) calc(var(--u)*14); color: #fff; animation: tin .35s ease-out; }
+  .toast b { display: block; font-size: calc(var(--u)*26); line-height: 1.2; } .toast span { display: block; font-size: calc(var(--u)*21); color: #d6d3c8; line-height: 1.2; }
+  @keyframes tin { from { opacity: 0; translate: calc(var(--u)*60) 0; } }
+  .card { position: absolute; perspective: calc(var(--u)*1400); }
+  .fc { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .6s; }
+  .fc.down { transform: rotateY(180deg); }
+  .fc .f, .fc .b { position: absolute; inset: 0; backface-visibility: hidden; border-radius: calc(var(--u)*16); padding: calc(var(--u)*18); text-align: center; }
+  .fc .f { background: url(hud_assets/tex_parchment.png) center/cover, var(--card); border: calc(var(--u)*5) solid #7a5fb0; color: #2a2230; font-size: calc(var(--u)*30); font-weight: 700; }
+  .fc .f small { display: block; font-weight: 400; font-size: calc(var(--u)*21); margin-top: 8px; }
+  .fc .f .big { font-size: calc(var(--u)*110); margin: calc(var(--u)*20) 0 calc(var(--u)*6); }
+  .fc .b { transform: rotateY(180deg); background: url(hud_assets/tex_card_back.png) center/cover, repeating-linear-gradient(45deg, #3a2b57, #3a2b57 12px, #4a3a6a 12px, #4a3a6a 24px); border: calc(var(--u)*5) solid #c99a3d; }
+  .fc.boss .f { border-color: var(--frame); background: #f6dca0; } .fc.trap .f { border-color: #8e3bc0; background: #e3d2ef; }
+  .rcard { transition: transform .35s cubic-bezier(.2,.8,.3,1.1), opacity .35s; z-index: 15; }
+  .rcard.rise { animation: cardrise .55s cubic-bezier(.2,.8,.3,1) backwards; }
+  @keyframes cardrise { from { translate: 0 calc(var(--u)*330); opacity: 0; } }
+  .rcard:not(.flying):hover { transform: translateY(calc(var(--u)*-300)) !important; z-index: 25; }
+  .rcard.gone { opacity: 0; transform: translateY(calc(var(--u)*300)) !important; pointer-events: none; }
+  .sp2 { position: absolute; width: calc(var(--u)*16); height: calc(var(--u)*16); border-radius: 50%; background: radial-gradient(circle, #fff, var(--neon) 40%, transparent 70%); box-shadow: 0 0 calc(var(--u)*14) var(--neon2); pointer-events: none; z-index: 40; }
+  .dock { display: flex; flex-direction: column; position: absolute; background: var(--hud-bg); border: calc(var(--u)*3) solid var(--frame); border-radius: calc(var(--u)*12); padding: calc(var(--u)*14); color: #fff; }
+  .dock .ico { display: flex; gap: calc(var(--u)*12); }
+  .dock .ico div { width: calc(var(--u)*62); height: calc(var(--u)*62); border: calc(var(--u)*3) solid var(--frame); border-radius: 50%; display: grid; place-items: center; font-size: calc(var(--u)*30); cursor: pointer; }
+  .dock .ico div.on { background: var(--frame); color: #111; }
+  .dock .cap { margin: calc(var(--u)*10) 0 0; font-size: calc(var(--u)*28); font-weight: 700; }
+  .dock .row { display: flex; justify-content: space-between; background: #ffffff14; border-radius: 6px; padding: calc(var(--u)*8) calc(var(--u)*12); margin-top: calc(var(--u)*8); font-size: calc(var(--u)*24); }
+  .dock .tabnames { font-size: calc(var(--u)*16); color: #bfc3cc; margin-top: calc(var(--u)*6); display: flex; gap: calc(var(--u)*12); }
+  .dock .tabnames span { width: calc(var(--u)*62); text-align: center; }
+  .warn { position: absolute; left: -5%; width: 110%; top: calc(var(--u)*330); height: calc(var(--u)*380); transform: rotate(-5deg); pointer-events: none; z-index: 30; }
+  .warn .clip { position: absolute; inset: 0; clip-path: inset(0 0 0 100%); }
+  .warn.play .clip { animation: warnIn 3s linear forwards; }
+  @keyframes warnIn { 0% { clip-path: inset(0 0 0 100%); } 9% { clip-path: inset(0 0 0 0); } 88% { clip-path: inset(0 0 0 0); } 100% { clip-path: inset(0 100% 0 0); } }
+  .warn .bk, .warn .fl2 { position: absolute; inset: 0; }
+  .warn .bk { background: #0b0b0b; }
+  .warn .fl2 { background: radial-gradient(ellipse at 72% 50%, #ffffff 0%, #fbfaf6 38%, #f8e7a8 100%); } .warn .fl2 svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .warn .txt { filter: drop-shadow(0 0 calc(var(--u)*5) #fff) drop-shadow(0 0 calc(var(--u)*10) #fff); position: absolute; left: 4%; top: 50%; translate: 0 -50%; width: 56%; text-align: center; }
+  .warn .nrow { display: flex; align-items: center; justify-content: center; }
+  .warn .bname { font-family: 'Bangers', Impact, 'Arial Black', sans-serif; font-weight: 400; line-height: .92; color: #d4160f; letter-spacing: calc(var(--u)*22); -webkit-text-stroke: calc(var(--u)*7) #000; paint-order: stroke fill; text-shadow: 0 calc(var(--u)*7) 0 #000; white-space: nowrap; text-align: center; }
+  .warn .bname span { display: inline-block; opacity: 0; }
+  .warn.play .bname span { animation: letter .2s ease-out forwards; }
+  @keyframes letter { 0% { opacity: 0; } 100% { opacity: 1; } }
+  .warn .fl2 svg { filter: blur(calc(var(--u)*3)); }
+  .warn .wash { position: absolute; inset: 0; background: linear-gradient(to left, rgba(255,200,40,.7), rgba(255,200,40,.45) 45%, rgba(255,200,40,0) 100%); }
+
+
+  .warn .bosswrap { position: absolute; left: 0; right: 0; z-index: 2; opacity: 0; filter: brightness(10); }
+  .warn .bosswrap img { position: absolute; right: 13%; top: 0; width: 30%; display: block; }
+  .warn.play .bosswrap { animation: bossin .5s .5s ease-out forwards, bossout .35s 2.65s ease-in forwards; }
+  @keyframes bossin { to { filter: brightness(1); opacity: 1; } } @keyframes bossout { to { opacity: 0; translate: 6% 0; } }
+  .warn .slash { position: absolute; top: -20%; bottom: -20%; width: calc(var(--u)*30); background: #ff3b30; box-shadow: 0 0 calc(var(--u)*40) #ff3b30; right: 0; opacity: 0; z-index: 3; }
+  .warn.play .slash { animation: slash .35s ease-in forwards; } @keyframes slash { 0% { right: -3%; opacity: 1; } 100% { right: 103%; opacity: 0; } }
+  .redvig { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 40%, #c98a00 140%); opacity: 0; z-index: 29; pointer-events: none; }
+  .redvig.play { animation: vig 3s ease-in-out; } @keyframes vig { 15%,80% { opacity: .55; } 0%,100% { opacity: 0; } }
+  .bbox { position: absolute; inset: 0; background: var(--track); border: calc(var(--u)*3) solid var(--frame); border-radius: calc(var(--u)*6); transition: box-shadow .4s, border-color .4s; }
+  .bbox.enr { border-color: #6b0b12; box-shadow: 0 0 calc(var(--u)*6) #ff2a3a, 0 0 calc(var(--u)*16) #ff2a3a88, inset 0 0 calc(var(--u)*6) #ff2a3a55; }
+  .ai { display: grid; place-items: center; width: 100%; height: 100%; } .ai img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .dia .in > .ai { width: 113%; height: 113%; flex: none; }
+  .dia.merge { background: #d4381c; }
+  .dia.merge .key { background: #5a0b10d0; }
+  .wv .wi { width: 100%; height: 100%; display: grid; place-items: center; }
+  .wv .wi .ai { width: 118%; height: 118%; }
+  .fade { animation: fadeout .55s ease-in forwards; } @keyframes fadeout { to { opacity: 0; } }
+  .lvb { background: var(--frame); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+  .lvb .lvi { position: absolute; inset: calc(var(--u)*4); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: #0d0f13; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: calc(var(--u)*21); }
+  .dock .cap { display: flex; justify-content: space-between; align-items: center; margin-top: 0; }
+  .dock .cap .x { font-size: calc(var(--u)*26); color: #bfc3cc; cursor: pointer; font-weight: 400; }
+  .dock .tbar { position: relative; height: calc(var(--u)*38); background: #00000080; border-radius: calc(var(--u)*6); margin-top: calc(var(--u)*10); overflow: hidden; }
+  .dock .tbar i { position: absolute; inset: 0 auto 0 0; background: var(--fortress); } .dock .tbar span { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--u)*22); text-shadow: 0 1px 2px #000; }
+  .dock .stats { display: flex; gap: calc(var(--u)*10); margin-top: calc(var(--u)*10); }
+  .dock .stats > div { flex: 1; display: flex; align-items: center; justify-content: center; gap: calc(var(--u)*8); background: #ffffff14; border-radius: 6px; padding: calc(var(--u)*8) calc(var(--u)*4); font-size: calc(var(--u)*26); font-weight: 700; }
+  .dock .stats svg { width: calc(var(--u)*30); height: calc(var(--u)*30); flex: none; }
+  .dock .stats .new b { color: #9dff3b; } .dock .row .new { color: #9dff3b; }
+  .dock .upg { margin-top: calc(var(--u)*12); display: flex; justify-content: center; align-items: center; gap: calc(var(--u)*10); background: #2f6b3b; border: calc(var(--u)*3) solid #4fae62; border-radius: calc(var(--u)*10); padding: calc(var(--u)*12); font-size: calc(var(--u)*26); font-weight: 700; cursor: pointer; }
+  .dock .upg:hover { background: #3a8449; }
+  .dock .sr { display: flex; gap: calc(var(--u)*10); margin-top: calc(var(--u)*10); }
+  .dock .sb { flex: 1; position: relative; overflow: hidden; display: flex; justify-content: center; align-items: center; gap: calc(var(--u)*4); white-space: nowrap; background: #ffffff1a; border: calc(var(--u)*3) solid var(--frame); border-radius: calc(var(--u)*10); padding: calc(var(--u)*10) calc(var(--u)*2); font-size: calc(var(--u)*20); font-weight: 700; cursor: pointer; }
+  .dock .sb:hover { background: #c99a3d33; }
+  .dock .sb .rb { position: absolute; left: 0; bottom: 0; height: calc(var(--u)*4); background: #6ec3e8; animation: rbshrink 14s linear forwards; } @keyframes rbshrink { from { width: 100%; } to { width: 0; } }
+  .dock .pbtn { margin-top: calc(var(--u)*8); position: relative; background: #ffffff1a; border: calc(var(--u)*3) solid var(--frame); border-radius: calc(var(--u)*10); padding: calc(var(--u)*10); text-align: center; font-size: calc(var(--u)*26); font-weight: 700; letter-spacing: calc(var(--u)*2); cursor: pointer; }
+  .dock .dd { position: absolute; left: 0; right: 0; bottom: 100%; z-index: 5; margin-bottom: calc(var(--u)*4); background: #0d0f13f2; border: calc(var(--u)*3) solid var(--frame); border-radius: calc(var(--u)*10); overflow: hidden; }
+  .dock .dd div { padding: calc(var(--u)*10); } .dock .dd div:hover { background: #c99a3d55; } .dock .dd div.on { color: var(--frame); }
+  .wbtn2:hover { background: #ffffff26 !important; border-color: var(--frame) !important; }
+  .rcard.flying { pointer-events: none; z-index: 30; }
+  .prio { display: flex; gap: calc(var(--u)*10); margin-top: calc(var(--u)*10); } .prio div { width: calc(var(--u)*72); height: calc(var(--u)*72); border-radius: calc(var(--u)*10); border: calc(var(--u)*3) solid #ffffff40; padding: calc(var(--u)*4); cursor: pointer; } .prio div.on { border-color: var(--frame); background: #c99a3d33; }
+  .bill2 { position: absolute; display: flex; gap: calc(var(--u)*14); align-items: center; color: #fff; text-shadow: 0 0 calc(var(--u)*6) #000, 0 calc(var(--u)*2) calc(var(--u)*3) #000; transition: opacity .4s, transform .4s; }
+  .bill2.off { opacity: 0; transform: translateY(calc(var(--u)*14)); }
+  .bill2 .cap { width: calc(var(--u)*56); height: calc(var(--u)*56); border-radius: calc(var(--u)*12); background: #f3e6c8; border: calc(var(--u)*3) solid #1a1a1a; color: #1a1a1a; text-shadow: none; font-weight: 800; font-size: calc(var(--u)*32); display: grid; place-items: center; flex: none; transition: transform .1s; }
+  .bill2.press .cap { transform: scale(.9); background: #ffd76a; }
+  .bill2 b { display: block; font-size: calc(var(--u)*28); line-height: 1.15; } .bill2 span.s { display: block; font-size: calc(var(--u)*20); color: #e6e3da; }
+  .bill2 .bar { height: calc(var(--u)*9); background: #00000080; border-radius: 6px; margin-top: calc(var(--u)*6); overflow: hidden; min-width: calc(var(--u)*200); border: calc(var(--u)*1.5) solid #ffffff90; } .bill2 .bar i { display: block; height: 100%; width: 0; background: var(--fortress); }
+  .bill2.hold .bar i { animation: holdbar 2.4s linear forwards; }
+  @keyframes holdbar { to { width: 100%; } }
+  .wheelwrap { position: absolute; z-index: 30; }
+  .wheelwrap svg { width: 100%; height: 100%; display: block; }
+  .wheelwrap .sec path.s { fill: var(--wheel); stroke: var(--wheel-line); stroke-width: 6; transition: fill .12s; cursor: pointer; }
+  .wheelwrap .sec:hover path.s { fill: var(--wheel-hover); }
+  .wheelwrap .sec.lk { opacity: .45; } .wheelwrap .sec.lk path.s { cursor: not-allowed; } .wheelwrap .sec.lk:hover path.s { fill: var(--wheel); }
+  .wheelwrap text { fill: #fff; font-family: system-ui, sans-serif; pointer-events: none; text-anchor: middle; }
+  .wheelwrap .gold { fill: var(--neon); font-weight: 700; }
+  .wheelwrap .hole { fill: #0a0c10f0; stroke: var(--frame); stroke-width: 4; cursor: pointer; }
+  .range { position: absolute; border-radius: 50%; border: calc(var(--u)*4) solid #ffffffbb; background: #ffffff18; translate: -50% -50%; pointer-events: none; z-index: 20; display: none; }
+  .cross { position: absolute; left: 50%; top: 50%; width: calc(var(--u)*30); height: calc(var(--u)*30); translate: -50% -50%; border: calc(var(--u)*3) solid #fff; border-radius: 50%; opacity: .85; display: none; z-index: 45; pointer-events: none; }
+  .cross::after { content: ''; position: absolute; inset: 40%; background: #fff; border-radius: 50%; }
+  .shot[data-view="tp"] .cross { display: block; } .shot[data-open="1"] .cross { display: none !important; }
+  .cur { position: absolute; width: calc(var(--u)*34); height: calc(var(--u)*34); z-index: 60; pointer-events: none; display: none; }
+  .shot[data-view="tp"][data-open="1"] .cur { display: block; } .shot[data-view="tp"][data-open="1"] { cursor: none; }
+  .panelr { position: absolute; border-radius: calc(var(--u)*34); padding: calc(var(--u)*30); color: #fff; text-align: center; box-shadow: 0 calc(var(--u)*10) calc(var(--u)*40) #000a; }
+  .stat { display: flex; align-items: center; gap: calc(var(--u)*16); border-radius: calc(var(--u)*22); padding: calc(var(--u)*12) calc(var(--u)*18); font-size: calc(var(--u)*34); font-weight: 700; }
+  .stat .ic { width: calc(var(--u)*62); height: calc(var(--u)*62); border-radius: 50%; display: grid; place-items: center; flex: none; } .stat .ic svg { width: 62%; height: 62%; }
+  .stat small { display: block; font-size: calc(var(--u)*17); font-weight: 400; opacity: .8; line-height: 1.1; }
+  .skip { position: absolute; width: calc(var(--u)*84); height: calc(var(--u)*84); border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
+  .skip svg.r { position: absolute; inset: 0; width: 100%; height: 100%; rotate: -90deg; } .skip .g { width: 46%; position: relative; display: grid; }
+  .skip .arc { stroke-dasharray: 100; stroke-dashoffset: 100; } .skip.run .arc { animation: cd5 5s linear forwards; } @keyframes cd5 { to { stroke-dashoffset: 0; } }
+  .pop { animation: popout .45s ease-in forwards; } @keyframes popout { to { transform: scale(.6); opacity: 0; } }
+  .pin { animation: popin .4s ease-out; } @keyframes popin { from { transform: scale(.6); opacity: 0; } }
+  .lvup { z-index: 12; display: flex; align-items: center; justify-content: center; gap: calc(var(--u)*6); position: absolute; color: var(--neon); font-weight: 800; text-shadow: 0 0 10px var(--neon); animation: rise 1.6s ease-out forwards; }
+  @keyframes rise { from { opacity: 1; translate: 0 0; } to { opacity: 0; translate: 0 calc(var(--u)*-90); } }
+  .deckhost .deck { position: absolute; inset: 0; cursor: pointer; }
+  .deck .c { position: absolute; width: calc(var(--u)*78); height: calc(var(--u)*104); border-radius: calc(var(--u)*8); background: #4a3a6a; border: calc(var(--u)*3) solid var(--frame); }
+  .deck .n { position: absolute; inset: 0; display: grid; place-items: center; z-index: 2; color: #fff; font-size: calc(var(--u)*34); font-weight: 800; text-shadow: 0 1px 3px #000; }
+  .deck.bump { animation: bump .5s; } @keyframes bump { 40% { transform: scale(1.18); filter: brightness(1.5); } }
+  /* last 5 s before the next wave: the wave block pulses softly once per second, no seconds shown */
+  /* new wave starts: the "Wave N / 30" label scales up then back down */
+  .wnum { display: inline-block; transform-origin: center; } .wpop { animation: wpop .6s ease-out; } @keyframes wpop { 0% { transform: scale(1); } 35% { transform: scale(1.45); } 100% { transform: scale(1); } }
+  .wtick { animation: wtick 1s ease-out 5; } @keyframes wtick { 0% { box-shadow: 0 0 0 0 #ffd36e00; filter: brightness(1); } 18% { box-shadow: 0 0 calc(var(--u)*18) calc(var(--u)*2) #ffd36e99; filter: brightness(1.35); } 100% { box-shadow: 0 0 0 0 #ffd36e00; filter: brightness(1); } }
+  .deckview { position: absolute; left: calc(var(--u)*-70); top: calc(var(--u)*124); display: none; gap: calc(var(--u)*8); background: var(--hud-bg); border: calc(var(--u)*3) solid var(--frame); border-radius: calc(var(--u)*10); padding: calc(var(--u)*10); z-index: 25; }
+  .deckhost:hover .deckview { display: flex; }
+  .mini { width: calc(var(--u)*110); border-radius: calc(var(--u)*8); background: var(--card); color: #2a2230; text-align: center; padding: calc(var(--u)*6); font-size: calc(var(--u)*19); font-weight: 700; }
+  .mini .big { font-size: calc(var(--u)*46); }
+  .tut { background: var(--hud-bg); border-radius: calc(var(--u)*12); border-left: calc(var(--u)*8) solid var(--frame); padding: calc(var(--u)*18) calc(var(--u)*22); color: #fff; }
+  .tut h4 { margin: 0 0 calc(var(--u)*10); font-size: calc(var(--u)*32); font-weight: 800; }
+  .tut p { display: flex; gap: calc(var(--u)*12); align-items: flex-start; margin: calc(var(--u)*8) 0 0; font-size: calc(var(--u)*25); color: #e4e1d6; line-height: 1.3; }
+  .tut p svg { width: calc(var(--u)*26); height: calc(var(--u)*26); flex: none; margin-top: calc(var(--u)*4); }
+</style>
+</head>
+<body>
+<main>
+  <h1>HUD hiện tại và HUD sau khi áp dụng plan (PR #281 + luồng trận liền mạch)</h1>
+  <p class="sub">Ảnh "Hiện tại" chụp từ trận thật (nhánh week12/update1-plan, 1920×1080). "Sau plan" là mô phỏng HTML theo bảng vị trí của <code>design_main_hud_in_run.md</code> và <code>design_core_update_rehearsal.md</code>, vẽ trên cùng cảnh đã tắt HUD, có hiệu ứng chạy được: dùng nút xanh phía trên khung, hoặc bấm trực tiếp skill 1-2-3 (cũng có phím 1 2 3), nhấn giữ F, rê chuột lên thanh máu. Màu và icon là hình tạm như wireframe.</p>
+  <div class="tabs" id="tabs"></div>
+  <div class="bar">
+    <button id="bBefore" aria-pressed="false">Hiện tại</button><button id="bAfter" aria-pressed="true">Sau plan</button><button id="bSplit" aria-pressed="false">Cạnh nhau</button>
+    <button id="bMode">Chế độ: Tiền tuyến (Tab)</button><button id="bNear">Vị trí: gần thành</button><button id="bMith">Mithril: 6</button>
+  </div>
+  <div class="ctl" id="ctl"></div>
+  <div id="view"></div>
+  <p class="note" id="note"></p>
+
+  <h2>Đối chiếu từng nút và panel</h2>
+  <table>
+    <tr><th>Phần HUD</th><th>Hiện tại (thấy trong ảnh)</th><th>Theo plan</th></tr>
+    <tr><td>Máu Thành / Chỉ huy</td><td>Ba thanh chữ nhật góc trên trái có tên, số máu cố định</td><td class="chg">Avatar tròn có vòng XP; hai thanh máu đỏ/xanh gắn bên phải, đầu trái vuông chỉ lấp dưới vòng khoảng 10 px; số chỉ hiện khi rê chuột; lớp trắng mờ trượt theo; dưới 25% viền đỏ phập phồng</td></tr>
+    <tr><td>Kinh nghiệm</td><td>Thanh "Tân binh 0%"</td><td class="chg">Vòng XP quanh avatar; lên cấp sáng neon + "LV UP"</td></tr>
+    <tr><td>Vàng · Mithril · tua · sửa khẩn cấp</td><td>Panel chữ ở góc trên phải; khối "Sửa khẩn cấp" đè dưới skill</td><td class="chg">Icon + số hàng ngang; tua và sửa khẩn cấp thành nút tròn; sửa thành chỉ dùng được khi còn lượt, có Mithril và đứng gần thành</td></tr>
+    <tr><td>Số wave</td><td>Chữ nhiều dòng (trạng thái, địch, đồng hồ)</td><td class="chg">Khối số wave; đầu lâu hai sừng khi sắp/đang wave boss; xấp bài wave bên cạnh</td></tr>
+    <tr><td>Bắt đầu wave</td><td>Nút chữ lớn đáy màn (PREP)</td><td class="del">Bỏ nút Bắt đầu wave; PREP chỉ còn khi dọn sạch map trước wave sau (có thưởng); nút icon hai kiếm chéo gọi wave sớm (hiện sau 30 s)</td></tr>
+    <tr><td>Skill / đổi vũ khí</td><td>Ba ô vuông nhỏ; đổi vũ khí chỉ ở panel Chỉ huy</td><td class="chg">Bốn ô hình thoi, ảnh cắt theo thoi, viền vàng skill thường / đỏ skill hợp nhất; bấm F = chạy vòng vũ khí kế tiếp, giữ F = vòng chọn chia theo số vũ khí; viền ô là độ bền</td></tr>
+    <tr><td>Panel bên phải</td><td>Mỗi loại một khung riêng</td><td class="chg">Một dock chung cho Fortress · Xây · Tháp / Trạm hồi phục · Nhân vật, không có hàng tab </td></tr>
+    <tr><td>Xây / nâng cấp / bán tại slot</td><td>Panel Xây ở PREP</td><td class="new">Chế độ Chỉ huy: click tháp hoặc slot để mở panel ở dock; Tiền tuyến: giữ phím gần slot để mở vòng 4 ô (Xây, Nâng cấp, Bán, Thu hồi); làm được trong trận; Bán và Thu hồi có hộp xác nhận không dừng game</td></tr>
+    <tr><td>Thông báo / tổng kết / chọn thưởng</td><td>Toast rải rác; bảng tổng kết; hộp thoại chọn thưởng pause</td><td class="chg">Cột toast tối đa 3; bỏ tổng kết; 3 lá bài nhô ở đáy, không pause, không có nút Bỏ qua</td></tr>
+    <tr><td>Giới thiệu boss</td><td>Thẻ nhỏ giữa trên màn hình trong state trước wave boss</td><td class="chg">Dải tên boss 3 s khi boss xuất hiện; cả trận dừng 2,65 s (Hero, trụ, quân, boss) rồi chạy lại cùng lúc</td></tr>
+    <tr><td>Thẻ vũ khí boss</td><td>Toast "Nhận vũ khí…"</td><td class="new">Thẻ lật, tan thành đốm neon bay vào nút đổi vũ khí; không pause, bỏ qua được</td></tr>
+    <tr><td>Màn thắng / thua / endless</td><td>Bảng dài nhiều dòng; nút chơi tiếp</td><td class="chg">Panel trực quan bo tròn; thắng tự đóng sau 5 s hoặc bấm |>>; thua tông đỏ; hết endless tông xanh, không lý do thua</td></tr>
+  </table>
+  <p class="note">Billboard trạm hồi, góc nhìn thứ ba, vòng chọn, bộ bài wave và hiệu ứng thẻ vũ khí chưa có trong code nên chỉ vẽ theo plan; nền vẫn là cảnh top-down. Màn thua "Hiện tại" chụp bằng cách mở trực tiếp trên cảnh trận.</p>
+</main>
+
+<script>
+/* Icons of the game live in the repo (art/icons); generated placeholders and shots sit next to this file. */
+const GAME_DIR = '../../../../art/icons/', ASSET_DIR = 'hud_assets/', SHOT_DIR = 'hud_shots/', BOSS_DIR = 'boss_intro_assets/';
+const px = v => `calc(var(--u)*${v})`;
+const box = (x,y,w,h,html,cls='',style='') => `<div class="e ${cls}" style="left:${px(x)};top:${px(y)};width:${px(w)};${h?`height:${px(h)};`:''}${style}">${html}</div>`;
+const $ = (r,s) => r.querySelector(s), $$ = (r,s) => [...r.querySelectorAll(s)];
+let timers = [], afterRoot = null, modeName = 'Tiền tuyến', endState = 0, holdT = null, slotHoldT = null, bossIdx = 0;
+let vicRank = 2, endRank = 1, endRecord = true, tipIdx = 0, dockTower = 'arrow', inkN = 0;
+const T = (fn,ms) => { const id=setTimeout(fn,ms); timers.push(id); return id; };
+const sleep = ms => new Promise(r => T(r,ms));
+/* images: real game icons live in game/, generated placeholders in assets/ (fallback markup shows if the file is missing) */
+const AI = (src,fb='') => `<span class="ai"><img src="${src}" data-fb="${encodeURIComponent(fb)}" onerror="this.parentNode.innerHTML=decodeURIComponent(this.dataset.fb)"></span>`;
+const G = (f,fb='') => AI(GAME_DIR+f,fb), AS = (f,fb='') => AI(ASSET_DIR+f,fb);
+
+const IC = {
+  swords:'<svg viewBox="0 0 24 24" stroke="#f3e6c8" stroke-width="2.2" fill="none"><path d="M5 20L19 4M19 20L5 4"/><path d="M19 4h-3M5 4h3"/></svg>',
+  door:'<svg viewBox="0 0 24 24" fill="none" stroke="#f3e6c8" stroke-width="2"><path d="M5 3h9v18H5zM16 12h6m-3-3l3 3-3 3"/></svg>',
+  ff:'<svg viewBox="0 0 24 24"><path d="M3 5l8 7-8 7zM12 5l8 7-8 7z" fill="#f3e6c8"/></svg>',
+  fox:'<svg viewBox="0 0 24 24" fill="#e0612f"><path d="M3 3l6 4h6l6-4-1 9-5 8h-6l-5-8z"/></svg>',
+  skullP:'<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3.500c4.200 0 7 2.600 7 6 0 1.700-.7 2.800-1.700 3.500V18h-2.400v-1.800h-1.500V18H10v-1.800H8.500V18H6.100v-5c-1-.7-1.700-1.800-1.700-3.500C4.400 6.100 7.800 3.500 12 3.500z"/><circle cx="9" cy="10.500" r="1.800" fill="#14171d"/><circle cx="15" cy="10.500" r="1.800" fill="#14171d"/><path d="M12 12.500l-1 2h2z" fill="#14171d"/></svg>',
+  skullB:'<svg viewBox="0 0 24 24" fill="#e0392b"><path d="M4.500 10C1.500 8.500 1 4.500 3.200 2.200 3 5 4.600 6.300 7 7zM19.500 10c3-1.500 3.500-5.500 1.300-7.800.2 2.800-1.400 4.100-3.800 4.800z"/><path d="M12 6c4 0 6.500 2.400 6.500 5.600 0 1.600-.7 2.700-1.700 3.400V19h-2.400v-1.800h-1.500V19H10v-1.800H8.500V19H6.100v-4c-1-.7-1.700-1.800-1.700-3.400C4.400 8.400 8 6 12 6z"/><circle cx="9" cy="11.500" r="1.800" fill="#2a0505"/><circle cx="15" cy="11.500" r="1.800" fill="#2a0505"/></svg>',
+  clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 8v5l3 2M9 3h6"/></svg>',
+  medal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><circle cx="12" cy="15" r="5.5"/><path d="M8 10L5 2h5l2 5 2-5h5l-3 8"/></svg>',
+  kills:'<svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M12 3.500c4.600 0 7.700 2.800 7.700 6.700 0 1.800-.8 3.100-2 3.800V19h-2.800v-2h-1.700v2H11v-2H9.300v2H6.500v-5c-1.200-.7-2-2-2-3.800C4.500 6.300 7.400 3.500 12 3.500zM8.800 9.500a1.800 1.800 0 100 3.600 1.800 1.800 0 000-3.600zm6.400 0a1.800 1.800 0 100 3.600 1.800 1.800 0 000-3.600z"/><path d="M2.500 2.500L22 22" stroke="#000" stroke-opacity=".7" stroke-width="4.200" stroke-linecap="round"/><path d="M2.500 2.500L22 22" stroke="#fff" stroke-width="2.200" stroke-linecap="round"/></svg>',
+  up:'<svg viewBox="0 0 24 24"><path d="M9 21.500v-9H4l8-9.500 8 9.500h-5v9z" fill="currentColor" stroke="#000" stroke-opacity=".65" stroke-width="1.800" stroke-linejoin="round"/></svg>',
+  flag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22V3"/><path d="M5 4h13l-3 4.500L18 13H5" fill="currentColor" fill-opacity=".25"/></svg>',
+  trophy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M7 3h10v6a5 5 0 01-10 0zM7 5H3v2a4 4 0 004 4M17 5h4v2a4 4 0 01-4 4M12 14v4M8 21h8M9 18h6"/><path d="M12 5.500l.9 1.800 2 .3-1.450 1.400.35 2-1.800-.95-1.800.95.350-2L9.100 7.600l2-.3z" fill="currentColor" stroke="none"/></svg>',
+  bulb:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.500 10.900c.6.500 1 1.200 1 2.100h5c0-.9.400-1.600 1-2.100A6 6 0 0012 3z"/></svg>',
+  skipg:'<svg viewBox="0 0 24 24" fill="#fff"><path d="M2 5l8 7-8 7zM10 5l8 7-8 7zM19 5h3v14h-3z"/></svg>',
+  warnR:'<svg viewBox="0 0 24 24"><path d="M12 2.500L23 21.500H1z" fill="#c4120c" stroke="#ff4a3a" stroke-width="1.700" stroke-linejoin="round"/><path d="M12 8.500v6" stroke="#fff" stroke-width="2.800" stroke-linecap="round"/><circle cx="12" cy="18" r="1.600" fill="#fff"/></svg>',
+  warn:'<svg viewBox="0 0 24 24"><path d="M12 2.500L23 21.500H1z" fill="#ffd23a" stroke="#3a1a00" stroke-width="1.600" stroke-linejoin="round"/><path d="M12 9v6" stroke="#3a1a00" stroke-width="2.600" stroke-linecap="round"/><circle cx="12" cy="18" r="1.500" fill="#3a1a00"/></svg>',
+  sword:'<svg viewBox="0 0 24 24" fill="none" stroke="#e5484d" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L19 5M15 5h4v4M7 13l4 4M4 20l3-3"/></svg>',
+  plusG:'<svg viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" fill="#5fd16f"/></svg>',
+  bow:'<svg viewBox="0 0 24 24" fill="none" stroke="#ffd23a" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3Q18 12 6 21M6 3v18M2 12h17M15.500 8.500L19 12l-3.500 3.500"/></svg>',
+  regen:'<svg viewBox="0 0 24 24" fill="#6fd6a0"><rect x="2" y="13" width="10" height="4"/><rect x="5" y="10" width="4" height="10"/><rect x="14" y="4.700" width="6" height="2.600"/><rect x="15.700" y="3" width="2.600" height="6"/><rect x="17" y="13.700" width="6" height="2.600"/><rect x="18.700" y="12" width="2.600" height="6"/></svg>',
+  anvil:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 14.500h18l-2.500 3.200h-3.300l1.200 3.800H8.600l1.200-3.800H6.500z"/><path d="M15.500 1.800l5 4-2.300 2.800-5-4z"/><path d="M14.200 7.600L8.400 13.800" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" fill="none"/></svg>',
+  speed:'<svg viewBox="0 0 24 24" fill="#6ec3e8"><path d="M13.500 2L5 14h6l-1.200 8L19 9.500h-6.200z"/></svg>',
+  bullet:'<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="13" height="13" fill="none" stroke="#e8c34a" stroke-width="2.200"/><rect x="7" y="7" width="11" height="11" transform="rotate(45 12.5 12.5)" fill="none" stroke="#e8c34a" stroke-width="2.200"/></svg>',
+  cursor:'<svg viewBox="0 0 24 24"><path d="M4 2l15 10-7 1.500 4 7-3 1.500-4-7-5 5z" fill="#fff" stroke="#000" stroke-width="1.500"/></svg>',
+};
+const ROMAN = ['','I','II','III','IV','V'];
+const MON = {
+  grunt:  () => AS('icon_mon_grunt.png','🧟'),
+  knight: () => AS('icon_mon_knight.png','⚔️'),
+  undead: () => AS('icon_mon_undead.png','💀'),
+  swift:  () => `<span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="#e8a21a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l7 7-7 7M11 5l7 7-7 7"/><path d="M19 5l3 7-3 7" opacity=".55"/></svg></span>`,
+  armored:() => G('shield_icon.png','🛡'),
+};
+const MON_NAME = {grunt:'Lính bộ',knight:'Hiệp sĩ',undead:'Xác sống',swift:'Linh hoạt',armored:'Bền bỉ'};
+const MOD_TEXT = {swift:'Tốc độ +25%',armored:'Trụ −20% · Hero −10%'};
+
+/* ranking: ink circle with the letter */
+function inkRank(letter){
+  const id='ink'+(++inkN), fs=letter.length===1?112:letter.length===2?88:68;
+  return `<svg viewBox="0 0 200 200" style="width:100%;height:100%;overflow:visible"><defs><filter id="${id}" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="10"/></filter></defs>
+  <g filter="url(#${id})" fill="none" stroke="#c4241c" stroke-linecap="round"><path d="M104 14C48 10 12 62 22 116C32 172 104 194 152 170C196 148 194 70 152 38C130 22 104 22 84 26" stroke-width="13"/><path d="M92 20C40 26 20 80 30 120C44 168 110 184 150 160" stroke-width="5" opacity=".65"/></g>
+  <text x="100" y="${(100+fs*0.36).toFixed(1)}" text-anchor="middle" font-size="${fs}" font-weight="900" font-family="Georgia,'Times New Roman',serif" fill="#fff3c4" stroke="#7a0f0f" stroke-width="3" paint-order="stroke" filter="url(#${id})">${letter}</text></svg>`;
+}
+
+/* ---------- HUD blocks ---------- */
+function hpBars(){
+  const bar=(x,y,w,h,k,col,ico,num)=>box(x,y,w,h,`<div class="hp" data-k="${k}" style="--w:100%;--t:100%"><i class="tr"></i><i class="fl" style="background:${col}"></i><b>${ico}</b><span class="num">${num}</span></div>`);
+  return bar(192,84,420,47,'c','var(--commander)','+','120/120') + bar(192,131,308,31,'f','var(--fortress)','♜','1100/1100');
+}
+function avatar(p,lvl){ return box(4,4,206,206,'','xpring',`--p:${p||.35}`) + box(14,14,186,186,`<div style="width:100%;height:100%;border-radius:50%;background:#000;border:${px(5)} solid var(--frame);display:grid;place-items:center;cursor:pointer"><div style="width:58%">${IC.fox}</div></div>`,'','z-index:3')
+  + box(84,187,46,46,`<div class="lvi"><span class="lv">${lvl||5}</span></div>`,'lvb','z-index:6'); }
+const modeInner = () => `<span style="width:${px(38)};height:${px(38)};display:inline-block;vertical-align:middle;margin-right:${px(10)}">${G(modeName==='Tiền tuyến'?'frontline_mode_icon.png':'commander_mode_icon.png')}</span>${modeName}`;
+function modeChip(){ return box(215,24,230,49,`<div class="t" id="modechip" style="display:flex;align-items:center;font-size:${px(26)};padding:${px(5)} ${px(14)};height:100%;background:var(--hud-bg);border-radius:${px(8)};text-align:left">${modeInner()}</div>`); }
+function resBlock(){ return box(214,174,249,50,`<div style="display:flex;gap:${px(14)};align-items:center" class="t"><span style="width:${px(44)};height:${px(44)};display:inline-block">${G('gold_icon.png')}</span>10000<span style="width:${px(44)};height:${px(44)};display:inline-block;margin-left:${px(12)}">${G('mithril_icon.png')}</span><span id="mithn">6</span></div>`)
+  + box(478,162,80,80,`<div class="round emc">${G('emergency_repair_icon.png')}<span class="sw" style="--r:0"></span><span class="cdn"></span><span class="dots">●●●</span></div><div class="tip"></div>`,'emg','').replace('class="e emg"','class="e emg" id="emg"'); }
+function ffBtn(){ return box(1799,27,84,84,IC.ff+`<span style="position:absolute;bottom:${px(4)};font-size:${px(16)};color:#fff">x1</span>`,'round'); }
+const doorBtn = (extra='') => box(1701,27,84,84,IC.door,'round doorbtn',extra);
+const DECK0 = () => [{k:'grunt',c:4},{k:'knight',c:2},{k:'undead',c:3}];
+function miniCard(c){
+  if(c.mod) return `<div class="mini" style="background:#e3d2ef;border:${px(3)} solid #8e3bc0"><div style="font-size:${px(14)};font-weight:800;color:#6d2a9a;line-height:1.1">Thẻ nguyền rủa</div><div style="width:${px(60)};height:${px(60)};margin:${px(4)} auto">${MON[c.k]()}</div>${MON_NAME[c.k]}<div style="font-size:${px(15)};font-weight:400;color:#6d2a9a">Wave ${c.wave}</div></div>`;
+  return `<div class="mini"><div class="big">${MON[c.k]()}</div>${MON_NAME[c.k]}<div style="font-size:${px(28)}">×${c.c}</div></div>`;
+}
+function deck(){
+  const cards=DECK0();
+  return box(652,86,110,114,`<div class="deck"><div class="c" style="left:${px(22)};top:${px(4)};transform:rotate(8deg)"></div><div class="c" style="left:${px(12)};top:${px(8)};transform:rotate(-2deg)"></div><div class="c" style="left:${px(2)};top:${px(10)};transform:rotate(-8deg);background:#5a4880"></div><div class="n">${cards.length}</div></div>
+   <div class="deckview">${cards.map(miniCard).join('')}</div>`,'deckhost');
+}
+// last 5 s before the next wave: five soft pulses one second apart, then the wave number goes up
+function waveWarn(r){
+  const n=$(r,'.wnum'); if(!n) return; const blk=n.parentElement;
+  blk.classList.remove('wtick'); void blk.offsetWidth; blk.classList.add('wtick');
+  T(()=>{ blk.classList.remove('wtick'); waveNext(r); },5000);
+}
+// a new wave starts: "Wave N / 30" scales up and back down once
+function wavePop(r){ const n=$(r,'.wnum'); if(!n) return; n.classList.remove('wpop'); void n.offsetWidth; n.classList.add('wpop'); }
+function waveNext(r){
+  const n=$(r,'.wnum'); if(!n) return; const m=n.textContent.match(/Wave (\d+) \/ (\d+)/);
+  if(m) n.textContent=`Wave ${Math.min(+m[1]+1,+m[2])} / ${m[2]}`; wavePop(r);
+}
+function waveBlock(txt,skull){
+  return box(776,80,388,114,`<div class="t" style="text-align:center;background:var(--hud-bg);border-radius:${px(12)};padding:${px(14)};display:flex;gap:${px(16)};justify-content:center;align-items:center;height:100%"><span style="width:${px(64)};height:${px(64)};display:inline-block">${skull?IC.skullB:IC.skullP}</span><span class="wnum">${txt}</span></div>`) + deck();
+}
+/* skills: art cropped to the diamond; frame colour = skill kind (gold normal, red merged) */
+const SKI = [['skills/sword_wave_icon.png',0],['skills/firebomb_icon.png',0],['skills/blade_tempest_icon.png',1]];
+/* weapons: names and icons as in the game (data/weapons, strings.csv) */
+const WEAPON_POOL = [
+  {n:'Kiếm thường',f:'weapons/base_icon.png',dur:null},
+  {n:'Xích Tiêu Kiếm',f:'weapons/burn_icon.png',dur:.7},
+  {n:'Hàn Sương Kiếm',f:'weapons/frost_icon.png',dur:.4},
+  {n:'Lôi Kiếm',f:'weapons/chain_icon.png',dur:0},
+  {n:'Nộ Kiếm',f:'weapons/rampage_icon.png',dur:1},
+  {n:'Truy Phong Kiếm',f:'weapons/swift_icon.png',dur:.85},
+];
+const wIcon = w => G(w.f);
+function skills(){
+  const cell=(x,y,k,inner,cls='')=>box(x,y,171,171,`<div class="in">${inner}</div><span class="key">${k}</span>`,'dia '+cls);
+  const sk=(x,y,i)=>cell(x,y,i+1,`${G(SKI[i][0])}<span class="sw" style="--r:0"></span><span class="cdn"></span>`,`sk${SKI[i][1]?' merge':''}" data-i="${i}`);
+  return sk(34,802,0)+sk(120,717,1)+sk(205,802,2)
+   + cell(120,887,'F',`<div class="wv"><span class="wi">${wIcon(WEAPON_POOL[0])}</span></div><span class="sw" style="--r:0"></span><span class="cdn"></span>`,'wbtn')
+   + box(120,887,171,171,`<svg viewBox="0 0 100 100" style="position:absolute;inset:0;pointer-events:none"><polygon points="50,3 97,50 50,97 3,50" fill="none" stroke="#ffffff30" stroke-width="3"/><polygon class="durp" points="50,3 97,50 50,97 3,50" fill="none" stroke="#6ec3e8" stroke-width="3" pathLength="100" stroke-dasharray="100 0"/></svg>`,'','pointer-events:none');
+}
+function toastHTML(k,a,b){ return `<div class="toast" style="--c:${k==='w'?'var(--toast-warn)':'var(--toast-info)'}"><b>${a}</b>${b?`<span>${b}</span>`:''}</div>`; }
+function toastCol(list){ return box(1545,793,375,257,list.map(t=>toastHTML(...t)).join(''),'toastcol'); }
+function hud(o={}){ return hpBars()+avatar(o.xp,5)+modeChip()+resBlock()+ffBtn()+waveBlock(o.wave||'Wave 5 / 30',o.skull)+skills(); }
+const nextBtn = (extra='') => box(1190,92,84,84,IC.swords,'round nextbtn',extra);
+const billboard = (x,y,id,title,sub,bar) => box(x,y,0,0,`<div class="bill2" id="${id}" style="position:relative;white-space:nowrap"><div class="cap">E</div><div><b>${title}</b>${sub?`<span class="s">${sub}</span>`:''}${bar?'<div class="bar"><i></i></div>':''}</div></div>`);
+
+/* ---------- behaviours ---------- */
+function wireHud(root){
+  root._w = {idx:0, list:WEAPON_POOL.slice(0,4).map(w=>({...w}))};
+  root._deck = DECK0(); root._wave = 5; root._lvl = 5; root._pending = 0; root._offer = 0;
+  $$(root,'.sk').forEach(c=>c.onclick=()=>startCd(root,c,6));
+  const wb=$(root,'.wbtn'); if(wb) wb.onmousedown=e=>{e.preventDefault();wDown(root);};
+  const db=$(root,'.doorbtn'); if(db) db.onclick=()=>leaveGate(root);
+  const nb=$(root,'.nextbtn'); if(nb) nb.onclick=()=>{ toast(root,'y','Wave kế tiếp đã được gọi',''); waveNext(root); };
+  root.addEventListener('mousemove',e=>{const r=root.getBoundingClientRect(),c=$(root,'.cur');if(c){c.style.left=((e.clientX-r.left)/r.width*100)+'%';c.style.top=((e.clientY-r.top)/r.height*100)+'%';}});
+  const eb=$(root,'#emg'); if(eb) $(eb,'.emc').onclick=()=>frUse(root);
+  frRefresh(root);
+  root.insertAdjacentHTML('beforeend',`<div class="cross"></div><div class="cur">${IC.cursor}</div>`);
+}
+function startCd(root,cell,dur){
+  const sw=$(cell,'.sw'), n=$(cell,'.cdn'); if(cell._cd) return; cell._cd=true; cell._skipcd=false; const t0=performance.now();
+  (function f(now){ const r=cell._skipcd?0:Math.max(0,1-(now-t0)/1000/dur); sw.style.setProperty('--r',r); const left=r*dur;
+    n.textContent = r>0 ? (left>3?Math.ceil(left):left.toFixed(1)) : '';
+    if(r>0 && root.isConnected) requestAnimationFrame(f); else { n.textContent=''; cell._cd=false; cell.classList.remove('flash'); void cell.offsetWidth; cell.classList.add('flash'); } })(t0);
+}
+function setBadge(root){ $(root,'.lvb .lv').textContent=root._lvl; }
+function hit(root,k,amount){
+  const hp=$(root,`.hp[data-k=${k}]`); if(!hp) return;
+  const cur=parseFloat(hp.style.getPropertyValue('--w')), nv=Math.max(0,Math.min(100,cur+amount));
+  if(amount<0){ hp.style.setProperty('--w',nv+'%'); hp.style.setProperty('--dl','.35s'); hp.style.setProperty('--d',(Math.abs(cur-nv)/60)+'s'); hp.style.setProperty('--t',nv+'%'); }
+  else { hp.style.setProperty('--dl','0s'); hp.style.setProperty('--d','0s'); hp.style.setProperty('--w',nv+'%'); hp.style.setProperty('--t',nv+'%'); }
+  hp.classList.toggle('low',nv<25);
+  $(hp,'.num').textContent=Math.round(nv*(k==='c'?1.2:11))+'/'+(k==='c'?120:1100);
+  if(k==='f') frRefresh(root);
+}
+
+/* ---------- fortress repair: three conditions (a repair charge, Mithril, near the fortress) ---------- */
+let frNear = true;
+const FR_MAX = 3, FR_COST = 1, FR_HEAL = 20, FR_CD = 6;
+const frOf = r => r._fr || (r._fr = {charges:FR_MAX});
+const frHpPct = r => { const hp=$(r,'.hp[data-k=f]'); return hp ? parseFloat(hp.style.getPropertyValue('--w')) : 100; };
+function frState(r){
+  const f=frOf(r), e=$(r,'#emg'), ws=wsOf(r), cd=!!(e&&e._cd);
+  return {charges:f.charges, cd, mith:ws.mithril, full:frHpPct(r)>=100, c1:f.charges>0&&!cd, c2:ws.mithril>=FR_COST, c3:frNear||modeName==='Chỉ huy'};
+}
+const frMissing = s => [[!s.c1,'Không đủ lượt sửa'],[!s.c2,`Không đủ mithril (${s.mith})`],[!s.c3,'Hãy di chuyển đến gần thành trì để sửa chữa']].filter(m=>m[0]).map(m=>m[1]);
+const frReason = s => frMissing(s)[0] || (s.full ? 'Thành đang đầy máu' : '');
+const frChecks = s => frMissing(s).map(t=>`<div class="ck no"><b>✗</b>${t}</div>`).join('');
+function frBarSync(){
+  const n=document.getElementById('bNear'), m=document.getElementById('bMith'); if(!n||!m) return;
+  n.textContent='Vị trí: '+(modeName==='Chỉ huy'?'gần thành (Chỉ huy)':frNear?'gần thành':'xa thành'); m.textContent='Mithril: '+(afterRoot?wsOf(afterRoot).mithril:'-');
+}
+function frRefresh(r){
+  if(!r) return;
+  const s=frState(r), e=$(r,'#emg');
+  const mn=$(r,'#mithn'); if(mn) mn.textContent=s.mith;
+  if(e){
+    e.classList.toggle('lock',!!frReason(s));
+    $(e,'.dots').textContent='●'.repeat(s.charges)+'○'.repeat(FR_MAX-s.charges);
+    $(e,'.tip').innerHTML=`<b class="tt">Sửa thành (R)</b>${frChecks(s)}<div class="sub">${s.full?'Thành đang đầy máu':`Tốn 1 lượt và ${FR_COST} Mithril, hồi ${FR_HEAL}% máu thành`}</div>`;
+  }
+  if(r._dockWhich==='fortress'){ const h=$(r,'#dockhost'); if(h&&h.firstChild) mountDock(r,'fortress'); }
+  if(r===afterRoot) frBarSync();
+}
+function frFloat(r,anchor,text){
+  const rr=r.getBoundingClientRect(), b=anchor.getBoundingClientRect(), k=1920/rr.width;
+  const f=document.createElement('div'); f.textContent=text;
+  f.style.cssText=`position:absolute;z-index:90;pointer-events:none;color:#ff4a40;font-weight:800;font-size:${px(26)};white-space:nowrap;text-shadow:0 0 ${px(4)} #000,0 ${px(2)} ${px(3)} #000;left:${px((b.left-rr.left+b.width/2)*k)};top:${px((b.top-rr.top)*k-10)}`;
+  r.appendChild(f);
+  f.animate([{transform:'translate(-50%,0)',opacity:1},{transform:`translate(-50%,${px(-46)})`,opacity:0}],{duration:900,easing:'ease-out'}).onfinish=()=>f.remove();
+}
+function frUse(r){
+  const e=$(r,'#emg'); if(!e) return;
+  if(frReason(frState(r))){ e.classList.remove('deny'); void e.offsetWidth; e.classList.add('deny','showtip'); clearTimeout(e._tt); e._tt=T(()=>e.classList.remove('showtip'),2200); return; }
+  frOf(r).charges--; wsOf(r).mithril-=FR_COST;
+  startCd(r,e,FR_CD); frFloat(r,e,'-'+FR_COST+' Mithril'); hit(r,'f',FR_HEAL);
+  const waitCd=()=>{ if(e._cd&&e.isConnected) T(waitCd,100); else frRefresh(r); }; T(waitCd,100);
+}
+function toast(root,k,a,b){
+  const col=$(root,'.toastcol'); if(!col) return;
+  col.insertAdjacentHTML('beforeend',toastHTML(k,a,b)); const kids=col.children; while(kids.length>3) kids[0].remove();
+  const el=kids[kids.length-1]; T(()=>el.remove(),6500);
+}
+function levelUp(root){
+  const r=$(root,'.xpring'); r.style.setProperty('--p',1); r.classList.add('glow');
+  root.insertAdjacentHTML('beforeend',`<div class="lvup" style="left:${px(10)};top:${px(60)};width:${px(194)};font-size:${px(36)}">LV UP<span style="width:${px(34)};height:${px(34)};display:inline-block;color:var(--neon)">${IC.up}</span></div>`);
+  T(()=>{ r.classList.remove('glow'); r.classList.add('nt'); r.style.setProperty('--p',0); void r.offsetWidth; r.classList.remove('nt');   // instant reset, no sweep back
+    T(()=>r.style.setProperty('--p',0.08),80);
+    root._lvl++; root._pending++; setBadge(root); $$(root,'.lvup').forEach(x=>x.remove()); },1300);
+}
+function sparks(root,x0,y0,x1,y1,n,done){
+  let fin=0;
+  for(let i=0;i<n;i++){
+    const d=document.createElement('div'); d.className='sp2';
+    const sx=x0+(Math.random()-.5)*220, sy=y0+(Math.random()-.5)*300;
+    d.style.left=px(sx); d.style.top=px(sy); root.appendChild(d);
+    const a=d.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${px((Math.random()-.5)*60)},${px(-60-Math.random()*60)}) scale(1.4)`,opacity:1,offset:.25},{transform:`translate(${px(x1-sx)},${px(y1-sy)}) scale(.3)`,opacity:.2}],{duration:900+Math.random()*500,delay:Math.random()*350,easing:'cubic-bezier(.4,0,.7,.4)',fill:'forwards'});
+    a.onfinish=()=>{d.remove(); if(++fin===n&&done) done();};
+  }
+}
+function slideWeapon(root,idx){
+  const wv=$(root,'.wv'), old=$(wv,'.wi'), w=root._w.list[idx];
+  const nw=document.createElement('span'); nw.className='wi'; nw.innerHTML=wIcon(w); wv.appendChild(nw);
+  old.animate([{transform:'translateX(0)'},{transform:`translateX(${px(-150)})`}],{duration:380,easing:'ease-in',fill:'forwards'}).onfinish=()=>old.remove();
+  nw.animate([{transform:`translateX(${px(150)})`},{transform:'translateX(0)'}],{duration:380,easing:'ease-out',fill:'forwards'});
+  root._w.idx=idx;
+  const durp=$(root,'.durp'), d=w.dur; durp.setAttribute('stroke-dasharray', d==null?'100 0':`${Math.round(d*100)} ${100-Math.round(d*100)}`);
+}
+function weaponSwap(root,idx){
+  const wb=$(root,'.wbtn');
+  if(wb._cd){ wb.animate([{transform:'translateX(0)'},{transform:`translateX(${px(-10)})`},{transform:`translateX(${px(10)})`},{transform:'translateX(0)'}],{duration:260}); toast(root,'w','Đổi vũ khí đang hồi','Chờ hết 30 giây hồi chiêu'); return; }
+  slideWeapon(root,idx); startCd(root,wb,30);
+}
+function cycleWeapon(root){ const l=root._w.list, i=root._w.idx; for(let k=1;k<=l.length;k++){ const j=(i+k)%l.length; if(l[j].dur!==0){ weaponSwap(root,j); return; } } }
+function wDown(root){ clearTimeout(holdT); root._wheel=false; holdT=setTimeout(()=>{ root._wheel=true; openWeaponWheel(root); },260); }
+function wUp(root){ if(holdT===null) return; clearTimeout(holdT); holdT=null;
+  if(root._wheel){ const sel=root._wsel; closeWheel(root); if(sel!=null){ const w=root._w.list[sel]; if(w.dur!==0 && sel!==root._w.idx) weaponSwap(root,sel); } root._wheel=false; }
+  else cycleWeapon(root); }
+function changeWeapons(root,delta){
+  const l=root._w.list;
+  if(delta>0){ const nx=WEAPON_POOL.find(w=>!l.some(x=>x.n===w.n)); if(nx) l.push({...nx}); }
+  else if(l.length>2){ l.pop(); if(root._w.idx>=l.length) slideWeapon(root,0); }
+  toast(root,'y','Đang có '+l.length+' vũ khí','Giữ F để xem vòng chọn');
+}
+
+/* ---------- radial wheel (N sectors) ---------- */
+function polar(r,a){ const t=a*Math.PI/180; return [300+r*Math.cos(t),300+r*Math.sin(t)]; }
+function secPath(r0,r1,a0,a1){ const p=(r,a)=>polar(r,a).map(v=>v.toFixed(1)).join(' '); return `M${p(r1,a0)} A${r1} ${r1} 0 0 1 ${p(r1,a1)} L${p(r0,a1)} A${r0} ${r0} 0 0 0 ${p(r0,a0)}Z`; }
+function wheelSVG(items,center,start){
+  const n=items.length, step=360/n;
+  if(start==null) start = n%2 ? -90-step/2 : (n===4?180:-90);
+  const isz = n>=5?58:76, fs = n>=5?20:24;
+  let s=`<svg viewBox="0 0 600 600">`;
+  items.forEach((it,k)=>{
+    const a0=start+step*k, a1=a0+step-0.02, [tx,ty]=polar(n>=5?178:175,a0+step/2);
+    s+=`<g class="sec ${it.lock?'lk':''}" data-i="${k}" data-tx="${tx.toFixed(1)}" data-ty="${ty.toFixed(1)}"><path class="s" d="${secPath(92,262,a0,a1)}"/>`;
+    if(it.arc!=null&&it.arc>0) s+=`<path d="${secPath(250,258,a0+3,a0+3+(step-6)*it.arc)}" fill="#6ec3e8" pointer-events="none"/>`;
+    s+= it.img ? `<image href="${it.img}" x="${tx-isz/2}" y="${ty-isz-6}" width="${isz}" height="${isz}" pointer-events="none"/>` : `<text x="${tx}" y="${ty-26}" font-size="46">${it.icon}</text>`;
+    s+=`<text x="${tx}" y="${ty+14}" font-size="${fs}" font-weight="700">${it.label}</text>`;
+    if(it.lock) s+=`<image href="${GAME_DIR}lock_icon.png" x="${tx-17}" y="${ty+22}" width="34" height="34" pointer-events="none"/>`;
+    else if(it.free) s+=`<text class="gold" x="${tx}" y="${ty+48}" font-size="24">Miễn phí</text>`;
+    else if(it.price) s+=`<image href="${GAME_DIR}gold_icon.png" x="${tx-52}" y="${ty+22}" width="34" height="34" pointer-events="none"/><text class="gold" x="${tx+10}" y="${ty+48}" font-size="28">${it.price}</text>`;
+    s+=`</g>`;
+  });
+  return s+`<g class="ov"></g><circle class="hole" cx="300" cy="300" r="84"/>${center}</svg>`;
+}
+function openWheel(root,html){
+  closeWheel(root,true);
+  root.insertAdjacentHTML('beforeend',`<div class="wheelwrap" style="left:${px(640)};top:${px(200)};width:${px(640)};height:${px(640)}">${html}</div><div class="range" id="rng"></div>`);
+  root.dataset.open='1';
+}
+function closeWheel(root,keep){ $$(root,'.wheelwrap,.range').forEach(e=>e.remove()); if(!keep) root.dataset.open='0'; root._wsel=null; cancelAnimationFrame(root._raf); }
+function openWeaponWheel(root){
+  const l=root._w.list;
+  openWheel(root,wheelSVG(l.map(w=>({img:GAME_DIR+w.f,label:w.n,lock:w.dur===0,arc:w.dur})),`<text x="300" y="292" font-size="22">Vũ khí</text><text x="300" y="322" font-size="18" fill="#e8c34a">${l[root._w.idx].n}</text>`));
+  $$(root,'.wheelwrap .sec').forEach(g=>{ g.onmouseenter=()=>root._wsel=+g.dataset.i; g.onmouseleave=()=>root._wsel=null; });
+}
+const SLOT = {occupied:true, mode:'main', gold:40, ruined:false};
+const TOWERS=[['arrow_icon.png','Tháp cung',20],['cannon_icon.png','Tháp pháo',50],['barricade_icon.png','Barricade',30],['heal_station_icon.png','Trạm hồi',80]];
+function slotWheelHTML(){
+  if(SLOT.mode==='build')
+    return wheelSVG(TOWERS.map(x=>({img:GAME_DIR+x[0],label:x[1],price:x[2],lock:SLOT.gold<x[2]})),`<text x="300" y="286" font-size="21">Xây trụ</text><image href="${GAME_DIR}gold_icon.png" x="262" y="294" width="34" height="34"/><text class="gold" x="318" y="320" font-size="24">${SLOT.gold}</text>`,180);
+  const o=SLOT.occupied, ru=SLOT.ruined;
+  return wheelSVG([{img:GAME_DIR+'emergency_repair_icon.png',label:'Xây',lock:o},{icon:'⬆️',label:'Nâng cấp',price:55,lock:!o},(ru?{icon:'🧹',label:'Dọn đổ nát',free:true}:{icon:'💰',label:'Bán',price:'+45',lock:!o}),{icon:'↩️',label:'Thu hồi',price:'+50',lock:!o}],`<text x="300" y="296" font-size="22">Slot</text><text x="300" y="324" font-size="18" fill="#9aa0aa">${ru?'Đổ nát · Tháp cung II':o?'Tháp cung · cấp 1':'Trống'}</text>`,180);
+}
+function showSlotWheel(root){ if(modeName==='Chỉ huy'){ toast(root,'y','Chế độ Chỉ huy','Click thẳng vào tháp hoặc slot để thao tác'); return; } openWheel(root,slotWheelHTML()); wireSlotWheel(root); if(SLOT.mode==='main'&&SLOT.occupied) recallSweep(root); }
+function lockSector(g){
+  if(!g||g.dataset.locked) return; g.dataset.locked='1'; g.classList.add('lk');
+  $$(g,'image[href$="gold_icon.png"],text.gold').forEach(e=>e.remove());
+  const tx=+g.dataset.tx, ty=+g.dataset.ty;
+  g.insertAdjacentHTML('beforeend',`<image href="${GAME_DIR}lock_icon.png" x="${tx-17}" y="${ty+22}" width="34" height="34" pointer-events="none"/>`);
+}
+function recallSweep(root){
+  const t0=performance.now(), dur=14000, ov=$(root,'.wheelwrap .ov'); if(!ov) return;
+  (function f(now){ if(!root.querySelector('.wheelwrap .ov')) return; const e=Math.min(1,(now-t0)/dur), r=262-(262-92)*e;
+    ov.innerHTML=`<path d="${secPath(r,262,450,540)}" fill="#000" fill-opacity=".4" pointer-events="none"/>`;
+    if(e<1) root._raf=requestAnimationFrame(f); else { ov.innerHTML=''; lockSector($(root,'.sec[data-i="3"]')); } })(t0);
+}
+function wireSlotWheel(root){
+  const ranges={0:260,1:210,2:0,3:150};
+  $$(root,'.wheelwrap .sec').forEach(g=>{
+    const i=+g.dataset.i;
+    g.onmouseenter=()=>{ if(SLOT.mode==='build'&&!g.classList.contains('lk')&&ranges[i]){ const r=$(root,'#rng'); r.style.cssText=`display:block;left:${px(960)};top:${px(520)};width:${px(ranges[i]*2)};height:${px(ranges[i]*2)}`; } };
+    g.onmouseleave=()=>{ const r=$(root,'#rng'); if(r) r.style.display='none'; };
+    g.onclick=()=>{ if(g.classList.contains('lk')) return;
+      if(SLOT.mode==='main'){ if(i===0){ SLOT.mode='build'; showSlotWheel(root);} else { closeWheel(root); if(SLOT.ruined&&i===2){ SLOT.ruined=false; toast(root,'y','Đã dọn đổ nát',''); } else toast(root,'y',['','Nâng cấp lên cấp 2 (−55)','Đã bán trụ (+45)','Đã thu hồi (+50)'][i],''); } }
+      else { closeWheel(root); toast(root,'y','Đã xây '+TOWERS[i][1]+' (−'+TOWERS[i][2]+')',''); SLOT.mode='main'; SLOT.occupied=true; SLOT.ruined=false; } };
+  });
+  $(root,'.hole').onclick=()=>{ if(SLOT.mode==='build'){ SLOT.mode='main'; showSlotWheel(root);} else closeWheel(root); };
+}
+
+/* ---------- reward cards ---------- */
+const SLOT_CENTER = [[119.5,887.5],[205.5,802.5],[290.5,887.5]];
+const OFFERS=[
+  [{k:'active',slot:1,f:'skills/whirlwind_icon.png',n:'Lốc xoáy',s:'Kỹ năng chủ động'},{k:'passive',f:'skills/lifesteal_icon.png',n:'Hút máu',s:'Kỹ năng bị động'},{k:'passive',f:'skills/armored_icon.png',n:'Giáp cứng',s:'Kỹ năng bị động'}],
+  [{k:'passive',f:'skills/sharpness_icon.png',n:'Sắc bén',s:'Kỹ năng bị động'},{k:'passive',f:'skills/vitality_icon.png',n:'Thể lực',s:'Kỹ năng bị động'},{k:'passive',f:'skills/mastery_icon.png',n:'Tinh thông',s:'Kỹ năng bị động'}]];
+const CARD_CENTER = i => [560+i*260+150, 870+210];
+const rewardCards = () => '<div id="cardhost"></div>';
+function cardHTML(d,i){
+  return box(560+i*260,870,300,420,`<div class="fc down"><div class="b"></div><div class="f"><div style="display:inline-block;background:${d.k==='active'?'#c0392b':'#3b6fb0'};color:#fff;border-radius:${px(20)};padding:${px(2)} ${px(14)};font-size:${px(20)}">${d.k==='active'?'Chủ động · ô '+(d.slot+1):'Bị động'}</div><div style="width:${px(170)};height:${px(170)};margin:${px(14)} auto ${px(8)}">${G(d.f)}</div>${d.n}<small>${d.s}</small></div></div>`,'card rcard rise',`transform:rotate(${(i-1)*3}deg)`);
+}
+function flipCards(root){ $$(root,'.rcard .fc').forEach((c,i)=>T(()=>c.classList.remove('down'),400+i*350)); }
+function fillCards(root){ const h=$(root,'#cardhost'); h.innerHTML=OFFERS[root._offer%OFFERS.length].map(cardHTML).join(''); wireCards(root); flipCards(root); }
+function initCards(root){ root._pending=2; root._offer=0; setBadge(root); fillCards(root); }
+function wireCards(root){ $$(root,'.rcard').forEach((c,i)=>c.onclick=()=>pickCard(root,i)); }
+function resetCards(root){ initCards(root); }
+function pickCard(root,i){
+  const cards=$$(root,'.rcard'), el=cards[i]; if(!el||el.classList.contains('flying')) return;
+  const def=OFFERS[root._offer%OFFERS.length][i], [cx,cy]=CARD_CENTER(i), [tx,ty]=def.k==='active'?SLOT_CENTER[def.slot]:[107,107];
+  const dx=tx-cx, dy=ty-cy;   // offsets measured from the card's resting centre, not from the hovered one
+  cards.forEach((c,k)=>{ if(k!==i) c.classList.add('gone'); });
+  el.classList.add('flying');
+  const rot=(i-1)*3;
+  const a=el.animate([{transform:`rotate(${rot}deg)`,opacity:1},{transform:`translate(${px(dx)},${px(dy)}) rotate(${rot}deg) scale(.15)`,opacity:.9,offset:.85},{transform:`translate(${px(dx)},${px(dy)}) rotate(${rot}deg) scale(.1)`,opacity:0}],{duration:900,easing:'cubic-bezier(.5,0,.8,.6)',fill:'forwards'});
+  a.onfinish=()=>{
+    if(def.k==='active'){ const c=$$(root,'.sk')[def.slot]; c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash'); }
+    else { const r=$(root,'.xpring'); r.classList.add('glow'); T(()=>r.classList.remove('glow'),600); }
+    root._pending=Math.max(0,root._pending-1); setBadge(root);
+    if(root._pending>0) T(()=>{ root._offer++; fillCards(root); },450);
+    else T(()=>{ $(root,'#cardhost').innerHTML=''; },450);
+  };
+}
+/* ---------- scenarios ---------- */
+const tutorial = () => box(3,336,553,300,`<div class="tut"><h4>Xây trụ phòng thủ đầu tiên</h4><p>${IC.bullet}<span>Click một ô trống trên bản đồ</span></p><p>${IC.bullet}<span>Chọn Tháp cung trong vòng chọn</span></p><p>${IC.bullet}<span>Giữ phím gần ô để mở vòng nhanh</span></p></div>`);
+function bossBar(){ return box(397,800,1127,53,`<div class="bbox" id="bbox"><i class="bb" style="position:absolute;inset:0 30% 0 0;background:var(--boss);display:block"></i><span class="t" style="position:absolute;left:${px(14)};top:${px(8)};font-size:${px(26)}">Bulwark</span></div>`)
+  + box(397,858,300,50,`<div class="t" style="font-size:${px(24)}">⛨ Xuyên · Phép</div>`,'','z-index:2'); }
+const warnBoxHTML = () => '<div id="warnhost"></div><div class="redvig" id="vig"></div>';
+const enrage = r => { $(r,'#bbox').classList.toggle('enr'); toast(r,'w','Boss đã vào trạng thái cuồng nộ','Nhanh hơn và đánh mạnh hơn'); };
+
+const S = [
+ {id:'prep',name:'Đầu trận',before:'01_prep_wave1',bg:'bg_prep',
+  build:()=>hud({wave:'Wave 1 / 30'})+tutorial()+nextBtn()+toastCol([]),
+  controls:[['Dùng 3 skill',r=>$$(r,'.sk').forEach((c,i)=>T(()=>startCd(r,c,5),i*400))]],
+  note:'Hiện tại: PREP có nút "Bắt đầu wave" chữ lớn, hộp Hazard Trial dưới trái. Sau plan: không còn PREP bắt buộc, vào trận có đếm ngược 30 s để đặt trụ đầu (nút hai kiếm chéo vào wave sớm); sau đó PREP chỉ có khi dọn sạch map trước khi wave sau ra. Gợi ý tutorial dạng mục tiêu: tiêu đề in đậm, mô tả có icon hai hình vuông chồng nhau (một thẳng, một xoay 45°). Ô skill: ảnh cắt theo hình thoi, viền vàng là skill thường, viền đỏ là skill hợp nhất (ô 3, Bão Kiếm). Vàng, Mithril, sửa khẩn cấp dịch sang trái để cách avatar. Nút sửa khẩn cấp (phím R) chỉ mở khi đủ 3 điều kiện: còn lượt sửa, có Mithril, đứng ở gần thành (cùng vùng đổi Tiền tuyến / Chỉ huy; ở chế độ Chỉ huy luôn tính là gần thành); rê chuột lên nút thì chỉ hiện dòng của điều kiện còn thiếu, thử bằng hai nút "Vị trí" và "Mithril" trên thanh nút.'},
+ {id:'combat',name:'Giao tranh',before:'08_combat_commander',bg:'bg_prep',
+  build:()=>hud({wave:'Wave 3 / 30',xp:.5})+nextBtn()+toastCol([['y','Nhận vũ khí Nộ Kiếm.','']]),
+  controls:[['5 s trước wave mới',waveWarn],['Chỉ huy bị đánh −25%',r=>hit(r,'c',-25)],['Thành bị đánh −20%',r=>hit(r,'f',-20)],['Hồi đầy',r=>{hit(r,'c',100);hit(r,'f',100);}],['Dùng 3 skill',r=>$$(r,'.sk').forEach((c,i)=>T(()=>startCd(r,c,5+i*2),i*300))],['Nhận XP',r=>{const x=$(r,'.xpring');x.style.setProperty('--p',Math.min(.95,(parseFloat(getComputedStyle(x).getPropertyValue('--p'))||.5)+.15));}]],
+  note:'Rê chuột lên thanh máu để thấy số; bấm "bị đánh" để xem lớp trắng đứng 0,35 s rồi trượt; dưới 25% viền sáng đỏ phập phồng. Thanh máu chỉ lấp dưới vòng avatar khoảng 10 px và giữ góc vuông bên trái. Vòng XP đầy theo chiều kim đồng hồ từ mốc 12 giờ. Nút hai kiếm chéo bên phải số wave gọi wave sớm. Nút "5 s trước wave mới": khối số wave nháy nhẹ mỗi giây một lần trong 5 giây cuối trước khi wave sau ra, không hiện số giây; hết 5 giây thì số wave tăng. Sửa thành: bấm "Thành bị đánh", rồi bấm nút tròn sửa khẩn cấp hoặc phím R; tốn 1 lượt (một chấm rỗng, hồi chiêu chạy trên nút) và 1 Mithril (số đỏ "-1 Mithril" nổi lên), hồi 20% máu thành. Thiếu một trong 3 điều kiện (lượt, Mithril, gần thành) thì nút mờ, bấm vào thì rung và hiện dòng báo điều kiện thiếu ("Không đủ lượt sửa", "Không đủ mithril (số đang có)", "Hãy di chuyển đến gần thành trì để sửa chữa"); đủ điều kiện nào thì không viết dòng của điều kiện đó.'},
+ {id:'deck',name:'Bộ bài wave',before:'07_combat_frontline',bg:'bg_prep',
+  build:()=>hud({wave:'Wave 21 / 30'})+nextBtn()+toastCol([])+'<div id="deckstage"></div>',
+  init:r=>{ r._wave=21; },
+  controls:[['Wave mới (không có thẻ nguyền rủa)',r=>drawDeck(r)],['Wave có thẻ nguyền rủa: Linh hoạt',r=>drawDeck(r,'swift')],['Wave có thẻ nguyền rủa: Bền bỉ',r=>drawDeck(r,'armored')],['Quân chết: trừ 5',r=>killDeck(r,5)],['Hạ hết quân wave nguyền rủa',r=>clearCurse(r)],['Bỏ qua',r=>r._skip&&r._skip()]],
+  note:'Mỗi thẻ quái là một loại quái kèm số lượng; wave sau gặp loại quái đã có thì gộp vào thẻ cũ (cộng số lượng), loại mới thì thêm thẻ mới. Thẻ nguyền rủa là modifier của wave theo design_wave_modifier.md: chỉ từ wave 21, mỗi wave thường 10% rút một thẻ (tối đa 1), wave boss không có, hai loại Linh hoạt (tên gốc Swift, tốc độ +25%) và Bền bỉ (tên gốc Armored, trụ và nguồn không phải Hero −20%, Hero −10%). Thẻ nguyền rủa chỉ áp lên quân của chính wave đó nên không gộp: mỗi thẻ ghi rõ wave của nó, khung tím, rút sau cùng. Số trên mỗi thẻ quái là số quân loại đó còn sống trên map: mỗi quân chết trừ 1, hết quân loại đó thì thẻ rời xấp; thẻ nguyền rủa rời xấp khi quân cuối của wave đó chết (thử bằng "Quân chết: trừ 5" và "Hạ hết quân wave nguyền rủa"). Số trên xấp bài là số thẻ đang giữ. Thông tin wave chỉ hiện lúc lật thẻ (tiêu đề "Wave N" trên hàng bài). Luồng: thẻ úp lật lần lượt, dàn hàng, tan thành đốm neon bay vào xấp bài; không pause, bỏ qua được; rê chuột vào xấp để xem các thẻ đang giữ. Vị trí xấp bài (652, 86) chốt theo mockup.'},
+ {id:'lvup',name:'Lên cấp',before:'09_level_up',bg:'bg_prep',
+  build:()=>hud({wave:'Wave 2 / 30',xp:.8})+toastCol([]),
+  controls:[['Lên cấp',r=>levelUp(r)]],
+  note:'Hiện tại: toast "Lên cấp 1" góc dưới phải. Sau plan: bỏ toast; vòng XP bắt đầu từ mốc 12 giờ, chạy theo chiều kim đồng hồ; khi đầy sáng neon khoảng 1 giây kèm "LV UP" và mũi tên bay lên, rồi vòng về 0 ngay lập tức (không quét ngược), phần XP dư nếu có thì tăng tiếp từ đó. Số level nằm trong ô hình thoi nhỏ ở vị trí 6 giờ của avatar, cắt đôi viền XP.'},
+ {id:'reward',name:'Chọn thưởng',before:'11_reward_pick',bg:'bg_boss',
+  build:()=>hud({wave:'Wave 5 / 30',skull:true,pending:2})+rewardCards()+toastCol([]),
+  init:r=>initCards(r),
+  controls:[['Phát lại',resetCards],['Chọn kỹ năng chủ động → ô skill 2',r=>pickCard(r,0)],['Chọn kỹ năng bị động → avatar',r=>pickCard(r,1)]],
+  note:'3 lá úp lật lần lượt, nhô nửa lá ở giữa đáy; rê chuột thì lá nâng lên hết cỡ. Click lá chủ động: lá bay đúng vào ô skill tương ứng (lá ghi "ô 2"), hai lá còn lại rút xuống. Click lá bị động: lá bay thẳng vào avatar. Có hai lượt chọn chờ: chọn xong lá đầu thì bộ 3 lá tiếp theo nhô lên cho lượt còn lại, hết lượt thì các lá rút xuống. Thẻ luôn nằm trước thanh máu boss. Không pause. Không có nút Bỏ qua: lượt chờ giữ tới khi chọn. Tên và icon skill là của game.'},
+ {id:'boss',name:'Wave boss',before:'15_boss_combat_later',bg:'bg_boss',
+  build:()=>hud({wave:'Wave 5 / 30',skull:true,xp:.7,pending:2})+rewardCards()+bossBar()+toastCol([['w','Thành đang bị tấn công',''],['w','Boss sắp cuồng nộ','Còn 20 giây']]),
+  init:r=>{initCards(r);hit(r,'c',-60);},
+  controls:[['Boss chết: thẻ vũ khí → nút đổi vũ khí',r=>bossWeapon(r)],['Bỏ qua hoạt ảnh',r=>r._skip&&r._skip()],['Boss cuồng nộ',enrage],['Hạ máu boss',r=>{const b=$(r,'.bb');b.style.transition='inset .8s';b.style.inset='0 62% 0 0';}]],
+  note:'Cạnh số wave luôn có icon đầu lâu: đầu lâu trắng không sừng cho wave thường, đầu lâu đỏ có hai sừng cho wave boss. Thanh máu boss nằm sát mép trên các lá bài, miễn nhiễm dưới thanh. Khi boss cuồng nộ, viền thanh máu chuyển đỏ thẫm và phát sáng neon nhẹ. Hai toast cam xếp dọc không đè nhau (tối đa 3). Nút "Boss chết": thẻ vũ khí lật, tan thành đốm neon bay vào ô đổi vũ khí; không pause; bấm lên thẻ hoặc "Bỏ qua hoạt ảnh" để chỉ còn đốm sáng. Vũ khí rơi là Nộ Kiếm (tên và icon của game).'},
+ {id:'intro',name:'Intro boss',before:'13_boss_intro',bg:'bg_boss',
+  build:()=>hud({wave:'Wave 5 / 30',skull:true})+warnBoxHTML(),
+  init:r=>playIntro(r),
+  controls:[['Bulwark',r=>{bossIdx=0;playIntro(r);}],['Skeletal Centipede (tên dài)',r=>{bossIdx=1;playIntro(r);}]],
+  note:'Chạy ngay khi boss vừa xuất hiện, tổng 3 s, không bỏ qua được. Cả trận dừng (Hero, trụ, quân, boss, chặn input gameplay) từ lúc dải hiện tới lúc dải bắt đầu thu lại ở 2,65 s, rồi mọi bên chạy lại cùng lúc; chữ "Trận tạm dừng" góc dưới chỉ để minh họa khoảng dừng, không có trong game. Nền panel trắng, viền đen gập khúc; các tia gai chỉ màu đen, bắn từ tận mép xa của panel (kể cả mép trái) dồn về boss, được làm mờ nhẹ và phủ sẵn lớp vàng hổ phách (đậm dần về phía phải, đối nghịch với màu tím của boss nên boss nổi rõ) ngay từ khi dải mở ra, không có hiệu ứng quét. Không còn chữ WARNING và không còn icon chấm than: chỉ có tên boss, dùng font riêng (Bangers, nếu máy không có mạng thì dùng Impact), chữ đỏ viền đen; tên hai từ xuống dòng, mỗi từ một dòng. Từng chữ chỉ hiện dần (không phóng to hay thu nhỏ), luôn xuất hiện trong đúng 1 s dù tên dài hay ngắn. Ảnh boss lùi khỏi lề phải, đỉnh đầu chạm viền trên, sừng nhô ra, phần dưới bị cắt theo đúng đường viền gập khúc phía dưới của dải nên không thò ra ngoài. Ảnh boss là bản vẽ AI chỉ dùng cho mockup, không dùng cho game.'},
+ {id:'dock',name:'Panel bên phải',before:'06_fortress_panel',bg:'bg_prep',
+  build:()=>hud({wave:'Wave 1 / 30'})+'<div id="dockhost"></div>',
+  init:r=>mountDock(r,'arrow'),
+  controls:[['Fortress',r=>mountDock(r,'fortress')],['Thành bị đánh −20%',r=>hit(r,'f',-20)],['Slot trống (Xây)',r=>mountDock(r,'build')],['Slot đổ nát (Xây)',r=>mountDock(r,'ruined')],['Tháp cung',r=>mountDock(r,'arrow')],['Trạm hồi phục',r=>mountDock(r,'heal')],['Nhân vật',r=>mountDock(r,'char')]],
+  extra:[['02_build_panel','Xây dựng'],['03_tower_panel','Tháp'],['05_character_panel','Chỉ huy']],
+  note:'Bốn panel (Fortress, Xây, Tháp / Trạm hồi phục, Nhân vật) dùng chung một dock, mỗi lúc chỉ hiện một panel theo thứ đang chọn (chọn thành, ô trống, trụ hoặc avatar), không có hàng nút tab. Panel Tháp: thanh máu hiện tại của tháp trên cùng, tên kèm bậc số La Mã, Cấp, rồi một hàng riêng gồm ATK (kiếm đỏ), Máu tối đa (dấu cộng xanh), Tầm (cung tên vàng). Rê chuột vào nút Nâng cấp thì số nào đổi sẽ hiện số mới màu xanh chanh (cả Cấp); bấm để nâng. Ưu tiên mục tiêu nằm sát đáy dock, là nút chữ FIRST / NEAREST: bấm nhanh để đổi vòng, nhấn giữ để mở danh sách (mở lên phía trên). Trạm hồi phục thay ATK bằng hồi máu mỗi giây (ba dấu cộng). Panel Fortress có thanh máu, Mithril, số lượt sửa, các dòng báo điều kiện còn thiếu (chỉ viết dòng của điều kiện thiếu, dấu ✗ đỏ) và nút Sửa thành; nút xám khi thiếu điều kiện (thử nút "Thành bị đánh", "Vị trí" và "Mithril"). Panel Tháp có thêm nút Bán (hoàn 90%) và nút Thu hồi (hoàn 100%, chỉ hiện trong 30 s đầu sau khi đặt: vạch xanh dưới nút chạy hết rồi nút biến mất, mockup rút còn 14 s). Slot đổ nát (nút "Slot đổ nát (Xây)"): trụ cũ đứng đầu danh sách (xây lại giữ cấp) và có nút Dọn đổ nát miễn phí.'},
+ {id:'wheel',name:'Vòng chọn slot',before:'02_build_panel',bg:'bg_prep',
+  build:()=>hud({wave:'Wave 4 / 30'})+toastCol([])+box(920,480,80,80,'','',`border-radius:50%;border:${px(5)} dashed #fff;opacity:.7`),
+  controls:[['Giữ để mở vòng (hoặc phím B)',null,'hold'],['Slot: có trụ / trống',r=>{SLOT.ruined=false;SLOT.occupied=!SLOT.occupied;SLOT.mode='main';closeWheel(r);}],['Slot đổ nát',r=>{SLOT.occupied=false;SLOT.ruined=true;SLOT.mode='main';closeWheel(r);}],['Góc nhìn: top-down / thứ ba',r=>{r.dataset.view=r.dataset.view==='tp'?'td':'tp';}],['Đóng vòng (Esc)',r=>closeWheel(r)]],
+  note:'Vòng 4 ô chia theo dấu +; ô không dùng được mờ, có khóa, ẩn giá; ô Thu hồi có lớp tối quét từ mép ngoài vào (30 s, mô phỏng 14 s). Bấm Xây thì vòng chuyển sang danh sách trụ (rê vào ô thì hiện vòng tầm bắn, giữa vòng là "Xây trụ" và số vàng, bấm giữa để quay lại). Ở góc nhìn thứ ba có tâm ngắm giữa màn; mở vòng thì hiện con trỏ, đóng thì khóa lại. Slot đổ nát: ô Xây vẫn là Xây (không đổi thành Xây lại), ô Bán đổi thành Dọn đổ nát (miễn phí), Nâng cấp và Thu hồi khóa (nút "Slot đổ nát" để thử). Nền vẫn top-down vì game chưa có góc nhìn thứ ba. Vòng chọn chỉ dùng ở chế độ Tiền tuyến: phải chạy tới slot rồi giữ phím. Ở chế độ Chỉ huy thì click thẳng vào tháp hoặc slot để thao tác, không có vòng (bấm nút "Chế độ" rồi giữ phím sẽ thấy gợi ý).'},
+ {id:'weapon',name:'Đổi vũ khí',before:'05_character_panel',bg:'bg_prep',
+  build:()=>hud({wave:'Wave 4 / 30'})+toastCol([]),
+  controls:[['Bấm F: vũ khí kế tiếp',r=>cycleWeapon(r)],['Giữ F (hoặc phím F)',null,'holdF'],['Bỏ hồi chiêu',r=>{const w=$(r,'.wbtn'); w._skipcd=true;}],['Thêm vũ khí',r=>changeWeapons(r,1)],['Bớt vũ khí',r=>changeWeapons(r,-1)],['Góc nhìn: top-down / thứ ba',r=>{r.dataset.view=r.dataset.view==='tp'?'td':'tp';}]],
+  note:'Bấm F: icon trượt sang trái, vũ khí kế tiếp trượt vào theo chu trình, bỏ qua vũ khí 0 độ bền (Lôi Kiếm). Giữ F: vòng chia thành đúng số ô bằng số vũ khí đang có (thử "Thêm vũ khí" / "Bớt vũ khí" để thấy 2 đến 6 ô), thả khi đang rê vào ô nào thì chọn vũ khí đó; ô hết độ bền mờ, có khóa. Viền mỗi ô và viền nút đổi vũ khí hiện độ bền (không số). Đổi vũ khí có hồi chiêu 30 s hiển thị như skill (quạt tối và số giây); đang hồi thì bấm F bị từ chối (nút rung, hiện thông báo). Tên và icon vũ khí lấy từ data/weapons và strings.csv của game.'},
+ {id:'wpanel',name:'Panel vũ khí',before:'h_weapon_panel',bg:'bg_prep',
+  build:()=>hud({wave:'Wave 12 / 30'})+toastCol([])+'<div id="wpmount"></div>',
+  init:r=>openWeaponPanel(r),
+  controls:[['Mở panel',r=>openWeaponPanel(r)],['Hazard Trial: bật / tắt',r=>{const ws=wsOf(r);ws.hazard=!ws.hazard;renderWp(r);}],['Hồi chiêu đổi vũ khí 30 s',r=>{wpStartCd(r,30);renderWp(r);}],['+3 Mithril',r=>{wsOf(r).mithril+=3;renderWp(r);}],['Mithril về 0',r=>{wsOf(r).mithril=0;renderWp(r);}],['Làm lại',r=>{r._ws=WPN_INIT();renderWp(r);}]],
+  note:'Hiện tại: panel 816×486 mở từ bảng nhân vật, lưới hai cột sáu vũ khí (tên, tag, tầm đánh, hiệu ứng), chỉ trang bị được ở PREP. Sau plan: giữ nguyên kích thước và lưới; bỏ dòng tầm đánh; không có thanh progress, độ bền hiện bằng số ngay dưới icon vũ khí (cam khi còn 30% trở xuống, đỏ khi 0, Kiếm thường hiện ∞). Mỗi cây có nút sửa dùng icon búa và đe (+10 độ bền mỗi lần); Mithril đang có ở góc phải tiêu đề. Cây hư hỏng: thẻ mờ, có ổ khóa, tag "Hư hỏng", nút sửa nhấp nháy; bấm trang bị thì rung và báo phải sửa trước. Nút sửa chỉ có icon búa và đe (giá 1 Mithril nằm trong tooltip); bấm thì hiện số đỏ nổi "-1 Mithril" bay lên rồi mờ đi và số Mithril trên tiêu đề giảm. Nút sửa xám khi đầy độ bền, hết Mithril hoặc đang ở Hazard Trial (nút "Hazard Trial: bật / tắt" để xem). Đang hồi chiêu đổi vũ khí (30 s) thì bấm trang bị bị từ chối và chân panel hiện số giây còn lại. Chân panel mặc định ghi "Đừng để vũ khí bị hỏng cản bước trận chiến".'},
+ {id:'cardtab',name:'Bảng nhân vật: tab Kỹ năng',before:'05_character_panel',bg:'bg_prep',
+  build:()=>hud({wave:'Wave 12 / 30'})+'<div id="dockhost"></div><div id="wpmount"></div>',
+  init:r=>{ charOpen=null; mountChar(r,'cards'); },
+  controls:[['Tab Thông tin',r=>mountChar(r,'info')],['Tab Kỹ năng',r=>{charOpen=null;mountChar(r,'cards');}],['Mở panel vũ khí',r=>openWeaponPanel(r)]],
+  note:'Bảng nhân vật (phím V, hoặc bấm avatar) có hai tab con: Thông tin và Kỹ năng. Tab Thông tin từ trên xuống: Cấp kèm thanh XP, Sinh lực, một hàng Tấn công / Tầm đánh / Tốc đánh (icon và số), rồi khối Kỹ năng 3×2 (hàng trên là kỹ năng chủ động, hàng dưới là bị động) và bên cạnh là ô vũ khí đang cầm (icon, tên, thanh độ bền và số). Ô vũ khí là một nút: bấm để mở panel vũ khí. Tab Kỹ năng liệt kê mọi kỹ năng đang giữ theo hai nhóm: Chủ động và Bị động (nhóm Bị động gồm cả thẻ chỉ số cộng dồn ngay bên dưới ba ô bị động); tiêu đề nhóm không kèm số đếm, thẻ chỉ số không ghi ×n (số lần cộng dồn thể hiện bằng ba chấm cấp); ô chưa có hiện "Ô trống". Mỗi dòng có icon, tên, cấp theo chấm, một dòng mô tả; bấm để mở chi tiết: mô tả đầy đủ và chỉ số của cấp hiện tại, cấp kế tiếp hiện số xanh chanh sau mũi tên. Thẻ hợp nhất (Bão Kiếm) viền đỏ và ghi nguồn hợp nhất. Danh sách cuộn khi dài. Số liệu lấy từ data/skills và common/character_stats của game.'},
+ {id:'heal',name:'Trạm hồi',before:'a_heal_panel',bg:'bg_prep',
+  build:()=>hud({wave:'Wave 1 / 30'})+'<div id="dockhost"></div>'+billboard(760,440,'bill','Giữ để hồi máu','300/300',true),
+  init:r=>mountDock(r,'heal'),
+  controls:[['Giữ E hồi',r=>{const b=$(r,'#bill');b.classList.remove('hold');b.classList.add('press');void b.offsetWidth;b.classList.add('hold');}],['Nhả E',r=>{const b=$(r,'#bill');b.classList.remove('press','hold');}],['Trạm cạn',r=>{const b=$(r,'#bill');b.classList.remove('hold','press');b.innerHTML='<div><b>Trạm hồi đã cạn</b><span class="s">Không còn khả năng phục hồi</span></div>';}]],
+  note:'Hiện tại: bấm trạm mở panel "Trạm hồi phục"; góc trên trái còn dòng gợi ý phím E của panel trạng thái hồi máu. Sau plan: bỏ panel trạng thái đó; billboard ngay tại trạm vừa là nút tương tác (phím E, giữ để hồi) vừa hiện thanh giữ và trạng thái cạn, không có nền tấm phủ phía sau nút E. Panel bên phải là panel Trạm hồi phục (thay ATK bằng hồi máu mỗi giây).'},
+ {id:'hazard',name:'Hazard Trial',before:'c_hazard_offer',bg:'bg_prep',
+  build:()=>hud({wave:'Wave 5 / 30'})+nextBtn()+doorBtn('display:none')+billboard(330,770,'gate','Hazard Trial','Vào phòng thử thách<br>Thưởng x3',false)+toastCol([]),
+  extra:[['d_hazard_in','Trong phòng Hazard']],
+  controls:[['Commander tới gần / rời xa cổng',r=>{const b=$(r,'#gate');b.classList.toggle('off');}],['Bấm E vào cổng',r=>enterGate(r)],['Bấm nút rời tháp',r=>leaveGate(r)],['Wave mới: mở lại cổng (hệ số ngẫu nhiên)',r=>gateLock(r,false,2+Math.floor(Math.random()*4))],['Bấm nút gọi wave sớm',r=>{const n=$(r,'.nextbtn'); if(n) n.click();}]],
+  note:'Cổng có billboard tương tác như trạm hồi: hiện khi Commander tới gần, chứa phím E và tên; bấm E để vào. Trong phòng: nút icon cửa mở (84 px) nằm bên trái nút tăng tốc (cũng thu còn 84 px) để rời bất kỳ lúc nào, tách riêng với nút gọi wave sớm (hai kiếm chéo cạnh số wave); hai thanh máu vẫn hiện; toast rời có tối đa 3 dòng phụ. Mỗi wave chỉ vào một lần: billboard ghi hệ số thưởng của wave (x2 đến x5, rút ngẫu nhiên) và sau khi rời thì đổi thành "Đã dùng ở wave này", ô E mờ đi, bấm E không vào được cho tới wave sau (nút "Wave mới" mở lại và rút hệ số mới). Rời thì quân trong phòng bị dọn; chết trong phòng chỉ bị trừ máu bên ngoài, không thua run. Ở wave boss, phòng có boss của wave cùng quân thường; boss trong phòng rơi Mithril nhưng không rơi vũ khí, không có dải tên boss.'},
+ {id:'victory',name:'Màn thắng',before:'e_victory',bg:'bg_boss',
+  build:()=>hud({wave:'Wave 30 / 30',skull:true,xp:.6})+'<div id="vic"></div>',
+  init:r=>playVictory(r),
+  controls:[['Phát lại',r=>playVictory(r)],['Đổi hạng C / B / A',r=>{vicRank=(vicRank+1)%3;playVictory(r);}],['Bấm |>> bỏ qua',r=>{const s=$(r,'#vic .skip'); if(s) s.click();}]],
+  note:'Panel trực quan, bo tròn: thời gian (đồng hồ), danh vọng (huy chương), hạ gục (kiếm đâm xuyên đầu lâu), cấp chỉ huy (mũi tên lên). Dưới cùng là hạng C / B / A trong vòng tròn vết mực đỏ, tính theo thời gian hoàn thành (ngưỡng thời gian chỉ là số tạm). Nút |>> ở góc phải panel có vòng đếm 5 s; hết 5 s hoặc bấm thì panel mờ dần rồi biến mất. Không pause game, không còn nút "Chơi tiếp (endless)".'},
+ {id:'defeat',name:'Màn thua / Endless',before:'f_defeat',bg:'bg_prep',
+  build:()=>hud({wave:'Wave 12 / 30'})+'<div id="endp"></div>',
+  init:r=>playEnd(r),
+  controls:[['Thành trì thất thủ',r=>{endState=0;playEnd(r);}],['Chỉ huy tử trận',r=>{endState=1;playEnd(r);}],['Mẹo khác',r=>{tipIdx=(tipIdx+1)%TIPS.length;playEnd(r);}],['Hết endless',r=>{endState=2;playEnd(r);}],['Đổi hạng endless',r=>{endRank=(endRank+1)%5;endState=2;playEnd(r);}],['Kỷ lục mới: bật / tắt',r=>{endRecord=!endRecord;endState=2;playEnd(r);}]],
+  note:'Thua run: tông đỏ, lý do thua ghi thẳng; dưới dòng danh vọng có ô "Mẹo chiến thuật" lấy ngẫu nhiên từ một bộ soạn sẵn (nội dung mẹo trong trang chỉ là ví dụ). Hết ở chế độ endless không tính là thua: cùng panel, tông xanh, tiêu đề hướng "đã sống sót", không có lý do thua; có hạng A+ / S / S+ / SS / SSS theo số wave sống sót (ngưỡng wave là số tạm) và mục kỷ lục kèm icon cúp khi lập kỷ lục mới. Ba nút ở đáy panel giữ lề dưới cố định.'},
+];
+
+const PRIO=['FIRST','NEAREST']; let prioIdx=0;
+const TWR={
+  arrow:{name:'Tháp cung',tier:2,cur:84,lvl:[1,2],atk:[20,26],mhp:[100,120],rng:[14,14],cost:55,prio:true},
+  heal:{name:'Trạm hồi phục',tier:1,cur:260,lvl:[1,2],regen:[10,12],mhp:[300,330],rng:[6,6],cost:125,prio:false},
+};
+function mountDock(r,which){
+  const host=$(r,'#dockhost'); r._dockWhich=which;
+  const row=(a,b,id)=>`<div class="row"><span>${a}</span><span ${id?`id="${id}"`:''}>${b}</span></div>`;
+  const ic=(f,n)=>`<span style="display:inline-flex;align-items:center;gap:${px(6)}"><span style="width:${px(30)};height:${px(30)};display:inline-block">${G(f)}</span>${n}</span>`;
+  const head=t=>`<div class="cap"><span style="display:inline-flex;align-items:center;gap:${px(10)}">${t}</span><span class="x">✕</span></div>`;
+  const show=html=>{ host.innerHTML=box(1541,224,379,553,html,'dock'); const x=$(host,'.x'); if(x) x.onclick=()=>{host.innerHTML=''; r._dockWhich=null;}; };
+  if(which==='fortress'){
+    const st=frState(r), why=frReason(st), pct=Math.round(frHpPct(r));
+    show(head('Fortress')+`<div class="tbar"><i style="width:${pct}%"></i><span>${Math.round(pct*11)}/1100</span></div>`
+      +row('Mithril',ic('mithril_icon.png',st.mith))+row('Lượt sửa',st.cd?'đang hồi':`${st.charges}/${FR_MAX}`)
+      +`<div style="margin-top:${px(12)}">${frChecks(st)}</div>`
+      +`<div class="upg${why?' off':''}" id="frbtn" title="${why}">Sửa thành ${ic('mithril_icon.png',FR_COST)}<span style="color:${why?'inherit':'#9dff3b'}">+${FR_HEAL}%</span></div>`
+      +(st.full?`<div style="margin-top:${px(8)};font-size:${px(20)};color:#ffb36b;text-align:center">Thành đang đầy máu</div>`:''));
+    const fb=$(host,'#frbtn'); if(fb) fb.onclick=()=>frUse(r);
+    return;
+  }
+  if(which==='ruined'){
+    const trow=t=>row(`<span style="display:inline-flex;align-items:center;gap:${px(10)}"><span style="width:${px(46)};height:${px(46)};display:inline-block">${G(t[0])}</span>${t[1]==='Trạm hồi'?'Trạm hồi phục':t[1]}</span>`,ic('gold_icon.png',t[2]));
+    show(head('Xây dựng')+row(`<span style="display:inline-flex;align-items:center;gap:${px(10)}"><span style="width:${px(46)};height:${px(46)};display:inline-block">${G('arrow_icon.png')}</span>Tháp cung II · xây lại</span>`,ic('gold_icon.png',75)).replace('class="row"',`class="row" style="outline:${px(3)} solid #9dff3b"`)+TOWERS.slice(1).map(trow).join('')+`<div class="upg" id="clr" style="margin-top:auto">Dọn đổ nát <span style="color:#9dff3b">Miễn phí</span></div>`);
+    const c=$(host,'#clr'); if(c) c.onclick=()=>{ host.innerHTML=''; r._dockWhich=null; };
+    return;
+  }
+  if(which==='build') return show(head('Xây dựng')+TOWERS.map(t=>row(`<span style="display:inline-flex;align-items:center;gap:${px(10)}"><span style="width:${px(46)};height:${px(46)};display:inline-block">${G(t[0])}</span>${t[1]==='Trạm hồi'?'Trạm hồi phục':t[1]}</span>`,ic('gold_icon.png',t[2]))).join(''));
+  if(which==='char') return mountChar(r,'info');
+  // tower panel: HP bar on top, level, one row of stats, upgrade button (hover previews the next level), target priority
+  const d=TWR[which]; let lv=0;
+  const first = d.regen ? [IC.regen,'regen',v=>'+'+v+'/s'] : [IC.sword,'atk',v=>v];
+  const stat=(id,icon,v)=>`<div id="${id}">${icon}<b>${v}</b></div>`;
+  const apply=(n,preview)=>{
+    const set=(id,txt,k)=>{ const e=$(host,'#'+id); $(e,'b').textContent=txt; e.classList.toggle('new',!!(preview&&d[k][1]!==d[k][0])); };
+    const l=$(host,'#lvl'); l.textContent=d.lvl[n]; l.classList.toggle('new',!!preview);
+    set('s1',first[2](d[first[1]][n]),first[1]); set('s2',d.mhp[n],'mhp'); set('s3',d.rng[n],'rng');
+  };
+  let recall=true; T(()=>{ recall=false; const b=$(host,'#recb'); if(b) b.remove(); },14000);
+  const sellV = which==='heal'?112:45, recV = which==='heal'?125:50;
+  const draw=()=>{
+    show(head(`${d.name} ${ROMAN[d.tier]}`)
+      +`<div class="tbar"><i style="width:${Math.round(d.cur/d.mhp[lv]*100)}%"></i><span>${d.cur}/${d.mhp[lv]}</span></div>`
+      +row('Cấp',d.lvl[lv],'lvl')
+      +`<div class="stats">${stat('s1',first[0],first[2](d[first[1]][lv]))}${stat('s2',IC.plusG,d.mhp[lv])}${stat('s3',IC.bow,d.rng[lv])}</div>`
+      +`<div class="upg" id="upg">⬆ Nâng cấp ${ic('gold_icon.png',d.cost)}</div>`
+      +`<div class="sr"><div class="sb" id="sellb">Bán ${ic('gold_icon.png','+'+sellV)}</div>${recall?`<div class="sb" id="recb">Thu hồi ${ic('gold_icon.png','+'+recV)}<i class="rb"></i></div>`:''}</div>`
+      +(d.prio?`<div style="margin-top:auto"><div style="font-size:${px(22)};color:#bfc3cc">Ưu tiên mục tiêu</div><div class="pbtn" id="pbtn">${PRIO[prioIdx]}</div></div>`:''));
+    // Sell and Recall ask for confirmation in a small box inside the dock; the game keeps running while it is open.
+    $$(host,'#sellb,#recb').forEach(b=>b.onclick=()=>{
+      const dk=$(host,'.dock'); const old=$(dk,'.cfm'); if(old) old.remove();
+      const isSell=b.id==='sellb', v=isSell?sellV:recV;
+      dk.insertAdjacentHTML('beforeend',`<div class="cfm" style="position:absolute;left:${px(14)};right:${px(14)};bottom:${px(14)};background:#14171c;border:${px(3)} solid var(--frame);border-radius:${px(10)};padding:${px(14)};font-size:${px(22)};z-index:5">`
+        +`<div>${isSell?'Bán':'Thu hồi'} ${d.name} ${ROMAN[d.tier]}? Nhận ${ic('gold_icon.png','+'+v)}</div>`
+        +`<div style="font-size:${px(18)};color:#bfc3cc;margin-top:${px(4)}">Game vẫn chạy trong lúc hộp này mở.</div>`
+        +`<div style="display:flex;gap:${px(10)};margin-top:${px(10)}"><div class="upg" id="cfy" style="flex:1;margin:0">${isSell?'Bán':'Thu hồi'}</div><div class="upg off" id="cfn" style="flex:1;margin:0;cursor:pointer">Hủy</div></div></div>`);
+      $(dk,'#cfy').onclick=()=>{ host.innerHTML=''; r._dockWhich=null; };
+      $(dk,'#cfn').onclick=()=>{ const c=$(dk,'.cfm'); if(c) c.remove(); };
+    });
+    const u=$(host,'#upg'); u.onmouseenter=()=>{ if(lv<1) apply(1,true); }; u.onmouseleave=()=>apply(lv,false); u.onclick=()=>{ if(lv<1){ lv=1; draw(); } };
+    const pb=$(host,'#pbtn'); if(pb){
+      let t=null, opened=false;
+      pb.onmousedown=e=>{ e.preventDefault(); opened=false; t=setTimeout(()=>{ opened=true; pb.insertAdjacentHTML('beforeend',`<div class="dd">${PRIO.map((x,k)=>`<div class="${k===prioIdx?'on':''}" data-k="${k}">${x}</div>`).join('')}</div>`);
+          $$(pb,'.dd div').forEach(o=>o.onmouseup=ev=>{ev.stopPropagation(); prioIdx=+o.dataset.k; draw();}); },260); };
+      pb.onmouseup=()=>{ clearTimeout(t); if(!opened){ prioIdx=(prioIdx+1)%PRIO.length; pb.firstChild.textContent=PRIO[prioIdx]; } };
+      pb.onmouseleave=()=>{ clearTimeout(t); const dd=$(pb,'.dd'); if(dd) dd.remove(); };
+    }
+  };
+  draw();
+}
+function renderDeck(r,changed){
+  const v=$(r,'.deckview'); v.innerHTML=r._deck.map(miniCard).join('');
+  if(changed) [...v.children].forEach((m,i)=>{ if(changed.includes(r._deck[i].k)){ m.style.animation='bump .6s'; } });
+  $(r,'.deck .n').textContent=r._deck.length;
+}
+function killDeck(r,n){
+  let left=n; for(const e of r._deck){ if(left<=0) break; if(e.mod) continue; const d=Math.min(left,e.c); e.c-=d; left-=d; }
+  r._deck=r._deck.filter(e=>e.mod||e.c>0); renderDeck(r);
+}
+function clearCurse(r){ const i=r._deck.findIndex(e=>e.mod); if(i>=0) r._deck.splice(i,1); renderDeck(r); }
+async function drawDeck(r,mod){
+  const stage=$(r,'#deckstage'); stage.innerHTML=''; let skipped=false; r._skip=()=>{skipped=true;};
+  r._wave=(r._wave||21)+1;
+  const wn=$(r,'.wnum'); if(wn) wn.textContent='Wave '+r._wave+' / 30'; wavePop(r);
+  const defs=[{k:'grunt',c:8},{k:'knight',c:3},{k:'undead',c:9}];
+  if(mod) defs.push({k:mod,mod:true,wave:r._wave});   // the curse card is drawn last
+  const x0=960-(defs.length*210-10)/2;
+  stage.insertAdjacentHTML('beforeend',box(660,215,600,70,'<div class="t" style="font-size:'+px(56)+';text-align:center;text-shadow:0 0 12px #000">Wave '+r._wave+'</div>'));
+  defs.forEach((d,i)=>stage.insertAdjacentHTML('beforeend',box(x0+i*210,300,200,280, d.mod
+    ? `<div class="fc down trap"><div class="b"></div><div class="f" style="padding:${px(10)}"><div style="display:inline-block;background:#6d2a9a;color:#fff;border-radius:${px(16)};padding:${px(2)} ${px(12)};font-size:${px(19)}">Thẻ nguyền rủa</div><div style="width:${px(110)};height:${px(110)};margin:${px(10)} auto ${px(4)}">${MON[d.k]()}</div><div style="font-size:${px(34)}">${MON_NAME[d.k]}</div><small style="font-size:${px(20)};font-weight:400">${MOD_TEXT[d.k]}</small></div></div>`
+    : `<div class="fc down"><div class="b"></div><div class="f" style="font-size:${px(26)};padding:${px(10)}"><div style="width:${px(120)};height:${px(120)};margin:${px(6)} auto">${MON[d.k]()}</div>${MON_NAME[d.k]}<small style="font-size:${px(40)};font-weight:800">×${d.c}</small></div></div>`,'card')));
+  const cards=$$(stage,'.fc'); for(let i=0;i<cards.length&&!skipped;i++){ await sleep(450); cards[i].classList.remove('down'); }
+  for(let k=0;k<14&&!skipped;k++) await sleep(100);
+  const n=$(r,'.deck'), rr=r.getBoundingClientRect(), s=1920/rr.width, rects=cards.map(c=>c.parentElement.getBoundingClientRect());
+  stage.innerHTML=''; let left=rects.length;
+  rects.forEach(b=>sparks(r,(b.left-rr.left+b.width/2)*s,(b.top-rr.top+b.height/2)*s,707,143,14,()=>{ if(--left===0){
+    const changed=[];
+    defs.forEach(d=>{ if(d.mod){ r._deck.push({...d}); } else { const e=r._deck.find(x=>x.k===d.k&&!x.mod); if(e) e.c+=d.c; else r._deck.push({...d}); } changed.push(d.k); });
+    while(r._deck.length>8){ const i=r._deck.findIndex(x=>x.mod); r._deck.splice(i>=0?i:0,1); }
+    renderDeck(r,changed); n.classList.remove('bump'); void n.offsetWidth; n.classList.add('bump'); } }));
+}
+async function bossWeapon(r){
+  let skipped=false; r._skip=()=>{skipped=true;};
+  let host=$(r,'#wdrop'); if(!host){ r.insertAdjacentHTML('beforeend','<div id="wdrop"></div>'); host=$(r,'#wdrop'); }
+  const nw={...WEAPON_POOL[4]};
+  host.innerHTML=box(810,230,300,420,`<div class="fc down boss"><div class="b"></div><div class="f"><div style="width:${px(190)};height:${px(190)};margin:${px(14)} auto">${wIcon(nw)}</div>${nw.n}<small>Vũ khí mới</small></div></div>`,'card','cursor:pointer;z-index:35');
+  host.onclick=()=>{skipped=true;};
+  await sleep(300); const c=$(host,'.fc'); if(c) c.classList.remove('down');
+  for(let k=0;k<16&&!skipped;k++) await sleep(100);
+  host.innerHTML=''; sparks(r,960,440,205,972,28,()=>{
+    const have=r._w.list.findIndex(x=>x.n===nw.n); let idx=have; if(have<0){ r._w.list.push(nw); idx=r._w.list.length-1; }
+    slideWeapon(r,idx);
+    const w=$(r,'.wbtn'); w.classList.remove('flash'); void w.offsetWidth; w.classList.add('flash'); toast(r,'y','Nhận vũ khí '+nw.n+'.','');
+  });
+}
+function gateLock(r,on,mult){
+  const g=$(r,'#gate'); if(!g) return; const sub=$(g,'.s'), cap=$(g,'.cap'); g._locked=on;
+  if(sub) sub.innerHTML = on ? 'Đã dùng ở wave này' : 'Vào phòng thử thách<br>Thưởng x'+(mult||3);
+  if(cap) cap.style.opacity = on ? '.4' : '1';
+}
+function enterGate(r){
+  const g=$(r,'#gate'); if(g._locked) return; g.classList.add('press'); T(()=>{ g.classList.add('off'); g.classList.remove('press'); const d=$(r,'.doorbtn'); d.style.display='grid'; d.classList.remove('pin'); void d.offsetWidth; d.classList.add('pin'); },260);
+}
+function leaveGate(r){
+  const d=$(r,'.doorbtn'); d.style.display='none'; const g=$(r,'#gate'); if(g){ g.classList.remove('off'); gateLock(r,true); }
+  toast(r,'y','Đã rời tháp','+3 Mithril · +420 vàng · +180 XP');
+}
+const BOSSES=[{n:'BULWARK',img:'art_bulwark_800.png'},{n:'SKELETAL CENTIPEDE',img:'art_centipede_800.png'}];
+function zig(inset){
+  const amps=[3,0,7,1,5,0,8,2,6,0,5,1,7,0,4,2,8,0,5,1,6,0,3];
+  const n=amps.length, top=[], bot=[];
+  amps.forEach((a,i)=>{ const x=2+(96*i/(n-1)); top.push(`${x.toFixed(1)}% ${(a+inset).toFixed(1)}%`); });
+  amps.slice().reverse().forEach((a,i)=>{ const x=98-(96*i/(n-1)); bot.push(`${x.toFixed(1)}% ${(100-amps[(i*5+3)%n]-inset).toFixed(1)}%`); });
+  return `polygon(${top.concat(bot).join(',')})`;
+}
+function thorns(){
+  const W=2112,H=380,cx=1520,cy=190; let out='', seed=7; const rnd=()=>{ seed=(seed*16807)%2147483647; return seed/2147483647; };
+  for(let a=0;a<360;a+=2.2+rnd()*1.6){
+    const rad=a*Math.PI/180, r0=30+rnd()*90, r1=3400;   // tip hidden behind the boss, base far past the panel edge
+    const w=(0.3+rnd()*0.8)*Math.PI/180, red=false;
+    const P=(rr,aa)=>`${(cx+rr*Math.cos(aa)).toFixed(0)},${(cy+rr*Math.sin(aa)).toFixed(0)}`;
+    out+=`<polygon points="${P(r0,rad)} ${P(r1,rad-w)} ${P(r1,rad+w)}" fill="${red?'#d4160f':'#111'}"/>`;
+  }
+  out+=`<defs><radialGradient id="rg"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fff" stop-opacity=".92"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><ellipse cx="${cx}" cy="${cy}" rx="250" ry="200" fill="url(#rg)"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${out}</svg>`;
+}
+function bossClip(inset){
+  const amps=[3,0,7,1,5,0,8,2,6,0,5,1,7,0,4,2,8,0,5,1,6,0,3], n=amps.length, F=380, off=76, Hh=456;
+  const toY=fy=>((off+fy/100*F)/Hh*100).toFixed(1)+'%';
+  const pts=['0% 0%','100% 0%'];
+  amps.slice().reverse().forEach((a,i)=>{ const x=98-(96*i/(n-1)); pts.push(`${x.toFixed(1)}% ${toY(100-amps[(i*5+3)%n]-inset)}`); });
+  return `polygon(${pts.join(',')})`;
+}
+function playIntro(r){
+  const b=BOSSES[bossIdx], host=$(r,'#warnhost'), vig=$(r,'#vig');
+  const words=b.n.split(' '), total=b.n.replace(/ /g,'').length, longest=Math.max(...words.map(w=>w.length));
+  const size = words.length>1 ? Math.min(140,Math.floor(1060/(longest*0.72))) : Math.min(190,Math.floor(1060/(longest*0.72)));
+  // the letters appear across exactly 1 s (0.4 s to 1.4 s) however long the name is; a two-word name takes two lines
+  let k=0;
+  const lines=words.map(w=>`<div>${[...w].map(ch=>`<span style="animation-delay:${(0.4+(k++)*(1.0/Math.max(1,total-1))).toFixed(3)}s">${ch}</span>`).join('')}</div>`).join('');
+  host.innerHTML=`<div class="warn" id="warn"><div class="clip"><div class="bk" style="clip-path:${zig(0)}"></div><div class="fl2" style="clip-path:${zig(3.2)}">${thorns()}<div class="wash"></div></div><div class="slash"></div>
+    <div class="txt"><div class="nrow"><div class="bname" style="font-size:${px(size)}">${lines}</div></div></div></div>
+    <div class="bosswrap" style="top:${px(-76)};height:${px(456)};clip-path:${bossClip(1.6)}"><img src="${BOSS_DIR}${b.img}" alt=""></div></div>`;
+  const w=$(host,'.warn'); void w.offsetWidth; w.classList.add('play'); vig.classList.remove('play'); void vig.offsetWidth; vig.classList.add('play');
+  // mockup-only tag: the whole fight stands still from 0 to 2.65 s, until the banner starts to retract
+  const oldTag=$(r,'#pausetag'); if(oldTag) oldTag.remove();
+  host.insertAdjacentHTML('beforeend',`<div id="pausetag" style="position:absolute;left:${px(24)};bottom:${px(24)};padding:${px(6)} ${px(14)};background:#000a;border:${px(2)} solid #fff6;border-radius:${px(8)};color:#fff;font-size:${px(22)};z-index:60">Trận tạm dừng (2,65 s)</div>`);
+  T(()=>{ const t=$(r,'#pausetag'); if(t) t.remove(); },2650);
+}
+const VIC_RANKS=[['C','33:50'],['B','28:15'],['A','23:40']];
+function statBox(bg,icbg,icolor,icon,val,label,span){ return `<div class="stat" style="background:${bg};text-align:left;${span?'grid-column:1/-1;':''}"><div class="ic" style="background:${icbg};color:${icolor}">${icon}</div><div>${val}<small>${label}</small></div></div>`; }
+function playVictory(r){
+  const host=$(r,'#vic'), [rk,tm]=VIC_RANKS[vicRank];
+  const st=[[G('boss_warn_icon.png',IC.clock),tm,'Thời gian'],[AS('icon_medal.png',IC.medal),'77','Danh vọng'],[AS('icon_kills.png',IC.kills),'428','Hạ gục'],[AS('icon_level_up.png',IC.up),'Cấp 3','Cấp chỉ huy']];
+  host.innerHTML=box(614,170,720,740,`<div class="panelr pin" style="inset:0;background:var(--win-bg);border:${px(5)} solid var(--win-line);display:flex;flex-direction:column">
+    <div style="font-size:${px(60)};font-weight:800;color:var(--neon)">Chiến thắng!</div>
+    <div style="font-size:${px(21)};color:var(--win-ink);margin:${px(10)} ${px(20)} ${px(22)}">Bóng tối ngủ yên sẽ được đánh thức, những thử thách lớn hơn đang chờ phía trước.</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:${px(16)}">${st.map(x=>statBox('var(--win-chip)','#2f6b3b','#fff3c4',x[0],x[1],x[2])).join('')}</div>
+    <div style="margin:auto 0 ${px(6)};display:flex;flex-direction:column;align-items:center"><div style="width:${px(190)};height:${px(190)}">${inkRank(rk)}</div><div style="font-size:${px(20)};color:var(--win-ink);margin-top:${px(4)}">Xếp hạng theo thời gian hoàn thành</div></div>
+    <div class="skip run" style="right:${px(26)};bottom:${px(26)};background:#2f6b3b"><svg class="r" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16.5" fill="none" stroke="#ffffff30" stroke-width="2.5"/><circle class="arc" cx="18" cy="18" r="16.5" fill="none" stroke="#ffd76a" stroke-width="2.5" pathLength="100"/></svg><div class="g">${IC.skipg}</div></div></div>`);
+  const p=$(host,'.panelr'), done=()=>{ p.classList.remove('pin'); p.classList.add('fade'); T(()=>{host.innerHTML='';},600); };
+  $(host,'.skip').onclick=done; T(done,5000);
+}
+const TIPS=[
+  'Hạ boss để nhận vũ khí mới. Vũ khí hết độ bền sẽ tự về kiếm thường, nhớ sửa bằng Mithril.',
+  'Trụ kết liễu chỉ cho 30-40% vàng. Tự tay hạ quái để nhận đủ vàng và XP.',
+  'Vào Hazard Trial lúc quái đông thì thành phải tự chống đỡ lâu hơn. Chọn lúc vắng quái để vào.',
+  'Đặt Barricade gần tháp cung để quái bị giữ lại trong tầm bắn.',
+  'Bán trụ hoàn 90% vàng. Thu hồi trong 30 giây đầu hoàn 100% nếu trụ chưa được dùng.',
+  'Wave boss không chồng wave: hạ boss xong mới đếm ngược 30 giây cho wave sau.',
+  'Xem miễn nhiễm của boss dưới thanh máu trước khi chọn trụ chủ lực.',
+  'Skill viền đỏ là skill hợp nhất. Chọn đúng hai kỹ năng nguồn để mở công thức.',
+];
+const END_RANKS=[['A+',35],['S',45],['S+',58],['SS',72],['SSS',95]];
+function playEnd(r){
+  const host=$(r,'#endp'), ok=endState===2, reason=['Thành trì đã thất thủ','Chỉ huy tử trận'][endState]||'';
+  const pal = ok ? {bg:'var(--ok-bg)',line:'var(--ok-line)',chip:'var(--ok-chip)',ink:'var(--ok-ink)',ic:'#2f8a45',btn:'#2f8a45'} : {bg:'var(--lose-bg)',line:'var(--lose-line)',chip:'var(--lose-chip)',ink:'var(--lose-ink)',ic:'#8a1d1a',btn:'#8a1d1a'};
+  const [erk,ew]=END_RANKS[endRank], waves=ok?ew:12;
+  const rows=[[AS('icon_flag_surrender.png',IC.flag),String(waves),'Số wave sống sót'],[G('boss_warn_icon.png',IC.clock),'24:10','Thời gian'],[AS('icon_kills.png',IC.kills),'1342','Hạ gục'],[AS('icon_level_up.png',IC.up),'Cấp 9','Cấp độ'],[AS('icon_medal.png',IC.medal),'+310','Danh vọng nhận được']];
+  const rankRow = `<div style="display:flex;align-items:center;gap:${px(26)};margin:${px(10)} 0 ${px(6)};text-align:left"><div style="width:${px(190)};height:${px(190)};flex:none">${inkRank(erk)}</div>
+    <div style="flex:1"><div style="font-size:${px(20)};color:${pal.ink}">Xếp hạng theo số wave sống sót</div>
+    <div style="display:flex;align-items:center;gap:${px(16)};margin-top:${px(12)};background:${endRecord?'#5a4a12':pal.chip};border:${px(3)} solid ${endRecord?'#e8c34a':'transparent'};border-radius:${px(24)};padding:${px(12)} ${px(18)}"><div style="width:${px(64)};height:${px(64)};flex:none;color:${endRecord?'#ffd76a':pal.ink}">${IC.trophy}</div><div style="font-size:${px(30)};font-weight:800;line-height:1.15">${endRecord?'Kỷ lục mới!':'Kỷ lục hiện tại'}<div style="font-size:${px(22)};font-weight:400;color:${pal.ink}">${endRecord?`Wave ${waves} (kỷ lục cũ: wave ${waves-4})`:`Wave ${waves+9}`}</div></div></div></div></div>`;
+  const tip = `<div style="margin-top:${px(14)};display:flex;gap:${px(16)};align-items:flex-start;background:${pal.chip};border-radius:${px(22)};padding:${px(14)} ${px(18)};text-align:left"><div style="width:${px(44)};height:${px(44)};flex:none;color:#ffd76a">${IC.bulb}</div><div style="font-size:${px(22)};line-height:1.3;color:${pal.ink}"><b style="color:#fff;font-size:${px(22)}">Mẹo chiến thuật</b><br>${TIPS[tipIdx%TIPS.length]}</div></div>`;
+  host.innerHTML=box(480,70,960,940,`<div class="panelr pin" style="inset:0;background:${pal.bg};border:${px(5)} solid ${pal.line};padding:${px(34)};display:flex;flex-direction:column">
+    <div style="font-size:${px(54)};font-weight:800;color:${ok?'#9fe6ae':'#ff8a84'}">${ok?'Bạn đã sống sót tới wave '+waves:'Thất bại ở wave 12'}</div>
+    ${ok?'':`<div style="height:${px(64)};margin-top:${px(12)}"><span style="display:inline-block;background:${pal.chip};color:${pal.ink};border-radius:${px(30)};padding:${px(8)} ${px(28)};font-size:${px(28)}">${reason}</span></div>`}
+    ${ok?rankRow:''}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:${px(14)};margin-top:${px(ok?6:12)};text-align:left">${rows.map((s,i)=>statBox(pal.chip,pal.ic,'#fff3c4',s[0],s[1],s[2],i===4)).join('')}</div>
+    ${ok?'':tip}
+    <div style="margin-top:auto;display:flex;gap:${px(18)};justify-content:center;padding-bottom:${px(6)}">${['Chơi lại','Cửa hàng','Menu chính'].map(b=>`<div style="background:${pal.btn};color:#fff;border-radius:${px(40)};padding:${px(14)} ${px(34)};font-size:${px(28)};font-weight:700">${b}</div>`).join('')}</div></div>`);
+}
+
+/* ---------- weapon panel (durability, repair) ---------- */
+const WPN_INIT = () => ({mithril:6, hazard:false, cd:0, msg:'', list:[
+  {n:'Kiếm thường',f:'weapons/base_icon.png',max:null,cur:null,owned:true,eq:true,eff:'Kiếm cơ bản, không có hiệu ứng.',rg:'2,2'},
+  {n:'Hàn Sương Kiếm',f:'weapons/frost_icon.png',max:40,cur:28,owned:true,eq:false,eff:'Đòn trúng làm chậm kẻ địch 20% trong 3 s.',rg:'2,2'},
+  {n:'Lôi Kiếm',f:'weapons/chain_icon.png',max:30,cur:0,owned:true,eq:false,eff:'Đòn trúng phóng sét lan qua tối đa 3 kẻ địch đứng cách nhau trong 2 m, mỗi con nhận 20% sát thương cơ bản. Hồi 5 s.',rg:'2,2'},
+  {n:'Xích Tiêu Kiếm',f:'weapons/burn_icon.png',max:40,cur:12,owned:true,eq:false,eff:'Đòn trúng thiêu đốt tổng 50% sát thương cơ bản trong 5 s.',rg:'2,2'},
+  {n:'Nộ Kiếm',f:'weapons/rampage_icon.png',max:30,cur:30,owned:true,eq:false,eff:'Máu càng thấp đánh càng mạnh: +10% sát thương khi máu từ 80% trở xuống, +25% từ 50%, +50% từ 30%.',rg:'2,2'},
+  {n:'Truy Phong Kiếm',f:'weapons/swift_icon.png',max:null,cur:null,owned:false,eff:'Rơi từ boss',rg:'1,54'},
+]});
+const wsOf = r => r._ws || (r._ws = WPN_INIT());
+function repBtn(w,i,ws){
+  const full = w.cur>=w.max, why = ws.hazard ? 'Không sửa được trong Hazard Trial' : full ? 'Độ bền đã đầy' : ws.mithril<=0 ? 'Không đủ Mithril' : '';
+  const on = !why, pulse = on && w.cur===0;
+  return `<div class="rep" data-i="${i}" title="${why||'Sửa +10 độ bền (1 Mithril)'}" style="display:flex;align-items:center;justify-content:center;width:${px(52)};height:${px(46)};border-radius:${px(8)};cursor:${on?'pointer':'not-allowed'};background:${on?'#2f6b3b':'#2a2f38'};border:${px(2)} solid ${on?'#4fae62':'#3a4250'};color:${on?'#fff':'#7a808c'};${pulse?'box-shadow:0 0 '+px(10)+' #4fae62;':''}"><span style="width:${px(34)};height:${px(34)};display:inline-block">${IC.anvil}</span></div>`;
+}
+function wCard(w,i,ws){
+  const dead = w.owned && w.max!=null && w.cur===0;
+  const tag = !w.owned ? ['Chưa có','#444','#ddd'] : w.eq ? ['Đang dùng','#c99a3d','#111'] : dead ? ['Hư hỏng','#8a1d1a','#fff'] : null;
+  const pct = w.max ? Math.round(w.cur/w.max*100) : 0, numCol = dead ? '#ff6b60' : pct<=30 ? '#f2a03a' : '#fff';
+  const num = !w.owned ? '' : w.max==null ? `<span style="color:#9aa0aa">∞</span>` : `<span style="color:${numCol}">${w.cur}/${w.max}</span>`;
+  return `<div class="wc" data-i="${i}" style="position:relative;display:flex;gap:${px(12)};height:${px(112)};padding:${px(8)} ${px(12)};background:#1b2330;border:${px(2)} solid ${w.eq?'var(--frame)':'#2f3a4a'};border-radius:${px(10)};cursor:${w.owned?'pointer':'default'};opacity:${!w.owned?.5:dead?.72:1}">
+    <div style="width:${px(72)};flex:none;display:flex;flex-direction:column;align-items:center">
+      <div style="position:relative;width:${px(72)};height:${px(72)};${w.owned?'':'filter:grayscale(1)'}">${G(w.f)}${dead?`<span style="position:absolute;right:${px(-6)};bottom:${px(-6)};width:${px(30)};height:${px(30)}">${G('lock_icon.png')}</span>`:''}</div>
+      <div class="dnum" style="margin-top:${px(2)};font-size:${px(17)};font-weight:700;line-height:${px(20)}">${num}</div></div>
+    <div style="flex:1;min-width:0;display:flex;flex-direction:column">
+      <div style="display:flex;align-items:center;gap:${px(8)}"><b style="font-size:${px(23)};white-space:nowrap">${w.n}</b>${tag?`<span style="font-size:${px(14)};border-radius:${px(12)};padding:${px(1)} ${px(9)};background:${tag[1]};color:${tag[2]};white-space:nowrap">${tag[0]}</span>`:''}</div>
+      <div title="${w.eff}" style="flex:none;margin-top:${px(2)};font-size:${px(15)};line-height:${px(18)};max-height:${px(54)};color:#c9ced8;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${w.eff}</div></div>
+    ${w.owned&&w.max!=null?`<div style="flex:none;display:flex;align-items:center">${repBtn(w,i,ws)}</div>`:''}</div>`;
+}
+function wpFoot(ws){
+  const left = ws.hazard ? 'Không sửa được trong Hazard Trial.' : (ws.msg || 'Đừng để vũ khí bị hỏng cản bước trận chiến');
+  return `<span style="color:${ws.msg||ws.hazard?'#f2b36a':'#9aa0aa'}">${left}</span><span style="margin-left:auto;color:#e6e3da">${ws.cd>0?'⏱ Đổi vũ khí hồi: '+ws.cd+' s':''}</span>`;
+}
+function renderWp(r){
+  const ws=wsOf(r), m=$(r,'#wpmount'); frRefresh(r); if(!m||!m.firstChild) return;
+  const owned=ws.list.filter(w=>w.owned).length;
+  $(m,'.wpbody').innerHTML = `<div style="display:flex;align-items:center;gap:${px(14)};height:${px(48)}"><b style="font-size:${px(34)}">Vũ khí</b><span style="font-size:${px(20)};color:#9aa0aa">Đã có ${owned}/${ws.list.length}</span><span style="margin-left:auto;display:flex;align-items:center;gap:${px(8)};font-size:${px(26)};font-weight:700"><span style="width:${px(34)};height:${px(34)};display:inline-block">${G('mithril_icon.png')}</span><span class="mith">${ws.mithril}</span></span><span class="wpx" style="font-size:${px(30)};cursor:pointer;color:#bfc3cc;margin-left:${px(14)}">✕</span></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:${px(10)};margin-top:${px(10)}">${ws.list.map((w,i)=>wCard(w,i,ws)).join('')}</div>
+    <div class="wpfoot" style="display:flex;align-items:center;margin-top:${px(10)};font-size:${px(17)}">${wpFoot(ws)}</div>`;
+  $$(m,'.wc').forEach(el=>el.onclick=()=>wpEquip(r,+el.dataset.i));
+  $$(m,'.rep').forEach(el=>el.onclick=e=>{ e.stopPropagation(); wpRepair(r,+el.dataset.i); });
+  $(m,'.wpx').onclick=()=>closeWeaponPanel(r);
+}
+function openWeaponPanel(r){
+  if(!$(r,'#wpmount')) r.insertAdjacentHTML('beforeend','<div id="wpmount"></div>');
+  const m=$(r,'#wpmount');
+  m.innerHTML=`<div class="wp-dim" style="position:absolute;inset:0;background:#000a;backdrop-filter:blur(${px(6)});z-index:70"></div>`+box(564,261,816,486,'<div class="wpbody"></div>','','z-index:71;background:#121820;border:'+px(3)+' solid var(--frame);border-radius:'+px(14)+';padding:'+px(20)+' '+px(22)+';color:#fff');
+  $(m,'.wp-dim').onclick=()=>closeWeaponPanel(r);
+  renderWp(r);
+}
+function closeWeaponPanel(r){ const m=$(r,'#wpmount'); if(m) m.innerHTML=''; }
+function wpSay(r,msg){ const ws=wsOf(r); ws.msg=msg; const f=$(r,'.wpfoot'); if(f) f.innerHTML=wpFoot(ws); T(()=>{ ws.msg=''; const f2=$(r,'.wpfoot'); if(f2) f2.innerHTML=wpFoot(ws); },2600); }
+function wpEquip(r,i){
+  const ws=wsOf(r), w=ws.list[i], el=$(r,`.wc[data-i="${i}"]`); if(!w.owned||w.eq) return;
+  const shake=()=>el.animate([{transform:'translateX(0)'},{transform:`translateX(${px(-8)})`},{transform:`translateX(${px(8)})`},{transform:'translateX(0)'}],{duration:260});
+  if(w.max!=null && w.cur===0){ shake(); wpSay(r,'Vũ khí đã hư hỏng: sửa bằng Mithril trước khi trang bị.'); return; }
+  if(ws.cd>0){ shake(); wpSay(r,'Đổi vũ khí đang hồi, còn '+ws.cd+' s.'); return; }
+  ws.list.forEach(x=>x.eq=false); w.eq=true; wpStartCd(r,30); renderWp(r);
+}
+function wpStartCd(r,sec){
+  const ws=wsOf(r); ws.cd=sec;
+  (function tick(){ T(()=>{ if(ws.cd>0){ ws.cd--; const f=$(r,'.wpfoot'); if(f) f.innerHTML=wpFoot(ws); if(ws.cd>0) tick(); } },1000); })();
+}
+function wpRepair(r,i){
+  const ws=wsOf(r), w=ws.list[i];
+  if(ws.hazard||ws.mithril<=0||w.cur>=w.max) return;
+  const old=Math.round(w.cur/w.max*100);
+  ws.mithril--; w.cur=Math.min(w.max,w.cur+10); renderWp(r);
+  const bar=$(r,`.wc[data-i="${i}"] .dbar`); if(bar) bar.animate([{width:old+'%'},{width:Math.round(w.cur/w.max*100)+'%'}],{duration:600,easing:'ease-out'});
+  const btn=$(r,`.wc[data-i="${i}"] .rep`);
+  if(btn){
+    const rr=r.getBoundingClientRect(), b=btn.getBoundingClientRect(), k=1920/rr.width;
+    const f=document.createElement('div'); f.textContent='-1 Mithril';
+    f.style.cssText=`position:absolute;z-index:90;pointer-events:none;color:#ff4a40;font-weight:800;font-size:${px(26)};white-space:nowrap;text-shadow:0 0 ${px(4)} #000,0 ${px(2)} ${px(3)} #000;left:${px((b.left-rr.left+b.width/2)*k)};top:${px((b.top-rr.top)*k-10)}`;
+    r.appendChild(f);
+    f.animate([{transform:'translate(-50%,0)',opacity:1},{transform:`translate(-50%,${px(-46)})`,opacity:0}],{duration:900,easing:'ease-out'}).onfinish=()=>f.remove();
+  }
+}
+/* ---------- character panel: info tab and card tab ---------- */
+const CARD_DATA = {
+  active:[
+    {f:'skills/firebomb_icon.png',n:'Bom lửa',lv:2,max:3,desc:'Ném bom lửa tạo vùng cháy gây sát thương mỗi giây lên kẻ địch trong vùng.',vals:[['Hồi chiêu','s',[8,8,8]],['Sát thương mỗi giây','',[12,15,18]],['Thời gian','s',[4,4,4]],['Bán kính','m',[2.5,3,3.5]]]},
+    {f:'skills/blade_tempest_icon.png',n:'Bão Kiếm',lv:1,max:3,merge:'Lốc xoáy + Kiếm khí',desc:'Xoay kiếm nhanh quanh bản thân, phóng kiếm khí ra và gây sát thương lên kẻ địch xung quanh.',vals:[['Hồi chiêu','s',[8,8,8]],['Thời gian','s',[3,3,3]],['Sát thương xoay','',[25,25,25]],['Sát thương kiếm khí','',[24,24,24]],['Nhịp đánh','s',[1,0.7,0.55]]]},
+    null],
+  passive:[
+    {f:'skills/sharpness_icon.png',n:'Sắc bén',lv:2,max:3,desc:'Tăng sát thương kiếm và kỹ năng chủ động.',vals:[['Sát thương kiếm','%',[8,16,24]],['Sát thương kỹ năng','%',[8,16,24]]]},
+    {f:'skills/lifesteal_icon.png',n:'Hút máu',lv:1,max:3,desc:'Hồi máu khi hạ địch bằng kiếm hoặc kỹ năng.',vals:[['Hút máu','%',[1.5,2.5,3.5]]]},
+    null],
+  stat:[
+    {f:'skills/vitality_icon.png',n:'Thể lực',lv:2,max:3,desc:'Tăng máu tối đa.',vals:[['Máu tối đa','',[15,30,50]]],stack:true},
+    {f:'skills/mastery_icon.png',n:'Tinh thông',lv:1,max:3,desc:'Tăng sát thương kỹ năng chủ động.',vals:[['Sát thương kỹ năng','%',[12,24,36]]],stack:true}],
+};
+const fmtV = (v,u) => String(v).replace('.',',')+(u==='%'?'%':u?' '+u:'');
+function cardRow(c,kind,key){
+  if(!c) return `<div style="height:${px(60)};margin-top:${px(6)};border:${px(2)} dashed #ffffff40;border-radius:${px(10)};display:flex;align-items:center;justify-content:center;color:#7a808c;font-size:${px(20)}">Ô trống</div>`;
+  const open = key===charOpen;
+  const pips = Array.from({length:c.max},(_,i)=>`<i style="display:inline-block;width:${px(11)};height:${px(11)};border-radius:50%;margin-right:${px(4)};background:${i<c.lv?'#ffd76a':'#ffffff30'}"></i>`).join('');
+  const detail = !open ? '' : `<div style="padding:${px(8)} ${px(12)} ${px(10)};font-size:${px(17)};line-height:1.3;color:#d6d3c8"><div>${c.desc}</div>
+      ${c.vals.map(([lab,u,arr])=>{ const cur=arr[c.lv-1], nx=c.lv<c.max?arr[c.lv]:null; return `<div style="display:flex;justify-content:space-between;margin-top:${px(4)}"><span style="color:#aab0bb">${lab}</span><span><b style="color:#fff">${fmtV(c.stack?arr[c.lv-1]:cur,u)}</b>${nx!=null&&nx!==cur?` <b style="color:#9dff3b">→ ${fmtV(nx,u)}</b>`:''}</span></div>`; }).join('')}
+      ${c.merge?`<div style="margin-top:${px(6)};color:#ff8a7a">Hợp nhất từ ${c.merge}</div>`:''}</div>`;
+  return `<div class="cr" data-k="${key}" style="margin-top:${px(6)};background:#ffffff12;border-radius:${px(10)};border:${px(2)} solid ${c.merge?'#d4381c':'transparent'};cursor:pointer"><div style="display:flex;align-items:center;gap:${px(12)};padding:${px(6)} ${px(10)}"><div style="width:${px(48)};height:${px(48)};flex:none">${G(c.f)}</div><div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:${px(8)};font-size:${px(22)};font-weight:700">${c.n}<span style="margin-left:auto">${pips}</span></div><div style="font-size:${px(15)};color:#9aa0aa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.desc}</div></div></div>${detail}</div>`;
+}
+let charOpen = null;
+function mountChar(r,tab){
+  const host=$(r,'#dockhost'), ws=wsOf(r), eqw=ws.list.find(w=>w.eq);
+  const subs=`<div style="display:flex;gap:${px(8)};margin-top:${px(8)}">${[['info','Thông tin'],['cards','Kỹ năng']].map(([k,l])=>`<div class="st" data-k="${k}" style="flex:1;text-align:center;padding:${px(7)};border-radius:${px(8)};font-size:${px(22)};font-weight:700;cursor:pointer;${k===tab?'background:var(--frame);color:#111':'background:#ffffff14;color:#cfd3dc'}">${l}</div>`).join('')}</div>`;
+  const head=`<div class="cap"><span style="display:inline-flex;align-items:center;gap:${px(10)}"><span style="width:${px(44)};height:${px(44)};display:inline-block">${AS('icon_helmet.png',G('commander_mode_icon.png'))}</span>Nhân vật</span><span class="x">✕</span></div>`;
+  let body;
+  if(tab==='info'){
+    const cell=c=>`<div title="${c?c.n:'Ô trống'}" style="width:${px(64)};height:${px(64)};${c?'':'border:'+px(2)+' dashed #ffffff40;border-radius:'+px(8)}">${c?G(c.f):''}</div>`;
+    const bar=(l,v,w,col)=>`<div style="margin-top:${px(10)}"><div style="display:flex;justify-content:space-between;font-size:${px(20)};color:#bfc3cc"><span>${l}</span><span>${v}</span></div><div class="tbar" style="margin-top:${px(4)}"><i style="width:${w}%;background:${col}"></i></div></div>`;
+    const st=(ic,v,t)=>`<div title="${t}">${ic}<b>${v}</b></div>`;
+    const dur = eqw.max ? `<div style="position:relative;height:${px(9)};background:#0009;border-radius:${px(5)};overflow:hidden;margin-top:${px(6)}"><i style="position:absolute;inset:0 auto 0 0;width:${Math.round(eqw.cur/eqw.max*100)}%;background:${eqw.cur===0?'#8a1d1a':'#6ec3e8'}"></i></div><div style="font-size:${px(15)};margin-top:${px(3)}">${eqw.cur}/${eqw.max}</div>` : `<div style="font-size:${px(15)};color:#9aa0aa;margin-top:${px(6)}">Không hao</div>`;
+    body=`${bar('Cấp 3','40/120',33,'var(--xp)')}${bar('Sinh lực','145/160',90,'var(--commander)')}
+      <div class="stats">${st(IC.sword,'20','Tấn công')}${st(IC.bow,'2,2','Tầm đánh')}${st(IC.speed,'2,2/s','Tốc đánh')}</div>
+      <div style="margin-top:${px(12)};font-size:${px(20)};color:#bfc3cc">Kỹ năng</div>
+      <div style="display:flex;gap:${px(10)};margin-top:${px(6)}">
+        <div style="display:grid;grid-template-columns:repeat(3,${px(64)});grid-auto-rows:${px(64)};gap:${px(8)};flex:none">${CARD_DATA.active.map(cell).join('')}${CARD_DATA.passive.map(cell).join('')}</div>
+        <div class="owp wbtn2" title="Mở panel vũ khí" style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#ffffff12;border:${px(2)} solid #ffffff30;border-radius:${px(10)};padding:${px(6)};cursor:pointer;text-align:center"><div style="width:${px(52)};height:${px(52)}">${G(eqw.f)}</div><div style="font-size:${px(17)};font-weight:700;line-height:1.15;margin-top:${px(4)}">${eqw.n}</div><div style="width:100%">${dur}</div></div>
+      </div>`;
+  } else {
+    const sec=(t)=>`<div style="margin-top:${px(10)};font-size:${px(20)};color:#ffd76a;font-weight:700">${t}</div>`;
+    body=`<div class="cscroll" style="margin-top:${px(4)};flex:1;overflow-y:auto;scrollbar-width:thin;padding-right:${px(4)}">
+      ${sec('Chủ động')}${CARD_DATA.active.map((c,i)=>cardRow(c,'active','a'+i)).join('')}
+      ${sec('Bị động')}${CARD_DATA.passive.map((c,i)=>cardRow(c,'passive','p'+i)).join('')}${CARD_DATA.stat.map((c,i)=>cardRow(c,'stat','s'+i)).join('')}</div>`;
+  }
+  host.innerHTML=box(1541,224,379,553,head+subs+body,'dock');
+  const x=$(host,'.x'); if(x) x.onclick=()=>{host.innerHTML='';};
+  $$(host,'.st').forEach(e=>e.onclick=()=>mountChar(r,e.dataset.k));
+  $$(host,'.cr').forEach(e=>e.onclick=()=>{ const sc=$(host,'.cscroll'), top=sc?sc.scrollTop:0; charOpen = charOpen===e.dataset.k?null:e.dataset.k; mountChar(r,'cards'); const s2=$(host,'.cscroll'); if(s2) s2.scrollTop=top; });
+  const ow=$(host,'.owp'); if(ow) ow.onclick=()=>openWeaponPanel(r);
+}
+/* ---------- page shell ---------- */
+let cur=S[0], view_='after';
+const tabs=document.getElementById('tabs'), viewEl=document.getElementById('view'), ctl=document.getElementById('ctl');
+S.forEach(s=>{const b=document.createElement('button');b.textContent=s.name;b.onclick=()=>{cur=s;if(s.id!=='defeat')endState=0;render();};b.dataset.id=s.id;tabs.appendChild(b);});
+const afterHTML=s=>`<div class="shot after" data-view="td" data-open="0"><img class="bg" src="${SHOT_DIR}${s.bg}.jpg" alt=""><span class="tag">Sau plan (mô phỏng)</span>${s.build()}</div>`;
+const beforeHTML=(img,l)=>`<div class="shot"><img class="bg" src="${SHOT_DIR}${img}.jpg" alt=""><span class="tag">${l||'Hiện tại (chụp từ game)'}</span></div>`;
+function render(){
+  timers.forEach(clearTimeout); timers=[]; SLOT.mode='main'; holdT=null;
+  if(cur.id!=='dock'&&cur.id!=='heal') dockTower='arrow';
+  [...tabs.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===cur.id));
+  ['Before','After','Split'].forEach(k=>document.getElementById('b'+k).setAttribute('aria-pressed',view_===k.toLowerCase()));
+  let h=''; if(view_==='before'){ h=beforeHTML(cur.before); if(cur.extra) h+='<div class="cols" style="margin-top:12px">'+cur.extra.map(e=>beforeHTML(e[0],e[1])).join('')+'</div>'; }
+  else if(view_==='after') h=afterHTML(cur); else h=`<div class="cols">${beforeHTML(cur.before)}${afterHTML(cur)}</div>`;
+  viewEl.innerHTML=h; document.getElementById('note').textContent=cur.note;
+  ctl.innerHTML=''; afterRoot=$(viewEl,'.after'); frBarSync();
+  if(afterRoot){
+    wireHud(afterRoot);
+    (cur.controls||[]).forEach(c=>{ const b=document.createElement('button'); b.textContent=c[0];
+      if(c[2]==='hold'){ b.onmousedown=e=>{e.preventDefault();slotHoldT=setTimeout(()=>showSlotWheel(afterRoot),260);}; b.onmouseup=b.onmouseleave=()=>clearTimeout(slotHoldT); }
+      else if(c[2]==='holdF'){ b.onmousedown=e=>{e.preventDefault();wDown(afterRoot);}; }
+      else b.onclick=()=>c[1](afterRoot);
+      ctl.appendChild(b); });
+    if(cur.init) cur.init(afterRoot);
+  }
+}
+document.getElementById('bBefore').onclick=()=>{view_='before';render();};
+document.getElementById('bAfter').onclick=()=>{view_='after';render();};
+document.getElementById('bSplit').onclick=()=>{view_='split';render();};
+document.getElementById('bNear').onclick=()=>{ frNear=!frNear; frBarSync(); frRefresh(afterRoot); };
+document.getElementById('bMith').onclick=()=>{ if(!afterRoot) return; const ws=wsOf(afterRoot); ws.mithril=ws.mithril>0?0:6; renderWp(afterRoot); frRefresh(afterRoot); };
+document.getElementById('bMode').onclick=()=>{modeName=modeName==='Tiền tuyến'?'Chỉ huy':'Tiền tuyến';document.getElementById('bMode').textContent='Chế độ: '+modeName+' (Tab)';const m=document.getElementById('modechip');if(m)m.innerHTML=modeInner();frRefresh(afterRoot);};
+window.addEventListener('mouseup',()=>{ if(afterRoot) wUp(afterRoot); });
+window.addEventListener('keydown',e=>{ if(!afterRoot||e.repeat) return; const k=e.key.toLowerCase();
+  if(k==='r') frUse(afterRoot);
+  if(k==='f'&&cur.id!=='wheel') wDown(afterRoot);
+  if(k==='b'&&cur.id==='wheel') showSlotWheel(afterRoot);
+  if(k==='e'&&cur.id==='hazard') enterGate(afterRoot);
+  if(k==='e'&&cur.id==='heal'){ const b=$(afterRoot,'#bill'); if(b) b.classList.add('press','hold'); }
+  if(k==='escape') closeWheel(afterRoot);
+  if(['1','2','3'].includes(k)){ const c=$$(afterRoot,'.sk')[+k-1]; if(c) startCd(afterRoot,c,5); } });
+window.addEventListener('keyup',e=>{ if(!afterRoot) return; const k=e.key.toLowerCase(); if(k==='f') wUp(afterRoot); if(k==='e'&&cur.id==='heal'){ const b=$(afterRoot,'#bill'); if(b) b.classList.remove('press','hold'); } });
+render();
+</script>
+</body>
+</html>
