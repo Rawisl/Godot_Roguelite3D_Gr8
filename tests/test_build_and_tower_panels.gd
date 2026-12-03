@@ -229,7 +229,7 @@ func _check_heal_upgrade() -> void:
 	_show_heal(36, true)
 	_expect(_heal._upgrade.disabled and _texts(_heal._upgrade).has(tr(&"panel.max")), "heal: MAX is grey")
 	_show_heal(5, false, false)
-	_expect(not _heal._upgrade.visible, "heal: upgrade hidden outside PREP")
+	_expect(_heal._upgrade.visible and _heal._upgrade.disabled, "heal: upgrade greyed outside PREP")
 
 ## refresh() frees the old entries with queue_free, so the checks wait one frame before reading them.
 func _show_build(options: Array[Dictionary]) -> void:

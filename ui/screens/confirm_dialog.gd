@@ -1,8 +1,9 @@
 extends Control
 ## Shared dialog template: title, the concrete consequence, Cancel (focused by default)
 ## and Confirm. A notice keeps only the confirm button.
-## Transaction dialogs exist only in PREP: they close as a cancel when PREP ends and
-## re-check the action at the moment Confirm is pressed.
+## Transaction dialogs (Sell, Reclaim) sit in the dock and never pause the game: the run keeps
+## going while they are open. They close as a cancel when the commander enters the Hazard Trial
+## and re-check the action at the moment Confirm is pressed.
 
 signal confirmed
 signal cancelled
@@ -58,9 +59,10 @@ func _ready() -> void:
 	_cancel_button.text = tr(_cancel_key)
 	_cancel_button.visible = not is_notice()
 	%Glyph.warning = not is_notice()
-	if _title_key == &"dialog.sell.title":
+	if _title_key in [&"dialog.sell.title", &"dialog.reclaim.title"]:
 		_show_result(&"dialog.sell.refund", int(_params.get("gold", 0)))
-		_confirm_button.text = tr(&"dialog.sell.confirm")
+		_confirm_button.text = tr(&"dialog.reclaim.confirm" if _title_key == &"dialog.reclaim.title" else &"dialog.sell.confirm")
+		_body.text += "\n" + tr(&"dialog.sell.game_runs")
 	elif _title_key == &"dialog.run_recovered.title":
 		_show_result(&"dialog.run_recovered.gain", int(_params.get("value", 0)))
 		_body.hide()
@@ -72,12 +74,7 @@ func _ready() -> void:
 		# Hovering moves keyboard focus too, so only one button is ever highlighted.
 		button.mouse_entered.connect(button.grab_focus)
 	if _is_transaction:
-		if _title_key == &"dialog.sell.title":
-			$Backdrop.material = preload("res://ui/theme/modal_blur.tres")
-			tree_exiting.connect(TimeManager.release_pause.bind(TimeManager.REASON_STRUCTURE_CONFIRM), CONNECT_ONE_SHOT)
-			TimeManager.request_pause(TimeManager.REASON_STRUCTURE_CONFIRM)
-		else:
-			_dock_transaction()
+		_dock_transaction()
 		EventBus.state_changed.connect(_on_wave_state_changed)
 	if is_notice():
 		_confirm_button.grab_focus()
@@ -89,7 +86,7 @@ func _show_result(label_key: StringName, value: int) -> void:
 	%Amount.text = tr(&"dialog.result.signed_value") % value
 	%Result.show()
 
-## In PREP the transaction stays next to the selected structure.
+## The transaction stays in the dock next to the selected structure, without dimming the game.
 func _dock_transaction() -> void:
 	$Backdrop.hide()
 	var holder: CenterContainer = $Center
@@ -130,8 +127,5 @@ func _on_confirm_pressed() -> void:
 	queue_free()
 
 func _on_wave_state_changed(new_state: StringName, _old_state: StringName = &"") -> void:
-	if new_state == &"PREP":
-		return
-	# PREP ended: close as cancel and show the toast.
-	EventBus.alert_requested.emit(Enums.AlertTier.T2, &"toast.prep_over", {})
-	cancel()
+	if new_state == &"HAZARD_TRIAL":
+		cancel()

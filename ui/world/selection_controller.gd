@@ -149,18 +149,19 @@ func _select(node: Node) -> void:
 		var slot := node as Slot
 		if slot.state == Enums.SlotState.OCCUPIED:
 			_select_tower(slot)
-		elif _is_prep() and _rings_visible:
+		elif _mode == &"COMMANDER":
 			selected_slot = slot.slot_id
 			_set_selected_ring(slot)
 			EventBus.slot_selected.emit(slot.slot_id)
-	elif node is Fortress and _is_prep():
+	elif node is Fortress:
 		select_fortress()
 	else:
 		clear_selection()
 
-## Also used by the HUD Mithril button, so both open the Fortress panel the same way. PREP only.
+## Also used by the HUD Mithril button, so both open the Fortress panel the same way. Not from
+## inside the Hazard Trial.
 func select_fortress() -> void:
-	if not _is_prep():
+	if GameState.wave_state == &"HAZARD_TRIAL":
 		return
 	selected_slot = FORTRESS_ID
 	_set_selected_ring(null)
@@ -203,9 +204,10 @@ func _rank(node: Node) -> int:
 	# The Hazard Trial tower: its marker decides whether entering is allowed.
 	if node.is_in_group(&"hazard_portal"):
 		return 1
-	# An empty slot only counts while the rings show, so the Fortress roof under it stays clickable.
+	# An empty slot only counts while the rings show or in Commander mode, so the Fortress roof
+	# under it stays clickable otherwise.
 	if node is Slot:
-		return 2 if _rings_visible or not (node as Slot).is_free() else 99
+		return 2 if _rings_visible or _mode == &"COMMANDER" or not (node as Slot).is_free() else 99
 	# Wall slots sit on the Fortress roof, so the Fortress loses to any slot that counts.
 	if node is Fortress:
 		return 3
@@ -217,9 +219,10 @@ func _slot_of(node: Node) -> Slot:
 		p = p.get_parent()
 	return p as Slot
 
-## Left click is the attack in Frontline, so selecting works in PREP or Commander mode.
+## Left click is the attack in Frontline, which uses the slot wheel, so only Commander mode
+## selects by click, in PREP or combat. Nothing is picked from inside the Hazard Trial.
 func _can_select() -> bool:
-	return _is_prep() or _mode == &"COMMANDER"
+	return _mode == &"COMMANDER" and GameState.wave_state != &"HAZARD_TRIAL"
 
 func _is_prep() -> bool:
 	var service := get_tree().get_first_node_in_group(&"build_service") as BuildService
