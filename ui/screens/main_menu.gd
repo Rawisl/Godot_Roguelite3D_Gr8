@@ -2,6 +2,9 @@ extends MarginContainer
 
 const LOGIN_SCENE := preload("res://ui/screens/login.tscn")
 const CREDITS_SCENE := preload("res://ui/screens/credits.tscn")
+const ENCYCLOPEDIA_SCENE := preload("res://ui/screens/encyclopedia.tscn")
+## Height step between menu rows on the lettering plane.
+const ROW_STEP := 0.155
 const ROOM_SCRIPT := preload("res://levels/menu_room/menu_room.gd")
 const TEXT_BUTTON := preload("res://levels/menu_room/menu_room_text_button.gd")
 const UPDATE_LOG_SCENE := preload("res://ui/screens/update_log.tscn")
@@ -37,6 +40,7 @@ var _update_entries: Array[UpdateLogEntry] = []
 @onready var _leaderboard: Button = %Leaderboard
 @onready var _account_hint: Label = %AccountHint
 @onready var _credits: Button = %Credits
+@onready var _encyclopedia: Button = %Encyclopedia
 @onready var _quit: Button = %Quit
 @onready var _prestige: Label = %Prestige
 @onready var _record: Label = %Record
@@ -59,12 +63,13 @@ func _ready() -> void:
 	_account.text = tr(&"menu.account")
 	_leaderboard.text = tr(&"menu.leaderboard")
 	_credits.text = tr(&"menu.credits")
+	_encyclopedia.text = tr(&"menu.encyclopedia")
 	_quit.text = tr(&"menu.quit")
-	_rows.assign([_play, _meta_shop, _leaderboard, _settings, _credits, _quit])
-	for button: Button in [_play, _meta_shop, _leaderboard, _settings, _credits, _quit, _account, _drawer_toggle, _update_log]:
+	_rows.assign([_play, _meta_shop, _leaderboard, _encyclopedia, _settings, _credits, _quit])
+	for button: Button in [_play, _meta_shop, _leaderboard, _encyclopedia, _settings, _credits, _quit, _account, _drawer_toggle, _update_log]:
 		button.mouse_entered.connect(AudioManager.play.bind(&"menu_select"))
 	for i in range(_rows.size()):
-		_rows[i].bind_to_plane(%TextPlane, %TextCamera, 0.37 - 0.18 * i)
+		_rows[i].bind_to_plane(%TextPlane, %TextCamera, 0.37 - ROW_STEP * i)
 		_rows[i].emphasis_changed.connect(_space_menu_rows)
 	_play.pressed.connect(_start_run)
 	_meta_shop.pressed.connect(_open_shop)
@@ -76,6 +81,7 @@ func _ready() -> void:
 	_refresh_account()
 	_show_restore_problem(GameState.session_restore_error)
 	_credits.pressed.connect(_open_credits)
+	_encyclopedia.pressed.connect(_open_encyclopedia)
 	_quit.pressed.connect(GameState.quit_game)
 	_drawer_toggle.accessibility_name = tr(&"menu.stats_toggle")
 	_drawer_toggle.pressed.connect(_toggle_drawer)
@@ -226,6 +232,12 @@ func _open_login() -> void:
 	var login := LOGIN_SCENE.instantiate()
 	if ScreenManager.open_dialog(login):
 		login.tree_exited.connect(_on_login_closed)
+
+## The encyclopedia covers the whole menu on the dialog layer; focus comes back to its row.
+func _open_encyclopedia() -> void:
+	var book := ENCYCLOPEDIA_SCENE.instantiate()
+	if ScreenManager.open_dialog(book):
+		book.closed.connect(_encyclopedia.grab_focus)
 
 ## Team and asset credits, over the menu on the dialog layer like the login form.
 func _open_credits() -> void:

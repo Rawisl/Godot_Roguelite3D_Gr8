@@ -729,6 +729,89 @@ controls.show_ranges,Hiện tầm hoạt động (giữ)
 controls.pause,Tạm dừng
 controls.toggle_hud,Ẩn / hiện HUD
 controls.rebind_wip,Đổi phím: đang làm
+encyclopedia.bach_khoa_toan_thu,Bách khoa toàn thư
+encyclopedia.huong_dan_choi,Hướng dẫn chơi
+encyclopedia.tien_te,Tiền tệ
+encyclopedia.quan_dich,Quân địch
+encyclopedia.ky_nang,Kỹ năng
+encyclopedia.ten_hieu_ung,Tên hiệu ứng
+encyclopedia.minh_hoa,Minh họa
+encyclopedia.mo_ta_hieu_ung,Mô tả hiệu ứng
+encyclopedia.tam_so_voi_kiem_thuong,Tầm so với kiếm thường
+encyclopedia.cach_nhan,Cách nhận
+encyclopedia.do_ben,Độ bền
+encyclopedia.bieu_tuong,Biểu tượng
+encyclopedia.mo_ta,Mô tả
+encyclopedia.tac_dung,Tác dụng
+encyclopedia.khi_nao_xuat_hien,Khi nào xuất hiện
+encyclopedia.thoi_luong,Thời lượng
+encyclopedia.meo,Mẹo
+encyclopedia.bac_d,Bậc %d
+encyclopedia.mien_nhiem,Miễn nhiễm
+encyclopedia.khang_mot_phan,Kháng một phần
+encyclopedia.bang_phim,Bảng phím
+encyclopedia.nhom,Nhóm
+encyclopedia.phim,Phím
+encyclopedia.hanh_dong,Hành động
+encyclopedia.giai_thich,Giải thích
+encyclopedia.vong_mot_dot,Vòng một đợt
+encyclopedia.hai_che_do_chi_huy,Hai chế độ chỉ huy
+encyclopedia.boss_va_cuong_no,Boss và Cuồng nộ
+encyclopedia.giap,Giáp
+encyclopedia.choang,Choáng
+encyclopedia.loi,Lõi
+encyclopedia.cuong_no,Cuồng nộ
+encyclopedia.loai_sat_thuong,Loại sát thương
+encyclopedia.nguon_gay_ra,Nguồn gây ra
+encyclopedia.phim_lien_quan,Phím liên quan
+encyclopedia.ten_mon,Tên món
+encyclopedia.hieu_ung_moi_cap,Hiệu ứng mỗi cấp
+encyclopedia.so_cap_toi_da,Số cấp tối đa
+encyclopedia.gia_tung_cap,Giá từng cấp
+encyclopedia.pham_vi,Phạm vi
+encyclopedia.kiem_tu_dau,Kiếm từ đâu
+encyclopedia.cong_dung,Công dụng
+encyclopedia.lore,Lore
+encyclopedia.vai_tro,Vai trò
+encyclopedia.muc_tieu_bay,Mục tiêu bay
+encyclopedia.noi_dat,Nơi đặt
+encyclopedia.gia_xay,Giá xây
+encyclopedia.dieu_kien_mo_bac,Điều kiện mở bậc
+encyclopedia.vung_no,Vùng nổ
+encyclopedia.mau,Máu
+encyclopedia.gia_nang,Giá nâng
+encyclopedia.uy_tin,Uy tín
+encyclopedia.xp,XP
+encyclopedia.chua_gap,Chưa gặp
+encyclopedia.dac_tinh,Đặc tính
+encyclopedia.toc_do,Tốc độ
+encyclopedia.tam_danh,Tầm đánh
+encyclopedia.uu_tien_muc_tieu,Ưu tiên mục tiêu
+encyclopedia.dac_diem,Đặc điểm
+encyclopedia.danh_hieu,Danh hiệu
+encyclopedia.tong_quan,Tổng quan
+encyclopedia.don_danh_va_chien_thuat,Đòn đánh và chiến thuật
+encyclopedia.ten_don,Tên đòn
+encyclopedia.mo_tu_lan,Mở từ lần
+encyclopedia.chien_thuat,Chiến thuật
+encyclopedia.dot_xuat_hien,Đợt xuất hiện
+encyclopedia.mau_giap,Máu giáp
+encyclopedia.mau_loi,Máu lõi
+encyclopedia.mien_nhiem_pha_giap,Miễn nhiễm pha giáp
+encyclopedia.ghep,Ghép
+encyclopedia.hoi_chieu,Hồi chiêu
+encyclopedia.dieu_kien_xuat_hien,Điều kiện xuất hiện
+encyclopedia.lv1,Lv1
+encyclopedia.lv2,Lv2
+encyclopedia.lv3,Lv3
+encyclopedia.cong_thuc_ghep,Công thức ghép
+encyclopedia.muc_tieu,Mục tiêu
+encyclopedia.thoi_tiet,Thời tiết
+encyclopedia.modifier_dot,Modifier đợt
+encyclopedia.debuff,Debuff
+encyclopedia.bo_bai_dot_quai,Bộ bài đợt quái
+encyclopedia.pha_hai,Pha hai
+encyclopedia.tutorial_sample,"Mô tả mẫu · %s\n\nQuan sát hình minh họa phía trên. Phần này dành cho lời giải thích của người soạn hướng dẫn.\n\nBước đầu tiên sẽ giới thiệu tình huống trong hình.\n\nBước tiếp theo sẽ mô tả thao tác cần thử.\n\nỞ đây có thể thêm ví dụ hoặc một lưu ý ngắn.\n\nĐây là dòng cuối của phần mô tả mẫu."
 wave_card.boss_drop,Rơi vũ khí khi bị hạ
 wave_card.curse_chip,Thẻ nguyền rủa
 wave_card.curse.swift.name,Linh hoạt
@@ -759,3 +842,4 @@ wheel.tower_level,{name} cấp {level}
 wheel.tower_tier,{name} {tier}
 wheel.ruined,Đổ nát · {name} {tier}
 wheel.build_title,Xây trụ
+menu.encyclopedia,Bách khoa
