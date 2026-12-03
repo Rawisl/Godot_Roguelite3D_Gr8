@@ -34,6 +34,7 @@ func _ready() -> void:
 	await _test_blend()
 	await _test_hazard()
 	_test_fog_sheets()
+	_test_stats()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
 
@@ -99,6 +100,53 @@ func _test_fog_sheets() -> void:
 	_check(slices.get_sheet_count() == 4, "the lowest particle limit draws 4 fog sheets")
 	slices.set_budget(3000)
 	_check(slices.get_sheet_count() == 8, "the highest particle limit draws every fog sheet")
+
+
+## The gameplay stats table of docs/update1/weather/design_weather.md.
+const STATS_TABLE := {
+	&"rain": {&"burn_duration_mult": 0.5},
+	&"fog": {&"tower_range_mult": 0.85},
+	&"sandstorm": {&"arrow_range_mult": 0.9, &"enemy_speed_mult": 0.9},
+	&"blood_moon": {&"enemy_speed_mult": 1.1, &"enemy_damage_mult": 1.1},
+}
+const STAT_KEYS: Array[StringName] = [&"burn_duration_mult", &"tower_range_mult",
+		&"arrow_range_mult", &"enemy_speed_mult", &"enemy_damage_mult"]
+
+
+func _test_stats() -> void:
+	for id: StringName in STATS_TABLE:
+		weather.set_weather(id, true)
+		var table: Dictionary = STATS_TABLE[id]
+		var ok := weather.get_stats() != null and weather.get_stats().id == id
+		for key in STAT_KEYS:
+			ok = ok and is_equal_approx(weather.get_multiplier(key), table.get(key, 1.0))
+		_check(ok, "%s puts exactly its table stats on the fight" % id)
+	var unit := Node3D.new()
+	add_child(unit)
+	weather.set_weather(&"blood_moon", true)
+	_check(is_equal_approx(WeatherController.multiplier(unit, &"enemy_damage_mult"), 1.1),
+			"a unit on the main map gets the weather's multiplier")
+	var room_unit := HazardProbe.new()
+	room_unit.in_hazard_room = true
+	add_child(room_unit)
+	_check(is_equal_approx(WeatherController.multiplier(room_unit, &"enemy_damage_mult"), 1.0),
+			"a unit in the Hazard Trial room gets no weather stats")
+	EventBus.hazard_trial_entered.emit(26, [])
+	_check(is_equal_approx(WeatherController.multiplier(unit, &"enemy_speed_mult"), 1.1),
+			"the main map keeps the weather's stats while the room is in use")
+	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
+	weather.set_weather(WeatherController.CLEAR, true)
+	var neutral := weather.get_stats() == null
+	for key in STAT_KEYS:
+		neutral = neutral and is_equal_approx(WeatherController.multiplier(unit, key), 1.0)
+	_check(neutral, "when the weather clears every stat is back to 1")
+	unit.queue_free()
+	room_unit.queue_free()
+
+
+## Stands in for a unit inside the Hazard Trial room.
+class HazardProbe extends Node3D:
+	var in_hazard_room := false
 
 
 func _check(ok: bool, label: String) -> void:
