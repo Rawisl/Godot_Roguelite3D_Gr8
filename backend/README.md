@@ -64,8 +64,8 @@ uses `GameConfig.sync_timeout` (10 seconds); never log the token.
 
 | Method and path | Request | Response |
 |---|---|---|
-| `POST /rest/v1/rpc/leaderboard_top` | `{"version":"1.0.0","top_n":50}` | Up to 50 rows: `{rank, display_name, waves_cleared, run_elapsed}`; public access |
-| `POST /rest/v1/rpc/leaderboard_my_rank` | `{"version":"1.0.0"}` | The authenticated player's ranked row, or `[]`; guests receive `[]` |
+| `POST /rest/v1/rpc/leaderboard_top` | `{"version":"3.0.0","top_n":50}` | Up to 50 rows: `{rank, display_name, waves_cleared, run_elapsed}`; public access |
+| `POST /rest/v1/rpc/leaderboard_my_rank` | `{"version":"3.0.0"}` | The authenticated player's ranked row, or `[]`; guests receive `[]` |
 | `PATCH /rest/v1/leaderboard?user_id=eq.<own_id>` | `{waves_cleared, run_elapsed, run_seed, game_version}` | Best row with `Prefer: return=representation`; if absent, insert with `POST /rest/v1/leaderboard` |
 | `GET /rest/v1/saves?user_id=eq.<own_id>&select=revision,device_id,updated_at,data` | No body | Own save as a one-element array, or `[]` |
 | `PATCH /rest/v1/saves?user_id=eq.<own_id>` | `{revision, device_id, data}` | Updated row with `Prefer: return=representation`; if absent, insert using the next endpoint |

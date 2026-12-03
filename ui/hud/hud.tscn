@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://b0ncj75b0jni1"]
 
 [ext_resource type="PackedScene" uid="uid://cbnuvwg1yjryl" path="res://ui/hud/parts/boss_bar.tscn" id="1_4d6w6"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/status_row.tscn" id="40_status"]
 [ext_resource type="Script" uid="uid://ly6vskx1vrmb" path="res://ui/hud/hud.gd" id="1_5uuaq"]
 [ext_resource type="PackedScene" uid="uid://dx1yjttn4bkfe" path="res://ui/hud/parts/alert_layer.tscn" id="1_xmswo"]
 [ext_resource type="PackedScene" uid="uid://b6r4bkfncysts" path="res://ui/hud/parts/commander_frame.tscn" id="2_wkyli"]
@@ -112,6 +113,10 @@ theme_override_constants/separation = 8
 layout_mode = 2
 
 [node name="CommanderStatus" parent="Root/SafeArea/Frame/TopLeft" unique_id=602541407 instance=ExtResource("3_e0nub")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="StatusRow" parent="Root/SafeArea/Frame/TopLeft" instance=ExtResource("40_status")]
 unique_name_in_owner = true
 layout_mode = 2
 

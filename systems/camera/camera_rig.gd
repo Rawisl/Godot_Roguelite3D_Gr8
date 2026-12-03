@@ -188,8 +188,7 @@ func is_panning_enabled() -> bool:
 		return false
 	if _context() == CONTEXT_FRONTLINE or ScreenManager.has_dialog():
 		return false
-	return _state != STATE_BOSS_INTRO and _state != STATE_REWARD_PICK \
-			and not TimeManager.has_pause_reason(TimeManager.REASON_REWARD_PICK)
+	return _state != STATE_BOSS_INTRO and _state != STATE_REWARD_PICK
 
 
 func is_gliding() -> bool:

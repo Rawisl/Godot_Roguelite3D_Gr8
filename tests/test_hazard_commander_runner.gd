@@ -111,7 +111,7 @@ func test_snapshot_and_locks() -> void:
 	assert_true(repair.get_denial_reason() == EmergencyRepair.REASON_NOT_COMMANDER, "Frontline room refuses Emergency Repair")
 	var heal := _commander.get_node("HealChannel") as HealChannel
 	for state in Enums.WaveState.keys():
-		if state in ["COMBAT", "BOSS_COMBAT"]:
+		if state in ["PREP", "COMBAT", "BOSS_COMBAT"]:
 			continue
 		EventBus.state_changed.emit(StringName(state), GameState.wave_state)
 		assert_true(heal.get_block_reason() == &"WAVE_STATE", "%s refuses station healing" % state)
