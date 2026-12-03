@@ -2047,7 +2047,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-KH10
 - Người: Khang
 - Tuần: 12 | Giờ ước tính: 2 | Nguồn: Nháp tuần 12 (làm lại credit)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: Làm lại màn credit
 - Nghiệm thu: Đủ tên nhóm và nguồn asset khớp CREDITS.md, audio/CREDITS.md
 - Tệp liên quan: ui/screens/, art/credits/game_credits.gd
