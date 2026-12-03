@@ -16,7 +16,7 @@ class FakeCommander extends Node3D:
 func _ready() -> void:
 	var limit_before := ParticleBudget.limit
 	var flash_before: Variant = GameState.get_setting(&"reduce_flash", false)
-	EventBus.settings_changed.emit(&"reduce_flash", false)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
 	var fx := WeaponFxManager.new()
 	add_child(fx)
 	var hit_fx := HitFxManager.new()
@@ -81,7 +81,7 @@ func _ready() -> void:
 	tick.is_weapon_effect = true
 	a.take_damage(tick)
 	_check("a burn tick draws no bolt and no orb", fx.bolt_count() == 0 and fx.orb_count() == 0)
-	EventBus.settings_changed.emit(&"reduce_flash", true)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
 	var dim := DamageInfo.outgoing(2.0, 1.0, Enums.DamageType.SLASH, commander)
 	dim.is_weapon_effect = true
 	var dim_next := DamageInfo.outgoing(2.0, 1.0, Enums.DamageType.SLASH, commander)
@@ -91,7 +91,7 @@ func _ready() -> void:
 	b.take_damage(dim_next)
 	await _seconds(fx.chain_step_delay + 0.02)
 	_check("Reduce flashing: the bolt is the violet strand only", fx.bolt_count() == 1 and (fx._bolts[0].mesh as ImmediateMesh).get_surface_count() == 1 and fx._orbs[0].get_child_count() == 0)
-	EventBus.settings_changed.emit(&"reduce_flash", false)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
 
 	# Every weapon model carries its blade effect.
 	var all_ok := true
@@ -140,13 +140,13 @@ func _ready() -> void:
 		marks_ok = marks_ok and mark != null and mark.visible and mark.text.length() == rampage.get_band()
 	_check("Rampage glows brighter at each lower HP band", energies[0] > 0.0 and energies[1] > energies[0] and energies[2] > energies[1])
 	_check("Rampage shows one, two, three chevrons, not colour alone", marks_ok)
-	EventBus.settings_changed.emit(&"reduce_flash", true)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
 	await _frames(1)
 	_check("Reduce flashing: the Rampage glow is lower", glow.emission_energy_multiplier < energies[2])
-	EventBus.settings_changed.emit(&"reduce_flash", false)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
 	rampage.free()
 
-	EventBus.settings_changed.emit(&"reduce_flash", flash_before == true)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", flash_before == true)
 	print("[test] done: %d passed, %d failed" % [_pass, _fail])
 	get_tree().quit(1 if _fail > 0 else 0)
 

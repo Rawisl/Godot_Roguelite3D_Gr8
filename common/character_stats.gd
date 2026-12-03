@@ -10,7 +10,7 @@ const MAX_INT := 9223372036854775807
 @export_group("Survivability")
 @export var commander_max_hp: int = 100
 @export_range(0.0, 0.75, 0.01) var armor_pct: float = 0.0
-@export_range(0.0, 1.0, 0.01) var prep_heal_pct: float = 0.35
+@export_range(0.0, 1.0, 0.01) var prep_heal_pct: float = 0.10
 @export_range(0.0, 1.0, 0.01) var commander_low_hp_warning_pct: float = 0.25
 @export_range(0.0, 1.0, 0.01) var fall_damage_pct: float = 0.15
 
@@ -53,7 +53,6 @@ const MAX_INT := 9223372036854775807
 @export var deploy_clear_radius: float = 0.8
 @export var deploy_shockwave_radius: float = 3.0
 @export var deploy_shockwave_distance: float = 2.0
-@export var retreat_fade_time: float = 0.5
 
 @export_group("Heal Station")
 @export var heal_hold_time: float = 1.0

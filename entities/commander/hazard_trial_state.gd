@@ -11,7 +11,6 @@ const COMMANDER_FIELDS: Array[StringName] = [
 var _commander: CharacterBody3D
 var _run_state: RunState
 var _in_room := false
-var _hp_cap_ref := -1
 
 
 func _ready() -> void:
@@ -27,6 +26,16 @@ func _exit_tree() -> void:
 
 func is_in_room() -> bool:
 	return _in_room
+
+
+## Heals the HP waiting outside the room by a share of its max, leaving the room copy alone.
+func heal_outside(share: float) -> void:
+	if not _in_room or not is_instance_valid(_run_state) or _run_state.hazard_session.is_empty():
+		return
+	var saved := _run_state.hazard_session
+	if saved["hp"] <= 0.0:
+		return
+	saved["hp"] = minf(float(saved["max_hp"]), saved["hp"] + floorf(float(saved["max_hp"]) * share))
 
 
 func _on_entered(_wave_index: int, _enemy_types: Array) -> void:
@@ -47,19 +56,14 @@ func _on_entered(_wave_index: int, _enemy_types: Array) -> void:
 		"skills": _commander.skill_runner.export_state(),
 		"fields": fields,
 		"mode_cooldown": _commander._mode_switch.cooldown_left,
-		"weapon": _run_state.equipped_weapon,
 		"chain_cd": _run_state.chain_cd,
 	}
 	_in_room = true
-	_hp_cap_ref = -1
-	DamageCalc.set_cap_hook(func(info: DamageInfo, _target: Node) -> int:
-		return _cap() if info.is_from_commander() else -1)
 
 
 func _on_exited(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int) -> void:
 	if not _in_room:
 		return
-	DamageCalc.clear_cap_hook()
 	if is_instance_valid(_run_state) and not _run_state.hazard_session.is_empty():
 		var saved := _run_state.hazard_session
 		# Room actions must not finish later against enemies outside the room.
@@ -74,10 +78,11 @@ func _on_exited(_result: StringName, _kills: int, _gold: int, _xp: float, _mithr
 		_commander._post_action_timer = 0.0
 		for field in COMMANDER_FIELDS:
 			_commander.set(field, saved["fields"][field])
-		_run_state.equipped_weapon = saved["weapon"]
 		_run_state.chain_cd = saved["chain_cd"]
-		_commander._apply_weapon(saved["weapon"])
 		_commander.stat_block.import_state(saved["stats"])
+		# The snapshot still holds the modifiers of the weapon taken in; a change made in the room
+		# stays, so the one in hand now is applied over them.
+		_commander._apply_weapon(_run_state.equipped_weapon)
 		_commander.skill_runner.import_state(saved["skills"])
 		EventBus.skill_cooldown_changed.emit(&"chain_lightning", _run_state.chain_cd, CHAIN_LIGHTNING.get_param(&"chain_cooldown"))
 		_commander._mode_switch.cooldown_left = saved["mode_cooldown"]
@@ -97,26 +102,6 @@ func _on_run_ended(_end_type: StringName, _summary: Dictionary) -> void:
 
 func _clear() -> void:
 	if _in_room:
-		DamageCalc.clear_cap_hook()
 		if is_instance_valid(_run_state):
 			_run_state.hazard_session.clear()
 	_in_room = false
-	_hp_cap_ref = -1
-
-
-func _cap() -> int:
-	if _hp_cap_ref < 0:
-		var candidate_hp_ref := 0
-		for enemy in get_tree().get_nodes_in_group(&"enemy"):
-			if enemy.is_queued_for_deletion():
-				continue
-			if "max_core_hp" in enemy:
-				candidate_hp_ref = maxi(candidate_hp_ref, int(enemy.max_core_hp))
-			else:
-				var health := enemy.get("health") as HealthComponent
-				if health != null:
-					candidate_hp_ref = maxi(candidate_hp_ref, health.max_hp)
-		if candidate_hp_ref <= 0:
-			return 0
-		_hp_cap_ref = candidate_hp_ref
-	return floori(GameConfig.hazard_damage_cap_pct * _hp_cap_ref)

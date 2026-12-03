@@ -88,7 +88,7 @@ func _ready() -> void:
 	EventBus.save_completed.disconnect(_on_save_completed)
 	_clear_notices()
 	_clear_test_dir()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	SaveManager.repository = real_repository
 	SaveManager.data = real_data
 	SaveManager.can_write = real_can_write
@@ -121,7 +121,7 @@ func test_power_loss_wave7() -> void:
 	_seed_profile(100, 4, {"1": 4})
 	SaveManager.record_run_start(1, 1.0)
 	SaveManager.record_wave_summary(6, 40, 1, 1.0)
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	SaveManager.get_section(SaveManager.PROFILE)["prestige_balance"] = 999
 	SaveManager.save()
 	_power_cut()
@@ -142,8 +142,8 @@ func test_hazard_prep_wave7() -> void:
 	_begin()
 	SaveManager.record_run_start(1, 1.0)
 	SaveManager.record_wave_summary(6, 40, 1, 1.0)
-	EventBus.state_changed.emit(&"PREP")
-	EventBus.state_changed.emit(&"HAZARD_TRIAL")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+	EventBus.state_changed.emit(&"HAZARD_TRIAL", GameState.wave_state)
 	SaveManager.mark_tutorial_done()
 	_power_cut()
 	var gain := SaveManager.recover_interrupted_run()
@@ -417,7 +417,7 @@ func test_load_save_does_not_recover() -> void:
 ## Fresh save in the test folder, nothing held back, recovery not yet checked.
 func _begin(repo: LocalSaveRepository = null) -> void:
 	_clear_test_dir()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_repo = repo if repo != null else LocalSaveRepository.new(TEST_PATH)
 	SaveManager.set_repository(_repo)
 	SaveManager.load_save()
@@ -432,7 +432,7 @@ func _begin(repo: LocalSaveRepository = null) -> void:
 ## Power cut and restart: the held-back write is lost, combat is over, the counters start again.
 func _power_cut() -> void:
 	SaveManager.load_save()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	SaveManager._recovery_checked = false
 	_reset_counters()
 

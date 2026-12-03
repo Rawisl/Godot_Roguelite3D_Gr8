@@ -16,7 +16,7 @@ func _ready() -> void:
 	add_child(_manager)
 	TimeManager.pausable_real_time = 10.0
 	_run()
-	EventBus.settings_changed.emit(&"reduce_flash", false)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
 	print("[test] done: %d passed, %d failed" % [_pass, _fail])
 	get_tree().quit(1 if _fail > 0 else 0)
 
@@ -129,14 +129,14 @@ func _run() -> void:
 	_step(0.15)
 
 	# Reduce flashing: no flash, freeze and sound stay.
-	EventBus.settings_changed.emit(&"reduce_flash", true)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
 	_sounds.clear()
 	_step(1.0)
 	_hit(enemy[3])
 	_check("Reduce flashing: no flash", mesh.material_overlay == null)
 	_check("Reduce flashing: still freezes and sounds", player.speed_scale == 0.0 and _sounds == [&"enemy_hit"])
 	_step(0.1)
-	EventBus.settings_changed.emit(&"reduce_flash", false)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
 
 	# A freed enemy is forgotten.
 	unit.free()

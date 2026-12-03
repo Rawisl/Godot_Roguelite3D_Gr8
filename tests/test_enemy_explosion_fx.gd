@@ -48,7 +48,7 @@ func _ready() -> void:
 	add_child(POOL_SCENE.instantiate())
 	_fx = MANAGER_SCENE.instantiate() as EnemyExplosionFxManager
 	add_child(_fx)
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	await _frames(2)
 
 	await test_signal_placement_and_independence()
@@ -74,7 +74,7 @@ func _ready() -> void:
 
 func _restore_globals() -> void:
 	ParticleBudget.limit = _saved_budget
-	EventBus.settings_changed.emit(&"reduce_flash", _saved_reduce_flash)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", _saved_reduce_flash)
 	TimeManager.reset()
 
 
@@ -605,7 +605,7 @@ func test_geometry_and_bounds() -> void:
 
 func test_reduce_flash_accessibility() -> void:
 	_fx.clear()
-	EventBus.settings_changed.emit(&"reduce_flash", true)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
 	EventBus.enemy_exploded.emit(Vector3(0.0, 1.2, 0.0), 3.0, Vector3.ZERO)
 	var fx := _fx.get_active_effects()[0] if _fx.get_active_count() == 1 else null
 	var flash := fx.get_node_or_null(^"Flash") as MeshInstance3D if fx != null else null
@@ -613,7 +613,7 @@ func test_reduce_flash_accessibility() -> void:
 		"reduce_flash sets flicker=0 on active flash and lobes")
 
 	var body_before := EXPLOSION_MAT.get_shader_parameter(&"body_color") as Color
-	EventBus.settings_changed.emit(&"reduce_flash", false)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
 	assert_true(_fx.get_active_count() == 1, "toggling reduce_flash does not spawn another effect")
 	assert_true(flash != null and is_equal_approx(float(ShaderParams.get_param(flash, &"fx_state").z), 1.0),
 		"disabling reduce_flash restores flicker=1 on live effect")
@@ -742,7 +742,7 @@ func _build_demo_ui() -> void:
 			TimeManager.request_pause(TimeManager.REASON_USER))
 	_button(bar, "Reduce Flash", func() -> void:
 		var on: bool = GameState.get_setting(&"reduce_flash", false) != true
-		EventBus.settings_changed.emit(&"reduce_flash", on))
+		EventBus.settings_changed.emit(&"settings", &"reduce_flash", on))
 	_button(bar, "Camera [C]", func() -> void:
 		if _low_cam_active:
 			_set_camera_tactical()

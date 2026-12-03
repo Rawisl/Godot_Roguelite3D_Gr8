@@ -170,9 +170,6 @@ panel.fortress.emg_tip,"Lúc chuẩn bị nên sửa bằng Mithril, để dành
 summary.title,Wave {wave} hoàn thành
 summary.continue,Tiếp tục
 summary.auto_continue,Tự tiếp tục sau {sec} s
-summary.tier.fast,Nhanh (x1.25 vàng)
-summary.tier.normal,Bình thường (x1 vàng)
-summary.tier.slow,Chậm (x0.8 vàng)
 summary.kill_item,{name} ×{count}
 summary.ruined_item,{name} cấp {level} (xây lại {gold} vàng)
 summary.section.battle,TRẬN ĐÁNH
@@ -194,8 +191,6 @@ summary.value.plus,+{value}
 summary.value.charges,+{value} lượt
 summary.value.xp,{commander} chỉ huy · {towers} tháp
 summary.value.picks,{value} lượt
-summary.value.gold,{base} × {mult}
-summary.value.clear_time,{time} · {tier}
 skill.whirlwind.name,Lốc xoáy
 skill.whirlwind.desc,Xoay vũ khí gây sát thương chém lên mọi kẻ địch xung quanh.
 skill.sword_wave.name,Kiếm khí
@@ -349,7 +344,15 @@ hud.skill.show,Hiện kỹ năng
 hud.skill.toggle_tip,Ô kỹ năng và vũ khí. Phím 1-3 vẫn dùng được khi ẩn.
 hud.weapon.count,Đã có {value}/{max}
 hud.weapon.change_tip,Bấm để đổi vũ khí
-hud.weapon.prep_only,Đổi vũ khí ở giai đoạn chuẩn bị
+hud.weapon.broken,Vũ khí đã hư hỏng: sửa bằng Mithril trước khi trang bị.
+hud.weapon.cooldown,"Đổi vũ khí đang hồi, còn {seconds} s."
+hud.weapon.cooldown_tip,Đang chờ hồi chiêu đổi vũ khí
+panel.weapon.broken_tag,Hư hỏng
+panel.weapon.repair,Sửa
+panel.weapon.repair_tip,Sửa +{amount} độ bền (1 Mithril)
+panel.weapon.repair_full,Độ bền đã đầy
+panel.weapon.repair_no_mithril,Không đủ Mithril
+panel.weapon.repair_hazard,Không sửa được trong Hazard Trial
 panel.weapon.title,Vũ khí
 panel.weapon.range,Tầm đánh {range} m
 panel.weapon.equipped,Đang dùng
@@ -370,7 +373,7 @@ hud.start_wave.hazard_hint,Chưa vào Hazard Trial
 alert.hazard.won,"Thắng Hazard Trial: +{mithril} Mithril, +{gold} vàng, +{xp} XP"
 alert.hazard.left,"Đã rời tháp: +{gold} vàng, +{xp} XP"
 alert.hazard.died,"Thất bại trong tháp: +{gold} vàng, +{xp} XP"
-alert.weapon_gained,Nhận vũ khí {name}. Đổi ở giai đoạn chuẩn bị
+alert.weapon_gained,Nhận vũ khí {name}.
 alert.heal_drained,Trạm hồi phục này đã hỏng, không còn khả năng phục hồi
 alert.heal_low,Trạm hồi phục sắp cạn
 menu.leaderboard,Bảng xếp hạng
@@ -606,6 +609,13 @@ credits.by.team_rodin,"Nhóm phát triển, dựng bằng Hyper3D Rodin"
 credits.item.ai_models,"Fox Commander, Skeletal Centipede, Trạm hồi lực, Cổng Hazard"
 credits.by.team_ai,"Nhóm phát triển, dựng bằng Tripo 3D và Hyper3D"
 credits.by.team,Nhóm phát triển
+credits.item.menu_room,"Phòng quán ở menu chính: model, texture đá, gỗ và mái"
+credits.item.arena,"Map arena: tường thành, cổng, bầu trời, shader nền đất và đá"
+credits.role.player,"Chỉ huy, chiến đấu, vũ khí, backend"
+credits.role.enemy,"Quân địch, boss, wave, kết thúc run"
+credits.role.tower,"Tower, Fortress, xây dựng, kinh tế, save"
+credits.role.ui,"Giao diện, màn hình, tutorial, đồng bộ"
+credits.role.art,"Map, model, hoạt ảnh, hiệu ứng, âm thanh"
 credits.thanks,Cảm ơn bạn đã chơi!
 loading.failed.title,Chưa thể vào trận
 loading.failed.body,Không tải được màn chơi. Hãy bấm Chơi để thử lại.
@@ -614,6 +624,8 @@ update_log.section.new,New Feature
 update_log.section.qol,QoL
 update_log.section.bug,Bugs Fix
 update_log.section.gfx,Graphic Quality
+update_log.v0_9.name,Update 1
+update_log.v0_9.qol.1,Đổi phím bật tắt góc nhìn thứ ba từ F5 sang T
 update_log.v0_8.name,Demo
 update_log.v0_8.new.1,boss mới
 update_log.v0_8.new.1.sub1,Có thời gian giới hạn và giai đoạn nổi giận
@@ -695,7 +707,9 @@ controls.skill_3,Kỹ năng 3
 controls.character_status,Bảng nhân vật
 controls.mode_switch,Đổi chế độ chỉ huy
 controls.heal_channel,Hồi máu tại trạm (giữ)
-controls.build_toggle,Mở bảng xây trụ
+controls.slot_wheel,Mở vòng chọn ô
+controls.slot_highlight_toggle,Bật/tắt vòng sáng ô
+controls.weapon_swap,Đổi vũ khí
 controls.emergency_repair,Sửa thành khẩn cấp
 controls.show_ranges,Hiện tầm hoạt động (giữ)
 controls.pause,Tạm dừng

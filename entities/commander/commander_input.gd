@@ -26,9 +26,9 @@ func _ready() -> void:
 	for action in MOVE_ACTIONS + COMMANDS:
 		if InputMap.has_action(action):
 			_actions.append(action)
-	EventBus.mode_changed.connect(_on_context_changed)
+	EventBus.commander_mode_changed.connect(_on_context_changed)
 	EventBus.pause_changed.connect(_on_context_changed)
-	EventBus.state_changed.connect(_on_context_changed)
+	EventBus.state_changed.connect(_on_context_changed.unbind(1))
 	ScreenManager.dialog_context_changed.connect(clear_held)
 
 # Using unhandled input means clicks swallowed by UI never reach the commander.

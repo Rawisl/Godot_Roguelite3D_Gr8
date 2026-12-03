@@ -37,7 +37,7 @@ var is_paused: bool:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	EventBus.state_changed.connect(_on_state_changed)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 
 func _on_state_changed(new_state: StringName) -> void:
 	if new_state == &"BOSS_INTRO" or new_state == &"SUMMARY" or new_state == &"REWARD_PICK":

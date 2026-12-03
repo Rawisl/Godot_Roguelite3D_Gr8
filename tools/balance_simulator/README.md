@@ -60,7 +60,7 @@ python -I tools/balance_simulator/simulate.py --growth 1.08 --growth-from 25:1.1
 
 - **Bảng:** sheet `towers` (`tower_id`, `level`, `build_cost`), `enemies` (`enemy_id`, `gold_reward`), `waves` (`wave`, `enemy_id`, `count`), `wave_rewards` (`wave`, `gold_mult`). Cột tìm theo tên header, không theo vị trí.
 - **Cột tùy chọn (chỉ số và biểu đồ DPS):** `towers`: `max_hp`, `damage`, `attack_range`, `fire_rate`, `splash_radius`; `enemies`: `base_hp`; `waves`: `spawn_duration`, `hp_mult`. Thiếu cột, hoặc ô sai (không phải số, âm) thì công cụ in `warning` kèm tọa độ ô và tắt phần đó (nhóm `towers` hỏng: tắt chỉ số và cột chỉ số xuất ra; nhóm `enemies`/`waves` hỏng: tắt biểu đồ DPS), phần còn lại vẫn chạy. Ô thiếu hoặc sai kiểu được báo kèm tọa độ ô và công cụ dừng, không ghi file nào.
-- **GameConfig:** `victory_wave`, `starting_gold`, `tower_max_level`, `tower_tier2_level`, `tower_tier3_level`, `frontline_gold_mult`, `boss_gold_base`, `clear_mult_normal`, `clear_mult_fast`, `hazard_enemy_count`, `hazard_boss_escorts`. Thiếu khóa nào là lỗi.
+- **GameConfig:** `victory_wave`, `starting_gold`, `tower_max_level`, `tower_tier2_level`, `tower_tier3_level`, `frontline_gold_mult`, `boss_gold_base`, `hazard_enemy_count`, `hazard_boss_escorts`. Thiếu khóa nào là lỗi.
 - **Núm của công cụ:** các giá trị mặc định trong bảng tham số ở trên.
 - **Mục tiêu M1 tới M6:** hằng số `AFFORD_TARGETS`, `M5_MIN_RATIO`, `M6_TARGET` đầu file `simulate.py` (xem mục "Sáu mục tiêu"). Chỉ để so PASS/FAIL, không ảnh hưởng số tính ra.
 
@@ -68,9 +68,9 @@ python -I tools/balance_simulator/simulate.py --growth 1.08 --growth-from 25:1.1
 
 Gold của mỗi wave gồm quân thường, boss (cộng một lần) và gold Hazard; thu nhập tích lũy là tổng từ đầu run tới hết wave đó.
 
-- `raw`: không cờ chỉ huy, không Hazard, hệ số dọn wave bình thường.
+- `raw`: không cờ chỉ huy, không Hazard.
 - `average`: một phần quân chết khi có cờ chỉ huy (nhân hệ số tiền tuyến), có Hazard.
-- `strong`: nhiều cờ chỉ huy hơn, hệ số dọn wave nhanh, có Hazard, cộng thêm gold từ meta.
+- `strong`: nhiều cờ chỉ huy hơn, có Hazard, cộng thêm gold từ meta.
 
 Từ đó công cụ tính cấp đồng đều cao nhất của bố cục mà mỗi kịch bản mua nổi ở từng wave (biểu đồ cấp đồng đều) và sáu mục tiêu M1 tới M6 bên dưới, cho cả bảng hiện tại lẫn đường đề xuất.
 
@@ -99,7 +99,7 @@ Trên trang:
 
 - **Thanh mục tiêu** (dính đầu trang khi cuộn): M1 tới M6 (mô tả sinh từ các ngưỡng đang đặt) cột Sheet và Proposed, PASS/FAIL, và dòng target gold (gold của kịch bản chọn ở wave thắng, tỷ lệ so với mốc, hệ số thu nhập cần có).
 - **Núm giá** theo từng loại: `mode` (`curve` hoặc `sheet`), `base`, `growth`, các mốc `growth_from`, `round_to`; nút `Apply growth to all types`.
-- **Núm thu nhập:** 3 kịch bản (clear normal/fast, `cmd_ratio`, hazard, `gold_pct`), bố cục và số trụ khởi đầu, `target_gold`, kịch bản so với target.
+- **Núm thu nhập:** 3 kịch bản (`cmd_ratio`, hazard, `gold_pct`), bố cục và số trụ khởi đầu, `target_gold`, kịch bản so với target.
 - **Ngưỡng mục tiêu M1 tới M6** (loại trụ, số lượng, cấp, wave; tỷ lệ của M5 và M6), và **chỉ số tower** (mỗi loại × `max_hp`, `damage`, `attack_range`, `fire_rate` có một danh sách đoạn `(from, mult)`, bấm `+ segment` để thêm, `×` để xóa. Chỉ số tính nối tiếp như đường giá, chỉ lấy giá trị cấp 1 của sheet: cấp 1 giữ giá trị sheet, cấp n = chỉ số cấp n−1 × `mult` của đoạn có `from` lớn nhất ≤ n (đoạn sau thay đoạn trước; cấp thấp hơn mọi đoạn nhân 1, tức giữ bằng cấp trước). Chỉ số không có đoạn nào thì giữ nguyên cột sheet. Số nối tiếp không làm tròn giữa chừng; giá trị mỗi cấp được làm tròn khi xuất: `max_hp` tới bội số 5 gần nhất (nhỏ nhất 5), `damage` tới bội số 2 gần nhất (nhỏ nhất 2), `attack_range` và `fire_rate` tới 2 chữ số thập phân; `from` là số nguyên 1..`tower_max_level` (`from` 1 tác dụng như 2 vì cấp 1 luôn là giá trị sheet), `mult` > 0, không trùng `from`. Ví dụ `(10, 1.2)` và `(25, 1.05)` với cấp 1 là 100: cấp 1-9 bằng 100, cấp 10 là 120, cấp 11 là 144, từ cấp 25 mỗi cấp ×1.05. Trạng thái cũ chỉ có một cặp `scale`/`from` vẫn nạp được, thành một đoạn (nay hiểu là hệ số mỗi cấp); chỉ số chưa có cờ CLI nên nút `Copy CLI command` không đụng tới; mô hình DPS với `travel_time`, `splash_targets`, `tower_share`). Phần chỉ số tắt (kèm dòng `warning` ở stderr) nếu bảng thiếu cột.
 - **5 biểu đồ:** giá từng cấp, giá cộng dồn, tổng gold theo wave (có điểm target), cấp đồng đều theo wave, DPS cung/cầu. Bấm tên đường ở chú giải để ẩn hoặc hiện; di chuột để đọc số.
 - **Cửa sổ tách rời:** nút "Pop out" phía trên mỗi biểu đồ mở biểu đồ đó trong một cửa sổ trình duyệt riêng (cho phép pop-up của trang nếu bị chặn). Cửa sổ tự vẽ lại mỗi khi chỉnh số ở trang chính, đi theo theme và trạng thái chú giải của trang chính (bấm chú giải ở cửa sổ nào cũng được), có tooltip khi di chuột và co giãn theo kích thước cửa sổ. Bấm nút lần nữa thì đưa cửa sổ cũ lên trước; đóng cửa sổ thì nó thôi được cập nhật.

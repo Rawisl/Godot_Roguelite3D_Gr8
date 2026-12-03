@@ -26,9 +26,9 @@ func _ready() -> void:
 	EventBus.boss_phase_changed.connect(_on_boss_phase_changed)
 	EventBus.boss_defeated.connect(_hide)
 	EventBus.run_started.connect(_hide)
-	EventBus.state_changed.connect(_on_state_changed)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 
-func _on_boss_intro_started(boss_id: StringName) -> void:
+func _on_boss_intro_started(boss_id: StringName, _wave_index: int) -> void:
 	_show_boss(BossInfo.find(bosses, boss_id))
 
 func _on_boss_spawned() -> void:

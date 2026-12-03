@@ -98,7 +98,7 @@ func _build_ui() -> void:
 	flash.text = "Reduce flashing"
 	flash.focus_mode = Control.FOCUS_NONE
 	flash.button_pressed = GameState.get_setting(&"reduce_flash", false) == true
-	flash.toggled.connect(func(on: bool) -> void: EventBus.settings_changed.emit(&"reduce_flash", on))
+	flash.toggled.connect(func(on: bool) -> void: EventBus.settings_changed.emit(&"settings", &"reduce_flash", on))
 	box.add_child(flash)
 	box.add_child(HSeparator.new())
 	_status = Label.new()

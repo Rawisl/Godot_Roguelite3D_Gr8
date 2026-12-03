@@ -156,23 +156,23 @@ func test_run_elapsed_combat_timing() -> void:
 	var rs := RunState.new()
 	add_child(rs)
 
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	rs._process(1.5)
 	assert_true(is_equal_approx(rs.run_elapsed, 0.0), "run_elapsed does not accumulate in PREP")
 
-	EventBus.state_changed.emit(&"SUMMARY")
+	EventBus.state_changed.emit(&"SUMMARY", GameState.wave_state)
 	rs._process(2.0)
 	assert_true(is_equal_approx(rs.run_elapsed, 0.0), "run_elapsed does not accumulate in SUMMARY")
 
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	rs._process(3.5)
 	assert_true(is_equal_approx(rs.run_elapsed, 3.5), "run_elapsed accumulates during COMBAT")
 
-	EventBus.state_changed.emit(&"BOSS_COMBAT")
+	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
 	rs._process(1.5)
 	assert_true(is_equal_approx(rs.run_elapsed, 5.0), "run_elapsed accumulates during BOSS_COMBAT")
 
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	rs._process(4.0)
 	assert_true(is_equal_approx(rs.run_elapsed, 5.0), "run_elapsed halts accumulation when exiting combat")
 

@@ -35,7 +35,7 @@ func _ready() -> void:
 		_telegraphs.append({"kind": kind, "pos": pos, "radius": radius, "duration": duration}))
 	EventBus.telegraph_cancelled.connect(func(kind: StringName, pos: Vector3) -> void:
 		_cancels.append({"kind": kind, "pos": pos}))
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 
 	test_data()
 	await test_squad_blast()
@@ -82,7 +82,7 @@ func _commander(pos: Vector3):
 	var c = COMMANDER_SCENE.instantiate()
 	c.position = pos
 	add_child(c)
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	return c
 
 

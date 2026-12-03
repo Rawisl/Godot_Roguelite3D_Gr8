@@ -19,11 +19,11 @@ func _ready() -> void:
 	EventBus.boss_timer_milestone.connect(_on_boss_timer_milestone)
 	EventBus.boss_enraged.connect(func() -> void:
 		_alert(Enums.AlertTier.T1, &"alert.boss_enraged", {"sub_key": &"alert.boss_enraged_sub"}))
-	EventBus.wave_started.connect(func(index: int) -> void:
+	EventBus.wave_started.connect(func(index: int, _is_boss: bool) -> void:
 		_last_wave = index
 		_boss_next_known = false)
 	EventBus.wave_preview_ready.connect(_on_wave_preview_ready)
-	EventBus.state_changed.connect(_on_state_changed)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.run_started.connect(_on_run_started)
 
 func _on_run_started() -> void:
@@ -35,7 +35,7 @@ func _on_boss_timer_milestone(t_mark: int) -> void:
 	if t_mark == int(GameConfig.enrage_warn_time):
 		_alert(Enums.AlertTier.T2, &"alert.boss_enrage_soon", {"seconds": t_mark, "sub_key": &"alert.boss_enrage_soon_sub"})
 
-func _on_wave_preview_ready(wave_index: int, _composition: Dictionary, is_boss: bool) -> void:
+func _on_wave_preview_ready(wave_index: int, _composition: Dictionary, is_boss: bool, _modifier_id: StringName) -> void:
 	if wave_index == _last_wave + 1:
 		_boss_next_known = true
 		_boss_next = is_boss

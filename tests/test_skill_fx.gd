@@ -179,13 +179,13 @@ func test_whirlwind_sparks() -> void:
 
 
 func test_whirlwind_flicker() -> void:
-	EventBus.settings_changed.emit(&"reduce_flash", true)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
 	_cast(&"whirlwind", Vector3.ZERO, WHIRLWIND_RADIUS)
 	await _frames(2)
 	var mesh := _fx.get_effect_mesh(&"whirlwind")
 	assert_true(mesh != null and ShaderParams.get_param(mesh, &"flicker") == 0.0,
 		"reduced flashing turns the centre burst and the extra brightness off")
-	EventBus.settings_changed.emit(&"reduce_flash", false)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
 	await _frames(2)
 	assert_true(mesh != null and ShaderParams.get_param(mesh, &"flicker") == 1.0,
 		"turning it back off brings the flicker back")
@@ -337,14 +337,14 @@ func test_sword_wave_on_game_time() -> void:
 
 
 func test_sword_wave_flicker() -> void:
-	EventBus.settings_changed.emit(&"reduce_flash", true)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
 	_aim(Vector3.LEFT)
 	_cast(&"sword_wave", _commander.global_position, 0.0)
 	await _frames(2)
 	var mesh := _fx.get_effect_mesh(&"sword_wave")
 	assert_true(mesh != null and ShaderParams.get_param(mesh, &"flicker") == 0.0,
 		"reduced flashing turns the white blade off")
-	EventBus.settings_changed.emit(&"reduce_flash", false)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
 	await _frames(2)
 	assert_true(mesh != null and ShaderParams.get_param(mesh, &"flicker") == 1.0,
 		"turning it back off brings the white blade back")
@@ -374,13 +374,13 @@ func test_firebomb_lands_and_burns() -> void:
 
 
 func test_firebomb_flicker() -> void:
-	EventBus.settings_changed.emit(&"reduce_flash", true)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
 	_cast(&"firebomb", Vector3.ZERO, FIRE_RADIUS)
 	await TimeManager.wait_game(_fx.throw_time + 0.1)
 	var zone := _fx.get_effect_mesh(&"firebomb")
 	assert_true(zone != null and ShaderParams.get_param(zone, &"flicker") == 0.0,
 		"reduced flashing turns the flame flicker off")
-	EventBus.settings_changed.emit(&"reduce_flash", false)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
 	await _frames(2)
 	assert_true(zone != null and ShaderParams.get_param(zone, &"flicker") == 1.0,
 		"turning it back off brings the flicker back")
@@ -942,7 +942,7 @@ func _build_demo_ui() -> void:
 			TimeManager.request_pause(TimeManager.REASON_USER))
 	_button(bar, "Giảm nhấp nháy", func() -> void:
 		var on: bool = GameState.get_setting(&"reduce_flash", false) != true
-		EventBus.settings_changed.emit(&"reduce_flash", on))
+		EventBus.settings_changed.emit(&"settings", &"reduce_flash", on))
 
 
 func _button(parent: Control, text: String, on_pressed: Callable) -> void:

@@ -1,17 +1,19 @@
 extends "res://ui/screens/drag_scroll.gd"
 
-# Actions use the project's actual input map. F5 is handled directly by CameraRig.
+# InputMap supplies action bindings. CameraRig handles the view toggle directly.
 # Group and row names are translation keys under controls.
+const CAMERA_VIEW_KEY := "camera_view_key"
 const GROUPS := {
 	"controls.group.play": [["controls.hazard_enter", "hazard_enter"]],
-	"controls.group.camera": [["controls.camera_view", "F5"], ["controls.camera_recenter", "camera_recenter"]],
+	"controls.group.camera": [["controls.camera_view", CAMERA_VIEW_KEY], ["controls.camera_recenter", "camera_recenter"]],
 	"controls.group.character": [
 		["controls.move", "move_up", "move_left", "move_down", "move_right"],
 		["controls.attack", "attack"], ["controls.dodge", "dodge"], ["controls.battle_cry", "battle_cry"],
 		["controls.skill_1", "skill_1"], ["controls.skill_2", "skill_2"], ["controls.skill_3", "skill_3"],
 		["controls.character_status", "character_status"], ["controls.mode_switch", "mode_switch"],
-		["controls.heal_channel", "heal_channel"]],
-	"controls.group.build": [["controls.build_toggle", "build_toggle"], ["controls.emergency_repair", "emergency_repair"],
+		["controls.heal_channel", "heal_channel"], ["controls.weapon_swap", "weapon_swap"]],
+	"controls.group.build": [["controls.slot_wheel", "slot_wheel"],
+		["controls.slot_highlight_toggle", "slot_highlight_toggle"], ["controls.emergency_repair", "emergency_repair"],
 		["controls.show_ranges", "show_ranges"]],
 	"controls.group.other": [["controls.pause", "pause"], ["controls.toggle_hud", "toggle_hud"]]
 }
@@ -61,8 +63,10 @@ func _ready() -> void:
 		button.custom_minimum_size.x = widest
 
 func _binding(action: String) -> String:
-	if action == "F5":
-		return action
+	if action == CAMERA_VIEW_KEY:
+		var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
+		var key := rig.view_toggle_key if rig != null else CameraRig.DEFAULT_VIEW_TOGGLE_KEY
+		return OS.get_keycode_string(key)
 	for event in InputMap.action_get_events(action):
 		if event is InputEventKey:
 			return OS.get_keycode_string(event.physical_keycode)

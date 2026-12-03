@@ -65,6 +65,11 @@ func _test_schedule() -> void:
 			"the first weather is rolled with hash(run_seed, \"weather\", wave_index)")
 	_check(GameConfig.weather_start_wave == 6 and GameConfig.weather_interval == 5,
 			"the schedule comes from GameConfig (6, then every 5 waves)")
+	EventBus.wave_started.emit(5, true)
+	_check(weather.current == WeatherController.CLEAR, "the first boss wave keeps clear weather")
+	EventBus.wave_started.emit(6, false)
+	_check(weather.current != WeatherController.CLEAR, "the wave-start signal applies weather to wave 6")
+	weather.set_weather(WeatherController.CLEAR, true)
 
 
 func _test_profiles() -> void:

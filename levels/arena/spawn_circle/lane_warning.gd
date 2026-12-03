@@ -31,7 +31,7 @@ func _on_wave_lane_chosen(wave_index: int, lane: StringName) -> void:
 	circle.warn(true)
 
 
-func _on_wave_started(wave_index: int) -> void:
+func _on_wave_started(wave_index: int, _is_boss: bool) -> void:
 	for lane: StringName in _announced:
 		if _announced[lane] == wave_index:
 			_started[lane] = wave_index
