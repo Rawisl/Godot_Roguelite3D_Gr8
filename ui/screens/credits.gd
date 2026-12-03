@@ -11,12 +11,18 @@ const RESUME_DELAY := 2.5
 const START_DELAY := 1.5
 ## One arrow key press scrolls this far; page keys scroll one view height.
 const KEY_STEP := 60
-const HEADING_SIZE := 30
-const NAME_SIZE := 24
-const NOTE_SIZE := 18
+const HEADING_SIZE := 34
+const NAME_SIZE := 32
+const NOTE_SIZE := 21
 const SERIF := preload("res://ui/theme/fonts/castle_serif_vi.tres")
+## Notes are long lines in mixed case, so they use the plain sans font instead of the small caps.
+const NOTE_FONT := preload("res://ui/theme/fonts/BeVietnamPro-Regular.ttf")
 ## Parchment text under the section bands.
-const BAND_TEXT := Color("#602b0b")
+const BAND_TEXT := Color("#4a2108")
+## Names in warm cream and notes in a softer parchment gold, both on the dark sheet.
+const NAME_COLOR := Color("#fbf1d6")
+const NOTE_COLOR := Color("#dcc396")
+const OUTLINE_COLOR := Color("#120c07")
 
 ## Parchment band behind each section heading.
 @export var band_style: StyleBox
@@ -115,7 +121,7 @@ func _build_list() -> void:
 		_add_gap(30)
 		_add_band(tr(section.title))
 		for entry: Dictionary in section.entries:
-			_add_gap(10)
+			_add_gap(14)
 			_add_label(_text(entry.name), NAME_SIZE)
 			if entry.has("by"):
 				_add_label(_text(entry.by), NOTE_SIZE, true)
@@ -130,7 +136,7 @@ func _build_list() -> void:
 	_add_gap(48)
 	_add_band(tr(&"credits.section.engine"))
 	_add_gap(8)
-	_add_label(Engine.get_license_text(), NOTE_SIZE - 2, true)
+	_add_label(Engine.get_license_text(), NOTE_SIZE - 3, true)
 	_add_gap(int(_scroll.custom_minimum_size.y * 0.5))
 
 
@@ -140,7 +146,7 @@ func _text(value: Variant) -> String:
 	return tr(StringName(text)) if text.begins_with("credits.") else text
 
 
-## Light text on the masonry; dim lines are a little darker and thinner outlined.
+## Cream names in the castle serif on the dark sheet; dim lines are gold notes in the plain font.
 func _add_label(text: String, font_size: int, dim := false) -> Label:
 	var label := Label.new()
 	label.text = text
@@ -148,9 +154,11 @@ func _add_label(text: String, font_size: int, dim := false) -> Label:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.add_theme_font_size_override(&"font_size", font_size)
-	label.add_theme_constant_override(&"outline_size", 4 if dim else 6)
+	label.add_theme_color_override(&"font_color", NOTE_COLOR if dim else NAME_COLOR)
+	label.add_theme_color_override(&"font_outline_color", OUTLINE_COLOR)
+	label.add_theme_constant_override(&"outline_size", 2 if dim else 5)
 	if dim:
-		label.modulate = Color(0.86, 0.82, 0.74)
+		label.add_theme_font_override(&"font", NOTE_FONT)
 	_list.add_child(label)
 	return label
 

@@ -21,6 +21,22 @@ corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_flat"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_sheet"]
+content_margin_left = 24.0
+content_margin_top = 14.0
+content_margin_right = 24.0
+content_margin_bottom = 14.0
+bg_color = Color(0.09, 0.066, 0.043, 0.88)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.54, 0.41, 0.25, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
 [node name="Credits" type="Control" unique_id=1301500001]
 texture_filter = 2
 layout_mode = 3
@@ -98,15 +114,20 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("4_sign")
 
-[node name="Scroll" type="ScrollContainer" parent="Center/Case/Padding/Content" unique_id=1301500010]
+[node name="Sheet" type="PanelContainer" parent="Center/Case/Padding/Content" unique_id=1301500016]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_sheet")
+
+[node name="Scroll" type="ScrollContainer" parent="Center/Case/Padding/Content/Sheet" unique_id=1301500010]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(900, 560)
+custom_minimum_size = Vector2(920, 540)
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 vertical_scroll_mode = 3
 
-[node name="List" type="VBoxContainer" parent="Center/Case/Padding/Content/Scroll" unique_id=1301500011]
+[node name="List" type="VBoxContainer" parent="Center/Case/Padding/Content/Sheet/Scroll" unique_id=1301500011]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
