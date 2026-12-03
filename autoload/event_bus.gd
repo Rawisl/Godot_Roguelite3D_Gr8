@@ -7,6 +7,7 @@ signal run_ended(end_type: StringName, summary: Dictionary)  # FORTRESS_DESTROYE
 signal run_recovered(prestige_gain: int)  # recover interrupted run
 signal wave_started(wave_index: int)
 signal wave_cleared(wave_index: int)
+signal weather_changed(weather_id: StringName, wave_index: int)  # WeatherController: a new weather starts blending in; empty id for clear (EVB-70)
 signal state_changed(new_state: StringName)  # PREP | COMBAT | SUMMARY | BOSS_INTRO | BOSS_COMBAT
 signal wave_preview_ready(wave_index: int, composition: Dictionary, is_boss: bool)
 signal wave_start_requested  # UI -> Wave: the Start wave button ends PREP
