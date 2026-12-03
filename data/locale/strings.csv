@@ -348,6 +348,11 @@ hud.weapon.broken,Vũ khí đã hư hỏng: sửa bằng Mithril trước khi tr
 hud.weapon.cooldown,"Đổi vũ khí đang hồi, còn {seconds} s."
 hud.weapon.cooldown_tip,Đang chờ hồi chiêu đổi vũ khí
 panel.weapon.broken_tag,Hư hỏng
+panel.weapon.repair,Sửa
+panel.weapon.repair_tip,Sửa +{amount} độ bền (1 Mithril)
+panel.weapon.repair_full,Độ bền đã đầy
+panel.weapon.repair_no_mithril,Không đủ Mithril
+panel.weapon.repair_hazard,Không sửa được trong Hazard Trial
 panel.weapon.title,Vũ khí
 panel.weapon.range,Tầm đánh {range} m
 panel.weapon.equipped,Đang dùng

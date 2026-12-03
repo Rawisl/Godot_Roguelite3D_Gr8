@@ -2,11 +2,10 @@ class_name WeaponPanel
 extends PanelContainer
 ## The run's weapons: the owned ones with range and effect numbers, the others locked as boss
 ## drops. Picking a row equips it at once, in every wave state. RunState decides what is refused
-## (a broken weapon, the swap cooldown, Pause) and the rows show it.
-# TODO(kiezroth): with the new panel layout, add the durability number under each icon
-# (RunState.get_durability / get_max_durability) and the repair button: enabled when
-# RunState.repair_block_reason(id) is BLOCK_NONE, pressing it calls RunState.repair_weapon(id).
-# A refused pick shakes its card and writes the reason (RunState.equip_block_reason) in the footer.
+## (a broken weapon, the swap cooldown, Pause) and the rows show it. Each owned weapon shows its
+## durability and a button that repairs it for Mithril.
+# TODO(kiezroth): the new panel layout (PNL-21) is W12-MH11: Mithril in the header, the anvil icon
+# on the repair button, the "-1 Mithril" number, and a refused pick shaking its card.
 
 signal closed
 
@@ -30,10 +29,12 @@ func _ready() -> void:
 	var rows := _rows.get_children()
 	for i in rows.size():
 		(rows[i] as WeaponRow).pressed.connect(_on_row_pressed.bind(i))
+		(rows[i] as WeaponRow).repair_pressed.connect(_on_repair_pressed.bind(i))
 	EventBus.run_started.connect(_on_run_started)
 	EventBus.weapon_equipped.connect(_on_equipped)
 	EventBus.weapon_gained.connect(_on_gained)
 	EventBus.weapon_durability_changed.connect(_on_durability_changed)
+	EventBus.mithril_changed.connect(_on_state_changed.unbind(1))
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 
 func open() -> void:
@@ -81,6 +82,9 @@ func refresh() -> void:
 		var block := rs.equip_block_reason(data.id) if rs != null else RunState.BLOCK_NONE
 		row.show_weapon(data, _owned.has(data.id), data.id == _equipped, block,
 			_range_text(data), _effect_text(data))
+		if rs != null:
+			row.show_durability(_owned.has(data.id), rs.get_durability(data.id), rs.get_max_durability(data.id),
+				rs.repair_block_reason(data.id), GameConfig.weapon_repair_per_mithril)
 
 func _range_text(data: WeaponData) -> String:
 	var base_range := stats.sword_range if stats != null else 0.0
@@ -117,6 +121,12 @@ func _on_row_pressed(index: int) -> void:
 	var rs := _run_state()
 	if rs != null:
 		rs.equip_weapon(data.id)
+	refresh()
+
+func _on_repair_pressed(index: int) -> void:
+	var rs := _run_state()
+	if rs != null:
+		rs.repair_weapon(weapons[index].id)
 	refresh()
 
 func _on_run_started() -> void:

@@ -52,6 +52,7 @@ func _ready() -> void:
 	await test_kill_sources()
 	await test_indirect_commander_kills()
 	test_break_and_next_weapon()
+	test_break_mid_attack()
 	test_repair()
 	test_cooldown_clock()
 	await test_boss_drop()
@@ -154,6 +155,22 @@ func test_kill_sources() -> void:
 	rs.equip_weapon(RunState.BASE_WEAPON)
 	_kill(_commander)
 	assert_true(not rs.weapon_durability.has(RunState.BASE_WEAPON) and rs.get_durability(&"frost") == 39, "the base sword never wears")
+	rs.free()
+
+
+func test_break_mid_attack() -> void:
+	print("
+[CASE] the weapon breaks on a kill in the middle of a swing")
+	var rs := _new_run([&"frost"])
+	var model: Node = _commander._weapon_model
+	var had_model := model != null
+	rs.weapon_durability[&"frost"] = 1
+	_commander._start_attack(1)
+	print("DBG model ", model, " now ", _commander._weapon_model, " eq ", rs.equipped_weapon, " dur ", rs.get_durability(&"frost"), " mode ", _commander.is_commander_mode)
+	_kill(_commander)
+	print("DBG after ", is_instance_valid(model), " ", _commander._weapon_model, " eq ", rs.equipped_weapon, " dur ", rs.get_durability(&"frost"))
+	assert_true(had_model and not is_instance_valid(model) and _commander._weapon_model == null, "the frost model is gone")
+	assert_true(rs.equipped_weapon == RunState.BASE_WEAPON, "the base sword is in hand")
 	rs.free()
 
 
@@ -427,6 +444,16 @@ func test_swap_key() -> void:
 				EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 		_key(false)
 		assert_true(_wheel == [[true, false], [false, false]] and rs.equipped_weapon == &"swift", "%s closes the wheel without a change" % cause)
+
+	var listeners := EventBus.weapon_wheel_requested.get_connections()
+	for connection in listeners:
+		EventBus.weapon_wheel_requested.disconnect(connection["callable"])
+	_key(true)
+	await _hold_past_the_threshold()
+	_key(false)
+	assert_true(rs.equipped_weapon != &"swift", "with no wheel listening, releasing a held key takes the next weapon")
+	for connection in listeners:
+		EventBus.weapon_wheel_requested.connect(connection["callable"])
 	rs.free()
 
 	rs = _new_run()
@@ -466,10 +493,23 @@ func test_panel_under_pause() -> void:
 	assert_true(swift_row.disabled and (swift_row.get_node("%TagLabel") as Label).text == tr(&"panel.weapon.broken_tag"), "a broken weapon is locked and tagged")
 	base_row.pressed.emit()
 	assert_true(rs.equipped_weapon == RunState.BASE_WEAPON, "a row equips under the panel pause")
-	assert_true(rs.repair_weapon(&"swift") and not swift_row.disabled == (rs.weapon_swap_cd == 0.0), "repair works under the panel pause")
+	var repair := swift_row.get_node("%RepairButton") as Button
+	var durability := swift_row.get_node("%DurabilityLabel") as Label
+	assert_true(not (base_row.get_node("%RepairButton") as Button).visible and (base_row.get_node("%DurabilityLabel") as Label).text == "∞",
+			"the base sword has no repair button")
+	assert_true(repair.visible and not repair.disabled and durability.text == "0/40", "a broken weapon can be repaired from its row")
+	repair.pressed.emit()
+	assert_true(rs.get_durability(&"swift") == 10 and rs.mithril == 1 and durability.text == "10/40", "the repair button works under the panel pause")
+	var sweep := slot.get_node("%Sweep") as CooldownSweep
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(rs.weapon_swap_cd > 0.0 and sweep.visible, "the weapon slot shows the change cooldown")
 	rs.weapon_swap_cd = 0.0
 	TimeManager.request_pause(TimeManager.REASON_USER)
 	assert_true(not rs.equip_weapon(&"frost") and not rs.repair_weapon(&"frost") and rs.mithril == 1, "with the user pause both are refused")
+	rs.mithril = 0
+	panel.refresh()
+	assert_true(repair.disabled, "no Mithril: the repair button is off")
 	TimeManager.release_pause(TimeManager.REASON_USER)
 	host.close_all()
 	assert_true(not get_tree().paused, "closing the panel resumes")

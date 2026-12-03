@@ -1,11 +1,11 @@
 class_name WeaponSlot
 extends Button
 ## The equipped weapon next to the skill slots: its name, its effect and how many of the run's
-## weapons are owned. A click asks for the weapon panel in every wave state. A weapon with a
-## cooldown (Chain Lightning) shows the ring with the seconds left.
-# TODO(kiezroth): with the new HUD slot, draw the durability border from weapon_durability_changed,
-# the swap cooldown from skill_cooldown_changed(RunState.SWAP_COOLDOWN_ID), a shake on
-# weapon_swap_denied, the card flying in on weapon_gained, and the weapon wheel on
+## weapons are owned. A click asks for the weapon panel in every wave state. The ring with the
+## seconds left shows the weapon change cooldown, or else the cooldown of the weapon in hand (Chain
+## Lightning). A change refused by the cooldown shakes the slot.
+# TODO(kiezroth): with the new HUD slot, draw the durability border from weapon_durability_changed
+# (keep the swap cooldown and the shake), the card flying in on weapon_gained, and the weapon wheel on
 # weapon_wheel_requested(open, commit): on commit call RunState.equip_weapon(hovered), then close.
 # While the wheel is open in the third-person view the cursor has to be shown, and captured again
 # when it closes.
@@ -23,6 +23,9 @@ var _equipped: StringName = RunState.BASE_WEAPON
 var _state: StringName = PREP
 var _cd_end := 0.0
 var _cd_total := 0.0
+var _swap_end := 0.0
+var _swap_total := 0.0
+var _shake: Tween
 
 @onready var _placeholder: Control = %Placeholder
 @onready var _icon: TextureRect = %Icon
@@ -32,6 +35,7 @@ var _cd_total := 0.0
 @onready var _effect: Label = %EffectLabel
 @onready var _count: Label = %CountLabel
 @onready var _row: Control = $Row
+@onready var _row_x: float = $Row.offset_left
 
 func _ready() -> void:
 	focus_mode = Control.FOCUS_NONE
@@ -45,12 +49,15 @@ func _ready() -> void:
 	EventBus.weapon_gained.connect(_on_gained)
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.skill_cooldown_changed.connect(_on_cooldown_changed)
+	EventBus.weapon_swap_denied.connect(_on_swap_denied.unbind(2))
 
 func _reset() -> void:
 	_owned = [RunState.BASE_WEAPON]
 	_equipped = RunState.BASE_WEAPON
 	_cd_end = 0.0
 	_cd_total = 0.0
+	_swap_end = 0.0
+	_swap_total = 0.0
 	_show()
 
 ## The slot takes the width of the longest weapon text, once, so a long name never pushes the
@@ -67,8 +74,12 @@ func _fit_width() -> void:
 	custom_minimum_size.x = maxf(custom_minimum_size.x, widest + _row.offset_left - _row.offset_right)
 
 func _process(_delta: float) -> void:
-	var left := maxf(_cd_end - TimeManager.game_time, 0.0) if _equipped == &"chain_lightning" else 0.0
-	_sweep.ratio = left / _cd_total if _cd_total > 0.0 else 0.0
+	var left := maxf(_swap_end - TimeManager.game_time, 0.0)
+	var total := _swap_total
+	if left <= 0.0 and _equipped == &"chain_lightning":
+		left = maxf(_cd_end - TimeManager.game_time, 0.0)
+		total = _cd_total
+	_sweep.ratio = left / total if total > 0.0 else 0.0
 	_sweep.visible = left > 0.0
 	_cooldown.visible = left > 0.0
 	_cooldown.text = str(ceili(left))
@@ -108,10 +119,20 @@ func _on_state_changed(new_state: StringName) -> void:
 	_show()
 
 func _on_cooldown_changed(skill_id: StringName, remaining: float, total: float) -> void:
-	if skill_id != &"chain_lightning":
-		return
-	_cd_end = TimeManager.game_time + remaining
-	_cd_total = maxf(total, remaining)
+	if skill_id == RunState.SWAP_COOLDOWN_ID:
+		_swap_end = TimeManager.game_time + remaining
+		_swap_total = maxf(total, remaining)
+	elif skill_id == &"chain_lightning":
+		_cd_end = TimeManager.game_time + remaining
+		_cd_total = maxf(total, remaining)
+
+func _on_swap_denied() -> void:
+	if _shake != null:
+		_shake.kill()
+	_row.position.x = _row_x
+	_shake = create_tween()
+	for offset in [6.0, -6.0, 4.0, 0.0]:
+		_shake.tween_property(_row, "position:x", _row_x + offset, 0.05)
 
 func _find(id: StringName) -> WeaponData:
 	for data in weapons:
