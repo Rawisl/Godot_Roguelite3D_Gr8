@@ -501,7 +501,7 @@ func _do_sell(slot_id: StringName) -> bool:
 	EventBus.tower_sold.emit(slot_id)
 	return true
 
-## The Fortress panel's repair: the same action as key R (REP-08), under the Fortress lock so two
+## The Fortress panel's repair: the same action as key R, under the Fortress lock so two
 ## presses in one frame run once. Returns true when the Fortress was repaired.
 func repair_fortress() -> bool:
 	if not _begin(FORTRESS_LOCK):

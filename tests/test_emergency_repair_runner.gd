@@ -1,5 +1,5 @@
 extends Node
-## F6 acceptance scene for the one Fortress repair (W12-KT13): three conditions (a charge off
+## F6 acceptance scene for the one Fortress repair: three conditions (a charge off
 ## cooldown, Mithril, near the Fortress), refusals that cost nothing and list every missing
 ## condition, the R key and the Fortress panel's entry point giving the same result, the charge
 ## on a boss death and the cooldown in game time. Prints PASS/FAIL then quits.

@@ -25,7 +25,7 @@ signal fortress_destroyed
 signal fortress_hp_changed(new_hp: int, max_hp: int, delta: int)  # delta < 0 on HP loss
 signal fortress_damaged(amount: int, damage_type: StringName, source: StringName)
 signal fortress_low_hp(ratio: float)  #once per wave
-signal fortress_repaired(amount: int, charges_left: int)  # EVB-65. The one Fortress repair, sent after the charge, the Mithril, the heal and the cooldown
+signal fortress_repaired(amount: int, charges_left: int)  # The one Fortress repair, sent after the charge, the Mithril, the heal and the cooldown
 signal fortress_repair_denied(reasons: Array)  # every reason at once: NO_CHARGE | NO_MITHRIL | NOT_NEAR_FORTRESS | PAUSED | FORTRESS_DOWN | FORTRESS_FULL
 signal hazard_fortress_attacked  # Fortress lost HP while the commander is in the Hazard Trial, throttled
 #------------------------------------------------------#

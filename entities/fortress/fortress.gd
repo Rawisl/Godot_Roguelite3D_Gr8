@@ -112,7 +112,7 @@ static func _damage_type_name(t: Enums.DamageType) -> StringName:
 
 
 #region Repair
-## The heal of the one repair (REP-08): floor(heal_pct x max HP), clamped at max. Charges, Mithril,
+## The heal of the one repair: floor(heal_pct x max HP), clamped at max. Charges, Mithril,
 ## cooldown and the other conditions belong to EmergencyRepair, which sends fortress_repaired.
 ## Refused (0) when destroyed or at full HP. Returns the HP actually healed.
 func repair(heal_pct: float) -> int:

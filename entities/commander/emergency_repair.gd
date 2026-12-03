@@ -1,11 +1,11 @@
 class_name EmergencyRepair
 extends Node
-## The one Fortress repair (REP-08, CMD-11): key R on the HUD and the button of the Fortress panel
+## The one Fortress repair: key R on the HUD and the button of the Fortress panel
 ## both end here. It runs in combat or PREP, in either mode, when three things hold: a charge is
 ## left and the cooldown is over, the run has repair_mithril_cost Mithril, and the commander is
 ## near the Fortress (ModeSwitch.is_near_fortress). One repair takes a charge and the Mithril,
 ## heals emg_repair_heal_pct of max HP and starts the cooldown, all in one step.
-## A boss killed on the map gives one charge back the moment it dies (REP-11).
+## A boss killed on the map gives one charge back the moment it dies.
 ##
 ## The node keeps working while the game is paused so it can refuse the key with a reason.
 ## It is a child of the commander and finds the Fortress through the "fortress" group.
@@ -14,7 +14,7 @@ const SKILL_ID: StringName = &"emg_repair"
 const FORTRESS_GROUP: StringName = &"fortress"
 const GROUP: StringName = &"emergency_repair"
 
-# Refusal reasons (REP-09, REP-10). The three conditions are listed together when several are
+# Refusal reasons. The three conditions are listed together when several are
 # missing; the other reasons stand alone.
 const REASON_PAUSED: StringName = &"PAUSED"
 const REASON_BOSS_INTRO: StringName = &"BOSS_INTRO"
@@ -48,7 +48,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group(GROUP)
 	EventBus.run_started.connect(reset)
-	# The room boss sends no boss_defeated, so it never gives a charge (REP-11).
+	# The room boss sends no boss_defeated, so it never gives a charge.
 	EventBus.boss_defeated.connect(grant_charge)
 	reset.call_deferred()
 
@@ -90,7 +90,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		try_use()
 
 
-## Every reason the repair cannot run now; empty when it can (REP-09, REP-10). Pause, the boss
+## Every reason the repair cannot run now; empty when it can. Pause, the boss
 ## intro, a broken or full Fortress stand alone. Otherwise each missing condition is listed:
 ## NO_CHARGE (no charge left or still cooling down), NO_MITHRIL, NOT_NEAR_FORTRESS.
 func get_denial_reasons() -> Array[StringName]:
@@ -125,7 +125,7 @@ func get_mithril() -> int:
 	return rs.mithril if rs != null else 0
 
 
-## Asks the commander's ModeSwitch (CMD-12).
+## Asks the commander's ModeSwitch.
 func is_near_fortress() -> bool:
 	var commander := get_parent()
 	var switch: Node = commander.get_node_or_null("ModeSwitch") if commander != null else null

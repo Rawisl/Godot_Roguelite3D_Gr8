@@ -1,7 +1,7 @@
 extends Node
 
 ## Automated test runner: tests BuildService.repair_fortress (the Fortress panel's side of the one
-## repair, W12-KT13), RunState's Mithril API and the Fortress click area:
+## repair), RunState's Mithril API and the Fortress click area:
 ## - one repair heals emg_repair_base_heal_pct of the effective max HP, clamped at max, for 1 Mithril
 ## - refusals: full HP, no Mithril, destroyed Fortress, no RunState; no PREP lock any more
 ## - the Mithril is taken only when HP was restored, and both signals are out before the call returns

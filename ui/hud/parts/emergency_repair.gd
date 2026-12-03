@@ -3,7 +3,7 @@ extends PanelContainer
 ## seconds left, and the reason in the tooltip when it cannot be used. Locked shows grey and
 ## spent charges are hollow dots, so nothing relies on colour alone.
 ## The lock reasons come from EmergencyRepair.get_denial_reasons(), the same list the Fortress
-## panel shows; only the missing conditions get a line (REP-09). Without the commander the slot
+## panel shows; only the missing conditions get a line. Without the commander the slot
 ## works them out from pause, Fortress HP, charges and cooldown.
 
 const SKILL_ID := &"emg_repair"

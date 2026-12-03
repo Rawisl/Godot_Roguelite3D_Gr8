@@ -155,7 +155,7 @@ func _channel_time() -> float:
 	return _commander.get_stat(&"recall_time_outside", 3.0)
 
 
-## True when the commander counts as near the Fortress for the repair (CMD-12, REP-12): always in
+## True when the commander counts as near the Fortress for the repair: always in
 ## Commander mode, in Frontline only inside the ReturnZone, never in the Hazard Trial room.
 ## The repair, the HUD and the Fortress panel all ask here; nobody measures the zone on their own.
 func is_near_fortress() -> bool:

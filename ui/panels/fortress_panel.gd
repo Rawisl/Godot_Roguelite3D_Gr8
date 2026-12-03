@@ -1,7 +1,7 @@
 class_name FortressPanel
 extends PanelContainer
 ## Fortress HP, Mithril, the repair charges and the repair button, drawn from EventBus values.
-## The button runs the same repair as key R (REP-08) through BuildService. It stays usable when
+## The button runs the same repair as key R through BuildService. It stays usable when
 ## less than one repair is missing (the extra is lost) and turns grey with one line for each
 ## missing condition, the same lines the HUD slot shows.
 
