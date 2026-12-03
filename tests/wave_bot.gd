@@ -147,8 +147,6 @@ func _physics_process(delta: float) -> void:
 			if _combat_time > limit:
 				_wave_row["hung"] = true
 				_finish(&"WAVE_HUNG")
-		Enums.WaveState.REWARD_PICK:
-			EventBus.reward_offer_requested.emit()
 
 
 func _play_prep() -> void:
@@ -172,7 +170,7 @@ func _play_prep() -> void:
 	_spend_gold()
 	_record_tower_levels()
 	_wave_row = {"wave": _wm.current_wave, "spawned": 0, "stuck_culls": 0, "hard_cap_culls": 0}
-	EventBus.wave_start_requested.emit()
+	EventBus.next_wave_requested.emit()
 
 
 func _spend_gold() -> void:

@@ -1,6 +1,6 @@
 extends Node
 
-## Ten runs of the run scene in a row: each starts a run, clears wave 1 to its summary,
+## Ten runs of the run scene in a row: each starts a run, clears wave 1 back to PREP,
 ## abandons, and frees the scene. Memory, object and node counts after the last run stay
 ## within LEAK_TOLERANCE of the counts after run 1, and no orphan nodes pile up.
 ## The baseline is taken after run 1, not before it: the first run loads the run scene's
@@ -55,7 +55,7 @@ func _ready() -> void:
 	var samples: Dictionary = {}
 	for index in range(1, RUNS + 1):
 		var problems: Array[String] = await _play_one_run(index)
-		var run_label := "run %d cleared wave 1, saved the summary, ended once and freed its scene" % index
+		var run_label := "run %d cleared wave 1, saved the clear, ended once and freed its scene" % index
 		if not problems.is_empty():
 			run_label += " (" + ", ".join(problems) + ")"
 		assert_true(problems.is_empty(), run_label)
@@ -105,13 +105,13 @@ func _play_one_run(index: int) -> Array[String]:
 		await _free_run_scene(scene)
 		problems.append("did not reach PREP in time")
 		return problems
-	EventBus.wave_start_requested.emit()
+	EventBus.next_wave_requested.emit()
 	var killed := 0
 	deadline = Time.get_ticks_msec() + int(WAVE_TIMEOUT_SEC * 1000.0)
-	while wm.wave_state != Enums.WaveState.SUMMARY:
+	while wm.wave_state != Enums.WaveState.PREP:
 		if Time.get_ticks_msec() >= deadline:
 			await _free_run_scene(scene)
-			problems.append("did not reach SUMMARY in time")
+			problems.append("did not get back to PREP in time")
 			return problems
 		await get_tree().physics_frame
 		wm.spawn_timer = maxf(wm.spawn_timer, 1000.0)
@@ -130,9 +130,9 @@ func _play_one_run(index: int) -> Array[String]:
 	if killed == 0 or alive > 0:
 		problems.append("wave not cleared (killed %d, alive %d)" % [killed, alive])
 	var run_flag: Dictionary = _read_save().get("data", {}).get("run_flag", {})
-	var summary_saved: bool = int(run_flag.get("waves_cleared", -1)) == 1 and run_flag.get("run_in_progress", false) == true
-	if not summary_saved:
-		problems.append("summary not on disk")
+	var clear_saved: bool = int(run_flag.get("waves_cleared", -1)) == 1 and run_flag.get("run_in_progress", false) == true
+	if not clear_saved:
+		problems.append("wave clear not on disk")
 	GameState.abandon_run()
 	if _ended != ended_before + 1:
 		problems.append("ended %d times" % (_ended - ended_before))

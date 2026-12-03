@@ -90,8 +90,8 @@ func _make_controls() -> void:
 		func(): reset_fixture("Missing 3", _skill_level),
 		func(): reset_fixture("One empty", _skill_level),
 		func(): reset_fixture("Both empty", _skill_level)])
-	_row(column, ["PREP", "COMBAT", "SUMMARY"], [
-		func(): set_wave(&"PREP"), func(): set_wave(&"COMBAT"), func(): set_wave(&"SUMMARY")])
+	_row(column, ["PREP", "COMBAT"], [
+		func(): set_wave(&"PREP"), func(): set_wave(&"COMBAT")])
 	_row(column, ["Skill L0", "L1", "L2", "L3"], [
 		func(): reset_fixture(_preset, 0), func(): reset_fixture(_preset, 1),
 		func(): reset_fixture(_preset, 2), func(): reset_fixture(_preset, 3)])
@@ -176,8 +176,6 @@ func reset_fixture(preset := "In range", skill_level := 0) -> void:
 	if preset == "Both empty":
 		var second := _slots[1].tower as HealStation
 		second.drain(second.hp)
-	var summary := _main.find_child("SummaryPanel", true, false)
-	summary.set_process(false)
 	_busy = false
 
 
@@ -198,7 +196,6 @@ func set_wave(state: StringName) -> void:
 	match state:
 		&"PREP": _waves.start_prep()
 		&"COMBAT": _waves.start_combat()
-		&"SUMMARY": _waves._end_combat_to_summary()
 
 
 func _hurt(knockback_force := 0.0) -> void:
@@ -321,10 +318,6 @@ func _walkthrough() -> void:
 	await _wait(0.2)
 	_check(_hud_text() == tr(&"hud.heal.combat_only"), "PREP blocks healing")
 	await _capture("prep")
-	set_wave(&"SUMMARY")
-	await _wait(0.2)
-	_check(_hud_text() == tr(&"hud.heal.combat_only"), "SUMMARY blocks healing")
-	await _capture("summary")
 	await reset_fixture()
 	set_wave(&"PREP")
 	_key(KEY_W, true)

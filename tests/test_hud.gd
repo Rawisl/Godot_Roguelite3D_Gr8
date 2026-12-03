@@ -10,7 +10,8 @@ func _ready() -> void:
 	EventBus.commander_hp_changed.emit(200, 200)
 	EventBus.gold_changed.emit(150)
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-	EventBus.wave_start_requested.connect(func() -> void: print("[test_hud] wave_start_requested"), CONNECT_ONE_SHOT)
+	EventBus.next_wave_available_changed.emit(true)
+	EventBus.next_wave_requested.connect(func() -> void: print("[test_hud] next_wave_requested"), CONNECT_ONE_SHOT)
 	print("[test_hud] PREP: Start wave button shows, no countdown")
 	await get_tree().create_timer(1.5).timeout
 	print("[test_hud] paused: the button is grey with the reason")
@@ -19,10 +20,11 @@ func _ready() -> void:
 	EventBus.pause_changed.emit(false)
 	await _start_wave_locks()
 	await _mithril()
-	print("[test_hud] click the button now to see wave_start_requested")
+	print("[test_hud] click the button now to see next_wave_requested")
 	await get_tree().create_timer(3.0).timeout
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	EventBus.wave_started.emit(1, false)
+	EventBus.next_wave_available_changed.emit(false)
 	print("[test_hud] wave counter: Wave 1 / victory wave when GameConfig has victory_wave, else Wave 1")
 	EventBus.enemy_count_changed.emit(0, 8, 8)
 	EventBus.commander_hp_changed.emit(150, 200)
@@ -38,7 +40,8 @@ func _ready() -> void:
 	await _mode_switch()
 	await _emergency()
 	await _boss()
-	EventBus.state_changed.emit(&"SUMMARY", GameState.wave_state)
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+	EventBus.next_wave_available_changed.emit(true)
 	await _wave_counter()
 	print("[test_hud] done, press F1 to toggle the HUD")
 
@@ -80,9 +83,6 @@ func _mithril() -> void:
 func _wave_counter() -> void:
 	print("[test_hud] Hazard Trial state shown under the wave number")
 	EventBus.state_changed.emit(&"HAZARD_TRIAL", GameState.wave_state)
-	await get_tree().create_timer(1.5).timeout
-	print("[test_hud] reward pick state shown")
-	EventBus.state_changed.emit(&"REWARD_PICK", GameState.wave_state)
 	await get_tree().create_timer(1.5).timeout
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 

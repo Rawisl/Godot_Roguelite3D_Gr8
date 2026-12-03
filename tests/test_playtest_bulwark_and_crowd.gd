@@ -32,7 +32,6 @@ func _disable_auto_wave_spawning() -> void:
 	if wave_manager == null:
 		return
 	wave_manager.set_physics_process(false)
-	wave_manager.auto_advance_summary = false
 	wave_manager.spawn_queue.clear()
 
 
@@ -59,7 +58,8 @@ func _setup_ui_connections() -> void:
 	_connect_button("%BtnKillAllEnemies", kill_all_enemies)
 
 	_connect_button("%BtnStartWave5", start_wave_5_combat)
-	_connect_button("%BtnTriggerRewardPick", func(): trigger_reward_pick_simulation(2))
+	# The wave flow no longer opens a reward pick, so its button has nothing to drive.
+	(get_node("%BtnTriggerRewardPick") as Button).hide()
 	_connect_button("%BtnPickCard1", func(): pick_reward_card(&"whirlwind", &"ACTIVE"))
 	_connect_button("%BtnPickCard2", func(): pick_reward_card(&"vitality", &"STAT"))
 
@@ -287,18 +287,6 @@ func start_wave_5_combat() -> void:
 	wave_manager.current_wave = 5
 	wave_manager.start_combat()
 	_log_event("Started Wave 5 Combat! State: %s" % Enums.WaveState.keys()[wave_manager.wave_state])
-
-
-func trigger_reward_pick_simulation(picks: int = 2) -> void:
-	if wave_manager == null:
-		return
-	wave_manager.enable_reward_pick = true
-	var tracker := wave_manager.get("_xp_tracker") as Node
-	if tracker != null:
-		tracker.set("pending_picks", picks)
-	wave_manager.wave_state = Enums.WaveState.SUMMARY
-	wave_manager.advance_from_summary()
-	_log_event("Advanced from SUMMARY into REWARD_PICK with %d pending picks." % picks)
 
 
 func pick_reward_card(card_id: StringName, slot_kind: StringName) -> void:

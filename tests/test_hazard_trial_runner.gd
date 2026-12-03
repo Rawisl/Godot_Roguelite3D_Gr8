@@ -88,7 +88,6 @@ func _setup() -> void:
 	add_child(_commander)
 	_commander.global_position = Vector3(-6.0, 0.0, 1.0)
 	_wm = WaveManager.new()
-	_wm.auto_advance_summary = false
 	add_child(_wm)
 	await get_tree().process_frame
 	await get_tree().process_frame

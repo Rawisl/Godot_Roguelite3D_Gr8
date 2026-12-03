@@ -42,7 +42,7 @@ func _ready() -> void:
 
 	wave_spin.value_changed.connect(func(_v): _update_preview())
 	seed_spin.value_changed.connect(func(_v): _update_preview())
-	auto_next_check.toggled.connect(func(toggled): wave_manager.auto_advance_summary = toggled)
+	EventBus.wave_cleared.connect(_on_wave_cleared)
 
 	speed_1_btn.pressed.connect(func(): Engine.time_scale = 1.0)
 	speed_2_btn.pressed.connect(func(): Engine.time_scale = 2.0)
@@ -52,7 +52,6 @@ func _ready() -> void:
 	EventBus.wave_fsm_state_changed.connect(_on_wave_state_changed) if EventBus.has_signal(&"wave_fsm_state_changed") else null
 
 	# Initial setup
-	wave_manager.auto_advance_summary = auto_next_check.button_pressed
 	_update_preview()
 
 
@@ -106,7 +105,13 @@ func _on_prep_pressed() -> void:
 
 func _on_start_wave_pressed() -> void:
 	if wave_manager.wave_state == Enums.WaveState.PREP:
-		wave_manager.start_combat()
+		EventBus.next_wave_requested.emit()
+
+
+## Deferred: the wave manager reaches PREP only after it has announced the clear.
+func _on_wave_cleared(_wave_index: int) -> void:
+	if auto_next_check.button_pressed:
+		_on_start_wave_pressed.call_deferred()
 
 
 func kill_all_enemies() -> void:
@@ -172,8 +177,6 @@ func _update_status_display() -> void:
 	var timer_text := ""
 	if wave_manager.wave_state == Enums.WaveState.PREP:
 		timer_text = " (Ready)"
-	elif wave_manager.wave_state == Enums.WaveState.SUMMARY:
-		timer_text = " (Next in %.1fs)" % maxf(0.0, wave_manager.summary_timer)
 
 	status_label.text = "Wave %d | State: %s%s\nAlive in arena: %d | Queued: %d | Total: %d\nTime scale: %.1fx" % [
 		wave_manager.current_wave,

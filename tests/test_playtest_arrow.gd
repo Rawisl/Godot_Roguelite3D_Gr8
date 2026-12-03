@@ -33,7 +33,7 @@ func _ready() -> void:
 
 	# Also catches towers that enemies destroy on their own.
 	EventBus.slot_state_changed.connect(_on_slot_state_changed)
-	call_button.pressed.connect(func(): EventBus.wave_start_requested.emit())
+	call_button.pressed.connect(func(): EventBus.next_wave_requested.emit())
 
 
 func _process(_delta: float) -> void:

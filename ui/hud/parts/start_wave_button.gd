@@ -1,11 +1,12 @@
 class_name StartWaveButton
 extends Button
-## Ends PREP: PREP has no countdown, the player starts the next wave here. Shown only in PREP,
-## mouse only (no shortcut, no keyboard focus). Grey with the reason while paused or while a
+## Calls the next wave: PREP has no countdown, the player starts the wave here. Shown while
+## WaveManager says the next wave can be called, never in the Hazard Trial room, mouse only (no shortcut, no
+## keyboard focus). Grey with the reason while paused or while a
 ## transaction dialog is open. Until the Hazard Trial of this wave is used, a small line above it
 ## reminds the player; it never blocks the button.
 
-var _in_prep := false
+var _available := false
 var _paused := false
 var _sent := false
 var _next_wave := 1
@@ -27,11 +28,11 @@ func _ready() -> void:
 	EventBus.run_started.connect(_on_run_started)
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.wave_started.connect(_on_wave_started.unbind(1))
+	EventBus.next_wave_available_changed.connect(_on_next_wave_available_changed)
 	EventBus.wave_preview_ready.connect(_on_wave_preview_ready)
 	EventBus.pause_changed.connect(_on_pause_changed)
 	EventBus.hazard_trial_exited.connect(_on_hazard_exited)
 	_hazard_hint.text = tr(&"hud.start_wave.hazard_hint")
-	_in_prep = GameState.wave_state == &"PREP"
 	_set_next_wave(1)
 	_refresh()
 
@@ -46,7 +47,7 @@ func _request() -> void:
 		return
 	_sent = true
 	_refresh()
-	EventBus.wave_start_requested.emit()
+	EventBus.next_wave_requested.emit()
 
 func _lock_reason() -> StringName:
 	if _paused:
@@ -71,8 +72,8 @@ func _refresh_text() -> void:
 	text = tr(&"hud.start_wave.boss" if _next_is_boss else &"hud.start_wave")
 
 func _refresh() -> void:
-	visible = _in_prep
-	_hazard_hint.visible = _in_prep and not _hazard_used
+	visible = _available and _state != &"HAZARD_TRIAL"
+	_hazard_hint.visible = visible and not _hazard_used
 	var reason := _lock_reason()
 	disabled = _sent or reason != &""
 	tooltip_text = tr(reason) if reason != &"" else ""
@@ -87,7 +88,11 @@ func _on_state_changed(new_state: StringName) -> void:
 	if new_state == &"PREP" and _state != &"HAZARD_TRIAL":
 		_hazard_used = false
 	_state = new_state
-	_in_prep = new_state == &"PREP"
+	_sent = false
+	_refresh()
+
+func _on_next_wave_available_changed(available: bool) -> void:
+	_available = available
 	_sent = false
 	_refresh()
 
