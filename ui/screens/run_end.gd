@@ -38,7 +38,7 @@ func _ready() -> void:
 	_meta_shop.text = tr(&"menu.meta_shop")
 	_main_menu.text = tr(&"run_end.main_menu")
 	_play_again.pressed.connect(_go.bind(GameState.AppState.RUN_LOADING))
-	_meta_shop.pressed.connect(_go.bind(GameState.AppState.META_SHOP))
+	_meta_shop.pressed.connect(_go_to_shop)
 	_main_menu.pressed.connect(_go.bind(GameState.AppState.MAIN_MENU))
 	# The save has already added this run when the screen opens, so the balance is the new one.
 	var profile := SaveManager.get_section(&"profile")
@@ -94,6 +94,13 @@ func _go(state: GameState.AppState) -> void:
 	if GameState.change_state(state):
 		for button in [_play_again, _meta_shop, _main_menu]:
 			button.disabled = true
+
+## The shop sits on the board in the menu room: back to the menu, which opens it there.
+func _go_to_shop() -> void:
+	GameState.open_shop_in_menu = true
+	_go(GameState.AppState.MAIN_MENU)
+	if GameState.current != GameState.AppState.MAIN_MENU:
+		GameState.open_shop_in_menu = false
 
 func _plain(value: Variant) -> String:
 	return str(value)
