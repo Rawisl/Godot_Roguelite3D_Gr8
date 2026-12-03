@@ -273,7 +273,7 @@ Quy ước nhãn Nguồn: **CŨ** (không đổi), **CŨ-SỬA** (task cũ đổ
 | W12-KT1 | Kiệt | 13 | 6 | CŨ-SỬA | Cân bằng cuối trong balance.xlsx |
 | W12-KT5 | Kiệt | 13 | 3 | CŨ | Kiểm thử AC6..AC8: thứ tự xếp hạng, luật nộp điểm, kiểm tra ở máy chủ |
 | W12-MH1 | Mạnh | 13 | 6 | CŨ-SỬA | Hồi quy tower, economy, save; cân bằng kinh tế cuối trong balance.xlsx (nhịp danh vọng 3.9... |
-| W12-MH4 | Mạnh | 13 | 7 | CŨ-SỬA | Kiểm thử AC3, AC4 và hồi quy Trạm hồi phục, SELL-05; chạy BL1..BL4, VC1..VC5, TU1..TU4 |
+| W12-MH4 | Mạnh | 13 | 7 | CŨ-SỬA | Kiểm thử AC3, AC4 và hồi quy Trạm hồi phục, SELL-05; chạy BL1..BL4, VC1..VC6, TU1..TU4 |
 | W12-MH5 | Mạnh | 13 | 2 | MỚI | Chạy lại runner BAL sau mọi lần chỉnh bảng cuối; chốt balance.xlsx và bộ .tres sinh ra |
 | W12-MH6 | Mạnh | 12 | 6 | MỚI | Camera góc nhìn thứ ba ở hành lang, bật tắt bằng F5 ở Frontline và Commander (CAM-20) |
 | W12-MH7 | Mạnh | 12 | 8 | MỚI | Ghép skill ở màn chọn thẻ: công thức Blade Tempest (Whirlwind + Sword Wave), gợi ý công thức trên thẻ, hiệu ứng ghép, icon Blade Tempest |
@@ -2059,7 +2059,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Tuần: 12 | Giờ ước tính: 4 | Nguồn: MỚI (task ẩn trong rework HUD)
 - Trạng thái: Chưa bắt đầu
 - Việc: Màn thắng, màn thua, màn hết endless theo bản chốt, hạng theo SCR-23 (thời gian) và SCR-21 (wave); đổi mọi chữ 'Đợt' thành 'Wave'
-- Nghiệm thu: Ba màn hiển thị đúng hạng và số liệu (VC5); không còn chữ 'Đợt' trong strings.csv
+- Nghiệm thu: Ba màn hiển thị đúng hạng và số liệu (VC6); không còn chữ 'Đợt' trong strings.csv
 - Tệp liên quan: ui/screens/, data/locale/strings.csv
 - ID SRS: END-10, END-11, PRS-06, SCR-23, SCR-21, SCR-11
 - Cần xong trước: W12-MH17
@@ -2348,7 +2348,7 @@ Các task này giữ nguyên mã và nội dung. Test case nào đã đổi ở 
 - Người: Mạnh
 - Tuần: 13 | Giờ ước tính: 7 | Nguồn: CŨ-SỬA
 - Trạng thái: Chưa bắt đầu
-- Việc: Kiểm thử AC3, AC4 và hồi quy Trạm hồi phục, SELL-05; chạy BL1..BL4, VC1..VC5, TU1..TU4
+- Việc: Kiểm thử AC3, AC4 và hồi quy Trạm hồi phục, SELL-05; chạy BL1..BL4, VC1..VC6, TU1..TU4
 - Nghiệm thu: AC3, AC4 đạt; HT6..HT12 vẫn đạt
 - Cần xong trước: W11-MH5
 
