@@ -19,9 +19,9 @@ extends "res://tests/cheat_main.gd"
 ##                     how many units get stuck
 ##   --out=PATH        append the JSON line to this file too (default: print only)
 ##
-## The waves run on their own clock (no Start wave button since W12-MH17) and PREP only comes
+## The waves run on their own clock (no Start wave button) and PREP only comes
 ## before wave 1 and after a boss, so the bot also spends its gold each time a wave starts,
-## building and upgrading mid-combat like a player (W12-KT14, W12-KT15).
+## building and upgrading mid-combat like a player.
 ## The run starts with the starter towers. Both bots build the same way in every PREP: from wave
 ## 4 one Heal station on the free ground cell nearest the Fortress, Arrow and Cannon in turn on
 ## the wall slots, then upgrades of the lowest tower while the gold lasts. The level-up cards are picked first card first. The Hazard Trial is skipped.
