@@ -1,8 +1,8 @@
-# PHÂN CÔNG VÀ KẾ HOẠCH TASK: SRS v2.0 (tuần 8 bổ sung đến tuần 13)
+# PHÂN CÔNG VÀ KẾ HOẠCH TASK: SRS v3.0 (tuần 8 bổ sung đến tuần 13)
 
 File này dành cho cả người lẫn agent. Bản bảng tính của nhóm là `Bang_phan_cong_v2.0.xlsx`; file này là bản chữ cùng nội dung, chia nhỏ theo task để đọc từng phần. **Từ tuần 12 (Update 1), file này và SRS là bản đúng;** Excel chưa cập nhật, đừng làm theo Excel cho task W12 trở đi. Với tuần 11 trở về trước, hai bản lệch nhau thì theo Excel và báo để sửa lại file này.
 
-Yêu cầu chức năng nằm ở `SRS_Endless_War_v3.0.md` (tìm theo ID như `HZT-05`, `GRID-07`). Các task dưới đây viết theo SRS v2.0: mã đã bỏ ở v3.0 (ví dụ `WAVE-11`, `HZT-01`, `WPN-03`) tra Phụ lục E của SRS v3.0 để biết mã thay thế. Quy tắc viết code, Git và cấu trúc thư mục nằm ở `CONTRIBUTING.md`.
+Yêu cầu chức năng nằm ở `SRS_Endless_War_v3.0.md` (tìm theo ID như `HZT-05`, `GRID-07`). Task Update 1 của tuần 12 dùng mã của SRS v3.0. Các task cũ hơn viết theo SRS v2.0: mã đã bỏ ở v3.0 (ví dụ `WAVE-11`, `HZT-01`, `WPN-03`) tra Phụ lục E của SRS v3.0 để biết mã thay thế. Quy tắc viết code, Git và cấu trúc thư mục nằm ở `CONTRIBUTING.md`.
 
 ## Cách agent dùng file này
 
@@ -1683,7 +1683,7 @@ Quy ước nhãn Nguồn: **CŨ** (không đổi), **CŨ-SỬA** (task cũ đổ
 
 **Đổi kế hoạch ngày 3/12:** tuần này làm cho xong Update 1 theo SRS, không chạy lại bộ test của luật cũ. Đóng băng tính năng vẫn là 6/12. Test của phần nào đi cùng PR của phần đó (Definition of Done, mục 1), ngày 6/12 chỉ chơi thử một lượt và build. Yêu cầu chi tiết nằm ở SRS; tài liệu trong `docs/update1/` chỉ để tham khảo, **lệch với SRS thì theo SRS**. Bảng Excel chưa được cập nhật theo kế hoạch này.
 
-**Chốt 3/12: giữ theo SRS** ở bốn chỗ commit d1f48ee7 ghi khác: đồng hồ wave = spawn_duration + 30 s; boss rơi 5 Mithril, boss trong Hazard không rơi 5 viên này; giới thiệu boss 2 s, đóng băng tất cả; boss chết mà map còn quân thì chờ sạch map rồi mới vào PREP 30 s, wave sau không ra trước đó (WAVE-20). Tài liệu trong `docs/update1/` chưa sửa theo.
+**Chốt 3/12: giữ theo SRS** ở bốn chỗ commit d1f48ee7 ghi khác: đồng hồ wave = spawn_duration + 30 s; boss rơi 5 Mithril, boss trong Hazard không rơi 5 viên này; giới thiệu boss 2 s, đóng băng tất cả; boss chết mà map còn quân thì chờ sạch map rồi mới vào PREP 30 s, wave sau không ra trước đó (WAVE-19). Tài liệu trong `docs/update1/` chưa sửa theo.
 
 **Chia lại so với mục 2:** tuần này Mạnh làm luồng wave, Kim làm Hazard Trial, Kiệt nhận kinh tế, sửa thành, xây và bán. Sửa tệp thuộc thư mục người khác thì tag chủ thư mục trong PR.
 
@@ -1702,10 +1702,10 @@ Quy ước nhãn Nguồn: **CŨ** (không đổi), **CŨ-SỬA** (task cũ đổ
 
 | Giá trị | Task dùng |
 | --- | --- |
-| Vòng chọn tại slot: giữ G 0.25 s, cách slot không quá 2.5 m (BLD-16) | W12-NG6, W12-KH7, W12-KH9 |
+| Vòng chọn tại slot: giữ G 0.25 s, cách slot không quá 2.5 m (BLD-17, INP-12) | W12-NG6, W12-KH7, W12-KH9 |
 | Giá 5 cấp Hoàn vốn: 30 / 50 / 70 / 100 / 140 | W12-KT14 |
-| Sát thương quân Hazard: 1 + 0.15 × (x − 1) (HZT-20) | W12-KM13 |
-| Hạng thắng: A đến 22 phút, B đến 28 phút, còn lại C. Hạng endless theo wave: A+ 30, S 35, S+ 40, SS 50, SSS 60 (SCR-20, SCR-21) | W12-KH11 |
+| Sát thương quân Hazard: 1 + 0.15 × (x − 1) (HZT-22) | W12-KM13 |
+| Hạng thắng: A đến 22 phút, B đến 28 phút, còn lại C. Hạng endless theo wave: A+ 30, S 35, S+ 40, SS 50, SSS 60 (SCR-23, SCR-21) | W12-KH11 |
 
 Sát thương Hazard và ngưỡng hạng chưa chơi thử, xem lại sau playtest.
 
@@ -1733,7 +1733,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 #### Điểm ghép Update 1
 
 1. **SUMMARY và REWARD_PICK bị bỏ khỏi luồng chính** (W12-MH17). Mọi chỗ đang chờ hai state này (thưởng, save, HUD, camera, tutorial, âm thanh) phải chuyển sang tín hiệu mới.
-2. **`is_prep()` không còn là khóa.** Xây, nâng, sửa, đổi vũ khí chạy mọi lúc game không pause và chỉ huy không ở Hazard.
+2. **`is_prep()` không còn là khóa.** Xây, nâng, sửa chạy mọi lúc game không pause và chỉ huy không ở Hazard; đổi vũ khí chạy cả trong Hazard (WPN-13).
 3. **Nguồn kết liễu** quyết định vàng (W12-KT12) và độ bền (W12-NG9): dùng chung một trường trong `DamageInfo`.
 4. **Mithril** có bốn nơi đụng tới: rơi (W12-KT12), sửa thành (W12-KT13), sửa vũ khí (W12-NG9), Hazard (W12-KM13).
 5. **`wave_manager.gd`** bị W12-MH17, MH18, MH12, KT9 và KM13 cùng sửa: Mạnh là người merge, người khác không sửa trực tiếp khi W12-MH17 chưa vào `main`.
@@ -1754,10 +1754,10 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Người: Ngọc
 - Tuần: 12 | Giờ ước tính: 5 | Nguồn: MỚI (task ẩn)
 - Trạng thái: Chưa bắt đầu
-- Việc: Hợp đồng chung, làm trước mọi task khác: commit và đưa SRS Update 1 lên nhánh chung; khai báo tín hiệu EVB-53..61 trong EventBus, tham số mới (SRS 6.3) trong GameConfig, action `weapon_swap` (F) và `slot_wheel` (G); gỡ phần Retreat còn sót (action `retreat` đang chiếm phím F, tín hiệu, `can_retreat()`) trên nhánh riêng vì đụng project.godot; đối chiếu các tín hiệu cũ đã đổi ở SRS mục 6.9 với event_bus.gd (ví dụ EVB-41, EVB-54 đang khác chữ ký); tín hiệu đổi chữ ký thì sửa mọi chỗ emit và connect trong cùng PR
+- Việc: Hợp đồng chung, làm trước mọi task khác: commit và đưa SRS Update 1 lên nhánh chung; khai báo tín hiệu EVB-53..71 trong EventBus đúng tên và tham số ở SRS v3.0 mục 6.9, tham số mới (SRS 6.3) trong GameConfig, action `weapon_swap` (F), `slot_wheel` (G) và `slot_highlight_toggle` (phím chốt khi làm); gỡ phần Retreat còn sót (action `retreat` đang chiếm phím F, tín hiệu, `can_retreat()`) trên nhánh riêng vì đụng project.godot; đối chiếu các tín hiệu cũ đã đổi ở SRS mục 6.9 với event_bus.gd (ví dụ EVB-54, EVB-55 đang khác chữ ký); tín hiệu đổi chữ ký thì sửa mọi chỗ emit và connect trong cùng PR
 - Nghiệm thu: Mọi người pull được SRS mới; project mở không lỗi đỏ; các module khác nối tín hiệu và đọc tham số được ngay, chưa cần logic phía sau
-- Tệp liên quan: autoload/event_bus.gd, autoload/game_config.gd, project.godot, SRS_Endless_War_v2.0.md
-- ID SRS: EVB-53..61, SRS 6.3, INP-01, EVB-41, EVB-54
+- Tệp liên quan: autoload/event_bus.gd, autoload/game_config.gd, project.godot, SRS_Endless_War_v3.0.md
+- ID SRS: EVB-53..71, EVB-49, SRS 6.3, INP-01
 - Cần xong trước: Không
 - Ghi chú: game_config.gd thuộc Kiệt (@Ender-Via), tag khi mở PR
 
@@ -1778,7 +1778,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Việc: Component trạng thái dùng chung: Stun và Slow cho chỉ huy (vũng độc Centipede), tower bắn chậm khi Sniper bắn trúng; trạm hồi không xóa hiệu ứng; trong Hazard Trial hiệu ứng nằm trên bản sao chỉ số
 - Nghiệm thu: Slow, Stun, chậm bắn đúng thời lượng, trúng lại chỉ làm mới; timer Slow không rò ra ngoài phòng Hazard; có runner
 - Tệp liên quan: mới: common/status_component.gd; entities/commander/commander.gd; entities/tower/tower.gd; entities/enemy/skeletal_centipede.gd; systems/hazard/hazard_trial.gd
-- ID SRS: STA-01..05, EVB-61
+- ID SRS: CMB-12..17, TWR-19, EN-28, HUD-38, EVB-69
 - Cần xong trước: W12-NG6
 - Ghi chú: Thiết kế: docs/update1/status-effects. Đụng tower (Mạnh) và enemy (Kiệt)
 
@@ -1786,10 +1786,10 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Người: Ngọc
 - Tuần: 12 | Giờ ước tính: 8 | Nguồn: Nháp tuần 12 (độ bền kiếm)
 - Trạng thái: Chưa bắt đầu
-- Việc: Độ bền và đổi vũ khí trong trận: độ bền 40, trừ 1 mỗi quân chỉ huy kết liễu, về 0 thì tự cầm kiếm thường, sửa 1 Mithril = 10 độ bền, phím F đổi vũ khí có hồi chiêu 30 s, bỏ khóa 'chỉ đổi ở PREP'; thưởng hồi 10% máu khi vào PREP; boss rơi vũ khí thì cầm ngay với đủ độ bền; hàm sửa vũ khí chạy được khi panel đang làm game tạm dừng
+- Việc: Độ bền và đổi vũ khí trong trận: độ bền 40, trừ 1 mỗi quân chỉ huy kết liễu, về 0 thì tự cầm kiếm thường, sửa 1 Mithril = 10 độ bền, phím F đổi vũ khí có hồi chiêu 30 s, đổi được cả trong Hazard Trial (ra phòng vẫn cầm cây đã đổi), bỏ khóa 'chỉ đổi ở PREP'; thưởng hồi 10% máu khi vào PREP; boss rơi vũ khí thì cầm ngay với đủ độ bền; hàm sửa vũ khí chạy được khi panel đang làm game tạm dừng
 - Nghiệm thu: Tower kết liễu không trừ độ bền; vũ khí hỏng không cầm lại được tới khi sửa; đổi được giữa combat; Hazard không hao; có runner; sửa được trong panel đang tạm dừng; quân chết vì Burn sau khi đã đổi cây thì trừ cây đang cầm, đang cầm kiếm thường thì không trừ (WP2)
 - Tệp liên quan: entities/commander/commander.gd, common/weapon_data.gd, common/run_skill_state.gd, data/weapons/, systems/reward/weapon_drop.gd
-- ID SRS: WPN-13..17, TIME-14, EVB-60, HZT-06
+- ID SRS: WPN-13..20, MTH-10, TIME-14, EVB-63, EVB-64, HZT-10, HZT-26
 - Cần xong trước: W12-NG6; riêng thưởng hồi 10% khi vào PREP cần W12-MH17
 - Ghi chú: Thiết kế: docs/update1/weapon-durability. Panel vũ khí do W12-MH11 làm, thống nhất tín hiệu trước
 
@@ -1800,7 +1800,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Việc: Phần hệ thống của luồng liền mạch: lý do pause riêng cho intro boss; `run_elapsed` tính theo game time trừ mọi lúc pause; ghi save khi wave bắt đầu spawn và khi boss chết (không còn ghi ở SUMMARY); bảng xếp hạng ghi game_version để không trộn điểm luật cũ; bỏ lý do pause của màn thắng và REWARD_PICK; đổi chế độ trong PREP theo cooldown thường, bỏ đổi tức thì; xếp hạng theo waves_cleared rồi run_elapsed; giữ E hồi máu ở trạm được cả trong PREP (heal_channel.gd đang chỉ cho COMBAT và BOSS_COMBAT); bỏ miễn sát thương theo PREP và SUMMARY trong commander.gd
 - Nghiệm thu: Intro boss đứng mọi đồng hồ gameplay, Esc vẫn mở Pause; tắt game giữa run giữ đúng uy tín đã ghi; điểm nộp có game_version; ở PREP giữ E hồi được máu
 - Tệp liên quan: autoload/time_manager.gd, autoload/save_manager.gd, systems/sync/, backend/, entities/commander/mode_switch.gd, entities/commander/heal_channel.gd, entities/commander/commander.gd
-- ID SRS: TIME-15, RUN-03, SAV-20, LBD-06, LBD-07, LBD-11, TIME-12, HLT-20, DEAD-05, PRS-08
+- ID SRS: TIME-14, RUN-03, SAV-20, LBD-04, LBD-06, LBD-07, TIME-12, HLT-20, DEAD-12, PRS-08
 - Cần xong trước: W12-NG6; riêng phần ghi save cần W12-MH17
 - Ghi chú: save_manager.gd thuộc Mạnh, systems/sync/ thuộc Khang
 
@@ -1830,10 +1830,10 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Người: Kiệt
 - Tuần: 12 | Giờ ước tính: 4 | Nguồn: Nháp tuần 12 (nhiều điểm spawn)
 - Trạng thái: Chưa bắt đầu
-- Việc: Logic ba lối spawn: mỗi wave thường chọn một lối theo RNG wave, wave 1-3 chỉ lối chính; phát tín hiệu lối của wave tới để map bật dấu báo; chỉ huy không vào được cả ba vùng spawn, spawn_grace áp cho cả ba; mỗi lối một lane_curve để nav_progress so được giữa ba lối (enemy.gd đang dùng một đường chung)
+- Việc: Logic ba lối spawn: mỗi wave thường chọn một lối theo RNG wave, wave 1-3 chỉ lối chính; phát `wave_lane_chosen` (EVB-71) để map bật dấu báo lối của wave tới; chỉ huy không vào được cả ba vùng spawn, spawn_grace áp cho cả ba; mỗi lối một lane_curve để nav_progress so được giữa ba lối (enemy.gd đang dùng một đường chung)
 - Nghiệm thu: Cùng run_seed cho cùng chuỗi lối; quân từ cả ba lối tới được thành, không kẹt
 - Tệp liên quan: systems/wave/wave_manager.gd, levels/arena/arena_level.tscn (đọc marker), entities/enemy/enemy.gd
-- ID SRS: SPN-16, SPN-03, SPN-04, SPN-02, EN-04, MAP-01, TWR-16
+- ID SRS: SPN-16, SPN-17, SPN-03, SPN-04, SPN-02, EN-04, TWR-16, EVB-71
 - Cần xong trước: W12-KM7, W12-MH17
 
 ##### W12-KT11
@@ -1854,7 +1854,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Việc: Kinh tế mới: vàng theo đòn kết liễu (tower 35%), bỏ vàng cuối wave và clear_mult; uy tín cộng ngay, thưởng wave chỉ khi có PREP; tower hồi 35% khi vào PREP; Mithril rơi từ quân và boss; thưởng boss
 - Nghiệm thu: Vàng đúng theo nguồn kết liễu; Mithril rơi đúng tỉ lệ với RNG theo wave; trạm hồi không tự hồi; có runner
 - Tệp liên quan: systems/economy/, systems/reward/, entities/enemy/enemy.gd (nguồn kết liễu), data/waves/wave_rewards.tres
-- ID SRS: GLD-11, PRS-02, TWR-18, MTH-08, BRW-10, FRT-07, RWD-06, RWD-07, PRS-07, HLT-21
+- ID SRS: GLD-11..13, FRT-07, RWD-06..08, PRS-02, PRS-07, MTH-08, BRW-10, BRW-12, TWR-18, WAVE-23, HLT-21
 - Cần xong trước: W12-MH17
 - Ghi chú: systems/economy và systems/reward thuộc Mạnh
 
@@ -1865,7 +1865,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Việc: Một hành động sửa Fortress duy nhất, ba điều kiện: còn lượt và hết hồi chiêu, có 1 Mithril, chỉ huy ở gần (Commander mode luôn tính là gần); bỏ khóa chỉ sửa được ở PREP (fortress.gd, fortress_panel.gd)
 - Nghiệm thu: Thiếu một điều kiện thì từ chối kèm lý do; gọi được từ phím R và từ panel; có runner
 - Tệp liên quan: entities/fortress/, systems/build/, entities/commander/emergency_repair.gd, ui/panels/fortress_panel.gd
-- ID SRS: REP-08..10, CMD-07, CMD-08, FORT-07
+- ID SRS: REP-08..13, CMD-11..13, MTH-09, FORT-07
 - Cần xong trước: W12-KT12
 - Ghi chú: Thiết kế: docs/update1/fortress-repair. entities/fortress và systems/build thuộc Mạnh
 
@@ -1873,10 +1873,10 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Người: Kiệt
 - Tuần: 12 | Giờ ước tính: 7 | Nguồn: MỚI (task ẩn)
 - Trạng thái: Chưa bắt đầu
-- Việc: Xây, nâng, bán, thu hồi giữa trận: gỡ khóa is_prep(); từ chối ô có quân trong 1.5 m hoặc làm chặn đường, kiểm lại lúc xác nhận; hoàn 90% (Hoàn vốn tối đa 95%); thu hồi 100% trong 30 s; trụ có sẵn bán được từ wave 3; hộp xác nhận không dừng game; mục meta shop SELL_REFUND (giá 30 / 50 / 70 / 100 / 140); dọn đổ nát bất cứ lúc nào; luật cấm chặn kín kiểm từ cả ba lối spawn; vòng sáng slot hiện cả khi đang mở panel Xây hoặc vòng chọn, không còn chỉ ở PREP
+- Việc: Xây, nâng, bán, thu hồi giữa trận: gỡ khóa is_prep(); từ chối ô có quân trong 1.5 m hoặc làm chặn đường, kiểm lại lúc xác nhận; hoàn 90% (Hoàn vốn tối đa 95%); thu hồi 100% trong 30 s; trụ có sẵn bán được từ wave 3; hộp xác nhận không dừng game; mục meta shop SELL_REFUND (giá 30 / 50 / 70 / 100 / 140); dọn đổ nát bất cứ lúc nào; luật cấm chặn kín kiểm từ cả ba lối spawn; vòng sáng slot do người chơi bật bằng `slot_highlight_toggle`, không còn gắn với PREP (mặc định tắt; đang mở panel Xây hoặc vòng chọn thì luôn hiện; ở Frontline slot trong tầm vẫn sáng)
 - Nghiệm thu: Xây giữa combat chạy ở x1, x3; thu hồi sau khi đã bắn bị từ chối; SELL_REFUND lưu qua lần mở game; có runner
 - Tệp liên quan: systems/build/build_service.gd, systems/economy/meta_shop_service.gd, data/config/meta_shop/, entities/tower/, systems/build/slot_manager.gd
-- ID SRS: SELL-08, SELL-09, SELL-11, BLD-12..14, CLR-05, MAP-02, GRID-07, GRID-10, CMD-11, SELL-07, SELL-10, SLOT-09
+- ID SRS: SELL-01, SELL-05, SELL-08..10, BLD-12..15, BLD-19, CLR-05, GRID-07, SPN-16, CMD-14, SLOT-09, SHP-14
 - Cần xong trước: W12-NG6
 - Ghi chú: systems/build, systems/economy, entities/tower thuộc Mạnh. Phần kiểm từ ba lối cần marker của W12-KM7
 
@@ -1897,17 +1897,17 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Việc: Dấu hiệu của luật mới trên thế giới 3D: viền quân tồn đọng vàng, cam, đỏ; hào quang quân mang thẻ nguyền rủa; dấu tower bị bắn chậm
 - Nghiệm thu: Phân biệt được ba mức tuổi quân; không lẫn với đỏ cảnh báo; ghi màu vào art/palette.md
 - Tệp liên quan: art/materials/, art/vfx/, art/palette.md
-- ID SRS: WAVE-19, CUR-03, STA-04, FBK-15
+- ID SRS: WAVE-24, EN-31, FBK-16, MOD-05, FBK-17, TWR-19, CMB-17
 - Cần xong trước: W12-MH17, W12-NG8
 
 ##### W12-KT17
 - Người: Kiệt
 - Tuần: 12 | Giờ ước tính: 3 | Nguồn: MỚI (task ẩn)
 - Trạng thái: Chưa bắt đầu
-- Việc: Camera theo luồng mới: bỏ khung camera riêng của PREP, bỏ chuyển cảnh camera ở giới thiệu boss, bỏ các nhánh REWARD_PICK và SUMMARY; góc nhìn thứ ba chỉ tự bật khi rời PREP, giới thiệu boss và boss chết không đổi góc nhìn (_on_state_changed đang bật lại ở mọi lần vào COMBAT và BOSS_INTRO); sửa test camera
-- Nghiệm thu: Vào PREP khung giữ theo chế độ đang chơi (đang ở góc nhìn thứ ba thì về orthographic), rời PREP vào lại góc nhìn thứ ba; đang top-down mà boss ra giữa wave thì sau đó vẫn top-down; giới thiệu boss không lia camera; các runner camera pass
+- Việc: Camera theo luồng mới: bỏ khung camera riêng của PREP, bỏ chuyển cảnh camera ở giới thiệu boss, bỏ các nhánh REWARD_PICK và SUMMARY; game không tự đổi góc nhìn, chỉ F5 đổi (bỏ đoạn _on_state_changed đang tự bật góc nhìn thứ ba khi vào COMBAT và BOSS_INTRO); sửa test camera
+- Nghiệm thu: Vào run camera ở góc trên xuống; rời PREP, sang wave, boss ra và boss chết đều giữ góc đang chọn; vào rồi rời Hazard Trial thì về đúng lựa chọn trước đó; giới thiệu boss không lia camera (CM9); các runner camera pass
 - Tệp liên quan: systems/camera/camera_rig.gd, systems/camera/camera_bounds.gd, tests/test_camera_flow.gd, tests/test_corridor_chase_camera.gd
-- ID SRS: CAM-01, CAM-02, CAM-10, CAM-20, BOSS-51
+- ID SRS: CAM-01, CAM-02, CAM-10, CAM-20, CAM-21, BOSS-51
 - Cần xong trước: W12-NG7
 - Ghi chú: systems/camera thuộc Kim
 
@@ -1920,7 +1920,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Việc: Ba phần UI đi kèm rework: bảng nhân vật (tab Thông tin, Kỹ năng), panel vũ khí (độ bền, nút sửa), dải tên boss khi giới thiệu
 - Nghiệm thu: Mở panel đúng luật pause; panel vũ khí sửa được bằng Mithril ngay trong lúc panel đang tạm dừng; dải boss chạy trong lúc trận đóng băng
 - Tệp liên quan: ui/panels/ (character_panel.gd, weapon_panel.gd, weapon_row.gd), ui/screens/boss_intro.tscn và boss_intro.gd, ui/hud/
-- ID SRS: PNL-18..20, BOSS-52, WPN-17, SCR-10
+- ID SRS: PNL-21, PNL-22, SCR-22, BOSS-51, BOSS-52, WPN-18
 - Cần xong trước: W12-NG9, W12-MH18
 
 ##### W12-MH12
@@ -1930,7 +1930,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Việc: Thẻ nguyền rủa: từ wave 21, 10% mỗi wave thường; Linh hoạt (tốc độ +25%) và Bền bỉ; chỉ áp lên quân của wave đó
 - Nghiệm thu: Cùng run_seed cho cùng kết quả; quân wave cũ không đổi chỉ số; có runner
 - Tệp liên quan: data/waves/, systems/wave/
-- ID SRS: CUR-01..04, EVB-57
+- ID SRS: MOD-01..06, EVB-62
 - Cần xong trước: W12-MH17
 - Ghi chú: Cắt đầu tiên nếu thiếu giờ. Phần hiển thị lá bài do W12-KM8
 
@@ -1941,7 +1941,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Việc: HUD chính trong trận theo bản chốt: bố cục mới, thanh skill và ô đổi vũ khí, khối 'Wave N / 30' có nút gọi wave sau, nháy 5 s cuối trước wave mới và phóng to nhãn khi sang wave, thu gọn thông báo, bỏ màn tổng kết và khung xem trước đợt cũ; HUD trong phòng Hazard; vòng vũ khí chọn bằng cách thả F trên ô
 - Nghiệm thu: 1920x1080 và 1280x720 không đè nhau; không còn toast đã bỏ; runner HUD cập nhật pass
 - Tệp liên quan: ui/hud/
-- ID SRS: HUD-24, HUD-26..32, ALR-21..25, HUD-02, HUD-14, HUD-16, HUD-17, HUD-22, XP-05
+- ID SRS: HUD-14, HUD-16, HUD-17, HUD-24, HUD-26..30, HUD-32..34, HUD-36, ALR-21..26, XP-07, PNL-24
 - Cần xong trước: W12-MH17, W12-NG6
 - Ghi chú: Thiết kế: docs/update1/hud-rework. ui/ thuộc Khang, báo trước khi sửa
 
@@ -1952,7 +1952,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Việc: Luồng wave liền mạch: đếm ngược 30 s trước wave 1; đồng hồ wave = spawn_duration + wave_clock_extra; điều kiện hiện nút gọi wave sau; mỗi quân mang số wave; clear tuần tự; PREP có điều kiện; ngừng đi vào SUMMARY và REWARD_PICK; thắng/thua cùng frame; thang quân lẻ tính riêng từng wave; đồng hồ mở đầu đứng khi tutorial chưa xây đủ hai trụ; thắng thì bỏ cả quân đang chờ spawn
 - Nghiệm thu: Chơi từ wave 1 đến 5 không có màn dừng nào; còn quân wave 1 thì wave 2 không clear; dọn sạch trước khi wave sau spawn mới có PREP; có runner
 - Tệp liên quan: systems/wave/wave_manager.gd, entities/enemy/enemy.gd (thang quân lẻ), common/enums.gd, systems/run/
-- ID SRS: WAVE-14..18, WAVE-21, END-11, EVB-53, EVB-56, TUT-15
+- ID SRS: WAVE-14..17, WAVE-20..23, EN-30, END-11, TUT-18, EVB-53, EVB-57..60
 - Cần xong trước: W12-NG6
 - Ghi chú: Nhiều task của cả nhóm chờ task này; mở PR sớm dù chưa trọn. Thư mục systems/wave và systems/run thuộc Kiệt. Merge hai đợt, phần khung đi trước (xem 'Chống nghẽn')
 
@@ -1963,7 +1963,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Việc: Wave boss mới: boss spawn khi khoảng 50% quân đã ra, không có đồng hồ wave, giới thiệu 2 s đóng băng tất cả, tốc độ về x1 rồi trả lại; boss chết, map sạch thì PREP 30 s
 - Nghiệm thu: Boss ra giữa wave; không gọi được wave sau khi boss còn sống; intro không bỏ qua được; có runner
 - Tệp liên quan: systems/wave/wave_manager.gd, systems/wave/boss_timer.gd, entities/enemy/
-- ID SRS: WAVE-20, SPN-17, BOSS-51..54, TIME-13
+- ID SRS: WAVE-18, WAVE-19, SPN-18, BOSS-51..53, BOSS-56, TIME-12, TIME-14, EVB-61
 - Cần xong trước: W12-MH17, W12-NG10
 
 ##### W12-MH6
@@ -2006,7 +2006,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Người: Mạnh
 - Tuần: 12 | Giờ ước tính: 10 | Nguồn: MỚI
 - Trạng thái: Xong
-- Việc: Sửa nóng v0.8, chủ yếu cho bản Web (PR #278): bỏ mọi giá trị shader riêng từng mesh để chỉ huy, tower, đống đổ nát và quân hiện đủ trên Web; gộp phần hiệu năng Web của nhánh w11/web-performance-v0.8; bảng xếp hạng và đồng bộ tài khoản chạy trên Web (không giải nén phản hồi hai lần); lần đầu vào trận trên Web vẽ trước mọi shader sau màn hình trắng; spinner sau cảnh ra cửa; mỗi wave bắt đầu ở góc nhìn thứ ba; Whirlwind, Blade Tempest, Sword Wave, Firebomb đo tới thân boss lớn; thêm hiệu ứng Slam và nổ vào arena; sửa lưỡi Centipede sáng mãi (mục 2.4, 3.2, CAM-20, SKL-27)
+- Việc: Sửa nóng v0.8, chủ yếu cho bản Web (PR #278): bỏ mọi giá trị shader riêng từng mesh để chỉ huy, tower, đống đổ nát và quân hiện đủ trên Web; gộp phần hiệu năng Web của nhánh w11/web-performance-v0.8; bảng xếp hạng và đồng bộ tài khoản chạy trên Web (không giải nén phản hồi hai lần); lần đầu vào trận trên Web vẽ trước mọi shader sau màn hình trắng; spinner sau cảnh ra cửa; mỗi wave bắt đầu ở góc nhìn thứ ba; Whirlwind, Blade Tempest, Sword Wave, Firebomb đo tới thân boss lớn; thêm hiệu ứng Slam và nổ vào arena; sửa lưỡi Centipede sáng mãi (mục 2.4, 3.2, CAM-20, SKL-29)
 - Nghiệm thu: Các runner liệt kê ở mục Tested của PR #278 pass (gồm test_shader_warmup, test_loading_spinner, test_run_handoff, test_skill_hits_large_boss, test_auth_service); main scene không lỗi đỏ; bản Web hiện đủ vật thể và bảng xếp hạng; số shader biên dịch giữa wave 1 trên Web giảm từ 64 xuống 5
 - Cần xong trước: Không
 - Ghi chú: Sửa file của Kim (art/, arena level, menu room; 18 material hiệu ứng chuyển từ code sang art/materials/), của Khang (autoload/screen_manager.gd: spinner và làm nóng shader; ui/world/range_ring.gd), của Kiệt (entities/enemy/: điểm trúng chung cho boss, hurt box của Bulwark) và của Ngọc (systems/auth/auth_service.gd, các runner camera tắt mặc định góc nhìn thứ ba). Preset Web cần đặt export_templates/game_web.html làm Custom HTML Shell. Cần tag @kimvux, @WhoKeng, @Ender-Via và @Rawisl trong PR.
@@ -2018,9 +2018,9 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Tuần: 12 | Giờ ước tính: 8 | Nguồn: Nháp tuần 12 (panel xây và sửa tower)
 - Trạng thái: Chưa bắt đầu
 - Việc: Một panel chung cho xây, nâng, sửa, bán, có nút sửa nhanh hoặc nâng nhanh; Commander mode bấm chuột; Frontline giữ G 0.25 s khi cách slot không quá 2.5 m để mở vòng chọn (Xây, Nâng, Bán, Thu hồi), thả G hoặc đi ra khỏi tầm thì đóng, ở góc nhìn thứ ba hiện con trỏ khi vòng mở; slot đổ nát xây lại được
-- Nghiệm thu: Dùng được trong combat ở cả hai chế độ; panel tự đóng khi đổi chế độ hoặc vào Hazard; khi Pause chỉ đọc; vòng đóng không kéo theo hộp xác nhận đã mở; U15 đạt
+- Nghiệm thu: Dùng được trong combat ở cả hai chế độ; panel tự đóng khi đổi chế độ hoặc vào Hazard; khi Pause chỉ đọc; vòng đóng không kéo theo hộp xác nhận đã mở; BD4 đạt
 - Tệp liên quan: ui/panels/ (panel_host.gd, build_panel.gd, tower_panel.gd, heal_station_panel.gd, priority_panel.gd, fortress_panel.gd), ui/world/selection_controller.gd
-- ID SRS: PNL-16..19, SELL-08, BLD-07, BLD-14..16, SCR-14
+- ID SRS: PNL-16..20, PNL-23, SELL-08, SELL-10, BLD-07, BLD-14, BLD-16..19, INP-12, SCR-24
 - Cần xong trước: W12-KT14
 
 ##### W12-KH8
@@ -2041,7 +2041,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Việc: Mở đúng trang bách khoa khi người chơi gặp cơ chế lần đầu; sửa tutorial theo luật mới (run bắt đầu ở Frontline, giữ G mở vòng chọn tại slot, không còn nút Bắt đầu wave)
 - Nghiệm thu: Mỗi trang chỉ tự mở một lần theo tài khoản; tutorial qua được từ đầu đến cuối; không khóa cứng
 - Tệp liên quan: systems/tutorial/, ui/screens/, autoload/save_manager.gd (cờ đã xem)
-- ID SRS: TUT-08, TUT-10, TUT-01
+- ID SRS: TUT-01, TUT-08, TUT-10, TUT-18
 - Cần xong trước: W12-KH7, W12-KH8
 
 ##### W12-KH10
@@ -2058,10 +2058,10 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Người: Khang
 - Tuần: 12 | Giờ ước tính: 4 | Nguồn: MỚI (task ẩn trong rework HUD)
 - Trạng thái: Chưa bắt đầu
-- Việc: Màn thắng, màn thua, màn hết endless theo bản chốt, hạng theo SCR-20 (thời gian) và SCR-21 (wave); đổi mọi chữ 'Đợt' thành 'Wave'
-- Nghiệm thu: Ba màn hiển thị đúng hạng và số liệu (U14); không còn chữ 'Đợt' trong strings.csv
+- Việc: Màn thắng, màn thua, màn hết endless theo bản chốt, hạng theo SCR-23 (thời gian) và SCR-21 (wave); đổi mọi chữ 'Đợt' thành 'Wave'
+- Nghiệm thu: Ba màn hiển thị đúng hạng và số liệu (VC5); không còn chữ 'Đợt' trong strings.csv
 - Tệp liên quan: ui/screens/, data/locale/strings.csv
-- ID SRS: END-10, END-11, PRS-06, SCR-20, SCR-21, SCR-11
+- ID SRS: END-10, END-11, PRS-06, SCR-23, SCR-21, SCR-11
 - Cần xong trước: W12-MH17
 - Ghi chú: Thiết kế: mục Màn thắng, Màn thua trong design_main_hud_in_run.md
 
@@ -2072,7 +2072,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Việc: Nhạc theo luồng mới: bỏ nhánh SUMMARY; sting thắng phát khi bảng thắng hiện; rời Hazard thì về nhạc của state đang chạy thay vì nhạc PREP; PREP ngắn vẫn crossfade
 - Nghiệm thu: Không còn chỗ nào chờ SUMMARY để phát nhạc; rời Hazard giữa combat nghe nhạc combat; test audio pass
 - Tệp liên quan: autoload/audio_manager.gd, tests/test_audio_manager.gd
-- ID SRS: AUD-06, SCR-20
+- ID SRS: AUD-06, SCR-23
 - Cần xong trước: W12-MH17
 - Ghi chú: autoload/audio_manager thuộc Kim
 
@@ -2082,10 +2082,10 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Người: Kim
 - Tuần: 12 | Giờ ước tính: 5 | Nguồn: Nháp tuần 12 (nhiều điểm spawn, phần map)
 - Trạng thái: Chưa bắt đầu
-- Việc: Dựng hai lối spawn phụ trên map arena (SpawnNorth, SpawnSouth hiện chưa có trong scene), bake lại navmesh, dấu báo lối của wave tới; đặt lane_curve cho từng lối (Kiệt dùng ở W12-KT9)
+- Việc: Dựng hai lối spawn phụ trên map arena (SpawnNorth, SpawnSouth hiện chưa có trong scene), bake lại navmesh, dấu báo lối của wave tới (nghe `wave_lane_chosen`); đặt lane_curve cho từng lối (Kiệt dùng ở W12-KT9)
 - Nghiệm thu: Ba lối đi được tới thành; dấu báo thấy được từ camera Commander và góc nhìn thứ ba
 - Tệp liên quan: levels/arena/
-- ID SRS: SPN-16, MAP-01..04, TWR-16
+- ID SRS: SPN-16, SPN-17, GRID-07, TWR-16, EVB-71
 - Cần xong trước: Không
 - Ghi chú: Doc đã chốt: docs/update1/multi-spawn. Đẩy marker lên trước ngày 4/12 để Kiệt làm W12-KT9
 
@@ -2096,17 +2096,17 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Việc: Xấp bài wave: rút thẻ khi wave bắt đầu spawn, gộp thẻ theo loại quân, thẻ nguyền rủa riêng, rê chuột xem lại, số quân còn lại cập nhật
 - Nghiệm thu: Không chặn thao tác combat; số trên thẻ khớp quân còn sống; không tràn khung ở 1280x720
 - Tệp liên quan: ui/hud/ (mới), art/
-- ID SRS: DCK-01..05, EVB-57, EVB-58
+- ID SRS: HUD-31, MOD-06, EVB-62, EVB-54
 - Cần xong trước: W12-MH17
 
 ##### W12-KM9
 - Người: Kim
 - Tuần: 12 | Giờ ước tính: 6 | Nguồn: Nháp tuần 12 (thưởng 3 chọn 1, đổi từ optional thành bắt buộc)
 - Trạng thái: Chưa bắt đầu
-- Việc: Ba lá bài ở giữa đáy màn hình, không dừng game, chọn bằng click, lượt chờ nối tiếp, thẻ bay vào ô skill hoặc avatar; không có nút Bỏ qua; chọn được cả khi đang ở Hazard Trial, thẻ áp cho chỉ huy ngoài và bản sao trong phòng
+- Việc: Ba lá bài ở giữa đáy màn hình, không dừng game, chọn bằng click, lượt chờ nối tiếp, thẻ bay vào ô skill hoặc avatar; không có nút Bỏ qua; chọn được cả khi đang ở Hazard Trial, thẻ áp lên trạng thái bên ngoài, bản sao trong phòng không đổi
 - Nghiệm thu: Phím 1-3 vẫn dùng skill; Pause và intro boss thì không chọn được; không mất lượt chờ
 - Tệp liên quan: ui/screens/reward_card.gd, ui/screens/reward_pick.gd, systems/reward/reward_service.gd
-- ID SRS: RWP-10, RWP-11, XP-07, HZT-10, SCR-17
+- ID SRS: RWP-10..13, XP-07, HZT-10, HUD-35, SKL-27
 - Cần xong trước: W12-MH17
 - Ghi chú: Bắt buộc vì REWARD_PICK bị bỏ; thiếu task này thì lên cấp không chọn được skill
 
@@ -2117,7 +2117,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Việc: Merge PR #288; gắn thời tiết vào arena, đổi ở wave 6, 11, 16…; chỉ số gameplay từng kiểu trong Resource; icon HUD; âm thanh nền
 - Nghiệm thu: Wave 1-5 không có thời tiết; trong Hazard không áp chỉ số; hết kiểu thì chỉ số trả về như cũ; bản web đo fps một lần
 - Tệp liên quan: art/weather/, data/ (mới), audio/
-- ID SRS: WTH-01..04, EVB-59
+- ID SRS: WTH-01..09, TWR-20, HUD-39, EVB-70
 - Cần xong trước: W12-MH17
 - Ghi chú: Chỉ số đụng tower (Mạnh), enemy (Kiệt), Burn (Ngọc)
 
@@ -2135,10 +2135,10 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Người: Kim
 - Tuần: 12 | Giờ ước tính: 8 | Nguồn: MỚI (task ẩn)
 - Trạng thái: Chưa bắt đầu
-- Việc: Hazard Trial luật mới: mỗi wave vào một lần, hệ số thưởng x2 đến x5, cỡ nhóm 5 đến 10, sát thương quân nhân 1 + 0.15 × (x − 1), thưởng theo từng quân, trận ngoài vẫn chạy, rời ra mất máu theo luật phạt, wave boss có boss trong phòng, không còn thắng thua; phiên giữ wave và hệ số lúc vào; phạt máu trừ vào máu hiện tại; Aura tắt khi chỉ huy đang ở trong phòng
-- Nghiệm thu: Vào được giữa combat; ở x5 máu quân ×3, sát thương ×1.6 (HZ3); rời giữa chừng giữ thưởng đã nhận; đồng hồ wave ngoài vẫn chạy; sửa test Hazard cũ; wave mới spawn lúc đang ở phòng thì ra vẫn còn lượt vào cho wave mới; máu hồi từ PREP trong lúc ở phòng được giữ
+- Việc: Hazard Trial luật mới: mỗi wave vào một lần, hệ số thưởng x2 đến x5, cỡ nhóm 5 đến 10, sát thương quân nhân 1 + 0.15 × (x − 1), thưởng theo từng quân, trận ngoài vẫn chạy, rời ra mất máu theo luật phạt, wave boss có boss trong phòng, không còn thắng thua; phiên giữ wave và hệ số lúc vào; phạt máu trừ vào máu hiện tại
+- Nghiệm thu: Vào được giữa combat; ở x5 máu quân ×3, sát thương ×1.6 (HZ3); rời giữa chừng giữ thưởng đã nhận; đồng hồ wave ngoài vẫn chạy; sửa test Hazard cũ; phòng kết thúc là tính đã dùng lượt, kể cả khi wave mới đã spawn lúc đang ở trong phòng (HZT-19); máu hồi từ PREP trong lúc ở phòng được giữ
 - Tệp liên quan: systems/hazard/hazard_trial.gd, levels/corridor/hazard_room.gd, systems/wave/
-- ID SRS: HZT-17..26, HZT-06, HZT-10, MTH-08, EVB-54, EVB-55, DEAD-12, FRT-04
+- ID SRS: HZT-10, HZT-16..23, HZT-25..31, MTH-08, XP-08, GLD-14, DEAD-13, EVB-49, EVB-55, EVB-56
 - Cần xong trước: W12-MH17
 - Ghi chú: Hệ số đọc từ `hazard_damage_mult_step` trong GameConfig (W12-NG6 khai). systems/hazard thuộc Kiệt; phần sửa wave_manager.gd gửi qua Mạnh
 
