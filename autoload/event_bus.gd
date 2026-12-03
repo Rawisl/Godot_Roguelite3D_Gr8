@@ -12,7 +12,7 @@ signal next_wave_available_changed(available: bool)  # Wave -> UI: show or hide 
 signal wave_warning(next_wave_index: int, seconds_left: int)  # once a second in the warning window, never for a wave called early
 signal wave_lane_chosen(wave_index: int, lane: StringName)  # Wave -> lane markers; lane is a spawn zone name
 signal prep_started(cleared_wave: int, prestige_gain: int, seconds_left: float)  # the conditional PREP began, its reward already added
-signal weather_changed(weather_id: StringName, wave_index: int)  # WeatherController -> Wave, towers, UI, audio; empty id = no weather
+signal weather_changed(weather_id: StringName, wave_index: int)  # Emitted as the weather starts blending in. An empty ID means clear weather.
 signal state_changed(new_state: StringName, old_state: StringName)  # PREP | COMBAT | SUMMARY | BOSS_INTRO | BOSS_COMBAT
 signal wave_preview_ready(wave_index: int, composition: Dictionary, is_boss: bool, modifier_id: StringName)  # modifier_id is empty with no curse card
 signal wave_start_requested  # UI -> Wave: the Start wave button ends PREP

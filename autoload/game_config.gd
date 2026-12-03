@@ -14,6 +14,10 @@ extends Node
 @export var wave_max_enemy_types: int = 5
 @export var summary_auto_advance: float = 10.0
 @export var boss_wave_interval: int = 5
+## First wave with weather, and how many waves each weather lasts: it changes on 6, 11, 16...,
+## the normal wave right after each boss wave (WTH-01).
+@export var weather_start_wave: int = 6
+@export var weather_interval: int = 5
 @export var weapon_drop_waves: Array[int] = [5, 10, 15, 20, 25]
 ## Weapons a boss can drop, the base sword excluded; ids match data/weapons/<id>.tres.
 @export var boss_drop_weapons: Array[StringName] = [&"frost", &"chain_lightning", &"burn", &"rampage", &"swift"]
@@ -37,9 +41,6 @@ extends Node
 @export var endless_rank_waves: Array[int] = [30, 35, 40, 50, 60]
 ## Seconds before the victory panel closes by itself.
 @export var victory_panel_time: float = 5.0
-## Weather changes when this wave starts, then every weather_interval waves.
-@export var weather_start_wave: int = 6
-@export var weather_interval: int = 5
 
 @export_group("Hazard Trial and Mithril")
 @export var hazard_enemy_count: int = 5
