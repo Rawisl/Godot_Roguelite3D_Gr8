@@ -71,7 +71,7 @@ const VIEW_THIRD_PERSON := &"THIRD_PERSON"
 ## Numbers of the third-person view in the corridor. Without it the view cannot be turned on.
 @export var corridor_chase: ChaseCameraSettings = preload("res://data/config/corridor_chase_camera.tres")
 ## Turns the third-person view on and off in Frontline and Commander mode.
-@export var view_toggle_key: Key = KEY_F5
+@export var view_toggle_key: Key = KEY_T
 ## Every wave (COMBAT or a boss intro) starts on the third-person view, whatever was picked with
 ## the key during the wave before. Off keeps the last pick.
 @export var combat_starts_third_person: bool = true

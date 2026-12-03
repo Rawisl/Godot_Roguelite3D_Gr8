@@ -275,7 +275,7 @@ Quy ước nhãn Nguồn: **CŨ** (không đổi), **CŨ-SỬA** (task cũ đổ
 | W12-MH1 | Mạnh | 13 | 6 | CŨ-SỬA | Hồi quy tower, economy, save; cân bằng kinh tế cuối trong balance.xlsx (nhịp danh vọng 3.9... |
 | W12-MH4 | Mạnh | 13 | 7 | CŨ-SỬA | Kiểm thử AC3, AC4 và hồi quy Trạm hồi phục, SELL-05; chạy BL1..BL4, VC1..VC6, TU1..TU4 |
 | W12-MH5 | Mạnh | 13 | 2 | MỚI | Chạy lại runner BAL sau mọi lần chỉnh bảng cuối; chốt balance.xlsx và bộ .tres sinh ra |
-| W12-MH6 | Mạnh | 12 | 6 | MỚI | Camera góc nhìn thứ ba ở hành lang, bật tắt bằng F5 ở Frontline và Commander (CAM-20) |
+| W12-MH6 | Mạnh | 12 | 6 | MỚI | Camera góc nhìn thứ ba ở hành lang, bật tắt bằng T ở Frontline và Commander (CAM-20) |
 | W12-MH7 | Mạnh | 12 | 8 | MỚI | Ghép skill ở màn chọn thẻ: công thức Blade Tempest (Whirlwind + Sword Wave), gợi ý công thức trên thẻ, hiệu ứng ghép, icon Blade Tempest |
 | W12-MH8 | Mạnh | 12 | 3 | MỚI | Skeletal Centipede đáp trả khi Commander đánh vào lưng thay vì bỏ đi đẩy công trình |
 | W12-MH9 | Mạnh | 12 | 6 | MỚI | Lõi tinh thể cho boss Skeletal Centipede: lõi gắn trước xương ức ở ngực, phase 1 đục, phase 2 nhô ra và sáng neon tím (FBK-07, ENR-05) |
@@ -1764,12 +1764,13 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-NG7
 - Người: Ngọc
 - Tuần: 12 | Giờ ước tính: 2 | Nguồn: Nháp tuần 12 (đã code, chờ merge)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: Đưa vào main các phần đã làm: vòng min range của Cannon, bỏ qua intro menu, gợi ý giữ E ở trạm hồi (PR #285); nút camera góc nhìn thứ ba đổi từ F5 sang T (nhánh week12/camera-view-key-t, chưa có PR) và sửa phím trong SRS theo
 - Nghiệm thu: Ba tính năng và phím T chạy trên main; SRS ghi đúng phím
 - Tệp liên quan: ui/world/range_ring.gd, ui/screens/main_menu.tscn, systems/camera/, project.godot
 - ID SRS: CAM-20, INP-01
 - Cần xong trước: Không
+- Ghi chú: Ba tính năng đã vào main qua PR #285. Phím T lấy từ nhánh week12/camera-view-key-t (code của Mạnh). Sửa thêm file của Kim (systems/camera/camera_rig.gd) và của Khang (ui/screens/control_list.gd); cần tag @kimvux, @WhoKeng và @kiezroth trong PR.
 
 ##### W12-NG8
 - Người: Ngọc
@@ -1904,7 +1905,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Người: Kiệt
 - Tuần: 12 | Giờ ước tính: 3 | Nguồn: MỚI (task ẩn)
 - Trạng thái: Chưa bắt đầu
-- Việc: Camera theo luồng mới: bỏ khung camera riêng của PREP, bỏ chuyển cảnh camera ở giới thiệu boss, bỏ các nhánh REWARD_PICK và SUMMARY; game không tự đổi góc nhìn, chỉ F5 đổi (bỏ đoạn _on_state_changed đang tự bật góc nhìn thứ ba khi vào COMBAT và BOSS_INTRO); sửa test camera
+- Việc: Camera theo luồng mới: bỏ khung camera riêng của PREP, bỏ chuyển cảnh camera ở giới thiệu boss, bỏ các nhánh REWARD_PICK và SUMMARY; game không tự đổi góc nhìn, chỉ T đổi (bỏ đoạn _on_state_changed đang tự bật góc nhìn thứ ba khi vào COMBAT và BOSS_INTRO); sửa test camera
 - Nghiệm thu: Vào run camera ở góc trên xuống; rời PREP, sang wave, boss ra và boss chết đều giữ góc đang chọn; vào rồi rời Hazard Trial thì về đúng lựa chọn trước đó; giới thiệu boss không lia camera (CM9); các runner camera pass
 - Tệp liên quan: systems/camera/camera_rig.gd, systems/camera/camera_bounds.gd, tests/test_camera_flow.gd, tests/test_corridor_chase_camera.gd
 - ID SRS: CAM-01, CAM-02, CAM-10, CAM-20, CAM-21, BOSS-51
@@ -1970,7 +1971,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Người: Mạnh
 - Tuần: 12 | Giờ ước tính: 6 | Nguồn: MỚI
 - Trạng thái: Xong
-- Việc: Camera góc nhìn thứ ba ở hành lang bằng F5 ở Frontline và Commander; PREP và boss intro về camera cũ rồi trả lại lựa chọn; Hazard Trial không đổi (CAM-20)
+- Việc: Camera góc nhìn thứ ba ở hành lang bằng T ở Frontline và Commander; PREP và boss intro về camera cũ rồi trả lại lựa chọn; Hazard Trial không đổi (CAM-20)
 - Nghiệm thu: Runner test_corridor_chase_camera và các runner camera (camera_flow, camera_rig, camera_bounds, hazard_camera, boss_intro_camera) pass
 - Cần xong trước: Không
 - Ghi chú: Sửa thêm file của Kim (systems/camera/camera_rig.gd, chase_camera_settings.gd và chase_camera_fade.gd mới, levels/corridor/hazard_room.gd), của Ngọc (entities/commander/commander.gd) và của Khang (ui/world/selection_controller.gd: không hover, không chọn khi chuột bị khóa), cộng autoload/event_bus.gd (thêm signal camera_view_changed); thông số ở data/config/corridor_chase_camera.tres, phòng Hazard đọc data/config/hazard_chase_camera.tres. Cần tag @kimvux, @Rawisl và @WhoKeng trong PR.

@@ -1,10 +1,10 @@
 extends "res://ui/screens/drag_scroll.gd"
 
-# Actions use the project's actual input map. F5 is handled directly by CameraRig.
+# Actions use the project's actual input map. T (the third-person view) is handled directly by CameraRig.
 # Group and row names are translation keys under controls.
 const GROUPS := {
 	"controls.group.play": [["controls.hazard_enter", "hazard_enter"]],
-	"controls.group.camera": [["controls.camera_view", "F5"], ["controls.camera_recenter", "camera_recenter"]],
+	"controls.group.camera": [["controls.camera_view", "T"], ["controls.camera_recenter", "camera_recenter"]],
 	"controls.group.character": [
 		["controls.move", "move_up", "move_left", "move_down", "move_right"],
 		["controls.attack", "attack"], ["controls.dodge", "dodge"], ["controls.battle_cry", "battle_cry"],
@@ -62,7 +62,7 @@ func _ready() -> void:
 		button.custom_minimum_size.x = widest
 
 func _binding(action: String) -> String:
-	if action == "F5":
+	if action == "T":
 		return action
 	for event in InputMap.action_get_events(action):
 		if event is InputEventKey:
