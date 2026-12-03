@@ -35,6 +35,8 @@ const SUPERSAMPLE := 2
 @export var count := 8
 @export var traits := "Melee"
 @export var portrait: Texture2D
+## How much the portrait is enlarged inside its window.
+@export var portrait_zoom := 1.0
 @export var kind := Kind.ENEMY
 ## Curse cards only: the wave whose enemies carry the curse, shown at the top of the card.
 @export var wave := 0
@@ -160,7 +162,7 @@ func _build_front() -> Control:
 	var width := card_size.x - 20.0
 	if kind == Kind.CURSE:
 		# Curse card: its wave at the top, the modifier's icon, its name on a banner and its effect.
-		_add_banner(panel, "Wave %d" % wave, 18, 20, 130, look)
+		_add_banner(panel, tr("hud.wave_value").format({"wave": wave}), 18, 20, 130, look)
 		_add_picture(panel, Rect2(card_size.x * 0.5 - 40, 60, 80, 80), Color(0.1, 0.05, 0.14))
 		_add_banner(panel, title, 18, 150, card_size.x - 40, look)
 		panel.add_child(_label(traits, 13, look[5], Vector2(18, 188), card_size.x - 36))
@@ -182,7 +184,14 @@ func _add_banner(panel: Panel, text: String, font_size: int, top: float, width: 
 	(plate.get_theme_stylebox(&"panel") as StyleBoxFlat).set_corner_radius_all(int(height * 0.5) * SUPERSAMPLE)
 	panel.add_child(plate)
 	var text_color: Color = look[4] if kind == Kind.CURSE else look[0]
-	var label := _bold(_label(text, font_size, text_color, Vector2((card_size.x - width) * 0.5, top + 3.0), width))
+	# Long names shrink until they fit on one line of the plate.
+	var fitted := font_size
+	while fitted > 10 and CARD_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			fitted * SUPERSAMPLE).x > (width - 14.0) * SUPERSAMPLE:
+		fitted -= 1
+	var label := _bold(_label(text, fitted, text_color,
+			Vector2((card_size.x - width) * 0.5, top + 3.0 + (font_size - fitted) * 0.5), width))
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	# The font sits a little low in its box; nudge it to the plate's middle.
 	label.position.y -= 2.0 * SUPERSAMPLE
 	panel.add_child(label)
@@ -195,10 +204,12 @@ func _bold(label: Label) -> Label:
 	return label
 
 
-## The window for the enemy's picture or the modifier's icon.
+## The window for the enemy's picture or the modifier's icon. The picture is zoomed in a little and
+## clipped by the window, so the portrait fills it.
 func _add_picture(panel: Panel, area: Rect2, backing: Color) -> void:
 	var window := ColorRect.new()
 	window.color = backing
+	window.clip_contents = true
 	window.position = area.position * SUPERSAMPLE
 	window.size = area.size * SUPERSAMPLE
 	panel.add_child(window)
@@ -206,10 +217,12 @@ func _add_picture(panel: Panel, area: Rect2, backing: Color) -> void:
 		var picture := TextureRect.new()
 		picture.texture = portrait
 		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		picture.position = window.position
-		picture.size = window.size
-		panel.add_child(picture)
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		picture.size = window.size * portrait_zoom
+		# Centred across, but kept near the top so the head stays in view.
+		picture.position = Vector2((window.size.x - picture.size.x) * 0.5,
+				(window.size.y - picture.size.y) * 0.1)
+		window.add_child(picture)
 
 
 func _build_back() -> Control:

@@ -3,14 +3,16 @@ extends Control
 ## card deck will. Sliders change the angle by hand and the perspective; "Chậm"
 ## plays everything at a quarter of the speed. Nothing here runs in the game.
 
-const BOSS_ICON := preload("res://art/icons/boss_icon.png")
-## Title, count, traits line, kind.
+const PORTRAITS := "res://art/cards/portraits/%s.png"
+const CURSE_ICONS := "res://art/icons/curse_%s_icon.png"
+## Title, count, traits line, kind, portrait id.
 const CARDS := [
-	["Grunt", 8, "Cận chiến", FlipCard.Kind.ENEMY],
-	["Archer", 5, "Bắn xa", FlipCard.Kind.ENEMY],
-	["Brute", 2, "Lao tới", FlipCard.Kind.ENEMY],
-	["Bulwark", 1, "Rơi vũ khí khi bị hạ", FlipCard.Kind.BOSS],
-	["Linh hoạt", 0, "Quân của wave này chạy nhanh hơn 25%", FlipCard.Kind.CURSE],
+	["Grunt", 8, "Cận chiến", FlipCard.Kind.ENEMY, "grunt"],
+	["Archer", 5, "Bắn xa", FlipCard.Kind.ENEMY, "archer"],
+	["Brute", 2, "Lao tới", FlipCard.Kind.ENEMY, "brute"],
+	["Bulwark", 1, "wave_card.boss_drop", FlipCard.Kind.BOSS, "bulwark"],
+	["wave_card.curse.swift.name", 0, "wave_card.curse.swift.desc", FlipCard.Kind.CURSE, "swift"],
+	["wave_card.curse.armored.name", 0, "wave_card.curse.armored.desc", FlipCard.Kind.CURSE, "armored"],
 ]
 ## Seconds between two cards turning, as in the wave deck plan.
 @export var flip_gap := 0.45
@@ -29,13 +31,15 @@ func _ready() -> void:
 	add_child(row)
 	for data in CARDS:
 		var card := FlipCard.new()
-		card.title = data[0]
+		card.title = tr(data[0])
 		card.count = data[1]
-		card.traits = data[2]
+		card.traits = tr(data[2])
 		card.kind = data[3]
 		card.wave = 22
-		if card.kind == FlipCard.Kind.BOSS:
-			card.portrait = BOSS_ICON
+		if card.kind == FlipCard.Kind.CURSE:
+			card.portrait = load(CURSE_ICONS % data[4])
+		elif data[4] != "":
+			card.portrait = load(PORTRAITS % data[4])
 		row.add_child(card)
 		_cards.append(card)
 	row.position = (get_viewport_rect().size - row.get_combined_minimum_size()) * 0.5
