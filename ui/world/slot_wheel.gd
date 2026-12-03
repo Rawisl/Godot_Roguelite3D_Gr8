@@ -1,8 +1,9 @@
 class_name SlotWheel
 extends Control
-## Frontline slot wheel. Standing within wheel_range of a slot and holding the slot key for
-## hold_seconds opens a ring of four cells split like a +: Build, Upgrade, Sell, Reclaim. Build
-## turns the ring into the list of towers; the centre goes back. The wheel closes when the key is
+## Frontline slot wheel. Standing within GameConfig.slot_wheel_range of a slot and holding
+## slot_wheel for GameConfig.slot_wheel_hold opens a ring of four cells split like a +: Build, Upgrade, Sell, Reclaim. Build
+## turns the ring into the list of towers; the centre goes back. With more than four towers the left cell
+## turns the page. The wheel closes when the key is
 ## released, the commander walks out of range, is stunned or dies, the mode switches, the game
 ## pauses, the commander enters the Hazard Trial, or Esc. A Sell or Reclaim confirmation it
 ## opened stays open after the wheel closes. The game never pauses for the wheel.
@@ -22,12 +23,6 @@ const REFERENCE_HEIGHT := 1080.0
 const CENTRE := Vector2(960, 520)
 const RADIUS := 320.0
 const INNER_RADIUS := 104.0
-
-## Physical key used while the slot_wheel action is missing from the input map.
-@export var fallback_key: Key = KEY_G
-## Fallbacks while GameConfig has no slot_wheel_hold or slot_wheel_range.
-@export var hold_seconds := 0.25
-@export var wheel_range := 2.5
 
 @export_group("Colours")
 @export var cell_fill := Color(0.11, 0.12, 0.15, 0.86)
@@ -53,6 +48,7 @@ var _last_real := 0.0
 var _next_refresh := 0.0
 var _mode: StringName = &"FRONTLINE"
 var _build_options: Array[Dictionary] = []
+var _build_page := 0
 
 @onready var _ring: RangeRing = get_node_or_null("%RangeRing")
 
@@ -62,8 +58,8 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hide()
-	EventBus.mode_changed.connect(_on_mode_changed)
-	EventBus.state_changed.connect(_on_state_changed)
+	EventBus.commander_mode_changed.connect(_on_mode_changed)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.pause_changed.connect(_on_pause_changed)
 	EventBus.gold_changed.connect(func(_gold: int) -> void: _refresh())
 	_last_real = TimeManager.real_time
@@ -94,7 +90,7 @@ func _track_hold(step: float) -> void:
 		_hold = 0.0
 		return
 	_hold += step
-	if _hold >= _config(&"slot_wheel_hold", hold_seconds):
+	if _hold >= GameConfig.slot_wheel_hold:
 		_hold = 0.0
 		var slot := nearest_slot()
 		if slot != null:
@@ -129,7 +125,7 @@ func nearest_slot() -> Slot:
 	var commander := _commander()
 	if commander == null:
 		return null
-	var reach: float = _config(&"slot_wheel_range", wheel_range)
+	var reach := GameConfig.slot_wheel_range
 	var best: Slot = null
 	var best_distance := reach
 	for slot: Slot in get_tree().get_nodes_in_group(&"slot"):
@@ -161,14 +157,11 @@ func _can_stay() -> bool:
 	if commander == null or service == null or commander.get(&"is_dead") == true or commander.get(&"is_stunned") == true:
 		return false
 	var slot := service.find_slot(slot_id)
-	return slot != null and _flat_distance(commander.global_position, slot.global_position) <= _config(&"slot_wheel_range", wheel_range)
+	return slot != null and _flat_distance(commander.global_position, slot.global_position) <= GameConfig.slot_wheel_range
 
 
 func _key_held() -> bool:
-	# TODO(Rawisl): drop the physical key fallback once the slot_wheel action (G) is in the input map.
-	if InputMap.has_action(&"slot_wheel"):
-		return Input.is_action_pressed(&"slot_wheel")
-	return Input.is_physical_key_pressed(fallback_key)
+	return Input.is_action_pressed(&"slot_wheel")
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -198,6 +191,12 @@ func press(index: int) -> void:
 	if service == null:
 		return
 	if page == Page.BUILD:
+		if cells[index].get("next_page", false):
+			_build_page += 1
+			hovered = -1
+			_hide_preview()
+			_refresh()
+			return
 		var option: Dictionary = cells[index].option
 		service.build(slot_id, (option.data as TowerData).id, option.level)
 		show_page(Page.MAIN)
@@ -220,6 +219,7 @@ func press(index: int) -> void:
 
 func show_page(new_page: Page) -> void:
 	page = new_page
+	_build_page = 0
 	hovered = -1
 	_hide_preview()
 	_refresh()
@@ -286,6 +286,7 @@ func _fill_main_page(service: BuildService) -> void:
 
 
 ## Old tower first on ruined ground, then the others; always four cells, missing ones locked.
+## More than four towers: three per page and the last cell turns the page, back to the first after the last.
 func _fill_build_page(service: BuildService) -> void:
 	var block := SlotActions.transaction_block(service)
 	var rebuild: Array[Dictionary] = []
@@ -293,12 +294,17 @@ func _fill_build_page(service: BuildService) -> void:
 	for option in service.get_build_options(slot_id):
 		(rebuild if option.rebuild else fresh).append(option)
 	_build_options = rebuild + fresh
+	var paged := _build_options.size() > 4
+	var per_page := 3 if paged else 4
+	var page_count := ceili(_build_options.size() / float(per_page)) if paged else 1
+	_build_page = posmod(_build_page, page_count)
 	cells.clear()
-	for i in 4:
-		if i >= _build_options.size():
+	for i in per_page:
+		var index := _build_page * per_page + i
+		if index >= _build_options.size():
 			cells.append({"label": "", "gold": -1, "locked": true})
 			continue
-		var option := _build_options[i]
+		var option := _build_options[index]
 		var data: TowerData = option.data
 		var label := tr(data.display_name)
 		if option.rebuild:
@@ -306,6 +312,9 @@ func _fill_build_page(service: BuildService) -> void:
 		var locked: bool = option.locked_reason != &"" or option.shortfall > 0 or block != &""
 		cells.append({"label": label, "gold": -1 if locked else int(option.cost), "locked": locked,
 			"icon": BuildPanel.TOWER_ICONS.get(data.id), "option": option})
+	if paged:
+		cells.append({"label": tr(&"wheel.more"), "note": "%d/%d" % [_build_page + 1, page_count],
+			"gold": -1, "locked": false, "next_page": true})
 	var gold := get_tree().get_first_node_in_group(&"gold_manager") as GoldManager
 	centre_lines = PackedStringArray([tr(&"wheel.build_title")])
 	if gold != null:
@@ -440,12 +449,6 @@ func _scale() -> float:
 
 static func roman(value: int) -> String:
 	return ["", "I", "II", "III", "IV", "V"][clampi(value, 0, 5)]
-
-
-func _config(key: StringName, fallback: float) -> float:
-	# TODO(Rawisl): read slot_wheel_hold and slot_wheel_range straight from GameConfig once they are declared there.
-	var value: Variant = GameConfig.get(key)
-	return float(value) if value != null else fallback
 
 
 func _flat_distance(a: Vector3, b: Vector3) -> float:

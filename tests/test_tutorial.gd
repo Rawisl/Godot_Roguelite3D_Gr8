@@ -81,7 +81,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_new_run(false)
 			_build(GameConfig.starter_arrow_slot, &"arrow")
 			_build(GameConfig.starter_cannon_slot, &"cannon")
-			EventBus.state_changed.emit(&"COMBAT")
+			EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 		KEY_5:
 			_new_run(false)
 			_service.reminded.emit(_service.step)
@@ -115,7 +115,7 @@ func _run_checks() -> void:
 		"tutorial: both towers save tutorial_done right away and the hint waits for wave 1")
 	_expect(_button._lock_reason() == &"", "tutorial: Start wave is ready once both towers stand")
 
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_expect(_service.step == TutorialService.FIGHT and _hint._action.text == tr(&"tutorial.fight.action"), "tutorial: the wave start shows the fight hint")
 	_expect(_visible_chips() == 3 and _dot_color(2) == TutorialHint.DOT_NOW and _dot_color(0) == TutorialHint.DOT_DONE,
 		"tutorial: the fight step shows three keys and the last dot is the current one")
@@ -176,10 +176,10 @@ func _run_checks() -> void:
 	_new_run(false)
 	_build(GameConfig.starter_arrow_slot, &"arrow")
 	_build(GameConfig.starter_cannon_slot, &"cannon")
-	EventBus.state_changed.emit(&"COMBAT")
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_expect(_service.step == TutorialService.OFF, "tutorial: the fight hint ends with the first wave")
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_expect(_service.step == TutorialService.OFF, "tutorial: and does not come back on wave 2")
 
 	# A build step that waits too long reminds.
@@ -244,7 +244,7 @@ func _new_run(done: bool) -> void:
 	SaveManager.get_section(SaveManager.FLAGS)["tutorial_done"] = done
 	SaveManager.save_now()
 	_button.tutorial_lock = false
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	EventBus.run_started.emit()
 
 func _visible_chips() -> int:

@@ -19,7 +19,7 @@ func _ready() -> void:
 	EventBus.settings_changed.connect(_on_settings_changed)
 
 
-func _on_settings_changed(key: StringName, value: Variant) -> void:
+func _on_settings_changed(_section: StringName, key: StringName, value: Variant) -> void:
 	if key == &"reduce_flash":
 		_apply(value == true)
 

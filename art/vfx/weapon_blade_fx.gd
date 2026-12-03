@@ -60,7 +60,7 @@ func _exit_tree() -> void:
 		_mark.queue_free()
 
 
-func _on_settings_changed(key: StringName, value: Variant) -> void:
+func _on_settings_changed(_section: StringName, key: StringName, value: Variant) -> void:
 	if key == &"reduce_flash":
 		_reduce_flash = value == true
 		_apply_flash_setting()

@@ -2,7 +2,7 @@ extends Node
 
 ## Automated test runner for the boss weapon drop:
 ## - WeaponDrop picks an unowned weapon, evenly, by its own seed
-## - the wave summary step grants it once per boss wave 5/10/15/20/25 and reports it
+## - clearing the wave grants it once per boss wave 5/10/15/20/25
 ## - nothing drops on a lost wave, a non-drop wave, a Hazard Trial boss or a full set
 ## - RunState.grant_weapon sends weapon_gained only when a weapon is added
 
@@ -15,7 +15,6 @@ var passes: int = 0
 var fails: int = 0
 
 # Listener logs, cleared by _reset_logs() at the start of every case.
-var _summaries: Array[Dictionary] = []
 var _gained: Array[StringName] = []
 var _equipped: Array[StringName] = []
 var _deltas: Array[int] = []
@@ -50,8 +49,8 @@ func _ready() -> void:
 
 	EventBus.weapon_gained.connect(_on_gained)
 	EventBus.weapon_equipped.connect(_on_equipped)
-	EventBus.wave_summary_ready.connect(_on_summary)
-	EventBus.state_changed.connect(_on_state_changed)
+	EventBus.wave_cleared.connect(_on_wave_cleared)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.gold_delta.connect(_on_delta)
 
 	test_pool_matches_weapon_files()
@@ -64,24 +63,23 @@ func _ready() -> void:
 	test_same_seed_same_order()
 	test_other_seed_other_order()
 
-	test_wave5_drop()
-	test_full_set_by_wave25()
-	test_full_set_no_more_drop()
-	test_wave30_no_drop()
-	test_same_seed_same_order_in_run()
-	test_lost_same_frame_no_drop()
-	test_lost_by_signal_no_drop()
-	test_enraged_boss_still_drops()
+	await test_wave5_drop()
+	await test_full_set_by_wave25()
+	await test_full_set_no_more_drop()
+	await test_wave30_no_drop()
+	await test_same_seed_same_order_in_run()
+	await test_lost_same_frame_no_drop()
+	await test_lost_by_signal_no_drop()
+	await test_enraged_boss_still_drops()
 	test_boss_not_defeated_no_drop()
-	test_non_drop_wave_no_drop()
-	test_non_drop_boss_wave_key_empty()
-	test_two_boss_signals_one_drop()
-	test_late_start_no_compensation()
-	test_no_run_state_no_drop()
-	test_summary_after_summary_state()
+	await test_non_drop_wave_no_drop()
+	await test_two_boss_signals_one_drop()
+	await test_late_start_no_compensation()
+	await test_no_run_state_no_drop()
+	await test_drop_before_wave_cleared()
 
-	test_hazard_boss_gives_no_drop()
-	test_hazard_boss_then_real_boss_drops()
+	await test_hazard_boss_gives_no_drop()
+	await test_hazard_boss_then_real_boss_drops()
 
 	test_grant_sends_signal_once()
 	test_grant_owned_or_empty_no_signal()
@@ -89,8 +87,8 @@ func _ready() -> void:
 
 	EventBus.weapon_gained.disconnect(_on_gained)
 	EventBus.weapon_equipped.disconnect(_on_equipped)
-	EventBus.wave_summary_ready.disconnect(_on_summary)
-	EventBus.state_changed.disconnect(_on_state_changed)
+	EventBus.wave_cleared.disconnect(_on_wave_cleared)
+	EventBus.state_changed.disconnect(_on_state_changed.unbind(1))
 	EventBus.gold_delta.disconnect(_on_delta)
 	SaveManager.set_repository(real_repo)
 	SaveManager.load_save()
@@ -120,9 +118,8 @@ func _on_equipped(id: StringName) -> void:
 	_equipped.append(id)
 
 
-func _on_summary(summary: Dictionary) -> void:
-	_summaries.append(summary)
-	_order.append("summary")
+func _on_wave_cleared(_wave_index: int) -> void:
+	_order.append("wave_cleared")
 
 
 func _on_state_changed(state: StringName) -> void:
@@ -134,17 +131,10 @@ func _on_delta(delta: int) -> void:
 
 
 func _reset_logs() -> void:
-	_summaries.clear()
 	_gained.clear()
 	_equipped.clear()
 	_deltas.clear()
 	_order.clear()
-
-
-func _last_summary() -> Dictionary:
-	if _summaries.is_empty():
-		return {}
-	return _summaries.back()
 
 
 func _new_run(run_seed: int) -> RunState:
@@ -162,8 +152,6 @@ func _new_run(run_seed: int) -> RunState:
 ## current_wave is set after add_child: with a RunState in the tree it writes to the run.
 func _new_wave_manager(wave: int) -> WaveManager:
 	var wm := WaveManager.new()
-	wm.auto_advance_summary = false
-	wm.enable_reward_pick = false
 	wm.enable_victory_screen = false
 	add_child(wm)
 	wm.current_wave = wave
@@ -174,7 +162,17 @@ func _clear_boss_wave(wm: WaveManager, wave: int) -> void:
 	wm.current_wave = wave
 	wm.start_prep()
 	EventBus.boss_defeated.emit()
-	wm._end_combat_to_summary()
+	await get_tree().process_frame
+	_end_wave(wm)
+
+
+## Clears the wave the manager stands on, as if its last unit had just died.
+func _end_wave(wm: WaveManager) -> void:
+	wm.wave_state = Enums.WaveState.BOSS_COMBAT if wm.is_boss_wave() else Enums.WaveState.COMBAT
+	wm.waves_cleared = wm.current_wave - 1
+	wm.spawn_queue.clear()
+	wm._spawn_waves.clear()
+	wm._finish_wave_clear()
 
 
 func _new_fake_fortress(hp: int) -> FakeFortress:
@@ -216,7 +214,7 @@ func _run_five_boss_waves(run_seed: int) -> Array[StringName]:
 	var rs := _new_run(run_seed)
 	var wm := _new_wave_manager(5)
 	for wave in DROP_WAVES:
-		_clear_boss_wave(wm, wave)
+		await _clear_boss_wave(wm, wave)
 	var order: Array[StringName] = _gained.duplicate()
 	wm.free()
 	rs.free()
@@ -323,24 +321,24 @@ func test_other_seed_other_order() -> void:
 	assert_true(orders.size() >= 2, "Different seeds give different orders")
 
 
-# --- summary step ---
+# --- wave clear ---
 
 func test_wave5_drop() -> void:
 	print("\n[CASE] test_wave5_drop")
 	_reset_logs()
 	var rs := _new_run(SEED_A)
 	var wm := _new_wave_manager(5)
-	_clear_boss_wave(wm, 5)
-	var summary := _last_summary()
+	await _clear_boss_wave(wm, 5)
 	var base_only: Array[StringName] = [RunState.BASE_WEAPON]
 	var expected := WeaponDrop.pick(SEED_A, 5, base_only, GameConfig.boss_drop_weapons)
 	assert_true(rs.owned_weapons.size() == 2, "The run owns two weapons")
-	assert_true(not summary.is_empty() and rs.owned_weapons[1] == summary.weapon_gained, "The summary names the new weapon")
-	assert_true(GameConfig.boss_drop_weapons.has(summary.get("weapon_gained", &"")), "The new weapon is from the boss pool")
-	assert_true(summary.get("weapon_gained", &"") == expected, "The new weapon is the seeded pick")
-	assert_true(rs.equipped_weapon == RunState.BASE_WEAPON, "The new weapon is not equipped")
+	assert_true(GameConfig.boss_drop_weapons.has(rs.owned_weapons.back()), "The new weapon is from the boss pool")
+	assert_true(rs.owned_weapons.back() == expected, "The new weapon is the seeded pick")
+	assert_true(rs.equipped_weapon == expected and _equipped == [expected], "The new weapon is in hand at once")
+	assert_true(rs.weapon_swap_cd == 0.0, "Taking the boss weapon starts no swap cooldown")
+	assert_true(rs.get_durability(expected) == 40, "The new weapon is at full durability")
 	assert_true(_gained.size() == 1 and _gained[0] == expected, "weapon_gained is sent once with that id")
-	assert_true(_order.find("weapon_gained") < _order.find("summary"), "weapon_gained comes before the summary")
+	assert_true(_order.find("weapon_gained") < _order.find("wave_cleared"), "weapon_gained comes before wave_cleared")
 	wm.free()
 	rs.free()
 
@@ -351,7 +349,7 @@ func test_full_set_by_wave25() -> void:
 	var rs := _new_run(SEED_A)
 	var wm := _new_wave_manager(5)
 	for wave in DROP_WAVES:
-		_clear_boss_wave(wm, wave)
+		await _clear_boss_wave(wm, wave)
 	assert_true(rs.owned_weapons.size() == 6, "The run owns all six weapons after wave 25")
 	assert_true(_sorted_ids(_gained) == ALL_FIVE, "The five drops are all different")
 	assert_true(_gained == _simulate_drops(SEED_A), "The drop order matches the seeded order")
@@ -364,13 +362,10 @@ func test_full_set_no_more_drop() -> void:
 	print("\n[CASE] test_full_set_no_more_drop")
 	_reset_logs()
 	var rs := _new_run(SEED_A)
+	rs.owned_weapons.append_array(ALL_FIVE)
 	var wm := _new_wave_manager(5)
-	for wave in DROP_WAVES:
-		_clear_boss_wave(wm, wave)
-	_reset_logs()
-	_clear_boss_wave(wm, 25)
+	await _clear_boss_wave(wm, 25)
 	assert_true(_gained.is_empty(), "A full set sends no weapon_gained")
-	assert_true(_last_summary().get("weapon_gained", &"x") == &"", "A full set leaves the summary key empty")
 	assert_true(rs.owned_weapons.size() == 6, "A full set stays at six weapons")
 	wm.free()
 	rs.free()
@@ -381,8 +376,7 @@ func test_wave30_no_drop() -> void:
 	_reset_logs()
 	var rs := _new_run(SEED_A)
 	var wm := _new_wave_manager(30)
-	_clear_boss_wave(wm, 30)
-	assert_true(_last_summary().get("weapon_gained", &"x") == &"", "Wave 30 summary key is empty")
+	await _clear_boss_wave(wm, 30)
 	assert_true(rs.owned_weapons.size() == 1, "Wave 30 adds no weapon")
 	assert_true(_gained.is_empty(), "Wave 30 sends no weapon_gained")
 	wm.free()
@@ -391,8 +385,8 @@ func test_wave30_no_drop() -> void:
 
 func test_same_seed_same_order_in_run() -> void:
 	print("\n[CASE] test_same_seed_same_order_in_run")
-	var first := _run_five_boss_waves(SEED_A)
-	var second := _run_five_boss_waves(SEED_A)
+	var first := await _run_five_boss_waves(SEED_A)
+	var second := await _run_five_boss_waves(SEED_A)
 	assert_true(first.size() == 5 and first == second, "Two runs with the same seed drop in the same order")
 
 
@@ -404,10 +398,11 @@ func test_lost_same_frame_no_drop() -> void:
 	var wm := _new_wave_manager(5)
 	wm.start_prep()
 	EventBus.boss_defeated.emit()
-	wm._end_combat_to_summary()
+	await get_tree().process_frame
+	_end_wave(wm)
 	assert_true(rs.owned_weapons.size() == 1, "A lost wave adds no weapon")
 	assert_true(_gained.is_empty(), "A lost wave sends no weapon_gained")
-	assert_true(_summaries.is_empty(), "A lost wave builds no summary")
+	assert_true(not _order.has("wave_cleared"), "A lost wave is not cleared")
 	wm.free()
 	fortress.free()
 	rs.free()
@@ -421,7 +416,8 @@ func test_lost_by_signal_no_drop() -> void:
 	wm.start_prep()
 	EventBus.boss_defeated.emit()
 	EventBus.fortress_destroyed.emit()
-	wm._end_combat_to_summary()
+	await get_tree().process_frame
+	_end_wave(wm)
 	assert_true(rs.owned_weapons.size() == 1, "A run lost by signal adds no weapon")
 	assert_true(_gained.is_empty(), "A run lost by signal sends no weapon_gained")
 	wm.free()
@@ -436,9 +432,10 @@ func test_enraged_boss_still_drops() -> void:
 	wm.start_prep()
 	EventBus.boss_enraged.emit()
 	EventBus.boss_defeated.emit()
-	wm._end_combat_to_summary()
+	await get_tree().process_frame
+	_end_wave(wm)
 	assert_true(rs.owned_weapons.size() == 2, "A boss killed after Enrage still drops a weapon")
-	assert_true(_last_summary().get("weapon_gained", &"") != &"", "The summary names the weapon")
+	assert_true(_gained.size() == 1, "weapon_gained names the drop once")
 	wm.free()
 	rs.free()
 
@@ -450,9 +447,9 @@ func test_boss_not_defeated_no_drop() -> void:
 	var wm := _new_wave_manager(5)
 	wm.start_prep()
 	EventBus.boss_enraged.emit()
-	wm._end_combat_to_summary()
+	_end_wave(wm)
 	assert_true(rs.owned_weapons.size() == 1, "A boss that is not defeated drops nothing")
-	assert_true(_last_summary().get("weapon_gained", &"x") == &"", "The summary key is empty")
+	assert_true(_order.has("wave_cleared"), "The wave is cleared")
 	assert_true(_gained.is_empty(), "No weapon_gained without a defeated boss")
 	wm.free()
 	rs.free()
@@ -463,23 +460,9 @@ func test_non_drop_wave_no_drop() -> void:
 	_reset_logs()
 	var rs := _new_run(SEED_A)
 	var wm := _new_wave_manager(7)
-	_clear_boss_wave(wm, 7)
-	assert_true(_last_summary().get("weapon_gained", &"x") == &"", "A wave outside the list has an empty key")
+	await _clear_boss_wave(wm, 7)
+	assert_true(_gained.is_empty(), "A wave outside the list sends no weapon_gained")
 	assert_true(rs.owned_weapons.size() == 1, "A wave outside the list adds no weapon")
-	wm.free()
-	rs.free()
-
-
-func test_non_drop_boss_wave_key_empty() -> void:
-	print("\n[CASE] test_non_drop_boss_wave_key_empty")
-	_reset_logs()
-	var rs := _new_run(SEED_A)
-	var wm := _new_wave_manager(4)
-	wm.start_prep()
-	wm._end_combat_to_summary()
-	var summary := _last_summary()
-	assert_true(summary.has("weapon_gained") and summary.weapon_gained == &"", "The key is always present, empty without a drop")
-	assert_true(typeof(summary.get("weapon_gained")) == TYPE_STRING_NAME, "The key holds a StringName")
 	wm.free()
 	rs.free()
 
@@ -492,7 +475,8 @@ func test_two_boss_signals_one_drop() -> void:
 	wm.start_prep()
 	EventBus.boss_defeated.emit()
 	EventBus.boss_defeated.emit()
-	wm._end_combat_to_summary()
+	await get_tree().process_frame
+	_end_wave(wm)
 	assert_true(rs.owned_weapons.size() == 2, "Two boss deaths in one wave give one weapon")
 	assert_true(_gained.size() == 1, "weapon_gained is sent once")
 	wm.free()
@@ -506,11 +490,11 @@ func test_late_start_no_compensation() -> void:
 	rs.start_wave = 11
 	rs.waves_cleared = 10
 	var wm := _new_wave_manager(15)
-	_clear_boss_wave(wm, 15)
+	await _clear_boss_wave(wm, 15)
 	var base_only: Array[StringName] = [RunState.BASE_WEAPON]
 	var expected := WeaponDrop.pick(SEED_A, 15, base_only, GameConfig.boss_drop_weapons)
 	assert_true(rs.owned_weapons.size() == 2, "A late start gets one weapon, no catch-up for waves 5 and 10")
-	assert_true(_last_summary().get("weapon_gained", &"") == expected, "The weapon is the seeded pick of wave 15")
+	assert_true(rs.owned_weapons.back() == expected, "The weapon is the seeded pick of wave 15")
 	wm.free()
 	rs.free()
 
@@ -521,22 +505,23 @@ func test_no_run_state_no_drop() -> void:
 	var wm := _new_wave_manager(5)
 	wm.start_prep()
 	EventBus.boss_defeated.emit()
-	wm._end_combat_to_summary()
-	assert_true(_last_summary().get("weapon_gained", &"x") == &"", "Without a RunState the key is empty")
+	await get_tree().process_frame
+	_end_wave(wm)
+	assert_true(_order.has("wave_cleared"), "The wave is cleared without a RunState")
 	assert_true(_gained.is_empty(), "Without a RunState no weapon_gained is sent")
 	wm.free()
 
 
-func test_summary_after_summary_state() -> void:
-	print("\n[CASE] test_summary_after_summary_state")
+func test_drop_before_wave_cleared() -> void:
+	print("\n[CASE] test_drop_before_wave_cleared")
 	_reset_logs()
 	var rs := _new_run(SEED_A)
 	var wm := _new_wave_manager(5)
-	_clear_boss_wave(wm, 5)
+	await _clear_boss_wave(wm, 5)
 	var gained_at := _order.find("weapon_gained")
-	var state_at := _order.find("SUMMARY")
-	var summary_at := _order.find("summary")
-	assert_true(gained_at >= 0 and gained_at < state_at and state_at < summary_at, "Order is weapon_gained, SUMMARY state, then the summary")
+	var cleared_at := _order.find("wave_cleared")
+	var prep_at := _order.rfind("PREP")
+	assert_true(gained_at >= 0 and gained_at < cleared_at and cleared_at < prep_at, "Order is weapon_gained, wave_cleared, then the PREP state")
 	wm.free()
 	rs.free()
 
@@ -549,15 +534,16 @@ func test_hazard_boss_gives_no_drop() -> void:
 	var rs := _new_run(SEED_A)
 	var wm := _new_wave_manager(5)
 	wm.wave_state = Enums.WaveState.HAZARD_TRIAL
+	EventBus.state_changed.emit(&"HAZARD_TRIAL", GameState.wave_state)
 	EventBus.boss_defeated.emit()
+	await get_tree().process_frame
 	assert_true(not wm._boss_defeated_this_wave, "A boss dying in the room does not mark the wave boss")
 	assert_true(_deltas.is_empty(), "A boss dying in the room shows no gold number")
 	wm.wave_state = Enums.WaveState.BOSS_COMBAT
-	wm._end_combat_to_summary()
-	var summary := _last_summary()
+	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
+	_end_wave(wm)
+	assert_true(_order.has("wave_cleared"), "The wave is cleared")
 	assert_true(_gained.is_empty(), "No weapon_gained after a room boss")
-	assert_true(summary.get("weapon_gained", &"x") == &"", "The summary key is empty after a room boss")
-	assert_true(summary.get("emg_repair_gained", -1) == 0, "No repair charge after a room boss")
 	assert_true(rs.owned_weapons.size() == 1, "No weapon is added after a room boss")
 	wm.free()
 	rs.free()
@@ -569,10 +555,14 @@ func test_hazard_boss_then_real_boss_drops() -> void:
 	var rs := _new_run(SEED_A)
 	var wm := _new_wave_manager(5)
 	wm.wave_state = Enums.WaveState.HAZARD_TRIAL
+	EventBus.state_changed.emit(&"HAZARD_TRIAL", GameState.wave_state)
 	EventBus.boss_defeated.emit()
+	await get_tree().process_frame
 	wm.wave_state = Enums.WaveState.BOSS_COMBAT
+	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
 	EventBus.boss_defeated.emit()
-	wm._end_combat_to_summary()
+	await get_tree().process_frame
+	_end_wave(wm)
 	assert_true(rs.owned_weapons.size() == 2, "The wave boss still drops after a room boss")
 	assert_true(_gained.size() == 1, "weapon_gained is sent once")
 	wm.free()

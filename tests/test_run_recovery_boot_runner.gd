@@ -39,7 +39,7 @@ func _ready() -> void:
 	EventBus.run_recovered.disconnect(_on_run_recovered)
 	ScreenManager.close_all_dialogs()
 	_clear_test_dir()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	SaveManager.repository = real_repository
 	SaveManager.data = real_data
 	SaveManager.can_write = real_can_write
@@ -72,7 +72,7 @@ func test_boot_shows_notice_after_fade() -> void:
 	SaveManager.can_write = true
 	SaveManager._recovery_checked = false
 	SaveManager.record_run_start(1, 1.0)
-	SaveManager.record_wave_summary(6, 40, 1, 1.0)
+	SaveManager.record_run_progress(6, 40, 1, 1.0)
 	# Reopening the game: the held data is dropped and read again from disk.
 	SaveManager.load_save()
 	_recovered = 0

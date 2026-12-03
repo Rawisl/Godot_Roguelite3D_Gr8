@@ -1,6 +1,7 @@
 class_name HealStationPanel
 extends PanelContainer
-## Heal station: rows for the HP store, the heal rate and the level, then Upgrade and Sell.
+## Heal station: rows for the HP store, the heal rate and the level, then Upgrade, Sell and,
+## while its window is open, Reclaim.
 ## Store changes arrive through EventBus; polling refreshes the other tower actions.
 
 signal closed
@@ -18,6 +19,8 @@ var _transaction_dialog: Control = null
 var _heal_rate := 0.0
 var _info: Dictionary = {}
 var _can_act := false
+## Reclaim button and window bar, next to Sell.
+var _reclaim_box: VBoxContainer
 
 @onready var _title: Label = %Title
 @onready var _close: Button = %CloseButton
@@ -38,11 +41,12 @@ func _ready() -> void:
 	_upgrade.focus_mode = Control.FOCUS_NONE
 	_upgrade.pressed.connect(_on_upgrade_pressed)
 	_sell.tooltip_text = tr(&"panel.heal.sell_tip")
-	_sell.pressed.connect(_on_sell_pressed)
-	EventBus.state_changed.connect(_on_any_change)
+	_sell.pressed.connect(_on_sale_pressed.bind(false))
+	_build_sales_row()
+	EventBus.state_changed.connect(_on_any_change.unbind(1))
 	EventBus.gold_changed.connect(_on_any_change)
 	EventBus.pause_changed.connect(_on_any_change)
-	EventBus.mode_changed.connect(_on_any_change)
+	EventBus.commander_mode_changed.connect(_on_any_change)
 	EventBus.heal_tower_hp_changed.connect(_on_store_changed)
 	EventBus.heal_status_updated.connect(_on_heal_status_updated)
 
@@ -73,6 +77,9 @@ func refresh() -> void:
 	if info.is_empty():
 		return
 	show_info(info, SlotActions.transaction_block(service) == &"")
+	SlotActions.show_reclaim(_reclaim_box, service, slot_id)
+	if not _can_act:
+		_reclaim_box.get_node(^"Reclaim").disabled = true
 
 ## Kept apart from refresh so the test scene can draw it without a BuildService. Upgrade and Sell
 ## always show, like on the Tower panel; can_act false greys them (paused, Hazard, or the
@@ -129,14 +136,25 @@ func _on_upgrade_pressed() -> void:
 		service.upgrade(slot_id)
 	refresh()
 
-## Selling always asks first, in the dock, without pausing the game.
-func _on_sell_pressed() -> void:
+## Selling and reclaiming always ask first, in the dock, without pausing the game.
+func _on_sale_pressed(reclaiming: bool) -> void:
 	if not _try_lock() or is_instance_valid(_transaction_dialog):
 		return
 	var service := _service()
 	if service == null or SlotActions.transaction_block(service) != &"":
 		return
-	_transaction_dialog = SlotActions.confirm_sale(service, slot_id, false)
+	_transaction_dialog = SlotActions.confirm_sale(service, slot_id, reclaiming)
+
+## Puts Sell and Reclaim side by side where Sell sat; Reclaim hides once its window closed.
+func _build_sales_row() -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 8)
+	_sell.add_sibling(row)
+	_sell.reparent(row)
+	_sell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_reclaim_box = SlotActions.make_reclaim_box(_on_sale_pressed.bind(true))
+	_reclaim_box.visible = false
+	row.add_child(_reclaim_box)
 
 func _cancel_transaction_dialog() -> void:
 	if is_instance_valid(_transaction_dialog):

@@ -1,5 +1,5 @@
 keys,vi
-hud.wave,Đợt
+hud.wave,Wave
 hud.gold,Vàng
 hud.enemies,Quân địch:
 menu.play,Chơi
@@ -20,8 +20,8 @@ dialog.quit_run.title,Thoát game?
 dialog.quit_run.body,"Nếu thoát bây giờ, lượt chơi này sẽ được tính là bỏ cuộc."
 run_end.play_again,Chơi lại
 run_end.main_menu,Về menu chính
-run_end.type.fortress_destroyed,Fortress bị phá hủy
-run_end.type.commander_died,Chỉ huy đã ngã xuống
+run_end.type.fortress_destroyed,Thành trì đã thất thủ
+run_end.type.commander_died,Chỉ huy tử trận
 run_end.type.abandoned,Đã bỏ cuộc
 settings.tab.gameplay,Điều khiển
 settings.tab.audio,Âm thanh
@@ -30,7 +30,7 @@ settings.tab.accessibility,Trợ năng
 menu.title,Tàn Dương Bất Diệt
 menu.build_version,Bản phát triển (v{version})
 menu.prestige,Danh vọng: {value}
-menu.record,Kỷ lục: đợt {wave}
+menu.record,Kỷ lục: wave {wave}
 menu.record_none,Kỷ lục: chưa có
 menu.paused,Tạm dừng
 menu.stats_toggle,Danh vọng và kỷ lục
@@ -39,7 +39,7 @@ hud.commander,Chỉ huy
 hud.ratio,{value}/{max}
 hud.gold_gain,+{gold}
 hud.gold_loss,-{gold}
-hud.wave_value,Đợt {wave}
+hud.wave_value,Wave {wave}
 hud.state.prep,Chuẩn bị
 hud.state.combat,Chiến đấu
 hud.state.boss_intro,Boss xuất hiện
@@ -96,7 +96,7 @@ dialog.run_recovered.body,Đã quy đổi {value} danh vọng.
 hud.speed.x1,x1
 hud.speed.x2,x2
 hud.speed.x3,x3
-hud.speed.locked,Chỉ chạy x1 khi tổng kết đợt hoặc giới thiệu boss
+hud.speed.locked,Chỉ chạy x1 khi tổng kết wave hoặc giới thiệu boss
 hud.speed.paused,Không đổi tốc độ khi tạm dừng
 hud.heal.key,E
 hud.heal.ready,Sẵn sàng
@@ -106,7 +106,9 @@ hud.heal.release,Nhả E rồi giữ lại
 hud.heal.depleted,Trạm đã cạn
 hud.heal.destroyed,Trạm bị phá
 hud.heal.full_hp,Đã đầy máu
-hud.heal.combat_only,Chỉ dùng khi chiến đấu
+hud.heal.combat_only,Không dùng được lúc này
+hud.status.slow,Bị làm chậm
+hud.status.stun,Bị choáng
 hud.heal.frontline_only,Chỉ dùng khi chỉ huy ở tiền tuyến
 hud.heal.under_attack,Đang bị tấn công
 hud.heal.stations,Trạm {alive}/{total}
@@ -167,17 +169,14 @@ panel.fortress.emg,Sửa khẩn cấp: {value}/{max} lượt
 panel.fortress.emg_cd,Đang hồi (còn {sec} s)
 panel.fortress.emg_hint,Nhận +1 lượt khi diệt boss
 panel.fortress.emg_tip,"Lúc chuẩn bị nên sửa bằng Mithril, để dành lượt khẩn cấp cho lúc chiến đấu"
-summary.title,Đợt {wave} hoàn thành
+summary.title,Wave {wave} hoàn thành
 summary.continue,Tiếp tục
 summary.auto_continue,Tự tiếp tục sau {sec} s
-summary.tier.fast,Nhanh (x1.25 vàng)
-summary.tier.normal,Bình thường (x1 vàng)
-summary.tier.slow,Chậm (x0.8 vàng)
 summary.kill_item,{name} ×{count}
 summary.ruined_item,{name} cấp {level} (xây lại {gold} vàng)
 summary.section.battle,TRẬN ĐÁNH
 summary.section.command,THÀNH VÀ CHỈ HUY
-summary.no_data,Chưa có số liệu của đợt này
+summary.no_data,Chưa có số liệu của wave này
 summary.row.clear_time,Thời gian
 summary.row.kills,Đã diệt
 summary.row.gold,Vàng
@@ -194,8 +193,6 @@ summary.value.plus,+{value}
 summary.value.charges,+{value} lượt
 summary.value.xp,{commander} chỉ huy · {towers} tháp
 summary.value.picks,{value} lượt
-summary.value.gold,{base} × {mult}
-summary.value.clear_time,{time} · {tier}
 skill.whirlwind.name,Lốc xoáy
 skill.whirlwind.desc,Xoay vũ khí gây sát thương chém lên mọi kẻ địch xung quanh.
 skill.sword_wave.name,Kiếm khí
@@ -251,9 +248,10 @@ panel.heal.rate,Hồi chỉ huy
 panel.heal.rate_value,+{rate} HP/s
 panel.heal.level,Cấp
 panel.build.blocks_path,Đường đi sẽ bị chặn
+panel.build.enemy_in_cell,Có quân địch quá gần
 panel.build.clear_rubble,Dọn đổ nát
 panel.tower.level_tier,Cấp {level} · Bậc {tier}
-panel.tower.sell_locked,Mở bán từ đợt {wave}
+panel.tower.sell_locked,Mở bán từ wave {wave}
 panel.heal.level_value,{level}/{max} · Bậc {tier}
 panel.heal.upgrade_tip,Nâng cấp chỉ cộng thêm phần kho tăng thêm
 panel.heal.broken,Đã hỏng
@@ -292,7 +290,7 @@ reward.slot.tip,"{name}
 Cấp {level}/{max}"
 hud.state.reward_pick,Chọn thưởng
 hud.state.hazard_trial,Hazard Trial
-hud.wave_of,Đợt {wave} / {max}
+hud.wave_of,Wave {wave} / {max}
 hud.endless,Endless
 hud.mithril,Mithril
 hud.mithril.tip,Dùng Mithril để sửa thành lúc chuẩn bị
@@ -349,7 +347,15 @@ hud.skill.show,Hiện kỹ năng
 hud.skill.toggle_tip,Ô kỹ năng và vũ khí. Phím 1-3 vẫn dùng được khi ẩn.
 hud.weapon.count,Đã có {value}/{max}
 hud.weapon.change_tip,Bấm để đổi vũ khí
-hud.weapon.prep_only,Đổi vũ khí ở giai đoạn chuẩn bị
+hud.weapon.broken,Vũ khí đã hư hỏng: sửa bằng Mithril trước khi trang bị.
+hud.weapon.cooldown,"Đổi vũ khí đang hồi, còn {seconds} s."
+hud.weapon.cooldown_tip,Đang chờ hồi chiêu đổi vũ khí
+panel.weapon.broken_tag,Hư hỏng
+panel.weapon.repair,Sửa
+panel.weapon.repair_tip,Sửa +{amount} độ bền (1 Mithril)
+panel.weapon.repair_full,Độ bền đã đầy
+panel.weapon.repair_no_mithril,Không đủ Mithril
+panel.weapon.repair_hazard,Không sửa được trong Hazard Trial
 panel.weapon.title,Vũ khí
 panel.weapon.range,Tầm đánh {range} m
 panel.weapon.equipped,Đang dùng
@@ -370,7 +376,7 @@ hud.start_wave.hazard_hint,Chưa vào Hazard Trial
 alert.hazard.won,"Thắng Hazard Trial: +{mithril} Mithril, +{gold} vàng, +{xp} XP"
 alert.hazard.left,"Đã rời tháp: +{gold} vàng, +{xp} XP"
 alert.hazard.died,"Thất bại trong tháp: +{gold} vàng, +{xp} XP"
-alert.weapon_gained,Nhận vũ khí {name}. Đổi ở giai đoạn chuẩn bị
+alert.weapon_gained,Nhận vũ khí {name}.
 alert.heal_drained,Trạm hồi phục này đã hỏng, không còn khả năng phục hồi
 alert.heal_low,Trạm hồi phục sắp cạn
 menu.leaderboard,Bảng xếp hạng
@@ -397,6 +403,9 @@ shop.cmd_level_cap.effect,Chỉ huy có thể lên đến cấp {value}
 shop.emg_repair.name,Sửa chữa hiệu quả
 shop.emg_repair.effect,Mỗi lượt sửa khẩn cấp hồi {value}% máu Thành
 shop.emg_repair.note,"Chỉ tăng lượng hồi. Vẫn tối đa 3 lượt mỗi run, hồi chiêu không đổi."
+shop.sell_refund.name,Hoàn vốn
+shop.sell_refund.effect,Bán tower hoàn {value}% vàng đã bỏ ra
+shop.sell_refund.note,"Tối đa 95%. Thu hồi trong 30 giây đầu vẫn hoàn đủ 100%."
 lbd.title,Bảng xếp hạng
 lbd.refresh,Làm mới
 lbd.retry,Thử lại
@@ -409,7 +418,7 @@ lbd.own_rank,Hạng của bạn
 lbd.you,Bạn
 lbd.col.rank,Hạng
 lbd.col.name,Tên
-lbd.col.waves,Số đợt hoàn thành
+lbd.col.waves,Số wave hoàn thành
 lbd.col.time,Thời gian
 sync.state.guest,Khách
 sync.state.synced,Đã đồng bộ
@@ -426,50 +435,22 @@ account.guest,Khách
 account.sync,Tình trạng
 account.sync_now,Đồng bộ ngay
 account.offline,"Tính năng trực tuyến đang tắt, game vẫn chơi bình thường."
-run_end.result.defeat,Thất bại ở đợt quái thứ {wave}
-run_end.result.survived,Sống sót đến đợt quái thứ {wave}
-run_end.badge.victory,Đã chiến thắng đợt quái thứ {wave}
-run_end.badge.record,(Kỷ lục mới)
-run_end.cause,Lý do thua: {cause}
-run_end.cause_survived,Lý do kết thúc: {cause}
-run_end.section.run,LƯỢT CHƠI
-run_end.section.prestige,DANH VỌNG
-run_end.row.waves,Đợt quái đã vượt qua:
-run_end.row.time,Thời gian chiến đấu:
-run_end.row.kills,Quân đã diệt:
-run_end.row.commander_kills,Chỉ huy tự hạ:
-run_end.row.gold,Vàng kiếm được:
-run_end.row.bosses,Boss đã hạ:
-run_end.row.level,Cấp Chỉ huy:
-run_end.row.top_tower,Tower mạnh nhất:
-run_end.row.collected,Uy tín (+ đợt quái hiện tại):
-run_end.row.rate,Tỷ lệ quy đổi:
-run_end.row.start_mult,Hệ số mốc bắt đầu:
-run_end.row.gain,Danh vọng nhận:
-run_end.row.balance,Số dư mới:
-run_end.row.unlocks,Mở mốc mới:
-run_end.value.gold,{value} vàng
-run_end.value.top_tower,{name} · {damage}
+run_end.result.defeat,Thất bại ở wave {wave}
+run_end.result.survived,Bạn đã sống sót tới wave {wave}
 run_end.value.collected,{pending} + {buffer} × {ratio}%
-run_end.value.percent,{value}%
-run_end.value.mult,x{value}
-run_end.value.unlocks,Đợt quái thứ {waves}
 victory.title,Chiến thắng!
-victory.subtitle,Bạn đã vượt qua đợt quái thứ {wave}. Chơi tiếp để lập kỷ lục mới.
-victory.continue,Chơi tiếp (endless)
-victory.row.prestige,Uy tín đang tích (chưa quy đổi):
-victory.row.weapons,Vũ khí đã có:
+victory.subtitle,"Chúc mừng bạn đã thành công đẩy lùi được làn sóng quái vật. Bóng tối ngủ yên sẽ được đánh thức, những thử thách lớn hơn đang chờ đợi phía trước, chúc bạn may mắn o(^_^)o"
 summary.row.weapon,Nhận vũ khí
 summary.hazard_note,"Vàng, XP và Mithril của Hazard Trial đã cộng lúc rời tháp."
 summary.fortress_hint,Thành sắp sập: sửa Fortress bằng Mithril ở giai đoạn chuẩn bị.
 summary.fortress_hint_hazard,Thành sắp sập: vào Hazard Trial để nhận Mithril sửa Fortress.
-hud.fortress_hint,Sửa Fortress bằng Mithril trước khi bắt đầu đợt quái.
+hud.fortress_hint,Sửa Fortress bằng Mithril trước khi bắt đầu wave.
 hud.fortress_hint_hazard,Chưa có Mithril: vào Hazard Trial để nhận Mithril sửa Fortress.
-menu.paused_info,Đợt quái {wave} · {time}
-dialog.abandon.body_run,Lượt chơi sẽ kết thúc ở đợt {wave} và được tính là thất bại.
-dialog.abandon.body_survived,Kết quả sẽ ghi nhận bạn đã sống sót đến đợt {wave}.
-dialog.quit_run.body_run,Lượt chơi sẽ được tính là thất bại ở đợt {wave} trước khi thoát.
-dialog.quit_run.body_survived,"Trước khi thoát, game sẽ ghi nhận bạn đã sống sót đến đợt {wave}."
+menu.paused_info,Wave {wave} · {time}
+dialog.abandon.body_run,Lượt chơi sẽ kết thúc ở wave {wave} và được tính là thất bại.
+dialog.abandon.body_survived,Kết quả sẽ ghi nhận bạn đã sống sót đến wave {wave}.
+dialog.quit_run.body_run,Lượt chơi sẽ được tính là thất bại ở wave {wave} trước khi thoát.
+dialog.quit_run.body_survived,"Trước khi thoát, game sẽ ghi nhận bạn đã sống sót đến wave {wave}."
 settings.gfx.window_mode,Chế độ cửa sổ:
 settings.gfx.windowed,Cửa sổ
 settings.gfx.fullscreen,Toàn màn hình
@@ -511,7 +492,7 @@ dialog.save_corrupt.new,Tạo save mới
 dialog.sync_upload.line_empty,Tài khoản này chưa có profile.
 dialog.sync_upload.line_take,Tải tiến trình trên máy này lên:
 dialog.sync_upload.row_balance,Danh vọng:
-dialog.sync_upload.row_wave,Kỷ lục đợt quái:
+dialog.sync_upload.row_wave,Kỷ lục wave:
 dialog.sync_upload.row_runs,Lượt chơi:
 dialog.sync_other_device.line,Tài khoản có tiến trình mới hơn từ máy khác.
 dialog.sync_other_device.note,Bản trên máy này được giữ ở save.conflict.bak.
@@ -544,7 +525,7 @@ alert.tower_ruined_sub,Xây lại: {cost} vàng
 alert.tower_ruined_plain,Tower ở {slot} bị phá
 alert.towers_ruined,{count} tower bị phá
 alert.towers_ruined_sub,Ở các ô: {slots}
-alert.boss_next,Boss ở đợt quái thứ {wave}
+alert.boss_next,Boss ở wave {wave}
 alert.boss_next_sub,Kiểm tra miễn nhiễm trước khi bắt đầu
 alert.fps_downscale,Đã hạ về x2 để giữ ổn định
 hud.clear_time,Thời gian:
@@ -553,12 +534,12 @@ enemy.trait.explode,Tự nổ
 enemy.trait.undying,Bất tử một lần
 enemy.trait.revive,Hồi sinh
 enemy.trait.charge,Ủi thẳng
-hud.preview.title,Đợt quái thứ {wave}
-hud.preview.boss_title,Đợt quái thứ {wave} (Boss)
+hud.preview.title,Wave {wave}
+hud.preview.boss_title,Wave {wave} (Boss)
 hud.preview.count,×{value}
 hud.preview.weapon_drop,"Hạ boss: nhận 1 vũ khí ngẫu nhiên (còn {left} thanh kiếm chưa sở hữu)"
-hud.preview.hide,Ẩn xem trước đợt quái
-hud.preview.show,Hiện xem trước đợt quái
+hud.preview.hide,Ẩn xem trước wave
+hud.preview.show,Hiện xem trước wave
 tutorial.build_arrow.action,Xây Tháp cung đầu tiên
 tutorial.build_arrow.where,Tới ô sáng trên mặt đất rồi chọn Tháp cung (miễn phí)
 tutorial.build_cannon.action,Xây Tháp pháo trên tường
@@ -607,11 +588,11 @@ debug.cheat.instant_kill,Instant kill (chỉ huy x1000 sát thương)
 debug.cheat.summon,Triệu hồi
 debug.cheat.add_skill,Thêm skill
 debug.cheat.slot,Ô {index}
-debug.cheat.jump_label,Nhảy tới đợt
+debug.cheat.jump_label,Nhảy tới wave
 debug.cheat.jump_wave,Đi
 debug.cheat.hint_prep,Triệu hồi chỉ dùng lúc đang đánh
-debug.cheat.hint_combat,Nhảy đợt chỉ dùng ở PREP: hạ hết quân rồi chờ PREP
-debug.cheat.hint_other,Chờ PREP để nhảy đợt
+debug.cheat.hint_combat,Nhảy wave chỉ dùng ở PREP: hạ hết quân rồi chờ PREP
+debug.cheat.hint_other,Chờ PREP để nhảy wave
 debug.cheat.hint_ended,Run đã kết thúc
 menu.credits,Ghi công
 credits.title,Ghi công
@@ -631,6 +612,13 @@ credits.by.team_rodin,"Nhóm phát triển, dựng bằng Hyper3D Rodin"
 credits.item.ai_models,"Fox Commander, Skeletal Centipede, Trạm hồi lực, Cổng Hazard"
 credits.by.team_ai,"Nhóm phát triển, dựng bằng Tripo 3D và Hyper3D"
 credits.by.team,Nhóm phát triển
+credits.item.menu_room,"Phòng quán ở menu chính: model, texture đá, gỗ và mái"
+credits.item.arena,"Map arena: tường thành, cổng, bầu trời, shader nền đất và đá"
+credits.role.player,"Chỉ huy, chiến đấu, vũ khí, backend"
+credits.role.enemy,"Quân địch, boss, wave, kết thúc run"
+credits.role.tower,"Tower, Fortress, xây dựng, kinh tế, save"
+credits.role.ui,"Giao diện, màn hình, tutorial, đồng bộ"
+credits.role.art,"Map, model, hoạt ảnh, hiệu ứng, âm thanh"
 credits.thanks,Cảm ơn bạn đã chơi!
 loading.failed.title,Chưa thể vào trận
 loading.failed.body,Không tải được màn chơi. Hãy bấm Chơi để thử lại.
@@ -639,6 +627,8 @@ update_log.section.new,New Feature
 update_log.section.qol,QoL
 update_log.section.bug,Bugs Fix
 update_log.section.gfx,Graphic Quality
+update_log.v0_9.name,Update 1
+update_log.v0_9.qol.1,Đổi phím bật tắt góc nhìn thứ ba từ F5 sang T
 update_log.v0_8.name,Demo
 update_log.v0_8.new.1,boss mới
 update_log.v0_8.new.1.sub1,Có thời gian giới hạn và giai đoạn nổi giận
@@ -649,17 +639,17 @@ update_log.v0_8.new.4,công thức ghép kỹ năng
 update_log.v0_8.new.5,"thanh kiếm cho chỉ huy, mỗi thanh có hiệu ứng riêng"
 update_log.v0_8.new.6,"Trụ nâng được tới 36 cấp, đổi model theo bậc"
 update_log.v0_8.new.7,Chế độ Hazard Trial
-update_log.v0_8.new.8,30 đợt quái theo kịch bản và màn chiến thắng
+update_log.v0_8.new.8,30 wave theo kịch bản và màn chiến thắng
 update_log.v0_8.new.9,"Tài khoản, bảng xếp hạng và lưu tiến trình lên mạng"
 update_log.v0_8.new.10,Cửa hàng danh vọng để nâng cấp giữa các lượt chơi
 update_log.v0_8.qol.1,"Hướng dẫn cho lần chơi đầu, có thể bỏ qua"
-update_log.v0_8.qol.2,Xem trước đợt quái và đặc tính của quái trong lượt chuẩn bị
-update_log.v0_8.qol.3,"Tự bấm Start wave để bắt đầu đợt, thay cho đếm ngược"
+update_log.v0_8.qol.2,Xem trước wave và đặc tính của quái trong lượt chuẩn bị
+update_log.v0_8.qol.3,"Tự bấm Start wave để bắt đầu wave, thay cho đếm ngược"
 update_log.v0_8.qol.4,Camera góc thứ ba (F5)
 update_log.v0_8.qol.5,Lượt chơi bị gián đoạn được tự động kết thúc khi mở lại game
 update_log.v0_8.qol.6,"Cài đặt đồ họa, âm thanh và tùy chọn giảm nhấp nháy"
 update_log.v0_8.bug.1,Sửa quái bị kẹt trên đường đi
-update_log.v0_8.bug.2,Thua đúng lúc khi Thành vỡ ở đợt cuối
+update_log.v0_8.bug.2,Thua đúng lúc khi Thành vỡ ở wave cuối
 update_log.v0_8.bug.3,Giữ được bản lưu khi hai máy ghi đè lên nhau
 update_log.v0_8.bug.4,Tiền bán trụ không còn bị tính vào vàng kiếm được
 update_log.v0_8.bug.5,Khóa WASD khi đang mở hộp thoại
@@ -673,8 +663,8 @@ update_log.v0_7.name,Prototype
 update_log.v0_7.new.1,Hành lang phòng thủ với Thành và chỉ huy cáo
 update_log.v0_7.new.2,loại quái và 1 boss
 update_log.v0_7.new.3,loại trụ và trạm hồi phục
-update_log.v0_7.new.4,Kỹ năng chủ động và thẻ thưởng giữa các đợt
-update_log.v0_7.new.5,Vàng và kinh nghiệm thưởng theo từng đợt
+update_log.v0_7.new.4,Kỹ năng chủ động và thẻ thưởng giữa các wave
+update_log.v0_7.new.5,Vàng và kinh nghiệm thưởng theo từng wave
 update_log.banner,UPDATE V{version} - {name}!
 update_log.page_title,UPDATE LOG V{version} - {name}
 update_log.game_en,UNYIELDING TWILIGHT
@@ -720,7 +710,9 @@ controls.skill_3,Kỹ năng 3
 controls.character_status,Bảng nhân vật
 controls.mode_switch,Đổi chế độ chỉ huy
 controls.heal_channel,Hồi máu tại trạm (giữ)
-controls.build_toggle,Mở bảng xây trụ
+controls.slot_wheel,Mở vòng chọn ô
+controls.slot_highlight_toggle,Bật/tắt vòng sáng ô
+controls.weapon_swap,Đổi vũ khí
 controls.emergency_repair,Sửa thành khẩn cấp
 controls.show_ranges,Hiện tầm hoạt động (giữ)
 controls.pause,Tạm dừng
@@ -766,7 +758,7 @@ encyclopedia.hieu_ung_moi_cap,Hiệu ứng mỗi cấp
 encyclopedia.so_cap_toi_da,Số cấp tối đa
 encyclopedia.gia_tung_cap,Giá từng cấp
 encyclopedia.pham_vi,Phạm vi
-encyclopedia.kiem_tu_dau,Kiếm từ đâu
+encyclopedia.kiem_tu_dau,Nguồn
 encyclopedia.cong_dung,Công dụng
 encyclopedia.lore,Lore
 encyclopedia.vai_tro,Vai trò
@@ -809,6 +801,14 @@ encyclopedia.debuff,Debuff
 encyclopedia.bo_bai_dot_quai,Bộ bài đợt quái
 encyclopedia.pha_hai,Pha hai
 encyclopedia.tutorial_sample,"Mô tả mẫu · %s\n\nQuan sát hình minh họa phía trên. Phần này dành cho lời giải thích của người soạn hướng dẫn.\n\nBước đầu tiên sẽ giới thiệu tình huống trong hình.\n\nBước tiếp theo sẽ mô tả thao tác cần thử.\n\nỞ đây có thể thêm ví dụ hoặc một lưu ý ngắn.\n\nĐây là dòng cuối của phần mô tả mẫu."
+• Boss đứng yên và giữ hướng khi đang vung đòn: lách sang hông hoặc ra sau lưng để né. Boss quay chậm (90°/s) giữa hai đòn.
+• Sau Nện chùy ×3 và Combo boss nghỉ 1.75 s: đó là lúc đánh trả.
+• Đứng ngoài tầm quá lâu (sau lưng hoặc chạy vòng) thì boss bỏ Chỉ huy, tiến lên đập công trình.
+• Ăn trọn một chuỗi đòn ở wave 5 không giết được Chỉ huy đầy máu."
+• Đứng giữa trước mặt là ăn nhát chém thứ ba nặng nhất; lệch sang một bên an toàn hơn.
+• Ra khỏi vũng độc ngay, vũng tồn tại 5 s.
+• Càng bắt boss quay mặt liên tục (chạy vòng) hoặc đánh dồn dập, boss càng hay Lăn và quay lại nhanh hơn; đánh xong một nhịp nên lùi ra.
+• Bị công trình chặn đường khi đang đuổi Chỉ huy hơn ~0.85 s thì boss quay sang đập công trình đó."
 wave_card.boss_drop,Rơi vũ khí khi bị hạ
 wave_card.curse_chip,Thẻ nguyền rủa
 wave_card.curse.swift.name,Linh hoạt
@@ -822,11 +822,12 @@ weather.sandstorm,Bão cát
 weather.blood_moon,Trăng máu
 panel.paused_read_only,Không thao tác được khi tạm dừng
 panel.in_hazard,Không thao tác được trong Hazard Trial
-panel.prep_only,Chỉ thao tác được lúc chuẩn bị
 panel.glyph.reclaim,↺
 panel.tower.reclaim,Thu hồi (+{gold} vàng)
 dialog.reclaim.title,Thu hồi công trình?
 dialog.reclaim.confirm,Thu hồi
+dialog.reclaim.body,"{name} · Cấp {level}
+Công trình được dỡ đi và hoàn lại {gold} vàng."
 dialog.sell.game_runs,Game vẫn chạy trong lúc hộp này mở.
 wheel.build,Xây
 wheel.upgrade,Nâng cấp
@@ -839,8 +840,467 @@ wheel.tower_level,{name} cấp {level}
 wheel.tower_tier,{name} {tier}
 wheel.ruined,Đổ nát · {name} {tier}
 wheel.build_title,Xây trụ
+wheel.more,Thêm
 menu.encyclopedia,Bách khoa
 tutorial.key.wheel,G
 tutorial.key.hold_wheel,Giữ để mở vòng chọn
 tutorial.key.tab,Tab
 tutorial.key.commander_click,Hoặc sang Chỉ huy rồi click ô sáng
+victory.tile.time,Thời gian
+victory.tile.prestige,Danh vọng
+victory.tile.kills,Hạ gục
+victory.tile.level,Cấp chỉ huy
+victory.rank_label,Xếp hạng theo thời gian hoàn thành
+victory.skip,Bỏ qua
+run_end.tile.waves,Số wave sống sót
+run_end.tile.time,Thời gian
+run_end.tile.kills,Hạ gục
+run_end.tile.level,Cấp độ
+run_end.tile.prestige,Danh vọng nhận được
+run_end.prestige.conversion,uy tín {collected} × {rate}% × {mult}
+run_end.prestige.balance,số dư {value}
+run_end.rank_label,Xếp hạng theo số wave sống sót
+run_end.record.new,Kỷ lục mới!
+run_end.record.current,Kỷ lục hiện tại
+run_end.record.beaten,Wave {wave} (kỷ lục cũ: wave {old})
+run_end.record.wave,Wave {wave}
+run_end.tip.title,Mẹo chiến thuật
+run_end.tip.1,"Hạ boss để nhận vũ khí mới; vũ khí hết độ bền sẽ tự về kiếm thường, nhớ sửa bằng Mithril."
+run_end.tip.2,Trụ kết liễu chỉ cho 30-40% vàng; tự tay hạ quái để nhận đủ vàng và XP.
+run_end.tip.3,Vào Hazard Trial lúc quái đông thì thành phải tự chống đỡ lâu hơn; chọn lúc vắng quái để vào.
+run_end.tip.4,Đặt Barricade gần tháp cung để quái bị giữ lại trong tầm bắn.
+run_end.tip.5,Bán trụ hoàn 90% vàng; thu hồi trong 30 giây đầu hoàn 100% nếu trụ chưa được dùng.
+run_end.tip.6,"Wave boss không chồng wave: hạ boss xong, dọn sạch map thì có 30 giây chuẩn bị trước wave sau."
+run_end.tip.7,Xem miễn nhiễm của boss dưới thanh máu trước khi chọn trụ chủ lực.
+run_end.tip.8,Skill viền đỏ là skill hợp nhất; chọn đúng hai kỹ năng nguồn để mở công thức.
+bestiary.section.phase_two,Pha lõi
+bestiary.boss.enrage,"Hết giờ mà boss còn sống thì nổi giận vĩnh viễn: nhanh hơn, đánh đau hơn.
+Hạ boss sau lúc đó chỉ còn nửa vàng và nửa uy tín."
+bestiary.target.melee,Rào chắn → Tháp mặt đất → Thành
+bestiary.target.melee_aggro,Bị Chỉ huy đánh thì quay sang đuổi Chỉ huy.
+bestiary.target.ranged,Tháp → Chỉ huy → Rào chắn → Thành
+bestiary.target.ranged_note,Bắn được cả tháp trên tường.
+bestiary.target.charger,Đi thẳng về Thành
+bestiary.grunt.lore,"Sinh ra từ những ổ xương của quỷ giới. Đông nhất, hung hãn nhất, không biết sợ và không biết lùi."
+bestiary.grunt.notes,"Quân xương cơ bản, rẻ, luôn đi thành bầy.
+Không có luật riêng."
+bestiary.archer.lore,"Cùng sinh ra từ ổ xương với Lính bộ. Lính bộ xông lên trước, Cung thủ bắn yểm trợ phía sau."
+bestiary.archer.notes,"Bắn tên cong vào chỗ mục tiêu đứng lúc bắn, Dodge né được.
+Rào chắn không chặn được tên.
+Máu thấp."
+bestiary.sniper.lore,"Những Cung thủ ưu tú đổi cung thường lấy trường cung. Bắn chậm, nhưng phát nào cũng nặng tay."
+bestiary.sniper.notes,"Bắn từ ngoài tầm Tháp cung cấp 1.
+Trúng Tháp cung hay Tháp pháo thì tháp đó bắn chậm 30% trong 5 giây.
+Trúng lại chỉ làm mới thời gian, không cộng dồn.
+Máu thấp nhất trong các loại quân."
+bestiary.rider.lore,Những Lính bộ thuần thục yên cương và binh khí. Thường là toán đầu tiên áp sát phòng tuyến.
+bestiary.rider.notes,"Chạy nhanh nhất trong các loại quân.
+Đánh như Lính bộ, không có luật riêng."
+bestiary.assassin.trait,Tàng hình
+bestiary.assassin.lore,"Lính bộ sinh ra từ những ổ xương tăm tối hơn, mạnh và bền hơn, lẩn khuất trong bóng tối."
+bestiary.assassin.notes,"Tháp không nhìn thấy và không nhắm được.
+Chỉ huy thấy nó mờ đi và đánh được bằng mọi đòn.
+Nổ lan của Tháp pháo vẫn trúng nó.
+Máu thấp nhưng đánh rất nhanh."
+bestiary.suicide_squad.trait,Tự nổ
+bestiary.suicide_squad.lore,"Lũ quái vật khát máu, không màng mạng sống. Mục tiêu duy nhất của chúng là hủy diệt."
+bestiary.suicide_squad.notes,"Cõng bom lao vào mục tiêu.
+Tới nơi thì châm ngòi {windup} giây, có vòng đỏ báo trước, rồi nổ.
+Nổ trúng Chỉ huy, tháp, Rào chắn và Thành. Dodge né được.
+Tự nổ thì không cho thưởng. Giết trước khi nổ thì thưởng bình thường."
+bestiary.captain.trait,Tự nổ khi chết
+bestiary.captain.lore,Kẻ liều mạng và mạnh nhất trong đám cảm tử. Hắn gục xuống thì quả bom trên lưng vẫn nổ.
+bestiary.captain.notes,"Vừa cầm kiếm vừa cõng bom, đánh tay như Lính bộ.
+Hết máu thì nổ tại chỗ sau {windup} giây, vẫn cho thưởng.
+Đừng đứng sát khi nó gục."
+bestiary.knight.trait,Bất tử một lần
+bestiary.knight.lore,"Những Lính bộ cầm binh khí thượng thừa, lực chiến vượt trội và tàn bạo hơn đồng loại."
+bestiary.knight.notes,"Giáp toàn thân, không bị đẩy lùi.
+Lần đầu tụt dưới {threshold}% máu thì bất tử {duration} giây. Tháp bỏ qua nó lúc đó.
+Một đòn đủ mạnh hạ thẳng về 0 thì vẫn chết."
+bestiary.undead.trait,Hồi sinh
+bestiary.undead.lore,"Không sinh ra từ quỷ giới: đó là thân xác người ngã xuống dưới tay Quân đoàn, bị chiếm đoạt."
+bestiary.undead.notes,"Lần chết đầu nằm xuống {delay} giây rồi đứng dậy đầy máu.
+Sau khi hồi sinh đánh mạnh gấp {mult} lần.
+Chỉ cho thưởng ở lần chết thứ hai."
+bestiary.brute.trait,Ủi thẳng
+bestiary.brute.lore,"Những Lính bộ khỏe nhất, chỉ được dùng trong các cuộc xâm lược tổng lực."
+bestiary.brute.notes,"Ủi thẳng theo đường về Thành, không dừng lại đánh.
+Va tháp hay Rào chắn thì gây sát thương một lần rồi đi tiếp.
+Va Chỉ huy thì đánh và hất văng.
+Không bị đẩy lùi hay choáng. Tới Thành mới đứng đánh."
+bestiary.bulwark.title,Pháo Đài Bất Diệt
+bestiary.bulwark.lore,"Con Lính bộ mạnh nhất lịch sử, một trong hai đại tướng của Quân đoàn Ác mộng. Cả đời chưa từng thua, trong đầu chỉ còn chém giết."
+bestiary.bulwark.appear,"Wave 5, 15 và 25.
+Từ wave 31, mọi wave boss đều là Bulwark."
+bestiary.bulwark.phase_two,"Giáp vỡ thì boss choáng một lúc và nhận thêm sát thương.
+Sau đó lộ lõi: hết miễn nhiễm, nhận nhiều sát thương hơn, nhưng đi và đánh nhanh hơn."
+bestiary.bulwark.skill_1.name,Nện chùy
+bestiary.bulwark.skill_1.desc,"Nện xuống vùng tròn trước mặt, có vòng đỏ báo trước. Hất văng và có thể làm choáng."
+bestiary.bulwark.skill_1.from,Lần 1
+bestiary.bulwark.skill_2.name,Chém thường
+bestiary.bulwark.skill_2.desc,Chém hình quạt trước mặt.
+bestiary.bulwark.skill_2.from,Lần 1
+bestiary.bulwark.skill_3.name,Nện chùy đơn
+bestiary.bulwark.skill_3.desc,Chỉ huy ngoài tầm chém nhưng trong vòng nện thì nện một phát.
+bestiary.bulwark.skill_3.from,Lần 1
+bestiary.bulwark.skill_4.name,Nện chùy ba lần
+bestiary.bulwark.skill_4.desc,"Chỉ huy đứng bên hông hay sau lưng: ba cú nện, vòng lan rộng dần."
+bestiary.bulwark.skill_4.from,Lần 2
+bestiary.bulwark.skill_5.name,Combo
+bestiary.bulwark.skill_5.desc,"Dưới nửa máu: chém, đâm thẳng rồi nện chùy."
+bestiary.bulwark.skill_5.from,Lần 3
+bestiary.bulwark.tactics,"Pha giáp miễn nhiễm Xuyên và Phép: Tháp cung vô dụng, dùng Tháp pháo, kiếm và Bom lửa.
+Boss đứng yên khi vung đòn: lách sang hông hay ra sau lưng để né.
+Sau Nện chùy ba lần và Combo boss nghỉ một nhịp: đó là lúc đánh trả.
+Đứng ngoài tầm quá lâu thì boss bỏ Chỉ huy, đi đập công trình."
+bestiary.skeletal_centipede.title,Lưỡi Dao Đêm
+bestiary.skeletal_centipede.lore,"Đại tướng thứ hai, con bài tẩy của Quân đoàn, chỉ xuất trận khi chúng muốn tận diệt. Nơi hắn đi qua, ánh dương không trở lại."
+bestiary.skeletal_centipede.appear,"Wave 10, 20 và 30."
+bestiary.skeletal_centipede.phase_two,"Giáp vỡ thì boss choáng một lúc và nhận thêm sát thương.
+Lõi pha lê trên ngực sáng lên: hết miễn nhiễm, nhận nhiều sát thương hơn, nhưng đi và đánh nhanh hơn."
+bestiary.skeletal_centipede.skill_1.name,Chém lưỡi hái
+bestiary.skeletal_centipede.skill_1.desc,Chém khi Chỉ huy ở trước mặt. Đứng giữa ăn nhát thứ ba nặng nhất.
+bestiary.skeletal_centipede.skill_1.from,Lần 1
+bestiary.skeletal_centipede.skill_2.name,Combo
+bestiary.skeletal_centipede.skill_2.desc,"Chuỗi nhát vừa chém vừa bước tới, nhát cuối hất văng. Chạy xa thì chuỗi bị hủy."
+bestiary.skeletal_centipede.skill_2.from,Lần 1
+bestiary.skeletal_centipede.skill_3.name,Phun độc
+bestiary.skeletal_centipede.skill_3.desc,"Phun tia độc phía trước, để lại vũng độc làm chậm."
+bestiary.skeletal_centipede.skill_3.from,Lần 1
+bestiary.skeletal_centipede.skill_4.name,Lăn
+bestiary.skeletal_centipede.skill_4.desc,"Cuộn tròn lăn thẳng tới, hất văng."
+bestiary.skeletal_centipede.skill_4.from,Lần 2
+bestiary.skeletal_centipede.skill_5.name,Nhảy né
+bestiary.skeletal_centipede.skill_5.desc,Nhảy sang bên hay tới trước để đổi vị trí.
+bestiary.skeletal_centipede.skill_5.from,Lần 2
+bestiary.skeletal_centipede.skill_6.name,Lăn đuổi
+bestiary.skeletal_centipede.skill_6.desc,"Lăn bám theo Chỉ huy, bẻ lái gắt, dừng ngay khi trúng."
+bestiary.skeletal_centipede.skill_6.from,Lần 3
+bestiary.skeletal_centipede.tactics,"Pha giáp miễn nhiễm Xuyên và Bẫy: Tháp cung vô dụng; Tháp pháo, kiếm và Bom lửa vẫn ăn.
+Đứng lệch sang một bên an toàn hơn đứng giữa.
+Ra khỏi vũng độc ngay.
+Chạy vòng hay đánh dồn dập làm boss Lăn nhiều hơn: đánh xong một nhịp thì lùi ra."
+bestiary.section.rules,Luật chung
+bestiary.tower.rules,"Xây, nâng cấp, bán và Thu hồi được ngay trong trận, lúc nào cũng được.
+Công trình đổi hình dạng ở cấp {tier2} và cấp {tier3}. Muốn vượt hai mốc này, Chỉ huy cần đạt cấp {gate2} và cấp {gate3}.
+Bán hoàn {sell}% số vàng đã bỏ ra.
+Đặt nhầm thì Thu hồi trong {reclaim} giây đầu, khi công trình chưa được dùng, để lấy lại đủ số vàng.
+Bị phá thì thành đống đổ nát: xây lại giữ nguyên cấp cũ, hoặc dọn miễn phí để lấy lại chỗ."
+bestiary.tower.arrow.lore,"Mọi tòa tháp đều dựng theo bản vẽ di sản của tộc người lùn: vũ khí tự vận hành họ để lại cho hậu thế, hi vọng cuối cùng chống lại Quân đoàn Ác mộng.
+Tháp cung là loại cơ bản nhất, với một cây cung tự nhắm theo sát khí của mục tiêu."
+bestiary.tower.arrow.role,"Bắn từng mục tiêu một, nhanh và xa.
+Bắn được cả quân bay.
+Đặt trên tường hoặc mặt đất.
+Gây sát thương Xuyên."
+bestiary.tower.arrow.tips,"Không nhắm được Sát thủ đang tàng hình và Hiệp sĩ đang bất tử.
+Boss còn giáp miễn nhiễm Xuyên: Tháp cung bỏ qua boss tới khi giáp vỡ.
+Tháp tự kết liễu quân thì chỉ cho {last_hit}% vàng. Để Chỉ huy ra đòn cuối thì được đủ.
+Mặc định nhắm con đi đầu đoàn."
+bestiary.tower.cannon.lore,"Tháp pháo cũng là một bản vẽ di sản của tộc người lùn.
+Khẩu pháo tự xoay nòng về phía kẻ địch, bắn ra những quả đạn nổ tung khi chạm đất. Bắn chậm hơn tháp cung, nhưng mỗi phát trúng cả một vùng."
+bestiary.tower.cannon.role,"Bắn đạn nổ trúng cả một vùng, chậm nhưng dọn được đám đông.
+Chỉ bắn quân dưới đất.
+Đặt trên tường hoặc mặt đất.
+Gây sát thương Nổ."
+bestiary.tower.cannon.tips,"Quân đứng sát chân tháp thì pháo không bắn tới.
+Sát thương giảm dần ra mép vùng nổ.
+Nổ lan vẫn trúng Sát thủ đứng gần mục tiêu khác.
+Đánh đủ sát thương lên giáp boss: cách tốt nhất để phá giáp.
+Mặc định nhắm con gần nhất."
+bestiary.tower.barricade.lore,"Rào chắn làm từ một loại khoáng thạch nằm rất sâu trong lòng đất.
+Giữa rào gắn một ngọn đèn linh hồn. Ánh sáng của nó thu hút lũ quái vật, khiến chúng dừng lại đánh rào thay vì tiến thẳng về Thành."
+bestiary.tower.barricade.role,"Không tấn công.
+Kéo quân cận chiến đánh vào nó, đỡ đòn cho tháp và Thành.
+Chỉ đặt trên mặt đất."
+bestiary.tower.barricade.tips,"Cấp càng cao, sức hút càng mạnh, kéo được cả quân đứng xa hơn.
+Mỗi Rào chắn chỉ có 5 chỗ đứng đánh, quân dư phải đứng chờ.
+Lực sĩ ủi thẳng qua Rào chắn, không dừng lại đánh.
+Tên của Cung thủ bay qua Rào chắn.
+Không được chặn kín đường đi của quân."
+bestiary.tower.heal_station.lore,"Trạm hồi phục là tòa tháp mang ma lực của thần linh, chữa lành cho những linh hồn quả cảm.
+Nó không cần nguồn năng lượng nào: chừng nào người cầm kiếm còn muốn chiến đấu, nó còn phát sáng."
+bestiary.tower.heal_station.role,"Không tấn công.
+Chỉ huy đứng gần trạm và giữ E để hồi máu ngay giữa trận, kể cả lúc Chuẩn bị.
+Trạm đổi máu trong kho của nó lấy máu cho Chỉ huy.
+Chỉ đặt trên mặt đất, tối đa 2 trạm."
+bestiary.tower.heal_station.tips,"Kho máu không bao giờ tự hồi, kể cả khi vào Chuẩn bị.
+Cạn kho hoặc bị phá thì thành đổ nát. Xây lại là cách duy nhất để có kho đầy.
+Nâng cấp chỉ cộng thêm phần kho chênh lệch, không làm đầy lại kho.
+Xây trạm đầu tiên thì thẻ kỹ năng Trạm hồi phục mới bắt đầu xuất hiện.
+Bán trạm chỉ hoàn theo phần kho còn lại."
+bestiary.weapon.rules,"Mọi vũ khí đều là kiếm: cùng kiểu cầm, combo và kỹ năng chủ động. Đòn kiếm luôn gây sát thương Chém.
+Bấm F để đổi sang thanh kế tiếp, giữ F để mở vòng chọn. Mỗi lần đổi phải chờ {swap} giây.
+Hiệu ứng của kiếm kích hoạt ở mọi đòn kiếm và kỹ năng chủ động trúng địch.
+Huyền kiếm mất khi hết lượt chơi."
+bestiary.weapon.obtain,"Rơi khi hạ boss đợt 5 đến 25, mỗi boss một thanh chưa có. Chỉ huy tự cầm lên ngay."
+bestiary.weapon.durability,"Chịu được {durability} lần kết liễu: mỗi quân Chỉ huy hạ khi cầm thanh này trừ 1.
+Hết độ bền thì tự đổi về Kiếm thường.
+Sửa bằng Mithril: mỗi viên được thêm {repair} độ bền."
+bestiary.weapon.sword_base.effect,Không hiệu ứng
+bestiary.weapon.sword_base.lore,"Một thanh kiếm sắt do người lùn rèn, di sản họ để lại cho Cáo.
+Nó không mang ma lực nào, chỉ là một lưỡi thép tốt."
+bestiary.weapon.sword_base.desc,"Kiếm cơ bản, không có hiệu ứng.
+Không có độ bền, không bao giờ hỏng."
+bestiary.weapon.frost.effect,Làm chậm
+bestiary.weapon.frost.lore,"Quanh lưỡi kiếm vẫn bao bọc lớp hàn khí mà một anh hùng elf từng làm chủ.
+Mỗi nhát chém mang theo cái lạnh thấu xương của vùng đất phương bắc, quê nhà của người."
+bestiary.weapon.frost.desc,"Đòn trúng làm kẻ địch chậm đi {frost_slow_pct}% trong {frost_duration} giây.
+Trúng lại chỉ làm mới thời gian, không cộng dồn."
+bestiary.weapon.frost.notes,"Làm chậm được cả boss, trừ khi boss đang miễn nhiễm loại sát thương của đòn đó."
+bestiary.weapon.chain_lightning.effect,Giật sét
+bestiary.weapon.chain_lightning.lore,"Không ai còn nhớ tên chủ nhân của Lôi Kiếm, chỉ biết đó là một anh hùng quả cảm.
+Cơn thịnh nộ của người vẫn tích tụ trong lưỡi kiếm, hóa thành những tia sét."
+bestiary.weapon.chain_lightning.desc,"Đòn trúng phóng sét lan qua tối đa {chain_max_targets} kẻ địch đứng cách nhau trong {chain_radius} m.
+Mỗi con nhận {chain_damage_pct}% sát thương đòn kiếm.
+Phải chờ {chain_cooldown} giây giữa hai lần phóng sét."
+bestiary.weapon.chain_lightning.notes,"Sét nhảy sang con gần nhất chưa bị giật.
+Một đòn trúng nhiều con cũng chỉ mở một chuỗi sét."
+bestiary.weapon.burn.effect,Thiêu đốt
+bestiary.weapon.burn.lore,"Anh hùng kiêu hãnh từng cầm thanh kiếm này đã chiến đấu tới hơi thở cuối cùng.
+Ngọn lửa của người chưa bao giờ tắt, và lưỡi kiếm tới giờ vẫn cháy đỏ mối nợ máu ngàn năm với lũ quỷ."
+bestiary.weapon.burn.desc,"Đòn trúng thiêu đốt kẻ địch trong {burn_duration} giây.
+Tổng sát thương cháy bằng {burn_total_pct}% đòn kiếm."
+bestiary.weapon.burn.notes,"Trúng lại khi đang cháy chỉ làm mới thời gian.
+Trời Mưa làm thời gian cháy giảm một nửa."
+bestiary.weapon.rampage.effect,Cuồng hóa
+bestiary.weapon.rampage.lore,"Nộ Kiếm từng thuộc về một anh hùng đã bại trận. Máu của người thấm đẫm lưỡi kiếm, nhuộm nó một màu đỏ vĩnh hằng.
+Người cầm càng gần cái chết, nỗi uất hận trong lưỡi kiếm càng sắc bén."
+bestiary.weapon.rampage.desc,"Máu Chỉ huy càng thấp, kiếm và kỹ năng chủ động đánh càng mạnh.
+Máu từ {rampage_hp_hi}% trở xuống: thêm {rampage_bonus_hi}% sát thương.
+Máu từ {rampage_hp_mid}% trở xuống: thêm {rampage_bonus_mid}%.
+Máu từ {rampage_hp_lo}% trở xuống: thêm {rampage_bonus_lo}%."
+bestiary.weapon.rampage.notes,"Lưỡi kiếm rực dần, trên đầu Chỉ huy hiện 1 đến 3 dấu mũi tên theo từng mốc máu."
+bestiary.weapon.swift.effect,Thần tốc
+bestiary.weapon.swift.lore,"Trong tay chủ cũ, mỗi đường kiếm của Truy Phong như một nét bút vẽ ngang bầu trời.
+Người ta kể rằng ngày người hi sinh để đẩy lùi Quân đoàn Ác mộng năm xưa, bầu trời xanh đến lạ."
+bestiary.weapon.swift.desc,"Đánh nhanh gấp {swift_attack_speed_mult} lần.
+Đổi lại, tầm kiếm chỉ còn {range}% so với kiếm thường."
+bestiary.weapon.swift.notes,Hoạt ảnh chém nhanh theo cùng tỉ lệ.
+bestiary.weapon.sword_base.obtain,"Có sẵn từ đầu lượt chơi, lúc nào cũng chọn lại được."
+bestiary.skill.damage,Gây sát thương {type}.
+bestiary.skill.when.active,"Có trong thẻ thưởng khi còn ô chủ động trống, hoặc khi đã có mà chưa đạt Lv3."
+bestiary.skill.when.passive,"Có trong thẻ thưởng khi còn ô bị động trống, hoặc khi đã có mà chưa đạt Lv3."
+bestiary.skill.when.stat,Có trong thẻ thưởng tới khi đã chọn đủ 3 lần. Không chiếm ô.
+bestiary.skill.when.merge,"Chỉ ra dưới dạng thẻ ghép khi có cả Lốc xoáy và Kiếm khí ở Lv3.
+Ghép xong, hai kỹ năng gốc biến mất tới hết lượt chơi."
+bestiary.skill.when.heal_station,Chỉ ra sau khi đã xây ít nhất một Trạm hồi phục trong lượt chơi.
+bestiary.skill.merge_note,Cả hai kỹ năng gốc phải ở Lv3.
+bestiary.skill.whirlwind.notes,"Đánh mọi kẻ địch đứng quanh Chỉ huy.
+Lên Lv3 cùng Kiếm khí thì ghép được thành Bão Kiếm."
+bestiary.skill.sword_wave.notes,"Luồng kiếm khí bay thẳng về phía con trỏ chuột.
+Dừng lại khi chạm tường hay Rào chắn."
+bestiary.skill.firebomb.notes,"Ném tới chỗ con trỏ chuột, để lại một vùng cháy.
+Là sát thương Nổ nên đánh đủ lên giáp boss."
+bestiary.skill.blade_tempest.notes,"Vừa xoay kiếm vừa phóng kiếm khí ra năm hướng.
+Không làm nguyên liệu ghép tiếp."
+bestiary.skill.sharpness.notes,Tăng cả đòn kiếm lẫn kỹ năng chủ động.
+bestiary.skill.armored.notes,"Giảm sát thương Chỉ huy phải nhận.
+Là nguồn giáp duy nhất hiện có."
+bestiary.skill.lifesteal.notes,"Chỉ tính quân Chỉ huy hạ bằng kiếm hay kỹ năng, không tính tháp.
+Ở Tiền tuyến, Chỉ huy không tự hồi máu."
+bestiary.skill.heal_station.notes,"Không tăng kho máu của trạm.
+Hồi nhanh hơn thì kho cạn nhanh hơn."
+bestiary.skill.vitality.notes,Cộng thẳng vào máu tối đa và hồi ngay đúng lượng vừa tăng.
+bestiary.skill.mastery.notes,"Chỉ tăng kỹ năng chủ động, không tăng đòn kiếm."
+bestiary.currency.gold.desc,"Vàng giữ cho phòng tuyến đứng vững. Mỗi tòa tháp dựng theo bản vẽ của người lùn đều cần vàng để xây và nâng cấp.
+Vàng thu được từ chiến trường, và không bao giờ đủ để lo mọi thứ cùng lúc."
+bestiary.currency.gold.scope,"Chỉ dùng trong lượt chơi. Bắt đầu với 0 vàng, hết lượt thì mất."
+bestiary.currency.gold.sources,"Diệt quân. Chỉ huy ra đòn cuối thì được đủ, tháp hay Rào chắn kết liễu chỉ được {last_hit}%.
+Diệt boss: luôn được đủ, ai kết liễu cũng vậy.
+Hazard Trial: vàng nhân theo hệ số thưởng của đợt.
+Bán công trình: hoàn {sell}% số vàng đã bỏ."
+bestiary.currency.gold.uses,"Xây và nâng cấp công trình, ngay trong trận."
+bestiary.currency.gold.tips,"Vàng cộng vào ngay khi quân chết.
+Tự tay ra đòn cuối để nhận gần gấp ba vàng so với để tháp giết.
+Tay buôn giỏi ở Cửa hàng tăng vàng từ quân và boss, không tăng tiền bán."
+bestiary.currency.mithril.desc,"Mithril là khoáng thạch quý hiếm rơi ra từ xác quân địch.
+Vàng dùng cho tháp canh, còn Mithril dùng để sửa Thành và sửa những thanh huyền kiếm đã mòn."
+bestiary.currency.mithril.scope,"Chỉ dùng trong lượt chơi. Bắt đầu với 0, hết lượt thì mất.
+Không mua được bằng vàng hay Danh vọng."
+bestiary.currency.mithril.sources,"Boss luôn rơi {boss_mithril} Mithril.
+Mỗi quân thường bị diệt có {mithril_basic}% đến {mithril_other}% cơ hội rơi 1 Mithril, ai kết liễu cũng được.
+Hazard Trial có tỉ lệ rơi cao hơn."
+bestiary.currency.mithril.uses,"Sửa thành, phím R: hồi {repair}% máu Thành, tốn 1 Mithril và 1 lượt sửa.
+Sửa vũ khí: mỗi viên được thêm {weapon_repair} độ bền."
+bestiary.currency.mithril.tips,"Mỗi lượt chơi có {charges} lượt sửa thành, hạ boss được thêm 1 lượt.
+Mithril không đủ cho cả Thành lẫn huyền kiếm: phải chọn.
+Không dùng để sửa tháp hay Trạm hồi phục."
+bestiary.currency.reputation.desc,"Uy tín là những gì người ta ghi nhận về chỉ huy qua từng trận: bao nhiêu quân địch đã ngã xuống, bao nhiêu đợt tấn công đã bị đẩy lùi."
+bestiary.currency.reputation.scope,"Tích lũy trong lượt chơi, quy đổi thành Danh vọng khi lượt chơi kết thúc."
+bestiary.currency.reputation.sources,"Diệt quân: mỗi loại cho một lượng cố định, quân càng mạnh càng nhiều.
+Diệt boss.
+Dọn sạch chiến trường trước khi đợt sau tới."
+bestiary.currency.reputation.uses,Quy đổi thành Danh vọng khi hết lượt chơi.
+bestiary.currency.reputation.tips,"Uy tín từ quân và boss cộng ngay, ai kết liễu cũng được.
+Lính cảm tử tự nổ thì không cho uy tín.
+Hạ boss đã Cuồng nộ chỉ được một nửa."
+bestiary.currency.prestige.desc,"Danh vọng là tiếng tăm chỉ huy để lại sau mỗi lần cầm kiếm ra trận.
+Nó không mất đi khi lượt chơi kết thúc, mà được giữ lại để đổi lấy nâng cấp lâu dài ở Cửa hàng."
+bestiary.currency.prestige.scope,"Vĩnh viễn, lưu trong hồ sơ."
+bestiary.currency.prestige.sources,"Quy đổi từ Uy tín khi lượt chơi kết thúc. Thua, bỏ cuộc hay sống sót đều như nhau."
+bestiary.currency.prestige.uses,Mua nâng cấp vĩnh viễn ở Cửa hàng.
+bestiary.currency.prestige.tips,"Bỏ cuộc giữa chừng vẫn được quy đổi, không thiệt.
+Món rẻ nhất mua được sau một hai lượt chơi."
+bestiary.currency.xp.desc,"Kinh nghiệm chỉ huy tích lũy qua từng trận đánh. Mỗi lần lên cấp, chỉ huy khỏe hơn và học thêm được một kỹ năng mới."
+bestiary.currency.xp.scope,"Chỉ trong lượt chơi. Bắt đầu ở cấp 0, hết lượt thì mất."
+bestiary.currency.xp.sources,"Diệt quân và boss.
+Chỉ huy tự hạ, hoặc tháp hạ quân từng bị Chỉ huy đánh trúng: {xp_cmd}% XP.
+Tháp tự hạ quân chưa bị Chỉ huy đụng tới: {xp_tower}% XP.
+Hazard Trial: XP nhân theo hệ số thưởng của đợt."
+bestiary.currency.xp.uses,"Lên cấp Chỉ huy. Mỗi cấp cho một lượt chọn thẻ kỹ năng.
+Cấp cao tăng máu, sát thương và mở bậc nâng cấp tháp."
+bestiary.currency.xp.tips,"Đánh trúng quân một phát trước khi tháp kết liễu là đủ ăn XP đầy đủ.
+Đạt trần cấp thì XP dư bị bỏ."
+bestiary.currency.shop.desc,"Cửa hàng ở menu chính, nơi đổi Danh vọng lấy nâng cấp vĩnh viễn.
+Mọi thứ mua ở đây có hiệu lực từ lượt chơi kế tiếp."
+bestiary.currency.shop.items,Các sản phẩm từ cửa hàng
+bestiary.origin,Xuất xứ
+bestiary.attacks,Đòn đánh
+bestiary.discovered,Đã mở %d mục
+bestiary.currency.shop.fort_hp,Tăng máu tối đa của Thành. Lượng máu hồi mỗi lần sửa thành cũng tăng theo.
+bestiary.currency.shop.gold_pct,Tăng vàng nhận từ quân và boss. Không tăng tiền bán hay Thu hồi.
+bestiary.currency.shop.cmd_hp,Tăng máu tối đa của Chỉ huy.
+bestiary.currency.shop.emg_repair,Mỗi lần sửa thành hồi nhiều máu hơn. Số lượt sửa và hồi chiêu không đổi.
+bestiary.currency.shop.cmd_level_cap,Nâng trần cấp của Chỉ huy. Mua được không giới hạn.
+bestiary.currency.shop.sell_refund,Tăng tỉ lệ hoàn khi bán công trình. Không ảnh hưởng Thu hồi.
+bestiary.page.clock,Đồng hồ đợt
+bestiary.page.reward,Chọn thưởng
+bestiary.page.deck,Bộ bài đợt
+bestiary.guide.goal.1,"Quân đoàn Ác mộng kéo tới theo từng đợt, từ ba lối vào của chiến trường, để đánh vào Thành. Nhiệm vụ của bạn là bảo vệ Thành.
+Cách bảo vệ Thành tốt nhất là tiêu diệt kẻ địch trước khi chúng tới được cổng: cầm kiếm xông ra tiền tuyến và dựng tháp dọc đường đi.
+Lượt chơi kết thúc khi máu Thành về 0, hoặc khi chỉ huy ngã xuống lúc đang ở tiền tuyến.
+Hạ boss đợt 30 là chiến thắng: mọi quân còn lại trên chiến trường gục theo. Sau đó bạn có thể chơi tiếp không giới hạn, xem mình còn giữ được bao lâu."
+bestiary.guide.wave.1,"Trận đánh chạy liền mạch, không có màn dừng giữa các đợt. Vào trận có {countdown} giây đếm ngược để đặt trụ đầu tiên trước khi đợt 1 kéo tới.
+Mỗi đợt có một đồng hồ chạy ngầm: thời gian ra quân của đợt cộng thêm {clock_extra} giây. Hết giờ thì đợt sau kéo tới, dù quân đợt trước vẫn còn trên chiến trường.
+Năm giây cuối, số đợt trên HUD nháy để báo.
+Sau một lúc, nút hai thanh kiếm chéo cạnh số đợt hiện ra: bấm để gọi đợt sau tới ngay. Gọi sớm không có thưởng.
+Dùng các nút tốc độ trên HUD để tua x1, x2 hoặc x3."
+bestiary.guide.wave.2,"Dọn sạch chiến trường trước khi đồng hồ hết giờ thì phần thời gian còn lại là giai đoạn Chuẩn bị, dù chỉ còn một giây.
+Vào Chuẩn bị bạn nhận thưởng: chỉ huy hồi một ít máu, mọi tháp hồi một phần máu, và uy tín hoàn thành đợt.
+Đợt tiếp theo tới khi hết giờ hoặc khi bạn bấm nút gọi đợt.
+Xây, nâng cấp, bán, sửa Thành, đổi vũ khí đều làm được lúc nào cũng được, không cần chờ Chuẩn bị."
+bestiary.guide.wave.3,"Mỗi lần chỉ huy lên cấp, ba lá bài nhô lên ở giữa đáy màn hình: chọn 1 trong 3 thẻ kỹ năng bằng chuột. Trận vẫn chạy trong lúc bạn chọn.
+Chọn lại thẻ đã có thì kỹ năng đó lên cấp, tối đa Lv3. Chỉ huy có 3 ô kỹ năng chủ động và 3 ô kỹ năng bị động.
+Không có nút Bỏ qua: lượt chọn giữ tới khi bạn chọn, kể cả qua nhiều đợt. Lên nhiều cấp liền thì chọn lần lượt từng bộ bài.
+Xem lại kỹ năng đang giữ ở tab Kỹ năng của bảng Nhân vật, phím V."
+bestiary.guide.wave.4,"Khi một đợt bắt đầu, thẻ các loại quân của đợt lật ra rồi vào xấp bài trên HUD, kèm số quân còn sống.
+Trước đợt boss một đợt, biểu tượng cạnh số đợt đổi thành đầu lâu đỏ.
+Lối ra quân của đợt sắp tới được đánh dấu trên chiến trường. Đợt 1 đến 3 và mọi đợt boss chỉ ra từ lối chính."
+bestiary.guide.modes.1,"Ở Tiền tuyến, chỉ huy cầm kiếm trực tiếp ra trận: di chuyển, chém, lướt né, dùng kỹ năng chủ động.
+Có mặt ở tiền tuyến cũng giúp cả phòng tuyến: tháp ở gần chỉ huy gây thêm sát thương.
+Chỉ huy tự tay kết liễu quân thì nhận đủ vàng; tháp kết liễu chỉ được {last_hit}%.
+Đổi lại, chỉ huy có thể bị đánh. Máu về 0 ở tiền tuyến là thua. Khi máu thấp, đứng gần Trạm hồi phục và giữ E để hồi máu."
+bestiary.guide.modes.2,"Bấm Tab để lui về vị trí chỉ huy trên tường thành. Ở đây chỉ huy không thể bị tấn công.
+Từ trên cao, bạn quan sát chiến trường, bấm thẳng vào tháp hoặc ô để xây, nâng cấp, bán và đổi mục tiêu ưu tiên.
+Sửa thành, phím R, hồi {repair}% máu Thành, tốn 1 Mithril và 1 lượt. Có {charges} lượt cho cả lượt chơi, hạ boss được thêm 1 lượt.
+Cái giá: chỉ huy không đánh, không dùng kỹ năng, tháp mất phần sát thương cộng thêm, và mọi quân chết chỉ cho {last_hit}% vàng."
+bestiary.guide.build.1,"Mọi công trình xây, nâng cấp, bán được ngay trong trận, lúc nào cũng được. Mỗi lượt chơi bắt đầu với 0 vàng và hai tháp có sẵn: một Tháp cung và một Tháp pháo.
+Có 4 ô trên tường thành và tối đa 3 công trình trên mặt đất. Công trình trên mặt đất không được chặn kín đường đi của quân địch, và không xây được khi có quân địch đứng sát ô.
+Ở vị trí chỉ huy: bấm vào tháp hoặc ô để mở bảng bên phải. Ở tiền tuyến: chạy tới ô rồi giữ G để mở vòng chọn Xây, Nâng cấp, Bán, Thu hồi. Giữ Shift để xem tầm bắn của mọi tháp.
+Bán được hoàn {sell}% số vàng đã bỏ ra. Đặt nhầm thì Thu hồi trong {reclaim} giây đầu, khi tháp chưa bắn phát nào, được hoàn đủ.
+Tháp đổi hình dạng ở cấp {tier2} và {tier3}. Muốn vượt hai mốc này, chỉ huy cần đạt cấp {gate2} và cấp {gate3}.
+Tháp bị phá sẽ thành đống đổ nát. Bạn có thể xây lại đúng cấp cũ ngay, hoặc dọn đổ nát miễn phí để lấy lại chỗ."
+bestiary.guide.hazard.1,"Hazard Trial là phòng thử thách sau cánh cổng đứng gần Thành. Mỗi đợt được vào một lần, khi chỉ huy đang ở Tiền tuyến: tới gần cổng và bấm E.
+Mỗi đợt có một hệ số thưởng ngẫu nhiên, ghi trên bảng nổi ở cổng. Hệ số càng cao, nhóm quân càng đông và càng mạnh, nhưng thưởng cũng nhân lên tương ứng.
+Mỗi quân bị diệt trong phòng cộng ngay vàng và XP nhân hệ số, và có cơ hội rơi Mithril cao hơn bên ngoài.
+Trận chính vẫn chạy trong lúc bạn ở trong phòng: quân vẫn tới, tháp tự giữ Thành. Thành vỡ thì vẫn thua.
+Chỉ huy vào phòng bằng một bản sao. Ngã trong phòng không thua lượt chơi, nhưng ra khỏi phòng thì chỉ huy bên ngoài mất một phần máu theo sát thương bản sao đã nhận."
+bestiary.guide.boss.1,"Cứ 5 đợt lại có một boss. Boss ra giữa đợt; lúc đó tên boss lướt qua màn hình và cả trận dừng một nhịp. Boss còn sống thì đợt sau không tới.
+Boss có hai thanh máu: lớp giáp bên ngoài và phần lõi bên trong.
+Khi còn giáp, boss miễn nhiễm một số loại sát thương. Biểu tượng gạch chéo dưới thanh máu boss cho biết loại đang bị miễn nhiễm. Tháp gây loại sát thương đó sẽ không nhắm vào boss.
+Bulwark miễn nhiễm Xuyên và Phép. Skeletal Centipede miễn nhiễm Xuyên và Bẫy. Hãy dùng Tháp pháo, Bom lửa và kiếm để phá giáp."
+bestiary.guide.boss.2,"Khi lớp giáp vỡ, boss bị choáng một lúc: đứng yên, không tấn công.
+Trong lúc choáng, mọi loại sát thương đều gây thêm sát thương lên lõi, không còn miễn nhiễm.
+Đây là lúc dồn hết kỹ năng chủ động."
+bestiary.guide.boss.3,"Hết choáng, lõi boss phát sáng. Boss di chuyển nhanh hơn và đánh dồn dập hơn.
+Ở pha này boss không còn miễn nhiễm và nhận thêm sát thương. Mọi tháp đều nhắm được boss.
+Các đòn lớn của boss đều có dấu hiệu báo trước. Lướt né, phím Space, tránh được mọi đòn."
+bestiary.guide.boss.4,"Mỗi trận boss có một đồng hồ chạy ngầm. Trước khi hết giờ sẽ có cảnh báo.
+Hết giờ mà boss còn sống thì boss Cuồng nộ: nhanh hơn, đánh nhanh hơn và mạnh hơn tới khi chết.
+Hạ boss đã Cuồng nộ vẫn qua được đợt, nhưng vàng và uy tín từ boss chỉ còn một nửa.
+Hạ boss nhận ngay {boss_mithril} Mithril và thêm 1 lượt Sửa thành. Boss đợt 5 đến 25 còn rơi một thanh kiếm mới."
+bestiary.guide.damage.1,"Xuyên là sát thương của mũi tên: từ Tháp cung, và từ Cung thủ, Xạ thủ của quân địch.
+Cả hai boss đều miễn nhiễm Xuyên khi còn giáp, nên Tháp cung bỏ qua boss cho tới khi lớp giáp vỡ."
+bestiary.guide.damage.2,"Nổ là sát thương của Tháp pháo, Bom lửa, và vụ nổ của Lính cảm tử, Đội trưởng cảm tử.
+Nổ đánh trúng cả một vùng, và gây đủ sát thương lên giáp của cả hai boss. Đây là cách tốt nhất để phá giáp."
+bestiary.guide.damage.3,"Chém là sát thương của kiếm chỉ huy và các kỹ năng Lốc xoáy, Kiếm khí, Bão Kiếm.
+Khi boss còn giáp, Chém chỉ gây một phần sát thương."
+bestiary.guide.damage.4,"Phép là sát thương mang ma lực.
+Hiện chưa có tháp hay vũ khí nào gây sát thương Phép. Bulwark miễn nhiễm Phép khi còn giáp."
+bestiary.guide.damage.5,"Bẫy là sát thương từ các loại bẫy đặt trên đường đi.
+Hiện chưa có bẫy trong game. Skeletal Centipede miễn nhiễm Bẫy khi còn giáp."
+bestiary.guide.damage.6,"Chuẩn là sát thương không thể giảm: bỏ qua giáp, kháng và mọi hiệu ứng giảm sát thương.
+Hiện chỉ có một nguồn là rơi ra khỏi bản đồ."
+bestiary.guide.keys.1,"Tab: đổi giữa Tiền tuyến và vị trí chỉ huy.
+Nút hai thanh kiếm chéo cạnh số đợt: gọi đợt sau tới ngay.
+Các nút tốc độ trên HUD: tua x1, x2, x3.
+E: vào Hazard Trial khi đứng gần cổng, ở Tiền tuyến, mỗi đợt một lần.
+Chuột trái vào lá bài ở đáy màn hình: chọn thẻ thưởng.
+Esc: đóng bảng đang mở, hoặc tạm dừng."
+bestiary.guide.keys.2,"W A S D: dịch camera khi ở vị trí chỉ huy.
+C: đưa camera về giữa, ở vị trí chỉ huy.
+T: bật tắt góc nhìn thứ ba.
+Ở góc nhìn thứ ba và trong Hazard Trial: di chuột để xoay, cuộn chuột để zoom, giữ Alt để hiện con trỏ."
+bestiary.guide.keys.3,"W A S D: di chuyển.
+Chuột trái: đánh thường.
+Space: lướt né.
+Q: Battle Cry.
+1, 2, 3: kỹ năng chủ động.
+F: đổi sang vũ khí kế tiếp. Giữ F: mở vòng chọn vũ khí.
+Giữ E: hồi máu khi đứng gần Trạm hồi phục."
+bestiary.guide.keys.4,"Giữ G: mở vòng chọn Xây, Nâng cấp, Bán, Thu hồi tại ô gần nhất, ở Tiền tuyến.
+Chuột trái vào tháp hoặc ô: mở bảng xây, bảng tháp, ở vị trí chỉ huy.
+U: nâng cấp tháp đang chọn. Delete: bán tháp đang chọn.
+Giữ Shift: hiện tầm bắn của mọi tháp.
+R: Sửa thành, ở cả hai chế độ.
+Chuột phải: hủy, bỏ chọn."
+bestiary.guide.keys.5,"V: mở hoặc đóng bảng Chỉ huy.
+Esc: đóng bảng, hoặc tạm dừng.
+F1: ẩn hoặc hiện HUD."
+bestiary.world.weather.intro.text,"Từ đợt {start}, cứ {interval} đợt chiến trường đổi thời tiết một lần, chọn ngẫu nhiên và không lặp kiểu vừa có.
+Biểu tượng thời tiết trên HUD cho biết kiểu đang áp."
+bestiary.world.weather.rain.title,Mưa
+bestiary.world.weather.rain.text,Thời gian thiêu đốt của Xích Tiêu Kiếm chỉ còn {burn}%.
+bestiary.world.weather.fog.title,Sương mù
+bestiary.world.weather.fog.text,Tầm bắn của mọi tháp giảm {range}%.
+bestiary.world.weather.sandstorm.title,Bão cát
+bestiary.world.weather.sandstorm.text,"Tầm Tháp cung giảm {arrow}%.
+Quân địch chậm đi {slow}%."
+bestiary.world.weather.blood_moon.title,Trăng máu
+bestiary.world.weather.blood_moon.text,Quân địch nhanh hơn {fast}% và đánh mạnh hơn {damage}%.
+bestiary.world.weather.note.title,Lưu ý
+bestiary.world.weather.note.text,"Thời tiết áp lên mọi quân trên chiến trường, kể cả boss.
+Trong Hazard Trial không có thời tiết."
+bestiary.world.curse.intro.text,"Từ đợt {min_wave}, mỗi đợt thường có {chance}% khả năng mang một thẻ nguyền rủa.
+Thẻ lật ra sau cùng trong bộ bài đợt, và quân mang thẻ có hào quang dưới chân."
+bestiary.world.curse.swift.title,Linh hoạt
+bestiary.world.curse.swift.text,Quân của đợt đó chạy nhanh hơn {speed}%.
+bestiary.world.curse.armored.title,Bền bỉ
+bestiary.world.curse.armored.text,Quân của đợt đó nhận ít hơn {tower}% sát thương từ tháp và {hero}% từ Chỉ huy.
+bestiary.world.curse.note.title,Lưu ý
+bestiary.world.curse.note.text,"Thẻ chỉ áp lên quân của đúng đợt đó.
+Không bao giờ áp lên boss hay đợt boss."
+bestiary.world.status.intro.text,"Hiệu ứng đang dính trên Chỉ huy hiện trên HUD, kèm đồng hồ đếm lùi.
+Lướt né, hồi máu ở trạm hay đổi vũ khí không xóa hiệu ứng."
+bestiary.world.status.slow.title,Làm chậm
+bestiary.world.status.slow.text,"Đứng trong vũng độc của Skeletal Centipede thì Chỉ huy chậm đi.
+Hiệu ứng còn kéo dài thêm một lúc sau khi rời vũng."
+bestiary.world.status.stun.title,Choáng
+bestiary.world.status.stun.text,"Cú nện chùy của Bulwark có thể làm Chỉ huy choáng.
+Hết choáng thì được miễn choáng một lúc."
+bestiary.world.status.tower_slow.title,Chậm bắn
+bestiary.world.status.tower_slow.text,"Xạ thủ bắn trúng Tháp cung hay Tháp pháo thì tháp đó bắn chậm lại một lúc.
+Trúng lại chỉ làm mới thời gian, không cộng dồn."
+bestiary.world.deck.cards.title,Thẻ quân
+bestiary.world.deck.cards.text,"Khi một đợt bắt đầu, thẻ các loại quân của đợt lật ra rồi vào xấp bài trên HUD, kèm số quân còn sống.
+Thẻ có biểu tượng đặc tính: tàng hình, tự nổ, bất tử một lần, hồi sinh, ủi thẳng."
+bestiary.world.deck.boss.title,Đợt boss
+bestiary.world.deck.boss.text,"Trước đợt boss một đợt, biểu tượng cạnh số đợt đổi thành đầu lâu đỏ."
+bestiary.world.deck.spawn.title,Lối ra quân
+bestiary.world.deck.spawn.text,"Lối ra quân của đợt sắp tới được đánh dấu trên chiến trường.
+Đợt 1 đến 3 và mọi đợt boss chỉ ra từ lối chính."
+bestiary.world.deck.curse.title,Thẻ nguyền rủa
+bestiary.world.deck.curse.text,"Thẻ nguyền rủa, nếu đợt có, lật ra sau cùng."
+bestiary.world.deck.old.title,Quân đợt cũ
+bestiary.world.deck.old.text,"Quân của đợt cũ còn sống khi đợt mới tới có viền màu: vàng là cũ một đợt, cam là hai đợt, đỏ là ba đợt trở lên."

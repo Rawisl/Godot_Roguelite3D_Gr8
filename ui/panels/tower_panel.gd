@@ -27,9 +27,8 @@ var _range_metric: Label
 var _rate: Label
 var _upgrade: PanelButton
 var _sell: PanelButton
-var _reclaim: PanelButton
-## Thin bar under Reclaim: the share of the reclaim window still open.
-var _reclaim_bar: ProgressBar
+## Reclaim button over a thin bar with the share of the reclaim window still open.
+var _reclaim_box: VBoxContainer
 
 @onready var _title: Label = %Title
 @onready var _body: VBoxContainer = %Body
@@ -42,10 +41,10 @@ func _ready() -> void:
 	_close.pressed.connect(closed.emit)
 	_build_body()
 	_priority.changed.connect(refresh)
-	EventBus.state_changed.connect(_on_any_change)
+	EventBus.state_changed.connect(_on_any_change.unbind(1))
 	EventBus.gold_changed.connect(_on_any_change)
 	EventBus.pause_changed.connect(_on_any_change)
-	EventBus.mode_changed.connect(_on_any_change)
+	EventBus.commander_mode_changed.connect(_on_any_change)
 
 ## A transaction dialog never outlives the panel or the tower it was opened for.
 func _notification(what: int) -> void:
@@ -114,6 +113,13 @@ func refresh() -> void:
 		_sell.set_lines(UiFormat.tr_fmt(&"panel.tower.sell_locked", {"wave": sell_locked}))
 	else:
 		_sell.set_lines(UiFormat.tr_fmt(&"panel.tower.sell", {"gold": info.sell_value}))
+	SlotActions.show_reclaim(_reclaim_box, service, slot_id)
+	# Paused or in the Hazard Trial: everything stays readable, nothing can be pressed.
+	if block != &"":
+		var why := SlotActions.blocked_text(block)
+		for button: PanelButton in [_upgrade, _sell, _reclaim_box.get_node(^"Reclaim")]:
+			button.disabled = true
+			button.tooltip_text = why
 	_priority.refresh(slot_id, info, service)
 
 ## Wave until which the starter tower on this slot cannot be sold, 0 when it can.
@@ -162,21 +168,8 @@ func _build_body() -> void:
 	_sell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_sell.pressed.connect(_on_sale_pressed.bind(false))
 	sales.add_child(_sell)
-	var reclaim_box := VBoxContainer.new()
-	reclaim_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	reclaim_box.add_theme_constant_override(&"separation", 2)
-	sales.add_child(reclaim_box)
-	_reclaim = PanelButton.new()
-	_reclaim.glyph_key = &"panel.glyph.reclaim"
-	_reclaim.pressed.connect(_on_sale_pressed.bind(true))
-	reclaim_box.add_child(_reclaim)
-	_reclaim_bar = ProgressBar.new()
-	_reclaim_bar.max_value = 1.0
-	_reclaim_bar.step = 0.0
-	_reclaim_bar.show_percentage = false
-	_reclaim_bar.custom_minimum_size.y = 4
-	_reclaim_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	reclaim_box.add_child(_reclaim_bar)
+	_reclaim_box = SlotActions.make_reclaim_box(_on_sale_pressed.bind(true))
+	sales.add_child(_reclaim_box)
 
 func _metric_icon(texture: Texture2D) -> TextureRect:
 	var icon := TextureRect.new()

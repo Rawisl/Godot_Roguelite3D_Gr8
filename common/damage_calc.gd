@@ -67,7 +67,7 @@ static func resolve(info: DamageInfo, target: Node) -> int:
 		resist = float(target.call(&"get_resist", info.damage_type))
 	var taken := 1.0
 	if target != null and target.has_method(&"get_taken_mult"):
-		taken = float(target.call(&"get_taken_mult"))
+		taken = float(target.call(&"get_taken_mult", info))
 	var is_boss := target != null and (target.is_in_group(&"boss") or target.get(&"data") is BossData)
 
 	info.resist = resist

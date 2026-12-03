@@ -448,7 +448,7 @@ func test_boss_intro_lock() -> void:
 	var enemy := _new_enemy(GRUNT, Vector3(1.5, 0, 0))
 	EventBus.reward_picked.emit(&"whirlwind", &"ACTIVE", 1)
 	await get_tree().process_frame
-	EventBus.state_changed.emit(&"BOSS_INTRO")
+	EventBus.state_changed.emit(&"BOSS_INTRO", GameState.wave_state)
 	var hp := enemy.health.hp
 	await _press_and_step(commander, &"skill_1")
 	assert_true(enemy.health.hp == hp and commander.skill_runner.get_cooldown_left(0) == 0.0, "skill key is refused")
@@ -464,7 +464,7 @@ func test_boss_intro_lock() -> void:
 	var on_denied := func(reason: StringName) -> void: denied.append(reason)
 	EventBus.emergency_repair_denied.connect(on_denied)
 	fortress.health.hp = 500
-	EventBus.mode_changed.emit(&"COMMANDER")
+	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	var key := InputEventAction.new()
 	key.action = &"emergency_repair"
 	key.pressed = true
@@ -473,8 +473,8 @@ func test_boss_intro_lock() -> void:
 	assert_true(denied == [EmergencyRepair.REASON_BOSS_INTRO], "R is denied with BOSS_INTRO")
 	assert_true(fortress.get_hp() == 500 and repair.charges == charges_before, "the Fortress is not repaired and no charge is spent")
 
-	EventBus.mode_changed.emit(&"FRONTLINE")
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.commander_mode_changed.emit(&"FRONTLINE")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	await _press_and_step(commander, &"skill_1")
 	assert_true(enemy.health.hp < hp, "after BOSS_INTRO the skill works again")
 	await get_tree().physics_frame

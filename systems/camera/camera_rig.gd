@@ -27,6 +27,7 @@ extends Node3D
 ## EventBus.camera_frame_changed; the third-person view in the corridor keeps the Frontline or
 ## Overview frame.
 
+const DEFAULT_VIEW_TOGGLE_KEY: Key = KEY_T
 const MOVE_ACTIONS: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right"]
 const NO_BODIES: Array[RID] = []
 const CONTEXT_FRONTLINE := &"FRONTLINE"
@@ -71,7 +72,7 @@ const VIEW_THIRD_PERSON := &"THIRD_PERSON"
 ## Numbers of the third-person view in the corridor. Without it the view cannot be turned on.
 @export var corridor_chase: ChaseCameraSettings = preload("res://data/config/corridor_chase_camera.tres")
 ## Turns the third-person view on and off in Frontline and Commander mode.
-@export var view_toggle_key: Key = KEY_F5
+@export var view_toggle_key: Key = DEFAULT_VIEW_TOGGLE_KEY
 ## Every wave (COMBAT or a boss intro) starts on the third-person view, whatever was picked with
 ## the key during the wave before. Off keeps the last pick.
 @export var combat_starts_third_person: bool = true
@@ -154,8 +155,8 @@ func _ready() -> void:
 	shake_scale = clampf(float(GameState.get_setting(&"screen_shake", shake_scale)), 0.0, 1.0)
 	if _camera != null and bounds != null:
 		_camera.size = _target_size()
-	EventBus.mode_changed.connect(_on_mode_changed)
-	EventBus.state_changed.connect(_on_state_changed)
+	EventBus.commander_mode_changed.connect(_on_mode_changed)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.run_ended.connect(_on_run_ended)
 	EventBus.settings_changed.connect(_on_settings_changed)
 	EventBus.screen_shake_requested.connect(_on_screen_shake_requested)
@@ -187,8 +188,7 @@ func is_panning_enabled() -> bool:
 		return false
 	if _context() == CONTEXT_FRONTLINE or ScreenManager.has_dialog():
 		return false
-	return _state != STATE_BOSS_INTRO and _state != STATE_REWARD_PICK \
-			and not TimeManager.has_pause_reason(TimeManager.REASON_REWARD_PICK)
+	return _state != STATE_BOSS_INTRO and _state != STATE_REWARD_PICK
 
 
 func is_gliding() -> bool:
@@ -942,7 +942,7 @@ func _on_run_ended(_end_type: StringName, _summary: Dictionary) -> void:
 	_update_cursor()
 
 
-func _on_settings_changed(key: StringName, value: Variant) -> void:
+func _on_settings_changed(_section: StringName, key: StringName, value: Variant) -> void:
 	if key == &"reduced_motion":
 		reduced_motion = bool(value)
 	elif key == &"screen_shake":

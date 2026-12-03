@@ -39,7 +39,7 @@ func _ready() -> void:
 	add_to_group(&"tutorial")
 	EventBus.run_started.connect(begin_if_needed)
 	EventBus.tower_built.connect(_on_tower_built)
-	EventBus.state_changed.connect(_on_state_changed)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.enemy_died.connect(_on_enemy_died)
 	set_process(false)
 

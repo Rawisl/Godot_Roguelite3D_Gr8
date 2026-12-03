@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="WaveModifierData" format=3 uid="uid://ctp4vula7lsf6"]
+
+[ext_resource type="Script" path="res://common/wave_modifier_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/icons/curse_swift_icon.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"swift"
+name_key = &"wave_card.curse.swift.name"
+desc_key = &"wave_card.curse.swift.desc"
+icon = ExtResource("2_icon")
+speed_mult = 1.25

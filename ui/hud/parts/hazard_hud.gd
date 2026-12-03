@@ -1,7 +1,7 @@
 class_name HazardHud
 extends VBoxContainer
 const HAZARD := &"HAZARD_TRIAL"
-const RESULT_KEYS := {&"WON": &"alert.hazard.won", &"LEFT": &"alert.hazard.left", &"DIED": &"alert.hazard.died"}
+const RESULT_KEYS := {&"CLEARED": &"alert.hazard.won", &"LEFT": &"alert.hazard.left", &"DIED": &"alert.hazard.died"}
 
 var _in_room := false
 var _paused := false
@@ -13,7 +13,7 @@ func _ready() -> void:
 	_leave.focus_mode = Control.FOCUS_NONE
 	_leave.pressed.connect(_on_leave_pressed)
 	EventBus.run_started.connect(_on_run_started)
-	EventBus.state_changed.connect(_on_state_changed)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.pause_changed.connect(_on_pause_changed)
 	EventBus.hazard_trial_exited.connect(_on_exited)
 	_in_room = GameState.wave_state == HAZARD

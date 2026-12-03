@@ -20,7 +20,7 @@ func _ready() -> void:
 	manager.slot_root = root
 	add_child(manager)
 
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_check("PREP shows the ring on every free slot", wall.marker.visible and ground.all(func(s: Slot) -> bool: return s.marker.visible))
 	_check("no cell is locked while the ground has room", not ground.any(func(s: Slot) -> bool: return s.is_locked()))
 
@@ -39,9 +39,9 @@ func _ready() -> void:
 	ground[GameConfig.max_ground_buildings - 1].set_state(Enums.SlotState.EMPTY)
 	_check("a place freed: the cells unlock", not ground.any(func(s: Slot) -> bool: return s.is_locked()))
 
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_check("COMBAT hides every ring", not wall.marker.visible and not ground.any(func(s: Slot) -> bool: return s.marker.visible))
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_check("built cells show no ring", not ground[0].marker.visible)
 
 	var mat := ground[0].marker.get_active_material(0) as ShaderMaterial

@@ -29,9 +29,9 @@ func _ready() -> void:
 	add_child(level)
 	await get_tree().process_frame
 	for limit in QualitySettings.PARTICLE_LIMITS:
-		EventBus.settings_changed.emit(&"particle_limit", limit)
+		EventBus.settings_changed.emit(&"settings", &"particle_limit", limit)
 		_check("particle limit %d sets the shared budget" % limit, ParticleBudget.limit == limit and hit_fx.particle_budget == limit and skill_fx.particle_budget == limit)
-	EventBus.settings_changed.emit(&"particle_limit", 500)
+	EventBus.settings_changed.emit(&"settings", &"particle_limit", 500)
 
 	# The total is the sum over every source.
 	other.live = 300

@@ -109,7 +109,7 @@ func _spawn_fortress(level: int = 0) -> Fortress:
 
 
 func _set_state(state: StringName) -> void:
-	EventBus.state_changed.emit(state)
+	EventBus.state_changed.emit(state, GameState.wave_state)
 	_info_label.text = "Wave state: %s" % state
 #endregion
 
@@ -490,7 +490,7 @@ func test_low_hp_alert_once_per_wave() -> void:
 		_alert_banner.visible = true
 	EventBus.alert_requested.connect(on_alert)
 
-	EventBus.wave_started.emit(1)
+	EventBus.wave_started.emit(1, false)
 	_set_state(&"COMBAT")
 	_info_label.text = "Wave 1, COMBAT"
 	for i in 3:
@@ -513,7 +513,7 @@ func test_low_hp_alert_once_per_wave() -> void:
 	_heal_pop(f, healed, "+%d" % healed)
 	_note("PREP: full repair before wave 2")
 	await _wait(step_delay)
-	EventBus.wave_started.emit(2)
+	EventBus.wave_started.emit(2, false)
 	_set_state(&"COMBAT")
 	_info_label.text = "Wave 2, COMBAT"
 	_hit(f, 750)
@@ -528,7 +528,7 @@ func test_repair_with_mithril() -> void:
 	var repaired: Array = []
 	var on_repaired := func(amount: int, source: StringName): repaired.append([amount, source])
 	EventBus.fortress_repaired.connect(on_repaired)
-	var share := floori(f.get_max_hp() * f.stats.mithril_repair_pct + Fortress.PCT_EPSILON)
+	var share := floori(f.get_max_hp() * GameConfig.emg_repair_base_heal_pct + Fortress.PCT_EPSILON)
 
 	_set_state(&"PREP")
 	await assert_true(f.repair_with_mithril() == 0, "Full HP in PREP: refused")
