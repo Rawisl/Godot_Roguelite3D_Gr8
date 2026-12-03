@@ -573,8 +573,6 @@ func _on_state_changed(new_state: StringName) -> void:
 	var before := _context()
 	_state = new_state
 	_in_prep = (new_state == &"PREP")
-	if combat_starts_third_person and new_state in [&"COMBAT", STATE_BOSS_INTRO]:
-		_third_person_chosen = true
 	if _state in [STATE_SUMMARY, STATE_REWARD_PICK]:
 		_update_cursor()
 	_clear_held()
@@ -582,14 +580,9 @@ func _on_state_changed(new_state: StringName) -> void:
 		_enter_hazard()
 		return
 	if _hazard:
-		# Leaving the room, whichever signal comes first. PREP is the normal way out; any other
-		# state (a reset or a recovery) cuts to that state's own frame instead.
-		_leave_hazard(new_state == &"PREP")
-		if new_state == STATE_BOSS_INTRO:
-			_start_intro()
-			_update_frame()
-		_sync_corridor_chase()
 		return
+	if combat_starts_third_person and new_state in [&"COMBAT", STATE_BOSS_INTRO]:
+		_third_person_chosen = true
 	# The intro pans from, and PREP glides back from, the commander's place on the top-down camera.
 	if _chase_on and _state_needs_top_down(new_state):
 		_stop_corridor_chase()
@@ -608,18 +601,16 @@ func _on_state_changed(new_state: StringName) -> void:
 	_sync_corridor_chase()
 
 
-## The wave side sends hazard_trial_entered and the HAZARD_TRIAL state; either one switches the
-## frame, and the second one only puts the chase view back on the commander.
+## The commander has already moved into the room when the signal arrives.
 func _on_hazard_trial_entered(_wave_index: int, _enemy_types: Array) -> void:
 	_enter_hazard()
-	# The wave side moves the commander into the room right before this signal, after the
-	# HAZARD_TRIAL state that may have cut in first, so the view jumps onto it here.
 	_snap_chase()
 
 
 func _on_hazard_trial_exited(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int) -> void:
 	if _hazard:
-		_leave_hazard(true)
+		_leave_hazard(_in_prep)
+		_sync_corridor_chase()
 
 
 ## Cuts to the room: a hard cut, since the room is far from the corridor and a glide would fly

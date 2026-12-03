@@ -2,56 +2,13 @@
 
 [ext_resource type="Script" uid="uid://c83k3n22ykx8m" path="res://ui/hud/parts/hazard_gate.gd" id="1_gate"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_normal"]
-bg_color = Color(0.1098, 0.1216, 0.149, 0.92)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.2784, 0.302, 0.3529, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hover"]
-bg_color = Color(0.1098, 0.1216, 0.149, 0.95)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.9098, 0.7608, 0.3529, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pressed"]
-bg_color = Color(0.1647, 0.1843, 0.2275, 0.95)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.9098, 0.7608, 0.3529, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_focus"]
-
 [node name="HazardGate" type="Button" unique_id=1739207001]
 custom_minimum_size = Vector2(230, 78)
 offset_right = 230.0
 offset_bottom = 78.0
 focus_mode = 0
-mouse_default_cursor_shape = 2
-theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
-theme_override_styles/disabled = SubResource("StyleBoxFlat_normal")
-theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_pressed")
-theme_override_styles/hover = SubResource("StyleBoxFlat_hover")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_pressed")
-theme_override_styles/normal = SubResource("StyleBoxFlat_normal")
+mouse_filter = 2
+flat = true
 script = ExtResource("1_gate")
 
 [node name="Body" type="VBoxContainer" parent="." unique_id=1739207002]
@@ -71,6 +28,11 @@ theme_override_constants/separation = 4
 alignment = 1
 
 [node name="Title" type="Label" parent="Body" unique_id=1739207003]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudLabel"
+
+[node name="Subtitle" type="Label" parent="Body"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HudLabel"
