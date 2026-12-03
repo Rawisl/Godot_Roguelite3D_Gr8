@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "tower_fire_slow_mark"
+transparency = 1
+no_depth_test = true
+shading_mode = 0
+albedo_color = Color(0.337, 0.8, 0.949, 0.95)
+billboard_mode = 1
+render_priority = 1

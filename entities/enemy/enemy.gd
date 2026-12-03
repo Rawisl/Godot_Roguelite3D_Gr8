@@ -70,6 +70,8 @@ var is_dead: bool = false
 var spawn_wave: int = 1
 ## Curse card of the wave this unit spawned with, null without one. Kept until the unit dies.
 var curse: WaveModifierData = null
+## Straggler outline and curse aura (W12-KT16).
+var _markers: UnitMarkers = null
 var wave_hp_mult: float = 1.0
 var wave_dmg_mult: float = 1.0
 ## Speed scale of the wave, times the speed factor of the curse card once one is applied.
@@ -205,6 +207,10 @@ var hit_by_commander: bool:
  
 func _ready() -> void:
 	add_to_group(&"enemy")
+	_markers = UnitMarkers.new()
+	_markers.name = "UnitMarkers"
+	_markers.setup(self)
+	add_child(_markers)
 	_collect_hurt_shapes()
 
 	if not _node_cache_events_connected and EventBus != null:
@@ -1056,6 +1062,8 @@ func apply_curse(mod: WaveModifierData) -> void:
 		return
 	curse = mod
 	wave_speed_mult *= mod.speed_mult
+	if _markers != null:
+		_markers.refresh()
 	if is_frenzied:
 		speed_multiplier = wave_speed_mult * GameConfig.frenzy_speed_mult
 	else:
