@@ -1904,7 +1904,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-KT17
 - Người: Kiệt
 - Tuần: 12 | Giờ ước tính: 3 | Nguồn: MỚI (task ẩn)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: Camera theo luồng mới: bỏ khung camera riêng của PREP, bỏ chuyển cảnh camera ở giới thiệu boss, bỏ các nhánh REWARD_PICK và SUMMARY; game không tự đổi góc nhìn, chỉ T đổi (bỏ đoạn _on_state_changed đang tự bật góc nhìn thứ ba khi vào COMBAT và BOSS_INTRO); sửa test camera
 - Nghiệm thu: Vào run camera ở góc trên xuống; rời PREP, sang wave, boss ra và boss chết đều giữ góc đang chọn; vào rồi rời Hazard Trial thì về đúng lựa chọn trước đó; giới thiệu boss không lia camera (CM9); các runner camera pass
 - Tệp liên quan: systems/camera/camera_rig.gd, systems/camera/camera_bounds.gd, tests/test_camera_flow.gd, tests/test_corridor_chase_camera.gd

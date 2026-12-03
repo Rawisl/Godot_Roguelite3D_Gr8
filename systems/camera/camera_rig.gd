@@ -1,14 +1,15 @@
 class_name CameraRig
 extends Node3D
-## Camera focus on the ground plane. Frontline follows the commander, Commander mode and PREP
-## let the move keys pan it. Runs on TimeManager's real-time clock, so it ignores the game
-## speed and keeps working while paused. The boss intro pan is the exception: it runs on game
-## time, so it holds still while paused and lasts as long as the intro itself.
-## In the corridor the same camera is a third-person view the player turns on and off with
-## view_toggle_key (a physical key, read like free_cursor_key). It works in Frontline and Commander
-## mode, never in PREP, the boss intro or the Hazard Trial. Each time it comes on it starts along
-## the corridor toward the enemies with the numbers of corridor_chase. PREP and the boss intro cut
-## back to the top-down view and the choice returns after them. Switching is a hard cut both ways;
+## Camera focus on the ground plane. Frontline follows the commander, Commander mode lets the
+## move keys pan it. Runs on TimeManager's real-time clock, so it ignores the game speed and keeps
+## working while paused. Since Update 1 the wave phases (PREP, waves, the boss) never move the
+## camera or change its view: the run opens top-down and only view_toggle_key changes the view
+## (CAM-20). The boss intro holds the camera where it is, with its input blocked, and lets it run
+## on from there when the intro ends, without a glide (CAM-21, BOSS-51).
+## The same camera is a third-person view the player turns on and off with view_toggle_key (a
+## physical key, read like free_cursor_key). It works in Frontline and Commander mode, never in
+## the boss intro or the Hazard Trial. Each time it comes on it starts along the corridor toward
+## the enemies with the numbers of corridor_chase. Switching is a hard cut both ways;
 ## Tab, Deploy and Recall do not glide while it is on, and in Commander mode it orbits the
 ## commander on the wall, so the move keys do not pan. Every view change is sent on
 ## EventBus.camera_view_changed.
@@ -23,7 +24,7 @@ extends Node3D
 ## points at the ground in front of the commander, and the commander's aim follows it. Looking up
 ## brings the camera nearer so it stays above min_height over the floor. The cursor comes
 ## back while the game is paused, a dialog is open or free_cursor_key is held. Leaving cuts back
-## to the PREP frame on the corridor camera. Every frame change is sent on
+## to the view the player had chosen before entering, on the commander. Every frame change is sent on
 ## EventBus.camera_frame_changed; the third-person view in the corridor keeps the Frontline or
 ## Overview frame.
 
@@ -32,10 +33,7 @@ const MOVE_ACTIONS: Array[StringName] = [&"move_up", &"move_down", &"move_left",
 const NO_BODIES: Array[RID] = []
 const CONTEXT_FRONTLINE := &"FRONTLINE"
 const CONTEXT_COMMANDER := &"COMMANDER"
-const CONTEXT_PREP := &"PREP"
 const STATE_BOSS_INTRO := &"BOSS_INTRO"
-const STATE_REWARD_PICK := &"REWARD_PICK"
-const STATE_SUMMARY := &"SUMMARY"
 const STATE_HAZARD_TRIAL := &"HAZARD_TRIAL"
 const FRAME_FRONTLINE := &"FRONTLINE"
 const FRAME_OVERVIEW := &"OVERVIEW"
@@ -73,9 +71,6 @@ const VIEW_THIRD_PERSON := &"THIRD_PERSON"
 @export var corridor_chase: ChaseCameraSettings = preload("res://data/config/corridor_chase_camera.tres")
 ## Turns the third-person view on and off in Frontline and Commander mode.
 @export var view_toggle_key: Key = DEFAULT_VIEW_TOGGLE_KEY
-## Every wave (COMBAT or a boss intro) starts on the third-person view, whatever was picked with
-## the key during the wave before. Off keeps the last pick.
-@export var combat_starts_third_person: bool = true
 
 @export_group("Boss intro")
 ## Where the boss appears. Empty = the node in group "boss_spawn_point", then the spawn zone.
@@ -94,7 +89,6 @@ const VIEW_THIRD_PERSON := &"THIRD_PERSON"
 var _home: Vector3
 var _velocity: Vector3 = Vector3.ZERO
 var _commander_mode: bool = false
-var _in_prep: bool = false
 var _state: StringName = &""
 var _blocked: Dictionary = {}  # move actions held when the context changed
 var _glide_from: Vector3
@@ -109,11 +103,8 @@ var _last_real_time: float = 0.0
 var _camera: Camera3D
 var _trauma: float = 0.0
 var _shake_time: float = 0.0
+## True while the state is BOSS_INTRO: the camera holds still and its input is blocked.
 var _intro: bool = false
-var _intro_from: Vector3
-var _intro_to: Vector3
-var _intro_total: float = 0.0
-var _intro_left: float = 0.0
 var _last_game_time: float = 0.0
 var _hazard: bool = false
 var _frame: StringName = &""
@@ -188,15 +179,15 @@ func is_panning_enabled() -> bool:
 		return false
 	if _context() == CONTEXT_FRONTLINE or ScreenManager.has_dialog():
 		return false
-	return _state != STATE_BOSS_INTRO and _state != STATE_REWARD_PICK \
-			and not TimeManager.has_pause_reason(TimeManager.REASON_REWARD_PICK)
+	return not _intro
 
 
 func is_gliding() -> bool:
 	return _glide_left > 0.0 or _size_left > 0.0
 
 
-## True from the start of BOSS_INTRO until the state after it begins.
+## True from the start of BOSS_INTRO until the state after it begins. The camera does not pan to
+## the boss (CAM-21).
 func is_in_boss_intro() -> bool:
 	return _intro
 
@@ -228,14 +219,12 @@ func get_view() -> StringName:
 
 
 ## Turns the corridor third-person view on or off. Does nothing where it is not allowed: no
-## settings, the Hazard Trial, the boss intro, PREP, the wave summary, the reward pick, the end of
-## the run, pause or a dialog.
+## settings, the Hazard Trial, the boss intro, the end of the run, pause or a dialog. Nothing
+## else ever changes the view (CAM-20).
 func toggle_view() -> void:
 	if corridor_chase == null or _hazard:
 		return
-	if _intro or _in_prep:
-		return
-	if _state == STATE_SUMMARY or _state == STATE_REWARD_PICK or _run_over:
+	if _intro or _run_over:
 		return
 	if TimeManager.is_paused or ScreenManager.has_dialog():
 		return
@@ -320,18 +309,11 @@ func _is_view_toggle(event: InputEvent) -> bool:
 	return key.physical_keycode == view_toggle_key
 
 
-## Where the camera goes when entering a context: the commander in Frontline and Commander
-## mode, the bounds' prep_focus (or their middle) in PREP.
+## Where the camera goes when entering a context: the commander, in Frontline and Commander mode.
 func get_default_focus() -> Vector3:
-	match _context():
-		CONTEXT_PREP:
-			if bounds != null:
-				var center := bounds.prep_focus.global_position if bounds.prep_focus != null else bounds.global_position
-				return Vector3(center.x, _home.y, center.z)
-		_:
-			var commander := get_tree().get_first_node_in_group(&"commander") as Node3D
-			if commander != null:
-				return _clamped(Vector3(commander.global_position.x, _home.y, commander.global_position.z))
+	var commander := get_tree().get_first_node_in_group(&"commander") as Node3D
+	if commander != null:
+		return _clamped(Vector3(commander.global_position.x, _home.y, commander.global_position.z))
 	return _home
 
 
@@ -345,7 +327,7 @@ func _process(_delta: float) -> void:
 		_velocity = Vector3.ZERO
 		return
 	if _intro:
-		_update_intro(game_delta)
+		_velocity = Vector3.ZERO
 		return
 	if _glide_left > 0.0:
 		_update_glide(real_delta)
@@ -394,32 +376,6 @@ func _game_delta() -> float:
 	var game_delta := maxf(now - _last_game_time, 0.0)
 	_last_game_time = now
 	return game_delta
-
-
-## Pans from where the camera was to the boss over the whole intro, easing out, so the boss is
-## framed early and the camera settles while the intro card is up.
-func _start_intro() -> void:
-	_intro = true
-	_velocity = Vector3.ZERO
-	_glide_left = 0.0
-	_intro_from = position
-	_intro_to = get_boss_focus()
-	_intro_total = maxf(GameConfig.boss_intro_duration, 0.001)
-	_intro_left = _intro_total
-	_last_game_time = TimeManager.game_time
-	if reduced_motion:
-		position = _intro_to
-		_intro_left = 0.0
-	_glide_size()
-
-
-func _update_intro(game_delta: float) -> void:
-	if _intro_left <= 0.0:
-		position = _intro_to
-		return
-	_intro_left = maxf(_intro_left - game_delta, 0.0)
-	var progress := 1.0 - _intro_left / _intro_total
-	position = _intro_from.lerp(_intro_to, _ease_out(progress))
 
 
 func _update_glide(real_delta: float) -> void:
@@ -504,8 +460,7 @@ func _glide_size() -> void:
 
 
 func _target_size() -> float:
-	# The intro frames the boss up close in either mode.
-	if _intro or _context() == CONTEXT_FRONTLINE:
+	if _context() == CONTEXT_FRONTLINE:
 		return bounds.camera_size_frontline
 	return bounds.camera_size_overview
 
@@ -513,8 +468,6 @@ func _target_size() -> float:
 func _context() -> StringName:
 	if _commander_mode:
 		return CONTEXT_COMMANDER
-	if _in_prep:
-		return CONTEXT_PREP
 	return CONTEXT_FRONTLINE
 
 
@@ -570,41 +523,18 @@ func _on_mode_changed(mode: StringName) -> void:
 	_update_frame()
 
 
+## Wave phases never move the camera or change its view (CAM-20). BOSS_INTRO only holds it still
+## (CAM-21); the Hazard Trial cuts into and back out of the room.
 func _on_state_changed(new_state: StringName) -> void:
-	var before := _context()
 	_state = new_state
-	_in_prep = (new_state == &"PREP")
-	if combat_starts_third_person and new_state in [&"COMBAT", STATE_BOSS_INTRO]:
-		_third_person_chosen = true
-	if _state in [STATE_SUMMARY, STATE_REWARD_PICK]:
-		_update_cursor()
+	_intro = new_state == STATE_BOSS_INTRO
 	_clear_held()
 	if new_state == STATE_HAZARD_TRIAL:
 		_enter_hazard()
 		return
 	if _hazard:
-		# Leaving the room, whichever signal comes first. PREP is the normal way out; any other
-		# state (a reset or a recovery) cuts to that state's own frame instead.
-		_leave_hazard(new_state == &"PREP")
-		if new_state == STATE_BOSS_INTRO:
-			_start_intro()
-			_update_frame()
-		_sync_corridor_chase()
-		return
-	# The intro pans from, and PREP glides back from, the commander's place on the top-down camera.
-	if _chase_on and _state_needs_top_down(new_state):
-		_stop_corridor_chase()
-	if new_state == STATE_BOSS_INTRO:
-		_start_intro()
-		_update_frame()
-		return
-	var was_intro := _intro
-	_intro = false
-	# Every PREP starts from the default focus, even when Commander mode carried over.
-	# After the intro the camera glides to the next state's frame.
-	if was_intro or _context() != before or new_state == &"PREP":
-		_glide_to_focus(transition_time)
-		_glide_size()
+		# Leaving the room, whichever signal comes first.
+		_leave_hazard()
 	_update_frame()
 	_sync_corridor_chase()
 
@@ -620,7 +550,9 @@ func _on_hazard_trial_entered(_wave_index: int, _enemy_types: Array) -> void:
 
 func _on_hazard_trial_exited(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int) -> void:
 	if _hazard:
-		_leave_hazard(true)
+		_leave_hazard()
+		_update_frame()
+		_sync_corridor_chase()
 
 
 ## Cuts to the room: a hard cut, since the room is far from the corridor and a glide would fly
@@ -631,7 +563,6 @@ func _enter_hazard() -> void:
 	if _hazard:
 		return
 	_hazard = true
-	_intro = false
 	_velocity = Vector3.ZERO
 	_glide_left = 0.0
 	_size_left = 0.0
@@ -674,11 +605,10 @@ func _state_needs_top_down(state: StringName) -> bool:
 	return state == &"PREP"
 
 
-## The corridor view may be on only in Frontline and Commander mode.
+## The corridor view may be on in Frontline and Commander mode, outside the Hazard Trial. The
+## boss intro keeps whichever view was on (CAM-21).
 func _can_use_corridor_chase() -> bool:
-	if corridor_chase == null or _hazard:
-		return false
-	return not _intro and not _in_prep
+	return corridor_chase != null and not _hazard
 
 
 ## Brings the corridor view in line with the player's choice and where it is allowed. Starting it
@@ -799,7 +729,7 @@ func _wants_captured_cursor() -> bool:
 		return false
 	if TimeManager.is_paused or ScreenManager.has_dialog():
 		return false
-	if _state in [STATE_SUMMARY, STATE_REWARD_PICK] or _run_over:
+	if _run_over:
 		return false
 	if _has_selection():
 		return false
@@ -885,35 +815,23 @@ func _make_chase_camera() -> void:
 ## Cuts out of the room. Back to PREP: the default PREP frame, the middle of the corridor at
 ## the overview size, whatever the mode (a pan made before entering is not restored). Into any
 ## other state: that state's default frame. Either way the view goes back to the corridor camera.
-func _leave_hazard(to_prep: bool) -> void:
+func _leave_hazard() -> void:
 	_hazard = false
-	if to_prep:
-		_in_prep = true
 	_velocity = Vector3.ZERO
 	_glide_left = 0.0
 	_size_left = 0.0
 	_clear_held()
 	_stop_shake()
 	_stop_chase()
-	position = _prep_focus() if to_prep else get_default_focus()
+	position = get_default_focus()
 	if _camera != null and bounds != null:
-		_camera.size = bounds.camera_size_overview if to_prep else _target_size()
+		_camera.size = _target_size()
 	_update_frame()
-
-
-## The middle of the camera bounds, the PREP frame's focus.
-func _prep_focus() -> Vector3:
-	if bounds == null:
-		return _home
-	var center := bounds.global_position
-	return Vector3(center.x, _home.y, center.z)
 
 
 func _current_frame() -> StringName:
 	if _hazard:
 		return FRAME_HAZARD_TRIAL
-	if _intro:
-		return FRAME_BOSS_INTRO
 	return FRAME_FRONTLINE if _context() == CONTEXT_FRONTLINE else FRAME_OVERVIEW
 
 

@@ -27,9 +27,6 @@ func _ready() -> void:
 	add_child(_main)
 	await _frames(5)
 	_rig = _main.find_child("CameraRig", true, false) as CameraRig
-	if _rig != null:
-		# These checks are about the top-down camera; a wave would otherwise open on the chase view.
-		_rig.combat_starts_third_person = false
 	_waves = _main.find_child("WaveManager", true, false) as WaveManager
 	_commander = get_tree().get_first_node_in_group(&"commander") as Node3D
 	if _commander == null:
@@ -49,15 +46,15 @@ func _ready() -> void:
 
 func _run() -> void:
 	var bounds := _rig.bounds
-	# PREP opens on the bounds' prep_focus when the level sets one, else on their middle.
-	var centre := _flat(bounds.prep_focus.global_position if bounds.prep_focus != null else bounds.global_position)
 
-	# Entering PREP: overview, on the PREP focus.
+	# PREP has no camera frame of its own since Update 1 (CAM-20): Frontline keeps following the
+	# commander at the Frontline size, and the view stays top-down.
 	_waves.start_prep()
-	_check("entering PREP starts a glide", _rig.is_gliding())
+	_check("entering PREP starts no glide", not _rig.is_gliding())
 	await _wait(0.6)
-	_check("PREP opens on the PREP focus", _near(_focus(), centre))
-	_check("PREP uses the overview size", is_equal_approx(_camera.size, bounds.camera_size_overview))
+	_check("PREP keeps the top-down view", not _rig.is_third_person())
+	_check("PREP keeps the Frontline size", is_equal_approx(_camera.size, bounds.camera_size_frontline))
+	_check("PREP keeps following the commander", _near(_focus(), _flat(bounds.clamp_focus(_commander.global_position, true)), 0.5))
 
 	# The bounds reach both ends of the map.
 	var fortress := get_tree().get_first_node_in_group(&"fortress") as Node3D
@@ -67,35 +64,7 @@ func _run() -> void:
 	if spawn != null:
 		_check("spawn zone is in frame with the focus at the right end", _in_frame_at_end(spawn.global_position, 1))
 
-	# Pan, then C brings it back.
-	await _hold(&"move_right", 0.4)
-	var panned := _focus()
-	_check("WASD pans in PREP", panned.distance_to(centre) > 1.0)
-	# Holding a pan key well past each end stops at the bounds.
-	var rect := bounds.get_rect()
-	# Long enough to cross the whole bounds from the PREP focus.
-	await _hold(&"move_right", 5.2)
-	_check("holding right stops at the spawn end of the bounds", _focus().x <= rect.end.x + NEAR and _focus().x >= rect.end.x - 1.0)
-	await _hold(&"move_left", 6.0)
-	_check("holding left stops at the Fortress end of the bounds", _focus().x >= rect.position.x - NEAR and _focus().x <= rect.position.x + 1.0)
-	await _hold(&"move_up", 2.0)
-	await _hold(&"move_down", 0.01)
-	_check("panning across the corridor stays in the bounds", rect.grow(NEAR).has_point(Vector2(_focus().x, _focus().z)))
-	_press(&"camera_recenter")
-	await _wait(0.1)
-	_check("recenter glides, it does not jump", _rig.is_gliding() and _focus().distance_to(centre) > NEAR)
-	await _wait(0.3)
-	_check("C returns to the PREP focus in 0.3 s", _near(_focus(), centre))
-
-	# Pan still works while paused, on the real-time clock.
-	TimeManager.request_pause(TimeManager.REASON_USER)
-	await _hold(&"move_left", 0.3)
-	_check("WASD pans while paused", _focus().distance_to(centre) > 1.0)
-	TimeManager.release_pause(TimeManager.REASON_USER)
-	_press(&"camera_recenter")
-	await _wait(0.4)
-
-	# Tab in PREP: free switch to Commander mode, focus on the commander at the command post.
+	# Tab: Commander mode, focus on the commander at the command post.
 	# A key held when the context changes stays ignored until it is released, even after the glide.
 	_key(KEY_W, true)
 	_tab()
@@ -105,19 +74,52 @@ func _run() -> void:
 	await _wait(0.8)
 	var post := _flat(bounds.clamp_focus(_commander.global_position))
 	_check("Commander mode focuses the commander, kept in the bounds", _near(_focus(), post))
+	_check("Commander mode uses the overview size", is_equal_approx(_camera.size, bounds.camera_size_overview))
 	_check("a key held through the change does not drift the camera after the glide", not _rig.is_gliding() and _near(_focus(), post))
 	_key(KEY_W, false)
 	await _frames(1)
-	await _hold_w()
-	_check("pressing the key again pans", _focus().distance_to(post) > 0.5)
+
+	# Pan, then C brings it back.
+	await _hold(&"move_right", 0.4)
+	_check("WASD pans in Commander mode", _focus().distance_to(post) > 1.0)
+	# Holding a pan key well past each end stops at the bounds.
+	var rect := bounds.get_rect()
+	# Long enough to cross the whole bounds from the commander at the Fortress.
+	await _hold(&"move_right", maxf(5.2, rect.size.x / _rig.camera_pan_speed + 1.0))
+	_check("holding right stops at the spawn end of the bounds", _focus().x <= rect.end.x + NEAR and _focus().x >= rect.end.x - 1.0)
+	await _hold(&"move_left", maxf(6.0, rect.size.x / _rig.camera_pan_speed + 1.0))
+	_check("holding left stops at the Fortress end of the bounds", _focus().x >= rect.position.x - NEAR and _focus().x <= rect.position.x + 1.0)
+	await _hold(&"move_up", 2.0)
+	await _hold(&"move_down", 0.01)
+	_check("panning across the corridor stays in the bounds", rect.grow(NEAR).has_point(Vector2(_focus().x, _focus().z)))
+	_press(&"camera_recenter")
+	await _wait(0.1)
+	_check("recenter glides, it does not jump", _rig.is_gliding() and _focus().distance_to(post) > NEAR)
+	await _wait(0.3)
+	_check("C returns to the commander in 0.3 s", _near(_focus(), post))
+
+	# Pan still works while paused, on the real-time clock.
+	TimeManager.request_pause(TimeManager.REASON_USER)
+	await _hold(&"move_left", 0.3)
+	_check("WASD pans while paused", _focus().distance_to(post) > 1.0)
+	TimeManager.release_pause(TimeManager.REASON_USER)
 	_press(&"camera_recenter")
 	await _wait(0.4)
 
-	# Pan away, Tab back to PREP, Tab into Commander again: no remembered pan.
+	# A wave starting in Commander mode does not move the camera either.
 	await _hold(&"move_right", 0.4)
+	var panned := _focus()
+	_waves.start_combat()
+	await _wait(0.3)
+	_check("COMBAT starting does not move the Commander-mode camera", _near(_focus(), panned))
+	_waves.start_prep()
+	await _wait(0.3)
+	_check("PREP starting does not move it either", _near(_focus(), panned))
+
+	# Deploy, then Commander again: no remembered pan.
 	_switch.request()
 	await _wait(0.6)
-	_check("Deploy in PREP goes back to the PREP focus", _near(_focus(), centre))
+	_check("Deploy in PREP goes back to the commander", _near(_focus(), _flat(bounds.clamp_focus(_commander.global_position, true)), 0.5))
 	_switch.request()
 	await _wait(0.6)
 	_check("entering Commander again does not keep the old pan", _near(_focus(), post))
@@ -188,16 +190,15 @@ func _run() -> void:
 	await _hold_w()
 	_check("pressing W again after Deploy moves the commander", not _near(_flat(_commander.global_position), landing))
 
-	# Reduced motion turns the glides into cuts.
-	EventBus.settings_changed.emit(&"settings", &"reduced_motion", true)
+	# Reduced motion turning glides into cuts is covered by test_camera_rig.
 	_waves.start_prep()
-	await _frames(1)
-	_check("reduced motion: PREP is an instant cut", not _rig.is_gliding() and _near(_focus(), centre))
-	EventBus.settings_changed.emit(&"settings", &"reduced_motion", false)
+	await _frames(2)
 	await _test_dialog_lock()
 
 
 func _test_dialog_lock() -> void:
+	# The pan part runs in Commander mode, the only context where WASD pans (CAM-02).
+	await _switch_mode(true)
 	_key(KEY_D, true)
 	await _wait(0.2)
 	var focus_before := _focus()
@@ -205,7 +206,7 @@ func _test_dialog_lock() -> void:
 	await _wait(0.2)
 	_check("opening a dialog stops a pan already in progress", _near(_focus(), focus_before, LOCK_TOLERANCE))
 	_key(KEY_D, false)
-	await _check_wasd_locked("PREP dialog")
+	await _check_wasd_locked("Commander dialog")
 	_key(KEY_W, true)
 	await _frames(1)
 	focus_before = _focus()
@@ -217,6 +218,7 @@ func _test_dialog_lock() -> void:
 	await _hold_w()
 	_check("pressing W again after a dialog pans", not _near(_focus(), focus_before))
 
+	await _switch_mode(false)
 	_waves.start_combat()
 	await _wait(0.6)
 	_open_test_dialog()
@@ -233,6 +235,19 @@ func _test_dialog_lock() -> void:
 	await _frames(1)
 	await _hold_w()
 	_check("pressing W again after a dialog moves the commander", not _near(_flat(_commander.global_position), position_before))
+
+
+## Recall (to Commander mode) or Deploy, waiting out the cooldown and the channel.
+func _switch_mode(to_commander: bool) -> void:
+	if _commander.is_commander_mode == to_commander:
+		return
+	await _wait(maxf(_switch.cooldown_left, 0.0) / maxf(Engine.time_scale, 0.001) + 0.1)
+	_switch.request()
+	var end := TimeManager.real_time + 10.0
+	while _commander.is_commander_mode != to_commander and TimeManager.real_time < end:
+		await _frames(1)
+	await _wait(0.6)
+	_check("switched to %s" % ("Commander" if to_commander else "Frontline"), _commander.is_commander_mode == to_commander)
 
 
 func _open_test_dialog() -> void:
