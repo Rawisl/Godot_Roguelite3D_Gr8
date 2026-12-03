@@ -37,6 +37,7 @@
 [ext_resource type="PackedScene" uid="uid://cfrxnqetkxddw" path="res://ui/hud/parts/tutorial_hint.tscn" id="30_tutorial"]
 [ext_resource type="PackedScene" uid="uid://dvkgn5hpjf1gi" path="res://ui/hud/parts/wave_preview.tscn" id="31_preview"]
 
+[ext_resource type="Script" path="res://ui/world/slot_wheel.gd" id="33_wheel"]
 [ext_resource type="ShaderMaterial" uid="uid://cksir6f6ci11x" path="res://ui/theme/modal_blur.tres" id="modal_blur"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_resbox"]
@@ -312,6 +313,17 @@ layout_mode = 0
 
 [node name="HealPrompt" parent="Root" instance=ExtResource("27_hprompt")]
 layout_mode = 0
+
+[node name="SlotWheel" type="Control" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("33_wheel")
 
 [node name="BossIntro" parent="Root" unique_id=297996740 instance=ExtResource("20_bintro")]
 layout_mode = 1

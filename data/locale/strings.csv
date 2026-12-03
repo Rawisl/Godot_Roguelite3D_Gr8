@@ -740,3 +740,22 @@ weather.rain,Mưa
 weather.fog,Sương mù
 weather.sandstorm,Bão cát
 weather.blood_moon,Trăng máu
+panel.paused_read_only,Không thao tác được khi tạm dừng
+panel.in_hazard,Không thao tác được trong Hazard Trial
+panel.prep_only,Chỉ thao tác được lúc chuẩn bị
+panel.glyph.reclaim,↺
+panel.tower.reclaim,Thu hồi (+{gold} vàng)
+dialog.reclaim.title,Thu hồi công trình?
+dialog.reclaim.confirm,Thu hồi
+dialog.sell.game_runs,Game vẫn chạy trong lúc hộp này mở.
+wheel.build,Xây
+wheel.upgrade,Nâng cấp
+wheel.sell,Bán
+wheel.reclaim,Thu hồi
+wheel.free,Miễn phí
+wheel.slot,Slot
+wheel.empty,Trống
+wheel.tower_level,{name} cấp {level}
+wheel.tower_tier,{name} {tier}
+wheel.ruined,Đổ nát · {name} {tier}
+wheel.build_title,Xây trụ
