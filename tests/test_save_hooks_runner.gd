@@ -187,6 +187,7 @@ func _clear_wave(wm: WaveManager, prestige: int) -> void:
 	wm.waves_cleared = wm.current_wave - 1
 	wm.wave_state = Enums.WaveState.COMBAT
 	wm.spawn_queue.clear()
+	wm._spawn_waves.clear()
 	wm.enemies_alive = 1
 	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, 1.0, prestige, false, false)
 	await get_tree().process_frame
@@ -247,7 +248,9 @@ func test_wave_clear_prestige_added() -> void:
 	assert_true(rs.prestige_pending == expected, "Pending holds the kill prestige plus the wave clear prestige")
 	assert_true(rs.wave_prestige_buffer == 0, "The wave buffer is emptied once it moved into pending")
 	assert_true(not _pending.is_empty() and _pending.back() == rs.prestige_pending, "prestige_pending_changed carries the total")
-	assert_true(wm.current_wave == 4, "The clear moves on to the next wave")
+	assert_true(wm.current_wave == 3 and wm._upcoming_wave() == 4, "The clear leaves wave 4 as the next wave")
+	# The number moves only when the next wave starts.
+	wm.current_wave = 4
 	await _clear_wave(wm, 0)
 	assert_true(rs.prestige_pending == expected + PrestigeCalc.wave_clear_prestige(4), "The next wave adds its own wave clear prestige on top")
 	wm.free()
@@ -298,6 +301,7 @@ func test_loss_mid_wave() -> void:
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	wm.wave_state = Enums.WaveState.COMBAT
 	wm.spawn_queue.clear()
+	wm._spawn_waves.clear()
 	wm.enemies_alive = 3
 	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, 4.0, 6, false, false)
 	var buffer := rs.wave_prestige_buffer

@@ -1,5 +1,6 @@
 extends Node
 # TODO(kiezroth): remove wave_summary_ready and summary_continue_requested together with the summary panel in the HUD rework
+# TODO(kiezroth): in the HUD rework, drop the SUMMARY and REWARD_PICK branches left in the camera, time manager, boss timer, commander, audio manager and HUD parts, which no wave reaches any more
 @warning_ignore_start("unused_signal")
 
 #-----------------------Run and Wave-----------------------#

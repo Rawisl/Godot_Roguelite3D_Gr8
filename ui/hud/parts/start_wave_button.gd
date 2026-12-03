@@ -1,10 +1,11 @@
 class_name StartWaveButton
 extends Button
-## Calls the next wave: PREP has no countdown, the player starts the wave here. Shown while
-## WaveManager says the next wave can be called, never in the Hazard Trial room, mouse only (no shortcut, no
-## keyboard focus). Grey with the reason while paused or while a
-## transaction dialog is open. Until the Hazard Trial of this wave is used, a small line above it
-## reminds the player; it never blocks the button.
+## Calls the next wave early. Waves also start by themselves when their clock runs out; the button
+## is there during the opening countdown, once a normal wave is old enough (in combat or in PREP) and
+## in the PREP after a boss. Shown while WaveManager says the next wave can be called, never in the
+## Hazard Trial room, mouse only (no shortcut, no keyboard focus). Grey with the reason while paused
+## or while a transaction dialog is open. Until the Hazard Trial of this wave is used, a small line
+## above it reminds the player; it never blocks the button.
 
 var _available := false
 var _paused := false
@@ -73,7 +74,9 @@ func _refresh_text() -> void:
 
 func _refresh() -> void:
 	visible = _available and _state != &"HAZARD_TRIAL"
-	_hazard_hint.visible = visible and not _hazard_used
+	# The Hazard Trial is only offered in PREP, while the button also shows during a wave.
+	var in_wave := _state == &"COMBAT" or _state == &"BOSS_COMBAT"
+	_hazard_hint.visible = visible and not _hazard_used and not in_wave
 	var reason := _lock_reason()
 	disabled = _sent or reason != &""
 	tooltip_text = tr(reason) if reason != &"" else ""

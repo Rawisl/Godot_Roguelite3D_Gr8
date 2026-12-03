@@ -9,6 +9,8 @@ extends "res://tests/cheat_main.gd"
 ##                     and Battle Cry as soon as they are ready; it keeps 6 m from a boss while
 ##                     other units are left, then fights the boss; under half HP it retreats to Commander mode
 ##                     until the next PREP (default)
+##   --early           call every wave as soon as the next wave button is available, also during
+##                     combat (default: the bot never calls, the wave clock starts each wave)
 ##   --waves=N         stop after N waves are cleared (default 20)
 ##   --speed=N         time scale during combat, 1..3 (default 3)
 ##   --cap-upgrades=N  repeatable cap purchases in the test profile (default 0)
@@ -39,13 +41,24 @@ var speed := 3
 var soak := false
 var cap_upgrades := 0
 var out_path := ""
+var early := false
 
 var _wm: WaveManager
 var _rs: RunState
 var _build: BuildService
 var _commander: Node3D
 var _fortress: Node3D
+## PREPs announced so far and the last one the bot played.
+var _prep_count := 0
 var _prep_done_for := -1
+var _next_wave := 1
+var _next_wave_available := false
+## True only while the bot's own next wave request is being handled.
+var _calling := false
+## Combat seconds of the whole run, for the length of each wave.
+var _combat_total := 0.0
+## Rows of the waves that started, by wave index; waves can overlap.
+var _rows := {}
 var _combat_time := 0.0
 var _finished := false
 var _result := &"RUNNING"
@@ -82,7 +95,9 @@ func _ready() -> void:
 	_rs = get_node(^"Gameplay/RunState") as RunState
 	_build = get_node(^"Gameplay/BuildService") as BuildService
 	_wm.enable_victory_screen = false
-	EventBus.enemy_spawned.connect(func(_e: Node) -> void: _spawned_total += 1; _wave_row["spawned"] = int(_wave_row.get("spawned", 0)) + 1)
+	EventBus.enemy_spawned.connect(_on_enemy_spawned)
+	EventBus.prep_started.connect(func(_w: int, _gain: int, _left: float) -> void: _prep_count += 1)
+	EventBus.next_wave_available_changed.connect(func(available: bool) -> void: _next_wave_available = available)
 	EventBus.stuck_event_logged.connect(_on_stuck_logged)
 	EventBus.enemy_died.connect(_on_enemy_died)
 	EventBus.wave_cleared.connect(_on_wave_cleared)
@@ -106,7 +121,7 @@ func _start_run() -> void:
 	# The first PREP queue was built before the seed was set.
 	_wm._build_spawn_queue_for_wave(_wm.current_wave)
 	_started = true
-	print("[bot] seed %d, mode %s, %d waves at x%d%s" % [seed_value, mode, max_waves, speed, ", soak" if soak else ""])
+	print("[bot] seed %d, mode %s, %d waves at x%d%s%s" % [seed_value, mode, max_waves, speed, ", soak" if soak else "", ", early" if early else ""])
 
 
 func _read_args() -> void:
@@ -120,6 +135,7 @@ func _read_args() -> void:
 			"waves": max_waves = int(value)
 			"speed": speed = clampi(int(value), 1, 3)
 			"soak": soak = true
+			"early": early = true
 			"cap-upgrades": cap_upgrades = maxi(0, int(value))
 			"out": out_path = value
 
@@ -141,20 +157,34 @@ func _physics_process(delta: float) -> void:
 			if TimeManager.get_time_scale() != speed:
 				TimeManager.set_time_scale(speed)
 			_combat_time += delta
+			_combat_total += delta
 			if mode == &"frontline":
 				_frontline_step(delta)
 			var limit := GameConfig.wave_hard_cap + _wm.get_spawn_duration(_wm.current_wave) + HANG_MARGIN
 			if _combat_time > limit:
 				_wave_row["hung"] = true
 				_finish(&"WAVE_HUNG")
+	if early:
+		_call_next_wave()
+
+
+func _call_next_wave() -> void:
+	if _finished or not _next_wave_available:
+		return
+	# The opening PREP is played first, so the starter gold is spent before wave 1.
+	if _wm.wave_state == Enums.WaveState.PREP and _prep_done_for != _prep_count:
+		return
+	_calling = true
+	EventBus.next_wave_requested.emit()
+	_calling = false
 
 
 func _play_prep() -> void:
-	if _prep_done_for == _wm.current_wave:
+	if _prep_done_for == _prep_count:
 		return
 	if _commander == null:
 		return
-	_prep_done_for = _wm.current_wave
+	_prep_done_for = _prep_count
 	# AFK goes to Commander mode; Frontline goes back to the field after a retreat.
 	var in_command := bool(_commander.get(&"is_commander_mode"))
 	if (mode == &"afk") != in_command:
@@ -163,14 +193,11 @@ func _play_prep() -> void:
 			switch.request()
 	if OS.has_environment("BOT_TRACE"):
 		EventBus.build_denied.connect(func(r: StringName, sh: int) -> void: print("[bot] denied ", r, " ", sh), CONNECT_ONE_SHOT)
-		print("[bot] prep ", _wm.current_wave, " gold ", (get_node(^"Gameplay/GoldManager") as GoldManager).gold)
+		print("[bot] prep before wave ", _next_wave, " gold ", (get_node(^"Gameplay/GoldManager") as GoldManager).gold)
 	if soak:
 		# Strong towers so units die the normal way; the soak checks movement, not the economy.
 		(get_node(^"Gameplay/GoldManager") as GoldManager).gold = SOAK_GOLD
 	_spend_gold()
-	_record_tower_levels()
-	_wave_row = {"wave": _wm.current_wave, "spawned": 0, "stuck_culls": 0, "hard_cap_culls": 0}
-	EventBus.next_wave_requested.emit()
 
 
 func _spend_gold() -> void:
@@ -184,7 +211,7 @@ func _spend_gold() -> void:
 	var gold := get_node(^"Gameplay/GoldManager") as GoldManager
 	# One Heal station from HEAL_FROM_WAVE, on the free ground cell nearest the Fortress, before
 	# any other spending.
-	if not _heal_built and _fortress != null and _wm.current_wave >= HEAL_FROM_WAVE 			and gold.gold >= _build.get_data(&"heal_station").get_total_cost(1):
+	if not _heal_built and _fortress != null and _next_wave >= HEAL_FROM_WAVE 			and gold.gold >= _build.get_data(&"heal_station").get_total_cost(1):
 		var best: Slot = null
 		for slot in slots:
 			if slot.zone == Enums.SlotZone.GROUND and slot.state == Enums.SlotState.EMPTY:
@@ -217,7 +244,7 @@ func _spend_gold() -> void:
 			break
 
 
-func _record_tower_levels() -> void:
+func _record_tower_levels(wave: int) -> void:
 	if not is_inside_tree():
 		return
 	var top := 0
@@ -225,7 +252,7 @@ func _record_tower_levels() -> void:
 		var tower := node as Tower
 		if tower != null and not (tower.data != null and tower.data.id == &"heal_station"):
 			top = maxi(top, tower.level)
-	_tower_level_at[_wm.current_wave] = top
+	_tower_level_at[wave] = top
 
 
 ## The commander walks to the nearest unit it may hit and swings at it.
@@ -310,11 +337,28 @@ func _keep_alive() -> void:
 			h.hp = h.max_hp
 
 
-func _on_wave_started(_index: int) -> void:
+func _on_wave_started(index: int) -> void:
+	print("[bot] wave_started %d (%s)" % [index, "called" if _calling else "clock"])
+	_next_wave = index + 1
 	_combat_time = 0.0
+	_wave_row = {"wave": index, "spawned": 0, "stuck_culls": 0, "hard_cap_culls": 0, "combat_start": _combat_total}
+	_rows[index] = _wave_row
+	_record_tower_levels(index)
 	if is_instance_valid(_commander):
 		_wave_row["commander_hp_min"] = _commander.health.hp
 		_wave_row["commander_max_hp"] = _commander.health.max_hp
+
+
+## The row of that wave, or the latest one for units that carry no wave of their own.
+func _row_of(wave: int) -> Dictionary:
+	return _rows.get(wave, _wave_row)
+
+
+func _on_enemy_spawned(unit: Node) -> void:
+	_spawned_total += 1
+	var enemy := unit as Enemy
+	var row := _row_of(enemy.spawn_wave if enemy != null else 0)
+	row["spawned"] = int(row.get("spawned", 0)) + 1
 
 
 func _on_commander_hp_changed(current_hp: int, max_hp: int) -> void:
@@ -335,10 +379,11 @@ func _on_projectile_hit(target: Node, amount: int, _damage_type: StringName, _re
 		_wave_row["tower_damage"] = int(_wave_row.get("tower_damage", 0)) + amount
 
 
-func _on_stuck_logged(tier: int, _type: StringName, _pos: Vector3, _wave: int) -> void:
+func _on_stuck_logged(tier: int, _type: StringName, _pos: Vector3, wave: int) -> void:
 	if tier == 4:
 		_stuck_culls += 1
-		_wave_row["stuck_culls"] = int(_wave_row.get("stuck_culls", 0)) + 1
+		var row := _row_of(wave)
+		row["stuck_culls"] = int(row.get("stuck_culls", 0)) + 1
 
 
 func _on_enemy_died(_id: StringName, _p: Vector3, _g: float, _pr: int, is_cull: bool, _c: bool) -> void:
@@ -351,10 +396,12 @@ func _on_wave_cleared(index: int) -> void:
 	var xp := _wm.get_xp_tracker()
 	var level: int = int(xp.commander_level) if xp != null else 0
 	_levels_at[index] = level
-	_wave_row["combat_s"] = snappedf(_combat_time, 0.1)
-	_wave_row["commander_level"] = level
-	_wave_row["min_duration"] = _wm.get_spawn_duration(index)
-	_waves.append(_wave_row.duplicate())
+	var row := _row_of(index)
+	row["combat_s"] = snappedf(_combat_total - float(row.get("combat_start", 0.0)), 0.1)
+	row["commander_level"] = level
+	row["min_duration"] = _wm.get_spawn_duration(index)
+	_waves.append(row.duplicate())
+	print("[bot] wave_cleared %d" % index)
 	if index >= max_waves:
 		_finish(&"DONE")
 
@@ -384,7 +431,7 @@ func _finish(result: StringName) -> void:
 	_result = result
 	TimeManager.reset_time_scale()
 	var row := {
-		"seed": seed_value, "mode": String(mode), "speed": speed, "soak": soak, "cap_upgrades": cap_upgrades,
+		"seed": seed_value, "mode": String(mode), "speed": speed, "soak": soak, "early": early, "cap_upgrades": cap_upgrades,
 		"result": String(result), "waves_cleared": _waves.size(),
 		"spawned": _spawned_total, "stuck_culls": _stuck_culls, "hard_cap_culls": _hard_cap_culls,
 		"cull_pct": 100.0 * float(_stuck_culls + _hard_cap_culls) / float(maxi(1, _spawned_total)),

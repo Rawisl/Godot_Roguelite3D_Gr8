@@ -347,6 +347,7 @@ func test_wave_fsm_and_8_grunts_flow() -> void:
 	var wave_manager := WaveManager.new()
 	wave_manager.spawn_interval = 0.05
 	wave_manager.default_wave_1_count = 8
+	wave_manager.wave_clock_enabled = false
 
 	var states_received: Array[StringName] = []
 	var on_state_changed := func(new_st: StringName): states_received.append(new_st)
@@ -369,7 +370,7 @@ func test_wave_fsm_and_8_grunts_flow() -> void:
 	assert_true(wave_manager.wave_state == Enums.WaveState.PREP, "WaveManager enters PREP automatically on _ready()")
 	assert_true(states_received.has(&"PREP"), "EventBus emitted state_changed(&'PREP')")
 
-	# Verify PREP does not advance automatically after simulated elapsed time
+	# With the clock off, PREP does not advance after simulated elapsed time
 	for _i in range(50):
 		wave_manager._physics_process(1.0)
 	assert_true(wave_manager.wave_state == Enums.WaveState.PREP, "PREP does not advance automatically over time")
@@ -415,7 +416,7 @@ func test_wave_fsm_and_8_grunts_flow() -> void:
 	assert_true(wave_manager.wave_state == Enums.WaveState.PREP, "Wave transitions back to PREP when queue is empty and enemies_alive == 0")
 	assert_true(not states_received.has(&"SUMMARY"), "No summary state is announced")
 	assert_true(waves_cleared == [1], "EventBus emitted wave_cleared(1) once")
-	assert_true(wave_manager.current_wave == 2, "The next PREP is for wave 2")
+	assert_true(wave_manager.current_wave == 1 and wave_manager._upcoming_wave() == 2, "The PREP after wave 1 is before wave 2")
 
 	EventBus.state_changed.disconnect(on_state_changed.unbind(1))
 	EventBus.gold_delta.disconnect(on_gold_delta)
@@ -500,6 +501,7 @@ func test_wave_victory_flow(victory_wave: int, pending_picks: int, enable_screen
 
 	wm.wave_state = Enums.WaveState.BOSS_COMBAT
 	wm.spawn_queue.clear()
+	wm._spawn_waves.clear()
 	wm.enemies_alive = 1
 	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, 0.0, 0, false, true)
 	await get_tree().process_frame
@@ -507,7 +509,8 @@ func test_wave_victory_flow(victory_wave: int, pending_picks: int, enable_screen
 		"Clearing the victory wave records victory")
 	assert_true(victory_events == [victory_wave], "Victory is emitted once with the configured victory wave")
 	assert_true(wm.wave_state == Enums.WaveState.PREP, "Victory leads to PREP, pending picks included")
-	assert_true(wm.current_wave == victory_wave + 1, "The next PREP starts after the configured victory wave")
+	assert_true(wm.current_wave == victory_wave and wm._upcoming_wave() == victory_wave + 1,
+		"The PREP is before the wave after the configured victory wave")
 	assert_true(run_state.get_run_result() == &"SURVIVED", "Run result is SURVIVED after victory")
 	assert_true(TimeManager.has_pause_reason(TimeManager.REASON_VICTORY) == enable_screen,
 		"REASON_VICTORY pause only with the victory screen")
@@ -515,7 +518,7 @@ func test_wave_victory_flow(victory_wave: int, pending_picks: int, enable_screen
 
 	EventBus.victory_continue_requested.emit()
 	assert_true(not TimeManager.has_pause_reason(TimeManager.REASON_VICTORY), "REASON_VICTORY pause released")
-	assert_true(wm.wave_state == Enums.WaveState.PREP and wm.current_wave == victory_wave + 1,
+	assert_true(wm.wave_state == Enums.WaveState.PREP and wm.current_wave == victory_wave,
 		"Continue only releases the pause")
 	assert_true(wm.get("_prestige_pending") == prestige, "Continue does not award more prestige")
 	EventBus.next_wave_requested.emit()
@@ -541,6 +544,7 @@ func test_wave_same_frame_loss(wave: int, enemy_dies_first: bool) -> void:
 	var starting_gold := gold_manager.gold
 	wm.wave_state = Enums.WaveState.BOSS_COMBAT if wm.is_boss_wave() else Enums.WaveState.COMBAT
 	wm.spawn_queue.clear()
+	wm._spawn_waves.clear()
 	wm.enemies_alive = 1
 
 	if not enemy_dies_first:

@@ -171,6 +171,7 @@ func _end_wave(wm: WaveManager) -> void:
 	wm.wave_state = Enums.WaveState.BOSS_COMBAT if wm.is_boss_wave() else Enums.WaveState.COMBAT
 	wm.waves_cleared = wm.current_wave - 1
 	wm.spawn_queue.clear()
+	wm._spawn_waves.clear()
 	wm._finish_wave_clear()
 
 
