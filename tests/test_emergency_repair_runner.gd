@@ -1,9 +1,12 @@
 extends Node
-## F6 acceptance scene for Emergency repair: charges, cooldown, refusals, boss refund and UI signals.
-## Prints PASS/FAIL then quits.
+## F6 acceptance scene for the one Fortress repair (W12-KT13): three conditions (a charge off
+## cooldown, Mithril, near the Fortress), refusals that cost nothing and list every missing
+## condition, the R key and the Fortress panel's entry point giving the same result, the charge
+## on a boss death and the cooldown in game time. Prints PASS/FAIL then quits.
 
 const FORTRESS_SCENE: PackedScene = preload("res://entities/fortress/fortress.tscn")
 const COMMANDER_SCENE: PackedScene = preload("res://entities/commander/commander.tscn")
+const ZONE_CENTRE := Vector3(-14.0, 0.0, 0.0)
 
 var passes: int = 0
 var fails: int = 0
@@ -11,6 +14,8 @@ var fails: int = 0
 var _commander: CharacterBody3D
 var _repair: EmergencyRepair
 var _fortress: Fortress
+var _rs: RunState
+var _service: BuildService
 var _denied: Array[StringName] = []
 var _states: Array = []
 var _cooldowns: Array = []
@@ -20,11 +25,16 @@ var _repaired: Array = []
 
 func _ready() -> void:
 	print("\n=======================================================")
-	print("          EMERGENCY REPAIR VERIFICATION                  ")
+	print("          FORTRESS REPAIR VERIFICATION                   ")
 	print("=======================================================")
 
+	_rs = RunState.new()
+	add_child(_rs)
+	_service = BuildService.new()
+	add_child(_service)
 	_fortress = FORTRESS_SCENE.instantiate()
 	add_child(_fortress)
+	_add_return_zone()
 	_commander = COMMANDER_SCENE.instantiate()
 	add_child(_commander)
 	_commander.set_physics_process(false)
@@ -35,14 +45,17 @@ func _ready() -> void:
 		if id == &"emg_repair":
 			_cooldowns.append([left, total]))
 	EventBus.emergency_repair_charge_granted.connect(func(c: int) -> void: _granted.append(c))
-	EventBus.fortress_repaired.connect(func(amount: int, source: StringName) -> void: _repaired.append([amount, source]))
+	EventBus.fortress_repaired.connect(func(amount: int, charges_left: int) -> void: _repaired.append([amount, charges_left]))
 	await get_tree().process_frame
 
 	test_start_state()
-	test_refusals()
+	test_three_conditions()
+	test_other_refusals()
 	test_use_and_cooldown()
 	test_overheal()
 	test_exhausted()
+	test_near_fortress()
+	test_panel_entry_point()
 	test_boss_refund()
 	test_run_reset_and_bonus()
 	await test_key_press()
@@ -63,7 +76,22 @@ func assert_true(cond: bool, test_name: String) -> void:
 		printerr("  [FAIL] %s" % test_name)
 
 
-func _fresh(hp: int, commander_mode: bool = true) -> void:
+## The marker ModeSwitch reads: a 5 m cylinder around ZONE_CENTRE, found by name in the scene.
+func _add_return_zone() -> void:
+	var zone := Area3D.new()
+	zone.name = "ReturnZone"
+	var shape := CollisionShape3D.new()
+	shape.name = "CollisionShape3D"
+	var cylinder := CylinderShape3D.new()
+	cylinder.radius = 5.0
+	shape.shape = cylinder
+	zone.add_child(shape)
+	add_child(zone)
+	zone.global_position = ZONE_CENTRE
+
+
+## commander_mode true: Commander mode (always near). false: Frontline at `pos`.
+func _fresh(hp: int, commander_mode: bool = true, mithril: int = 5, pos: Vector3 = Vector3(40, 0, 0)) -> void:
 	_denied.clear()
 	_states.clear()
 	_cooldowns.clear()
@@ -71,6 +99,9 @@ func _fresh(hp: int, commander_mode: bool = true) -> void:
 	_repaired.clear()
 	_repair.reset()
 	_fortress.health.hp = hp
+	_rs.mithril = mithril
+	_commander.is_commander_mode = commander_mode
+	_commander.global_position = pos
 	EventBus.commander_mode_changed.emit(&"COMMANDER" if commander_mode else &"FRONTLINE")
 
 
@@ -80,120 +111,142 @@ func test_start_state() -> void:
 	assert_true(_repair.charges == 3, "3 charges")
 	assert_true(is_equal_approx(_repair.get_cooldown_left(), 0.0), "no cooldown")
 	assert_true(_states.size() == 1 and _states[0] == [3, 0.0, 0.2], "state signal (3, 0, 0.2) sent on reset")
-	assert_true(GameConfig.emg_repair_charges_max == 3 and is_equal_approx(GameConfig.emergency_repair_cooldown, 60.0), "constants: 3 charges, 60 s")
+	assert_true(GameConfig.emg_repair_charges_max == 3 and is_equal_approx(GameConfig.emergency_repair_cooldown, 60.0) and GameConfig.repair_mithril_cost == 1, "constants: 3 charges, 60 s, 1 Mithril")
 
 
-func test_refusals() -> void:
-	print("\n[GROUP 2] Refusals cost nothing and say why")
-	_fresh(500, false)
-	assert_true(_repair.try_use() == 0 and _denied == [EmergencyRepair.REASON_NOT_COMMANDER], "Frontline: refused, reason NOT_COMMANDER")
-	assert_true(_fortress.get_hp() == 500 and _repair.charges == 3 and _repair.get_cooldown_left() == 0.0, "Frontline: no HP, charge or cooldown change")
+func test_three_conditions() -> void:
+	print("\n[GROUP 2] Each missing condition refuses, costs nothing and is named (REP-09)")
+	_fresh(500, true, 0)
+	assert_true(_repair.get_denial_reasons() == [EmergencyRepair.REASON_NO_MITHRIL], "no Mithril: NO_MITHRIL only")
+	assert_true(_repair.try_use() == 0 and _denied == [EmergencyRepair.REASON_NO_MITHRIL], "no Mithril: refused")
+	assert_true(_fortress.get_hp() == 500 and _repair.charges == 3 and _repair.get_cooldown_left() == 0.0 and _rs.mithril == 0, "no Mithril: nothing spent")
 
+	_fresh(500, false, 5)
+	assert_true(_repair.get_denial_reasons() == [EmergencyRepair.REASON_NOT_NEAR], "Frontline far away: NOT_NEAR_FORTRESS only")
+	assert_true(_repair.try_use() == 0 and _rs.mithril == 5 and _repair.charges == 3, "far away: nothing spent")
+
+	_fresh(500, true, 5)
+	_repair.charges = 0
+	assert_true(_repair.get_denial_reasons() == [EmergencyRepair.REASON_NO_CHARGE], "no charge: NO_CHARGE")
+	_repair.charges = 2
+	_repair._cooldown_left = 10.0
+	assert_true(_repair.get_denial_reasons() == [EmergencyRepair.REASON_NO_CHARGE], "cooling down uses NO_CHARGE too")
+
+	_fresh(500, false, 0)
+	_repair.charges = 0
+	assert_true(_repair.get_denial_reasons() == [EmergencyRepair.REASON_NO_CHARGE, EmergencyRepair.REASON_NO_MITHRIL, EmergencyRepair.REASON_NOT_NEAR], "all three missing: all three reasons, in order")
+	assert_true(_repair.try_use() == 0 and _denied == [EmergencyRepair.REASON_NO_CHARGE], "the signal names the first one")
+	assert_true(_fortress.get_hp() == 500 and _rs.mithril == 0 and _repair.get_cooldown_left() == 0.0, "nothing spent")
+
+
+func test_other_refusals() -> void:
+	print("\n[GROUP 3] Pause, a full or a broken Fortress refuse on their own (REP-10)")
 	_fresh(1000)
-	assert_true(_repair.try_use() == 0 and _denied == [EmergencyRepair.REASON_FORTRESS_FULL], "Full HP: refused, reason FORTRESS_FULL")
-	assert_true(_repair.charges == 3 and _repair.get_cooldown_left() == 0.0, "Full HP: no charge spent, no cooldown")
+	assert_true(_repair.try_use() == 0 and _denied == [EmergencyRepair.REASON_FORTRESS_FULL], "Full HP: refused, reason FULL")
+	assert_true(_repair.charges == 3 and _repair.get_cooldown_left() == 0.0 and _rs.mithril == 5, "Full HP: nothing spent")
 	assert_true(_states.size() == 1 and _cooldowns.size() == 1, "Full HP: no state or cooldown update beyond the reset")
 
-	_fresh(500)
+	_fresh(500, false, 0)
 	TimeManager.request_pause(TimeManager.REASON_USER)
-	assert_true(_repair.try_use() == 0 and _denied == [EmergencyRepair.REASON_PAUSED], "Paused: refused, reason PAUSED")
+	assert_true(_repair.try_use() == 0 and _denied == [EmergencyRepair.REASON_PAUSED], "Paused: refused, reason PAUSED, before the conditions")
 	assert_true(_repair.charges == 3 and _fortress.get_hp() == 500, "Paused: nothing spent")
 	TimeManager.release_pause(TimeManager.REASON_USER)
 
-	_fresh(500, false)
-	TimeManager.request_pause(TimeManager.REASON_USER)
-	_repair.try_use()
-	assert_true(_denied == [EmergencyRepair.REASON_PAUSED], "Paused wins over the Frontline reason")
-	TimeManager.release_pause(TimeManager.REASON_USER)
+	_fresh(500)
+	var saved: StringName = GameState.wave_state
+	GameState.wave_state = &"BOSS_INTRO"
+	assert_true(_repair.get_denial_reasons() == [EmergencyRepair.REASON_BOSS_INTRO], "Boss intro: refused")
+	GameState.wave_state = saved
+
+	_fresh(500)
+	assert_true(_repair.get_denial_reasons().is_empty(), "COMBAT is fine: no PREP lock any more")
 
 
 func test_use_and_cooldown() -> void:
-	print("\n[GROUP 3] First use: 2/3, 20% heal, 60 s cooldown")
-	_fresh(500)
+	print("\n[GROUP 4] One repair: a charge, 1 Mithril, 20% heal, 60 s cooldown, one step")
+	_fresh(500, true, 3)
 	var healed: int = _repair.try_use()
 	assert_true(healed == 200 and _fortress.get_hp() == 700, "heals exactly 20%% of 1000: 500 -> 700")
-	assert_true(_repair.charges == 2, "charges 2/3")
+	assert_true(_repair.charges == 2 and _rs.mithril == 2, "charges 2/3, Mithril 3 -> 2")
 	assert_true(is_equal_approx(_repair.get_cooldown_left(), 60.0), "cooldown 60 s")
 	assert_true(_states.back() == [2, 60.0, 0.2], "state signal (2, 60, 0.2)")
 	assert_true(_cooldowns.back() == [60.0, 60.0], "skill_cooldown_changed(emg_repair, 60, 60)")
-	assert_true(_repaired == [[200, &"EMERGENCY"]], "fortress_repaired reports the EMERGENCY source")
+	assert_true(_repaired == [[200, 2]], "fortress_repaired(200, 2) after everything was spent (EVB-65)")
 
 	_denied.clear()
-	assert_true(_repair.try_use() == 0 and _denied == [EmergencyRepair.REASON_COOLDOWN], "second press: refused, reason COOLDOWN")
-	assert_true(_repair.charges == 2 and is_equal_approx(_repair.get_cooldown_left(), 60.0), "refusal keeps the charge and the cooldown")
+	assert_true(_repair.try_use() == 0 and _denied == [EmergencyRepair.REASON_NO_CHARGE], "second press: refused while cooling down")
+	assert_true(_repair.charges == 2 and _rs.mithril == 2 and is_equal_approx(_repair.get_cooldown_left(), 60.0), "refusal keeps the charge, the Mithril and the cooldown")
 
 
 func test_overheal() -> void:
-	print("\n[GROUP 4] Healing more than is missing still costs a charge and a cooldown")
+	print("\n[GROUP 5] Healing more than is missing still costs everything (CMD-13)")
 	_fresh(950)
 	var healed: int = _repair.try_use()
 	assert_true(healed == 50 and _fortress.get_hp() == 1000, "clamped at max HP: 950 -> 1000")
-	assert_true(_repair.charges == 2 and is_equal_approx(_repair.get_cooldown_left(), 60.0), "charge and cooldown spent")
+	assert_true(_repair.charges == 2 and _rs.mithril == 4 and is_equal_approx(_repair.get_cooldown_left(), 60.0), "charge, Mithril and cooldown spent")
 
 
 func test_exhausted() -> void:
-	print("\n[GROUP 5] 0/3 locks the key even with the cooldown at 0")
+	print("\n[GROUP 6] 0/3 refuses even with the cooldown at 0")
 	_fresh(100)
 	for i in 3:
 		_repair._cooldown_left = 0.0
 		assert_true(_repair.try_use() > 0, "use %d works" % (i + 1))
-	assert_true(_repair.charges == 0, "0/3 after three uses")
+	assert_true(_repair.charges == 0 and _rs.mithril == 2, "0/3 and 2 Mithril after three uses")
 	_repair._cooldown_left = 0.0
 	_fortress.health.hp = 100
 	_denied.clear()
-	assert_true(_repair.try_use() == 0 and _denied == [EmergencyRepair.REASON_NO_CHARGES], "locked: reason NO_CHARGES")
-	_repair._cooldown_left = 30.0
-	_denied.clear()
-	_repair.try_use()
-	assert_true(_denied == [EmergencyRepair.REASON_NO_CHARGES], "no charges wins over cooldown")
+	assert_true(_repair.try_use() == 0 and _denied == [EmergencyRepair.REASON_NO_CHARGE], "locked: reason NO_CHARGE")
+
+
+func test_near_fortress() -> void:
+	print("\n[GROUP 7] Near the Fortress: Commander mode always, Frontline inside the ReturnZone")
+	_fresh(500, false, 5, ZONE_CENTRE + Vector3(3.0, 0.0, 2.0))
+	assert_true(_repair.is_near_fortress() and _repair.try_use() == 200, "Frontline inside the zone repairs")
+	_fresh(500, false, 5, ZONE_CENTRE + Vector3(5.5, 0.0, 0.0))
+	assert_true(not _repair.is_near_fortress() and _repair.try_use() == 0, "Frontline 5.5 m away is refused")
+	_fresh(500, true, 5, ZONE_CENTRE + Vector3(7.5, 0.0, 0.0))
+	assert_true(_repair.is_near_fortress() and _repair.try_use() == 200, "Commander mode at the command post repairs")
+
+
+func test_panel_entry_point() -> void:
+	print("\n[GROUP 8] The Fortress panel's entry point is the same repair")
+	_fresh(500, true, 1)
+	assert_true(_service.get_repair_denial_reasons().is_empty(), "BuildService lists the same reasons: none")
+	assert_true(_service.repair_fortress(), "BuildService.repair_fortress repairs")
+	assert_true(_fortress.get_hp() == 700 and _repair.charges == 2 and _rs.mithril == 0, "same result as R: 700 HP, 2/3, Mithril spent")
+	assert_true(_service.get_repair_denial_reasons() == _repair.get_denial_reasons() and not _service.repair_fortress(), "then both refuse with the same reasons")
 
 
 func test_boss_refund() -> void:
-	print("\n[GROUP 6] +1 charge when the boss dies and the wave reaches SUMMARY")
+	print("\n[GROUP 9] +1 charge the moment a boss on the map dies (REP-11)")
 	_fresh(500)
 	_repair.charges = 0
 	_repair._cooldown_left = 42.0
 	EventBus.boss_defeated.emit()
-	assert_true(_repair.charges == 0, "nothing yet when the boss dies")
-	EventBus.wave_cleared.emit(5)
-	assert_true(_repair.charges == 1 and _granted == [1], "wave cleared with a dead boss: 1/3 and charge_granted(1)")
+	assert_true(_repair.charges == 1 and _granted == [1], "boss death: 1/3 at once and charge_granted(1)")
 	assert_true(is_equal_approx(_repair._cooldown_left, 42.0), "the bonus charge leaves the cooldown alone")
-	EventBus.wave_cleared.emit(6)
-	assert_true(_repair.charges == 1, "a normal wave gives nothing")
-	EventBus.wave_cleared.emit(7)
-	assert_true(_repair.charges == 1, "the refund is used up after one wave")
-
-	EventBus.boss_defeated.emit()
-	EventBus.wave_started.emit(8, false)
-	EventBus.wave_cleared.emit(8)
-	assert_true(_repair.charges == 1, "a boss flag from an earlier wave does not carry over")
-
-	EventBus.boss_defeated.emit()
-	# GameState also listens to run_ended and would warn about the state jump, so it sits this one out.
-	EventBus.run_ended.disconnect(GameState._on_run_ended)
-	EventBus.run_ended.emit(&"FORTRESS_DESTROYED", {})
-	EventBus.run_ended.connect(GameState._on_run_ended)
-	EventBus.wave_cleared.emit(9)
-	assert_true(_repair.charges == 1, "no refund when the run ended in that wave")
+	EventBus.wave_cleared.emit(5)
+	assert_true(_repair.charges == 1, "the wave clear gives nothing more")
 
 	_repair.charges = 2
 	EventBus.boss_defeated.emit()
-	EventBus.wave_cleared.emit(10)
 	assert_true(_repair.charges == 3, "2/3 becomes 3/3")
 	_granted.clear()
 	EventBus.boss_defeated.emit()
-	EventBus.wave_cleared.emit(15)
 	assert_true(_repair.charges == 3 and _granted.is_empty(), "3/3 stays 3/3, the spare charge is lost")
 
 
 func test_run_reset_and_bonus() -> void:
-	print("\n[GROUP 7] New run resets; meta bonus raises only the heal")
+	print("\n[GROUP 10] New run resets; meta bonus raises only the heal")
 	_repair.charges = 0
 	_repair._cooldown_left = 20.0
 	EventBus.run_started.emit()
 	assert_true(_repair.charges == 3 and _repair.get_cooldown_left() == 0.0, "run_started: back to 3/3, cooldown 0")
 	_repair.heal_bonus_pct = 0.09
 	_fortress.health.hp = 500
+	_rs.mithril = 1
+	_commander.is_commander_mode = true
 	assert_true(is_equal_approx(_repair.get_heal_pct(), 0.29), "bonus 0.09 gives 29%")
 	assert_true(_repair.try_use() == 290, "heals 290 of 1000 at 29%")
 	assert_true(_repair.charges == 2 and is_equal_approx(_repair.get_cooldown_left(), 60.0), "charges and cooldown are unchanged by the bonus")
@@ -201,7 +254,7 @@ func test_run_reset_and_bonus() -> void:
 
 
 func test_key_press() -> void:
-	print("\n[GROUP 8] The R action reaches the node")
+	print("\n[GROUP 11] The R action reaches the node, in both modes")
 	_fresh(500)
 	var event := InputEventAction.new()
 	event.action = &"emergency_repair"
@@ -211,15 +264,21 @@ func test_key_press() -> void:
 	await get_tree().process_frame
 	assert_true(_repair.charges == 2 and _fortress.get_hp() == 700, "pressing R in Commander mode repairs")
 
+	_fresh(500, false, 5, ZONE_CENTRE)
+	Input.parse_input_event(event)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(_repair.charges == 2 and _fortress.get_hp() == 700, "pressing R in Frontline inside the zone repairs too")
+
 	_fresh(500, false)
 	Input.parse_input_event(event)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	assert_true(_repair.charges == 3 and _denied == [EmergencyRepair.REASON_NOT_COMMANDER], "pressing R in Frontline is refused")
+	assert_true(_repair.charges == 3 and _denied == [EmergencyRepair.REASON_NOT_NEAR], "pressing R in Frontline far away is refused")
 
 
 func test_cooldown_time_scale() -> void:
-	print("\n[GROUP 9] Cooldown follows game time: x1, x2, x3 and Pause")
+	print("\n[GROUP 12] Cooldown follows game time: x1, x2, x3 and Pause")
 	await TimeManager.wait_real(0.3)
 	for scale in [1, 2, 3]:
 		_fresh(500)

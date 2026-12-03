@@ -2,10 +2,10 @@ extends PanelContainer
 ## Emergency repair slot: charges as dots with a number, a ring for the cooldown with the
 ## seconds left, and the reason in the tooltip when it cannot be used. Locked shows grey and
 ## spent charges are hollow dots, so nothing relies on colour alone.
-## The lock reason is worked out here from mode, pause, Fortress HP, charges and cooldown,
-## so it is right even before the commander sends a refusal.
+## The lock reasons come from EmergencyRepair.get_denial_reasons(), the same list the Fortress
+## panel shows; only the missing conditions get a line (REP-09). Without the commander the slot
+## works them out from pause, Fortress HP, charges and cooldown.
 
-const COMMANDER := &"COMMANDER"
 const SKILL_ID := &"emg_repair"
 
 ## Filled dot for a charge left, hollow dot for a spent one.
@@ -24,7 +24,7 @@ var _cd_end := 0.0
 var _cd_total := 0.0
 var _hp := 0
 var _max_hp := 0
-var _commander_mode := false
+var _mithril := 0
 var _paused := false
 var _next_denied_glow := 0.0
 var _glow_tween: Tween
@@ -49,7 +49,7 @@ func _ready() -> void:
 	EventBus.emergency_repair_denied.connect(_on_denied)
 	EventBus.emergency_repair_charge_granted.connect(_on_charge_granted)
 	EventBus.fortress_hp_changed.connect(_on_fortress_hp_changed)
-	EventBus.commander_mode_changed.connect(_on_mode_changed)
+	EventBus.mithril_changed.connect(func(value: int, _delta: int) -> void: _mithril = value)
 	EventBus.pause_changed.connect(_on_pause_changed)
 
 func _process(_delta: float) -> void:
@@ -57,40 +57,48 @@ func _process(_delta: float) -> void:
 	_cooldown.visible = left > 0.0
 	_cooldown.text = str(ceili(left))
 	_sweep.ratio = left / _cd_total if _cd_total > 0.0 else 0.0
-	var reason := _lock_reason(left)
-	_row.modulate = locked_modulate if reason != &"" else Color.WHITE
-	tooltip_text = _tooltip(reason, left)
+	var reasons := _lock_reasons(left)
+	_row.modulate = locked_modulate if not reasons.is_empty() else Color.WHITE
+	tooltip_text = _tooltip(reasons, left)
 
 ## Game time, so the seconds hold on Pause and follow x2 and x3.
 func _cooldown_left() -> float:
 	return maxf(_cd_end - TimeManager.game_time, 0.0)
 
-## Same order as EmergencyRepair.get_denial_reason(), so the HUD names the reason the commander refuses with.
-func _lock_reason(left: float) -> StringName:
+## The repair's own reasons, so the HUD and the Fortress panel always agree with what R does.
+func _lock_reasons(left: float) -> Array[StringName]:
+	var repair := get_tree().get_first_node_in_group(&"emergency_repair") if is_inside_tree() else null
+	if repair != null and repair.has_method(&"get_denial_reasons"):
+		var list: Array[StringName] = []
+		list.assign(repair.call(&"get_denial_reasons"))
+		return list
 	if _paused:
-		return &"hud.emg.paused"
-	if not _commander_mode:
-		return &"hud.emg.commander_only"
-	if _charges <= 0:
-		return &"hud.emg.no_charges"
-	if left > 0.0:
-		return &"hud.emg.cooldown"
+		return [&"PAUSED"]
 	if _max_hp > 0 and _hp >= _max_hp:
-		return &"hud.emg.full_hp"
-	return &""
+		return [&"FULL"]
+	var reasons: Array[StringName] = []
+	if _charges <= 0 or left > 0.0:
+		reasons.append(&"NO_CHARGE")
+	if _mithril < GameConfig.repair_mithril_cost:
+		reasons.append(&"NO_MITHRIL")
+	return reasons
 
-func _tooltip(reason: StringName, left: float) -> String:
-	if reason != &"":
-		return UiFormat.tr_fmt(reason, {"sec": ceili(left)})
-	if _max_hp > 0 and float(_max_hp - _hp) / _max_hp < overheal_hint_pct:
-		return tr(&"hud.emg.overheal")
-	return tr(&"hud.emg.ready")
+## One line per missing condition, then the price line.
+func _tooltip(reasons: Array[StringName], left: float) -> String:
+	if reasons.is_empty():
+		if _max_hp > 0 and float(_max_hp - _hp) / _max_hp < overheal_hint_pct:
+			return tr(&"hud.emg.overheal")
+		return tr(&"hud.emg.ready")
+	var lines: PackedStringArray = []
+	for reason in reasons:
+		lines.append(UiFormat.tr_fmt(EmergencyRepair.REASON_TEXT_KEYS.get(reason, &"repair.reason.paused"), {"value": _mithril, "sec": ceili(left)}))
+	return "\n".join(lines)
 
 func _reset() -> void:
 	_charges = GameConfig.emg_repair_charges_start
 	_cd_end = 0.0
 	_cd_total = GameConfig.emergency_repair_cooldown
-	_commander_mode = false
+	_mithril = 0
 	_show_charges()
 
 func _show_charges() -> void:
@@ -137,9 +145,6 @@ func _on_denied(_reason: StringName) -> void:
 func _on_fortress_hp_changed(hp: int, max_hp: int, _delta: int) -> void:
 	_hp = hp
 	_max_hp = max_hp
-
-func _on_mode_changed(mode: StringName) -> void:
-	_commander_mode = mode == COMMANDER
 
 func _on_pause_changed(paused: bool) -> void:
 	_paused = paused

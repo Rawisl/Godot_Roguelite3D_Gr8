@@ -25,7 +25,7 @@ signal fortress_destroyed
 signal fortress_hp_changed(new_hp: int, max_hp: int, delta: int)  # delta < 0 on HP loss
 signal fortress_damaged(amount: int, damage_type: StringName, source: StringName)
 signal fortress_low_hp(ratio: float)  #once per wave
-signal fortress_repaired(amount: int, source: StringName)  # source: MITHRIL | EMERGENCY
+signal fortress_repaired(amount: int, charges_left: int)  # EVB-65. The one Fortress repair, sent after the charge, the Mithril, the heal and the cooldown
 signal fortress_repair_denied(reasons: Array)  # every reason at once: NO_CHARGE | NO_MITHRIL | NOT_NEAR_FORTRESS | PAUSED | FORTRESS_DOWN | FORTRESS_FULL
 signal hazard_fortress_attacked  # Fortress lost HP while the commander is in the Hazard Trial, throttled
 #------------------------------------------------------#
@@ -76,7 +76,7 @@ signal recall_completed
 signal aura_changed(active: bool)  # Frontline aura source on/off: mode, stun, recall, deploy, death
 signal skill_cooldown_changed(skill_id: StringName, remaining: float, total: float)
 signal emergency_repair_state_changed(charges: int, cooldown: float, heal_pct: float)
-signal emergency_repair_denied(reason: StringName)
+signal emergency_repair_denied(reason: StringName)  # the first reason; EmergencyRepair.get_denial_reasons() lists them all
 signal emergency_repair_charge_granted(charges: int)
 #------------------------------------------------------#
 
