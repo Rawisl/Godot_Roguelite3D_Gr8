@@ -54,8 +54,10 @@ var screen_offset_blend: float = 0.2
 var shoulder_pull_power: float = 2.0
 ## Replaces the ease back out with a cut.
 var reduced_motion: bool = false
-## Bodies the sweep ignores, such as the commander being followed.
+## The commander being followed, which the sweep ignores.
 var _excluded_body := RID()
+## Other bodies the sweep ignores, such as the Hazard room's walls.
+var _extra_excluded: Array[RID] = []
 ## Share of the free distance the camera stands at, 1 when nothing blocks it.
 var _clearance: float = 1.0
 ## Real seconds the way has been clearer than the camera stands.
@@ -362,10 +364,23 @@ func exclude_body(body: CollisionObject3D) -> void:
 	var rid := body.get_rid() if body != null else RID()
 	if rid != _excluded_body:
 		_excluded_body = rid
-		var excluded: Array[RID] = []
-		if rid.is_valid():
-			excluded.append(rid)
-		_query.exclude = excluded
+		_refresh_exclusions()
+
+
+## Sets the bodies the sweep ignores besides the followed commander. The query is only rebuilt
+## when the list changes.
+func exclude_extra(bodies: Array[RID]) -> void:
+	if bodies != _extra_excluded:
+		_extra_excluded = bodies.duplicate()
+		_refresh_exclusions()
+
+
+func _refresh_exclusions() -> void:
+	var excluded: Array[RID] = []
+	if _excluded_body.is_valid():
+		excluded.append(_excluded_body)
+	excluded.append_array(_extra_excluded)
+	_query.exclude = excluded
 
 
 ## Blocked pulls in at once. A way that is only a little clearer changes nothing. A clearly clearer

@@ -1,0 +1,5 @@
+Không cần doc (polish). Đã làm trên nhánh week13/shop-in-room, chưa mở PR:
+- Cửa hàng hiện trên tấm bảng sau quầy bar trong phòng menu, camera lướt tới Markers/ShopCamera
+- Bảng gỗ khung + mặt giấy da trong menu_room.glb, đèn ShopAreaLight
+- Nút Quay lại cùng chỗ với màn Cài đặt, camera lướt về chỗ cũ
+Còn lại: NPC bán hàng sau quầy, bóng cáo trên bảng

@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://c47geu78l5uf4"]
+
+[ext_resource type="Script" uid="uid://c4bh7dnvsceto" path="res://levels/weather_test/weather_test.gd" id="1_test"]
+[ext_resource type="PackedScene" path="res://levels/arena/arena_level.tscn" id="2_arena"]
+[ext_resource type="PackedScene" path="res://art/weather/weather.tscn" id="3_weather"]
+
+[node name="WeatherTest" type="Node3D" unique_id=1648484101]
+script = ExtResource("1_test")
+
+[node name="Level" parent="." unique_id=1596341662 instance=ExtResource("2_arena")]
+
+[node name="Weather" parent="." unique_id=1342054116 node_paths=PackedStringArray("world", "sun") instance=ExtResource("3_weather")]
+world = NodePath("../Level/Environment")
+sun = NodePath("../Level/DirectionalLight3D")

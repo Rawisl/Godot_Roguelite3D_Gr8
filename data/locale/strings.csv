@@ -27,7 +27,7 @@ settings.tab.gameplay,Điều khiển
 settings.tab.audio,Âm thanh
 settings.tab.graphics,Đồ họa
 settings.tab.accessibility,Trợ năng
-menu.title,Chiến Tuyến Vô Tận
+menu.title,Tàn Dương Bất Diệt
 menu.build_version,Bản phát triển (v{version})
 menu.prestige,Danh vọng: {value}
 menu.record,Kỷ lục: đợt {wave}
@@ -678,7 +678,7 @@ update_log.v0_7.new.4,Kỹ năng chủ động và thẻ thưởng giữa các �
 update_log.v0_7.new.5,Vàng và kinh nghiệm thưởng theo từng đợt
 update_log.banner,UPDATE V{version} - {name}!
 update_log.page_title,UPDATE LOG V{version} - {name}
-update_log.game_en,ENDLESS WAR
+update_log.game_en,UNYIELDING TWILIGHT
 update_log.skip,Không hiện lại cho tới bản sau
 update_log.esc_hint,Esc để đóng
 update_log.older,Bản cũ hơn
@@ -727,3 +727,14 @@ controls.show_ranges,Hiện tầm hoạt động (giữ)
 controls.pause,Tạm dừng
 controls.toggle_hud,Ẩn / hiện HUD
 controls.rebind_wip,Đổi phím: đang làm
+wave_card.boss_drop,Rơi vũ khí khi bị hạ
+wave_card.curse_chip,Thẻ nguyền rủa
+wave_card.curse.swift.name,Linh hoạt
+wave_card.curse.swift.desc,Tốc độ +25%
+wave_card.curse.armored.name,Bền bỉ
+wave_card.curse.armored.desc,Trụ −20% · Hero −10%
+weather.clear,Trời quang
+weather.rain,Mưa
+weather.fog,Sương mù
+weather.sandstorm,Bão cát
+weather.blood_moon,Trăng máu
