@@ -736,6 +736,8 @@ panel.glyph.reclaim,↺
 panel.tower.reclaim,Thu hồi (+{gold} vàng)
 dialog.reclaim.title,Thu hồi công trình?
 dialog.reclaim.confirm,Thu hồi
+dialog.reclaim.body,"{name} · Cấp {level}
+Công trình được dỡ đi và hoàn lại {gold} vàng."
 dialog.sell.game_runs,Game vẫn chạy trong lúc hộp này mở.
 wheel.build,Xây
 wheel.upgrade,Nâng cấp
@@ -748,6 +750,7 @@ wheel.tower_level,{name} cấp {level}
 wheel.tower_tier,{name} {tier}
 wheel.ruined,Đổ nát · {name} {tier}
 wheel.build_title,Xây trụ
+wheel.more,Thêm
 victory.tile.time,Thời gian
 victory.tile.prestige,Danh vọng
 victory.tile.kills,Hạ gục

@@ -77,6 +77,8 @@ func _run_checks() -> void:
 	await _check_heal_upgrade()
 	_check_reclaim()
 	_check_blocked_tower()
+	await _check_reclaim_dialog()
+	_check_wheel_pages()
 
 func _check_hover_after_target_destroyed() -> void:
 	var highlight := HoverHighlight.new()
@@ -260,6 +262,46 @@ func _check_blocked_tower() -> void:
 	_fake.prep = true
 	_show_tower(5, false, false)
 	_expect(not _tower._upgrade.disabled and not _tower._sell.disabled, "tower: actions come back")
+
+## Reclaim asks with its own text, not the Sell one.
+func _check_reclaim_dialog() -> void:
+	_show_reclaim(_tower, true, GameConfig.reclaim_window)
+	var sell := SlotActions.confirm_sale(_fake, &"W1", false)
+	_expect(sell != null and sell._body_key == &"dialog.sell.body", "sell: the dialog uses the sell text")
+	ScreenManager.close_all_dialogs()
+	await get_tree().process_frame
+	var reclaim := SlotActions.confirm_sale(_fake, &"W1", true)
+	_expect(reclaim != null and reclaim._body_key == &"dialog.reclaim.body", "reclaim: the dialog uses its own text")
+	_expect(reclaim != null and reclaim._body.text.contains("45"), "reclaim: the text names the refund")
+	ScreenManager.close_all_dialogs()
+	await get_tree().process_frame
+	_fake.tower_info = {}
+
+## A ruined slot offers the rebuild and four new towers: the wheel pages through all five.
+func _check_wheel_pages() -> void:
+	var wheel := SlotWheel.new()
+	add_child(wheel)
+	var rebuild := _option(&"", 0, 0, CANNON, 3)
+	rebuild.rebuild = true
+	_fake.build_options = [_option(&"", 0, 0), _option(&"", 0, 0, CANNON), _option(&"", 0, 0, HEAL),
+		_option(&"", 0, 0, BARRICADE), rebuild]
+	wheel.open(&"W1")
+	wheel.show_page(SlotWheel.Page.BUILD)
+	var seen: Array[Dictionary] = []
+	for turn in 2:
+		_expect(wheel.cells.size() == 4, "wheel: page %d keeps four cells" % (turn + 1))
+		_expect(wheel.cells[3].get("next_page", false) and wheel.cells[3].note == "%d/2" % (turn + 1), "wheel: the last cell turns to page %d" % (turn + 1))
+		for i in 3:
+			if wheel.cells[i].has("option"):
+				seen.append(wheel.cells[i].option)
+		wheel.press(3)
+	_expect(seen.size() == 5 and seen[0] == rebuild, "wheel: all five options show, rebuild first")
+	_expect(wheel.page == SlotWheel.Page.BUILD and wheel.cells[0].get("option") == rebuild, "wheel: the last page turns back to the first")
+	_fake.build_options = _normal_options()
+	wheel.show_page(SlotWheel.Page.BUILD)
+	_expect(wheel.cells.size() == 4 and not wheel.cells[3].has("next_page") and wheel.cells[3].locked, "wheel: four or fewer options need no page turn")
+	wheel.close()
+	wheel.free()
 
 func _show_reclaim(panel: Control, can_reclaim: bool, time_left: float) -> void:
 	var data: TowerData = ARROW if panel == _tower else HEAL

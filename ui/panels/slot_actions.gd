@@ -114,7 +114,8 @@ static func confirm_sale(service: BuildService, slot_id: StringName, reclaiming:
 		if transaction_block(service) != &"" or service.get_tower_info(slot_id).is_empty():
 			return false
 		return not reclaiming or bool(reclaim_info(service, slot_id).get("available", false))
-	dialog.setup(title, &"dialog.sell.body",
+	var body := &"dialog.reclaim.body" if reclaiming else &"dialog.sell.body"
+	dialog.setup(title, body,
 		{"name": TranslationServer.translate((info.data as TowerData).display_name), "level": info.level, "gold": refund},
 		true, still_valid)
 	dialog.confirmed.connect(func() -> void:

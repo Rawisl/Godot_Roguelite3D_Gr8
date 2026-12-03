@@ -2,7 +2,8 @@ class_name SlotWheel
 extends Control
 ## Frontline slot wheel. Standing within GameConfig.slot_wheel_range of a slot and holding
 ## slot_wheel for GameConfig.slot_wheel_hold opens a ring of four cells split like a +: Build, Upgrade, Sell, Reclaim. Build
-## turns the ring into the list of towers; the centre goes back. The wheel closes when the key is
+## turns the ring into the list of towers; the centre goes back. With more than four towers the left cell
+## turns the page. The wheel closes when the key is
 ## released, the commander walks out of range, is stunned or dies, the mode switches, the game
 ## pauses, the commander enters the Hazard Trial, or Esc. A Sell or Reclaim confirmation it
 ## opened stays open after the wheel closes. The game never pauses for the wheel.
@@ -47,6 +48,7 @@ var _last_real := 0.0
 var _next_refresh := 0.0
 var _mode: StringName = &"FRONTLINE"
 var _build_options: Array[Dictionary] = []
+var _build_page := 0
 
 @onready var _ring: RangeRing = get_node_or_null("%RangeRing")
 
@@ -189,6 +191,12 @@ func press(index: int) -> void:
 	if service == null:
 		return
 	if page == Page.BUILD:
+		if cells[index].get("next_page", false):
+			_build_page += 1
+			hovered = -1
+			_hide_preview()
+			_refresh()
+			return
 		var option: Dictionary = cells[index].option
 		service.build(slot_id, (option.data as TowerData).id, option.level)
 		show_page(Page.MAIN)
@@ -211,6 +219,7 @@ func press(index: int) -> void:
 
 func show_page(new_page: Page) -> void:
 	page = new_page
+	_build_page = 0
 	hovered = -1
 	_hide_preview()
 	_refresh()
@@ -277,6 +286,7 @@ func _fill_main_page(service: BuildService) -> void:
 
 
 ## Old tower first on ruined ground, then the others; always four cells, missing ones locked.
+## More than four towers: three per page and the last cell turns the page, back to the first after the last.
 func _fill_build_page(service: BuildService) -> void:
 	var block := SlotActions.transaction_block(service)
 	var rebuild: Array[Dictionary] = []
@@ -284,12 +294,17 @@ func _fill_build_page(service: BuildService) -> void:
 	for option in service.get_build_options(slot_id):
 		(rebuild if option.rebuild else fresh).append(option)
 	_build_options = rebuild + fresh
+	var paged := _build_options.size() > 4
+	var per_page := 3 if paged else 4
+	var page_count := ceili(_build_options.size() / float(per_page)) if paged else 1
+	_build_page = posmod(_build_page, page_count)
 	cells.clear()
-	for i in 4:
-		if i >= _build_options.size():
+	for i in per_page:
+		var index := _build_page * per_page + i
+		if index >= _build_options.size():
 			cells.append({"label": "", "gold": -1, "locked": true})
 			continue
-		var option := _build_options[i]
+		var option := _build_options[index]
 		var data: TowerData = option.data
 		var label := tr(data.display_name)
 		if option.rebuild:
@@ -297,6 +312,9 @@ func _fill_build_page(service: BuildService) -> void:
 		var locked: bool = option.locked_reason != &"" or option.shortfall > 0 or block != &""
 		cells.append({"label": label, "gold": -1 if locked else int(option.cost), "locked": locked,
 			"icon": BuildPanel.TOWER_ICONS.get(data.id), "option": option})
+	if paged:
+		cells.append({"label": tr(&"wheel.more"), "note": "%d/%d" % [_build_page + 1, page_count],
+			"gold": -1, "locked": false, "next_page": true})
 	var gold := get_tree().get_first_node_in_group(&"gold_manager") as GoldManager
 	centre_lines = PackedStringArray([tr(&"wheel.build_title")])
 	if gold != null:
