@@ -1,27 +1,27 @@
 class_name WeatherController
 extends Node
 ## Weather over the arena. The level's clear look (sun, ambient light, fog, sky) is read once at
-## the start and acts as the clear weather; every other kind is a WeatherProfile that the light,
-## fog, sky, screen overlay and ambience blend to over transition_time, so nothing jumps.
+## the start and acts as the clear weather; every other kind is a WeatherData whose look the
+## light, fog, sky, screen overlay and ambience blend to over its transition_time.
 ##
-## When it changes: no weather before first_wave, then a new one at every first_wave + k * period
-## (the normal wave right after each boss wave), picked from profiles with the run seed so a run
+## When it changes: no weather before GameConfig.weather_start_wave, then a new one every
+## GameConfig.weather_interval waves (the normal wave right after each boss wave), rolled with
+## hash(run_seed, "weather", wave_index) of the wave it changes on, so a run
 ## replays the same skies. Inside the Hazard Trial room the weather is hidden; the main map keeps
 ## it and it comes back on leaving. The level's sun is left alone while the commander is in the
 ## room, because the room tints it and puts it back on leaving.
 ##
-## Each weather also changes the fight on the main map through its WeatherStats. Code that owns a
+## Each weather also changes the fight on the main map through its WeatherData. Code that owns a
 ## stat (tower range, enemy speed and damage, Burn) reads WeatherController.multiplier(unit, key)
-## with a WeatherStats property name as the key; it is 1 when there is no weather, when the
+## with a WeatherData stat name as the key; it is 1 when there is no weather, when the
 ## weather is clear and for a unit inside the Hazard Trial room. The stats change at once when the
-## weather is set, while the look still blends.
-
-signal weather_changed(id: StringName)
+## weather is set, while the look still blends. Each change is announced with
+## EventBus.weather_changed(weather_id, wave_index), weather_id empty for clear.
 
 const CLEAR := &"clear"
 
 ## The kinds of weather a run can roll, in any order.
-@export var profiles: Array[WeatherProfile] = []
+@export var weathers: Array[WeatherData] = []
 ## The level's WorldEnvironment and sun; the controller works on its own copy of the environment.
 @export var world: WorldEnvironment
 @export var sun: DirectionalLight3D
@@ -53,17 +53,17 @@ const CLEAR := &"clear"
 ## heights per second.
 @export var sand_screen_dir := Vector2(1.0, 0.55)
 @export var sand_screen_speed := 1.0
-## First wave with weather, and how many waves each weather lasts.
-@export var first_wave := 6
-@export var period := 5
-## Real seconds of a change from one weather to the next.
-@export var transition_time := 6.0
+## Real seconds of every change instead of each weather's own transition_time; below 0 it is
+## not used. For tests.
+@export var transition_override := -1.0
 ## Real seconds to hide the weather on entering the Hazard Trial room and show it again on leaving.
 @export var hazard_fade_time := 0.8
 ## Seconds between two lightning flashes in a storm, at least and at most.
 @export var lightning_gap := Vector2(7.0, 16.0)
 
 var current: StringName = CLEAR
+## Wave the current weather came with; 0 before any wave.
+var current_wave := 0
 var _clear: WeatherProfile
 var _env: Environment
 var _sky: ShaderMaterial
@@ -108,38 +108,55 @@ func _set_up() -> void:
 	_apply(_shown)
 
 
-## The profile with this id, the level's clear look for &"clear", or null.
-func get_profile(id: StringName) -> WeatherProfile:
-	if id == CLEAR:
-		return _clear
-	for profile in profiles:
-		if profile != null and profile.id == id:
-			return profile
+## The WeatherData with this id, or null (also for &"clear").
+func get_data(id: StringName) -> WeatherData:
+	for data in weathers:
+		if data != null and data.id == id:
+			return data
 	return null
 
 
+## The look with this id, the level's clear look for &"clear", or null.
+func get_profile(id: StringName) -> WeatherProfile:
+	if id == CLEAR:
+		return _clear
+	var data := get_data(id)
+	return data.look if data != null else null
+
+
 ## Blends to the weather with this id; instant skips the blend (loading a save, tests).
-func set_weather(id: StringName, instant := false) -> void:
+## wave_index is the wave it comes with, sent on with EventBus.weather_changed.
+func set_weather(id: StringName, instant := false, wave_index := current_wave) -> void:
 	var profile := get_profile(id)
 	if profile == null:
-		push_warning("Weather: no profile '%s'" % id)
+		push_warning("Weather: no weather '%s'" % id)
 		return
+	# Clearing blends over the leaving weather's time, any other change over the new one's.
+	var data := get_data(id) if id != CLEAR else get_data(current)
 	current = id
+	current_wave = wave_index
 	_rng.seed = hash([_run_seed(), "lightning", id])
 	_next_flash = _rng.randf_range(lightning_gap.x, lightning_gap.y)
-	_play_ambience(profile)
-	weather_changed.emit(id)
+	# The Hazard Trial room has no weather: its ambience starts on leaving the room.
 	if not _in_hazard:
-		_blend_to(_look(profile), 0.0 if instant else transition_time)
+		_play_ambience(profile)
+	EventBus.weather_changed.emit(&"" if id == CLEAR else id, wave_index)
+	if not _in_hazard:
+		_blend_to(_look(profile), 0.0 if instant else _blend_time(data))
 
 
-## Stats of the current weather; null while clear.
-func get_stats() -> WeatherStats:
-	var profile := get_profile(current)
-	return profile.stats if profile != null else null
+func _blend_time(data: WeatherData) -> float:
+	if transition_override >= 0.0:
+		return transition_override
+	return data.transition_time if data != null else 6.0
 
 
-## Multiplier of the current weather for a WeatherStats property such as &"tower_range_mult".
+## Data of the current weather; null while clear.
+func get_stats() -> WeatherData:
+	return get_data(current)
+
+
+## Multiplier of the current weather for a WeatherData stat such as &"tower_range_mult".
 func get_multiplier(key: StringName) -> float:
 	var stats := get_stats()
 	if stats == null:
@@ -160,20 +177,23 @@ static func multiplier(node: Node, key: StringName) -> float:
 	return 1.0 if controller == null else controller.get_multiplier(key)
 
 
-## Which weather a wave has: clear before first_wave, then one roll per period of waves.
+## Which weather a wave has: clear before weather_start_wave, then one roll on every
+## weather_interval-th wave from it, seeded with hash(run_seed, "weather", that wave).
 func weather_for_wave(wave_index: int, run_seed: int) -> StringName:
-	if wave_index < first_wave or profiles.is_empty():
+	var start := GameConfig.weather_start_wave
+	var interval := maxi(GameConfig.weather_interval, 1)
+	if wave_index < start or weathers.is_empty():
 		return CLEAR
-	var stretch := (wave_index - first_wave) / maxi(period, 1)
+	var change_wave := wave_index - (wave_index - start) % interval
 	var previous := CLEAR
-	if stretch > 0:
-		previous = weather_for_wave(wave_index - period, run_seed)
+	if change_wave > start:
+		previous = weather_for_wave(change_wave - interval, run_seed)
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([run_seed, "weather", stretch])
-	var pick := rng.randi_range(0, profiles.size() - 1)
-	if profiles.size() > 1 and profiles[pick].id == previous:
-		pick = (pick + 1 + rng.randi_range(0, profiles.size() - 2)) % profiles.size()
-	return profiles[pick].id
+	rng.seed = hash([run_seed, "weather", change_wave])
+	var pick := rng.randi_range(0, weathers.size() - 1)
+	if weathers.size() > 1 and weathers[pick].id == previous:
+		pick = (pick + 1 + rng.randi_range(0, weathers.size() - 2)) % weathers.size()
+	return weathers[pick].id
 
 
 func _process(delta: float) -> void:
@@ -294,8 +314,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if not OS.is_debug_build() or key == null or not key.pressed or key.echo or key.keycode != KEY_BRACKETRIGHT:
 		return
 	var ids: Array[StringName] = [CLEAR]
-	for profile in profiles:
-		ids.append(profile.id)
+	for data in weathers:
+		ids.append(data.id)
 	set_weather(ids[(ids.find(current) + 1) % ids.size()])
 	get_viewport().set_input_as_handled()
 
@@ -303,7 +323,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _on_wave_started(wave_index: int) -> void:
 	var id := weather_for_wave(wave_index, _run_seed())
 	if id != current:
-		set_weather(id)
+		set_weather(id, false, wave_index)
 
 
 func _on_hazard_trial_entered(_wave_index: int, _enemy_types: Array) -> void:
@@ -328,7 +348,6 @@ func _on_hazard_trial_exited(_result: StringName, _kills: int, _gold: int, _xp: 
 func _read_clear() -> WeatherProfile:
 	var clear := WeatherProfile.new()
 	clear.id = CLEAR
-	clear.name_key = &"weather.clear"
 	if sun != null:
 		clear.sun_color = sun.light_color
 		clear.sun_energy = sun.light_energy
@@ -447,14 +466,14 @@ func _play_ambience(profile: WeatherProfile) -> void:
 	if profile == null or profile.ambience == null:
 		if ambience_player.playing:
 			var out := create_tween()
-			out.tween_property(ambience_player, "volume_db", -60.0, transition_time * 0.5)
+			out.tween_property(ambience_player, "volume_db", -60.0, _blend_time(get_data(current)) * 0.5)
 			out.tween_callback(ambience_player.stop)
 		return
 	if ambience_player.stream != profile.ambience or not ambience_player.playing:
 		ambience_player.stream = profile.ambience
 		ambience_player.volume_db = -60.0
 		ambience_player.play()
-	create_tween().tween_property(ambience_player, "volume_db", profile.ambience_db, transition_time * 0.5)
+	create_tween().tween_property(ambience_player, "volume_db", profile.ambience_db, _blend_time(get_data(current)) * 0.5)
 
 
 func _aspect() -> float:

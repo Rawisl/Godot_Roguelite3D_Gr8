@@ -1,15 +1,11 @@
 class_name WeatherProfile
 extends Resource
 ## One kind of weather over the arena: how the light, the fog, the sky and the screen overlay
-## look while it is on. WeatherController blends from the current look to this one. What the
-## weather does to the fight is in stats, a WeatherStats file in data/weather/.
+## look while it is on. WeatherController blends from the current look to this one. The
+## weather's name, stats and blend time are in its WeatherData in data/weather/.
 
-## Name used by WeatherController.set_weather() and in the save of the current weather.
+## Same id as the WeatherData that uses this look.
 @export var id: StringName = &""
-## Locale key of the weather's name, for the HUD and the wave card.
-@export var name_key: StringName = &""
-## Multipliers this weather puts on the fight; none leaves the fight as it is.
-@export var stats: WeatherStats
 
 @export_group("Light")
 @export var sun_color := Color(1, 0.83, 0.66)

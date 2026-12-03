@@ -1,8 +1,11 @@
-[gd_resource type="Resource" script_class="WeatherStats" format=3 uid="uid://bxqgbwjqa0j0m"]
+[gd_resource type="Resource" script_class="WeatherData" format=3 uid="uid://bxqgbwjqa0j0m"]
 
-[ext_resource type="Script" uid="uid://bui0i8lwb0uno" path="res://common/weather_stats.gd" id="1_stats"]
+[ext_resource type="Script" uid="uid://bui0i8lwb0uno" path="res://common/weather_data.gd" id="1_stats"]
+[ext_resource type="Resource" path="res://art/weather/profiles/fog.tres" id="2_look"]
 
 [resource]
 script = ExtResource("1_stats")
 id = &"fog"
+name_key = &"weather.fog"
+look = ExtResource("2_look")
 tower_range_mult = 0.85

@@ -2,10 +2,10 @@
 
 [ext_resource type="Script" path="res://art/weather/weather_controller.gd" id="1_ctrl"]
 [ext_resource type="Shader" path="res://art/weather/weather_overlay.gdshader" id="2_overlay"]
-[ext_resource type="Resource" path="res://art/weather/profiles/rain.tres" id="3_rain"]
-[ext_resource type="Resource" path="res://art/weather/profiles/fog.tres" id="4_fog"]
-[ext_resource type="Resource" path="res://art/weather/profiles/sandstorm.tres" id="5_sand"]
-[ext_resource type="Resource" path="res://art/weather/profiles/blood_moon.tres" id="6_blood"]
+[ext_resource type="Resource" path="res://data/weather/rain.tres" id="3_rain"]
+[ext_resource type="Resource" path="res://data/weather/fog.tres" id="4_fog"]
+[ext_resource type="Resource" path="res://data/weather/sandstorm.tres" id="5_sand"]
+[ext_resource type="Resource" path="res://data/weather/blood_moon.tres" id="6_blood"]
 [ext_resource type="Script" path="res://art/weather/rain_near.gd" id="7_near"]
 [ext_resource type="Script" path="res://art/weather/sand_near.gd" id="8_sand_near"]
 [ext_resource type="Script" path="res://art/weather/fog_near.gd" id="9_fog_near"]
@@ -16,7 +16,7 @@ shader = ExtResource("2_overlay")
 
 [node name="Weather" type="Node" node_paths=PackedStringArray("overlay", "ambience_player", "rain_near", "sand_near", "fog_near", "fog_slices")]
 script = ExtResource("1_ctrl")
-profiles = Array[Resource]([ExtResource("3_rain"), ExtResource("4_fog"), ExtResource("5_sand"), ExtResource("6_blood")])
+weathers = Array[Resource]([ExtResource("3_rain"), ExtResource("4_fog"), ExtResource("5_sand"), ExtResource("6_blood")])
 overlay = NodePath("Layer/Overlay")
 ambience_player = NodePath("Ambience")
 rain_near = NodePath("RainNear")

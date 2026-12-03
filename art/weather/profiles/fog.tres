@@ -1,12 +1,10 @@
 [gd_resource type="Resource" script_class="WeatherProfile" format=3]
 
 [ext_resource type="Script" path="res://art/weather/weather_profile.gd" id="1_profile"]
-[ext_resource type="Resource" path="res://data/weather/fog.tres" id="2_stats"]
 
 [resource]
 script = ExtResource("1_profile")
 id = &"fog"
-name_key = &"weather.fog"
 sun_color = Color(0.78, 0.82, 0.88, 1)
 sun_energy = 0.3
 ambient_color = Color(0.74, 0.78, 0.84, 1)
@@ -19,4 +17,3 @@ clear_around_commander = true
 overcast = 1.0
 sky_tint = Color(1, 1, 1, 1)
 screen_tint = Color(0.76, 0.8, 0.86, 0.06)
-stats = ExtResource("2_stats")

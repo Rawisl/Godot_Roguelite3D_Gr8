@@ -97,8 +97,8 @@ func _build_ui() -> void:
 	panel.add_child(box)
 	_add_title(box, "Thời tiết")
 	var ids: Array[StringName] = [WeatherController.CLEAR]
-	for profile in _weather.profiles:
-		ids.append(profile.id)
+	for data in _weather.weathers:
+		ids.append(data.id)
 	for id in ids:
 		_add_button(box, tr("weather.%s" % id),
 				func() -> void: _weather.set_weather(id, _instant.button_pressed))

@@ -25,7 +25,7 @@ func _ready() -> void:
 	weather = WEATHER.instantiate() as WeatherController
 	weather.world = world
 	weather.sun = sun
-	weather.transition_time = 0.2
+	weather.transition_override = 0.2
 	weather.hazard_fade_time = 0.1
 	add_child(weather)
 	await get_tree().process_frame
@@ -35,6 +35,7 @@ func _ready() -> void:
 	await _test_hazard()
 	_test_fog_sheets()
 	_test_stats()
+	_test_signal_and_ambience()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
 
@@ -56,14 +57,22 @@ func _test_schedule() -> void:
 	_check(same, "the same seed gives the same weather")
 	_check(holds, "a weather lasts the five waves up to the next boss wave")
 	_check(changes, "the weather never rolls the same kind twice in a row")
+	# WTH-01: the roll of the first change is seeded with hash(run_seed, "weather", wave_index).
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([42, "weather", GameConfig.weather_start_wave])
+	var expected := weather.weathers[rng.randi_range(0, weather.weathers.size() - 1)].id
+	_check(weather.weather_for_wave(GameConfig.weather_start_wave, 42) == expected,
+			"the first weather is rolled with hash(run_seed, \"weather\", wave_index)")
+	_check(GameConfig.weather_start_wave == 6 and GameConfig.weather_interval == 5,
+			"the schedule comes from GameConfig (6, then every 5 waves)")
 
 
 func _test_profiles() -> void:
 	var ids := {}
-	for profile in weather.profiles:
-		ids[profile.id] = true
-		_check(profile.name_key != &"",
-				"%s has a name key" % profile.id)
+	for data in weather.weathers:
+		ids[data.id] = true
+		_check(data.name_key != &"" and data.look != null and data.look.id == data.id,
+				"%s has a name key and its own look" % data.id)
 	_check(ids.has(&"rain") and ids.has(&"fog") and ids.has(&"sandstorm") and ids.has(&"blood_moon"),
 			"the four planned weathers are in the scene")
 
@@ -100,6 +109,33 @@ func _test_fog_sheets() -> void:
 	_check(slices.get_sheet_count() == 4, "the lowest particle limit draws 4 fog sheets")
 	slices.set_budget(3000)
 	_check(slices.get_sheet_count() == 8, "the highest particle limit draws every fog sheet")
+
+
+func _test_signal_and_ambience() -> void:
+	var heard: Array = []
+	var listen := func(id: StringName, wave_index: int) -> void: heard.append([id, wave_index])
+	EventBus.weather_changed.connect(listen)
+	weather.set_weather(&"fog", true, 11)
+	weather.set_weather(WeatherController.CLEAR, true, 12)
+	EventBus.weather_changed.disconnect(listen)
+	_check(heard == [[&"fog", 11], [&"", 12]],
+			"EventBus.weather_changed carries the weather and its wave, an empty id for clear")
+	var player := weather.ambience_player
+	if player == null:
+		_check(false, "the weather scene has an ambience player")
+		return
+	var rain := weather.get_profile(&"rain")
+	var saved: AudioStream = rain.ambience
+	rain.ambience = AudioStreamGenerator.new()
+	player.stop()
+	EventBus.hazard_trial_entered.emit(16, [])
+	weather.set_weather(&"rain", true, 16)
+	_check(not player.playing, "a weather set while in the Hazard Trial room plays no ambience there")
+	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
+	_check(player.playing, "its ambience starts on leaving the room")
+	player.stop()
+	rain.ambience = saved
+	weather.set_weather(WeatherController.CLEAR, true)
 
 
 ## The gameplay stats table of docs/update1/weather/design_weather.md.
