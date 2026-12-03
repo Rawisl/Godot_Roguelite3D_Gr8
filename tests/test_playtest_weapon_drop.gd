@@ -1,6 +1,6 @@
 extends Node
 ## Playable check for the boss weapon drop. Run with F6 and use the keys listed on screen.
-## The real HUD (weapon slot, alerts, summary panel), a real RunState and a real WaveManager run
+## The real HUD (weapon slot, alerts), a real RunState and a real WaveManager run
 ## the flow; the save goes to memory, never to the real save file.
 
 const BOSS_WAVES: Array[int] = [5, 10, 15, 20, 25, 30]
@@ -12,7 +12,7 @@ var _run_state: RunState
 var _wave_manager: WaveManager
 var _boss_index: int = 0
 var _real_repository: SaveRepository
-var _summary_seen: bool = false
+var _clear_seen: bool = false
 var _info: Label
 var _log_label: Label
 var _log_lines: Array[String] = []
@@ -43,15 +43,15 @@ func _ready() -> void:
 	SaveManager.load_save()
 	_build_ui()
 	EventBus.weapon_gained.connect(_on_weapon_gained)
-	EventBus.wave_summary_ready.connect(_on_summary_ready)
+	EventBus.wave_cleared.connect(_on_wave_cleared)
 	new_run()
 
 
 func _exit_tree() -> void:
 	if EventBus.weapon_gained.is_connected(_on_weapon_gained):
 		EventBus.weapon_gained.disconnect(_on_weapon_gained)
-	if EventBus.wave_summary_ready.is_connected(_on_summary_ready):
-		EventBus.wave_summary_ready.disconnect(_on_summary_ready)
+	if EventBus.wave_cleared.is_connected(_on_wave_cleared):
+		EventBus.wave_cleared.disconnect(_on_wave_cleared)
 	SaveManager.set_repository(_real_repository)
 	SaveManager.load_save()
 
@@ -107,7 +107,7 @@ func clear_next_boss_wave() -> void:
 	_wave_manager.current_wave = wave
 	_wave_manager.start_prep()
 	EventBus.boss_defeated.emit()
-	_wave_manager._end_combat_to_summary()
+	_finish_wave(wave)
 	_boss_index += 1
 	_end_action()
 
@@ -124,7 +124,7 @@ func lose_next_boss_wave() -> void:
 	_wave_manager.current_wave = wave
 	_wave_manager.start_prep()
 	EventBus.boss_defeated.emit()
-	_wave_manager._end_combat_to_summary()
+	_finish_wave(wave)
 	fortress.free()
 	_end_action()
 
@@ -137,8 +137,20 @@ func hazard_boss_then_wave_end() -> void:
 	_wave_manager.wave_state = Enums.WaveState.HAZARD_TRIAL
 	EventBus.boss_defeated.emit()
 	_wave_manager.wave_state = Enums.WaveState.BOSS_COMBAT
-	_wave_manager._end_combat_to_summary()
+	_finish_wave(wave)
 	_end_action()
+
+
+## Ends the wave as if its last unit just died, without playing it: the earlier waves count as
+## cleared and nothing of this one is left to spawn.
+func _finish_wave(wave: int) -> void:
+	if _wave_manager.wave_state == Enums.WaveState.PREP:
+		_wave_manager.wave_state = Enums.WaveState.BOSS_COMBAT
+	_run_state.waves_cleared = wave - 1
+	_wave_manager._latest_started_wave = wave
+	_wave_manager.spawn_queue.clear()
+	_wave_manager._spawn_waves.clear()
+	_wave_manager._finish_wave_clear()
 
 
 func new_run() -> void:
@@ -154,8 +166,6 @@ func new_run() -> void:
 	_run_state.owned_weapons.append(RunState.BASE_WEAPON)
 	_run_state.equipped_weapon = RunState.BASE_WEAPON
 	_wave_manager = WaveManager.new()
-	_wave_manager.auto_advance_summary = false
-	_wave_manager.enable_reward_pick = false
 	_wave_manager.enable_victory_screen = false
 	add_child(_wave_manager)
 	EventBus.run_started.emit()
@@ -169,13 +179,13 @@ func print_status() -> void:
 
 
 func _begin_action(text: String) -> void:
-	_summary_seen = false
+	_clear_seen = false
 	_log(text)
 
 
 func _end_action() -> void:
-	if not _summary_seen:
-		_log("No summary built")
+	if not _clear_seen:
+		_log("Wave not cleared")
 	_log_owned()
 
 
@@ -194,10 +204,9 @@ func _on_weapon_gained(id: StringName) -> void:
 	_log("weapon_gained: %s" % id)
 
 
-func _on_summary_ready(summary: Dictionary) -> void:
-	_summary_seen = true
-	var gained: StringName = summary.get("weapon_gained", &"")
-	_log("Summary weapon_gained: '%s'" % gained)
+func _on_wave_cleared(wave_index: int) -> void:
+	_clear_seen = true
+	_log("Wave %d cleared" % wave_index)
 
 
 func _log(text: String) -> void:

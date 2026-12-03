@@ -194,25 +194,7 @@ func _run() -> void:
 	await _frames(1)
 	_check("reduced motion: PREP is an instant cut", not _rig.is_gliding() and _near(_focus(), centre))
 	EventBus.settings_changed.emit(&"settings", &"reduced_motion", false)
-	await _test_reward_pick_lock()
 	await _test_dialog_lock()
-
-
-func _test_reward_pick_lock() -> void:
-	_tab()
-	await _wait(0.6)
-	_key(KEY_D, true)
-	await _wait(0.2)
-	var focus_before := _focus()
-	_waves.start_reward_pick()
-	await _wait(0.2)
-	_check("reward pick stops a pan already in progress", _near(_focus(), focus_before, LOCK_TOLERANCE))
-	_key(KEY_D, false)
-	await _check_wasd_locked("reward pick")
-	_waves.finish_reward_pick()
-	await _wait(0.6)
-	_tab()
-	await _wait(0.6)
 
 
 func _test_dialog_lock() -> void:

@@ -185,8 +185,7 @@ func summon(scene: PackedScene) -> Node:
 		wm.enemy_container.add_child(enemy)
 	else:
 		wm.add_child(enemy)
-	wm.enemies_alive += 1
-	wm.total_wave_enemies += 1
+	wm.register_wave_unit(enemy)
 	EventBus.enemy_spawned.emit(enemy)
 	EventBus.enemy_count_changed.emit(wm.enemies_alive, wm.spawn_queue.size(), wm.total_wave_enemies)
 	# Lets the boss bar and the boss effects attach to it, as for a boss the wave spawns.
