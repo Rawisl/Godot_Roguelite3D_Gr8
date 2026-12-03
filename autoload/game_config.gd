@@ -18,6 +18,11 @@ extends Node
 ## the normal wave right after each boss wave (WTH-01).
 @export var weather_start_wave: int = 6
 @export var weather_interval: int = 5
+## Rank of the victory panel: run_elapsed (seconds) at most a_time is A, at most b_time is B, else C.
+@export var victory_rank_a_time: float = 1320.0
+@export var victory_rank_b_time: float = 1680.0
+## Lowest wave of the endless ranks A+, S, S+, SS and SSS.
+@export var endless_rank_waves: Array[int] = [30, 35, 40, 50, 60]
 @export var weapon_drop_waves: Array[int] = [5, 10, 15, 20, 25]
 ## Weapons a boss can drop, the base sword excluded; ids match data/weapons/<id>.tres.
 @export var boss_drop_weapons: Array[StringName] = [&"frost", &"chain_lightning", &"burn", &"rampage", &"swift"]
