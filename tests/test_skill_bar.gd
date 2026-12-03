@@ -71,6 +71,7 @@ func _new_run() -> void:
 	_next_weapon = 0
 	_run_state.owned_weapons = [RunState.BASE_WEAPON]
 	_run_state.equipped_weapon = RunState.BASE_WEAPON
+	_run_state.weapon_swap_cd = 0.0
 	EventBus.run_started.emit()
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	EventBus.commander_mode_changed.emit(&"FRONTLINE")
@@ -234,15 +235,18 @@ func _run_checks() -> void:
 	slot.pressed.emit()
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_check(not panel.visible, "leaving PREP closes the panel")
-	_check(slot.disabled and slot.tooltip_text == tr(&"hud.weapon.prep_only"), "COMBAT: slot read only with the reason")
+	_check(not slot.disabled and slot.tooltip_text == tr(&"hud.weapon.change_tip"), "COMBAT: slot stays usable")
 	slot.pressed.emit()
-	_check(not panel.visible, "COMBAT: clicking the slot does not open the panel")
-	_check(not _run_state.equip_weapon(&"sword_base"), "RunState refuses to equip outside PREP")
+	_check(panel.visible, "COMBAT: clicking the slot opens the panel")
+	_check(not _run_state.equip_weapon(&"sword_base"), "RunState refuses a change during the swap cooldown")
+	_check(base_row.disabled and (panel.get_node("%Hint") as Label).visible, "cooldown: rows read only, the hint says why")
+	(get_tree().root.find_child("PanelHost", true, false) as PanelHost).close_all()
 	EventBus.state_changed.emit(&"REWARD_PICK", GameState.wave_state)
 	_check(not slot.visible, "REWARD_PICK: weapon slot hidden")
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 
 	_gain_next_weapon()
+	_run_state.weapon_swap_cd = 0.0
 	slot.pressed.emit()
 	chain_row.pressed.emit()
 	EventBus.skill_cooldown_changed.emit(&"chain_lightning", 5.0, 5.0)
@@ -254,9 +258,13 @@ func _run_checks() -> void:
 	slot.pressed.emit()
 	_press_key(KEY_V)
 	_check(panel.visible, "V leaves the weapon picker open")
+	_run_state.weapon_swap_cd = 0.0
 	base_row.pressed.emit()
 	frost_row.pressed.emit()
-	_check(panel.visible and _run_state.equipped_weapon == &"frost", "repeated picks equip immediately")
+	_check(panel.visible and _run_state.equipped_weapon == &"sword_base", "a pick equips at once, the next one waits for the cooldown")
+	_run_state.weapon_swap_cd = 0.0
+	frost_row.pressed.emit()
+	_check(panel.visible and _run_state.equipped_weapon == &"frost", "after the cooldown the pick equips")
 	_press_key(KEY_ESCAPE)
 	_check(not panel.visible and sheet.visible and not get_tree().paused, "Esc returns to the character sheet and resumes play")
 	_press_key(KEY_ESCAPE)

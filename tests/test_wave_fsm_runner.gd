@@ -9,7 +9,7 @@ extends Node
 ## - Data.target_rules prioritization, behind-target filter, wall tower filter
 ## - Spawn queue, spawn_zone, spawn_grace, cannot be targeted in spawn_zone
 ## - WaveManager PREP on ready, manual wave start transition to COMBAT
-## - Wave FSM: PREP -> COMBAT -> SUMMARY transitions with 8 Grunts
+## - Wave FSM: PREP -> COMBAT -> PREP transitions with 8 Grunts
 
 const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
 const ARCHER_SCENE: PackedScene = preload("res://entities/enemy/archer.tscn")
@@ -347,7 +347,7 @@ func test_wave_fsm_and_8_grunts_flow() -> void:
 	var wave_manager := WaveManager.new()
 	wave_manager.spawn_interval = 0.05
 	wave_manager.default_wave_1_count = 8
-	wave_manager.auto_advance_summary = false
+	wave_manager.wave_clock_enabled = false
 
 	var states_received: Array[StringName] = []
 	var on_state_changed := func(new_st: StringName): states_received.append(new_st)
@@ -365,23 +365,19 @@ func test_wave_fsm_and_8_grunts_flow() -> void:
 	var on_wave_cleared := func(w: int): waves_cleared.append(w)
 	EventBus.wave_cleared.connect(on_wave_cleared)
 
-	var summaries_received: Array[Dictionary] = []
-	var on_wave_summary_ready := func(s: Dictionary): summaries_received.append(s)
-	EventBus.wave_summary_ready.connect(on_wave_summary_ready)
-
 	# 1. Adding WaveManager automatically enters PREP via _ready()
 	add_child(wave_manager)
 	assert_true(wave_manager.wave_state == Enums.WaveState.PREP, "WaveManager enters PREP automatically on _ready()")
 	assert_true(states_received.has(&"PREP"), "EventBus emitted state_changed(&'PREP')")
 
-	# Verify PREP does not advance automatically after simulated elapsed time
+	# With the clock off, PREP does not advance after simulated elapsed time
 	for _i in range(50):
 		wave_manager._physics_process(1.0)
 	assert_true(wave_manager.wave_state == Enums.WaveState.PREP, "PREP does not advance automatically over time")
 
-	# 2. Trigger wave start via wave_start_requested -> enters COMBAT
-	EventBus.wave_start_requested.emit()
-	assert_true(wave_manager.wave_state == Enums.WaveState.COMBAT, "WaveManager enters COMBAT on wave_start_requested")
+	# 2. Trigger wave start via next_wave_requested -> enters COMBAT
+	EventBus.next_wave_requested.emit()
+	assert_true(wave_manager.wave_state == Enums.WaveState.COMBAT, "WaveManager enters COMBAT on next_wave_requested")
 	assert_true(states_received.has(&"COMBAT"), "EventBus emitted state_changed(&'COMBAT')")
 	assert_true(waves_started.has(1), "EventBus emitted wave_started(1)")
 	assert_true(wave_manager.spawn_queue.size() == 8, "spawn_queue has exactly 8 Grunts queued")
@@ -417,14 +413,11 @@ func test_wave_fsm_and_8_grunts_flow() -> void:
 	await get_tree().process_frame
 
 	assert_true(wave_manager.enemies_alive == 0, "enemies_alive is 0 after all 8 Grunts killed")
-	assert_true(wave_manager.wave_state == Enums.WaveState.SUMMARY, "Wave transitions to SUMMARY when queue is empty and enemies_alive == 0")
-	assert_true(states_received.has(&"SUMMARY"), "EventBus emitted state_changed(&'SUMMARY')")
-	assert_true(waves_cleared.has(1), "EventBus emitted wave_cleared(1)")
-	assert_true(summaries_received.size() > 0, "EventBus emitted wave_summary_ready")
-	if not summaries_received.is_empty():
-		assert_true(not summaries_received[0].has("early_call_bonus"), "summary_data excludes early_call_bonus")
+	assert_true(wave_manager.wave_state == Enums.WaveState.PREP, "Wave transitions back to PREP when queue is empty and enemies_alive == 0")
+	assert_true(not states_received.has(&"SUMMARY"), "No summary state is announced")
+	assert_true(waves_cleared == [1], "EventBus emitted wave_cleared(1) once")
+	assert_true(wave_manager.current_wave == 1 and wave_manager._upcoming_wave() == 2, "The PREP after wave 1 is before wave 2")
 
-	EventBus.wave_summary_ready.disconnect(on_wave_summary_ready)
 	EventBus.state_changed.disconnect(on_state_changed.unbind(1))
 	EventBus.gold_delta.disconnect(on_gold_delta)
 	EventBus.wave_started.disconnect(on_wave_started.unbind(1))
@@ -454,8 +447,8 @@ func test_boss_intro_and_boss_combat_flow() -> void:
 	EventBus.boss_intro_started.connect(on_boss_intro)
 
 	# 1. Starting boss wave enters BOSS_INTRO
-	EventBus.wave_start_requested.emit()
-	assert_true(wm.wave_state == Enums.WaveState.BOSS_INTRO, "Wave 5 enters BOSS_INTRO on wave_start_requested")
+	EventBus.next_wave_requested.emit()
+	assert_true(wm.wave_state == Enums.WaveState.BOSS_INTRO, "Wave 5 enters BOSS_INTRO on next_wave_requested")
 	assert_true(recorded_states.has(&"BOSS_INTRO"), "EventBus emitted state_changed(&'BOSS_INTRO')")
 	assert_true(record["boss_intro_id"] == &"bulwark", "EventBus emitted boss_intro_started(&'bulwark')")
 
@@ -487,15 +480,15 @@ func test_boss_intro_and_boss_combat_flow() -> void:
 	wm.free()
 
 
-func test_wave_victory_flow(victory_wave: int, pending_picks: int, auto_advance: bool) -> void:
-	print("\n[GROUP 11] Testing victory at wave %d with %d pending picks" % [victory_wave, pending_picks])
+func test_wave_victory_flow(victory_wave: int, pending_picks: int, enable_screen: bool) -> void:
+	print("\n[GROUP 11] Testing victory at wave %d with %d pending picks, screen %s" % [victory_wave, pending_picks, enable_screen])
 	var original_victory_wave := GameConfig.victory_wave
 	GameConfig.victory_wave = victory_wave
 	var wm := WaveManager.new()
-	wm.auto_advance_summary = auto_advance
-	wm.enable_victory_screen = true
+	wm.enable_victory_screen = enable_screen
 	var run_state := RunState.new()
-	run_state.wave_index = GameConfig.victory_wave
+	run_state.wave_index = victory_wave
+	run_state.waves_cleared = victory_wave - 1
 	add_child(run_state)
 	add_child(wm)
 
@@ -508,37 +501,28 @@ func test_wave_victory_flow(victory_wave: int, pending_picks: int, auto_advance:
 
 	wm.wave_state = Enums.WaveState.BOSS_COMBAT
 	wm.spawn_queue.clear()
+	wm._spawn_waves.clear()
 	wm.enemies_alive = 1
 	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, 0.0, 0, false, true)
 	await get_tree().process_frame
-	assert_true(run_state.victory_reached and run_state.waves_cleared == GameConfig.victory_wave,
-		"Clearing the victory wave records victory before leaving SUMMARY")
-	var summary_prestige: int = wm.get("_prestige_pending")
-	if auto_advance:
-		wm._physics_process(wm.summary_timer)
-	else:
-		EventBus.summary_continue_requested.emit()
-
-	assert_true(TimeManager.has_pause_reason(TimeManager.REASON_VICTORY), "Simulation paused under REASON_VICTORY")
-	assert_true(wm.wave_state == Enums.WaveState.SUMMARY, "FSM remains in SUMMARY awaiting victory continue")
-	EventBus.summary_continue_requested.emit()
-	wm._physics_process(GameConfig.summary_auto_advance)
-	assert_true(wm.wave_state == Enums.WaveState.SUMMARY, "An extra summary advance cannot skip the victory screen")
+	assert_true(run_state.victory_reached and run_state.waves_cleared == victory_wave,
+		"Clearing the victory wave records victory")
 	assert_true(victory_events == [victory_wave], "Victory is emitted once with the configured victory wave")
-	assert_true(wm.get("_prestige_pending") == summary_prestige, "Opening victory does not award more prestige")
+	assert_true(wm.wave_state == Enums.WaveState.PREP, "Victory leads to PREP, pending picks included")
+	assert_true(wm.current_wave == victory_wave and wm._upcoming_wave() == victory_wave + 1,
+		"The PREP is before the wave after the configured victory wave")
 	assert_true(run_state.get_run_result() == &"SURVIVED", "Run result is SURVIVED after victory")
+	assert_true(TimeManager.has_pause_reason(TimeManager.REASON_VICTORY) == enable_screen,
+		"REASON_VICTORY pause only with the victory screen")
+	var prestige: int = wm.get("_prestige_pending")
 
 	EventBus.victory_continue_requested.emit()
 	assert_true(not TimeManager.has_pause_reason(TimeManager.REASON_VICTORY), "REASON_VICTORY pause released")
-	for picks_left in range(pending_picks, 0, -1):
-		assert_true(wm.wave_state == Enums.WaveState.REWARD_PICK
-			and TimeManager.has_pause_reason(TimeManager.REASON_REWARD_PICK)
-			and tracker.get("pending_picks") == picks_left,
-			"Reward pick holds the wave with %d picks remaining" % picks_left)
-		EventBus.reward_picked.emit(&"", &"SKIP", 0)
-	assert_true(wm.wave_state == Enums.WaveState.PREP, "Victory and pending picks lead to PREP")
-	assert_true(not TimeManager.has_pause_reason(TimeManager.REASON_REWARD_PICK), "REASON_REWARD_PICK pause released")
-	assert_true(wm.current_wave == victory_wave + 1, "The next PREP starts after the configured victory wave")
+	assert_true(wm.wave_state == Enums.WaveState.PREP and wm.current_wave == victory_wave,
+		"Continue only releases the pause")
+	assert_true(wm.get("_prestige_pending") == prestige, "Continue does not award more prestige")
+	EventBus.next_wave_requested.emit()
+	assert_true(wm.wave_state != Enums.WaveState.PREP, "The endless wave starts from the button")
 
 	EventBus.run_victory.disconnect(on_victory)
 	wm.free()
@@ -560,6 +544,7 @@ func test_wave_same_frame_loss(wave: int, enemy_dies_first: bool) -> void:
 	var starting_gold := gold_manager.gold
 	wm.wave_state = Enums.WaveState.BOSS_COMBAT if wm.is_boss_wave() else Enums.WaveState.COMBAT
 	wm.spawn_queue.clear()
+	wm._spawn_waves.clear()
 	wm.enemies_alive = 1
 
 	if not enemy_dies_first:
@@ -573,8 +558,8 @@ func test_wave_same_frame_loss(wave: int, enemy_dies_first: bool) -> void:
 	assert_true(run_state.end_types == [&"FORTRESS_DESTROYED"] and run_state.results[0].get("run_result") == &"DEFEAT"
 		and run_state.results[0].get("waves_cleared") == wave - 1,
 		"Same-frame loss ends once and keeps the previous cleared wave (%s)" % scenario)
-	assert_true(not run_state.victory_reached and wm.wave_state != Enums.WaveState.SUMMARY,
-		"Same-frame loss prevents victory and SUMMARY (%s)" % scenario)
+	assert_true(not run_state.victory_reached and wm.wave_state != Enums.WaveState.PREP,
+		"Same-frame loss prevents victory and the next PREP (%s)" % scenario)
 	assert_true(gold_manager.gold == starting_gold, "Same-frame loss pays no wave gold (%s)" % scenario)
 	wm.free()
 	gold_manager.free()

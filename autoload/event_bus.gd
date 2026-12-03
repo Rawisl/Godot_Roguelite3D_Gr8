@@ -1,4 +1,6 @@
 extends Node
+# TODO(kiezroth): remove wave_summary_ready and summary_continue_requested together with the summary panel in the HUD rework
+# TODO(kiezroth): in the HUD rework, drop the SUMMARY and REWARD_PICK branches left in the camera, time manager, boss timer, commander, audio manager and HUD parts, which no wave reaches any more
 @warning_ignore_start("unused_signal")
 
 #-----------------------Run and Wave-----------------------#
@@ -13,9 +15,8 @@ signal wave_warning(next_wave_index: int, seconds_left: int)  # once a second in
 signal wave_lane_chosen(wave_index: int, lane: StringName)  # Wave -> lane markers; lane is a spawn zone name
 signal prep_started(cleared_wave: int, prestige_gain: int, seconds_left: float)  # the conditional PREP began, its reward already added
 signal weather_changed(weather_id: StringName, wave_index: int)  # Emitted as the weather starts blending in. An empty ID means clear weather.
-signal state_changed(new_state: StringName, old_state: StringName)  # PREP | COMBAT | SUMMARY | BOSS_INTRO | BOSS_COMBAT
+signal state_changed(new_state: StringName, old_state: StringName)  # PREP | COMBAT | BOSS_INTRO | BOSS_COMBAT | HAZARD_TRIAL
 signal wave_preview_ready(wave_index: int, composition: Dictionary, is_boss: bool, modifier_id: StringName)  # modifier_id is empty with no curse card
-signal wave_start_requested  # UI -> Wave: the Start wave button ends PREP
 signal wave_summary_ready(summary: Dictionary)  # emitted AFTER save completes
 signal summary_continue_requested  # UI -> Wave: press Continue or after 10s countdown in SUMMARY
 signal run_victory(wave_index: int, stats: Dictionary)
@@ -64,6 +65,8 @@ signal commander_mode_changed(new_mode: StringName)  # FRONTLINE | COMMANDER
 signal weapon_equipped(weapon_id: StringName)  # RunState -> HUD, weapon panel, Commander, Art
 signal weapon_durability_changed(weapon_id: StringName, value: int, max_value: int)  # Combat -> HUD, weapon panel
 signal weapon_repaired(weapon_id: StringName, value: int)  # RunState -> UI, audio: after 1 Mithril was paid
+signal weapon_wheel_requested(open: bool, commit: bool)  # Commander (F held) -> HUD wheel: on commit the wheel equips the hovered weapon, then closes
+signal weapon_swap_denied(reason: StringName, remaining: float)  # Commander (F) -> HUD: reason is a RunState.BLOCK_ value, remaining = cooldown seconds
 signal status_effect_changed(target_kind: StringName, target_id: StringName, effect_id: StringName, active: bool, duration: float)  # COMMANDER | TOWER (target_id = slot id); SLOW | STUN | FIRE_SLOW
 signal mode_switch_denied(reason: StringName, remaining: float)
 signal mode_switch_cooldown_started(duration: float)  # ModeSwitch -> HUD, only when the switch costs a cooldown

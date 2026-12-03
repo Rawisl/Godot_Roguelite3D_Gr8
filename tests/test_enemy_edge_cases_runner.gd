@@ -59,14 +59,13 @@ func _physics_frames(n := 2) -> void:
 		await get_tree().physics_frame
 
 
-## A wave manager with no level, no reward pick and no auto advance, on a scripted wave.
+## A wave manager with no level, on a scripted wave.
 func _wave_manager(wave: int) -> WaveManager:
 	var wm := WaveManager.new()
-	wm.auto_advance_summary = false
-	wm.enable_reward_pick = false
 	add_child(wm)
 	wm.hazard_trial.set_process(false)
 	wm.current_wave = wave
+	wm.waves_cleared = wave - 1
 	wm.start_prep()
 	return wm
 
@@ -75,6 +74,7 @@ func _wave_manager(wave: int) -> WaveManager:
 func _start_with(wm: WaveManager, scenes: Array[PackedScene]) -> Array[Enemy]:
 	wm.start_combat()
 	wm.spawn_queue.clear()
+	wm._spawn_waves.clear()
 	wm.spawn_queue.append_array(scenes)
 	wm._spawn_delays.clear()
 	for s in scenes:
@@ -130,7 +130,8 @@ func test_undead_keeps_wave_going() -> void:
 	assert_true(wm.enemies_alive == 1, "Still counted alive while lying down")
 	undead._tick_revive(undead.data.revive_delay + 0.1)
 	_kill(undead)
-	assert_true(wm.wave_state == Enums.WaveState.SUMMARY, "Second death ends the wave")
+	await get_tree().process_frame
+	assert_true(wm.waves_cleared == 4 and wm.wave_state == Enums.WaveState.PREP, "Second death ends the wave")
 	await _clear(wm)
 
 
@@ -141,7 +142,8 @@ func test_squad_blast_ends_wave() -> void:
 	squad._light_fuse()
 	squad._physics_process(squad.data.explode_windup + 0.05)
 	assert_true(squad.self_destructed, "The Squad blew itself up")
-	assert_true(wm.wave_state == Enums.WaveState.SUMMARY, "The wave ends when the last unit blew itself up")
+	await get_tree().process_frame
+	assert_true(wm.waves_cleared == 4 and wm.wave_state == Enums.WaveState.PREP, "The wave ends when the last unit blew itself up")
 	await _clear(wm)
 
 
@@ -151,7 +153,8 @@ func test_captain_last_ends_wave() -> void:
 	var captain := _start_with(wm, [CAPTAIN_SCENE] as Array[PackedScene])[0]
 	_kill(captain)
 	assert_true(captain.blast_pending, "The Captain's blast is pending")
-	assert_true(wm.wave_state == Enums.WaveState.SUMMARY, "The wave ends at once, without waiting for the blast")
+	await get_tree().process_frame
+	assert_true(wm.waves_cleared == 4 and wm.wave_state == Enums.WaveState.PREP, "The wave ends at once, without waiting for the blast")
 	await _clear(wm)
 
 
@@ -163,7 +166,8 @@ func test_hard_cap_removes_lying_undead() -> void:
 	wm._first_enemy_spawned = true
 	wm._update_straggler_clock(GameConfig.wave_hard_cap + 1.0)
 	assert_true(undead.is_dead, "The hard cap removes the lying Undead")
-	assert_true(wm.wave_state == Enums.WaveState.SUMMARY, "The wave ends")
+	await get_tree().process_frame
+	assert_true(wm.waves_cleared == 4 and wm.wave_state == Enums.WaveState.PREP, "The wave ends")
 	await _clear(wm)
 
 

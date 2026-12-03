@@ -68,8 +68,11 @@ var _burn_from_commander: bool = false
 var is_dead: bool = false
 
 var spawn_wave: int = 1
+## Curse card of the wave this unit spawned with, null without one. Kept until the unit dies.
+var curse: WaveModifierData = null
 var wave_hp_mult: float = 1.0
 var wave_dmg_mult: float = 1.0
+## Speed scale of the wave, times the speed factor of the curse card once one is applied.
 var wave_speed_mult: float = 1.0
 var scaled_damage: int = 0
 var scale_config: ScaleConfig = null
@@ -1044,6 +1047,19 @@ func apply_wave_scale(hp_mult: float, dmg_mult: float, p_speed_mult: float, wave
 			health.max_hp = s_hp
 			health.hp = s_hp
 		scaled_damage = data.get_scaled_damage(dmg_mult)
+ 
+## Puts a curse card on a unit about to spawn, after its wave scale. Bosses never carry one and a
+## unit keeps the first card it got. The speed factor goes into wave_speed_mult so every later
+## speed recalculation keeps it.
+func apply_curse(mod: WaveModifierData) -> void:
+	if mod == null or curse != null or is_boss():
+		return
+	curse = mod
+	wave_speed_mult *= mod.speed_mult
+	if is_frenzied:
+		speed_multiplier = wave_speed_mult * GameConfig.frenzy_speed_mult
+	else:
+		speed_multiplier = wave_speed_mult
  
 func change_state(new_state: Enums.EnemyState) -> void:
 	if current_state == new_state:
@@ -2180,9 +2196,14 @@ func _notify_weapon_hit(info: DamageInfo, actual_damage: int) -> void:
 			info.source.call(&"on_weapon_hit", self, info)
 
 
-## Product of the receiver's damage reduction factors (for example Armored). 1.0 = none.
-func get_taken_mult() -> float:
-	return 1.0
+## Product of the receiver's damage reduction factors (the curse card), which may depend on who
+## dealt info. 1.0 = none.
+func get_taken_mult(info: DamageInfo = null) -> float:
+	if curse == null:
+		return 1.0
+	if info != null and info.is_from_commander():
+		return curse.taken_mult_commander
+	return curse.taken_mult_other
 
  
 ## Staggers the enemy and pushes it about `distance` metres along `direction`.

@@ -1,12 +1,13 @@
 class_name WeaponPanel
 extends PanelContainer
 ## The run's weapons: the owned ones with range and effect numbers, the others locked as boss
-## drops. Picking a row equips it at once, only in PREP (paused PREP too); in any other state the
-## panel is read only. RunState checks the state again when it equips.
+## drops. Picking a row equips it at once, in every wave state. RunState decides what is refused
+## (a broken weapon, the swap cooldown, Pause) and the rows show it. Each owned weapon shows its
+## durability and a button that repairs it for Mithril.
+# TODO(kiezroth): the new panel layout (PNL-21) is W12-MH11: Mithril in the header, the anvil icon
+# on the repair button, the "-1 Mithril" number, and a refused pick shaking its card.
 
 signal closed
-
-const PREP := &"PREP"
 
 ## Every weapon a run can own, in the order of the rows.
 @export var weapons: Array[WeaponData] = []
@@ -25,13 +26,15 @@ func _ready() -> void:
 	_title.text = tr(&"panel.weapon.title")
 
 	_close.pressed.connect(closed.emit)
-	_hint.text = tr(&"hud.weapon.prep_only")
 	var rows := _rows.get_children()
 	for i in rows.size():
 		(rows[i] as WeaponRow).pressed.connect(_on_row_pressed.bind(i))
+		(rows[i] as WeaponRow).repair_pressed.connect(_on_repair_pressed.bind(i))
 	EventBus.run_started.connect(_on_run_started)
 	EventBus.weapon_equipped.connect(_on_equipped)
 	EventBus.weapon_gained.connect(_on_gained)
+	EventBus.weapon_durability_changed.connect(_on_durability_changed)
+	EventBus.mithril_changed.connect(_on_state_changed.unbind(1))
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 
 func open() -> void:
@@ -65,8 +68,10 @@ func navigate(event: InputEvent) -> void:
 		return
 
 func refresh() -> void:
-	var can_change := _is_prep()
-	_hint.visible = not can_change
+	var rs := _run_state()
+	var cooldown := rs.weapon_swap_cd if rs != null else 0.0
+	_hint.visible = cooldown > 0.0
+	_hint.text = UiFormat.tr_fmt(&"hud.weapon.cooldown", {"seconds": ceili(cooldown)})
 	var rows := _rows.get_children()
 	for i in rows.size():
 		var row := rows[i] as WeaponRow
@@ -74,8 +79,12 @@ func refresh() -> void:
 		if not row.visible:
 			continue
 		var data := weapons[i]
-		row.show_weapon(data, _owned.has(data.id), data.id == _equipped, can_change,
+		var block := rs.equip_block_reason(data.id) if rs != null else RunState.BLOCK_NONE
+		row.show_weapon(data, _owned.has(data.id), data.id == _equipped, block,
 			_range_text(data), _effect_text(data))
+		if rs != null:
+			row.show_durability(_owned.has(data.id), rs.get_durability(data.id), rs.get_max_durability(data.id),
+				rs.repair_block_reason(data.id), GameConfig.weapon_repair_per_mithril)
 
 func _range_text(data: WeaponData) -> String:
 	var base_range := stats.sword_range if stats != null else 0.0
@@ -96,10 +105,6 @@ static func format_number(value: float) -> String:
 		return str(roundi(value))
 	return String.num(value, 2)
 
-## Paused PREP still counts as PREP, as for building.
-func _is_prep() -> bool:
-	return GameState.wave_state == PREP or GameState.wave_state == &""
-
 func _run_state() -> RunState:
 	return get_tree().get_first_node_in_group(&"run_state") as RunState
 
@@ -113,10 +118,15 @@ func _sync_from_run() -> void:
 
 func _on_row_pressed(index: int) -> void:
 	var data := weapons[index]
-	if _is_prep() and _owned.has(data.id) and data.id != _equipped:
-		var rs := _run_state()
-		if rs != null:
-			rs.equip_weapon(data.id)
+	var rs := _run_state()
+	if rs != null:
+		rs.equip_weapon(data.id)
+	refresh()
+
+func _on_repair_pressed(index: int) -> void:
+	var rs := _run_state()
+	if rs != null:
+		rs.repair_weapon(weapons[index].id)
 	refresh()
 
 func _on_run_started() -> void:
@@ -135,6 +145,10 @@ func _on_equipped(weapon_id: StringName) -> void:
 func _on_gained(weapon_id: StringName) -> void:
 	if not _owned.has(weapon_id):
 		_owned.append(weapon_id)
+	if visible:
+		refresh()
+
+func _on_durability_changed(_weapon_id: StringName, _value: int, _max_value: int) -> void:
 	if visible:
 		refresh()
 

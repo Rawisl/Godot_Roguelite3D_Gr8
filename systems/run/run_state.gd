@@ -11,6 +11,23 @@ const BASE_WEAPON := &"sword_base"
 const RUN_SCENE := "res://main.tscn"
 ## StatBlock source of the meta shop upgrade on the commander's max HP.
 const META_SOURCE := &"meta"
+const WEAPON_DATA_PATH := "res://data/weapons/%s.tres"
+## Id of the weapon change cooldown on skill_cooldown_changed and weapon_swap_denied.
+const SWAP_COOLDOWN_ID := &"weapon_swap"
+
+# Why a weapon change or a weapon repair is refused. BLOCK_NONE = it is allowed.
+const BLOCK_NONE := &""
+const BLOCK_RUN_ENDED := &"RUN_ENDED"
+const BLOCK_NOT_OWNED := &"NOT_OWNED"
+const BLOCK_BROKEN := &"BROKEN"
+const BLOCK_PAUSED := &"PAUSED"
+const BLOCK_BOSS_INTRO := &"BOSS_INTRO"
+const BLOCK_EQUIPPED := &"EQUIPPED"
+const BLOCK_COOLDOWN := &"COOLDOWN"
+const BLOCK_NO_DURABILITY := &"NO_DURABILITY"
+const BLOCK_HAZARD := &"HAZARD"
+const BLOCK_FULL := &"FULL"
+const BLOCK_NO_MITHRIL := &"NO_MITHRIL"
 
 # --- Progress ---
 var wave_index: int = 1
@@ -38,6 +55,12 @@ var hazard_session: Dictionary = {}
 var owned_weapons: Array[StringName] = [BASE_WEAPON]
 var equipped_weapon: StringName = BASE_WEAPON
 var chain_cd: float = 0.0
+## Durability left, by weapon id. A weapon without an entry is full; the base sword has none.
+var weapon_durability: Dictionary[StringName, int] = {}
+## Seconds of game time until the player may change weapon again.
+var weapon_swap_cd: float = 0.0
+## The weapon the boss of each wave dropped; a wave drops only once.
+var boss_weapon_by_wave: Dictionary[int, StringName] = {}
 
 # --- Fortress & Emergency Repair ---
 var fortress_hp: int = 1000
@@ -185,6 +208,8 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	if _current_state == &"COMBAT" or _current_state == &"BOSS_COMBAT":
 		run_elapsed += delta
+	if weapon_swap_cd > 0.0 and not TimeManager.is_paused and _current_state != &"BOSS_INTRO":
+		weapon_swap_cd = maxf(0.0, weapon_swap_cd - delta)
 
 
 func init_from_config(config: RunConfig) -> void:
@@ -215,6 +240,9 @@ func init_from_config(config: RunConfig) -> void:
 	owned_weapons = [BASE_WEAPON]
 	equipped_weapon = BASE_WEAPON
 	chain_cd = 0.0
+	weapon_durability.clear()
+	weapon_swap_cd = 0.0
+	boss_weapon_by_wave.clear()
 	hazard_used = false
 	hazard_session = {}
 	victory_reached = false
@@ -262,24 +290,155 @@ func place_starter_towers() -> bool:
 	return build_service.call(&"place_starter_towers") == true
 
 
-## Adds a weapon to the run and sends weapon_gained. False (and no signal) when the id is empty or the weapon is already owned.
+## Adds a weapon to the run at full durability and sends weapon_gained. False (and no signal)
+## when the id is empty or the weapon is already owned.
 func grant_weapon(id: StringName) -> bool:
 	if id == &"" or owned_weapons.has(id):
 		return false
 	owned_weapons.append(id)
+	var max_value := get_max_durability(id)
+	if max_value > 0:
+		weapon_durability[id] = max_value
 	EventBus.weapon_gained.emit(id)
+	if max_value > 0:
+		EventBus.weapon_durability_changed.emit(id, get_durability(id), max_value)
 	return true
 
 
-## Equips an owned weapon. Only in PREP (anything else, HAZARD_TRIAL included, is refused) and
-## never after the run has ended. False when the weapon is not owned or the state is wrong;
-## weapon_equipped is sent only on success.
+## 0 when the weapon never wears out (the base sword) or has no data.
+func get_max_durability(id: StringName) -> int:
+	var path := WEAPON_DATA_PATH % id
+	var data := load(path) as WeaponData if ResourceLoader.exists(path) else null
+	return int(data.get_param(&"max_durability")) if data != null else 0
+
+
+func get_durability(id: StringName) -> int:
+	return weapon_durability.get(id, get_max_durability(id))
+
+
+func is_weapon_broken(id: StringName) -> bool:
+	return get_max_durability(id) > 0 and get_durability(id) <= 0
+
+
+## Why the player cannot change to this weapon now. BLOCK_NONE when they can.
+func equip_block_reason(id: StringName) -> StringName:
+	if _run_is_ended:
+		return BLOCK_RUN_ENDED
+	if not owned_weapons.has(id):
+		return BLOCK_NOT_OWNED
+	if is_weapon_broken(id):
+		return BLOCK_BROKEN
+	if TimeManager.has_pause_reason(TimeManager.REASON_USER):
+		return BLOCK_PAUSED
+	if get_current_state() == &"BOSS_INTRO":
+		return BLOCK_BOSS_INTRO
+	if id == equipped_weapon:
+		return BLOCK_EQUIPPED
+	if weapon_swap_cd > 0.0:
+		return BLOCK_COOLDOWN
+	return BLOCK_NONE
+
+
+## A change made by the player: in any wave state, then the change cooldown runs. False and
+## nothing changes when equip_block_reason is not BLOCK_NONE.
 func equip_weapon(id: StringName) -> bool:
-	if _run_is_ended or not owned_weapons.has(id) or get_current_state() != &"PREP":
+	if equip_block_reason(id) != BLOCK_NONE:
 		return false
+	weapon_swap_cd = GameConfig.weapon_swap_cooldown
+	_set_equipped(id)
+	EventBus.skill_cooldown_changed.emit(SWAP_COOLDOWN_ID, weapon_swap_cd, GameConfig.weapon_swap_cooldown)
+	return true
+
+
+## The next weapon after the equipped one, in the order they were gained, broken ones skipped.
+## &"" when no other weapon can be used.
+func next_usable_weapon() -> StringName:
+	var from := owned_weapons.find(equipped_weapon)
+	for step in range(1, owned_weapons.size() + 1):
+		var id := owned_weapons[(from + step) % owned_weapons.size()]
+		if id != equipped_weapon and not is_weapon_broken(id):
+			return id
+	return &""
+
+
+## One kill by the commander with the equipped weapon. At 0 the commander takes the base sword
+## back at once, without the change cooldown. Nothing wears in the Hazard Trial room or in
+## Commander mode.
+func wear_equipped_weapon() -> void:
+	if _run_is_ended or _is_in_hazard() or commander_mode == &"COMMANDER":
+		return
+	var id := equipped_weapon
+	var max_value := get_max_durability(id)
+	if max_value <= 0 or get_durability(id) <= 0:
+		return
+	weapon_durability[id] = get_durability(id) - 1
+	EventBus.weapon_durability_changed.emit(id, weapon_durability[id], max_value)
+	if is_weapon_broken(id) and equipped_weapon == id:
+		_set_equipped(BASE_WEAPON)
+
+
+## Why this weapon cannot be repaired now. BLOCK_NONE when it can.
+func repair_block_reason(id: StringName) -> StringName:
+	if _run_is_ended:
+		return BLOCK_RUN_ENDED
+	if not owned_weapons.has(id):
+		return BLOCK_NOT_OWNED
+	if get_max_durability(id) <= 0:
+		return BLOCK_NO_DURABILITY
+	if _is_in_hazard():
+		return BLOCK_HAZARD
+	if TimeManager.has_pause_reason(TimeManager.REASON_USER):
+		return BLOCK_PAUSED
+	if get_durability(id) >= get_max_durability(id):
+		return BLOCK_FULL
+	if mithril < 1:
+		return BLOCK_NO_MITHRIL
+	return BLOCK_NONE
+
+
+## Pays 1 Mithril for weapon_repair_per_mithril durability. The wallet and the durability both
+## change before any signal, so no listener sees one without the other.
+func repair_weapon(id: StringName) -> bool:
+	if repair_block_reason(id) != BLOCK_NONE:
+		return false
+	var max_value := get_max_durability(id)
+	mithril -= 1
+	weapon_durability[id] = mini(max_value, get_durability(id) + GameConfig.weapon_repair_per_mithril)
+	EventBus.mithril_changed.emit(mithril, -1)
+	EventBus.weapon_durability_changed.emit(id, get_durability(id), max_value)
+	EventBus.weapon_repaired.emit(id, get_durability(id))
+	return true
+
+
+func _set_equipped(id: StringName) -> void:
 	equipped_weapon = id
 	EventBus.weapon_equipped.emit(id)
-	return true
+
+
+func _is_in_hazard() -> bool:
+	return not hazard_session.is_empty() or get_current_state() == &"HAZARD_TRIAL"
+
+
+## The weapon of a defeated boss, taken in hand at once without the change cooldown. Runs after
+## the frame of the kill, so a run lost in that same frame gets nothing.
+func _grant_boss_drop(wave: int) -> void:
+	if _run_is_ended or _pending_fortress_destroyed or _pending_commander_died:
+		return
+	if _is_dead(&"fortress") or _is_dead(&"commander"):
+		return
+	if not GameConfig.weapon_drop_waves.has(wave) or boss_weapon_by_wave.has(wave):
+		return
+	var id := WeaponDrop.pick(run_seed, wave, owned_weapons, GameConfig.boss_drop_weapons)
+	if not grant_weapon(id):
+		return
+	boss_weapon_by_wave[wave] = id
+	_set_equipped(id)
+
+
+func _is_dead(group: StringName) -> bool:
+	var node := get_tree().get_first_node_in_group(group)
+	var health := node.get(&"health") as HealthComponent if node != null else null
+	return health != null and health.hp <= 0
 
 
 ## The last wave state received. PREP until the first state_changed arrives.
@@ -377,7 +536,11 @@ func _resolve_run_termination() -> void:
 
 
 func _on_state_changed(new_state: StringName) -> void:
+	var left_intro := _current_state == &"BOSS_INTRO" and new_state != &"BOSS_INTRO"
 	_current_state = new_state
+	# The cooldown stood still during the intro, so the slot is told again what is left.
+	if left_intro and weapon_swap_cd > 0.0:
+		EventBus.skill_cooldown_changed.emit(SWAP_COOLDOWN_ID, weapon_swap_cd, GameConfig.weapon_swap_cooldown)
 
 
 func _on_enemy_died(_enemy_type: StringName, _pos: Vector3, _gold_base: float, _prestige: int, is_cull: bool, hit_by_commander: bool) -> void:
@@ -390,6 +553,8 @@ func _on_enemy_died(_enemy_type: StringName, _pos: Vector3, _gold_base: float, _
 
 func _on_boss_defeated() -> void:
 	run_bosses_defeated += 1
+	if not _is_in_hazard():
+		_grant_boss_drop.call_deferred(wave_index)
 
 
 func _on_fortress_destroyed() -> void:

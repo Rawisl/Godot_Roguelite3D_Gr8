@@ -177,8 +177,8 @@ func _ready() -> void:
 	_rebaker = level.get_node("Slots/NavRebaker") as NavRebaker
 	_fortress = get_tree().get_first_node_in_group(&"fortress") as Fortress
 	wave_manager.set_physics_process(false)
-	wave_manager.auto_advance_summary = false
 	wave_manager.spawn_queue.clear()
+	wave_manager._spawn_waves.clear()
 	_setup_economy()
 	camera.global_transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(1.0, CAMERA_HEIGHT, 0.0))
 	camera.size = CAMERA_SIZE
