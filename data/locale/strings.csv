@@ -755,7 +755,7 @@ encyclopedia.hieu_ung_moi_cap,Hiệu ứng mỗi cấp
 encyclopedia.so_cap_toi_da,Số cấp tối đa
 encyclopedia.gia_tung_cap,Giá từng cấp
 encyclopedia.pham_vi,Phạm vi
-encyclopedia.kiem_tu_dau,Kiếm từ đâu
+encyclopedia.kiem_tu_dau,Nguồn
 encyclopedia.cong_dung,Công dụng
 encyclopedia.lore,Lore
 encyclopedia.vai_tro,Vai trò
@@ -1125,7 +1125,10 @@ bestiary.currency.xp.tips,"Đánh trúng quân một phát trước khi tháp k�
 Đạt trần cấp thì XP dư bị bỏ."
 bestiary.currency.shop.desc,"Cửa hàng ở menu chính, nơi đổi Danh vọng lấy nâng cấp vĩnh viễn.
 Mọi thứ mua ở đây có hiệu lực từ lượt chơi kế tiếp."
-bestiary.currency.shop.items,Các món
+bestiary.currency.shop.items,Các sản phẩm từ cửa hàng
+bestiary.origin,Xuất xứ
+bestiary.attacks,Đòn đánh
+bestiary.discovered,Đã mở %d mục
 bestiary.currency.shop.fort_hp,Tăng máu tối đa của Thành. Lượng máu hồi mỗi lần sửa thành cũng tăng theo.
 bestiary.currency.shop.gold_pct,Tăng vàng nhận từ quân và boss. Không tăng tiền bán hay Thu hồi.
 bestiary.currency.shop.cmd_hp,Tăng máu tối đa của Chỉ huy.

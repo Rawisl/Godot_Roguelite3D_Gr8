@@ -61,6 +61,10 @@ func _render() -> void:
 		old.queue_free()
 	if entry.is_empty():
 		return
+	if not BookDiscovery.known(category, entry):
+		_label(self,"???",52,INK,true)
+		_unknown_page()
+		return
 	if category == "encyclopedia.huong_dan_choi":
 		_tutorial()
 		return
@@ -203,25 +207,36 @@ func _tower() -> void:
 		frames.add_child(column)
 		_picture(column,_texture(PICTURE % ("building_%s_tier%d" % [_entry_id().trim_prefix("tower."),tier])),Vector2(0,190))
 		_label(column,tr("encyclopedia.bac_d") % tier,20,DARK).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_text(_section(self,"encyclopedia.lore"),_lore("lore"))
+	_text(_section(self,"bestiary.origin"),_lore("lore"))
 	_text(_section(self,"encyclopedia.vai_tro"),_lore("role"),true)
 	_text(_section(self,"encyclopedia.meo"),_lore("tips"),true)
-	_text(_section(self,"bestiary.section.rules"),_fmt("bestiary.tower.rules"),true)
+	_rules_button(_fmt("bestiary.tower.rules"))
+
+func _unknown_page() -> void:
+	var shade := _cell(self,"",Color("#b99a71"),true,52)
+	shade.custom_minimum_size.y = 210
+	shade.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if category not in ["encyclopedia.quan_dich", "hud.offscreen.boss"]:
+		var picture := TextureRect.new()
+		picture.texture = preload("res://ui/icons/unknown_picture.svg")
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		shade.add_child(picture)
+		picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		return
+	shade.draw.connect(func():
+		var center := shade.size*0.5
+		shade.draw_circle(center-Vector2(0,31),40,Color("#221d1a"))
+		shade.draw_colored_polygon(PackedVector2Array([center+Vector2(-90,75),center+Vector2(-52,8),center+Vector2(52,8),center+Vector2(90,75)]),Color("#221d1a"))
+	)
+	var question := _label(shade,"?",52,PALE)
+	question.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	question.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	question.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
 func _enemy() -> void:
 	if entry == "encyclopedia.chua_gap":
-		var shade := _cell(self,"",Color("#b99a71"),true,52)
-		shade.custom_minimum_size.y = 210
-		shade.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		shade.draw.connect(func():
-			var center := shade.size*0.5
-			shade.draw_circle(center-Vector2(0,31),40,Color("#221d1a"))
-			shade.draw_colored_polygon(PackedVector2Array([center+Vector2(-90,75),center+Vector2(-52,8),center+Vector2(52,8),center+Vector2(90,75)]),Color("#221d1a"))
-		)
-		var question := _label(shade,"?",52,PALE)
-		question.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		question.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		question.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_unknown_page()
 		return
 	var data := load("res://data/enemies/%s.tres" % _entry_id()) as EnemyData
 	if data == null:
@@ -251,10 +266,10 @@ func _enemy() -> void:
 func _boss() -> void:
 	var data := load("res://data/bosses/%s_boss.tres" % _entry_id()) as BossData
 	_label(self,tr("encyclopedia.danh_hieu")+"  "+_lore("title"),30,RED)
-	var tabs := _grid(self,2)
-	for i in 2:
+	var tabs := _grid(self,3)
+	for i in 3:
 		var button := Button.new()
-		button.text = tr(["encyclopedia.tong_quan","encyclopedia.don_danh_va_chien_thuat"][i])
+		button.text = tr(["encyclopedia.tong_quan","bestiary.attacks","encyclopedia.chien_thuat"][i])
 		button.size_flags_horizontal = SIZE_EXPAND_FILL
 		button.add_theme_font_override("font",HEAD)
 		button.add_theme_font_size_override("font_size",24)
@@ -264,6 +279,13 @@ func _boss() -> void:
 		button.add_theme_color_override("font_outline_color",Color.BLACK)
 		button.toggle_mode = true
 		button.button_pressed = (i == view_index)
+		for state in ["normal","hover","pressed","hover_pressed"]:
+			var style := StyleBoxFlat.new()
+			style.bg_color = Color("#68251f") if i == view_index else (Color("#245451") if state == "hover" else Color("#493326"))
+			style.set_content_margin_all(6)
+			button.add_theme_stylebox_override(state,style)
+		button.add_theme_font_size_override("font_size",28 if i == view_index else 24)
+		button.add_theme_color_override("font_pressed_color",Color("#fff0ae"))
 		tabs.add_child(button)
 		button.pressed.connect(func():
 			button.set_pressed_no_signal(i == view_index)
@@ -273,6 +295,9 @@ func _boss() -> void:
 		return
 	if view_index == 1:
 		_boss_attacks()
+		return
+	if view_index == 2:
+		_boss_tactics()
 		return
 	var immune := PackedStringArray()
 	for type in [Enums.DamageType.PIERCE,Enums.DamageType.BLAST,Enums.DamageType.SLASH,Enums.DamageType.MAGIC,Enums.DamageType.TRAP,Enums.DamageType.TRUE]:
@@ -295,6 +320,8 @@ func _boss_attacks() -> void:
 		unlock.size_flags_horizontal = SIZE_SHRINK_END
 		_text(card,_lore("skill_%d.desc" % i))
 		i += 1
+
+func _boss_tactics() -> void:
 	_text(_section(self,"bestiary.section.phase_two"),_lore("phase_two"),true)
 	_text(_section(self,"encyclopedia.cuong_no"),tr("bestiary.boss.enrage"),true)
 	_text(_section(self,"encyclopedia.chien_thuat"),_lore("tactics"),true)
@@ -304,7 +331,6 @@ func _weapon() -> void:
 	var data := load("res://data/weapons/%s.tres" % id) as WeaponData
 	if data == null:
 		return
-	_badge("◆  "+tr("encyclopedia.ten_hieu_ung")+"  "+_lore("effect"),DARK)
 	_lore_block(_texture(PICTURE % ("weapon_" + id)))
 	var values := {"range": roundi(data.range_mult*100.0), "durability": roundi(data.get_param(&"max_durability")),
 		"repair": GameConfig.weapon_repair_per_mithril, "swap": UiFormat.num(GameConfig.weapon_swap_cooldown)}
@@ -312,16 +338,47 @@ func _weapon() -> void:
 		var value: float = data.params[key]
 		# Fractions such as 0.2 read as percents; counts, metres and seconds stay as they are.
 		values[String(key)] = roundi(value*100.0) if value < 1.0 else UiFormat.num(value)
-	_text(_section(self,"encyclopedia.mo_ta_hieu_ung"),_fmt("bestiary.%s.desc" % _entry_id(),values))
+	var description := _section(self,"")
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation",20)
+	description.add_child(row)
+	_label(row,tr("encyclopedia.mo_ta_hieu_ung")+":",23,RED).size_flags_horizontal = SIZE_SHRINK_BEGIN
+	_cell(row,_lore("effect"),Color("#942b29"),true,23)
+	_text(description,_fmt("bestiary.%s.desc" % _entry_id(),values))
 	var notes := _lore("notes")
 	if not notes.is_empty():
 		_text(_section(self,"encyclopedia.dac_diem"),notes,true)
 	if data.effect_id == &"none":
 		_text(_section(self,"encyclopedia.cach_nhan"),_lore("obtain"))
-		_text(_section(self,"bestiary.section.rules"),_fmt("bestiary.weapon.rules",values),true)
 	else:
 		_text(_section(self,"encyclopedia.cach_nhan"),tr("bestiary.weapon.obtain"))
 		_text(_section(self,"encyclopedia.do_ben"),_fmt("bestiary.weapon.durability",values),true)
+
+	_rules_button(_fmt("bestiary.weapon.rules",values))
+
+func _rules_button(body: String) -> void:
+	var title := get_child(0)
+	var row := HBoxContainer.new()
+	add_child(row)
+	move_child(row,0)
+	title.reparent(row)
+	var button := Button.new()
+	button.text = "!"
+	button.tooltip_text = tr("bestiary.section.rules")
+	button.custom_minimum_size = Vector2(46,46)
+	for state in ["normal","hover","pressed"]:
+		var style := StyleBoxFlat.new()
+		style.set_corner_radius_all(24)
+		style.bg_color = RED if state == "normal" else DARK
+		button.add_theme_stylebox_override(state,style)
+		button.add_theme_color_override("font_color" if state == "normal" else "font_"+state+"_color",PALE)
+	row.add_child(button)
+	var rules := _section(self,"bestiary.section.rules")
+	move_child(rules,1)
+	_text(rules,body,true)
+	rules.hide()
+	button.toggle_mode = true
+	button.toggled.connect(rules.set_visible)
 
 func _skill() -> void:
 	var data := load("res://data/skills/%s.tres" % _entry_id().trim_prefix("skill.")) as SkillData
@@ -470,7 +527,9 @@ func _section(parent: Control, heading: String, fill := PAPER) -> VBoxContainer:
 
 ## Body text in the reading font, one label per line; bulleted when `bullets`.
 func _text(parent: Control, text: String, bullets := false, px := 21) -> void:
-	for line in text.split("\n",false):
+	if not bullets and text.contains("\n"):
+		text = text.replace("\n","\n\n")
+	for line in text.split("\n",bullets == false):
 		var label := Label.new()
 		label.text = ("•  "+line) if bullets else line
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

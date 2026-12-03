@@ -11,17 +11,7 @@ const FALL := preload("res://audio/sfx/paper_fall.wav")
 const STRIKE := preload("res://audio/sfx/nail_strike.wav")
 const PULL := preload("res://audio/sfx/nail_pull.wav")
 
-# Only index terms belong in this prototype. Page values are intentionally blank.
-const INDEX := {
-	"encyclopedia.huong_dan_choi": ["encyclopedia.muc_tieu", "encyclopedia.vong_mot_dot", "encyclopedia.hai_che_do_chi_huy", "panel.build.title", "hud.hazard.title", "encyclopedia.boss_va_cuong_no", "encyclopedia.loai_sat_thuong", "encyclopedia.bang_phim"],
-	"encyclopedia.tien_te": ["summary.row.gold", "Mithril", "encyclopedia.uy_tin", "summary.row.prestige", "encyclopedia.xp", "menu.meta_shop"],
-	"controls.group.build": ["tower.arrow", "tower.cannon", "tower.barricade", "skill.heal_station.name"],
-	"encyclopedia.quan_dich": ["enemy.grunt", "enemy.archer", "enemy.sniper", "enemy.rider", "enemy.assassin", "enemy.suicide_squad", "enemy.captain", "enemy.knight", "enemy.undead", "enemy.brute", "encyclopedia.chua_gap"],
-	"hud.offscreen.boss": ["enemy.bulwark", "enemy.skeletal_centipede"],
-	"encyclopedia.ky_nang": ["skill.whirlwind.name", "skill.sword_wave.name", "skill.firebomb.name", "skill.blade_tempest.name", "skill.sharpness.name", "skill.armored.name", "skill.lifesteal.name", "skill.heal_station.name", "skill.vitality.name", "skill.mastery.name"],
-	"panel.weapon.title": ["weapon.sword_base.name", "weapon.frost.name", "weapon.chain_lightning.name", "weapon.burn.name", "weapon.rampage.name", "weapon.swift.name"],
-	"encyclopedia.thoi_tiet": [], "encyclopedia.modifier_dot": [], "encyclopedia.debuff": [], "encyclopedia.bo_bai_dot_quai": [],
-}
+const INDEX := preload("res://ui/screens/encyclopedia_index.gd").INDEX
 
 @onready var sheet = %Sheet
 @onready var entries: VBoxContainer = %Entries
@@ -53,6 +43,7 @@ func _ready() -> void:
 			var child := _button(item, true)
 			list.add_child(child)
 			child.pressed.connect(_pick_leaf.bind(group, item))
+	BookDiscovery.changed.connect(_update_index)
 	_update_index()
 	groups["encyclopedia.huong_dan_choi"].grab_focus()
 
@@ -92,7 +83,7 @@ func _button(caption: String, child: bool) -> Button:
 func _pick_group(group: String) -> void:
 	if leaving:
 		return
-	if INDEX[group].is_empty():
+	if INDEX[group].is_empty() or not _group_known(group):
 		expanded = ""
 		_pick_leaf(group, group)
 	else:
@@ -110,14 +101,24 @@ func _pick_leaf(group: String, item: String) -> void:
 	_update_index()
 	_transition()
 
+func _group_known(group: String) -> bool:
+	if INDEX[group].is_empty():
+		return BookDiscovery.known(group, group)
+	for item: String in INDEX[group]:
+		if BookDiscovery.known(group, item):
+			return true
+	return false
+
 func _update_index() -> void:
 	for group: String in INDEX:
+		groups[group].text = tr(group) if _group_known(group) else "???"
 		var open := group == expanded
 		var active := open or (expanded.is_empty() and group == target_group)
 		groups[group].add_theme_color_override("font_color", Color("#ffcf78") if active else Color("#f6e5c9"))
 		lists[group].visible = open
 		for child: Button in lists[group].get_children():
 			var item: String = child.get_meta("caption")
+			child.text = tr(item) if BookDiscovery.known(group, item) else "???"
 			var chosen := target_group == group and target == item
 			child.add_theme_color_override("font_color", Color("#ffcf78") if chosen else Color("#fff1d9"))
 
@@ -142,6 +143,8 @@ func _transition() -> void:
 		if sheet.content.view_index != target_view:
 			sheet.content.show_view(target_view)
 		await _fade_content(1.0, 0.18)
+		if _at_selected_page() and not leaving:
+			BookDiscovery.mark_read(target_group, target)
 	moving = false
 	transition_finished.emit()
 
@@ -248,7 +251,7 @@ func go_back() -> void:
 			await _pin(i, 0.0)
 		await _slide(false)
 		sheet.hide()
-	if GameState.current == GameState.AppState.MAIN_MENU:
-		get_tree().change_scene_to_file(GameState.SCENES[GameState.AppState.MAIN_MENU])
-	else:
-		GameState.change_state(GameState.AppState.MAIN_MENU)
+	queue_free()
+
+func cancel() -> void:
+	go_back()
