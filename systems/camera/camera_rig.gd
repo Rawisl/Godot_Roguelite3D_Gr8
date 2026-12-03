@@ -617,7 +617,7 @@ func _on_hazard_trial_entered(_wave_index: int, _enemy_types: Array) -> void:
 	_snap_chase()
 
 
-func _on_hazard_trial_exited(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int) -> void:
+func _on_hazard_trial_exited(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int, _hp_penalty: int) -> void:
 	if _hazard:
 		_leave_hazard(true)
 

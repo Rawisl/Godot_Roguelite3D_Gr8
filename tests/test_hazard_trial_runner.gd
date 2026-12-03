@@ -5,8 +5,8 @@ extends Node
 ## - entry rules, then HAZARD_TRIAL, the commander in the room and the group on the pads,
 ##   going for the commander only
 ## - kills in the room never reach the wave or the run tallies
-## - results settled at the end of the frame: WON pays Mithril, LEFT and DIED only gold and XP,
-##   DIED wins over WON in the same frame; afterwards the same PREP goes on and the room is used
+## - results settled at the end of the frame: CLEARED pays Mithril, LEFT and DIED only gold and XP,
+##   DIED wins over CLEARED in the same frame; afterwards the same PREP goes on and the room is used
 ## - ending the run in the room loses the room's rewards
 ## - x3 drops to x2 when the frame rate stays low
 ## The commander is a stand-in with the fields the room and the units read.
@@ -43,7 +43,7 @@ func _ready() -> void:
 	print("              HAZARD TRIAL RUNNER TEST                 ")
 	print("=======================================================")
 	EventBus.hazard_trial_offered.connect(func(w: int, types: Array, m: int) -> void: _offers.append([w, types, m]))
-	EventBus.hazard_trial_exited.connect(func(r: StringName, k: int, g: int, x: float, m: int) -> void: _exits.append({"result": r, "kills": k, "gold": g, "xp": x, "mithril": m}))
+	EventBus.hazard_trial_exited.connect(func(r: StringName, k: int, g: int, x: float, m: int, _p: int) -> void: _exits.append({"result": r, "kills": k, "gold": g, "xp": x, "mithril": m}))
 	EventBus.state_changed.connect(func(s: StringName) -> void: _states.append(s))
 	EventBus.enemy_died.connect(func(_a, _b, _c, _d, _e, _f) -> void: _enemy_deaths += 1)
 	EventBus.boss_defeated.connect(func() -> void: _boss_defeats += 1)
@@ -144,7 +144,7 @@ func test_offer_on_prep() -> void:
 	await _fresh_prep(3)
 	assert_true(_offers.size() == 1 and _offers[0][0] == 3 and (_offers[0][1] as Array).size() == GameConfig.hazard_enemy_count,
 			"PREP offers the wave's group to the gate")
-	assert_true(_offers[0][2] == _wm.hazard_trial.mithril_for(3), "The offer carries the Mithril for a win")
+	assert_true(_offers[0][2] == 1, "The offer carries the reward multiplier, 1 until the room rolls one")
 
 
 func test_entry_rules() -> void:
@@ -178,7 +178,7 @@ func test_enter_and_win() -> void:
 	var xp_before: float = tracker.get(&"xp") + 0.0
 	var level_before: int = tracker.get(&"commander_level")
 	var level_on_exit := []
-	var capture_exit := func(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int) -> void:
+	var capture_exit := func(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int, _hp_penalty: int) -> void:
 		level_on_exit.append(tracker.commander_level)
 	EventBus.hazard_trial_exited.connect(capture_exit, CONNECT_ONE_SHOT)
 	_states.clear()
@@ -208,7 +208,7 @@ func test_enter_and_win() -> void:
 	assert_true(tracker.commander_level == level_before, "Kills in the room do not apply XP early")
 	await get_tree().process_frame
 	var exit: Dictionary = _exits.back() if not _exits.is_empty() else {}
-	assert_true(exit.get("result") == HazardTrial.WON and exit.get("kills") == GameConfig.hazard_enemy_count, "WON with 5 kills")
+	assert_true(exit.get("result") == HazardTrial.CLEARED and exit.get("kills") == GameConfig.hazard_enemy_count, "CLEARED with 5 kills")
 	assert_true(exit.get("mithril") == trial.mithril_for(3) and _rs.mithril == exit.get("mithril"), "A win pays the Mithril")
 	assert_true(exit.get("gold") == WaveRewardTable.floor_gold(expected_kill_gold) and _gold.gold == gold_before + int(exit.get("gold")),
 			"The kill gold of the wave goes to the wallet on leaving")
@@ -305,7 +305,7 @@ func test_boss_room() -> void:
 	assert_true(_exits.size() == exits_before + 1, "The room settles once the boss is down")
 	var exit: Dictionary = _exits.back()
 	var boss_gold := WaveRewardTable.floor_gold(GameConfig.wave_rewards.get_boss_gold(GameConfig.boss_wave_interval))
-	assert_true(exit["result"] == HazardTrial.WON and exit["gold"] >= boss_gold, "The room pays the boss gold")
+	assert_true(exit["result"] == HazardTrial.CLEARED and exit["gold"] >= boss_gold, "The room pays the boss gold")
 	assert_true(_boss_defeats == 0 and _rs.run_bosses_defeated == 0, "The room boss is not the wave's boss")
 
 

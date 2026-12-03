@@ -221,7 +221,7 @@ func _test_walls_do_not_pull_camera() -> void:
 
 
 func _test_exit_orders() -> void:
-	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
+	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0, 0)
 	EventBus.state_changed.emit(&"PREP")
 	_check(get_viewport().get_camera_3d() == corridor_camera
 			and frames == [&"HAZARD_TRIAL", &"OVERVIEW"]
@@ -233,7 +233,7 @@ func _test_exit_orders() -> void:
 	commander.global_position = room.get_commander_spawn().global_position
 	EventBus.hazard_trial_entered.emit(5, [])
 	EventBus.state_changed.emit(&"PREP")
-	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
+	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0, 0)
 	_check(frames == [&"HAZARD_TRIAL", &"OVERVIEW"]
 			and get_viewport().get_camera_3d() == corridor_camera,
 			"the opposite signal order also restores the corridor once")

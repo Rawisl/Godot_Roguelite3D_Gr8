@@ -149,7 +149,7 @@ func _check_pause() -> void:
 func _show_summary(mithril: int) -> void:
 	EventBus.wave_started.emit(8)
 	EventBus.mithril_changed.emit(mithril, 0)
-	EventBus.hazard_trial_exited.emit(&"WON", 5, 30, 12.0, 1)
+	EventBus.hazard_trial_exited.emit(&"CLEARED", 5, 30, 12.0, 1, 0)
 	EventBus.weapon_gained.emit(&"frost")
 	_summary._on_state_changed(&"SUMMARY")
 	_summary._on_summary_ready({"wave_index": 8, "fortress_hp": 250, "fortress_max_hp": 1000, "commander_level": 4})

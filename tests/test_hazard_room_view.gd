@@ -77,5 +77,5 @@ func set_inside(on: bool) -> void:
 	if on:
 		EventBus.hazard_trial_entered.emit(1, [])
 	else:
-		EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
+		EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0, 0)
 		EventBus.state_changed.emit(&"PREP")

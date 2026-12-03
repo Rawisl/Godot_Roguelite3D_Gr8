@@ -257,7 +257,7 @@ func test_hazard_unchanged() -> void:
 	rig.toggle_view()
 	_check(views == [&"THIRD_PERSON"] and not rig.is_third_person_chosen(),
 			"hazard_unchanged: the room is third person and f5 does nothing there")
-	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
+	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0, 0)
 	EventBus.state_changed.emit(&"PREP")
 	_check(views == [&"THIRD_PERSON", &"TOP_DOWN"] and corridor_camera.current,
 			"hazard_unchanged: leaving goes back to top-down")
@@ -265,7 +265,7 @@ func test_hazard_unchanged() -> void:
 	rig.toggle_view()
 	commander_mock.global_position = room.get_commander_spawn().global_position
 	EventBus.hazard_trial_entered.emit(5, [])
-	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
+	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0, 0)
 	EventBus.state_changed.emit(&"PREP")
 	_check(rig.get_view() == &"TOP_DOWN", "hazard_unchanged: PREP after the room is top-down")
 	EventBus.state_changed.emit(&"COMBAT")

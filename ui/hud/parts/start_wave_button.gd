@@ -104,6 +104,6 @@ func _on_pause_changed(is_paused: bool) -> void:
 	_paused = is_paused
 	_refresh()
 
-func _on_hazard_exited(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int) -> void:
+func _on_hazard_exited(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int, _hp_penalty: int) -> void:
 	_hazard_used = true
 	_refresh()

@@ -299,7 +299,7 @@ func _on_hazard_trial_entered(_wave_index: int, enemy_types: Array) -> void:
 	play_music(music.boss if has_boss else music.combat)
 
 ## Leaving the room goes back to PREP; no win sting, that belongs to the real wave's SUMMARY.
-func _on_hazard_trial_exited(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int) -> void:
+func _on_hazard_trial_exited(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int, _hp_penalty: int) -> void:
 	if music != null:
 		play_music(music.prep)
 

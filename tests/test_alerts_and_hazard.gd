@@ -57,7 +57,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_W:
 			while _in_room and _remaining > 0:
 				_enemy_done()
-			_exit_room(&"WON")
+			_exit_room(&"CLEARED")
 		KEY_D:
 			_exit_room(&"DIED")
 		KEY_N:
@@ -103,14 +103,14 @@ func _enemy_done() -> void:
 	_remaining -= 1
 	_gold += 7
 	_xp += 1.5
-	EventBus.hazard_trial_progress.emit(_remaining, ROOM_TYPES.size(), _gold, _xp)
+	EventBus.hazard_trial_progress.emit(_remaining, ROOM_TYPES.size())
 
 func _exit_room(result: StringName) -> void:
 	if not _in_room:
 		return
 	_in_room = false
-	var mithril := 1 if result == &"WON" else 0
-	EventBus.hazard_trial_exited.emit(result, ROOM_TYPES.size() - _remaining, _gold, _xp, mithril)
+	var mithril := 1 if result == &"CLEARED" else 0
+	EventBus.hazard_trial_exited.emit(result, ROOM_TYPES.size() - _remaining, _gold, _xp, mithril, 0)
 	EventBus.state_changed.emit(&"PREP")
 
 func _find(node_name: String) -> Node:
@@ -221,7 +221,7 @@ func _run_checks() -> void:
 	gate.pressed.emit()
 	while _remaining > 0:
 		_enemy_done()
-	_exit_room(&"WON")
+	_exit_room(&"CLEARED")
 	_check(layer.shown_keys().has(&"alert.hazard.won"), "winning shows the result toast with the rewards")
 	layer.clear()
 	_next_wave()

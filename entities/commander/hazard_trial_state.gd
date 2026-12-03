@@ -56,7 +56,7 @@ func _on_entered(_wave_index: int, _enemy_types: Array) -> void:
 		return _cap() if info.is_from_commander() else -1)
 
 
-func _on_exited(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int) -> void:
+func _on_exited(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int, _hp_penalty: int) -> void:
 	if not _in_room:
 		return
 	DamageCalc.clear_cap_hook()

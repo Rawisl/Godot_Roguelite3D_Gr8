@@ -1,7 +1,7 @@
 class_name HazardHud
 extends VBoxContainer
 const HAZARD := &"HAZARD_TRIAL"
-const RESULT_KEYS := {&"WON": &"alert.hazard.won", &"LEFT": &"alert.hazard.left", &"DIED": &"alert.hazard.died"}
+const RESULT_KEYS := {&"CLEARED": &"alert.hazard.won", &"LEFT": &"alert.hazard.left", &"DIED": &"alert.hazard.died"}
 
 var _in_room := false
 var _paused := false
@@ -48,7 +48,7 @@ func _on_pause_changed(is_paused: bool) -> void:
 	_refresh()
 
 ## Rewards come from the signal, so the toast shows what RunState actually added.
-func _on_exited(result: StringName, _kills: int, gold: int, xp: float, mithril: int) -> void:
+func _on_exited(result: StringName, _kills: int, gold: int, xp: float, mithril: int, _hp_penalty: int) -> void:
 	var key: StringName = RESULT_KEYS.get(result, &"alert.hazard.left")
 	EventBus.alert_requested.emit(int(Enums.AlertTier.T3), key,
 		{"gold": gold, "xp": UiFormat.num(xp), "mithril": mithril})

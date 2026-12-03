@@ -156,12 +156,13 @@ func _on_pause_changed(is_paused: bool) -> void:
 	_paused = is_paused
 	_refresh()
 
-# TODO(Ender-Via): emit hazard_trial_offered(wave_index, enemy_types, mithril) at the start of PREP, so the tooltip lists the group.
-func _on_offered(_wave_index: int, enemy_types: Array, mithril: int) -> void:
+# TODO(Ender-Via): emit hazard_trial_offered(wave_index, enemy_types, multiplier) at the start of PREP, so the tooltip lists the group.
+func _on_offered(wave_index: int, enemy_types: Array, _multiplier: int) -> void:
 	_enemy_types = enemy_types.duplicate()
-	_mithril = mithril
+	# The win reward shown until the room pays per kill (W12-KM13).
+	_mithril = GameConfig.wave_rewards.get_mithril_reward(mini(wave_index, GameConfig.victory_wave))
 	_refresh()
 
-func _on_exited(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril_won: int) -> void:
+func _on_exited(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril_won: int, _hp_penalty: int) -> void:
 	_used = true
 	_refresh()

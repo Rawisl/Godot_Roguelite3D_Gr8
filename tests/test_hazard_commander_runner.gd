@@ -56,7 +56,7 @@ func _enter() -> void:
 
 
 func _leave() -> void:
-	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
+	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0, 0)
 	EventBus.state_changed.emit(&"PREP")
 
 

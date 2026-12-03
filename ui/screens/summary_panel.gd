@@ -55,7 +55,7 @@ func _ready() -> void:
 		_weapon_gained = id
 		if visible:
 			_refresh())
-	EventBus.hazard_trial_exited.connect(func(_r: StringName, _k: int, _g: int, _x: float, _m: int) -> void: _hazard_done = true)
+	EventBus.hazard_trial_exited.connect(func(_r: StringName, _k: int, _g: int, _x: float, _m: int, _p: int) -> void: _hazard_done = true)
 	EventBus.mithril_changed.connect(func(value: int, _delta: int) -> void: _mithril = value)
 	EventBus.wave_summary_ready.connect(_on_summary_ready)
 

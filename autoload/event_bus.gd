@@ -7,6 +7,9 @@ signal run_ended(end_type: StringName, summary: Dictionary)  # FORTRESS_DESTROYE
 signal run_recovered(prestige_gain: int)  # recover interrupted run
 signal wave_started(wave_index: int)
 signal wave_cleared(wave_index: int)
+signal wave_clock_changed(seconds_left: float, can_call_next: bool)  # Wave -> HUD, at most 10 times a second
+signal wave_announced(wave_index: int, counts_by_type: Dictionary, curse_id: StringName, lane: StringName)  # Wave -> UI, lane markers; curse_id is empty with no curse
+signal weather_changed(weather_id: StringName)  # Wave -> Art, audio, UI, towers (range factor)
 signal state_changed(new_state: StringName)  # PREP | COMBAT | SUMMARY | BOSS_INTRO | BOSS_COMBAT
 signal wave_preview_ready(wave_index: int, composition: Dictionary, is_boss: bool)
 signal wave_start_requested  # UI -> Wave: the Start wave button ends PREP
@@ -28,6 +31,7 @@ signal enemy_died(enemy_type: StringName, position: Vector3, gold_base: float, p
 signal enemy_exploded(position: Vector3, radius: float, damage_center: Vector3)
 signal commander_enemy_killed(commander: Node)  # Enemy / Bulwark -> Commander: credited for the killing sword or skill hit.
 signal enemy_count_changed(alive: int, queued: int, total: int)  # reminder thresholds 20 and 45
+signal enemy_types_remaining_changed(counts_by_type: Dictionary)  # Wave -> UI: alive and queued per type
 signal straggler_marker_shown(enemy: Node)  # after 60s
 signal frenzy_started(enemy: Node)  # after 240s
 signal stuck_event_logged(tier: int, enemy_type: StringName, position: Vector3, wave_index: int)
@@ -54,6 +58,8 @@ signal heal_status_updated(
 signal commander_low_hp_changed(is_low: bool)  # HP below commander_low_hp_warning_pct, emitted only when it flips
 signal mode_changed(mode: StringName)  # FRONTLINE | COMMANDER
 signal weapon_equipped(weapon_id: StringName)  # RunState -> HUD, weapon panel, Commander, Art
+signal weapon_durability_changed(weapon_id: StringName, value: int, max_value: int)  # Combat -> HUD, weapon panel
+signal commander_status_changed(status_id: StringName, remaining: float)  # Combat -> UI, Art; remaining 0 = over
 signal mode_switch_denied(reason: StringName, remaining: float)
 signal mode_switch_cooldown_started(duration: float)  # ModeSwitch -> HUD, only when the switch costs a cooldown
 signal recall_started(duration: float)
@@ -64,8 +70,6 @@ signal skill_cooldown_changed(skill_id: StringName, remaining: float, total: flo
 signal emergency_repair_state_changed(charges: int, cooldown: float, heal_pct: float)
 signal emergency_repair_denied(reason: StringName)
 signal emergency_repair_charge_granted(charges: int)
-signal retreat_availability_changed(available: bool, reason: StringName)
-signal retreat_performed
 #------------------------------------------------------#
 
 
@@ -153,9 +157,9 @@ signal tutorial_completed  # emitted when tutorial_done flag is saved
 #-----------------------Weapons and Hazard Trial-----------------------#
 signal weapon_gained(weapon_id: StringName)  # RunState -> UI, SummaryPanel, HUD
 signal hazard_trial_entered(wave_index: int, enemy_types: Array)  # Wave -> UI, Camera, Combat
-signal hazard_trial_exited(result: StringName, kills: int, gold: int, xp: float, mithril: int)  # result: WON | LEFT | DIED
-signal hazard_trial_offered(wave_index: int, enemy_types: Array, mithril: int)  # Wave -> UI: the group and the Mithril for a win, sent in PREP before entering
-signal hazard_trial_progress(remaining: int, total: int, gold: int, xp: float)  # Wave -> UI: enemies not done yet and the gold and XP earned so far in the room
+signal hazard_trial_exited(reason: StringName, kills: int, gold: int, xp: float, mithril: int, hp_penalty: int)  # reason: CLEARED | LEFT | DIED, for display only
+signal hazard_trial_offered(wave_index: int, enemy_types: Array, multiplier: int)  # Wave -> UI: the group and the reward multiplier of this wave
+signal hazard_trial_progress(remaining: int, total: int)  # Wave -> UI: enemies not done yet
 signal hazard_enter_requested  # UI (E key or the tower) -> Wave: enter the room, checked again there
 signal hazard_leave_requested  # UI (Leave button) -> Wave: leave the room now
 #------------------------------------------------------#
