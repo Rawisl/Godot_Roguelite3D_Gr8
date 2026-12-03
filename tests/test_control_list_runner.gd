@@ -4,7 +4,6 @@ extends Node
 ## camera really listens to.
 
 const ControlListScript := preload("res://ui/screens/control_list.gd")
-const CameraRigScript := preload("res://systems/camera/camera_rig.gd")
 
 ## Off when driven from the editor or godot-mcp, so results can still be read.
 @export var quit_when_done := true
@@ -16,13 +15,19 @@ var fails: int = 0
 func _ready() -> void:
 	var list := ControlListScript.new() as ScrollContainer
 	add_child(list)
-	var rig: Node3D = CameraRigScript.new()
-	var expected := OS.get_keycode_string(rig.view_toggle_key)
-	rig.free()
 	var shown := _binding_of(list, tr("controls.camera_view"))
 	assert_true(shown == "T", "camera view row shows T (got '%s')" % shown)
-	assert_true(shown == expected, "camera view row matches the camera key '%s'" % expected)
+	list.free()
+
+	var rig := CameraRig.new()
+	rig.view_toggle_key = KEY_F6
+	add_child(rig)
+	list = ControlListScript.new() as ScrollContainer
+	add_child(list)
+	shown = _binding_of(list, tr("controls.camera_view"))
+	assert_true(shown == OS.get_keycode_string(rig.view_toggle_key), "camera view row uses the active rig's override (got '%s')" % shown)
 	list.queue_free()
+	rig.queue_free()
 
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	if quit_when_done:

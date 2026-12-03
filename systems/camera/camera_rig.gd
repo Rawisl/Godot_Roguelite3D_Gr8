@@ -27,6 +27,7 @@ extends Node3D
 ## EventBus.camera_frame_changed; the third-person view in the corridor keeps the Frontline or
 ## Overview frame.
 
+const DEFAULT_VIEW_TOGGLE_KEY: Key = KEY_T
 const MOVE_ACTIONS: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right"]
 const NO_BODIES: Array[RID] = []
 const CONTEXT_FRONTLINE := &"FRONTLINE"
@@ -71,7 +72,7 @@ const VIEW_THIRD_PERSON := &"THIRD_PERSON"
 ## Numbers of the third-person view in the corridor. Without it the view cannot be turned on.
 @export var corridor_chase: ChaseCameraSettings = preload("res://data/config/corridor_chase_camera.tres")
 ## Turns the third-person view on and off in Frontline and Commander mode.
-@export var view_toggle_key: Key = KEY_T
+@export var view_toggle_key: Key = DEFAULT_VIEW_TOGGLE_KEY
 ## Every wave (COMBAT or a boss intro) starts on the third-person view, whatever was picked with
 ## the key during the wave before. Off keeps the last pick.
 @export var combat_starts_third_person: bool = true
