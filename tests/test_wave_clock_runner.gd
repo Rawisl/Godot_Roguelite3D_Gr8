@@ -59,7 +59,7 @@ func _ready() -> void:
 	await test_straggler_clock_per_wave()
 	await test_boss_wave_and_post_boss_prep()
 	await test_victory_drops_queue()
-	await test_hazard_holds_clock()
+	await test_hazard_offered_after_countdown()
 	await test_hazard_once_per_wave_number()
 	await test_boss_wave_over_live_wave()
 	await test_boss_dies_before_older_wave()
@@ -421,28 +421,22 @@ func test_victory_drops_queue() -> void:
 	GameConfig.victory_wave = original
 
 
-func test_hazard_holds_clock() -> void:
-	print("\n[CASE] test_hazard_holds_clock")
+func test_hazard_offered_after_countdown() -> void:
+	print("\n[CASE] test_hazard_offered_after_countdown")
 	await _setup()
 	_tick(10.0)
-	_wm.enter_hazard_state()
-	_tick(100.0)
-	EventBus.next_wave_requested.emit()
-	assert_true(_started.is_empty() and _available.back() == false, "No wave from the room")
-	_wm.leave_hazard_state()
-	assert_true(is_equal_approx(_wm.wave_timer, GameConfig.opening_countdown - 10.0), "The clock goes on where it stopped")
+	assert_true(_wm.hazard_trial._offered_wave == 0, "No Hazard offer during the opening countdown")
 	_tick(GameConfig.opening_countdown - 10.0)
-	assert_true(_started == [1], "And ends")
+	assert_true(_started == [1] and _wm.hazard_trial._offered_wave == 1, "Wave 1 opens the first Hazard offer")
 	await _teardown()
 
 
 func test_hazard_once_per_wave_number() -> void:
 	print("\n[CASE] test_hazard_once_per_wave_number")
 	await _setup()
-	# A finished room marks the wave used.
-	_rs.hazard_used = true
 	var units := _start_small(1)
-	assert_true(_rs.hazard_used, "Wave 1 starting keeps the room used in its countdown")
+	# A finished visit marks the current wave used.
+	_rs.hazard_used = true
 	_kill(units)
 	await get_tree().process_frame
 	assert_true(_wm.wave_state == Enums.WaveState.PREP and _wm.current_wave == 1 and _rs.hazard_used,
