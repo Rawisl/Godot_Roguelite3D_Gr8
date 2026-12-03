@@ -334,7 +334,7 @@ func _build_inert(id: StringName) -> bool:
 ## Plenty of gold and the PREP state, which BuildService needs to build or sell.
 func _return_to_prep() -> void:
 	_gold.gold = 1000000
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 
 
 ## Every ground tower sold and every rubble cleared, through the service.

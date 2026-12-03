@@ -20,18 +20,18 @@ var _fired_marks: Dictionary = {}
 func _ready() -> void:
 	add_to_group(&"boss_timer")
 	process_mode = Node.PROCESS_MODE_PAUSABLE
-	EventBus.wave_started.connect(_on_wave_started)
-	EventBus.state_changed.connect(_on_state_changed)
+	EventBus.wave_started.connect(_on_wave_started.unbind(1))
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.boss_defeated.connect(_on_boss_defeated)
 	EventBus.fortress_destroyed.connect(_on_run_lost)
 	EventBus.commander_died.connect(_on_run_lost)
 
 
 func _exit_tree() -> void:
-	if EventBus.wave_started.is_connected(_on_wave_started):
-		EventBus.wave_started.disconnect(_on_wave_started)
-	if EventBus.state_changed.is_connected(_on_state_changed):
-		EventBus.state_changed.disconnect(_on_state_changed)
+	if EventBus.wave_started.is_connected(_on_wave_started.unbind(1)):
+		EventBus.wave_started.disconnect(_on_wave_started.unbind(1))
+	if EventBus.state_changed.is_connected(_on_state_changed.unbind(1)):
+		EventBus.state_changed.disconnect(_on_state_changed.unbind(1))
 	if EventBus.boss_defeated.is_connected(_on_boss_defeated):
 		EventBus.boss_defeated.disconnect(_on_boss_defeated)
 	if EventBus.fortress_destroyed.is_connected(_on_run_lost):

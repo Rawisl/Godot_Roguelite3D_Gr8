@@ -72,10 +72,10 @@ func test_wave_preview() -> void:
 	var rs := RunState.new()
 	add_child(rs)
 	rs.run_seed = 77
-	var on_preview := func(w: int, plan: Dictionary, boss: bool) -> void: _events.append(["preview", w, plan, boss])
+	var on_preview := func(w: int, plan: Dictionary, boss: bool, _modifier: StringName) -> void: _events.append(["preview", w, plan, boss])
 	var on_state := func(s: StringName) -> void: _events.append(["state", s])
 	EventBus.wave_preview_ready.connect(on_preview)
-	EventBus.state_changed.connect(on_state)
+	EventBus.state_changed.connect(on_state.unbind(1))
 	var wm := WaveManager.new()
 	wm.auto_advance_summary = false
 	add_child(wm)
@@ -105,7 +105,7 @@ func test_wave_preview() -> void:
 	assert_true(_events[preview_at][3] and plan.get(boss_id, 0) == 1, "A boss wave lists the boss once")
 
 	EventBus.wave_preview_ready.disconnect(on_preview)
-	EventBus.state_changed.disconnect(on_state)
+	EventBus.state_changed.disconnect(on_state.unbind(1))
 	wm.queue_free()
 	rs.queue_free()
 	await get_tree().process_frame

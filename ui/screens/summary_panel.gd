@@ -47,15 +47,15 @@ func _ready() -> void:
 	_no_data.text = tr(&"summary.no_data")
 	_continue.text = tr(&"summary.continue")
 	_continue.pressed.connect(_request_continue)
-	EventBus.state_changed.connect(_on_state_changed)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.wave_cleared.connect(func(index: int) -> void: _wave = index)
-	EventBus.wave_started.connect(_on_wave_started)
+	EventBus.wave_started.connect(_on_wave_started.unbind(1))
 	EventBus.run_started.connect(_on_run_started)
 	EventBus.weapon_gained.connect(func(id: StringName) -> void:
 		_weapon_gained = id
 		if visible:
 			_refresh())
-	EventBus.hazard_trial_exited.connect(func(_r: StringName, _k: int, _g: int, _x: float, _m: int, _p: int) -> void: _hazard_done = true)
+	EventBus.hazard_trial_exited.connect(func(_r: StringName, _k: int, _g: int, _x: float, _m: int) -> void: _hazard_done = true)
 	EventBus.mithril_changed.connect(func(value: int, _delta: int) -> void: _mithril = value)
 	EventBus.wave_summary_ready.connect(_on_summary_ready)
 
@@ -111,11 +111,10 @@ func _refresh() -> void:
 	if not has_data:
 		return
 	_show_fortress_hint()
-	_set_row(_clear_time, "clear_time", &"summary.row.clear_time", _clear_time_text)
+	_set_row(_clear_time, "clear_time", &"summary.row.clear_time", UiFormat.time_mmss)
 	_set_row(_kills, "kills_by_type", &"summary.row.kills", _kills_text)
 	_set_row(_gold, "gold_base", &"summary.row.gold", func(v: int) -> String:
-		return UiFormat.tr_fmt(&"summary.value.gold", {"base": v,
-			"mult": UiFormat.decimal(_summary.get("gold_mult", 1.0), 2)}))
+		return str(v))
 	_set_row(_gold_total, "gold_total", &"summary.row.gold_total", func(v: int) -> String:
 		return UiFormat.tr_fmt(&"summary.value.gold_total", {"value": v}))
 	_set_row(_prestige, "prestige_gain_wave", &"summary.row.prestige", func(v: int) -> String:
@@ -157,14 +156,6 @@ func _set_row(row: SummaryRow, key: String, name_key: StringName, format: Callab
 	row.visible = shown
 	if shown:
 		row.set_row(tr(name_key), format.call(value))
-
-func _clear_time_text(seconds: float) -> String:
-	var time := UiFormat.time_mmss(seconds)
-	var tier: String = _summary.get("clear_tier", "")
-	if tier == "":
-		return time
-	return UiFormat.tr_fmt(&"summary.value.clear_time", {"time": time,
-		"tier": tr(StringName("summary.tier." + tier.to_lower()))})
 
 func _kills_text(kills: Dictionary) -> String:
 	var parts: PackedStringArray = []

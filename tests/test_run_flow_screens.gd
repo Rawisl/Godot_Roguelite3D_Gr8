@@ -110,7 +110,7 @@ func _check_summary() -> void:
 	_expect(_value_color(_summary._fortress) == _summary.fortress_low_color, "summary: a low Fortress value takes the hint colour")
 	_show_summary(3)
 	_expect(_summary._fortress_hint.text == tr(&"summary.fortress_hint"), "summary: with Mithril the hint says repair")
-	EventBus.wave_started.emit(9)
+	EventBus.wave_started.emit(9, false)
 	_summary._on_summary_ready({"wave_index": 9, "fortress_hp": 900, "fortress_max_hp": 1000})
 	_expect(not _summary._weapon.visible and not _summary._hazard_note.visible and not _summary._fortress_hint.visible,
 		"summary: a new wave clears the weapon, the note and the hint")
@@ -122,16 +122,16 @@ func _check_fortress_bar() -> void:
 		"fortress bar: low HP in PREP without Mithril points to the Hazard Trial")
 	EventBus.mithril_changed.emit(3, 3)
 	_expect(_fortress_bar._hint.text == tr(&"hud.fortress_hint"), "fortress bar: with Mithril the hint says repair")
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_expect(not _fortress_bar._hint_box.visible and _fortress_bar._low_tag.visible, "fortress bar: in combat only the warning stays")
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	EventBus.fortress_hp_changed.emit(900, 1000, 650)
 	_expect(not _fortress_bar._hint_box.visible, "fortress bar: no hint once the Fortress is safe")
 
 func _show_low_fortress_prep(mithril: int) -> void:
 	EventBus.fortress_hp_changed.emit(250, 1000, -50)
 	EventBus.mithril_changed.emit(mithril, 0)
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 
 func _check_pause() -> void:
 	_expect(_pause.find_child("RunInfo") == null, "pause: no wave or time counter above buttons")
@@ -147,9 +147,9 @@ func _check_pause() -> void:
 	await get_tree().process_frame
 
 func _show_summary(mithril: int) -> void:
-	EventBus.wave_started.emit(8)
+	EventBus.wave_started.emit(8, false)
 	EventBus.mithril_changed.emit(mithril, 0)
-	EventBus.hazard_trial_exited.emit(&"CLEARED", 5, 30, 12.0, 1, 0)
+	EventBus.hazard_trial_exited.emit(&"CLEARED", 5, 30, 12.0, 1)
 	EventBus.weapon_gained.emit(&"frost")
 	_summary._on_state_changed(&"SUMMARY")
 	_summary._on_summary_ready({"wave_index": 8, "fortress_hp": 250, "fortress_max_hp": 1000, "commander_level": 4})

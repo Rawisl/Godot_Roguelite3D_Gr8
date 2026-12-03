@@ -39,7 +39,7 @@ func _ready() -> void:
 	EventBus.run_recovered.disconnect(_on_run_recovered)
 	ScreenManager.close_all_dialogs()
 	_clear_test_dir()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	SaveManager.repository = real_repository
 	SaveManager.data = real_data
 	SaveManager.can_write = real_can_write

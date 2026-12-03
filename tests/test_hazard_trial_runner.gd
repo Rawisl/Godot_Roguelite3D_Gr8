@@ -42,9 +42,9 @@ func _ready() -> void:
 	print("\n=======================================================")
 	print("              HAZARD TRIAL RUNNER TEST                 ")
 	print("=======================================================")
-	EventBus.hazard_trial_offered.connect(func(w: int, types: Array, m: int) -> void: _offers.append([w, types, m]))
-	EventBus.hazard_trial_exited.connect(func(r: StringName, k: int, g: int, x: float, m: int, _p: int) -> void: _exits.append({"result": r, "kills": k, "gold": g, "xp": x, "mithril": m}))
-	EventBus.state_changed.connect(func(s: StringName) -> void: _states.append(s))
+	EventBus.hazard_trial_offered.connect(func(w: int, m: int, size: int, types: Array) -> void: _offers.append([w, types, m, size]))
+	EventBus.hazard_trial_exited.connect(func(r: StringName, k: int, g: int, x: float, m: int) -> void: _exits.append({"result": r, "kills": k, "gold": g, "xp": x, "mithril": m}))
+	EventBus.state_changed.connect(func(s: StringName, _old_state: StringName) -> void: _states.append(s))
 	EventBus.enemy_died.connect(func(_a, _b, _c, _d, _e, _f) -> void: _enemy_deaths += 1)
 	EventBus.boss_defeated.connect(func() -> void: _boss_defeats += 1)
 	EventBus.alert_requested.connect(func(_t: int, key: StringName, _p: Dictionary) -> void: _alerts.append(key))
@@ -142,7 +142,7 @@ func test_offer_on_prep() -> void:
 	print("\n[GROUP 2] Offer at the start of PREP")
 	_offers.clear()
 	await _fresh_prep(3)
-	assert_true(_offers.size() == 1 and _offers[0][0] == 3 and (_offers[0][1] as Array).size() == GameConfig.hazard_enemy_count,
+	assert_true(_offers.size() == 1 and _offers[0][0] == 3 and (_offers[0][1] as Array).size() == GameConfig.hazard_enemy_count and _offers[0][3] == GameConfig.hazard_enemy_count,
 			"PREP offers the wave's group to the gate")
 	assert_true(_offers[0][2] == 1, "The offer carries the reward multiplier, 1 until the room rolls one")
 
@@ -178,7 +178,7 @@ func test_enter_and_win() -> void:
 	var xp_before: float = tracker.get(&"xp") + 0.0
 	var level_before: int = tracker.get(&"commander_level")
 	var level_on_exit := []
-	var capture_exit := func(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int, _hp_penalty: int) -> void:
+	var capture_exit := func(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int) -> void:
 		level_on_exit.append(tracker.commander_level)
 	EventBus.hazard_trial_exited.connect(capture_exit, CONNECT_ONE_SHOT)
 	_states.clear()

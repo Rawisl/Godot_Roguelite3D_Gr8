@@ -243,7 +243,7 @@ func _run_music() -> void:
 	_check("the HAZARD_TRIAL state alone keeps the PREP track", _am.current_music() == lib.prep)
 	_am._on_hazard_trial_entered(3, [&"grunt", &"archer"])
 	_check("a room without a boss plays the COMBAT track", _am.current_music() == lib.combat)
-	_am._on_hazard_trial_exited(&"CLEARED", 5, 20, 3.0, 1, 0)
+	_am._on_hazard_trial_exited(&"CLEARED", 5, 20, 3.0, 1)
 	_check("leaving the room goes back to the PREP track, no sting", _am.current_music() == lib.prep and not _am._sting.playing)
 	_am._on_wave_state_changed(&"PREP")
 	_check("the PREP state after leaving keeps the same track", _am.current_music() == lib.prep)
@@ -253,7 +253,7 @@ func _run_music() -> void:
 	var mid: float = _am.music_gains().max()
 	_tick(0.8)
 	_check("the room track crossfades in about 1.5 s (half way %.2f)" % mid, mid < 0.99 and is_equal_approx(_am.music_gains().max(), 1.0))
-	_am._on_hazard_trial_exited(&"DIED", 1, 4, 1.0, 0, 0)
+	_am._on_hazard_trial_exited(&"DIED", 1, 4, 1.0, 0)
 	_check("leaving a boss room goes back to the PREP track", _am.current_music() == lib.prep)
 	_am.music = MusicLibrary.new()
 	_am._on_wave_state_changed(&"COMBAT")
@@ -377,11 +377,11 @@ func _run_settings() -> void:
 	for bus in buses:
 		ok = ok and is_equal_approx(_bus_linear(bus), buses[bus])
 	_check("bus defaults are Master 80%, Music 60%, SFX 80%, UI 70%", ok)
-	EventBus.settings_changed.emit(&"volume_music", 0.3)
+	EventBus.settings_changed.emit(&"settings", &"volume_music", 0.3)
 	_check("volume_music sets the Music bus", is_equal_approx(_bus_linear(&"Music"), 0.3))
-	EventBus.settings_changed.emit(&"volume_sfx", 0.0)
+	EventBus.settings_changed.emit(&"settings", &"volume_sfx", 0.0)
 	_check("volume 0 mutes the bus", AudioServer.is_bus_mute(AudioServer.get_bus_index(&"SFX")))
-	EventBus.settings_changed.emit(&"volume_sfx", 0.8)
+	EventBus.settings_changed.emit(&"settings", &"volume_sfx", 0.8)
 	_check("raising it again unmutes", not AudioServer.is_bus_mute(AudioServer.get_bus_index(&"SFX")))
 
 	# focus out mutes Master at once, focus in fades back over 0.5 s.
@@ -392,11 +392,11 @@ func _run_settings() -> void:
 	_check("halfway back after 0.25 s", is_equal_approx(_bus_linear(&"Master"), 0.4))
 	_tick(0.25)
 	_check("back to the Master volume after 0.5 s", is_equal_approx(_bus_linear(&"Master"), 0.8))
-	EventBus.settings_changed.emit(&"mute_on_focus_loss", false)
+	EventBus.settings_changed.emit(&"settings", &"mute_on_focus_loss", false)
 	_am._notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
 	_check("with the option off, losing focus keeps the sound", is_equal_approx(_bus_linear(&"Master"), 0.8))
-	EventBus.settings_changed.emit(&"mute_on_focus_loss", true)
-	EventBus.settings_changed.emit(&"volume_music", 0.6)
+	EventBus.settings_changed.emit(&"settings", &"mute_on_focus_loss", true)
+	EventBus.settings_changed.emit(&"settings", &"volume_music", 0.6)
 
 	# Audio tab sends the same keys.
 	var tab: Control = load("res://ui/screens/tab_audio.tscn").instantiate()

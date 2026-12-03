@@ -13,7 +13,7 @@ func _ready() -> void:
 	_leave.focus_mode = Control.FOCUS_NONE
 	_leave.pressed.connect(_on_leave_pressed)
 	EventBus.run_started.connect(_on_run_started)
-	EventBus.state_changed.connect(_on_state_changed)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.pause_changed.connect(_on_pause_changed)
 	EventBus.hazard_trial_exited.connect(_on_exited)
 	_in_room = GameState.wave_state == HAZARD
@@ -48,7 +48,7 @@ func _on_pause_changed(is_paused: bool) -> void:
 	_refresh()
 
 ## Rewards come from the signal, so the toast shows what RunState actually added.
-func _on_exited(result: StringName, _kills: int, gold: int, xp: float, mithril: int, _hp_penalty: int) -> void:
+func _on_exited(result: StringName, _kills: int, gold: int, xp: float, mithril: int) -> void:
 	var key: StringName = RESULT_KEYS.get(result, &"alert.hazard.left")
 	EventBus.alert_requested.emit(int(Enums.AlertTier.T3), key,
 		{"gold": gold, "xp": UiFormat.num(xp), "mithril": mithril})

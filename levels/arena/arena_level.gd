@@ -44,4 +44,4 @@ func _ready() -> void:
 	# The arena ground is one wide plane at the Hazard Trial room's floor height, so it flickers
 	# through the room's floor. Hide the arena scenery while the room is in use.
 	EventBus.hazard_trial_entered.connect(func(_wave: int, _types: Array) -> void: _arena.visible = false)
-	EventBus.hazard_trial_exited.connect(func(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int, _hp_penalty: int) -> void: _arena.visible = true)
+	EventBus.hazard_trial_exited.connect(func(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int) -> void: _arena.visible = true)

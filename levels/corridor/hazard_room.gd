@@ -113,7 +113,7 @@ func _on_hazard_trial_entered(_wave_index: int, _enemy_types: Array) -> void:
 	_fade_sun(sun_color, sun_energy)
 
 
-func _on_hazard_trial_exited(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int, _hp_penalty: int) -> void:
+func _on_hazard_trial_exited(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int) -> void:
 	if not _inside:
 		return
 	_inside = false

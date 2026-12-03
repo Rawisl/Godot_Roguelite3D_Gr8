@@ -39,8 +39,8 @@ func _ready() -> void:
 	_key.text = _key_text()
 	pressed.connect(try_enter)
 	EventBus.run_started.connect(_on_run_started)
-	EventBus.state_changed.connect(_on_state_changed)
-	EventBus.mode_changed.connect(_on_mode_changed)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
+	EventBus.commander_mode_changed.connect(_on_mode_changed)
 	EventBus.pause_changed.connect(_on_pause_changed)
 	EventBus.hazard_trial_offered.connect(_on_offered)
 	EventBus.hazard_trial_exited.connect(_on_exited)
@@ -156,13 +156,12 @@ func _on_pause_changed(is_paused: bool) -> void:
 	_paused = is_paused
 	_refresh()
 
-# TODO(Ender-Via): emit hazard_trial_offered(wave_index, enemy_types, multiplier) at the start of PREP, so the tooltip lists the group.
-func _on_offered(wave_index: int, enemy_types: Array, _multiplier: int) -> void:
+func _on_offered(wave_index: int, _reward_mult: int, _group_size: int, enemy_types: Array) -> void:
 	_enemy_types = enemy_types.duplicate()
-	# The win reward shown until the room pays per kill (W12-KM13).
+	# The win reward shown until the room pays per kill.
 	_mithril = GameConfig.wave_rewards.get_mithril_reward(mini(wave_index, GameConfig.victory_wave))
 	_refresh()
 
-func _on_exited(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril_won: int, _hp_penalty: int) -> void:
+func _on_exited(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril_won: int) -> void:
 	_used = true
 	_refresh()

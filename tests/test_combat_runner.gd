@@ -79,13 +79,20 @@ func test_input_map() -> void:
 	var expected_actions := [
 		&"move_up", &"move_down", &"move_left", &"move_right",
 		&"attack", &"dodge", &"battle_cry", &"mode_switch",
-		&"emergency_repair", &"weapon_swap", &"slot_wheel", &"build_toggle",
+		&"emergency_repair", &"weapon_swap", &"slot_wheel", &"slot_highlight_toggle",
 		&"upgrade", &"sell", &"show_ranges", &"pause",
 		&"select", &"cancel", &"toggle_hud"
 	]
 
 	for action in expected_actions:
 		assert_true(InputMap.has_action(action), "InputMap contains action '%s'" % action)
+
+	var contract_keys := {&"weapon_swap": KEY_F, &"slot_wheel": KEY_G, &"slot_highlight_toggle": KEY_H}
+	for action: StringName in contract_keys:
+		var events := InputMap.action_get_events(action)
+		assert_true(events.size() == 1 and events[0] is InputEventKey
+			and events[0].physical_keycode == contract_keys[action], "%s has its physical binding" % action)
+	assert_true(not InputMap.has_action(&"retreat") and not InputMap.has_action(&"build_toggle"), "Removed actions are absent")
 
 	# Verify physical_keycode for keyboard events
 	var keys_using_physical := true
@@ -111,6 +118,15 @@ func test_input_map() -> void:
 
 
 func test_character_stats() -> void:
+	assert_true(is_equal_approx(GameConfig.opening_countdown, 30.0)
+		and is_equal_approx(GameConfig.wave_clock_extra, 30.0)
+		and is_equal_approx(GameConfig.next_wave_min_age, 30.0)
+		and is_equal_approx(GameConfig.post_boss_prep, 30.0), "Wave config has the Update 1 countdowns")
+	assert_true(is_equal_approx(GameConfig.boss_intro_duration, 2.0)
+		and is_equal_approx(GameConfig.sell_refund_pct, 0.90), "Boss intro and sale refund have Update 1 defaults")
+	assert_true(is_equal_approx(CharacterStats.new().prep_heal_pct, 0.10)
+		and is_equal_approx(preload("res://data/config/commander_stats.tres").prep_heal_pct, 0.10),
+		"Commander stat default and resource both heal ten percent during PREP")
 	print("\n[GROUP 2] Testing CharacterStats values")
 	var stats: CharacterStats = load("res://data/config/commander_stats.tres")
 	assert_true(stats != null, "commander_stats.tres loaded successfully")

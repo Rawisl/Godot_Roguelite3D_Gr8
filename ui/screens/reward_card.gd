@@ -393,7 +393,7 @@ func _scale_to(target: float, instant := false) -> void:
 	_tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_tween.tween_property(self, ^"scale", Vector2.ONE * target, anim_time)
 
-func _on_settings_changed(key: StringName, value: Variant) -> void:
+func _on_settings_changed(_section: StringName, key: StringName, value: Variant) -> void:
 	if key == &"reduced_motion":
 		_reduced_motion = value == true
 

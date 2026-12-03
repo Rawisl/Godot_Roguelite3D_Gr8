@@ -30,8 +30,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group(&"selection_controller")
 	hovered_changed.connect(_on_hovered_changed)
-	EventBus.state_changed.connect(_on_state_changed)
-	EventBus.mode_changed.connect(_on_mode_changed)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
+	EventBus.commander_mode_changed.connect(_on_mode_changed)
 	# The first PREP is sent before the HUD is ready, so read it once here.
 	_sync_rings.call_deferred()
 
@@ -63,28 +63,6 @@ func _is_cursor_locked() -> bool:
 	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
 	return rig != null and rig.is_cursor_captured()
 
-func open_build_at_cursor() -> void:
-	_set_rings_visible(true)
-	var camera := get_viewport().get_camera_3d()
-	if camera == null:
-		return
-	var mouse := get_viewport().get_mouse_position()
-	var nearest: Slot
-	var distance := INF
-	for slot: Slot in get_tree().get_nodes_in_group(&"slot"):
-		if not slot.marker.is_visible_in_tree() or not slot.is_free() or camera.is_position_behind(slot.global_position):
-			continue
-		var screen := camera.unproject_position(slot.global_position)
-		if not get_viewport().get_visible_rect().has_point(screen):
-			continue
-		var candidate := screen.distance_squared_to(mouse)
-		if candidate < distance:
-			distance = candidate
-			nearest = slot
-	if nearest:
-		_select(nearest)
-
-## Tower first, then slot. Several hits are read so a slot under a tower still loses to it.
 func pick_under_mouse() -> Node:
 	var viewport := get_viewport()
 	var cam := viewport.get_camera_3d()

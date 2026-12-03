@@ -8,7 +8,7 @@ extends Node
 ## over CLEARED over LEFT. Leaving pays the gold and XP of the kills, plus Mithril for a clear, puts the
 ## commander back where it stood and returns the wave to the same PREP.
 ## Kills in the room never touch the real wave: no prestige, no run kills, no boss count.
-## The commander side (copying and restoring its state, the damage cap) listens to
+## The commander side (copying and restoring the commander's state) listens to
 ## hazard_trial_entered and hazard_trial_exited.
 
 const CLEARED := &"CLEARED"
@@ -62,8 +62,8 @@ func is_active() -> bool:
 func offer(wave: int) -> void:
 	group = build_group(wave)
 	group_wave = wave
-	# Multiplier 1 until the room rolls one (W12-KM13).
-	EventBus.hazard_trial_offered.emit(wave, _group_ids(), 1)
+	# Multiplier 1 until the room rolls one.
+	EventBus.hazard_trial_offered.emit(wave, 1, group.size(), _group_ids())
 
 
 ## hazard_enemy_count units from the wave's own types, each type at least once, the rest drawn by
@@ -358,8 +358,7 @@ func _finish(result: StringName) -> void:
 	if rs != null:
 		rs.hazard_used = true
 	_move_commander_out()
-	# No HP penalty until W12-KM13.
-	EventBus.hazard_trial_exited.emit(result, _kills, gold, _xp, mithril, 0)
+	EventBus.hazard_trial_exited.emit(result, _kills, gold, _xp, mithril)
 	var gold_manager := get_tree().get_first_node_in_group(&"gold_manager") as GoldManager
 	if gold_manager != null and gold > 0:
 		gold_manager.add(gold)
@@ -383,7 +382,7 @@ func room_gold() -> int:
 
 
 func _send_progress() -> void:
-	EventBus.hazard_trial_progress.emit(_units.size() - _done.size(), _units.size())
+	EventBus.hazard_trial_progress.emit(_units.size() - _done.size(), _units.size(), room_gold(), _xp)
 
 
 func _clear_units() -> void:

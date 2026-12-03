@@ -173,7 +173,7 @@ func test_camera_start() -> void:
 
 
 func test_grunts_reach_gate() -> void:
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	var grunts: Array[Enemy] = []
 	for from in _spawn_samples():
 		var g := GRUNT_SCENE.instantiate() as Enemy
@@ -197,7 +197,7 @@ func test_grunts_reach_gate() -> void:
 	var at_gate := grunts.filter(near_gate).size()
 	assert_true(at_gate == grunts.size(),
 		"Grunts spawned across the spawn zone all reach the gate (%d / %d in %.1f s game time)" % [at_gate, grunts.size(), elapsed])
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 #endregion
 
 

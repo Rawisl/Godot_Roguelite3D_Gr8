@@ -351,7 +351,7 @@ func test_wave_fsm_and_8_grunts_flow() -> void:
 
 	var states_received: Array[StringName] = []
 	var on_state_changed := func(new_st: StringName): states_received.append(new_st)
-	EventBus.state_changed.connect(on_state_changed)
+	EventBus.state_changed.connect(on_state_changed.unbind(1))
 
 	var gold_deltas: Array[int] = []
 	var on_gold_delta := func(g: int): gold_deltas.append(g)
@@ -359,7 +359,7 @@ func test_wave_fsm_and_8_grunts_flow() -> void:
 
 	var waves_started: Array[int] = []
 	var on_wave_started := func(w: int): waves_started.append(w)
-	EventBus.wave_started.connect(on_wave_started)
+	EventBus.wave_started.connect(on_wave_started.unbind(1))
 
 	var waves_cleared: Array[int] = []
 	var on_wave_cleared := func(w: int): waves_cleared.append(w)
@@ -425,9 +425,9 @@ func test_wave_fsm_and_8_grunts_flow() -> void:
 		assert_true(not summaries_received[0].has("early_call_bonus"), "summary_data excludes early_call_bonus")
 
 	EventBus.wave_summary_ready.disconnect(on_wave_summary_ready)
-	EventBus.state_changed.disconnect(on_state_changed)
+	EventBus.state_changed.disconnect(on_state_changed.unbind(1))
 	EventBus.gold_delta.disconnect(on_gold_delta)
-	EventBus.wave_started.disconnect(on_wave_started)
+	EventBus.wave_started.disconnect(on_wave_started.unbind(1))
 	EventBus.wave_cleared.disconnect(on_wave_cleared)
 	EventBus.enemy_spawned.disconnect(on_enemy_spawned)
 	wave_manager.free()
@@ -440,11 +440,17 @@ func test_boss_intro_and_boss_combat_flow() -> void:
 	add_child(wm)
 
 	var recorded_states: Array[StringName] = []
-	var on_state := func(s: StringName): recorded_states.append(s)
+	var transitions: Array[Array] = []
+	var on_state := func(s: StringName, old: StringName):
+		recorded_states.append(s)
+		transitions.append([s, old])
 	EventBus.state_changed.connect(on_state)
+	var wave_starts: Array[Array] = []
+	var on_start := func(wave_index: int, is_boss: bool): wave_starts.append([wave_index, is_boss])
+	EventBus.wave_started.connect(on_start)
 
 	var record := {"boss_intro_id": &""}
-	var on_boss_intro := func(id: StringName): record["boss_intro_id"] = id
+	var on_boss_intro := func(id: StringName, _wave_index: int): record["boss_intro_id"] = id
 	EventBus.boss_intro_started.connect(on_boss_intro)
 
 	# 1. Starting boss wave enters BOSS_INTRO
@@ -453,22 +459,17 @@ func test_boss_intro_and_boss_combat_flow() -> void:
 	assert_true(recorded_states.has(&"BOSS_INTRO"), "EventBus emitted state_changed(&'BOSS_INTRO')")
 	assert_true(record["boss_intro_id"] == &"bulwark", "EventBus emitted boss_intro_started(&'bulwark')")
 
-	# 2. Skip before skip_delay (1s) does nothing
-	wm.skip_boss_intro()
-	assert_true(wm.wave_state == Enums.WaveState.BOSS_INTRO, "Cannot skip before boss_intro_skip_delay")
-
-	# 2b. Pause input does not skip intro even after delay
-	wm._physics_process(1.1)
-	var pause_event := InputEventAction.new()
-	pause_event.action = &"pause"
-	pause_event.pressed = true
-	wm._unhandled_input(pause_event)
-	assert_true(wm.wave_state == Enums.WaveState.BOSS_INTRO, "Pause input does not skip boss intro")
-
-	# 3. Dedicated skip input or skip_boss_intro() enters BOSS_COMBAT
-	wm.skip_boss_intro()
-	assert_true(wm.wave_state == Enums.WaveState.BOSS_COMBAT, "Enters BOSS_COMBAT after skipping intro")
-	assert_true(recorded_states.has(&"BOSS_COMBAT"), "EventBus emitted state_changed(&'BOSS_COMBAT')")
+	wm._physics_process(1.9)
+	var accept_event := InputEventAction.new()
+	accept_event.action = &"ui_accept"
+	accept_event.pressed = true
+	get_viewport().push_input(accept_event)
+	assert_true(wm.wave_state == Enums.WaveState.BOSS_INTRO, "Accept input does not skip the intro")
+	wm._physics_process(0.11)
+	assert_true(wm.wave_state == Enums.WaveState.BOSS_COMBAT, "Boss combat starts after the intro duration")
+	assert_true(transitions == [[&"BOSS_INTRO", &"PREP"], [&"BOSS_COMBAT", &"BOSS_INTRO"]],
+		"State transitions provide the previous WaveManager state")
+	assert_true(wave_starts == [[5, true]], "wave_started identifies the boss wave")
 
 	# 4. Boss spawned at second 0 of BOSS_COMBAT
 	var boss_in_tree := get_tree().get_first_node_in_group(&"boss") as Bulwark
@@ -481,6 +482,7 @@ func test_boss_intro_and_boss_combat_flow() -> void:
 	assert_true(not comp.is_empty(), "Boss wave 5 has at least 1 escort unit")
 
 	EventBus.state_changed.disconnect(on_state)
+	EventBus.wave_started.disconnect(on_start)
 	EventBus.boss_intro_started.disconnect(on_boss_intro)
 	wm.free()
 

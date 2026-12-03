@@ -111,7 +111,7 @@ func _ready() -> void:
 	EventBus.save_failed.disconnect(_on_save_failed)
 	SaveManager.save_loaded.disconnect(_on_save_loaded)
 	_clear_test_dir()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	SaveManager.repository = real_repository
 	SaveManager.data = real_data
 	SaveManager.can_write = real_can_write
@@ -412,34 +412,34 @@ func test_save_deferred_in_combat() -> void:
 		_set_balance(1)
 		SaveManager.save()
 		_reset_counters()
-		EventBus.state_changed.emit(combat_state)
+		EventBus.state_changed.emit(combat_state, GameState.wave_state)
 		_set_balance(2)
 		assert_true(SaveManager.save() == ERR_BUSY, "%s: save() returns ERR_BUSY" % combat_state)
 		assert_true(_completed == 0 and _failed_reasons.is_empty(), "%s: nothing written, no signal" % combat_state)
 		assert_true(_balance_of(SaveRepository.Source.MAIN) == 1, "%s: disk unchanged" % combat_state)
-		EventBus.state_changed.emit(&"SUMMARY")
+		EventBus.state_changed.emit(&"SUMMARY", GameState.wave_state)
 		assert_true(_completed == 1, "%s: written on leaving combat" % combat_state)
 		assert_true(_balance_of(SaveRepository.Source.MAIN) == 2, "%s: disk has the new value" % combat_state)
-		EventBus.state_changed.emit(&"PREP")
+		EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 		assert_true(_completed == 1, "%s: not written twice" % combat_state)
 	_begin()
-	EventBus.state_changed.emit(&"BOSS_INTRO")
+	EventBus.state_changed.emit(&"BOSS_INTRO", GameState.wave_state)
 	assert_true(SaveManager.save() == OK, "BOSS_INTRO does not hold saves back")
 
 func test_save_now_in_combat() -> void:
 	print("\n--- save_now in combat ---")
 	_begin()
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	SaveManager.save()
 	assert_true(SaveManager.save_now() == OK, "save_now() writes during combat")
 	assert_true(_completed == 1, "save_completed emitted once")
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	assert_true(_completed == 1, "pending write was cleared")
 
 func test_combat_flag_cleared_on_run_end() -> void:
 	print("\n--- Run end clears combat ---")
 	_begin()
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	EventBus.run_ended.emit(&"FORTRESS_DESTROYED", {})
 	_reset_counters()
 	assert_true(SaveManager.save() == OK and _completed == 1, "save() writes right away after the run ended")
@@ -447,7 +447,7 @@ func test_combat_flag_cleared_on_run_end() -> void:
 func test_pending_flushed_on_run_end() -> void:
 	print("\n--- Run end flushes the pending save ---")
 	_begin()
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_set_balance(4)
 	SaveManager.save()
 	EventBus.run_ended.emit(&"COMMANDER_DIED", {})
@@ -457,7 +457,7 @@ func test_pending_flushed_on_run_end() -> void:
 func test_pending_flushed_on_leaving_run() -> void:
 	print("\n--- Leaving RUN flushes the pending save ---")
 	_begin()
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_set_balance(6)
 	assert_true(SaveManager.save() == ERR_BUSY, "save() held back in combat")
 	GameState.app_state_changed.emit(GameState.AppState.RUN_END, GameState.AppState.RUN)
@@ -465,15 +465,15 @@ func test_pending_flushed_on_leaving_run() -> void:
 	assert_true(SaveManager.save() == OK, "combat flag cleared, save() writes right away")
 	# Other transitions leave combat alone.
 	_begin()
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	GameState.app_state_changed.emit(GameState.AppState.SETTINGS, GameState.AppState.MAIN_MENU)
 	assert_true(SaveManager.save() == ERR_BUSY, "leaving a non-RUN state does not clear combat")
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 
 func test_pending_flushed_on_quit() -> void:
 	print("\n--- Pending save written on quit ---")
 	_begin()
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_set_balance(8)
 	SaveManager.save()
 	SaveManager.notification(NOTIFICATION_WM_CLOSE_REQUEST)
@@ -481,7 +481,7 @@ func test_pending_flushed_on_quit() -> void:
 	SaveManager._exit_tree()
 	assert_true(_completed == 1, "no second write on exit_tree")
 	_begin()
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_set_balance(9)
 	SaveManager.save()
 	SaveManager._exit_tree()
@@ -490,7 +490,7 @@ func test_pending_flushed_on_quit() -> void:
 	SaveManager.notification(NOTIFICATION_WM_CLOSE_REQUEST)
 	SaveManager._exit_tree()
 	assert_true(_completed == 0, "nothing written when nothing is pending")
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 
 func test_blocked_not_queued_in_combat() -> void:
 	print("\n--- Blocked save not queued ---")
@@ -498,10 +498,10 @@ func test_blocked_not_queued_in_combat() -> void:
 	_write_text(SaveRepository.Source.MAIN, "{")
 	SaveManager.load_save()
 	_reset_counters()
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	assert_true(SaveManager.save() == ERR_UNAVAILABLE, "save() refuses at once")
 	assert_true(_only_reason(SaveManager.REASON_WRITE_BLOCKED), "save_failed(WRITE_BLOCKED) emitted at once")
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	assert_true(_failed_reasons.size() == 1, "no extra save_failed after combat")
 
 func test_clamp_values() -> void:
@@ -654,7 +654,7 @@ func assert_true(cond: bool, test_name: String) -> void:
 ## Clean slate: no files, local repository on the test path, defaults loaded, outside combat.
 func _begin() -> void:
 	_clear_test_dir()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_local = LocalSaveRepository.new(TEST_PATH)
 	SaveManager.set_repository(_local)
 	SaveManager.load_save()

@@ -5,13 +5,16 @@ extends Node
 signal run_started
 signal run_ended(end_type: StringName, summary: Dictionary)  # FORTRESS_DESTROYED | COMMANDER_DIED | ABANDONED
 signal run_recovered(prestige_gain: int)  # recover interrupted run
-signal wave_started(wave_index: int)
-signal wave_cleared(wave_index: int)
-signal wave_clock_changed(seconds_left: float, can_call_next: bool)  # Wave -> HUD, at most 10 times a second
-signal wave_announced(wave_index: int, counts_by_type: Dictionary, curse_id: StringName, lane: StringName)  # Wave -> UI, lane markers; curse_id is empty with no curse
-signal weather_changed(weather_id: StringName)  # Wave -> Art, audio, UI, towers (range factor)
-signal state_changed(new_state: StringName)  # PREP | COMBAT | SUMMARY | BOSS_INTRO | BOSS_COMBAT
-signal wave_preview_ready(wave_index: int, composition: Dictionary, is_boss: bool)
+signal wave_started(wave_index: int, is_boss: bool)
+signal wave_cleared(wave_index: int)  # sequential: every unit of waves 1..wave_index is dead or culled
+signal next_wave_requested  # UI -> Wave: spawn the next wave now
+signal next_wave_available_changed(available: bool)  # Wave -> UI: show or hide the next wave button
+signal wave_warning(next_wave_index: int, seconds_left: int)  # once a second in the warning window, never for a wave called early
+signal wave_lane_chosen(wave_index: int, lane: StringName)  # Wave -> lane markers; lane is a spawn zone name
+signal prep_started(cleared_wave: int, prestige_gain: int, seconds_left: float)  # the conditional PREP began, its reward already added
+signal weather_changed(weather_id: StringName, wave_index: int)  # WeatherController -> Wave, towers, UI, audio; empty id = no weather
+signal state_changed(new_state: StringName, old_state: StringName)  # PREP | COMBAT | SUMMARY | BOSS_INTRO | BOSS_COMBAT
+signal wave_preview_ready(wave_index: int, composition: Dictionary, is_boss: bool, modifier_id: StringName)  # modifier_id is empty with no curse card
 signal wave_start_requested  # UI -> Wave: the Start wave button ends PREP
 signal wave_summary_ready(summary: Dictionary)  # emitted AFTER save completes
 signal summary_continue_requested  # UI -> Wave: press Continue or after 10s countdown in SUMMARY
@@ -22,16 +25,17 @@ signal fortress_hp_changed(new_hp: int, max_hp: int, delta: int)  # delta < 0 on
 signal fortress_damaged(amount: int, damage_type: StringName, source: StringName)
 signal fortress_low_hp(ratio: float)  #once per wave
 signal fortress_repaired(amount: int, source: StringName)  # source: MITHRIL | EMERGENCY
+signal fortress_repair_denied(reasons: Array)  # every reason at once: NO_CHARGE | NO_MITHRIL | NOT_NEAR_FORTRESS | PAUSED | FORTRESS_DOWN | FORTRESS_FULL
+signal hazard_fortress_attacked  # Fortress lost HP while the commander is in the Hazard Trial, throttled
 #------------------------------------------------------#
 
 #-----------------------Enemy-----------------------#
 
 signal enemy_spawned(enemy: Node)
-signal enemy_died(enemy_type: StringName, position: Vector3, gold_base: float, prestige: int, is_cull: bool, hit_by_commander: bool)  # gold_base: kill gold with the wave multiplier and the commander bonus already applied, not rounded; listeners add it as is. is_cull: no reward, no kill credit, hit_by_commander 
+signal enemy_died(enemy_type: StringName, position: Vector3, gold_base: float, prestige: int, is_cull: bool, hit_by_commander: bool)  # gold_base: kill gold with the wave multiplier and the commander bonus already applied, not rounded; listeners add it as is. is_cull: no reward, no kill credit, hit_by_commander
 signal enemy_exploded(position: Vector3, radius: float, damage_center: Vector3)
 signal commander_enemy_killed(commander: Node)  # Enemy / Bulwark -> Commander: credited for the killing sword or skill hit.
 signal enemy_count_changed(alive: int, queued: int, total: int)  # reminder thresholds 20 and 45
-signal enemy_types_remaining_changed(counts_by_type: Dictionary)  # Wave -> UI: alive and queued per type
 signal straggler_marker_shown(enemy: Node)  # after 60s
 signal frenzy_started(enemy: Node)  # after 240s
 signal stuck_event_logged(tier: int, enemy_type: StringName, position: Vector3, wave_index: int)
@@ -56,10 +60,11 @@ signal heal_status_updated(
 	total_stations: int
 )
 signal commander_low_hp_changed(is_low: bool)  # HP below commander_low_hp_warning_pct, emitted only when it flips
-signal mode_changed(mode: StringName)  # FRONTLINE | COMMANDER
+signal commander_mode_changed(new_mode: StringName)  # FRONTLINE | COMMANDER
 signal weapon_equipped(weapon_id: StringName)  # RunState -> HUD, weapon panel, Commander, Art
 signal weapon_durability_changed(weapon_id: StringName, value: int, max_value: int)  # Combat -> HUD, weapon panel
-signal commander_status_changed(status_id: StringName, remaining: float)  # Combat -> UI, Art; remaining 0 = over
+signal weapon_repaired(weapon_id: StringName, value: int)  # RunState -> UI, audio: after 1 Mithril was paid
+signal status_effect_changed(target_kind: StringName, target_id: StringName, effect_id: StringName, active: bool, duration: float)  # COMMANDER | TOWER (target_id = slot id); SLOW | STUN | FIRE_SLOW
 signal mode_switch_denied(reason: StringName, remaining: float)
 signal mode_switch_cooldown_started(duration: float)  # ModeSwitch -> HUD, only when the switch costs a cooldown
 signal recall_started(duration: float)
@@ -85,6 +90,7 @@ signal tower_selected(slot_id: StringName)
 signal tower_built(slot_id: StringName, type: StringName)
 signal tower_upgraded(slot_id: StringName, type: StringName, level: int)
 signal tower_sold(slot_id: StringName)
+signal tower_reclaimed(slot_id: StringName, refund: int)  # full refund inside the reclaim window
 signal tower_destroyed(slot_id: StringName)
 signal tower_priority_changed(slot_id: StringName, priority: StringName)
 signal tower_immunity_changed(slot_id: StringName, is_immune: bool)
@@ -96,7 +102,7 @@ signal damage_immune(target: Node3D, info: DamageInfo)  # Enemy / Bulwark -> dam
 
 #-----------------------Boss-----------------------#
 signal boss_spawned
-signal boss_intro_started(boss_id: StringName)
+signal boss_intro_started(boss_id: StringName, wave_index: int)  # outdoor boss waves only
 signal boss_timer_changed(t: float)
 signal boss_timer_milestone(t_mark: int)  # 30, then 10..1 once per second
 signal boss_hp_changed(armor_hp: int, core_hp: int, phase: StringName)
@@ -126,7 +132,7 @@ signal meta_item_purchased(item_id: StringName, new_level: int)
 signal sync_state_changed(state: StringName, detail: String)  # SyncService -> UI (MainMenu, Settings): GUEST | SYNCED | SYNCING | OFFLINE | ERROR
 signal save_completed
 signal save_failed(reason: StringName)
-signal settings_changed(key: StringName, value: Variant)
+signal settings_changed(section: StringName, key: StringName, value: Variant)
 #------------------------------------------------------#
 
 
@@ -157,9 +163,9 @@ signal tutorial_completed  # emitted when tutorial_done flag is saved
 #-----------------------Weapons and Hazard Trial-----------------------#
 signal weapon_gained(weapon_id: StringName)  # RunState -> UI, SummaryPanel, HUD
 signal hazard_trial_entered(wave_index: int, enemy_types: Array)  # Wave -> UI, Camera, Combat
-signal hazard_trial_exited(reason: StringName, kills: int, gold: int, xp: float, mithril: int, hp_penalty: int)  # reason: CLEARED | LEFT | DIED, for display only
-signal hazard_trial_offered(wave_index: int, enemy_types: Array, multiplier: int)  # Wave -> UI: the group and the reward multiplier of this wave
-signal hazard_trial_progress(remaining: int, total: int)  # Wave -> UI: enemies not done yet
+signal hazard_trial_exited(reason: StringName, kills: int, gold: int, xp: float, mithril: int)  # reason: CLEARED | LEFT | DIED, for display only; sent after the HP penalty
+signal hazard_trial_offered(wave_index: int, reward_mult: int, group_size: int, enemy_types: Array)  # Wave -> UI: the reward multiplier and the group of this wave
+signal hazard_trial_progress(remaining: int, total: int, gold: int, xp: float)  # Wave -> UI: enemies not done yet, gold and XP of this visit
 signal hazard_enter_requested  # UI (E key or the tower) -> Wave: enter the room, checked again there
 signal hazard_leave_requested  # UI (Leave button) -> Wave: leave the room now
 #------------------------------------------------------#

@@ -165,9 +165,6 @@ panel.fortress.emg_tip,"Lúc chuẩn bị nên sửa bằng Mithril, để dành
 summary.title,Đợt {wave} hoàn thành
 summary.continue,Tiếp tục
 summary.auto_continue,Tự tiếp tục sau {sec} s
-summary.tier.fast,Nhanh (x1.25 vàng)
-summary.tier.normal,Bình thường (x1 vàng)
-summary.tier.slow,Chậm (x0.8 vàng)
 summary.kill_item,{name} ×{count}
 summary.ruined_item,{name} cấp {level} (xây lại {gold} vàng)
 summary.section.battle,TRẬN ĐÁNH
@@ -189,8 +186,6 @@ summary.value.plus,+{value}
 summary.value.charges,+{value} lượt
 summary.value.xp,{commander} chỉ huy · {towers} tháp
 summary.value.picks,{value} lượt
-summary.value.gold,{base} × {mult}
-summary.value.clear_time,{time} · {tier}
 skill.whirlwind.name,Lốc xoáy
 skill.whirlwind.desc,Xoay vũ khí gây sát thương chém lên mọi kẻ địch xung quanh.
 skill.sword_wave.name,Kiếm khí
@@ -718,7 +713,9 @@ controls.skill_3,Kỹ năng 3
 controls.character_status,Bảng nhân vật
 controls.mode_switch,Đổi chế độ chỉ huy
 controls.heal_channel,Hồi máu tại trạm (giữ)
-controls.build_toggle,Mở bảng xây trụ
+controls.slot_wheel,Mở vòng chọn ô
+controls.slot_highlight_toggle,Bật/tắt vòng sáng ô
+controls.weapon_swap,Đổi vũ khí
 controls.emergency_repair,Sửa thành khẩn cấp
 controls.show_ranges,Hiện tầm hoạt động (giữ)
 controls.pause,Tạm dừng

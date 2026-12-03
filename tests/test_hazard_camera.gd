@@ -97,7 +97,7 @@ func _wheel(button: MouseButton) -> InputEventMouseButton:
 
 func _enter() -> void:
 	commander.global_position = room.get_commander_spawn().global_position
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	frames.clear()
 	EventBus.hazard_trial_entered.emit(5, [])
 
@@ -221,19 +221,19 @@ func _test_walls_do_not_pull_camera() -> void:
 
 
 func _test_exit_orders() -> void:
-	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0, 0)
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_check(get_viewport().get_camera_3d() == corridor_camera
 			and frames == [&"HAZARD_TRIAL", &"OVERVIEW"]
 			and rig.is_panning_enabled(), "leaving restores the corridor once")
 	_new_rig()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	frames.clear()
-	EventBus.state_changed.emit(&"HAZARD_TRIAL")
+	EventBus.state_changed.emit(&"HAZARD_TRIAL", GameState.wave_state)
 	commander.global_position = room.get_commander_spawn().global_position
 	EventBus.hazard_trial_entered.emit(5, [])
-	EventBus.state_changed.emit(&"PREP")
-	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0, 0)
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
 	_check(frames == [&"HAZARD_TRIAL", &"OVERVIEW"]
 			and get_viewport().get_camera_3d() == corridor_camera,
 			"the opposite signal order also restores the corridor once")

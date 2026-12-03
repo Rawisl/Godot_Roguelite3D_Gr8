@@ -17,7 +17,7 @@ func _ready() -> void:
 func _spawn() -> CharacterBody3D:
 	var commander := (load("res://entities/commander/commander.tscn") as PackedScene).instantiate()
 	add_child(commander)
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_died_count = 0
 	_low_events.clear()
 	return commander
@@ -38,7 +38,7 @@ func _run() -> void:
 
 	# Commander mode is invulnerable.
 	c = _spawn()
-	EventBus.mode_changed.emit(&"COMMANDER")
+	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	_hit(c, 500)
 	_hit(c, 500, Enums.DamageType.TRUE)
 	_check("commander mode takes no damage", c.health.hp == c.health.max_hp and not c.is_dead)
@@ -54,33 +54,34 @@ func _run() -> void:
 
 	# PREP and SUMMARY are safe.
 	c = _spawn()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_hit(c, 50)
 	_check("no damage in PREP", c.health.hp == c.health.max_hp)
-	EventBus.state_changed.emit(&"SUMMARY")
+	EventBus.state_changed.emit(&"SUMMARY", GameState.wave_state)
 	_hit(c, 50)
 	_check("no damage in SUMMARY", c.health.hp == c.health.max_hp)
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_hit(c, 50)
 	_check("damage works again in COMBAT", c.health.hp == c.health.max_hp - 50)
 	c.free()
 
-	# Prep heal: 35% of max, capped, not when dead.
+	# Prep heal: 10% of max, capped, not when dead.
 	c = _spawn()
 	c.health.hp = 20
-	EventBus.state_changed.emit(&"PREP")
-	_check("prep heal adds 35 HP", c.health.hp == 55)
-	EventBus.state_changed.emit(&"COMBAT")
-	EventBus.state_changed.emit(&"PREP")
-	_check("second prep heal stacks", c.health.hp == 90)
-	EventBus.state_changed.emit(&"COMBAT")
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+	_check("prep heal adds 10 HP", c.health.hp == 30)
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+	_check("second prep heal stacks", c.health.hp == 40)
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
+	c.health.hp = 95
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_check("prep heal capped at max HP", c.health.hp == 100)
 	c.free()
 
 	c = _spawn()
 	_hit(c, 500)
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_check("dead commander is not healed", c.health.hp == 0)
 	c.free()
 

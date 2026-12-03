@@ -35,19 +35,28 @@ extends Node
 @export var victory_rank_b_time: float = 1680.0
 ## Lowest wave of the endless ranks A+, S, S+, SS, SSS.
 @export var endless_rank_waves: Array[int] = [30, 35, 40, 50, 60]
+## Seconds before the victory panel closes by itself.
+@export var victory_panel_time: float = 5.0
+## Weather changes when this wave starts, then every weather_interval waves.
+@export var weather_start_wave: int = 6
+@export var weather_interval: int = 5
 
 @export_group("Hazard Trial and Mithril")
 @export var hazard_enemy_count: int = 5
 @export var hazard_boss_escorts: int = 4
-@export var hazard_damage_cap_pct: float = 0.10
-## Room group size per reward multiplier x2..x5.
-@export var hazard_group_size: Dictionary = {2: 5, 3: 7, 4: 8, 5: 10}
+## Range of the reward multiplier a wave rolls for the room.
+@export var hazard_mult_min: int = 2
+@export var hazard_mult_max: int = 5
+## Room group size at hazard_mult_min and hazard_mult_max, even steps between.
+@export var hazard_group_min: int = 5
+@export var hazard_group_max: int = 10
 ## Room enemy HP and damage are multiplied by 1 + step * (multiplier - 1).
 @export var hazard_hp_mult_step: float = 0.5
 @export var hazard_damage_mult_step: float = 0.15
 ## Share of the damage taken in the room that the commander keeps on leaving.
 @export var hazard_hp_penalty_pct: float = 0.30
-@export var siege_warning_cooldown: float = 10.0
+## Shortest game time between two "the Fortress is under attack" toasts.
+@export var hazard_fortress_alert_cooldown: float = 10.0
 @export var boss_mithril_drop: int = 5
 ## Mithril drop chance: basic is Grunt and Archer, other is every other type.
 @export var mithril_drop_pct_basic: float = 0.01
@@ -59,13 +68,6 @@ extends Node
 @export var weapon_swap_cooldown: float = 30.0
 
 @export_group("Economy")
-@export var clear_mult_fast: float = 1.25
-@export var clear_mult_normal: float = 1.00
-@export var clear_mult_slow: float = 0.80
-@export var clear_fast_threshold: float = 0.7
-@export var clear_slow_threshold: float = 1.3
-@export var par_time_offset: float = 15.0
-@export var par_time_boss_ratio: float = 0.6
 @export var gold_reward_growth_per_wave: float = 0.04
 @export var boss_gold_base: int = 100
 @export var boss_prestige: int = 15
@@ -75,12 +77,12 @@ extends Node
 @export var wave_prestige_step: int = 5
 @export var prestige_buffer_ratio: float = 0.5
 @export var conversion_rate: float = 0.30
-@export var sell_refund_pct: float = 0.60
-## Added to the refund share per level of the SELL_REFUND meta item.
-@export var sell_refund_per_level: float = 0.01
-## Game seconds after building during which a recall refunds in full.
-@export var recall_window: float = 30.0
-## Gold share paid when a tower, not the commander, lands the last hit.
+@export var sell_refund_pct: float = 0.90
+## Highest refund share after the SELL_REFUND meta item.
+@export var sell_refund_cap: float = 0.95
+## Game seconds after building during which a reclaim refunds in full.
+@export var reclaim_window: float = 30.0
+## Gold share paid for a tower last hit.
 @export var tower_last_hit_gold_pct: float = 0.35
 
 @export_group("Emergency Repair")
@@ -103,10 +105,12 @@ extends Node
 @export var max_attackers_per_tower: int = 3
 @export var sell_undo_window: float = 3.0
 ## No building while an enemy is this close to the cell.
-@export var build_enemy_clear_radius: float = 1.5
+@export var build_enemy_clearance: float = 1.5
 ## Seconds to hold slot_wheel before the wheel opens, and its reach in metres.
 @export var slot_wheel_hold: float = 0.25
 @export var slot_wheel_range: float = 2.5
+## Seconds to hold weapon_swap before the weapon wheel opens; a shorter press swaps.
+@export var weapon_wheel_hold: float = 0.25
 
 @export_group("Heal Station")
 @export var heal_tower_max_count: int = 2
@@ -167,8 +171,7 @@ extends Node
 @export var no_damage_timeout: float = 10.0
 
 @export_group("Boss")
-@export var boss_intro_duration: float = 4.0
-@export var boss_intro_skip_delay: float = 1.0
+@export var boss_intro_duration: float = 2.0
 @export var boss_transition_time: float = 2.5
 @export var boss_timer_base: float = 90.0
 @export var boss_timer_step: float = 3.0
@@ -234,20 +237,6 @@ extends Node
 @export var tower_gate_tier3: int = 8
 @export var xp_commander_pct: float = 1.25
 @export var xp_tower_only_pct: float = 0.4
-
-
-func get_par_time(spawn_duration: float, is_boss: bool, boss_timer: float = 90.0) -> float:
-	return (par_time_boss_ratio * boss_timer) if is_boss else (spawn_duration + par_time_offset)
-
-
-func get_clear_mult(clear_time: float, par_time: float) -> float:
-	if par_time <= 0.0:
-		return clear_mult_normal
-	if clear_time <= clear_fast_threshold * par_time:
-		return clear_mult_fast
-	elif clear_time <= clear_slow_threshold * par_time:
-		return clear_mult_normal
-	return clear_mult_slow
 
 
 func get_boss_timer(n: int) -> float:

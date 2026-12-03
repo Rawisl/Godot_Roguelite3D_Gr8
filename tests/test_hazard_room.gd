@@ -89,7 +89,7 @@ func _test_portal_click() -> void:
 	var area := portal.get_node_or_null("ClickArea") as Area3D
 	_check("the tower has a ClickArea on layer 7 only", area != null and area.collision_layer == CLICK_LAYER)
 	# Frame the corridor the way PREP does, then click the middle of the tower on screen.
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	await get_tree().create_timer(0.8, true, false, true).timeout
 	await get_tree().physics_frame
 	var cam := get_viewport().get_camera_3d()
@@ -117,12 +117,12 @@ func _test_room_light() -> void:
 	EventBus.hazard_trial_entered.emit(5, [])
 	await get_tree().create_timer(room.fade_time + 0.2, true, false, true).timeout
 	_check("entering turns the sun to the room light", sun.light_color.is_equal_approx(room.sun_color) and is_equal_approx(sun.light_energy, room.sun_energy))
-	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0, 0)
+	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
 	# Entering again in the middle of the fade back must not take the half-faded light as the level's.
 	await get_tree().create_timer(room.fade_time * 0.4, true, false, true).timeout
 	EventBus.hazard_trial_entered.emit(5, [])
 	await get_tree().create_timer(room.fade_time + 0.2, true, false, true).timeout
-	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0, 0)
+	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
 	await get_tree().create_timer(room.fade_time + 0.2, true, false, true).timeout
 	_check("leaving brings back the level's own light, even after a quick re-entry",
 		sun.light_color.is_equal_approx(before_color) and is_equal_approx(sun.light_energy, before_energy))
@@ -157,7 +157,7 @@ func _test_room_sky() -> void:
 		_island_inside_sky(room, sky, reach, sphere.radius))
 	_check("the corridor stays behind the sky from anywhere the camera can stand",
 		_corridor_behind_sky(room, reach.x, sphere.radius))
-	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0, 0)
+	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
 	_check("leaving hides the sky", not sky.visible)
 	_check("the chase camera reaches beyond the sky and hands control back on exit",
 		room.chase_camera.far > sphere.radius and chase != null

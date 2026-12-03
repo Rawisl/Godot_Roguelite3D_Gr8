@@ -33,10 +33,10 @@ func _ready() -> void:
 	_reduce_flash = bool(GameState.get_setting(&"reduce_flash", false))
 	_reset()
 	EventBus.run_started.connect(_reset)
-	EventBus.mode_changed.connect(_show_mode)
+	EventBus.commander_mode_changed.connect(_show_mode)
 	EventBus.mode_switch_cooldown_started.connect(_on_cooldown_started)
 	EventBus.mode_switch_denied.connect(_on_denied)
-	EventBus.state_changed.connect(_on_state_changed)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.settings_changed.connect(_on_settings_changed)
 
 ## The text is rebuilt only when the whole seconds change.
@@ -98,6 +98,6 @@ func _clear_highlight() -> void:
 func _on_state_changed(new_state: StringName) -> void:
 	_wave_state = new_state
 
-func _on_settings_changed(key: StringName, value: Variant) -> void:
+func _on_settings_changed(_section: StringName, key: StringName, value: Variant) -> void:
 	if key == &"reduce_flash":
 		_reduce_flash = bool(value)

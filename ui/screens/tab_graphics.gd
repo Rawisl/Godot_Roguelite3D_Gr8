@@ -53,8 +53,8 @@ func _ready() -> void:
 	_show_current()
 	_mode.item_selected.connect(func(i: int) -> void: _change_window(&"window_mode", i))
 	_resolution.item_selected.connect(func(i: int) -> void: _change_window(&"resolution", DisplaySettings.RESOLUTIONS[i]))
-	_vsync.toggled.connect(func(on: bool) -> void: EventBus.settings_changed.emit(&"vsync", on))
-	_fps.item_selected.connect(func(i: int) -> void: EventBus.settings_changed.emit(&"max_fps", DisplaySettings.FPS_LIMITS[i]))
+	_vsync.toggled.connect(func(on: bool) -> void: EventBus.settings_changed.emit(&"settings", &"vsync", on))
+	_fps.item_selected.connect(func(i: int) -> void: EventBus.settings_changed.emit(&"settings", &"max_fps", DisplaySettings.FPS_LIMITS[i]))
 	_add_quality_rows()
 	_keep.pressed.connect(keep_changes)
 	_undo.pressed.connect(revert_pending)
@@ -72,7 +72,7 @@ func _process(_delta: float) -> void:
 ## Leaving Settings without Keep counts as no answer.
 func revert_pending() -> void:
 	for key: StringName in _revert:
-		EventBus.settings_changed.emit(key, _revert[key])
+		EventBus.settings_changed.emit(&"settings", key, _revert[key])
 	_end_keep()
 
 func keep_changes() -> void:
@@ -87,7 +87,7 @@ func _change_window(key: StringName, value: Variant) -> void:
 		return
 	if not _revert.has(key):
 		_revert[key] = old
-	EventBus.settings_changed.emit(key, value)
+	EventBus.settings_changed.emit(&"settings", key, value)
 	_keep_until = TimeManager.real_time + GameConfig.settings_keep_seconds
 	_time_left.max_value = GameConfig.settings_keep_seconds
 	_keep_panel.visible = true
@@ -114,7 +114,7 @@ func _add_quality_rows() -> void:
 	_shadow.item_selected.connect(func(i: int) -> void: _change_quality(&"shadow_quality", QualitySettings.SHADOW_LEVELS[i]))
 	_particles.item_selected.connect(func(i: int) -> void: _change_quality(&"particle_limit", QualitySettings.PARTICLE_LIMITS[i]))
 	_see_through.item_selected.connect(func(i: int) -> void:
-		EventBus.settings_changed.emit(&"see_through", QualitySettings.SEE_THROUGH_STYLES[i]))
+		EventBus.settings_changed.emit(&"settings", &"see_through", QualitySettings.SEE_THROUGH_STYLES[i]))
 
 ## A row like the window rows above: label on the left, a list on the right, a line under it.
 func _add_row(rows: Node, label_key: StringName, items: Array) -> OptionButton:
@@ -142,16 +142,16 @@ func _on_preset_selected(index: int) -> void:
 	if id == QualitySettings.CUSTOM:
 		_show_quality()
 		return
-	EventBus.settings_changed.emit(&"graphics_preset", id)
+	EventBus.settings_changed.emit(&"settings", &"graphics_preset", id)
 	for key: StringName in QualitySettings.PRESETS[id]:
-		EventBus.settings_changed.emit(key, QualitySettings.PRESETS[id][key])
+		EventBus.settings_changed.emit(&"settings", key, QualitySettings.PRESETS[id][key])
 	_show_quality()
 
 func _change_quality(key: StringName, value: int) -> void:
-	EventBus.settings_changed.emit(key, value)
+	EventBus.settings_changed.emit(&"settings", key, value)
 	var shadow := int(QualitySettings.current(&"shadow_quality"))
 	var particles := int(QualitySettings.current(&"particle_limit"))
-	EventBus.settings_changed.emit(&"graphics_preset", QualitySettings.preset_for(shadow, particles))
+	EventBus.settings_changed.emit(&"settings", &"graphics_preset", QualitySettings.preset_for(shadow, particles))
 	_show_quality()
 
 func _show_quality() -> void:

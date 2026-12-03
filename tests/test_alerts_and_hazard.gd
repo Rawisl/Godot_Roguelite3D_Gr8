@@ -48,7 +48,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			EventBus.heal_state_changed.emit(&"DEPLETED", &"G_1_4", 0.0)
 		KEY_M:
 			_commander = not _commander
-			EventBus.mode_changed.emit(&"COMMANDER" if _commander else &"FRONTLINE")
+			EventBus.commander_mode_changed.emit(&"COMMANDER" if _commander else &"FRONTLINE")
 		KEY_P:
 			_paused = not _paused
 			EventBus.pause_changed.emit(_paused)
@@ -69,17 +69,17 @@ func _new_run() -> void:
 	_in_room = false
 	_wave = 3
 	EventBus.run_started.emit()
-	EventBus.mode_changed.emit(&"FRONTLINE")
+	EventBus.commander_mode_changed.emit(&"FRONTLINE")
 	EventBus.pause_changed.emit(false)
 	_enter_prep()
 
 func _enter_prep() -> void:
-	EventBus.state_changed.emit(&"PREP")
-	EventBus.hazard_trial_offered.emit(_wave, ROOM_TYPES, 1)
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+	EventBus.hazard_trial_offered.emit(_wave, 1, ROOM_TYPES.size(), ROOM_TYPES)
 
 func _next_wave() -> void:
-	EventBus.state_changed.emit(&"COMBAT")
-	EventBus.state_changed.emit(&"SUMMARY")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
+	EventBus.state_changed.emit(&"SUMMARY", GameState.wave_state)
 	_wave += 1
 	_enter_prep()
 
@@ -90,7 +90,7 @@ func _on_enter_requested() -> void:
 	_remaining = ROOM_TYPES.size()
 	_gold = 0
 	_xp = 0.0
-	EventBus.state_changed.emit(&"HAZARD_TRIAL")
+	EventBus.state_changed.emit(&"HAZARD_TRIAL", GameState.wave_state)
 	EventBus.hazard_trial_entered.emit(_wave, ROOM_TYPES)
 
 func _on_leave_requested() -> void:
@@ -103,15 +103,15 @@ func _enemy_done() -> void:
 	_remaining -= 1
 	_gold += 7
 	_xp += 1.5
-	EventBus.hazard_trial_progress.emit(_remaining, ROOM_TYPES.size())
+	EventBus.hazard_trial_progress.emit(_remaining, ROOM_TYPES.size(), _gold, _xp)
 
 func _exit_room(result: StringName) -> void:
 	if not _in_room:
 		return
 	_in_room = false
 	var mithril := 1 if result == &"CLEARED" else 0
-	EventBus.hazard_trial_exited.emit(result, ROOM_TYPES.size() - _remaining, _gold, _xp, mithril, 0)
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.hazard_trial_exited.emit(result, ROOM_TYPES.size() - _remaining, _gold, _xp, mithril)
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 
 func _find(node_name: String) -> Node:
 	return get_tree().root.find_child(node_name, true, false)
@@ -166,9 +166,9 @@ func _run_checks() -> void:
 	_check(gate.visible and gate.lock_reason() == &"" and not gate.disabled, "PREP, Frontline: the marker is ready")
 	_check(gate.tooltip_text.contains(tr(&"enemy.archer")) and gate.tooltip_text.contains("Mithril"), "the tooltip lists the group and the Mithril")
 	_check(start.visible and hint.visible, "the Start wave button reminds that the room is not used yet")
-	EventBus.mode_changed.emit(&"COMMANDER")
+	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	_check(gate.lock_reason() == &"hud.hazard.frontline" and gate.disabled, "Commander mode: grey with the reason")
-	EventBus.mode_changed.emit(&"FRONTLINE")
+	EventBus.commander_mode_changed.emit(&"FRONTLINE")
 	EventBus.pause_changed.emit(true)
 	_check(gate.lock_reason() == &"hud.hazard.paused", "Pause: grey with the reason")
 	_check(not gate.try_enter(), "Pause: a locked marker sends nothing, so E is not used up")

@@ -30,7 +30,9 @@ func _ready() -> void:
 	assert_true(THEME.has_color(&"font_color", &"ErrorLabel"), "ErrorLabel has its own colour")
 	assert_true(THEME.has_stylebox(&"normal", &"LineEdit") and THEME.has_stylebox(&"focus", &"LineEdit"), "LineEdit has normal and focus styles")
 
-	EventBus.settings_changed.connect(func(key: StringName, value: Variant) -> void: _got[key] = value)
+	EventBus.settings_changed.connect(func(section: StringName, key: StringName, value: Variant) -> void:
+		if section == &"settings":
+			_got[key] = value)
 	var tab: Control = TAB.instantiate()
 	add_child(tab)
 	await get_tree().process_frame

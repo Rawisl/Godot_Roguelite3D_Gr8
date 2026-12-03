@@ -545,7 +545,7 @@ func test_no_unit_collision_and_fortress_slots() -> void:
 	var level: Node = LEVEL_SCENE.instantiate()
 	add_child(level)
 	var fortress := get_tree().get_first_node_in_group(&"fortress") as Fortress
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	for _i in range(3):
 		await get_tree().physics_frame
 

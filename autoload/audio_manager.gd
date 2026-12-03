@@ -144,7 +144,7 @@ func _ready() -> void:
 	_apply_buses()
 	EventBus.sfx_requested.connect(_on_sfx_requested)
 	EventBus.pause_changed.connect(_on_pause_changed)
-	EventBus.state_changed.connect(_on_wave_state_changed)
+	EventBus.state_changed.connect(_on_wave_state_changed.unbind(1))
 	EventBus.hazard_trial_entered.connect(_on_hazard_trial_entered)
 	EventBus.hazard_trial_exited.connect(_on_hazard_trial_exited)
 	EventBus.settings_changed.connect(_on_settings_changed)
@@ -299,7 +299,7 @@ func _on_hazard_trial_entered(_wave_index: int, enemy_types: Array) -> void:
 	play_music(music.boss if has_boss else music.combat)
 
 ## Leaving the room goes back to PREP; no win sting, that belongs to the real wave's SUMMARY.
-func _on_hazard_trial_exited(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int, _hp_penalty: int) -> void:
+func _on_hazard_trial_exited(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int) -> void:
 	if music != null:
 		play_music(music.prep)
 
@@ -390,7 +390,7 @@ func _on_heal_state_changed(state: StringName, _source_slot: StringName, _hold_p
 func get_setting(key: StringName) -> Variant:
 	return _settings.get(key)
 
-func _on_settings_changed(key: StringName, value: Variant) -> void:
+func _on_settings_changed(_section: StringName, key: StringName, value: Variant) -> void:
 	if not DEFAULT_SETTINGS.has(key):
 		return
 	_settings[key] = value
