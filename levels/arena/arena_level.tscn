@@ -33,6 +33,7 @@
 [ext_resource type="PackedScene" path="res://levels/arena/spawn_circle/spawn_circle.tscn" id="42_spawncircle"]
 [ext_resource type="Script" path="res://art/vfx/summon_fx_manager.gd" id="43_summonfx"]
 [ext_resource type="Script" path="res://levels/arena/spawn_circle/lane_warning.gd" id="44_lanewarning"]
+[ext_resource type="PackedScene" path="res://art/weather/weather.tscn" id="45_weather"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1fbt3"]
 
@@ -301,6 +302,11 @@ script = ExtResource("21_immunefx")
 [node name="LaneWarning" type="Node" parent="."]
 process_mode = 1
 script = ExtResource("44_lanewarning")
+
+[node name="Weather" parent="." node_paths=PackedStringArray("world", "sun", "camera_rig") instance=ExtResource("45_weather")]
+world = NodePath("../Environment")
+sun = NodePath("../DirectionalLight3D")
+camera_rig = NodePath("../CameraRig")
 
 [node name="SummonFxManager" type="Node" parent="."]
 process_mode = 1
