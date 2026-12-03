@@ -95,7 +95,7 @@ function cumulative(costs) { // mirrors simulate.py cumulative
 function waveIncome(entry, gc, p) { // mirrors simulate.py wave_income
   const gm = entry.gm, f = gc.frontline_gold_mult;
   const base = entry.normal_gold * gm * (1 + p.cmd_ratio * (f - 1));
-  let total = Math.floor(base * (1 + p.gold_pct) * p.clear_mult);
+  let total = Math.floor(base * (1 + p.gold_pct));
   if (entry.boss_count > 0) total += Math.floor(gc.boss_gold_base * gm * entry.boss_count * (1 + p.gold_pct));
   if (p.hazard) {
     const avg = entry.normal_gold / entry.normal_count;
@@ -110,12 +110,6 @@ function waveIncome(entry, gc, p) { // mirrors simulate.py wave_income
     total += Math.floor(units * (1 + p.gold_pct)) + Math.floor(boss * (1 + p.gold_pct));
   }
   return total;
-}
-
-function scenarioParams(name, scenarios, gc) { // mirrors simulate.py scenario_params
-  const sc = scenarios[name];
-  return { clear_mult: sc.clear === "normal" ? gc.clear_mult_normal : gc.clear_mult_fast, cmd_ratio: sc.cmd_ratio,
-           hazard: sc.hazard, gold_pct: sc.gold_pct };
 }
 
 function incomeCurve(waveData, gc, params) { // mirrors simulate.py income_curve
@@ -218,7 +212,7 @@ function compute(d, k) { // mirrors simulate.py compute
     if ((k.layout[t] || 0) > 0) layout[t] = k.layout[t];
     if ((k.starters[t] || 0) > 0) starters[t] = k.starters[t];
   }
-  for (const s of SCENARIOS) income[s] = incomeCurve(d.wave_data, gc, scenarioParams(s, k.scenarios, gc));
+  for (const s of SCENARIOS) income[s] = incomeCurve(d.wave_data, gc, k.scenarios[s]);
   for (const s of SCENARIOS) {
     uniform[s] = [];
     for (let w = 0; w <= v; w++) uniform[s].push(uniformLevel(income[s][w], cum, layout, starters, n));
@@ -407,9 +401,9 @@ function renderControls() {
   for (const t of ORDER) {
     if (knobs.price[t].mode === "sheet") $('#k-price tr[data-type="' + t + '"]').querySelectorAll("input,button").forEach((e) => { e.disabled = true; });
   }
-  h = "<table><tr><th>Scenario</th><th>clear</th><th>cmd_ratio</th><th>hazard</th><th>gold_pct</th></tr>";
+  h = "<table><tr><th>Scenario</th><th>cmd_ratio</th><th>hazard</th><th>gold_pct</th></tr>";
   for (const s of SCENARIOS) {
-    h += "<tr><td>" + s + "</td><td>" + sel("scenarios." + s + ".clear", ["normal", "fast"]) + "</td><td>" + inp("scenarios." + s + ".cmd_ratio") +
+    h += "<tr><td>" + s + "</td><td>" + inp("scenarios." + s + ".cmd_ratio") +
       '</td><td><input type="checkbox" data-path="scenarios.' + s + '.hazard"' + (knobs.scenarios[s].hazard ? " checked" : "") + "></td><td>" +
       inp("scenarios." + s + ".gold_pct") + "</td></tr>";
   }

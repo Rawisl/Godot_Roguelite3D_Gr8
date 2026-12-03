@@ -75,7 +75,7 @@ func _ready() -> void:
 		button.mouse_entered.connect(button.grab_focus)
 	if _is_transaction:
 		_dock_transaction()
-		EventBus.state_changed.connect(_on_wave_state_changed)
+		EventBus.state_changed.connect(_on_wave_state_changed.unbind(1))
 	if is_notice():
 		_confirm_button.grab_focus()
 	else:
@@ -127,5 +127,6 @@ func _on_confirm_pressed() -> void:
 	queue_free()
 
 func _on_wave_state_changed(new_state: StringName, _old_state: StringName = &"") -> void:
-	if new_state == &"HAZARD_TRIAL":
-		cancel()
+	if new_state != &"HAZARD_TRIAL":
+		return
+	cancel()

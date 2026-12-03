@@ -88,10 +88,10 @@ func _run() -> void:
 	var glow := _energies(4.0, step)
 	_check("the core pulses", glow.max() - glow.min() > 0.1)
 	_check("the pulse stays under 3 per second (%.1f)" % _pulses_per_second(glow, step), _pulses_per_second(glow, step) <= 3.0)
-	EventBus.settings_changed.emit(&"reduce_flash", true)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
 	glow = _energies(1.0, step)
 	_check("Reduced flashing holds the glow steady", is_equal_approx(glow.max(), glow.min()))
-	EventBus.settings_changed.emit(&"reduce_flash", false)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
 
 	# Paused: game time stops, so the glow holds.
 	_mgr._process(0.016)

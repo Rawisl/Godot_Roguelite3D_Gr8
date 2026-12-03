@@ -15,7 +15,7 @@ func _ready() -> void:
 	_test_rates()
 	await _test_cannon_flash()
 	_test_trait_icons()
-	EventBus.settings_changed.emit(&"reduce_flash", false)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
 	print("[test] done: %d passed, %d failed" % [_pass, _fail])
 	get_tree().quit(1 if _fail > 0 else 0)
 
@@ -47,11 +47,11 @@ func _test_rates() -> void:
 func _test_cannon_flash() -> void:
 	var blast: CannonBlast = BLAST.instantiate()
 	add_child(blast)
-	EventBus.settings_changed.emit(&"reduce_flash", false)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
 	blast.play(Vector3.ZERO, Vector3.DOWN, 2.0)
 	_check("normal: the cannon core starts white", blast._core_mat.albedo_color.is_equal_approx(blast.core_color_hot))
 	await get_tree().create_timer(0.6).timeout
-	EventBus.settings_changed.emit(&"reduce_flash", true)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
 	blast.play(Vector3.ZERO, Vector3.DOWN, 2.0)
 	_check("Reduce flashing: the cannon core starts at the fire colour",
 		blast._core_mat.albedo_color.is_equal_approx(blast.core_color_fire))

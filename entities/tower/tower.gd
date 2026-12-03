@@ -21,6 +21,13 @@ var invested_gold: int = 0
 ## Preplaced starter tower (or one built free in the tutorial): its sale is locked until
 ## GameConfig.starter_sell_unlock_wave. A rebuilt tower is a new instance, so it is false.
 var is_starter: bool = false
+## Game time until which a reclaim refunds invested_gold in full; negative when the
+## tower never had a window (starter towers) or it was closed.
+var reclaim_until: float = -1.0
+## "Used": an Arrow or Cannon fired a shot, or the tower lost HP (a heal station's store
+## counts). Once true the reclaim is closed for good.
+var has_been_used: bool = false
+var _last_hp: int = -1
 var priority: Enums.TargetPriority = Enums.TargetPriority.FIRST
 var scan_phase: float = 0.0
 ## Set by the Slot that holds this tower; used for slot-keyed EventBus signals.
@@ -68,6 +75,8 @@ func _ready() -> void:
 	# A destroyed tower frees every attacker's slot before the Slot turns RUINED.
 	health.died.connect(melee_slots.release_all)
 	health.died.connect(func(): destroyed.emit(self))
+	health.hp_changed.connect(_on_hp_changed_for_use)
+	_last_hp = health.hp
 	EventBus.aura_changed.connect(_on_aura_changed)
 	_scan_t = scan_phase * GameConfig.scan_interval
 
@@ -84,15 +93,45 @@ func restore_full_hp() -> void:
 func heals_on_prep() -> bool:
 	return true
 
-## Gold back when this tower is sold: sell_refund_pct of the gold spent on it.
+## Gold back when this tower is sold: the run's sell share (sell_refund_pct plus the SELL_REFUND
+## meta item) of the gold spent on it.
 func get_sell_value() -> int:
-	return floori(float(invested_gold) * GameConfig.sell_refund_pct)
+	return floori(float(invested_gold) * get_sell_refund_pct() + 0.0001)
+
+## Sell share of the current run, locked at run loading; GameConfig without a run.
+func get_sell_refund_pct() -> float:
+	var rs := get_tree().get_first_node_in_group(&"run_state") if is_inside_tree() else null
+	if rs != null and &"sell_refund_pct" in rs:
+		return float(rs.get(&"sell_refund_pct"))
+	return GameConfig.sell_refund_pct
+
+## Starts the reclaim window; BuildService calls it on every paid build and rebuild.
+func open_reclaim_window() -> void:
+	if is_starter:
+		return
+	reclaim_until = TimeManager.game_time + GameConfig.reclaim_window
+	has_been_used = false
+
+func can_reclaim() -> bool:
+	return not is_starter and not has_been_used and get_reclaim_time_left() > 0.0
+
+## Game seconds left in the reclaim window, 0 when it is closed.
+func get_reclaim_time_left() -> float:
+	if reclaim_until < 0.0 or has_been_used:
+		return 0.0
+	return maxf(0.0, reclaim_until - TimeManager.game_time)
+
+func _on_hp_changed_for_use(hp: int, _max_hp: int) -> void:
+	if _last_hp >= 0 and hp < _last_hp:
+		has_been_used = true
+	_last_hp = hp
 
 func apply_level(new_level: int) -> void:
 	level = new_level
 	_lv = data.levels[level - 1]
 	health.max_hp = _lv.max_hp
 	health.hp = _lv.max_hp
+	_last_hp = -1
 	# Direct writes skip HealthComponent's signal; the health bar needs the new max.
 	health.hp_changed.emit(health.hp, health.max_hp)
 	(range_shape.shape as CylinderShape3D).radius = _lv.attack_range
@@ -401,6 +440,7 @@ func _release_shot() -> void:
 		return
 	_release_t = -1.0
 	var from := _shot_origin()
+	has_been_used = true
 	shot_released.emit(from, _shot_target)
 	p.fire(from, _shot_target, _lv.damage, data.damage_type, data.projectile_speed, self)
 	_shot_target = null

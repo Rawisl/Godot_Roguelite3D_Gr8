@@ -15,5 +15,6 @@ range_mult = 1
 effect_id = &"burn"
 params = Dictionary[StringName, float]({
 &"burn_total_pct": 0.5,
-&"burn_duration": 5
+&"burn_duration": 5,
+&"max_durability": 40
 })

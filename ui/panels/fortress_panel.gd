@@ -6,7 +6,6 @@ extends PanelContainer
 
 signal closed
 
-const STATS: FortressStats = preload("res://data/config/fortress_stats.tres")
 const BUTTON_LOCK_TIME := 0.15
 
 var _hp := 0
@@ -40,7 +39,7 @@ func _ready() -> void:
 	_repair.pressed.connect(_on_repair_pressed)
 	EventBus.fortress_hp_changed.connect(_on_hp_changed)
 	EventBus.mithril_changed.connect(_on_mithril_changed)
-	EventBus.state_changed.connect(_on_state_changed)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.run_started.connect(_on_run_started)
 	EventBus.emergency_repair_state_changed.connect(_on_emg_state_changed)
 	EventBus.skill_cooldown_changed.connect(_on_cooldown_changed)
@@ -62,7 +61,7 @@ func refresh() -> void:
 
 ## HP one Mithril gives back at most.
 func _heal_per_mithril() -> int:
-	return floori(STATS.mithril_repair_pct * _max_hp)
+	return floori(GameConfig.emg_repair_base_heal_pct * _max_hp)
 
 ## Empty when the repair can go ahead. Paused PREP still counts as PREP.
 func _lock_reason() -> StringName:
@@ -79,7 +78,7 @@ func _refresh_repair() -> void:
 	var reason := _lock_reason()
 	_repair.disabled = reason != &""
 	var main := UiFormat.tr_fmt(&"panel.fortress.repair_mithril",
-		{"pct": roundi(STATS.mithril_repair_pct * 100.0)})
+		{"pct": roundi(GameConfig.emg_repair_base_heal_pct * 100.0)})
 	_repair.set_lines(main, tr(reason) if reason != &"" else "")
 	if reason != &"":
 		_repair.tooltip_text = tr(reason)

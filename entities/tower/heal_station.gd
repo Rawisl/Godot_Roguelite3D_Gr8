@@ -106,7 +106,7 @@ func _remove_store(amount: int) -> void:
 func get_sell_value() -> int:
 	if health.max_hp <= 0:
 		return 0
-	return floori(float(invested_gold) * GameConfig.sell_refund_pct * hp / float(health.max_hp) + EPSILON)
+	return floori(float(invested_gold) * get_sell_refund_pct() * hp / float(health.max_hp) + EPSILON)
 
 func _on_store_changed(new_hp: int, new_max_hp: int) -> void:
 	if new_hp <= 0 or TimeManager.real_time >= _store_signal_due:

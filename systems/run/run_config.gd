@@ -13,6 +13,8 @@ var commander_max_hp: float = 100.0
 var commander_level_cap: int = MetaUpgrades.get_commander_level_cap()
 var emg_repair_heal_pct: float = 0.20
 var gold_pct_meta: float = 0.0
+## Sell share for the run, sell_refund_pct plus the SELL_REFUND meta item.
+var sell_refund_pct: float = GameConfig.sell_refund_pct
 var rerolls_per_run: int = 1
 
 
@@ -27,5 +29,6 @@ static func create_default(p_seed: int = 0, p_meta: Dictionary = {}) -> RunConfi
 	cfg.commander_level_cap = maxi(1, int(p_meta.get("commander_level_cap", cfg.commander_level_cap)))
 	cfg.emg_repair_heal_pct = float(p_meta.get("emg_repair_heal_pct", 0.20))
 	cfg.gold_pct_meta = float(p_meta.get("gold_pct_meta", 0.0))
+	cfg.sell_refund_pct = minf(float(p_meta.get("sell_refund_pct", GameConfig.sell_refund_pct)), GameConfig.sell_refund_cap)
 	cfg.rerolls_per_run = int(p_meta.get("rerolls_per_run", 1))
 	return cfg

@@ -25,7 +25,7 @@ func _ready() -> void:
 	print("\n=======================================================")
 	print("          MODE SWITCH VERIFICATION RUNNER              ")
 	print("=======================================================")
-	EventBus.mode_changed.connect(func(mode: StringName) -> void: _modes.append(mode))
+	EventBus.commander_mode_changed.connect(func(mode: StringName) -> void: _modes.append(mode))
 	EventBus.mode_switch_denied.connect(func(reason: StringName, remaining: float) -> void:
 		_denied.append([reason, remaining])
 	)
@@ -121,8 +121,8 @@ func _setup(at: Vector3 = IN_ZONE_POS, state: StringName = &"COMBAT") -> void:
 	_commander.position = at
 	_world.add_child(_commander)
 	_switch = _commander.get_node("ModeSwitch") as ModeSwitch
-	EventBus.mode_changed.emit(&"FRONTLINE")
-	EventBus.state_changed.emit(state)
+	EventBus.commander_mode_changed.emit(&"FRONTLINE")
+	EventBus.state_changed.emit(state, GameState.wave_state)
 	_modes.clear()
 
 
@@ -287,7 +287,7 @@ func test_cooldown_and_denials() -> void:
 	_commander.is_attacking = false
 
 	_setup(IN_ZONE_POS)
-	EventBus.state_changed.emit(&"BOSS_INTRO")
+	EventBus.state_changed.emit(&"BOSS_INTRO", GameState.wave_state)
 	_press_tab()
 	await _wait(0.1)
 	assert_true(not _switch.is_recalling() and not _denied.is_empty() and _denied[0][0] == &"BOSS_INTRO",
@@ -426,12 +426,15 @@ func test_priority_access_in_prep() -> void:
 	_setup(IN_ZONE_POS, &"PREP")
 	var service := BuildService.new()
 	_world.add_child(service)
-	EventBus.state_changed.emit(&"PREP")
-	EventBus.mode_changed.emit(&"FRONTLINE")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+	EventBus.commander_mode_changed.emit(&"FRONTLINE")
 	assert_true(service.can_change_priority(), "PREP, Frontline: allowed")
-	EventBus.mode_changed.emit(&"COMMANDER")
+	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	assert_true(service.can_change_priority(), "PREP, Commander: allowed")
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	assert_true(service.can_change_priority(), "COMBAT, Commander: allowed")
-	EventBus.mode_changed.emit(&"FRONTLINE")
-	assert_true(not service.can_change_priority(), "COMBAT, Frontline: denied")
+	EventBus.commander_mode_changed.emit(&"FRONTLINE")
+	assert_true(service.can_change_priority(), "COMBAT, Frontline: allowed (BLD-13, any phase and mode)")
+	TimeManager.request_pause(TimeManager.REASON_USER)
+	assert_true(not service.can_change_priority(), "paused: denied")
+	TimeManager.release_pause(TimeManager.REASON_USER)

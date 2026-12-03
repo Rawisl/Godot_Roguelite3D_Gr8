@@ -2,7 +2,7 @@ extends Node
 
 ## Automated test runner: tests BuildService.repair_fortress_mithril, Fortress.repair_with_mithril,
 ## RunState's Mithril API and the Fortress click area:
-## - one Mithril heals mithril_repair_pct of the effective max HP, clamped at max
+## - one Mithril heals emg_repair_base_heal_pct of the effective max HP, clamped at max
 ## - refusals: full HP, no Mithril, outside PREP, destroyed Fortress, no RunState
 ## - the Mithril is taken only when HP was restored, and both signals are out before the call returns
 ## - RunState add_mithril / spend_mithril and the reset on run_started
@@ -88,13 +88,13 @@ func _spawn_fortress(level: int = 0) -> void:
 	_root.add_child(_fortress)
 
 func _set_hp(target: int) -> void:
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	var hp := _fortress.get_hp()
 	if hp > target:
 		_fortress.take_damage(hp - target, Enums.DamageType.TRUE)
 	elif hp < target:
 		_fortress.health.heal(target - hp)
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 
 func _clear_records() -> void:
 	_repaired.clear()
@@ -105,7 +105,7 @@ func _clear_records() -> void:
 ## Fresh PREP with the given HP and Mithril, nothing recorded.
 func _prepare(hp: int, mithril: int) -> void:
 	EventBus.run_started.emit()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_set_hp(hp)
 	_run_state.mithril = mithril
 	_clear_records()
@@ -115,14 +115,14 @@ func _max_hp() -> int:
 
 ## What one Mithril heals at the Fortress' effective max HP.
 func _share() -> int:
-	return floori(_max_hp() * _fortress.stats.mithril_repair_pct + Fortress.PCT_EPSILON)
+	return floori(_max_hp() * GameConfig.emg_repair_base_heal_pct + Fortress.PCT_EPSILON)
 
 func test_heals_share_and_spends_one() -> void:
 	print("\n[GROUP 1] One Mithril heals the configured share")
 	var hp := _max_hp() - _share() * 2
 	_prepare(hp, 3)
 	assert_true(_service.repair_fortress_mithril(), "repair_fortress_mithril returns true")
-	assert_true(_fortress.get_hp() == hp + _share(), "HP rose by floor(max × mithril_repair_pct)")
+	assert_true(_fortress.get_hp() == hp + _share(), "HP rose by floor(max × emg_repair_base_heal_pct)")
 	assert_true(_run_state.mithril == 2, "exactly 1 Mithril was spent")
 
 func test_clamped_at_max() -> void:
@@ -154,19 +154,19 @@ func test_not_prep() -> void:
 	var hp := _max_hp() - _share()
 	for state in [&"COMBAT", &"HAZARD_TRIAL", &"BOSS_COMBAT"]:
 		_prepare(hp, 2)
-		EventBus.state_changed.emit(state)
+		EventBus.state_changed.emit(state, GameState.wave_state)
 		assert_true(not _service.repair_fortress_mithril(), "%s: refused" % state)
 		assert_true(_run_state.mithril == 2 and _fortress.get_hp() == hp, "%s: nothing spent, HP unchanged" % state)
 		assert_true(_fortress.repair_with_mithril() == 0, "%s: Fortress itself refuses" % state)
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 
 func test_destroyed() -> void:
 	print("\n[GROUP 6] Destroyed Fortress")
 	_spawn_fortress()
 	_prepare(_max_hp(), 2)
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_fortress.take_damage(_max_hp(), Enums.DamageType.TRUE)
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	assert_true(_fortress.is_destroyed(), "Fortress is destroyed")
 	assert_true(not _service.repair_fortress_mithril(), "refused")
 	assert_true(_run_state.mithril == 2, "Mithril unchanged")
@@ -212,7 +212,7 @@ func test_effective_max_hp() -> void:
 	var hp := m - _share() * 2
 	_prepare(hp, 1)
 	assert_true(_service.repair_fortress_mithril(), "repair works")
-	assert_true(_fortress.get_hp() == hp + floori(m * _fortress.stats.mithril_repair_pct + Fortress.PCT_EPSILON), "share follows the effective max HP")
+	assert_true(_fortress.get_hp() == hp + floori(m * GameConfig.emg_repair_base_heal_pct + Fortress.PCT_EPSILON), "share follows the effective max HP")
 	_spawn_fortress()
 
 func test_run_state_api() -> void:

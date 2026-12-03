@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UpdateLogEntry" format=3]
+
+[ext_resource type="Script" path="res://common/update_log_item.gd" id="1"]
+[ext_resource type="Script" path="res://common/update_log_entry.gd" id="2"]
+
+[sub_resource type="Resource" id="CameraViewKey"]
+script = ExtResource("1")
+text_key = &"update_log.v0_9.qol.1"
+
+[resource]
+script = ExtResource("2")
+version = "0.9"
+name_key = &"update_log.v0_9.name"
+qol = Array[ExtResource("1")]([SubResource("CameraViewKey")])

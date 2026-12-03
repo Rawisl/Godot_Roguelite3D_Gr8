@@ -63,7 +63,7 @@ func _test_commander_charge() -> void:
 	var brute := _spawn_brute(self, Vector3(0.25, 0.0, 0.0))
 	brute.set_physics_process(false)
 	brute.in_hazard_room = true
-	EventBus.state_changed.emit(&"HAZARD_TRIAL")
+	EventBus.state_changed.emit(&"HAZARD_TRIAL", GameState.wave_state)
 	brute._find_best_target()
 	_check(brute.current_target == commander, "A Brute in Hazard targets the commander")
 

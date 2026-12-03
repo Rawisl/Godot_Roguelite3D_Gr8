@@ -1,8 +1,8 @@
 extends Node
 
-## Automated test runner for the whole REWARD_PICK loop with real nodes: XP from enemy deaths,
-## the wave manager entering and leaving REWARD_PICK, the reward service, the REWARD_PICK screen
-## asking for offers one at a time, and the skill runner reacting to picks.
+## Automated test runner for the whole reward pick loop with real nodes: XP from enemy deaths, the
+## reward service, the REWARD_PICK screen asking for offers one at a time, and the skill runner
+## reacting to picks. The wave flow does not open the screen, so the cases open and close it.
 
 const POOL_PATH := "res://data/config/reward_pool.tres"
 const REWARD_PICK_SCREEN: PackedScene = preload("res://ui/screens/reward_pick.tscn")
@@ -36,19 +36,18 @@ class Env extends RefCounted:
 	var picked_ids: Array[StringName] = []
 	var skips := 0
 	var empty_offers := 0
-	var states: Array[StringName] = []
+	## True while the case holds the reward screen open.
+	var reward_open := false
 
 	func connect_log() -> void:
 		EventBus.reward_offered.connect(_on_offered)
 		EventBus.reward_picked.connect(_on_picked)
 		EventBus.skill_slots_changed.connect(_on_slots)
-		EventBus.state_changed.connect(_on_state)
 
 	func disconnect_log() -> void:
 		EventBus.reward_offered.disconnect(_on_offered)
 		EventBus.reward_picked.disconnect(_on_picked)
 		EventBus.skill_slots_changed.disconnect(_on_slots)
-		EventBus.state_changed.disconnect(_on_state)
 
 	func _on_offered(cards: Array, _rerolls_left: int) -> void:
 		log += "O"
@@ -64,12 +63,17 @@ class Env extends RefCounted:
 		picked_ids.append(card_id)
 		if slot_kind == &"SKIP":
 			skips += 1
+		# The tracker is connected first, so its pick count is already up to date here.
+		if reward_open and tracker.pending_picks <= 0:
+			reward_open = false
+			EventBus.state_changed.emit(&"PREP", &"REWARD_PICK")
 
 	func _on_slots(_active: Array, _passive: Array, _levels: Dictionary) -> void:
 		log += "S"
 
-	func _on_state(new_state: StringName) -> void:
-		states.append(new_state)
+	func open_reward_pick() -> void:
+		reward_open = true
+		EventBus.state_changed.emit(&"REWARD_PICK", &"PREP")
 
 func _ready() -> void:
 	# REWARD_PICK pauses the tree; the runner has to keep going.
@@ -80,8 +84,6 @@ func _ready() -> void:
 
 	await test_three_actives_from_real_xp()
 	await test_sequential_offers()
-	await test_exit_after_last_pick()
-	await test_zero_pending_skips()
 	await test_seed_from_run_state()
 	await test_empty_pool_mid_pick()
 	test_cheat_grant_slots()
@@ -135,7 +137,6 @@ func _build(opts: Dictionary = {}) -> Env:
 	env.skill_runner = SkillRunner.new()
 	env.world.add_child(env.skill_runner)
 	env.wm = WaveManager.new()
-	env.wm.auto_advance_summary = false
 	env.wm.run_seed = opts.get("wm_seed", 0)
 	env.world.add_child(env.wm)
 	if opts.get("screen", true):
@@ -156,39 +157,22 @@ func _earn_picks(env: Env, picks: int) -> void:
 		EventBus.enemy_died.emit(GRUNT_ID, Vector3.ZERO, 0, 0, false, true)
 		guard += 1
 
-## The combat part of a wave is not under test here, so the case jumps straight to SUMMARY and lets the
-## wave manager take it from there.
-func _advance_from_summary(env: Env) -> void:
-	env.wm.wave_state = Enums.WaveState.SUMMARY
-	env.wm.advance_from_summary()
-
 ## Answers each offer with the chooser (Callable: Array of cards -> card Dictionary, {} to stop)
-## until the wave manager leaves REWARD_PICK. Returns the number of picks sent.
+## until no pick is left. Returns the number of picks sent.
 func _drive_picks(env: Env, chooser: Callable) -> int:
 	var made := 0
 	for frame in MAX_FRAMES:
-		while env.offer_pending and env.wm.wave_state == Enums.WaveState.REWARD_PICK:
+		while env.offer_pending and env.reward_open:
 			var card: Dictionary = chooser.call(env.offer)
 			env.offer_pending = false
 			if card.is_empty():
 				break
 			EventBus.reward_pick_requested.emit(card["id"], card["kind"], card["next_level"])
 			made += 1
-		if env.wm.wave_state != Enums.WaveState.REWARD_PICK:
+		if not env.reward_open:
 			break
 		await get_tree().process_frame
 	return made
-
-## Sends one pick for the open offer and waits a frame for the screen to ask again.
-func _drive_one_pick(env: Env) -> void:
-	for i in MAX_FRAMES:
-		if env.offer_pending:
-			break
-		await get_tree().process_frame
-	var card := _first_card(env.offer)
-	env.offer_pending = false
-	EventBus.reward_pick_requested.emit(card["id"], card["kind"], card["next_level"])
-	await get_tree().process_frame
 
 func _first_card(cards: Array) -> Dictionary:
 	return cards[0] if not cards.is_empty() else {}
@@ -210,17 +194,16 @@ func test_three_actives_from_real_xp() -> void:
 	var env := _build()
 	await get_tree().process_frame
 	var waves := 0
-	var wave_ended_in_prep := true
+	var every_pick_drained := true
 	while waves < MAX_WAVES and env.service.state.active.count(&"") > 0:
 		waves += 1
 		_earn_picks(env, 3)
 		var earned: int = env.tracker.pending_picks
 		assert_true(earned >= 3, "tc_actives: wave %d earned %d picks from enemy deaths" % [waves, earned])
-		_advance_from_summary(env)
-		assert_true(env.wm.wave_state == Enums.WaveState.REWARD_PICK, "tc_actives: wave %d enters REWARD_PICK" % waves)
+		env.open_reward_pick()
 		var made := await _drive_picks(env, _active_or_first)
 		assert_true(made == earned, "tc_actives: wave %d made %d picks for %d earned" % [waves, made, earned])
-		wave_ended_in_prep = wave_ended_in_prep and env.wm.wave_state == Enums.WaveState.PREP
+		every_pick_drained = every_pick_drained and not env.reward_open
 		await get_tree().process_frame
 
 	var active_ids: Array[StringName] = []
@@ -228,9 +211,7 @@ func test_three_actives_from_real_xp() -> void:
 		if id != &"":
 			active_ids.append(id)
 	assert_true(active_ids.size() == GameConfig.skill_slots_active, "tc_actives: %d active ids in the slots (%s)" % [active_ids.size(), active_ids])
-	assert_true(wave_ended_in_prep, "tc_actives: every wave leaves REWARD_PICK for PREP")
-	assert_true(env.wm.wave_state == Enums.WaveState.PREP, "tc_actives: final state is PREP")
-	assert_true(not TimeManager.has_pause_reason(TimeManager.REASON_REWARD_PICK), "tc_actives: REWARD_PICK pause released")
+	assert_true(every_pick_drained, "tc_actives: every round uses all its picks")
 
 	var catalog_ids: Array[StringName] = []
 	for data in env.skill_runner.catalog:
@@ -248,7 +229,7 @@ func test_sequential_offers() -> void:
 	await get_tree().process_frame
 	_earn_picks(env, 3)
 	var earned: int = env.tracker.pending_picks
-	_advance_from_summary(env)
+	env.open_reward_pick()
 	var made := await _drive_picks(env, _first_card)
 	await get_tree().process_frame
 
@@ -259,47 +240,6 @@ func test_sequential_offers() -> void:
 		expected_picks_used.append(k)
 	assert_true(env.offered_picks_used == expected_picks_used, "tc_sequential: offer k+1 arrives after picks_used == k+1 (%s)" % [env.offered_picks_used])
 	assert_true(env.service.state.picks_used == earned, "tc_sequential: picks_used ends at %d" % earned)
-	_teardown(env)
-
-func test_exit_after_last_pick() -> void:
-	print("\n[TEST] REWARD_PICK ends exactly after the last pick")
-	for standalone in [false, true]:
-		var label := "standalone tracker" if standalone else "wave manager's own tracker"
-		var env := _build({"standalone_tracker": standalone})
-		await get_tree().process_frame
-		var owner_ok: bool = env.tracker == env.standalone_tracker if standalone else env.tracker.get_parent() == env.wm
-		assert_true(owner_ok, "tc_exit (%s): wave manager uses the expected tracker" % label)
-		_earn_picks(env, 3)
-		var earned: int = env.tracker.pending_picks
-		_advance_from_summary(env)
-		assert_true(env.wm.wave_state == Enums.WaveState.REWARD_PICK, "tc_exit (%s): enters REWARD_PICK" % label)
-
-		var stayed := true
-		for k in earned:
-			await _drive_one_pick(env)
-			var expected := Enums.WaveState.REWARD_PICK if k < earned - 1 else Enums.WaveState.PREP
-			stayed = stayed and env.wm.wave_state == expected
-			assert_true(env.tracker.pending_picks == earned - k - 1, "tc_exit (%s): pending is %d after pick %d" % [label, earned - k - 1, k + 1])
-		assert_true(stayed, "tc_exit (%s): still in REWARD_PICK before the last pick, PREP right after it" % label)
-		assert_true(not TimeManager.has_pause_reason(TimeManager.REASON_REWARD_PICK), "tc_exit (%s): pause released" % label)
-		var offers_before := env.log.count("O")
-		for i in 5:
-			await get_tree().process_frame
-		assert_true(env.log.count("O") == offers_before, "tc_exit (%s): no offer after the last pick" % label)
-		_teardown(env)
-
-func test_zero_pending_skips() -> void:
-	print("\n[TEST] no pending picks skips REWARD_PICK")
-	var env := _build()
-	await get_tree().process_frame
-	var wave_before: int = env.wm.current_wave
-	assert_true(env.tracker.pending_picks == 0, "tc_zero: no pending picks to start with")
-	_advance_from_summary(env)
-	assert_true(env.wm.wave_state == Enums.WaveState.PREP, "tc_zero: goes straight to PREP")
-	assert_true(not env.states.has(&"REWARD_PICK"), "tc_zero: REWARD_PICK never announced")
-	assert_true(env.wm.current_wave == wave_before + 1, "tc_zero: next wave reached")
-	assert_true(not TimeManager.has_pause_reason(TimeManager.REASON_REWARD_PICK), "tc_zero: no REWARD_PICK pause")
-	assert_true(env.log == "", "tc_zero: no offer asked")
 	_teardown(env)
 
 func _first_offer_ids(env: Env) -> Array[StringName]:
@@ -352,19 +292,17 @@ func test_empty_pool_mid_pick() -> void:
 	await get_tree().process_frame
 	_earn_picks(env, 3)
 	var earned: int = env.tracker.pending_picks
-	_advance_from_summary(env)
-	assert_true(env.wm.wave_state == Enums.WaveState.REWARD_PICK, "tc_empty: enters REWARD_PICK while one card is left")
+	env.open_reward_pick()
 	var made := await _drive_picks(env, _first_card)
 	for i in 3:
 		await get_tree().process_frame
 
 	assert_true(made == 1, "tc_empty: one real pick made (%d)" % made)
-	assert_true(env.wm.wave_state == Enums.WaveState.PREP, "tc_empty: REWARD_PICK still exits")
+	assert_true(not env.reward_open, "tc_empty: every pick is still used up")
 	assert_true(env.tracker.pending_picks == 0, "tc_empty: pending picks drained")
 	assert_true(env.skips == earned - 1, "tc_empty: remaining %d turns auto-skipped (%d)" % [earned - 1, env.skips])
 	assert_true(env.empty_offers == earned - 1, "tc_empty: screen told about each empty offer (%d)" % env.empty_offers)
 	assert_true(env.service.state.picks_used == earned, "tc_empty: every turn counted")
-	assert_true(not TimeManager.has_pause_reason(TimeManager.REASON_REWARD_PICK), "tc_empty: pause released")
 	_teardown(env)
 
 ## Records the grant signals so a case can count them.
@@ -444,18 +382,18 @@ func test_cheat_grant_keeps_open_offer() -> void:
 	await get_tree().process_frame
 	_earn_picks(env, 2)
 	var pending: int = env.tracker.pending_picks
-	_advance_from_summary(env)
+	env.open_reward_pick()
 	for i in MAX_FRAMES:
 		if env.offer_pending:
 			break
 		await get_tree().process_frame
-	assert_true(env.wm.wave_state == Enums.WaveState.REWARD_PICK and env.offer_pending, "tc_grant_open: offer is open")
+	assert_true(env.reward_open and env.offer_pending, "tc_grant_open: offer is open")
 	var offers_before := env.log.count("O")
 	var held_before: Array[StringName] = _ids(env.offer)
 	var target: StringName = &"blade_tempest"
 	EventBus.skill_grant_requested.emit(target, 0)
 	await get_tree().process_frame
-	assert_true(env.wm.wave_state == Enums.WaveState.REWARD_PICK, "tc_grant_open: screen stays open")
+	assert_true((env.world.find_child("RewardPick", true, false) as Control).visible, "tc_grant_open: screen stays open")
 	assert_true(env.tracker.pending_picks == pending and env.service.state.picks_used == 0 and env.picked_ids.is_empty(),
 		"tc_grant_open: no pick used")
 	assert_true(env.log.count("O") == offers_before + 1, "tc_grant_open: offer sent again")
@@ -476,7 +414,7 @@ func test_cheat_grant_empties_pool() -> void:
 	await get_tree().process_frame
 	_earn_picks(env, 2)
 	var pending: int = env.tracker.pending_picks
-	_advance_from_summary(env)
+	env.open_reward_pick()
 	for i in MAX_FRAMES:
 		if env.offer_pending:
 			break
@@ -523,7 +461,7 @@ func tc_merge_pick_flow() -> void:
 	EventBus.skill_granted.connect(on_granted)
 	EventBus.reward_picked.connect(on_picked)
 	_earn_picks(env, 1)
-	_advance_from_summary(env)
+	env.open_reward_pick()
 	await _wait_for_offer(env)
 	var picks_before: int = env.service.state.picks_used
 	assert_true(not env.offer.is_empty() and env.offer[0]["kind"] == &"MERGE" and env.offer[0]["id"] == &"blade_tempest",
@@ -549,11 +487,11 @@ func tc_merge_pick_flow() -> void:
 		slot_name = name_label.text if name_label != null else ""
 	assert_true(slot_name == tr(&"skill.blade_tempest.name"), "tc_merge_pick_flow: the REWARD_PICK slot row names the merged skill: %s" % slot_name)
 	for i in MAX_FRAMES:
-		if env.wm.wave_state != Enums.WaveState.REWARD_PICK:
+		if not env.reward_open:
 			break
 		await get_tree().process_frame
-	assert_true(env.tracker.pending_picks == 0 and env.wm.wave_state == Enums.WaveState.PREP,
-		"tc_merge_pick_flow: pending picks 0 and the wave manager is in PREP")
+	assert_true(env.tracker.pending_picks == 0 and not env.reward_open,
+		"tc_merge_pick_flow: pending picks 0 and the screen is closed")
 	assert_true(env.picked_ids.count(&"blade_tempest") == 1, "tc_merge_pick_flow: one reward_picked for the merge")
 	EventBus.skill_removed.disconnect(on_removed)
 	EventBus.skill_granted.disconnect(on_granted)
@@ -571,7 +509,7 @@ func tc_merge_skip_keeps_recipe() -> void:
 	EventBus.skill_removed.connect(on_removed)
 	EventBus.skill_granted.connect(on_granted)
 	_earn_picks(env, 2)
-	_advance_from_summary(env)
+	env.open_reward_pick()
 	await _wait_for_offer(env)
 	var slots_before: Array[StringName] = env.service.state.active.duplicate()
 	env.offer_pending = false
@@ -595,7 +533,7 @@ func tc_merge_anim_blocks_input() -> void:
 	EventBus.reward_pick_requested.connect(on_pick)
 	EventBus.reward_skip_requested.connect(on_skip)
 	_earn_picks(env, 1)
-	_advance_from_summary(env)
+	env.open_reward_pick()
 	await _wait_for_offer(env)
 	var cards := env.world.find_child("Cards", true, false)
 	var skip := env.world.find_child("SkipButton", true, false) as Button
@@ -610,7 +548,7 @@ func tc_merge_anim_blocks_input() -> void:
 	assert_true(others_locked and skip.disabled, "tc_merge_anim: pressing the merge card locks the other cards and Skip at once")
 	assert_true(not merge_card.disabled, "tc_merge_anim: the pressed card stays enabled")
 	await get_tree().create_timer(0.3, true, false, true).timeout
-	assert_true(requests.is_empty() and env.picked_ids.is_empty() and env.wm.wave_state == Enums.WaveState.REWARD_PICK,
+	assert_true(requests.is_empty() and env.picked_ids.is_empty() and env.reward_open,
 		"tc_merge_anim: no request and no pick while the effect runs")
 	for i in 120:
 		if not env.picked_ids.is_empty():
@@ -633,19 +571,19 @@ func tc_merge_screen_closed_mid_effect() -> void:
 	var on_pick := func(card_id: StringName, _kind: StringName, _level: int) -> void: requests.append("pick:%s" % card_id)
 	EventBus.reward_pick_requested.connect(on_pick)
 	_earn_picks(env, 1)
-	_advance_from_summary(env)
+	env.open_reward_pick()
 	await _wait_for_offer(env)
 	var screen := env.world.find_child("RewardPick", true, false) as Control
 	var cards := env.world.find_child("Cards", true, false)
 	var skip := env.world.find_child("SkipButton", true, false) as Button
 	(cards.get_child(0) as RewardCard).pressed.emit()
 	await get_tree().create_timer(0.2, true, false, true).timeout
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	assert_true(screen != null and not screen.visible, "tc_merge_closed: the screen is hidden")
 	await get_tree().create_timer(5.0, true, false, true).timeout
 	assert_true(requests.is_empty() and env.picked_ids.is_empty(), "tc_merge_closed: no pick request and no reward_picked after the late effect: %s" % [requests])
 	env.offer_pending = false
-	EventBus.state_changed.emit(&"REWARD_PICK")
+	EventBus.state_changed.emit(&"REWARD_PICK", GameState.wave_state)
 	await _wait_for_offer(env)
 	var all_enabled := not skip.disabled
 	for card: RewardCard in cards.get_children():
@@ -748,13 +686,13 @@ func tc_merge_close_resets_cards() -> void:
 	await get_tree().process_frame
 	_grant_merge_ingredients(env)
 	_earn_picks(env, 1)
-	_advance_from_summary(env)
+	env.open_reward_pick()
 	await _wait_for_offer(env)
 	var cards := env.world.find_child("Cards", true, false)
 	var card := cards.get_child(0) as RewardCard
 	card.pressed.emit()
 	await get_tree().create_timer(0.8, true, false, true).timeout
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	var result := card.find_child("MergeResult", true, false) as CanvasItem
 	var ingredient := card.find_child("IngredientA", true, false) as CanvasItem
 	var fx := card.find_child("FxLayer", true, false) as Control
@@ -772,7 +710,7 @@ func tc_offer_fewer_cards_resets_hidden() -> void:
 	await get_tree().process_frame
 	_grant_merge_ingredients(env)
 	_earn_picks(env, 1)
-	_advance_from_summary(env)
+	env.open_reward_pick()
 	await _wait_for_offer(env)
 	var cards := env.world.find_child("Cards", true, false)
 	var merge_card := cards.get_child(0) as RewardCard

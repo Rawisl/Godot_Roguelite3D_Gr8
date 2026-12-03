@@ -6,6 +6,7 @@ extends Node
 ## - PageUp toggles the panel; the summon list holds the plain enemies and the listed bosses
 ## - gold, level, wave jump, summon, kill, invincibility and heal act on the real systems
 ## - a summoned boss tells the boss bar its id and announces its spawn
+## - a summoned unit holds back the wave clear like a spawned one
 ## The save runs on an in-memory repository, so the player's save is never touched.
 
 const GRUNT_PATH := "res://entities/enemy/grunt.tscn"
@@ -81,6 +82,7 @@ func _ready() -> void:
 	test_skill_picker()
 	test_jump_and_phase_gating()
 	await test_combat_cheats()
+	await test_summon_holds_back_clear()
 
 	_cheat.queue_free()
 	await _frames(2)
@@ -401,7 +403,26 @@ func test_combat_cheats() -> void:
 		and _boss_events == [&"skeletal_centipede", &"spawned"], "test_f8_summon_centipede_boss")
 
 
-func _catch_boss_intro(boss_id: StringName) -> void:
+func test_summon_holds_back_clear() -> void:
+	print("\n[GROUP F2] A summoned unit counts for the wave clear")
+	var summoned := _panel.summon(load(GRUNT_PATH) as PackedScene) as Enemy
+	_wm.spawn_queue.clear()
+	_wm._spawn_waves.clear()
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		if node != summoned:
+			node.queue_free()
+	await _frames(2)
+	_wm._finish_wave_clear()
+	assert_true(summoned != null and not summoned.is_dead and _wm.wave_state == Enums.WaveState.COMBAT
+		and _rs.waves_cleared == 2, "test_f9_summoned_unit_blocks_clear")
+	summoned.spawn_grace = false
+	summoned.take_damage(DamageInfo.new(summoned.health.max_hp * 10, Enums.DamageType.TRUE))
+	await _frames(2)
+	assert_true(_rs.waves_cleared == 3 and _wm.wave_state == Enums.WaveState.PREP,
+		"test_f10_killing_the_summoned_unit_clears_the_wave")
+
+
+func _catch_boss_intro(boss_id: StringName, _wave_index: int) -> void:
 	_boss_events.append(boss_id)
 
 

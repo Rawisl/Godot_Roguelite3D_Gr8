@@ -146,10 +146,10 @@ func _run() -> void:
 			and card.get_theme_stylebox(&"normal") == THEME.get_stylebox(&"normal", &"RewardCard"))
 
 	# Reduced motion: instant changes.
-	EventBus.settings_changed.emit(&"reduced_motion", true)
+	EventBus.settings_changed.emit(&"settings", &"reduced_motion", true)
 	card.mouse_entered.emit()
 	_check("Reduced motion changes the size at once", is_equal_approx(card.scale.x, card.hover_scale))
-	EventBus.settings_changed.emit(&"reduced_motion", false)
+	EventBus.settings_changed.emit(&"settings", &"reduced_motion", false)
 
 	get_tree().paused = false
 	await _run_hint_checks()
@@ -390,7 +390,7 @@ func _run_merge_anim_checks() -> void:
 	card.queue_free()
 
 	# Reduced motion jumps to the last frame and sends both signals in the same frame.
-	EventBus.settings_changed.emit(&"reduced_motion", true)
+	EventBus.settings_changed.emit(&"settings", &"reduced_motion", true)
 	var quick := _merge_card(MERGE_RECIPE)
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -400,7 +400,7 @@ func _run_merge_anim_checks() -> void:
 	quick.pressed.emit()
 	_check("reduced motion: choosing and chosen in the same frame", quick_order == ["choosing", "chosen"])
 	_check_merge_end_state(quick, (quick.get_node("%MergeRing") as CanvasItem).material as ShaderMaterial)
-	EventBus.settings_changed.emit(&"reduced_motion", false)
+	EventBus.settings_changed.emit(&"settings", &"reduced_motion", false)
 	quick.queue_free()
 
 

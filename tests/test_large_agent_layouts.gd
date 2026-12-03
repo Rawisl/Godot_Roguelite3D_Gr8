@@ -49,7 +49,7 @@ func _ready() -> void:
 	for i in 5:
 		await get_tree().physics_frame
 	gold.gold = 1000000
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 
 	_check("the large-agent navmesh is for a 1.6 m agent", is_equal_approx(_large.navigation_mesh.agent_radius, 1.6) or _large.navigation_mesh.agent_radius >= 1.6)
 	_status("Listing the legal layouts of three ground buildings...")

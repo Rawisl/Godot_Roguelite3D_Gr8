@@ -75,6 +75,8 @@ func _run_checks() -> void:
 	_check_tower_locked_upgrade()
 	_check_tower_tier_and_sell_lock()
 	await _check_heal_upgrade()
+	_check_reclaim()
+	_check_blocked_tower()
 
 func _check_hover_after_target_destroyed() -> void:
 	var highlight := HoverHighlight.new()
@@ -230,6 +232,46 @@ func _check_heal_upgrade() -> void:
 	_expect(_heal._upgrade.disabled and _texts(_heal._upgrade).has(tr(&"panel.max")), "heal: MAX is grey")
 	_show_heal(5, false, false)
 	_expect(_heal._upgrade.visible and _heal._upgrade.disabled, "heal: upgrade greyed outside PREP")
+
+## Reclaim sits next to Sell while the window is open, greys once the tower was used and hides
+## when the window closed, on the Tower and the Heal station panel alike.
+func _check_reclaim() -> void:
+	var window := GameConfig.reclaim_window
+	for panel: Control in [_tower, _heal]:
+		var name := "tower" if panel == _tower else "heal"
+		var box := panel._reclaim_box as Control
+		var button := box.get_node(^"Reclaim") as PanelButton
+		_show_reclaim(panel, true, window * 0.5)
+		_expect(box.visible and not button.disabled, name + ": reclaim shows while the window is open")
+		_expect(_texts(button).has(UiFormat.tr_fmt(&"panel.tower.reclaim", {"gold": 45})), name + ": reclaim names the full refund")
+		_expect(is_equal_approx((box.get_node(^"Window") as ProgressBar).value, 0.5), name + ": the bar shows the window left")
+		_show_reclaim(panel, false, window * 0.5)
+		_expect(box.visible and button.disabled, name + ": a used tower greys reclaim")
+		_show_reclaim(panel, false, 0.0)
+		_expect(not box.visible, name + ": reclaim hides once the window closed")
+	_fake.tower_info = {}
+
+## Paused or in the Hazard Trial the Tower panel stays readable with every action greyed.
+func _check_blocked_tower() -> void:
+	_fake.prep = false
+	_show_tower(5, false, false)
+	_expect(_tower._upgrade.disabled and _tower._sell.disabled, "tower: actions grey while building is refused")
+	_expect(_tower._sell.tooltip_text == tr(&"panel.paused_read_only"), "tower: the tooltip says why")
+	_fake.prep = true
+	_show_tower(5, false, false)
+	_expect(not _tower._upgrade.disabled and not _tower._sell.disabled, "tower: actions come back")
+
+func _show_reclaim(panel: Control, can_reclaim: bool, time_left: float) -> void:
+	var data: TowerData = ARROW if panel == _tower else HEAL
+	_fake.sell_locked_until = 0
+	_fake.tower_info = {
+		"data": data, "level": 1, "hp": 100, "max_hp": 100, "range": 8.0,
+		"priority": Enums.TargetPriority.FIRST, "can_target": true, "is_max": false,
+		"sell_value": 40, "upgrade_cost": 50, "upgrade_shortfall": 0,
+		"upgrade_required_level": 0, "upgrade_locked": false,
+		"can_reclaim": can_reclaim, "reclaim_value": 45, "reclaim_time_left": time_left,
+	}
+	panel.open(&"W1")
 
 ## refresh() frees the old entries with queue_free, so the checks wait one frame before reading them.
 func _show_build(options: Array[Dictionary]) -> void:

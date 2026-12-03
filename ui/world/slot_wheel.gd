@@ -1,7 +1,7 @@
 class_name SlotWheel
 extends Control
-## Frontline slot wheel. Standing within wheel_range of a slot and holding the slot key for
-## hold_seconds opens a ring of four cells split like a +: Build, Upgrade, Sell, Reclaim. Build
+## Frontline slot wheel. Standing within GameConfig.slot_wheel_range of a slot and holding
+## slot_wheel for GameConfig.slot_wheel_hold opens a ring of four cells split like a +: Build, Upgrade, Sell, Reclaim. Build
 ## turns the ring into the list of towers; the centre goes back. The wheel closes when the key is
 ## released, the commander walks out of range, is stunned or dies, the mode switches, the game
 ## pauses, the commander enters the Hazard Trial, or Esc. A Sell or Reclaim confirmation it
@@ -22,12 +22,6 @@ const REFERENCE_HEIGHT := 1080.0
 const CENTRE := Vector2(960, 520)
 const RADIUS := 320.0
 const INNER_RADIUS := 104.0
-
-## Physical key used while the slot_wheel action is missing from the input map.
-@export var fallback_key: Key = KEY_G
-## Fallbacks while GameConfig has no slot_wheel_hold or slot_wheel_range.
-@export var hold_seconds := 0.25
-@export var wheel_range := 2.5
 
 @export_group("Colours")
 @export var cell_fill := Color(0.11, 0.12, 0.15, 0.86)
@@ -62,8 +56,8 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hide()
-	EventBus.mode_changed.connect(_on_mode_changed)
-	EventBus.state_changed.connect(_on_state_changed)
+	EventBus.commander_mode_changed.connect(_on_mode_changed)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.pause_changed.connect(_on_pause_changed)
 	EventBus.gold_changed.connect(func(_gold: int) -> void: _refresh())
 	_last_real = TimeManager.real_time
@@ -94,7 +88,7 @@ func _track_hold(step: float) -> void:
 		_hold = 0.0
 		return
 	_hold += step
-	if _hold >= _config(&"slot_wheel_hold", hold_seconds):
+	if _hold >= GameConfig.slot_wheel_hold:
 		_hold = 0.0
 		var slot := nearest_slot()
 		if slot != null:
@@ -129,7 +123,7 @@ func nearest_slot() -> Slot:
 	var commander := _commander()
 	if commander == null:
 		return null
-	var reach: float = _config(&"slot_wheel_range", wheel_range)
+	var reach := GameConfig.slot_wheel_range
 	var best: Slot = null
 	var best_distance := reach
 	for slot: Slot in get_tree().get_nodes_in_group(&"slot"):
@@ -161,14 +155,11 @@ func _can_stay() -> bool:
 	if commander == null or service == null or commander.get(&"is_dead") == true or commander.get(&"is_stunned") == true:
 		return false
 	var slot := service.find_slot(slot_id)
-	return slot != null and _flat_distance(commander.global_position, slot.global_position) <= _config(&"slot_wheel_range", wheel_range)
+	return slot != null and _flat_distance(commander.global_position, slot.global_position) <= GameConfig.slot_wheel_range
 
 
 func _key_held() -> bool:
-	# TODO(Rawisl): drop the physical key fallback once the slot_wheel action (G) is in the input map.
-	if InputMap.has_action(&"slot_wheel"):
-		return Input.is_action_pressed(&"slot_wheel")
-	return Input.is_physical_key_pressed(fallback_key)
+	return Input.is_action_pressed(&"slot_wheel")
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -440,12 +431,6 @@ func _scale() -> float:
 
 static func roman(value: int) -> String:
 	return ["", "I", "II", "III", "IV", "V"][clampi(value, 0, 5)]
-
-
-func _config(key: StringName, fallback: float) -> float:
-	# TODO(Rawisl): read slot_wheel_hold and slot_wheel_range straight from GameConfig once they are declared there.
-	var value: Variant = GameConfig.get(key)
-	return float(value) if value != null else fallback
 
 
 func _flat_distance(a: Vector3, b: Vector3) -> float:
