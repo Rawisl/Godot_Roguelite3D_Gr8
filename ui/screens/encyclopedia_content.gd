@@ -10,6 +10,10 @@ const OCHRE := Color("#ceb083")
 const DARK := Color("#684b36")
 const PALE := Color("#fff0d4")
 const EMPTY := "—"
+## Reading font for bestiary body text; the small-caps FACE stays for headings and labels.
+const BODY := preload("res://ui/theme/fonts/BeVietnamPro-Regular.ttf")
+const PAPER := Color("#ead4b0")
+const PAPER_DARK := Color("#e1c699")
 ## Tutorial titles in reading order; one indicator per page. Accepts translation keys or text.
 @export var tutorial_pages: Array[String] = ["controls.group.play", "controls.group.camera",
 	"controls.group.character", "controls.group.build", "controls.group.other"]
@@ -97,14 +101,7 @@ func _cell(parent: Control, caption: String, fill: Color, light := false, px := 
 	label.add_theme_stylebox_override("normal",box)
 	return label
 
-## Bestiary text of the open entry: bestiary.<id>.<field>, from docs/bestiary.md.
-## Falls back to the blank mark when the key has no text.
-func _lore(field: String) -> String:
-	var key := "bestiary.%s.%s" % [entry.trim_prefix("enemy."), field]
-	var text := tr(key)
-	return EMPTY if text == key else text
-
-func _hero(picture: String, description: String, tiers := false, body := EMPTY) -> void:
+func _hero(picture: String, description: String, tiers := false) -> void:
 	var grid := _grid(self,2)
 	var frames := _grid(grid,3 if tiers else 1)
 	for i in frames.columns:
@@ -112,13 +109,12 @@ func _hero(picture: String, description: String, tiers := false, body := EMPTY) 
 		var image := _cell(frames,caption,OCHRE)
 		image.custom_minimum_size.y = 120
 		image.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_cell(grid,tr(description)+"\n"+body,Color("#ead4b0"))
+	_cell(grid,tr(description)+"\n"+EMPTY,Color("#ead4b0"))
 
-func _fields(names: Array, values: Array = []) -> void:
+func _fields(names: Array) -> void:
 	var grid := _grid(self,3)
-	for i in names.size():
-		var value: String = values[i] if i < values.size() else EMPTY
-		_cell(grid,tr(names[i])+"  "+value,Color("#e1c699"))
+	for field: String in names:
+		_cell(grid,tr(field)+"  "+EMPTY,Color("#e1c699"))
 
 func _badge(caption: String, color: Color) -> void:
 	var row := HBoxContainer.new()
@@ -244,14 +240,47 @@ func _enemy() -> void:
 		question.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		question.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		return
-	_badge("●  "+tr("encyclopedia.dac_tinh")+"  "+_lore("trait"),DARK)
-	_hero("encyclopedia.minh_hoa","encyclopedia.lore",false,_lore("lore"))
-	_fields(["encyclopedia.mau","tower.stat.damage","encyclopedia.loai_sat_thuong","encyclopedia.toc_do","encyclopedia.tam_danh","encyclopedia.uu_tien_muc_tieu"],
-		[_lore("hp"),_lore("damage"),_lore("damage_type"),_lore("speed"),_lore("range"),_lore("priority")])
-	_cell(self,tr("encyclopedia.dac_diem")+"  "+_lore("notes"),OCHRE)
-	_cell(self,_lore("reward")+"\n"+tr("bestiary.enemy.mithril"),Color("#e1c699"))
+	var data := load("res://data/enemies/%s.tres" % _entry_id()) as EnemyData
+	if data == null:
+		return
+	var unit_trait := _lore("trait")
+	if not unit_trait.is_empty():
+		_badge("●  "+tr("encyclopedia.dac_tinh")+"  "+unit_trait,DARK)
+	_lore_block()
+	_label(self,"bestiary.section.stats",26,RED)
+	var stats := _grid(self,3)
+	_stat(stats,"encyclopedia.mau",str(data.base_hp))
+	_stat(stats,"tower.stat.damage",UiFormat.tr_fmt(&"bestiary.fmt.per_hit",{"value": data.base_damage}))
+	_stat(stats,"bestiary.stat.attack_rate",UiFormat.tr_fmt(&"bestiary.fmt.every",{"value": UiFormat.num(data.attack_interval)}))
+	_stat(stats,"encyclopedia.loai_sat_thuong",tr(_damage_key(data.damage_type)))
+	_stat(stats,"encyclopedia.toc_do",UiFormat.tr_fmt(&"bestiary.fmt.speed",{"value": UiFormat.num(data.move_speed)}))
+	_stat(stats,"encyclopedia.tam_danh",UiFormat.tr_fmt(&"bestiary.fmt.ranged" if data.is_ranged else &"bestiary.fmt.melee",{"value": UiFormat.num(data.attack_range)}))
+	var target := _section(self,"encyclopedia.uu_tien_muc_tieu")
+	if data.is_charger:
+		_text(target,tr("bestiary.target.charger"))
+	elif data.is_ranged:
+		_text(target,tr("bestiary.target.ranged"))
+		_text(target,tr("bestiary.target.ranged_note"))
+	else:
+		_text(target,tr("bestiary.target.melee"))
+		_text(target,tr("bestiary.target.melee_aggro"))
+	var notes := _section(self,"encyclopedia.dac_diem")
+	_text(notes,UiFormat.tr_fmt(StringName("bestiary.%s.notes" % _entry_id()),{
+		"windup": UiFormat.num(data.explode_windup),
+		"threshold": roundi(data.invuln_hp_threshold*100.0),
+		"duration": UiFormat.num(data.invuln_duration),
+		"delay": UiFormat.num(data.revive_delay),
+		"mult": UiFormat.num(data.revive_dmg_mult),
+	}),true)
+	var reward := _section(self,"bestiary.section.reward")
+	_text(reward,UiFormat.tr_fmt(&"bestiary.fmt.reward",{"gold": data.gold_reward,"prestige": data.prestige_reward,"xp": data.xp_value}))
+	# Grunt and Archer use the basic Mithril chance, every other unit the higher one.
+	var chance: float = GameConfig.mithril_drop_pct_basic if data.id in [&"grunt",&"archer"] else GameConfig.mithril_drop_pct_other
+	_text(reward,UiFormat.tr_fmt(&"bestiary.fmt.last_hit",{"pct": roundi(GameConfig.tower_last_hit_gold_pct*100.0)}),true)
+	_text(reward,UiFormat.tr_fmt(&"bestiary.fmt.mithril",{"pct": UiFormat.num(chance*100.0)}),true)
 
 func _boss() -> void:
+	var data := load("res://data/bosses/%s_boss.tres" % _entry_id()) as BossData
 	_label(self,tr("encyclopedia.danh_hieu")+"  "+_lore("title"),30,RED)
 	var tabs := _grid(self,2)
 	for i in 2:
@@ -271,44 +300,113 @@ func _boss() -> void:
 			button.set_pressed_no_signal(i == view_index)
 			view_requested.emit(i)
 		)
-	if view_index == 1:
-		_table(["encyclopedia.ten_don","encyclopedia.mo_ta","encyclopedia.mo_tu_lan"],_skill_rows())
-		_fields(["encyclopedia.pha_hai","encyclopedia.cuong_no"],[_lore("phase_two"),_lore("enrage")])
-		_cell(self,tr("encyclopedia.chien_thuat")+"\n"+_lore("tactics"),OCHRE)
+	if data == null:
 		return
-	_hero("encyclopedia.minh_hoa","encyclopedia.lore",false,_lore("lore"))
-	_fields(["encyclopedia.dot_xuat_hien"],[_lore("waves")])
-	for bar in [["encyclopedia.mau_giap",Color("#64615d"),"armor_hp"],["encyclopedia.mau_loi",Color("#8c453a"),"core_hp"]]:
-		_cell(self,tr(bar[0])+"  "+_lore(bar[2]),bar[1],true)
-	_badge("⊘  "+tr("encyclopedia.mien_nhiem_pha_giap")+"  "+_lore("immune"),DARK)
-	_table(["damage.pierce","damage.blast","damage.slash","damage.magic","damage.trap","damage.true"],[_resist_row()])
-	_cell(self,tr("bestiary.boss.reward"),Color("#e1c699"))
-
-## One row per boss attack: name, description with base damage, first appearance that has it.
-func _skill_rows() -> Array:
-	var rows := []
-	var i := 1
-	while _lore("skill_%d.name" % i) != EMPTY:
-		rows.append([_lore("skill_%d.name" % i),_lore("skill_%d.desc" % i),_lore("skill_%d.from" % i)])
-		i += 1
-	return rows if not rows.is_empty() else _blank_rows(4,3)
-
-## Armored-phase damage factors: 0 is immune, below 1 is partial resistance.
-func _resist_row() -> Array:
+	if view_index == 1:
+		_boss_attacks(data)
+		return
+	_lore_block()
+	_text(_section(self,"encyclopedia.dot_xuat_hien"),_lore("appear"))
+	var bars := _grid(self,2)
+	_stat(bars,"encyclopedia.mau_giap",UiFormat.tr_fmt(&"bestiary.fmt.hp_base",{"value": data.armor_hp}))
+	_stat(bars,"encyclopedia.mau_loi",UiFormat.tr_fmt(&"bestiary.fmt.hp_base",{"value": data.core_hp}))
+	var immune := PackedStringArray()
 	var row := []
-	for value in _lore("resist").split(" | "):
-		var factor := value.to_float()
-		if value == EMPTY:
-			row.append(EMPTY)
-		elif factor <= 0.0:
+	for type in [Enums.DamageType.PIERCE,Enums.DamageType.BLAST,Enums.DamageType.SLASH,Enums.DamageType.MAGIC,Enums.DamageType.TRAP,Enums.DamageType.TRUE]:
+		var factor := data.get_resist(type,Enums.BossPhase.ARMORED)
+		if factor <= 0.0:
+			immune.append(tr(_damage_key(type)))
 			row.append("encyclopedia.mien_nhiem")
 		elif factor < 1.0:
 			row.append("encyclopedia.khang_mot_phan")
 		else:
-			row.append(value)
-	while row.size() < 6:
-		row.append(EMPTY)
-	return row
+			row.append("%d%%" % roundi(factor*100.0))
+	_badge("⊘  "+tr("encyclopedia.mien_nhiem_pha_giap")+"  "+", ".join(immune),DARK)
+	_table(["damage.pierce","damage.blast","damage.slash","damage.magic","damage.trap","damage.true"],[row])
+	var reward := _section(self,"bestiary.section.reward")
+	_text(reward,UiFormat.tr_fmt(&"bestiary.fmt.boss_reward",{"gold": data.boss_gold,"prestige": data.boss_prestige,"mithril": GameConfig.boss_mithril_drop}))
+	_text(reward,tr("bestiary.boss.reward_extra"),true)
+
+## Attacks and tactics tab: one card per attack, then phase two, Enrage and tactics.
+func _boss_attacks(data: BossData) -> void:
+	var i := 1
+	while not _lore("skill_%d.name" % i).is_empty():
+		var card := _section(self,"",PAPER_DARK)
+		var head := HBoxContainer.new()
+		card.add_child(head)
+		_label(head,_lore("skill_%d.name" % i),24,RED)
+		var unlock := _label(head,_lore("skill_%d.from" % i),20,DARK)
+		unlock.autowrap_mode = TextServer.AUTOWRAP_OFF
+		unlock.size_flags_horizontal = SIZE_SHRINK_END
+		_text(card,_lore("skill_%d.desc" % i))
+		i += 1
+	_text(_section(self,"bestiary.section.phase_two"),_lore("phase_two"),true)
+	var enrage := _section(self,"encyclopedia.cuong_no")
+	_text(enrage,UiFormat.tr_fmt(&"bestiary.fmt.timer",{"value": UiFormat.num(data.boss_timer)}))
+	_text(enrage,tr("bestiary.boss.enrage"),true)
+	_text(_section(self,"encyclopedia.chien_thuat"),_lore("tactics"),true)
+
+func _entry_id() -> String:
+	return entry.trim_prefix("enemy.")
+
+## Bestiary text of the open entry, bestiary.<id>.<field>; empty when there is none.
+func _lore(field: String) -> String:
+	var key := "bestiary.%s.%s" % [_entry_id(),field]
+	var text := tr(key)
+	return "" if text == key else text
+
+func _damage_key(type: Enums.DamageType) -> String:
+	return "damage." + String(Enums.DamageType.keys()[type]).to_lower()
+
+## Paper block with an optional small-caps heading; returns the column to fill.
+func _section(parent: Control, heading: String, fill := PAPER) -> VBoxContainer:
+	var panel := PanelContainer.new()
+	var box := StyleBoxFlat.new()
+	box.bg_color = fill
+	box.content_margin_left = 14
+	box.content_margin_right = 14
+	box.content_margin_top = 8
+	box.content_margin_bottom = 10
+	box.border_width_bottom = 2
+	box.border_color = Color("#a3835d")
+	panel.add_theme_stylebox_override("panel",box)
+	panel.size_flags_horizontal = SIZE_EXPAND_FILL
+	parent.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation",4)
+	panel.add_child(column)
+	if not heading.is_empty():
+		_label(column,heading,24,RED)
+	return column
+
+## Body text in the reading font, one label per line; bulleted when `bullets`.
+func _text(parent: Control, text: String, bullets := false, px := 21) -> void:
+	for line in text.split("\n",false):
+		var label := Label.new()
+		label.text = ("•  "+line) if bullets else line
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.size_flags_horizontal = SIZE_EXPAND_FILL
+		label.add_theme_font_override("font",BODY)
+		label.add_theme_font_size_override("font_size",px)
+		label.add_theme_color_override("font_color",INK)
+		parent.add_child(label)
+
+## Stat card: small-caps caption over its value.
+func _stat(grid: GridContainer, caption: String, value: String) -> void:
+	var column := _section(grid,"",PAPER_DARK)
+	_label(column,caption,20,DARK)
+	_text(column,value,false,22)
+
+## Picture frame beside the lore text.
+func _lore_block() -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation",4)
+	add_child(row)
+	var image := _cell(row,"encyclopedia.minh_hoa",OCHRE)
+	image.custom_minimum_size = Vector2(200,150)
+	image.size_flags_horizontal = SIZE_FILL
+	image.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_text(_section(row,"encyclopedia.lore"),_lore("lore"))
 
 func show_view(index: int) -> void:
 	view_index = index

@@ -798,170 +798,14 @@ encyclopedia.debuff,Debuff
 encyclopedia.bo_bai_dot_quai,Bộ bài đợt quái
 encyclopedia.pha_hai,Pha hai
 encyclopedia.tutorial_sample,"Mô tả mẫu · %s\n\nQuan sát hình minh họa phía trên. Phần này dành cho lời giải thích của người soạn hướng dẫn.\n\nBước đầu tiên sẽ giới thiệu tình huống trong hình.\n\nBước tiếp theo sẽ mô tả thao tác cần thử.\n\nỞ đây có thể thêm ví dụ hoặc một lưu ý ngắn.\n\nĐây là dòng cuối của phần mô tả mẫu."
-bestiary.reward_title,Thưởng khi diệt
-bestiary.grunt.trait,—
-bestiary.grunt.lore,"Lính bộ sinh ra từ những ổ xương của quỷ giới, là lực lượng đông đảo và hung hãn nhất của Quân đoàn Ác mộng. Chúng không biết sợ và không biết lùi."
-bestiary.grunt.hp,40
-bestiary.grunt.damage,"5 / đòn, 1.0 s/đòn (≈ 5 DPS)"
-bestiary.grunt.damage_type,Chém
-bestiary.grunt.speed,3.5
-bestiary.grunt.range,1.5 (cận chiến)
-bestiary.grunt.priority,Rào chắn → Tháp mặt đất → Thành; bị đánh thì đuổi Chỉ huy
-bestiary.grunt.notes,"Quân xương cơ bản, rẻ (cost 1), đi thành bầy. Không có đặc tính riêng."
-bestiary.grunt.reward,Thưởng: 8 vàng · 1 uy tín · 1 XP
-bestiary.archer.trait,—
-bestiary.archer.lore,"Cung thủ cũng sinh ra từ những ổ xương ấy. Cùng với Lính bộ, chúng là lực lượng chủ chốt của Quân đoàn Ác mộng: Lính bộ xông lên phía trước, Cung thủ bắn yểm trợ từ phía sau."
-bestiary.archer.hp,30
-bestiary.archer.damage,"6 / phát, 1.5 s/phát (≈ 4 DPS)"
-bestiary.archer.damage_type,Xuyên
-bestiary.archer.speed,3.0
-bestiary.archer.range,"11 (tầm xa, đạn 20 m/s)"
-bestiary.archer.priority,"Tháp (cả trên tường) → Chỉ huy → Rào chắn → Thành, trong tầm 11 m"
-bestiary.archer.notes,"Đứng xa bắn tên cong vào vị trí mục tiêu lúc bắn, không tự dẫn, Dodge né được, Rào chắn không chặn được tên. Bắn được tháp trên tường mà quân cận chiến không với tới. Máu thấp."
-bestiary.archer.reward,Thưởng: 10 vàng · 2 uy tín · 2 XP
-bestiary.sniper.trait,—
-bestiary.sniper.lore,"Xạ thủ là những Cung thủ ưu tú hơn, đổi cung thường lấy trường cung. Chúng đứng xa hơn, bắn chậm hơn, nhưng mỗi phát đều nặng tay."
-bestiary.sniper.hp,24
-bestiary.sniper.damage,"11 / phát, 2.5 s/phát (≈ 4.4 DPS)"
-bestiary.sniper.damage_type,Xuyên
-bestiary.sniper.speed,2.6
-bestiary.sniper.range,"17 (tầm xa, đạn 30 m/s), xa hơn tầm tháp Arrow cấp 1"
-bestiary.sniper.priority,"Như Cung thủ, trong tầm 17 m"
-bestiary.sniper.notes,"Bắn tỉa từ ngoài tầm tháp Arrow cấp 1, phát chậm nhưng đau. Máu thấp nhất trong đám. Bắn trúng Tháp cung hoặc Tháp pháo thì tháp đó chậm bắn 30% trong 5 s (trúng lại chỉ làm mới thời gian, không cộng dồn). Trúng Chỉ huy, Rào chắn, Trạm hồi phục hay Thành thì chỉ gây sát thương."
-bestiary.sniper.reward,Thưởng: 9 vàng · 2 uy tín · 3 XP
-bestiary.rider.trait,—
-bestiary.rider.lore,"Kỵ binh là những tên Lính bộ ưu tú, thuần thục yên cương và điêu luyện binh khí. Chúng thường là toán quân đầu tiên áp sát phòng tuyến."
-bestiary.rider.hp,55
-bestiary.rider.damage,"8 / đòn, 1.0 s/đòn (≈ 8 DPS)"
-bestiary.rider.damage_type,Chém
-bestiary.rider.speed,6.0 (nhanh nhất)
-bestiary.rider.range,1.5 (cận chiến)
-bestiary.rider.priority,Như Lính bộ
-bestiary.rider.notes,"Xương cưỡi ngựa, chạy nhanh nhất trong các loại quân, áp sát rất sớm. Đánh như Lính bộ, không có luật riêng."
-bestiary.rider.reward,Thưởng: 8 vàng · 2 uy tín · 2 XP
-bestiary.assassin.trait,Tàng hình
-bestiary.assassin.lore,"Sát thủ cũng là Lính bộ, nhưng sinh ra từ những ổ xương tăm tối hơn. Sức mạnh và sức bền của chúng đều vượt xa Lính bộ thông thường, và chúng di chuyển lẩn khuất trong bóng tối."
-bestiary.assassin.hp,25
-bestiary.assassin.damage,"9 / đòn, 0.8 s/đòn (≈ 11 DPS)"
-bestiary.assassin.damage_type,Chém
-bestiary.assassin.speed,4.0
-bestiary.assassin.range,1.5 (cận chiến)
-bestiary.assassin.priority,Như Lính bộ
-bestiary.assassin.notes,"Tháp không thấy và không nhắm Sát thủ (cũng không tính là quân trong tầm tháp). Chỉ huy thấy nó mờ 50% và đánh được bằng kiếm, skill, hiệu ứng vũ khí. Nổ lan của Cannon vào mục tiêu khác vẫn trúng nó. Máu giấy nhưng đánh nhanh."
-bestiary.assassin.reward,Thưởng: 10 vàng · 3 uy tín · 3 XP
-bestiary.suicide_squad.trait,Tự nổ
-bestiary.suicide_squad.lore,"Lính cảm tử là lũ quái vật khát máu, hoàn toàn không màng tới mạng sống của chính mình. Mục tiêu duy nhất trong đời chúng là gây ra càng nhiều hủy diệt càng tốt."
-bestiary.suicide_squad.hp,30
-bestiary.suicide_squad.damage,"Không đánh thường; vụ nổ 40, bán kính 3 m"
-bestiary.suicide_squad.damage_type,Nổ
-bestiary.suicide_squad.speed,4.0
-bestiary.suicide_squad.range,1.5 (tới tầm thì châm ngòi)
-bestiary.suicide_squad.priority,Như Lính bộ
-bestiary.suicide_squad.notes,"Cõng bom lao vào mục tiêu; tới tầm thì châm ngòi 1 s (có vòng đỏ cảnh báo) rồi nổ, trúng Chỉ huy (Frontline), tháp kể cả trên tường, Rào chắn, Thành trong bán kính. Nổ xong thì chết không cho thưởng. Giết được trước khi nổ thì không nổ và thưởng bình thường. Dodge né được."
-bestiary.suicide_squad.reward,Thưởng (khi bị giết trước lúc nổ): 9 vàng · 2 uy tín · 2 XP
-bestiary.captain.trait,Tự nổ
-bestiary.captain.lore,"Đội trưởng cảm tử là kẻ liều mạng nhất và cũng mạnh nhất trong đám cảm tử. Hắn cầm kiếm xông lên trước cả đội, và khi gục xuống thì quả bom trên lưng hắn vẫn phát nổ."
-bestiary.captain.hp,120
-bestiary.captain.damage,"12 / đòn, 1.2 s/đòn (≈ 10 DPS); nổ khi chết 50, bán kính 3 m"
-bestiary.captain.damage_type,"Chém (kiếm), Nổ (vụ nổ)"
-bestiary.captain.speed,3.2
-bestiary.captain.range,1.5 (cận chiến)
-bestiary.captain.priority,Như Lính bộ
-bestiary.captain.notes,"Vừa cầm kiếm vừa cõng bom. Đánh tay như Lính bộ; khi hết máu thì nổ tại chỗ sau 1 s, vẫn cho thưởng bình thường. Đừng đứng sát lúc nó gục."
-bestiary.captain.reward,Thưởng: 17 vàng · 4 uy tín · 4 XP
-bestiary.knight.trait,Bất tử một lần
-bestiary.knight.lore,"Hiệp sĩ là những tên Lính bộ sử dụng binh khí thượng thừa hơn hẳn đồng loại. Lực chiến của chúng vượt trội, và chúng cũng tàn bạo hơn."
-bestiary.knight.hp,260
-bestiary.knight.damage,"14 / đòn, 1.5 s/đòn (≈ 9 DPS)"
-bestiary.knight.damage_type,Chém
-bestiary.knight.speed,2.4
-bestiary.knight.range,1.8 (cận chiến)
-bestiary.knight.priority,Như Lính bộ
-bestiary.knight.notes,"Giáp toàn thân, miễn đẩy lùi. Lần đầu máu tụt dưới 50% thì bất tử 5 s (giáp phát sáng, đòn trúng hiện ""IMMUNE"", tháp bỏ qua nó). Chỉ một lần mỗi con. Một đòn đủ mạnh hạ thẳng từ trên 50% về 0 thì vẫn chết, không kịp bất tử."
-bestiary.knight.reward,Thưởng: 24 vàng · 6 uy tín · 6 XP
-bestiary.undead.trait,Hồi sinh
-bestiary.undead.lore,"Xác sống không sinh ra từ quỷ giới. Chúng là thân xác của những người đã ngã xuống dưới tay Quân đoàn, bị chiếm đoạt rồi đứng dậy chiến đấu cho kẻ thù."
-bestiary.undead.hp,90
-bestiary.undead.damage,"10 / đòn, 1.2 s/đòn (≈ 8 DPS); sau hồi sinh 15 / đòn (×1.5)"
-bestiary.undead.damage_type,Chém
-bestiary.undead.speed,3.0
-bestiary.undead.range,1.8 (cận chiến)
-bestiary.undead.priority,Như Lính bộ
-bestiary.undead.notes,"Xương cầm lưỡi hái. Lần chết đầu tiên nằm xuống 3 s (không bị nhắm), rồi đứng dậy đầy máu và đánh mạnh hơn ×1.5. Chỉ tính thưởng ở lần chết thứ hai. Không tự nổ."
-bestiary.undead.reward,Thưởng (lần chết thứ hai): 14 vàng · 4 uy tín · 4 XP
-bestiary.brute.trait,Ủi thẳng
-bestiary.brute.lore,"Lực sĩ là những Lính bộ mạnh nhất về thể chất, được tuyển chọn kỹ càng và chỉ được Quân đoàn dùng tới trong những cuộc xâm lược tổng lực."
-bestiary.brute.hp,200
-bestiary.brute.damage,"18 / đòn, 2.0 s/đòn (≈ 9 DPS); va công trình 15; va Chỉ huy hất văng (lực 2)"
-bestiary.brute.damage_type,Chém
-bestiary.brute.speed,2.0
-bestiary.brute.range,2.0 (cận chiến)
-bestiary.brute.priority,"Chỉ Thành, không đổi mục tiêu (không chịu khiêu khích, Battle Cry)"
-bestiary.brute.notes,"Ủi thẳng dọc đường về Thành. Va tháp hoặc Rào chắn trên đường thì gây 15 sát thương (một lần mỗi công trình) rồi đi vòng tiếp, không dừng lại đánh. Va Chỉ huy (Frontline) thì đánh và hất văng, tối đa 2 s một lần. Miễn đẩy lùi và choáng. Tới Thành mới đứng đánh."
-bestiary.brute.reward,Thưởng: 20 vàng · 5 uy tín · 5 XP
-bestiary.bulwark.title,Pháo Đài Bất Diệt
-bestiary.bulwark.lore,"Bulwark là con Lính bộ mạnh nhất trong lịch sử, một trong hai đại tướng của Quân đoàn Ác mộng. Cả đời hắn chưa từng nếm mùi thất bại, trong đầu chỉ còn bạo lực và chém giết. Hắn là pháo đài đúng nghĩa của Quân đoàn."
-bestiary.bulwark.waves,"Wave 5, 15, 25 (từ wave 31, mọi wave boss đều là Bulwark)"
-bestiary.bulwark.armor_hp,900 gốc (wave 5: 1231 · wave 15: 2437 · wave 25: 4183)
-bestiary.bulwark.core_hp,700 gốc (wave 5: 958 · wave 15: 1896 · wave 25: 3254)
-bestiary.bulwark.enrage,90 s (wave 5) · 96 s (wave 15) · 102 s (wave 25)
-bestiary.bulwark.immune,"Xuyên, Phép"
-bestiary.bulwark.phase_two,"mọi loại ×1.25 (lúc choáng ×1.5), không còn miễn nhiễm."
-bestiary.bulwark.skill_1.name,Nện chùy (Stomp)
-bestiary.bulwark.skill_1.desc,"Nện chùy xuống đất trước mặt, vùng tròn 3 m, báo trước 1 s bằng vòng đỏ, hất văng 3 m, có thể làm Chỉ huy choáng (tối đa 1.5 s, sau đó miễn choáng 3 s). Dùng lên công trình và Thành, nhịp 3 s. Sát thương gốc: 30"
-bestiary.bulwark.skill_1.from,Lần 1
-bestiary.bulwark.skill_2.name,Chém thường
-bestiary.bulwark.skill_2.desc,Chém một tay vào hình quạt 120° trước mặt (tầm 3.2 m). Sát thương gốc: 14
-bestiary.bulwark.skill_2.from,Lần 1
-bestiary.bulwark.skill_3.name,Nện chùy đơn lên Chỉ huy
-bestiary.bulwark.skill_3.desc,"Chỉ huy đứng trước mặt nhưng ngoài tầm chém mà trong vòng nện: nện một phát, hồi 6 s. Sát thương gốc: 30"
-bestiary.bulwark.skill_3.from,Lần 1
-bestiary.bulwark.skill_4.name,Nện chùy ×3
-bestiary.bulwark.skill_4.desc,"Chỉ huy đứng bên hông hoặc sau lưng: ba cú nện, vòng lan rộng dần 3 m → 4.5 m → 6.6 m. Hồi 8 s. Lần 1 thì chỉ nện một cú. Sát thương gốc: 15 / 15 / 22.5"
-bestiary.bulwark.skill_4.from,Lần 2
-bestiary.bulwark.skill_5.name,Combo
-bestiary.bulwark.skill_5.desc,"Khi máu dưới 50%: chém quạt 120°, đâm thẳng (tầm 3.8 m, hất 1.5 m), kết bằng cú nện chùy (Nổ). Sát thương gốc: 12 + 16 + 22.5"
-bestiary.bulwark.skill_5.from,Lần 3
-bestiary.bulwark.tactics,"• Pha giáp miễn nhiễm Xuyên: Tháp cung vô dụng, phải dùng Tháp pháo (Nổ), kiếm và skill Chém (60%), Bom lửa (Nổ, 100%).
 • Boss đứng yên và giữ hướng khi đang vung đòn: lách sang hông hoặc ra sau lưng để né. Boss quay chậm (90°/s) giữa hai đòn.
 • Sau Nện chùy ×3 và Combo boss nghỉ 1.75 s: đó là lúc đánh trả.
 • Đứng ngoài tầm quá lâu (sau lưng hoặc chạy vòng) thì boss bỏ Chỉ huy, tiến lên đập công trình.
 • Ăn trọn một chuỗi đòn ở wave 5 không giết được Chỉ huy đầy máu."
-bestiary.bulwark.resist,0 (miễn nhiễm) | 1.0 | 0.6 | 0 (miễn nhiễm) | 1.0 | 1.0
-bestiary.skeletal_centipede.title,Lưỡi Dao Đêm
-bestiary.skeletal_centipede.lore,"Skeletal Centipede là đại tướng thứ hai, đứng bên cạnh Bulwark. Hắn là con bài tẩy của Quân đoàn, chỉ được tung ra khi chúng muốn tận diệt, không chừa một ai sống sót. Nơi hắn đi qua, ánh dương không còn trở lại."
-bestiary.skeletal_centipede.waves,"Wave 10, 20, 30"
-bestiary.skeletal_centipede.armor_hp,1000 gốc (wave 10: 1963 · wave 20: 3603 · wave 30: 5843)
-bestiary.skeletal_centipede.core_hp,800 gốc (wave 10: 1570 · wave 20: 2882 · wave 30: 4674)
-bestiary.skeletal_centipede.enrage,93 s (wave 10) · 99 s (wave 20) · 105 s (wave 30)
-bestiary.skeletal_centipede.immune,"Xuyên, Bẫy"
-bestiary.skeletal_centipede.phase_two,"mọi loại ×1.25 (lúc choáng ×1.5), không còn miễn nhiễm. Lõi pha lê trên ngực sáng lên khi vỡ giáp."
-bestiary.skeletal_centipede.skill_1.name,Chém lưỡi hái
-bestiary.skeletal_centipede.skill_1.desc,"Vung lưỡi hái khi Chỉ huy ở trong vùng 120° trước mặt; chỉ trúng chỗ lưỡi hái thật sự quét qua. Chỉ huy bên phải ăn nhát 1, bên trái ăn nhát 2, đứng giữa ăn nhát 3 nặng (hất văng, hồi 4 s). Sát thương gốc: 14 (nhát 3: 22)"
-bestiary.skeletal_centipede.skill_1.from,Lần 1
-bestiary.skeletal_centipede.skill_2.name,Combo
-bestiary.skeletal_centipede.skill_2.desc,"Chuỗi 11 nhát vừa chém vừa bước tới, hai lưỡi hái thay nhau vung, nhát cuối vung cả hai lưỡi cùng lúc và hất văng. Chủ yếu dùng khi máu dưới 50%. Hồi 8 s; Chỉ huy chạy xa quá 2.6 m thì chuỗi bị hủy. Sát thương gốc: 10 nhát × 4 + nhát cuối 12"
-bestiary.skeletal_centipede.skill_2.from,Lần 1
-bestiary.skeletal_centipede.skill_3.name,Phun độc
-bestiary.skeletal_centipede.skill_3.desc,"Phun tia độc hình quạt (góc 40°) về phía trước, để lại vũng độc bán kính 3 m (4 mỗi 0.5 s, tồn tại 5 s). Đứng trong vũng bị làm chậm 40% (tối đa 3 s sau khi rời vũng). Hồi 30 s. Sát thương gốc: 3 mỗi 0.3 s trong 3 s"
-bestiary.skeletal_centipede.skill_3.from,Lần 1
-bestiary.skeletal_centipede.skill_4.name,Lăn
-bestiary.skeletal_centipede.skill_4.desc,"Cuộn tròn lăn thẳng tới (tối đa ~21 m, 11 m/s). Hồi 30 s. Sát thương gốc: 30, hất văng 4 m"
-bestiary.skeletal_centipede.skill_4.from,Lần 2
-bestiary.skeletal_centipede.skill_5.name,Nhảy né (Dash)
-bestiary.skeletal_centipede.skill_5.desc,"Nhảy sang trái, phải hoặc tới trước để đổi vị trí; sau khi nhảy ưu tiên quay mặt, phun độc, lăn. Hồi 20 s. Sát thương gốc: —"
-bestiary.skeletal_centipede.skill_5.from,Lần 2
-bestiary.skeletal_centipede.skill_6.name,Lăn đuổi
-bestiary.skeletal_centipede.skill_6.desc,"Lăn bám theo Chỉ huy trong 4.5 s, bẻ lái gắt hơn, dừng ngay sau khi trúng. Dùng chung hồi 30 s với Lăn. Sát thương gốc: 26"
-bestiary.skeletal_centipede.skill_6.from,Lần 3
-bestiary.skeletal_centipede.tactics,"• Pha giáp miễn nhiễm Xuyên: Tháp cung vô dụng. Tháp pháo, kiếm, skill Chém (60%) và Bom lửa vẫn ăn.
 • Đứng giữa trước mặt là ăn nhát chém thứ ba nặng nhất; lệch sang một bên an toàn hơn.
 • Ra khỏi vũng độc ngay, vũng tồn tại 5 s.
 • Càng bắt boss quay mặt liên tục (chạy vòng) hoặc đánh dồn dập, boss càng hay Lăn và quay lại nhanh hơn; đánh xong một nhịp nên lùi ra.
 • Bị công trình chặn đường khi đang đuổi Chỉ huy hơn ~0.85 s thì boss quay sang đập công trình đó."
-bestiary.skeletal_centipede.resist,0 (miễn nhiễm) | 1.0 | 0.6 | 1.0 | 0 (miễn nhiễm) | 1.0
-bestiary.enemy.mithril,"Mỗi quân bị diệt có 1% (Lính bộ, Cung thủ) hoặc 2% (loại khác) rơi 1 Mithril, ai kết liễu cũng được. Tháp hay Rào chắn kết liễu thì chỉ được 35% số vàng."
-bestiary.boss.reward,"Thưởng ngay lúc boss chết: 100 vàng × hệ số wave (đủ 100% dù ai kết liễu), 15 uy tín, 30 XP, 5 Mithril, +1 lượt Sửa thành và (wave 5-25) một vũ khí mới. Hạ boss sau Cuồng nộ chỉ được nửa vàng và nửa uy tín."
 wave_card.boss_drop,Rơi vũ khí khi bị hạ
 wave_card.curse_chip,Thẻ nguyền rủa
 wave_card.curse.swift.name,Linh hoạt
@@ -1000,3 +844,132 @@ run_end.tip.5,Bán trụ hoàn 90% vàng; thu hồi trong 30 giây đầu hoàn 
 run_end.tip.6,"Wave boss không chồng wave: hạ boss xong, dọn sạch map thì có 30 giây chuẩn bị trước wave sau."
 run_end.tip.7,Xem miễn nhiễm của boss dưới thanh máu trước khi chọn trụ chủ lực.
 run_end.tip.8,Skill viền đỏ là skill hợp nhất; chọn đúng hai kỹ năng nguồn để mở công thức.
+bestiary.section.stats,Chỉ số
+bestiary.section.traits,Đặc điểm
+bestiary.section.target,Ưu tiên mục tiêu
+bestiary.section.reward,Phần thưởng
+bestiary.section.appear,Xuất hiện
+bestiary.section.phase_two,Pha lõi
+bestiary.section.enrage,Cuồng nộ
+bestiary.section.tactics,Chiến thuật
+bestiary.stat.attack_rate,Nhịp đánh
+bestiary.fmt.per_hit,{value} mỗi đòn
+bestiary.fmt.every,Mỗi {value} giây một đòn
+bestiary.fmt.speed,{value} m/s
+bestiary.fmt.melee,"Cận chiến, {value} m"
+bestiary.fmt.ranged,"Tầm xa, {value} m"
+bestiary.fmt.reward,{gold} vàng · {prestige} uy tín · {xp} XP
+bestiary.fmt.last_hit,Tháp hay Rào chắn kết liễu thì chỉ nhận {pct}% số vàng.
+bestiary.fmt.mithril,"Có {pct}% rơi 1 Mithril, ai kết liễu cũng được."
+bestiary.fmt.hp_base,"{value} ở lần đầu, tăng dần theo wave"
+bestiary.fmt.timer,Đồng hồ {value} giây ở lần đầu.
+bestiary.fmt.boss_reward,{gold} vàng · {prestige} uy tín · {mithril} Mithril
+bestiary.boss.reward_extra,Thêm 1 lượt Sửa thành và một vũ khí mới.
+bestiary.boss.enrage,"Hết giờ mà boss còn sống thì nổi giận vĩnh viễn: nhanh hơn, đánh đau hơn.
+Hạ boss sau lúc đó chỉ còn nửa vàng và nửa uy tín."
+bestiary.target.melee,Rào chắn → Tháp mặt đất → Thành
+bestiary.target.melee_aggro,Bị Chỉ huy đánh thì quay sang đuổi Chỉ huy.
+bestiary.target.ranged,Tháp → Chỉ huy → Rào chắn → Thành
+bestiary.target.ranged_note,Bắn được cả tháp trên tường.
+bestiary.target.charger,Đi thẳng về Thành
+bestiary.target.boss,Chỉ huy → Rào chắn → Tháp mặt đất → Thành
+bestiary.grunt.lore,"Sinh ra từ những ổ xương của quỷ giới. Đông nhất, hung hãn nhất, không biết sợ và không biết lùi."
+bestiary.grunt.notes,"Quân xương cơ bản, rẻ, luôn đi thành bầy.
+Không có luật riêng."
+bestiary.archer.lore,"Cùng sinh ra từ ổ xương với Lính bộ. Lính bộ xông lên trước, Cung thủ bắn yểm trợ phía sau."
+bestiary.archer.notes,"Bắn tên cong vào chỗ mục tiêu đứng lúc bắn, Dodge né được.
+Rào chắn không chặn được tên.
+Máu thấp."
+bestiary.sniper.lore,"Những Cung thủ ưu tú đổi cung thường lấy trường cung. Bắn chậm, nhưng phát nào cũng nặng tay."
+bestiary.sniper.notes,"Bắn từ ngoài tầm Tháp cung cấp 1.
+Trúng Tháp cung hay Tháp pháo thì tháp đó bắn chậm 30% trong 5 giây.
+Trúng lại chỉ làm mới thời gian, không cộng dồn.
+Máu thấp nhất trong các loại quân."
+bestiary.rider.lore,Những Lính bộ thuần thục yên cương và binh khí. Thường là toán đầu tiên áp sát phòng tuyến.
+bestiary.rider.notes,"Chạy nhanh nhất trong các loại quân.
+Đánh như Lính bộ, không có luật riêng."
+bestiary.assassin.trait,Tàng hình
+bestiary.assassin.lore,"Lính bộ sinh ra từ những ổ xương tăm tối hơn, mạnh và bền hơn, lẩn khuất trong bóng tối."
+bestiary.assassin.notes,"Tháp không nhìn thấy và không nhắm được.
+Chỉ huy thấy nó mờ đi và đánh được bằng mọi đòn.
+Nổ lan của Tháp pháo vẫn trúng nó.
+Máu thấp nhưng đánh rất nhanh."
+bestiary.suicide_squad.trait,Tự nổ
+bestiary.suicide_squad.lore,"Lũ quái vật khát máu, không màng mạng sống. Mục tiêu duy nhất của chúng là hủy diệt."
+bestiary.suicide_squad.notes,"Cõng bom lao vào mục tiêu.
+Tới nơi thì châm ngòi {windup} giây, có vòng đỏ báo trước, rồi nổ.
+Nổ trúng Chỉ huy, tháp, Rào chắn và Thành. Dodge né được.
+Tự nổ thì không cho thưởng. Giết trước khi nổ thì thưởng bình thường."
+bestiary.captain.trait,Tự nổ khi chết
+bestiary.captain.lore,Kẻ liều mạng và mạnh nhất trong đám cảm tử. Hắn gục xuống thì quả bom trên lưng vẫn nổ.
+bestiary.captain.notes,"Vừa cầm kiếm vừa cõng bom, đánh tay như Lính bộ.
+Hết máu thì nổ tại chỗ sau {windup} giây, vẫn cho thưởng.
+Đừng đứng sát khi nó gục."
+bestiary.knight.trait,Bất tử một lần
+bestiary.knight.lore,"Những Lính bộ cầm binh khí thượng thừa, lực chiến vượt trội và tàn bạo hơn đồng loại."
+bestiary.knight.notes,"Giáp toàn thân, không bị đẩy lùi.
+Lần đầu tụt dưới {threshold}% máu thì bất tử {duration} giây. Tháp bỏ qua nó lúc đó.
+Một đòn đủ mạnh hạ thẳng về 0 thì vẫn chết."
+bestiary.undead.trait,Hồi sinh
+bestiary.undead.lore,"Không sinh ra từ quỷ giới: đó là thân xác người ngã xuống dưới tay Quân đoàn, bị chiếm đoạt."
+bestiary.undead.notes,"Lần chết đầu nằm xuống {delay} giây rồi đứng dậy đầy máu.
+Sau khi hồi sinh đánh mạnh gấp {mult} lần.
+Chỉ cho thưởng ở lần chết thứ hai."
+bestiary.brute.trait,Ủi thẳng
+bestiary.brute.lore,"Những Lính bộ khỏe nhất, chỉ được dùng trong các cuộc xâm lược tổng lực."
+bestiary.brute.notes,"Ủi thẳng theo đường về Thành, không dừng lại đánh.
+Va tháp hay Rào chắn thì gây sát thương một lần rồi đi tiếp.
+Va Chỉ huy thì đánh và hất văng.
+Không bị đẩy lùi hay choáng. Tới Thành mới đứng đánh."
+bestiary.bulwark.title,Pháo Đài Bất Diệt
+bestiary.bulwark.lore,"Con Lính bộ mạnh nhất lịch sử, một trong hai đại tướng của Quân đoàn Ác mộng. Cả đời chưa từng thua, trong đầu chỉ còn chém giết."
+bestiary.bulwark.appear,"Wave 5, 15 và 25.
+Từ wave 31, mọi wave boss đều là Bulwark."
+bestiary.bulwark.phase_two,"Giáp vỡ thì boss choáng một lúc và nhận thêm sát thương.
+Sau đó lộ lõi: hết miễn nhiễm, nhận nhiều sát thương hơn, nhưng đi và đánh nhanh hơn."
+bestiary.bulwark.skill_1.name,Nện chùy
+bestiary.bulwark.skill_1.desc,"Nện xuống vùng tròn trước mặt, có vòng đỏ báo trước. Hất văng và có thể làm choáng."
+bestiary.bulwark.skill_1.from,Lần 1
+bestiary.bulwark.skill_2.name,Chém thường
+bestiary.bulwark.skill_2.desc,Chém hình quạt trước mặt.
+bestiary.bulwark.skill_2.from,Lần 1
+bestiary.bulwark.skill_3.name,Nện chùy đơn
+bestiary.bulwark.skill_3.desc,Chỉ huy ngoài tầm chém nhưng trong vòng nện thì nện một phát.
+bestiary.bulwark.skill_3.from,Lần 1
+bestiary.bulwark.skill_4.name,Nện chùy ba lần
+bestiary.bulwark.skill_4.desc,"Chỉ huy đứng bên hông hay sau lưng: ba cú nện, vòng lan rộng dần."
+bestiary.bulwark.skill_4.from,Lần 2
+bestiary.bulwark.skill_5.name,Combo
+bestiary.bulwark.skill_5.desc,"Dưới nửa máu: chém, đâm thẳng rồi nện chùy."
+bestiary.bulwark.skill_5.from,Lần 3
+bestiary.bulwark.tactics,"Pha giáp miễn nhiễm Xuyên và Phép: Tháp cung vô dụng, dùng Tháp pháo, kiếm và Bom lửa.
+Boss đứng yên khi vung đòn: lách sang hông hay ra sau lưng để né.
+Sau Nện chùy ba lần và Combo boss nghỉ một nhịp: đó là lúc đánh trả.
+Đứng ngoài tầm quá lâu thì boss bỏ Chỉ huy, đi đập công trình."
+bestiary.skeletal_centipede.title,Lưỡi Dao Đêm
+bestiary.skeletal_centipede.lore,"Đại tướng thứ hai, con bài tẩy của Quân đoàn, chỉ xuất trận khi chúng muốn tận diệt. Nơi hắn đi qua, ánh dương không trở lại."
+bestiary.skeletal_centipede.appear,"Wave 10, 20 và 30."
+bestiary.skeletal_centipede.phase_two,"Giáp vỡ thì boss choáng một lúc và nhận thêm sát thương.
+Lõi pha lê trên ngực sáng lên: hết miễn nhiễm, nhận nhiều sát thương hơn, nhưng đi và đánh nhanh hơn."
+bestiary.skeletal_centipede.skill_1.name,Chém lưỡi hái
+bestiary.skeletal_centipede.skill_1.desc,Chém khi Chỉ huy ở trước mặt. Đứng giữa ăn nhát thứ ba nặng nhất.
+bestiary.skeletal_centipede.skill_1.from,Lần 1
+bestiary.skeletal_centipede.skill_2.name,Combo
+bestiary.skeletal_centipede.skill_2.desc,"Chuỗi nhát vừa chém vừa bước tới, nhát cuối hất văng. Chạy xa thì chuỗi bị hủy."
+bestiary.skeletal_centipede.skill_2.from,Lần 1
+bestiary.skeletal_centipede.skill_3.name,Phun độc
+bestiary.skeletal_centipede.skill_3.desc,"Phun tia độc phía trước, để lại vũng độc làm chậm."
+bestiary.skeletal_centipede.skill_3.from,Lần 1
+bestiary.skeletal_centipede.skill_4.name,Lăn
+bestiary.skeletal_centipede.skill_4.desc,"Cuộn tròn lăn thẳng tới, hất văng."
+bestiary.skeletal_centipede.skill_4.from,Lần 2
+bestiary.skeletal_centipede.skill_5.name,Nhảy né
+bestiary.skeletal_centipede.skill_5.desc,Nhảy sang bên hay tới trước để đổi vị trí.
+bestiary.skeletal_centipede.skill_5.from,Lần 2
+bestiary.skeletal_centipede.skill_6.name,Lăn đuổi
+bestiary.skeletal_centipede.skill_6.desc,"Lăn bám theo Chỉ huy, bẻ lái gắt, dừng ngay khi trúng."
+bestiary.skeletal_centipede.skill_6.from,Lần 3
+bestiary.skeletal_centipede.tactics,"Pha giáp miễn nhiễm Xuyên và Bẫy: Tháp cung vô dụng; Tháp pháo, kiếm và Bom lửa vẫn ăn.
+Đứng lệch sang một bên an toàn hơn đứng giữa.
+Ra khỏi vũng độc ngay.
+Chạy vòng hay đánh dồn dập làm boss Lăn nhiều hơn: đánh xong một nhịp thì lùi ra."
