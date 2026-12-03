@@ -88,7 +88,7 @@ func _run() -> void:
 	_release_all()
 	_check("pan distance is the same at x3", _rig.position.distance_to(at_x1) < 0.5)
 
-	# Wave phases never move the camera (CAM-20): a pan survives PREP and the next wave.
+	# Wave phases never move the camera: a pan survives PREP and the next wave.
 	_new_rig()
 	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	_step(0.6)
@@ -153,7 +153,7 @@ func _run() -> void:
 	_check("setting turns reduced motion off", not _rig.reduced_motion)
 	EventBus.commander_mode_changed.emit(&"FRONTLINE")
 
-	# No panning during the boss intro, even in Commander mode (CAM-10, CAM-21).
+	# No panning during the boss intro, even in Commander mode.
 	_new_rig()
 	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	_step(0.6)

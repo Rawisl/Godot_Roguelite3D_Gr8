@@ -1,5 +1,5 @@
 extends Node3D
-## Test for the camera during BOSS_INTRO (CAM-21, BOSS-51): it does not pan to the boss and keeps
+## Test for the camera during BOSS_INTRO: it does not pan to the boss and keeps
 ## its frame, ignores the move keys and mode changes while the intro runs, and runs on from where
 ## it was when the intro ends, without a glide. Not shipped.
 ## Run with F6, prints OK/FAIL per case then quits.

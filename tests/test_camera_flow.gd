@@ -47,7 +47,7 @@ func _ready() -> void:
 func _run() -> void:
 	var bounds := _rig.bounds
 
-	# PREP has no camera frame of its own since Update 1 (CAM-20): Frontline keeps following the
+	# PREP has no camera frame of its own since Update 1: Frontline keeps following the
 	# commander at the Frontline size, and the view stays top-down.
 	_waves.start_prep()
 	_check("entering PREP starts no glide", not _rig.is_gliding())
@@ -197,7 +197,7 @@ func _run() -> void:
 
 
 func _test_dialog_lock() -> void:
-	# The pan part runs in Commander mode, the only context where WASD pans (CAM-02).
+	# The pan part runs in Commander mode, the only context where WASD pans.
 	await _switch_mode(true)
 	_key(KEY_D, true)
 	await _wait(0.2)

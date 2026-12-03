@@ -4,8 +4,8 @@ extends Node3D
 ## move keys pan it. Runs on TimeManager's real-time clock, so it ignores the game speed and keeps
 ## working while paused. Since Update 1 the wave phases (PREP, waves, the boss) never move the
 ## camera or change its view: the run opens top-down and only view_toggle_key changes the view
-## (CAM-20). The boss intro holds the camera where it is, with its input blocked, and lets it run
-## on from there when the intro ends, without a glide (CAM-21, BOSS-51).
+##. The boss intro holds the camera where it is, with its input blocked, and lets it run
+## on from there when the intro ends, without a glide.
 ## The same camera is a third-person view the player turns on and off with view_toggle_key (a
 ## physical key, read like free_cursor_key). It works in Frontline and Commander mode, never in
 ## the boss intro or the Hazard Trial. Each time it comes on it starts along the corridor toward
@@ -187,7 +187,7 @@ func is_gliding() -> bool:
 
 
 ## True from the start of BOSS_INTRO until the state after it begins. The camera does not pan to
-## the boss (CAM-21).
+## the boss.
 func is_in_boss_intro() -> bool:
 	return _intro
 
@@ -220,7 +220,7 @@ func get_view() -> StringName:
 
 ## Turns the corridor third-person view on or off. Does nothing where it is not allowed: no
 ## settings, the Hazard Trial, the boss intro, the end of the run, pause or a dialog. Nothing
-## else ever changes the view (CAM-20).
+## else ever changes the view.
 func toggle_view() -> void:
 	if corridor_chase == null or _hazard:
 		return
@@ -523,8 +523,8 @@ func _on_mode_changed(mode: StringName) -> void:
 	_update_frame()
 
 
-## Wave phases never move the camera or change its view (CAM-20). BOSS_INTRO only holds it still
-## (CAM-21); the Hazard Trial cuts into and back out of the room.
+## Wave phases never move the camera or change its view. BOSS_INTRO only holds it still
+##; the Hazard Trial cuts into and back out of the room.
 func _on_state_changed(new_state: StringName) -> void:
 	_state = new_state
 	_intro = new_state == STATE_BOSS_INTRO
@@ -606,7 +606,7 @@ func _state_needs_top_down(state: StringName) -> bool:
 
 
 ## The corridor view may be on in Frontline and Commander mode, outside the Hazard Trial. The
-## boss intro keeps whichever view was on (CAM-21).
+## boss intro keeps whichever view was on.
 func _can_use_corridor_chase() -> bool:
 	return corridor_chase != null and not _hazard
 
