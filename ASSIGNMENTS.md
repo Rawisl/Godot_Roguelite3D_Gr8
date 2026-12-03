@@ -1803,7 +1803,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Tệp liên quan: autoload/time_manager.gd, autoload/save_manager.gd, systems/sync/, backend/, entities/commander/mode_switch.gd, entities/commander/heal_channel.gd, entities/commander/commander.gd
 - ID SRS: TIME-14, RUN-03, SAV-20, LBD-04, LBD-06, LBD-07, TIME-12, HLT-20, DEAD-12, PRS-08
 - Cần xong trước: W12-NG6; riêng phần ghi save cần W12-MH17
-- Ghi chú: save_manager.gd thuộc Mạnh, systems/sync/ thuộc Khang. Intro boss: TimeManager.begin_boss_intro() thêm lý do pause BOSS_INTRO, về x1 rồi trả lại tốc độ, phát boss_intro_finished; MH18 chỉ cần đổi thời điểm boss ra. record_wave_summary đổi tên thành record_run_progress, ghi khi wave bắt đầu spawn và khi boss trên map chết (vẫn ghi đồng bộ trên luồng chính, chưa tách luồng ghi). game_version = 3.0.0; thứ tự xếp hạng ở backend đã đúng, không cần migration. Chỉ huy Frontline di chuyển và đánh được trong PREP. Panel thắng không còn dừng game; đếm ngược sau thắng vẫn chờ bấm Chơi tiếp tới khi KH11 làm panel tự đóng. test_auth_service (gọi backend dev thật) còn fail 5 mục, chưa đối chiếu với main. Sửa thêm file của Mạnh (autoload/save_manager.gd, systems/wave/wave_manager.gd), của Kiệt (systems/run/run_state.gd, autoload/game_config.gd), của Kim (systems/camera/camera_rig.gd, autoload/audio_manager.gd) và của Khang (ui/screens/victory_screen.gd, data/locale/strings.csv); cần tag @kiezroth, @Ender-Via, @kimvux và @WhoKeng trong PR
+- Ghi chú: save_manager.gd thuộc Mạnh, systems/sync/ thuộc Khang. Intro boss: TimeManager.begin_boss_intro() thêm lý do pause BOSS_INTRO, về x1 rồi trả lại tốc độ, phát boss_intro_finished; MH18 chỉ cần đổi thời điểm boss ra. record_wave_summary đổi tên thành record_run_progress, ghi khi wave bắt đầu spawn và khi boss trên map chết (vẫn ghi đồng bộ trên luồng chính, chưa tách luồng ghi). game_version = 3.0.0; thứ tự xếp hạng ở backend đã đúng, không cần migration. Chỉ huy Frontline di chuyển và đánh được trong PREP. Panel thắng không còn dừng game; panel tự đóng của KH11 giờ dừng đếm chỉ khi game pause. test_auth_service (gọi backend dev thật) còn fail 5 mục, chưa đối chiếu với main. Sửa thêm file của Mạnh (autoload/save_manager.gd, systems/wave/wave_manager.gd), của Kiệt (systems/run/run_state.gd, autoload/game_config.gd), của Kim (systems/camera/camera_rig.gd, autoload/audio_manager.gd) và của Khang (ui/screens/victory_screen.gd, data/locale/strings.csv); cần tag @kiezroth, @Ender-Via, @kimvux và @WhoKeng trong PR
 
 ##### W12-NG11
 - Người: Ngọc
@@ -1927,7 +1927,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-MH12
 - Người: Mạnh
 - Tuần: 12 | Giờ ước tính: 4 | Nguồn: Nháp tuần 12 (modifier wave)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: Thẻ nguyền rủa: từ wave 21, 10% mỗi wave thường; Linh hoạt (tốc độ +25%) và Bền bỉ; chỉ áp lên quân của wave đó
 - Nghiệm thu: Cùng run_seed cho cùng kết quả; quân wave cũ không đổi chỉ số; có runner
 - Tệp liên quan: data/waves/, systems/wave/
@@ -2058,7 +2058,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-KH11
 - Người: Khang
 - Tuần: 12 | Giờ ước tính: 4 | Nguồn: MỚI (task ẩn trong rework HUD)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: Màn thắng, màn thua, màn hết endless theo bản chốt, hạng theo SCR-23 (thời gian) và SCR-21 (wave); đổi mọi chữ 'Đợt' thành 'Wave'
 - Nghiệm thu: Ba màn hiển thị đúng hạng và số liệu (VC6); không còn chữ 'Đợt' trong strings.csv
 - Tệp liên quan: ui/screens/, data/locale/strings.csv
@@ -2069,7 +2069,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-KH12
 - Người: Khang
 - Tuần: 12 | Giờ ước tính: 2 | Nguồn: MỚI (task ẩn)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: Nhạc theo luồng mới: bỏ nhánh SUMMARY; sting thắng phát khi bảng thắng hiện; rời Hazard thì về nhạc của state đang chạy thay vì nhạc PREP; PREP ngắn vẫn crossfade
 - Nghiệm thu: Không còn chỗ nào chờ SUMMARY để phát nhạc; rời Hazard giữa combat nghe nhạc combat; test audio pass
 - Tệp liên quan: autoload/audio_manager.gd, tests/test_audio_manager.gd

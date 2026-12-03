@@ -35,10 +35,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_run_end.show_summary(&"FORTRESS_DESTROYED", _defeat(), 340)
 		KEY_2:
 			_only(_run_end)
-			_run_end.show_summary(&"COMMANDER_DIED", _survived(), 1210)
+			_run_end.show_summary(&"COMMANDER_DIED", _survived(), 1210, 33)
 		KEY_3:
 			_only(_victory)
-			_victory.show_stats(30, _victory_stats())
+			_victory.show_stats(_victory_stats())
 		KEY_4:
 			_only(_summary)
 			_show_summary(0)
@@ -69,37 +69,56 @@ func _run_checks() -> void:
 func _check_run_end() -> void:
 	_run_end.show_summary(&"FORTRESS_DESTROYED", _defeat(), 340)
 	_expect(_run_end._result.text == UiFormat.tr_fmt(&"run_end.result.defeat", {"wave": 7}), "run end: defeat names the wave it ended on")
-	_expect(_run_end._cause.text == UiFormat.tr_fmt(&"run_end.cause", {"cause": tr(&"run_end.type.fortress_destroyed")}), "run end: the defeat reason shows under the result")
-	_expect(not _run_end._victory_badge.visible and not _run_end._record_badge.visible, "run end: a defeat has no victory or record tag")
-	_expect(_value(_run_end._gain) == UiFormat.tr_fmt(&"summary.value.plus", {"value": 12}), "run end: prestige gain shows")
-	_expect(_value(_run_end._balance) == "340", "run end: the new balance comes from the save")
-	_expect(_value(_run_end._collected) == UiFormat.tr_fmt(&"run_end.value.collected",
-		{"pending": 30, "buffer": 8, "ratio": UiFormat.num(GameConfig.prestige_buffer_ratio * 100.0)}), "run end: collected prestige counts the unfinished wave")
-	_expect(not _run_end._top_tower.visible and not _run_end._unlocks.visible, "run end: rows without data stay hidden")
+	_expect(_run_end._cause_holder.visible and _run_end._cause_text.text == tr(&"run_end.type.fortress_destroyed"), "run end: the defeat reason shows plainly under the result")
+	_expect(not _run_end._rank_row.visible and _run_end.get_rank() == "", "run end: a defeat has no rank or record")
+	_expect(_run_end._tip.visible and not _run_end._tip_text.text.begins_with("run_end."), "run end: a defeat shows a tactical tip")
+	_expect(_run_end._waves.get_value() == "6" and _run_end._time.get_value() == UiFormat.time_mmss(640.0), "run end: waves survived and time show")
+	_expect(_run_end._prestige.get_value() == UiFormat.tr_fmt(&"summary.value.plus", {"value": 12}), "run end: prestige gain shows")
+	_expect(_run_end._prestige._name.text.contains(UiFormat.tr_fmt(&"run_end.prestige.balance", {"value": 340})), "run end: the new balance comes from the save")
+	_expect(_run_end._prestige._name.text.contains(UiFormat.tr_fmt(&"run_end.value.collected",
+		{"pending": 30, "buffer": 8, "ratio": UiFormat.num(GameConfig.prestige_buffer_ratio * 100.0)})), "run end: collected prestige counts the unfinished wave")
 
-	_run_end.show_summary(&"COMMANDER_DIED", _survived(), 1210)
+	_run_end.show_summary(&"COMMANDER_DIED", _survived(), 1210, 33)
 	_expect(_run_end._result.text == UiFormat.tr_fmt(&"run_end.result.survived", {"wave": 34}), "run end: survived names the wave reached")
-	_expect(_run_end._victory_badge.visible and _run_end._record_badge.visible, "run end: survived shows the victory and record tags")
-	_expect(_value(_run_end._top_tower) == UiFormat.tr_fmt(&"run_end.value.top_tower",
-		{"name": tr(&"tower.cannon"), "damage": 9000}), "run end: the top tower skips Barricade")
-	_expect(_run_end._unlocks.visible, "run end: new start waves show")
+	_expect(not _run_end._cause_holder.visible and not _run_end._tip.visible, "run end: survived has no reason and no tip")
+	_expect(_run_end._rank_row.visible and _run_end.get_rank() == "A+", "run end: wave 34 ranks A+")
+	_expect(_run_end._record_title.text == tr(&"run_end.record.new")
+		and _run_end._record_value.text == UiFormat.tr_fmt(&"run_end.record.beaten", {"wave": 33, "old": 29}), "run end: a new record names the old one")
+	var kept := _survived()
+	kept.merge({"new_record": false}, true)
+	_run_end.show_summary(&"COMMANDER_DIED", kept, 1210, 41)
+	_expect(_run_end._record_title.text == tr(&"run_end.record.current")
+		and _run_end._record_value.text == UiFormat.tr_fmt(&"run_end.record.wave", {"wave": 41}), "run end: without a new record the current best shows")
 
-	_run_end.show_summary(&"", {}, -1)
-	_expect(not _run_end._waves.visible and not _run_end._balance.visible and _run_end._rate.visible, "run end: an empty summary only keeps the config rows")
+	for case: Array in [[30, "A+"], [34, "A+"], [35, "S"], [40, "S+"], [50, "SS"], [60, "SSS"], [29, ""]]:
+		_expect(RunRank.endless_rank(case[0]) == case[1], "rank: endless wave %d is %s" % [case[0], case[1]])
+	for case: Array in [[1320.0, "A"], [1321.0, "B"], [1680.0, "B"], [1681.0, "C"]]:
+		_expect(RunRank.victory_rank(case[0]) == case[1], "rank: victory at %d s is %s" % [case[0], case[1]])
 
 func _check_victory() -> void:
 	_continue_count = 0
-	_victory.show_stats(30, _victory_stats())
-	_expect(_victory.visible and _victory._continue.has_focus(), "victory: shows with Continue focused")
-	_expect(_value(_victory._weapons) == ", ".join([tr(&"weapon.sword_base.name"), tr(&"weapon.frost.name")]), "victory: weapons owned are named")
-	_victory._continue.pressed.emit()
-	_victory._continue.pressed.emit()
-	_expect(_continue_count == 1 and not _victory.visible, "victory: Continue is sent once and the screen closes")
+	_victory.show_stats(_victory_stats())
+	_expect(_victory.visible and not TimeManager.is_paused, "victory: shows without pausing the game")
+	_expect(_victory._time.get_value() == UiFormat.time_mmss(2710.0) and _victory._kills.get_value() == "1320", "victory: time and kills show")
+	_expect(_victory.get_rank() == "C", "victory: 45 minutes ranks C")
+	_victory._skip.pressed.emit()
+	_victory._skip.pressed.emit()
+	await _frames(60)
+	_expect(_continue_count == 1 and not _victory.visible, "victory: |>> fades out and continues once")
 	EventBus.run_victory.emit(30, _victory_stats())
 	await get_tree().process_frame
 	_expect(_victory.visible, "victory: run_victory opens the screen")
-	_expect(_victory._weapons.visible, "victory: the signal carries the owned weapons")
-	_victory._continue.pressed.emit()
+	_victory._left = 0.05
+	await _frames(90)
+	_expect(_continue_count == 2 and not _victory.visible, "victory: closes by itself when the countdown ends")
+	_victory.show_stats(_victory_stats())
+	TimeManager.request_pause(TimeManager.REASON_USER)
+	_victory._left = 0.05
+	await _frames(60)
+	_expect(_victory.visible, "victory: the countdown holds while the game is paused")
+	TimeManager.release_pause(TimeManager.REASON_USER)
+	_victory.close()
+	await _frames(60)
 
 func _check_summary() -> void:
 	_show_summary(0)
@@ -162,14 +181,18 @@ func _defeat() -> Dictionary:
 func _survived() -> Dictionary:
 	var summary := _defeat()
 	summary.merge({"run_result": &"SURVIVED", "wave_index": 34, "waves_cleared": 33, "prestige_gain": 160,
-		"new_record": true, "damage_by_tower_type": {"arrow": 5200, "cannon": 9000, "barricade": 20000},
-		"unlocked_starts": [10, 20]}, true)
+		"new_record": true, "previous_best": 29}, true)
 	return summary
 
 func _victory_stats() -> Dictionary:
 	return {"waves_cleared": 30, "run_elapsed": 2710.0, "run_kills": 1320, "run_gold_earned": 9800,
 		"prestige_pending": 410, "run_bosses_defeated": 6, "commander_level": 12,
 		"owned_weapons": [&"sword_base", &"frost"]}
+
+## Frames rather than a timer: a headless run can take one long frame that a timer counts in full.
+func _frames(count: int) -> void:
+	for i in count:
+		await get_tree().process_frame
 
 func _only(screen: Control) -> void:
 	for s: Control in [_run_end, _victory, _summary, _pause, _fortress_bar]:
