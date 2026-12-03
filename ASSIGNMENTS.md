@@ -1840,7 +1840,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-KT11
 - Người: Kiệt
 - Tuần: 12 | Giờ ước tính: 3 | Nguồn: Nháp tuần 12 (lore, bách khoa)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: Nội dung lore, quân, boss cho bách khoa: rút từ handbook (PR #284) vào chuỗi dịch, số liệu khớp luật Update 1 (Sniper làm chậm tower, boss rơi Mithril)
 - Nghiệm thu: Mọi quân và boss có mục đọc được trong game; không có số liệu trái SRS
 - Tệp liên quan: docs/bestiary.md, data/locale/strings.csv, ui/screens/encyclopedia_content.gd
