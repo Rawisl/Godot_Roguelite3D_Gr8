@@ -14,8 +14,8 @@ extends Node
 ## - boss_melee_point is 1.6-2.0 m from the Fortress face
 ## - the camera opens PREP on its CameraStart marker
 ## - Grunts spawned across every spawn zone all reach the gate
-## - wave_lane_chosen lights the circle of that lane only, and it goes out once its wave has
-##   started and nothing has spawned there for a while
+## - wave_lane_chosen lights the circle of that lane only; it stays lit through the pauses between
+##   spawn groups and goes out once the last unit of its wave has spawned
 ## Headless it runs the checks and quits.
 
 ## The three spawn zones, the main one first, and the lane_curve each one feeds.
@@ -261,23 +261,36 @@ func test_grunts_reach_gate() -> void:
 		"Grunts spawned across every spawn zone all reach the gate (%d / %d in %.1f s game time)" % [at_gate, grunts.size(), elapsed])
 	EventBus.state_changed.emit(&"PREP")
 func test_lane_warning() -> void:
-	var warning: LaneWarning = _level.get_node("LaneWarning")
-	warning.quiet_time = 0.3
 	var circle := func(zone_name: String) -> SpawnCircle: return _level.get_node(zone_name + "/Circle")
+	# A unit appearing in the north zone, as the wave manager would spawn it.
+	var unit := Node3D.new()
+	_level.add_child(unit)
+	unit.global_position = _zone_centre("SpawnNorth")
 	EventBus.wave_lane_chosen.emit(7, &"SpawnNorth")
 	assert_true(circle.call("SpawnNorth").awake and not circle.call("SpawnMain").awake
 			and not circle.call("SpawnSouth").awake, "wave_lane_chosen lights only that lane's circle")
-	await get_tree().create_timer(0.6).timeout
+	EventBus.enemy_count_changed.emit(0, 0, 0)
 	assert_true(circle.call("SpawnNorth").awake, "the circle stays lit until its wave starts")
 	EventBus.wave_started.emit(7)
-	await get_tree().create_timer(0.15).timeout
-	assert_true(circle.call("SpawnNorth").awake, "it stays lit while the wave is spawning")
+	EventBus.enemy_count_changed.emit(0, 12, 12)
+	EventBus.enemy_spawned.emit(unit)
+	EventBus.enemy_count_changed.emit(1, 11, 12)
+	# A pause between spawn groups longer than group_pause (3 s) must not put it out.
+	await get_tree().create_timer(3.5).timeout
+	assert_true(circle.call("SpawnNorth").awake, "it stays lit through the pause between spawn groups")
 	EventBus.wave_lane_chosen.emit(8, &"SpawnNorth")
-	await get_tree().create_timer(0.5).timeout
+	EventBus.enemy_spawned.emit(unit)
+	EventBus.enemy_count_changed.emit(12, 0, 12)
 	assert_true(circle.call("SpawnNorth").awake, "the same lane chosen for the next wave stays lit")
 	EventBus.wave_started.emit(8)
-	await get_tree().create_timer(0.5).timeout
-	assert_true(not circle.call("SpawnNorth").awake, "the circle goes out once its wave has finished spawning")
+	EventBus.enemy_count_changed.emit(12, 6, 6)
+	EventBus.enemy_spawned.emit(unit)
+	EventBus.enemy_count_changed.emit(13, 5, 6)
+	assert_true(circle.call("SpawnNorth").awake, "it stays lit while units of its wave are still queued")
+	EventBus.enemy_count_changed.emit(18, 0, 6)
+	await get_tree().create_timer(0.8).timeout
+	assert_true(not circle.call("SpawnNorth").awake, "the circle goes out once the last unit of its wave has spawned")
+	unit.queue_free()
 #endregion
 
 

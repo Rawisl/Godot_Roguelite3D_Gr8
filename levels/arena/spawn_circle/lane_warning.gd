@@ -3,25 +3,23 @@ extends Node
 ## Lights the summoning circle of the lane the next wave comes in through. Listens to
 ## EventBus.wave_lane_chosen(wave_index, lane), lane being the name of a spawn zone node
 ## (SpawnMain, SpawnNorth, SpawnSouth): that zone's SpawnCircle wakes and stays awake until the
-## wave has finished spawning there, which is when quiet_time of game time passes after the wave
-## started with no unit spawning in the zone. A lane chosen again before then stays lit.
-
-## Game seconds without a unit spawning in the zone, once its wave has started, before the circle
-## goes back to sleep.
-@export var quiet_time := 3.0
+## last unit of that wave has spawned, which is when, after the wave has started and put at least
+## one unit in the zone, EventBus.enemy_count_changed reports an empty spawn queue. Pauses between
+## spawn groups never put it out. A lane chosen again for the next wave stays lit.
 
 ## Lane name -> the latest wave announced for it.
 var _announced: Dictionary = {}
 ## Lane name -> the announced wave that has started spawning there.
 var _started: Dictionary = {}
-## Lane name -> game seconds since its wave started or a unit last spawned in it, while spawning.
-var _spawning: Dictionary = {}
+## Lanes whose started wave has put a unit in the zone.
+var _spawned: Dictionary = {}
 
 
 func _ready() -> void:
 	EventBus.wave_lane_chosen.connect(_on_wave_lane_chosen)
 	EventBus.wave_started.connect(_on_wave_started)
 	EventBus.enemy_spawned.connect(_on_enemy_spawned)
+	EventBus.enemy_count_changed.connect(_on_enemy_count_changed)
 
 
 func _on_wave_lane_chosen(wave_index: int, lane: StringName) -> void:
@@ -37,29 +35,29 @@ func _on_wave_started(wave_index: int) -> void:
 	for lane: StringName in _announced:
 		if _announced[lane] == wave_index:
 			_started[lane] = wave_index
-			_spawning[lane] = 0.0
+			_spawned.erase(lane)
 
 
 func _on_enemy_spawned(enemy: Node) -> void:
 	var unit := enemy as Node3D
 	if unit == null or not is_instance_valid(unit):
 		return
-	for lane: StringName in _spawning:
+	for lane: StringName in _started:
 		if _inside(lane, unit.global_position):
-			_spawning[lane] = 0.0
+			_spawned[lane] = true
 
 
-func _process(delta: float) -> void:
-	for lane: StringName in _spawning.keys():
-		_spawning[lane] += delta
-		if _spawning[lane] < quiet_time:
-			continue
-		_spawning.erase(lane)
+func _on_enemy_count_changed(_alive: int, queued: int, _total: int) -> void:
+	if queued > 0:
+		return
+	for lane: StringName in _spawned.keys():
+		_spawned.erase(lane)
+		var wave: int = _started[lane]
+		_started.erase(lane)
 		# A later wave was announced for this lane meanwhile: it stays lit for that one.
-		if _announced.get(lane, 0) > _started.get(lane, 0):
+		if _announced.get(lane, 0) > wave:
 			continue
 		_announced.erase(lane)
-		_started.erase(lane)
 		var circle := _circle(lane)
 		if circle != null:
 			circle.warn(false)
