@@ -104,4 +104,7 @@ func _damage(target: Node3D) -> void:
 	away.y = 0.0
 	var info := DamageInfo.outgoing(float(_tick_damage), 1.0, Enums.DamageType.MAGIC, from, 0.0, away.normalized(), true)
 	target.take_damage(info)
+	# Only the commander has this (CMB-13); structures just lose HP.
+	if target.has_method(&"apply_slow_status"):
+		target.apply_slow_status()
 

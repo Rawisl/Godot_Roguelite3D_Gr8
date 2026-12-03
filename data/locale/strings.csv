@@ -107,6 +107,8 @@ hud.heal.depleted,Trạm đã cạn
 hud.heal.destroyed,Trạm bị phá
 hud.heal.full_hp,Đã đầy máu
 hud.heal.combat_only,Không dùng được lúc này
+hud.status.slow,Bị làm chậm
+hud.status.stun,Bị choáng
 hud.heal.frontline_only,Chỉ dùng khi chỉ huy ở tiền tuyến
 hud.heal.under_attack,Đang bị tấn công
 hud.heal.stations,Trạm {alive}/{total}
