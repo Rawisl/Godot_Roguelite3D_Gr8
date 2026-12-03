@@ -78,7 +78,7 @@ func _test_conditions() -> void:
 	await _settle()
 	_check(_hud.visible, "real station makes HUD visible")
 	_expect(&"hud.heal.prompt")
-	for state in [&"PREP", &"SUMMARY", &"BOSS_INTRO", &"HAZARD_TRIAL"]:
+	for state in [&"SUMMARY", &"BOSS_INTRO", &"HAZARD_TRIAL"]:
 		EventBus.state_changed.emit(state, GameState.wave_state)
 		await _settle()
 		_expect(&"hud.heal.combat_only")
@@ -118,7 +118,8 @@ func _test_conditions() -> void:
 	_commander.take_damage(DamageInfo.new(5, Enums.DamageType.BLAST))
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	await _settle()
-	_expect(&"hud.heal.combat_only")
+	# HLT-20: the PREP between waves takes the station like any other moment.
+	_expect(&"hud.heal.prompt")
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_station().drain(_station().hp)
 	await _settle()
@@ -188,7 +189,7 @@ func _test_station_lifecycle() -> void:
 	_check(_build.build(_slots[0].slot_id, STATION_DATA.id), "real station rebuilds")
 	await _settle()
 	_expect_counts(1, 2)
-	_expect(&"hud.heal.combat_only")
+	_expect(&"hud.heal.prompt")
 	_check(_build.sell(_slots[0].slot_id), "real station sells")
 	await _settle()
 	_expect_counts(0, 1)

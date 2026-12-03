@@ -40,10 +40,10 @@ func _run() -> void:
 	_check("speed change refused while paused", not TimeManager.set_time_scale(3))
 
 	# Several pause reasons at once.
-	TimeManager.request_pause(TimeManager.REASON_REWARD_PICK)
+	TimeManager.request_pause(TimeManager.REASON_WEAPON_PICK)
 	TimeManager.release_pause(TimeManager.REASON_USER)
-	_check("still paused after USER released (REWARD_PICK left)", TimeManager.is_paused)
-	TimeManager.release_pause(TimeManager.REASON_REWARD_PICK)
+	_check("still paused after USER released (WEAPON_PICK left)", TimeManager.is_paused)
+	TimeManager.release_pause(TimeManager.REASON_WEAPON_PICK)
 	_check("resumed when last reason released", not TimeManager.is_paused and not get_tree().paused)
 	_check("pause_changed only on real change", _pause_signals == [true, false])
 	TimeManager.request_pause(&"BOGUS")
@@ -90,12 +90,43 @@ func _run() -> void:
 	var took := TimeManager.real_time - t0
 	_check("wait_game(0.6) at x3 took %.2f real s (expect ~0.2)" % took, absf(took - 0.2) < 0.1)
 
+	_check_boss_intro()
+
 	# reset() when leaving a run.
-	TimeManager.request_pause(TimeManager.REASON_REWARD_PICK)
+	TimeManager.request_pause(TimeManager.REASON_WEAPON_PICK)
 	TimeManager.reset()
 	_check("reset clears pause, speed and clocks",
 			not TimeManager.is_paused and TimeManager.get_time_scale() == 1
 			and TimeManager.game_time == 0.0)
+
+## TIME-12, TIME-14: the intro freezes the game at x1, stands while the player pauses, then gives
+## the chosen speed back.
+func _check_boss_intro() -> void:
+	var finished: Array[bool] = []
+	var on_finished := func() -> void: finished.append(true)
+	TimeManager.boss_intro_finished.connect(on_finished)
+	var length := GameConfig.boss_intro_duration
+	TimeManager.reset()
+	TimeManager.set_time_scale(3)
+	TimeManager.begin_boss_intro()
+	_check("intro pauses at x1", TimeManager.is_paused and TimeManager.get_time_scale() == 1
+			and TimeManager.has_pause_reason(TimeManager.REASON_BOSS_INTRO))
+	_check("no speed change in the intro", not TimeManager.set_time_scale(2))
+	TimeManager.tick_boss_intro(length * 0.5)
+	TimeManager.request_pause(TimeManager.REASON_USER)
+	TimeManager.tick_boss_intro(length * 5.0)
+	_check("intro stands under the player pause", finished.is_empty()
+			and TimeManager.has_pause_reason(TimeManager.REASON_BOSS_INTRO))
+	TimeManager.release_pause(TimeManager.REASON_USER)
+	_check("still frozen by the intro after Esc is closed", TimeManager.is_paused)
+	TimeManager.tick_boss_intro(length * 0.5)
+	_check("intro ends after its full length", finished.size() == 1 and not TimeManager.is_paused)
+	_check("chosen speed comes back", TimeManager.get_time_scale() == 3 and Engine.time_scale == 3.0)
+	TimeManager.begin_boss_intro()
+	TimeManager.cancel_boss_intro()
+	_check("a cancelled intro frees the game silently", not TimeManager.is_paused and finished.size() == 1)
+	TimeManager.boss_intro_finished.disconnect(on_finished)
+	TimeManager.reset()
 
 func _check(label: String, ok: bool) -> void:
 	if ok:

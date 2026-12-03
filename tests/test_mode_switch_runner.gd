@@ -39,7 +39,7 @@ func _ready() -> void:
 	await test_recall_cancelled_by_damage()
 	await test_recall_cancelled_by_actions()
 	await test_cooldown_and_denials()
-	await test_prep_is_free()
+	await test_prep_uses_cooldown()
 	await test_untouchable()
 	await test_no_regen()
 	await test_aggro_reset()
@@ -294,17 +294,17 @@ func test_cooldown_and_denials() -> void:
 		"switching is locked during the boss intro")
 
 
-func test_prep_is_free() -> void:
+func test_prep_uses_cooldown() -> void:
 	print("\n[GROUP 7] Switching in PREP")
 	_setup(OUT_ZONE_POS, &"PREP")
 	_press_tab()
 	await _wait(0.1)
-	assert_true(_commander.is_commander_mode and not _switch.is_recalling(), "PREP switches at once, no channel")
-	assert_true(_switch.cooldown_left == 0.0, "PREP switch has no cooldown")
-	await _wait(0.6)
+	assert_true(not _commander.is_commander_mode and _switch.is_recalling(), "PREP channels like any other state")
+	await _wait(3.6)
+	assert_true(_commander.is_commander_mode and _switch.cooldown_left > 0.0, "PREP switch starts the usual cooldown")
 	_press_tab()
 	await _wait(0.1)
-	assert_true(not _commander.is_commander_mode, "PREP switches back at once")
+	assert_true(_commander.is_commander_mode and not _denied.is_empty(), "PREP switch back waits for the cooldown")
 
 
 func test_untouchable() -> void:

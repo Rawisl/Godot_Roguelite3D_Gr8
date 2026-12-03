@@ -152,29 +152,26 @@ func test_no_disk_io() -> void:
 
 
 func test_run_elapsed_combat_timing() -> void:
-	print("\n[GROUP 4] Elapsed Combat Time Accumulation")
+	print("
+[GROUP 4] Elapsed Run Time Accumulation (RUN-03)")
 	var rs := RunState.new()
 	add_child(rs)
+	var total := 0.0
+	for state in [&"PREP", &"COMBAT", &"HAZARD_TRIAL", &"BOSS_COMBAT"]:
+		EventBus.state_changed.emit(state, GameState.wave_state)
+		rs._process(1.5)
+		total += 1.5
+		assert_true(is_equal_approx(rs.run_elapsed, total), "run_elapsed accumulates during %s" % state)
 
-	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-	rs._process(1.5)
-	assert_true(is_equal_approx(rs.run_elapsed, 0.0), "run_elapsed does not accumulate in PREP")
+	for reason in [TimeManager.REASON_USER, TimeManager.REASON_BOSS_INTRO, TimeManager.REASON_WEAPON_PICK]:
+		TimeManager.request_pause(reason)
+		rs._process(2.0)
+		TimeManager.release_pause(reason)
+		assert_true(is_equal_approx(rs.run_elapsed, total), "run_elapsed stands under the %s pause" % reason)
 
-	EventBus.state_changed.emit(&"SUMMARY", GameState.wave_state)
-	rs._process(2.0)
-	assert_true(is_equal_approx(rs.run_elapsed, 0.0), "run_elapsed does not accumulate in SUMMARY")
-
-	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
-	rs._process(3.5)
-	assert_true(is_equal_approx(rs.run_elapsed, 3.5), "run_elapsed accumulates during COMBAT")
-
-	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
-	rs._process(1.5)
-	assert_true(is_equal_approx(rs.run_elapsed, 5.0), "run_elapsed accumulates during BOSS_COMBAT")
-
-	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+	rs.end_run(&"ABANDONED")
 	rs._process(4.0)
-	assert_true(is_equal_approx(rs.run_elapsed, 5.0), "run_elapsed halts accumulation when exiting combat")
+	assert_true(is_equal_approx(rs.run_elapsed, total), "run_elapsed stands once the run ended")
 
 	remove_child(rs)
 	rs.free()

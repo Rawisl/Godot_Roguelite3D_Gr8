@@ -272,7 +272,7 @@ func test_wave_warning() -> void:
 
 	await _setup(5)
 	EventBus.next_wave_requested.emit()
-	_wm._physics_process(GameConfig.boss_intro_duration + 0.1)
+	TimeManager.tick_boss_intro(GameConfig.boss_intro_duration + 0.1)
 	_spawn_all()
 	_kill(_spawned)
 	await get_tree().process_frame
@@ -378,7 +378,7 @@ func test_boss_wave_and_post_boss_prep() -> void:
 	await _setup(5)
 	EventBus.next_wave_requested.emit()
 	assert_true(_wm.wave_state == Enums.WaveState.BOSS_INTRO and _available.back() == false, "Boss intro without the button")
-	_wm._physics_process(GameConfig.boss_intro_duration + 0.1)
+	TimeManager.tick_boss_intro(GameConfig.boss_intro_duration + 0.1)
 	_available.clear()
 	_tick(400.0)
 	assert_true(_started == [5] and _available.is_empty(), "A boss wave has no clock and no button")
@@ -403,7 +403,7 @@ func test_victory_drops_queue() -> void:
 	GameConfig.victory_wave = 5
 	await _setup(5)
 	EventBus.next_wave_requested.emit()
-	_wm._physics_process(GameConfig.boss_intro_duration + 0.1)
+	TimeManager.tick_boss_intro(GameConfig.boss_intro_duration + 0.1)
 	_wm._spawn_enemy_at(Vector3(14.0, 0.0, 0.0))
 	assert_true(not _wm.spawn_queue.is_empty(), "Escorts are still queued")
 	_preps.clear()
@@ -475,7 +475,7 @@ func test_boss_wave_over_live_wave() -> void:
 	assert_true(_cleared == [4] and _preps.is_empty() and _wm.wave_state == Enums.WaveState.BOSS_INTRO,
 		"Wave 4 clears in the intro, without a PREP")
 	assert_true(_gold.gold - gold == WaveRewardTable.floor_gold(kill_gold), "Wave 4 pays no boss gold")
-	_wm._physics_process(GameConfig.boss_intro_duration + 0.1)
+	TimeManager.tick_boss_intro(GameConfig.boss_intro_duration + 0.1)
 	_spawn_all()
 	gold = _gold.gold
 	_kill(_spawned.filter(func(e): return e.is_boss()))
@@ -492,7 +492,7 @@ func test_boss_wave_over_live_wave() -> void:
 func test_boss_dies_before_older_wave() -> void:
 	print("\n[CASE] test_boss_dies_before_older_wave")
 	var older := await _call_boss_over_wave_4()
-	_wm._physics_process(GameConfig.boss_intro_duration + 0.1)
+	TimeManager.tick_boss_intro(GameConfig.boss_intro_duration + 0.1)
 	_spawn_all()
 	var gold: int = _gold.gold
 	_kill(_spawned.filter(func(e): return not older.has(e)))

@@ -256,7 +256,7 @@ func test_newer_version_stops_fallback() -> void:
 	assert_true(SaveManager.load_failure == SaveManager.REASON_VERSION_TOO_NEW, "load_failure is VERSION_TOO_NEW")
 	assert_true(not SaveManager.can_write and SaveManager.loaded_from == SaveManager.SOURCE_DEFAULTS, "writing stays blocked")
 	assert_true(SaveManager.record_run_start(1, 1.0) == ERR_UNAVAILABLE
-			and SaveManager.record_wave_summary(3, 5, 1, 1.0) == ERR_UNAVAILABLE
+			and SaveManager.record_run_progress(3, 5, 1, 1.0) == ERR_UNAVAILABLE
 			and SaveManager.record_run_end({"waves_cleared": 3, "start_wave": 1, "prestige_gain": 5}) == ERR_UNAVAILABLE
 			and SaveManager.save_now() == ERR_UNAVAILABLE and _completed == 0, "run hooks do not write")
 	SaveManager._save_pending = true
@@ -603,12 +603,12 @@ func test_save_under_50ms() -> void:
 	rs.free()
 	# Warm every real write path, including replacement of an existing backup.
 	var warm_start := SaveManager.record_run_start(1, 1.0)
-	var warm_wave := SaveManager.record_wave_summary(1, pending, 1, 1.0)
+	var warm_wave := SaveManager.record_run_progress(1, pending, 1, 1.0)
 	var warm_end := SaveManager.record_run_end(summary)
 	assert_true(warm_start == OK and warm_wave == OK and warm_end == OK, "every warm-up write returned OK")
 	var start_timed := _time_writes(func(_round: int) -> Error: return SaveManager.record_run_start(1, 1.0))
 	var wave_timed := _time_writes(func(round: int) -> Error:
-		return SaveManager.record_wave_summary(round + 1, pending, 1, 1.0))
+		return SaveManager.record_run_progress(round + 1, pending, 1, 1.0))
 	# record_run_end() refuses a second call for the same run, so each sample first starts
 	# a fresh run through record_run_start(), outside the timed part.
 	var end_timed := _time_writes(func(_round: int) -> Error: return SaveManager.record_run_end(summary),
