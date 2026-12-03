@@ -89,7 +89,11 @@ func _ready() -> void:
 	_set_drawer(false, false)
 	_apply_update_entries(UpdateLogEntry.load_latest())
 	_play.grab_focus()
-	_auto_open_update_log()
+	if GameState.open_shop_in_menu:
+		GameState.open_shop_in_menu = false
+		_open_shop(true)
+	else:
+		_auto_open_update_log()
 
 func _space_menu_rows() -> void:
 	var below := 0.0
@@ -116,6 +120,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	# tree, so the viewport is taken and the press consumed first.
 	var viewport := get_viewport()
 	viewport.set_input_as_handled()
+	if _room.can_skip:
+		_skip_hint.hide()
 	_room.skip()
 
 func _start_run() -> void:
@@ -136,7 +142,8 @@ func _start_run() -> void:
 	_starting_run = true
 	_run_started = TimeManager.real_time
 	_skip_hint.text = tr(&"menu.skip_hint")
-	_skip_hint.show()
+	# The walk can only be skipped once the fox has gone a little way: the hint shows from then.
+	_room.skip_available.connect(_skip_hint.show, CONNECT_ONE_SHOT)
 	# The spinner can start as the fox looks back, before the screen turns white.
 	_room.glanced_back.connect(ScreenManager.show_loading_if.bind(GameState.run_load_status), CONNECT_ONE_SHOT)
 	_room.leave()
@@ -152,17 +159,24 @@ func _start_run() -> void:
 	RunLoader.hand_over(RunLoader.build_config(RunLoader.saved_meta_levels()))
 	GameState.change_state(GameState.AppState.RUN, scene)
 
-## The menu fades out while the room camera glides to the bar, then the shop opens.
-func _open_shop() -> void:
-	if _leaving_menu or GameState.current != GameState.AppState.MAIN_MENU or ScreenManager.is_fading():
+## The menu fades out while the room camera glides to the bar, then the shop opens. instant skips
+## the fade and the glide: the screen opens straight on the shop.
+func _open_shop(instant := false) -> void:
+	if _leaving_menu or GameState.current != GameState.AppState.MAIN_MENU:
+		return
+	if not instant and ScreenManager.is_fading():
 		return
 	_leaving_menu = true
 	_layout.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 	_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
-	var fade := create_tween()
-	fade.tween_property(_layout, ^"modulate:a", 0.0, 0.22)
-	fade.tween_callback(_layout.hide)
-	await _room.go_to_shop()
+	if instant:
+		_layout.modulate.a = 0.0
+		_layout.hide()
+	else:
+		var fade := create_tween()
+		fade.tween_property(_layout, ^"modulate:a", 0.0, 0.22)
+		fade.tween_callback(_layout.hide)
+	await _room.go_to_shop(instant)
 	_shop = SHOP_SCENE.instantiate()
 	_shop.in_room = true
 	_shop.board_rect = _room.shop_board_rect
