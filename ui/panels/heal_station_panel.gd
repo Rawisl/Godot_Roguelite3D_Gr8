@@ -73,10 +73,10 @@ func refresh() -> void:
 	var info := service.get_tower_info(slot_id)
 	if info.is_empty():
 		return
-	show_info(info, service.is_prep())
+	show_info(info, service.can_operate())
 
 ## Kept apart from refresh so the test scene can draw it without a BuildService.
-## Sell exists only in PREP, like on the Tower panel, except a broken station that shows why.
+## Upgrade and sell show while building actions are allowed, like on the Tower panel.
 func show_info(info: Dictionary, in_prep: bool) -> void:
 	_info = info
 	_in_prep = in_prep
@@ -140,7 +140,7 @@ func _on_sell_pressed() -> void:
 	var dialog := CONFIRM_DIALOG.instantiate()
 	dialog.setup(&"dialog.sell.title", &"dialog.sell.body",
 		{"name": tr((info.data as TowerData).display_name), "level": info.level, "gold": info.sell_value},
-		true, func() -> bool: return service.is_prep() and not service.get_tower_info(id).is_empty())
+		true, func() -> bool: return service.can_operate() and not service.get_tower_info(id).is_empty())
 	dialog.confirmed.connect(func(): service.sell(id))
 	if ScreenManager.open_dialog(dialog):
 		_transaction_dialog = dialog
@@ -179,7 +179,7 @@ func _on_store_changed(id: StringName, new_hp: int, new_max_hp: int) -> void:
 		info["hp"] = new_hp
 		info["max_hp"] = new_max_hp
 	_next_refresh = TimeManager.real_time + REFRESH_INTERVAL
-	show_info(info, service.is_prep() if service != null else _in_prep)
+	show_info(info, service.can_operate() if service != null else _in_prep)
 
 func _on_any_change(_value: Variant) -> void:
 	if visible:

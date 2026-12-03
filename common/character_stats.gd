@@ -63,6 +63,9 @@ const MAX_INT := 9223372036854775807
 @export_group("Status Effects")
 @export var max_stun_duration: float = 1.5
 @export var stun_immunity_duration: float = 3.0
+## Share of move_speed lost while Slowed, and the longest a Slow can last (CMB-13).
+@export var commander_slow_pct: float = 0.4
+@export var commander_slow_max_duration: float = 3.0
 
 @export_group("Commander Progression")
 ## XP needed for the first level, and how much more each next level needs.

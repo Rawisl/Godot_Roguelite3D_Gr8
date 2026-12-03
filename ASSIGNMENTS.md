@@ -1764,7 +1764,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-NG7
 - Người: Ngọc
 - Tuần: 12 | Giờ ước tính: 2 | Nguồn: Nháp tuần 12 (đã code, chờ merge)
-- Trạng thái: Đang review
+- Trạng thái: Xong
 - Việc: Đưa vào main các phần đã làm: vòng min range của Cannon, bỏ qua intro menu, gợi ý giữ E ở trạm hồi (PR #285); nút camera góc nhìn thứ ba đổi từ F5 sang T và đồng bộ phím trong SRS
 - Nghiệm thu: Ba tính năng và phím T chạy trên main; SRS ghi đúng phím
 - Tệp liên quan: ui/world/range_ring.gd, ui/screens/main_menu.tscn, systems/camera/, project.godot
@@ -1775,13 +1775,13 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-NG8
 - Người: Ngọc
 - Tuần: 12 | Giờ ước tính: 5 | Nguồn: Nháp tuần 12 (hiệu ứng debuff)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: Component trạng thái dùng chung: Stun và Slow cho chỉ huy (vũng độc Centipede), tower bắn chậm khi Sniper bắn trúng; trạm hồi không xóa hiệu ứng; trong Hazard Trial hiệu ứng nằm trên bản sao chỉ số
 - Nghiệm thu: Slow, Stun, chậm bắn đúng thời lượng, trúng lại chỉ làm mới; timer Slow không rò ra ngoài phòng Hazard; có runner
 - Tệp liên quan: mới: common/status_component.gd; entities/commander/commander.gd; entities/tower/tower.gd; entities/enemy/skeletal_centipede.gd; systems/hazard/hazard_trial.gd
 - ID SRS: CMB-12..17, TWR-19, EN-28, HUD-38, EVB-69
 - Cần xong trước: W12-NG6
-- Ghi chú: Thiết kế: docs/update1/status-effects. Đụng tower (Mạnh) và enemy (Kiệt)
+- Ghi chú: Thiết kế: docs/update1/status-effects. Đụng tower (Mạnh) và enemy (Kiệt). Runner: tests/test_status_component_runner. common/status_component.gd giữ Slow, Stun, miễn stun (chỉ huy) và FIRE_SLOW (tower); chủ thể tự gọi tick(). Enemy.apply_slow/apply_burn giữ nguyên. Tower chậm bắn bằng cách hồi bắn trôi chậm lại (get_fire_rate_mult), dấu hiệu tạm là vòng xanh entities/tower/fire_slow_mark.tscn, Kim có thể thay bằng art (W12-KT16 nghe status_effect_changed). Icon Slow, Stun tạm đặt dưới hai thanh HP (ui/hud/parts/status_row), hình vẽ bằng code, vị trí còn chờ chốt. Chuyển chế độ không còn xóa Stun (CMB-15). Số mới trong balance.xlsx: commander_slow_pct, commander_slow_max_duration, tower_fire_slow_pct, tower_fire_slow_duration. Không phải sửa skeletal_centipede.gd và hazard_trial.gd (dùng poison_pool.gd và hazard_trial_state.gd). Chưa chơi thử trong editor. test_aura_runner (2 mục) và test_stun_knockback_runner (1 mục) fail y như trên main. Sửa file của Mạnh (entities/tower/, entities/projectile/, balance/balance.xlsx, data/config/), của Kiệt (entities/enemy/, common/enemy_data.gd, data/enemies/) và của Khang (ui/hud/, data/locale/strings.csv); cần tag @kiezroth, @Ender-Via và @WhoKeng trong PR
 
 ##### W12-NG9
 - Người: Ngọc
@@ -1797,13 +1797,13 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-NG10
 - Người: Ngọc
 - Tuần: 12 | Giờ ước tính: 6 | Nguồn: MỚI (task ẩn)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: Phần hệ thống của luồng liền mạch: lý do pause riêng cho intro boss; `run_elapsed` tính theo game time trừ mọi lúc pause; ghi save khi wave bắt đầu spawn và khi boss chết (không còn ghi ở SUMMARY); bảng xếp hạng ghi game_version để không trộn điểm luật cũ; bỏ lý do pause của màn thắng và REWARD_PICK; đổi chế độ trong PREP theo cooldown thường, bỏ đổi tức thì; xếp hạng theo waves_cleared rồi run_elapsed; giữ E hồi máu ở trạm được cả trong PREP (heal_channel.gd đang chỉ cho COMBAT và BOSS_COMBAT); bỏ miễn sát thương theo PREP và SUMMARY trong commander.gd
 - Nghiệm thu: Intro boss đứng mọi đồng hồ gameplay, Esc vẫn mở Pause; tắt game giữa run giữ đúng uy tín đã ghi; điểm nộp có game_version; ở PREP giữ E hồi được máu
 - Tệp liên quan: autoload/time_manager.gd, autoload/save_manager.gd, systems/sync/, backend/, entities/commander/mode_switch.gd, entities/commander/heal_channel.gd, entities/commander/commander.gd
 - ID SRS: TIME-14, RUN-03, SAV-20, LBD-04, LBD-06, LBD-07, TIME-12, HLT-20, DEAD-12, PRS-08
 - Cần xong trước: W12-NG6; riêng phần ghi save cần W12-MH17
-- Ghi chú: save_manager.gd thuộc Mạnh, systems/sync/ thuộc Khang
+- Ghi chú: save_manager.gd thuộc Mạnh, systems/sync/ thuộc Khang. Intro boss: TimeManager.begin_boss_intro() thêm lý do pause BOSS_INTRO, về x1 rồi trả lại tốc độ, phát boss_intro_finished; MH18 chỉ cần đổi thời điểm boss ra. record_wave_summary đổi tên thành record_run_progress, ghi khi wave bắt đầu spawn và khi boss trên map chết (vẫn ghi đồng bộ trên luồng chính, chưa tách luồng ghi). game_version = 3.0.0; thứ tự xếp hạng ở backend đã đúng, không cần migration. Chỉ huy Frontline di chuyển và đánh được trong PREP. Panel thắng không còn dừng game; panel tự đóng của KH11 giờ dừng đếm chỉ khi game pause. test_auth_service (gọi backend dev thật) còn fail 5 mục, chưa đối chiếu với main. Sửa thêm file của Mạnh (autoload/save_manager.gd, systems/wave/wave_manager.gd), của Kiệt (systems/run/run_state.gd, autoload/game_config.gd), của Kim (systems/camera/camera_rig.gd, autoload/audio_manager.gd) và của Khang (ui/screens/victory_screen.gd, data/locale/strings.csv); cần tag @kiezroth, @Ender-Via, @kimvux và @WhoKeng trong PR
 
 ##### W12-NG11
 - Người: Ngọc
@@ -1873,7 +1873,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-KT14
 - Người: Kiệt
 - Tuần: 12 | Giờ ước tính: 7 | Nguồn: MỚI (task ẩn)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: Xây, nâng, bán, thu hồi giữa trận: gỡ khóa is_prep(); từ chối ô có quân trong 1.5 m hoặc làm chặn đường, kiểm lại lúc xác nhận; hoàn 90% (Hoàn vốn tối đa 95%); thu hồi 100% trong 30 s; trụ có sẵn bán được từ wave 3; hộp xác nhận không dừng game; mục meta shop SELL_REFUND (giá 30 / 50 / 70 / 100 / 140); dọn đổ nát bất cứ lúc nào; luật cấm chặn kín kiểm từ cả ba lối spawn; vòng sáng slot do người chơi bật bằng `slot_highlight_toggle`, không còn gắn với PREP (mặc định tắt; đang mở panel Xây hoặc vòng chọn thì luôn hiện; ở Frontline slot trong tầm vẫn sáng)
 - Nghiệm thu: Xây giữa combat chạy ở x1, x3; thu hồi sau khi đã bắn bị từ chối; SELL_REFUND lưu qua lần mở game; có runner
 - Tệp liên quan: systems/build/build_service.gd, systems/economy/meta_shop_service.gd, data/config/meta_shop/, entities/tower/, systems/build/slot_manager.gd

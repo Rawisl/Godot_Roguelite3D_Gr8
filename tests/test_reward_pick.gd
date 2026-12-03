@@ -38,7 +38,6 @@ func _unhandled_input(event: InputEvent) -> void:
 func _enter(picks: int) -> void:
 	_pending = picks
 	EventBus.xp_changed.emit(0.0, 2, 10.0, _pending)
-	TimeManager.request_pause(TimeManager.REASON_REWARD_PICK)
 	EventBus.state_changed.emit(&"REWARD_PICK", GameState.wave_state)
 
 ## Same order as the real run: one pick used, the slots updated, PREP once no pick is left.
@@ -54,5 +53,4 @@ func _on_reward_picked(card_id: StringName, slot_kind: StringName, new_level: in
 
 func _leave() -> void:
 	_pending = 0
-	TimeManager.release_pause(TimeManager.REASON_REWARD_PICK)
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)

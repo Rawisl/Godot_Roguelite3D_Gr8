@@ -263,11 +263,11 @@ func test_stun_state_and_immunities() -> void:
 	assert_true(not bool(commander.apply_stun(1.0)), "Cannot stun in Commander Mode")
 	commander.is_commander_mode = false
 
-	# 9. Mode switch to COMMANDER clears active stun
+	# 9. Mode switch to COMMANDER keeps the active stun (CMB-15)
 	commander.apply_stun(1.5)
 	assert_true(commander.is_stunned, "Commander stunned before mode switch")
 	commander._on_mode_changed(&"COMMANDER")
-	assert_true(not commander.is_stunned, "Active stun cleared on switching to COMMANDER mode")
+	assert_true(commander.is_stunned, "Switching to COMMANDER mode does not clear the stun (CMB-15)")
 	commander.is_commander_mode = false
 
 	# 10. Death resets stun & immunity

@@ -25,6 +25,8 @@ var last_level: int = 0
 var _ring_on := false
 ## True while the tutorial hides this slot's ring (only the starter slots stay lit).
 var _ring_suppressed := false
+## Lit because the Frontline commander stands within slot_wheel_range.
+var _ring_near := false
 
 var facing: Vector3:
 	get: return global_basis.x
@@ -184,13 +186,18 @@ func set_hovered(v: bool) -> void:
 func set_selected(v: bool) -> void:
 	ShaderParams.set_param(marker, &"selected", 1.0 if v else 0.0)
 
+## Frontline: the commander is close enough to open the slot wheel here.
+func set_ring_near(v: bool) -> void:
+	_ring_near = v
+	marker.visible = _ring_visible()
+
 ## While the tutorial waits for the starter towers every other slot hides its ring.
 func set_ring_suppressed(v: bool) -> void:
 	_ring_suppressed = v
 	marker.visible = _ring_visible()
 
 func _ring_visible() -> bool:
-	return _ring_on and is_free() and not _ring_suppressed
+	return (_ring_on or _ring_near) and is_free() and not _ring_suppressed
 
 func _run_state() -> RunState:
 	if not is_inside_tree():

@@ -106,7 +106,9 @@ hud.heal.release,Nhả E rồi giữ lại
 hud.heal.depleted,Trạm đã cạn
 hud.heal.destroyed,Trạm bị phá
 hud.heal.full_hp,Đã đầy máu
-hud.heal.combat_only,Chỉ dùng khi chiến đấu
+hud.heal.combat_only,Không dùng được lúc này
+hud.status.slow,Bị làm chậm
+hud.status.stun,Bị choáng
 hud.heal.frontline_only,Chỉ dùng khi chỉ huy ở tiền tuyến
 hud.heal.under_attack,Đang bị tấn công
 hud.heal.stations,Trạm {alive}/{total}
@@ -246,6 +248,7 @@ panel.heal.rate,Hồi chỉ huy
 panel.heal.rate_value,+{rate} HP/s
 panel.heal.level,Cấp
 panel.build.blocks_path,Đường đi sẽ bị chặn
+panel.build.enemy_in_cell,Có quân địch quá gần
 panel.build.clear_rubble,Dọn đổ nát
 panel.tower.level_tier,Cấp {level} · Bậc {tier}
 panel.tower.sell_locked,Mở bán từ wave {wave}
@@ -400,6 +403,9 @@ shop.cmd_level_cap.effect,Chỉ huy có thể lên đến cấp {value}
 shop.emg_repair.name,Sửa chữa hiệu quả
 shop.emg_repair.effect,Mỗi lượt sửa khẩn cấp hồi {value}% máu Thành
 shop.emg_repair.note,"Chỉ tăng lượng hồi. Vẫn tối đa 3 lượt mỗi run, hồi chiêu không đổi."
+shop.sell_refund.name,Hoàn vốn
+shop.sell_refund.effect,Bán tower hoàn {value}% vàng đã bỏ ra
+shop.sell_refund.note,"Tối đa 95%. Thu hồi trong 30 giây đầu vẫn hoàn đủ 100%."
 lbd.title,Bảng xếp hạng
 lbd.refresh,Làm mới
 lbd.retry,Thử lại
