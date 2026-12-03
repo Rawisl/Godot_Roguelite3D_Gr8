@@ -270,7 +270,7 @@ func _setup_input() -> void:
 	add_child(_cmd_input)
 
 
-## The commander never walks into any of the spawn zones (SPN-02): a step that would end inside
+## The commander never walks into any of the spawn zones: a step that would end inside
 ## one is undone on the ground plane.
 func _keep_out_of_spawn_zones(before: Vector3) -> void:
 	for node in get_tree().get_nodes_in_group(&"spawn_zone"):

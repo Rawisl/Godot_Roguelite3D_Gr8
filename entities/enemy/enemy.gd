@@ -168,7 +168,7 @@ static func invalidate_node_cache() -> void:
 	_cached_enemies.clear()
 # Shared lane reference used for nav_progress calculation.
 static var _lane: Path3D = null
-## The lane curve of the zone this unit spawned in (SPN-17); nav_progress is measured on it.
+## The lane curve of the zone this unit spawned in; nav_progress is measured on it.
 ## Null falls back to the level's main lane.
 var lane_path: Path3D = null
 ## The spawn zone this unit came out of; it leaves spawn grace when it walks out of that box.

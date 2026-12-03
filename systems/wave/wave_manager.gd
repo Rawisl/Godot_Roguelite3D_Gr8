@@ -146,9 +146,9 @@ var waves_cleared: int:
 var spawn_timer: float = 0.0
 
 var spawn_point: Vector3 = Vector3(14.0, 0.0, 0.0)
-## Waves 1 to this one only spawn on the main lane, so the tutorial stays simple (SPN-17).
+## Waves 1 to this one only spawn on the main lane, so the tutorial stays simple.
 const LANE_MAIN_ONLY_WAVES := 3
-## Every spawn zone of the level (SPN-16), sorted by name so the lane draw is stable, and the main
+## Every spawn zone of the level, sorted by name so the lane draw is stable, and the main
 ## one (group spawn_zone_main, else the first). Empty without a level: spawn_point is used.
 var _spawn_zones: Array[Area3D] = []
 var _main_zone: Area3D = null
@@ -403,7 +403,7 @@ func _collect_spawn_zones() -> void:
 		_main_zone = _spawn_zones[0]
 
 
-## The spawn zone a wave uses (SPN-17): the main one for waves 1 to lane_main_only_waves, boss
+## The spawn zone a wave uses: the main one for waves 1 to lane_main_only_waves, boss
 ## waves and a level with one zone; otherwise one zone drawn by an RNG seeded from run_seed and
 ## the wave, so the same run_seed gives the same lanes.
 func get_wave_zone(wave_num: int) -> Area3D:
@@ -424,7 +424,7 @@ func get_wave_lane(wave_num: int) -> StringName:
 	return StringName(zone.name) if zone != null else &""
 
 
-## Announces the lane of `wave_num` once (EVB-71), so the map lights the warning of the next wave.
+## Announces the lane of `wave_num` once, so the map lights the warning of the next wave.
 func _announce_lane(wave_num: int) -> void:
 	if wave_num == _lane_sent_for or _spawn_zones.is_empty():
 		return
@@ -779,7 +779,7 @@ func start_combat() -> void:
 		wave_fsm_state_changed.emit(wave_state, old_state)
 		EventBus.state_changed.emit(&"BOSS_COMBAT" if is_boss else &"COMBAT", StringName(Enums.WaveState.keys()[old_state]))
 	EventBus.wave_started.emit(current_wave, is_boss)
-	# The next wave's lane is fixed the moment this one starts spawning (EVB-71).
+	# The next wave's lane is fixed the moment this one starts spawning.
 	_announce_lane(current_wave + 1)
 	_refresh_next_wave_available()
 	if is_new_wave:
@@ -1196,7 +1196,7 @@ func _try_spawn_next_enemy() -> void:
 	if spawn_queue.is_empty():
 		return
 
-	# The whole wave comes out of its own lane (SPN-17).
+	# The whole wave comes out of its own lane.
 	var next_label: int = _spawn_waves[0] if not _spawn_waves.is_empty() else _latest_started_wave
 	var candidate_pos: Vector3 = _random_point_in_wave_zone(next_label)
 	_last_candidate_pos = candidate_pos
