@@ -74,6 +74,7 @@ func _new_run() -> void:
 	_enter_prep()
 
 func _enter_prep() -> void:
+	EventBus.next_wave_available_changed.emit(true)
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	EventBus.hazard_trial_offered.emit(_wave, 1, ROOM_TYPES.size(), ROOM_TYPES)
 

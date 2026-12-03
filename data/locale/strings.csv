@@ -629,6 +629,13 @@ credits.by.team_rodin,"Nhóm phát triển, dựng bằng Hyper3D Rodin"
 credits.item.ai_models,"Fox Commander, Skeletal Centipede, Trạm hồi lực, Cổng Hazard"
 credits.by.team_ai,"Nhóm phát triển, dựng bằng Tripo 3D và Hyper3D"
 credits.by.team,Nhóm phát triển
+credits.item.menu_room,"Phòng quán ở menu chính: model, texture đá, gỗ và mái"
+credits.item.arena,"Map arena: tường thành, cổng, bầu trời, shader nền đất và đá"
+credits.role.player,"Chỉ huy, chiến đấu, vũ khí, backend"
+credits.role.enemy,"Quân địch, boss, wave, kết thúc run"
+credits.role.tower,"Tower, Fortress, xây dựng, kinh tế, save"
+credits.role.ui,"Giao diện, màn hình, tutorial, đồng bộ"
+credits.role.art,"Map, model, hoạt ảnh, hiệu ứng, âm thanh"
 credits.thanks,Cảm ơn bạn đã chơi!
 loading.failed.title,Chưa thể vào trận
 loading.failed.body,Không tải được màn chơi. Hãy bấm Chơi để thử lại.

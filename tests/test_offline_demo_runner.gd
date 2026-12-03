@@ -98,7 +98,7 @@ func _ready() -> void:
 	if waves == null:
 		_finish(false, "The production run has no WaveManager")
 		return
-	EventBus.wave_start_requested.emit()
+	EventBus.next_wave_requested.emit()
 	if waves.wave_state != Enums.WaveState.COMBAT:
 		_finish(false, "The guest could not start combat")
 		return

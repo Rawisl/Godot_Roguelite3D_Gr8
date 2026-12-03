@@ -17,11 +17,11 @@ const SECTIONS: Array[Dictionary] = [
 	{
 		"title": &"credits.section.team",
 		"entries": [
-			{"name": "Ngọc"},
-			{"name": "Kiệt"},
-			{"name": "Mạnh"},
-			{"name": "Khang"},
-			{"name": "Kim"},
+			{"name": "Ngọc", "by": "credits.role.player"},
+			{"name": "Kiệt", "by": "credits.role.enemy"},
+			{"name": "Mạnh", "by": "credits.role.tower"},
+			{"name": "Khang", "by": "credits.role.ui"},
+			{"name": "Kim", "by": "credits.role.art"},
 		],
 	},
 	{
@@ -55,6 +55,8 @@ const SECTIONS: Array[Dictionary] = [
 			{"name": "credits.item.ai_models", "by": "credits.by.team_ai"},
 			{"name": "credits.item.shopkeeper", "by": "credits.by.team_rodin"},
 			{"name": "credits.item.rubble", "by": "credits.by.team"},
+			{"name": "credits.item.menu_room", "by": "credits.by.team"},
+			{"name": "credits.item.arena", "by": "credits.by.team"},
 		],
 	},
 	{

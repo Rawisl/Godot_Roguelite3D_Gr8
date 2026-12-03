@@ -214,14 +214,14 @@ func test_frenzy_is_for_good() -> void:
 func test_wave_clock() -> void:
 	print("\n[GROUP 7] Wave clock after the last spawn")
 	var wm := WaveManager.new()
-	wm.auto_advance_summary = false
 	add_child(wm)
 	var a := _walker(Vector3(-2.0, 0.0, 0.0))
 	var b := _walker(Vector3(-4.0, 0.0, 3.0))
 	wm.wave_state = Enums.WaveState.COMBAT
 	wm.spawn_queue.clear()
 	wm._first_enemy_spawned = true
-	wm.enemies_alive = 2
+	wm.register_wave_unit(a)
+	wm.register_wave_unit(b)
 	var marked := []
 	var on_marker := func(e: Node) -> void: marked.append(e)
 	EventBus.straggler_marker_shown.connect(on_marker)
@@ -238,10 +238,13 @@ func test_wave_clock() -> void:
 	wm._update_straggler_clock(GameConfig.wave_hard_cap - GameConfig.frenzy_time)
 	assert_true(a.is_dead and b.is_dead and _deaths.size() == 2 and _deaths.all(func(d: Dictionary) -> bool: return d["is_cull"]),
 			"The hard cap removes every unit left as a cull")
-	assert_true(wm.enemies_alive == 0 and wm.wave_state == Enums.WaveState.SUMMARY, "The wave ends")
+	await get_tree().process_frame
+	assert_true(wm.enemies_alive == 0 and wm.waves_cleared == 1 and wm.wave_state == Enums.WaveState.PREP, "The wave ends")
 	EventBus.straggler_marker_shown.disconnect(on_marker)
 
 	wm._reset_straggler_clock()
+	wm._first_enemy_spawned = true
+	wm.spawn_queue.clear()
 	wm.spawn_queue.append(GRUNT_SCENE)
 	wm._update_straggler_clock(GameConfig.wave_hard_cap + 1.0)
 	assert_true(wm._since_last_spawn < 0.0, "The clock waits while units are still queued")

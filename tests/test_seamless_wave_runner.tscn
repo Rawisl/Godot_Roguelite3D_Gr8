@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://baidn7y4kaio1"]
+
+[ext_resource type="Script" path="res://tests/test_seamless_wave_runner.gd" id="1_runner"]
+
+[node name="TestSeamlessWaveRunner" type="Node"]
+script = ExtResource("1_runner")

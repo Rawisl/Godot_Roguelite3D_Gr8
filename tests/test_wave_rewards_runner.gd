@@ -1,11 +1,11 @@
 extends Node
 
 ## Automated test runner for:
-## - Wave FSM (PREP-COMBAT-SUMMARY), clear time, x1 downscale, projectile cleanup
+## - Wave FSM (PREP-COMBAT-PREP), clear time, fast forward kept across a clear
 ## - XpTracker (hit_by_commander 100% vs 50%, level curve 5, 14, 27, 44, pending_picks)
 ## - Commander kill gold bonus (frontline_gold_mult = 1.25)
-## - Commander kill gold in the wave total: wave_gold_base, cull, summary gold_base (group 3B)
-## - Boss gold in gold_total is not multiplied by frontline_gold_mult (group 3C)
+## - Commander kill gold in the wave total: wave_gold_base, cull, wallet at the clear (group 3B)
+## - Boss gold paid at the clear is not multiplied by frontline_gold_mult (group 3C)
 ## - Kill gold comes from WaveRewardTable with the commander bonus applied once (enemy.gd)
 
 const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
@@ -43,12 +43,9 @@ func _ready() -> void:
 	await test_commander_kill_gold_in_wave_total()
 	await test_boss_gold_ignores_commander_multiplier()
 	for speed in [1, 2, 3]:
-		test_wave_summary_and_wallet_crediting(speed)
-	test_ruined_towers_from_slots()
+		test_wave_clear_and_wallet_crediting(speed)
 	test_boss_gold_only_on_boss_defeated()
 	test_loss_cancels_wave_gold_and_bonus()
-	test_summary_continue_requested_advances_wave()
-	test_prj06_projectile_cleanup_at_end_of_summary()
 	test_time03_auto_revert_to_x1_on_boss_intro()
 	test_game_time_under_fast_forward()
 	test_cmb10_firebomb_dot_tick_commander_xp()
@@ -72,6 +69,15 @@ func assert_true(cond: bool, test_name: String) -> void:
 	else:
 		fails += 1
 		printerr("  [FAIL] %s" % test_name)
+
+
+## Empties the queue and clears the running wave, as if its last unit had just died.
+func _end_wave(wm: WaveManager) -> void:
+	if wm.wave_state == Enums.WaveState.PREP:
+		wm.wave_state = Enums.WaveState.COMBAT
+	wm.waves_cleared = wm.current_wave - 1
+	wm.spawn_queue.clear()
+	wm._finish_wave_clear()
 
 
 func test_xp_tracker_level_curve_and_caps() -> void:
@@ -225,9 +231,8 @@ func _free_after_nav_setup(nodes: Array) -> void:
 func test_commander_kill_gold_in_wave_total() -> void:
 	print("\n[GROUP 3B] Commander kill gold in the wave total (WaveManager wave 1)")
 	var wave_manager := WaveManager.new()
-	wave_manager.auto_advance_summary = false
 	add_child(wave_manager)
-	EventBus.wave_start_requested.emit()
+	EventBus.next_wave_requested.emit()
 	assert_true(wave_manager.current_wave == 1, "WaveManager is on wave 1")
 	assert_true(wave_manager._wave_gold_base == 0.0, "wave_gold_base starts at 0 in COMBAT")
 
@@ -251,37 +256,34 @@ func test_commander_kill_gold_in_wave_total() -> void:
 	wave_manager.free()
 	await _free_after_nav_setup([plain, flagged])
 
-	# Wave with a single flagged Grunt: the summary reports the accumulated kill gold.
-	var summary_manager := WaveManager.new()
-	summary_manager.auto_advance_summary = false
-	add_child(summary_manager)
-	var summaries: Array[Dictionary] = []
-	var on_summary := func(s: Dictionary): summaries.append(s)
-	EventBus.wave_summary_ready.connect(on_summary)
-	EventBus.wave_start_requested.emit()
+	# Wave with a single flagged Grunt: the clear pays the accumulated kill gold.
+	var gold_mgr := GoldManager.new()
+	add_child(gold_mgr)
+	gold_mgr.reset()
+	var start := gold_mgr.gold
+	var clear_manager := WaveManager.new()
+	add_child(clear_manager)
+	EventBus.next_wave_requested.emit()
 	var single := _kill_grunt(true)
-	summary_manager.set("spawn_queue", [])
-	summary_manager.set("enemies_alive", 0)
-	summary_manager._end_combat_to_summary()
-	assert_true(summaries.size() == 1, "Summary emitted for the single-Grunt wave")
-	var expected_base: int = int(round(flagged_gold))
-	assert_true(summaries.size() == 1 and summaries[0].get("gold_base") == expected_base, "Summary gold_base is the rounded commander kill gold")
-	assert_true(is_equal_approx(summary_manager._wave_gold_base, flagged_gold), "wave_gold_base holds the commander kill gold at SUMMARY")
-	EventBus.wave_summary_ready.disconnect(on_summary)
-	summary_manager.free()
+	assert_true(is_equal_approx(clear_manager._wave_gold_base, flagged_gold), "wave_gold_base holds the commander kill gold before the clear")
+	_end_wave(clear_manager)
+	assert_true(clear_manager.waves_cleared == 1, "The single-Grunt wave is cleared")
+	assert_true(gold_mgr.gold - start == WaveRewardTable.floor_gold(flagged_gold), "The clear pays the commander kill gold")
+	clear_manager.free()
+	gold_mgr.free()
 	await _free_after_nav_setup([single])
 
 
 func test_boss_gold_ignores_commander_multiplier() -> void:
 	print("\n[GROUP 3C] Boss gold is not multiplied by frontline_gold_mult")
 	var wave := 5
+	var gold_mgr := GoldManager.new()
+	add_child(gold_mgr)
+	gold_mgr.reset()
+	var start := gold_mgr.gold
 	var wave_manager := WaveManager.new()
-	wave_manager.auto_advance_summary = false
 	wave_manager.current_wave = wave
 	add_child(wave_manager)
-	var summaries: Array[Dictionary] = []
-	var on_summary := func(s: Dictionary): summaries.append(s)
-	EventBus.wave_summary_ready.connect(on_summary)
 
 	var bulwark: Bulwark = preload("res://entities/enemy/bulwark.tscn").instantiate() as Bulwark
 	bulwark.data = preload("res://data/bosses/bulwark_boss.tres")
@@ -294,39 +296,33 @@ func test_boss_gold_ignores_commander_multiplier() -> void:
 	assert_true(wave_manager._boss_defeated_this_wave, "Boss death marks the boss as defeated this wave")
 	assert_true(wave_manager._wave_gold_base == 0.0, "Boss death adds no kill gold")
 
-	wave_manager.set("spawn_queue", [])
-	wave_manager.set("enemies_alive", 0)
-	wave_manager._end_combat_to_summary()
-	assert_true(summaries.size() == 1, "Summary emitted for the boss wave")
-	if summaries.size() == 1:
-		var s: Dictionary = summaries[0]
-		var expected_boss := WaveRewardTable.floor_gold(GameConfig.wave_rewards.get_boss_gold(wave))
-		var wave_part := WaveRewardTable.floor_gold(wave_manager._wave_gold_base)
-		assert_true(int(s.get("gold_total")) - wave_part == expected_boss, "Boss part of gold_total is boss_gold_base scaled by wave only, no frontline_gold_mult")
-		assert_true(int(s.get("gold_total")) - wave_part != int(floor(float(expected_boss) * GameConfig.frontline_gold_mult)), "Boss part differs from the boss gold with frontline_gold_mult applied")
+	_end_wave(wave_manager)
+	var expected_boss := WaveRewardTable.floor_gold(GameConfig.wave_rewards.get_boss_gold(wave))
+	var gain: int = gold_mgr.gold - start
+	assert_true(gain == expected_boss, "Boss gold paid is boss_gold_base scaled by wave only, no frontline_gold_mult")
+	assert_true(gain != int(floor(float(expected_boss) * GameConfig.frontline_gold_mult)), "Boss gold differs from the boss gold with frontline_gold_mult applied")
 
-	EventBus.wave_summary_ready.disconnect(on_summary)
 	wave_manager.free()
+	gold_mgr.free()
 	await _free_after_nav_setup([bulwark])
 
 
-func test_wave_summary_and_wallet_crediting(speed: int) -> void:
-	print("\n[GROUP 5] Testing Wave Summary & Wallet Crediting at x%d" % speed)
+func test_wave_clear_and_wallet_crediting(speed: int) -> void:
+	print("\n[GROUP 5] Testing Wave Clear & Wallet Crediting at x%d" % speed)
 	var gold_mgr := GoldManager.new()
 	add_child(gold_mgr)
 	gold_mgr.reset()
 	var starting_gold := gold_mgr.gold
 
 	var wave_manager := WaveManager.new()
-	wave_manager.auto_advance_summary = false
 	add_child(wave_manager)
 
-	var summaries: Array[Dictionary] = []
-	var on_summary := func(s: Dictionary): summaries.append(s)
-	EventBus.wave_summary_ready.connect(on_summary)
+	var cleared: Array[int] = []
+	var on_cleared := func(w: int): cleared.append(w)
+	EventBus.wave_cleared.connect(on_cleared)
 
-	# 1. Start prep and begin combat via wave_start_requested
-	EventBus.wave_start_requested.emit()
+	# 1. Start prep and begin combat via next_wave_requested
+	EventBus.next_wave_requested.emit()
 	assert_true(gold_mgr.gold == starting_gold, "Wallet does NOT change when combat starts")
 
 	# 2. Simulate 4 Grunts dying: 2 with hit_by_commander, 2 tower-only; the kill gold already carries the commander bonus
@@ -343,64 +339,21 @@ func test_wave_summary_and_wallet_crediting(speed: int) -> void:
 	# Different clear times must credit the same accumulated gold.
 	TimeManager.set_time_scale(speed)
 	wave_manager.set("_clear_time", 15.0 * speed)
-	wave_manager.set("spawn_queue", [])
-	wave_manager.set("enemies_alive", 0)
+	var kills: int = wave_manager._kills_by_type.get("grunt", 0)
+	assert_true(kills == 4, "Wave records 4 Grunt kills")
 
-	# Transition to SUMMARY
-	wave_manager._end_combat_to_summary()
+	_end_wave(wave_manager)
 
 	# Verify wallet crediting:
 	var expected_gain := WaveRewardTable.floor_gold(2.0 * kg_cmd + 2.0 * kg_plain)
-	assert_true(gold_mgr.gold == starting_gold + expected_gain, "Wallet credits the accumulated gold at SUMMARY")
+	assert_true(gold_mgr.gold == starting_gold + expected_gain, "Wallet credits the accumulated gold at the clear")
+	assert_true(cleared == [1], "EventBus.wave_cleared emitted exactly once for wave 1")
+	assert_true(TimeManager.get_time_scale() == speed, "Clearing a wave keeps the fast forward level")
+	TimeManager.reset_time_scale()
 
-	# Verify Summary dictionary
-	assert_true(summaries.size() == 1, "EventBus.wave_summary_ready emitted exactly once")
-	var s: Dictionary = summaries[0]
-	assert_true(s.get("wave_index") == 1, "Summary wave_index is 1")
-	assert_true(not s.has("clear_tier") and not s.has("gold_mult"), "Summary omits the old clear tier and multiplier")
-	assert_true(not s.has("early_call_bonus"), "Summary excludes early_call_bonus")
-	assert_true(s.get("gold_total") == expected_gain, "Summary gold_total matches the wallet gain")
-	assert_true(s.get("kills_by_type", {}).get("grunt") == 4, "Summary records 4 Grunt kills")
-
-	# Verify Time scale auto resets to x1
-	assert_true(TimeManager.get_time_scale() == 1, "TimeManager speed auto drops to x1 on SUMMARY")
-
-	EventBus.wave_summary_ready.disconnect(on_summary)
+	EventBus.wave_cleared.disconnect(on_cleared)
 	wave_manager.free()
 	gold_mgr.free()
-
-
-func test_ruined_towers_from_slots() -> void:
-	print("\n[GROUP 7] Testing Ruined Towers Read from Slots (not Towers)")
-	var slot_scene := preload("res://systems/build/slot.tscn")
-	var slot: Slot = slot_scene.instantiate()
-	slot.slot_id = &"slot_test"
-	slot.state = Enums.SlotState.RUINED
-	slot.last_data = preload("res://data/towers/arrow.tres")
-	slot.last_level = 2
-	add_child(slot)
-
-	var wave_manager := WaveManager.new()
-	wave_manager.auto_advance_summary = false
-	add_child(wave_manager)
-
-	var summaries: Array[Dictionary] = []
-	var on_summary := func(s: Dictionary): summaries.append(s)
-	EventBus.wave_summary_ready.connect(on_summary)
-
-	wave_manager._end_combat_to_summary()
-
-	assert_true(summaries.size() == 1, "Summary emitted")
-	var s: Dictionary = summaries[0]
-	var ruined: Array = s.get("ruined_towers", [])
-	assert_true(ruined.size() == 1, "ruined_towers contains 1 ruined slot")
-	assert_true(ruined[0].get("type") == &"arrow", "Ruined tower type is arrow")
-	assert_true(ruined[0].get("level") == 2, "Ruined tower level is 2")
-	assert_true(ruined[0].get("rebuild_cost") == slot.get_rebuild_cost(), "Ruined tower rebuild_cost matches slot.get_rebuild_cost()")
-
-	EventBus.wave_summary_ready.disconnect(on_summary)
-	wave_manager.free()
-	slot.free()
 
 
 func test_boss_gold_only_on_boss_defeated() -> void:
@@ -411,23 +364,21 @@ func test_boss_gold_only_on_boss_defeated() -> void:
 	var starting_gold := gold_mgr.gold
 
 	var wave_manager := WaveManager.new()
-	wave_manager.auto_advance_summary = false
 	wave_manager.current_wave = 5 # wave 5 is boss wave interval
 	add_child(wave_manager)
 
 	# 1. End combat on wave 5 WITHOUT boss_defeated firing -> No boss gold
-	wave_manager._end_combat_to_summary()
+	_end_wave(wave_manager)
 	assert_true(gold_mgr.gold == starting_gold, "Wave 5 without boss_defeated gives 0 boss gold")
 	wave_manager.free()
 
 	# 2. End combat on wave 5 WITH boss_defeated firing -> Grants boss gold
 	var wave_manager_boss := WaveManager.new()
-	wave_manager_boss.auto_advance_summary = false
 	wave_manager_boss.current_wave = 5
 	add_child(wave_manager_boss)
 
 	EventBus.boss_defeated.emit()
-	wave_manager_boss._end_combat_to_summary()
+	_end_wave(wave_manager_boss)
 
 	var expected_boss_gold := WaveRewardTable.floor_gold(GameConfig.wave_rewards.get_boss_gold(5))
 	assert_true(gold_mgr.gold == starting_gold + expected_boss_gold, "Wave 5 with boss_defeated gives scaled boss gold")
@@ -444,79 +395,22 @@ func test_loss_cancels_wave_gold_and_bonus() -> void:
 	var starting_gold := gold_mgr.gold
 
 	var wave_manager := WaveManager.new()
-	wave_manager.auto_advance_summary = false
 	add_child(wave_manager)
 
-	EventBus.wave_start_requested.emit()
+	EventBus.next_wave_requested.emit()
 
 	# Kill enemy
 	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, 4, 1, false, true)
 
-	# Fortress destroyed before summary
+	# Fortress destroyed before the clear
 	EventBus.fortress_destroyed.emit()
 
-	wave_manager._end_combat_to_summary()
+	_end_wave(wave_manager)
 
 	assert_true(gold_mgr.gold == starting_gold, "No gold gained after Fortress destroyed")
 
 	wave_manager.free()
 	gold_mgr.free()
-
-
-func test_summary_continue_requested_advances_wave() -> void:
-	print("\n[GROUP 10] Testing Summary Continue Request")
-	var wave_manager := WaveManager.new()
-	wave_manager.auto_advance_summary = false
-	add_child(wave_manager)
-
-	wave_manager.start_combat()
-	wave_manager.set("spawn_queue", [])
-	wave_manager.set("enemies_alive", 0)
-	wave_manager._end_combat_to_summary()
-
-	assert_true(wave_manager.wave_state == Enums.WaveState.SUMMARY, "In SUMMARY state")
-	assert_true(wave_manager.current_wave == 1, "Current wave is 1")
-
-	# Player clicks Continue on SummaryPanel
-	EventBus.summary_continue_requested.emit()
-
-	assert_true(wave_manager.wave_state == Enums.WaveState.PREP, "summary_continue_requested advances to PREP")
-	assert_true(wave_manager.current_wave == 2, "Current wave incremented to 2")
-
-	wave_manager.free()
-
-
-func test_prj06_projectile_cleanup_at_end_of_summary() -> void:
-	print("\n[GROUP 11] Testing Projectile Cleanup on Summary Advance")
-	var pool_scene := preload("res://entities/projectile/projectile_pool.tscn")
-	var pool: ProjectilePool = pool_scene.instantiate()
-	add_child(pool)
-
-	var arrow_scene := preload("res://entities/projectile/arrow_projectile.tscn")
-	var enemy_arrow_scene := preload("res://entities/projectile/enemy_projectile.tscn")
-
-	# Acquire a projectile from the pool
-	var p_pooled: Projectile = pool.acquire(arrow_scene)
-	assert_true(p_pooled != null and p_pooled.in_use, "Acquired active projectile from ProjectilePool")
-
-	# Instantiate an enemy projectile directly (like Archer does)
-	var p_enemy: Projectile = enemy_arrow_scene.instantiate()
-	add_child(p_enemy)
-	assert_true(p_enemy.is_in_group(&"projectile"), "Enemy projectile added to group projectile")
-
-	# Advance wave manager from SUMMARY
-	var wave_manager := WaveManager.new()
-	wave_manager.auto_advance_summary = false
-	add_child(wave_manager)
-	wave_manager.wave_state = Enums.WaveState.SUMMARY
-
-	wave_manager.advance_from_summary()
-
-	assert_true(not p_pooled.in_use, "Pooled projectile returned to pool / in_use is false")
-	assert_true(p_enemy.is_queued_for_deletion() or not is_instance_valid(p_enemy), "Direct projectile queued for deletion upon advance_from_summary")
-
-	wave_manager.free()
-	pool.free()
 
 
 func test_time03_auto_revert_to_x1_on_boss_intro() -> void:
