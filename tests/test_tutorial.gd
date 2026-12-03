@@ -1,9 +1,10 @@
 extends Control
 ## First run tutorial with a fake BuildService and a scratch save. Press F6: the checks run first
 ## and print a summary, then click the window once and use the keys:
-## 1: step 1, build the Arrow (Start wave grey). 2: step 2, build the Cannon. 3: step 3, start the
-## wave (button ready). 4: step 4, fight. 5: the reminder after waiting. 6: Skip from step 2.
-## 7: a run after the tutorial is done (no hint, button ready).
+## 1: step 1, build the Arrow (next wave button grey). 2: step 2, build the Cannon. 3: both towers
+## built, no hint until wave 1 (button ready). 4: step 3, fight. 5: the reminder after waiting.
+## 6: Skip from step 2. 7: a run after the tutorial is done (no hint, button ready).
+## The checks also cover the encyclopedia pages that open by themselves (GuidePages).
 ## Nothing here touches the real save.
 
 const TEST_SAVE := "user://test_tutorial_save.json"
@@ -44,8 +45,10 @@ func _ready() -> void:
 	add_child(_fake)
 	EventBus.tutorial_step_completed.connect(func(step: StringName) -> void: _steps_done.append(step))
 	EventBus.tutorial_completed.connect(func() -> void: _completed += 1)
-	if FileAccess.file_exists(TEST_SAVE):
-		DirAccess.remove_absolute(TEST_SAVE)
+	# The backup too: a missing save is read back from it.
+	for path in [TEST_SAVE, TEST_SAVE.get_basename() + ".bak"]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(path)
 	SaveManager.set_repository(LocalSaveRepository.new(TEST_SAVE))
 	SaveManager.load_save()
 	await get_tree().process_frame
@@ -93,10 +96,10 @@ func _run_checks() -> void:
 	# A new profile runs the tutorial.
 	_new_run(false)
 	_expect(_service.step == TutorialService.BUILD_ARROW and _hint.visible, "tutorial: a new profile starts at the Arrow")
-	_expect(_hint._step.text == UiFormat.tr_fmt(&"tutorial.step", {"n": 1, "total": 4}) and _hint._action.text == tr(&"tutorial.build_arrow.action")
-		and _hint._where.text == tr(&"tutorial.build_arrow.where"), "tutorial: the hint says step 1 of 4, what to do and where")
+	_expect(_hint._step.text == UiFormat.tr_fmt(&"tutorial.step", {"n": 1, "total": 3}) and _hint._action.text == tr(&"tutorial.build_arrow.action")
+		and _hint._where.text == tr(&"tutorial.build_arrow.where"), "tutorial: the hint says step 1 of 3, what to do and where")
 	_expect(not _hint._action.text.ends_with(".") and not _hint._where.text.ends_with("."), "tutorial: the hint lines end without a full stop")
-	_expect(_visible_chips() == 1, "tutorial: the Arrow step shows the camera key")
+	_expect(_visible_chips() == 2, "tutorial: the Arrow step shows the slot wheel key and Tab")
 	_expect(_button._lock_reason() == &"hud.start_wave.tutorial", "tutorial: Start wave is grey until both towers stand")
 
 	_build(&"W1", &"barricade")
@@ -108,20 +111,21 @@ func _run_checks() -> void:
 	_expect(_service.step == TutorialService.BUILD_CANNON and _steps_done == [TutorialService.BUILD_ARROW], "tutorial: the Arrow on its starter slot moves on to the Cannon")
 	_expect(not _flag_saved(), "tutorial: one tower is not enough to finish")
 	_build(GameConfig.starter_cannon_slot, &"cannon")
-	_expect(_service.step == TutorialService.START_WAVE and _flag_saved() and _completed == 1,
-		"tutorial: both towers save tutorial_done right away, before the wave")
+	_expect(_service.step == TutorialService.OFF and not _hint.visible and _flag_saved() and _completed == 1,
+		"tutorial: both towers save tutorial_done right away and the hint waits for wave 1")
 	_expect(_button._lock_reason() == &"", "tutorial: Start wave is ready once both towers stand")
 
 	EventBus.state_changed.emit(&"COMBAT")
 	_expect(_service.step == TutorialService.FIGHT and _hint._action.text == tr(&"tutorial.fight.action"), "tutorial: the wave start shows the fight hint")
-	_expect(_visible_chips() == 3 and _dot_color(3) == TutorialHint.DOT_NOW and _dot_color(0) == TutorialHint.DOT_DONE,
+	_expect(_visible_chips() == 3 and _dot_color(2) == TutorialHint.DOT_NOW and _dot_color(0) == TutorialHint.DOT_DONE,
 		"tutorial: the fight step shows three keys and the last dot is the current one")
-	_service._on_enemy_damaged(5, DamageInfo.new(5))
-	_expect(_service.step == TutorialService.FIGHT, "tutorial: a hit by a tower does not count")
-	var hit := DamageInfo.new(5)
-	hit.hit_by_commander = true
-	_service._on_enemy_damaged(5, hit)
-	_expect(_service.step == TutorialService.OFF and not _hint.visible, "tutorial: one commander hit ends the hints, no kill needed")
+	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, 5.0, 0, false, false)
+	_expect(_service.step == TutorialService.FIGHT, "tutorial: a tower kill does not count")
+	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, 0.0, 0, true, true)
+	_expect(_service.step == TutorialService.FIGHT, "tutorial: a culled enemy does not count")
+	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, 5.0, 0, false, true)
+	_expect(_service.step == TutorialService.OFF and not _hint.visible and _steps_done.has(TutorialService.FIGHT),
+		"tutorial: one commander kill ends the hints")
 
 	# The next run gets nothing.
 	_new_run(true)
@@ -173,8 +177,10 @@ func _run_checks() -> void:
 	_build(GameConfig.starter_arrow_slot, &"arrow")
 	_build(GameConfig.starter_cannon_slot, &"cannon")
 	EventBus.state_changed.emit(&"COMBAT")
-	EventBus.state_changed.emit(&"SUMMARY")
+	EventBus.state_changed.emit(&"PREP")
 	_expect(_service.step == TutorialService.OFF, "tutorial: the fight hint ends with the first wave")
+	EventBus.state_changed.emit(&"COMBAT")
+	_expect(_service.step == TutorialService.OFF, "tutorial: and does not come back on wave 2")
 
 	# A build step that waits too long reminds.
 	_new_run(false)
@@ -186,6 +192,52 @@ func _run_checks() -> void:
 		await get_tree().process_frame
 	_expect(_hint._remind.visible and _hint.visible, "tutorial: a long wait shows the hint again with a reminder tag")
 	GameConfig.tutorial_remind_seconds = seconds
+	await _check_guide_pages()
+
+func _check_guide_pages() -> void:
+	var guide := GuidePages.new()
+	add_child(guide)
+	var app_state := GameState.current
+	GameState.current = GameState.AppState.RUN
+	_new_run(false)
+	EventBus.hazard_trial_entered.emit(2, [&"grunt"])
+	_expect(guide.queue.size() == 1, "guide: the Hazard Trial page is queued the first time")
+	EventBus.hazard_trial_entered.emit(3, [&"grunt"])
+	_expect(guide.queue.size() == 1, "guide: the same page is queued once")
+	await _frames(3)
+	_expect(not guide.is_open(), "guide: it waits while the tutorial asks for its towers")
+	_build(GameConfig.starter_arrow_slot, &"arrow")
+	_build(GameConfig.starter_cannon_slot, &"cannon")
+	await _frames(3)
+	_expect(guide.is_open() and TimeManager.is_paused and SaveManager.has_seen_guide_page("encyclopedia.huong_dan_choi/hud.hazard.title"),
+		"guide: the page opens, pauses the game and is marked as seen")
+	EventBus.weapon_gained.emit(&"frost")
+	await _frames(3)
+	_expect(guide.queue.size() == 1 and ScreenManager.has_dialog(), "guide: a second page waits for the first to close")
+	var first: Control = ScreenManager._dialog_holder.get_child(-1)
+	ScreenManager.close_top_dialog()
+	await _until(func() -> bool: return not is_instance_valid(first) and guide.is_open())
+	_expect(guide.is_open() and guide.queue.is_empty(), "guide: the waiting page opens once the first has closed")
+	ScreenManager.close_top_dialog()
+	await _until(func() -> bool: return not ScreenManager.has_dialog())
+	_expect(not guide.is_open() and not TimeManager.is_paused, "guide: closing the last page lets the game run again")
+	_expect(not guide.request("encyclopedia.huong_dan_choi", "hud.hazard.title"), "guide: a page seen once never opens by itself again")
+	_expect(not guide.request("panel.weapon.title", "weapon.missing.name"), "guide: a page the encyclopedia does not have is ignored")
+	EventBus.weapon_gained.emit(&"sword_base")
+	_expect(guide.queue.is_empty(), "guide: the starting sword has no page of its own")
+	GameState.current = app_state
+	guide.free()
+
+## The encyclopedia unpins its sheet before it closes, so wait for the state rather than a count.
+func _until(done: Callable, limit := 600) -> void:
+	for i in limit:
+		if done.call():
+			return
+		await get_tree().process_frame
+
+func _frames(count: int) -> void:
+	for i in count:
+		await get_tree().process_frame
 
 ## A run start with the flag as it would be in the save.
 func _new_run(done: bool) -> void:
