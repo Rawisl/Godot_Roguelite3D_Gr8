@@ -72,7 +72,7 @@ func _commander(pos: Vector3):
 	var c = COMMANDER_SCENE.instantiate()
 	c.position = pos
 	add_child(c)
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	return c
 
 
@@ -109,7 +109,7 @@ func test_ring() -> void:
 	var p: Vector3 = _fx._ring.global_position
 	assert_true(is_equal_approx(p.x, c.global_position.x) and is_equal_approx(p.z, c.global_position.z),
 		"ring is centred on the commander")
-	var r: float = _fx._ring.get_instance_shader_parameter(&"radius")
+	var r: float = ShaderParams.get_param(_fx._ring, &"radius")
 	assert_true(is_equal_approx(r, GameConfig.frontline_aura_radius), "ring radius is frontline_aura_radius (%s)" % r)
 	var plane := _fx._ring.mesh as PlaneMesh
 	assert_true(plane != null and plane.size.x >= 2.0 * r, "plane is wide enough for the whole ring")
@@ -149,11 +149,11 @@ func test_commander_mode() -> void:
 	var c = _commander(Vector3(5, 0, 0))
 	await _settle()
 	assert_true(_fx.has_icon(arrow) and is_equal_approx(_fx.ring_fade(), 1.0), "Frontline: ring and icon on")
-	EventBus.mode_changed.emit(&"COMMANDER")
+	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	await _settle()
 	assert_true(_fx.ring_fade() == 0.0, "Commander mode: ring faded out")
 	assert_true(not _fx.has_icon(arrow), "Commander mode: icon gone")
-	EventBus.mode_changed.emit(&"FRONTLINE")
+	EventBus.commander_mode_changed.emit(&"FRONTLINE")
 	await _settle()
 	assert_true(is_equal_approx(_fx.ring_fade(), 1.0) and _fx.has_icon(arrow), "back to Frontline: both come back")
 	_clear([arrow, c])

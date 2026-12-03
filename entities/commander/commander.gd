@@ -13,7 +13,6 @@ extends CharacterBody3D
 
 # Combat & hit constants
 const COLLISION_LAYER_ENEMY: int = 3
-const TARGET_COLLIDER_PADDING: float = 0.4
 const WEAPON_DATA_PATH := "res://data/weapons/%s.tres"
 const WEAPON_SOURCE: StringName = &"weapon"
 const WEAPON_DEALT_BONUS: StringName = &"weapon_dealt_bonus"
@@ -44,8 +43,12 @@ const POST_ACTION_DURATION: float = 0.1
 var aim_dir: Vector3 = Vector3.FORWARD
 ## Mouse point on the ground plane, Vector3.INF until the mouse has been seen or while the locked view looks above the horizon. Firebomb lands near it.
 var aim_point: Vector3 = Vector3.INF
-## Radius the sword area has in the scene; a weapon can only make it bigger.
-var _sword_area_base_radius: float = -1.0
+## One cached sector prism per arc kind (0: normal swing, 1: wide third hit), rebuilt only when the reach or arc changes.
+var _sword_prisms: Array = [[], []]
+var _sword_prism_keys: Array[Vector3] = [Vector3(-1, -1, -1), Vector3(-1, -1, -1)]
+var _sword_query := HitboxQuery.new(HitboxQuery.ENEMY_HURT_LAYER)
+var _chain_query := HitboxQuery.new(HitboxQuery.ENEMY_HURT_LAYER, 64)
+var _chain_shape := CylinderShape3D.new()
 var _equipped_weapon_data: WeaponData
 var _weapon_run_state: RunState
 var _weapon_model: Node
@@ -103,7 +106,6 @@ var _debug_timer: float = 0.0
 var _cmd_input: CommanderInput
 var _spawn_position: Vector3
 var _wave_state: StringName = &""
-var _prev_wave_state: StringName = &""
 var _is_low_hp: bool = false
 ## True while the camera is in the Hazard Trial frame.
 var _view_locked: bool = false
@@ -116,9 +118,10 @@ var _mode_switch: ModeSwitch
 ## Keys 1-3: active skill slots, cooldowns and levels.
 var skill_runner: SkillRunner
 var hazard_trial_state: HazardTrialState
+## The weapon swap key.
+var weapon_swap: WeaponSwap
 
 @onready var _aim_pivot: Node3D = %AimPivot
-@onready var _sword_area: Area3D = %SwordArea
 @onready var health: HealthComponent = %Health
 
 
@@ -130,15 +133,16 @@ func _ready() -> void:
 	_setup_stat_block()
 	_setup_health()
 	_setup_animation_player()
-	_setup_sword_area()
 	_setup_input()
 	_setup_emergency_repair()
 	_setup_heal_channel()
 	_setup_mode_switch()
 	_setup_skill_runner()
 	_setup_hazard_trial_state()
-	EventBus.mode_changed.connect(_on_mode_changed)
-	EventBus.state_changed.connect(_on_wave_state_changed)
+	_setup_weapon_swap()
+	EventBus.prep_started.connect(_on_prep_started)
+	EventBus.commander_mode_changed.connect(_on_mode_changed)
+	EventBus.state_changed.connect(_on_wave_state_changed.unbind(1))
 	EventBus.camera_frame_changed.connect(_on_camera_frame_changed)
 	EventBus.camera_view_changed.connect(_on_camera_view_changed)
 	EventBus.weapon_equipped.connect(_on_weapon_equipped)
@@ -252,24 +256,18 @@ func _setup_hazard_trial_state() -> void:
 	add_child(hazard_trial_state)
 
 
+func _setup_weapon_swap() -> void:
+	weapon_swap = WeaponSwap.new()
+	weapon_swap.name = "WeaponSwap"
+	add_child(weapon_swap)
+
+
 func _setup_input() -> void:
 	_cmd_input = CommanderInput.new()
 	_cmd_input.name = "CommanderInput"
 	if stats != null:
 		_cmd_input.buffer_time = stats.input_buffer_time
 	add_child(_cmd_input)
-
-
-func _setup_sword_area() -> void:
-	if _sword_area == null:
-		return
-	var col_shape := _sword_area.get_node_or_null("CollisionShape3D") as CollisionShape3D
-	if col_shape != null and col_shape.shape is CylinderShape3D:
-		var cylinder := col_shape.shape as CylinderShape3D
-		if _sword_area_base_radius < 0.0:
-			_sword_area_base_radius = cylinder.radius
-		var required_radius: float = get_stat(&"sword_range", 2.2) + TARGET_COLLIDER_PADDING
-		cylinder.radius = maxf(_sword_area_base_radius, required_radius)
 
 
 func _physics_process(delta: float) -> void:
@@ -942,12 +940,11 @@ func _play_attack_animation(combo_step: int) -> void:
 
 
 func _execute_sword_strike(combo_step: int) -> void:
-	if _sword_area == null or stats == null:
+	if stats == null:
 		return
 
-	var max_range: float = get_stat(&"sword_range", 2.2) + TARGET_COLLIDER_PADDING
+	var max_range: float = get_stat(&"sword_range", 2.2)
 	var arc_deg: float = COMBO_HIT3_ARC_DEG if combo_step == 3 else stats.sword_arc_deg
-	var half_arc_rad: float = deg_to_rad(arc_deg * 0.5)
 
 	var max_targets: int = stats.sword_max_targets
 	var sword_raw := _get_sword_raw_damage()
@@ -957,28 +954,24 @@ func _execute_sword_strike(combo_step: int) -> void:
 		sword_raw *= stats.combo_hit3_mult
 		knockback = stats.combo_hit3_knockback
 
+	var hits := _query_sword_hits(max_range, arc_deg, 1 if combo_step == 3 else 0)
 	var candidates: Array[Dictionary] = []
-	var bodies := _sword_area.get_overlapping_bodies()
-
-	for body in bodies:
+	for body in hits:
 		if body == self or not body.has_method("take_damage"):
 			continue
 
-		# A large target says which of its points the sword measures to; others are measured to their centre.
-		var aim_point: Vector3 = body.get_hit_point(global_position) if body.has_method(&"get_hit_point") else body.global_position
+		# Enemies are measured to the nearest point of their hurt shape; other nodes to their centre.
+		var enemy_body := body as Enemy
+		if enemy_body != null and enemy_body.is_dead:
+			continue
+		var aim_point: Vector3 = enemy_body.get_flat_hit_point(global_position) if enemy_body != null else body.global_position
 		var to_target := aim_point - global_position
 		to_target.y = 0.0
 		var dist := to_target.length()
 
-		if dist > max_range:
-			continue
-
 		var angle: float = 0.0
 		if not to_target.is_zero_approx():
 			angle = _attack_strike_dir.angle_to(to_target.normalized())
-
-		if angle > half_arc_rad:
-			continue
 
 		var entity_id: int = body.get("entity_id") if "entity_id" in body else body.get_instance_id()
 		candidates.append({
@@ -1021,6 +1014,23 @@ func _execute_sword_strike(combo_step: int) -> void:
 			target_node.take_damage(info)
 
 
+## Owners whose hurt box touches the sword's sector prism. `slot` picks the cached prism (0 normal, 1 wide hit).
+func _query_sword_hits(reach: float, arc_deg: float, slot: int) -> Array[Node3D]:
+	var height: float = stats.sword_hit_height
+	var key := Vector3(reach, arc_deg, height)
+	var count := 1 if arc_deg <= 180.0 else 2
+	if _sword_prism_keys[slot] != key or _sword_prisms[slot].size() != count:
+		_sword_prisms[slot] = HitboxQuery.make_sector_prism(reach, arc_deg, height)
+		_sword_prism_keys[slot] = key
+	_sword_query.set_shapes(_sword_prisms[slot])
+	var flat_dir := Vector3(_attack_strike_dir.x, 0.0, _attack_strike_dir.z)
+	if flat_dir.is_zero_approx():
+		flat_dir = Vector3.FORWARD
+	var origin := global_position + Vector3(0.0, stats.sword_hit_center_y - height * 0.5, 0.0)
+	var xform := Transform3D(Basis.looking_at(flat_dir.normalized(), Vector3.UP), origin)
+	return _sword_query.hit(get_world_3d().direct_space_state, xform)
+
+
 ## Total dealt multiplier for sword hits: 1 + sum of the percentage bonuses.
 func get_sword_dealt_mult() -> float:
 	return 1.0 + stat_block.get_mul_total(&"sword_damage") + get_weapon_dealt_bonus()
@@ -1057,6 +1067,7 @@ func _chain_weapon_hit(target: Enemy, damage_type: Enums.DamageType, weapon: Wea
 	var raw := sword_raw * weapon.get_param(&"chain_damage_pct")
 	var visited: Array[Enemy] = []
 	var current := target
+	var radius: float = weapon.get_param(&"chain_radius")
 	for index in int(weapon.get_param(&"chain_max_targets")):
 		if current == null:
 			break
@@ -1065,21 +1076,27 @@ func _chain_weapon_hit(target: Enemy, damage_type: Enums.DamageType, weapon: Wea
 		bolt.is_weapon_effect = true
 		current.take_damage(bolt)
 		var next: Enemy = null
-		var nearest := weapon.get_param(&"chain_radius")
-		for node in get_tree().get_nodes_in_group(&"enemy"):
-			var candidate := node as Enemy
+		var nearest := radius
+		for owner_node in _chain_hits(current, radius):
+			var candidate := owner_node as Enemy
 			if candidate == null or candidate in visited or candidate.is_dead or candidate.spawn_grace or candidate.is_queued_for_deletion():
 				continue
 			if candidate.in_hazard_room != target.in_hazard_room:
 				continue
-			var offset := candidate.global_position - current.global_position
-			var distance := Vector2(offset.x, offset.z).length()
-			if distance > weapon.get_param(&"chain_radius"):
-				continue
+			var distance := sqrt(candidate.flat_hit_distance_sq(current.global_position))
 			if next == null or distance < nearest or (is_equal_approx(distance, nearest) and _weapon_target_id(candidate) < _weapon_target_id(next)):
 				next = candidate
 				nearest = distance
 		current = next
+
+
+## Enemies whose hurt box touches a vertical cylinder of `radius` around `center_node`.
+func _chain_hits(center_node: Enemy, radius: float) -> Array[Node3D]:
+	_chain_shape.radius = radius
+	_chain_shape.height = stats.sword_hit_height
+	_chain_query.set_shape(_chain_shape)
+	var origin := center_node.global_position + Vector3(0.0, stats.sword_hit_center_y, 0.0)
+	return _chain_query.hit(get_world_3d().direct_space_state, Transform3D(Basis.IDENTITY, origin))
 
 
 func _weapon_target_id(target: Node) -> int:
@@ -1203,10 +1220,6 @@ func apply_stun(duration: float = -1.0) -> bool:
 	return true
 
 
-func can_retreat() -> bool:
-	return not is_commander_mode and not is_stunned and health != null and health.hp > 0
-
-
 func _on_hp_changed(current_hp: int, max_hp: int) -> void:
 	_refresh_weapon_dealt_bonus()
 	EventBus.commander_hp_changed.emit(current_hp, max_hp)
@@ -1216,6 +1229,10 @@ func _on_hp_changed(current_hp: int, max_hp: int) -> void:
 func _on_enemy_killed(killer: Node) -> void:
 	if killer == self and not is_commander_mode and not is_dead:
 		health.heal_fractional(health.max_hp * stat_block.get_value(&"lifesteal_pct"))
+		if not is_instance_valid(_weapon_run_state):
+			_weapon_run_state = get_tree().get_first_node_in_group(&"run_state") as RunState
+		if _weapon_run_state != null:
+			_weapon_run_state.wear_equipped_weapon()
 
 
 func _update_low_hp(current_hp: float, max_hp: int) -> void:
@@ -1274,7 +1291,6 @@ func _apply_weapon(weapon_id: StringName) -> void:
 	stat_block.set_mul(&"sword_range", WEAPON_SOURCE, range_mult - 1.0)
 	stat_block.set_mul(&"attack_interval", WEAPON_SOURCE, 1.0 / _weapon_attack_speed() - 1.0)
 	_refresh_weapon_dealt_bonus()
-	_setup_sword_area()
 
 
 func _weapon_group_node(group: StringName) -> Node3D:
@@ -1315,10 +1331,19 @@ func _weapon_attack_speed() -> float:
 
 
 func _on_wave_state_changed(new_state: StringName) -> void:
-	_prev_wave_state = _wave_state
 	_wave_state = new_state
-	if new_state == &"PREP" and _prev_wave_state != &"HAZARD_TRIAL" and not is_dead:
-		var heal_pct: float = stats.prep_heal_pct if stats else 0.35
+
+
+func _on_prep_started(_cleared_wave: int, _prestige_gain: int, _seconds_left: float) -> void:
+	_grant_prep_heal()
+
+
+## The PREP reward of the commander. In the Hazard Trial room it goes to the HP left outside.
+func _grant_prep_heal() -> void:
+	var heal_pct: float = stats.prep_heal_pct if stats else 0.10
+	if hazard_trial_state != null and hazard_trial_state.is_in_room():
+		hazard_trial_state.heal_outside(heal_pct)
+	elif not is_dead:
 		health.heal(floori(float(health.max_hp) * heal_pct))
 
 

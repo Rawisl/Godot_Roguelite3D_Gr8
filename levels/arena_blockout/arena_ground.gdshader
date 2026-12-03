@@ -6,6 +6,9 @@ uniform vec2 center_radii = vec2(27.6, 12.6);
 uniform vec2 north_river[9];
 uniform vec2 south_river[9];
 uniform float river_half_width = 2.7;
+// Earth causeways across both rivers at this x, where the side spawn lanes come out of the woods.
+uniform float crossing_x = 24.0;
+uniform float crossing_half_width = 2.2;
 uniform vec2 cave_origin = vec2(45.275, -0.8);
 uniform vec2 cave_outward = vec2(-0.999796, 0.020197);
 uniform vec4 soil : source_color = vec4(0.49, 0.36, 0.23, 1.0);
@@ -107,12 +110,38 @@ void fragment() {
 
 	float quarter = 1.0 - smoothstep(-21.55, -19.65, point.x);
 	quarter *= smoothstep(-82.0, -69.0, point.x) * (1.0 - smoothstep(44.0, 55.0, abs(point.y)));
-	ground = mix(ground, fortress_ground(point, patches, grit), quarter);
+	if (quarter > 0.0) {
+		ground = mix(ground, fortress_ground(point, patches, grit), quarter);
+	}
+
+	// The causeway's track: from the meadow across the river into the clearing in the woods.
+	float causeway_dx = point.x - crossing_x + (value_noise(vec2(point.y * 0.55, 7.0)) - 0.5) * 0.45;
+	float track = (1.0 - smoothstep(1.2, 2.6, abs(causeway_dx) + patches * 0.6))
+			* smoothstep(17.0, 21.0, abs(point.y)) * (1.0 - smoothstep(34.0, 37.0, abs(point.y)));
+	ground = mix(ground, earth * 0.92, track * 0.75);
+	// Clearing in the woods where the lane begins.
+	float glade = 1.0 - smoothstep(3.6, 5.4, length(vec2(point.x - crossing_x, abs(point.y) - 33.0)) + patches * 1.2);
+	ground = mix(ground, mix(earth, turf, 0.35), glade * 0.85);
 
 	if (point.x > north_river[0].x && abs(point.y) > 18.0 && abs(point.y) < 34.0) {
 		float channel_center = point.y < 0.0 ? river_center(point.x, north_river) : river_center(point.x, south_river);
 		vec4 river = river_surface(point, channel_center, grit);
-		ground = mix(ground, river.rgb, river.a * smoothstep(north_river[0].x, north_river[0].x + 0.9, point.x));
+		float river_fade = river.a * smoothstep(north_river[0].x, north_river[0].x + 0.9, point.x);
+		float side = abs(causeway_dx);
+		float on_causeway = 1.0 - smoothstep(crossing_half_width - 0.15, crossing_half_width + 0.15, side);
+		// The causeway stands a little above the water: its shadow falls on the downstream side.
+		float shadow = smoothstep(crossing_half_width - 0.1, crossing_half_width + 0.1, causeway_dx)
+				* (1.0 - smoothstep(crossing_half_width + 0.3, crossing_half_width + 1.8, causeway_dx));
+		// And the water darkens a little where it meets the earth on either side.
+		float contact = 1.0 - smoothstep(crossing_half_width, crossing_half_width + 0.7, side);
+		vec3 water = river.rgb * (1.0 - 0.5 * shadow) * (1.0 - 0.18 * contact);
+		ground = mix(ground, water, river_fade * (1.0 - on_causeway));
+		// Packed earth on top, its sunlit edge lighter, the shaded edge darker, wet at the foot.
+		float slope = smoothstep(crossing_half_width - 0.9, crossing_half_width - 0.1, side);
+		vec3 top = mix(soil.rgb, silt.rgb, patches * 0.5 + grit * 0.3);
+		vec3 bank = top * (causeway_dx < 0.0 ? 1.12 : 0.68);
+		vec3 causeway = mix(top, bank, slope) * mix(1.0, 0.8, river.a * slope);
+		ground = mix(ground, causeway, river_fade * on_causeway);
 	}
 
 	vec2 from_mouth = point - cave_origin;

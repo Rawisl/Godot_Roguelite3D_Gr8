@@ -170,7 +170,8 @@ func _check_menu() -> void:
 	_check("the first menu visit opens the log", ScreenManager.has_dialog() and UpdateLog.auto_opened_this_launch)
 	var initial_count := int(button.get("unread"))
 	var open_dialog := ScreenManager._dialog_holder.get_child(0)
-	var first_paper = open_dialog.get_node("%Sections").get_child(0).get_node("SectionTitle")
+	var papers := (open_dialog.get_node("%Sections") as Control).find_children("SectionTitle", "Button", true, false)
+	var first_paper := papers.filter(func(paper: Button) -> bool: return not paper.disabled).front() as Button
 	first_paper.pressed.emit()
 	_check("opening a paper decrements the menu badge", button.get("unread") == initial_count - 1)
 	open_dialog.cancel()
@@ -282,11 +283,16 @@ func _check_entries() -> void:
 	_check("empty sections are left out, order kept",
 		partial.sections().map(func(s: Dictionary) -> StringName: return s.id) == [&"new", &"bug"])
 	var shipped := UpdateLogEntry.load_latest()
-	_check("shipped entries load newest first", not shipped.is_empty() and shipped[0].version == "0.8")
-	_check("two versions ship: 0.8 Demo and 0.7 Prototype", shipped.size() == 2 and shipped[1].version == "0.7"
-		and tr(shipped[0].name_key) == "Demo" and tr(shipped[1].name_key) == "Prototype")
-	_check("0.7 only has New Feature", shipped.size() == 2 and shipped[1].sections().map(func(s: Dictionary) -> StringName: return s.id) == [&"new"])
-	_check("0.8 has all four sections", not shipped.is_empty() and shipped[0].sections().size() == 4)
+	_check("shipped entries load newest first",
+		shipped.map(func(entry: UpdateLogEntry) -> String: return entry.version) == ["0.9", "0.8", "0.7"])
+	if shipped.size() == 3:
+		_check("0.9 records the new key and 0.8 keeps the original key",
+			tr(shipped[0].name_key) == "Update 1" and shipped[0].qol.size() == 1
+			and tr(shipped[0].qol[0].text_key).ends_with("F5 sang T")
+			and tr(shipped[1].name_key) == "Demo" and tr(&"update_log.v0_8.qol.4").ends_with("(F5)"))
+		_check("0.7 Prototype only has New Feature", tr(shipped[2].name_key) == "Prototype"
+			and shipped[2].sections().map(func(s: Dictionary) -> StringName: return s.id) == [&"new"])
+		_check("0.8 has all four sections", shipped[1].sections().size() == 4)
 	_check("a missing folder gives no entries", UpdateLogEntry.load_latest("res://no_such_dir/").is_empty())
 	var keys_ok := true
 	for entry in shipped:

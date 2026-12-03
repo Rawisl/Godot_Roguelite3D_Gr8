@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="WaveModifierData" format=3 uid="uid://ddy5t74bsaoac"]
+
+[ext_resource type="Script" path="res://common/wave_modifier_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/icons/curse_armored_icon.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"armored"
+name_key = &"wave_card.curse.armored.name"
+desc_key = &"wave_card.curse.armored.desc"
+icon = ExtResource("2_icon")
+taken_mult_other = 0.8
+taken_mult_commander = 0.9

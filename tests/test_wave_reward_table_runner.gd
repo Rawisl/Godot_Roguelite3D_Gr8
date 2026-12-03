@@ -59,7 +59,7 @@ func _ready() -> void:
 	await test_hz12_wave3_gold()
 	test_wave_manager_adds_gold_as_is()
 	await test_boss_kill_adds_no_kill_gold()
-	test_summary_boss_gold_from_table()
+	test_clear_boss_gold_from_table()
 	test_xp_mult_applied()
 	test_xp_wave_resets_on_run_started()
 	await test_fake_table_injected()
@@ -282,7 +282,6 @@ func test_popup_rounds_kill_gold() -> void:
 
 func _new_wave_manager(wave: int = 1) -> WaveManager:
 	var wm := WaveManager.new()
-	wm.auto_advance_summary = false
 	wm.current_wave = wave
 	add_child(wm)
 	return wm
@@ -292,17 +291,14 @@ func test_f5_wave1() -> void:
 	print("\n[CASE] test_f5_wave1")
 	var t := GameConfig.wave_rewards
 	var wm := _new_wave_manager()
-	EventBus.wave_start_requested.emit()
+	EventBus.next_wave_requested.emit()
 	var first := _kill_unit(GRUNT_SCENE, 1, true)
 	var after_first: float = wm._wave_gold_base
-	assert_true(is_equal_approx(after_first, t.get_kill_gold(GRUNT_DATA.gold_reward, 1, true)), "Flagged Grunt adds its commander kill gold")
+	var base_gold := GRUNT_DATA.gold_reward * t.get_gold_mult(1)
+	assert_true(is_equal_approx(after_first, base_gold * GameConfig.frontline_gold_mult), "Flagged Grunt applies the commander multiplier once")
 	var second := _kill_unit(GRUNT_SCENE, 1, false)
 	var gain: float = wm._wave_gold_base - after_first
-	assert_true(is_equal_approx(gain, t.get_kill_gold(GRUNT_DATA.gold_reward, 1, false)), "Unflagged Grunt adds its plain kill gold")
-	if GRUNT_DATA.gold_reward == 4 and t.get_gold_mult(1) == 1.0 and GameConfig.frontline_gold_mult == 1.25:
-		assert_true(is_equal_approx(after_first, 5.0) and is_equal_approx(gain, 4.0), "Pinned example: flagged Grunt 5.0, unflagged 4.0")
-	else:
-		print("  [SKIP] F5 pinned numbers: data changed")
+	assert_true(is_equal_approx(gain, base_gold), "Unflagged Grunt adds its plain kill gold")
 	wm.free()
 	await _free_after_nav_setup([first, second])
 
@@ -311,7 +307,7 @@ func test_hz12_wave3_gold() -> void:
 	print("\n[CASE] test_hz12_wave3_gold")
 	var t := GameConfig.wave_rewards
 	var wm := _new_wave_manager()
-	EventBus.wave_start_requested.emit()
+	EventBus.next_wave_requested.emit()
 	var units: Array = []
 	for i in 3:
 		units.append(_kill_unit(GRUNT_SCENE, 3, true))
@@ -333,7 +329,7 @@ func test_hz12_wave3_gold() -> void:
 func test_wave_manager_adds_gold_as_is() -> void:
 	print("\n[CASE] test_wave_manager_adds_gold_as_is")
 	var wm := _new_wave_manager()
-	EventBus.wave_start_requested.emit()
+	EventBus.next_wave_requested.emit()
 	var before: float = wm._wave_gold_base
 	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, 5.4, 1, false, true)
 	assert_true(is_equal_approx(wm._wave_gold_base - before, 5.4), "WaveManager adds the emitted gold without another multiplier")
@@ -369,8 +365,8 @@ func test_boss_kill_adds_no_kill_gold() -> void:
 	await _free_after_nav_setup([bulwark])
 
 
-func test_summary_boss_gold_from_table() -> void:
-	print("\n[CASE] test_summary_boss_gold_from_table")
+func test_clear_boss_gold_from_table() -> void:
+	print("\n[CASE] test_clear_boss_gold_from_table")
 	var gold_mgr := GoldManager.new()
 	add_child(gold_mgr)
 	gold_mgr.reset()
@@ -380,8 +376,11 @@ func test_summary_boss_gold_from_table() -> void:
 	GameConfig.wave_rewards = t
 	var wm := _new_wave_manager(5)
 	EventBus.boss_defeated.emit()
-	wm._end_combat_to_summary()
-	assert_true(gold_mgr.gold - start == WaveRewardTable.floor_gold(float(GameConfig.boss_gold_base) * 2.5), "Summary boss gold comes from the table row")
+	wm.wave_state = Enums.WaveState.BOSS_COMBAT
+	wm.spawn_queue.clear()
+	wm._spawn_waves.clear()
+	wm._finish_wave_clear()
+	assert_true(gold_mgr.gold - start == WaveRewardTable.floor_gold(float(GameConfig.boss_gold_base) * 2.5), "Paid boss gold comes from the table row")
 	_restore()
 	wm.free()
 	gold_mgr.free()
@@ -408,9 +407,9 @@ func test_xp_mult_applied() -> void:
 	GameConfig.wave_rewards = t
 	var x := _new_xp_tracker()
 	var base := float(GRUNT_DATA.xp_value) * GameConfig.xp_commander_pct
-	EventBus.wave_started.emit(3)
+	EventBus.wave_started.emit(3, false)
 	assert_true(is_equal_approx(_xp_of_commander_kill(x), base * 2.0), "Wave 3 kill gains XP times xp_mult")
-	EventBus.wave_started.emit(4)
+	EventBus.wave_started.emit(4, false)
 	assert_true(is_equal_approx(_xp_of_commander_kill(x), base), "Wave 4 kill gains the plain XP")
 	x.free()
 	_restore()
@@ -423,7 +422,7 @@ func test_xp_wave_resets_on_run_started() -> void:
 	GameConfig.wave_rewards = t
 	var x := _new_xp_tracker()
 	var base := float(GRUNT_DATA.xp_value) * GameConfig.xp_commander_pct
-	EventBus.wave_started.emit(3)
+	EventBus.wave_started.emit(3, false)
 	EventBus.run_started.emit()
 	assert_true(is_equal_approx(_xp_of_commander_kill(x), base * t.get_xp_mult(1)), "A new run starts from the wave 1 XP multiplier")
 	x.free()

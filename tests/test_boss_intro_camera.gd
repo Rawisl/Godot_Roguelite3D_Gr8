@@ -31,6 +31,8 @@ func _new_rig() -> void:
 		_rig.bounds.free()
 		_rig.free()
 	_rig = CameraRig.new()
+	# These checks are about the top-down camera; a wave would otherwise open on the chase view.
+	_rig.combat_starts_third_person = false
 	_camera = Camera3D.new()
 	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_rig.add_child(_camera)
@@ -66,9 +68,9 @@ func _at(p: Vector3) -> bool:
 
 
 func _enter_intro() -> void:
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_step(0.6)
-	EventBus.state_changed.emit(&"BOSS_INTRO")
+	EventBus.state_changed.emit(&"BOSS_INTRO", GameState.wave_state)
 
 
 func _run() -> void:
@@ -96,11 +98,11 @@ func _run() -> void:
 	_enter_intro()
 	_check("panning is off during the intro", not _rig.is_panning_enabled())
 	Input.action_press(&"move_left")
-	EventBus.mode_changed.emit(&"COMMANDER")
+	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	_step(intro + 0.1)
 	Input.action_release(&"move_left")
 	_check("move keys and a mode change do not pull it off the boss", _at(boss))
-	EventBus.mode_changed.emit(&"FRONTLINE")
+	EventBus.commander_mode_changed.emit(&"FRONTLINE")
 
 	# Game time: pause holds it, x3 finishes sooner.
 	_new_rig()
@@ -118,17 +120,17 @@ func _run() -> void:
 
 	# Reduced motion: a cut.
 	_new_rig()
-	EventBus.settings_changed.emit(&"reduced_motion", true)
+	EventBus.settings_changed.emit(&"settings", &"reduced_motion", true)
 	_enter_intro()
 	_step(0.016)
 	_check("reduced motion cuts straight to the boss", _at(boss))
-	EventBus.settings_changed.emit(&"reduced_motion", false)
+	EventBus.settings_changed.emit(&"settings", &"reduced_motion", false)
 
 	# Leaving the intro: glide in 0.5 s real time to the next frame.
 	_new_rig()
 	_enter_intro()
 	_step(intro + 0.1)
-	EventBus.state_changed.emit(&"BOSS_COMBAT")
+	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
 	_check("BOSS_COMBAT ends the intro", not _rig.is_in_boss_intro())
 	_step(0.1)
 	_check("it glides back, it does not cut", _rig.is_gliding() and not _at(_commander.global_position))
@@ -137,17 +139,17 @@ func _run() -> void:
 
 	# Skipped early, in Commander mode: back to the commander, overview size.
 	_new_rig()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_step(0.6)
-	EventBus.mode_changed.emit(&"COMMANDER")
+	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	_step(0.6)
-	EventBus.state_changed.emit(&"BOSS_INTRO")
+	EventBus.state_changed.emit(&"BOSS_INTRO", GameState.wave_state)
 	_step(1.5)
-	EventBus.state_changed.emit(&"BOSS_COMBAT")
+	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
 	_step(0.6)
 	_check("a skipped intro returns to the commander", _at(_commander.global_position) and not _rig.is_in_boss_intro())
 	_check("Commander mode gets the overview size back", is_equal_approx(_camera.size, _rig.bounds.camera_size_overview))
-	EventBus.mode_changed.emit(&"FRONTLINE")
+	EventBus.commander_mode_changed.emit(&"FRONTLINE")
 
 	# Fallbacks and bounds.
 	_new_rig()

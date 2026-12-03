@@ -9,7 +9,7 @@ extends Node3D
 ## - TimeManager pause freeze and x1/x2/x3 game clock without double scaling
 ## - ParticleBudget accounting, permanent denial, <= 32 rock cap, and the 3D ash dust burst
 ## - lazy 4-slot pool growth, dust-tail/oldest recycle, reduced Q2/rocks omission, and run_started clear
-## - shader 2-vec4 instance uniform limit, premultiplied alpha, shadow-off, and 8-colour palette fidelity
+## - shader without instance uniforms, premultiplied alpha, shadow-off, and 8-colour palette fidelity
 ## - dust particle emitter: one-shot, world space, no instance uniforms, ash colour ramp, pool reuse, R scaling
 ## - radius scaling (3.0 / 4.5 / 6.6 m) without 1.0 clamp and tactical/low camera billboarding
 ## - reduce_flash accessibility and <= 3 white flashes per pausable real second window
@@ -52,7 +52,7 @@ func _ready() -> void:
 	_make_world()
 	_fx = MANAGER_SCENE.instantiate() as BossSlamFxManager
 	add_child(_fx)
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	await _frames(2)
 
 	await test_direct_event_and_independence()
@@ -81,7 +81,7 @@ func _ready() -> void:
 
 func _restore_globals() -> void:
 	ParticleBudget.limit = _saved_budget
-	EventBus.settings_changed.emit(&"reduce_flash", _saved_reduce_flash)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", _saved_reduce_flash)
 	if TimeManager.has_pause_reason(TimeManager.REASON_USER):
 		TimeManager.release_pause(TimeManager.REASON_USER)
 	TimeManager.reset()
@@ -118,7 +118,7 @@ func test_direct_event_and_independence() -> void:
 		assert_true(fx.global_position.distance_to(origin) < 0.001, "slam root sits at captured nonzero centre")
 		assert_true(fx.elapsed < 0.05 * _t, "slam starts near age zero")
 		var ground := fx.get_node_or_null(^"Ground") as MeshInstance3D
-		var st := ground.get_instance_shader_parameter(&"fx_state") as Vector4 if ground != null else Vector4.ZERO
+		var st := ShaderParams.get_param(ground, &"fx_state") as Vector4 if ground != null else Vector4.ZERO
 		assert_true(ground != null and ground.visible and st.y > 0.5,
 			"ground quad is visible immediately at age zero")
 
@@ -335,13 +335,17 @@ func test_blocking_structure_hook() -> void:
 	EventBus.screen_shake_requested.connect(on_shake)
 
 	var tower := MockTower.new()
+	tower.position = bulwark.get_stomp_center() + Vector3(0.0, 0.0, bulwark.stomp_radius + 1.5)
 	add_child(tower)
-	tower.global_position = bulwark.get_stomp_center() + Vector3(0.0, 0.0, bulwark.stomp_radius + 1.5)
 	bulwark._break_blocking_structure(tower)
 	assert_true(events.is_empty() and shake_count[0] == 0 and tower.damage_taken == 0,
 		"blocking structure out of reach emits no slam, shake or damage")
 
-	tower.global_position = bulwark.get_stomp_center() + Vector3(0.5, 0.0, 0.0)
+	# A physics body takes its place when it enters the tree, so the in-range tower is a new one.
+	tower.free()
+	tower = MockTower.new()
+	tower.position = bulwark.get_stomp_center() + Vector3(0.5, 0.0, 0.0)
+	add_child(tower)
 	var expected_center := bulwark.get_stomp_center()
 	bulwark._break_blocking_structure(tower)
 	assert_true(events.size() == 1 and shake_count[0] == 1 and tower.damage_taken > 0,
@@ -500,7 +504,7 @@ func test_lifetime_and_phases() -> void:
 	var seed_t0 := fx.get_seed()
 
 	await TimeManager.wait_game(0.18 * _t)
-	var ref_180 := (ground.get_instance_shader_parameter(&"fx_state") as Vector4).x if ground != null else -1.0
+	var ref_180 := (ShaderParams.get_param(ground, &"fx_state") as Vector4).x if ground != null else -1.0
 	var r_180 := _pressure_radius(fx, ref_180)
 	var a_180 := _pressure_alpha(fx, ref_180)
 	assert_true(_fx.get_active_count() == 1 and ground != null and ground.visible
@@ -509,18 +513,18 @@ func test_lifetime_and_phases() -> void:
 	assert_true(is_equal_approx(fx.get_seed(), seed_t0), "crack seed remains fixed at 180 ms")
 
 	await TimeManager.wait_game((0.24 - 0.18) * _t)
-	var ref_240 := (ground.get_instance_shader_parameter(&"fx_state") as Vector4).x if ground != null else -1.0
+	var ref_240 := (ShaderParams.get_param(ground, &"fx_state") as Vector4).x if ground != null else -1.0
 	assert_true(ref_240 >= fx.flash_end_time, "flash ends by 220 ms reference time")
 
 	await TimeManager.wait_game((0.45 - 0.24) * _t)
-	var ref_450 := (ground.get_instance_shader_parameter(&"fx_state") as Vector4).x if ground != null else -1.0
+	var ref_450 := (ShaderParams.get_param(ground, &"fx_state") as Vector4).x if ground != null else -1.0
 	var r_450 := _pressure_radius(fx, ref_450)
 	var a_450 := _pressure_alpha(fx, ref_450)
 	assert_true(r_450 > r_180 and a_450 < a_180 and a_450 > 0.0,
 		"at 450 ms pressure radius grew past 180 ms while alpha fell")
 
 	await TimeManager.wait_game(0.012 * _t)
-	var ref_462 := (ground.get_instance_shader_parameter(&"fx_state") as Vector4).x if ground != null else -1.0
+	var ref_462 := (ShaderParams.get_param(ground, &"fx_state") as Vector4).x if ground != null else -1.0
 	var r_462 := _pressure_radius(fx, ref_462)
 	var a_462 := _pressure_alpha(fx, ref_462)
 	# A frame can step past the short tail; then the front must already be gone, not holding.
@@ -529,7 +533,7 @@ func test_lifetime_and_phases() -> void:
 		"between 450 and 470 ms pressure front keeps moving outward without holding")
 
 	await TimeManager.wait_game(0.025 * _t)
-	var ref_487 := (ground.get_instance_shader_parameter(&"fx_state") as Vector4).x if ground != null else -1.0
+	var ref_487 := (ShaderParams.get_param(ground, &"fx_state") as Vector4).x if ground != null else -1.0
 	assert_true(ref_487 >= fx.air_end_time and is_equal_approx(_pressure_alpha(fx, ref_487), 0.0),
 		"air pressure is strictly zero by 470 ms reference time")
 
@@ -566,10 +570,12 @@ func test_lifetime_and_phases() -> void:
 	fx_long.advance(0.225)
 	var g_short := fx_short.get_node_or_null(^"Ground") as MeshInstance3D
 	var g_long := fx_long.get_node_or_null(^"Ground") as MeshInstance3D
-	var st_short := g_short.get_instance_shader_parameter(&"fx_state") as Vector4 if g_short != null else Vector4.ZERO
-	var st_long := g_long.get_instance_shader_parameter(&"fx_state") as Vector4 if g_long != null else Vector4.ZERO
-	var sh_short := g_short.get_instance_shader_parameter(&"fx_shape") as Vector4 if g_short != null else Vector4.ZERO
-	var sh_long := g_long.get_instance_shader_parameter(&"fx_shape") as Vector4 if g_long != null else Vector4.ZERO
+	var st_short := ShaderParams.get_param(g_short, &"fx_state") as Vector4 if g_short != null else Vector4.ZERO
+	var st_long := ShaderParams.get_param(g_long, &"fx_state") as Vector4 if g_long != null else Vector4.ZERO
+	var sh_short := ShaderParams.get_param(g_short, &"fx_shape") as Vector4 if g_short != null else Vector4.ZERO
+	var sh_long := ShaderParams.get_param(g_long, &"fx_shape") as Vector4 if g_long != null else Vector4.ZERO
+	assert_true(not is_equal_approx(sh_short.y, sh_long.y) and not is_equal_approx(st_short.x, st_long.x),
+		"two live slams hold different packed values at once (per-mesh material copy)")
 	assert_true(absf(st_short.x - 0.45) < 0.01 and absf(st_long.x - 0.225) < 0.01
 		and is_equal_approx(sh_short.y, 1.0) and is_equal_approx(sh_long.y, 2.2),
 		"custom total_lifetime and overlapping radii stay isolated without shared-state contamination")
@@ -609,18 +615,18 @@ func test_pause_and_speed() -> void:
 	var held_age := fx.elapsed if fx != null else -1.0
 	var ground := fx.get_node_or_null(^"Ground") as MeshInstance3D if fx != null else null
 	var streaks := fx.get_node_or_null(^"Streaks") as MeshInstance3D if fx != null else null
-	var held_g_state: Vector4 = ground.get_instance_shader_parameter(&"fx_state") if ground != null else Vector4.ZERO
-	var held_g_shape: Vector4 = ground.get_instance_shader_parameter(&"fx_shape") if ground != null else Vector4.ZERO
-	var held_d_state: Vector4 = streaks.get_instance_shader_parameter(&"fx_state") if streaks != null else Vector4.ZERO
+	var held_g_state: Vector4 = ShaderParams.get_param(ground, &"fx_state") if ground != null else Vector4.ZERO
+	var held_g_shape: Vector4 = ShaderParams.get_param(ground, &"fx_shape") if ground != null else Vector4.ZERO
+	var held_d_state: Vector4 = ShaderParams.get_param(streaks, &"fx_state") if streaks != null else Vector4.ZERO
 	var held_d_xform := streaks.global_transform if streaks != null else Transform3D.IDENTITY
 	var held_particles := _fx.active_particles()
 
 	await TimeManager.wait_real(0.20 * _t)
 	assert_true(fx != null and is_equal_approx(fx.elapsed, held_age), "elapsed freezes during pause")
 	assert_true(ground != null and streaks != null
-		and (ground.get_instance_shader_parameter(&"fx_state") as Vector4).is_equal_approx(held_g_state)
-		and (ground.get_instance_shader_parameter(&"fx_shape") as Vector4).is_equal_approx(held_g_shape)
-		and (streaks.get_instance_shader_parameter(&"fx_state") as Vector4).is_equal_approx(held_d_state)
+		and (ShaderParams.get_param(ground, &"fx_state") as Vector4).is_equal_approx(held_g_state)
+		and (ShaderParams.get_param(ground, &"fx_shape") as Vector4).is_equal_approx(held_g_shape)
+		and (ShaderParams.get_param(streaks, &"fx_state") as Vector4).is_equal_approx(held_d_state)
 		and streaks.global_transform.is_equal_approx(held_d_xform)
 		and _fx.active_particles() == held_particles,
 		"both instance vectors, transforms and particle accounting freeze during pause")
@@ -911,12 +917,10 @@ func test_lazy_cap_and_recycle() -> void:
 
 func test_shader_allocation_and_palette() -> void:
 	var stripped := _strip_shader_comments(SLAM_MAT.shader.code)
-	var instance_decls := _find_instance_uniforms(stripped)
-	var two_vec4_ok := instance_decls.size() == 2
-	for decl in instance_decls:
-		if not decl.begins_with("instance uniform vec4 "):
-			two_vec4_ok = false
-	assert_true(two_vec4_ok, "shader declares at most 2 instance uniforms and both are vec4")
+	assert_true(_find_instance_uniforms(stripped).is_empty() and not stripped.contains("instance uniform"),
+		"shader declares no instance uniforms (Web build)")
+	assert_true(stripped.contains("uniform vec4 fx_state") and stripped.contains("uniform vec4 fx_shape"),
+		"shader keeps the two packed vec4 uniforms as plain uniforms")
 	assert_true(not stripped.contains("TIME"), "shader does not reference TIME")
 	assert_true(not stripped.contains("depth_test_disabled"), "shader keeps depth test enabled")
 	assert_true(stripped.contains("blend_premul_alpha") and stripped.contains("unshaded")
@@ -983,9 +987,9 @@ func test_shader_allocation_and_palette() -> void:
 	var before_rock := ROCK_MAT.get_shader_parameter(&"rock_color") as Color
 	EventBus.boss_slam_impacted.emit(Vector3(-1.0, 0.0, 0.0), 3.0)
 	EventBus.boss_slam_impacted.emit(Vector3(1.0, 0.0, 0.0), 6.6)
-	EventBus.settings_changed.emit(&"reduce_flash", true)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
 	await TimeManager.wait_game(0.2 * _t)
-	EventBus.settings_changed.emit(&"reduce_flash", false)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
 	assert_true(before_core.is_equal_approx(SLAM_MAT.get_shader_parameter(&"core_color") as Color)
 		and before_rock.is_equal_approx(ROCK_MAT.get_shader_parameter(&"rock_color") as Color),
 		"source .tres materials remain immutable during overlapping playback and settings toggles")
@@ -1065,18 +1069,18 @@ func test_reduce_flash_and_rate_limit() -> void:
 	await _frames(1)
 
 	# reduce_flash suppresses white contact and never re-enables mid-play.
-	EventBus.settings_changed.emit(&"reduce_flash", true)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
 	EventBus.boss_slam_impacted.emit(Vector3(1.0, 0.0, 2.0), 4.5)
 	var fx := _fx.get_active_effects()[0] if _fx.get_active_count() == 1 else null
 	var ground := fx.get_node_or_null(^"Ground") as MeshInstance3D if fx != null else null
 	assert_true(fx != null and ground != null
-		and is_equal_approx((ground.get_instance_shader_parameter(&"fx_state") as Vector4).z, 0.0)
+		and is_equal_approx((ShaderParams.get_param(ground, &"fx_state") as Vector4).z, 0.0)
 		and fx.global_position.is_equal_approx(Vector3(1.0, 0.0, 2.0)),
 		"reduce_flash suppresses white contact while preserving centre and playback")
 
-	EventBus.settings_changed.emit(&"reduce_flash", false)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
 	assert_true(_fx.get_active_count() == 1, "toggling reduce_flash off does not spawn an extra slam")
-	assert_true(ground != null and is_equal_approx((ground.get_instance_shader_parameter(&"fx_state") as Vector4).z, 0.0),
+	assert_true(ground != null and is_equal_approx((ShaderParams.get_param(ground, &"fx_state") as Vector4).z, 0.0),
 		"disabling reduce_flash never re-enables a suppressed contact mid-play")
 	_fx.clear()
 
@@ -1091,7 +1095,7 @@ func test_reduce_flash_and_rate_limit() -> void:
 	var active_burst := _fx.get_active_effects()
 	for active_fx in active_burst:
 		var g := active_fx.get_node_or_null(^"Ground") as MeshInstance3D
-		if g != null and (g.get_instance_shader_parameter(&"fx_state") as Vector4).z > 0.5:
+		if g != null and (ShaderParams.get_param(g, &"fx_state") as Vector4).z > 0.5:
 			white_count += 1
 	assert_true(active_burst.size() == 4 and white_count <= 3,
 		"burst of 4 slams under 1 real second at x3 admits at most 3 white flashes while keeping 4th visible")
@@ -1102,7 +1106,7 @@ func test_reduce_flash_and_rate_limit() -> void:
 	var after_clear := _fx.get_active_effects()
 	var after_clear_ground := after_clear[0].get_node_or_null(^"Ground") as MeshInstance3D if after_clear.size() == 1 else null
 	assert_true(after_clear_ground != null
-		and is_equal_approx((after_clear_ground.get_instance_shader_parameter(&"fx_state") as Vector4).z, 0.0),
+		and is_equal_approx((ShaderParams.get_param(after_clear_ground, &"fx_state") as Vector4).z, 0.0),
 		"clearing visual pool cannot bypass the 1-second white flash admission window")
 
 	# Wait past 1 real second so window expires and white flash is admitted again.
@@ -1112,7 +1116,7 @@ func test_reduce_flash_and_rate_limit() -> void:
 	var after_win := _fx.get_active_effects()
 	var after_win_ground := after_win[0].get_node_or_null(^"Ground") as MeshInstance3D if after_win.size() == 1 else null
 	assert_true(after_win_ground != null
-		and is_equal_approx((after_win_ground.get_instance_shader_parameter(&"fx_state") as Vector4).z, 1.0),
+		and is_equal_approx((ShaderParams.get_param(after_win_ground, &"fx_state") as Vector4).z, 1.0),
 		"white flash admission recovers after 1 real second")
 
 	TimeManager.set_time_scale(1)
@@ -1307,7 +1311,7 @@ func _build_demo_ui() -> void:
 			TimeManager.request_pause(TimeManager.REASON_USER))
 	_button(bar, "Reduce Flash", func() -> void:
 		var on: bool = GameState.get_setting(&"reduce_flash", false) != true
-		EventBus.settings_changed.emit(&"reduce_flash", on))
+		EventBus.settings_changed.emit(&"settings", &"reduce_flash", on))
 	_button(bar, "Camera [C]", func() -> void:
 		if _low_cam_active:
 			_set_camera_tactical()
@@ -1339,11 +1343,20 @@ class MockCommander extends Node3D:
 		damage_taken += info.amount
 
 
-class MockTower extends Node3D:
+## A tower body on the structure layer, the way the boss's hit queries find towers.
+class MockTower extends StaticBody3D:
 	var damage_taken: int = 0
 
 	func _init() -> void:
 		add_to_group(&"tower")
+		collision_layer = 9
+		var col := CollisionShape3D.new()
+		col.name = "CollisionShape3D"
+		var box := BoxShape3D.new()
+		box.size = Vector3(1.0, 2.0, 1.0)
+		col.shape = box
+		col.position = Vector3(0.0, 1.0, 0.0)
+		add_child(col)
 
 	func take_damage(info: DamageInfo) -> void:
 		damage_taken += info.amount

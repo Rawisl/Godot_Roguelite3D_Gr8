@@ -30,7 +30,7 @@ var _rings: Array[Dictionary] = []  # {mesh, duration, elapsed}
 func _ready() -> void:
 	EventBus.telegraph_started.connect(_on_telegraph_started)
 	EventBus.melee_telegraph_started.connect(_on_melee_telegraph_started)
-	EventBus.state_changed.connect(_on_state_changed)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 
 
 ## Number of telegraphs still on screen, fading ones included.
@@ -69,12 +69,12 @@ func _add_shape(shape: int, pos: Vector3, forward: Vector3, radius: float, half_
 	mesh.mesh = plane
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mesh.material_override = ring_material
-	mesh.set_instance_shader_parameter(&"shape", shape)
-	mesh.set_instance_shader_parameter(&"radius", radius)
-	mesh.set_instance_shader_parameter(&"half_arc", half_arc)
-	mesh.set_instance_shader_parameter(&"box_width", width)
-	mesh.set_instance_shader_parameter(&"progress", 0.0)
-	mesh.set_instance_shader_parameter(&"fade", 1.0)
+	ShaderParams.set_param(mesh, &"shape", shape)
+	ShaderParams.set_param(mesh, &"radius", radius)
+	ShaderParams.set_param(mesh, &"half_arc", half_arc)
+	ShaderParams.set_param(mesh, &"box_width", width)
+	ShaderParams.set_param(mesh, &"progress", 0.0)
+	ShaderParams.set_param(mesh, &"fade", 1.0)
 	add_child(mesh)
 	mesh.global_position = pos + Vector3.UP * ring_lift
 	if shape != SHAPE_RING:
@@ -91,8 +91,8 @@ func _process(delta: float) -> void:
 		ring.elapsed += delta
 		var progress: float = minf(ring.elapsed / ring.duration, 1.0)
 		var fade := 1.0 - clampf((ring.elapsed - ring.duration) / maxf(fade_time, 0.001), 0.0, 1.0)
-		mesh.set_instance_shader_parameter(&"progress", progress)
-		mesh.set_instance_shader_parameter(&"fade", fade)
+		ShaderParams.set_param(mesh, &"progress", progress)
+		ShaderParams.set_param(mesh, &"fade", fade)
 		if fade <= 0.0:
 			mesh.queue_free()
 			_rings.remove_at(i)

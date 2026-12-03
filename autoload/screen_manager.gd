@@ -14,11 +14,21 @@ const NOTICE_SCENE := preload("res://ui/screens/notice_dialog.tscn")
 @export var fade_duration: float = 0.25
 
 var _is_fading: bool = false
+## The spinner is the page's HTML copy (Web build) instead of the LoadingSpinner node.
+var use_html_spinner: bool = OS.has_feature("web")
+var _loading_shown := false
+## On by default on the Web build only, where WebGL compiles each shader the first time it draws:
+## the first run draws every effect, enemy and tower once behind the covered screen, so those
+## shaders compile there instead of mid-wave. See ShaderWarmup.
+var warm_shaders_on_first_run: bool = OS.has_feature("web")
+var shader_warmup_list: ShaderWarmupList = preload("res://art/warmup/web_shader_warmup.tres")
+var _shaders_warmed := false
 ## System notices waiting for the current dialog or fade to finish.
 var _pending_notices: Array[Control] = []
 
 @onready var _fade: ColorRect = %Fade
 @onready var _dialog_holder: Control = %DialogHolder
+@onready var _loading: LoadingSpinner = %LoadingSpinner
 
 func _ready() -> void:
 	_dialog_holder.child_entered_tree.connect(func(_node: Node) -> void:
@@ -30,6 +40,11 @@ func _ready() -> void:
 	EventBus.save_failed.connect(_on_save_failed)
 	EventBus.run_recovered.connect(_on_run_recovered)
 	_watch_startup_load_failure()
+
+func _exit_tree() -> void:
+	for notice in _pending_notices:
+		notice.free()
+	_pending_notices.clear()
 
 func _input(event: InputEvent) -> void:
 	# Lock all input while fading
@@ -58,7 +73,10 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null) -> voi
 		return
 	_is_fading = true
 	_fade.mouse_filter = Control.MOUSE_FILTER_STOP
-	_fade.visible = prepared_scene == null
+	# The door cinematic ends in white. Carry that frame across the deferred
+	# scene swap, including the first draw of the arena on WebGL.
+	_fade.color = Color.WHITE if prepared_scene else Color.TRANSPARENT
+	_fade.visible = true
 
 	if prepared_scene == null:
 		await _tween_fade(1.0)
@@ -68,18 +86,79 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null) -> voi
 		# The swap is deferred; wait until current_scene is the new screen.
 		await get_tree().scene_changed
 		screen_changed.emit(scene_path)
+		await _warm_shaders(scene_path)
 	else:
 		push_error("ScreenManager: cannot load %s (error %d)" % [scene_path, err])
-	if prepared_scene == null:
-		await _tween_fade(0.0)
+	if prepared_scene and err == OK and DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+	# The new screen has drawn (or failed to load): the wait the spinner stood for is over.
+	hide_loading()
+	await _tween_fade(0.0)
 
 	_fade.visible = false
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_is_fading = false
 	_open_next_notice()
 
+## Draws shader_warmup_list once per launch, the first time the run scene opens, while the fade
+## still covers the screen.
+func _warm_shaders(scene_path: String) -> void:
+	if not warm_shaders_on_first_run or _shaders_warmed:
+		return
+	if scene_path != GameState.SCENES[GameState.AppState.RUN]:
+		return
+	_shaders_warmed = true
+	var warmup := ShaderWarmup.new()
+	warmup.list = shader_warmup_list
+	get_tree().current_scene.add_child(warmup)
+	await warmup.finished
+
 func is_fading() -> bool:
 	return _is_fading
+
+## Shows the dot spinner in the bottom-right corner, after its short delay. On the Web build only the
+## HTML copy in game_web.html shows: it keeps turning while the page's main thread is busy.
+func show_loading() -> void:
+	if _loading_shown:
+		return
+	_loading_shown = true
+	if use_html_spinner:
+		JavaScriptBridge.eval("window.gr8ShowLoading && window.gr8ShowLoading()")
+	else:
+		_loading.start()
+
+func hide_loading() -> void:
+	_loading_shown = false
+	_loading.stop()
+	if use_html_spinner:
+		JavaScriptBridge.eval("window.gr8HideLoading && window.gr8HideLoading()")
+
+func is_loading_shown() -> bool:
+	return _loading_shown
+
+## Shows the spinner early (the menu calls it when the fox looks back at the door) if there will be
+## a wait: the run scene is still loading, or this is the Web build, where building it blocks.
+func show_loading_if(status: Callable) -> void:
+	if use_html_spinner or status.call() == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		show_loading()
+
+## Waits until status (returns a ResourceLoader.ThreadLoadStatus) is no longer in progress and
+## returns its last value. The spinner shows only when the first check is still loading, and always
+## on the Web build, where building the loaded scene still blocks the page for a while. On success
+## it stays on until change_scene has drawn the new scene; any other result hides it here.
+func wait_for_load(status: Callable) -> ResourceLoader.ThreadLoadStatus:
+	var result: ResourceLoader.ThreadLoadStatus = status.call()
+	if result != ResourceLoader.THREAD_LOAD_IN_PROGRESS and not use_html_spinner:
+		return result
+	show_loading()
+	# One frame first, so the Web page paints its spinner before the load blocks the main thread.
+	await get_tree().process_frame
+	while result == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		await get_tree().process_frame
+		result = status.call()
+	if result != ResourceLoader.THREAD_LOAD_LOADED:
+		hide_loading()
+	return result
 
 func open_dialog(dialog: Control) -> bool:
 	if has_dialog():

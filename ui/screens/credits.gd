@@ -1,8 +1,10 @@
 extends Control
-## Credits dialog over the main menu: the team, every outside asset with its licence (from
-## GameCredits), the thanks line and the Godot Engine licence. The list scrolls up slowly on its
-## own; scrolling it by hand (wheel, drag, scroll bar, arrow or page keys) pauses that for a
-## moment. With Reduced motion it never scrolls on its own. Close, Back and Esc close it.
+## Credits dialog over the main menu, in the castle frame of the other menu boards: a hanging sign
+## with the title, then the game name, the team with what each member made, every outside asset
+## with its licence (from GameCredits), the thanks line and the Godot Engine licence. Each section
+## heading sits on a parchment band. The list scrolls up slowly on its own; scrolling it by hand
+## (wheel, drag, scroll bar, arrow or page keys) pauses that for a moment. With Reduced motion it
+## never scrolls on its own. Close, Back and Esc close it.
 
 const SCROLL_SPEED := 40.0  # px per second
 ## How long auto scroll waits after the player scrolled by hand.
@@ -10,9 +12,21 @@ const RESUME_DELAY := 2.5
 const START_DELAY := 1.5
 ## One arrow key press scrolls this far; page keys scroll one view height.
 const KEY_STEP := 60
-const HEADING_SIZE := 30
-const NAME_SIZE := 24
-const NOTE_SIZE := 18
+const HEADING_SIZE := 34
+const NAME_SIZE := 32
+const NOTE_SIZE := 21
+const SERIF := preload("res://ui/theme/fonts/castle_serif_vi.tres")
+## Notes are long lines in mixed case, so they use the plain sans font instead of the small caps.
+const NOTE_FONT := preload("res://ui/theme/fonts/BeVietnamPro-Regular.ttf")
+## Parchment text under the section bands.
+const BAND_TEXT := Color("#4a2108")
+## Names in warm cream and notes in a softer parchment gold, both on the dark sheet.
+const NAME_COLOR := Color("#fbf1d6")
+const NOTE_COLOR := Color("#dcc396")
+const OUTLINE_COLOR := Color("#120c07")
+
+## Parchment band behind each section heading.
+@export var band_style: StyleBox
 
 @onready var _title: Label = %Title
 @onready var _scroll: ScrollContainer = %Scroll
@@ -31,6 +45,7 @@ func _ready() -> void:
 	_close.tooltip_text = tr(&"menu.back")
 	_close.pressed.connect(close)
 	_back.pressed.connect(close)
+	CapsText.apply(self)
 	for button: Button in [_close, _back]:
 		button.mouse_entered.connect(button.grab_focus)
 	_reduced_motion = GameState.get_setting(&"reduced_motion", false) == true
@@ -100,26 +115,28 @@ func _pause_auto_scroll() -> void:
 
 
 func _build_list() -> void:
-	_add_label(tr(&"menu.title"), HEADING_SIZE + 10, &"CreditsHeading")
-	_add_label(tr(&"credits.subtitle"), NOTE_SIZE, &"DimLabel")
+	_add_label(tr(&"update_log.game_en"), NOTE_SIZE + 4).add_theme_font_override(&"font", SERIF)
+	_add_label(tr(&"menu.title"), HEADING_SIZE + 22)
+	_add_label(tr(&"credits.subtitle"), NOTE_SIZE, true)
 	for section in GameCredits.SECTIONS:
-		_add_gap(28)
-		_add_label(tr(section.title), HEADING_SIZE, &"CreditsHeading")
+		_add_gap(30)
+		_add_band(tr(section.title))
 		for entry: Dictionary in section.entries:
-			_add_gap(8)
+			_add_gap(14)
 			_add_label(_text(entry.name), NAME_SIZE)
 			if entry.has("by"):
-				_add_label(_text(entry.by), NOTE_SIZE, &"DimLabel")
+				_add_label(_text(entry.by), NOTE_SIZE, true)
 			var licence := String(entry.get("licence", ""))
 			if not licence.is_empty():
 				var line := licence if not entry.has("url") else "%s\n%s" % [licence, entry.url]
-				_add_label(line, NOTE_SIZE, &"DimLabel")
-	_add_gap(40)
-	_add_label(tr(&"credits.thanks"), HEADING_SIZE, &"CreditsHeading")
+				_add_label(line, NOTE_SIZE, true)
+	_add_gap(48)
+	_add_label(tr(&"credits.thanks"), HEADING_SIZE + 4)
 	# The full Godot licence text is long, so it comes after the thanks.
-	_add_gap(40)
-	_add_label(tr(&"credits.section.engine"), HEADING_SIZE, &"CreditsHeading")
-	_add_label(Engine.get_license_text(), NOTE_SIZE - 2, &"DimLabel")
+	_add_gap(48)
+	_add_band(tr(&"credits.section.engine"))
+	_add_gap(8)
+	_add_label(Engine.get_license_text(), NOTE_SIZE - 3, true)
 	_add_gap(int(_scroll.custom_minimum_size.y * 0.5))
 
 
@@ -129,16 +146,37 @@ func _text(value: Variant) -> String:
 	return tr(StringName(text)) if text.begins_with("credits.") else text
 
 
-func _add_label(text: String, font_size: int, variation := &"") -> Label:
+## Cream names in the castle serif on the dark sheet; dim lines are gold notes in the plain font.
+func _add_label(text: String, font_size: int, dim := false) -> Label:
 	var label := Label.new()
 	label.text = text
+	label.theme_type_variation = &"LightHeading"
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.add_theme_font_size_override(&"font_size", font_size)
-	if variation != &"":
-		label.theme_type_variation = variation
+	label.add_theme_color_override(&"font_color", NOTE_COLOR if dim else NAME_COLOR)
+	label.add_theme_color_override(&"font_outline_color", OUTLINE_COLOR)
+	label.add_theme_constant_override(&"outline_size", 2 if dim else 5)
+	if dim:
+		label.add_theme_font_override(&"font", NOTE_FONT)
 	_list.add_child(label)
 	return label
+
+
+## Section heading on a parchment band, centred in the list.
+func _add_band(text: String) -> void:
+	var band := PanelContainer.new()
+	band.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if band_style != null:
+		band.add_theme_stylebox_override(&"panel", band_style)
+	var label := Label.new()
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override(&"font_size", HEADING_SIZE)
+	label.add_theme_color_override(&"font_color", BAND_TEXT)
+	band.add_child(label)
+	_list.add_child(band)
 
 
 ## Spacer that lets the wheel and drags through to the ScrollContainer.
@@ -155,4 +193,6 @@ func get_text() -> String:
 	for child in _list.get_children():
 		if child is Label:
 			lines.append((child as Label).text)
+		elif child is PanelContainer:
+			lines.append((child.get_child(0) as Label).text)
 	return "\n".join(lines)

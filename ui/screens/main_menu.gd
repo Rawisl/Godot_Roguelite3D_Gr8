@@ -6,11 +6,19 @@ const ROOM_SCRIPT := preload("res://levels/menu_room/menu_room.gd")
 const TEXT_BUTTON := preload("res://levels/menu_room/menu_room_text_button.gd")
 const UPDATE_LOG_SCENE := preload("res://ui/screens/update_log.tscn")
 const DRAWER_SLIDE_TIME := 0.2
+const SKIP_GRACE := 0.3
+const SHOP_SCENE := preload("res://ui/screens/meta_shop.tscn")
 
 var _rows: Array[TEXT_BUTTON] = []
 var _drawer_open := false
 var _drawer_tween: Tween
+## True from the Play press until the run takes over: any press then skips the cinematic.
 var _starting_run := false
+var _run_started := 0.0
+## True while the menu hands over to the run or the shop, so a second press does nothing.
+var _leaving_menu := false
+## The shop while it sits on the board behind the bar, null otherwise.
+var _shop: Node
 ## Newest versions of the update log, newest first; empty hides the UPDATE button.
 var _update_entries: Array[UpdateLogEntry] = []
 
@@ -36,6 +44,7 @@ var _update_entries: Array[UpdateLogEntry] = []
 @onready var _meta_panel: PanelContainer = %MetaPanel
 @onready var _drawer_toggle: Button = %DrawerToggle
 @onready var _update_log: Button = %UpdateLog
+@onready var _skip_hint: Label = %SkipHint
 
 func _ready() -> void:
 	GameState.warm_run_scene()
@@ -58,7 +67,7 @@ func _ready() -> void:
 		_rows[i].bind_to_plane(%TextPlane, %TextCamera, 0.37 - 0.18 * i)
 		_rows[i].emphasis_changed.connect(_space_menu_rows)
 	_play.pressed.connect(_start_run)
-	_meta_shop.pressed.connect(GameState.change_state.bind(GameState.AppState.META_SHOP))
+	_meta_shop.pressed.connect(_open_shop)
 	_settings.pressed.connect(GameState.change_state.bind(GameState.AppState.SETTINGS))
 	_account.pressed.connect(_on_account_pressed)
 	_leaderboard.pressed.connect(GameState.change_state.bind(GameState.AppState.LEADERBOARD))
@@ -67,7 +76,7 @@ func _ready() -> void:
 	_refresh_account()
 	_show_restore_problem(GameState.session_restore_error)
 	_credits.pressed.connect(_open_credits)
-	_quit.pressed.connect(get_tree().quit)
+	_quit.pressed.connect(GameState.quit_game)
 	_drawer_toggle.accessibility_name = tr(&"menu.stats_toggle")
 	_drawer_toggle.pressed.connect(_toggle_drawer)
 	_update_log.pressed.connect(_open_update_log)
@@ -94,8 +103,23 @@ func _space_menu_rows() -> void:
 			row.set_row_offset(below - above)
 			above += row.extra_half_height
 
+## Any key, mouse button or pad button skips the walk to the door. The press that started the run
+## (and its key repeat) is ignored for a moment so it cannot skip its own cinematic.
+func _unhandled_input(event: InputEvent) -> void:
+	if not _starting_run or not event.is_pressed() or event.is_echo():
+		return
+	if not (event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton):
+		return
+	if TimeManager.real_time - _run_started < SKIP_GRACE:
+		return
+	# skip() emits left_room, which resumes _start_run at once and can take the menu out of the
+	# tree, so the viewport is taken and the press consumed first.
+	var viewport := get_viewport()
+	viewport.set_input_as_handled()
+	_room.skip()
+
 func _start_run() -> void:
-	if _starting_run or GameState.current != GameState.AppState.MAIN_MENU or ScreenManager.is_fading():
+	if _leaving_menu or GameState.current != GameState.AppState.MAIN_MENU or ScreenManager.is_fading():
 		return
 	if GameState.run_load_status() in [ResourceLoader.THREAD_LOAD_INVALID_RESOURCE, ResourceLoader.THREAD_LOAD_FAILED]:
 		GameState.take_warmed_run()
@@ -103,14 +127,23 @@ func _start_run() -> void:
 	if GameState.run_load_status() == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		ScreenManager.show_notice(&"loading.failed.title", &"loading.failed.body")
 		return
-	_starting_run = true
+	_leaving_menu = true
 	_layout.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 	_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 	var fade := create_tween()
 	fade.tween_property(_layout, ^"modulate:a", 0.0, 0.22)
 	fade.tween_callback(_layout.hide)
-	_room.leave(func() -> bool: return GameState.run_load_status() != ResourceLoader.THREAD_LOAD_IN_PROGRESS)
+	_starting_run = true
+	_run_started = TimeManager.real_time
+	_skip_hint.text = tr(&"menu.skip_hint")
+	_skip_hint.show()
+	# The spinner can start as the fox looks back, before the screen turns white.
+	_room.glanced_back.connect(ScreenManager.show_loading_if.bind(GameState.run_load_status), CONNECT_ONE_SHOT)
+	_room.leave()
 	await _room.left_room
+	_skip_hint.hide()
+	# The cutscene always plays to white; a run still loading is waited for here, with the spinner.
+	await ScreenManager.wait_for_load(GameState.run_load_status)
 	var scene := GameState.take_warmed_run()
 	if scene == null:
 		ScreenManager.change_scene(GameState.SCENES[GameState.AppState.MAIN_MENU])
@@ -118,6 +151,44 @@ func _start_run() -> void:
 		return
 	RunLoader.hand_over(RunLoader.build_config(RunLoader.saved_meta_levels()))
 	GameState.change_state(GameState.AppState.RUN, scene)
+
+## The menu fades out while the room camera glides to the bar, then the shop opens.
+func _open_shop() -> void:
+	if _leaving_menu or GameState.current != GameState.AppState.MAIN_MENU or ScreenManager.is_fading():
+		return
+	_leaving_menu = true
+	_layout.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	var fade := create_tween()
+	fade.tween_property(_layout, ^"modulate:a", 0.0, 0.22)
+	fade.tween_callback(_layout.hide)
+	await _room.go_to_shop()
+	_shop = SHOP_SCENE.instantiate()
+	_shop.in_room = true
+	_shop.board_rect = _room.shop_board_rect
+	_shop.closed.connect(_close_shop)
+	add_child(_shop)
+
+## Back from the shop: the crates go, the camera glides back and the menu returns.
+func _close_shop() -> void:
+	if _shop == null:
+		return
+	_shop.queue_free()
+	_shop = null
+	await _room.return_from_shop()
+	_layout.show()
+	var fade := create_tween()
+	fade.tween_property(_layout, ^"modulate:a", 1.0, 0.22)
+	await fade.finished
+	_layout.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
+	_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+	_leaving_menu = false
+	_meta_shop.grab_focus()
+
+## Esc in the shop does what its Back button does.
+func go_back() -> void:
+	if _shop != null:
+		_shop.go_back()
 
 ## Prestige and best wave come from the save; a save that loads later refreshes them.
 func _show_saved_meta() -> void:
@@ -218,7 +289,7 @@ func _auto_open_update_log() -> void:
 func _try_auto_open_update_log() -> void:
 	# A closing dialog is still in the holder when the signal fires, so look again next frame.
 	await ScreenManager.get_tree().process_frame
-	if not is_inside_tree() or _starting_run or UpdateLog.auto_opened_this_launch or ScreenManager.has_dialog():
+	if not is_inside_tree() or _leaving_menu or UpdateLog.auto_opened_this_launch or ScreenManager.has_dialog():
 		return
 	if ScreenManager.dialog_context_changed.is_connected(_try_auto_open_update_log):
 		ScreenManager.dialog_context_changed.disconnect(_try_auto_open_update_log)

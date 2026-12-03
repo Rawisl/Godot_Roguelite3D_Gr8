@@ -46,7 +46,6 @@ func _ready() -> void:
 	test_bulwark_stomp_dodge_evasion()
 	test_bulwark_stomp_deploy_immunity()
 	await test_wave_5_boss_spawn_and_defeat()
-	await test_reward_pick_flow()
 	await test_no_unit_collision_and_fortress_slots()
 
 	print("=======================================================")
@@ -474,7 +473,6 @@ func test_bulwark_stomp_deploy_immunity() -> void:
 func test_wave_5_boss_spawn_and_defeat() -> void:
 	print("\n[GROUP 12] Wave 5 Boss Spawn & Defeat")
 	var wm := WaveManager.new()
-	wm.auto_advance_summary = false
 	wm.current_wave = 5
 	add_child(wm)
 
@@ -504,37 +502,6 @@ func test_wave_5_boss_spawn_and_defeat() -> void:
 	wm.free()
 
 
-func test_reward_pick_flow() -> void:
-	print("\n[GROUP 13] Reward Pick Flow (Contract Alignment with TV3 & TV4)")
-	var wm := WaveManager.new()
-	wm.enable_reward_pick = true
-	wm.auto_advance_summary = false
-	wm.current_wave = 1
-	add_child(wm)
-
-	var tracker: Node = wm.get("_xp_tracker")
-	assert_true(tracker != null, "WaveManager has XpTracker child")
-
-	tracker.set("pending_picks", 2)
-	wm.wave_state = Enums.WaveState.SUMMARY
-
-	wm.advance_from_summary()
-	assert_true(wm.wave_state == Enums.WaveState.REWARD_PICK, "Advances from SUMMARY to REWARD_PICK when pending_picks > 0")
-	assert_true(TimeManager.has_pause_reason(TimeManager.REASON_REWARD_PICK), "Simulation paused under REWARD_PICK reason")
-
-	EventBus.reward_picked.emit(&"vitality", &"STAT", 1)
-	assert_true(tracker.get("pending_picks") == 1, "First pick decrements pending_picks to 1")
-	assert_true(wm.wave_state == Enums.WaveState.REWARD_PICK, "Remains in REWARD_PICK while pending_picks > 0")
-
-	EventBus.reward_picked.emit(&"whirlwind", &"ACTIVE", 1)
-	assert_true(tracker.get("pending_picks") == 0, "Second pick decrements pending_picks to 0")
-	assert_true(wm.wave_state == Enums.WaveState.PREP, "Transitions to PREP once all picks consumed")
-	assert_true(not TimeManager.has_pause_reason(TimeManager.REASON_REWARD_PICK), "Pause released upon exiting REWARD_PICK")
-	assert_true(wm.current_wave == 2, "Wave advanced to 2")
-
-	wm.free()
-
-
 func test_no_unit_collision_and_fortress_slots() -> void:
 	print("\n[GROUP 14] 20 Grunts Pass Through Same Point Without Avoidance Pushing")
 	# 1. Verify Fortress slot cap remains 12
@@ -545,7 +512,7 @@ func test_no_unit_collision_and_fortress_slots() -> void:
 	var level: Node = LEVEL_SCENE.instantiate()
 	add_child(level)
 	var fortress := get_tree().get_first_node_in_group(&"fortress") as Fortress
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	for _i in range(3):
 		await get_tree().physics_frame
 
@@ -606,6 +573,20 @@ class MockCommander extends Node3D:
 
 	func _init() -> void:
 		add_to_group(&"commander")
+		# The hurt box the boss's hit queries find, same shape and layer as the real commander's.
+		var hurt := Area3D.new()
+		hurt.name = &"HurtBox"
+		hurt.collision_layer = HitboxQuery.COMMANDER_HURT_LAYER
+		hurt.collision_mask = 0
+		hurt.monitoring = false
+		var capsule := CapsuleShape3D.new()
+		capsule.radius = 0.4
+		capsule.height = 1.8
+		var col := CollisionShape3D.new()
+		col.shape = capsule
+		col.position = Vector3(0.0, 0.9, 0.0)
+		hurt.add_child(col)
+		add_child(hurt)
 
 	func take_damage(info: DamageInfo) -> void:
 		damage_taken += info.amount

@@ -40,6 +40,8 @@ func _ready() -> void:
 
 	await test_library_tracks_resolve()
 	await test_la1_trail_progresses()
+	await test_blade_white_shell_rests_dark()
+	await test_blade_white_shell_follows_glow()
 	await test_head_follows_bone()
 	await test_spit_switch()
 	await test_roll_switches()
@@ -110,7 +112,29 @@ func _free_rig(rig: Dictionary) -> void:
 
 
 func _uniform(node: Node, uniform: StringName) -> float:
-	return (node as GeometryInstance3D).get_instance_shader_parameter(uniform) as float
+	return ShaderParams.get_param(node as GeometryInstance3D, uniform) as float
+
+
+func test_no_instance_uniforms_and_per_mesh_values() -> void:
+	for shader_path in ["boss_blade_glow", "boss_roll_eye_glow", "boss_roll_eye_halo", "boss_roll_speed_lines", "boss_slash_crescent"]:
+		var code := FileAccess.get_file_as_string("res://art/shaders/%s.gdshader" % shader_path)
+		assert_true(not code.is_empty() and not code.contains("instance uniform"),
+			"%s declares no instance uniforms (Web build)" % shader_path)
+	var rig := _make_rig()
+	var fx := rig.fx as CentipedeFx
+	var eye_l := fx.get_node("Head/EyeL") as MeshInstance3D
+	var eye_r := fx.get_node("Head/EyeR") as MeshInstance3D
+	ShaderParams.set_param(eye_l, &"glow", 0.25)
+	ShaderParams.set_param(eye_r, &"glow", 0.75)
+	assert_true(is_equal_approx(_uniform(eye_l, &"glow"), 0.25) and is_equal_approx(_uniform(eye_r, &"glow"), 0.75)
+		and eye_l.material_override != eye_r.material_override,
+		"two eyes hold different glow at once (per-mesh material copy)")
+	var trail_a := fx.get_node("SlashCombo/VFX_SlashCombo_01") as MeshInstance3D
+	var trail_b := fx.get_node("SlashCombo/VFX_SlashCombo_02") as MeshInstance3D
+	assert_true(trail_a.material_override != trail_b.material_override,
+		"slash trails each own a material copy so the clips animate them separately")
+	_free_rig(rig)
+	await get_tree().process_frame
 
 
 func test_library_tracks_resolve() -> void:
@@ -192,7 +216,7 @@ func test_roll_switches() -> void:
 	fx.set_speed_lines(0.5)
 	assert_true(is_equal_approx(_uniform(fx.get_node("RollSpeedLines"), &"intensity"), 0.5), "tc5 speed line intensity is set")
 	fx.set_body_glow(0.4)
-	assert_true(is_equal_approx(_uniform(rig.mesh, &"glow"), 0.4), "tc5 body glow is set on the body mesh")
+	assert_true(is_equal_approx(float((rig.mesh as MeshInstance3D).material_overlay.get_shader_parameter(&"glow")), 0.4), "tc5 body glow is set on the body mesh")
 	_free_rig(rig)
 	await get_tree().process_frame
 
@@ -214,7 +238,7 @@ func test_stop_all_clears() -> void:
 			and not (fx.get_node("Head/SpitEmitter/Core") as CPUParticles3D).emitting \
 			and not (fx.get_node("ScytheR/StarParticlesR") as CPUParticles3D).emitting
 	assert_true(quiet, "tc6 stop_all silences sparks, spit and stars")
-	assert_true(is_zero_approx(_uniform(rig.mesh, &"glow")) and is_zero_approx(_uniform(fx.get_node("Head/EyeL"), &"glow")), "tc6 stop_all clears the glows")
+	assert_true(is_zero_approx(float((rig.mesh as MeshInstance3D).material_overlay.get_shader_parameter(&"glow"))) and is_zero_approx(_uniform(fx.get_node("Head/EyeL"), &"glow")), "tc6 stop_all clears the glows")
 	_free_rig(rig)
 	await get_tree().process_frame
 
@@ -634,10 +658,10 @@ func test_core_pulse() -> void:
 	var glow := _run_game_time(setup, 4.0, step)
 	assert_true(glow.max() - glow.min() > 0.1, "tc19 the core pulses")
 	assert_true(_core_pulses_per_second(glow, step) <= 3.0, "tc19 the pulse stays under 3 per second (%.1f)" % _core_pulses_per_second(glow, step))
-	EventBus.settings_changed.emit(&"reduce_flash", true)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
 	glow = _run_game_time(setup, 1.0, step)
 	assert_true(is_equal_approx(glow.max(), glow.min()), "tc19 Reduced flashing holds the glow steady")
-	EventBus.settings_changed.emit(&"reduce_flash", false)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
 	mgr._process(0.016)
 	var held := mgr.get_core_energy()
 	mgr._process(0.016)
@@ -978,3 +1002,43 @@ func test_two_bosses_real_death_stays_dark() -> void:
 	assert_true(not mgr.get_rig_for(b).is_empty() and _cores_under(b) == 1 and mgr.is_core_lit_for(b), "tc33 the other boss keeps its rig and lit core")
 	_free_two_bosses(setup)
 	await get_tree().process_frame
+
+
+## Glow of every pass of a blade's material (the ink shell and its white next_pass shell).
+func _blade_pass_glows(fx: Node) -> Array[float]:
+	var glows: Array[float] = []
+	for name in ["ScytheR/BladeGlowR/VFX_BladeR", "ScytheL/BladeGlowL/VFX_BladeL"]:
+		var material := (fx.get_node(name) as MeshInstance3D).material_override as ShaderMaterial
+		while material != null:
+			var value: Variant = material.get_shader_parameter(&"glow")
+			glows.append(1.0 if value == null else float(value))
+			material = material.next_pass as ShaderMaterial
+	return glows
+
+
+func test_blade_white_shell_rests_dark() -> void:
+	var rig := _make_rig()
+	await get_tree().process_frame
+	var glows := _blade_pass_glows(rig.fx)
+	assert_true(glows.size() == 4 and glows.all(func(g: float) -> bool: return is_zero_approx(g)),
+			"blade_white_shell_rests_dark: ink and white shells of both blades at 0 (%s)" % [glows])
+	_free_rig(rig)
+
+
+func test_blade_white_shell_follows_glow() -> void:
+	var rig := _make_rig()
+	var fx := rig.fx as CentipedeFx
+	fx.play_slash(&"combo_vfx")
+	var player := fx.get_node("VfxPlayer") as AnimationPlayer
+	var peak := 0.0
+	var paired := true
+	for i in 160:
+		await get_tree().process_frame
+		var glows := _blade_pass_glows(fx)
+		# Right blade: ink pass then white pass.
+		paired = paired and is_equal_approx(glows[0], glows[1]) and is_equal_approx(glows[2], glows[3])
+		peak = maxf(peak, glows[0])
+		if not player.is_playing():
+			break
+	assert_true(peak > 0.1 and paired, "blade_white_shell_follows_glow: the white shell glows with the ink shell (peak %.2f)" % peak)
+	_free_rig(rig)

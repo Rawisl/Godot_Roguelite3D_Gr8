@@ -89,7 +89,7 @@ func _test_portal_click() -> void:
 	var area := portal.get_node_or_null("ClickArea") as Area3D
 	_check("the tower has a ClickArea on layer 7 only", area != null and area.collision_layer == CLICK_LAYER)
 	# Frame the corridor the way PREP does, then click the middle of the tower on screen.
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	await get_tree().create_timer(0.8, true, false, true).timeout
 	await get_tree().physics_frame
 	var cam := get_viewport().get_camera_3d()

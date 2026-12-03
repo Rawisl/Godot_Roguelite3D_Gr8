@@ -79,13 +79,20 @@ func test_input_map() -> void:
 	var expected_actions := [
 		&"move_up", &"move_down", &"move_left", &"move_right",
 		&"attack", &"dodge", &"battle_cry", &"mode_switch",
-		&"emergency_repair", &"retreat", &"build_toggle",
+		&"emergency_repair", &"weapon_swap", &"slot_wheel", &"slot_highlight_toggle",
 		&"upgrade", &"sell", &"show_ranges", &"pause",
 		&"select", &"cancel", &"toggle_hud"
 	]
 
 	for action in expected_actions:
 		assert_true(InputMap.has_action(action), "InputMap contains action '%s'" % action)
+
+	var contract_keys := {&"weapon_swap": KEY_F, &"slot_wheel": KEY_G, &"slot_highlight_toggle": KEY_H}
+	for action: StringName in contract_keys:
+		var events := InputMap.action_get_events(action)
+		assert_true(events.size() == 1 and events[0] is InputEventKey
+			and events[0].physical_keycode == contract_keys[action], "%s has its physical binding" % action)
+	assert_true(not InputMap.has_action(&"retreat") and not InputMap.has_action(&"build_toggle"), "Removed actions are absent")
 
 	# Verify physical_keycode for keyboard events
 	var keys_using_physical := true
@@ -111,6 +118,15 @@ func test_input_map() -> void:
 
 
 func test_character_stats() -> void:
+	assert_true(is_equal_approx(GameConfig.opening_countdown, 30.0)
+		and is_equal_approx(GameConfig.wave_clock_extra, 30.0)
+		and is_equal_approx(GameConfig.next_wave_min_age, 30.0)
+		and is_equal_approx(GameConfig.post_boss_prep, 30.0), "Wave config has the Update 1 countdowns")
+	assert_true(is_equal_approx(GameConfig.boss_intro_duration, 2.0)
+		and is_equal_approx(GameConfig.sell_refund_pct, 0.90), "Boss intro and sale refund have Update 1 defaults")
+	assert_true(is_equal_approx(CharacterStats.new().prep_heal_pct, 0.10)
+		and is_equal_approx(preload("res://data/config/commander_stats.tres").prep_heal_pct, 0.10),
+		"Commander stat default and resource both heal ten percent during PREP")
 	print("\n[GROUP 2] Testing CharacterStats values")
 	var stats: CharacterStats = load("res://data/config/commander_stats.tres")
 	assert_true(stats != null, "commander_stats.tres loaded successfully")
@@ -153,14 +169,12 @@ func test_commander_scene_and_groups() -> void:
 	assert_true(commander.collision_layer == 2, "Commander collision_layer == 2 (Layer 2: commander)")
 	assert_true(commander.collision_mask == 13, "Commander collision_mask == 13 (Layers 1, 3, 4)")
 
-	# Verify sword area mask and shape radius covering range + padding
-	var sword_area: Area3D = commander.get_node_or_null("%SwordArea")
-	assert_true(sword_area != null and sword_area.collision_mask == 4, "SwordArea collision_mask == 4 (Layer 3: enemy)")
-	var sword_col: CollisionShape3D = sword_area.get_node_or_null("CollisionShape3D") if sword_area else null
-	assert_true(sword_col != null and sword_col.shape is CylinderShape3D, "SwordArea has CylinderShape3D")
-	if sword_col and sword_col.shape is CylinderShape3D:
-		var cyl := sword_col.shape as CylinderShape3D
-		assert_true(cyl.radius >= 2.59, "SwordArea radius (%.2f) covers range + padding (>= 2.6m)" % cyl.radius)
+	# The sword is a physics query, not a standing area; the old area node is gone.
+	assert_true(commander.get_node_or_null("%SwordArea") == null, "Commander has no SwordArea node")
+	var sword_hits: Array[Node3D] = commander._query_sword_hits(2.2, 120.0, 0)
+	assert_true(sword_hits.is_empty(), "Sword query with nothing in reach returns no targets")
+	var prism_key: Vector3 = commander._sword_prism_keys[0]
+	assert_true(is_equal_approx(prism_key.x, 2.2) and is_equal_approx(prism_key.y, 120.0), "Sword prism is built for the reach and arc")
 
 	commander.queue_free()
 

@@ -4,6 +4,8 @@ extends Node3D
 ## not only by colour. The glow breathes slowly (under 3 times a second) and holds steady with
 ## Reduce flashing.
 
+const GLOW_MATERIAL := preload("res://art/materials/knight_glow.tres")
+
 @export var icon: Texture2D = preload("res://art/icons/traits/trait_undying.png")
 @export var glow_color := Color(1.0, 0.82, 0.3)
 @export_range(0.0, 3.0) var pulse_rate := 1.2
@@ -20,10 +22,7 @@ var _meshes: Array[MeshInstance3D] = []
 func _ready() -> void:
 	_reduce_flash = GameState.get_setting(&"reduce_flash", false) == true
 	EventBus.settings_changed.connect(_on_settings_changed)
-	_glow = StandardMaterial3D.new()
-	_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_glow = GLOW_MATERIAL.duplicate() as StandardMaterial3D
 	_glow.albedo_color = Color(glow_color, 0.0)
 	for m in find_children("*", "MeshInstance3D", true, false):
 		_meshes.append(m as MeshInstance3D)
@@ -66,6 +65,6 @@ func _update_glow() -> void:
 	_glow.albedo_color = Color(glow_color, strength)
 
 
-func _on_settings_changed(key: StringName, value: Variant) -> void:
+func _on_settings_changed(_section: StringName, key: StringName, value: Variant) -> void:
 	if key == &"reduce_flash":
 		_reduce_flash = value == true

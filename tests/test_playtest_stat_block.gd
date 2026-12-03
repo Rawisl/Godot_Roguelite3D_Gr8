@@ -46,8 +46,8 @@ func _ready() -> void:
 	_spawn_dummy(GRUNT_SCENE, Vector3(-4.0, 0.0, 0.0), "Dummy C", false)
 	_spawn_dummy(BRUTE_SCENE, Vector3(0.0, 0.0, -10.0), "Attacker (Brute)", true)
 	_spawn_station()
-	EventBus.mode_changed.emit(&"FRONTLINE")
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.commander_mode_changed.emit(&"FRONTLINE")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_log("Ready. 1-5 pick cards, 6/7 hurt yourself, 8 refill station, R reset.")
 
 

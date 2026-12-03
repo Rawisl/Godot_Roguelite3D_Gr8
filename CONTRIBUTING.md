@@ -1,6 +1,6 @@
 # Hướng dẫn làm việc nhóm
 
-Tài liệu này dành cho 5 thành viên của dự án Chiến Tuyến Vô Tận (Endless War), sử dụng Godot 4 với đồ họa 3D và góc máy orthographic isometric. Vui lòng đọc kỹ toàn bộ nội dung trước khi bắt đầu viết code. Mọi yêu cầu chức năng đều nằm trong tài liệu **SRS-EW v2.0** (`SRS_Endless_War_v2.0.md`). Việc ai làm gì, thư mục nào của ai, lịch từng tuần và các mốc tích hợp nằm ở `PHAN_CONG.md` (bản bảng tính của nhóm là `Bang_phan_cong_v2.0.xlsx`).
+Tài liệu này dành cho 5 thành viên của dự án Tàn Dương Bất Diệt (Unyielding Twilight), sử dụng Godot 4 với đồ họa 3D, góc máy mặc định nhìn từ trên xuống và có góc nhìn thứ ba. Vui lòng đọc kỹ toàn bộ nội dung trước khi bắt đầu viết code. Mọi yêu cầu chức năng đều nằm trong tài liệu **SRS-EW v3.0** (`SRS_Endless_War_v3.0.md`); mã yêu cầu đã bỏ ở các bản trước tra ở Phụ lục E của tài liệu này. Việc ai làm gì, thư mục nào của ai, lịch từng tuần và các mốc tích hợp nằm ở `ASSIGNMENTS.md` (bản bảng tính của nhóm là `Bang_phan_cong_v2.0.xlsx`).
 
 ---
 
@@ -17,7 +17,7 @@ Tài liệu này dành cho 5 thành viên của dự án Chiến Tuyến Vô T�
 
 ## 2. Quyền sở hữu thư mục và file dùng chung
 
-Mỗi thư mục có một người sở hữu. Bảng người, vai và thư mục sở hữu nằm ở `PHAN_CONG.md` (mục 2) và được cập nhật cùng bảng phân công mỗi khi nhóm đổi người. Hai điểm cần nhớ:
+Mỗi thư mục có một người sở hữu. Bảng người, vai và thư mục sở hữu nằm ở `ASSIGNMENTS.md` (mục 2) và được cập nhật cùng bảng phân công mỗi khi nhóm đổi người. Hai điểm cần nhớ:
 
 * `SkillData` là Resource do người sở hữu `systems/reward/` định nghĩa schema (`common/skill_data.gd`), còn số liệu từng skill trong `data/skills/` do người sở hữu `systems/skill/` điền (và từ v2.0 được sinh từ bảng cân bằng). Cờ `hit_by_commander` nằm trong `DamageInfo` và `HealthComponent` (file dùng chung).
 * Từ v2.0, số liệu cân bằng của nhân vật, skill, tower, vũ khí, quân, kịch bản wave và thưởng theo wave được **sinh từ `balance/balance.xlsx`** bằng công cụ trong `tools/balance/`. File `.tres` sinh ra có dòng chú thích đầu file, **không sửa tay**; muốn đổi số thì sửa bảng rồi chạy lại công cụ. `GameConfig`, `FortressStats`, `BossData`, `ScaleConfig`, `WaveTable`, `GridData` và `ShopItem` vẫn sửa tay.
@@ -30,7 +30,7 @@ Các file dùng chung dưới đây dễ gây xung đột cho cả nhóm. Thay �
 | `autoload/event_bus.gd` | Danh sách signal toàn hệ thống. Việc thêm một signal mới tương đương với một Pull Request nhỏ. |
 | `common/health_component.gd` | Thành phần được dùng chung bởi Commander, Enemy, Tower và Fortress. |
 | `main.tscn` | Cây node gốc, chỉ thêm container khi thật sự cần thiết. |
-| `README.md`, `CONTRIBUTING.md`, `PHAN_CONG.md` | Tài liệu dự án của nhóm. Sửa `PHAN_CONG.md` cùng lúc với `Bang_phan_cong_v2.0.xlsx`. |
+| `README.md`, `CONTRIBUTING.md`, `ASSIGNMENTS.md` | Tài liệu dự án của nhóm. Sửa `ASSIGNMENTS.md` cùng lúc với `Bang_phan_cong_v2.0.xlsx`. |
 
 Bạn có quyền tạo thư mục con mới bên trong thư mục cá nhân, nhưng hãy nhớ thêm file `.gdkeep`. Nếu muốn tạo thư mục mới ở cấp phân cấp cao nhất, hãy thảo luận và xin ý kiến của cả nhóm trước.
 
@@ -67,13 +67,14 @@ res://
     hazard/        Hazard Trial: phòng thử thách trong PREP, chọn nhóm quái, kết quả và thưởng.
     save/          Hệ thống lưu trữ, đọc dữ liệu và khôi phục tiến trình chơi, gồm SaveRepository và LocalSaveRepository.
     tutorial/      Tutorial một lần theo tài khoản: hướng dẫn xây hai trụ đầu.
-    camera/        CameraRig: Frontline bám nhân vật, Commander và PREP dịch bằng WASD trong camera_bounds, BOSS_INTRO, góc nhìn thứ ba (Hazard Trial, và F5 ở Frontline, Commander).
+    camera/        CameraRig: Frontline bám nhân vật, Commander và PREP dịch bằng WASD trong camera_bounds, BOSS_INTRO, góc nhìn thứ ba (Hazard Trial, và T ở Frontline, Commander).
     sync/          SyncService: kéo và đẩy profile, meta, flags với backend, không chặn UI.
     skill/         SkillRunner (phím 1-3, ô, cooldown) và StatBlock của chỉ huy.
     xp/            XpTracker: XP theo cờ hit_by_commander, cấp Chỉ huy, lượt chọn chờ.
     reward/        RewardOfferGenerator (hàm thuần, test bằng GUT) và apply_pick cho màn REWARD_PICK.
   levels/          Quản lý bản đồ game.
-    corridor/      Gồm level.tscn (người phụ trách Level) và slots_layout.tscn (người phụ trách Slot); xem PHAN_CONG.md mục 2.
+    arena/         Map chính đang chạy (arena_level.tscn, GridData, navmesh); hazard_room và hazard_portal vẫn nằm trong corridor/.
+    corridor/      Gồm level.tscn (người phụ trách Level) và slots_layout.tscn (người phụ trách Slot); xem ASSIGNMENTS.md mục 2.
   ui/              Quản lý mọi giao diện hiển thị trên màn hình.
     hud/           Chứa file hud.tscn và thư mục con parts/ lưu trữ từng phần riêng biệt của HUD.
     panels/        Quản lý các Panel như Build, Tower, Priority, Fortress, Vũ khí và Wave preview.
@@ -83,6 +84,7 @@ res://
   art/             Chứa các hiệu ứng hình ảnh, shader và VFX được làm riêng cho game.
   audio/           Quản lý nhạc nền dưới dạng đuôi .ogg và hiệu ứng âm thanh dưới dạng đuôi .wav.
   tests/           Thư mục chứa scene hoặc script phục vụ mục đích kiểm thử.
+  docs/            Tài liệu build plan theo từng bản cập nhật: docs/update<n>/<chủ-đề>/ gồm file thiết kế .md, mockup_preview/ (mockup HTML, ảnh) nếu cần mockup preview cho task, không nhúng mã ảnh trực tiếp vào html.
   backend/         Mã và cấu hình phía máy chủ (BaaS): bảng dữ liệu, phân quyền, hướng dẫn API. Chỉ chứa khóa công khai, không bao giờ chứa khóa quản trị.
   balance/         balance.xlsx: nguồn gốc duy nhất của số liệu cân bằng (nhân vật, skill, tower 36 cấp, vũ khí, quân, kịch bản wave 1-30, thưởng theo wave).
   tools/balance/   Script Python (openpyxl) đọc balance.xlsx và sinh lại các .tres ở data/. Chạy bằng một lệnh, không cần Godot.
@@ -105,7 +107,7 @@ Quy tắc đặt tên file:
 * **Hệ thống Collision layer:** Các lớp dùng cho 3D Physics được quy định cứng là layer 1 cho world, layer 2 cho commander, layer 3 cho enemy, layer 4 cho structure, layer 5 cho proj_player, layer 6 cho proj_enemy và layer 7 cho click. Tuyệt đối không thay đổi bảng quy định này.
 * **Tạo Scene kế thừa:** Khi tạo các biến thể con như Grunt hoặc Arrow, hãy sử dụng tính năng New Inherited Scene từ scene gốc, sau đó chỉ chỉnh sửa các dữ liệu và đặc tính riêng biệt.
 * **Sử dụng Make Unique:** Nếu một shape va chạm được dùng chung giữa nhiều instance, hãy nhấn nút Make Unique để đảm bảo mỗi đối tượng hoạt động độc lập và có shape riêng.
-* **Tùy chỉnh InputMap:** Hãy thiết lập phím bằng Physical Keycode. Phím số 1, 2, 3 là skill chủ động (SKL-05). Tua tốc độ, nút Bắt đầu wave và nút Rời phòng Hazard Trial không có phím tắt (chỉ nút HUD). Phím E có hai action tách riêng: `heal_channel` (giữ để hồi máu ở Trạm hồi phục, chỉ ở COMBAT và BOSS_COMBAT) và `hazard_enter` (vào Tháp Hazard Trial, chỉ ở PREP). Phím C là `camera_recenter`. WASD chỉ có một nghĩa trong mỗi ngữ cảnh: di chuyển nhân vật ở Frontline và trong Hazard Trial, dịch camera ở Commander và PREP khi camera ở góc trên xuống (CAM-10); khi góc nhìn thứ ba đang bật ở Commander, WASD và C không làm gì (CAM-20). Không còn phím G (gọi wave sớm) và phím M (di chuyển tower). Mọi action dùng phím vật lý theo INP-09. Phím F5 bật tắt góc nhìn thứ ba ở Frontline và Commander (CAM-20); CameraRig đọc bằng phím vật lý qua một biến export, như phím Alt, không phải action InputMap.
+* **Tùy chỉnh InputMap:** Hãy thiết lập phím bằng Physical Keycode. Phím số 1, 2, 3 là skill chủ động (SKL-05). Tua tốc độ, nút Bắt đầu wave và nút Rời phòng Hazard Trial không có phím tắt (chỉ nút HUD). Phím E có hai action tách riêng: `heal_channel` (giữ để hồi máu ở Trạm hồi phục, chỉ ở COMBAT và BOSS_COMBAT) và `hazard_enter` (vào Tháp Hazard Trial, chỉ ở PREP). Phím C là `camera_recenter`. WASD chỉ có một nghĩa trong mỗi ngữ cảnh: di chuyển nhân vật ở Frontline và trong Hazard Trial, dịch camera ở Commander và PREP khi camera ở góc trên xuống (CAM-10); khi góc nhìn thứ ba đang bật ở Commander, WASD và C không làm gì (CAM-20). Không còn phím G (gọi wave sớm) và phím M (di chuyển tower). Mọi action dùng phím vật lý theo INP-09. Phím T bật tắt góc nhìn thứ ba ở Frontline và Commander (CAM-20); CameraRig đọc bằng phím vật lý qua một biến export, như phím Alt, không phải action InputMap.
 * **Xử lý thời gian:** Mọi logic gameplay phải sử dụng thời gian trong game thông qua hệ thống `TimeManager`. Tuyệt đối không dùng hàm `Time.get_ticks_msec()` cho thời gian hồi chiêu hoặc timer liên quan đến gameplay, vì sẽ gây sai sót logic khi người chơi tua nhanh thời gian bằng tốc độ x2 hoặc x3.
 * **Sát thương và XP:** Mọi nguồn sát thương, kể cả skill và vùng cháy theo tick, phải đi qua `HealthComponent` với `DamageInfo` có `damage_type` và `source` để cờ `hit_by_commander` hoạt động (XP-03, CMB-10). Không trừ máu trực tiếp.
 * **Ngẫu nhiên có seed:** Mọi RNG gameplay (sinh wave, thẻ REWARD_PICK) dùng `run_seed` theo RWP-05 và SPN-05. Không gọi `randi()` toàn cục trong logic gameplay để test và replay tái hiện được.
@@ -149,7 +151,7 @@ Mỗi khi hoàn thành một phần việc nhỏ, hãy thực hiện commit, đ�
 
 * Tiêu đề Pull Request phải tuân thủ quy ước đặt tên commit ở mục 6.
 * Một Pull Request chỉ giải quyết một chủ đề duy nhất và giới hạn ở một vài file scene để dễ kiểm duyệt.
-* Mỗi Pull Request cần ít nhất một thành viên khác xem xét duyệt lỗi. Nếu có thay đổi ở file dùng chung hoặc thư mục của người khác như đã nêu ở mục 2 và `PHAN_CONG.md`, gắn tên người sở hữu vào mô tả để thông báo, không cần họ approve.
+* Mỗi Pull Request cần ít nhất một thành viên khác xem xét duyệt lỗi. Nếu có thay đổi ở file dùng chung hoặc thư mục của người khác như đã nêu ở mục 2 và `ASSIGNMENTS.md`, gắn tên người sở hữu vào mô tả để thông báo, không cần họ approve.
 * Sử dụng tính năng Squash and merge để giữ cho lịch sử commit của nhánh `main` gọn gàng. Tiêu đề khi squash sẽ lấy theo tiêu đề của Pull Request.
 * Trước khi bấm tạo Pull Request, hãy đánh dấu hoàn thành danh sách sau:
 * [ ] Nhấn F5 chạy `main.tscn` không xuất hiện lỗi báo đỏ.
@@ -274,7 +276,7 @@ Nếu xảy ra xung đột ở các file quan trọng như `project.godot` hoặ
 
 ## 8. Thống nhất công việc giữa các thành viên
 
-Các nhóm công việc có tính phụ thuộc lẫn nhau cần thống nhất giao thức chung (chữ ký hàm, tín hiệu, định dạng dữ liệu) trước khi bắt tay vào code. Danh sách phụ thuộc giữa các task nằm ở cột 'Cần xong trước' của từng task và mục 'Điểm cần nhớ khi ghép các phần' trong `PHAN_CONG.md`.
+Các nhóm công việc có tính phụ thuộc lẫn nhau cần thống nhất giao thức chung (chữ ký hàm, tín hiệu, định dạng dữ liệu) trước khi bắt tay vào code. Danh sách phụ thuộc giữa các task nằm ở cột 'Cần xong trước' của từng task và mục 'Điểm cần nhớ khi ghép các phần' trong `ASSIGNMENTS.md`.
 
 Nếu cần thêm signal mới vào hệ thống EventBus, hãy tạo một Pull Request chuyên biệt chỉ chứa duy nhất dòng code thêm signal đó. Cần ghi chú thật rõ ràng về tên tín hiệu, các tham số đi kèm, đối tượng phát tín hiệu và đối tượng nhận tín hiệu.
 
@@ -282,7 +284,7 @@ Nếu cần thêm signal mới vào hệ thống EventBus, hãy tạo một Pull
 
 ## 9. Mốc thời gian dự án theo SRS 7.3
 
-Chi tiết từng người, từng tuần và các mốc tích hợp cuối tuần nằm ở `PHAN_CONG.md`. Các ngày cố định: **29/11** đóng băng gameplay, **6/12** đóng băng toàn bộ tính năng, **14/12** đóng băng bản nộp, 15 và 16/12 dự phòng, **17/12** diễn tập. Tuần 13 chỉ test, sửa lỗi, báo cáo và video.
+Chi tiết từng người, từng tuần và các mốc tích hợp cuối tuần nằm ở `ASSIGNMENTS.md`. Các ngày cố định: **29/11** đóng băng gameplay, **6/12** đóng băng toàn bộ tính năng, **14/12** đóng băng bản nộp, 15 và 16/12 dự phòng, **17/12** diễn tập. Tuần 13 chỉ test, sửa lỗi, báo cáo và video.
 
 Các mục `[Should]` chỉ làm khi MVP xong sớm. Nếu tiến độ trễ hơn mốc B1 (15/11) quá 2 ngày hoặc một người nghỉ cả tuần, nhóm dừng toàn bộ hạng mục không bắt buộc và cắt theo thứ tự ở Phụ lục C mục 17 của SRS: Firebomb, edge-pan và look-ahead camera, HLT-12, bảng xếp hạng, rồi đồng bộ tài khoản. **Không cắt** Aura Tiền tuyến, gold chỉ huy, XP, cổng bậc tower, Cuồng nộ và save atomic. Online chỉ bị cắt khi vẫn trễ sau mốc B2.
 

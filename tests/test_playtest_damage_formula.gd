@@ -11,6 +11,8 @@ extends Node3D
 const COMMANDER_SCENE := preload("res://entities/commander/commander.tscn")
 const GRUNT_SCENE := preload("res://entities/enemy/grunt.tscn")
 const BULWARK_SCENE := preload("res://entities/enemy/bulwark.tscn")
+## Radius of the Grunt hurt capsule.
+const GRUNT_HURT_RADIUS: float = 0.4
 const WHIRLWIND_DATA := preload("res://data/skills/whirlwind.tres")
 
 const DUMMY_HP := 99999
@@ -64,14 +66,14 @@ func _ready() -> void:
 	_grunts.append(_spawn_dummy(GRUNT_SCENE, Vector3(-4.0, 0.0, 0.0), "Grunt C"))
 	_bulwark = _spawn_dummy(BULWARK_SCENE, Vector3(0.0, 0.0, -5.0), "Bulwark")
 	_grunts.append(_spawn_dummy(GRUNT_SCENE, Vector3(0.0, 0.0, 2.3), "Grunt D 2.3 m (swift misses)"))
-	EventBus.mode_changed.emit(&"FRONTLINE")
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.commander_mode_changed.emit(&"FRONTLINE")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_log("Ready. Swing with left click, keys 1-6 run the tests, F1-F3 try weapons.")
 	var numbers := CanvasLayer.new()
 	numbers.add_child(DamageNumberLayer.new())
 	add_child(numbers)
-	EventBus.mode_changed.emit(&"FRONTLINE")
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.commander_mode_changed.emit(&"FRONTLINE")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_log("Ready. Swing with left click, keys 1-9 run the tests.")
 
 
@@ -108,9 +110,10 @@ func _process(delta: float) -> void:
 	_update_info()
 
 
-## Centre-to-centre distance at which the sword still reaches a target.
+## Centre-to-centre distance at which the sword still reaches a Grunt: the sword measures to the
+## hurt capsule surface, so its radius is added to the range.
 func _sword_reach() -> float:
-	return _commander.get_stat(&"sword_range", 2.2) + _commander.TARGET_COLLIDER_PADDING
+	return _commander.get_stat(&"sword_range", 2.2) + GRUNT_HURT_RADIUS
 
 
 func _build_range_ring() -> void:
@@ -174,7 +177,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_log("Equip %s refused: state is %s, only PREP allows it" % [id, _run_state.get_current_state()])
 		KEY_F3:
 			_wave_state = &"PREP" if _wave_state == &"COMBAT" else &"COMBAT"
-			EventBus.state_changed.emit(_wave_state)
+			EventBus.state_changed.emit(_wave_state, GameState.wave_state)
 			_log("State %s%s" % [_wave_state, " (weapons can change, the commander cannot fight)" if _wave_state == &"PREP" else " (the commander fights, weapons are locked)"])
 		KEY_7:
 			_apply_slow()

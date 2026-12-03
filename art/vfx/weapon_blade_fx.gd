@@ -12,6 +12,7 @@ extends Node3D
 
 enum Kind { FROST, CHAIN, BURN, RAMPAGE, SWIFT }
 
+const PARTICLE_MATERIAL := preload("res://art/materials/weapon_blade_particle.tres")
 const RAMPAGE_DATA := "res://data/weapons/rampage.tres"
 
 @export var kind := Kind.FROST
@@ -59,7 +60,7 @@ func _exit_tree() -> void:
 		_mark.queue_free()
 
 
-func _on_settings_changed(key: StringName, value: Variant) -> void:
+func _on_settings_changed(_section: StringName, key: StringName, value: Variant) -> void:
 	if key == &"reduce_flash":
 		_reduce_flash = value == true
 		_apply_flash_setting()
@@ -207,13 +208,7 @@ func _make_particles() -> GPUParticles3D:
 	p.process_material = process
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE * particle_size
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mat.vertex_color_use_as_albedo = true
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	quad.material = mat
+	quad.material = PARTICLE_MATERIAL
 	p.draw_pass_1 = quad
 	return p
 

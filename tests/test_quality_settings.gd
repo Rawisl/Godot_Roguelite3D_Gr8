@@ -81,13 +81,13 @@ func _run() -> void:
 	_check("see-through back on", occlusion.enabled)
 
 	# A bad value from settings.cfg is ignored.
-	EventBus.settings_changed.emit(&"particle_limit", 999)
+	EventBus.settings_changed.emit(&"settings", &"particle_limit", 999)
 	_check("an unknown particle limit is ignored", hit_fx.particle_budget == 1500 and QualitySettings.current(&"particle_limit") == 1500)
-	EventBus.settings_changed.emit(&"shadow_quality", "high")
+	EventBus.settings_changed.emit(&"settings", &"shadow_quality", "high")
 	_check("a wrong type for shadows is ignored", QualitySettings.current(&"shadow_quality") == 1 and sun.shadow_enabled)
 
 	# A level made later reads the stored values.
-	EventBus.settings_changed.emit(&"shadow_quality", 0)
+	EventBus.settings_changed.emit(&"settings", &"shadow_quality", 0)
 	var later := Node3D.new()
 	var later_sun := DirectionalLight3D.new()
 	later_sun.shadow_enabled = true

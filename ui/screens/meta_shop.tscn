@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://b1tsbvbhrmocw"]
 
 [ext_resource type="Script" path="res://ui/screens/shop_table.gd" id="table_depth"]
+[ext_resource type="Texture2D" uid="uid://cn6dx8itfkbi5" path="res://ui/icons/wood/arrow_back.svg" id="back_arrow"]
 [ext_resource type="Script" path="res://ui/screens/shop_page_arrow.gd" id="page_arrow"]
 [ext_resource type="Script" path="res://ui/screens/market_stall_button.gd" id="stall_button"]
 [ext_resource type="Texture2D" path="res://ui/screens/market_street.png" id="market"]
@@ -53,6 +54,7 @@ script = ExtResource("1_8sgkt")
 items = Array[ExtResource("2_prtp2")]([ExtResource("3_i0"), ExtResource("4_i1"), ExtResource("5_i2"), ExtResource("6_i3"), ExtResource("7_i4")])
 
 [node name="Background" type="Control" parent="."]
+unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("frame")
@@ -135,6 +137,7 @@ theme_override_styles/focus = SubResource("close_clear")
 script = ExtResource("close_button")
 
 [node name="Margin" type="MarginContainer" parent="."]
+unique_name_in_owner = true
 mouse_filter = 2
 layout_mode = 2
 theme_override_constants/margin_top = 152
@@ -147,6 +150,7 @@ mouse_filter = 2
 layout_mode = 2
 
 [node name="Stall" type="Control" parent="Margin/Columns"]
+unique_name_in_owner = true
 size_flags_horizontal = 3
 size_flags_stretch_ratio = 0.84
 mouse_filter = 2
@@ -237,9 +241,10 @@ layout_mode = 2
 
 [node name="Back" type="Button" parent="Margin/Columns/VBoxContainer" unique_id=810106182]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(320, 56)
+custom_minimum_size = Vector2(300, 76)
 layout_mode = 2
-size_flags_horizontal = 8
+size_flags_horizontal = 0
+icon = ExtResource("back_arrow")
 
 [node name="MetaShopService" type="Node" parent="." unique_id=783914223]
 script = ExtResource("10_service")

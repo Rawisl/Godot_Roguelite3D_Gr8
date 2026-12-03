@@ -118,10 +118,10 @@ func _run_checks() -> void:
 	_check_invalid_window_values()
 
 func _check_settings_file() -> void:
-	EventBus.settings_changed.emit(&"volume_music", 0.35)
-	EventBus.settings_changed.emit(&"resolution", Vector2i(1600, 900))
+	EventBus.settings_changed.emit(&"settings", &"volume_music", 0.35)
+	EventBus.settings_changed.emit(&"settings", &"resolution", Vector2i(1600, 900))
 	_expect(GameState.save_settings() == OK and FileAccess.file_exists(TEST_SETTINGS), "settings: settings.cfg is written")
-	EventBus.settings_changed.emit(&"volume_music", 0.9)
+	EventBus.settings_changed.emit(&"settings", &"volume_music", 0.9)
 	_expect(GameState.load_settings() == OK and is_equal_approx(float(GameState.get_setting(&"volume_music")), 0.35)
 		and is_equal_approx(float(AudioManager.get_setting(&"volume_music")), 0.35), "settings: loading sends the stored values again")
 	_expect(GameState.get_setting(&"resolution") == Vector2i(1600, 900), "settings: a resolution comes back as Vector2i")
@@ -137,7 +137,7 @@ func _check_settings_screen() -> void:
 	var tabs := _settings.get_node("%Tabs") as TabContainer
 	_expect(tabs.get_tab_count() == 5 and tabs.current_tab == 1 and tabs.get_tab_title(1) == tr(&"settings.tab.audio").to_upper(),
 		"settings: five tabs, Controls and Data are gone")
-	EventBus.settings_changed.emit(&"volume_sfx", 0.25)
+	EventBus.settings_changed.emit(&"settings", &"volume_sfx", 0.25)
 	_expect(not _file_has("volume_sfx"), "settings: a change alone does not write the file")
 	_settings.go_back()
 	_expect(_file_has("volume_sfx"), "settings: leaving the screen writes the file")
@@ -167,21 +167,21 @@ func _check_graphics_keep() -> void:
 	graphics._change_window(&"resolution", before)
 	_settings.go_back()
 	_expect(GameState.get_setting(&"resolution") == other, "graphics: leaving Settings undoes a change not kept")
-	EventBus.settings_changed.emit(&"resolution", before)
-	EventBus.settings_changed.emit(&"max_fps", 60)
+	EventBus.settings_changed.emit(&"settings", &"resolution", before)
+	EventBus.settings_changed.emit(&"settings", &"max_fps", 60)
 	_expect(Engine.max_fps == 60, "graphics: the FPS limit applies at once")
-	EventBus.settings_changed.emit(&"max_fps", 0)
+	EventBus.settings_changed.emit(&"settings", &"max_fps", 0)
 
 func _check_accessibility() -> void:
-	EventBus.settings_changed.emit(&"screen_shake", 0.5)
-	EventBus.settings_changed.emit(&"hold_toggle", true)
+	EventBus.settings_changed.emit(&"settings", &"screen_shake", 0.5)
+	EventBus.settings_changed.emit(&"settings", &"hold_toggle", true)
 	await _open_settings(&"accessibility")
 	var tab := _settings.find_child("TabAccessibility", true, false)
 	_expect((tab.get_node("%Shake") as OptionButton).selected == 1 and (tab.get_node("%HoldToggle") as CheckButton).button_pressed,
 		"accessibility: the tab opens on the values in use")
 	(tab.get_node("%HoldToggle") as CheckButton).button_pressed = false
 	_expect(GameState.get_setting(&"hold_toggle") == false, "accessibility: hold or toggle is a setting")
-	EventBus.settings_changed.emit(&"screen_shake", 1.0)
+	EventBus.settings_changed.emit(&"settings", &"screen_shake", 1.0)
 
 func _check_sync() -> void:
 	_sign_out_fake()
@@ -487,13 +487,13 @@ func _check_leaving_settings() -> void:
 	await get_tree().process_frame
 
 func _check_invalid_window_values() -> void:
-	EventBus.settings_changed.emit(&"window_mode", 7)
-	EventBus.settings_changed.emit(&"resolution", Vector2i(123, 45))
-	EventBus.settings_changed.emit(&"max_fps", 33)
+	EventBus.settings_changed.emit(&"settings", &"window_mode", 7)
+	EventBus.settings_changed.emit(&"settings", &"resolution", Vector2i(123, 45))
+	EventBus.settings_changed.emit(&"settings", &"max_fps", 33)
 	_expect(DisplaySettings.current(&"window_mode") == DisplaySettings.WINDOWED and DisplaySettings.current(&"resolution") == DisplaySettings.DEFAULTS[&"resolution"]
 		and Engine.max_fps == 0, "settings: values a window cannot use are ignored")
 	for key: StringName in DisplaySettings.DEFAULTS:
-		EventBus.settings_changed.emit(key, DisplaySettings.DEFAULTS[key])
+		EventBus.settings_changed.emit(&"settings", key, DisplaySettings.DEFAULTS[key])
 
 func _file_value(key: String) -> Variant:
 	var config := ConfigFile.new()

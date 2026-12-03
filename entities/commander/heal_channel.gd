@@ -34,8 +34,8 @@ func _ready() -> void:
 	_commander = get_parent()
 	_commander.health.damaged.connect(func(_amount: int, _info: DamageInfo) -> void: cancel())
 	_commander.health.died.connect(cancel)
-	EventBus.mode_changed.connect(func(_mode: StringName) -> void: cancel())
-	EventBus.state_changed.connect(func(_state: StringName) -> void: cancel())
+	EventBus.commander_mode_changed.connect(func(_mode: StringName) -> void: cancel())
+	EventBus.state_changed.connect(func(_state: StringName, _old_state: StringName) -> void: cancel())
 	EventBus.pause_changed.connect(func(_paused: bool) -> void: cancel())
 	var reporter := HealStatusReporter.new()
 	reporter.name = "HealStatusReporter"
@@ -46,13 +46,17 @@ func get_source() -> Node3D:
 	return _source if is_instance_valid(_source) else null
 
 
+func _is_held() -> bool:
+	return Input.is_action_pressed(&"heal_channel")
+
+
 func get_heal_rate() -> float:
 	return _stat(&"heal_rate_base", 10.0) + _stat(&"heal_rate_add", 0.0)
 
 
 ## Stops the channel. If E is still down it must be released before a new hold can start.
 func cancel() -> void:
-	if Input.is_action_pressed(&"heal_channel"):
+	if _is_held():
 		_needs_release = true
 	if phase == IDLE:
 		return
@@ -70,7 +74,7 @@ func _physics_process(delta: float) -> void:
 		cancel()
 		return
 
-	var held := Input.is_action_pressed(&"heal_channel")
+	var held := _is_held()
 	if not held:
 		_needs_release = false
 
@@ -202,7 +206,7 @@ func _set_phase(new_phase: StringName) -> void:
 ## Back to IDLE; result is what subscribers are told (IDLE, CANCELLED, DEPLETED or DESTROYED).
 func _finish(result: StringName) -> void:
 	var source_id := _source_slot
-	if (result == DEPLETED or result == DESTROYED) and Input.is_action_pressed(&"heal_channel"):
+	if (result == DEPLETED or result == DESTROYED) and _is_held():
 		_needs_release = true
 	phase = IDLE
 	hold_time = 0.0

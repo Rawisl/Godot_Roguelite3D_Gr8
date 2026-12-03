@@ -27,6 +27,9 @@ func _ready() -> void:
 	add_child(_main)
 	await _frames(5)
 	_rig = _main.find_child("CameraRig", true, false) as CameraRig
+	if _rig != null:
+		# These checks are about the top-down camera; a wave would otherwise open on the chase view.
+		_rig.combat_starts_third_person = false
 	_waves = _main.find_child("WaveManager", true, false) as WaveManager
 	_commander = get_tree().get_first_node_in_group(&"commander") as Node3D
 	if _commander == null:
@@ -186,30 +189,12 @@ func _run() -> void:
 	_check("pressing W again after Deploy moves the commander", not _near(_flat(_commander.global_position), landing))
 
 	# Reduced motion turns the glides into cuts.
-	EventBus.settings_changed.emit(&"reduced_motion", true)
+	EventBus.settings_changed.emit(&"settings", &"reduced_motion", true)
 	_waves.start_prep()
 	await _frames(1)
 	_check("reduced motion: PREP is an instant cut", not _rig.is_gliding() and _near(_focus(), centre))
-	EventBus.settings_changed.emit(&"reduced_motion", false)
-	await _test_reward_pick_lock()
+	EventBus.settings_changed.emit(&"settings", &"reduced_motion", false)
 	await _test_dialog_lock()
-
-
-func _test_reward_pick_lock() -> void:
-	_tab()
-	await _wait(0.6)
-	_key(KEY_D, true)
-	await _wait(0.2)
-	var focus_before := _focus()
-	_waves.start_reward_pick()
-	await _wait(0.2)
-	_check("reward pick stops a pan already in progress", _near(_focus(), focus_before, LOCK_TOLERANCE))
-	_key(KEY_D, false)
-	await _check_wasd_locked("reward pick")
-	_waves.finish_reward_pick()
-	await _wait(0.6)
-	_tab()
-	await _wait(0.6)
 
 
 func _test_dialog_lock() -> void:

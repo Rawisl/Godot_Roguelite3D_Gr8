@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://ch2p6tiigfpeg"]
+
+[ext_resource type="Script" path="res://tests/test_arena_fx_managers.gd" id="1_runner"]
+
+[node name="TestArenaFxManagers" type="Node"]
+script = ExtResource("1_runner")

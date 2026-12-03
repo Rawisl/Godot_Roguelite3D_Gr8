@@ -36,7 +36,7 @@ func _ready() -> void:
 		_mithril = value
 		_refresh_hint())
 	EventBus.settings_changed.connect(_on_settings_changed)
-	EventBus.state_changed.connect(_on_state_changed)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 
 func _on_hp_changed(hp: int, max_hp: int, _delta: int) -> void:
 	_bar.max_value = max_hp
@@ -61,7 +61,7 @@ func _refresh_low() -> void:
 		_blink.tween_property(_low_border, "modulate:a", 0.2, blink_period * 0.5)
 		_blink.tween_property(_low_border, "modulate:a", 1.0, blink_period * 0.5)
 
-func _on_settings_changed(key: StringName, value: Variant) -> void:
+func _on_settings_changed(_section: StringName, key: StringName, value: Variant) -> void:
 	if key == &"reduce_flash":
 		_reduce_flash = bool(value)
 		_refresh_low()

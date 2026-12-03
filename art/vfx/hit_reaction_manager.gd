@@ -50,7 +50,7 @@ func is_frozen(target: Node3D) -> bool:
 	return _hits.has(target) and _hits[target].freeze_until > TimeManager.pausable_real_time
 
 
-func _on_settings_changed(key: StringName, value: Variant) -> void:
+func _on_settings_changed(_section: StringName, key: StringName, value: Variant) -> void:
 	if key == &"reduce_flash":
 		_reduce_flash = value == true
 		if _reduce_flash:

@@ -44,7 +44,7 @@ func _ready() -> void:
 	_ring.name = "AuraRing"
 	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ring.material_override = ring_material
-	_ring.set_instance_shader_parameter(&"fade", 0.0)
+	ShaderParams.set_param(_ring, &"fade", 0.0)
 	_ring.visible = false
 	add_child(_ring)
 	EventBus.aura_changed.connect(_on_aura_changed)
@@ -81,7 +81,7 @@ func _update_ring(delta: float) -> void:
 	_set_radius(GameConfig.frontline_aura_radius)
 	if c != null:
 		_ring.global_position = c.global_position + Vector3.UP * ring_lift
-	_ring.set_instance_shader_parameter(&"fade", _ring_fade)
+	ShaderParams.set_param(_ring, &"fade", _ring_fade)
 
 
 func _set_radius(r: float) -> void:
@@ -91,7 +91,7 @@ func _set_radius(r: float) -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE * 2.0 * (r + ring_margin)
 	_ring.mesh = plane
-	_ring.set_instance_shader_parameter(&"radius", r)
+	ShaderParams.set_param(_ring, &"radius", r)
 
 
 func _update_icons() -> void:

@@ -39,11 +39,14 @@ var _level_sun_color := Color.WHITE
 var _level_sun_energy := 1.0
 var _level_sun_known := false
 var _tween: Tween
+## Built on the first call, since the camera asks for it every tick.
+var _ignored_bodies: Array[RID] = []
 
 @onready var _commander_spawn: Marker3D = %CommanderSpawn
 @onready var _enemy_spawns: Node3D = %EnemySpawns
 @onready var _camera_frame: Marker3D = %CameraFrame
 @onready var _sky: MeshInstance3D = %SkySphere
+@onready var _walls: StaticBody3D = %Walls
 
 
 func _ready() -> void:
@@ -78,6 +81,14 @@ func get_boss_spawn() -> Marker3D:
 ## Ground point the chase camera looks at while there is no commander.
 func get_camera_focus() -> Vector3:
 	return _camera_frame.global_position
+
+
+## Bodies the chase camera passes through. The walls block walking up to 3 m, but only low stones
+## show, so the camera would be pulled in by a wall that is not there to the eye.
+func get_camera_ignored_bodies() -> Array[RID]:
+	if _ignored_bodies.is_empty() and _walls != null:
+		_ignored_bodies.append(_walls.get_rid())
+	return _ignored_bodies
 
 
 ## Profile for the reusable chase orbit, from the room's chase camera resource.

@@ -132,9 +132,11 @@ func test_blast_falloff() -> void:
 	assert_true(CannonProjectile.blast_damage(35, 2.6, 2.5, 0.5) == 0, "outside radius: 0")
 
 	var g0 := _grunt(Vector3(20, 0, 0))
-	var g1 := _grunt(Vector3(21.25, 0, 0))
-	var g2 := _grunt(Vector3(20, 0, 2.5))
-	var g3 := _grunt(Vector3(20, 0, -2.7))
+	# Blast distance is measured flat to the hurt capsule (radius 0.4), so each Grunt stands 0.4 m
+	# further out.
+	var g1 := _grunt(Vector3(21.65, 0, 0))
+	var g2 := _grunt(Vector3(20, 0, 2.89))
+	var g3 := _grunt(Vector3(20, 0, -3.1))
 	var hp := [g0.health.hp, g1.health.hp, g2.health.hp, g3.health.hp]
 	var p := _shell(35, 2.5)
 	var hits := p.explode(Vector3(20, 0, 0))

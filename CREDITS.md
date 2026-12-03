@@ -1,6 +1,6 @@
 # Credits
 
-Chiến Tuyến Vô Tận (Endless War), đồ án SE116. The in-game Credits screen (main menu, "Ghi công")
+Tàn Dương Bất Diệt (Unyielding Twilight), đồ án SE116. The in-game Credits screen (main menu, "Ghi công")
 shows the same list from `art/credits/game_credits.gd`; change both together.
 
 ## Team
@@ -54,6 +54,7 @@ All CC0 1.0 (credit not required). Per-file list in `audio/CREDITS.md`.
 | Towers, Fortress, bushes and stones | CraftPix (craftpix.net) | [CraftPix File License](https://craftpix.net/file-licenses/) | `contents/assets/towers/`, `contents/assets/fortress/`, `contents/assets/environment/bush/`, `contents/assets/environment/stone/` |
 | Barricade tier models | Made by the team with Hyper3D Rodin | Commercial licence held by the author, no attribution required | `contents/assets/towers/barricade/` |
 | Fox Commander, Skeletal Centipede, heal station, hazard portal | Made by the team with Tripo 3D and Hyper3D | Generated under the author's accounts, no attribution required | `contents/assets/characters/fox_commander/`, `contents/assets/characters/enemy and boss/skeletal_centipede/`, `contents/assets/towers/heal_station*.glb`, `contents/assets/towers/hazard_portal.glb` |
+| Shopkeeper NPC (model, tail, eyelids, rig and idle animation) | Made by the team with Hyper3D Rodin (concept art AI-generated with ChatGPT), cleaned up, rigged and animated in Blender | Generated under the author's account, no attribution required | `contents/assets/characters/shopkeeper/` |
 | Tower rubble | Made by the team (AI base, edited in Blender) | No third-party licence | `contents/assets/environment/rubble/` |
 | Tavern menu room (model and stone, wood and roof textures) | Made by the team (textures AI-generated, room built in Blender) | No third-party licence | `contents/assets/environment/menu_room/` |
 | Arena map (fortress walls and gate, sky panorama, ground and masonry shaders) | Made by the team (sky panorama AI-generated with ChatGPT, fortress built in Godot from CraftPix parts) | No third-party licence | `levels/arena/`, `levels/arena_blockout/`, `contents/assets/fortress/arena_*`, `contents/assets/environment/sky/` |
@@ -63,6 +64,10 @@ All CC0 1.0 (credit not required). Per-file list in `audio/CREDITS.md`.
 Be Vietnam Pro, Copyright 2021 The Be Vietnam Pro Project Authors
 (https://github.com/bettergui/BeVietnamPro), SIL Open Font License 1.1. The licence text ships with
 the font in `ui/theme/fonts/OFL.txt`.
+
+Cormorant SC, Copyright 2015 The Cormorant Project Authors
+(https://github.com/CatharsisFonts/Cormorant), SIL Open Font License 1.1. The licence text ships
+with the font in `ui/theme/fonts/OFL-Cormorant.txt`.
 
 ## Tools
 

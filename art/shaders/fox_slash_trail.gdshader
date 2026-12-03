@@ -6,9 +6,9 @@ shader_type spatial;
 // `opacity` is set by fox_slash_trails.gd: 0 hides the trail when reduced flashing is on.
 render_mode unshaded, cull_disabled, depth_draw_never, blend_mix, shadows_disabled;
 
-instance uniform float trail_time = -1000.0;
-instance uniform float life = 4.0;
-instance uniform float opacity = 1.0;
+uniform float trail_time = -1000.0;
+uniform float life = 4.0;
+uniform float opacity = 1.0;
 
 uniform vec4 color_rim : source_color = vec4(0.30, 0.42, 0.55, 1.0);
 uniform vec4 color_mid : source_color = vec4(0.62, 0.78, 0.90, 1.0);

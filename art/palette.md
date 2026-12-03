@@ -72,6 +72,13 @@ Thân trạm (`contents/assets/towers/heal_station.glb`) dùng màu phẳng, m�
 | heal_hold_track | `#5BE37A` 25% alpha | Rãnh vòng tiến trình lúc giữ E (màu `heal`) | `heal_hold_ring.tres` |
 | heal_hold_fill | `#9EFFB2` 95% alpha | Phần đã đầy của vòng tiến trình | `heal_hold_ring.tres` |
 
+Billboard "Giữ E để hồi máu" (`ui/hud/parts/heal_prompt.tscn`) hiện trong `heal_range`. Ô phím E mờ khi không dùng được. Thanh giữ dùng các StyleBox sau:
+
+| Tên | Hex | Dùng cho | File |
+|---|---|---|---|
+| heal_prompt_bar_track | `#5BE37A` 25% alpha | Rãnh thanh giữ 1,0 s (cùng `heal_hold_track`) | `heal_prompt_bar_track.tres` |
+| heal_prompt_bar_fill | `#9EFFB2` 95% alpha | Phần đã đầy của thanh giữ (cùng `heal_hold_fill`) | `heal_prompt_bar_fill.tres` |
+
 Đèn và hạt sáng của quả cầu không có màu riêng: `energy_orb.gd` lấy giữa `heal_orb_core` và `heal_orb_rim`, nên chỉ cần chỉnh trong `energy_orb_core.tres`.
 
 ### Hazard Trial (tháp và phòng)
@@ -127,6 +134,8 @@ Không trùng màu với model để vòng chọn, thanh máu, aura luôn tách 
 | build_ring | `#FFFFFF` 60% alpha | Vòng build slot ở PREP |
 | ruined | `#4A4038` | Tông chung của đống đổ nát, chưa file nào dùng trực tiếp. Model dùng bộ `rubble_*` ở mục Công trình |
 | ruined_ring | `#A8876B` 80% alpha | Vòng slot RUINED trên sàn (sáng hơn `ruined` để đọc được trên cỏ) |
+| min_range_zone | `#FF9A2E` 25% alpha | Đĩa tô mờ trong vùng cấm `min_range` của tháp (Cannon), hiện cùng vòng tầm khi xem trước lúc xây và khi chọn tháp. Cam cảnh báo (cùng `ui_alert_t2`), không dùng đỏ vì đỏ chỉ dành cho telegraph | `art/materials/min_range_zone.tres` |
+| min_range_edge | `#FF9A2E` 80% alpha | Vành ở bán kính `min_range` | `art/materials/min_range_edge.tres` |
 | gold | `#FFC83D` | Gold, phần thưởng |
 
 ## Skill chỉ huy (VFX)
@@ -562,3 +571,51 @@ Màu vẽ tay trong các script menu, shop, pause và update log. Mỗi màu là
 | `main_menu.gd` | room_ambient | #A1A6B4 | Ambient light in the menu room behind the main menu |
 | `menu_room_text_button.gd` | caption_outline | #0B0906, độ đục 0,75 | Outline around the 3D caption |
 | `menu_room_text_button.gd` | selected_tint | #FFCC55 | Caption tint while selected |
+| `loading_spinner.gd` | dot_color | #4A443D | Dots of the run handoff spinner (same value in `export_templates/game_web.html`) |
+
+## Vật liệu hiệu ứng dựng bằng code (nạp từ `.tres` để warm-up shader trên Web vẽ đúng tổ hợp)
+
+Mỗi file là một `StandardMaterial3D`; màu động (theo `@export`, cài đặt Reduce flashing hay từng đơn vị) vẫn do code gán lên bản sao. Chỉ chỉnh ở đây các thuộc tính cố định (không bóng, trong suốt, cộng màu, billboard).
+
+| Tên | Dùng cho | File |
+|---|---|---|
+| bomb_glow | Quầng đỏ trên quả bom của Suicide Squad / Captain khi ngòi cháy (màu `glow_color` ở `bomb_model.gd`) | `art/materials/bomb_glow.tres` |
+| knight_glow | Quầng vàng (cộng màu) trên giáp Knight khi bất khả xâm phạm (màu `glow_color` ở `knight_model.gd`) | `art/materials/knight_glow.tres` |
+| undead_bone | Xương xanh quay quanh Undead lúc chờ hồi sinh (màu `bone_color` ở `undead_model.gd`) | `art/materials/undead_bone.tres` |
+| undead_ring | Vòng xanh trên đất dưới Undead lúc chờ hồi sinh (màu `ring_color`) | `art/materials/undead_ring.tres` |
+| boss_core_sphere | Quả cầu lõi của boss khi không có lõi riêng (màu phát sáng do `boss_fx_manager.gd` gán) | `art/materials/boss_core_sphere.tres` |
+| boss_armor_plate | Mảnh giáp văng ra khi boss vỡ giáp: màu `#6E6A64`, kim loại 0,6, nhám 0,5 | `art/materials/boss_armor_plate.tres` |
+| boss_steam_puff | Hơi nước của boss (hạt billboard, cắt dither; ảnh khói vẽ bằng code) | `art/materials/boss_steam_puff.tres` |
+| energy_orb_spark | Tia lửa nhỏ quanh quả cầu trạm hồi máu (cộng màu, billboard) | `art/materials/energy_orb_spark.tres` |
+| skill_fx_particle | Hạt và tia lửa của kỹ năng (màu theo hạt) | `art/materials/skill_fx_particle.tres` |
+| weapon_blade_particle | Hạt quanh lưỡi kiếm Rampage (cộng màu, billboard hạt) | `art/materials/weapon_blade_particle.tres` |
+| weapon_chain_orb | Quả cầu trắng tại đơn vị trúng Chain Lightning (màu `orb_color` ở `weapon_fx_manager.gd`) | `art/materials/weapon_chain_orb.tres` |
+| weapon_chain_line | Tia sét Chain Lightning và cung nhỏ quanh quả cầu | `art/materials/weapon_chain_line.tres` |
+| weapon_frost_tint | Lớp phủ xanh nhạt trên đơn vị bị Frost làm chậm (màu `frost_tint`) | `art/materials/weapon_frost_tint.tres` |
+| weapon_particle_alpha | Sương Frost (hạt billboard, pha màu thường) | `art/materials/weapon_particle_alpha.tres` |
+| weapon_particle_add | Lửa Burn (hạt billboard, cộng màu) | `art/materials/weapon_particle_add.tres` |
+| projectile_fallback | Hộp đỏ `#E64D33` thay thế khi đạn không có model | `art/materials/projectile_fallback.tres` |
+| range_ring | Vòng tầm bắn của tháp, vẽ xuyên tường (màu `color` / `blocked_color` ở `range_ring.gd`) | `art/materials/range_ring.tres` |
+| range_ring_ghost | Bóng mờ của tháp sắp xây (màu `ghost_color` / `ghost_blocked_color`) | `art/materials/range_ring_ghost.tres` |
+
+## Thẻ bài wave
+
+Màu của thẻ trong bộ bài wave (`art/cards/looks/*.tres`, dùng ở `art/cards/flip_card.gd`). Họa tiết vẽ bằng `art/shaders/card_pattern.gdshader` theo màu nét và màu nhấn.
+
+| Thẻ | Nền | Viền, bảng tên | Nét họa tiết | Nhấn | Chữ tên | Chữ số lượng, hiệu ứng |
+|---|---|---|---|---|---|---|
+| Quân thường | `#EDDBB2` | `#6B4526` | `#6B4526` (80%) | `#B88038` | `#332114` | `#99261A` |
+| Boss | `#E6CCA8` | `#801714` | `#2E292B` (90%) | `#A81A1A` | `#400F0D` | `#A81A1A` |
+| Nguyền rủa | `#2B1A38` | `#6B3899` | `#8C59BF` (80%) | `#C78CFF` | `#EBD9FF` | `#D9A6FF` |
+| Mặt sau | `#38241A` | `#C7994C` | `#C7994C` (70%) | `#D1A152` | | |
+
+## Thời tiết
+
+Màu nền của từng kiểu thời tiết (`docs/update1/weather/design_weather.md`). Ánh sáng, sương và màu trời của từng kiểu nằm trong `art/weather/profiles/*.tres`, lấy theo các màu này. Đỏ trăng máu là màu nền; telegraph vẫn phải nổi hơn.
+
+| Kiểu | Hex | Dùng cho |
+|---|---|---|
+| weather_rain | `#7D8A99` | Ánh sáng xanh xám, sương và vệt mưa |
+| weather_fog | `#C9CED1` | Ánh sáng trắng sữa, màu sương |
+| weather_sandstorm | `#B8925A` | Cảnh vàng nâu, bụi bay |
+| weather_blood_moon | `#9E2B2B` | Đèn đỏ, trăng và trời |

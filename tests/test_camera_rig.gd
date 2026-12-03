@@ -21,6 +21,8 @@ func _new_rig() -> void:
 		_rig.bounds.free()
 		_rig.free()
 	_rig = CameraRig.new()
+	# These checks are about the top-down camera; a wave would otherwise open on the chase view.
+	_rig.combat_starts_third_person = false
 	_camera = Camera3D.new()
 	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_rig.add_child(_camera)
@@ -53,7 +55,7 @@ func _run() -> void:
 	_release_all()
 
 	# Pan in PREP: ramps up, moves in screen space, never leaves the bounds.
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_step(0.6)
 	_check("transition into PREP finishes", not _rig.is_gliding())
 	_release_all()
@@ -70,7 +72,7 @@ func _run() -> void:
 
 	# Pan speed is real time: the game speed does not change it.
 	_new_rig()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_step(0.6)
 	_release_all()
 	Input.action_press(&"move_left")
@@ -78,7 +80,7 @@ func _run() -> void:
 	var at_x1 := _rig.position
 	_release_all()
 	_new_rig()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_step(0.6)
 	_release_all()
 	Engine.time_scale = 3.0
@@ -90,7 +92,7 @@ func _run() -> void:
 
 	# Entering PREP resets the focus, nothing is remembered.
 	_new_rig()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_step(0.6)
 	_release_all()
 	Input.action_press(&"move_right")
@@ -98,23 +100,23 @@ func _run() -> void:
 	_release_all()
 	_step(0.5)
 	_check("camera was panned away", _rig.position.x > 1.0)
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_step(0.6)
 	_check("back in frontline the camera is home", _rig.position.is_zero_approx())
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_step(0.6)
 	_check("PREP starts from the middle of the bounds", _rig.position.is_zero_approx())
 
 	# Commander mode starts at the commander, clamped to the bounds.
 	_commander.global_position = Vector3(8, 0, 1)
-	EventBus.mode_changed.emit(&"COMMANDER")
+	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	_step(0.6)
 	_check("commander mode focuses the commander", _rig.position.distance_to(Vector3(8, 0, 1)) < 0.01)
 	_commander.global_position = Vector3(60, 0, 0)
-	EventBus.mode_changed.emit(&"FRONTLINE")
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.commander_mode_changed.emit(&"FRONTLINE")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_step(0.6)
-	EventBus.mode_changed.emit(&"COMMANDER")
+	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	_step(0.6)
 	_check("commander focus is clamped to the bounds", is_equal_approx(_rig.position.x, 16.0))
 
@@ -129,36 +131,36 @@ func _run() -> void:
 	# Ortho size glides between the frontline and overview sizes.
 	_new_rig()
 	_check("frontline starts at the frontline size", is_equal_approx(_camera.size, 14.0))
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_step(0.1)
 	_check("size is mid-transition", _camera.size > 14.0 and _camera.size < 18.0)
 	_step(0.5)
 	_check("size reaches overview", is_equal_approx(_camera.size, 18.0))
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_step(0.6)
 	_check("size returns to frontline", is_equal_approx(_camera.size, 14.0))
 
 	# Reduced motion cuts instantly.
 	_new_rig()
 	_rig.reduced_motion = true
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_check("reduced motion cuts the size", is_equal_approx(_camera.size, 18.0) and not _rig.is_gliding())
-	EventBus.settings_changed.emit(&"reduced_motion", false)
+	EventBus.settings_changed.emit(&"settings", &"reduced_motion", false)
 	_check("setting turns reduced motion off", not _rig.reduced_motion)
 
 	# No panning during the boss intro or a reward pick, even in Commander mode.
 	for locked_state in [&"BOSS_INTRO", &"REWARD_PICK"]:
 		_new_rig()
-		EventBus.mode_changed.emit(&"COMMANDER")
+		EventBus.commander_mode_changed.emit(&"COMMANDER")
 		_step(0.6)
-		EventBus.state_changed.emit(locked_state)
+		EventBus.state_changed.emit(locked_state, GameState.wave_state)
 		_step(0.6)
 		_release_all()
 		Input.action_press(&"move_right")
 		_step(0.5)
 		_check("no pan during %s" % locked_state, _rig.position.is_zero_approx())
 		_release_all()
-		EventBus.state_changed.emit(&"COMBAT")
+		EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 		_step(0.1)
 		_release_all()
 		Input.action_press(&"move_right")
@@ -167,7 +169,7 @@ func _run() -> void:
 		_release_all()
 		_step(0.5)
 	_new_rig()
-	EventBus.mode_changed.emit(&"COMMANDER")
+	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	_step(0.6)
 	TimeManager.request_pause(TimeManager.REASON_REWARD_PICK)
 	_release_all()
@@ -181,7 +183,7 @@ func _run() -> void:
 	# Input is ignored during the glide, and held keys must be released and pressed again.
 	_new_rig()
 	Input.action_press(&"move_right")
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_step(0.6)
 	_check("held key at context change does not drift", _rig.position.is_zero_approx())
 	_release_all()

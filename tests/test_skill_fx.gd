@@ -111,7 +111,7 @@ func test_whirlwind_placed() -> void:
 	assert_true(_fx.get_active_count(&"whirlwind") == 1, "skill_cast whirlwind adds one whirlwind")
 	assert_true(mesh != null and mesh.global_position.distance_to(Vector3(1, _fx.whirlwind_height, -2)) < 0.001,
 		"the blades sit over the cast point, at the middle of the commander")
-	assert_true(mesh != null and is_equal_approx(mesh.get_instance_shader_parameter(&"radius"), WHIRLWIND_RADIUS),
+	assert_true(mesh != null and is_equal_approx(ShaderParams.get_param(mesh, &"radius"), WHIRLWIND_RADIUS),
 		"the blades use the skill radius")
 	var plane := mesh.mesh as PlaneMesh if mesh != null else null
 	assert_true(plane != null and plane.size.x >= 2.0 * WHIRLWIND_RADIUS, "the plane is wide enough for the radius")
@@ -145,7 +145,7 @@ func test_whirlwind_fades_and_frees() -> void:
 	_cast(&"whirlwind", Vector3.ZERO, WHIRLWIND_RADIUS)
 	await TimeManager.wait_game(_fx.whirlwind_time() - 0.05)
 	var mesh := _fx.get_effect_mesh(&"whirlwind")
-	assert_true(_fx.get_active_count(&"whirlwind") == 1 and mesh != null and mesh.get_instance_shader_parameter(&"fade") < 1.0,
+	assert_true(_fx.get_active_count(&"whirlwind") == 1 and mesh != null and ShaderParams.get_param(mesh, &"fade") < 1.0,
 		"just before the end time the sweeps are still there and fading")
 	await TimeManager.wait_game(0.3)
 	assert_true(_fx.get_active_count() == 0, "the sweeps and their sparks free themselves")
@@ -179,15 +179,15 @@ func test_whirlwind_sparks() -> void:
 
 
 func test_whirlwind_flicker() -> void:
-	EventBus.settings_changed.emit(&"reduce_flash", true)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
 	_cast(&"whirlwind", Vector3.ZERO, WHIRLWIND_RADIUS)
 	await _frames(2)
 	var mesh := _fx.get_effect_mesh(&"whirlwind")
-	assert_true(mesh != null and mesh.get_instance_shader_parameter(&"flicker") == 0.0,
+	assert_true(mesh != null and ShaderParams.get_param(mesh, &"flicker") == 0.0,
 		"reduced flashing turns the centre burst and the extra brightness off")
-	EventBus.settings_changed.emit(&"reduce_flash", false)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
 	await _frames(2)
-	assert_true(mesh != null and mesh.get_instance_shader_parameter(&"flicker") == 1.0,
+	assert_true(mesh != null and ShaderParams.get_param(mesh, &"flicker") == 1.0,
 		"turning it back off brings the flicker back")
 	await _clear()
 
@@ -203,7 +203,7 @@ func test_whirlwind_rings() -> void:
 	var reach: float = _fx.whirlwind_material.get_shader_parameter(&"outer_reach")
 	var plane := later[0].mesh as PlaneMesh if later.size() == 1 else null
 	assert_true(later.size() == 1 and _whirlwind_mesh_count() == 2, "the second sweep starts after its delay")
-	assert_true(plane != null and is_equal_approx(later[0].get_instance_shader_parameter(&"radius"), WHIRLWIND_RADIUS)
+	assert_true(plane != null and is_equal_approx(ShaderParams.get_param(later[0], &"radius"), WHIRLWIND_RADIUS)
 		and plane.size.x >= 2.0 * WHIRLWIND_RADIUS * reach, "the second sweep uses the skill radius and fits its glow")
 	await _clear()
 
@@ -217,9 +217,9 @@ func test_whirlwind_rings_on_game_time() -> void:
 		and first.global_basis.x.normalized().is_equal_approx(later[0].global_basis.x.normalized())
 	assert_true(same_head, "both sweeps keep their head on the same point of the swing")
 	TimeManager.request_pause(TimeManager.REASON_USER)
-	var held: float = later[0].get_instance_shader_parameter(&"sweep") if later.size() == 1 else -1.0
+	var held: float = ShaderParams.get_param(later[0], &"sweep") if later.size() == 1 else -1.0
 	await TimeManager.wait_real(0.2)
-	assert_true(later.size() == 1 and is_equal_approx(later[0].get_instance_shader_parameter(&"sweep"), held),
+	assert_true(later.size() == 1 and is_equal_approx(ShaderParams.get_param(later[0], &"sweep"), held),
 		"while paused the second sweep holds too")
 	TimeManager.release_pause(TimeManager.REASON_USER)
 	await _clear()
@@ -325,28 +325,28 @@ func test_sword_wave_on_game_time() -> void:
 	if mesh == null:
 		assert_true(false, "the wave exists")
 		return
-	var t0: float = mesh.get_instance_shader_parameter(&"game_time")
+	var t0: float = ShaderParams.get_param(mesh, &"game_time")
 	await TimeManager.wait_game(0.05)
-	var t1: float = mesh.get_instance_shader_parameter(&"game_time")
+	var t1: float = ShaderParams.get_param(mesh, &"game_time")
 	assert_true(t1 > t0, "the wave grows on game time")
 	TimeManager.request_pause(TimeManager.REASON_USER)
 	await TimeManager.wait_real(0.1)
-	assert_true(is_equal_approx(mesh.get_instance_shader_parameter(&"game_time"), t1), "while paused the wave holds")
+	assert_true(is_equal_approx(ShaderParams.get_param(mesh, &"game_time"), t1), "while paused the wave holds")
 	TimeManager.release_pause(TimeManager.REASON_USER)
 	await _clear()
 
 
 func test_sword_wave_flicker() -> void:
-	EventBus.settings_changed.emit(&"reduce_flash", true)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
 	_aim(Vector3.LEFT)
 	_cast(&"sword_wave", _commander.global_position, 0.0)
 	await _frames(2)
 	var mesh := _fx.get_effect_mesh(&"sword_wave")
-	assert_true(mesh != null and mesh.get_instance_shader_parameter(&"flicker") == 0.0,
+	assert_true(mesh != null and ShaderParams.get_param(mesh, &"flicker") == 0.0,
 		"reduced flashing turns the white blade off")
-	EventBus.settings_changed.emit(&"reduce_flash", false)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
 	await _frames(2)
-	assert_true(mesh != null and mesh.get_instance_shader_parameter(&"flicker") == 1.0,
+	assert_true(mesh != null and ShaderParams.get_param(mesh, &"flicker") == 1.0,
 		"turning it back off brings the white blade back")
 	assert_true(_fx.wave_material.shader.code.contains("head_width, 0.001), xn)) * flicker"), "the white blade follows the flicker setting")
 	await _clear()
@@ -362,11 +362,11 @@ func test_firebomb_lands_and_burns() -> void:
 	assert_true(zone != null and zone.visible, "the burn area shows once the bomb lands")
 	assert_true(zone != null and zone.global_position.distance_to(target + Vector3.UP * _fx.ground_lift) < 0.001,
 		"the burn area sits on the cast point")
-	assert_true(zone != null and is_equal_approx(zone.get_instance_shader_parameter(&"radius"), FIRE_RADIUS),
+	assert_true(zone != null and is_equal_approx(ShaderParams.get_param(zone, &"radius"), FIRE_RADIUS),
 		"the burn area uses the skill radius")
-	var t0: float = zone.get_instance_shader_parameter(&"game_time")
+	var t0: float = ShaderParams.get_param(zone, &"game_time")
 	await TimeManager.wait_game(0.3)
-	assert_true(zone.get_instance_shader_parameter(&"game_time") > t0, "the flames move on game time")
+	assert_true(ShaderParams.get_param(zone, &"game_time") > t0, "the flames move on game time")
 	assert_true(_fx.get_active_count(&"firebomb") == 1, "the burn area is still there during the burn time")
 	await TimeManager.wait_game(_fx.fallback_burn_time + _fx.fade_time + 1.0)
 	await _frames(2)
@@ -374,15 +374,15 @@ func test_firebomb_lands_and_burns() -> void:
 
 
 func test_firebomb_flicker() -> void:
-	EventBus.settings_changed.emit(&"reduce_flash", true)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
 	_cast(&"firebomb", Vector3.ZERO, FIRE_RADIUS)
 	await TimeManager.wait_game(_fx.throw_time + 0.1)
 	var zone := _fx.get_effect_mesh(&"firebomb")
-	assert_true(zone != null and zone.get_instance_shader_parameter(&"flicker") == 0.0,
+	assert_true(zone != null and ShaderParams.get_param(zone, &"flicker") == 0.0,
 		"reduced flashing turns the flame flicker off")
-	EventBus.settings_changed.emit(&"reduce_flash", false)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
 	await _frames(2)
-	assert_true(zone != null and zone.get_instance_shader_parameter(&"flicker") == 1.0,
+	assert_true(zone != null and ShaderParams.get_param(zone, &"flicker") == 1.0,
 		"turning it back off brings the flicker back")
 	var code := _fx.fire_material.shader.code
 	assert_true(code.contains("min(flicker_hz, 3.0)"), "the flicker never goes over 3 per second")
@@ -608,10 +608,10 @@ func test_tempest_end_signal_at_normal_end() -> void:
 	_tempest_cast()
 	await TimeManager.wait_game(2.9)
 	var mesh := _fx.get_effect_mesh(&"blade_tempest")
-	var before: float = mesh.get_instance_shader_parameter(&"fade") if mesh != null else -1.0
+	var before: float = ShaderParams.get_param(mesh, &"fade") if mesh != null else -1.0
 	EventBus.skill_channel_ended.emit(TEMPEST_ID)
 	await _frames(2)
-	var after: float = mesh.get_instance_shader_parameter(&"fade") if mesh != null else 2.0
+	var after: float = ShaderParams.get_param(mesh, &"fade") if mesh != null else 2.0
 	assert_true(before < 1.0 and after <= before, "an end signal while the sweeps fade does not restart the fade")
 	await TimeManager.wait_game(0.5)
 	await _frames(2)
@@ -717,7 +717,7 @@ func _aim(dir: Vector3) -> void:
 
 func _sweep() -> float:
 	var mesh := _fx.get_effect_mesh(&"whirlwind")
-	return mesh.get_instance_shader_parameter(&"sweep") if mesh != null else -1.0
+	return ShaderParams.get_param(mesh, &"sweep") if mesh != null else -1.0
 
 
 ## Meshes still alive under the manager: every Whirlwind sweep.
@@ -942,7 +942,7 @@ func _build_demo_ui() -> void:
 			TimeManager.request_pause(TimeManager.REASON_USER))
 	_button(bar, "Giảm nhấp nháy", func() -> void:
 		var on: bool = GameState.get_setting(&"reduce_flash", false) != true
-		EventBus.settings_changed.emit(&"reduce_flash", on))
+		EventBus.settings_changed.emit(&"settings", &"reduce_flash", on))
 
 
 func _button(parent: Control, text: String, on_pressed: Callable) -> void:

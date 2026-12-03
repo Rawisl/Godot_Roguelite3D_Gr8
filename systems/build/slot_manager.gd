@@ -22,7 +22,7 @@ var _problems: PackedStringArray = []
 
 func _ready() -> void:
 	reload_slots()
-	EventBus.state_changed.connect(_on_game_state_changed)
+	EventBus.state_changed.connect(_on_game_state_changed.unbind(1))
 	EventBus.slot_state_changed.connect(_on_slot_state_changed)
 
 func reload_slots() -> void:

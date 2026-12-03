@@ -48,7 +48,7 @@ func _ready() -> void:
 	add_child(POOL_SCENE.instantiate())
 	_fx = MANAGER_SCENE.instantiate() as EnemyExplosionFxManager
 	add_child(_fx)
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	await _frames(2)
 
 	await test_signal_placement_and_independence()
@@ -74,7 +74,7 @@ func _ready() -> void:
 
 func _restore_globals() -> void:
 	ParticleBudget.limit = _saved_budget
-	EventBus.settings_changed.emit(&"reduce_flash", _saved_reduce_flash)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", _saved_reduce_flash)
 	TimeManager.reset()
 
 
@@ -100,7 +100,7 @@ func test_signal_placement_and_independence() -> void:
 		assert_true(fx.global_position.distance_to(origin) < 0.001, "explosion root sits at captured origin")
 		assert_true(fx.elapsed < 0.05, "explosion starts near age zero")
 		var flash := fx.get_node_or_null(^"Flash") as MeshInstance3D
-		assert_true(flash != null and flash.visible and float(flash.get_instance_shader_parameter(&"fx_state").x) > 0.5,
+		assert_true(flash != null and flash.visible and float(ShaderParams.get_param(flash, &"fx_state").x) > 0.5,
 			"flash quad is visible immediately at t=0")
 	_fx.clear()
 	await _frames(1)
@@ -343,8 +343,8 @@ func test_lifetime_and_cleanup() -> void:
 		var fx := active[0]
 		var flash := fx.get_node(^"Flash") as MeshInstance3D
 		var lobe_a := fx.get_node(^"LobeA") as MeshInstance3D
-		var cool_val := float(lobe_a.get_instance_shader_parameter(&"fx_state").y)
-		var fade_val := float(lobe_a.get_instance_shader_parameter(&"fx_state").x)
+		var cool_val := float(ShaderParams.get_param(lobe_a, &"fx_state").y)
+		var fade_val := float(ShaderParams.get_param(lobe_a, &"fx_state").x)
 		assert_true(not flash.visible and cool_val > 0.7 and fade_val <= 0.085,
 			"at ~0.70 s flash is gone and lobes are faint cooling ash")
 		assert_true(_fx.active_particles() == 8, "embers remain accounted at ~0.70 s")
@@ -382,11 +382,11 @@ func test_pause_and_speed() -> void:
 	TimeManager.request_pause(TimeManager.REASON_USER)
 	var held_age := fx.elapsed if fx != null else -1.0
 	var lobe_a := fx.get_node(^"LobeA") as MeshInstance3D if fx != null else null
-	var held_state: Vector4 = lobe_a.get_instance_shader_parameter(&"fx_state") if lobe_a != null else Vector4.ZERO
+	var held_state: Vector4 = ShaderParams.get_param(lobe_a, &"fx_state") if lobe_a != null else Vector4.ZERO
 	var held_xform := lobe_a.global_transform if lobe_a != null else Transform3D.IDENTITY
 	await TimeManager.wait_real(0.2)
 	assert_true(fx != null and is_equal_approx(fx.elapsed, held_age), "elapsed freezes during pause")
-	assert_true(lobe_a != null and (lobe_a.get_instance_shader_parameter(&"fx_state") as Vector4).is_equal_approx(held_state)
+	assert_true(lobe_a != null and (ShaderParams.get_param(lobe_a, &"fx_state") as Vector4).is_equal_approx(held_state)
 		and lobe_a.global_transform.is_equal_approx(held_xform),
 		"shader state and mesh transforms hold during pause")
 
@@ -521,10 +521,21 @@ func test_palette_and_shader_rules() -> void:
 	assert_true(not code.contains("TIME"), "explosion shader does not reference shader TIME")
 	assert_true(not code.contains("depth_test_disabled"), "explosion shader keeps depth test enabled")
 
+	assert_true(not code.contains("instance uniform"), "explosion shader declares no instance uniforms (Web build)")
+
+	_fx.clear()
 	var before_core := EXPLOSION_MAT.get_shader_parameter(&"core_color") as Color
 	EventBus.enemy_exploded.emit(Vector3(-1.0, 1.2, 0.0), 3.0, Vector3(-1.0, 0.0, 0.0))
 	EventBus.enemy_exploded.emit(Vector3(1.0, 1.2, 0.0), 3.0, Vector3(1.0, 0.0, 0.0))
 	await TimeManager.wait_game(0.2)
+	var both := _fx.get_active_effects()
+	if both.size() == 2:
+		var bounds_a := ShaderParams.get_param(both[0].get_node(^"LobeA") as MeshInstance3D, &"fx_bounds") as Vector4
+		var bounds_b := ShaderParams.get_param(both[1].get_node(^"LobeA") as MeshInstance3D, &"fx_bounds") as Vector4
+		assert_true(not is_equal_approx(bounds_a.x, bounds_b.x),
+			"two live explosions hold different bounds at once (per-mesh material copy)")
+	else:
+		assert_true(false, "two overlapping explosions are active for the per-mesh check")
 	var after_core := EXPLOSION_MAT.get_shader_parameter(&"core_color") as Color
 	assert_true(before_core.is_equal_approx(after_core), "shared material remains immutable during overlapping playback")
 	_fx.clear()
@@ -594,17 +605,17 @@ func test_geometry_and_bounds() -> void:
 
 func test_reduce_flash_accessibility() -> void:
 	_fx.clear()
-	EventBus.settings_changed.emit(&"reduce_flash", true)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
 	EventBus.enemy_exploded.emit(Vector3(0.0, 1.2, 0.0), 3.0, Vector3.ZERO)
 	var fx := _fx.get_active_effects()[0] if _fx.get_active_count() == 1 else null
 	var flash := fx.get_node_or_null(^"Flash") as MeshInstance3D if fx != null else null
-	assert_true(fx != null and flash != null and is_equal_approx(float(flash.get_instance_shader_parameter(&"fx_state").z), 0.0),
+	assert_true(fx != null and flash != null and is_equal_approx(float(ShaderParams.get_param(flash, &"fx_state").z), 0.0),
 		"reduce_flash sets flicker=0 on active flash and lobes")
 
 	var body_before := EXPLOSION_MAT.get_shader_parameter(&"body_color") as Color
-	EventBus.settings_changed.emit(&"reduce_flash", false)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
 	assert_true(_fx.get_active_count() == 1, "toggling reduce_flash does not spawn another effect")
-	assert_true(flash != null and is_equal_approx(float(flash.get_instance_shader_parameter(&"fx_state").z), 1.0),
+	assert_true(flash != null and is_equal_approx(float(ShaderParams.get_param(flash, &"fx_state").z), 1.0),
 		"disabling reduce_flash restores flicker=1 on live effect")
 	assert_true(body_before.is_equal_approx(EXPLOSION_MAT.get_shader_parameter(&"body_color") as Color),
 		"toggling reduce_flash preserves approved gold palette")
@@ -731,7 +742,7 @@ func _build_demo_ui() -> void:
 			TimeManager.request_pause(TimeManager.REASON_USER))
 	_button(bar, "Reduce Flash", func() -> void:
 		var on: bool = GameState.get_setting(&"reduce_flash", false) != true
-		EventBus.settings_changed.emit(&"reduce_flash", on))
+		EventBus.settings_changed.emit(&"settings", &"reduce_flash", on))
 	_button(bar, "Camera [C]", func() -> void:
 		if _low_cam_active:
 			_set_camera_tactical()
