@@ -42,13 +42,13 @@ class Env extends RefCounted:
 		EventBus.reward_offered.connect(_on_offered)
 		EventBus.reward_picked.connect(_on_picked)
 		EventBus.skill_slots_changed.connect(_on_slots)
-		EventBus.state_changed.connect(_on_state)
+		EventBus.state_changed.connect(_on_state.unbind(1))
 
 	func disconnect_log() -> void:
 		EventBus.reward_offered.disconnect(_on_offered)
 		EventBus.reward_picked.disconnect(_on_picked)
 		EventBus.skill_slots_changed.disconnect(_on_slots)
-		EventBus.state_changed.disconnect(_on_state)
+		EventBus.state_changed.disconnect(_on_state.unbind(1))
 
 	func _on_offered(cards: Array, _rerolls_left: int) -> void:
 		log += "O"
@@ -640,12 +640,12 @@ func tc_merge_screen_closed_mid_effect() -> void:
 	var skip := env.world.find_child("SkipButton", true, false) as Button
 	(cards.get_child(0) as RewardCard).pressed.emit()
 	await get_tree().create_timer(0.2, true, false, true).timeout
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	assert_true(screen != null and not screen.visible, "tc_merge_closed: the screen is hidden")
 	await get_tree().create_timer(5.0, true, false, true).timeout
 	assert_true(requests.is_empty() and env.picked_ids.is_empty(), "tc_merge_closed: no pick request and no reward_picked after the late effect: %s" % [requests])
 	env.offer_pending = false
-	EventBus.state_changed.emit(&"REWARD_PICK")
+	EventBus.state_changed.emit(&"REWARD_PICK", GameState.wave_state)
 	await _wait_for_offer(env)
 	var all_enabled := not skip.disabled
 	for card: RewardCard in cards.get_children():
@@ -754,7 +754,7 @@ func tc_merge_close_resets_cards() -> void:
 	var card := cards.get_child(0) as RewardCard
 	card.pressed.emit()
 	await get_tree().create_timer(0.8, true, false, true).timeout
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	var result := card.find_child("MergeResult", true, false) as CanvasItem
 	var ingredient := card.find_child("IngredientA", true, false) as CanvasItem
 	var fx := card.find_child("FxLayer", true, false) as Control

@@ -9,7 +9,7 @@
 | Ngày phát hành | 03/12/2026 |
 | Nền tảng phát triển | Godot 4.x, 3D; map arena; camera mặc định góc trên xuống (top-down) ở Frontline và Commander, bấm F5 để chuyển sang góc nhìn thứ ba (CAM-20); perspective góc nhìn thứ ba trong Hazard Trial |
 | Đội ngũ, thời gian | 5 người, 13 tuần: Tuần 1-12 làm tính năng (đóng băng toàn bộ tính năng 6/12), Tuần 13 (7-14/12) chỉ test, sửa lỗi, báo cáo và nộp bài (đóng băng bản nộp 14/12), 15-16/12 dự phòng, 17/12 diễn tập (mục 7.3). Tuần 1-8 đã hoàn thành theo v1.9, phần v2.0 áp dụng từ Tuần 9, phần v3.0 (Update 1) áp dụng từ 03/12 theo hai tầng ưu tiên (mục 2.7) |
-| Trạng thái | **Thiết kế đã chốt:** toàn bộ yêu cầu v3.0 ở mục 3 đến 7.2 theo plan Update 1, chốt tới 03/12, trừ các điểm còn là đề xuất ở Phụ lục C. **Còn mở:** vị trí icon trạng thái và icon thời tiết trên HUD, cách báo PREP có điều kiện trên HUD, phím của slot_highlight_toggle và nội dung bộ mẹo (Phụ lục C). **Phân công:** task tuần 12 ở ASSIGNMENTS.md. Mọi con số là giá trị khởi điểm. Số liệu cân bằng (nhân vật, tower, skill, vũ khí, quân theo wave, thưởng theo wave) chỉnh trong bảng cân bằng (mục 6.10), các tham số khác chỉnh qua Resource/GameConfig khi playtest |
+| Trạng thái | **Thiết kế đã chốt:** toàn bộ yêu cầu v3.0 ở mục 3 đến 7.2 theo plan Update 1, chốt tới 03/12, trừ các điểm còn là đề xuất ở Phụ lục C. **Còn mở:** vị trí icon trạng thái và icon thời tiết trên HUD, cách báo PREP có điều kiện trên HUD và nội dung bộ mẹo (Phụ lục C). **Phân công:** task tuần 12 ở ASSIGNMENTS.md. Mọi con số là giá trị khởi điểm. Số liệu cân bằng (nhân vật, tower, skill, vũ khí, quân theo wave, thưởng theo wave) chỉnh trong bảng cân bằng (mục 6.10), các tham số khác chỉnh qua Resource/GameConfig khi playtest |
 
 ## Mục lục
 
@@ -915,7 +915,7 @@ Bố cục grid của mỗi map do Level khai báo trong GridData (gốc, số c
 | SLOT-05 | Vị trí slot WALL và cell_id của ô grid cố định qua các run. Kiểm tra lúc nạp level: đủ W1-W4, tiền tố slot_id (W cho WALL, G cho GROUND) khớp zone, không trùng slot_id, starter_cannon_slot là slot WALL có thật, starter_arrow_slot là ô grid hợp lệ (không nằm trong vùng spawn nào, return_zone, vùng cấm quanh boss_melee_point của GRID-08 hay quá gần command_post) \[LOG] |
 | SLOT-07 | Vật che tầm nhìn dùng shader xuyên thấu (MSE-05) |
 | SLOT-08 | Ghi nhớ khi tower bị phá: slot RUINED lưu ruined_type và ruined_level, là loại và cấp của tower trước khi bị phá, để xây lại giữ cấp (BLD-07). ruined_type và ruined_level bị xóa khi xây bất kỳ công trình nào lên slot hoặc khi dọn đổ nát (CLR-05). Slot RUINED không bán được. Mất mức nhớ khi xây đè là chủ đích: xây lại một lần hay xây cấp 1 rồi nâng có cùng tổng gold (BLD-07) nên người chơi không thiệt. |
-| SLOT-09 \[MVP] | **Vòng sáng slot do người chơi bật** (không còn gắn với pha hay chế độ). Vòng sáng trên slot và lưới ô grid chỉ hiện khi người chơi bật bằng một phím bật tắt (action slot_highlight_toggle, phím chốt khi làm; bảng phím mục 4.2.1); mặc định tắt khi vào run. Khi đang mở panel Xây hoặc vòng chọn thì luôn hiện. Khi hiện ở Commander mode: vòng sáng trên mọi slot còn thao tác được (xây, nâng, bán, Thu hồi, dọn) và lưới ô grid; khi đủ max_ground_buildings, ô grid EMPTY hiện màu khóa. Ở Frontline: slot nằm trong slot_wheel_range của Hero vẫn sáng dù đang tắt, báo slot đó mở được vòng chọn (BLD-17). Hover trắng (lấy từ hovered_changed của SelectionController), chọn vàng nâu; shader `systems/build/slot_ring.gdshader`, chỉnh ở `art/materials/slot_ring.tres`. Biểu tượng vẽ trên cùng (MSE-04). Vòng sáng không che quân (MSE-05) |
+| SLOT-09 \[MVP] | **Vòng sáng slot do người chơi bật** (không còn gắn với pha hay chế độ). Vòng sáng trên slot và lưới ô grid chỉ hiện khi người chơi bật bằng phím H (action slot_highlight_toggle; bảng phím mục 4.2.1); mặc định tắt khi vào run. Khi đang mở panel Xây hoặc vòng chọn thì luôn hiện. Khi hiện ở Commander mode: vòng sáng trên mọi slot còn thao tác được (xây, nâng, bán, Thu hồi, dọn) và lưới ô grid; khi đủ max_ground_buildings, ô grid EMPTY hiện màu khóa. Ở Frontline: slot nằm trong slot_wheel_range của Hero vẫn sáng dù đang tắt, báo slot đó mở được vòng chọn (BLD-17). Hover trắng (lấy từ hovered_changed của SelectionController), chọn vàng nâu; shader `systems/build/slot_ring.gdshader`, chỉnh ở `art/materials/slot_ring.tres`. Biểu tượng vẽ trên cùng (MSE-04). Vòng sáng không che quân (MSE-05) |
 
 | **ID** | **Luật grid** |
 | --- | --- |
@@ -2190,7 +2190,7 @@ Nút Nâng cấp dùng nền xanh bạc hà với mũi tên lên. Nút Bán có 
 | Đổi vũ khí | F (bấm), F (giữ) mở vòng chọn vũ khí | Cả hai, mọi lúc trong trận trừ Hazard Trial, Pause và intro boss (INP-11) |
 | Sửa thành | R | Cả hai, khi đủ ba điều kiện (mục 3.6.1, HUD-29) |
 | Mở vòng chọn tại slot | G (giữ, action slot_wheel) | Frontline, đứng gần slot hoặc ô grid, không quá slot_wheel_range (INP-12) |
-| Bật hoặc tắt vòng sáng slot và lưới ô | Phím bật tắt (action slot_highlight_toggle, phím chốt khi làm) | Cả hai, mọi lúc trong trận (SLOT-09) |
+| Bật hoặc tắt vòng sáng slot và lưới ô | H (action slot_highlight_toggle) | Cả hai, mọi lúc trong trận (SLOT-09) |
 | Mở hoặc đóng panel Nhân vật | V | Mọi lúc trong run (HUD-24) |
 | Nâng cấp tower đang chọn | U | Commander, có panel Tháp mở |
 | Bán tower đang chọn | Delete | Commander, có panel Tháp mở; mở hộp xác nhận SCR-24 |
@@ -3541,7 +3541,7 @@ Các mục dưới là chỗ plan Update 1 còn để mở, chỗ v3.0 tự đ�
 | 99 | Quân tồn đọng dồn quá đông khi boss ra | Theo dõi khi chơi thử; nếu màn hình rối thì chỉnh wave_clock_extra, next_wave_min_age hoặc max_alive trước khi đổi luật |
 | 100 | Phân công theo v3.0 | Đã xong 03/12: ASSIGNMENTS.md tuần 12 có task Update 1 và dùng mã của SRS v3.0 |
 | 101 | Đổi vũ khí trong Hazard Trial | Đổi được như ngoài phòng (F, vòng chọn, panel vũ khí), vẫn không sửa vũ khí; cây đã đổi giữ nguyên khi ra phòng, hồi chiêu đổi vũ khí chạy tiếp. Xem lại khi chơi thử (WPN-13, HZT-10, HZT-26) |
-| 102 | Phím bật tắt vòng sáng slot và lưới ô grid | Action slot_highlight_toggle, phím chốt khi làm; mặc định tắt khi vào run; panel Xây hoặc vòng chọn đang mở thì luôn hiện; ở Frontline slot trong slot_wheel_range vẫn sáng (SLOT-09, mục 4.2.1) |
+| 102 | Phím bật tắt vòng sáng slot và lưới ô grid | Phím H (action slot_highlight_toggle); mặc định tắt khi vào run; panel Xây hoặc vòng chọn đang mở thì luôn hiện; ở Frontline slot trong slot_wheel_range vẫn sáng (SLOT-09, mục 4.2.1) |
 
 ## Phụ lục D. Nhật ký đồng bộ (so với các bản soạn Phần 1-7)
 

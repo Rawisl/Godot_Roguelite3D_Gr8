@@ -149,7 +149,7 @@ func _reset() -> void:
 	for node in get_tree().get_nodes_in_group(&"slot"):
 		(node as Slot).set_state(Enums.SlotState.EMPTY)
 	EventBus.run_started.emit()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_gold.gold = 5000
 	_built.clear()
 	_sold.clear()
@@ -288,14 +288,14 @@ func test_not_prep() -> void:
 	print("\n[GROUP 5] Nothing works outside PREP")
 	_reset()
 	_service.build(&"W1", &"arrow")
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	var g := _gold.gold
 	assert_true(not _service.build(&"W2", &"arrow"), "build refused")
 	assert_true(not _service.upgrade(&"W1"), "upgrade refused")
 	assert_true(not _service.sell(&"W1"), "sell refused")
 	assert_true(_gold.gold == g, "gold unchanged")
 	assert_true(_service.get_upgrade_block_reason(&"W1") == &"NOT_PREP", "reason is NOT_PREP")
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 
 func test_not_enough_gold() -> void:
 	print("\n[GROUP 6] Not enough gold")
@@ -449,7 +449,7 @@ func test_rebuild_level14_real_data() -> void:
 		_slot(slot_id).ruin()
 		# Back to commander level 0: rebuilding must not need the level again.
 		EventBus.run_started.emit()
-		EventBus.state_changed.emit(&"PREP")
+		EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 		_gold.gold = 1000000
 		var opts := _service.get_build_options(slot_id)
 		var summed := 0
@@ -551,7 +551,7 @@ func _check_heal_station_rebuild() -> void:
 	_slot(gid).ruin()
 	# Back to commander level 0: rebuilding must not need the level again.
 	EventBus.run_started.emit()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_gold.gold = 1000000
 	assert_true(_service.build(gid, &"heal_station", REBUILD_LEVEL), "heal station rebuild works at commander level 0")
 	var t := _slot(gid).tower
@@ -705,14 +705,14 @@ func test_heal_on_prep() -> void:
 	var t := _slot(&"W1").tower
 	t.take_damage(10)
 	assert_true(t.health.hp < t.health.max_hp, "tower is damaged")
-	EventBus.state_changed.emit(&"COMBAT")
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	assert_true(t.health.hp == t.health.max_hp, "full HP in PREP")
 	var saved := GameConfig.tower_full_heal_on_prep
 	GameConfig.tower_full_heal_on_prep = false
 	t.take_damage(10)
-	EventBus.state_changed.emit(&"COMBAT")
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	GameConfig.tower_full_heal_on_prep = saved
 	assert_true(t.health.hp < t.health.max_hp, "no refill when the option is off")
 
@@ -752,10 +752,10 @@ func test_clear_rubble() -> void:
 	_service.build(&"G1", &"arrow")
 	assert_true(not _service.clear_rubble(&"G1"), "OCCUPIED slot refused")
 	_slot(&"G1").ruin()
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	assert_true(not _service.clear_rubble(&"G1"), "refused outside PREP")
 	assert_true(_slot(&"G1").state == Enums.SlotState.RUINED, "still RUINED after the refusal")
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	assert_true(not _service.clear_rubble(&"missing"), "unknown slot refused")
 
 func test_ground_cap() -> void:
@@ -951,9 +951,9 @@ func test_gold_changed_once() -> void:
 	assert_true(_count_gold_changes(func(): _service.sell(&"W1")) == 0, "sell on a RUINED slot emits none")
 
 	_reset()
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	assert_true(_count_gold_changes(func(): _service.build(&"W1", &"arrow")) == 0, "build outside PREP emits none")
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 
 func test_missing_gold_manager() -> void:
 	print("\n[GROUP 20] Missing GoldManager")
@@ -974,7 +974,7 @@ func test_wallet() -> void:
 	_reset()
 	_gold.gold = 1000
 	for state in [&"COMBAT", &"SUMMARY", &"PREP"]:
-		EventBus.state_changed.emit(state)
+		EventBus.state_changed.emit(state, GameState.wave_state)
 	assert_true(_gold.gold == 1000, "BuildService adds no gold across a wave")
 	_gold.add(1_000_000)
 	assert_true(_gold.gold == 1_001_000, "no cap on the wallet")

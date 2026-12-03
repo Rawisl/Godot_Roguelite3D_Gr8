@@ -39,10 +39,10 @@ func _ready() -> void:
 	_close.pressed.connect(closed.emit)
 	_build_body()
 	_priority.changed.connect(refresh)
-	EventBus.state_changed.connect(_on_any_change)
+	EventBus.state_changed.connect(_on_any_change.unbind(1))
 	EventBus.gold_changed.connect(_on_any_change)
 	EventBus.pause_changed.connect(_on_any_change)
-	EventBus.mode_changed.connect(_on_any_change)
+	EventBus.commander_mode_changed.connect(_on_any_change)
 
 ## A transaction dialog never outlives the panel or the tower it was opened for.
 func _notification(what: int) -> void:

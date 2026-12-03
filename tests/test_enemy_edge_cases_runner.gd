@@ -29,7 +29,7 @@ func _ready() -> void:
 	add_child(POOL_SCENE.instantiate())
 	EventBus.enemy_died.connect(func(id: StringName, _p: Vector3, gold: float, _pr: int, is_cull: bool, _c: bool) -> void:
 		_died.append({"id": id, "gold": gold, "cull": is_cull}))
-	EventBus.state_changed.connect(func(s: StringName) -> void: _states.append(s))
+	EventBus.state_changed.connect(func(s: StringName, _old_state: StringName) -> void: _states.append(s))
 
 	await test_leftover_removed_on_prep()
 	await test_undead_keeps_wave_going()

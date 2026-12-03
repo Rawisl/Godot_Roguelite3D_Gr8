@@ -32,8 +32,8 @@ func _ready() -> void:
 	health.hp_changed.connect(_on_hp_changed)
 	health.died.connect(_on_died)
 	_melee_slots.setup(stats.melee_slots)
-	EventBus.state_changed.connect(_on_state_changed)
-	EventBus.wave_started.connect(_on_wave_started)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
+	EventBus.wave_started.connect(_on_wave_started.unbind(1))
 	EventBus.fortress_hp_changed.emit.call_deferred(health.hp, health.max_hp, 0)
 
 
@@ -115,7 +115,7 @@ static func _damage_type_name(t: Enums.DamageType) -> StringName:
 
 
 #region Repair
-## Mithril repair: heals mithril_repair_pct × effective max HP, clamped at max. The Mithril itself is owned by
+## Mithril repair: heals emg_repair_base_heal_pct × effective max HP, clamped at max. The Mithril itself is owned by
 ## RunState and spent by BuildService after this heals. Refused (0) when destroyed, outside PREP or at full HP.
 ## Returns the HP actually healed.
 func repair_with_mithril() -> int:
@@ -125,7 +125,7 @@ func repair_with_mithril() -> int:
 		return 0
 	if is_full():
 		return 0
-	var amount := floori(health.max_hp * stats.mithril_repair_pct + PCT_EPSILON)
+	var amount := floori(health.max_hp * GameConfig.emg_repair_base_heal_pct + PCT_EPSILON)
 	var hp_before := health.hp
 	health.heal(amount)
 	var healed := health.hp - hp_before

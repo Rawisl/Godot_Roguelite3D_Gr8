@@ -27,8 +27,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	test_snapshot_and_locks()
 	await test_room_death()
-	test_cap_retries_without_valid_enemies()
-	test_lazy_cap_and_boss()
+	test_uncapped_room_damage()
 	await test_damage_sources()
 	test_weapon_effects_outside_hazard()
 	test_direct_skill_damage_at_commander_level()
@@ -50,14 +49,14 @@ func assert_true(condition: bool, label: String) -> void:
 
 
 func _enter() -> void:
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	EventBus.hazard_trial_entered.emit(1, [&"grunt"])
-	EventBus.state_changed.emit(&"HAZARD_TRIAL")
+	EventBus.state_changed.emit(&"HAZARD_TRIAL", GameState.wave_state)
 
 
 func _leave() -> void:
 	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 
 
 func _enemy(boss: bool = false) -> Enemy:
@@ -75,7 +74,7 @@ func _enemy(boss: bool = false) -> Enemy:
 
 func test_snapshot_and_locks() -> void:
 	var health: HealthComponent = _commander.health
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	health.restore_state(70.0, 100, 0.25)
 	_commander.stat_block.set_add(&"sword_damage", &"snapshot_test", 3.0)
 	_commander.skill_runner.set_skill_level(&"whirlwind", 1)
@@ -88,7 +87,7 @@ func test_snapshot_and_locks() -> void:
 	_run_state.chain_cd = 3.0
 	var stats: Dictionary = _commander.stat_block.export_state()
 	EventBus.hazard_trial_entered.emit(1, [&"grunt"])
-	EventBus.state_changed.emit(&"HAZARD_TRIAL")
+	EventBus.state_changed.emit(&"HAZARD_TRIAL", GameState.wave_state)
 	assert_true(_commander.hazard_trial_state.is_in_room() and not _run_state.hazard_session.is_empty(), "entry stores the snapshot in RunState")
 	EventBus.hazard_trial_entered.emit(1, [&"grunt"])
 	assert_true(_run_state.hazard_session["hp"] == 70.0, "duplicate entry preserves the original snapshot")
@@ -103,9 +102,9 @@ func test_snapshot_and_locks() -> void:
 	for state in Enums.WaveState.keys():
 		if state in ["COMBAT", "BOSS_COMBAT"]:
 			continue
-		EventBus.state_changed.emit(StringName(state))
+		EventBus.state_changed.emit(StringName(state), GameState.wave_state)
 		assert_true(heal.get_block_reason() == &"WAVE_STATE", "%s refuses station healing" % state)
-	EventBus.state_changed.emit(&"HAZARD_TRIAL")
+	EventBus.state_changed.emit(&"HAZARD_TRIAL", GameState.wave_state)
 	_commander.stat_block.set_add(&"sword_damage", &"snapshot_test", 99.0)
 	_commander.stat_block.set_mul(&"sword_range", &"room_only", 2.0)
 	_commander.skill_runner.set_skill_level(&"whirlwind", 3)
@@ -143,7 +142,7 @@ func test_snapshot_and_locks() -> void:
 
 func _enter_without_prep() -> void:
 	EventBus.hazard_trial_entered.emit(1, [&"grunt"])
-	EventBus.state_changed.emit(&"HAZARD_TRIAL")
+	EventBus.state_changed.emit(&"HAZARD_TRIAL", GameState.wave_state)
 
 
 func test_room_death() -> void:
@@ -160,35 +159,13 @@ func test_room_death() -> void:
 	assert_true(_commander.health.hp == 70, "room death restores 70 HP")
 
 
-func test_cap_retries_without_valid_enemies() -> void:
-	for scenario in ["empty", "queued", "zero_hp"]:
-		_enter()
-		var invalid_enemy: Enemy = null
-		if scenario != "empty":
-			invalid_enemy = _enemy()
-			if scenario == "queued":
-				invalid_enemy.queue_free()
-			else:
-				invalid_enemy.health.max_hp = 0
-		assert_true(_commander.hazard_trial_state._cap() == 0, "%s scan temporarily caps damage at zero" % scenario)
-		if invalid_enemy != null:
-			invalid_enemy.free()
-		var enemy := _enemy()
-		var damage := enemy.take_damage(DamageInfo.new(80, Enums.DamageType.SLASH, _commander))
-		assert_true(damage == 50, "%s scan retries when a valid 500 HP enemy appears" % scenario)
-		_leave()
-		enemy.free()
-
-
-func test_lazy_cap_and_boss() -> void:
+func test_uncapped_room_damage() -> void:
 	_enter()
 	var enemy := _enemy()
 	var hit := DamageInfo.outgoing(80.0, 1.0, Enums.DamageType.SLASH, _commander)
-	assert_true(enemy.take_damage(hit) == 50, "late-spawned 500 HP dummy caps 80 to 50")
-	enemy.health.max_hp = 2000
-	assert_true(enemy.take_damage(hit) == 50, "HP reference is cached after the first hit")
+	assert_true(enemy.take_damage(hit) == 80, "Room entry leaves basic sword damage uncapped")
 	assert_true(enemy.take_damage(DamageInfo.new(80)) == 80, "non-commander damage is not capped")
-	assert_true(enemy.take_damage(DamageInfo.new(80, Enums.DamageType.TRUE, _commander)) == 50, "TRUE commander damage is capped")
+	assert_true(enemy.take_damage(DamageInfo.new(80, Enums.DamageType.TRUE, _commander)) == 80, "True damage remains uncapped in the room")
 	_leave()
 	enemy.free()
 	_enter()
@@ -200,7 +177,7 @@ func test_lazy_cap_and_boss() -> void:
 	boss.health.max_hp = 2100
 	boss.health.hp = 2100
 	_commander._apply_weapon(&"frost")
-	assert_true(boss.take_damage(DamageInfo.new(500, Enums.DamageType.TRUE, _commander)) == 90, "boss cap uses 900 core HP, excluding 1200 armor")
+	assert_true(boss.take_damage(DamageInfo.new(500, Enums.DamageType.TRUE, _commander)) == 500, "Boss damage remains uncapped in the room")
 	assert_true(is_equal_approx(boss.get_slow_factor(), 0.8), "Frost slows the armored boss")
 	_leave()
 	boss.free()
@@ -208,8 +185,9 @@ func test_lazy_cap_and_boss() -> void:
 
 func test_damage_sources() -> void:
 	var enemy := _enemy()
-	_commander.stat_block.set_add(&"sword_damage", &"cap_test", 1000.0)
-	_commander.stat_block.set_mul(&"skill_damage", &"cap_test", 100.0)
+	enemy.health.restore_state(10000.0, 10000, 0.0)
+	_commander.stat_block.set_add(&"sword_damage", &"room_damage_test", 1000.0)
+	_commander.stat_block.set_mul(&"skill_damage", &"room_damage_test", 100.0)
 	_enter()
 	_commander.aim_dir = Vector3.RIGHT
 	await get_tree().physics_frame
@@ -218,13 +196,13 @@ func test_damage_sources() -> void:
 	_commander._start_attack(1)
 	_commander._execute_sword_strike(1)
 	_commander._end_attack()
-	assert_true(before - enemy.health.hp == 50, "normal sword strike is capped")
+	assert_true(before - enemy.health.hp > 50, "Sword strike applies full damage in the room")
 	var runner: SkillRunner = _commander.skill_runner
 	for id in [&"whirlwind", &"sword_wave"]:
 		var slot := runner.set_skill_level(id, 1)
 		before = enemy.health.hp
 		runner.activate(slot)
-		assert_true(before - enemy.health.hp == 50, "%s is capped" % id)
+		assert_true(before - enemy.health.hp > 50, "%s applies full damage in the room" % id)
 	var firebomb := runner.set_skill_level(&"firebomb", 1)
 	_commander.aim_point = enemy.global_position
 	runner.activate(firebomb)
@@ -235,15 +213,15 @@ func test_damage_sources() -> void:
 		_commander._apply_weapon(&"frost")
 		before = enemy.health.hp
 		zone.tick(1.0)
-		assert_true(before - enemy.health.hp == 50, "Firebomb tick is capped")
+		assert_true(before - enemy.health.hp > 50, "Firebomb tick applies full damage in the room")
 		assert_true(is_equal_approx(enemy.get_slow_factor(), 0.8), "Firebomb ticks proc Frost")
 		zone.free()
 	before = enemy.health.hp
 	_commander._apply_weapon(&"burn")
 	enemy.take_damage(DamageInfo.new(1, Enums.DamageType.BLAST, _commander))
 	enemy._tick_status(1.0)
-	assert_true(before - enemy.health.hp == 51 and enemy.burn_damage_type == Enums.DamageType.BLAST,
-		"Burn inherits the triggering type and its tick is capped")
+	assert_true(before - enemy.health.hp > 51 and enemy.burn_damage_type == Enums.DamageType.BLAST,
+		"Burn inherits the triggering type and applies full damage")
 	_commander._apply_weapon(&"chain_lightning")
 	_run_state.chain_cd = 0.0
 	var second := _enemy()
@@ -260,8 +238,8 @@ func test_damage_sources() -> void:
 	outsider.position = Vector3(1.3, 0.0, 0.0)
 	before = enemy.health.hp
 	enemy.take_damage(DamageInfo.new(1, Enums.DamageType.SLASH, _commander))
-	assert_true(before - enemy.health.hp == 51 and _run_state.chain_cd > 0.0, "triggered Chain Lightning bolt is capped separately from its initiating hit")
-	assert_true(second.health.hp == 450 and third.health.hp == 450 and fourth.health.hp == 500, "chain visits three distinct targets with deterministic ties and caps each bolt")
+	assert_true(before - enemy.health.hp > 51 and _run_state.chain_cd > 0.0, "The first Chain Lightning bolt and its triggering hit deal damage")
+	assert_true(second.health.hp < 450 and third.health.hp < 450 and fourth.health.hp == 500, "Chain visits three distinct targets with deterministic ties")
 	assert_true(outsider.health.hp == 500, "chain cannot jump across the room boundary")
 	outsider.free()
 	before = second.health.hp
@@ -278,10 +256,10 @@ func test_damage_sources() -> void:
 	projectile.source = _commander
 	before = enemy.health.hp
 	projectile._apply_hit(enemy)
-	assert_true(before - enemy.health.hp == 50, "commander projectile reaches receiver resolution and cap")
+	assert_true(before - enemy.health.hp == 80, "Commander projectile applies full damage in the room")
 	_leave()
 	assert_true(enemy.take_damage(DamageInfo.new(80, Enums.DamageType.TRUE, _commander)) == 80, "damage is uncapped after leaving")
-	_commander.stat_block.clear_source(&"cap_test")
+	_commander.stat_block.clear_source(&"room_damage_test")
 	enemy.free()
 
 

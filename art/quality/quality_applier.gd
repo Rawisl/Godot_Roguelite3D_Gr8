@@ -19,7 +19,7 @@ func _apply_all() -> void:
 		_apply(key)
 
 
-func _on_settings_changed(key: StringName, value: Variant) -> void:
+func _on_settings_changed(_section: StringName, key: StringName, value: Variant) -> void:
 	if QualitySettings.KEYS.has(key) and QualitySettings.is_valid(key, value):
 		_apply(key)
 

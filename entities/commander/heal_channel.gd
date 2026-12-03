@@ -34,8 +34,8 @@ func _ready() -> void:
 	_commander = get_parent()
 	_commander.health.damaged.connect(func(_amount: int, _info: DamageInfo) -> void: cancel())
 	_commander.health.died.connect(cancel)
-	EventBus.mode_changed.connect(func(_mode: StringName) -> void: cancel())
-	EventBus.state_changed.connect(func(_state: StringName) -> void: cancel())
+	EventBus.commander_mode_changed.connect(func(_mode: StringName) -> void: cancel())
+	EventBus.state_changed.connect(func(_state: StringName, _old_state: StringName) -> void: cancel())
 	EventBus.pause_changed.connect(func(_paused: bool) -> void: cancel())
 	var reporter := HealStatusReporter.new()
 	reporter.name = "HealStatusReporter"

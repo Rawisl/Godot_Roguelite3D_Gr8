@@ -13,7 +13,7 @@ func _ready() -> void:
 	_cycle.focus_mode = Control.FOCUS_NONE
 	_cycle.pressed.connect(_on_pressed)
 	EventBus.time_scale_changed.connect(func(_scale: int) -> void: _refresh())
-	EventBus.state_changed.connect(_on_state_changed)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.pause_changed.connect(_on_pause_changed)
 	_refresh()
 

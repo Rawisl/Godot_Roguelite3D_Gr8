@@ -29,8 +29,8 @@ var _busy: Dictionary[StringName, bool] = {}  # slot_id -> true while a transact
 
 func _ready() -> void:
 	add_to_group(&"build_service")
-	EventBus.state_changed.connect(_on_state_changed)
-	EventBus.mode_changed.connect(_on_mode_changed)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
+	EventBus.commander_mode_changed.connect(_on_mode_changed)
 	EventBus.run_started.connect(_on_run_started)
 	EventBus.level_up.connect(_on_level_up)
 	EventBus.xp_changed.connect(_on_xp_changed)

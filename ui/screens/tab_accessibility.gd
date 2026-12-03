@@ -27,10 +27,10 @@ func _ready() -> void:
 	_hold.tooltip_text = tr(&"settings.acc.hold_toggle_tip")
 	_hold.set_pressed_no_signal(bool(GameState.get_setting(&"hold_toggle", false)))
 	_shake.item_selected.connect(_on_shake_selected)
-	_flash.toggled.connect(func(on: bool) -> void: EventBus.settings_changed.emit(&"reduce_flash", on))
-	_hold.toggled.connect(func(on: bool) -> void: EventBus.settings_changed.emit(&"hold_toggle", on))
+	_flash.toggled.connect(func(on: bool) -> void: EventBus.settings_changed.emit(&"settings", &"reduce_flash", on))
+	_hold.toggled.connect(func(on: bool) -> void: EventBus.settings_changed.emit(&"settings", &"hold_toggle", on))
 
 func _on_shake_selected(index: int) -> void:
 	var level := SHAKE_LEVELS[index]
-	EventBus.settings_changed.emit(&"screen_shake", level)
-	EventBus.settings_changed.emit(&"reduced_motion", is_zero_approx(level))
+	EventBus.settings_changed.emit(&"settings", &"screen_shake", level)
+	EventBus.settings_changed.emit(&"settings", &"reduced_motion", is_zero_approx(level))

@@ -9,7 +9,7 @@ func _ready() -> void:
 	EventBus.fortress_hp_changed.emit(1000, 1000, 0)
 	EventBus.commander_hp_changed.emit(200, 200)
 	EventBus.gold_changed.emit(150)
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	EventBus.wave_start_requested.connect(func() -> void: print("[test_hud] wave_start_requested"), CONNECT_ONE_SHOT)
 	print("[test_hud] PREP: Start wave button shows, no countdown")
 	await get_tree().create_timer(1.5).timeout
@@ -21,8 +21,8 @@ func _ready() -> void:
 	await _mithril()
 	print("[test_hud] click the button now to see wave_start_requested")
 	await get_tree().create_timer(3.0).timeout
-	EventBus.state_changed.emit(&"COMBAT")
-	EventBus.wave_started.emit(1)
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
+	EventBus.wave_started.emit(1, false)
 	print("[test_hud] wave counter: Wave 1 / victory wave when GameConfig has victory_wave, else Wave 1")
 	EventBus.enemy_count_changed.emit(0, 8, 8)
 	EventBus.commander_hp_changed.emit(150, 200)
@@ -38,7 +38,7 @@ func _ready() -> void:
 	await _mode_switch()
 	await _emergency()
 	await _boss()
-	EventBus.state_changed.emit(&"SUMMARY")
+	EventBus.state_changed.emit(&"SUMMARY", GameState.wave_state)
 	await _wave_counter()
 	print("[test_hud] done, press F1 to toggle the HUD")
 
@@ -79,41 +79,41 @@ func _mithril() -> void:
 ## State names, including Hazard Trial.
 func _wave_counter() -> void:
 	print("[test_hud] Hazard Trial state shown under the wave number")
-	EventBus.state_changed.emit(&"HAZARD_TRIAL")
+	EventBus.state_changed.emit(&"HAZARD_TRIAL", GameState.wave_state)
 	await get_tree().create_timer(1.5).timeout
 	print("[test_hud] reward pick state shown")
-	EventBus.state_changed.emit(&"REWARD_PICK")
+	EventBus.state_changed.emit(&"REWARD_PICK", GameState.wave_state)
 	await get_tree().create_timer(1.5).timeout
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 
 func _fortress_low() -> void:
 	print("[test_hud] Fortress at 25%: border blinks, tag shown")
 	EventBus.fortress_hp_changed.emit(250, 1000, -430)
 	await get_tree().create_timer(2.0).timeout
 	print("[test_hud] reduced flashing: border stays solid")
-	EventBus.settings_changed.emit(&"reduce_flash", true)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
 	await get_tree().create_timer(1.5).timeout
-	EventBus.settings_changed.emit(&"reduce_flash", false)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
 	print("[test_hud] Fortress back to 60%: warning gone")
 	EventBus.fortress_hp_changed.emit(600, 1000, 350)
 	await get_tree().create_timer(1.0).timeout
 
 func _mode_switch() -> void:
 	print("[test_hud] Commander mode: blue border, shield, 5 s cooldown")
-	EventBus.mode_changed.emit(&"COMMANDER")
+	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	EventBus.mode_switch_cooldown_started.emit(5.0)
 	await get_tree().create_timer(1.0).timeout
 	print("[test_hud] Tab pressed too early: the seconds flash")
 	EventBus.mode_switch_denied.emit(&"COOLDOWN", 4.0)
 	await get_tree().create_timer(4.5).timeout
 	print("[test_hud] back to Frontline")
-	EventBus.mode_changed.emit(&"FRONTLINE")
+	EventBus.commander_mode_changed.emit(&"FRONTLINE")
 	EventBus.mode_switch_cooldown_started.emit(5.0)
 	await get_tree().create_timer(2.0).timeout
 
 func _boss() -> void:
 	print("[test_hud] boss bar shown, then hidden when the boss dies")
-	EventBus.state_changed.emit(&"BOSS_COMBAT")
+	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
 	EventBus.boss_spawned.emit()
 	await get_tree().create_timer(2.0).timeout
 	EventBus.boss_defeated.emit()
@@ -121,11 +121,11 @@ func _boss() -> void:
 
 func _emergency() -> void:
 	print("[test_hud] emergency repair in Frontline: grey, hover shows the commander only reason")
-	EventBus.mode_changed.emit(&"FRONTLINE")
+	EventBus.commander_mode_changed.emit(&"FRONTLINE")
 	EventBus.emergency_repair_state_changed.emit(3, 0.0, 0.2)
 	await get_tree().create_timer(2.0).timeout
 	print("[test_hud] Commander mode: ready")
-	EventBus.mode_changed.emit(&"COMMANDER")
+	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	await get_tree().create_timer(2.0).timeout
 	print("[test_hud] Fortress full: grey, full HP reason")
 	EventBus.fortress_hp_changed.emit(1000, 1000, 400)
@@ -148,4 +148,4 @@ func _emergency() -> void:
 	print("[test_hud] boss killed: +1 charge and a glow")
 	EventBus.emergency_repair_charge_granted.emit(1)
 	await get_tree().create_timer(2.0).timeout
-	EventBus.mode_changed.emit(&"FRONTLINE")
+	EventBus.commander_mode_changed.emit(&"FRONTLINE")

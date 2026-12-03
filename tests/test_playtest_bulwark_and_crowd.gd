@@ -86,7 +86,7 @@ func _setup_initial_positions() -> void:
 func _connect_event_bus() -> void:
 	EventBus.telegraph_started.connect(_on_telegraph_started)
 	EventBus.screen_shake_requested.connect(_on_screen_shake_requested)
-	EventBus.state_changed.connect(_on_state_changed)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.boss_spawned.connect(_on_boss_spawned)
 	EventBus.boss_defeated.connect(_on_boss_defeated)
 	EventBus.reward_picked.connect(_on_reward_picked)

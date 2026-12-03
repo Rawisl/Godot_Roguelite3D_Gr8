@@ -37,7 +37,7 @@ func _ready() -> void:
 	EventBus.enemy_died.connect(_on_enemy_died)
 	EventBus.run_started.connect(_on_run_started)
 	EventBus.reward_picked.connect(_on_reward_picked)
-	EventBus.wave_started.connect(_on_wave_started)
+	EventBus.wave_started.connect(_on_wave_started.unbind(1))
 	# Emit initial state deferred so HUD gets it
 	_emit_xp_changed.call_deferred()
 
@@ -51,8 +51,8 @@ func _exit_tree() -> void:
 		EventBus.run_started.disconnect(_on_run_started)
 	if EventBus.reward_picked.is_connected(_on_reward_picked):
 		EventBus.reward_picked.disconnect(_on_reward_picked)
-	if EventBus.wave_started.is_connected(_on_wave_started):
-		EventBus.wave_started.disconnect(_on_wave_started)
+	if EventBus.wave_started.is_connected(_on_wave_started.unbind(1)):
+		EventBus.wave_started.disconnect(_on_wave_started.unbind(1))
 
 
 func _seed_xp_cache() -> void:

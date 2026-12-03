@@ -54,7 +54,7 @@ func _setup(two_stations := false) -> void:
 	_build.towers = [STATION_DATA]
 	_build.tower_scenes = {STATION_DATA.id: STATION_SCENE}
 	_fixture.add_child(_build)
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	for index in (2 if two_stations else 1):
 		var slot := SLOT_SCENE.instantiate() as Slot
 		slot.slot_id = StringName("heal_%d" % index)
@@ -69,8 +69,8 @@ func _setup(two_stations := false) -> void:
 	_commander.health.hp = 50
 	_channel = _commander.get_node("HealChannel") as HealChannel
 	_channel.set_physics_process(false)
-	EventBus.mode_changed.emit(&"FRONTLINE")
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.commander_mode_changed.emit(&"FRONTLINE")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 
 
 func _test_conditions() -> void:
@@ -79,16 +79,16 @@ func _test_conditions() -> void:
 	_check(_hud.visible, "real station makes HUD visible")
 	_expect(&"hud.heal.prompt")
 	for state in [&"PREP", &"SUMMARY", &"BOSS_INTRO", &"HAZARD_TRIAL"]:
-		EventBus.state_changed.emit(state)
+		EventBus.state_changed.emit(state, GameState.wave_state)
 		await _settle()
 		_expect(&"hud.heal.combat_only")
-	EventBus.state_changed.emit(&"BOSS_COMBAT")
+	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
 	await _settle()
 	_expect(&"hud.heal.prompt")
-	EventBus.mode_changed.emit(&"COMMANDER")
+	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	await _settle()
 	_expect(&"hud.heal.frontline_only")
-	EventBus.mode_changed.emit(&"FRONTLINE")
+	EventBus.commander_mode_changed.emit(&"FRONTLINE")
 	_commander.global_position = Vector3(4, 0, 0)
 	await _settle()
 	_expect(&"hud.heal.prompt")
@@ -116,10 +116,10 @@ func _test_conditions() -> void:
 	_commander.health.hp_changed.emit(50, 100)
 	await _settle()
 	_commander.take_damage(DamageInfo.new(5, Enums.DamageType.BLAST))
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	await _settle()
 	_expect(&"hud.heal.combat_only")
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_station().drain(_station().hp)
 	await _settle()
 	_expect(&"hud.heal.prompt_drained")
@@ -183,7 +183,7 @@ func _test_station_lifecycle() -> void:
 	await _settle()
 	_expect_counts(0, 2)
 	_expect(&"hud.heal.prompt_drained")
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	(get_tree().get_first_node_in_group(&"gold_manager") as GoldManager).gold = 10000
 	_check(_build.build(_slots[0].slot_id, STATION_DATA.id), "real station rebuilds")
 	await _settle()

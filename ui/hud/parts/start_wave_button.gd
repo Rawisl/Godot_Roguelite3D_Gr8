@@ -25,8 +25,8 @@ func _ready() -> void:
 	focus_mode = Control.FOCUS_NONE
 	pressed.connect(_request)
 	EventBus.run_started.connect(_on_run_started)
-	EventBus.state_changed.connect(_on_state_changed)
-	EventBus.wave_started.connect(_on_wave_started)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
+	EventBus.wave_started.connect(_on_wave_started.unbind(1))
 	EventBus.wave_preview_ready.connect(_on_wave_preview_ready)
 	EventBus.pause_changed.connect(_on_pause_changed)
 	EventBus.hazard_trial_exited.connect(_on_hazard_exited)
@@ -95,7 +95,7 @@ func _on_state_changed(new_state: StringName) -> void:
 func _on_wave_started(wave_index: int) -> void:
 	_set_next_wave(wave_index + 1)
 
-func _on_wave_preview_ready(wave_index: int, _composition: Dictionary, is_boss: bool) -> void:
+func _on_wave_preview_ready(wave_index: int, _composition: Dictionary, is_boss: bool, _modifier_id: StringName) -> void:
 	_next_wave = wave_index
 	_next_is_boss = is_boss
 	_refresh_text()

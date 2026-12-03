@@ -87,7 +87,7 @@ func _ready() -> void:
 	add_child(_pause_layer)
 	EventBus.run_ended.connect(_on_run_ended)
 	EventBus.settings_changed.connect(_on_settings_changed)
-	EventBus.state_changed.connect(_on_wave_state_changed)
+	EventBus.state_changed.connect(_on_wave_state_changed.unbind(1))
 	EventBus.sync_state_changed.connect(_on_sync_state_changed)
 	get_viewport().gui_focus_changed.connect(_on_gui_focus_changed)
 	_sync_with_current_scene.call_deferred()
@@ -238,7 +238,7 @@ func load_settings() -> Error:
 		return error
 	if config.has_section(SETTINGS_SECTION):
 		for key in config.get_section_keys(SETTINGS_SECTION):
-			EventBus.settings_changed.emit(StringName(key), config.get_value(SETTINGS_SECTION, key))
+			EventBus.settings_changed.emit(&"settings", StringName(key), config.get_value(SETTINGS_SECTION, key))
 	_settings_dirty = false
 	return OK
 
@@ -254,7 +254,7 @@ func save_settings() -> Error:
 	_settings_dirty = false
 	return OK
 
-func _on_settings_changed(key: StringName, value: Variant) -> void:
+func _on_settings_changed(_section: StringName, key: StringName, value: Variant) -> void:
 	_settings[key] = value
 	_settings_dirty = true
 	DisplaySettings.apply(key, value)

@@ -85,7 +85,7 @@ func _setup() -> void:
 	_make_slot(&"G2", Enums.SlotZone.GROUND, Vector3(-13, 0, -7.5))
 	_make_slot(&"G3", Enums.SlotZone.GROUND, Vector3(-13, 0, 7.5))
 	EventBus.run_started.emit()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	EventBus.level_up.emit(GameConfig.tower_gate_tier3, 0)
 
 

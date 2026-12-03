@@ -25,8 +25,8 @@ var expanded := true
 func _ready() -> void:
 	visible = false
 	EventBus.wave_preview_ready.connect(show_preview)
-	EventBus.state_changed.connect(_on_state_changed)
-	EventBus.wave_started.connect(func(_index: int) -> void: _has_preview = false)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
+	EventBus.wave_started.connect(func(_index: int, _is_boss: bool) -> void: _has_preview = false)
 	EventBus.run_started.connect(_on_run_started)
 	EventBus.weapon_gained.connect(func(_id: StringName) -> void: _owned += 1)
 	_in_prep = GameState.wave_state == &"PREP"
@@ -52,7 +52,7 @@ func _apply_expanded() -> void:
 	_toggle.tooltip_text = tr(&"hud.preview.hide" if expanded else &"hud.preview.show")
 
 ## Kept apart from the signal so the test scene can draw any wave.
-func show_preview(wave_index: int, composition: Dictionary, is_boss: bool) -> void:
+func show_preview(wave_index: int, composition: Dictionary, is_boss: bool, _modifier_id: StringName = &"") -> void:
 	_title.text = UiFormat.tr_fmt(&"hud.preview.boss_title" if is_boss else &"hud.preview.title", {"wave": wave_index})
 	var ids := _ordered(composition)
 	var rows := _rows.get_children()

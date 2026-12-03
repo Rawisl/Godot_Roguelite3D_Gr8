@@ -157,12 +157,12 @@ func test_ring_fades_and_frees() -> void:
 
 
 func test_rings_cleared_after_boss() -> void:
-	EventBus.state_changed.emit(&"BOSS_COMBAT")
+	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
 	EventBus.telegraph_started.emit(&"stomp", Vector3.ZERO, STOMP_RADIUS, WINDUP)
 	await TimeManager.wait_game(WINDUP * 0.3)
-	EventBus.state_changed.emit(&"BOSS_COMBAT")
+	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
 	assert_true(_fx.get_active_count() == 1, "staying in BOSS_COMBAT keeps the ring")
-	EventBus.state_changed.emit(&"SUMMARY")
+	EventBus.state_changed.emit(&"SUMMARY", GameState.wave_state)
 	await _frames(2)
 	assert_true(_fx.get_active_count() == 0 and _ring(0) == null, "leaving BOSS_COMBAT mid wind-up clears the ring")
 
@@ -186,17 +186,17 @@ func test_shake_capped_and_settles() -> void:
 
 
 func test_shake_settings() -> void:
-	EventBus.settings_changed.emit(&"screen_shake", 0.5)
+	EventBus.settings_changed.emit(&"settings", &"screen_shake", 0.5)
 	EventBus.screen_shake_requested.emit(1.0, &"stomp")
 	var half := await _peak_offset(0.3)
 	assert_true(half > 0.0 and half <= _rig.shake_max_offset * 0.5 * 1.001, "50% keeps the shake under half the cap")
 	await TimeManager.wait_real(1.0 / _rig.shake_decay + 0.1)
 
-	EventBus.settings_changed.emit(&"screen_shake", 0.0)
+	EventBus.settings_changed.emit(&"settings", &"screen_shake", 0.0)
 	EventBus.screen_shake_requested.emit(1.0, &"stomp")
 	var off := await _peak_offset(0.2)
 	assert_true(off == 0.0, "Off: a request does not move the camera")
-	EventBus.settings_changed.emit(&"screen_shake", 1.0)
+	EventBus.settings_changed.emit(&"settings", &"screen_shake", 1.0)
 
 
 func test_shake_pause() -> void:
@@ -332,7 +332,7 @@ func _build_demo_ui() -> void:
 	var shake_levels := {"Rung 100%": 1.0, "Rung 50%": 0.5, "Tắt rung": 0.0}
 	for label in shake_levels:
 		_button(bar, label, func() -> void:
-			EventBus.settings_changed.emit(&"screen_shake", shake_levels[label]))
+			EventBus.settings_changed.emit(&"settings", &"screen_shake", shake_levels[label]))
 	for level in [1, 2, 3]:
 		_button(bar, "x%d" % level, func() -> void: TimeManager.set_time_scale(level))
 	_button(bar, "Dừng / chạy", func() -> void:

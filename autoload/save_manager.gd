@@ -85,7 +85,7 @@ var _recovery_checked: bool = false
 
 func _ready() -> void:
 	set_repository(LocalSaveRepository.new())
-	EventBus.state_changed.connect(_on_state_changed)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.run_ended.connect(_on_run_ended)
 	# abandon_run() can end a run without run_ended, so leaving RUN also ends combat.
 	GameState.app_state_changed.connect(_on_app_state_changed)

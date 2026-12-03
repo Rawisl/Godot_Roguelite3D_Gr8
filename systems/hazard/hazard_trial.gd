@@ -3,15 +3,15 @@ extends Node
 ## The wave side of the Hazard Trial: a short fight in a side room during PREP, once per wave.
 ## At the start of each PREP it picks the group for that wave and offers it. On request it checks
 ## the entry rules, switches the wave to HAZARD_TRIAL, moves the commander into the room and
-## spawns the group there. The room ends WON (every unit done, commander alive), LEFT (the leave
+## spawns the group there. The room ends CLEARED (every unit done, commander alive), LEFT (the leave
 ## button) or DIED (the commander's HP reached 0), settled once at the end of the frame with DIED
-## over WON over LEFT. Leaving pays the gold and XP of the kills, plus Mithril for a win, puts the
+## over CLEARED over LEFT. Leaving pays the gold and XP of the kills, plus Mithril for a clear, puts the
 ## commander back where it stood and returns the wave to the same PREP.
 ## Kills in the room never touch the real wave: no prestige, no run kills, no boss count.
-## The commander side (copying and restoring its state, the damage cap) listens to
+## The commander side (copying and restoring the commander's state) listens to
 ## hazard_trial_entered and hazard_trial_exited.
 
-const WON := &"WON"
+const CLEARED := &"CLEARED"
 const LEFT := &"LEFT"
 const DIED := &"DIED"
 
@@ -62,7 +62,8 @@ func is_active() -> bool:
 func offer(wave: int) -> void:
 	group = build_group(wave)
 	group_wave = wave
-	EventBus.hazard_trial_offered.emit(wave, _group_ids(), mithril_for(wave))
+	# Multiplier 1 until the room rolls one.
+	EventBus.hazard_trial_offered.emit(wave, 1, group.size(), _group_ids())
 
 
 ## hazard_enemy_count units from the wave's own types, each type at least once, the rest drawn by
@@ -333,7 +334,7 @@ func _queue_settle() -> void:
 	_settle.call_deferred()
 
 
-## End of frame: one result, DIED over WON over LEFT.
+## End of frame: one result, DIED over CLEARED over LEFT.
 func _settle() -> void:
 	_settle_queued = false
 	if not _active:
@@ -342,7 +343,7 @@ func _settle() -> void:
 	if _died:
 		result = DIED
 	elif _won:
-		result = WON
+		result = CLEARED
 	elif not _left:
 		return
 	_finish(result)
@@ -352,7 +353,7 @@ func _finish(result: StringName) -> void:
 	_active = false
 	_clear_units()
 	var gold := room_gold()
-	var mithril := mithril_for(_wave) if result == WON else 0
+	var mithril := mithril_for(_wave) if result == CLEARED else 0
 	var rs := _run_state()
 	if rs != null:
 		rs.hazard_used = true

@@ -39,7 +39,7 @@ func _ready() -> void:
 		card.chosen.connect(_on_card_chosen)
 	_show_slots([], [])
 	EventBus.run_started.connect(func() -> void: _show_slots([], []))
-	EventBus.state_changed.connect(_on_state_changed)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.reward_offered.connect(_on_reward_offered)
 	EventBus.reward_picked.connect(_on_reward_picked)
 	EventBus.xp_changed.connect(_on_xp_changed)

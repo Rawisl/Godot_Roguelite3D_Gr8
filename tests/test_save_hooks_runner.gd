@@ -78,7 +78,7 @@ func _ready() -> void:
 	EventBus.tutorial_completed.disconnect(_on_tutorial_completed)
 	EventBus.prestige_pending_changed.disconnect(_on_pending_changed)
 	EventBus.wave_summary_ready.disconnect(_on_summary_ready)
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	SaveManager.can_write = true
 	SaveManager.set_repository(real_repo)
 	SaveManager.load_save()
@@ -132,7 +132,7 @@ func _on_summary_ready(summary: Dictionary) -> void:
 
 ## Fresh in-memory save, nothing held back, and the "new run" marker cleared.
 func _begin() -> void:
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_repo = MemorySaveRepository.new()
 	SaveManager.set_repository(_repo)
 	SaveManager.load_save()
@@ -182,7 +182,7 @@ func _new_wave_manager(wave: int) -> WaveManager:
 
 ## Puts the manager in combat with one unit left, then kills it so the wave ends.
 func _clear_wave(wm: WaveManager, prestige: int) -> void:
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	wm.wave_state = Enums.WaveState.COMBAT
 	wm.spawn_queue.clear()
 	wm.enemies_alive = 1
@@ -223,7 +223,7 @@ func test_held_save_joins_summary_write() -> void:
 	print("\n[CASE] test_held_save_joins_summary_write")
 	_begin()
 	var wm := _new_wave_manager(3)
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	SaveManager.get_section(SaveManager.PROFILE)["prestige_balance"] = 7
 	assert_true(SaveManager.save() == ERR_BUSY, "A save in combat is held back")
 	assert_true(_saves == 0, "Nothing is written yet")
@@ -295,7 +295,7 @@ func test_loss_mid_wave() -> void:
 	rs.waves_cleared = 4
 	rs.prestige_pending = 30
 	var gold_before := gold.gold
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	wm.wave_state = Enums.WaveState.COMBAT
 	wm.spawn_queue.clear()
 	wm.enemies_alive = 3
@@ -346,7 +346,7 @@ func test_run_end_in_combat_writes_now() -> void:
 	print("\n[CASE] test_run_end_in_combat_writes_now")
 	_begin()
 	var rs := _new_run_state()
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	rs.end_run(&"FORTRESS_DESTROYED")
 	assert_true(_disk_stat("total_runs") == 1, "The run end is on disk right after it, even from combat")
 	assert_true(SaveManager.save() == OK, "Saving works again after the run end")
@@ -407,7 +407,7 @@ func test_run_only_stats_not_saved() -> void:
 func test_empty_summary_not_recorded() -> void:
 	print("\n[CASE] test_empty_summary_not_recorded")
 	_begin()
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	EventBus.run_ended.emit(&"ABANDONED", {})
 	assert_true(_disk_stat("total_runs") == 0, "An empty summary does not count a run")
 	assert_true(_balances.is_empty(), "No balance change is announced")
@@ -453,11 +453,11 @@ func test_tutorial_done_saved() -> void:
 func test_tutorial_done_in_combat_deferred() -> void:
 	print("\n[CASE] test_tutorial_done_in_combat_deferred")
 	_begin()
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	assert_true(SaveManager.mark_tutorial_done() == ERR_BUSY, "In combat the write is held back")
 	assert_true(_tutorial_signals == 1, "The signal is sent at once")
 	assert_true(_disk(&"flags").get("tutorial_done", false) == false, "The disk is not written yet")
-	EventBus.state_changed.emit(&"SUMMARY")
+	EventBus.state_changed.emit(&"SUMMARY", GameState.wave_state)
 	assert_true(_disk(&"flags").get("tutorial_done", false) == true, "The held back flag is written when combat ends")
 
 

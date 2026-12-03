@@ -11,7 +11,6 @@ const COMMANDER_FIELDS: Array[StringName] = [
 var _commander: CharacterBody3D
 var _run_state: RunState
 var _in_room := false
-var _hp_cap_ref := -1
 
 
 func _ready() -> void:
@@ -51,15 +50,11 @@ func _on_entered(_wave_index: int, _enemy_types: Array) -> void:
 		"chain_cd": _run_state.chain_cd,
 	}
 	_in_room = true
-	_hp_cap_ref = -1
-	DamageCalc.set_cap_hook(func(info: DamageInfo, _target: Node) -> int:
-		return _cap() if info.is_from_commander() else -1)
 
 
 func _on_exited(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int) -> void:
 	if not _in_room:
 		return
-	DamageCalc.clear_cap_hook()
 	if is_instance_valid(_run_state) and not _run_state.hazard_session.is_empty():
 		var saved := _run_state.hazard_session
 		# Room actions must not finish later against enemies outside the room.
@@ -97,26 +92,6 @@ func _on_run_ended(_end_type: StringName, _summary: Dictionary) -> void:
 
 func _clear() -> void:
 	if _in_room:
-		DamageCalc.clear_cap_hook()
 		if is_instance_valid(_run_state):
 			_run_state.hazard_session.clear()
 	_in_room = false
-	_hp_cap_ref = -1
-
-
-func _cap() -> int:
-	if _hp_cap_ref < 0:
-		var candidate_hp_ref := 0
-		for enemy in get_tree().get_nodes_in_group(&"enemy"):
-			if enemy.is_queued_for_deletion():
-				continue
-			if "max_core_hp" in enemy:
-				candidate_hp_ref = maxi(candidate_hp_ref, int(enemy.max_core_hp))
-			else:
-				var health := enemy.get("health") as HealthComponent
-				if health != null:
-					candidate_hp_ref = maxi(candidate_hp_ref, health.max_hp)
-		if candidate_hp_ref <= 0:
-			return 0
-		_hp_cap_ref = candidate_hp_ref
-	return floori(GameConfig.hazard_damage_cap_pct * _hp_cap_ref)

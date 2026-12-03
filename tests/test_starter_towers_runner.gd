@@ -150,7 +150,7 @@ func _new_run(tutorial_done: bool, start_wave := 1) -> void:
 	_rs.ruined_level.clear()
 	_gold.gold = GameConfig.starting_gold
 	EventBus.run_started.emit()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_clear_events()
 
 func _clear_events() -> void:
@@ -229,7 +229,7 @@ func test_starter_slots_valid() -> void:
 func test_place_starters_direct_call() -> void:
 	print("\n[GROUP 2] place_starter_towers before the first PREP")
 	_new_run(true)
-	EventBus.state_changed.emit(&"")
+	EventBus.state_changed.emit(&"", GameState.wave_state)
 	var gold_before := _gold.gold
 	_clear_events()
 	assert_true(_service.place_starter_towers(), "place_starter_towers returns true")
@@ -318,9 +318,9 @@ func test_build_starter_guards() -> void:
 	_new_run(false)
 	assert_true(not _service.build_starter(_other_ground_slot().slot_id, &"arrow"), "an Arrow on another slot is refused")
 	assert_true(not _service.build_starter(GameConfig.starter_arrow_slot, &"cannon"), "a Cannon on the Arrow slot is refused")
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	assert_true(not _service.build_starter(GameConfig.starter_arrow_slot, &"arrow"), "it is refused outside PREP")
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_new_run(true)
 	assert_true(not _service.build_starter(GameConfig.starter_arrow_slot, &"arrow"), "it is refused once the tutorial is done")
 	assert_true(_occupied_count() == 0, "no tower was placed")
@@ -408,7 +408,7 @@ func test_sell_locked_until_wave3() -> void:
 	var unlock := GameConfig.starter_sell_unlock_wave
 	for wave in range(1, unlock):
 		_rs.wave_index = wave
-		EventBus.state_changed.emit(&"PREP")
+		EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 		_denied.clear()
 		assert_true(_service.get_sell_locked_until_wave(GameConfig.starter_arrow_slot) == unlock, "wave %d: the sale is locked until wave %d" % [wave, unlock])
 		assert_true(not _service.sell(GameConfig.starter_arrow_slot), "wave %d: the sale is refused" % wave)
@@ -441,7 +441,7 @@ func test_rebuilt_starter_is_normal() -> void:
 	_service.place_starter_towers()
 	_arrow_slot().ruin()
 	_rs.wave_index = 2
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	var cost := ARROW.get_total_cost(1)
 	_gold.gold = cost
 	assert_true(_service.build(GameConfig.starter_arrow_slot, &"arrow", 1), "the Arrow is rebuilt")

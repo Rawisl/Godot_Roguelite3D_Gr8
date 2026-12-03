@@ -14,10 +14,10 @@ var _boss_id := &""
 func _ready() -> void:
 	visible = false
 	EventBus.boss_intro_started.connect(_on_boss_intro_started)
-	EventBus.state_changed.connect(_on_state_changed)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.run_started.connect(func() -> void: _boss_id = &"")
 
-func _on_boss_intro_started(boss_id: StringName) -> void:
+func _on_boss_intro_started(boss_id: StringName, _wave_index: int) -> void:
 	_boss_id = boss_id
 	if visible:
 		_fill()

@@ -65,6 +65,6 @@ func _update_glow() -> void:
 	_glow.albedo_color = Color(glow_color, strength)
 
 
-func _on_settings_changed(key: StringName, value: Variant) -> void:
+func _on_settings_changed(_section: StringName, key: StringName, value: Variant) -> void:
 	if key == &"reduce_flash":
 		_reduce_flash = value == true

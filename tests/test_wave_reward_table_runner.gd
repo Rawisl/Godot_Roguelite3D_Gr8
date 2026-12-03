@@ -405,9 +405,9 @@ func test_xp_mult_applied() -> void:
 	GameConfig.wave_rewards = t
 	var x := _new_xp_tracker()
 	var base := float(GRUNT_DATA.xp_value) * GameConfig.xp_commander_pct
-	EventBus.wave_started.emit(3)
+	EventBus.wave_started.emit(3, false)
 	assert_true(is_equal_approx(_xp_of_commander_kill(x), base * 2.0), "Wave 3 kill gains XP times xp_mult")
-	EventBus.wave_started.emit(4)
+	EventBus.wave_started.emit(4, false)
 	assert_true(is_equal_approx(_xp_of_commander_kill(x), base), "Wave 4 kill gains the plain XP")
 	x.free()
 	_restore()
@@ -420,7 +420,7 @@ func test_xp_wave_resets_on_run_started() -> void:
 	GameConfig.wave_rewards = t
 	var x := _new_xp_tracker()
 	var base := float(GRUNT_DATA.xp_value) * GameConfig.xp_commander_pct
-	EventBus.wave_started.emit(3)
+	EventBus.wave_started.emit(3, false)
 	EventBus.run_started.emit()
 	assert_true(is_equal_approx(_xp_of_commander_kill(x), base * t.get_xp_mult(1)), "A new run starts from the wave 1 XP multiplier")
 	x.free()
