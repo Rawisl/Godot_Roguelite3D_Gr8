@@ -724,6 +724,12 @@ controls.show_ranges,Hiện tầm hoạt động (giữ)
 controls.pause,Tạm dừng
 controls.toggle_hud,Ẩn / hiện HUD
 controls.rebind_wip,Đổi phím: đang làm
+wave_card.boss_drop,Rơi vũ khí khi bị hạ
+wave_card.curse_chip,Thẻ nguyền rủa
+wave_card.curse.swift.name,Linh hoạt
+wave_card.curse.swift.desc,Tốc độ +25%
+wave_card.curse.armored.name,Bền bỉ
+wave_card.curse.armored.desc,Trụ −20% · Hero −10%
 weather.clear,Trời quang
 weather.rain,Mưa
 weather.fog,Sương mù
