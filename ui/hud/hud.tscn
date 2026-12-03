@@ -38,6 +38,7 @@
 [ext_resource type="PackedScene" uid="uid://dvkgn5hpjf1gi" path="res://ui/hud/parts/wave_preview.tscn" id="31_preview"]
 
 [ext_resource type="Script" path="res://ui/world/slot_wheel.gd" id="33_wheel"]
+[ext_resource type="Script" path="res://systems/tutorial/guide_pages.gd" id="34_guide"]
 [ext_resource type="ShaderMaterial" uid="uid://cksir6f6ci11x" path="res://ui/theme/modal_blur.tres" id="modal_blur"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_resbox"]
@@ -428,3 +429,6 @@ unique_name_in_owner = true
 theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(1, 0.9176, 0.8353, 1)
 mouse_filter = 2
+
+[node name="GuidePages" type="Node" parent="."]
+script = ExtResource("34_guide")

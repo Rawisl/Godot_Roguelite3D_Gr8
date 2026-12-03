@@ -278,6 +278,16 @@ func mark_update_section_read(key: String) -> void:
 	get_section(FLAGS).get_or_add("update_log_read", {})[key] = true
 	request_save()
 
+## Encyclopedia pages already opened by themselves for this account ("group/item").
+func has_seen_guide_page(key: String) -> bool:
+	return get_section(FLAGS).get("guide_seen", {}).has(key)
+
+func mark_guide_page_seen(key: String) -> void:
+	if has_seen_guide_page(key):
+		return
+	get_section(FLAGS).get_or_add("guide_seen", {})[key] = true
+	request_save()
+
 ## Version the player ticked "do not show again" for in the update log. Empty = not skipped.
 func get_update_log_skipped() -> String:
 	return String(get_section(FLAGS).get("update_log_skipped", ""))
