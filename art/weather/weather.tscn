@@ -14,11 +14,12 @@
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_overlay"]
 shader = ExtResource("2_overlay")
 
-[node name="Weather" type="Node" node_paths=PackedStringArray("overlay", "ambience_player", "rain_near", "sand_near", "fog_near", "fog_slices")]
+[node name="Weather" type="Node" node_paths=PackedStringArray("overlay", "ambience_player", "thunder_player", "rain_near", "sand_near", "fog_near", "fog_slices")]
 script = ExtResource("1_ctrl")
 weathers = Array[Resource]([ExtResource("3_rain"), ExtResource("4_fog"), ExtResource("5_sand"), ExtResource("6_blood")])
 overlay = NodePath("Layer/Overlay")
 ambience_player = NodePath("Ambience")
+thunder_player = NodePath("Thunder")
 rain_near = NodePath("RainNear")
 sand_near = NodePath("SandNear")
 fog_near = NodePath("FogNear")
@@ -39,6 +40,9 @@ mouse_filter = 2
 
 [node name="Ambience" type="AudioStreamPlayer" parent="."]
 volume_db = -60.0
+bus = &"SFX"
+
+[node name="Thunder" type="AudioStreamPlayer" parent="."]
 bus = &"SFX"
 
 [node name="RainNear" type="Node3D" parent="."]

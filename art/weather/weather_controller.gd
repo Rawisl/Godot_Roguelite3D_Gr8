@@ -28,6 +28,8 @@ const CLEAR := &"clear"
 ## Full-screen layer for rain, dust and mist.
 @export var overlay: ColorRect
 @export var ambience_player: AudioStreamPlayer
+## Plays the profile's thunder after each lightning flash.
+@export var thunder_player: AudioStreamPlayer
 ## Rain in the world, used only in the third-person view.
 @export var rain_near: RainNear
 ## Sandstorm in the world, used only in the third-person view; the top-down view shows the screen
@@ -60,6 +62,8 @@ const CLEAR := &"clear"
 @export var hazard_fade_time := 0.8
 ## Seconds between two lightning flashes in a storm, at least and at most.
 @export var lightning_gap := Vector2(7.0, 16.0)
+## Seconds from a flash to its thunder, at least and at most: the storm is a few kilometres away.
+@export var thunder_delay := Vector2(0.6, 2.5)
 
 var current: StringName = CLEAR
 ## Wave the current weather came with; 0 before any wave.
@@ -303,6 +307,7 @@ func _update_lightning(delta: float) -> void:
 	if _next_flash <= 0.0:
 		_next_flash = _rng.randf_range(lightning_gap.x, lightning_gap.y)
 		_flash = 1.0
+		_rumble_after(profile, _rng.randf_range(thunder_delay.x, thunder_delay.y))
 	if _flash > 0.0:
 		_flash = maxf(_flash - delta * 2.5, 0.0)
 		_apply_flash()
@@ -458,6 +463,21 @@ func _apply_flash() -> void:
 		_sky.set_shader_parameter(&"flash", _flash * 0.6)
 	if _overlay_material != null:
 		_overlay_material.set_shader_parameter(&"flash", _flash * 0.5)
+
+
+## Thunder for this flash after delay seconds, unless the weather changed or the player went into
+## the Hazard Trial room meanwhile.
+func _rumble_after(profile: WeatherProfile, delay: float) -> void:
+	if thunder_player == null or profile.thunder == null:
+		return
+	var id := current
+	await get_tree().create_timer(delay).timeout
+	if not is_inside_tree() or _in_hazard or current != id:
+		return
+	thunder_player.stream = profile.thunder
+	thunder_player.volume_db = profile.thunder_db
+	thunder_player.pitch_scale = _rng.randf_range(0.85, 1.1)
+	thunder_player.play()
 
 
 func _play_ambience(profile: WeatherProfile) -> void:

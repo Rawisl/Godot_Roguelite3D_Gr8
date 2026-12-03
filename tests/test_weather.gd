@@ -36,6 +36,7 @@ func _ready() -> void:
 	_test_fog_sheets()
 	_test_stats()
 	_test_signal_and_ambience()
+	await _test_sounds()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
 
@@ -136,6 +137,30 @@ func _test_signal_and_ambience() -> void:
 	player.stop()
 	rain.ambience = saved
 	weather.set_weather(WeatherController.CLEAR, true)
+
+
+func _test_sounds() -> void:
+	var looping := true
+	for data in weather.weathers:
+		var stream := data.look.ambience as AudioStreamOggVorbis
+		looping = looping and stream != null and stream.loop
+	_check(looping, "every weather has a looping ambience")
+	var rain := weather.get_profile(&"rain")
+	_check(rain.thunder != null and not (rain.thunder as AudioStreamOggVorbis).loop,
+			"rain has a distant thunder that plays once")
+	var player := weather.thunder_player
+	weather.lightning_gap = Vector2(0.05, 0.05)
+	weather.thunder_delay = Vector2(0.05, 0.05)
+	weather.set_weather(&"rain", true)
+	await get_tree().create_timer(0.4).timeout
+	_check(player != null and player.playing and player.stream == rain.thunder, "thunder rolls after a lightning flash")
+	player.stop()
+	EventBus.hazard_trial_entered.emit(16, [])
+	await get_tree().create_timer(0.4).timeout
+	_check(not player.playing, "no thunder inside the Hazard Trial room")
+	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
+	weather.set_weather(WeatherController.CLEAR, true)
+	weather.lightning_gap = Vector2(7.0, 16.0)
 
 
 ## The gameplay stats table of docs/update1/weather/design_weather.md.
