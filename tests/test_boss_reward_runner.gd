@@ -243,7 +243,6 @@ func test_boss_gold_ignores_commander_flag() -> void:
 	var gold_mgr := _new_gold_manager()
 	var wm := _new_wave_manager(BOSS_WAVE)
 	wm._wave_gold_base = 50.0
-	wm._clear_time = 0.0
 	var start := gold_mgr.gold
 	var bulwark := _spawn_bulwark()
 	bulwark.hit_by_commander = true

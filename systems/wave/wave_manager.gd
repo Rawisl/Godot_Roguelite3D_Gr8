@@ -178,7 +178,6 @@ var _prestige_pending: int:
 		var rs := _get_run_state()
 		if rs != null:
 			rs.prestige_pending = value
-var _kills_by_type: Dictionary = {}
 ## EnemyData by id for types the WaveTable does not list.
 var _enemy_data_cache: Dictionary = {}
 
@@ -187,7 +186,6 @@ const BOSS_TIMER_SCRIPT := preload("res://systems/wave/boss_timer.gd")
 
 # Clear time tracking
 var _combat_timer: float = 0.0
-var _clear_time: float = 0.0
 var _first_enemy_spawned: bool = false
 ## Wave label -> {age, marked, frenzy, capped}; age is the game seconds since that wave's last spawn.
 var _stragglers: Dictionary = {}
@@ -441,9 +439,7 @@ func start_prep() -> void:
 	# Reset per-wave tracking
 	_wave_gold_base = 0.0
 	_wave_prestige = 0
-	_kills_by_type.clear()
 	_combat_timer = 0.0
-	_clear_time = 0.0
 	_first_enemy_spawned = false
 	_boss_defeated_this_wave = false
 	_boss_enraged_this_wave = false
@@ -473,8 +469,6 @@ func _enter_prep(cleared: int, prep_gain: int) -> void:
 	var old_state := wave_state
 	wave_state = Enums.WaveState.PREP
 	_latest_started_wave = maxi(_latest_started_wave, cleared)
-	_kills_by_type.clear()
-	_clear_time = 0.0
 	_boss_defeated_this_wave = false
 	_boss_enraged_this_wave = false
 	_boss_instance = null
@@ -1140,10 +1134,8 @@ func register_wave_unit(enemy: Enemy) -> void:
 	total_wave_enemies += 1
 
 
-func _on_enemy_died(enemy_type: StringName, _pos: Vector3, gold_base: float, prestige: int, is_cull: bool, _hit_by_commander: bool = false) -> void:
+func _on_enemy_died(_enemy_type: StringName, _pos: Vector3, gold_base: float, prestige: int, is_cull: bool, _hit_by_commander: bool = false) -> void:
 	if not is_cull:
-		var type_key := String(enemy_type)
-		_kills_by_type[type_key] = _kills_by_type.get(type_key, 0) + 1
 		_wave_gold_base += gold_base
 		_wave_prestige += prestige
 
@@ -1151,7 +1143,6 @@ func _on_enemy_died(enemy_type: StringName, _pos: Vector3, gold_base: float, pre
 	enemies_alive = _wave_units.size()
 	EventBus.enemy_count_changed.emit(enemies_alive, spawn_queue.size(), total_wave_enemies)
 	if not _wave_clear_pending:
-		_clear_time = _combat_timer
 		# A lethal hit in the same frame invalidates the clear and its rewards.
 		_wave_clear_pending = true
 		_finish_wave_clear.call_deferred()
