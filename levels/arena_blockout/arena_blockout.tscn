@@ -938,7 +938,7 @@ transform = Transform3D(-0.44841117, 0, 1.7038913, 0, 1.3125, 0, -1.6734645, 0, 
 material_override = SubResource("StandardMaterial3D_grass")
 
 [node name="Pocket09" type="Node3D" parent="Dressing" unique_id=1941595626]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.975, 0, -18.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.5, 0, -21.5)
 
 [node name="Bush" parent="Dressing/Pocket09" unique_id=1355616340 instance=ExtResource("bush5")]
 transform = Transform3D(-0.8222549, 0, 0.34058303, 0, 0.7387, 0, -0.34058303, 0, -0.8222549, 0, -0.09, 0)
@@ -1097,7 +1097,7 @@ transform = Transform3D(-0.42091122, 0, -0.37555188, 0, 0.539, 0, 0.3114333, 0, 
 material_override = ExtResource("stone")
 
 [node name="Pocket18" type="Node3D" parent="Dressing" unique_id=1747859908]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.575, 0, 19.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.5, 0, 21.0)
 
 [node name="Bush" parent="Dressing/Pocket18" unique_id=1632575604 instance=ExtResource("bush10")]
 transform = Transform3D(0.70711577, 0, -0.70709777, 0, 0.83, 0, 0.70709777, 0, 0.70711577, 0, -0.09, 0)

@@ -30,6 +30,7 @@
 [ext_resource type="Resource" path="res://levels/arena/arena_grid_data.tres" id="arena_grid"]
 [ext_resource type="PackedScene" path="res://art/vfx/enemy_explosion_fx_manager.tscn" id="40_enemyexplfx"]
 [ext_resource type="PackedScene" path="res://art/vfx/boss_slam_fx_manager.tscn" id="41_bossslamfx"]
+[ext_resource type="PackedScene" path="res://levels/arena/spawn_circle/spawn_circle.tscn" id="42_spawncircle"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1fbt3"]
 
@@ -59,6 +60,23 @@ radius = 5.0
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_8dto7"]
 size = Vector3(8, 4, 10)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_side"]
+size = Vector3(8, 4, 6)
+
+[sub_resource type="Curve3D" id="Curve3D_lane_north"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 24, 0, -18, 6, 0, -5, -6, 0, 5, 6, 0, -1.5, 0, 0, 0, 0, 0, 0, -16.9, 0, 0),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[sub_resource type="Curve3D" id="Curve3D_lane_south"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 24, 0, 18, 6, 0, 5, -6, 0, -5, 6, 0, 1.5, 0, 0, 0, 0, 0, 0, -16.9, 0, 0),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
 
 [node name="Level" type="Node3D" unique_id=1239096197]
 script = ExtResource("arena_level")
@@ -114,6 +132,12 @@ navigation_layers = 2
 [node name="LaneCurve" type="Path3D" parent="." unique_id=1725652686 groups=["lane_curve"]]
 curve = SubResource("Curve3D_lane")
 
+[node name="LaneCurveNorth" type="Path3D" parent="." groups=["lane_curve"]]
+curve = SubResource("Curve3D_lane_north")
+
+[node name="LaneCurveSouth" type="Path3D" parent="." groups=["lane_curve"]]
+curve = SubResource("Curve3D_lane_south")
+
 [node name="Slots" parent="." unique_id=1229477472 instance=ExtResource("12_slots")]
 unique_name_in_owner = true
 
@@ -162,13 +186,44 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.5, 0, 16)
 transform = Transform3D(0.9396926, 0, 0.34202015, 0, 1, 0, -0.34202015, 0, 0.9396926, 0, 0, 100)
 sun = NodePath("../DirectionalLight3D")
 
-[node name="SpawnZone" type="Area3D" parent="." unique_id=232184628 groups=["level", "spawn_zone"]]
+[node name="SpawnZone" type="Area3D" parent="." unique_id=232184628 groups=["level", "spawn_zone", "spawn_zone_main"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.5, 2, -0.75)
 collision_layer = 0
 collision_mask = 0
+metadata/lane = NodePath("../LaneCurve")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="SpawnZone" unique_id=363129922]
 shape = SubResource("BoxShape3D_8dto7")
+
+[node name="Circle" parent="SpawnZone" instance=ExtResource("42_spawncircle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2, 0)
+radius = 4.0
+
+[node name="SpawnNorth" type="Area3D" parent="." groups=["spawn_zone"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 2, -18)
+collision_layer = 0
+collision_mask = 0
+metadata/lane = NodePath("../LaneCurveNorth")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SpawnNorth"]
+shape = SubResource("BoxShape3D_side")
+
+[node name="Circle" parent="SpawnNorth" instance=ExtResource("42_spawncircle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2, 0)
+radius = 3.0
+
+[node name="SpawnSouth" type="Area3D" parent="." groups=["spawn_zone"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 2, 18)
+collision_layer = 0
+collision_mask = 0
+metadata/lane = NodePath("../LaneCurveSouth")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SpawnSouth"]
+shape = SubResource("BoxShape3D_side")
+
+[node name="Circle" parent="SpawnSouth" instance=ExtResource("42_spawncircle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2, 0)
+radius = 3.0
 
 [node name="FortressSpawn" type="Marker3D" parent="." unique_id=1763631995]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.4, 0, 0)
