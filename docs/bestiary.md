@@ -13,8 +13,14 @@ Mục lục:
 
 ## Sổ tay quân địch
 
-Nguồn số liệu: `data/enemies/*.tres` (sinh từ `balance/balance.xlsx`) và luật trong SRS v2.0 mục 3.7.
+Nguồn số liệu: `data/enemies/*.tres` (sinh từ `balance/balance.xlsx`) và luật trong SRS v3.0 mục 3.7.
 Mọi chỉ số là **chỉ số gốc ở wave 1**; các wave sau nhân theo hệ số scale (máu, sát thương, tốc độ).
+
+Thưởng khi diệt quân (SRS v3.0):
+- **Vàng ghi ở từng loại là mức khi Chỉ huy kết liễu** (đòn kiếm, skill, hiệu ứng vũ khí, vùng cháy). Tháp, Rào chắn hay nguồn khác kết liễu thì chỉ được **35%** số vàng đó.
+- Uy tín và XP không phụ thuộc ai kết liễu (XP vẫn theo luật 125% / 40%, xem Sổ tay tiền tệ). Mọi phần thưởng cộng ngay lúc quân chết.
+- **Mithril rơi:** mỗi quân bị diệt có 1% (Lính bộ, Nỏ thủ) hoặc 2% (các loại khác) rơi 1 Mithril, ai kết liễu cũng được.
+- Quân sinh từ một trong **ba lối spawn** của arena; wave 1-3 chỉ dùng lối chính.
 
 Quy ước đơn vị:
 - **Sát thương**: sát thương mỗi đòn, kèm nhịp đánh (giây/đòn) và DPS xấp xỉ.
@@ -63,7 +69,7 @@ Quy ước đơn vị:
 - **Tốc độ:** 2.6
 - **Tầm đánh:** 17 (tầm xa, đạn 30 m/s), xa hơn tầm tháp Arrow cấp 1
 - **Ưu tiên mục tiêu:** Như Nỏ thủ, trong tầm 17 m
-- **Đặc điểm:** Bắn tỉa từ ngoài tầm tháp Arrow cấp 1, phát chậm nhưng đau. Máu thấp nhất trong đám.
+- **Đặc điểm:** Bắn tỉa từ ngoài tầm tháp Arrow cấp 1, phát chậm nhưng đau. Máu thấp nhất trong đám. Bắn trúng Tháp cung hoặc Tháp pháo thì tháp đó **chậm bắn 30% trong 5 s** (trúng lại chỉ làm mới thời gian, không cộng dồn). Trúng Chỉ huy, Rào chắn, Trạm hồi phục hay Thành thì chỉ gây sát thương.
 - _Thưởng:_ 9 vàng · 2 uy tín · 3 XP
 
 ### Kỵ binh (`rider`)
@@ -179,15 +185,18 @@ Quy ước đơn vị:
 ## Sổ tay Boss
 
 Nguồn số liệu: `data/bosses/*.tres`, `common/boss_data.gd`, `common/centipede_boss_data.gd`,
-`data/waves/wave_script.tres` (hệ số máu và sát thương theo wave) và SRS v2.0 mục 3.8.
+`data/waves/wave_script.tres` (hệ số máu và sát thương theo wave) và SRS v3.0 mục 3.8.
 Sát thương ghi là giá trị gốc ở wave 1; vào trận được nhân hệ số sát thương của wave.
 
 Luật chung của mọi boss:
+- **Xuất hiện giữa wave:** wave boss mở đầu bằng quân hộ tống, boss ra ngay sau khi một nửa số hộ tống đã xuất hiện, luôn ở lối chính. Lúc boss ra, dải tên boss chạy 2 s và cả trận đóng băng trong 2 s đó (không bỏ qua được).
+- **Không chồng wave:** boss còn sống thì wave kế không ra, nút wave kế tiếp ẩn. Boss chết thì chờ dọn sạch map rồi có 30 s Chuẩn bị bảo đảm.
 - **Hai thanh máu:** Giáp (pha 1, ARMORED) rồi Lõi. Giáp vỡ thì boss choáng 2.5 s (TRANSITION, nhận ×1.5 mọi loại sát thương), sau đó lộ lõi (EXPOSED, nhận ×1.25 mọi loại, nhanh hơn 20% và đánh nhanh hơn 30%). Sát thương dư lúc vỡ giáp bị bỏ, giáp không hồi.
 - **Đồng hồ Cuồng nộ:** hết giờ mà boss còn sống thì Cuồng nộ vĩnh viễn: nhanh ×1.3, đánh nhanh ×1.3, sát thương ×1.5, lõi đỏ rực. Hạ boss sau Cuồng nộ chỉ được nửa vàng và nửa uy tín.
-- **Thưởng:** 100 vàng × hệ số wave, 15 uy tín, 30 XP, +1 lượt Sửa khẩn cấp, và (wave 5-25) một vũ khí mới.
+- **Thưởng** (nhận ngay lúc boss chết, không chờ hết wave): 100 vàng × hệ số wave (luôn đủ 100% dù ai kết liễu), 15 uy tín, 30 XP, **5 Mithril**, +1 lượt Sửa thành, và (wave 5-25) một vũ khí mới được tự cầm lên tay ngay.
+- Biểu tượng miễn nhiễm hiện ngay dưới thanh máu boss.
 - Miễn đẩy lùi, khiêu khích, hồi máu. Mọi đòn có thời gian vung báo trước, Dodge né được.
-- Bộ đòn mở dần theo **lần xuất hiện** của chính boss đó (lần 1, 2, 3…). Boss trong Hazard Trial dùng bộ đòn của lần xuất hiện trước đó.
+- Bộ đòn mở dần theo **lần xuất hiện** của chính boss đó (lần 1, 2, 3…). Boss trong Hazard Trial dùng bộ đòn của lần xuất hiện trước đó, không có đồng hồ Cuồng nộ, không rơi vũ khí, Mithril hay lượt Sửa thành.
 
 Bảng kháng: **1.0** = nhận đủ, **0.6** = nhận 60%, **0** = miễn nhiễm.
 
@@ -216,7 +225,7 @@ Bảng kháng: **1.0** = nhận đủ, **0.6** = nhận 60%, **0** = miễn nhi�
 
 | Đòn | Sát thương gốc | Mô tả | Mở từ |
 | --- | --- | --- | --- |
-| Nện chùy (Stomp) | 30 | Nện chùy xuống đất trước mặt, vùng tròn 3 m, báo trước 1 s bằng vòng đỏ, hất văng 3 m. Dùng lên công trình và Thành, nhịp 3 s | Lần 1 |
+| Nện chùy (Stomp) | 30 | Nện chùy xuống đất trước mặt, vùng tròn 3 m, báo trước 1 s bằng vòng đỏ, hất văng 3 m, có thể làm Chỉ huy choáng (tối đa 1.5 s, sau đó miễn choáng 3 s). Dùng lên công trình và Thành, nhịp 3 s | Lần 1 |
 | Chém thường | 14 | Chém một tay vào hình quạt 120° trước mặt (tầm 3.2 m) | Lần 1 |
 | Nện chùy đơn lên Chỉ huy | 30 | Chỉ huy đứng trước mặt nhưng ngoài tầm chém mà trong vòng nện: nện một phát, hồi 6 s | Lần 1 |
 | Nện chùy ×3 | 15 / 15 / 22.5 | Chỉ huy đứng bên hông hoặc sau lưng: ba cú nện, vòng lan rộng dần 3 m → 4.5 m → 6.6 m. Hồi 8 s. Lần 1 thì chỉ nện một cú | Lần 2 |
@@ -254,9 +263,9 @@ Bảng kháng: **1.0** = nhận đủ, **0.6** = nhận 60%, **0** = miễn nhi�
 
 | Đòn | Sát thương gốc | Mô tả | Mở từ |
 | --- | --- | --- | --- |
-| Chém lưỡi hái | 14 (nhát 3: 22) | Chém quạt 120° trước mặt. Chỉ huy bên phải ăn nhát 1, bên trái ăn nhát 2, đứng giữa ăn nhát 3 nặng (quạt 150°, hất văng, hồi 4 s) | Lần 1 |
-| Combo | 10 nhát × 4 + nhát cuối 12 | Chuỗi 11 nhát vừa chém vừa bước tới, nhát cuối hai lưỡi hái quạt 150° hất văng. Chủ yếu dùng khi máu dưới 50%. Hồi 8 s; Chỉ huy chạy xa quá 2.6 m thì chuỗi bị hủy | Lần 1 |
-| Phun độc | 3 mỗi 0.3 s trong 3 s | Phun tia độc hình nón về phía trước, để lại vũng độc bán kính 3 m (4 mỗi 0.5 s, tồn tại 5 s). Hồi 30 s | Lần 1 |
+| Chém lưỡi hái | 14 (nhát 3: 22) | Vung lưỡi hái khi Chỉ huy ở trong vùng 120° trước mặt; chỉ trúng chỗ lưỡi hái thật sự quét qua. Chỉ huy bên phải ăn nhát 1, bên trái ăn nhát 2, đứng giữa ăn nhát 3 nặng (hất văng, hồi 4 s) | Lần 1 |
+| Combo | 10 nhát × 4 + nhát cuối 12 | Chuỗi 11 nhát vừa chém vừa bước tới, hai lưỡi hái thay nhau vung, nhát cuối vung cả hai lưỡi cùng lúc và hất văng. Chủ yếu dùng khi máu dưới 50%. Hồi 8 s; Chỉ huy chạy xa quá 2.6 m thì chuỗi bị hủy | Lần 1 |
+| Phun độc | 3 mỗi 0.3 s trong 3 s | Phun tia độc hình quạt (góc 40°) về phía trước, để lại vũng độc bán kính 3 m (4 mỗi 0.5 s, tồn tại 5 s). Đứng trong vũng bị làm chậm 40% (tối đa 3 s sau khi rời vũng). Hồi 30 s | Lần 1 |
 | Lăn | 30, hất văng 4 m | Cuộn tròn lăn thẳng tới (tối đa ~21 m, 11 m/s). Hồi 30 s | Lần 2 |
 | Nhảy né (Dash) | — | Nhảy sang trái, phải hoặc tới trước để đổi vị trí; sau khi nhảy ưu tiên quay mặt, phun độc, lăn. Hồi 20 s | Lần 2 |
 | Lăn đuổi | 26 | Lăn bám theo Chỉ huy trong 4.5 s, bẻ lái gắt hơn, dừng ngay sau khi trúng. Dùng chung hồi 30 s với Lăn | Lần 3 |
@@ -273,16 +282,20 @@ Bảng kháng: **1.0** = nhận đủ, **0.6** = nhận 60%, **0** = miễn nhi�
 ## Sổ tay công trình
 
 Nguồn số liệu: `data/towers/*_l1..l36.tres` (sinh từ `balance/balance.xlsx`), `autoload/game_config.gd`
-và SRS v2.0 mục 3.6. Số liệu là chỉ số gốc, chưa tính Aura Tiền tuyến của Chỉ huy.
+và SRS v3.0 mục 3.6. Số liệu là chỉ số gốc, chưa tính Aura Tiền tuyến của Chỉ huy.
 
 Quy ước chung:
-- Mọi công trình có **cấp 1 đến 36**, xây mới luôn ở cấp 1, nâng từng cấp một, chỉ xây và nâng trong PREP.
+- Mọi công trình có **cấp 1 đến 36**, xây mới luôn ở cấp 1, nâng từng cấp một. Xây, nâng, bán, Thu hồi, dọn đổ nát làm được **ngay trong trận, ở mọi lúc** (kể cả khi boss còn sống), miễn là không tạm dừng và Chỉ huy không ở Hazard Trial.
+- **Cách thao tác:** ở vị trí chỉ huy, bấm thẳng vào tháp hoặc ô để mở bảng bên phải. Ở Tiền tuyến, chạy tới gần ô (trong 2.5 m) rồi giữ **G** để mở vòng chọn 4 ô: Xây, Nâng cấp, Bán, Thu hồi.
 - **Ba bậc model:** cấp 1-12 bậc 1, cấp 13-24 bậc 2, cấp 25-36 bậc 3.
 - **Điều kiện mở bậc** (chung cho cả 4 loại): nâng lên cấp 13 (bậc 2) cần **Chỉ huy cấp 4**; nâng lên cấp 25 (bậc 3) cần **Chỉ huy cấp 8**. Trong cùng một bậc không có điều kiện.
-- **Giá nâng** ở bảng là giá để lên cấp đó (cấp 1 là giá xây). Bán hoàn 60% tổng đã bỏ. Công trình bị phá không hoàn tiền; xây lại giữ nguyên cấp, giá bằng tổng đã bỏ.
-- **Nơi đặt:** 4 slot **trên tường** (WALL) và lưới **mặt đất** (tối đa 3 công trình trên đất). Tháp trên tường chỉ bị quân tầm xa, boss tầm xa và sát thương lan đánh tới; công trình trên đất bị mọi loại quân đánh.
-- Tháp và Rào chắn hồi đầy máu miễn phí ở đầu mỗi PREP (trừ Trạm hồi phục).
-- Mỗi run có sẵn một Tháp cung và một Tháp pháo.
+- **Giá nâng** ở bảng là giá để lên cấp đó (cấp 1 là giá xây).
+- **Bán** hoàn **90%** tổng đã bỏ (tới 95% với mục Hoàn vốn ở Cửa hàng), qua hộp xác nhận không dừng game, không hoàn tác. **Thu hồi:** trong 30 s đầu sau khi đặt, công trình chưa được dùng (tháp chưa bắn phát nào, Rào chắn và Trạm chưa mất máu) thì hoàn đủ 100%.
+- Công trình bị phá không hoàn tiền; xây lại giữ nguyên cấp, giá bằng tổng đã bỏ. Đống đổ nát dọn miễn phí.
+- **Nơi đặt:** 4 slot **trên tường** (WALL) và lưới **mặt đất** (tối đa 3 công trình trên đất). Tháp trên tường chỉ bị quân tầm xa, boss tầm xa và sát thương lan đánh tới; công trình trên đất bị mọi loại quân đánh. Không xây được lên ô mặt đất khi có quân địch đứng trong ô hoặc cách mép ô dưới 1.5 m.
+- Khi map sạch quân trước lúc wave sau ra (giai đoạn Chuẩn bị), mọi tháp hồi **35%** máu tối đa (trừ Trạm hồi phục). Nâng cấp vẫn hồi đầy máu.
+- Mỗi run có sẵn một Tháp cung và một Tháp pháo. Hai trụ này chỉ bán được từ wave 3 và không Thu hồi được.
+- Thời tiết có thể giảm tầm bắn (Sương mù −15% mọi tháp, Bão cát −10% Tháp cung).
 
 ---
 
@@ -298,6 +311,8 @@ Quy ước chung:
 - **Mẹo:**
   - Không nhắm được Sát thủ (tàng hình) và Hiệp sĩ đang bất tử.
   - Bulwark ở pha giáp miễn nhiễm sát thương Xuyên: tháp cung bắn vô dụng, cần pháo hoặc Chỉ huy.
+  - Xạ thủ bắn trúng thì tháp chậm bắn 30% trong 5 s.
+  - Tháp tự kết liễu quân chỉ cho 35% vàng; để Chỉ huy ra đòn cuối thì được đủ.
   - Ưu tiên mặc định: Đầu đoàn (con đi xa nhất).
 
 | Cấp | Sát thương | Tốc bắn | Tầm bắn | Máu | Giá nâng |
@@ -321,6 +336,7 @@ Quy ước chung:
   - Sát thương giảm dần ra mép vùng nổ (mép còn 50%).
   - Nổ lan vẫn trúng Sát thủ nếu nó đứng gần mục tiêu khác.
   - Đánh đủ 100% lên Bulwark lúc còn giáp.
+  - Xạ thủ bắn trúng thì tháp chậm bắn 30% trong 5 s.
   - Ưu tiên mặc định: Gần nhất.
 
 | Cấp | Sát thương | Tốc bắn | Tầm bắn | Vùng nổ | Máu | Giá nâng |
@@ -363,11 +379,13 @@ Quy ước chung:
 - **Giá xây:** 120 vàng
 - **Điều kiện mở bậc:** Bậc 2 (cấp 13) cần Chỉ huy cấp 4; bậc 3 (cấp 25) cần Chỉ huy cấp 8
 - **Mẹo:**
-  - Kho máu **không bao giờ tự hồi**, không hồi đầu PREP. Cạn kho hoặc bị phá là thành đổ nát; xây lại là cách duy nhất có kho đầy.
+  - Kho máu **không bao giờ tự hồi**, không hồi khi vào Chuẩn bị, không sửa bằng Mithril. Cạn kho hoặc bị phá là thành đổ nát; xây lại là cách duy nhất có kho đầy.
+  - Đến gần trạm sẽ hiện bảng nổi: ô phím E, dòng "Giữ để hồi máu" và kho máu còn lại. Giữ E 1 s rồi hồi liên tục, dùng được cả lúc Chuẩn bị.
   - Hồi 10 HP/s cho Chỉ huy, trạm mất 20 HP/s, tức 2 máu kho đổi 1 máu Chỉ huy. Kỹ năng Trạm hồi phục nâng tỉ lệ này (Lv3: 25 HP/s, đổi lời).
   - Nâng cấp chỉ cộng phần kho chênh lệch giữa hai cấp, không làm đầy lại kho.
   - Xây trạm đầu tiên thì thẻ kỹ năng Trạm hồi phục mới bắt đầu xuất hiện.
-  - Dưới 20% kho sẽ có cảnh báo.
+  - Dưới 20% kho thì thanh kho trên bảng nổi đổi hình dạng để cảnh báo; cạn kho thì bảng ghi "Trạm hồi đã cạn".
+  - Bán trạm chỉ hoàn theo phần kho còn lại, nên không có cách mua, hút máu rồi bán lại để lời.
 
 | Cấp | Kho máu | Giá nâng |
 | --- | --- | --- |
@@ -380,7 +398,7 @@ Quy ước chung:
 
 ### Phụ lục: bảng đủ 36 cấp
 
-"Giá nâng" là giá để lên cấp đó; "Tổng đã bỏ" là tổng vàng từ lúc xây đến cấp đó (bằng giá xây lại khi bị phá; bán được 60% số này).
+"Giá nâng" là giá để lên cấp đó; "Tổng đã bỏ" là tổng vàng từ lúc xây đến cấp đó (bằng giá xây lại khi bị phá; bán được 90% số này, Thu hồi trong 30 s đầu được 100%).
 
 #### Tháp cung
 
@@ -553,15 +571,16 @@ Quy ước chung:
 **Lore chung:** Mọi thanh kiếm đều do người lùn rèn, kể cả thanh kiếm sắt bình thường nhất. Nhưng kiếm của những anh hùng elf đời trước, sau bao lần uống máu kẻ thù và thấm ma lực của chủ nhân, đã trở thành huyền kiếm: những thanh kiếm mang ma lực ngay trong lưỡi. Khi các anh hùng ấy hi sinh, huyền kiếm cũng thất lạc theo. Ma lực và sát ý còn lại trong chúng mạnh tới mức lũ quỷ không thể nào cầm lên nổi.
 
 Nguồn số liệu: `data/weapons/*.tres` (sinh từ `balance/balance.xlsx`), `common/weapon_data.gd`,
-`data/locale/strings.csv` và SRS v2.0 mục 3.5.13.
+`data/locale/strings.csv` và SRS v3.0 mục 3.5.13.
 
 Luật chung:
 - Mọi vũ khí là biến thể của kiếm: cùng kiểu cầm, hoạt ảnh, combo và skill chủ động. Đòn kiếm luôn là sát thương Chém.
-- **Cách nhận:** run bắt đầu với Kiếm thường. Hạ boss ở wave 5, 10, 15, 20, 25 thì nhận ngẫu nhiên một cây chưa có (đến wave 25 là đủ 5 cây). Không cần nhặt, không tự trang bị. Boss trong Hazard Trial không rơi vũ khí; thua trong wave boss thì không nhận.
-- **Đổi vũ khí:** bất cứ lúc nào trong PREP, miễn phí, qua ô vũ khí của Chỉ huy.
-- **Độ bền:** không có. Vũ khí không hao mòn, nhưng mất khi hết run (không lưu, không có trong Cửa hàng).
+- **Cách nhận:** run bắt đầu với Kiếm thường. Hạ boss ở wave 5, 10, 15, 20, 25 thì nhận ngay một cây chưa có, chọn ngẫu nhiên (đến wave 25 là đủ 5 cây). Không cần nhặt; cây mới **tự cầm lên tay ngay** (không tính là đổi nên không bị hồi chiêu). Boss trong Hazard Trial không rơi vũ khí; Thành sập cùng lúc boss chết thì không nhận.
+- **Đổi vũ khí:** bất cứ lúc nào trong trận, ở cả hai chế độ, miễn phí. Bấm **F** để đổi sang cây kế tiếp, giữ F để mở vòng chọn vũ khí, hoặc chọn trong bảng vũ khí. Sau mỗi lần đổi có **hồi chiêu 30 s**.
+- **Độ bền:** mỗi cây rơi từ boss có **40 độ bền**. Mỗi quân (kể cả boss) do Chỉ huy kết liễu khi đang cầm cây đó trừ 1 độ bền; tháp kết liễu thì không trừ, trong Hazard Trial không hao. Hết độ bền thì tự về Kiếm thường, cây hỏng không cầm được tới khi sửa. **Sửa:** 1 Mithril được +10 độ bền, làm được lúc nào trong trận (trừ khi ở Hazard Trial), kể cả cây đang cầm. Kiếm thường không có độ bền.
+- Vũ khí và độ bền mất khi hết run (không lưu, không có trong Cửa hàng).
 - **Hiệu ứng** kích hoạt ở mọi đòn trúng có sát thương của kiếm và skill chủ động (kể cả từng tick Bom lửa). Sát thương do chính hiệu ứng gây ra (tia sét, tick thiêu đốt) không kích hoạt hiệu ứng lần nữa.
-- "Sát thương cơ bản" = sát thương kiếm của Chỉ huy (đã gồm cấp và Sắc bén), không gồm hệ số đòn thứ 3 của combo. Sát thương hiệu ứng tính là của Chỉ huy (ăn 125% XP, thêm 25% vàng) và mang loại sát thương của đòn kích hoạt.
+- "Sát thương cơ bản" = sát thương kiếm của Chỉ huy (đã gồm cấp và Sắc bén), không gồm hệ số đòn thứ 3 của combo. Sát thương hiệu ứng tính là của Chỉ huy (ăn 125% XP, kết liễu bằng hiệu ứng vẫn được đủ vàng) và mang loại sát thương của đòn kích hoạt.
 - Hiệu ứng có tác dụng lên boss (kể cả làm chậm), trừ khi boss đang miễn nhiễm loại sát thương của đòn đó.
 
 ---
@@ -573,7 +592,7 @@ Luật chung:
 - **Mô tả hiệu ứng:** Kiếm cơ bản, không có hiệu ứng.
 - **Tầm so với kiếm thường:** 100%
 - **Cách nhận:** Có sẵn từ đầu run, luôn chọn lại được
-- **Độ bền:** Không hao mòn
+- **Độ bền:** Không có (không hao, không hỏng)
 
 ### Hàn Sương Kiếm (`frost`)
 
@@ -582,7 +601,7 @@ Luật chung:
 - **Mô tả hiệu ứng:** Đòn trúng làm chậm kẻ địch 20% trong 3 s. Trúng lại chỉ làm mới thời gian, không cộng dồn, không hồi chiêu.
 - **Tầm so với kiếm thường:** 100%
 - **Cách nhận:** Rơi ngẫu nhiên khi hạ boss wave 5-25
-- **Độ bền:** Không hao mòn, mất khi hết run
+- **Độ bền:** 40, sửa bằng Mithril (+10 mỗi viên), mất khi hết run
 - Ghi chú: làm chậm được cả boss; khi boss Cuồng nộ thì làm chậm nhân với tốc độ Cuồng nộ.
 
 ### Lôi Kiếm (`chain_lightning`)
@@ -592,7 +611,7 @@ Luật chung:
 - **Mô tả hiệu ứng:** Đòn trúng phóng sét lan qua tối đa 3 kẻ địch (kể cả con đầu) đứng cách nhau trong 2 m, mỗi con nhận 20% sát thương cơ bản. Hồi 5 s.
 - **Tầm so với kiếm thường:** 100%
 - **Cách nhận:** Rơi ngẫu nhiên khi hạ boss wave 5-25
-- **Độ bền:** Không hao mòn, mất khi hết run
+- **Độ bền:** 40, sửa bằng Mithril (+10 mỗi viên), mất khi hết run
 - Ghi chú: sét nhảy sang con gần nhất chưa bị giật trong chuỗi. Một đòn trúng nhiều con (Lốc xoáy) cũng chỉ mở một chuỗi.
 
 ### Điểm Hỏa Kiếm (`burn`)
@@ -602,8 +621,8 @@ Luật chung:
 - **Mô tả hiệu ứng:** Đòn trúng thiêu đốt tổng 50% sát thương cơ bản, chia đều mỗi giây trong 5 s.
 - **Tầm so với kiếm thường:** 100%
 - **Cách nhận:** Rơi ngẫu nhiên khi hạ boss wave 5-25
-- **Độ bền:** Không hao mòn, mất khi hết run
-- Ghi chú: không cộng dồn; trúng lại khi đang cháy chỉ làm mới thời gian về 5 s.
+- **Độ bền:** 40, sửa bằng Mithril (+10 mỗi viên), mất khi hết run
+- Ghi chú: không cộng dồn; trúng lại khi đang cháy chỉ làm mới thời gian về 5 s. Thời tiết Mưa giảm một nửa thời gian cháy (còn 2.5 s), sát thương mỗi tick giữ nguyên nên tổng sát thương giảm một nửa.
 
 ### Nộ Kiếm (`rampage`)
 
@@ -620,7 +639,7 @@ Luật chung:
 
 - **Tầm so với kiếm thường:** 100%
 - **Cách nhận:** Rơi ngẫu nhiên khi hạ boss wave 5-25
-- **Độ bền:** Không hao mòn, mất khi hết run
+- **Độ bền:** 40, sửa bằng Mithril (+10 mỗi viên), mất khi hết run
 - Ghi chú: lưỡi kiếm rực dần và trên đầu Chỉ huy hiện 1-3 dấu mũi tên theo từng mốc máu.
 
 ### Truy Phong Kiếm (`swift`)
@@ -630,31 +649,31 @@ Luật chung:
 - **Mô tả hiệu ứng:** Tốc độ đánh ×1.5, đổi lại tầm đánh ngắn hơn.
 - **Tầm so với kiếm thường:** 70%
 - **Cách nhận:** Rơi ngẫu nhiên khi hạ boss wave 5-25
-- **Độ bền:** Không hao mòn, mất khi hết run
+- **Độ bền:** 40, sửa bằng Mithril (+10 mỗi viên), mất khi hết run
 - Ghi chú: hoạt ảnh chém nhanh hơn cùng tỉ lệ; thời gian giữ combo không đổi.
 
 ---
 
 ### Bảng tóm tắt
 
-| Vũ khí | Hiệu ứng | Số liệu | Tầm |
-| --- | --- | --- | --- |
-| Kiếm thường | Không | — | 100% |
-| Hàn Sương Kiếm | Làm chậm | −20% tốc độ, 3 s | 100% |
-| Lôi Kiếm | Giật sét | 3 con, 20% mỗi con, lan 2 m, hồi 5 s | 100% |
-| Điểm Hỏa Kiếm | Thiêu đốt | 50% trong 5 s | 100% |
-| Nộ Kiếm | Cuồng hóa | +10% / +25% / +50% khi máu ≤ 80% / 50% / 30% | 100% |
-| Truy Phong Kiếm | Thần tốc | Tốc đánh ×1.5 | 70% |
+| Vũ khí | Hiệu ứng | Số liệu | Tầm | Độ bền |
+| --- | --- | --- | --- | --- |
+| Kiếm thường | Không | — | 100% | Không có |
+| Hàn Sương Kiếm | Làm chậm | −20% tốc độ, 3 s | 100% | 40 |
+| Lôi Kiếm | Giật sét | 3 con, 20% mỗi con, lan 2 m, hồi 5 s | 100% | 40 |
+| Điểm Hỏa Kiếm | Thiêu đốt | 50% trong 5 s | 100% | 40 |
+| Nộ Kiếm | Cuồng hóa | +10% / +25% / +50% khi máu ≤ 80% / 50% / 30% | 100% | 40 |
+| Truy Phong Kiếm | Thần tốc | Tốc đánh ×1.5 | 70% | 40 |
 
 ---
 
 ## Sổ tay kỹ năng
 
 Nguồn số liệu: `data/skills/*.tres` (sinh từ `balance/balance.xlsx`), `data/config/reward_pool.tres`,
-`data/config/merge_blade_tempest.tres`, `systems/skill/*` và SRS v2.0 mục 3.5.12, 3.3.6.
+`data/config/merge_blade_tempest.tres`, `systems/skill/*` và SRS v3.0 mục 3.5.12, 3.3.6.
 
 Quy ước chung:
-- Skill lấy từ **thẻ thưởng 3 chọn 1** mỗi lần Chỉ huy lên cấp (REWARD_PICK). Chọn lại thẻ đã có thì lên cấp; đủ Lv3 thì thẻ không ra nữa.
+- Skill lấy từ **thẻ thưởng 3 chọn 1** mỗi lần Chỉ huy lên cấp: ba lá bài nhô lên ở giữa đáy màn hình, chọn bằng chuột lúc nào cũng được, game không dừng, không có nút Bỏ qua. Chọn lại thẻ đã có thì lên cấp; đủ Lv3 thì thẻ không ra nữa. Chi tiết skill đang giữ xem ở tab Kỹ năng của bảng Nhân vật (V).
 - **3 ô chủ động** (phím 1, 2, 3) và **3 ô bị động**. Thẻ **Chỉ số** không chiếm ô, cộng dồn tối đa 3 lần.
 - Skill chủ động chỉ dùng được ở chế độ Frontline, nhắm theo chuột, hồi chiêu theo thời gian game.
 - Sát thương skill còn được nhân thêm theo cấp Chỉ huy, Sắc bén, Tinh thông và kháng của boss.
@@ -845,7 +864,7 @@ Quy ước chung:
 
 ## Sổ tay tiền tệ
 
-Nguồn: SRS v2.0 mục 3.9 (Kinh tế), 3.5.11 (XP), 3.10 (Meta shop), `autoload/game_config.gd`,
+Nguồn: SRS v3.0 mục 3.9 (Kinh tế), 3.5.11 (XP), 3.10 (Meta shop), `autoload/game_config.gd`,
 `data/config/commander_stats.tres`, `common/fortress_stats.gd`, `data/waves/wave_rewards.tres`,
 `data/config/meta_shop/*.tres`.
 
@@ -856,33 +875,35 @@ Nguồn: SRS v2.0 mục 3.9 (Kinh tế), 3.5.11 (XP), 3.10 (Meta shop), `autoloa
 - **Mô tả:** Vàng là thứ giữ cho phòng tuyến đứng vững. Mỗi tòa tháp dựng theo bản vẽ của người lùn đều cần vàng để xây và nâng cấp. Vàng thu được từ chiến trường, và không bao giờ đủ để lo cho mọi thứ cùng lúc.
 - **Phạm vi:** Trong run. Bắt đầu mỗi run với 0 vàng (đã có sẵn hai trụ Arrow và Cannon). Hết run thì mất, không mang sang run sau, không quy đổi.
 - **Kiếm từ đâu:**
-  - Diệt quân: vàng theo loại quân × hệ số wave; quân từng bị Chỉ huy đánh trúng cho thêm ×1.25.
-  - Diệt boss: 100 × hệ số wave (giảm một nửa nếu boss đã Cuồng nộ).
-  - Thời gian dọn wave: nhanh ×1.25, thường ×1.0, chậm ×0.8 lên vàng diệt quân.
-  - Hazard Trial: vàng của số quái đã giết trong phòng.
-  - Bán công trình: hoàn 60% tổng đã đầu tư.
-- **Công dụng:** Xây, nâng cấp công trình (chỉ trong PREP).
+  - Diệt quân: vàng theo loại quân × hệ số wave. **Chỉ huy kết liễu** (đòn kiếm, skill, hiệu ứng vũ khí, vùng cháy) được đủ 100%; tháp, Rào chắn hay nguồn khác kết liễu chỉ được 35%. Quân tự nổ hay bị dọn không cho vàng.
+  - Diệt boss: 100 × hệ số wave, luôn đủ 100% dù ai kết liễu (giảm một nửa nếu boss đã Cuồng nộ).
+  - Hazard Trial: vàng từng quân nhân hệ số thưởng của wave (x2 đến x5).
+  - Bán công trình: hoàn 90% tổng đã đầu tư (tới 95% với mục Hoàn vốn). Thu hồi trong 30 s đầu: hoàn 100%.
+- **Công dụng:** Xây, nâng cấp công trình, ngay trong trận.
 - **Mẹo:**
-  - Vàng diệt quân chỉ vào ví ở màn tổng kết cuối wave; thua giữa wave là mất phần đang tích.
-  - Tự tay chạm vào quân trước khi tháp kết liễu để ăn thêm 25% vàng.
-  - Dọn wave nhanh được thêm 25%.
-  - Meta "Tay buôn giỏi" cộng % vàng từ quân và boss, nhưng không áp lên tiền bán công trình.
+  - Vàng cộng vào ví **ngay khi quân chết**; số nổi có kiểu riêng khi Chỉ huy là người kết liễu.
+  - Ra đòn cuối bằng tay để nhận gần gấp ba vàng so với để tháp giết.
+  - Không còn thưởng vàng theo tốc độ dọn wave.
+  - Meta "Tay buôn giỏi" cộng % vàng từ quân và boss, nhưng không áp lên tiền bán hay Thu hồi.
 
 ### Mithril
 
-- **Mô tả:** Mithril là khoáng thạch quý hiếm chỉ thu được khi vượt qua thử thách trong tháp Hazard Trial. Khác với vàng dùng cho tháp canh, Mithril là tài nguyên duy nhất dùng để sửa Thành trong giai đoạn Chuẩn bị.
+- **Mô tả:** Mithril là khoáng thạch quý hiếm rơi ra từ xác quân địch. Khác với vàng dùng cho tháp canh, Mithril dùng để sửa Thành và sửa những thanh huyền kiếm đã mòn; mỗi viên chỉ tiêu được vào một việc.
 - **Phạm vi:** Trong run. Bắt đầu mỗi run với 0 Mithril. Hết run thì mất, không mang sang run sau, không quy đổi thành Danh vọng, không mua được bằng vàng hay Danh vọng.
-- **Kiếm từ đâu:**
-  - Thắng Hazard Trial: nhận thưởng theo đợt (hiện tại là **1 Mithril** mỗi lần thắng, cả wave 1-30 lẫn Endless), cộng ngay vào kho khi rời tháp.
-  - Điều kiện thắng phòng: xử lý hết nhóm quái trong phòng (tiêu diệt hoặc tự nổ) mà bản sao Chỉ huy vẫn còn sống. Rời phòng sớm hoặc ngã xuống trong phòng thì **không** có Mithril.
-  - Không kiếm được từ diệt quái hay boss ở wave thường, bán công trình hay Sửa khẩn cấp.
+- **Kiếm từ đâu** (cộng thẳng vào kho, không cần nhặt):
+  - Boss trên map: luôn rơi **5 Mithril** (kể cả sau Cuồng nộ).
+  - Quân thường: mỗi con bị diệt có **1%** (Lính bộ, Nỏ thủ) hoặc **2%** (loại khác) rơi 1 Mithril, ai kết liễu cũng được. Quân tự nổ hay bị dọn không rơi.
+  - Hazard Trial: tỉ lệ rơi của quân thường nhân hệ số thưởng của wave (x2 đến x5). Boss trong phòng không rơi Mithril.
+  - Ước tính: quân thường cho khoảng 8 Mithril mỗi run, 6 boss cho 30, chưa tính Hazard Trial.
 - **Công dụng:**
-  - Sửa Thành trong giai đoạn **PREP** (ở cả hai chế độ Tiền tuyến và Chỉ huy, kể cả khi đang tạm dừng): bấm vào Thành trên bản đồ hoặc nút **Sửa thành** cạnh ô Mithril trên HUD để mở bảng Thành, rồi bấm **Sửa bằng Mithril (+20%)**.
-  - Mỗi lần bấm tốn **1 Mithril** và hồi **20% máu tối đa hiệu dụng** của Thành (làm tròn xuống, kẹp ở máu tối đa). Không dùng để sửa tháp hay Trạm hồi phục.
+  - **Sửa Thành** (phím R hoặc nút Sửa thành trong bảng Thành): tốn 1 Mithril và 1 lượt sửa, hồi **20% máu tối đa** của Thành, hồi chiêu 60 s. Chỉ chạy khi đủ ba điều kiện: còn lượt sửa (và hết hồi chiêu), có Mithril, Chỉ huy ở **gần Thành** (vị trí chỉ huy luôn tính là gần; ở Tiền tuyến phải đứng trong vùng 5 m trước cổng). Làm được ngay trong trận, ở cả hai chế độ.
+  - **Sửa vũ khí** (trong bảng vũ khí): 1 Mithril được +10 độ bền.
+  - Không dùng để sửa tháp hay Trạm hồi phục.
 - **Mẹo:**
-  - Nếu Thành đang thiếu dưới 20% máu thì vẫn sửa được và vẫn tốn 1 Mithril (nút hiện cảnh báo "Hồi thừa", phần máu dư bị bỏ); khi Thành đầy máu thì không sửa được và không trừ Mithril.
-  - Nên ưu tiên sửa bằng Mithril ở giai đoạn Chuẩn bị, để dành 3 lượt **Sửa khẩn cấp (R)** miễn phí cho lúc chiến đấu.
-  - Nâng cấp **Thành kiên cố** ở Cửa hàng tăng máu tối đa của Thành, nên lượng máu hồi mỗi viên Mithril cũng tăng theo (từ 200 HP gốc lên tối đa 250 HP ở cấp 5).
+  - Thành thiếu ít hơn 20% máu vẫn sửa được và vẫn tốn đủ lượt, Mithril; Thành đầy máu thì không sửa được và không mất gì.
+  - Mỗi run có 3 lượt sửa (tối đa 3), hạ boss trên map được thêm 1 lượt.
+  - Nâng cấp **Thành kiên cố** ở Cửa hàng tăng máu tối đa của Thành, nên lượng máu hồi mỗi lần sửa cũng tăng theo (từ 200 HP gốc lên tối đa 250 HP ở cấp 5).
+  - Phải chọn giữa giữ Thành và giữ huyền kiếm: Mithril không đủ cho cả hai.
 
 ### Uy tín
 
@@ -891,11 +912,11 @@ Nguồn: SRS v2.0 mục 3.9 (Kinh tế), 3.5.11 (XP), 3.10 (Meta shop), `autoloa
 - **Kiếm từ đâu:**
   - Diệt quân: cố định theo loại (Lính bộ 1, Nỏ thủ 2, Kỵ binh 2, Xạ thủ 2, Lính cảm tử 2, Sát thủ 3, Đội trưởng cảm tử 4, Xác sống 4, Lực sĩ 5, Hiệp sĩ 6).
   - Diệt boss: 15 (giảm một nửa nếu boss đã Cuồng nộ).
-  - Hoàn thành wave: 2 + (số wave / 5, làm tròn xuống).
-  - Không có uy tín từ Hazard Trial, bán công trình, sửa Thành.
+  - Hoàn thành wave: 2 + (số wave / 5, làm tròn xuống), chỉ nhận khi dọn sạch map trước lúc wave sau ra (lúc vào giai đoạn Chuẩn bị). Wave chồng lên nhau mà không sạch map thì không có khoản này.
+  - Không có uy tín từ Hazard Trial, bán, Thu hồi, sửa Thành hay sửa vũ khí.
 - **Công dụng:** Quy đổi thành Danh vọng khi run kết thúc (30%).
 - **Mẹo:**
-  - Uy tín cộng vào ở màn tổng kết cuối wave; wave đang dở khi thua chỉ tính 50%.
+  - Uy tín từ quân và boss cộng ngay khi chúng chết, không phụ thuộc ai kết liễu.
   - Lính cảm tử tự nổ thì không cho uy tín, phải giết nó trước khi nổ.
   - Thắng ở wave 30 không thưởng thêm uy tín.
 
@@ -904,12 +925,12 @@ Nguồn: SRS v2.0 mục 3.9 (Kinh tế), 3.5.11 (XP), 3.10 (Meta shop), `autoloa
 - **Mô tả:** Danh vọng là tiếng tăm chỉ huy để lại sau mỗi lần cầm kiếm ra trận. Nó không mất đi khi lượt chơi kết thúc, mà được giữ lại để đổi lấy những nâng cấp lâu dài ở Cửa hàng.
 - **Phạm vi:** Vĩnh viễn, lưu trong hồ sơ, không có trần.
 - **Kiếm từ đâu:** Quy đổi từ Uy tín khi run kết thúc (thua, bỏ cuộc hay sống sót đều như nhau):
-  `Danh vọng = (Uy tín + 50% uy tín của wave đang dở) × 30%`, làm tròn xuống.
+  `Danh vọng = Uy tín × 30%`, làm tròn xuống.
 - **Công dụng:** Mua nâng cấp ở Cửa hàng.
 - **Mẹo:**
   - Bỏ cuộc giữa chừng vẫn quy đổi như thua, không thiệt.
-  - Ước tính: qua 5 wave được khoảng 23, qua 10 wave khoảng 65, qua 20 wave khoảng 217 danh vọng.
-  - Món rẻ nhất (40) mua được sau 1-2 run.
+  - Ước tính cũ (qua 5 wave khoảng 23, 10 wave khoảng 65, 20 wave khoảng 217 danh vọng) chỉ còn để tham khảo: uy tín hoàn thành wave giờ phụ thuộc việc bạn có dọn sạch map trước wave sau hay không.
+  - Món rẻ nhất (30-40) mua được sau 1-2 run.
 
 ### XP
 
@@ -919,14 +940,15 @@ Nguồn: SRS v2.0 mục 3.9 (Kinh tế), 3.5.11 (XP), 3.10 (Meta shop), `autoloa
   - Diệt quân và boss (boss 30 XP). Mỗi loại quân có XP riêng, wave 1-30 nhân thêm hệ số theo wave.
   - Chỉ huy tự giết, hoặc tháp giết quân từng bị Chỉ huy đánh trúng: 125% XP.
   - Tháp tự giết quân chưa bị Chỉ huy đụng: 40% XP.
-  - Hazard Trial: XP như ngoài wave (125%), cộng khi rời phòng.
+  - Hazard Trial: XP 125% nhân hệ số thưởng của wave (x2 đến x5), cộng ngay khi từng quân chết.
+  - XP cộng ngay khi quân chết, không chờ hết wave.
 - **Công dụng:**
   - Lên cấp Chỉ huy: XP cần cho cấp n là 5 + 4 × (n − 1) (cấp 1 cần 5, cấp 2 cần 9, ...).
-  - Mỗi cấp cho 1 lượt chọn thẻ kỹ năng (3 chọn 1).
+  - Mỗi cấp cho 1 lượt chọn thẻ kỹ năng (3 chọn 1), hiện ở đáy màn hình, chọn lúc nào cũng được.
   - Cấp cao tăng máu và sát thương Chỉ huy, và mở giới hạn nâng cấp tháp.
   - Trần cấp mặc định 30, mua thêm ở Cửa hàng.
 - **Mẹo:**
-  - Đánh trúng quân một phát trước khi tháp kết liễu là đủ ăn 125% XP (và thêm 25% vàng).
+  - Đánh trúng quân một phát trước khi tháp kết liễu là đủ ăn 125% XP (nhưng vàng vẫn chỉ 35% nếu tháp ra đòn cuối).
   - Đạt trần thì XP dư bị bỏ.
 
 ### Cửa hàng
@@ -941,11 +963,13 @@ Nguồn: SRS v2.0 mục 3.9 (Kinh tế), 3.5.11 (XP), 3.10 (Meta shop), `autoloa
 | Thành kiên cố | +5% máu tối đa của Thành | 5 | 40, 70, 110, 160, 230 |
 | Tay buôn giỏi | +4% vàng từ quân và boss | 4 | 60, 100, 160, 240 |
 | Thể chất chỉ huy | +10 máu tối đa của Chỉ huy | 3 | 40, 80, 140 |
-| Sửa chữa hiệu quả | Mỗi lượt sửa khẩn cấp hồi thêm 3% máu Thành (gốc 20%) | 3 | 50, 90, 150 |
+| Sửa chữa hiệu quả | Mỗi lần sửa Thành hồi thêm 3% máu Thành (gốc 20%) | 3 | 50, 90, 150 |
 | Trần cấp chỉ huy | +1 cấp trần Chỉ huy (gốc 30) | Không giới hạn | 80, rồi mỗi lần +40 |
+| Hoàn vốn | +1% tỉ lệ hoàn khi Bán công trình (90% lên tối đa 95%) | 5 | 30, 50, 70, 100, 140 |
 
 - **Mẹo:**
-  - "Sửa chữa hiệu quả" chỉ tăng lượng hồi; vẫn tối đa 3 lượt sửa khẩn cấp mỗi run và hồi chiêu không đổi.
+  - "Sửa chữa hiệu quả" chỉ tăng lượng hồi; vẫn tối đa 3 lượt sửa mỗi run, mỗi lần vẫn tốn 1 Mithril và hồi chiêu 60 s không đổi.
+  - "Hoàn vốn" không ảnh hưởng Thu hồi (luôn 100%) và dọn đổ nát (miễn phí).
 
 ---
 
@@ -960,67 +984,67 @@ Khung theo màn Bách khoa toàn thư: mỗi mục gồm một hoặc nhiều tr
 - **Minh họa:** —
 - **Mô tả:**
 
-  Quân đoàn Ác mộng sẽ kéo tới theo từng đợt, men theo hành lang để đánh vào Thành. Nhiệm vụ của bạn là bảo vệ Thành.
+  Quân đoàn Ác mộng sẽ kéo tới theo từng đợt, từ ba lối vào của chiến trường, để đánh vào Thành. Nhiệm vụ của bạn là bảo vệ Thành.
 
   Cách bảo vệ Thành tốt nhất là tiêu diệt kẻ địch trước khi chúng tới được cổng: cầm kiếm xông ra tiền tuyến và dựng tháp dọc đường đi.
 
   Lượt chơi kết thúc khi máu Thành về 0, hoặc khi chỉ huy ngã xuống lúc đang ở tiền tuyến.
 
-  Trụ vững qua đợt 30 là chiến thắng. Sau đó bạn có thể chơi tiếp không giới hạn, xem mình còn giữ được bao lâu.
+  Hạ boss đợt 30 là chiến thắng: mọi quân còn lại trên chiến trường gục theo. Sau đó bạn có thể chơi tiếp không giới hạn, xem mình còn giữ được bao lâu.
 
 ---
 
 ### Vòng một đợt
 
-#### Trang 1: Chuẩn bị
+#### Trang 1: Đồng hồ đợt
 
 - **Minh họa:** —
 - **Mô tả:**
 
-  Mỗi đợt bắt đầu bằng giai đoạn Chuẩn bị. Lúc này chưa có kẻ địch, và không có đồng hồ đếm ngược.
+  Trận đánh chạy liền mạch, không có màn dừng giữa các đợt. Vào trận có 30 giây đếm ngược để đặt trụ đầu tiên trước khi đợt 1 kéo tới.
 
-  Đây là lúc xây, nâng cấp hoặc bán công trình, sửa Thành bằng Mithril, đổi vũ khí và vào Hazard Trial. Bảng xem trước cho biết đợt sắp tới có những loại quân nào.
+  Mỗi đợt có một đồng hồ chạy ngầm (thời gian ra quân của đợt cộng 30 giây). Hết giờ thì đợt sau kéo tới, dù quân đợt trước vẫn còn trên chiến trường. Năm giây cuối, số đợt trên HUD nháy để báo.
 
-  Đầu giai đoạn Chuẩn bị, mọi tháp được hồi đầy máu (trừ Trạm hồi phục) và chỉ huy hồi 35% máu. Riêng Thành không tự hồi, chỉ sửa được bằng Mithril.
+  Sau 30 giây kể từ khi đợt bắt đầu, nút hai thanh kiếm chéo cạnh số đợt hiện ra: bấm để gọi đợt sau tới ngay. Gọi sớm không có thưởng.
 
-  Khi đã sẵn sàng, bấm nút Bắt đầu wave.
+  Quân của đợt cũ còn sống khi đợt mới tới sẽ có viền: vàng (cũ một đợt), cam (hai đợt), đỏ (ba đợt trở lên). Dùng các nút tốc độ trên HUD để tua x1, x2 hoặc x3.
 
-#### Trang 2: Chiến đấu
-
-- **Minh họa:** —
-- **Mô tả:**
-
-  Kẻ địch kéo tới từ cuối hành lang. Đợt kết thúc khi toàn bộ quân của đợt đó đã bị tiêu diệt.
-
-  Trong lúc chiến đấu không xây, nâng cấp, bán hay sửa Thành bằng Mithril. Bạn có thể chiến đấu ở tiền tuyến hoặc lui về vị trí chỉ huy.
-
-  Dùng các nút tốc độ trên HUD để tua x1, x2 hoặc x3.
-
-  Dọn đợt càng nhanh, vàng nhận được càng nhiều: nhanh được thêm 25%, chậm bị trừ 20%.
-
-#### Trang 3: Tổng kết
+#### Trang 2: Chuẩn bị
 
 - **Minh họa:** —
 - **Mô tả:**
 
-  Hết đợt, bảng Tổng kết hiện ra: số quân đã diệt, thời gian dọn đợt, vàng, uy tín, XP nhận được và máu Thành còn lại.
+  Dọn sạch chiến trường trước khi đồng hồ hết giờ thì phần thời gian còn lại là giai đoạn Chuẩn bị, dù chỉ còn một giây.
 
-  Vàng và uy tín được cộng ngay lúc này. Thua giữa chừng thì phần vàng của đợt đang dở bị mất.
+  Vào Chuẩn bị bạn nhận thưởng: chỉ huy hồi 10% máu, mọi tháp hồi 35% máu (trừ Trạm hồi phục), và uy tín hoàn thành đợt. Đợt tiếp theo tới khi hết giờ hoặc khi bạn bấm nút gọi đợt.
 
-  Bảng tự chuyển sau 10 giây, hoặc bấm Tiếp tục.
+  Xây, nâng cấp, bán, sửa Thành, đổi vũ khí đều làm được lúc nào cũng được, không cần chờ Chuẩn bị.
 
-#### Trang 4: Chọn thưởng
+  Vàng, uy tín, XP và Mithril từ quân cộng ngay khi quân chết, không có bảng tổng kết cuối đợt.
+
+#### Trang 3: Chọn thưởng
 
 - **Minh họa:** —
 - **Mô tả:**
 
-  Mỗi lần chỉ huy lên cấp, bạn được một lượt chọn thưởng: chọn 1 trong 3 thẻ kỹ năng.
+  Mỗi lần chỉ huy lên cấp, ba lá bài nhô lên ở giữa đáy màn hình: chọn 1 trong 3 thẻ kỹ năng bằng chuột. Trận vẫn chạy trong lúc bạn chọn.
 
   Chọn lại thẻ đã có thì kỹ năng đó lên cấp, tối đa Lv3. Chỉ huy có 3 ô kỹ năng chủ động và 3 ô kỹ năng bị động.
 
-  Bỏ qua thì mất luôn lượt chọn đó.
+  Không có nút Bỏ qua: lượt chờ giữ tới khi bạn chọn, kể cả qua nhiều đợt. Lên nhiều cấp liền thì chọn lần lượt từng bộ bài.
 
-  Chọn xong mọi lượt đang chờ, đợt kế tiếp bắt đầu với giai đoạn Chuẩn bị.
+  Xem lại kỹ năng đang giữ ở tab Kỹ năng của bảng Nhân vật (phím V).
+
+#### Trang 4: Bộ bài đợt
+
+- **Minh họa:** —
+- **Mô tả:**
+
+  Khi một đợt bắt đầu, các thẻ loại quân của đợt đó lật ra rồi vào xấp bài trên HUD, kèm số quân còn sống. Thẻ có biểu tượng đặc tính (tàng hình, tự nổ, bất tử một lần, hồi sinh, ủi thẳng).
+
+  Trước đợt boss một đợt, biểu tượng cạnh số đợt đổi thành đầu lâu đỏ.
+
+  Lối spawn của đợt sắp tới được đánh dấu trên chiến trường. Đợt 1-3 và mọi đợt boss chỉ ra từ lối chính.
 
 ---
 
@@ -1035,7 +1059,9 @@ Khung theo màn Bách khoa toàn thư: mỗi mục gồm một hoặc nhiều tr
 
   Có mặt ở tiền tuyến cũng giúp cả phòng tuyến: tháp trong vòng 12 m quanh chỉ huy gây thêm 20% sát thương.
 
-  Quân từng bị chỉ huy đánh trúng sẽ cho thêm 25% vàng và đủ 125% XP khi chết, dù là tháp kết liễu.
+  Chỉ huy tự tay kết liễu quân thì nhận đủ vàng; tháp kết liễu chỉ được 35%. Quân từng bị chỉ huy đánh trúng vẫn cho đủ 125% XP dù tháp kết liễu.
+
+  Ở tiền tuyến, xây và nâng cấp bằng cách chạy tới ô rồi giữ G để mở vòng chọn.
 
   Đổi lại, chỉ huy có thể bị đánh. Máu về 0 ở tiền tuyến là thua. Khi máu thấp, đứng yên trong tầm Trạm hồi phục và giữ E để hồi máu.
 
@@ -1046,11 +1072,11 @@ Khung theo màn Bách khoa toàn thư: mỗi mục gồm một hoặc nhiều tr
 
   Bấm Tab để lui về vị trí chỉ huy trên tường thành. Ở đây chỉ huy không thể bị tấn công.
 
-  Từ trên cao, bạn quan sát toàn bộ hành lang, chọn tháp để đổi mục tiêu ưu tiên, và dùng Sửa khẩn cấp (R) để hồi máu cho Thành.
+  Từ trên cao, bạn quan sát chiến trường, bấm thẳng vào tháp hoặc ô để xây, nâng cấp, bán và đổi mục tiêu ưu tiên, và dùng Sửa thành (R).
 
-  Sửa khẩn cấp hồi 20% máu Thành (không tốn Mithril), có 3 lượt cho cả lượt chơi và hồi chiêu 60 giây. Hạ boss được thêm 1 lượt.
+  Sửa thành hồi 20% máu Thành, tốn 1 Mithril và 1 lượt; có 3 lượt cho cả lượt chơi, hồi chiêu 60 giây, hạ boss được thêm 1 lượt. Ở vị trí chỉ huy luôn tính là gần Thành; ở tiền tuyến phải đứng trước cổng mới sửa được.
 
-  Cái giá: chỉ huy không đánh, không dùng kỹ năng, tháp mất phần sát thương cộng thêm, và quân do tháp tự hạ chỉ cho 40% XP.
+  Cái giá: chỉ huy không đánh, không dùng kỹ năng, tháp mất phần sát thương cộng thêm, mọi quân chết chỉ cho 35% vàng và quân do tháp tự hạ chỉ cho 40% XP.
 
 ---
 
@@ -1059,15 +1085,17 @@ Khung theo màn Bách khoa toàn thư: mỗi mục gồm một hoặc nhiều tr
 - **Minh họa:** —
 - **Mô tả:**
 
-  Mọi công trình chỉ xây, nâng cấp, bán được trong giai đoạn Chuẩn bị. Mỗi lượt chơi bắt đầu với 0 vàng và hai tháp có sẵn: một Tháp cung và một Tháp pháo.
+  Mọi công trình xây, nâng cấp, bán được ngay trong trận, lúc nào cũng được. Mỗi lượt chơi bắt đầu với 0 vàng và hai tháp có sẵn: một Tháp cung và một Tháp pháo (chỉ bán được từ đợt 3).
 
-  Có 3 ô trên tường thành và tối đa 3 công trình trên mặt đất. Công trình trên mặt đất không được chặn kín đường đi của quân địch.
+  Có 4 ô trên tường thành và tối đa 3 công trình trên mặt đất. Công trình trên mặt đất không được chặn kín đường đi của quân địch, và không xây được khi có quân địch đứng sát ô.
 
-  Bấm B để mở bảng xây tại ô gần con trỏ, U để nâng cấp, Delete để bán. Bán được hoàn 60% số vàng đã bỏ ra. Giữ Shift để xem tầm bắn của mọi tháp.
+  Ở vị trí chỉ huy: bấm vào tháp hoặc ô để mở bảng bên phải, U để nâng cấp, Delete để bán. Ở tiền tuyến: chạy tới ô rồi giữ G để mở vòng chọn Xây, Nâng cấp, Bán, Thu hồi. Giữ Shift để xem tầm bắn của mọi tháp.
+
+  Bán được hoàn 90% số vàng đã bỏ ra. Đặt nhầm thì Thu hồi trong 30 giây đầu, khi tháp chưa bắn phát nào, được hoàn đủ 100%. Bán và Thu hồi đều qua hộp xác nhận, trận vẫn chạy và không hoàn tác.
 
   Tháp lên tới cấp 36 và đổi hình dạng ở cấp 13 và 25. Muốn vượt hai mốc này, chỉ huy cần đạt cấp 4 và cấp 8.
 
-  Tháp bị phá sẽ thành đống đổ nát. Ở giai đoạn Chuẩn bị kế tiếp, bạn có thể xây lại đúng cấp cũ.
+  Tháp bị phá sẽ thành đống đổ nát. Bạn có thể xây lại đúng cấp cũ ngay, hoặc dọn đổ nát miễn phí để lấy lại chỗ.
 
 ---
 
@@ -1076,13 +1104,15 @@ Khung theo màn Bách khoa toàn thư: mỗi mục gồm một hoặc nhiều tr
 - **Minh họa:** —
 - **Mô tả:**
 
-  Hazard Trial là phòng thử thách trong tòa tháp đứng gần Thành. Mỗi đợt được vào một lần, trong giai đoạn Chuẩn bị và khi chỉ huy đang ở Tiền tuyến. Bấm E hoặc bấm chuột vào tháp để vào.
+  Hazard Trial là phòng thử thách sau cánh cổng đứng gần Thành. Cổng luôn mở: mỗi đợt được vào một lần, lúc nào trong đợt cũng được (trừ lúc đếm ngược trước đợt 1), khi chỉ huy đang ở Tiền tuyến. Tới gần cổng và bấm E để vào.
 
-  Trong phòng có 5 kẻ địch lấy từ chính đợt sắp tới, mỗi loại ít nhất một con. Đợt boss thì gặp boss cùng 4 quân hộ tống. Đây là cơ hội làm quen với quân địch trước khi chúng thật sự tới.
+  Mỗi đợt có một hệ số thưởng ngẫu nhiên từ x2 đến x5, ghi trên bảng nổi ở cổng. Hệ số càng cao, nhóm quân càng đông (5 đến 10 con, lấy từ chính đợt đang chạy), máu và sát thương của chúng càng cao, nhưng thưởng cũng nhân lên tương ứng. Đợt boss thì trong phòng có cả boss.
 
-  Chỉ huy vào phòng với một bản sao chỉ số. Ngã xuống trong phòng không làm thua lượt chơi, chỉ bị đẩy ra ngoài. Mỗi đòn đánh chỉ gây tối đa 10% máu của con nhiều máu nhất trong nhóm.
+  Mỗi quân bị diệt trong phòng cộng ngay vàng và XP nhân hệ số, và có cơ hội rơi Mithril cao hơn bên ngoài. Boss trong phòng không rơi Mithril hay vũ khí.
 
-  Thắng phòng (xử lý hết nhóm quái mà bản sao vẫn còn sống) nhận 1 Mithril để sửa Thành trong giai đoạn Chuẩn bị (mỗi viên hồi 20% máu tối đa của Thành). Vàng và XP tính theo số quái đã hạ; dù thắng, rời sớm hay ngã xuống vẫn giữ vàng và XP đã kiếm được, nhưng rời sớm hoặc thua thì không có Mithril. Mọi phần thưởng đều cộng ngay lúc rời tháp, và giết quái trong phòng không làm đợt thật ít quân đi.
+  Trận chính vẫn chạy trong lúc bạn ở trong phòng: quân vẫn tới, tháp tự giữ Thành. Thành bị đánh thì có thông báo; Thành vỡ thì vẫn thua.
+
+  Chỉ huy vào phòng với một bản sao chỉ số. Phòng kết thúc khi dọn hết nhóm quân, khi bấm nút rời, hoặc khi bản sao ngã xuống; ngã trong phòng không thua lượt chơi. Ra khỏi phòng với bất kỳ lý do nào, chỉ huy bên ngoài mất 30% tổng sát thương bản sao đã nhận (không bao giờ về 0).
 
 ---
 
@@ -1093,9 +1123,11 @@ Khung theo màn Bách khoa toàn thư: mỗi mục gồm một hoặc nhiều tr
 - **Minh họa:** —
 - **Mô tả:**
 
-  Cứ 5 đợt lại có một boss. Boss có hai thanh máu: lớp giáp bên ngoài và phần lõi bên trong.
+  Cứ 5 đợt lại có một boss. Boss ra giữa đợt, sau khi một nửa quân hộ tống đã tới; lúc đó tên boss lướt qua màn hình và cả trận dừng 2 giây. Boss còn sống thì đợt sau không tới.
 
-  Khi còn giáp, boss miễn nhiễm một số loại sát thương. Biểu tượng có gạch chéo cạnh tên boss cho biết loại đang bị miễn nhiễm. Tháp gây loại sát thương đó sẽ không nhắm vào boss.
+  Boss có hai thanh máu: lớp giáp bên ngoài và phần lõi bên trong.
+
+  Khi còn giáp, boss miễn nhiễm một số loại sát thương. Biểu tượng có gạch chéo ngay dưới thanh máu boss cho biết loại đang bị miễn nhiễm. Tháp gây loại sát thương đó sẽ không nhắm vào boss.
 
   Bulwark miễn nhiễm Xuyên và Phép. Skeletal Centipede miễn nhiễm Xuyên và Bẫy. Cả hai chỉ nhận 60% sát thương Chém. Hãy dùng tháp pháo, Bom lửa và kiếm để phá giáp.
 
@@ -1132,7 +1164,48 @@ Khung theo màn Bách khoa toàn thư: mỗi mục gồm một hoặc nhiều tr
 
   Hạ boss đã Cuồng nộ vẫn qua được đợt, nhưng vàng và uy tín từ boss chỉ còn một nửa.
 
-  Hạ boss được thêm 1 lượt Sửa khẩn cấp. Boss ở đợt 5 đến 25 còn rơi một thanh kiếm mới.
+  Hạ boss nhận ngay 5 Mithril và thêm 1 lượt Sửa thành. Boss ở đợt 5 đến 25 còn rơi một thanh kiếm mới, chỉ huy tự cầm lên ngay.
+
+  Hạ xong boss, dọn sạch chiến trường thì có 30 giây Chuẩn bị trước đợt sau.
+
+---
+
+### Thời tiết và thẻ nguyền rủa
+
+#### Trang 1: Thời tiết
+
+- **Minh họa:** —
+- **Mô tả:**
+
+  Từ đợt 6, cứ 5 đợt chiến trường đổi thời tiết một lần (đợt 6, 11, 16, 21, 26...), chọn ngẫu nhiên và không lặp kiểu vừa có. Biểu tượng thời tiết trên HUD cho biết chỉ số đang áp.
+
+  Mưa: thời gian thiêu đốt của Điểm Hỏa Kiếm giảm một nửa. Sương mù: tầm bắn mọi tháp giảm 15%. Bão cát: tầm Tháp cung giảm 10%, quân địch chậm đi 10%. Trăng máu: quân địch mạnh hơn và nhanh hơn 10%.
+
+  Thời tiết áp lên mọi quân trên chiến trường kể cả boss, nhưng không có trong Hazard Trial.
+
+#### Trang 2: Thẻ nguyền rủa
+
+- **Minh họa:** —
+- **Mô tả:**
+
+  Từ đợt 21, mỗi đợt thường có 10% khả năng mang một thẻ nguyền rủa. Thẻ lật ra sau cùng trong bộ bài đợt, và quân mang thẻ có hào quang dưới chân.
+
+  Linh hoạt: quân của đợt đó chạy nhanh hơn 25%. Bền bỉ: chúng nhận ít hơn 20% sát thương từ tháp và 10% từ chỉ huy.
+
+  Thẻ chỉ áp lên quân của đúng đợt đó, không bao giờ áp lên boss và đợt boss.
+
+#### Trang 3: Hiệu ứng trạng thái
+
+- **Minh họa:** —
+- **Mô tả:**
+
+  Làm chậm: đứng trong vũng độc của Skeletal Centipede, chỉ huy chậm đi 40%, kéo dài tối đa 3 giây sau khi rời vũng.
+
+  Choáng: cú nện chùy của Bulwark có thể làm chỉ huy choáng tối đa 1.5 giây; hết choáng thì miễn choáng 3 giây.
+
+  Chậm bắn: Xạ thủ bắn trúng tháp thì tháp đó bắn chậm 30% trong 5 giây.
+
+  Biểu tượng hiệu ứng của chỉ huy hiện trên HUD kèm đồng hồ quét. Lướt né, hồi máu ở trạm hay đổi vũ khí không xóa hiệu ứng.
 
 ---
 
@@ -1203,11 +1276,13 @@ Khung theo màn Bách khoa toàn thư: mỗi mục gồm một hoặc nhiều tr
 
   Tab: đổi giữa Tiền tuyến và vị trí chỉ huy.
 
-  Nút Bắt đầu wave trên HUD: kết thúc giai đoạn Chuẩn bị.
+  Nút hai thanh kiếm chéo cạnh số đợt: gọi đợt sau tới ngay.
 
   Các nút tốc độ trên HUD: tua x1, x2, x3.
 
-  E: vào Hazard Trial (giai đoạn Chuẩn bị, ở Tiền tuyến).
+  E: vào Hazard Trial khi đứng gần cổng (ở Tiền tuyến, mỗi đợt một lần).
+
+  Chuột trái vào lá bài ở đáy màn hình: chọn thẻ thưởng.
 
   Esc: đóng bảng đang mở, hoặc tạm dừng.
 
@@ -1216,9 +1291,9 @@ Khung theo màn Bách khoa toàn thư: mỗi mục gồm một hoặc nhiều tr
 - **Minh họa:** —
 - **Mô tả:**
 
-  W A S D: dịch camera khi ở vị trí chỉ huy hoặc giai đoạn Chuẩn bị.
+  W A S D: dịch camera khi ở vị trí chỉ huy.
 
-  C: đưa camera về giữa.
+  C: đưa camera về giữa (ở vị trí chỉ huy).
 
   F5: bật tắt góc nhìn thứ ba.
 
@@ -1239,6 +1314,8 @@ Khung theo màn Bách khoa toàn thư: mỗi mục gồm một hoặc nhiều tr
 
   1, 2, 3: kỹ năng chủ động.
 
+  F: đổi sang vũ khí kế tiếp. Giữ F: mở vòng chọn vũ khí.
+
   Giữ E: hồi máu khi đứng trong tầm Trạm hồi phục.
 
 #### Trang 4: Công trình
@@ -1246,17 +1323,19 @@ Khung theo màn Bách khoa toàn thư: mỗi mục gồm một hoặc nhiều tr
 - **Minh họa:** —
 - **Mô tả:**
 
-  B: mở hoặc đóng bảng xây.
+  Giữ G: mở vòng chọn Xây, Nâng cấp, Bán, Thu hồi tại ô gần nhất (ở Tiền tuyến).
 
-  U: nâng cấp công trình đang chọn.
+  Chuột trái vào tháp hoặc ô: mở bảng xây, bảng tháp (ở vị trí chỉ huy).
 
-  Delete: bán công trình đang chọn.
+  U: nâng cấp tháp đang chọn (ở vị trí chỉ huy).
+
+  Delete: bán tháp đang chọn (ở vị trí chỉ huy).
 
   Giữ Shift: hiện tầm bắn của mọi tháp.
 
-  R: Sửa khẩn cấp Thành (ở vị trí chỉ huy).
+  R: Sửa thành (cả hai chế độ, cần còn lượt, có Mithril và ở gần Thành).
 
-  Chuột trái: chọn. Chuột phải: hủy, bỏ chọn.
+  Chuột phải: hủy, bỏ chọn.
 
 #### Trang 5: Khác
 
