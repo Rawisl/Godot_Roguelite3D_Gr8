@@ -19,7 +19,7 @@ Mọi chỉ số là **chỉ số gốc ở wave 1**; các wave sau nhân theo h
 Thưởng khi diệt quân (SRS v3.0):
 - **Vàng ghi ở từng loại là mức khi Chỉ huy kết liễu** (đòn kiếm, skill, hiệu ứng vũ khí, vùng cháy). Tháp, Rào chắn hay nguồn khác kết liễu thì chỉ được **35%** số vàng đó.
 - Uy tín và XP không phụ thuộc ai kết liễu (XP vẫn theo luật 125% / 40%, xem Sổ tay tiền tệ). Mọi phần thưởng cộng ngay lúc quân chết.
-- **Mithril rơi:** mỗi quân bị diệt có 1% (Lính bộ, Nỏ thủ) hoặc 2% (các loại khác) rơi 1 Mithril, ai kết liễu cũng được.
+- **Mithril rơi:** mỗi quân bị diệt có 1% (Lính bộ, Cung thủ) hoặc 2% (các loại khác) rơi 1 Mithril, ai kết liễu cũng được.
 - Quân sinh từ một trong **ba lối spawn** của arena; wave 1-3 chỉ dùng lối chính.
 
 Quy ước đơn vị:
@@ -29,7 +29,7 @@ Quy ước đơn vị:
 
 Ưu tiên mục tiêu dùng chung:
 - **Kiểu cận chiến** (Lính bộ, Kỵ binh, Sát thủ, Lính cảm tử, Đội trưởng cảm tử, Hiệp sĩ, Xác sống): Rào chắn → Tháp mặt đất gần nhất → Thành. Bị Chỉ huy đánh trúng thì quay sang đuổi Chỉ huy trong tầm aggro (10 m). Không nhắm được tháp trên tường.
-- **Kiểu tầm xa** (Nỏ thủ, Xạ thủ): trong tầm bắn: Tháp (cả mặt đất lẫn trên tường) → Chỉ huy → Rào chắn → Thành. Tiến tới khi có mục tiêu trong tầm thì đứng lại bắn.
+- **Kiểu tầm xa** (Cung thủ, Xạ thủ): trong tầm bắn: Tháp (cả mặt đất lẫn trên tường) → Chỉ huy → Rào chắn → Thành. Tiến tới khi có mục tiêu trong tầm thì đứng lại bắn.
 
 ---
 
@@ -46,10 +46,10 @@ Quy ước đơn vị:
 - **Đặc điểm:** Quân xương cơ bản, rẻ (cost 1), đi thành bầy. Không có đặc tính riêng.
 - _Thưởng:_ 8 vàng · 1 uy tín · 1 XP
 
-### Nỏ thủ (`archer`)
+### Cung thủ (`archer`)
 
 - **Đặc tính:** —
-- **Lore:** Nỏ thủ cũng sinh ra từ những ổ xương ấy. Cùng với Lính bộ, chúng là lực lượng chủ chốt của Quân đoàn Ác mộng: Lính bộ xông lên phía trước, Nỏ thủ bắn yểm trợ từ phía sau.
+- **Lore:** Cung thủ cũng sinh ra từ những ổ xương ấy. Cùng với Lính bộ, chúng là lực lượng chủ chốt của Quân đoàn Ác mộng: Lính bộ xông lên phía trước, Cung thủ bắn yểm trợ từ phía sau.
 - **Máu:** 30
 - **Sát thương:** 6 / phát, 1.5 s/phát (≈ 4 DPS)
 - **Loại sát thương:** Xuyên
@@ -62,13 +62,13 @@ Quy ước đơn vị:
 ### Xạ thủ (`sniper`)
 
 - **Đặc tính:** —
-- **Lore:** Xạ thủ là những Nỏ thủ ưu tú hơn, bỏ nỏ để dùng trường cung. Chúng đứng xa hơn, bắn chậm hơn, nhưng mỗi phát đều nặng tay.
+- **Lore:** Xạ thủ là những Cung thủ ưu tú hơn, đổi cung thường lấy trường cung. Chúng đứng xa hơn, bắn chậm hơn, nhưng mỗi phát đều nặng tay.
 - **Máu:** 24
 - **Sát thương:** 11 / phát, 2.5 s/phát (≈ 4.4 DPS)
 - **Loại sát thương:** Xuyên
 - **Tốc độ:** 2.6
 - **Tầm đánh:** 17 (tầm xa, đạn 30 m/s), xa hơn tầm tháp Arrow cấp 1
-- **Ưu tiên mục tiêu:** Như Nỏ thủ, trong tầm 17 m
+- **Ưu tiên mục tiêu:** Như Cung thủ, trong tầm 17 m
 - **Đặc điểm:** Bắn tỉa từ ngoài tầm tháp Arrow cấp 1, phát chậm nhưng đau. Máu thấp nhất trong đám. Bắn trúng Tháp cung hoặc Tháp pháo thì tháp đó **chậm bắn 30% trong 5 s** (trúng lại chỉ làm mới thời gian, không cộng dồn). Trúng Chỉ huy, Rào chắn, Trạm hồi phục hay Thành thì chỉ gây sát thương.
 - _Thưởng:_ 9 vàng · 2 uy tín · 3 XP
 
@@ -170,7 +170,7 @@ Quy ước đơn vị:
 | Quân | Máu | ST/đòn | Nhịp (s) | DPS | Loại ST | Tốc độ | Tầm | Đặc tính |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Lính bộ | 40 | 5 | 1.0 | 5 | Chém | 3.5 | 1.5 | — |
-| Nỏ thủ | 30 | 6 | 1.5 | 4 | Xuyên | 3.0 | 11 | — |
+| Cung thủ | 30 | 6 | 1.5 | 4 | Xuyên | 3.0 | 11 | — |
 | Xạ thủ | 24 | 11 | 2.5 | 4.4 | Xuyên | 2.6 | 17 | — |
 | Kỵ binh | 55 | 8 | 1.0 | 8 | Chém | 6.0 | 1.5 | — |
 | Sát thủ | 25 | 9 | 0.8 | 11.3 | Chém | 4.0 | 1.5 | Tàng hình |
@@ -360,7 +360,7 @@ Quy ước chung:
   - Mỗi Rào chắn chỉ có 5 chỗ đứng đánh, quân dư phải đứng chờ.
   - Lực sĩ ủi thẳng qua Rào chắn (gây sát thương va chạm) và không dừng lại đánh.
   - Không được chặn kín đường đi của quân.
-  - Tên Nỏ thủ bay qua Rào chắn.
+  - Tên Cung thủ bay qua Rào chắn.
 
 | Cấp | Máu | Giá nâng |
 | --- | --- | --- |
@@ -614,7 +614,7 @@ Luật chung:
 - **Độ bền:** 40, sửa bằng Mithril (+10 mỗi viên), mất khi hết run
 - Ghi chú: sét nhảy sang con gần nhất chưa bị giật trong chuỗi. Một đòn trúng nhiều con (Lốc xoáy) cũng chỉ mở một chuỗi.
 
-### Điểm Hỏa Kiếm (`burn`)
+### Xích Tiêu Kiếm (`burn`)
 
 - **Lore:** Anh hùng kiêu hãnh từng cầm thanh kiếm này đã chiến đấu tới hơi thở cuối cùng. Ngay cả khi người đã tắt thở, ngọn lửa của người vẫn chưa bao giờ tắt, và lưỡi kiếm tới giờ vẫn còn cháy đỏ mối nợ máu ngàn năm với lũ quỷ. Ai cầm thanh kiếm lên cũng thấy chiến ý trong mình bùng cháy.
 - **Tên hiệu ứng:** Thiêu đốt
@@ -661,7 +661,7 @@ Luật chung:
 | Kiếm thường | Không | — | 100% | Không có |
 | Hàn Sương Kiếm | Làm chậm | −20% tốc độ, 3 s | 100% | 40 |
 | Lôi Kiếm | Giật sét | 3 con, 20% mỗi con, lan 2 m, hồi 5 s | 100% | 40 |
-| Điểm Hỏa Kiếm | Thiêu đốt | 50% trong 5 s | 100% | 40 |
+| Xích Tiêu Kiếm | Thiêu đốt | 50% trong 5 s | 100% | 40 |
 | Nộ Kiếm | Cuồng hóa | +10% / +25% / +50% khi máu ≤ 80% / 50% / 30% | 100% | 40 |
 | Truy Phong Kiếm | Thần tốc | Tốc đánh ×1.5 | 70% | 40 |
 
@@ -892,7 +892,7 @@ Nguồn: SRS v3.0 mục 3.9 (Kinh tế), 3.5.11 (XP), 3.10 (Meta shop), `autoloa
 - **Phạm vi:** Trong run. Bắt đầu mỗi run với 0 Mithril. Hết run thì mất, không mang sang run sau, không quy đổi thành Danh vọng, không mua được bằng vàng hay Danh vọng.
 - **Kiếm từ đâu** (cộng thẳng vào kho, không cần nhặt):
   - Boss trên map: luôn rơi **5 Mithril** (kể cả sau Cuồng nộ).
-  - Quân thường: mỗi con bị diệt có **1%** (Lính bộ, Nỏ thủ) hoặc **2%** (loại khác) rơi 1 Mithril, ai kết liễu cũng được. Quân tự nổ hay bị dọn không rơi.
+  - Quân thường: mỗi con bị diệt có **1%** (Lính bộ, Cung thủ) hoặc **2%** (loại khác) rơi 1 Mithril, ai kết liễu cũng được. Quân tự nổ hay bị dọn không rơi.
   - Hazard Trial: tỉ lệ rơi của quân thường nhân hệ số thưởng của wave (x2 đến x5). Boss trong phòng không rơi Mithril.
   - Ước tính: quân thường cho khoảng 8 Mithril mỗi run, 6 boss cho 30, chưa tính Hazard Trial.
 - **Công dụng:**
@@ -910,7 +910,7 @@ Nguồn: SRS v3.0 mục 3.9 (Kinh tế), 3.5.11 (XP), 3.10 (Meta shop), `autoloa
 - **Mô tả:** Uy tín là những gì người ta ghi nhận về chỉ huy qua từng trận: bao nhiêu quân địch đã ngã xuống, bao nhiêu đợt tấn công đã bị đẩy lùi. Khi lượt chơi kết thúc, uy tín được quy đổi thành Danh vọng.
 - **Phạm vi:** Trong run, chờ quy đổi khi run kết thúc.
 - **Kiếm từ đâu:**
-  - Diệt quân: cố định theo loại (Lính bộ 1, Nỏ thủ 2, Kỵ binh 2, Xạ thủ 2, Lính cảm tử 2, Sát thủ 3, Đội trưởng cảm tử 4, Xác sống 4, Lực sĩ 5, Hiệp sĩ 6).
+  - Diệt quân: cố định theo loại (Lính bộ 1, Cung thủ 2, Kỵ binh 2, Xạ thủ 2, Lính cảm tử 2, Sát thủ 3, Đội trưởng cảm tử 4, Xác sống 4, Lực sĩ 5, Hiệp sĩ 6).
   - Diệt boss: 15 (giảm một nửa nếu boss đã Cuồng nộ).
   - Hoàn thành wave: 2 + (số wave / 5, làm tròn xuống), chỉ nhận khi dọn sạch map trước lúc wave sau ra (lúc vào giai đoạn Chuẩn bị). Wave chồng lên nhau mà không sạch map thì không có khoản này.
   - Không có uy tín từ Hazard Trial, bán, Thu hồi, sửa Thành hay sửa vũ khí.
@@ -1179,7 +1179,7 @@ Khung theo màn Bách khoa toàn thư: mỗi mục gồm một hoặc nhiều tr
 
   Từ đợt 6, cứ 5 đợt chiến trường đổi thời tiết một lần (đợt 6, 11, 16, 21, 26...), chọn ngẫu nhiên và không lặp kiểu vừa có. Biểu tượng thời tiết trên HUD cho biết chỉ số đang áp.
 
-  Mưa: thời gian thiêu đốt của Điểm Hỏa Kiếm giảm một nửa. Sương mù: tầm bắn mọi tháp giảm 15%. Bão cát: tầm Tháp cung giảm 10%, quân địch chậm đi 10%. Trăng máu: quân địch mạnh hơn và nhanh hơn 10%.
+  Mưa: thời gian thiêu đốt của Xích Tiêu Kiếm giảm một nửa. Sương mù: tầm bắn mọi tháp giảm 15%. Bão cát: tầm Tháp cung giảm 10%, quân địch chậm đi 10%. Trăng máu: quân địch mạnh hơn và nhanh hơn 10%.
 
   Thời tiết áp lên mọi quân trên chiến trường kể cả boss, nhưng không có trong Hazard Trial.
 
@@ -1216,7 +1216,7 @@ Khung theo màn Bách khoa toàn thư: mỗi mục gồm một hoặc nhiều tr
 - **Minh họa:** —
 - **Mô tả:**
 
-  Xuyên là sát thương của mũi tên: từ Tháp cung và từ cung, nỏ của quân địch.
+  Xuyên là sát thương của mũi tên: từ Tháp cung và từ Cung thủ, Xạ thủ của quân địch.
 
   Cả hai boss đều miễn nhiễm Xuyên khi còn giáp, nên Tháp cung sẽ bỏ qua boss cho tới khi lớp giáp vỡ.
 
