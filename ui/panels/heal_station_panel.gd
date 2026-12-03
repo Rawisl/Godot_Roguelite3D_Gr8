@@ -76,7 +76,7 @@ func refresh() -> void:
 	show_info(info, service.can_operate())
 
 ## Kept apart from refresh so the test scene can draw it without a BuildService.
-## Upgrade and sell show while building actions are allowed (BLD-13), like on the Tower panel.
+## Upgrade and sell show while building actions are allowed, like on the Tower panel.
 func show_info(info: Dictionary, in_prep: bool) -> void:
 	_info = info
 	_in_prep = in_prep

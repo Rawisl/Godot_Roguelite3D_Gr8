@@ -21,10 +21,10 @@ var invested_gold: int = 0
 ## Preplaced starter tower (or one built free in the tutorial): its sale is locked until
 ## GameConfig.starter_sell_unlock_wave. A rebuilt tower is a new instance, so it is false.
 var is_starter: bool = false
-## SELL-10: game time until which a reclaim refunds invested_gold in full; negative when the
+## Game time until which a reclaim refunds invested_gold in full; negative when the
 ## tower never had a window (starter towers) or it was closed.
 var reclaim_until: float = -1.0
-## SELL-10 "used": an Arrow or Cannon fired a shot, or the tower lost HP (a heal station's store
+## "Used": an Arrow or Cannon fired a shot, or the tower lost HP (a heal station's store
 ## counts). Once true the reclaim is closed for good.
 var has_been_used: bool = false
 var _last_hp: int = -1
@@ -94,18 +94,18 @@ func heals_on_prep() -> bool:
 	return true
 
 ## Gold back when this tower is sold: the run's sell share (sell_refund_pct plus the SELL_REFUND
-## meta item, SELL-01) of the gold spent on it.
+## meta item) of the gold spent on it.
 func get_sell_value() -> int:
 	return floori(float(invested_gold) * get_sell_refund_pct() + 0.0001)
 
-## Sell share of the current run, locked at run loading (SHP-14); GameConfig without a run.
+## Sell share of the current run, locked at run loading; GameConfig without a run.
 func get_sell_refund_pct() -> float:
 	var rs := get_tree().get_first_node_in_group(&"run_state") if is_inside_tree() else null
 	if rs != null and &"sell_refund_pct" in rs:
 		return float(rs.get(&"sell_refund_pct"))
 	return GameConfig.sell_refund_pct
 
-## Starts the SELL-10 window; BuildService calls it on every paid build and rebuild.
+## Starts the reclaim window; BuildService calls it on every paid build and rebuild.
 func open_reclaim_window() -> void:
 	if is_starter:
 		return

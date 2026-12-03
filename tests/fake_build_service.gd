@@ -24,7 +24,7 @@ func get_tower_info(_slot_id: StringName) -> Dictionary:
 func is_prep() -> bool:
 	return prep
 
-## The panels read can_operate() since BLD-13; the checks drive it with the same flag.
+## The panels read can_operate(); the checks drive it with the same flag.
 func can_operate() -> bool:
 	return prep
 

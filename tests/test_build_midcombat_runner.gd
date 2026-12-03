@@ -1,13 +1,13 @@
 extends Node
 
-## W12-KT14: building, selling and reclaiming during combat (Update 1).
-## - every building action works in COMBAT, BOSS_COMBAT and the opening countdown (BLD-13)
+## Building, selling and reclaiming during combat (Update 1).
+## - every building action works in COMBAT, BOSS_COMBAT and the opening countdown
 ## - refused while paused, during the boss intro and in the Hazard Trial, gold untouched
-## - a ground cell with a living enemy within build_enemy_clearance is refused (BLD-15)
-## - sell refunds sell_refund_pct, raised by the SELL_REFUND meta item up to the cap (SELL-01, SHP-14)
-## - reclaim refunds 100% inside the window of an unused tower, then closes for good (SELL-10)
-## - starter towers have no reclaim and sell only from starter_sell_unlock_wave (SELL-09)
-## - the path check covers every spawn zone, not only the grid's own (GRID-07, SPN-16)
+## - a ground cell with a living enemy within build_enemy_clearance is refused
+## - sell refunds sell_refund_pct, raised by the SELL_REFUND meta item up to the cap
+## - reclaim refunds 100% inside the window of an unused tower, then closes for good
+## - starter towers have no reclaim and sell only from starter_sell_unlock_wave
+## - the path check covers every spawn zone, not only the grid's own
 ## - the SELL_REFUND item is in the shop catalog with the SRS prices
 
 const SLOT_SCENE: PackedScene = preload("res://systems/build/slot.tscn")

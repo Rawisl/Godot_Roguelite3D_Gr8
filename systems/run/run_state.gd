@@ -46,7 +46,7 @@ var wave_gold_base: float = 0.0
 var wave_prestige_buffer: int = 0
 ## Gold bonus from the meta shop, added to wave gold and boss gold.
 var gold_pct_meta: float = 0.0
-## Sell share of this run, locked at run loading (SHP-14); read by Tower.get_sell_value.
+## Sell share of this run, locked at run loading; read by Tower.get_sell_value.
 var sell_refund_pct: float = GameConfig.sell_refund_pct
 
 # --- Hazard Trial ---

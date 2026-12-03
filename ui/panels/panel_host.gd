@@ -171,7 +171,7 @@ func _on_tower_destroyed(slot_id: StringName) -> void:
 	if _tower_or_heal_open(slot_id):
 		close_all()
 
-## BLD-14: only entering the Hazard Trial closes the build panels; wave phases do not.
+## Only entering the Hazard Trial closes the build panels; wave phases do not.
 func _on_state_changed(new_state: StringName) -> void:
 	if new_state == &"HAZARD_TRIAL":
 		close_all()

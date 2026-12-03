@@ -52,7 +52,7 @@ static func get_run_modifiers(levels: Dictionary) -> Dictionary:
 		"commander_level_cap": get_commander_level_cap(int(levels.get(String(COMMANDER_LEVEL_CAP.id), 0))),
 		"emg_repair_heal_pct": GameConfig.emg_repair_base_heal_pct + emg_add / 100.0,
 		"gold_pct_meta": gold_add / 100.0,
-		# SHP-14: 0.90 to 0.95, capped so a sale always loses at least 5%.
+		# 0.90 to 0.95, capped so a sale always loses at least 5%.
 		"sell_refund_pct": minf(GameConfig.sell_refund_pct + sell_add / 100.0, GameConfig.sell_refund_cap),
 	}
 

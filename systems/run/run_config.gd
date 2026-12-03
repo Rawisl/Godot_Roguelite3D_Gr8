@@ -13,7 +13,7 @@ var commander_max_hp: float = 100.0
 var commander_level_cap: int = MetaUpgrades.get_commander_level_cap()
 var emg_repair_heal_pct: float = 0.20
 var gold_pct_meta: float = 0.0
-## Sell share for the run, sell_refund_pct plus the SELL_REFUND meta item (SHP-14).
+## Sell share for the run, sell_refund_pct plus the SELL_REFUND meta item.
 var sell_refund_pct: float = GameConfig.sell_refund_pct
 var rerolls_per_run: int = 1
 

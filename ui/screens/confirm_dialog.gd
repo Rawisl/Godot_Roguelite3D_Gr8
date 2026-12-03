@@ -1,9 +1,9 @@
 extends Control
 ## Shared dialog template: title, the concrete consequence, Cancel (focused by default)
 ## and Confirm. A notice keeps only the confirm button.
-## Transaction dialogs (sell, reclaim) dock next to the panel and never pause the game (BLD-19):
+## Transaction dialogs (sell, reclaim) dock next to the panel and never pause the game:
 ## they re-check the action at the moment Confirm is pressed and close as a cancel when the
-## commander enters the Hazard Trial (BLD-14).
+## commander enters the Hazard Trial.
 
 signal confirmed
 signal cancelled

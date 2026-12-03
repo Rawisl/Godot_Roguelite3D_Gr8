@@ -1,10 +1,10 @@
 class_name BuildService
 extends Node
 ## Build, upgrade, sell, reclaim, rubble clearing and Fortress repair (paid in Mithril) for the
-## panels. Since Update 1 every one of them works in any wave phase (BLD-13): only a pause (user
+## panels. Since Update 1 every one of them works in any wave phase: only a pause (user
 ## pause, boss intro) or the commander being in the Hazard Trial refuses them. Each call checks
 ## the slot, the gold or Mithril, the ground cap, the path from every spawn zone and enemies near
-## the cell in the same frame and either finishes or changes nothing (BLD-12). Calls are
+## the cell in the same frame and either finishes or changes nothing. Calls are
 ## synchronous, so one press can never spend gold twice. The two starter towers (placed at the
 ## start of a run, or built free during the tutorial) and the sale lock on them live here too.
 
@@ -13,13 +13,13 @@ const FORTRESS_LOCK := &"FORTRESS"
 const HEAL_LIMIT := &"HEAL_LIMIT"
 const BLOCKS_PATH := &"BLOCKS_PATH"
 const TUTORIAL_LOCKED := &"TUTORIAL"
-## BLD-15: a living enemy stands in the cell or within build_enemy_clearance of its edge.
+## A living enemy stands in the cell or within build_enemy_clearance of its edge.
 const ENEMY_IN_CELL := &"ENEMY_IN_CELL"
-## BLD-13 refusals: the game is paused (any reason, boss intro included) or the commander is
+## Refusals: the game is paused (any reason, boss intro included) or the commander is
 ## in the Hazard Trial.
 const PAUSED := &"PAUSED"
 const IN_HAZARD := &"IN_HAZARD"
-## SELL-10: the reclaim window is over, the tower was used, or it is a starter tower.
+## The reclaim window is over, the tower was used, or it is a starter tower.
 const RECLAIM_CLOSED := &"RECLAIM_CLOSED"
 ## TowerData ids of the two starter towers (same as TutorialService.ARROW / CANNON).
 const STARTER_ARROW := &"arrow"
@@ -50,12 +50,12 @@ func _ready() -> void:
 	EventBus.hazard_trial_entered.connect(_on_hazard_entered.unbind(2))
 	EventBus.hazard_trial_exited.connect(_on_hazard_exited.unbind(5))
 
-## True in the PREP break between waves. Building no longer depends on it (BLD-13); only the
+## True in the PREP break between waves. Building no longer depends on it; only the
 ## PREP heal of the towers and panels that show the break read it.
 func is_prep() -> bool:
 	return _wave_state == &"PREP"
 
-## BLD-13: build, rebuild, upgrade, sell, reclaim, rubble clearing and the target priority work
+## Build, rebuild, upgrade, sell, reclaim, rubble clearing and the target priority work
 ## in any wave phase, as long as the game is not paused and the commander is not in the Hazard Trial.
 func can_operate() -> bool:
 	return get_operate_block_reason() == &""
@@ -386,7 +386,7 @@ func would_block_path(slot: Slot, data: TowerData) -> bool:
 		return false
 	return _seals_path(slot)
 
-## BLD-15: true when a living enemy stands in the ground cell of slot or within
+## True when a living enemy stands in the ground cell of slot or within
 ## build_enemy_clearance of its edge. Wall slots are never checked.
 func has_enemy_near(slot: Slot) -> bool:
 	if slot == null or not slot.is_ground() or not slot.is_inside_tree():
@@ -407,7 +407,7 @@ func has_enemy_near(slot: Slot) -> bool:
 			return true
 	return false
 
-## The path check for any new building on slot (GRID-07): every spawn zone must still reach the
+## The path check for any new building on slot: every spawn zone must still reach the
 ## Fortress gate, and the main spawn zone the boss melee point. False (no check) when the slot is
 ## not a cell of a GroundGrid or the level lacks spawn_zone or lane.
 func _seals_path(slot: Slot) -> bool:
@@ -438,7 +438,7 @@ func _seals_path(slot: Slot) -> bool:
 			return true
 	return false
 
-## Spawn zones of the level other than the grid's main one (SPN-16: the side lanes of the arena).
+## Spawn zones of the level other than the grid's main one (the side lanes of the arena).
 func _other_spawn_zones(grid: GroundGrid) -> Array[Node3D]:
 	var out: Array[Node3D] = []
 	for node in get_tree().get_nodes_in_group(&"spawn_zone"):
@@ -588,7 +588,7 @@ func _do_sell(slot_id: StringName) -> bool:
 	EventBus.tower_sold.emit(slot_id)
 	return true
 
-## SELL-10: inside the reclaim window of a tower that has not been used yet, gives back all of
+## Inside the reclaim window of a tower that has not been used yet, gives back all of
 ## invested_gold (no sell share, no SELL_REFUND) and empties the slot like a sale.
 func can_reclaim(slot_id: StringName) -> bool:
 	var slot := find_slot(slot_id)
@@ -652,7 +652,7 @@ func _do_repair_fortress_mithril() -> bool:
 		return false
 	return true
 
-## BLD-13: under the same rule as every other building action.
+## Under the same rule as every other building action.
 func can_change_priority() -> bool:
 	return can_operate()
 
@@ -690,7 +690,7 @@ func _begin(slot_id: StringName) -> bool:
 func _end(slot_id: StringName) -> void:
 	_busy.erase(slot_id)
 
-## BLD-13 inside a transaction: false, with the reason on build_denied, when it may not run now.
+## Inside a transaction: false, with the reason on build_denied, when it may not run now.
 func _check_operate() -> bool:
 	var reason := get_operate_block_reason()
 	if reason == &"":

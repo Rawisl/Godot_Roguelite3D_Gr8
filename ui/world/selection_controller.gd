@@ -22,7 +22,7 @@ var hovered: Node = null
 
 var _mode: StringName = &"FRONTLINE"
 var _rings_visible := false
-## SLOT-09: the player's own switch for the slot rings (action slot_highlight_toggle, H). Off at
+## The player's own switch for the slot rings (action slot_highlight_toggle, H). Off at
 ## the start of every run.
 var rings_toggled := false
 ## Slots lit in Frontline because the commander stands within slot_wheel_range of them.
@@ -194,7 +194,7 @@ func _rank(node: Node) -> int:
 	# The Hazard Trial tower: its marker decides whether entering is allowed.
 	if node.is_in_group(&"hazard_portal"):
 		return 1
-	# An empty slot counts while the rings show or in Commander mode (BLD-16); otherwise the
+	# An empty slot counts while the rings show or in Commander mode; otherwise the
 	# Fortress roof under it stays clickable.
 	if node is Slot:
 		return 2 if _rings_visible or _mode == &"COMMANDER" or not (node as Slot).is_free() else 99
@@ -217,7 +217,7 @@ func _is_prep() -> bool:
 	var service := _service()
 	return service != null and service.is_prep()
 
-## BLD-13: building actions are allowed now (any wave phase, not paused, not in the Hazard Trial).
+## Building actions are allowed now (any wave phase, not paused, not in the Hazard Trial).
 func _can_operate() -> bool:
 	var service := _service()
 	return service != null and service.can_operate()
@@ -225,7 +225,7 @@ func _can_operate() -> bool:
 func _service() -> BuildService:
 	return get_tree().get_first_node_in_group(&"build_service") as BuildService
 
-## SLOT-09: H switches the rings on and off for the rest of the run.
+## H switches the rings on and off for the rest of the run.
 func toggle_rings() -> void:
 	rings_toggled = not rings_toggled
 	_sync_rings()
@@ -250,7 +250,7 @@ func _on_run_started() -> void:
 	rings_toggled = false
 	_sync_rings()
 
-## SLOT-09: in Frontline the slots within slot_wheel_range of the commander stay lit even with
+## In Frontline the slots within slot_wheel_range of the commander stay lit even with
 ## the rings switched off, to show which slots the wheel can open.
 func _update_near_slots() -> void:
 	var near: Array[Slot] = []

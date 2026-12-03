@@ -86,7 +86,7 @@ func refresh() -> void:
 	_range_metric.text = UiFormat.tr_fmt(&"tower.range_m", {"value": UiFormat.decimal(lv.attack_range)})
 	_rate.text = UiFormat.tr_fmt(&"tower.rate_s", {"value": UiFormat.decimal(lv.fire_rate)})
 
-	# Upgrade and sell show whenever building actions are allowed (BLD-13: any wave phase).
+	# Upgrade and sell show whenever building actions are allowed (any wave phase).
 	var in_prep := service.can_operate()
 	_upgrade.visible = in_prep
 	_sell.visible = in_prep
@@ -195,8 +195,8 @@ func _on_upgrade_pressed() -> void:
 		service.upgrade(slot_id)
 	refresh()
 
-## Selling always asks first (BLD-19). The game keeps running; the dialog re-checks the tower and
-## BLD-13 when confirmed, and closes by itself as a cancel when the commander enters the Hazard Trial.
+## Selling always asks first. The game keeps running; the dialog re-checks the tower and the
+## building rule when confirmed, and closes by itself as a cancel when the commander enters the Hazard Trial.
 func _on_sell_pressed() -> void:
 	if not _try_lock() or is_instance_valid(_transaction_dialog):
 		return

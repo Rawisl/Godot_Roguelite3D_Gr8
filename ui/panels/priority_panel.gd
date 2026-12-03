@@ -1,6 +1,6 @@
 class_name PriorityPanel
 extends VBoxContainer
-## First / Nearest choice for the selected tower. Greyed out while building actions are refused (BLD-13).
+## First / Nearest choice for the selected tower. Greyed out while building actions are refused.
 
 signal changed
 
