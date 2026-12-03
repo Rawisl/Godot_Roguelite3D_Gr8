@@ -1211,10 +1211,6 @@ func apply_stun(duration: float = -1.0) -> bool:
 	return true
 
 
-func can_retreat() -> bool:
-	return not is_commander_mode and not is_stunned and health != null and health.hp > 0
-
-
 func _on_hp_changed(current_hp: int, max_hp: int) -> void:
 	_refresh_weapon_dealt_bonus()
 	EventBus.commander_hp_changed.emit(current_hp, max_hp)
