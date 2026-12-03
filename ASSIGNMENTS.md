@@ -2057,7 +2057,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-KH11
 - Người: Khang
 - Tuần: 12 | Giờ ước tính: 4 | Nguồn: MỚI (task ẩn trong rework HUD)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: Màn thắng, màn thua, màn hết endless theo bản chốt, hạng theo SCR-23 (thời gian) và SCR-21 (wave); đổi mọi chữ 'Đợt' thành 'Wave'
 - Nghiệm thu: Ba màn hiển thị đúng hạng và số liệu (VC6); không còn chữ 'Đợt' trong strings.csv
 - Tệp liên quan: ui/screens/, data/locale/strings.csv
@@ -2068,7 +2068,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-KH12
 - Người: Khang
 - Tuần: 12 | Giờ ước tính: 2 | Nguồn: MỚI (task ẩn)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: Nhạc theo luồng mới: bỏ nhánh SUMMARY; sting thắng phát khi bảng thắng hiện; rời Hazard thì về nhạc của state đang chạy thay vì nhạc PREP; PREP ngắn vẫn crossfade
 - Nghiệm thu: Không còn chỗ nào chờ SUMMARY để phát nhạc; rời Hazard giữa combat nghe nhạc combat; test audio pass
 - Tệp liên quan: autoload/audio_manager.gd, tests/test_audio_manager.gd
