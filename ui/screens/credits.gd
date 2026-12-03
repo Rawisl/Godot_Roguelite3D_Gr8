@@ -3,7 +3,8 @@ extends Control
 ## with the title, then the game name, the team with what each member made, every outside asset
 ## with its licence (from GameCredits), the thanks line and the Godot Engine licence. Each section
 ## heading sits on a parchment band. The list scrolls up slowly on its own; scrolling it by hand
-## (wheel, drag, scroll bar, arrow or page keys) pauses that for a moment. With Reduced motion it never scrolls on its own. Close, Back and Esc close it.
+## (wheel, drag, scroll bar, arrow or page keys) pauses that for a moment. With Reduced motion it
+## never scrolls on its own. Close, Back and Esc close it.
 
 const SCROLL_SPEED := 40.0  # px per second
 ## How long auto scroll waits after the player scrolled by hand.
@@ -127,8 +128,7 @@ func _build_list() -> void:
 				_add_label(_text(entry.by), NOTE_SIZE, true)
 			var licence := String(entry.get("licence", ""))
 			if not licence.is_empty():
-				var line := licence if not entry.has("url") else "%s
-%s" % [licence, entry.url]
+				var line := licence if not entry.has("url") else "%s\n%s" % [licence, entry.url]
 				_add_label(line, NOTE_SIZE, true)
 	_add_gap(48)
 	_add_label(tr(&"credits.thanks"), HEADING_SIZE + 4)
