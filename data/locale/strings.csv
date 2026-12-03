@@ -265,6 +265,7 @@ reward.title,Chọn phần thưởng
 reward.hint,Chọn 1 trong 3 thẻ. Thẻ không chọn sẽ mất.
 reward.pending,Lượt chọn còn lại: {value}
 reward.kind.active,Kỹ năng chủ động
+reward.kind.active_slot,Chủ động · ô {slot}
 reward.kind.passive,Kỹ năng bị động
 reward.kind.stat,Chỉ số
 reward.level.new,Mới

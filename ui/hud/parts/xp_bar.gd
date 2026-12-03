@@ -68,8 +68,8 @@ func _show() -> void:
 	_level_label.text = tr(&"character.recruit") if _level == 0 else UiFormat.tr_fmt(&"hud.xp.level", {"level": _level})
 	var share := _xp / _to_next if _to_next > 0.0 else 0.0
 	_percent.text = UiFormat.tr_fmt(&"hud.xp.percent", {"value": floori(clampf(share, 0.0, 1.0) * 100.0)})
-	_pending_label.visible = _pending > 0
-	_pending_label.text = UiFormat.tr_fmt(&"hud.xp.pending", {"count": _pending})
+	# Waiting picks are not counted on the HUD: the reward cards at the bottom show that one is due.
+	_pending_label.visible = false
 	if _level > 0 and _to_next <= 0.0:
 		_percent.text = tr(&"hud.xp.max")
 		_fill.set_parts(1.0, 0.0)
