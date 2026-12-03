@@ -206,7 +206,8 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	if _current_state == &"COMBAT" or _current_state == &"BOSS_COMBAT":
+	# Game time of the whole run: every state counts, every pause (boss intro included) does not.
+	if not _run_is_ended and not TimeManager.is_paused:
 		run_elapsed += delta
 	if weapon_swap_cd > 0.0 and not TimeManager.is_paused and _current_state != &"BOSS_INTRO":
 		weapon_swap_cd = maxf(0.0, weapon_swap_cd - delta)

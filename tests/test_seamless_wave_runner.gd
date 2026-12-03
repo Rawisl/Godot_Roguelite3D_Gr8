@@ -286,7 +286,7 @@ func test_same_frame_loss() -> void:
 func _start_boss_wave() -> void:
 	EventBus.next_wave_requested.emit()
 	assert_true(_wm.wave_state == Enums.WaveState.BOSS_INTRO, "Boss wave opens with the intro")
-	_wm._physics_process(GameConfig.boss_intro_duration + 0.1)
+	TimeManager.tick_boss_intro(GameConfig.boss_intro_duration + 0.1)
 	assert_true(_wm.wave_state == Enums.WaveState.BOSS_COMBAT, "Then the boss fight")
 
 
@@ -342,11 +342,10 @@ func test_victory_wave() -> void:
 	assert_true(_rs.victory_reached, "victory_reached is set")
 	assert_true(_of("victory") == [["victory", 5]], "run_victory once")
 	assert_true(_of("cleared") == [["cleared", 5]] and _wm.wave_state == Enums.WaveState.PREP, "wave_cleared(5) then PREP")
-	assert_true(TimeManager.has_pause_reason(TimeManager.REASON_VICTORY), "Victory pause on")
+	assert_true(not TimeManager.is_paused, "The victory screen does not pause the game")
 	EventBus.next_wave_requested.emit()
 	assert_true(_wm.wave_state == Enums.WaveState.PREP, "No wave starts under the victory screen")
 	EventBus.victory_continue_requested.emit()
-	assert_true(not TimeManager.has_pause_reason(TimeManager.REASON_VICTORY), "Victory pause released")
 	_events.clear()
 	EventBus.next_wave_requested.emit()
 	assert_true(_of("started") == [["started", 6, false]], "The button opens wave 6")

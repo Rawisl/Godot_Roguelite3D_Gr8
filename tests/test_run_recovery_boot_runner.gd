@@ -72,7 +72,7 @@ func test_boot_shows_notice_after_fade() -> void:
 	SaveManager.can_write = true
 	SaveManager._recovery_checked = false
 	SaveManager.record_run_start(1, 1.0)
-	SaveManager.record_wave_summary(6, 40, 1, 1.0)
+	SaveManager.record_run_progress(6, 40, 1, 1.0)
 	# Reopening the game: the held data is dropped and read again from disk.
 	SaveManager.load_save()
 	_recovered = 0

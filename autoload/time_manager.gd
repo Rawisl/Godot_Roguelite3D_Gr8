@@ -16,11 +16,16 @@ const SCALE_MIN := 1
 const SCALE_MAX := 3
 
 const REASON_USER := &"USER"
-const REASON_REWARD_PICK := &"REWARD_PICK"
-const REASON_VICTORY := &"VICTORY"
+const REASON_BOSS_INTRO := &"BOSS_INTRO"
 const REASON_WEAPON_PICK := &"WEAPON_PICK"
 const REASON_STRUCTURE_CONFIRM := &"STRUCTURE_CONFIRM"
-const REASONS: Array[StringName] = [REASON_USER, REASON_REWARD_PICK, REASON_VICTORY, REASON_WEAPON_PICK, REASON_STRUCTURE_CONFIRM]
+const REASONS: Array[StringName] = [REASON_USER, REASON_BOSS_INTRO, REASON_WEAPON_PICK, REASON_STRUCTURE_CONFIRM]
+
+## Float slack of the summed frame times of the boss intro.
+const INTRO_EPSILON := 0.0001
+
+## The boss intro ran its full time: the game runs again at the speed it had before.
+signal boss_intro_finished
 
 var game_time: float = 0.0
 var pausable_real_time: float = 0.0
@@ -30,6 +35,9 @@ var _time_scale: int = SCALE_MIN
 var _pause_requests: Dictionary = {}  # used as a set
 ## Real seconds the frame rate has stayed under the floor at x3.
 var _low_fps_time: float = 0.0
+## Real seconds left of the boss intro pause; 0 when none is running.
+var _intro_left: float = 0.0
+var _intro_resume_scale: int = SCALE_MIN
 
 var is_paused: bool:
 	get:
@@ -51,6 +59,7 @@ func _process(delta: float) -> void:
 	if not get_tree().paused:
 		pausable_real_time += real_delta
 		game_time += delta
+	tick_boss_intro(real_delta)
 	check_frame_rate(real_delta, Engine.get_frames_per_second())
 
 ## Drops x3 to x2 when the frame rate stays under fps_downscale_floor for fps_downscale_duration
@@ -66,6 +75,35 @@ func check_frame_rate(real_delta: float, fps: float) -> void:
 	_low_fps_time = 0.0
 	_apply_time_scale(SCALE_MAX - 1)
 	EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.fps_downscale", {})
+
+## Freezes the whole battle for boss_intro_duration at x1, then gives the chosen speed back and
+## sends boss_intro_finished. A second call while one runs changes nothing.
+func begin_boss_intro() -> void:
+	if _intro_left > 0.0:
+		return
+	_intro_resume_scale = _time_scale
+	_intro_left = maxf(GameConfig.boss_intro_duration, INTRO_EPSILON * 2.0)
+	_apply_time_scale(SCALE_MIN)
+	request_pause(REASON_BOSS_INTRO)
+
+## Advances the intro by real seconds. It stands while anything else also pauses the game.
+func tick_boss_intro(real_delta: float) -> void:
+	if _intro_left <= 0.0 or _pause_requests.size() > 1:
+		return
+	_intro_left -= real_delta
+	if _intro_left > INTRO_EPSILON:
+		return
+	_intro_left = 0.0
+	_apply_time_scale(_intro_resume_scale)
+	release_pause(REASON_BOSS_INTRO)
+	boss_intro_finished.emit()
+
+## Drops a running intro without sending boss_intro_finished, for a run that is left mid-intro.
+func cancel_boss_intro() -> void:
+	if _intro_left <= 0.0:
+		return
+	_intro_left = 0.0
+	release_pause(REASON_BOSS_INTRO)
 
 func get_time_scale() -> int:
 	return _time_scale
@@ -112,6 +150,7 @@ func reset_clocks() -> void:
 
 ## Used when leaving a run: drops every pause reason, back to x1, zeroes the clocks.
 func reset() -> void:
+	_intro_left = 0.0
 	_pause_requests.clear()
 	_apply_pause(false)
 	_apply_time_scale(SCALE_MIN)
