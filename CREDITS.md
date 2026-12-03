@@ -1,6 +1,6 @@
 # Credits
 
-Chiến Tuyến Vô Tận (Endless War), đồ án SE116. The in-game Credits screen (main menu, "Ghi công")
+Tàn Dương Bất Diệt (Unyielding Twilight), đồ án SE116. The in-game Credits screen (main menu, "Ghi công")
 shows the same list from `art/credits/game_credits.gd`; change both together.
 
 ## Team

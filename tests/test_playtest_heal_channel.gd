@@ -247,11 +247,11 @@ func _walkthrough() -> void:
 	_check(get_viewport().get_visible_rect().encloses(_controls.get_global_rect()),
 		"playtest controls fit inside the viewport")
 	_check(get_tree().get_nodes_in_group(&"enemy").is_empty(), "wave spawning is disabled only in the harness")
-	_check(_hud_text() == tr(&"hud.heal.ready"), "corridor HUD is ready with real stations")
+	_check(_hud_text() == tr(&"hud.heal.prompt"), "corridor HUD is ready with real stations")
 	await _capture("ready")
 	_key(KEY_E, true)
 	await _wait(0.45)
-	_check(_hud_text().begins_with(tr(&"hud.heal.hold").get_slice("{seconds}", 0)), "corridor HUD counts down")
+	_check((_heal_prompt().get_node("%HoldBar") as ProgressBar).visible, "hold advances the billboard bar")
 	await _capture("hold")
 	await _wait(0.9)
 	_check(_hud_text() == UiFormat.tr_fmt(&"hud.heal.healing", {"rate": "10"}),
@@ -262,7 +262,7 @@ func _walkthrough() -> void:
 	await _wait(0.15)
 	_check((_commander.get_node("HealChannel") as HealChannel).phase == HealChannel.IDLE,
 		"a real hit cancels healing")
-	_check(_hud_text() == tr(&"hud.heal.under_attack"), "knockback keeps the hit explanation visible")
+	_check(_hud_text() == tr(&"hud.heal.busy"), "the billboard shows the knockback lock")
 	await _capture("cancelled")
 	await reset_fixture("Missing 3")
 	_key(KEY_E, true)
@@ -273,11 +273,11 @@ func _walkthrough() -> void:
 	await _capture("full")
 	await reset_fixture("Out of range")
 	await _wait(0.7)
-	_check(_hud_text() == tr(&"hud.heal.too_far"), "corridor HUD reports range")
+	_check(not _heal_prompt().visible, "the billboard hides outside range")
 	await _capture("outside")
 	await reset_fixture("Both empty")
 	await _wait(0.7)
-	_check(_hud_text() == tr(&"hud.heal.depleted"), "corridor HUD reports rubble stores")
+	_check(_hud_text() == tr(&"hud.heal.prompt_drained"), "corridor HUD reports rubble stores")
 	await _capture("empty")
 	await reset_fixture("Two in range")
 	await _wait(0.7)
@@ -290,15 +290,17 @@ func _walkthrough() -> void:
 	var alerts := _main.find_child("AlertLayer", true, false)
 	var alert_keys: Array = alerts.shown_keys()
 	_check(depleted_slot.state == Enums.SlotState.RUINED, "an exhausted corridor station becomes rubble")
-	_check(&"alert.heal_drained" in alert_keys,
-		"the HUD distinguishes a drained station")
-	_check(_hud_text() == tr(&"hud.heal.depleted"), "depletion explains why the channel stopped with another station alive")
+	_check(&"alert.heal_drained" not in alert_keys, "draining sends no toast")
+	_check(_hud_text() == tr(&"hud.heal.prompt_drained"), "depletion explains why the channel stopped with another station alive")
 	_key(KEY_W, true)
 	await _wait(0.1)
-	_check(_hud_text() == tr(&"hud.heal.depleted"), "movement keeps the recent depletion explanation visible")
-	await _capture("depleted-moving")
 	_key(KEY_W, false)
 	_key(KEY_E, false)
+	_commander.global_position = depleted_slot.anchor.global_position + Vector3.UP * 0.1
+	await _wait(0.2)
+	_check(_heal_prompt().visible and _hud_text() == tr(&"hud.heal.prompt_drained"),
+		"approaching the rubble again shows the drained state")
+	await _capture("depleted-moving")
 	await reset_fixture("In range", 3)
 	await _wait(0.7)
 	_check(is_equal_approx((_commander.get_node("HealChannel") as HealChannel).get_heal_rate(), 25.0),
@@ -432,9 +434,12 @@ func _capture(label: String) -> void:
 	_check(error == OK, "viewport capture saved: %s" % label)
 
 
+func _heal_prompt() -> HealPrompt:
+	return _main.find_child("HealPrompt", true, false) as HealPrompt
+
+
 func _hud_text() -> String:
-	var hud := _main.find_child("HealStatus", true, false)
-	return (hud.get_node("Column/Status") as Label).text
+	return (_heal_prompt().get_node("%Status") as Label).text
 
 
 func _key(key: Key, pressed: bool) -> void:

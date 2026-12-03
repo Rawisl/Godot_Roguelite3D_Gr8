@@ -44,7 +44,7 @@ func _on_hovered_changed(node: Node) -> void:
 		_add_outline(t)
 		var attack_range := t.data.levels[t.level - 1].attack_range
 		if attack_range > 0.0:
-			_ring.show_at(t.global_position, attack_range)
+			_ring.show_at(t.global_position, attack_range, false, null, t.data.min_range)
 	elif node is Enemy:
 		_tooltip_target = node as Enemy
 		_tooltip_at = TimeManager.real_time + ENEMY_TOOLTIP_DELAY

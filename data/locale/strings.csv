@@ -3,6 +3,7 @@ hud.wave,Đợt
 hud.gold,Vàng
 hud.enemies,Quân địch:
 menu.play,Chơi
+menu.skip_hint,Bấm phím bất kỳ để bỏ qua
 menu.meta_shop,Cửa hàng
 menu.settings,Cài đặt
 menu.quit,Thoát
@@ -26,7 +27,7 @@ settings.tab.gameplay,Điều khiển
 settings.tab.audio,Âm thanh
 settings.tab.graphics,Đồ họa
 settings.tab.accessibility,Trợ năng
-menu.title,Chiến Tuyến Vô Tận
+menu.title,Tàn Dương Bất Diệt
 menu.build_version,Bản phát triển (v{version})
 menu.prestige,Danh vọng: {value}
 menu.record,Kỷ lục: đợt {wave}
@@ -109,6 +110,10 @@ hud.heal.combat_only,Chỉ dùng khi chiến đấu
 hud.heal.frontline_only,Chỉ dùng khi chỉ huy ở tiền tuyến
 hud.heal.under_attack,Đang bị tấn công
 hud.heal.stations,Trạm {alive}/{total}
+hud.heal.prompt,Giữ để hồi máu
+hud.heal.prompt_store,Trạm còn {hp}/{max}
+hud.heal.prompt_drained,Trạm hồi đã cạn
+hud.heal.prompt_drained_detail,Không còn khả năng phục hồi
 hud.heal.too_far,Quá xa trạm
 hud.heal.busy,Đang hành động
 hud.heal.paused,Đang tạm dừng
@@ -675,7 +680,7 @@ update_log.v0_7.new.4,Kỹ năng chủ động và thẻ thưởng giữa các �
 update_log.v0_7.new.5,Vàng và kinh nghiệm thưởng theo từng đợt
 update_log.banner,UPDATE V{version} - {name}!
 update_log.page_title,UPDATE LOG V{version} - {name}
-update_log.game_en,ENDLESS WAR
+update_log.game_en,UNYIELDING TWILIGHT
 update_log.skip,Không hiện lại cho tới bản sau
 update_log.esc_hint,Esc để đóng
 update_log.older,Bản cũ hơn
@@ -807,3 +812,14 @@ encyclopedia.debuff,Debuff
 encyclopedia.bo_bai_dot_quai,Bộ bài đợt quái
 encyclopedia.pha_hai,Pha hai
 encyclopedia.tutorial_sample,"Mô tả mẫu · %s\n\nQuan sát hình minh họa phía trên. Phần này dành cho lời giải thích của người soạn hướng dẫn.\n\nBước đầu tiên sẽ giới thiệu tình huống trong hình.\n\nBước tiếp theo sẽ mô tả thao tác cần thử.\n\nỞ đây có thể thêm ví dụ hoặc một lưu ý ngắn.\n\nĐây là dòng cuối của phần mô tả mẫu."
+wave_card.boss_drop,Rơi vũ khí khi bị hạ
+wave_card.curse_chip,Thẻ nguyền rủa
+wave_card.curse.swift.name,Linh hoạt
+wave_card.curse.swift.desc,Tốc độ +25%
+wave_card.curse.armored.name,Bền bỉ
+wave_card.curse.armored.desc,Trụ −20% · Hero −10%
+weather.clear,Trời quang
+weather.rain,Mưa
+weather.fog,Sương mù
+weather.sandstorm,Bão cát
+weather.blood_moon,Trăng máu

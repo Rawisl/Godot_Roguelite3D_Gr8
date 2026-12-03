@@ -19,6 +19,7 @@ var max_hp: float:
 	get:
 		return float(health.max_hp) if health != null else 0.0
 
+var store_drained := false
 var _carry: float = 0.0
 var _store_signal_due: float = 0.0
 var _store_signal_pending := false
@@ -95,8 +96,9 @@ func drain(amount: float) -> void:
 
 func _remove_store(amount: int) -> void:
 	health.hp = maxi(0, health.hp - amount)
+	store_drained = health.hp == 0
 	health.hp_changed.emit(health.hp, health.max_hp)
-	if health.hp == 0:
+	if store_drained:
 		_carry = 0.0
 		health.died.emit()
 

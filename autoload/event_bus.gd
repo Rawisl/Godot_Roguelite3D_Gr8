@@ -7,6 +7,8 @@ signal run_ended(end_type: StringName, summary: Dictionary)  # FORTRESS_DESTROYE
 signal run_recovered(prestige_gain: int)  # recover interrupted run
 signal wave_started(wave_index: int)
 signal wave_cleared(wave_index: int)
+signal wave_lane_chosen(wave_index: int, lane: StringName)  # Wave -> map: lane (spawn zone name) of a wave, chosen when the wave before starts spawning (EVB-71)
+signal weather_changed(weather_id: StringName, wave_index: int)  # WeatherController: a new weather starts blending in; empty id for clear (EVB-70)
 signal state_changed(new_state: StringName)  # PREP | COMBAT | SUMMARY | BOSS_INTRO | BOSS_COMBAT
 signal wave_preview_ready(wave_index: int, composition: Dictionary, is_boss: bool)
 signal wave_start_requested  # UI -> Wave: the Start wave button ends PREP
@@ -38,7 +40,7 @@ signal stuck_event_logged(tier: int, enemy_type: StringName, position: Vector3, 
 signal commander_died
 signal commander_hp_changed(hp: int, max_hp: int)
 signal heal_state_changed(state: StringName, source_slot: StringName, hold_progress: float)  # IDLE | HOLD | HEALING | CANCELLED | DEPLETED | DESTROYED, progress 0..1 and sent at most 10 times a second while holding
-## HealStatusReporter -> heal HUD: state and first block reason (empty when ready),
+## HealStatusReporter -> heal station billboard: state and first block reason (empty when ready),
 ## hold_progress 0..1, hold_remaining in game seconds (full duration while idle, zero while healing),
 ## heal_rate in HP/game second, alive_stations with stock and total_stations including rubble.
 ## Heartbeat at most 10 times per real second, including pause; teardown sends an empty snapshot.

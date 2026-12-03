@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://b0dyi154nql21"]
+
+[ext_resource type="Script" uid="uid://bc0e0oen55g4y" path="res://art/cards/portraits/portrait_studio.gd" id="1_studio"]
+
+[node name="PortraitStudio" type="Node" unique_id=214912103]
+script = ExtResource("1_studio")
