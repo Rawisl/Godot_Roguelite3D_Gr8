@@ -1,6 +1,6 @@
 class_name PriorityPanel
 extends VBoxContainer
-## First / Nearest choice for the selected tower. Shown in PREP and in Commander mode.
+## First / Nearest choice for the selected tower. Greyed out while building actions are refused (BLD-13).
 
 signal changed
 
@@ -27,7 +27,7 @@ func refresh(id: StringName, info: Dictionary, service: BuildService) -> void:
 	if id != slot_id:
 		slot_id = id
 		_shown = -1
-	visible = info.can_target and (service.is_prep() or service.is_commander_mode())
+	visible = info.can_target
 	var can_change := service.can_change_priority()
 	for b: Button in [_first, _nearest]:
 		b.disabled = not can_change

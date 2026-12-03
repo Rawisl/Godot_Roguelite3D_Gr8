@@ -1,16 +1,26 @@
 class_name BuildService
 extends Node
-## Build, upgrade, sell, rubble clearing and Fortress repair (paid in Mithril) for the panels. Each call checks the wave state, the slot and
-## the gold or Mithril in the same frame and either finishes or changes nothing. Calls are
-## synchronous, so one press can never spend gold twice. A ground build that would seal the
-## lane is refused before any gold is spent. The two starter towers (placed at the start of a
-## run, or built free during the tutorial) and the sale lock on them live here too.
+## Build, upgrade, sell, reclaim, rubble clearing and Fortress repair (paid in Mithril) for the
+## panels. Since Update 1 every one of them works in any wave phase (BLD-13): only a pause (user
+## pause, boss intro) or the commander being in the Hazard Trial refuses them. Each call checks
+## the slot, the gold or Mithril, the ground cap, the path from every spawn zone and enemies near
+## the cell in the same frame and either finishes or changes nothing (BLD-12). Calls are
+## synchronous, so one press can never spend gold twice. The two starter towers (placed at the
+## start of a run, or built free during the tutorial) and the sale lock on them live here too.
 
 ## Lock key for Fortress repairs in _busy; slot ids never take this value.
 const FORTRESS_LOCK := &"FORTRESS"
 const HEAL_LIMIT := &"HEAL_LIMIT"
 const BLOCKS_PATH := &"BLOCKS_PATH"
 const TUTORIAL_LOCKED := &"TUTORIAL"
+## BLD-15: a living enemy stands in the cell or within build_enemy_clearance of its edge.
+const ENEMY_IN_CELL := &"ENEMY_IN_CELL"
+## BLD-13 refusals: the game is paused (any reason, boss intro included) or the commander is
+## in the Hazard Trial.
+const PAUSED := &"PAUSED"
+const IN_HAZARD := &"IN_HAZARD"
+## SELL-10: the reclaim window is over, the tower was used, or it is a starter tower.
+const RECLAIM_CLOSED := &"RECLAIM_CLOSED"
 ## TowerData ids of the two starter towers (same as TutorialService.ARROW / CANNON).
 const STARTER_ARROW := &"arrow"
 const STARTER_CANNON := &"cannon"
@@ -23,6 +33,8 @@ const STARTER_CANNON := &"cannon"
 var _wave_state: StringName = &""
 var _mode: StringName = &"FRONTLINE"
 var _commander_level: int = 0
+## True between hazard_trial_entered and hazard_trial_exited.
+var _in_hazard := false
 ## A transaction that stops on a script error never reaches _end(), so its key stays
 ## locked until run_started clears _busy.
 var _busy: Dictionary[StringName, bool] = {}  # slot_id -> true while a transaction runs
@@ -35,9 +47,26 @@ func _ready() -> void:
 	EventBus.level_up.connect(_on_level_up)
 	EventBus.xp_changed.connect(_on_xp_changed)
 	EventBus.tutorial_completed.connect(_on_tutorial_completed)
+	EventBus.hazard_trial_entered.connect(_on_hazard_entered.unbind(2))
+	EventBus.hazard_trial_exited.connect(_on_hazard_exited.unbind(5))
 
+## True in the PREP break between waves. Building no longer depends on it (BLD-13); only the
+## PREP heal of the towers and panels that show the break read it.
 func is_prep() -> bool:
 	return _wave_state == &"PREP"
+
+## BLD-13: build, rebuild, upgrade, sell, reclaim, rubble clearing and the target priority work
+## in any wave phase, as long as the game is not paused and the commander is not in the Hazard Trial.
+func can_operate() -> bool:
+	return get_operate_block_reason() == &""
+
+## &"" when can_operate() holds, otherwise PAUSED or IN_HAZARD.
+func get_operate_block_reason() -> StringName:
+	if _in_hazard or _wave_state == &"HAZARD_TRIAL":
+		return IN_HAZARD
+	if TimeManager.is_paused or _wave_state == &"BOSS_INTRO" or (is_inside_tree() and get_tree().paused):
+		return PAUSED
+	return &""
 
 func is_commander_mode() -> bool:
 	return _mode == &"COMMANDER"
@@ -75,6 +104,8 @@ func get_build_options(slot_id: StringName) -> Array[Dictionary]:
 	if is_tutorial_pending():
 		return _tutorial_options(slot, gold)
 	var locked_reason: StringName = &"GROUND_FULL" if _ground_blocks(slot) else &""
+	if locked_reason == &"" and has_enemy_near(slot):
+		locked_reason = ENEMY_IN_CELL
 	var path_sealed := locked_reason == &"" and _seals_path(slot)
 	if slot.state == Enums.SlotState.RUINED and slot.last_data != null:
 		var rebuild_cost := slot.get_rebuild_cost()
@@ -102,7 +133,9 @@ func _do_build(slot_id: StringName, type: StringName, level: int) -> bool:
 	var slot := find_slot(slot_id)
 	var data := get_data(type)
 	var gold := _gold()
-	if not is_prep() or slot == null or data == null or gold == null:
+	if slot == null or data == null or gold == null:
+		return false
+	if not _check_operate():
 		return false
 	if is_tutorial_pending():
 		return _do_tutorial_build(slot_id, type, level)
@@ -120,6 +153,9 @@ func _do_build(slot_id: StringName, type: StringName, level: int) -> bool:
 	var is_rebuild := level > 1
 	if is_rebuild and not (slot.can_rebuild(data) and level == slot.last_level):
 		return false
+	if has_enemy_near(slot):
+		EventBus.build_denied.emit(ENEMY_IN_CELL, 0)
+		return false
 	if would_block_path(slot, data):
 		EventBus.build_denied.emit(BLOCKS_PATH, 0)
 		return false
@@ -132,6 +168,7 @@ func _do_build(slot_id: StringName, type: StringName, level: int) -> bool:
 	if is_rebuild:
 		tower.apply_level(level)
 	tower.invested_gold = cost
+	tower.open_reclaim_window()
 	EventBus.tower_built.emit(slot_id, type)
 	return true
 
@@ -186,9 +223,9 @@ func place_starter_towers() -> bool:
 	return placed
 
 ## Builds the starter tower of slot_id for free. Used by the tutorial's Skip for a tower the
-## player has not built yet; only while the tutorial waits, in PREP, and only the slot's own type.
+## player has not built yet; only while the tutorial waits, and only the slot's own type.
 func build_starter(slot_id: StringName, type: StringName) -> bool:
-	if not is_tutorial_pending() or not is_prep():
+	if not is_tutorial_pending() or not can_operate():
 		return false
 	if get_starter_type(slot_id) != type:
 		return false
@@ -210,8 +247,8 @@ func _starter_problem(slot_id: StringName, type: StringName) -> String:
 		return "does not allow it"
 	return ""
 
-## Free level 1 tower, full HP, no invested gold. Skips the PREP, ground cap and path checks:
-## RunState places the starters before the first PREP.
+## Free level 1 tower, full HP, no invested gold, no reclaim window. Skips the ground cap and
+## path checks: RunState places the starters before the first wave.
 func _place_starter(slot_id: StringName, type: StringName) -> bool:
 	if _starter_problem(slot_id, type) != "":
 		return false
@@ -276,7 +313,9 @@ func clear_rubble(slot_id: StringName) -> bool:
 
 func _do_clear_rubble(slot_id: StringName) -> bool:
 	var slot := find_slot(slot_id)
-	if not is_prep() or slot == null or slot.state != Enums.SlotState.RUINED:
+	if slot == null or slot.state != Enums.SlotState.RUINED:
+		return false
+	if not _check_operate():
 		return false
 	return slot.clear_rubble()
 
@@ -347,8 +386,30 @@ func would_block_path(slot: Slot, data: TowerData) -> bool:
 		return false
 	return _seals_path(slot)
 
-## The path check for any new building on slot. False (no check) when the slot is not a cell
-## of a GroundGrid or the level lacks spawn_zone or lane.
+## BLD-15: true when a living enemy stands in the ground cell of slot or within
+## build_enemy_clearance of its edge. Wall slots are never checked.
+func has_enemy_near(slot: Slot) -> bool:
+	if slot == null or not slot.is_ground() or not slot.is_inside_tree():
+		return false
+	var half := GameConfig.grid_cell_size * 0.5
+	var reach := GameConfig.build_enemy_clearance
+	var to_local := slot.global_transform.affine_inverse()
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		var e := node as Node3D
+		if e == null or not is_instance_valid(e) or e.is_queued_for_deletion():
+			continue
+		if e.get(&"is_dead") == true:
+			continue
+		var p := to_local * e.global_position
+		var dx := maxf(absf(p.x) - half, 0.0)
+		var dz := maxf(absf(p.z) - half, 0.0)
+		if dx * dx + dz * dz <= reach * reach:
+			return true
+	return false
+
+## The path check for any new building on slot (GRID-07): every spawn zone must still reach the
+## Fortress gate, and the main spawn zone the boss melee point. False (no check) when the slot is
+## not a cell of a GroundGrid or the level lacks spawn_zone or lane.
 func _seals_path(slot: Slot) -> bool:
 	if not slot.is_ground():
 		return false
@@ -369,7 +430,23 @@ func _seals_path(slot: Slot) -> bool:
 	var goals: Array[Vector3] = [grid.grid_data.gate_goal(gate, min_width), grid.get_boss_point()]
 	var obstacles := _ground_obstacles(grid)
 	obstacles.append(cell)
-	return not grid.grid_data.is_path_open(obstacles, grid.spawn_zone.global_position, gate, goals, min_width)
+	if not grid.grid_data.is_path_open(obstacles, grid.spawn_zone.global_position, gate, goals, min_width):
+		return true
+	var gate_only: Array[Vector3] = [goals[0]]
+	for zone in _other_spawn_zones(grid):
+		if not grid.grid_data.is_path_open(obstacles, zone.global_position, gate, gate_only, min_width):
+			return true
+	return false
+
+## Spawn zones of the level other than the grid's main one (SPN-16: the side lanes of the arena).
+func _other_spawn_zones(grid: GroundGrid) -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	for node in get_tree().get_nodes_in_group(&"spawn_zone"):
+		var zone := node as Node3D
+		if zone == null or zone == grid.spawn_zone or not zone.is_inside_tree():
+			continue
+		out.append(zone)
+	return out
 
 ## Cells of grid holding a tower or rubble.
 func _ground_obstacles(grid: GroundGrid) -> Array[Vector2i]:
@@ -411,6 +488,9 @@ func get_tower_info(slot_id: StringName) -> Dictionary:
 		"can_target": t.can_attack(),
 		"is_max": t.level >= get_max_level(t.data),
 		"sell_value": t.get_sell_value(),
+		"can_reclaim": t.can_reclaim(),
+		"reclaim_value": t.invested_gold,
+		"reclaim_time_left": t.get_reclaim_time_left(),
 	}
 	if not info.is_max:
 		var cost: int = t.data.levels[t.level].build_cost
@@ -442,8 +522,9 @@ func get_upgrade_block_reason(slot_id: StringName) -> StringName:
 	var gold := _gold()
 	if gold == null:
 		return &"NO_GOLD_MANAGER"
-	if not is_prep():
-		return &"NOT_PREP"
+	var operate := get_operate_block_reason()
+	if operate != &"":
+		return operate
 	if slot == null or slot.state != Enums.SlotState.OCCUPIED or slot.tower == null:
 		return &"NO_TOWER"
 	var t := slot.tower
@@ -465,6 +546,9 @@ func upgrade(slot_id: StringName) -> bool:
 func _do_upgrade(slot_id: StringName) -> bool:
 	var reason := get_upgrade_block_reason(slot_id)
 	var gold := _gold()
+	if reason == PAUSED or reason == IN_HAZARD:
+		EventBus.build_denied.emit(reason, 0)
+		return false
 	if reason == &"COMMANDER_LEVEL":
 		EventBus.build_denied.emit(&"COMMANDER_LEVEL", 0)
 		return false
@@ -491,14 +575,48 @@ func sell(slot_id: StringName) -> bool:
 func _do_sell(slot_id: StringName) -> bool:
 	var slot := find_slot(slot_id)
 	var gold := _gold()
-	if not is_prep() or slot == null or gold == null or slot.state != Enums.SlotState.OCCUPIED or slot.tower == null:
+	if slot == null or gold == null or slot.state != Enums.SlotState.OCCUPIED or slot.tower == null:
 		return false
+	if not _check_operate():
+		return false
+	# The greyed Sell button already says why, so no build_denied here.
 	if get_sell_locked_until_wave(slot_id) > 0:
 		return false
 	var refund := slot.tower.get_sell_value()
 	slot.clear_tower()
 	gold.add(refund, true, false)
 	EventBus.tower_sold.emit(slot_id)
+	return true
+
+## SELL-10: inside the reclaim window of a tower that has not been used yet, gives back all of
+## invested_gold (no sell share, no SELL_REFUND) and empties the slot like a sale.
+func can_reclaim(slot_id: StringName) -> bool:
+	var slot := find_slot(slot_id)
+	if slot == null or slot.state != Enums.SlotState.OCCUPIED or slot.tower == null:
+		return false
+	return can_operate() and slot.tower.can_reclaim()
+
+func reclaim(slot_id: StringName) -> bool:
+	if not _begin(slot_id):
+		return false
+	var ok := _do_reclaim(slot_id)
+	_end(slot_id)
+	return ok
+
+func _do_reclaim(slot_id: StringName) -> bool:
+	var slot := find_slot(slot_id)
+	var gold := _gold()
+	if slot == null or gold == null or slot.state != Enums.SlotState.OCCUPIED or slot.tower == null:
+		return false
+	if not _check_operate():
+		return false
+	if not slot.tower.can_reclaim():
+		EventBus.build_denied.emit(RECLAIM_CLOSED, 0)
+		return false
+	var refund := slot.tower.invested_gold
+	slot.clear_tower()
+	gold.add(refund, true, false)
+	EventBus.tower_reclaimed.emit(slot_id, refund)
 	return true
 
 ## Spends 1 Mithril and repairs the Fortress in one call. Returns true when HP was restored and the Mithril spent.
@@ -534,11 +652,9 @@ func _do_repair_fortress_mithril() -> bool:
 		return false
 	return true
 
-## In combat only Commander mode can change it, and never while paused.
+## BLD-13: under the same rule as every other building action.
 func can_change_priority() -> bool:
-	if is_prep():
-		return true
-	return is_commander_mode() and not TimeManager.is_paused
+	return can_operate()
 
 func set_priority(slot_id: StringName, priority: Enums.TargetPriority) -> bool:
 	if not _begin(slot_id):
@@ -574,6 +690,20 @@ func _begin(slot_id: StringName) -> bool:
 func _end(slot_id: StringName) -> void:
 	_busy.erase(slot_id)
 
+## BLD-13 inside a transaction: false, with the reason on build_denied, when it may not run now.
+func _check_operate() -> bool:
+	var reason := get_operate_block_reason()
+	if reason == &"":
+		return true
+	EventBus.build_denied.emit(reason, 0)
+	return false
+
+func _on_hazard_entered() -> void:
+	_in_hazard = true
+
+func _on_hazard_exited() -> void:
+	_in_hazard = false
+
 func _on_state_changed(new_state: StringName) -> void:
 	# Back from the Hazard Trial room is the same PREP: the towers were healed when it began.
 	var from_room := _wave_state == &"HAZARD_TRIAL"
@@ -592,6 +722,7 @@ func _on_mode_changed(mode: StringName) -> void:
 
 func _on_run_started() -> void:
 	_commander_level = 0
+	_in_hazard = false
 	_busy.clear()
 	_refresh_tutorial_rings()
 

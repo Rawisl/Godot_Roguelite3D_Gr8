@@ -142,6 +142,8 @@ func _reason_text(reason: StringName) -> String:
 			return tr(&"panel.build.blocks_path")
 		&"TUTORIAL":
 			return tr(&"panel.build.tutorial")
+		&"ENEMY_IN_CELL":
+			return tr(&"panel.build.enemy_in_cell")
 	return ""
 
 func _on_build_pressed(type: StringName, level: int) -> void:
