@@ -141,6 +141,11 @@ func test_entry_rules() -> void:
 	assert_true(_offers.back() == [3, trial._group_ids(trial.build_group(3)), multiplier, trial.group_size(multiplier)],
 		"The wave start publishes its multiplier and group")
 	assert_true(trial.entry_refusal() == &"", "Frontline near the portal can enter during combat")
+	var wheel := Node.new()
+	add_child(wheel)
+	wheel.add_to_group(&"frees_cursor")
+	assert_true(trial.entry_refusal() == HazardTrial.REASON_DIALOG, "An open slot wheel blocks Hazard entry")
+	wheel.free()
 	TimeManager.request_pause(TimeManager.REASON_USER)
 	assert_true(trial.entry_refusal() == HazardTrial.REASON_PAUSED, "Not while paused")
 	TimeManager.release_pause(TimeManager.REASON_USER)

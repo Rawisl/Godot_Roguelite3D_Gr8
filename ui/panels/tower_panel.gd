@@ -1,11 +1,11 @@
 class_name TowerPanel
 extends PanelContainer
-## Info and actions for the selected tower. Tower HP has no EventBus signal, so the
-## panel polls the service on real time while it is open.
+## Info and actions for the selected tower: Upgrade, then Sell and Reclaim side by side, then the
+## target priority. Usable whenever building is (PREP or combat, Commander mode); read only while
+## paused. Tower HP has no EventBus signal, so the panel polls the service on real time while open.
 
 signal closed
 
-const CONFIRM_DIALOG := preload("res://ui/screens/confirm_dialog.tscn")
 const BUTTON_LOCK_TIME := 0.15
 const REFRESH_INTERVAL := 0.2
 const SMALL_FONT_SIZE := 21
@@ -27,6 +27,8 @@ var _range_metric: Label
 var _rate: Label
 var _upgrade: PanelButton
 var _sell: PanelButton
+## Reclaim button over a thin bar with the share of the reclaim window still open.
+var _reclaim_box: VBoxContainer
 
 @onready var _title: Label = %Title
 @onready var _body: VBoxContainer = %Body
@@ -86,10 +88,7 @@ func refresh() -> void:
 	_range_metric.text = UiFormat.tr_fmt(&"tower.range_m", {"value": UiFormat.decimal(lv.attack_range)})
 	_rate.text = UiFormat.tr_fmt(&"tower.rate_s", {"value": UiFormat.decimal(lv.fire_rate)})
 
-	# Upgrade and sell show whenever building actions are allowed (any wave phase).
-	var in_prep := service.can_operate()
-	_upgrade.visible = in_prep
-	_sell.visible = in_prep
+	var block := SlotActions.transaction_block(service)
 	_upgrade.tooltip_text = ""
 	if info.is_max:
 		_upgrade.disabled = true
@@ -114,6 +113,13 @@ func refresh() -> void:
 		_sell.set_lines(UiFormat.tr_fmt(&"panel.tower.sell_locked", {"wave": sell_locked}))
 	else:
 		_sell.set_lines(UiFormat.tr_fmt(&"panel.tower.sell", {"gold": info.sell_value}))
+	SlotActions.show_reclaim(_reclaim_box, service, slot_id)
+	# Paused or in the Hazard Trial: everything stays readable, nothing can be pressed.
+	if block != &"":
+		var why := SlotActions.blocked_text(block)
+		for button: PanelButton in [_upgrade, _sell, _reclaim_box.get_node(^"Reclaim")]:
+			button.disabled = true
+			button.tooltip_text = why
 	_priority.refresh(slot_id, info, service)
 
 ## Wave until which the starter tower on this slot cannot be sold, 0 when it can.
@@ -154,10 +160,16 @@ func _build_body() -> void:
 	_upgrade.tall_height = UPGRADE_HEIGHT
 	_upgrade.pressed.connect(_on_upgrade_pressed)
 	_body.add_child(_upgrade)
+	var sales := HBoxContainer.new()
+	sales.add_theme_constant_override(&"separation", 8)
+	_body.add_child(sales)
 	_sell = PanelButton.new()
 	_sell.danger = true
-	_sell.pressed.connect(_on_sell_pressed)
-	_body.add_child(_sell)
+	_sell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_sell.pressed.connect(_on_sale_pressed.bind(false))
+	sales.add_child(_sell)
+	_reclaim_box = SlotActions.make_reclaim_box(_on_sale_pressed.bind(true))
+	sales.add_child(_reclaim_box)
 
 func _metric_icon(texture: Texture2D) -> TextureRect:
 	var icon := TextureRect.new()
@@ -195,27 +207,15 @@ func _on_upgrade_pressed() -> void:
 		service.upgrade(slot_id)
 	refresh()
 
-## Selling always asks first. The game keeps running; the dialog re-checks the tower and the
-## building rule when confirmed, and closes by itself as a cancel when the commander enters the Hazard Trial.
-func _on_sell_pressed() -> void:
+## Selling and reclaiming always ask first, in the dock, without pausing the game. The dialog
+## checks the tower again when confirmed.
+func _on_sale_pressed(reclaiming: bool) -> void:
 	if not _try_lock() or is_instance_valid(_transaction_dialog):
 		return
 	var service := _service()
-	if service == null:
+	if service == null or SlotActions.transaction_block(service) != &"":
 		return
-	var info := service.get_tower_info(slot_id)
-	if info.is_empty():
-		return
-	var id := slot_id
-	var dialog := CONFIRM_DIALOG.instantiate()
-	dialog.setup(&"dialog.sell.title", &"dialog.sell.body",
-		{"name": tr((info.data as TowerData).display_name), "level": info.level, "gold": info.sell_value},
-		true, func() -> bool: return service.can_operate() and not service.get_tower_info(id).is_empty())
-	dialog.confirmed.connect(func(): service.sell(id))
-	if ScreenManager.open_dialog(dialog):
-		_transaction_dialog = dialog
-	else:
-		dialog.queue_free()
+	_transaction_dialog = SlotActions.confirm_sale(service, slot_id, reclaiming)
 
 func _cancel_transaction_dialog() -> void:
 	if is_instance_valid(_transaction_dialog):

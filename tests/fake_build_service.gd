@@ -24,9 +24,12 @@ func get_tower_info(_slot_id: StringName) -> Dictionary:
 func is_prep() -> bool:
 	return prep
 
-## The panels read can_operate(); the checks drive it with the same flag.
+## The panels read can_operate() or its reason; the checks drive both with the same flag.
 func can_operate() -> bool:
 	return prep
+
+func get_operate_block_reason() -> StringName:
+	return &"" if prep else PAUSED
 
 func get_sell_locked_until_wave(_slot_id: StringName) -> int:
 	return sell_locked_until

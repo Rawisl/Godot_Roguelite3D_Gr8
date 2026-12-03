@@ -140,14 +140,15 @@ func _select(node: Node) -> void:
 			selected_slot = slot.slot_id
 			_set_selected_ring(slot)
 			EventBus.slot_selected.emit(slot.slot_id)
-	elif node is Fortress and _is_prep():
+	elif node is Fortress:
 		select_fortress()
 	else:
 		clear_selection()
 
-## Also used by the HUD Mithril button, so both open the Fortress panel the same way. PREP only.
+## Also used by the HUD Mithril button, so both open the Fortress panel the same way. Not from
+## inside the Hazard Trial.
 func select_fortress() -> void:
-	if not _is_prep():
+	if GameState.wave_state == &"HAZARD_TRIAL":
 		return
 	selected_slot = FORTRESS_ID
 	_set_selected_ring(null)
@@ -202,9 +203,10 @@ func _slot_of(node: Node) -> Slot:
 		p = p.get_parent()
 	return p as Slot
 
-## Left click is the attack in Frontline, so selecting works in PREP or Commander mode.
+## Left click is the attack in Frontline, which uses the slot wheel, so only Commander mode
+## selects by click, in PREP or combat. Nothing is picked from inside the Hazard Trial.
 func _can_select() -> bool:
-	return _is_prep() or _mode == &"COMMANDER"
+	return _mode == &"COMMANDER" and GameState.wave_state != &"HAZARD_TRIAL"
 
 func _is_prep() -> bool:
 	var service := _service()

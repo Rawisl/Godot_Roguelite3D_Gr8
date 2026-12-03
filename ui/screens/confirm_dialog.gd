@@ -1,9 +1,9 @@
 extends Control
 ## Shared dialog template: title, the concrete consequence, Cancel (focused by default)
 ## and Confirm. A notice keeps only the confirm button.
-## Transaction dialogs (sell, reclaim) dock next to the panel and never pause the game:
-## they re-check the action at the moment Confirm is pressed and close as a cancel when the
-## commander enters the Hazard Trial.
+## Transaction dialogs (Sell, Reclaim) sit in the dock and never pause the game: the run keeps
+## going while they are open. They close as a cancel when the commander enters the Hazard Trial
+## and re-check the action at the moment Confirm is pressed.
 
 signal confirmed
 signal cancelled
@@ -59,9 +59,10 @@ func _ready() -> void:
 	_cancel_button.text = tr(_cancel_key)
 	_cancel_button.visible = not is_notice()
 	%Glyph.warning = not is_notice()
-	if _title_key == &"dialog.sell.title":
+	if _title_key in [&"dialog.sell.title", &"dialog.reclaim.title"]:
 		_show_result(&"dialog.sell.refund", int(_params.get("gold", 0)))
-		_confirm_button.text = tr(&"dialog.sell.confirm")
+		_confirm_button.text = tr(&"dialog.reclaim.confirm" if _title_key == &"dialog.reclaim.title" else &"dialog.sell.confirm")
+		_body.text += "\n" + tr(&"dialog.sell.game_runs")
 	elif _title_key == &"dialog.run_recovered.title":
 		_show_result(&"dialog.run_recovered.gain", int(_params.get("value", 0)))
 		_body.hide()
@@ -85,7 +86,7 @@ func _show_result(label_key: StringName, value: int) -> void:
 	%Amount.text = tr(&"dialog.result.signed_value") % value
 	%Result.show()
 
-## The transaction stays next to the selected structure and the game keeps running.
+## The transaction stays in the dock next to the selected structure, without dimming the game.
 func _dock_transaction() -> void:
 	$Backdrop.hide()
 	var holder: CenterContainer = $Center

@@ -154,7 +154,7 @@ func entry_refusal() -> StringName:
 	var weapon_swap := commander.get_node_or_null(^"WeaponSwap") as WeaponSwap
 	if (mode_switch != null and mode_switch.is_busy()) or (weapon_swap != null and weapon_swap.is_wheel_open()):
 		return REASON_DIALOG
-	if ScreenManager.has_dialog():
+	if ScreenManager.has_dialog() or get_tree().has_group(&"frees_cursor"):
 		return REASON_DIALOG
 	if rs.hazard_used:
 		return REASON_USED

@@ -31,6 +31,7 @@ func _ready() -> void:
 	_close.pressed.connect(closed.emit)
 	_clear.pressed.connect(_on_clear_pressed)
 	EventBus.gold_changed.connect(_on_gold_changed)
+	EventBus.pause_changed.connect(_on_gold_changed)
 	_options.add_theme_constant_override(&"separation", 6)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_title.add_theme_font_size_override(&"font_size", 30)
@@ -61,6 +62,9 @@ func refresh() -> void:
 	_clear.visible = _is_ruined(service)
 	if _clear.visible:
 		_clear.set_lines(tr(&"panel.build.clear_rubble"))
+		var block := SlotActions.transaction_block(service)
+		_clear.disabled = block != &""
+		_clear.tooltip_text = SlotActions.blocked_text(block)
 
 func _is_ruined(service: BuildService) -> bool:
 	var slot := service.find_slot(slot_id)
@@ -80,6 +84,8 @@ func _make_button(opt: Dictionary) -> Button:
 	var lv: TowerLevelData = data.levels[opt.level - 1]
 
 	var reason: StringName = opt.locked_reason
+	if reason == &"":
+		reason = SlotActions.transaction_block(_service())
 	var short: bool = opt.shortfall > 0
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
@@ -144,7 +150,7 @@ func _reason_text(reason: StringName) -> String:
 			return tr(&"panel.build.tutorial")
 		&"ENEMY_IN_CELL":
 			return tr(&"panel.build.enemy_in_cell")
-	return ""
+	return SlotActions.blocked_text(reason)
 
 func _on_build_pressed(type: StringName, level: int) -> void:
 	if _locked:
@@ -159,7 +165,7 @@ func _lock() -> void:
 	await TimeManager.wait_real(BUTTON_LOCK_TIME)
 	_locked = false
 
-func _on_gold_changed(_gold: int) -> void:
+func _on_gold_changed(_value: Variant) -> void:
 	if visible:
 		refresh()
 
