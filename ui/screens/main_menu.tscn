@@ -177,6 +177,15 @@ theme_override_font_sizes/font_size = 35
 text = "menu.leaderboard"
 script = ExtResource("6_text")
 focus_neighbor_top = NodePath("../MetaShop")
+focus_neighbor_bottom = NodePath("../Encyclopedia")
+
+[node name="Encyclopedia" type="Button" parent="Interface/Layout/Menu"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 35
+text = "menu.encyclopedia"
+script = ExtResource("6_text")
+focus_neighbor_top = NodePath("../Leaderboard")
 focus_neighbor_bottom = NodePath("../Settings")
 
 [node name="Settings" type="Button" parent="Interface/Layout/Menu"]
@@ -185,7 +194,7 @@ mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 35
 text = "menu.settings"
 script = ExtResource("6_text")
-focus_neighbor_top = NodePath("../Leaderboard")
+focus_neighbor_top = NodePath("../Encyclopedia")
 focus_neighbor_bottom = NodePath("../Credits")
 
 [node name="Credits" type="Button" parent="Interface/Layout/Menu"]
