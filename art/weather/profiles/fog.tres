@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="WeatherProfile" format=3]
 
 [ext_resource type="Script" path="res://art/weather/weather_profile.gd" id="1_profile"]
+[ext_resource type="AudioStream" path="res://audio/ambience/fog_loop.ogg" id="2_ambience"]
 
 [resource]
 script = ExtResource("1_profile")
@@ -17,3 +18,5 @@ clear_around_commander = true
 overcast = 1.0
 sky_tint = Color(1, 1, 1, 1)
 screen_tint = Color(0.76, 0.8, 0.86, 0.06)
+ambience = ExtResource("2_ambience")
+ambience_db = -6.0
