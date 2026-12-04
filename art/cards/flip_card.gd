@@ -17,12 +17,14 @@ const LOOKS := {
 }
 ## The back, the same for every kind: wood, gold border, gold ornaments.
 const BACK_LOOK: CardLook = preload("res://art/cards/looks/back.tres")
+## Size the faces are laid out at; they are scaled to card_size, so a smaller card keeps its layout.
+const DESIGN_SIZE := Vector2(200, 280)
 ## Every text on the card: a plain sans that stays readable at card size.
 const CARD_FONT := preload("res://ui/theme/fonts/BeVietnamPro-Bold.ttf")
 ## The card is drawn this many times bigger than shown, then scaled down by the shader.
 const SUPERSAMPLE := 2
 
-@export var card_size := Vector2(200, 280)
+@export var card_size := Vector2(170, 238)
 ## Room around the card for the near edge when it turns and for the shadow.
 @export var margin := Vector2(60, 60)
 ## Seconds of one flip, and how high the card lifts on the way.
@@ -109,6 +111,8 @@ func _flip(target: float, delay: float) -> void:
 func _make_viewport(content: Control) -> SubViewport:
 	var viewport := SubViewport.new()
 	viewport.size = Vector2i(card_size) * SUPERSAMPLE
+	viewport.size_2d_override = Vector2i(DESIGN_SIZE) * SUPERSAMPLE
+	viewport.size_2d_override_stretch = true
 	viewport.transparent_bg = true
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	viewport.add_child(content)
@@ -124,7 +128,7 @@ func _panel(fill: Color, border: Color, width: int) -> Panel:
 	box.set_corner_radius_all(12 * SUPERSAMPLE)
 	var panel := Panel.new()
 	panel.add_theme_stylebox_override(&"panel", box)
-	panel.size = card_size * SUPERSAMPLE
+	panel.size = DESIGN_SIZE * SUPERSAMPLE
 	return panel
 
 
@@ -133,12 +137,12 @@ func _pattern(pattern_kind: int, lines: Color, accent: Color) -> ColorRect:
 	var material := ShaderMaterial.new()
 	material.shader = PATTERN_SHADER
 	material.set_shader_parameter(&"kind", pattern_kind)
-	material.set_shader_parameter(&"card_size", card_size)
+	material.set_shader_parameter(&"card_size", DESIGN_SIZE)
 	material.set_shader_parameter(&"line_color", lines)
 	material.set_shader_parameter(&"accent_color", accent)
 	var overlay := ColorRect.new()
 	overlay.material = material
-	overlay.size = card_size * SUPERSAMPLE
+	overlay.size = DESIGN_SIZE * SUPERSAMPLE
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return overlay
 
@@ -160,16 +164,16 @@ func _build_front() -> Control:
 	var look: CardLook = LOOKS[kind]
 	var panel := _panel(look.paper, look.border, 10 if kind == Kind.BOSS else 7)
 	panel.add_child(_pattern(kind, look.lines, look.accent))
-	var width := card_size.x - 20.0
+	var width := DESIGN_SIZE.x - 20.0
 	if kind == Kind.CURSE:
 		# Curse card: the modifier's icon, its name on a banner and what it does to the enemies. Its
 		# wave shows on the deck, not on the card.
-		_add_picture(panel, Rect2(card_size.x * 0.5 - 48, 38, 96, 96), Color(0.1, 0.05, 0.14))
-		_add_banner(panel, title, 18, 150, card_size.x - 40, look)
-		panel.add_child(_bold(_label(traits, 15, look.count_ink, Vector2(18, 196), card_size.x - 36)))
+		_add_picture(panel, Rect2(DESIGN_SIZE.x * 0.5 - 48, 38, 96, 96), Color(0.1, 0.05, 0.14))
+		_add_banner(panel, title, 18, 150, DESIGN_SIZE.x - 40, look)
+		panel.add_child(_bold(_label(traits, 15, look.count_ink, Vector2(18, 196), DESIGN_SIZE.x - 36)))
 		return panel
-	_add_picture(panel, Rect2(22, 22, card_size.x - 44, 136), Color(0.25, 0.22, 0.2))
-	_add_banner(panel, title, 18, 166, card_size.x - 40, look)
+	_add_picture(panel, Rect2(22, 22, DESIGN_SIZE.x - 44, 136), Color(0.25, 0.22, 0.2))
+	_add_banner(panel, title, 18, 166, DESIGN_SIZE.x - 40, look)
 	# Enemy and boss cards show only their count under the name.
 	_count_label = _label("×%d" % count, 28, look.count_ink, Vector2(10, 214), width)
 	panel.add_child(_count_label)
@@ -181,7 +185,7 @@ func _add_banner(panel: Panel, text: String, font_size: int, top: float, width: 
 		look: CardLook) -> void:
 	var height := font_size + 12.0
 	var plate := _panel(look.border, look.accent, 1)
-	plate.position = Vector2((card_size.x - width) * 0.5, top) * SUPERSAMPLE
+	plate.position = Vector2((DESIGN_SIZE.x - width) * 0.5, top) * SUPERSAMPLE
 	plate.size = Vector2(width, height) * SUPERSAMPLE
 	(plate.get_theme_stylebox(&"panel") as StyleBoxFlat).set_corner_radius_all(int(height * 0.5) * SUPERSAMPLE)
 	panel.add_child(plate)
@@ -192,7 +196,7 @@ func _add_banner(panel: Panel, text: String, font_size: int, top: float, width: 
 			fitted * SUPERSAMPLE).x > (width - 14.0) * SUPERSAMPLE:
 		fitted -= 1
 	var label := _bold(_label(text, fitted, text_color,
-			Vector2((card_size.x - width) * 0.5, top + 3.0 + (font_size - fitted) * 0.5), width))
+			Vector2((DESIGN_SIZE.x - width) * 0.5, top + 3.0 + (font_size - fitted) * 0.5), width))
 	label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	# The font sits a little low in its box; nudge it to the plate's middle.
 	label.position.y -= 2.0 * SUPERSAMPLE
