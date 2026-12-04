@@ -141,6 +141,12 @@ var waves_cleared: int:
 var spawn_timer: float = 0.0
 
 var spawn_point: Vector3 = Vector3(14.0, 0.0, 0.0)
+## Every spawn zone of the level, sorted by name so the lane draw is stable, and the main
+## one (group spawn_zone_main, else the first). Empty without a level: spawn_point is used.
+var _spawn_zones: Array[Area3D] = []
+var _main_zone: Area3D = null
+## The wave whose lane was last announced on wave_lane_chosen.
+var _lane_sent_for: int = -1
 var spawn_zone_half_extents: Vector3 = Vector3(6.0, 2.0, 8.0)
 var enemy_container: Node3D = null
 
@@ -369,7 +375,8 @@ func _setup_container() -> void:
 				if candidate != null:
 					enemy_container = candidate
 
-	var sz := get_tree().get_first_node_in_group(&"spawn_zone") as Area3D
+	_collect_spawn_zones()
+	var sz := _main_zone
 	if sz == null:
 		var root := get_tree().current_scene
 		if root != null:
@@ -381,6 +388,109 @@ func _setup_container() -> void:
 		if col != null and col.shape is BoxShape3D:
 			var box := col.shape as BoxShape3D
 			spawn_zone_half_extents = box.size * 0.5
+
+
+func _collect_spawn_zones() -> void:
+	_spawn_zones.clear()
+	_main_zone = null
+	for node in get_tree().get_nodes_in_group(&"spawn_zone"):
+		var zone := node as Area3D
+		if zone != null:
+			_spawn_zones.append(zone)
+	_spawn_zones.sort_custom(func(a: Area3D, b: Area3D) -> bool: return String(a.name) < String(b.name))
+	for zone in _spawn_zones:
+		if zone.is_in_group(&"spawn_zone_main"):
+			_main_zone = zone
+			break
+	if _main_zone == null and not _spawn_zones.is_empty():
+		_main_zone = _spawn_zones[0]
+
+
+## The spawn zone a wave uses: the main one for waves 1 to GameConfig.lane_main_only_waves, boss
+## waves and a level with one zone; otherwise one zone drawn by an RNG seeded from run_seed and
+## the wave, so the same run_seed gives the same lanes.
+func get_wave_zone(wave_num: int) -> Area3D:
+	var zones: Array[Area3D] = []
+	for zone in _spawn_zones:
+		if is_instance_valid(zone):
+			zones.append(zone)
+	if zones.size() <= 1 or wave_num <= GameConfig.lane_main_only_waves or is_boss_wave(wave_num):
+		return _main_zone if is_instance_valid(_main_zone) else (zones[0] if not zones.is_empty() else null)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([run_seed, "lane", wave_num])
+	return zones[rng.randi_range(0, zones.size() - 1)]
+
+
+## Name of the wave's spawn zone, as sent on wave_lane_chosen; empty without zones.
+func get_wave_lane(wave_num: int) -> StringName:
+	var zone := get_wave_zone(wave_num)
+	return StringName(zone.name) if zone != null else &""
+
+
+## Announces the lane of `wave_num` once, so the map lights the warning of the next wave.
+func _announce_lane(wave_num: int) -> void:
+	if wave_num == _lane_sent_for or _spawn_zones.is_empty():
+		return
+	_lane_sent_for = wave_num
+	EventBus.wave_lane_chosen.emit(wave_num, get_wave_lane(wave_num))
+
+
+## The lane curve of a zone: its "lane" metadata, else the curve that starts nearest to it.
+func get_zone_lane_curve(zone: Area3D) -> Path3D:
+	if zone == null:
+		return null
+	if zone.has_meta(&"lane"):
+		var path := zone.get_node_or_null(zone.get_meta(&"lane")) as Path3D
+		if path != null:
+			return path
+	var best: Path3D = null
+	var best_d := INF
+	for node in get_tree().get_nodes_in_group(&"lane_curve"):
+		var path := node as Path3D
+		if path == null or path.curve == null or path.curve.point_count < 2:
+			continue
+		var start := path.to_global(path.curve.get_point_position(0))
+		var d := Vector2(start.x - zone.global_position.x, start.z - zone.global_position.z).length()
+		if d < best_d:
+			best_d = d
+			best = path
+	return best
+
+
+## Half extents of a zone's box on the ground plane; the default size without a box.
+func _zone_half_extents(zone: Area3D) -> Vector3:
+	if zone != null:
+		var col := zone.get_node_or_null("CollisionShape3D") as CollisionShape3D
+		if col != null and col.shape is BoxShape3D:
+			return (col.shape as BoxShape3D).size * 0.5
+	return spawn_zone_half_extents
+
+
+## A random point inside the spawn zone of `wave_num`, rolled on the wave RNG.
+func _random_point_in_wave_zone(wave_num: int) -> Vector3:
+	var zone := get_wave_zone(wave_num)
+	var centre := spawn_point
+	var half := spawn_zone_half_extents
+	if zone != null:
+		centre = zone.global_position
+		centre.y = 0.0
+		half = _zone_half_extents(zone)
+	var rng: RandomNumberGenerator = _wave_rng if _wave_rng != null else RandomNumberGenerator.new()
+	var offset_x: float = rng.randf_range(-half.x + 0.5, half.x - 0.5)
+	var offset_z: float = rng.randf_range(-half.z + 0.5, half.z - 0.5)
+	return centre + Vector3(offset_x, 0.0, offset_z)
+
+
+## True when `point` is inside the box of `zone` on the ground plane.
+static func is_in_zone(zone: Area3D, point: Vector3) -> bool:
+	if zone == null:
+		return false
+	var col := zone.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if col == null or not (col.shape is BoxShape3D):
+		return false
+	var local := col.global_transform.affine_inverse() * point
+	var half := (col.shape as BoxShape3D).size * 0.5
+	return absf(local.x) <= half.x and absf(local.z) <= half.z
 
 
 func get_enemy_scene(enemy_id: StringName) -> PackedScene:
@@ -680,6 +790,8 @@ func start_combat() -> void:
 	if hazard_trial != null:
 		hazard_trial.offer(current_wave)
 	EventBus.wave_started.emit(current_wave, is_boss)
+	# The next wave's lane is fixed the moment this one starts spawning.
+	_announce_lane(current_wave + 1)
 	_refresh_next_wave_available()
 	if is_new_wave:
 		_send_wave_preview()
@@ -956,6 +1068,7 @@ func _append_wave_to_queue(wave_num: int) -> void:
 
 func _send_wave_preview() -> void:
 	var wave_num := _upcoming_wave()
+	_announce_lane(wave_num)
 	EventBus.wave_preview_ready.emit(wave_num, get_wave_plan(wave_num), is_boss_wave(wave_num), get_wave_curse_id(wave_num))
 
 
@@ -1061,12 +1174,10 @@ func _wave_enemies() -> Array[Enemy]:
 	return result
 
 
-## A random point in the spawn zone, for a unit sent back to walk the lane again.
-func random_spawn_zone_point() -> Vector3:
-	var rng: RandomNumberGenerator = _wave_rng if _wave_rng != null else RandomNumberGenerator.new()
-	var offset_x: float = rng.randf_range(-spawn_zone_half_extents.x + 0.5, spawn_zone_half_extents.x - 0.5)
-	var offset_z: float = rng.randf_range(-spawn_zone_half_extents.z + 0.5, spawn_zone_half_extents.z - 0.5)
-	return spawn_point + Vector3(offset_x, 0.0, offset_z)
+## A random point in a spawn zone, for a unit sent back to walk the lane again: the zone of
+## `wave_num`, the running wave when it is below 1.
+func random_spawn_zone_point(wave_num: int = -1) -> Vector3:
+	return _random_point_in_wave_zone(wave_num if wave_num >= 1 else _latest_started_wave)
 
 
 func _is_position_occupied(pos: Vector3, min_dist: float = 1.0) -> bool:
@@ -1091,10 +1202,9 @@ func _try_spawn_next_enemy() -> void:
 	if spawn_queue.is_empty():
 		return
 
-	var rng: RandomNumberGenerator = _wave_rng if _wave_rng != null else RandomNumberGenerator.new()
-	var offset_x: float = rng.randf_range(-spawn_zone_half_extents.x + 0.5, spawn_zone_half_extents.x - 0.5)
-	var offset_z: float = rng.randf_range(-spawn_zone_half_extents.z + 0.5, spawn_zone_half_extents.z - 0.5)
-	var candidate_pos: Vector3 = spawn_point + Vector3(offset_x, 0.0, offset_z)
+	# The whole wave comes out of its own lane.
+	var next_label: int = _spawn_waves[0] if not _spawn_waves.is_empty() else _latest_started_wave
+	var candidate_pos: Vector3 = _random_point_in_wave_zone(next_label)
 	_last_candidate_pos = candidate_pos
 
 	var overlap_r: float = wave_table.spawn_overlap_radius if wave_table != null else 1.0
@@ -1141,6 +1251,9 @@ func _spawn_enemy_at(spawn_pos: Vector3) -> void:
 	enemy.position = spawn_pos
 	enemy.spawn_grace = true
 	enemy.is_in_spawn_zone = true
+	var zone := get_wave_zone(label)
+	enemy.spawn_zone_area = zone
+	enemy.lane_path = get_zone_lane_curve(zone)
 
 	# Apply wave scale factors at spawn time. Immutable while alive.
 	apply_wave_scale_to(enemy, label)
@@ -1193,6 +1306,18 @@ func _sync_spawn_waves(wave_num: int) -> void:
 	while _spawn_waves.size() < spawn_queue.size():
 		_spawn_waves.append(wave_num)
 	_spawn_waves.resize(spawn_queue.size())
+
+
+## True while a unit labelled wave_num still waits in the spawn queue. The lane warning asks it
+## when a unit spawns, so a wave's lane goes out as soon as that wave has finished spawning even
+## when the next wave, started early, still fills the shared queue.
+func has_queued_units(wave_num: int) -> bool:
+	for i in spawn_queue.size():
+		# An entry without a label spawns as the latest started wave (see _spawn_enemy_at).
+		var label: int = _spawn_waves[i] if i < _spawn_waves.size() else _latest_started_wave
+		if label == wave_num:
+			return true
+	return false
 
 
 ## True while a unit of wave_num or of an earlier wave is alive or still queued.
@@ -1301,6 +1426,7 @@ func _spawn_boss() -> void:
 	boss_inst.position = boss_pos
 	boss_inst.spawn_grace = true
 	boss_inst.is_in_spawn_zone = true
+	boss_inst.lane_path = get_zone_lane_curve(_main_zone)
 
 	apply_wave_scale_to(boss_inst, current_wave)
 

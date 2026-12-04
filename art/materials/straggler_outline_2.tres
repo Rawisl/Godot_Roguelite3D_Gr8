@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://art/shaders/unit_outline.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "straggler_outline_2"
+render_priority = -1
+shader = ExtResource("1_shader")
+shader_parameter/outline_color = Color(0.949, 0.6, 0.29, 1)
+shader_parameter/width = 0.035
+shader_parameter/distance_grow = 0.0015

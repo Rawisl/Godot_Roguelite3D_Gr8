@@ -124,6 +124,21 @@ Không trùng màu với model để vòng chọn, thanh máu, aura luôn tách 
 | enemy_primary | `#7A4FA0` | Viền, aura, thanh máu quân địch |
 | enemy_boss | `#B0402E` | Điểm nhấn boss (không trùng telegraph) |
 
+## Dấu hiệu luật mới trên quân và tower (W12-KT16)
+
+Viền tồn đọng dùng `art/shaders/unit_outline.gdshader` (vỏ ngược, gắn bằng `material_overlay`, một material dùng chung cho mỗi mức nên 70 quân không tạo thêm bản sao). Đỏ của mức 3 ngả sẫm hơn đỏ telegraph để không lẫn với cảnh báo; viền luôn bám theo hình quân, telegraph luôn là vùng trên mặt đất.
+
+| Tên | Hex | Dùng cho | Material |
+|---|---|---|---|
+| straggler_age_1 | `#F2C94C` | Viền quân cũ hơn 1 wave (WAVE-24, EN-31, FBK-16) | `art/materials/straggler_outline_1.tres` |
+| straggler_age_2 | `#F2994A` | Viền quân cũ hơn 2 wave | `art/materials/straggler_outline_2.tres` |
+| straggler_age_3 | `#D9483B` | Viền quân cũ từ 3 wave trở lên | `art/materials/straggler_outline_3.tres` |
+| curse_swift | `#56CCF2` | Hào quang dưới chân quân mang thẻ Linh hoạt (MOD-05, FBK-17) | `art/materials/curse_aura.tres`, màu từ `data/waves/curse_swift.tres` |
+| curse_armored | `#9B6BE3` | Hào quang dưới chân quân mang thẻ Bền bỉ | `art/materials/curse_aura.tres`, màu từ `data/waves/curse_armored.tres` |
+| tower_fire_slow | `#56CCF2` | Vòng trên nóc tower bị Sniper bắn chậm (TWR-19, CMB-17) | `entities/tower/fire_slow_mark.tscn` |
+
+Hào quang là vòng dưới chân, không phải viền, nên quân vừa tồn đọng vừa mang thẻ vẫn đọc được cả hai. Boss không có viền và không mang thẻ.
+
 ## Tín hiệu gameplay
 
 | Tên | Hex | Dùng cho |

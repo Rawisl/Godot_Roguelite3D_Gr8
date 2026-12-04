@@ -34,10 +34,10 @@ func _ready() -> void:
 	EventBus.camera_view_changed.connect(func(view: StringName) -> void: views.append(view))
 	test_view_key_toggles_in_frontline()
 	test_uses_corridor_settings()
-	test_view_key_ignored_in_prep()
-	test_prep_forces_top_down_then_restores()
+	test_view_key_works_in_prep()
+	test_prep_keeps_view()
 	test_commander_mode_orbits_on_wall()
-	test_boss_intro_restores_choice()
+	test_boss_intro_keeps_view()
 	test_hazard_unchanged()
 	test_cursor_captured_in_corridor_chase()
 	test_run_end_frees_cursor()
@@ -91,9 +91,8 @@ func _ready() -> void:
 	test_dither_fade_ignores_other_materials()
 	test_dither_alpha_is_plain_uniform()
 	test_occlusion_shadow_proxy_uses_original_material()
-	test_combat_defaults_to_third_person()
-	test_boss_wave_defaults_to_third_person()
-	test_prep_stays_top_down()
+	test_run_opens_top_down()
+	test_wave_phases_never_change_view()
 	_clear_rig()
 	commander_mock.free()
 	await test_commander_aims_along_camera()
@@ -118,8 +117,6 @@ func _new_rig() -> void:
 	add_child(bounds)
 	rig = CameraRig.new()
 	rig.bounds = bounds
-	# The older cases start every wave on the top-down view and turn the chase on themselves.
-	rig.combat_starts_third_person = false
 	corridor_camera = Camera3D.new()
 	corridor_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	rig.add_child(corridor_camera)
@@ -192,24 +189,25 @@ func test_uses_corridor_settings() -> void:
 			"uses_corridor_settings: fov from the resource, looking along the corridor")
 
 
-func test_view_key_ignored_in_prep() -> void:
+func test_view_key_works_in_prep() -> void:
 	_new_rig()
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	views.clear()
 	rig.toggle_view()
-	_check(not rig.is_third_person_chosen() and views.is_empty(),
-			"view_key_ignored_in_prep: no choice and no signal")
+	_check(rig.is_third_person() and views == [&"THIRD_PERSON"],
+			"view_key_works_in_prep: T turns the view on in PREP too (CAM-20)")
 
 
-func test_prep_forces_top_down_then_restores() -> void:
+func test_prep_keeps_view() -> void:
 	_combat_rig()
 	rig.toggle_view()
+	views.clear()
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-	_check(rig.get_view() == &"TOP_DOWN" and corridor_camera.current
-			and rig.is_third_person_chosen(), "prep_forces_top_down: PREP shows top-down, choice kept")
+	_check(rig.get_view() == &"THIRD_PERSON" and _chase().current and views.is_empty(),
+			"prep_keeps_view: PREP does not change the view")
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
-	_check(rig.get_view() == &"THIRD_PERSON" and _chase().current,
-			"prep_forces_top_down: the view returns after PREP")
+	_check(rig.get_view() == &"THIRD_PERSON" and views.is_empty(),
+			"prep_keeps_view: the next wave does not either")
 
 
 func test_commander_mode_orbits_on_wall() -> void:
@@ -229,19 +227,52 @@ func test_commander_mode_orbits_on_wall() -> void:
 			"commander_mode_orbits_on_wall: off restores the ortho camera and size")
 
 
-func test_boss_intro_restores_choice() -> void:
+func test_boss_intro_keeps_view() -> void:
 	_combat_rig()
 	rig.toggle_view()
 	views.clear()
+	frames.clear()
+	# A hit shakes the camera just before the intro starts.
+	rig.add_shake(0.8)
+	_step(0.05)
+	var shake_at_intro := rig.get_shake_offset()
 	EventBus.state_changed.emit(&"BOSS_INTRO", GameState.wave_state)
-	_check(rig.get_view() == &"TOP_DOWN" and rig.is_in_boss_intro()
-			and rig.get_frame() == &"BOSS_INTRO", "boss_intro_restores_choice: the intro cuts to top-down")
+	_check(rig.get_view() == &"THIRD_PERSON" and rig.is_in_boss_intro() and frames.is_empty(),
+			"boss_intro_keeps_view: the intro keeps the view and the frame (CAM-21)")
 	rig.toggle_view()
-	_check(rig.is_third_person_chosen() and not rig.is_third_person(),
-			"boss_intro_restores_choice: T does nothing in the intro")
+	_check(rig.is_third_person_chosen() and rig.is_third_person(),
+			"boss_intro_keeps_view: T does nothing in the intro")
+
+	# The intro freezes the chase view: mouse, wheel and the follow leave its transform alone.
+	var frozen := _chase().global_transform
+	var rig_at := rig.position
+	rig._captured = true
+	var motion := InputEventMouseMotion.new()
+	motion.screen_relative = Vector2(240, -120)
+	motion.relative = motion.screen_relative
+	rig._input(motion)
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	wheel.pressed = true
+	rig._input(wheel)
+	commander_mock.global_position = Vector3(2.0, 0.0, 1.0)
+	_step(0.5)
+	_check(_chase().global_transform.is_equal_approx(frozen) and rig.position.is_equal_approx(rig_at),
+			"boss_intro_keeps_view: mouse and follow do not move the chase camera in the intro")
+	_check(not shake_at_intro.is_zero_approx() and rig.get_shake_offset().is_equal_approx(shake_at_intro),
+			"boss_intro_keeps_view: a shake started before the intro holds its offsets through it")
+
 	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
-	_check(rig.is_third_person() and views == [&"TOP_DOWN", &"THIRD_PERSON"],
-			"boss_intro_restores_choice: the view returns after the intro")
+	_check(rig.is_third_person() and views.is_empty() and not rig.is_in_boss_intro(),
+			"boss_intro_keeps_view: the fight goes on in the same view")
+	_check(_chase().global_transform.is_equal_approx(frozen),
+			"boss_intro_keeps_view: the fight starts from the frozen transform")
+	_step(0.5)
+	_check(not rig.position.is_equal_approx(rig_at),
+			"boss_intro_keeps_view: the follow resumes after the intro")
+	_check(not rig.get_shake_offset().is_equal_approx(shake_at_intro),
+			"boss_intro_keeps_view: the shake runs on after the intro")
+	commander_mock.global_position = Vector3.ZERO
 
 
 func test_hazard_unchanged() -> void:
@@ -266,10 +297,11 @@ func test_hazard_unchanged() -> void:
 	EventBus.hazard_trial_entered.emit(5, [])
 	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-	_check(rig.get_view() == &"TOP_DOWN", "hazard_unchanged: PREP after the room is top-down")
+	_check(rig.is_third_person() and _chase().current,
+			"hazard_unchanged: leaving the room returns to the third-person view chosen before (CAM-20)")
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_check(rig.is_third_person() and _chase().current,
-			"hazard_unchanged: the chosen view returns after PREP")
+			"hazard_unchanged: the next wave keeps it")
 	_clear_rig()
 	room.free()
 
@@ -1462,38 +1494,27 @@ func test_occlusion_shadow_proxy_uses_original_material() -> void:
 	tower.free()
 
 
-func _default_rig() -> void:
+func test_run_opens_top_down() -> void:
 	_new_rig()
-	rig.combat_starts_third_person = true
-
-
-func test_combat_defaults_to_third_person() -> void:
-	_default_rig()
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
-	var first := rig.is_third_person()
+	_check(not rig.is_third_person() and not rig.is_third_person_chosen() and corridor_camera.current,
+			"run_opens_top_down: the run opens top-down and the first wave does not switch (CAM-20)")
+
+
+func test_wave_phases_never_change_view() -> void:
+	_combat_rig()
 	rig.toggle_view()
-	var switched := not rig.is_third_person_chosen()
-	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
-	_check(first and switched and rig.is_third_person_chosen() and rig.is_third_person(),
-			"combat_defaults_to_third_person: every wave starts third-person, even after T to top-down")
-
-
-func test_boss_wave_defaults_to_third_person() -> void:
-	_default_rig()
-	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
+	views.clear()
+	for state in [&"PREP", &"COMBAT", &"BOSS_INTRO", &"BOSS_COMBAT", &"PREP", &"COMBAT"]:
+		EventBus.state_changed.emit(state, GameState.wave_state)
+	_check(rig.is_third_person() and views.is_empty(),
+			"wave_phases_never_change_view: third-person stays through every phase")
 	rig.toggle_view()
-	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-	EventBus.state_changed.emit(&"BOSS_INTRO", GameState.wave_state)
-	var intro_top_down := rig.get_frame() == &"BOSS_INTRO" and not rig.is_third_person()
-	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
-	_check(intro_top_down and rig.is_third_person(),
-			"boss_wave_defaults_to_third_person: the intro still plays top-down, then third-person")
+	views.clear()
+	for state in [&"PREP", &"COMBAT", &"BOSS_INTRO", &"BOSS_COMBAT"]:
+		EventBus.state_changed.emit(state, GameState.wave_state)
+	_check(not rig.is_third_person() and views.is_empty(),
+			"wave_phases_never_change_view: top-down stays through every phase")
 
 
-func test_prep_stays_top_down() -> void:
-	_default_rig()
-	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
-	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-	_check(not rig.is_third_person() and corridor_camera.current,
-			"prep_stays_top_down: building is still seen from above")

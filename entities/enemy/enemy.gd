@@ -70,6 +70,8 @@ var is_dead: bool = false
 var spawn_wave: int = 1
 ## Curse card of the wave this unit spawned with, null without one. Kept until the unit dies.
 var curse: WaveModifierData = null
+## Straggler outline and curse aura.
+var _markers: UnitMarkers = null
 var wave_hp_mult: float = 1.0
 var wave_dmg_mult: float = 1.0
 ## Speed scale of the wave, times the speed factor of the curse card once one is applied.
@@ -170,6 +172,11 @@ static func invalidate_node_cache() -> void:
 	_cached_enemies.clear()
 # Shared lane reference used for nav_progress calculation.
 static var _lane: Path3D = null
+## The lane curve of the zone this unit spawned in; nav_progress is measured on it.
+## Null falls back to the level's main lane.
+var lane_path: Path3D = null
+## The spawn zone this unit came out of; it leaves spawn grace when it walks out of that box.
+var spawn_zone_area: Area3D = null
 static var _lane_ref_length: float = 0.0
  
 @onready var health: HealthComponent = %Health
@@ -207,6 +214,10 @@ var hit_by_commander: bool:
  
 func _ready() -> void:
 	add_to_group(&"enemy")
+	_markers = UnitMarkers.new()
+	_markers.name = "UnitMarkers"
+	_markers.setup(self)
+	add_child(_markers)
 	_collect_hurt_shapes()
 
 	if not _node_cache_events_connected and EventBus != null:
@@ -316,7 +327,16 @@ func update_nav_progress() -> void:
 	nav_progress = _lane_ref_length - remaining
 
 
+## The unit's own lane when it has one, else the level's main lane. Every lane measures against
+## the longest one (_lane_ref_length), so nav_progress compares units of different lanes.
 func _get_lane() -> Path3D:
+	var main := _get_main_lane()
+	if is_instance_valid(lane_path) and lane_path.is_inside_tree() and lane_path.curve != null and lane_path.curve.point_count >= 2:
+		return lane_path
+	return main
+
+
+func _get_main_lane() -> Path3D:
 	if is_instance_valid(_lane) and _lane.is_inside_tree():
 		return _lane
 	_lane = null
@@ -789,7 +809,7 @@ func recycle() -> bool:
 	var wm := get_tree().get_first_node_in_group(&"wave_manager") if is_inside_tree() else null
 	var point: Vector3 = FALLBACK_SPAWN_POINT
 	if wm != null and wm.has_method(&"random_spawn_zone_point"):
-		point = wm.call(&"random_spawn_zone_point")
+		point = wm.call(&"random_spawn_zone_point", spawn_wave)
 	global_position = point
 	velocity = Vector3.ZERO
 	_charge_detour_until = -INF
@@ -1058,6 +1078,8 @@ func apply_curse(mod: WaveModifierData) -> void:
 		return
 	curse = mod
 	wave_speed_mult *= mod.speed_mult
+	if _markers != null:
+		_markers.refresh()
 	if is_frenzied:
 		speed_multiplier = wave_speed_mult * GameConfig.frenzy_speed_mult
 	else:
@@ -1300,6 +1322,8 @@ func _update_state(delta: float) -> void:
 		Enums.EnemyState.SPAWN:
 			spawn_grace_timer += delta
 			var exited_zone: bool = (global_position.x < _spawn_zone_min_x)
+			if is_instance_valid(spawn_zone_area):
+				exited_zone = not WaveManager.is_in_zone(spawn_zone_area, global_position)
 			var expired: bool = (spawn_grace_timer >= GameConfig.spawn_grace_max_time)
 			if exited_zone or expired:
 				spawn_grace = false

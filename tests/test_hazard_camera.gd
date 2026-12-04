@@ -224,8 +224,8 @@ func _test_exit_orders() -> void:
 	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_check(get_viewport().get_camera_3d() == corridor_camera
-			and frames == [&"HAZARD_TRIAL", &"OVERVIEW"]
-			and rig.is_panning_enabled(), "leaving restores the corridor once")
+			and frames == [&"HAZARD_TRIAL", &"FRONTLINE"]
+			and not rig.is_third_person(), "leaving restores the corridor once, in the commander's own frame")
 	_new_rig()
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	frames.clear()
@@ -234,6 +234,6 @@ func _test_exit_orders() -> void:
 	EventBus.hazard_trial_entered.emit(5, [])
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
-	_check(frames == [&"HAZARD_TRIAL", &"OVERVIEW"]
+	_check(frames == [&"HAZARD_TRIAL", &"FRONTLINE"]
 			and get_viewport().get_camera_3d() == corridor_camera,
 			"the opposite signal order also restores the corridor once")

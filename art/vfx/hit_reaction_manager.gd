@@ -157,9 +157,17 @@ func _set_flash(hit: Dictionary, on: bool) -> void:
 			hit.before[geometry] = geometry.material_overlay
 			geometry.material_overlay = flash_material
 		elif geometry.material_overlay == flash_material:
-			geometry.material_overlay = hit.before.get(geometry)
+			geometry.material_overlay = _restored(geometry, hit.before.get(geometry))
 		else:
 			_handed_back[geometry] = hit.before.get(geometry)
+
+
+## What the flash hands back: the overlay from before it, except that a straggler outline (or
+## none) is read again, since the unit's outline tier may have changed during the flash.
+func _restored(geometry: GeometryInstance3D, before: Variant) -> Material:
+	if before == null or UnitMarkers.is_outline(before as Material):
+		return UnitMarkers.base_overlay(geometry)
+	return before as Material
 
 
 func _settle_handed_back() -> void:
@@ -167,7 +175,7 @@ func _settle_handed_back() -> void:
 		if not is_instance_valid(geometry):
 			_handed_back.erase(geometry)
 		elif geometry.material_overlay == flash_material:
-			geometry.material_overlay = _handed_back[geometry]
+			geometry.material_overlay = _restored(geometry, _handed_back[geometry])
 			_handed_back.erase(geometry)
 
 
