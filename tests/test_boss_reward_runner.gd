@@ -66,6 +66,9 @@ func _ready() -> void:
 	await test_enraged_boss_still_gives_charge()
 	await test_bosses_defeated_counted()
 	await test_no_boss_reward_when_run_lost()
+	await test_same_frame_loss_cancels_boss_reward(true)
+	await test_same_frame_loss_cancels_boss_reward(false)
+	await test_boss_reward_paid_at_end_of_frame()
 	await test_boss_reward_past_table()
 	await test_no_popup_without_boss()
 
@@ -452,6 +455,69 @@ func test_no_boss_reward_when_run_lost() -> void:
 	assert_true(_pending.is_empty(), "No pending prestige is announced when the run is lost")
 	wm.free()
 	fortress.free()
+	gold_mgr.free()
+
+
+## Boss and Fortress die in the same frame: no reward, whichever signal arrives first.
+func test_same_frame_loss_cancels_boss_reward(boss_first: bool) -> void:
+	print("
+[CASE] test_same_frame_loss_cancels_boss_reward (%s first)" % ("boss" if boss_first else "Fortress"))
+	_reset_logs()
+	var gold_mgr: GoldManager = await _new_gold_manager()
+	var rs := RunState.new()
+	add_child(rs)
+	var fortress := FakeFortress.new()
+	fortress.add_to_group(FORTRESS_GROUP)
+	fortress.health = HealthComponent.new()
+	fortress.add_child(fortress.health)
+	add_child(fortress)
+	var wm := _new_wave_manager(BOSS_WAVE)
+	_enter_boss_combat_with_last_boss(wm)
+	await get_tree().process_frame
+	_pending.clear()
+	var start_gold := gold_mgr.gold
+	var start_mithril := rs.mithril
+	var start_prestige := wm._prestige_pending
+	if boss_first:
+		EventBus.boss_defeated.emit()
+		fortress.health.hp = 0
+		EventBus.fortress_destroyed.emit()
+	else:
+		fortress.health.hp = 0
+		EventBus.fortress_destroyed.emit()
+		EventBus.boss_defeated.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(gold_mgr.gold == start_gold, "No boss gold when the Fortress falls in the same frame")
+	assert_true(_deltas.is_empty(), "No boss gold number when the Fortress falls in the same frame")
+	assert_true(wm._prestige_pending == start_prestige and _pending.is_empty(), "No boss prestige when the Fortress falls in the same frame")
+	assert_true(rs.mithril == start_mithril, "No boss Mithril when the Fortress falls in the same frame")
+	wm.free()
+	fortress.free()
+	rs.free()
+	gold_mgr.free()
+
+
+## Without a loss the deferred payout still lands within the frame the boss died.
+func test_boss_reward_paid_at_end_of_frame() -> void:
+	print("
+[CASE] test_boss_reward_paid_at_end_of_frame")
+	_reset_logs()
+	var gold_mgr: GoldManager = await _new_gold_manager()
+	var rs := RunState.new()
+	add_child(rs)
+	var wm := _new_wave_manager(BOSS_WAVE)
+	_enter_boss_combat_with_last_boss(wm)
+	await get_tree().process_frame
+	var start_gold := gold_mgr.gold
+	var start_mithril := rs.mithril
+	EventBus.boss_defeated.emit()
+	await get_tree().process_frame
+	assert_true(gold_mgr.gold - start_gold == wm._boss_gold_amount(), "Boss gold is paid by the end of the frame")
+	assert_true(rs.mithril - start_mithril == GameConfig.boss_mithril_drop, "Boss Mithril is paid by the end of the frame")
+	assert_true(_deltas.size() == 1, "Boss gold is shown once")
+	wm.free()
+	rs.free()
 	gold_mgr.free()
 
 
