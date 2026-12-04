@@ -8,6 +8,8 @@ Prints one line per run and the checks:
 - AFK against Frontline on the same seed: commander level at wave 12 at most 0.65 x Frontline,
   and fewer AFK runs reach wave 15
 - how many runs built a Heal station and how many times its store ran dry
+- the damage split of the runs that are not soak runs: Hero share of Hero + tower damage, the
+  SRS target being about 70% (60-80% counts as on target); last hits listed apart
 - commander level at waves 4 and 8 of the Frontline runs (target 4 +-1 and 8 +-1)
 Exit code 1 when a hard check fails (hung wave, short wave, cull rate).
 """
@@ -84,6 +86,25 @@ def main(path):
         print("Commander level of the Frontline runs (target 4 +-1 at wave 4, 8 +-1 at wave 8):")
         for r in front:
             print(f"  seed {r['seed']}: wave 4 -> {level_at(r, 4)}, wave 8 -> {level_at(r, 8)}, wave 12 -> {level_at(r, 12)}")
+
+    measured = [r for r in runs if not r["soak"] and "hero_damage" in r]
+    if measured:
+        print()
+        print("Damage split (Hero share of Hero + tower damage; target about 70%, 60-80% on target):")
+        for r in measured:
+            dealt = r["hero_damage"] + r["tower_damage"]
+            kills = r.get("hero_kills", 0) + r.get("tower_kills", 0)
+            kill_pct = 100.0 * r.get("hero_kills", 0) / max(1, kills)
+            tag = "keep-alive" if r.get("keep_alive") else r["result"]
+            print(f"  seed {r['seed']} {r['mode']:<10} {tag:<20} waves {r['waves_cleared']:>2}: Hero {r['hero_damage']} / tower {r['tower_damage']}"
+                  f" = {r['hero_pct']:.1f}% Hero ({dealt} dealt; last hits {kill_pct:.1f}% Hero of {kills})")
+        for mode in sorted({r["mode"] for r in measured}):
+            group = [r for r in measured if r["mode"] == mode]
+            hero = sum(r["hero_damage"] for r in group)
+            tower = sum(r["tower_damage"] for r in group)
+            pct = 100.0 * hero / max(1, hero + tower)
+            verdict = "on target" if 60.0 <= pct <= 80.0 else "off target"
+            print(f"  {mode}: {pct:.1f}% Hero over {len(group)} runs ({verdict})")
 
     built = [r for r in runs if r["heal_station_built"]]
     print()

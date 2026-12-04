@@ -15,13 +15,25 @@ extends "res://tests/cheat_main.gd"
 ##   --speed=N         time scale during combat, 1..3 (default 3)
 ##   --cap-upgrades=N  repeatable cap purchases in the test profile (default 0)
 ##   --soak            gold for every build and upgrade, the Fortress and the commander kept alive
+##   --keep-alive      the Fortress and the commander kept alive, nothing else changed: the
+##                     economy and the towers stay those of a real run, so the damage split can
+##                     be measured over many waves
 ##                     and a boss that reached Enrage put down, to check that every wave ends and
 ##                     how many units get stuck
 ##   --out=PATH        append the JSON line to this file too (default: print only)
 ##
+## The waves run on their own clock (no Start wave button) and PREP only comes
+## before wave 1 and after a boss, so the bot also spends its gold each time a wave starts,
+## building and upgrading mid-combat like a player.
 ## The run starts with the starter towers. Both bots build the same way in every PREP: from wave
 ## 4 one Heal station on the free ground cell nearest the Fortress, Arrow and Cannon in turn on
 ## the wall slots, then upgrades of the lowest tower while the gold lasts. The level-up cards are picked first card first. The Hazard Trial is skipped.
+## Damage is counted as it lands on enemies, after resist and armour: hero_damage is every hit from
+## the commander (sword, skills, Battle Cry, its burn), tower_damage every other hit from the
+## player's side (tower projectiles, Cannon blasts, tower burn), other_damage units hurting each
+## other. TRUE damage (culls, the soak's boss assist) is not counted. hero_pct is the hero share
+## of hero + tower damage, the SRS target being about 70%. Last hits are counted apart (hero_kills,
+## tower_kills) for the gold economy.
 ## A wave counts as hung when its combat lasts past the hard cap plus its spawn duration plus
 ## HANG_MARGIN game seconds; the run then stops.
 
@@ -39,6 +51,7 @@ var mode := &"frontline"
 var max_waves := 20
 var speed := 3
 var soak := false
+var keep_alive := false
 var cap_upgrades := 0
 var out_path := ""
 var early := false
@@ -76,6 +89,11 @@ var _heal_depleted := 0
 var _skill_casts := 0
 var _levels_at := {}
 var _tower_level_at := {}
+var _hero_damage := 0
+var _tower_damage := 0
+var _other_damage := 0
+var _hero_kills := 0
+var _tower_kills := 0
 
 
 func _enter_tree() -> void:
@@ -104,7 +122,6 @@ func _ready() -> void:
 	EventBus.wave_started.connect(_on_wave_started.unbind(1))
 	EventBus.commander_hp_changed.connect(_on_commander_hp_changed)
 	EventBus.boss_defeated.connect(_on_boss_defeated)
-	EventBus.projectile_hit.connect(_on_projectile_hit)
 	EventBus.reward_offered.connect(_on_reward_offered)
 	EventBus.heal_state_changed.connect(_on_heal_state)
 	EventBus.skill_cast.connect(func(_id: StringName, _slot: int, _lv: int, _o: Vector3, _r: float) -> void: _skill_casts += 1)
@@ -121,7 +138,7 @@ func _start_run() -> void:
 	# The first PREP queue was built before the seed was set.
 	_wm._build_spawn_queue_for_wave(_wm.current_wave)
 	_started = true
-	print("[bot] seed %d, mode %s, %d waves at x%d%s%s" % [seed_value, mode, max_waves, speed, ", soak" if soak else "", ", early" if early else ""])
+	print("[bot] seed %d, mode %s, %d waves at x%d%s%s%s" % [seed_value, mode, max_waves, speed, ", soak" if soak else "", ", keep-alive" if keep_alive else "", ", early" if early else ""])
 
 
 func _read_args() -> void:
@@ -135,6 +152,7 @@ func _read_args() -> void:
 			"waves": max_waves = int(value)
 			"speed": speed = clampi(int(value), 1, 3)
 			"soak": soak = true
+			"keep-alive": keep_alive = true
 			"early": early = true
 			"cap-upgrades": cap_upgrades = maxi(0, int(value))
 			"out": out_path = value
@@ -147,8 +165,9 @@ func _physics_process(delta: float) -> void:
 		_commander = get_tree().get_first_node_in_group(&"commander") as Node3D
 	if _fortress == null or not is_instance_valid(_fortress):
 		_fortress = get_tree().get_first_node_in_group(&"fortress") as Node3D
-	if soak:
+	if soak or keep_alive:
 		_keep_alive()
+	if soak:
 		_assist_enraged_boss()
 	match _wm.wave_state:
 		Enums.WaveState.PREP:
@@ -344,6 +363,8 @@ func _on_wave_started(index: int) -> void:
 	_wave_row = {"wave": index, "spawned": 0, "stuck_culls": 0, "hard_cap_culls": 0, "combat_start": _combat_total}
 	_rows[index] = _wave_row
 	_record_tower_levels(index)
+	# PREP is rare now: spend the gold earned by last hits as each wave starts.
+	_spend_gold.call_deferred()
 	if is_instance_valid(_commander):
 		_wave_row["commander_hp_min"] = _commander.health.hp
 		_wave_row["commander_max_hp"] = _commander.health.max_hp
@@ -359,6 +380,25 @@ func _on_enemy_spawned(unit: Node) -> void:
 	var enemy := unit as Enemy
 	var row := _row_of(enemy.spawn_wave if enemy != null else 0)
 	row["spawned"] = int(row.get("spawned", 0)) + 1
+	if enemy != null and enemy.health != null and not enemy.health.damaged.is_connected(_on_unit_damaged):
+		enemy.health.damaged.connect(_on_unit_damaged.bind(enemy.spawn_wave))
+
+
+## HP an enemy lost to one hit, sorted by source; see the header for the three groups.
+func _on_unit_damaged(amount: int, info: DamageInfo, wave: int) -> void:
+	if amount <= 0 or info == null or info.damage_type == Enums.DamageType.TRUE:
+		return
+	var key := "tower_damage"
+	if info.is_from_commander():
+		key = "hero_damage"
+		_hero_damage += amount
+	elif is_instance_valid(info.source) and info.source is Enemy:
+		key = "other_damage"
+		_other_damage += amount
+	else:
+		_tower_damage += amount
+	var row := _row_of(wave)
+	row[key] = int(row.get(key, 0)) + amount
 
 
 func _on_commander_hp_changed(current_hp: int, max_hp: int) -> void:
@@ -374,11 +414,6 @@ func _on_boss_defeated() -> void:
 	_wave_row["boss_clear_s"] = snappedf(_combat_time, 0.1)
 
 
-func _on_projectile_hit(target: Node, amount: int, _damage_type: StringName, _resist: float) -> void:
-	if target is Enemy:
-		_wave_row["tower_damage"] = int(_wave_row.get("tower_damage", 0)) + amount
-
-
 func _on_stuck_logged(tier: int, _type: StringName, _pos: Vector3, wave: int) -> void:
 	if tier == 4:
 		_stuck_culls += 1
@@ -386,7 +421,16 @@ func _on_stuck_logged(tier: int, _type: StringName, _pos: Vector3, wave: int) ->
 		row["stuck_culls"] = int(row.get("stuck_culls", 0)) + 1
 
 
-func _on_enemy_died(_id: StringName, _w: int, _g: int, _x: float, _m: int, _p: Vector3, killer: StringName, _c: bool, _h: bool) -> void:
+func _on_enemy_died(_id: StringName, wave: int, _g: int, _x: float, _m: int, _p: Vector3, killer: StringName, _c: bool, in_hazard: bool) -> void:
+	# Last hits feed the gold economy only; the 70/30 target is read from the damage above.
+	if not in_hazard and (killer == &"HERO" or killer == &"TOWER"):
+		var key := "hero_kills" if killer == &"HERO" else "tower_kills"
+		if killer == &"HERO":
+			_hero_kills += 1
+		else:
+			_tower_kills += 1
+		var row := _row_of(wave)
+		row[key] = int(row.get(key, 0)) + 1
 	if killer == &"OTHER" and _wm.wave_state != Enums.WaveState.PREP and _combat_time >= GameConfig.wave_hard_cap:
 		_hard_cap_culls += 1
 		_wave_row["hard_cap_culls"] = int(_wave_row.get("hard_cap_culls", 0)) + 1
@@ -431,7 +475,10 @@ func _finish(result: StringName) -> void:
 	_result = result
 	TimeManager.reset_time_scale()
 	var row := {
-		"seed": seed_value, "mode": String(mode), "speed": speed, "soak": soak, "early": early, "cap_upgrades": cap_upgrades,
+		"seed": seed_value, "mode": String(mode), "speed": speed, "soak": soak, "keep_alive": keep_alive, "early": early, "cap_upgrades": cap_upgrades,
+		"hero_damage": _hero_damage, "tower_damage": _tower_damage, "other_damage": _other_damage,
+		"hero_pct": 100.0 * float(_hero_damage) / float(maxi(1, _hero_damage + _tower_damage)),
+		"hero_kills": _hero_kills, "tower_kills": _tower_kills,
 		"result": String(result), "waves_cleared": _waves.size(),
 		"spawned": _spawned_total, "stuck_culls": _stuck_culls, "hard_cap_culls": _hard_cap_culls,
 		"cull_pct": 100.0 * float(_stuck_culls + _hard_cap_culls) / float(maxi(1, _spawned_total)),
