@@ -314,13 +314,13 @@ func test_tutorial_free_only_matching_type() -> void:
 	assert_true(_tutorial.step == TutorialService.BUILD_CANNON, "the tutorial moves on to the Cannon")
 
 func test_build_starter_guards() -> void:
-	print("\n[GROUP 7] build_starter only runs for the tutorial, in PREP, on its own slot")
+	print("\n[GROUP 7] build_starter only runs for the tutorial, not while paused, on its own slot")
 	_new_run(false)
 	assert_true(not _service.build_starter(_other_ground_slot().slot_id, &"arrow"), "an Arrow on another slot is refused")
 	assert_true(not _service.build_starter(GameConfig.starter_arrow_slot, &"cannon"), "a Cannon on the Arrow slot is refused")
-	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
-	assert_true(not _service.build_starter(GameConfig.starter_arrow_slot, &"arrow"), "it is refused outside PREP")
-	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+	TimeManager.request_pause(TimeManager.REASON_USER)
+	assert_true(not _service.build_starter(GameConfig.starter_arrow_slot, &"arrow"), "it is refused while paused (BLD-13)")
+	TimeManager.release_pause(TimeManager.REASON_USER)
 	_new_run(true)
 	assert_true(not _service.build_starter(GameConfig.starter_arrow_slot, &"arrow"), "it is refused once the tutorial is done")
 	assert_true(_occupied_count() == 0, "no tower was placed")

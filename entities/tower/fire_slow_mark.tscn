@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_slow"]
+shading_mode = 0
+albedo_color = Color(0.36, 0.72, 1, 1)
+
+[sub_resource type="TorusMesh" id="TorusMesh_slow"]
+material = SubResource("StandardMaterial3D_slow")
+inner_radius = 0.28
+outer_radius = 0.4
+
+[node name="FireSlowMark" type="Node3D"]
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 0)
+cast_shadow = 0
+mesh = SubResource("TorusMesh_slow")

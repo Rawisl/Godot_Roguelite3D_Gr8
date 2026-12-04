@@ -451,8 +451,8 @@ func _on_wave_cleared(index: int) -> void:
 
 
 func _on_reward_offered(cards: Array, _rerolls: int) -> void:
+	# An empty offer: RewardService already dropped that pick.
 	if cards.is_empty():
-		EventBus.reward_skip_requested.emit()
 		return
 	var card: Dictionary = cards[0]
 	EventBus.reward_pick_requested.emit(card.get("id", &""), card.get("kind", &""), int(card.get("level", 1)))

@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/hud/parts/status_row.gd" id="1_row"]
+[ext_resource type="Script" path="res://ui/hud/parts/status_icon.gd" id="2_icon"]
+
+[node name="StatusRow" type="HBoxContainer"]
+custom_minimum_size = Vector2(0, 40)
+mouse_filter = 2
+theme_override_constants/separation = 6
+script = ExtResource("1_row")
+
+[node name="SlowIcon" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+mouse_filter = 1
+script = ExtResource("2_icon")
+effect_id = &"SLOW"
+
+[node name="StunIcon" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+mouse_filter = 1
+script = ExtResource("2_icon")
+effect_id = &"STUN"
