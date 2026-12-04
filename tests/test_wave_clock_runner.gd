@@ -480,6 +480,8 @@ func test_boss_wave_over_live_wave() -> void:
 	gold = _gold.gold
 	var boss_gold: int = _wm._boss_gold_amount(5)
 	_kill(_spawned.filter(func(e): return e.is_boss()))
+	# The boss reward settles at the end of the frame.
+	await get_tree().process_frame
 	assert_true(_wm._boss_defeated_this_wave, "The boss flag is set for wave 5")
 	assert_true(boss_gold > 0 and _gold.gold - gold == boss_gold, "Boss gold is paid the frame the boss dies")
 	_kill(_spawned)
