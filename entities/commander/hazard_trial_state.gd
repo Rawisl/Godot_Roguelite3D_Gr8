@@ -87,12 +87,13 @@ func _on_exited(_result: StringName, _kills: int, _gold: int, _xp: float, _mithr
 		# stays, so the one in hand now is applied over them.
 		_commander._apply_weapon(_run_state.equipped_weapon)
 		_commander.skill_runner.import_state(saved["skills"])
-		# The picks made in the room land on the state just restored.
+		_commander.health.restore_state(saved["hp"], saved["max_hp"], saved["dot_remainder"])
+		# The picks made in the room land on the state just restored, HP included, so a max HP card
+		# raises the restored maximum instead of being undone by it.
 		_commander._stat_applier.hold_picks = false
 		_commander.skill_runner.hold_picks = false
 		EventBus.skill_cooldown_changed.emit(&"chain_lightning", _run_state.chain_cd, CHAIN_LIGHTNING.get_param(&"chain_cooldown"))
 		_commander._mode_switch.cooldown_left = saved["mode_cooldown"]
-		_commander.health.restore_state(saved["hp"], saved["max_hp"], saved["dot_remainder"])
 		EventBus.skill_cooldown_changed.emit(&"dodge", _commander._dodge_cooldown_timer,
 			_commander.get_stat(&"dodge_cooldown", 1.5))
 		EventBus.skill_cooldown_changed.emit(&"battle_cry", _commander._battle_cry_cd_timer,

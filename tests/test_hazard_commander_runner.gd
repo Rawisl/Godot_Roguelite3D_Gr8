@@ -26,6 +26,7 @@ func _ready() -> void:
 		child.set_physics_process(false)
 	await get_tree().process_frame
 	test_snapshot_and_locks()
+	test_max_hp_pick_in_room()
 	await test_room_death()
 	test_uncapped_room_damage()
 	await test_damage_sources()
@@ -154,6 +155,25 @@ func test_snapshot_and_locks() -> void:
 	_commander.stat_block.clear_source(&"snapshot_test")
 	_commander.skill_runner.reset()
 
+
+
+func test_max_hp_pick_in_room() -> void:
+	var health: HealthComponent = _commander.health
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+	var base_max: int = _commander.stat_block.get_max_hp()
+	health.restore_state(60.0, base_max, 0.0)
+	_enter()
+	health.take_damage(20)
+	EventBus.reward_picked.emit(&"vitality", &"PASSIVE", 1)
+	assert_true(health.max_hp == base_max and _commander.stat_block.get_max_hp() == base_max,
+		"a max HP card picked in the room waits until leaving")
+	_leave()
+	var raised: int = _commander.stat_block.get_max_hp()
+	assert_true(raised == base_max + 15 and health.max_hp == raised,
+		"on leaving, the card raises the restored maximum HP: %d / %d" % [health.max_hp, raised])
+	assert_true(health.hp == 75, "the restored HP gains what the maximum gained, as outside the room: %d" % health.hp)
+	_commander.stat_block.clear_source(&"vitality")
+	health.set_max_hp(_commander.stat_block.get_max_hp())
 
 func _enter_without_prep() -> void:
 	EventBus.hazard_trial_entered.emit(1, [&"grunt"])
