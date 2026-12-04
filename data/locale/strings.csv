@@ -827,7 +827,7 @@ wheel.build_title,Xây trụ
 wheel.more,Thêm
 wheel.lock.occupied,Ô đã có công trình
 wheel.lock.empty,Ô trống
-wheel.prompt_hint,Ấn {key} để mở bảng xây dựng
+wheel.prompt_hint,Mở bảng xây dựng
 wheel.lock.ruined,Ô đang đổ nát
 wheel.lock.reclaim_starter,Tháp có sẵn không thu hồi được
 wheel.lock.reclaim_used,Tháp đã được dùng

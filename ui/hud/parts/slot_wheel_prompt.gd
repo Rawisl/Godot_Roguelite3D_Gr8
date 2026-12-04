@@ -21,7 +21,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
 	_key.text = _key_text()
-	_hint.text = UiFormat.tr_fmt(&"wheel.prompt_hint", {"key": _key.text})
+	_hint.text = tr(&"wheel.prompt_hint")
 	_hint.add_theme_color_override(&"font_outline_color", outline_colour)
 
 
@@ -49,7 +49,8 @@ func _place() -> void:
 	if cam.is_position_behind(point):
 		position = Vector2(-size.x * 2.0, -size.y * 2.0)
 		return
-	position = cam.unproject_position(point) - Vector2(size.x * 0.5, size.y)
+	# Whole pixels, so the key border and the text stay smooth while the camera moves.
+	position = (cam.unproject_position(point) - Vector2(size.x * 0.5, size.y)).round()
 
 
 func _key_text() -> String:
