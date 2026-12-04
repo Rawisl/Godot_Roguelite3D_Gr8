@@ -232,6 +232,10 @@ func test_boss_intro_keeps_view() -> void:
 	rig.toggle_view()
 	views.clear()
 	frames.clear()
+	# A hit shakes the camera just before the intro starts.
+	rig.add_shake(0.8)
+	_step(0.05)
+	var shake_at_intro := rig.get_shake_offset()
 	EventBus.state_changed.emit(&"BOSS_INTRO", GameState.wave_state)
 	_check(rig.get_view() == &"THIRD_PERSON" and rig.is_in_boss_intro() and frames.is_empty(),
 			"boss_intro_keeps_view: the intro keeps the view and the frame (CAM-21)")
@@ -255,6 +259,8 @@ func test_boss_intro_keeps_view() -> void:
 	_step(0.5)
 	_check(_chase().global_transform.is_equal_approx(frozen) and rig.position.is_equal_approx(rig_at),
 			"boss_intro_keeps_view: mouse and follow do not move the chase camera in the intro")
+	_check(not shake_at_intro.is_zero_approx() and rig.get_shake_offset().is_equal_approx(shake_at_intro),
+			"boss_intro_keeps_view: a shake started before the intro holds its offsets through it")
 
 	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
 	_check(rig.is_third_person() and views.is_empty() and not rig.is_in_boss_intro(),
@@ -264,6 +270,8 @@ func test_boss_intro_keeps_view() -> void:
 	_step(0.5)
 	_check(not rig.position.is_equal_approx(rig_at),
 			"boss_intro_keeps_view: the follow resumes after the intro")
+	_check(not rig.get_shake_offset().is_equal_approx(shake_at_intro),
+			"boss_intro_keeps_view: the shake runs on after the intro")
 	commander_mock.global_position = Vector3.ZERO
 
 
