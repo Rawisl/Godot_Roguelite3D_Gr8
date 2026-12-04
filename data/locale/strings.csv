@@ -320,7 +320,7 @@ weapon.sword_base.desc,"Kiếm cơ bản, không có hiệu ứng."
 weapon.frost.desc,Đòn trúng làm chậm kẻ địch {frost_slow_pct_x100}% trong {frost_duration} s.
 weapon.chain_lightning.desc,"Đòn trúng phóng sét lan qua tối đa {chain_max_targets} kẻ địch đứng cách nhau trong {chain_radius} m, mỗi con nhận {chain_damage_pct_x100}% sát thương cơ bản. Hồi {chain_cooldown} s."
 weapon.burn.desc,Đòn trúng thiêu đốt tổng {burn_total_pct_x100}% sát thương cơ bản trong {burn_duration} s.
-weapon.rampage.desc,"Máu càng thấp đánh càng mạnh: +{rampage_bonus_hi_x100}% sát thương khi máu từ {rampage_hp_hi_x100}% trở xuống, +{rampage_bonus_mid_x100}% từ {rampage_hp_mid_x100}%, +{rampage_bonus_lo_x100}% từ {rampage_hp_lo_x100}%."
+weapon.rampage.desc,"Khi máu còn {rampage_hp_hi}% / {rampage_hp_mid}% / {rampage_hp_lo}% trở xuống, kiếm và kỹ năng chủ động tăng lần lượt {rampage_bonus_hi}% / {rampage_bonus_mid}% / {rampage_bonus_lo}% sát thương."
 weapon.swift.desc,"Tốc độ đánh x{swift_attack_speed_mult}, đổi lại tầm đánh ngắn hơn."
 weapon.effect.none,Không hiệu ứng
 weapon.effect.slow,Làm chậm
@@ -757,10 +757,10 @@ encyclopedia.ten_mon,Tên món
 encyclopedia.hieu_ung_moi_cap,Hiệu ứng mỗi cấp
 encyclopedia.so_cap_toi_da,Số cấp tối đa
 encyclopedia.gia_tung_cap,Giá từng cấp
-encyclopedia.pham_vi,Phạm vi
+encyclopedia.pham_vi,Phạm vi sử dụng
 encyclopedia.kiem_tu_dau,Nguồn
 encyclopedia.cong_dung,Công dụng
-encyclopedia.lore,Lore
+encyclopedia.lore,Xuất xứ
 encyclopedia.vai_tro,Vai trò
 encyclopedia.muc_tieu_bay,Mục tiêu bay
 encyclopedia.noi_dat,Nơi đặt
@@ -866,67 +866,42 @@ run_end.tip.6,"Wave boss không chồng wave: hạ boss xong, dọn sạch map t
 run_end.tip.7,Xem miễn nhiễm của boss dưới thanh máu trước khi chọn trụ chủ lực.
 run_end.tip.8,Skill viền đỏ là skill hợp nhất; chọn đúng hai kỹ năng nguồn để mở công thức.
 bestiary.section.phase_two,Pha lõi
-bestiary.boss.enrage,"Hết giờ mà boss còn sống thì nổi giận vĩnh viễn: nhanh hơn, đánh đau hơn.
-Hạ boss sau lúc đó chỉ còn nửa vàng và nửa uy tín."
+bestiary.boss.enrage,"Hết giờ mà boss còn sống thì nổi giận vĩnh viễn: nhanh hơn, đánh đau hơn. Hạ boss sau lúc đó chỉ còn nửa vàng và nửa uy tín."
 bestiary.target.melee,Rào chắn → Tháp mặt đất → Thành
 bestiary.target.melee_aggro,Bị Chỉ huy đánh thì quay sang đuổi Chỉ huy.
 bestiary.target.ranged,Tháp → Chỉ huy → Rào chắn → Thành
 bestiary.target.ranged_note,Bắn được cả tháp trên tường.
 bestiary.target.charger,Đi thẳng về Thành
 bestiary.grunt.lore,"Sinh ra từ những ổ xương của quỷ giới. Đông nhất, hung hãn nhất, không biết sợ và không biết lùi."
-bestiary.grunt.notes,"Quân xương cơ bản, rẻ, luôn đi thành bầy.
-Không có luật riêng."
+bestiary.grunt.notes,Lính bộ thường đi thành bầy.
 bestiary.archer.lore,"Cùng sinh ra từ ổ xương với Lính bộ. Lính bộ xông lên trước, Cung thủ bắn yểm trợ phía sau."
-bestiary.archer.notes,"Bắn tên cong vào chỗ mục tiêu đứng lúc bắn, Dodge né được.
-Rào chắn không chặn được tên.
-Máu thấp."
+bestiary.archer.notes,Tên bay tới vị trí mục tiêu lúc bắn và vượt qua Rào chắn. Có thể lướt né.
 bestiary.sniper.lore,"Những Cung thủ ưu tú đổi cung thường lấy trường cung. Bắn chậm, nhưng phát nào cũng nặng tay."
-bestiary.sniper.notes,"Bắn từ ngoài tầm Tháp cung cấp 1.
-Trúng Tháp cung hay Tháp pháo thì tháp đó bắn chậm 30% trong 5 giây.
-Trúng lại chỉ làm mới thời gian, không cộng dồn.
-Máu thấp nhất trong các loại quân."
+bestiary.sniper.notes,"Xạ thủ đứng ngoài tầm Tháp cung cấp 1. Tháp cung hoặc Tháp pháo trúng tên bắn chậm 30% trong 5 giây, trúng lại chỉ làm mới thời gian."
 bestiary.rider.lore,Những Lính bộ thuần thục yên cương và binh khí. Thường là toán đầu tiên áp sát phòng tuyến.
-bestiary.rider.notes,"Chạy nhanh nhất trong các loại quân.
-Đánh như Lính bộ, không có luật riêng."
+bestiary.rider.notes,Kỵ binh chạy nhanh nhất và đánh cận chiến như Lính bộ.
 bestiary.assassin.trait,Tàng hình
 bestiary.assassin.lore,"Lính bộ sinh ra từ những ổ xương tăm tối hơn, mạnh và bền hơn, lẩn khuất trong bóng tối."
-bestiary.assassin.notes,"Tháp không nhìn thấy và không nhắm được.
-Chỉ huy thấy nó mờ đi và đánh được bằng mọi đòn.
-Nổ lan của Tháp pháo vẫn trúng nó.
-Máu thấp nhưng đánh rất nhanh."
+bestiary.assassin.notes,"Tháp không thể nhắm Sát thủ tàng hình. Chỉ huy vẫn đánh trúng, đạn nổ lan vẫn gây sát thương."
 bestiary.suicide_squad.trait,Tự nổ
 bestiary.suicide_squad.lore,"Lũ quái vật khát máu, không màng mạng sống. Mục tiêu duy nhất của chúng là hủy diệt."
-bestiary.suicide_squad.notes,"Cõng bom lao vào mục tiêu.
-Tới nơi thì châm ngòi {windup} giây, có vòng đỏ báo trước, rồi nổ.
-Nổ trúng Chỉ huy, tháp, Rào chắn và Thành. Dodge né được.
-Tự nổ thì không cho thưởng. Giết trước khi nổ thì thưởng bình thường."
+bestiary.suicide_squad.notes,"Châm ngòi {windup} giây rồi nổ trúng Chỉ huy và công trình. Lướt để né, hạ trước khi nổ để nhận thưởng."
 bestiary.captain.trait,Tự nổ khi chết
 bestiary.captain.lore,Kẻ liều mạng và mạnh nhất trong đám cảm tử. Hắn gục xuống thì quả bom trên lưng vẫn nổ.
-bestiary.captain.notes,"Vừa cầm kiếm vừa cõng bom, đánh tay như Lính bộ.
-Hết máu thì nổ tại chỗ sau {windup} giây, vẫn cho thưởng.
-Đừng đứng sát khi nó gục."
+bestiary.captain.notes,Đánh cận chiến và phát nổ tại chỗ {windup} giây sau khi chết. Hạ Đội trưởng vẫn nhận thưởng.
 bestiary.knight.trait,Bất tử một lần
 bestiary.knight.lore,"Những Lính bộ cầm binh khí thượng thừa, lực chiến vượt trội và tàn bạo hơn đồng loại."
-bestiary.knight.notes,"Giáp toàn thân, không bị đẩy lùi.
-Lần đầu tụt dưới {threshold}% máu thì bất tử {duration} giây. Tháp bỏ qua nó lúc đó.
-Một đòn đủ mạnh hạ thẳng về 0 thì vẫn chết."
+bestiary.knight.notes,"Miễn đẩy lùi. Lần đầu còn dưới {threshold}% máu, Hiệp sĩ bất tử {duration} giây nếu sống sót sau đòn đánh."
 bestiary.undead.trait,Hồi sinh
 bestiary.undead.lore,"Không sinh ra từ quỷ giới: đó là thân xác người ngã xuống dưới tay Quân đoàn, bị chiếm đoạt."
-bestiary.undead.notes,"Lần chết đầu nằm xuống {delay} giây rồi đứng dậy đầy máu.
-Sau khi hồi sinh đánh mạnh gấp {mult} lần.
-Chỉ cho thưởng ở lần chết thứ hai."
+bestiary.undead.notes,"Hồi sinh đầy máu sau {delay} giây, gây sát thương gấp {mult} lần. Chỉ rơi thưởng khi bị hạ lần hai."
 bestiary.brute.trait,Ủi thẳng
 bestiary.brute.lore,"Những Lính bộ khỏe nhất, chỉ được dùng trong các cuộc xâm lược tổng lực."
-bestiary.brute.notes,"Ủi thẳng theo đường về Thành, không dừng lại đánh.
-Va tháp hay Rào chắn thì gây sát thương một lần rồi đi tiếp.
-Va Chỉ huy thì đánh và hất văng.
-Không bị đẩy lùi hay choáng. Tới Thành mới đứng đánh."
+bestiary.brute.notes,"Lực sĩ ủi tới Thành, gây sát thương khi va công trình và hất văng Chỉ huy. Miễn choáng và đẩy lùi."
 bestiary.bulwark.title,Pháo Đài Bất Diệt
 bestiary.bulwark.lore,"Con Lính bộ mạnh nhất lịch sử, một trong hai đại tướng của Quân đoàn Ác mộng. Cả đời chưa từng thua, trong đầu chỉ còn chém giết."
-bestiary.bulwark.appear,"Wave 5, 15 và 25.
-Từ wave 31, mọi wave boss đều là Bulwark."
-bestiary.bulwark.phase_two,"Giáp vỡ thì boss choáng một lúc và nhận thêm sát thương.
-Sau đó lộ lõi: hết miễn nhiễm, nhận nhiều sát thương hơn, nhưng đi và đánh nhanh hơn."
+bestiary.bulwark.appear,"Wave 5, 15 và 25. Từ wave 31, mọi wave boss đều là Bulwark."
+bestiary.bulwark.phase_two,"Giáp vỡ thì boss choáng một lúc và nhận thêm sát thương. Sau đó lộ lõi: hết miễn nhiễm, nhận nhiều sát thương hơn, nhưng đi và đánh nhanh hơn."
 bestiary.bulwark.skill_1.name,Nện chùy
 bestiary.bulwark.skill_1.desc,"Nện xuống vùng tròn trước mặt, có vòng đỏ báo trước. Hất văng và có thể làm choáng."
 bestiary.bulwark.skill_1.from,Lần 1
@@ -942,15 +917,11 @@ bestiary.bulwark.skill_4.from,Lần 2
 bestiary.bulwark.skill_5.name,Combo
 bestiary.bulwark.skill_5.desc,"Dưới nửa máu: chém, đâm thẳng rồi nện chùy."
 bestiary.bulwark.skill_5.from,Lần 3
-bestiary.bulwark.tactics,"Pha giáp miễn nhiễm Xuyên và Phép: Tháp cung vô dụng, dùng Tháp pháo, kiếm và Bom lửa.
-Boss đứng yên khi vung đòn: lách sang hông hay ra sau lưng để né.
-Sau Nện chùy ba lần và Combo boss nghỉ một nhịp: đó là lúc đánh trả.
-Đứng ngoài tầm quá lâu thì boss bỏ Chỉ huy, đi đập công trình."
+bestiary.bulwark.tactics,"Dùng pháo, kiếm hoặc Bom lửa để phá giáp. Né sang hông và phản công sau Nện chùy ba lần hoặc Combo."
 bestiary.skeletal_centipede.title,Lưỡi Dao Đêm
 bestiary.skeletal_centipede.lore,"Đại tướng thứ hai, con bài tẩy của Quân đoàn, chỉ xuất trận khi chúng muốn tận diệt. Nơi hắn đi qua, ánh dương không trở lại."
 bestiary.skeletal_centipede.appear,"Wave 10, 20 và 30."
-bestiary.skeletal_centipede.phase_two,"Giáp vỡ thì boss choáng một lúc và nhận thêm sát thương.
-Lõi pha lê trên ngực sáng lên: hết miễn nhiễm, nhận nhiều sát thương hơn, nhưng đi và đánh nhanh hơn."
+bestiary.skeletal_centipede.phase_two,"Giáp vỡ thì boss choáng một lúc và nhận thêm sát thương. Lõi pha lê trên ngực sáng lên: hết miễn nhiễm, nhận nhiều sát thương hơn, nhưng đi và đánh nhanh hơn."
 bestiary.skeletal_centipede.skill_1.name,Chém lưỡi hái
 bestiary.skeletal_centipede.skill_1.desc,Chém khi Chỉ huy ở trước mặt. Đứng giữa ăn nhát thứ ba nặng nhất.
 bestiary.skeletal_centipede.skill_1.from,Lần 1
@@ -969,10 +940,7 @@ bestiary.skeletal_centipede.skill_5.from,Lần 2
 bestiary.skeletal_centipede.skill_6.name,Lăn đuổi
 bestiary.skeletal_centipede.skill_6.desc,"Lăn bám theo Chỉ huy, bẻ lái gắt, dừng ngay khi trúng."
 bestiary.skeletal_centipede.skill_6.from,Lần 3
-bestiary.skeletal_centipede.tactics,"Pha giáp miễn nhiễm Xuyên và Bẫy: Tháp cung vô dụng; Tháp pháo, kiếm và Bom lửa vẫn ăn.
-Đứng lệch sang một bên an toàn hơn đứng giữa.
-Ra khỏi vũng độc ngay.
-Chạy vòng hay đánh dồn dập làm boss Lăn nhiều hơn: đánh xong một nhịp thì lùi ra."
+bestiary.skeletal_centipede.tactics,"Dùng pháo, kiếm hoặc Bom lửa để phá giáp. Đứng lệch hông, tránh vũng độc và lùi sau mỗi nhịp đánh."
 bestiary.section.rules,Luật chung
 bestiary.section.rules.show,Xem luật chung
 bestiary.section.rules.hide,Ẩn luật chung
@@ -983,20 +951,14 @@ Bán hoàn {sell}% số vàng đã bỏ ra.
 Bị phá thì thành đống đổ nát: xây lại giữ nguyên cấp cũ, hoặc dọn miễn phí để lấy lại chỗ."
 bestiary.tower.arrow.lore,"Mọi tòa tháp đều dựng theo bản vẽ di sản của tộc người lùn: vũ khí tự vận hành họ để lại cho hậu thế, hi vọng cuối cùng chống lại Quân đoàn Ác mộng.
 Tháp cung là loại cơ bản nhất, với một cây cung tự nhắm theo sát khí của mục tiêu."
-bestiary.tower.arrow.role,"Bắn từng mục tiêu một, nhanh và xa.
-Bắn được cả quân bay.
-Đặt trên tường hoặc mặt đất.
-Gây sát thương Xuyên."
+bestiary.tower.arrow.role,"Tháp cung bắn nhanh, xa, gây sát thương Xuyên lên từng mục tiêu, kể cả quân bay. Đặt trên tường hoặc mặt đất."
 bestiary.tower.arrow.tips,"Không nhắm được Sát thủ đang tàng hình và Hiệp sĩ đang bất tử.
 Boss còn giáp miễn nhiễm Xuyên: Tháp cung bỏ qua boss tới khi giáp vỡ.
 Tháp tự kết liễu quân thì chỉ cho {last_hit}% vàng. Để Chỉ huy ra đòn cuối thì được đủ.
 Mặc định nhắm con đi đầu đoàn."
 bestiary.tower.cannon.lore,"Tháp pháo cũng là một bản vẽ di sản của tộc người lùn.
 Khẩu pháo tự xoay nòng về phía kẻ địch, bắn ra những quả đạn nổ tung khi chạm đất. Bắn chậm hơn tháp cung, nhưng mỗi phát trúng cả một vùng."
-bestiary.tower.cannon.role,"Bắn đạn nổ trúng cả một vùng, chậm nhưng dọn được đám đông.
-Chỉ bắn quân dưới đất.
-Đặt trên tường hoặc mặt đất.
-Gây sát thương Nổ."
+bestiary.tower.cannon.role,"Tháp pháo bắn chậm, gây sát thương Nổ lên một vùng quân mặt đất. Đặt trên tường hoặc mặt đất."
 bestiary.tower.cannon.tips,"Quân đứng sát chân tháp thì pháo không bắn tới.
 Sát thương giảm dần ra mép vùng nổ.
 Nổ lan vẫn trúng Sát thủ đứng gần mục tiêu khác.
@@ -1004,9 +966,7 @@ Nổ lan vẫn trúng Sát thủ đứng gần mục tiêu khác.
 Mặc định nhắm con gần nhất."
 bestiary.tower.barricade.lore,"Rào chắn làm từ một loại khoáng thạch nằm rất sâu trong lòng đất.
 Giữa rào gắn một ngọn đèn linh hồn. Ánh sáng của nó thu hút lũ quái vật, khiến chúng dừng lại đánh rào thay vì tiến thẳng về Thành."
-bestiary.tower.barricade.role,"Không tấn công.
-Kéo quân cận chiến đánh vào nó, đỡ đòn cho tháp và Thành.
-Chỉ đặt trên mặt đất."
+bestiary.tower.barricade.role,"Rào chắn hút quân cận chiến, đỡ đòn cho tháp và Thành. Chỉ đặt trên mặt đất."
 bestiary.tower.barricade.tips,"Cấp càng cao, sức hút càng mạnh, kéo được cả quân đứng xa hơn.
 Mỗi Rào chắn chỉ có 5 chỗ đứng đánh, quân dư phải đứng chờ.
 Lực sĩ ủi thẳng qua Rào chắn, không dừng lại đánh.
@@ -1014,10 +974,7 @@ Tên của Cung thủ bay qua Rào chắn.
 Không được chặn kín đường đi của quân."
 bestiary.tower.heal_station.lore,"Trạm hồi phục là tòa tháp mang ma lực của thần linh, chữa lành cho những linh hồn quả cảm.
 Nó không cần nguồn năng lượng nào: chừng nào người cầm kiếm còn muốn chiến đấu, nó còn phát sáng."
-bestiary.tower.heal_station.role,"Không tấn công.
-Chỉ huy đứng gần trạm và giữ E để hồi máu ngay giữa trận, kể cả lúc Chuẩn bị.
-Trạm đổi máu trong kho của nó lấy máu cho Chỉ huy.
-Chỉ đặt trên mặt đất, tối đa 2 trạm."
+bestiary.tower.heal_station.role,"Giữ E gần trạm để chuyển máu từ kho sang Chỉ huy, kể cả lúc Chuẩn bị. Đặt tối đa hai trạm trên mặt đất."
 bestiary.tower.heal_station.tips,"Kho máu không bao giờ tự hồi, kể cả khi vào Chuẩn bị.
 Cạn kho hoặc bị phá thì thành đổ nát. Xây lại là cách duy nhất để có kho đầy.
 Nâng cấp chỉ cộng thêm phần kho chênh lệch, không làm đầy lại kho.
@@ -1028,126 +985,88 @@ Bấm F để đổi sang thanh kế tiếp, giữ F để mở vòng chọn. M�
 Hiệu ứng của kiếm kích hoạt ở mọi đòn kiếm và kỹ năng chủ động trúng địch.
 Huyền kiếm mất khi hết lượt chơi."
 bestiary.weapon.obtain,"Rơi khi hạ boss wave 5 đến 25, mỗi boss một thanh chưa có. Chỉ huy tự cầm lên ngay."
-bestiary.weapon.durability,"Chịu được {durability} lần kết liễu: mỗi quân Chỉ huy hạ khi cầm thanh này trừ 1.
-Hết độ bền thì tự đổi về Kiếm thường.
-Sửa bằng Mithril: mỗi viên được thêm {repair} độ bền."
+bestiary.weapon.durability,Mỗi lần kết liễu mất 1 trong {durability} độ bền. Hết độ bền tự đổi về Kiếm thường. Mỗi Mithril sửa {repair} độ bền.
 bestiary.weapon.sword_base.effect,Không hiệu ứng
 bestiary.weapon.sword_base.lore,"Một thanh kiếm sắt do người lùn rèn, di sản họ để lại cho Cáo.
 Nó không mang ma lực nào, chỉ là một lưỡi thép tốt."
-bestiary.weapon.sword_base.desc,"Kiếm cơ bản, không có hiệu ứng.
-Không có độ bền, không bao giờ hỏng."
+bestiary.weapon.sword_base.desc,"Kiếm cơ bản, không có hiệu ứng. Không có độ bền, không bao giờ hỏng."
 bestiary.weapon.frost.effect,Làm chậm
 bestiary.weapon.frost.lore,"Quanh lưỡi kiếm vẫn bao bọc lớp hàn khí mà một anh hùng elf từng làm chủ.
 Mỗi nhát chém mang theo cái lạnh thấu xương của vùng đất phương bắc, quê nhà của người."
-bestiary.weapon.frost.desc,"Đòn trúng làm kẻ địch chậm đi {frost_slow_pct}% trong {frost_duration} giây.
-Trúng lại chỉ làm mới thời gian, không cộng dồn."
+bestiary.weapon.frost.desc,"Đòn trúng làm kẻ địch chậm đi {frost_slow_pct}% trong {frost_duration} giây. Trúng lại chỉ làm mới thời gian, không cộng dồn."
 bestiary.weapon.frost.notes,"Làm chậm được cả boss, trừ khi boss đang miễn nhiễm loại sát thương của đòn đó."
 bestiary.weapon.chain_lightning.effect,Giật sét
 bestiary.weapon.chain_lightning.lore,"Không ai còn nhớ tên chủ nhân của Lôi Kiếm, chỉ biết đó là một anh hùng quả cảm.
 Cơn thịnh nộ của người vẫn tích tụ trong lưỡi kiếm, hóa thành những tia sét."
-bestiary.weapon.chain_lightning.desc,"Đòn trúng phóng sét lan qua tối đa {chain_max_targets} kẻ địch đứng cách nhau trong {chain_radius} m.
-Mỗi con nhận {chain_damage_pct}% sát thương đòn kiếm.
-Phải chờ {chain_cooldown} giây giữa hai lần phóng sét."
-bestiary.weapon.chain_lightning.notes,"Sét nhảy sang con gần nhất chưa bị giật.
-Một đòn trúng nhiều con cũng chỉ mở một chuỗi sét."
+bestiary.weapon.chain_lightning.desc,Đòn trúng phóng sét lan qua tối đa {chain_max_targets} kẻ địch đứng cách nhau trong {chain_radius} m. Mỗi con nhận {chain_damage_pct}% sát thương đòn kiếm. Phải chờ {chain_cooldown} giây giữa hai lần phóng sét.
+bestiary.weapon.chain_lightning.notes,Sét nhảy sang con gần nhất chưa bị giật. Một đòn trúng nhiều con cũng chỉ mở một chuỗi sét.
 bestiary.weapon.burn.effect,Thiêu đốt
 bestiary.weapon.burn.lore,"Anh hùng kiêu hãnh từng cầm thanh kiếm này đã chiến đấu tới hơi thở cuối cùng.
 Ngọn lửa của người chưa bao giờ tắt, và lưỡi kiếm tới giờ vẫn cháy đỏ mối nợ máu ngàn năm với lũ quỷ."
-bestiary.weapon.burn.desc,"Đòn trúng thiêu đốt kẻ địch trong {burn_duration} giây.
-Tổng sát thương cháy bằng {burn_total_pct}% đòn kiếm."
-bestiary.weapon.burn.notes,"Trúng lại khi đang cháy chỉ làm mới thời gian.
-Trời Mưa làm thời gian cháy giảm một nửa."
+bestiary.weapon.burn.desc,Đòn trúng thiêu đốt kẻ địch trong {burn_duration} giây. Tổng sát thương cháy bằng {burn_total_pct}% đòn kiếm.
+bestiary.weapon.burn.notes,Trúng lại khi đang cháy chỉ làm mới thời gian. Trời Mưa làm thời gian cháy giảm một nửa.
 bestiary.weapon.rampage.effect,Cuồng hóa
 bestiary.weapon.rampage.lore,"Nộ Kiếm từng thuộc về một anh hùng đã bại trận. Máu của người thấm đẫm lưỡi kiếm, nhuộm nó một màu đỏ vĩnh hằng.
 Người cầm càng gần cái chết, nỗi uất hận trong lưỡi kiếm càng sắc bén."
-bestiary.weapon.rampage.desc,"Máu Chỉ huy càng thấp, kiếm và kỹ năng chủ động đánh càng mạnh.
-Máu từ {rampage_hp_hi}% trở xuống: thêm {rampage_bonus_hi}% sát thương.
-Máu từ {rampage_hp_mid}% trở xuống: thêm {rampage_bonus_mid}%.
-Máu từ {rampage_hp_lo}% trở xuống: thêm {rampage_bonus_lo}%."
+bestiary.weapon.rampage.desc,"Máu Chỉ huy càng thấp, kiếm và kỹ năng chủ động đánh càng mạnh. Máu từ {rampage_hp_hi}% trở xuống: thêm {rampage_bonus_hi}% sát thương. Máu từ {rampage_hp_mid}% trở xuống: thêm {rampage_bonus_mid}%. Máu từ {rampage_hp_lo}% trở xuống: thêm {rampage_bonus_lo}%."
 bestiary.weapon.rampage.notes,"Lưỡi kiếm rực dần, trên đầu Chỉ huy hiện 1 đến 3 dấu mũi tên theo từng mốc máu."
 bestiary.weapon.swift.effect,Thần tốc
 bestiary.weapon.swift.lore,"Trong tay chủ cũ, mỗi đường kiếm của Truy Phong như một nét bút vẽ ngang bầu trời.
 Người ta kể rằng ngày người hi sinh để đẩy lùi Quân đoàn Ác mộng năm xưa, bầu trời xanh đến lạ."
-bestiary.weapon.swift.desc,"Đánh nhanh gấp {swift_attack_speed_mult} lần.
-Đổi lại, tầm kiếm chỉ còn {range}% so với kiếm thường."
+bestiary.weapon.swift.desc,"Đánh nhanh gấp {swift_attack_speed_mult} lần. Đổi lại, tầm kiếm chỉ còn {range}% so với kiếm thường."
 bestiary.weapon.swift.notes,Hoạt ảnh chém nhanh theo cùng tỉ lệ.
 bestiary.weapon.sword_base.obtain,"Có sẵn từ đầu lượt chơi, lúc nào cũng chọn lại được."
 bestiary.skill.damage,Gây sát thương {type}.
 bestiary.skill.when.active,"Có trong thẻ thưởng khi còn ô chủ động trống, hoặc khi đã có mà chưa đạt Lv3."
 bestiary.skill.when.passive,"Có trong thẻ thưởng khi còn ô bị động trống, hoặc khi đã có mà chưa đạt Lv3."
 bestiary.skill.when.stat,Có trong thẻ thưởng tới khi đã chọn đủ 3 lần. Không chiếm ô.
-bestiary.skill.when.merge,"Chỉ ra dưới dạng thẻ ghép khi có cả Lốc xoáy và Kiếm khí ở Lv3.
-Ghép xong, hai kỹ năng gốc biến mất tới hết lượt chơi."
+bestiary.skill.when.merge,"Chỉ ra dưới dạng thẻ ghép khi có cả Lốc xoáy và Kiếm khí ở Lv3. Ghép xong, hai kỹ năng gốc biến mất tới hết lượt chơi."
 bestiary.skill.when.heal_station,Chỉ ra sau khi đã xây ít nhất một Trạm hồi phục trong lượt chơi.
 bestiary.skill.merge_note,Cả hai kỹ năng gốc phải ở Lv3.
-bestiary.skill.whirlwind.notes,"Đánh mọi kẻ địch đứng quanh Chỉ huy.
-Lên Lv3 cùng Kiếm khí thì ghép được thành Bão Kiếm."
-bestiary.skill.sword_wave.notes,"Luồng kiếm khí bay thẳng về phía con trỏ chuột.
-Dừng lại khi chạm tường hay Rào chắn."
-bestiary.skill.firebomb.notes,"Ném tới chỗ con trỏ chuột, để lại một vùng cháy.
-Là sát thương Nổ nên đánh đủ lên giáp boss."
-bestiary.skill.blade_tempest.notes,"Vừa xoay kiếm vừa phóng kiếm khí ra năm hướng.
-Không làm nguyên liệu ghép tiếp."
+bestiary.skill.whirlwind.notes,Đánh mọi kẻ địch đứng quanh Chỉ huy. Lên Lv3 cùng Kiếm khí thì ghép được thành Bão Kiếm.
+bestiary.skill.sword_wave.notes,Luồng kiếm khí bay thẳng về phía con trỏ chuột. Dừng lại khi chạm tường hay Rào chắn.
+bestiary.skill.firebomb.notes,"Ném tới chỗ con trỏ chuột, để lại một vùng cháy. Là sát thương Nổ nên đánh đủ lên giáp boss."
+bestiary.skill.blade_tempest.notes,Vừa xoay kiếm vừa phóng kiếm khí ra năm hướng. Không làm nguyên liệu ghép tiếp.
 bestiary.skill.sharpness.notes,Tăng cả đòn kiếm lẫn kỹ năng chủ động.
-bestiary.skill.armored.notes,"Giảm sát thương Chỉ huy phải nhận.
-Là nguồn giáp duy nhất hiện có."
-bestiary.skill.lifesteal.notes,"Chỉ tính quân Chỉ huy hạ bằng kiếm hay kỹ năng, không tính tháp.
-Ở Tiền tuyến, Chỉ huy không tự hồi máu."
-bestiary.skill.heal_station.notes,"Không tăng kho máu của trạm.
-Hồi nhanh hơn thì kho cạn nhanh hơn."
+bestiary.skill.armored.notes,Giảm sát thương Chỉ huy phải nhận. Là nguồn giáp duy nhất hiện có.
+bestiary.skill.lifesteal.notes,"Chỉ tính quân Chỉ huy hạ bằng kiếm hay kỹ năng, không tính tháp. Ở Tiền tuyến, Chỉ huy không tự hồi máu."
+bestiary.skill.heal_station.notes,Không tăng kho máu của trạm. Hồi nhanh hơn thì kho cạn nhanh hơn.
 bestiary.skill.vitality.notes,Cộng thẳng vào máu tối đa và hồi ngay đúng lượng vừa tăng.
 bestiary.skill.mastery.notes,"Chỉ tăng kỹ năng chủ động, không tăng đòn kiếm."
-bestiary.currency.gold.desc,"Vàng giữ cho phòng tuyến đứng vững. Mỗi tòa tháp dựng theo bản vẽ của người lùn đều cần vàng để xây và nâng cấp.
-Vàng thu được từ chiến trường, và không bao giờ đủ để lo mọi thứ cùng lúc."
+bestiary.currency.gold.desc,Vàng dùng để xây và nâng cấp công trình trong trận.
 bestiary.currency.gold.scope,"Chỉ dùng trong lượt chơi. Bắt đầu với 0 vàng, hết lượt thì mất."
-bestiary.currency.gold.sources,"Diệt quân. Chỉ huy ra đòn cuối thì được đủ, tháp hay Rào chắn kết liễu chỉ được {last_hit}%.
-Diệt boss: luôn được đủ, ai kết liễu cũng vậy.
-Hazard Trial: vàng nhân theo hệ số thưởng của wave.
-Bán công trình: hoàn {sell}% số vàng đã bỏ."
+bestiary.currency.gold.sources,"Diệt quái, thử thách Hazard và bán công trình."
 bestiary.currency.gold.uses,"Xây và nâng cấp công trình, ngay trong trận."
 bestiary.currency.gold.tips,"Vàng cộng vào ngay khi quân chết.
 Tự tay ra đòn cuối để nhận gần gấp ba vàng so với để tháp giết.
 Tay buôn giỏi ở Cửa hàng tăng vàng từ quân và boss, không tăng tiền bán."
-bestiary.currency.mithril.desc,"Mithril là khoáng thạch quý hiếm rơi ra từ xác quân địch.
-Vàng dùng cho tháp canh, còn Mithril dùng để sửa Thành và sửa những thanh huyền kiếm đã mòn."
-bestiary.currency.mithril.scope,"Chỉ dùng trong lượt chơi. Bắt đầu với 0, hết lượt thì mất.
-Không mua được bằng vàng hay Danh vọng."
-bestiary.currency.mithril.sources,"Boss luôn rơi {boss_mithril} Mithril.
-Mỗi quân thường bị diệt có {mithril_basic}% đến {mithril_other}% cơ hội rơi 1 Mithril, ai kết liễu cũng được.
-Hazard Trial có tỉ lệ rơi cao hơn."
-bestiary.currency.mithril.uses,"Sửa thành, phím R: hồi {repair}% máu Thành, tốn 1 Mithril và 1 lượt sửa.
-Sửa vũ khí: mỗi viên được thêm {weapon_repair} độ bền."
+bestiary.currency.mithril.desc,Mithril là khoáng thạch quý rơi ra từ kẻ địch.
+bestiary.currency.mithril.scope,"Chỉ dùng trong lượt chơi. Bắt đầu với 0, hết lượt thì mất. Không mua được bằng vàng hay Danh vọng."
+bestiary.currency.mithril.sources,"Boss, quái thường và thử thách Hazard."
+bestiary.currency.mithril.uses,Sửa Thành và sửa vũ khí.
 bestiary.currency.mithril.tips,"Mỗi lượt chơi có {charges} lượt sửa thành, hạ boss được thêm 1 lượt.
 Mithril không đủ cho cả Thành lẫn huyền kiếm: phải chọn.
 Không dùng để sửa tháp hay Trạm hồi phục."
-bestiary.currency.reputation.desc,"Uy tín là những gì người ta ghi nhận về chỉ huy qua từng trận: bao nhiêu quân địch đã ngã xuống, bao nhiêu wave tấn công đã bị đẩy lùi."
+bestiary.currency.reputation.desc,Uy tín ghi nhận chiến công của Chỉ huy trong trận.
 bestiary.currency.reputation.scope,"Tích lũy trong lượt chơi, quy đổi thành Danh vọng khi lượt chơi kết thúc."
-bestiary.currency.reputation.sources,"Diệt quân: mỗi loại cho một lượng cố định, quân càng mạnh càng nhiều.
-Diệt boss.
-Dọn sạch chiến trường trước khi wave sau tới."
+bestiary.currency.reputation.sources,"Diệt quái, hạ boss và dọn sạch chiến trường trước đợt kế tiếp."
 bestiary.currency.reputation.uses,Quy đổi thành Danh vọng khi hết lượt chơi.
 bestiary.currency.reputation.tips,"Uy tín từ quân và boss cộng ngay, ai kết liễu cũng được.
 Lính cảm tử tự nổ thì không cho uy tín.
 Hạ boss đã Cuồng nộ chỉ được một nửa."
-bestiary.currency.prestige.desc,"Danh vọng là tiếng tăm chỉ huy để lại sau mỗi lần cầm kiếm ra trận.
-Nó không mất đi khi lượt chơi kết thúc, mà được giữ lại để đổi lấy nâng cấp lâu dài ở Cửa hàng."
+bestiary.currency.prestige.desc,Danh vọng tích lũy qua các trận để mua nâng cấp vĩnh viễn.
 bestiary.currency.prestige.scope,"Vĩnh viễn, lưu trong hồ sơ."
 bestiary.currency.prestige.sources,"Quy đổi từ Uy tín khi lượt chơi kết thúc. Thua, bỏ cuộc hay sống sót đều như nhau."
 bestiary.currency.prestige.uses,Mua nâng cấp vĩnh viễn ở Cửa hàng.
 bestiary.currency.prestige.tips,"Bỏ cuộc giữa chừng vẫn được quy đổi, không thiệt.
 Món rẻ nhất mua được sau một hai lượt chơi."
-bestiary.currency.xp.desc,"Kinh nghiệm chỉ huy tích lũy qua từng trận đánh. Mỗi lần lên cấp, chỉ huy khỏe hơn và học thêm được một kỹ năng mới."
+bestiary.currency.xp.desc,XP giúp Chỉ huy lên cấp và nhận lượt chọn kỹ năng.
 bestiary.currency.xp.scope,"Chỉ trong lượt chơi. Bắt đầu ở cấp 0, hết lượt thì mất."
-bestiary.currency.xp.sources,"Diệt quân và boss.
-Chỉ huy tự hạ, hoặc tháp hạ quân từng bị Chỉ huy đánh trúng: {xp_cmd}% XP.
-Tháp tự hạ quân chưa bị Chỉ huy đụng tới: {xp_tower}% XP.
-Hazard Trial: XP nhân theo hệ số thưởng của wave."
-bestiary.currency.xp.uses,"Lên cấp Chỉ huy. Mỗi cấp cho một lượt chọn thẻ kỹ năng.
-Cấp cao tăng máu, sát thương và mở bậc nâng cấp tháp."
+bestiary.currency.xp.sources,"Diệt quái, hạ boss và thử thách Hazard."
+bestiary.currency.xp.uses,"Lên cấp Chỉ huy. Mỗi cấp cho một lượt chọn thẻ kỹ năng. Cấp cao tăng máu, sát thương và mở bậc nâng cấp tháp."
 bestiary.currency.xp.tips,"Đánh trúng quân một phát trước khi tháp kết liễu là đủ ăn XP đầy đủ.
 Đạt trần cấp thì XP dư bị bỏ."
-bestiary.currency.shop.desc,"Cửa hàng ở menu chính, nơi đổi Danh vọng lấy nâng cấp vĩnh viễn.
-Mọi thứ mua ở đây có hiệu lực từ lượt chơi kế tiếp."
+bestiary.currency.shop.desc,"Cửa hàng ở menu chính, nơi đổi Danh vọng lấy nâng cấp vĩnh viễn. Mọi thứ mua ở đây có hiệu lực từ lượt chơi kế tiếp."
 bestiary.currency.shop.items,Các sản phẩm từ cửa hàng
 bestiary.origin,Xuất xứ
 bestiary.attacks,Đòn đánh
@@ -1252,48 +1171,37 @@ Chuột phải: hủy, bỏ chọn."
 bestiary.guide.keys.5,"V: mở hoặc đóng bảng Chỉ huy.
 Esc: đóng bảng, hoặc tạm dừng.
 F1: ẩn hoặc hiện HUD."
-bestiary.world.weather.intro.text,"Từ wave {start}, cứ {interval} wave chiến trường đổi thời tiết một lần, chọn ngẫu nhiên và không lặp kiểu vừa có.
-Biểu tượng thời tiết trên HUD cho biết kiểu đang áp."
+bestiary.world.weather.intro.text,"Từ đợt {start}, thời tiết đổi ngẫu nhiên mỗi {interval} đợt và không lặp liên tiếp. Xem biểu tượng trên HUD."
 bestiary.world.weather.rain.title,Mưa
 bestiary.world.weather.rain.text,Thời gian thiêu đốt của Xích Tiêu Kiếm chỉ còn {burn}%.
 bestiary.world.weather.fog.title,Sương mù
 bestiary.world.weather.fog.text,Tầm bắn của mọi tháp giảm {range}%.
 bestiary.world.weather.sandstorm.title,Bão cát
-bestiary.world.weather.sandstorm.text,"Tầm Tháp cung giảm {arrow}%.
-Quân địch chậm đi {slow}%."
+bestiary.world.weather.sandstorm.text,Tầm Tháp cung giảm {arrow}%. Quân địch chậm đi {slow}%.
 bestiary.world.weather.blood_moon.title,Trăng máu
 bestiary.world.weather.blood_moon.text,Quân địch nhanh hơn {fast}% và đánh mạnh hơn {damage}%.
 bestiary.world.weather.note.title,Lưu ý
-bestiary.world.weather.note.text,"Thời tiết áp lên mọi quân trên chiến trường, kể cả boss.
-Trong Hazard Trial không có thời tiết."
-bestiary.world.curse.intro.text,"Từ wave {min_wave}, mỗi wave thường có {chance}% khả năng mang một thẻ nguyền rủa.
-Thẻ lật ra sau cùng trong bộ bài wave, và quân mang thẻ có hào quang dưới chân."
+bestiary.world.weather.note.text,"Thời tiết áp lên mọi quân trên chiến trường, kể cả boss. Trong Hazard Trial không có thời tiết."
+bestiary.world.curse.intro.text,"Từ đợt {min_wave}, đợt thường có {chance}% cơ hội nhận thẻ nguyền rủa. Thẻ lật cuối, quái bị ảnh hưởng có hào quang dưới chân."
 bestiary.world.curse.swift.title,Linh hoạt
 bestiary.world.curse.swift.text,Quân của wave đó chạy nhanh hơn {speed}%.
 bestiary.world.curse.armored.title,Bền bỉ
 bestiary.world.curse.armored.text,Quân của wave đó nhận ít hơn {tower}% sát thương từ tháp và {hero}% từ Chỉ huy.
 bestiary.world.curse.note.title,Lưu ý
-bestiary.world.curse.note.text,"Thẻ chỉ áp lên quân của đúng wave đó.
-Không bao giờ áp lên boss hay wave boss."
-bestiary.world.status.intro.text,"Hiệu ứng đang dính trên Chỉ huy hiện trên HUD, kèm đồng hồ đếm lùi.
-Lướt né, hồi máu ở trạm hay đổi vũ khí không xóa hiệu ứng."
+bestiary.world.curse.note.text,Thẻ chỉ áp lên quân của đúng wave đó. Không bao giờ áp lên boss hay wave boss.
+bestiary.world.status.intro.text,"HUD hiển thị hiệu ứng và thời gian còn lại. Lướt né, hồi máu hoặc đổi vũ khí đều không xóa hiệu ứng."
 bestiary.world.status.slow.title,Làm chậm
-bestiary.world.status.slow.text,"Đứng trong vũng độc của Skeletal Centipede thì Chỉ huy chậm đi.
-Hiệu ứng còn kéo dài thêm một lúc sau khi rời vũng."
+bestiary.world.status.slow.text,Đứng trong vũng độc của Skeletal Centipede thì Chỉ huy chậm đi. Hiệu ứng còn kéo dài thêm một lúc sau khi rời vũng.
 bestiary.world.status.stun.title,Choáng
-bestiary.world.status.stun.text,"Cú nện chùy của Bulwark có thể làm Chỉ huy choáng.
-Hết choáng thì được miễn choáng một lúc."
+bestiary.world.status.stun.text,Cú nện chùy của Bulwark có thể làm Chỉ huy choáng. Hết choáng thì được miễn choáng một lúc.
 bestiary.world.status.tower_slow.title,Chậm bắn
-bestiary.world.status.tower_slow.text,"Xạ thủ bắn trúng Tháp cung hay Tháp pháo thì tháp đó bắn chậm lại một lúc.
-Trúng lại chỉ làm mới thời gian, không cộng dồn."
+bestiary.world.status.tower_slow.text,"Xạ thủ bắn trúng Tháp cung hay Tháp pháo thì tháp đó bắn chậm lại một lúc. Trúng lại chỉ làm mới thời gian, không cộng dồn."
 bestiary.world.deck.cards.title,Thẻ quân
-bestiary.world.deck.cards.text,"Khi một wave bắt đầu, thẻ các loại quân của wave lật ra rồi vào xấp bài trên HUD, kèm số quân còn sống.
-Thẻ có biểu tượng đặc tính: tàng hình, tự nổ, bất tử một lần, hồi sinh, ủi thẳng."
+bestiary.world.deck.cards.text,"Đầu đợt, thẻ quái lật rồi vào xấp bài trên HUD. Mỗi thẻ cho biết đặc tính và số quái còn sống."
 bestiary.world.deck.boss.title,Wave boss
 bestiary.world.deck.boss.text,"Trước wave boss một wave, biểu tượng cạnh số wave đổi thành đầu lâu đỏ."
 bestiary.world.deck.spawn.title,Lối ra quân
-bestiary.world.deck.spawn.text,"Lối ra quân của wave sắp tới được đánh dấu trên chiến trường.
-Wave 1 đến 3 và mọi wave boss chỉ ra từ lối chính."
+bestiary.world.deck.spawn.text,Lối ra quân của wave sắp tới được đánh dấu trên chiến trường. Wave 1 đến 3 và mọi wave boss chỉ ra từ lối chính.
 bestiary.world.deck.curse.title,Thẻ nguyền rủa
 bestiary.world.deck.curse.text,"Thẻ nguyền rủa, nếu wave có, lật ra sau cùng."
 bestiary.world.deck.old.title,Quân wave cũ
