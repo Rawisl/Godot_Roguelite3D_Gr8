@@ -5,7 +5,8 @@ extends Node
 ## left and the cooldown is over, the run has repair_mithril_cost Mithril, and the commander is
 ## near the Fortress (ModeSwitch.is_near_fortress). One repair takes a charge and the Mithril,
 ## heals emg_repair_heal_pct of max HP and starts the cooldown, all in one step.
-## A boss killed on the map gives one charge back the moment it dies.
+## A boss killed on the map gives one charge back in the frame it dies, unless the Fortress or the
+## commander falls in that same frame (whichever signal comes first).
 ##
 ## The node keeps working while the game is paused so it can refuse the key with a reason.
 ## It is a child of the commander and finds the Fortress through the "fortress" group.
@@ -42,6 +43,10 @@ var heal_bonus_pct: float = 0.0
 var _cooldown_left: float = 0.0
 var _last_game_time: float = 0.0
 var _last_whole_second: int = 0
+## A boss died this frame; its charge is granted at the end of the frame, after the loss check.
+var _charge_pending: bool = false
+## The Fortress or the commander fell in this run.
+var _run_lost: bool = false
 
 
 func _ready() -> void:
@@ -49,13 +54,17 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	EventBus.run_started.connect(reset)
 	# The room boss sends no boss_defeated, so it never gives a charge.
-	EventBus.boss_defeated.connect(grant_charge)
+	EventBus.boss_defeated.connect(_on_boss_defeated)
+	EventBus.fortress_destroyed.connect(_on_run_lost)
+	EventBus.commander_died.connect(_on_run_lost)
 	reset.call_deferred()
 
 
 ## Start of a run: full charges, no cooldown.
 func reset() -> void:
 	charges = GameConfig.emg_repair_charges_start
+	_charge_pending = false
+	_run_lost = false
 	_cooldown_left = 0.0
 	_last_game_time = TimeManager.game_time
 	_last_whole_second = 0
@@ -154,6 +163,38 @@ func try_use() -> int:
 	_emit_cooldown()
 	EventBus.fortress_repaired.emit(healed, charges)
 	return healed
+
+
+func _on_boss_defeated() -> void:
+	if _charge_pending:
+		return
+	_charge_pending = true
+	_settle_charge.call_deferred()
+
+
+func _on_run_lost() -> void:
+	_run_lost = true
+	_charge_pending = false
+
+
+## End of the frame the boss died: the charge, unless the run was lost in the meantime.
+func _settle_charge() -> void:
+	if not _charge_pending:
+		return
+	_charge_pending = false
+	if _run_lost or _is_run_lost_now():
+		return
+	grant_charge()
+
+
+## A Fortress or commander at 0 HP whose signal has not been sent yet still counts as a loss.
+func _is_run_lost_now() -> bool:
+	var fortress := _fortress()
+	if fortress != null and fortress.is_destroyed():
+		return true
+	var commander := get_parent()
+	var health: Variant = commander.get(&"health") if commander != null else null
+	return health is HealthComponent and (health as HealthComponent).hp <= 0
 
 
 ## One charge back, capped at the maximum; a spare charge is lost. The cooldown keeps running.

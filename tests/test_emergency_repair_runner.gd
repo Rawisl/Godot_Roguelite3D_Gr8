@@ -60,7 +60,8 @@ func _ready() -> void:
 	test_near_fortress()
 	test_panel_entry_point()
 	await test_panel_tracks_eligibility()
-	test_boss_refund()
+	await test_boss_refund()
+	await test_no_charge_on_same_frame_loss()
 	test_run_reset_and_bonus()
 	await test_key_press()
 	await test_cooldown_time_scale()
@@ -252,22 +253,51 @@ func test_panel_tracks_eligibility() -> void:
 
 
 func test_boss_refund() -> void:
-	print("\n[GROUP 9] +1 charge the moment a boss on the map dies (REP-11)")
+	print("
+[GROUP 9] +1 charge in the frame a boss on the map dies (REP-11)")
 	_fresh(500)
 	_repair.charges = 0
 	_repair._cooldown_left = 42.0
 	EventBus.boss_defeated.emit()
-	assert_true(_repair.charges == 1 and _granted == [1], "boss death: 1/3 at once and charge_granted(1)")
-	assert_true(is_equal_approx(_repair._cooldown_left, 42.0), "the bonus charge leaves the cooldown alone")
+	await get_tree().process_frame
+	assert_true(_repair.charges == 1 and _granted == [1], "boss death: 1/3 by the end of the frame and charge_granted(1)")
+	assert_true(_repair._cooldown_left > 41.0 and _repair._cooldown_left <= 42.0, "the bonus charge leaves the cooldown alone")
 	EventBus.wave_cleared.emit(5)
 	assert_true(_repair.charges == 1, "the wave clear gives nothing more")
 
 	_repair.charges = 2
 	EventBus.boss_defeated.emit()
+	await get_tree().process_frame
 	assert_true(_repair.charges == 3, "2/3 becomes 3/3")
 	_granted.clear()
 	EventBus.boss_defeated.emit()
+	await get_tree().process_frame
 	assert_true(_repair.charges == 3 and _granted.is_empty(), "3/3 stays 3/3, the spare charge is lost")
+
+
+## The boss and the Fortress fall in the same frame: no charge, whichever signal arrives first.
+func test_no_charge_on_same_frame_loss() -> void:
+	print("
+[GROUP 9b] No charge when the run is lost in the frame the boss dies")
+	for boss_first in [true, false]:
+		_fresh(500)
+		_repair.charges = 1
+		if boss_first:
+			EventBus.boss_defeated.emit()
+			_fortress.health.hp = 0
+			EventBus.fortress_destroyed.emit()
+		else:
+			_fortress.health.hp = 0
+			EventBus.fortress_destroyed.emit()
+			EventBus.boss_defeated.emit()
+		await get_tree().process_frame
+		var order := "boss first" if boss_first else "Fortress first"
+		assert_true(_repair.charges == 1 and _granted.is_empty(), "%s: the charge stays at 1, no charge_granted" % order)
+	_fresh(500)
+	_repair.charges = 1
+	EventBus.boss_defeated.emit()
+	await get_tree().process_frame
+	assert_true(_repair.charges == 2, "a new run grants the boss charge again")
 
 
 func test_run_reset_and_bonus() -> void:
