@@ -1,5 +1,5 @@
 extends Control
-## New alerts, the enemy traits in the Hazard Trial tooltip and in the enemy hover box. Press F6:
+## New alerts, the Hazard Trial marker and the enemy traits in the enemy hover box. Press F6:
 ## the checks run first and print a summary, then click the window once and use the keys:
 ## 1: commander low HP (no alert). 2: boss enrage warning, then the enrage banner 2 s later.
 ## 3: one tower destroyed. 4: three towers in the same frame. 5: Fortress hit during the Hazard Trial.
@@ -120,9 +120,10 @@ func _check_removed() -> void:
 func _check_hazard_tooltip() -> void:
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	EventBus.hazard_trial_offered.emit(4, 1, 2, [&"grunt", &"brute"])
-	var text: String = _gate._tooltip(&"")
-	_expect(text.contains(EnemyTraits.name_with_traits(&"brute")) and text.contains(tr(&"enemy.trait.charge")),
-		"hazard tooltip: the group lists each type with its traits")
+	var status := _gate.get_node("%Status") as Label
+	_gate.call(&"_refresh")
+	_expect((_gate.get_node("%Title") as Label).text == tr(&"hud.hazard.title") and _gate.get("_reward_mult") == 1,
+		"hazard marker: it is titled and takes the offered reward multiplier")
 
 func _check_hover() -> void:
 	_bars._fill_hover_info(_enemy)

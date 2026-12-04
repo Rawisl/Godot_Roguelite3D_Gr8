@@ -44,6 +44,8 @@ const LOCK_ICON := preload("res://art/icons/lock_icon.png")
 var ids: Array[StringName] = []
 ## Sector under the cursor, -1 for none.
 var hovered := -1
+## Where the cursor is in this control, read on release. Tests replace it.
+var pointer: Callable = get_local_mouse_position
 
 var _equipped: StringName = RunState.BASE_WEAPON
 
@@ -103,6 +105,8 @@ func _on_wheel_requested(opening: bool, commit: bool) -> void:
 		open()
 		return
 	if commit and visible:
+		# A cursor that never moved over the open wheel sent no motion event.
+		hover_at(pointer.call())
 		_commit()
 	close()
 

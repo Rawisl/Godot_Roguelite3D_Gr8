@@ -54,4 +54,4 @@ func _on_exited(_result: StringName, _kills: int, gold: int, xp: float, mithril:
 		subs.append({"key": &"alert.hazard.sub_gold", "params": {"gold": gold}})
 	if xp > 0.0:
 		subs.append({"key": &"alert.hazard.sub_xp", "params": {"xp": UiFormat.num(xp)}})
-	EventBus.alert_requested.emit(int(Enums.AlertTier.T3), &"alert.hazard.left", {"subs": subs})
+	EventBus.alert_requested.emit(int(Enums.AlertTier.T3), &"alert.hazard.left", {"subs": subs, "repeat": true})

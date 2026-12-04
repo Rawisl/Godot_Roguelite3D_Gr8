@@ -219,7 +219,6 @@ func _run_checks() -> void:
 	_check(not room.visible and gate.visible and gate.lock_reason() == &"hud.hazard.used", "back in PREP: the marker says used")
 	gate._unhandled_input(key)
 	_check(_enter_requests == 1, "a second try in the same PREP is not sent")
-	layer.clear()
 
 	# A new wave unlocks the room again; winning shows the Mithril.
 	_next_wave()
@@ -228,12 +227,11 @@ func _run_checks() -> void:
 	while _remaining > 0:
 		_enemy_done()
 	_exit_room(&"CLEARED")
-	_check(layer.shown_keys().has(&"alert.hazard.left"), "winning shows the result toast with the rewards")
-	layer.clear()
+	_check(layer.shown_keys().count(&"alert.hazard.left") == 2, "winning right after leaving shows its own result toast")
 	_next_wave()
 	gate._unhandled_input(key)
 	_exit_room(&"DIED")
-	_check(layer.shown_keys().has(&"alert.hazard.left"), "dying in the room shows its toast")
+	_check(layer.shown_keys().count(&"alert.hazard.left") == 3, "dying in the room shows its own toast")
 	layer.clear()
 	layer.toast_time = 6.5
 	layer.banner_time = 3.0

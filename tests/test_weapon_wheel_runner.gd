@@ -59,7 +59,9 @@ func test_wheel_sectors_and_cursor() -> void:
 
 func _release_on(index: int) -> void:
 	EventBus.weapon_wheel_requested.emit(true, false)
-	_wheel.hover_at(_wheel.sector_center(index) if index >= 0 else Vector2.ZERO)
+	var point := _wheel.sector_center(index) if index >= 0 else Vector2.ZERO
+	# No motion event: the release alone has to read the cursor.
+	_wheel.pointer = func() -> Vector2: return point
 	EventBus.weapon_wheel_requested.emit(false, true)
 
 func test_wheel_picks() -> void:
