@@ -41,6 +41,7 @@
 [ext_resource type="PackedScene" uid="uid://cbv101m2orcln" path="res://ui/hud/parts/weapon_wheel.tscn" id="34_wheel"]
 [ext_resource type="Material" uid="uid://cksir6f6ci11x" path="res://ui/theme/modal_blur.tres" id="modal_blur"]
 [ext_resource type="Script" path="res://ui/hud/parts/status_plate.gd" id="40_plate"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/wave_deck.tscn" id="34_deck"]
 
 [sub_resource type="StyleBoxFlat" id="HoverHealthTrack"]
 bg_color = Color(0.2, 0.09, 0.04, 1)
@@ -156,7 +157,7 @@ offset_top = 210.0
 offset_right = 300.0
 offset_bottom = 250.0
 
-[node name="WaveDeckSlot" type="Control" parent="Root" unique_id=1994659913]
+[node name="WaveDeckSlot" parent="Root" unique_id=1994659913 instance=ExtResource("34_deck")]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 5
@@ -167,7 +168,6 @@ offset_top = 26.0
 offset_right = -150.0
 offset_bottom = 140.0
 grow_horizontal = 2
-mouse_filter = 2
 
 [node name="WaveCounter" parent="Root" unique_id=1849850089 instance=ExtResource("10_cxhb7")]
 layout_mode = 1
