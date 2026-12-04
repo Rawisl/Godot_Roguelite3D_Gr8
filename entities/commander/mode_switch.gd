@@ -74,7 +74,7 @@ func request() -> void:
 	if state == &"BOSS_INTRO":
 		EventBus.mode_switch_denied.emit(DENIED_BOSS_INTRO, 0.0)
 		return
-	if state == &"HAZARD_TRIAL":
+	if _commander.is_in_hazard_room() or state == &"HAZARD_TRIAL":
 		EventBus.mode_switch_denied.emit(DENIED_HAZARD, 0.0)
 		return
 	if cooldown_left > 0.0:

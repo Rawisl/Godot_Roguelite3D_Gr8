@@ -3,15 +3,14 @@ extends PanelContainer
 ## The tutorial's hint box under the wave counter. Each step reads at a glance: dots for the
 ## progress, one large line for what to do, a gold line for where, and key caps for the keys,
 ## with no sentence punctuation. It only shows what TutorialService (a run system in main.tscn,
-## found by its group) says; the hint never blocks the game (the Start wave lock lives in the
+## found by its group) says; the hint never blocks the game (the wave 1 lock lives in the
 ## service). A reminder adds a tag and a short pulse. Without a service it stays hidden.
 # TODO(WhoKeng): add "Xem lại hướng dẫn" to the Gameplay tab once that tab exists; it shows these hints again without clearing tutorial_done.
 
 ## Keys shown under each step: [key cap text, what it does], both locale keys.
 const STEP_KEYS := {
-	TutorialService.BUILD_ARROW: [[&"tutorial.key.wasd", &"tutorial.key.camera"]],
-	TutorialService.BUILD_CANNON: [],
-	TutorialService.START_WAVE: [],
+	TutorialService.BUILD_ARROW: [[&"tutorial.key.wheel", &"tutorial.key.hold_wheel"], [&"tutorial.key.tab", &"tutorial.key.commander_click"]],
+	TutorialService.BUILD_CANNON: [[&"tutorial.key.wheel", &"tutorial.key.hold_wheel"], [&"tutorial.key.tab", &"tutorial.key.commander_click"]],
 	TutorialService.FIGHT: [[&"tutorial.key.wasd", &"tutorial.key.move"], [&"tutorial.key.mouse", &"tutorial.key.attack"],
 		[&"tutorial.key.space", &"tutorial.key.dodge"]],
 }

@@ -324,7 +324,10 @@ func _process(_delta: float) -> void:
 	_update_cursor()
 	var real_delta := _real_delta()
 	var game_delta := _game_delta()
-	_update_shake(real_delta)
+	# The boss intro holds the rendered view too: a shake already running keeps its offsets
+	# until the intro ends, then decays from there.
+	if not (_intro and not _hazard):
+		_update_shake(real_delta)
 	_update_size(real_delta)
 	if _hazard or _chase_on:
 		_velocity = Vector3.ZERO
@@ -526,28 +529,27 @@ func _on_mode_changed(mode: StringName) -> void:
 	_update_frame()
 
 
-## Wave phases never move the camera or change its view. BOSS_INTRO only holds it still
-##; the Hazard Trial cuts into and back out of the room.
+## Wave phases never move the camera or change its view. BOSS_INTRO only holds it still.
+## The Hazard Trial cuts into the room; only hazard_trial_exited cuts back out.
 func _on_state_changed(new_state: StringName) -> void:
 	_state = new_state
 	_intro = new_state == STATE_BOSS_INTRO
+	if _state in [STATE_SUMMARY, STATE_REWARD_PICK]:
+		_update_cursor()
 	_clear_held()
 	if new_state == STATE_HAZARD_TRIAL:
 		_enter_hazard()
 		return
 	if _hazard:
-		# Leaving the room, whichever signal comes first.
-		_leave_hazard()
+		# The room runs alongside the arena: only hazard_trial_exited leaves it.
+		return
 	_update_frame()
 	_sync_corridor_chase()
 
 
-## The wave side sends hazard_trial_entered and the HAZARD_TRIAL state; either one switches the
-## frame, and the second one only puts the chase view back on the commander.
+## The commander has already moved into the room when the signal arrives.
 func _on_hazard_trial_entered(_wave_index: int, _enemy_types: Array) -> void:
 	_enter_hazard()
-	# The wave side moves the commander into the room right before this signal, after the
-	# HAZARD_TRIAL state that may have cut in first, so the view jumps onto it here.
 	_snap_chase()
 
 

@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" uid="uid://dxqbralf8eab5" path="res://ui/hud/parts/hazard_hud.gd" id="1_hud"]
 
+[ext_resource type="Texture2D" path="res://ui/icons/wood/leave_hazard.svg" id="2_exit"]
+
 [node name="HazardHud" type="VBoxContainer" unique_id=1739207101]
 visible = false
 mouse_filter = 2
@@ -10,7 +12,10 @@ script = ExtResource("1_hud")
 
 [node name="LeaveButton" type="Button" parent="." unique_id=1739207108]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(360, 56)
+custom_minimum_size = Vector2(84, 84)
 layout_mode = 2
 size_flags_horizontal = 4
 focus_mode = 0
+icon = ExtResource("2_exit")
+icon_alignment = 1
+expand_icon = true
