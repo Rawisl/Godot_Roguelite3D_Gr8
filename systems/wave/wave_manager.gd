@@ -1303,6 +1303,18 @@ func _sync_spawn_waves(wave_num: int) -> void:
 	_spawn_waves.resize(spawn_queue.size())
 
 
+## True while a unit labelled wave_num still waits in the spawn queue. The lane warning asks it
+## when a unit spawns, so a wave's lane goes out as soon as that wave has finished spawning even
+## when the next wave, started early, still fills the shared queue.
+func has_queued_units(wave_num: int) -> bool:
+	for i in spawn_queue.size():
+		# An entry without a label spawns as the latest started wave (see _spawn_enemy_at).
+		var label: int = _spawn_waves[i] if i < _spawn_waves.size() else _latest_started_wave
+		if label == wave_num:
+			return true
+	return false
+
+
 ## True while a unit of wave_num or of an earlier wave is alive or still queued.
 func _has_units_up_to(wave_num: int) -> bool:
 	for enemy in _wave_units:
