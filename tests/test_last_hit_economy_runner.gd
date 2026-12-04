@@ -237,9 +237,11 @@ func test_boss_reward_at_death() -> void:
 	boss.is_in_spawn_zone = false
 	boss.health.take_damage(DamageInfo.new(9999999, Enums.DamageType.PIERCE, null))
 	assert_true(boss.is_dead, "The boss died")
-	assert_true(_gold.gold - gold_before == wm._boss_gold_amount() and wm._boss_gold_amount() > 0, "A tower-killed boss pays the full boss gold at once")
+	# The payout settles at the end of the frame, after a same-frame loss could cancel it.
+	await get_tree().process_frame
+	assert_true(_gold.gold - gold_before == wm._boss_gold_amount() and wm._boss_gold_amount() > 0, "A tower-killed boss pays the full boss gold in the frame it dies")
 	assert_true(_rs.mithril - mithril_before == GameConfig.boss_mithril_drop, "A boss on the map drops boss_mithril_drop")
-	assert_true(_rs.prestige_pending - prestige_before == GameConfig.boss_prestige, "Boss prestige is added at once")
+	assert_true(_rs.prestige_pending - prestige_before == GameConfig.boss_prestige, "Boss prestige is added in the frame the boss dies")
 	assert_true(_died.back().gold == 0 and _died.back().mithril == 0, "The boss enemy_died carries no second reward")
 
 	# The room boss pays nothing here: the Hazard Trial pays its own reward.

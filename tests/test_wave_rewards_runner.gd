@@ -43,7 +43,7 @@ func _ready() -> void:
 	await test_boss_gold_ignores_commander_multiplier()
 	for speed in [1, 2, 3]:
 		test_wave_clear_and_wallet_crediting(speed)
-	test_boss_gold_only_on_boss_defeated()
+	await test_boss_gold_only_on_boss_defeated()
 	test_loss_cancels_wave_gold_and_bonus()
 	test_time03_auto_revert_to_x1_on_boss_intro()
 	test_game_time_under_fast_forward()
@@ -303,6 +303,8 @@ func test_boss_gold_ignores_commander_multiplier() -> void:
 	add_child(bulwark)
 	bulwark.hit_by_commander = false
 	bulwark._on_died()
+	# The boss reward settles at the end of the frame.
+	await get_tree().process_frame
 	assert_true(wave_manager._boss_defeated_this_wave, "Boss death marks the boss as defeated this wave")
 	var expected_boss := WaveRewardTable.floor_gold(GameConfig.wave_rewards.get_boss_gold(wave))
 	assert_true(gold_mgr.gold - start == expected_boss, "A tower-killed boss pays the full boss gold at once")
@@ -372,6 +374,7 @@ func test_boss_gold_only_on_boss_defeated() -> void:
 	add_child(wave_manager_boss)
 
 	EventBus.boss_defeated.emit()
+	await get_tree().process_frame
 	var expected_boss_gold := WaveRewardTable.floor_gold(GameConfig.wave_rewards.get_boss_gold(5))
 	assert_true(gold_mgr.gold == starting_gold + expected_boss_gold, "boss_defeated pays the scaled boss gold at once")
 	_end_wave(wave_manager_boss)
