@@ -661,21 +661,18 @@ Màu của HUD chính. Màu theme chỉnh trong `ui/theme/main_theme.tres`; màu
 | hud_plate | `#3F342C` nền, `#F7E4BF` viền | Nền ô nút tua, nút thoát Hazard (kiểu ô wave) | `hud_plate.png` |
 | status_plate | `#3F342C` nền độ đục 0,92, `#F7E4BF` viền | Tấm nền góc trên trái (avatar, HP, tiền, sửa thành) | `status_plate.gd` (`fill_color`, `rim_color`) |
 | repair_plate | `#000000` độ đục 0,45, hình tròn, không viền | Khung sau nút sửa thành | `emergency_repair.tscn` (`Plate`) |
+| repair_hint | nền `#3F342C`, viền `#F7E4BF`, dấu X `#E5484D` | Bảng nhỏ của nút sửa thành | `emergency_repair.tscn` (`StyleBoxFlat_hint`), `spent_color` |
 | xp_ring_gold | `#E8B04A` | Vòng kinh nghiệm quanh avatar, bắt đầu ở 6 giờ | `xp_bar.gd` (`xp_color`) |
 | mode_box | không nền, không viền | Hộp chế độ Tiền tuyến / Chỉ huy | `mode_indicator.tscn` |
 | aura_badge | không nền, không viền | Biểu tượng buff tháp | `mode_indicator.tscn` |
 
-## Cards
+## Thẻ vũ khí rơi
 
-Thẻ quái, boss, nguyền rủa và vũ khí. Màu khung chỉnh ở `art/cards/card_frame.gd` (`@export`), màu theo loại ở `art/cards/looks/*.tres`.
+Màu chỉnh ở `art/cards/card_frame.gd` (`@export`).
 
 | Tên | Mã | Dùng cho | Chỗ chỉnh |
 | --- | --- | --- | --- |
 | card_gold | `#FFB534` / `#D67E28` | Viền thẻ hai tông | `card_frame.gd` (`gold`, `gold_dark`) |
 | card_ink | `#15102C` / `#251E46` | Viền tối, nền thẻ và mặt sau | `card_frame.gd` (`ink`, `navy`) |
 | card_back_accent | `#F4541E` / `#C4341C` | Hình thoi mặt sau | `card_frame.gd` (`back_accent`, `back_accent_dark`) |
-| card_paper | `#FBDCD0` | Ô mô tả | `looks/*.tres` (`paper`) |
-| card_enemy | nền `#123834`, dải `#329C68` | Thẻ quái | `looks/enemy.tres` |
-| card_boss | nền `#3E0E14`, dải `#C8282E` | Thẻ boss | `looks/boss.tres` |
-| card_curse | nền `#240E30`, dải `#962C96` | Thẻ nguyền rủa | `looks/curse.tres` |
-| card_weapon | nền `#3C2232`, dải `#F4541E` | Thẻ vũ khí rơi | `card_frame.gd` (`art`, `ribbon`, mặc định) |
+| card_weapon | nền `#3C2232`, dải `#F4541E`, ô mô tả `#FBDCD0` | Mặt trước | `card_frame.gd` (`art`, `ribbon`, `paper`) |

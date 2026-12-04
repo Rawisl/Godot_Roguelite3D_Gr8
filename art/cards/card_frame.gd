@@ -1,10 +1,10 @@
 class_name CardFrame
 extends Control
-## The flat card face and back, drawn in code from a 520 x 720 design scaled to the control: a two-tone
-## gold rim, then on the front a one colour picture window, a name ribbon, a text panel and a badge on the
-## top edge whose shape tells the kind without relying on colour; on the back a diamond on navy.
-
-enum Badge { CIRCLE, DIAMOND, SPIKE, SKULL }
+# TODO(kimvux): when the wave card art is final, replace this flat frame of the dropped weapon card with
+# art in the same style as the wave cards (FlipCard), used by weapon_swap_cell.tscn.
+## The dropped weapon card, face and back, drawn in code from a 520 x 720 design scaled to the control: a
+## two-tone gold rim, then on the front a one colour picture window, a name ribbon, a text panel and a
+## diamond badge on the top edge; on the back a diamond on navy.
 
 const DESIGN := Vector2(520, 720)
 
@@ -14,11 +14,10 @@ const DESIGN := Vector2(520, 720)
 @export var navy := Color8(37, 30, 70)
 @export var back_accent := Color8(244, 84, 30)
 @export var back_accent_dark := Color8(196, 52, 28)
-## Picture window, name ribbon and text panel; set from the kind of the card.
+## Picture window, name ribbon and text panel.
 @export var art := Color8(60, 34, 50)
 @export var ribbon := Color8(244, 84, 30)
 @export var paper := Color8(251, 220, 208)
-@export var badge := Badge.DIAMOND
 @export var is_back := false
 
 var _unit := 1.0
@@ -26,11 +25,6 @@ var _unit := 1.0
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	resized.connect(queue_redraw)
-
-## A rect given in design coordinates, in the control's own.
-static func scaled(rect: Rect2, area: Vector2) -> Rect2:
-	var unit := area / DESIGN
-	return Rect2(rect.position * unit, rect.size * unit)
 
 func _draw() -> void:
 	_unit = size.x / DESIGN.x
@@ -63,30 +57,8 @@ func _draw_front() -> void:
 	_box(Rect2(48, 468, 424, 48), ribbon, 7)
 	_box(Rect2(42, 534, 436, 144), ink, 12)
 	_box(Rect2(48, 540, 424, 132), paper, 9)
-	var at := Vector2(260, 48)
-	match badge:
-		Badge.CIRCLE, Badge.SKULL:
-			draw_circle(at, 40, ink, true, -1.0, true)
-			draw_circle(at, 31, gold, true, -1.0, true)
-			draw_circle(at, 24 if badge == Badge.SKULL else 19, ribbon, true, -1.0, true)
-			if badge == Badge.SKULL:
-				_skull(at)
-		Badge.DIAMOND:
-			for layer in [[40.0, ink], [31.0, gold], [19.0, ribbon]]:
-				_diamond(at, layer[0], layer[0] * 1.2, layer[1])
-		Badge.SPIKE:
-			for layer in [[40.0, ink], [31.0, gold], [19.0, ribbon]]:
-				var points := PackedVector2Array()
-				for i in 12:
-					points.append(at + Vector2.from_angle(i * PI / 6.0 - PI * 0.5) * layer[0] * (1.2 if i % 2 == 0 else 0.7))
-				draw_colored_polygon(points, layer[1])
-
-func _skull(at: Vector2) -> void:
-	draw_circle(at + Vector2(0, -3), 15, paper, true, -1.0, true)
-	draw_rect(Rect2(at + Vector2(-9, 6), Vector2(18, 11)), paper)
-	for side in [-1.0, 1.0]:
-		draw_circle(at + Vector2(side * 6.0, -2), 4.5, ink, true, -1.0, true)
-		draw_rect(Rect2(at + Vector2(side * 3.5 - 1.0, 11), Vector2(2, 6)), ink)
+	for layer in [[40.0, ink], [31.0, gold], [19.0, ribbon]]:
+		_diamond(Vector2(260, 48), layer[0], layer[0] * 1.2, layer[1])
 
 func _diamond(at: Vector2, half_width: float, half_height: float, color: Color) -> void:
 	draw_colored_polygon(PackedVector2Array([at + Vector2(0, -half_height), at + Vector2(half_width, 0),

@@ -1,5 +1,5 @@
 extends Control
-## Every wave card side by side at the size the game will use (170 × 238), face up, to check them
+## Every wave card side by side at the size the game will use (200 × 280), face up, to check them
 ## all at once: each enemy, the bosses, the curse cards and the back. Left and right arrows slide
 ## the row by one card. Names and traits come from the enemy data and strings.csv; the counts are
 ## examples. Nothing here runs in the game.

@@ -4,8 +4,9 @@
 
 [resource]
 script = ExtResource("1_look")
-art = Color(0.0706, 0.2196, 0.2039, 1)
-ribbon = Color(0.1961, 0.6118, 0.4078, 1)
-paper = Color(0.9843, 0.8627, 0.8157, 1)
-title_ink = Color(1.0000, 0.9804, 0.9412, 1)
-count_ink = Color(0.1451, 0.1176, 0.2745, 1)
+paper = Color(0.93, 0.86, 0.7, 1)
+border = Color(0.42, 0.27, 0.15, 1)
+lines = Color(0.42, 0.27, 0.15, 0.8)
+accent = Color(0.72, 0.5, 0.22, 1)
+title_ink = Color(0.2, 0.13, 0.08, 1)
+count_ink = Color(0.6, 0.15, 0.1, 1)

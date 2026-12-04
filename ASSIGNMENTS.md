@@ -2102,6 +2102,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Tệp liên quan: ui/hud/ (mới), art/
 - ID SRS: HUD-31, MOD-06, EVB-62, EVB-54
 - Cần xong trước: W12-MH17
+- Ghi chú: Làm art cho thẻ vũ khí rơi từ boss theo cùng kiểu thẻ wave; hiện thẻ này đang dùng khung màu phẳng tạm (art/cards/card_frame.gd, dùng trong ui/hud/parts/weapon_swap_cell.tscn)
 
 ##### W12-KM9
 - Người: Kim
