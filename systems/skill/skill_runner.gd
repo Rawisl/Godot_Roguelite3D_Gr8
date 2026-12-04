@@ -19,6 +19,18 @@ var caster: Node3D
 var stat_block: StatBlock
 
 var _cooldowns: Dictionary[StringName, float] = {}
+## While true (the commander is in the Hazard Trial room) a reward pick waits here instead of
+## changing anything, so the copy in the room keeps what it took in. Turning it off applies the
+## waiting picks in order, onto the state restored outside the room.
+var hold_picks := false:
+	set(value):
+		hold_picks = value
+		if not value:
+			var waiting := _held.duplicate()
+			_held.clear()
+			for apply: Callable in waiting:
+				apply.call()
+var _held: Array[Callable] = []
 ## The running channelled skill, if any. Its on_wave points at a runner method, not a lambda, so
 ## the skill and the runner do not keep each other alive.
 var _channel: BladeTempestSkill
@@ -227,11 +239,17 @@ func remove_skill(skill_id: StringName) -> void:
 func _on_skill_removed(card_id: StringName, slot_kind: StringName) -> void:
 	if String(slot_kind).to_upper() != "ACTIVE":
 		return
+	if hold_picks:
+		_held.append(remove_skill.bind(card_id))
+		return
 	remove_skill(card_id)
 
 
 func _on_skill_granted(card_id: StringName, slot_kind: StringName, new_level: int, slot_index: int) -> void:
 	if String(slot_kind).to_upper() != "ACTIVE":
+		return
+	if hold_picks:
+		_held.append(set_skill_slot.bind(card_id, slot_index, new_level))
 		return
 	set_skill_slot(card_id, slot_index, new_level)
 
@@ -242,6 +260,9 @@ func _on_run_ended(_end_type: StringName, _summary: Dictionary) -> void:
 
 func _on_reward_picked(card_id: StringName, slot_kind: StringName, new_level: int) -> void:
 	if String(slot_kind).to_upper() != "ACTIVE":
+		return
+	if hold_picks:
+		_held.append(set_skill_level.bind(card_id, new_level))
 		return
 	set_skill_level(card_id, new_level)
 
