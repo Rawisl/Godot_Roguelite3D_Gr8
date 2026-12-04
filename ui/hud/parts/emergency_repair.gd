@@ -33,6 +33,11 @@ const FORTRESS_FULL := &"FORTRESS_FULL"
 @export var shake_offset := 6.0
 @export var spent_rise := 46.0
 @export var spent_time := 0.9
+## The hint: a larger title, then smaller lines, each missing condition behind a solid red cross.
+@export var hint_title_size := 24
+@export var hint_line_size := 18
+@export var cross_size := 14.0
+@export var cross_width := 4.0
 
 ## Refused presses and spent numbers shown so far.
 var shake_count := 0
@@ -49,6 +54,8 @@ var _commander_mode := false
 var _paused := false
 var _denied: Array[StringName] = []
 var _hovered := false
+## Text of the rows built last, so they are rebuilt only when it changes.
+var _hint_shown := ""
 var _hint_until := 0.0
 var _cooling := false
 var _glow := 0.0
@@ -65,7 +72,7 @@ var _shake_tween: Tween
 @onready var _marks: Control = %Marks
 @onready var _press: Button = %Press
 @onready var _hint: PanelContainer = %Hint
-@onready var _hint_label: Label = %HintLabel
+@onready var _hint_rows: VBoxContainer = %HintRows
 
 func _ready() -> void:
 	_fan.draw.connect(_draw_fan)
@@ -96,8 +103,7 @@ func _process(_delta: float) -> void:
 	_face.modulate = locked_modulate if not missing_reasons().is_empty() else Color.WHITE
 	_hint.visible = _hovered or TimeManager.real_time < _hint_until
 	if _hint.visible:
-		_hint_label.text = hint_text()
-		_hint.reset_size()
+		_show_hint()
 	_fan.queue_redraw()
 	_marks.queue_redraw()
 
@@ -120,21 +126,64 @@ func missing_reasons() -> Array[StringName]:
 
 ## Title, one line per missing condition, then the heal share (or that the Fortress is full).
 func hint_text() -> String:
-	var reasons := missing_reasons()
-	var lines := PackedStringArray([UiFormat.tr_fmt(&"hud.emg.tip_title", {"key": tr(&"hud.emg.key")})])
-	if reasons.has(PAUSED):
-		lines.append(tr(&"hud.emg.paused"))
-	if reasons.has(NO_CHARGE):
-		lines.append(tr(&"hud.emg.need_charge"))
-	if reasons.has(NO_MITHRIL):
-		lines.append(UiFormat.tr_fmt(&"hud.emg.need_mithril", {"value": _mithril}))
-	if reasons.has(NOT_COMMANDER):
-		lines.append(tr(&"hud.emg.commander_only"))
-	if reasons.has(FORTRESS_FULL):
-		lines.append(tr(&"hud.emg.fortress_full"))
-	else:
-		lines.append(UiFormat.tr_fmt(&"hud.emg.heal", {"pct": roundi(_heal_pct * 100.0)}))
+	var lines := PackedStringArray()
+	for line in hint_lines():
+		lines.append(line.text)
 	return "\n".join(lines)
+
+## The hint line by line: {text, missing}. The first one is the title.
+func hint_lines() -> Array[Dictionary]:
+	var reasons := missing_reasons()
+	var lines: Array[Dictionary] = [{"text": UiFormat.tr_fmt(&"hud.emg.tip_title", {"key": tr(&"hud.emg.key")}), "missing": false}]
+	if reasons.has(PAUSED):
+		lines.append({"text": tr(&"hud.emg.paused"), "missing": true})
+	if reasons.has(NO_CHARGE):
+		lines.append({"text": tr(&"hud.emg.need_charge"), "missing": true})
+	if reasons.has(NO_MITHRIL):
+		lines.append({"text": UiFormat.tr_fmt(&"hud.emg.need_mithril", {"value": _mithril}), "missing": true})
+	if reasons.has(NOT_COMMANDER):
+		lines.append({"text": tr(&"hud.emg.commander_only"), "missing": true})
+	if reasons.has(FORTRESS_FULL):
+		lines.append({"text": tr(&"hud.emg.fortress_full"), "missing": true})
+	else:
+		lines.append({"text": UiFormat.tr_fmt(&"hud.emg.heal", {"pct": roundi(_heal_pct * 100.0)}), "missing": false})
+	return lines
+
+func _show_hint() -> void:
+	var text := hint_text()
+	if text == _hint_shown:
+		return
+	_hint_shown = text
+	for row in _hint_rows.get_children():
+		_hint_rows.remove_child(row)
+		row.queue_free()
+	var lines := hint_lines()
+	for i in lines.size():
+		var row := HBoxContainer.new()
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_theme_constant_override(&"separation", 8)
+		if lines[i].missing:
+			row.add_child(_cross())
+		var label := Label.new()
+		label.theme_type_variation = &"HudLabel"
+		label.add_theme_font_size_override(&"font_size", hint_title_size if i == 0 else hint_line_size)
+		label.text = lines[i].text
+		row.add_child(label)
+		_hint_rows.add_child(row)
+	_hint.reset_size()
+
+## A thick red X drawn by hand, so it does not depend on the font having the glyph.
+func _cross() -> Control:
+	var cross := Control.new()
+	cross.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cross.custom_minimum_size = Vector2(cross_size, cross_size)
+	cross.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cross.draw.connect(func() -> void:
+		var a := cross_width * 0.5
+		var b := cross_size - a
+		cross.draw_line(Vector2(a, a), Vector2(b, b), spent_color, cross_width, true)
+		cross.draw_line(Vector2(b, a), Vector2(a, b), spent_color, cross_width, true))
+	return cross
 
 ## One entry per charge slot, true for a charge left.
 func dot_states() -> Array[bool]:
