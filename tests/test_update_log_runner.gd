@@ -287,7 +287,8 @@ func _check_entries() -> void:
 		shipped.map(func(entry: UpdateLogEntry) -> String: return entry.version) == ["0.9", "0.8", "0.7"])
 	if shipped.size() == 3:
 		_check("0.9 records the new key and 0.8 keeps the original key",
-			tr(shipped[0].name_key) == "Update 1" and shipped[0].qol.size() == 1
+			tr(shipped[0].name_key) == "Alpha Test" and shipped[0].new_features.size() == 13
+			and shipped[0].qol.size() == 12 and shipped[0].graphics.size() == 9 and shipped[0].bug_fixes.size() == 3
 			and tr(shipped[0].qol[0].text_key).ends_with("F5 sang T")
 			and tr(shipped[1].name_key) == "Demo" and tr(&"update_log.v0_8.qol.4").ends_with("(F5)"))
 		_check("0.7 Prototype only has New Feature", tr(shipped[2].name_key) == "Prototype"
