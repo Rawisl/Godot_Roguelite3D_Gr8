@@ -446,9 +446,12 @@ func test_boss_intro_and_boss_combat_flow() -> void:
 	var on_boss_intro := func(id: StringName, _wave_index: int): record["boss_intro_id"] = id
 	EventBus.boss_intro_started.connect(on_boss_intro)
 
-	# 1. Starting boss wave enters BOSS_INTRO
+	# 1. A boss wave opens in COMBAT; half of its units bring the boss and BOSS_INTRO
 	EventBus.next_wave_requested.emit()
-	assert_true(wm.wave_state == Enums.WaveState.BOSS_INTRO, "Wave 5 enters BOSS_INTRO on next_wave_requested")
+	assert_true(wm.wave_state == Enums.WaveState.COMBAT, "Wave 5 enters COMBAT on next_wave_requested")
+	while wm.wave_state == Enums.WaveState.COMBAT and not wm.spawn_queue.is_empty():
+		wm._spawn_enemy_at(Vector3(14.0, 0.0, 0.0))
+	assert_true(wm.wave_state == Enums.WaveState.BOSS_INTRO, "Wave 5 enters BOSS_INTRO once half its units are out")
 	assert_true(recorded_states.has(&"BOSS_INTRO"), "EventBus emitted state_changed(&'BOSS_INTRO')")
 	assert_true(record["boss_intro_id"] == &"bulwark", "EventBus emitted boss_intro_started(&'bulwark')")
 
@@ -460,13 +463,13 @@ func test_boss_intro_and_boss_combat_flow() -> void:
 	assert_true(wm.wave_state == Enums.WaveState.BOSS_INTRO, "Accept input does not skip the intro")
 	TimeManager.tick_boss_intro(0.11)
 	assert_true(wm.wave_state == Enums.WaveState.BOSS_COMBAT, "Boss combat starts after the intro duration")
-	assert_true(transitions == [[&"BOSS_INTRO", &"PREP"], [&"BOSS_COMBAT", &"BOSS_INTRO"]],
+	assert_true(transitions == [[&"COMBAT", &"PREP"], [&"BOSS_INTRO", &"COMBAT"], [&"BOSS_COMBAT", &"BOSS_INTRO"]],
 		"State transitions provide the previous WaveManager state")
 	assert_true(wave_starts == [[5, true]], "wave_started identifies the boss wave")
 
-	# 4. Boss spawned at second 0 of BOSS_COMBAT
+	# 4. The boss spawned with the intro
 	var boss_in_tree := get_tree().get_first_node_in_group(&"boss") as Bulwark
-	assert_true(boss_in_tree != null, "Bulwark boss spawned at second 0 into tree")
+	assert_true(boss_in_tree != null, "Bulwark boss spawned into tree")
 	assert_true(boss_in_tree.can_be_culled() == false, "Boss is immune to culling")
 	assert_true(boss_in_tree.can_be_recycled() == false, "Boss is immune to recycling")
 

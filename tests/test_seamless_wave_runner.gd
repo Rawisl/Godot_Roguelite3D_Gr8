@@ -278,10 +278,14 @@ func test_same_frame_loss() -> void:
 		await _teardown()
 
 
-## Starts the boss wave and waits out the intro, leaving the boss and the escorts spawned.
+## Starts the boss wave, spawns units until the boss is out and waits out the intro; the rest of
+## the escorts stay queued.
 func _start_boss_wave() -> void:
 	EventBus.next_wave_requested.emit()
-	assert_true(_wm.wave_state == Enums.WaveState.BOSS_INTRO, "Boss wave opens with the intro")
+	assert_true(_wm.wave_state == Enums.WaveState.COMBAT, "Boss wave opens in combat")
+	while _wm.wave_state == Enums.WaveState.COMBAT and not _wm.spawn_queue.is_empty():
+		_wm._spawn_enemy_at(Vector3(14.0 + _spawned.size() * 1.5, 0.0, 0.0))
+	assert_true(_wm.wave_state == Enums.WaveState.BOSS_INTRO, "The boss comes with the intro")
 	TimeManager.tick_boss_intro(GameConfig.boss_intro_duration + 0.1)
 	assert_true(_wm.wave_state == Enums.WaveState.BOSS_COMBAT, "Then the boss fight")
 
@@ -325,14 +329,13 @@ func test_victory_wave() -> void:
 	await _setup(5)
 	_start_boss_wave()
 	# Part of the escorts are alive, the rest still queued.
-	_wm._spawn_enemy_at(Vector3(14.0, 0.0, 0.0))
-	_wm._spawn_enemy_at(Vector3(16.0, 0.0, 0.0))
 	var boss := _boss()
 	assert_true(not _wm.spawn_queue.is_empty(), "Escorts are still queued")
+	var escorts: int = _spawned.filter(func(e): return e != boss and not e.is_dead).size()
 	_events.clear()
 	boss._on_died()
 	assert_true(_wm.spawn_queue.is_empty(), "The queue is emptied")
-	assert_true(_of("died").count(["died", true]) == 2, "Living escorts are culled without reward")
+	assert_true(_of("died").count(["died", true]) == escorts, "Living escorts are culled without reward")
 	assert_true(_of("died").count(["died", false]) == 1, "Only the boss counts as a kill")
 	await get_tree().process_frame
 	assert_true(_rs.victory_reached, "victory_reached is set")

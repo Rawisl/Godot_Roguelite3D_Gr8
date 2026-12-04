@@ -146,6 +146,12 @@ func _start_small(count: int) -> Array[Enemy]:
 	return _spawn_all()
 
 
+## Spawns queued units until the boss of the pending boss wave is out.
+func _spawn_until_boss() -> void:
+	while _wm.wave_state == Enums.WaveState.COMBAT and not _wm.spawn_queue.is_empty():
+		_wm._spawn_enemy_at(Vector3(14.0 + _spawned.size() * 1.5, 0.0, 0.0))
+
+
 func _kill(units: Array) -> void:
 	for enemy in units:
 		if is_instance_valid(enemy) and not enemy.is_dead:
@@ -272,8 +278,8 @@ func test_wave_warning() -> void:
 
 	await _setup(5)
 	EventBus.next_wave_requested.emit()
-	TimeManager.tick_boss_intro(GameConfig.boss_intro_duration + 0.1)
 	_spawn_all()
+	TimeManager.tick_boss_intro(GameConfig.boss_intro_duration + 0.1)
 	_kill(_spawned)
 	await get_tree().process_frame
 	_warnings.clear()
@@ -377,6 +383,8 @@ func test_boss_wave_and_post_boss_prep() -> void:
 	print("\n[CASE] test_boss_wave_and_post_boss_prep")
 	await _setup(5)
 	EventBus.next_wave_requested.emit()
+	assert_true(_wm.wave_state == Enums.WaveState.COMBAT and _available.back() == false, "Boss wave without the button")
+	_spawn_until_boss()
 	assert_true(_wm.wave_state == Enums.WaveState.BOSS_INTRO and _available.back() == false, "Boss intro without the button")
 	TimeManager.tick_boss_intro(GameConfig.boss_intro_duration + 0.1)
 	_available.clear()
@@ -403,8 +411,8 @@ func test_victory_drops_queue() -> void:
 	GameConfig.victory_wave = 5
 	await _setup(5)
 	EventBus.next_wave_requested.emit()
+	_spawn_until_boss()
 	TimeManager.tick_boss_intro(GameConfig.boss_intro_duration + 0.1)
-	_wm._spawn_enemy_at(Vector3(14.0, 0.0, 0.0))
 	assert_true(not _wm.spawn_queue.is_empty(), "Escorts are still queued")
 	_preps.clear()
 	_kill(_spawned.filter(func(e): return e.is_boss()))
@@ -461,6 +469,7 @@ func _call_boss_over_wave_4() -> Array[Enemy]:
 func test_boss_wave_over_live_wave() -> void:
 	print("\n[CASE] test_boss_wave_over_live_wave")
 	var older := await _call_boss_over_wave_4()
+	_spawn_until_boss()
 	assert_true(_wm.wave_state == Enums.WaveState.BOSS_INTRO and _wm.current_wave == 5, "The boss intro starts over wave 4")
 	var gold: int = _gold.gold
 	_kill(older)
@@ -486,6 +495,7 @@ func test_boss_wave_over_live_wave() -> void:
 func test_boss_dies_before_older_wave() -> void:
 	print("\n[CASE] test_boss_dies_before_older_wave")
 	var older := await _call_boss_over_wave_4()
+	_spawn_until_boss()
 	TimeManager.tick_boss_intro(GameConfig.boss_intro_duration + 0.1)
 	_spawn_all()
 	var gold: int = _gold.gold
