@@ -1048,7 +1048,7 @@ Mithril không đủ cho cả Thành lẫn huyền kiếm: phải chọn.
 Không dùng để sửa tháp hay Trạm hồi phục."
 bestiary.currency.reputation.desc,Uy tín ghi nhận chiến công của Chỉ huy trong trận.
 bestiary.currency.reputation.scope,"Tích lũy trong lượt chơi, quy đổi thành Danh vọng khi lượt chơi kết thúc."
-bestiary.currency.reputation.sources,"Diệt quái, hạ boss và dọn sạch chiến trường trước đợt kế tiếp."
+bestiary.currency.reputation.sources,"Diệt quái, hạ boss và dọn sạch chiến trường trước wave kế tiếp."
 bestiary.currency.reputation.uses,Quy đổi thành Danh vọng khi hết lượt chơi.
 bestiary.currency.reputation.tips,"Uy tín từ quân và boss cộng ngay, ai kết liễu cũng được.
 Lính cảm tử tự nổ thì không cho uy tín.
@@ -1170,7 +1170,7 @@ Chuột phải: hủy, bỏ chọn."
 bestiary.guide.keys.5,"V: mở hoặc đóng bảng Chỉ huy.
 Esc: đóng bảng, hoặc tạm dừng.
 F1: ẩn hoặc hiện HUD."
-bestiary.world.weather.intro.text,"Từ đợt {start}, thời tiết đổi ngẫu nhiên mỗi {interval} đợt và không lặp liên tiếp. Xem biểu tượng trên HUD."
+bestiary.world.weather.intro.text,"Từ wave {start}, thời tiết đổi ngẫu nhiên mỗi {interval} wave và không lặp liên tiếp. Xem biểu tượng trên HUD."
 bestiary.world.weather.rain.title,Mưa
 bestiary.world.weather.rain.text,Thời gian thiêu đốt của Xích Tiêu Kiếm chỉ còn {burn}%.
 bestiary.world.weather.fog.title,Sương mù
@@ -1181,7 +1181,7 @@ bestiary.world.weather.blood_moon.title,Trăng máu
 bestiary.world.weather.blood_moon.text,Quân địch nhanh hơn {fast}% và đánh mạnh hơn {damage}%.
 bestiary.world.weather.note.title,Lưu ý
 bestiary.world.weather.note.text,"Thời tiết áp lên mọi quân trên chiến trường, kể cả boss. Trong Hazard Trial không có thời tiết."
-bestiary.world.curse.intro.text,"Từ đợt {min_wave}, đợt thường có {chance}% cơ hội nhận thẻ nguyền rủa. Thẻ lật cuối, quái bị ảnh hưởng có hào quang dưới chân."
+bestiary.world.curse.intro.text,"Từ wave {min_wave}, wave thường có {chance}% cơ hội nhận thẻ nguyền rủa. Thẻ lật cuối, quái bị ảnh hưởng có hào quang dưới chân."
 bestiary.world.curse.swift.title,Linh hoạt
 bestiary.world.curse.swift.text,Quân của wave đó chạy nhanh hơn {speed}%.
 bestiary.world.curse.armored.title,Bền bỉ
@@ -1196,7 +1196,7 @@ bestiary.world.status.stun.text,Cú nện chùy của Bulwark có thể làm Ch�
 bestiary.world.status.tower_slow.title,Chậm bắn
 bestiary.world.status.tower_slow.text,"Xạ thủ bắn trúng Tháp cung hay Tháp pháo thì tháp đó bắn chậm lại một lúc. Trúng lại chỉ làm mới thời gian, không cộng dồn."
 bestiary.world.deck.cards.title,Thẻ quân
-bestiary.world.deck.cards.text,"Đầu đợt, thẻ quái lật rồi vào xấp bài trên HUD. Mỗi thẻ cho biết đặc tính và số quái còn sống."
+bestiary.world.deck.cards.text,"Đầu wave, thẻ quái lật rồi vào xấp bài trên HUD. Mỗi thẻ cho biết đặc tính và số quái còn sống."
 bestiary.world.deck.boss.title,Wave boss
 bestiary.world.deck.boss.text,"Trước wave boss một wave, biểu tượng cạnh số wave đổi thành đầu lâu đỏ."
 bestiary.world.deck.spawn.title,Lối ra quân
