@@ -43,7 +43,7 @@ func set_invulnerable(on: bool) -> void:
 	_on = on
 	_time = 0.0
 	for m in _meshes:
-		m.material_overlay = _glow if on else null
+		m.material_overlay = _glow if on else UnitMarkers.base_overlay(m)
 	_sprite.visible = on
 	_update_glow()
 	set_process(on)

@@ -4,7 +4,10 @@ extends Node3D
 ## In-world markers of one enemy:
 ## - straggler outline: when a newer wave starts spawning, a unit of an
 ##   older wave gets an outline by age = newest wave - its wave: 1 yellow, 2 orange, 3+ red.
-##   Bosses never get one. Drawn as material_overlay with one shared material per tier.
+##   Bosses never get one. Drawn as material_overlay with one shared material per tier. Other
+##   effects borrow the same slot for a while (the Knight's invulnerability glow, the bomb fuse,
+##   the hit flash), so the outline is also kept in the mesh's BASE_OVERLAY_META: a borrower
+##   puts back base_overlay(mesh) when it ends, and the outline never overwrites a borrower.
 ## - curse aura: a ring under the feet in the curse card's colour, never an
 ##   outline, so it still reads when the unit is outlined too.
 ## Colours live in art/materials/ and art/palette.md.
@@ -17,6 +20,8 @@ const OUTLINE_MATERIALS: Array[Material] = [
 const CURSE_AURA_MATERIAL := preload("res://art/materials/curse_aura.tres")
 const AURA_SIZE := 1.5
 const AURA_HEIGHT := 0.05
+## Meta on each GeometryInstance3D of the model: the overlay it shows when no effect borrows it.
+const BASE_OVERLAY_META := &"base_overlay"
 
 ## One aura material per curse colour, shared by every unit carrying that card.
 static var _aura_materials: Dictionary = {}
@@ -72,11 +77,31 @@ func _refresh_outline() -> void:
 		_set_overlay(model, mat)
 
 
+## Records `mat` as the base overlay of every mesh under `node` and shows it where the slot is
+## free or holds an outline; a mesh whose slot an effect is borrowing gets it back from that effect.
 static func _set_overlay(node: Node, mat: Material) -> void:
 	if node is GeometryInstance3D:
-		(node as GeometryInstance3D).material_overlay = mat
+		var geometry := node as GeometryInstance3D
+		if mat != null:
+			geometry.set_meta(BASE_OVERLAY_META, mat)
+		elif geometry.has_meta(BASE_OVERLAY_META):
+			geometry.remove_meta(BASE_OVERLAY_META)
+		if geometry.material_overlay == null or is_outline(geometry.material_overlay):
+			geometry.material_overlay = mat
 	for child in node.get_children():
 		_set_overlay(child, mat)
+
+
+## The overlay a mesh goes back to when an effect that borrowed the slot ends: its straggler
+## outline, or null.
+static func base_overlay(geometry: GeometryInstance3D) -> Material:
+	if not geometry.has_meta(BASE_OVERLAY_META):
+		return null
+	return geometry.get_meta(BASE_OVERLAY_META) as Material
+
+
+static func is_outline(mat: Material) -> bool:
+	return mat != null and OUTLINE_MATERIALS.has(mat)
 
 
 func _refresh_aura() -> void:
