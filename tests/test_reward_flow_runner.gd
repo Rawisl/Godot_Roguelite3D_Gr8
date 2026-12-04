@@ -152,7 +152,7 @@ func _teardown(env: Env) -> void:
 func _earn_picks(env: Env, picks: int) -> void:
 	var guard := 0
 	while env.tracker.pending_picks < picks and guard < 1000:
-		EventBus.enemy_died.emit(GRUNT_ID, Vector3.ZERO, 0, 0, false, true)
+		EventBus.enemy_died.emit(GRUNT_ID, 1, 0, env.tracker.get_kill_xp(GRUNT_ID, true), 0, Vector3.ZERO, &"HERO", true, false)
 		guard += 1
 
 ## Answers each offer with the chooser (Callable: Array of cards -> card Dictionary, {} to stop)

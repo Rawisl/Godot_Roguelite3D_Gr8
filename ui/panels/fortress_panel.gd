@@ -1,8 +1,9 @@
 class_name FortressPanel
 extends PanelContainer
-## Fortress HP, the Mithril repair and the Emergency repair status, drawn from EventBus values.
-## One Mithril heals a fixed share of max HP. The button stays usable when less is missing
-## (the extra is lost), and turns grey with the reason outside PREP, at full HP or without Mithril.
+## Fortress HP, Mithril, the repair charges and the repair button, drawn from EventBus values.
+## The button runs the same repair as key R through BuildService. It stays usable when
+## less than one repair is missing (the extra is lost) and turns grey with one line for each
+## missing condition, the same lines the HUD slot shows.
 
 signal closed
 
@@ -14,6 +15,7 @@ var _mithril := 0
 var _charges := 0
 var _cd_until := 0.0  # game time when the emergency cooldown ends
 var _locked := false
+var _shown_reasons: Array[StringName] = []  # the reasons the button shows now
 
 @onready var _title: Label = %Title
 @onready var _close: Button = %CloseButton
@@ -47,9 +49,15 @@ func _ready() -> void:
 func open() -> void:
 	refresh()
 
+## The cooldown ends and the commander walks in or out of range without any event the panel
+## hears, so while it is open the eligibility is checked every frame and the button is
+## redrawn when it changes.
 func _process(_delta: float) -> void:
-	if visible:
-		_refresh_emergency()
+	if not visible:
+		return
+	_refresh_emergency()
+	if _lock_reasons() != _shown_reasons:
+		_refresh_repair()
 
 func refresh() -> void:
 	_hp_label.text = UiFormat.tr_fmt(&"hud.ratio", {"value": _hp, "max": _max_hp})
@@ -63,25 +71,37 @@ func refresh() -> void:
 func _heal_per_mithril() -> int:
 	return floori(GameConfig.emg_repair_base_heal_pct * _max_hp)
 
-## Empty when the repair can go ahead. Paused PREP still counts as PREP.
-func _lock_reason() -> StringName:
-	if GameState.wave_state != &"PREP":
-		return &"panel.fortress.prep_only"
+## Every reason the repair is refused now, as the repair itself lists them; empty when it can run.
+func _lock_reasons() -> Array[StringName]:
+	var service := get_tree().get_first_node_in_group(&"build_service") if is_inside_tree() else null
+	if service != null and service.has_method(&"get_repair_denial_reasons"):
+		var list: Array[StringName] = []
+		list.assign(service.call(&"get_repair_denial_reasons"))
+		return list
 	if _hp >= _max_hp:
-		return &"panel.fortress.full"
-	if _mithril <= 0:
-		return &"panel.fortress.need_mithril"
-	return &""
+		return [EmergencyRepair.REASON_FORTRESS_FULL]
+	if _mithril < GameConfig.repair_mithril_cost:
+		return [EmergencyRepair.REASON_NO_MITHRIL]
+	return []
+
+func _reason_text(reasons: Array[StringName]) -> String:
+	var lines: PackedStringArray = []
+	for reason in reasons:
+		var key: StringName = EmergencyRepair.REASON_TEXT_KEYS.get(reason, &"repair.reason.paused")
+		lines.append(UiFormat.tr_fmt(key, {"value": _mithril}))
+	return "\n".join(lines)
 
 ## Disabled first, so the label takes the right colour.
 func _refresh_repair() -> void:
-	var reason := _lock_reason()
-	_repair.disabled = reason != &""
+	var reasons := _lock_reasons()
+	_shown_reasons = reasons
+	_repair.disabled = not reasons.is_empty()
 	var main := UiFormat.tr_fmt(&"panel.fortress.repair_mithril",
-		{"pct": roundi(GameConfig.emg_repair_base_heal_pct * 100.0)})
-	_repair.set_lines(main, tr(reason) if reason != &"" else "")
-	if reason != &"":
-		_repair.tooltip_text = tr(reason)
+		{"cost": GameConfig.repair_mithril_cost, "pct": roundi(GameConfig.emg_repair_base_heal_pct * 100.0)})
+	var text := _reason_text(reasons)
+	_repair.set_lines(main, text)
+	if not reasons.is_empty():
+		_repair.tooltip_text = text
 		return
 	var missing := _max_hp - _hp
 	var heal := mini(_heal_per_mithril(), missing)
@@ -97,13 +117,13 @@ func _refresh_emergency() -> void:
 	_emg_cd.text = UiFormat.tr_fmt(&"panel.fortress.emg_cd", {"sec": ceili(left)})
 	_emg_hint.visible = _charges < max_charges
 
-## The service checks PREP, HP and Mithril again when it runs, so a press on the frame PREP ends is refused.
+## The repair checks every condition again when it runs, so a stale button is refused safely.
 func _on_repair_pressed() -> void:
-	if not _try_lock() or _lock_reason() != &"":
+	if not _try_lock() or not _lock_reasons().is_empty():
 		return
 	var service := get_tree().get_first_node_in_group(&"build_service")
-	if service != null and service.has_method(&"repair_fortress_mithril"):
-		service.call(&"repair_fortress_mithril")
+	if service != null and service.has_method(&"repair_fortress"):
+		service.call(&"repair_fortress")
 	refresh()
 
 func _on_hp_changed(hp: int, max_hp: int, _delta: int) -> void:
@@ -128,10 +148,14 @@ func _on_run_started() -> void:
 
 func _on_emg_state_changed(charges: int, _cooldown: float, _heal_pct: float) -> void:
 	_charges = charges
+	if visible:
+		_refresh_repair()
 
 func _on_cooldown_changed(skill_id: StringName, remaining: float, _total: float) -> void:
 	if skill_id == &"emg_repair":
 		_cd_until = TimeManager.game_time + remaining
+		if visible:
+			_refresh_repair()
 
 func _try_lock() -> bool:
 	if _locked:

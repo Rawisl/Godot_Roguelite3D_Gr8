@@ -1830,7 +1830,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-KT9
 - Người: Kiệt
 - Tuần: 12 | Giờ ước tính: 4 | Nguồn: Nháp tuần 12 (nhiều điểm spawn)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: Logic ba lối spawn: mỗi wave thường chọn một lối theo RNG wave, wave 1-3 chỉ lối chính; phát `wave_lane_chosen` (EVB-71) để map bật dấu báo lối của wave tới; chỉ huy không vào được cả ba vùng spawn, spawn_grace áp cho cả ba; mỗi lối một lane_curve để nav_progress so được giữa ba lối (enemy.gd đang dùng một đường chung)
 - Nghiệm thu: Cùng run_seed cho cùng chuỗi lối; quân từ cả ba lối tới được thành, không kẹt
 - Tệp liên quan: systems/wave/wave_manager.gd, levels/arena/arena_level.tscn (đọc marker), entities/enemy/enemy.gd
@@ -1851,7 +1851,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-KT12
 - Người: Kiệt
 - Tuần: 12 | Giờ ước tính: 5 | Nguồn: MỚI (task ẩn)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: Kinh tế mới: vàng theo đòn kết liễu (tower 35%), bỏ trả vàng cuối wave; uy tín cộng ngay, thưởng wave chỉ khi có PREP; tower hồi 35% khi vào PREP; Mithril rơi từ quân và boss; thưởng boss
 - Nghiệm thu: Vàng đúng theo nguồn kết liễu; Mithril rơi đúng tỉ lệ với RNG theo wave; trạm hồi không tự hồi; có runner
 - Tệp liên quan: systems/economy/, systems/reward/, entities/enemy/enemy.gd (nguồn kết liễu), data/waves/wave_rewards.tres
@@ -1862,7 +1862,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-KT13
 - Người: Kiệt
 - Tuần: 12 | Giờ ước tính: 3 | Nguồn: MỚI (task ẩn, fortress-repair)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: Một hành động sửa Fortress duy nhất, ba điều kiện: còn lượt và hết hồi chiêu, có 1 Mithril, chỉ huy ở gần (Commander mode luôn tính là gần); bỏ khóa chỉ sửa được ở PREP (fortress.gd, fortress_panel.gd)
 - Nghiệm thu: Thiếu một điều kiện thì từ chối kèm lý do; gọi được từ phím R và từ panel; có runner
 - Tệp liên quan: entities/fortress/, systems/build/, entities/commander/emergency_repair.gd, ui/panels/fortress_panel.gd
@@ -1884,7 +1884,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-KT15
 - Người: Kiệt
 - Tuần: 12 | Giờ ước tính: 5 | Nguồn: MỚI (task ẩn)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: Một lượt cân bằng 70% chỉ huy / 30% tower sau khi kinh tế mới vào: giá tower, thưởng vàng, nerf cung thủ đầu game; trước khi đo, cập nhật tests/wave_bot.gd cho luồng không còn nút Bắt đầu wave
 - Nghiệm thu: Chạy wave bot tới wave 15 không thiếu vàng bất thường; số đổi nằm trong balance.xlsx
 - Tệp liên quan: balance/balance.xlsx, tests/run_wave_bot.ps1, tests/wave_bot.gd

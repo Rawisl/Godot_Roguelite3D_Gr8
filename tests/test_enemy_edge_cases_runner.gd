@@ -27,8 +27,8 @@ func _ready() -> void:
 	print("              ENEMY EDGE CASES RUNNER TEST             ")
 	print("=======================================================")
 	add_child(POOL_SCENE.instantiate())
-	EventBus.enemy_died.connect(func(id: StringName, _p: Vector3, gold: float, _pr: int, is_cull: bool, _c: bool) -> void:
-		_died.append({"id": id, "gold": gold, "cull": is_cull}))
+	EventBus.enemy_died.connect(func(id: StringName, _w: int, gold: int, _x: float, _m: int, _p: Vector3, killer: StringName, _c: bool, _h: bool) -> void:
+		_died.append({"id": id, "gold": gold, "cull": killer == &"OTHER"}))
 	EventBus.state_changed.connect(func(s: StringName, _old_state: StringName) -> void: _states.append(s))
 
 	await test_leftover_removed_on_prep()

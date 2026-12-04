@@ -36,8 +36,8 @@ func _ready() -> void:
 	_commander.name = "FakeCommander"
 	_commander.add_to_group(&"commander")
 	add_child(_commander)
-	EventBus.enemy_died.connect(func(id: StringName, _p: Vector3, gold: float, _pr: int, is_cull: bool, by_cmd: bool) -> void:
-		_died.append({"id": id, "gold": gold, "cull": is_cull, "by_commander": by_cmd}))
+	EventBus.enemy_died.connect(func(id: StringName, _w: int, gold: int, _x: float, _m: int, _p: Vector3, killer: StringName, by_cmd: bool, _h: bool) -> void:
+		_died.append({"id": id, "gold": gold, "cull": killer == &"OTHER", "by_commander": by_cmd}))
 	EventBus.damage_immune.connect(func(_t: Node3D, _i: DamageInfo) -> void: _immune_hits += 1)
 	EventBus.commander_enemy_killed.connect(func(_c: Node) -> void: _commander_kills += 1)
 

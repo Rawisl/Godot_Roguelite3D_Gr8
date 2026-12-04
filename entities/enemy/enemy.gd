@@ -123,6 +123,8 @@ var breaking_through: bool = false
 ## A unit of the Hazard Trial room: it goes for the commander only, pays nothing on its own
 ## (the room counts the kill) and is never sent back or removed by the stuck ladder.
 var in_hazard_room: bool = false
+## Who landed the hit that took HP to 0: HERO, TOWER or OTHER (no killing hit).
+var killer_source: StringName = &"OTHER"
 var _charge_impacts: Dictionary[int, bool] = {}
 var _charge_hit_ready_at: float = 0.0
 var _charge_detour_until: float = -INF
@@ -170,6 +172,11 @@ static func invalidate_node_cache() -> void:
 	_cached_enemies.clear()
 # Shared lane reference used for nav_progress calculation.
 static var _lane: Path3D = null
+## The lane curve of the zone this unit spawned in; nav_progress is measured on it.
+## Null falls back to the level's main lane.
+var lane_path: Path3D = null
+## The spawn zone this unit came out of; it leaves spawn grace when it walks out of that box.
+var spawn_zone_area: Area3D = null
 static var _lane_ref_length: float = 0.0
  
 @onready var health: HealthComponent = %Health
@@ -320,7 +327,16 @@ func update_nav_progress() -> void:
 	nav_progress = _lane_ref_length - remaining
 
 
+## The unit's own lane when it has one, else the level's main lane. Every lane measures against
+## the longest one (_lane_ref_length), so nav_progress compares units of different lanes.
 func _get_lane() -> Path3D:
+	var main := _get_main_lane()
+	if is_instance_valid(lane_path) and lane_path.is_inside_tree() and lane_path.curve != null and lane_path.curve.point_count >= 2:
+		return lane_path
+	return main
+
+
+func _get_main_lane() -> Path3D:
 	if is_instance_valid(_lane) and _lane.is_inside_tree():
 		return _lane
 	_lane = null
@@ -687,7 +703,7 @@ func _self_destruct() -> void:
 	collision_layer = 0
 	collision_mask = 0
 	if data != null and not in_hazard_room:
-		EventBus.enemy_died.emit(data.id, global_position, 0.0, 0, true, false)
+		_emit_died_without_reward()
 	var old_state := current_state
 	current_state = Enums.EnemyState.DEAD
 	state_changed.emit(Enums.EnemyState.DEAD, old_state)
@@ -776,7 +792,7 @@ func cull(reason: StringName) -> bool:
 	collision_layer = 0
 	collision_mask = 0
 	set_physics_process(false)
-	EventBus.enemy_died.emit(data.id if data != null else &"", global_position, 0.0, 0, true, false)
+	_emit_died_without_reward()
 	current_state = Enums.EnemyState.DEAD
 	queue_free()
 	return true
@@ -793,7 +809,7 @@ func recycle() -> bool:
 	var wm := get_tree().get_first_node_in_group(&"wave_manager") if is_inside_tree() else null
 	var point: Vector3 = FALLBACK_SPAWN_POINT
 	if wm != null and wm.has_method(&"random_spawn_zone_point"):
-		point = wm.call(&"random_spawn_zone_point")
+		point = wm.call(&"random_spawn_zone_point", spawn_wave)
 	global_position = point
 	velocity = Vector3.ZERO
 	_charge_detour_until = -INF
@@ -1306,6 +1322,8 @@ func _update_state(delta: float) -> void:
 		Enums.EnemyState.SPAWN:
 			spawn_grace_timer += delta
 			var exited_zone: bool = (global_position.x < _spawn_zone_min_x)
+			if is_instance_valid(spawn_zone_area):
+				exited_zone = not WaveManager.is_in_zone(spawn_zone_area, global_position)
 			var expired: bool = (spawn_grace_timer >= GameConfig.spawn_grace_max_time)
 			if exited_zone or expired:
 				spawn_grace = false
@@ -2269,6 +2287,9 @@ func _on_health_damaged(_amount: int, info: DamageInfo) -> void:
 	if health.hp > 0:
 		_check_invuln_trigger()
 		return
+	# The hit that takes HP to 0 names the killer; TRUE damage is scripted, not a kill.
+	if info != null and info.damage_type != Enums.DamageType.TRUE:
+		killer_source = &"HERO" if info.is_from_commander() else &"TOWER"
 	# A unit about to revive is not killed yet.
 	if info == null or info.damage_type == Enums.DamageType.TRUE or _will_revive():
 		return
@@ -2296,11 +2317,7 @@ func _on_died() -> void:
  
 	# A room unit is counted by the Hazard Trial when it reaches DEAD, never by the wave.
 	if data != null and not in_hazard_room:
-		var kill_gold: float = _get_kill_gold()
-		var display_gold: int = int(round(kill_gold))
-		if display_gold > 0:
-			EventBus.gold_delta.emit(display_gold)
-		EventBus.enemy_died.emit(data.id, global_position, kill_gold, _get_kill_prestige(), false, hit_by_commander)
+		_grant_kill_rewards()
 
 	# A Captain killed still blows up where it fell; a lit Suicide Squad killed does not.
 	_cancel_blast()
@@ -2312,18 +2329,79 @@ func _on_died() -> void:
 	change_state(Enums.EnemyState.DEAD)
 
 
-## Gold this unit pays on death, at the wave it spawned in. Bosses pay their gold at the summary step instead.
+## Pays the kill the frame the unit dies: gold with the last-hit share through gold_carry,
+## prestige, XP and one Mithril draw, then sends enemy_died. A boss pays its own reward
+## through boss_defeated, so its enemy_died carries 0 gold and 0 Mithril.
+func _grant_kill_rewards() -> void:
+	# A death with no hit on record (a script calling the death directly) is put on the last hitter.
+	if killer_source == &"OTHER":
+		killer_source = &"HERO" if hit_by_commander else &"TOWER"
+	var source := killer_source
+	var tree := get_tree() if is_inside_tree() else null
+	var rs: RunState = null
+	var gold_mgr: GoldManager = null
+	if tree != null:
+		rs = tree.get_first_node_in_group(&"run_state") as RunState
+		gold_mgr = tree.get_first_node_in_group(&"gold_manager") as GoldManager
+	var kill_gold: float = _get_kill_gold()
+	var display_gold: int = int(round(kill_gold))
+	var mithril: int = 0
+	var xp: float = 0.0
+	if source != &"OTHER":
+		if gold_mgr != null and kill_gold > 0.0:
+			var pct: float = rs.gold_pct_meta if rs != null else 0.0
+			gold_mgr.add_kill_gold(kill_gold * (1.0 + pct))
+		if display_gold > 0:
+			EventBus.gold_delta.emit(display_gold)
+		if rs != null:
+			rs.add_prestige(_get_kill_prestige())
+			mithril = rs.roll_mithril(spawn_wave, _mithril_drop_chance())
+			rs.add_mithril(mithril)
+		xp = _get_kill_xp(tree)
+	EventBus.enemy_died.emit(data.id, spawn_wave, display_gold if source != &"OTHER" else 0, xp, mithril,
+			global_position, source, hit_by_commander, false)
+
+
+## enemy_died for a unit gone without a kill: a self-destruct, a cull, a victory removal.
+func _emit_died_without_reward() -> void:
+	EventBus.enemy_died.emit(data.id if data != null else &"", spawn_wave, 0, 0.0, 0, global_position,
+			&"OTHER", false, false)
+
+
+## Gold this unit pays on death with the last-hit share, at the wave it spawned in, before the
+## gold bonus. A room unit is always killed by the commander. Bosses pay boss gold instead.
 func _get_kill_gold() -> float:
 	if data is BossData:
 		return 0.0
-	return GameConfig.wave_rewards.get_kill_gold(data.gold_reward, spawn_wave, hit_by_commander)
+	if not in_hazard_room and killer_source == &"OTHER":
+		return 0.0
+	var hero := in_hazard_room or killer_source == &"HERO"
+	return GameConfig.wave_rewards.get_kill_gold(data.gold_reward, spawn_wave, hero)
 
 
-## Prestige this unit pays on death. Bosses pay theirs at the summary step instead.
+## Prestige this unit pays on death. Bosses pay theirs through boss_defeated.
 func _get_kill_prestige() -> int:
 	if data is BossData:
 		return 0
 	return data.prestige_reward
+
+
+## Chance of one Mithril on death: basic for Grunt and Archer, other for the rest.
+## Bosses drop theirs through boss_defeated.
+func _mithril_drop_chance() -> float:
+	if data is BossData:
+		return 0.0
+	if data.id == &"grunt" or data.id == &"archer":
+		return GameConfig.mithril_drop_pct_basic
+	return GameConfig.mithril_drop_pct_other
+
+
+func _get_kill_xp(tree: SceneTree) -> float:
+	var tracker: Node = tree.get_first_node_in_group(&"xp_tracker") if tree != null else null
+	if tracker != null and tracker.has_method(&"get_kill_xp"):
+		return float(tracker.call(&"get_kill_xp", data.id, hit_by_commander))
+	var mult: float = GameConfig.xp_commander_pct if hit_by_commander else GameConfig.xp_tower_only_pct
+	return float(data.xp_value) * mult * GameConfig.wave_rewards.get_xp_mult(spawn_wave)
  
 func _play_death_anim() -> void:
 	var death_anim: StringName = &""

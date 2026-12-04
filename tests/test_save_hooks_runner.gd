@@ -48,7 +48,7 @@ func _ready() -> void:
 
 	await test_wave_start_writes_run_flag()
 	test_held_save_joins_progress_write()
-	test_boss_death_writes_run_flag()
+	await test_boss_death_writes_run_flag()
 	await test_wave_clear_prestige_added()
 	test_wave_clear_prestige_formula()
 	test_prestige_gain_formula()
@@ -173,7 +173,11 @@ func _clear_wave(wm: WaveManager, prestige: int) -> void:
 	wm.spawn_queue.clear()
 	wm._spawn_waves.clear()
 	wm.enemies_alive = 1
-	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, 1.0, prestige, false, false)
+	# The dying unit pays its own prestige before enemy_died.
+	var rs := get_tree().get_first_node_in_group(&"run_state") as RunState
+	if rs != null:
+		rs.add_prestige(prestige)
+	EventBus.enemy_died.emit(&"grunt", 1, 1, 0.0, 0, Vector3.ZERO, &"TOWER", false, false)
 	await get_tree().process_frame
 
 
@@ -199,6 +203,10 @@ func test_wave_start_writes_run_flag() -> void:
 	var wm := _new_wave_manager(3)
 	rs.waves_cleared = 2
 	rs.prestige_pending = 12
+	# Kills pay prestige during combat; the encyclopedia saves its first sight of it at once here,
+	# so that one write is not held back and flushed at the PREP below.
+	EventBus.prestige_pending_changed.emit(12)
+	await get_tree().process_frame
 	_saves = 0
 	wm._mark_wave_started(3)
 	assert_true(_saves == 1, "One write when the wave starts")
@@ -240,14 +248,20 @@ func test_boss_death_writes_run_flag() -> void:
 	var wm := _new_wave_manager(5)
 	rs.waves_cleared = 4
 	rs.prestige_pending = 21
-	wm.wave_state = Enums.WaveState.HAZARD_TRIAL
+	# The Hazard Trial room boss sends no boss_defeated, so only the boss of the map is checked.
+	wm.wave_state = Enums.WaveState.BOSS_COMBAT
+	# The boss pays gold, prestige and Mithril: let the encyclopedia save its first sight of
+	# each one first, so only the run flag is written below.
+	EventBus.gold_changed.emit(1)
+	EventBus.prestige_pending_changed.emit(21)
+	EventBus.mithril_changed.emit(1, 0)
+	await get_tree().process_frame
 	_saves = 0
 	wm._on_boss_defeated()
-	assert_true(_saves == 0, "A Hazard Trial boss writes nothing")
-	wm.wave_state = Enums.WaveState.BOSS_COMBAT
-	wm._on_boss_defeated()
+	# The boss reward settles at the end of the frame, after a same-frame loss check.
+	await get_tree().process_frame
 	assert_true(_saves == 1, "One write when the boss of the map dies")
-	assert_true(int(_disk(&"run_flag").get("prestige_pending", -1)) == 21, "The write holds the pending prestige")
+	assert_true(int(_disk(&"run_flag").get("prestige_pending", -1)) == 21 + wm._boss_prestige_amount(), "The write holds the pending prestige with the boss prestige")
 	rs.end_run(&"ABANDONED")
 	assert_true(SaveManager.record_run_progress(4, 99, 1, 1.0) == ERR_ALREADY_EXISTS
 			and _disk(&"run_flag").get("run_in_progress", true) == false,
@@ -322,11 +336,11 @@ func test_loss_mid_wave() -> void:
 	wm.spawn_queue.clear()
 	wm._spawn_waves.clear()
 	wm.enemies_alive = 3
-	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, 4.0, 6, false, false)
+	EventBus.enemy_died.emit(&"grunt", 1, 4, 0.0, 0, Vector3.ZERO, &"TOWER", false, false)
 	var buffer := rs.wave_prestige_buffer
 	EventBus.fortress_destroyed.emit()
 	rs.end_run(&"FORTRESS_DESTROYED")
-	assert_true(buffer > 0, "the kill filled the wave buffer")
+	assert_true(buffer == 0, "no wave buffer any more: a kill pays its prestige when it dies")
 	assert_true(wm.wave_state == Enums.WaveState.COMBAT, "no PREP after the lost wave")
 	assert_true(gold.gold == gold_before, "gold of the lost wave is not paid")
 	var profile := _disk(&"profile")
@@ -334,7 +348,7 @@ func test_loss_mid_wave() -> void:
 	assert_true(int(profile.get("max_wave_cleared", -1)) == 4 and int(best.get("1", -1)) == 4,
 			"waves cleared stays at 4")
 	assert_true(int(profile.get("prestige_balance", -1)) == _expected_gain(30, buffer, 1.0),
-			"the unfinished wave's buffer counts at the configured ratio")
+			"the lost wave adds nothing on top of what was pending")
 	assert_true(_disk(&"run_flag").get("run_in_progress", true) == false, "the run flag is cleared")
 	wm.free()
 	rs.free()

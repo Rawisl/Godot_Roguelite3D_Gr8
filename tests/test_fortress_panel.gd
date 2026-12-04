@@ -1,6 +1,6 @@
 extends Node
 ## 1: open the panel. 2: 40% missing. 3: 1.6% missing (overheal tooltip). 4: Mithril 0. 5: Mithril 2.
-## 6: one emergency charge with a 42 s cooldown. 7: leave PREP (button grey, PREP only). 8: back to PREP.
+## 6: one charge with a 42 s cooldown (button grey, "not enough charges"). 7: COMBAT (no PREP lock). 8: back to PREP.
 
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey

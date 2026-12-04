@@ -619,38 +619,22 @@ func _do_reclaim(slot_id: StringName) -> bool:
 	EventBus.tower_reclaimed.emit(slot_id, refund)
 	return true
 
-## Spends 1 Mithril and repairs the Fortress in one call. Returns true when HP was restored and the Mithril spent.
-func repair_fortress_mithril() -> bool:
+## The Fortress panel's repair: the same action as key R, under the Fortress lock so two
+## presses in one frame run once. Returns true when the Fortress was repaired.
+func repair_fortress() -> bool:
 	if not _begin(FORTRESS_LOCK):
 		return false
-	var ok := _do_repair_fortress_mithril()
+	var repair := get_tree().get_first_node_in_group(EmergencyRepair.GROUP) as EmergencyRepair
+	var ok := repair != null and repair.try_use() > 0
 	_end(FORTRESS_LOCK)
 	return ok
 
-func _do_repair_fortress_mithril() -> bool:
-	if not is_prep():
-		return false
-	var fortress := _fortress()
-	if fortress == null or fortress.is_destroyed():
-		return false
-	if fortress.is_full():
-		return false
-	var rs := _run_state()
-	if rs == null:
-		return false
-	if rs.mithril <= 0:
-		EventBus.build_denied.emit(&"NOT_ENOUGH_MITHRIL", 1)
-		return false
-	# The Mithril is taken only after the Fortress healed, so a refusal leaves the wallet and the HUD untouched.
-	var healed := fortress.repair_with_mithril()
-	if healed <= 0:
-		return false
-	# Cannot fail: mithril > 0 was checked above inside the same locked transaction. The warning only
-	# guards a future change to that contract.
-	if not rs.spend_mithril(1):
-		push_warning("BuildService: Mithril no longer available after repair")
-		return false
-	return true
+## Every reason the repair cannot run now, as EmergencyRepair lists them; empty when it can.
+func get_repair_denial_reasons() -> Array[StringName]:
+	var repair := get_tree().get_first_node_in_group(EmergencyRepair.GROUP) as EmergencyRepair
+	if repair == null:
+		return [EmergencyRepair.REASON_FORTRESS_UNAVAILABLE]
+	return repair.get_denial_reasons()
 
 ## Under the same rule as every other building action.
 func can_change_priority() -> bool:
@@ -705,17 +689,20 @@ func _on_hazard_exited() -> void:
 	_in_hazard = false
 
 func _on_state_changed(new_state: StringName) -> void:
-	# Back from the Hazard Trial room is the same PREP: the towers were healed when it began.
-	var from_room := _wave_state == &"HAZARD_TRIAL"
+	# Only a PREP reached by clearing the map heals. The countdown before the first wave
+	# and the way back from the Hazard Trial room (the same PREP) do not.
+	var from_fight := _wave_state == &"COMBAT" or _wave_state == &"BOSS_COMBAT"
 	_wave_state = new_state
-	if new_state == &"PREP" and not from_room and GameConfig.tower_full_heal_on_prep:
+	if new_state == &"PREP" and from_fight:
 		_heal_towers_for_prep()
 
+## Every standing tower gets back floor(prep_tower_heal_pct x max HP), capped at max HP.
+## The Heal Station never heals by itself.
 func _heal_towers_for_prep() -> void:
 	for node in get_tree().get_nodes_in_group(&"slot"):
 		var slot := node as Slot
 		if slot != null and slot.state == Enums.SlotState.OCCUPIED and slot.tower != null and slot.tower.heals_on_prep():
-			slot.tower.restore_full_hp()
+			slot.tower.heal_for_prep(GameConfig.prep_tower_heal_pct)
 
 func _on_mode_changed(mode: StringName) -> void:
 	_mode = mode
