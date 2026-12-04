@@ -39,6 +39,11 @@ extends Resource
 @export var prestige_reward: int = 1
 @export var xp_value: int = 1
 
+@export_group("Tower Debuff")
+## A hit on a shooting tower slows its fire by this share for this long (TWR-19). 0 = none.
+@export var tower_fire_slow_pct: float = 0.0
+@export var tower_fire_slow_duration: float = 0.0
+
 @export_group("Traits")
 ## Every trait is off by default, so a unit without them behaves as before.
 @export var is_stealth: bool = false

@@ -79,8 +79,14 @@ func _ready() -> void:
 	_quit.pressed.connect(GameState.quit_game)
 	_drawer_toggle.accessibility_name = tr(&"menu.stats_toggle")
 	_drawer_toggle.pressed.connect(_toggle_drawer)
+	%Encyclopedia.tooltip_text = tr("encyclopedia.bach_khoa_toan_thu")
+	%Encyclopedia.accessibility_name = %Encyclopedia.tooltip_text
+	BookDiscovery.changed.connect(_refresh_book_badge)
+	SaveManager.save_loaded.connect(_refresh_book_badge)
+	_refresh_book_badge()
+	%Encyclopedia.pressed.connect(_open_book)
 	_update_log.pressed.connect(_open_update_log)
-	for button: Button in [_drawer_toggle, _update_log]:
+	for button: Button in [_drawer_toggle, _update_log, %Encyclopedia]:
 		# Hovering moves keyboard focus too, so only one button is ever highlighted.
 		button.mouse_entered.connect(button.grab_focus)
 	_show_saved_meta()
@@ -271,6 +277,18 @@ func _refresh_unread() -> void:
 	_update_log.accessibility_name = _update_log.tooltip_text + " · " + UiFormat.tr_fmt(&"update_log.unread", {"count": count})
 
 ## Update log over the menu on the dialog layer, like the credits. False when it did not open.
+func _refresh_book_badge() -> void:
+	var count := BookDiscovery.unread_count()
+	%Encyclopedia.set("unread", count)
+	%Encyclopedia.tooltip_text = tr("encyclopedia.bach_khoa_toan_thu") + " · " + tr("bestiary.discovered") % BookDiscovery.discovered_count()
+	%Encyclopedia.accessibility_name = %Encyclopedia.tooltip_text + " · " + UiFormat.tr_fmt(&"update_log.unread", {"count": count})
+
+func _open_book() -> void:
+	var book := preload("res://ui/screens/encyclopedia.tscn").instantiate()
+	if ScreenManager.open_dialog(book):
+		book.tree_exited.connect(func():
+			if is_inside_tree(): %Encyclopedia.grab_focus())
+
 func _open_update_log() -> bool:
 	if _update_entries.is_empty():
 		return false

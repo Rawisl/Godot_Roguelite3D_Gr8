@@ -188,8 +188,7 @@ func is_panning_enabled() -> bool:
 		return false
 	if _context() == CONTEXT_FRONTLINE or ScreenManager.has_dialog():
 		return false
-	return _state != STATE_BOSS_INTRO and _state != STATE_REWARD_PICK \
-			and not TimeManager.has_pause_reason(TimeManager.REASON_REWARD_PICK)
+	return _state != STATE_BOSS_INTRO and _state != STATE_REWARD_PICK
 
 
 func is_gliding() -> bool:
@@ -792,12 +791,15 @@ func _zoom_chase(notches: float) -> void:
 
 ## The chase view keeps the cursor captured unless the game is paused, a dialog is open, a panel
 ## without a pause owns input (the wave summary, the end of the run), a slot or tower is selected
-## (so its panel can be clicked) or free_cursor_key is held, so the pause menu, dialogs, panels
-## and the Leave button can be clicked.
+## (so its panel can be clicked), a node in the group "frees_cursor" is in the tree (the slot
+## wheel while it is open) or free_cursor_key is held, so the pause menu, dialogs, panels and the
+## Leave button can be clicked.
 func _wants_captured_cursor() -> bool:
 	if not _chase_on:
 		return false
 	if TimeManager.is_paused or ScreenManager.has_dialog():
+		return false
+	if get_tree().get_first_node_in_group(&"frees_cursor") != null:
 		return false
 	if _state in [STATE_SUMMARY, STATE_REWARD_PICK] or _run_over:
 		return false
