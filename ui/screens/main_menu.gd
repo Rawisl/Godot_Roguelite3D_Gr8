@@ -79,8 +79,14 @@ func _ready() -> void:
 	_quit.pressed.connect(GameState.quit_game)
 	_drawer_toggle.accessibility_name = tr(&"menu.stats_toggle")
 	_drawer_toggle.pressed.connect(_toggle_drawer)
+	%Encyclopedia.tooltip_text = tr("encyclopedia.bach_khoa_toan_thu")
+	%Encyclopedia.accessibility_name = %Encyclopedia.tooltip_text
+	BookDiscovery.changed.connect(_refresh_book_badge)
+	SaveManager.save_loaded.connect(_refresh_book_badge)
+	_refresh_book_badge()
+	%Encyclopedia.pressed.connect(_open_book)
 	_update_log.pressed.connect(_open_update_log)
-	for button: Button in [_drawer_toggle, _update_log]:
+	for button: Button in [_drawer_toggle, _update_log, %Encyclopedia]:
 		# Hovering moves keyboard focus too, so only one button is ever highlighted.
 		button.mouse_entered.connect(button.grab_focus)
 	_show_saved_meta()
@@ -89,7 +95,11 @@ func _ready() -> void:
 	_set_drawer(false, false)
 	_apply_update_entries(UpdateLogEntry.load_latest())
 	_play.grab_focus()
-	_auto_open_update_log()
+	if GameState.open_shop_in_menu:
+		GameState.open_shop_in_menu = false
+		_open_shop(true)
+	else:
+		_auto_open_update_log()
 
 func _space_menu_rows() -> void:
 	var below := 0.0
@@ -116,6 +126,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	# tree, so the viewport is taken and the press consumed first.
 	var viewport := get_viewport()
 	viewport.set_input_as_handled()
+	if _room.can_skip:
+		_skip_hint.hide()
 	_room.skip()
 
 func _start_run() -> void:
@@ -136,7 +148,8 @@ func _start_run() -> void:
 	_starting_run = true
 	_run_started = TimeManager.real_time
 	_skip_hint.text = tr(&"menu.skip_hint")
-	_skip_hint.show()
+	# The walk can only be skipped once the fox has gone a little way: the hint shows from then.
+	_room.skip_available.connect(_skip_hint.show, CONNECT_ONE_SHOT)
 	# The spinner can start as the fox looks back, before the screen turns white.
 	_room.glanced_back.connect(ScreenManager.show_loading_if.bind(GameState.run_load_status), CONNECT_ONE_SHOT)
 	_room.leave()
@@ -152,17 +165,24 @@ func _start_run() -> void:
 	RunLoader.hand_over(RunLoader.build_config(RunLoader.saved_meta_levels()))
 	GameState.change_state(GameState.AppState.RUN, scene)
 
-## The menu fades out while the room camera glides to the bar, then the shop opens.
-func _open_shop() -> void:
-	if _leaving_menu or GameState.current != GameState.AppState.MAIN_MENU or ScreenManager.is_fading():
+## The menu fades out while the room camera glides to the bar, then the shop opens. instant skips
+## the fade and the glide: the screen opens straight on the shop.
+func _open_shop(instant := false) -> void:
+	if _leaving_menu or GameState.current != GameState.AppState.MAIN_MENU:
+		return
+	if not instant and ScreenManager.is_fading():
 		return
 	_leaving_menu = true
 	_layout.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 	_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
-	var fade := create_tween()
-	fade.tween_property(_layout, ^"modulate:a", 0.0, 0.22)
-	fade.tween_callback(_layout.hide)
-	await _room.go_to_shop()
+	if instant:
+		_layout.modulate.a = 0.0
+		_layout.hide()
+	else:
+		var fade := create_tween()
+		fade.tween_property(_layout, ^"modulate:a", 0.0, 0.22)
+		fade.tween_callback(_layout.hide)
+	await _room.go_to_shop(instant)
 	_shop = SHOP_SCENE.instantiate()
 	_shop.in_room = true
 	_shop.board_rect = _room.shop_board_rect
@@ -257,6 +277,18 @@ func _refresh_unread() -> void:
 	_update_log.accessibility_name = _update_log.tooltip_text + " · " + UiFormat.tr_fmt(&"update_log.unread", {"count": count})
 
 ## Update log over the menu on the dialog layer, like the credits. False when it did not open.
+func _refresh_book_badge() -> void:
+	var count := BookDiscovery.unread_count()
+	%Encyclopedia.set("unread", count)
+	%Encyclopedia.tooltip_text = tr("encyclopedia.bach_khoa_toan_thu") + " · " + UiFormat.tr_fmt(&"bestiary.discovered", {"count": BookDiscovery.discovered_count()})
+	%Encyclopedia.accessibility_name = %Encyclopedia.tooltip_text + " · " + UiFormat.tr_fmt(&"update_log.unread", {"count": count})
+
+func _open_book() -> void:
+	var book := preload("res://ui/screens/encyclopedia.tscn").instantiate()
+	if ScreenManager.open_dialog(book):
+		book.tree_exited.connect(func():
+			if is_inside_tree(): %Encyclopedia.grab_focus())
+
 func _open_update_log() -> bool:
 	if _update_entries.is_empty():
 		return false

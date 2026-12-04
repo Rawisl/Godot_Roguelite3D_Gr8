@@ -43,8 +43,6 @@ extends Node
 @export var victory_panel_time: float = 5.0
 
 @export_group("Hazard Trial and Mithril")
-@export var hazard_enemy_count: int = 5
-@export var hazard_boss_escorts: int = 4
 ## Range of the reward multiplier a wave rolls for the room.
 @export var hazard_mult_min: int = 2
 @export var hazard_mult_max: int = 5
@@ -186,7 +184,8 @@ extends Node
 @export var enrage_reward_mult: float = 0.5
 
 @export_group("Online")
-@export var game_version: String = "1.0.0"
+## Ranking this build writes to and reads from (LBD-07): raise it when balance or rules change.
+@export var game_version: String = "3.0.0"
 @export var online_enabled: bool = true
 @export var backend_url: String = "https://mtsfrhlqoeqaeywypkyi.supabase.co"
 ## Publishable key: meant to ship with the game, row level security limits what it can do.

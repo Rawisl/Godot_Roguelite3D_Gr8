@@ -50,3 +50,17 @@ a little under -12 rather than distort).
 | `394186__saturdaysoundguy__slingshot-fly-by-2.wav` | Slingshot Fly by 2 | saturdaysoundguy | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [freesound.org/s/394186](https://freesound.org/s/394186/) |
 | `boss_stomp_windup.wav` | Placeholder made for this project | Team | - | - |
 | `565954__algoto__monster-cry.wav` | Monster Cry (boss enrage cue) | Algoto | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [freesound.org/s/565954](https://freesound.org/s/565954/) |
+
+## Weather ambience (`audio/ambience/`)
+
+Made by the team with `tools/audio/weather_ambience.py`: synthesized in Python (numpy) from filtered noise, sine partials and a noise
+reverb, then encoded as Ogg Vorbis. No recordings and no third-party licence. Each loop is built on
+a circular buffer, so it joins seamlessly; the four loops are imported with loop on.
+
+| File | Used for | Author | Licence | Source |
+|---|---|---|---|---|
+| `rain_loop.ogg` | Rain: steady downpour (24 s loop) | Team | - | - |
+| `fog_loop.ogg` | Fog: soft low wind, near silence (30 s loop) | Team | - | - |
+| `sandstorm_loop.ogg` | Sandstorm: howling gusts with blown sand (24 s loop) | Team | - | - |
+| `blood_moon_loop.ogg` | Blood moon: dark drone with a slow bell toll (32 s loop) | Team | - | - |
+| `thunder_distant.ogg` | Rain: distant thunder a moment after each lightning flash | Team | - | - |

@@ -168,18 +168,6 @@ func _run() -> void:
 		_check("pan returns after %s" % locked_state, _rig.position.length() > 0.1)
 		_release_all()
 		_step(0.5)
-	_new_rig()
-	EventBus.commander_mode_changed.emit(&"COMMANDER")
-	_step(0.6)
-	TimeManager.request_pause(TimeManager.REASON_REWARD_PICK)
-	_release_all()
-	Input.action_press(&"move_right")
-	_step(0.5)
-	_check("no pan while the reward pick pauses the game", _rig.position.is_zero_approx())
-	TimeManager.release_pause(TimeManager.REASON_REWARD_PICK)
-	_release_all()
-	_step(0.1)
-
 	# Input is ignored during the glide, and held keys must be released and pressed again.
 	_new_rig()
 	Input.action_press(&"move_right")

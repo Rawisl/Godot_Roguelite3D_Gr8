@@ -51,8 +51,8 @@ anchor_top = 0.5
 anchor_bottom = 0.5
 offset_left = -374.0
 offset_right = 374.0
-offset_top = -275.0
-offset_bottom = 275.0
+offset_top = -333.0
+offset_bottom = 333.0
 mouse_filter = 2
 
 [node name="Resume" type="Button" parent="Arrangement/Board"]
@@ -89,12 +89,29 @@ stain = Color(0.37,0.39,0.31,1)
 symbol = 3
 points_left = true
 
+[node name="Encyclopedia" type="Button" parent="Arrangement/Board"]
+unique_name_in_owner = true
+offset_left = 46.0
+offset_right = 696.0
+offset_top = 294.0
+offset_bottom = 390.0
+pivot_offset = Vector2(325,48)
+rotation = -0.021
+mouse_default_cursor_shape = 2
+theme_override_fonts/font = SubResource("PauseBold")
+theme_override_font_sizes/font_size = 40
+text = "Toàn tri thư"
+script = ExtResource("3_button")
+stain = Color(0.42,0.36,0.27,1)
+symbol = 4
+points_left = false
+
 [node name="Abandon" type="Button" parent="Arrangement/Board"]
 unique_name_in_owner = true
 offset_left = 35.0
 offset_right = 685.0
-offset_top = 294.0
-offset_bottom = 390.0
+offset_top = 410.0
+offset_bottom = 506.0
 pivot_offset = Vector2(325,48)
 rotation = -0.018
 mouse_default_cursor_shape = 2
@@ -104,14 +121,14 @@ text = "Bỏ lượt chơi"
 script = ExtResource("3_button")
 stain = Color(0.48,0.33,0.24,1)
 symbol = 4
-points_left = false
+points_left = true
 
 [node name="Quit" type="Button" parent="Arrangement/Board"]
 unique_name_in_owner = true
 offset_left = 58.0
 offset_right = 708.0
-offset_top = 410.0
-offset_bottom = 506.0
+offset_top = 526.0
+offset_bottom = 622.0
 pivot_offset = Vector2(325,48)
 rotation = 0.027
 mouse_default_cursor_shape = 2
@@ -121,4 +138,4 @@ text = "Thoát"
 script = ExtResource("3_button")
 stain = Color(0.38,0.31,0.24,1)
 symbol = 4
-points_left = true
+points_left = false

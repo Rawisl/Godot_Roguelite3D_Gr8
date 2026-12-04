@@ -1582,6 +1582,8 @@ func _is_target_valid(t: Node3D) -> bool:
 		return false
  
 	if t.is_in_group(&"commander"):
+		if t.has_method(&"is_in_hazard_room") and bool(t.call(&"is_in_hazard_room")) != in_hazard_room:
+			return false
 		if "is_commander_mode" in t and t.is_commander_mode:
 			return false
 		if "health" in t and t.health != null and t.health.hp <= 0:

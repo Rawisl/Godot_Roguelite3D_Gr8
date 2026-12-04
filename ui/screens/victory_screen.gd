@@ -73,13 +73,9 @@ func _process(_delta: float) -> void:
 		close()
 
 
-## The countdown stands still while the game is paused for anything but this panel.
+## The countdown stands still while the game is paused; the panel itself pauses nothing.
 func _is_held() -> bool:
-	# TODO(kiezroth): the wave side still pauses under REASON_VICTORY while this panel is open; once that pause is gone this is just TimeManager.is_paused.
-	for reason in TimeManager.REASONS:
-		if reason != TimeManager.REASON_VICTORY and TimeManager.has_pause_reason(reason):
-			return true
-	return false
+	return TimeManager.is_paused
 
 
 ## Fades out, then sends the run on to endless. Runs once per victory.
