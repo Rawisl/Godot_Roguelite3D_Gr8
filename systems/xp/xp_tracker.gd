@@ -144,13 +144,13 @@ func _on_enemy_died(enemy_type: StringName, _pos: Vector3, _gold_base: float, _p
 	_add_xp(gained, true, hit_by_commander)
 
 
-func add_xp(amount: float) -> void:
-	_add_xp(amount, false, true)
+func add_xp(amount: float) -> float:
+	return _add_xp(amount, false, true)
 
 
-func _add_xp(amount: float, from_wave: bool, from_commander: bool) -> void:
+func _add_xp(amount: float, from_wave: bool, from_commander: bool) -> float:
 	if amount <= 0.0 or not is_finite(amount) or commander_level >= level_cap:
-		return
+		return 0.0
 	var remaining := amount
 	var to_next := _xp_to_next_level()
 	while to_next > 0.0 and remaining >= to_next - xp:
@@ -175,6 +175,7 @@ func _add_xp(amount: float, from_wave: bool, from_commander: bool) -> void:
 			wave_xp_towers += amount
 	EventBus.xp_gained.emit(amount, from_commander)
 	_emit_xp_changed()
+	return amount
 
 
 func _xp_to_next_level() -> float:

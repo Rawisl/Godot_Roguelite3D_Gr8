@@ -172,15 +172,18 @@ layout_mode = 2
 [node name="MithrilLabel" parent="Root/SafeArea/Frame/TopRight/ResourceBox/Rows" unique_id=1582047736 instance=ExtResource("19_mthl")]
 layout_mode = 2
 
-[node name="SpeedButtons" parent="Root/SafeArea/Frame/TopRight/ResourceBox/Rows" unique_id=1199262953 instance=ExtResource("9_aixkq")]
+[node name="TimeControls" type="HBoxContainer" parent="Root/SafeArea/Frame/TopRight/ResourceBox/Rows"]
+layout_mode = 2
+size_flags_horizontal = 8
+mouse_filter = 2
+
+[node name="HazardHud" parent="Root/SafeArea/Frame/TopRight/ResourceBox/Rows/TimeControls" unique_id=1739207201 instance=ExtResource("28_hhud")]
+layout_mode = 2
+
+[node name="SpeedButtons" parent="Root/SafeArea/Frame/TopRight/ResourceBox/Rows/TimeControls" unique_id=1199262953 instance=ExtResource("9_aixkq")]
 custom_minimum_size = Vector2(360, 0)
 layout_mode = 2
 size_flags_horizontal = 8
-
-[node name="HazardDockSpace" type="Control" parent="Root/SafeArea/Frame/TopRight" unique_id=199344208]
-custom_minimum_size = Vector2(0, 130)
-layout_mode = 2
-mouse_filter = 2
 
 [node name="PreviewHolder" type="VBoxContainer" parent="Root/SafeArea/Frame/TopRight"]
 unique_name_in_owner = true
@@ -243,9 +246,6 @@ layout_mode = 2
 script = ExtResource("7_3mxrk")
 
 [node name="StartWaveButton" parent="Root/SafeArea/Frame/BottomCenter" unique_id=1260135002 instance=ExtResource("12_uyo40")]
-layout_mode = 2
-
-[node name="HazardHud" parent="Root/SafeArea/Frame/BottomCenter" unique_id=1739207201 instance=ExtResource("28_hhud")]
 layout_mode = 2
 
 [node name="BottomRight" type="VBoxContainer" parent="Root/SafeArea/Frame" unique_id=1544337224]

@@ -59,7 +59,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hide()
 	EventBus.commander_mode_changed.connect(_on_mode_changed)
-	EventBus.state_changed.connect(_on_state_changed.unbind(1))
+	EventBus.hazard_trial_entered.connect(close.unbind(2))
 	EventBus.pause_changed.connect(_on_pause_changed)
 	EventBus.gold_changed.connect(func(_gold: int) -> void: _refresh())
 	_last_real = TimeManager.real_time
@@ -466,11 +466,6 @@ func _service() -> BuildService:
 func _on_mode_changed(mode: StringName) -> void:
 	_mode = mode
 	if mode != &"FRONTLINE":
-		close()
-
-
-func _on_state_changed(new_state: StringName) -> void:
-	if new_state == &"HAZARD_TRIAL":
 		close()
 
 

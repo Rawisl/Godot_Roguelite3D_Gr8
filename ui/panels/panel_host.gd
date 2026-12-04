@@ -50,7 +50,7 @@ func _ready() -> void:
 	EventBus.tower_upgraded.connect(_on_tower_upgraded)
 	EventBus.tower_sold.connect(_on_tower_sold)
 	EventBus.tower_destroyed.connect(_on_tower_destroyed)
-	EventBus.state_changed.connect(_on_state_changed.unbind(1))
+	EventBus.hazard_trial_entered.connect(close_all.unbind(2))
 	EventBus.commander_mode_changed.connect(_on_mode_changed)
 	EventBus.next_wave_requested.connect(close_all)
 
@@ -175,11 +175,6 @@ func _on_tower_sold(slot_id: StringName) -> void:
 func _on_tower_destroyed(slot_id: StringName) -> void:
 	if _tower_or_heal_open(slot_id):
 		close_all()
-
-## Entering the Hazard Trial closes the slot panels; waves starting or ending do not.
-func _on_state_changed(new_state: StringName) -> void:
-	if new_state == &"HAZARD_TRIAL":
-		close_slot_panels()
 
 func _tower_or_heal_open(slot_id: StringName) -> bool:
 	return (_tower_panel.visible and slot_id == _tower_panel.slot_id) \

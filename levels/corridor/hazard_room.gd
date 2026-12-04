@@ -20,6 +20,8 @@ extends Node3D
 @export var camera_size: float = 31.0
 ## Index in get_enemy_spawns() of the larger pad that takes the boss.
 @export var boss_spawn_index: int = 2
+## Distance between rows when more than one enemy uses the same pad.
+@export var extra_spawn_spacing := 2.0
 
 @export_group("Chase camera")
 ## Numbers of the chase camera in the room. start_yaw_deg is not used: the camera starts at the
