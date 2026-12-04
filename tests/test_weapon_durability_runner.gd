@@ -328,7 +328,7 @@ func test_boss_drop() -> void:
 	await get_tree().process_frame
 	assert_true(rs.owned_weapons.size() == 3 and _cleared.is_empty(), "with an escort left the weapon comes at once, the clear later")
 	escort.is_dead = true
-	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, 0.0, 0, false, false)
+	EventBus.enemy_died.emit(&"grunt", 1, 0, 0.0, 0, Vector3.ZERO, &"TOWER", false, false)
 	await get_tree().process_frame
 	assert_true(_cleared == [5] and rs.owned_weapons.size() == 3, "clearing the escort grants no second weapon")
 	escort.free()

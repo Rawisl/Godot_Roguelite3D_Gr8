@@ -108,7 +108,7 @@ func test_snapshot_and_locks() -> void:
 	_commander._mode_switch.request()
 	assert_true(_denied == ModeSwitch.DENIED_HAZARD and not _commander.is_recalling(), "Tab refuses Recall with HAZARD reason")
 	var repair := _commander.get_node("EmergencyRepair") as EmergencyRepair
-	assert_true(repair.get_denial_reason() == EmergencyRepair.REASON_NOT_COMMANDER, "Frontline room refuses Emergency Repair")
+	assert_true(not repair.is_near_fortress(), "The room is never near the Fortress, so the repair is refused there")
 	var heal := _commander.get_node("HealChannel") as HealChannel
 	for state in Enums.WaveState.keys():
 		if state == "HAZARD_TRIAL":

@@ -61,7 +61,7 @@ func _run() -> void:
 	await test_damage_formula()
 	await test_damage_gating_and_destroy_once()
 	await test_low_hp_alert_once_per_wave()
-	await test_repair_with_mithril()
+	await test_repair_any_phase()
 	await test_emergency_repair()
 	await test_melee_slot_capacity()
 	await test_grunts_attack_fortress_in_level()
@@ -475,7 +475,7 @@ func test_damage_gating_and_destroy_once() -> void:
 	await _collapse(f)
 	await assert_true(destroyed[0] == 1, "fortress_destroyed emitted exactly once")
 	await assert_true(f.is_destroyed(), "is_destroyed() true")
-	await assert_true(f.emergency_repair(0.2) == 0, "No repair after destroyed")
+	await assert_true(f.repair(0.2) == 0, "No repair after destroyed")
 
 	EventBus.fortress_destroyed.disconnect(on_destroyed)
 
@@ -509,7 +509,7 @@ func test_low_hp_alert_once_per_wave() -> void:
 	_set_state(&"PREP")
 	var healed := 0
 	while not f.is_full():
-		var step := f.repair_with_mithril()
+		var step := f.repair(GameConfig.emg_repair_base_heal_pct)
 		if step <= 0:
 			break
 		healed += step
@@ -526,51 +526,46 @@ func test_low_hp_alert_once_per_wave() -> void:
 	EventBus.fortress_low_hp.disconnect(on_low)
 
 
-func test_repair_with_mithril() -> void:
-	await _begin_stage(5, "Mithril repair rules", "heals a share of max HP. refused at full HP. only in PREP")
+func test_repair_any_phase() -> void:
+	await _begin_stage(5, "Repair heal", "heals a share of max HP in any phase. refused at full HP. the signal comes from the repair action")
 	var f := _spawn_fortress()
 	var repaired: Array = []
-	var on_repaired := func(amount: int, source: StringName): repaired.append([amount, source])
+	var on_repaired := func(amount: int, charges_left: int): repaired.append([amount, charges_left])
 	EventBus.fortress_repaired.connect(on_repaired)
 	var share := floori(f.get_max_hp() * GameConfig.emg_repair_base_heal_pct + Fortress.PCT_EPSILON)
 
 	_set_state(&"PREP")
-	await assert_true(f.repair_with_mithril() == 0, "Full HP in PREP: refused")
+	await assert_true(f.repair(GameConfig.emg_repair_base_heal_pct) == 0, "Full HP: refused")
 
 	_set_state(&"COMBAT")
 	_hit(f, share * 2)
 	await _wait(step_delay)
 	var hp_before := f.get_hp()
-	await assert_true(f.repair_with_mithril() == 0 and f.get_hp() == hp_before, "COMBAT: Mithril repair refused")
-
-	_set_state(&"PREP")
-	await _wait(step_delay)
-	var healed := f.repair_with_mithril()
+	var healed := f.repair(GameConfig.emg_repair_base_heal_pct)
 	_heal_pop(f, healed, "+%d" % healed)
-	await assert_true(healed == share and f.get_hp() == hp_before + share, "PREP: heals the configured share of max HP")
-	healed = f.repair_with_mithril()
+	await assert_true(healed == share and f.get_hp() == hp_before + share, "COMBAT: heals the configured share, no PREP lock")
+	_set_state(&"PREP")
+	healed = f.repair(GameConfig.emg_repair_base_heal_pct)
 	_heal_pop(f, healed, "+%d" % healed)
 	await assert_true(healed == share and f.is_full(), "Second repair reaches max HP exactly")
-	await assert_true(repaired.size() == 2 and repaired[0] == [share, &"MITHRIL"], "fortress_repaired(MITHRIL) emitted per repair")
-	await assert_true(f.repair_with_mithril() == 0 and repaired.size() == 2, "Full again: refused, nothing emitted")
+	await assert_true(repaired.is_empty(), "The Fortress only heals; fortress_repaired comes from the repair action")
 
 	EventBus.fortress_repaired.disconnect(on_repaired)
 
-
 func test_emergency_repair() -> void:
-	await _begin_stage(6, "Emergency repair", "heal a share of max HP for free. refused at full HP. overheal clamps")
+	await _begin_stage(6, "Emergency repair", "heal a share of max HP. refused at full HP. overheal clamps")
 	var f := _spawn_fortress()
-	await assert_true(f.emergency_repair(0.2) == 0, "Full HP: refused")
+	await assert_true(f.repair(0.2) == 0, "Full HP: refused")
 	_set_state(&"COMBAT")
 	_hit(f, 500)
 	await _wait(step_delay)
-	var healed := f.emergency_repair(0.2)
+	var healed := f.repair(0.2)
 	_heal_pop(f, healed, "+%d" % healed)
 	await assert_true(healed == 200 and f.get_hp() == 700, "20% of 1000 heals 200")
-	healed = f.emergency_repair(0.29)
+	healed = f.repair(0.29)
 	_heal_pop(f, healed, "+%d" % healed)
 	await assert_true(healed == 290 and f.get_hp() == 990, "29% of 1000 heals 290")
-	healed = f.emergency_repair(0.2)
+	healed = f.repair(0.2)
 	_heal_pop(f, healed, "+%d" % healed)
 	await assert_true(healed == 10 and f.is_full(), "Overheal clamped at max")
 

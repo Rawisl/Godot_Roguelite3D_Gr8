@@ -2,20 +2,20 @@ extends Control
 ## Round repair button: only the icon, the charges as dots on an arc under it (filled or hollow, so
 ## nothing relies on colour alone) and a fan with the seconds while on cooldown. The button is dim
 ## while something is missing, and its hint lists only the missing conditions and what the repair
-## heals. The repair is free and works in Commander mode only, so Frontline counts as missing. A press
-## goes the same way as the repair key; a refused press shakes the button and keeps the hint up.
-# TODO(kiezroth): when the three-condition Fortress repair lands, restore the Mithril cost line and the near Fortress wording in place of the Commander mode line, and dim the button from its ready state instead of the last denial
+## costs and heals. The conditions come from EmergencyRepair.get_denial_reasons(), the same list the
+## Fortress panel shows. A press goes the same way as the repair key; a refused press shakes the
+## button and keeps the hint up.
 
-const COMMANDER := &"COMMANDER"
 const SKILL_ID := &"emg_repair"
 const ACTION := &"emergency_repair"
-
-const NO_CHARGE := &"NO_CHARGE"
-const NO_MITHRIL := &"NO_MITHRIL"
-const NOT_COMMANDER := &"NOT_COMMANDER"
-const PAUSED := &"PAUSED"
-const FORTRESS_DOWN := &"FORTRESS_DOWN"
-const FORTRESS_FULL := &"FORTRESS_FULL"
+## Reason -> hint line; the others use the repair's own text.
+const HINT_KEYS := {
+	&"NO_CHARGE": &"hud.emg.need_charge",
+	&"NO_MITHRIL": &"hud.emg.need_mithril",
+	&"NOT_NEAR_FORTRESS": &"hud.emg.need_near",
+	&"FORTRESS_FULL": &"hud.emg.fortress_full",
+	&"FORTRESS_DOWN": &"repair.reason.broken",
+}
 
 @export var locked_modulate := Color(1, 1, 1, 0.45)
 @export var dot_color := Color(0.949, 0.937, 0.902)
@@ -50,9 +50,7 @@ var _heal_pct := 0.0
 var _mithril := 0
 var _hp := 0
 var _max_hp := 0
-var _commander_mode := false
 var _paused := false
-var _denied: Array[StringName] = []
 var _hovered := false
 ## Text of the rows built last, so they are rebuilt only when it changes.
 var _hint_shown := ""
@@ -86,11 +84,9 @@ func _ready() -> void:
 	EventBus.emergency_repair_state_changed.connect(_on_state_changed)
 	EventBus.skill_cooldown_changed.connect(_on_cooldown_changed)
 	EventBus.emergency_repair_denied.connect(_on_denied)
-	EventBus.fortress_repair_denied.connect(_on_repair_denied)
 	EventBus.emergency_repair_charge_granted.connect(_on_charge_granted)
 	EventBus.fortress_hp_changed.connect(_on_fortress_hp_changed)
 	EventBus.mithril_changed.connect(_on_mithril_changed)
-	EventBus.commander_mode_changed.connect(_on_mode_changed)
 	EventBus.pause_changed.connect(_on_pause_changed)
 
 func _process(_delta: float) -> void:
@@ -111,20 +107,23 @@ func _process(_delta: float) -> void:
 func cooldown_left() -> float:
 	return maxf(_cd_end - TimeManager.game_time, 0.0)
 
-## What is missing now: what the HUD can see for itself, plus the reasons of the last refusal.
+## The repair's own reasons. Without the commander the button works out what the HUD can see.
 func missing_reasons() -> Array[StringName]:
-	var reasons: Array[StringName] = _denied.duplicate()
-	if (_charges <= 0 or cooldown_left() > 0.0) and not reasons.has(NO_CHARGE):
-		reasons.append(NO_CHARGE)
-	if _max_hp > 0 and _hp >= _max_hp and not reasons.has(FORTRESS_FULL):
-		reasons.append(FORTRESS_FULL)
-	if _paused and not reasons.has(PAUSED):
-		reasons.append(PAUSED)
-	if not _commander_mode:
-		reasons.append(NOT_COMMANDER)
+	var repair := get_tree().get_first_node_in_group(EmergencyRepair.GROUP) as EmergencyRepair if is_inside_tree() else null
+	if repair != null:
+		return repair.get_denial_reasons()
+	if _paused:
+		return [EmergencyRepair.REASON_PAUSED]
+	if _max_hp > 0 and _hp >= _max_hp:
+		return [EmergencyRepair.REASON_FORTRESS_FULL]
+	var reasons: Array[StringName] = []
+	if _charges <= 0 or cooldown_left() > 0.0:
+		reasons.append(EmergencyRepair.REASON_NO_CHARGE)
+	if _mithril < GameConfig.repair_mithril_cost:
+		reasons.append(EmergencyRepair.REASON_NO_MITHRIL)
 	return reasons
 
-## Title, one line per missing condition, then the heal share (or that the Fortress is full).
+## Title, one line per missing condition, then the price and heal share.
 func hint_text() -> String:
 	var lines := PackedStringArray()
 	for line in hint_lines():
@@ -135,18 +134,10 @@ func hint_text() -> String:
 func hint_lines() -> Array[Dictionary]:
 	var reasons := missing_reasons()
 	var lines: Array[Dictionary] = [{"text": UiFormat.tr_fmt(&"hud.emg.tip_title", {"key": tr(&"hud.emg.key")}), "missing": false}]
-	if reasons.has(PAUSED):
-		lines.append({"text": tr(&"hud.emg.paused"), "missing": true})
-	if reasons.has(NO_CHARGE):
-		lines.append({"text": tr(&"hud.emg.need_charge"), "missing": true})
-	if reasons.has(NO_MITHRIL):
-		lines.append({"text": UiFormat.tr_fmt(&"hud.emg.need_mithril", {"value": _mithril}), "missing": true})
-	if reasons.has(NOT_COMMANDER):
-		lines.append({"text": tr(&"hud.emg.commander_only"), "missing": true})
-	if reasons.has(FORTRESS_FULL):
-		lines.append({"text": tr(&"hud.emg.fortress_full"), "missing": true})
-	else:
-		lines.append({"text": UiFormat.tr_fmt(&"hud.emg.heal", {"pct": roundi(_heal_pct * 100.0)}), "missing": false})
+	for reason in reasons:
+		lines.append({"text": UiFormat.tr_fmt(HINT_KEYS.get(reason, &"repair.reason.paused"), {"value": _mithril}), "missing": true})
+	if not reasons.has(EmergencyRepair.REASON_FORTRESS_FULL):
+		lines.append({"text": UiFormat.tr_fmt(&"hud.emg.cost", {"cost": GameConfig.repair_mithril_cost, "pct": roundi(_heal_pct * 100.0)}), "missing": false})
 	return lines
 
 func _show_hint() -> void:
@@ -198,8 +189,6 @@ func _reset() -> void:
 	_cd_total = GameConfig.emergency_repair_cooldown
 	_cooling = false
 	_mithril = 0
-	_commander_mode = false
-	_denied.clear()
 	_hint_until = 0.0
 
 func _on_pressed() -> void:
@@ -292,11 +281,9 @@ func _on_state_changed(charges: int, cooldown: float, heal_pct: float) -> void:
 	var used := charges < _charges and cooldown > 0.0
 	_charges = charges
 	_heal_pct = heal_pct
-	_denied.erase(NO_CHARGE)
 	if cooldown > 0.0:
 		_start_cooldown(cooldown, GameConfig.emergency_repair_cooldown)
 	if used:
-		_denied.clear()
 		_used = true
 		_settle_spent.call_deferred()
 
@@ -306,42 +293,23 @@ func _on_cooldown_changed(skill_id: StringName, remaining: float, total: float) 
 
 func _on_charge_granted(charges: int) -> void:
 	_charges = charges
-	_denied.erase(NO_CHARGE)
 	_flash()
 	EventBus.alert_requested.emit(int(Enums.AlertTier.T3), &"alert.emg_charge",
 		{"value": charges, "max": GameConfig.emg_repair_charges_max})
 
-## Refusal of the commander's repair. Mode, charges, cooldown, full HP and Pause are already seen here.
-func _on_denied(reason: StringName) -> void:
-	if reason == EmergencyRepair.REASON_FORTRESS_UNAVAILABLE and not _denied.has(FORTRESS_DOWN):
-		_denied.append(FORTRESS_DOWN)
-	_refuse()
-
-func _on_repair_denied(reasons: Array) -> void:
-	_denied.clear()
-	for reason: StringName in reasons:
-		# Standing near the Fortress does not unlock the repair yet; the mode line covers it.
-		if reason != &"NOT_NEAR_FORTRESS":
-			_denied.append(reason)
+## Every refusal of the repair shakes the button; the hint reads the reasons itself.
+func _on_denied(_reason: StringName) -> void:
 	_refuse()
 
 func _on_fortress_hp_changed(hp: int, max_hp: int, _delta: int) -> void:
 	_hp = hp
 	_max_hp = max_hp
-	_denied.erase(FORTRESS_FULL)
-	_denied.erase(FORTRESS_DOWN)
 
 func _on_mithril_changed(new_mithril: int, change: int) -> void:
 	if change < 0:
 		_mithril_lost = -change
 		_settle_spent.call_deferred()
 	_mithril = new_mithril
-	if _mithril >= GameConfig.repair_mithril_cost:
-		_denied.erase(NO_MITHRIL)
-
-func _on_mode_changed(mode: StringName) -> void:
-	_commander_mode = mode == COMMANDER
 
 func _on_pause_changed(paused: bool) -> void:
 	_paused = paused
-	_denied.erase(PAUSED)

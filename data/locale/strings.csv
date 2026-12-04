@@ -160,7 +160,7 @@ panel.fortress.full,Thành đã đầy máu
 panel.fortress.emg,Sửa khẩn cấp: {value}/{max} lượt
 panel.fortress.emg_cd,Đang hồi (còn {sec} s)
 panel.fortress.emg_hint,Nhận +1 lượt khi diệt boss
-panel.fortress.emg_tip,"Lúc chuẩn bị nên sửa bằng Mithril, để dành lượt khẩn cấp cho lúc chiến đấu"
+panel.fortress.emg_tip,"Mỗi lần sửa tốn 1 lượt và Mithril, rồi hồi chiêu"
 summary.row.gold,Vàng
 summary.row.prestige,Danh vọng
 summary.value.plus,+{value}
@@ -193,11 +193,10 @@ hud.mode.denied.hazard,Không thể đổi chế độ khi ở trong tháp Hazar
 hud.invulnerable,Bất khả xâm phạm
 hud.emg.key,R
 hud.emg.title,Sửa khẩn cấp
-hud.emg.ready,Sẵn sàng (bấm R ở chế độ Chỉ huy)
+hud.emg.ready,Sẵn sàng (bấm R)
 hud.emg.cooldown,Đang hồi (còn {sec} s)
 hud.emg.no_charges,Hết lượt. +1 lượt khi diệt boss
 hud.emg.full_hp,Thành đầy máu
-hud.emg.commander_only,Chỉ dùng ở chế độ Chỉ huy
 hud.emg.paused,Không dùng được khi tạm dừng
 hud.emg.overheal,Hồi thừa: Thành chỉ thiếu ít máu
 alert.emg_charge,Sửa khẩn cấp +1 ({value}/{max})
@@ -264,11 +263,10 @@ hud.mithril,Mithril
 hud.mithril.tip,Dùng Mithril để sửa thành lúc chuẩn bị
 hud.start_wave.tutorial,Làm theo hướng dẫn
 panel.fortress.mithril,Mithril: {value}
-panel.fortress.repair_mithril,Sửa bằng Mithril (+{pct}%)
+panel.fortress.repair_mithril,Sửa thành: {cost} Mithril (+{pct}%)
 panel.fortress.repair_mithril_tip,Hồi {hp} máu thành
 panel.fortress.repair_overheal,"Hồi thừa: thành chỉ thiếu {hp} máu"
 panel.fortress.need_mithril,"Cần Mithril, thắng Hazard Trial để nhận"
-panel.fortress.prep_only,Chỉ sửa được lúc chuẩn bị
 hud.boss.immune,Miễn nhiễm: {types}
 damage.pierce,Xuyên
 damage.blast,Nổ
@@ -815,6 +813,12 @@ run_end.tip.5,Bán trụ hoàn 90% vàng; thu hồi trong 30 giây đầu hoàn 
 run_end.tip.6,"Wave boss không chồng wave: hạ boss xong, dọn sạch map thì có 30 giây chuẩn bị trước wave sau."
 run_end.tip.7,Xem miễn nhiễm của boss dưới thanh máu trước khi chọn trụ chủ lực.
 run_end.tip.8,Skill viền đỏ là skill hợp nhất; chọn đúng hai kỹ năng nguồn để mở công thức.
+repair.reason.no_charge,Không đủ lượt sửa
+repair.reason.no_mithril,Không đủ mithril ({value})
+repair.reason.not_near,Hãy di chuyển đến gần thành trì để sửa chữa
+repair.reason.full,Thành đang đầy máu
+repair.reason.broken,Thành đã vỡ
+repair.reason.paused,Không sửa được khi tạm dừng
 bestiary.section.phase_two,Pha lõi
 bestiary.boss.enrage,"Hết giờ mà boss còn sống thì nổi giận vĩnh viễn: nhanh hơn, đánh đau hơn. Hạ boss sau lúc đó chỉ còn nửa vàng và nửa uy tín."
 bestiary.target.melee,Rào chắn → Tháp mặt đất → Thành
@@ -1170,7 +1174,6 @@ hud.emg.need_mithril,Không đủ mithril ({value})
 hud.emg.need_near,Hãy di chuyển đến gần thành trì để sửa chữa
 hud.emg.cost,{cost} Mithril: +{pct}%
 hud.emg.fortress_full,Thành đang đầy máu
-hud.emg.heal,Hồi {pct}% máu thành
 hud.emg.spent,-{value} Mithril
 credits.item.hud_art,Bộ ảnh giao diện HUD
 credits.by.team_hud_art,"Nhóm GR8 tạo, ảnh AI sinh từ prompt chữ do Claude và ChatGPT viết"
