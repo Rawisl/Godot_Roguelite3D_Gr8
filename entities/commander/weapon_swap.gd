@@ -106,3 +106,7 @@ func _on_state_changed(new_state: StringName) -> void:
 
 func _run_state() -> RunState:
 	return get_tree().get_first_node_in_group(&"run_state") as RunState
+
+
+func is_wheel_open() -> bool:
+	return _wheel_open

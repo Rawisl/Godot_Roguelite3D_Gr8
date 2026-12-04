@@ -268,6 +268,7 @@ reward.title,Chọn phần thưởng
 reward.hint,Chọn 1 trong 3 thẻ. Thẻ không chọn sẽ mất.
 reward.pending,Lượt chọn còn lại: {value}
 reward.kind.active,Kỹ năng chủ động
+reward.kind.active_slot,Chủ động · ô {slot}
 reward.kind.passive,Kỹ năng bị động
 reward.kind.stat,Chỉ số
 reward.level.new,Mới
@@ -363,19 +364,21 @@ panel.weapon.pick_tip,Bấm để trang bị ngay
 panel.weapon.locked,Rơi từ boss
 panel.weapon.locked_tag,Chưa có
 hud.hazard.title,Hazard Trial
-hud.hazard.ready,Sẵn sàng
+hud.hazard.prompt,Vào phòng thử thách
+hud.hazard.multiplier,Thưởng x{mult}
+hud.hazard.state,Chưa thể vào tháp
+hud.hazard.no_room,Phòng thử thách chưa sẵn sàng
 hud.hazard.paused,Đang tạm dừng
 hud.hazard.dialog,Đóng hộp thoại trước
 hud.hazard.frontline,Cần Frontline
 hud.hazard.used,Đã dùng ở wave này
-hud.hazard.group,Nhóm quái: {types}
-hud.hazard.reward,Thắng: +{mithril} Mithril
 hud.hazard.leave,Rời tháp
 hud.commander_room,Chỉ huy (trong tháp)
-hud.start_wave.hazard_hint,Chưa vào Hazard Trial
-alert.hazard.won,"Thắng Hazard Trial: +{mithril} Mithril, +{gold} vàng, +{xp} XP"
-alert.hazard.left,"Đã rời tháp: +{gold} vàng, +{xp} XP"
-alert.hazard.died,"Thất bại trong tháp: +{gold} vàng, +{xp} XP"
+alert.hazard.left,Đã rời tháp
+alert.hazard.rewards,"+{mithril} Mithril
++{gold} vàng
++{xp} XP"
+alert.hazard.fortress,Thành đang bị tấn công
 alert.weapon_gained,Nhận vũ khí {name}.
 alert.heal_drained,"Trạm hồi phục này đã hỏng, không còn khả năng phục hồi"
 alert.heal_low,Trạm hồi phục sắp cạn
@@ -608,6 +611,7 @@ credits.item.towers_env,"Tower, Fortress, bụi cây và đá"
 credits.item.barricade,Model Barricade ba bậc
 credits.item.rubble,Đống đổ nát của tower
 credits.item.shopkeeper,NPC bán hàng trong quán
+credits.item.shopkeeper_kick,Animation chạy đà sút bóng của NPC bán hàng
 credits.by.team_rodin,"Nhóm phát triển, dựng bằng Hyper3D Rodin"
 credits.item.ai_models,"Fox Commander, Skeletal Centipede, Trạm hồi lực, Cổng Hazard"
 credits.by.team_ai,"Nhóm phát triển, dựng bằng Tripo 3D và Hyper3D"

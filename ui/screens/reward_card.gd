@@ -143,6 +143,9 @@ func show_card(card: Dictionary) -> void:
 	_kind.theme_type_variation = styles[2]
 	var data := card.get("data") as SkillData
 	_kind.text = tr(KIND_KEYS.get(kind, &""))
+	# Active cards (and merges into an active slot) name the slot they land in: "Active · slot N".
+	if card.has("slot_number") and (kind == &"ACTIVE" or card.get("slot_kind", &"") == &"ACTIVE"):
+		_kind.text = UiFormat.tr_fmt(&"reward.kind.active_slot", {"slot": card["slot_number"]})
 	var is_merge := kind == MERGE_KIND
 	_icon.visible = not is_merge
 	_merge_icons.visible = is_merge

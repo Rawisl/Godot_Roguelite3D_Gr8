@@ -43,8 +43,6 @@ extends Node
 @export var victory_panel_time: float = 5.0
 
 @export_group("Hazard Trial and Mithril")
-@export var hazard_enemy_count: int = 5
-@export var hazard_boss_escorts: int = 4
 ## Range of the reward multiplier a wave rolls for the room.
 @export var hazard_mult_min: int = 2
 @export var hazard_mult_max: int = 5

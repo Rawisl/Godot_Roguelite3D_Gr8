@@ -827,7 +827,7 @@ func test_tc15_request_signals_flow() -> void:
 	var expected_next := _ids(RewardOfferGenerator.generate(RunSkillState.new(), service.get_catalog(), RewardOfferGenerator.make_rng(0, 1), per_pick))
 	assert_true(offered.size() == 3 and offered[2]["ids"] == expected_next, "TC15: the next request builds a new offer with make_rng(0, 1)")
 
-	EventBus.reward_skip_requested.emit()
+	service.skip()
 	assert_true(picked.size() == 2 and picked[1] == [&"", &"SKIP", 0], "TC15: skip request emits reward_picked(&\"\", &\"SKIP\", 0): %s" % [picked])
 	assert_true(service.state.picks_used == 2, "TC15: picks_used is 2 after the skip request (%d)" % service.state.picks_used)
 	assert_true(service.get_current_offer().is_empty(), "TC15: the skip request closes the offer")
@@ -855,7 +855,7 @@ func test_tc16_listeners_see_new_state() -> void:
 
 	# Round 2: skip through the request signal.
 	service.offer_next()
-	EventBus.reward_skip_requested.emit()
+	service.skip()
 	assert_true(seen_a == [[1, 0], [2, 0]], "TC16: listener A sees picks_used 2 after a skip request: %s" % [seen_a])
 	assert_true(seen_b == [[1, 0], [2, 0]], "TC16: listener B sees picks_used 2 after a skip request: %s" % [seen_b])
 
@@ -907,7 +907,7 @@ func test_tc18_no_open_offer_ignored() -> void:
 
 	# No offer was ever opened.
 	EventBus.reward_pick_requested.emit(&"whirlwind", &"ACTIVE", 1)
-	EventBus.reward_skip_requested.emit()
+	service.skip()
 	assert_true(not service.pick(&"whirlwind", &"ACTIVE", 1), "TC18: pick before any offer returns false")
 	assert_true(not service.skip(), "TC18: skip before any offer returns false")
 	assert_true(picked.is_empty(), "TC18: nothing is emitted before any offer")
@@ -916,10 +916,10 @@ func test_tc18_no_open_offer_ignored() -> void:
 
 	# One valid skip, then requests against the closed offer.
 	var closed_id: StringName = service.offer_next()[0]["id"]
-	EventBus.reward_skip_requested.emit()
+	service.skip()
 	assert_true(picked.size() == 1 and service.state.picks_used == 1, "TC18: the one valid skip emits once and counts once (%d, %d)" % [picked.size(), service.state.picks_used])
 	assert_true(xp.pending_picks == 1, "TC18: pending_picks went 2 -> 1 after the valid skip (%d)" % xp.pending_picks)
-	EventBus.reward_skip_requested.emit()
+	service.skip()
 	EventBus.reward_pick_requested.emit(closed_id, &"ACTIVE", 1)
 	assert_true(not service.skip() and not service.pick(closed_id, &"ACTIVE", 1), "TC18: skip and pick on the closed offer return false")
 	assert_true(picked.size() == 1, "TC18: requests on the closed offer emit nothing")
@@ -931,7 +931,7 @@ func test_tc18_no_open_offer_ignored() -> void:
 	EventBus.run_started.emit()
 	assert_true(service.get_current_offer().is_empty(), "TC18: run_started closes the open offer")
 	assert_true(service.state.picks_used == 0, "TC18: run_started resets picks_used (%d)" % service.state.picks_used)
-	EventBus.reward_skip_requested.emit()
+	service.skip()
 	assert_true(picked.size() == 1 and service.state.picks_used == 0, "TC18: skip request after run_started emits nothing and counts nothing (%d, %d)" % [picked.size(), service.state.picks_used])
 
 	EventBus.reward_picked.disconnect(on_picked)

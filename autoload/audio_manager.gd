@@ -285,10 +285,12 @@ func _on_sting_finished() -> void:
 
 ## Track for each wave state; a short PREP between waves still crossfades like any change.
 ## HAZARD_TRIAL: the track comes from hazard_trial_entered, which knows the group.
+var _hazard_music_active := false
+
 func _on_wave_state_changed(new_state: StringName) -> void:
 	if new_state in RUN_STATES:
 		_run_state = new_state
-	if music == null or not new_state in RUN_STATES:
+	if music == null or _hazard_music_active or not new_state in RUN_STATES:
 		return
 	play_music(_state_track(_run_state))
 
@@ -304,6 +306,7 @@ func _state_track(state: StringName) -> AudioStream:
 
 ## Hazard Trial room: the COMBAT track, or the boss track when the group has a boss.
 func _on_hazard_trial_entered(_wave_index: int, enemy_types: Array) -> void:
+	_hazard_music_active = true
 	if music == null:
 		return
 	var has_boss := enemy_types.any(func(id: Variant) -> bool: return StringName(str(id)) in boss_enemy_ids)
@@ -312,6 +315,7 @@ func _on_hazard_trial_entered(_wave_index: int, enemy_types: Array) -> void:
 ## Leaving the room goes back to the track of the wave state the run is in (combat keeps going
 ## while the commander is inside), with no sting.
 func _on_hazard_trial_exited(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int) -> void:
+	_hazard_music_active = false
 	if music != null:
 		play_music(_state_track(_run_state))
 
@@ -323,6 +327,7 @@ func _on_app_state_changed(new_state: int, _old_state: int) -> void:
 			play_music(music.menu)
 		GameState.AppState.RUN_LOADING:
 			_run_state = &"PREP"
+			_hazard_music_active = false
 			play_music(null)
 		GameState.AppState.RUN_END:
 			# A run that already passed the victory wave ended in endless: its own sting.
