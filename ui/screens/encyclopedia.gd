@@ -137,7 +137,10 @@ func _transition() -> void:
 		sheet.scroll.modulate.a = 0.0
 		sheet.show()
 		await _slide(true)
+		# Back or Esc while the sheet comes in stops before the nails go in.
 		for i in 2:
+			if leaving:
+				break
 			_sound(STRIKE)
 			await _pin(i, 1.0)
 	while not leaving and not _at_selected_page():
@@ -254,6 +257,8 @@ func go_back() -> void:
 		await transition_finished
 	if sheet.visible:
 		for i in [1, 0]:
+			if sheet.pins[i] <= 0.0:
+				continue  # never nailed in: nothing to pull out
 			_sound(PULL)
 			await _pin(i, 0.0)
 		await _slide(false)

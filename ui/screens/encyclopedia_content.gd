@@ -16,7 +16,7 @@ const PAPER := Color("#ead4b0")
 const PAPER_DARK := Color("#e1c699")
 ## Model shots taken in tools/showcase, one file per unit, building tier or weapon.
 const PICTURE := "res://contents/assets/encyclopedia/%s.png"
-const CURRENCY_IDS := {"summary.row.gold": "gold", "Mithril": "mithril", "encyclopedia.uy_tin": "reputation",
+const CURRENCY_IDS := {"summary.row.gold": "gold", "hud.mithril": "mithril", "encyclopedia.uy_tin": "reputation",
 	"summary.row.prestige": "prestige", "encyclopedia.xp": "xp", "menu.meta_shop": "shop"}
 const CURRENCY_ICONS := {"gold": "res://art/icons/gold_icon.png", "mithril": "res://art/icons/mithril_icon.png"}
 const GUIDE_IDS := {"encyclopedia.muc_tieu": "goal", "encyclopedia.vong_mot_dot": "wave",
@@ -31,6 +31,9 @@ const WORLD := {
 }
 const WORLD_ICONS := {"curse.swift": "res://art/icons/curse_swift_icon.png", "curse.armored": "res://art/icons/curse_armored_icon.png"}
 const SKILL_MERGE := ["skill.whirlwind.name", "skill.sword_wave.name", "skill.blade_tempest.name"]
+## Weapon params stored as fractions that the pages show as percents; every other param shows as is.
+const PERCENT_PARAMS: Array[StringName] = [&"burn_total_pct", &"chain_damage_pct", &"frost_slow_pct",
+	&"rampage_hp_hi", &"rampage_hp_mid", &"rampage_hp_lo", &"rampage_bonus_hi", &"rampage_bonus_mid", &"rampage_bonus_lo"]
 ## Tutorial titles in reading order; one indicator per page. Accepts translation keys or text.
 @export var tutorial_pages: Array[String] = ["controls.group.play", "controls.group.camera",
 	"controls.group.character", "controls.group.build", "controls.group.other"]
@@ -206,7 +209,7 @@ func _tower() -> void:
 		column.size_flags_horizontal = SIZE_EXPAND_FILL
 		frames.add_child(column)
 		_picture(column,_texture(PICTURE % ("building_%s_tier%d" % [_entry_id().trim_prefix("tower."),tier])),Vector2(0,190))
-		_label(column,tr("encyclopedia.bac_d") % tier,20,DARK).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_label(column,UiFormat.tr_fmt(&"encyclopedia.bac_d",{"tier": tier}),20,DARK).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_text(_section(self,"bestiary.origin"),_lore("lore"))
 	_text(_section(self,"encyclopedia.vai_tro"),_lore("role"),true)
 	_text(_section(self,"encyclopedia.meo"),_lore("tips"),true)
@@ -243,7 +246,7 @@ func _enemy() -> void:
 		return
 	var unit_trait := _lore("trait")
 	if not unit_trait.is_empty():
-		_badge("●  "+tr("encyclopedia.dac_tinh")+"  "+unit_trait,DARK)
+		_badge(UiFormat.tr_fmt(&"encyclopedia.dac_tinh",{"traits": unit_trait}),DARK)
 	_lore_block(_texture(PICTURE % ("enemy_" + _entry_id())))
 	var target := _section(self,"encyclopedia.uu_tien_muc_tieu")
 	if data.is_charger:
@@ -265,7 +268,7 @@ func _enemy() -> void:
 
 func _boss() -> void:
 	var data := load("res://data/bosses/%s_boss.tres" % _entry_id()) as BossData
-	_label(self,tr("encyclopedia.danh_hieu")+"  "+_lore("title"),30,RED)
+	_label(self,UiFormat.tr_fmt(&"encyclopedia.danh_hieu",{"title": _lore("title")}),30,RED)
 	var tabs := _grid(self,3)
 	for i in 3:
 		var button := Button.new()
@@ -303,7 +306,7 @@ func _boss() -> void:
 	for type in [Enums.DamageType.PIERCE,Enums.DamageType.BLAST,Enums.DamageType.SLASH,Enums.DamageType.MAGIC,Enums.DamageType.TRAP,Enums.DamageType.TRUE]:
 		if data.get_resist(type,Enums.BossPhase.ARMORED) <= 0.0:
 			immune.append(tr(_damage_key(type)))
-	_badge("⊘  "+tr("encyclopedia.mien_nhiem_pha_giap")+"  "+", ".join(immune),DARK)
+	_badge(UiFormat.tr_fmt(&"encyclopedia.mien_nhiem_pha_giap",{"types": ", ".join(immune)}),DARK)
 	_lore_block(_texture(PICTURE % ("enemy_" + _entry_id())))
 	_text(_section(self,"encyclopedia.dot_xuat_hien"),_lore("appear"))
 
@@ -336,14 +339,22 @@ func _weapon() -> void:
 		"repair": GameConfig.weapon_repair_per_mithril, "swap": UiFormat.num(GameConfig.weapon_swap_cooldown)}
 	for key: StringName in data.params:
 		var value: float = data.params[key]
-		# Fractions such as 0.2 read as percents; counts, metres and seconds stay as they are.
-		values[String(key)] = roundi(value*100.0) if value < 1.0 else UiFormat.num(value)
+		values[String(key)] = roundi(value*100.0) if key in PERCENT_PARAMS else UiFormat.num(value)
 	var description := _section(self,"")
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation",20)
 	description.add_child(row)
-	_label(row,tr("encyclopedia.mo_ta_hieu_ung")+":",23,RED).size_flags_horizontal = SIZE_SHRINK_BEGIN
-	_cell(row,_lore("effect"),Color("#942b29"),true,23)
+	var heading := _label(row,tr(&"encyclopedia.mo_ta_hieu_ung"),23,RED)
+	heading.size_flags_horizontal = SIZE_SHRINK_BEGIN
+	heading.autowrap_mode = TextServer.AUTOWRAP_OFF
+	if data.effect_id == &"none":
+		# No effect: plain text, not a red pill.
+		_label(row,_lore("effect"),23,DARK)
+	else:
+		var pill := _cell(row,_lore("effect"),Color("#942b29"),true,23)
+		pill.size_flags_horizontal = SIZE_SHRINK_BEGIN
+		pill.size_flags_vertical = SIZE_SHRINK_CENTER
+		pill.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_text(description,_fmt("bestiary.%s.desc" % _entry_id(),values))
 	var notes := _lore("notes")
 	if not notes.is_empty():
@@ -356,29 +367,27 @@ func _weapon() -> void:
 
 	_rules_button(_fmt("bestiary.weapon.rules",values))
 
+## General rules fold out at the bottom of the page, so opening them never moves the header.
 func _rules_button(body: String) -> void:
-	var title := get_child(0)
-	var row := HBoxContainer.new()
-	add_child(row)
-	move_child(row,0)
-	title.reparent(row)
 	var button := Button.new()
-	button.text = "!"
-	button.tooltip_text = tr("bestiary.section.rules")
-	button.custom_minimum_size = Vector2(46,46)
-	for state in ["normal","hover","pressed"]:
-		var style := StyleBoxFlat.new()
-		style.set_corner_radius_all(24)
-		style.bg_color = RED if state == "normal" else DARK
-		button.add_theme_stylebox_override(state,style)
-		button.add_theme_color_override("font_color" if state == "normal" else "font_"+state+"_color",PALE)
-	row.add_child(button)
-	var rules := _section(self,"bestiary.section.rules")
-	move_child(rules,1)
-	_text(rules,body,true)
-	rules.hide()
+	button.name = "RulesToggle"
+	button.text = tr("bestiary.section.rules.show")
 	button.toggle_mode = true
-	button.toggled.connect(rules.set_visible)
+	button.flat = true
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.add_theme_font_override("font",HEAD)
+	button.add_theme_font_size_override("font_size",23)
+	for state in ["font_color","font_hover_color","font_pressed_color","font_hover_pressed_color","font_focus_color"]:
+		button.add_theme_color_override(state,RED if state == "font_color" else DARK)
+	add_child(button)
+	var rules := _section(self,"")
+	_text(rules,body,true)
+	var panel := rules.get_parent() as Control
+	panel.hide()
+	button.toggled.connect(func(on: bool) -> void:
+		panel.visible = on
+		button.text = tr("bestiary.section.rules.hide" if on else "bestiary.section.rules.show"))
 
 func _skill() -> void:
 	var data := load("res://data/skills/%s.tres" % _entry_id().trim_prefix("skill.")) as SkillData
@@ -450,15 +459,22 @@ func _world_values() -> Dictionary:
 	var moon := load("res://data/weather/blood_moon.tres") as WeatherData
 	var swift := load("res://data/waves/curse_swift.tres") as WaveModifierData
 	var armored := load("res://data/waves/curse_armored.tres") as WaveModifierData
-	values["burn"] = roundi(rain.burn_duration_mult*100.0)
-	values["range"] = roundi((1.0-fog.tower_range_mult)*100.0)
-	values["arrow"] = roundi((1.0-sand.arrow_range_mult)*100.0)
-	values["slow"] = roundi((1.0-sand.enemy_speed_mult)*100.0)
-	values["fast"] = roundi((moon.enemy_speed_mult-1.0)*100.0)
-	values["damage"] = roundi((moon.enemy_damage_mult-1.0)*100.0)
-	values["speed"] = roundi((swift.speed_mult-1.0)*100.0)
-	values["tower"] = roundi((1.0-armored.taken_mult_other)*100.0)
-	values["hero"] = roundi((1.0-armored.taken_mult_commander)*100.0)
+	# A missing resource leaves its placeholders as they are instead of stopping the page.
+	if rain != null:
+		values["burn"] = roundi(rain.burn_duration_mult*100.0)
+	if fog != null:
+		values["range"] = roundi((1.0-fog.tower_range_mult)*100.0)
+	if sand != null:
+		values["arrow"] = roundi((1.0-sand.arrow_range_mult)*100.0)
+		values["slow"] = roundi((1.0-sand.enemy_speed_mult)*100.0)
+	if moon != null:
+		values["fast"] = roundi((moon.enemy_speed_mult-1.0)*100.0)
+		values["damage"] = roundi((moon.enemy_damage_mult-1.0)*100.0)
+	if swift != null:
+		values["speed"] = roundi((swift.speed_mult-1.0)*100.0)
+	if armored != null:
+		values["tower"] = roundi((1.0-armored.taken_mult_other)*100.0)
+		values["hero"] = roundi((1.0-armored.taken_mult_commander)*100.0)
 	return values
 
 ## Key of the open entry inside bestiary.*: grunt, tower.arrow, weapon.frost, skill.whirlwind,

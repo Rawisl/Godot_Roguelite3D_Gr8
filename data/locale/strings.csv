@@ -377,7 +377,7 @@ alert.hazard.won,"Thắng Hazard Trial: +{mithril} Mithril, +{gold} vàng, +{xp}
 alert.hazard.left,"Đã rời tháp: +{gold} vàng, +{xp} XP"
 alert.hazard.died,"Thất bại trong tháp: +{gold} vàng, +{xp} XP"
 alert.weapon_gained,Nhận vũ khí {name}.
-alert.heal_drained,Trạm hồi phục này đã hỏng, không còn khả năng phục hồi
+alert.heal_drained,"Trạm hồi phục này đã hỏng, không còn khả năng phục hồi"
 alert.heal_low,Trạm hồi phục sắp cạn
 menu.leaderboard,Bảng xếp hạng
 settings.tab.account,Tài khoản
@@ -728,7 +728,7 @@ encyclopedia.quan_dich,Quân địch
 encyclopedia.ky_nang,Kỹ năng
 encyclopedia.ten_hieu_ung,Tên hiệu ứng
 encyclopedia.minh_hoa,Minh họa
-encyclopedia.mo_ta_hieu_ung,Mô tả hiệu ứng
+encyclopedia.mo_ta_hieu_ung,Mô tả hiệu ứng:
 encyclopedia.tam_so_voi_kiem_thuong,Tầm so với kiếm thường
 encyclopedia.cach_nhan,Cách nhận
 encyclopedia.do_ben,Độ bền
@@ -738,7 +738,7 @@ encyclopedia.tac_dung,Tác dụng
 encyclopedia.khi_nao_xuat_hien,Khi nào xuất hiện
 encyclopedia.thoi_luong,Thời lượng
 encyclopedia.meo,Mẹo
-encyclopedia.bac_d,Bậc %d
+encyclopedia.bac_d,Bậc {tier}
 encyclopedia.mien_nhiem,Miễn nhiễm
 encyclopedia.khang_mot_phan,Kháng một phần
 encyclopedia.bang_phim,Bảng phím
@@ -746,7 +746,7 @@ encyclopedia.nhom,Nhóm
 encyclopedia.phim,Phím
 encyclopedia.hanh_dong,Hành động
 encyclopedia.giai_thich,Giải thích
-encyclopedia.vong_mot_dot,Vòng một đợt
+encyclopedia.vong_mot_dot,Vòng một wave
 encyclopedia.hai_che_do_chi_huy,Hai chế độ chỉ huy
 encyclopedia.boss_va_cuong_no,Boss và Cuồng nộ
 encyclopedia.giap,Giáp
@@ -775,21 +775,21 @@ encyclopedia.gia_nang,Giá nâng
 encyclopedia.uy_tin,Uy tín
 encyclopedia.xp,XP
 encyclopedia.chua_gap,Chưa gặp
-encyclopedia.dac_tinh,Đặc tính
+encyclopedia.dac_tinh,●  Đặc tính  {traits}
 encyclopedia.toc_do,Tốc độ
 encyclopedia.tam_danh,Tầm đánh
 encyclopedia.uu_tien_muc_tieu,Ưu tiên mục tiêu
 encyclopedia.dac_diem,Đặc điểm
-encyclopedia.danh_hieu,Danh hiệu
+encyclopedia.danh_hieu,Danh hiệu  {title}
 encyclopedia.tong_quan,Tổng quan
 encyclopedia.don_danh_va_chien_thuat,Đòn đánh và chiến thuật
 encyclopedia.ten_don,Tên đòn
 encyclopedia.mo_tu_lan,Mở từ lần
 encyclopedia.chien_thuat,Chiến thuật
-encyclopedia.dot_xuat_hien,Đợt xuất hiện
+encyclopedia.dot_xuat_hien,Wave xuất hiện
 encyclopedia.mau_giap,Máu giáp
 encyclopedia.mau_loi,Máu lõi
-encyclopedia.mien_nhiem_pha_giap,Miễn nhiễm pha giáp
+encyclopedia.mien_nhiem_pha_giap,⊘  Miễn nhiễm pha giáp  {types}
 encyclopedia.ghep,Ghép
 encyclopedia.hoi_chieu,Hồi chiêu
 encyclopedia.dieu_kien_xuat_hien,Điều kiện xuất hiện
@@ -799,19 +799,11 @@ encyclopedia.lv3,Lv3
 encyclopedia.cong_thuc_ghep,Công thức ghép
 encyclopedia.muc_tieu,Mục tiêu
 encyclopedia.thoi_tiet,Thời tiết
-encyclopedia.modifier_dot,Modifier đợt
+encyclopedia.modifier_dot,Modifier wave
 encyclopedia.debuff,Debuff
-encyclopedia.bo_bai_dot_quai,Bộ bài đợt quái
+encyclopedia.bo_bai_dot_quai,Bộ bài wave quái
 encyclopedia.pha_hai,Pha hai
 encyclopedia.tutorial_sample,"Mô tả mẫu · %s\n\nQuan sát hình minh họa phía trên. Phần này dành cho lời giải thích của người soạn hướng dẫn.\n\nBước đầu tiên sẽ giới thiệu tình huống trong hình.\n\nBước tiếp theo sẽ mô tả thao tác cần thử.\n\nỞ đây có thể thêm ví dụ hoặc một lưu ý ngắn.\n\nĐây là dòng cuối của phần mô tả mẫu."
-• Boss đứng yên và giữ hướng khi đang vung đòn: lách sang hông hoặc ra sau lưng để né. Boss quay chậm (90°/s) giữa hai đòn.
-• Sau Nện chùy ×3 và Combo boss nghỉ 1.75 s: đó là lúc đánh trả.
-• Đứng ngoài tầm quá lâu (sau lưng hoặc chạy vòng) thì boss bỏ Chỉ huy, tiến lên đập công trình.
-• Ăn trọn một chuỗi đòn ở wave 5 không giết được Chỉ huy đầy máu."
-• Đứng giữa trước mặt là ăn nhát chém thứ ba nặng nhất; lệch sang một bên an toàn hơn.
-• Ra khỏi vũng độc ngay, vũng tồn tại 5 s.
-• Càng bắt boss quay mặt liên tục (chạy vòng) hoặc đánh dồn dập, boss càng hay Lăn và quay lại nhanh hơn; đánh xong một nhịp nên lùi ra.
-• Bị công trình chặn đường khi đang đuổi Chỉ huy hơn ~0.85 s thì boss quay sang đập công trình đó."
 wave_card.boss_drop,Rơi vũ khí khi bị hạ
 wave_card.curse_chip,Thẻ nguyền rủa
 wave_card.curse.swift.name,Linh hoạt
@@ -981,6 +973,8 @@ bestiary.skeletal_centipede.tactics,"Pha giáp miễn nhiễm Xuyên và Bẫy: 
 Ra khỏi vũng độc ngay.
 Chạy vòng hay đánh dồn dập làm boss Lăn nhiều hơn: đánh xong một nhịp thì lùi ra."
 bestiary.section.rules,Luật chung
+bestiary.section.rules.show,Xem luật chung
+bestiary.section.rules.hide,Ẩn luật chung
 bestiary.tower.rules,"Xây, nâng cấp, bán và Thu hồi được ngay trong trận, lúc nào cũng được.
 Công trình đổi hình dạng ở cấp {tier2} và cấp {tier3}. Muốn vượt hai mốc này, Chỉ huy cần đạt cấp {gate2} và cấp {gate3}.
 Bán hoàn {sell}% số vàng đã bỏ ra.
@@ -1032,7 +1026,7 @@ bestiary.weapon.rules,"Mọi vũ khí đều là kiếm: cùng kiểu cầm, com
 Bấm F để đổi sang thanh kế tiếp, giữ F để mở vòng chọn. Mỗi lần đổi phải chờ {swap} giây.
 Hiệu ứng của kiếm kích hoạt ở mọi đòn kiếm và kỹ năng chủ động trúng địch.
 Huyền kiếm mất khi hết lượt chơi."
-bestiary.weapon.obtain,"Rơi khi hạ boss đợt 5 đến 25, mỗi boss một thanh chưa có. Chỉ huy tự cầm lên ngay."
+bestiary.weapon.obtain,"Rơi khi hạ boss wave 5 đến 25, mỗi boss một thanh chưa có. Chỉ huy tự cầm lên ngay."
 bestiary.weapon.durability,"Chịu được {durability} lần kết liễu: mỗi quân Chỉ huy hạ khi cầm thanh này trừ 1.
 Hết độ bền thì tự đổi về Kiếm thường.
 Sửa bằng Mithril: mỗi viên được thêm {repair} độ bền."
@@ -1107,7 +1101,7 @@ Vàng thu được từ chiến trường, và không bao giờ đủ để lo m
 bestiary.currency.gold.scope,"Chỉ dùng trong lượt chơi. Bắt đầu với 0 vàng, hết lượt thì mất."
 bestiary.currency.gold.sources,"Diệt quân. Chỉ huy ra đòn cuối thì được đủ, tháp hay Rào chắn kết liễu chỉ được {last_hit}%.
 Diệt boss: luôn được đủ, ai kết liễu cũng vậy.
-Hazard Trial: vàng nhân theo hệ số thưởng của đợt.
+Hazard Trial: vàng nhân theo hệ số thưởng của wave.
 Bán công trình: hoàn {sell}% số vàng đã bỏ."
 bestiary.currency.gold.uses,"Xây và nâng cấp công trình, ngay trong trận."
 bestiary.currency.gold.tips,"Vàng cộng vào ngay khi quân chết.
@@ -1125,11 +1119,11 @@ Sửa vũ khí: mỗi viên được thêm {weapon_repair} độ bền."
 bestiary.currency.mithril.tips,"Mỗi lượt chơi có {charges} lượt sửa thành, hạ boss được thêm 1 lượt.
 Mithril không đủ cho cả Thành lẫn huyền kiếm: phải chọn.
 Không dùng để sửa tháp hay Trạm hồi phục."
-bestiary.currency.reputation.desc,"Uy tín là những gì người ta ghi nhận về chỉ huy qua từng trận: bao nhiêu quân địch đã ngã xuống, bao nhiêu đợt tấn công đã bị đẩy lùi."
+bestiary.currency.reputation.desc,"Uy tín là những gì người ta ghi nhận về chỉ huy qua từng trận: bao nhiêu quân địch đã ngã xuống, bao nhiêu wave tấn công đã bị đẩy lùi."
 bestiary.currency.reputation.scope,"Tích lũy trong lượt chơi, quy đổi thành Danh vọng khi lượt chơi kết thúc."
 bestiary.currency.reputation.sources,"Diệt quân: mỗi loại cho một lượng cố định, quân càng mạnh càng nhiều.
 Diệt boss.
-Dọn sạch chiến trường trước khi đợt sau tới."
+Dọn sạch chiến trường trước khi wave sau tới."
 bestiary.currency.reputation.uses,Quy đổi thành Danh vọng khi hết lượt chơi.
 bestiary.currency.reputation.tips,"Uy tín từ quân và boss cộng ngay, ai kết liễu cũng được.
 Lính cảm tử tự nổ thì không cho uy tín.
@@ -1146,7 +1140,7 @@ bestiary.currency.xp.scope,"Chỉ trong lượt chơi. Bắt đầu ở cấp 0,
 bestiary.currency.xp.sources,"Diệt quân và boss.
 Chỉ huy tự hạ, hoặc tháp hạ quân từng bị Chỉ huy đánh trúng: {xp_cmd}% XP.
 Tháp tự hạ quân chưa bị Chỉ huy đụng tới: {xp_tower}% XP.
-Hazard Trial: XP nhân theo hệ số thưởng của đợt."
+Hazard Trial: XP nhân theo hệ số thưởng của wave."
 bestiary.currency.xp.uses,"Lên cấp Chỉ huy. Mỗi cấp cho một lượt chọn thẻ kỹ năng.
 Cấp cao tăng máu, sát thương và mở bậc nâng cấp tháp."
 bestiary.currency.xp.tips,"Đánh trúng quân một phát trước khi tháp kết liễu là đủ ăn XP đầy đủ.
@@ -1156,43 +1150,43 @@ Mọi thứ mua ở đây có hiệu lực từ lượt chơi kế tiếp."
 bestiary.currency.shop.items,Các sản phẩm từ cửa hàng
 bestiary.origin,Xuất xứ
 bestiary.attacks,Đòn đánh
-bestiary.discovered,Đã mở %d mục
+bestiary.discovered,Đã mở {count} mục
 bestiary.currency.shop.fort_hp,Tăng máu tối đa của Thành. Lượng máu hồi mỗi lần sửa thành cũng tăng theo.
 bestiary.currency.shop.gold_pct,Tăng vàng nhận từ quân và boss. Không tăng tiền bán hay Thu hồi.
 bestiary.currency.shop.cmd_hp,Tăng máu tối đa của Chỉ huy.
 bestiary.currency.shop.emg_repair,Mỗi lần sửa thành hồi nhiều máu hơn. Số lượt sửa và hồi chiêu không đổi.
 bestiary.currency.shop.cmd_level_cap,Nâng trần cấp của Chỉ huy. Mua được không giới hạn.
 bestiary.currency.shop.sell_refund,Tăng tỉ lệ hoàn khi bán công trình. Không ảnh hưởng Thu hồi.
-bestiary.page.clock,Đồng hồ đợt
+bestiary.page.clock,Đồng hồ wave
 bestiary.page.reward,Chọn thưởng
-bestiary.page.deck,Bộ bài đợt
-bestiary.guide.goal.1,"Quân đoàn Ác mộng kéo tới theo từng đợt, từ ba lối vào của chiến trường, để đánh vào Thành. Nhiệm vụ của bạn là bảo vệ Thành.
+bestiary.page.deck,Bộ bài wave
+bestiary.guide.goal.1,"Quân đoàn Ác mộng kéo tới theo từng wave, từ ba lối vào của chiến trường, để đánh vào Thành. Nhiệm vụ của bạn là bảo vệ Thành.
 Cách bảo vệ Thành tốt nhất là tiêu diệt kẻ địch trước khi chúng tới được cổng: cầm kiếm xông ra tiền tuyến và dựng tháp dọc đường đi.
 Lượt chơi kết thúc khi máu Thành về 0, hoặc khi chỉ huy ngã xuống lúc đang ở tiền tuyến.
-Hạ boss đợt 30 là chiến thắng: mọi quân còn lại trên chiến trường gục theo. Sau đó bạn có thể chơi tiếp không giới hạn, xem mình còn giữ được bao lâu."
-bestiary.guide.wave.1,"Trận đánh chạy liền mạch, không có màn dừng giữa các đợt. Vào trận có {countdown} giây đếm ngược để đặt trụ đầu tiên trước khi đợt 1 kéo tới.
-Mỗi đợt có một đồng hồ chạy ngầm: thời gian ra quân của đợt cộng thêm {clock_extra} giây. Hết giờ thì đợt sau kéo tới, dù quân đợt trước vẫn còn trên chiến trường.
-Năm giây cuối, số đợt trên HUD nháy để báo.
-Sau một lúc, nút hai thanh kiếm chéo cạnh số đợt hiện ra: bấm để gọi đợt sau tới ngay. Gọi sớm không có thưởng.
+Hạ boss wave 30 là chiến thắng: mọi quân còn lại trên chiến trường gục theo. Sau đó bạn có thể chơi tiếp không giới hạn, xem mình còn giữ được bao lâu."
+bestiary.guide.wave.1,"Trận đánh chạy liền mạch, không có màn dừng giữa các wave. Vào trận có {countdown} giây đếm ngược để đặt trụ đầu tiên trước khi wave 1 kéo tới.
+Mỗi wave có một đồng hồ chạy ngầm: thời gian ra quân của wave cộng thêm {clock_extra} giây. Hết giờ thì wave sau kéo tới, dù quân wave trước vẫn còn trên chiến trường.
+Năm giây cuối, số wave trên HUD nháy để báo.
+Sau một lúc, nút hai thanh kiếm chéo cạnh số wave hiện ra: bấm để gọi wave sau tới ngay. Gọi sớm không có thưởng.
 Dùng các nút tốc độ trên HUD để tua x1, x2 hoặc x3."
 bestiary.guide.wave.2,"Dọn sạch chiến trường trước khi đồng hồ hết giờ thì phần thời gian còn lại là giai đoạn Chuẩn bị, dù chỉ còn một giây.
-Vào Chuẩn bị bạn nhận thưởng: chỉ huy hồi một ít máu, mọi tháp hồi một phần máu, và uy tín hoàn thành đợt.
-Đợt tiếp theo tới khi hết giờ hoặc khi bạn bấm nút gọi đợt.
+Vào Chuẩn bị bạn nhận thưởng: chỉ huy hồi một ít máu, mọi tháp hồi một phần máu, và uy tín hoàn thành wave.
+Wave tiếp theo tới khi hết giờ hoặc khi bạn bấm nút gọi wave.
 Xây, nâng cấp, bán, sửa Thành, đổi vũ khí đều làm được lúc nào cũng được, không cần chờ Chuẩn bị."
 bestiary.guide.wave.3,"Mỗi lần chỉ huy lên cấp, ba lá bài nhô lên ở giữa đáy màn hình: chọn 1 trong 3 thẻ kỹ năng bằng chuột. Trận vẫn chạy trong lúc bạn chọn.
 Chọn lại thẻ đã có thì kỹ năng đó lên cấp, tối đa Lv3. Chỉ huy có 3 ô kỹ năng chủ động và 3 ô kỹ năng bị động.
-Không có nút Bỏ qua: lượt chọn giữ tới khi bạn chọn, kể cả qua nhiều đợt. Lên nhiều cấp liền thì chọn lần lượt từng bộ bài.
+Không có nút Bỏ qua: lượt chọn giữ tới khi bạn chọn, kể cả qua nhiều wave. Lên nhiều cấp liền thì chọn lần lượt từng bộ bài.
 Xem lại kỹ năng đang giữ ở tab Kỹ năng của bảng Nhân vật, phím V."
-bestiary.guide.wave.4,"Khi một đợt bắt đầu, thẻ các loại quân của đợt lật ra rồi vào xấp bài trên HUD, kèm số quân còn sống.
-Trước đợt boss một đợt, biểu tượng cạnh số đợt đổi thành đầu lâu đỏ.
-Lối ra quân của đợt sắp tới được đánh dấu trên chiến trường. Đợt 1 đến 3 và mọi đợt boss chỉ ra từ lối chính."
+bestiary.guide.wave.4,"Khi một wave bắt đầu, thẻ các loại quân của wave lật ra rồi vào xấp bài trên HUD, kèm số quân còn sống.
+Trước wave boss một wave, biểu tượng cạnh số wave đổi thành đầu lâu đỏ.
+Lối ra quân của wave sắp tới được đánh dấu trên chiến trường. Wave 1 đến 3 và mọi wave boss chỉ ra từ lối chính."
 bestiary.guide.modes.1,"Ở Tiền tuyến, chỉ huy cầm kiếm trực tiếp ra trận: di chuyển, chém, lướt né, dùng kỹ năng chủ động.
 Có mặt ở tiền tuyến cũng giúp cả phòng tuyến: tháp ở gần chỉ huy gây thêm sát thương.
 Chỉ huy tự tay kết liễu quân thì nhận đủ vàng; tháp kết liễu chỉ được {last_hit}%.
 Đổi lại, chỉ huy có thể bị đánh. Máu về 0 ở tiền tuyến là thua. Khi máu thấp, đứng gần Trạm hồi phục và giữ E để hồi máu."
 bestiary.guide.modes.2,"Bấm Tab để lui về vị trí chỉ huy trên tường thành. Ở đây chỉ huy không thể bị tấn công.
 Từ trên cao, bạn quan sát chiến trường, bấm thẳng vào tháp hoặc ô để xây, nâng cấp, bán và đổi mục tiêu ưu tiên.
-Sửa thành, phím R, hồi {repair}% máu Thành, tốn 1 Mithril và 1 lượt. Có {charges} lượt cho cả lượt chơi, hạ boss được thêm 1 lượt.
+Sửa thành, phím R, hồi {repair}% máu Thành, tốn 1 Mithril và 1 lượt; ở vị trí chỉ huy luôn được tính là đang gần Thành. Có {charges} lượt cho cả lượt chơi, hạ boss được thêm 1 lượt.
 Cái giá: chỉ huy không đánh, không dùng kỹ năng, tháp mất phần sát thương cộng thêm, và mọi quân chết chỉ cho {last_hit}% vàng."
 bestiary.guide.build.1,"Mọi công trình xây, nâng cấp, bán được ngay trong trận, lúc nào cũng được. Mỗi lượt chơi bắt đầu với 0 vàng và hai tháp có sẵn: một Tháp cung và một Tháp pháo.
 Có 4 ô trên tường thành và tối đa 3 công trình trên mặt đất. Công trình trên mặt đất không được chặn kín đường đi của quân địch, và không xây được khi có quân địch đứng sát ô.
@@ -1200,12 +1194,12 @@ Có 4 ô trên tường thành và tối đa 3 công trình trên mặt đất. 
 Bán được hoàn {sell}% số vàng đã bỏ ra. Đặt nhầm thì Thu hồi trong {reclaim} giây đầu, khi tháp chưa bắn phát nào, được hoàn đủ.
 Tháp đổi hình dạng ở cấp {tier2} và {tier3}. Muốn vượt hai mốc này, chỉ huy cần đạt cấp {gate2} và cấp {gate3}.
 Tháp bị phá sẽ thành đống đổ nát. Bạn có thể xây lại đúng cấp cũ ngay, hoặc dọn đổ nát miễn phí để lấy lại chỗ."
-bestiary.guide.hazard.1,"Hazard Trial là phòng thử thách sau cánh cổng đứng gần Thành. Mỗi đợt được vào một lần, khi chỉ huy đang ở Tiền tuyến: tới gần cổng và bấm E.
-Mỗi đợt có một hệ số thưởng ngẫu nhiên, ghi trên bảng nổi ở cổng. Hệ số càng cao, nhóm quân càng đông và càng mạnh, nhưng thưởng cũng nhân lên tương ứng.
+bestiary.guide.hazard.1,"Hazard Trial là phòng thử thách sau cánh cổng đứng gần Thành. Mỗi wave được vào một lần, khi chỉ huy đang ở Tiền tuyến: tới gần cổng và bấm E.
+Mỗi wave có một hệ số thưởng ngẫu nhiên, ghi trên bảng nổi ở cổng. Hệ số càng cao, nhóm quân càng đông và càng mạnh, nhưng thưởng cũng nhân lên tương ứng.
 Mỗi quân bị diệt trong phòng cộng ngay vàng và XP nhân hệ số, và có cơ hội rơi Mithril cao hơn bên ngoài.
 Trận chính vẫn chạy trong lúc bạn ở trong phòng: quân vẫn tới, tháp tự giữ Thành. Thành vỡ thì vẫn thua.
 Chỉ huy vào phòng bằng một bản sao. Ngã trong phòng không thua lượt chơi, nhưng ra khỏi phòng thì chỉ huy bên ngoài mất một phần máu theo sát thương bản sao đã nhận."
-bestiary.guide.boss.1,"Cứ 5 đợt lại có một boss. Boss ra giữa đợt; lúc đó tên boss lướt qua màn hình và cả trận dừng một nhịp. Boss còn sống thì đợt sau không tới.
+bestiary.guide.boss.1,"Cứ 5 wave lại có một boss. Boss ra giữa wave; lúc đó tên boss lướt qua màn hình và cả trận dừng một nhịp. Boss còn sống thì wave sau không tới.
 Boss có hai thanh máu: lớp giáp bên ngoài và phần lõi bên trong.
 Khi còn giáp, boss miễn nhiễm một số loại sát thương. Biểu tượng gạch chéo dưới thanh máu boss cho biết loại đang bị miễn nhiễm. Tháp gây loại sát thương đó sẽ không nhắm vào boss.
 Bulwark miễn nhiễm Xuyên và Phép. Skeletal Centipede miễn nhiễm Xuyên và Bẫy. Hãy dùng Tháp pháo, Bom lửa và kiếm để phá giáp."
@@ -1217,8 +1211,8 @@ bestiary.guide.boss.3,"Hết choáng, lõi boss phát sáng. Boss di chuyển nh
 Các đòn lớn của boss đều có dấu hiệu báo trước. Lướt né, phím Space, tránh được mọi đòn."
 bestiary.guide.boss.4,"Mỗi trận boss có một đồng hồ chạy ngầm. Trước khi hết giờ sẽ có cảnh báo.
 Hết giờ mà boss còn sống thì boss Cuồng nộ: nhanh hơn, đánh nhanh hơn và mạnh hơn tới khi chết.
-Hạ boss đã Cuồng nộ vẫn qua được đợt, nhưng vàng và uy tín từ boss chỉ còn một nửa.
-Hạ boss nhận ngay {boss_mithril} Mithril và thêm 1 lượt Sửa thành. Boss đợt 5 đến 25 còn rơi một thanh kiếm mới."
+Hạ boss đã Cuồng nộ vẫn qua được wave, nhưng vàng và uy tín từ boss chỉ còn một nửa.
+Hạ boss nhận ngay {boss_mithril} Mithril và thêm 1 lượt Sửa thành. Boss wave 5 đến 25 còn rơi một thanh kiếm mới."
 bestiary.guide.damage.1,"Xuyên là sát thương của mũi tên: từ Tháp cung, và từ Cung thủ, Xạ thủ của quân địch.
 Cả hai boss đều miễn nhiễm Xuyên khi còn giáp, nên Tháp cung bỏ qua boss cho tới khi lớp giáp vỡ."
 bestiary.guide.damage.2,"Nổ là sát thương của Tháp pháo, Bom lửa, và vụ nổ của Lính cảm tử, Đội trưởng cảm tử.
@@ -1232,9 +1226,9 @@ Hiện chưa có bẫy trong game. Skeletal Centipede miễn nhiễm Bẫy khi c
 bestiary.guide.damage.6,"Chuẩn là sát thương không thể giảm: bỏ qua giáp, kháng và mọi hiệu ứng giảm sát thương.
 Hiện chỉ có một nguồn là rơi ra khỏi bản đồ."
 bestiary.guide.keys.1,"Tab: đổi giữa Tiền tuyến và vị trí chỉ huy.
-Nút hai thanh kiếm chéo cạnh số đợt: gọi đợt sau tới ngay.
+Nút hai thanh kiếm chéo cạnh số wave: gọi wave sau tới ngay.
 Các nút tốc độ trên HUD: tua x1, x2, x3.
-E: vào Hazard Trial khi đứng gần cổng, ở Tiền tuyến, mỗi đợt một lần.
+E: vào Hazard Trial khi đứng gần cổng, ở Tiền tuyến, mỗi wave một lần.
 Chuột trái vào lá bài ở đáy màn hình: chọn thẻ thưởng.
 Esc: đóng bảng đang mở, hoặc tạm dừng."
 bestiary.guide.keys.2,"W A S D: dịch camera khi ở vị trí chỉ huy.
@@ -1244,7 +1238,7 @@ T: bật tắt góc nhìn thứ ba.
 bestiary.guide.keys.3,"W A S D: di chuyển.
 Chuột trái: đánh thường.
 Space: lướt né.
-Q: Battle Cry.
+Q: Khiêu khích.
 1, 2, 3: kỹ năng chủ động.
 F: đổi sang vũ khí kế tiếp. Giữ F: mở vòng chọn vũ khí.
 Giữ E: hồi máu khi đứng gần Trạm hồi phục."
@@ -1252,12 +1246,12 @@ bestiary.guide.keys.4,"Giữ G: mở vòng chọn Xây, Nâng cấp, Bán, Thu h
 Chuột trái vào tháp hoặc ô: mở bảng xây, bảng tháp, ở vị trí chỉ huy.
 U: nâng cấp tháp đang chọn. Delete: bán tháp đang chọn.
 Giữ Shift: hiện tầm bắn của mọi tháp.
-R: Sửa thành, ở cả hai chế độ.
+R: Sửa thành, ở cả hai chế độ; ở Tiền tuyến phải đứng gần Thành.
 Chuột phải: hủy, bỏ chọn."
 bestiary.guide.keys.5,"V: mở hoặc đóng bảng Chỉ huy.
 Esc: đóng bảng, hoặc tạm dừng.
 F1: ẩn hoặc hiện HUD."
-bestiary.world.weather.intro.text,"Từ đợt {start}, cứ {interval} đợt chiến trường đổi thời tiết một lần, chọn ngẫu nhiên và không lặp kiểu vừa có.
+bestiary.world.weather.intro.text,"Từ wave {start}, cứ {interval} wave chiến trường đổi thời tiết một lần, chọn ngẫu nhiên và không lặp kiểu vừa có.
 Biểu tượng thời tiết trên HUD cho biết kiểu đang áp."
 bestiary.world.weather.rain.title,Mưa
 bestiary.world.weather.rain.text,Thời gian thiêu đốt của Xích Tiêu Kiếm chỉ còn {burn}%.
@@ -1271,15 +1265,15 @@ bestiary.world.weather.blood_moon.text,Quân địch nhanh hơn {fast}% và đá
 bestiary.world.weather.note.title,Lưu ý
 bestiary.world.weather.note.text,"Thời tiết áp lên mọi quân trên chiến trường, kể cả boss.
 Trong Hazard Trial không có thời tiết."
-bestiary.world.curse.intro.text,"Từ đợt {min_wave}, mỗi đợt thường có {chance}% khả năng mang một thẻ nguyền rủa.
-Thẻ lật ra sau cùng trong bộ bài đợt, và quân mang thẻ có hào quang dưới chân."
+bestiary.world.curse.intro.text,"Từ wave {min_wave}, mỗi wave thường có {chance}% khả năng mang một thẻ nguyền rủa.
+Thẻ lật ra sau cùng trong bộ bài wave, và quân mang thẻ có hào quang dưới chân."
 bestiary.world.curse.swift.title,Linh hoạt
-bestiary.world.curse.swift.text,Quân của đợt đó chạy nhanh hơn {speed}%.
+bestiary.world.curse.swift.text,Quân của wave đó chạy nhanh hơn {speed}%.
 bestiary.world.curse.armored.title,Bền bỉ
-bestiary.world.curse.armored.text,Quân của đợt đó nhận ít hơn {tower}% sát thương từ tháp và {hero}% từ Chỉ huy.
+bestiary.world.curse.armored.text,Quân của wave đó nhận ít hơn {tower}% sát thương từ tháp và {hero}% từ Chỉ huy.
 bestiary.world.curse.note.title,Lưu ý
-bestiary.world.curse.note.text,"Thẻ chỉ áp lên quân của đúng đợt đó.
-Không bao giờ áp lên boss hay đợt boss."
+bestiary.world.curse.note.text,"Thẻ chỉ áp lên quân của đúng wave đó.
+Không bao giờ áp lên boss hay wave boss."
 bestiary.world.status.intro.text,"Hiệu ứng đang dính trên Chỉ huy hiện trên HUD, kèm đồng hồ đếm lùi.
 Lướt né, hồi máu ở trạm hay đổi vũ khí không xóa hiệu ứng."
 bestiary.world.status.slow.title,Làm chậm
@@ -1292,14 +1286,14 @@ bestiary.world.status.tower_slow.title,Chậm bắn
 bestiary.world.status.tower_slow.text,"Xạ thủ bắn trúng Tháp cung hay Tháp pháo thì tháp đó bắn chậm lại một lúc.
 Trúng lại chỉ làm mới thời gian, không cộng dồn."
 bestiary.world.deck.cards.title,Thẻ quân
-bestiary.world.deck.cards.text,"Khi một đợt bắt đầu, thẻ các loại quân của đợt lật ra rồi vào xấp bài trên HUD, kèm số quân còn sống.
+bestiary.world.deck.cards.text,"Khi một wave bắt đầu, thẻ các loại quân của wave lật ra rồi vào xấp bài trên HUD, kèm số quân còn sống.
 Thẻ có biểu tượng đặc tính: tàng hình, tự nổ, bất tử một lần, hồi sinh, ủi thẳng."
-bestiary.world.deck.boss.title,Đợt boss
-bestiary.world.deck.boss.text,"Trước đợt boss một đợt, biểu tượng cạnh số đợt đổi thành đầu lâu đỏ."
+bestiary.world.deck.boss.title,Wave boss
+bestiary.world.deck.boss.text,"Trước wave boss một wave, biểu tượng cạnh số wave đổi thành đầu lâu đỏ."
 bestiary.world.deck.spawn.title,Lối ra quân
-bestiary.world.deck.spawn.text,"Lối ra quân của đợt sắp tới được đánh dấu trên chiến trường.
-Đợt 1 đến 3 và mọi đợt boss chỉ ra từ lối chính."
+bestiary.world.deck.spawn.text,"Lối ra quân của wave sắp tới được đánh dấu trên chiến trường.
+Wave 1 đến 3 và mọi wave boss chỉ ra từ lối chính."
 bestiary.world.deck.curse.title,Thẻ nguyền rủa
-bestiary.world.deck.curse.text,"Thẻ nguyền rủa, nếu đợt có, lật ra sau cùng."
-bestiary.world.deck.old.title,Quân đợt cũ
-bestiary.world.deck.old.text,"Quân của đợt cũ còn sống khi đợt mới tới có viền màu: vàng là cũ một đợt, cam là hai đợt, đỏ là ba đợt trở lên."
+bestiary.world.deck.curse.text,"Thẻ nguyền rủa, nếu wave có, lật ra sau cùng."
+bestiary.world.deck.old.title,Quân wave cũ
+bestiary.world.deck.old.text,"Quân của wave cũ còn sống khi wave mới tới có viền màu: vàng là cũ một wave, cam là hai wave, đỏ là ba wave trở lên."
