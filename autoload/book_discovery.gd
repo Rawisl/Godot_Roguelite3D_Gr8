@@ -18,25 +18,32 @@ const STARTING_PAGES := [
 	"encyclopedia.tien_te/menu.meta_shop",
 	"panel.weapon.title/weapon.sword_base.name",
 ]
+## Known once the build tutorial is done; every run starts with them, so they are never unread.
+const STARTER_TOWERS := ["controls.group.build/tower.arrow", "controls.group.build/tower.cannon"]
+const INDEX := preload("res://ui/screens/encyclopedia_index.gd").INDEX
 
 func _build_tutorial_done() -> bool:
 	return SaveManager.get_section(SaveManager.FLAGS).get("tutorial_done", false)
 
-func _unlock_starter_towers() -> void:
-	if _build_tutorial_done():
-		record("controls.group.build", "tower.arrow")
-		record("controls.group.build", "tower.cannon")
+func _is_given(key: String) -> bool:
+	return key in STARTING_PAGES or (key in STARTER_TOWERS and _build_tutorial_done())
+
+## Old saves can hold keys the index no longer has; they never count.
+func _counts(key: String) -> bool:
+	var parts := key.split("/", true, 1)
+	if parts.size() != 2 or not INDEX.has(parts[0]) or (parts[1] != parts[0] and not parts[1] in INDEX[parts[0]]):
+		return false
+	return not _is_given(key) and (not key.begins_with("controls.group.build/") or _build_tutorial_done())
 
 func known(group: String, entry: String) -> bool:
 	if group == "controls.group.build" and not _build_tutorial_done():
 		return false
 	var key := group + "/" + entry
 	var profile := SaveManager.get_section(SaveManager.PROFILE)
-	return key in STARTING_PAGES or profile.get("book_discoveries", {}).has(key)
+	return _is_given(key) or profile.get("book_discoveries", {}).has(key)
 
 func record(group: String, entry: String) -> void:
-	var index: Dictionary = preload("res://ui/screens/encyclopedia_index.gd").INDEX
-	if not index.has(group) or (entry != group and not entry in index[group]):
+	if not INDEX.has(group) or (entry != group and not entry in INDEX[group]):
 		return
 	if group == "controls.group.build" and not _build_tutorial_done():
 		return
@@ -46,14 +53,14 @@ func record(group: String, entry: String) -> void:
 	if not profile.has("book_discoveries"):
 		profile["book_discoveries"] = {}
 	profile["book_discoveries"][group + "/" + entry] = false
-	SaveManager.save()
+	SaveManager.request_save()
 	changed.emit()
 
 func discovered_count() -> int:
 	var pages: Dictionary = SaveManager.get_section(SaveManager.PROFILE).get("book_discoveries", {})
-	var total := STARTING_PAGES.size()
+	var total := STARTING_PAGES.size() + (STARTER_TOWERS.size() if _build_tutorial_done() else 0)
 	for key in pages:
-		if (not str(key).begins_with("controls.group.build/") or _build_tutorial_done()) and key not in STARTING_PAGES:
+		if _counts(str(key)):
 			total += 1
 	return total
 
@@ -61,7 +68,7 @@ func unread_count() -> int:
 	var pages: Dictionary = SaveManager.get_section(SaveManager.PROFILE).get("book_discoveries", {})
 	var unread := 0
 	for key in pages:
-		if (not str(key).begins_with("controls.group.build/") or _build_tutorial_done()) and key not in STARTING_PAGES and pages[key] == false:
+		if _counts(str(key)) and pages[key] == false:
 			unread += 1
 	return unread
 
@@ -70,7 +77,7 @@ func mark_read(group: String, entry: String) -> void:
 	var key := group + "/" + entry
 	if pages.get(key, true) == false:
 		pages[key] = true
-		SaveManager.save()
+		SaveManager.request_save()
 		changed.emit()
 
 func currency(key: String) -> void:
@@ -88,9 +95,7 @@ func skill(id: StringName) -> void:
 		record("encyclopedia.ky_nang", "skill.%s.name" % id)
 
 func _ready() -> void:
-	EventBus.tutorial_completed.connect(_unlock_starter_towers)
-	SaveManager.save_loaded.connect(_unlock_starter_towers)
-	_unlock_starter_towers()
+	EventBus.tutorial_completed.connect(changed.emit)
 	EventBus.tower_built.connect(func(_slot, type):
 		var id := str(type).to_lower()
 		record("controls.group.build", "skill.heal_station.name" if id == "heal_station" else "tower." + id))
@@ -102,7 +107,7 @@ func _ready() -> void:
 	EventBus.gold_changed.connect(func(value):
 		if value > 0: currency("summary.row.gold"))
 	EventBus.mithril_changed.connect(func(value, _delta):
-		if value > 0: currency("Mithril"))
+		if value > 0: currency("hud.mithril"))
 	EventBus.xp_gained.connect(func(value, _source):
 		if value > 0: currency("encyclopedia.xp"))
 	EventBus.prestige_pending_changed.connect(func(value):
@@ -116,7 +121,7 @@ func _ready() -> void:
 	EventBus.skill_granted.connect(func(id, _kind, _level, _slot): skill(id))
 	EventBus.weather_changed.connect(func(id, _wave):
 		if id != &"": world("encyclopedia.thoi_tiet"))
-	EventBus.status_effect_changed.connect(func(_kind, _id, _effect, active):
+	EventBus.status_effect_changed.connect(func(_kind, _id, _effect, active, _duration):
 		if active: world("encyclopedia.debuff"))
 	EventBus.wave_preview_ready.connect(func(_wave, _comp, _boss, modifier):
 		world("encyclopedia.bo_bai_dot_quai")
