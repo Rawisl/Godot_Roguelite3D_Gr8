@@ -59,7 +59,7 @@ func _ready() -> void:
 	await test_hz12_wave3_gold()
 	test_wave_manager_adds_gold_as_is()
 	await test_boss_kill_adds_no_kill_gold()
-	test_clear_boss_gold_from_table()
+	await test_clear_boss_gold_from_table()
 	test_xp_mult_applied()
 	test_xp_wave_resets_on_run_started()
 	await test_fake_table_injected()
@@ -364,6 +364,8 @@ func test_boss_kill_adds_no_kill_gold() -> void:
 	add_child(bulwark)
 	bulwark.hit_by_commander = true
 	bulwark._on_died()
+	# The boss reward settles at the end of the frame.
+	await get_tree().process_frame
 	EventBus.enemy_died.disconnect(on_died)
 	EventBus.gold_delta.disconnect(on_delta)
 	assert_true(boss_gold.gold == 0, "Boss enemy_died carries 0 gold")
@@ -384,6 +386,7 @@ func test_clear_boss_gold_from_table() -> void:
 	GameConfig.wave_rewards = t
 	var wm := _new_wave_manager(5)
 	EventBus.boss_defeated.emit()
+	await get_tree().process_frame
 	assert_true(gold_mgr.gold - start == WaveRewardTable.floor_gold(float(GameConfig.boss_gold_base) * 2.5), "Paid boss gold comes from the table row")
 	wm.wave_state = Enums.WaveState.BOSS_COMBAT
 	wm.spawn_queue.clear()
