@@ -29,8 +29,8 @@ func _ready() -> void:
 	print("          SUICIDE SQUAD AND CAPTAIN RUNNER TEST        ")
 	print("=======================================================")
 	add_child(POOL_SCENE.instantiate())
-	EventBus.enemy_died.connect(func(id: StringName, _p: Vector3, gold: float, _pr: int, is_cull: bool, _c: bool) -> void:
-		_died.append({"id": id, "gold": gold, "cull": is_cull}))
+	EventBus.enemy_died.connect(func(id: StringName, _w: int, gold: int, _x: float, _m: int, _p: Vector3, killer: StringName, _c: bool, _h: bool) -> void:
+		_died.append({"id": id, "gold": gold, "cull": killer == &"OTHER"}))
 	EventBus.telegraph_started.connect(func(kind: StringName, pos: Vector3, radius: float, duration: float) -> void:
 		_telegraphs.append({"kind": kind, "pos": pos, "radius": radius, "duration": duration}))
 	EventBus.telegraph_cancelled.connect(func(kind: StringName, pos: Vector3) -> void:

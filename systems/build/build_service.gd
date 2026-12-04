@@ -705,17 +705,20 @@ func _on_hazard_exited() -> void:
 	_in_hazard = false
 
 func _on_state_changed(new_state: StringName) -> void:
-	# Back from the Hazard Trial room is the same PREP: the towers were healed when it began.
-	var from_room := _wave_state == &"HAZARD_TRIAL"
+	# Only a PREP reached by clearing the map heals. The countdown before the first wave
+	# and the way back from the Hazard Trial room (the same PREP) do not.
+	var from_fight := _wave_state == &"COMBAT" or _wave_state == &"BOSS_COMBAT"
 	_wave_state = new_state
-	if new_state == &"PREP" and not from_room and GameConfig.tower_full_heal_on_prep:
+	if new_state == &"PREP" and from_fight:
 		_heal_towers_for_prep()
 
+## Every standing tower gets back floor(prep_tower_heal_pct x max HP), capped at max HP.
+## The Heal Station never heals by itself.
 func _heal_towers_for_prep() -> void:
 	for node in get_tree().get_nodes_in_group(&"slot"):
 		var slot := node as Slot
 		if slot != null and slot.state == Enums.SlotState.OCCUPIED and slot.tower != null and slot.tower.heals_on_prep():
-			slot.tower.restore_full_hp()
+			slot.tower.heal_for_prep(GameConfig.prep_tower_heal_pct)
 
 func _on_mode_changed(mode: StringName) -> void:
 	_mode = mode
