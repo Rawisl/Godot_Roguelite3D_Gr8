@@ -543,18 +543,15 @@ hud.preview.count,×{value}
 hud.preview.weapon_drop,"Hạ boss: nhận 1 vũ khí ngẫu nhiên (còn {left} thanh kiếm chưa sở hữu)"
 hud.preview.hide,Ẩn xem trước wave
 hud.preview.show,Hiện xem trước wave
-tutorial.build_arrow.action,Xây Arrow miễn phí
-tutorial.build_arrow.where,Bấm vào ô sáng trên mặt đất
-tutorial.build_cannon.action,Xây Cannon miễn phí
-tutorial.build_cannon.where,Bấm vào slot sáng trên tường
-tutorial.start_wave.action,Bấm Bắt đầu wave khi đã sẵn sàng
-tutorial.start_wave.where,(Không giới hạn thời gian chuẩn bị)
-tutorial.fight.action,Đánh trúng một quân địch
-tutorial.fight.where,Chỉ huy đánh trúng thì nhận đủ XP và mở nâng cấp tower
+tutorial.build_arrow.action,Xây Tháp cung đầu tiên
+tutorial.build_arrow.where,Tới ô sáng trên mặt đất rồi chọn Tháp cung (miễn phí)
+tutorial.build_cannon.action,Xây Tháp pháo trên tường
+tutorial.build_cannon.where,Tới slot sáng trên tường thành rồi chọn Tháp pháo (miễn phí)
+tutorial.fight.action,Tự tay hạ quân
+tutorial.fight.where,Hero kết liễu nhận đủ vàng, trụ kết liễu chỉ nhận một phần
 tutorial.key.wasd,WASD
 tutorial.key.mouse,Chuột trái
 tutorial.key.space,Space
-tutorial.key.camera,Dịch camera xem toàn bản đồ
 tutorial.key.move,Di chuyển
 tutorial.key.attack,Đánh
 tutorial.key.dodge,Né
@@ -725,7 +722,7 @@ controls.show_ranges,Hiện tầm hoạt động (giữ)
 controls.pause,Tạm dừng
 controls.toggle_hud,Ẩn / hiện HUD
 controls.rebind_wip,Đổi phím: đang làm
-encyclopedia.bach_khoa_toan_thu,Bách khoa toàn thư
+encyclopedia.bach_khoa_toan_thu,Toàn tri thư
 encyclopedia.huong_dan_choi,Hướng dẫn chơi
 encyclopedia.tien_te,Tiền tệ
 encyclopedia.quan_dich,Quân địch
@@ -840,7 +837,11 @@ wheel.tower_tier,{name} {tier}
 wheel.ruined,Đổ nát · {name} {tier}
 wheel.build_title,Xây trụ
 wheel.more,Thêm
-menu.encyclopedia,Bách khoa
+menu.encyclopedia,Toàn tri thư
+tutorial.key.wheel,G
+tutorial.key.hold_wheel,Giữ để mở vòng chọn
+tutorial.key.tab,Tab
+tutorial.key.commander_click,Hoặc sang Chỉ huy rồi click ô sáng
 victory.tile.time,Thời gian
 victory.tile.prestige,Danh vọng
 victory.tile.kills,Hạ gục
