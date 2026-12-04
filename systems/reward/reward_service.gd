@@ -1,10 +1,10 @@
 class_name RewardService
 extends Node
 ## Uses the run's skill state from RunState, or a local one when no RunState is in the tree, and builds
-## REWARD_PICK offers from the reward pool.
-## The REWARD_PICK screen talks to it through EventBus only: reward_offer_requested asks for the next
-## offer, reward_pick_requested and reward_skip_requested answer it. The public functions below are for
-## tests and internal use; the UI does not call them.
+## the reward card offers from the reward pool.
+## The reward cards on the HUD talk to it through EventBus only: reward_offer_requested asks for the
+## next offer and reward_pick_requested answers it. A pick cannot be given up. The public functions
+## below are for tests and internal use; the UI does not call them.
 
 const HEAL_STATION_FLAG := RunSkillState.HEAL_STATION_FLAG
 ## Reroll is not in this version, so every offer carries 0 rerolls.
@@ -28,7 +28,6 @@ func _ready() -> void:
 	EventBus.tower_built.connect(_on_tower_built)
 	EventBus.reward_offer_requested.connect(_on_offer_requested)
 	EventBus.reward_pick_requested.connect(_on_pick_requested)
-	EventBus.reward_skip_requested.connect(_on_skip_requested)
 	EventBus.skill_grant_requested.connect(_on_grant_requested)
 
 func get_catalog() -> Array[SkillData]:
@@ -59,7 +58,8 @@ func offer_next() -> Array[Dictionary]:
 func get_current_offer() -> Array[Dictionary]:
 	return _offer
 
-## Gives up the open offer. False when no offer is open, so a double press emits nothing.
+## Gives up the open offer. False when no offer is open, so a double call emits nothing. Tests only:
+## the player has no way to give up a pick.
 func skip() -> bool:
 	if not _offer_open:
 		return false
@@ -167,7 +167,7 @@ func _find_card(card_id: StringName) -> Dictionary:
 	return {}
 
 ## An open offer is sent again as it is. With nothing left to offer, reward_offered([], 0) tells the
-## REWARD_PICK screen the pool is empty, then the request is skipped on the spot so the pick still
+## reward cards the pool is empty, then the request is skipped on the spot so the pick still
 ## counts and reward_picked reaches the XP tracker; offer_next called directly stays silent in that case.
 ## Each request is answered once; the screen asks again while picks are pending.
 func _on_offer_requested() -> void:
@@ -183,9 +183,6 @@ func _on_offer_requested() -> void:
 
 func _on_pick_requested(card_id: StringName, kind: StringName, level: int) -> void:
 	pick(card_id, kind, level)
-
-func _on_skip_requested() -> void:
-	skip()
 
 func _on_grant_requested(card_id: StringName, slot_index: int) -> void:
 	grant(find_card_data(card_id), slot_index)

@@ -4,6 +4,7 @@ extends Node
 ## so a transaction either finishes or changes nothing.
 
 var _fallback_gold: int = 0
+var gold_carry := 0.0
 
 var gold: int:
 	get:
@@ -25,6 +26,7 @@ func _ready() -> void:
 
 
 func reset() -> void:
+	gold_carry = 0.0
 	_set_gold(GameConfig.starting_gold, false)
 
 
@@ -52,6 +54,18 @@ func add(amount: int, show_delta: bool = true, count_as_earned: bool = true) -> 
 	if rs != null and count_as_earned:
 		rs.run_gold_earned += amount
 	_set_gold(gold + amount, show_delta)
+
+
+## Pays whole gold immediately and carries the fraction to the next kill.
+func add_kill_gold(amount: float, show_delta: bool = false) -> int:
+	if amount <= 0.0:
+		return 0
+	gold_carry += amount
+	var whole := WaveRewardTable.floor_gold(gold_carry)
+	if whole > 0:
+		gold_carry = maxf(0.0, gold_carry - whole)
+		add(whole, show_delta)
+	return whole
 
 
 func _set_gold(value: int, show_delta: bool = true) -> void:

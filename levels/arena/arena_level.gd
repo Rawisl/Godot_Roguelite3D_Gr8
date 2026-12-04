@@ -4,6 +4,8 @@ extends Node3D
 ## fortress model and adds the river banks and land edges to the navmesh source, so a
 ## rebake after building keeps the same limits. The baked navmeshes are saved next to this
 ## script; bake them again in the editor after moving the floor, the rivers or the spawn zone.
+## The Weather node (art/weather/weather.tscn) works on the level's Environment and sun after
+## they have taken the arena's look here, so its clear weather is the arena as built.
 
 ## Pads the four wall slots sit on, in W1 to W4 order from north to south.
 const WALL_PADS: Array[NodePath] = [
