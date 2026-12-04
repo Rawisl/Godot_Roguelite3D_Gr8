@@ -69,9 +69,23 @@ var _post_action_facing_dir: Vector3 = Vector3.ZERO
 var _aura_on: bool = false
 
 # Stun state
-var is_stunned: bool = false
-var _stun_timer: float = 0.0
-var _stun_immunity_timer: float = 0.0
+## Slow, Stun and stun immunity (CMB-12). The three below are views of it.
+var status := StatusComponent.new(StatusComponent.TARGET_COMMANDER)
+var is_stunned: bool:
+	get: return status.has(StatusComponent.STUN)
+	set(value):
+		if value == status.has(StatusComponent.STUN):
+			return
+		if value:
+			status.set_time_left(StatusComponent.STUN, _max_stun_duration(), _stun_immunity_duration())
+		else:
+			status.remove(StatusComponent.STUN)
+var _stun_timer: float:
+	get: return status.time_left(StatusComponent.STUN)
+	set(value): status.set_time_left(StatusComponent.STUN, value, _stun_immunity_duration())
+var _stun_immunity_timer: float:
+	get: return status.immunity_left(StatusComponent.STUN)
+	set(value): status.set_immunity_left(StatusComponent.STUN, value)
 
 # Skill state
 var is_using_skill: bool = false
@@ -362,15 +376,7 @@ func _update_cooldowns_and_timers(delta: float) -> void:
 	if _post_action_timer > 0.0:
 		_post_action_timer = maxf(0.0, _post_action_timer - delta)
 
-	if _stun_immunity_timer > 0.0:
-		_stun_immunity_timer = maxf(0.0, _stun_immunity_timer - delta)
-
-	if is_stunned:
-		_stun_timer -= delta
-		if _stun_timer <= 0.0:
-			is_stunned = false
-			_stun_timer = 0.0
-			_stun_immunity_timer = stats.stun_immunity_duration if stats != null else 3.0
+	status.tick(delta)
 
 	if _dodge_cooldown_timer > 0.0:
 		var prev_cd := _dodge_cooldown_timer
@@ -432,10 +438,10 @@ func get_wave_state() -> StringName:
 	return _wave_state
 
 
-## Movement and combat commands only run while a wave is being fought. An empty state
-## means no wave system is running (isolated test scenes), so nothing is locked.
+## Movement and combat commands run for the whole battle, the PREP between waves included. An
+## empty state means no wave system is running (isolated test scenes), so nothing is locked.
 func _ground_actions_allowed() -> bool:
-	return _wave_state in [&"", &"COMBAT", &"BOSS_COMBAT", &"HAZARD_TRIAL"]
+	return _wave_state in [&"", &"PREP", &"COMBAT", &"BOSS_COMBAT", &"HAZARD_TRIAL"]
 
 
 func _move_input() -> Vector2:
@@ -688,7 +694,7 @@ func _update_movement(camera: Camera3D, delta: float) -> void:
 		velocity.z = 0.0
 	else:
 		var input := _move_input()
-		var speed := get_stat(&"move_speed", 6.0)
+		var speed := get_move_speed()
 
 		var cam_basis := camera.global_transform.basis
 		var right := Vector3(cam_basis.x.x, 0.0, cam_basis.x.z).normalized()
@@ -1129,7 +1135,7 @@ func _rampage_bonus() -> float:
 
 
 func take_damage(damage_input: Variant) -> void:
-	if is_dead or is_commander_mode or _wave_state == &"PREP" or _wave_state == &"SUMMARY" or _wave_state == &"BOSS_INTRO":
+	if is_dead or is_commander_mode or _wave_state == &"BOSS_INTRO":
 		return
 
 	var info: DamageInfo = null
@@ -1184,18 +1190,35 @@ func take_damage(damage_input: Variant) -> void:
 			_anim_player.play(ANIM_HIT, 0.05)
 
 
+## Poison pools call this each tick (CMB-13). Commander mode takes no new effect (CMB-15).
+func apply_slow_status() -> bool:
+	if is_commander_mode or is_deploying or is_dead or (health != null and health.hp <= 0):
+		return false
+	var pct: float = stats.commander_slow_pct if stats != null else 0.4
+	var max_dur: float = stats.commander_slow_max_duration if stats != null else 3.0
+	return status.apply(StatusComponent.SLOW, pct, max_dur, max_dur)
+
+
+func get_move_speed() -> float:
+	return get_stat(&"move_speed", 6.0) * (1.0 - status.strength(StatusComponent.SLOW))
+
+
+func _max_stun_duration() -> float:
+	return stats.max_stun_duration if stats != null else 1.5
+
+
+func _stun_immunity_duration() -> float:
+	return stats.stun_immunity_duration if stats != null else 3.0
+
+
 func apply_stun(duration: float = -1.0) -> bool:
 	if is_commander_mode or is_dodging or is_deploying:
 		return false
 	if health != null and health.hp <= 0:
 		return false
-	if _stun_immunity_timer > 0.0:
-		return false
-
-	var max_dur: float = stats.max_stun_duration if stats != null else 1.5
+	var max_dur := _max_stun_duration()
 	var target_dur := max_dur if duration < 0.0 else duration
-	var clamped_dur := clampf(target_dur, 0.0, max_dur)
-	if clamped_dur <= 0.0:
+	if not status.apply(StatusComponent.STUN, 1.0, target_dur, max_dur, _stun_immunity_duration()):
 		return false
 
 	if is_attacking:
@@ -1205,8 +1228,6 @@ func apply_stun(duration: float = -1.0) -> bool:
 	if _mode_switch != null:
 		_mode_switch.interrupt_recall()
 
-	is_stunned = true
-	_stun_timer = maxf(_stun_timer, clamped_dur)
 	_refresh_aura()
 	_hit_reaction_timer = 0.0
 	_post_action_timer = 0.0
@@ -1385,9 +1406,7 @@ func _on_died() -> void:
 	_hit_reaction_timer = 0.0
 	_post_action_timer = 0.0
 	_post_action_facing_dir = Vector3.ZERO
-	is_stunned = false
-	_stun_timer = 0.0
-	_stun_immunity_timer = 0.0
+	status.clear()
 	if is_dodging:
 		_end_dodge()
 	if is_attacking:
@@ -1407,8 +1426,6 @@ func _on_mode_changed(mode: StringName) -> void:
 		_hit_reaction_timer = 0.0
 		_post_action_timer = 0.0
 		_post_action_facing_dir = Vector3.ZERO
-		is_stunned = false
-		_stun_timer = 0.0
 		if is_dodging:
 			_end_dodge()
 		if is_attacking:

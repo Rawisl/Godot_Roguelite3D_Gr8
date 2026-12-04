@@ -67,10 +67,12 @@ func _run() -> void:
 	# Tab: Commander mode, focus on the commander at the command post.
 	# A key held when the context changes stays ignored until it is released, even after the glide.
 	_key(KEY_W, true)
-	_tab()
+	# The key has to be down before the context changes.
 	await _frames(2)
-	_check("Tab in PREP enters Commander mode", _commander.is_commander_mode)
-	_check("Tab starts a 0.5 s glide", _rig.is_gliding())
+	_enter_commander()
+	await _frames(2)
+	_check("Recall in PREP enters Commander mode", _commander.is_commander_mode)
+	_check("the switch starts a 0.5 s glide", _rig.is_gliding())
 	await _wait(0.8)
 	var post := _flat(bounds.clamp_focus(_commander.global_position))
 	_check("Commander mode focuses the commander, kept in the bounds", _near(_focus(), post))
@@ -117,12 +119,15 @@ func _run() -> void:
 	_check("PREP starting does not move it either", _near(_focus(), panned))
 
 	# Deploy, then Commander again: no remembered pan.
+	_switch.cooldown_left = 0.0
 	_switch.request()
 	await _wait(0.6)
 	_check("Deploy in PREP goes back to the commander", _near(_focus(), _flat(bounds.clamp_focus(_commander.global_position, true)), 0.5))
-	_switch.request()
+	_switch.cooldown_left = 0.0
+	_enter_commander()
 	await _wait(0.6)
 	_check("entering Commander again does not keep the old pan", _near(_focus(), post))
+	_switch.cooldown_left = 0.0
 	_switch.request()
 	await _wait(0.6)
 
@@ -270,6 +275,12 @@ func _check_wasd_locked(context: String) -> void:
 func _movement_unchanged(commander_position: Vector3, focus: Vector3) -> bool:
 	return _near(_flat(_commander.global_position), commander_position, LOCK_TOLERANCE) \
 		and _near(_focus(), focus, LOCK_TOLERANCE)
+
+
+## Recall without waiting for its channel; the camera only cares about the mode change.
+func _enter_commander() -> void:
+	_switch.request()
+	_switch._finish_recall()
 
 
 func _tab() -> void:

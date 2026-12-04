@@ -21,6 +21,13 @@ var invested_gold: int = 0
 ## Preplaced starter tower (or one built free in the tutorial): its sale is locked until
 ## GameConfig.starter_sell_unlock_wave. A rebuilt tower is a new instance, so it is false.
 var is_starter: bool = false
+## Game time until which a reclaim refunds invested_gold in full; negative when the
+## tower never had a window (starter towers) or it was closed.
+var reclaim_until: float = -1.0
+## "Used": an Arrow or Cannon fired a shot, or the tower lost HP (a heal station's store
+## counts). Once true the reclaim is closed for good.
+var has_been_used: bool = false
+var _last_hp: int = -1
 var priority: Enums.TargetPriority = Enums.TargetPriority.FIRST
 var scan_phase: float = 0.0
 ## Set by the Slot that holds this tower; used for slot-keyed EventBus signals.
@@ -47,6 +54,11 @@ var _muzzle_node: Node3D = null
 
 ## _target_distance_sq result for an enemy that is valid except for immunity.
 const IMMUNE := -2.0
+const FIRE_SLOW_MARK := preload("res://entities/tower/fire_slow_mark.tscn")
+
+## Fire slow from a Sniper hit (TWR-19).
+var status := StatusComponent.new(StatusComponent.TARGET_TOWER)
+var _fire_slow_mark: Node3D = null
 
 @onready var health: HealthComponent = %Health
 @onready var range_area: Area3D = %RangeArea
@@ -67,12 +79,40 @@ func _ready() -> void:
 	apply_level(level)
 	# A destroyed tower frees every attacker's slot before the Slot turns RUINED.
 	health.died.connect(melee_slots.release_all)
+	# A ruined tower loses its effects; connected before destroyed, which the Slot reacts to.
+	health.died.connect(_clear_status)
 	health.died.connect(func(): destroyed.emit(self))
+	health.hp_changed.connect(_on_hp_changed_for_use)
+	_last_hp = health.hp
 	EventBus.aura_changed.connect(_on_aura_changed)
 	_scan_t = scan_phase * GameConfig.scan_interval
 
 func _exit_tree() -> void:
 	_set_immune_blocked(false)
+	_clear_status()
+
+## Slows the fire of a shooting tower; refreshes without stacking. Towers that never
+## shoot only take damage, so they refuse it.
+func apply_fire_slow(pct: float, duration: float) -> bool:
+	if pct <= 0.0 or not can_attack() or health.hp <= 0:
+		return false
+	status.target_id = slot_id
+	if not status.apply(StatusComponent.FIRE_SLOW, clampf(pct, 0.0, 0.95), duration, duration):
+		return false
+	if _fire_slow_mark == null:
+		_fire_slow_mark = FIRE_SLOW_MARK.instantiate()
+		add_child(_fire_slow_mark)
+	_fire_slow_mark.visible = true
+	return true
+
+## 1 normally, below 1 while slowed. Multiplies the speed the cooldown runs out at.
+func get_fire_rate_mult() -> float:
+	return 1.0 - status.strength(StatusComponent.FIRE_SLOW)
+
+func _clear_status() -> void:
+	status.clear()
+	if _fire_slow_mark != null:
+		_fire_slow_mark.visible = false
 
 ## Refills HP to max through HealthComponent so hp_changed reaches the health bar.
 func restore_full_hp() -> void:
@@ -84,15 +124,45 @@ func restore_full_hp() -> void:
 func heals_on_prep() -> bool:
 	return true
 
-## Gold back when this tower is sold: sell_refund_pct of the gold spent on it.
+## Gold back when this tower is sold: the run's sell share (sell_refund_pct plus the SELL_REFUND
+## meta item) of the gold spent on it.
 func get_sell_value() -> int:
-	return floori(float(invested_gold) * GameConfig.sell_refund_pct)
+	return floori(float(invested_gold) * get_sell_refund_pct() + 0.0001)
+
+## Sell share of the current run, locked at run loading; GameConfig without a run.
+func get_sell_refund_pct() -> float:
+	var rs := get_tree().get_first_node_in_group(&"run_state") if is_inside_tree() else null
+	if rs != null and &"sell_refund_pct" in rs:
+		return float(rs.get(&"sell_refund_pct"))
+	return GameConfig.sell_refund_pct
+
+## Starts the reclaim window; BuildService calls it on every paid build and rebuild.
+func open_reclaim_window() -> void:
+	if is_starter:
+		return
+	reclaim_until = TimeManager.game_time + GameConfig.reclaim_window
+	has_been_used = false
+
+func can_reclaim() -> bool:
+	return not is_starter and not has_been_used and get_reclaim_time_left() > 0.0
+
+## Game seconds left in the reclaim window, 0 when it is closed.
+func get_reclaim_time_left() -> float:
+	if reclaim_until < 0.0 or has_been_used:
+		return 0.0
+	return maxf(0.0, reclaim_until - TimeManager.game_time)
+
+func _on_hp_changed_for_use(hp: int, _max_hp: int) -> void:
+	if _last_hp >= 0 and hp < _last_hp:
+		has_been_used = true
+	_last_hp = hp
 
 func apply_level(new_level: int) -> void:
 	level = new_level
 	_lv = data.levels[level - 1]
 	health.max_hp = _lv.max_hp
 	health.hp = _lv.max_hp
+	_last_hp = -1
 	# Direct writes skip HealthComponent's signal; the health bar needs the new max.
 	health.hp_changed.emit(health.hp, health.max_hp)
 	(range_shape.shape as CylinderShape3D).radius = _lv.attack_range
@@ -206,7 +276,11 @@ func _physics_process(delta: float) -> void:
 		_scan()
 
 	if _cooldown > 0.0:
-		_cooldown -= delta
+		# Slowed fire runs the cooldown out slower: the gap is 1 / (fire_rate * (1 - pct)).
+		_cooldown -= delta * get_fire_rate_mult()
+	status.tick(delta)
+	if _fire_slow_mark != null:
+		_fire_slow_mark.visible = status.has(StatusComponent.FIRE_SLOW)
 
 	if _release_t >= 0.0:
 		_release_t -= delta
@@ -401,6 +475,7 @@ func _release_shot() -> void:
 		return
 	_release_t = -1.0
 	var from := _shot_origin()
+	has_been_used = true
 	shot_released.emit(from, _shot_target)
 	p.fire(from, _shot_target, _lv.damage, data.damage_type, data.projectile_speed, self)
 	_shot_target = null

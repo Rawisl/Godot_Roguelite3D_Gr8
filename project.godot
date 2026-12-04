@@ -32,6 +32,7 @@ AudioManager="*uid://bg5qscx0jh6l5"
 ScreenManager="*uid://bah8qey6d6s4w"
 AuthService="*uid://wtr1kvds2etp"
 SyncService="*uid://b5ker3kfn3wq4"
+BookDiscovery="*res://autoload/book_discovery.gd"
 
 [display]
 
