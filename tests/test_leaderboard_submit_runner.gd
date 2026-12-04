@@ -318,16 +318,18 @@ func _test_run_loading_and_run_end() -> void:
 		var state := get_tree().get_first_node_in_group(&"run_state") as RunState
 		_check(repository.stored["data"]["run_flag"]["run_in_progress"], "RunLoading writes the run flag")
 		state.set_process(false)
+		# Frames since loading already counted; only the steps below are measured.
+		state.run_elapsed = 0.0
 		for step in [[&"PREP", 42.0], [&"COMBAT", 8.0], [&"HAZARD_TRIAL", 26.0], [&"BOSS_INTRO", 4.0], [&"BOSS_COMBAT", 9.0]]:
 			state._on_state_changed(step[0])
 			state._process(step[1])
 		state.waves_cleared = 1
 		state.end_run(&"ABANDONED")
 		var ended := await _wait_for_scene("res://ui/screens/run_end.tscn")
-		_check(ended and GameState.last_run_summary.get("run_elapsed") == 17.0,
-			"RunEnd reports elapsed game time from combat only")
+		_check(ended and GameState.last_run_summary.get("run_elapsed") == 89.0,
+			"RunEnd reports elapsed game time of the whole run")
 		_check(not repository.stored["data"]["run_flag"]["run_in_progress"], "RunEnd saves locally")
-		_check(_auth.calls.size() == 1 and _auth.calls[0]["body"].get("run_elapsed") == 17.0,
+		_check(_auth.calls.size() == 1 and _auth.calls[0]["body"].get("run_elapsed") == 89.0,
 			"The saved run is submitted once with its elapsed time")
 	_auth.use_real_saves = false
 	GameConfig.online_enabled = original_online

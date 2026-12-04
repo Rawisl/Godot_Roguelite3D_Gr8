@@ -102,13 +102,6 @@ size_flags_vertical = 4
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_dot")
 
-[node name="Dot4" type="Panel" parent="Rows/Header/StepDots" unique_id=978501126]
-custom_minimum_size = Vector2(26, 10)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_dot")
-
 [node name="RemindTag" type="Label" parent="Rows/Header" unique_id=648498148]
 unique_name_in_owner = true
 visible = false

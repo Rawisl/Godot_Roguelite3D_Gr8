@@ -1,7 +1,7 @@
 extends Node
 
 ## Automated test runner for the save hooks:
-## - the wave clear is written before PREP is announced, and absorbs a save held back in combat
+## - the run flag is written when a wave starts and when its boss dies, absorbing a held back save
 ## - clearing a wave pays prestige and moves the wave's pending part into the run total
 ## - the run end adds the run to the profile once, also during combat
 ## - the run flag at run start, and the tutorial flag
@@ -16,9 +16,6 @@ var _failures: int = 0
 var _balances: Array[int] = []
 var _tutorial_signals: int = 0
 var _pending: Array[int] = []
-var _prep_saves: int = -1
-var _prep_run_flag: Dictionary = {}
-var _preps: int = 0
 
 
 class MemorySaveRepository extends SaveRepository:
@@ -48,10 +45,10 @@ func _ready() -> void:
 	EventBus.prestige_balance_changed.connect(_on_balance_changed)
 	EventBus.tutorial_completed.connect(_on_tutorial_completed)
 	EventBus.prestige_pending_changed.connect(_on_pending_changed)
-	EventBus.state_changed.connect(_on_state_changed)
 
-	await test_clear_saved_before_prep_announced()
-	await test_held_save_joins_clear_write()
+	await test_wave_start_writes_run_flag()
+	test_held_save_joins_progress_write()
+	await test_boss_death_writes_run_flag()
 	await test_wave_clear_prestige_added()
 	test_wave_clear_prestige_formula()
 	test_prestige_gain_formula()
@@ -77,7 +74,6 @@ func _ready() -> void:
 	EventBus.prestige_balance_changed.disconnect(_on_balance_changed)
 	EventBus.tutorial_completed.disconnect(_on_tutorial_completed)
 	EventBus.prestige_pending_changed.disconnect(_on_pending_changed)
-	EventBus.state_changed.disconnect(_on_state_changed)
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	SaveManager.can_write = true
 	SaveManager.set_repository(real_repo)
@@ -123,15 +119,6 @@ func _on_pending_changed(value: int) -> void:
 	_pending.append(value)
 
 
-## Records what is already on disk at the moment the PREP after a wave is announced.
-func _on_state_changed(new_state: StringName, old_state: StringName) -> void:
-	if new_state != &"PREP" or old_state != &"COMBAT":
-		return
-	_preps += 1
-	_prep_saves = _saves
-	_prep_run_flag = _disk(&"run_flag").duplicate(true)
-
-
 ## Fresh in-memory save, nothing held back, and the "new run" marker cleared.
 func _begin() -> void:
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
@@ -145,9 +132,6 @@ func _begin() -> void:
 	_balances.clear()
 	_tutorial_signals = 0
 	_pending.clear()
-	_preps = 0
-	_prep_saves = -1
-	_prep_run_flag = {}
 
 
 ## Same signal the game sends when a run begins; lets the next run_ended count again.
@@ -210,35 +194,80 @@ func _set_profile(balance: int, runs: int, kills: int, bosses: int, max_wave: in
 	profile["stats"] = {"total_runs": runs, "total_kills": kills, "bosses_defeated": bosses}
 
 
-func test_clear_saved_before_prep_announced() -> void:
-	print("\n[CASE] test_clear_saved_before_prep_announced")
+## SAV-20, WF14: the run flag is written when a wave starts to spawn, not when it is cleared.
+func test_wave_start_writes_run_flag() -> void:
+	print("
+[CASE] test_wave_start_writes_run_flag")
 	_begin()
 	var rs := _new_run_state()
 	var wm := _new_wave_manager(3)
-	await _clear_wave(wm, 4)
-	assert_true(_prep_saves == 1, "One write is done by the time PREP is announced")
-	var run_flag := _prep_run_flag
-	assert_true(int(run_flag.get("waves_cleared", -1)) == 3, "The disk already holds waves_cleared 3")
-	assert_true(int(run_flag.get("prestige_pending", -1)) == rs.prestige_pending, "The disk already holds the pending prestige")
+	rs.waves_cleared = 2
+	rs.prestige_pending = 12
+	# Kills pay prestige during combat; the encyclopedia saves its first sight of it at once here,
+	# so that one write is not held back and flushed at the PREP below.
+	EventBus.prestige_pending_changed.emit(12)
+	await get_tree().process_frame
+	_saves = 0
+	wm._mark_wave_started(3)
+	assert_true(_saves == 1, "One write when the wave starts")
+	var run_flag := _disk(&"run_flag")
+	assert_true(int(run_flag.get("waves_cleared", -1)) == 2, "The disk holds the cleared waves at that moment")
+	assert_true(int(run_flag.get("prestige_pending", -1)) == 12, "The disk holds the pending prestige")
 	assert_true(run_flag.get("run_in_progress", false) == true, "The disk marks the run as in progress")
 	assert_true(int(run_flag.get("start_wave", 0)) == 1 and is_equal_approx(float(run_flag.get("start_mult", 0.0)), 1.0), "The disk holds the default start wave and multiplier")
+	wm._mark_wave_started(3)
+	assert_true(_saves == 1, "The same wave is not written twice")
+	await _clear_wave(wm, 4)
+	assert_true(wm.wave_state == Enums.WaveState.PREP and _saves == 1, "Neither the wave clear nor the PREP writes")
 	wm.free()
 	rs.free()
 
 
-func test_held_save_joins_clear_write() -> void:
-	print("\n[CASE] test_held_save_joins_clear_write")
+func test_held_save_joins_progress_write() -> void:
+	print("
+[CASE] test_held_save_joins_progress_write")
 	_begin()
 	var wm := _new_wave_manager(3)
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	SaveManager.get_section(SaveManager.PROFILE)["prestige_balance"] = 7
 	assert_true(SaveManager.save() == ERR_BUSY, "A save in combat is held back")
 	assert_true(_saves == 0, "Nothing is written yet")
-	await _clear_wave(wm, 0)
-	assert_true(_prep_saves == 1, "Exactly one write happened before PREP was announced")
+	wm._mark_wave_started(3)
+	assert_true(_saves == 1, "The wave start writes in combat")
 	assert_true(int(_disk(&"profile").get("prestige_balance", 0)) == 7, "That write carries the held back data")
-	assert_true(_saves == 1, "The state change to PREP adds no second write")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+	assert_true(_saves == 1, "Nothing is left to write after combat")
 	wm.free()
+
+
+func test_boss_death_writes_run_flag() -> void:
+	print("
+[CASE] test_boss_death_writes_run_flag")
+	_begin()
+	var rs := _new_run_state()
+	var wm := _new_wave_manager(5)
+	rs.waves_cleared = 4
+	rs.prestige_pending = 21
+	# The Hazard Trial room boss sends no boss_defeated, so only the boss of the map is checked.
+	wm.wave_state = Enums.WaveState.BOSS_COMBAT
+	# The boss pays gold, prestige and Mithril: let the encyclopedia save its first sight of
+	# each one first, so only the run flag is written below.
+	EventBus.gold_changed.emit(1)
+	EventBus.prestige_pending_changed.emit(21)
+	EventBus.mithril_changed.emit(1, 0)
+	await get_tree().process_frame
+	_saves = 0
+	wm._on_boss_defeated()
+	# The boss reward settles at the end of the frame, after a same-frame loss check.
+	await get_tree().process_frame
+	assert_true(_saves == 1, "One write when the boss of the map dies")
+	assert_true(int(_disk(&"run_flag").get("prestige_pending", -1)) == 21 + wm._boss_prestige_amount(), "The write holds the pending prestige with the boss prestige")
+	rs.end_run(&"ABANDONED")
+	assert_true(SaveManager.record_run_progress(4, 99, 1, 1.0) == ERR_ALREADY_EXISTS
+			and _disk(&"run_flag").get("run_in_progress", true) == false,
+			"A recorded run is never marked in progress again")
+	wm.free()
+	rs.free()
 
 
 func test_wave_clear_prestige_added() -> void:
@@ -312,7 +341,7 @@ func test_loss_mid_wave() -> void:
 	EventBus.fortress_destroyed.emit()
 	rs.end_run(&"FORTRESS_DESTROYED")
 	assert_true(buffer == 0, "no wave buffer any more: a kill pays its prestige when it dies")
-	assert_true(_preps == 0, "no PREP after the lost wave")
+	assert_true(wm.wave_state == Enums.WaveState.COMBAT, "no PREP after the lost wave")
 	assert_true(gold.gold == gold_before, "gold of the lost wave is not paid")
 	var profile := _disk(&"profile")
 	var best: Dictionary = profile.get("best_by_start", {})
@@ -440,7 +469,7 @@ func test_summary_blocked_save_silent() -> void:
 	print("\n[CASE] test_summary_blocked_save_silent")
 	_begin()
 	SaveManager.can_write = false
-	assert_true(SaveManager.record_wave_summary(3, 9, 1, 1.0) == ERR_UNAVAILABLE, "A blocked save reports unavailable")
+	assert_true(SaveManager.record_run_progress(3, 9, 1, 1.0) == ERR_UNAVAILABLE, "A blocked save reports unavailable")
 	assert_true(_failures == 0, "No failure is announced")
 	assert_true(_saves == 0, "Nothing is written")
 	assert_true(int(SaveManager.get_section(SaveManager.RUN_FLAG)["waves_cleared"]) == 3, "The flag is still updated in memory")

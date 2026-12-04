@@ -32,6 +32,9 @@ const SETTINGS_PATH := "user://settings.cfg"
 const SETTINGS_SECTION := "settings"
 
 var current: AppState = AppState.BOOT
+## Set by a screen that sends the player to the shop (RunEnd): the shop lives in the menu room, so
+## the menu opens it there on arrival and clears this. The old shop screen is not used.
+var open_shop_in_menu := false
 ## Result of the last run, read by the RunEnd screen.
 var last_run_end_type: StringName = &""
 var last_run_summary: Dictionary = {}

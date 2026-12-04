@@ -159,7 +159,7 @@ func _run_checks() -> void:
 	_check(not (xp_bar.get_node("%PendingLabel") as Control).visible, "no picks waiting yet")
 	_gain_xp(3.0, true)
 	_check((xp_bar.get_node("%LevelLabel") as Label).text == UiFormat.tr_fmt(&"hud.xp.level", {"level": 1}), "level up shows level 1")
-	_check((xp_bar.get_node("%PendingLabel") as Control).visible, "level up shows the pick waiting")
+	_check(not (xp_bar.get_node("%PendingLabel") as Control).visible, "level up shows no pick count: the reward cards show it")
 	_check(is_equal_approx((fill.commander_ratio + fill.tower_ratio) * _to_next(1), 1.0), "carried XP keeps adding up to the new level's XP")
 	EventBus.xp_changed.emit(4.0, 1, 9.0, 1)
 	_check(is_equal_approx((fill.commander_ratio + fill.tower_ratio) * 9.0, 4.0), "XP without xp_gained still fills the bar")

@@ -1,7 +1,7 @@
 extends Node
 ## The only entry point for player progress. Other systems read and change
 ## get_section() dictionaries, then call save(); nobody else touches save files.
-## Wave SUMMARY, run start, run end and the tutorial go through record_* / mark_tutorial_done(); Boot settles a run left in progress with recover_interrupted_run().
+## Run progress, run start, run end and the tutorial go through record_* / mark_tutorial_done(); Boot settles a run left in progress with recover_interrupted_run().
 ##
 ## Missing fields fall back to DEFAULT_DATA, unknown fields are kept and written back.
 ## The main file, then a leftover .tmp, then the .bak are tried in turn. A save from a newer
@@ -193,8 +193,11 @@ func record_run_start(start_wave: int, start_mult: float) -> Error:
 	_run_recorded = false
 	return save()
 
-## Wave SUMMARY: writes the run flag right away, before the summary is shown, even though combat has not ended yet.
-func record_wave_summary(waves_cleared: int, prestige_pending: int, start_wave: int, start_mult: float) -> Error:
+## Wave start and boss death: writes the run flag right away, even though combat has not ended.
+## Refused once the run is recorded, so a late event cannot mark a finished run as in progress.
+func record_run_progress(waves_cleared: int, prestige_pending: int, start_wave: int, start_mult: float) -> Error:
+	if _run_recorded:
+		return ERR_ALREADY_EXISTS
 	_mark_run_in_progress(start_wave, start_mult, waves_cleared, prestige_pending)
 	if not can_write:
 		# The data stays in memory; a blocked save is not reported again on every wave.
@@ -222,7 +225,7 @@ func record_run_end(summary: Dictionary) -> Error:
 	return error
 
 ## Start of the game, before the main menu: a run that was still in progress when the game
-## closed is settled as abandoned from the last wave summary, without the unfinished wave's
+## closed is settled as abandoned from the last run flag write, without the unfinished wave's
 ## buffer. Returns the prestige gained, or NO_RECOVERY when nothing was settled.
 func recover_interrupted_run() -> int:
 	if _recovery_checked:
@@ -276,6 +279,16 @@ func mark_update_section_read(key: String) -> void:
 	if has_read_update_section(key):
 		return
 	get_section(FLAGS).get_or_add("update_log_read", {})[key] = true
+	request_save()
+
+## Encyclopedia pages already opened by themselves for this account ("group/item").
+func has_seen_guide_page(key: String) -> bool:
+	return get_section(FLAGS).get("guide_seen", {}).has(key)
+
+func mark_guide_page_seen(key: String) -> void:
+	if has_seen_guide_page(key):
+		return
+	get_section(FLAGS).get_or_add("guide_seen", {})[key] = true
 	request_save()
 
 ## Version the player ticked "do not show again" for in the update log. Empty = not skipped.

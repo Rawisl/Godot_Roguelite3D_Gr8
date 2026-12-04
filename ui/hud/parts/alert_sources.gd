@@ -8,7 +8,7 @@ extends Node
 var _last_wave := 0
 var _boss_next_known := false
 var _boss_next := false
-## Leaving the Hazard Trial goes back to PREP; the boss warning is still told once per wave.
+## The boss warning is told once per wave.
 var _boss_told_for := 0
 
 func _ready() -> void:

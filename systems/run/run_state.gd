@@ -48,6 +48,8 @@ var wave_prestige_buffer: int = 0
 var _mithril_rngs: Dictionary = {}
 ## Gold bonus from the meta shop, added to wave gold and boss gold.
 var gold_pct_meta: float = 0.0
+## Sell share of this run, locked at run loading; read by Tower.get_sell_value.
+var sell_refund_pct: float = GameConfig.sell_refund_pct
 
 # --- Hazard Trial ---
 var hazard_used: bool = false
@@ -208,7 +210,8 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	if _current_state == &"COMBAT" or _current_state == &"BOSS_COMBAT":
+	# Game time of the whole run: every state counts, every pause (boss intro included) does not.
+	if not _run_is_ended and not TimeManager.is_paused:
 		run_elapsed += delta
 	if weapon_swap_cd > 0.0 and not TimeManager.is_paused and _current_state != &"BOSS_INTRO":
 		weapon_swap_cd = maxf(0.0, weapon_swap_cd - delta)
@@ -232,6 +235,7 @@ func init_from_config(config: RunConfig) -> void:
 	commander_max_hp = config.commander_max_hp
 	emg_repair_heal_pct = config.emg_repair_heal_pct
 	gold_pct_meta = config.gold_pct_meta
+	sell_refund_pct = config.sell_refund_pct
 	emg_repair_charges = GameConfig.emg_repair_charges_start
 	emg_repair_cd = 0.0
 	xp = 0.0

@@ -263,7 +263,7 @@ unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 0, -4)
 
 [node name="CoinFlip" type="Marker3D" parent="Markers/WalkPath" unique_id=903317263]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.83497614, 0, -7.3383436)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.83497614, 0, -5.832692)
 
 [node name="P2" type="Marker3D" parent="Markers/WalkPath" unique_id=608535368]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -13.4)
@@ -295,7 +295,7 @@ unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.22, 0.62, 0.26)
 
 [node name="ShopKeeper" parent="." unique_id=1584203920 instance=ExtResource("shopkeeper_glb")]
-transform = Transform3D(0.9295457, 0, -1.9939772, 0, 2.2, 0, 1.9939772, 0, 0.9295457, 5.4609184, 0.6, -8.660524)
+transform = Transform3D(0.9295457, 0, -1.9939772, 0, 2.2, 0, 1.9939772, 0, 0.9295457, 6.135624, 0.6, -8.9226465)
 script = ExtResource("shopkeeper_script")
 
 [node name="Vignette" type="CanvasLayer" parent="." unique_id=1055717623]
