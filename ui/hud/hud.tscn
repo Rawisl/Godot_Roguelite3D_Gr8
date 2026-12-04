@@ -40,6 +40,7 @@
 
 [ext_resource type="Script" path="res://ui/world/slot_wheel.gd" id="33_wheel"]
 [ext_resource type="ShaderMaterial" uid="uid://cksir6f6ci11x" path="res://ui/theme/modal_blur.tres" id="modal_blur"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/wave_deck.tscn" id="34_deck"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_resbox"]
 content_margin_left = 16.0
@@ -142,6 +143,17 @@ layout_mode = 2
 
 [node name="TutorialHint" parent="Root/SafeArea/Frame/TopCenter" unique_id=1614868657 instance=ExtResource("30_tutorial")]
 layout_mode = 2
+
+[node name="WaveDeck" parent="Root/SafeArea/Frame" instance=ExtResource("34_deck")]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -308.0
+offset_top = 54.0
+offset_right = -198.0
+offset_bottom = 168.0
+grow_horizontal = 2
 
 [node name="TopRight" type="VBoxContainer" parent="Root/SafeArea/Frame" unique_id=215340958]
 layout_mode = 1
