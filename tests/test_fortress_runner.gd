@@ -481,14 +481,17 @@ func test_damage_gating_and_destroy_once() -> void:
 
 
 func test_low_hp_alert_once_per_wave() -> void:
-	await _begin_stage(4, "Low HP alert once per wave", "at 30% HP one T1 alert per wave, again in the next wave")
+	await _begin_stage(4, "Low HP alert once per wave", "at 30% HP one low HP signal per wave and no alert, again in the next wave")
 	var f := _spawn_fortress()
 	var alerts: Array = []
-	var on_alert := func(tier: int, key: StringName, _p: Dictionary):
-		alerts.append([tier, key])
-		_alert_banner.text = "ALERT T%d  %s" % [tier, key]
-		_alert_banner.visible = true
+	var on_alert := func(_tier: int, key: StringName, _p: Dictionary): alerts.append(key)
 	EventBus.alert_requested.connect(on_alert)
+	var warnings: Array[float] = []
+	var on_low := func(ratio: float):
+		warnings.append(ratio)
+		_alert_banner.text = "LOW HP  %d%%" % roundi(ratio * 100.0)
+		_alert_banner.visible = true
+	EventBus.fortress_low_hp.connect(on_low)
 
 	EventBus.wave_started.emit(1, false)
 	_set_state(&"COMBAT")
@@ -496,11 +499,11 @@ func test_low_hp_alert_once_per_wave() -> void:
 	for i in 3:
 		_hit(f, 230)
 		await _wait(step_delay * 0.5)
-	await assert_true(alerts.is_empty(), "31% HP: no alert yet")
+	await assert_true(warnings.is_empty(), "31% HP: no warning yet")
 	_hit(f, 10)
-	await assert_true(alerts.size() == 1 and alerts[0][0] == 1 and alerts[0][1] == &"alert.fortress_low", "30% HP: one T1 alert")
+	await assert_true(warnings.size() == 1 and alerts.is_empty(), "30% HP: one low HP signal, no alert")
 	_hit(f, 50)
-	await assert_true(alerts.size() == 1, "Further damage in the same wave: no second alert")
+	await assert_true(warnings.size() == 1, "Further damage in the same wave: no second signal")
 
 	_alert_banner.visible = false
 	_set_state(&"PREP")
@@ -517,9 +520,10 @@ func test_low_hp_alert_once_per_wave() -> void:
 	_set_state(&"COMBAT")
 	_info_label.text = "Wave 2, COMBAT"
 	_hit(f, 750)
-	await assert_true(alerts.size() == 2, "Next wave: alert fires again")
+	await assert_true(warnings.size() == 2 and alerts.is_empty(), "Next wave: the signal fires again")
 
 	EventBus.alert_requested.disconnect(on_alert)
+	EventBus.fortress_low_hp.disconnect(on_low)
 
 
 func test_repair_any_phase() -> void:

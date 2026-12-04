@@ -65,7 +65,7 @@ func _process(delta: float) -> void:
 	check_frame_rate(real_delta, Engine.get_frames_per_second())
 
 ## Drops x3 to x2 when the frame rate stays under fps_downscale_floor for fps_downscale_duration
-## real seconds, and tells the player. Slowing the game comes before touching AI or scan rates.
+## real seconds, without a message. Slowing the game comes before touching AI or scan rates.
 ## Only x3 is lowered; Pause and the other speeds reset the count.
 func check_frame_rate(real_delta: float, fps: float) -> void:
 	if _time_scale != SCALE_MAX or is_paused or fps >= GameConfig.fps_downscale_floor:
@@ -76,7 +76,6 @@ func check_frame_rate(real_delta: float, fps: float) -> void:
 		return
 	_low_fps_time = 0.0
 	_apply_time_scale(SCALE_MAX - 1)
-	EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.fps_downscale", {})
 
 ## Freezes the whole battle for boss_intro_duration at x1, then gives the chosen speed back and
 ## sends boss_intro_finished. A second call while one runs changes nothing.

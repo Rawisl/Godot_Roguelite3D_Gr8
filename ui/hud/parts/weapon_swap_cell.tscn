@@ -1,0 +1,210 @@
+[gd_scene format=3 uid="uid://d1wtposhiqupr"]
+
+[ext_resource type="Script" uid="uid://cd00oy7njbg3q" path="res://ui/hud/parts/weapon_swap_cell.gd" id="1_cell"]
+[ext_resource type="Script" uid="uid://cnwq4xwphuih7" path="res://ui/hud/parts/cooldown_sweep.gd" id="2_sweep"]
+[ext_resource type="Resource" uid="uid://0of5ymd8bg30" path="res://data/weapons/sword_base.tres" id="3_w0"]
+[ext_resource type="Resource" uid="uid://6a14w2y61wji" path="res://data/weapons/frost.tres" id="4_w1"]
+[ext_resource type="Resource" uid="uid://cl7fghhytp172" path="res://data/weapons/chain_lightning.tres" id="5_w2"]
+[ext_resource type="Resource" uid="uid://dpwu7wxbt0bn4" path="res://data/weapons/burn.tres" id="6_w3"]
+[ext_resource type="Resource" uid="uid://del5wv2jn63xl" path="res://data/weapons/rampage.tres" id="7_w4"]
+[ext_resource type="Resource" uid="uid://brd5ep2wjb484" path="res://data/weapons/swift.tres" id="8_w5"]
+[ext_resource type="Texture2D" uid="uid://li7d2u3ku2vi" path="res://art/ui/hud/hud_parts/key_badge.png" id="12_badge"]
+
+[ext_resource type="Script" path="res://art/cards/card_frame.gd" id="13_frame"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_badge"]
+texture = ExtResource("12_badge")
+content_margin_left = 6.0
+content_margin_top = 2.0
+content_margin_right = 6.0
+content_margin_bottom = 2.0
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_none"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_spark"]
+bg_color = Color(1, 0.8431, 0.4157, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+shadow_color = Color(1, 0.8431, 0.4157, 0.6)
+shadow_size = 18
+
+[node name="WeaponSwapCell" type="Control"]
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 96.0
+offset_bottom = 96.0
+mouse_filter = 1
+script = ExtResource("1_cell")
+weapons = Array[Resource]([ExtResource("3_w0"), ExtResource("4_w1"), ExtResource("5_w2"), ExtResource("6_w3"), ExtResource("7_w4"), ExtResource("8_w5")])
+
+[node name="Divider" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = -19.0
+offset_top = 8.0
+offset_right = -17.0
+offset_bottom = 88.0
+mouse_filter = 2
+color = Color(0.9686, 0.8941, 0.749, 0.7)
+
+[node name="Content" type="Control" parent="."]
+unique_name_in_owner = true
+clip_children = 1
+layout_mode = 0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 92.0
+offset_bottom = 92.0
+mouse_filter = 2
+
+[node name="OldIcon" type="TextureRect" parent="Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_right = 119.0
+offset_bottom = 119.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Icon" type="TextureRect" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 119.0
+offset_bottom = 119.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Sweep" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("2_sweep")
+wedge = true
+
+[node name="CooldownLabel" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_type_variation = &"HudLabel"
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_colors/font_outline_color = Color(0.1098, 0.1216, 0.149, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 30
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="FrameLayer" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="KeyCap" type="PanelContainer" parent="."]
+layout_mode = 0
+offset_left = -2.0
+offset_top = -2.0
+offset_right = 24.0
+offset_bottom = 24.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxTexture_badge")
+
+[node name="KeyLabel" type="Label" parent="KeyCap"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CardLayer" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+process_mode = 1
+layer = 11
+
+[node name="Card" type="Button" parent="CardLayer"]
+unique_name_in_owner = true
+visible = false
+offset_right = 260.0
+offset_bottom = 360.0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_none")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_none")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_none")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_none")
+
+[node name="CardBack" type="Control" parent="CardLayer/Card"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("13_frame")
+is_back = true
+
+[node name="CardFace" type="Control" parent="CardLayer/Card"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("13_frame")
+
+[node name="CardIcon" type="TextureRect" parent="CardLayer/Card/CardFace"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 36.0
+offset_top = 44.0
+offset_right = 224.0
+offset_bottom = 232.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CardName" type="Label" parent="CardLayer/Card/CardFace"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 28.0
+offset_top = 234.0
+offset_right = 232.0
+offset_bottom = 258.0
+theme_override_colors/font_color = Color(1, 0.9804, 0.9412, 1)
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="CardEffect" type="Label" parent="CardLayer/Card/CardFace"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 28.0
+offset_top = 270.0
+offset_right = 232.0
+offset_bottom = 336.0
+theme_override_colors/font_color = Color(0.1451, 0.1176, 0.2745, 1)
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Spark" type="Panel" parent="CardLayer"]
+unique_name_in_owner = true
+visible = false
+offset_right = 28.0
+offset_bottom = 28.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_spark")

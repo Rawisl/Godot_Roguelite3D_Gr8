@@ -396,7 +396,7 @@ func test_view_key_ignored_after_run_end() -> void:
 	rig._on_run_ended(&"FORTRESS_DESTROYED", {})
 	_press_view_key()
 	_check(rig.is_third_person_chosen() and views == [&"THIRD_PERSON"],
-			"view_key_ignored_late_states: T does not turn the view off after the run ended")
+			"view_key_ignored_after_run_end: T does not turn the view off after the run ended")
 
 
 func test_min_distance_without_direction() -> void:

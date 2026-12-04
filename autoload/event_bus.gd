@@ -1,6 +1,5 @@
 extends Node
-# TODO(kiezroth): remove wave_summary_ready and summary_continue_requested together with the summary panel in the HUD rework
-# TODO(kiezroth): in the HUD rework, drop the SUMMARY and REWARD_PICK branches left in the camera, time manager, boss timer, commander, audio manager and HUD parts, which no wave reaches any more
+# TODO(Rawisl): with W12-NG10, drop the SUMMARY and REWARD_PICK branches left in time_manager.gd and commander.gd
 @warning_ignore_start("unused_signal")
 
 #-----------------------Run and Wave-----------------------#
@@ -17,8 +16,6 @@ signal prep_started(cleared_wave: int, prestige_gain: int, seconds_left: float) 
 signal weather_changed(weather_id: StringName, wave_index: int)  # Emitted as the weather starts blending in. An empty ID means clear weather.
 signal state_changed(new_state: StringName, old_state: StringName)  # PREP | COMBAT | BOSS_INTRO | BOSS_COMBAT | HAZARD_TRIAL
 signal wave_preview_ready(wave_index: int, composition: Dictionary, is_boss: bool, modifier_id: StringName)  # modifier_id is empty with no curse card
-signal wave_summary_ready(summary: Dictionary)  # emitted AFTER save completes
-signal summary_continue_requested  # UI -> Wave: press Continue or after 10s countdown in SUMMARY
 signal run_victory(wave_index: int, stats: Dictionary)
 signal victory_continue_requested  # UI -> Wave: the player clicked Continue on the victory screen
 signal fortress_destroyed
@@ -163,7 +160,7 @@ signal tutorial_completed  # emitted when tutorial_done flag is saved
 #------------------------------------------------------#
 
 #-----------------------Weapons and Hazard Trial-----------------------#
-signal weapon_gained(weapon_id: StringName)  # RunState -> UI, SummaryPanel, HUD
+signal weapon_gained(weapon_id: StringName)  # RunState -> UI, HUD
 signal hazard_trial_entered(wave_index: int, enemy_types: Array)  # Wave -> UI, Camera, Combat
 signal hazard_trial_exited(reason: StringName, kills: int, gold: int, xp: float, mithril: int)  # reason: CLEARED | LEFT | DIED, for display only; sent after the HP penalty
 signal hazard_trial_offered(wave_index: int, reward_mult: int, group_size: int, enemy_types: Array)  # Wave -> UI: the reward multiplier and the group of this wave

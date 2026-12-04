@@ -1,48 +1,56 @@
 class_name XpFill
 extends Control
-## Fill of the XP bar: commander XP solid from the left, tower XP striped right after it, so the
-## two parts differ by pattern as well as colour. Drawn, so it needs no texture.
+## XP ring around the avatar. It starts at six o'clock, right of the level diamond, and fills clockwise.
 
-@export var track_color := Color(0.1647, 0.1843, 0.2275)
-@export var commander_color := Color(0.9098, 0.7608, 0.3529)
-@export var tower_color := Color(0.2471, 0.498, 0.8157)
-@export var stripe_color := Color(0.1098, 0.1216, 0.149, 0.55)
-@export var stripe_gap := 9.0
-@export var stripe_width := 3.0
+## Inner and outer edge of the ring, as shares of half the control size.
+@export var inner_radius := 0.845
+@export var outer_radius := 0.972
+## Dark band behind the ring; it also hides the heads of the HP bars.
+@export var track_color := Color(0.051, 0.059, 0.075)
+@export var fill_color := Color(0.96, 0.74, 0.25)
+## How fast the ring follows a new value: the share of the remaining gap closed per second.
+@export var follow_rate := 7.0
 
-## Shares of the bar, 0..1. The tower part never runs past the end of the bar.
-var commander_ratio := 0.0
-var tower_ratio := 0.0
+const SEGMENTS := 128
 
-func set_parts(commander: float, tower: float) -> void:
-	commander_ratio = clampf(commander, 0.0, 1.0)
-	tower_ratio = clampf(tower, 0.0, 1.0 - commander_ratio)
+## Share of the ring that shows, 0..1. It follows the target below a little at a time.
+var ratio := 0.0
+var _target := 0.0
+
+func _ready() -> void:
+	set_process(false)
+
+## The ring grows or shrinks towards the new share.
+func set_share(share: float) -> void:
+	_target = clampf(share, 0.0, 1.0)
+	set_process(true)
+
+## The ring jumps to the new share at once, with no sweep.
+func snap_share(share: float) -> void:
+	set_share(share)
+	ratio = _target
+	set_process(false)
+	queue_redraw()
+
+## Real time, so the ring does not fill faster at x2 and x3.
+func _process(delta: float) -> void:
+	var real := delta / maxf(Engine.time_scale, 0.001)
+	ratio = lerpf(ratio, _target, 1.0 - exp(-follow_rate * real))
+	if absf(ratio - _target) < 0.0005:
+		ratio = _target
+		set_process(false)
 	queue_redraw()
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), track_color)
-	var commander_w := size.x * commander_ratio
-	if commander_w > 0.0:
-		draw_rect(Rect2(0.0, 0.0, commander_w, size.y), commander_color)
-	var tower_w := size.x * tower_ratio
-	if tower_w <= 0.0:
-		return
-	var left := commander_w
-	var right := commander_w + tower_w
-	draw_rect(Rect2(left, 0.0, tower_w, size.y), tower_color)
-	_draw_stripes(left, right)
+	_draw_band(0.0, 1.0, track_color)
+	_draw_band(0.0, ratio, fill_color)
 
-## Diagonal lines from bottom left to top right, cut to the tower part.
-func _draw_stripes(left: float, right: float) -> void:
-	var h := size.y
-	if h <= 0.0:
+## The part of the ring between two shares of a turn, drawn as one smooth arc.
+func _draw_band(from: float, to: float, color: Color) -> void:
+	if to - from < 0.0005:
 		return
-	var x := left - h
-	while x < right:
-		var t0 := clampf((left - x) / h, 0.0, 1.0)
-		var t1 := clampf((right - x) / h, 0.0, 1.0)
-		if t1 > t0:
-			var a := Vector2(x + h * t0, h * (1.0 - t0))
-			var b := Vector2(x + h * t1, h * (1.0 - t1))
-			draw_line(a, b, stripe_color, stripe_width, true)
-		x += stripe_gap
+	var half := size.x * 0.5
+	var width := half * (outer_radius - inner_radius)
+	var radius := half * (outer_radius + inner_radius) * 0.5
+	var start := TAU * from + PI * 0.5
+	draw_arc(size * 0.5, radius, start, TAU * to + PI * 0.5, maxi(8, ceili((to - from) * SEGMENTS)), color, width, true)

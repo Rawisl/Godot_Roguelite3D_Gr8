@@ -1,36 +1,51 @@
 class_name AlertLayer
 extends Control
-## Shows alert_requested: T1 as the banner in the middle, T2 as toasts at the top centre, T3 as
-## small toasts at the bottom right. At most one banner and three toasts at once; the rest wait,
-## T1 first, then by tier, then by time. The same alert is not shown again within repeat_gap
-## (params "repeat" = true skips that, for countdowns). Lifetimes run in real time, so x2, x3 and
-## Pause do not change them. The panels are placed in the scene; nothing is created here.
-## Each panel has a tone mark, the main line and an optional second line (params "sub_key", read
-## with the same params), so a toast never needs a sentence with punctuation. An alert with
+## Shows alert_requested: T1 as the banner in the middle, T2 and T3 as toasts of one shape in a
+## single column at the bottom right, T2 in orange and T3 in yellow. At most one banner and three
+## toasts at once. A new toast pushes out the oldest one that is not more urgent than itself; when
+## all three are more urgent it waits, and what waits is shown by tier, then by time. The same alert
+## is not shown again within repeat_gap (params "repeat" = true skips that, for countdowns).
+## Lifetimes run in real time, so x2, x3 and Pause do not change them. The panels are placed in the
+## scene; nothing is created here.
+## Each panel has a tone mark, the main line and optional smaller lines: params "sub_key" (read with
+## the same params) or params "subs", up to three {"key", "params"} entries. An alert with
 ## params "merge" replaces the one of the same group still on screen or waiting, and restarts its
 ## time, instead of stacking a second toast.
 
 ## How long each tier stays, in real seconds.
 @export var banner_time := 3.0
-@export var t2_time := 2.5
-@export var t3_time := 2.0
+@export var toast_time := 6.5
+## How long a new toast takes to slide in from the right, in real seconds.
+@export var slide_time := 0.25
 ## Gap before the same alert key may show again, in real seconds.
 @export var repeat_gap := 5.0
 ## Toasts on screen at once, T2 and T3 together.
 @export var max_toasts := 3
-## Widest the banner and the top toasts may get before their lines wrap, so they stay between the
-## left column and the open wave preview on the right (1920 wide layout).
-@export var max_centre_width := 440.0
+## Widest the banner may get before its lines wrap (1920 wide layout).
+@export var max_centre_width := 611.0
+## Distance of the banner from the top of the screen.
+@export var banner_top := 266.0
+## Smallest height of a toast and the gap between two of them.
+@export var toast_height := 77.0
+@export var toast_gap := 12.0
+
+@export_group("Toast looks")
+@export var orange_style: StyleBox
+@export var yellow_style: StyleBox
+## Tone marks, dark enough to read on the paper of the toast.
+@export var toast_orange := Color(0.9608, 0.6, 0.2471)
+@export var toast_yellow := Color(0.96, 0.74, 0.25)
 
 var _queue: Array[Dictionary] = []
 var _last_shown: Dictionary = {}  # key -> real time it was last queued
 var _order := 0
 
 @onready var _banner: PanelContainer = %Banner
-@onready var _top: VBoxContainer = %ToastTop
-@onready var _bottom: VBoxContainer = %ToastBottom
+@onready var _column: Control = %ToastColumn
 
 func _ready() -> void:
+	for panel in _toasts():
+		panel.minimum_size_changed.connect(_layout, CONNECT_DEFERRED)
 	_hide_all()
 	EventBus.alert_requested.connect(_on_alert_requested)
 	EventBus.run_started.connect(clear)
@@ -42,16 +57,11 @@ func clear() -> void:
 	_hide_all()
 
 func _hide_all() -> void:
-	_banner.visible = false
-	_banner.set_meta(&"until", 0.0)
-	for column in [_top, _bottom]:
-		for toast in column.get_children():
-			(toast as Control).visible = false
-			toast.set_meta(&"until", 0.0)
+	for panel in _all_panels():
+		panel.visible = false
+		panel.set_meta(&"until", 0.0)
 
 func _on_alert_requested(tier: int, key: StringName, params: Dictionary) -> void:
-	if key in [&"alert.commander_low", &"alert.fortress_low"]:
-		return
 	var now := TimeManager.real_time
 	if params.has("merge") and _merge(key, params):
 		_last_shown[key] = now
@@ -73,6 +83,10 @@ func _process(_delta: float) -> void:
 			freed = true
 	if freed:
 		_pump()
+		_layout()
+	for toast in _toasts():
+		if toast.visible:
+			toast.position.x = _slide_offset(toast)
 
 ## Shows what fits, T1 first, then by tier, then oldest.
 func _pump() -> void:
@@ -86,38 +100,83 @@ func _pump() -> void:
 
 func _try_show(item: Dictionary) -> bool:
 	var tier: int = item.tier
-	var panel: Control
-	var life: float
+	var panel: PanelContainer
 	if tier == 1:
 		if _banner.visible:
 			return false
 		panel = _banner
-		life = banner_time
 	else:
-		if visible_toast_count() >= max_toasts:
-			return false
-		panel = _free_toast(_top if tier == 2 else _bottom)
+		panel = _toast_for(tier)
 		if panel == null:
 			return false
-		life = t2_time if tier == 2 else t3_time
+		_style_toast(panel, tier)
 	_fill(panel, item.key, item.params)
+	panel.set_meta(&"tier", tier)
+	panel.set_meta(&"order", item.order)
 	panel.set_meta(&"merge", item.params.get("merge", &""))
-	panel.set_meta(&"until", TimeManager.real_time + life)
+	panel.set_meta(&"until", TimeManager.real_time + (banner_time if tier == 1 else toast_time))
+	panel.set_meta(&"shown_at", TimeManager.real_time)
 	panel.visible = true
-	# Newest toast at the end of its column.
-	panel.get_parent().move_child(panel, -1)
+	if panel != _banner:
+		# Newest toast last, which is the bottom of the column.
+		_column.move_child(panel, -1)
+		_layout()
 	return true
 
-## Panel > Row > [mark, Texts > [main line, second line]].
+## A hidden toast, or the oldest one that is not more urgent than the new tier. Null to wait.
+func _toast_for(tier: int) -> PanelContainer:
+	var oldest: PanelContainer = null
+	for toast in _toasts():
+		if not toast.visible:
+			if visible_toast_count() < max_toasts:
+				return toast
+			continue
+		if int(toast.get_meta(&"tier")) < tier:
+			continue
+		if oldest == null or int(toast.get_meta(&"order")) < int(oldest.get_meta(&"order")):
+			oldest = toast
+	return oldest
+
+func _style_toast(panel: PanelContainer, tier: int) -> void:
+	var orange := tier == 2
+	panel.add_theme_stylebox_override(&"panel", orange_style if orange else yellow_style)
+	var mark := panel.get_child(0).get_child(0) as NoticeGlyph
+	mark.warning = orange
+	mark.color = toast_orange if orange else toast_yellow
+
+## Stacks the toasts from the bottom of the column up. Tall ones grow the stack upwards.
+func _layout() -> void:
+	var bottom := _column.size.y
+	var toasts := _toasts()
+	toasts.reverse()
+	for toast in toasts:
+		if not toast.visible:
+			continue
+		var height := maxf(toast_height, toast.get_combined_minimum_size().y)
+		bottom -= height
+		toast.size = Vector2(_column.size.x, height)
+		toast.position = Vector2(_slide_offset(toast), bottom)
+		bottom -= toast_gap
+
+func _slide_offset(toast: Control) -> float:
+	var age := TimeManager.real_time - float(toast.get_meta(&"shown_at", 0.0))
+	var left := 1.0 - clampf(age / maxf(slide_time, 0.001), 0.0, 1.0)
+	return _column.size.x * left * left
+
+## Panel > Row > [mark, Texts > [main line, smaller lines...]].
 func _fill(panel: Control, key: StringName, params: Dictionary) -> void:
 	var texts := panel.get_child(0).get_child(1)
 	(texts.get_child(0) as Label).text = UiFormat.tr_fmt(key, params)
-	var sub := texts.get_child(1) as Label
+	var subs: Array = params.get("subs", [])
 	var sub_key: StringName = params.get("sub_key", &"")
-	sub.visible = sub_key != &""
-	sub.text = UiFormat.tr_fmt(sub_key, params) if sub.visible else ""
+	if subs.is_empty() and sub_key != &"":
+		subs = [{"key": sub_key, "params": params}]
+	for i in range(1, texts.get_child_count()):
+		var line := texts.get_child(i) as Label
+		line.visible = i <= subs.size()
+		line.text = UiFormat.tr_fmt(subs[i - 1]["key"], subs[i - 1].get("params", {})) if line.visible else ""
 	panel.set_meta(&"key", key)
-	if panel == _banner or panel.get_parent() == _top:
+	if panel == _banner:
 		_fit_width(panel, texts.get_children())
 
 ## Lets the lines wrap only when the alert would be wider than max_centre_width. Widths are read from
@@ -136,17 +195,16 @@ func _fit_width(panel: Control, lines: Array) -> void:
 	for line: Label in lines:
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrap else TextServer.AUTOWRAP_OFF
 		line.custom_minimum_size.x = max_centre_width - extra if wrap else 0.0
-	if panel == _banner:
-		_centre_banner.call_deferred()
+	_centre_banner.call_deferred()
 
-## The banner sits on its own anchor; after a size change it is put back in the middle.
+## The banner hangs from the top centre; after a size change it is put back in the middle.
 func _centre_banner() -> void:
 	_banner.reset_size()
 	var half := _banner.size * 0.5
 	_banner.offset_left = -half.x
 	_banner.offset_right = half.x
-	_banner.offset_top = -half.y
-	_banner.offset_bottom = half.y
+	_banner.offset_top = banner_top
+	_banner.offset_bottom = banner_top + _banner.size.y
 
 ## Updates the alert of the same group on screen (restarting its time) or waiting. False when none.
 func _merge(key: StringName, params: Dictionary) -> bool:
@@ -154,8 +212,7 @@ func _merge(key: StringName, params: Dictionary) -> bool:
 	for panel in _all_panels():
 		if panel.visible and panel.get_meta(&"merge", &"") == group:
 			_fill(panel, key, params)
-			var tier := 1 if panel == _banner else (2 if panel.get_parent() == _top else 3)
-			panel.set_meta(&"until", TimeManager.real_time + [banner_time, t2_time, t3_time][tier - 1])
+			panel.set_meta(&"until", TimeManager.real_time + (banner_time if panel == _banner else toast_time))
 			return true
 	for item in _queue:
 		if item.params.get("merge", &"") == group:
@@ -172,25 +229,22 @@ func shown_texts() -> Array[String]:
 			texts.append((panel.get_child(0).get_child(1).get_child(0) as Label).text)
 	return texts
 
-func _free_toast(column: VBoxContainer) -> Control:
-	for toast in column.get_children():
-		if not (toast as Control).visible:
-			return toast
-	return null
+func _toasts() -> Array[PanelContainer]:
+	var toasts: Array[PanelContainer] = []
+	for toast in _column.get_children():
+		toasts.append(toast as PanelContainer)
+	return toasts
 
-func _all_panels() -> Array[Control]:
-	var panels: Array[Control] = [_banner]
-	for column in [_top, _bottom]:
-		for toast in column.get_children():
-			panels.append(toast)
+func _all_panels() -> Array[PanelContainer]:
+	var panels: Array[PanelContainer] = [_banner]
+	panels.append_array(_toasts())
 	return panels
 
 func visible_toast_count() -> int:
 	var count := 0
-	for column in [_top, _bottom]:
-		for toast in column.get_children():
-			if (toast as Control).visible:
-				count += 1
+	for toast in _toasts():
+		if toast.visible:
+			count += 1
 	return count
 
 func is_banner_visible() -> bool:

@@ -1,62 +1,52 @@
-extends MarginContainer
-## Fortress HP. At or under the low HP threshold the bar gets a red border that pulses once and a tag,
-## so the warning does not rely on colour alone. In PREP it also says how to fix it: repair with
-## Mithril, or win a Hazard Trial first when there is no Mithril.
+extends Control
+## Fortress HP under the commander bar. Under the low HP threshold the border of the bar glows red.
+## In PREP it also says how to fix it: repair with Mithril, or win a Hazard Trial first when there is
+## no Mithril.
 
-## Same threshold the Fortress uses for its low HP alert.
-@export var stats: FortressStats = preload("res://data/config/fortress_stats.tres")
+## Both HUD bars warn at the same share of HP.
+@export var commander_stats: CharacterStats = preload("res://data/config/commander_stats.tres")
 ## One full blink (fade out and back), in real seconds.
 @export var blink_period := 0.6
+@export var hp_color := Color(0.239, 0.478, 0.271)
+@export var trail_color := Color(1, 1, 1, 0.4)
 
 var _low := false
 var _prep := false
 var _mithril := 0
 var _reduce_flash := false
-var _blink: Tween
 
-@onready var _title: Label = %Title
-@onready var _bar: ProgressBar = %Bar
-@onready var _value: Label = %Value
-@onready var _low_tag: Label = %LowTag
-@onready var _low_border: Panel = %LowBorder
+@onready var _bar: HpBar = %Bar
 @onready var _hint_box: PanelContainer = %RepairHintBox
 @onready var _hint: Label = %RepairHint
 
 func _ready() -> void:
-	_title.text = tr(&"hud.fortress")
-	_low_tag.text = tr(&"hud.fortress_low")
+	_bar.fill_color = hp_color
+	_bar.trail_color = trail_color
 	_reduce_flash = bool(GameState.get_setting(&"reduce_flash", false))
 	_refresh_low()
 	_prep = GameState.wave_state == &"PREP"
 	_refresh_hint()
+	EventBus.run_started.connect(_on_run_started)
 	EventBus.fortress_hp_changed.connect(_on_hp_changed)
 	EventBus.mithril_changed.connect(func(value: int, _delta: int) -> void:
 		_mithril = value
 		_refresh_hint())
 	EventBus.settings_changed.connect(_on_settings_changed)
 
+func _on_run_started() -> void:
+	_bar.reset()
+
 func _on_hp_changed(hp: int, max_hp: int, _delta: int) -> void:
-	_bar.max_value = max_hp
-	_bar.value = hp
-	_value.text = UiFormat.tr_fmt(&"hud.ratio", {"value": hp, "max": max_hp})
-	var low := max_hp > 0 and float(hp) / max_hp <= stats.low_hp_warning_pct
+	_bar.set_hp(hp, max_hp)
+	var low := max_hp > 0 and hp < max_hp * commander_stats.commander_low_hp_warning_pct
 	if low != _low:
 		_low = low
 		_refresh_low()
 		_refresh_hint()
 
-## The entry pulse uses real time during Pause. With reduced flashing the border stays solid.
+## The pulse uses real time during Pause. With reduced flashing the border stays solid.
 func _refresh_low() -> void:
-	_low_tag.visible = _low
-	_low_border.visible = _low
-	if _blink != null:
-		_blink.kill()
-		_blink = null
-	_low_border.modulate.a = 1.0
-	if _low and not _reduce_flash:
-		_blink = create_tween().set_ignore_time_scale()
-		_blink.tween_property(_low_border, "modulate:a", 0.2, blink_period * 0.5)
-		_blink.tween_property(_low_border, "modulate:a", 1.0, blink_period * 0.5)
+	_bar.set_low(_low, _reduce_flash, blink_period)
 
 func _on_settings_changed(_section: StringName, key: StringName, value: Variant) -> void:
 	if key == &"reduce_flash":

@@ -160,7 +160,7 @@ func _on_hp_changed(hp: int, max_hp: int) -> void:
 	_check_low_hp(hp, max_hp)
 
 
-## At low_hp_warning_pct, raise a T1 alert once per wave.
+## At low_hp_warning_pct, emit fortress_low_hp once per wave. The HUD bar shows the warning.
 func _check_low_hp(hp: int, max_hp: int) -> void:
 	if _destroyed or _low_hp_alerted_this_wave or max_hp <= 0 or hp <= 0:
 		return
@@ -169,7 +169,6 @@ func _check_low_hp(hp: int, max_hp: int) -> void:
 		return
 	_low_hp_alerted_this_wave = true
 	EventBus.fortress_low_hp.emit(ratio)
-	EventBus.alert_requested.emit(int(Enums.AlertTier.T1), &"alert.fortress_low", {})
 
 
 func _on_died() -> void:

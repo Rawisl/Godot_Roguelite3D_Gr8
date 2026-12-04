@@ -451,7 +451,7 @@ func test_swap_key() -> void:
 	_key(true)
 	await _hold_past_the_threshold()
 	_key(false)
-	assert_true(rs.equipped_weapon != &"swift", "with no wheel listening, releasing a held key takes the next weapon")
+	assert_true(rs.equipped_weapon == &"swift", "a held press never swaps by itself, even with no wheel listening")
 	for connection in listeners:
 		EventBus.weapon_wheel_requested.connect(connection["callable"])
 	rs.free()
@@ -500,10 +500,10 @@ func test_panel_under_pause() -> void:
 	assert_true(repair.visible and not repair.disabled and durability.text == "0/40", "a broken weapon can be repaired from its row")
 	repair.pressed.emit()
 	assert_true(rs.get_durability(&"swift") == 10 and rs.mithril == 1 and durability.text == "10/40", "the repair button works under the panel pause")
-	var sweep := slot.get_node("%Sweep") as CooldownSweep
+	var sweep := (hud.find_child("WeaponSwapCell", true, false) as WeaponSwapCell).get_node("%Sweep") as CooldownSweep
 	await get_tree().process_frame
 	await get_tree().process_frame
-	assert_true(rs.weapon_swap_cd > 0.0 and sweep.visible, "the weapon slot shows the change cooldown")
+	assert_true(rs.weapon_swap_cd > 0.0 and sweep.visible, "the weapon swap cell shows the change cooldown")
 	rs.weapon_swap_cd = 0.0
 	TimeManager.request_pause(TimeManager.REASON_USER)
 	assert_true(not rs.equip_weapon(&"frost") and not rs.repair_weapon(&"frost") and rs.mithril == 1, "with the user pause both are refused")

@@ -34,7 +34,7 @@ func _ready() -> void:
 	EventBus.weapon_equipped.connect(_on_equipped)
 	EventBus.weapon_gained.connect(_on_gained)
 	EventBus.weapon_durability_changed.connect(_on_durability_changed)
-	EventBus.mithril_changed.connect(_on_state_changed.unbind(1))
+	EventBus.mithril_changed.connect(_on_state_changed.unbind(2))
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 
 func open() -> void:
@@ -152,6 +152,6 @@ func _on_durability_changed(_weapon_id: StringName, _value: int, _max_value: int
 	if visible:
 		refresh()
 
-func _on_state_changed(_new_state: StringName) -> void:
+func _on_state_changed(_new_state: StringName = &"") -> void:
 	if visible:
 		refresh()

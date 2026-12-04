@@ -5,7 +5,7 @@ extends Resource
 
 ## MainMenu, MetaShop and Settings.
 @export var menu: AudioStream
-## PREP, and after the win sting in SUMMARY.
+## PREP, and after the victory sting.
 @export var prep: AudioStream
 ## COMBAT.
 @export var combat: AudioStream
@@ -13,7 +13,7 @@ extends Resource
 @export var boss: AudioStream
 ## RunEnd, after the lose sting.
 @export var run_end: AudioStream
-## Played once when a wave is cleared (SUMMARY).
+## Win sting for a cleared wave; nothing plays it at the moment.
 @export var win_sting: AudioStream
 ## Played once when the run is lost (RunEnd).
 @export var lose_sting: AudioStream

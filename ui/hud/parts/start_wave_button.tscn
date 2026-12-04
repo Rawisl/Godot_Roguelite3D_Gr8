@@ -1,7 +1,27 @@
 [gd_scene format=3 uid="uid://c3jndrrp8vrgp"]
 
 [ext_resource type="Script" uid="uid://2txg3077h8m" path="res://ui/hud/parts/start_wave_button.gd" id="1_eubnk"]
+[ext_resource type="Texture2D" uid="uid://dktndar5mbabr" path="res://art/ui/hud/hud_parts/next_wave_button.png" id="2_icon"]
+
+[sub_resource type="StyleBoxEmpty" id="empty"]
 
 [node name="StartWaveButton" type="Button" unique_id=1260135002]
-custom_minimum_size = Vector2(360, 56)
+custom_minimum_size = Vector2(59, 59)
+offset_right = 59.0
+offset_bottom = 59.0
+focus_mode = 0
+icon_alignment = 1
+expand_icon = true
+theme_override_colors/icon_normal_color = Color(1, 1, 1, 1)
+theme_override_colors/icon_hover_color = Color(1.15, 1.15, 1.15, 1)
+theme_override_colors/icon_pressed_color = Color(0.85, 0.85, 0.85, 1)
+theme_override_colors/icon_hover_pressed_color = Color(0.85, 0.85, 0.85, 1)
+theme_override_colors/icon_disabled_color = Color(1, 1, 1, 0.45)
+theme_override_styles/normal = SubResource("empty")
+theme_override_styles/hover = SubResource("empty")
+theme_override_styles/pressed = SubResource("empty")
+theme_override_styles/hover_pressed = SubResource("empty")
+theme_override_styles/disabled = SubResource("empty")
+theme_override_styles/focus = SubResource("empty")
 script = ExtResource("1_eubnk")
+icon_texture = ExtResource("2_icon")

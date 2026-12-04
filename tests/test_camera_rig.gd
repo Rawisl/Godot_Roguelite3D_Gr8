@@ -153,8 +153,8 @@ func _run() -> void:
 	_check("setting turns reduced motion off", not _rig.reduced_motion)
 	EventBus.commander_mode_changed.emit(&"FRONTLINE")
 
-	# No panning during the boss intro or a reward pick, even in Commander mode.
-	for locked_state in [&"BOSS_INTRO", &"REWARD_PICK"]:
+	# No panning during the boss intro, even in Commander mode.
+	for locked_state in [&"BOSS_INTRO"]:
 		_new_rig()
 		EventBus.commander_mode_changed.emit(&"COMMANDER")
 		_step(0.6)
