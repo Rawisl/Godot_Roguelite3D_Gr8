@@ -280,7 +280,7 @@ func _refresh_unread() -> void:
 func _refresh_book_badge() -> void:
 	var count := BookDiscovery.unread_count()
 	%Encyclopedia.set("unread", count)
-	%Encyclopedia.tooltip_text = tr("encyclopedia.bach_khoa_toan_thu") + " · " + tr("bestiary.discovered") % BookDiscovery.discovered_count()
+	%Encyclopedia.tooltip_text = tr("encyclopedia.bach_khoa_toan_thu") + " · " + UiFormat.tr_fmt(&"bestiary.discovered", {"count": BookDiscovery.discovered_count()})
 	%Encyclopedia.accessibility_name = %Encyclopedia.tooltip_text + " · " + UiFormat.tr_fmt(&"update_log.unread", {"count": count})
 
 func _open_book() -> void:
