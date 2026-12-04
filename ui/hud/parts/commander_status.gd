@@ -37,7 +37,8 @@ func _ready() -> void:
 	EventBus.commander_hp_changed.connect(_on_hp_changed)
 	EventBus.commander_mode_changed.connect(_on_mode_changed)
 	EventBus.run_started.connect(_on_run_started)
-	EventBus.state_changed.connect(_on_state_changed.unbind(1))
+	EventBus.hazard_trial_entered.connect(_set_in_room.bind(true).unbind(2))
+	EventBus.hazard_trial_exited.connect(_set_in_room.bind(false).unbind(5))
 	EventBus.settings_changed.connect(_on_settings_changed)
 
 func _draw_avatar() -> void:
@@ -81,7 +82,6 @@ func _on_run_started() -> void:
 	_shield.visible = false
 
 ## In the Hazard Trial room the bar shows the room copy's HP, so a title above it says so.
-func _on_state_changed(new_state: StringName) -> void:
-	var in_room := new_state == &"HAZARD_TRIAL"
+func _set_in_room(in_room: bool) -> void:
 	_title.text = tr(&"hud.commander_room") if in_room else tr(&"hud.commander")
 	_title.visible = in_room

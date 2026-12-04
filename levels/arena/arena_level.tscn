@@ -1,38 +1,39 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bsrpq84m7ipd6"]
 
-[ext_resource type="PackedScene" path="res://entities/projectile/projectile_pool.tscn" id="8_a28fg"]
-[ext_resource type="Script" path="res://art/occlusion/occlusion_manager.gd" id="10_occl"]
-[ext_resource type="Script" path="res://art/vfx/build_fx_manager.gd" id="11_bfx"]
-[ext_resource type="PackedScene" path="res://entities/fortress/fortress.tscn" id="11_fortress"]
-[ext_resource type="PackedScene" path="res://levels/corridor/slots_layout.tscn" id="12_slots"]
-[ext_resource type="Script" path="res://systems/camera/camera_bounds.gd" id="13_cambounds"]
-[ext_resource type="Script" path="res://systems/camera/camera_rig.gd" id="13_camrig"]
-[ext_resource type="Script" path="res://art/vfx/damage_number_layer.gd" id="13_dmgnum"]
-[ext_resource type="Script" path="res://art/vfx/hit_fx_manager.gd" id="14_hitfx"]
-[ext_resource type="Script" path="res://levels/corridor/ground_grid.gd" id="15_ggrid"]
-[ext_resource type="Script" path="res://art/vfx/aura_fx_manager.gd" id="16_aurafx"]
-[ext_resource type="Script" path="res://art/vfx/destroy_fx_manager.gd" id="17_destroyfx"]
-[ext_resource type="Script" path="res://art/vfx/hit_reaction_manager.gd" id="17_hitreact"]
-[ext_resource type="Script" path="res://art/quality/quality_applier.gd" id="17_quality"]
-[ext_resource type="Script" path="res://art/vfx/telegraph_fx_manager.gd" id="18_telegraphfx"]
-[ext_resource type="Script" path="res://art/vfx/heal_fx_manager.gd" id="19_healfx"]
-[ext_resource type="Script" path="res://art/vfx/skill_fx_manager.gd" id="19_skillfx"]
-[ext_resource type="Script" path="res://art/vfx/boss_fx_manager.gd" id="20_bossfx"]
-[ext_resource type="Script" path="res://art/vfx/immune_fx_manager.gd" id="21_immunefx"]
-[ext_resource type="PackedScene" path="res://levels/corridor/hazard_room.tscn" id="22_hazardroom"]
-[ext_resource type="PackedScene" path="res://levels/corridor/hazard_portal.tscn" id="23_hazardportal"]
-[ext_resource type="Script" path="res://art/vfx/weapon_fx_manager.gd" id="24_weaponfx"]
-[ext_resource type="Script" path="res://levels/arena/arena_level.gd" id="arena_level"]
+[ext_resource type="PackedScene" uid="uid://b1ss2j7jn26og" path="res://entities/projectile/projectile_pool.tscn" id="8_a28fg"]
+[ext_resource type="Script" uid="uid://bnij7d30nqxt0" path="res://art/occlusion/occlusion_manager.gd" id="10_occl"]
+[ext_resource type="Script" uid="uid://be8rmfu2jp2rt" path="res://art/vfx/build_fx_manager.gd" id="11_bfx"]
+[ext_resource type="PackedScene" uid="uid://cr0cm1thifi8i" path="res://entities/fortress/fortress.tscn" id="11_fortress"]
+[ext_resource type="PackedScene" uid="uid://bg8ubpgsvf1gt" path="res://levels/corridor/slots_layout.tscn" id="12_slots"]
+[ext_resource type="Script" uid="uid://crjn2jkgywwl" path="res://systems/camera/camera_bounds.gd" id="13_cambounds"]
+[ext_resource type="Script" uid="uid://bjtky41gm1ecd" path="res://systems/camera/camera_rig.gd" id="13_camrig"]
+[ext_resource type="Script" uid="uid://bcwal67js7t1k" path="res://art/vfx/damage_number_layer.gd" id="13_dmgnum"]
+[ext_resource type="Script" uid="uid://btpnvocgvhv15" path="res://art/vfx/hit_fx_manager.gd" id="14_hitfx"]
+[ext_resource type="Script" uid="uid://bi0ehmxyhpdpo" path="res://levels/corridor/ground_grid.gd" id="15_ggrid"]
+[ext_resource type="Script" uid="uid://bq062ooam7kqg" path="res://art/vfx/aura_fx_manager.gd" id="16_aurafx"]
+[ext_resource type="Script" uid="uid://7b1ybgbmvkdo" path="res://art/vfx/destroy_fx_manager.gd" id="17_destroyfx"]
+[ext_resource type="Script" uid="uid://bugsw0c7vnk0x" path="res://art/vfx/hit_reaction_manager.gd" id="17_hitreact"]
+[ext_resource type="Script" uid="uid://ddigwj24iuhwi" path="res://art/quality/quality_applier.gd" id="17_quality"]
+[ext_resource type="Script" uid="uid://b1g5qc0fjeal3" path="res://art/vfx/telegraph_fx_manager.gd" id="18_telegraphfx"]
+[ext_resource type="Script" uid="uid://bd6nitpisuc5m" path="res://art/vfx/heal_fx_manager.gd" id="19_healfx"]
+[ext_resource type="Script" uid="uid://s8tk5ayl5tn6" path="res://art/vfx/skill_fx_manager.gd" id="19_skillfx"]
+[ext_resource type="Script" uid="uid://bek0xfq4dxoae" path="res://art/vfx/boss_fx_manager.gd" id="20_bossfx"]
+[ext_resource type="Script" uid="uid://tokwkffr20je" path="res://art/vfx/immune_fx_manager.gd" id="21_immunefx"]
+[ext_resource type="PackedScene" uid="uid://dqav6wa12be80" path="res://levels/corridor/hazard_room.tscn" id="22_hazardroom"]
+[ext_resource type="PackedScene" uid="uid://cd384eh4o2vce" path="res://levels/corridor/hazard_portal.tscn" id="23_hazardportal"]
+[ext_resource type="Script" uid="uid://wmc162fpih1r" path="res://art/vfx/weapon_fx_manager.gd" id="24_weaponfx"]
+[ext_resource type="PackedScene" uid="uid://bt87qdtqn0en0" path="res://art/vfx/enemy_explosion_fx_manager.tscn" id="40_enemyexplfx"]
+[ext_resource type="PackedScene" uid="uid://cqkchfwx0mmgx" path="res://art/vfx/boss_slam_fx_manager.tscn" id="41_bossslamfx"]
+[ext_resource type="PackedScene" uid="uid://c0nkej5lsb60e" path="res://levels/arena/spawn_circle/spawn_circle.tscn" id="42_spawncircle"]
+[ext_resource type="Script" uid="uid://d1mm75lax82hy" path="res://art/vfx/summon_fx_manager.gd" id="43_summonfx"]
+[ext_resource type="Script" uid="uid://ddcoikfviru3d" path="res://levels/arena/spawn_circle/lane_warning.gd" id="44_lanewarning"]
+[ext_resource type="PackedScene" path="res://art/weather/weather.tscn" id="45_weather"]
+[ext_resource type="Resource" path="res://levels/arena/arena_grid_data.tres" id="arena_grid"]
+[ext_resource type="Script" uid="uid://cko5pixistvpo" path="res://levels/arena/arena_level.gd" id="arena_level"]
 [ext_resource type="NavigationMesh" path="res://levels/arena/arena_navmesh.tres" id="arena_nav"]
 [ext_resource type="NavigationMesh" path="res://levels/arena/arena_navmesh_large.tres" id="arena_nav_large"]
-[ext_resource type="PackedScene" path="res://levels/arena_blockout/arena_blockout.tscn" id="arena_scene"]
-[ext_resource type="PackedScene" path="res://systems/build/slot.tscn" id="slot_scene"]
-[ext_resource type="Resource" path="res://levels/arena/arena_grid_data.tres" id="arena_grid"]
-[ext_resource type="PackedScene" path="res://art/vfx/enemy_explosion_fx_manager.tscn" id="40_enemyexplfx"]
-[ext_resource type="PackedScene" path="res://art/vfx/boss_slam_fx_manager.tscn" id="41_bossslamfx"]
-[ext_resource type="PackedScene" path="res://levels/arena/spawn_circle/spawn_circle.tscn" id="42_spawncircle"]
-[ext_resource type="Script" path="res://art/vfx/summon_fx_manager.gd" id="43_summonfx"]
-[ext_resource type="Script" path="res://levels/arena/spawn_circle/lane_warning.gd" id="44_lanewarning"]
+[ext_resource type="PackedScene" uid="uid://du1lcv8jo3gj5" path="res://levels/arena_blockout/arena_blockout.tscn" id="arena_scene"]
+[ext_resource type="PackedScene" uid="uid://btoa1luqsnhh5" path="res://systems/build/slot.tscn" id="slot_scene"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1fbt3"]
 
@@ -49,28 +50,18 @@ tonemap_mode = 3
 [sub_resource type="BoxShape3D" id="BoxShape3D_ocplc"]
 size = Vector3(67.5, 1, 50)
 
-[sub_resource type="Curve3D" id="Curve3D_lane"]
-_data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 42.6, 0, -0.75, 0, 0, 0, 0, 0, 0, -16.9, 0, 0),
-"tilts": PackedFloat32Array(0, 0)
-}
-point_count = 2
-
-[sub_resource type="CylinderShape3D" id="Cyl_return"]
-height = 4.0
-radius = 5.0
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_8dto7"]
-size = Vector3(8, 4, 16)
-
 [sub_resource type="BoxShape3D" id="BoxShape3D_causeway"]
 size = Vector3(4.4, 1, 10)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_glade"]
 size = Vector3(10, 1, 8)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_side"]
-size = Vector3(8, 4, 6)
+[sub_resource type="Curve3D" id="Curve3D_lane"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 42.6, 0, -0.75, 0, 0, 0, 0, 0, 0, -16.9, 0, 0),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
 
 [sub_resource type="Curve3D" id="Curve3D_lane_north"]
 _data = {
@@ -85,6 +76,16 @@ _data = {
 "tilts": PackedFloat32Array(0, 0, 0, 0)
 }
 point_count = 4
+
+[sub_resource type="CylinderShape3D" id="Cyl_return"]
+height = 4.0
+radius = 5.0
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_8dto7"]
+size = Vector3(8, 4, 16)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_side"]
+size = Vector3(8, 4, 6)
 
 [node name="Level" type="Node3D" unique_id=1239096197]
 script = ExtResource("arena_level")
@@ -113,10 +114,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.55, 0, 0)
 script = ExtResource("13_cambounds")
 size = Vector2(76.5, 45)
 frontline_depth = 39.0
-prep_focus = NodePath("../Markers/CameraStart")
 camera_size_overview = 23.5
+prep_focus = NodePath("../Markers/CameraStart")
 
-[node name="Arena" parent="." instance=ExtResource("arena_scene")]
+[node name="Arena" parent="." unique_id=525750640 instance=ExtResource("arena_scene")]
 
 [node name="NavigationRegion3D" type="NavigationRegion3D" parent="." unique_id=481712762]
 navigation_mesh = ExtResource("arena_nav")
@@ -129,25 +130,25 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.75, -0.5, 0)
 [node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Geometry/Floor" unique_id=285541768]
 shape = SubResource("BoxShape3D_ocplc")
 
-[node name="CausewayNorth" type="StaticBody3D" parent="NavigationRegion3D/Geometry"]
+[node name="CausewayNorth" type="StaticBody3D" parent="NavigationRegion3D/Geometry" unique_id=858514271]
 collision_mask = 0
 
-[node name="Track" type="CollisionShape3D" parent="NavigationRegion3D/Geometry/CausewayNorth"]
+[node name="Track" type="CollisionShape3D" parent="NavigationRegion3D/Geometry/CausewayNorth" unique_id=576038216]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, -0.5, -28)
 shape = SubResource("BoxShape3D_causeway")
 
-[node name="Glade" type="CollisionShape3D" parent="NavigationRegion3D/Geometry/CausewayNorth"]
+[node name="Glade" type="CollisionShape3D" parent="NavigationRegion3D/Geometry/CausewayNorth" unique_id=61713775]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, -0.5, -33)
 shape = SubResource("BoxShape3D_glade")
 
-[node name="CausewaySouth" type="StaticBody3D" parent="NavigationRegion3D/Geometry"]
+[node name="CausewaySouth" type="StaticBody3D" parent="NavigationRegion3D/Geometry" unique_id=257963285]
 collision_mask = 0
 
-[node name="Track" type="CollisionShape3D" parent="NavigationRegion3D/Geometry/CausewaySouth"]
+[node name="Track" type="CollisionShape3D" parent="NavigationRegion3D/Geometry/CausewaySouth" unique_id=1186459872]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, -0.5, 28)
 shape = SubResource("BoxShape3D_causeway")
 
-[node name="Glade" type="CollisionShape3D" parent="NavigationRegion3D/Geometry/CausewaySouth"]
+[node name="Glade" type="CollisionShape3D" parent="NavigationRegion3D/Geometry/CausewaySouth" unique_id=1575467870]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, -0.5, 33)
 shape = SubResource("BoxShape3D_glade")
 
@@ -162,16 +163,16 @@ navigation_layers = 2
 [node name="LaneCurve" type="Path3D" parent="." unique_id=1725652686 groups=["lane_curve"]]
 curve = SubResource("Curve3D_lane")
 
-[node name="LaneCurveNorth" type="Path3D" parent="." groups=["lane_curve"]]
+[node name="LaneCurveNorth" type="Path3D" parent="." unique_id=65372429 groups=["lane_curve"]]
 curve = SubResource("Curve3D_lane_north")
 
-[node name="LaneCurveSouth" type="Path3D" parent="." groups=["lane_curve"]]
+[node name="LaneCurveSouth" type="Path3D" parent="." unique_id=1612798342 groups=["lane_curve"]]
 curve = SubResource("Curve3D_lane_south")
 
 [node name="Slots" parent="." unique_id=1229477472 instance=ExtResource("12_slots")]
 unique_name_in_owner = true
 
-[node name="W4" parent="Slots" instance=ExtResource("slot_scene")]
+[node name="W4" parent="Slots" unique_id=647119964 instance=ExtResource("slot_scene")]
 slot_id = &"W4"
 zone = 0
 
@@ -186,7 +187,7 @@ lane = NodePath("../../LaneCurve")
 
 [node name="Markers" type="Node3D" parent="." unique_id=969002018]
 
-[node name="CameraStart" type="Marker3D" parent="Markers"]
+[node name="CameraStart" type="Marker3D" parent="Markers" unique_id=1299438124]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0, 2)
 
 [node name="ReturnZone" type="Area3D" parent="Markers" unique_id=1031908054]
@@ -225,33 +226,33 @@ metadata/lane = NodePath("../LaneCurve")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="SpawnMain" unique_id=363129922]
 shape = SubResource("BoxShape3D_8dto7")
 
-[node name="Circle" parent="SpawnMain" instance=ExtResource("42_spawncircle")]
+[node name="Circle" parent="SpawnMain" unique_id=213934684 instance=ExtResource("42_spawncircle")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2, 0)
 radius = 4.5
 
-[node name="SpawnNorth" type="Area3D" parent="." groups=["spawn_zone"]]
+[node name="SpawnNorth" type="Area3D" parent="." unique_id=992155621 groups=["spawn_zone"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 2, -33)
 collision_layer = 0
 collision_mask = 0
 metadata/lane = NodePath("../LaneCurveNorth")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="SpawnNorth"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SpawnNorth" unique_id=218761887]
 shape = SubResource("BoxShape3D_side")
 
-[node name="Circle" parent="SpawnNorth" instance=ExtResource("42_spawncircle")]
+[node name="Circle" parent="SpawnNorth" unique_id=1724368334 instance=ExtResource("42_spawncircle")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2, 0)
 radius = 3.0
 
-[node name="SpawnSouth" type="Area3D" parent="." groups=["spawn_zone"]]
+[node name="SpawnSouth" type="Area3D" parent="." unique_id=1489672229 groups=["spawn_zone"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 2, 33)
 collision_layer = 0
 collision_mask = 0
 metadata/lane = NodePath("../LaneCurveSouth")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="SpawnSouth"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SpawnSouth" unique_id=2113300549]
 shape = SubResource("BoxShape3D_side")
 
-[node name="Circle" parent="SpawnSouth" instance=ExtResource("42_spawncircle")]
+[node name="Circle" parent="SpawnSouth" unique_id=1337861464 instance=ExtResource("42_spawncircle")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2, 0)
 radius = 3.0
 
@@ -288,9 +289,9 @@ script = ExtResource("18_telegraphfx")
 [node name="SkillFxManager" type="Node" parent="." unique_id=1952406317]
 script = ExtResource("19_skillfx")
 
-[node name="EnemyExplosionFxManager" parent="." instance=ExtResource("40_enemyexplfx")]
+[node name="EnemyExplosionFxManager" parent="." unique_id=15619729 instance=ExtResource("40_enemyexplfx")]
 
-[node name="BossSlamFxManager" parent="." instance=ExtResource("41_bossslamfx")]
+[node name="BossSlamFxManager" parent="." unique_id=1005221307 instance=ExtResource("41_bossslamfx")]
 
 [node name="BossFxManager" type="Node" parent="." unique_id=583914276]
 script = ExtResource("20_bossfx")
@@ -298,11 +299,16 @@ script = ExtResource("20_bossfx")
 [node name="ImmuneFxManager" type="Node" parent="." unique_id=1468203957]
 script = ExtResource("21_immunefx")
 
-[node name="LaneWarning" type="Node" parent="."]
+[node name="LaneWarning" type="Node" parent="." unique_id=573964605]
 process_mode = 1
 script = ExtResource("44_lanewarning")
 
-[node name="SummonFxManager" type="Node" parent="."]
+[node name="Weather" parent="." unique_id=987435890 node_paths=PackedStringArray("world", "sun", "camera_rig") instance=ExtResource("45_weather")]
+world = NodePath("../Environment")
+sun = NodePath("../DirectionalLight3D")
+camera_rig = NodePath("../CameraRig")
+
+[node name="SummonFxManager" type="Node" parent="." unique_id=923977636]
 process_mode = 1
 script = ExtResource("43_summonfx")
 

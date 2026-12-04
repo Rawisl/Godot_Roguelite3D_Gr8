@@ -4,7 +4,7 @@ extends Node
 ## summary, then the keys replay each step by hand.
 ## 1: four T2 toasts at once (the oldest is pushed out). 2: a T1 banner. 3: a T3 toast. 4: a weapon from a boss.
 ## 5: a heal station runs low, then is drained. M: Frontline / Commander. P: pause / resume.
-## E: enter the room (or click the Hazard Trial marker). K: one enemy done in the room.
+## E: enter the room. K: one enemy done in the room.
 ## W: win the room. D: die in the room. Leave: the button in the room. N: next wave's PREP.
 
 const ROOM_TYPES: Array = [&"grunt", &"grunt", &"archer", &"brute", &"grunt"]
@@ -21,10 +21,25 @@ var _xp := 0.0
 var _enter_requests := 0
 var _leave_requests := 0
 
+class BillboardHero extends Node3D:
+	func get_stat(_stat: StringName, fallback: float) -> float:
+		return fallback
+
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	EventBus.hazard_enter_requested.connect(_on_enter_requested)
 	EventBus.hazard_leave_requested.connect(_on_leave_requested)
+	var portal := preload("res://levels/corridor/hazard_portal.tscn").instantiate() as HazardPortal
+	add_child(portal)
+	var hero := BillboardHero.new()
+	hero.add_to_group(&"commander")
+	add_child(hero)
+	var camera := Camera3D.new()
+	add_child(camera)
+	camera.position = Vector3(0, 5, 10)
+	camera.look_at(Vector3(0, 3, 0))
+	camera.make_current()
 	await get_tree().process_frame
 	await _run_checks()
 	_new_run()
@@ -76,7 +91,7 @@ func _new_run() -> void:
 func _enter_prep() -> void:
 	EventBus.next_wave_available_changed.emit(true)
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-	EventBus.hazard_trial_offered.emit(_wave, 1, ROOM_TYPES.size(), ROOM_TYPES)
+	EventBus.hazard_trial_offered.emit(_wave, 3, ROOM_TYPES.size(), ROOM_TYPES)
 
 func _next_wave() -> void:
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
@@ -91,7 +106,6 @@ func _on_enter_requested() -> void:
 	_remaining = ROOM_TYPES.size()
 	_gold = 0
 	_xp = 0.0
-	EventBus.state_changed.emit(&"HAZARD_TRIAL", GameState.wave_state)
 	EventBus.hazard_trial_entered.emit(_wave, ROOM_TYPES)
 
 func _on_leave_requested() -> void:
@@ -157,8 +171,8 @@ func _run_checks() -> void:
 	var gate := _find("HazardGate") as HazardGate
 	var start := _find("StartWaveButton") as Control
 	_check(gate.visible and gate.lock_reason() == &"" and not gate.disabled, "PREP, Frontline: the marker is ready")
-	_check(gate.tooltip_text.contains(tr(&"enemy.archer")) and gate.tooltip_text.contains("Mithril"), "the tooltip lists the group and the Mithril")
-	_check(start.visible, "the next wave button shows in PREP")
+	_check((gate.get_node("%Status") as Label).text.ends_with("x3"), "the billboard displays the offered multiplier")
+	_check(start.visible, "the next wave button is available")
 	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	_check(gate.lock_reason() == &"hud.hazard.frontline" and gate.disabled, "Commander mode: grey with the reason")
 	EventBus.commander_mode_changed.emit(&"FRONTLINE")
@@ -179,11 +193,11 @@ func _run_checks() -> void:
 	_check(_enter_requests == 1, "E asks to enter the room")
 	_check(not fortress_panel.visible, "entering closes the open panel")
 	var room := _find("HazardHud") as HazardHud
-	_check(room.visible and not gate.visible, "in the room: room HUD shown, marker hidden")
+	_check(room.visible and not gate.visible and start.visible, "in the room: leave and next wave buttons are shown")
+	EventBus.wave_started.emit(_wave + 1, false)
 	var counter := _find("WaveCounter")
-	_check((counter.get_node("%Wave") as Label).text == UiFormat.tr_fmt(&"hud.wave_of", {"wave": _wave, "max": GameConfig.victory_wave}),
-		"the room keeps the wave number of outside")
-	_check(_find("FortressBar").modulate.a < 1.0, "the Fortress bar fades in the room")
+	_check((counter.get_node("%Wave") as Label).text.contains(str(_wave + 1)), "the HUD tracks the arena wave from the room")
+	_check(_find("FortressBar").modulate.a == 1.0, "the Fortress bar stays visible in the room")
 	_check((_find("CommanderStatus").get_node("%Title") as Label).text == tr(&"hud.commander_room"), "the commander HP is the room copy's")
 	var speed := _find("SpeedButtons")
 	var x3 := speed.find_children("*", "Button", true, false).back() as Button
@@ -210,16 +224,16 @@ func _run_checks() -> void:
 	# A new wave unlocks the room again; winning shows the Mithril.
 	_next_wave()
 	_check(gate.lock_reason() == &"", "the next wave's PREP unlocks the room")
-	gate.pressed.emit()
+	gate._unhandled_input(key)
 	while _remaining > 0:
 		_enemy_done()
 	_exit_room(&"CLEARED")
-	_check(layer.shown_keys().has(&"alert.hazard.left"), "a cleared room shows the same result toast")
+	_check(layer.shown_keys().has(&"alert.hazard.left"), "winning shows the result toast with the rewards")
 	layer.clear()
 	_next_wave()
-	gate.pressed.emit()
+	gate._unhandled_input(key)
 	_exit_room(&"DIED")
-	_check(layer.shown_keys().has(&"alert.hazard.left"), "dying in the room shows the same result toast")
+	_check(layer.shown_keys().has(&"alert.hazard.left"), "dying in the room shows its toast")
 	layer.clear()
 	layer.toast_time = 6.5
 	layer.banner_time = 3.0

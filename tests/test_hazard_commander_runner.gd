@@ -26,7 +26,9 @@ func _ready() -> void:
 		child.set_physics_process(false)
 	await get_tree().process_frame
 	test_snapshot_and_locks()
+	test_max_hp_pick_in_room()
 	await test_room_death()
+	test_outside_recovery_and_level()
 	test_uncapped_room_damage()
 	await test_damage_sources()
 	test_weapon_effects_outside_hazard()
@@ -51,7 +53,6 @@ func assert_true(condition: bool, label: String) -> void:
 func _enter() -> void:
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	EventBus.hazard_trial_entered.emit(1, [&"grunt"])
-	EventBus.state_changed.emit(&"HAZARD_TRIAL", GameState.wave_state)
 
 
 func _leave() -> void:
@@ -98,7 +99,6 @@ func test_snapshot_and_locks() -> void:
 	_run_state.chain_cd = 3.0
 	var stats: Dictionary = _commander.stat_block.export_state()
 	EventBus.hazard_trial_entered.emit(1, [&"grunt"])
-	EventBus.state_changed.emit(&"HAZARD_TRIAL", GameState.wave_state)
 	assert_true(_commander.hazard_trial_state.is_in_room() and not _run_state.hazard_session.is_empty(), "entry stores the snapshot in RunState")
 	EventBus.hazard_trial_entered.emit(1, [&"grunt"])
 	assert_true(_run_state.hazard_session["hp"] == 70.0, "duplicate entry preserves the original snapshot")
@@ -111,11 +111,10 @@ func test_snapshot_and_locks() -> void:
 	assert_true(repair.get_denial_reason() == EmergencyRepair.REASON_NOT_COMMANDER, "Frontline room refuses Emergency Repair")
 	var heal := _commander.get_node("HealChannel") as HealChannel
 	for state in Enums.WaveState.keys():
-		if state in ["PREP", "COMBAT", "BOSS_COMBAT"]:
+		if state == "HAZARD_TRIAL":
 			continue
 		EventBus.state_changed.emit(StringName(state), GameState.wave_state)
 		assert_true(heal.get_block_reason() == &"WAVE_STATE", "%s refuses station healing" % state)
-	EventBus.state_changed.emit(&"HAZARD_TRIAL", GameState.wave_state)
 	_commander.stat_block.set_add(&"sword_damage", &"snapshot_test", 99.0)
 	_commander.stat_block.set_mul(&"sword_range", &"room_only", 2.0)
 	_commander.skill_runner.set_skill_level(&"whirlwind", 3)
@@ -136,7 +135,7 @@ func test_snapshot_and_locks() -> void:
 	_leave()
 	EventBus.skill_cooldown_changed.disconnect(capture)
 	assert_true(restored_chain == [Vector2(3.0, 5.0)], "room exit refreshes the shared cooldown with another weapon equipped")
-	assert_true(health.hp == 70 and health.max_hp == 100 and health.dot_remainder == 0.25, "70/100 HP and DoT remainder restored without PREP heal")
+	assert_true(health.hp == 55 and health.max_hp == 100 and health.dot_remainder == 0.25, "50 damage in the room costs 15 outside HP and preserves DoT remainder")
 	assert_true(_run_state.equipped_weapon == &"swift" and is_equal_approx(_commander.get_stat(&"sword_range", 2.2), 2.2 * 0.7),
 		"the weapon changed in the room stays in hand with its range")
 	_run_state.equipped_weapon = &"sword_base"
@@ -148,16 +147,36 @@ func test_snapshot_and_locks() -> void:
 	assert_true(not DamageCalc.has_cap_hook() and _run_state.hazard_session.is_empty(), "room exit clears cap and session")
 	health.restore_state(69.5, 100, 0.125)
 	_enter_without_prep()
-	health.take_damage(10)
+	health.take_damage(13)
 	_leave()
-	assert_true(health.get_precise_hp() == 69.5, "fractional HP survives the round trip exactly")
+	assert_true(health.get_precise_hp() == 66.5, "the penalty rounds down and preserves fractional outside HP")
 	_commander.stat_block.clear_source(&"snapshot_test")
 	_commander.skill_runner.reset()
 
 
+
+func test_max_hp_pick_in_room() -> void:
+	var health: HealthComponent = _commander.health
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+	var base_max: int = _commander.stat_block.get_max_hp()
+	health.restore_state(60.0, base_max, 0.0)
+	_enter()
+	health.take_damage(20)
+	EventBus.reward_picked.emit(&"vitality", &"PASSIVE", 1)
+	assert_true(health.max_hp == base_max and _commander.stat_block.get_max_hp() == base_max,
+		"a max HP card picked in the room waits until leaving")
+	_leave()
+	var raised: int = _commander.stat_block.get_max_hp()
+	assert_true(raised == base_max + 15 and health.max_hp == raised,
+		"on leaving, the card raises the restored maximum HP: %d / %d" % [health.max_hp, raised])
+	# Outside HP minus the room penalty, then the card's max HP gain.
+	var expected := 60 - floori(GameConfig.hazard_hp_penalty_pct * 20) + 15
+	assert_true(health.hp == expected, "the restored HP gains what the maximum gained, as outside the room: %d, not %d" % [health.hp, expected])
+	_commander.stat_block.clear_source(&"vitality")
+	health.set_max_hp(_commander.stat_block.get_max_hp())
+
 func _enter_without_prep() -> void:
 	EventBus.hazard_trial_entered.emit(1, [&"grunt"])
-	EventBus.state_changed.emit(&"HAZARD_TRIAL", GameState.wave_state)
 
 
 func test_room_death() -> void:
@@ -171,7 +190,33 @@ func test_room_death() -> void:
 	var animator: AnimationPlayer = _commander._anim_player
 	assert_true(animator.current_animation != String(_commander.ANIM_DEATH), "room death does not play the death animation")
 	_leave()
-	assert_true(_commander.health.hp == 70, "room death restores 70 HP")
+	assert_true(_commander.health.hp == 49, "room death costs 30% of the 70 HP actually lost")
+	_commander.health.restore_state(5.0, 100, 0.0)
+	_enter_without_prep()
+	_commander.health.heal(95)
+	_commander.health.take_damage(100)
+	_leave()
+	assert_true(_commander.health.hp == 1, "the penalty cannot kill the commander outside")
+
+
+func test_outside_recovery_and_level() -> void:
+	var health: HealthComponent = _commander.health
+	health.restore_state(70.0, 100, 0.0)
+	_enter()
+	var room_damage_scale: float = _commander.get_level_damage_scale()
+	health.take_damage(20)
+	_commander.hazard_trial_state.heal_outside(0.1)
+	EventBus.level_up.emit(1, 1)
+	var outside_hp := float(_run_state.hazard_session["hp"])
+	assert_true(outside_hp == 80.0 + _commander.stats.get_level_hp_bonus(1)
+		and health.hp == 50 and health.max_hp == 100
+		and _commander.get_level_damage_scale() == room_damage_scale,
+		"PREP healing and level growth update the outside snapshot only")
+	_leave()
+	assert_true(health.get_precise_hp() == outside_hp - 6.0
+		and _commander.get_level_damage_scale() > room_damage_scale,
+		"leaving applies the penalty after outside recovery and keeps the level growth")
+	EventBus.run_started.emit()
 
 
 func test_uncapped_room_damage() -> void:

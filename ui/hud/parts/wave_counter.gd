@@ -46,7 +46,6 @@ func _ready() -> void:
 	EventBus.run_started.connect(_on_run_started)
 	EventBus.wave_started.connect(_on_wave_started.unbind(1))
 	EventBus.wave_warning.connect(_on_wave_warning.unbind(2))
-	EventBus.hazard_trial_entered.connect(_on_trial_entered)
 	_write_wave()
 
 ## The chains hang from the top edge of the screen, whatever the plate's position is.
@@ -77,11 +76,6 @@ func _on_wave_started(wave_index: int) -> void:
 	_wave_index = wave_index
 	_write_wave()
 	_play_bump()
-
-## The room's wave is the one outside, so only the number is refreshed.
-func _on_trial_entered(wave_index: int, _enemies: Array) -> void:
-	_wave_index = wave_index
-	_write_wave()
 
 ## "Wave N / 30" up to the victory wave, then "Wave N" with the Endless tag.
 func _write_wave() -> void:
