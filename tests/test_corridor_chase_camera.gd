@@ -40,11 +40,10 @@ func _ready() -> void:
 	test_boss_intro_restores_choice()
 	test_hazard_unchanged()
 	test_cursor_captured_in_corridor_chase()
-	test_summary_frees_cursor()
 	test_run_end_frees_cursor()
 	test_selection_frees_cursor()
 	await test_no_picking_while_cursor_captured()
-	test_view_key_ignored_in_summary_reward_and_run_end()
+	test_view_key_ignored_after_run_end()
 	test_min_distance_without_direction()
 	test_wasd_and_c_do_not_pan_in_chase()
 	test_toggle_during_glide()
@@ -286,23 +285,6 @@ func test_cursor_captured_in_corridor_chase() -> void:
 			"cursor_captured_in_corridor_chase: freed when off")
 
 
-func test_summary_frees_cursor() -> void:
-	_combat_rig()
-	rig.toggle_view()
-	_step(0.1)
-	var held := rig.is_cursor_captured()
-	EventBus.state_changed.emit(&"SUMMARY", GameState.wave_state)
-	_check(held and not rig.is_cursor_captured() and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE
-			and not (rig.get_node("Crosshair") as CanvasLayer).visible and rig.is_third_person(),
-			"summary_frees_cursor: the panel can be clicked, the view stays")
-	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
-	_step(0.1)
-	_check(rig.is_cursor_captured(), "summary_frees_cursor: the next wave captures again")
-	EventBus.state_changed.emit(&"REWARD_PICK", GameState.wave_state)
-	_check(not rig.is_cursor_captured() and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE,
-			"reward_pick_frees_cursor: immediately releases even before the tree pauses")
-
-
 func test_run_end_frees_cursor() -> void:
 	_combat_rig()
 	rig.toggle_view()
@@ -376,19 +358,13 @@ func test_no_picking_while_cursor_captured() -> void:
 	selection.free()
 
 
-func test_view_key_ignored_in_summary_reward_and_run_end() -> void:
-	for state in [&"SUMMARY", &"REWARD_PICK"]:
-		_combat_rig()
-		EventBus.state_changed.emit(state, GameState.wave_state)
-		_press_view_key()
-		_check(not rig.is_third_person() and not rig.is_third_person_chosen() and views.is_empty(),
-				"view_key_ignored_late_states: T does nothing in %s" % state)
+func test_view_key_ignored_after_run_end() -> void:
 	_combat_rig()
 	_press_view_key()
 	rig._on_run_ended(&"FORTRESS_DESTROYED", {})
 	_press_view_key()
 	_check(rig.is_third_person_chosen() and views == [&"THIRD_PERSON"],
-			"view_key_ignored_late_states: T does not turn the view off after the run ended")
+			"view_key_ignored_after_run_end: T does not turn the view off after the run ended")
 
 
 func test_min_distance_without_direction() -> void:

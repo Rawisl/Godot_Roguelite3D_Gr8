@@ -320,7 +320,7 @@ func test_frame_rate_downscale() -> void:
 	TimeManager.check_frame_rate(1.0, 20.0)
 	assert_true(TimeManager.get_time_scale() == 3, "A good frame starts the count again")
 	TimeManager.check_frame_rate(1.0, 20.0)
-	assert_true(TimeManager.get_time_scale() == 2 and _alerts.has(&"alert.fps_downscale"), "3 s under the floor drops to x2 and tells the player")
+	assert_true(TimeManager.get_time_scale() == 2 and not _alerts.has(&"alert.fps_downscale"), "3 s under the floor drops to x2 without a message")
 	for i in 5:
 		TimeManager.check_frame_rate(1.0, 10.0)
 	assert_true(TimeManager.get_time_scale() == 2, "x2 is never lowered further")

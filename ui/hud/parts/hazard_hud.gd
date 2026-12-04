@@ -1,7 +1,8 @@
 class_name HazardHud
 extends VBoxContainer
+## The round Leave button of the Hazard Trial, shown only inside the room, and the toast with the
+## rewards of the visit once the room ends.
 const HAZARD := &"HAZARD_TRIAL"
-const RESULT_KEYS := {&"CLEARED": &"alert.hazard.won", &"LEFT": &"alert.hazard.left", &"DIED": &"alert.hazard.died"}
 
 var _in_room := false
 var _paused := false
@@ -9,7 +10,6 @@ var _sent := false
 @onready var _leave: Button = %LeaveButton
 
 func _ready() -> void:
-	_leave.text = tr(&"hud.hazard.leave")
 	_leave.focus_mode = Control.FOCUS_NONE
 	_leave.pressed.connect(_on_leave_pressed)
 	EventBus.run_started.connect(_on_run_started)
@@ -22,7 +22,7 @@ func _ready() -> void:
 func _refresh() -> void:
 	visible = _in_room
 	_leave.disabled = _sent or _paused
-	_leave.tooltip_text = tr(&"hud.hazard.paused") if _paused else ""
+	_leave.tooltip_text = tr(&"hud.hazard.paused") if _paused else tr(&"hud.hazard.leave")
 
 ## One request per room; the wave side ends the room and sends hazard_trial_exited.
 func _on_leave_pressed() -> void:
@@ -47,8 +47,14 @@ func _on_pause_changed(is_paused: bool) -> void:
 	_paused = is_paused
 	_refresh()
 
-## Rewards come from the signal, so the toast shows what RunState actually added.
-func _on_exited(result: StringName, _kills: int, gold: int, xp: float, mithril: int) -> void:
-	var key: StringName = RESULT_KEYS.get(result, &"alert.hazard.left")
-	EventBus.alert_requested.emit(int(Enums.AlertTier.T3), key,
-		{"gold": gold, "xp": UiFormat.num(xp), "mithril": mithril})
+## Rewards come from the signal, so the toast shows what RunState actually added. One line per
+## reward received; the room has no win or loss, so every way out reads the same.
+func _on_exited(_result: StringName, _kills: int, gold: int, xp: float, mithril: int) -> void:
+	var subs: Array[Dictionary] = []
+	if mithril > 0:
+		subs.append({"key": &"alert.hazard.sub_mithril", "params": {"mithril": mithril}})
+	if gold > 0:
+		subs.append({"key": &"alert.hazard.sub_gold", "params": {"gold": gold}})
+	if xp > 0.0:
+		subs.append({"key": &"alert.hazard.sub_xp", "params": {"xp": UiFormat.num(xp)}})
+	EventBus.alert_requested.emit(int(Enums.AlertTier.T3), &"alert.hazard.left", {"subs": subs})

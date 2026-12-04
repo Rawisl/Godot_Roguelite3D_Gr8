@@ -1,29 +1,40 @@
-extends PanelContainer
+extends Control
+# TODO(kiezroth): when the reward cards at the bottom of the screen are on main, check that they draw in
+# front of this bar, also while they slide down, and that they do not cover the skill row.
 
 @export var bosses: Array[BossData] = []
-var _data: BossData
+## The rounded frame behind the HP; the enraged one has the dark red rim and the red glow.
+@export var calm_style: StyleBox
+@export var enraged_style: StyleBox
+## Real seconds a hit takes to drain from the bar; a new hit starts again from where the bar is.
+@export var drain_time := 0.35
 var _max_armor := 0
 var _max_core := 0
+## Bar -> the tween draining it.
+var _drains := {}
 @onready var _name: Label = %BossName
 @onready var _bars: Control = %Bars
 @onready var _core: ProgressBar = %CoreBar
 @onready var _armor: ProgressBar = %ArmorBar
+@onready var _frame: Panel = %Frame
+@onready var _layer_tag: Label = %LayerTag
 @onready var _resist_row: HBoxContainer = %ResistRow
 
 func _ready() -> void:
 	visible = false
+	_layer_tag.text = "x2"
 	for type_name: String in Enums.DamageType.keys():
 		var icon := preload("res://ui/hud/parts/damage_type_icon.gd").new()
 		icon.name = type_name
 		icon.damage_type = Enums.DamageType[type_name]
 		icon.immunity = true
 		icon.tooltip_text = "damage." + type_name.to_lower()
-		icon.custom_minimum_size = Vector2(22, 22)
+		icon.custom_minimum_size = Vector2(24, 24)
 		_resist_row.add_child(icon)
 	EventBus.boss_intro_started.connect(_on_boss_intro_started)
 	EventBus.boss_spawned.connect(_on_boss_spawned)
 	EventBus.boss_hp_changed.connect(_on_boss_hp_changed)
-	EventBus.boss_phase_changed.connect(_on_boss_phase_changed)
+	EventBus.boss_enraged.connect(_show_enraged_frame)
 	EventBus.boss_defeated.connect(_hide)
 	EventBus.run_started.connect(_hide)
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
@@ -36,40 +47,67 @@ func _on_boss_spawned() -> void:
 		_show_boss(BossInfo.find(bosses, &""))
 
 func _show_boss(data: BossData) -> void:
-	_data = data
 	_max_armor = 0
 	_max_core = 0
+	# A new boss fills at once.
+	for bar: ProgressBar in [_armor, _core]:
+		_stop_drain(bar)
+		bar.value = 0
 	_name.text = tr(data.display_name_key) if data != null else ""
 	# No HP before the boss spawns at the end of the intro, so an empty bar never reads as a dead boss.
 	_bars.visible = false
-	_set_phase(Enums.BossPhase.ARMORED)
+	_layer_tag.visible = false
+	_show_calm_frame()
+	# Only the types the armor stops; they go away with the armor.
+	for icon in _resist_row.get_children():
+		icon.visible = data != null and data.is_immune(icon.damage_type, Enums.BossPhase.ARMORED)
+	_resist_row.show()
 	visible = true
 
 ## The first values after a spawn are the full ones, so the largest value seen is the segment size.
-func _on_boss_hp_changed(armor_hp: int, core_hp: int, phase: StringName) -> void:
+func _on_boss_hp_changed(armor_hp: int, core_hp: int, _phase: StringName) -> void:
+	# The killing blow reports the empty HP again after boss_defeated, which must not bring the bar back.
+	if armor_hp <= 0 and core_hp <= 0:
+		_hide()
+		return
 	if not visible:
 		_show_boss(BossInfo.find(bosses, &""))
 	_bars.visible = true
+	# While the armor stands, the boss has two HP layers to get through.
+	_layer_tag.visible = armor_hp > 0
+	_resist_row.visible = armor_hp > 0
 	_max_armor = maxi(_max_armor, armor_hp)
 	_max_core = maxi(_max_core, core_hp)
 	_armor.max_value = maxi(1, _max_armor)
-	_armor.value = armor_hp
+	_drain(_armor, armor_hp)
 	_core.max_value = maxi(1, _max_core)
-	_core.value = core_hp
-	_set_phase(BossInfo.phase_from_name(phase))
+	_drain(_core, core_hp)
 
-func _on_boss_phase_changed(phase: StringName) -> void:
-	_set_phase(BossInfo.phase_from_name(phase))
+## A loss slides down; the first fill and any gain show at once.
+func _drain(bar: ProgressBar, value: float) -> void:
+	_stop_drain(bar)
+	if drain_time <= 0.0 or value >= bar.value:
+		bar.value = value
+		return
+	var tween := create_tween().set_ignore_time_scale().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(bar, "value", value, drain_time)
+	_drains[bar] = tween
 
-func _set_phase(phase: Enums.BossPhase) -> void:
-	for icon in _resist_row.get_children():
-		icon.visible = _data != null and _data.is_immune(icon.damage_type, phase)
-	_resist_row.visible = _resist_row.get_children().any(func(icon: Control) -> bool: return icon.visible)
+func _stop_drain(bar: ProgressBar) -> void:
+	if _drains.has(bar):
+		(_drains[bar] as Tween).kill()
+		_drains.erase(bar)
 
 func _on_state_changed(new_state: StringName) -> void:
-	if new_state == &"PREP" or new_state == &"SUMMARY":
+	if new_state == &"PREP":
 		_hide()
 
 func _hide() -> void:
 	visible = false
-	_data = null
+	_show_calm_frame()
+
+func _show_calm_frame() -> void:
+	_frame.add_theme_stylebox_override(&"panel", calm_style)
+
+func _show_enraged_frame() -> void:
+	_frame.add_theme_stylebox_override(&"panel", enraged_style)

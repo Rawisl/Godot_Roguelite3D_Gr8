@@ -1,5 +1,5 @@
 extends HBoxContainer
-## The Tab key with the current mode and the switch cooldown. Pressing Tab during the
+## Icon and name of the current mode, with the switch cooldown. Pressing Tab during the
 ## cooldown flashes the seconds left; with reduced flashing they change colour instead.
 
 const FRONTLINE := &"FRONTLINE"
@@ -22,16 +22,19 @@ var _reduce_flash := false
 var _normal_color: Color
 var _flash: Tween
 
-@onready var _key_label: Label = %KeyLabel
 @onready var _mode_icon: TextureRect = %ModeIcon
 @onready var _mode_label: Label = %ModeLabel
 @onready var _cooldown: Label = %Cooldown
+@onready var _aura: Control = %AuraBadge
 
 func _ready() -> void:
-	_key_label.text = tr(&"hud.mode.key")
 	_normal_color = _cooldown.get_theme_color(&"font_color")
 	_reduce_flash = bool(GameState.get_setting(&"reduce_flash", false))
+	_aura.tooltip_text = UiFormat.tr_fmt(&"hud.aura.tip", {
+		"pct": roundi(GameConfig.frontline_aura_dmg_bonus * 100.0),
+		"radius": String.num(GameConfig.frontline_aura_radius, 1)})
 	_reset()
+	EventBus.aura_changed.connect(func(active: bool) -> void: _aura.visible = active)
 	EventBus.run_started.connect(_reset)
 	EventBus.commander_mode_changed.connect(_show_mode)
 	EventBus.mode_switch_cooldown_started.connect(_on_cooldown_started)
@@ -58,6 +61,7 @@ func _cooldown_left() -> float:
 
 func _reset() -> void:
 	_cooldown_end = 0.0
+	_aura.visible = false
 	_stop_flash()
 	_show_mode(FRONTLINE)
 

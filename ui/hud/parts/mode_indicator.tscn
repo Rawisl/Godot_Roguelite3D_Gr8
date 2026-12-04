@@ -3,49 +3,82 @@
 [ext_resource type="Script" uid="uid://6qxrok3y2xpm" path="res://ui/hud/parts/mode_indicator.gd" id="1_c7ii2"]
 [ext_resource type="Texture2D" uid="uid://oqrl4lwbn8pk" path="res://art/icons/frontline_mode_icon.png" id="2_c5cty"]
 [ext_resource type="Texture2D" uid="uid://brace7hlisltf" path="res://art/icons/commander_mode_icon.png" id="3_ryxqm"]
+[ext_resource type="Texture2D" uid="uid://bqf3fkb7vl7rp" path="res://art/icons/aura_icon.png" id="4_aura"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxFlat_box"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 14.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxFlat_badge"]
 
 [node name="ModeIndicator" type="HBoxContainer" unique_id=56844471]
 mouse_filter = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 script = ExtResource("1_c7ii2")
 frontline_icon = ExtResource("2_c5cty")
 commander_icon = ExtResource("3_ryxqm")
 
-[node name="KeyCap" type="PanelContainer" parent="." unique_id=2147087016]
-custom_minimum_size = Vector2(64, 64)
+[node name="Box" type="PanelContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_box")
+size_flags_horizontal = 3
+
+[node name="Row" type="HBoxContainer" parent="Box"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="ModeIcon" type="TextureRect" parent="Box/Row" unique_id=1006282205]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 46)
 layout_mode = 2
 size_flags_vertical = 4
-theme_type_variation = &"Keycap"
-
-[node name="KeyLabel" type="Label" parent="KeyCap" unique_id=504706214]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 4
-theme_type_variation = &"KeycapLabel"
-
-[node name="ModeIcon" type="TextureRect" parent="." unique_id=1006282205]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(48, 48)
-layout_mode = 2
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Column" type="VBoxContainer" parent="." unique_id=1022923309]
+[node name="Column" type="VBoxContainer" parent="Box/Row" unique_id=1022923309]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = -4
+alignment = 1
 
-[node name="ModeLabel" type="Label" parent="Column" unique_id=1173179746]
+[node name="ModeLabel" type="Label" parent="Box/Row/Column" unique_id=1173179746]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HudLabel"
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 22
 
-[node name="Cooldown" type="Label" parent="Column" unique_id=915000614]
+[node name="Cooldown" type="Label" parent="Box/Row/Column" unique_id=915000614]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HudLabel"
 theme_override_colors/font_color = Color(0.9098039, 0.7607843, 0.3529412, 1)
 theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 15
+
+[node name="AuraBadge" type="Panel" parent="."]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 1
+theme_override_styles/panel = SubResource("StyleBoxFlat_badge")
+
+[node name="AuraIcon" type="TextureRect" parent="AuraBadge"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = 3.0
+offset_right = -3.0
+offset_bottom = -3.0
+mouse_filter = 2
+texture = ExtResource("4_aura")
+expand_mode = 1
+stretch_mode = 5

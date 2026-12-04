@@ -3,7 +3,7 @@ extends Node
 ## Boss phase and Enrage effects, one rig per boss alive (the Bulwark, the centipede; two at once
 ## each keep their own core).
 ## - Armor break (boss_phase_changed TRANSITION): a burst of steam and armor plates flying off,
-##   the core on the chest lights up orange, and the "Lộ lõi" banner. It stays lit while EXPOSED.
+##   the core on the chest lights up orange. It stays lit while EXPOSED.
 ## - Enrage (boss_enraged): the core turns red and brighter, steam vents from the shoulders for
 ##   the rest of the fight, and the screen shakes once (scaled by the Accessibility setting).
 ## The core pulses slowly (well under 3 times a second) and holds steady with Reduced flashing.
@@ -151,7 +151,6 @@ func _set_phase(rig: Dictionary, phase: StringName) -> void:
 	if phase == &"TRANSITION" and before != &"TRANSITION":
 		_restart(rig.plates)
 		_restart(rig.break_steam)
-		EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.boss_core_exposed", {})
 		if break_shake > 0.0:
 			EventBus.screen_shake_requested.emit(break_shake, &"boss_phase")
 	_apply_core(rig)

@@ -1,12 +1,15 @@
 class_name CooldownSweep
 extends Control
-## A ring that empties clockwise from the top as a cooldown runs out. Drawn, so it needs
-## no texture.
+## A ring that empties clockwise from the top as a cooldown runs out, or in wedge mode a dark
+## wedge over a round cell that shrinks the same way. Drawn, so it needs no texture.
 
 @export var ring_color := Color(0.9098, 0.7608, 0.3529)
 @export var track_color := Color(0.1647, 0.1843, 0.2275)
 @export var ring_width := 4.0
 @export var point_count := 48
+@export var wedge := false
+## The dark fill of wedge mode.
+@export var wedge_color := Color(0.0510, 0.0588, 0.0745, 0.72)
 
 ## Share of the cooldown still left, 0..1.
 var ratio := 0.0:
@@ -18,9 +21,29 @@ var ratio := 0.0:
 		queue_redraw()
 
 func _draw() -> void:
+	if wedge:
+		_draw_wedge()
+		return
 	var center := size * 0.5
 	var radius := minf(size.x, size.y) * 0.5 - ring_width * 0.5
 	draw_arc(center, radius, 0.0, TAU, point_count, track_color, ring_width, true)
 	if ratio > 0.0:
 		var start := -PI * 0.5
 		draw_arc(center, radius, start, start + TAU * ratio, point_count, ring_color, ring_width, true)
+
+## The part already cooled down grows clockwise from the top, the rest stays dark.
+func _draw_wedge() -> void:
+	if ratio <= 0.0:
+		return
+	var center := size * 0.5
+	var radius := minf(size.x, size.y) * 0.5
+	var start := -PI * 0.5 + TAU * (1.0 - ratio)
+	var steps := maxi(ceili(point_count * ratio), 2)
+	# A full wedge is a plain circle, so the polygon never closes on itself.
+	if ratio >= 0.999:
+		draw_circle(center, radius, wedge_color)
+		return
+	var points := PackedVector2Array([center])
+	for i in steps + 1:
+		points.append(center + Vector2.from_angle(start + TAU * ratio * i / steps) * radius)
+	draw_colored_polygon(points, wedge_color)

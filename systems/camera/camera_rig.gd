@@ -34,8 +34,6 @@ const CONTEXT_FRONTLINE := &"FRONTLINE"
 const CONTEXT_COMMANDER := &"COMMANDER"
 const CONTEXT_PREP := &"PREP"
 const STATE_BOSS_INTRO := &"BOSS_INTRO"
-const STATE_REWARD_PICK := &"REWARD_PICK"
-const STATE_SUMMARY := &"SUMMARY"
 const STATE_HAZARD_TRIAL := &"HAZARD_TRIAL"
 const FRAME_FRONTLINE := &"FRONTLINE"
 const FRAME_OVERVIEW := &"OVERVIEW"
@@ -188,7 +186,7 @@ func is_panning_enabled() -> bool:
 		return false
 	if _context() == CONTEXT_FRONTLINE or ScreenManager.has_dialog():
 		return false
-	return _state != STATE_BOSS_INTRO and _state != STATE_REWARD_PICK
+	return _state != STATE_BOSS_INTRO
 
 
 func is_gliding() -> bool:
@@ -227,14 +225,14 @@ func get_view() -> StringName:
 
 
 ## Turns the corridor third-person view on or off. Does nothing where it is not allowed: no
-## settings, the Hazard Trial, the boss intro, PREP, the wave summary, the reward pick, the end of
+## settings, the Hazard Trial, the boss intro, PREP, the end of
 ## the run, pause or a dialog.
 func toggle_view() -> void:
 	if corridor_chase == null or _hazard:
 		return
 	if _intro or _in_prep:
 		return
-	if _state == STATE_SUMMARY or _state == STATE_REWARD_PICK or _run_over:
+	if _run_over:
 		return
 	if TimeManager.is_paused or ScreenManager.has_dialog():
 		return
@@ -575,8 +573,6 @@ func _on_state_changed(new_state: StringName) -> void:
 	_in_prep = (new_state == &"PREP")
 	if combat_starts_third_person and new_state in [&"COMBAT", STATE_BOSS_INTRO]:
 		_third_person_chosen = true
-	if _state in [STATE_SUMMARY, STATE_REWARD_PICK]:
-		_update_cursor()
 	_clear_held()
 	if new_state == STATE_HAZARD_TRIAL:
 		_enter_hazard()
@@ -791,9 +787,9 @@ func _zoom_chase(notches: float) -> void:
 
 ## The chase view keeps the cursor captured unless the game is paused, a dialog is open, a panel
 ## without a pause owns input (the wave summary, the end of the run), a slot or tower is selected
-## (so its panel can be clicked), a node in the group "frees_cursor" is in the tree (the slot
-## wheel while it is open) or free_cursor_key is held, so the pause menu, dialogs, panels and the
-## Leave button can be clicked.
+## (so its panel can be clicked), a node in the group "frees_cursor" is in the tree (the slot wheel or the
+## weapon wheel while open) or free_cursor_key is held, so the pause menu, dialogs, panels and the Leave
+## button can be clicked.
 func _wants_captured_cursor() -> bool:
 	if not _chase_on:
 		return false
@@ -801,7 +797,7 @@ func _wants_captured_cursor() -> bool:
 		return false
 	if get_tree().get_first_node_in_group(&"frees_cursor") != null:
 		return false
-	if _state in [STATE_SUMMARY, STATE_REWARD_PICK] or _run_over:
+	if _run_over:
 		return false
 	if _has_selection():
 		return false

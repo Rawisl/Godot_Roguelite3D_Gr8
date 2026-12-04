@@ -15,7 +15,6 @@ extends Control
 @onready var _heal_panel: HealStationPanel = %HealStationPanel
 @onready var _weapon_panel: WeaponPanel = %WeaponPanel
 @onready var _character: PanelContainer = %CharacterPanel
-@onready var _preview_holder: Control = %PreviewHolder
 
 var _slide: Tween
 var _mode: StringName = &"FRONTLINE"
@@ -115,7 +114,6 @@ func _hide_panels() -> void:
 		_weapon_panel.hide()
 		%WeaponOverlay.hide()
 		TimeManager.release_pause(TimeManager.REASON_WEAPON_PICK)
-		_preview_holder.show()
 	_ring.hide_ring()
 
 func _any_open() -> bool:
@@ -240,7 +238,6 @@ func _show_weapons() -> void:
 	_selection.clear_selection()
 	_hide_panels()
 	%WeaponOverlay.show()
-	_preview_holder.hide()
 	TimeManager.request_pause(TimeManager.REASON_WEAPON_PICK)
 	_weapon_panel.visible = true
 	_weapon_panel.open()
@@ -248,7 +245,6 @@ func _show_weapons() -> void:
 func _on_drawer_visibility(panel: Control) -> void:
 	if not is_inside_tree():
 		return
-	_preview_holder.visible = not _any_open()
 	if not panel.visible:
 		return
 	if _slide:

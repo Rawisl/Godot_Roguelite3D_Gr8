@@ -75,11 +75,10 @@ func _run() -> void:
 	_check("the core is orange", (rig.light as OmniLight3D).light_color.is_equal_approx(_mgr.exposed_color))
 	_check("armor plates fly off", (rig.plates as CPUParticles3D).emitting and (rig.plates as CPUParticles3D).one_shot)
 	_check("a burst of steam", (rig.break_steam as CPUParticles3D).emitting)
-	_check("the 'Lộ lõi' banner is asked for once", _alerts == [&"alert.boss_core_exposed"])
-	_check("the banner key exists in the locale file", FileAccess.get_file_as_string("res://data/locale/strings.csv").contains("alert.boss_core_exposed,"))
+	_check("the armor break sends no alert, the core itself shows it", _alerts.is_empty())
 	EventBus.boss_phase_changed.emit(&"EXPOSED")
 	_check("EXPOSED keeps the core lit", _mgr.is_core_lit())
-	_check("EXPOSED does not repeat the burst or the banner", _alerts.size() == 1)
+	_check("EXPOSED sends no alert either", _alerts.is_empty())
 	var steam_mat := ((rig.break_steam as CPUParticles3D).mesh as QuadMesh).material as StandardMaterial3D
 	_check("steam is dithered, not blended over the boss", steam_mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_HASH)
 

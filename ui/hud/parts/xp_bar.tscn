@@ -2,83 +2,76 @@
 
 [ext_resource type="Script" uid="uid://cru4y0647l4j3" path="res://ui/hud/parts/xp_bar.gd" id="1_xpbar"]
 [ext_resource type="Script" uid="uid://v40xv8yvxgvm" path="res://ui/hud/parts/xp_fill.gd" id="2_xpfill"]
+[ext_resource type="Texture2D" uid="uid://etemew0clv0b" path="res://art/ui/hud/hud_parts/level_diamond.png" id="4_diamond"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_track"]
-content_margin_left = 2.0
-content_margin_top = 2.0
-content_margin_right = 2.0
-content_margin_bottom = 2.0
-bg_color = Color(0.1098, 0.1216, 0.149, 0.78)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.2784, 0.302, 0.3529, 1)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_glow"]
-draw_center = false
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.9098, 0.7608, 0.3529, 1)
-expand_margin_left = 3.0
-expand_margin_top = 3.0
-expand_margin_right = 3.0
-expand_margin_bottom = 3.0
-
-[node name="XpBar" type="VBoxContainer" unique_id=1739204511]
-custom_minimum_size = Vector2(280, 0)
-mouse_filter = 1
-theme_override_constants/separation = 4
+[node name="XpBar" type="Control" unique_id=1739204511]
+custom_minimum_size = Vector2(206, 206)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 206.0
+offset_bottom = 206.0
+mouse_filter = 2
 script = ExtResource("1_xpbar")
 
-[node name="Header" type="HBoxContainer" parent="." unique_id=1739204512]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 8
-
-[node name="LevelLabel" type="Label" parent="Header" unique_id=1739204513]
+[node name="XpFill" type="Control" parent="." unique_id=1739204517]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(80, 0)
-layout_mode = 2
-theme_override_colors/font_outline_color = Color(0.1098, 0.1216, 0.149, 1)
-theme_override_constants/outline_size = 5
-theme_type_variation = &"HudLabel"
-
-[node name="PendingLabel" type="Label" parent="Header" unique_id=1739204514]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_outline_color = Color(0.1098, 0.1216, 0.149, 1)
-theme_override_constants/outline_size = 5
-theme_type_variation = &"HudHint"
-theme_override_colors/font_color = Color(0.9098, 0.7608, 0.3529, 1)
-
-[node name="PercentLabel" type="Label" parent="Header" unique_id=1739204515]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(56, 0)
-layout_mode = 2
-size_flags_horizontal = 10
-theme_override_colors/font_outline_color = Color(0.1098, 0.1216, 0.149, 1)
-theme_override_constants/outline_size = 5
-theme_type_variation = &"HudHint"
-horizontal_alignment = 2
-
-[node name="Track" type="PanelContainer" parent="." unique_id=1739204516]
-custom_minimum_size = Vector2(280, 16)
-layout_mode = 2
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_track")
-
-[node name="XpFill" type="Control" parent="Track" unique_id=1739204517]
-unique_name_in_owner = true
-layout_mode = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("2_xpfill")
 
-[node name="Glow" type="Panel" parent="Track" unique_id=1739204518]
+[node name="Glow" type="Control" parent="." unique_id=1739204518]
 unique_name_in_owner = true
-layout_mode = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_glow")
+
+[node name="LevelBox" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 80.0
+offset_top = 171.0
+offset_right = 126.0
+offset_bottom = 217.0
+mouse_filter = 1
+
+[node name="Diamond" type="TextureRect" parent="LevelBox"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("4_diamond")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LevelLabel" type="Label" parent="LevelBox" unique_id=1739204513]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_type_variation = &"HudLabel"
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="LevelUpLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 23.0
+offset_top = 78.0
+offset_right = 183.0
+offset_bottom = 118.0
+mouse_filter = 2
+theme_type_variation = &"HudLabel"
+theme_override_colors/font_color = Color(1, 0.84313726, 0.41568628, 1)
+theme_override_colors/font_outline_color = Color(0.05098039, 0.05882353, 0.07450981, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 30
+horizontal_alignment = 1
+vertical_alignment = 1
