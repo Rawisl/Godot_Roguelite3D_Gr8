@@ -19,6 +19,8 @@ extends Node
 ## EventBus.weather_changed(weather_id, wave_index), weather_id empty for clear.
 
 const CLEAR := &"clear"
+## Volume of an ambience loop that is faded all the way out.
+const SILENT_DB := -60.0
 
 ## The kinds of weather a run can roll, in any order.
 @export var weathers: Array[WeatherData] = []
@@ -28,6 +30,9 @@ const CLEAR := &"clear"
 ## Full-screen layer for rain, dust and mist.
 @export var overlay: ColorRect
 @export var ambience_player: AudioStreamPlayer
+## Second ambience player: on a change of weather the playing loop fades out on one player while
+## the new loop fades in on the other.
+@export var ambience_crossfade_player: AudioStreamPlayer
 ## Plays the profile's thunder after each lightning flash.
 @export var thunder_player: AudioStreamPlayer
 ## Rain in the world, used only in the third-person view.
@@ -78,6 +83,8 @@ var _to: Dictionary = {}
 var _shown: Dictionary = {}
 var _blend_tween: Tween
 var _in_hazard := false
+## Ambience player -> its running volume tween, killed when a new fade starts on that player.
+var _ambience_tweens: Dictionary = {}
 var _flash := 0.0
 var _next_flash := 0.0
 var _rng := RandomNumberGenerator.new()
@@ -334,8 +341,10 @@ func _on_wave_started(wave_index: int) -> void:
 func _on_hazard_trial_entered(_wave_index: int, _enemy_types: Array) -> void:
 	_in_hazard = true
 	_blend_to(_look(_clear, false), hazard_fade_time)
-	if ambience_player != null:
-		create_tween().tween_property(ambience_player, "volume_db", -60.0, hazard_fade_time)
+	# The loops keep playing silently, so the same weather comes back where it was on leaving.
+	for player in _ambience_players():
+		if player.playing:
+			_fade_ambience(player, SILENT_DB, hazard_fade_time, false)
 
 
 func _on_hazard_trial_exited(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int) -> void:
@@ -481,19 +490,52 @@ func _rumble_after(profile: WeatherProfile, delay: float) -> void:
 
 
 func _play_ambience(profile: WeatherProfile) -> void:
-	if ambience_player == null:
+	var players := _ambience_players()
+	if players.is_empty():
 		return
-	if profile == null or profile.ambience == null:
-		if ambience_player.playing:
-			var out := create_tween()
-			out.tween_property(ambience_player, "volume_db", -60.0, _blend_time(get_data(current)) * 0.5)
-			out.tween_callback(ambience_player.stop)
+	var time := _blend_time(get_data(current)) * 0.5
+	var stream: AudioStream = profile.ambience if profile != null else null
+	# The player already on this loop (back from the Hazard room, or a weather that came back
+	# while it was still fading out) keeps it and fades up from where it is.
+	var next: AudioStreamPlayer = null
+	for player in players:
+		if stream != null and player.playing and player.stream == stream:
+			next = player
+	if next == null and stream != null:
+		next = players[0]
+		for player in players:
+			if not player.playing:
+				next = player
+				break
+	for player in players:
+		if player != next and player.playing:
+			_fade_ambience(player, SILENT_DB, time, true)
+	if next == null:
 		return
-	if ambience_player.stream != profile.ambience or not ambience_player.playing:
-		ambience_player.stream = profile.ambience
-		ambience_player.volume_db = -60.0
-		ambience_player.play()
-	create_tween().tween_property(ambience_player, "volume_db", profile.ambience_db, _blend_time(get_data(current)) * 0.5)
+	if not next.playing or next.stream != stream:
+		next.stream = stream
+		next.volume_db = SILENT_DB
+		next.play()
+	_fade_ambience(next, profile.ambience_db, time, false)
+
+
+func _ambience_players() -> Array[AudioStreamPlayer]:
+	var players: Array[AudioStreamPlayer] = []
+	for player in [ambience_player, ambience_crossfade_player]:
+		if player != null:
+			players.append(player)
+	return players
+
+
+func _fade_ambience(player: AudioStreamPlayer, db: float, time: float, stop_after: bool) -> void:
+	var running: Tween = _ambience_tweens.get(player)
+	if running != null and running.is_valid():
+		running.kill()
+	var tween := create_tween()
+	tween.tween_property(player, "volume_db", db, time)
+	if stop_after:
+		tween.tween_callback(player.stop)
+	_ambience_tweens[player] = tween
 
 
 func _aspect() -> float:

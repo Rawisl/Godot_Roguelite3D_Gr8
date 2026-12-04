@@ -36,6 +36,7 @@ func _ready() -> void:
 	_test_fog_sheets()
 	_test_stats()
 	_test_signal_and_ambience()
+	await _test_ambience_crossfade()
 	await _test_sounds()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
@@ -138,6 +139,39 @@ func _test_signal_and_ambience() -> void:
 	rain.ambience = saved
 	weather.set_weather(WeatherController.CLEAR, true)
 
+
+
+func _test_ambience_crossfade() -> void:
+	var rain := weather.get_profile(&"rain").ambience
+	var fog := weather.get_profile(&"fog").ambience
+	weather.set_weather(&"rain")
+	await get_tree().create_timer(0.3).timeout
+	weather.set_weather(&"fog")
+	var players := _playing_ambience()
+	_check(players.size() == 2 and players.any(func(p: AudioStreamPlayer) -> bool: return p.stream == rain)
+			and players.any(func(p: AudioStreamPlayer) -> bool: return p.stream == fog),
+			"on a change of weather the old loop keeps playing while the new one fades in")
+	await get_tree().create_timer(0.3).timeout
+	players = _playing_ambience()
+	_check(players.size() == 1 and players[0].stream == fog and is_equal_approx(players[0].volume_db, weather.get_profile(&"fog").ambience_db),
+			"once the fade is over only the new loop plays, at its own volume")
+	weather.set_weather(WeatherController.CLEAR)
+	weather.set_weather(&"fog")
+	await get_tree().create_timer(0.3).timeout
+	players = _playing_ambience()
+	_check(players.size() == 1 and players[0].stream == fog,
+			"a weather back before its loop has faded out keeps playing instead of being stopped")
+	weather.set_weather(WeatherController.CLEAR)
+	await get_tree().create_timer(0.3).timeout
+	_check(_playing_ambience().is_empty(), "clear weather fades every loop out and stops it")
+
+
+func _playing_ambience() -> Array[AudioStreamPlayer]:
+	var playing: Array[AudioStreamPlayer] = []
+	for player in [weather.ambience_player, weather.ambience_crossfade_player]:
+		if player != null and player.playing:
+			playing.append(player)
+	return playing
 
 func _test_sounds() -> void:
 	var looping := true
