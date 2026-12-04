@@ -506,7 +506,7 @@ func test_wave_victory_flow(victory_wave: int, pending_picks: int, enable_screen
 	wm.spawn_queue.clear()
 	wm._spawn_waves.clear()
 	wm.enemies_alive = 1
-	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, 0.0, 0, false, true)
+	EventBus.enemy_died.emit(&"grunt", 1, 0, 0.0, 0, Vector3.ZERO, &"HERO", true, false)
 	await get_tree().process_frame
 	assert_true(run_state.victory_reached and run_state.waves_cleared == victory_wave,
 		"Clearing the victory wave records victory")
@@ -550,7 +550,7 @@ func test_wave_same_frame_loss(wave: int, enemy_dies_first: bool) -> void:
 
 	if not enemy_dies_first:
 		EventBus.fortress_destroyed.emit()
-	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, 10.0, 0, false, true)
+	EventBus.enemy_died.emit(&"grunt", 1, 10, 0.0, 0, Vector3.ZERO, &"HERO", true, false)
 	if enemy_dies_first:
 		EventBus.fortress_destroyed.emit()
 	await get_tree().process_frame

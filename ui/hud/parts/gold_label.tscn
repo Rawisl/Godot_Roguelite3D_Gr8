@@ -4,18 +4,14 @@
 [ext_resource type="Texture2D" uid="uid://4anc1eftvy7u" path="res://art/icons/gold_icon.png" id="2_gicon"]
 
 [node name="GoldLabel" type="HBoxContainer" unique_id=947301039]
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_right = 9.0
-offset_bottom = 23.0
-grow_horizontal = 0
-mouse_filter = 2
-theme_override_constants/separation = 8
+offset_right = 156.0
+offset_bottom = 50.0
+mouse_filter = 1
+theme_override_constants/separation = 4
 script = ExtResource("1_l8fob")
 
 [node name="TextureRect" type="TextureRect" parent="." unique_id=1649748621]
-custom_minimum_size = Vector2(32, 32)
+custom_minimum_size = Vector2(42, 42)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -23,23 +19,19 @@ texture = ExtResource("2_gicon")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Title" type="Label" parent="." unique_id=791004369]
+[node name="Value" type="Label" parent="." unique_id=1780004430]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 0)
 layout_mode = 2
-size_flags_horizontal = 3
+theme_type_variation = &"HudLabel"
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 28
+clip_text = true
 
 [node name="Delta" type="Label" parent="." unique_id=292033578]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(72, 0)
+custom_minimum_size = Vector2(56, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
-horizontal_alignment = 2
-vertical_alignment = 1
-clip_text = true
-
-[node name="Value" type="Label" parent="." unique_id=1780004430]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(96, 0)
-layout_mode = 2
-horizontal_alignment = 2
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 18
 clip_text = true

@@ -7,7 +7,7 @@
 script = ExtResource("1_obil8")
 build_cost = 30
 max_hp = 165
-damage = 12
+damage = 10
 attack_range = 16
 fire_rate = 1.4
 splash_radius = 0

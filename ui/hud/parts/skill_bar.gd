@@ -1,4 +1,5 @@
-extends HBoxContainer
+extends Control
+## Fills its skill cells from the run: the round HUD cells, and the square rows of the character sheet.
 
 const COMMANDER := &"COMMANDER"
 
@@ -50,6 +51,8 @@ func _on_slots_changed(active_ids: Array, passive_ids: Array, levels: Dictionary
 		var data := _find_skill(id)
 		if data == null or data != cell.skill:
 			cell.clear_cooldown()
+		if cell is SkillRound:
+			(cell as SkillRound).merged = _is_merged(id)
 		cell.set_skill(data, levels.get(id, 0))
 
 func _on_cooldown_changed(skill_id: StringName, remaining: float, total: float) -> void:
@@ -65,6 +68,12 @@ func _on_mode_changed(mode: StringName) -> void:
 func _set_locked(value: bool) -> void:
 	for cell in get_children():
 		(cell as SkillCell).set_locked(value)
+
+## A merged skill is the result of one of the pool's recipes.
+func _is_merged(id: StringName) -> bool:
+	if pool == null:
+		return false
+	return pool.recipes.any(func(recipe) -> bool: return recipe != null and recipe.result != null and recipe.result.id == id)
 
 func _find_skill(id: StringName) -> SkillData:
 	return pool.find_skill(id) if pool != null else null

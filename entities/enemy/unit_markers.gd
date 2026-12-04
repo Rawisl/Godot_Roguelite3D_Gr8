@@ -1,0 +1,132 @@
+class_name UnitMarkers
+extends Node3D
+
+## In-world markers of one enemy:
+## - straggler outline: when a newer wave starts spawning, a unit of an
+##   older wave gets an outline by age = newest wave - its wave: 1 yellow, 2 orange, 3+ red.
+##   Bosses never get one. Drawn as material_overlay with one shared material per tier. Other
+##   effects borrow the same slot for a while (the Knight's invulnerability glow, the bomb fuse,
+##   the hit flash), so the outline is also kept in the mesh's BASE_OVERLAY_META: a borrower
+##   puts back base_overlay(mesh) when it ends, and the outline never overwrites a borrower.
+## - curse aura: a ring under the feet in the curse card's colour, never an
+##   outline, so it still reads when the unit is outlined too.
+## Colours live in art/materials/ and art/palette.md.
+
+const OUTLINE_MATERIALS: Array[Material] = [
+	preload("res://art/materials/straggler_outline_1.tres"),
+	preload("res://art/materials/straggler_outline_2.tres"),
+	preload("res://art/materials/straggler_outline_3.tres"),
+]
+const CURSE_AURA_MATERIAL := preload("res://art/materials/curse_aura.tres")
+const AURA_SIZE := 1.5
+const AURA_HEIGHT := 0.05
+## Meta on each GeometryInstance3D of the model: the overlay it shows when no effect borrows it.
+const BASE_OVERLAY_META := &"base_overlay"
+
+## One aura material per curse colour, shared by every unit carrying that card.
+static var _aura_materials: Dictionary = {}
+## Newest wave that started spawning in this run; units spawned before it are stragglers.
+static var newest_wave: int = 0
+
+var _enemy: Enemy
+var _age_tier: int = 0
+var _aura: MeshInstance3D = null
+
+
+func setup(enemy: Enemy) -> void:
+	_enemy = enemy
+
+
+func _ready() -> void:
+	if _enemy == null:
+		_enemy = get_parent() as Enemy
+	if not EventBus.wave_started.is_connected(_on_wave_started):
+		EventBus.wave_started.connect(_on_wave_started)
+	refresh.call_deferred()
+
+
+## Called by WaveManager's wave_started: the static newest_wave moves for every unit at once.
+func _on_wave_started(wave_index: int, _is_boss: bool) -> void:
+	# Wave 1 opens a new run, so the count starts over.
+	newest_wave = wave_index if wave_index <= 1 else maxi(newest_wave, wave_index)
+	refresh()
+
+
+func refresh() -> void:
+	if _enemy == null or not is_instance_valid(_enemy):
+		return
+	_refresh_outline()
+	_refresh_aura()
+
+
+## 0 for the newest wave and for bosses, else 1, 2 or 3 (3 = three waves old or more).
+func get_age_tier() -> int:
+	if _enemy == null or _enemy.is_boss() or _enemy.is_dead:
+		return 0
+	return clampi(newest_wave - _enemy.spawn_wave, 0, OUTLINE_MATERIALS.size())
+
+
+func _refresh_outline() -> void:
+	var tier := get_age_tier()
+	if tier == _age_tier:
+		return
+	_age_tier = tier
+	var mat: Material = OUTLINE_MATERIALS[tier - 1] if tier > 0 else null
+	var model := _enemy.get_node_or_null(^"Model")
+	if model != null:
+		_set_overlay(model, mat)
+
+
+## Records `mat` as the base overlay of every mesh under `node` and shows it where the slot is
+## free or holds an outline; a mesh whose slot an effect is borrowing gets it back from that effect.
+static func _set_overlay(node: Node, mat: Material) -> void:
+	if node is GeometryInstance3D:
+		var geometry := node as GeometryInstance3D
+		if mat != null:
+			geometry.set_meta(BASE_OVERLAY_META, mat)
+		elif geometry.has_meta(BASE_OVERLAY_META):
+			geometry.remove_meta(BASE_OVERLAY_META)
+		if geometry.material_overlay == null or is_outline(geometry.material_overlay):
+			geometry.material_overlay = mat
+	for child in node.get_children():
+		_set_overlay(child, mat)
+
+
+## The overlay a mesh goes back to when an effect that borrowed the slot ends: its straggler
+## outline, or null.
+static func base_overlay(geometry: GeometryInstance3D) -> Material:
+	if not geometry.has_meta(BASE_OVERLAY_META):
+		return null
+	return geometry.get_meta(BASE_OVERLAY_META) as Material
+
+
+static func is_outline(mat: Material) -> bool:
+	return mat != null and OUTLINE_MATERIALS.has(mat)
+
+
+func _refresh_aura() -> void:
+	var curse: WaveModifierData = _enemy.curse
+	if curse == null or _enemy.is_dead:
+		if _aura != null:
+			_aura.visible = false
+		return
+	if _aura == null:
+		_aura = MeshInstance3D.new()
+		_aura.name = "CurseAura"
+		var plane := PlaneMesh.new()
+		plane.size = Vector2(AURA_SIZE, AURA_SIZE)
+		_aura.mesh = plane
+		_aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_aura.position = Vector3(0.0, AURA_HEIGHT, 0.0)
+		add_child(_aura)
+	_aura.material_override = _aura_material(curse.marker_color)
+	_aura.visible = true
+
+
+static func _aura_material(color: Color) -> Material:
+	var key := color.to_html()
+	if not _aura_materials.has(key):
+		var mat := CURSE_AURA_MATERIAL.duplicate() as ShaderMaterial
+		mat.set_shader_parameter(&"ring_color", color)
+		_aura_materials[key] = mat
+	return _aura_materials[key]

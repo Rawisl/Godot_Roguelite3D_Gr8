@@ -5,79 +5,162 @@
 [ext_resource type="Resource" uid="uid://d4bsu15pbr3do" path="res://data/bosses/skeletal_centipede_boss.tres" id="2_cent"]
 [ext_resource type="Script" uid="uid://bhfhlrn5orfb" path="res://common/boss_data.gd" id="5_bdata"]
 
+
 [sub_resource type="StyleBoxEmpty" id="transparent"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_box"]
-content_margin_left = 16.0
-content_margin_top = 8.0
-content_margin_right = 16.0
-content_margin_bottom = 10.0
-bg_color = Color(0.1098, 0.1216, 0.149, 0.78)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.2784, 0.302, 0.3529, 1)
+[sub_resource type="StyleBoxFlat" id="calm"]
+bg_color = Color(0.051, 0.0588, 0.0745, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.05, 0.05, 0.06, 1)
 corner_radius_top_left = 10
 corner_radius_top_right = 10
 corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_armor"]
-bg_color = Color(0.6627, 0.6549, 0.6235, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+[sub_resource type="StyleBoxFlat" id="enraged"]
+bg_color = Color(0.051, 0.0588, 0.0745, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.62, 0.11, 0.14, 1)
+shadow_color = Color(0.9, 0.16, 0.18, 0.55)
+shadow_size = 8
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
 
-[node name="BossBar" type="PanelContainer" unique_id=615647234]
+[sub_resource type="StyleBoxFlat" id="core"]
+bg_color = Color(0.7843, 0.1569, 0.1804, 1)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+
+[sub_resource type="StyleBoxFlat" id="armor"]
+bg_color = Color(0.6627, 0.6549, 0.6235, 1)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+
+[node name="BossBar" type="Control" unique_id=615647234]
 visible = false
-custom_minimum_size = Vector2(540, 0)
+custom_minimum_size = Vector2(1127, 53)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 1127.0
+offset_bottom = 53.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_box")
 script = ExtResource("1_8sfhq")
 bosses = Array[ExtResource("5_bdata")]([ExtResource("2_blwk"), ExtResource("2_cent")])
+calm_style = SubResource("calm")
+enraged_style = SubResource("enraged")
 
-[node name="Body" type="VBoxContainer" parent="." unique_id=1580395716]
-layout_mode = 2
+[node name="Frame" type="Panel" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 77.0
+offset_top = 15.0
+offset_right = 1066.0
+offset_bottom = 37.0
 mouse_filter = 2
-theme_override_constants/separation = 6
+theme_override_styles/panel = SubResource("calm")
 
-[node name="Header" type="HBoxContainer" parent="Body" unique_id=1960063032]
-custom_minimum_size = Vector2(0, 28)
-layout_mode = 2
+[node name="Window" type="Control" parent="Frame"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = 3.0
+offset_right = -3.0
+offset_bottom = -3.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Bars" type="Control" parent="Frame/Window"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="CoreBar" type="ProgressBar" parent="Frame/Window/Bars"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("transparent")
+theme_override_styles/fill = SubResource("core")
+show_percentage = false
+
+[node name="ArmorBar" type="ProgressBar" parent="Frame/Window/Bars"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("transparent")
+theme_override_styles/fill = SubResource("armor")
+show_percentage = false
+
+[node name="LayerTag" type="Label" parent="Frame/Window/Bars"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -64.0
+offset_right = -28.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.05, 0.06, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="NameRow" type="HBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 96.0
+offset_top = -20.0
+offset_right = 596.0
+offset_bottom = 10.0
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="BossName" type="Label" parent="Body/Header" unique_id=1081849974]
+[node name="BossName" type="Label" parent="NameRow"]
+layout_mode = 2
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 22
+
+[node name="ResistRow" type="HBoxContainer" parent="NameRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
-theme_override_font_sizes/font_size = 26
-
-[node name="ResistRow" type="HBoxContainer" parent="Body/Header"]
-unique_name_in_owner = true
-size_flags_vertical = 4
 mouse_filter = 2
-
-[node name="Bars" type="Control" parent="Body"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 14)
-mouse_filter = 2
-
-[node name="CoreBar" type="ProgressBar" parent="Body/Bars"]
-unique_name_in_owner = true
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-show_percentage = false
-theme_type_variation = &"BossBar"
-
-[node name="ArmorBar" type="ProgressBar" parent="Body/Bars"]
-unique_name_in_owner = true
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-show_percentage = false
-theme_override_styles/background = SubResource("transparent")
-theme_override_styles/fill = SubResource("StyleBoxFlat_armor")
+theme_override_constants/separation = 4

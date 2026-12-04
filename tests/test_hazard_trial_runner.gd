@@ -36,7 +36,7 @@ func _ready() -> void:
 	print("=======================================================")
 	EventBus.hazard_trial_offered.connect(func(w: int, m: int, size: int, types: Array) -> void: _offers.append([w, types, m, size]))
 	EventBus.hazard_trial_exited.connect(func(r: StringName, k: int, g: int, x: float, m: int) -> void: _exits.append({"result": r, "kills": k, "gold": g, "xp": x, "mithril": m}))
-	EventBus.enemy_died.connect(func(_a, _b, _c, _d, _e, _f) -> void: _enemy_deaths += 1)
+	EventBus.enemy_died.connect(func(_a, _b, _c, _d, _e, _f, _g, _i, _j) -> void: _enemy_deaths += 1)
 	EventBus.boss_defeated.connect(func() -> void: _boss_defeats += 1)
 	EventBus.alert_requested.connect(func(_t: int, key: StringName, _p: Dictionary) -> void: _alerts.append(key))
 	EventBus.hazard_fortress_attacked.connect(func() -> void: _alerts.append(&"alert.hazard.fortress"))
@@ -345,7 +345,7 @@ func test_frame_rate_downscale() -> void:
 	TimeManager.check_frame_rate(1.0, 20.0)
 	assert_true(TimeManager.get_time_scale() == 3, "A good frame starts the count again")
 	TimeManager.check_frame_rate(1.0, 20.0)
-	assert_true(TimeManager.get_time_scale() == 2 and _alerts.has(&"alert.fps_downscale"), "3 s under the floor drops to x2 and tells the player")
+	assert_true(TimeManager.get_time_scale() == 2 and not _alerts.has(&"alert.fps_downscale"), "3 s under the floor drops to x2 without a message")
 	for i in 5:
 		TimeManager.check_frame_rate(1.0, 10.0)
 	assert_true(TimeManager.get_time_scale() == 2, "x2 is never lowered further")

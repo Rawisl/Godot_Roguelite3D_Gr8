@@ -1,11 +1,9 @@
 extends Control
-## New alerts, the fight time on the wave counter, the next wave preview with enemy traits, the
-## traits in the Hazard Trial tooltip and in the enemy hover box. Press F6: the checks run first
-## and print a summary, then click the window once and use the keys:
-## 1: commander low HP banner. 2: boss enrage warning, then the enrage banner 2 s later.
-## 3: one tower destroyed. 4: three towers in the same frame. 5: PREP before a boss wave.
-## 6: wave preview of a normal wave with traits. 7: boss wave preview with the weapon drop.
-## 8: fight time running on the wave counter. 9: enemy hover box with traits.
+## New alerts, the Hazard Trial marker and the enemy traits in the enemy hover box. Press F6:
+## the checks run first and print a summary, then click the window once and use the keys:
+## 1: commander low HP (no alert). 2: boss enrage warning, then the enrage banner 2 s later.
+## 3: one tower destroyed. 4: three towers in the same frame. 5: Fortress hit during the Hazard Trial.
+## 9: enemy hover box with traits.
 ## Traits come from EnemyTraits.overrides until the enemy data has them.
 
 const GRUNT_SCENE := preload("res://entities/enemy/grunt.tscn")
@@ -26,8 +24,6 @@ var _fake := AlertsFakeBuilds.new()
 var _enemy: Enemy
 
 @onready var _layer: AlertLayer = $AlertLayer
-@onready var _counter: Control = $WaveCounter
-@onready var _preview: WavePreview = $WavePreview
 @onready var _gate: Control = $HazardGate
 @onready var _bars: EnemyBarLayer = $EnemyBarLayer
 
@@ -66,20 +62,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			for slot_id in [&"W1", &"W2", &"G_0_4"]:
 				EventBus.tower_destroyed.emit(slot_id)
 		KEY_5:
-			EventBus.run_started.emit()
-			EventBus.wave_started.emit(4, false)
-			EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-		KEY_6:
-			EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-			_preview.show_preview(3, {&"grunt": 12, &"archer": 6, &"brute": 2}, false)
-		KEY_7:
-			EventBus.run_started.emit()
-			EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-			_preview.show_preview(5, {&"grunt": 10, &"brute": 3, &"bulwark_boss": 1}, true)
-		KEY_8:
-			EventBus.wave_started.emit(7, false)
-			EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
-			EventBus.enemy_spawned.emit(null)
+			EventBus.hazard_fortress_attacked.emit()
 		KEY_9:
 			# No enemy is really hovered here, so stop the layer from hiding the box again.
 			_bars.set_process(false)
@@ -91,23 +74,17 @@ func _run_checks() -> void:
 	_check_commander()
 	await _check_boss_timer()
 	await _check_towers()
-	_check_boss_next()
-	await _check_clear_time()
-	await _check_preview()
+	_check_removed()
 	_check_hazard_tooltip()
 	_check_hover()
 	_expect(tr(&"hud.mode.denied.hazard").contains("Hazard Trial"), "strings: the mode lock names the Hazard Trial")
 
 func _check_commander() -> void:
 	_alerts.clear()
-	# The banner follows the commander's own low HP signal, so both use one rule.
 	EventBus.commander_hp_changed.emit(25, 100)
-	_expect(_alerts.is_empty(), "alerts: HP alone never raises the banner, the commander decides")
 	EventBus.commander_low_hp_changed.emit(true)
-	_expect(_keys() == [&"alert.commander_low"] and _alerts[0][0] == 1, "alerts: the commander going low sends one T1 event")
 	EventBus.commander_low_hp_changed.emit(false)
-	_expect(_keys().size() == 1, "alerts: recovering raises nothing")
-	_expect(not _layer._banner.visible, "alerts: low HP is displayed at the health bar")
+	_expect(_alerts.is_empty() and not _layer.is_banner_visible(), "alerts: low HP is displayed at the health bar only")
 
 func _check_boss_timer() -> void:
 	_alerts.clear()
@@ -120,8 +97,8 @@ func _check_boss_timer() -> void:
 	EventBus.boss_enraged.emit()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	_expect(_layer._banner.size.x <= _layer.max_centre_width + 0.5 and absf(_layer._banner.get_global_rect().get_center().x - _layer.size.x * 0.5) < 2.0,
-		"alerts: a long banner wraps to stay centred and clear of the wave preview")
+	_expect(_layer._banner.size.x <= _layer.max_centre_width + 0.5 and is_equal_approx(_layer._banner.position.y, _layer.banner_top) and absf(_layer._banner.get_global_rect().get_center().x - _layer.size.x * 0.5) < 2.0,
+		"alerts: a long banner wraps to stay centred and clear of the screen edges")
 
 func _check_towers() -> void:
 	EventBus.run_started.emit()
@@ -133,95 +110,20 @@ func _check_towers() -> void:
 	await get_tree().process_frame
 	_expect(_alerts.is_empty() and _layer.visible_toast_count() == 0, "tower losses leave the playfield clear")
 
-func _check_boss_next() -> void:
+func _check_removed() -> void:
 	_alerts.clear()
 	EventBus.run_started.emit()
 	EventBus.wave_started.emit(4, false)
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-	_expect(_keys() == [&"alert.boss_next"] and _alerts[0][2].get("wave") == 5 and _alerts[0][2].get("sub_key") == &"alert.boss_next_sub",
-		"alerts: the PREP before a boss wave warns once, with the immunity reminder on the second line")
-	_expect(not tr(&"alert.boss_next").contains(".") and not tr(&"alert.boss_next_sub").contains("."), "alerts: no sentence punctuation in the boss warning")
-	_alerts.clear()
-	EventBus.wave_started.emit(6, false)
-	EventBus.wave_preview_ready.emit(7, {}, true, &"")
-	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-	_expect(_keys() == [&"alert.boss_next"], "alerts: the wave preview decides when it says boss")
-	_alerts.clear()
-	EventBus.wave_started.emit(9, false)
-	EventBus.wave_preview_ready.emit(10, {}, false, &"")
-	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-	_expect(_alerts.is_empty(), "alerts: no warning when the preview says no boss")
-
-func _check_clear_time() -> void:
-	var label := _counter.get_node("%ClearTime") as Label
-	_expect(label.get_parent() == _counter.get_node("%ClearRow") and _counter.get_node("%ClearRow") != _counter.get_node("%EnemiesRow"),
-		"fight time: it has a row of its own under the enemies left")
-	EventBus.wave_started.emit(3, false)
-	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
-	var start := TimeManager.game_time
-	while TimeManager.game_time - start < 0.3:
-		await get_tree().process_frame
-	_expect(label.text == UiFormat.time_mmss(0.0), "fight time: it waits for the first enemy")
-	EventBus.enemy_spawned.emit(null)
-	start = TimeManager.game_time
-	while TimeManager.game_time - start < 1.2:
-		await get_tree().process_frame
-	# Rounded up like the summary's clear time, so both show the same number at the end.
-	var counted: float = _counter._clear_seconds
-	_expect(counted >= 1.0 and label.text == UiFormat.time_mmss(counted) and label.is_visible_in_tree(), "fight time: it counts in combat")
-	EventBus.state_changed.emit(&"SUMMARY", GameState.wave_state)
-	var frozen := label.text
-	await get_tree().process_frame
-	await get_tree().process_frame
-	_expect(label.text == frozen and not label.is_visible_in_tree(), "fight time: it stops and hides after combat")
-	EventBus.wave_started.emit(4, false)
-	_expect(label.text == UiFormat.time_mmss(0.0), "fight time: a new wave starts from zero")
-
-func _check_preview() -> void:
-	EventBus.run_started.emit()
-	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-	_preview.show_preview(5, {&"grunt": 10, "brute": 3, &"bulwark_boss": 1, &"archer": 4}, true)
-	var rows := _preview.get_node("%Rows").get_children()
-	var first := rows[0] as WavePreviewRow
-	_expect(_preview.visible and first._name.text == EnemyTraits.display_name(&"bulwark_boss") and not first._count.visible,
-		"preview: the boss comes first, without a count")
-	_expect((rows[1] as WavePreviewRow)._name.text == tr(&"enemy.grunt") and (rows[1] as WavePreviewRow)._count.text == UiFormat.tr_fmt(&"hud.preview.count", {"value": 10}),
-		"preview: then the most numerous, with String or StringName keys")
-	var brute := rows[3] as WavePreviewRow
-	_expect(brute.trait_count() == 2 and (brute._badges.get_child(0) as TraitBadge)._name.text == tr(&"enemy.trait.undying"),
-		"preview: each trait shows its icon and its name")
-	_expect(not (rows[4] as Control).visible, "preview: unused rows stay hidden")
-	var note := _preview.get_node("%WeaponNote") as Label
-	_expect(note.visible and note.text == UiFormat.tr_fmt(&"hud.preview.weapon_drop", {"left": 5}), "preview: a boss wave that drops tells how many weapons are left")
-	for i in 5:
-		EventBus.weapon_gained.emit(&"frost")
-	_preview.show_preview(10, {&"bulwark_boss": 1}, true)
-	_expect(not note.visible, "preview: no drop line once every weapon is owned")
-	_preview.show_preview(6, {&"grunt": 1, &"archer": 1, &"brute": 1, &"grunt_b": 1, &"grunt_c": 1, &"grunt_d": 1}, false)
-	_expect(rows.filter(func(r: Node) -> bool: return (r as Control).visible).size() == 5, "preview: at most five types")
-	var toggle := _preview.get_node("%Toggle") as Button
-	var arrow := _preview.get_node("%ToggleArrow") as ArrowGlyph
-	_expect(arrow.sideways and not arrow.pointing_left and toggle.get_index() == 0, "preview: the button sits left of the panel and shows >")
-	var open_right := _preview.get_global_rect().end.x
-	toggle.pressed.emit()
-	await get_tree().process_frame
-	_expect(is_equal_approx(toggle.get_global_rect().end.x, open_right), "preview: the < button moves to the right edge where the panel ended")
-	_expect(not _preview.get_node("%Panel").visible and _preview.visible and toggle.visible and arrow.pointing_left,
-		"preview: folding hides the whole panel and leaves only the < button")
-	EventBus.run_started.emit()
-	_expect(_preview.expanded and _preview.get_node("%Panel").visible and not arrow.pointing_left, "preview: a new run shows the panel again")
-	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-	_preview.show_preview(5, {&"grunt": 1}, true)
-	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
-	_expect(not _preview.visible, "preview: hidden outside PREP")
+	_expect(_alerts.is_empty(), "alerts: the PREP before a boss wave sends no toast")
 
 func _check_hazard_tooltip() -> void:
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	EventBus.hazard_trial_offered.emit(4, 1, 2, [&"grunt", &"brute"])
-	var text: String = _gate._tooltip(&"")
-	_expect(text.contains(EnemyTraits.name_with_traits(&"brute")) and text.contains(tr(&"enemy.trait.charge")),
-		"hazard tooltip: the group lists each type with its traits")
+	var status := _gate.get_node("%Status") as Label
+	_gate.call(&"_refresh")
+	_expect((_gate.get_node("%Title") as Label).text == tr(&"hud.hazard.title") and _gate.get("_reward_mult") == 1,
+		"hazard marker: it is titled and takes the offered reward multiplier")
 
 func _check_hover() -> void:
 	_bars._fill_hover_info(_enemy)

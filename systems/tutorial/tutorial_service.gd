@@ -128,9 +128,9 @@ func _on_state_changed(new_state: StringName) -> void:
 		# Wave 1 was cleared without a commander kill: the hint is not carried into the next PREP.
 		_set_step(OFF)
 
-## A kill finished by the commander counts; a tower kill or a cull does not.
-func _on_enemy_died(_type: StringName, _position: Vector3, _gold: float, _prestige: int, is_cull: bool, hit_by_commander: bool) -> void:
-	if step == FIGHT and hit_by_commander and not is_cull:
+## A kill finished by the commander counts; a tower kill or a cull (killer OTHER) does not.
+func _on_enemy_died(_type: StringName, _wave_label: int, _gold: int, _xp: float, _mithril: int, _pos: Vector3, killer_source: StringName, _hit_by_commander: bool, in_hazard: bool) -> void:
+	if step == FIGHT and killer_source == &"HERO" and not in_hazard:
 		EventBus.tutorial_step_completed.emit(FIGHT)
 		_set_step(OFF)
 

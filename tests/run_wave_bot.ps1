@@ -4,7 +4,9 @@
 #
 # Soak runs keep the Fortress and the commander alive so every wave is played: 20 waves at x3
 # for each soak seed, plus one run of all scripted waves. Then AFK and Frontline runs of 15 waves
-# on the same seeds, for the comparison. Up to -Parallel runs at once. Results go to -Out
+# on the same seeds, for the comparison, and a Frontline run of 15 waves with --keep-alive on each
+# of those seeds, which measures the Hero / tower damage split over every wave with the real
+# economy. Up to -Parallel runs at once. Results go to -Out
 # (one JSON line per run) and tests/wave_bot_report.py prints the summary.
 param(
     [Parameter(Mandatory = $true)][string]$Godot,
@@ -24,6 +26,7 @@ $jobs += , @("--seed=$($SoakSeeds[0] + 33)", "--waves=30", "--soak", "--mode=afk
 foreach ($s in $CompareSeeds) {
     $jobs += , @("--seed=$s", "--waves=15", "--mode=afk")
     $jobs += , @("--seed=$s", "--waves=15", "--mode=frontline")
+    $jobs += , @("--seed=$s", "--waves=15", "--keep-alive", "--mode=frontline")
 }
 
 $logDir = Join-Path ([System.IO.Path]::GetTempPath()) "wave_bot_logs"

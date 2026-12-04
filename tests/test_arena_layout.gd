@@ -16,7 +16,8 @@ extends Node
 ## - Grunts spawned across every spawn zone all reach the gate
 ## - the level has its weather, wired to its environment, sun and camera, clear until wave 6
 ## - wave_lane_chosen lights the circle of that lane only; it stays lit through the pauses between
-##   spawn groups and goes out once the last unit of its wave has spawned
+##   spawn groups and goes out once the last unit of its wave has spawned, even when the next wave
+##   was started early on another lane and still fills the shared queue
 ## Headless it runs the checks and quits.
 
 ## The three spawn zones, the main one first, and the lane_curve each one feeds.
@@ -43,6 +44,18 @@ const NAV_LAYER_NORMAL := 1
 const NAV_LAYER_LARGE := 2
 
 @export var quit_when_done := DisplayServer.get_name() == "headless"
+
+## Stands in for the wave manager: only the spawn queue count per wave label is read.
+class FakeWaveManager extends Node:
+	var queued: Dictionary = {}
+	func has_queued_units(wave_num: int) -> bool:
+		return queued.get(wave_num, 0) > 0
+
+
+## A spawned unit as the lane warning sees it: a position and its wave label.
+class LabelledUnit extends Node3D:
+	var spawn_wave: int = 1
+
 
 var passes: int = 0
 var fails: int = 0
@@ -76,6 +89,8 @@ func _ready() -> void:
 	test_weather()
 	await test_grunts_reach_gate()
 	await test_lane_warning()
+	test_lane_warning_early_next_wave()
+	test_has_queued_units()
 
 	Engine.time_scale = 1.0
 	_level.queue_free()
@@ -308,6 +323,63 @@ func test_lane_warning() -> void:
 	assert_true(not circle.call("SpawnNorth").awake, "the circle goes out once the last unit of its wave has spawned")
 	unit.queue_free()
 #endregion
+
+
+## Wave 4 starts early on another lane while wave 3 still spawns: wave 3's circle goes out with
+## its own last unit, although the shared queue still holds wave 4.
+func test_lane_warning_early_next_wave() -> void:
+	var circle := func(zone_name: String) -> SpawnCircle: return _level.get_node(zone_name + "/Circle")
+	var manager := FakeWaveManager.new()
+	manager.add_to_group(&"wave_manager")
+	add_child(manager)
+	var spawn := func(wave: int, zone_name: String) -> void:
+		var unit := LabelledUnit.new()
+		unit.spawn_wave = wave
+		_level.add_child(unit)
+		unit.global_position = _zone_centre(zone_name)
+		manager.queued[wave] = manager.queued.get(wave, 0) - 1
+		EventBus.enemy_spawned.emit(unit)
+		var left := 0
+		for w: int in manager.queued:
+			left += maxi(0, manager.queued[w])
+		EventBus.enemy_count_changed.emit(1, left, 10)
+		unit.queue_free()
+
+	EventBus.wave_lane_chosen.emit(3, &"SpawnSouth")
+	manager.queued[3] = 3
+	EventBus.wave_started.emit(3, false)
+	EventBus.wave_lane_chosen.emit(4, &"SpawnNorth")
+	spawn.call(3, "SpawnSouth")
+	assert_true(circle.call("SpawnSouth").awake and circle.call("SpawnNorth").awake, "early start: wave 3 lit while it spawns, wave 4 lit ahead")
+
+	# Wave 4 starts early on the north lane; its units join the same queue.
+	manager.queued[4] = 4
+	EventBus.wave_started.emit(4, false)
+	EventBus.wave_lane_chosen.emit(5, &"SpawnMain")
+	spawn.call(3, "SpawnSouth")
+	assert_true(circle.call("SpawnSouth").awake, "early start: wave 3 stays lit while one of its units is queued")
+	spawn.call(3, "SpawnSouth")
+	assert_true(not circle.call("SpawnSouth").awake, "early start: wave 3 goes out with its own last unit, wave 4 still queued")
+	assert_true(circle.call("SpawnNorth").awake and circle.call("SpawnMain").awake, "early start: wave 4 and the announced wave 5 stay lit")
+	for i in 4:
+		spawn.call(4, "SpawnNorth")
+	assert_true(not circle.call("SpawnNorth").awake, "early start: wave 4 goes out with its last unit")
+	assert_true(circle.call("SpawnMain").awake, "early start: wave 5 stays lit until it spawns")
+	circle.call("SpawnMain").warn(false)
+	manager.free()
+
+
+func test_has_queued_units() -> void:
+	var wm := WaveManager.new()
+	wm._latest_started_wave = 4
+	wm.spawn_queue = [GRUNT_SCENE, GRUNT_SCENE, GRUNT_SCENE]
+	wm._spawn_waves = [3, 4]
+	assert_true(wm.has_queued_units(3) and wm.has_queued_units(4), "has_queued_units sees both labels in the queue")
+	wm.spawn_queue.pop_front()
+	wm._spawn_waves.pop_front()
+	assert_true(not wm.has_queued_units(3) and wm.has_queued_units(4), "has_queued_units drops wave 3 once its last unit left the queue")
+	assert_true(wm._spawn_waves.size() == 1, "has_queued_units does not change the labels")
+	wm.free()
 
 
 func _spawn_centre() -> Vector3:

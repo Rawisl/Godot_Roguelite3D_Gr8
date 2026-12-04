@@ -1,19 +1,13 @@
 [gd_scene format=3 uid="uid://ckn53m8u1tj1p"]
 
 [ext_resource type="Script" uid="uid://fhar4qyuyntd" path="res://ui/hud/parts/fortress_bar.gd" id="1_ffkjh"]
-[ext_resource type="Texture2D" uid="uid://cpw4r7l4bn75i" path="res://art/icons/fortress_icon.png" id="2_u6toq"]
+[ext_resource type="Script" uid="uid://bt0bjqc7xk42m" path="res://ui/hud/parts/hp_bar.gd" id="2_hpbar"]
+[ext_resource type="Texture2D" uid="uid://seigeyeclis4" path="res://art/ui/hud/hud_parts/hp_fill_green.png" id="hpfill_tex"]
+[ext_resource type="Texture2D" uid="uid://df430l6yluxiu" path="res://art/ui/hud/hud_parts/tower_icon.png" id="5_tower"]
+[ext_resource type="Shader" uid="uid://c1xfrnhk8aes3" path="res://ui/hud/parts/hp_icon_white.gdshader" id="10_white"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_jpyye"]
-draw_center = false
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(1, 0.1764706, 0.1764706, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_icon"]
+shader = ExtResource("10_white")
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hint"]
 content_margin_left = 12.0
@@ -31,77 +25,74 @@ corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
-[node name="FortressBar" type="MarginContainer" unique_id=1658010275]
-offset_right = 4.0
-offset_bottom = 27.0
+[node name="FortressBar" type="Control" unique_id=1658010275]
+custom_minimum_size = Vector2(308, 31)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 308.0
+offset_bottom = 31.0
 mouse_filter = 2
 script = ExtResource("1_ffkjh")
 
-[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=1959007196]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="HBoxContainer" type="HBoxContainer" parent="VBoxContainer" unique_id=584230415]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 8
-
-[node name="FortressIcon" type="TextureRect" parent="VBoxContainer/HBoxContainer" unique_id=1194939776]
-custom_minimum_size = Vector2(28, 28)
-layout_mode = 2
-mouse_filter = 2
-texture = ExtResource("2_u6toq")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Title" type="Label" parent="VBoxContainer/HBoxContainer" unique_id=682460222]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="LowTag" type="Label" parent="VBoxContainer/HBoxContainer" unique_id=477529488]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"HudLabel"
-theme_override_colors/font_color = Color(1, 0.1764706, 0.1764706, 1)
-
-[node name="Bar" type="ProgressBar" parent="VBoxContainer" unique_id=118300072]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(360, 36)
-layout_mode = 2
-mouse_filter = 2
-show_percentage = false
-
-[node name="Value" type="Label" parent="VBoxContainer/Bar" unique_id=1443153110]
+[node name="Bar" type="Control" parent="." unique_id=118300072]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+mouse_filter = 1
+script = ExtResource("2_hpbar")
+fill_texture = ExtResource("hpfill_tex")
+slanted_head = true
+
+[node name="Value" type="Label" parent="Bar" unique_id=1443153110]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_colors/font_outline_color = Color(0.05098039, 0.05882353, 0.07450981, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 18
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="LowBorder" type="Panel" parent="VBoxContainer/Bar" unique_id=1738481837]
+[node name="LowBorder" type="Control" parent="Bar" unique_id=1738481837]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_jpyye")
 
-[node name="RepairHintBox" type="PanelContainer" parent="VBoxContainer" unique_id=1312744819]
+[node name="Icon" type="TextureRect" parent="Bar"]
+material = SubResource("ShaderMaterial_icon")
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -33.0
+offset_top = 6.0
+offset_right = -14.0
+offset_bottom = 25.0
+mouse_filter = 2
+texture = ExtResource("5_tower")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="RepairHintBox" type="PanelContainer" parent="." unique_id=1312744819]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(360, 0)
-layout_mode = 2
+layout_mode = 0
+offset_left = 22.0
+offset_top = 118.0
+offset_right = 382.0
+offset_bottom = 180.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_hint")
 
-[node name="RepairHint" type="Label" parent="VBoxContainer/RepairHintBox" unique_id=538292004]
+[node name="RepairHint" type="Label" parent="RepairHintBox" unique_id=538292004]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(336, 0)
 layout_mode = 2

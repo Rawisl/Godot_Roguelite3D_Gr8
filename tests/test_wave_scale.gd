@@ -286,8 +286,8 @@ func test_scl05_gold_reward_scaling_rwd02() -> void:
 	add_child(wm)
 	var cfg := SCALE_CONFIG_RES
 
-	var res := {"gold": -1.0}
-	var on_died := func(_type: StringName, _pos: Vector3, gold: float, _prestige: int, _cull: bool, _hit_by_cmd: bool = false):
+	var res := {"gold": -1}
+	var on_died := func(_type: StringName, _w: int, gold: int, _x: float, _m: int, _pos: Vector3, _k: StringName, _hit_by_cmd: bool, _h: bool):
 		res.gold = gold
 	EventBus.enemy_died.connect(on_died)
 
@@ -298,7 +298,7 @@ func test_scl05_gold_reward_scaling_rwd02() -> void:
 	wm.add_child(grunt_w10)
 
 	grunt_w10._on_died()
-	assert_true(is_equal_approx(res.gold, grunt_w10.data.gold_reward * GameConfig.wave_rewards.get_gold_mult(10)), "Wave 10 Grunt death emits kill gold from WaveRewardTable, not rounded")
+	assert_true(res.gold == int(round(GameConfig.wave_rewards.get_kill_gold(grunt_w10.data.gold_reward, 10, false))), "Wave 10 Grunt death emits the kill gold from WaveRewardTable")
 	grunt_w10.queue_free()
 
 	# Test with custom ScaleConfig having modified gold_growth_per_wave (e.g. 0.10)
@@ -311,7 +311,7 @@ func test_scl05_gold_reward_scaling_rwd02() -> void:
 	wm.add_child(grunt_custom)
 
 	grunt_custom._on_died()
-	assert_true(is_equal_approx(res.gold, grunt_custom.data.gold_reward * GameConfig.wave_rewards.get_gold_mult(10)), "ScaleConfig no longer drives kill gold for waves in the table")
+	assert_true(res.gold == int(round(GameConfig.wave_rewards.get_kill_gold(grunt_custom.data.gold_reward, 10, false))), "ScaleConfig no longer drives kill gold for waves in the table")
 
 	EventBus.enemy_died.disconnect(on_died)
 	grunt_custom.queue_free()

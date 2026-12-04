@@ -251,6 +251,8 @@ func test_tower_cooldown_and_removal() -> void:
 	assert_true(is_equal_approx(tower._cooldown, 0.65), "ST5: slowed cooldown is 1 / (rate x 0.7)")
 	var mark := tower.get_node_or_null("FireSlowMark") as Node3D
 	assert_true(mark != null and mark.visible, "the slowed tower shows a mark")
+	var marks := tower.get_children().filter(func(c: Node) -> bool: return String(c.name).contains("SlowMark"))
+	assert_true(marks.size() == 1, "the slowed tower has exactly one slow mark")
 	tower._physics_process(5.0)
 	assert_true(tower.get_fire_rate_mult() == 1.0 and not mark.visible, "ST5: it ends after 5 s")
 	tower.apply_fire_slow(0.3, 5.0)

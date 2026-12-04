@@ -1,13 +1,47 @@
 [gd_scene format=3 uid="uid://ddxvk6mn5gqjs"]
 
 [ext_resource type="Script" uid="uid://dxqbralf8eab5" path="res://ui/hud/parts/hazard_hud.gd" id="1_hud"]
+[ext_resource type="Texture2D" path="res://art/ui/hud/hud_parts/hud_plate.png" id="2_door"]
+[ext_resource type="Texture2D" path="res://art/ui/hud/buttons_wheel/leave_hazard_icon.png" id="3_icon"]
 
-[ext_resource type="Texture2D" path="res://ui/icons/wood/leave_hazard.svg" id="2_exit"]
+[sub_resource type="StyleBoxTexture" id="normal"]
+texture = ExtResource("2_door")
+texture_margin_left = 14.0
+texture_margin_top = 14.0
+texture_margin_right = 14.0
+texture_margin_bottom = 14.0
+
+[sub_resource type="StyleBoxTexture" id="hover"]
+texture = ExtResource("2_door")
+texture_margin_left = 14.0
+texture_margin_top = 14.0
+texture_margin_right = 14.0
+texture_margin_bottom = 14.0
+modulate_color = Color(1.15, 1.15, 1.15, 1)
+
+[sub_resource type="StyleBoxTexture" id="pressed"]
+texture = ExtResource("2_door")
+texture_margin_left = 14.0
+texture_margin_top = 14.0
+texture_margin_right = 14.0
+texture_margin_bottom = 14.0
+modulate_color = Color(0.85, 0.85, 0.85, 1)
+
+[sub_resource type="StyleBoxTexture" id="disabled"]
+texture = ExtResource("2_door")
+texture_margin_left = 14.0
+texture_margin_top = 14.0
+texture_margin_right = 14.0
+texture_margin_bottom = 14.0
+modulate_color = Color(1, 1, 1, 0.45)
+
+[sub_resource type="StyleBoxEmpty" id="focus"]
 
 [node name="HazardHud" type="VBoxContainer" unique_id=1739207101]
 visible = false
+offset_right = 84.0
+offset_bottom = 84.0
 mouse_filter = 2
-theme_override_constants/separation = 10
 script = ExtResource("1_hud")
 
 [node name="LeaveButton" type="Button" parent="." unique_id=1739207108]
@@ -16,6 +50,12 @@ custom_minimum_size = Vector2(84, 84)
 layout_mode = 2
 size_flags_horizontal = 4
 focus_mode = 0
-icon = ExtResource("2_exit")
+icon = ExtResource("3_icon")
 icon_alignment = 1
 expand_icon = true
+theme_override_styles/normal = SubResource("normal")
+theme_override_styles/hover = SubResource("hover")
+theme_override_styles/pressed = SubResource("pressed")
+theme_override_styles/hover_pressed = SubResource("pressed")
+theme_override_styles/disabled = SubResource("disabled")
+theme_override_styles/focus = SubResource("focus")

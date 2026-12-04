@@ -119,11 +119,11 @@ func _run_checks() -> void:
 	_expect(_service.step == TutorialService.FIGHT and _hint._action.text == tr(&"tutorial.fight.action"), "tutorial: the wave start shows the fight hint")
 	_expect(_visible_chips() == 3 and _dot_color(2) == TutorialHint.DOT_NOW and _dot_color(0) == TutorialHint.DOT_DONE,
 		"tutorial: the fight step shows three keys and the last dot is the current one")
-	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, 5.0, 0, false, false)
+	EventBus.enemy_died.emit(&"grunt", 1, 5, 0.0, 0, Vector3.ZERO, &"TOWER", false, false)
 	_expect(_service.step == TutorialService.FIGHT, "tutorial: a tower kill does not count")
-	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, 0.0, 0, true, true)
+	EventBus.enemy_died.emit(&"grunt", 1, 0, 0.0, 0, Vector3.ZERO, &"OTHER", true, false)
 	_expect(_service.step == TutorialService.FIGHT, "tutorial: a culled enemy does not count")
-	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, 5.0, 0, false, true)
+	EventBus.enemy_died.emit(&"grunt", 1, 5, 0.0, 0, Vector3.ZERO, &"HERO", true, false)
 	_expect(_service.step == TutorialService.OFF and not _hint.visible and _steps_done.has(TutorialService.FIGHT),
 		"tutorial: one commander kill ends the hints")
 

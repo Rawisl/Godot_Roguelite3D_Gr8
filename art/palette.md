@@ -124,6 +124,21 @@ Không trùng màu với model để vòng chọn, thanh máu, aura luôn tách 
 | enemy_primary | `#7A4FA0` | Viền, aura, thanh máu quân địch |
 | enemy_boss | `#B0402E` | Điểm nhấn boss (không trùng telegraph) |
 
+## Dấu hiệu luật mới trên quân và tower (W12-KT16)
+
+Viền tồn đọng dùng `art/shaders/unit_outline.gdshader` (vỏ ngược, gắn bằng `material_overlay`, một material dùng chung cho mỗi mức nên 70 quân không tạo thêm bản sao). Đỏ của mức 3 ngả sẫm hơn đỏ telegraph để không lẫn với cảnh báo; viền luôn bám theo hình quân, telegraph luôn là vùng trên mặt đất.
+
+| Tên | Hex | Dùng cho | Material |
+|---|---|---|---|
+| straggler_age_1 | `#F2C94C` | Viền quân cũ hơn 1 wave (WAVE-24, EN-31, FBK-16) | `art/materials/straggler_outline_1.tres` |
+| straggler_age_2 | `#F2994A` | Viền quân cũ hơn 2 wave | `art/materials/straggler_outline_2.tres` |
+| straggler_age_3 | `#D9483B` | Viền quân cũ từ 3 wave trở lên | `art/materials/straggler_outline_3.tres` |
+| curse_swift | `#56CCF2` | Hào quang dưới chân quân mang thẻ Linh hoạt (MOD-05, FBK-17) | `art/materials/curse_aura.tres`, màu từ `data/waves/curse_swift.tres` |
+| curse_armored | `#9B6BE3` | Hào quang dưới chân quân mang thẻ Bền bỉ | `art/materials/curse_aura.tres`, màu từ `data/waves/curse_armored.tres` |
+| tower_fire_slow | `#56CCF2` | Vòng trên nóc tower bị Sniper bắn chậm (TWR-19, CMB-17) | `entities/tower/fire_slow_mark.tscn` |
+
+Hào quang là vòng dưới chân, không phải viền, nên quân vừa tồn đọng vừa mang thẻ vẫn đọc được cả hai. Boss không có viền và không mang thẻ.
+
 ## Tín hiệu gameplay
 
 | Tên | Hex | Dùng cho |
@@ -619,3 +634,60 @@ Màu nền của từng kiểu thời tiết (`docs/update1/weather/design_weath
 | weather_fog | `#C9CED1` | Ánh sáng trắng sữa, màu sương |
 | weather_sandstorm | `#B8925A` | Cảnh vàng nâu, bụi bay |
 | weather_blood_moon | `#9E2B2B` | Đèn đỏ, trăng và trời |
+
+## HUD trong run (Update 1)
+
+Màu của HUD chính. Màu theme chỉnh trong `ui/theme/main_theme.tres`; màu còn lại là `@export` trên script của từng phần (`ui/hud/parts/`).
+
+| Tên | Hex | Dùng cho | Chỉnh ở |
+|---|---|---|---|
+| lvup_neon | `#FFD76A` | Vòng sáng quanh avatar khi lên cấp | theme `HudAvatar` |
+| pulse_glow | `#FFD76A` | Quầng nháy của khối số wave | theme `HudWave` |
+| wave_skull_normal | `#FFFFFF` | Đầu lâu wave thường | `wave_counter.gd` |
+| wave_skull_boss | `#E5484D` trong script, `.tscn` đè thành `#FFFFFF` | Đầu lâu ở wave boss (icon đã có màu riêng) | `wave_counter.tscn` |
+| commander_hp | `#B3261E` | Màu dự phòng của thanh HP chỉ huy khi không có texture (đang lấy từ texture) | `hp_bar.gd` |
+| fortress_hp | texture | Thanh HP Thành (màu nằm trong texture) | `fortress_bar.tscn` |
+| hp_trail | `#FFFFFF`, độ đục 0,4 | Lớp trắng trượt khi mất máu | hai thanh HP |
+| hp_end_icon | `#FFFFFF` | Icon dấu cộng và icon thành ở cuối hai thanh HP, luôn trắng | `ui/hud/parts/hp_icon_white.gdshader` (`icon_color`) |
+| hp_low_border | `#E5484D` | Viền thanh khi thấp máu | hai thanh HP |
+| hud_gold_frame | `#C99A3D` | Khung vàng của avatar, ô level, ô skill | các phần HUD |
+| hud_xp | `#E8B04A` | Màu dự phòng của vòng XP khi không có texture (đang lấy từ texture) | `xp_bar.gd` |
+| hud_back | `#0D0F13`, độ đục 0,77 | Nền các khối HUD | các phần HUD |
+| toast_orange | `#F59A3F` | Dấu và viền toast cần chú ý, trên nền nâu wave plate | `alert_layer.gd` |
+| toast_yellow | `#F5BD40` | Dấu toast tin thường (viền kem `#F7E4BF`), trên nền nâu wave plate | `alert_layer.gd` |
+| wheel_back | `#1C1F26`, độ đục 0,86; ô hỏng 0,55; hub `#12141A` | Nền vòng chọn vũ khí (cùng màu vòng chọn slot) | `weapon_wheel.gd` |
+| wheel_hover | `#453821`; viền ô đang rê `#E8C25A`, viền vòng `#474D5A` | Ô đang rê trong vòng chọn | `weapon_wheel.gd` |
+| wheel_durability | `#F2EFE6`, còn ≤ 30% đổi `#E5484D`, rãnh đen độ đục 0,55 | Thanh độ bền trong vòng chọn vũ khí | `weapon_wheel.gd` (`bar_*`) |
+| skill_wedge | `#0D0F13`, độ đục 0,72 | Quạt hồi chiêu trên ô skill và ô đổi vũ khí | `cooldown_sweep.gd` |
+| wheel_text | `#F2EFE6`, viền `#1C1F26` | Chữ trong vòng chọn | `weapon_wheel.gd` |
+| weapon_card_glow | `#FFD76A` | Đốm sáng của thẻ vũ khí rơi | `weapon_swap_cell.tscn` |
+| toast_text | `#F7E4BF` | Chữ trong toast (nền nâu wave plate) | `alert_layer.tscn` |
+| toast_banner | `#E5484D` | Viền và dấu của banner, trên nền nâu wave plate (chữ phụ `#FA8C8C`) | `alert_layer.tscn` |
+| emg_dot | `#F2EFE6`, viền `#0F1116` | Chấm lượt sửa dưới nút sửa thành | `emergency_repair.gd` (`dot_color`, `dot_outline_color`) |
+| emg_fan | `#000000`, độ đục 0,65 | Quạt hồi chiêu của nút sửa thành | `emergency_repair.gd` (`fan_color`) |
+| emg_flash | `#E8C25A` | Vòng lóe khi được thêm lượt hoặc hồi xong | `emergency_repair.gd` (`flash_color`) |
+| emg_spent | `#E5484D` | Số Mithril đã tốn bay lên | `emergency_repair.gd` (`spent_color`) |
+| speed_text | `#F2EFE6` (rê `#FFFFFF`, khóa độ đục 0,5), viền `#0F1116` | Ký hiệu trên nút tua | `speed_buttons.tscn` |
+| boss_bar_groove | `#0D0F13`, độ đục 0,92 | Rãnh thanh máu boss | `boss_bar.tscn` |
+| boss_bar_armor | `#A9A79F` | Lớp giáp phủ thanh máu boss | `boss_bar.tscn` |
+| boss_bar_frame | viền `#0D0D0F`; cuồng nộ viền `#9E1C24`, sáng `#E6292E` | Khung bo góc của thanh máu boss | `boss_bar.tscn` (`calm`, `enraged`) |
+| boss_bar_core | `#C8282E` | Lõi máu của boss | `boss_bar.tscn` (`core`) |
+| hp_bar_border | `#0D0D0F`, dày 1,5 px | Viền đen của thanh HP hero và Fortress | `hp_bar.gd` (`border_color`) |
+| hud_plate | `#3F342C` nền, `#F7E4BF` viền | Nền ô nút tua, nút thoát Hazard (kiểu ô wave) | `hud_plate.png` |
+| status_plate | `#3F342C` nền độ đục 0,92, `#F7E4BF` viền | Tấm nền góc trên trái (avatar, HP, tiền, sửa thành) | `status_plate.gd` (`fill_color`, `rim_color`) |
+| repair_plate | `#000000` độ đục 0,45, hình tròn, không viền | Khung sau nút sửa thành | `emergency_repair.tscn` (`Plate`) |
+| repair_hint | nền `#3F342C`, viền `#F7E4BF`, dấu X `#E5484D` | Bảng nhỏ của nút sửa thành | `emergency_repair.tscn` (`StyleBoxFlat_hint`), `spent_color` |
+| xp_ring_gold | `#E8B04A` | Vòng kinh nghiệm quanh avatar, bắt đầu ở 6 giờ | `xp_bar.gd` (`xp_color`) |
+| mode_box | không nền, không viền | Hộp chế độ Tiền tuyến / Chỉ huy | `mode_indicator.tscn` |
+| aura_badge | không nền, không viền | Biểu tượng buff tháp | `mode_indicator.tscn` |
+
+## Thẻ vũ khí rơi
+
+Màu chỉnh ở `art/cards/card_frame.gd` (`@export`).
+
+| Tên | Mã | Dùng cho | Chỗ chỉnh |
+| --- | --- | --- | --- |
+| card_gold | `#FFB534` / `#D67E28` | Viền thẻ hai tông | `card_frame.gd` (`gold`, `gold_dark`) |
+| card_ink | `#15102C` / `#251E46` | Viền tối, nền thẻ và mặt sau | `card_frame.gd` (`ink`, `navy`) |
+| card_back_accent | `#F4541E` / `#C4341C` | Hình thoi mặt sau | `card_frame.gd` (`back_accent`, `back_accent_dark`) |
+| card_weapon | nền `#3C2232`, dải `#F4541E`, ô mô tả `#FBDCD0` | Mặt trước | `card_frame.gd` (`art`, `ribbon`, `paper`) |

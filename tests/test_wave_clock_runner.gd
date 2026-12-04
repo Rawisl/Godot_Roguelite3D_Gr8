@@ -310,10 +310,10 @@ func test_conditional_prep() -> void:
 	_preps.clear()
 	var before: int = _rs.prestige_pending
 	_kill(units)
-	var buffer: int = _rs.wave_prestige_buffer
+	var after_kills: int = _rs.prestige_pending
 	await get_tree().process_frame
 	assert_true(_cleared == [1] and _preps.is_empty() and _wm.wave_state == Enums.WaveState.COMBAT, "No PREP while the next wave has units")
-	assert_true(_rs.prestige_pending - before == buffer, "No PREP prestige then")
+	assert_true(after_kills > before and _rs.prestige_pending == after_kills, "No PREP prestige then, only the kills' own")
 	await _teardown()
 
 
@@ -329,7 +329,7 @@ func test_prep_reward_not_repeated() -> void:
 	assert_true(_wm.wave_state == Enums.WaveState.COMBAT and _rs.prestige_pending == pending, "Calling the wave ends PREP and keeps its reward")
 	_preps.clear()
 	_kill(units)
-	var buffer: int = _rs.wave_prestige_buffer
+	var buffer: int = _rs.prestige_pending - pending
 	await get_tree().process_frame
 	var gain := PrestigeCalc.wave_clear_prestige(2)
 	assert_true(_preps.size() == 1 and _preps[0][0] == 2 and _preps[0][1] == gain, "A new PREP rewards the new wave")
@@ -473,22 +473,25 @@ func test_boss_wave_over_live_wave() -> void:
 	assert_true(_wm.wave_state == Enums.WaveState.BOSS_INTRO and _wm.current_wave == 5, "The boss intro starts over wave 4")
 	var gold: int = _gold.gold
 	_kill(older)
-	var kill_gold: float = _rs.wave_gold_base
+	var paid_at_kill: int = _gold.gold - gold
 	await get_tree().process_frame
 	assert_true(_cleared == [4] and _preps.is_empty() and _wm.wave_state == Enums.WaveState.BOSS_INTRO,
 		"Wave 4 clears in the intro, without a PREP")
-	assert_true(_gold.gold - gold == WaveRewardTable.floor_gold(kill_gold), "Wave 4 pays no boss gold")
+	assert_true(_gold.gold - gold == paid_at_kill, "Wave 4 pays no boss gold")
 	TimeManager.tick_boss_intro(GameConfig.boss_intro_duration + 0.1)
 	_spawn_all()
 	gold = _gold.gold
-	_kill(_spawned.filter(func(e): return e.is_boss()))
-	assert_true(_wm._boss_defeated_this_wave, "The boss flag is set for wave 5")
-	_kill(_spawned)
-	kill_gold = _rs.wave_gold_base
-	await get_tree().process_frame
 	var boss_gold: int = _wm._boss_gold_amount(5)
+	_kill(_spawned.filter(func(e): return e.is_boss()))
+	# The boss reward settles at the end of the frame.
+	await get_tree().process_frame
+	assert_true(_wm._boss_defeated_this_wave, "The boss flag is set for wave 5")
+	assert_true(boss_gold > 0 and _gold.gold - gold == boss_gold, "Boss gold is paid the frame the boss dies")
+	_kill(_spawned)
+	gold = _gold.gold
+	await get_tree().process_frame
 	assert_true(_cleared == [4, 5] and _preps.size() == 1 and _preps[0][0] == 5, "Then wave 5 clears, with one PREP")
-	assert_true(boss_gold > 0 and _gold.gold - gold == WaveRewardTable.floor_gold(kill_gold) + boss_gold, "Boss gold paid once")
+	assert_true(_gold.gold == gold, "Boss gold paid once: the clear pays nothing more")
 	await _teardown()
 
 
@@ -501,15 +504,14 @@ func test_boss_dies_before_older_wave() -> void:
 	var gold: int = _gold.gold
 	_kill(_spawned.filter(func(e): return not older.has(e)))
 	await get_tree().process_frame
-	assert_true(_cleared.is_empty() and _preps.is_empty() and _gold.gold == gold,
-		"Nothing clears or pays while wave 4 lives")
+	assert_true(_cleared.is_empty() and _preps.is_empty(), "Nothing clears while wave 4 lives")
+	assert_true(_gold.gold - gold >= _wm._boss_gold_amount(5), "The boss and its escort paid the frame they died")
 	assert_true(_wm._boss_defeated_this_wave, "The boss flag waits for the clear")
 	_kill(older)
-	var kill_gold: float = _rs.wave_gold_base
+	gold = _gold.gold
 	await get_tree().process_frame
-	var boss_gold: int = _wm._boss_gold_amount(5)
 	assert_true(_cleared == [4, 5] and _preps.size() == 1 and _preps[0][0] == 5, "4 and 5 clear in order, with one PREP")
-	assert_true(boss_gold > 0 and _gold.gold - gold == WaveRewardTable.floor_gold(kill_gold) + boss_gold, "Boss gold paid once")
+	assert_true(_gold.gold == gold, "Boss gold paid once, when it died: the clear pays nothing")
 	await _teardown()
 
 

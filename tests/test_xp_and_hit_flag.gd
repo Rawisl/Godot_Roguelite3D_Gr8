@@ -31,7 +31,7 @@ func _ready() -> void:
 	test_health_component_flag_transitions()
 	test_battle_cry_does_not_flip_flag()
 	test_enemy_entity_flag_and_death_event()
-	test_level_cap_and_overflow_xp()
+	await test_level_cap_and_overflow_xp()
 
 	print("=======================================================")
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -171,6 +171,9 @@ func test_level_cap_and_overflow_xp() -> void:
 	add_child(tracker)
 	var bar := preload("res://ui/hud/parts/xp_bar.tscn").instantiate()
 	add_child(bar)
+	# No easing and no held full turn, so the ring settles within a few frames.
+	bar.get_node("%XpFill").follow_rate = 100000.0
+	bar.set(&"level_fill_time", 0.0)
 	var panel := preload("res://ui/panels/character_panel.tscn").instantiate()
 	add_child(panel)
 	var last_state := []
@@ -179,10 +182,13 @@ func test_level_cap_and_overflow_xp() -> void:
 	EventBus.xp_changed.connect(capture)
 	tracker.add_xp(13.0)
 	assert_true(last_state == [8.0, 1, 9.0, 1], "XP remainder carries into the next level")
-	EventBus.enemy_died.emit(&"bulwark", Vector3.ZERO, 0.0, 0, false, false)
+	EventBus.enemy_died.emit(&"bulwark", 1, 0, tracker.get_kill_xp(&"bulwark", false), 0, Vector3.ZERO, &"TOWER", false, false)
 	assert_true(last_state == [0.0, 2, 0.0, 2], "crossing the cap drops excess XP and publishes MAX")
-	assert_true(bar.get_node("%PercentLabel").text == tr(&"hud.xp.max")
-		and not bar.get_node("%PendingLabel").visible, "the HUD shows MAX and no count of queued picks")
+	# A level up holds a full turn before the new value shows.
+	for i in 3:
+		await get_tree().process_frame
+	assert_true(bar.get_node("%LevelLabel").text == tr(&"hud.xp.max")
+		and bar.get_node("%XpFill").ratio == 1.0, "the HUD shows MAX on a full ring")
 	var experience := panel.get_node("%ExperienceBar") as ProgressBar
 	assert_true(panel.get_node("%Experience").text == tr(&"hud.xp.max")
 		and experience.max_value > 0.0 and experience.value == experience.max_value,
@@ -198,8 +204,8 @@ func test_level_cap_and_overflow_xp() -> void:
 	EventBus.xp_changed.disconnect(capture)
 	tracker.free()
 	EventBus.run_started.emit()
-	assert_true(bar.get_node("%LevelLabel").text == tr(&"character.recruit")
-		and bar.get_node("%PercentLabel").text != tr(&"hud.xp.max"), "the XP HUD resets without a tracker")
+	assert_true(bar.get_node("%LevelLabel").text == "0"
+		and bar.get_node("%XpFill").ratio == 0.0, "the XP HUD resets without a tracker")
 	panel.free()
 	bar.free()
 
@@ -231,7 +237,7 @@ func test_enemy_entity_flag_and_death_event() -> void:
 
 	# Listen to EventBus.enemy_died to verify hit_by_commander parameter
 	var death_record := {"emitted": false, "hit_by_cmd": false, "gold": 0.0}
-	var on_died := func(_type: StringName, _pos: Vector3, gold: float, _prestige: int, _cull: bool, hit_by_cmd: bool = false):
+	var on_died := func(_type: StringName, _w: int, gold: int, _x: float, _m: int, _pos: Vector3, _k: StringName, hit_by_cmd: bool, _h: bool):
 		death_record.emitted = true
 		death_record.hit_by_cmd = hit_by_cmd
 		death_record.gold = gold
