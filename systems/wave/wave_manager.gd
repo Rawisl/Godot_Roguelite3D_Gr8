@@ -197,6 +197,8 @@ var _first_enemy_spawned: bool = false
 var _stragglers: Dictionary = {}
 var _is_run_lost: bool = false
 var _boss_defeated_this_wave: bool = false
+## The boss died and its reward waits for the end of the frame, after a same-frame loss.
+var _boss_reward_pending: bool = false
 var _boss_enraged_this_wave: bool = false
 var _boss_instance: Enemy = null
 
@@ -253,7 +255,10 @@ func _on_boss_defeated() -> void:
 		return
 	_boss_defeated_this_wave = true
 	_boss_instance = null
-	_pay_boss_reward()
+	# Pay at the end of the frame: a Fortress or commander that falls in the same frame
+	# cancels it, whichever signal arrives first.
+	_boss_reward_pending = true
+	_settle_boss_reward.call_deferred()
 	var fighting := wave_state == Enums.WaveState.COMBAT or wave_state == Enums.WaveState.BOSS_COMBAT
 	if fighting and current_wave == GameConfig.victory_wave and not _victory_handled:
 		_end_victory_wave_units()
@@ -292,6 +297,14 @@ func _end_victory_wave_units() -> void:
 ## Boss reward paid the frame the boss dies: boss gold in full whoever
 ## killed it, boss prestige, boss_mithril_drop. The Enrage cut touches gold and prestige, not
 ## Mithril. A loss in the same frame wins over it: nothing is paid.
+## Pays a boss reward still waiting, unless the run is lost. Runs once per boss death.
+func _settle_boss_reward() -> void:
+	if not _boss_reward_pending:
+		return
+	_boss_reward_pending = false
+	_pay_boss_reward()
+
+
 func _pay_boss_reward() -> void:
 	if _check_run_lost():
 		return
@@ -1229,7 +1242,10 @@ func _check_run_lost() -> bool:
 func _finish_wave_clear() -> void:
 	_wave_clear_pending = false
 	if _check_run_lost():
+		_boss_reward_pending = false
 		return
+	# The boss is paid before its wave is cleared and the PREP starts.
+	_settle_boss_reward()
 	var fighting := wave_state == Enums.WaveState.COMBAT or wave_state == Enums.WaveState.BOSS_COMBAT
 	var latest: int = maxi(_latest_started_wave, current_wave) if fighting else _latest_started_wave
 	_prune_wave_units()
