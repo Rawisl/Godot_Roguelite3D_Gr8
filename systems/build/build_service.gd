@@ -619,38 +619,22 @@ func _do_reclaim(slot_id: StringName) -> bool:
 	EventBus.tower_reclaimed.emit(slot_id, refund)
 	return true
 
-## Spends 1 Mithril and repairs the Fortress in one call. Returns true when HP was restored and the Mithril spent.
-func repair_fortress_mithril() -> bool:
+## The Fortress panel's repair: the same action as key R, under the Fortress lock so two
+## presses in one frame run once. Returns true when the Fortress was repaired.
+func repair_fortress() -> bool:
 	if not _begin(FORTRESS_LOCK):
 		return false
-	var ok := _do_repair_fortress_mithril()
+	var repair := get_tree().get_first_node_in_group(EmergencyRepair.GROUP) as EmergencyRepair
+	var ok := repair != null and repair.try_use() > 0
 	_end(FORTRESS_LOCK)
 	return ok
 
-func _do_repair_fortress_mithril() -> bool:
-	if not is_prep():
-		return false
-	var fortress := _fortress()
-	if fortress == null or fortress.is_destroyed():
-		return false
-	if fortress.is_full():
-		return false
-	var rs := _run_state()
-	if rs == null:
-		return false
-	if rs.mithril <= 0:
-		EventBus.build_denied.emit(&"NOT_ENOUGH_MITHRIL", 1)
-		return false
-	# The Mithril is taken only after the Fortress healed, so a refusal leaves the wallet and the HUD untouched.
-	var healed := fortress.repair_with_mithril()
-	if healed <= 0:
-		return false
-	# Cannot fail: mithril > 0 was checked above inside the same locked transaction. The warning only
-	# guards a future change to that contract.
-	if not rs.spend_mithril(1):
-		push_warning("BuildService: Mithril no longer available after repair")
-		return false
-	return true
+## Every reason the repair cannot run now, as EmergencyRepair lists them; empty when it can.
+func get_repair_denial_reasons() -> Array[StringName]:
+	var repair := get_tree().get_first_node_in_group(EmergencyRepair.GROUP) as EmergencyRepair
+	if repair == null:
+		return [EmergencyRepair.REASON_FORTRESS_UNAVAILABLE]
+	return repair.get_denial_reasons()
 
 ## Under the same rule as every other building action.
 func can_change_priority() -> bool:

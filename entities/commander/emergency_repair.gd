@@ -1,24 +1,39 @@
 class_name EmergencyRepair
 extends Node
-## Emergency repair (key R, Commander mode only): heals the Fortress for free.
-## A run starts with 3 charges and no cooldown. Each use costs one charge and starts a fixed
-## cooldown that runs in game time across waves. Killing a boss gives one charge back when
-## the wave reaches SUMMARY; the cooldown is not touched by that.
+## The one Fortress repair: key R on the HUD and the button of the Fortress panel
+## both end here. It runs in combat or PREP, in either mode, when three things hold: a charge is
+## left and the cooldown is over, the run has repair_mithril_cost Mithril, and the commander is
+## near the Fortress (ModeSwitch.is_near_fortress). One repair takes a charge and the Mithril,
+## heals emg_repair_heal_pct of max HP and starts the cooldown, all in one step.
+## A boss killed on the map gives one charge back in the frame it dies, unless the Fortress or the
+## commander falls in that same frame (whichever signal comes first).
 ##
 ## The node keeps working while the game is paused so it can refuse the key with a reason.
 ## It is a child of the commander and finds the Fortress through the "fortress" group.
 
 const SKILL_ID: StringName = &"emg_repair"
 const FORTRESS_GROUP: StringName = &"fortress"
+const GROUP: StringName = &"emergency_repair"
 
-# Refusal reasons sent on EventBus.emergency_repair_denied, in the order they are checked.
+# Refusal reasons. The three conditions are listed together when several are
+# missing; the other reasons stand alone.
 const REASON_PAUSED: StringName = &"PAUSED"
 const REASON_BOSS_INTRO: StringName = &"BOSS_INTRO"
-const REASON_NOT_COMMANDER: StringName = &"NOT_COMMANDER"
-const REASON_NO_CHARGES: StringName = &"NO_CHARGES"
-const REASON_COOLDOWN: StringName = &"COOLDOWN"
-const REASON_FORTRESS_UNAVAILABLE: StringName = &"FORTRESS_UNAVAILABLE"
+const REASON_FORTRESS_UNAVAILABLE: StringName = &"FORTRESS_DOWN"
 const REASON_FORTRESS_FULL: StringName = &"FORTRESS_FULL"
+const REASON_NO_CHARGE: StringName = &"NO_CHARGE"
+const REASON_NO_MITHRIL: StringName = &"NO_MITHRIL"
+const REASON_NOT_NEAR: StringName = &"NOT_NEAR_FORTRESS"
+## Reason -> text key for the HUD slot and the Fortress panel. Each text may use {value} (Mithril).
+const REASON_TEXT_KEYS := {
+	REASON_PAUSED: &"repair.reason.paused",
+	REASON_BOSS_INTRO: &"repair.reason.paused",
+	REASON_FORTRESS_UNAVAILABLE: &"repair.reason.broken",
+	REASON_FORTRESS_FULL: &"repair.reason.full",
+	REASON_NO_CHARGE: &"repair.reason.no_charge",
+	REASON_NO_MITHRIL: &"repair.reason.no_mithril",
+	REASON_NOT_NEAR: &"repair.reason.not_near",
+}
 
 var charges: int = 0
 ## Extra share of max HP healed on top of the base. The run setup sets it from the meta shop.
@@ -28,30 +43,31 @@ var heal_bonus_pct: float = 0.0
 var _cooldown_left: float = 0.0
 var _last_game_time: float = 0.0
 var _last_whole_second: int = 0
-var _commander_mode: bool = false
-var _boss_killed_this_wave: bool = false
+## A boss died this frame; its charge is granted at the end of the frame, after the loss check.
+var _charge_pending: bool = false
+## The Fortress or the commander fell in this run.
+var _run_lost: bool = false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	var commander := get_parent()
-	_commander_mode = commander != null and commander.get("is_commander_mode") == true
-	EventBus.commander_mode_changed.connect(func(mode: StringName) -> void: _commander_mode = (mode == &"COMMANDER"))
+	add_to_group(GROUP)
 	EventBus.run_started.connect(reset)
-	EventBus.run_ended.connect(func(_end_type: StringName, _summary: Dictionary) -> void: _boss_killed_this_wave = false)
-	EventBus.wave_started.connect(func(_wave_index: int, _is_boss: bool) -> void: _boss_killed_this_wave = false)
-	EventBus.boss_defeated.connect(func() -> void: _boss_killed_this_wave = true)
-	EventBus.wave_cleared.connect(_on_wave_cleared)
+	# The room boss sends no boss_defeated, so it never gives a charge.
+	EventBus.boss_defeated.connect(_on_boss_defeated)
+	EventBus.fortress_destroyed.connect(_on_run_lost)
+	EventBus.commander_died.connect(_on_run_lost)
 	reset.call_deferred()
 
 
 ## Start of a run: full charges, no cooldown.
 func reset() -> void:
 	charges = GameConfig.emg_repair_charges_start
+	_charge_pending = false
+	_run_lost = false
 	_cooldown_left = 0.0
 	_last_game_time = TimeManager.game_time
 	_last_whole_second = 0
-	_boss_killed_this_wave = false
 	_emit_state()
 	_emit_cooldown()
 
@@ -83,40 +99,102 @@ func _unhandled_input(event: InputEvent) -> void:
 		try_use()
 
 
-## Empty when the repair can run now, otherwise the first failing reason.
-func get_denial_reason() -> StringName:
+## Every reason the repair cannot run now; empty when it can. Pause, the boss
+## intro, a broken or full Fortress stand alone. Otherwise each missing condition is listed:
+## NO_CHARGE (no charge left or still cooling down), NO_MITHRIL, NOT_NEAR_FORTRESS.
+func get_denial_reasons() -> Array[StringName]:
 	if TimeManager.is_paused or get_tree().paused:
-		return REASON_PAUSED
+		return [REASON_PAUSED]
 	if GameState.wave_state == &"BOSS_INTRO":
-		return REASON_BOSS_INTRO
-	if not _commander_mode:
-		return REASON_NOT_COMMANDER
-	if charges <= 0:
-		return REASON_NO_CHARGES
-	if _cooldown_left > 0.0:
-		return REASON_COOLDOWN
-	var fortress := get_tree().get_first_node_in_group(FORTRESS_GROUP) as Fortress
+		return [REASON_BOSS_INTRO]
+	var fortress := _fortress()
 	if fortress == null or fortress.is_destroyed():
-		return REASON_FORTRESS_UNAVAILABLE
+		return [REASON_FORTRESS_UNAVAILABLE]
 	if fortress.is_full():
-		return REASON_FORTRESS_FULL
-	return &""
+		return [REASON_FORTRESS_FULL]
+	var reasons: Array[StringName] = []
+	if charges <= 0 or _cooldown_left > 0.0:
+		reasons.append(REASON_NO_CHARGE)
+	if get_mithril() < GameConfig.repair_mithril_cost:
+		reasons.append(REASON_NO_MITHRIL)
+	if not is_near_fortress():
+		reasons.append(REASON_NOT_NEAR)
+	return reasons
 
 
-## Heals the Fortress and spends one charge. Returns the HP healed, 0 when refused (nothing is spent then).
+## The first reason of get_denial_reasons(), empty when the repair can run.
+func get_denial_reason() -> StringName:
+	var reasons := get_denial_reasons()
+	return reasons[0] if not reasons.is_empty() else &""
+
+
+## Mithril of the run, 0 without a RunState.
+func get_mithril() -> int:
+	var rs := _run_state()
+	return rs.mithril if rs != null else 0
+
+
+## Asks the commander's ModeSwitch.
+func is_near_fortress() -> bool:
+	var commander := get_parent()
+	var switch: Node = commander.get_node_or_null("ModeSwitch") if commander != null else null
+	if switch != null and switch.has_method(&"is_near_fortress"):
+		return bool(switch.call(&"is_near_fortress"))
+	return commander != null and commander.get(&"is_commander_mode") == true
+
+
+## Runs the repair. Returns the HP healed, 0 when refused: nothing is spent then, every
+## reason goes out on fortress_repair_denied and the first one on emergency_repair_denied.
 func try_use() -> int:
-	var reason := get_denial_reason()
-	if reason != &"":
-		EventBus.emergency_repair_denied.emit(reason)
+	var reasons := get_denial_reasons()
+	if not reasons.is_empty():
+		_emit_denied(reasons)
 		return 0
-	var fortress := get_tree().get_first_node_in_group(FORTRESS_GROUP) as Fortress
-	var healed := fortress.emergency_repair(get_heal_pct())
+	var rs := _run_state()
+	# Checked above in the same call, so spending cannot fail here.
+	if rs == null or not rs.spend_mithril(GameConfig.repair_mithril_cost):
+		_emit_denied([REASON_NO_MITHRIL])
+		return 0
+	var healed := _fortress().repair(get_heal_pct())
 	charges -= 1
 	_cooldown_left = GameConfig.emergency_repair_cooldown
 	_last_whole_second = ceili(_cooldown_left)
 	_emit_state()
 	_emit_cooldown()
+	EventBus.fortress_repaired.emit(healed, charges)
 	return healed
+
+
+func _on_boss_defeated() -> void:
+	if _charge_pending:
+		return
+	_charge_pending = true
+	_settle_charge.call_deferred()
+
+
+func _on_run_lost() -> void:
+	_run_lost = true
+	_charge_pending = false
+
+
+## End of the frame the boss died: the charge, unless the run was lost in the meantime.
+func _settle_charge() -> void:
+	if not _charge_pending:
+		return
+	_charge_pending = false
+	if _run_lost or _is_run_lost_now():
+		return
+	grant_charge()
+
+
+## A Fortress or commander at 0 HP whose signal has not been sent yet still counts as a loss.
+func _is_run_lost_now() -> bool:
+	var fortress := _fortress()
+	if fortress != null and fortress.is_destroyed():
+		return true
+	var commander := get_parent()
+	var health: Variant = commander.get(&"health") if commander != null else null
+	return health is HealthComponent and (health as HealthComponent).hp <= 0
 
 
 ## One charge back, capped at the maximum; a spare charge is lost. The cooldown keeps running.
@@ -129,10 +207,19 @@ func grant_charge() -> bool:
 	return true
 
 
-func _on_wave_cleared(_wave_index: int) -> void:
-	if _boss_killed_this_wave:
-		grant_charge()
-	_boss_killed_this_wave = false
+func _fortress() -> Fortress:
+	return get_tree().get_first_node_in_group(FORTRESS_GROUP) as Fortress
+
+
+func _run_state() -> RunState:
+	return get_tree().get_first_node_in_group(&"run_state") as RunState
+
+
+## The full list for listeners that show every missing condition, then the first one for the
+## HUD slot that shakes on a single reason.
+func _emit_denied(reasons: Array[StringName]) -> void:
+	EventBus.fortress_repair_denied.emit(reasons.duplicate())
+	EventBus.emergency_repair_denied.emit(reasons[0])
 
 
 func _emit_state() -> void:
