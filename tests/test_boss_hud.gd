@@ -88,7 +88,8 @@ func _run_checks() -> void:
 	_check((intro.get_node("%BossName") as Label).text == tr(&"enemy.bulwark"), "intro card names the boss")
 	_check((intro.get_node("%Immune") as Label).text != "", "intro card lists the armor phase immunities")
 	_check(bar.visible and not bar.has_node("%Timer"), "compact boss bar omits the countdown")
-	_check(not (bar.get_node("%Bars") as Control).visible, "no HP bar before the boss spawns")
+	_check((bar.get_node("%Bars") as Control).visible and armor.value == armor.max_value and core.value == core.max_value,
+		"the bar is full as soon as it shows")
 
 	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
 	EventBus.boss_spawned.emit()

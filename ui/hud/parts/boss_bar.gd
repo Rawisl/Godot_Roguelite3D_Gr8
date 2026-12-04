@@ -49,14 +49,16 @@ func _on_boss_spawned() -> void:
 func _show_boss(data: BossData) -> void:
 	_max_armor = 0
 	_max_core = 0
-	# A new boss fills at once.
+	_name.text = tr(data.display_name_key) if data != null else ""
+	# The bar is full as soon as it shows, before the boss reports its numbers at the end of the intro.
+	var armored := data == null or data.armor_hp > 0
 	for bar: ProgressBar in [_armor, _core]:
 		_stop_drain(bar)
-		bar.value = 0
-	_name.text = tr(data.display_name_key) if data != null else ""
-	# No HP before the boss spawns at the end of the intro, so an empty bar never reads as a dead boss.
-	_bars.visible = false
-	_layer_tag.visible = false
+		bar.max_value = 1
+		bar.value = 1
+	_armor.value = 1 if armored else 0
+	_bars.visible = true
+	_layer_tag.visible = armored
 	_show_calm_frame()
 	# Only the types the armor stops; they go away with the armor.
 	for icon in _resist_row.get_children():
@@ -72,15 +74,20 @@ func _on_boss_hp_changed(armor_hp: int, core_hp: int, _phase: StringName) -> voi
 		return
 	if not visible:
 		_show_boss(BossInfo.find(bosses, &""))
-	_bars.visible = true
+	var first := _max_core == 0
 	# While the armor stands, the boss has two HP layers to get through.
 	_layer_tag.visible = armor_hp > 0
 	_resist_row.visible = armor_hp > 0
 	_max_armor = maxi(_max_armor, armor_hp)
 	_max_core = maxi(_max_core, core_hp)
 	_armor.max_value = maxi(1, _max_armor)
-	_drain(_armor, armor_hp)
 	_core.max_value = maxi(1, _max_core)
+	# The first numbers replace the full placeholder at once; only later hits drain.
+	if first:
+		_armor.value = armor_hp
+		_core.value = core_hp
+		return
+	_drain(_armor, armor_hp)
 	_drain(_core, core_hp)
 
 ## A loss slides down; the first fill and any gain show at once.
