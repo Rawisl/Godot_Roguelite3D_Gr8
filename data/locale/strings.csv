@@ -576,8 +576,52 @@ update_log.section.new,New Feature
 update_log.section.qol,QoL
 update_log.section.bug,Bugs Fix
 update_log.section.gfx,Graphic Quality
-update_log.v0_9.name,Update 1
-update_log.v0_9.qol.1,Đổi phím bật tắt góc nhìn thứ ba từ F5 sang T
+update_log.v0_9.name,Alpha Test
+update_log.v0_9.new.1,"[b]Wave nối liền nhau[/b], không còn màn tổng kết và màn chọn thưởng giữa các wave"
+update_log.v0_9.new.1.sub1,"Mỗi wave chạy theo [b]đồng hồ[/b], wave sau có thể [b]chồng lên[/b] wave trước, và có thể [b]gọi sớm[/b]"
+update_log.v0_9.new.1.sub2,Chỉ có [b]thời gian chuẩn bị[/b] khi map đã sạch quân
+update_log.v0_9.new.2,"lá [b]thẻ thưởng[/b] để chọn ngay khi đang đánh, game [b]không dừng[/b]"
+update_log.v0_9.new.3,"[b]Xây, nâng, bán và thu hồi trụ[/b] giữa trận"
+update_log.v0_9.new.3.sub1,"Bán hoàn [b]90%[/b] vàng, thu hồi trong 30 giây hoàn [b]100%[/b]"
+update_log.v0_9.new.3.sub2,[b]Giữ G[/b] để mở vòng chọn tại ô khi đang ở chế độ Frontline
+update_log.v0_9.new.5,"kiểu [b]thời tiết[/b]: mưa, sương mù, bão cát và trăng máu, đổi từ wave 6"
+update_log.v0_9.new.6,[b]Thẻ nguyền rủa[/b] từ wave 21: [b]Linh hoạt[/b] (quân chạy nhanh hơn) và [b]Bền bỉ[/b] (quân chịu đòn hơn)
+update_log.v0_9.new.7,[b]Xấp bài wave[/b]: mỗi wave rút thẻ giới thiệu loại quân sắp đánh
+update_log.v0_9.new.7.sub1,"Xấp bài trên HUD đếm [b]số quân còn lại[/b] của từng loại, rê chuột để xem danh sách"
+update_log.v0_9.new.7.sub2,"[b]Thẻ boss[/b] viền đỏ, báo còn boss thì còn cơ hội rơi vũ khí"
+update_log.v0_9.new.16,Quân và boss rơi [b]Mithril[/b]
+update_log.v0_9.new.8,"Vũ khí có [b]độ bền[/b], sửa bằng [b]Mithril[/b], [b]đổi vũ khí[/b] ngay trong trận (phím F)"
+update_log.v0_9.new.9,[b]Hazard Trial[/b] luật mới: trận ngoài vẫn tiếp diễn khi bạn ở trong phòng
+update_log.v0_9.new.9.sub1,"Phần thưởng nhân từ [b]x2 đến x5[/b], rời phòng bị [b]trừ máu[/b] theo sát thương đã nhận"
+update_log.v0_9.new.10,"Hiệu ứng [b]làm chậm và choáng[/b]: vũng độc làm chậm chỉ huy, Sniper làm trụ bắn chậm"
+update_log.v0_9.new.13,"[b]Toàn tri thư[/b] tra cứu trụ, quân, boss, kỹ năng và vũ khí, mở từ menu hoặc khi tạm dừng"
+update_log.v0_9.new.14,"[b]Boss ra giữa wave[/b], có đoạn giới thiệu 2 giây"
+update_log.v0_9.new.14.sub1,Boss còn sống thì không có [b]đồng hồ wave[/b] và không gọi sớm được wave sau
+update_log.v0_9.new.15,"Mỗi wave thường chọn một trong [b]3 lối quân ra[/b], từ wave 4"
+update_log.v0_9.qol.1,Đổi phím góc nhìn thứ ba từ F5 sang T
+update_log.v0_9.qol.2,"Kinh tế mới: vàng trả ngay khi quân chết, chỉ huy kết liễu được trọn vàng, trụ được 35%"
+update_log.v0_9.qol.4,"Hướng dẫn lần đầu viết lại theo luật mới, tự mở Toàn tri thư khi gặp cơ chế mới"
+update_log.v0_9.qol.5,Vòng tầm tối thiểu của trụ Cannon
+update_log.v0_9.qol.6,Giữ E ở trạm hồi phục có gợi ý trên màn hình
+update_log.v0_9.qol.7,"Bỏ qua được đoạn cáo đi ra cửa"
+update_log.v0_9.qol.8,Bật tắt vòng sáng ô xây dựng bằng phím H
+update_log.v0_9.qol.9,"Cân bằng lại: quân và Bulwark yếu hơn, kỹ năng và thẻ bị động mạnh hơn, nhiều vàng đầu trận hơn"
+update_log.v0_9.qol.10,Đòn chém và đâm của Bulwark được báo trước trên mặt đất
+update_log.v0_9.qol.11,"Sửa Thành bằng phím R: cần còn lượt, 1 Mithril và chỉ huy ở gần"
+update_log.v0_9.qol.12,"Cân bằng chỉ huy và trụ: trụ Arrow yếu hơn, Cannon và trạm hồi phục rẻ hơn"
+update_log.v0_9.qol.13,"Camera giữ nguyên góc nhìn qua các wave, chỉ phím T mới đổi"
+update_log.v0_9.bug.1,Trạm hồi phục bị phá không còn báo là cạn máu
+update_log.v0_9.bug.2,Đòn đầu tiên lên quân nhiều máu không còn hiện thành hồi máu
+update_log.v0_9.bug.3,Giảm tình trạng giật khung hình khi chơi game
+update_log.v0_9.gfx.1,"Hiệu ứng nổ của Suicide Squad và Captain, cú đập đất của Bulwark"
+update_log.v0_9.gfx.2,Lõi tinh thể của Skeletal Centipede nhô ra và phát sáng khi vỡ giáp
+update_log.v0_9.gfx.3,"Cửa hàng chuyển vào trong quán rượu, có chủ quán cáo"
+update_log.v0_9.gfx.4,Màn Ghi công kiểu bảng lâu đài
+update_log.v0_9.gfx.5,"Làm lại màn thắng, thua và kết thúc endless"
+update_log.v0_9.gfx.6,"Tên game, icon và logo mới"
+update_log.v0_9.gfx.7,"Âm thanh nền theo thời tiết, nhạc theo luồng wave mới"
+update_log.v0_9.gfx.8,"HUD trong trận mới: ô kỹ năng tròn, vòng chọn vũ khí, thanh máu boss"
+update_log.v0_9.gfx.9,"Viền quân tồn đọng, hào quang quân mang thẻ nguyền rủa, dấu trụ bị bắn chậm"
 update_log.v0_8.name,Demo
 update_log.v0_8.new.1,boss mới
 update_log.v0_8.new.1.sub1,Có thời gian giới hạn và giai đoạn nổi giận
