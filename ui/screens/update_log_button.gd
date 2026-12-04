@@ -1,6 +1,7 @@
 extends Button
 
 const FONT := preload("res://ui/theme/fonts/BeVietnamPro-Bold.ttf")
+@export var draw_notice_glyph := true
 @export_group("Colours")
 ## Icon colour when hovered or focused.
 @export var gold_active := Color("#ffe1a3")
@@ -21,8 +22,9 @@ func _draw() -> void:
 	var center := size * 0.5
 	var gold := gold_active if is_hovered() or has_focus() else gold_idle
 	draw_set_transform(center, 0, Vector2.ONE)
-	draw_colored_polygon(PackedVector2Array([Vector2(0,-16),Vector2(5,-11),Vector2(2,4),Vector2(0,7),Vector2(-2,4),Vector2(-5,-11)]), gold)
-	draw_colored_polygon(PackedVector2Array([Vector2(0,9),Vector2(4,13),Vector2(0,17),Vector2(-4,13)]), gold)
+	if draw_notice_glyph:
+		draw_colored_polygon(PackedVector2Array([Vector2(0,-16),Vector2(5,-11),Vector2(2,4),Vector2(0,7),Vector2(-2,4),Vector2(-5,-11)]), gold)
+		draw_colored_polygon(PackedVector2Array([Vector2(0,9),Vector2(4,13),Vector2(0,17),Vector2(-4,13)]), gold)
 	if unread > 0:
 		var badge := Vector2(size.x * 0.5 - 4, -size.y * 0.5 + 4)
 		draw_circle(badge, 14, badge_rim, true, -1, true)

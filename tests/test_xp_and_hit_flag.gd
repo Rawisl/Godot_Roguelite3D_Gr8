@@ -182,7 +182,7 @@ func test_level_cap_and_overflow_xp() -> void:
 	EventBus.enemy_died.emit(&"bulwark", Vector3.ZERO, 0.0, 0, false, false)
 	assert_true(last_state == [0.0, 2, 0.0, 2], "crossing the cap drops excess XP and publishes MAX")
 	assert_true(bar.get_node("%PercentLabel").text == tr(&"hud.xp.max")
-		and bar.get_node("%PendingLabel").visible, "the HUD shows MAX alongside queued picks")
+		and not bar.get_node("%PendingLabel").visible, "the HUD shows MAX and no count of queued picks")
 	var experience := panel.get_node("%ExperienceBar") as ProgressBar
 	assert_true(panel.get_node("%Experience").text == tr(&"hud.xp.max")
 		and experience.max_value > 0.0 and experience.value == experience.max_value,

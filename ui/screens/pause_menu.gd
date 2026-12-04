@@ -2,6 +2,7 @@ extends MarginContainer
 ## Lives on GameState's pause layer while the tree is paused.
 
 const SETTINGS_SCENE := preload("res://ui/screens/settings.tscn")
+const ENCYCLOPEDIA_SCENE := preload("res://ui/screens/encyclopedia.tscn")
 const DIALOG_SCENE := preload("res://ui/screens/confirm_dialog.tscn")
 const BOARD_ART := preload("res://ui/screens/pause_board_art.gd")
 
@@ -9,7 +10,7 @@ const ROLL_SPEED := 7.0
 const RELEASE_TIME := 0.52
 const CHAIN_SLACK := 48.0
 const GRAVITY := 2200.0
-const CATCH_DELAYS := [0.0, 0.12, 0.21, 0.08]
+const CATCH_DELAYS := [0.0, 0.12, 0.17, 0.21, 0.08]
 const SETTLE_TIME := BOARD_ART.SWAY_DURATION
 
 var _swing_time := SETTLE_TIME
@@ -17,12 +18,14 @@ var _rest_positions := PackedVector2Array()
 var _catch_times := PackedFloat32Array()
 var _rest_angles := PackedFloat32Array()
 var _settings_overlay: Control
+var _encyclopedia_overlay: Control
 ## The run when the menu opened; empty outside a run (F6 on this scene).
 var _snapshot: Dictionary = {}
 
 @onready var _board: Control = %Board
 @onready var _resume: Button = %Resume
 @onready var _settings: Button = %Settings
+@onready var _encyclopedia: Button = %Encyclopedia
 @onready var _abandon: Button = %Abandon
 @onready var _quit: Button = %Quit
 
@@ -31,14 +34,16 @@ func _ready() -> void:
 	resized.connect(_board.queue_redraw)
 	_resume.text = tr(&"menu.resume")
 	_settings.text = tr(&"menu.settings")
+	_encyclopedia.text = tr(&"menu.encyclopedia")
 	_abandon.text = tr(&"menu.abandon")
 	_quit.text = tr(&"menu.quit")
 	_resume.pressed.connect(GameState.resume)
 	_settings.pressed.connect(_open_settings)
+	_encyclopedia.pressed.connect(_open_encyclopedia)
 	_abandon.pressed.connect(_confirm_end.bind(&"dialog.abandon.title", "dialog.abandon", GameState.abandon_run))
 	_quit.pressed.connect(_confirm_end.bind(&"dialog.quit_run.title", "dialog.quit_run", GameState.quit_from_run))
 	set_run_snapshot(GameState.run_snapshot())
-	var rows: Array[Button] = [_resume, _settings, _abandon, _quit]
+	var rows: Array[Button] = [_resume, _settings, _encyclopedia, _abandon, _quit]
 	for button in rows:
 		# Hovering moves keyboard focus too, so only one button is ever highlighted.
 		button.mouse_entered.connect(button.grab_focus)
@@ -98,11 +103,13 @@ func _set_swing(time: float, rest_top: float, travel: float) -> void:
 		plank.rotation = _rest_angles[i] + 0.07 * sin(phase * 8.0) * exp(-phase * 1.8) * fade
 	_board.queue_redraw()
 
-## Esc closes Settings first, then resumes. Settings closes through its own Back, so a window
-## change not kept goes back and settings.cfg is written, the same as pressing Back.
+## Esc closes Settings or the encyclopedia first, then resumes. Settings closes through its own
+## Back, so a window change not kept goes back and settings.cfg is written, the same as pressing Back.
 func go_back() -> void:
 	if is_instance_valid(_settings_overlay):
 		_settings_overlay.go_back()
+	elif is_instance_valid(_encyclopedia_overlay):
+		_encyclopedia_overlay.go_back()
 	else:
 		GameState.resume()
 
@@ -118,6 +125,18 @@ func _open_settings() -> void:
 	_settings_overlay.is_overlay = true
 	_settings_overlay.closed.connect(_on_settings_closed)
 	get_parent().add_child(_settings_overlay)
+
+## Read only: the run stays frozen while the encyclopedia is open over Pause.
+func _open_encyclopedia() -> void:
+	if is_instance_valid(_encyclopedia_overlay):
+		return
+	_encyclopedia_overlay = ENCYCLOPEDIA_SCENE.instantiate()
+	_encyclopedia_overlay.closed.connect(_on_encyclopedia_closed)
+	get_parent().add_child(_encyclopedia_overlay)
+
+func _on_encyclopedia_closed() -> void:
+	_encyclopedia_overlay = null
+	_encyclopedia.grab_focus()
 
 func set_run_snapshot(snapshot: Dictionary) -> void:
 	_snapshot = snapshot

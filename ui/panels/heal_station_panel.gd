@@ -1,11 +1,11 @@
 class_name HealStationPanel
 extends PanelContainer
-## Heal station: rows for the HP store, the heal rate and the level, then Upgrade and Sell.
+## Heal station: rows for the HP store, the heal rate and the level, then Upgrade, Sell and,
+## while its window is open, Reclaim.
 ## Store changes arrive through EventBus; polling refreshes the other tower actions.
 
 signal closed
 
-const CONFIRM_DIALOG := preload("res://ui/screens/confirm_dialog.tscn")
 const BUTTON_LOCK_TIME := 0.15
 const REFRESH_INTERVAL := 0.2
 
@@ -18,7 +18,9 @@ var _next_refresh := 0.0
 var _transaction_dialog: Control = null
 var _heal_rate := 0.0
 var _info: Dictionary = {}
-var _in_prep := false
+var _can_act := false
+## Reclaim button and window bar, next to Sell.
+var _reclaim_box: VBoxContainer
 
 @onready var _title: Label = %Title
 @onready var _close: Button = %CloseButton
@@ -39,7 +41,8 @@ func _ready() -> void:
 	_upgrade.focus_mode = Control.FOCUS_NONE
 	_upgrade.pressed.connect(_on_upgrade_pressed)
 	_sell.tooltip_text = tr(&"panel.heal.sell_tip")
-	_sell.pressed.connect(_on_sell_pressed)
+	_sell.pressed.connect(_on_sale_pressed.bind(false))
+	_build_sales_row()
 	EventBus.state_changed.connect(_on_any_change.unbind(1))
 	EventBus.gold_changed.connect(_on_any_change)
 	EventBus.pause_changed.connect(_on_any_change)
@@ -73,13 +76,17 @@ func refresh() -> void:
 	var info := service.get_tower_info(slot_id)
 	if info.is_empty():
 		return
-	show_info(info, service.is_prep())
+	show_info(info, SlotActions.transaction_block(service) == &"")
+	SlotActions.show_reclaim(_reclaim_box, service, slot_id)
+	if not _can_act:
+		_reclaim_box.get_node(^"Reclaim").disabled = true
 
-## Kept apart from refresh so the test scene can draw it without a BuildService.
-## Sell exists only in PREP, like on the Tower panel, except a broken station that shows why.
-func show_info(info: Dictionary, in_prep: bool) -> void:
+## Kept apart from refresh so the test scene can draw it without a BuildService. Upgrade and Sell
+## always show, like on the Tower panel; can_act false greys them (paused, Hazard, or the
+## service still refusing transactions) with the reason in the tooltip.
+func show_info(info: Dictionary, can_act: bool) -> void:
 	_info = info
-	_in_prep = in_prep
+	_can_act = can_act
 	_title.text = tr((info.data as TowerData).display_name)
 	_store_row.set_row(tr(&"panel.heal.store"), UiFormat.tr_fmt(&"hud.ratio", {"value": info.hp, "max": info.max_hp}))
 	_store_bar.max_value = maxi(1, info.max_hp)
@@ -87,16 +94,20 @@ func show_info(info: Dictionary, in_prep: bool) -> void:
 	_show_heal_rate()
 	_level_row.set_row(tr(&"panel.heal.level"), UiFormat.tr_fmt(&"panel.heal.level_value",
 		{"level": info.level, "max": GameConfig.tower_max_level, "tier": UiFormat.model_tier(info.level)}))
-	_upgrade.visible = in_prep
 	_show_upgrade(info)
 	# An empty store keeps the button in place, greyed out, so the panel never jumps.
 	var broken: bool = info.hp <= 0
-	_sell.visible = in_prep or broken
 	_sell.disabled = broken
+	_sell.tooltip_text = ""
 	if broken:
 		_sell.set_lines(tr(&"panel.heal.broken"))
 	else:
 		_sell.set_lines(UiFormat.tr_fmt(&"panel.tower.sell", {"gold": info.sell_value}))
+	if not can_act:
+		var why := SlotActions.blocked_text(SlotActions.transaction_block(_service()))
+		for button: PanelButton in [_upgrade, _sell]:
+			button.disabled = true
+			button.tooltip_text = why
 
 ## Same rules as the Tower panel: MAX at the top level, grey while the Commander level is too low.
 func _show_upgrade(info: Dictionary) -> void:
@@ -125,27 +136,25 @@ func _on_upgrade_pressed() -> void:
 		service.upgrade(slot_id)
 	refresh()
 
-## Selling always asks first. The dialog re-checks PREP and the station when confirmed,
-## and closes by itself as a cancel when PREP ends.
-func _on_sell_pressed() -> void:
+## Selling and reclaiming always ask first, in the dock, without pausing the game.
+func _on_sale_pressed(reclaiming: bool) -> void:
 	if not _try_lock() or is_instance_valid(_transaction_dialog):
 		return
 	var service := _service()
-	if service == null:
+	if service == null or SlotActions.transaction_block(service) != &"":
 		return
-	var info := service.get_tower_info(slot_id)
-	if info.is_empty():
-		return
-	var id := slot_id
-	var dialog := CONFIRM_DIALOG.instantiate()
-	dialog.setup(&"dialog.sell.title", &"dialog.sell.body",
-		{"name": tr((info.data as TowerData).display_name), "level": info.level, "gold": info.sell_value},
-		true, func() -> bool: return service.is_prep() and not service.get_tower_info(id).is_empty())
-	dialog.confirmed.connect(func(): service.sell(id))
-	if ScreenManager.open_dialog(dialog):
-		_transaction_dialog = dialog
-	else:
-		dialog.queue_free()
+	_transaction_dialog = SlotActions.confirm_sale(service, slot_id, reclaiming)
+
+## Puts Sell and Reclaim side by side where Sell sat; Reclaim hides once its window closed.
+func _build_sales_row() -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 8)
+	_sell.add_sibling(row)
+	_sell.reparent(row)
+	_sell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_reclaim_box = SlotActions.make_reclaim_box(_on_sale_pressed.bind(true))
+	_reclaim_box.visible = false
+	row.add_child(_reclaim_box)
 
 func _cancel_transaction_dialog() -> void:
 	if is_instance_valid(_transaction_dialog):
@@ -179,7 +188,7 @@ func _on_store_changed(id: StringName, new_hp: int, new_max_hp: int) -> void:
 		info["hp"] = new_hp
 		info["max_hp"] = new_max_hp
 	_next_refresh = TimeManager.real_time + REFRESH_INTERVAL
-	show_info(info, service.is_prep() if service != null else _in_prep)
+	show_info(info, SlotActions.transaction_block(service) == &"" if service != null else _can_act)
 
 func _on_any_change(_value: Variant) -> void:
 	if visible:

@@ -24,6 +24,10 @@ var source: Node = null
 var target: Node3D = null
 ## Damage multiplier of the tower that fired this shot.
 var dealt_mult: float = 1.0
+## Fire slow this shot puts on a tower it hits (TWR-19). Copied at launch, so it still
+## lands when the shooter dies while the shot flies.
+var tower_fire_slow_pct: float = 0.0
+var tower_fire_slow_duration: float = 0.0
  
 var start_pos: Vector3 = Vector3.ZERO
 var target_pos: Vector3 = Vector3.ZERO
@@ -175,6 +179,8 @@ func _apply_hit(target_node: Node) -> void:
 		var valid_src: Node = source if is_instance_valid(source) else null
 		var info := DamageInfo.new(damage, damage_type, valid_src, 0.0, hit_dir)
 		target_node.take_damage(info)
+		if tower_fire_slow_pct > 0.0 and target_node.has_method(&"apply_fire_slow"):
+			target_node.apply_fire_slow(tower_fire_slow_pct, tower_fire_slow_duration)
 		EventBus.projectile_hit.emit(target_node, damage, Enums.DamageType.keys()[damage_type], 0.0)
 	queue_free()
  
@@ -233,5 +239,7 @@ func release() -> void:
 		return
 	source = null
 	source_is_enemy = false
+	tower_fire_slow_pct = 0.0
+	tower_fire_slow_duration = 0.0
 	released.emit(self)
  

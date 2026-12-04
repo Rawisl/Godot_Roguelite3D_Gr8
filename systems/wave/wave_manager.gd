@@ -16,9 +16,7 @@ extends Node
 ## From curse_min_wave a normal wave may draw one curse card, which its spawned units carry.
 ##
 # TODO(kiezroth): when the boss spawns mid-wave, count the pending boss as a queued unit of its wave
-# TODO(kimvux): when the Hazard Trial room stops taking over wave_state, keep the wave clock, the next wave button and the spawns running while the commander is in the room
 # TODO(Ender-Via): when kill gold moves to the last hit, drop the wave gold and prestige buffer paid in _clear_wave
-# TODO(Rawisl): when saving moves to wave start and boss death, drop the record_wave_summary call in _finish_wave_clear
 
 signal wave_fsm_state_changed(new_state: Enums.WaveState, old_state: Enums.WaveState)
 
@@ -79,7 +77,6 @@ enum Clock { NONE, OPENING, WAVE, POST_BOSS }
 ## Slack for the float error of summed frame times.
 const TIME_EPSILON := 0.0001
 
-var _intro_timer: float = 0.0
 var _victory_handled: bool = false
 var _waiting_victory_continue: bool = false
 var _wave_clear_pending: bool = false
@@ -104,8 +101,6 @@ var _spawn_waves: Array[int] = []
 ## Main map units this manager spawned that may still be alive.
 var _wave_units: Array[Enemy] = []
 var _latest_started_wave: int = 0
-## Wave number the Hazard Trial use belongs to, so a second PREP of that number does not reopen it.
-var _hazard_wave: int = 0
 var _next_wave_available: bool = false
 var _next_spawn_delay: float = 0.6
 ## True while _next_spawn_delay is already counting for the head of the queue.
@@ -201,7 +196,7 @@ var _boss_enraged_this_wave: bool = false
 var _boss_instance: Enemy = null
 
 var _xp_tracker: Node = null
-## The Hazard Trial of each PREP: picks the group, runs the room and pays it out.
+## Side room that runs alongside the arena.
 var hazard_trial: HazardTrial = null
 var _boss_timer: Node = null
 
@@ -218,6 +213,7 @@ func _ready() -> void:
 	_setup_boss_timer()
 	_setup_hazard_trial()
 	EventBus.victory_continue_requested.connect(_on_victory_continue_requested)
+	TimeManager.boss_intro_finished.connect(_on_boss_intro_finished)
 	_setup_container.call_deferred()
 	_fallback_waves_cleared = maxi(0, current_wave - 1)
 	start_prep()
@@ -227,8 +223,10 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if _waiting_victory_continue:
-		TimeManager.release_pause(TimeManager.REASON_VICTORY)
+	if wave_state == Enums.WaveState.BOSS_INTRO:
+		TimeManager.cancel_boss_intro()
+	if TimeManager.boss_intro_finished.is_connected(_on_boss_intro_finished):
+		TimeManager.boss_intro_finished.disconnect(_on_boss_intro_finished)
 	if EventBus.next_wave_requested.is_connected(_on_next_wave_requested):
 		EventBus.next_wave_requested.disconnect(_on_next_wave_requested)
 	if EventBus.enemy_died.is_connected(_on_enemy_died):
@@ -246,13 +244,12 @@ func _exit_tree() -> void:
 
 
 func _on_boss_defeated() -> void:
-	# A boss in the Hazard Trial room is not the wave's boss: no flag, no number, no clear reward.
-	if wave_state == Enums.WaveState.HAZARD_TRIAL:
-		return
 	if _boss_defeated_this_wave:
 		return
 	_boss_defeated_this_wave = true
 	_boss_instance = null
+	if not _check_run_lost():
+		_record_run_progress()
 	# Floating "+xx" only; the wallet gets the same amount when the wave is cleared.
 	var shown: int = _boss_gold_amount()
 	if shown > 0:
@@ -321,27 +318,6 @@ func _setup_hazard_trial() -> void:
 
 func get_xp_tracker() -> Node:
 	return _xp_tracker
-
-
-## PREP to HAZARD_TRIAL for the room. Nothing of the wave is reset: the same PREP goes on after.
-func enter_hazard_state() -> void:
-	var old_state := wave_state
-	wave_state = Enums.WaveState.HAZARD_TRIAL
-	wave_fsm_state_changed.emit(wave_state, old_state)
-	EventBus.state_changed.emit(&"HAZARD_TRIAL", StringName(Enums.WaveState.keys()[old_state]))
-	_refresh_next_wave_available()
-
-
-## Back to the same PREP after the room, without anything a new PREP does again (spawn queue,
-## per-wave tallies, the room being used, the group offer).
-func leave_hazard_state() -> void:
-	if wave_state != Enums.WaveState.HAZARD_TRIAL:
-		return
-	var old_state := wave_state
-	wave_state = Enums.WaveState.PREP
-	wave_fsm_state_changed.emit(wave_state, old_state)
-	EventBus.state_changed.emit(&"PREP", StringName(Enums.WaveState.keys()[old_state]))
-	_refresh_next_wave_available()
 
 
 func _setup_boss_timer() -> void:
@@ -423,8 +399,10 @@ func get_wave_mults(wave_num: int) -> Vector3:
 
 
 ## Applies the scale of a wave to a unit about to spawn. Immutable while it lives.
-func apply_wave_scale_to(enemy: Enemy, wave_num: int) -> void:
+func apply_wave_scale_to(enemy: Enemy, wave_num: int, hp_factor: float = 1.0, damage_factor: float = 1.0) -> void:
 	var mults := get_wave_mults(wave_num)
+	mults.x *= hp_factor
+	mults.y *= damage_factor
 	enemy.apply_wave_scale(mults.x, mults.y, mults.z, wave_num, _scale_config())
 
 
@@ -454,7 +432,8 @@ func start_prep() -> void:
 	wave_elapsed = 0.0
 	_set_clock(Clock.OPENING, GameConfig.opening_countdown)
 
-	_hazard_wave = current_wave
+	if hazard_trial != null:
+		hazard_trial.reset_offer()
 	var rs := _get_run_state()
 	if rs != null:
 		rs.hazard_used = false
@@ -464,9 +443,6 @@ func start_prep() -> void:
 	_send_wave_preview()
 	EventBus.state_changed.emit(&"PREP", StringName(Enums.WaveState.keys()[old_state]))
 	_refresh_next_wave_available()
-	if hazard_trial != null:
-		# Deferred: on the first PREP the HUD gate is not ready yet when the wave manager is.
-		hazard_trial.offer.call_deferred(current_wave)
 
 
 ## The PREP a clean map earns between two waves. The wave clock keeps running; after a boss wave,
@@ -485,8 +461,6 @@ func _enter_prep(cleared: int, prep_gain: int) -> void:
 	_send_wave_preview()
 	EventBus.state_changed.emit(&"PREP", StringName(Enums.WaveState.keys()[old_state]))
 	_refresh_next_wave_available()
-	if hazard_trial != null:
-		hazard_trial.offer.call_deferred(current_wave)
 	EventBus.prep_started.emit(cleared, prep_gain, _clock_seconds_left())
 
 
@@ -540,12 +514,6 @@ func _mark_wave_started(wave_num: int) -> bool:
 	if wave_num <= _latest_started_wave:
 		return false
 	_latest_started_wave = wave_num
-	# The opening countdown and the wave it leads to share one number, so one room between them.
-	if wave_num != _hazard_wave:
-		_hazard_wave = wave_num
-		var rs := _get_run_state()
-		if rs != null:
-			rs.hazard_used = false
 	_sync_spawn_waves(wave_num)
 	if not _spawn_waves.has(wave_num):
 		_append_wave_to_queue(wave_num)
@@ -557,7 +525,17 @@ func _mark_wave_started(wave_num: int) -> bool:
 		_set_clock(Clock.NONE, 0.0)
 	else:
 		_set_clock(Clock.WAVE, get_spawn_duration(wave_num) + GameConfig.wave_clock_extra)
+	_record_run_progress()
 	return true
+
+
+## Writes the run flag of a run that a closed game would have to settle: when a wave starts to
+## spawn and when its boss dies. A failed write does not hold the run back.
+func _record_run_progress() -> void:
+	var rs := _get_run_state()
+	var start_wave: int = rs.start_wave if rs != null else 1
+	var start_mult: float = rs.start_mult if rs != null else 1.0
+	SaveManager.record_run_progress(waves_cleared, _prestige_pending, start_wave, start_mult)
 
 
 func _set_clock(clock: Clock, seconds: float) -> void:
@@ -570,12 +548,11 @@ func _clock_seconds_left() -> float:
 	return wave_timer if wave_clock_enabled and _clock != Clock.NONE else 0.0
 
 
-## Advances the wave clock by game seconds. It stands during the boss intro, the Hazard Trial and
-## the victory screen, and the opening countdown also waits for the tutorial.
+## Advances the wave clock by game seconds. It stands during the boss intro and the victory screen, and the opening countdown also waits for the tutorial.
 func _tick_clock(delta: float) -> void:
 	if not wave_clock_enabled or _is_run_lost or _waiting_victory_continue:
 		return
-	if wave_state == Enums.WaveState.BOSS_INTRO or wave_state == Enums.WaveState.HAZARD_TRIAL:
+	if wave_state == Enums.WaveState.BOSS_INTRO:
 		return
 	var held: bool = _clock == Clock.NONE or (_clock == Clock.OPENING and _is_tutorial_locked())
 	if not held:
@@ -612,7 +589,7 @@ func _can_call_next_wave() -> bool:
 		return false
 	if not wave_clock_enabled:
 		return wave_state == Enums.WaveState.PREP
-	if wave_state == Enums.WaveState.BOSS_INTRO or wave_state == Enums.WaveState.HAZARD_TRIAL:
+	if wave_state == Enums.WaveState.BOSS_INTRO:
 		return false
 	match _clock:
 		Clock.OPENING, Clock.POST_BOSS:
@@ -646,8 +623,8 @@ func start_boss_intro() -> void:
 	var old_state := wave_state
 	var is_new_wave := _mark_wave_started(current_wave)
 	wave_state = Enums.WaveState.BOSS_INTRO
-	_intro_timer = GameConfig.boss_intro_duration
-	TimeManager.set_time_scale(1)
+	# Before the state is announced, so every listener already sees the frozen battle.
+	TimeManager.begin_boss_intro()
 	if wave_state != old_state:
 		wave_fsm_state_changed.emit(wave_state, old_state)
 		EventBus.state_changed.emit(&"BOSS_INTRO", StringName(Enums.WaveState.keys()[old_state]))
@@ -655,6 +632,11 @@ func start_boss_intro() -> void:
 	_refresh_next_wave_available()
 	if is_new_wave:
 		_send_wave_preview()
+
+
+func _on_boss_intro_finished() -> void:
+	if wave_state == Enums.WaveState.BOSS_INTRO:
+		start_combat()
 
 
 func start_combat() -> void:
@@ -666,6 +648,8 @@ func start_combat() -> void:
 	if wave_state != old_state:
 		wave_fsm_state_changed.emit(wave_state, old_state)
 		EventBus.state_changed.emit(&"BOSS_COMBAT" if is_boss else &"COMBAT", StringName(Enums.WaveState.keys()[old_state]))
+	if hazard_trial != null:
+		hazard_trial.offer(current_wave)
 	EventBus.wave_started.emit(current_wave, is_boss)
 	_refresh_next_wave_available()
 	if is_new_wave:
@@ -964,11 +948,6 @@ func _physics_process(delta: float) -> void:
 		Enums.WaveState.PREP:
 			_tick_clock(delta)
 
-		Enums.WaveState.BOSS_INTRO:
-			_intro_timer -= delta
-			if _intro_timer <= 0.0:
-				start_combat()
-
 		Enums.WaveState.COMBAT, Enums.WaveState.BOSS_COMBAT:
 			if _first_enemy_spawned:
 				_combat_timer += delta
@@ -1207,7 +1186,8 @@ func _check_run_lost() -> bool:
 		_is_run_lost = true
 
 	var cmd := get_tree().get_first_node_in_group(&"commander")
-	if cmd != null and "health" in cmd and cmd.health != null and cmd.health.hp <= 0:
+	if (hazard_trial == null or not hazard_trial.is_active()) and cmd != null \
+			and "health" in cmd and cmd.health != null and cmd.health.hp <= 0:
 		_is_run_lost = true
 	return _is_run_lost
 
@@ -1236,12 +1216,6 @@ func _finish_wave_clear() -> void:
 		prep_gain = PrestigeCalc.wave_clear_prestige(cleared)
 		_prestige_pending += prep_gain
 		EventBus.prestige_pending_changed.emit(_prestige_pending)
-	if any_cleared:
-		# Save before the PREP is announced; a failed write does not hold the run back.
-		var rs := _get_run_state()
-		var start_wave: int = rs.start_wave if rs != null else 1
-		var start_mult: float = rs.start_mult if rs != null else 1.0
-		SaveManager.record_wave_summary(cleared, _prestige_pending, start_wave, start_mult)
 	if not map_clean:
 		return
 
@@ -1284,7 +1258,6 @@ func _announce_victory() -> void:
 	_victory_handled = true
 	if enable_victory_screen:
 		_waiting_victory_continue = true
-		TimeManager.request_pause(TimeManager.REASON_VICTORY)
 		_refresh_next_wave_available()
 	EventBus.run_victory.emit(GameConfig.victory_wave, GameState.run_snapshot())
 
@@ -1293,7 +1266,6 @@ func _on_victory_continue_requested() -> void:
 	if not _waiting_victory_continue:
 		return
 	_waiting_victory_continue = false
-	TimeManager.release_pause(TimeManager.REASON_VICTORY)
 	_refresh_next_wave_available()
 
 
