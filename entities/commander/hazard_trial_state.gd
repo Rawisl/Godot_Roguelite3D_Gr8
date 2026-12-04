@@ -5,7 +5,7 @@ const CHAIN_LIGHTNING := preload("res://data/weapons/chain_lightning.tres")
 
 const COMMANDER_FIELDS: Array[StringName] = [
 	&"_dodge_cooldown_timer", &"_battle_cry_cd_timer", &"_battle_cry_active_timer",
-	&"is_dead", &"is_stunned", &"_stun_timer", &"_stun_immunity_timer",
+	&"is_dead",
 ]
 
 var _commander: CharacterBody3D
@@ -55,6 +55,7 @@ func _on_entered(_wave_index: int, _enemy_types: Array) -> void:
 		"stats": _commander.stat_block.export_state(),
 		"skills": _commander.skill_runner.export_state(),
 		"fields": fields,
+		"status": _commander.status.export_state(),
 		"mode_cooldown": _commander._mode_switch.cooldown_left,
 		"chain_cd": _run_state.chain_cd,
 	}
@@ -82,6 +83,8 @@ func _on_exited(_result: StringName, _kills: int, _gold: int, _xp: float, _mithr
 		for field in COMMANDER_FIELDS:
 			_commander.set(field, saved["fields"][field])
 		_run_state.chain_cd = saved["chain_cd"]
+		# Effects taken in the room stay in the room (CMB-16).
+		_commander.status.import_state(saved["status"])
 		_commander.stat_block.import_state(saved["stats"])
 		# The snapshot still holds the modifiers of the weapon taken in; a change made in the room
 		# stays, so the one in hand now is applied over them.
