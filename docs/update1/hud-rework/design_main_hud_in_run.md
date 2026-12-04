@@ -7,7 +7,8 @@ Tài liệu thiết kế cho đợt làm lại toàn bộ HUD, chưa đưa vào 
 
 ## Nội dung chính
 - Góc trên trái: avatar Commander trong vòng tròn, viền ngoài là XP chạy từ mốc 12 giờ; ô level hình thoi nhỏ ở vị trí 6 giờ của vòng; hai thanh máu Commander (đỏ) và Thành (xanh lá) gắn ngang bên phải vòng.
-- Góc dưới trái: ba ô skill hình thoi (ảnh cắt theo hình thoi, viền vàng là skill thường, viền đỏ là skill hợp nhất) và ô đổi vũ khí (phím F, hồi chiêu 30 s, giữ F mở vòng chọn vũ khí; viền ô là thanh độ bền).
+- Avatar, hai thanh máu, Gold, Mithril và nút sửa thành nằm chung trên một tấm nền vát góc, cùng màu và viền với ô số wave.
+- Góc dưới trái: một hàng ngang gồm ba ô skill tròn và, sau một vạch dọc, ô đổi vũ khí tròn (phím F, hồi chiêu 30 s, giữ F mở vòng chọn vũ khí; cung theo mép ô là thanh độ bền).
 - Gold · Mithril chỉ còn icon và số; tua, sửa khẩn cấp, wave kế tiếp, rời Hazard là các nút icon riêng.
 - Số wave luôn có icon đầu lâu (trắng không sừng ở wave thường, đỏ có sừng ở wave boss); chữ hiển thị là "Wave", không dùng "Đợt". Bên cạnh là xấp bài wave, thay khung xem trước wave.
 - Panel bên phải là một dock chung cho Fortress, Xây, Tháp (gồm cả trạm hồi phục) và Nhân vật, không có hàng nút tab.
@@ -24,7 +25,7 @@ Tài liệu thiết kế cho đợt làm lại toàn bộ HUD, chưa đưa vào 
 Mockup: `mockup_preview/hud_before_after_mockup.html` (ảnh game hiện tại đặt cạnh bản sau plan, có hiệu ứng chạy được; mở bằng trình duyệt từ bản checkout của repo để icon thật của game `art/icons/` hiện đúng). Wireframe bố cục gốc `mockup_preview/main_hud_in_run_mockup.html` giữ lại; chỗ nào lệch thì theo bản 02/12.
 
 ## Bố cục
-- Avatar Commander cùng hai thanh HP ở góc trên trái; các ô skill và ô đổi vũ khí (hình thoi ghép) ở góc dưới trái.
+- Avatar Commander cùng hai thanh HP ở góc trên trái; các ô skill và ô đổi vũ khí (hàng ô tròn) ở góc dưới trái.
 - Vòng tròn chứa logo (avatar Commander, mockup tạm vẽ hình cáo), viền vàng, nền đen phủ khe giữa avatar và vòng XP để che đầu các thanh HP.
 - Vòng XP bao ngoài avatar, bắt đầu từ mốc 12 giờ và đầy theo chiều kim đồng hồ. Lên cấp thì vòng sáng neon (màu `--lvup-neon`) khoảng 1 giây, dòng "LV UP" kèm mũi tên lên hiện trên avatar rồi bay lên mờ dần; sau đó vòng về 0 ngay lập tức, không quét ngược, và XP dư (nếu có) tăng tiếp từ 0. Lên cấp chỉ báo bằng hiệu ứng này, bỏ toast tier 3 "lên cấp" ở góc dưới phải (hiện phát từ `ui/hud/parts/xp_bar.gd`; chốt 30/11).
 - Ô level: hình thoi nhỏ (46 px), viền vàng, nền tối, chỉ chứa số level; nằm đúng vị trí 6 giờ của vòng XP và che ngang viền XP. Không hiện số lượt chọn thẻ đang chờ ở đây (chốt 02/12).
@@ -45,15 +46,15 @@ Mockup: `mockup_preview/hud_before_after_mockup.html` (ảnh game hiện tại �
 - Hai thanh vẫn hiện khi Commander ở trong Hazard Trial, vì trận chính vẫn chạy và thành vẫn có thể bị đánh.
 
 ## Skill chủ động
-- Ba ô hình thoi xếp nửa trên hình thoi ở góc dưới trái: phím 1 bên trái, phím 2 ở đỉnh, phím 3 bên phải. Hai ô cạnh nhau dùng chung một cạnh, không khe.
-- Ảnh skill cắt theo hình thoi (bỏ viền tròn của icon gốc) và viền hình thoi mang màu loại skill: vàng cho skill thường, đỏ cho skill hợp nhất (ví dụ Bão Kiếm). Icon dùng đúng icon trong `art/icons/skills/`.
+- Ba ô tròn đường kính 112 px xếp một hàng ngang ở góc dưới trái theo thứ tự phím 1, 2, 3, cách nhau 10 px.
+- Ô hiện trọn icon trong `art/icons/skills/`, vòng viền của icon là viền ô; skill hợp nhất (ví dụ Bão Kiếm) có thêm vòng đỏ. Ba chấm ở mép dưới ô là cấp skill (chấm đặc là cấp đã đạt).
 - Khi dùng: icon tối đi, lớp tối hình quạt bắt đầu từ đỉnh theo chiều kim đồng hồ và rút dần; số giây ở giữa (số nguyên trên 3 s, một chữ số thập phân dưới 3 s). Hồi xong thì viền lóe sáng một cái.
 - Nhãn phím: số nhỏ trong ô tròn tí hon gần mép dưới của ô, luôn hiện.
 - Khi chọn thẻ chủ động, thẻ bay đúng vào ô skill tương ứng rồi ô lóe sáng (xem mục Thẻ thưởng).
 - File game: `ui/hud/parts/skill_bar.gd`, `skill_cell.gd`, `skill_cell.tscn`, `skill_dock.gd`, `cooldown_sweep.gd`.
 
 ## Ô đổi vũ khí (chốt 02/12)
-- Ô thứ tư ở dưới cùng khép kín hình thoi, phím **F**, bấm được ngay trong trận. Ảnh và tên vũ khí lấy từ game: Kiếm thường, Xích Tiêu Kiếm, Hàn Sương Kiếm, Lôi Kiếm, Nộ Kiếm, Truy Phong Kiếm (`data/weapons/`, `art/icons/weapons/`).
+- Ô tròn đường kính 96 px nằm bên phải ba ô skill, ngăn bằng một vạch dọc, phím **F**, bấm được ngay trong trận. Ảnh và tên vũ khí lấy từ game: Kiếm thường, Xích Tiêu Kiếm, Hàn Sương Kiếm, Lôi Kiếm, Nộ Kiếm, Truy Phong Kiếm (`data/weapons/`, `art/icons/weapons/`).
 - **Bấm F** (thả trước khoảng 0,25 s): icon hiện tại trượt sang trái, vũ khí kế tiếp trượt vào từ phải, đi theo thứ tự trong túi và bỏ qua vũ khí 0 độ bền.
 - **Giữ F** (khoảng 0,25 s trở lên): hiện vòng chọn vũ khí cùng cấu trúc với vòng chọn tại slot (xem `core-update-rehearsal`, mục 3.2). Số ô bằng số vũ khí đang có (2 đến 6), vòng cắt đều theo số ô; thả F khi đang rê vào ô nào thì chọn vũ khí đó. Ô 0 độ bền mờ đi, có icon ổ khóa của game. Mỗi ô có thanh progress mảnh theo mép ngoài thể hiện độ bền, không hiện số. Giữa vòng ghi "Vũ khí" và tên cây đang cầm.
 - **Hồi chiêu 30 s** sau mỗi lần đổi, hiển thị giống ô skill (lớp tối hình quạt và số giây). Đang hồi mà bấm F hoặc chọn trong vòng thì bị từ chối: nút rung nhẹ. Mockup còn hiện toast cam "Đổi vũ khí đang hồi"; người làm quyết định giữ hay bỏ toast này theo hướng bớt toast. Nhận vũ khí mới từ boss không tính là đổi, không kích hoạt hồi chiêu.
@@ -92,9 +93,9 @@ Bố cục xuất từ mockup ngày 02/12 (x, y là góc trên trái, tính theo
 | Dock panel | 1541, 224 | 379×553 |
 | Banner: Boss cuồng nộ (3 giây) | 742, 266 | 611×87 |
 | Gợi ý tutorial | 3, 336 | 553×300 |
-| Skill và đổi vũ khí | 34, 717 | rộng 342 (mỗi ô 171: ô 1 ở 34, 802; ô 2 ở 120, 717; ô 3 ở 205, 802; F ở 120, 887) |
+| Skill và đổi vũ khí | 38, 932 | rộng 494, cao 112 (ô skill 112 ở x 38, 160, 282; vạch dọc ở x 417; ô F 96 ở 436, 948) |
 | Toast gộp (cam: cần chú ý, vàng: tin thường; tối đa 3) | 1545, 793 | 375×257 |
-| Thanh máu boss | 397, 800 | 1127×53; hàng icon miễn nhiễm dưới thanh ở 397, 858 |
+| Thanh máu boss | 397, 800 | 1127×53 |
 | Thẻ thưởng (3 thẻ khi có lượt chọn) | thẻ i (0 đến 2) ở x = 560 + 260·i, y = 870 | 300×420, nhô khoảng nửa thẻ, nghiêng −3°, 0°, +3° |
 | Vòng chọn (slot và vũ khí) | tâm 960, 520 | đường kính 640 (người làm chọn chỗ neo khi code) |
 
@@ -200,7 +201,7 @@ Sau plan (mockup: tab "Bảng nhân vật: tab Kỹ năng"):
   - Thẻ chủ động bay thẳng vào ô skill tương ứng (thẻ ghi rõ "Chủ động · ô N"), ô đó lóe sáng.
   - Thẻ bị động bay thẳng vào avatar, vòng avatar lóe sáng.
   - Hai thẻ còn lại rút xuống. Nếu còn lượt chọn chờ (lên cấp nhiều lần) thì bộ 3 thẻ kế tiếp nhô lên ngay sau đó; không có chỉ báo số lượt trên HUD.
-- **Thẻ vũ khí rơi từ boss:** khi boss chết và rơi vũ khí chưa có, một thẻ vũ khí hiện giữa màn hình, lật ra, giữ khoảng 1,6 s rồi tan thành đốm sáng neon bay vào nút đổi vũ khí và ô lóe sáng, kèm toast vàng "Nhận vũ khí {name}.". Vũ khí mới được **tự cầm ngay** (chốt 02/12): icon trên nút trượt sang vũ khí mới, không tính là đổi vũ khí nên không kích hoạt hồi chiêu. Hiện game chỉ cho vũ khí vào túi, nên cần đổi sang tự cầm (xem `weapon-durability`, quy tắc 8). Không pause game; bấm vào thẻ để bỏ qua phần lật và chờ, chỉ còn đốm sáng bay vào. Cách làm cùng kiểu với thẻ bài của bộ bài wave.
+- **Thẻ vũ khí rơi từ boss:** khi boss chết và rơi vũ khí chưa có, một thẻ vũ khí hiện ngay dưới ô số wave, lật ra, giữ khoảng 1,6 s rồi tan thành đốm sáng neon bay vào nút đổi vũ khí và ô lóe sáng, kèm toast vàng "Nhận vũ khí {name}.". Vũ khí mới được **tự cầm ngay** (chốt 02/12): icon trên nút trượt sang vũ khí mới, không tính là đổi vũ khí nên không kích hoạt hồi chiêu. Hiện game chỉ cho vũ khí vào túi, nên cần đổi sang tự cầm (xem `weapon-durability`, quy tắc 8). Không pause game; bấm vào thẻ để bỏ qua phần lật và chờ, chỉ còn đốm sáng bay vào. Cách làm cùng kiểu với thẻ bài của bộ bài wave.
 - File game: `ui/hud/parts/boss_bar.*`, `ui/screens/reward_pick.gd`, `reward_card.gd`, `reward_slot.gd`, `ui/hud/parts/weapon_slot.gd`.
 
 ## Khung HUD có sẵn trong game (vẽ nét đứt trong mockup)
@@ -257,7 +258,7 @@ Lưu ý: hai thông báo trạm hồi đang được phát từ `ui/hud/parts/he
   - Lưu ý: tài liệu yêu cầu v2.0 đã xóa Retreat và phím F từ v1.8, nhưng code trên `main` vẫn còn sót: action `retreat` gán phím F trong `project.godot`, signal `retreat_availability_changed` / `retreat_performed` trong `autoload/event_bus.gd`, `can_retreat()` trong `entities/commander/commander.gd`, `retreat_fade_time` trong `common/character_stats.gd`. Khi gán F cho đổi vũ khí cần gỡ phần Retreat còn sót (gồm `project.godot` và module commander).
 - Thanh giữ E khi hồi máu ở trạm: không đặt trên HUD. Một task khác (người khác làm) sẽ thêm billboard tương tác hiện khi chỉ huy đến gần trạm, thanh giữ E nằm ở đó.
 - Hai thông báo "Trạm hồi cạn" và "Trạm hồi phục sắp cạn": bỏ toast, để billboard của trạm tự hiện trạng thái cạn.
-- Thông tin miễn nhiễm của boss (sau khi bỏ toast kiểm tra miễn nhiễm, và dòng miễn nhiễm ở thẻ giới thiệu theo `design_boss_intro.md`): hiện ngay dưới thanh máu boss, dạng icon loại sát thương bị miễn nhiễm.
+- Thông tin miễn nhiễm của boss: icon loại sát thương gạch chéo nằm ngay bên phải tên boss trên thanh máu, chỉ hiện khi lớp giáp còn.
 - Logo avatar: dùng icon brand của game, chờ bản vẽ; mockup giữ hình tạm tới khi có.
 
 ## Còn mở
@@ -310,7 +311,6 @@ Dùng chung một panel (480, 70, 960×940): chữ nhật bo góc lớn, ô số
   - Đặt Barricade gần tháp cung để quái bị giữ lại trong tầm bắn.
   - Bán trụ hoàn 90% vàng; thu hồi trong 30 giây đầu hoàn 100% nếu trụ chưa được dùng.
   - Wave boss không chồng wave: hạ boss xong, dọn sạch map thì có 30 giây chuẩn bị trước wave sau.
-  - Xem miễn nhiễm của boss dưới thanh máu trước khi chọn trụ chủ lực.
   - Skill viền đỏ là skill hợp nhất; chọn đúng hai kỹ năng nguồn để mở công thức.
 
 **Hết ở chế độ endless (tông xanh lá):** không tính là thua. Dùng khi run đã thắng wave 30 (`victory_reached`) rồi mới kết thúc.

@@ -1938,13 +1938,16 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-MH13
 - Người: Mạnh
 - Tuần: 12 | Giờ ước tính: 10 | Nguồn: Nháp tuần 12 (rework HUD)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: HUD chính trong trận theo bản chốt: bố cục mới, thanh skill và ô đổi vũ khí, khối 'Wave N / 30' có nút gọi wave sau, nháy 5 s cuối trước wave mới và phóng to nhãn khi sang wave, thu gọn thông báo, bỏ màn tổng kết và khung xem trước đợt cũ; HUD trong phòng Hazard; vòng vũ khí chọn bằng cách thả F trên ô
 - Nghiệm thu: 1920x1080 và 1280x720 không đè nhau; không còn toast đã bỏ; runner HUD cập nhật pass
 - Tệp liên quan: ui/hud/
 - ID SRS: HUD-14, HUD-16, HUD-17, HUD-24, HUD-26..30, HUD-32..34, HUD-36, ALR-21..26, XP-07, PNL-24
 - Cần xong trước: W12-MH17, W12-NG6
 - Ghi chú: Thiết kế: docs/update1/hud-rework. ui/ thuộc Khang, báo trước khi sửa
+- Ghi chú: Các phần giao diện sau là placeholder, đang dùng asset tạm chưa duyệt: avatar cáo (render từ model); icon Aura và khiên bất tử; icon skill (art/icons/skills) và icon vũ khí trên ô F, vòng chọn, thẻ; icon khóa ô skill; mặt trước thẻ và đốm sáng; dấu "!" và "i" của toast; các phần vẽ bằng code (viền máu thấp, neon LV UP, quạt hồi chiêu, chấm lượt, số "-1 Mithril", bảng điều kiện sửa, vạch và thanh độ bền trong vòng chọn)
+- Ghi chú: Nút sửa thành chỉ làm mờ theo đủ ba điều kiện khi phần luật sửa thành ba điều kiện (W12-KT13) xong; hiện dựa vào lần từ chối gần nhất. Số "-1 Mithril" chỉ hiện khi lần sửa thật sự trừ Mithril
+- Ghi chú: Làm tiếp sau khi PR #304 và #311 vào main: HUD-29 (bảng nhỏ của nút sửa thành thêm dòng đến gần thành và dòng giá có Mithril, chờ #304) và HUD-36 (kiểm thẻ thưởng vẽ trước thanh máu boss và không đè cụm skill, chờ #311)
 
 ##### W12-MH17
 - Người: Mạnh

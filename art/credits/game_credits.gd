@@ -57,6 +57,7 @@ const SECTIONS: Array[Dictionary] = [
 			{"name": "credits.item.rubble", "by": "credits.by.team"},
 			{"name": "credits.item.menu_room", "by": "credits.by.team"},
 			{"name": "credits.item.arena", "by": "credits.by.team"},
+			{"name": "credits.item.hud_art", "by": "credits.by.team_hud_art"},
 		],
 	},
 	{
