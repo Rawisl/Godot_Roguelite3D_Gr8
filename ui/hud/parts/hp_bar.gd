@@ -1,0 +1,157 @@
+class_name HpBar
+extends Control
+## One HUD health bar. The fill jumps to the new value at once; what was just lost stays behind as a
+## pale trail that waits and then slides down. The number shows only while the bar is hovered, and
+## under the low threshold the border of this bar glows red. The end icon is a child node, so it stays
+## white above the fill, the trail and the border.
+
+## Seconds the trail stands still after the last hit.
+@export var trail_hold := 0.35
+## Share of the whole bar the trail loses per second once it moves.
+@export var trail_speed := 0.6
+## Share of the bar height the top edge leans right of the bottom edge, so the bar is cut on the diagonal.
+@export var lean := 0.5
+@export var border_color := Color(0.051, 0.051, 0.059)
+@export var border_width := 1.5
+@export var track_color := Color(0.0510, 0.0588, 0.0745, 0.92)
+@export var low_color := Color(0.898, 0.282, 0.302)
+## Smallest share of the bar a living target shows, so the last few HP never read as an empty bar.
+## Width at the left end that sits under the avatar. The bar is a trapezoid: its left side is straight and
+## sits at the avatar edge, and that straight side is 0%. Only the right end leans.
+@export var hidden_head := 0.0
+## The left side leans too, tucked into the avatar. The vertical line through its top corner is 0%, so the
+## small triangle at the left is always filled and is not real HP.
+@export var slanted_head := false
+@export var min_visible_share := 0.06
+## Art for the fill. It is laid over the whole bar and the fill only uncovers it, so it never squashes
+## as the HP drops. Without it the fill is the flat colour below.
+@export var fill_texture: Texture2D
+
+var fill_color := Color(0.702, 0.149, 0.118)
+var trail_color := Color(1, 1, 1, 0.4)
+
+var value := 0.0
+var max_value := 0.0
+var trail_value := 0.0
+var is_low := false
+
+var _hold := 0.0
+var _has_value := false
+var _blink: Tween
+
+@onready var _label: Label = $Value
+@onready var _low_border: Control = $LowBorder
+
+func _ready() -> void:
+	_label.hide()
+	_low_border.hide()
+	_low_border.draw.connect(_draw_low_border)
+	mouse_entered.connect(_label.show)
+	mouse_exited.connect(_label.hide)
+	set_process(false)
+
+## Forgets the last value, so the next one appears without a trail.
+func reset() -> void:
+	_has_value = false
+
+func set_hp(hp: int, max_hp: int) -> void:
+	max_value = max_hp
+	if not _has_value:
+		_has_value = true
+		trail_value = hp
+	elif hp < value:
+		trail_value = maxf(trail_value, value)
+		_hold = trail_hold
+	value = hp
+	trail_value = clampf(trail_value, value, maxf(max_value, value))
+	set_process(trail_value > value)
+	_label.text = UiFormat.tr_fmt(&"hud.ratio", {"value": hp, "max": max_hp})
+	queue_redraw()
+
+## With reduced flashing the red border stays solid.
+func set_low(low: bool, reduce_flash: bool, blink_period: float) -> void:
+	is_low = low
+	_low_border.visible = low
+	if _blink != null:
+		_blink.kill()
+		_blink = null
+	_low_border.modulate.a = 1.0
+	if low and not reduce_flash:
+		_blink = create_tween().set_ignore_time_scale().set_loops()
+		_blink.tween_property(_low_border, "modulate:a", 0.2, blink_period * 0.5)
+		_blink.tween_property(_low_border, "modulate:a", 1.0, blink_period * 0.5)
+
+func is_pulsing() -> bool:
+	return _blink != null and _blink.is_valid()
+
+## Real time, so the trail does not run faster at x2 and x3.
+func _process(delta: float) -> void:
+	var real := delta / maxf(Engine.time_scale, 0.001)
+	if _hold > 0.0:
+		_hold -= real
+		return
+	trail_value = maxf(value, trail_value - trail_speed * max_value * real)
+	set_process(trail_value > value)
+	queue_redraw()
+
+## Outline of the slanted bar, `inset` px inside the control.
+func _shape(inset: float = 0.0) -> PackedVector2Array:
+	var skew := size.y * lean
+	var left := hidden_head
+	var top_left := left + (skew if slanted_head else 0.0)
+	return PackedVector2Array([Vector2(top_left + inset, inset), Vector2(size.x - inset, inset),
+		Vector2(size.x - skew - inset, size.y - inset), Vector2(left + inset, size.y - inset)])
+
+## Share of the bar shown for an amount: any HP left shows at least `min_visible_share`.
+func visible_share(amount: float) -> float:
+	if max_value <= 0.0 or amount <= 0.0:
+		return 0.0
+	return clampf(maxf(amount / max_value, min_visible_share), 0.0, 1.0)
+
+## The slanted piece of the bar between two shares of its run.
+func _band(from: float, to: float) -> PackedVector2Array:
+	var skew := size.y * lean
+	var left := hidden_head
+	var start := left + (skew if slanted_head else 0.0)
+	var run := size.x - start
+	var top_from := start + run * from
+	var top_to := start + run * to
+	return PackedVector2Array([Vector2(top_from, 0.0), Vector2(top_to, 0.0),
+		Vector2(maxf(left, top_to - skew), size.y), Vector2(maxf(left, top_from - skew), size.y)])
+
+func _draw() -> void:
+	_fill_band(0.0, 1.0, track_color)
+	var ratio := visible_share(value)
+	var trail := maxf(visible_share(trail_value), ratio)
+	if trail > ratio:
+		_fill_band(ratio, trail, trail_color)
+	if ratio > 0.0:
+		_fill_art(0.0, ratio)
+	var outline := _shape(border_width * 0.5)
+	outline.append(outline[0])
+	draw_polyline(outline, border_color, border_width, true)
+
+## A filled piece of the bar with a thin antialiased line over its outline, so the slanted edges are smooth.
+func _fill_band(from: float, to: float, color: Color) -> void:
+	var points := _band(from, to)
+	draw_colored_polygon(points, color)
+	points.append(points[0])
+	draw_polyline(points, color, 1.0, true)
+
+## The HP fill: the art cut to the slanted piece, or the flat colour when there is no art.
+func _fill_art(from: float, to: float) -> void:
+	if fill_texture == null:
+		_fill_band(from, to, fill_color)
+		return
+	var points := _band(from, to)
+	var uvs := PackedVector2Array()
+	for point in points:
+		uvs.append(Vector2(point.x / size.x, point.y / size.y))
+	draw_colored_polygon(points, Color.WHITE, uvs, fill_texture)
+	points.append(points[0])
+	draw_polyline(points, fill_color, 1.0, true)
+
+func _draw_low_border() -> void:
+	var outline := _shape(border_width * 0.5)
+	outline.append(outline[0])
+	_low_border.draw_polyline(outline, low_color, 3.0, true)

@@ -78,7 +78,8 @@ func _run_checks() -> void:
 		return
 	var armor := bar.get_node("%ArmorBar") as ProgressBar
 	var core := bar.get_node("%CoreBar") as ProgressBar
-	var resist_row := bar.get_node("%ResistRow") as Control
+	# No drain animation, so every check reads the value right after the emit.
+	bar.set(&"drain_time", 0.0)
 
 	EventBus.state_changed.emit(&"BOSS_INTRO", GameState.wave_state)
 	EventBus.boss_intro_started.emit(&"bulwark", 10)
@@ -87,31 +88,24 @@ func _run_checks() -> void:
 	_check((intro.get_node("%BossName") as Label).text == tr(&"enemy.bulwark"), "intro card names the boss")
 	_check((intro.get_node("%Immune") as Label).text != "", "intro card lists the armor phase immunities")
 	_check(bar.visible and not bar.has_node("%Timer"), "compact boss bar omits the countdown")
-	_check(not (bar.get_node("%Bars") as Control).visible, "no HP bar before the boss spawns")
+	_check((bar.get_node("%Bars") as Control).visible and armor.value == armor.max_value and core.value == core.max_value,
+		"the bar is full as soon as it shows")
 
 	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
 	EventBus.boss_spawned.emit()
 	EventBus.boss_hp_changed.emit(1200, 900, &"ARMORED")
 	_check(not intro.visible, "intro card hides in BOSS_COMBAT")
 	_check(armor.max_value == 1200 and core.max_value == 900, "armor and core segments take their full values")
-	_check(resist_row.visible, "armor phase shows the immunity line")
 	EventBus.boss_hp_changed.emit(500, 900, &"ARMORED")
 	_check(armor.value == 500 and core.value == 900, "a hit on the armor lowers only the armor segment")
 
 	_check(armor.get_global_rect() == core.get_global_rect(), "armor and core occupy one track")
-	_check(resist_row.get_node("PIERCE").visible and resist_row.get_node("MAGIC").visible, "armored Bulwark shows both damage icons")
-	var variant := BossData.new()
-	variant.resist_table_phase1 = {Enums.DamageType.TRAP: 0.0}
-	bar.call("_show_boss", variant)
-	_check(resist_row.get_node("TRAP").visible and not resist_row.get_node("PIERCE").visible,
-		"boss-specific resistance table shows trap immunity")
 	EventBus.boss_phase_changed.emit(&"EXPOSED")
 	EventBus.boss_hp_changed.emit(0, 900, &"EXPOSED")
-	_check(not resist_row.visible, "exposed core: no immunity line")
 	EventBus.boss_timer_changed.emit(0.0)
 	EventBus.boss_enraged.emit()
 	EventBus.boss_timer_changed.emit(0.0)
-	_check(bar.visible and not resist_row.visible, "enrage leaves the exposed bar visible")
+	_check(bar.visible, "enrage leaves the exposed bar visible")
 	EventBus.boss_defeated.emit()
 	_check(not bar.visible, "the bar hides when the boss dies")
 	print("[test_boss_hud] %d passed, %d failed" % [_passed, _failed])

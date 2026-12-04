@@ -59,7 +59,7 @@ func _ready() -> void:
 	await test_hz12_wave3_gold()
 	test_wave_manager_adds_gold_as_is()
 	await test_boss_kill_adds_no_kill_gold()
-	test_clear_boss_gold_from_table()
+	await test_clear_boss_gold_from_table()
 	test_xp_mult_applied()
 	test_xp_wave_resets_on_run_started()
 	await test_fake_table_injected()
@@ -231,8 +231,8 @@ func test_kill_gold_formula() -> void:
 	var t := GameConfig.wave_rewards
 	var g := GRUNT_DATA.gold_reward
 	var w := 3
-	assert_true(is_equal_approx(t.get_kill_gold(g, w, false), float(g) * t.get_gold_mult(w)), "Kill gold without the commander is gold_reward * gold_mult")
-	assert_true(is_equal_approx(t.get_kill_gold(g, w, true), float(g) * t.get_gold_mult(w) * GameConfig.frontline_gold_mult), "Kill gold with the commander applies frontline_gold_mult once")
+	assert_true(is_equal_approx(t.get_kill_gold(g, w, true), float(g) * t.get_gold_mult(w)), "A hero last hit pays gold_reward * gold_mult")
+	assert_true(is_equal_approx(t.get_kill_gold(g, w, false), float(g) * t.get_gold_mult(w) * GameConfig.tower_last_hit_gold_pct), "A tower last hit pays tower_last_hit_gold_pct of it")
 	assert_true(t.get_kill_gold(0, w, true) == 0.0, "Zero gold_reward pays nothing")
 
 
@@ -259,13 +259,17 @@ func test_floor_gold() -> void:
 
 func test_enemy_died_gold_is_float() -> void:
 	print("\n[CASE] test_enemy_died_gold_is_float")
-	var got := {"gold": null}
-	var on_died := func(_t, _p, gold, _pr, _c, _h): got.gold = gold
+	var got := {"gold": null, "wave": -1, "killer": &""}
+	var on_died := func(_t, w, gold, _x, _m, _p, k, _c, _h):
+		got.gold = gold
+		got.wave = w
+		got.killer = k
 	EventBus.enemy_died.connect(on_died)
-	var e := _kill_unit(GRUNT_SCENE, 2, false)
+	var e := _kill_unit(GRUNT_SCENE, 2, true)
 	EventBus.enemy_died.disconnect(on_died)
-	assert_true(typeof(got.gold) == TYPE_FLOAT, "enemy_died carries a float gold value")
-	assert_true(typeof(got.gold) == TYPE_FLOAT and is_equal_approx(got.gold, float(GRUNT_DATA.gold_reward) * GameConfig.wave_rewards.get_gold_mult(2)), "Gold is gold_reward * gold_mult, not rounded")
+	assert_true(typeof(got.gold) == TYPE_INT, "enemy_died carries the shown gold as an int (EVB-54)")
+	assert_true(got.gold == int(round(float(GRUNT_DATA.gold_reward) * GameConfig.wave_rewards.get_gold_mult(2))), "Gold is the rounded gold_reward * gold_mult of a hero kill")
+	assert_true(got.wave == 2 and got.killer == &"HERO", "wave_label and killer_source are filled in")
 	await _free_after_nav_setup([e])
 
 
@@ -290,60 +294,65 @@ func _new_wave_manager(wave: int = 1) -> WaveManager:
 func test_f5_wave1() -> void:
 	print("\n[CASE] test_f5_wave1")
 	var t := GameConfig.wave_rewards
+	var gold_mgr := GoldManager.new()
+	add_child(gold_mgr)
+	gold_mgr.reset()
 	var wm := _new_wave_manager()
 	EventBus.next_wave_requested.emit()
+	var start := gold_mgr.gold
 	var first := _kill_unit(GRUNT_SCENE, 1, true)
-	var after_first: float = wm._wave_gold_base
 	var base_gold := GRUNT_DATA.gold_reward * t.get_gold_mult(1)
-	assert_true(is_equal_approx(after_first, base_gold * GameConfig.frontline_gold_mult), "Flagged Grunt applies the commander multiplier once")
+	assert_true(gold_mgr.gold - start == WaveRewardTable.floor_gold(base_gold), "A hero kill pays the full kill gold at once")
 	var second := _kill_unit(GRUNT_SCENE, 1, false)
-	var gain: float = wm._wave_gold_base - after_first
-	assert_true(is_equal_approx(gain, base_gold), "Unflagged Grunt adds its plain kill gold")
+	var paid: float = float(gold_mgr.gold - start) + gold_mgr.gold_carry
+	assert_true(is_equal_approx(paid, base_gold * (1.0 + GameConfig.tower_last_hit_gold_pct)), "A tower kill adds its share, fractions kept in gold_carry")
 	wm.free()
+	gold_mgr.free()
 	await _free_after_nav_setup([first, second])
 
 
 func test_hz12_wave3_gold() -> void:
 	print("\n[CASE] test_hz12_wave3_gold")
 	var t := GameConfig.wave_rewards
+	var gold_mgr := GoldManager.new()
+	add_child(gold_mgr)
+	gold_mgr.reset()
 	var wm := _new_wave_manager()
 	EventBus.next_wave_requested.emit()
+	var start := gold_mgr.gold
 	var units: Array = []
 	for i in 3:
 		units.append(_kill_unit(GRUNT_SCENE, 3, true))
 	for i in 2:
 		units.append(_kill_unit(ARCHER_SCENE, 3, true))
 	var expected: float = 3.0 * t.get_kill_gold(GRUNT_DATA.gold_reward, 3, true) + 2.0 * t.get_kill_gold(ARCHER_DATA.gold_reward, 3, true)
-	assert_true(is_equal_approx(wm._wave_gold_base, expected), "Wave gold base is the sum of the commander kill gold")
-	assert_true(WaveRewardTable.floor_gold(wm._wave_gold_base) == WaveRewardTable.floor_gold(expected), "Floored wave gold matches the expected sum")
-	assert_true(WaveRewardTable.floor_gold(wm._wave_gold_base) != WaveRewardTable.floor_gold(wm._wave_gold_base * GameConfig.frontline_gold_mult), "Commander multiplier is not applied twice")
-	if GRUNT_DATA.gold_reward == 4 and ARCHER_DATA.gold_reward == 7 and t.get_gold_mult(3) == 1.08 and GameConfig.frontline_gold_mult == 1.25:
-		var floored := WaveRewardTable.floor_gold(wm._wave_gold_base)
-		assert_true(floored == 35 and floored != 43, "Pinned example: wave 3 gold is 35, not 43")
-	else:
-		print("  [SKIP] HZ12 pinned numbers: data changed")
+	assert_true(gold_mgr.gold - start == WaveRewardTable.floor_gold(expected), "The wallet holds the floored sum of the hero kill gold")
+	assert_true(is_equal_approx(float(gold_mgr.gold - start) + gold_mgr.gold_carry, expected), "Nothing is lost: the fraction waits in gold_carry")
 	wm.free()
+	gold_mgr.free()
 	await _free_after_nav_setup(units)
 
 
 func test_wave_manager_adds_gold_as_is() -> void:
 	print("\n[CASE] test_wave_manager_adds_gold_as_is")
+	var gold_mgr := GoldManager.new()
+	add_child(gold_mgr)
+	gold_mgr.reset()
 	var wm := _new_wave_manager()
 	EventBus.next_wave_requested.emit()
-	var before: float = wm._wave_gold_base
-	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, 5.4, 1, false, true)
-	assert_true(is_equal_approx(wm._wave_gold_base - before, 5.4), "WaveManager adds the emitted gold without another multiplier")
-	var after: float = wm._wave_gold_base
-	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, 5.4, 1, true, true)
-	assert_true(wm._wave_gold_base == after, "Culled kill adds no gold")
+	var before := gold_mgr.gold
+	EventBus.enemy_died.emit(&"grunt", 1, 5, 0.0, 0, Vector3.ZERO, &"HERO", true, false)
+	EventBus.enemy_died.emit(&"grunt", 1, 5, 0.0, 0, Vector3.ZERO, &"OTHER", true, false)
+	assert_true(gold_mgr.gold == before, "WaveManager does not pay enemy_died gold again: the unit paid it")
 	wm.free()
+	gold_mgr.free()
 
 
 func test_boss_kill_adds_no_kill_gold() -> void:
 	print("\n[CASE] test_boss_kill_adds_no_kill_gold")
 	var wm := _new_wave_manager(5)
-	var boss_gold := {"gold": -1.0}
-	var on_died := func(_t, _p, gold, _pr, _c, _h): boss_gold.gold = gold
+	var boss_gold := {"gold": -1}
+	var on_died := func(_t, _w, gold, _x, _m, _p, _k, _c, _h): boss_gold.gold = gold
 	var deltas: Array[int] = []
 	var on_delta := func(d: int): deltas.append(d)
 	EventBus.enemy_died.connect(on_died)
@@ -355,10 +364,11 @@ func test_boss_kill_adds_no_kill_gold() -> void:
 	add_child(bulwark)
 	bulwark.hit_by_commander = true
 	bulwark._on_died()
+	# The boss reward settles at the end of the frame.
+	await get_tree().process_frame
 	EventBus.enemy_died.disconnect(on_died)
 	EventBus.gold_delta.disconnect(on_delta)
-	assert_true(boss_gold.gold == 0.0, "Boss enemy_died carries 0 gold")
-	assert_true(wm._wave_gold_base == 0.0, "Boss death leaves wave_gold_base unchanged")
+	assert_true(boss_gold.gold == 0, "Boss enemy_died carries 0 gold")
 	assert_true(deltas.size() == 1 and deltas[0] == wm._boss_gold_amount(), "Boss death shows the boss gold as a floating number")
 	assert_true(wm._boss_defeated_this_wave, "Boss death still marks the boss as defeated")
 	wm.free()
@@ -376,11 +386,13 @@ func test_clear_boss_gold_from_table() -> void:
 	GameConfig.wave_rewards = t
 	var wm := _new_wave_manager(5)
 	EventBus.boss_defeated.emit()
+	await get_tree().process_frame
+	assert_true(gold_mgr.gold - start == WaveRewardTable.floor_gold(float(GameConfig.boss_gold_base) * 2.5), "Paid boss gold comes from the table row")
 	wm.wave_state = Enums.WaveState.BOSS_COMBAT
 	wm.spawn_queue.clear()
 	wm._spawn_waves.clear()
 	wm._finish_wave_clear()
-	assert_true(gold_mgr.gold - start == WaveRewardTable.floor_gold(float(GameConfig.boss_gold_base) * 2.5), "Paid boss gold comes from the table row")
+	assert_true(gold_mgr.gold - start == WaveRewardTable.floor_gold(float(GameConfig.boss_gold_base) * 2.5), "The clear does not pay it again")
 	_restore()
 	wm.free()
 	gold_mgr.free()
@@ -396,7 +408,7 @@ func _new_xp_tracker() -> Node:
 ## Commander XP gained by one flagged Grunt kill.
 func _xp_of_commander_kill(x: Node) -> float:
 	var before: float = x.total_xp_from_commander
-	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, 0.0, 1, false, true)
+	EventBus.enemy_died.emit(&"grunt", 1, 0, x.get_kill_xp(&"grunt", true), 0, Vector3.ZERO, &"HERO", true, false)
 	return x.total_xp_from_commander - before
 
 
@@ -434,13 +446,13 @@ func test_fake_table_injected() -> void:
 	var t := _make_table(30, 1.0, 1.0, 1)
 	t.gold_mult[0] = 3.0
 	GameConfig.wave_rewards = t
-	var got := {"gold": -1.0}
-	var on_died := func(_t, _p, gold, _pr, _c, _h): got.gold = gold
+	var got := {"gold": -1}
+	var on_died := func(_t, _w, gold, _x, _m, _p, _k, _c, _h): got.gold = gold
 	EventBus.enemy_died.connect(on_died)
-	var e := _kill_unit(GRUNT_SCENE, 1, false)
-	assert_true(is_equal_approx(got.gold, float(GRUNT_DATA.gold_reward) * 3.0), "Enemy kill gold follows the injected table")
+	var e := _kill_unit(GRUNT_SCENE, 1, true)
+	assert_true(got.gold == int(round(float(GRUNT_DATA.gold_reward) * 3.0)), "Enemy kill gold follows the injected table")
 	_restore()
-	var e2 := _kill_unit(GRUNT_SCENE, 1, false)
+	var e2 := _kill_unit(GRUNT_SCENE, 1, true)
 	EventBus.enemy_died.disconnect(on_died)
-	assert_true(is_equal_approx(got.gold, GameConfig.wave_rewards.get_kill_gold(GRUNT_DATA.gold_reward, 1, false)), "After restoring, kill gold follows the real table")
+	assert_true(got.gold == int(round(GameConfig.wave_rewards.get_kill_gold(GRUNT_DATA.gold_reward, 1, true))), "After restoring, kill gold follows the real table")
 	await _free_after_nav_setup([e, e2])

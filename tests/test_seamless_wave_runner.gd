@@ -64,7 +64,7 @@ func _connect_log() -> void:
 	EventBus.prep_started.connect(func(w: int, gain: int, _left: float): _events.append(["prep", w, gain]))
 	EventBus.next_wave_available_changed.connect(func(v: bool): _events.append(["available", v]))
 	EventBus.run_victory.connect(func(w: int, _stats: Dictionary): _events.append(["victory", w]))
-	EventBus.enemy_died.connect(func(_t: StringName, _p: Vector3, _g: float, _pr: int, cull: bool, _c: bool): _events.append(["died", cull]))
+	EventBus.enemy_died.connect(func(_t: StringName, _w: int, _g: int, _x: float, _m: int, _p: Vector3, killer: StringName, _c: bool, _h: bool): _events.append(["died", killer == &"OTHER"]))
 	EventBus.enemy_spawned.connect(func(e: Node):
 		if e is Enemy:
 			_spawned.append(e))
@@ -159,14 +159,14 @@ func test_wave_cleared_and_prep_reward() -> void:
 	_events.clear()
 	var before: int = _rs.prestige_pending
 	_kill(_spawned)
-	var kill_prestige: int = _rs.wave_prestige_buffer
+	var kill_prestige: int = _rs.prestige_pending - before
 	await get_tree().process_frame
 	var gain := PrestigeCalc.wave_clear_prestige(1)
 	assert_true(_of("cleared") == [["cleared", 1]], "wave_cleared(1) once")
 	assert_true(_rs.waves_cleared == 1, "waves_cleared is 1")
 	assert_true(_of("prep") == [["prep", 1, gain]], "prep_started carries the completion prestige")
 	assert_true(_events.find(["state", &"PREP"]) < _events.find(["prep", 1, gain]), "prep_started follows the PREP state")
-	assert_true(_rs.prestige_pending - before == kill_prestige + gain, "prestige_pending grows by the buffer and the PREP reward")
+	assert_true(_rs.prestige_pending - before == kill_prestige + gain, "prestige_pending grows by the kills' prestige and the PREP reward")
 	await _teardown()
 
 
@@ -176,14 +176,17 @@ func test_wave_gold_paid_at_clear() -> void:
 	_rs.gold_pct_meta = 0.15
 	_start_small(2)
 	var start := _gold.gold
-	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, KILL_GOLD, 0, false, false)
+	EventBus.enemy_died.emit(&"grunt", 1, int(round(KILL_GOLD)), 0.0, 0, Vector3.ZERO, &"TOWER", false, false)
 	await get_tree().process_frame
-	assert_true(_gold.gold == start, "No wave gold while units are alive")
+	assert_true(_gold.gold == start, "A listener of enemy_died pays nothing: the unit pays itself")
+	var expected: float = 0.0
+	for e in _spawned:
+		expected += GameConfig.wave_rewards.get_kill_gold(e.data.gold_reward, e.spawn_wave, e.hit_by_commander)
 	_kill(_spawned)
-	var base: float = _rs.wave_gold_base
-	assert_true(_gold.gold == start, "No wave gold before the clear step")
+	var paid: int = _gold.gold - start
+	assert_true(paid == WaveRewardTable.floor_gold(expected * 1.15), "Kill gold with the gold bonus is paid the frame the units die")
 	await get_tree().process_frame
-	assert_true(_gold.gold - start == WaveRewardTable.floor_gold(base * 1.15), "Wallet gains the scaled wave gold at the clear")
+	assert_true(_gold.gold - start == paid, "The clear pays no wave gold")
 	await _teardown()
 
 
@@ -274,14 +277,18 @@ func test_same_frame_loss() -> void:
 			EventBus.fortress_destroyed.emit()
 		await get_tree().process_frame
 		assert_true(_of("cleared").is_empty() and _of("prep").is_empty() and not _states().has(&"PREP"), "No clear and no PREP")
-		assert_true(_rs.waves_cleared == 0 and _gold.gold == start, "No cleared wave and no wave gold")
+		assert_true(_rs.waves_cleared == 0, "No cleared wave")
 		await _teardown()
 
 
-## Starts the boss wave and waits out the intro, leaving the boss and the escorts spawned.
+## Starts the boss wave, spawns units until the boss is out and waits out the intro; the rest of
+## the escorts stay queued.
 func _start_boss_wave() -> void:
 	EventBus.next_wave_requested.emit()
-	assert_true(_wm.wave_state == Enums.WaveState.BOSS_INTRO, "Boss wave opens with the intro")
+	assert_true(_wm.wave_state == Enums.WaveState.COMBAT, "Boss wave opens in combat")
+	while _wm.wave_state == Enums.WaveState.COMBAT and not _wm.spawn_queue.is_empty():
+		_wm._spawn_enemy_at(Vector3(14.0 + _spawned.size() * 1.5, 0.0, 0.0))
+	assert_true(_wm.wave_state == Enums.WaveState.BOSS_INTRO, "The boss comes with the intro")
 	TimeManager.tick_boss_intro(GameConfig.boss_intro_duration + 0.1)
 	assert_true(_wm.wave_state == Enums.WaveState.BOSS_COMBAT, "Then the boss fight")
 
@@ -305,14 +312,15 @@ func test_boss_wave() -> void:
 	var before: int = _rs.prestige_pending
 	_events.clear()
 	_kill(_spawned.filter(func(e): return e != boss))
+	var before_boss_gold := _gold.gold
+	var before_boss_prestige := _rs.prestige_pending
 	boss._on_died()
-	var base: float = _rs.wave_gold_base
-	var buffer: int = _rs.wave_prestige_buffer
+	# The boss reward settles at the end of the frame, right before the clear it ends.
 	await get_tree().process_frame
 	var boss_gold: int = WaveRewardTable.floor_gold(GameConfig.wave_rewards.get_boss_gold(5))
+	assert_true(_gold.gold - before_boss_gold == boss_gold, "Boss gold paid the frame the boss dies; the clear pays no more gold")
+	assert_true(_rs.prestige_pending - before_boss_prestige == GameConfig.boss_prestige + PrestigeCalc.wave_clear_prestige(5) and before_boss_prestige >= before, "Boss prestige and the PREP prestige only")
 	assert_true(_of("cleared") == [["cleared", 5]], "wave_cleared(5)")
-	assert_true(_gold.gold - start == WaveRewardTable.floor_gold(base) + boss_gold, "Wave and boss gold paid")
-	assert_true(_rs.prestige_pending - before == buffer + GameConfig.boss_prestige + PrestigeCalc.wave_clear_prestige(5), "Boss and PREP prestige paid")
 	assert_true(_rs.owned_weapons.size() == weapons + 1, "Boss weapon granted")
 	assert_true(_wm.wave_state == Enums.WaveState.PREP and _of("available").back() == ["available", true], "PREP with the button")
 	await _teardown()
@@ -325,14 +333,13 @@ func test_victory_wave() -> void:
 	await _setup(5)
 	_start_boss_wave()
 	# Part of the escorts are alive, the rest still queued.
-	_wm._spawn_enemy_at(Vector3(14.0, 0.0, 0.0))
-	_wm._spawn_enemy_at(Vector3(16.0, 0.0, 0.0))
 	var boss := _boss()
 	assert_true(not _wm.spawn_queue.is_empty(), "Escorts are still queued")
+	var escorts: int = _spawned.filter(func(e): return e != boss and not e.is_dead).size()
 	_events.clear()
 	boss._on_died()
 	assert_true(_wm.spawn_queue.is_empty(), "The queue is emptied")
-	assert_true(_of("died").count(["died", true]) == 2, "Living escorts are culled without reward")
+	assert_true(_of("died").count(["died", true]) == escorts, "Living escorts are culled without reward")
 	assert_true(_of("died").count(["died", false]) == 1, "Only the boss counts as a kill")
 	await get_tree().process_frame
 	assert_true(_rs.victory_reached, "victory_reached is set")

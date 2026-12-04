@@ -481,8 +481,12 @@ func test_wave_5_boss_spawn_and_defeat() -> void:
 	EventBus.boss_spawned.connect(on_boss_spawned)
 
 	wm.start_combat()
-	assert_true(wm.wave_state == Enums.WaveState.BOSS_COMBAT, "Wave 5 enters BOSS_COMBAT state")
-	assert_true(record["spawned"], "EventBus.boss_spawned emitted on wave 5 start")
+	assert_true(wm.wave_state == Enums.WaveState.COMBAT and not record["spawned"], "Wave 5 opens without its boss")
+	while wm.wave_state == Enums.WaveState.COMBAT and not wm.spawn_queue.is_empty():
+		wm._spawn_enemy_at(Vector3(14.0, 0.0, 0.0))
+	assert_true(record["spawned"], "EventBus.boss_spawned emitted once half of wave 5 is out")
+	TimeManager.tick_boss_intro(GameConfig.boss_intro_duration + 0.1)
+	assert_true(wm.wave_state == Enums.WaveState.BOSS_COMBAT, "Wave 5 enters BOSS_COMBAT after the intro")
 
 	var boss_node := get_tree().get_first_node_in_group(&"boss") as Bulwark
 	assert_true(boss_node != null, "Bulwark boss instantiated into tree")

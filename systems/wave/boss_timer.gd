@@ -126,10 +126,6 @@ func _on_state_changed(new_state: StringName) -> void:
 				_begin_combat()
 		&"BOSS_INTRO":
 			pass
-		&"SUMMARY", &"REWARD_PICK":
-			# Keep the enraged flag readable for the boss reward step; PREP or the next wave clears it.
-			running = false
-			_wave_ready = false
 		_:
 			_stop_and_clear()
 

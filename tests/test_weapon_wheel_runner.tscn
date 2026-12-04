@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://jhdggg7byjpi"]
+
+[ext_resource type="Script" uid="uid://fdr4oo7h8lxv" path="res://tests/test_weapon_wheel_runner.gd" id="1_run"]
+
+[node name="TestWeaponWheel" type="Node"]
+script = ExtResource("1_run")

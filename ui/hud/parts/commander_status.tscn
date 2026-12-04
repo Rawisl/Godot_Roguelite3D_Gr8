@@ -1,48 +1,90 @@
 [gd_scene format=3 uid="uid://bplnw3dwp8nlw"]
 
 [ext_resource type="Script" uid="uid://d1c7ggtr5uq17" path="res://ui/hud/parts/commander_status.gd" id="1_ykgfw"]
+[ext_resource type="Texture2D" uid="uid://bvjbuj2ej3sdp" path="res://art/ui/hud/placeholder/fox_commander_avatar.png" id="5_fox"]
 [ext_resource type="Texture2D" uid="uid://bs1qm0yx4mf1r" path="res://art/icons/shield_icon.png" id="2_f78r6"]
-[ext_resource type="Texture2D" uid="uid://bqf3fkb7vl7rp" path="res://art/icons/aura_icon.png" id="3_aura"]
+[ext_resource type="Script" uid="uid://bt0bjqc7xk42m" path="res://ui/hud/parts/hp_bar.gd" id="4_hpbar"]
+[ext_resource type="Texture2D" uid="uid://cdysmv6ihku0v" path="res://art/ui/hud/hud_parts/hp_fill_red.png" id="hpfill_tex"]
+[ext_resource type="Texture2D" uid="uid://cei6141o4a5cn" path="res://art/ui/hud/hud_parts/plus_icon.png" id="9_plus"]
+[ext_resource type="Shader" uid="uid://c1xfrnhk8aes3" path="res://ui/hud/parts/hp_icon_white.gdshader" id="10_white"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_jpyye"]
-draw_center = false
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(1, 0.1764706, 0.1764706, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
 
-[node name="CommanderStatus" type="VBoxContainer" unique_id=602541407]
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_right = 4.0
-offset_bottom = 58.0
-grow_vertical = 0
-mouse_filter = 1
-mouse_default_cursor_shape = 2
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_icon"]
+shader = ExtResource("10_white")
+
+[node name="CommanderStatus" type="Control" unique_id=602541407]
+custom_minimum_size = Vector2(420, 47)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 420.0
+offset_bottom = 47.0
+mouse_filter = 2
 script = ExtResource("1_ykgfw")
+avatar_icon = ExtResource("5_fox")
+
+[node name="Bar" type="Control" parent="." unique_id=471868200]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 1
+script = ExtResource("4_hpbar")
+fill_texture = ExtResource("hpfill_tex")
+hidden_head = 18.0
+
+[node name="Value" type="Label" parent="Bar" unique_id=390215233]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_colors/font_outline_color = Color(0.05098039, 0.05882353, 0.07450981, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="LowBorder" type="Control" parent="Bar" unique_id=1738481837]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Icon" type="TextureRect" parent="Bar"]
+material = SubResource("ShaderMaterial_icon")
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -47.0
+offset_top = 9.0
+offset_right = -18.0
+offset_bottom = 38.0
+mouse_filter = 2
+texture = ExtResource("9_plus")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Avatar" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = -166.0
+offset_top = -70.0
+offset_right = 20.0
+offset_bottom = 116.0
+mouse_default_cursor_shape = 2
 
 [node name="HBoxContainer" type="HBoxContainer" parent="." unique_id=1304810852]
-layout_mode = 2
+layout_mode = 0
+offset_left = 262.0
+offset_top = -32.0
+offset_right = 420.0
+offset_bottom = -4.0
 mouse_filter = 2
 theme_override_constants/separation = 8
-
-[node name="Title" type="Label" parent="HBoxContainer" unique_id=680202974]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="LowTag" type="Label" parent="HBoxContainer" unique_id=477529488]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-text = "hud.fortress_low"
-theme_type_variation = &"HudLabel"
-theme_override_colors/font_color = Color(1, 0.1764706, 0.1764706, 1)
 
 [node name="Shield" type="HBoxContainer" parent="HBoxContainer" unique_id=1945591507]
 unique_name_in_owner = true
@@ -62,43 +104,7 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HudHint"
 
-[node name="AuraIcon" type="TextureRect" parent="HBoxContainer" unique_id=1739205106]
+[node name="Title" type="Label" parent="HBoxContainer" unique_id=680202974]
 unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
-mouse_filter = 1
-texture = ExtResource("3_aura")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Bar" type="ProgressBar" parent="." unique_id=471868200]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(280, 24)
-layout_mode = 2
-mouse_filter = 2
-show_percentage = false
-
-[node name="Value" type="Label" parent="Bar" unique_id=390215233]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_font_sizes/font_size = 18
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="LowBorder" type="Panel" parent="Bar" unique_id=1738481837]
-unique_name_in_owner = true
-visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_jpyye")
+theme_type_variation = &"HudHint"

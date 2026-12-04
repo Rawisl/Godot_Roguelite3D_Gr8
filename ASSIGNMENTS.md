@@ -1830,7 +1830,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-KT9
 - Người: Kiệt
 - Tuần: 12 | Giờ ước tính: 4 | Nguồn: Nháp tuần 12 (nhiều điểm spawn)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: Logic ba lối spawn: mỗi wave thường chọn một lối theo RNG wave, wave 1-3 chỉ lối chính; phát `wave_lane_chosen` (EVB-71) để map bật dấu báo lối của wave tới; chỉ huy không vào được cả ba vùng spawn, spawn_grace áp cho cả ba; mỗi lối một lane_curve để nav_progress so được giữa ba lối (enemy.gd đang dùng một đường chung)
 - Nghiệm thu: Cùng run_seed cho cùng chuỗi lối; quân từ cả ba lối tới được thành, không kẹt
 - Tệp liên quan: systems/wave/wave_manager.gd, levels/arena/arena_level.tscn (đọc marker), entities/enemy/enemy.gd
@@ -1851,7 +1851,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-KT12
 - Người: Kiệt
 - Tuần: 12 | Giờ ước tính: 5 | Nguồn: MỚI (task ẩn)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: Kinh tế mới: vàng theo đòn kết liễu (tower 35%), bỏ trả vàng cuối wave; uy tín cộng ngay, thưởng wave chỉ khi có PREP; tower hồi 35% khi vào PREP; Mithril rơi từ quân và boss; thưởng boss
 - Nghiệm thu: Vàng đúng theo nguồn kết liễu; Mithril rơi đúng tỉ lệ với RNG theo wave; trạm hồi không tự hồi; có runner
 - Tệp liên quan: systems/economy/, systems/reward/, entities/enemy/enemy.gd (nguồn kết liễu), data/waves/wave_rewards.tres
@@ -1862,7 +1862,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-KT13
 - Người: Kiệt
 - Tuần: 12 | Giờ ước tính: 3 | Nguồn: MỚI (task ẩn, fortress-repair)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: Một hành động sửa Fortress duy nhất, ba điều kiện: còn lượt và hết hồi chiêu, có 1 Mithril, chỉ huy ở gần (Commander mode luôn tính là gần); bỏ khóa chỉ sửa được ở PREP (fortress.gd, fortress_panel.gd)
 - Nghiệm thu: Thiếu một điều kiện thì từ chối kèm lý do; gọi được từ phím R và từ panel; có runner
 - Tệp liên quan: entities/fortress/, systems/build/, entities/commander/emergency_repair.gd, ui/panels/fortress_panel.gd
@@ -1884,7 +1884,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-KT15
 - Người: Kiệt
 - Tuần: 12 | Giờ ước tính: 5 | Nguồn: MỚI (task ẩn)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: Một lượt cân bằng 70% chỉ huy / 30% tower sau khi kinh tế mới vào: giá tower, thưởng vàng, nerf cung thủ đầu game; trước khi đo, cập nhật tests/wave_bot.gd cho luồng không còn nút Bắt đầu wave
 - Nghiệm thu: Chạy wave bot tới wave 15 không thiếu vàng bất thường; số đổi nằm trong balance.xlsx
 - Tệp liên quan: balance/balance.xlsx, tests/run_wave_bot.ps1, tests/wave_bot.gd
@@ -1894,7 +1894,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-KT16
 - Người: Kiệt
 - Tuần: 12 | Giờ ước tính: 3 | Nguồn: MỚI (task ẩn)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: Dấu hiệu của luật mới trên thế giới 3D: viền quân tồn đọng vàng, cam, đỏ; hào quang quân mang thẻ nguyền rủa; dấu tower bị bắn chậm
 - Nghiệm thu: Phân biệt được ba mức tuổi quân; không lẫn với đỏ cảnh báo; ghi màu vào art/palette.md
 - Tệp liên quan: art/materials/, art/vfx/, art/palette.md
@@ -1904,7 +1904,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-KT17
 - Người: Kiệt
 - Tuần: 12 | Giờ ước tính: 3 | Nguồn: MỚI (task ẩn)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: Camera theo luồng mới: bỏ khung camera riêng của PREP, bỏ chuyển cảnh camera ở giới thiệu boss, bỏ các nhánh REWARD_PICK và SUMMARY; game không tự đổi góc nhìn, chỉ T đổi (bỏ đoạn _on_state_changed đang tự bật góc nhìn thứ ba khi vào COMBAT và BOSS_INTRO); sửa test camera
 - Nghiệm thu: Vào run camera ở góc trên xuống; rời PREP, sang wave, boss ra và boss chết đều giữ góc đang chọn; vào rồi rời Hazard Trial thì về đúng lựa chọn trước đó; giới thiệu boss không lia camera (CM9); các runner camera pass
 - Tệp liên quan: systems/camera/camera_rig.gd, systems/camera/camera_bounds.gd, tests/test_camera_flow.gd, tests/test_corridor_chase_camera.gd
@@ -1938,13 +1938,16 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-MH13
 - Người: Mạnh
 - Tuần: 12 | Giờ ước tính: 10 | Nguồn: Nháp tuần 12 (rework HUD)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: HUD chính trong trận theo bản chốt: bố cục mới, thanh skill và ô đổi vũ khí, khối 'Wave N / 30' có nút gọi wave sau, nháy 5 s cuối trước wave mới và phóng to nhãn khi sang wave, thu gọn thông báo, bỏ màn tổng kết và khung xem trước đợt cũ; HUD trong phòng Hazard; vòng vũ khí chọn bằng cách thả F trên ô
 - Nghiệm thu: 1920x1080 và 1280x720 không đè nhau; không còn toast đã bỏ; runner HUD cập nhật pass
 - Tệp liên quan: ui/hud/
 - ID SRS: HUD-14, HUD-16, HUD-17, HUD-24, HUD-26..30, HUD-32..34, HUD-36, ALR-21..26, XP-07, PNL-24
 - Cần xong trước: W12-MH17, W12-NG6
 - Ghi chú: Thiết kế: docs/update1/hud-rework. ui/ thuộc Khang, báo trước khi sửa
+- Ghi chú: Các phần giao diện sau là placeholder, đang dùng asset tạm chưa duyệt: avatar cáo (render từ model); icon Aura và khiên bất tử; icon skill (art/icons/skills) và icon vũ khí trên ô F, vòng chọn, thẻ; icon khóa ô skill; mặt trước thẻ và đốm sáng; dấu "!" và "i" của toast; các phần vẽ bằng code (viền máu thấp, neon LV UP, quạt hồi chiêu, chấm lượt, số "-1 Mithril", bảng điều kiện sửa, vạch và thanh độ bền trong vòng chọn)
+- Ghi chú: Nút sửa thành chỉ làm mờ theo đủ ba điều kiện khi phần luật sửa thành ba điều kiện (W12-KT13) xong; hiện dựa vào lần từ chối gần nhất. Số "-1 Mithril" chỉ hiện khi lần sửa thật sự trừ Mithril
+- Ghi chú: Làm tiếp sau khi PR #304 và #311 vào main: HUD-29 (bảng nhỏ của nút sửa thành thêm dòng đến gần thành và dòng giá có Mithril, chờ #304) và HUD-36 (kiểm thẻ thưởng vẽ trước thanh máu boss và không đè cụm skill, chờ #311)
 
 ##### W12-MH17
 - Người: Mạnh
@@ -1960,12 +1963,13 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-MH18
 - Người: Mạnh
 - Tuần: 12 | Giờ ước tính: 4 | Nguồn: MỚI (task ẩn)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: Wave boss mới: boss spawn khi khoảng 50% quân đã ra, không có đồng hồ wave, giới thiệu 2 s đóng băng tất cả, tốc độ về x1 rồi trả lại; boss chết, map sạch thì PREP 30 s
 - Nghiệm thu: Boss ra giữa wave; không gọi được wave sau khi boss còn sống; intro không bỏ qua được; có runner
 - Tệp liên quan: systems/wave/wave_manager.gd, systems/wave/boss_timer.gd, entities/enemy/
 - ID SRS: WAVE-18, WAVE-19, SPN-18, BOSS-51..53, BOSS-56, TIME-12, TIME-14, EVB-61
 - Cần xong trước: W12-MH17, W12-NG10
+- Ghi chú: Wave boss mở bằng COMBAT; boss ra (kèm giới thiệu) sau khi một nửa quân của riêng wave đó đã ra, boss đang chờ vẫn tính là quân của wave. Đã chỉnh các test cũ vốn giả định boss ra ngay. Camera lúc giới thiệu chưa đổi (vẫn lia tới boss)
 
 ##### W12-MH6
 - Người: Mạnh
@@ -2027,7 +2031,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-KH8
 - Người: Khang
 - Tuần: 12 | Giờ ước tính: 8 | Nguồn: Nháp tuần 12 (bách khoa toàn thư)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: Hoàn thiện bách khoa từ PR #280: các tab thao tác và tiền tệ, tower, quân và boss, skill, vũ khí; mở được từ menu và lúc Pause
 - Nghiệm thu: Mỗi tab có đủ mục; không tràn khung ở 1280x720; chữ đi qua strings.csv
 - Tệp liên quan: ui/screens/encyclopedia*.gd, data/locale/strings.csv
@@ -2038,7 +2042,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-KH9
 - Người: Khang
 - Tuần: 12 | Giờ ước tính: 5 | Nguồn: Nháp tuần 12 (guide trong game)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: Mở đúng trang bách khoa khi người chơi gặp cơ chế lần đầu; sửa tutorial theo luật mới (run bắt đầu ở Frontline, giữ G mở vòng chọn tại slot, không còn nút Bắt đầu wave)
 - Nghiệm thu: Mỗi trang chỉ tự mở một lần theo tài khoản; tutorial qua được từ đầu đến cuối; không khóa cứng
 - Tệp liên quan: systems/tutorial/, ui/screens/, autoload/save_manager.gd (cờ đã xem)
@@ -2099,6 +2103,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 - Tệp liên quan: ui/hud/ (mới), art/
 - ID SRS: HUD-31, MOD-06, EVB-62, EVB-54
 - Cần xong trước: W12-MH17
+- Ghi chú: Làm art cho thẻ vũ khí rơi từ boss theo cùng kiểu thẻ wave; hiện thẻ này đang dùng khung màu phẳng tạm (art/cards/card_frame.gd, dùng trong ui/hud/parts/weapon_swap_cell.tscn)
 
 ##### W12-KM9
 - Người: Kim

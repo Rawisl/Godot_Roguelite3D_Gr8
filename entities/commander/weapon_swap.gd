@@ -2,7 +2,6 @@ class_name WeaponSwap
 extends Node
 ## The weapon swap key. A tap takes the next usable weapon; holding it asks the HUD for the
 ## weapon wheel. The wheel picks with RunState.equip_weapon, the same rules as the weapon panel.
-## While nothing listens for the wheel, a held press swaps on release like a tap.
 ## Child of the commander.
 
 const ACTION := &"weapon_swap"
@@ -60,14 +59,12 @@ func release() -> void:
 	if not _held:
 		return
 	_held = false
-	# TODO(kiezroth): drop this check once the HUD wheel (W12-MH13) is in.
-	var has_wheel := not EventBus.weapon_wheel_requested.get_connections().is_empty()
 	if _wheel_open:
 		_wheel_open = false
 		EventBus.weapon_wheel_requested.emit(false, true)
-		if has_wheel:
-			return
-	elif has_wheel and _held_time() >= GameConfig.weapon_wheel_hold:
+		return
+	# Held long enough but let go before the wheel could open: still not a tap.
+	if _held_time() >= GameConfig.weapon_wheel_hold:
 		return
 	var run_state := _run_state()
 	if run_state == null:

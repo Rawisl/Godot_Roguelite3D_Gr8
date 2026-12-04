@@ -404,8 +404,8 @@ func _draw_cell_text(centre: Vector2, distance: float, angle: float, cell: Dicti
 	var icon: Texture2D = cell.get("icon")
 	if icon != null:
 		var side := 56.0 * scale_factor
-		draw_texture_rect(icon, Rect2(Vector2(anchor.x - side * 0.5, y - side * 0.55), Vector2(side, side)), false, Color(1, 1, 1, 0.45 if cell.locked else 1.0))
-		y += side * 0.75
+		draw_texture_rect(icon, Rect2(Vector2(anchor.x - side * 0.5, y - side * 0.7), Vector2(side, side)), false, Color(1, 1, 1, 0.45 if cell.locked else 1.0))
+		y += side * 0.95
 	_draw_centred(font, Vector2(anchor.x, y), cell.label, int(28 * scale_factor), colour, 220.0 * scale_factor)
 	y += 38.0 * scale_factor
 	var icon_side := 26.0 * scale_factor

@@ -1,6 +1,5 @@
 extends Node
-# TODO(kiezroth): remove wave_summary_ready and summary_continue_requested together with the summary panel in the HUD rework
-# TODO(kiezroth): in the HUD rework, drop the SUMMARY and REWARD_PICK branches left in the camera, time manager, boss timer, commander, audio manager and HUD parts, which no wave reaches any more
+# TODO(Rawisl): with W12-NG10, drop the SUMMARY and REWARD_PICK branches left in time_manager.gd and commander.gd
 @warning_ignore_start("unused_signal")
 
 #-----------------------Run and Wave-----------------------#
@@ -17,23 +16,21 @@ signal prep_started(cleared_wave: int, prestige_gain: int, seconds_left: float) 
 signal weather_changed(weather_id: StringName, wave_index: int)  # Emitted as the weather starts blending in. An empty ID means clear weather.
 signal state_changed(new_state: StringName, old_state: StringName)  # PREP | COMBAT | BOSS_INTRO | BOSS_COMBAT | HAZARD_TRIAL
 signal wave_preview_ready(wave_index: int, composition: Dictionary, is_boss: bool, modifier_id: StringName)  # modifier_id is empty with no curse card
-signal wave_summary_ready(summary: Dictionary)  # emitted AFTER save completes
-signal summary_continue_requested  # UI -> Wave: press Continue or after 10s countdown in SUMMARY
 signal run_victory(wave_index: int, stats: Dictionary)
 signal victory_continue_requested  # UI -> Wave: the player clicked Continue on the victory screen
 signal fortress_destroyed
 signal fortress_hp_changed(new_hp: int, max_hp: int, delta: int)  # delta < 0 on HP loss
 signal fortress_damaged(amount: int, damage_type: StringName, source: StringName)
 signal fortress_low_hp(ratio: float)  #once per wave
-signal fortress_repaired(amount: int, source: StringName)  # source: MITHRIL | EMERGENCY
-signal fortress_repair_denied(reasons: Array)  # every reason at once: NO_CHARGE | NO_MITHRIL | NOT_NEAR_FORTRESS | PAUSED | FORTRESS_DOWN | FORTRESS_FULL
+signal fortress_repaired(amount: int, charges_left: int)  # The one Fortress repair, sent after the charge, the Mithril, the heal and the cooldown
+signal fortress_repair_denied(reasons: Array)  # every reason at once: NO_CHARGE | NO_MITHRIL | NOT_NEAR_FORTRESS | PAUSED | BOSS_INTRO | FORTRESS_DOWN | FORTRESS_FULL
 signal hazard_fortress_attacked  # Fortress lost HP while the commander is in the Hazard Trial, throttled
 #------------------------------------------------------#
 
 #-----------------------Enemy-----------------------#
 
 signal enemy_spawned(enemy: Node)
-signal enemy_died(enemy_type: StringName, position: Vector3, gold_base: float, prestige: int, is_cull: bool, hit_by_commander: bool)  # gold_base: kill gold with the wave multiplier and the commander bonus already applied, not rounded; listeners add it as is. is_cull: no reward, no kill credit, hit_by_commander
+signal enemy_died(enemy_type: StringName, wave_label: int, gold_reward: int, xp_reward: float, mithril_drop: int, world_pos: Vector3, killer_source: StringName, hit_by_commander: bool, in_hazard: bool)  # Sent once, after the rewards were already added to the run. gold_reward: kill gold with the last-hit share, rounded (what the floating number shows). killer_source: HERO | TOWER | OTHER; OTHER (self-destruct, cull, no killing hit) pays nothing and is no kill
 signal enemy_exploded(position: Vector3, radius: float, damage_center: Vector3)
 signal commander_enemy_killed(commander: Node)  # Enemy / Bulwark -> Commander: credited for the killing sword or skill hit.
 signal enemy_count_changed(alive: int, queued: int, total: int)  # reminder thresholds 20 and 45
@@ -76,7 +73,7 @@ signal recall_completed
 signal aura_changed(active: bool)  # Frontline aura source on/off: mode, stun, recall, deploy, death
 signal skill_cooldown_changed(skill_id: StringName, remaining: float, total: float)
 signal emergency_repair_state_changed(charges: int, cooldown: float, heal_pct: float)
-signal emergency_repair_denied(reason: StringName)
+signal emergency_repair_denied(reason: StringName)  # the first reason; EmergencyRepair.get_denial_reasons() lists them all
 signal emergency_repair_charge_granted(charges: int)
 #------------------------------------------------------#
 
@@ -163,7 +160,7 @@ signal tutorial_completed  # emitted when tutorial_done flag is saved
 #------------------------------------------------------#
 
 #-----------------------Weapons and Hazard Trial-----------------------#
-signal weapon_gained(weapon_id: StringName)  # RunState -> UI, SummaryPanel, HUD
+signal weapon_gained(weapon_id: StringName)  # RunState -> UI, HUD
 signal hazard_trial_entered(wave_index: int, enemy_types: Array)  # Wave -> UI, Camera, Combat
 signal hazard_trial_exited(reason: StringName, kills: int, gold: int, xp: float, mithril: int)  # reason: CLEARED | LEFT | DIED, for display only; sent after the HP penalty
 signal hazard_trial_offered(wave_index: int, reward_mult: int, group_size: int, enemy_types: Array)  # Wave -> UI: the reward multiplier and the group of this wave

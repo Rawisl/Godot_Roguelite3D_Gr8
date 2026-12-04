@@ -1,6 +1,10 @@
 extends Control
+## Encyclopedia: an index on the left, a pinned sheet on the right. Opened over the main menu (on
+## the dialog layer) or over Pause (on the pause layer, with the run frozen); Back, Esc and
+## cancel() take the sheet down and free it.
 
 signal transition_finished
+signal closed
 
 const OAK := preload("res://ui/icons/wood/noticeboard_grain.png")
 const STONE := preload("res://contents/assets/environment/menu_room/textures/wall.png")
@@ -12,6 +16,8 @@ const STRIKE := preload("res://audio/sfx/nail_strike.wav")
 const PULL := preload("res://audio/sfx/nail_pull.wav")
 
 const INDEX := preload("res://ui/screens/encyclopedia_index.gd").INDEX
+## A local, Git-ignored flag can show every page for layout review without changing the save.
+const PREVIEW_FLAG := "res://.godot/encyclopedia_preview.flag"
 
 @onready var sheet = %Sheet
 @onready var entries: VBoxContainer = %Entries
@@ -22,11 +28,17 @@ var target_group := ""
 var target_view := 0
 var moving := false
 var leaving := false
+var preview_all_pages := false
 var groups := {}
 var lists := {}
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	preview_all_pages = FileAccess.file_exists(PREVIEW_FLAG)
+	sheet.content.preview_all_pages = preview_all_pages
 	index_font.variation_embolden = 0.8
+	$Title.text = tr(&"encyclopedia.bach_khoa_toan_thu")
+	$Back.text = tr(&"menu.back")
 	$Back.pressed.connect(go_back)
 	sheet.content.view_requested.connect(_pick_view)
 	for group: String in INDEX:
@@ -102,6 +114,8 @@ func _pick_leaf(group: String, item: String) -> void:
 	_transition()
 
 func _group_known(group: String) -> bool:
+	if preview_all_pages:
+		return true
 	if INDEX[group].is_empty():
 		return BookDiscovery.known(group, group)
 	for item: String in INDEX[group]:
@@ -118,7 +132,7 @@ func _update_index() -> void:
 		lists[group].visible = open
 		for child: Button in lists[group].get_children():
 			var item: String = child.get_meta("caption")
-			child.text = tr(item) if BookDiscovery.known(group, item) else "???"
+			child.text = tr(item) if preview_all_pages or BookDiscovery.known(group, item) else "???"
 			var chosen := target_group == group and target == item
 			child.add_theme_color_override("font_color", Color("#ffcf78") if chosen else Color("#fff1d9"))
 
@@ -130,7 +144,10 @@ func _transition() -> void:
 		sheet.scroll.modulate.a = 0.0
 		sheet.show()
 		await _slide(true)
+		# Back or Esc while the sheet comes in stops before the nails go in.
 		for i in 2:
+			if leaving:
+				break
 			_sound(STRIKE)
 			await _pin(i, 1.0)
 	while not leaving and not _at_selected_page():
@@ -247,11 +264,25 @@ func go_back() -> void:
 		await transition_finished
 	if sheet.visible:
 		for i in [1, 0]:
+			if sheet.pins[i] <= 0.0:
+				continue  # never nailed in: nothing to pull out
 			_sound(PULL)
 			await _pin(i, 0.0)
 		await _slide(false)
 		sheet.hide()
+	closed.emit()
 	queue_free()
 
+## Esc on the dialog layer calls this through ScreenManager.close_top_dialog.
 func cancel() -> void:
 	go_back()
+
+## Opens the sheet on one page, as if the player had picked it in the index. False when the
+## page is not in the index.
+func open_page(group: String, item: String) -> bool:
+	if not INDEX.has(group) or (item != group and not item in INDEX[group]):
+		return false
+	if item != group:
+		expanded = group
+	_pick_leaf(group, item)
+	return true

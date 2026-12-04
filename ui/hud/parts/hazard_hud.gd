@@ -1,5 +1,7 @@
 class_name HazardHud
 extends VBoxContainer
+## The round Leave button of the Hazard Trial, shown only inside the room, and the toast with the
+## rewards of the visit once the room ends.
 var _in_room := false
 var _paused := false
 var _sent := false
@@ -12,7 +14,6 @@ func _ready() -> void:
 	EventBus.hazard_trial_entered.connect(_on_entered.unbind(2))
 	EventBus.pause_changed.connect(_on_pause_changed)
 	EventBus.hazard_trial_exited.connect(_on_exited)
-	EventBus.hazard_fortress_attacked.connect(_on_fortress_attacked)
 	EventBus.run_ended.connect(_on_run_started.unbind(2))
 	_refresh()
 
@@ -42,12 +43,15 @@ func _on_pause_changed(is_paused: bool) -> void:
 	_paused = is_paused
 	_refresh()
 
-## Rewards come from the signal, so the toast shows what RunState actually added.
+## Rewards come from the signal, so the toast shows what RunState actually added. One line per
+## reward received; the room has no win or loss, so every way out reads the same.
 func _on_exited(_result: StringName, _kills: int, gold: int, xp: float, mithril: int) -> void:
 	_on_run_started()
-	EventBus.alert_requested.emit(int(Enums.AlertTier.T3), &"alert.hazard.left",
-		{"gold": gold, "xp": UiFormat.num(xp), "mithril": mithril, "repeat": true, "sub_key": &"alert.hazard.rewards"})
-
-
-func _on_fortress_attacked() -> void:
-	EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.hazard.fortress", {"repeat": true})
+	var subs: Array[Dictionary] = []
+	if mithril > 0:
+		subs.append({"key": &"alert.hazard.sub_mithril", "params": {"mithril": mithril}})
+	if gold > 0:
+		subs.append({"key": &"alert.hazard.sub_gold", "params": {"gold": gold}})
+	if xp > 0.0:
+		subs.append({"key": &"alert.hazard.sub_xp", "params": {"xp": UiFormat.num(xp)}})
+	EventBus.alert_requested.emit(int(Enums.AlertTier.T3), &"alert.hazard.left", {"subs": subs, "repeat": true})

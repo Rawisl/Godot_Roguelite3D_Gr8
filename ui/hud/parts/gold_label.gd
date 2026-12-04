@@ -1,15 +1,15 @@
 extends HBoxContainer
+## Gold as an icon and a number, with the last change fading beside it.
 
 const DELTA_FADE_TIME := 1.0
 
 var _delta_tween: Tween
 
-@onready var _title: Label = %Title
 @onready var _value: Label = %Value
 @onready var _delta: Label = %Delta
 
 func _ready() -> void:
-	_title.text = tr(&"hud.gold")
+	tooltip_text = tr(&"hud.gold")
 	_delta.modulate.a = 0.0
 	EventBus.gold_changed.connect(_on_gold_changed)
 	EventBus.gold_delta.connect(_on_gold_delta)

@@ -1,0 +1,19 @@
+[gd_scene format=3 uid="uid://cbv101m2orcln"]
+
+[ext_resource type="Script" uid="uid://bx54p302b51jj" path="res://ui/hud/parts/weapon_wheel.gd" id="1_wheel"]
+[ext_resource type="Resource" uid="uid://0of5ymd8bg30" path="res://data/weapons/sword_base.tres" id="3_w0"]
+[ext_resource type="Resource" uid="uid://6a14w2y61wji" path="res://data/weapons/frost.tres" id="4_w1"]
+[ext_resource type="Resource" uid="uid://cl7fghhytp172" path="res://data/weapons/chain_lightning.tres" id="5_w2"]
+[ext_resource type="Resource" uid="uid://dpwu7wxbt0bn4" path="res://data/weapons/burn.tres" id="6_w3"]
+[ext_resource type="Resource" uid="uid://del5wv2jn63xl" path="res://data/weapons/rampage.tres" id="7_w4"]
+[ext_resource type="Resource" uid="uid://brd5ep2wjb484" path="res://data/weapons/swift.tres" id="8_w5"]
+
+[node name="WeaponWheel" type="Control"]
+visible = false
+custom_minimum_size = Vector2(640, 640)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 640.0
+offset_bottom = 640.0
+script = ExtResource("1_wheel")
+weapons = Array[Resource]([ExtResource("3_w0"), ExtResource("4_w1"), ExtResource("5_w2"), ExtResource("6_w3"), ExtResource("7_w4"), ExtResource("8_w5")])

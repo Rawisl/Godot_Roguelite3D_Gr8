@@ -128,20 +128,29 @@ func _run_checks() -> void:
 	_check(first.skill != null and first.skill.id == &"whirlwind" and first.level == 1, "slot 1 holds Whirlwind level 1")
 	_check((active[1] as SkillCell).level == 2 and (active[2] as SkillCell).skill == null, "slot 2 level 2, slot 3 still empty")
 	_check((passive[0] as SkillCell).skill != null and (passive[0] as SkillCell).skill.id == &"sharpness", "passive slot 1 holds Sharpness")
-	var dots := first.get_node("%Dots")
-	_check(dots.get_child(0).get_theme_stylebox(&"panel") == first.dot_full
-		and dots.get_child(1).get_theme_stylebox(&"panel") == first.dot_empty, "level dots: one full, then hollow")
+	var square := passive[0] as SkillCell
+	var dots := square.get_node("%Dots")
+	_check(dots.get_child(0).get_theme_stylebox(&"panel") == square.dot_full
+		and dots.get_child(1).get_theme_stylebox(&"panel") == square.dot_empty, "level dots: one full, then hollow")
+	_check(not (first as SkillRound).merged, "a plain skill keeps the plain frame")
 
 	EventBus.skill_slots_changed.emit([&"", &"blade_tempest", &""], [], {&"blade_tempest": 1})
 	var merged := active[1] as SkillCell
 	_check(merged.skill != null and merged.skill.id == &"blade_tempest" and merged.level == 1, "a merged skill outside the pool still shows in its slot")
+	var red := merged as SkillRound
+	_check(red.merged, "a merged skill is marked red")
 	_fill_slots()
 
 	EventBus.skill_cooldown_changed.emit(&"skill_1", 6.0, 6.0)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	_check(first.cooldown_left() > 5.0 and (first.get_node("%CooldownLabel") as Label).text == "6", "cooldown ring and seconds on slot 1")
+	_check(first.cooldown_left() > 5.0 and (first.get_node("%CooldownLabel") as Label).text == "6", "cooldown wedge and seconds on slot 1")
 	_check((active[1] as SkillCell).cooldown_left() == 0.0, "slot 2 has no cooldown")
+	_check(SkillRound.format_seconds(5.0) == "5" and SkillRound.format_seconds(2.4) == "2.4", "whole seconds above 3, tenths below")
+	first.start_cooldown(2.4, 6.0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check((first.get_node("%CooldownLabel") as Label).text.contains("."), "a short wait shows tenths on the slot")
 
 	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	_check(first.locked and (first.get_node("%LockTag") as Control).visible, "Commander mode: active slots locked with a tag")
@@ -152,19 +161,22 @@ func _run_checks() -> void:
 
 	var xp_bar := get_tree().root.find_child("XpBar", true, false)
 	var fill := xp_bar.get_node("%XpFill") as XpFill
+	# No easing and no held full turn, so the checks do not spend the run's frames waiting.
+	fill.follow_rate = 100000.0
+	xp_bar.set(&"level_fill_time", 0.0)
 	_gain_xp(2.0, true)
 	_gain_xp(1.0, false)
-	_check(is_equal_approx(fill.commander_ratio, 0.4) and is_equal_approx(fill.tower_ratio, 0.2), "XP split: 2 commander, 1 tower out of 5")
-	_check((xp_bar.get_node("%PercentLabel") as Label).text == "60%", "XP percent 60%")
-	_check(not (xp_bar.get_node("%PendingLabel") as Control).visible, "no picks waiting yet")
+	await _settle_xp()
+	_check(is_equal_approx(fill.ratio, 0.6), "XP from commander and tower kills fills one ring: 3 out of 5")
 	_gain_xp(3.0, true)
-	_check((xp_bar.get_node("%LevelLabel") as Label).text == UiFormat.tr_fmt(&"hud.xp.level", {"level": 1}), "level up shows level 1")
-	_check(not (xp_bar.get_node("%PendingLabel") as Control).visible, "level up shows no pick count: the reward cards show it")
-	_check(is_equal_approx((fill.commander_ratio + fill.tower_ratio) * _to_next(1), 1.0), "carried XP keeps adding up to the new level's XP")
+	await _settle_xp()
+	_check((xp_bar.get_node("%LevelLabel") as Label).text == "1", "level up shows level 1")
+	_check(is_equal_approx(fill.ratio * _to_next(1), 1.0), "carried XP keeps adding up to the new level's XP")
 	EventBus.xp_changed.emit(4.0, 1, 9.0, 1)
-	_check(is_equal_approx((fill.commander_ratio + fill.tower_ratio) * 9.0, 4.0), "XP without xp_gained still fills the bar")
+	await _settle_xp()
+	_check(is_equal_approx(fill.ratio * 9.0, 4.0), "XP without xp_gained still fills the bar")
 
-	var aura := get_tree().root.find_child("AuraIcon", true, false) as Control
+	var aura := get_tree().root.find_child("AuraBadge", true, false) as Control
 	EventBus.aura_changed.emit(true)
 	_check(aura.visible and aura.tooltip_text != "", "Aura icon shows with its tooltip")
 	EventBus.aura_changed.emit(false)
@@ -184,8 +196,8 @@ func _run_checks() -> void:
 	var count := slot.get_node("%CountLabel") as Label
 	_check((slot.get_node("%NameLabel") as Label).text == tr(&"weapon.sword_base.name"), "weapon slot starts with the base sword")
 	_check(count.text == UiFormat.tr_fmt(&"hud.weapon.count", {"value": 1, "max": 6}), "weapon count 1/6")
-	_check((slot.get_node("%Placeholder") as Control).visible and not (slot.get_node("%Icon") as Control).visible,
-		"no weapon icon yet: the drawn sword keeps the spot")
+	_check((slot.get_node("%Icon") as Control).visible and not (slot.get_node("%Placeholder") as Control).visible,
+		"the base sword shows its icon")
 	_gain_next_weapon()
 	_check(count.text == UiFormat.tr_fmt(&"hud.weapon.count", {"value": 2, "max": 6}), "weapon gained: 2/6")
 
@@ -200,7 +212,7 @@ func _run_checks() -> void:
 	_check(chain_row.disabled and (chain_row.get_node("%EffectLabel") as Label).text == tr(&"panel.weapon.locked"), "weapon not owned: locked, dropped by a boss")
 	_check((frost_row.get_node("%EffectLabel") as Label).text.contains("20%"), "Frost row shows its numbers from the .tres")
 	_check((frost_row.get_node("%RangeLabel") as Label).text.contains("2.2"), "Frost row shows the sword range")
-	_check((frost_row.get_node("%Placeholder") as Control).visible, "panel rows show the drawn sword next to the name")
+	_check(not (frost_row.get_node("%Placeholder") as Control).visible, "panel rows show the weapon icon next to the name")
 	await get_tree().process_frame
 	_check(base_row.has_focus(), "picker focuses equipped weapon")
 	_press_key(KEY_RIGHT)
@@ -234,15 +246,13 @@ func _run_checks() -> void:
 	_check(not panel.visible and sheet.visible and not get_tree().paused, "close button returns to the character sheet and resumes play")
 	slot.pressed.emit()
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
-	_check(not panel.visible, "leaving PREP closes the panel")
+	_check(panel.visible, "leaving PREP keeps the panel open: weapons change at any time")
 	_check(not slot.disabled and slot.tooltip_text == tr(&"hud.weapon.change_tip"), "COMBAT: slot stays usable")
 	slot.pressed.emit()
 	_check(panel.visible, "COMBAT: clicking the slot opens the panel")
 	_check(not _run_state.equip_weapon(&"sword_base"), "RunState refuses a change during the swap cooldown")
 	_check(base_row.disabled and (panel.get_node("%Hint") as Label).visible, "cooldown: rows read only, the hint says why")
 	(get_tree().root.find_child("PanelHost", true, false) as PanelHost).close_all()
-	EventBus.state_changed.emit(&"REWARD_PICK", GameState.wave_state)
-	_check(not slot.visible, "REWARD_PICK: weapon slot hidden")
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 
 	_gain_next_weapon()
@@ -275,6 +285,11 @@ func _run_checks() -> void:
 	_check(first.skill == null and count.text == UiFormat.tr_fmt(&"hud.weapon.count", {"value": 1, "max": 6}), "new run clears slots and weapons")
 	(get_tree().root.find_child("PanelHost", true, false) as PanelHost).close_all()
 	print("test_skill_bar: %d passed, %d failed" % [_passed, _failed])
+
+## Lets the XP ring and a level up catch up.
+func _settle_xp() -> void:
+	for i in 3:
+		await get_tree().process_frame
 
 func _check(ok: bool, label: String) -> void:
 	if ok:

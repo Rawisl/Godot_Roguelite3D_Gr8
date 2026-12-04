@@ -2,7 +2,7 @@ extends Node
 ## Alert toasts and the Hazard Trial UI with fake EventBus signals. A fake wave side answers the
 ## enter and leave requests the way the real one will. Press F6: the checks run first and print a
 ## summary, then the keys replay each step by hand.
-## 1: four T2 toasts at once (one waits). 2: a T1 banner. 3: a T3 toast. 4: a weapon from a boss.
+## 1: four T2 toasts at once (the oldest is pushed out). 2: a T1 banner. 3: a T3 toast. 4: a weapon from a boss.
 ## 5: a heal station runs low, then is drained. M: Frontline / Commander. P: pause / resume.
 ## E: enter the room. K: one enemy done in the room.
 ## W: win the room. D: die in the room. Leave: the button in the room. N: next wave's PREP.
@@ -53,9 +53,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			for i in 4:
 				EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.weapon_gained", {"name": "Toast %d" % (i + 1), "repeat": true})
 		KEY_2:
-			EventBus.alert_requested.emit(int(Enums.AlertTier.T1), &"alert.fortress_low", {})
+			EventBus.alert_requested.emit(int(Enums.AlertTier.T1), &"alert.boss_enraged", {})
 		KEY_3:
-			EventBus.alert_requested.emit(int(Enums.AlertTier.T3), &"alert.level_up", {"level": 2, "repeat": true})
+			EventBus.alert_requested.emit(int(Enums.AlertTier.T3), &"alert.next_wave_called", {"repeat": true})
 		KEY_4:
 			EventBus.weapon_gained.emit(&"frost")
 		KEY_5:
@@ -136,29 +136,25 @@ func _run_checks() -> void:
 	_new_run()
 	var layer := _find("AlertLayer") as AlertLayer
 	layer.clear()
-	layer.t2_time = 0.2
-	layer.t3_time = 0.2
+	layer.toast_time = 0.2
 	layer.banner_time = 0.2
 
 	# Toast rules.
 	for i in 4:
 		EventBus.alert_requested.emit(int(Enums.AlertTier.T2), StringName("alert.test_%d" % i), {})
-	_check(layer.visible_toast_count() == 3 and layer.waiting_count() == 1, "four toasts: three shown, one waits")
+	_check(layer.visible_toast_count() == 3 and not layer.shown_keys().has(&"alert.test_0"), "four toasts: three shown, the oldest is pushed out")
 	EventBus.alert_requested.emit(int(Enums.AlertTier.T1), &"alert.boss_enraged", {})
 	_check(layer.is_banner_visible(), "a T1 banner shows at once even with three toasts up")
-	EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.test_0", {})
+	EventBus.alert_requested.emit(int(Enums.AlertTier.T3), &"alert.next_wave_called", {})
+	_check(layer.waiting_count() == 1, "a less urgent toast waits")
+	EventBus.alert_requested.emit(int(Enums.AlertTier.T3), &"alert.next_wave_called", {})
 	_check(layer.waiting_count() == 1, "the same alert within 5 s is dropped")
-	EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.test_0", {"repeat": true})
+	EventBus.alert_requested.emit(int(Enums.AlertTier.T3), &"alert.next_wave_called", {"repeat": true})
 	_check(layer.waiting_count() == 2, "a repeat alert (countdown) is not dropped")
 	get_tree().paused = true
 	await _wait_real_time(0.3)
-	_check(not layer.is_banner_visible() and layer.shown_keys().has(&"alert.test_3"), "lifetimes run in real time, also on Pause; the waiting toast shows next")
+	_check(not layer.is_banner_visible() and layer.shown_keys().has(&"alert.next_wave_called"), "lifetimes run in real time, also on Pause; the waiting toast shows next")
 	get_tree().paused = false
-	layer.clear()
-
-	EventBus.alert_requested.emit(int(Enums.AlertTier.T3), &"alert.level_up", {"level": 2})
-	var bottom := _find("ToastBottom") as Control
-	_check(bottom.get_child(bottom.get_child_count() - 1).visible, "T3 goes to the bottom right column")
 	layer.clear()
 
 	# Alerts sent by the HUD parts.
@@ -223,7 +219,6 @@ func _run_checks() -> void:
 	_check(not room.visible and gate.visible and gate.lock_reason() == &"hud.hazard.used", "back in PREP: the marker says used")
 	gate._unhandled_input(key)
 	_check(_enter_requests == 1, "a second try in the same PREP is not sent")
-	layer.clear()
 
 	# A new wave unlocks the room again; winning shows the Mithril.
 	_next_wave()
@@ -232,15 +227,13 @@ func _run_checks() -> void:
 	while _remaining > 0:
 		_enemy_done()
 	_exit_room(&"CLEARED")
-	_check(layer.shown_keys().has(&"alert.hazard.left"), "winning shows the result toast with the rewards")
-	layer.clear()
+	_check(layer.shown_keys().count(&"alert.hazard.left") == 2, "winning right after leaving shows its own result toast")
 	_next_wave()
 	gate._unhandled_input(key)
 	_exit_room(&"DIED")
-	_check(layer.shown_keys().has(&"alert.hazard.left"), "dying in the room shows its toast")
+	_check(layer.shown_keys().count(&"alert.hazard.left") == 3, "dying in the room shows its own toast")
 	layer.clear()
-	layer.t2_time = 2.5
-	layer.t3_time = 2.0
+	layer.toast_time = 6.5
 	layer.banner_time = 3.0
 	print("test_alerts_and_hazard: %d passed, %d failed" % [_passed, _failed])
 

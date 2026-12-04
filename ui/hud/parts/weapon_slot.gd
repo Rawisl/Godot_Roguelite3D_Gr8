@@ -4,23 +4,14 @@ extends Button
 ## weapons are owned. A click asks for the weapon panel in every wave state. The ring with the
 ## seconds left shows the weapon change cooldown, or else the cooldown of the weapon in hand (Chain
 ## Lightning). A change refused by the cooldown shakes the slot.
-# TODO(kiezroth): with the new HUD slot, draw the durability border from weapon_durability_changed
-# (keep the swap cooldown and the shake), the card flying in on weapon_gained, and the weapon wheel on
-# weapon_wheel_requested(open, commit): on commit call RunState.equip_weapon(hovered), then close.
-# While the wheel is open in the third-person view the cursor has to be shown, and captured again
-# when it closes.
 
 signal open_requested
-
-const PREP := &"PREP"
-const HIDDEN_STATE := &"REWARD_PICK"
 
 ## Every weapon a run can own, base sword first. Its size is the total in "n/6".
 @export var weapons: Array[WeaponData] = []
 
 var _owned: Array[StringName] = []
 var _equipped: StringName = RunState.BASE_WEAPON
-var _state: StringName = PREP
 var _cd_end := 0.0
 var _cd_total := 0.0
 var _swap_end := 0.0
@@ -40,14 +31,11 @@ var _shake: Tween
 func _ready() -> void:
 	focus_mode = Control.FOCUS_NONE
 	pressed.connect(_on_pressed)
-	if GameState.wave_state != &"":
-		_state = GameState.wave_state
 	_fit_width()
 	_reset()
 	EventBus.run_started.connect(_reset)
 	EventBus.weapon_equipped.connect(_on_equipped)
 	EventBus.weapon_gained.connect(_on_gained)
-	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.skill_cooldown_changed.connect(_on_cooldown_changed)
 	EventBus.weapon_swap_denied.connect(_on_swap_denied.unbind(2))
 
@@ -85,7 +73,6 @@ func _process(_delta: float) -> void:
 	_cooldown.text = str(ceili(left))
 
 func _show() -> void:
-	visible = _state != HIDDEN_STATE
 	var data := _find(_equipped)
 	_name.text = tr(data.name_key) if data != null else ""
 	_effect.text = tr(StringName("weapon.effect." + str(data.effect_id))) if data != null else ""
@@ -109,13 +96,6 @@ func _on_gained(weapon_id: StringName) -> void:
 	if _owned.has(weapon_id):
 		return
 	_owned.append(weapon_id)
-	_show()
-	var data := _find(weapon_id)
-	if data != null:
-		EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.weapon_gained", {"name": tr(data.name_key)})
-
-func _on_state_changed(new_state: StringName) -> void:
-	_state = new_state
 	_show()
 
 func _on_cooldown_changed(skill_id: StringName, remaining: float, total: float) -> void:

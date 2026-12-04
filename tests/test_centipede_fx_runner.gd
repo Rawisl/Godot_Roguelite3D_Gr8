@@ -483,7 +483,7 @@ func test_fx_manager_hides_core() -> void:
 	assert_true(not mgr.is_core_lit(), "tc10 a boss with show_core false gets no visible core on the armour break")
 	assert_true(mgr.get_core_light() == 0.0, "tc10 and no core light")
 	assert_true((rig.plates as CPUParticles3D).emitting and (rig.break_steam as CPUParticles3D).emitting, "tc10 the plates and break steam still burst")
-	assert_true(alerts.has(&"alert.boss_core_exposed"), "tc10 the exposed alert still fires")
+	assert_true(alerts.is_empty(), "tc10 the armour break sends no alert")
 	EventBus.boss_enraged.emit()
 	var vents_on: bool = not rig.vents.is_empty()
 	for vent: CPUParticles3D in rig.vents:
@@ -904,7 +904,7 @@ func test_two_bosses_armor_break_is_per_boss() -> void:
 	var core_b := mgr.get_rig_for(b).custom_core as CentipedeCore
 	assert_true(mgr.is_core_lit_for(a) and core_a.is_exposed(), "tc30 the boss that broke has its core lit and exposed")
 	assert_true(not mgr.is_core_lit_for(b) and not core_b.is_exposed(), "tc30 the other boss keeps its core dark and sunk")
-	assert_true(alerts.count(&"alert.boss_core_exposed") == 1, "tc30 the armor-break alert played once (%d)" % alerts.count(&"alert.boss_core_exposed"))
+	assert_true(alerts.is_empty(), "tc30 the armor break sends no alert (%d)" % alerts.size())
 	assert_true((mgr.get_rig_for(a).plates as CPUParticles3D).emitting and not (mgr.get_rig_for(b).plates as CPUParticles3D).emitting, "tc30 only the boss that broke throws plates")
 	EventBus.alert_requested.disconnect(on_alert)
 	_free_two_bosses(setup)
