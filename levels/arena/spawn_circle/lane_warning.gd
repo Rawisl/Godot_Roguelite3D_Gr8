@@ -3,9 +3,12 @@ extends Node
 ## Lights the summoning circle of the lane the next wave comes in through. Listens to
 ## EventBus.wave_lane_chosen(wave_index, lane), lane being the name of a spawn zone node
 ## (SpawnMain, SpawnNorth, SpawnSouth): that zone's SpawnCircle wakes and stays awake until the
-## last unit of that wave has spawned, which is when, after the wave has started and put at least
-## one unit in the zone, EventBus.enemy_count_changed reports an empty spawn queue. Pauses between
-## spawn groups never put it out. A lane chosen again for the next wave stays lit.
+## last unit of that wave has spawned. Each spawned unit carries its wave label (spawn_wave); once
+## the wave manager has no unit of that label left in its queue, that wave's lane goes out, even
+## while a wave started early still fills the shared queue. Without a label or a wave manager it
+## falls back to EventBus.enemy_count_changed reporting an empty queue after the wave has put at
+## least one unit in the zone. Pauses between spawn groups never put it out. A lane chosen again
+## for the next wave stays lit.
 
 ## Lane name -> the latest wave announced for it.
 var _announced: Dictionary = {}
@@ -42,25 +45,46 @@ func _on_enemy_spawned(enemy: Node) -> void:
 	var unit := enemy as Node3D
 	if unit == null or not is_instance_valid(unit):
 		return
+	var label: Variant = unit.get(&"spawn_wave")
 	for lane: StringName in _started:
-		if _inside(lane, unit.global_position):
+		if (label is int and _started[lane] == label) or _inside(lane, unit.global_position):
 			_spawned[lane] = true
+	if label is int and _wave_done_spawning(label):
+		for lane: StringName in _started.keys():
+			if _started[lane] == label:
+				_finish(lane)
 
 
 func _on_enemy_count_changed(_alive: int, queued: int, _total: int) -> void:
 	if queued > 0:
 		return
 	for lane: StringName in _spawned.keys():
-		_spawned.erase(lane)
-		var wave: int = _started[lane]
-		_started.erase(lane)
-		# A later wave was announced for this lane meanwhile: it stays lit for that one.
-		if _announced.get(lane, 0) > wave:
-			continue
-		_announced.erase(lane)
-		var circle := _circle(lane)
-		if circle != null:
-			circle.warn(false)
+		_finish(lane)
+
+
+## False while the wave manager still queues a unit of `wave`; false too without a wave manager,
+## so the empty-queue fallback decides.
+func _wave_done_spawning(wave: int) -> bool:
+	var manager := get_tree().get_first_node_in_group(&"wave_manager") if is_inside_tree() else null
+	if manager == null or not manager.has_method(&"has_queued_units"):
+		return false
+	return not bool(manager.call(&"has_queued_units", wave))
+
+
+## The started wave of `lane` has spawned its last unit: the circle goes out unless a later wave
+## was announced for the same lane meanwhile.
+func _finish(lane: StringName) -> void:
+	_spawned.erase(lane)
+	if not _started.has(lane):
+		return
+	var wave: int = _started[lane]
+	_started.erase(lane)
+	if _announced.get(lane, 0) > wave:
+		return
+	_announced.erase(lane)
+	var circle := _circle(lane)
+	if circle != null:
+		circle.warn(false)
 
 
 func _zone(lane: StringName) -> Area3D:

@@ -21,6 +21,8 @@ extends Node
 @export var weapon_drop_waves: Array[int] = [5, 10, 15, 20, 25]
 ## Weapons a boss can drop, the base sword excluded; ids match data/weapons/<id>.tres.
 @export var boss_drop_weapons: Array[StringName] = [&"frost", &"chain_lightning", &"burn", &"rampage", &"swift"]
+## Waves 1 to this one only spawn on the main lane, so the opening waves stay simple.
+@export var lane_main_only_waves: int = 3
 ## Countdown of the opening PREP.
 @export var opening_countdown: float = 30.0
 ## Wave clock = spawn_duration + this.
