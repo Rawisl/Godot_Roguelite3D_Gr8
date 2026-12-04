@@ -79,6 +79,9 @@ func _on_entered(_wave_index: int, _enemy_types: Array) -> void:
 		"chain_cd": _run_state.chain_cd,
 	}
 	_damage_taken = 0
+	# Reward cards picked in the room are for the commander outside: they wait until leaving.
+	_commander.skill_runner.hold_picks = true
+	_commander._stat_applier.hold_picks = true
 	_in_room = true
 	var heal_channel := _commander.get_node_or_null(^"HealChannel") as HealChannel
 	if heal_channel != null:
@@ -121,11 +124,15 @@ func restore_outside() -> void:
 		# stays, so the one in hand now is applied over them.
 		_commander._apply_weapon(_run_state.equipped_weapon)
 		_commander.skill_runner.import_state(saved["skills"])
-		EventBus.skill_cooldown_changed.emit(&"chain_lightning", _run_state.chain_cd, CHAIN_LIGHTNING.get_param(&"chain_cooldown"))
-		_commander._mode_switch.cooldown_left = saved["mode_cooldown"]
+		# Outside HP minus the room penalty, restored before the held picks land, so a max HP card
+		# raises the restored maximum instead of being undone by it.
 		var penalty := floori(GameConfig.hazard_hp_penalty_pct * _damage_taken)
 		var outside_hp := maxf(1.0, float(saved["hp"]) - penalty)
 		_commander.health.restore_state(outside_hp, saved["max_hp"], saved["dot_remainder"])
+		_commander._stat_applier.hold_picks = false
+		_commander.skill_runner.hold_picks = false
+		EventBus.skill_cooldown_changed.emit(&"chain_lightning", _run_state.chain_cd, CHAIN_LIGHTNING.get_param(&"chain_cooldown"))
+		_commander._mode_switch.cooldown_left = saved["mode_cooldown"]
 		EventBus.skill_cooldown_changed.emit(&"dodge", _commander._dodge_cooldown_timer,
 			_commander.get_stat(&"dodge_cooldown", 1.5))
 		EventBus.skill_cooldown_changed.emit(&"battle_cry", _commander._battle_cry_cd_timer,
@@ -140,6 +147,9 @@ func _on_run_ended(_end_type: StringName, _summary: Dictionary) -> void:
 
 
 func _clear() -> void:
+	if _in_room and is_instance_valid(_commander):
+		_commander._stat_applier.hold_picks = false
+		_commander.skill_runner.hold_picks = false
 	if _in_room:
 		if is_instance_valid(_run_state):
 			_run_state.hazard_session.clear()

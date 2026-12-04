@@ -55,7 +55,7 @@ func _ready() -> void:
 	_level.icon.kind = EndIcon.Kind.LEVEL
 	_prestige.icon.kind = EndIcon.Kind.MEDAL
 	_play_again.pressed.connect(_go.bind(GameState.AppState.RUN_LOADING))
-	_meta_shop.pressed.connect(_go.bind(GameState.AppState.META_SHOP))
+	_meta_shop.pressed.connect(_go_to_shop)
 	_main_menu.pressed.connect(_go.bind(GameState.AppState.MAIN_MENU))
 	# The save has already added this run when the screen opens, so the balance and the best wave
 	# are the new ones.
@@ -97,6 +97,13 @@ func show_summary(end_type: StringName, summary: Dictionary, balance: int, best 
 	_tip.visible = not survived
 	if _tip.visible:
 		_tip_text.text = tr(StringName("run_end.tip.%d" % (_tip_rng.randi() % TIP_COUNT + 1)))
+
+## The shop sits on the board in the menu room: back to the menu, which opens it there.
+func _go_to_shop() -> void:
+	GameState.open_shop_in_menu = true
+	_go(GameState.AppState.MAIN_MENU)
+	if GameState.current != GameState.AppState.MAIN_MENU:
+		GameState.open_shop_in_menu = false
 
 
 ## New record: gold box, "Wave N (old record: wave M)". Otherwise the current best.

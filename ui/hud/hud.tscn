@@ -336,8 +336,9 @@ layout_mode = 1
 [node name="SummaryPanel" parent="Root" unique_id=1994441246 instance=ExtResource("16_3rj2y")]
 layout_mode = 1
 
-[node name="RewardPick" parent="Root" unique_id=1840273361 instance=ExtResource("18_rwpck")]
-visible = false
+[node name="RewardPick" parent="Root" unique_id=1840273361 node_paths=PackedStringArray("active_slots", "avatar") instance=ExtResource("18_rwpck")]
+active_slots = NodePath("../SafeArea/Frame/BottomLeft/SkillBar")
+avatar = NodePath("../SafeArea/Frame/TopLeft/XpBar")
 layout_mode = 1
 
 [node name="VictoryScreen" parent="Root" unique_id=749418655 instance=ExtResource("29_victory")]
