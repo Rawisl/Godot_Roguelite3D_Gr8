@@ -2,27 +2,23 @@ class_name FlipCard
 extends Control
 ## A card that flips with perspective (art/shaders/card_flip.gdshader). The front and the back are
 ## drawn into two SubViewports at twice the card size, so the text stays sharp while the shader
-## turns them. Each face is a StyleBoxFlat in the colours of its kind with the ornaments of
-## art/shaders/card_pattern.gdshader drawn over it.
+## turns them. Each face is a CardFrame in the colours of its kind.
 
 enum Kind { ENEMY, BOSS, CURSE }
 
 const FLIP_SHADER := preload("res://art/shaders/card_flip.gdshader")
-const PATTERN_SHADER := preload("res://art/shaders/card_pattern.gdshader")
 ## Colours of each kind, in art/cards/looks/ and listed in art/palette.md.
 const LOOKS := {
 	Kind.ENEMY: preload("res://art/cards/looks/enemy.tres"),
 	Kind.BOSS: preload("res://art/cards/looks/boss.tres"),
 	Kind.CURSE: preload("res://art/cards/looks/curse.tres"),
 }
-## The back, the same for every kind: wood, gold border, gold ornaments.
-const BACK_LOOK: CardLook = preload("res://art/cards/looks/back.tres")
 ## Every text on the card: a plain sans that stays readable at card size.
 const CARD_FONT := preload("res://ui/theme/fonts/BeVietnamPro-Bold.ttf")
 ## The card is drawn this many times bigger than shown, then scaled down by the shader.
 const SUPERSAMPLE := 2
 
-@export var card_size := Vector2(200, 280)
+@export var card_size := Vector2(170, 238)
 ## Room around the card for the near edge when it turns and for the shadow.
 @export var margin := Vector2(60, 60)
 ## Seconds of one flip, and how high the card lifts on the way.
@@ -69,7 +65,7 @@ func _ready() -> void:
 	_material.set_shader_parameter(&"back_texture", back.get_texture())
 	_material.set_shader_parameter(&"card_size", card_size)
 	_material.set_shader_parameter(&"rect_size", rect_size)
-	_material.set_shader_parameter(&"edge_color", (LOOKS[kind] as CardLook).border.darkened(0.45))
+	_material.set_shader_parameter(&"edge_color", (LOOKS[kind] as CardLook).ribbon.darkened(0.45))
 	var face := ColorRect.new()
 	face.material = _material
 	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -116,33 +112,6 @@ func _make_viewport(content: Control) -> SubViewport:
 	return viewport
 
 
-func _panel(fill: Color, border: Color, width: int) -> Panel:
-	var box := StyleBoxFlat.new()
-	box.bg_color = fill
-	box.border_color = border
-	box.set_border_width_all(width * SUPERSAMPLE)
-	box.set_corner_radius_all(12 * SUPERSAMPLE)
-	var panel := Panel.new()
-	panel.add_theme_stylebox_override(&"panel", box)
-	panel.size = card_size * SUPERSAMPLE
-	return panel
-
-
-## The ornaments of card_pattern.gdshader over the whole face, under its picture and text.
-func _pattern(pattern_kind: int, lines: Color, accent: Color) -> ColorRect:
-	var material := ShaderMaterial.new()
-	material.shader = PATTERN_SHADER
-	material.set_shader_parameter(&"kind", pattern_kind)
-	material.set_shader_parameter(&"card_size", card_size)
-	material.set_shader_parameter(&"line_color", lines)
-	material.set_shader_parameter(&"accent_color", accent)
-	var overlay := ColorRect.new()
-	overlay.material = material
-	overlay.size = card_size * SUPERSAMPLE
-	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return overlay
-
-
 func _label(text: String, font_size: int, color: Color, pos: Vector2, width: float) -> Label:
 	var label := Label.new()
 	label.text = text
@@ -158,46 +127,53 @@ func _label(text: String, font_size: int, color: Color, pos: Vector2, width: flo
 
 func _build_front() -> Control:
 	var look: CardLook = LOOKS[kind]
-	var panel := _panel(look.paper, look.border, 10 if kind == Kind.BOSS else 7)
-	panel.add_child(_pattern(kind, look.lines, look.accent))
-	var width := card_size.x - 20.0
+	var face := _frame(false)
+	face.art = look.art
+	face.ribbon = look.ribbon
+	face.paper = look.paper
+	face.badge = CardFrame.Badge.SPIKE if kind == Kind.CURSE else CardFrame.Badge.SKULL
 	if kind == Kind.CURSE:
-		# Curse card: the "curse card" chip, the modifier's icon, its name on a banner and its effect
-		# in one short line. Its wave shows on the deck, not on the card.
-		_add_banner(panel, tr("wave_card.curse_chip"), 14, 22, 130, look)
-		_add_picture(panel, Rect2(card_size.x * 0.5 - 40, 60, 80, 80), Color(0.1, 0.05, 0.14))
-		_add_banner(panel, title, 18, 150, card_size.x - 40, look)
-		panel.add_child(_bold(_label(traits, 15, look.count_ink, Vector2(18, 196), card_size.x - 36)))
-		return panel
-	_add_picture(panel, Rect2(22, 22, card_size.x - 44, 136), Color(0.25, 0.22, 0.2))
-	_add_banner(panel, title, 18, 166, card_size.x - 40, look)
-	_count_label = _label("×%d" % count, 24, look.count_ink, Vector2(10, 198), width)
-	panel.add_child(_count_label)
-	panel.add_child(_label(traits, 13, look.title_ink, Vector2(10, 236), width))
-	return panel
+		# Curse card: the modifier's icon, its name on the ribbon and what it does to the enemies.
+		# Its wave shows on the deck, not on the card.
+		_add_picture(face, _area(Rect2(100, 125, 320, 320)), look.art)
+		_add_name(face, look)
+		face.add_child(_bold(_label(traits, 11, look.count_ink, Vector2(16, card_size.y * 0.76), card_size.x - 32)))
+		return face
+	_add_picture(face, _area(Rect2(58, 100, 404, 350)), look.art)
+	_add_name(face, look)
+	# Enemy and boss cards show only their count under the name.
+	var panel := _area(Rect2(48, 540, 424, 132))
+	_count_label = _label("×%d" % count, 26, look.count_ink, Vector2(10, panel.position.y), card_size.x - 20)
+	_count_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_count_label.size.y = panel.size.y * SUPERSAMPLE
+	face.add_child(_count_label)
+	return face
 
 
-## A name plate: text in the paper colour on a strip of the border colour, centred at height top.
-func _add_banner(panel: Panel, text: String, font_size: int, top: float, width: float,
-		look: CardLook) -> void:
-	var height := font_size + 12.0
-	var plate := _panel(look.border, look.accent, 1)
-	plate.position = Vector2((card_size.x - width) * 0.5, top) * SUPERSAMPLE
-	plate.size = Vector2(width, height) * SUPERSAMPLE
-	(plate.get_theme_stylebox(&"panel") as StyleBoxFlat).set_corner_radius_all(int(height * 0.5) * SUPERSAMPLE)
-	panel.add_child(plate)
-	var text_color: Color = look.title_ink if kind == Kind.CURSE else look.paper
-	# Long names shrink until they fit on one line of the plate.
-	var fitted := font_size
-	while fitted > 10 and CARD_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			fitted * SUPERSAMPLE).x > (width - 14.0) * SUPERSAMPLE:
+func _frame(back: bool) -> CardFrame:
+	var face := CardFrame.new()
+	face.is_back = back
+	face.size = card_size * SUPERSAMPLE
+	return face
+
+
+## A rect of the CardFrame design, in card_size units.
+func _area(rect: Rect2) -> Rect2:
+	return CardFrame.scaled(rect, card_size)
+
+
+## The name on the ribbon; long names shrink until they fit on one line.
+func _add_name(face: Control, look: CardLook) -> void:
+	var ribbon := _area(Rect2(48, 468, 424, 48))
+	var fitted := 15
+	while fitted > 9 and CARD_FONT.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			fitted * SUPERSAMPLE).x > (ribbon.size.x - 10.0) * SUPERSAMPLE:
 		fitted -= 1
-	var label := _bold(_label(text, fitted, text_color,
-			Vector2((card_size.x - width) * 0.5, top + 3.0 + (font_size - fitted) * 0.5), width))
+	var label := _label(title, fitted, look.title_ink, ribbon.position, ribbon.size.x)
 	label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	# The font sits a little low in its box; nudge it to the plate's middle.
-	label.position.y -= 2.0 * SUPERSAMPLE
-	panel.add_child(label)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.size.y = ribbon.size.y * SUPERSAMPLE
+	face.add_child(label)
 
 
 ## Thickens a label's strokes with an outline in its own colour, so small text reads as bold.
@@ -209,7 +185,7 @@ func _bold(label: Label) -> Label:
 
 ## The window for the enemy's picture or the modifier's icon. The picture is zoomed in a little and
 ## clipped by the window, so the portrait fills it.
-func _add_picture(panel: Panel, area: Rect2, backing: Color) -> void:
+func _add_picture(panel: Control, area: Rect2, backing: Color) -> void:
 	var window := ColorRect.new()
 	window.color = backing
 	window.clip_contents = true
@@ -229,6 +205,4 @@ func _add_picture(panel: Panel, area: Rect2, backing: Color) -> void:
 
 
 func _build_back() -> Control:
-	var panel := _panel(BACK_LOOK.paper, BACK_LOOK.border, 7)
-	panel.add_child(_pattern(3, BACK_LOOK.lines, BACK_LOOK.accent))
-	return panel
+	return _frame(true)
