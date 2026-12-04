@@ -2,14 +2,16 @@ class_name WaveDeck
 extends Control
 ## The wave deck at the top of the HUD. When a wave starts spawning, its enemy types are drawn as
 ## face-down cards in a row in the middle of the screen with "Wave N" above them, turn over one by
-## one (the curse card last), then break into neon dots that fly into the deck, which pulses. A
-## click on a drawn card skips the rest and sends the dots at once. Nothing here pauses the game or
-## takes input away from the battle; the draw runs on real time that Pause stops.
+## one (the curse card last), then break into neon dots that fly into the deck, which pulses. The
+## small skip button under the row sends the dots at once. The cards themselves let every click
+## through, so the draw never pauses the game or takes input away from the battle; it runs on real
+## time that Pause stops.
 ##
 ## The deck keeps one card per enemy type: a later wave with the same type adds to it. Its number
 ## is how many of that type are still left, alive or waiting to spawn, and goes down as they die;
 ## at 0 the card leaves. A curse card belongs to the wave that drew it, shows that wave, never
-## merges and leaves when the last unit of that wave is gone. The deck shows three stacked backs
+## merges and leaves when the last unit of that wave is gone. When a wave is cleared, whatever the
+## deck still counted for it goes too, such as units the victory wave dropped before they spawned. The deck shows three stacked backs
 ## and how many cards it holds; hovering it drops the list of cards below it. An empty deck is
 ## hidden; after being empty it shows again when the dots of the next draw land in it.
 ##
@@ -37,9 +39,20 @@ const CARD_FONT := preload("res://ui/theme/fonts/BeVietnamPro-Bold.ttf")
 @export var hold_time := 1.4
 ## Seconds for the dots to reach the deck.
 @export var fly_time := 0.55
-## Neon colour of the dots and of the deck's pulse.
-@export var dot_color := Color("#6FF2FF")
 @export var dot_radius := 9.0
+
+@export_group("Colours")
+## Neon colour of the dots and of the deck's pulse (wave_deck_dot in art/palette.md).
+@export var dot_color := Color("#6FF2FF")
+## Number on the deck and its outline (wave_deck_count, wave_deck_count_outline).
+@export var count_color := Color("#D1A152")
+@export var count_outline := Color("#1A0F0A")
+## "Wave N" over the drawn cards and its outline (wave_deck_title, wave_deck_title_outline).
+@export var title_color := Color("#F2E2C2")
+@export var title_outline := Color("#140D0A")
+## Background of the hover list (wave_deck_list); its border is the card back's.
+@export var list_color := Color("#21170FF0")
+@export_group("")
 ## Size of the deck and of one stacked back in it.
 @export var back_size := Vector2(66, 88)
 ## Offset between two stacked backs.
@@ -51,7 +64,8 @@ const CARD_FONT := preload("res://ui/theme/fonts/BeVietnamPro-Bold.ttf")
 var _types: Dictionary = {}
 ## Curse cards still held, oldest first: {wave: int, id: StringName}.
 var _curses: Array[Dictionary] = []
-## Wave -> units of that wave not gone yet, to know when its curse card leaves.
+## Wave -> {enemy id: units of that wave and type not gone yet}: a wave's curse card leaves when
+## its units are all gone, and a cleared wave takes what is left of its counts off the cards.
 var _wave_left: Dictionary = {}
 ## Wave -> {composition, is_boss, curse}, kept from wave_preview_ready until the wave starts.
 var _plans: Dictionary = {}
@@ -69,6 +83,7 @@ var _list: PanelContainer
 var _rows: VBoxContainer
 var _show: Control
 var _show_cards: Array[FlipCard] = []
+var _skip_button: Button
 var _show_wave := 0
 var _show_tween: Tween
 var _pulse_tween: Tween
@@ -85,6 +100,7 @@ func _ready() -> void:
 			_reduced_motion = value == true)
 	EventBus.wave_preview_ready.connect(_on_wave_preview_ready)
 	EventBus.wave_started.connect(_on_wave_started)
+	EventBus.wave_cleared.connect(_on_wave_cleared)
 	EventBus.enemy_spawned.connect(_track)
 	EventBus.weapon_gained.connect(func(_id: StringName) -> void: _owned_weapons += 1)
 	EventBus.run_started.connect(reset)
@@ -181,6 +197,7 @@ func _on_wave_started(wave_index: int, _is_boss: bool) -> void:
 	var was_empty := held_count() == 0
 	var drawn: Array[Dictionary] = []
 	var total := 0
+	var left: Dictionary = _wave_left.get(wave_index, {})
 	var composition: Dictionary = plan["composition"]
 	# On a boss wave the plan lists the boss first.
 	var boss_id: StringName = composition.keys()[0] if plan["is_boss"] and not composition.is_empty() else &""
@@ -189,6 +206,7 @@ func _on_wave_started(wave_index: int, _is_boss: bool) -> void:
 		if amount <= 0:
 			continue
 		total += amount
+		left[id] = int(left.get(id, 0)) + amount
 		var boss := id == boss_id
 		var merged := _types.has(id)
 		if merged:
@@ -201,7 +219,7 @@ func _on_wave_started(wave_index: int, _is_boss: bool) -> void:
 	drawn.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["boss"] and not b["boss"])
 	drawn = drawn.slice(0, max_draw)
 	if total > 0:
-		_wave_left[wave_index] = int(_wave_left.get(wave_index, 0)) + total
+		_wave_left[wave_index] = left
 	var curse: StringName = plan["curse"]
 	if curse != &"" and total > 0:
 		_curses.append({"wave": wave_index, "id": curse})
@@ -235,16 +253,40 @@ func _gone(key: int) -> void:
 	_tracked.erase(key)
 	var id: StringName = info[0]
 	var wave: int = info[1]
-	if _types.has(id):
-		_types[id]["count"] = int(_types[id]["count"]) - 1
-		if int(_types[id]["count"]) <= 0:
-			_types.erase(id)
-	if _wave_left.has(wave):
-		_wave_left[wave] = int(_wave_left[wave]) - 1
-		if int(_wave_left[wave]) <= 0:
-			_wave_left.erase(wave)
-			_curses = _curses.filter(func(curse: Dictionary) -> bool: return curse["wave"] != wave)
+	var left: Dictionary = _wave_left.get(wave, {})
+	# A unit the deck never counted (no card for its type in its wave) leaves the counts alone.
+	if int(left.get(id, 0)) <= 0:
+		return
+	left[id] = int(left[id]) - 1
+	_take(id, 1)
+	if left.values().all(func(amount: int) -> bool: return amount <= 0):
+		_drop_wave(wave)
 	_refresh()
+
+
+## Every wave up to wave_index is over: what the deck still counted for them is gone too.
+func _on_wave_cleared(wave_index: int) -> void:
+	for wave: int in _wave_left.keys():
+		if wave > wave_index:
+			continue
+		var left: Dictionary = _wave_left[wave]
+		for id: StringName in left:
+			_take(id, int(left[id]))
+		_drop_wave(wave)
+	_refresh()
+
+
+func _take(id: StringName, amount: int) -> void:
+	if amount <= 0 or not _types.has(id):
+		return
+	_types[id]["count"] = int(_types[id]["count"]) - amount
+	if int(_types[id]["count"]) <= 0:
+		_types.erase(id)
+
+
+func _drop_wave(wave: int) -> void:
+	_wave_left.erase(wave)
+	_curses = _curses.filter(func(curse: Dictionary) -> bool: return curse["wave"] != wave)
 
 
 # ---------------------------------------------------------------- deck and hover list
@@ -268,8 +310,8 @@ func _build_stack() -> void:
 	_count_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_count_label.add_theme_font_override(&"font", CARD_FONT)
 	_count_label.add_theme_font_size_override(&"font_size", 34)
-	_count_label.add_theme_color_override(&"font_color", look.accent)
-	_count_label.add_theme_color_override(&"font_outline_color", Color(0.1, 0.06, 0.04))
+	_count_label.add_theme_color_override(&"font_color", count_color)
+	_count_label.add_theme_color_override(&"font_outline_color", count_outline)
 	_count_label.add_theme_constant_override(&"outline_size", 8)
 	_count_label.position = Vector2(8, 4) + stack_step * 2.0
 	_count_label.size = back_size
@@ -279,7 +321,7 @@ func _build_stack() -> void:
 func _build_list() -> void:
 	_list = PanelContainer.new()
 	_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_list.add_theme_stylebox_override(&"panel", _box(Color(0.13, 0.09, 0.07, 0.94), FlipCard.BACK_LOOK.border, 2, 10, 8))
+	_list.add_theme_stylebox_override(&"panel", _box(list_color, FlipCard.BACK_LOOK.border, 2, 10, 8))
 	_list.position = Vector2(0, custom_minimum_size.y + 6)
 	_list.visible = false
 	add_child(_list)
@@ -373,7 +415,10 @@ func _pulse() -> void:
 		_pulse_tween.kill()
 	_pulse_tween = _real_tween()
 	_stack.scale = Vector2.ONE * 1.15
-	_stack.modulate = Color(1.6, 1.8, 1.9)
+	# The pulse lights the deck up in the dots' colour.
+	var glow := Color.WHITE + dot_color * 0.8
+	glow.a = 1.0
+	_stack.modulate = glow
 	_pulse_tween.tween_property(_stack, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_pulse_tween.parallel().tween_property(_stack, "modulate", Color.WHITE, 0.45)
 
@@ -400,8 +445,8 @@ func _start_show(wave_index: int, drawn: Array[Dictionary]) -> void:
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title.add_theme_font_override(&"font", CARD_FONT)
 	title.add_theme_font_size_override(&"font_size", 56)
-	title.add_theme_color_override(&"font_color", Color("#F2E2C2"))
-	title.add_theme_color_override(&"font_outline_color", Color(0.08, 0.05, 0.04))
+	title.add_theme_color_override(&"font_color", title_color)
+	title.add_theme_color_override(&"font_outline_color", title_outline)
 	title.add_theme_constant_override(&"outline_size", 12)
 	_show.add_child(title)
 	var cards: Array[FlipCard] = []
@@ -417,12 +462,21 @@ func _start_show(wave_index: int, drawn: Array[Dictionary]) -> void:
 		var card := cards[i]
 		card.position = Vector2((screen.x - row_width) * 0.5 + (card_size.x + draw_gap) * i, top) - margin
 		_show.add_child(card)
-		card.gui_input.connect(_on_card_input)
 		if _reduced_motion:
 			card.angle = 0.0
 		else:
 			card.flip_up(flip_gap * i)
 	_show_cards = cards
+	# The only part of the draw that takes a click: small, under the row, away from the middle of
+	# the screen where the third-person view keeps the cursor.
+	_skip_button = Button.new()
+	_skip_button.text = tr("wave_deck.skip")
+	_skip_button.focus_mode = Control.FOCUS_NONE
+	_skip_button.custom_minimum_size = Vector2(140, 40)
+	_skip_button.size = _skip_button.custom_minimum_size
+	_skip_button.position = Vector2((screen.x - _skip_button.size.x) * 0.5, top + card_size.y + 28.0)
+	_skip_button.pressed.connect(skip_draw)
+	_show.add_child(_skip_button)
 	var turned := 0.0 if _reduced_motion else flip_gap * (cards.size() - 1) + cards[0].flip_time
 	_show_tween = _real_tween(_show)
 	_show_tween.tween_interval(turned + hold_time)
@@ -432,7 +486,8 @@ func _start_show(wave_index: int, drawn: Array[Dictionary]) -> void:
 
 func _make_card(entry: Dictionary) -> FlipCard:
 	var card := FlipCard.new()
-	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	# Clicks go through the cards to the battle behind them.
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if entry.get("curse", false):
 		var curse: StringName = entry["id"]
 		card.kind = FlipCard.Kind.CURSE
@@ -444,16 +499,9 @@ func _make_card(entry: Dictionary) -> FlipCard:
 	card.kind = FlipCard.Kind.BOSS if entry["boss"] else FlipCard.Kind.ENEMY
 	card.title = _name(id, entry["boss"])
 	card.count = count_of(id)
-	card.traits = _boss_note(id) if entry["boss"] else _traits(id)
+	card.traits = _boss_note(id, _show_wave) if entry["boss"] else _traits(id)
 	card.portrait = _portrait(id)
 	return card
-
-
-func _on_card_input(event: InputEvent) -> void:
-	var click := event as InputEventMouseButton
-	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
-		get_viewport().set_input_as_handled()
-		skip_draw()
 
 
 ## The cards break into neon dots that fly into the deck; the deck pulses when they land.
@@ -462,8 +510,10 @@ func _scatter() -> void:
 		return
 	var target := _stack.get_global_rect().get_center() - _show.global_position
 	var tween := _real_tween(_show).set_parallel()
+	if _skip_button != null:
+		_skip_button.disabled = true
+		tween.tween_property(_skip_button, "modulate:a", 0.0, 0.18)
 	for card in _show_cards:
-		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var centre := card.position + card.size * 0.5
 		tween.tween_property(card, "modulate:a", 0.0, 0.18)
 		var dot := GlowDot.new()
@@ -490,6 +540,7 @@ func _finish_show(landed: bool) -> void:
 	_show_tween = null
 	_show.queue_free()
 	_show = null
+	_skip_button = null
 	_show_cards.clear()
 	_wait_for_landing = false
 	_refresh()
@@ -512,9 +563,10 @@ func _traits(id: StringName) -> String:
 	return ", ".join(names)
 
 
-## A boss card warns that it drops a weapon while one is still left to drop.
-func _boss_note(id: StringName) -> String:
-	if weapons.is_empty() or _owned_weapons < weapons.size():
+## A boss card warns that it drops a weapon only on a wave that drops one and while one is still
+## left to drop.
+func _boss_note(id: StringName, wave_index: int) -> String:
+	if wave_index in GameConfig.weapon_drop_waves and _owned_weapons < weapons.size():
 		return tr("wave_card.boss_drop")
 	return _traits(id)
 

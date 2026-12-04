@@ -609,6 +609,17 @@ Màu của thẻ trong bộ bài wave (`art/cards/looks/*.tres`, dùng ở `art/
 | Nguyền rủa | `#2B1A38` | `#6B3899` | `#8C59BF` (80%) | `#C78CFF` | `#EBD9FF` | `#D9A6FF` |
 | Mặt sau | `#38241A` | `#C7994C` | `#C7994C` (70%) | `#D1A152` | | |
 
+Xấp bài wave trên HUD (`ui/hud/parts/wave_deck.gd`, nhóm `Colours` trong Inspector). Lá úp trong xấp và viền danh sách dùng màu mặt sau ở trên; hàng trong danh sách dùng màu của loại thẻ.
+
+| Tên | Hex | Dùng cho |
+|---|---|---|
+| wave_deck_dot | `#6FF2FF` | Đốm sáng neon bay từ thẻ vào xấp, và màu nháy của xấp khi nhận thẻ (lõi đốm trắng) |
+| wave_deck_count | `#D1A152` | Số thẻ trên xấp (cùng màu nhấn của mặt sau) |
+| wave_deck_count_outline | `#1A0F0A` | Viền chữ của số trên xấp |
+| wave_deck_title | `#F2E2C2` | Chữ "Wave N" phía trên hàng thẻ khi rút |
+| wave_deck_title_outline | `#140D0A` | Viền chữ "Wave N" |
+| wave_deck_list | `#21170F` (94%) | Nền danh sách thả xuống khi rê chuột vào xấp |
+
 ## Thời tiết
 
 Màu nền của từng kiểu thời tiết (`docs/update1/weather/design_weather.md`). Ánh sáng, sương và màu trời của từng kiểu nằm trong `art/weather/profiles/*.tres`, lấy theo các màu này. Đỏ trăng máu là màu nền; telegraph vẫn phải nổi hơn.

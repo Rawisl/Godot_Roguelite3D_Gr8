@@ -1,7 +1,8 @@
 extends Node
 ## The wave deck on its own: cards drawn from the wave preview when the wave starts, counts that
 ## go down as units of that wave die, merging across waves, curse cards that leave with their
-## wave, the hover list limit, skipping the draw and a new run.
+## wave, cleared waves taking their leftover counts, the boss weapon note, clicks passing through
+## the drawn cards, the hover list limit, skipping the draw and a new run.
 
 const DECK := preload("res://ui/hud/parts/wave_deck.tscn")
 const GRUNT := preload("res://data/enemies/grunt.tres")
@@ -26,6 +27,9 @@ func _ready() -> void:
 	_test_hazard_units()
 	_test_boss_first()
 	_test_list_limit()
+	_test_cleared_wave()
+	_test_boss_note()
+	_test_clicks_pass_through()
 	await _test_skip()
 	_test_unknown_wave_and_reset()
 	for unit in _units:
@@ -110,6 +114,42 @@ func _test_list_limit() -> void:
 	_check(rows.size() == 8, "the hover list shows at most 8 cards")
 	_check(wave_tags.size() == 0 and deck.type_ids().size() == 8,
 			"with too many cards the oldest curse cards drop out of the list first")
+
+
+func _test_cleared_wave() -> void:
+	deck.reset()
+	_start(40, {&"grunt": 5}, false, &"armored")
+	_start(41, {&"grunt": 2})
+	var spawned := _spawn(GRUNT, 40)
+	_kill(spawned)
+	_check(deck.count_of(&"grunt") == 6, "a merged card counts both waves")
+	EventBus.wave_cleared.emit(40)
+	_check(deck.count_of(&"grunt") == 2 and deck.curse_waves().is_empty(),
+			"a cleared wave takes the units it never spawned off the cards, with its curse card")
+	_kill(_spawn(GRUNT, 40))
+	_check(deck.count_of(&"grunt") == 2, "a unit of a cleared wave no longer counts down another wave")
+
+
+func _test_boss_note() -> void:
+	var drop_wave: int = GameConfig.weapon_drop_waves[0]
+	_check(deck._boss_note(&"bulwark", drop_wave) == tr("wave_card.boss_drop"),
+			"a boss on a weapon wave warns of the drop")
+	_check(deck._boss_note(&"bulwark", 30) != tr("wave_card.boss_drop"),
+			"a boss on a wave with no drop does not promise a weapon")
+
+
+func _test_clicks_pass_through() -> void:
+	deck.reset()
+	_start(50, {&"grunt": 1, &"archer": 1})
+	var cards := deck.find_children("*", "FlipCard", true, false)
+	_check(not cards.is_empty() and cards.all(func(card: Control) -> bool:
+			return card.mouse_filter == Control.MOUSE_FILTER_IGNORE),
+			"clicks go through the drawn cards to the battle")
+	# Earlier draws are freed at the end of the frame; only the draw on screen counts.
+	var buttons := deck.find_children("*", "Button", true, false).filter(func(button: Node) -> bool:
+		return not button.is_queued_for_deletion() and not button.get_parent().is_queued_for_deletion())
+	_check(buttons.size() == 1 and buttons[0].text == tr("wave_deck.skip"),
+			"the draw has one small skip button")
 
 
 func _test_skip() -> void:
