@@ -1963,12 +1963,13 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-MH18
 - Người: Mạnh
 - Tuần: 12 | Giờ ước tính: 4 | Nguồn: MỚI (task ẩn)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: Wave boss mới: boss spawn khi khoảng 50% quân đã ra, không có đồng hồ wave, giới thiệu 2 s đóng băng tất cả, tốc độ về x1 rồi trả lại; boss chết, map sạch thì PREP 30 s
 - Nghiệm thu: Boss ra giữa wave; không gọi được wave sau khi boss còn sống; intro không bỏ qua được; có runner
 - Tệp liên quan: systems/wave/wave_manager.gd, systems/wave/boss_timer.gd, entities/enemy/
 - ID SRS: WAVE-18, WAVE-19, SPN-18, BOSS-51..53, BOSS-56, TIME-12, TIME-14, EVB-61
 - Cần xong trước: W12-MH17, W12-NG10
+- Ghi chú: Wave boss mở bằng COMBAT; boss ra (kèm giới thiệu) sau khi một nửa quân của riêng wave đó đã ra, boss đang chờ vẫn tính là quân của wave. Đã chỉnh các test cũ vốn giả định boss ra ngay. Camera lúc giới thiệu chưa đổi (vẫn lia tới boss)
 
 ##### W12-MH6
 - Người: Mạnh

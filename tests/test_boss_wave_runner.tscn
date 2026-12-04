@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://dgrrjp7ghqboy"]
+
+[ext_resource type="Script" path="res://tests/test_boss_wave_runner.gd" id="1_runner"]
+
+[node name="TestBossWaveRunner" type="Node"]
+script = ExtResource("1_runner")

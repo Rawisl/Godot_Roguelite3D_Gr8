@@ -2,6 +2,9 @@
 
 [ext_resource type="Script" uid="uid://ch0s8gm2cmq61" path="res://audio/sfx_entry.gd" id="1_entry"]
 [ext_resource type="Script" uid="uid://djjstbfgh1hvx" path="res://audio/sfx_library.gd" id="2_lib"]
+[ext_resource type="AudioStream" uid="uid://du1f4r1ehtwqy" path="res://audio/sfx/menu_select.wav" id="menu_select"]
+[ext_resource type="AudioStream" uid="uid://clhil4s181ba4" path="res://audio/sfx/nail_pull.wav" id="nail_pull"]
+[ext_resource type="AudioStream" uid="uid://bt7g7topbiyuj" path="res://audio/sfx/nail_strike.wav" id="nail_strike"]
 [ext_resource type="AudioStream" uid="uid://k700rbytgom5" path="res://audio/sfx/click_002.wav" id="s0"]
 [ext_resource type="AudioStream" uid="uid://c5tbdis3jqed" path="res://audio/sfx/forceField_001.wav" id="s1"]
 [ext_resource type="AudioStream" uid="uid://bvnona3x0k7hr" path="res://audio/sfx/impactPunch_heavy_001.wav" id="s2"]
@@ -16,16 +19,10 @@
 [ext_resource type="AudioStream" uid="uid://jymj65dm8yrl" path="res://audio/sfx/tower_destroyed.wav" id="s11"]
 [ext_resource type="AudioStream" uid="uid://bqw34ev2erep1" path="res://audio/sfx/fortress_heavy_hit.wav" id="s12"]
 [ext_resource type="AudioStream" uid="uid://dlsmi7h4tjys5" path="res://audio/sfx/118649__pyzaist__bump.wav" id="s13"]
-
-[ext_resource type="AudioStream" path="res://audio/sfx/menu_select.wav" id="menu_select"]
-[ext_resource type="AudioStream" path="res://audio/sfx/sign_chain.wav" id="sign_chain"]
-[ext_resource type="AudioStream" path="res://audio/sfx/table_chisel.wav" id="table_chisel"]
-
-[ext_resource type="AudioStream" path="res://audio/sfx/table_collapse.wav" id="table_collapse"]
-
-[ext_resource type="AudioStream" path="res://audio/sfx/nail_strike.wav" id="nail_strike"]
-
-[ext_resource type="AudioStream" path="res://audio/sfx/nail_pull.wav" id="nail_pull"]
+[ext_resource type="AudioStream" uid="uid://cb83j0aiiondd" path="res://audio/sfx/sign_chain.wav" id="sign_chain"]
+[ext_resource type="AudioStream" uid="uid://d00fwrdkdv2sb" path="res://audio/sfx/table_chisel.wav" id="table_chisel"]
+[ext_resource type="AudioStream" uid="uid://dqdeh2p2pp4wx" path="res://audio/sfx/table_collapse.wav" id="table_collapse"]
+[ext_resource type="AudioStream" uid="uid://b13ty8tdsy5d" path="res://audio/sfx/wave_deck_draw.wav" id="wave_deck_draw"]
 
 [sub_resource type="Resource" id="e0"]
 script = ExtResource("1_entry")
@@ -156,14 +153,6 @@ bus = &"UI"
 volume_db = -6.0
 priority = 3
 
-[sub_resource type="Resource" id="entry_nail_strike"]
-script = ExtResource("1_entry")
-id = &"nail_strike"
-stream = ExtResource("nail_strike")
-bus = &"UI"
-volume_db = -9.0
-priority = 3
-
 [sub_resource type="Resource" id="entry_nail_pull"]
 script = ExtResource("1_entry")
 id = &"nail_pull"
@@ -172,6 +161,22 @@ bus = &"UI"
 volume_db = -1.0
 priority = 3
 
+[sub_resource type="Resource" id="entry_nail_strike"]
+script = ExtResource("1_entry")
+id = &"nail_strike"
+stream = ExtResource("nail_strike")
+bus = &"UI"
+volume_db = -9.0
+priority = 3
+
+[sub_resource type="Resource" id="entry_wave_deck_draw"]
+script = ExtResource("1_entry")
+id = &"wave_deck_draw"
+stream = ExtResource("wave_deck_draw")
+bus = &"UI"
+volume_db = -6.0
+priority = 3
+
 [resource]
 script = ExtResource("2_lib")
-entries = Array[ExtResource("1_entry")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10"), SubResource("e11"), SubResource("e12"), SubResource("e13"), SubResource("entry_menu_select"), SubResource("entry_sign_chain"), SubResource("entry_table_chisel"), SubResource("entry_plank_impact"), SubResource("entry_table_collapse"), SubResource("entry_nail_pull"), SubResource("entry_nail_strike")])
+entries = Array[ExtResource("1_entry")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10"), SubResource("e11"), SubResource("e12"), SubResource("e13"), SubResource("entry_menu_select"), SubResource("entry_sign_chain"), SubResource("entry_table_chisel"), SubResource("entry_plank_impact"), SubResource("entry_table_collapse"), SubResource("entry_nail_pull"), SubResource("entry_nail_strike"), SubResource("entry_wave_deck_draw")])
