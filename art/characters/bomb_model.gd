@@ -35,7 +35,7 @@ func set_fuse(lit: bool) -> void:
 	_lit = lit
 	_time = 0.0
 	for m in _meshes:
-		m.material_overlay = _glow if lit else null
+		m.material_overlay = _glow if lit else UnitMarkers.base_overlay(m)
 	_update_glow()
 	set_process(lit)
 

@@ -7,6 +7,8 @@ extends Resource
 @export var name_key: StringName
 @export var desc_key: StringName
 @export var icon: Texture2D
+## Colour of the aura under every unit carrying this card; see art/palette.md.
+@export var marker_color: Color = Color(0.61, 0.42, 0.89, 0.9)
 ## Multiplies the move speed of the unit.
 @export var speed_mult: float = 1.0
 ## Damage taken factor against hits that do not come from the commander.

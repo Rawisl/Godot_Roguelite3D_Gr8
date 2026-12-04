@@ -10,3 +10,4 @@ name_key = &"wave_card.curse.swift.name"
 desc_key = &"wave_card.curse.swift.desc"
 icon = ExtResource("2_icon")
 speed_mult = 1.25
+marker_color = Color(0.337, 0.8, 0.949, 0.9)

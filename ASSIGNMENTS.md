@@ -1894,7 +1894,7 @@ Khối lượng này vượt xa mức 18h mỗi người của bảng cũ. Nếu
 ##### W12-KT16
 - Người: Kiệt
 - Tuần: 12 | Giờ ước tính: 3 | Nguồn: MỚI (task ẩn)
-- Trạng thái: Chưa bắt đầu
+- Trạng thái: Xong
 - Việc: Dấu hiệu của luật mới trên thế giới 3D: viền quân tồn đọng vàng, cam, đỏ; hào quang quân mang thẻ nguyền rủa; dấu tower bị bắn chậm
 - Nghiệm thu: Phân biệt được ba mức tuổi quân; không lẫn với đỏ cảnh báo; ghi màu vào art/palette.md
 - Tệp liên quan: art/materials/, art/vfx/, art/palette.md
