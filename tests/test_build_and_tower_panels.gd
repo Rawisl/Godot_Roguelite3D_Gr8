@@ -79,6 +79,9 @@ func _run_checks() -> void:
 	_check_blocked_tower()
 	await _check_reclaim_dialog()
 	_check_wheel_pages()
+	_check_wheel_main_reasons()
+	_check_wheel_build_reasons()
+	_check_wheel_cell_colours()
 
 func _check_hover_after_target_destroyed() -> void:
 	var highlight := HoverHighlight.new()
@@ -302,6 +305,127 @@ func _check_wheel_pages() -> void:
 	_expect(wheel.cells.size() == 4 and not wheel.cells[3].has("next_page") and wheel.cells[3].locked, "wheel: four or fewer options need no page turn")
 	wheel.close()
 	wheel.free()
+
+## Every locked cell of the main page names its reason; open cells carry none.
+func _check_wheel_main_reasons() -> void:
+	var wheel := SlotWheel.new()
+	add_child(wheel)
+	var cell := SlotWheel.Cell
+	_fake.sell_locked_until = 0
+
+	_fake.tower_info = {}
+	wheel.open(&"W1")
+	_expect(wheel.cells[cell.BUILD].reason == "", "reason: open build cell has none")
+	for index in [cell.UPGRADE, cell.SELL, cell.RECLAIM]:
+		_expect(wheel.cells[index].reason == tr(&"wheel.lock.empty"), "reason: empty slot, cell %d" % index)
+
+	if _fake.ruined_slot == null:
+		_fake.ruined_slot = Slot.new()
+	_fake.ruined_slot.state = Enums.SlotState.RUINED
+	wheel.show_page(SlotWheel.Page.MAIN)
+	_expect(wheel.cells[cell.UPGRADE].reason == tr(&"wheel.lock.ruined"), "reason: ruined upgrade")
+	_expect(wheel.cells[cell.RECLAIM].reason == tr(&"wheel.lock.ruined"), "reason: ruined reclaim")
+	_expect(not wheel.cells[cell.SELL].locked and wheel.cells[cell.SELL].reason == "", "reason: clearing rubble is open")
+	_fake.ruined_slot.state = Enums.SlotState.EMPTY
+
+	_set_wheel_info({"can_reclaim": true, "reclaim_time_left": GameConfig.reclaim_window})
+	wheel.show_page(SlotWheel.Page.MAIN)
+	_expect(wheel.cells[cell.BUILD].reason == tr(&"wheel.lock.occupied"), "reason: occupied build")
+	for index in [cell.UPGRADE, cell.SELL, cell.RECLAIM]:
+		_expect(not wheel.cells[index].locked and wheel.cells[index].reason == "", "reason: open cell %d has none" % index)
+
+	_set_wheel_info({"is_max": true})
+	wheel.show_page(SlotWheel.Page.MAIN)
+	_expect(wheel.cells[cell.UPGRADE].reason == tr(&"panel.max"), "reason: max level")
+	_set_wheel_info({"upgrade_locked": true, "upgrade_required_level": 7, "upgrade_shortfall": 5})
+	wheel.show_page(SlotWheel.Page.MAIN)
+	_expect(wheel.cells[cell.UPGRADE].reason == UiFormat.tr_fmt(&"panel.need_commander_level", {"level": 7}), "reason: commander level")
+	_set_wheel_info({"upgrade_shortfall": 5})
+	wheel.show_page(SlotWheel.Page.MAIN)
+	_expect(wheel.cells[cell.UPGRADE].reason == UiFormat.tr_fmt(&"panel.need_gold", {"gold": 5}), "reason: upgrade gold")
+
+	_set_wheel_info({})
+	_fake.sell_locked_until = 3
+	wheel.show_page(SlotWheel.Page.MAIN)
+	_expect(wheel.cells[cell.SELL].reason == UiFormat.tr_fmt(&"panel.tower.sell_locked", {"wave": 3}), "reason: starter sale wave")
+	_fake.sell_locked_until = 0
+
+	_set_wheel_info({"is_starter": true})
+	wheel.show_page(SlotWheel.Page.MAIN)
+	_expect(wheel.cells[cell.RECLAIM].reason == tr(&"wheel.lock.reclaim_starter"), "reason: starter reclaim")
+	_set_wheel_info({"has_been_used": true})
+	wheel.show_page(SlotWheel.Page.MAIN)
+	_expect(wheel.cells[cell.RECLAIM].reason == tr(&"wheel.lock.reclaim_used"), "reason: used tower")
+	_set_wheel_info({})
+	wheel.show_page(SlotWheel.Page.MAIN)
+	_expect(wheel.cells[cell.RECLAIM].reason == tr(&"wheel.lock.reclaim_expired"), "reason: window closed")
+
+	_fake.prep = false
+	wheel.show_page(SlotWheel.Page.MAIN)
+	for index in 4:
+		_expect(wheel.cells[index].locked and wheel.cells[index].reason == tr(&"panel.paused_read_only"),
+			"reason: paused outranks the rest, cell %d" % index)
+	_fake.prep = true
+	_fake.tower_info = {}
+	wheel.close()
+	wheel.free()
+
+func _check_wheel_build_reasons() -> void:
+	var wheel := SlotWheel.new()
+	add_child(wheel)
+	var expected := {
+		&"GROUND_FULL": UiFormat.tr_fmt(&"panel.build.ground_full", {"max": GameConfig.max_ground_buildings}),
+		&"HEAL_LIMIT": UiFormat.tr_fmt(&"panel.build.heal_limit", {"max": GameConfig.heal_tower_max_count}),
+		&"BLOCKS_PATH": tr(&"panel.build.blocks_path"),
+		&"TUTORIAL": tr(&"panel.build.tutorial"),
+		&"ENEMY_IN_CELL": tr(&"panel.build.enemy_in_cell"),
+	}
+	wheel.open(&"W1")
+	for reason: StringName in expected:
+		_fake.build_options = [_option(reason, 0, 0)]
+		wheel.show_page(SlotWheel.Page.BUILD)
+		_expect(wheel.cells[0].reason == expected[reason], "reason: build %s" % reason)
+		_expect(wheel.cells[1].locked and wheel.cells[1].reason == "", "reason: filler cell stays silent")
+	_fake.build_options = [_option(&"", 5, 0), _option(&"", 0, 0, CANNON)]
+	wheel.show_page(SlotWheel.Page.BUILD)
+	_expect(wheel.cells[0].reason == UiFormat.tr_fmt(&"panel.need_gold", {"gold": 5}), "reason: build gold")
+	_expect(wheel.cells[1].reason == "", "reason: affordable tower has none")
+	_fake.prep = false
+	wheel.show_page(SlotWheel.Page.BUILD)
+	_expect(wheel.cells[0].reason == tr(&"panel.paused_read_only"), "reason: build page paused")
+	_fake.prep = true
+	_fake.build_options = _normal_options()
+	wheel.close()
+	wheel.free()
+
+## With a tower on the slot Build is locked and Sell is open.
+func _check_wheel_cell_colours() -> void:
+	var wheel := SlotWheel.new()
+	add_child(wheel)
+	_set_wheel_info({})
+	wheel.open(&"W1")
+	var locked := SlotWheel.Cell.BUILD
+	var open := SlotWheel.Cell.SELL
+	_expect(wheel.cell_colour(locked) == wheel.cell_locked, "colour: locked cell")
+	_expect(wheel.cell_colour(open) == wheel.cell_fill, "colour: open cell")
+	wheel.hovered = locked
+	_expect(wheel.cell_colour(locked) == wheel.cell_locked_hover, "colour: hovered locked cell")
+	wheel.hovered = open
+	_expect(wheel.cell_colour(open) == wheel.cell_hover, "colour: hovered open cell")
+	_fake.tower_info = {}
+	wheel.close()
+	wheel.free()
+
+## An Arrow tower on the slot with an affordable upgrade and a closed reclaim window; the
+## overrides change one thing.
+func _set_wheel_info(overrides: Dictionary) -> void:
+	_fake.tower_info = {
+		"data": ARROW, "level": 1, "sell_value": 20, "is_max": false, "upgrade_cost": 50,
+		"upgrade_shortfall": 0, "upgrade_required_level": 0, "upgrade_locked": false,
+		"can_reclaim": false, "reclaim_value": 45, "reclaim_time_left": 0.0,
+		"is_starter": false, "has_been_used": false,
+	}
+	_fake.tower_info.merge(overrides, true)
 
 func _show_reclaim(panel: Control, can_reclaim: bool, time_left: float) -> void:
 	var data: TowerData = ARROW if panel == _tower else HEAL

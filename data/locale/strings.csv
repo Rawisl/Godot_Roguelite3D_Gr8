@@ -90,11 +90,7 @@ hud.speed.x2,x2
 hud.speed.x3,x3
 hud.speed.locked,Chỉ chạy x1 khi giới thiệu boss
 hud.speed.paused,Không đổi tốc độ khi tạm dừng
-hud.heal.key,E
-hud.heal.ready,Sẵn sàng
-hud.heal.hold,Giữ E ({seconds} s)
 hud.heal.healing,Đang hồi (+{rate} HP/s)
-hud.heal.release,Nhả E rồi giữ lại
 hud.heal.depleted,Trạm đã cạn
 hud.heal.destroyed,Trạm bị phá
 hud.heal.full_hp,Đã đầy máu
@@ -102,14 +98,13 @@ hud.heal.combat_only,Không dùng được lúc này
 hud.status.slow,Bị làm chậm
 hud.status.stun,Bị choáng
 hud.heal.frontline_only,Chỉ dùng khi chỉ huy ở tiền tuyến
-hud.heal.under_attack,Đang bị tấn công
+hud.heal.under_attack,"Bị đánh, hồi lại sau {seconds} s"
 hud.heal.stations,Trạm {alive}/{total}
-hud.heal.prompt,Giữ để hồi máu
+hud.heal.prompt,Đứng gần trạm để tự hồi máu
 hud.heal.prompt_store,Trạm còn {hp}/{max}
 hud.heal.prompt_drained,Trạm hồi đã cạn
 hud.heal.prompt_drained_detail,Không còn khả năng phục hồi
 hud.heal.too_far,Quá xa trạm
-hud.heal.busy,Đang hành động
 hud.heal.paused,Đang tạm dừng
 hud.heal.dead,Đã gục
 menu.account,Đăng nhập
@@ -438,7 +433,7 @@ settings.gfx.see_through,Kiểu xuyên thấu:
 settings.gfx.see_through_dither,Làm mờ vật che
 settings.gfx.see_through_off,Tắt
 settings.acc.hold_toggle,Phím giữ thành bấm bật/tắt
-settings.acc.hold_toggle_tip,"Bật: bấm E một lần để bắt đầu hồi lực, bấm lại để dừng, không cần giữ phím."
+settings.acc.hold_toggle_tip,"Bật: bấm F (vòng vũ khí) một lần để mở, bấm lại để đóng, không cần giữ phím."
 sync.detail.not_uploaded,"Tài khoản chưa có dữ liệu, tiến trình trên máy này chưa được tải lên"
 sync.detail.local_write,"Không ghi được dữ liệu tải về, tiến trình trên máy này giữ nguyên"
 dialog.sync_upload.title,Tải profile lên tài khoản?
@@ -583,7 +578,7 @@ update_log.v0_9.new.1.sub2,Chỉ có [b]thời gian chuẩn bị[/b] khi map đ�
 update_log.v0_9.new.2,"lá [b]thẻ thưởng[/b] để chọn ngay khi đang đánh, game [b]không dừng[/b]"
 update_log.v0_9.new.3,"[b]Xây, nâng, bán và thu hồi trụ[/b] giữa trận"
 update_log.v0_9.new.3.sub1,"Bán hoàn [b]90%[/b] vàng, thu hồi trong 30 giây hoàn [b]100%[/b]"
-update_log.v0_9.new.3.sub2,[b]Giữ G[/b] để mở vòng chọn tại ô khi đang ở chế độ Frontline
+update_log.v0_9.new.3.sub2,[b]Ấn B[/b] gần ô để xây khi ở chế độ Frontline
 update_log.v0_9.new.5,"kiểu [b]thời tiết[/b]: mưa, sương mù, bão cát và trăng máu, đổi từ wave 6"
 update_log.v0_9.new.6,[b]Thẻ nguyền rủa[/b] từ wave 21: [b]Linh hoạt[/b] (quân chạy nhanh hơn) và [b]Bền bỉ[/b] (quân chịu đòn hơn)
 update_log.v0_9.new.7,[b]Xấp bài wave[/b]: mỗi wave rút thẻ giới thiệu loại quân sắp đánh
@@ -602,14 +597,19 @@ update_log.v0_9.qol.1,Đổi phím góc nhìn thứ ba từ F5 sang T
 update_log.v0_9.qol.2,"Kinh tế mới: vàng trả ngay khi quân chết, chỉ huy kết liễu được trọn vàng, trụ được 35%"
 update_log.v0_9.qol.4,"Hướng dẫn lần đầu viết lại theo luật mới, tự mở Toàn tri thư khi gặp cơ chế mới"
 update_log.v0_9.qol.5,Vòng tầm tối thiểu của trụ Cannon
-update_log.v0_9.qol.6,Giữ E ở trạm hồi phục có gợi ý trên màn hình
+update_log.v0_9.qol.6,"Trạm hồi phục [b]tự hồi máu[/b] khi chỉ huy đứng gần, bị đánh thì ngừng 3 giây"
 update_log.v0_9.qol.7,"Bỏ qua được đoạn cáo đi ra cửa"
-update_log.v0_9.qol.8,Bật tắt vòng sáng ô xây dựng bằng phím H
+update_log.v0_9.qol.8,Bật tắt vòng sáng ô xây dựng bằng phím G
 update_log.v0_9.qol.9,"Cân bằng lại: quân và Bulwark yếu hơn, kỹ năng và thẻ bị động mạnh hơn, nhiều vàng đầu trận hơn"
 update_log.v0_9.qol.10,Đòn chém và đâm của Bulwark được báo trước trên mặt đất
 update_log.v0_9.qol.11,"Sửa Thành bằng phím R: cần còn lượt, 1 Mithril và chỉ huy ở gần"
 update_log.v0_9.qol.12,"Cân bằng chỉ huy và trụ: trụ Arrow yếu hơn, Cannon và trạm hồi phục rẻ hơn"
 update_log.v0_9.qol.13,"Camera giữ nguyên góc nhìn qua các wave, chỉ phím T mới đổi"
+update_log.v0_9.qol.14,"Thêm [b]đồng hồ wave[/b] dưới số wave, viền đồng hồ nháy đỏ khi sắp hết giờ"
+update_log.v0_9.qol.15,"Ở Frontline, [b]ấn B một lần[/b] gần ô: góc nhìn trên xuống mở bảng xây dựng, góc nhìn thứ ba mở vòng chọn"
+update_log.v0_9.qol.16,"Ô trong tầm sáng viền trắng, ô sẽ mở sáng [b]vàng nâu[/b] kèm nhắc phím"
+update_log.v0_9.qol.17,"Vòng chọn ghi [b]lý do[/b] ở ô đang khóa"
+update_log.v0_9.qol.18,"Ở Frontline, rê chuột vào trụ không còn viền vàng"
 update_log.v0_9.bug.1,Trạm hồi phục bị phá không còn báo là cạn máu
 update_log.v0_9.bug.2,Đòn đầu tiên lên quân nhiều máu không còn hiện thành hồi máu
 update_log.v0_9.bug.3,Giảm tình trạng giật khung hình khi chơi game
@@ -702,8 +702,7 @@ controls.skill_2,Kỹ năng 2
 controls.skill_3,Kỹ năng 3
 controls.character_status,Bảng nhân vật
 controls.mode_switch,Đổi chế độ chỉ huy
-controls.heal_channel,Hồi máu tại trạm (giữ)
-controls.slot_wheel,Mở vòng chọn ô
+controls.slot_wheel,Mở bảng xây dựng tại ô
 controls.slot_highlight_toggle,Bật/tắt vòng sáng ô
 controls.weapon_swap,Đổi vũ khí
 controls.emergency_repair,Sửa thành khẩn cấp
@@ -826,9 +825,16 @@ wheel.tower_tier,{name} {tier}
 wheel.ruined,Đổ nát · {name} {tier}
 wheel.build_title,Xây trụ
 wheel.more,Thêm
+wheel.lock.occupied,Ô đã có công trình
+wheel.lock.empty,Ô trống
+wheel.prompt_hint,Ấn {key} để mở bảng xây dựng
+wheel.lock.ruined,Ô đang đổ nát
+wheel.lock.reclaim_starter,Tháp có sẵn không thu hồi được
+wheel.lock.reclaim_used,Tháp đã được dùng
+wheel.lock.reclaim_expired,Hết thời gian thu hồi
 menu.encyclopedia,Toàn tri thư
-tutorial.key.wheel,G
-tutorial.key.hold_wheel,Giữ để mở vòng chọn
+tutorial.key.wheel,B
+tutorial.key.hold_wheel,Ấn để mở bảng xây dựng
 tutorial.key.tab,Tab
 tutorial.key.commander_click,Hoặc sang Chỉ huy rồi click ô sáng
 victory.tile.time,Thời gian
@@ -973,7 +979,7 @@ Tên của Cung thủ bay qua Rào chắn.
 Không được chặn kín đường đi của quân."
 bestiary.tower.heal_station.lore,"Trạm hồi phục là tòa tháp mang ma lực của thần linh, chữa lành cho những linh hồn quả cảm.
 Nó không cần nguồn năng lượng nào: chừng nào người cầm kiếm còn muốn chiến đấu, nó còn phát sáng."
-bestiary.tower.heal_station.role,"Giữ E gần trạm để chuyển máu từ kho sang Chỉ huy, kể cả lúc Chuẩn bị. Đặt tối đa hai trạm trên mặt đất."
+bestiary.tower.heal_station.role,"Đứng gần trạm để tự chuyển máu từ kho sang Chỉ huy, kể cả lúc Chuẩn bị. Đặt tối đa hai trạm trên mặt đất."
 bestiary.tower.heal_station.tips,"Kho máu không bao giờ tự hồi, kể cả khi vào Chuẩn bị.
 Cạn kho hoặc bị phá thì thành đổ nát. Xây lại là cách duy nhất để có kho đầy.
 Nâng cấp chỉ cộng thêm phần kho chênh lệch, không làm đầy lại kho.
@@ -1102,14 +1108,14 @@ Lối ra quân của wave sắp tới được đánh dấu trên chiến trư�
 bestiary.guide.modes.1,"Ở Tiền tuyến, chỉ huy cầm kiếm trực tiếp ra trận: di chuyển, chém, lướt né, dùng kỹ năng chủ động.
 Có mặt ở tiền tuyến cũng giúp cả phòng tuyến: tháp ở gần chỉ huy gây thêm sát thương.
 Chỉ huy tự tay kết liễu quân thì nhận đủ vàng; tháp kết liễu chỉ được {last_hit}%.
-Đổi lại, chỉ huy có thể bị đánh. Máu về 0 ở tiền tuyến là thua. Khi máu thấp, đứng gần Trạm hồi phục và giữ E để hồi máu."
+Đổi lại, chỉ huy có thể bị đánh. Máu về 0 ở tiền tuyến là thua. Khi máu thấp, đứng gần Trạm hồi phục để tự hồi máu."
 bestiary.guide.modes.2,"Bấm Tab để lui về vị trí chỉ huy trên tường thành. Ở đây chỉ huy không thể bị tấn công.
 Từ trên cao, bạn quan sát chiến trường, bấm thẳng vào tháp hoặc ô để xây, nâng cấp, bán và đổi mục tiêu ưu tiên.
 Sửa thành, phím R, hồi {repair}% máu Thành, tốn 1 Mithril và 1 lượt; ở vị trí chỉ huy luôn được tính là đang gần Thành. Có {charges} lượt cho cả lượt chơi, hạ boss được thêm 1 lượt.
 Cái giá: chỉ huy không đánh, không dùng kỹ năng, tháp mất phần sát thương cộng thêm, và mọi quân chết chỉ cho {last_hit}% vàng."
 bestiary.guide.build.1,"Mọi công trình xây, nâng cấp, bán được ngay trong trận, lúc nào cũng được. Mỗi lượt chơi bắt đầu với 0 vàng và hai tháp có sẵn: một Tháp cung và một Tháp pháo.
 Có 4 ô trên tường thành và tối đa 3 công trình trên mặt đất. Công trình trên mặt đất không được chặn kín đường đi của quân địch, và không xây được khi có quân địch đứng sát ô.
-Ở vị trí chỉ huy: bấm vào tháp hoặc ô để mở bảng bên phải. Ở tiền tuyến: chạy tới ô rồi giữ G để mở vòng chọn Xây, Nâng cấp, Bán, Thu hồi. Giữ Shift để xem tầm bắn của mọi tháp.
+Ở vị trí chỉ huy: bấm vào tháp hoặc ô để mở bảng bên phải. Ở tiền tuyến: chạy tới ô rồi bấm B để mở bảng xây dựng (góc nhìn thứ ba mở vòng chọn). Giữ Shift để xem tầm bắn của mọi tháp.
 Bán được hoàn {sell}% số vàng đã bỏ ra. Đặt nhầm thì Thu hồi trong {reclaim} giây đầu, khi tháp chưa bắn phát nào, được hoàn đủ.
 Tháp đổi hình dạng ở cấp {tier2} và {tier3}. Muốn vượt hai mốc này, chỉ huy cần đạt cấp {gate2} và cấp {gate3}.
 Tháp bị phá sẽ thành đống đổ nát. Bạn có thể xây lại đúng cấp cũ ngay, hoặc dọn đổ nát miễn phí để lấy lại chỗ."
@@ -1160,8 +1166,8 @@ Space: lướt né.
 Q: Khiêu khích.
 1, 2, 3: kỹ năng chủ động.
 F: đổi sang vũ khí kế tiếp. Giữ F: mở vòng chọn vũ khí.
-Giữ E: hồi máu khi đứng gần Trạm hồi phục."
-bestiary.guide.keys.4,"Giữ G: mở vòng chọn Xây, Nâng cấp, Bán, Thu hồi tại ô gần nhất, ở Tiền tuyến.
+Đứng gần Trạm hồi phục: tự hồi máu, bị đánh thì ngừng vài giây."
+bestiary.guide.keys.4,"B: mở bảng xây dựng tại ô gần nhất, ở Tiền tuyến (góc nhìn thứ ba mở vòng chọn).
 Chuột trái vào tháp hoặc ô: mở bảng xây, bảng tháp, ở vị trí chỉ huy.
 U: nâng cấp tháp đang chọn. Delete: bán tháp đang chọn.
 Giữ Shift: hiện tầm bắn của mọi tháp.

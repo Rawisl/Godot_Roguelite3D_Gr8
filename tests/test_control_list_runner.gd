@@ -1,7 +1,7 @@
 extends Node
 
 ## Smoke test of the control list in the settings: the third-person view row shows the key the
-## camera really listens to.
+## camera really listens to, and the build rows show their current keys.
 
 const ControlListScript := preload("res://ui/screens/control_list.gd")
 
@@ -13,6 +13,8 @@ var fails: int = 0
 
 
 func _ready() -> void:
+	test_build_key_rows()
+
 	var list := ControlListScript.new() as ScrollContainer
 	add_child(list)
 	var shown := _binding_of(list, tr("controls.camera_view"))
@@ -32,6 +34,17 @@ func _ready() -> void:
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	if quit_when_done:
 		get_tree().quit(0 if fails == 0 else 1)
+
+
+func test_build_key_rows() -> void:
+	var list := ControlListScript.new() as ScrollContainer
+	add_child(list)
+	var wheel := _binding_of(list, tr("controls.slot_wheel"))
+	assert_true(wheel == "B", "slot wheel row shows B (got '%s')" % wheel)
+	var highlight := _binding_of(list, tr("controls.slot_highlight_toggle"))
+	assert_true(highlight == "G", "slot highlight row shows G (got '%s')" % highlight)
+	assert_true(_binding_of(list, tr("controls.heal_channel")) == "", "there is no heal key row")
+	list.free()
 
 
 ## Text of the key button standing next to the label, "" when there is no such row.

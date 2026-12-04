@@ -39,6 +39,23 @@ static func blocked_text(reason: StringName) -> String:
 	return ""
 
 
+## Why a tower cannot be built, for each reason of BuildService.get_build_options() and the
+## transaction blocks. Unknown reasons give no text.
+static func build_reason_text(reason: StringName) -> String:
+	match reason:
+		&"GROUND_FULL":
+			return UiFormat.tr_fmt(&"panel.build.ground_full", {"max": GameConfig.max_ground_buildings})
+		&"HEAL_LIMIT":
+			return UiFormat.tr_fmt(&"panel.build.heal_limit", {"max": GameConfig.heal_tower_max_count})
+		&"BLOCKS_PATH":
+			return TranslationServer.translate(&"panel.build.blocks_path")
+		&"TUTORIAL":
+			return TranslationServer.translate(&"panel.build.tutorial")
+		&"ENEMY_IN_CELL":
+			return TranslationServer.translate(&"panel.build.enemy_in_cell")
+	return blocked_text(reason)
+
+
 ## Reclaim of the tower on this slot: {available, refund, left} with left the share of the
 ## window still open (1 just after placing, 0 when it closed). Empty when there is no tower or the
 ## tower never had a window (starter towers).

@@ -87,12 +87,21 @@ func test_input_map() -> void:
 	for action in expected_actions:
 		assert_true(InputMap.has_action(action), "InputMap contains action '%s'" % action)
 
-	var contract_keys := {&"weapon_swap": KEY_F, &"slot_wheel": KEY_G, &"slot_highlight_toggle": KEY_H}
+	var contract_keys := {&"weapon_swap": KEY_F, &"slot_wheel": KEY_B, &"slot_highlight_toggle": KEY_G}
 	for action: StringName in contract_keys:
 		var events := InputMap.action_get_events(action)
 		assert_true(events.size() == 1 and events[0] is InputEventKey
 			and events[0].physical_keycode == contract_keys[action], "%s has its physical binding" % action)
 	assert_true(not InputMap.has_action(&"retreat") and not InputMap.has_action(&"build_toggle"), "Removed actions are absent")
+	assert_true(not InputMap.has_action(&"heal_channel"), "Healing has no input action")
+	var b_actions: Array[StringName] = []
+	for action: StringName in InputMap.get_actions():
+		if String(action).begins_with("ui_"):
+			continue
+		for event in InputMap.action_get_events(action):
+			if event is InputEventKey and event.physical_keycode == KEY_B:
+				b_actions.append(action)
+	assert_true(b_actions == [&"slot_wheel"], "Only the slot wheel is bound to B (got %s)" % [b_actions])
 
 	# Verify physical_keycode for keyboard events
 	var keys_using_physical := true

@@ -93,7 +93,7 @@ func _make_button(opt: Dictionary) -> Button:
 	b.disabled = short or reason != &""
 	var warning := ""
 	if reason != &"":
-		warning = _reason_text(reason)
+		warning = SlotActions.build_reason_text(reason)
 	elif short:
 		warning = UiFormat.tr_fmt(&"panel.need_gold", {"gold": opt.shortfall})
 	var row := HBoxContainer.new()
@@ -136,21 +136,6 @@ func _add_icon(row: HBoxContainer, texture: Texture2D, width: int) -> void:
 	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	image.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(image)
-
-## Text for each reason from BuildService.get_build_options(). Unknown reasons give no text.
-func _reason_text(reason: StringName) -> String:
-	match reason:
-		&"GROUND_FULL":
-			return UiFormat.tr_fmt(&"panel.build.ground_full", {"max": GameConfig.max_ground_buildings})
-		&"HEAL_LIMIT":
-			return UiFormat.tr_fmt(&"panel.build.heal_limit", {"max": GameConfig.heal_tower_max_count})
-		&"BLOCKS_PATH":
-			return tr(&"panel.build.blocks_path")
-		&"TUTORIAL":
-			return tr(&"panel.build.tutorial")
-		&"ENEMY_IN_CELL":
-			return tr(&"panel.build.enemy_in_cell")
-	return SlotActions.blocked_text(reason)
 
 func _on_build_pressed(type: StringName, level: int) -> void:
 	if _locked:

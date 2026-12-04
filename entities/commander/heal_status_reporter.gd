@@ -40,10 +40,9 @@ func _process(_delta: float) -> void:
 		reason = &"DEAD"
 	elif reason == &"NO_STATION_IN_RANGE" and alive == 0:
 		reason = &"DEPLETED"
-	var duration: float = _commander.get_stat(&"heal_hold_time", 1.0)
-	var remaining := maxf(0.0, duration - _channel.hold_time) if _channel.phase != HealChannel.HEALING else 0.0
-	var progress := clampf(_channel.hold_time / maxf(duration, 0.000001), 0.0, 1.0)
-	EventBus.heal_status_updated.emit(_channel.phase, reason, progress, remaining,
+	# There is no hold any more; the remaining time is the wait after a hit.
+	var remaining := _channel.get_interrupt_left() if reason == &"UNDER_ATTACK" else 0.0
+	EventBus.heal_status_updated.emit(_channel.phase, reason, 0.0, remaining,
 		_channel.get_heal_rate(), alive, total)
 
 

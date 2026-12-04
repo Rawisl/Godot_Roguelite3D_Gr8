@@ -27,11 +27,6 @@ func _run() -> void:
 	_press([&"skill_3", &"skill_2", &"attack"])
 	_check("lower skill slot wins, skill beats attack", _next() == &"skill_2")
 
-	_press([&"heal_channel", &"mode_switch"])
-	_check("mode switch beats heal", _next() == &"mode_switch")
-	_press([&"heal_channel"])
-	_check("heal is accepted alone", _next() == &"heal_channel")
-
 	# Buffer window.
 	_busy = 0.40
 	_press([&"attack"])
@@ -68,12 +63,6 @@ func _run() -> void:
 	_check("same priority keeps a single slot", _input.get_buffered() == &"battle_cry")
 	_busy = 0.0
 	_next()
-
-	# Heal is never queued either.
-	_busy = 0.10
-	_press([&"heal_channel"])
-	_check("heal while busy is ignored", _next() == &"" and _input.get_buffered() == &"")
-	_busy = 0.0
 
 	# Mode switch is never queued.
 	_busy = 0.10
@@ -118,8 +107,8 @@ func _run() -> void:
 	Input.action_release(&"move_up")
 	_next()
 
-	_check("heal_channel and camera_recenter exist in InputMap",
-			InputMap.has_action(&"heal_channel") and InputMap.has_action(&"camera_recenter"))
+	_check("healing has no action in InputMap", not InputMap.has_action(&"heal_channel"))
+	_check("camera_recenter exists in InputMap", InputMap.has_action(&"camera_recenter"))
 
 func _press(actions: Array[StringName]) -> void:
 	for action in actions:

@@ -64,7 +64,6 @@ func _ready() -> void:
 	await test_upgrade_to_max_station()
 	await test_rebuild_full_store()
 
-	Input.action_release(&"heal_channel")
 	print("=======================================================")
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	print("=======================================================\n")
@@ -113,7 +112,6 @@ func _reset() -> void:
 		_commander.free()
 	_commander = null
 	_channel = null
-	Input.action_release(&"heal_channel")
 	for node in get_tree().get_nodes_in_group(&"slot"):
 		(node as Slot).set_state(Enums.SlotState.EMPTY)
 	# Towers of the last group are freed on the next frame.
@@ -397,7 +395,6 @@ func test_real_channel() -> void:
 	_service.build(&"G1", &"heal_station")
 	var s := _station()
 	_spawn_commander()
-	Input.action_press(&"heal_channel")
 	_tick(1.1)
 	assert_true(_channel.phase == HealChannel.HEALING, "channel is HEALING")
 	assert_true(_channel.get_source() == s, "source is the station")
@@ -413,7 +410,6 @@ func test_destroyed_mid_heal() -> void:
 	_service.build(&"G1", &"heal_station")
 	var s := _station()
 	_spawn_commander()
-	Input.action_press(&"heal_channel")
 	_tick(1.6)
 	assert_true(_channel.phase == HealChannel.HEALING, "channel is HEALING before the hit")
 	var hp: int = _commander.health.hp
@@ -431,7 +427,6 @@ func test_destroyed_mid_heal() -> void:
 	_tick(0.5)
 	assert_true(_channel.phase == HealChannel.IDLE, "still IDLE")
 	assert_true(_commander.health.hp == hp, "HP still unchanged")
-	Input.action_release(&"heal_channel")
 
 func test_upgrade_keeps_store() -> void:
 	print("

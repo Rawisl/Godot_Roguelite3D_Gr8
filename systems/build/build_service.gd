@@ -491,6 +491,8 @@ func get_tower_info(slot_id: StringName) -> Dictionary:
 		"can_reclaim": t.can_reclaim(),
 		"reclaim_value": t.invested_gold,
 		"reclaim_time_left": t.get_reclaim_time_left(),
+		"is_starter": t.is_starter,
+		"has_been_used": t.has_been_used,
 	}
 	if not info.is_max:
 		var cost: int = t.data.levels[t.level].build_cost

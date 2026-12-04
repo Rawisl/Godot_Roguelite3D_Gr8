@@ -1,30 +1,20 @@
 class_name HealPrompt
 extends Control
 
-const ACTION := &"heal_channel"
 const IDLE := &"IDLE"
-const HOLD := &"HOLD"
 const HEALING := &"HEALING"
 
 ## Height above the station where the marker sits, in metres.
 @export var marker_height := 2.6
-## Look of a marker that cannot be used right now (greyed, as HazardGate does).
-@export var locked_modulate := Color(1, 1, 1, 0.6)
-## How fast the bar follows the progress, per second.
-@export var bar_speed := 20.0
 
 var _state: StringName = IDLE
 var _reason: StringName = &""
-var _progress := 0.0
+var _remaining := 0.0
 var _rate := 0.0
-var _shown_progress := 0.0
 var _station: Node3D = null
 var _drained := false
 
-@onready var _key_cap: Control = %KeyCap
-@onready var _key: Label = %KeyLabel
 @onready var _status: Label = %Status
-@onready var _bar: ProgressBar = %HoldBar
 @onready var _store: Label = %Store
 
 func _ready() -> void:
@@ -32,10 +22,9 @@ func _ready() -> void:
 	# Runs while paused too, so the marker shows the pause instead of freezing on stale text.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
-	_key.text = _key_text()
 	EventBus.heal_status_updated.connect(_on_status_updated)
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	_station = _find_station()
 	_drained = _station != null and _station.is_in_group(Slot.DRAINED_HEAL_STATION_GROUP)
 	var show_marker := _station != null
@@ -43,7 +32,7 @@ func _process(delta: float) -> void:
 		visible = show_marker
 	if not show_marker:
 		return
-	_refresh(delta)
+	_refresh()
 	_place()
 
 func _find_station() -> Node3D:
@@ -76,19 +65,8 @@ func _find_station() -> Node3D:
 			best_distance = distance
 	return best
 
-func _refresh(delta: float) -> void:
-	var usable := can_use()
-	var holding := usable and _state == HOLD
-	_key_cap.modulate = Color.WHITE if usable else locked_modulate
-	_key_cap.position.y = 2.0 if holding else 0.0
+func _refresh() -> void:
 	_status.text = tr(&"hud.heal.prompt_drained") if _drained else _status_text()
-	_bar.visible = holding
-	if holding:
-		_shown_progress = move_toward(_shown_progress, _progress, bar_speed * delta)
-		_bar.value = _shown_progress
-	else:
-		_shown_progress = 0.0
-		_bar.value = 0.0
 	if _drained:
 		_store.text = tr(&"hud.heal.prompt_drained_detail")
 		return
@@ -96,14 +74,13 @@ func _refresh(delta: float) -> void:
 	_store.text = UiFormat.tr_fmt(&"hud.heal.prompt_store", {
 		"hp": UiFormat.num(_station.get(&"hp")), "max": UiFormat.num(max_hp)})
 
-## True when a hold would start or is already going; otherwise the status line says why not.
-func can_use() -> bool:
-	return (visible and not _drained and not ScreenManager.has_dialog()
-		and (_state == HOLD or _state == HEALING or _reason.is_empty()))
-
 func _status_text() -> String:
 	if _state == HEALING:
 		return UiFormat.tr_fmt(&"hud.heal.healing", {"rate": UiFormat.num(_rate)})
+	if _reason == &"UNDER_ATTACK":
+		# Rounded up to a tenth, so the wait never reads as 0 while it still runs.
+		var seconds := ceilf(_remaining * 10.0 - 0.001) / 10.0
+		return UiFormat.tr_fmt(&"hud.heal.under_attack", {"seconds": UiFormat.num(seconds)})
 	return tr(_status_reason_key())
 
 func _status_reason_key() -> StringName:
@@ -113,8 +90,6 @@ func _status_reason_key() -> StringName:
 		&"PAUSED": return &"hud.heal.paused"
 		&"NO_STATION_IN_RANGE": return &"hud.heal.too_far"
 		&"FULL_HP": return &"hud.heal.full_hp"
-		&"NOT_IDLE": return &"hud.heal.busy"
-		&"RELEASE_AND_PRESS_E": return &"hud.heal.release"
 	return &"hud.heal.prompt"
 
 ## Over the station, as HazardGate sits over its tower.
@@ -129,18 +104,9 @@ func _place() -> void:
 		return
 	position = cam.unproject_position(point) - Vector2(size.x * 0.5, size.y)
 
-func _on_status_updated(state: StringName, reason: StringName, progress: float,
-		_remaining: float, rate: float, _alive: int, _total: int) -> void:
+func _on_status_updated(state: StringName, reason: StringName, _progress: float,
+		remaining: float, rate: float, _alive: int, _total: int) -> void:
 	_state = state
 	_reason = reason
-	_progress = progress
+	_remaining = remaining
 	_rate = rate
-
-func _key_text() -> String:
-	if not InputMap.has_action(ACTION):
-		return ""
-	for event in InputMap.action_get_events(ACTION):
-		var key := event as InputEventKey
-		if key != null:
-			return OS.get_keycode_string(key.physical_keycode if key.physical_keycode != KEY_NONE else key.keycode)
-	return ""

@@ -258,9 +258,9 @@ func _update_ui() -> void:
 		_station_labels[i].text = "%s  %.0f/%.0f" % [_stations[i].slot_id, _stations[i].hp, _stations[i].max_hp]
 	var heal: HealChannel = _commander.get_node("HealChannel")
 	var heal_source := heal.get_source()
-	var heal_line := "Heal: %s    hold: %.2f s    source: %s    rate: %.0f HP/s    E held: %s    blocked by: %s" % [
-			heal.phase, heal.hold_time, heal_source.slot_id if heal_source != null else "-", heal.get_heal_rate(),
-			Input.is_action_pressed(&"heal_channel"), heal.get_block_reason()]
+	var heal_line := "Heal: %s    wait: %.2f s    source: %s    rate: %.0f HP/s    blocked by: %s" % [
+			heal.phase, heal.get_interrupt_left(), heal_source.slot_id if heal_source != null else "-",
+			heal.get_heal_rate(), heal.get_block_reason()]
 
 	_info.text = """[TIME PLAYTEST]
 time_scale: x%d    paused: %s    Engine.time_scale: %.1f

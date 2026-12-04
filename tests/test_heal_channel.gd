@@ -17,7 +17,6 @@ var _build: BuildService
 var _rewards: RewardService
 var _stations: Array[HealStation] = []
 var _events: Array[StringName] = []
-var _hold_events := 0
 
 func _ready() -> void:
 	EventBus.heal_state_changed.connect(_on_heal_state)
@@ -29,8 +28,6 @@ func _ready() -> void:
 
 func _on_heal_state(state: StringName, _source: StringName, _progress: float) -> void:
 	_events.append(state)
-	if state == HealChannel.HOLD:
-		_hold_events += 1
 
 # Fresh commander in COMBAT with one station 1 m away, missing 50 HP.
 func _setup(station_hp := 300.0, station_distance := 1.0, second_distance := INF) -> void:
@@ -40,7 +37,6 @@ func _setup(station_hp := 300.0, station_distance := 1.0, second_distance := INF
 		_fixture.free()
 	_stations.clear()
 	_events.clear()
-	_hold_events = 0
 	_fixture = Node3D.new()
 	add_child(_fixture)
 	var gold := GoldManager.new()
@@ -86,11 +82,13 @@ func _tick(seconds: float) -> void:
 	for i in ticks:
 		_channel._physics_process(TICK)
 
-func _hold() -> void:
-	Input.action_press(&"heal_channel")
+func _hit(amount := 5) -> void:
+	_commander.take_damage(DamageInfo.new(amount, Enums.DamageType.TRUE))
+
+func _healing() -> bool:
+	return _channel.phase == HealChannel.HEALING
 
 func _release_all() -> void:
-	Input.action_release(&"heal_channel")
 	for action in [&"move_up", &"move_down", &"move_left", &"move_right"]:
 		Input.action_release(action)
 
@@ -98,157 +96,181 @@ func _station(index := 0) -> HealStation:
 	return _stations[index]
 
 func _run() -> void:
-	_test_hold_gate()
-	_test_conditions()
-	_test_cancels()
-	await _test_formula()
-	_test_edge_cases()
-	_test_stations()
+	test_auto_start()
+	test_movement_and_actions_do_not_stop()
+	test_interrupt_after_hit()
+	test_interrupt_started_out_of_range()
+	test_interrupt_time_from_stats()
+	test_conditions()
+	test_cancels()
+	await test_formula()
+	test_edge_cases()
+	test_stations()
 
-func _test_hold_gate() -> void:
+func test_auto_start() -> void:
 	_setup()
-	_hold()
-	_tick(0.9)
-	_check("hold in progress at 0.9 s", _channel.phase == HealChannel.HOLD)
-	_check("no HP healed while holding", _commander.health.hp == 50 and _station().hp == 300.0)
+	_tick(TICK)
+	_check("healing starts on the first tick with no key", _healing())
+	_check("only a HEALING event is sent", _events == [HealChannel.HEALING])
+	_check("no HP moves on the starting tick", _commander.health.hp == 50 and _station().hp == 300.0)
+	_tick(1.0)
+	var rate := _channel.get_heal_rate()
+	var k := rate / (_commander.get_stat(&"heal_drain_rate", 20.0) as float)
+	var gained: float = _commander.health.get_precise_hp() - 50.0
+	_check("HP rises at the heal rate", absf(gained - rate) < 0.01)
+	_check("the store pays gain / k", absf(300.0 - _station().hp - gained / k) < 0.01)
+
+func test_movement_and_actions_do_not_stop() -> void:
+	var actions := {
+		"moving": func(): Input.action_press(&"move_right"),
+		"attacking": func(): _commander.is_attacking = true,
+		"dodging": func(): _commander.is_dodging = true,
+		"using a skill": func(): _commander.is_using_skill = true,
+		"stunned": func(): _commander.apply_stun(0.5),
+		"knocked back": func(): _commander._knockback_velocity = Vector3(3, 0, 0),
+	}
+	for label in actions:
+		_setup()
+		_tick(0.2)
+		actions[label].call()
+		if label == "moving":
+			_check("moving: the commander is trying to move", _commander.is_trying_to_move())
+		else:
+			_check("%s: the commander is not idle" % label, label == "knocked back" or not _commander.is_idle())
+		var hp: float = _commander.health.get_precise_hp()
+		_tick(0.5)
+		_check("%s keeps healing" % label, _healing() and _commander.health.get_precise_hp() > hp
+			and not _events.has(HealChannel.CANCELLED))
+		_release_all()
+	_setup()
+	_commander.is_attacking = true
 	_tick(0.2)
-	_check("healing after 1.0 s of hold", _channel.phase == HealChannel.HEALING)
-	_check("events are HOLD then HEALING", _events.size() >= 2 and _events[0] == HealChannel.HOLD and _events.back() == HealChannel.HEALING)
-	_check("hold progress sent at most 10 times a second", _hold_events <= 11)
+	_check("healing also starts while attacking", _healing())
 
+func test_interrupt_after_hit() -> void:
 	_setup()
-	_hold()
-	_tick(0.6)
-	Input.action_release(&"heal_channel")
-	_tick(TICK * 2)
-	_check("releasing early resets the hold", _channel.phase == HealChannel.IDLE and _channel.hold_time == 0.0)
-	_hold()
-	_tick(0.9)
-	_check("a new hold starts from zero", _channel.phase == HealChannel.HOLD)
-
-	_setup()
-	_hold()
-	_tick(1.1)
-	Input.action_release(&"heal_channel")
 	_tick(0.5)
-	_check("releasing E during healing does not stop it", _channel.phase == HealChannel.HEALING and _commander.health.hp > 50)
+	_hit()
+	_check("a hit while healing sends CANCELLED", _events.back() == HealChannel.CANCELLED and not _healing())
+	_check("the reason is UNDER_ATTACK", _channel.get_block_reason() == &"UNDER_ATTACK")
+	var hp: float = _commander.health.get_precise_hp()
+	var store := _station().hp
+	_tick(2.9)
+	_check("no healing at 2.9 s after the hit", not _healing()
+		and is_equal_approx(_commander.health.get_precise_hp(), hp) and is_equal_approx(_station().hp, store))
+	_tick(0.1 + TICK)
+	_check("healing resumes on its own after 3.0 s", _healing())
 
-func _test_conditions() -> void:
+	_setup()
+	_tick(0.5)
+	_hit()
+	_tick(2.0)
+	_hit()
+	_tick(2.9)
+	_check("a second hit restarts the full wait", not _healing())
+	_tick(0.1 + TICK)
+	_check("and healing resumes 3.0 s after the second hit", _healing())
+
+func test_interrupt_started_out_of_range() -> void:
+	_setup(300.0, 3.5)
+	_tick(0.2)
+	_hit()
+	_tick(1.0)
+	_commander.global_position = Vector3(1.0, 0, 0)
+	_tick(1.9)
+	_check("a hit taken out of range still blocks inside it",
+		not _healing() and _channel.get_block_reason() == &"UNDER_ATTACK")
+	_tick(0.1 + TICK)
+	_check("healing starts once that wait ends", _healing())
+
+func test_interrupt_time_from_stats() -> void:
+	_setup()
+	_commander.stat_block.set_add(&"heal_interrupt_time", &"test", 1.0 - _commander.get_stat(&"heal_interrupt_time", 3.0))
+	_check("the wait is read from the commander stats",
+		is_equal_approx(_commander.get_stat(&"heal_interrupt_time", 3.0), 1.0))
+	_tick(0.2)
+	_hit()
+	_tick(0.9)
+	_check("still waiting at 0.9 s of a 1.0 s wait", not _healing())
+	_tick(0.1 + TICK)
+	_check("healing resumes after 1.0 s", _healing())
+
+func test_conditions() -> void:
 	for state in [&"SUMMARY", &"BOSS_INTRO", &"HAZARD_TRIAL"]:
 		_setup()
 		EventBus.state_changed.emit(state, GameState.wave_state)
-		_hold()
-		_tick(1.5)
-		_check_blocked("no hold in %s" % state, &"WAVE_STATE")
+		_tick(0.5)
+		_check_blocked("no healing in %s" % state, &"WAVE_STATE")
 
 	for state in [&"PREP", &"BOSS_COMBAT"]:
 		_setup()
 		EventBus.state_changed.emit(state, GameState.wave_state)
-		_hold()
-		_tick(1.2)
-		_check("hold works in %s" % state, _channel.phase == HealChannel.HEALING)
+		_tick(0.2)
+		_check("healing works in %s" % state, _healing())
 
 	_setup()
-	_hold()
-	_tick(1.2)
+	_tick(0.2)
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-	_check("a wave ending keeps the channel", _channel.phase == HealChannel.HEALING)
+	_check("a wave ending keeps the channel", _healing())
 
 	_setup()
+	_commander.is_commander_mode = true
 	EventBus.commander_mode_changed.emit(&"COMMANDER")
-	_hold()
-	_tick(1.5)
-	_check_blocked("no hold in Commander mode", &"COMMANDER_MODE")
+	_tick(0.5)
+	_check_blocked("no healing in Commander mode", &"COMMANDER_MODE")
 
 	_setup()
 	_commander.health.hp = _commander.health.max_hp
-	_hold()
-	_tick(1.5)
-	_check_blocked("no hold at full HP", &"FULL_HP")
+	_tick(0.5)
+	_check_blocked("no healing at full HP", &"FULL_HP")
 
 	_setup(300.0, 3.5)
-	_hold()
-	_tick(1.5)
-	_check_blocked("no hold beyond 3 m", &"NO_STATION_IN_RANGE")
+	_tick(0.5)
+	_check_blocked("no healing beyond 3 m", &"NO_STATION_IN_RANGE")
 
 	_setup(0.0)
-	_hold()
-	_tick(1.5)
-	_check_blocked("no hold on an empty station", &"NO_STATION_IN_RANGE")
+	_tick(0.5)
+	_check_blocked("no healing from an empty station", &"NO_STATION_IN_RANGE")
 
 	_setup()
-	_hold()
+	TimeManager.request_pause(TimeManager.REASON_USER)
 	_tick(0.5)
-	_commander.global_position = Vector3(-1.0, 0, 0)
-	_tick(0.2)
-	_check("hold survives while in range and moves on", _channel.phase == HealChannel.HOLD)
+	_check_blocked("no healing while paused", &"PAUSED")
+	TimeManager.release_pause(TimeManager.REASON_USER)
 
 func _check_blocked(label: String, reason: StringName) -> void:
-	_check(label, _channel.phase == HealChannel.IDLE and _channel.hold_time == 0.0
-		and _channel.get_block_reason() == reason)
+	_check(label, _channel.phase == HealChannel.IDLE and _channel.get_block_reason() == reason)
 
-func _test_cancels() -> void:
+func test_cancels() -> void:
 	var cancels := {
-		"move": func(): Input.action_press(&"move_right"),
-		"dodge": func(): _commander.is_dodging = true,
-		"attack": func(): _commander.is_attacking = true,
-		"skill or battle cry": func(): _commander.is_using_skill = true,
-		"recall": func(): _commander._mode_switch.request(),
-		"damage": func(): _commander.take_damage(DamageInfo.new(5, Enums.DamageType.SLASH)),
-		"area damage": func(): _commander.take_damage(DamageInfo.new(5, Enums.DamageType.BLAST)),
-		"stun": func(): _commander.apply_stun(0.5),
-		"knockback": func(): _commander._knockback_velocity = Vector3(3, 0, 0),
-		"leaving range": func(): _commander.global_position = Vector3(-5, 0, 0),
+		"damage": func(): _hit(),
 		"pause": func(): TimeManager.request_pause(TimeManager.REASON_USER),
 		"focus loss": func(): _channel.notification(NOTIFICATION_APPLICATION_FOCUS_OUT),
+		"mode switch": func(): EventBus.commander_mode_changed.emit(&"COMMANDER"),
+		"hazard": func(): EventBus.state_changed.emit(&"HAZARD_TRIAL", GameState.wave_state),
 		"death": func(): _commander.take_damage(DamageInfo.new(500, Enums.DamageType.TRUE)),
 	}
-	for phase_name in [HealChannel.HOLD, HealChannel.HEALING]:
-		var wait := 0.5 if phase_name == HealChannel.HOLD else 1.3
-		for label in cancels:
-			_setup()
-			_hold()
-			_tick(wait)
-			_check("%s: reached %s" % [label, phase_name], _channel.phase == phase_name)
-			var hp_before: float = _commander.health.get_precise_hp()
-			cancels[label].call()
-			var hp_after: float = _commander.health.get_precise_hp()
-			var store_after := _station().hp
-			_tick(TICK * 2)
-			_check("%s cancels %s" % [label, phase_name], _channel.phase == HealChannel.IDLE and _events.has(HealChannel.CANCELLED))
-			_check("%s: no healing or drain after cancellation" % label,
-				is_equal_approx(_commander.health.get_precise_hp(), hp_after) and is_equal_approx(_station().hp, store_after))
-			if phase_name == HealChannel.HEALING and label != "damage" and label != "area damage" and label != "death":
-				_check("%s keeps the healed HP" % label, is_equal_approx(hp_after, hp_before))
-			_commander.is_dodging = false
-			_commander.is_attacking = false
-			_commander.is_using_skill = false
-			_commander.is_stunned = false
-			_commander._knockback_velocity = Vector3.ZERO
-			_commander._mode_switch.interrupt_recall()
-			TimeManager.release_pause(TimeManager.REASON_USER)
-			EventBus.commander_mode_changed.emit(&"FRONTLINE")
-			_commander.global_position = Vector3.ZERO
-			Input.action_release(&"move_right")
-			if label == "death":
-				continue
-			_tick(2.0)
-			_check("%s: E still held does not restart" % label, _channel.phase == HealChannel.IDLE)
-			Input.action_release(&"heal_channel")
-			_tick(TICK * 2)
-			_hold()
-			_tick(0.5)
-			_check("%s: release and press again holds" % label, _channel.phase == HealChannel.HOLD)
+	for label in cancels:
+		_setup()
+		_tick(0.5)
+		_check("%s: was healing" % label, _healing())
+		cancels[label].call()
+		_check("%s cancels healing" % label,
+			_channel.phase == HealChannel.IDLE and _events.back() == HealChannel.CANCELLED)
+		TimeManager.release_pause(TimeManager.REASON_USER)
 
-	# A cancel on the same tick the hold completes wins.
 	_setup()
-	_hold()
-	_tick(59.0 * TICK)
-	_commander.take_damage(DamageInfo.new(5, Enums.DamageType.TRUE))
-	_tick(0.3)
-	_check("cancel beats a hold that is about to complete", _channel.phase == HealChannel.IDLE and not _events.has(HealChannel.HEALING))
+	_tick(0.5)
+	_commander.global_position = Vector3(-5, 0, 0)
+	var store := _station().hp
+	_tick(TICK * 2)
+	_check("leaving range ends the channel as IDLE", _channel.phase == HealChannel.IDLE
+		and _events.back() == HealChannel.IDLE and _station().hp == store)
+	_commander.global_position = Vector3.ZERO
+	_tick(TICK * 2)
+	_check("walking back in starts again", _healing())
 
-func _test_formula() -> void:
+func test_formula() -> void:
 	# Use engine-driven physics here so TimeManager changes the delta the channel receives.
 	for speed in [1, 2, 3]:
 		for level in [0, 2]:
@@ -260,10 +282,12 @@ func _test_formula() -> void:
 			_commander.health.max_hp = int(expected_hp)
 			_commander.health.hp = 100
 			var real_tick := 1.0 / Engine.physics_ticks_per_second
-			var hold_frames := await _start_timed_heal(speed)
+			TimeManager.set_time_scale(speed)
+			_channel.set_physics_process(true)
+			await get_tree().physics_frame
+			await get_tree().physics_frame
 			var label := "heal station skill level %d at x%d" % [level, speed]
-			_check("%s starts after 1 game second" % label,
-				_channel.phase == HealChannel.HEALING and absf(hold_frames * real_tick - 1.0 / speed) <= 2.0 * real_tick)
+			_check("%s starts at once" % label, _healing())
 			_check("%s reads %.0f HP/s" % [label, rate], is_equal_approx(_channel.get_heal_rate(), rate))
 			for _frame in roundi(10.0 / (real_tick * speed)):
 				await get_tree().physics_frame
@@ -275,21 +299,11 @@ func _test_formula() -> void:
 	# Near full: missing 3 at k 0.5 costs exactly 6 from the station and ends the channel.
 	_setup()
 	_commander.health.hp = _commander.health.max_hp - 3
-	_hold()
-	_tick(1.0 + 1.0)
+	_tick(1.0)
 	_check("near full: commander stops at max", _commander.health.hp == _commander.health.max_hp)
 	_check("near full: station loses only 6", absf(_station().hp - 294.0) < 0.01)
 	_check("near full: channel ends on its own", _channel.phase == HealChannel.IDLE and _events.back() == HealChannel.IDLE)
-
-func _start_timed_heal(speed: int) -> int:
-	TimeManager.set_time_scale(speed)
-	_hold()
-	_channel.set_physics_process(true)
-	var frames := 0
-	while _channel.phase != HealChannel.HEALING and frames < 2 * Engine.physics_ticks_per_second:
-		await get_tree().physics_frame
-		frames += 1
-	return frames
+	_check_blocked("near full: then reports full HP", &"FULL_HP")
 
 func _pick_heal_station_twice() -> void:
 	EventBus.state_changed.emit(&"REWARD_PICK", GameState.wave_state)
@@ -302,32 +316,21 @@ func _pick_heal_station_twice() -> void:
 		_check("heal station skill level %d picked from the real reward pool" % level, _rewards.state.get_level(&"heal_station") == level)
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 
-func _test_edge_cases() -> void:
-	# A station freed mid-hold ends the hold without errors.
-	_setup()
-	_hold()
-	_tick(0.5)
-	_station().free()
-	_stations.clear()
-	_tick(TICK * 3)
-	_check("station freed during hold cancels it", _channel.phase == HealChannel.IDLE and _events.has(HealChannel.CANCELLED))
-	_check("a freed source is not returned", _channel.get_source() == null)
-
+func test_edge_cases() -> void:
 	# A station freed mid-healing ends the channel.
 	_setup()
-	_hold()
-	_tick(1.3)
-	_check("healing before the station is freed", _channel.phase == HealChannel.HEALING)
+	_tick(0.3)
+	_check("healing before the station is freed", _healing())
 	_station().free()
 	_stations.clear()
 	_tick(TICK * 3)
 	_check("station freed during healing ends it as DESTROYED", _channel.phase == HealChannel.IDLE
 		and _events.has(HealChannel.DESTROYED) and not _events.has(HealChannel.DEPLETED))
+	_check("a freed source is not returned", _channel.get_source() == null)
 
 	# Enemy damage that ruins the source mid-healing is not reported as a drained store.
 	_setup()
-	_hold()
-	_tick(1.3)
+	_tick(0.3)
 	var destroyed_slot: Array[StringName] = []
 	var record_end := func(state: StringName, slot: StringName, _value: float) -> void:
 		if state == HealChannel.DESTROYED or state == HealChannel.DEPLETED:
@@ -340,50 +343,26 @@ func _test_edge_cases() -> void:
 		_channel.phase == HealChannel.IDLE and _events.has(HealChannel.DESTROYED)
 		and not _events.has(HealChannel.DEPLETED))
 	_check("the DESTROYED event names the station", destroyed_slot.size() == 1 and destroyed_slot[0] == &"a")
-	_tick(1.5)
-	_check("E still held after DESTROYED does not start again", _channel.phase == HealChannel.IDLE)
 
-	# Wave leaving combat stops the channel and E must be pressed again.
-	_setup()
-	_hold()
-	_tick(1.3)
-	EventBus.state_changed.emit(&"SUMMARY", GameState.wave_state)
-	_tick(TICK * 3)
-	_check("leaving combat ends healing", _channel.phase == HealChannel.IDLE and _events.has(HealChannel.CANCELLED))
-	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
-	_tick(1.5)
-	_check("E still held after combat resumes does not restart", _channel.phase == HealChannel.IDLE)
-
-	# Hold progress rises to 1 and the state events carry the source slot.
-	var progress: Array[float] = []
-	var slots: Array[StringName] = []
+	# State events carry the source slot, with full progress while healing.
+	var seen: Array = []
 	var record := func(state: StringName, slot: StringName, value: float) -> void:
-		if state == HealChannel.HOLD:
-			progress.append(value)
-			slots.append(slot)
+		seen.append([state, slot, value])
 	EventBus.heal_state_changed.connect(record)
 	_setup()
-	_hold()
-	_tick(0.9)
+	seen.clear()
+	_tick(0.5)
 	EventBus.heal_state_changed.disconnect(record)
-	_check("hold progress only goes up", progress.size() > 1 and progress == _sorted(progress))
-	_check("hold events name the station", slots.all(func(slot: StringName) -> bool: return slot == &"a"))
+	_check("one HEALING event names the station", seen == [[HealChannel.HEALING, &"a", 1.0]])
 
-func _sorted(values: Array[float]) -> Array[float]:
-	var copy: Array[float] = values.duplicate()
-	copy.sort()
-	return copy
-
-func _test_stations() -> void:
+func test_stations() -> void:
 	# Nearest station is the source, even when another is also in range.
 	_setup(300.0, 2.0, 1.0)
-	_hold()
-	_tick(1.1)
+	_tick(0.1)
 	_check("nearest station is the source", _channel.get_source() == _station(1))
 
 	# Slot b is built before a; discovery order must not decide a tie.
 	_setup(300.0, 1.0, -1.0)
-	_hold()
 	_tick(0.1)
 	_check("tie goes to the lower slot_id", _channel.get_source() == _station())
 
@@ -391,29 +370,20 @@ func _test_stations() -> void:
 	_setup(300.0, 1.0, 2.5)
 	var first := _station()
 	var other := _station(1)
-	_hold()
 	_tick(0.1)
 	_commander.global_position = Vector3(2.2, 0, 0)
-	_tick(1.2)
-	_check("source is locked at the start of the hold", _channel.get_source() == first and other.hp == 300.0)
+	_tick(0.5)
+	_check("source is locked while healing", _channel.get_source() == first and other.hp == 300.0)
 
-	# An emptied station ends the channel; a new hold can use the next station.
+	# An emptied station ends the channel and the next one is picked without any input.
 	_setup(5.0, 1.0, 2.0)
 	var second := _station(1)
-	_hold()
-	_tick(1.0 + 0.5)
+	_tick(0.6)
 	_check("empty station ends the channel with DEPLETED", _events.has(HealChannel.DEPLETED)
 		and not _events.has(HealChannel.DESTROYED))
 	_check("the empty station is not drained further", _stations[0].hp == 0.0)
-	_tick(1.5)
-	_check("E still held does not start on the next station", _channel.phase == HealChannel.IDLE and second.hp == 300.0)
-	Input.action_release(&"heal_channel")
-	_tick(TICK)
-	_hold()
-	_tick(0.1)
-	_check("a fresh hold selects the next station", _channel.phase == HealChannel.HOLD and _channel.get_source() == second)
-	_tick(1.1)
-	_check("and drains the next station", _channel.phase == HealChannel.HEALING and second.hp < 300.0)
+	_check("healing moves to the next station on its own",
+		_healing() and _channel.get_source() == second and second.hp < 300.0)
 
 func _check(label: String, ok: bool) -> void:
 	if ok:

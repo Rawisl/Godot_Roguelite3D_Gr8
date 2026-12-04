@@ -2,7 +2,7 @@ class_name PanelHost
 extends Control
 ## Shows one panel at a time. Build, Tower and heal station panels open from a click in Commander
 ## mode, in PREP or combat, and close when the player switches to Frontline or enters the Hazard
-## Trial; Frontline uses the slot wheel instead. While paused they stay open, read only.
+## Trial. In Frontline the slot key opens them in the top-down view (the third-person view uses the slot wheel). While paused they stay open, read only.
 
 ## A tower built from this data opens the heal station panel instead of the Tower panel.
 @export var heal_station_data: TowerData = preload("res://data/towers/heal_station.tres")
@@ -141,7 +141,7 @@ func _show_tower_ring(slot_id: StringName) -> void:
 	var tower_data := info.data as TowerData
 	_ring.show_at(service.get_slot_position(slot_id), info.range, false, null, tower_data.min_range if tower_data != null else 0.0)
 
-## Only selections made by SelectionController (Commander mode) open the Build panel.
+## Only selections made by SelectionController (a click, or the slot key) open the Build panel.
 func _on_slot_selected(slot_id: StringName) -> void:
 	if _selection.selected_slot != slot_id:
 		return
@@ -178,7 +178,7 @@ func _tower_or_heal_open(slot_id: StringName) -> bool:
 	return (_tower_panel.visible and slot_id == _tower_panel.slot_id) \
 			or (_heal_panel.visible and slot_id == _heal_panel.slot_id)
 
-## Frontline has no remote panels: Build and Tower close, the Fortress panel stays.
+## Frontline has no remote panels: on switching, Build and Tower close and the Fortress panel stays.
 func _on_mode_changed(mode: StringName) -> void:
 	_mode = mode
 	if mode != &"COMMANDER" and (_build_panel.visible or _tower_panel.visible or _heal_panel.visible):
