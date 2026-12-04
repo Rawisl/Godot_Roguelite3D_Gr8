@@ -34,6 +34,8 @@ var _built: Dictionary[StringName, bool] = {}
 var _step_since := 0.0
 ## Both towers stand and the fight hint waits for wave 1 to be on the field.
 var _fight_pending := false
+## True while skip() builds the missing towers, so those builds do not count as tutorial steps.
+var _skipping := false
 
 func _ready() -> void:
 	add_to_group(&"tutorial")
@@ -79,10 +81,14 @@ func skip() -> void:
 	if not is_active():
 		return
 	if _can_build_starters():
+		_skipping = true
 		for type: StringName in _starters:
 			if not _built.get(type, false):
 				_build_service().call(&"build_starter", _starters[type], type)
+		_skipping = false
 		_finish_building()
+	# Skipped means no fight hint either.
+	_fight_pending = false
 	_set_step(OFF)
 
 func _can_build_starters() -> bool:
@@ -97,7 +103,7 @@ func _start_wave() -> int:
 	return int(run_state.get(&"start_wave")) if run_state != null else 1
 
 func _on_tower_built(slot_id: StringName, type: StringName) -> void:
-	if not is_wave_locked() or not _starters.has(type) or _built.get(type, false):
+	if _skipping or not is_wave_locked() or not _starters.has(type) or _built.get(type, false):
 		return
 	if slot_id != _starters[type]:
 		return

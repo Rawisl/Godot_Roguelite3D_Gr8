@@ -155,6 +155,8 @@ func _run_checks() -> void:
 	_hint._skip.pressed.emit()
 	_expect(starter.calls == [[GameConfig.starter_cannon_slot, &"cannon"]], "tutorial: Skip builds only the missing tower on its slot")
 	_expect(_flag_saved() and _service.step == TutorialService.OFF and not _hint.visible, "tutorial: Skip saves tutorial_done and hides the hint")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
+	_expect(_service.step == TutorialService.OFF and not _hint.visible, "tutorial: after Skip wave 1 shows no fight hint")
 	starter.free()
 	_fake.add_to_group(&"build_service")
 
@@ -219,9 +221,13 @@ func _check_guide_pages() -> void:
 	ScreenManager.close_top_dialog()
 	await _until(func() -> bool: return not is_instance_id_valid(first_id) and guide.is_open())
 	_expect(guide.is_open() and guide.queue.is_empty(), "guide: the waiting page opens once the first has closed")
+	# The pause menu opening on top (focus lost) holds its own pause, which closing the page keeps.
+	TimeManager.request_pause(TimeManager.REASON_USER)
 	ScreenManager.close_top_dialog()
 	await _until(func() -> bool: return not ScreenManager.has_dialog())
-	_expect(not guide.is_open() and not TimeManager.is_paused, "guide: closing the last page lets the game run again")
+	_expect(not guide.is_open() and TimeManager.is_paused, "guide: closing the page keeps the pause menu's pause")
+	TimeManager.release_pause(TimeManager.REASON_USER)
+	_expect(not TimeManager.is_paused, "guide: closing the last page lets the game run again")
 	_expect(not guide.request("encyclopedia.huong_dan_choi", "hud.hazard.title"), "guide: a page seen once never opens by itself again")
 	_expect(not guide.request("panel.weapon.title", "weapon.missing.name"), "guide: a page the encyclopedia does not have is ignored")
 	EventBus.weapon_gained.emit(&"sword_base")

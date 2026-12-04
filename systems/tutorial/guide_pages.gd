@@ -69,7 +69,7 @@ func _open_page(group: String, item: String) -> void:
 		return
 	_open = book
 	SaveManager.mark_guide_page_seen("%s/%s" % [group, item])
-	TimeManager.request_pause(TimeManager.REASON_USER)
+	TimeManager.request_pause(TimeManager.REASON_GUIDE)
 	book.closed.connect(_on_closed)
 	book.tree_exited.connect(_on_closed)
 	book.call_deferred(&"open_page", group, item)
@@ -79,7 +79,7 @@ func _on_closed() -> void:
 	if _open == null:
 		return
 	_open = null
-	TimeManager.release_pause(TimeManager.REASON_USER)
+	TimeManager.release_pause(TimeManager.REASON_GUIDE)
 
 
 ## A page left over from the last run would open over the new one.
