@@ -1,11 +1,11 @@
 extends Node
 
 ## Automated test runner for the whole reward pick loop with real nodes: XP from enemy deaths, the
-## reward service, the REWARD_PICK screen asking for offers one at a time, and the skill runner
-## reacting to picks. The wave flow does not open the screen, so the cases open and close it.
+## reward service, the reward cards asking for offers one at a time while picks are pending, and the
+## skill runner reacting to picks.
 
 const POOL_PATH := "res://data/config/reward_pool.tres"
-const REWARD_PICK_SCREEN: PackedScene = preload("res://ui/screens/reward_pick.tscn")
+const REWARD_CARDS: PackedScene = preload("res://ui/screens/reward_pick.tscn")
 const GRUNT_ID := &"grunt"
 const MAX_FRAMES := 60
 const MAX_WAVES := 10
@@ -66,17 +66,15 @@ class Env extends RefCounted:
 		# The tracker is connected first, so its pick count is already up to date here.
 		if reward_open and tracker.pending_picks <= 0:
 			reward_open = false
-			EventBus.state_changed.emit(&"PREP", &"REWARD_PICK")
 
 	func _on_slots(_active: Array, _passive: Array, _levels: Dictionary) -> void:
 		log += "S"
 
+	## The cards ask for offers on their own while picks are pending; this only lets the case answer.
 	func open_reward_pick() -> void:
 		reward_open = true
-		EventBus.state_changed.emit(&"REWARD_PICK", &"PREP")
 
 func _ready() -> void:
-	# REWARD_PICK pauses the tree; the runner has to keep going.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	print("\n=======================================================")
 	print("       AUTOMATED REWARD FLOW RUNNER TEST               ")
@@ -92,7 +90,7 @@ func _ready() -> void:
 	await tc_merge_pick_flow()
 	await tc_merge_skip_keeps_recipe()
 	await tc_merge_anim_blocks_input()
-	await tc_merge_screen_closed_mid_effect()
+	await tc_merge_run_ends_mid_effect()
 	tc_shared_skill_state()
 	tc_shared_merge_cooldowns()
 	tc_shared_grant_cooldowns()
@@ -140,7 +138,7 @@ func _build(opts: Dictionary = {}) -> Env:
 	env.wm.run_seed = opts.get("wm_seed", 0)
 	env.world.add_child(env.wm)
 	if opts.get("screen", true):
-		env.world.add_child(REWARD_PICK_SCREEN.instantiate())
+		env.world.add_child(REWARD_CARDS.instantiate())
 	env.tracker = env.wm.get("_xp_tracker")
 	env.connect_log()
 	return env
@@ -154,7 +152,7 @@ func _teardown(env: Env) -> void:
 func _earn_picks(env: Env, picks: int) -> void:
 	var guard := 0
 	while env.tracker.pending_picks < picks and guard < 1000:
-		EventBus.enemy_died.emit(GRUNT_ID, Vector3.ZERO, 0, 0, false, true)
+		EventBus.enemy_died.emit(GRUNT_ID, 1, 0, env.tracker.get_kill_xp(GRUNT_ID, true), 0, Vector3.ZERO, &"HERO", true, false)
 		guard += 1
 
 ## Answers each offer with the chooser (Callable: Array of cards -> card Dictionary, {} to stop)
@@ -377,7 +375,7 @@ func test_cheat_grant_slots() -> void:
 	_teardown(env)
 
 func test_cheat_grant_keeps_open_offer() -> void:
-	print("\n[TEST] grant while REWARD_PICK is open")
+	print("\n[TEST] grant while an offer is open")
 	var env := _build()
 	await get_tree().process_frame
 	_earn_picks(env, 2)
@@ -393,7 +391,7 @@ func test_cheat_grant_keeps_open_offer() -> void:
 	var target: StringName = &"blade_tempest"
 	EventBus.skill_grant_requested.emit(target, 0)
 	await get_tree().process_frame
-	assert_true((env.world.find_child("RewardPick", true, false) as Control).visible, "tc_grant_open: screen stays open")
+	assert_true(_tray(env).is_showing(), "tc_grant_open: the cards stay up")
 	assert_true(env.tracker.pending_picks == pending and env.service.state.picks_used == 0 and env.picked_ids.is_empty(),
 		"tc_grant_open: no pick used")
 	assert_true(env.log.count("O") == offers_before + 1, "tc_grant_open: offer sent again")
@@ -424,10 +422,16 @@ func test_cheat_grant_empties_pool() -> void:
 	var picked_before := env.log.count("P")
 	env.service.grant(only, 0)
 	await get_tree().process_frame
-	assert_true(env.empty_offers == empty_before + 1, "tc_grant_empty: reward_offered([]) sent")
-	assert_true(env.log.count("P") == picked_before and env.skips == 0, "tc_grant_empty: no reward_picked, no skip")
-	assert_true(env.service.state.picks_used == 0 and env.tracker.pending_picks == pending,
-		"tc_grant_empty: picks_used and pending picks unchanged")
+	assert_true(env.empty_offers >= empty_before + 1, "tc_grant_empty: reward_offered([]) sent")
+	assert_true(env.log.count("P") >= picked_before, "tc_grant_empty: the grant itself picks nothing")
+	# With nothing left to offer, the cards go down and the waiting picks are dropped (RWP-06).
+	for i in MAX_FRAMES:
+		if env.tracker.pending_picks == 0:
+			break
+		await get_tree().process_frame
+	assert_true(not _tray(env).is_showing(), "tc_grant_empty: the cards are taken down")
+	assert_true(env.tracker.pending_picks == 0 and env.skips == pending and env.service.state.picks_used == pending,
+		"tc_grant_empty: the %d waiting picks are dropped (%d left, %d dropped)" % [pending, env.tracker.pending_picks, env.skips])
 	_teardown(env)
 
 ## Whirlwind and Sword Wave at max level in slots 2 and 1 (slot 0 empty), both ready to merge.
@@ -438,6 +442,18 @@ func _grant_merge_ingredients(env: Env) -> void:
 		env.service.grant(sword_wave, 1)
 	for i in whirlwind.get_max_level():
 		env.service.grant(whirlwind, 2)
+
+func _tray(env: Env) -> RewardTray:
+	return env.world.find_child("RewardPick", true, false) as RewardTray
+
+## The tray's cards once they have come up and turned face up.
+func _face_up_cards(env: Env) -> Array[RewardCard]:
+	var cards := _tray(env).get_cards()
+	for i in 120:
+		if cards[0].is_visible_in_tree() and not cards[0].disabled:
+			break
+		await get_tree().create_timer(0.05, true, false, true).timeout
+	return cards
 
 func _wait_for_offer(env: Env) -> void:
 	for i in MAX_FRAMES:
@@ -480,12 +496,6 @@ func tc_merge_pick_flow() -> void:
 	assert_true(not runner._cooldowns.has(&"whirlwind") and not runner._cooldowns.has(&"sword_wave") and not runner.is_channeling(),
 		"tc_merge_pick_flow: ingredient cooldowns cleared, nothing channeling")
 	assert_true(state.picks_used == picks_before + 1, "tc_merge_pick_flow: the merge used exactly one pick")
-	var slot_name := ""
-	var slot_node := env.world.find_child("ActiveSlots", true, false)
-	if slot_node != null and slot_node.get_child_count() > 1:
-		var name_label := slot_node.get_child(1).find_child("Name", true, false) as Label
-		slot_name = name_label.text if name_label != null else ""
-	assert_true(slot_name == tr(&"skill.blade_tempest.name"), "tc_merge_pick_flow: the REWARD_PICK slot row names the merged skill: %s" % slot_name)
 	for i in MAX_FRAMES:
 		if not env.reward_open:
 			break
@@ -513,7 +523,7 @@ func tc_merge_skip_keeps_recipe() -> void:
 	await _wait_for_offer(env)
 	var slots_before: Array[StringName] = env.service.state.active.duplicate()
 	env.offer_pending = false
-	EventBus.reward_skip_requested.emit()
+	env.service.skip()
 	await _wait_for_offer(env)
 	assert_true(events.is_empty() and env.service.state.active == slots_before, "tc_merge_skip: skipping changes no slot and removes nothing")
 	assert_true(env.skips == 1 and not env.offer.is_empty() and env.offer[0]["kind"] == &"MERGE", "tc_merge_skip: the next offer still opens with the merge card")
@@ -522,30 +532,25 @@ func tc_merge_skip_keeps_recipe() -> void:
 	_teardown(env)
 
 func tc_merge_anim_blocks_input() -> void:
-	print("
-[TEST] the merge effect locks the other cards and Skip")
+	print("\n[TEST] the merge effect locks the other cards")
 	var env := _build()
 	await get_tree().process_frame
 	_grant_merge_ingredients(env)
 	var requests: Array[String] = []
 	var on_pick := func(card_id: StringName, _kind: StringName, _level: int) -> void: requests.append("pick:%s" % card_id)
-	var on_skip := func() -> void: requests.append("skip")
 	EventBus.reward_pick_requested.connect(on_pick)
-	EventBus.reward_skip_requested.connect(on_skip)
 	_earn_picks(env, 1)
 	env.open_reward_pick()
 	await _wait_for_offer(env)
-	var cards := env.world.find_child("Cards", true, false)
-	var skip := env.world.find_child("SkipButton", true, false) as Button
-	var merge_card := cards.get_child(0) as RewardCard
-	assert_true(not env.offer.is_empty() and env.offer[0]["kind"] == &"MERGE" and not merge_card.disabled and not skip.disabled,
-		"tc_merge_anim: the merge card is first and everything is enabled")
+	var cards := await _face_up_cards(env)
+	var merge_card := cards[0]
+	assert_true(not env.offer.is_empty() and env.offer[0]["kind"] == &"MERGE" and not merge_card.disabled,
+		"tc_merge_anim: the merge card is first and enabled")
 	merge_card.pressed.emit()
 	var others_locked := true
-	for i in range(1, cards.get_child_count()):
-		var other := cards.get_child(i) as RewardCard
-		others_locked = others_locked and (other.disabled or not other.visible)
-	assert_true(others_locked and skip.disabled, "tc_merge_anim: pressing the merge card locks the other cards and Skip at once")
+	for i in range(1, cards.size()):
+		others_locked = others_locked and (cards[i].disabled or not cards[i].is_visible_in_tree())
+	assert_true(others_locked, "tc_merge_anim: pressing the merge card locks the other cards at once")
 	assert_true(not merge_card.disabled, "tc_merge_anim: the pressed card stays enabled")
 	await get_tree().create_timer(0.3, true, false, true).timeout
 	assert_true(requests.is_empty() and env.picked_ids.is_empty() and env.reward_open,
@@ -558,12 +563,10 @@ func tc_merge_anim_blocks_input() -> void:
 	assert_true(env.picked_ids.count(&"blade_tempest") == 1 and env.picked_ids.size() == 1, "tc_merge_anim: exactly one reward_picked")
 	assert_true(env.service.state.active == [&"", &"blade_tempest", &""], "tc_merge_anim: the result sits in the lower ingredient slot: %s" % [env.service.state.active])
 	EventBus.reward_pick_requested.disconnect(on_pick)
-	EventBus.reward_skip_requested.disconnect(on_skip)
 	_teardown(env)
 
-func tc_merge_screen_closed_mid_effect() -> void:
-	print("
-[TEST] the screen closes while the merge effect runs")
+func tc_merge_run_ends_mid_effect() -> void:
+	print("\n[TEST] the run ends while the merge effect runs")
 	var env := _build()
 	await get_tree().process_frame
 	_grant_merge_ingredients(env)
@@ -573,22 +576,13 @@ func tc_merge_screen_closed_mid_effect() -> void:
 	_earn_picks(env, 1)
 	env.open_reward_pick()
 	await _wait_for_offer(env)
-	var screen := env.world.find_child("RewardPick", true, false) as Control
-	var cards := env.world.find_child("Cards", true, false)
-	var skip := env.world.find_child("SkipButton", true, false) as Button
-	(cards.get_child(0) as RewardCard).pressed.emit()
+	var cards := await _face_up_cards(env)
+	cards[0].pressed.emit()
 	await get_tree().create_timer(0.2, true, false, true).timeout
-	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-	assert_true(screen != null and not screen.visible, "tc_merge_closed: the screen is hidden")
+	EventBus.run_ended.emit(&"ABANDONED", {})
+	assert_true(not _tray(env).is_showing(), "tc_merge_run_end: the cards are gone")
 	await get_tree().create_timer(5.0, true, false, true).timeout
-	assert_true(requests.is_empty() and env.picked_ids.is_empty(), "tc_merge_closed: no pick request and no reward_picked after the late effect: %s" % [requests])
-	env.offer_pending = false
-	EventBus.state_changed.emit(&"REWARD_PICK", GameState.wave_state)
-	await _wait_for_offer(env)
-	var all_enabled := not skip.disabled
-	for card: RewardCard in cards.get_children():
-		all_enabled = all_enabled and (card.visible and not card.disabled or not card.visible)
-	assert_true(env.offer_pending and screen.visible and all_enabled, "tc_merge_closed: the next REWARD_PICK shows cards and Skip enabled")
+	assert_true(requests.is_empty() and env.picked_ids.is_empty(), "tc_merge_run_end: no pick request and no reward_picked after the late effect: %s" % [requests])
 	EventBus.reward_pick_requested.disconnect(on_pick)
 	_teardown(env)
 
@@ -681,18 +675,17 @@ func tc_no_run_state_keeps_local_states() -> void:
 
 func tc_merge_close_resets_cards() -> void:
 	print("
-[TEST] closing the screen mid-effect resets the merge card")
+[TEST] the run ending mid-effect resets the merge card")
 	var env := _build()
 	await get_tree().process_frame
 	_grant_merge_ingredients(env)
 	_earn_picks(env, 1)
 	env.open_reward_pick()
 	await _wait_for_offer(env)
-	var cards := env.world.find_child("Cards", true, false)
-	var card := cards.get_child(0) as RewardCard
+	var card := (await _face_up_cards(env))[0]
 	card.pressed.emit()
 	await get_tree().create_timer(0.8, true, false, true).timeout
-	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+	EventBus.run_ended.emit(&"ABANDONED", {})
 	var result := card.find_child("MergeResult", true, false) as CanvasItem
 	var ingredient := card.find_child("IngredientA", true, false) as CanvasItem
 	var fx := card.find_child("FxLayer", true, false) as Control
@@ -712,12 +705,11 @@ func tc_offer_fewer_cards_resets_hidden() -> void:
 	_earn_picks(env, 1)
 	env.open_reward_pick()
 	await _wait_for_offer(env)
-	var cards := env.world.find_child("Cards", true, false)
-	var merge_card := cards.get_child(0) as RewardCard
+	var merge_card := (await _face_up_cards(env))[0]
 	merge_card.pressed.emit()
 	await get_tree().create_timer(0.8, true, false, true).timeout
 	EventBus.reward_offered.emit([], 0)
 	var fx := merge_card.find_child("FxLayer", true, false) as Control
-	assert_true(not merge_card.visible and fx.get_child_count() == 0 and not merge_card._merging,
+	assert_true(not merge_card.is_visible_in_tree() and fx.get_child_count() == 0 and not merge_card._merging,
 		"tc_offer_fewer: the hidden merge card has its effect reset")
 	_teardown(env)

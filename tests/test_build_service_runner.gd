@@ -285,16 +285,24 @@ func test_sell_not_earned() -> void:
 	rs.free()
 
 func test_not_prep() -> void:
-	print("\n[GROUP 5] Nothing works outside PREP")
+	print("\n[GROUP 5] Building works in combat, not while paused or in the Hazard Trial (BLD-13)")
 	_reset()
 	_service.build(&"W1", &"arrow")
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
+	assert_true(_service.build(&"W2", &"arrow"), "build in COMBAT")
+	assert_true(_service.upgrade(&"W1"), "upgrade in COMBAT")
+	assert_true(_service.sell(&"W2"), "sell in COMBAT")
+	TimeManager.request_pause(TimeManager.REASON_USER)
 	var g := _gold.gold
-	assert_true(not _service.build(&"W2", &"arrow"), "build refused")
-	assert_true(not _service.upgrade(&"W1"), "upgrade refused")
-	assert_true(not _service.sell(&"W1"), "sell refused")
-	assert_true(_gold.gold == g, "gold unchanged")
-	assert_true(_service.get_upgrade_block_reason(&"W1") == &"NOT_PREP", "reason is NOT_PREP")
+	assert_true(not _service.build(&"W2", &"arrow"), "build refused while paused")
+	assert_true(not _service.upgrade(&"W1"), "upgrade refused while paused")
+	assert_true(not _service.sell(&"W1"), "sell refused while paused")
+	assert_true(_service.get_upgrade_block_reason(&"W1") == BuildService.PAUSED, "reason is PAUSED")
+	TimeManager.release_pause(TimeManager.REASON_USER)
+	EventBus.state_changed.emit(&"HAZARD_TRIAL", GameState.wave_state)
+	assert_true(not _service.build(&"W2", &"arrow"), "build refused in the Hazard Trial")
+	assert_true(_service.get_upgrade_block_reason(&"W1") == BuildService.IN_HAZARD, "reason is IN_HAZARD")
+	assert_true(_gold.gold == g, "gold unchanged by the refusals")
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 
 func test_not_enough_gold() -> void:
@@ -699,22 +707,31 @@ func test_transaction_lock() -> void:
 	assert_true(_service.build(&"W1", &"arrow"), "build on the slot works after the transaction")
 
 func test_heal_on_prep() -> void:
-	print("\n[GROUP 11] HP refill at the start of PREP")
+	print("
+[GROUP 11] PREP reward heal: prep_tower_heal_pct of max HP (TWR-18)")
 	_reset()
 	_service.build(&"W1", &"arrow")
 	var t := _slot(&"W1").tower
-	t.take_damage(10)
-	assert_true(t.health.hp < t.health.max_hp, "tower is damaged")
+	var max_hp: int = t.health.max_hp
+	var step: int = floori(GameConfig.prep_tower_heal_pct * float(max_hp))
+	t.take_damage(max_hp - 1)
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-	assert_true(t.health.hp == t.health.max_hp, "full HP in PREP")
-	var saved := GameConfig.tower_full_heal_on_prep
-	GameConfig.tower_full_heal_on_prep = false
-	t.take_damage(10)
+	assert_true(t.health.hp == 1 + step, "a conditional PREP heals floor(35% x max HP), not to full")
+	t.take_damage(1)
+	var low: int = t.health.hp
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+	assert_true(t.health.hp == low, "a PREP not reached from a fight (the opening countdown) does not heal")
+	EventBus.state_changed.emit(&"HAZARD_TRIAL", GameState.wave_state)
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+	assert_true(t.health.hp == low, "coming back from the Hazard Trial room is the same PREP: no second heal")
+	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-	GameConfig.tower_full_heal_on_prep = saved
-	assert_true(t.health.hp < t.health.max_hp, "no refill when the option is off")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+	assert_true(t.health.hp == max_hp, "the heal stops at max HP")
 
 func _ground_id(i: int) -> StringName:
 	return StringName("G%d" % (i + 1))
@@ -752,10 +769,10 @@ func test_clear_rubble() -> void:
 	_service.build(&"G1", &"arrow")
 	assert_true(not _service.clear_rubble(&"G1"), "OCCUPIED slot refused")
 	_slot(&"G1").ruin()
-	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
-	assert_true(not _service.clear_rubble(&"G1"), "refused outside PREP")
+	TimeManager.request_pause(TimeManager.REASON_USER)
+	assert_true(not _service.clear_rubble(&"G1"), "refused while paused (CLR-05: any phase otherwise)")
 	assert_true(_slot(&"G1").state == Enums.SlotState.RUINED, "still RUINED after the refusal")
-	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+	TimeManager.release_pause(TimeManager.REASON_USER)
 	assert_true(not _service.clear_rubble(&"missing"), "unknown slot refused")
 
 func test_ground_cap() -> void:
@@ -951,9 +968,9 @@ func test_gold_changed_once() -> void:
 	assert_true(_count_gold_changes(func(): _service.sell(&"W1")) == 0, "sell on a RUINED slot emits none")
 
 	_reset()
-	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
-	assert_true(_count_gold_changes(func(): _service.build(&"W1", &"arrow")) == 0, "build outside PREP emits none")
-	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+	TimeManager.request_pause(TimeManager.REASON_USER)
+	assert_true(_count_gold_changes(func(): _service.build(&"W1", &"arrow")) == 0, "build while paused emits none")
+	TimeManager.release_pause(TimeManager.REASON_USER)
 
 func test_missing_gold_manager() -> void:
 	print("\n[GROUP 20] Missing GoldManager")

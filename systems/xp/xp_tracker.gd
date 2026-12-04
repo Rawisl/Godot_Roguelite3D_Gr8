@@ -133,24 +133,28 @@ func get_xp_value_for_enemy(enemy_type: StringName) -> int:
 	return 1
 
 
-func _on_enemy_died(enemy_type: StringName, _pos: Vector3, _gold_base: float, _prestige: int, is_cull: bool, hit_by_commander: bool) -> void:
-	# Cull kills grant no XP
-	if is_cull:
+func _on_enemy_died(_enemy_type: StringName, _wave_label: int, _gold: int, xp_reward: float, _mithril: int, _pos: Vector3, killer_source: StringName, hit_by_commander: bool, _in_hazard: bool) -> void:
+	# A cull or a self-destruct is no kill and grants no XP.
+	if killer_source == &"OTHER":
 		return
+	_add_xp(xp_reward, true, hit_by_commander)
 
+
+## XP of one kill: xp_value of the type, times xp_commander_pct when the commander hit the unit
+## (xp_tower_only_pct otherwise), times the XP multiplier of the running wave.
+func get_kill_xp(enemy_type: StringName, hit_by_commander: bool) -> float:
 	var base_xp: int = get_xp_value_for_enemy(enemy_type)
 	var mult: float = GameConfig.xp_commander_pct if hit_by_commander else GameConfig.xp_tower_only_pct
-	var gained: float = float(base_xp) * mult * GameConfig.wave_rewards.get_xp_mult(_reward_wave)
-	_add_xp(gained, true, hit_by_commander)
+	return float(base_xp) * mult * GameConfig.wave_rewards.get_xp_mult(_reward_wave)
 
 
-func add_xp(amount: float) -> void:
-	_add_xp(amount, false, true)
+func add_xp(amount: float) -> float:
+	return _add_xp(amount, false, true)
 
 
-func _add_xp(amount: float, from_wave: bool, from_commander: bool) -> void:
+func _add_xp(amount: float, from_wave: bool, from_commander: bool) -> float:
 	if amount <= 0.0 or not is_finite(amount) or commander_level >= level_cap:
-		return
+		return 0.0
 	var remaining := amount
 	var to_next := _xp_to_next_level()
 	while to_next > 0.0 and remaining >= to_next - xp:
@@ -175,6 +179,7 @@ func _add_xp(amount: float, from_wave: bool, from_commander: bool) -> void:
 			wave_xp_towers += amount
 	EventBus.xp_gained.emit(amount, from_commander)
 	_emit_xp_changed()
+	return amount
 
 
 func _xp_to_next_level() -> float:

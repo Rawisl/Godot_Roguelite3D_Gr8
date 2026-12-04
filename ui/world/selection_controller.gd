@@ -22,6 +22,11 @@ var hovered: Node = null
 
 var _mode: StringName = &"FRONTLINE"
 var _rings_visible := false
+## The player's own switch for the slot rings (action slot_highlight_toggle, H). Off at
+## the start of every run.
+var rings_toggled := false
+## Slots lit in Frontline because the commander stands within slot_wheel_range of them.
+var _near_slots: Array[Slot] = []
 var _hovered_slot: Slot = null
 var _selected_ring: Slot = null
 
@@ -32,7 +37,10 @@ func _ready() -> void:
 	hovered_changed.connect(_on_hovered_changed)
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.commander_mode_changed.connect(_on_mode_changed)
-	# The first PREP is sent before the HUD is ready, so read it once here.
+	EventBus.run_started.connect(_on_run_started)
+	EventBus.slot_selected.connect(_sync_rings.unbind(1))
+	EventBus.tutorial_completed.connect(_sync_rings)
+	selection_cleared.connect(_sync_rings)
 	_sync_rings.call_deferred()
 
 ## Hover follows the same order as clicks: tower, then slot, then enemy.
@@ -45,9 +53,14 @@ func _process(_delta: float) -> void:
 	if node != hovered:
 		hovered = node
 		hovered_changed.emit(node)
+	_update_near_slots()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _is_cursor_locked():
+		return
+	if event.is_action_pressed(&"slot_highlight_toggle"):
+		toggle_rings()
+		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed(&"select") and _can_select():
 		var node := pick_under_mouse()
@@ -117,28 +130,25 @@ func _is_mouse_over_ui() -> bool:
 	return get_viewport().gui_get_hovered_control() != null
 
 func _select(node: Node) -> void:
-	if node != null and node.is_in_group(&"hazard_portal"):
-		var gate := get_tree().get_first_node_in_group(&"hazard_gate") as HazardGate
-		if gate != null:
-			gate.try_enter()
-	elif node is Tower:
+	if node is Tower:
 		_select_tower(_slot_of(node))
 	elif node is Slot:
 		var slot := node as Slot
 		if slot.state == Enums.SlotState.OCCUPIED:
 			_select_tower(slot)
-		elif _is_prep() and _rings_visible:
+		elif _can_operate():
 			selected_slot = slot.slot_id
 			_set_selected_ring(slot)
 			EventBus.slot_selected.emit(slot.slot_id)
-	elif node is Fortress and _is_prep():
+	elif node is Fortress:
 		select_fortress()
 	else:
 		clear_selection()
 
-## Also used by the HUD Mithril button, so both open the Fortress panel the same way. PREP only.
+## Also used by the HUD Mithril button, so both open the Fortress panel the same way. Not from
+## inside the Hazard Trial.
 func select_fortress() -> void:
-	if not _is_prep():
+	if GameState.wave_state == &"HAZARD_TRIAL":
 		return
 	selected_slot = FORTRESS_ID
 	_set_selected_ring(null)
@@ -178,12 +188,10 @@ func _update_slot_hover() -> void:
 func _rank(node: Node) -> int:
 	if node is Tower:
 		return 0
-	# The Hazard Trial tower: its marker decides whether entering is allowed.
-	if node.is_in_group(&"hazard_portal"):
-		return 1
-	# An empty slot only counts while the rings show, so the Fortress roof under it stays clickable.
+	# An empty slot counts while the rings show or in Commander mode; otherwise the
+	# Fortress roof under it stays clickable.
 	if node is Slot:
-		return 2 if _rings_visible or not (node as Slot).is_free() else 99
+		return 2 if _rings_visible or _mode == &"COMMANDER" or not (node as Slot).is_free() else 99
 	# Wall slots sit on the Fortress roof, so the Fortress loses to any slot that counts.
 	if node is Fortress:
 		return 3
@@ -195,24 +203,71 @@ func _slot_of(node: Node) -> Slot:
 		p = p.get_parent()
 	return p as Slot
 
-## Left click is the attack in Frontline, so selecting works in PREP or Commander mode.
+## Left click is the attack in Frontline, which uses the slot wheel, so only Commander mode
+## selects by click, in PREP or combat. Nothing is picked from inside the Hazard Trial.
 func _can_select() -> bool:
-	return _is_prep() or _mode == &"COMMANDER"
+	return _mode == &"COMMANDER" and GameState.wave_state != &"HAZARD_TRIAL"
 
 func _is_prep() -> bool:
-	var service := get_tree().get_first_node_in_group(&"build_service") as BuildService
+	var service := _service()
 	return service != null and service.is_prep()
+
+## Building actions are allowed now (any wave phase, not paused, not in the Hazard Trial).
+func _can_operate() -> bool:
+	var service := _service()
+	return service != null and service.can_operate()
+
+func _service() -> BuildService:
+	return get_tree().get_first_node_in_group(&"build_service") as BuildService
+
+## H switches the rings on and off for the rest of the run.
+func toggle_rings() -> void:
+	rings_toggled = not rings_toggled
+	_sync_rings()
 
 func _set_rings_visible(v: bool) -> void:
 	_rings_visible = v
 	get_tree().call_group(&"slot", &"set_buildable_visible", v)
 	_update_slot_hover()
 
+## The rings show while the player switched them on, while a slot is picked for building (the
+## Build panel is open) and while the tutorial waits for the starter towers.
 func _sync_rings() -> void:
-	_set_rings_visible(_is_prep())
+	var service := _service()
+	var tutorial := service != null and service.is_tutorial_pending()
+	var building := selected_slot != &"" and selected_slot != FORTRESS_ID
+	_set_rings_visible(rings_toggled or building or tutorial)
 
-func _on_state_changed(new_state: StringName) -> void:
-	_set_rings_visible(new_state == &"PREP")
+func _on_state_changed(_new_state: StringName) -> void:
+	_sync_rings()
+
+func _on_run_started() -> void:
+	rings_toggled = false
+	_sync_rings()
+
+## In Frontline the slots within slot_wheel_range of the commander stay lit even with
+## the rings switched off, to show which slots the wheel can open.
+func _update_near_slots() -> void:
+	var near: Array[Slot] = []
+	var commander := get_tree().get_first_node_in_group(&"commander") as Node3D
+	if _mode != &"COMMANDER" and commander != null and _can_operate():
+		var reach := GameConfig.slot_wheel_range
+		for node in get_tree().get_nodes_in_group(&"slot"):
+			var slot := node as Slot
+			if slot == null:
+				continue
+			var d := slot.global_position - commander.global_position
+			d.y = 0.0
+			if d.length_squared() <= reach * reach:
+				near.append(slot)
+	if near == _near_slots:
+		return
+	for slot in _near_slots:
+		if is_instance_valid(slot) and not near.has(slot):
+			slot.set_ring_near(false)
+	for slot in near:
+		slot.set_ring_near(true)
+	_near_slots = near
 
 func _on_mode_changed(mode: StringName) -> void:
 	_mode = mode

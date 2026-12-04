@@ -9,6 +9,8 @@ extends Node3D
 signal left_room
 ## The fox looks back over his shoulder at the door, just before the screen turns white.
 signal glanced_back
+## The walk to the door can be skipped from now on: the fox sets off towards skip_from_marker.
+signal skip_available
 
 const ENV_DIR := "res://contents/assets/environment/menu_room/"
 ## Room materials by the material name exported from Blender.
@@ -122,9 +124,43 @@ const VIGNETTE_OUTER_WIDE := 1.9
 @export var rush_time := 1.1
 ## How close to the eye the rush ends, in metres.
 @export var rush_end_distance := 0.12
+@export_group("Skip")
+## Index in Markers/WalkPath of the marker whose leg opens the skip: the walk can be skipped from
+## the moment the fox sets off towards it (1 = the second one, CoinFlip).
+@export var skip_from_marker := 2
+## Seconds of the skip: the fox is pulled through the door, the camera rushes after him and the
+## light swells to white.
+@export var skip_pull_time := 0.45
+@export var skip_rush_time := 0.35
+## Seconds the camera waits before rushing after the fox, so the pull reads first.
+@export var skip_rush_delay := 0.12
+## How high the fox is lifted off the floor and how far he leans into the pull, in metres and
+## degrees.
+@export var skip_lift := 0.0
+@export var skip_lean_degrees := -20.0
+## Seconds for the fox to spread out like a skydiver once he is pulled off his feet.
+@export var skydive_time := 0.38
+## The shopkeeper who kicks him out on a skip, with the run-up and kick of her ShopKeeper_Kick clip
+## (from shopkeeper.glb). kick_contact_time is the second of the clip where her right toe meets the
+## fox and kick_reach how far ahead of where she starts that toe is then, in her model's metres
+## (scaled by her node). She runs in from behind the fox, kick_angle degrees off his line, from
+## the side away from the camera.
+@export var kick_clip := &"ShopKeeper_Kick"
+@export var kick_contact_time := 0.25
+## How fast her clip plays: 1 as animated, above 1 a quicker run-up and kick. The fox still flies
+## the moment her toe meets him, at kick_contact_time of the clip.
+@export_range(0.25, 3.0, 0.05) var kick_speed := 1.4
+@export var kick_reach := 1.73
+@export var kick_angle := 30.0
+## How far past the door the fox is pulled, in metres.
+@export var skip_pull_depth := 2.5
 
 var _leaving := false
 var _skipped := false
+## True from the moment the fox sets off towards skip_from_marker.
+var can_skip := false
+## 0 to 1: how far the fox has spread out like a skydiver while pulled through the door.
+var _skydive := 0.0
 var _left_emitted := false
 var _tracking := false
 var _rushing := false
@@ -200,6 +236,7 @@ var _vignette_outer := 0.95
 @onready var _butt_marker: Marker3D = %ButtScratch
 @onready var _pocket_marker: Marker3D = %PocketRight
 @onready var _flick_marker: Marker3D = %FlickHand
+@onready var _keeper: Node3D = $ShopKeeper
 
 
 func _ready() -> void:
@@ -242,11 +279,17 @@ func _process(delta: float) -> void:
 
 
 ## Glides the camera to Markers/ShopCamera (place and preview it in the editor), position, angle
-## and field of view together. Returns once the camera has arrived.
-func go_to_shop() -> void:
+## and field of view together. Returns once the camera has arrived. instant puts it there at once,
+## for a screen that opens straight on the shop.
+func go_to_shop(instant := false) -> void:
 	var target: Camera3D = %ShopCamera
 	_menu_view = _camera.global_transform
 	_menu_fov = _camera.fov
+	if instant:
+		_camera.global_transform = target.global_transform
+		_camera.fov = target.fov
+		_widen_vignette(1.0)
+		return
 	var glide := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	glide.tween_method(_shop_glide_step.bind(_camera.global_transform, target.global_transform),
 			0.0, 1.0, shop_travel_time)
@@ -311,25 +354,118 @@ func leave() -> void:
 	var points := _walk_path.get_children()
 	for i in points.size():
 		var marker := points[i] as Node3D
+		if i == skip_from_marker:
+			can_skip = true
+			skip_available.emit()
 		await _walk_to(marker.global_position, i == points.size() - 1)
+		# A skip takes over from here; and once the run replaces the menu, the room has left the
+		# tree and its markers are gone, so the walk stops either way.
+		if _skipped or not is_inside_tree():
+			return
 		if marker.name == &"CoinFlip":
 			_flick_coin()
 	_anim.play(&"general/Idle_A", 0.3)
+	# The ending has begun and is nearly as short as a skip: no skip from here.
+	can_skip = false
 	get_tree().create_timer(glance_delay).timeout.connect(_glance_back)
 	await _rush_to_face()
+	if _skipped or not is_inside_tree():
+		return
 	# Let the final white frame register before handing the viewport to the run.
 	await get_tree().create_timer(0.18).timeout
 	_emit_left()
 
 
-## Cuts the exit short: the screen goes white at once and left_room is emitted. The rest of the
-## walk keeps running unseen behind the white until the room is freed with the menu.
+## Cuts the exit short once the fox has set off towards skip_from_marker: the shopkeeper appears
+## behind him and kicks him out, the doors fly open, he is pulled straight through them like a
+## skydiver, the camera rushes after him into the light and left_room is emitted.
 func skip() -> void:
-	if not _leaving or _skipped:
+	if not can_skip or _skipped or _left_emitted:
 		return
 	_skipped = true
-	_white.color.a = 1.0
+	glanced_back.emit()
+	await _kick_out()
+	if not is_inside_tree():
+		return
+	await _pull_through_door()
+	if not is_inside_tree():
+		return
+	await get_tree().create_timer(0.1).timeout
 	_emit_left()
+
+
+## The shopkeeper takes a run-up from behind the fox and kicks him towards the door like a penalty;
+## the pull starts the moment her toe meets him, and her follow-through plays on as he flies.
+func _kick_out() -> void:
+	var door := _door_center()
+	var heading := Vector3(door.x - _fox.global_position.x, 0.0, door.z - _fox.global_position.z)
+	heading = heading.normalized() if heading.length() > 0.01 else _fox.global_basis.z
+	# The camera follows on the fox's right: she runs in from his left, at an angle like a penalty.
+	var toward_camera := heading.cross(Vector3.UP)
+	var run := (heading * cos(deg_to_rad(kick_angle)) + toward_camera * sin(deg_to_rad(kick_angle))).normalized()
+	var start := _fox.global_position - run * kick_reach * _keeper.scale.z
+	start.y = FLOOR_Y
+	_keeper.global_transform = Transform3D(Basis.looking_at(-run).scaled(_keeper.scale), start)
+	# The fox stops dead and lets go of the sword: it stays where he was. The doors start opening.
+	_tracking = false
+	_dragging = false
+	_grab_weight = 0.0
+	_anim.play(&"general/Idle_A", 0.1)
+	_fox.rotation.y = atan2(heading.x, heading.z)
+	if not _door_opened:
+		_open_door().set_speed_scale(3.0)
+	var anim := _keeper.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if anim == null or not anim.has_animation(kick_clip):
+		push_warning("Menu room: the shopkeeper has no '%s' clip" % kick_clip)
+		return
+	anim.play(kick_clip, 0.05, kick_speed)
+	await get_tree().create_timer(kick_contact_time / maxf(kick_speed, 0.01)).timeout
+
+
+func _pull_through_door() -> void:
+	_tracking = false
+	_rushing = true
+	var door := _door_center()
+	door.y = FLOOR_Y
+	var start := _fox.global_position
+	var heading := Vector3(door.x - start.x, 0.0, door.z - start.z)
+	if heading.length() < 0.01:
+		heading = _fox.global_basis.z
+	heading = heading.normalized()
+	var end := door + heading * skip_pull_depth
+	end.y = FLOOR_Y
+	if not _door_opened:
+		_open_door().set_speed_scale(3.0)
+	_fox.rotation.y = atan2(heading.x, heading.z)
+	var from := _camera.global_transform
+	# The camera ends in the doorway at eye height, looking out along the fox's way.
+	var cam_end := door + Vector3.UP * look_height - heading * 0.4
+	var cam_look := door + Vector3.UP * look_height + heading * 4.0
+	var pull := create_tween().set_parallel()
+	# Yanked off his feet: up and forward into the light, leaning into the pull, faster and faster.
+	# Snatched up off the floor at once, then dragged towards the light faster and faster.
+	pull.tween_method(func(t: float) -> void:
+			var p := start.lerp(end, t * t * t)
+			p.y = FLOOR_Y + skip_lift * sin(minf(t * 3.0, 1.0) * PI * 0.5)
+			_fox.global_position = p, 0.0, 1.0, skip_pull_time)
+	pull.tween_property(_fox, "rotation:x", deg_to_rad(skip_lean_degrees), skip_pull_time * 0.5) 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	# Arms and legs fly out like a skydiver's as he is yanked off.
+	pull.tween_property(self, "_skydive", 1.0, skydive_time) 			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	pull.tween_method(_skip_rush_step.bind(from, cam_end, cam_look), 0.0, 1.0, skip_rush_time) 			.set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_IN).set_delay(skip_rush_delay)
+	pull.tween_property(_env, "tonemap_exposure", white_out_exposure, skip_rush_time) 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	pull.tween_property(_door_sun, "light_energy", door_sun_peak, skip_rush_time)
+	pull.tween_property(_door_glow, "light_energy", door_glow_peak, skip_rush_time)
+	pull.tween_method(func(v: float) -> void: _glare.set_shader_parameter(&"strength", v),
+			0.0, door_glare_peak, skip_rush_time)
+	pull.tween_property(_white, "color:a", 1.0, skip_rush_time * 0.35) 			.set_delay(skip_rush_delay + skip_rush_time * 0.65)
+	await pull.finished
+
+
+func _skip_rush_step(weight: float, from: Transform3D, to: Vector3, look: Vector3) -> void:
+	var pos := from.origin.lerp(to, weight)
+	var heading := from.basis.get_rotation_quaternion().slerp(
+			Basis.looking_at(look - pos).get_rotation_quaternion(), minf(weight * 2.0, 1.0))
+	_camera.global_transform = Transform3D(Basis(heading), pos)
 
 
 func _emit_left() -> void:
@@ -444,6 +580,8 @@ func _apply_glance() -> void:
 		var root_bone := _skeleton.find_bone(&"root")
 		_skeleton.set_bone_pose_position(root_bone, _skeleton.get_bone_rest(root_bone).origin)
 	_apply_paws()
+	if _skydive > 0.0:
+		_apply_skydive()
 	if _glance <= 0.0:
 		return
 	var angle := deg_to_rad(glance_degrees) * _glance
@@ -451,6 +589,40 @@ func _apply_glance() -> void:
 		var bone := _skeleton.find_bone(part[0])
 		var turn := Quaternion(Vector3.UP, -angle * part[1])
 		_skeleton.set_bone_pose_rotation(bone, _skeleton.get_bone_pose_rotation(bone) * turn)
+
+
+## Spread-eagle pose while the fox is pulled through the door: arms out to the sides and a little
+## forward, legs apart and trailing, back arched with the head up. Directions are in the
+## skeleton's space (x left, y up, z forward); the whole fox is pitched forward on top of this.
+const SKYDIVE := {
+	&"upper_arm.L": Vector3(1.0, 0.45, 0.35), &"forearm.L": Vector3(0.8, 0.75, 0.45),
+	&"upper_arm.R": Vector3(-1.0, 0.45, 0.35), &"forearm.R": Vector3(-0.8, 0.75, 0.45),
+	&"thigh.L": Vector3(0.65, -0.55, -0.55), &"shin.L": Vector3(0.5, -0.2, -1.0),
+	&"thigh.R": Vector3(-0.65, -0.55, -0.55), &"shin.R": Vector3(-0.5, -0.2, -1.0),
+	&"head": Vector3(0.0, 0.7, 0.75), &"tail.1": Vector3(0.0, 0.5, -1.0),
+}
+
+
+func _apply_skydive() -> void:
+	for bone_name: StringName in SKYDIVE:
+		var bone := _skeleton.find_bone(bone_name)
+		if bone < 0:
+			continue
+		_point_bone(bone, (SKYDIVE[bone_name] as Vector3).normalized(), _skydive)
+
+
+## Turns a bone so it points along dir (skeleton space), blended by weight. Bones point along +y.
+func _point_bone(bone: int, dir: Vector3, weight: float) -> void:
+	var skeleton := _skeleton
+	var global := skeleton.get_bone_global_pose(bone)
+	var along := global.basis.y.normalized()
+	if along.dot(dir) > 0.9999:
+		return
+	var turn := Quaternion(along, dir).slerp(Quaternion.IDENTITY, 1.0 - weight)
+	var parent := skeleton.get_bone_parent(bone)
+	var parent_basis := skeleton.get_bone_global_pose(parent).basis if parent >= 0 else Basis.IDENTITY
+	var local := parent_basis.inverse() * (Basis(turn) * global.basis)
+	skeleton.set_bone_pose_rotation(bone, local.get_rotation_quaternion())
 
 
 ## Paw poses laid over the walk: the left paw on the hilt, the right one scratching.
@@ -620,9 +792,13 @@ func _bake_root_motion() -> void:
 ## Turns smoothly towards the point while walking. The fox slows down while it still faces away,
 ## so it curves round instead of snapping to the new direction.
 func _walk_to(point: Vector3, last := false) -> void:
+	if not is_inside_tree():
+		return
 	var flat := Vector3(point.x, _fox.global_position.y, point.z)
 	while _fox.global_position.distance_to(flat) > 0.05:
 		await get_tree().process_frame
+		if _skipped or not is_inside_tree():
+			return
 		var delta := get_process_delta_time()
 		var to_point := flat - _fox.global_position
 		var target_yaw := atan2(to_point.x, to_point.z)

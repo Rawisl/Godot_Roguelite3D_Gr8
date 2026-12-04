@@ -52,14 +52,12 @@ func _run() -> void:
 	_check("dies while stunned, stun cleared", c.is_dead and not c.is_stunned and _died_count == 1)
 	c.free()
 
-	# PREP and SUMMARY are safe.
+	# DEAD-12: PREP gives no immunity.
 	c = _spawn()
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_hit(c, 50)
-	_check("no damage in PREP", c.health.hp == c.health.max_hp)
-	EventBus.state_changed.emit(&"SUMMARY", GameState.wave_state)
-	_hit(c, 50)
-	_check("no damage in SUMMARY", c.health.hp == c.health.max_hp)
+	_check("damage lands in PREP", c.health.hp < c.health.max_hp)
+	c.health.hp = c.health.max_hp
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_hit(c, 50)
 	_check("damage works again in COMBAT", c.health.hp == c.health.max_hp - 50)

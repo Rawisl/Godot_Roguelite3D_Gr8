@@ -14,6 +14,7 @@ extends Node
 ## - boss_melee_point is 1.6-2.0 m from the Fortress face
 ## - the camera opens PREP on its CameraStart marker
 ## - Grunts spawned across every spawn zone all reach the gate
+## - the level has its weather, wired to its environment, sun and camera, clear until wave 6
 ## - wave_lane_chosen lights the circle of that lane only; it stays lit through the pauses between
 ##   spawn groups and goes out once the last unit of its wave has spawned, even when the next wave
 ##   was started early on another lane and still fills the shared queue
@@ -85,6 +86,7 @@ func _ready() -> void:
 	test_wall_slots()
 	test_boss_melee_point()
 	test_camera_start()
+	test_weather()
 	await test_grunts_reach_gate()
 	await test_lane_warning()
 	test_lane_warning_early_next_wave()
@@ -247,6 +249,18 @@ func test_camera_start() -> void:
 	var start: Node3D = _level.get_node("Markers/CameraStart")
 	assert_true(bounds.prep_focus == start, "the camera opens PREP on the CameraStart marker")
 	assert_true(bounds.get_rect().has_point(_flat(start.global_position)), "CameraStart is inside the camera bounds")
+
+
+func test_weather() -> void:
+	var weather := _level.get_node_or_null("Weather") as WeatherController
+	assert_true(weather != null, "the arena has a weather controller")
+	if weather == null:
+		return
+	assert_true(weather.world == _level.get_node("Environment") and weather.sun == _level.get_node("DirectionalLight3D")
+			and weather.camera_rig == _level.get_node("CameraRig"), "the weather works on the level's environment, sun and camera")
+	assert_true(weather.weathers.size() == 4, "the four weathers are listed (%d)" % weather.weathers.size())
+	assert_true(weather.current == WeatherController.CLEAR and weather.weather_for_wave(5, 1) == WeatherController.CLEAR
+			and weather.weather_for_wave(6, 1) != WeatherController.CLEAR, "the arena is clear until wave 6")
 
 
 func test_grunts_reach_gate() -> void:

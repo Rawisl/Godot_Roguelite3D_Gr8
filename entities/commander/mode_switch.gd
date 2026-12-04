@@ -74,17 +74,16 @@ func request() -> void:
 	if state == &"BOSS_INTRO":
 		EventBus.mode_switch_denied.emit(DENIED_BOSS_INTRO, 0.0)
 		return
-	if state == &"HAZARD_TRIAL":
+	if _commander.is_in_hazard_room() or state == &"HAZARD_TRIAL":
 		EventBus.mode_switch_denied.emit(DENIED_HAZARD, 0.0)
 		return
-	var free_switch := state == &"PREP"
-	if not free_switch and cooldown_left > 0.0:
+	if cooldown_left > 0.0:
 		EventBus.mode_switch_denied.emit(DENIED_COOLDOWN, cooldown_left)
 		return
 	if _commander.is_commander_mode:
-		_deploy(free_switch)
+		_deploy()
 	else:
-		_begin_recall(free_switch)
+		_begin_recall()
 
 
 ## Cancels a Recall in progress. No cooldown is spent.
@@ -107,10 +106,7 @@ func reset() -> void:
 		EventBus.recall_cancelled.emit()
 
 
-func _begin_recall(free_switch: bool) -> void:
-	if free_switch:
-		_finish_recall()
-		return
+func _begin_recall() -> void:
 	phase = Phase.RECALLING
 	_timer = _channel_time()
 	_commander.velocity = Vector3.ZERO
@@ -119,7 +115,6 @@ func _begin_recall(free_switch: bool) -> void:
 
 
 func _finish_recall() -> void:
-	var free_switch: bool = _commander.get_wave_state() == &"PREP"
 	phase = Phase.ARRIVING
 	_timer = ARRIVE_TIME
 	var post := _marker(&"CommandPost")
@@ -130,12 +125,11 @@ func _finish_recall() -> void:
 	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	_release_enemy_aggro()
 	EventBus.recall_completed.emit()
-	if not free_switch:
-		cooldown_left = _commander.get_stat(&"mode_switch_cooldown", 5.0)
-		EventBus.mode_switch_cooldown_started.emit(cooldown_left)
+	cooldown_left = _commander.get_stat(&"mode_switch_cooldown", 5.0)
+	EventBus.mode_switch_cooldown_started.emit(cooldown_left)
 
 
-func _deploy(free_switch: bool) -> void:
+func _deploy() -> void:
 	phase = Phase.DEPLOYING
 	_timer = _commander.get_stat(&"deploy_invuln_time", 0.6)
 	var landing := find_deploy_position()
@@ -144,15 +138,28 @@ func _deploy(free_switch: bool) -> void:
 	_commander.is_deploying = true
 	EventBus.commander_mode_changed.emit(&"FRONTLINE")
 	_shockwave(landing)
-	if not free_switch:
-		cooldown_left = _commander.get_stat(&"mode_switch_cooldown", 5.0)
-		EventBus.mode_switch_cooldown_started.emit(cooldown_left)
+	cooldown_left = _commander.get_stat(&"mode_switch_cooldown", 5.0)
+	EventBus.mode_switch_cooldown_started.emit(cooldown_left)
 
 
 func _channel_time() -> float:
 	if _in_return_zone():
 		return _commander.get_stat(&"recall_time_in_zone", 0.6)
 	return _commander.get_stat(&"recall_time_outside", 3.0)
+
+
+## True when the commander counts as near the Fortress for the repair: always in
+## Commander mode, in Frontline only inside the ReturnZone, never in the Hazard Trial room.
+## The repair, the HUD and the Fortress panel all ask here; nobody measures the zone on their own.
+func is_near_fortress() -> bool:
+	if _commander == null:
+		return false
+	var hazard: Node = _commander.get(&"hazard_trial_state")
+	if hazard != null and hazard.has_method(&"is_in_room") and hazard.call(&"is_in_room"):
+		return false
+	if _commander.get(&"is_commander_mode") == true:
+		return true
+	return _in_return_zone()
 
 
 func _in_return_zone() -> bool:

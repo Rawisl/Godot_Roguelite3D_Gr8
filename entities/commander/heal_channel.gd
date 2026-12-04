@@ -19,6 +19,8 @@ const DESTROYED := &"DESTROYED"
 
 const PROGRESS_INTERVAL := 0.1
 const EPSILON := 0.000001
+## States with no station to heal from; every other wave state, PREP included, allows it.
+const BLOCKED_STATES: Array[StringName] = [&"HAZARD_TRIAL", &"BOSS_INTRO", &"SUMMARY", &"REWARD_PICK"]
 
 var phase: StringName = IDLE
 var hold_time: float = 0.0
@@ -35,11 +37,17 @@ func _ready() -> void:
 	_commander.health.damaged.connect(func(_amount: int, _info: DamageInfo) -> void: cancel())
 	_commander.health.died.connect(cancel)
 	EventBus.commander_mode_changed.connect(func(_mode: StringName) -> void: cancel())
-	EventBus.state_changed.connect(func(_state: StringName, _old_state: StringName) -> void: cancel())
+	EventBus.state_changed.connect(_on_wave_state_changed)
 	EventBus.pause_changed.connect(func(_paused: bool) -> void: cancel())
 	var reporter := HealStatusReporter.new()
 	reporter.name = "HealStatusReporter"
 	add_child(reporter)
+
+
+## A wave starting or ending does not break the channel (HLT-04); entering the Hazard Trial does.
+func _on_wave_state_changed(new_state: StringName, _old_state: StringName) -> void:
+	if new_state in BLOCKED_STATES:
+		cancel()
 
 
 func get_source() -> Node3D:
@@ -151,8 +159,7 @@ func _can_start_hold() -> bool:
 func get_block_reason() -> StringName:
 	if _commander.is_commander_mode:
 		return &"COMMANDER_MODE"
-	var wave_state: StringName = _commander.get_wave_state()
-	if wave_state != &"COMBAT" and wave_state != &"BOSS_COMBAT":
+	if _commander.is_in_hazard_room() or _commander.get_wave_state() in BLOCKED_STATES:
 		return &"WAVE_STATE"
 	if get_tree().paused:
 		return &"PAUSED"

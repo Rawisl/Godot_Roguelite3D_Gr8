@@ -398,7 +398,7 @@ func _check_station_economy() -> void:
 	_check(station.hp == remaining, "changing waves does not refill a station")
 	var run_state := get_tree().get_first_node_in_group(&"run_state") as RunState
 	run_state.add_mithril(1)
-	_check(_build.repair_fortress_mithril() and station.hp == remaining, "Mithril repair heals only the Fortress")
+	_check(_build.repair_fortress() and station.hp == remaining, "Mithril repair heals only the Fortress")
 	gold_before = gold.gold
 	var expected_refund := floori(station.invested_gold * GameConfig.sell_refund_pct * 0.5)
 	_check(_build.sell(slot.slot_id) and gold.gold - gold_before == expected_refund,

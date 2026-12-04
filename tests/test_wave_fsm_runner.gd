@@ -452,13 +452,13 @@ func test_boss_intro_and_boss_combat_flow() -> void:
 	assert_true(recorded_states.has(&"BOSS_INTRO"), "EventBus emitted state_changed(&'BOSS_INTRO')")
 	assert_true(record["boss_intro_id"] == &"bulwark", "EventBus emitted boss_intro_started(&'bulwark')")
 
-	wm._physics_process(1.9)
+	TimeManager.tick_boss_intro(1.9)
 	var accept_event := InputEventAction.new()
 	accept_event.action = &"ui_accept"
 	accept_event.pressed = true
 	get_viewport().push_input(accept_event)
 	assert_true(wm.wave_state == Enums.WaveState.BOSS_INTRO, "Accept input does not skip the intro")
-	wm._physics_process(0.11)
+	TimeManager.tick_boss_intro(0.11)
 	assert_true(wm.wave_state == Enums.WaveState.BOSS_COMBAT, "Boss combat starts after the intro duration")
 	assert_true(transitions == [[&"BOSS_INTRO", &"PREP"], [&"BOSS_COMBAT", &"BOSS_INTRO"]],
 		"State transitions provide the previous WaveManager state")
@@ -503,7 +503,7 @@ func test_wave_victory_flow(victory_wave: int, pending_picks: int, enable_screen
 	wm.spawn_queue.clear()
 	wm._spawn_waves.clear()
 	wm.enemies_alive = 1
-	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, 0.0, 0, false, true)
+	EventBus.enemy_died.emit(&"grunt", 1, 0, 0.0, 0, Vector3.ZERO, &"HERO", true, false)
 	await get_tree().process_frame
 	assert_true(run_state.victory_reached and run_state.waves_cleared == victory_wave,
 		"Clearing the victory wave records victory")
@@ -512,14 +512,12 @@ func test_wave_victory_flow(victory_wave: int, pending_picks: int, enable_screen
 	assert_true(wm.current_wave == victory_wave and wm._upcoming_wave() == victory_wave + 1,
 		"The PREP is before the wave after the configured victory wave")
 	assert_true(run_state.get_run_result() == &"SURVIVED", "Run result is SURVIVED after victory")
-	assert_true(TimeManager.has_pause_reason(TimeManager.REASON_VICTORY) == enable_screen,
-		"REASON_VICTORY pause only with the victory screen")
+	assert_true(not TimeManager.is_paused, "Victory does not pause the game, screen or not")
 	var prestige: int = wm.get("_prestige_pending")
 
 	EventBus.victory_continue_requested.emit()
-	assert_true(not TimeManager.has_pause_reason(TimeManager.REASON_VICTORY), "REASON_VICTORY pause released")
 	assert_true(wm.wave_state == Enums.WaveState.PREP and wm.current_wave == victory_wave,
-		"Continue only releases the pause")
+		"Continue leaves the PREP in place")
 	assert_true(wm.get("_prestige_pending") == prestige, "Continue does not award more prestige")
 	EventBus.next_wave_requested.emit()
 	assert_true(wm.wave_state != Enums.WaveState.PREP, "The endless wave starts from the button")
@@ -549,7 +547,7 @@ func test_wave_same_frame_loss(wave: int, enemy_dies_first: bool) -> void:
 
 	if not enemy_dies_first:
 		EventBus.fortress_destroyed.emit()
-	EventBus.enemy_died.emit(&"grunt", Vector3.ZERO, 10.0, 0, false, true)
+	EventBus.enemy_died.emit(&"grunt", 1, 10, 0.0, 0, Vector3.ZERO, &"HERO", true, false)
 	if enemy_dies_first:
 		EventBus.fortress_destroyed.emit()
 	await get_tree().process_frame

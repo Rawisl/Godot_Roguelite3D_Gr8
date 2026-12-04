@@ -134,18 +134,25 @@ func _test_hold_gate() -> void:
 	_check("releasing E during healing does not stop it", _channel.phase == HealChannel.HEALING and _commander.health.hp > 50)
 
 func _test_conditions() -> void:
-	for state in [&"PREP", &"SUMMARY", &"BOSS_INTRO", &"HAZARD_TRIAL"]:
+	for state in [&"SUMMARY", &"BOSS_INTRO", &"HAZARD_TRIAL"]:
 		_setup()
 		EventBus.state_changed.emit(state, GameState.wave_state)
 		_hold()
 		_tick(1.5)
 		_check_blocked("no hold in %s" % state, &"WAVE_STATE")
 
+	for state in [&"PREP", &"BOSS_COMBAT"]:
+		_setup()
+		EventBus.state_changed.emit(state, GameState.wave_state)
+		_hold()
+		_tick(1.2)
+		_check("hold works in %s" % state, _channel.phase == HealChannel.HEALING)
+
 	_setup()
-	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
 	_hold()
 	_tick(1.2)
-	_check("hold works in BOSS_COMBAT", _channel.phase == HealChannel.HEALING)
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+	_check("a wave ending keeps the channel", _channel.phase == HealChannel.HEALING)
 
 	_setup()
 	EventBus.commander_mode_changed.emit(&"COMMANDER")
