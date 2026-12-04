@@ -249,7 +249,7 @@ func test_weather() -> void:
 
 
 func test_grunts_reach_gate() -> void:
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	var grunts: Array[Enemy] = []
 	for from in _all_spawn_samples():
 		var g := GRUNT_SCENE.instantiate() as Enemy
@@ -273,7 +273,9 @@ func test_grunts_reach_gate() -> void:
 	var at_gate := grunts.filter(near_gate).size()
 	assert_true(at_gate == grunts.size(),
 		"Grunts spawned across every spawn zone all reach the gate (%d / %d in %.1f s game time)" % [at_gate, grunts.size(), elapsed])
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+
+
 func test_lane_warning() -> void:
 	var circle := func(zone_name: String) -> SpawnCircle: return _level.get_node(zone_name + "/Circle")
 	# A unit appearing in the north zone, as the wave manager would spawn it.
@@ -285,7 +287,7 @@ func test_lane_warning() -> void:
 			and not circle.call("SpawnSouth").awake, "wave_lane_chosen lights only that lane's circle")
 	EventBus.enemy_count_changed.emit(0, 0, 0)
 	assert_true(circle.call("SpawnNorth").awake, "the circle stays lit until its wave starts")
-	EventBus.wave_started.emit(7)
+	EventBus.wave_started.emit(7, false)
 	EventBus.enemy_count_changed.emit(0, 12, 12)
 	EventBus.enemy_spawned.emit(unit)
 	EventBus.enemy_count_changed.emit(1, 11, 12)
@@ -296,7 +298,7 @@ func test_lane_warning() -> void:
 	EventBus.enemy_spawned.emit(unit)
 	EventBus.enemy_count_changed.emit(12, 0, 12)
 	assert_true(circle.call("SpawnNorth").awake, "the same lane chosen for the next wave stays lit")
-	EventBus.wave_started.emit(8)
+	EventBus.wave_started.emit(8, false)
 	EventBus.enemy_count_changed.emit(12, 6, 6)
 	EventBus.enemy_spawned.emit(unit)
 	EventBus.enemy_count_changed.emit(13, 5, 6)

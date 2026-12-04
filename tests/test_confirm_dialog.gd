@@ -30,7 +30,7 @@ func _process(delta: float) -> void:
 		print("[test] prep_left=%.1f paused=%s time_scale=%s" % [_fake_prep_left, get_tree().paused, Engine.time_scale])
 	if _fake_prep_left <= 0.0:
 		print("[test] fake PREP ended")
-		EventBus.state_changed.emit(&"COMBAT")
+		EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 		_fake_prep_left = 30.0
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -46,7 +46,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_open(true)
 		KEY_E:
 			print("[test] state -> COMBAT")
-			EventBus.state_changed.emit(&"COMBAT")
+			EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 		KEY_V:
 			_validate_ok = not _validate_ok
 			print("[test] validate_ok=%s" % _validate_ok)

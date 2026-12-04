@@ -95,13 +95,15 @@ func _run() -> void:
 	_press(&"camera_recenter")
 	await _wait(0.4)
 
-	# Tab in PREP: free switch to Commander mode, focus on the commander at the command post.
+	# Switch to Commander mode in PREP, the Recall channel skipped: focus on the commander at the command post.
 	# A key held when the context changes stays ignored until it is released, even after the glide.
 	_key(KEY_W, true)
-	_tab()
+	# The key has to be down before the context changes.
 	await _frames(2)
-	_check("Tab in PREP enters Commander mode", _commander.is_commander_mode)
-	_check("Tab starts a 0.5 s glide", _rig.is_gliding())
+	_enter_commander()
+	await _frames(2)
+	_check("Recall in PREP enters Commander mode", _commander.is_commander_mode)
+	_check("the switch starts a 0.5 s glide", _rig.is_gliding())
 	await _wait(0.8)
 	var post := _flat(bounds.clamp_focus(_commander.global_position))
 	_check("Commander mode focuses the commander, kept in the bounds", _near(_focus(), post))
@@ -115,12 +117,15 @@ func _run() -> void:
 
 	# Pan away, Tab back to PREP, Tab into Commander again: no remembered pan.
 	await _hold(&"move_right", 0.4)
+	_switch.cooldown_left = 0.0
 	_switch.request()
 	await _wait(0.6)
 	_check("Deploy in PREP goes back to the PREP focus", _near(_focus(), centre))
-	_switch.request()
+	_switch.cooldown_left = 0.0
+	_enter_commander()
 	await _wait(0.6)
 	_check("entering Commander again does not keep the old pan", _near(_focus(), post))
+	_switch.cooldown_left = 0.0
 	_switch.request()
 	await _wait(0.6)
 
@@ -189,30 +194,12 @@ func _run() -> void:
 	_check("pressing W again after Deploy moves the commander", not _near(_flat(_commander.global_position), landing))
 
 	# Reduced motion turns the glides into cuts.
-	EventBus.settings_changed.emit(&"reduced_motion", true)
+	EventBus.settings_changed.emit(&"settings", &"reduced_motion", true)
 	_waves.start_prep()
 	await _frames(1)
 	_check("reduced motion: PREP is an instant cut", not _rig.is_gliding() and _near(_focus(), centre))
-	EventBus.settings_changed.emit(&"reduced_motion", false)
-	await _test_reward_pick_lock()
+	EventBus.settings_changed.emit(&"settings", &"reduced_motion", false)
 	await _test_dialog_lock()
-
-
-func _test_reward_pick_lock() -> void:
-	_tab()
-	await _wait(0.6)
-	_key(KEY_D, true)
-	await _wait(0.2)
-	var focus_before := _focus()
-	_waves.start_reward_pick()
-	await _wait(0.2)
-	_check("reward pick stops a pan already in progress", _near(_focus(), focus_before, LOCK_TOLERANCE))
-	_key(KEY_D, false)
-	await _check_wasd_locked("reward pick")
-	_waves.finish_reward_pick()
-	await _wait(0.6)
-	_tab()
-	await _wait(0.6)
 
 
 func _test_dialog_lock() -> void:
@@ -273,6 +260,12 @@ func _check_wasd_locked(context: String) -> void:
 func _movement_unchanged(commander_position: Vector3, focus: Vector3) -> bool:
 	return _near(_flat(_commander.global_position), commander_position, LOCK_TOLERANCE) \
 		and _near(_focus(), focus, LOCK_TOLERANCE)
+
+
+## Recall without waiting for its channel; the camera only cares about the mode change.
+func _enter_commander() -> void:
+	_switch.request()
+	_switch._finish_recall()
 
 
 func _tab() -> void:

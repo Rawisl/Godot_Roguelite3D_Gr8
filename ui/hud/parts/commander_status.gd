@@ -21,10 +21,10 @@ func _ready() -> void:
 		"radius": String.num(GameConfig.frontline_aura_radius, 1)})
 	EventBus.commander_low_hp_changed.connect(_set_low)
 	EventBus.commander_hp_changed.connect(_on_hp_changed)
-	EventBus.mode_changed.connect(_on_mode_changed)
+	EventBus.commander_mode_changed.connect(_on_mode_changed)
 	EventBus.run_started.connect(_on_run_started)
 	EventBus.aura_changed.connect(_on_aura_changed)
-	EventBus.state_changed.connect(_on_state_changed)
+	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 
 func _on_hp_changed(hp: int, max_hp: int) -> void:
 	_bar.max_value = max_hp

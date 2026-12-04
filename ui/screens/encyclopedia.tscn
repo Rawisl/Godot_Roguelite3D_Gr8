@@ -1,0 +1,101 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/screens/encyclopedia.gd" id="1"]
+[ext_resource type="Script" path="res://ui/screens/encyclopedia_sheet.gd" id="2"]
+[ext_resource type="Font" path="res://ui/theme/fonts/castle_serif_vi.tres" id="3"]
+
+[ext_resource type="Script" path="res://ui/screens/drag_scroll.gd" id="drag"]
+[ext_resource type="Script" path="res://ui/screens/encyclopedia_content.gd" id="content"]
+
+[node name="Encyclopedia" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture_repeat = 2
+script = ExtResource("1")
+
+[node name="Title" type="Label" parent="."]
+anchor_left = 0.027
+anchor_top = 0.055
+anchor_right = 0.185
+anchor_bottom = 0.155
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_fonts/font = ExtResource("3")
+theme_override_font_sizes/font_size = 30
+theme_override_colors/font_color = Color(1, 0.89, 0.67, 1)
+text = "encyclopedia.bach_khoa_toan_thu"
+
+[node name="Index" type="ScrollContainer" parent="."]
+anchor_left = 0.027
+anchor_top = 0.16
+anchor_right = 0.185
+anchor_bottom = 0.85
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 3
+follow_focus = true
+
+[node name="Entries" type="VBoxContainer" parent="Index"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="SubIndex" type="ScrollContainer" parent="."]
+anchor_left = 0.214
+anchor_right = 0.384
+anchor_top = 0.16
+anchor_bottom = 0.925
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 3
+follow_focus = true
+
+[node name="SubEntries" type="VBoxContainer" parent="SubIndex"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+
+[node name="Sheet" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+anchor_left = 0.423
+anchor_top = 0.11
+anchor_right = 0.963
+anchor_bottom = 0.93
+mouse_filter = 2
+script = ExtResource("2")
+
+[node name="PaperScroll" type="ScrollContainer" parent="Sheet"]
+unique_name_in_owner = true
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 3
+follow_focus = true
+script = ExtResource("drag")
+
+[node name="PaperContent" type="VBoxContainer" parent="Sheet/PaperScroll"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+script = ExtResource("content")
+
+[node name="Back" type="Button" parent="."]
+anchor_left = 0.032
+anchor_right = 0.180
+anchor_top = 0.865
+anchor_bottom = 0.93
+theme_override_fonts/font = ExtResource("3")
+theme_override_font_sizes/font_size = 30
+theme_override_constants/outline_size = 5
+theme_override_colors/font_color = Color(1,0.94,0.82,1)
+theme_override_colors/font_hover_color = Color(1,0.94,0.82,1)
+theme_override_colors/font_focus_color = Color(1,0.94,0.82,1)
+theme_override_colors/font_outline_color = Color(0,0,0,1)
+text = "settings.gfx.revert"
+
+[node name="Hardware" type="AudioStreamPlayer" parent="."]
+max_polyphony = 3
+bus = &"SFX"
+
+[node name="PaperSound" type="AudioStreamPlayer" parent="."]
+bus = &"SFX"

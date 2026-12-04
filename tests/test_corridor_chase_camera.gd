@@ -32,9 +32,9 @@ func _ready() -> void:
 	commander_mock.add_child(commander_mesh)
 	EventBus.camera_frame_changed.connect(func(frame: StringName) -> void: frames.append(frame))
 	EventBus.camera_view_changed.connect(func(view: StringName) -> void: views.append(view))
-	test_f5_toggles_in_frontline()
+	test_view_key_toggles_in_frontline()
 	test_uses_corridor_settings()
-	test_f5_ignored_in_prep()
+	test_view_key_ignored_in_prep()
 	test_prep_forces_top_down_then_restores()
 	test_commander_mode_orbits_on_wall()
 	test_boss_intro_restores_choice()
@@ -44,13 +44,13 @@ func _ready() -> void:
 	test_run_end_frees_cursor()
 	test_selection_frees_cursor()
 	await test_no_picking_while_cursor_captured()
-	test_f5_ignored_in_summary_reward_and_run_end()
+	test_view_key_ignored_in_summary_reward_and_run_end()
 	test_min_distance_without_direction()
 	test_wasd_and_c_do_not_pan_in_chase()
 	test_toggle_during_glide()
-	test_recall_then_f5_before_follow_converges()
+	test_recall_then_view_key_before_follow_converges()
 	test_deploy_keeps_chase()
-	await test_f5_ignored_when_paused_or_dialog()
+	await test_view_key_ignored_when_paused_or_dialog()
 	await test_wall_free_distance()
 	await test_wall_blocks_camera()
 	await test_wall_layers()
@@ -155,7 +155,7 @@ func _step(seconds: float) -> void:
 		elapsed += dt
 
 
-func _press_f5() -> void:
+func _press_view_key() -> void:
 	var key := InputEventKey.new()
 	key.physical_keycode = rig.view_toggle_key
 	key.pressed = true
@@ -164,21 +164,21 @@ func _press_f5() -> void:
 
 func _combat_rig() -> void:
 	_new_rig()
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	frames.clear()
 	views.clear()
 
 
-func test_f5_toggles_in_frontline() -> void:
+func test_view_key_toggles_in_frontline() -> void:
 	_combat_rig()
-	_press_f5()
+	_press_view_key()
 	_check(rig.is_third_person() and _chase().current and views == [&"THIRD_PERSON"]
-			and frames.is_empty(), "f5_toggles_in_frontline: on cuts to the chase camera once")
-	_press_f5()
+			and frames.is_empty(), "view_key_toggles_in_frontline: on cuts to the chase camera once")
+	_press_view_key()
 	_check(not rig.is_third_person() and corridor_camera.current
 			and views == [&"THIRD_PERSON", &"TOP_DOWN"]
 			and is_equal_approx(corridor_camera.size, bounds.camera_size_frontline)
-			and not rig.is_gliding(), "f5_toggles_in_frontline: off cuts back without a glide")
+			and not rig.is_gliding(), "view_key_toggles_in_frontline: off cuts back without a glide")
 
 
 func test_uses_corridor_settings() -> void:
@@ -186,29 +186,29 @@ func test_uses_corridor_settings() -> void:
 	var settings := rig.corridor_chase.duplicate() as ChaseCameraSettings
 	settings.fov = 72.0
 	rig.corridor_chase = settings
-	_press_f5()
+	_press_view_key()
 	var look := -_chase().global_basis.z
 	var flat := Vector3(look.x, 0.0, look.z).normalized()
 	_check(is_equal_approx(_chase().fov, 72.0) and flat.x > 0.9,
 			"uses_corridor_settings: fov from the resource, looking along the corridor")
 
 
-func test_f5_ignored_in_prep() -> void:
+func test_view_key_ignored_in_prep() -> void:
 	_new_rig()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	views.clear()
 	rig.toggle_view()
 	_check(not rig.is_third_person_chosen() and views.is_empty(),
-			"f5_ignored_in_prep: no choice and no signal")
+			"view_key_ignored_in_prep: no choice and no signal")
 
 
 func test_prep_forces_top_down_then_restores() -> void:
 	_combat_rig()
 	rig.toggle_view()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_check(rig.get_view() == &"TOP_DOWN" and corridor_camera.current
 			and rig.is_third_person_chosen(), "prep_forces_top_down: PREP shows top-down, choice kept")
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_check(rig.get_view() == &"THIRD_PERSON" and _chase().current,
 			"prep_forces_top_down: the view returns after PREP")
 
@@ -216,10 +216,10 @@ func test_prep_forces_top_down_then_restores() -> void:
 func test_commander_mode_orbits_on_wall() -> void:
 	_new_rig()
 	commander_mock.global_position = Vector3(-19, 4, 0)
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	rig.toggle_view()
 	_step(1.5)
-	EventBus.mode_changed.emit(&"COMMANDER")
+	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	_step(0.5)
 	_check(rig.is_third_person() and not rig.is_panning_enabled() and not rig.is_gliding()
 			and _chase().global_position.y > 4.0 + rig.corridor_chase.pivot_height,
@@ -234,13 +234,13 @@ func test_boss_intro_restores_choice() -> void:
 	_combat_rig()
 	rig.toggle_view()
 	views.clear()
-	EventBus.state_changed.emit(&"BOSS_INTRO")
+	EventBus.state_changed.emit(&"BOSS_INTRO", GameState.wave_state)
 	_check(rig.get_view() == &"TOP_DOWN" and rig.is_in_boss_intro()
 			and rig.get_frame() == &"BOSS_INTRO", "boss_intro_restores_choice: the intro cuts to top-down")
 	rig.toggle_view()
 	_check(rig.is_third_person_chosen() and not rig.is_third_person(),
-			"boss_intro_restores_choice: f5 does nothing in the intro")
-	EventBus.state_changed.emit(&"BOSS_COMBAT")
+			"boss_intro_restores_choice: T does nothing in the intro")
+	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
 	_check(rig.is_third_person() and views == [&"TOP_DOWN", &"THIRD_PERSON"],
 			"boss_intro_restores_choice: the view returns after the intro")
 
@@ -250,15 +250,15 @@ func test_hazard_unchanged() -> void:
 	room.position = Vector3(0, 0, 100)
 	add_child(room)
 	_new_rig()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	views.clear()
 	commander_mock.global_position = room.get_commander_spawn().global_position
 	EventBus.hazard_trial_entered.emit(5, [])
 	rig.toggle_view()
 	_check(views == [&"THIRD_PERSON"] and not rig.is_third_person_chosen(),
-			"hazard_unchanged: the room is third person and f5 does nothing there")
+			"hazard_unchanged: the room is third person and T does nothing there")
 	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_check(views == [&"THIRD_PERSON", &"TOP_DOWN"] and corridor_camera.current,
 			"hazard_unchanged: leaving goes back to top-down")
 	_combat_rig()
@@ -266,9 +266,9 @@ func test_hazard_unchanged() -> void:
 	commander_mock.global_position = room.get_commander_spawn().global_position
 	EventBus.hazard_trial_entered.emit(5, [])
 	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_check(rig.get_view() == &"TOP_DOWN", "hazard_unchanged: PREP after the room is top-down")
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_check(rig.is_third_person() and _chase().current,
 			"hazard_unchanged: the chosen view returns after PREP")
 	_clear_rig()
@@ -291,14 +291,14 @@ func test_summary_frees_cursor() -> void:
 	rig.toggle_view()
 	_step(0.1)
 	var held := rig.is_cursor_captured()
-	EventBus.state_changed.emit(&"SUMMARY")
+	EventBus.state_changed.emit(&"SUMMARY", GameState.wave_state)
 	_check(held and not rig.is_cursor_captured() and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE
 			and not (rig.get_node("Crosshair") as CanvasLayer).visible and rig.is_third_person(),
 			"summary_frees_cursor: the panel can be clicked, the view stays")
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_step(0.1)
 	_check(rig.is_cursor_captured(), "summary_frees_cursor: the next wave captures again")
-	EventBus.state_changed.emit(&"REWARD_PICK")
+	EventBus.state_changed.emit(&"REWARD_PICK", GameState.wave_state)
 	_check(not rig.is_cursor_captured() and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE,
 			"reward_pick_frees_cursor: immediately releases even before the tree pauses")
 
@@ -316,7 +316,7 @@ func test_selection_frees_cursor() -> void:
 	_combat_rig()
 	var selection := SelectionController.new()
 	add_child(selection)
-	EventBus.mode_changed.emit(&"COMMANDER")
+	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	rig.toggle_view()
 	rig._update_cursor()
 	_check(rig.is_cursor_captured(), "selection_frees_cursor: the third-person view captures first")
@@ -327,7 +327,7 @@ func test_selection_frees_cursor() -> void:
 	selection.selected_slot = &""
 	rig._update_cursor()
 	_check(rig.is_cursor_captured(), "selection_frees_cursor: closing the panel captures again")
-	EventBus.mode_changed.emit(&"FRONTLINE")
+	EventBus.commander_mode_changed.emit(&"FRONTLINE")
 	selection.free()
 
 
@@ -335,7 +335,7 @@ func test_no_picking_while_cursor_captured() -> void:
 	_combat_rig()
 	var selection := SelectionController.new()
 	add_child(selection)
-	EventBus.mode_changed.emit(&"COMMANDER")
+	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	var slot := (load("res://systems/build/slot.tscn") as PackedScene).instantiate() as Slot
 	slot.slot_id = &"W1"
 	add_child(slot)
@@ -371,24 +371,24 @@ func test_no_picking_while_cursor_captured() -> void:
 	selection._unhandled_input(press)
 	_check(selection.selected_slot == &"" and tower_selected.is_empty(),
 			"no_picking_while_captured: a captured cursor selects nothing")
-	EventBus.mode_changed.emit(&"FRONTLINE")
+	EventBus.commander_mode_changed.emit(&"FRONTLINE")
 	slot.free()
 	selection.free()
 
 
-func test_f5_ignored_in_summary_reward_and_run_end() -> void:
+func test_view_key_ignored_in_summary_reward_and_run_end() -> void:
 	for state in [&"SUMMARY", &"REWARD_PICK"]:
 		_combat_rig()
-		EventBus.state_changed.emit(state)
-		_press_f5()
+		EventBus.state_changed.emit(state, GameState.wave_state)
+		_press_view_key()
 		_check(not rig.is_third_person() and not rig.is_third_person_chosen() and views.is_empty(),
-				"f5_ignored_late_states: F5 does nothing in %s" % state)
+				"view_key_ignored_late_states: T does nothing in %s" % state)
 	_combat_rig()
-	_press_f5()
+	_press_view_key()
 	rig._on_run_ended(&"FORTRESS_DESTROYED", {})
-	_press_f5()
+	_press_view_key()
 	_check(rig.is_third_person_chosen() and views == [&"THIRD_PERSON"],
-			"f5_ignored_late_states: F5 does not turn the view off after the run ended")
+			"view_key_ignored_late_states: T does not turn the view off after the run ended")
 
 
 func test_min_distance_without_direction() -> void:
@@ -425,14 +425,14 @@ func test_wasd_and_c_do_not_pan_in_chase() -> void:
 	_press_move_and_recenter()
 	_check(not rig.is_panning_enabled() and not rig.is_gliding() and _on_commander(Vector2(5, 0)),
 			"wasd_and_c_do_not_pan_in_chase: Frontline, the rig stays on the commander")
-	EventBus.mode_changed.emit(&"COMMANDER")
+	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	_step(0.7)
 	_press_move_and_recenter()
 	_check(rig.is_third_person() and not rig.is_panning_enabled() and not rig.is_gliding()
 			and _on_commander(Vector2(5, 0)),
 			"wasd_and_c_do_not_pan_in_chase: Commander mode, the rig stays on the commander")
 	rig.toggle_view()
-	EventBus.mode_changed.emit(&"COMMANDER")
+	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	_step(0.7)
 	var before := rig.position
 	Input.action_press(&"move_right")
@@ -445,7 +445,7 @@ func test_wasd_and_c_do_not_pan_in_chase() -> void:
 func test_toggle_during_glide() -> void:
 	_combat_rig()
 	commander_mock.global_position = Vector3(-10, 0, 0)
-	EventBus.mode_changed.emit(&"COMMANDER")
+	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	var gliding := rig.is_gliding()
 	rig.toggle_view()
 	_check(gliding and rig.is_third_person() and not rig.is_gliding(),
@@ -456,27 +456,27 @@ func test_toggle_during_glide() -> void:
 			"toggle_during_glide: off is a hard cut at the overview size")
 
 
-func test_recall_then_f5_before_follow_converges() -> void:
+func test_recall_then_view_key_before_follow_converges() -> void:
 	_combat_rig()
 	rig.toggle_view()
 	_step(0.5)
 	commander_mock.global_position = Vector3(-15, 4, 0)
-	EventBus.mode_changed.emit(&"COMMANDER")
+	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	rig.toggle_view()
 	_check(is_equal_approx(rig.position.x, -15.0) and is_equal_approx(rig.position.z, 0.0)
 			and is_equal_approx(rig.position.y, 0.0) and corridor_camera.current,
-			"recall_then_f5: the ortho camera stands on the commander, not on the smoothed rig")
+			"recall_then_view_key: the ortho camera stands on the commander, not on the smoothed rig")
 
 
 func test_deploy_keeps_chase() -> void:
 	_combat_rig()
 	commander_mock.global_position = Vector3(-15, 4, 0)
-	EventBus.mode_changed.emit(&"COMMANDER")
+	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	rig.toggle_view()
 	_step(0.2)
 	views.clear()
 	frames.clear()
-	EventBus.mode_changed.emit(&"FRONTLINE")
+	EventBus.commander_mode_changed.emit(&"FRONTLINE")
 	_step(0.1)
 	_check(rig.is_third_person() and not rig.is_gliding() and views.is_empty()
 			and rig.is_cursor_captured() and frames == [&"FRONTLINE"],
@@ -486,12 +486,12 @@ func test_deploy_keeps_chase() -> void:
 			"deploy_keeps_chase: off uses the Frontline size")
 
 
-func test_f5_ignored_when_paused_or_dialog() -> void:
+func test_view_key_ignored_when_paused_or_dialog() -> void:
 	_combat_rig()
 	TimeManager.request_pause(TimeManager.REASON_USER)
 	rig.toggle_view()
 	TimeManager.release_pause(TimeManager.REASON_USER)
-	_check(not rig.is_third_person_chosen(), "f5_ignored_when_paused_or_dialog: pause")
+	_check(not rig.is_third_person_chosen(), "view_key_ignored_when_paused_or_dialog: pause")
 	var dialog := (preload("res://ui/screens/confirm_dialog.tscn").instantiate()) as Control
 	dialog.setup(&"reward.skip.title", &"reward.skip.body")
 	ScreenManager.open_dialog(dialog)
@@ -499,7 +499,7 @@ func test_f5_ignored_when_paused_or_dialog() -> void:
 	var chosen := rig.is_third_person_chosen()
 	ScreenManager.close_all_dialogs()
 	await get_tree().process_frame
-	_check(not chosen, "f5_ignored_when_paused_or_dialog: dialog")
+	_check(not chosen, "view_key_ignored_when_paused_or_dialog: dialog")
 
 
 func _orbit_basis() -> Basis:
@@ -713,7 +713,7 @@ func test_hazard_room_uses_wall_settings() -> void:
 	room.chase_camera.fade_hide_distance = 0.7
 	room.chase_camera.teleport_snap_distance = 5.0
 	_new_rig()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	commander_mock.global_position = room.get_commander_spawn().global_position
 	EventBus.hazard_trial_entered.emit(5, [])
 	await get_tree().physics_frame
@@ -1493,31 +1493,31 @@ func _default_rig() -> void:
 
 func test_combat_defaults_to_third_person() -> void:
 	_default_rig()
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	var first := rig.is_third_person()
 	rig.toggle_view()
 	var switched := not rig.is_third_person_chosen()
-	EventBus.state_changed.emit(&"PREP")
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_check(first and switched and rig.is_third_person_chosen() and rig.is_third_person(),
-			"combat_defaults_to_third_person: every wave starts third-person, even after F5 to top-down")
+			"combat_defaults_to_third_person: every wave starts third-person, even after T to top-down")
 
 
 func test_boss_wave_defaults_to_third_person() -> void:
 	_default_rig()
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	rig.toggle_view()
-	EventBus.state_changed.emit(&"PREP")
-	EventBus.state_changed.emit(&"BOSS_INTRO")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+	EventBus.state_changed.emit(&"BOSS_INTRO", GameState.wave_state)
 	var intro_top_down := rig.get_frame() == &"BOSS_INTRO" and not rig.is_third_person()
-	EventBus.state_changed.emit(&"BOSS_COMBAT")
+	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
 	_check(intro_top_down and rig.is_third_person(),
 			"boss_wave_defaults_to_third_person: the intro still plays top-down, then third-person")
 
 
 func test_prep_stays_top_down() -> void:
 	_default_rig()
-	EventBus.state_changed.emit(&"COMBAT")
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_check(not rig.is_third_person() and corridor_camera.current,
 			"prep_stays_top_down: building is still seen from above")

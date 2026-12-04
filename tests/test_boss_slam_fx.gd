@@ -52,7 +52,7 @@ func _ready() -> void:
 	_make_world()
 	_fx = MANAGER_SCENE.instantiate() as BossSlamFxManager
 	add_child(_fx)
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	await _frames(2)
 
 	await test_direct_event_and_independence()
@@ -81,7 +81,7 @@ func _ready() -> void:
 
 func _restore_globals() -> void:
 	ParticleBudget.limit = _saved_budget
-	EventBus.settings_changed.emit(&"reduce_flash", _saved_reduce_flash)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", _saved_reduce_flash)
 	if TimeManager.has_pause_reason(TimeManager.REASON_USER):
 		TimeManager.release_pause(TimeManager.REASON_USER)
 	TimeManager.reset()
@@ -987,9 +987,9 @@ func test_shader_allocation_and_palette() -> void:
 	var before_rock := ROCK_MAT.get_shader_parameter(&"rock_color") as Color
 	EventBus.boss_slam_impacted.emit(Vector3(-1.0, 0.0, 0.0), 3.0)
 	EventBus.boss_slam_impacted.emit(Vector3(1.0, 0.0, 0.0), 6.6)
-	EventBus.settings_changed.emit(&"reduce_flash", true)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
 	await TimeManager.wait_game(0.2 * _t)
-	EventBus.settings_changed.emit(&"reduce_flash", false)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
 	assert_true(before_core.is_equal_approx(SLAM_MAT.get_shader_parameter(&"core_color") as Color)
 		and before_rock.is_equal_approx(ROCK_MAT.get_shader_parameter(&"rock_color") as Color),
 		"source .tres materials remain immutable during overlapping playback and settings toggles")
@@ -1069,7 +1069,7 @@ func test_reduce_flash_and_rate_limit() -> void:
 	await _frames(1)
 
 	# reduce_flash suppresses white contact and never re-enables mid-play.
-	EventBus.settings_changed.emit(&"reduce_flash", true)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
 	EventBus.boss_slam_impacted.emit(Vector3(1.0, 0.0, 2.0), 4.5)
 	var fx := _fx.get_active_effects()[0] if _fx.get_active_count() == 1 else null
 	var ground := fx.get_node_or_null(^"Ground") as MeshInstance3D if fx != null else null
@@ -1078,7 +1078,7 @@ func test_reduce_flash_and_rate_limit() -> void:
 		and fx.global_position.is_equal_approx(Vector3(1.0, 0.0, 2.0)),
 		"reduce_flash suppresses white contact while preserving centre and playback")
 
-	EventBus.settings_changed.emit(&"reduce_flash", false)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
 	assert_true(_fx.get_active_count() == 1, "toggling reduce_flash off does not spawn an extra slam")
 	assert_true(ground != null and is_equal_approx((ShaderParams.get_param(ground, &"fx_state") as Vector4).z, 0.0),
 		"disabling reduce_flash never re-enables a suppressed contact mid-play")
@@ -1311,7 +1311,7 @@ func _build_demo_ui() -> void:
 			TimeManager.request_pause(TimeManager.REASON_USER))
 	_button(bar, "Reduce Flash", func() -> void:
 		var on: bool = GameState.get_setting(&"reduce_flash", false) != true
-		EventBus.settings_changed.emit(&"reduce_flash", on))
+		EventBus.settings_changed.emit(&"settings", &"reduce_flash", on))
 	_button(bar, "Camera [C]", func() -> void:
 		if _low_cam_active:
 			_set_camera_tactical()

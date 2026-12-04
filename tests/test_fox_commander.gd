@@ -27,7 +27,7 @@ func _ready() -> void:
 	var knight: Node3D = KNIGHT.instantiate()
 	knight.position = Vector3(2.5, 0, 0)
 	add_child(knight)
-	EventBus.state_changed.emit(&"COMBAT")
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	if DisplayServer.get_name() == "headless":
@@ -77,23 +77,23 @@ func _run_checks(knight: Node3D) -> void:
 	_check("trails keep their own life on separate materials %s" % [lives],
 		ribbons.size() == 3 and is_equal_approx(float(lives[0]), 4.0) and is_equal_approx(float(lives[2]), 5.0)
 		and (ribbons[0] as GeometryInstance3D).material_override != (ribbons[2] as GeometryInstance3D).material_override)
-	EventBus.settings_changed.emit(&"reduce_flash", true)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
 	_check("reduced flashing hides every trail", _trail_opacities(ribbons) == [0.0, 0.0, 0.0])
-	EventBus.settings_changed.emit(&"reduce_flash", false)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
 	_check("trails come back when reduced flashing is turned off", _trail_opacities(ribbons) == [1.0, 1.0, 1.0])
-	EventBus.settings_changed.emit(&"reduce_flash", true)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
 	var hidden_model := FOX.instantiate() as Node3D
 	add_child(hidden_model)
 	var hidden_ribbons := hidden_model.find_child("FoxSlashTrails", true, false).find_children("*", "GeometryInstance3D", true, false)
 	_check("a model spawned with reduced flashing on starts hidden", _trail_opacities(hidden_ribbons) == [0.0, 0.0, 0.0])
 	hidden_model.free()
-	EventBus.settings_changed.emit(&"reduce_flash", false)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
 	var shown_model := FOX.instantiate() as Node3D
 	add_child(shown_model)
 	var shown_ribbons := shown_model.find_child("FoxSlashTrails", true, false).find_children("*", "GeometryInstance3D", true, false)
 	_check("a model spawned with reduced flashing off shows its trails", _trail_opacities(shown_ribbons) == [1.0, 1.0, 1.0])
 	shown_model.free()
-	EventBus.settings_changed.emit(&"reduce_flash", reduce_before)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", reduce_before)
 
 	# First combo hit through commander.gd.
 	var hand_slot := sword.get_parent() as Node3D

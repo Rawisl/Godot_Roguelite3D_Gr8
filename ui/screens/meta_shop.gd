@@ -37,6 +37,7 @@ var _return_button: Button
 @onready var _back: Button = %Back
 
 func _ready() -> void:
+	BookDiscovery.currency("menu.meta_shop")
 	%StallButton.pressed.connect(_toggle_stall)
 	%CloseStall.pressed.connect(go_back)
 	%Panel.item_rect_changed.connect(_center_signs)

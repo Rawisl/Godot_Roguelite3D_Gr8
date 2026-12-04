@@ -35,7 +35,7 @@ func _ready() -> void:
 	_label.add_theme_constant_override(&"outline_size", 6)
 	layer.add_child(_label)
 
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	set_inside(true)
 
 
@@ -78,4 +78,4 @@ func set_inside(on: bool) -> void:
 		EventBus.hazard_trial_entered.emit(1, [])
 	else:
 		EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
-		EventBus.state_changed.emit(&"PREP")
+		EventBus.state_changed.emit(&"PREP", GameState.wave_state)

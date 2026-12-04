@@ -22,8 +22,10 @@ extends Node
 ##   telegraph), level up, reward cards on screen, a tower destroyed, a heavy hit on the
 ##   Fortress (one hit taking fortress_heavy_hit_pct of its max HP or more), the T1 alert siren
 ##   and a heartbeat when the commander falls to low HP.
-## - Stings: win_sting when a wave is cleared, victory_sting on the victory screen, lose_sting at
-##   RunEnd, or endless_end_sting when the run had already passed the victory wave.
+## - Stings: victory_sting when the victory panel shows, then the track of the wave state the run
+##   is in; lose_sting at RunEnd, or endless_end_sting when the run had already passed the victory
+##   wave. Waves follow on without a summary, so no sting plays between them.
+## - Leaving the Hazard Trial room goes back to the track of the wave state still running.
 ##
 ## Settings keys on EventBus.settings_changed: volume_master, volume_music, volume_sfx and
 ## volume_ui (0 to 1), mute_on_focus_loss (bool).
@@ -33,6 +35,9 @@ const PRIORITY_TOWER := SfxEntry.Priority.TOWER
 const PRIORITY_BOSS := SfxEntry.Priority.BOSS
 const PRIORITY_COMMANDER := SfxEntry.Priority.COMMANDER
 const PRIORITY_T1 := SfxEntry.Priority.T1
+
+## Wave states with a track of their own.
+const RUN_STATES: Array[StringName] = [&"PREP", &"COMBAT", &"BOSS_INTRO", &"BOSS_COMBAT"]
 
 const BUS_MASTER := &"Master"
 const BUS_MUSIC := &"Music"
@@ -102,6 +107,8 @@ var _deck_gain: Array[float] = [0.0, 0.0]
 var _deck_target: Array[float] = [0.0, 0.0]
 var _front := 0
 var _sting: AudioStreamPlayer
+## Last wave state of the run outside the Hazard Trial room, for the track to come back to.
+var _run_state: StringName = &"PREP"
 ## Track to start once the sting playing now ends.
 var _after_sting: AudioStream
 var _settings: Dictionary = DEFAULT_SETTINGS.duplicate()
@@ -144,7 +151,7 @@ func _ready() -> void:
 	_apply_buses()
 	EventBus.sfx_requested.connect(_on_sfx_requested)
 	EventBus.pause_changed.connect(_on_pause_changed)
-	EventBus.state_changed.connect(_on_wave_state_changed)
+	EventBus.state_changed.connect(_on_wave_state_changed.unbind(1))
 	EventBus.hazard_trial_entered.connect(_on_hazard_trial_entered)
 	EventBus.hazard_trial_exited.connect(_on_hazard_trial_exited)
 	EventBus.settings_changed.connect(_on_settings_changed)
@@ -276,20 +283,24 @@ func _on_sting_finished() -> void:
 		_after_sting = null
 		_crossfade(next)
 
-## Track for each wave state. SUMMARY plays the win sting, then the PREP music.
+## Track for each wave state; a short PREP between waves still crossfades like any change.
+## HAZARD_TRIAL: the track comes from hazard_trial_entered, which knows the group.
 func _on_wave_state_changed(new_state: StringName) -> void:
-	if music == null:
+	if new_state in RUN_STATES:
+		_run_state = new_state
+	if music == null or not new_state in RUN_STATES:
 		return
-	match new_state:
+	play_music(_state_track(_run_state))
+
+func _state_track(state: StringName) -> AudioStream:
+	match state:
 		&"PREP":
-			play_music(music.prep)
+			return music.prep
 		&"COMBAT":
-			play_music(music.combat)
+			return music.combat
 		&"BOSS_INTRO", &"BOSS_COMBAT":
-			play_music(music.boss)
-		&"SUMMARY":
-			play_sting(music.win_sting, music.prep)
-		# HAZARD_TRIAL: the track comes from hazard_trial_entered, which knows the group.
+			return music.boss
+	return null
 
 ## Hazard Trial room: the COMBAT track, or the boss track when the group has a boss.
 func _on_hazard_trial_entered(_wave_index: int, enemy_types: Array) -> void:
@@ -298,10 +309,11 @@ func _on_hazard_trial_entered(_wave_index: int, enemy_types: Array) -> void:
 	var has_boss := enemy_types.any(func(id: Variant) -> bool: return StringName(str(id)) in boss_enemy_ids)
 	play_music(music.boss if has_boss else music.combat)
 
-## Leaving the room goes back to PREP; no win sting, that belongs to the real wave's SUMMARY.
+## Leaving the room goes back to the track of the wave state the run is in (combat keeps going
+## while the commander is inside), with no sting.
 func _on_hazard_trial_exited(_result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int) -> void:
 	if music != null:
-		play_music(music.prep)
+		play_music(_state_track(_run_state))
 
 func _on_app_state_changed(new_state: int, _old_state: int) -> void:
 	if music == null:
@@ -310,6 +322,7 @@ func _on_app_state_changed(new_state: int, _old_state: int) -> void:
 		GameState.AppState.MAIN_MENU, GameState.AppState.META_SHOP, GameState.AppState.SETTINGS:
 			play_music(music.menu)
 		GameState.AppState.RUN_LOADING:
+			_run_state = &"PREP"
 			play_music(null)
 		GameState.AppState.RUN_END:
 			# A run that already passed the victory wave ended in endless: its own sting.
@@ -318,7 +331,9 @@ func _on_app_state_changed(new_state: int, _old_state: int) -> void:
 			play_sting(sting, music.run_end)
 
 func _update_music_volume() -> void:
-	var offset := _music_db + _duck_db + (pause_music_db if get_tree().paused else 0.0)
+	# The boss intro freezes the battle but its music plays at full volume.
+	var paused := get_tree().paused and not TimeManager.has_pause_reason(TimeManager.REASON_BOSS_INTRO)
+	var offset := _music_db + _duck_db + (pause_music_db if paused else 0.0)
 	for i in _decks.size():
 		_decks[i].volume_db = linear_to_db(maxf(_deck_gain[i], 0.0001)) + offset
 	_sting.volume_db = offset
@@ -374,9 +389,10 @@ func _on_commander_low_hp_changed(is_low: bool) -> void:
 	if is_low:
 		play(&"low_hp_heartbeat")
 
+## The game keeps running behind the victory panel, so the sting hands back to the current track.
 func _on_run_victory(_wave_index: int, _stats: Dictionary) -> void:
 	if music != null:
-		play_sting(music.victory_sting, music.prep)
+		play_sting(music.victory_sting, _state_track(_run_state))
 
 func _on_heal_state_changed(state: StringName, _source_slot: StringName, _hold_progress: float) -> void:
 	if state == &"HEALING" and _heal_state != &"HEALING":
@@ -390,7 +406,7 @@ func _on_heal_state_changed(state: StringName, _source_slot: StringName, _hold_p
 func get_setting(key: StringName) -> Variant:
 	return _settings.get(key)
 
-func _on_settings_changed(key: StringName, value: Variant) -> void:
+func _on_settings_changed(_section: StringName, key: StringName, value: Variant) -> void:
 	if not DEFAULT_SETTINGS.has(key):
 		return
 	_settings[key] = value

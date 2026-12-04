@@ -88,7 +88,7 @@ func _ready() -> void:
 	EventBus.save_completed.disconnect(_on_save_completed)
 	_clear_notices()
 	_clear_test_dir()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	SaveManager.repository = real_repository
 	SaveManager.data = real_data
 	SaveManager.can_write = real_can_write
@@ -120,8 +120,8 @@ func test_power_loss_wave7() -> void:
 	_begin()
 	_seed_profile(100, 4, {"1": 4})
 	SaveManager.record_run_start(1, 1.0)
-	SaveManager.record_wave_summary(6, 40, 1, 1.0)
-	EventBus.state_changed.emit(&"COMBAT")
+	SaveManager.record_run_progress(6, 40, 1, 1.0)
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	SaveManager.get_section(SaveManager.PROFILE)["prestige_balance"] = 999
 	SaveManager.save()
 	_power_cut()
@@ -141,9 +141,9 @@ func test_hazard_prep_wave7() -> void:
 	print("\n[CASE] test_hazard_prep_wave7")
 	_begin()
 	SaveManager.record_run_start(1, 1.0)
-	SaveManager.record_wave_summary(6, 40, 1, 1.0)
-	EventBus.state_changed.emit(&"PREP")
-	EventBus.state_changed.emit(&"HAZARD_TRIAL")
+	SaveManager.record_run_progress(6, 40, 1, 1.0)
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+	EventBus.state_changed.emit(&"HAZARD_TRIAL", GameState.wave_state)
 	SaveManager.mark_tutorial_done()
 	_power_cut()
 	var gain := SaveManager.recover_interrupted_run()
@@ -158,7 +158,7 @@ func test_recovery_emits_no_run_ended() -> void:
 	print("\n[CASE] test_recovery_emits_no_run_ended")
 	_begin()
 	SaveManager.record_run_start(1, 1.0)
-	SaveManager.record_wave_summary(6, 40, 1, 1.0)
+	SaveManager.record_run_progress(6, 40, 1, 1.0)
 	_power_cut()
 	var state_before := GameState.current
 	var summary_before := GameState.last_run_summary.duplicate(true)
@@ -173,14 +173,14 @@ func test_recovery_formula_start_mult() -> void:
 	print("\n[CASE] test_recovery_formula_start_mult")
 	_begin()
 	SaveManager.record_run_start(1, 0.6)
-	SaveManager.record_wave_summary(6, 50, 1, 0.6)
+	SaveManager.record_run_progress(6, 50, 1, 0.6)
 	_power_cut()
 	var gain := SaveManager.recover_interrupted_run()
 	assert_true(gain == PrestigeCalc.prestige_gain(50, 0, 0.6), "gain matches PrestigeCalc without buffer")
 	assert_true(gain == WaveRewardTable.floor_gold(50.0 * GameConfig.conversion_rate * 0.6), "gain is pending x rate x start multiplier")
 	_begin()
 	SaveManager.record_run_start(1, 0.7)
-	SaveManager.record_wave_summary(6, 300, 1, 0.7)
+	SaveManager.record_run_progress(6, 300, 1, 0.7)
 	_power_cut()
 	gain = SaveManager.recover_interrupted_run()
 	assert_true(gain == WaveRewardTable.floor_gold(300.0 * GameConfig.conversion_rate * 0.7), "float rounding does not lose one prestige")
@@ -200,7 +200,7 @@ func test_recovery_skipped_when_write_blocked() -> void:
 
 	_begin()
 	SaveManager.record_run_start(1, 1.0)
-	SaveManager.record_wave_summary(6, 40, 1, 1.0)
+	SaveManager.record_run_progress(6, 40, 1, 1.0)
 	_power_cut()
 	SaveManager.can_write = false
 	text = _file_text()
@@ -250,7 +250,7 @@ func test_run_recovered_signal_once() -> void:
 	print("\n[CASE] test_run_recovered_signal_once")
 	_begin()
 	SaveManager.record_run_start(1, 1.0)
-	SaveManager.record_wave_summary(6, 40, 1, 1.0)
+	SaveManager.record_run_progress(6, 40, 1, 1.0)
 	_power_cut()
 	SaveManager.recover_interrupted_run()
 	await _frames(2)
@@ -305,7 +305,7 @@ func test_best_by_start_keeps_max() -> void:
 	_begin()
 	_seed_profile(10, 9, {"1": 9})
 	SaveManager.record_run_start(1, 1.0)
-	SaveManager.record_wave_summary(6, 40, 1, 1.0)
+	SaveManager.record_run_progress(6, 40, 1, 1.0)
 	_power_cut()
 	SaveManager.recover_interrupted_run()
 	var profile := _disk(&"profile")
@@ -319,7 +319,7 @@ func test_late_start_recovery() -> void:
 	_begin()
 	_seed_profile(0, 12, {"1": 12})
 	SaveManager.record_run_start(11, 0.6)
-	SaveManager.record_wave_summary(13, 40, 11, 0.6)
+	SaveManager.record_run_progress(13, 40, 11, 0.6)
 	_power_cut()
 	var gain := SaveManager.recover_interrupted_run()
 	var profile := _disk(&"profile")
@@ -335,7 +335,7 @@ func test_write_error_keeps_memory() -> void:
 	_begin(failing)
 	var before := int(SaveManager.get_section(SaveManager.PROFILE)["prestige_balance"])
 	SaveManager.record_run_start(1, 1.0)
-	SaveManager.record_wave_summary(6, 40, 1, 1.0)
+	SaveManager.record_run_progress(6, 40, 1, 1.0)
 	_power_cut()
 	failing.fail_writes = true
 	var text := _file_text()
@@ -361,7 +361,7 @@ func test_recovered_run_not_submitted() -> void:
 	auth.user_id = "account-a"
 	auth._on_score_run_started()
 	SaveManager.record_run_start(1, 1.0)
-	SaveManager.record_wave_summary(6, 40, 1, 1.0)
+	SaveManager.record_run_progress(6, 40, 1, 1.0)
 	_power_cut()
 	SaveManager.recover_interrupted_run()
 	await _frames(3)
@@ -381,7 +381,7 @@ func test_next_run_full_repair() -> void:
 	await _frames(1)
 	repair.charges = 0
 	SaveManager.record_run_start(1, 1.0)
-	SaveManager.record_wave_summary(6, 40, 1, 1.0)
+	SaveManager.record_run_progress(6, 40, 1, 1.0)
 	_power_cut()
 	SaveManager.recover_interrupted_run()
 	SaveManager.record_run_start(1, 1.0)
@@ -402,7 +402,7 @@ func test_load_save_does_not_recover() -> void:
 	print("\n[CASE] test_load_save_does_not_recover")
 	_begin()
 	SaveManager.record_run_start(1, 1.0)
-	SaveManager.record_wave_summary(6, 40, 1, 1.0)
+	SaveManager.record_run_progress(6, 40, 1, 1.0)
 	var text := _file_text()
 	_reset_counters()
 	SaveManager.load_save()
@@ -417,7 +417,7 @@ func test_load_save_does_not_recover() -> void:
 ## Fresh save in the test folder, nothing held back, recovery not yet checked.
 func _begin(repo: LocalSaveRepository = null) -> void:
 	_clear_test_dir()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_repo = repo if repo != null else LocalSaveRepository.new(TEST_PATH)
 	SaveManager.set_repository(_repo)
 	SaveManager.load_save()
@@ -432,7 +432,7 @@ func _begin(repo: LocalSaveRepository = null) -> void:
 ## Power cut and restart: the held-back write is lost, combat is over, the counters start again.
 func _power_cut() -> void:
 	SaveManager.load_save()
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	SaveManager._recovery_checked = false
 	_reset_counters()
 

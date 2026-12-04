@@ -219,7 +219,7 @@ func _on_skill_channel_ended(skill_id: StringName) -> void:
 		_cut_tempest()
 
 
-func _on_settings_changed(key: StringName, value: Variant) -> void:
+func _on_settings_changed(_section: StringName, key: StringName, value: Variant) -> void:
 	if key == &"reduce_flash":
 		_set_reduce_flash(value == true)
 

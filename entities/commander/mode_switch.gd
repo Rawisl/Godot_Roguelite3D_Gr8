@@ -17,6 +17,8 @@ const LANDING_PROBE_RADIUS := 0.4
 ## Largest distance a candidate may be pulled onto the navmesh and still count as on it.
 const NAV_SNAP_TOLERANCE := 0.5
 const FALLBACK_RETURN_ZONE_RADIUS := 5.0
+## Length of the Arriving hold after a Recall, in game seconds.
+const ARRIVE_TIME := 0.5
 
 var phase: Phase = Phase.NONE
 var cooldown_left: float = 0.0
@@ -75,14 +77,13 @@ func request() -> void:
 	if state == &"HAZARD_TRIAL":
 		EventBus.mode_switch_denied.emit(DENIED_HAZARD, 0.0)
 		return
-	var free_switch := state == &"PREP"
-	if not free_switch and cooldown_left > 0.0:
+	if cooldown_left > 0.0:
 		EventBus.mode_switch_denied.emit(DENIED_COOLDOWN, cooldown_left)
 		return
 	if _commander.is_commander_mode:
-		_deploy(free_switch)
+		_deploy()
 	else:
-		_begin_recall(free_switch)
+		_begin_recall()
 
 
 ## Cancels a Recall in progress. No cooldown is spent.
@@ -105,10 +106,7 @@ func reset() -> void:
 		EventBus.recall_cancelled.emit()
 
 
-func _begin_recall(free_switch: bool) -> void:
-	if free_switch:
-		_finish_recall()
-		return
+func _begin_recall() -> void:
 	phase = Phase.RECALLING
 	_timer = _channel_time()
 	_commander.velocity = Vector3.ZERO
@@ -117,34 +115,31 @@ func _begin_recall(free_switch: bool) -> void:
 
 
 func _finish_recall() -> void:
-	var free_switch: bool = _commander.get_wave_state() == &"PREP"
 	phase = Phase.ARRIVING
-	_timer = _commander.get_stat(&"retreat_fade_time", 0.5)
+	_timer = ARRIVE_TIME
 	var post := _marker(&"CommandPost")
 	if post != null:
 		_commander.global_position = post.global_position
 		_commander.face_toward(-post.global_basis.z)
 	_commander.velocity = Vector3.ZERO
-	EventBus.mode_changed.emit(&"COMMANDER")
+	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	_release_enemy_aggro()
 	EventBus.recall_completed.emit()
-	if not free_switch:
-		cooldown_left = _commander.get_stat(&"mode_switch_cooldown", 5.0)
-		EventBus.mode_switch_cooldown_started.emit(cooldown_left)
+	cooldown_left = _commander.get_stat(&"mode_switch_cooldown", 5.0)
+	EventBus.mode_switch_cooldown_started.emit(cooldown_left)
 
 
-func _deploy(free_switch: bool) -> void:
+func _deploy() -> void:
 	phase = Phase.DEPLOYING
 	_timer = _commander.get_stat(&"deploy_invuln_time", 0.6)
 	var landing := find_deploy_position()
 	_commander.global_position = landing
 	_commander.velocity = Vector3.ZERO
 	_commander.is_deploying = true
-	EventBus.mode_changed.emit(&"FRONTLINE")
+	EventBus.commander_mode_changed.emit(&"FRONTLINE")
 	_shockwave(landing)
-	if not free_switch:
-		cooldown_left = _commander.get_stat(&"mode_switch_cooldown", 5.0)
-		EventBus.mode_switch_cooldown_started.emit(cooldown_left)
+	cooldown_left = _commander.get_stat(&"mode_switch_cooldown", 5.0)
+	EventBus.mode_switch_cooldown_started.emit(cooldown_left)
 
 
 func _channel_time() -> float:

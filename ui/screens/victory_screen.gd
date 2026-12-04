@@ -1,70 +1,101 @@
 class_name VictoryScreen
 extends Control
-## Shown once after the summary of the victory wave, while the game is paused for it. One button goes
-## on to endless; the screen never closes by itself and has no countdown.
+## Shown once when the boss of the victory wave dies. The game keeps running behind it: the panel
+## closes by itself after victory_panel_time (real seconds, held while the game is paused) or on
+## the |>> button, fades out and sends victory_continue_requested so the run goes on to endless.
 
+const FADE_TIME := 0.35
+
+var _left := 0.0
+var _total := 0.0
+var _last_real := 0.0
+var _closing := false
 var _sent := false
 
 @onready var _title: Label = %Title
 @onready var _subtitle: Label = %Subtitle
-@onready var _waves: SummaryRow = %WavesRow
-@onready var _time: SummaryRow = %TimeRow
-@onready var _kills: SummaryRow = %KillsRow
-@onready var _gold: SummaryRow = %GoldRow
-@onready var _prestige: SummaryRow = %PrestigeRow
-@onready var _bosses: SummaryRow = %BossesRow
-@onready var _level: SummaryRow = %LevelRow
-@onready var _weapons: SummaryRow = %WeaponsRow
-@onready var _continue: Button = %ContinueButton
+@onready var _time: StatTile = %TimeTile
+@onready var _prestige: StatTile = %PrestigeTile
+@onready var _kills: StatTile = %KillsTile
+@onready var _level: StatTile = %LevelTile
+@onready var _rank: InkRank = %Rank
+@onready var _rank_label: Label = %RankLabel
+@onready var _skip: SkipButton = %Skip
+
 
 func _ready() -> void:
 	visible = false
 	_title.text = tr(&"victory.title")
-	_continue.text = tr(&"victory.continue")
-	_continue.pressed.connect(_on_continue_pressed)
+	_subtitle.text = tr(&"victory.subtitle")
+	_rank_label.text = tr(&"victory.rank_label")
+	_skip.tooltip_text = tr(&"victory.skip")
+	_time.icon.kind = EndIcon.Kind.CLOCK
+	_prestige.icon.kind = EndIcon.Kind.MEDAL
+	_kills.icon.kind = EndIcon.Kind.KILLS
+	_level.icon.kind = EndIcon.Kind.LEVEL
+	_skip.pressed.connect(close)
 	EventBus.run_victory.connect(_on_run_victory)
 	EventBus.run_started.connect(hide)
 
-func _on_run_victory(wave_index: int, stats: Dictionary) -> void:
-	show_stats(wave_index, stats)
+
+func _on_run_victory(_wave_index: int, stats: Dictionary) -> void:
+	show_stats(stats)
+
 
 ## Kept apart from the signal so the test scene can draw it without a run.
-func show_stats(wave_index: int, stats: Dictionary) -> void:
+func show_stats(stats: Dictionary) -> void:
+	var elapsed := float(stats.get("run_elapsed", 0.0))
+	_time.set_tile(UiFormat.time_mmss(elapsed), tr(&"victory.tile.time"))
+	_prestige.set_tile(str(int(stats.get("prestige_pending", 0))), tr(&"victory.tile.prestige"))
+	_kills.set_tile(str(int(stats.get("run_kills", 0))), tr(&"victory.tile.kills"))
+	_level.set_tile(UiFormat.tr_fmt(&"panel.tower.level", {"level": int(stats.get("commander_level", 0))}), tr(&"victory.tile.level"))
+	_rank.rank = RunRank.victory_rank(elapsed)
+	_total = GameConfig.victory_panel_time
+	_left = _total
+	_last_real = TimeManager.real_time
+	_closing = false
 	_sent = false
-	_continue.disabled = false
-	_subtitle.text = UiFormat.tr_fmt(&"victory.subtitle", {"wave": wave_index})
-	_set_row(_waves, stats.get("waves_cleared"), &"run_end.row.waves", _plain)
-	_set_row(_time, stats.get("run_elapsed"), &"run_end.row.time", UiFormat.time_mmss)
-	_set_row(_kills, stats.get("run_kills"), &"run_end.row.kills", _plain)
-	_set_row(_gold, stats.get("run_gold_earned"), &"run_end.row.gold", func(v: int) -> String:
-		return UiFormat.tr_fmt(&"run_end.value.gold", {"value": v}))
-	_set_row(_prestige, stats.get("prestige_pending"), &"victory.row.prestige", _plain)
-	_set_row(_bosses, stats.get("run_bosses_defeated"), &"run_end.row.bosses", _plain)
-	_set_row(_level, stats.get("commander_level"), &"run_end.row.level", func(v: int) -> String:
-		return UiFormat.tr_fmt(&"panel.tower.level", {"level": v}))
-	_set_row(_weapons, stats.get("owned_weapons"), &"victory.row.weapons", _weapons_text)
+	_skip.progress = 0.0
+	_skip.disabled = false
+	modulate.a = 1.0
 	visible = true
-	_continue.grab_focus()
 
-## One press only: the wave side leaves the victory pause and goes on to rewards or the next PREP.
-func _on_continue_pressed() -> void:
+
+func _process(_delta: float) -> void:
+	var now := TimeManager.real_time
+	var step := now - _last_real
+	_last_real = now
+	if not visible or _closing or _is_held():
+		return
+	_left -= step
+	_skip.progress = clampf(1.0 - _left / _total, 0.0, 1.0) if _total > 0.0 else 1.0
+	if _left <= 0.0:
+		close()
+
+
+## The countdown stands still while the game is paused; the panel itself pauses nothing.
+func _is_held() -> bool:
+	return TimeManager.is_paused
+
+
+## Fades out, then sends the run on to endless. Runs once per victory.
+func close() -> void:
+	if _closing or not visible:
+		return
+	_closing = true
+	_skip.disabled = true
+	var fade := create_tween().set_ignore_time_scale()
+	fade.tween_property(self, ^"modulate:a", 0.0, FADE_TIME)
+	fade.tween_callback(_finish)
+
+
+func _finish() -> void:
+	visible = false
 	if _sent:
 		return
 	_sent = true
-	_continue.disabled = true
-	visible = false
 	EventBus.victory_continue_requested.emit()
 
-func _plain(value: Variant) -> String:
-	return str(value)
 
-func _set_row(row: SummaryRow, value: Variant, name_key: StringName, format: Callable) -> void:
-	row.visible = value != null
-	if row.visible:
-		row.set_row(tr(name_key), format.call(value))
-
-func _weapons_text(weapons: Array) -> String:
-	var names: PackedStringArray = []
-	for id: Variant in weapons:
-		names.append(tr(StringName("weapon.%s.name" % id)))
-	return ", ".join(names)
+func get_rank() -> String:
+	return _rank.rank

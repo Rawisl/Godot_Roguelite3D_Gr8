@@ -103,7 +103,7 @@ func _setup() -> void:
 	for i in 5:
 		await get_tree().physics_frame
 	_gold.gold = 1000000
-	EventBus.state_changed.emit(&"PREP")
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 
 
 ## Waits for the rebake to finish, then until the navigation map has the new mesh.

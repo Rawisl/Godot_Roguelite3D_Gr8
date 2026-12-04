@@ -332,7 +332,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
-func _on_wave_started(wave_index: int) -> void:
+func _on_wave_started(wave_index: int, _is_boss: bool) -> void:
 	var id := weather_for_wave(wave_index, _run_seed())
 	if id != current:
 		set_weather(id, false, wave_index)

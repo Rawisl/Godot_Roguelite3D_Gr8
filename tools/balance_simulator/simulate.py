@@ -78,8 +78,6 @@ GC_KEYS = [
     "tower_tier3_level",
     "frontline_gold_mult",
     "boss_gold_base",
-    "clear_mult_normal",
-    "clear_mult_fast",
     "hazard_enemy_count",
     "hazard_boss_escorts",
 ]
@@ -126,12 +124,12 @@ def cumulative(costs: list) -> list:
     return cum
 
 
-def wave_income(entry: dict, gc: dict, clear_mult: float, cmd_ratio: float, hazard: bool, gold_pct: float) -> int:
+def wave_income(entry: dict, gc: dict, cmd_ratio: float, hazard: bool, gold_pct: float) -> int:
     """Gold of one wave. entry holds normal_gold, normal_count, boss_count and gm (the wave gold multiplier)."""
     gm = entry["gm"]
     f = gc["frontline_gold_mult"]
     base = entry["normal_gold"] * gm * (1 + cmd_ratio * (f - 1))
-    total = math.floor(base * (1 + gold_pct) * clear_mult)
+    total = math.floor(base * (1 + gold_pct))
     if entry["boss_count"] > 0:
         total += math.floor(gc["boss_gold_base"] * gm * entry["boss_count"] * (1 + gold_pct))
     if hazard:
@@ -150,16 +148,9 @@ def income_curve(wave_data: dict, gc: dict, params: dict) -> list:
     """Gold in the wallet after the summary of each wave 0..victory_wave."""
     curve = [gc["starting_gold"]]
     for w in range(1, gc["victory_wave"] + 1):
-        curve.append(curve[-1] + wave_income(wave_data[w], gc, params["clear_mult"], params["cmd_ratio"],
+        curve.append(curve[-1] + wave_income(wave_data[w], gc, params["cmd_ratio"],
                                              params["hazard"], params["gold_pct"]))
     return curve
-
-
-def scenario_params(name: str, scenarios: dict, gc: dict) -> dict:
-    """scenarios[name] holds clear (normal or fast), cmd_ratio, hazard and gold_pct."""
-    sc = scenarios[name]
-    clear_mult = gc["clear_mult_normal"] if sc["clear"] == "normal" else gc["clear_mult_fast"]
-    return {"clear_mult": clear_mult, "cmd_ratio": sc["cmd_ratio"], "hazard": sc["hazard"], "gold_pct": sc["gold_pct"]}
 
 
 def layout_cost(level: int, cum: dict, layout: dict, starters: dict):
@@ -312,9 +303,9 @@ def default_knobs(args, tables: dict, gc: dict) -> dict:
         "round_to": args.round_to,
         "price": price,
         "scenarios": {
-            "raw": {"clear": "normal", "cmd_ratio": 0.0, "hazard": False, "gold_pct": 0.0},
-            "average": {"clear": "normal", "cmd_ratio": args.avg_cmd_ratio, "hazard": True, "gold_pct": 0.0},
-            "strong": {"clear": "fast", "cmd_ratio": args.strong_cmd_ratio, "hazard": True,
+            "raw": {"cmd_ratio": 0.0, "hazard": False, "gold_pct": 0.0},
+            "average": {"cmd_ratio": args.avg_cmd_ratio, "hazard": True, "gold_pct": 0.0},
+            "strong": {"cmd_ratio": args.strong_cmd_ratio, "hazard": True,
                        "gold_pct": args.strong_gold_pct}},
         "layout": {t: args.layout_map.get(t, 0) for t in order},
         "starters": {t: args.starters_map.get(t, 0) for t in order},
@@ -395,7 +386,7 @@ def compute(static: dict, knobs: dict) -> dict:
         else:
             costs[t] = proposed_costs(p["base"], p["growth"], knobs["round_to"], n, p["growth_from"])
     cum = {t: cumulative(costs[t]) for t in order}
-    income = {s: income_curve(static["wave_data"], gc, scenario_params(s, knobs["scenarios"], gc))
+    income = {s: income_curve(static["wave_data"], gc, knobs["scenarios"][s])
               for s in SCENARIOS}
     layout = {t: knobs["layout"][t] for t in order if knobs["layout"].get(t, 0) > 0}
     starters = {t: knobs["starters"][t] for t in order if knobs["starters"].get(t, 0) > 0}
@@ -428,7 +419,7 @@ def reference_knobs(defaults: dict, order: list, max_level: int, with_stats: boo
     cases.append(("segments", seg))
     sc = copy.deepcopy(defaults)
     sc["scenarios"]["average"].update({"cmd_ratio": 0.7, "hazard": False})
-    sc["scenarios"]["strong"].update({"gold_pct": 0.3, "clear": "normal"})
+    sc["scenarios"]["strong"].update({"gold_pct": 0.3})
     sc["layout"] = {t: {"arrow": 2, "cannon": 2, "barricade": 1, "heal_station": 1}.get(t, 0) for t in order}
     sc["starters"] = {t: {"arrow": 1}.get(t, 0) for t in order}
     pick = [order[i % len(order)] for i in range(5)]  # the sheet may hold other types than the default four
@@ -944,7 +935,7 @@ def self_test() -> int:
         results.append(ok)
 
     gc = {"victory_wave": 2, "starting_gold": 10, "frontline_gold_mult": 1.25, "boss_gold_base": 100,
-          "clear_mult_normal": 1.0, "clear_mult_fast": 1.25, "hazard_enemy_count": 5, "hazard_boss_escorts": 4,
+          "hazard_enemy_count": 5, "hazard_boss_escorts": 4,
           "tower_max_level": 36, "tower_tier2_level": 13, "tower_tier3_level": 25}
     enemy_gold = {"grunt": 4, "brute": 20, "bulwark": 100}
     wave_rows = [(1, "grunt", 10), (2, "grunt", 6), (2, "brute", 1), (2, "bulwark", 1)]
@@ -984,7 +975,7 @@ def self_test() -> int:
     case("cumulative", lambda: cumulative([50, 55, 60]) == [0, 50, 105, 165])
     case("income raw", lambda: inc("raw") == [10, 50, 266])
     case("income average", lambda: inc("average") == [10, 79, 498])
-    case("income strong", lambda: inc("strong") == [10, 104, 616])
+    case("income strong", lambda: inc("strong") == [10, 91, 581])
     cum = {"t": cumulative([10, 20, 30])}
     lay = {"t": 1}
     case("uniform_level", lambda: [uniform_level(g, cum, lay, {}, 3) for g in (29, 30, 1000, 5)] == [1, 2, 3, 0])
@@ -1081,16 +1072,11 @@ def self_test() -> int:
         kn = copy.deepcopy(kn0)
         mutate(kn)
         return compute(st0, kn)
-    case("compute defaults equals the old pipeline", lambda: (inc("raw"), inc("average"), inc("strong")) == (
-        [10, 50, 266], [10, 79, 498], [10, 104, 616])
+    case("compute defaults match the expected income curves", lambda: (inc("raw"), inc("average"), inc("strong")) == (
+        [10, 50, 266], [10, 79, 498], [10, 91, 581])
         and compute(st0, kn0)["uniform"]["average"][2] == uniform_level(
             498, compute(st0, kn0)["cum"], {"arrow": 2}, {}, 36))
 
-    def fast_case():
-        kn = copy.deepcopy(kn0)
-        kn["scenarios"]["raw"].update(clear="fast")
-        return inc("raw", kn) == [10, 60, 292]
-    case("scenario dict covers clear fast and hazard off", fast_case)
 
     def afford(spec):
         kn = copy.deepcopy(kn0)
@@ -1125,7 +1111,7 @@ def self_test() -> int:
     def tier3_case():
         kn = copy.deepcopy(kn0)
         res = compute(st0, kn)
-        expect = layout_cost(gc["tower_tier3_level"], res["cum"], {"arrow": 2}, {}) / 616
+        expect = layout_cost(gc["tower_tier3_level"], res["cum"], {"arrow": 2}, {}) / 581
         kn["thresholds"]["tier3_ratio"] = expect + 0.01
         low = compute(st0, kn)["targets"][4]
         kn["thresholds"]["tier3_ratio"] = expect
@@ -1180,7 +1166,7 @@ def self_test() -> int:
 
     def gap_case():
         res = with_knobs(lambda kn: kn.update({"target_gold": 1000, "target_scenario": "strong"}))
-        return compute(st0, kn0)["target_gap"] is None and res["target_gap"] == {"gold": 616, "ratio": 0.616}
+        return compute(st0, kn0)["target_gap"] is None and res["target_gap"] == {"gold": 581, "ratio": 0.581}
     case("target gap ratio and null when unset", gap_case)
 
     def stats_case():

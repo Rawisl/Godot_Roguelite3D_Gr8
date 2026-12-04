@@ -195,8 +195,8 @@ func _build_ui() -> void:
 			_commander.take_damage(DamageInfo.new(500, Enums.DamageType.SLASH))
 			_commander.take_damage(DamageInfo.new(500, Enums.DamageType.SLASH)),
 		"Fall": func(): _commander.global_position = Vector3(0, -20, 0),
-		"PREP": func(): EventBus.state_changed.emit(&"PREP"),
-		"COMBAT": func(): EventBus.state_changed.emit(&"COMBAT"),
+		"PREP": func(): EventBus.state_changed.emit(&"PREP", GameState.wave_state),
+		"COMBAT": func(): EventBus.state_changed.emit(&"COMBAT", GameState.wave_state),
 		"Clear dummies": func():
 			for dummy in _dummies:
 				if is_instance_valid(dummy):
@@ -233,7 +233,7 @@ func _toggle_user_pause() -> void:
 		TimeManager.request_pause(TimeManager.REASON_USER)
 
 func _toggle_mode() -> void:
-	EventBus.mode_changed.emit(&"FRONTLINE" if _commander.is_commander_mode else &"COMMANDER")
+	EventBus.commander_mode_changed.emit(&"FRONTLINE" if _commander.is_commander_mode else &"COMMANDER")
 
 func _start_timers() -> void:
 	_timers.clear()

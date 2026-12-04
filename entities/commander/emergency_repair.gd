@@ -36,10 +36,10 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var commander := get_parent()
 	_commander_mode = commander != null and commander.get("is_commander_mode") == true
-	EventBus.mode_changed.connect(func(mode: StringName) -> void: _commander_mode = (mode == &"COMMANDER"))
+	EventBus.commander_mode_changed.connect(func(mode: StringName) -> void: _commander_mode = (mode == &"COMMANDER"))
 	EventBus.run_started.connect(reset)
 	EventBus.run_ended.connect(func(_end_type: StringName, _summary: Dictionary) -> void: _boss_killed_this_wave = false)
-	EventBus.wave_started.connect(func(_wave_index: int) -> void: _boss_killed_this_wave = false)
+	EventBus.wave_started.connect(func(_wave_index: int, _is_boss: bool) -> void: _boss_killed_this_wave = false)
 	EventBus.boss_defeated.connect(func() -> void: _boss_killed_this_wave = true)
 	EventBus.wave_cleared.connect(_on_wave_cleared)
 	reset.call_deferred()
