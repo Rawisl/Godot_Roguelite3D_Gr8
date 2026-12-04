@@ -1,9 +1,9 @@
 extends Node
 
-## Automated test runner: tests BuildService.repair_fortress_mithril, Fortress.repair_with_mithril,
-## RunState's Mithril API and the Fortress click area:
-## - one Mithril heals emg_repair_base_heal_pct of the effective max HP, clamped at max
-## - refusals: full HP, no Mithril, outside PREP, destroyed Fortress, no RunState
+## Automated test runner: tests BuildService.repair_fortress (the Fortress panel's side of the one
+## repair), RunState's Mithril API and the Fortress click area:
+## - one repair heals emg_repair_base_heal_pct of the effective max HP, clamped at max, for 1 Mithril
+## - refusals: full HP, no Mithril, destroyed Fortress, no RunState; no PREP lock any more
 ## - the Mithril is taken only when HP was restored, and both signals are out before the call returns
 ## - RunState add_mithril / spend_mithril and the reset on run_started
 
@@ -16,7 +16,12 @@ var passes: int = 0
 var fails: int = 0
 var failed_names: PackedStringArray = []
 
+## Stands in for the commander: always in Commander mode, so always near the Fortress.
+class FakeCommander extends Node:
+	var is_commander_mode := true
+
 var _root: Node3D
+var _repair: EmergencyRepair
 var _run_state: RunState
 var _service: BuildService
 var _fortress: Fortress
@@ -72,8 +77,12 @@ func _setup() -> void:
 	add_child(_run_state)
 	_service = BuildService.new()
 	add_child(_service)
-	EventBus.fortress_repaired.connect(func(heal, source): _repaired.append([heal, source]))
-	EventBus.build_denied.connect(func(reason, shortfall): _denied.append([reason, shortfall]))
+	var commander := FakeCommander.new()
+	add_child(commander)
+	_repair = EmergencyRepair.new()
+	commander.add_child(_repair)
+	EventBus.fortress_repaired.connect(func(heal, charges_left): _repaired.append([heal, charges_left]))
+	EventBus.emergency_repair_denied.connect(func(reason): _denied.append(reason))
 	EventBus.mithril_changed.connect(func(n, delta): _mithril_events.append([n, delta]))
 	EventBus.fortress_hp_changed.connect(func(hp, max_hp, delta): _hp_events.append([hp, max_hp, delta]))
 	_spawn_fortress()
@@ -121,14 +130,14 @@ func test_heals_share_and_spends_one() -> void:
 	print("\n[GROUP 1] One Mithril heals the configured share")
 	var hp := _max_hp() - _share() * 2
 	_prepare(hp, 3)
-	assert_true(_service.repair_fortress_mithril(), "repair_fortress_mithril returns true")
+	assert_true(_service.repair_fortress(), "repair_fortress returns true")
 	assert_true(_fortress.get_hp() == hp + _share(), "HP rose by floor(max × emg_repair_base_heal_pct)")
 	assert_true(_run_state.mithril == 2, "exactly 1 Mithril was spent")
 
 func test_clamped_at_max() -> void:
 	print("\n[GROUP 2] Gap smaller than the share")
 	_prepare(_max_hp() - 1, 2)
-	assert_true(_service.repair_fortress_mithril(), "still allowed")
+	assert_true(_service.repair_fortress(), "still allowed")
 	assert_true(_fortress.get_hp() == _max_hp(), "HP clamped at max")
 	assert_true(_run_state.mithril == 1, "still costs 1 Mithril")
 	assert_true(_repaired.size() == 1 and _repaired[0][0] == 1, "fortress_repaired reports the HP really healed")
@@ -136,7 +145,7 @@ func test_clamped_at_max() -> void:
 func test_full_hp() -> void:
 	print("\n[GROUP 3] Full HP")
 	_prepare(_max_hp(), 2)
-	assert_true(not _service.repair_fortress_mithril(), "refused")
+	assert_true(not _service.repair_fortress(), "refused")
 	assert_true(_run_state.mithril == 2, "Mithril unchanged")
 	assert_true(_repaired.is_empty(), "no fortress_repaired")
 	assert_true(_mithril_events.is_empty(), "no mithril_changed")
@@ -145,19 +154,18 @@ func test_no_mithril() -> void:
 	print("\n[GROUP 4] No Mithril")
 	var hp := _max_hp() - _share()
 	_prepare(hp, 0)
-	assert_true(not _service.repair_fortress_mithril(), "refused")
-	assert_true(_denied.size() == 1 and _denied[0] == [&"NOT_ENOUGH_MITHRIL", 1], "build_denied NOT_ENOUGH_MITHRIL with shortfall 1")
+	assert_true(not _service.repair_fortress(), "refused")
+	assert_true(_denied == [EmergencyRepair.REASON_NO_MITHRIL], "emergency_repair_denied NO_MITHRIL")
 	assert_true(_fortress.get_hp() == hp, "HP unchanged")
 
 func test_not_prep() -> void:
-	print("\n[GROUP 5] Outside PREP")
+	print("\n[GROUP 5] No PREP lock: the repair runs in combat too (REP-08)")
 	var hp := _max_hp() - _share()
-	for state in [&"COMBAT", &"HAZARD_TRIAL", &"BOSS_COMBAT"]:
+	for state in [&"COMBAT", &"BOSS_COMBAT"]:
 		_prepare(hp, 2)
 		EventBus.state_changed.emit(state, GameState.wave_state)
-		assert_true(not _service.repair_fortress_mithril(), "%s: refused" % state)
-		assert_true(_run_state.mithril == 2 and _fortress.get_hp() == hp, "%s: nothing spent, HP unchanged" % state)
-		assert_true(_fortress.repair_with_mithril() == 0, "%s: Fortress itself refuses" % state)
+		assert_true(_service.repair_fortress(), "%s: repaired" % state)
+		assert_true(_run_state.mithril == 1 and _fortress.get_hp() == hp + _share(), "%s: 1 Mithril spent, HP healed" % state)
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 
 func test_destroyed() -> void:
@@ -168,7 +176,7 @@ func test_destroyed() -> void:
 	_fortress.take_damage(_max_hp(), Enums.DamageType.TRUE)
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	assert_true(_fortress.is_destroyed(), "Fortress is destroyed")
-	assert_true(not _service.repair_fortress_mithril(), "refused")
+	assert_true(not _service.repair_fortress(), "refused")
 	assert_true(_run_state.mithril == 2, "Mithril unchanged")
 	_spawn_fortress()
 
@@ -177,7 +185,7 @@ func test_no_run_state() -> void:
 	var hp := _max_hp() - _share()
 	_prepare(hp, 2)
 	_run_state.remove_from_group(&"run_state")
-	assert_true(not _service.repair_fortress_mithril(), "refused")
+	assert_true(not _service.repair_fortress(), "refused")
 	assert_true(_fortress.get_hp() == hp, "HP unchanged")
 	_run_state.add_to_group(&"run_state")
 
@@ -185,21 +193,21 @@ func test_signals_before_return() -> void:
 	print("\n[GROUP 8] Signals are out when the call returns")
 	var hp := _max_hp() - _share()
 	_prepare(hp, 3)
-	_service.repair_fortress_mithril()
+	_service.repair_fortress()
 	assert_true(_mithril_events == [[2, -1]], "mithril_changed(n - 1, -1)")
 	assert_true(_hp_events.size() == 1 and _hp_events[0] == [hp + _share(), _max_hp(), _share()], "fortress_hp_changed with the new HP and delta")
 
 func test_repaired_source() -> void:
-	print("\n[GROUP 9] fortress_repaired source")
+	print("\n[GROUP 9] fortress_repaired carries the charges left")
 	_prepare(_max_hp() - _share(), 1)
-	_service.repair_fortress_mithril()
-	assert_true(_repaired.size() == 1 and _repaired[0] == [_share(), &"MITHRIL"], "source MITHRIL and amount equal to the HP healed")
+	_service.repair_fortress()
+	assert_true(_repaired.size() == 1 and _repaired[0] == [_share(), 2], "fortress_repaired(amount healed, charges left) (EVB-65)")
 
 func test_second_call_without_mithril() -> void:
 	print("\n[GROUP 10] Two calls, one Mithril")
 	_prepare(_max_hp() - _share() * 2, 1)
-	var first := _service.repair_fortress_mithril()
-	var second := _service.repair_fortress_mithril()
+	var first := _service.repair_fortress()
+	var second := _service.repair_fortress()
 	assert_true(first and not second, "second call refused")
 	assert_true(_run_state.mithril == 0, "only 1 Mithril spent in total")
 	assert_true(_fortress.get_hp() == _max_hp() - _share(), "only one share healed")
@@ -211,7 +219,7 @@ func test_effective_max_hp() -> void:
 	assert_true(m == Fortress.compute_max_hp(_fortress.stats.max_hp, 5), "max HP includes the level")
 	var hp := m - _share() * 2
 	_prepare(hp, 1)
-	assert_true(_service.repair_fortress_mithril(), "repair works")
+	assert_true(_service.repair_fortress(), "repair works")
 	assert_true(_fortress.get_hp() == hp + floori(m * GameConfig.emg_repair_base_heal_pct + Fortress.PCT_EPSILON), "share follows the effective max HP")
 	_spawn_fortress()
 

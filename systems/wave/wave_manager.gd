@@ -192,6 +192,8 @@ var _first_enemy_spawned: bool = false
 var _stragglers: Dictionary = {}
 var _is_run_lost: bool = false
 var _boss_defeated_this_wave: bool = false
+## The boss died and its reward waits for the end of the frame, after a same-frame loss.
+var _boss_reward_pending: bool = false
 var _boss_enraged_this_wave: bool = false
 var _boss_instance: Enemy = null
 
@@ -248,12 +250,10 @@ func _on_boss_defeated() -> void:
 		return
 	_boss_defeated_this_wave = true
 	_boss_instance = null
-	if not _check_run_lost():
-		_record_run_progress()
-	# Floating "+xx" only; the wallet gets the same amount when the wave is cleared.
-	var shown: int = _boss_gold_amount()
-	if shown > 0:
-		EventBus.gold_delta.emit(shown)
+	# Pay at the end of the frame: a Fortress or commander that falls in the same frame
+	# cancels it, whichever signal arrives first.
+	_boss_reward_pending = true
+	_settle_boss_reward.call_deferred()
 	var fighting := wave_state == Enums.WaveState.COMBAT or wave_state == Enums.WaveState.BOSS_COMBAT
 	if fighting and current_wave == GameConfig.victory_wave and not _victory_handled:
 		_end_victory_wave_units()
@@ -289,14 +289,43 @@ func _end_victory_wave_units() -> void:
 			enemy.cull(&"VICTORY")
 
 
-## Boss gold paid when the wave is cleared and shown when the boss dies: table gold, Enrage cut, gold bonus, rounded down once.
+## Boss reward paid the frame the boss dies: boss gold in full whoever
+## killed it, boss prestige, boss_mithril_drop. The Enrage cut touches gold and prestige, not
+## Mithril. A loss in the same frame wins over it: nothing is paid.
+## Pays a boss reward still waiting, unless the run is lost. Runs once per boss death.
+func _settle_boss_reward() -> void:
+	if not _boss_reward_pending:
+		return
+	_boss_reward_pending = false
+	_pay_boss_reward()
+
+
+func _pay_boss_reward() -> void:
+	if _check_run_lost():
+		return
+	var gold: int = _boss_gold_amount()
+	var gold_mgr := get_tree().get_first_node_in_group(&"gold_manager") as GoldManager
+	if gold_mgr != null:
+		gold_mgr.add(gold, false)
+	if gold > 0:
+		EventBus.gold_delta.emit(gold)
+	_prestige_pending += _boss_prestige_amount()
+	EventBus.prestige_pending_changed.emit(_prestige_pending)
+	# A closed game settles the run with the boss prestige included.
+	_record_run_progress()
+	var rs := _get_run_state()
+	if rs != null:
+		rs.add_mithril(GameConfig.boss_mithril_drop)
+
+
+## Boss gold: table gold, Enrage cut, gold bonus, rounded down once.
 func _boss_gold_amount(wave_num: int = -1) -> int:
 	var wave: int = current_wave if wave_num < 0 else wave_num
 	var boss_gold: float = GameConfig.wave_rewards.get_boss_gold(wave)
 	return WaveRewardTable.floor_gold(boss_gold * _boss_reward_mult() * (1.0 + _gold_pct_total()))
 
 
-## Boss prestige added when the wave is cleared, rounded down after the Enrage cut.
+## Boss prestige added when the boss dies, rounded down after the Enrage cut.
 func _boss_prestige_amount() -> int:
 	return WaveRewardTable.floor_gold(float(GameConfig.boss_prestige) * _boss_reward_mult())
 
@@ -1142,11 +1171,8 @@ func register_wave_unit(enemy: Enemy) -> void:
 	total_wave_enemies += 1
 
 
-func _on_enemy_died(_enemy_type: StringName, _pos: Vector3, gold_base: float, prestige: int, is_cull: bool, _hit_by_commander: bool = false) -> void:
-	if not is_cull:
-		_wave_gold_base += gold_base
-		_wave_prestige += prestige
-
+func _on_enemy_died(_enemy_type: StringName, _wave_label: int, _gold: int, _xp: float, _mithril: int, _pos: Vector3, _killer: StringName, _hit_by_commander: bool, _in_hazard: bool) -> void:
+	# The kill already paid its gold and prestige; the wave only counts who is left.
 	_prune_wave_units()
 	enemies_alive = _wave_units.size()
 	EventBus.enemy_count_changed.emit(enemies_alive, spawn_queue.size(), total_wave_enemies)
@@ -1196,7 +1222,10 @@ func _check_run_lost() -> bool:
 func _finish_wave_clear() -> void:
 	_wave_clear_pending = false
 	if _check_run_lost():
+		_boss_reward_pending = false
 		return
+	# The boss is paid before its wave is cleared and the PREP starts.
+	_settle_boss_reward()
 	var fighting := wave_state == Enums.WaveState.COMBAT or wave_state == Enums.WaveState.BOSS_COMBAT
 	var latest: int = maxi(_latest_started_wave, current_wave) if fighting else _latest_started_wave
 	_prune_wave_units()
@@ -1225,27 +1254,11 @@ func _finish_wave_clear() -> void:
 		_announce_victory()
 
 
-## Pays one cleared wave. The gold and boss flags tallied since the last PREP are paid once.
-func _clear_wave(wave_num: int, latest: int) -> void:
+## Marks one wave cleared. Kills and the boss were paid when they died; the only wave
+## reward left is the PREP prestige, paid by _finish_wave_clear when the map is clean.
+func _clear_wave(wave_num: int, _latest: int) -> void:
 	waves_cleared = wave_num
 	_stragglers.erase(wave_num)
-	var boss_killed: bool = _boss_defeated_this_wave and wave_num == latest
-
-	var total_gold_gain: int = WaveRewardTable.floor_gold(_wave_gold_base * (1.0 + _gold_pct_total()))
-	if boss_killed:
-		total_gold_gain += _boss_gold_amount(wave_num)
-	_wave_gold_base = 0.0
-	# false: each kill and the boss already showed its "+xx"
-	var gold_mgr := get_tree().get_first_node_in_group(&"gold_manager") as GoldManager
-	if gold_mgr != null:
-		gold_mgr.add(total_gold_gain, false)
-
-	# Boss prestige is paid here, after the run-lost check
-	if boss_killed:
-		_wave_prestige += _boss_prestige_amount()
-	_prestige_pending += _wave_prestige
-	_wave_prestige = 0
-	EventBus.prestige_pending_changed.emit(_prestige_pending)
 
 	var rs := _get_run_state()
 	if rs != null and wave_num == GameConfig.victory_wave:

@@ -7,7 +7,7 @@
 script = ExtResource("1_script")
 build_cost = 35
 max_hp = 195
-damage = 14
+damage = 11
 attack_range = 16
 fire_rate = 1.4
 splash_radius = 0

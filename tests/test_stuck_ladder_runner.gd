@@ -53,8 +53,8 @@ func _on_stuck_event(tier: int, _type: StringName, _pos: Vector3, _wave: int) ->
 	_stuck_events.append(tier)
 
 
-func _on_enemy_died(_type: StringName, _pos: Vector3, gold: float, prestige: int, is_cull: bool, _cmd: bool) -> void:
-	_deaths.append({"gold": gold, "prestige": prestige, "is_cull": is_cull})
+func _on_enemy_died(_type: StringName, _wave: int, gold: int, _xp: float, _m: int, _pos: Vector3, killer: StringName, _cmd: bool, _h: bool) -> void:
+	_deaths.append({"gold": gold, "is_cull": killer == &"OTHER"})
 
 
 ## A grunt walking to a point far down the lane, physics off so it only moves when told.
@@ -110,7 +110,7 @@ func test_stuck_climbs_the_ladder() -> void:
 		_hold(grunt, 1 + 12)
 	assert_true(grunt.health.hp == hp_before, "Being sent back keeps the unit's HP")
 	assert_true(grunt.is_dead and _deaths.size() == 1, "Stuck again after recycle_max times: removed")
-	assert_true(_deaths.size() == 1 and _deaths[0]["is_cull"] and _deaths[0]["gold"] == 0.0 and _deaths[0]["prestige"] == 0,
+	assert_true(_deaths.size() == 1 and _deaths[0]["is_cull"] and _deaths[0]["gold"] == 0,
 			"Removed as a cull: no gold, no prestige, no kill")
 	assert_true(_stuck_events.has(4) and Enemy.stuck_cull_count == culls_before + 1, "The removal is logged and counted")
 	await _free(grunt)

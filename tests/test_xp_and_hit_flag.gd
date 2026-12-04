@@ -179,7 +179,7 @@ func test_level_cap_and_overflow_xp() -> void:
 	EventBus.xp_changed.connect(capture)
 	tracker.add_xp(13.0)
 	assert_true(last_state == [8.0, 1, 9.0, 1], "XP remainder carries into the next level")
-	EventBus.enemy_died.emit(&"bulwark", Vector3.ZERO, 0.0, 0, false, false)
+	EventBus.enemy_died.emit(&"bulwark", 1, 0, tracker.get_kill_xp(&"bulwark", false), 0, Vector3.ZERO, &"TOWER", false, false)
 	assert_true(last_state == [0.0, 2, 0.0, 2], "crossing the cap drops excess XP and publishes MAX")
 	assert_true(bar.get_node("%PercentLabel").text == tr(&"hud.xp.max")
 		and not bar.get_node("%PendingLabel").visible, "the HUD shows MAX and no count of queued picks")
@@ -231,7 +231,7 @@ func test_enemy_entity_flag_and_death_event() -> void:
 
 	# Listen to EventBus.enemy_died to verify hit_by_commander parameter
 	var death_record := {"emitted": false, "hit_by_cmd": false, "gold": 0.0}
-	var on_died := func(_type: StringName, _pos: Vector3, gold: float, _prestige: int, _cull: bool, hit_by_cmd: bool = false):
+	var on_died := func(_type: StringName, _w: int, gold: int, _x: float, _m: int, _pos: Vector3, _k: StringName, hit_by_cmd: bool, _h: bool):
 		death_record.emitted = true
 		death_record.hit_by_cmd = hit_by_cmd
 		death_record.gold = gold

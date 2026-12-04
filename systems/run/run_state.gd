@@ -44,6 +44,8 @@ var mithril: int = 0
 var prestige_pending: int = 0
 var wave_gold_base: float = 0.0
 var wave_prestige_buffer: int = 0
+## One Mithril drop generator per wave, made on the first draw of that wave.
+var _mithril_rngs: Dictionary = {}
 ## Gold bonus from the meta shop, added to wave gold and boss gold.
 var gold_pct_meta: float = 0.0
 ## Sell share of this run, locked at run loading; read by Tower.get_sell_value.
@@ -226,6 +228,7 @@ func init_from_config(config: RunConfig) -> void:
 	waves_cleared = maxi(0, config.start_wave - 1)
 	gold = config.starting_gold
 	run_seed = config.run_seed
+	_mithril_rngs.clear()
 	fortress_hp = config.fortress_max_hp
 	fortress_max_hp = config.fortress_max_hp
 	commander_hp = config.commander_max_hp
@@ -450,6 +453,27 @@ func get_current_state() -> StringName:
 	return _current_state if _current_state != &"" else &"PREP"
 
 
+## Prestige of a kill or a boss, added the frame it dies. No wave buffer any more.
+func add_prestige(amount: int) -> void:
+	if amount <= 0:
+		return
+	prestige_pending += amount
+	EventBus.prestige_pending_changed.emit(prestige_pending)
+
+
+## One Mithril draw for a unit of `wave`: 1 with probability `chance`, else 0. Each wave
+## has its own generator seeded from run_seed, drawn in kill order, so a run can be replayed.
+func roll_mithril(wave: int, chance: float) -> int:
+	if chance <= 0.0:
+		return 0
+	var rng: RandomNumberGenerator = _mithril_rngs.get(wave)
+	if rng == null:
+		rng = RandomNumberGenerator.new()
+		rng.seed = hash([run_seed, "mithril", wave])
+		_mithril_rngs[wave] = rng
+	return 1 if rng.randf() < minf(chance, 1.0) else 0
+
+
 ## Adds Mithril and tells the HUD and the Fortress panel. Zero or negative amounts are ignored.
 func add_mithril(amount: int) -> void:
 	if amount <= 0:
@@ -547,8 +571,8 @@ func _on_state_changed(new_state: StringName) -> void:
 		EventBus.skill_cooldown_changed.emit(SWAP_COOLDOWN_ID, weapon_swap_cd, GameConfig.weapon_swap_cooldown)
 
 
-func _on_enemy_died(_enemy_type: StringName, _pos: Vector3, _gold_base: float, _prestige: int, is_cull: bool, hit_by_commander: bool) -> void:
-	if is_cull:
+func _on_enemy_died(_enemy_type: StringName, _wave_label: int, _gold: int, _xp: float, _mithril: int, _pos: Vector3, killer_source: StringName, hit_by_commander: bool, _in_hazard: bool) -> void:
+	if killer_source == &"OTHER":
 		return
 	run_kills += 1
 	if hit_by_commander:

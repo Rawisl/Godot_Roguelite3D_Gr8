@@ -120,7 +120,15 @@ func restore_full_hp() -> void:
 		return
 	health.heal(health.max_hp - health.hp)
 
-## Whether the full refill at the start of PREP applies to this tower.
+## The PREP reward heal: floor(pct x max HP), capped at max HP. A ruined tower stays down.
+func heal_for_prep(pct: float) -> void:
+	if health.hp <= 0 or pct <= 0.0:
+		return
+	var amount := mini(floori(pct * float(health.max_hp)), health.max_hp - health.hp)
+	if amount > 0:
+		health.heal(amount)
+
+## Whether the PREP reward heal applies to this tower.
 func heals_on_prep() -> bool:
 	return true
 

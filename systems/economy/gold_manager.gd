@@ -4,7 +4,8 @@ extends Node
 ## so a transaction either finishes or changes nothing.
 
 var _fallback_gold: int = 0
-var gold_carry := 0.0
+## Fractions of kill gold not paid yet: ten 1.4-gold kills pay 14, not 10.
+var gold_carry: float = 0.0
 
 var gold: int:
 	get:
@@ -56,15 +57,17 @@ func add(amount: int, show_delta: bool = true, count_as_earned: bool = true) -> 
 	_set_gold(gold + amount, show_delta)
 
 
-## Pays whole gold immediately and carries the fraction to the next kill.
+## Kill gold paid the frame the unit dies. The whole part goes to the wallet now and the fraction
+## waits in gold_carry for the next kill. Returns the whole gold added.
 func add_kill_gold(amount: float, show_delta: bool = false) -> int:
-	if amount <= 0.0:
+	if amount <= 0.0 or not is_finite(amount):
 		return 0
 	gold_carry += amount
 	var whole := WaveRewardTable.floor_gold(gold_carry)
-	if whole > 0:
-		gold_carry = maxf(0.0, gold_carry - whole)
-		add(whole, show_delta)
+	if whole <= 0:
+		return 0
+	gold_carry = maxf(0.0, gold_carry - float(whole))
+	add(whole, show_delta)
 	return whole
 
 

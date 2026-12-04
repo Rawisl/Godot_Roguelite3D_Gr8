@@ -3,9 +3,6 @@ extends StaticBody3D
 ## The main Fortress. Unique and fixed; cannot be built, sold or moved.
 ## Its HP is shared across the whole run. Damage, repairs and melee attack slots all go through here.
 
-## Heal source names for fortress_repaired.
-const REPAIR_SOURCE_MITHRIL := &"MITHRIL"
-const REPAIR_SOURCE_EMERGENCY := &"EMERGENCY"
 ## Tolerance for float comparisons of HP percentages.
 const PCT_EPSILON := 0.000001
 
@@ -115,36 +112,14 @@ static func _damage_type_name(t: Enums.DamageType) -> StringName:
 
 
 #region Repair
-## Mithril repair: heals emg_repair_base_heal_pct × effective max HP, clamped at max. The Mithril itself is owned by
-## RunState and spent by BuildService after this heals. Refused (0) when destroyed, outside PREP or at full HP.
-## Returns the HP actually healed.
-func repair_with_mithril() -> int:
-	if _destroyed:
-		return 0
-	if _wave_state != &"PREP":
-		return 0
-	if is_full():
-		return 0
-	var amount := floori(health.max_hp * GameConfig.emg_repair_base_heal_pct + PCT_EPSILON)
-	var hp_before := health.hp
-	health.heal(amount)
-	var healed := health.hp - hp_before
-	if healed > 0:
-		EventBus.fortress_repaired.emit(healed, REPAIR_SOURCE_MITHRIL)
-	return healed
-
-
-## Emergency repair: heals heal_pct × max_hp at no gold cost. Charges, cooldown and the
-## Commander mode condition are owned by the Commander. Here it only refuses at full HP or when destroyed,
-## and clamps at max on overheal. Returns the HP actually healed.
-func emergency_repair(heal_pct: float) -> int:
+## The heal of the one repair: floor(heal_pct x max HP), clamped at max. Charges, Mithril,
+## cooldown and the other conditions belong to EmergencyRepair, which sends fortress_repaired.
+## Refused (0) when destroyed or at full HP. Returns the HP actually healed.
+func repair(heal_pct: float) -> int:
 	if _destroyed or is_full() or heal_pct <= 0.0:
 		return 0
 	var amount := floori(health.max_hp * heal_pct + PCT_EPSILON)
-	var healed := health.heal(amount)
-	if healed > 0:
-		EventBus.fortress_repaired.emit(healed, REPAIR_SOURCE_EMERGENCY)
-	return healed
+	return health.heal(amount)
 #endregion
 
 

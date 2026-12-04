@@ -27,7 +27,7 @@ func _ready() -> void:
 	_repair = _commander.get_node("EmergencyRepair")
 	EventBus.emergency_repair_denied.connect(func(reason: StringName) -> void: _log("DENIED: %s" % reason))
 	EventBus.emergency_repair_charge_granted.connect(func(c: int) -> void: _log("Bonus charge, now %d/3" % c))
-	EventBus.fortress_repaired.connect(func(amount: int, source: StringName) -> void: _log("Fortress +%d HP (%s)" % [amount, source]))
+	EventBus.fortress_repaired.connect(func(amount: int, charges_left: int) -> void: _log("Fortress +%d HP, %d charges left" % [amount, charges_left]))
 	_log("Press F2 for Commander mode, F1 to damage the Fortress, then R.")
 
 
