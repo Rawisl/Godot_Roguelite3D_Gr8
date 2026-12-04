@@ -75,5 +75,5 @@ func _repair_fortress() -> void:
 	var rs := get_tree().get_first_node_in_group(&"run_state") as RunState
 	if fortress == null or service == null or rs == null:
 		return
-	var ok := service.repair_fortress_mithril()
-	print("repair_fortress_mithril() -> %s, hp %d/%d, mithril %d" % [ok, fortress.get_hp(), fortress.get_max_hp(), rs.mithril])
+	var ok := service.repair_fortress()
+	print("repair_fortress() -> %s, hp %d/%d, mithril %d" % [ok, fortress.get_hp(), fortress.get_max_hp(), rs.mithril])
