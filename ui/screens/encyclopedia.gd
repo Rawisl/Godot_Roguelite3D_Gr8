@@ -16,6 +16,8 @@ const STRIKE := preload("res://audio/sfx/nail_strike.wav")
 const PULL := preload("res://audio/sfx/nail_pull.wav")
 
 const INDEX := preload("res://ui/screens/encyclopedia_index.gd").INDEX
+## A local, Git-ignored flag can show every page for layout review without changing the save.
+const PREVIEW_FLAG := "res://.godot/encyclopedia_preview.flag"
 
 @onready var sheet = %Sheet
 @onready var entries: VBoxContainer = %Entries
@@ -26,11 +28,14 @@ var target_group := ""
 var target_view := 0
 var moving := false
 var leaving := false
+var preview_all_pages := false
 var groups := {}
 var lists := {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	preview_all_pages = FileAccess.file_exists(PREVIEW_FLAG)
+	sheet.content.preview_all_pages = preview_all_pages
 	index_font.variation_embolden = 0.8
 	$Title.text = tr(&"encyclopedia.bach_khoa_toan_thu")
 	$Back.text = tr(&"menu.back")
@@ -109,6 +114,8 @@ func _pick_leaf(group: String, item: String) -> void:
 	_transition()
 
 func _group_known(group: String) -> bool:
+	if preview_all_pages:
+		return true
 	if INDEX[group].is_empty():
 		return BookDiscovery.known(group, group)
 	for item: String in INDEX[group]:
@@ -125,7 +132,7 @@ func _update_index() -> void:
 		lists[group].visible = open
 		for child: Button in lists[group].get_children():
 			var item: String = child.get_meta("caption")
-			child.text = tr(item) if BookDiscovery.known(group, item) else "???"
+			child.text = tr(item) if preview_all_pages or BookDiscovery.known(group, item) else "???"
 			var chosen := target_group == group and target == item
 			child.add_theme_color_override("font_color", Color("#ffcf78") if chosen else Color("#fff1d9"))
 
