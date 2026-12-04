@@ -324,11 +324,11 @@ func _process(_delta: float) -> void:
 	_update_cursor()
 	var real_delta := _real_delta()
 	var game_delta := _game_delta()
-	# The boss intro holds the rendered view too: a shake already running keeps its offsets
-	# until the intro ends, then decays from there.
+	# The boss intro holds the rendered view too: a shake or a zoom glide already running keeps
+	# its offsets and its size until the intro ends, then goes on from there.
 	if not (_intro and not _hazard):
 		_update_shake(real_delta)
-	_update_size(real_delta)
+		_update_size(real_delta)
 	if _hazard or _chase_on:
 		_velocity = Vector3.ZERO
 		return

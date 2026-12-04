@@ -173,6 +173,25 @@ func _run() -> void:
 		_check("pan returns after %s" % locked_state, _rig.position.length() > 0.1)
 		_release_all()
 		_step(0.5)
+	# Commander mode starts a zoom glide just before the boss intro: the size holds through the
+	# intro and the glide finishes after it.
+	_new_rig()
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
+	_step(0.1)
+	EventBus.commander_mode_changed.emit(&"COMMANDER")
+	_step(0.05)
+	var size_at_intro := _camera.size
+	EventBus.state_changed.emit(&"BOSS_INTRO", GameState.wave_state)
+	_step(0.6)
+	_check("a zoom glide started before BOSS_INTRO holds its size through the intro",
+			_rig.is_gliding() and is_equal_approx(_camera.size, size_at_intro))
+	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
+	_step(1.0)
+	_check("the zoom glide finishes after the intro",
+			is_equal_approx(_camera.size, _rig.bounds.camera_size_overview))
+	EventBus.commander_mode_changed.emit(&"FRONTLINE")
+	_step(1.0)
+
 	# Input is ignored during the glide, and held keys must be released and pressed again.
 	_new_rig()
 	Input.action_press(&"move_right")
