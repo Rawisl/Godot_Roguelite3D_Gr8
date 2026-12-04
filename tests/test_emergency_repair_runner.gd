@@ -6,6 +6,7 @@ extends Node
 
 const FORTRESS_SCENE: PackedScene = preload("res://entities/fortress/fortress.tscn")
 const COMMANDER_SCENE: PackedScene = preload("res://entities/commander/commander.tscn")
+const PANEL_SCENE: PackedScene = preload("res://ui/panels/fortress_panel.tscn")
 const ZONE_CENTRE := Vector3(-14.0, 0.0, 0.0)
 
 var passes: int = 0
@@ -17,6 +18,7 @@ var _fortress: Fortress
 var _rs: RunState
 var _service: BuildService
 var _denied: Array[StringName] = []
+var _denied_lists: Array = []
 var _states: Array = []
 var _cooldowns: Array = []
 var _granted: Array[int] = []
@@ -40,6 +42,7 @@ func _ready() -> void:
 	_commander.set_physics_process(false)
 	_repair = _commander.get_node("EmergencyRepair")
 	EventBus.emergency_repair_denied.connect(func(reason: StringName) -> void: _denied.append(reason))
+	EventBus.fortress_repair_denied.connect(func(reasons: Array) -> void: _denied_lists.append(reasons))
 	EventBus.emergency_repair_state_changed.connect(func(c: int, cd: float, pct: float) -> void: _states.append([c, cd, pct]))
 	EventBus.skill_cooldown_changed.connect(func(id: StringName, left: float, total: float) -> void:
 		if id == &"emg_repair":
@@ -56,6 +59,7 @@ func _ready() -> void:
 	test_exhausted()
 	test_near_fortress()
 	test_panel_entry_point()
+	await test_panel_tracks_eligibility()
 	test_boss_refund()
 	test_run_reset_and_bonus()
 	await test_key_press()
@@ -93,6 +97,7 @@ func _add_return_zone() -> void:
 ## commander_mode true: Commander mode (always near). false: Frontline at `pos`.
 func _fresh(hp: int, commander_mode: bool = true, mithril: int = 5, pos: Vector3 = Vector3(40, 0, 0)) -> void:
 	_denied.clear()
+	_denied_lists.clear()
 	_states.clear()
 	_cooldowns.clear()
 	_granted.clear()
@@ -135,7 +140,8 @@ func test_three_conditions() -> void:
 	_fresh(500, false, 0)
 	_repair.charges = 0
 	assert_true(_repair.get_denial_reasons() == [EmergencyRepair.REASON_NO_CHARGE, EmergencyRepair.REASON_NO_MITHRIL, EmergencyRepair.REASON_NOT_NEAR], "all three missing: all three reasons, in order")
-	assert_true(_repair.try_use() == 0 and _denied == [EmergencyRepair.REASON_NO_CHARGE], "the signal names the first one")
+	assert_true(_repair.try_use() == 0 and _denied == [EmergencyRepair.REASON_NO_CHARGE], "the legacy signal names the first one")
+	assert_true(_denied_lists.size() == 1 and _denied_lists[0] == [EmergencyRepair.REASON_NO_CHARGE, EmergencyRepair.REASON_NO_MITHRIL, EmergencyRepair.REASON_NOT_NEAR], "fortress_repair_denied carries all three reasons (EVB-66)")
 	assert_true(_fortress.get_hp() == 500 and _rs.mithril == 0 and _repair.get_cooldown_left() == 0.0, "nothing spent")
 
 
@@ -143,6 +149,7 @@ func test_other_refusals() -> void:
 	print("\n[GROUP 3] Pause, a full or a broken Fortress refuse on their own (REP-10)")
 	_fresh(1000)
 	assert_true(_repair.try_use() == 0 and _denied == [EmergencyRepair.REASON_FORTRESS_FULL], "Full HP: refused, reason FULL")
+	assert_true(_denied_lists == [[&"FORTRESS_FULL"]], "Full HP: fortress_repair_denied([FORTRESS_FULL])")
 	assert_true(_repair.charges == 3 and _repair.get_cooldown_left() == 0.0 and _rs.mithril == 5, "Full HP: nothing spent")
 	assert_true(_states.size() == 1 and _cooldowns.size() == 1, "Full HP: no state or cooldown update beyond the reset")
 
@@ -216,6 +223,32 @@ func test_panel_entry_point() -> void:
 	assert_true(_service.repair_fortress(), "BuildService.repair_fortress repairs")
 	assert_true(_fortress.get_hp() == 700 and _repair.charges == 2 and _rs.mithril == 0, "same result as R: 700 HP, 2/3, Mithril spent")
 	assert_true(_service.get_repair_denial_reasons() == _repair.get_denial_reasons() and not _service.repair_fortress(), "then both refuse with the same reasons")
+
+
+func test_panel_tracks_eligibility() -> void:
+	print("
+[GROUP 8b] The open Fortress panel follows the cooldown and the distance")
+	var panel: FortressPanel = PANEL_SCENE.instantiate()
+	add_child(panel)
+	_fresh(500, true, 5)
+	_repair._cooldown_left = 0.5
+	panel.show()
+	panel.open()
+	var button: PanelButton = panel.get_node("%RepairMithril")
+	assert_true(button.disabled, "cooling down: the button is grey")
+	_repair._cooldown_left = 0.0
+	await get_tree().process_frame
+	assert_true(_repair.get_denial_reasons().is_empty() and not button.disabled, "cooldown over: the button is usable without another event")
+	assert_true(not button.tooltip_text.contains(tr(&"repair.reason.no_charge")), "cooldown over: the tooltip drops the charge line")
+
+	_commander.is_commander_mode = false
+	_commander.global_position = Vector3(40, 0, 0)
+	await get_tree().process_frame
+	assert_true(button.disabled, "walking out of range greys the button")
+	_commander.global_position = ZONE_CENTRE
+	await get_tree().process_frame
+	assert_true(not button.disabled, "walking back in range frees the button")
+	panel.free()
 
 
 func test_boss_refund() -> void:

@@ -18,8 +18,8 @@ const GROUP: StringName = &"emergency_repair"
 # missing; the other reasons stand alone.
 const REASON_PAUSED: StringName = &"PAUSED"
 const REASON_BOSS_INTRO: StringName = &"BOSS_INTRO"
-const REASON_FORTRESS_UNAVAILABLE: StringName = &"FORTRESS_UNAVAILABLE"
-const REASON_FORTRESS_FULL: StringName = &"FULL"
+const REASON_FORTRESS_UNAVAILABLE: StringName = &"FORTRESS_DOWN"
+const REASON_FORTRESS_FULL: StringName = &"FORTRESS_FULL"
 const REASON_NO_CHARGE: StringName = &"NO_CHARGE"
 const REASON_NO_MITHRIL: StringName = &"NO_MITHRIL"
 const REASON_NOT_NEAR: StringName = &"NOT_NEAR_FORTRESS"
@@ -134,17 +134,17 @@ func is_near_fortress() -> bool:
 	return commander != null and commander.get(&"is_commander_mode") == true
 
 
-## Runs the repair. Returns the HP healed, 0 when refused: nothing is spent then and the first
-## reason goes out on emergency_repair_denied.
+## Runs the repair. Returns the HP healed, 0 when refused: nothing is spent then, every
+## reason goes out on fortress_repair_denied and the first one on emergency_repair_denied.
 func try_use() -> int:
 	var reasons := get_denial_reasons()
 	if not reasons.is_empty():
-		EventBus.emergency_repair_denied.emit(reasons[0])
+		_emit_denied(reasons)
 		return 0
 	var rs := _run_state()
 	# Checked above in the same call, so spending cannot fail here.
 	if rs == null or not rs.spend_mithril(GameConfig.repair_mithril_cost):
-		EventBus.emergency_repair_denied.emit(REASON_NO_MITHRIL)
+		_emit_denied([REASON_NO_MITHRIL])
 		return 0
 	var healed := _fortress().repair(get_heal_pct())
 	charges -= 1
@@ -172,6 +172,13 @@ func _fortress() -> Fortress:
 
 func _run_state() -> RunState:
 	return get_tree().get_first_node_in_group(&"run_state") as RunState
+
+
+## The full list for listeners that show every missing condition, then the first one for the
+## HUD slot that shakes on a single reason.
+func _emit_denied(reasons: Array[StringName]) -> void:
+	EventBus.fortress_repair_denied.emit(reasons.duplicate())
+	EventBus.emergency_repair_denied.emit(reasons[0])
 
 
 func _emit_state() -> void:

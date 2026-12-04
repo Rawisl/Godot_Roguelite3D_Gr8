@@ -15,6 +15,7 @@ var _mithril := 0
 var _charges := 0
 var _cd_until := 0.0  # game time when the emergency cooldown ends
 var _locked := false
+var _shown_reasons: Array[StringName] = []  # the reasons the button shows now
 
 @onready var _title: Label = %Title
 @onready var _close: Button = %CloseButton
@@ -48,9 +49,15 @@ func _ready() -> void:
 func open() -> void:
 	refresh()
 
+## The cooldown ends and the commander walks in or out of range without any event the panel
+## hears, so while it is open the eligibility is checked every frame and the button is
+## redrawn when it changes.
 func _process(_delta: float) -> void:
-	if visible:
-		_refresh_emergency()
+	if not visible:
+		return
+	_refresh_emergency()
+	if _lock_reasons() != _shown_reasons:
+		_refresh_repair()
 
 func refresh() -> void:
 	_hp_label.text = UiFormat.tr_fmt(&"hud.ratio", {"value": _hp, "max": _max_hp})
@@ -72,9 +79,9 @@ func _lock_reasons() -> Array[StringName]:
 		list.assign(service.call(&"get_repair_denial_reasons"))
 		return list
 	if _hp >= _max_hp:
-		return [&"FULL"]
+		return [EmergencyRepair.REASON_FORTRESS_FULL]
 	if _mithril < GameConfig.repair_mithril_cost:
-		return [&"NO_MITHRIL"]
+		return [EmergencyRepair.REASON_NO_MITHRIL]
 	return []
 
 func _reason_text(reasons: Array[StringName]) -> String:
@@ -87,6 +94,7 @@ func _reason_text(reasons: Array[StringName]) -> String:
 ## Disabled first, so the label takes the right colour.
 func _refresh_repair() -> void:
 	var reasons := _lock_reasons()
+	_shown_reasons = reasons
 	_repair.disabled = not reasons.is_empty()
 	var main := UiFormat.tr_fmt(&"panel.fortress.repair_mithril",
 		{"cost": GameConfig.repair_mithril_cost, "pct": roundi(GameConfig.emg_repair_base_heal_pct * 100.0)})
@@ -140,10 +148,14 @@ func _on_run_started() -> void:
 
 func _on_emg_state_changed(charges: int, _cooldown: float, _heal_pct: float) -> void:
 	_charges = charges
+	if visible:
+		_refresh_repair()
 
 func _on_cooldown_changed(skill_id: StringName, remaining: float, _total: float) -> void:
 	if skill_id == &"emg_repair":
 		_cd_until = TimeManager.game_time + remaining
+		if visible:
+			_refresh_repair()
 
 func _try_lock() -> bool:
 	if _locked:
