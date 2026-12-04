@@ -722,7 +722,7 @@ controls.show_ranges,Hiện tầm hoạt động (giữ)
 controls.pause,Tạm dừng
 controls.toggle_hud,Ẩn / hiện HUD
 controls.rebind_wip,Đổi phím: đang làm
-encyclopedia.bach_khoa_toan_thu,Bách khoa toàn thư
+encyclopedia.bach_khoa_toan_thu,Toàn tri thư
 encyclopedia.huong_dan_choi,Hướng dẫn chơi
 encyclopedia.tien_te,Tiền tệ
 encyclopedia.quan_dich,Quân địch
@@ -837,7 +837,7 @@ wheel.tower_tier,{name} {tier}
 wheel.ruined,Đổ nát · {name} {tier}
 wheel.build_title,Xây trụ
 wheel.more,Thêm
-menu.encyclopedia,Bách khoa
+menu.encyclopedia,Toàn tri thư
 tutorial.key.wheel,G
 tutorial.key.hold_wheel,Giữ để mở vòng chọn
 tutorial.key.tab,Tab
