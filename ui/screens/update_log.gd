@@ -226,7 +226,7 @@ func _open_section(paper: Button, section: Dictionary, key: String) -> void:
 	for item: UpdateLogItem in section.items:
 		%DetailLines.add_child(_line(_main_line_text(item, color), LINE_SIZE, 0, Color.TRANSPARENT))
 		for sub in item.sub_keys:
-			var line := _line("+ " + tr(sub), SUB_LINE_SIZE, SUB_INDENT, sub_text_color)
+			var line := _line("+ " + _tint_bold(tr(sub), color), SUB_LINE_SIZE, SUB_INDENT, sub_text_color)
 			%DetailLines.add_child(line)
 			_sub_lines.append(line)
 	%More.visible = not _sub_lines.is_empty()
@@ -259,10 +259,15 @@ func _return_to_papers() -> void:
 
 
 func _main_line_text(item: UpdateLogItem, color: Color) -> String:
-	var text := tr(item.text_key)
+	var text := _tint_bold(tr(item.text_key), color)
 	if item.count <= 0:
 		return "- " + text
 	return "- [b][color=#%s]%d[/color][/b] %s" % [color.to_html(false), item.count, text]
+
+
+## Keywords marked [b] in a locale text take the section color, like the counts.
+func _tint_bold(text: String, color: Color) -> String:
+	return text.replace("[b]", "[b][color=#%s]" % color.to_html(false)).replace("[/b]", "[/color][/b]")
 
 
 ## A transparent color keeps the theme's text color.
