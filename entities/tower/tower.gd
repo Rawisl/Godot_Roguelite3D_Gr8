@@ -69,9 +69,6 @@ var _fire_slow_mark: Node3D = null
 
 func _ready() -> void:
 	add_to_group(&"tower")
-	var slow_mark := TowerSlowMark.new()
-	slow_mark.name = "FireSlowMark"
-	add_child(slow_mark)
 	if data == null:
 		push_warning("Tower is missing TowerData")
 		set_physics_process(false)
