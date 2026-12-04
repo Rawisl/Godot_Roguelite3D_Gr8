@@ -72,12 +72,7 @@ Thân trạm (`contents/assets/towers/heal_station.glb`) dùng màu phẳng, m�
 | heal_hold_track | `#5BE37A` 25% alpha | Rãnh vòng tiến trình lúc giữ E (màu `heal`) | `heal_hold_ring.tres` |
 | heal_hold_fill | `#9EFFB2` 95% alpha | Phần đã đầy của vòng tiến trình | `heal_hold_ring.tres` |
 
-Billboard "Giữ E để hồi máu" (`ui/hud/parts/heal_prompt.tscn`) hiện trong `heal_range`. Ô phím E mờ khi không dùng được. Thanh giữ dùng các StyleBox sau:
-
-| Tên | Hex | Dùng cho | File |
-|---|---|---|---|
-| heal_prompt_bar_track | `#5BE37A` 25% alpha | Rãnh thanh giữ 1,0 s (cùng `heal_hold_track`) | `heal_prompt_bar_track.tres` |
-| heal_prompt_bar_fill | `#9EFFB2` 95% alpha | Phần đã đầy của thanh giữ (cùng `heal_hold_fill`) | `heal_prompt_bar_fill.tres` |
+Billboard của trạm hồi phục (`ui/hud/parts/heal_prompt.tscn`) hiện trong `heal_range`.
 
 Đèn và hạt sáng của quả cầu không có màu riêng: `energy_orb.gd` lấy giữa `heal_orb_core` và `heal_orb_rim`, nên chỉ cần chỉnh trong `energy_orb_core.tres`.
 
@@ -149,6 +144,8 @@ Hào quang là vòng dưới chân, không phải viền, nên quân vừa tồn
 | build_ring | `#FFFFFF` 60% alpha | Vòng build slot ở PREP |
 | ruined | `#4A4038` | Tông chung của đống đổ nát, chưa file nào dùng trực tiếp. Model dùng bộ `rubble_*` ở mục Công trình |
 | ruined_ring | `#A8876B` 80% alpha | Vòng slot RUINED trên sàn (sáng hơn `ruined` để đọc được trên cỏ) |
+| slot_ring_near | `#FFFFFF` 80% alpha | Vòng slot trong tầm mở vòng chọn ở Frontline, cả ô đã có tháp | `art/materials/slot_ring.tres` (`near_color`) |
+| slot_ring_focus | `#EBA847` | Ô mà vòng chọn sẽ mở (dày và phát sáng), cùng màu ô đang chọn để xây | `art/materials/slot_ring.tres` (`selected_color`) |
 | min_range_zone | `#FF9A2E` 25% alpha | Đĩa tô mờ trong vùng cấm `min_range` của tháp (Cannon), hiện cùng vòng tầm khi xem trước lúc xây và khi chọn tháp. Cam cảnh báo (cùng `ui_alert_t2`), không dùng đỏ vì đỏ chỉ dành cho telegraph | `art/materials/min_range_zone.tres` |
 | min_range_edge | `#FF9A2E` 80% alpha | Vành ở bán kính `min_range` | `art/materials/min_range_edge.tres` |
 | gold | `#FFC83D` | Gold, phần thưởng |
@@ -656,6 +653,10 @@ Màu của HUD chính. Màu theme chỉnh trong `ui/theme/main_theme.tres`; màu
 | pulse_glow | `#FFD76A` | Quầng nháy của khối số wave | theme `HudWave` |
 | wave_skull_normal | `#FFFFFF` | Đầu lâu wave thường | `wave_counter.gd` |
 | wave_skull_boss | `#E5484D` trong script, `.tscn` đè thành `#FFFFFF` | Đầu lâu ở wave boss (icon đã có màu riêng) | `wave_counter.tscn` |
+| wave_clock_combat | `#FFFFFF` | Đồng hồ wave lúc chiến đấu | `wave_clock.gd` |
+| wave_clock_prep | `#E8C25A` | Đồng hồ wave trong PREP | `wave_clock.gd` |
+| wave_clock_warning | `#E5484D` | Đồng hồ wave trong khoảng cảnh báo, cùng màu viền đỏ | `wave_clock.gd` |
+| wave_clock_icon | theo màu đồng hồ | Icon đồng hồ (ảnh trắng, tô bằng ba màu trên) | `wave_clock.gd` |
 | commander_hp | `#B3261E` | Màu dự phòng của thanh HP chỉ huy khi không có texture (đang lấy từ texture) | `hp_bar.gd` |
 | fortress_hp | texture | Thanh HP Thành (màu nằm trong texture) | `fortress_bar.tscn` |
 | hp_trail | `#FFFFFF`, độ đục 0,4 | Lớp trắng trượt khi mất máu | hai thanh HP |
@@ -668,6 +669,9 @@ Màu của HUD chính. Màu theme chỉnh trong `ui/theme/main_theme.tres`; màu
 | toast_yellow | `#F5BD40` | Dấu toast tin thường (viền kem `#F7E4BF`), trên nền nâu wave plate | `alert_layer.gd` |
 | wheel_back | `#1C1F26`, độ đục 0,86; ô hỏng 0,55; hub `#12141A` | Nền vòng chọn vũ khí (cùng màu vòng chọn slot) | `weapon_wheel.gd` |
 | wheel_hover | `#453821`; viền ô đang rê `#E8C25A`, viền vòng `#474D5A` | Ô đang rê trong vòng chọn | `weapon_wheel.gd` |
+| slot_wheel_cell_locked | `#121419` 62%; rê chuột `#2B2E38` 75% | Ô khóa trong vòng chọn slot | `SlotWheel.cell_locked`, `cell_locked_hover` (`ui/world/slot_wheel.gd`) |
+| slot_wheel_reason | `#F2B89E` 90% | Dòng lý do khóa dưới ổ khóa | `SlotWheel.reason_colour` |
+| slot_wheel_prompt_outline | `#14171C` | Viền chữ của nhãn phím vòng chọn slot | `SlotWheelPrompt.outline_colour` |
 | wheel_durability | `#F2EFE6`, còn ≤ 30% đổi `#E5484D`, rãnh đen độ đục 0,55 | Thanh độ bền trong vòng chọn vũ khí | `weapon_wheel.gd` (`bar_*`) |
 | skill_wedge | `#0D0F13`, độ đục 0,72 | Quạt hồi chiêu trên ô skill và ô đổi vũ khí | `cooldown_sweep.gd` |
 | wheel_text | `#F2EFE6`, viền `#1C1F26` | Chữ trong vòng chọn | `weapon_wheel.gd` |

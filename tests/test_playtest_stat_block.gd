@@ -160,7 +160,7 @@ Levels: Sharpness %d | Armored %d | Lifesteal %d | Heal station %d | Vitality %d
 
 [1] Sharpness  [2] Armored  [3] Lifesteal  [4] Heal station  [5] Vitality
 [6] Take 30 slash   [7] Take 10 true   [8] Refill station   [R] Reset
-[WASD] move  [Left click] attack  [Space] dodge  [Hold E near green station] heal""" % [
+[WASD] move  [Left click] attack  [Space] dodge  [Stand near green station] heal""" % [
 		_commander.health.hp, _commander.health.max_hp, channel.phase,
 		block.get_value(&"sword_damage"), base.sword_damage,
 		roundi(block.get_value(&"sword_damage") * base.combo_hit3_mult),

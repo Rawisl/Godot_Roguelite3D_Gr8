@@ -33,6 +33,7 @@
 [ext_resource type="PackedScene" uid="uid://uncn858pu5rm" path="res://ui/panels/weapon_panel.tscn" id="24_wpanel"]
 [ext_resource type="PackedScene" uid="uid://c554a7i0s23p5" path="res://ui/hud/parts/hazard_gate.tscn" id="27_hgate"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/heal_prompt.tscn" id="27_hprompt"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/slot_wheel_prompt.tscn" id="41_wprompt"]
 [ext_resource type="PackedScene" uid="uid://ddxvk6mn5gqjs" path="res://ui/hud/parts/hazard_hud.tscn" id="28_hhud"]
 [ext_resource type="PackedScene" uid="uid://c3jq3i3ok6u3s" path="res://ui/screens/victory_screen.tscn" id="29_victory"]
 [ext_resource type="PackedScene" uid="uid://cfrxnqetkxddw" path="res://ui/hud/parts/tutorial_hint.tscn" id="30_tutorial"]
@@ -339,6 +340,9 @@ size_flags_horizontal = 8
 layout_mode = 0
 
 [node name="HealPrompt" parent="Root" unique_id=1001555345 instance=ExtResource("27_hprompt")]
+anchors_preset = 0
+
+[node name="SlotWheelPrompt" parent="Root" instance=ExtResource("41_wprompt")]
 anchors_preset = 0
 
 [node name="SlotWheel" type="Control" parent="Root"]

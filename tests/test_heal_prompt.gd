@@ -1,9 +1,9 @@
 extends Node
 
-## Automated test runner for the "hold E to heal" marker over a heal station:
+## Automated test runner for the marker over a heal station:
 ## - shows only while a living station is within the Commander's heal_range
-## - says what holding does, or why it cannot, and greys out when it cannot
-## - the hold bar follows the progress, the store shows what is left
+## - says that standing close heals, or why it does not, with the wait left after a hit
+## - there is no key cap or hold bar, the store shows what is left
 ## - the marker ignores mouse input
 
 const HealPromptScene := preload("res://ui/hud/parts/heal_prompt.tscn")
@@ -33,7 +33,7 @@ func _ready() -> void:
 
 	test_range_and_visibility()
 	test_status_lines()
-	test_hold_bar_and_store()
+	test_no_key_and_store()
 	test_passive_marker()
 	test_dead_commander_and_empty_station()
 
@@ -81,8 +81,8 @@ func _tick() -> void:
 	_prompt._process(0.1)
 
 
-func _status(state: StringName, reason: StringName, progress := 0.0, rate := 10.0) -> void:
-	EventBus.heal_status_updated.emit(state, reason, progress, 0.0, rate, 1, 1)
+func _status(state: StringName, reason: StringName, remaining := 0.0, rate := 10.0) -> void:
+	EventBus.heal_status_updated.emit(state, reason, 0.0, remaining, rate, 1, 1)
 	_tick()
 
 
@@ -99,11 +99,10 @@ func test_range_and_visibility() -> void:
 	_commander.heal_range = 3.0
 	_tick()
 	assert_true(_prompt.visible, "back in range shows it again")
-	assert_true(_prompt.get_node("%KeyLabel").text == "E", "the key cap shows the heal key")
 	_channel.source = _station
 	_commander.global_position = Vector3(20, 0, 0)
 	_tick()
-	assert_true(_prompt.visible, "the station in use keeps the marker while the channel holds it")
+	assert_true(_prompt.visible, "the station in use keeps the marker while the channel drains it")
 	_channel.source = null
 	_commander.global_position = Vector3.ZERO
 	_tick()
@@ -112,43 +111,29 @@ func test_range_and_visibility() -> void:
 func test_status_lines() -> void:
 	print("\n[CASE] test_status_lines")
 	_status(&"IDLE", &"")
-	assert_true(_prompt.get_node("%Status").text == tr(&"hud.heal.prompt"), "ready: says to hold to heal")
-	assert_true(_prompt.can_use() and _prompt.get_node("%KeyCap").visible, "ready: available with the key cap")
-	assert_true(_prompt.get_node("%KeyCap").modulate == Color.WHITE, "ready: not greyed")
+	assert_true(_prompt.get_node("%Status").text == tr(&"hud.heal.prompt"), "ready: says standing close heals")
 
 	_status(&"IDLE", &"WAVE_STATE")
 	assert_true(_prompt.get_node("%Status").text == tr(&"hud.heal.combat_only"), "outside combat: says combat only")
-	assert_true(not _prompt.can_use() and _prompt.get_node("%KeyCap").visible, "outside combat: locked with the key cap still visible")
-	assert_true(_prompt.get_node("%KeyCap").modulate == _prompt.locked_modulate, "outside combat: greyed")
-
 	_status(&"IDLE", &"FULL_HP")
 	assert_true(_prompt.get_node("%Status").text == tr(&"hud.heal.full_hp"), "full HP: says so")
 	_status(&"IDLE", &"COMMANDER_MODE")
 	assert_true(_prompt.get_node("%Status").text == tr(&"hud.heal.frontline_only"), "commander mode: needs Frontline")
-	_status(&"IDLE", &"RELEASE_AND_PRESS_E")
-	assert_true(_prompt.get_node("%Status").text == tr(&"hud.heal.release"), "after a cancel: release and press again")
-	assert_true(not _prompt.can_use(), "after a cancel: locked until released")
+	_status(&"IDLE", &"UNDER_ATTACK", 2.44)
+	var waiting := UiFormat.tr_fmt(&"hud.heal.under_attack", {"seconds": UiFormat.num(2.5)})
+	assert_true(_prompt.get_node("%Status").text == waiting, "under attack: shows the wait rounded up to a tenth")
+	assert_true(waiting.contains("2.5"), "under attack: the text carries the seconds")
 
-	_status(&"HEALING", &"", 1.0, 12.0)
+	_status(&"HEALING", &"", 0.0, 12.0)
 	assert_true(_prompt.get_node("%Status").text == UiFormat.tr_fmt(&"hud.heal.healing", {"rate": UiFormat.num(12.0)}),
 		"healing: shows the rate")
-	assert_true(_prompt.can_use(), "healing: stays live")
 	_status(&"IDLE", &"")
 
 
-func test_hold_bar_and_store() -> void:
-	print("\n[CASE] test_hold_bar_and_store")
-	var bar: ProgressBar = _prompt.get_node("%HoldBar")
-	_status(&"IDLE", &"")
-	assert_true(not bar.visible, "no hold: bar hidden")
-	_status(&"HOLD", &"", 0.5)
-	for i in 5:
-		_tick()
-	assert_true(bar.visible and is_equal_approx(bar.value, 0.5), "holding: bar follows the progress")
-	assert_true(_prompt.get_node("%KeyCap").position.y > 0.0, "holding depresses the key cap")
-	_status(&"IDLE", &"")
-	assert_true(not bar.visible and bar.value == 0.0, "hold ended: bar hidden and empty")
-	assert_true(_prompt.get_node("%KeyCap").position.y == 0.0, "key cap returns after the hold")
+func test_no_key_and_store() -> void:
+	print("\n[CASE] test_no_key_and_store")
+	assert_true(_prompt.find_child("KeyCap", true, false) == null, "no key cap")
+	assert_true(_prompt.find_child("HoldBar", true, false) == null, "no hold bar")
 	_station.hp = 120.0
 	_tick()
 	var expected := UiFormat.tr_fmt(&"hud.heal.prompt_store", {"hp": UiFormat.num(120.0), "max": UiFormat.num(300.0)})

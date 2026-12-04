@@ -22,7 +22,7 @@ var hovered: Node = null
 
 var _mode: StringName = &"FRONTLINE"
 var _rings_visible := false
-## The player's own switch for the slot rings (action slot_highlight_toggle, H). Off at
+## The player's own switch for the slot rings (action slot_highlight_toggle, G). Off at
 ## the start of every run.
 var rings_toggled := false
 ## Slots lit in Frontline because the commander stands within slot_wheel_range of them.
@@ -133,13 +133,7 @@ func _select(node: Node) -> void:
 	if node is Tower:
 		_select_tower(_slot_of(node))
 	elif node is Slot:
-		var slot := node as Slot
-		if slot.state == Enums.SlotState.OCCUPIED:
-			_select_tower(slot)
-		elif _can_operate():
-			selected_slot = slot.slot_id
-			_set_selected_ring(slot)
-			EventBus.slot_selected.emit(slot.slot_id)
+		_select_slot(node as Slot)
 	elif node is Fortress:
 		select_fortress()
 	else:
@@ -154,12 +148,25 @@ func select_fortress() -> void:
 	_set_selected_ring(null)
 	fortress_selected.emit()
 
+func _select_slot(slot: Slot) -> void:
+	if slot.state == Enums.SlotState.OCCUPIED:
+		_select_tower(slot)
+	elif _can_operate():
+		selected_slot = slot.slot_id
+		_set_selected_ring(slot)
+		EventBus.slot_selected.emit(slot.slot_id)
+
 func _select_tower(slot: Slot) -> void:
 	if slot == null:
 		return
 	selected_slot = slot.slot_id
 	_set_selected_ring(null)
 	EventBus.tower_selected.emit(slot.slot_id)
+
+## Frontline: opens the dock panel of a slot the slot key picked, as a click does in Commander mode.
+func open_slot_panel(slot: Slot) -> void:
+	if GameState.wave_state != &"HAZARD_TRIAL":
+		_select_slot(slot)
 
 ## One golden ring at a time: the empty slot picked for building.
 func _set_selected_ring(slot: Slot) -> void:
@@ -220,7 +227,7 @@ func _can_operate() -> bool:
 func _service() -> BuildService:
 	return get_tree().get_first_node_in_group(&"build_service") as BuildService
 
-## H switches the rings on and off for the rest of the run.
+## G switches the rings on and off for the rest of the run.
 func toggle_rings() -> void:
 	rings_toggled = not rings_toggled
 	_sync_rings()
@@ -254,7 +261,7 @@ func _update_near_slots() -> void:
 		var reach := GameConfig.slot_wheel_range
 		for node in get_tree().get_nodes_in_group(&"slot"):
 			var slot := node as Slot
-			if slot == null:
+			if slot == null or not slot.is_visible_in_tree():
 				continue
 			var d := slot.global_position - commander.global_position
 			d.y = 0.0

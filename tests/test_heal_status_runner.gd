@@ -26,7 +26,7 @@ func _ready() -> void:
 	add_child(_hud)
 	EventBus.heal_status_updated.connect(_on_status)
 	await _test_conditions()
-	await _test_hold_and_rate()
+	await _test_rate_and_interrupt()
 	await _test_station_lifecycle()
 	await _test_destroyed_or_drained_alert()
 	await _test_station_identity()
@@ -106,7 +106,7 @@ func _test_conditions() -> void:
 	_expect(&"hud.heal.prompt")
 	Input.action_press(&"move_right")
 	await _settle()
-	_expect(&"hud.heal.busy")
+	_expect(&"hud.heal.prompt")
 	Input.action_release(&"move_right")
 	TimeManager.request_pause(TimeManager.REASON_USER)
 	await _settle()
@@ -118,8 +118,11 @@ func _test_conditions() -> void:
 	_commander.take_damage(DamageInfo.new(5, Enums.DamageType.BLAST))
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	await _settle()
-	# HLT-20: the PREP between waves takes the station like any other moment.
-	_expect(&"hud.heal.prompt")
+	# The PREP between waves takes the station like any other moment, but the hit still counts.
+	_expect_wait(3.0)
+	_advance(3.1)
+	await _settle()
+	_expect_rate(10.0)
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_station().drain(_station().hp)
 	await _settle()
@@ -127,31 +130,25 @@ func _test_conditions() -> void:
 	_check(_hud.visible, "ruined station keeps the empty-store reason visible")
 
 
-func _test_hold_and_rate() -> void:
+func _test_rate_and_interrupt() -> void:
 	for speed in [1, 2, 3]:
 		_setup()
 		TimeManager.set_time_scale(speed)
-		Input.action_press(&"heal_channel")
-		_advance(0.4)
-		await _settle()
-		_expect(&"hud.heal.prompt")
-		var bar := _hud.get_node("%HoldBar") as ProgressBar
-		_check(bar.visible and absf(bar.value - 0.4) < 0.03, "hold bar follows real channel progress")
-		_advance(0.7)
+		_advance(0.1)
 		await _settle()
 		_expect_rate(10.0)
 		_commander.stat_block.set_add(&"heal_rate_add", &"test_reward", 10.0)
 		await _settle()
 		_expect_rate(20.0)
-		_check(not bar.visible, "hold bar hides during healing")
-		_channel.cancel()
+		_commander.take_damage(DamageInfo.new(5, Enums.DamageType.TRUE))
 		await _settle()
-		_expect(&"hud.heal.release")
-		_release()
-		_advance(0.05)
-		TimeManager.real_time += 2.0
+		_expect_wait(3.0)
+		_advance(1.5)
 		await _settle()
-		_expect(&"hud.heal.prompt")
+		_expect_wait(1.5)
+		_advance(1.6)
+		await _settle()
+		_expect_rate(20.0)
 		_samples.clear()
 		var start := TimeManager.real_time
 		await _wait(1.05)
@@ -162,15 +159,13 @@ func _test_hold_and_rate() -> void:
 				"status samples are spaced by real time")
 		_check(TimeManager.real_time - start >= 1.05, "sampling interval completes")
 	_setup()
-	Input.action_press(&"heal_channel")
 	_advance(0.4)
 	TimeManager.request_pause(TimeManager.REASON_USER)
 	await _settle()
 	_expect(&"hud.heal.paused")
-	_check(not (_hud.get_node("%HoldBar") as ProgressBar).visible, "pause clears the hold bar")
 	TimeManager.release_pause(TimeManager.REASON_USER)
 	await _settle()
-	_expect(&"hud.heal.release")
+	_expect(&"hud.heal.prompt")
 
 
 func _test_station_lifecycle() -> void:
@@ -207,7 +202,6 @@ func _test_destroyed_or_drained_alert() -> void:
 	EventBus.alert_requested.connect(record)
 	_setup(true)
 	await _settle()
-	Input.action_press(&"heal_channel")
 	_advance(1.2)
 	await _settle()
 	_check(_channel.phase == HealChannel.HEALING, "healing before the station is destroyed")
@@ -226,10 +220,9 @@ func _test_destroyed_or_drained_alert() -> void:
 	_release()
 
 	alerts.clear()
-	_setup(true)
+	_setup()
 	_station().drain(_station().hp - 1.0)
 	await _settle()
-	Input.action_press(&"heal_channel")
 	_advance(1.2)
 	await _settle()
 	_expect(&"hud.heal.prompt_drained")
@@ -328,7 +321,6 @@ func _wait(seconds: float) -> void:
 
 
 func _release() -> void:
-	Input.action_release(&"heal_channel")
 	Input.action_release(&"move_right")
 
 
@@ -338,6 +330,15 @@ func _text() -> String:
 
 func _expect(key: StringName) -> void:
 	_check(_text() == tr(key), "HUD shows %s (got %s)" % [key, _text()])
+
+
+## The shown wait counts down between heartbeats, so allow the last tenth of slack.
+func _expect_wait(seconds: float) -> void:
+	var shown := false
+	for value in [seconds, seconds - 0.1]:
+		var text := UiFormat.tr_fmt(&"hud.heal.under_attack", {"seconds": UiFormat.num(value)})
+		shown = shown or _text() == text
+	_check(shown, "HUD shows the %.1f s wait (got %s)" % [seconds, _text()])
 
 
 func _expect_rate(rate: float) -> void:

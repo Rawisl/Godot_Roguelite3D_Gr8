@@ -55,7 +55,7 @@ const MAX_INT := 9223372036854775807
 @export var deploy_shockwave_distance: float = 2.0
 
 @export_group("Heal Station")
-@export var heal_hold_time: float = 1.0
+@export var heal_interrupt_time: float = 3.0
 @export var heal_range: float = 3.0
 @export var heal_drain_rate: float = 20.0
 @export var heal_rate_base: float = 10.0

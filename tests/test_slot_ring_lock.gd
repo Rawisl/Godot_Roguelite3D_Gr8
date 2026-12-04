@@ -48,8 +48,42 @@ func _ready() -> void:
 	var uniforms := mat.shader.get_shader_uniform_list().map(func(u: Dictionary) -> String: return u.name) if mat != null else []
 	_check("the ring shader has the locked colour and dashes", uniforms.has("locked_color") and uniforms.has("locked_dashes"))
 
+	_test_near_and_focus_rings(ground[0])
+
 	print("[test] done: %d passed, %d failed" % [_pass, _fail])
 	get_tree().quit(1 if _fail > 0 else 0)
+
+
+## The commander's reach lights a built slot too, the focus ring marks one of them, and the
+## tutorial suppression still wins over both.
+func _test_near_and_focus_rings(built: Slot) -> void:
+	_check("starts built and unlit", built.state == Enums.SlotState.OCCUPIED and not built.marker.visible)
+	built.set_ring_near(true)
+	_check("near: a built slot shows its ring", built.marker.visible and _param(built, &"near") == 1.0)
+	_check("near alone is not focused", _param(built, &"focused") == 0.0)
+	built.set_ring_near(false)
+	_check("leaving hides it again", not built.marker.visible and _param(built, &"near") == 0.0)
+	built.set_buildable_visible(true)
+	_check("the all-rings switch still skips built slots", not built.marker.visible)
+	built.set_buildable_visible(false)
+	built.set_ring_focus(true)
+	_check("focus: ring shown with the focused flag", built.marker.visible and _param(built, &"focused") == 1.0)
+	built.set_ring_near(true)
+	built.set_ring_suppressed(true)
+	_check("suppression beats near and focus", not built.marker.visible)
+	built.set_ring_suppressed(false)
+	built.set_ring_focus(false)
+	built.set_ring_near(false)
+	_check("focus off clears the flag", _param(built, &"focused") == 0.0 and not built.marker.visible)
+	var mat := built.marker.get_active_material(0) as ShaderMaterial
+	var uniforms := mat.shader.get_shader_uniform_list().map(func(u: Dictionary) -> String: return u.name)
+	_check("the ring shader has the near colour and both flags",
+		uniforms.has("near_color") and uniforms.has("near") and uniforms.has("focused"))
+
+
+func _param(slot: Slot, param: StringName) -> float:
+	var value: Variant = ShaderParams.get_param(slot.marker, param)
+	return 0.0 if value == null else float(value)
 
 
 func _slot(root: Node, id: StringName, zone: Enums.SlotZone) -> Slot:

@@ -79,7 +79,7 @@ func _make_controls() -> void:
 	title.add_theme_font_size_override("font_size", 26)
 	column.add_child(title)
 	var help := Label.new()
-	help.text = "E: hold to heal. WASD: move/pan.\nSpace: dodge. LMB: attack. 1: skill.\nTab: Recall/Deploy. Use HUD speed buttons.\nHold W across Tab/dialogs to check drift."
+	help.text = "Stand near a station to heal. WASD: move/pan.\nSpace: dodge. LMB: attack. 1: skill.\nTab: Recall/Deploy. Use HUD speed buttons.\nHold W across Tab/dialogs to check drift."
 	help.add_theme_font_size_override("font_size", 20)
 	column.add_child(help)
 	_row(column, ["In range", "Out of range", "Full HP"], [
@@ -246,25 +246,19 @@ func _walkthrough() -> void:
 	_check(get_tree().get_nodes_in_group(&"enemy").is_empty(), "wave spawning is disabled only in the harness")
 	_check(_hud_text() == tr(&"hud.heal.prompt"), "corridor HUD is ready with real stations")
 	await _capture("ready")
-	_key(KEY_E, true)
-	await _wait(0.45)
-	_check((_heal_prompt().get_node("%HoldBar") as ProgressBar).visible, "hold advances the billboard bar")
-	await _capture("hold")
-	await _wait(0.9)
+	await _wait(0.5)
 	_check(_hud_text() == UiFormat.tr_fmt(&"hud.heal.healing", {"rate": "10"}),
 		"corridor HUD shows the real base rate")
 	await _capture("healing")
-	_key(KEY_E, false)
 	_hurt(1.0)
 	await _wait(0.15)
 	_check((_commander.get_node("HealChannel") as HealChannel).phase == HealChannel.IDLE,
 		"a real hit cancels healing")
-	_check(_hud_text() == tr(&"hud.heal.busy"), "the billboard shows the knockback lock")
+	_check((_commander.get_node("HealChannel") as HealChannel).get_block_reason() == &"UNDER_ATTACK",
+		"the hit starts the wait before healing resumes")
 	await _capture("cancelled")
 	await reset_fixture("Missing 3")
-	_key(KEY_E, true)
 	await _wait(1.5)
-	_key(KEY_E, false)
 	_check(_commander.health.hp == _commander.health.max_hp, "near-full preset fills exactly")
 	_check(absf((_slots[0].tower as HealStation).hp - 294.0) < 0.01, "near-full preset drains only six")
 	await _capture("full")
@@ -278,8 +272,6 @@ func _walkthrough() -> void:
 	await _capture("empty")
 	await reset_fixture("Two in range")
 	await _wait(0.7)
-	_key(KEY_E, true)
-	await _wait(1.2)
 	var source := (_commander.get_node("HealChannel") as HealChannel).get_source() as HealStation
 	var depleted_slot := _slots[0] if _slots[0].tower == source else _slots[1]
 	_drain_source()
@@ -292,7 +284,6 @@ func _walkthrough() -> void:
 	_key(KEY_W, true)
 	await _wait(0.1)
 	_key(KEY_W, false)
-	_key(KEY_E, false)
 	_commander.global_position = depleted_slot.anchor.global_position + Vector3.UP * 0.1
 	await _wait(0.2)
 	_check(_heal_prompt().visible and _hud_text() == tr(&"hud.heal.prompt_drained"),
@@ -303,12 +294,10 @@ func _walkthrough() -> void:
 	_check(is_equal_approx((_commander.get_node("HealChannel") as HealChannel).get_heal_rate(), 25.0),
 		"real rewards apply the level three rate")
 	TimeManager.set_time_scale(3)
-	_key(KEY_E, true)
 	await _wait(0.5)
 	_check(_hud_text() == UiFormat.tr_fmt(&"hud.heal.healing", {"rate": "25"}),
 		"accelerated healing displays the skill rate")
 	await _capture("skill")
-	_key(KEY_E, false)
 	_toggle_pause()
 	await _wait(0.15)
 	_check(_hud_text() == tr(&"hud.heal.paused"), "corridor HUD updates during pause")
@@ -456,7 +445,7 @@ func _check(condition: bool, label: String) -> void:
 
 
 func _release_input() -> void:
-	for key in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_E, KEY_TAB]:
+	for key in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_TAB]:
 		_key(key, false)
 
 

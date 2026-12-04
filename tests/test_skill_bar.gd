@@ -241,7 +241,7 @@ func _run_checks() -> void:
 	EventBus.weapon_equipped.emit(&"frost")
 
 	_press_key(KEY_B)
-	_check(panel.visible and get_tree().paused, "build shortcut leaves the picker open")
+	_check(panel.visible and get_tree().paused, "slot wheel key leaves the picker open")
 	(panel.get_node("%CloseButton") as Button).pressed.emit()
 	_check(not panel.visible and sheet.visible and not get_tree().paused, "close button returns to the character sheet and resumes play")
 	slot.pressed.emit()

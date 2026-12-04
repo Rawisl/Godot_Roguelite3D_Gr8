@@ -1,12 +1,12 @@
 class_name SlotWheel
 extends Control
-## Frontline slot wheel. Standing within GameConfig.slot_wheel_range of a slot and holding
-## slot_wheel for GameConfig.slot_wheel_hold opens a ring of four cells split like a +: Build, Upgrade, Sell, Reclaim. Build
-## turns the ring into the list of towers; the centre goes back. With more than four towers the left cell
-## turns the page. The wheel closes when the key is
-## released, the commander walks out of range, is stunned or dies, the mode switches, the game
-## pauses, the commander enters the Hazard Trial, or Esc. A Sell or Reclaim confirmation it
-## opened stays open after the wheel closes. The game never pauses for the wheel.
+## Frontline slot wheel. Standing within GameConfig.slot_wheel_range of a slot, one press of
+## slot_wheel opens it: in the third-person view as a ring of four cells split like a +: Build,
+## Upgrade, Sell, Reclaim; in the top-down view as the slot's dock panel. Build turns the ring into
+## the list of towers; the centre goes back. With more than four towers the left cell turns the
+## page. The wheel closes on a second press, when the commander walks out of range, is stunned or
+## dies, the mode switches, the game pauses, the commander enters the Hazard Trial, or Esc. A Sell or
+## Reclaim confirmation it opened stays open after the wheel closes. The game never pauses for it.
 
 signal opened(slot_id: StringName)
 signal closed
@@ -27,13 +27,17 @@ const INNER_RADIUS := 104.0
 @export_group("Colours")
 @export var cell_fill := Color(0.11, 0.12, 0.15, 0.86)
 @export var cell_hover := Color(0.27, 0.22, 0.13, 0.92)
-@export var cell_locked := Color(0.11, 0.12, 0.15, 0.55)
+@export var cell_locked := Color(0.07, 0.08, 0.10, 0.62)
+## A locked cell under the mouse: lighter, so the reason line is easy to read.
+@export var cell_locked_hover := Color(0.17, 0.18, 0.22, 0.75)
 @export var rim := Color("#474d5a")
 @export var rim_hover := Color("#e8c25a")
 @export var centre_fill := Color(0.07, 0.08, 0.1, 0.92)
 @export var text_colour := Color("#f2efe6")
 @export var gold_colour := Color("#e8c25a")
 @export var muted_colour := Color(0.95, 0.94, 0.9, 0.4)
+## Line under a locked cell that says why it is locked.
+@export var reason_colour := Color(0.95, 0.72, 0.62, 0.9)
 ## Reclaim countdown: darker than the cell, swept from the rim inwards.
 @export var sweep_colour := Color(0, 0, 0, 0.38)
 
@@ -43,18 +47,21 @@ var hovered := -1  # cell index, 4 for the centre, -1 for none
 var cells: Array[Dictionary] = []
 var centre_lines: PackedStringArray = []
 
-var _hold := 0.0
-var _last_real := 0.0
 var _next_refresh := 0.0
 var _mode: StringName = &"FRONTLINE"
 var _build_options: Array[Dictionary] = []
 var _build_page := 0
+## Slot whose dock panel the key opened, closed again when the commander walks away.
+var _dock_slot: StringName = &""
+## Slot carrying the focus ring.
+var _focused: Slot = null
 
 @onready var _ring: RangeRing = get_node_or_null("%RangeRing")
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_to_group(&"slot_wheel")
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hide()
@@ -62,39 +69,81 @@ func _ready() -> void:
 	EventBus.hazard_trial_entered.connect(close.unbind(2))
 	EventBus.pause_changed.connect(_on_pause_changed)
 	EventBus.gold_changed.connect(func(_gold: int) -> void: _refresh())
-	_last_real = TimeManager.real_time
 
 
 func is_open() -> bool:
 	return visible
 
 
+## The slot the wheel has open, or the one it would open now; null when it cannot open.
+func focus_slot() -> Slot:
+	if is_open():
+		var service := _service()
+		return service.find_slot(slot_id) if service != null else null
+	return nearest_slot() if _can_open() else null
+
+
 func _process(_delta: float) -> void:
-	var now := TimeManager.real_time
-	var step := now - _last_real
-	_last_real = now
-	if not is_open():
-		_track_hold(step)
+	_step_wheel()
+	_update_focus()
+
+
+## Moves the focus ring when the slot in focus changes.
+func _update_focus() -> void:
+	var slot := focus_slot()
+	var previous: Slot = _focused if is_instance_valid(_focused) else null
+	if slot == previous:
 		return
-	if not _key_held() or not _can_stay():
+	if previous != null:
+		previous.set_ring_focus(false)
+	_focused = slot
+	if slot != null:
+		slot.set_ring_focus(true)
+
+
+func _step_wheel() -> void:
+	_watch_dock()
+	if not is_open():
+		return
+	if not _can_stay():
 		close()
 		return
-	if now >= _next_refresh:
+	if TimeManager.real_time >= _next_refresh:
 		_refresh()
 	_update_hover(get_local_mouse_position())
 
 
-## Counts how long the key has been held near a slot, then opens.
-func _track_hold(step: float) -> void:
-	if not _key_held() or not _can_open():
-		_hold = 0.0
+## The key: closes an open wheel, otherwise opens the nearest slot, as the wheel in third person
+## and as its dock panel in the top-down view.
+func press_key() -> void:
+	if is_open():
+		close()
 		return
-	_hold += step
-	if _hold >= GameConfig.slot_wheel_hold:
-		_hold = 0.0
-		var slot := nearest_slot()
-		if slot != null:
-			open(slot.slot_id)
+	if not _can_open():
+		return
+	var slot := nearest_slot()
+	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
+	if rig != null and rig.is_third_person():
+		open(slot.slot_id)
+		return
+	var selection := _selection()
+	if selection == null:
+		return
+	selection.open_slot_panel(slot)
+	_dock_slot = selection.selected_slot
+
+
+## A dock panel opened by the key is a Frontline panel: it closes under the same rules as the wheel.
+func _watch_dock() -> void:
+	if _dock_slot == &"":
+		return
+	var selection := _selection()
+	if selection == null or selection.selected_slot != _dock_slot:
+		_dock_slot = &""
+		return
+	if _mode == &"FRONTLINE" and not _stays_by(_dock_slot):
+		_dock_slot = &""
+		selection.clear_selection()
 
 
 func open(id: StringName) -> void:
@@ -120,7 +169,8 @@ func close() -> void:
 	closed.emit()
 
 
-## The slot whose centre is closest to the commander, within range. Null when none is.
+## The slot whose centre is closest to the commander, within range; the smaller slot_id wins a
+## tie. Null when none is in range.
 func nearest_slot() -> Slot:
 	var commander := _commander()
 	if commander == null:
@@ -132,7 +182,10 @@ func nearest_slot() -> Slot:
 		if not slot.is_visible_in_tree():
 			continue
 		var distance := _flat_distance(commander.global_position, slot.global_position)
-		if distance <= best_distance:
+		var tied := best != null and is_equal_approx(distance, best_distance)
+		if tied and String(slot.slot_id) > String(best.slot_id):
+			continue
+		if distance <= best_distance or tied:
 			best_distance = distance
 			best = slot
 	return best
@@ -152,19 +205,24 @@ func _can_open() -> bool:
 func _can_stay() -> bool:
 	if _mode != &"FRONTLINE" or SlotActions.blocked_reason() != &"" or ScreenManager.has_dialog():
 		return false
+	return _stays_by(slot_id)
+
+
+## The commander is alive, not stunned and still in reach of the slot.
+func _stays_by(id: StringName) -> bool:
 	var commander := _commander()
 	var service := _service()
 	if commander == null or service == null or commander.get(&"is_dead") == true or commander.get(&"is_stunned") == true:
 		return false
-	var slot := service.find_slot(slot_id)
+	var slot := service.find_slot(id)
 	return slot != null and _flat_distance(commander.global_position, slot.global_position) <= GameConfig.slot_wheel_range
 
 
-func _key_held() -> bool:
-	return Input.is_action_pressed(&"slot_wheel")
-
-
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"slot_wheel") and not event.is_echo():
+		press_key()
+		get_viewport().set_input_as_handled()
+		return
 	if is_open() and event.is_action_pressed(&"ui_cancel"):
 		close()
 		get_viewport().set_input_as_handled()
@@ -253,25 +311,33 @@ func _fill_main_page(service: BuildService) -> void:
 	var occupied := not info.is_empty()
 	var ruined := slot != null and slot.state == Enums.SlotState.RUINED
 	cells.clear()
-	cells.append({"label": tr(&"wheel.build"), "gold": -1, "locked": occupied or block != &""})
-	var upgrade := {"label": tr(&"wheel.upgrade"), "gold": -1, "locked": true}
+	cells.append({"label": tr(&"wheel.build"), "gold": -1, "locked": occupied or block != &"",
+		"reason": _cell_reason(block, tr(&"wheel.lock.occupied") if occupied else "")})
+	var upgrade := {"label": tr(&"wheel.upgrade"), "gold": -1, "locked": true,
+		"reason": _cell_reason(block, _upgrade_reason(info, ruined))}
 	if occupied and not info.is_max and not info.upgrade_locked and info.upgrade_shortfall <= 0 and block == &"":
 		upgrade.gold = info.upgrade_cost
 		upgrade.locked = false
+		upgrade.reason = ""
 	cells.append(upgrade)
-	var sell := {"label": tr(&"wheel.sell"), "gold": -1, "locked": true}
+	var sell_wave := service.get_sell_locked_until_wave(slot_id) if occupied else 0
+	var sell := {"label": tr(&"wheel.sell"), "gold": -1, "locked": true,
+		"reason": _cell_reason(block, _sell_reason(occupied, sell_wave))}
 	if ruined:
 		sell = {"label": tr(&"panel.build.clear_rubble"), "note": tr(&"wheel.free"), "gold": -1,
-			"locked": block != &"", "ruined": true}
-	elif occupied and service.get_sell_locked_until_wave(slot_id) <= 0 and block == &"":
+			"locked": block != &"", "ruined": true, "reason": _cell_reason(block, "")}
+	elif occupied and sell_wave <= 0 and block == &"":
 		sell.gold = info.sell_value
 		sell.locked = false
+		sell.reason = ""
 	cells.append(sell)
-	var reclaim := {"label": tr(&"wheel.reclaim"), "gold": -1, "locked": true}
+	var reclaim := {"label": tr(&"wheel.reclaim"), "gold": -1, "locked": true,
+		"reason": _cell_reason(block, _reclaim_reason(info, ruined))}
 	var reclaim_info := SlotActions.reclaim_info(service, slot_id) if occupied else {}
 	if reclaim_info.get("available", false) and block == &"":
 		reclaim.gold = int(reclaim_info.get("refund", 0))
 		reclaim.locked = false
+		reclaim.reason = ""
 		reclaim.sweep = 1.0 - clampf(float(reclaim_info.get("left", 0.0)), 0.0, 1.0)
 	cells.append(reclaim)
 	centre_lines = PackedStringArray([tr(&"wheel.slot")])
@@ -283,6 +349,46 @@ func _fill_main_page(service: BuildService) -> void:
 			"tier": roman(UiFormat.model_tier(slot.last_level))}))
 	else:
 		centre_lines.append(tr(&"wheel.empty"))
+
+
+## A refused transaction outranks whatever else keeps the cell locked.
+func _cell_reason(block: StringName, own_reason: String) -> String:
+	return SlotActions.blocked_text(block) if block != &"" else own_reason
+
+
+func _upgrade_reason(info: Dictionary, ruined: bool) -> String:
+	if ruined:
+		return tr(&"wheel.lock.ruined")
+	if info.is_empty():
+		return tr(&"wheel.lock.empty")
+	if info.is_max:
+		return tr(&"panel.max")
+	if info.upgrade_locked:
+		return UiFormat.tr_fmt(&"panel.need_commander_level", {"level": info.upgrade_required_level})
+	if info.upgrade_shortfall > 0:
+		return UiFormat.tr_fmt(&"panel.need_gold", {"gold": info.upgrade_shortfall})
+	return ""
+
+
+func _sell_reason(occupied: bool, sell_wave: int) -> String:
+	if not occupied:
+		return tr(&"wheel.lock.empty")
+	if sell_wave > 0:
+		return UiFormat.tr_fmt(&"panel.tower.sell_locked", {"wave": sell_wave})
+	return ""
+
+
+## Only shown while the reclaim is refused: past the starter and used cases the window has closed.
+func _reclaim_reason(info: Dictionary, ruined: bool) -> String:
+	if ruined:
+		return tr(&"wheel.lock.ruined")
+	if info.is_empty():
+		return tr(&"wheel.lock.empty")
+	if info.get("is_starter", false):
+		return tr(&"wheel.lock.reclaim_starter")
+	if info.get("has_been_used", false):
+		return tr(&"wheel.lock.reclaim_used")
+	return tr(&"wheel.lock.reclaim_expired")
 
 
 ## Old tower first on ruined ground, then the others; always four cells, missing ones locked.
@@ -302,7 +408,7 @@ func _fill_build_page(service: BuildService) -> void:
 	for i in per_page:
 		var index := _build_page * per_page + i
 		if index >= _build_options.size():
-			cells.append({"label": "", "gold": -1, "locked": true})
+			cells.append({"label": "", "gold": -1, "locked": true, "reason": ""})
 			continue
 		var option := _build_options[index]
 		var data: TowerData = option.data
@@ -310,11 +416,17 @@ func _fill_build_page(service: BuildService) -> void:
 		if option.rebuild:
 			label = UiFormat.tr_fmt(&"wheel.tower_tier", {"name": label, "tier": roman(UiFormat.model_tier(option.level))})
 		var locked: bool = option.locked_reason != &"" or option.shortfall > 0 or block != &""
+		var own_reason := ""
+		if option.locked_reason != &"":
+			own_reason = SlotActions.build_reason_text(option.locked_reason)
+		elif option.shortfall > 0:
+			own_reason = UiFormat.tr_fmt(&"panel.need_gold", {"gold": option.shortfall})
 		cells.append({"label": label, "gold": -1 if locked else int(option.cost), "locked": locked,
+			"reason": _cell_reason(block, own_reason),
 			"icon": BuildPanel.TOWER_ICONS.get(data.id), "option": option})
 	if paged:
 		cells.append({"label": tr(&"wheel.more"), "note": "%d/%d" % [_build_page + 1, page_count],
-			"gold": -1, "locked": false, "next_page": true})
+			"gold": -1, "locked": false, "next_page": true, "reason": ""})
 	var gold := get_tree().get_first_node_in_group(&"gold_manager") as GoldManager
 	centre_lines = PackedStringArray([tr(&"wheel.build_title")])
 	if gold != null:
@@ -363,6 +475,13 @@ func _hide_preview() -> void:
 		_ring.hide_ring()
 
 
+## Background of one of the four cells for its lock and hover state.
+func cell_colour(index: int) -> Color:
+	if cells[index].locked:
+		return cell_locked_hover if index == hovered else cell_locked
+	return cell_hover if index == hovered else cell_fill
+
+
 func _draw() -> void:
 	if not is_open() or cells.size() < 4:
 		return
@@ -374,8 +493,7 @@ func _draw() -> void:
 	for i in 4:
 		var cell: Dictionary = cells[i]
 		var start := -PI * 0.75 + i * PI * 0.5
-		var fill := cell_locked if cell.locked else (cell_hover if i == hovered else cell_fill)
-		_draw_sector(centre, inner, radius, start, start + PI * 0.5, fill)
+		_draw_sector(centre, inner, radius, start, start + PI * 0.5, cell_colour(i))
 		var sweep: float = cell.get("sweep", 0.0)
 		if sweep > 0.0:
 			_draw_sector(centre, radius - (radius - inner) * sweep, radius, start, start + PI * 0.5, sweep_colour)
@@ -411,6 +529,7 @@ func _draw_cell_text(centre: Vector2, distance: float, angle: float, cell: Dicti
 	var icon_side := 26.0 * scale_factor
 	if cell.locked:
 		draw_texture_rect(LOCK_ICON, Rect2(Vector2(anchor.x - icon_side * 0.5, y - icon_side * 0.75), Vector2(icon_side, icon_side)), false, Color(1, 1, 1, 0.7))
+		_draw_reason(font, Vector2(anchor.x, y + 28.0 * scale_factor), cell.get("reason", ""), scale_factor)
 	elif cell.get("note", "") != "":
 		_draw_centred(font, Vector2(anchor.x, y), cell.note, int(22 * scale_factor), gold_colour, 200.0 * scale_factor)
 	elif cell.gold >= 0:
@@ -421,6 +540,17 @@ func _draw_cell_text(centre: Vector2, distance: float, angle: float, cell: Dicti
 		draw_texture_rect(GOLD_ICON, Rect2(Vector2(left, y - icon_side * 0.8), Vector2(icon_side, icon_side)), false)
 		draw_string_outline(font, Vector2(left + icon_side + 6.0, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 4, Color(0, 0, 0, 0.8))
 		draw_string(font, Vector2(left + icon_side + 6.0, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, gold_colour)
+
+
+## Wraps onto a second line and cuts the rest, so a long reason stays inside its cell.
+func _draw_reason(font: Font, baseline: Vector2, text: String, scale_factor: float) -> void:
+	if text.is_empty():
+		return
+	var width := 220.0 * scale_factor
+	var font_size := int(19 * scale_factor)
+	var start := Vector2(baseline.x - width * 0.5, baseline.y)
+	draw_multiline_string_outline(font, start, text, HORIZONTAL_ALIGNMENT_CENTER, width, font_size, 2, 4, Color(0, 0, 0, 0.8))
+	draw_multiline_string(font, start, text, HORIZONTAL_ALIGNMENT_CENTER, width, font_size, 2, reason_colour)
 
 
 func _draw_centred(font: Font, baseline: Vector2, text: String, font_size: int, colour: Color, width: float) -> void:
@@ -457,6 +587,10 @@ func _flat_distance(a: Vector3, b: Vector3) -> float:
 
 func _commander() -> Node3D:
 	return get_tree().get_first_node_in_group(&"commander") as Node3D
+
+
+func _selection() -> SelectionController:
+	return get_tree().get_first_node_in_group(&"selection_controller") as SelectionController
 
 
 func _service() -> BuildService:

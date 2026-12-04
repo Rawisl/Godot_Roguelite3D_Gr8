@@ -1,9 +1,0 @@
-[gd_resource type="StyleBoxFlat" format=3]
-
-[resource]
-resource_name = "heal_prompt_bar_track"
-bg_color = Color(0.3569, 0.8902, 0.4784, 0.25)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
