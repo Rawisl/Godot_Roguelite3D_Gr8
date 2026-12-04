@@ -269,7 +269,8 @@ func get_shake_offset() -> Vector2:
 ## Mouse motion turns the chase view and the wheel zooms it while the cursor is captured. Read in
 ## _input so a GUI control in the middle of the screen cannot swallow it.
 func _input(event: InputEvent) -> void:
-	if not _captured:
+	# The boss intro freezes the view: no turning or zooming until the fight starts.
+	if not _captured or _intro:
 		return
 	if OS.has_feature("web") and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		# Chrome may require a fresh click after the previous wave released pointer lock.
@@ -662,9 +663,10 @@ func _snap_chase_to(commander: Node3D) -> void:
 	_orbit.snap(global_position)
 
 
-## Smooth follow of the commander in the room, on real seconds.
+## Smooth follow of the commander in the room, on real seconds. The boss intro holds the chase
+## view where it is; the follow picks up from that same transform when the fight starts.
 func _follow_chase(real_delta: float) -> void:
-	if not _chase_on:
+	if not _chase_on or (_intro and not _hazard):
 		return
 	var commander := get_tree().get_first_node_in_group(&"commander") as Node3D
 	var actual := _chase_focus(commander)
@@ -707,7 +709,7 @@ func _chase_focus(commander: Node3D) -> Vector3:
 
 ## Turns the chase view by a mouse motion in screen pixels: right turns right, up looks up.
 func _turn_chase(screen_motion: Vector2) -> void:
-	if not _chase_on:
+	if not _chase_on or _intro:
 		return
 	_orbit.turn(screen_motion, mouse_sensitivity, global_position)
 
@@ -715,7 +717,7 @@ func _turn_chase(screen_motion: Vector2) -> void:
 ## Zooms the chase view by wheel notches: negative comes nearer. It never goes past the normal
 ## distance, so the camera cannot leave the sky. Glides there unless reduced motion is on.
 func _zoom_chase(notches: float) -> void:
-	if not _chase_on:
+	if not _chase_on or _intro:
 		return
 	_orbit.change_zoom(notches, reduced_motion, global_position)
 

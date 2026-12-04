@@ -238,9 +238,33 @@ func test_boss_intro_keeps_view() -> void:
 	rig.toggle_view()
 	_check(rig.is_third_person_chosen() and rig.is_third_person(),
 			"boss_intro_keeps_view: T does nothing in the intro")
+
+	# The intro freezes the chase view: mouse, wheel and the follow leave its transform alone.
+	var frozen := _chase().global_transform
+	var rig_at := rig.position
+	rig._captured = true
+	var motion := InputEventMouseMotion.new()
+	motion.screen_relative = Vector2(240, -120)
+	motion.relative = motion.screen_relative
+	rig._input(motion)
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	wheel.pressed = true
+	rig._input(wheel)
+	commander_mock.global_position = Vector3(2.0, 0.0, 1.0)
+	_step(0.5)
+	_check(_chase().global_transform.is_equal_approx(frozen) and rig.position.is_equal_approx(rig_at),
+			"boss_intro_keeps_view: mouse and follow do not move the chase camera in the intro")
+
 	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
 	_check(rig.is_third_person() and views.is_empty() and not rig.is_in_boss_intro(),
 			"boss_intro_keeps_view: the fight goes on in the same view")
+	_check(_chase().global_transform.is_equal_approx(frozen),
+			"boss_intro_keeps_view: the fight starts from the frozen transform")
+	_step(0.5)
+	_check(not rig.position.is_equal_approx(rig_at),
+			"boss_intro_keeps_view: the follow resumes after the intro")
+	commander_mock.global_position = Vector3.ZERO
 
 
 func test_hazard_unchanged() -> void:
