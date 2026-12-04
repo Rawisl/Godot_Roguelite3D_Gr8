@@ -1,6 +1,6 @@
 extends Control
 ## One line "Wave N / 30" with a skull beside it. The skull is red and horned during a boss wave only.
-## The block flashes once for every wave warning second and
+## The border of the clock plate under it flashes once for every wave warning second. The block
 ## grows and shrinks once when a new wave starts. Both run on real time.
 
 @export var normal_skull_icon: Texture2D
@@ -9,7 +9,6 @@ extends Control
 @export var boss_skull_color := Color(0.898, 0.282, 0.302)
 ## One warning flash, kept under a second so two warnings never overlap.
 @export var pulse_time := 0.8
-@export var pulse_brighten := 1.25
 @export var bump_scale := 1.2
 @export var bump_time := 0.6
 
@@ -31,7 +30,6 @@ var _bump: Tween
 
 @onready var _glow: Control = %Glow
 @onready var _chains: Array[TextureRect] = [%ChainLeft, %ChainRight]
-@onready var _row: HBoxContainer = %WaveRow
 @onready var _skull: TextureRect = %Skull
 @onready var _wave: Label = %Wave
 @onready var _endless: Label = %EndlessTag
@@ -95,14 +93,10 @@ func _on_wave_warning() -> void:
 	if _pulse:
 		_pulse.kill()
 	_glow.modulate.a = 0.0
-	_row.modulate = Color.WHITE
-	var bright := Color(pulse_brighten, pulse_brighten, pulse_brighten)
 	var half := pulse_time * 0.5
 	_pulse = create_tween().set_ignore_time_scale()
 	_pulse.tween_property(_glow, "modulate:a", 1.0, half)
-	_pulse.parallel().tween_property(_row, "modulate", bright, half)
 	_pulse.tween_property(_glow, "modulate:a", 0.0, half)
-	_pulse.parallel().tween_property(_row, "modulate", Color.WHITE, half)
 
 func _play_bump() -> void:
 	bump_count += 1

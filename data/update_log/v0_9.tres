@@ -110,6 +110,26 @@ text_key = &"update_log.v0_9.qol.12"
 script = ExtResource("1")
 text_key = &"update_log.v0_9.qol.13"
 
+[sub_resource type="Resource" id="qol14"]
+script = ExtResource("1")
+text_key = &"update_log.v0_9.qol.14"
+
+[sub_resource type="Resource" id="qol15"]
+script = ExtResource("1")
+text_key = &"update_log.v0_9.qol.15"
+
+[sub_resource type="Resource" id="qol16"]
+script = ExtResource("1")
+text_key = &"update_log.v0_9.qol.16"
+
+[sub_resource type="Resource" id="qol17"]
+script = ExtResource("1")
+text_key = &"update_log.v0_9.qol.17"
+
+[sub_resource type="Resource" id="qol18"]
+script = ExtResource("1")
+text_key = &"update_log.v0_9.qol.18"
+
 [sub_resource type="Resource" id="gfx1"]
 script = ExtResource("1")
 text_key = &"update_log.v0_9.gfx.1"
@@ -164,6 +184,6 @@ version = "0.9"
 name_key = &"update_log.v0_9.name"
 date = "04/12/2026"
 new_features = Array[ExtResource("1")]([SubResource("new1"), SubResource("new2"), SubResource("new3"), SubResource("new5"), SubResource("new6"), SubResource("new7"), SubResource("new16"), SubResource("new8"), SubResource("new9"), SubResource("new10"), SubResource("new13"), SubResource("new14"), SubResource("new15")])
-qol = Array[ExtResource("1")]([SubResource("qol1"), SubResource("qol2"), SubResource("qol4"), SubResource("qol5"), SubResource("qol6"), SubResource("qol7"), SubResource("qol8"), SubResource("qol9"), SubResource("qol10"), SubResource("qol11"), SubResource("qol12"), SubResource("qol13")])
+qol = Array[ExtResource("1")]([SubResource("qol1"), SubResource("qol2"), SubResource("qol4"), SubResource("qol5"), SubResource("qol6"), SubResource("qol7"), SubResource("qol8"), SubResource("qol9"), SubResource("qol10"), SubResource("qol11"), SubResource("qol12"), SubResource("qol13"), SubResource("qol14"), SubResource("qol15"), SubResource("qol16"), SubResource("qol17"), SubResource("qol18")])
 bug_fixes = Array[ExtResource("1")]([SubResource("bug1"), SubResource("bug2"), SubResource("bug3")])
 graphics = Array[ExtResource("1")]([SubResource("gfx1"), SubResource("gfx2"), SubResource("gfx3"), SubResource("gfx4"), SubResource("gfx5"), SubResource("gfx6"), SubResource("gfx7"), SubResource("gfx8"), SubResource("gfx9")])
