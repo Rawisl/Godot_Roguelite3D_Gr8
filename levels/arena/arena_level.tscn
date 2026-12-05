@@ -20,7 +20,7 @@
 [ext_resource type="Script" uid="uid://bek0xfq4dxoae" path="res://art/vfx/boss_fx_manager.gd" id="20_bossfx"]
 [ext_resource type="Script" uid="uid://tokwkffr20je" path="res://art/vfx/immune_fx_manager.gd" id="21_immunefx"]
 [ext_resource type="PackedScene" uid="uid://dqav6wa12be80" path="res://levels/corridor/hazard_room.tscn" id="22_hazardroom"]
-[ext_resource type="PackedScene" uid="uid://cd384eh4o2vce" path="res://levels/corridor/hazard_portal.tscn" id="23_hazardportal"]
+[ext_resource type="Script" uid="uid://orfh3cxbo0go" path="res://levels/arena/town_area.gd" id="23_townarea"]
 [ext_resource type="Script" uid="uid://wmc162fpih1r" path="res://art/vfx/weapon_fx_manager.gd" id="24_weaponfx"]
 [ext_resource type="PackedScene" uid="uid://bt87qdtqn0en0" path="res://art/vfx/enemy_explosion_fx_manager.tscn" id="40_enemyexplfx"]
 [ext_resource type="PackedScene" uid="uid://cqkchfwx0mmgx" path="res://art/vfx/boss_slam_fx_manager.tscn" id="41_bossslamfx"]
@@ -80,6 +80,27 @@ point_count = 5
 [sub_resource type="CylinderShape3D" id="Cyl_return"]
 height = 4.0
 radius = 5.0
+
+[sub_resource type="BoxShape3D" id="Box_townSmithy"]
+size = Vector3(5.29, 5.93, 3.02)
+
+[sub_resource type="BoxShape3D" id="Box_townMarketCounter"]
+size = Vector3(3.26, 2.085, 1.96)
+
+[sub_resource type="BoxShape3D" id="Box_townBakery"]
+size = Vector3(3.98, 2, 4.33)
+
+[sub_resource type="BoxShape3D" id="Box_townFenceNorth"]
+size = Vector3(1.64, 2, 0.25)
+
+[sub_resource type="BoxShape3D" id="Box_townFenceSouth"]
+size = Vector3(1.26, 2, 0.25)
+
+[sub_resource type="BoxShape3D" id="Box_townBrazierNorth"]
+size = Vector3(0.98, 2, 0.98)
+
+[sub_resource type="BoxShape3D" id="Box_townBrazierSouth"]
+size = Vector3(0.98, 2, 0.98)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_8dto7"]
 size = Vector3(8, 4, 16)
@@ -210,8 +231,69 @@ transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -15, 0, 0)
 [node name="BossSpawnPoint" type="Marker3D" parent="Markers" unique_id=847261953 groups=["boss_spawn_point"]]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 34.5, 0, -0.75)
 
-[node name="HazardPortal" parent="Markers" unique_id=1976050653 instance=ExtResource("23_hazardportal")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.5, 0, 16)
+[node name="TownArea" type="Node3D" parent="." unique_id=1863834283 node_paths=PackedStringArray("revive_point", "entry_point", "inside_gate", "outside_gate", "camera_bounds", "shop_point", "smithy_point")]
+script = ExtResource("23_townarea")
+boundary = PackedVector2Array(-26.63, 1.85, -26.88, 2.76, -27.24, 3.65, -27.69, 4.49, -28.22, 5.27, -28.83, 6, -29.52, 6.66, -30.27, 7.24, -31.08, 7.74, -31.93, 8.15, -32.83, 8.47, -33.75, 8.7, -34.69, 8.82, -35.64, 8.85, -36.59, 8.77, -37.53, 8.6, -38.44, 8.32, -39.31, 7.95, -40.15, 7.5, -40.93, 6.95, -41.65, 6.33, -42.29, 5.64, -42.87, 4.88, -43.35, 4.06, -43.75, 3.2, -44.06, 2.3, -44.27, 1.37, -44.38, 0.43, -44.39, -0.52, -44.3, -1.47, -44.11, -2.4, -43.83, -3.31, -43.45, -4.18, -45.4, -5.7, -45.6, -6.8, -44.6, -7.9, -42.5, -9.1, -40.4, -9.9, -37.9, -10.3, -36.81, -9.04, -35.85, -9.14, -34.88, -9.13, -33.92, -9.03, -32.98, -8.82, -32.06, -8.51, -31.19, -8.1, -30.36, -7.6, -29.59, -7.02, -28.88, -6.36, -28.26, -5.62, -27.71, -4.83, -27.25, -3.97, -26.89, -3.08, -26.63, -2.15, -22.4, -2.15, -22.4, 1.85)
+revive_point = NodePath("RevivePoint")
+entry_point = NodePath("EntryPoint")
+inside_gate = NodePath("InsideGate")
+outside_gate = NodePath("../Markers/DeployPoint")
+camera_bounds = NodePath("CameraBounds")
+shop_point = NodePath("ShopPoint")
+smithy_point = NodePath("SmithyPoint")
+
+[node name="RevivePoint" type="Marker3D" parent="TownArea" unique_id=2110287551]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.4, 0, -0.15)
+
+[node name="EntryPoint" type="Marker3D" parent="TownArea" unique_id=143423945]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 0, 0)
+
+[node name="InsideGate" type="Marker3D" parent="TownArea" unique_id=1469891354]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.8, 0, 0)
+
+[node name="ShopPoint" type="Marker3D" parent="TownArea"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -39.1, 0, -8.4)
+
+[node name="SmithyPoint" type="Marker3D" parent="TownArea"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -42.8, 0, -5.55)
+
+[node name="CameraBounds" type="Node3D" parent="TownArea" unique_id=1984220619]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35, 0, -1.5)
+script = ExtResource("13_cambounds")
+size = Vector2(14, 9)
+frontline_depth = 9.0
+camera_size_frontline = 11.0
+
+[node name="Obstacles" type="StaticBody3D" parent="TownArea" unique_id=99338076]
+collision_mask = 0
+
+[node name="Smithy" type="CollisionShape3D" parent="TownArea/Obstacles" unique_id=522528843]
+transform = Transform3D(0.77715, 0, 0.62932, 0, 1, 0, -0.62932, 0, 0.77715, -45.18, 1, -6.53)
+shape = SubResource("Box_townSmithy")
+
+[node name="MarketCounter" type="CollisionShape3D" parent="TownArea/Obstacles" unique_id=254926110]
+transform = Transform3D(0.93358105, 0, 0.35836822, 0, 1, 0, -0.35836822, 0, 0.93358105, -39.84, 1, -10.12)
+shape = SubResource("Box_townMarketCounter")
+
+[node name="Bakery" type="CollisionShape3D" parent="TownArea/Obstacles" unique_id=1069964620]
+transform = Transform3D(0.99678, 0, 0.0802, 0, 1, 0, -0.0802, 0, 0.99678, -30.38, 1, -10.87)
+shape = SubResource("Box_townBakery")
+
+[node name="FenceNorth" type="CollisionShape3D" parent="TownArea/Obstacles" unique_id=840287722]
+transform = Transform3D(0.99167, 0, 0.1288, 0, 1, 0, -0.1288, 0, 0.99167, -36.61, 1, -9.55)
+shape = SubResource("Box_townFenceNorth")
+
+[node name="FenceSouth" type="CollisionShape3D" parent="TownArea/Obstacles" unique_id=1486549961]
+transform = Transform3D(0.29571, 0, 0.95528, 0, 1, 0, -0.95528, 0, 0.29571, -44.47, 1, -2.96)
+shape = SubResource("Box_townFenceSouth")
+
+[node name="BrazierNorth" type="CollisionShape3D" parent="TownArea/Obstacles" unique_id=1359368832]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.05, 1, -2.54)
+shape = SubResource("Box_townBrazierNorth")
+
+[node name="BrazierSouth" type="CollisionShape3D" parent="TownArea/Obstacles" unique_id=1556190929]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.92, 1, 2.49)
+shape = SubResource("Box_townBrazierSouth")
 
 [node name="HazardRoom" parent="." unique_id=2013969149 node_paths=PackedStringArray("sun") instance=ExtResource("22_hazardroom")]
 transform = Transform3D(0.9396926, 0, 0.34202015, 0, 1, 0, -0.34202015, 0, 0.9396926, 0, 0, 100)
