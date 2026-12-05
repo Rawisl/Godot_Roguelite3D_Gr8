@@ -494,7 +494,7 @@ func test_panel_under_pause() -> void:
 	base_row.pressed.emit()
 	assert_true(rs.equipped_weapon == RunState.BASE_WEAPON, "a row equips under the panel pause")
 	var durability := swift_row.get_node("%DurabilityLabel") as Label
-	assert_true((base_row.get_node("%DurabilityLabel") as Label).text == "∞" and durability.text == "0/40", "the rows show durability")
+	assert_true((base_row.get_node("%DurabilityLabel/Endless") as TextureRect).visible and durability.text == "0/40", "the rows show durability")
 	assert_true(swift_row.find_child("RepairButton", true, false) == null, "the panel has no repair button: the smithy repairs")
 	assert_true(rs.repair_weapon(&"swift") and rs.mithril == 1, "a repair works under the panel pause")
 	panel.refresh()

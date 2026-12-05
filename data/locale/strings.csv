@@ -234,12 +234,11 @@ reward.kind.active_slot,Chủ động · ô {slot}
 reward.kind.passive,Kỹ năng bị động
 reward.kind.stat,Chỉ số
 reward.level.new,Mới
-reward.level.up,Cấp {from} → {to}
+reward.level.up,Cấp {from} › {to}
 reward.kind.merge,Ghép skill
 reward.level.merge,Mới · Lv{level}
 reward.merge.plus,+
 reward.merge.equals,=
-reward.merge.arrow,→
 reward.card.tip,"{desc}
 Cấp tối đa: {max}"
 reward.slots.active,Chủ động
@@ -508,10 +507,6 @@ dialog.sell.confirm,Bán
 dialog.run_recovered.gain,Danh vọng nhận được
 settings.gfx.revert_countdown,Tự khôi phục sau {seconds} giây
 dialog.result.signed_value,%+d
-panel.glyph.upgrade,↑
-panel.glyph.sell,−
-panel.glyph.repair,+
-panel.glyph.cross,×
 hud.speed.symbol1,>
 hud.speed.symbol2,>>
 hud.speed.symbol3,>>>
@@ -761,7 +756,7 @@ encyclopedia.gia_nang,Giá nâng
 encyclopedia.uy_tin,Uy tín
 encyclopedia.xp,XP
 encyclopedia.chua_gap,Chưa gặp
-encyclopedia.dac_tinh,●  Đặc tính  {traits}
+encyclopedia.dac_tinh,Đặc tính  {traits}
 encyclopedia.toc_do,Tốc độ
 encyclopedia.tam_danh,Tầm đánh
 encyclopedia.uu_tien_muc_tieu,Ưu tiên mục tiêu
@@ -775,7 +770,7 @@ encyclopedia.chien_thuat,Chiến thuật
 encyclopedia.dot_xuat_hien,Wave xuất hiện
 encyclopedia.mau_giap,Máu giáp
 encyclopedia.mau_loi,Máu lõi
-encyclopedia.mien_nhiem_pha_giap,⊘  Miễn nhiễm pha giáp  {types}
+encyclopedia.mien_nhiem_pha_giap,Miễn nhiễm pha giáp  {types}
 encyclopedia.ghep,Ghép
 encyclopedia.hoi_chieu,Hồi chiêu
 encyclopedia.dieu_kien_xuat_hien,Điều kiện xuất hiện
@@ -803,7 +798,6 @@ weather.sandstorm,Bão cát
 weather.blood_moon,Trăng máu
 panel.paused_read_only,Không thao tác được khi tạm dừng
 panel.in_hazard,Không thao tác được trong Hazard Trial
-panel.glyph.reclaim,↺
 panel.tower.reclaim,Thu hồi (+{gold} vàng)
 dialog.reclaim.title,Thu hồi công trình?
 dialog.reclaim.confirm,Thu hồi
@@ -869,9 +863,9 @@ repair.reason.broken,Thành đã vỡ
 repair.reason.paused,Không sửa được khi tạm dừng
 bestiary.section.phase_two,Pha lõi
 bestiary.boss.enrage,"Hết giờ mà boss còn sống thì nổi giận vĩnh viễn: nhanh hơn, đánh đau hơn. Hạ boss sau lúc đó chỉ còn nửa vàng và nửa uy tín."
-bestiary.target.melee,Rào chắn → Tháp mặt đất → Thành
+bestiary.target.melee,Rào chắn › Tháp mặt đất › Thành
 bestiary.target.melee_aggro,Bị Chỉ huy đánh thì quay sang đuổi Chỉ huy.
-bestiary.target.ranged,Tháp → Chỉ huy → Rào chắn → Thành
+bestiary.target.ranged,Tháp › Chỉ huy › Rào chắn › Thành
 bestiary.target.ranged_note,Bắn được cả tháp trên tường.
 bestiary.target.charger,Đi thẳng về Thành
 bestiary.grunt.lore,"Sinh ra từ những ổ xương của quỷ giới. Đông nhất, hung hãn nhất, không biết sợ và không biết lùi."

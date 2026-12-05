@@ -9,6 +9,7 @@ const LOW_SHARE := 0.3
 const COLOR_FINE := Color(0.949, 0.9373, 0.902)
 const COLOR_LOW := Color(1.0, 0.62, 0.2)
 const COLOR_BROKEN := Color(0.95, 0.3, 0.25)
+const NEVER_WEARS_ICON := preload("res://art/icons/ui/infinity_icon.svg")
 
 @onready var _placeholder: Control = %Placeholder
 @onready var _icon: TextureRect = %Icon
@@ -19,8 +20,20 @@ const COLOR_BROKEN := Color(0.95, 0.3, 0.25)
 @onready var _row: Control = $Row
 @onready var _durability: Label = %DurabilityLabel
 
+## Shown in place of the numbers on a weapon that never wears out.
+var _endless: TextureRect
+
 func _ready() -> void:
 	_row.minimum_size_changed.connect(_fit_height)
+	_endless = TextureRect.new()
+	_endless.name = "Endless"
+	_endless.texture = NEVER_WEARS_ICON
+	_endless.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_endless.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_endless.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_endless.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_endless.hide()
+	_durability.add_child(_endless)
 
 func _fit_height() -> void:
 	custom_minimum_size.y = maxf(92.0, _row.get_combined_minimum_size().y + _row.offset_top - _row.offset_bottom)
@@ -62,8 +75,9 @@ func show_weapon(data: WeaponData, owned: bool, equipped: bool, block: StringNam
 ## max_value 0 is a weapon that never wears out. Call after show_weapon.
 func show_durability(owned: bool, value: int, max_value: int) -> void:
 	_durability.visible = owned
+	_endless.visible = max_value <= 0
 	if max_value <= 0:
-		_durability.text = "∞"
+		_durability.text = ""
 		_durability.modulate = COLOR_FINE
 		return
 	_durability.text = "%d/%d" % [value, max_value]

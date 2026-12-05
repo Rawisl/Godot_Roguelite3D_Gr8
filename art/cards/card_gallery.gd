@@ -43,7 +43,7 @@ func _ready() -> void:
 				tr("wave_card.curse.%s.desc" % curse), load(CURSE_ICONS % curse))
 	_add_card(FlipCard.Kind.ENEMY, "", 0, "", null).angle = 180.0
 	var help := Label.new()
-	help.text = "← → để xem các thẻ"
+	help.text = "‹ › để xem các thẻ"
 	help.position = Vector2(16, 12)
 	add_child(help)
 	_counter = Label.new()
