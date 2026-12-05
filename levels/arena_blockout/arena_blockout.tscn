@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://bpoo2ndso8fgd" path="res://levels/arena_blockout/arena_blockout.gd" id="arena"]
 [ext_resource type="Texture2D" uid="uid://c6m764dqiirxk" path="res://contents/assets/environment/sky/arena_cloud_panorama.png" id="arena_cloud_panorama"]
 [ext_resource type="Shader" uid="uid://cviw5eeqifgfc" path="res://levels/arena_blockout/arena_sky.gdshader" id="arena_sky"]
+[ext_resource type="Texture2D" uid="uid://c5ey7768e3vt2" path="res://contents/assets/characters/enemy and boss/textures/skeleton_texture_A.png" id="bone_atlas"]
 [ext_resource type="PackedScene" uid="uid://b3fyf1uikahcq" path="res://contents/assets/fortress/fbx/full/_BRAZIER_1.fbx" id="brazier"]
 [ext_resource type="PackedScene" uid="uid://cdtvsi2horm8n" path="res://contents/assets/environment/bush/Bush_temp_climate/Fbx/Bush_temp_climate_003.fbx" id="bush3"]
 [ext_resource type="PackedScene" uid="uid://cgjt8d3uaa7vq" path="res://contents/assets/environment/bush/Bush_temp_climate/Fbx/Bush_temp_climate_005.fbx" id="bush5"]
@@ -12,6 +13,10 @@
 [ext_resource type="Texture2D" uid="uid://c4rqq6i01divs" path="res://contents/assets/environment/bush/Bush_temp_climate/textures/T_Bush_temp_climate.png" id="bush_atlas"]
 [ext_resource type="Script" uid="uid://crjn2jkgywwl" path="res://systems/camera/camera_bounds.gd" id="camera_bounds"]
 [ext_resource type="Script" uid="uid://bjtky41gm1ecd" path="res://systems/camera/camera_rig.gd" id="camera_rig"]
+[ext_resource type="PackedScene" uid="uid://bwq6e1mt7rtnt" path="res://contents/assets/characters/enemy and boss/assets/gltf/Skeleton_Axe.gltf" id="fallen_axe"]
+[ext_resource type="PackedScene" uid="uid://by1tas46lmeml" path="res://contents/assets/characters/enemy and boss/assets/gltf/Skeleton_Blade.gltf" id="fallen_blade"]
+[ext_resource type="ArrayMesh" path="res://contents/assets/environment/battlefield_debris/skeleton_arm_bones.res" id="fallen_bones"]
+[ext_resource type="ArrayMesh" path="res://contents/assets/environment/battlefield_debris/skeleton_skull.res" id="fallen_skull"]
 [ext_resource type="PackedScene" uid="uid://bq6ijsi6teog7" path="res://contents/assets/fortress/arena_fortress_model.tscn" id="fortress"]
 [ext_resource type="Material" uid="uid://bsw053arn2t03" path="res://contents/assets/fortress/texture/fortress_material.tres" id="fortress_material"]
 [ext_resource type="PackedScene" path="res://levels/arena_blockout/fortress_quarter.tscn" id="fortress_quarter"]
@@ -118,6 +123,11 @@ albedo_texture = ExtResource("bush_atlas")
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_grass"]
 cull_mode = 2
 albedo_texture = ExtResource("grass_atlas")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fallen_bones"]
+albedo_color = Color(0.86, 0.8, 0.71, 1)
+albedo_texture = ExtResource("bone_atlas")
+roughness = 0.94
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_controls"]
 content_margin_left = 15.0
@@ -1376,6 +1386,49 @@ transform = Transform3D(0.20225696, 0, 0.13224831, 0, 0.15, 0, -0.14694257, 0, 0
 
 [node name="Stone_mid_005" parent="Dressing/LooseStone19" index="0" unique_id=1970464947]
 material_override = ExtResource("stone")
+
+[node name="BattlefieldDebris" type="Node3D" parent="Dressing" unique_id=1370876999]
+
+[node name="GateSkull" type="MeshInstance3D" parent="Dressing/BattlefieldDebris" unique_id=587871720]
+transform = Transform3D(0.36574098, -0.25783634, 0.17364886, 0.1583687, 0.38527384, 0.23850244, -0.2674937, -0.12443662, 0.3786326, -12.4, 0.22, -8.6)
+material_override = SubResource("StandardMaterial3D_fallen_bones")
+mesh = ExtResource("fallen_skull")
+
+[node name="GateBones" type="MeshInstance3D" parent="Dressing/BattlefieldDebris" unique_id=1526013483]
+transform = Transform3D(0.50702685, 0.0458898, 0.40412602, 0.019278143, 0.642412, -0.09713479, -0.40626597, 0.087754995, 0.4997469, -11.93, 0.041, -8.84)
+material_override = SubResource("StandardMaterial3D_fallen_bones")
+mesh = ExtResource("fallen_bones")
+
+[node name="GateBlade" parent="Dressing/BattlefieldDebris" unique_id=140193366 instance=ExtResource("fallen_blade")]
+transform = Transform3D(0.52351475, -0.73207396, -2.2981007e-07, 0, 2.825248e-07, -0.9, 0.73207396, 0.52351475, 1.6433991e-07, -11.2, 0.079, -8.96)
+
+[node name="SouthSkull" type="MeshInstance3D" parent="Dressing/BattlefieldDebris" unique_id=476141562]
+transform = Transform3D(-0.068913646, -0.18428652, 0.3823472, -0.24011502, 0.3363384, 0.11883293, -0.34999385, -0.19446066, -0.15680993, 5.6, 0.18, 12.6)
+material_override = SubResource("StandardMaterial3D_fallen_bones")
+mesh = ExtResource("fallen_skull")
+
+[node name="SouthBones" type="MeshInstance3D" parent="Dressing/BattlefieldDebris" unique_id=2004839110]
+transform = Transform3D(0.006693628, -0.20674995, -0.58447385, 0, 0.5845079, -0.206762, 0.6199639, 0.0022322387, 0.0063104494, 6.11, 0.049, 12.18)
+material_override = SubResource("StandardMaterial3D_fallen_bones")
+mesh = ExtResource("fallen_bones")
+
+[node name="SouthLooseBones" type="MeshInstance3D" parent="Dressing/BattlefieldDebris" unique_id=1974587952]
+transform = Transform3D(0.4366702, 0.0977761, -0.19964705, 0.008646285, 0.43225667, 0.2306067, 0.22213589, -0.2090312, 0.38348612, 5.85, 0.034, 12.08)
+material_override = SubResource("StandardMaterial3D_fallen_bones")
+mesh = ExtResource("fallen_bones")
+
+[node name="CaveSkull" type="MeshInstance3D" parent="Dressing/BattlefieldDebris" unique_id=521634919]
+transform = Transform3D(0.24583024, -0.10168956, 0.36294177, -0.13826449, 0.37877727, 0.19977665, -0.35064286, -0.22065133, 0.17567745, 30.4, 0.19, -5.7)
+material_override = SubResource("StandardMaterial3D_fallen_bones")
+mesh = ExtResource("fallen_skull")
+
+[node name="CaveBones" type="MeshInstance3D" parent="Dressing/BattlefieldDebris" unique_id=1470632508]
+transform = Transform3D(0.52046067, 0.14250274, 0.18361272, 0, 0.45029557, -0.3494766, -0.23242345, 0.3191032, 0.4111599, 30.81, 0.053, -5.97)
+material_override = SubResource("StandardMaterial3D_fallen_bones")
+mesh = ExtResource("fallen_bones")
+
+[node name="CaveAxe" parent="Dressing/BattlefieldDebris" unique_id=469755220 instance=ExtResource("fallen_axe")]
+transform = Transform3D(0.42250928, 0.7719365, 2.4232358e-07, 0, 2.7624648e-07, -0.88, -0.7719365, 0.42250928, 1.3263262e-07, 31.35, 0.103, -5.61)
 
 [node name="Center" type="Marker3D" parent="." unique_id=1428782437]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.85, 0, 0)
