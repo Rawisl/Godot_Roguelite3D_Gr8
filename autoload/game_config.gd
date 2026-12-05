@@ -14,6 +14,31 @@ extends Node
 @export var wave_max_enemy_types: int = 5
 @export var summary_auto_advance: float = 10.0
 @export var boss_wave_interval: int = 5
+## Wave cycle: the boss_wave_interval - 1 normal waves before a boss are the flags of one cycle.
+## A flag starts at its time in cycle_flag_times, or early once cycle_clear_ratio of its units died;
+## the boss wave starts at cycle_length whatever is left on the map.
+@export var wave_cycle_enabled: bool = true
+@export var cycle_length: float = 300.0
+@export var cycle_flag_times: Array[float] = [0.0, 65.0, 130.0, 195.0]
+@export var cycle_clear_ratio: float = 0.9
+## Warning before a flag that comes early, and before the boss once the last flag is cleared.
+@export var cycle_early_warning: float = 3.0
+@export var cycle_boss_warning: float = 5.0
+## Bonus for clearing the last flag early, per game second left before the boss time. Gold grows
+## with the cycle number; no XP, so an early clear does not snowball stats.
+@export var cycle_bonus_gold_per_sec: float = 1.0
+@export var cycle_bonus_gold_cap: int = 200
+@export var cycle_bonus_mithril_per_min: float = 1.0
+@export var cycle_bonus_mithril_cap: int = 3
+## Background stream between the flags: one unit of the running flag every interval while fewer
+## than max_alive units are on the map, until spawn_stop seconds into the cycle. These units do not
+## count toward the cycle_clear_ratio of their flag.
+@export var cycle_trickle_interval: float = 5.0
+@export var cycle_trickle_max_alive: int = 20
+@export var cycle_spawn_stop: float = 270.0
+## HP factor of each boss on top of the wave hp_mult, by boss order (first boss = index 0).
+## A boss past the end of the list uses 1.0. Lets the first boss stay beatable with few towers.
+@export var boss_hp_scale: Array[float] = [0.6]
 ## First wave with weather, and how many waves each weather lasts: it changes on 6, 11, 16...,
 ## the normal wave right after each boss wave (WTH-01).
 @export var weather_start_wave: int = 6
@@ -139,6 +164,14 @@ extends Node
 @export var charge_commander_cooldown: float = 2.0
 @export var leash_distance: float = 25.0
 @export var max_aggro_melee: int = 8
+## 70/30 targeting of regular units. Chance to chase the hero when it walks into aggro_range.
+@export var player_chase_chance: float = 0.7
+## Chance to switch to the hero when the hero hits a unit that is advancing.
+@export var player_switch_on_hit_chance: float = 0.3
+## Game seconds between two rolls of the same unit; hits in between do not roll.
+@export var player_roll_cooldown: float = 2.0
+## Game seconds a unit chases the hero before going back to the Fortress and locking.
+@export var player_chase_duration: float = 10.0
 @export var bat_max_per_target: int = 6
 @export var enemy_windup_time: float = 0.4
 @export var enemy_stagger_time: float = 0.4
@@ -156,7 +189,8 @@ extends Node
 @export var stuck_reset_time: float = 10.0
 @export var queue_block_distance: float = 1.5
 @export var commander_block_wait: float = 2.0
-@export var recycle_max: int = 2
+## 0: a stuck unit is removed (with a sink effect) instead of being sent back to the spawn zone.
+@export var recycle_max: int = 0
 @export var wave_hard_cap: float = 300.0
 @export var boss_stuck_time: float = 5.0
 @export var boss_stuck_step_time: float = 5.0

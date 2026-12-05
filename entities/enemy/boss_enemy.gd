@@ -745,10 +745,39 @@ func _resolve_stuck_tier_3() -> void:
 			if forward_dir.x < 0.0 and target_hop_pos.x < fortress.global_position.x:
 				target_hop_pos.x = fortress.global_position.x + 1.0
 	var map := nav.get_navigation_map()
-	if map.is_valid():
-		global_position = _closest_point_on_own_layers(map, target_hop_pos)
-	else:
-		global_position = target_hop_pos
+	var land := _closest_point_on_own_layers(map, target_hop_pos) if map.is_valid() else target_hop_pos
+	_hop_to(land)
+
+
+## Game seconds of the stuck hop and how high it goes: the boss visibly jumps over what holds it.
+const HOP_TIME: float = 0.5
+const HOP_HEIGHT: float = 2.0
+
+## Moves the boss to land at once (its logic and hit boxes are there right away) and plays the
+## jump on its model: the model flies from where the boss stood to land along an arc, with dust on
+## take-off and landing.
+func _hop_to(land: Vector3) -> void:
+	var start := global_position
+	global_position = land
+	velocity = Vector3.ZERO
+	_after_hop()
+	var model := get_node_or_null(^"Model") as Node3D
+	if model == null or not is_inside_tree():
+		return
+	play_relocate_dust(start)
+	var rest := model.position
+	var tween := create_tween()
+	tween.tween_method(func(t: float) -> void:
+		if is_instance_valid(model):
+			model.global_position = start.lerp(land, t) + Vector3.UP * sin(t * PI) * HOP_HEIGHT + global_transform.basis * rest,
+			0.0, 1.0, HOP_TIME)
+	tween.tween_callback(func() -> void:
+		if is_instance_valid(model):
+			model.position = rest
+		play_relocate_dust(global_position))
+
+
+func _after_hop() -> void:
 	if current_target != null and is_instance_valid(current_target):
 		nav.target_position = _get_attack_point(current_target)
 

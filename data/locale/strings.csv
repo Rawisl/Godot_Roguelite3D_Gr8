@@ -1212,6 +1212,7 @@ bestiary.world.deck.curse.text,"Thẻ nguyền rủa, nếu wave có, lật ra s
 bestiary.world.deck.old.title,Quân wave cũ
 bestiary.world.deck.old.text,"Quân của wave cũ còn sống khi wave mới tới có viền màu: vàng là cũ một wave, cam là hai wave, đỏ là ba wave trở lên."
 alert.next_wave_called,Wave kế tiếp đã được gọi
+alert.cycle_bonus,Dọn sớm {seconds}s: +{gold} vàng +{mithril} mithril
 alert.hazard.fortress_attacked,Thành đang bị tấn công
 alert.hazard.sub_mithril,+{mithril} Mithril
 alert.hazard.sub_gold,+{gold} vàng
