@@ -16,6 +16,7 @@
 [ext_resource type="PackedScene" uid="uid://bcoie34xo2o13" path="res://contents/assets/fortress/fbx/full/_watchtoer_1.fbx" id="kiosk"]
 [ext_resource type="PackedScene" uid="uid://ctvnkbi4mry3t" path="res://contents/assets/house/fbx/full/_counter1.fbx" id="market_counter"]
 [ext_resource type="PackedScene" uid="uid://4p4wugdwpn01" path="res://contents/assets/fortress/fbx/parts/_FENSE_LINE.fbx" id="market_fence"]
+[ext_resource type="Script" uid="uid://c63l43mvehfmf" path="res://levels/arena_blockout/scenery_batches.gd" id="scenery_batches"]
 [ext_resource type="Shader" uid="uid://ca0wvrr2vyyy3" path="res://art/shaders/toon.gdshader" id="toon"]
 [ext_resource type="PackedScene" uid="uid://b0ogau7gqiwfg" path="res://contents/assets/fortress/fbx/full/tower_5_full.fbx" id="tower"]
 
@@ -87,6 +88,8 @@ shader_parameter/rim_strength = 0.0
 shader_parameter/rim_width = 0.3
 
 [node name="FortressQuarter" type="Node3D" unique_id=1263200608]
+script = ExtResource("scenery_batches")
+sections = Array[NodePath]([NodePath("WestWard"), NodePath("NorthWard"), NodePath("SouthWard"), NodePath("MarketFence")])
 
 [node name="Buildings" type="Node3D" parent="." unique_id=1023763305]
 
