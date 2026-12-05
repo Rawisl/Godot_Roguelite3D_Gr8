@@ -4,7 +4,7 @@ extends Node
 
 #-----------------------Run and Wave-----------------------#
 signal run_started
-signal run_ended(end_type: StringName, summary: Dictionary)  # FORTRESS_DESTROYED | COMMANDER_DIED | ABANDONED
+signal run_ended(end_type: StringName, summary: Dictionary)  # FORTRESS_DESTROYED | ABANDONED
 signal run_recovered(prestige_gain: int)  # recover interrupted run
 signal wave_started(wave_index: int, is_boss: bool)
 signal wave_cleared(wave_index: int)  # sequential: every unit of waves 1..wave_index is dead or culled
@@ -168,6 +168,20 @@ signal hazard_trial_offered(wave_index: int, reward_mult: int, group_size: int, 
 signal hazard_trial_progress(remaining: int, total: int, gold: int, xp: float)  # Wave -> UI: enemies not done yet, gold and XP of this visit
 signal hazard_enter_requested  # UI (E key or the tower) -> Wave: enter the room, checked again there
 signal hazard_leave_requested  # UI (Leave button) -> Wave: leave the room now
+#------------------------------------------------------#
+
+#-----------------------Town and revive-----------------------#
+signal town_gate_requested  # UI (the gate key) -> Player: walk through the gate, checked again there
+## A stall of the fortress quarter was asked for: SHOP or SMITHY.
+signal town_stall_requested(id: StringName)
+signal supplies_changed(potions: int, scrolls: int)  # Player -> HUD: carried shop items
+signal scroll_cast_changed(seconds_left: float)  # Player -> HUD: 0 when the cast ended or broke
+signal town_state_changed(inside: bool, overview: bool)  # Player -> UI, Camera, Combat
+signal revive_countdown_changed(seconds_left: float)  # Player -> UI: sent at the fall and on each whole second
+signal revive_buff_pick_requested(buff_id: StringName)  # UI -> Player: NORMAL | BOSS | ARMOR
+signal revive_buff_picked(buff_id: StringName)  # Player -> UI: chosen, or rolled when time ran out
+signal revive_buff_changed(buff_id: StringName, seconds_left: float, running: bool)  # Player -> HUD; empty id: no buff
+signal commander_revived  # Player -> UI
 #------------------------------------------------------#
 
 #-----------------------Progression-----------------------#

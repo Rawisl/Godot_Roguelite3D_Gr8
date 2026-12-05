@@ -102,6 +102,14 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 	EventBus.fortress_damaged.emit(taken, _damage_type_name(info.damage_type), src_name)
 
 
+## The price of a commander's fall: a share of max HP, taken in every wave state and past armor.
+## Not an attack, so fortress_damaged is not sent. Returns the HP taken.
+func apply_death_penalty(pct: float) -> int:
+	if _destroyed or pct <= 0.0:
+		return 0
+	return health.take_damage(DamageInfo.new(roundi(health.max_hp * pct), Enums.DamageType.TRUE))
+
+
 func _can_take_damage() -> bool:
 	return _wave_state == &"COMBAT" or _wave_state == &"BOSS_COMBAT"
 

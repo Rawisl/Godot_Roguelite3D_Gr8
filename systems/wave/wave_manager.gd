@@ -219,7 +219,6 @@ func _ready() -> void:
 	EventBus.next_wave_requested.connect(_on_next_wave_requested)
 	EventBus.enemy_died.connect(_on_enemy_died)
 	EventBus.fortress_destroyed.connect(_on_run_lost)
-	EventBus.commander_died.connect(_on_run_lost)
 	EventBus.boss_defeated.connect(_on_boss_defeated)
 	EventBus.boss_enraged.connect(_on_boss_enraged)
 	_setup_xp_tracker()
@@ -246,8 +245,6 @@ func _exit_tree() -> void:
 		EventBus.enemy_died.disconnect(_on_enemy_died)
 	if EventBus.fortress_destroyed.is_connected(_on_run_lost):
 		EventBus.fortress_destroyed.disconnect(_on_run_lost)
-	if EventBus.commander_died.is_connected(_on_run_lost):
-		EventBus.commander_died.disconnect(_on_run_lost)
 	if EventBus.boss_defeated.is_connected(_on_boss_defeated):
 		EventBus.boss_defeated.disconnect(_on_boss_defeated)
 	if EventBus.boss_enraged.is_connected(_on_boss_enraged):
@@ -1381,11 +1378,6 @@ func _has_units_up_to(wave_num: int) -> bool:
 func _check_run_lost() -> bool:
 	var fort := get_tree().get_first_node_in_group(&"fortress")
 	if fort != null and "health" in fort and fort.health != null and fort.health.hp <= 0:
-		_is_run_lost = true
-
-	var cmd := get_tree().get_first_node_in_group(&"commander")
-	if (hazard_trial == null or not hazard_trial.is_active()) and cmd != null \
-			and "health" in cmd and cmd.health != null and cmd.health.hp <= 0:
 		_is_run_lost = true
 	return _is_run_lost
 

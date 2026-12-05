@@ -399,6 +399,9 @@ func _finish(result: StringName) -> void:
 		var state := _commander.get_node_or_null(^"HazardTrialState") as HazardTrialState
 		if state != null:
 			state.restore_outside()
+		# A fall in the room is a fall like any other, paid and revived once the visit is over.
+		if result == DIED and _commander.has_method(&"die"):
+			_commander.call(&"die")
 	EventBus.hazard_trial_exited.emit(result, _kills, _gold, _xp, _mithril)
 
 

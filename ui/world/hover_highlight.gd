@@ -14,6 +14,8 @@ var _tooltip_target: Enemy = null
 var _tooltip_at := 0.0
 var _occlusion: OcclusionManager = null
 var _mode: StringName = &"FRONTLINE"
+## The arena overview used from inside the fortress quarter.
+var _town_overview := false
 
 @onready var _selection: SelectionController = %SelectionController
 @onready var _ring: RangeRing = %HoverRing
@@ -33,6 +35,11 @@ func _ready() -> void:
 	_tooltip_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_selection.hovered_changed.connect(_on_hovered_changed)
 	EventBus.commander_mode_changed.connect(_on_mode_changed)
+	EventBus.town_state_changed.connect(_on_town_state_changed)
+
+func _on_town_state_changed(_inside: bool, overview: bool) -> void:
+	_town_overview = overview
+	_on_hovered_changed(_selection.hovered if is_instance_valid(_selection.hovered) else null)
 
 ## Redraws the current hover so the outline follows the mode without moving the mouse.
 func _on_mode_changed(mode: StringName) -> void:
@@ -48,7 +55,7 @@ func _on_hovered_changed(node: Node) -> void:
 	_set_occlusion_target(node as Node3D)
 	if node is Tower:
 		var t := node as Tower
-		if _mode == &"COMMANDER":
+		if _mode == &"COMMANDER" or _town_overview:
 			_add_outline(t)
 		var attack_range := t.data.levels[t.level - 1].attack_range
 		if attack_range > 0.0:

@@ -45,7 +45,7 @@ var _last_game_time: float = 0.0
 var _last_whole_second: int = 0
 ## A boss died this frame; its charge is granted at the end of the frame, after the loss check.
 var _charge_pending: bool = false
-## The Fortress or the commander fell in this run.
+## The Fortress fell in this run.
 var _run_lost: bool = false
 
 
@@ -56,7 +56,6 @@ func _ready() -> void:
 	# The room boss sends no boss_defeated, so it never gives a charge.
 	EventBus.boss_defeated.connect(_on_boss_defeated)
 	EventBus.fortress_destroyed.connect(_on_run_lost)
-	EventBus.commander_died.connect(_on_run_lost)
 	reset.call_deferred()
 
 
@@ -187,14 +186,10 @@ func _settle_charge() -> void:
 	grant_charge()
 
 
-## A Fortress or commander at 0 HP whose signal has not been sent yet still counts as a loss.
+## A Fortress at 0 HP whose signal has not been sent yet still counts as a loss.
 func _is_run_lost_now() -> bool:
 	var fortress := _fortress()
-	if fortress != null and fortress.is_destroyed():
-		return true
-	var commander := get_parent()
-	var health: Variant = commander.get(&"health") if commander != null else null
-	return health is HealthComponent and (health as HealthComponent).hp <= 0
+	return fortress != null and fortress.is_destroyed()
 
 
 ## One charge back, capped at the maximum; a spare charge is lost. The cooldown keeps running.

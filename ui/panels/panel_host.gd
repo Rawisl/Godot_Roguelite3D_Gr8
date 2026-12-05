@@ -51,6 +51,9 @@ func _ready() -> void:
 	EventBus.tower_destroyed.connect(_on_tower_destroyed)
 	EventBus.hazard_trial_entered.connect(close_all.unbind(2))
 	EventBus.commander_mode_changed.connect(_on_mode_changed)
+	EventBus.town_state_changed.connect(_on_town_state_changed)
+	# A fall closes whatever is open, which also gives back the weapon pick pause.
+	EventBus.commander_died.connect(close_all)
 	EventBus.next_wave_requested.connect(close_all)
 
 ## Runs before GameState in the tree order, so Esc closes the panel before opening Pause.
@@ -89,6 +92,9 @@ func _toggle_character() -> bool:
 	if not is_visible_in_tree() or ScreenManager.has_dialog() or TimeManager.has_pause_reason(TimeManager.REASON_USER):
 		return false
 	if GameState.wave_state not in [&"PREP", &"COMBAT", &"BOSS_COMBAT", &"HAZARD_TRIAL"]:
+		return false
+	var commander := get_tree().get_first_node_in_group(&"commander")
+	if commander != null and commander.get(&"is_dead") == true:
 		return false
 	var opening := not (_character.visible or _weapon_panel.visible)
 	close_all()
@@ -182,6 +188,11 @@ func _tower_or_heal_open(slot_id: StringName) -> bool:
 func _on_mode_changed(mode: StringName) -> void:
 	_mode = mode
 	if mode != &"COMMANDER" and (_build_panel.visible or _tower_panel.visible or _heal_panel.visible):
+		close_all()
+
+## Leaving the overview of the fortress quarter takes the remote panels with it.
+func _on_town_state_changed(_inside: bool, overview: bool) -> void:
+	if not overview and (_build_panel.visible or _tower_panel.visible or _heal_panel.visible):
 		close_all()
 
 func _on_preview_requested(slot_id: StringName, type: StringName, radius: float, blocked: bool, min_radius: float) -> void:

@@ -89,6 +89,9 @@ const VIEW_THIRD_PERSON := &"THIRD_PERSON"
 var _home: Vector3
 var _velocity: Vector3 = Vector3.ZERO
 var _commander_mode: bool = false
+## The commander is inside the fortress quarter, and whether it looks at the arena from there.
+var _town: bool = false
+var _town_overview: bool = false
 var _state: StringName = &""
 var _blocked: Dictionary = {}  # move actions held when the context changed
 var _glide_from: Vector3
@@ -147,6 +150,7 @@ func _ready() -> void:
 	if _camera != null and bounds != null:
 		_camera.size = _target_size()
 	EventBus.commander_mode_changed.connect(_on_mode_changed)
+	EventBus.town_state_changed.connect(_on_town_state_changed)
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.run_ended.connect(_on_run_ended)
 	EventBus.settings_changed.connect(_on_settings_changed)
@@ -224,7 +228,7 @@ func get_view() -> StringName:
 func toggle_view() -> void:
 	if corridor_chase == null or _hazard:
 		return
-	if _intro or _run_over:
+	if _intro or _run_over or _town:
 		return
 	if TimeManager.is_paused or ScreenManager.has_dialog():
 		return
@@ -464,13 +468,14 @@ func _glide_size() -> void:
 
 
 func _target_size() -> float:
+	var limits := _active_bounds()
 	if _context() == CONTEXT_FRONTLINE:
-		return bounds.camera_size_frontline
-	return bounds.camera_size_overview
+		return limits.camera_size_frontline
+	return limits.camera_size_overview
 
 
 func _context() -> StringName:
-	if _commander_mode:
+	if _commander_mode or _town_overview:
 		return CONTEXT_COMMANDER
 	return CONTEXT_FRONTLINE
 
@@ -507,7 +512,41 @@ func _screen_to_ground(input: Vector2) -> Vector3:
 
 
 func _clamped(focus: Vector3) -> Vector3:
-	return bounds.clamp_focus(focus, _context() == CONTEXT_FRONTLINE) if bounds != null else focus
+	var limits := _active_bounds()
+	return limits.clamp_focus(focus, _context() == CONTEXT_FRONTLINE) if limits != null else focus
+
+
+## The fortress quarter has its own limits and a closer size; its overview is the arena's.
+func _active_bounds() -> CameraBounds:
+	if bounds != null and _town and not _town_overview and is_inside_tree():
+		var area := TownArea.find(get_tree())
+		if area != null and area.camera_bounds != null:
+			return area.camera_bounds
+	return bounds
+
+
+## Going through the gate cuts to the other side. Opening and closing the overview glides.
+func _on_town_state_changed(inside: bool, overview: bool) -> void:
+	var moved := inside != _town
+	var before := _context()
+	_town = inside
+	_town_overview = overview
+	_clear_held()
+	if _intro or _hazard:
+		return
+	if moved:
+		_sync_corridor_chase()
+		if not _chase_on:
+			_velocity = Vector3.ZERO
+			_glide_left = 0.0
+			_size_left = 0.0
+			position = _commander_focus()
+			if _camera != null and bounds != null:
+				_camera.size = _target_size()
+	elif _context() != before:
+		_glide_to_focus(transition_time)
+		_glide_size()
+	_update_frame()
 
 
 func _on_mode_changed(mode: StringName) -> void:
@@ -609,7 +648,7 @@ func _state_needs_top_down(state: StringName) -> bool:
 ## The corridor view may be on in Frontline and Commander mode, outside the Hazard Trial. The
 ## boss intro keeps whichever view was on.
 func _can_use_corridor_chase() -> bool:
-	return corridor_chase != null and not _hazard
+	return corridor_chase != null and not _hazard and not _town
 
 
 ## Brings the corridor view in line with the player's choice and where it is allowed. Starting it

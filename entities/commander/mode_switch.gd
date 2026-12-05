@@ -66,7 +66,7 @@ func is_busy() -> bool:
 
 ## Starts the switch the commander is allowed to make from its current mode.
 func request() -> void:
-	if is_busy() or _commander.is_dead or _commander.is_stunned:
+	if is_busy() or _commander.is_dead or _commander.is_stunned or _commander.is_in_town():
 		return
 	if _commander.is_attacking or _commander.is_dodging or _commander.is_using_skill:
 		return
@@ -152,8 +152,10 @@ func _channel_time() -> float:
 ## Commander mode, in Frontline only inside the ReturnZone, never in the Hazard Trial room.
 ## The repair, the HUD and the Fortress panel all ask here; nobody measures the zone on their own.
 func is_near_fortress() -> bool:
-	if _commander == null:
+	if _commander == null or _commander.get(&"is_dead") == true:
 		return false
+	if _commander.has_method(&"is_in_town") and _commander.is_in_town():
+		return _commander.town_state.can_manage()
 	var hazard: Node = _commander.get(&"hazard_trial_state")
 	if hazard != null and hazard.has_method(&"is_in_room") and hazard.call(&"is_in_room"):
 		return false

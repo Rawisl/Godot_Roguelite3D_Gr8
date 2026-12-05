@@ -126,7 +126,6 @@ var boss_enraged: bool = false
 # --- Internal Runtime Control ---
 var _current_state: StringName = &""
 var _pending_fortress_destroyed: bool = false
-var _pending_commander_died: bool = false
 var _run_is_ended: bool = false
 var _run_started: bool = false
 var _configured: bool = false
@@ -148,7 +147,6 @@ func _ready() -> void:
 	EventBus.enemy_died.connect(_on_enemy_died)
 	EventBus.boss_defeated.connect(_on_boss_defeated)
 	EventBus.fortress_destroyed.connect(_on_fortress_destroyed)
-	EventBus.commander_died.connect(_on_commander_died)
 	EventBus.fortress_hp_changed.connect(_on_fortress_hp_changed)
 	EventBus.commander_hp_changed.connect(_on_commander_hp_changed)
 	EventBus.emergency_repair_state_changed.connect(_on_emergency_repair_state_changed)
@@ -193,8 +191,6 @@ func _exit_tree() -> void:
 		EventBus.boss_defeated.disconnect(_on_boss_defeated)
 	if EventBus.fortress_destroyed.is_connected(_on_fortress_destroyed):
 		EventBus.fortress_destroyed.disconnect(_on_fortress_destroyed)
-	if EventBus.commander_died.is_connected(_on_commander_died):
-		EventBus.commander_died.disconnect(_on_commander_died)
 	if EventBus.fortress_hp_changed.is_connected(_on_fortress_hp_changed):
 		EventBus.fortress_hp_changed.disconnect(_on_fortress_hp_changed)
 	if EventBus.commander_hp_changed.is_connected(_on_commander_hp_changed):
@@ -417,6 +413,25 @@ func repair_weapon(id: StringName) -> bool:
 	return true
 
 
+## Mithril that brings this weapon back to full durability.
+func repair_full_cost(id: StringName) -> int:
+	var missing := get_max_durability(id) - get_durability(id)
+	return ceili(float(maxi(0, missing)) / float(GameConfig.weapon_repair_per_mithril))
+
+
+## The whole repair at once; refused when the Mithril does not cover all of it.
+func repair_weapon_full(id: StringName) -> bool:
+	var cost := repair_full_cost(id)
+	if repair_block_reason(id) != BLOCK_NONE or mithril < cost:
+		return false
+	mithril -= cost
+	weapon_durability[id] = get_max_durability(id)
+	EventBus.mithril_changed.emit(mithril, -cost)
+	EventBus.weapon_durability_changed.emit(id, get_durability(id), get_max_durability(id))
+	EventBus.weapon_repaired.emit(id, get_durability(id))
+	return true
+
+
 func _set_equipped(id: StringName) -> void:
 	equipped_weapon = id
 	EventBus.weapon_equipped.emit(id)
@@ -429,9 +444,9 @@ func _is_in_hazard() -> bool:
 ## The weapon of a defeated boss, taken in hand at once without the change cooldown. Runs after
 ## the frame of the kill, so a run lost in that same frame gets nothing.
 func _grant_boss_drop(wave: int) -> void:
-	if _run_is_ended or _pending_fortress_destroyed or _pending_commander_died:
+	if _run_is_ended or _pending_fortress_destroyed:
 		return
-	if _is_dead(&"fortress") or _is_dead(&"commander"):
+	if _is_dead(&"fortress"):
 		return
 	if not GameConfig.weapon_drop_waves.has(wave) or boss_weapon_by_wave.has(wave):
 		return
@@ -549,18 +564,9 @@ func build_summary(end_type: StringName, run_result: StringName) -> Dictionary:
 
 
 func _resolve_run_termination() -> void:
-	if _run_is_ended:
+	if _run_is_ended or not _pending_fortress_destroyed:
 		return
-	if not _pending_fortress_destroyed and not _pending_commander_died:
-		return
-	
-	var end_type: StringName = &"FORTRESS_DESTROYED"
-	if _pending_fortress_destroyed:
-		end_type = &"FORTRESS_DESTROYED"
-	elif _pending_commander_died:
-		end_type = &"COMMANDER_DIED"
-	
-	end_run(end_type)
+	end_run(&"FORTRESS_DESTROYED")
 
 
 func _on_state_changed(new_state: StringName) -> void:
@@ -587,11 +593,6 @@ func _on_boss_defeated() -> void:
 
 func _on_fortress_destroyed() -> void:
 	_pending_fortress_destroyed = true
-	_resolve_run_termination.call_deferred()
-
-
-func _on_commander_died() -> void:
-	_pending_commander_died = true
 	_resolve_run_termination.call_deferred()
 
 

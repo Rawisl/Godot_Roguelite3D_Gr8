@@ -26,6 +26,7 @@ func _ready() -> void:
 		if InputMap.has_action(action):
 			_actions.append(action)
 	EventBus.commander_mode_changed.connect(_on_context_changed)
+	EventBus.town_state_changed.connect(_on_context_changed.unbind(1))
 	EventBus.pause_changed.connect(_on_context_changed)
 	EventBus.state_changed.connect(_on_context_changed.unbind(1))
 	ScreenManager.dialog_context_changed.connect(clear_held)
