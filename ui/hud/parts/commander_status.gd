@@ -32,6 +32,7 @@ func _ready() -> void:
 	_shield.visible = false
 	_bar.fill_color = hp_color
 	_bar.trail_color = trail_color
+	_bar.always_show_value = true
 	_avatar.draw.connect(_draw_avatar)
 	_avatar.gui_input.connect(_on_avatar_input)
 	EventBus.commander_hp_changed.connect(_on_hp_changed)
