@@ -71,8 +71,11 @@ vec3 fortress_ground(vec2 point, float patches, float grit) {
 	float main_street = 1.0 - smoothstep(1.65, 2.2, abs(point.y + 0.15));
 	float side_street = 1.0 - smoothstep(1.02, 1.62, min(abs(point.x + 34.2), abs(point.x + 52.5)));
 	float cross_street = 1.0 - smoothstep(0.87, 1.4, min(abs(abs(point.y) - 15.0), abs(abs(point.y) - 29.0)));
-	float square = 1.0 - smoothstep(0.8, 1.1, length((point + vec2(34.2, 0.15)) / vec2(4.8, 3.25)));
-	float paving = max(square, max(max(main_street, side_street), cross_street));
+	float plaza_radius = length(point - vec2(-35.4, -0.15));
+	float plaza = 1.0 - smoothstep(9.25, 9.45, plaza_radius);
+	float roads = max(max(main_street, side_street), cross_street);
+	roads *= smoothstep(-77.15, -75.9, point.x);
+	float paving = max(plaza, roads);
 
 	vec2 grid = point / vec2(0.72, 0.44);
 	grid.x += mod(floor(grid.y), 2.0) * 0.5;
@@ -82,7 +85,14 @@ vec3 fortress_ground(vec2 point, float patches, float grit) {
 	vec3 stone = mix(vec3(0.35, 0.32, 0.28), vec3(0.53, 0.48, 0.38), block_tone);
 	vec3 mortar = vec3(0.25, 0.23, 0.20);
 	vec3 street = mix(mortar, stone, block) * (0.88 + 0.2 * grit);
-	return mix(yard, street, paving);
+	// A stone border marks the round plaza, with openings at the streets.
+	float plaza_border = smoothstep(8.56, 8.74, plaza_radius) * plaza * (1.0 - roads);
+	street *= 1.0 - 0.18 * plaza_border;
+	// This lot reaches the four surrounding streets. The paving above cuts out the plaza.
+	vec2 market_edge = abs(point - vec2(-43.35, -7.575)) - vec2(9.15, 7.425);
+	float market = 1.0 - smoothstep(-0.12, 0.12, max(market_edge.x, market_edge.y));
+	vec3 market_dirt = mix(soil.rgb, silt.rgb, 0.38 + 0.39 * patches + 0.12 * grit);
+	return mix(mix(yard, market_dirt, market), street, paving);
 }
 
 float river_center(float x, vec2 course[9]) {
@@ -139,7 +149,7 @@ void fragment() {
 	vec3 ground = mix(turf, earth, dirt);
 
 	float quarter = 1.0 - smoothstep(-21.55, -19.65, point.x);
-	quarter *= smoothstep(-82.0, -69.0, point.x) * (1.0 - smoothstep(44.0, 55.0, abs(point.y)));
+	quarter *= smoothstep(-83.0, -74.8, point.x) * (1.0 - smoothstep(44.0, 55.0, abs(point.y)));
 	if (quarter > 0.0) {
 		ground = mix(ground, fortress_ground(point, patches, grit), quarter);
 	}

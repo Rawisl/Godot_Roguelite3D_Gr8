@@ -1,45 +1,53 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://kl7j86a3mmsq"]
 
-[ext_resource type="Material" path="res://contents/assets/fortress/texture/fortress_material.tres" id="fortress_material"]
-[ext_resource type="Texture2D" path="res://contents/assets/fortress/texture/Texture_MAp_ELfs.png" id="fortress_atlas"]
-[ext_resource type="Texture2D" path="res://contents/assets/environment/bush/Bush_temp_climate/textures/T_Bush_temp_climate.png" id="foliage_atlas"]
-[ext_resource type="Shader" path="res://art/shaders/toon.gdshader" id="toon"]
-[ext_resource type="PackedScene" path="res://contents/assets/fortress/fbx/full/_kazarm_1.fbx" id="kazarm"]
-[ext_resource type="PackedScene" path="res://contents/assets/fortress/fbx/full/_arsenal_1.fbx" id="arsenal"]
-[ext_resource type="PackedScene" path="res://contents/assets/fortress/fbx/full/_watchtoer_1.fbx" id="kiosk"]
-[ext_resource type="PackedScene" path="res://contents/assets/fortress/fbx/full/tower_5_full.fbx" id="tower"]
-[ext_resource type="PackedScene" path="res://contents/assets/fortress/fbx/full/_fire_bell_1.fbx" id="bell"]
-[ext_resource type="PackedScene" path="res://contents/assets/fortress/fbx/full/_BRAZIER_1.fbx" id="brazier"]
-[ext_resource type="PackedScene" path="res://contents/assets/fortress/fbx/full/fense_full.fbx" id="fence"]
-[ext_resource type="PackedScene" path="res://contents/assets/environment/bush/Bush_temp_climate/Fbx/Bush_temp_climate_003.fbx" id="bush3"]
-[ext_resource type="PackedScene" path="res://contents/assets/environment/bush/Bush_temp_climate/Fbx/Bush_temp_climate_008.fbx" id="bush8"]
-[ext_resource type="PackedScene" path="res://contents/assets/environment/bush/Bush_temp_climate/Fbx/Bush_temp_climate_010.fbx" id="bush10"]
-[ext_resource type="PackedScene" path="res://contents/assets/environment/bush/Bush_temp_climate/Fbx/Bush_temp_climate_013.fbx" id="bush13"]
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_sage"]
-shader = ExtResource("toon")
-shader_parameter/albedo_texture = ExtResource("fortress_atlas")
-shader_parameter/albedo_color = Color(0.79, 0.91, 0.82, 1)
+[ext_resource type="PackedScene" uid="uid://drheyll6ed7jm" path="res://contents/assets/fortress/fbx/full/_arsenal_1.fbx" id="arsenal"]
+[ext_resource type="PackedScene" uid="uid://dw62i8i7vhbxn" path="res://contents/assets/house/fbx/full/_bakkery.fbx" id="bakery"]
+[ext_resource type="PackedScene" uid="uid://68x815na7s8" path="res://contents/assets/fortress/fbx/full/_fire_bell_1.fbx" id="bell"]
+[ext_resource type="PackedScene" uid="uid://d2f8ghc1a5pe8" path="res://contents/assets/house/fbx/full/_SMITHY.fbx" id="blacksmith"]
+[ext_resource type="PackedScene" uid="uid://b3fyf1uikahcq" path="res://contents/assets/fortress/fbx/full/_BRAZIER_1.fbx" id="brazier"]
+[ext_resource type="PackedScene" uid="uid://cdtvsi2horm8n" path="res://contents/assets/environment/bush/Bush_temp_climate/Fbx/Bush_temp_climate_003.fbx" id="bush3"]
+[ext_resource type="PackedScene" uid="uid://ch51p3uh25l50" path="res://contents/assets/environment/bush/Bush_temp_climate/Fbx/Bush_temp_climate_008.fbx" id="bush8"]
+[ext_resource type="PackedScene" uid="uid://bnwo4lj8vt8li" path="res://contents/assets/environment/bush/Bush_temp_climate/Fbx/Bush_temp_climate_010.fbx" id="bush10"]
+[ext_resource type="PackedScene" uid="uid://bsx2fka0f7edp" path="res://contents/assets/environment/bush/Bush_temp_climate/Fbx/Bush_temp_climate_013.fbx" id="bush13"]
+[ext_resource type="Texture2D" uid="uid://c4rqq6i01divs" path="res://contents/assets/environment/bush/Bush_temp_climate/textures/T_Bush_temp_climate.png" id="foliage_atlas"]
+[ext_resource type="Texture2D" uid="uid://cxnwfnbxxxcsq" path="res://contents/assets/fortress/texture/Texture_MAp_ELfs.png" id="fortress_atlas"]
+[ext_resource type="Material" uid="uid://bsw053arn2t03" path="res://contents/assets/fortress/texture/fortress_material.tres" id="fortress_material"]
+[ext_resource type="PackedScene" uid="uid://dw7gllddxxuad" path="res://contents/assets/fortress/fbx/full/_kazarm_1.fbx" id="kazarm"]
+[ext_resource type="PackedScene" uid="uid://bcoie34xo2o13" path="res://contents/assets/fortress/fbx/full/_watchtoer_1.fbx" id="kiosk"]
+[ext_resource type="PackedScene" uid="uid://ctvnkbi4mry3t" path="res://contents/assets/house/fbx/full/_counter1.fbx" id="market_counter"]
+[ext_resource type="PackedScene" uid="uid://4p4wugdwpn01" path="res://contents/assets/fortress/fbx/parts/_FENSE_LINE.fbx" id="market_fence"]
+[ext_resource type="Shader" uid="uid://ca0wvrr2vyyy3" path="res://art/shaders/toon.gdshader" id="toon"]
+[ext_resource type="PackedScene" uid="uid://b0ogau7gqiwfg" path="res://contents/assets/fortress/fbx/full/tower_5_full.fbx" id="tower"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ochre"]
+render_priority = 0
 shader = ExtResource("toon")
 shader_parameter/albedo_texture = ExtResource("fortress_atlas")
 shader_parameter/albedo_color = Color(0.96, 0.84, 0.69, 1)
+shader_parameter/bands = 2
+shader_parameter/band_softness = 0.03
+shader_parameter/shadow_tint = Color(0.3, 0.32, 0.45, 1)
+shader_parameter/light_strength = 0.75
+shader_parameter/ambient_strength = 0.55
+shader_parameter/rim_strength = 0.0
+shader_parameter/rim_width = 0.3
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_clay"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sage"]
+render_priority = 0
 shader = ExtResource("toon")
 shader_parameter/albedo_texture = ExtResource("fortress_atlas")
-shader_parameter/albedo_color = Color(1.14, 0.74, 0.61, 1)
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_slate"]
-shader = ExtResource("toon")
-shader_parameter/albedo_texture = ExtResource("fortress_atlas")
-shader_parameter/albedo_color = Color(0.78, 0.86, 1.02, 1)
+shader_parameter/albedo_color = Color(0.79, 0.91, 0.82, 1)
+shader_parameter/bands = 2
+shader_parameter/band_softness = 0.03
+shader_parameter/shadow_tint = Color(0.3, 0.32, 0.45, 1)
+shader_parameter/light_strength = 0.75
+shader_parameter/ambient_strength = 0.55
+shader_parameter/rim_strength = 0.0
+shader_parameter/rim_width = 0.3
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_foliage"]
 cull_mode = 2
 albedo_texture = ExtResource("foliage_atlas")
-roughness = 1.0
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_coals"]
 shading_mode = 0
@@ -52,870 +60,1016 @@ height = 0.15
 radial_segments = 9
 rings = 4
 
-[node name="FortressQuarter" type="Node3D"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_clay"]
+render_priority = 0
+shader = ExtResource("toon")
+shader_parameter/albedo_texture = ExtResource("fortress_atlas")
+shader_parameter/albedo_color = Color(1.14, 0.74, 0.61, 1)
+shader_parameter/bands = 2
+shader_parameter/band_softness = 0.03
+shader_parameter/shadow_tint = Color(0.3, 0.32, 0.45, 1)
+shader_parameter/light_strength = 0.75
+shader_parameter/ambient_strength = 0.55
+shader_parameter/rim_strength = 0.0
+shader_parameter/rim_width = 0.3
 
-[node name="Buildings" type="Node3D" parent="."]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_slate"]
+render_priority = 0
+shader = ExtResource("toon")
+shader_parameter/albedo_texture = ExtResource("fortress_atlas")
+shader_parameter/albedo_color = Color(0.78, 0.86, 1.02, 1)
+shader_parameter/bands = 2
+shader_parameter/band_softness = 0.03
+shader_parameter/shadow_tint = Color(0.3, 0.32, 0.45, 1)
+shader_parameter/light_strength = 0.75
+shader_parameter/ambient_strength = 0.55
+shader_parameter/rim_strength = 0.0
+shader_parameter/rim_width = 0.3
 
-[node name="NorthHall" parent="Buildings" instance=ExtResource("kazarm")]
-position = Vector3(-40, 0, -6.96)
-rotation = Vector3(0, -0.08727, 0)
-scale = Vector3(0.53, 0.63, 0.76)
+[node name="FortressQuarter" type="Node3D" unique_id=1263200608]
 
-[node name="kazarm_1" parent="Buildings/NorthHall" index="0"]
-material_override = ExtResource("fortress_material")
+[node name="Buildings" type="Node3D" parent="." unique_id=1023763305]
 
-[node name="NorthRoundHouse" parent="Buildings" instance=ExtResource("arsenal")]
-position = Vector3(-29.58, 0, -5.7)
-rotation = Vector3(0, -0.43633, 0)
-scale = Vector3(0.5, 0.56, 0.54)
+[node name="NorthGateKeeper" parent="Buildings" unique_id=2092748990 instance=ExtResource("kiosk")]
+transform = Transform3D(0.5135704, 0, 0.16686955, 0, 0.56, 0, -0.16686955, 0, 0.5135704, -26.7, 0, -10.9)
 
-[node name="arsenal_2" parent="Buildings/NorthRoundHouse" index="0"]
-material_override = SubResource("ShaderMaterial_sage")
-
-[node name="NorthGateKeeper" parent="Buildings" instance=ExtResource("kiosk")]
-position = Vector3(-26.7, 0, -10.9)
-rotation = Vector3(0, 0.31416, 0)
-scale = Vector3(0.54, 0.56, 0.54)
-
-[node name="watchtoer_1" parent="Buildings/NorthGateKeeper" index="0"]
+[node name="watchtoer_1" parent="Buildings/NorthGateKeeper" index="0" unique_id=421320970]
 material_override = SubResource("ShaderMaterial_ochre")
 
-[node name="SouthRowHouse" parent="Buildings" instance=ExtResource("kazarm")]
-position = Vector3(-39.15, 0, 8.88)
-rotation = Vector3(0, 3.00197, 0)
-scale = Vector3(0.44, 0.61, 0.69)
+[node name="SouthGateKeeper" parent="Buildings" unique_id=2084922454 instance=ExtResource("kiosk")]
+transform = Transform3D(0.5200522, 0, -0.20771547, 0, 0.59, 0, 0.20771547, 0, 0.5200522, -28.9, 0, 11.45)
 
-[node name="kazarm_1" parent="Buildings/SouthRowHouse" index="0"]
-material_override = SubResource("ShaderMaterial_ochre")
-
-[node name="SouthGateHouse" parent="Buildings" instance=ExtResource("kazarm")]
-position = Vector3(-28.85, 0, 6.94)
-rotation = Vector3(0, -2.93215, 0)
-scale = Vector3(0.41, 0.59, 0.68)
-
-[node name="kazarm_1" parent="Buildings/SouthGateHouse" index="0"]
-material_override = ExtResource("fortress_material")
-
-[node name="SouthRoundHouse" parent="Buildings" instance=ExtResource("arsenal")]
-position = Vector3(-45.42, 0, 5.9)
-rotation = Vector3(0, 2.67035, 0)
-scale = Vector3(0.48, 0.49, 0.47)
-
-[node name="arsenal_2" parent="Buildings/SouthRoundHouse" index="0"]
-material_override = ExtResource("fortress_material")
-
-[node name="GardenStore" parent="Buildings" instance=ExtResource("kiosk")]
-position = Vector3(-46.19, 0, -5.15)
-rotation = Vector3(0, -0.47124, 0)
-scale = Vector3(0.65, 0.61, 0.66)
-
-[node name="watchtoer_1" parent="Buildings/GardenStore" index="0"]
+[node name="watchtoer_1" parent="Buildings/SouthGateKeeper" index="0" unique_id=421320970]
 material_override = SubResource("ShaderMaterial_sage")
 
-[node name="Gardens" type="Node3D" parent="."]
+[node name="SouthRoundHouse" parent="Buildings" unique_id=818594179 instance=ExtResource("arsenal")]
+transform = Transform3D(-0.4276823, 0, 0.21337707, 0, 0.49, 0, -0.21791701, 0, -0.41877228, -45.42, 0, 5.9)
 
-[node name="NorthOrchardFence" parent="Gardens" instance=ExtResource("fence")]
-position = Vector3(-41.67, 0, -9.76)
-scale = Vector3(0.65, 0.55, 0.53)
-
-[node name="FENSE_LINE_1" parent="Gardens/NorthOrchardFence" index="0"]
+[node name="arsenal_2" parent="Buildings/SouthRoundHouse" index="0" unique_id=660771465]
 material_override = ExtResource("fortress_material")
 
-[node name="FENSE_LINE_2" parent="Gardens/NorthOrchardFence" index="1"]
+[node name="Gardens" type="Node3D" parent="." unique_id=507829469]
+
+[node name="SouthRowTree" parent="Gardens" unique_id=2130847458 instance=ExtResource("bush10")]
+transform = Transform3D(1.6225734, 0, 0.6180971, 0, 1.6, 0, -0.6555576, 0, 1.5298548, -39.66, 0, 12.34)
+
+[node name="Bush_temp_climate_010" parent="Gardens/SouthRowTree" index="0" unique_id=1422342731]
+material_override = SubResource("StandardMaterial3D_foliage")
+
+[node name="SouthRowHedge" parent="Gardens" unique_id=1301019094 instance=ExtResource("bush8")]
+transform = Transform3D(-0.51402044, 0, 0.9328538, 0, 1.09, 0, -0.82260746, 0, -0.58290976, -37.37, 0, 11.86)
+
+[node name="Bush_temp_climate_008" parent="Gardens/SouthRowHedge" index="0" unique_id=1693864812]
+material_override = SubResource("StandardMaterial3D_foliage")
+
+[node name="WorkshopHedge" parent="Gardens" unique_id=1659145172 instance=ExtResource("bush8")]
+transform = Transform3D(0.99585915, 0, -0.86776155, 0, 1.18, 0, 0.8356222, 0, 1.0341614, -46.44, 0, 8.43)
+
+[node name="Bush_temp_climate_008" parent="Gardens/WorkshopHedge" index="0" unique_id=1693864812]
+material_override = SubResource("StandardMaterial3D_foliage")
+
+[node name="WorkshopTree" parent="Gardens" unique_id=1689437666 instance=ExtResource("bush13")]
+transform = Transform3D(0.65484214, 0, -1.4068617, 0, 1.4, 0, 1.4708099, 0, 0.62637067, -44.8, 0, 10.27)
+
+[node name="Bush_temp_climate_013" parent="Gardens/WorkshopTree" index="0" unique_id=82247199]
+material_override = SubResource("StandardMaterial3D_foliage")
+
+[node name="TownEntryShrub" parent="Gardens" unique_id=1406334219 instance=ExtResource("bush3")]
+transform = Transform3D(-0.44808432, 0, 0.7457348, 0, 0.74, 0, -0.7457348, 0, -0.44808432, -45.87, 0, 2.22)
+
+[node name="Bush_temp_climate_003" parent="Gardens/TownEntryShrub" index="0" unique_id=594110079]
+material_override = SubResource("StandardMaterial3D_foliage")
+
+[node name="MarketStalls" type="Node3D" parent="." unique_id=1250710078]
+
+[node name="MarketCounter" parent="MarketStalls" unique_id=1489490077 instance=ExtResource("market_counter")]
+transform = Transform3D(0.67483604, 0, 0.6543671, 0, 0.91, 0, -0.6543671, 0, 0.67483604, -42.25, 0, -7.97)
+
+[node name="counter1" parent="MarketStalls/MarketCounter" index="0" unique_id=1614054691]
+transform = Transform3D(0.92540395, 0, -0.37898245, 0, 0.6688164, 0, 0.37898245, 0, 0.92540395, 3.3152866, 1.0479939e-06, 0.45606995)
 material_override = ExtResource("fortress_material")
 
-[node name="FENSE_LINE_3" parent="Gardens/NorthOrchardFence" index="2"]
+[node name="Blacksmith" parent="MarketStalls" unique_id=240096985 instance=ExtResource("blacksmith")]
+transform = Transform3D(0.47431934, 0, 0.38356373, 0, 0.65, 0, -0.38356373, 0, 0.47431934, -41.8, 0, 5.55)
+
+[node name="SMITHY" parent="MarketStalls/Blacksmith" index="0" unique_id=2017178766]
+transform = Transform3D(-0.13050956, 0, 1.2733288, 0, 1.2799999, 0, -1.2733288, 0, -0.13050956, 7.651474, 0, -18.809734)
 material_override = ExtResource("fortress_material")
 
-[node name="FENSE_LINE_4" parent="Gardens/NorthOrchardFence" index="3"]
+[node name="Bakery" parent="MarketStalls" unique_id=10422274 instance=ExtResource("bakery")]
+transform = Transform3D(0.6379531, 0, 0.0511454, 0, 0.64, 0, -0.0511454, 0, 0.6379531, -35.55, 0, -4.15)
+
+[node name="bakkery" parent="MarketStalls/Bakery" index="0" unique_id=1901585352]
+transform = Transform3D(1.1998836, 0, -0.016717644, 0, 1.2, 0, 0.016717644, 0, 1.1998836, 8.852993, 0, -7.404375)
 material_override = ExtResource("fortress_material")
 
-[node name="FENSE_LINE_5" parent="Gardens/NorthOrchardFence" index="4"]
+[node name="StreetDetails" type="Node3D" parent="." unique_id=979900986]
+
+[node name="GateBrazierNorth" parent="StreetDetails" unique_id=1349533033 instance=ExtResource("brazier")]
+transform = Transform3D(0.52, 0, 0, 0, 0.52, 0, 0, 0, 0.52, -26.05, 0, -2.54)
+
+[node name="BRAZIER_1" parent="StreetDetails/GateBrazierNorth" index="0" unique_id=1904734981]
 material_override = ExtResource("fortress_material")
 
-[node name="FENSE_CORNER_4" parent="Gardens/NorthOrchardFence" index="5"]
-material_override = ExtResource("fortress_material")
-
-[node name="FENSE_CORNER_5" parent="Gardens/NorthOrchardFence" index="6"]
-material_override = ExtResource("fortress_material")
-
-[node name="FENSE_CORNER_6" parent="Gardens/NorthOrchardFence" index="7"]
-material_override = ExtResource("fortress_material")
-
-[node name="FENSE_CORNER_7" parent="Gardens/NorthOrchardFence" index="8"]
-material_override = ExtResource("fortress_material")
-
-[node name="FENSE_LINE_6" parent="Gardens/NorthOrchardFence" index="9"]
-material_override = ExtResource("fortress_material")
-
-[node name="OrchardTallTree" parent="Gardens" instance=ExtResource("bush13")]
-position = Vector3(-44.36, 0, -11.77)
-rotation = Vector3(0, 0.38397, 0)
-scale = Vector3(1.72, 1.45, 1.72)
-
-[node name="Bush_temp_climate_013" parent="Gardens/OrchardTallTree" index="0"]
-material_override = SubResource("StandardMaterial3D_foliage")
-
-[node name="OrchardTree" parent="Gardens" instance=ExtResource("bush10")]
-position = Vector3(-42.02, 0, -11.88)
-rotation = Vector3(0, 2.51327, 0)
-scale = Vector3(1.51, 1.48, 1.51)
-
-[node name="Bush_temp_climate_010" parent="Gardens/OrchardTree" index="0"]
-material_override = SubResource("StandardMaterial3D_foliage")
-
-[node name="OrchardHedgeWest" parent="Gardens" instance=ExtResource("bush8")]
-position = Vector3(-45.36, 0, -10.36)
-rotation = Vector3(0, -0.27925, 0)
-scale = Vector3(0.72, 0.69, 0.72)
-
-[node name="Bush_temp_climate_008" parent="Gardens/OrchardHedgeWest" index="0"]
-material_override = SubResource("StandardMaterial3D_foliage")
-
-[node name="OrchardHedgeSouth" parent="Gardens" instance=ExtResource("bush3")]
-position = Vector3(-42.42, 0, -10.41)
-rotation = Vector3(0, -0.87266, 0)
-scale = Vector3(0.77, 0.87, 0.77)
-
-[node name="Bush_temp_climate_003" parent="Gardens/OrchardHedgeSouth" index="0"]
-material_override = SubResource("StandardMaterial3D_foliage")
-
-[node name="GateHouseTree" parent="Gardens" instance=ExtResource("bush13")]
-position = Vector3(-26.12, 0, 9.77)
-rotation = Vector3(0, 1.20428, 0)
-scale = Vector3(1.59, 1.6, 1.59)
-
-[node name="Bush_temp_climate_013" parent="Gardens/GateHouseTree" index="0"]
-material_override = SubResource("StandardMaterial3D_foliage")
-
-[node name="GateHouseHedge" parent="Gardens" instance=ExtResource("bush8")]
-position = Vector3(-27.69, 0, 10.37)
-rotation = Vector3(0, 0.31416, 0)
-scale = Vector3(1, 0.94, 0.98)
-
-[node name="Bush_temp_climate_008" parent="Gardens/GateHouseHedge" index="0"]
-material_override = SubResource("StandardMaterial3D_foliage")
-
-[node name="SouthRowTree" parent="Gardens" instance=ExtResource("bush10")]
-position = Vector3(-39.66, 0, 12.34)
-rotation = Vector3(0, 0.38397, 0)
-scale = Vector3(1.75, 1.6, 1.65)
-
-[node name="Bush_temp_climate_010" parent="Gardens/SouthRowTree" index="0"]
-material_override = SubResource("StandardMaterial3D_foliage")
-
-[node name="SouthRowHedge" parent="Gardens" instance=ExtResource("bush8")]
-position = Vector3(-37.37, 0, 11.86)
-rotation = Vector3(0, 2.12930, 0)
-scale = Vector3(0.97, 1.09, 1.1)
-
-[node name="Bush_temp_climate_008" parent="Gardens/SouthRowHedge" index="0"]
-material_override = SubResource("StandardMaterial3D_foliage")
-
-[node name="RoundHouseHedge" parent="Gardens" instance=ExtResource("bush10")]
-position = Vector3(-30.7, 0, -9.39)
-rotation = Vector3(0, -2.11185, 0)
-scale = Vector3(1.12, 1.05, 1.12)
-
-[node name="Bush_temp_climate_010" parent="Gardens/RoundHouseHedge" index="0"]
-material_override = SubResource("StandardMaterial3D_foliage")
-
-[node name="WorkshopHedge" parent="Gardens" instance=ExtResource("bush8")]
-position = Vector3(-46.44, 0, 8.43)
-rotation = Vector3(0, -0.69813, 0)
-scale = Vector3(1.3, 1.18, 1.35)
-
-[node name="Bush_temp_climate_008" parent="Gardens/WorkshopHedge" index="0"]
-material_override = SubResource("StandardMaterial3D_foliage")
-
-[node name="WorkshopTree" parent="Gardens" instance=ExtResource("bush13")]
-position = Vector3(-44.8, 0, 10.27)
-rotation = Vector3(0, -1.15192, 0)
-scale = Vector3(1.61, 1.4, 1.54)
-
-[node name="Bush_temp_climate_013" parent="Gardens/WorkshopTree" index="0"]
-material_override = SubResource("StandardMaterial3D_foliage")
-
-[node name="TownEntryShrub" parent="Gardens" instance=ExtResource("bush3")]
-position = Vector3(-45.87, 0, 2.22)
-rotation = Vector3(0, 2.11185, 0)
-scale = Vector3(0.87, 0.74, 0.87)
-
-[node name="Bush_temp_climate_003" parent="Gardens/TownEntryShrub" index="0"]
-material_override = SubResource("StandardMaterial3D_foliage")
-
-[node name="StreetDetails" type="Node3D" parent="."]
-
-[node name="MarketBell" parent="StreetDetails" instance=ExtResource("bell")]
-position = Vector3(-37.08, 0, -2.86)
-rotation = Vector3(0, -0.08727, 0)
-scale = Vector3(0.58, 0.61, 0.58)
-
-[node name="fire_bell_1" parent="StreetDetails/MarketBell" index="0"]
-material_override = ExtResource("fortress_material")
-
-[node name="GateBrazierNorth" parent="StreetDetails" instance=ExtResource("brazier")]
-position = Vector3(-26.05, 0, -2.54)
-scale = Vector3(0.52, 0.52, 0.52)
-
-[node name="BRAZIER_1" parent="StreetDetails/GateBrazierNorth" index="0"]
-material_override = ExtResource("fortress_material")
-
-[node name="GateCoalsNorth" type="MeshInstance3D" parent="StreetDetails"]
-position = Vector3(-26.05, 1.18, -2.54)
+[node name="GateCoalsNorth" type="MeshInstance3D" parent="StreetDetails" unique_id=1221823405]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.05, 1.18, -2.54)
 cast_shadow = 0
 mesh = SubResource("SphereMesh_coals")
 
-[node name="GateLightNorth" type="OmniLight3D" parent="StreetDetails"]
-position = Vector3(-26.05, 1.42, -2.54)
+[node name="GateLightNorth" type="OmniLight3D" parent="StreetDetails" unique_id=1780782960]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.05, 1.42, -2.54)
 light_color = Color(1, 0.59, 0.29, 1)
 light_energy = 0.8
 omni_range = 3.6
 
-[node name="GateBrazierSouth" parent="StreetDetails" instance=ExtResource("brazier")]
-position = Vector3(-25.92, 0, 2.49)
-scale = Vector3(0.52, 0.52, 0.52)
+[node name="GateBrazierSouth" parent="StreetDetails" unique_id=1804813238 instance=ExtResource("brazier")]
+transform = Transform3D(0.52, 0, 0, 0, 0.52, 0, 0, 0, 0.52, -25.92, 0, 2.49)
 
-[node name="BRAZIER_1" parent="StreetDetails/GateBrazierSouth" index="0"]
+[node name="BRAZIER_1" parent="StreetDetails/GateBrazierSouth" index="0" unique_id=1904734981]
 material_override = ExtResource("fortress_material")
 
-[node name="GateCoalsSouth" type="MeshInstance3D" parent="StreetDetails"]
-position = Vector3(-25.92, 1.18, 2.49)
+[node name="GateCoalsSouth" type="MeshInstance3D" parent="StreetDetails" unique_id=1853385532]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.92, 1.18, 2.49)
 cast_shadow = 0
 mesh = SubResource("SphereMesh_coals")
 
-[node name="GateLightSouth" type="OmniLight3D" parent="StreetDetails"]
-position = Vector3(-25.92, 1.42, 2.49)
+[node name="GateLightSouth" type="OmniLight3D" parent="StreetDetails" unique_id=1467959924]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.92, 1.42, 2.49)
 light_color = Color(1, 0.59, 0.29, 1)
 light_energy = 0.8
 omni_range = 3.6
 
-[node name="WestWard" type="Node3D" parent="."]
+[node name="WestWard" type="Node3D" parent="." unique_id=2121432732]
 
-[node name="WestInn" parent="WestWard" instance=ExtResource("kazarm")]
-position = Vector3(-58.45, 0, -6.24)
-rotation = Vector3(0, -0.12, 0)
-scale = Vector3(0.49, 0.64, 0.72)
+[node name="WestCottage" parent="WestWard" unique_id=635451100 instance=ExtResource("kazarm")]
+transform = Transform3D(-0.4342678, 0, 0.098143086, 0, 0.57, 0, -0.07079173, 0, -0.6020531, -66.45, 0, 5.85)
 
-[node name="kazarm_1" parent="WestWard/WestInn" index="0"]
-material_override = SubResource("ShaderMaterial_clay")
-
-[node name="NorthStorehouse" parent="WestWard" instance=ExtResource("arsenal")]
-position = Vector3(-55.85, 0, -11.2)
-rotation = Vector3(0, 1.01, 0)
-scale = Vector3(0.39, 0.47, 0.43)
-
-[node name="arsenal_2" parent="WestWard/NorthStorehouse" index="0"]
-material_override = SubResource("ShaderMaterial_sage")
-
-[node name="MillHouse" parent="WestWard" instance=ExtResource("kazarm")]
-position = Vector3(-66.3, 0, -10.49)
-rotation = Vector3(0, 1.35, 0)
-scale = Vector3(0.41, 0.55, 0.66)
-
-[node name="kazarm_1" parent="WestWard/MillHouse" index="0"]
+[node name="kazarm_1" parent="WestWard/WestCottage" index="0" unique_id=1961398639]
 material_override = SubResource("ShaderMaterial_ochre")
 
-[node name="WestBakery" parent="WestWard" instance=ExtResource("kazarm")]
-position = Vector3(-60.55, 0, 5.95)
-rotation = Vector3(0, 3.18, 0)
-scale = Vector3(0.44, 0.53, 0.7)
+[node name="WestInn" parent="WestWard" unique_id=589669752 instance=ExtResource("kazarm")]
+transform = Transform3D(0.48647624, 0, -0.08619279, 0, 0.64, 0, 0.05865898, 0, 0.71482223, -58.45, 0, -6.24)
 
-[node name="kazarm_1" parent="WestWard/WestBakery" index="0"]
+[node name="kazarm_1" parent="WestWard/WestInn" index="0" unique_id=1961398639]
+material_override = SubResource("ShaderMaterial_clay")
+
+[node name="NorthStorehouse" parent="WestWard" unique_id=2139616040 instance=ExtResource("arsenal")]
+transform = Transform3D(0.20742567, 0, 0.3641377, 0, 0.47, 0, -0.33026442, 0, 0.2287001, -55.85, 0, -11.2)
+
+[node name="arsenal_2" parent="WestWard/NorthStorehouse" index="0" unique_id=660771465]
 material_override = SubResource("ShaderMaterial_sage")
 
-[node name="SouthTenantHouse" parent="WestWard" instance=ExtResource("arsenal")]
-position = Vector3(-56.05, 0, 10.8)
-rotation = Vector3(0, 2.46, 0)
-scale = Vector3(0.46, 0.56, 0.45)
+[node name="MillHouse" parent="WestWard" unique_id=1500900253 instance=ExtResource("kazarm")]
+transform = Transform3D(0.08979273, 0, 0.64397746, 0, 0.55, 0, -0.4000466, 0, 0.1445444, -66.3, 0, -10.49)
 
-[node name="arsenal_2" parent="WestWard/SouthTenantHouse" index="0"]
-material_override = SubResource("ShaderMaterial_clay")
-
-[node name="PottersShed" parent="WestWard" instance=ExtResource("kiosk")]
-position = Vector3(-63.2, 0, 10.2)
-rotation = Vector3(0, 1.72, 0)
-scale = Vector3(0.68, 0.56, 0.63)
-
-[node name="watchtoer_1" parent="WestWard/PottersShed" index="0"]
-material_override = SubResource("ShaderMaterial_clay")
-
-[node name="WesternPost" parent="WestWard" instance=ExtResource("kiosk")]
-position = Vector3(-49.78, 0, -10.65)
-rotation = Vector3(0, -0.45, 0)
-scale = Vector3(0.57, 0.59, 0.57)
-
-[node name="watchtoer_1" parent="WestWard/WesternPost" index="0"]
+[node name="kazarm_1" parent="WestWard/MillHouse" index="0" unique_id=1961398639]
 material_override = SubResource("ShaderMaterial_ochre")
 
-[node name="CornerWorkshop" parent="WestWard" instance=ExtResource("kiosk")]
-position = Vector3(-49.72, 0, 10.15)
-rotation = Vector3(0, 2.35, 0)
-scale = Vector3(0.62, 0.61, 0.6)
+[node name="WestBakery" parent="WestWard" unique_id=705461723 instance=ExtResource("kazarm")]
+transform = Transform3D(-0.4396755, 0, -0.02687858, 0, 0.53, 0, 0.016895108, 0, -0.69948375, -60.55, 0, 5.95)
 
-[node name="watchtoer_1" parent="WestWard/CornerWorkshop" index="0"]
+[node name="kazarm_1" parent="WestWard/WestBakery" index="0" unique_id=1961398639]
+material_override = SubResource("ShaderMaterial_sage")
+
+[node name="SouthTenantHouse" parent="WestWard" unique_id=576620931 instance=ExtResource("arsenal")]
+transform = Transform3D(-0.35722235, 0, 0.28351375, 0, 0.56, 0, -0.28981405, 0, -0.34945664, -56.05, 0, 10.8)
+
+[node name="arsenal_2" parent="WestWard/SouthTenantHouse" index="0" unique_id=660771465]
+material_override = SubResource("ShaderMaterial_clay")
+
+[node name="PottersShed" parent="WestWard" unique_id=74743974 instance=ExtResource("kiosk")]
+transform = Transform3D(-0.101082504, 0, 0.62300056, 0, 0.56, 0, -0.67244506, 0, -0.09364996, -63.2, 0, 10.2)
+
+[node name="watchtoer_1" parent="WestWard/PottersShed" index="0" unique_id=421320970]
+material_override = SubResource("ShaderMaterial_clay")
+
+[node name="CornerWorkshop" parent="WestWard" unique_id=1532971294 instance=ExtResource("kiosk")]
+transform = Transform3D(-0.43568206, 0, 0.42688406, 0, 0.61, 0, -0.4411135, 0, -0.42162782, -49.72, 0, 10.15)
+
+[node name="watchtoer_1" parent="WestWard/CornerWorkshop" index="0" unique_id=421320970]
 material_override = ExtResource("fortress_material")
 
-[node name="WestBell" parent="WestWard" instance=ExtResource("bell")]
-position = Vector3(-64.23, 0, -2.9)
-rotation = Vector3(0, -0.46, 0)
-scale = Vector3(0.53, 0.56, 0.53)
+[node name="WestBell" parent="WestWard" unique_id=1429262022 instance=ExtResource("bell")]
+transform = Transform3D(0.4749078, 0, -0.2352925, 0, 0.56, 0, 0.2352925, 0, 0.4749078, -64.23, 0, -2.9)
 
-[node name="fire_bell_1" parent="WestWard/WestBell" index="0"]
+[node name="fire_bell_1" parent="WestWard/WestBell" index="0" unique_id=622726086]
 material_override = ExtResource("fortress_material")
 
-[node name="GardenTree1" parent="WestWard" instance=ExtResource("bush13")]
-position = Vector3(-61.4, 0, -4)
-rotation = Vector3(0, -3.142, 0)
-scale = Vector3(1.4, 1.61, 1.4)
+[node name="GardenTree1" parent="WestWard" unique_id=1174300873 instance=ExtResource("bush13")]
+transform = Transform3D(-1.3999999, 0, 0.00057022885, 0, 1.61, 0, -0.00057022885, 0, -1.3999999, -61.4, 0, -4)
 
-[node name="Bush_temp_climate_013" parent="WestWard/GardenTree1" index="0"]
+[node name="Bush_temp_climate_013" parent="WestWard/GardenTree1" index="0" unique_id=82247199]
 material_override = SubResource("StandardMaterial3D_foliage")
 
-[node name="GardenTree2" parent="WestWard" instance=ExtResource("bush10")]
-position = Vector3(-56.1, 0, -8.95)
-rotation = Vector3(0, -2.232, 0)
-scale = Vector3(1.06, 0.986, 1.06)
+[node name="GardenTree2" parent="WestWard" unique_id=1535523694 instance=ExtResource("bush10")]
+transform = Transform3D(-0.6509114, 0, -0.83660877, 0, 0.986, 0, 0.83660877, 0, -0.6509114, -56.1, 0, -8.95)
 
-[node name="Bush_temp_climate_010" parent="WestWard/GardenTree2" index="0"]
+[node name="Bush_temp_climate_010" parent="WestWard/GardenTree2" index="0" unique_id=1422342731]
 material_override = SubResource("StandardMaterial3D_foliage")
 
-[node name="GardenTree3" parent="WestWard" instance=ExtResource("bush10")]
-position = Vector3(-64, 0, -4.84)
-rotation = Vector3(0, -1.322, 0)
-scale = Vector3(1.75, 2.012, 1.75)
+[node name="GardenTree3" parent="WestWard" unique_id=138557470 instance=ExtResource("bush10")]
+transform = Transform3D(0.43091562, 0, -1.6961166, 0, 2.012, 0, 1.6961166, 0, 0.43091562, -64, 0, -4.84)
 
-[node name="Bush_temp_climate_010" parent="WestWard/GardenTree3" index="0"]
+[node name="Bush_temp_climate_010" parent="WestWard/GardenTree3" index="0" unique_id=1422342731]
 material_override = SubResource("StandardMaterial3D_foliage")
 
-[node name="GardenTree4" parent="WestWard" instance=ExtResource("bush13")]
-position = Vector3(-54.3, 0, 6.95)
-rotation = Vector3(0, -0.412, 0)
-scale = Vector3(1.54, 1.432, 1.54)
+[node name="GardenTree4" parent="WestWard" unique_id=1494002460 instance=ExtResource("bush13")]
+transform = Transform3D(1.4111354, 0, -0.6166819, 0, 1.432, 0, 0.6166819, 0, 1.4111354, -54.3, 0, 6.95)
 
-[node name="Bush_temp_climate_013" parent="WestWard/GardenTree4" index="0"]
+[node name="Bush_temp_climate_013" parent="WestWard/GardenTree4" index="0" unique_id=82247199]
 material_override = SubResource("StandardMaterial3D_foliage")
 
-[node name="GardenTree5" parent="WestWard" instance=ExtResource("bush10")]
-position = Vector3(-60.8, 0, 12.65)
-rotation = Vector3(0, 0.498, 0)
-scale = Vector3(1.21, 1.391, 1.21)
+[node name="GardenTree5" parent="WestWard" unique_id=973171019 instance=ExtResource("bush10")]
+transform = Transform3D(1.0630331, 0, 0.57798004, 0, 1.391, 0, -0.57798004, 0, 1.0630331, -60.8, 0, 12.65)
 
-[node name="Bush_temp_climate_010" parent="WestWard/GardenTree5" index="0"]
+[node name="Bush_temp_climate_010" parent="WestWard/GardenTree5" index="0" unique_id=1422342731]
 material_override = SubResource("StandardMaterial3D_foliage")
 
-[node name="GardenTree6" parent="WestWard" instance=ExtResource("bush8")]
-position = Vector3(-47.85, 0, -12.7)
-rotation = Vector3(0, 1.408, 0)
-scale = Vector3(1.41, 1.311, 1.41)
+[node name="GardenTree7" parent="WestWard" unique_id=938383431 instance=ExtResource("bush10")]
+transform = Transform3D(-0.8698753, 0, 0.9389978, 0, 1.472, 0, -0.9389978, 0, -0.8698753, -51.05, 0, 12.58)
 
-[node name="Bush_temp_climate_008" parent="WestWard/GardenTree6" index="0"]
+[node name="Bush_temp_climate_010" parent="WestWard/GardenTree7" index="0" unique_id=1422342731]
 material_override = SubResource("StandardMaterial3D_foliage")
 
-[node name="GardenTree7" parent="WestWard" instance=ExtResource("bush10")]
-position = Vector3(-51.05, 0, 12.58)
-rotation = Vector3(0, 2.318, 0)
-scale = Vector3(1.28, 1.472, 1.28)
+[node name="RowHouse14_01" parent="WestWard" unique_id=806578831 instance=ExtResource("arsenal")]
+transform = Transform3D(0.47, 0, 0, 0, 0.56, 0, 0, 0, 0.48, -67, 0, 11)
 
-[node name="Bush_temp_climate_010" parent="WestWard/GardenTree7" index="0"]
-material_override = SubResource("StandardMaterial3D_foliage")
+[node name="arsenal_2" parent="WestWard/RowHouse14_01" index="0" unique_id=660771465]
+material_override = SubResource("ShaderMaterial_ochre")
 
-[node name="NorthWard" type="Node3D" parent="."]
+[node name="RowHouse24_01" parent="WestWard" unique_id=360828831 instance=ExtResource("kiosk")]
+transform = Transform3D(5.793595e-07, 0, -0.59, 0, 0.65, 0, 0.6, 0, 5.697035e-07, -49.5, 0, 6.5)
 
-[node name="NorthWardHall" parent="NorthWard" instance=ExtResource("kazarm")]
-position = Vector3(-28.62, 0, -21.4)
-rotation = Vector3(0, -0.06, 0)
-scale = Vector3(0.43, 0.67, 0.74)
+[node name="watchtoer_1" parent="WestWard/RowHouse24_01" index="0" unique_id=421320970]
+material_override = SubResource("ShaderMaterial_sage")
 
-[node name="kazarm_1" parent="NorthWard/NorthWardHall" index="0"]
+[node name="RowHouse24_02" parent="WestWard" unique_id=2054767905 instance=ExtResource("kiosk")]
+transform = Transform3D(5.793595e-07, 0, -0.59, 0, 0.65, 0, 0.6, 0, 5.697035e-07, -49.5, 0, 3.5)
+
+[node name="watchtoer_1" parent="WestWard/RowHouse24_02" index="0" unique_id=421320970]
 material_override = SubResource("ShaderMaterial_slate")
 
-[node name="NorthernCornerHouse" parent="NorthWard" instance=ExtResource("kiosk")]
-position = Vector3(-25.42, 0, -25.5)
-rotation = Vector3(0, -0.95, 0)
-scale = Vector3(0.59, 0.64, 0.63)
+[node name="RowHouseWest05" parent="WestWard" unique_id=1974971803 instance=ExtResource("kazarm")]
+transform = Transform3D(1.16149096e-07, 0, 0.58, 0, 0.53, 0, -0.37, 0, 1.8207155e-07, -72.1, 0, -10.5)
 
-[node name="watchtoer_1" parent="NorthWard/NorthernCornerHouse" index="0"]
-material_override = ExtResource("fortress_material")
+[node name="kazarm_1" parent="WestWard/RowHouseWest05" index="0" unique_id=1961398639]
+material_override = SubResource("ShaderMaterial_sage")
 
-[node name="HighGardenHouse" parent="NorthWard" instance=ExtResource("kiosk")]
-position = Vector3(-31.03, 0, -26.08)
-rotation = Vector3(0, 0.16, 0)
-scale = Vector3(0.65, 0.65, 0.62)
+[node name="RowHouseWest06" parent="WestWard" unique_id=1022008422 instance=ExtResource("arsenal")]
+transform = Transform3D(0.47, 0, 0, 0, 0.56, 0, 0, 0, 0.48, -72.45, 0, -4.95)
 
-[node name="watchtoer_1" parent="NorthWard/HighGardenHouse" index="0"]
+[node name="arsenal_2" parent="WestWard/RowHouseWest06" index="0" unique_id=660771465]
 material_override = SubResource("ShaderMaterial_ochre")
 
-[node name="LongHouse" parent="NorthWard" instance=ExtResource("kazarm")]
-position = Vector3(-40.55, 0, -21.2)
-rotation = Vector3(0, 0.06, 0)
-scale = Vector3(0.46, 0.62, 0.73)
+[node name="RowHouseWest07" parent="WestWard" unique_id=1674270 instance=ExtResource("kazarm")]
+transform = Transform3D(1.16149096e-07, 0, 0.58, 0, 0.53, 0, -0.37, 0, 1.8207155e-07, -72.1, 0, 4.85)
 
-[node name="kazarm_1" parent="NorthWard/LongHouse" index="0"]
-material_override = SubResource("ShaderMaterial_clay")
+[node name="kazarm_1" parent="WestWard/RowHouseWest07" index="0" unique_id=1961398639]
+material_override = SubResource("ShaderMaterial_sage")
 
-[node name="GuildHouse" parent="NorthWard" instance=ExtResource("arsenal")]
-position = Vector3(-47.17, 0, -24.22)
-rotation = Vector3(0, 0.87, 0)
-scale = Vector3(0.46, 0.54, 0.53)
+[node name="RowHouseWest08" parent="WestWard" unique_id=2129683208 instance=ExtResource("arsenal")]
+transform = Transform3D(0.47, 0, 0, 0, 0.56, 0, 0, 0, 0.48, -72.45, 0, 10.45)
 
-[node name="arsenal_2" parent="NorthWard/GuildHouse" index="0"]
+[node name="arsenal_2" parent="WestWard/RowHouseWest08" index="0" unique_id=660771465]
+material_override = SubResource("ShaderMaterial_ochre")
+
+[node name="MainStreetEnd" parent="WestWard" unique_id=140628475 instance=ExtResource("kazarm")]
+transform = Transform3D(1.8207155e-07, 0, 0.65, 0, 0.73, 0, -0.58, 0, 2.040457e-07, -76.75, 0, -0.15)
+
+[node name="kazarm_1" parent="WestWard/MainStreetEnd" index="0" unique_id=1961398639]
+material_override = SubResource("ShaderMaterial_ochre")
+
+[node name="NorthWard" type="Node3D" parent="." unique_id=1187740036]
+
+[node name="NorthCottage" parent="NorthWard" unique_id=1006369111 instance=ExtResource("kazarm")]
+transform = Transform3D(0.48647624, 0, 0.07781293, 0, 0.6, 0, -0.05865898, 0, 0.6453256, -58.2, 0, -34.35)
+
+[node name="kazarm_1" parent="NorthWard/NorthCottage" index="0" unique_id=1961398639]
+material_override = SubResource("ShaderMaterial_sage")
+
+[node name="NorthEndShop" parent="NorthWard" unique_id=1886741720 instance=ExtResource("kiosk")]
+transform = Transform3D(0.56762546, 0, -0.19442584, 0, 0.64, 0, 0.19442584, 0, 0.56762546, -33.45, 0, -38.95)
+
+[node name="watchtoer_1" parent="NorthWard/NorthEndShop" index="0" unique_id=421320970]
+material_override = SubResource("ShaderMaterial_ochre")
+
+[node name="NorthWardHall" parent="NorthWard" unique_id=2123042995 instance=ExtResource("kazarm")]
+transform = Transform3D(0.42922625, 0, -0.044373363, 0, 0.67, 0, 0.025784522, 0, 0.7386684, -28.62, 0, -21.4)
+
+[node name="kazarm_1" parent="NorthWard/NorthWardHall" index="0" unique_id=1961398639]
 material_override = SubResource("ShaderMaterial_slate")
 
-[node name="NorthBarn" parent="NorthWard" instance=ExtResource("kiosk")]
-position = Vector3(-42.45, 0, -26.12)
-rotation = Vector3(0, 1.93, 0)
-scale = Vector3(0.67, 0.63, 0.62)
+[node name="NorthernCornerHouse" parent="NorthWard" unique_id=1176124522 instance=ExtResource("kiosk")]
+transform = Transform3D(0.34319302, 0, -0.51245177, 0, 0.64, 0, 0.47991514, 0, 0.36646035, -25.42, 0, -25.5)
 
-[node name="watchtoer_1" parent="NorthWard/NorthBarn" index="0"]
-material_override = SubResource("ShaderMaterial_sage")
+[node name="watchtoer_1" parent="NorthWard/NorthernCornerHouse" index="0" unique_id=421320970]
+material_override = ExtResource("fortress_material")
 
-[node name="PaversShop" parent="NorthWard" instance=ExtResource("kiosk")]
-position = Vector3(-49.18, 0, -18.27)
-rotation = Vector3(0, 0.47, 0)
-scale = Vector3(0.61, 0.64, 0.59)
+[node name="HighGardenHouse" parent="NorthWard" unique_id=2135432291 instance=ExtResource("kiosk")]
+transform = Transform3D(0.6416977, 0, 0.09877729, 0, 0.65, 0, -0.103556834, 0, 0.61208093, -31.03, 0, -26.08)
 
-[node name="watchtoer_1" parent="NorthWard/PaversShop" index="0"]
+[node name="watchtoer_1" parent="NorthWard/HighGardenHouse" index="0" unique_id=421320970]
 material_override = SubResource("ShaderMaterial_ochre")
 
-[node name="Cartwright" parent="NorthWard" instance=ExtResource("kazarm")]
-position = Vector3(-57.07, 0, -21.35)
-rotation = Vector3(0, 1.63, 0)
-scale = Vector3(0.4, 0.59, 0.71)
+[node name="LongHouse" parent="NorthWard" unique_id=1538629255 instance=ExtResource("kazarm")]
+transform = Transform3D(0.45917225, 0, 0.043773726, 0, 0.62, 0, -0.027583443, 0, 0.7286864, -40.55, 0, -21.2)
 
-[node name="kazarm_1" parent="NorthWard/Cartwright" index="0"]
-material_override = SubResource("ShaderMaterial_sage")
-
-[node name="OrchardKeeper" parent="NorthWard" instance=ExtResource("arsenal")]
-position = Vector3(-63.42, 0, -23.44)
-rotation = Vector3(0, -1.11, 0)
-scale = Vector3(0.45, 0.54, 0.49)
-
-[node name="arsenal_2" parent="NorthWard/OrchardKeeper" index="0"]
-material_override = ExtResource("fortress_material")
-
-[node name="Tannery" parent="NorthWard" instance=ExtResource("kiosk")]
-position = Vector3(-60, 0, -26.78)
-rotation = Vector3(0, 0.28, 0)
-scale = Vector3(0.61, 0.62, 0.59)
-
-[node name="watchtoer_1" parent="NorthWard/Tannery" index="0"]
+[node name="kazarm_1" parent="NorthWard/LongHouse" index="0" unique_id=1961398639]
 material_override = SubResource("ShaderMaterial_clay")
 
-[node name="UpperHall" parent="NorthWard" instance=ExtResource("kazarm")]
-position = Vector3(-28.71, 0, -33.3)
-rotation = Vector3(0, -0.11, 0)
-scale = Vector3(0.46, 0.72, 0.74)
+[node name="GuildHouse" parent="NorthWard" unique_id=958520006 instance=ExtResource("arsenal")]
+transform = Transform3D(0.29662022, 0, 0.40509433, 0, 0.54, 0, -0.35159132, 0, 0.34175804, -47.17, 0, -24.22)
 
-[node name="kazarm_1" parent="NorthWard/UpperHall" index="0"]
-material_override = ExtResource("fortress_material")
-
-[node name="UpperScholars" parent="NorthWard" instance=ExtResource("arsenal")]
-position = Vector3(-39.63, 0, -32.8)
-rotation = Vector3(0, -0.45, 0)
-scale = Vector3(0.52, 0.62, 0.5)
-
-[node name="arsenal_2" parent="NorthWard/UpperScholars" index="0"]
-material_override = SubResource("ShaderMaterial_sage")
-
-[node name="UpperKeeper" parent="NorthWard" instance=ExtResource("kiosk")]
-position = Vector3(-45.14, 0, -31.62)
-rotation = Vector3(0, 0.41, 0)
-scale = Vector3(0.72, 0.63, 0.64)
-
-[node name="watchtoer_1" parent="NorthWard/UpperKeeper" index="0"]
-material_override = ExtResource("fortress_material")
-
-[node name="GardenTree1" parent="NorthWard" instance=ExtResource("bush10")]
-position = Vector3(-23.9, 0, -22.65)
-rotation = Vector3(0, -3.142, 0)
-scale = Vector3(1.27, 1.46, 1.27)
-
-[node name="Bush_temp_climate_010" parent="NorthWard/GardenTree1" index="0"]
-material_override = SubResource("StandardMaterial3D_foliage")
-
-[node name="GardenTree2" parent="NorthWard" instance=ExtResource("bush13")]
-position = Vector3(-30.43, 0, -18.16)
-rotation = Vector3(0, -2.232, 0)
-scale = Vector3(1.59, 1.479, 1.59)
-
-[node name="Bush_temp_climate_013" parent="NorthWard/GardenTree2" index="0"]
-material_override = SubResource("StandardMaterial3D_foliage")
-
-[node name="GardenTree3" parent="NorthWard" instance=ExtResource("bush8")]
-position = Vector3(-32.03, 0, -24.09)
-rotation = Vector3(0, -1.322, 0)
-scale = Vector3(1.4, 1.61, 1.4)
-
-[node name="Bush_temp_climate_008" parent="NorthWard/GardenTree3" index="0"]
-material_override = SubResource("StandardMaterial3D_foliage")
-
-[node name="GardenTree4" parent="NorthWard" instance=ExtResource("bush13")]
-position = Vector3(-37.31, 0, -24.27)
-rotation = Vector3(0, -0.412, 0)
-scale = Vector3(1.5, 1.395, 1.5)
-
-[node name="Bush_temp_climate_013" parent="NorthWard/GardenTree4" index="0"]
-material_override = SubResource("StandardMaterial3D_foliage")
-
-[node name="GardenTree5" parent="NorthWard" instance=ExtResource("bush3")]
-position = Vector3(-43.3, 0, -25.5)
-rotation = Vector3(0, 0.498, 0)
-scale = Vector3(1.37, 1.575, 1.37)
-
-[node name="Bush_temp_climate_003" parent="NorthWard/GardenTree5" index="0"]
-material_override = SubResource("StandardMaterial3D_foliage")
-
-[node name="GardenTree6" parent="NorthWard" instance=ExtResource("bush10")]
-position = Vector3(-44.88, 0, -19.16)
-rotation = Vector3(0, 1.408, 0)
-scale = Vector3(1.36, 1.265, 1.36)
-
-[node name="Bush_temp_climate_010" parent="NorthWard/GardenTree6" index="0"]
-material_override = SubResource("StandardMaterial3D_foliage")
-
-[node name="GardenTree7" parent="NorthWard" instance=ExtResource("bush13")]
-position = Vector3(-50.33, 0, -27.27)
-rotation = Vector3(0, 2.318, 0)
-scale = Vector3(1.28, 1.472, 1.28)
-
-[node name="Bush_temp_climate_013" parent="NorthWard/GardenTree7" index="0"]
-material_override = SubResource("StandardMaterial3D_foliage")
-
-[node name="GardenTree8" parent="NorthWard" instance=ExtResource("bush3")]
-position = Vector3(-54.7, 0, -18.6)
-rotation = Vector3(0, -3.055, 0)
-scale = Vector3(1.67, 1.553, 1.67)
-
-[node name="Bush_temp_climate_003" parent="NorthWard/GardenTree8" index="0"]
-material_override = SubResource("StandardMaterial3D_foliage")
-
-[node name="GardenTree9" parent="NorthWard" instance=ExtResource("bush10")]
-position = Vector3(-59.55, 0, -21)
-rotation = Vector3(0, -2.145, 0)
-scale = Vector3(1.28, 1.472, 1.28)
-
-[node name="Bush_temp_climate_010" parent="NorthWard/GardenTree9" index="0"]
-material_override = SubResource("StandardMaterial3D_foliage")
-
-[node name="GardenTree10" parent="NorthWard" instance=ExtResource("bush13")]
-position = Vector3(-63.06, 0, -18.4)
-rotation = Vector3(0, -1.235, 0)
-scale = Vector3(1.4, 1.302, 1.4)
-
-[node name="Bush_temp_climate_013" parent="NorthWard/GardenTree10" index="0"]
-material_override = SubResource("StandardMaterial3D_foliage")
-
-[node name="GardenTree11" parent="NorthWard" instance=ExtResource("bush3")]
-position = Vector3(-26.8, 0, -31.02)
-rotation = Vector3(0, -0.325, 0)
-scale = Vector3(1.46, 1.679, 1.46)
-
-[node name="Bush_temp_climate_003" parent="NorthWard/GardenTree11" index="0"]
-material_override = SubResource("StandardMaterial3D_foliage")
-
-[node name="GardenTree12" parent="NorthWard" instance=ExtResource("bush10")]
-position = Vector3(-38.2, 0, -31.02)
-rotation = Vector3(0, 0.585, 0)
-scale = Vector3(1.21, 1.125, 1.21)
-
-[node name="Bush_temp_climate_010" parent="NorthWard/GardenTree12" index="0"]
-material_override = SubResource("StandardMaterial3D_foliage")
-
-[node name="SouthWard" type="Node3D" parent="."]
-
-[node name="SouthWardHall" parent="SouthWard" instance=ExtResource("kazarm")]
-position = Vector3(-28.63, 0, 21.54)
-rotation = Vector3(0, 3.05, 0)
-scale = Vector3(0.49, 0.64, 0.77)
-
-[node name="kazarm_1" parent="SouthWard/SouthWardHall" index="0"]
-material_override = SubResource("ShaderMaterial_clay")
-
-[node name="LowerWarehouse" parent="SouthWard" instance=ExtResource("kiosk")]
-position = Vector3(-31.26, 0, 26.15)
-rotation = Vector3(0, 0.18, 0)
-scale = Vector3(0.67, 0.54, 0.62)
-
-[node name="watchtoer_1" parent="SouthWard/LowerWarehouse" index="0"]
-material_override = SubResource("ShaderMaterial_ochre")
-
-[node name="LowerKiosk" parent="SouthWard" instance=ExtResource("kiosk")]
-position = Vector3(-24.69, 0, 25.13)
-rotation = Vector3(0, 2.23, 0)
-scale = Vector3(0.59, 0.57, 0.58)
-
-[node name="watchtoer_1" parent="SouthWard/LowerKiosk" index="0"]
-material_override = SubResource("ShaderMaterial_sage")
-
-[node name="CraftsLaneHouse" parent="SouthWard" instance=ExtResource("kazarm")]
-position = Vector3(-41.1, 0, 20.05)
-rotation = Vector3(0, 0.18, 0)
-scale = Vector3(0.45, 0.56, 0.62)
-
-[node name="kazarm_1" parent="SouthWard/CraftsLaneHouse" index="0"]
+[node name="arsenal_2" parent="NorthWard/GuildHouse" index="0" unique_id=660771465]
 material_override = SubResource("ShaderMaterial_slate")
 
-[node name="MarketHouse" parent="SouthWard" instance=ExtResource("arsenal")]
-position = Vector3(-47.75, 0, 20.33)
-rotation = Vector3(0, 2.44, 0)
-scale = Vector3(0.51, 0.65, 0.53)
+[node name="NorthBarn" parent="NorthWard" unique_id=1187764103 instance=ExtResource("kiosk")]
+transform = Transform3D(-0.2355243, 0, 0.5804298, 0, 0.63, 0, -0.62723863, 0, -0.21794786, -42.45, 0, -26.12)
 
-[node name="arsenal_2" parent="SouthWard/MarketHouse" index="0"]
-material_override = ExtResource("fortress_material")
-
-[node name="CraftsStall" parent="SouthWard" instance=ExtResource("kiosk")]
-position = Vector3(-45.48, 0, 26.17)
-rotation = Vector3(0, -1.13, 0)
-scale = Vector3(0.63, 0.62, 0.61)
-
-[node name="watchtoer_1" parent="SouthWard/CraftsStall" index="0"]
-material_override = SubResource("ShaderMaterial_clay")
-
-[node name="MarketLookout" parent="SouthWard" instance=ExtResource("tower")]
-position = Vector3(-38.01, 0, 25.5)
-rotation = Vector3(0, 1.28, 0)
-scale = Vector3(0.45, 0.57, 0.45)
-
-[node name="TOWER_5_BASE_01" parent="SouthWard/MarketLookout" index="0"]
+[node name="watchtoer_1" parent="NorthWard/NorthBarn" index="0" unique_id=421320970]
 material_override = SubResource("ShaderMaterial_sage")
 
-[node name="TOWER_5_BASE_02" parent="SouthWard/MarketLookout" index="1"]
-material_override = SubResource("ShaderMaterial_sage")
+[node name="PaversShop" parent="NorthWard" unique_id=357268774 instance=ExtResource("kiosk")]
+transform = Transform3D(0.5438567, 0, 0.26720288, 0, 0.64, 0, -0.27626064, 0, 0.5260253, -49.18, 0, -18.27)
 
-[node name="TOWER_5_UP_01" parent="SouthWard/MarketLookout" index="2"]
-material_override = SubResource("ShaderMaterial_sage")
-
-[node name="MarketOrchardHouse" parent="SouthWard" instance=ExtResource("kazarm")]
-position = Vector3(-58.65, 0, 24.15)
-rotation = Vector3(0, -0.07, 0)
-scale = Vector3(0.46, 0.57, 0.75)
-
-[node name="kazarm_1" parent="SouthWard/MarketOrchardHouse" index="0"]
-material_override = ExtResource("fortress_material")
-
-[node name="CaravanStop" parent="SouthWard" instance=ExtResource("arsenal")]
-position = Vector3(-58.24, 0, 18.3)
-rotation = Vector3(0, -0.62, 0)
-scale = Vector3(0.42, 0.53, 0.42)
-
-[node name="arsenal_2" parent="SouthWard/CaravanStop" index="0"]
+[node name="watchtoer_1" parent="NorthWard/PaversShop" index="0" unique_id=421320970]
 material_override = SubResource("ShaderMaterial_ochre")
 
-[node name="LowerTownhouse" parent="SouthWard" instance=ExtResource("arsenal")]
-position = Vector3(-26.52, 0, 34.89)
-rotation = Vector3(0, 2.68, 0)
-scale = Vector3(0.48, 0.55, 0.49)
+[node name="Cartwright" parent="NorthWard" unique_id=1874990903 instance=ExtResource("kazarm")]
+transform = Transform3D(-0.023667635, 0, 0.708756, 0, 0.59, 0, -0.3992992, 0, -0.04201005, -57.07, 0, -21.35)
 
-[node name="arsenal_2" parent="SouthWard/LowerTownhouse" index="0"]
+[node name="kazarm_1" parent="NorthWard/Cartwright" index="0" unique_id=1961398639]
 material_override = SubResource("ShaderMaterial_sage")
 
-[node name="LongWorkshop" parent="SouthWard" instance=ExtResource("kazarm")]
-position = Vector3(-43.54, 0, 35)
-rotation = Vector3(0, 0.14, 0)
-scale = Vector3(0.6, 0.67, 0.93)
+[node name="OrchardKeeper" parent="NorthWard" unique_id=1074797461 instance=ExtResource("arsenal")]
+transform = Transform3D(0.20009767, 0, -0.43889236, 0, 0.54, 0, 0.4030644, 0, 0.21788414, -63.42, 0, -23.44)
 
-[node name="kazarm_1" parent="SouthWard/LongWorkshop" index="0"]
+[node name="arsenal_2" parent="NorthWard/OrchardKeeper" index="0" unique_id=660771465]
+material_override = ExtResource("fortress_material")
+
+[node name="Tannery" parent="NorthWard" unique_id=1909047216 instance=ExtResource("kiosk")]
+transform = Transform3D(0.58624387, 0, 0.16304983, 0, 0.62, 0, -0.16857696, 0, 0.5670227, -60, 0, -26.78)
+
+[node name="watchtoer_1" parent="NorthWard/Tannery" index="0" unique_id=421320970]
 material_override = SubResource("ShaderMaterial_clay")
 
-[node name="SouthCornerHouse" parent="SouthWard" instance=ExtResource("kiosk")]
-position = Vector3(-36.8, 0, 32.28)
-rotation = Vector3(0, -1.76, 0)
-scale = Vector3(0.64, 0.59, 0.67)
+[node name="UpperHall" parent="NorthWard" unique_id=441770990 instance=ExtResource("kazarm")]
+transform = Transform3D(0.4572198, 0, -0.081235945, 0, 0.72, 0, 0.05049802, 0, 0.7355275, -28.71, 0, -33.3)
 
-[node name="watchtoer_1" parent="SouthWard/SouthCornerHouse" index="0"]
+[node name="kazarm_1" parent="NorthWard/UpperHall" index="0" unique_id=1961398639]
+material_override = ExtResource("fortress_material")
+
+[node name="UpperScholars" parent="NorthWard" unique_id=302129271 instance=ExtResource("arsenal")]
+transform = Transform3D(0.46823248, 0, -0.21748276, 0, 0.62, 0, 0.22618206, 0, 0.45022357, -39.63, 0, -32.8)
+
+[node name="arsenal_2" parent="NorthWard/UpperScholars" index="0" unique_id=660771465]
 material_override = SubResource("ShaderMaterial_sage")
 
-[node name="LowerCourtyard" parent="SouthWard" instance=ExtResource("arsenal")]
-position = Vector3(-56.41, 0, 36.5)
-rotation = Vector3(0, 0.66, 0)
-scale = Vector3(0.47, 0.55, 0.56)
+[node name="UpperKeeper" parent="NorthWard" unique_id=922067122 instance=ExtResource("kiosk")]
+transform = Transform3D(0.660327, 0, 0.25510997, 0, 0.63, 0, -0.28699872, 0, 0.58695734, -45.14, 0, -31.62)
 
-[node name="arsenal_2" parent="SouthWard/LowerCourtyard" index="0"]
-material_override = SubResource("ShaderMaterial_slate")
+[node name="watchtoer_1" parent="NorthWard/UpperKeeper" index="0" unique_id=421320970]
+material_override = ExtResource("fortress_material")
 
-[node name="LowGardenStore" parent="SouthWard" instance=ExtResource("kiosk")]
-position = Vector3(-61.68, 0, 33.09)
-rotation = Vector3(0, -0.13, 0)
-scale = Vector3(0.68, 0.63, 0.65)
+[node name="GardenTree1" parent="NorthWard" unique_id=1492324356 instance=ExtResource("bush10")]
+transform = Transform3D(-1.2699999, 0, 0.000517279, 0, 1.46, 0, -0.000517279, 0, -1.2699999, -23.9, 0, -22.65)
 
-[node name="watchtoer_1" parent="SouthWard/LowGardenStore" index="0"]
-material_override = SubResource("ShaderMaterial_clay")
+[node name="Bush_temp_climate_010" parent="NorthWard/GardenTree1" index="0" unique_id=1422342731]
+material_override = SubResource("StandardMaterial3D_foliage")
 
-[node name="SouthWestInn" parent="SouthWard" instance=ExtResource("kazarm")]
-position = Vector3(-43.82, 0, 41.42)
-rotation = Vector3(0, 3.1, 0)
-scale = Vector3(0.49, 0.56, 0.76)
+[node name="GardenTree2" parent="NorthWard" unique_id=227460892 instance=ExtResource("bush13")]
+transform = Transform3D(-0.9763672, 0, -1.2549132, 0, 1.479, 0, 1.2549132, 0, -0.9763672, -30.43, 0, -18.16)
 
-[node name="kazarm_1" parent="SouthWard/SouthWestInn" index="0"]
+[node name="Bush_temp_climate_013" parent="NorthWard/GardenTree2" index="0" unique_id=82247199]
+material_override = SubResource("StandardMaterial3D_foliage")
+
+[node name="GardenTree3" parent="NorthWard" unique_id=1687669253 instance=ExtResource("bush8")]
+transform = Transform3D(0.3447325, 0, -1.3568933, 0, 1.61, 0, 1.3568933, 0, 0.3447325, -32.03, 0, -24.09)
+
+[node name="Bush_temp_climate_008" parent="NorthWard/GardenTree3" index="0" unique_id=1693864812]
+material_override = SubResource("StandardMaterial3D_foliage")
+
+[node name="GardenTree4" parent="NorthWard" unique_id=1482678577 instance=ExtResource("bush13")]
+transform = Transform3D(1.3744826, 0, -0.60066414, 0, 1.395, 0, 0.60066414, 0, 1.3744826, -37.31, 0, -24.27)
+
+[node name="Bush_temp_climate_013" parent="NorthWard/GardenTree4" index="0" unique_id=82247199]
+material_override = SubResource("StandardMaterial3D_foliage")
+
+[node name="GardenTree5" parent="NorthWard" unique_id=1801308659 instance=ExtResource("bush3")]
+transform = Transform3D(1.2035993, 0, 0.6544071, 0, 1.575, 0, -0.6544071, 0, 1.2035993, -43.3, 0, -25.5)
+
+[node name="Bush_temp_climate_003" parent="NorthWard/GardenTree5" index="0" unique_id=594110079]
+material_override = SubResource("StandardMaterial3D_foliage")
+
+[node name="GardenTree6" parent="NorthWard" unique_id=113027615 instance=ExtResource("bush10")]
+transform = Transform3D(0.22042635, 0, 1.342018, 0, 1.265, 0, -1.342018, 0, 0.22042635, -44.88, 0, -19.16)
+
+[node name="Bush_temp_climate_010" parent="NorthWard/GardenTree6" index="0" unique_id=1422342731]
+material_override = SubResource("StandardMaterial3D_foliage")
+
+[node name="GardenTree7" parent="NorthWard" unique_id=1940294627 instance=ExtResource("bush13")]
+transform = Transform3D(-0.8698753, 0, 0.9389978, 0, 1.472, 0, -0.9389978, 0, -0.8698753, -50.33, 0, -27.27)
+
+[node name="Bush_temp_climate_013" parent="NorthWard/GardenTree7" index="0" unique_id=82247199]
+material_override = SubResource("StandardMaterial3D_foliage")
+
+[node name="GardenTree8" parent="NorthWard" unique_id=341630894 instance=ExtResource("bush3")]
+transform = Transform3D(-1.6637428, 0, -0.14442895, 0, 1.553, 0, 0.14442895, 0, -1.6637428, -54.7, 0, -18.6)
+
+[node name="Bush_temp_climate_003" parent="NorthWard/GardenTree8" index="0" unique_id=594110079]
+material_override = SubResource("StandardMaterial3D_foliage")
+
+[node name="GardenTree9" parent="NorthWard" unique_id=1696946266 instance=ExtResource("bush10")]
+transform = Transform3D(-0.6952529, 0, -1.0747201, 0, 1.472, 0, 1.0747201, 0, -0.6952529, -59.55, 0, -21)
+
+[node name="Bush_temp_climate_010" parent="NorthWard/GardenTree9" index="0" unique_id=1422342731]
+material_override = SubResource("StandardMaterial3D_foliage")
+
+[node name="GardenTree10" parent="NorthWard" unique_id=930059277 instance=ExtResource("bush13")]
+transform = Transform3D(0.46132955, 0, -1.3218074, 0, 1.302, 0, 1.3218074, 0, 0.46132955, -63.06, 0, -18.4)
+
+[node name="Bush_temp_climate_013" parent="NorthWard/GardenTree10" index="0" unique_id=82247199]
+material_override = SubResource("StandardMaterial3D_foliage")
+
+[node name="GardenTree11" parent="NorthWard" unique_id=277356418 instance=ExtResource("bush3")]
+transform = Transform3D(1.3835701, 0, -0.46619084, 0, 1.679, 0, 0.46619084, 0, 1.3835701, -26.8, 0, -31.02)
+
+[node name="Bush_temp_climate_003" parent="NorthWard/GardenTree11" index="0" unique_id=594110079]
+material_override = SubResource("StandardMaterial3D_foliage")
+
+[node name="GardenTree12" parent="NorthWard" unique_id=1434106734 instance=ExtResource("bush10")]
+transform = Transform3D(1.0087917, 0, 0.6681613, 0, 1.125, 0, -0.6681613, 0, 1.0087917, -38.2, 0, -31.02)
+
+[node name="Bush_temp_climate_010" parent="NorthWard/GardenTree12" index="0" unique_id=1422342731]
+material_override = SubResource("StandardMaterial3D_foliage")
+
+[node name="RowHouse11_01" parent="NorthWard" unique_id=912836128 instance=ExtResource("kazarm")]
+transform = Transform3D(-0.41, 0, 1.4704053e-06, 0, 0.53, 0, -1.0394244e-06, 0, -0.58, -57.5, 0, -38)
+
+[node name="kazarm_1" parent="NorthWard/RowHouse11_01" index="0" unique_id=1961398639]
 material_override = SubResource("ShaderMaterial_ochre")
 
-[node name="SouthLaneHome" parent="SouthWard" instance=ExtResource("kazarm")]
-position = Vector3(-28.89, 0, 41.78)
-rotation = Vector3(0, 1.55, 0)
-scale = Vector3(0.38, 0.63, 0.73)
+[node name="RowHouse11_02" parent="NorthWard" unique_id=1148059314 instance=ExtResource("kazarm")]
+transform = Transform3D(0.41, 0, 0, 0, 0.53, 0, 0, 0, 0.58, -65.5, 0, -40)
 
-[node name="kazarm_1" parent="SouthWard/SouthLaneHome" index="0"]
+[node name="kazarm_1" parent="NorthWard/RowHouse11_02" index="0" unique_id=1961398639]
+material_override = SubResource("ShaderMaterial_sage")
+
+[node name="RowHouse11_03" parent="NorthWard" unique_id=1125837080 instance=ExtResource("kazarm")]
+transform = Transform3D(3.9589565e-07, 0, -0.58, 0, 0.53, 0, 0.41, 0, 5.600475e-07, -66, 0, -34)
+
+[node name="kazarm_1" parent="NorthWard/RowHouse11_03" index="0" unique_id=1961398639]
 material_override = SubResource("ShaderMaterial_slate")
 
-[node name="GardenTree1" parent="SouthWard" instance=ExtResource("bush10")]
-position = Vector3(-25.64, 0, 19.49)
-rotation = Vector3(0, -3.142, 0)
-scale = Vector3(1.65, 1.897, 1.65)
+[node name="RowHouse12_01" parent="NorthWard" unique_id=1501666297 instance=ExtResource("arsenal")]
+transform = Transform3D(-0.47, 0, 1.2168872e-06, 0, 0.56, 0, -1.1915354e-06, 0, -0.48, -67, 0, -18.5)
 
-[node name="Bush_temp_climate_010" parent="SouthWard/GardenTree1" index="0"]
+[node name="arsenal_2" parent="NorthWard/RowHouse12_01" index="0" unique_id=660771465]
+material_override = SubResource("ShaderMaterial_slate")
+
+[node name="RowHouse12_02" parent="NorthWard" unique_id=1180748865 instance=ExtResource("kiosk")]
+transform = Transform3D(5.793595e-07, 0, -0.59, 0, 0.65, 0, 0.6, 0, 5.697035e-07, -60.5, 0, -18)
+
+[node name="watchtoer_1" parent="NorthWard/RowHouse12_02" index="0" unique_id=421320970]
+material_override = SubResource("ShaderMaterial_ochre")
+
+[node name="RowHouse21_01" parent="NorthWard" unique_id=506157374 instance=ExtResource("kazarm")]
+transform = Transform3D(-0.41, 0, 1.4704053e-06, 0, 0.53, 0, -1.0394244e-06, 0, -0.58, -46, 0, -40.5)
+
+[node name="kazarm_1" parent="NorthWard/RowHouse21_01" index="0" unique_id=1961398639]
+material_override = SubResource("ShaderMaterial_sage")
+
+[node name="RowHouse21_02" parent="NorthWard" unique_id=2073113780 instance=ExtResource("kazarm")]
+transform = Transform3D(-0.41, 0, 1.4704053e-06, 0, 0.53, 0, -1.0394244e-06, 0, -0.58, -47.5, 0, -36)
+
+[node name="kazarm_1" parent="NorthWard/RowHouse21_02" index="0" unique_id=1961398639]
+material_override = SubResource("ShaderMaterial_slate")
+
+[node name="RowHouse21_03" parent="NorthWard" unique_id=1295960123 instance=ExtResource("arsenal")]
+transform = Transform3D(4.538316e-07, 0, -0.48, 0, 0.56, 0, 0.47, 0, 4.634876e-07, -38, 0, -38.5)
+
+[node name="arsenal_2" parent="NorthWard/RowHouse21_03" index="0" unique_id=660771465]
+material_override = SubResource("ShaderMaterial_ochre")
+
+[node name="RowHouse21_04" parent="NorthWard" unique_id=1487302419 instance=ExtResource("kiosk")]
+transform = Transform3D(-0.6, 0, 1.4957571e-06, 0, 0.65, 0, -1.5211091e-06, 0, -0.59, -49.5, 0, -32)
+
+[node name="watchtoer_1" parent="NorthWard/RowHouse21_04" index="0" unique_id=421320970]
+material_override = SubResource("ShaderMaterial_sage")
+
+[node name="RowHouse21_05" parent="NorthWard" unique_id=1985003086 instance=ExtResource("kiosk")]
+transform = Transform3D(-2.171994e-06, 0, 0.59, 0, 0.65, 0, -0.6, 0, -2.1357941e-06, -42, 0, -37.5)
+
+[node name="watchtoer_1" parent="NorthWard/RowHouse21_05" index="0" unique_id=421320970]
+material_override = SubResource("ShaderMaterial_slate")
+
+[node name="RowHouse31_01" parent="NorthWard" unique_id=1494854636 instance=ExtResource("kazarm")]
+transform = Transform3D(-0.41, 0, 1.4704053e-06, 0, 0.53, 0, -1.0394244e-06, 0, -0.58, -27.5, 0, -38.5)
+
+[node name="kazarm_1" parent="NorthWard/RowHouse31_01" index="0" unique_id=1961398639]
+material_override = SubResource("ShaderMaterial_slate")
+
+[node name="RowHouseWest01" parent="NorthWard" unique_id=714873903 instance=ExtResource("kazarm")]
+transform = Transform3D(1.16149096e-07, 0, 0.58, 0, 0.53, 0, -0.37, 0, 1.8207155e-07, -72.1, 0, -39.1)
+
+[node name="kazarm_1" parent="NorthWard/RowHouseWest01" index="0" unique_id=1961398639]
+material_override = SubResource("ShaderMaterial_sage")
+
+[node name="RowHouseWest02" parent="NorthWard" unique_id=881222213 instance=ExtResource("arsenal")]
+transform = Transform3D(0.47, 0, 0, 0, 0.56, 0, 0, 0, 0.48, -72.45, 0, -33.35)
+
+[node name="arsenal_2" parent="NorthWard/RowHouseWest02" index="0" unique_id=660771465]
+material_override = SubResource("ShaderMaterial_ochre")
+
+[node name="RowHouseWest03" parent="NorthWard" unique_id=1538852896 instance=ExtResource("kazarm")]
+transform = Transform3D(1.16149096e-07, 0, 0.58, 0, 0.53, 0, -0.37, 0, 1.8207155e-07, -72.1, 0, -24.65)
+
+[node name="kazarm_1" parent="NorthWard/RowHouseWest03" index="0" unique_id=1961398639]
+material_override = SubResource("ShaderMaterial_sage")
+
+[node name="RowHouseWest04" parent="NorthWard" unique_id=33779341 instance=ExtResource("arsenal")]
+transform = Transform3D(0.47, 0, 0, 0, 0.56, 0, 0, 0, 0.48, -72.45, 0, -19.1)
+
+[node name="arsenal_2" parent="NorthWard/RowHouseWest04" index="0" unique_id=660771465]
+material_override = SubResource("ShaderMaterial_ochre")
+
+[node name="NorthHighStreetEnd" parent="NorthWard" unique_id=1202199310 instance=ExtResource("kazarm")]
+transform = Transform3D(1.5695824e-07, 0, 0.65, 0, 0.66, 0, -0.5, 0, 2.040457e-07, -76.65, 0, -29)
+
+[node name="kazarm_1" parent="NorthWard/NorthHighStreetEnd" index="0" unique_id=1961398639]
+material_override = SubResource("ShaderMaterial_sage")
+
+[node name="NorthStreetEnd" parent="NorthWard" unique_id=1241813204 instance=ExtResource("kazarm")]
+transform = Transform3D(1.600974e-07, 0, 0.65, 0, 0.63, 0, -0.51, 0, 2.040457e-07, -76.55, 0, -15)
+
+[node name="kazarm_1" parent="NorthWard/NorthStreetEnd" index="0" unique_id=1961398639]
+material_override = SubResource("ShaderMaterial_ochre")
+
+[node name="SouthWard" type="Node3D" parent="." unique_id=1666611371]
+
+[node name="SouthEndShop" parent="SouthWard" unique_id=364711072 instance=ExtResource("kiosk")]
+transform = Transform3D(-0.40642837, 0, 0.4548802, 0, 0.64, 0, -0.4548802, 0, -0.40642837, -48.8, 0, 33.3)
+
+[node name="watchtoer_1" parent="SouthWard/SouthEndShop" index="0" unique_id=421320970]
+material_override = SubResource("ShaderMaterial_ochre")
+
+[node name="SouthWardHall" parent="SouthWard" unique_id=1510154381 instance=ExtResource("kazarm")]
+transform = Transform3D(-0.48794606, 0, 0.07042781, 0, 0.64, 0, -0.0448177, 0, -0.7667724, -28.63, 0, 21.54)
+
+[node name="kazarm_1" parent="SouthWard/SouthWardHall" index="0" unique_id=1961398639]
+material_override = SubResource("ShaderMaterial_clay")
+
+[node name="LowerWarehouse" parent="SouthWard" unique_id=431251333 instance=ExtResource("kiosk")]
+transform = Transform3D(0.6591753, 0, 0.11099834, 0, 0.54, 0, -0.119949825, 0, 0.6099831, -31.26, 0, 26.15)
+
+[node name="watchtoer_1" parent="SouthWard/LowerWarehouse" index="0" unique_id=421320970]
+material_override = SubResource("ShaderMaterial_ochre")
+
+[node name="LowerKiosk" parent="SouthWard" unique_id=1053478284 instance=ExtResource("kiosk")]
+transform = Transform3D(-0.36136764, 0, 0.4584785, 0, 0.57, 0, -0.4663833, 0, -0.35524276, -24.69, 0, 25.13)
+
+[node name="watchtoer_1" parent="SouthWard/LowerKiosk" index="0" unique_id=421320970]
+material_override = SubResource("ShaderMaterial_sage")
+
+[node name="CraftsLaneHouse" parent="SouthWard" unique_id=1957429172 instance=ExtResource("kazarm")]
+transform = Transform3D(0.44272965, 0, 0.11099834, 0, 0.56, 0, -0.080563314, 0, 0.6099831, -41.1, 0, 20.05)
+
+[node name="kazarm_1" parent="SouthWard/CraftsLaneHouse" index="0" unique_id=1961398639]
+material_override = SubResource("ShaderMaterial_slate")
+
+[node name="MarketHouse" parent="SouthWard" unique_id=728056933 instance=ExtResource("arsenal")]
+transform = Transform3D(-0.38954577, 0, 0.34208053, 0, 0.65, 0, -0.32917184, 0, -0.40482205, -47.75, 0, 20.33)
+
+[node name="arsenal_2" parent="SouthWard/MarketHouse" index="0" unique_id=660771465]
+material_override = ExtResource("fortress_material")
+
+[node name="CraftsStall" parent="SouthWard" unique_id=1737938435 instance=ExtResource("kiosk")]
+transform = Transform3D(0.2687957, 0, -0.5516915, 0, 0.62, 0, 0.5697797, 0, 0.2602625, -45.48, 0, 26.17)
+
+[node name="watchtoer_1" parent="SouthWard/CraftsStall" index="0" unique_id=421320970]
+material_override = SubResource("ShaderMaterial_clay")
+
+[node name="MarketLookout" parent="SouthWard" unique_id=978718453 instance=ExtResource("tower")]
+transform = Transform3D(0.12902185, 0, 0.43110713, 0, 0.57, 0, -0.43110713, 0, 0.12902185, -38.01, 0, 25.5)
+
+[node name="TOWER_5_BASE_01" parent="SouthWard/MarketLookout" index="0" unique_id=918262015]
+material_override = SubResource("ShaderMaterial_sage")
+
+[node name="TOWER_5_BASE_02" parent="SouthWard/MarketLookout" index="1" unique_id=2003071065]
+material_override = SubResource("ShaderMaterial_sage")
+
+[node name="TOWER_5_UP_01" parent="SouthWard/MarketLookout" index="2" unique_id=1219170755]
+material_override = SubResource("ShaderMaterial_sage")
+
+[node name="MarketOrchardHouse" parent="SouthWard" unique_id=731169605 instance=ExtResource("kazarm")]
+transform = Transform3D(0.45887348, 0, -0.052457135, 0, 0.57, 0, 0.03217371, 0, 0.7481633, -58.65, 0, 24.15)
+
+[node name="kazarm_1" parent="SouthWard/MarketOrchardHouse" index="0" unique_id=1961398639]
+material_override = ExtResource("fortress_material")
+
+[node name="CaravanStop" parent="SouthWard" unique_id=473534116 instance=ExtResource("arsenal")]
+transform = Transform3D(0.34182894, 0, -0.24403475, 0, 0.53, 0, 0.24403475, 0, 0.34182894, -58.24, 0, 18.3)
+
+[node name="arsenal_2" parent="SouthWard/CaravanStop" index="0" unique_id=660771465]
+material_override = SubResource("ShaderMaterial_ochre")
+
+[node name="LowerTownhouse" parent="SouthWard" unique_id=631794775 instance=ExtResource("arsenal")]
+transform = Transform3D(-0.42976525, 0, 0.21823354, 0, 0.55, 0, -0.21377979, 0, -0.43871874, -26.52, 0, 34.89)
+
+[node name="arsenal_2" parent="SouthWard/LowerTownhouse" index="0" unique_id=660771465]
+material_override = SubResource("ShaderMaterial_sage")
+
+[node name="LongWorkshop" parent="SouthWard" unique_id=987219243 instance=ExtResource("kazarm")]
+transform = Transform3D(0.5941296, 0, 0.12977509, 0, 0.67, 0, -0.08372587, 0, 0.9209009, -43.54, 0, 35)
+
+[node name="kazarm_1" parent="SouthWard/LongWorkshop" index="0" unique_id=1961398639]
+material_override = SubResource("ShaderMaterial_clay")
+
+[node name="SouthCornerHouse" parent="SouthWard" unique_id=83774430 instance=ExtResource("kiosk")]
+transform = Transform3D(-0.120369166, 0, -0.6580434, 0, 0.59, 0, 0.6285787, 0, -0.12601148, -36.8, 0, 32.28)
+
+[node name="watchtoer_1" parent="SouthWard/SouthCornerHouse" index="0" unique_id=421320970]
+material_override = SubResource("ShaderMaterial_sage")
+
+[node name="LowerCourtyard" parent="SouthWard" unique_id=655281573 instance=ExtResource("arsenal")]
+transform = Transform3D(0.37129635, 0, 0.34334543, 0, 0.55, 0, -0.2881649, 0, 0.44239563, -56.41, 0, 36.5)
+
+[node name="arsenal_2" parent="SouthWard/LowerCourtyard" index="0" unique_id=660771465]
+material_override = SubResource("ShaderMaterial_slate")
+
+[node name="LowGardenStore" parent="SouthWard" unique_id=1522171660 instance=ExtResource("kiosk")]
+transform = Transform3D(0.6742621, 0, -0.08426219, 0, 0.63, 0, 0.08815122, 0, 0.6445152, -61.68, 0, 33.09)
+
+[node name="watchtoer_1" parent="SouthWard/LowGardenStore" index="0" unique_id=421320970]
+material_override = SubResource("ShaderMaterial_clay")
+
+[node name="SouthWestInn" parent="SouthWard" unique_id=1031349652 instance=ExtResource("kazarm")]
+transform = Transform3D(-0.48957622, 0, 0.031601377, 0, 0.56, 0, -0.020374572, 0, -0.7593427, -43.82, 0, 41.42)
+
+[node name="kazarm_1" parent="SouthWard/SouthWestInn" index="0" unique_id=1961398639]
+material_override = SubResource("ShaderMaterial_ochre")
+
+[node name="SouthLaneHome" parent="SouthWard" unique_id=213860122 instance=ExtResource("kazarm")]
+transform = Transform3D(0.007902053, 0, 0.7298422, 0, 0.63, 0, -0.37991783, 0, 0.01518026, -28.89, 0, 41.78)
+
+[node name="kazarm_1" parent="SouthWard/SouthLaneHome" index="0" unique_id=1961398639]
+material_override = SubResource("ShaderMaterial_slate")
+
+[node name="GardenTree1" parent="SouthWard" unique_id=1589948595 instance=ExtResource("bush10")]
+transform = Transform3D(-1.6499999, 0, 0.00067205547, 0, 1.897, 0, -0.00067205547, 0, -1.6499999, -25.64, 0, 19.49)
+
+[node name="Bush_temp_climate_010" parent="SouthWard/GardenTree1" index="0" unique_id=1422342731]
 material_override = SubResource("StandardMaterial3D_foliage")
 
-[node name="GardenTree2" parent="SouthWard" instance=ExtResource("bush8")]
-position = Vector3(-30.6, 0, 17.82)
-rotation = Vector3(0, -2.232, 0)
-scale = Vector3(1.35, 1.256, 1.35)
+[node name="GardenTree2" parent="SouthWard" unique_id=1281767416 instance=ExtResource("bush8")]
+transform = Transform3D(-0.828991, 0, -1.0654924, 0, 1.256, 0, 1.0654924, 0, -0.828991, -30.6, 0, 17.82)
 
-[node name="Bush_temp_climate_008" parent="SouthWard/GardenTree2" index="0"]
+[node name="Bush_temp_climate_008" parent="SouthWard/GardenTree2" index="0" unique_id=1693864812]
 material_override = SubResource("StandardMaterial3D_foliage")
 
-[node name="GardenTree3" parent="SouthWard" instance=ExtResource("bush13")]
-position = Vector3(-26.8, 0, 25.26)
-rotation = Vector3(0, -1.322, 0)
-scale = Vector3(1.45, 1.667, 1.45)
+[node name="GardenTree3" parent="SouthWard" unique_id=902757360 instance=ExtResource("bush13")]
+transform = Transform3D(0.3570444, 0, -1.4053538, 0, 1.667, 0, 1.4053538, 0, 0.3570444, -26.8, 0, 25.26)
 
-[node name="Bush_temp_climate_013" parent="SouthWard/GardenTree3" index="0"]
+[node name="Bush_temp_climate_013" parent="SouthWard/GardenTree3" index="0" unique_id=82247199]
 material_override = SubResource("StandardMaterial3D_foliage")
 
-[node name="GardenTree4" parent="SouthWard" instance=ExtResource("bush13")]
-position = Vector3(-37.15, 0, 19.63)
-rotation = Vector3(0, -0.412, 0)
-scale = Vector3(1.6, 1.488, 1.6)
+[node name="GardenTree4" parent="SouthWard" unique_id=427567271 instance=ExtResource("bush13")]
+transform = Transform3D(1.4661149, 0, -0.64070845, 0, 1.488, 0, 0.64070845, 0, 1.4661149, -37.15, 0, 19.63)
 
-[node name="Bush_temp_climate_013" parent="SouthWard/GardenTree4" index="0"]
+[node name="Bush_temp_climate_013" parent="SouthWard/GardenTree4" index="0" unique_id=82247199]
 material_override = SubResource("StandardMaterial3D_foliage")
 
-[node name="GardenTree5" parent="SouthWard" instance=ExtResource("bush10")]
-position = Vector3(-44.73, 0, 23.53)
-rotation = Vector3(0, 0.498, 0)
-scale = Vector3(1.47, 1.69, 1.47)
+[node name="GardenTree5" parent="SouthWard" unique_id=1077887295 instance=ExtResource("bush10")]
+transform = Transform3D(1.2914534, 0, 0.70217407, 0, 1.69, 0, -0.70217407, 0, 1.2914534, -44.73, 0, 23.53)
 
-[node name="Bush_temp_climate_010" parent="SouthWard/GardenTree5" index="0"]
+[node name="Bush_temp_climate_010" parent="SouthWard/GardenTree5" index="0" unique_id=1422342731]
 material_override = SubResource("StandardMaterial3D_foliage")
 
-[node name="GardenTree6" parent="SouthWard" instance=ExtResource("bush13")]
-position = Vector3(-49.56, 0, 22.76)
-rotation = Vector3(0, 1.408, 0)
-scale = Vector3(1.32, 1.228, 1.32)
+[node name="GardenTree6" parent="SouthWard" unique_id=538513036 instance=ExtResource("bush13")]
+transform = Transform3D(0.21394323, 0, 1.3025469, 0, 1.228, 0, -1.3025469, 0, 0.21394323, -49.56, 0, 22.76)
 
-[node name="Bush_temp_climate_013" parent="SouthWard/GardenTree6" index="0"]
+[node name="Bush_temp_climate_013" parent="SouthWard/GardenTree6" index="0" unique_id=82247199]
 material_override = SubResource("StandardMaterial3D_foliage")
 
-[node name="GardenTree7" parent="SouthWard" instance=ExtResource("bush10")]
-position = Vector3(-50.78, 0, 26.5)
-rotation = Vector3(0, 2.318, 0)
-scale = Vector3(1.4, 1.61, 1.4)
+[node name="GardenTree7" parent="SouthWard" unique_id=1252100367 instance=ExtResource("bush10")]
+transform = Transform3D(-0.95142615, 0, 1.0270288, 0, 1.61, 0, -1.0270288, 0, -0.95142615, -50.78, 0, 26.5)
 
-[node name="Bush_temp_climate_010" parent="SouthWard/GardenTree7" index="0"]
+[node name="Bush_temp_climate_010" parent="SouthWard/GardenTree7" index="0" unique_id=1422342731]
 material_override = SubResource("StandardMaterial3D_foliage")
 
-[node name="GardenTree8" parent="SouthWard" instance=ExtResource("bush13")]
-position = Vector3(-55.23, 0, 20.9)
-rotation = Vector3(0, -3.055, 0)
-scale = Vector3(1.09, 1.014, 1.09)
+[node name="GardenTree8" parent="SouthWard" unique_id=508156855 instance=ExtResource("bush13")]
+transform = Transform3D(-1.085916, 0, -0.09426801, 0, 1.014, 0, 0.09426801, 0, -1.085916, -55.23, 0, 20.9)
 
-[node name="Bush_temp_climate_013" parent="SouthWard/GardenTree8" index="0"]
+[node name="Bush_temp_climate_013" parent="SouthWard/GardenTree8" index="0" unique_id=82247199]
 material_override = SubResource("StandardMaterial3D_foliage")
 
-[node name="GardenTree9" parent="SouthWard" instance=ExtResource("bush3")]
-position = Vector3(-59.75, 0, 27.02)
-rotation = Vector3(0, -2.145, 0)
-scale = Vector3(1.53, 1.759, 1.53)
+[node name="GardenTree9" parent="SouthWard" unique_id=1482391399 instance=ExtResource("bush3")]
+transform = Transform3D(-0.8310445, 0, -1.2846264, 0, 1.759, 0, 1.2846264, 0, -0.8310445, -59.75, 0, 27.02)
 
-[node name="Bush_temp_climate_003" parent="SouthWard/GardenTree9" index="0"]
+[node name="Bush_temp_climate_003" parent="SouthWard/GardenTree9" index="0" unique_id=594110079]
 material_override = SubResource("StandardMaterial3D_foliage")
 
-[node name="GardenTree10" parent="SouthWard" instance=ExtResource("bush3")]
-position = Vector3(-25.72, 0, 31.37)
-rotation = Vector3(0, -1.235, 0)
-scale = Vector3(1.34, 1.246, 1.34)
+[node name="GardenTree10" parent="SouthWard" unique_id=64813881 instance=ExtResource("bush3")]
+transform = Transform3D(0.4415583, 0, -1.2651587, 0, 1.246, 0, 1.2651587, 0, 0.4415583, -25.72, 0, 31.37)
 
-[node name="Bush_temp_climate_003" parent="SouthWard/GardenTree10" index="0"]
+[node name="Bush_temp_climate_003" parent="SouthWard/GardenTree10" index="0" unique_id=594110079]
 material_override = SubResource("StandardMaterial3D_foliage")
 
-[node name="GardenTree11" parent="SouthWard" instance=ExtResource("bush13")]
-position = Vector3(-32.57, 0, 35.37)
-rotation = Vector3(0, -0.325, 0)
-scale = Vector3(1.21, 1.391, 1.21)
+[node name="GardenTree11" parent="SouthWard" unique_id=842994330 instance=ExtResource("bush13")]
+transform = Transform3D(1.1466575, 0, -0.38636366, 0, 1.391, 0, 0.38636366, 0, 1.1466575, -32.57, 0, 35.37)
 
-[node name="Bush_temp_climate_013" parent="SouthWard/GardenTree11" index="0"]
+[node name="Bush_temp_climate_013" parent="SouthWard/GardenTree11" index="0" unique_id=82247199]
 material_override = SubResource("StandardMaterial3D_foliage")
 
-[node name="GardenTree12" parent="SouthWard" instance=ExtResource("bush10")]
-position = Vector3(-38.26, 0, 37.35)
-rotation = Vector3(0, 0.585, 0)
-scale = Vector3(1.52, 1.414, 1.52)
+[node name="GardenTree12" parent="SouthWard" unique_id=180868158 instance=ExtResource("bush10")]
+transform = Transform3D(1.2672424, 0, 0.839343, 0, 1.414, 0, -0.839343, 0, 1.2672424, -38.26, 0, 37.35)
 
-[node name="Bush_temp_climate_010" parent="SouthWard/GardenTree12" index="0"]
+[node name="Bush_temp_climate_010" parent="SouthWard/GardenTree12" index="0" unique_id=1422342731]
 material_override = SubResource("StandardMaterial3D_foliage")
 
-[node name="GardenTree13" parent="SouthWard" instance=ExtResource("bush13")]
-position = Vector3(-50.53, 0, 39.12)
-rotation = Vector3(0, 1.495, 0)
-scale = Vector3(1.49, 1.713, 1.49)
+[node name="GardenTree13" parent="SouthWard" unique_id=71751321 instance=ExtResource("bush13")]
+transform = Transform3D(0.11282841, 0, 1.485722, 0, 1.713, 0, -1.485722, 0, 0.11282841, -50.53, 0, 39.12)
 
-[node name="Bush_temp_climate_013" parent="SouthWard/GardenTree13" index="0"]
+[node name="Bush_temp_climate_013" parent="SouthWard/GardenTree13" index="0" unique_id=82247199]
 material_override = SubResource("StandardMaterial3D_foliage")
 
-[node name="GardenTree14" parent="SouthWard" instance=ExtResource("bush8")]
-position = Vector3(-44.14, 0, 39.35)
-rotation = Vector3(0, 2.405, 0)
-scale = Vector3(1.25, 1.163, 1.25)
+[node name="GardenTree14" parent="SouthWard" unique_id=885402029 instance=ExtResource("bush8")]
+transform = Transform3D(-0.9259522, 0, 0.83970976, 0, 1.163, 0, -0.83970976, 0, -0.9259522, -44.14, 0, 39.35)
 
-[node name="Bush_temp_climate_008" parent="SouthWard/GardenTree14" index="0"]
+[node name="Bush_temp_climate_008" parent="SouthWard/GardenTree14" index="0" unique_id=1693864812]
 material_override = SubResource("StandardMaterial3D_foliage")
 
-[node name="GardenTree15" parent="SouthWard" instance=ExtResource("bush10")]
-position = Vector3(-54.98, 0, 32.12)
-rotation = Vector3(0, -2.968, 0)
-scale = Vector3(1.55, 1.782, 1.55)
+[node name="GardenTree15" parent="SouthWard" unique_id=888760197 instance=ExtResource("bush10")]
+transform = Transform3D(-1.5267043, 0, -0.26771936, 0, 1.782, 0, 0.26771936, 0, -1.5267043, -54.98, 0, 32.12)
 
-[node name="Bush_temp_climate_010" parent="SouthWard/GardenTree15" index="0"]
+[node name="Bush_temp_climate_010" parent="SouthWard/GardenTree15" index="0" unique_id=1422342731]
 material_override = SubResource("StandardMaterial3D_foliage")
 
-[node name="GardenTree16" parent="SouthWard" instance=ExtResource("bush13")]
-position = Vector3(-61.97, 0, 39.06)
-rotation = Vector3(0, -2.058, 0)
-scale = Vector3(1.54, 1.432, 1.54)
+[node name="GardenTree16" parent="SouthWard" unique_id=1784381075 instance=ExtResource("bush13")]
+transform = Transform3D(-0.7209615, 0, -1.3608139, 0, 1.432, 0, 1.3608139, 0, -0.7209615, -61.97, 0, 39.06)
 
-[node name="Bush_temp_climate_013" parent="SouthWard/GardenTree16" index="0"]
+[node name="Bush_temp_climate_013" parent="SouthWard/GardenTree16" index="0" unique_id=82247199]
 material_override = SubResource("StandardMaterial3D_foliage")
 
-[editable path="Buildings/NorthHall"]
-[editable path="Buildings/NorthRoundHouse"]
+[node name="RowHouse15_01" parent="SouthWard" unique_id=327885318 instance=ExtResource("kazarm")]
+transform = Transform3D(3.9589565e-07, 0, -0.58, 0, 0.53, 0, 0.41, 0, 5.600475e-07, -65.5, 0, 20)
+
+[node name="kazarm_1" parent="SouthWard/RowHouse15_01" index="0" unique_id=1961398639]
+material_override = SubResource("ShaderMaterial_slate")
+
+[node name="RowHouse15_02" parent="SouthWard" unique_id=1443562983 instance=ExtResource("arsenal")]
+transform = Transform3D(-1.7013954e-06, 0, 0.48, 0, 0.56, 0, -0.47, 0, -1.7375952e-06, -65.5, 0, 25.5)
+
+[node name="arsenal_2" parent="SouthWard/RowHouse15_02" index="0" unique_id=660771465]
+material_override = SubResource("ShaderMaterial_ochre")
+
+[node name="RowHouse15_03" parent="SouthWard" unique_id=1791542732 instance=ExtResource("kiosk")]
+transform = Transform3D(-0.6, 0, 1.4957571e-06, 0, 0.65, 0, -1.5211091e-06, 0, -0.59, -62.5, 0, 18)
+
+[node name="watchtoer_1" parent="SouthWard/RowHouse15_03" index="0" unique_id=421320970]
+material_override = SubResource("ShaderMaterial_sage")
+
+[node name="RowHouse16_01" parent="SouthWard" unique_id=1774215483 instance=ExtResource("kazarm")]
+transform = Transform3D(3.9589565e-07, 0, -0.58, 0, 0.53, 0, 0.41, 0, 5.600475e-07, -67, 0, 36)
+
+[node name="kazarm_1" parent="SouthWard/RowHouse16_01" index="0" unique_id=1961398639]
+material_override = SubResource("ShaderMaterial_sage")
+
+[node name="RowHouse16_02" parent="SouthWard" unique_id=892076686 instance=ExtResource("kiosk")]
+transform = Transform3D(5.793595e-07, 0, -0.59, 0, 0.65, 0, 0.6, 0, 5.697035e-07, -57, 0, 41)
+
+[node name="watchtoer_1" parent="SouthWard/RowHouse16_02" index="0" unique_id=421320970]
+material_override = SubResource("ShaderMaterial_slate")
+
+[node name="RowHouse16_03" parent="SouthWard" unique_id=928066547 instance=ExtResource("kiosk")]
+transform = Transform3D(5.793595e-07, 0, -0.59, 0, 0.65, 0, 0.6, 0, 5.697035e-07, -65, 0, 41)
+
+[node name="watchtoer_1" parent="SouthWard/RowHouse16_03" index="0" unique_id=421320970]
+material_override = SubResource("ShaderMaterial_ochre")
+
+[node name="RowHouse16_04" parent="SouthWard" unique_id=1616277602 instance=ExtResource("kiosk")]
+transform = Transform3D(-0.6, 0, 1.4957571e-06, 0, 0.65, 0, -1.5211091e-06, 0, -0.59, -58, 0, 32)
+
+[node name="watchtoer_1" parent="SouthWard/RowHouse16_04" index="0" unique_id=421320970]
+material_override = SubResource("ShaderMaterial_sage")
+
+[node name="RowHouse16_05" parent="SouthWard" unique_id=1318372430 instance=ExtResource("kiosk")]
+transform = Transform3D(5.793595e-07, 0, -0.59, 0, 0.65, 0, 0.6, 0, 5.697035e-07, -64, 0, 36)
+
+[node name="watchtoer_1" parent="SouthWard/RowHouse16_05" index="0" unique_id=421320970]
+material_override = SubResource("ShaderMaterial_slate")
+
+[node name="RowHouse16_06" parent="SouthWard" unique_id=768815408 instance=ExtResource("kiosk")]
+transform = Transform3D(5.793595e-07, 0, -0.59, 0, 0.65, 0, 0.6, 0, 5.697035e-07, -61, 0, 36)
+
+[node name="watchtoer_1" parent="SouthWard/RowHouse16_06" index="0" unique_id=421320970]
+material_override = SubResource("ShaderMaterial_ochre")
+
+[node name="RowHouse36_01" parent="SouthWard" unique_id=459970075 instance=ExtResource("kiosk")]
+transform = Transform3D(5.793595e-07, 0, -0.59, 0, 0.65, 0, 0.6, 0, 5.697035e-07, -31, 0, 32.5)
+
+[node name="watchtoer_1" parent="SouthWard/RowHouse36_01" index="0" unique_id=421320970]
+material_override = SubResource("ShaderMaterial_ochre")
+
+[node name="RowHouseWest09" parent="SouthWard" unique_id=1315234010 instance=ExtResource("kazarm")]
+transform = Transform3D(1.16149096e-07, 0, 0.58, 0, 0.53, 0, -0.37, 0, 1.8207155e-07, -72.1, 0, 19.15)
+
+[node name="kazarm_1" parent="SouthWard/RowHouseWest09" index="0" unique_id=1961398639]
+material_override = SubResource("ShaderMaterial_sage")
+
+[node name="RowHouseWest10" parent="SouthWard" unique_id=262398056 instance=ExtResource("arsenal")]
+transform = Transform3D(0.47, 0, 0, 0, 0.56, 0, 0, 0, 0.48, -72.45, 0, 24.7)
+
+[node name="arsenal_2" parent="SouthWard/RowHouseWest10" index="0" unique_id=660771465]
+material_override = SubResource("ShaderMaterial_ochre")
+
+[node name="RowHouseWest11" parent="SouthWard" unique_id=2115095596 instance=ExtResource("kazarm")]
+transform = Transform3D(1.16149096e-07, 0, 0.58, 0, 0.53, 0, -0.37, 0, 1.8207155e-07, -72.1, 0, 33.95)
+
+[node name="kazarm_1" parent="SouthWard/RowHouseWest11" index="0" unique_id=1961398639]
+material_override = SubResource("ShaderMaterial_sage")
+
+[node name="RowHouseWest12" parent="SouthWard" unique_id=1486380284 instance=ExtResource("arsenal")]
+transform = Transform3D(0.47, 0, 0, 0, 0.56, 0, 0, 0, 0.48, -72.45, 0, 39.5)
+
+[node name="arsenal_2" parent="SouthWard/RowHouseWest12" index="0" unique_id=660771465]
+material_override = SubResource("ShaderMaterial_ochre")
+
+[node name="SouthStreetEnd" parent="SouthWard" unique_id=674938365 instance=ExtResource("kazarm")]
+transform = Transform3D(1.5695824e-07, 0, 0.65, 0, 0.64, 0, -0.5, 0, 2.040457e-07, -76.5, 0, 15)
+
+[node name="kazarm_1" parent="SouthWard/SouthStreetEnd" index="0" unique_id=1961398639]
+material_override = SubResource("ShaderMaterial_sage")
+
+[node name="SouthLowStreetEnd" parent="SouthWard" unique_id=1650199347 instance=ExtResource("kazarm")]
+transform = Transform3D(1.6323656e-07, 0, 0.65, 0, 0.68, 0, -0.52, 0, 2.040457e-07, -76.75, 0, 29)
+
+[node name="kazarm_1" parent="SouthWard/SouthLowStreetEnd" index="0" unique_id=1961398639]
+material_override = SubResource("ShaderMaterial_ochre")
+
+[node name="InfillNearGate" type="Node3D" parent="." unique_id=564848696]
+
+[node name="RowHouse33_01" parent="InfillNearGate" unique_id=1301561167 instance=ExtResource("arsenal")]
+transform = Transform3D(-1.7013954e-06, 0, 0.48, 0, 0.56, 0, -0.47, 0, -1.7375952e-06, -30.5, 0, -11.5)
+
+[node name="arsenal_2" parent="InfillNearGate/RowHouse33_01" index="0" unique_id=660771465]
+transform = Transform3D(0.99999976, 0, 9.094947e-13, 0, 0.99999976, 0, 0, 0, 0.9999999, -44.319893, 0, -24.529362)
+material_override = SubResource("ShaderMaterial_ochre")
+
+[node name="RowHouse33_02" parent="InfillNearGate" unique_id=2064567794 instance=ExtResource("kiosk")]
+transform = Transform3D(-0.6, 0, 1.4957571e-06, 0, 0.65, 0, -1.5211091e-06, 0, -0.59, -25.5, 0, -8)
+
+[node name="watchtoer_1" parent="InfillNearGate/RowHouse33_02" index="0" unique_id=421320970]
+material_override = SubResource("ShaderMaterial_sage")
+
+[node name="RowHouse34_01" parent="InfillNearGate" unique_id=1713611355 instance=ExtResource("kiosk")]
+transform = Transform3D(0.6, 0, 0, 0, 0.65, 0, 0, 0, 0.59, -25.5, 0, 11)
+
+[node name="watchtoer_1" parent="InfillNearGate/RowHouse34_01" index="0" unique_id=421320970]
+material_override = SubResource("ShaderMaterial_slate")
+
+[node name="RowHouse34_02" parent="InfillNearGate" unique_id=1842887923 instance=ExtResource("kiosk")]
+transform = Transform3D(-2.171994e-06, 0, 0.59, 0, 0.65, 0, -0.6, 0, -2.1357941e-06, -25.5, 0, 6.5)
+
+[node name="watchtoer_1" parent="InfillNearGate/RowHouse34_02" index="0" unique_id=421320970]
+material_override = SubResource("ShaderMaterial_ochre")
+
+[node name="MarketFence" type="Node3D" parent="." unique_id=1518686438]
+
+[node name="West01" parent="MarketFence" unique_id=997027950 instance=ExtResource("market_fence")]
+transform = Transform3D(3.5315603e-07, 0, -1, 0, 0.78, 0, 1.125, 0, 3.1391647e-07, -50.9, 0, -11.35)
+
+[node name="FENSE_LINE_1" parent="MarketFence/West01" index="0" unique_id=576534438]
+material_override = ExtResource("fortress_material")
+
+[node name="West02" parent="MarketFence" unique_id=757394664 instance=ExtResource("market_fence")]
+transform = Transform3D(3.5315603e-07, 0, -1, 0, 0.78, 0, 1.125, 0, 3.1391647e-07, -50.9, 0, -9.1)
+
+[node name="FENSE_LINE_1" parent="MarketFence/West02" index="0" unique_id=576534438]
+material_override = ExtResource("fortress_material")
+
+[node name="West03" parent="MarketFence" unique_id=454114709 instance=ExtResource("market_fence")]
+transform = Transform3D(3.5315603e-07, 0, -1, 0, 0.78, 0, 1.125, 0, 3.1391647e-07, -50.9, 0, -6.85)
+
+[node name="FENSE_LINE_1" parent="MarketFence/West03" index="0" unique_id=576534438]
+material_override = ExtResource("fortress_material")
+
+[node name="West04" parent="MarketFence" unique_id=1931963993 instance=ExtResource("market_fence")]
+transform = Transform3D(3.5315603e-07, 0, -1, 0, 0.78, 0, 1.125, 0, 3.1391647e-07, -50.9, 0, -4.6)
+
+[node name="FENSE_LINE_1" parent="MarketFence/West04" index="0" unique_id=576534438]
+material_override = ExtResource("fortress_material")
+
+[node name="West05" parent="MarketFence" unique_id=1737070453 instance=ExtResource("market_fence")]
+transform = Transform3D(3.5315603e-07, 0, -1, 0, 0.78, 0, 1.125, 0, 3.1391647e-07, -50.9, 0, -2.35)
+
+[node name="FENSE_LINE_1" parent="MarketFence/West05" index="0" unique_id=576534438]
+material_override = ExtResource("fortress_material")
+
+[node name="North01" parent="MarketFence" unique_id=1823668262 instance=ExtResource("market_fence")]
+transform = Transform3D(1.078571, 0, 0, 0, 0.78, 0, 0, 0, 1, -48.74286, 0, -13.6)
+
+[node name="FENSE_LINE_1" parent="MarketFence/North01" index="0" unique_id=576534438]
+material_override = ExtResource("fortress_material")
+
+[node name="North02" parent="MarketFence" unique_id=1455245259 instance=ExtResource("market_fence")]
+transform = Transform3D(1.078571, 0, 0, 0, 0.78, 0, 0, 0, 1, -46.58571, 0, -13.6)
+
+[node name="FENSE_LINE_1" parent="MarketFence/North02" index="0" unique_id=576534438]
+material_override = ExtResource("fortress_material")
+
+[node name="North03" parent="MarketFence" unique_id=1958532259 instance=ExtResource("market_fence")]
+transform = Transform3D(1.078571, 0, 0, 0, 0.78, 0, 0, 0, 1, -44.42857, 0, -13.6)
+
+[node name="FENSE_LINE_1" parent="MarketFence/North03" index="0" unique_id=576534438]
+material_override = ExtResource("fortress_material")
+
+[node name="North04" parent="MarketFence" unique_id=13619173 instance=ExtResource("market_fence")]
+transform = Transform3D(1.078571, 0, 0, 0, 0.78, 0, 0, 0, 1, -42.27143, 0, -13.6)
+
+[node name="FENSE_LINE_1" parent="MarketFence/North04" index="0" unique_id=576534438]
+material_override = ExtResource("fortress_material")
+
+[node name="North05" parent="MarketFence" unique_id=2068728540 instance=ExtResource("market_fence")]
+transform = Transform3D(1.078571, 0, 0, 0, 0.78, 0, 0, 0, 1, -40.11429, 0, -13.6)
+
+[node name="FENSE_LINE_1" parent="MarketFence/North05" index="0" unique_id=576534438]
+material_override = ExtResource("fortress_material")
+
+[node name="North06" parent="MarketFence" unique_id=40841141 instance=ExtResource("market_fence")]
+transform = Transform3D(1.078571, 0, 0, 0, 0.78, 0, 0, 0, 1, -37.95714, 0, -13.6)
+
+[node name="FENSE_LINE_1" parent="MarketFence/North06" index="0" unique_id=576534438]
+material_override = ExtResource("fortress_material")
+
+[node name="North07" parent="MarketFence" unique_id=268716421 instance=ExtResource("market_fence")]
+transform = Transform3D(1.078571, 0, 0, 0, 0.78, 0, 0, 0, 1, -35.8, 0, -13.6)
+
+[node name="FENSE_LINE_1" parent="MarketFence/North07" index="0" unique_id=576534438]
+material_override = ExtResource("fortress_material")
+
+[node name="East01" parent="MarketFence" unique_id=1410563867 instance=ExtResource("market_fence")]
+transform = Transform3D(3.106537e-07, 0, -1, 0, 0.78, 0, 0.9896062, 0, 3.1391647e-07, -35.8, 0, -11.62079)
+
+[node name="FENSE_LINE_1" parent="MarketFence/East01" index="0" unique_id=576534438]
+material_override = ExtResource("fortress_material")
+
+[node name="East02" parent="MarketFence" unique_id=511576061 instance=ExtResource("market_fence")]
+transform = Transform3D(3.106537e-07, 0, -1, 0, 0.78, 0, 0.9896062, 0, 3.1391647e-07, -35.8, 0, -9.641575)
+
+[node name="FENSE_LINE_1" parent="MarketFence/East02" index="0" unique_id=576534438]
+material_override = ExtResource("fortress_material")
+
+[node name="South01" parent="MarketFence" unique_id=564890739 instance=ExtResource("market_fence")]
+transform = Transform3D(1.043041, 0, 0, 0, 0.78, 0, 0, 0, 1, -48.81392, 0, -2.35)
+
+[node name="FENSE_LINE_1" parent="MarketFence/South01" index="0" unique_id=576534438]
+material_override = ExtResource("fortress_material")
+
+[node name="South02" parent="MarketFence" unique_id=1166027909 instance=ExtResource("market_fence")]
+transform = Transform3D(1.043041, 0, 0, 0, 0.78, 0, 0, 0, 1, -46.72784, 0, -2.35)
+
+[node name="FENSE_LINE_1" parent="MarketFence/South02" index="0" unique_id=576534438]
+material_override = ExtResource("fortress_material")
+
+[node name="South03" parent="MarketFence" unique_id=870628063 instance=ExtResource("market_fence")]
+transform = Transform3D(1.043041, 0, 0, 0, 0.78, 0, 0, 0, 1, -44.64175, 0, -2.35)
+
+[node name="FENSE_LINE_1" parent="MarketFence/South03" index="0" unique_id=576534438]
+material_override = ExtResource("fortress_material")
+
+[node name="PlazaSouth01" parent="MarketFence" unique_id=1847208056 instance=ExtResource("market_fence")]
+transform = Transform3D(0.18636926, 0, 0.95530415, 0, 0.78, 0, -0.60224783, 0, 0.29562467, -44.26901, 0, -3.554496)
+
+[node name="FENSE_LINE_1" parent="MarketFence/PlazaSouth01" index="0" unique_id=576534438]
+material_override = ExtResource("fortress_material")
+
+[node name="PlazaNorth04" parent="MarketFence" unique_id=396328711 instance=ExtResource("market_fence")]
+transform = Transform3D(0.81269425, 0, 0.1281296, 0, 0.78, 0, -0.10499562, 0, 0.99175745, -35.8, 0, -9.641575)
+
+[node name="FENSE_LINE_1" parent="MarketFence/PlazaNorth04" index="0" unique_id=576534438]
+material_override = ExtResource("fortress_material")
+
 [editable path="Buildings/NorthGateKeeper"]
-[editable path="Buildings/SouthRowHouse"]
-[editable path="Buildings/SouthGateHouse"]
+[editable path="Buildings/SouthGateKeeper"]
 [editable path="Buildings/SouthRoundHouse"]
-[editable path="Buildings/GardenStore"]
-[editable path="Gardens/NorthOrchardFence"]
-[editable path="Gardens/OrchardTallTree"]
-[editable path="Gardens/OrchardTree"]
-[editable path="Gardens/OrchardHedgeWest"]
-[editable path="Gardens/OrchardHedgeSouth"]
-[editable path="Gardens/GateHouseTree"]
-[editable path="Gardens/GateHouseHedge"]
 [editable path="Gardens/SouthRowTree"]
 [editable path="Gardens/SouthRowHedge"]
-[editable path="Gardens/RoundHouseHedge"]
 [editable path="Gardens/WorkshopHedge"]
 [editable path="Gardens/WorkshopTree"]
 [editable path="Gardens/TownEntryShrub"]
-[editable path="StreetDetails/MarketBell"]
+[editable path="MarketStalls/MarketCounter"]
+[editable path="MarketStalls/Blacksmith"]
+[editable path="MarketStalls/Bakery"]
 [editable path="StreetDetails/GateBrazierNorth"]
 [editable path="StreetDetails/GateBrazierSouth"]
+[editable path="WestWard/WestCottage"]
 [editable path="WestWard/WestInn"]
 [editable path="WestWard/NorthStorehouse"]
 [editable path="WestWard/MillHouse"]
 [editable path="WestWard/WestBakery"]
 [editable path="WestWard/SouthTenantHouse"]
 [editable path="WestWard/PottersShed"]
-[editable path="WestWard/WesternPost"]
 [editable path="WestWard/CornerWorkshop"]
 [editable path="WestWard/WestBell"]
 [editable path="WestWard/GardenTree1"]
@@ -923,8 +1077,17 @@ material_override = SubResource("StandardMaterial3D_foliage")
 [editable path="WestWard/GardenTree3"]
 [editable path="WestWard/GardenTree4"]
 [editable path="WestWard/GardenTree5"]
-[editable path="WestWard/GardenTree6"]
 [editable path="WestWard/GardenTree7"]
+[editable path="WestWard/RowHouse14_01"]
+[editable path="WestWard/RowHouse24_01"]
+[editable path="WestWard/RowHouse24_02"]
+[editable path="WestWard/RowHouseWest05"]
+[editable path="WestWard/RowHouseWest06"]
+[editable path="WestWard/RowHouseWest07"]
+[editable path="WestWard/RowHouseWest08"]
+[editable path="WestWard/MainStreetEnd"]
+[editable path="NorthWard/NorthCottage"]
+[editable path="NorthWard/NorthEndShop"]
 [editable path="NorthWard/NorthWardHall"]
 [editable path="NorthWard/NorthernCornerHouse"]
 [editable path="NorthWard/HighGardenHouse"]
@@ -950,6 +1113,24 @@ material_override = SubResource("StandardMaterial3D_foliage")
 [editable path="NorthWard/GardenTree10"]
 [editable path="NorthWard/GardenTree11"]
 [editable path="NorthWard/GardenTree12"]
+[editable path="NorthWard/RowHouse11_01"]
+[editable path="NorthWard/RowHouse11_02"]
+[editable path="NorthWard/RowHouse11_03"]
+[editable path="NorthWard/RowHouse12_01"]
+[editable path="NorthWard/RowHouse12_02"]
+[editable path="NorthWard/RowHouse21_01"]
+[editable path="NorthWard/RowHouse21_02"]
+[editable path="NorthWard/RowHouse21_03"]
+[editable path="NorthWard/RowHouse21_04"]
+[editable path="NorthWard/RowHouse21_05"]
+[editable path="NorthWard/RowHouse31_01"]
+[editable path="NorthWard/RowHouseWest01"]
+[editable path="NorthWard/RowHouseWest02"]
+[editable path="NorthWard/RowHouseWest03"]
+[editable path="NorthWard/RowHouseWest04"]
+[editable path="NorthWard/NorthHighStreetEnd"]
+[editable path="NorthWard/NorthStreetEnd"]
+[editable path="SouthWard/SouthEndShop"]
 [editable path="SouthWard/SouthWardHall"]
 [editable path="SouthWard/LowerWarehouse"]
 [editable path="SouthWard/LowerKiosk"]
@@ -982,3 +1163,42 @@ material_override = SubResource("StandardMaterial3D_foliage")
 [editable path="SouthWard/GardenTree14"]
 [editable path="SouthWard/GardenTree15"]
 [editable path="SouthWard/GardenTree16"]
+[editable path="SouthWard/RowHouse15_01"]
+[editable path="SouthWard/RowHouse15_02"]
+[editable path="SouthWard/RowHouse15_03"]
+[editable path="SouthWard/RowHouse16_01"]
+[editable path="SouthWard/RowHouse16_02"]
+[editable path="SouthWard/RowHouse16_03"]
+[editable path="SouthWard/RowHouse16_04"]
+[editable path="SouthWard/RowHouse16_05"]
+[editable path="SouthWard/RowHouse16_06"]
+[editable path="SouthWard/RowHouse36_01"]
+[editable path="SouthWard/RowHouseWest09"]
+[editable path="SouthWard/RowHouseWest10"]
+[editable path="SouthWard/RowHouseWest11"]
+[editable path="SouthWard/RowHouseWest12"]
+[editable path="SouthWard/SouthStreetEnd"]
+[editable path="SouthWard/SouthLowStreetEnd"]
+[editable path="InfillNearGate/RowHouse33_01"]
+[editable path="InfillNearGate/RowHouse33_02"]
+[editable path="InfillNearGate/RowHouse34_01"]
+[editable path="InfillNearGate/RowHouse34_02"]
+[editable path="MarketFence/West01"]
+[editable path="MarketFence/West02"]
+[editable path="MarketFence/West03"]
+[editable path="MarketFence/West04"]
+[editable path="MarketFence/West05"]
+[editable path="MarketFence/North01"]
+[editable path="MarketFence/North02"]
+[editable path="MarketFence/North03"]
+[editable path="MarketFence/North04"]
+[editable path="MarketFence/North05"]
+[editable path="MarketFence/North06"]
+[editable path="MarketFence/North07"]
+[editable path="MarketFence/East01"]
+[editable path="MarketFence/East02"]
+[editable path="MarketFence/South01"]
+[editable path="MarketFence/South02"]
+[editable path="MarketFence/South03"]
+[editable path="MarketFence/PlazaSouth01"]
+[editable path="MarketFence/PlazaNorth04"]

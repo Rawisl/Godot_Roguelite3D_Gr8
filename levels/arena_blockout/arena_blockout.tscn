@@ -19,7 +19,7 @@
 [ext_resource type="ArrayMesh" path="res://contents/assets/environment/battlefield_debris/skeleton_skull.res" id="fallen_skull"]
 [ext_resource type="PackedScene" uid="uid://bq6ijsi6teog7" path="res://contents/assets/fortress/arena_fortress_model.tscn" id="fortress"]
 [ext_resource type="Material" uid="uid://bsw053arn2t03" path="res://contents/assets/fortress/texture/fortress_material.tres" id="fortress_material"]
-[ext_resource type="PackedScene" path="res://levels/arena_blockout/fortress_quarter.tscn" id="fortress_quarter"]
+[ext_resource type="PackedScene" uid="uid://kl7j86a3mmsq" path="res://levels/arena_blockout/fortress_quarter.tscn" id="fortress_quarter"]
 [ext_resource type="PackedScene" path="res://levels/arena_blockout/fortress_rock_bands.tscn" id="fortress_rock_bands"]
 [ext_resource type="PackedScene" uid="uid://qx8s2u15mq1" path="res://contents/assets/environment/bush/Grass_temp_climate/Fbx/Grass_007.fbx" id="grass"]
 [ext_resource type="Texture2D" uid="uid://c7mma1wup1a30" path="res://contents/assets/environment/bush/Grass_temp_climate/Textures/T_Grass.png" id="grass_atlas"]
