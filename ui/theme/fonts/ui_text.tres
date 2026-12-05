@@ -1,0 +1,6 @@
+[gd_resource type="FontVariation" format=3]
+
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf" id="face"]
+
+[resource]
+base_font = ExtResource("face")

@@ -21,7 +21,6 @@ const PREVIEW_FLAG := "res://.godot/encyclopedia_preview.flag"
 
 @onready var sheet = %Sheet
 @onready var entries: VBoxContainer = %Entries
-var index_font := TYPE.duplicate() as FontVariation
 var expanded := ""
 var target := ""
 var target_group := ""
@@ -36,7 +35,6 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	preview_all_pages = FileAccess.file_exists(PREVIEW_FLAG)
 	sheet.content.preview_all_pages = preview_all_pages
-	index_font.variation_embolden = 0.8
 	$Title.text = tr(&"encyclopedia.bach_khoa_toan_thu")
 	$Back.text = tr(&"menu.back")
 	$Back.pressed.connect(go_back)
@@ -68,9 +66,9 @@ func _button(caption: String, child: bool) -> Button:
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.custom_minimum_size.y = 58
 	b.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-	b.add_theme_font_override("font", index_font)
+	b.add_theme_font_override("font", TYPE)
 	b.add_theme_font_size_override("font_size", 32)
-	b.add_theme_constant_override("outline_size", 6)
+	b.add_theme_constant_override("outline_size", 4)
 	b.add_theme_color_override("font_outline_color", Color.BLACK)
 	b.add_theme_color_override("font_color", Color("#fff1d9"))
 	b.add_theme_color_override("font_focus_color", Color("#ffe3a5"))
