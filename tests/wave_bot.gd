@@ -127,7 +127,6 @@ func _ready() -> void:
 	EventBus.skill_cast.connect(func(_id: StringName, _slot: int, _lv: int, _o: Vector3, _r: float) -> void: _skill_casts += 1)
 	EventBus.heal_tower_hp_changed.connect(_on_heal_tower_hp)
 	EventBus.fortress_destroyed.connect(func() -> void: _finish(&"FORTRESS_DESTROYED"))
-	EventBus.commander_died.connect(func() -> void: _finish(&"COMMANDER_DIED"))
 
 
 func _start_run() -> void:
