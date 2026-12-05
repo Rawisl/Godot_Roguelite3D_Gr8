@@ -45,7 +45,11 @@ const BOSS_POINT_ARRIVE_DISTANCE := 0.2
 ## Within this distance of boss_melee_point the boss walks straight onto it, without avoidance.
 const BOSS_POINT_DIRECT_APPROACH := 2.0
 
+## Minimum interval between boss stuck-progress checks, wider than Enemy's 0.3s nav_progress tick.
+const BOSS_STUCK_CHECK_INTERVAL := 1.0
+
 var _stuck_timer: float = 0.0
+var _stuck_check_timer: float = 0.0
 var _last_stuck_progress: float = -INF
 var _normal_progress_timer: float = 0.0
 ## Hurt boxes that follow a bone: the shape, the bone's index in _hurt_skeleton, and the box's
@@ -668,6 +672,7 @@ func _update_stuck_detection(delta: float) -> void:
 	if is_dead or spawn_grace or current_phase == Enums.BossPhase.TRANSITION or is_in_attack_state() \
 			or _is_commander(current_target):
 		_stuck_timer = 0.0
+		_stuck_check_timer = 0.0
 		_last_stuck_progress = -INF
 		return
 
@@ -680,16 +685,22 @@ func _update_stuck_detection(delta: float) -> void:
 	if _last_stuck_progress == -INF:
 		_last_stuck_progress = nav_progress
 
+	_stuck_check_timer += delta
+	if _stuck_check_timer < BOSS_STUCK_CHECK_INTERVAL:
+		return
+	var step := _stuck_check_timer
+	_stuck_check_timer = 0.0
+
 	var progress_delta: float = nav_progress - _last_stuck_progress
 	if progress_delta >= GameConfig.stuck_progress_min:
-		_normal_progress_timer += delta
+		_normal_progress_timer += step
 		_last_stuck_progress = nav_progress
 		if _normal_progress_timer >= GameConfig.stuck_reset_time:
 			_stuck_timer = 0.0
 			_current_stuck_tier = 0
 	else:
 		_normal_progress_timer = 0.0
-		_stuck_timer += delta
+		_stuck_timer += step
 
 	_evaluate_stuck_ladder()
 

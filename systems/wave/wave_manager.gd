@@ -1457,8 +1457,8 @@ func _tick_cycle_stream(delta: float) -> void:
 		return
 	_stream_timer = 0.0
 	enemy.set_meta(&"cycle_stream", true)
-	_place_spawned_unit(enemy, pos, w)
 	total_wave_enemies += 1
+	_place_spawned_unit(enemy, pos, w)
 
 
 ## A random unit of the flag's own composition, so the stream matches the flag in kind and power.
