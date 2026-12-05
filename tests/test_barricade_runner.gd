@@ -79,8 +79,11 @@ func _barricade(pos: Vector3, level := 1) -> Barricade:
 	return b
 
 
-func _grunt(pos: Vector3, scene: PackedScene = GRUNT_SCENE) -> Enemy:
+func _grunt(pos: Vector3, scene: PackedScene = GRUNT_SCENE, target_barricades: bool = false) -> Enemy:
 	var g := scene.instantiate() as Enemy
+	if target_barricades and g.data != null:
+		g.data = g.data.duplicate() as EnemyData
+		g.data.target_rules = [&"BARRICADE", &"FORTRESS"] as Array[StringName]
 	g.position = pos
 	add_child(g)
 	g.spawn_grace = false
@@ -297,7 +300,7 @@ func test_destroyed_while_attacked() -> void:
 	var goal := _goal(Vector3(-20, 0, -80))
 	var grunts: Array[Enemy] = []
 	for i in 5:
-		grunts.append(_grunt(Vector3(5, 0, -82.0 + i)))
+		grunts.append(_grunt(Vector3(5, 0, -82.0 + i), GRUNT_SCENE, true))
 	_reset_enemy_cache()
 	var frames := 0
 	while frames < 600:
@@ -356,7 +359,7 @@ func test_extra_unit_skips_full() -> void:
 	var goal := _goal(Vector3(-30, 0, -120))
 	var grunts: Array[Enemy] = []
 	for i in 6:
-		grunts.append(_grunt(Vector3(5 + i * 0.3, 0, -122.5 + i)))
+		grunts.append(_grunt(Vector3(5 + i * 0.3, 0, -122.5 + i), GRUNT_SCENE, true))
 	_reset_enemy_cache()
 	await _frames(90)
 	var on_a := 0

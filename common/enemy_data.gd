@@ -16,6 +16,10 @@ extends Resource
 @export var damage_type: Enums.DamageType = Enums.DamageType.SLASH
 @export var knockback_force: float = 0.0
 @export var projectile_speed: float = 20.0
+## Melee swing cone toward the hero, in degrees; the hero outside it is not hit.
+@export var attack_arc_deg: float = 100.0
+## Game seconds from the start of a swing to the hit. 0 uses GameConfig.enemy_windup_time.
+@export var attack_windup: float = 0.0
 
 @export_group("Visuals & Animation")
 @export var anim_walk: StringName = &"move/Running_A"
@@ -32,7 +36,12 @@ extends Resource
 
 @export_group("Targeting Rules")
 ## Ordered category priority: PLAYER, BARRICADE, TOWER_GROUND, TOWER_WALL, FORTRESS
-@export var target_rules: Array[StringName] = [&"BARRICADE", &"TOWER_GROUND", &"FORTRESS"]
+@export var target_rules: Array[StringName] = [&"FORTRESS"]
+
+## True: the unit never rolls to chase the hero and hits do not turn it; only Battle Cry pulls it.
+@export var ignores_hero: bool = false
+## Speed factor from spawn until the first contact with the hero or the Fortress (Brute rush).
+@export var spawn_rush_speed_mult: float = 1.0
 
 @export_group("Rewards")
 @export var gold_reward: int = 4

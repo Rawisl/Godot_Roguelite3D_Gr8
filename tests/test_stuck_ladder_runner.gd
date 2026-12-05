@@ -24,6 +24,10 @@ func _ready() -> void:
 	EventBus.stuck_event_logged.connect(_on_stuck_event)
 	EventBus.enemy_died.connect(_on_enemy_died)
 
+	# The ladder still supports sending units back; the game sets recycle_max 0 (cull at once), so
+	# the send-back steps run with the previous default.
+	var recycle_max := GameConfig.recycle_max
+	GameConfig.recycle_max = 2
 	await test_stuck_climbs_the_ladder()
 	await test_progress_is_not_stuck()
 	await test_queue_and_arrival_are_not_stuck()
@@ -32,6 +36,7 @@ func _ready() -> void:
 	await test_frenzy_is_for_good()
 	await test_wave_clock()
 
+	GameConfig.recycle_max = recycle_max
 	EventBus.stuck_event_logged.disconnect(_on_stuck_event)
 	EventBus.enemy_died.disconnect(_on_enemy_died)
 	print("=======================================================")

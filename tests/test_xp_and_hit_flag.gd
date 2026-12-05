@@ -156,7 +156,7 @@ func test_battle_cry_does_not_flip_flag() -> void:
 	grunt.apply_commander_taunt(cmd_dummy, 4.0)
 
 	assert_true(grunt.taunted_by_player, "Grunt taunted_by_player is true after Battle Cry")
-	assert_true(grunt.provoked_by_player, "Grunt provoked_by_player is true after Battle Cry")
+	assert_true(not grunt.provoked_by_player, "Battle Cry taunts without provoking (provoked is for bosses only)")
 	assert_true(grunt.health.hp == grunt.health.max_hp, "Grunt HP remains at full (no damage taken)")
 	assert_true(not grunt.hit_by_commander, "Battle Cry does NOT flip hit_by_commander on Enemy (Acceptance Criteria)")
 	assert_true(not grunt.health.hit_by_commander, "Battle Cry does NOT flip hit_by_commander on HealthComponent")

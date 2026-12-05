@@ -46,6 +46,9 @@ func _ready() -> void:
 	SaveManager.set_repository(MemorySaveRepository.new())
 	SaveManager.load_save()
 	_connect_log()
+	# These cases cover the per-wave clock; the 5-minute cycle has its own runner.
+	var cycle_enabled := GameConfig.wave_cycle_enabled
+	GameConfig.wave_cycle_enabled = false
 
 	await test_opening_countdown()
 	await test_opening_early_call()
@@ -65,6 +68,7 @@ func _ready() -> void:
 	await test_boss_dies_before_older_wave()
 	await test_clock_disabled()
 
+	GameConfig.wave_cycle_enabled = cycle_enabled
 	SaveManager.set_repository(real_repo)
 	SaveManager.load_save()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
