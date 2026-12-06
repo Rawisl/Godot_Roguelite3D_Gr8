@@ -8,12 +8,14 @@ extends Node3D
 ## on from there when the intro ends, without a glide.
 ## The same camera is a third-person view the player turns on and off with view_toggle_key (a
 ## physical key, read like free_cursor_key). It works in Frontline and Commander mode, never in
-## the boss intro or the Hazard Trial. Each time it comes on it starts along the corridor toward
+## the boss intro. Each time it comes on it starts along the corridor toward
 ## the enemies with the numbers of corridor_chase. Switching is a hard cut both ways;
 ## Tab, Deploy and Recall do not glide while it is on, and in Commander mode it orbits the
 ## commander on the wall, so the move keys do not pan. Every view change is sent on
 ## EventBus.camera_view_changed.
-## The Hazard Trial crossing holds the active view and moves the same camera into the room.
+## The Hazard Trial crossing holds the active view and moves the same camera into the room, far
+## out to show the fall. When it ends the room takes the view the arena had (top-down at the
+## Frontline size, or third-person with the room's settings), and view_toggle_key works there too.
 
 const DEFAULT_VIEW_TOGGLE_KEY: Key = KEY_T
 const MOVE_ACTIONS: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right"]
@@ -28,7 +30,9 @@ const FRAME_BOSS_INTRO := &"BOSS_INTRO"
 const FRAME_HAZARD_TRIAL := &"HAZARD_TRIAL"
 const VIEW_TOP_DOWN := &"TOP_DOWN"
 const VIEW_THIRD_PERSON := &"THIRD_PERSON"
-const REALM_TRANSITION := preload("res://systems/camera/hazard_realm_transition.gd")
+## Real seconds of the ease from the isometric framing of the fall into the chase.
+const CHASE_BLEND_TIME := 0.9
+const REALM_TRANSITION :=preload("res://systems/camera/hazard_realm_transition.gd")
 
 @export var camera_pan_speed: float = 14.0
 ## Seconds to reach full pan speed, so starting and stopping does not jerk.
@@ -110,6 +114,12 @@ var _orbit := ChaseCameraOrbit.new()
 var _fade := ChaseCameraFade.new()
 ## The commander's place at the last chase tick, to tell a teleport from a step.
 var _last_chase_focus: Vector3 = Vector3.INF
+## The ease from the far isometric framing into the chase after a Hazard Trial crossing.
+var _blend_from := Transform3D.IDENTITY
+var _blend_fov_from: float = 60.0
+var _blend_fov_to: float = 60.0
+var _blend_total: float = 1.0
+var _blend_left: float = 0.0
 ## A commander move bigger than this in one tick cuts the chase onto it instead of following.
 var _teleport_snap_distance: float = 3.0
 ## True while the rig holds the cursor captured.
@@ -219,7 +229,7 @@ func get_view() -> StringName:
 ## settings, the Hazard Trial, the boss intro, the end of the run, pause or a dialog. Nothing
 ## else ever changes the view.
 func toggle_view() -> void:
-	if corridor_chase == null or _hazard or _crossing_origin.is_finite():
+	if corridor_chase == null or _crossing_origin.is_finite():
 		return
 	if _intro or _run_over or _town:
 		return
@@ -460,7 +470,13 @@ func _glide_to_focus(duration: float) -> void:
 func _glide_size() -> void:
 	if _camera == null or bounds == null:
 		return
-	_size_to = _target_size()
+	_glide_size_to(_target_size())
+
+
+func _glide_size_to(target: float) -> void:
+	if _camera == null:
+		return
+	_size_to = target
 	if reduced_motion or absf(_camera.size - _size_to) < 0.01:
 		_camera.size = _size_to
 		_size_left = 0.0
@@ -620,6 +636,9 @@ func _on_hazard_trial_entered(_wave_index: int, _enemy_types: Array) -> void:
 		return
 	_enter_hazard()
 	_snap_chase()
+	if _hazard and not _chase_on and is_instance_valid(_room):
+		position = _chase_focus(get_tree().get_first_node_in_group(&"commander") as Node3D)
+		reset_physics_interpolation()
 
 
 func _enter_from_current_view() -> void:
@@ -633,6 +652,16 @@ func _enter_from_current_view() -> void:
 		reset_physics_interpolation()
 		_last_chase_focus = _chase_focus(commander)
 	_update_frame()
+	if _chase_on and _crossing != null and commander != null:
+		# The arena frame was captured in third person; the fall itself is shown from the far
+		# isometric camera, and finish_crossing eases back into the chase.
+		var room := _room
+		_stop_chase()
+		_room = room
+		position = _chase_focus(commander)
+		reset_physics_interpolation()
+		if _camera != null and bounds != null:
+			_camera.size = bounds.camera_size_frontline
 	if _crossing != null and commander != null:
 		_crossing.reveal(_view_camera(), commander.global_position, _room).finished.connect(_finish_crossing)
 	else:
@@ -649,8 +678,9 @@ func _finish_crossing() -> void:
 			_room.set_backdrop_sweep()
 		_crossing.stop()
 		_crossing = null
-	if _hazard and not _chase_on and _camera != null and is_instance_valid(_room):
-		_camera.size = maxf(_camera.size, _room.camera_size)
+	# The far framing was only for the fall; the room then uses the view the arena had.
+	if _hazard and not _run_over and is_instance_valid(_room):
+		_apply_hazard_view(true)
 	EventBus.hazard_trial_crossing_finished.emit()
 
 
@@ -684,11 +714,81 @@ func _enter_hazard() -> void:
 		return
 	var focus := _room.get_camera_focus()
 	position = Vector3(focus.x, _home.y, focus.z)
-	if _camera != null and _room.camera_size > 0.0:
-		_camera.size = _room.camera_size
+	# No crossing animation here: cut straight to the view the arena had.
+	_apply_hazard_view(false)
+	_update_frame()
+
+
+## Puts the room on the view the player had in the arena: third-person when chosen, else the
+## top-down camera at the Frontline size. After the crossing the top-down size glides from the far
+## framing used for the fall.
+func _apply_hazard_view(glide: bool) -> void:
+	if _third_person_chosen:
+		# After a crossing made in third person the chase already runs; a restart would jump it.
+		if not (glide and _chase_on):
+			_start_room_chase()
+			if glide:
+				_begin_chase_blend()
+		return
+	if _chase_on:
+		_stop_room_chase()
+	if _camera == null:
+		return
+	var size := _room.camera_size
+	if bounds != null:
+		size = bounds.camera_size_frontline
+	if glide:
+		_glide_size_to(size)
+	else:
+		_camera.size = size
+		_size_left = 0.0
+
+
+## Starts the chase from the far isometric framing of the fall: the chase camera first stands where
+## the ortho camera does, pulled back with a narrow field of view so it looks about the same, then
+## its pose and field of view ease to the orbit's own. Mouse turning waits until it ends.
+func _begin_chase_blend() -> void:
+	if _camera == null or _chase == null or reduced_motion or not _chase_on:
+		return
+	var start := _camera.global_transform
+	var forward := -start.basis.z
+	var depth := maxf((start.origin - global_position).dot(-forward), 1.0)
+	_blend_from = Transform3D(start.basis, start.origin - forward * depth * 2.0)
+	_blend_fov_from = clampf(rad_to_deg(2.0 * atan(_camera.size * 0.5 / (depth * 3.0))), 5.0, 120.0)
+	_blend_fov_to = _chase.fov
+	_blend_total = CHASE_BLEND_TIME
+	_blend_left = CHASE_BLEND_TIME
+	_apply_chase_blend(0.0)
+	_chase.reset_physics_interpolation()
+
+
+## Overrides the pose the orbit just placed while the blend runs.
+func _apply_chase_blend(real_delta: float) -> void:
+	if _blend_left <= 0.0 or _chase == null:
+		return
+	_blend_left = maxf(_blend_left - real_delta, 0.0)
+	var t := smoothstep(0.0, 1.0, 1.0 - _blend_left / _blend_total)
+	var end := _chase.global_transform
+	_chase.global_transform = Transform3D(_blend_from.basis.slerp(end.basis, t),
+			_blend_from.origin.lerp(end.origin, t))
+	_chase.fov = lerpf(_blend_fov_from, _blend_fov_to, t)
+
+
+func _start_room_chase() -> void:
 	_start_chase(_room.get_chase_settings(),
 			_camera.global_rotation.y if _camera != null else global_rotation.y)
-	_update_frame()
+
+
+## Back to the top-down camera inside the room, which stays the active room.
+func _stop_room_chase() -> void:
+	var room := _room
+	_stop_chase()
+	_room = room
+	var commander := get_tree().get_first_node_in_group(&"commander") as Node3D
+	position = _chase_focus(commander)
+	if _camera != null and bounds != null:
+		_camera.size = bounds.camera_size_frontline
+	_size_left = 0.0
 
 
 ## Reads the given chase settings once and makes ChaseCamera the view.
@@ -721,6 +821,14 @@ func _can_use_corridor_chase() -> bool:
 ## reads corridor_chase again, so every start looks along the corridor with the default pitch and
 ## zoom.
 func _sync_corridor_chase() -> void:
+	if _hazard:
+		if not is_instance_valid(_room):
+			return
+		if _third_person_chosen and not _chase_on:
+			_start_room_chase()
+		elif not _third_person_chosen and _chase_on:
+			_stop_room_chase()
+		return
 	var want := _third_person_chosen and _can_use_corridor_chase()
 	if want and not _chase_on:
 		_velocity = Vector3.ZERO
@@ -783,6 +891,7 @@ func _follow_chase(real_delta: float) -> void:
 		_sync_orbit(commander, actual)
 		position = _orbit.follow(position, actual, real_delta)
 	_orbit.advance(real_delta, global_position)
+	_apply_chase_blend(real_delta)
 	_fade.unframed = _orbit.is_unframed()
 	_fade.update(commander, _orbit.get_pivot_gap(), real_delta, reduced_motion)
 
@@ -816,7 +925,7 @@ func _chase_focus(commander: Node3D) -> Vector3:
 
 ## Turns the chase view by a mouse motion in screen pixels: right turns right, up looks up.
 func _turn_chase(screen_motion: Vector2) -> void:
-	if not _chase_on or _intro:
+	if not _chase_on or _intro or _blend_left > 0.0:
 		return
 	_orbit.turn(screen_motion, mouse_sensitivity, global_position)
 
@@ -824,7 +933,7 @@ func _turn_chase(screen_motion: Vector2) -> void:
 ## Zooms the chase view by wheel notches: negative comes nearer. It never goes past the normal
 ## distance, so the camera cannot leave the sky. Glides there unless reduced motion is on.
 func _zoom_chase(notches: float) -> void:
-	if not _chase_on or _intro:
+	if not _chase_on or _intro or _blend_left > 0.0:
 		return
 	_orbit.change_zoom(notches, reduced_motion, global_position)
 
@@ -904,6 +1013,7 @@ func _stop_chase() -> void:
 	if not _chase_on:
 		return
 	_chase_on = false
+	_blend_left = 0.0
 	_fade.restore()
 	_update_cursor()
 	if _camera != null:

@@ -29,6 +29,7 @@ func _ready() -> void:
 	_test_walls_do_not_pull_camera()
 	_test_crossing_keeps_view(false)
 	_test_crossing_keeps_view(true)
+	_test_chase_blend()
 	_clear_rig()
 	room.free()
 	commander.free()
@@ -91,9 +92,35 @@ func _test_crossing_keeps_view(third_person: bool) -> void:
 	var expected := before.translated(commander.global_position - origin)
 	_check(get_viewport().get_camera_3d() == view and view.global_transform.is_equal_approx(expected),
 		"the room inherits the active camera and its angle")
+	if not third_person:
+		_check(is_equal_approx(corridor_camera.size, bounds.camera_size_frontline),
+			"after the crossing the top-down room zooms in to the arena's Frontline size")
 	commander.global_position = origin
 	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
 	_check(get_viewport().get_camera_3d() == view, "leaving keeps the player's camera choice")
+
+
+## After a crossing seen from the isometric camera, third person eases in instead of cutting.
+func _test_chase_blend() -> void:
+	_new_rig()
+	commander.global_position = room.get_commander_spawn().global_position
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+	EventBus.hazard_trial_entered.emit(5, [])
+	_check(not rig.is_third_person(), "blend: the room starts top-down when the arena was")
+	rig._third_person_chosen = true
+	rig._apply_hazard_view(true)
+	var target_fov := room.chase_camera.fov
+	_check(rig.is_third_person() and rig._blend_left > 0.0 and absf(_chase().fov - target_fov) > 1.0,
+			"blend: the chase starts from the isometric framing")
+	var yaw := rig._orbit.yaw
+	rig._input(_motion(Vector2(100, 0)))
+	_check(is_equal_approx(rig._orbit.yaw, yaw), "blend: the mouse does not turn the view meanwhile")
+	_step(0.3)
+	_check(rig._blend_left > 0.0 and absf(_chase().fov - target_fov) > 0.01, "blend: it is still easing")
+	_step(1.2)
+	_check(rig._blend_left == 0.0 and absf(_chase().fov - target_fov) < 0.01
+			and _chase().global_position.distance_to(_wanted_camera()) < 0.05,
+			"blend: it ends on the orbit's own pose and field of view")
 
 
 func _step(seconds: float) -> void:
@@ -123,6 +150,8 @@ func _wheel(button: MouseButton) -> InputEventMouseButton:
 func _enter() -> void:
 	commander.global_position = room.get_commander_spawn().global_position
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+	# The room takes the view the arena had: third person, so these checks see the chase camera.
+	rig.toggle_view()
 	frames.clear()
 	EventBus.hazard_trial_entered.emit(5, [])
 
@@ -246,6 +275,8 @@ func _test_walls_do_not_pull_camera() -> void:
 
 
 func _test_exit_orders() -> void:
+	# Back to the top-down choice, so leaving returns to the corridor camera.
+	rig.toggle_view()
 	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_check(get_viewport().get_camera_3d() == corridor_camera
