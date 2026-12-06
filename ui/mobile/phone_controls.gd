@@ -148,7 +148,7 @@ func _layout() -> void:
 	var wave_center: Vector2 = at.call(0.50, 0.14 if portrait else 0.082)
 	_place($"../WaveCounter", wave_center, area.size.x * (0.30 if portrait else 0.15))
 	_place($"../StartWaveButton", at.call(0.74 if portrait else 0.62, 0.14 if portrait else 0.082), 0.84 * unit)
-	_place($"../WaveDeckSlot", at.call(0.10 if portrait else 0.057, 0.70 if portrait else 0.91), 0.84 * unit)
+	_place(_deck, _stick + Vector2.RIGHT * 1.7 * unit, 0.84 * unit)
 	var hint: Control = $"../TutorialHint"
 	hint.scale = Vector2.ONE * minf(area.size.x * (0.73 if portrait else 0.24), area.size.y * 0.53) / maxf(hint.size.x, 1)
 	hint.position = at.call(0.012, 0.23 if portrait else maxf(0.34, status_ratio * 245 / area.size.y))

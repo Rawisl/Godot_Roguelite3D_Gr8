@@ -143,6 +143,10 @@ func _ready() -> void:
 	reduced_motion = bool(GameState.get_setting(&"reduced_motion", reduced_motion))
 	shake_scale = clampf(float(GameState.get_setting(&"screen_shake", shake_scale)), 0.0, 1.0)
 	if _camera != null and bounds != null:
+		if PhoneInput.enabled:
+			var distance := _camera.position.length()
+			_camera.rotation_degrees = Vector3(-54.0, -34.0, 0.0)
+			_camera.position = _camera.basis.z * distance
 		_camera.size = _target_size()
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.run_ended.connect(_on_run_ended)
@@ -464,7 +468,7 @@ func _glide_size() -> void:
 
 func _target_size() -> float:
 	if _context() == CONTEXT_FRONTLINE:
-		return bounds.camera_size_frontline
+		return bounds.camera_size_frontline * (1.32 if PhoneInput.enabled else 1.0)
 	return bounds.camera_size_overview
 
 
