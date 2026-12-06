@@ -9,6 +9,12 @@ const SKILLS: Array[SkillData] = [
 	preload("res://data/skills/sword_wave.tres"),
 	preload("res://data/skills/firebomb.tres"),
 	preload("res://data/skills/blade_tempest.tres"),
+	preload("res://data/skills/ground_pound.tres"),
+	preload("res://data/skills/vortex_pull.tres"),
+	preload("res://data/skills/gravity_well.tres"),
+	preload("res://data/skills/sky_blade.tres"),
+	preload("res://data/skills/triple_dash.tres"),
+	preload("res://data/skills/blade_rain.tres"),
 ]
 const SLOT_IDS: Array[StringName] = [&"skill_1", &"skill_2", &"skill_3"]
 
@@ -170,6 +176,27 @@ func activate(slot: int) -> SkillData:
 			_channel_id = data.id
 			_channel_level = level
 			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
+		&"ground_pound":
+			GroundPoundSkill.cast(caster, data, level, mult)
+			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
+		&"vortex_pull":
+			TimedSkill.spawn(VortexPullSkill.new(), caster, data, level, mult, caster.global_position)
+			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
+		&"gravity_well":
+			var well := GravityWellSkill.well_point(caster.global_position, _aim_point(), data.get_value(&"cast_range", level))
+			TimedSkill.spawn(GravityWellSkill.new(), caster, data, level, mult, well)
+			EventBus.skill_cast.emit(data.id, slot, level, well, data.get_value(&"radius", level))
+		&"sky_blade":
+			# The commander leaps at the same spot: it clamps its aim point the same way.
+			var target := SkyLeap.clamp_target(caster.global_position, _aim_point(), _aim_dir())
+			TimedSkill.spawn(SkyBladeSkill.new(), caster, data, level, mult, target)
+			EventBus.skill_cast.emit(data.id, slot, level, target, data.get_value(&"radius", level))
+		&"triple_dash":
+			TimedSkill.spawn(TripleDashSkill.new(), caster, data, level, mult, caster.global_position)
+			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"reach", level))
+		&"blade_rain":
+			TimedSkill.spawn(BladeRainSkill.new(), caster, data, level, mult, caster.global_position)
+			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
 		_:
 			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, 0.0)
 	return data
@@ -279,6 +306,12 @@ func _caster_can_act() -> bool:
 func _aim_dir() -> Vector3:
 	var aim: Variant = caster.get("aim_dir")
 	return aim if aim is Vector3 else Vector3.FORWARD
+
+
+## The caster's aim point on the ground, its own position when it has none.
+func _aim_point() -> Vector3:
+	var at: Variant = caster.get("aim_point")
+	return at if at is Vector3 and at != Vector3.INF else caster.global_position
 
 
 func _find(skill_id: StringName) -> SkillData:

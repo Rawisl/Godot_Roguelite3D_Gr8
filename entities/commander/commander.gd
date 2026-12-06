@@ -2,11 +2,8 @@ extends CharacterBody3D
 # TODO(kiezroth): when skills carry their rarity tier, pass it to _start_cast in _try_skill so the
 # high tier of a gathering skill also plays its high_stages (Vortex Pull's chop as the pull starts),
 # and play the high tier's SKILL_CLIPS entry (Sword Wave B's slash then overhead chop).
-# TODO(kiezroth): when Ground Pound, Triple Dash and Blade Rain have their skill logic, give them
-# their clips in SKILL_CLIPS (2H chop, the three Skill_TripleDash clips, Blade Rain's summon, point,
-# launch on a click and finale as the great sword lands) the way tests/skill_lab.gd times them.
-# TODO(kiezroth): when Gravity Well, Vortex Pull and Sky Blade have their skill logic, cast them
-# through the skill slot (or start_cast) and have the logic stop on EventBus.skill_cast_interrupted.
+# TODO(kiezroth): when Blade Rain's high tier is cast, play its raise and finale clips as the
+# small swords stab down and the great sword lands, the way tests/skill_lab.gd times them.
 
 @export var stats: CharacterStats
 @export var debug_aim_marker: Node3D
@@ -55,7 +52,32 @@ const CAST_RETURN_BLEND := 0.35
 const SKILL_CLIPS := {
 	&"sword_wave": {"clip": &"skill/Skill_SwordWave_C", "from": 0.5, "hit": 0.93, "lead": 0.1},
 	&"firebomb": {"clip": &"skill/Skill_Throw_Left", "from": 0.45, "hit": 0.75, "lead": 0.1},
+	&"ground_pound": {"clip": &"skill/Melee_2H_Attack_Chop", "from": 0.67, "hit": 0.87, "lead": 0.1},
 }
+
+## Skills that hold the commander rooted while their logic plays out, for this many seconds: Triple
+## Dash moves it itself (skill_dash), Blade Rain keeps it pointing its sword while the small swords
+## chase (a click sends them off, a dodge cuts the skill). A stun or death cuts them like a cast.
+const HELD_SKILLS := {
+	&"triple_dash": TripleDashSkill.BUSY_TIME,
+	&"blade_rain": BladeRainSkill.LIFT_TIME + BladeRainSkill.CHASE_TIME,
+}
+## Triple Dash clips, one per dash. The first two are played so the blade passes in front
+## (DASH_CLIP_HIT into the clip) as the dash ends; the last lunges in its first DASH_SPIN_FROM
+## seconds over the long dash, then spins to DASH_SPIN_TO as the ring sweeps.
+const DASH_CLIPS: Array[StringName] = [&"skill/Skill_TripleDash_Right", &"skill/Skill_TripleDash_Left",
+	&"skill/Skill_TripleDash_Spin"]
+const DASH_CLIP_HIT := 1.13
+const DASH_SPIN_FROM := 1.0
+const DASH_SPIN_TO := 2.25
+## Seconds the last sweep of Triple Dash turns (SkillAreaFx.dash_ring_sweep_time).
+const DASH_RING_TIME := 0.3
+## Blade Rain clips: the summon over the swords' rise, the point held while they chase, and the
+## swing out after a click, played BLADE_RAIN_LAUNCH_SPEED times as fast.
+const ANIM_RAIN_SUMMON: StringName = &"skill/Skill_BladeRain_Summon"
+const ANIM_RAIN_POINT: StringName = &"skill/Skill_BladeRain_Point"
+const ANIM_RAIN_LAUNCH: StringName = &"skill/Skill_BladeRain_Launch"
+const BLADE_RAIN_LAUNCH_SPEED := 3.0
 
 ## Skills that gather power before they go off. clip plays at the cast and holds on its last frame
 ## until the cast ends, with the commander rooted; time is the cast length while the skill's data
@@ -162,6 +184,19 @@ var _cast_iframe: bool = false
 ## A leaping cast: where it leaves from and the target it cuts at (Vector3.INF when none).
 var _leap_from: Vector3 = Vector3.INF
 var _leap_to: Vector3 = Vector3.INF
+## The HELD_SKILLS entry running (&"" when none), its length, and for Blade Rain whether the click
+## has sent the swords off.
+var _held_skill: StringName = &""
+var _held_length: float = 0.0
+var _rain_released: bool = false
+var _rain_pointing: bool = false
+## A Triple Dash dash: its flat way, metres, game seconds and seconds left. The last one eases out.
+var _skill_dash_dir: Vector3 = Vector3.ZERO
+var _skill_dash_length: float = 0.0
+var _skill_dash_time: float = 0.0
+var _skill_dash_left: float = 0.0
+var _skill_dash_eases: bool = false
+var _skill_dash_index: int = -1
 # Sword trails of the model (FoxSlashTrails), hidden while a skill plays a melee clip. Null when
 # the model has none.
 var _slash_trails: Node
@@ -462,12 +497,13 @@ func _physics_process(delta: float) -> void:
 	_execute_command(command, camera)
 	_keep_channel_spin_playing()
 	_keep_cast_pose()
+	_keep_held_pose()
 
 	if is_dodging:
 		_update_dodge_movement(delta)
 	elif (is_using_skill and _skill_locks_movement) or is_recalling():
 		_update_skill_movement(delta)
-		if _cast_clip == &"":
+		if _cast_clip == &"" and _held_skill == &"":
 			_play_idle_when_free()
 	else:
 		_update_movement(camera, delta)
@@ -596,8 +632,11 @@ func _command_busy_left(command: StringName) -> float:
 	var left := 0.0
 	if is_dodging:
 		left = maxf(left, _dodge_timer)
-	# A dodge cuts a gathering cast short; anything else waits for the skill.
-	if is_using_skill and not (command == &"dodge" and _cast_clip != &""):
+	if command == &"attack" and _can_release_rain():
+		return 0.0
+	# A dodge cuts a gathering cast or Blade Rain short; anything else waits for the skill.
+	var dodge_cuts := _cast_clip != &"" or _held_skill == &"blade_rain"
+	if is_using_skill and not (command == &"dodge" and dodge_cuts):
 		left = maxf(left, _skill_timer)
 	if is_attacking and command != &"dodge":
 		# A skill cuts the recovery of a sword swing short, but not the swing before it lands.
@@ -695,7 +734,12 @@ func _try_skill(slot: int) -> void:
 	var anim_time: float = stats.skill_animation_time if stats else 0.5
 	_skill_timer = anim_time
 	if CAST_SKILLS.has(data.id):
+		if bool(CAST_SKILLS[data.id].get("leap", false)):
+			_aim_leap(aim_point)
 		_start_cast(data.id, _cast_time(data, skill_runner.get_level(slot)))
+		return
+	if HELD_SKILLS.has(data.id):
+		_start_held_skill(data.id)
 		return
 	if SKILL_CLIPS.has(data.id):
 		_play_skill_clip(SKILL_CLIPS[data.id])
@@ -739,21 +783,131 @@ func start_cast(skill_id: StringName, length := -1.0, high_tier := false, target
 	if is_commander_mode or is_dodging or is_using_skill or is_stunned or is_dead:
 		return false
 	var leaps := bool(CAST_SKILLS[skill_id].get("leap", false))
-	var at := target if target != Vector3.INF else aim_point
-	if at == Vector3.INF:
-		at = global_position
-	at = SkyLeap.clamp_target(global_position, at, aim_dir)
 	if is_attacking:
 		_interrupt_attack()
 	is_using_skill = true
 	_skill_cast_dir = aim_dir
 	if leaps:
-		_leap_from = global_position
-		_leap_to = at
-		var flat := Vector3(at.x - global_position.x, 0.0, at.z - global_position.z)
-		_skill_cast_dir = flat.normalized()
+		_aim_leap(target if target != Vector3.INF else aim_point)
 	_start_cast(skill_id, length if length >= 0.0 else float(CAST_SKILLS[skill_id].get("time", 0.5)), high_tier)
 	return true
+
+
+## Sets a leaping cast to cut at the target (here when INF) pulled into SkyLeap's reach, the way
+## SkillRunner places the skill, and faces it.
+func _aim_leap(target: Vector3) -> void:
+	var at := target if target != Vector3.INF else global_position
+	at = SkyLeap.clamp_target(global_position, at, aim_dir)
+	_leap_from = global_position
+	_leap_to = at
+	var flat := Vector3(at.x - global_position.x, 0.0, at.z - global_position.z)
+	if flat.length_squared() > 0.0001:
+		_skill_cast_dir = flat.normalized()
+
+
+## Roots the commander for a HELD_SKILLS skill; its logic drives the rest (skill_dash, the swords).
+func _start_held_skill(skill_id: StringName) -> void:
+	_held_skill = skill_id
+	_held_length = float(HELD_SKILLS[skill_id])
+	_skill_timer = _held_length
+	_skill_locks_movement = true
+	_rain_released = false
+	_rain_pointing = false
+	if skill_id == &"blade_rain":
+		_play_clip_over(ANIM_RAIN_SUMMON, BladeRainSkill.LIFT_TIME)
+
+
+## Plays clip from its start so it ends in time seconds.
+func _play_clip_over(clip: StringName, time: float, from := 0.0) -> void:
+	if _anim_player == null or not _anim_player.has_animation(clip):
+		return
+	var rest := maxf(_anim_player.get_animation(clip).length - from, 0.01)
+	_anim_player.play(clip, 0.05, rest / maxf(time, 0.01))
+	_anim_player.seek(from, true)
+
+
+## Triple Dash's dash number index (from TripleDashSkill): the commander moves length metres along
+## dir in time game seconds, taking no damage and stopping at enemies, and plays that dash's clip.
+func skill_dash(index: int, dir: Vector3, length: float, time: float) -> void:
+	if _held_skill != &"triple_dash" or not is_using_skill:
+		return
+	var flat := Vector3(dir.x, 0.0, dir.z)
+	if flat.length_squared() <= 0.0001:
+		flat = aim_dir
+	_skill_dash_dir = flat.normalized()
+	_skill_dash_length = length
+	_skill_dash_time = maxf(time, 0.01)
+	_skill_dash_left = _skill_dash_time
+	_skill_dash_index = index
+	_skill_dash_eases = index >= DASH_CLIPS.size() - 1
+	_skill_cast_dir = _skill_dash_dir
+	_cast_iframe = true
+	var clip: StringName = DASH_CLIPS[mini(index, DASH_CLIPS.size() - 1)]
+	if _anim_player == null or not _anim_player.has_animation(clip):
+		return
+	if _skill_dash_eases:
+		_play_clip_over(clip, _skill_dash_time * (_anim_player.get_animation(clip).length / DASH_SPIN_FROM))
+	else:
+		_anim_player.play(clip, 0.05, DASH_CLIP_HIT / _skill_dash_time)
+		_anim_player.seek(0.0, true)
+
+
+## Share of the dash covered: even, or easing out for the last one.
+func _skill_dash_progress() -> float:
+	var k := 1.0 - _skill_dash_left / maxf(_skill_dash_time, 0.01)
+	return _ease_out(k) if _skill_dash_eases else k
+
+
+func _end_skill_dash() -> void:
+	_skill_dash_left = 0.0
+	_cast_iframe = false
+	if not _skill_dash_eases or _anim_player == null:
+		return
+	# The last dash comes to its spin as it ends and spins through the ring.
+	var clip: StringName = DASH_CLIPS[DASH_CLIPS.size() - 1]
+	if _anim_player.has_animation(clip):
+		_anim_player.play(clip, 0.0, (DASH_SPIN_TO - DASH_SPIN_FROM) / DASH_RING_TIME)
+		_anim_player.seek(DASH_SPIN_FROM, true)
+
+
+## Turns the commander towards point while a held skill runs (Blade Rain's swords).
+func face_skill_toward(point: Vector3) -> void:
+	if _held_skill == &"" or _rain_released:
+		return
+	var flat := Vector3(point.x - global_position.x, 0.0, point.z - global_position.z)
+	if flat.length() > 0.2:
+		_skill_cast_dir = flat.normalized()
+
+
+## True while Blade Rain's swords chase and a click may send them off.
+func _can_release_rain() -> bool:
+	if _held_skill != &"blade_rain" or _rain_released or not is_using_skill:
+		return false
+	return _held_length - _skill_timer >= BladeRainSkill.LIFT_TIME
+
+
+## A click sends Blade Rain's swords off: the commander swings its sword out after them and is free
+## when the swing ends.
+func _release_blade_rain() -> void:
+	_rain_released = true
+	EventBus.skill_release_requested.emit(&"blade_rain")
+	var length := 0.6
+	if _anim_player != null and _anim_player.has_animation(ANIM_RAIN_LAUNCH):
+		length = _anim_player.get_animation(ANIM_RAIN_LAUNCH).length / BLADE_RAIN_LAUNCH_SPEED
+		_anim_player.play(ANIM_RAIN_LAUNCH, 0.05, BLADE_RAIN_LAUNCH_SPEED)
+		_anim_player.seek(0.0, true)
+	_skill_timer = minf(_skill_timer, length)
+
+
+## Blade Rain points its sword once the swords have risen.
+func _keep_held_pose() -> void:
+	if _held_skill != &"blade_rain" or _rain_released or _rain_pointing or not is_using_skill:
+		return
+	if _held_length - _skill_timer < BladeRainSkill.LIFT_TIME:
+		return
+	_rain_pointing = true
+	if _anim_player != null and _anim_player.has_animation(ANIM_RAIN_POINT):
+		_anim_player.play(ANIM_RAIN_POINT, 0.1)
 
 
 ## Roots the commander for length seconds and plays the cast's clip, then its stages as they come.
@@ -856,7 +1010,7 @@ func _try_dodge(camera: Camera3D) -> void:
 		return
 	if is_attacking:
 		_interrupt_attack()
-	var cut_cast := _cast_clip != &""
+	var cut_cast := _cast_clip != &"" or _held_skill == &"blade_rain"
 	if cut_cast:
 		_interrupt_skill()
 	if skill_runner != null:
@@ -971,6 +1125,14 @@ func _start_battle_cry() -> void:
 func _update_skill_movement(delta: float) -> void:
 	velocity.x = 0.0
 	velocity.z = 0.0
+	if _skill_dash_left > 0.0 and delta > 0.0:
+		var before := _skill_dash_progress()
+		_skill_dash_left = maxf(0.0, _skill_dash_left - delta)
+		var step := (_skill_dash_progress() - before) * _skill_dash_length / delta
+		velocity.x = _skill_dash_dir.x * step
+		velocity.z = _skill_dash_dir.z * step
+		if _skill_dash_left == 0.0:
+			_end_skill_dash()
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
 
@@ -999,6 +1161,20 @@ func _end_skill() -> void:
 	_cast_stages.clear()
 	_cast_iframe = false
 	_land_leap()
+	if _held_skill != &"":
+		_end_held_skill()
+		if _anim_player != null and _anim_player.has_animation(ANIM_IDLE):
+			_anim_player.play(ANIM_IDLE, CAST_RETURN_BLEND)
+
+
+func _end_held_skill() -> void:
+	_held_skill = &""
+	_held_length = 0.0
+	_rain_released = false
+	_rain_pointing = false
+	_skill_dash_left = 0.0
+	_skill_dash_index = -1
+	_cast_iframe = false
 
 
 ## Stops the skill. A cut gathering cast drops its held clip for idle (the caller, dodge, stun or
@@ -1007,6 +1183,12 @@ func _interrupt_skill() -> void:
 	if is_using_skill:
 		is_using_skill = false
 		_skill_timer = 0.0
+	if _held_skill != &"":
+		# Its logic and effect stop with it.
+		var held := _held_skill
+		_end_held_skill()
+		EventBus.skill_cast_interrupted.emit(held)
+		return
 	if _cast_clip == &"":
 		return
 	var skill_id := _cast_skill
@@ -1204,8 +1386,8 @@ func _turn_model(delta: float, free_dir: Vector3) -> void:
 	elif is_dodging:
 		target_dir = aim_dir if _is_backstep_dodge else _dodge_dir
 		snap_instantly = true
-	elif is_using_skill and _leap_to != Vector3.INF:
-		# A leap faces its target the whole way.
+	elif is_using_skill and (_leap_to != Vector3.INF or _held_skill != &""):
+		# A leap faces its target the whole way; a dash its way, Blade Rain its swords.
 		target_dir = _skill_cast_dir
 		snap_instantly = true
 	elif is_using_skill:
@@ -1243,6 +1425,9 @@ func _turn_model(delta: float, free_dir: Vector3) -> void:
 
 
 func _try_attack() -> void:
+	if _can_release_rain():
+		_release_blade_rain()
+		return
 	if is_commander_mode or is_dodging or is_attacking or is_using_skill:
 		return
 	if attack_lock_left() > 0.0:
