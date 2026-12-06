@@ -41,26 +41,13 @@ hud.state.prep,Chuẩn bị
 panel.close,Đóng
 panel.build.title,Xây dựng
 panel.build.item,{name} - {gold} vàng
-panel.build.rebuild,{name} cấp {level} - {gold} vàng
-panel.need_gold,Thiếu {gold} vàng
 panel.stats,Sát thương {damage} · Tầm {range} m · {rate} phát/s · HP {hp}
 tower.arrow,Tháp cung
 tower.cannon,Tháp pháo
-tower.barricade,Rào chắn
-tower.heal_station,Trạm hồi phục
 panel.tower.level,Cấp {level}
 panel.tower.hp,Máu {value}/{max}
-panel.tower.upgrade,Nâng cấp · {gold} vàng
-panel.tower.sell,Bán (+{gold} vàng)
-panel.tower.next,Cấp kế: Sát thương {damage} · Tầm {range} m · {rate} phát/s · HP {hp}
-panel.tower.priority,Ưu tiên bắn
 panel.max,Đã tối đa (MAX)
-panel.priority.first,Đầu đoàn
-panel.priority.nearest,Gần nhất
-panel.priority.paused,Không đổi được khi tạm dừng
-panel.tower.next_max,Cấp kế: đã đạt cấp tối đa
 dialog.sell.title,Bán công trình?
-dialog.sell.body,"{name} · Cấp {level}\nSau khi bán, bạn không thể hoàn tác."
 hover.enemy.hp,{name} · Máu {hp}/{max}
 hover.enemy.target,Mục tiêu: {target}
 hover.target.none,Không có
@@ -76,8 +63,6 @@ enemy.undead,Xác sống
 enemy.brute,Lực sĩ
 enemy.bulwark,Bulwark
 enemy.skeletal_centipede,Skeletal Centipede
-panel.build.section_new,Xây mới
-panel.build.section_rebuild,Xây lại
 fbk.resist,RESIST
 fbk.immune,IMMUNE
 dialog.ok,Đã hiểu
@@ -89,23 +74,8 @@ hud.speed.x2,x2
 hud.speed.x3,x3
 hud.speed.locked,Chỉ chạy x1 khi giới thiệu boss
 hud.speed.paused,Không đổi tốc độ khi tạm dừng
-hud.heal.healing,Đang hồi (+{rate} HP/s)
-hud.heal.depleted,Trạm đã cạn
-hud.heal.destroyed,Trạm bị phá
-hud.heal.full_hp,Đã đầy máu
-hud.heal.combat_only,Không dùng được lúc này
 hud.status.slow,Bị làm chậm
 hud.status.stun,Bị choáng
-hud.heal.frontline_only,Chỉ dùng khi chỉ huy ở tiền tuyến
-hud.heal.under_attack,"Bị đánh, hồi lại sau {seconds} s"
-hud.heal.stations,Trạm {alive}/{total}
-hud.heal.prompt,Đứng gần trạm để tự hồi máu
-hud.heal.prompt_store,Trạm còn {hp}/{max}
-hud.heal.prompt_drained,Trạm hồi đã cạn
-hud.heal.prompt_drained_detail,Không còn khả năng phục hồi
-hud.heal.too_far,Quá xa trạm
-hud.heal.paused,Đang tạm dừng
-hud.heal.dead,Đã gục
 menu.account,Đăng nhập
 login.field.display_name,Tên hiển thị
 login.field.email,Email
@@ -186,17 +156,9 @@ skill.lifesteal.name,Hút máu
 skill.lifesteal.desc,Hồi máu khi hạ địch bằng kiếm hoặc kỹ năng.
 skill.vitality.name,Thể lực
 skill.vitality.desc,Tăng máu tối đa.
-skill.heal_station.name,Trạm hồi phục
-skill.heal_station.desc,Tăng tốc độ hồi máu của chỉ huy tại Trạm hồi phục.
 skill.mastery.name,Tinh thông
 skill.mastery.desc,Tăng sát thương kỹ năng chủ động.
 hud.fortress_low,NGUY CẤP
-hud.mode.key,Tab
-hud.mode.frontline,Tiền tuyến
-hud.mode.commander,Chỉ huy
-hud.mode.cooldown,Đổi chế độ sau {sec} s
-hud.mode.denied.hazard,Không thể đổi chế độ trong Hazard Trial
-hud.invulnerable,Bất khả xâm phạm
 hud.emg.key,R
 hud.emg.title,Sửa khẩn cấp
 hud.emg.ready,Sẵn sàng (bấm R)
@@ -219,22 +181,6 @@ login.error.email_not_authorized,Máy chủ chưa gửi được email tới đ�
 login.resend,Gửi lại email xác nhận
 login.resend_sent,Đã gửi lại email xác nhận. Hãy kiểm tra cả mục Spam!
 login.error.email_rate_limited,Máy chủ đã gửi quá nhiều email xác nhận trong giờ này. Hãy thử lại sau!
-panel.heal.store,Kho máu
-panel.heal.rate,Hồi chỉ huy
-panel.heal.rate_value,+{rate} HP/s
-panel.heal.level,Cấp
-panel.build.blocks_path,Đường đi sẽ bị chặn
-panel.build.enemy_in_cell,Có quân địch quá gần
-panel.build.clear_rubble,Dọn đổ nát
-panel.tower.level_tier,Cấp {level} · Bậc {tier}
-panel.tower.sell_locked,Mở bán từ wave {wave}
-panel.heal.level_value,{level}/{max} · Bậc {tier}
-panel.heal.upgrade_tip,Nâng cấp chỉ cộng thêm phần kho tăng thêm
-panel.heal.broken,Đã hỏng
-panel.heal.sell_tip,Tiền hoàn lại tính theo lượng máu còn trong kho
-panel.build.heal_limit,Tối đa {max} Trạm hồi phục
-panel.build.ground_full,Đã đủ {max} công trình trên mặt đất
-panel.build.tutorial,Làm theo hướng dẫn
 panel.need_commander_level,Yêu cầu chỉ huy: cấp {level}
 hud.start_wave.paused,Không bắt đầu được khi tạm dừng
 hud.start_wave.dialog,Hãy đóng hộp thoại đang mở trước
@@ -329,7 +275,6 @@ hud.hazard.state,Chưa thể vào phòng thử thách
 hud.hazard.no_room,Phòng thử thách chưa sẵn sàng
 hud.hazard.paused,Đang tạm dừng
 hud.hazard.dialog,Đóng hộp thoại trước
-hud.hazard.frontline,Cần Frontline
 hud.hazard.used,Đã dùng ở wave này
 hud.hazard.leave,Rời thử thách
 hud.commander_room,Chỉ huy (trong thử thách)
@@ -339,8 +284,6 @@ alert.hazard.rewards,"+{mithril} Mithril
 +{xp} XP"
 alert.hazard.fortress,Thành đang bị tấn công
 alert.weapon_gained,Nhận vũ khí {name}.
-alert.heal_drained,"Trạm hồi phục này đã hỏng, không còn khả năng phục hồi"
-alert.heal_low,Trạm hồi phục sắp cạn
 menu.leaderboard,Bảng xếp hạng
 settings.tab.account,Tài khoản
 shop.balance,Danh vọng: {value}
@@ -365,9 +308,9 @@ shop.cmd_level_cap.effect,Chỉ huy có thể lên đến cấp {value}
 shop.emg_repair.name,Sửa chữa hiệu quả
 shop.emg_repair.effect,Mỗi lượt sửa khẩn cấp hồi {value}% máu Thành
 shop.emg_repair.note,"Chỉ tăng lượng hồi. Vẫn tối đa 3 lượt mỗi run, hồi chiêu không đổi."
-shop.sell_refund.name,Hoàn vốn
-shop.sell_refund.effect,Bán tower hoàn {value}% vàng đã bỏ ra
-shop.sell_refund.note,"Tối đa 95%. Thu hồi trong 30 giây đầu vẫn hoàn đủ 100%."
+shop.extra_towers.name,Thêm trụ
+shop.extra_towers.effect,+{value} lượt đặt trụ miễn phí mỗi run
+shop.extra_towers.note,"Tối đa 4 lượt. Chỉ đặt được trong lúc chuẩn bị trước đợt 1."
 lbd.title,Bảng xếp hạng
 lbd.refresh,Làm mới
 lbd.retry,Thử lại
@@ -502,7 +445,6 @@ character.title,Nhân vật
 character.hp,HP  {hp}/{max}
 character.xp,XP  {xp}/{next}
 settings.character_key,V    Bảng nhân vật
-panel.build.rebuild_name,Xây lại {name} · {level}
 character.recruit,Tân binh
 character.health,Sinh lực
 character.experience,Kinh nghiệm
@@ -547,7 +489,6 @@ credits.section.font,Phông chữ
 credits.section.tools,Công cụ
 credits.section.engine,Giấy phép Godot Engine
 credits.item.towers_env,"Tower, Fortress, bụi cây và đá"
-credits.item.barricade,Model Barricade ba bậc
 credits.item.rubble,Đống đổ nát của tower
 credits.item.shopkeeper,NPC bán hàng trong quán
 credits.item.shopkeeper_kick,Animation chạy đà sút bóng của NPC bán hàng
@@ -691,7 +632,6 @@ controls.group.build,Công trình
 controls.group.other,Khác
 controls.interact,Ra vào cổng thành
 controls.camera_view,Đổi góc nhìn
-controls.camera_recenter,Đưa camera về tâm
 controls.move,Di chuyển
 controls.attack,Tấn công thường
 controls.dodge,Lướt né
@@ -700,8 +640,6 @@ controls.skill_1,Kỹ năng 1
 controls.skill_2,Kỹ năng 2
 controls.skill_3,Kỹ năng 3
 controls.character_status,Bảng nhân vật
-controls.mode_switch,Đổi chế độ chỉ huy
-controls.slot_wheel,Mở bảng xây dựng tại ô
 controls.slot_highlight_toggle,Bật/tắt vòng sáng ô
 controls.weapon_swap,Đổi vũ khí
 controls.emergency_repair,Sửa thành khẩn cấp
@@ -737,7 +675,6 @@ encyclopedia.phim,Phím
 encyclopedia.hanh_dong,Hành động
 encyclopedia.giai_thich,Giải thích
 encyclopedia.vong_mot_dot,Vòng một wave
-encyclopedia.hai_che_do_chi_huy,Hai chế độ chỉ huy
 encyclopedia.boss_va_cuong_no,Boss và Cuồng nộ
 encyclopedia.giap,Giáp
 encyclopedia.choang,Choáng
@@ -807,16 +744,11 @@ weather.sandstorm,Bão cát
 weather.blood_moon,Trăng máu
 panel.paused_read_only,Không thao tác được khi tạm dừng
 panel.in_hazard,Không thao tác được trong Hazard Trial
-panel.tower.reclaim,Thu hồi (+{gold} vàng)
 dialog.reclaim.title,Thu hồi công trình?
 dialog.reclaim.confirm,Thu hồi
-dialog.reclaim.body,"{name} · Cấp {level}
-Công trình được dỡ đi và hoàn lại {gold} vàng."
 dialog.sell.game_runs,Game vẫn chạy trong lúc hộp này mở.
 wheel.build,Xây
 wheel.upgrade,Nâng cấp
-wheel.sell,Bán
-wheel.reclaim,Thu hồi
 wheel.free,Miễn phí
 wheel.slot,Slot
 wheel.empty,Trống
@@ -829,14 +761,9 @@ wheel.lock.occupied,Ô đã có công trình
 wheel.lock.empty,Ô trống
 wheel.prompt_hint,Mở bảng xây dựng
 wheel.lock.ruined,Ô đang đổ nát
-wheel.lock.reclaim_starter,Tháp có sẵn không thu hồi được
-wheel.lock.reclaim_used,Tháp đã được dùng
-wheel.lock.reclaim_expired,Hết thời gian thu hồi
 menu.encyclopedia,Toàn tri thư
 tutorial.key.wheel,B
 tutorial.key.hold_wheel,Ấn để mở bảng xây dựng
-tutorial.key.tab,Tab
-tutorial.key.commander_click,Hoặc sang Chỉ huy rồi click ô sáng
 victory.tile.time,Thời gian
 victory.tile.prestige,Danh vọng
 victory.tile.kills,Hạ gục
@@ -949,42 +876,25 @@ bestiary.skeletal_centipede.tactics,"Dùng pháo, kiếm hoặc Bom lửa để 
 bestiary.section.rules,Luật chung
 bestiary.section.rules.show,Xem luật chung
 bestiary.section.rules.hide,Ẩn luật chung
-bestiary.tower.rules,"Xây, nâng cấp, bán và Thu hồi được ngay trong trận, lúc nào cũng được.
-Công trình đổi hình dạng ở cấp {tier2} và cấp {tier3}. Muốn vượt hai mốc này, Chỉ huy cần đạt cấp {gate2} và cấp {gate3}.
-Bán hoàn {sell}% số vàng đã bỏ ra.
-Đặt nhầm thì Thu hồi trong {reclaim} giây đầu, khi công trình chưa được dùng, để lấy lại đủ số vàng.
-Bị phá thì thành đống đổ nát: xây lại giữ nguyên cấp cũ, hoặc dọn miễn phí để lấy lại chỗ."
+bestiary.tower.rules,"Trụ chỉ đặt được trên 4 ô tường, miễn phí, trong lúc chuẩn bị trước đợt 1. Số lượt đặt có hạn; hết thời gian thì lượt chưa dùng mất.
+Sau đó không đặt, bán hay sửa được nữa. Trụ bị phá thành đống đổ nát và ô đó mất hẳn trong lượt chơi.
+Trụ lên cấp (tối đa 3) bằng thẻ phần thưởng, mỗi thẻ nâng một trụ ngẫu nhiên cùng loại.
+Trụ luôn bắn con gần nhất."
 bestiary.tower.arrow.lore,"Mọi tòa tháp đều dựng theo bản vẽ di sản của tộc người lùn: vũ khí tự vận hành họ để lại cho hậu thế, hi vọng cuối cùng chống lại Quân đoàn Ác mộng.
 Tháp cung là loại cơ bản nhất, với một cây cung tự nhắm theo sát khí của mục tiêu."
-bestiary.tower.arrow.role,"Tháp cung bắn nhanh, xa, gây sát thương Xuyên lên từng mục tiêu, kể cả quân bay. Đặt trên tường hoặc mặt đất."
+bestiary.tower.arrow.role,"Tháp cung bắn nhanh, xa, gây sát thương Xuyên lên từng mục tiêu, kể cả quân bay. Mỗi cấp bắn thêm một mũi tên mỗi loạt. Chỉ đặt trên tường."
 bestiary.tower.arrow.tips,"Không nhắm được Sát thủ đang tàng hình và Hiệp sĩ đang bất tử.
 Boss còn giáp miễn nhiễm Xuyên: Tháp cung bỏ qua boss tới khi giáp vỡ.
 Tháp tự kết liễu quân thì chỉ cho {last_hit}% vàng. Để Chỉ huy ra đòn cuối thì được đủ.
-Mặc định nhắm con đi đầu đoàn."
+Luôn nhắm con gần nhất."
 bestiary.tower.cannon.lore,"Tháp pháo cũng là một bản vẽ di sản của tộc người lùn.
 Khẩu pháo tự xoay nòng về phía kẻ địch, bắn ra những quả đạn nổ tung khi chạm đất. Bắn chậm hơn tháp cung, nhưng mỗi phát trúng cả một vùng."
-bestiary.tower.cannon.role,"Tháp pháo bắn chậm, gây sát thương Nổ lên một vùng quân mặt đất. Đặt trên tường hoặc mặt đất."
+bestiary.tower.cannon.role,"Tháp pháo bắn chậm, gây sát thương Nổ lên một vùng quân mặt đất. Cấp càng cao, đạn càng to và nổ càng rộng. Chỉ đặt trên tường."
 bestiary.tower.cannon.tips,"Quân đứng sát chân tháp thì pháo không bắn tới.
 Sát thương giảm dần ra mép vùng nổ.
 Nổ lan vẫn trúng Sát thủ đứng gần mục tiêu khác.
 Đánh đủ sát thương lên giáp boss: cách tốt nhất để phá giáp.
 Mặc định nhắm con gần nhất."
-bestiary.tower.barricade.lore,"Rào chắn làm từ một loại khoáng thạch nằm rất sâu trong lòng đất.
-Giữa rào gắn một ngọn đèn linh hồn. Ánh sáng của nó thu hút lũ quái vật, khiến chúng dừng lại đánh rào thay vì tiến thẳng về Thành."
-bestiary.tower.barricade.role,"Rào chắn hút quân cận chiến, đỡ đòn cho tháp và Thành. Chỉ đặt trên mặt đất."
-bestiary.tower.barricade.tips,"Cấp càng cao, sức hút càng mạnh, kéo được cả quân đứng xa hơn.
-Mỗi Rào chắn chỉ có 5 chỗ đứng đánh, quân dư phải đứng chờ.
-Lực sĩ ủi thẳng qua Rào chắn, không dừng lại đánh.
-Tên của Cung thủ bay qua Rào chắn.
-Không được chặn kín đường đi của quân."
-bestiary.tower.heal_station.lore,"Trạm hồi phục là tòa tháp mang ma lực của thần linh, chữa lành cho những linh hồn quả cảm.
-Nó không cần nguồn năng lượng nào: chừng nào người cầm kiếm còn muốn chiến đấu, nó còn phát sáng."
-bestiary.tower.heal_station.role,"Đứng gần trạm để tự chuyển máu từ kho sang Chỉ huy, kể cả lúc Chuẩn bị. Đặt tối đa hai trạm trên mặt đất."
-bestiary.tower.heal_station.tips,"Kho máu không bao giờ tự hồi, kể cả khi vào Chuẩn bị.
-Cạn kho hoặc bị phá thì thành đổ nát. Xây lại là cách duy nhất để có kho đầy.
-Nâng cấp chỉ cộng thêm phần kho chênh lệch, không làm đầy lại kho.
-Xây trạm đầu tiên thì thẻ kỹ năng Trạm hồi phục mới bắt đầu xuất hiện.
-Bán trạm chỉ hoàn theo phần kho còn lại."
 bestiary.weapon.rules,"Mọi vũ khí đều là kiếm: cùng kiểu cầm, combo và kỹ năng chủ động. Đòn kiếm luôn gây sát thương Chém.
 Bấm F để đổi sang thanh kế tiếp, giữ F để mở vòng chọn. Mỗi lần đổi phải chờ {swap} giây.
 Hiệu ứng của kiếm kích hoạt ở mọi đòn kiếm và kỹ năng chủ động trúng địch.
@@ -1026,7 +936,6 @@ bestiary.skill.when.active,"Có trong thẻ thưởng khi còn ô chủ động 
 bestiary.skill.when.passive,"Có trong thẻ thưởng khi còn ô bị động trống, hoặc khi đã có mà chưa đạt Lv3."
 bestiary.skill.when.stat,Có trong thẻ thưởng tới khi đã chọn đủ 3 lần. Không chiếm ô.
 bestiary.skill.when.merge,"Chỉ ra dưới dạng thẻ ghép khi có cả Lốc xoáy và Kiếm khí ở Lv3. Ghép xong, hai kỹ năng gốc biến mất tới hết lượt chơi."
-bestiary.skill.when.heal_station,Chỉ ra sau khi đã xây ít nhất một Trạm hồi phục trong lượt chơi.
 bestiary.skill.merge_note,Cả hai kỹ năng gốc phải ở Lv3.
 bestiary.skill.whirlwind.notes,Đánh mọi kẻ địch đứng quanh Chỉ huy. Lên Lv3 cùng Kiếm khí thì ghép được thành Bão Kiếm.
 bestiary.skill.sword_wave.notes,Luồng kiếm khí bay thẳng về phía con trỏ chuột. Dừng lại khi chạm tường hay Rào chắn.
@@ -1035,7 +944,6 @@ bestiary.skill.blade_tempest.notes,Vừa xoay kiếm vừa phóng kiếm khí ra
 bestiary.skill.sharpness.notes,Tăng cả đòn kiếm lẫn kỹ năng chủ động.
 bestiary.skill.armored.notes,Giảm sát thương Chỉ huy phải nhận. Là nguồn giáp duy nhất hiện có.
 bestiary.skill.lifesteal.notes,"Chỉ tính quân Chỉ huy hạ bằng kiếm hay kỹ năng, không tính tháp. Ở Tiền tuyến, Chỉ huy không tự hồi máu."
-bestiary.skill.heal_station.notes,Không tăng kho máu của trạm. Hồi nhanh hơn thì kho cạn nhanh hơn.
 bestiary.skill.vitality.notes,Cộng thẳng vào máu tối đa và hồi ngay đúng lượng vừa tăng.
 bestiary.skill.mastery.notes,"Chỉ tăng kỹ năng chủ động, không tăng đòn kiếm."
 bestiary.currency.gold.desc,Vàng dùng để xây và nâng cấp công trình trong trận.
@@ -1081,7 +989,7 @@ bestiary.currency.shop.gold_pct,Tăng vàng nhận từ quân và boss. Không t
 bestiary.currency.shop.cmd_hp,Tăng máu tối đa của Chỉ huy.
 bestiary.currency.shop.emg_repair,Mỗi lần sửa thành hồi nhiều máu hơn. Số lượt sửa và hồi chiêu không đổi.
 bestiary.currency.shop.cmd_level_cap,Nâng trần cấp của Chỉ huy. Mua được không giới hạn.
-bestiary.currency.shop.sell_refund,Tăng tỉ lệ hoàn khi bán công trình. Không ảnh hưởng Thu hồi.
+bestiary.currency.shop.extra_towers,Tăng số lượt đặt trụ miễn phí ở đầu mỗi run. Lượt chưa dùng sẽ mất khi đợt 1 bắt đầu.
 bestiary.page.clock,Đồng hồ wave
 bestiary.page.reward,Chọn thưởng
 bestiary.page.deck,Bộ bài wave
@@ -1105,20 +1013,8 @@ Xem lại kỹ năng đang giữ ở tab Kỹ năng của bảng Nhân vật, ph
 bestiary.guide.wave.4,"Khi một wave bắt đầu, thẻ các loại quân của wave lật ra rồi vào xấp bài trên HUD, kèm số quân còn sống.
 Trước wave boss một wave, biểu tượng cạnh số wave đổi thành đầu lâu đỏ.
 Lối ra quân của wave sắp tới được đánh dấu trên chiến trường. Wave 1 đến 3 và mọi wave boss chỉ ra từ lối chính."
-bestiary.guide.modes.1,"Ở Tiền tuyến, chỉ huy cầm kiếm trực tiếp ra trận: di chuyển, chém, lướt né, dùng kỹ năng chủ động.
-Có mặt ở tiền tuyến cũng giúp cả phòng tuyến: tháp ở gần chỉ huy gây thêm sát thương.
-Chỉ huy tự tay kết liễu quân thì nhận đủ vàng; tháp kết liễu chỉ được {last_hit}%.
-Đổi lại, chỉ huy có thể bị đánh. Máu về 0 thì Thành mất một phần tư máu tối đa; bạn chọn một buff, hồi sinh trong khu chợ sau cổng và bấm E để ra trận. Khi sạch quái, có thể bấm E ở cổng để vào lại. Khi máu thấp, đứng gần Trạm hồi phục để tự hồi máu."
-bestiary.guide.modes.2,"Bấm Tab để lui về vị trí chỉ huy trên tường thành. Ở đây chỉ huy không thể bị tấn công.
-Từ trên cao, bạn quan sát chiến trường, bấm thẳng vào tháp hoặc ô để xây, nâng cấp, bán và đổi mục tiêu ưu tiên.
-Sửa thành, phím R, hồi {repair}% máu Thành, tốn 1 Mithril và 1 lượt; ở vị trí chỉ huy luôn được tính là đang gần Thành. Có {charges} lượt cho cả lượt chơi, hạ boss được thêm 1 lượt.
-Cái giá: chỉ huy không đánh, không dùng kỹ năng, tháp mất phần sát thương cộng thêm, và mọi quân chết chỉ cho {last_hit}% vàng."
-bestiary.guide.build.1,"Mọi công trình xây, nâng cấp, bán được ngay trong trận, lúc nào cũng được. Mỗi lượt chơi bắt đầu với 0 vàng và hai tháp có sẵn: một Tháp cung và một Tháp pháo.
-Có 4 ô trên tường thành và tối đa 3 công trình trên mặt đất. Công trình trên mặt đất không được chặn kín đường đi của quân địch, và không xây được khi có quân địch đứng sát ô.
-Ở vị trí chỉ huy: bấm vào tháp hoặc ô để mở bảng bên phải. Ở tiền tuyến: chạy tới ô rồi bấm B để mở bảng xây dựng (góc nhìn thứ ba mở vòng chọn). Giữ Shift để xem tầm bắn của mọi tháp.
-Bán được hoàn {sell}% số vàng đã bỏ ra. Đặt nhầm thì Thu hồi trong {reclaim} giây đầu, khi tháp chưa bắn phát nào, được hoàn đủ.
-Tháp đổi hình dạng ở cấp {tier2} và {tier3}. Muốn vượt hai mốc này, chỉ huy cần đạt cấp {gate2} và cấp {gate3}.
-Tháp bị phá sẽ thành đống đổ nát. Bạn có thể xây lại đúng cấp cũ ngay, hoặc dọn đổ nát miễn phí để lấy lại chỗ."
+bestiary.guide.build.1,"Tháp chỉ đặt được trên 4 ô tường, miễn phí, trong lúc chuẩn bị trước đợt 1 (mặc định 2 lượt, có thể thêm ở cửa hàng). Chỉ huy bấm vào ô sáng để mở bảng xây dựng: góc nhìn trên cao luôn thấy con trỏ, góc nhìn thứ ba giữ Alt. Bấm G để ẩn hoặc hiện vòng sáng. Khi đợt 1 bắt đầu, lượt chưa dùng mất.
+Trụ bị phá thành đống đổ nát và ô đó mất hẳn. Trụ lên cấp bằng thẻ phần thưởng."
 bestiary.guide.hazard.1,"Hazard Trial là phòng thử thách riêng. Khi chỉ huy đang ở Tiền tuyến, vết nứt lan từ chân nhân vật và đưa bạn vào phòng thử thách.
 Mỗi wave có một hệ số thưởng ngẫu nhiên. Hệ số càng cao, nhóm quân càng đông và càng mạnh, nhưng thưởng cũng nhân lên tương ứng.
 Mỗi quân bị diệt trong phòng cộng ngay vàng và XP nhân hệ số, và có cơ hội rơi Mithril cao hơn bên ngoài.
@@ -1259,3 +1155,15 @@ hud.revive.buff_boss,+{pct}% sát thương lên boss
 hud.revive.buff_armor,+{pct}% giáp
 hud.revive.waiting,{buff} (đếm khi ra cổng)
 hud.revive.running,{buff}: {seconds}s
+panel.build.free_left,"Miễn phí, còn {n} lượt"
+panel.build.window_closed,Đã hết thời gian đặt trụ
+panel.build.no_placements,Đã dùng hết lượt đặt trụ
+skill.tower_upgrade_arrow.name,Nâng Tháp cung
+skill.tower_upgrade_arrow.desc,Nâng 1 Tháp cung ngẫu nhiên lên 1 cấp. Mỗi cấp bắn thêm 1 mũi tên mỗi loạt.
+skill.tower_upgrade_cannon.name,Nâng Tháp pháo
+skill.tower_upgrade_cannon.desc,Nâng 1 Tháp pháo ngẫu nhiên lên 1 cấp. Đạn to hơn và nổ rộng hơn.
+skill.tower_wound.name,Trọng thương
+skill.tower_wound.desc,Mũi tên của Tháp cung khiến quân địch chịu thêm sát thương trong 3 giây. Không cộng dồn.
+skill.tower_frost.name,Băng giá
+skill.tower_frost.desc,Vụ nổ của Tháp pháo làm chậm quân địch trong 2 giây.
+reward.level.random_tower,Nâng 1 tháp ngẫu nhiên

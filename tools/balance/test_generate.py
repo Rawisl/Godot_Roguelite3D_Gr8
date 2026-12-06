@@ -289,8 +289,8 @@ class WorkbookValidationTests(unittest.TestCase):
 
     def test_invalid_cells_write_nothing(self):
         for coordinate, value, message in (
-            ("D5", None, "empty cell (max_hp)"),
-            ("D5", -3, "negative number -3 (max_hp)"),
+            ("D5", None, "empty cell (damage)"),
+            ("D5", -3, "negative number -3 (damage)"),
             ("D1", None, "empty header"),
         ):
             with self.subTest(coordinate=coordinate, value=value), tempfile.TemporaryDirectory() as directory:
@@ -316,7 +316,7 @@ class WorkbookValidationTests(unittest.TestCase):
             book.close()
             with patch.object(generate, "XLSX", path):
                 _, errors = generate.read_tables()
-            self.assertIn("towers!D5: empty cell (max_hp)", errors)
+            self.assertIn("towers!D5: empty cell (damage)", errors)
 
 
 class CliAndRenderingTests(unittest.TestCase):
@@ -511,16 +511,17 @@ class GeneratorContractTests(unittest.TestCase):
 
     def test_normalized_alias_collisions_are_rejected(self):
         skills = self.make_table("skills", [
-            {"skill_id": "heal_station", "key": "heal_rate_base", "level": 1, "value": 1},
-            {"skill_id": "heal_station", "key": "heal_rate_add", "level": 1, "value": 2},
+            {"skill_id": "sharpness", "key": "melee_damage", "level": 1, "value": 1},
+            {"skill_id": "sharpness", "key": "melee_damage_pct", "level": 1, "value": 2},
         ])
+        aliases = {"weapon_ids": {"sword": "sword_base"}, "skill_keys": {"sharpness": {"melee_damage_pct": "melee_damage"}}}
         weapons = self.make_table("weapons", [
             {"weapon_id": "sword", "key": "range_mult", "value": 1, "effect_id": "none"},
             {"weapon_id": "sword_base", "key": "range_mult", "value": 2, "effect_id": "none"},
         ])
         for table in (skills, weapons):
             with self.subTest(sheet=table.name):
-                with self.assertRaisesRegex(generate.BalanceError, "duplicate normalized"):
+                with patch.object(generate, "balance_aliases", return_value=aliases),                         self.assertRaisesRegex(generate.BalanceError, "duplicate normalized"):
                     getattr(generate, f"gen_{table.name}")(table, generate.Plan())
 
     def test_numeric_enums_require_valid_integer_members(self):

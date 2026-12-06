@@ -157,7 +157,10 @@ func show_card(card: Dictionary) -> void:
 		_level.text = UiFormat.tr_fmt(&"reward.level.merge", {"level": card.get("next_level", 1)})
 	else:
 		_show_hints(card.get("hints", []))
-		if card.get("is_new", false):
+		if data != null and data.tower_upgrade:
+			# The pick upgrades a random tower, so there is no level of the card itself to show.
+			_level.text = tr(&"reward.level.random_tower")
+		elif card.get("is_new", false):
 			_level.text = tr(&"reward.level.new")
 		else:
 			_level.text = UiFormat.tr_fmt(&"reward.level.up",

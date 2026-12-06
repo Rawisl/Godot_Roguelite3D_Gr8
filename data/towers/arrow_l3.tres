@@ -5,11 +5,14 @@
 
 [resource]
 script = ExtResource("1_obil8")
-build_cost = 30
 max_hp = 165
 damage = 10
 attack_range = 16
 fire_rate = 1.4
 splash_radius = 0
 aggro_weight = 1
+arrows_per_volley = 3
+volley_gap = 0.12
+projectile_scale = 1
+build_cost = 30
 metadata/_custom_type_script = "uid://dhh3dg0ixuheg"

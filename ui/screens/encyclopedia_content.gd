@@ -83,7 +83,7 @@ const CURRENCY_IDS := {"summary.row.gold": "gold", "hud.mithril": "mithril", "en
 	"summary.row.prestige": "prestige", "encyclopedia.xp": "xp", "menu.meta_shop": "shop"}
 const CURRENCY_ICONS := {"gold": "res://art/icons/gold_icon.png", "mithril": "res://art/icons/mithril_icon.png"}
 const GUIDE_IDS := {"encyclopedia.muc_tieu": "goal", "encyclopedia.vong_mot_dot": "wave",
-	"encyclopedia.hai_che_do_chi_huy": "modes", "panel.build.title": "build", "hud.hazard.title": "hazard",
+	"panel.build.title": "build", "hud.hazard.title": "hazard",
 	"encyclopedia.boss_va_cuong_no": "boss", "encyclopedia.loai_sat_thuong": "damage", "encyclopedia.bang_phim": "keys"}
 ## Pages without entries: their blocks, read from bestiary.world.<page>.<block>.title and .text.
 const WORLD := {
@@ -103,7 +103,6 @@ const PERCENT_PARAMS: Array[StringName] = [&"burn_total_pct", &"chain_damage_pct
 
 @export var guide_pages: Dictionary[String, Array] = {
 	"encyclopedia.vong_mot_dot": ["bestiary.page.clock","hud.state.prep","bestiary.page.reward","bestiary.page.deck"],
-	"encyclopedia.hai_che_do_chi_huy": ["hud.mode.frontline","hud.mode.commander"],
 	"encyclopedia.boss_va_cuong_no": ["encyclopedia.giap","encyclopedia.choang","encyclopedia.loi","encyclopedia.cuong_no"],
 	"encyclopedia.loai_sat_thuong": ["damage.pierce","damage.blast","damage.slash","damage.magic","damage.trap","damage.true"],
 }
@@ -558,8 +557,6 @@ func _skill() -> void:
 		kind = "reward.slots.passive"
 		tint = Color("#506540")
 		when = "bestiary.skill.when.passive"
-	if not data.requires_flag.is_empty():
-		when = "bestiary.skill.when.heal_station"
 	_badge(kind,tint)
 	var body := tr(data.description_key)
 	if data.kind == SkillData.Kind.ACTIVE:
@@ -649,10 +646,6 @@ func _lore(field: String) -> String:
 func _fmt(key: String, values := {}) -> String:
 	var shared := {
 		"last_hit": roundi(GameConfig.tower_last_hit_gold_pct*100.0),
-		"sell": roundi(GameConfig.sell_refund_pct*100.0),
-		"reclaim": UiFormat.num(GameConfig.reclaim_window),
-		"tier2": GameConfig.tower_tier2_level, "tier3": GameConfig.tower_tier3_level,
-		"gate2": GameConfig.tower_gate_tier2, "gate3": GameConfig.tower_gate_tier3,
 		"boss_mithril": GameConfig.boss_mithril_drop,
 		"mithril_basic": UiFormat.num(GameConfig.mithril_drop_pct_basic*100.0),
 		"mithril_other": UiFormat.num(GameConfig.mithril_drop_pct_other*100.0),

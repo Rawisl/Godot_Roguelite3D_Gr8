@@ -5,9 +5,9 @@ extends Node
 @export_group("Run and Wave")
 @export var starting_gold: int = 0
 @export var victory_wave: int = 30
-@export var starter_arrow_slot: StringName = &"G_3_4"
-@export var starter_cannon_slot: StringName = &"W2"
-@export var starter_sell_unlock_wave: int = 3
+## Free tower placements in the opening PREP, before the "Thêm trụ" meta item, and the cap with it.
+@export var tower_placements_base: int = 2
+@export var tower_placements_max: int = 4
 ## Real seconds (paused time not counted) a tutorial build step waits before showing its hint again.
 @export var tutorial_remind_seconds: float = 30.0
 @export var max_alive: int = 70
@@ -52,7 +52,7 @@ extends Node
 ## Waves 1 to this one only spawn on the main lane, so the opening waves stay simple.
 @export var lane_main_only_waves: int = 3
 ## Countdown of the opening PREP.
-@export var opening_countdown: float = 30.0
+@export var opening_countdown: float = 45.0
 ## Wave clock = spawn_duration + this.
 @export var wave_clock_extra: float = 30.0
 ## How long a wave must have run before the next one can be called.
@@ -106,11 +106,6 @@ extends Node
 @export var wave_prestige_step: int = 5
 @export var prestige_buffer_ratio: float = 0.5
 @export var conversion_rate: float = 0.30
-@export var sell_refund_pct: float = 0.90
-## Highest refund share after the SELL_REFUND meta item.
-@export var sell_refund_cap: float = 0.95
-## Game seconds after building during which a reclaim refunds in full.
-@export var reclaim_window: float = 30.0
 ## Gold share paid for a tower last hit.
 @export var tower_last_hit_gold_pct: float = 0.35
 
@@ -128,37 +123,10 @@ extends Node
 @export_group("Tower General")
 @export var max_projectiles: int = 200
 @export var scan_interval: float = 0.2
-@export var retarget_delay: float = 0.3
 @export var tower_full_heal_on_prep: bool = true
-@export var max_attackers_per_barricade: int = 5
 @export var max_attackers_per_tower: int = 3
-@export var sell_undo_window: float = 3.0
-## No building while an enemy is this close to the cell.
-@export var build_enemy_clearance: float = 1.5
-## Seconds to hold slot_wheel before the wheel opens, and its reach in metres.
-@export var slot_wheel_hold: float = 0.25
-@export var slot_wheel_range: float = 2.5
 ## Seconds to hold weapon_swap before the weapon wheel opens; a shorter press swaps.
 @export var weapon_wheel_hold: float = 0.25
-
-@export_group("Heal Station")
-@export var heal_tower_max_count: int = 2
-@export var heal_tower_limit_lv: int = 6
-@export var heal_tower_dmg_norm_exp: float = 0.5
-## Store share under which the station warns once that it is running low.
-@export var heal_store_low_pct: float = 0.20
-
-@export_group("Ground Grid")
-@export var grid_cell_size: float = 2.0
-## Space between two neighbouring cells, on top of grid_cell_size.
-@export var grid_cell_gap: float = 0.5
-@export var grid_pick_size: float = 1.9
-@export var max_ground_buildings: int = 3
-@export var path_check_min_width: float = 3.2
-@export var boss_point_clear_radius: float = 3.2
-@export var no_build_lane_min_width: float = 4.0
-@export var no_build_lane_min_ratio: float = 0.30
-@export var grid_min_gap_to_command_post: float = 3.0
 
 @export_group("Enemy and Aggro")
 @export var retarget_interval: float = 0.4
@@ -316,12 +284,7 @@ extends Node
 @export var scroll_rise_time: float = 0.35
 
 @export_group("Commander Progression")
-@export var tower_max_level: int = 36
-## First level of tower tiers 2 and 3; only the upgrade onto these levels needs a commander level.
-@export var tower_tier2_level: int = 13
-@export var tower_tier3_level: int = 25
-@export var tower_gate_tier2: int = 4
-@export var tower_gate_tier3: int = 8
+@export var tower_max_level: int = 3
 @export var xp_commander_pct: float = 1.25
 @export var xp_tower_only_pct: float = 0.4
 

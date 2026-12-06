@@ -167,17 +167,6 @@ func _apply_hit(target_node: Node) -> void:
 	if source_is_enemy and target_node.is_in_group(&"enemy"):
 		return
 
-	# Parabolic projectile is not blocked by Barricade unless Barricade is the intended target
-	var is_barricade := target_node.is_in_group(&"barricade")
-	if not is_barricade and "data" in target_node and target_node.data != null and "id" in target_node.data:
-		is_barricade = (target_node.data.id == &"barricade")
-
-	if is_barricade:
-		if intended_target != null and intended_target != target_node:
-			return
-		elif intended_target == null and target_node.global_position.distance_to(target_pos) > 2.0:
-			return
-
 	_has_hit = true
 	if target_node.has_method("take_damage"):
 		var hit_dir := (target_pos - start_pos).normalized() if (target_pos - start_pos).length_squared() > 0.001 else Vector3.FORWARD

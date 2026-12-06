@@ -44,7 +44,7 @@ extends Resource
 @export var agent_radius: float = 0.5
 
 @export_group("Targeting Rules")
-## Ordered category priority: PLAYER, BARRICADE, TOWER_GROUND, TOWER_WALL, FORTRESS
+## Ordered category priority: PLAYER, TOWER_GROUND, TOWER_WALL, FORTRESS
 @export var target_rules: Array[StringName] = [&"FORTRESS"]
 
 ## True: the unit never rolls to chase the hero and hits do not turn it; only Battle Cry pulls it.

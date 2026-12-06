@@ -4,10 +4,10 @@
 
 [resource]
 script = ExtResource("1_item")
-id = &"SELL_REFUND"
-name_key = &"shop.sell_refund.name"
-effect_key = &"shop.sell_refund.effect"
-note_key = &"shop.sell_refund.note"
-costs = PackedInt32Array(30, 50, 70, 100, 140)
-effect_base = 90.0
+id = &"EXTRA_TOWERS"
+name_key = &"shop.extra_towers.name"
+effect_key = &"shop.extra_towers.effect"
+note_key = &"shop.extra_towers.note"
+costs = PackedInt32Array(100, 200)
+effect_base = 0.0
 effect_step = 1.0

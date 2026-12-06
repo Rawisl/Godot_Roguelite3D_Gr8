@@ -3,13 +3,10 @@ extends RefCounted
 ## Slots, levels, flags and picks of one run. RunState owns the single instance of a run;
 ## RewardService and SkillRunner use it, or keep a local one when no RunState is in the tree.
 
-## Flag set once a heal station is built.
-const HEAL_STATION_FLAG := &"heal_station_built"
-
 var active: Array[StringName] = []  # size GameConfig.skill_slots_active, &"" = empty slot
 var passive: Array[StringName] = []
 var levels: Dictionary[StringName, int] = {}  # skill or stat id -> level / stacks
-## Run flags that gate cards, e.g. &"heal_station_built". Never cleared during a run.
+## Run flags that gate cards, Never cleared during a run.
 var flags: Dictionary[StringName, bool] = {}
 ## Picks used this run, skips included; seeds the reward RNG.
 var picks_used: int = 0

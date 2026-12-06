@@ -5,16 +5,15 @@ extends "res://ui/screens/drag_scroll.gd"
 const CAMERA_VIEW_KEY := "camera_view_key"
 const GROUPS := {
 	"controls.group.play": [["controls.interact", "interact"]],
-	"controls.group.camera": [["controls.camera_view", CAMERA_VIEW_KEY], ["controls.camera_recenter", "camera_recenter"]],
+	"controls.group.camera": [["controls.camera_view", CAMERA_VIEW_KEY]],
 	"controls.group.character": [
 		["controls.move", "move_up", "move_left", "move_down", "move_right"],
 		["controls.attack", "attack"], ["controls.dodge", "dodge"], ["controls.battle_cry", "battle_cry"],
 		["controls.skill_1", "skill_1"], ["controls.skill_2", "skill_2"], ["controls.skill_3", "skill_3"],
-		["controls.character_status", "character_status"], ["controls.mode_switch", "mode_switch"],
+		["controls.character_status", "character_status"],
 		["controls.weapon_swap", "weapon_swap"],
 		["controls.use_potion", "use_potion"], ["controls.use_scroll", "use_scroll"]],
-	"controls.group.build": [["controls.slot_wheel", "slot_wheel"],
-		["controls.slot_highlight_toggle", "slot_highlight_toggle"], ["controls.emergency_repair", "emergency_repair"],
+	"controls.group.build": [["controls.slot_highlight_toggle", "slot_highlight_toggle"], ["controls.emergency_repair", "emergency_repair"],
 		["controls.show_ranges", "show_ranges"]],
 	"controls.group.other": [["controls.pause", "pause"], ["controls.toggle_hud", "toggle_hud"]]
 }

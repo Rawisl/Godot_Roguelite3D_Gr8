@@ -44,35 +44,14 @@ signal stuck_event_logged(tier: int, enemy_type: StringName, position: Vector3, 
 #-----------------------Commander-----------------------#
 signal commander_died
 signal commander_hp_changed(hp: int, max_hp: int)
-signal heal_state_changed(state: StringName, source_slot: StringName, hold_progress: float)  # IDLE | HEALING | CANCELLED | DEPLETED | DESTROYED (HOLD is no longer sent), progress is 1 while healing and 0 otherwise
-## HealStatusReporter -> heal station billboard: state and first block reason (empty when ready),
-## hold_progress is always 0, hold_remaining is the game seconds left of the wait after a hit
-## (only while the reason is UNDER_ATTACK, otherwise 0),
-## heal_rate in HP/game second, alive_stations with stock and total_stations including rubble.
-## Heartbeat at most 10 times per real second, including pause; teardown sends an empty snapshot.
-signal heal_status_updated(
-	state: StringName,
-	block_reason: StringName,
-	hold_progress: float,
-	hold_remaining: float,
-	heal_rate: float,
-	alive_stations: int,
-	total_stations: int
-)
 signal commander_low_hp_changed(is_low: bool)  # HP below commander_low_hp_warning_pct, emitted only when it flips
-signal commander_mode_changed(new_mode: StringName)  # FRONTLINE | COMMANDER
 signal weapon_equipped(weapon_id: StringName)  # RunState -> HUD, weapon panel, Commander, Art
 signal weapon_durability_changed(weapon_id: StringName, value: int, max_value: int)  # Combat -> HUD, weapon panel
 signal weapon_repaired(weapon_id: StringName, value: int)  # RunState -> UI, audio: after 1 Mithril was paid
 signal weapon_wheel_requested(open: bool, commit: bool)  # Commander (F held) -> HUD wheel: on commit the wheel equips the hovered weapon, then closes
 signal weapon_swap_denied(reason: StringName, remaining: float)  # Commander (F) -> HUD: reason is a RunState.BLOCK_ value, remaining = cooldown seconds
 signal status_effect_changed(target_kind: StringName, target_id: StringName, effect_id: StringName, active: bool, duration: float)  # COMMANDER | TOWER (target_id = slot id); SLOW | STUN | FIRE_SLOW
-signal mode_switch_denied(reason: StringName, remaining: float)
-signal mode_switch_cooldown_started(duration: float)  # ModeSwitch -> HUD, only when the switch costs a cooldown
-signal recall_started(duration: float)
-signal recall_cancelled
-signal recall_completed
-signal aura_changed(active: bool)  # Frontline aura source on/off: mode, stun, recall, deploy, death
+signal aura_changed(active: bool)  # Frontline aura source on/off: stun, Town, death
 signal skill_cooldown_changed(skill_id: StringName, remaining: float, total: float)
 signal emergency_repair_state_changed(charges: int, cooldown: float, heal_pct: float)
 signal emergency_repair_denied(reason: StringName)  # the first reason; EmergencyRepair.get_denial_reasons() lists them all
@@ -88,15 +67,11 @@ signal prestige_pending_changed(value: int)
 signal prestige_balance_changed(value: int)
 signal slot_state_changed(slot_id: StringName, state: StringName)  # EMPTY | OCCUPIED | RUINED
 signal slot_selected(slot_id: StringName)
-signal tower_selected(slot_id: StringName)
 signal tower_built(slot_id: StringName, type: StringName)
 signal tower_upgraded(slot_id: StringName, type: StringName, level: int)
-signal tower_sold(slot_id: StringName)
-signal tower_reclaimed(slot_id: StringName, refund: int)  # full refund inside the reclaim window
+signal tower_placements_changed(left: int)  # free placements still available this run
 signal tower_destroyed(slot_id: StringName)
-signal tower_priority_changed(slot_id: StringName, priority: StringName)
 signal tower_immunity_changed(slot_id: StringName, is_immune: bool)
-signal heal_tower_hp_changed(slot_id: StringName, new_hp: int, max_hp: int)  # Heal station store, at most 10 times a second
 signal build_denied(reason: StringName, shortfall: int)
 signal projectile_hit(target: Node, amount: int, damage_type: StringName, resist: float)
 signal damage_immune(target: Node3D, info: DamageInfo)  # Enemy / Bulwark -> damage numbers: a commander hit on a target whose resist is 0, once per hit
@@ -181,7 +156,7 @@ signal town_gate_requested  # UI (the gate key) -> Player: walk through the gate
 signal town_stall_requested(id: StringName)
 signal supplies_changed(potions: int, scrolls: int)  # Player -> HUD: carried shop items
 signal scroll_cast_changed(seconds_left: float)  # Player -> HUD: 0 when the cast ended or broke
-signal town_state_changed(inside: bool, overview: bool)  # Player -> UI, Camera, Combat
+signal town_state_changed(inside: bool)  # Player -> UI, Camera, Combat
 signal revive_countdown_changed(seconds_left: float)  # Player -> UI: sent at the fall and on each whole second
 signal scroll_travel_arrived  # Player -> VFX: the scroll cast finished and the commander is in the quarter
 signal potion_used  # Player -> VFX: a potion was drunk

@@ -62,15 +62,9 @@ const MAX_INT := 9223372036854775807
 @export var battle_cry_duration: float = 4.0
 @export var battle_cry_damage_mult: float = 0.7
 
-@export_group("Mode Switch, Deploy & Recall")
-@export var mode_switch_cooldown: float = 5.0
-@export var recall_time_in_zone: float = 0.6
-@export var recall_time_outside: float = 3.0
-@export var deploy_invuln_time: float = 0.6
+@export_group("Deploy Point")
 @export var deploy_point_search_radius: float = 4.0
 @export var deploy_clear_radius: float = 0.8
-@export var deploy_shockwave_radius: float = 3.0
-@export var deploy_shockwave_distance: float = 2.0
 
 @export_group("Heal Station")
 @export var heal_interrupt_time: float = 3.0

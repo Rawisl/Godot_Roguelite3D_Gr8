@@ -6,7 +6,6 @@ signal changed
 const STARTING_PAGES := [
 	"encyclopedia.huong_dan_choi/encyclopedia.muc_tieu",
 	"encyclopedia.huong_dan_choi/encyclopedia.vong_mot_dot",
-	"encyclopedia.huong_dan_choi/encyclopedia.hai_che_do_chi_huy",
 	"encyclopedia.huong_dan_choi/panel.build.title",
 	"encyclopedia.huong_dan_choi/encyclopedia.bang_phim",
 	"encyclopedia.huong_dan_choi/hud.hazard.title",
@@ -98,7 +97,7 @@ func _ready() -> void:
 	EventBus.tutorial_completed.connect(changed.emit)
 	EventBus.tower_built.connect(func(_slot, type):
 		var id := str(type).to_lower()
-		record("controls.group.build", "skill.heal_station.name" if id == "heal_station" else "tower." + id))
+		record("controls.group.build", "tower." + id))
 	EventBus.enemy_spawned.connect(func(unit):
 		if unit is Enemy and unit.data != null:
 			record("encyclopedia.quan_dich", "enemy.%s" % unit.data.id))

@@ -7,7 +7,6 @@ extends Resource
 @export var damage_type: Enums.DamageType = Enums.DamageType.PIERCE
 @export var targets_ground: bool = true
 @export var targets_air: bool = false
-@export var default_priority: Enums.TargetPriority = Enums.TargetPriority.FIRST
 @export var min_range: float = 0.0
 @export var projectile_scene: PackedScene
 @export var projectile_speed: float = 20.0
@@ -24,18 +23,6 @@ func get_model_scene(tier: int) -> PackedScene:
 			return model_tier_scenes[i]
 	return null
 
-## Total gold to reach `level` from nothing: build + every upgrade up to it.
-func get_total_cost(level: int) -> int:
-	var total := 0
-	for i in clampi(level, 0, levels.size()):
-		total += levels[i].build_cost
-	return total
-
-
-## Model tier (1..3) shown at `level`: 1 below tower_tier2_level, 2 below tower_tier3_level, else 3.
+## Model tier (1..3) shown at `level`: one model per level.
 static func model_tier(level: int) -> int:
-	if level < GameConfig.tower_tier2_level:
-		return 1
-	if level < GameConfig.tower_tier3_level:
-		return 2
-	return 3
+	return clampi(level, 1, 3)
