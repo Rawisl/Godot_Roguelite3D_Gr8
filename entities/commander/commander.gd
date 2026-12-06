@@ -24,9 +24,9 @@ const COLLISION_LAYER_ENEMY: int = 3
 const WEAPON_DATA_PATH := "res://data/weapons/%s.tres"
 const WEAPON_SOURCE: StringName = &"weapon"
 const WEAPON_DEALT_BONUS: StringName = &"weapon_dealt_bonus"
-const COMBO_HIT3_ARC_DEG: float = 240.0
+const COMBO_HIT3_ARC_DEG: float = 90.0
 const STRIKE_RATIO_MELEE: float = 0.38
-const STRIKE_RATIO_SPIN: float = 0.45
+const STRIKE_RATIO_HIT3: float = 0.45
 const ROTATION_LERP_SPEED: float = 16.0
 
 # Animation clips
@@ -82,9 +82,18 @@ const CAST_SKILLS := {
 const COMBO_ANIM_CLIPS: Array[StringName] = [
 	&"melee/Melee_1H_Attack_Chop",
 	&"melee/Melee_1H_Attack_Slice_Diagonal",
-	&"melee/Melee_2H_Attack_Spinning"
+	&"melee/Melee_Combo_Finisher"
 ]
-const COMBO_ANIM_SPEEDS: Array[float] = [1.6, 1.6, 2.2]
+const COMBO_ANIM_SPEEDS: Array[float] = [1.6, 1.6, 1.0]
+## Second of the finisher clip where the blade crosses straight ahead; the clip is sped up so this
+## lands on the strike. After the hit the rest of the clip (hold, feet back, sword back to guard)
+## fills the recovery: feet are back by the end of the move lock, the sword by the attack lock.
+const HIT3_CONTACT_TIME: float = 0.67
+## Game seconds the rest of the finisher (hold, feet back, sword back to guard) takes after the hit.
+## Longer than the attack lock: a swing may start before the sword is back, cutting it short.
+const HIT3_RETURN_TIME: float = 0.8
+## Whirlwind and Blade Tempest keep the spinning swing the third hit used to have.
+const ANIM_SKILL_SPIN: StringName = &"melee/Melee_2H_Attack_Spinning"
 
 const KNOCKBACK_DURATION: float = 0.25
 const POST_ACTION_DURATION: float = 0.1
@@ -178,11 +187,16 @@ var _attack_strike_dir: Vector3 = Vector3.FORWARD
 ## walking until combo_hit3_move_lock (a dodge lifts that), no swing until combo_hit3_attack_lock.
 var _hit3_recovery: float = -1.0
 var _hit3_move_free: bool = false
-## A short slide added to the velocity: the step of a swing or the recoil after the third hit.
+## A short slide added to the velocity: the step of a swing or the recoil after the third hit. It
+## eases out (fast first, then settling), so it reads as a step, not a jump. _shift_velocity is the
+## whole way it moves; _shift_timer the game seconds left of _shift_duration.
 var _shift_velocity: Vector3 = Vector3.ZERO
 var _shift_timer: float = 0.0
-## Game seconds a swing step takes.
-const SWORD_STEP_DURATION: float = 0.1
+var _shift_duration: float = 0.0
+## Game seconds a swing step takes, and the recoil after the third hit. The recoil outlasts the move
+## lock: walking is free again before it settles, and the commander faces the cut until it does.
+const SWORD_STEP_DURATION: float = 0.15
+const HIT3_RECOIL_DURATION: float = 0.25
 ## The aim direction taken when the skill started, which the model turns to for its length in the
 ## locked view.
 var _skill_cast_dir: Vector3 = Vector3.FORWARD
@@ -462,12 +476,12 @@ func _physics_process(delta: float) -> void:
 		velocity.x += _knockback_velocity.x
 		velocity.z += _knockback_velocity.z
 		_knockback_velocity = _knockback_velocity.move_toward(Vector3.ZERO, _knockback_decay * delta)
-	if _shift_timer > 0.0:
-		var shift_time := minf(delta, _shift_timer)
-		var shift_share := shift_time / delta if delta > 0.0 else 0.0
-		velocity.x += _shift_velocity.x * shift_share
-		velocity.z += _shift_velocity.z * shift_share
-		_shift_timer -= delta
+	if _shift_timer > 0.0 and delta > 0.0:
+		var done_before := _ease_out(1.0 - _shift_timer / _shift_duration)
+		_shift_timer = maxf(0.0, _shift_timer - delta)
+		var share := _ease_out(1.0 - _shift_timer / _shift_duration) - done_before
+		velocity.x += _shift_velocity.x * share / delta
+		velocity.z += _shift_velocity.z * share / delta
 
 	var before_move := global_position
 	move_and_slide()
@@ -521,6 +535,8 @@ func _update_cooldowns_and_timers(delta: float) -> void:
 		if _strike_timer <= 0.0:
 			_has_struck = true
 			_execute_sword_strike(current_combo_hit)
+			if current_combo_hit >= 3:
+				_start_hit3_recoil()
 
 	if is_attacking:
 		_attack_timer -= delta
@@ -591,11 +607,11 @@ func _command_busy_left(command: StringName) -> float:
 
 
 func _hit3_move_lock() -> float:
-	return stats.combo_hit3_move_lock if stats != null else 0.2
+	return stats.combo_hit3_move_lock if stats != null else 0.1
 
 
 func _hit3_attack_lock() -> float:
-	return stats.combo_hit3_attack_lock if stats != null else 0.5
+	return stats.combo_hit3_attack_lock if stats != null else 0.4
 
 
 ## Game seconds until a swing may start again after the third combo hit.
@@ -616,8 +632,14 @@ func _start_shift(direction: Vector3, distance: float, duration: float) -> void:
 	if flat.is_zero_approx() or distance <= 0.0 or duration <= 0.0:
 		_stop_shift()
 		return
-	_shift_velocity = flat.normalized() * (distance / duration)
+	_shift_velocity = flat.normalized() * distance
 	_shift_timer = duration
+	_shift_duration = duration
+
+
+static func _ease_out(t: float) -> float:
+	var u := clampf(t, 0.0, 1.0)
+	return 1.0 - (1.0 - u) * (1.0 - u)
 
 
 func _stop_shift() -> void:
@@ -673,7 +695,7 @@ func _try_skill(slot: int) -> void:
 		_play_skill_clip(SKILL_CLIPS[data.id])
 		return
 	# Whirlwind shares the spinning swing of the third combo hit until it gets its own clip.
-	var clip := COMBO_ANIM_CLIPS[2]
+	var clip := ANIM_SKILL_SPIN
 	if _anim_player != null and _anim_player.has_animation(clip):
 		# A channelled skill keeps spinning at its own speed instead of fitting the cast lock.
 		var speed := channel_spin_anim_speed
@@ -809,7 +831,7 @@ func _keep_channel_spin_playing() -> void:
 		return
 	if is_dodging or is_dead or is_stunned or _anim_player == null:
 		return
-	var clip := COMBO_ANIM_CLIPS[2]
+	var clip := ANIM_SKILL_SPIN
 	if not _anim_player.has_animation(clip):
 		return
 	if _anim_player.is_playing() and _anim_player.current_animation == clip:
@@ -1040,6 +1062,10 @@ func _update_movement(camera: Camera3D, delta: float) -> void:
 		# Swings and skill clips play out; run and idle wait for them.
 		var is_playing_melee := _anim_player.is_playing() and (_anim_player.current_animation.begins_with("melee/")
 			or _anim_player.current_animation.begins_with("skill/"))
+		# Walking off once the move lock is over cuts the finisher's slow return to guard.
+		var walking_off := not is_move_locked() and Vector2(velocity.x, velocity.z).length() > 0.1
+		if is_playing_melee and walking_off and _anim_player.current_animation == COMBO_ANIM_CLIPS[2]:
+			is_playing_melee = false
 		var is_playing_hit := _anim_player.is_playing() and _anim_player.current_animation == ANIM_HIT
 		var is_hit_locked := _hit_reaction_timer > 0.0 or not _knockback_velocity.is_zero_approx()
 
@@ -1180,6 +1206,10 @@ func _turn_model(delta: float, free_dir: Vector3) -> void:
 		# does not turn the model; otherwise it follows the mouse aim as before.
 		target_dir = _skill_cast_dir if _is_view_locked() else aim_dir
 		snap_instantly = false
+	elif _hit3_recovery >= 0.0 and (is_move_locked() or _shift_timer > 0.0):
+		# The recoil after the third hit slides back, facing the cut, not the way it slides.
+		target_dir = _attack_strike_dir
+		snap_instantly = true
 	elif _was_pushed:
 		target_dir = -_knockback_velocity.normalized()
 		snap_instantly = false
@@ -1223,18 +1253,24 @@ func _start_attack(hit_index: int) -> void:
 	_post_action_facing_dir = Vector3.ZERO
 
 	var interval := get_stat(&"attack_interval", 0.45 / _weapon_attack_speed())
+	if hit_index == 1 and stats != null and stats.attack_interval > 0.0:
+		# The second hit follows the first a little sooner.
+		interval -= stats.combo_hit1_time_cut * interval / stats.attack_interval
 	_attack_timer = interval
 
-	var hit_ratio := STRIKE_RATIO_SPIN if hit_index == 3 else STRIKE_RATIO_MELEE
+	var hit_ratio := STRIKE_RATIO_HIT3 if hit_index == 3 else STRIKE_RATIO_MELEE
 	_strike_timer = interval * hit_ratio
 	_combo_reset_timer = 0.0
 
 	_attack_strike_dir = aim_dir
 	_aim_pivot.rotation.y = atan2(_attack_strike_dir.x, _attack_strike_dir.z)
 
-	# Each swing steps forward, unless an enemy already stands in reach (no slipping through it).
+	# Hits 1 and 3 step forward, unless an enemy already stands in reach (no slipping through it);
+	# hit 2 steps back the same distance.
 	var step: float = stats.sword_step_distance if stats != null else 0.0
-	if step > 0.0 and not _enemy_in_sword_reach(hit_index):
+	if step > 0.0 and hit_index == 2:
+		_start_shift(-_attack_strike_dir, step, SWORD_STEP_DURATION)
+	elif step > 0.0 and not _enemy_in_sword_reach(hit_index):
 		_start_shift(_attack_strike_dir, step, SWORD_STEP_DURATION)
 
 	_play_attack_animation(current_combo_hit)
@@ -1268,12 +1304,31 @@ func _end_attack() -> void:
 		_combo_reset_timer = stats.combo_window if stats else 0.35
 
 
-## The third hit ends in a recovery: the commander recoils combo_hit3_recoil back over the move lock.
+## The third hit ends in a recovery: no walking until the move lock ends, no swing until the attack
+## lock ends. The recoil already started when the blade landed.
 func _start_hit3_recovery() -> void:
 	_hit3_recovery = 0.0
 	_hit3_move_free = false
+	_pace_hit3_recovery_clip()
+
+
+## The third hit throws the commander back combo_hit3_recoil the moment the blade lands, easing out
+## over HIT3_RECOIL_DURATION, so the recoil reads as the answer to the cut.
+func _start_hit3_recoil() -> void:
 	var recoil: float = stats.combo_hit3_recoil if stats != null else 0.0
-	_start_shift(-_attack_strike_dir, recoil, _hit3_move_lock())
+	_start_shift(-_attack_strike_dir, recoil, HIT3_RECOIL_DURATION)
+
+
+## Plays the rest of the finisher clip over HIT3_RETURN_TIME (at least the attack lock), so the
+## sword comes back to guard slowly; the next swing or walking off may cut it.
+func _pace_hit3_recovery_clip() -> void:
+	var clip := COMBO_ANIM_CLIPS[2]
+	if _anim_player == null or not _anim_player.is_playing() or _anim_player.current_animation != clip:
+		return
+	var left := _anim_player.current_animation_length - _anim_player.current_animation_position
+	if left <= 0.0:
+		return
+	_anim_player.play(clip, -1.0, left / maxf(HIT3_RETURN_TIME, _hit3_attack_lock()))
 
 
 func _interrupt_attack() -> void:
@@ -1305,6 +1360,9 @@ func _play_attack_animation(combo_step: int) -> void:
 	var anim_clip: StringName = COMBO_ANIM_CLIPS[idx]
 	var anim_speed: float = COMBO_ANIM_SPEEDS[idx] * _weapon_attack_speed()
 
+	if combo_step == 3 and _strike_timer > 0.0:
+		# The finisher clip is timed by its contact: the blade crosses ahead as the strike lands.
+		anim_speed = HIT3_CONTACT_TIME / _strike_timer
 	if _anim_player.has_animation(anim_clip):
 		_anim_player.play(anim_clip, 0.05, anim_speed)
 
