@@ -32,6 +32,9 @@ var _snapshot: Dictionary = {}
 func _ready() -> void:
 	_board.draw.connect(func() -> void: BOARD_ART.draw_noticeboard(_board, _swing_time, _quit.position.y + _quit.pivot_offset.y - 3.0))
 	resized.connect(_board.queue_redraw)
+	if PhoneInput.enabled:
+		resized.connect(_fit_phone_board)
+		_fit_phone_board()
 	_resume.text = tr(&"menu.resume")
 	_settings.text = tr(&"menu.settings")
 	_encyclopedia.text = tr(&"menu.encyclopedia")
@@ -52,6 +55,10 @@ func _ready() -> void:
 		rows[i + 1].focus_neighbor_top = rows[i + 1].get_path_to(rows[i])
 	_resume.grab_focus()
 	_drop_board()
+
+func _fit_phone_board() -> void:
+	_board.pivot_offset = _board.size * 0.5
+	_board.scale = Vector2.ONE * minf(size.x * 0.94 / _board.size.x, size.y * 0.94 / _board.size.y)
 
 func _drop_board() -> void:
 	var rest_top := _board.offset_top

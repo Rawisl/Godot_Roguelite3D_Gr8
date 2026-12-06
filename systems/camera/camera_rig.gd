@@ -226,6 +226,8 @@ func get_view() -> StringName:
 ## settings, the Hazard Trial, the boss intro, the end of the run, pause or a dialog. Nothing
 ## else ever changes the view.
 func toggle_view() -> void:
+	if PhoneInput.enabled:
+		return
 	if corridor_chase == null or _hazard:
 		return
 	if _intro or _run_over or _town:
@@ -627,7 +629,7 @@ func _enter_hazard() -> void:
 
 ## Reads the given chase settings once and makes ChaseCamera the view.
 func _start_chase(settings: Dictionary, start_yaw: float) -> void:
-	if _chase == null:
+	if PhoneInput.enabled or _chase == null:
 		return
 	_orbit.configure(_chase, settings, start_yaw)
 	_fade.configure(settings)

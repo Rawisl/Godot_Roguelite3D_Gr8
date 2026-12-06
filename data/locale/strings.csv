@@ -1250,3 +1250,17 @@ hud.revive.buff_boss,+{pct}% sát thương lên boss
 hud.revive.buff_armor,+{pct}% giáp
 hud.revive.waiting,{buff} (đếm khi ra cổng)
 hud.revive.running,{buff}: {seconds}s
+phone.dodge,Lướt
+phone.mode_switch,Đổi chế độ
+phone.slot_wheel,Xây trụ
+phone.battle_cry,Khiêu khích
+phone.character_status,Nhân vật
+phone.emergency_repair,Sửa thành
+phone.hazard_enter,Vào thử thách
+phone.slot_highlight_toggle,Đánh dấu ô
+phone.show_ranges,Tầm trụ
+phone.camera_view,Góc nhìn
+phone.camera_recenter,Căn camera
+phone.hint.fight,Dùng cần di chuyển và chạm nút đánh hoặc Lướt.
+phone.hint.build,Chỉ huy: kéo cần để xem tường rồi chạm ô xây hoặc trụ.
+phone.skip,Bỏ qua

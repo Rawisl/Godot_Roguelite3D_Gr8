@@ -104,8 +104,12 @@ func _ready() -> void:
 	EventBus.enemy_spawned.connect(_track)
 	EventBus.weapon_gained.connect(func(_id: StringName) -> void: _owned_weapons += 1)
 	EventBus.run_started.connect(reset)
-	mouse_entered.connect(_set_list_open.bind(true))
-	mouse_exited.connect(_set_list_open.bind(false))
+	if PhoneInput.enabled:
+		z_index = 1
+		_list.resized.connect(_place_mobile_list)
+	else:
+		mouse_entered.connect(_set_list_open.bind(true))
+		mouse_exited.connect(_set_list_open.bind(false))
 	_refresh()
 
 
@@ -331,8 +335,19 @@ func _build_list() -> void:
 	_list.add_child(_rows)
 
 
+func _gui_input(event: InputEvent) -> void:
+	if PhoneInput.enabled and event is InputEventScreenTouch and event.pressed:
+		_set_list_open(not _list.visible)
+		accept_event()
+
+func _place_mobile_list() -> void:
+	_list.position = Vector2(0, -_list.size.y - 6)
+
 func _set_list_open(open: bool) -> void:
 	_list.visible = open and _stack.visible
+	if PhoneInput.enabled and _list.visible:
+		_list.reset_size()
+		_place_mobile_list()
 
 
 func _refresh() -> void:

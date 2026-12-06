@@ -61,6 +61,21 @@ func _process(_delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _is_cursor_locked():
 		return
+	if PhoneInput.enabled and event is InputEventScreenTouch and event.pressed and not TimeManager.is_paused and not ScreenManager.has_dialog() and GameState.wave_state != &"HAZARD_TRIAL":
+		var target := _pick_at(event.position)
+		var slot := target as Slot
+		if target is Tower:
+			slot = _slot_of(target)
+		var wheel := get_tree().get_first_node_in_group(&"slot_wheel") as SlotWheel
+		if slot != null and (_can_select() or (wheel != null and wheel.nearest_slot() == slot)):
+			if _can_select():
+				open_slot_panel(slot)
+			else:
+				wheel.press_key()
+			get_viewport().set_input_as_handled()
+			return
+	if PhoneInput.enabled and event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
 	if event.is_action_pressed(&"slot_highlight_toggle"):
 		toggle_rings()
 		get_viewport().set_input_as_handled()
@@ -80,11 +95,13 @@ func _is_cursor_locked() -> bool:
 	return rig != null and rig.is_cursor_captured()
 
 func pick_under_mouse() -> Node:
+	return _pick_at(get_viewport().get_mouse_position())
+
+func _pick_at(mouse: Vector2) -> Node:
 	var viewport := get_viewport()
 	var cam := viewport.get_camera_3d()
 	if cam == null:
 		return null
-	var mouse := viewport.get_mouse_position()
 	var from := cam.project_ray_origin(mouse)
 	var query := PhysicsRayQueryParameters3D.create(
 		from, from + cam.project_ray_normal(mouse) * RAY_LENGTH, CLICK_LAYER)
