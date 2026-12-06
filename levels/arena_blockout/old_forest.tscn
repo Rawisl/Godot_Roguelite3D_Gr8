@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" path="res://contents/assets/environment/stone/Textures/T_Stone.png" id="2_h81kv"]
 [ext_resource type="PackedScene" path="res://contents/assets/environment/bush/Bush_temp_climate/Fbx/Bush_temp_climate_003.fbx" id="3_gtm3g"]
 [ext_resource type="Texture2D" path="res://contents/assets/environment/bush/Bush_temp_climate/textures/T_Bush_temp_climate.png" id="4_3q77p"]
+[ext_resource type="Script" path="res://levels/arena_blockout/scenery_batches.gd" id="scenery_batches"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2g80w"]
 resource_name = "WeatheredBark"
@@ -180,6 +181,9 @@ albedo_color = Color(0.45, 0.67, 0.55, 1)
 albedo_texture = ExtResource("4_3q77p")
 
 [node name="OldForest" type="Node3D" unique_id=1194526352]
+script = ExtResource("scenery_batches")
+sections = Array[NodePath]([NodePath("ForestEdge"), NodePath("DeepForest"), NodePath("Understory"), NodePath("ForestFloor"), NodePath("RiverOverhang"), NodePath("OuterGroves")])
+cell_size = 40.0
 
 [node name="ForestEdge" type="Node3D" parent="." unique_id=1153080828]
 

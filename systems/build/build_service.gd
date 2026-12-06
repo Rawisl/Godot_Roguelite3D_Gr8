@@ -19,6 +19,8 @@ const ENEMY_IN_CELL := &"ENEMY_IN_CELL"
 ## in the Hazard Trial.
 const PAUSED := &"PAUSED"
 const IN_HAZARD := &"IN_HAZARD"
+## The commander is down, or inside the fortress quarter while a wave is on the map.
+const NO_MANAGE := &"NO_MANAGE"
 ## The reclaim window is over, the tower was used, or it is a starter tower.
 const RECLAIM_CLOSED := &"RECLAIM_CLOSED"
 ## TowerData ids of the two starter towers (same as TutorialService.ARROW / CANNON).
@@ -60,12 +62,14 @@ func is_prep() -> bool:
 func can_operate() -> bool:
 	return get_operate_block_reason() == &""
 
-## &"" when can_operate() holds, otherwise PAUSED or IN_HAZARD.
+## &"" when can_operate() holds, otherwise PAUSED, IN_HAZARD or NO_MANAGE.
 func get_operate_block_reason() -> StringName:
 	if _in_hazard or _wave_state == &"HAZARD_TRIAL":
 		return IN_HAZARD
 	if TimeManager.is_paused or _wave_state == &"BOSS_INTRO" or (is_inside_tree() and get_tree().paused):
 		return PAUSED
+	if is_inside_tree() and TownState.is_management_locked(get_tree()):
+		return NO_MANAGE
 	return &""
 
 func is_commander_mode() -> bool:
@@ -234,6 +238,45 @@ func build_starter(slot_id: StringName, type: StringName) -> bool:
 	var ok := _place_starter(slot_id, type)
 	_end(slot_id)
 	return ok
+
+#region Full repair
+## True when a wall tower is hurt or lies in rubble.
+func has_damaged_wall_tower() -> bool:
+	return not _damaged_wall_slots().is_empty()
+
+## The shop's full repair of the wall: hurt towers get full HP, destroyed ones stand again at the
+## level, gold value and starter mark they had. Paid by the caller. Returns how many were restored.
+func restore_wall_towers() -> int:
+	var damaged := _damaged_wall_slots()
+	for slot in damaged:
+		if slot.state == Enums.SlotState.OCCUPIED:
+			slot.tower.restore_full_hp()
+			continue
+		var type := slot.last_data.id
+		var level := slot.last_level
+		var tower := tower_scenes[type].instantiate() as Tower
+		tower.is_starter = slot.last_was_starter
+		tower.invested_gold = slot.last_invested_gold
+		slot.place_tower(tower)
+		if level > 1:
+			tower.apply_level(level)
+		EventBus.tower_built.emit(slot.slot_id, type)
+	return damaged.size()
+
+func _damaged_wall_slots() -> Array[Slot]:
+	var result: Array[Slot] = []
+	for node in get_tree().get_nodes_in_group(&"slot"):
+		var slot := node as Slot
+		if slot == null or slot.zone != Enums.SlotZone.WALL:
+			continue
+		if slot.state == Enums.SlotState.RUINED:
+			if slot.last_data != null and tower_scenes.has(slot.last_data.id):
+				result.append(slot)
+		elif slot.state == Enums.SlotState.OCCUPIED and slot.tower != null \
+				and slot.tower.health.hp < slot.tower.health.max_hp:
+			result.append(slot)
+	return result
+#endregion
 
 ## "" when type can be placed on slot_id as a starter tower, otherwise why not.
 func _starter_problem(slot_id: StringName, type: StringName) -> String:

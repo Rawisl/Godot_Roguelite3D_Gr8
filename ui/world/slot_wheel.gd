@@ -199,7 +199,14 @@ func _can_open() -> bool:
 	var commander := _commander()
 	if commander == null or commander.get(&"is_dead") == true or commander.get(&"is_stunned") == true:
 		return false
+	if _is_in_town(commander):
+		return false
 	return nearest_slot() != null
+
+
+## The wall slots are within reach of the quarter behind the wall; the wheel does not open from there.
+func _is_in_town(commander: Node) -> bool:
+	return commander.has_method(&"is_in_town") and commander.is_in_town()
 
 
 func _can_stay() -> bool:
@@ -212,7 +219,8 @@ func _can_stay() -> bool:
 func _stays_by(id: StringName) -> bool:
 	var commander := _commander()
 	var service := _service()
-	if commander == null or service == null or commander.get(&"is_dead") == true or commander.get(&"is_stunned") == true:
+	if commander == null or service == null or commander.get(&"is_dead") == true or commander.get(&"is_stunned") == true \
+			or _is_in_town(commander):
 		return false
 	var slot := service.find_slot(id)
 	return slot != null and _flat_distance(commander.global_position, slot.global_position) <= GameConfig.slot_wheel_range

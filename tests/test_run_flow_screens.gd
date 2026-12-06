@@ -33,7 +33,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_run_end.show_summary(&"FORTRESS_DESTROYED", _defeat(), 340)
 		KEY_2:
 			_only(_run_end)
-			_run_end.show_summary(&"COMMANDER_DIED", _survived(), 1210, 33)
+			_run_end.show_summary(&"FORTRESS_DESTROYED", _survived(), 1210, 33)
 		KEY_3:
 			_only(_victory)
 			_victory.show_stats(_victory_stats())
@@ -69,7 +69,7 @@ func _check_run_end() -> void:
 	_expect(_run_end._prestige._name.text.contains(UiFormat.tr_fmt(&"run_end.value.collected",
 		{"pending": 30, "buffer": 8, "ratio": UiFormat.num(GameConfig.prestige_buffer_ratio * 100.0)})), "run end: collected prestige counts the unfinished wave")
 
-	_run_end.show_summary(&"COMMANDER_DIED", _survived(), 1210, 33)
+	_run_end.show_summary(&"FORTRESS_DESTROYED", _survived(), 1210, 33)
 	_expect(_run_end._result.text == UiFormat.tr_fmt(&"run_end.result.survived", {"wave": 34}), "run end: survived names the wave reached")
 	_expect(not _run_end._cause_holder.visible and not _run_end._tip.visible, "run end: survived has no reason and no tip")
 	_expect(_run_end._rank_row.visible and _run_end.get_rank() == "A+", "run end: wave 34 ranks A+")
@@ -77,7 +77,7 @@ func _check_run_end() -> void:
 		and _run_end._record_value.text == UiFormat.tr_fmt(&"run_end.record.beaten", {"wave": 33, "old": 29}), "run end: a new record names the old one")
 	var kept := _survived()
 	kept.merge({"new_record": false}, true)
-	_run_end.show_summary(&"COMMANDER_DIED", kept, 1210, 41)
+	_run_end.show_summary(&"FORTRESS_DESTROYED", kept, 1210, 41)
 	_expect(_run_end._record_title.text == tr(&"run_end.record.current")
 		and _run_end._record_value.text == UiFormat.tr_fmt(&"run_end.record.wave", {"wave": 41}), "run end: without a new record the current best shows")
 

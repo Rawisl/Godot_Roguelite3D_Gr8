@@ -20,6 +20,9 @@ var tower: Tower = null
 var last_data: TowerData = null
 ## Level of that tower; Rebuild restores the same type at this level.
 var last_level: int = 0
+## Gold spent on that tower and whether it was a starter, for the shop's full repair.
+var last_invested_gold: int = 0
+var last_was_starter: bool = false
 
 ## Last value from set_buildable_visible; the ring follows it when the state changes.
 var _ring_on := false
@@ -118,6 +121,8 @@ func ruin() -> void:
 		return
 	var data := tower.data
 	var level := tower.level
+	last_invested_gold = tower.invested_gold
+	last_was_starter = tower.is_starter
 	if tower is HealStation and (tower as HealStation).store_drained:
 		add_to_group(DRAINED_HEAL_STATION_GROUP)
 	set_state(Enums.SlotState.RUINED)

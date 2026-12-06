@@ -111,7 +111,7 @@ func _ready() -> void:
 	for button: Button in [previous,next]:
 		table.add_child(button)
 		var right := button == next
-		button.text = "❯" if right else "❮"
+		button.text = "›" if right else "‹"
 		button.anchor_left = 1 if right else 0
 		button.anchor_right = button.anchor_left
 		button.anchor_top = 0.5

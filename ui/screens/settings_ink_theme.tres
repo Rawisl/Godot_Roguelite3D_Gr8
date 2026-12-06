@@ -1,10 +1,9 @@
-[gd_resource type="Theme" load_steps=3 format=3 uid="uid://dbj2s2jrqk486"]
+[gd_resource type="Theme" format=3 uid="uid://dbj2s2jrqk486"]
 
 [ext_resource type="FontVariation" path="res://ui/theme/fonts/castle_serif_vi.tres" id="serif"]
 
 [sub_resource type="FontVariation" id="heading_bold"]
 base_font = ExtResource("serif")
-variation_embolden = 0.8
 
 [resource]
 Button/colors/font_color = Color(0.93, 0.9, 1, 1)
@@ -14,13 +13,7 @@ Button/colors/font_hover_pressed_color = Color(0.87, 0.94, 1, 1)
 Button/colors/font_outline_color = Color(0.02, 0.01, 0.03, 1)
 Button/colors/font_pressed_color = Color(0.93, 0.9, 1, 1)
 Button/constants/outline_size = 10
-OptionButton/colors/font_color = Color(0.93, 0.9, 1, 1)
-OptionButton/colors/font_focus_color = Color(0.93, 0.9, 1, 1)
-OptionButton/colors/font_hover_color = Color(0.87, 0.94, 1, 1)
-OptionButton/colors/font_hover_pressed_color = Color(0.87, 0.94, 1, 1)
-OptionButton/colors/font_outline_color = Color(0.02, 0.01, 0.03, 1)
-OptionButton/colors/font_pressed_color = Color(0.93, 0.9, 1, 1)
-OptionButton/constants/outline_size = 10
+Button/font_sizes/font_size = 40
 CheckButton/colors/font_color = Color(0.1098, 0.1216, 0.149, 1)
 CheckButton/colors/font_focus_color = Color(0.1098, 0.1216, 0.149, 1)
 CheckButton/colors/font_hover_color = Color(0.1098, 0.1216, 0.149, 1)
@@ -28,6 +21,14 @@ CheckButton/colors/font_hover_pressed_color = Color(0.1098, 0.1216, 0.149, 1)
 CheckButton/colors/font_pressed_color = Color(0.1098, 0.1216, 0.149, 1)
 CheckButton/constants/outline_size = 0
 CheckButton/font_sizes/font_size = 32
+OptionButton/colors/font_color = Color(0.93, 0.9, 1, 1)
+OptionButton/colors/font_focus_color = Color(0.93, 0.9, 1, 1)
+OptionButton/colors/font_hover_color = Color(0.87, 0.94, 1, 1)
+OptionButton/colors/font_hover_pressed_color = Color(0.87, 0.94, 1, 1)
+OptionButton/colors/font_outline_color = Color(0.02, 0.01, 0.03, 1)
+OptionButton/colors/font_pressed_color = Color(0.93, 0.9, 1, 1)
+OptionButton/constants/outline_size = 10
+OptionButton/font_sizes/font_size = 32
 TabContainer/colors/font_hovered_color = Color(0.87, 0.94, 1, 1)
 TabContainer/colors/font_outline_color = Color(0.02, 0.01, 0.03, 1)
 TabContainer/colors/font_selected_color = Color(0.87, 0.94, 1, 1)
@@ -35,6 +36,4 @@ TabContainer/colors/font_unselected_color = Color(0.93, 0.9, 1, 1)
 TabContainer/constants/outline_size = 10
 TabContainer/constants/tab_separation = 8
 TabContainer/font_sizes/font_size = 32
-Button/font_sizes/font_size = 40
-OptionButton/font_sizes/font_size = 32
 WoodTitle/fonts/font = SubResource("heading_bold")

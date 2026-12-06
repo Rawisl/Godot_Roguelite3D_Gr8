@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode specular_disabled;
 
+// The preview uses these bounds for its return warning.
 uniform vec2 center_origin = vec2(10.85, 0.0);
 uniform vec2 center_radii = vec2(27.6, 12.6);
 uniform vec2 north_river[9];
@@ -11,10 +12,10 @@ uniform float crossing_x = 24.0;
 uniform float crossing_half_width = 2.2;
 uniform vec2 cave_origin = vec2(45.275, -0.8);
 uniform vec2 cave_outward = vec2(-0.999796, 0.020197);
-uniform vec4 soil : source_color = vec4(0.49, 0.36, 0.23, 1.0);
-uniform vec4 silt : source_color = vec4(0.68, 0.53, 0.36, 1.0);
-uniform vec4 moss : source_color = vec4(0.36, 0.43, 0.25, 1.0);
-uniform vec4 deep_moss : source_color = vec4(0.22, 0.29, 0.19, 1.0);
+uniform vec4 soil : source_color = vec4(0.54, 0.40, 0.25, 1.0);
+uniform vec4 silt : source_color = vec4(0.72, 0.56, 0.36, 1.0);
+uniform vec4 grass : source_color = vec4(0.33, 0.49, 0.22, 1.0);
+uniform vec4 shaded_grass : source_color = vec4(0.18, 0.34, 0.14, 1.0);
 uniform vec4 forest_floor : source_color = vec4(0.115, 0.17, 0.159, 1.0);
 
 varying vec2 ground_position;
@@ -33,13 +34,48 @@ float value_noise(vec2 point) {
 	);
 }
 
+float trail_segment(vec2 point, vec2 start, vec2 end, vec2 half_widths) {
+	vec2 segment = end - start;
+	float along = clamp(dot(point - start, segment) / dot(segment, segment), 0.0, 1.0);
+	return length(point - mix(start, end, along)) - mix(half_widths.x, half_widths.y, along);
+}
+
+float dirt_distance(vec2 point) {
+	// The main lane stays narrow between the gate and the clearing in front of the cave.
+	float cave_approach = smoothstep(19.0, 33.0, point.x) * (1.0 - smoothstep(38.0, 46.0, point.x));
+	float gate_approach = 1.0 - smoothstep(-15.0, -5.0, point.x);
+	float center = mix(0.0, cave_origin.y, smoothstep(20.0, 42.0, point.x)) + 0.37 * sin(point.x * 0.19);
+	float half_width = 5.3 + 2.9 * cave_approach + 0.8 * gate_approach + 0.35 * sin(point.x * 0.34);
+	float main_lane = max(abs(point.y - center) - half_width, max(-21.0 - point.x, point.x - cave_origin.x - 1.2));
+
+	// The side approaches fan out toward the fortress and taper into the causeways.
+	vec2 side = vec2(point.x, abs(point.y));
+	vec2 bank = vec2(crossing_x - 0.75, 22.0);
+	float crossing = trail_segment(side, vec2(crossing_x, 32.0), bank, vec2(crossing_half_width, 2.65));
+	float to_river = clamp((point.x + 21.0) / (crossing_x + 21.0), 0.0, 1.0);
+	float outer_edge = mix(point.y < 0.0 ? 11.1 : 12.5, 23.0, to_river);
+	outer_edge += 0.55 * sin(to_river * 3.14159);
+	float inner_edge = mix(3.1, 22.2, smoothstep(-1.0, crossing_x + 6.5, point.x));
+	float approach = max(side.y - outer_edge, inner_edge - side.y);
+	approach = max(approach, max(-21.0 - point.x, point.x - crossing_x - crossing_half_width));
+	float glade = length((side - vec2(crossing_x, 33.0)) / vec2(1.22, 1.0)) - 4.0;
+	float branch = min(min(crossing, glade), approach);
+
+	// Round the inside corners where the side trails meet the main lane.
+	float junction = max(1.6 - abs(main_lane - branch), 0.0) / 1.6;
+	return min(main_lane, branch) - junction * junction * 0.4;
+}
+
 vec3 fortress_ground(vec2 point, float patches, float grit) {
 	vec3 yard = mix(vec3(0.25, 0.28, 0.18), vec3(0.4, 0.345, 0.27), patches);
 	float main_street = 1.0 - smoothstep(1.65, 2.2, abs(point.y + 0.15));
 	float side_street = 1.0 - smoothstep(1.02, 1.62, min(abs(point.x + 34.2), abs(point.x + 52.5)));
 	float cross_street = 1.0 - smoothstep(0.87, 1.4, min(abs(abs(point.y) - 15.0), abs(abs(point.y) - 29.0)));
-	float square = 1.0 - smoothstep(0.8, 1.1, length((point + vec2(34.2, 0.15)) / vec2(4.8, 3.25)));
-	float paving = max(square, max(max(main_street, side_street), cross_street));
+	float plaza_radius = length(point - vec2(-35.4, -0.15));
+	float plaza = 1.0 - smoothstep(9.25, 9.45, plaza_radius);
+	float roads = max(max(main_street, side_street), cross_street);
+	roads *= smoothstep(-77.15, -75.9, point.x);
+	float paving = max(plaza, roads);
 
 	vec2 grid = point / vec2(0.72, 0.44);
 	grid.x += mod(floor(grid.y), 2.0) * 0.5;
@@ -49,7 +85,14 @@ vec3 fortress_ground(vec2 point, float patches, float grit) {
 	vec3 stone = mix(vec3(0.35, 0.32, 0.28), vec3(0.53, 0.48, 0.38), block_tone);
 	vec3 mortar = vec3(0.25, 0.23, 0.20);
 	vec3 street = mix(mortar, stone, block) * (0.88 + 0.2 * grit);
-	return mix(yard, street, paving);
+	// A stone border marks the round plaza, with openings at the streets.
+	float plaza_border = smoothstep(8.56, 8.74, plaza_radius) * plaza * (1.0 - roads);
+	street *= 1.0 - 0.18 * plaza_border;
+	// This lot reaches the four surrounding streets. The paving above cuts out the plaza.
+	vec2 market_edge = abs(point - vec2(-43.35, -7.575)) - vec2(9.15, 7.425);
+	float market = 1.0 - smoothstep(-0.12, 0.12, max(market_edge.x, market_edge.y));
+	vec3 market_dirt = mix(soil.rgb, silt.rgb, 0.38 + 0.39 * patches + 0.12 * grit);
+	return mix(mix(yard, market_dirt, market), street, paving);
 }
 
 float river_center(float x, vec2 course[9]) {
@@ -88,15 +131,12 @@ void fragment() {
 	vec2 point = ground_position;
 	float patches = value_noise(point * 0.21);
 	float grit = value_noise(point * 2.4);
-	float center_distance = length((point - center_origin) / center_radii);
-	float clearing = 1.0 - smoothstep(0.84, 1.12, center_distance + (patches - 0.5) * 0.24);
-	float lane_offset = sin((point.x + 19.9) * 0.107 - 3.184) * 1.3;
-	float trail = 1.0 - smoothstep(1.3, 3.5, abs(point.y - lane_offset) + patches * 0.8);
+	float edge_noise = (patches - 0.5) * 0.9 + (grit - 0.5) * 0.34;
+	float dirt = 1.0 - smoothstep(-0.38, 0.78, dirt_distance(point) + edge_noise);
 	float cave_x = point.x - cave_origin.x;
-	trail *= smoothstep(-26.0, -16.0, point.x) * (1.0 - smoothstep(-6.825, 2.175, cave_x));
 
 	float elevation = value_noise(point * 0.085);
-	vec3 turf = mix(deep_moss.rgb, moss.rgb, patches * 0.61 + grit * 0.19 + elevation * 0.2);
+	vec3 turf = mix(shaded_grass.rgb, grass.rgb, patches * 0.61 + grit * 0.19 + elevation * 0.2);
 	turf *= 0.82 + elevation * 0.29;
 	float outside_groves = smoothstep(29.0, 35.5, abs(point.y) + (patches - 0.5) * 2.8);
 	outside_groves *= smoothstep(-20.7, -14.0, point.x);
@@ -106,27 +146,19 @@ void fragment() {
 	woods *= 1.0 - smoothstep(22.8, 32.1, abs(point.y));
 	turf = mix(turf, forest_floor.rgb * (0.74 + patches * 0.39), woods);
 	vec3 earth = mix(soil.rgb, silt.rgb, patches * 0.8 + grit * 0.2);
-	vec3 ground = mix(turf, earth, max(clearing, trail * 0.72));
+	vec3 ground = mix(turf, earth, dirt);
 
 	float quarter = 1.0 - smoothstep(-21.55, -19.65, point.x);
-	quarter *= smoothstep(-82.0, -69.0, point.x) * (1.0 - smoothstep(44.0, 55.0, abs(point.y)));
+	quarter *= smoothstep(-83.0, -74.8, point.x) * (1.0 - smoothstep(44.0, 55.0, abs(point.y)));
 	if (quarter > 0.0) {
 		ground = mix(ground, fortress_ground(point, patches, grit), quarter);
 	}
-
-	// The causeway's track: from the meadow across the river into the clearing in the woods.
-	float causeway_dx = point.x - crossing_x + (value_noise(vec2(point.y * 0.55, 7.0)) - 0.5) * 0.45;
-	float track = (1.0 - smoothstep(1.2, 2.6, abs(causeway_dx) + patches * 0.6))
-			* smoothstep(17.0, 21.0, abs(point.y)) * (1.0 - smoothstep(34.0, 37.0, abs(point.y)));
-	ground = mix(ground, earth * 0.92, track * 0.75);
-	// Clearing in the woods where the lane begins.
-	float glade = 1.0 - smoothstep(3.6, 5.4, length(vec2(point.x - crossing_x, abs(point.y) - 33.0)) + patches * 1.2);
-	ground = mix(ground, mix(earth, turf, 0.35), glade * 0.85);
 
 	if (point.x > north_river[0].x && abs(point.y) > 18.0 && abs(point.y) < 34.0) {
 		float channel_center = point.y < 0.0 ? river_center(point.x, north_river) : river_center(point.x, south_river);
 		vec4 river = river_surface(point, channel_center, grit);
 		float river_fade = river.a * smoothstep(north_river[0].x, north_river[0].x + 0.9, point.x);
+		float causeway_dx = point.x - crossing_x + (value_noise(vec2(point.y * 0.55, 7.0)) - 0.5) * 0.45;
 		float side = abs(causeway_dx);
 		float on_causeway = 1.0 - smoothstep(crossing_half_width - 0.15, crossing_half_width + 0.15, side);
 		// The causeway stands a little above the water: its shadow falls on the downstream side.

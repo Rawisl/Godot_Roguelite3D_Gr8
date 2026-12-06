@@ -19,6 +19,7 @@
 [ext_resource type="Script" uid="uid://bugsw0c7vnk0x" path="res://art/vfx/hit_reaction_manager.gd" id="17_hitreact"]
 [ext_resource type="Script" uid="uid://b1g5qc0fjeal3" path="res://art/vfx/telegraph_fx_manager.gd" id="18_telegraphfx"]
 [ext_resource type="Script" uid="uid://bd6nitpisuc5m" path="res://art/vfx/heal_fx_manager.gd" id="19_healfx"]
+[ext_resource type="Script" path="res://art/vfx/supply_fx_manager.gd" id="19_supplyfx"]
 [ext_resource type="Script" uid="uid://s8tk5ayl5tn6" path="res://art/vfx/skill_fx_manager.gd" id="19_skillfx"]
 [ext_resource type="Script" uid="uid://bek0xfq4dxoae" path="res://art/vfx/boss_fx_manager.gd" id="20_bossfx"]
 [ext_resource type="Script" uid="uid://tokwkffr20je" path="res://art/vfx/immune_fx_manager.gd" id="21_immunefx"]
@@ -276,6 +277,9 @@ script = ExtResource("17_hitreact")
 
 [node name="HealFxManager" type="Node" parent="." unique_id=164930312]
 script = ExtResource("19_healfx")
+
+[node name="SupplyFxManager" type="Node" parent="."]
+script = ExtResource("19_supplyfx")
 
 [node name="TelegraphFxManager" type="Node" parent="." unique_id=1283842892]
 script = ExtResource("18_telegraphfx")

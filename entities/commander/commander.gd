@@ -26,6 +26,9 @@ const ANIM_IDLE: StringName = &"general/Idle_A"
 const ANIM_RUN: StringName = &"move/Running_A"
 const ANIM_HIT: StringName = &"general/Hit_A"
 const ANIM_DEATH: StringName = &"general/Death_A"
+const ANIM_LAND: StringName = &"general/Spawn_Air"
+const ANIM_CAST: StringName = &"ranged/Ranged_Magic_Raise"
+const ANIM_SPAWN_GROUND: StringName = &"general/Spawn_Ground"
 const ANIM_DODGE_FWD: StringName = &"advance/Dodge_Forward"
 const ANIM_DODGE_BACK: StringName = &"advance/Dodge_Backward"
 const ANIM_SKILL: StringName = &"simulation/Cheering"
@@ -134,6 +137,12 @@ var skill_runner: SkillRunner
 var hazard_trial_state: HazardTrialState
 ## The weapon swap key.
 var weapon_swap: WeaponSwap
+## The visit to the fortress quarter.
+var town_state: TownState
+## The countdown after a fall and the buff that follows.
+var revive_state: CommanderRevive
+## Items bought in the fortress quarter and the scroll cast.
+var town_supplies: TownSupplies
 
 @onready var _aim_pivot: Node3D = %AimPivot
 @onready var health: HealthComponent = %Health
@@ -154,6 +163,7 @@ func _ready() -> void:
 	_setup_skill_runner()
 	_setup_hazard_trial_state()
 	_setup_weapon_swap()
+	_setup_town_and_revive()
 	EventBus.prep_started.connect(_on_prep_started)
 	EventBus.commander_mode_changed.connect(_on_mode_changed)
 	EventBus.state_changed.connect(_on_wave_state_changed.unbind(1))
@@ -287,6 +297,141 @@ func _setup_weapon_swap() -> void:
 	add_child(weapon_swap)
 
 
+func _setup_town_and_revive() -> void:
+	town_state = TownState.new()
+	town_state.name = "TownState"
+	add_child(town_state)
+	revive_state = CommanderRevive.new()
+	revive_state.name = "Revive"
+	add_child(revive_state)
+	var revive_aura := preload("res://art/vfx/revive_aura.gd").new()
+	revive_aura.name = "ReviveAura"
+	add_child(revive_aura)
+	town_supplies = TownSupplies.new()
+	town_supplies.name = "TownSupplies"
+	add_child(town_supplies)
+
+
+func is_in_town() -> bool:
+	return town_state != null and town_state.in_town
+
+
+## Nothing outside can hurt or target the commander on the wall or in the fortress quarter.
+func is_untouchable() -> bool:
+	return is_commander_mode or is_in_town()
+
+
+## Down, or inside the quarter while a wave is on the map: no building, upgrading or repairing.
+func is_management_locked() -> bool:
+	return is_dead or (is_in_town() and not town_state.can_manage())
+
+
+## Factor of the revive buff on this commander's damage, read by DamageCalc.
+func get_buff_dealt_mult(is_boss: bool) -> float:
+	return revive_state.get_dealt_mult(is_boss) if revive_state != null else 1.0
+
+
+## Ends every action in progress, its effects and its push, without spending anything.
+func drop_actions() -> void:
+	if town_supplies != null:
+		town_supplies.cancel_cast()
+	_cmd_input.discard()
+	_knockback_velocity = Vector3.ZERO
+	_knockback_decay = 0.0
+	_hit_reaction_timer = 0.0
+	_post_action_timer = 0.0
+	_post_action_facing_dir = Vector3.ZERO
+	status.clear()
+	_battle_cry_active_timer = 0.0
+	if is_dodging:
+		_end_dodge()
+	if is_attacking:
+		_interrupt_attack()
+	_interrupt_skill()
+	if skill_runner != null:
+		skill_runner.stop_channel()
+
+
+func refresh_aura() -> void:
+	_refresh_aura()
+
+
+## Stops what the commander is doing and plays the scroll cast, stretched to its length.
+## Slows and other effects stay.
+func begin_cast(seconds: float) -> void:
+	_cmd_input.discard()
+	if is_attacking:
+		_interrupt_attack()
+	_interrupt_skill()
+	if skill_runner != null:
+		skill_runner.stop_channel()
+	velocity.x = 0.0
+	velocity.z = 0.0
+	if _anim_player != null and _anim_player.has_animation(ANIM_CAST):
+		_anim_player.play(ANIM_CAST, 0.15, _anim_player.get_animation(ANIM_CAST).length / seconds)
+
+
+func end_cast() -> void:
+	if _anim_player != null and _anim_player.current_animation in [ANIM_CAST, ANIM_SPAWN_GROUND] \
+			and _anim_player.has_animation(ANIM_IDLE):
+		_anim_player.play(ANIM_IDLE, 0.15)
+
+
+## End of the scroll cast: the ground clip played backwards, so the commander sinks.
+func play_travel_sink(seconds: float) -> void:
+	if _anim_player == null or not _anim_player.has_animation(ANIM_SPAWN_GROUND) or seconds <= 0.0:
+		return
+	var length := _anim_player.get_animation(ANIM_SPAWN_GROUND).length
+	_anim_player.play(ANIM_SPAWN_GROUND, 0.1, -length / seconds, true)
+
+
+## Arrival after the scroll: the ground clip played forward, sped up. Input waits for it.
+func play_travel_rise(seconds: float) -> void:
+	if _anim_player == null or not _anim_player.has_animation(ANIM_SPAWN_GROUND) or seconds <= 0.0:
+		return
+	var length := _anim_player.get_animation(ANIM_SPAWN_GROUND).length
+	_anim_player.play(ANIM_SPAWN_GROUND, 0.0, length / seconds)
+	town_state.lock_input(seconds)
+
+
+## Standing still for the scroll. Moving, dodging or the mode key give the cast up.
+func _is_held_by_cast(command: StringName, delta: float) -> bool:
+	if town_supplies == null or not town_supplies.is_casting():
+		return false
+	if command == &"dodge" or command == &"mode_switch" or is_trying_to_move():
+		town_supplies.cancel_cast()
+		return false
+	velocity.x = 0.0
+	velocity.z = 0.0
+	if not is_on_floor():
+		velocity.y -= _gravity * delta
+	move_and_slide()
+	town_supplies.tick_cast(delta)
+	return true
+
+
+## A fall that did not go through the health component: used after the Hazard Trial put the
+## commander back outside.
+func die() -> void:
+	health.restore_state(0.0, health.max_hp, 0.0)
+	_on_died()
+
+
+## Lands in the fortress quarter at full HP. Cooldowns and weapon durability are kept.
+func revive() -> void:
+	drop_actions()
+	is_dead = false
+	health.restore_state(health.max_hp, health.max_hp, 0.0)
+	var area := TownArea.find(get_tree())
+	var at := area.revive_point.global_position if area != null and area.revive_point != null else _spawn_position
+	town_state.enter(at)
+	if _anim_player != null and _anim_player.has_animation(ANIM_LAND):
+		_anim_player.play(ANIM_LAND)
+		town_state.lock_input(_anim_player.get_animation(ANIM_LAND).length)
+	elif _anim_player != null and _anim_player.has_animation(ANIM_IDLE):
+		_anim_player.play(ANIM_IDLE)
+
+
 func _setup_input() -> void:
 	_cmd_input = CommanderInput.new()
 	_cmd_input.name = "CommanderInput"
@@ -328,6 +473,10 @@ func _physics_process(delta: float) -> void:
 	_update_cooldowns_and_timers(delta)
 	_refresh_aura()
 
+	if is_in_town():
+		_physics_in_town(camera, delta)
+		return
+
 	if is_commander_mode:
 		if _cmd_input.next_command(_command_busy_left) == &"mode_switch":
 			_mode_switch.request()
@@ -356,6 +505,8 @@ func _physics_process(delta: float) -> void:
 	# camera direction before the command snapshots aim_dir and aim_point.
 	_update_aim(camera)
 	var command := _cmd_input.next_command(_command_busy_left)
+	if _is_held_by_cast(command, delta):
+		return
 	if is_recalling() and ((command != &"" and command != &"mode_switch") or is_trying_to_move()):
 		_mode_switch.interrupt_recall()
 	if command == &"mode_switch":
@@ -391,6 +542,33 @@ func _physics_process(delta: float) -> void:
 
 	if debug_print_speed:
 		_debug_report_speed(delta)
+
+
+## In the fortress quarter the commander walks and dodges; the mode key opens the overview.
+func _physics_in_town(camera: Camera3D, delta: float) -> void:
+	_update_aim(camera)
+	var command := _cmd_input.next_command(_command_busy_left)
+	if command == &"mode_switch":
+		town_state.toggle_overview()
+	if town_state.overview or town_state.is_landing():
+		_cmd_input.discard()
+		velocity = Vector3.ZERO
+		move_and_slide()
+		if not town_state.is_landing():
+			_play_idle_when_free()
+		return
+	if command == &"dodge":
+		_execute_command(command, camera)
+	if is_dodging:
+		_update_dodge_movement(delta)
+	else:
+		_update_movement(camera, delta)
+	move_and_slide()
+	town_state.clamp_position()
+	if is_dodging and _dodge_timer <= 0.0:
+		_end_dodge()
+	_update_aim(camera)
+	_update_model_facing(delta)
 
 
 func _update_cooldowns_and_timers(delta: float) -> void:
@@ -1161,7 +1339,7 @@ func _rampage_bonus() -> float:
 
 
 func take_damage(damage_input: Variant) -> void:
-	if is_dead or is_commander_mode or _wave_state == &"BOSS_INTRO":
+	if is_dead or is_untouchable() or _wave_state == &"BOSS_INTRO":
 		return
 
 	var info: DamageInfo = null
@@ -1179,7 +1357,8 @@ func take_damage(damage_input: Variant) -> void:
 
 	var final_amount: int = info.amount
 	if info.damage_type != Enums.DamageType.TRUE and stats != null and info.amount > 0:
-		var effective_armor: float = stat_block.get_capped(&"armor_pct", GameConfig.commander_armor_cap)
+		var buff_armor: float = revive_state.get_armor_bonus() if revive_state != null else 0.0
+		var effective_armor: float = clampf(stat_block.get_value(&"armor_pct") + buff_armor, 0.0, GameConfig.commander_armor_cap)
 		var skill_mult: float = stats.battle_cry_damage_mult if _battle_cry_active_timer > 0.0 else 1.0
 		final_amount = maxi(1, ceili(float(info.amount) * (1.0 - effective_armor) * skill_mult))
 
@@ -1220,7 +1399,7 @@ func take_damage(damage_input: Variant) -> void:
 
 ## Poison pools call this each tick (CMB-13). Commander mode takes no new effect (CMB-15).
 func apply_slow_status() -> bool:
-	if is_commander_mode or is_deploying or is_dead or (health != null and health.hp <= 0):
+	if is_untouchable() or is_deploying or is_dead or (health != null and health.hp <= 0):
 		return false
 	var pct: float = stats.commander_slow_pct if stats != null else 0.4
 	var max_dur: float = stats.commander_slow_max_duration if stats != null else 3.0
@@ -1240,7 +1419,7 @@ func _stun_immunity_duration() -> float:
 
 
 func apply_stun(duration: float = -1.0) -> bool:
-	if is_commander_mode or is_dodging or is_deploying:
+	if is_untouchable() or is_dodging or is_deploying:
 		return false
 	if health != null and health.hp <= 0:
 		return false
@@ -1255,6 +1434,8 @@ func apply_stun(duration: float = -1.0) -> bool:
 		_interrupt_skill()
 	if _mode_switch != null:
 		_mode_switch.interrupt_recall()
+	if town_supplies != null:
+		town_supplies.cancel_cast()
 
 	_refresh_aura()
 	_hit_reaction_timer = 0.0
@@ -1276,7 +1457,7 @@ func _on_hp_changed(current_hp: int, max_hp: int) -> void:
 
 
 func _on_enemy_killed(killer: Node) -> void:
-	if killer == self and not is_commander_mode and not is_dead:
+	if killer == self and not is_untouchable() and not is_dead:
 		health.heal_fractional(health.max_hp * stat_block.get_value(&"lifesteal_pct"))
 		if not is_instance_valid(_weapon_run_state):
 			_weapon_run_state = get_tree().get_first_node_in_group(&"run_state") as RunState
@@ -1415,6 +1596,9 @@ func _recover_from_fall() -> void:
 
 
 func _find_deploy_position() -> Vector3:
+	var area := TownArea.find(get_tree()) if is_in_town() else null
+	if area != null and area.revive_point != null:
+		return area.revive_point.global_position
 	if _mode_switch != null:
 		return _mode_switch.find_deploy_position()
 	var scene := get_tree().current_scene
@@ -1440,10 +1624,12 @@ func _on_died() -> void:
 	if is_attacking:
 		_interrupt_attack()
 	_interrupt_skill()
+	if skill_runner != null:
+		skill_runner.stop_channel()
 	_refresh_aura()
-	EventBus.commander_died.emit()
 	if _anim_player != null and _anim_player.has_animation(ANIM_DEATH):
 		_anim_player.play(ANIM_DEATH)
+	EventBus.commander_died.emit()
 
 
 func _on_mode_changed(mode: StringName) -> void:
@@ -1466,7 +1652,7 @@ func _on_mode_changed(mode: StringName) -> void:
 ## Frontline aura source: on in Frontline (dodging included), off while Stunned,
 ## Recalling, Deploying, dead or in Commander mode. Towers read this on each scan.
 func is_aura_source() -> bool:
-	return (not is_commander_mode and not is_dead and not is_stunned
+	return (not is_untouchable() and not is_dead and not is_stunned
 		and not is_deploying and not is_recalling()
 		and health != null and health.hp > 0)
 

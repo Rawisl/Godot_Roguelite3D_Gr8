@@ -19,7 +19,6 @@ dialog.quit_run.body,"Nếu thoát bây giờ, lượt chơi này sẽ được 
 run_end.play_again,Chơi lại
 run_end.main_menu,Về menu chính
 run_end.type.fortress_destroyed,Thành trì đã thất thủ
-run_end.type.commander_died,Chỉ huy tử trận
 run_end.type.abandoned,Đã bỏ cuộc
 settings.tab.gameplay,Điều khiển
 settings.tab.audio,Âm thanh
@@ -235,12 +234,11 @@ reward.kind.active_slot,Chủ động · ô {slot}
 reward.kind.passive,Kỹ năng bị động
 reward.kind.stat,Chỉ số
 reward.level.new,Mới
-reward.level.up,Cấp {from} → {to}
+reward.level.up,Cấp {from} › {to}
 reward.kind.merge,Ghép skill
 reward.level.merge,Mới · Lv{level}
 reward.merge.plus,+
 reward.merge.equals,=
-reward.merge.arrow,→
 reward.card.tip,"{desc}
 Cấp tối đa: {max}"
 reward.slots.active,Chủ động
@@ -304,15 +302,10 @@ hud.skill.show,Hiện kỹ năng
 hud.skill.toggle_tip,Ô kỹ năng và vũ khí. Phím 1-3 vẫn dùng được khi ẩn.
 hud.weapon.count,Đã có {value}/{max}
 hud.weapon.change_tip,Bấm để đổi vũ khí
-hud.weapon.broken,Vũ khí đã hư hỏng: sửa bằng Mithril trước khi trang bị.
+hud.weapon.broken,Vũ khí đã hư hỏng: sửa ở lò rèn trong thành trước khi trang bị.
 hud.weapon.cooldown,"Đổi vũ khí đang hồi, còn {seconds} s."
 hud.weapon.cooldown_tip,Đang chờ hồi chiêu đổi vũ khí
 panel.weapon.broken_tag,Hư hỏng
-panel.weapon.repair,Sửa
-panel.weapon.repair_tip,Sửa +{amount} độ bền (1 Mithril)
-panel.weapon.repair_full,Độ bền đã đầy
-panel.weapon.repair_no_mithril,Không đủ Mithril
-panel.weapon.repair_hazard,Không sửa được trong Hazard Trial
 panel.weapon.title,Vũ khí
 panel.weapon.range,Tầm đánh {range} m
 panel.weapon.equipped,Đang dùng
@@ -514,10 +507,6 @@ dialog.sell.confirm,Bán
 dialog.run_recovered.gain,Danh vọng nhận được
 settings.gfx.revert_countdown,Tự khôi phục sau {seconds} giây
 dialog.result.signed_value,%+d
-panel.glyph.upgrade,↑
-panel.glyph.sell,−
-panel.glyph.repair,+
-panel.glyph.cross,×
 hud.speed.symbol1,>
 hud.speed.symbol2,>>
 hud.speed.symbol3,>>>
@@ -691,6 +680,7 @@ controls.group.character,Nhân vật
 controls.group.build,Công trình
 controls.group.other,Khác
 controls.hazard_enter,Vào thử thách tại cổng
+controls.interact,Ra vào cổng thành
 controls.camera_view,Đổi góc nhìn
 controls.camera_recenter,Đưa camera về tâm
 controls.move,Di chuyển
@@ -706,6 +696,8 @@ controls.slot_wheel,Mở bảng xây dựng tại ô
 controls.slot_highlight_toggle,Bật/tắt vòng sáng ô
 controls.weapon_swap,Đổi vũ khí
 controls.emergency_repair,Sửa thành khẩn cấp
+controls.use_potion,Dùng bình máu
+controls.use_scroll,Dùng cuộn dịch chuyển
 controls.show_ranges,Hiện tầm hoạt động (giữ)
 controls.pause,Tạm dừng
 controls.toggle_hud,Ẩn / hiện HUD
@@ -764,7 +756,7 @@ encyclopedia.gia_nang,Giá nâng
 encyclopedia.uy_tin,Uy tín
 encyclopedia.xp,XP
 encyclopedia.chua_gap,Chưa gặp
-encyclopedia.dac_tinh,●  Đặc tính  {traits}
+encyclopedia.dac_tinh,Đặc tính  {traits}
 encyclopedia.toc_do,Tốc độ
 encyclopedia.tam_danh,Tầm đánh
 encyclopedia.uu_tien_muc_tieu,Ưu tiên mục tiêu
@@ -778,7 +770,7 @@ encyclopedia.chien_thuat,Chiến thuật
 encyclopedia.dot_xuat_hien,Wave xuất hiện
 encyclopedia.mau_giap,Máu giáp
 encyclopedia.mau_loi,Máu lõi
-encyclopedia.mien_nhiem_pha_giap,⊘  Miễn nhiễm pha giáp  {types}
+encyclopedia.mien_nhiem_pha_giap,Miễn nhiễm pha giáp  {types}
 encyclopedia.ghep,Ghép
 encyclopedia.hoi_chieu,Hồi chiêu
 encyclopedia.dieu_kien_xuat_hien,Điều kiện xuất hiện
@@ -806,7 +798,6 @@ weather.sandstorm,Bão cát
 weather.blood_moon,Trăng máu
 panel.paused_read_only,Không thao tác được khi tạm dừng
 panel.in_hazard,Không thao tác được trong Hazard Trial
-panel.glyph.reclaim,↺
 panel.tower.reclaim,Thu hồi (+{gold} vàng)
 dialog.reclaim.title,Thu hồi công trình?
 dialog.reclaim.confirm,Thu hồi
@@ -856,7 +847,7 @@ run_end.record.current,Kỷ lục hiện tại
 run_end.record.beaten,Wave {wave} (kỷ lục cũ: wave {old})
 run_end.record.wave,Wave {wave}
 run_end.tip.title,Mẹo chiến thuật
-run_end.tip.1,"Hạ boss để nhận vũ khí mới; vũ khí hết độ bền sẽ tự về kiếm thường, nhớ sửa bằng Mithril."
+run_end.tip.1,"Hạ boss để nhận vũ khí mới; vũ khí hết độ bền sẽ tự về kiếm thường, nhớ sửa ở lò rèn bằng Mithril."
 run_end.tip.2,Trụ kết liễu chỉ cho 30-40% vàng; tự tay hạ quái để nhận đủ vàng và XP.
 run_end.tip.3,Vào Hazard Trial lúc quái đông thì thành phải tự chống đỡ lâu hơn; chọn lúc vắng quái để vào.
 run_end.tip.4,Đặt Barricade gần tháp cung để quái bị giữ lại trong tầm bắn.
@@ -872,9 +863,9 @@ repair.reason.broken,Thành đã vỡ
 repair.reason.paused,Không sửa được khi tạm dừng
 bestiary.section.phase_two,Pha lõi
 bestiary.boss.enrage,"Hết giờ mà boss còn sống thì nổi giận vĩnh viễn: nhanh hơn, đánh đau hơn. Hạ boss sau lúc đó chỉ còn nửa vàng và nửa uy tín."
-bestiary.target.melee,Rào chắn → Tháp mặt đất → Thành
+bestiary.target.melee,Rào chắn › Tháp mặt đất › Thành
 bestiary.target.melee_aggro,Bị Chỉ huy đánh thì quay sang đuổi Chỉ huy.
-bestiary.target.ranged,Tháp → Chỉ huy → Rào chắn → Thành
+bestiary.target.ranged,Tháp › Chỉ huy › Rào chắn › Thành
 bestiary.target.ranged_note,Bắn được cả tháp trên tường.
 bestiary.target.charger,Đi thẳng về Thành
 bestiary.grunt.lore,"Sinh ra từ những ổ xương của quỷ giới. Đông nhất, hung hãn nhất, không biết sợ và không biết lùi."
@@ -990,7 +981,7 @@ Bấm F để đổi sang thanh kế tiếp, giữ F để mở vòng chọn. M�
 Hiệu ứng của kiếm kích hoạt ở mọi đòn kiếm và kỹ năng chủ động trúng địch.
 Huyền kiếm mất khi hết lượt chơi."
 bestiary.weapon.obtain,"Rơi khi hạ boss wave 5 đến 25, mỗi boss một thanh chưa có. Chỉ huy tự cầm lên ngay."
-bestiary.weapon.durability,Mỗi lần kết liễu mất 1 trong {durability} độ bền. Hết độ bền tự đổi về Kiếm thường. Mỗi Mithril sửa {repair} độ bền.
+bestiary.weapon.durability,Mỗi lần kết liễu mất 1 trong {durability} độ bền. Hết độ bền tự đổi về Kiếm thường. Sửa ở lò rèn trong thành, mỗi Mithril được {repair} độ bền.
 bestiary.weapon.sword_base.effect,Không hiệu ứng
 bestiary.weapon.sword_base.lore,"Một thanh kiếm sắt do người lùn rèn, di sản họ để lại cho Cáo.
 Nó không mang ma lực nào, chỉ là một lưỡi thép tốt."
@@ -1087,7 +1078,7 @@ bestiary.page.reward,Chọn thưởng
 bestiary.page.deck,Bộ bài wave
 bestiary.guide.goal.1,"Quân đoàn Ác mộng kéo tới theo từng wave, từ ba lối vào của chiến trường, để đánh vào Thành. Nhiệm vụ của bạn là bảo vệ Thành.
 Cách bảo vệ Thành tốt nhất là tiêu diệt kẻ địch trước khi chúng tới được cổng: cầm kiếm xông ra tiền tuyến và dựng tháp dọc đường đi.
-Lượt chơi kết thúc khi máu Thành về 0, hoặc khi chỉ huy ngã xuống lúc đang ở tiền tuyến.
+Lượt chơi kết thúc khi máu Thành về 0. Chỉ huy ngã xuống không kết thúc lượt, nhưng Thành mất một phần tư máu tối đa để đưa chỉ huy trở lại.
 Hạ boss wave 30 là chiến thắng: mọi quân còn lại trên chiến trường gục theo. Sau đó bạn có thể chơi tiếp không giới hạn, xem mình còn giữ được bao lâu."
 bestiary.guide.wave.1,"Trận đánh chạy liền mạch, không có màn dừng giữa các wave. Vào trận có {countdown} giây đếm ngược để đặt trụ đầu tiên trước khi wave 1 kéo tới.
 Mỗi wave có một đồng hồ chạy ngầm: thời gian ra quân của wave cộng thêm {clock_extra} giây. Hết giờ thì wave sau kéo tới, dù quân wave trước vẫn còn trên chiến trường.
@@ -1108,7 +1099,7 @@ Lối ra quân của wave sắp tới được đánh dấu trên chiến trư�
 bestiary.guide.modes.1,"Ở Tiền tuyến, chỉ huy cầm kiếm trực tiếp ra trận: di chuyển, chém, lướt né, dùng kỹ năng chủ động.
 Có mặt ở tiền tuyến cũng giúp cả phòng tuyến: tháp ở gần chỉ huy gây thêm sát thương.
 Chỉ huy tự tay kết liễu quân thì nhận đủ vàng; tháp kết liễu chỉ được {last_hit}%.
-Đổi lại, chỉ huy có thể bị đánh. Máu về 0 ở tiền tuyến là thua. Khi máu thấp, đứng gần Trạm hồi phục để tự hồi máu."
+Đổi lại, chỉ huy có thể bị đánh. Máu về 0 thì Thành mất một phần tư máu tối đa; bạn chọn một buff, hồi sinh trong khu chợ sau cổng và bấm E để ra trận. Khi sạch quái, có thể bấm E ở cổng để vào lại. Khi máu thấp, đứng gần Trạm hồi phục để tự hồi máu."
 bestiary.guide.modes.2,"Bấm Tab để lui về vị trí chỉ huy trên tường thành. Ở đây chỉ huy không thể bị tấn công.
 Từ trên cao, bạn quan sát chiến trường, bấm thẳng vào tháp hoặc ô để xây, nâng cấp, bán và đổi mục tiêu ưu tiên.
 Sửa thành, phím R, hồi {repair}% máu Thành, tốn 1 Mithril và 1 lượt; ở vị trí chỉ huy luôn được tính là đang gần Thành. Có {charges} lượt cho cả lượt chơi, hạ boss được thêm 1 lượt.
@@ -1229,3 +1220,33 @@ hud.emg.fortress_full,Thành đang đầy máu
 hud.emg.spent,-{value} Mithril
 credits.item.hud_art,Bộ ảnh giao diện HUD
 credits.by.team_hud_art,"Nhóm GR8 tạo, ảnh AI sinh từ prompt chữ do Claude và ChatGPT viết"
+panel.no_manage,Chỉ quản lý được khi chỉ huy còn sống và đang ở trong thành lúc sạch quái
+hud.town.title,Cổng thành
+hud.town.enter,Vào khu chợ
+hud.town.leave,Ra trận
+hud.town.locked,Chỉ vào được khi sạch quái
+hud.stall.shop,Cửa hàng
+hud.stall.smithy,Lò rèn
+hud.stall.open,Mở
+hud.shop.gold,Vàng: {gold}
+hud.shop.potion,"Bình máu [{key}]: hồi {pct}% máu. Đang có {count}/{max}"
+hud.shop.scroll,"Cuộn dịch chuyển [{key}]: niệm {seconds} giây để về thành. Đang có {count}/{max}"
+hud.shop.full_repair,Sửa chữa toàn bộ: hồi đầy Thành và mọi tháp trên thành (1 lần mỗi wave)
+hud.shop.buy,Mua: {price} vàng
+hud.shop.carry_full,Đã đầy túi
+hud.shop.no_gold,Không đủ vàng
+hud.shop.used,Đã mua wave này
+hud.shop.nothing,Chưa hư hại
+hud.smithy.mithril,Mithril: {mithril}
+hud.smithy.repair,+{amount} (1 Mithril)
+hud.smithy.repair_full,Sửa đầy ({cost} Mithril)
+hud.smithy.none,Chưa có vũ khí nào cần sửa. Vũ khí nhận từ boss sẽ hiện ở đây.
+hud.supplies.items,[{potion_key}] Máu ×{potions}    [{scroll_key}] Cuộn ×{scrolls}
+hud.supplies.casting,Đang niệm cuộn… {seconds} giây
+hud.stall.close,Đóng
+hud.revive.title,Hồi sinh sau {seconds} giây — chọn một buff
+hud.revive.buff_normal,+{pct}% sát thương lên quái thường
+hud.revive.buff_boss,+{pct}% sát thương lên boss
+hud.revive.buff_armor,+{pct}% giáp
+hud.revive.waiting,{buff} (đếm khi ra cổng)
+hud.revive.running,{buff}: {seconds}s

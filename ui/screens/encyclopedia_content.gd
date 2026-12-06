@@ -69,6 +69,11 @@ const HEAD := preload("res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf")
 const HEADING_PX := 26
 const SECTION_GAP := 6
 const BODY_INDENT := 28
+const DOT_ICON := preload("res://art/icons/ui/dot_icon.svg")
+const RING_ICON := preload("res://art/icons/ui/ring_icon.svg")
+const IMMUNE_ICON := preload("res://art/icons/ui/immune_icon.svg")
+const DOT_SIZE := 16
+const BADGE_ICON_SIZE := 16
 ## Share of the page width the stroke runs across, from the left edge.
 const STROKE_SHARE := 0.38
 const STROKE_HEIGHT := 4.0
@@ -107,12 +112,8 @@ var entry := ""
 var view_index := 0
 ## Set by the encyclopedia for a temporary reading-layout preview. Does not write discoveries.
 var preview_all_pages := false
-var face := FACE.duplicate() as FontVariation
 var _pattern_cache: Array[RegEx] = []
 var _marked_font: FontVariation
-
-func _ready() -> void:
-	face.variation_embolden = 0.45
 
 func populate(group: String, page: String) -> void:
 	category = group
@@ -151,7 +152,7 @@ func _label(parent: Control, caption: String, px := 29, color := INK, title := f
 	label.text = tr(caption)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.size_flags_horizontal = SIZE_EXPAND_FILL
-	label.add_theme_font_override("font", face if title else HEAD)
+	label.add_theme_font_override("font", FACE if title else HEAD)
 	label.add_theme_font_size_override("font_size",px)
 	label.add_theme_color_override("font_color",color)
 	label.add_theme_color_override("font_outline_color",Color.BLACK)
@@ -183,12 +184,28 @@ func _cell(parent: Control, caption: String, fill: Color, light := false, px := 
 	label.add_theme_stylebox_override("normal",box)
 	return label
 
-func _badge(caption: String, color: Color) -> void:
+func _badge(caption: String, color: Color, icon: Texture2D = null) -> void:
 	var row := HBoxContainer.new()
 	add_child(row)
 	var badge := _cell(row,caption,color,true,22)
 	badge.size_flags_horizontal = SIZE_SHRINK_BEGIN
 	badge.autowrap_mode = TextServer.AUTOWRAP_OFF
+	if icon == null:
+		return
+	var box := badge.get_theme_stylebox("normal") as StyleBoxFlat
+	var left := box.content_margin_left
+	box.content_margin_left = left + BADGE_ICON_SIZE + 8
+	var mark := TextureRect.new()
+	mark.texture = icon
+	mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	mark.mouse_filter = MOUSE_FILTER_IGNORE
+	mark.self_modulate = PALE
+	mark.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	mark.offset_left = left
+	mark.offset_right = left + BADGE_ICON_SIZE
+	mark.offset_top = -BADGE_ICON_SIZE * 0.5
+	mark.offset_bottom = BADGE_ICON_SIZE * 0.5
+	badge.add_child(mark)
 
 func tutorial_titles() -> Array:
 	return tutorial_pages if entry == "encyclopedia.bang_phim" else guide_pages.get(entry, [entry])
@@ -215,7 +232,7 @@ func _tutorial() -> void:
 	dots.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(dots)
 	for i in titles.size():
-		_tutorial_button(dots, "●" if i == view_index else "○", i, true)
+		_tutorial_button(dots, "", i, true)
 	var description := DRAG_SCROLL.new()
 	description.name = "TutorialDescription"
 	description.size_flags_vertical = SIZE_EXPAND_FILL
@@ -243,6 +260,13 @@ func _tutorial_button(parent: Control, glyph: String, destination: int, dot: boo
 	button.add_theme_color_override("font_color", RED if dot and destination == view_index else INK)
 	button.add_theme_font_size_override("font_size", 27 if dot else 46)
 	button.toggle_mode = dot
+	if dot:
+		var current := destination == view_index
+		button.icon = DOT_ICON if current else RING_ICON
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		button.add_theme_constant_override("icon_max_width", DOT_SIZE)
+		for state in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color", "icon_hover_pressed_color"]:
+			button.add_theme_color_override(state, RED if current else INK)
 	button.button_pressed = dot and destination == view_index
 	parent.add_child(button)
 	button.pressed.connect(func():
@@ -371,7 +395,7 @@ func _enemy() -> void:
 		return
 	var unit_trait := _lore("trait")
 	if not unit_trait.is_empty():
-		_badge(UiFormat.tr_fmt(&"encyclopedia.dac_tinh",{"traits": unit_trait}),DARK)
+		_badge(UiFormat.tr_fmt(&"encyclopedia.dac_tinh",{"traits": unit_trait}),DARK,DOT_ICON)
 	_lore_block(_texture(PICTURE % ("enemy_" + _entry_id())))
 	var target := _section(self,"encyclopedia.uu_tien_muc_tieu")
 	if data.is_charger:
@@ -431,7 +455,7 @@ func _boss() -> void:
 	for type in [Enums.DamageType.PIERCE,Enums.DamageType.BLAST,Enums.DamageType.SLASH,Enums.DamageType.MAGIC,Enums.DamageType.TRAP,Enums.DamageType.TRUE]:
 		if data.get_resist(type,Enums.BossPhase.ARMORED) <= 0.0:
 			immune.append(tr(_damage_key(type)))
-	_badge(UiFormat.tr_fmt(&"encyclopedia.mien_nhiem_pha_giap",{"types": ", ".join(immune)}),DARK)
+	_badge(UiFormat.tr_fmt(&"encyclopedia.mien_nhiem_pha_giap",{"types": ", ".join(immune)}),DARK,IMMUNE_ICON)
 	_lore_block(_texture(PICTURE % ("enemy_" + _entry_id())))
 	_text(_section(self,"encyclopedia.dot_xuat_hien"),_lore("appear"))
 

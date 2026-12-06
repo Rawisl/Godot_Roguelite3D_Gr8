@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://3qupeh2kq53j"]
 
+[ext_resource type="Texture2D" path="res://art/icons/ui/next_icon.svg" id="90_next"]
 [ext_resource type="Script" uid="uid://cup2jpn5fmsu5" path="res://ui/screens/reward_card.gd" id="1_card"]
 [ext_resource type="FontFile" uid="uid://c5eh65su1iw4t" path="res://ui/theme/fonts/BeVietnamPro-Bold.ttf" id="2_bold"]
 
@@ -109,12 +110,16 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Arrow" type="Label" parent="Margin/Body/IconRow/MergeIcons/MergeRow" unique_id=1840213009]
+[node name="Arrow" type="TextureRect" parent="Margin/Body/IconRow/MergeIcons/MergeRow" unique_id=1840213009]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
-theme_type_variation = &"RewardCardTitle"
-horizontal_alignment = 1
+self_modulate = Color(0.1098, 0.1216, 0.149, 1)
+custom_minimum_size = Vector2(32, 32)
+mouse_filter = 2
+texture = ExtResource("90_next")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="ResultSlot" type="Control" parent="Margin/Body/IconRow/MergeIcons/MergeRow" unique_id=1840213010]
 unique_name_in_owner = true

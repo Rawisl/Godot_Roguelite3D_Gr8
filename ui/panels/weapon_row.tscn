@@ -161,10 +161,3 @@ size_flags_vertical = 3
 theme_type_variation = &"DimLabel"
 theme_override_font_sizes/font_size = 17
 autowrap_mode = 3
-
-[node name="RepairButton" type="Button" parent="Row"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(52, 46)
-layout_mode = 2
-size_flags_vertical = 4
-theme_override_font_sizes/font_size = 17

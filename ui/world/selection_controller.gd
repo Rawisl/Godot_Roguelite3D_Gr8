@@ -21,6 +21,8 @@ var selected_slot: StringName = &""
 var hovered: Node = null
 
 var _mode: StringName = &"FRONTLINE"
+## The arena overview used from inside the fortress quarter: it selects as Commander mode does.
+var _town_overview := false
 var _rings_visible := false
 ## The player's own switch for the slot rings (action slot_highlight_toggle, G). Off at
 ## the start of every run.
@@ -37,6 +39,7 @@ func _ready() -> void:
 	hovered_changed.connect(_on_hovered_changed)
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.commander_mode_changed.connect(_on_mode_changed)
+	EventBus.town_state_changed.connect(_on_town_state_changed)
 	EventBus.run_started.connect(_on_run_started)
 	EventBus.slot_selected.connect(_sync_rings.unbind(1))
 	EventBus.tutorial_completed.connect(_sync_rings)
@@ -198,7 +201,7 @@ func _rank(node: Node) -> int:
 	# An empty slot counts while the rings show or in Commander mode; otherwise the
 	# Fortress roof under it stays clickable.
 	if node is Slot:
-		return 2 if _rings_visible or _mode == &"COMMANDER" or not (node as Slot).is_free() else 99
+		return 2 if _rings_visible or _is_remote_view() or not (node as Slot).is_free() else 99
 	# Wall slots sit on the Fortress roof, so the Fortress loses to any slot that counts.
 	if node is Fortress:
 		return 3
@@ -213,7 +216,7 @@ func _slot_of(node: Node) -> Slot:
 ## Left click is the attack in Frontline, which uses the slot wheel, so only Commander mode
 ## selects by click, in PREP or combat. Nothing is picked from inside the Hazard Trial.
 func _can_select() -> bool:
-	return _mode == &"COMMANDER" and GameState.wave_state != &"HAZARD_TRIAL"
+	return _is_remote_view() and GameState.wave_state != &"HAZARD_TRIAL"
 
 func _is_prep() -> bool:
 	var service := _service()
@@ -257,7 +260,8 @@ func _on_run_started() -> void:
 func _update_near_slots() -> void:
 	var near: Array[Slot] = []
 	var commander := get_tree().get_first_node_in_group(&"commander") as Node3D
-	if _mode != &"COMMANDER" and commander != null and _can_operate():
+	if _mode != &"COMMANDER" and commander != null and _can_operate() \
+			and not (commander.has_method(&"is_in_town") and commander.is_in_town()):
 		var reach := GameConfig.slot_wheel_range
 		for node in get_tree().get_nodes_in_group(&"slot"):
 			var slot := node as Slot
@@ -275,6 +279,13 @@ func _update_near_slots() -> void:
 	for slot in near:
 		slot.set_ring_near(true)
 	_near_slots = near
+
+## Commander mode, or the overview opened from inside the fortress quarter.
+func _is_remote_view() -> bool:
+	return _mode == &"COMMANDER" or _town_overview
+
+func _on_town_state_changed(_inside: bool, overview: bool) -> void:
+	_town_overview = overview
 
 func _on_mode_changed(mode: StringName) -> void:
 	_mode = mode

@@ -339,7 +339,7 @@ func test_boss_drop() -> void:
 
 func test_boss_drop_lost_run() -> void:
 	print("\n[CASE] the run is lost in the frame the boss dies")
-	for lost in [&"fortress_destroyed", &"commander_died"]:
+	for lost in [&"fortress_destroyed"]:
 		var rs := _new_run([&"frost"])
 		var boss := _boss()
 		_equipped.clear()
@@ -493,13 +493,12 @@ func test_panel_under_pause() -> void:
 	assert_true(swift_row.disabled and (swift_row.get_node("%TagLabel") as Label).text == tr(&"panel.weapon.broken_tag"), "a broken weapon is locked and tagged")
 	base_row.pressed.emit()
 	assert_true(rs.equipped_weapon == RunState.BASE_WEAPON, "a row equips under the panel pause")
-	var repair := swift_row.get_node("%RepairButton") as Button
 	var durability := swift_row.get_node("%DurabilityLabel") as Label
-	assert_true(not (base_row.get_node("%RepairButton") as Button).visible and (base_row.get_node("%DurabilityLabel") as Label).text == "∞",
-			"the base sword has no repair button")
-	assert_true(repair.visible and not repair.disabled and durability.text == "0/40", "a broken weapon can be repaired from its row")
-	repair.pressed.emit()
-	assert_true(rs.get_durability(&"swift") == 10 and rs.mithril == 1 and durability.text == "10/40", "the repair button works under the panel pause")
+	assert_true((base_row.get_node("%DurabilityLabel/Endless") as TextureRect).visible and durability.text == "0/40", "the rows show durability")
+	assert_true(swift_row.find_child("RepairButton", true, false) == null, "the panel has no repair button: the smithy repairs")
+	assert_true(rs.repair_weapon(&"swift") and rs.mithril == 1, "a repair works under the panel pause")
+	panel.refresh()
+	assert_true(durability.text == "10/40", "the row follows the repair")
 	var sweep := (hud.find_child("WeaponSwapCell", true, false) as WeaponSwapCell).get_node("%Sweep") as CooldownSweep
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -508,8 +507,7 @@ func test_panel_under_pause() -> void:
 	TimeManager.request_pause(TimeManager.REASON_USER)
 	assert_true(not rs.equip_weapon(&"frost") and not rs.repair_weapon(&"frost") and rs.mithril == 1, "with the user pause both are refused")
 	rs.mithril = 0
-	panel.refresh()
-	assert_true(repair.disabled, "no Mithril: the repair button is off")
+	assert_true(rs.repair_block_reason(&"frost") == RunState.BLOCK_PAUSED, "no repair with the user pause")
 	TimeManager.release_pause(TimeManager.REASON_USER)
 	host.close_all()
 	assert_true(not get_tree().paused, "closing the panel resumes")

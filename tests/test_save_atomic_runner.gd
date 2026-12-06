@@ -450,7 +450,7 @@ func test_pending_flushed_on_run_end() -> void:
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_set_balance(4)
 	SaveManager.save()
-	EventBus.run_ended.emit(&"COMMANDER_DIED", {})
+	EventBus.run_ended.emit(&"FORTRESS_DESTROYED", {})
 	assert_true(_completed == 1, "pending write done on run end")
 	assert_true(_balance_of(SaveRepository.Source.MAIN) == 4, "disk has the value")
 

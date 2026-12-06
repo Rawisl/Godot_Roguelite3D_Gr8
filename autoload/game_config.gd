@@ -264,6 +264,34 @@ extends Node
 @export var reward_weight_new: int = 30
 @export var reward_weight_stat: int = 20
 
+@export_group("Revive")
+## Share of the Fortress max HP paid every time the commander falls.
+@export var revive_fortress_cost_pct: float = 0.25
+## Real seconds between the fall and the landing, spent picking a buff.
+@export var revive_countdown: float = 5.0
+@export var revive_buff_normal_damage_pct: float = 0.15
+@export var revive_buff_boss_damage_pct: float = 0.15
+## Added to the commander armor, still under commander_armor_cap.
+@export var revive_buff_armor_pct: float = 0.17
+## Game seconds, counted from walking out through the gate.
+@export var revive_buff_duration: float = 15.0
+
+@export_group("Town Shop")
+@export var potion_price: int = 60
+## Share of the commander max HP one potion gives back.
+@export var potion_heal_pct: float = 0.4
+@export var potion_max_carry: int = 3
+@export var scroll_price: int = 150
+@export var scroll_max_carry: int = 3
+## Game seconds of the teleport scroll cast; a hit breaks it and the scroll stays.
+@export var scroll_cast_time: float = 2.0
+## Full HP for the Fortress and every wall tower, destroyed ones included; once per wave.
+@export var full_repair_price: int = 800
+## Last seconds of the cast in which the commander sinks into the ground.
+@export var scroll_sink_time: float = 0.5
+## Seconds the commander takes to rise from the ground on arrival; no input meanwhile.
+@export var scroll_rise_time: float = 0.35
+
 @export_group("Commander Progression")
 @export var tower_max_level: int = 36
 ## First level of tower tiers 2 and 3; only the upgrade onto these levels needs a commander level.

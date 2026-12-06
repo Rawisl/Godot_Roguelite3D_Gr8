@@ -24,7 +24,6 @@ func _ready() -> void:
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.boss_defeated.connect(_on_boss_defeated)
 	EventBus.fortress_destroyed.connect(_on_run_lost)
-	EventBus.commander_died.connect(_on_run_lost)
 
 
 func _exit_tree() -> void:
@@ -36,8 +35,6 @@ func _exit_tree() -> void:
 		EventBus.boss_defeated.disconnect(_on_boss_defeated)
 	if EventBus.fortress_destroyed.is_connected(_on_run_lost):
 		EventBus.fortress_destroyed.disconnect(_on_run_lost)
-	if EventBus.commander_died.is_connected(_on_run_lost):
-		EventBus.commander_died.disconnect(_on_run_lost)
 
 
 func _physics_process(delta: float) -> void:

@@ -27,6 +27,8 @@ static func transaction_block(service: BuildService) -> StringName:
 			return &"PAUSED"
 		BuildService.IN_HAZARD:
 			return &"HAZARD"
+		BuildService.NO_MANAGE:
+			return &"NO_MANAGE"
 	return &""
 
 
@@ -36,6 +38,8 @@ static func blocked_text(reason: StringName) -> String:
 			return TranslationServer.translate(&"panel.paused_read_only")
 		&"HAZARD", &"IN_HAZARD":
 			return TranslationServer.translate(&"panel.in_hazard")
+		&"NO_MANAGE":
+			return TranslationServer.translate(&"panel.no_manage")
 	return ""
 
 
@@ -82,7 +86,7 @@ static func make_reclaim_box(on_pressed: Callable) -> VBoxContainer:
 	box.add_theme_constant_override(&"separation", 2)
 	var button := PanelButton.new()
 	button.name = &"Reclaim"
-	button.glyph_key = &"panel.glyph.reclaim"
+	button.glyph = preload("res://art/icons/ui/reclaim_icon.svg")
 	button.focus_mode = Control.FOCUS_NONE
 	button.pressed.connect(on_pressed)
 	box.add_child(button)

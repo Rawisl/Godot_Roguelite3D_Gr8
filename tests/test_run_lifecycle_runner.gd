@@ -263,7 +263,7 @@ func test_run_result() -> void:
 		[&"ABANDONED", false, &"DEFEAT"],
 		[&"FORTRESS_DESTROYED", false, &"DEFEAT"],
 		[&"ABANDONED", true, &"SURVIVED"],
-		[&"COMMANDER_DIED", true, &"SURVIVED"],
+		[&"FORTRESS_DESTROYED", true, &"SURVIVED"],
 	]
 	for c in cases:
 		var rs := RunState.new()

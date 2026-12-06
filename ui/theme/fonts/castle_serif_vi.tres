@@ -5,4 +5,7 @@
 
 [resource]
 base_font = ExtResource("face")
+opentype_features = {
+1819178349: 1
+}
 fallbacks = Array[Font]([ExtResource("fallback")])

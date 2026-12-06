@@ -70,6 +70,10 @@ static func resolve(info: DamageInfo, target: Node) -> int:
 		taken = float(target.call(&"get_taken_mult", info))
 	var is_boss := target != null and (target.is_in_group(&"boss") or target.get(&"data") is BossData)
 
+	# The attacker's own buff that depends on what it hits (the commander's revive buff).
+	if is_instance_valid(info.source) and info.source.has_method(&"get_buff_dealt_mult"):
+		taken *= float(info.source.call(&"get_buff_dealt_mult", is_boss))
+
 	info.resist = resist
 	info.immune = resist <= 0.0
 	if info.immune:

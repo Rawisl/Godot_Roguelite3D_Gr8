@@ -136,6 +136,8 @@ func _source_alive() -> bool:
 func get_block_reason() -> StringName:
 	if _commander.is_commander_mode:
 		return &"COMMANDER_MODE"
+	if _commander.is_in_town():
+		return &"IN_TOWN"
 	if _commander.is_in_hazard_room() or _commander.get_wave_state() in BLOCKED_STATES:
 		return &"WAVE_STATE"
 	if get_tree().paused:

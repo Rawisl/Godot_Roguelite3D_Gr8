@@ -1,5 +1,7 @@
 [gd_resource type="Theme" format=3 uid="uid://cprtjtrtp26"]
 
+[ext_resource type="FontVariation" path="res://ui/theme/fonts/ui_text.tres" id="ui_text"]
+
 [sub_resource type="StyleBoxFlat" id="alert_t1"]
 content_margin_left = 24.0
 content_margin_top = 12.0
@@ -301,6 +303,18 @@ corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
+[sub_resource type="StyleBoxFlat" id="card_frame_merge"]
+draw_center = false
+border_width_left = 8
+border_width_top = 8
+border_width_right = 8
+border_width_bottom = 8
+border_color = Color(0.1529, 0.4196, 0.2627, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
 [sub_resource type="StyleBoxFlat" id="card_frame_passive"]
 draw_center = false
 border_width_left = 8
@@ -336,6 +350,17 @@ corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
+[sub_resource type="StyleBoxFlat" id="card_band_merge"]
+content_margin_left = 14.0
+content_margin_top = 4.0
+content_margin_right = 14.0
+content_margin_bottom = 4.0
+bg_color = Color(0.1529, 0.4196, 0.2627, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
 [sub_resource type="StyleBoxFlat" id="card_band_passive"]
 content_margin_left = 14.0
 content_margin_top = 4.0
@@ -353,29 +378,6 @@ content_margin_top = 4.0
 content_margin_right = 14.0
 content_margin_bottom = 4.0
 bg_color = Color(0.1843, 0.4353, 0.6588, 1)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-
-[sub_resource type="StyleBoxFlat" id="card_frame_merge"]
-draw_center = false
-border_width_left = 8
-border_width_top = 8
-border_width_right = 8
-border_width_bottom = 8
-border_color = Color(0.1529, 0.4196, 0.2627, 1)
-corner_radius_top_left = 12
-corner_radius_top_right = 12
-corner_radius_bottom_right = 12
-corner_radius_bottom_left = 12
-
-[sub_resource type="StyleBoxFlat" id="card_band_merge"]
-content_margin_left = 14.0
-content_margin_top = 4.0
-content_margin_right = 14.0
-content_margin_bottom = 4.0
-bg_color = Color(0.1529, 0.4196, 0.2627, 1)
 corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
@@ -456,6 +458,7 @@ corner_radius_top_left = 8
 corner_radius_top_right = 8
 
 [resource]
+default_font = ExtResource("ui_text")
 default_font_size = 24
 AlertT1/base_type = &"PanelContainer"
 AlertT1/styles/panel = SubResource("alert_t1")
@@ -493,11 +496,11 @@ ErrorLabel/colors/font_color = Color(1, 0.4196, 0.3412, 1)
 FormCaption/base_type = &"Label"
 FormCaption/colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
 FormCaption/font_sizes/font_size = 22
+HudAvatar/base_type = &"Control"
+HudAvatar/colors/lvup_neon = Color(1, 0.84313726, 0.41568628, 1)
 HudHint/base_type = &"Label"
 HudHint/colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
 HudHint/font_sizes/font_size = 16
-HudAvatar/base_type = &"Control"
-HudAvatar/colors/lvup_neon = Color(1, 0.84313726, 0.41568628, 1)
 HudLabel/base_type = &"Label"
 HudLabel/font_sizes/font_size = 20
 Keycap/base_type = &"PanelContainer"
