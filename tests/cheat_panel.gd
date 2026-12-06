@@ -23,6 +23,7 @@ const XP_TOP_UP := 0.001
 @onready var title_label: Label = %Title
 @onready var invincible_check: CheckButton = %InvincibleCheck
 @onready var heal_button: Button = %HealButton
+@onready var hazard_button: Button = %HazardButton
 @onready var gold_button: Button = %GoldButton
 @onready var level_button: Button = %LevelButton
 @onready var instant_kill_check: CheckButton = %InstantKillCheck
@@ -68,6 +69,7 @@ func _ready() -> void:
 	invincible_check.toggled.connect(set_invincible)
 	heal_button.pressed.connect(heal_all)
 	gold_button.pressed.connect(add_gold)
+	hazard_button.pressed.connect(_on_hazard_pressed)
 	level_button.pressed.connect(add_level)
 	instant_kill_check.toggled.connect(set_instant_kill)
 	summon_button.pressed.connect(_on_summon_pressed)
@@ -102,6 +104,7 @@ func _input(event: InputEvent) -> void:
 
 func toggle_panel() -> void:
 	visible = not visible
+	_update_refresh_timer()
 	if visible:
 		refresh()
 
@@ -137,6 +140,16 @@ func heal_all() -> int:
 		if health.hp > before:
 			healed += 1
 	return healed
+
+
+func _on_hazard_pressed() -> void:
+	var wm := _wave_manager()
+	if wm == null or wm.hazard_trial == null or wm.hazard_trial.entry_refusal() != &"":
+		refresh()
+		return
+	if visible:
+		toggle_panel()
+	wm.hazard_trial.request_entry()
 
 
 func add_gold() -> void:
@@ -223,7 +236,7 @@ func add_skill(skill_id: StringName, slot_index: int) -> bool:
 
 ## Every control the player can click. Used to keep focus off them.
 func get_clickable_controls() -> Array[Control]:
-	return [invincible_check, heal_button, gold_button, level_button, instant_kill_check,
+	return [invincible_check, heal_button, gold_button, hazard_button, level_button, instant_kill_check,
 		summon_option, summon_button, skill_option, slot_option, skill_button, jump_spin, jump_spin.get_line_edit(), jump_button]
 
 
@@ -245,6 +258,7 @@ func refresh() -> void:
 	invincible_check.disabled = ended
 	heal_button.disabled = ended
 	gold_button.disabled = ended
+	_refresh_hazard(wm)
 	level_button.disabled = ended
 	instant_kill_check.disabled = ended
 	summon_button.disabled = ended or not combat or _summon_scenes.is_empty()
@@ -312,13 +326,22 @@ func _disable_focus() -> void:
 
 
 func _update_refresh_timer() -> void:
-	if _invincible or _instant_kill:
+	if visible or _invincible or _instant_kill:
 		_refresh_timer.start()
 		return
 	_refresh_timer.stop()
 
 
+func _refresh_hazard(wm: WaveManager) -> void:
+	var trial := wm.hazard_trial if wm != null else null
+	var reason := trial.entry_refusal() if trial != null else HazardTrial.REASON_STATE
+	hazard_button.disabled = reason != &""
+	hazard_button.tooltip_text = tr(reason) if reason != &"" else ""
+
+
 func _on_refresh_timeout() -> void:
+	if visible:
+		_refresh_hazard(_wave_manager())
 	_apply_invincible()
 	_apply_instant_kill()
 
