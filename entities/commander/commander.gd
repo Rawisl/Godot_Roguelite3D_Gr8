@@ -1,4 +1,12 @@
 extends CharacterBody3D
+# TODO(kiezroth): when skills carry their rarity tier, pass it to _start_cast in _try_skill so the
+# high tier of a gathering skill also plays its high_stages (Vortex Pull's chop as the pull starts),
+# and play the high tier's SKILL_CLIPS entry (Sword Wave B's slash then overhead chop).
+# TODO(kiezroth): when Ground Pound, Triple Dash and Blade Rain have their skill logic, give them
+# their clips in SKILL_CLIPS (2H chop, the three Skill_TripleDash clips, Blade Rain's summon, point,
+# launch on a click and finale as the great sword lands) the way tests/_skill_lab.gd times them.
+# TODO(kiezroth): when Gravity Well, Vortex Pull and Sky Blade have their skill logic, cast them
+# through the skill slot (or start_cast) and have the logic stop on EventBus.skill_cast_interrupted.
 
 @export var stats: CharacterStats
 @export var debug_aim_marker: Node3D
@@ -29,6 +37,47 @@ const ANIM_DEATH: StringName = &"general/Death_A"
 const ANIM_DODGE_FWD: StringName = &"advance/Dodge_Forward"
 const ANIM_DODGE_BACK: StringName = &"advance/Dodge_Backward"
 const ANIM_SKILL: StringName = &"simulation/Cheering"
+const ANIM_CAST_RAISE: StringName = &"skill/Ranged_Magic_Raise"
+const ANIM_CAST_CHOP: StringName = &"skill/Melee_1H_Attack_Chop"
+## Seconds into the chop clip where the sword is at its highest, before it comes down.
+const CAST_CHOP_RAISED := 0.47
+## Seconds into the raise where the sword points straight up, held there before it comes down.
+const CAST_RAISE_UP := 0.9
+const ANIM_SKY_BLADE: StringName = &"skill/Skill_SkyBlade"
+## Seconds a finished gathering cast takes to blend from its held pose back into idle, so the sword
+## comes back to the idle stance instead of snapping there.
+const CAST_RETURN_BLEND := 0.35
+
+## Skills with a clip of their own instead of the spinning swing. The skill's effect and damage start
+## at the cast, so the clip starts at from seconds and plays fast enough that its hit (the blade
+## passing in front, the bomb leaving the paw, at hit seconds into the clip) comes lead seconds
+## after the cast, then plays out at that speed. The Skill_* clips are built slow, to be sped up.
+const SKILL_CLIPS := {
+	&"sword_wave": {"clip": &"skill/Skill_SwordWave_C", "from": 0.5, "hit": 0.93, "lead": 0.1},
+	&"firebomb": {"clip": &"skill/Skill_Throw_Left", "from": 0.45, "hit": 0.75, "lead": 0.1},
+}
+
+## Skills that gather power before they go off. clip plays at the cast and holds on its last frame
+## until the cast ends, with the commander rooted; time is the cast length while the skill's data
+## has no cast_time, clip_time the seconds the clip takes (else fitted into the cast), clip_to the
+## second of the clip it stops and holds on (else its last frame). iframe: nothing hurts, stuns or
+## pushes the commander while it casts (it leaps out of reach). leap: the cast needs a target
+## (pulled into SkyLeap's reach) and the model leaps there and back along SkyLeap while the body
+## stays. Each stage
+## [seconds into the cast, clip, seconds into the clip to start from, seconds it takes, ends] plays
+## a clip then and holds it the same way (the last three may be left out: from its start, fitted
+## into the time left, holding); with ends true the cast is over when that clip has played, and the
+## commander is free while the skill's effect plays on. high_stages are the high tier's. Dodging, a stun, death or
+## switching to Commander mode cuts the cast, the clip for that reason plays instead and
+## EventBus.skill_cast_interrupted removes the skill's effect at once. A dodge that cuts a cast with
+## no move key held rolls forward away from the aim, facing the way it goes, not a backstep.
+const CAST_SKILLS := {
+	&"gravity_well": {"clip": ANIM_CAST_RAISE, "time": 3.0},
+	&"vortex_pull": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 3.0,
+		"high_stages": [[2.0, ANIM_CAST_CHOP, CAST_CHOP_RAISED, 0.5, true]]},
+	# Leaps up, cuts an X down at the target, backflips back onto the spot; only the clip moves.
+	&"sky_blade": {"clip": ANIM_SKY_BLADE, "clip_time": 1.5, "time": 1.55, "iframe": true, "leap": true},
+}
 
 const COMBO_ANIM_CLIPS: Array[StringName] = [
 	&"melee/Melee_1H_Attack_Chop",
@@ -92,6 +141,18 @@ var is_using_skill: bool = false
 # Battle Cry roots the commander for its animation; active slot skills do not.
 var _skill_locks_movement: bool = false
 var _skill_timer: float = 0.0
+## The clip a gathering skill holds while it casts (&"" when none), the stages still to play and
+## the seconds left until the cast ends when the clip started.
+var _cast_clip: StringName = &""
+var _cast_skill: StringName = &""
+var _cast_stages: Array = []
+var _cast_length: float = 0.0
+## Second of the held clip it stops on, and whether the cast keeps the commander out of harm's way.
+var _cast_clip_end: float = -1.0
+var _cast_iframe: bool = false
+## A leaping cast: where it leaves from and the target it cuts at (Vector3.INF when none).
+var _leap_from: Vector3 = Vector3.INF
+var _leap_to: Vector3 = Vector3.INF
 var _battle_cry_cd_timer: float = 0.0
 var _battle_cry_active_timer: float = 0.0
 
@@ -363,12 +424,14 @@ func _physics_process(delta: float) -> void:
 		command = &""
 	_execute_command(command, camera)
 	_keep_channel_spin_playing()
+	_keep_cast_pose()
 
 	if is_dodging:
 		_update_dodge_movement(delta)
 	elif (is_using_skill and _skill_locks_movement) or is_recalling():
 		_update_skill_movement(delta)
-		_play_idle_when_free()
+		if _cast_clip == &"":
+			_play_idle_when_free()
 	else:
 		_update_movement(camera, delta)
 
@@ -482,7 +545,8 @@ func _command_busy_left(command: StringName) -> float:
 	var left := 0.0
 	if is_dodging:
 		left = maxf(left, _dodge_timer)
-	if is_using_skill:
+	# A dodge cuts a gathering cast short; anything else waits for the skill.
+	if is_using_skill and not (command == &"dodge" and _cast_clip != &""):
 		left = maxf(left, _skill_timer)
 	if is_attacking and command != &"dodge":
 		# A skill cuts the recovery of a sword swing short, but not the swing before it lands.
@@ -532,6 +596,12 @@ func _try_skill(slot: int) -> void:
 	_skill_locks_movement = false
 	var anim_time: float = stats.skill_animation_time if stats else 0.5
 	_skill_timer = anim_time
+	if CAST_SKILLS.has(data.id):
+		_start_cast(data.id, _cast_time(data, skill_runner.get_level(slot)))
+		return
+	if SKILL_CLIPS.has(data.id):
+		_play_skill_clip(SKILL_CLIPS[data.id])
+		return
 	# Whirlwind shares the spinning swing of the third combo hit until it gets its own clip.
 	var clip := COMBO_ANIM_CLIPS[2]
 	if _anim_player != null and _anim_player.has_animation(clip):
@@ -543,6 +613,123 @@ func _try_skill(slot: int) -> void:
 		# play() keeps going from where the clip is when the third combo hit is already
 		# playing it, so the skill would only show the tail of the spin.
 		_anim_player.seek(0.0, true)
+
+
+## Plays a SKILL_CLIPS entry: from its from seconds, its hit lead seconds from now.
+func _play_skill_clip(spec: Dictionary) -> void:
+	if _anim_player == null or not _anim_player.has_animation(spec.clip):
+		return
+	var speed := (float(spec.hit) - float(spec.from)) / maxf(float(spec.lead), 0.01)
+	_anim_player.play(spec.clip, 0.05, speed)
+	_anim_player.seek(float(spec.from), true)
+
+
+## Seconds a gathering skill casts: its cast_time at that level, else the time in CAST_SKILLS.
+func _cast_time(data: SkillData, level: int) -> float:
+	if data.values.has(&"cast_time"):
+		return data.get_value(&"cast_time", level)
+	return float(CAST_SKILLS[data.id].get("time", 0.5))
+
+
+## Starts the gathering cast of skill_id (a key of CAST_SKILLS) on its own, for a skill whose
+## effect is started elsewhere: length seconds (the time in CAST_SKILLS when below 0), with the
+## high tier's stages when high_tier. A leaping cast cuts at target (the aim point when INF, ahead
+## when there is none), pulled into SkyLeap's reach. False when the commander cannot cast now.
+func start_cast(skill_id: StringName, length := -1.0, high_tier := false, target := Vector3.INF) -> bool:
+	if not CAST_SKILLS.has(skill_id):
+		return false
+	if is_commander_mode or is_dodging or is_using_skill or is_stunned or is_dead:
+		return false
+	var leaps := bool(CAST_SKILLS[skill_id].get("leap", false))
+	var at := target if target != Vector3.INF else aim_point
+	if at == Vector3.INF:
+		at = global_position
+	at = SkyLeap.clamp_target(global_position, at, aim_dir)
+	if is_attacking:
+		_interrupt_attack()
+	is_using_skill = true
+	_skill_cast_dir = aim_dir
+	if leaps:
+		_leap_from = global_position
+		_leap_to = at
+		var flat := Vector3(at.x - global_position.x, 0.0, at.z - global_position.z)
+		_skill_cast_dir = flat.normalized()
+	_start_cast(skill_id, length if length >= 0.0 else float(CAST_SKILLS[skill_id].get("time", 0.5)), high_tier)
+	return true
+
+
+## Roots the commander for length seconds and plays the cast's clip, then its stages as they come.
+func _start_cast(skill_id: StringName, length: float, high_tier := false) -> void:
+	var cast: Dictionary = CAST_SKILLS[skill_id]
+	_cast_skill = skill_id
+	_skill_locks_movement = true
+	_skill_timer = length
+	_cast_length = length
+	_cast_iframe = bool(cast.get("iframe", false))
+	_cast_stages = (cast.get("stages", []) as Array).duplicate()
+	if high_tier:
+		_cast_stages.append_array(cast.get("high_stages", []))
+	_cast_stages.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	_play_cast_clip(cast.clip, length, 0.0, float(cast.get("clip_time", -1.0)), float(cast.get("clip_to", -1.0)))
+
+
+## Plays clip from the from seconds to to (its end when below 0) in play_time seconds; with no
+## play_time, at its own speed or faster to finish within time_left.
+func _play_cast_clip(clip: StringName, time_left: float, from := 0.0, play_time := -1.0, to := -1.0) -> void:
+	_cast_clip = clip
+	if _anim_player == null or not _anim_player.has_animation(clip):
+		return
+	var length := _anim_player.get_animation(clip).length
+	_cast_clip_end = to if to > 0.0 else length
+	var rest := maxf(_cast_clip_end - from, 0.01)
+	var speed := rest / play_time if play_time > 0.0 else maxf(1.0, rest / maxf(time_left, 0.01))
+	_anim_player.play(clip, 0.1, speed)
+	_anim_player.seek(from, true)
+
+
+## Starts the stages that are due, and holds the cast clip on its last frame once it has played.
+func _keep_cast_pose() -> void:
+	if _cast_clip == &"" or not is_using_skill:
+		return
+	var into := _cast_length - _skill_timer
+	while not _cast_stages.is_empty() and into >= float(_cast_stages[0][0]):
+		var stage: Array = _cast_stages.pop_front()
+		var play_time := float(stage[3]) if stage.size() > 3 else -1.0
+		_play_cast_clip(stage[1], _skill_timer, float(stage[2]) if stage.size() > 2 else 0.0, play_time)
+		if stage.size() > 4 and bool(stage[4]) and play_time > 0.0:
+			_skill_timer = minf(_skill_timer, play_time)
+	if _anim_player == null or not _anim_player.has_animation(_cast_clip):
+		return
+	_place_leaping_model()
+	if _anim_player.assigned_animation != _cast_clip:
+		# Cut by a hit clip: back on the frame it holds.
+		_anim_player.play(_cast_clip, 0.1)
+		_anim_player.seek(_cast_clip_end, true)
+		_anim_player.pause()
+	elif _anim_player.is_playing() and _anim_player.current_animation_position >= _cast_clip_end:
+		_anim_player.seek(_cast_clip_end, true)
+		_anim_player.pause()
+
+
+## A leaping cast's model sits along SkyLeap at the clip's time; the body stays where it is.
+func _place_leaping_model() -> void:
+	if _leap_to == Vector3.INF or _anim_player.assigned_animation != _cast_clip:
+		return
+	var model := _aim_pivot.get_node_or_null(^"Model") as Node3D
+	if model != null:
+		model.global_position = _aim_pivot.global_position + SkyLeap.model_offset(_leap_from, _leap_to,
+			_anim_player.current_animation_position)
+
+
+## Puts a leaping cast's model back on the body.
+func _land_leap() -> void:
+	if _leap_to == Vector3.INF:
+		return
+	_leap_from = Vector3.INF
+	_leap_to = Vector3.INF
+	var model := _aim_pivot.get_node_or_null(^"Model") as Node3D
+	if model != null:
+		model.position = Vector3.ZERO
 
 
 ## Loops the spinning segment of the clip while the channel runs, and resumes it inside the loop
@@ -571,12 +758,17 @@ func _try_dodge(camera: Camera3D) -> void:
 		return
 	if is_attacking:
 		_interrupt_attack()
+	var cut_cast := _cast_clip != &""
+	if cut_cast:
+		_interrupt_skill()
 	if skill_runner != null:
 		skill_runner.stop_channel()
-	_start_dodge(camera)
+	_start_dodge(camera, cut_cast)
 
 
-func _start_dodge(camera: Camera3D) -> void:
+## cut_cast: the dodge cut a gathering cast; with no move key held it rolls forward away from the
+## aim instead of stepping back, so the commander faces the way it moves.
+func _start_dodge(camera: Camera3D, cut_cast := false) -> void:
 	var input := _move_input()
 	var dodge_clip := ANIM_DODGE_FWD
 
@@ -585,6 +777,9 @@ func _start_dodge(camera: Camera3D) -> void:
 		var right := Vector3(cam_basis.x.x, 0.0, cam_basis.x.z).normalized()
 		var forward := Vector3(-cam_basis.z.x, 0.0, -cam_basis.z.z).normalized()
 		_dodge_dir = (right * input.x + forward * (-input.y)).normalized()
+		_is_backstep_dodge = false
+	elif cut_cast:
+		_dodge_dir = -aim_dir
 		_is_backstep_dodge = false
 	else:
 		_dodge_dir = -aim_dir
@@ -681,12 +876,33 @@ func _update_skill_movement(delta: float) -> void:
 func _end_skill() -> void:
 	is_using_skill = false
 	_skill_timer = 0.0
+	if _cast_clip != &"" and _anim_player != null and _anim_player.has_animation(ANIM_IDLE):
+		# The held cast pose eases back into idle.
+		_anim_player.play(ANIM_IDLE, CAST_RETURN_BLEND)
+	_cast_clip = &""
+	_cast_skill = &""
+	_cast_stages.clear()
+	_cast_iframe = false
+	_land_leap()
 
 
+## Stops the skill. A cut gathering cast drops its held clip for idle (the caller, dodge, stun or
+## death, plays its own clip over it right after) and its effect is removed at once.
 func _interrupt_skill() -> void:
 	if is_using_skill:
 		is_using_skill = false
 		_skill_timer = 0.0
+	if _cast_clip == &"":
+		return
+	var skill_id := _cast_skill
+	_cast_clip = &""
+	_cast_skill = &""
+	_cast_stages.clear()
+	_cast_iframe = false
+	_land_leap()
+	EventBus.skill_cast_interrupted.emit(skill_id)
+	if _anim_player != null and _anim_player.has_animation(ANIM_IDLE):
+		_anim_player.play(ANIM_IDLE, 0.15)
 
 
 func _taunt_enemies_in_range() -> void:
@@ -733,8 +949,11 @@ func _update_movement(camera: Camera3D, delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
 
-	if _anim_player != null and not is_attacking and not is_dodging and health.hp > 0:
-		var is_playing_melee := _anim_player.is_playing() and _anim_player.current_animation.begins_with("melee/")
+	# A gathering cast holds its own clip.
+	if _anim_player != null and not is_attacking and not is_dodging and health.hp > 0 and _cast_clip == &"":
+		# Swings and skill clips play out; run and idle wait for them.
+		var is_playing_melee := _anim_player.is_playing() and (_anim_player.current_animation.begins_with("melee/")
+			or _anim_player.current_animation.begins_with("skill/"))
 		var is_playing_hit := _anim_player.is_playing() and _anim_player.current_animation == ANIM_HIT
 		var is_hit_locked := _hit_reaction_timer > 0.0 or not _knockback_velocity.is_zero_approx()
 
@@ -865,6 +1084,10 @@ func _turn_model(delta: float, free_dir: Vector3) -> void:
 		snap_instantly = true
 	elif is_dodging:
 		target_dir = aim_dir if _is_backstep_dodge else _dodge_dir
+		snap_instantly = true
+	elif is_using_skill and _leap_to != Vector3.INF:
+		# A leap faces its target the whole way.
+		target_dir = _skill_cast_dir
 		snap_instantly = true
 	elif is_using_skill:
 		# The locked view keeps the direction taken at the start, so turning the camera mid-skill
@@ -1174,7 +1397,7 @@ func take_damage(damage_input: Variant) -> void:
 
 	if is_instance_valid(info.source) and info.source is Enemy and info.source.in_hazard_room != is_in_hazard_room():
 		return
-	if (is_dodging or is_deploying) and info.damage_type != Enums.DamageType.TRUE:
+	if (is_dodging or is_deploying or _cast_iframe) and info.damage_type != Enums.DamageType.TRUE:
 		return
 
 	var final_amount: int = info.amount
@@ -1192,7 +1415,7 @@ func take_damage(damage_input: Variant) -> void:
 	)
 	health.take_damage(processed_info)
 
-	var can_knockback: bool = not is_dodging and not is_deploying and not is_commander_mode
+	var can_knockback: bool = not is_dodging and not is_deploying and not is_commander_mode and not _cast_iframe
 	if can_knockback and info.knockback_force > 0.0 and health.hp > 0:
 		var kb_dir := info.hit_direction
 		kb_dir.y = 0.0
@@ -1240,7 +1463,7 @@ func _stun_immunity_duration() -> float:
 
 
 func apply_stun(duration: float = -1.0) -> bool:
-	if is_commander_mode or is_dodging or is_deploying:
+	if is_commander_mode or is_dodging or is_deploying or _cast_iframe:
 		return false
 	if health != null and health.hp <= 0:
 		return false

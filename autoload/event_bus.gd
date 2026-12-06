@@ -146,6 +146,7 @@ signal skill_granted(card_id: StringName, slot_kind: StringName, new_level: int,
 signal skill_cast(skill_id: StringName, slot_index: int, level: int, origin: Vector3, radius: float)  # SkillRunner -> VFX, audio, once per cast
 signal skill_wave_fired(skill_id: StringName, origin: Vector3, dir: Vector3, level: int)  # SkillRunner -> VFX, once per wave of a channelled skill
 signal skill_channel_ended(skill_id: StringName)  # SkillRunner -> VFX, when a channelled skill finishes or is cut
+signal skill_cast_interrupted(skill_id: StringName)  # Commander -> VFX, skill logic: a gathering skill was cut during its cast; its effect goes at once
 #------------------------------------------------------#
 
 
