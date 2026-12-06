@@ -158,7 +158,7 @@ func test_stab_hitbox() -> void:
 	_pose(bulwark, Bulwark.CLIP_STAB_1H, boss_data.combo_stab_hit_time)
 	bulwark._strike_combo_step(Bulwark.ComboStep.STAB)
 	assert_true(cmd.damage_taken == 16, "Stab deals 16 SLASH at wave 1")
-	assert_true(is_equal_approx(cmd.knockback_taken, 1.5), "Stab knocks the commander back 1.5")
+	assert_true(is_equal_approx(cmd.knockback_taken, 0.0), "Stab no longer knocks the commander back (only the slam does)")
 
 	bulwark.wave_dmg_mult = 2.0
 	cmd.damage_taken = 0

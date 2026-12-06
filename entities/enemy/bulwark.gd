@@ -842,10 +842,10 @@ func _close_hit_window(step: ComboStep) -> void:
 func _swing_tick(step: ComboStep) -> void:
 	var boss_data := data as BossData
 	var damage := boss_data.combo_stab_damage
-	var knockback := boss_data.combo_stab_knockback
+	# Only the slam that ends the combo pushes the commander; the slash and the stab do not.
+	var knockback := 0.0
 	if step == ComboStep.SLASH:
 		damage = boss_data.normal_attack_damage if _combo_attack_id == NORMAL_ATTACK_ID else boss_data.combo_slash_damage
-		knockback = 0.0
 	for tgt in _query_swing(step):
 		if _combo_checked.has(tgt) or not tgt.has_method(&"take_damage") or not _is_target_valid(tgt):
 			continue

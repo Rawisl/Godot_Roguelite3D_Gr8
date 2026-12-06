@@ -20,6 +20,9 @@ extends Resource
 @export var attack_arc_deg: float = 100.0
 ## Game seconds from the start of a swing to the hit. 0 uses GameConfig.enemy_windup_time.
 @export var attack_windup: float = 0.0
+## Sword hits of the commander take poise; at 0 the unit breaks stance for
+## GameConfig.enemy_poise_break_time. 0 = no poise (bosses), the unit never breaks.
+@export var poise: int = 0
 
 @export_group("Visuals & Animation")
 @export var anim_walk: StringName = &"move/Running_A"
@@ -62,6 +65,8 @@ extends Resource
 @export var explode_radius: float = 0.0
 @export var explode_damage: int = 0
 @export var explode_windup: float = 0.0
+## Knockback the blast gives the commander (Bomber, Captain).
+@export var explode_knockback: float = 0.0
 @export var invuln_hp_threshold: float = 0.0
 @export var invuln_duration: float = 0.0
 @export var is_charger: bool = false

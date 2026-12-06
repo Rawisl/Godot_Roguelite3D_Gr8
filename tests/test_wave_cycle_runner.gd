@@ -46,6 +46,8 @@ func _ready() -> void:
 	await test_flags_follow_cycle_times()
 	await test_ninety_percent_calls_next_flag()
 	await test_early_clear_pays_bonus_and_calls_boss()
+	await test_early_clears_do_not_pile_up_the_clock()
+	await test_early_flag_pays_prep_reward()
 	await test_boss_comes_at_cycle_end_with_leftovers()
 	await test_background_stream()
 	test_boss_hp_scale()
@@ -175,6 +177,46 @@ func test_early_clear_pays_bonus_and_calls_boss() -> void:
 	await _teardown()
 
 
+func test_early_clears_do_not_pile_up_the_clock() -> void:
+	print("
+[CASE] early clears do not pile time onto the next flag")
+	await _setup(1)
+	_wm._start_next_wave()
+	var longest := 0.0
+	for w in range(1, 4):
+		_spawn_all()
+		_kill_share(w, 1.0)
+		_wm._tick_clock(0.1)
+		_wm._tick_clock(_wm.wave_timer)
+		assert_true(_started.has(w + 1), "Flag %d starts early" % (w + 1))
+		longest = maxf(longest, _wm.wave_timer)
+	assert_true(longest <= GameConfig.cycle_max_flag_wait + 0.001,
+			"The clock never waits more than %.0f s for a flag or the boss (%.1f s)" % [GameConfig.cycle_max_flag_wait, longest])
+	await _teardown()
+
+
+func test_early_flag_pays_prep_reward() -> void:
+	print("
+[CASE] a flag called early pays the PREP reward once")
+	await _setup(2)
+	var rewards: Array = []
+	var on_reward := func(w: int, gain: int): rewards.append([w, gain])
+	EventBus.cycle_flag_reward.connect(on_reward)
+	_wm._start_next_wave()
+	_spawn_all()
+	_kill_share(2, 1.0)
+	var prestige_before := _rs.prestige_pending  # after the kill prestige
+	_wm._tick_clock(0.1)
+	_wm._tick_clock(0.1)
+	var gain := PrestigeCalc.wave_clear_prestige(2)
+	assert_true(rewards == [[2, gain]], "One PREP reward for flag 2 (%s)" % [rewards])
+	assert_true(_rs.prestige_pending == prestige_before + gain, "Its prestige is added")
+	_wm._finish_wave_clear()
+	assert_true(_rs.prestige_pending == prestige_before + gain, "A clean map after it does not pay the prestige again")
+	EventBus.cycle_flag_reward.disconnect(on_reward)
+	await _teardown()
+
+
 func test_boss_comes_at_cycle_end_with_leftovers() -> void:
 	print("\n[CASE] the boss comes at the cycle end whatever is left")
 	await _setup(4)
@@ -249,11 +291,17 @@ func test_swing_arc_and_reach() -> void:
 	grunt._execute_melee_strike()
 	assert_true(hero.get(&"health").hp == hp, "A swing facing away misses")
 	grunt.rotation.y = atan2(-1.0, 0.0)
-	grunt.global_position = Vector3(grunt.data.attack_range + 0.5, 0.0, 0.0)
+	var lunge: float = GameConfig.enemy_attack_lunge
+	grunt.global_position = Vector3(grunt.data.attack_range + Enemy.HERO_HIT_RADIUS + lunge + 0.1, 0.0, 0.0)
 	grunt._execute_melee_strike()
-	assert_true(hero.get(&"health").hp == hp, "Beyond attack_range + body radius misses")
-	assert_true(is_equal_approx(grunt._melee_reach(), grunt.data.attack_range + Enemy.HERO_HIT_RADIUS),
-			"The swing decision uses the same reach as the hit")
+	assert_true(hero.get(&"health").hp == hp, "Beyond attack_range + body radius + the step misses")
+	assert_true(is_equal_approx(grunt._melee_reach(), grunt.data.attack_range + Enemy.HERO_HIT_RADIUS + lunge),
+			"The swing decision uses the same reach as the hit, the step included")
+	grunt.global_position = Vector3(grunt.data.attack_range + Enemy.HERO_HIT_RADIUS + lunge - 0.1, 0.0, 0.0)
+	var before_x := grunt.global_position.x
+	grunt._execute_melee_strike()
+	assert_true(hero.get(&"health").hp < hp, "In reach only after the step: the swing steps in and hits")
+	assert_true(absf(before_x - grunt.global_position.x - lunge) < 0.05, "The swing steps %.1f m toward the hero" % lunge)
 	grunt.free()
 	hero.free()
 	await get_tree().process_frame

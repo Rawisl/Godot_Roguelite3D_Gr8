@@ -133,6 +133,12 @@ var taunted_by_player: bool = false
 var taunt_timer: float = 0.0
 var stagger_timer: float = 0.0
 var knockback_immunity_timer: float = 0.0
+## Poise left; sword hits of the commander take it down. -1 until the first hit fills it from data.
+var poise_left: int = -1
+## Game seconds left of the poise break (0 = not broken). It lies over the current state.
+var poise_break_timer: float = 0.0
+## True while the stagger is the short push of a poise break: it ends without knockback immunity.
+var _poise_push: bool = false
 var knockback_immune: bool:
 	get:
 		return data.knockback_immune if data != null else false
@@ -705,7 +711,9 @@ func detonate() -> Array[Node3D]:
 		var dir := tgt.global_position - center
 		dir.y = 0.0
 		var hit_dir := dir.normalized() if dir.length_squared() > 0.001 else Vector3.ZERO
-		tgt.take_damage(DamageInfo.new(amount, Enums.DamageType.BLAST, self, 0.0, hit_dir))
+		# Only the commander is pushed by the blast (explode_knockback of the Bomber and the Captain).
+		var kb: float = data.explode_knockback if tgt.is_in_group(&"commander") else 0.0
+		tgt.take_damage(DamageInfo.new(amount, Enums.DamageType.BLAST, self, kb, hit_dir))
 		hits.append(tgt)
 	_set_model_flag(&"set_fuse", false)
 	var model := get_node_or_null(^"Model") as Node3D
@@ -1404,6 +1412,7 @@ func _update_timers(delta: float) -> void:
  
 	if knockback_immunity_timer > 0.0:
 		knockback_immunity_timer = maxf(0.0, knockback_immunity_timer - delta)
+	_tick_poise(delta)
  
 	if provoked_timer > 0.0:
 		provoked_timer -= delta
@@ -1550,11 +1559,16 @@ func _update_state(delta: float) -> void:
 			_release_slot_if_knocked_out()
 			stagger_timer -= delta
 			if stagger_timer <= 0.0:
-				knockback_immunity_timer = GameConfig.enemy_knockback_immunity_time
+				var was_poise_push := _poise_push
+				if not _poise_push:
+					knockback_immunity_timer = GameConfig.enemy_knockback_immunity_time
+				_poise_push = false
 				_snap_to_navmesh()
+				# A broken unit pushed out of its swing walks straight back at its target.
+				var resumes_chase := _previous_state == Enums.EnemyState.CHASE 						or (was_poise_push and _previous_state == Enums.EnemyState.ATTACK)
 				if is_frenzied or _previous_state == Enums.EnemyState.FRENZY:
 					change_state(Enums.EnemyState.FRENZY)
-				elif _previous_state == Enums.EnemyState.CHASE and current_target != null and is_instance_valid(current_target) and _is_target_valid(current_target):
+				elif resumes_chase and current_target != null and is_instance_valid(current_target) and _is_target_valid(current_target):
 					change_state(Enums.EnemyState.CHASE)
 				else:
 					change_state(Enums.EnemyState.ADVANCE)
@@ -1606,7 +1620,7 @@ func _send_swing_telegraph(windup: float) -> void:
 	if windup < TELEGRAPH_MIN_WINDUP or not _is_hero(current_target) or data == null or data.is_ranged:
 		return
 	EventBus.melee_telegraph_started.emit(&"enemy_swing", global_position, _facing(),
-			data.attack_range + HERO_HIT_RADIUS, data.attack_arc_deg, 0.0, windup)
+			_melee_reach(), data.attack_arc_deg, 0.0, windup)
 
 
 func _is_hero(t: Node3D) -> bool:
@@ -1646,6 +1660,18 @@ func _execute_melee_strike() -> void:
 		return
 	if _is_hero(current_target) and not _in_swing_arc(current_target):
 		return
+	# The swing at the hero steps forward first, stopping at its body; the reach counts from there.
+	var lunge := _attack_lunge()
+	if lunge > 0.0 and dist > 0.001:
+		var contact: float = (data.agent_radius if data != null else 0.5) + HERO_HIT_RADIUS
+		var step := clampf(dist - contact, 0.0, lunge)
+		if step > 0.0:
+			move_and_collide(diff / dist * step)
+			diff = _get_attack_point(current_target) - global_position
+			diff.y = 0.0
+			dist = diff.length()
+		if dist > _melee_reach() - lunge:
+			return
 
 	if current_target.has_method("take_damage"):
 		var dmg: int = scaled_damage if scaled_damage > 0 else (data.base_damage if data else 6)
@@ -2183,8 +2209,16 @@ func _set_nav_arrive_distance(_arrive: float) -> void:
 func _melee_reach() -> float:
 	var rng: float = data.attack_range if data else 1.5
 	if _is_hero(current_target):
-		return rng + HERO_HIT_RADIUS
+		return rng + HERO_HIT_RADIUS + _attack_lunge()
 	return rng + 0.6
+
+
+## How far a melee swing at the hero steps forward as it lands (GameConfig.enemy_attack_lunge).
+## Swings at towers, the Fortress or a Barricade stand on their slot and do not step.
+func _attack_lunge() -> float:
+	if data == null or data.is_ranged or not _is_hero(current_target):
+		return 0.0
+	return GameConfig.enemy_attack_lunge
 
 ## Targets with widely spaced slots (Barricade) ask units to walk onto their slot before swinging,
 ## so they do not stop attack_range short and block the way to the slots next to them.
@@ -2374,6 +2408,8 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 		kb_dir.y = 0.0
 		var dir_norm := kb_dir.normalized() if kb_dir.length_squared() > 0.001 else Vector3.FORWARD
 		apply_knockback(dir_norm * info.knockback_force)
+	if info.poise_damage > 0:
+		_take_poise_hit(info)
  
 	var actual_damage := health.take_damage(info)
 	_notify_weapon_hit(info, actual_damage)
@@ -2530,6 +2566,80 @@ func apply_knockback(force_vector: Vector3) -> void:
 	_previous_state = current_state if current_state != Enums.EnemyState.STAGGER else _previous_state
 	change_state(Enums.EnemyState.STAGGER)
 	stagger_timer = GameConfig.enemy_stagger_time
+	_poise_push = false
+
+
+## Poise of a regular unit; 0 for bosses and units without poise, which never break.
+func max_poise() -> int:
+	if data == null or is_boss():
+		return 0
+	return maxi(0, data.poise)
+
+
+func is_poise_broken() -> bool:
+	return poise_break_timer > 0.0
+
+
+## A sword hit of the commander. Unbroken, it takes poise; at 0 the unit breaks for
+## enemy_poise_break_time. Broken (the breaking hit included), each hit cancels the wind-up and
+## pushes the unit back a little. Poise taken stays until the break; it does not come back alone.
+func _take_poise_hit(info: DamageInfo) -> void:
+	var full := max_poise()
+	if full <= 0 or is_dead:
+		return
+	if not is_poise_broken():
+		if poise_left < 0:
+			poise_left = full
+		poise_left = maxi(0, poise_left - info.poise_damage)
+		if poise_left > 0:
+			return
+		poise_break_timer = GameConfig.enemy_poise_break_time
+		if _markers != null:
+			_markers.set_poise_broken(true)
+	var dir := info.hit_direction
+	dir.y = 0.0
+	if dir.length_squared() <= 0.001 and is_instance_valid(info.source) and info.source is Node3D:
+		dir = global_position - (info.source as Node3D).global_position
+		dir.y = 0.0
+	_poise_push_back(dir.normalized() if dir.length_squared() > 0.001 else -_facing())
+
+
+## Only the break counts down; poise taken before it does not come back with time.
+func _tick_poise(delta: float) -> void:
+	if poise_break_timer > 0.0:
+		poise_break_timer = maxf(0.0, poise_break_timer - delta)
+		if poise_break_timer <= 0.0:
+			_end_poise_break()
+
+
+## The poise is full again once the break ends.
+func _end_poise_break() -> void:
+	poise_break_timer = 0.0
+	poise_left = max_poise()
+	if _markers != null:
+		_markers.set_poise_broken(false)
+
+
+## The push of a broken unit: cancels the wind-up and slides it enemy_poise_push_distance back in a
+## short stagger, then it walks on. Knockback immunity and its timer do not stop it, and it sets no
+## immunity afterwards.
+func _poise_push_back(direction: Vector3) -> void:
+	if is_dead or spawn_grace or is_boss():
+		return
+	var stagger: float = maxf(0.01, GameConfig.enemy_poise_push_stagger)
+	var distance: float = GameConfig.enemy_poise_push_distance
+	var speed := (distance + 0.5 * KNOCKBACK_DECAY * stagger * stagger) / stagger
+	if current_state != Enums.EnemyState.STAGGER:
+		_knockback_origin = global_position
+		_previous_state = current_state
+	if current_state == Enums.EnemyState.ATTACK:
+		attack_windup_timer = 0.0
+		is_attacking_active = false
+	velocity.x = direction.x * speed
+	velocity.z = direction.z * speed
+	change_state(Enums.EnemyState.STAGGER)
+	stagger_timer = stagger
+	_poise_push = true
  
 func _on_health_damaged(_amount: int, info: DamageInfo) -> void:
 	if health.hp > 0:
@@ -2548,6 +2658,8 @@ func _on_health_damaged(_amount: int, info: DamageInfo) -> void:
 func _on_died() -> void:
 	if is_dead or is_reviving:
 		return
+	if is_poise_broken():
+		_end_poise_break()
 	if _will_revive():
 		_start_revive()
 		return

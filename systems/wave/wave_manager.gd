@@ -40,6 +40,8 @@ var cycle_elapsed: float = 0.0
 var _cycle_active: bool = false
 var _flag_spawned: Dictionary[int, int] = {}
 var _early_called_for: int = 0
+## Latest wave whose PREP reward (prestige and heals) was paid, by a clean map or a flag called early.
+var _prep_reward_wave: int = 0
 ## Cycle background stream (see _tick_cycle_stream).
 var _stream_timer: float = 0.0
 var _stream_pool: Dictionary = {}
@@ -588,6 +590,7 @@ func start_prep() -> void:
 	cycle_elapsed = 0.0
 	_flag_spawned.clear()
 	_early_called_for = 0
+	_prep_reward_wave = current_wave - 1
 	_stream_timer = 0.0
 	_stream_pool.clear()
 	_set_clock(Clock.OPENING, GameConfig.opening_countdown)
@@ -791,7 +794,9 @@ func _cycle_time_to_next(wave_num: int) -> float:
 		_cycle_active = true
 		cycle_elapsed = _cycle_flag_time(flag)
 	var next_time: float = GameConfig.cycle_length if is_boss_wave(wave_num + 1) else _cycle_flag_time(flag + 1)
-	return maxf(next_time - cycle_elapsed, GameConfig.cycle_early_warning)
+	# Capped, so the seconds saved by early clears do not pile onto the next flag.
+	var wait: float = minf(next_time - cycle_elapsed, GameConfig.cycle_max_flag_wait)
+	return maxf(wait, GameConfig.cycle_early_warning)
 
 
 ## Flag units of wave_num alive on the main map (the background stream is not counted).
@@ -823,10 +828,25 @@ func _check_cycle_early_advance() -> void:
 	if wave_timer <= warning:
 		return
 	_early_called_for = w
+	_pay_flag_prep_reward(w)
 	if boss_next:
 		_pay_cycle_bonus(wave_timer - warning, w + 1)
 	_set_clock(Clock.WAVE, warning)
 	_refresh_next_wave_available()
+
+
+## A flag called early never leaves a clean map, so it pays the PREP reward itself: the prestige
+## of the flag and the heals of the commander and the towers. Once per wave.
+func _pay_flag_prep_reward(w: int) -> void:
+	if w <= _prep_reward_wave or _check_run_lost():
+		return
+	_prep_reward_wave = w
+	var gain: int = PrestigeCalc.wave_clear_prestige(w)
+	_prestige_pending += gain
+	EventBus.prestige_pending_changed.emit(_prestige_pending)
+	EventBus.cycle_flag_reward.emit(w, gain)
+	EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.flag_cleared",
+			{"wave": cycle_flag(w) + 1, "prestige": gain})
 
 
 ## Early clear bonus: gold and Mithril for the seconds left before the boss time.
@@ -1568,7 +1588,8 @@ func _finish_wave_clear() -> void:
 	var map_clean: bool = fighting and _wave_units.is_empty() and spawn_queue.is_empty() and _boss_pending_wave == 0
 
 	var prep_gain: int = 0
-	if any_cleared and map_clean:
+	if any_cleared and map_clean and cleared > _prep_reward_wave:
+		_prep_reward_wave = cleared
 		prep_gain = PrestigeCalc.wave_clear_prestige(cleared)
 		_prestige_pending += prep_gain
 		EventBus.prestige_pending_changed.emit(_prestige_pending)
