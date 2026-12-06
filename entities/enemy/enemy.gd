@@ -31,6 +31,19 @@ const FALL_HEIGHT: float = -10.0
 const NAVMESH_SNAP_DISTANCE: float = 0.3
 ## Where a unit sent back goes when no wave manager is there to pick a spawn zone point.
 const FALLBACK_SPAWN_POINT := Vector3(14.0, 0.0, 0.0)
+## Radius of the hero's body capsule: a swing at the hero measures to its edge, not its centre.
+const HERO_HIT_RADIUS: float = 0.4
+## Share of the wind-up at the end of which a swinging unit stops turning toward its target.
+const WINDUP_TURN_LOCK: float = 0.4
+## Wind-ups at least this long show a telegraph on the ground.
+const TELEGRAPH_MIN_WINDUP: float = 0.6
+## Dust played where a unit leaves and where it lands when the anti-stuck rules move it.
+const RELOCATE_DUST := preload("res://art/vfx/build_dust.tscn")
+## A navmesh snap shorter than this slides over SNAP_SLIDE_TIME instead of jumping with dust.
+const SNAP_SLIDE_MAX: float = 1.0
+const SNAP_SLIDE_TIME: float = 0.12
+## Game seconds a unit removed as stuck takes to sink into the ground.
+const SINK_TIME: float = 0.4
 ## Commander bodies occupy physics layer 2.
 const CHARGE_COMMANDER_MASK: int = 1 << 1
 
@@ -40,6 +53,10 @@ static var stuck_cull_count: int = 0
 ## WAIT: not moved yet, walking in to the wait ring (walk animation applies),
 ## standing for the rest of this WAIT.
 enum WaitPhase { NOT_MOVED, WALKING_IN, STANDING }
+
+## 70/30 targeting toward the hero. OPEN: advancing, may roll. CHASE: going for the hero for
+## player_chase_duration. LOCKED: advancing, no roll until the hero leaves aggro_range.
+enum HeroMode { OPEN, CHASE, LOCKED }
 
 @export var data: EnemyData
 @export var explosion_fallback_height: float = 1.2
@@ -99,12 +116,37 @@ var attack_windup_timer: float = 0.0
 var attack_recovery_timer: float = 0.0
 var is_attacking_active: bool = false
  
+var hero_mode: HeroMode = HeroMode.OPEN
+## Game seconds of chase left (paused while Battle Cry holds the unit).
+var hero_chase_left: float = 0.0
+## life_timer value before which the unit does not roll again.
+var _hero_roll_ready_at: float = 0.0
+var _hero_in_range: bool = false
+## Seeded by the wave manager from the run seed, so a run replays the same rolls.
+var hero_rng := RandomNumberGenerator.new()
+## True from spawn until the first contact with the hero or the Fortress (spawn_rush_speed_mult).
+var rush_active: bool = false
+## Bosses only: hit by the commander, minds it for aggro_duration.
 var provoked_by_player: bool = false
 var provoked_timer: float = 0.0
 var taunted_by_player: bool = false
 var taunt_timer: float = 0.0
 var stagger_timer: float = 0.0
 var knockback_immunity_timer: float = 0.0
+## Poise left; sword hits of the commander take it down. -1 until the first hit fills it from data.
+var poise_left: int = -1
+## Game seconds left of the poise break (0 = not broken). It lies over the current state.
+var poise_break_timer: float = 0.0
+## True while the stagger is the short push of a poise break: it ends without knockback immunity.
+var _poise_push: bool = false
+## Metres of the step still to take in this swing at the hero, and whether the step has begun.
+var _lunge_left: float = 0.0
+var _lunge_started: bool = false
+## A slide that leaves the state alone (sword nudge, break push of a light unit): the whole way it
+## moves, the game seconds left of it and its length.
+var _nudge_offset: Vector3 = Vector3.ZERO
+var _nudge_timer: float = 0.0
+var _nudge_duration: float = 0.1
 var knockback_immune: bool:
 	get:
 		return data.knockback_immune if data != null else false
@@ -236,6 +278,7 @@ func _ready() -> void:
 		return
  
 	_setup_anim_player()
+	_setup_lunge_step()
  
 	var target_hp: int = data.get_scaled_hp(wave_hp_mult)
 	health.max_hp = target_hp
@@ -245,6 +288,7 @@ func _ready() -> void:
  
 	if scaled_damage == 0 and data != null:
 		scaled_damage = data.get_scaled_damage(wave_dmg_mult)
+	rush_active = data.is_charger or data.spawn_rush_speed_mult > 1.0
 
 	nav.radius = data.agent_radius if (data != null and "agent_radius" in data) else 0.5
 	nav.path_desired_distance = 1.0
@@ -265,6 +309,56 @@ func _setup_anim_player() -> void:
 	anim_player = find_child("AnimationPlayer", true, false) as AnimationPlayer
 	_update_anim_speed()
  
+## The leg step drawn on top of the attack clip while the unit steps at the hero.
+func _setup_lunge_step() -> void:
+	for node in find_children("*", "Skeleton3D", true, false):
+		var skeleton := node as Skeleton3D
+		if skeleton.find_bone(EnemyLungeStep.FRONT_THIGH) < 0:
+			continue
+		var step := EnemyLungeStep.new()
+		step.name = "LungeStep"
+		step.enemy = self
+		skeleton.add_child(step)
+		return
+
+
+## 0 to 1 and back over the step before a swing at the hero lands; 0 the rest of the time.
+func lunge_step_weight() -> float:
+	if not _lunge_started or current_state != Enums.EnemyState.ATTACK or is_attacking_active:
+		return 0.0
+	var step_time: float = maxf(0.01, GameConfig.enemy_attack_lunge_time)
+	var left := _get_attack_windup() - attack_windup_timer
+	return sin(PI * clampf(1.0 - left / step_time, 0.0, 1.0))
+
+
+## Steps the unit towards the hero over the last enemy_attack_lunge_time of the wind-up, stopping at
+## its body, so the swing lands from where the step ends. The step eases in and out (smoothstep),
+## a little each frame, so it reads as a step and not a jump.
+func _step_into_swing(delta: float) -> void:
+	if _lunge_left <= 0.0 or delta <= 0.0:
+		return
+	var step_time: float = maxf(0.01, GameConfig.enemy_attack_lunge_time)
+	var into := attack_windup_timer - (_get_attack_windup() - step_time)
+	if into < 0.0:
+		return
+	_lunge_started = true
+	var diff := _get_attack_point(current_target) - global_position
+	diff.y = 0.0
+	var contact: float = (data.agent_radius if data != null else 0.5) + HERO_HIT_RADIUS
+	var gap := diff.length() - contact
+	if gap <= 0.0:
+		_lunge_left = 0.0
+		return
+	var lunge := _attack_lunge()
+	var want := lunge * smoothstep(0.0, 1.0, into / step_time)
+	var step := minf(minf(want - (lunge - _lunge_left), _lunge_left), gap)
+	if step <= 0.0:
+		return
+	_lunge_left -= step
+	# Moved now rather than through velocity: the swing of this frame is checked before the body moves.
+	move_and_collide(diff.normalized() * step)
+
+
 func _update_anim_speed() -> void:
 	if anim_player != null and is_instance_valid(anim_player):
 		anim_player.speed_scale = _base_anim_speed
@@ -284,7 +378,25 @@ func _play_locomotion_anim() -> void:
  
 func _play_attack_anim() -> void:
 	var clip: StringName = data.anim_attack if (data != null and not data.anim_attack.is_empty()) else &"melee/Melee_1H_Attack_Slice_Diagonal"
-	play_anim(clip, 1.0)
+	if not _syncs_attack_clip():
+		play_anim(clip, 1.0)
+		return
+	# Every swing plays its clip from the top, timed so the blade passes as the hit lands. play()
+	# alone keeps a clip that is still playing going, and the next swing would show no swing.
+	var windup := maxf(0.05, _get_attack_windup())
+	play_anim(clip, maxf(0.05, data.anim_attack_hit_time) / windup)
+	if anim_player != null and is_instance_valid(anim_player) and anim_player.current_animation == clip:
+		anim_player.seek(0.0, true)
+
+
+## True while a hit holds the attack clip still (its speed is 0 only then).
+func _attack_clip_frozen() -> bool:
+	return _syncs_attack_clip() and anim_player != null and is_instance_valid(anim_player) and anim_player.speed_scale == 0.0
+
+
+## True for a regular melee unit, whose attack clip is timed to its wind-up.
+func _syncs_attack_clip() -> bool:
+	return data != null and not data.is_ranged and not is_boss() and data.anim_attack_hit_time > 0.0
  
 func _init_spawn_zone_bounds() -> void:
 	var sz := get_tree().get_first_node_in_group(&"spawn_zone") as Area3D
@@ -676,7 +788,9 @@ func detonate() -> Array[Node3D]:
 		var dir := tgt.global_position - center
 		dir.y = 0.0
 		var hit_dir := dir.normalized() if dir.length_squared() > 0.001 else Vector3.ZERO
-		tgt.take_damage(DamageInfo.new(amount, Enums.DamageType.BLAST, self, 0.0, hit_dir))
+		# Only the commander is pushed by the blast (explode_knockback of the Bomber and the Captain).
+		var kb: float = data.explode_knockback if tgt.is_in_group(&"commander") else 0.0
+		tgt.take_damage(DamageInfo.new(amount, Enums.DamageType.BLAST, self, kb, hit_dir))
 		hits.append(tgt)
 	_set_model_flag(&"set_fuse", false)
 	var model := get_node_or_null(^"Model") as Node3D
@@ -794,7 +908,14 @@ func cull(reason: StringName) -> bool:
 	set_physics_process(false)
 	_emit_died_without_reward()
 	current_state = Enums.EnemyState.DEAD
-	queue_free()
+	var model := get_node_or_null(^"Model") as Node3D
+	if reason == &"STUCK" and model != null and is_inside_tree():
+		play_relocate_dust(global_position)
+		var tween := create_tween()
+		tween.tween_property(model, ^"position:y", model.position.y - 2.0, SINK_TIME)
+		tween.tween_callback(queue_free)
+	else:
+		queue_free()
 	return true
 
 
@@ -810,7 +931,7 @@ func recycle() -> bool:
 	var point: Vector3 = FALLBACK_SPAWN_POINT
 	if wm != null and wm.has_method(&"random_spawn_zone_point"):
 		point = wm.call(&"random_spawn_zone_point", spawn_wave)
-	global_position = point
+	_relocate(point)
 	velocity = Vector3.ZERO
 	_charge_detour_until = -INF
 	_following_charge_lane = false
@@ -1017,11 +1138,14 @@ func _check_fall() -> bool:
 		return false
 	_fall_count += 1
 	if _fall_count >= 2 or not _has_navmesh():
-		recycle()
+		if recycle_count >= GameConfig.recycle_max:
+			cull(&"STUCK")
+		else:
+			recycle()
 		return true
 	var behind := global_position + Vector3(1.0, 0.0, 0.0)
 	behind.y = 0.0
-	global_position = NavigationServer3D.map_get_closest_point(nav.get_navigation_map(), behind)
+	_relocate(NavigationServer3D.map_get_closest_point(nav.get_navigation_map(), behind))
 	velocity = Vector3.ZERO
 	_log_stuck_event(0, &"FELL")
 	return true
@@ -1032,8 +1156,51 @@ func _snap_to_navmesh() -> void:
 	if not _has_navmesh():
 		return
 	var closest := NavigationServer3D.map_get_closest_point(nav.get_navigation_map(), global_position)
-	if Vector2(closest.x - global_position.x, closest.z - global_position.z).length() > NAVMESH_SNAP_DISTANCE:
-		global_position = Vector3(closest.x, maxf(closest.y, global_position.y), closest.z)
+	var off := Vector2(closest.x - global_position.x, closest.z - global_position.z).length()
+	if off <= NAVMESH_SNAP_DISTANCE:
+		return
+	var dest := Vector3(closest.x, maxf(closest.y, global_position.y), closest.z)
+	if off > SNAP_SLIDE_MAX:
+		_relocate(dest)
+	elif is_inside_tree():
+		create_tween().tween_property(self, ^"global_position", dest, SNAP_SLIDE_TIME)
+	else:
+		global_position = dest
+
+
+## Moves the unit for the anti-stuck rules with a puff of dust where it leaves and where it lands,
+## and the model popping back in, so the jump reads as a move and not as a glitch.
+func _relocate(pos: Vector3) -> void:
+	play_relocate_dust(global_position)
+	global_position = pos
+	play_relocate_dust(pos)
+	_pop_model_in()
+
+
+func play_relocate_dust(pos: Vector3) -> void:
+	if not is_inside_tree():
+		return
+	var root := get_tree().current_scene
+	if root == null:
+		return
+	var fx := RELOCATE_DUST.instantiate() as Node3D
+	root.add_child(fx)
+	fx.global_position = pos
+	for child in fx.get_children():
+		if child is CPUParticles3D:
+			(child as CPUParticles3D).emitting = true
+	get_tree().create_timer(1.0, false).timeout.connect(func() -> void:
+		if is_instance_valid(fx):
+			fx.queue_free())
+
+
+func _pop_model_in() -> void:
+	var model := get_node_or_null(^"Model") as Node3D
+	if model == null or not is_inside_tree():
+		return
+	var base := model.scale
+	model.scale = base * 0.2
+	create_tween().tween_property(model, ^"scale", base, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## tier 1 new path, 3 sent back, 4 removed as stuck, 0 other events (hard cap, fall). Sent back,
@@ -1105,6 +1272,9 @@ func change_state(new_state: Enums.EnemyState) -> void:
 			_retarget_timer = 0.0
 			_play_locomotion_anim()
 		Enums.EnemyState.ATTACK:
+			if rush_active and current_target != null and is_instance_valid(current_target) \
+					and current_target.is_in_group(&"fortress"):
+				end_rush(false)
 			attack_windup_timer = 0.0
 			attack_recovery_timer = 0.0
 			is_attacking_active = false
@@ -1137,6 +1307,7 @@ func _physics_process(delta: float) -> void:
 		_tick_revive(delta)
 		return
 	_tick_invuln(delta)
+	_tick_sword_nudge(delta)
 	if is_fuse_lit():
 		velocity.x = 0.0
 		velocity.z = 0.0
@@ -1162,7 +1333,27 @@ func _physics_process(delta: float) -> void:
 
 
 func _is_charger() -> bool:
-	return data != null and data.is_charger
+	return data != null and data.is_charger and rush_active
+
+
+## Ground speed with every factor: wave, frenzy, slow and the spawn rush.
+func _move_speed() -> float:
+	var rush: float = data.spawn_rush_speed_mult if (data != null and rush_active) else 1.0
+	return (data.move_speed if data else 3.5) * speed_multiplier * get_slow_factor() * rush
+
+
+## The rush ends at the first contact with the hero or the Fortress; the unit then walks and fights
+## like any melee unit. Contact with the hero counts as spotting it: the unit chases it.
+func end_rush(hit_hero: bool) -> void:
+	# The Hazard room keeps its charge-only Brute: there is no Fortress to rush to.
+	if not rush_active or in_hazard_room:
+		return
+	rush_active = false
+	_charge_detour_until = -INF
+	_following_charge_lane = false
+	if hit_hero and _uses_hero_rolls():
+		_hero_roll_ready_at = life_timer + GameConfig.player_roll_cooldown
+		_start_hero_chase()
 
 
 func _check_charge_contacts() -> void:
@@ -1220,6 +1411,7 @@ func _hit_charge_commander(commander: Node3D) -> void:
 	hit_direction = hit_direction.normalized() if not hit_direction.is_zero_approx() else Vector3.FORWARD
 	var damage := scaled_damage if scaled_damage > 0 else data.base_damage
 	commander.take_damage(DamageInfo.new(damage, data.damage_type, self, data.impact_knockback, hit_direction))
+	end_rush(true)
  
 ## Slows the unit by pct (0.2 = 20% slower) for duration game seconds. A new hit only refreshes
 ## the slow, it never adds up. Refused for dead or spawning units and when the hit's damage type
@@ -1298,11 +1490,14 @@ func _update_timers(delta: float) -> void:
  
 	if knockback_immunity_timer > 0.0:
 		knockback_immunity_timer = maxf(0.0, knockback_immunity_timer - delta)
+	_tick_poise(delta)
  
 	if provoked_timer > 0.0:
 		provoked_timer -= delta
 		if provoked_timer <= 0.0:
 			provoked_by_player = false
+
+	_update_hero_rules(delta)
  
 	if taunt_timer > 0.0:
 		taunt_timer -= delta
@@ -1398,7 +1593,9 @@ func _update_state(delta: float) -> void:
 				_retarget_now()
 				return
  
-			if current_target != null and is_instance_valid(current_target):
+			var windup := _get_attack_windup()
+			var turn_locked := not is_attacking_active and attack_windup_timer >= windup * (1.0 - WINDUP_TURN_LOCK)
+			if current_target != null and is_instance_valid(current_target) and not turn_locked:
 				var look_dir := current_target.global_position - global_position
 				look_dir.y = 0.0
 				if look_dir.length_squared() > 0.001:
@@ -1406,10 +1603,22 @@ func _update_state(delta: float) -> void:
 					rotation.y = lerp_angle(rotation.y, target_yaw, 0.2)
  
 			if not is_attacking_active:
-				attack_windup_timer += delta
+				if attack_windup_timer <= 0.0:
+					_send_swing_telegraph(windup)
+					_lunge_left = _attack_lunge()
+					_lunge_started = false
+				# A hit freezes the attack clip for a moment (HitReactionManager); the swing waits with it,
+				# so the blade still passes as the hit lands.
+				if not _attack_clip_frozen():
+					attack_windup_timer += delta
+					_step_into_swing(delta)
 				if attack_windup_timer >= _get_attack_windup():
 					is_attacking_active = true
 					attack_windup_timer = 0.0
+					if _syncs_attack_clip():
+						# The rest of the swing plays at its own pace.
+						_base_anim_speed = 1.0
+						_update_anim_speed()
 					_execute_attack_action()
 					var total_interval: float = _get_attack_interval()
 					attack_recovery_timer = maxf(0.0, total_interval - _get_attack_windup())
@@ -1433,16 +1642,26 @@ func _update_state(delta: float) -> void:
 							change_state(Enums.EnemyState.CHASE)
  
 		Enums.EnemyState.STAGGER:
-			velocity.x = move_toward(velocity.x, 0.0, KNOCKBACK_DECAY * delta)
-			velocity.z = move_toward(velocity.z, 0.0, KNOCKBACK_DECAY * delta)
+			if _poise_push and stagger_timer <= GameConfig.enemy_poise_settle_time:
+				# The push of a break is over: stand still before choosing what to do.
+				velocity.x = 0.0
+				velocity.z = 0.0
+			else:
+				velocity.x = move_toward(velocity.x, 0.0, KNOCKBACK_DECAY * delta)
+				velocity.z = move_toward(velocity.z, 0.0, KNOCKBACK_DECAY * delta)
 			_release_slot_if_knocked_out()
 			stagger_timer -= delta
 			if stagger_timer <= 0.0:
-				knockback_immunity_timer = GameConfig.enemy_knockback_immunity_time
+				var was_poise_push := _poise_push
+				if not _poise_push:
+					knockback_immunity_timer = GameConfig.enemy_knockback_immunity_time
+				_poise_push = false
 				_snap_to_navmesh()
+				# A broken unit pushed out of its swing walks straight back at its target.
+				var resumes_chase := _previous_state == Enums.EnemyState.CHASE 						or (was_poise_push and _previous_state == Enums.EnemyState.ATTACK)
 				if is_frenzied or _previous_state == Enums.EnemyState.FRENZY:
 					change_state(Enums.EnemyState.FRENZY)
-				elif _previous_state == Enums.EnemyState.CHASE and current_target != null and is_instance_valid(current_target) and _is_target_valid(current_target):
+				elif resumes_chase and current_target != null and is_instance_valid(current_target) and _is_target_valid(current_target):
 					change_state(Enums.EnemyState.CHASE)
 				else:
 					change_state(Enums.EnemyState.ADVANCE)
@@ -1484,7 +1703,36 @@ func _update_state(delta: float) -> void:
 			velocity = Vector3.ZERO
  
 func _get_attack_windup() -> float:
+	if data != null and data.attack_windup > 0.0:
+		return data.attack_windup
 	return GameConfig.enemy_windup_time
+
+
+## A slow swing at the hero shows its cone on the ground for the wind-up, so it can be dodged.
+func _send_swing_telegraph(windup: float) -> void:
+	if windup < TELEGRAPH_MIN_WINDUP or not _is_hero(current_target) or data == null or data.is_ranged:
+		return
+	EventBus.melee_telegraph_started.emit(&"enemy_swing", global_position, _facing(),
+			_melee_reach(), data.attack_arc_deg, 0.0, windup)
+
+
+func _is_hero(t: Node3D) -> bool:
+	return t != null and is_instance_valid(t) and t.is_in_group(&"commander")
+
+
+## Flat direction the unit faces (the model looks along +Z of its yaw).
+func _facing() -> Vector3:
+	return Vector3(sin(rotation.y), 0.0, cos(rotation.y))
+
+
+## True when the hero stands inside the swing cone of this unit.
+func _in_swing_arc(t: Node3D) -> bool:
+	var to_t := t.global_position - global_position
+	to_t.y = 0.0
+	if to_t.length_squared() < 0.0001:
+		return true
+	var arc: float = data.attack_arc_deg if data != null else 100.0
+	return _facing().angle_to(to_t.normalized()) <= deg_to_rad(arc) * 0.5
 
 
 func _get_attack_interval() -> float:
@@ -1501,8 +1749,15 @@ func _execute_melee_strike() -> void:
 	var diff := _get_attack_point(current_target) - global_position
 	diff.y = 0.0
 	var dist := diff.length()
-	var max_reach := (data.attack_range if data else 1.5) + 0.6
-	if dist > max_reach:
+	if dist > _melee_reach():
+		return
+	if _is_hero(current_target) and not _in_swing_arc(current_target):
+		return
+	# The swing at the hero stepped forward over the end of the wind-up; the reach counts from there.
+	var lunge := _attack_lunge()
+	_lunge_left = 0.0
+	_lunge_started = false
+	if lunge > 0.0 and dist > _melee_reach() - lunge:
 		return
 
 	if current_target.has_method("take_damage"):
@@ -1520,7 +1775,7 @@ func _move_towards_direction(dir: Vector3) -> void:
 	move_dir.y = 0.0
 	if move_dir.length_squared() > 0.001:
 		move_dir = move_dir.normalized()
-		var move_speed: float = (data.move_speed if data else 3.5) * speed_multiplier * get_slow_factor()
+		var move_speed: float = _move_speed()
 		velocity.x = move_dir.x * move_speed
 		velocity.z = move_dir.z * move_speed
 		var target_yaw := atan2(move_dir.x, move_dir.z)
@@ -1576,7 +1831,7 @@ func _update_navigation_movement(_delta: float) -> void:
  
 	if move_dir.length_squared() > 0.001:
 		move_dir = move_dir.normalized()
-		var move_speed: float = (data.move_speed if data else 3.5) * speed_multiplier * get_slow_factor()
+		var move_speed: float = _move_speed()
 		velocity.x = move_dir.x * move_speed
 		velocity.z = move_dir.z * move_speed
  
@@ -1809,7 +2064,19 @@ func _find_best_target() -> void:
 				provoked_by_player = false
 				provoked_timer = 0.0
  
-	# Attack hit provocation overrides regular rules within aggro range
+	# 70/30: a unit chasing the hero goes for it until the chase ends.
+	if hero_mode == HeroMode.CHASE:
+		var hero := _get_valid_commander()
+		if hero != null:
+			var is_melee := (data != null and not data.is_ranged and not data.is_flying)
+			if is_melee and current_target != hero and _get_active_melee_attackers_count(hero) >= GameConfig.max_aggro_melee:
+				set_target(hero)
+				change_state(Enums.EnemyState.WAIT)
+				return
+			set_target(hero)
+			return
+
+	# Bosses: a hit by the commander overrides regular rules within aggro range.
 	if provoked_by_player:
 		var cmd := _get_valid_commander()
 		if cmd != null:
@@ -2002,7 +2269,7 @@ func _walk_to_wait_ring(delta: float) -> void:
  
 ## Preserves current melee target if slot is held and valid.
 func _keeps_slot_target() -> bool:
-	if provoked_by_player or taunted_by_player:
+	if provoked_by_player or taunted_by_player or hero_mode == HeroMode.CHASE:
 		return false
 	if current_target == null or not is_instance_valid(current_target):
 		return false
@@ -2023,8 +2290,22 @@ func _set_nav_arrive_distance(_arrive: float) -> void:
 	pass
 
 
+## Reach to the attack point at which a swing is started and lands; the strike check uses it too,
+## so a unit never swings from where its hit cannot land. The hero is measured to the edge of its
+## body; slot targets keep the slot margin.
 func _melee_reach() -> float:
-	return (data.attack_range if data else 1.5) + 0.6
+	var rng: float = data.attack_range if data else 1.5
+	if _is_hero(current_target):
+		return rng + HERO_HIT_RADIUS + _attack_lunge()
+	return rng + 0.6
+
+
+## How far a melee swing at the hero steps forward as it lands (GameConfig.enemy_attack_lunge).
+## Swings at towers, the Fortress or a Barricade stand on their slot and do not step.
+func _attack_lunge() -> float:
+	if data == null or data.is_ranged or not _is_hero(current_target):
+		return 0.0
+	return GameConfig.enemy_attack_lunge
 
 ## Targets with widely spaced slots (Barricade) ask units to walk onto their slot before swinging,
 ## so they do not stop attack_range short and block the way to the slots next to them.
@@ -2160,7 +2441,7 @@ func _on_velocity_computed(safe_velocity: Vector3) -> void:
 
 
 func apply_commander_taunt(commander_node: Node3D, duration: float) -> void:
-	if is_dead or spawn_grace or is_in_spawn_zone or _is_charger():
+	if is_dead or spawn_grace or is_in_spawn_zone:
 		return
 	if commander_node == null or not is_instance_valid(commander_node):
 		return
@@ -2169,10 +2450,10 @@ func apply_commander_taunt(commander_node: Node3D, duration: float) -> void:
 	if is_boss() or is_in_group(&"boss") or is_frenzied:
 		return
  
+	# Battle Cry pulls every regular unit, a rushing Brute too: its rush ends here.
+	end_rush(false)
 	taunted_by_player = true
 	taunt_timer = maxf(taunt_timer, duration)
-	provoked_by_player = true
-	provoked_timer = maxf(provoked_timer, duration)
  
 	# Check melee attacker capacity on Commander
 	var is_melee := (data != null and not data.is_ranged and not data.is_flying)
@@ -2201,9 +2482,8 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 	if info == null:
 		return 0
  
-	if not _is_charger() and is_instance_valid(info.source) and info.source.is_in_group(&"commander"):
-		provoked_by_player = true
-		provoked_timer = GameConfig.aggro_duration
+	if is_instance_valid(info.source) and info.source.is_in_group(&"commander"):
+		_on_hit_by_hero()
 
 	if DamageCalc.resolve(info, self) <= 0:
 		if info.immune and info.is_from_commander():
@@ -2215,6 +2495,8 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 		kb_dir.y = 0.0
 		var dir_norm := kb_dir.normalized() if kb_dir.length_squared() > 0.001 else Vector3.FORWARD
 		apply_knockback(dir_norm * info.knockback_force)
+	if info.poise_damage > 0 and not _take_poise_hit(info):
+		_start_sword_nudge(info)
  
 	var actual_damage := health.take_damage(info)
 	_notify_weapon_hit(info, actual_damage)
@@ -2265,8 +2547,94 @@ func release_commander_aggro() -> void:
 	provoked_timer = 0.0
 	taunted_by_player = false
 	taunt_timer = 0.0
+	hero_mode = HeroMode.OPEN
+	hero_chase_left = 0.0
 	if current_target != null and is_instance_valid(current_target) and current_target.is_in_group(&"commander"):
 		_retarget_now()
+
+
+## Regular units on the lane roll for the hero; bosses, Hazard room units, FRENZY units and
+## units that ignore the hero do not.
+func _uses_hero_rolls() -> bool:
+	if is_boss() or in_hazard_room or is_frenzied or data == null:
+		return false
+	return not data.ignores_hero
+
+
+func _hero_roll(chance: float) -> bool:
+	_hero_roll_ready_at = life_timer + GameConfig.player_roll_cooldown
+	return hero_rng.randf() < chance
+
+
+func _start_hero_chase() -> void:
+	hero_mode = HeroMode.CHASE
+	hero_chase_left = GameConfig.player_chase_duration
+	if taunted_by_player:
+		return
+	_find_best_target()
+	if current_target != null and current_target.is_in_group(&"commander") and (
+			current_state == Enums.EnemyState.ADVANCE or current_state == Enums.EnemyState.SPAWN):
+		change_state(Enums.EnemyState.CHASE)
+
+
+func _end_hero_chase() -> void:
+	hero_mode = HeroMode.LOCKED if _hero_in_range else HeroMode.OPEN
+	hero_chase_left = 0.0
+	if not taunted_by_player and current_target != null and is_instance_valid(current_target) \
+			and current_target.is_in_group(&"commander"):
+		_retarget_now()
+
+
+## Hit by the hero (any damage it deals): an OPEN unit rolls player_switch_on_hit_chance.
+func _on_hit_by_hero() -> void:
+	if is_boss():
+		if not _is_charger():
+			provoked_by_player = true
+			provoked_timer = GameConfig.aggro_duration
+		return
+	if not _uses_hero_rolls() or _is_charger() or spawn_grace:
+		return
+	if hero_mode != HeroMode.OPEN or life_timer < _hero_roll_ready_at:
+		return
+	if _hero_roll(GameConfig.player_switch_on_hit_chance):
+		_start_hero_chase()
+
+
+## Per frame: rolls when the hero walks into aggro_range, runs the chase clock and unlocks a
+## LOCKED unit once the hero has left its range.
+func _update_hero_rules(delta: float) -> void:
+	if is_boss():
+		return
+	if not _uses_hero_rolls():
+		if hero_mode != HeroMode.OPEN:
+			hero_mode = HeroMode.OPEN
+			hero_chase_left = 0.0
+		return
+	if spawn_grace or _is_charger():
+		# Spotting starts once the unit walks the lane on foot: a hero already there then counts.
+		_hero_in_range = false
+		return
+	var hero := _get_valid_commander()
+	var was_in_range := _hero_in_range
+	var dist := INF
+	if hero != null:
+		var d := hero.global_position - global_position
+		d.y = 0.0
+		dist = d.length()
+	_hero_in_range = hero != null and dist <= data.aggro_range
+	match hero_mode:
+		HeroMode.OPEN:
+			if _hero_in_range and not was_in_range and life_timer >= _hero_roll_ready_at:
+				if _hero_roll(GameConfig.player_chase_chance):
+					_start_hero_chase()
+		HeroMode.CHASE:
+			if not taunted_by_player:
+				hero_chase_left -= delta
+			if hero == null or dist > GameConfig.leash_distance or hero_chase_left <= 0.0:
+				_end_hero_chase()
+		HeroMode.LOCKED:
+			if not _hero_in_range:
+				hero_mode = HeroMode.OPEN
 
 func apply_knockback(force_vector: Vector3) -> void:
 	if _ignores_knockback():
@@ -2285,6 +2653,139 @@ func apply_knockback(force_vector: Vector3) -> void:
 	_previous_state = current_state if current_state != Enums.EnemyState.STAGGER else _previous_state
 	change_state(Enums.EnemyState.STAGGER)
 	stagger_timer = GameConfig.enemy_stagger_time
+	_poise_push = false
+
+
+## Poise of a regular unit; 0 for bosses and units without poise, which never break.
+func max_poise() -> int:
+	if data == null or is_boss():
+		return 0
+	return maxi(0, data.poise)
+
+
+func is_poise_broken() -> bool:
+	return poise_break_timer > 0.0
+
+
+## A sword hit of the commander. Unbroken, it takes poise; at 0 the unit breaks for
+## enemy_poise_break_time. Broken (the breaking hit included), each hit cancels the wind-up and
+## pushes the unit back a little. Poise taken stays until the break; it does not come back alone.
+func _take_poise_hit(info: DamageInfo) -> bool:
+	var full := max_poise()
+	if full <= 0 or is_dead:
+		return false
+	if not is_poise_broken():
+		if poise_left < 0:
+			poise_left = full
+		poise_left = maxi(0, poise_left - info.poise_damage)
+		if poise_left > 0:
+			return false
+		poise_break_timer = GameConfig.enemy_poise_break_time
+		if _markers != null:
+			_markers.set_poise_broken(true)
+	var dir := info.hit_direction
+	dir.y = 0.0
+	if dir.length_squared() <= 0.001 and is_instance_valid(info.source) and info.source is Node3D:
+		dir = global_position - (info.source as Node3D).global_position
+		dir.y = 0.0
+	var away := dir.normalized() if dir.length_squared() > 0.001 else -_facing()
+	# Light units (those with a sword nudge) keep their clip: the break only cuts the swing and slides.
+	if data != null and data.sword_nudge > 0.0:
+		_poise_slide_back(away)
+	else:
+		_poise_push_back(away)
+	return true
+
+
+## The break push of a light unit: the swing being wound up starts over (its clip from the top) and
+## the unit slides enemy_poise_push_distance back over enemy_poise_push_stagger, without a stagger,
+## so its walk or attack clip goes on.
+func _poise_slide_back(direction: Vector3) -> void:
+	if is_dead or spawn_grace or is_boss():
+		return
+	if current_state == Enums.EnemyState.ATTACK and not is_attacking_active:
+		attack_windup_timer = 0.0
+		_lunge_left = 0.0
+		_lunge_started = false
+		_play_attack_anim()
+	_start_slide(direction * GameConfig.enemy_poise_push_distance, GameConfig.enemy_poise_push_stagger)
+
+
+## A sword hit slides a light unit back EnemyData.sword_nudge metres along the hit. It leaves the
+## state alone (a wind-up goes on), sets no immunity and ignores knockback_immune. A break push
+## replaces it.
+func _start_sword_nudge(info: DamageInfo) -> void:
+	if data == null or data.sword_nudge <= 0.0 or is_dead or spawn_grace or is_boss():
+		return
+	var dir := info.hit_direction
+	dir.y = 0.0
+	if dir.length_squared() <= 0.001 and is_instance_valid(info.source) and info.source is Node3D:
+		dir = global_position - (info.source as Node3D).global_position
+		dir.y = 0.0
+	if dir.length_squared() <= 0.001:
+		return
+	_start_slide(dir.normalized() * data.sword_nudge, GameConfig.enemy_sword_nudge_time)
+
+
+## Slides the unit by offset over duration game seconds, easing out, without touching its state.
+func _start_slide(offset: Vector3, duration: float) -> void:
+	_nudge_offset = offset
+	_nudge_duration = maxf(0.01, duration)
+	_nudge_timer = _nudge_duration
+
+
+func _tick_sword_nudge(delta: float) -> void:
+	if _nudge_timer <= 0.0:
+		return
+	if current_state == Enums.EnemyState.STAGGER:
+		_nudge_timer = 0.0
+		return
+	var before := _ease_out(1.0 - _nudge_timer / _nudge_duration)
+	_nudge_timer = maxf(0.0, _nudge_timer - delta)
+	move_and_collide(_nudge_offset * (_ease_out(1.0 - _nudge_timer / _nudge_duration) - before))
+
+
+static func _ease_out(t: float) -> float:
+	var u := clampf(t, 0.0, 1.0)
+	return 1.0 - (1.0 - u) * (1.0 - u)
+
+
+## Only the break counts down; poise taken before it does not come back with time.
+func _tick_poise(delta: float) -> void:
+	if poise_break_timer > 0.0:
+		poise_break_timer = maxf(0.0, poise_break_timer - delta)
+		if poise_break_timer <= 0.0:
+			_end_poise_break()
+
+
+## The poise is full again once the break ends.
+func _end_poise_break() -> void:
+	poise_break_timer = 0.0
+	poise_left = max_poise()
+	if _markers != null:
+		_markers.set_poise_broken(false)
+
+
+## The push of a broken unit: cancels the wind-up and slides it enemy_poise_push_distance back in a
+## short stagger, then it walks on. Knockback immunity and its timer do not stop it, and it sets no
+## immunity afterwards.
+func _poise_push_back(direction: Vector3) -> void:
+	if is_dead or spawn_grace or is_boss():
+		return
+	var stagger: float = maxf(0.01, GameConfig.enemy_poise_push_stagger)
+	var distance: float = GameConfig.enemy_poise_push_distance
+	var speed := (distance + 0.5 * KNOCKBACK_DECAY * stagger * stagger) / stagger
+	if current_state != Enums.EnemyState.STAGGER:
+		_knockback_origin = global_position
+		_previous_state = current_state
+	if current_state == Enums.EnemyState.ATTACK:
+		attack_windup_timer = 0.0
+		is_attacking_active = false
+	velocity.x = direction.x * speed
+	velocity.z = direction.z * speed
+	change_state(Enums.EnemyState.STAGGER)
+	stagger_timer = stagger + maxf(0.0, GameConfig.enemy_poise_settle_time)
+	_poise_push = true
  
 func _on_health_damaged(_amount: int, info: DamageInfo) -> void:
 	if health.hp > 0:
@@ -2303,6 +2804,8 @@ func _on_health_damaged(_amount: int, info: DamageInfo) -> void:
 func _on_died() -> void:
 	if is_dead or is_reviving:
 		return
+	if is_poise_broken():
+		_end_poise_break()
 	if _will_revive():
 		_start_revive()
 		return

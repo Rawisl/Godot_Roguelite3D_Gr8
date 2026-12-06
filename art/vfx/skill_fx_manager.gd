@@ -1,14 +1,18 @@
 class_name SkillFxManager
 extends Node
 ## Visuals for the commander's active skills, one effect per EventBus.skill_cast:
-## - Whirlwind: two sweeps of the sword, ring-shaped trails out to the skill radius that follow
-##   the commander's sword through the spinning swing and fade when it ends; sparks fly in from
-##   the edge
+## - Whirlwind: one sweep of the sword, a ring-shaped trail a little inside the skill radius that
+##   follows the commander's sword for one quick full turn, closing into a ring as the turn ends,
+##   and fades; sparks fly in from the edge. The
+##   high tier is wider and sends the slam's air rush out when the turn ends
 ## - Sword Wave: a wide shallow crescent drawn like one Whirlwind sweep, a bright blade with a
 ##   trail fading behind it and sparks streaming back from the blade; it flies from the commander
-##   along its aim, and stops early at a wall
+##   along its aim a little past its range, and stops early at a wall. The high tier flies farther
+##   and throws a second, upright crescent a moment later on the same path (a plus sign)
 ## - Firebomb: a bomb arcs from the commander to the cast point, then the burn area and its
-##   embers stay for the burn time
+##   embers stay for the burn time. The high tier's burn area is wider
+## - Tempest Blade: the Whirlwind sweep turns once (low tier) or twice (high tier) and 30 degrees
+##   more, throwing Sword Waves out from its ring at even steps of the turn
 ## What skill_cast carries: origin is the commander's position for Whirlwind and Sword Wave and
 ## the landing point for Firebomb; radius is the Whirlwind radius and the Firebomb burn radius.
 ## Sword Wave takes its direction from the commander's aim_dir.
@@ -23,7 +27,14 @@ extends Node
 ## only a few degrees, little enough that its edge never reaches the floor.
 ## Blade Tempest: the Whirlwind sweeps follow the commander and its sword for the whole channel,
 ## and each wave announced on EventBus.skill_wave_fired is a Sword Wave leaving the ring edge.
-## Nothing is added to the commander scene.
+## Tempest Blade is its rarity-tier remake, drawn whole here without the channel.
+## Ground Pound, Vortex Pull, Gravity Well, Sky Blade, Triple Dash and Blade Rain are drawn by a
+## SkillAreaFx made as a child here, in the equipped sword's palette. Blade Rain chases the mouse
+## cursor on the floor. Nothing is added to the commander scene. A gathering skill cut during its
+## cast (EventBus.skill_cast_interrupted) loses its effect at once.
+# TODO(kiezroth): when Blade Tempest's logic becomes the tiered burst (one or two turns throwing
+# its own waves), route its skill_cast to play_tempest_blade and drop the channel and
+# skill_wave_fired path.
 
 const PARTICLE_MATERIAL := preload("res://art/materials/skill_fx_particle.tres")
 const SKILL_DIR := "res://data/skills/%s.tres"
@@ -70,17 +81,26 @@ const TILT_PASSES := 6
 ## The sweeps, one value per sweep in each list (the shorter list sets how many): seconds after
 ## the cast it starts, where the sword is at that moment, and its size as a part of the skill
 ## radius.
-@export var whirlwind_sweep_delays := PackedFloat32Array([0.0, 0.3])
-@export var whirlwind_sweep_scales := PackedFloat32Array([1.0, 1.1])
+@export var whirlwind_sweep_delays := PackedFloat32Array([0.0])
+@export var whirlwind_sweep_scales := PackedFloat32Array([1.0])
+## Whirlwind turns once and fades. Its ring is this many metres inside the skill radius, the high
+## tier's this many times the low tier's.
+@export var whirlwind_shrink := 0.5
+@export var whirlwind_high_scale := 1.3
+## High tier: when the turn ends the slam's air rush runs out to this many times the ring radius.
+@export var whirlwind_wave_scale := 1.6
+## Degrees over which the Whirlwind trail closes into an even ring as its turn ends, so the end
+## of the trail meets the head where the turn started.
+@export var whirlwind_ring_close := 90.0
 ## Seconds a new sweep takes to grow to full size, and the size it starts at as a part of it.
 @export var whirlwind_form_time := 0.15
 @export var whirlwind_start_scale := 0.35
 ## Seconds the sweeps take to fade once the commander's swing ends.
 @export var whirlwind_fade_time := 0.2
 ## Without a sword to follow (or a commander to say when the swing ends): how long the swing
-## lasts and how fast the sweeps turn, clockwise seen from above, in degrees per second. The
-## defaults match the commander's spinning swing.
-@export var whirlwind_swing_time := 0.5
+## lasts (Whirlwind turns once in it) and how fast the Blade Tempest channel turns, clockwise
+## seen from above, in degrees per second.
+@export var whirlwind_swing_time := 0.25
 @export var whirlwind_spin_speed := 1800.0
 ## Metres along the sword from the hand to the point the sweeps follow.
 @export var whirlwind_blade_reach := 1.0
@@ -93,6 +113,12 @@ const TILT_PASSES := 6
 @export var fallback_wave_width := 3.0
 @export var fallback_wave_distance := 4.0
 @export var fallback_wave_speed := 20.0
+## High tier: seconds after the flat blade that the upright one leaves, time for the commander's
+## second, overhead chop.
+@export var wave_cross_delay := 0.3
+## Every wave flies this many metres past its range, the high tier this many times as far.
+@export var wave_extra_distance := 2.0
+@export var wave_high_distance_scale := 1.3
 ## The wave appears this far in front of the commander.
 @export var wave_start_offset := 0.5
 ## Height of the wave above the floor.
@@ -113,6 +139,19 @@ const TILT_PASSES := 6
 @export var fallback_tempest_duration := 3.0
 ## Seconds between two bursts of sparks while the channel runs.
 @export var tempest_spark_gap := 0.5
+## Tempest Blade: seconds per turn, turns on the high tier (the low tier turns once), and degrees
+## it sweeps on past the last full turn.
+@export var tempest_turn_time := 0.45
+## Seconds per turn on the high tier, close to a Whirlwind swing so its two turns take about as
+## long as the low tier's one.
+@export var tempest_high_turn_time := 0.25
+@export var tempest_high_turns := 2
+@export var tempest_overshoot := 30.0
+## Sword Waves thrown per turn on each tier, at even steps; the second turn's sit between the first's.
+@export var tempest_waves := 3
+@export var tempest_high_waves := 5
+## Degrees over which the trail closes into a full ring as the sweep comes round past a full turn.
+@export var tempest_ring_close := 120.0
 
 @export_group("Firebomb")
 @export var fire_material: ShaderMaterial = preload("res://art/materials/skill_fire_zone.tres")
@@ -128,6 +167,8 @@ const TILT_PASSES := 6
 @export var ember_color := Color("#FFB347")
 ## Embers per square metre of burn area.
 @export var ember_density := 2.5
+## High tier: the burn area is this many times as wide as the low tier's.
+@export var firebomb_high_radius_scale := 1.5
 
 @export_group("Shared")
 ## Seconds to fade out at the end of every effect. Fades, never blinks.
@@ -153,6 +194,7 @@ var _spark_mesh: SphereMesh
 var _flicker := 1.0
 var _weapon_id := BASE_WEAPON
 var _material_cache: Dictionary = {}  # "<skill>:<weapon id>" -> ShaderMaterial
+var _area: SkillAreaFx
 
 
 func _ready() -> void:
@@ -174,9 +216,13 @@ func _ready() -> void:
 	_spark_mesh.rings = 3
 	_spark_mesh.material = mat
 	_set_reduce_flash(GameState.get_setting(&"reduce_flash", false) == true)
+	_area = SkillAreaFx.new()
+	_area.name = "SkillAreaFx"
+	add_child(_area)
 	EventBus.skill_cast.connect(_on_skill_cast)
 	EventBus.skill_wave_fired.connect(_on_skill_wave_fired)
 	EventBus.skill_channel_ended.connect(_on_skill_channel_ended)
+	EventBus.skill_cast_interrupted.connect(_on_skill_cast_interrupted)
 	EventBus.settings_changed.connect(_on_settings_changed)
 	EventBus.run_started.connect(clear)
 	EventBus.weapon_equipped.connect(_on_weapon_equipped)
@@ -193,7 +239,7 @@ func _on_skill_cast(skill_id: StringName, _slot: int, level: int, origin: Vector
 		&"sword_wave":
 			play_sword_wave(origin, _aim_dir(),
 				_value(skill_id, &"width", level, fallback_wave_width),
-				_value(skill_id, &"range", level, fallback_wave_distance),
+				wave_distance(_value(skill_id, &"range", level, fallback_wave_distance)),
 				_wave_speed())
 		&"firebomb":
 			var c := _get_commander()
@@ -201,6 +247,21 @@ func _on_skill_cast(skill_id: StringName, _slot: int, level: int, origin: Vector
 			play_firebomb(from, origin, radius, _value(skill_id, &"duration", level, fallback_burn_time))
 		&"blade_tempest":
 			play_blade_tempest(origin, radius, _value(skill_id, &"duration", level, fallback_tempest_duration))
+		&"ground_pound":
+			_area.play_ground_pound(origin, radius, current_palette())
+		&"vortex_pull":
+			_area.play_vortex_pull(origin, radius, current_palette())
+		&"gravity_well":
+			_area.play_gravity_well(origin, radius, current_palette(), _get_commander())
+		&"sky_blade":
+			var c := _get_commander()
+			_area.play_sky_blade(origin, radius, current_palette(), false, c.global_position if c != null else Vector3.INF)
+		&"triple_dash":
+			_area.play_triple_dash(origin, _aim_dir(), current_palette(), _get_commander(), false,
+				_cursor_on_floor.bind(origin.y))
+		&"blade_rain":
+			_area.play_blade_rain(origin, radius, current_palette(), _cursor_on_floor.bind(origin.y),
+				_get_commander())
 
 
 ## One wave of Blade Tempest: a Sword Wave that starts at the ring edge and flies range metres on.
@@ -217,6 +278,11 @@ func _on_skill_wave_fired(skill_id: StringName, origin: Vector3, dir: Vector3, l
 func _on_skill_channel_ended(skill_id: StringName) -> void:
 	if skill_id == &"blade_tempest":
 		_cut_tempest()
+
+
+## A gathering skill cut during its cast: its effect goes at once.
+func _on_skill_cast_interrupted(skill_id: StringName) -> void:
+	_area.cancel(skill_id)
 
 
 func _on_settings_changed(_section: StringName, key: StringName, value: Variant) -> void:
@@ -260,8 +326,18 @@ func _set_reduce_flash(on: bool) -> void:
 #region Whirlwind
 ## start_dir is where the sword starts when there is no sword to follow; the sweeps turn
 ## clockwise from there.
-func play_whirlwind(origin: Vector3, radius: float, start_dir := Vector3.RIGHT) -> void:
-	_effects.append(_make_whirlwind(&"whirlwind", origin, radius, start_dir))
+func play_whirlwind(origin: Vector3, radius: float, start_dir := Vector3.RIGHT, high_tier := false) -> void:
+	var fx := _make_whirlwind(&"whirlwind", origin, whirlwind_size(radius, high_tier), start_dir)
+	fx.turn_limit = TAU
+	fx.spin_speed = TAU / maxf(whirlwind_swing_time, 0.001)
+	fx.close = deg_to_rad(whirlwind_ring_close)
+	fx["wave"] = high_tier
+	_effects.append(fx)
+
+
+## Ring radius of a Whirlwind on a skill radius: whirlwind_shrink inside it, wider on the high tier.
+func whirlwind_size(radius: float, high_tier := false) -> float:
+	return maxf(radius - whirlwind_shrink, 0.5) * (whirlwind_high_scale if high_tier else 1.0)
 
 
 ## The sweeps, sparks and bookkeeping of a Whirlwind-looking effect of the given kind, not yet in
@@ -273,7 +349,8 @@ func _make_whirlwind(kind: StringName, origin: Vector3, radius: float, start_dir
 	var fx := {"kind": kind, "mesh": null, "rings": rings, "elapsed": 0.0, "radius": radius,
 		"at": origin + Vector3.UP * whirlwind_height, "start_head": start_head, "head": start_head,
 		"sweeps": [], "fade_from": -1.0, "fade_len": whirlwind_fade_time, "spin_time": spin_time,
-		"sword": _sword_of_commander()}
+		"sword": _sword_of_commander(), "turned": 0.0, "turn_limit": INF,
+		"spin_speed": deg_to_rad(whirlwind_spin_speed), "close": 0.0}
 	fx.head = _whirlwind_head(fx)
 	_spawn_due_sweeps(fx)
 	if _has_room(whirlwind_spark_count):
@@ -303,7 +380,7 @@ func _sword_of_commander() -> Node3D:
 
 
 ## Angle round the centre, counter-clockwise from +X seen from above, of the point on the sword
-## the sweeps follow; without a sword, the start angle turned clockwise at whirlwind_spin_speed.
+## the sweeps follow; without a sword, the start angle turned clockwise at the effect's spin speed.
 func _whirlwind_head(fx: Dictionary) -> float:
 	var sword: Node3D = fx.sword
 	if sword != null and is_instance_valid(sword):
@@ -311,7 +388,7 @@ func _whirlwind_head(fx: Dictionary) -> float:
 		var rel: Vector3 = tip - fx.at
 		if Vector2(rel.x, rel.z).length_squared() > 0.0001:
 			return atan2(-rel.z, rel.x)
-	var spun := deg_to_rad(whirlwind_spin_speed) * minf(fx.elapsed, fx.spin_time)
+	var spun: float = fx.spin_speed * minf(fx.elapsed, fx.spin_time)
 	return fx.start_head - spun
 
 
@@ -320,11 +397,13 @@ func _whirlwind_head(fx: Dictionary) -> float:
 func _swing_over(fx: Dictionary) -> bool:
 	if fx.kind == &"blade_tempest":
 		return fx.elapsed >= fx.duration - fx.fade_len
-	if fx.elapsed >= whirlwind_swing_time * 2.0:
+	if fx.turned >= fx.turn_limit - 0.001 or fx.elapsed >= fx.spin_time * 2.0:
 		return true
+	if fx.kind == &"tempest_blade":
+		return false
 	var c := _get_commander()
 	if c == null or not ("is_using_skill" in c):
-		return fx.elapsed >= whirlwind_swing_time
+		return fx.elapsed >= fx.spin_time
 	return fx.elapsed > SWING_GRACE and not c.is_using_skill
 
 
@@ -379,17 +458,22 @@ func _whirlwind_sparks(count: int, radius: float, origin: Vector3) -> CPUParticl
 
 
 ## Each sweep follows the sword and draws more of its trail as the sword turns clockwise; all
-## fade together once the swing is over.
+## fade together once the swing is over. The head stops once it has turned turn_limit.
 func _update_whirlwind(fx: Dictionary) -> bool:
 	_follow_sword_holder(fx)
-	var head := _whirlwind_head(fx)
-	var turned := wrapf(fx.head - head, -PI, PI)
-	fx.head = head
+	var turned := 0.0
+	if fx.turned < fx.turn_limit:
+		turned = minf(wrapf(fx.head - _whirlwind_head(fx), -PI, PI), fx.turn_limit - fx.turned)
+		fx.turned = maxf(fx.turned + turned, 0.0)
+		fx.head -= turned
 	for sweep: Dictionary in fx.sweeps:
 		sweep.sweep = maxf(sweep.sweep + turned, 0.0)
 	_spawn_due_sweeps(fx)
 	if fx.fade_from < 0.0 and _swing_over(fx):
 		fx.fade_from = fx.elapsed
+		if fx.get("wave", false):
+			_area.play_shockwave(fx.at - Vector3.UP * whirlwind_height, fx.radius * whirlwind_wave_scale,
+				current_palette())
 	for sweep: Dictionary in fx.sweeps:
 		_place_sweep(fx, sweep)
 	return fx.fade_from < 0.0 or fx.elapsed - fx.fade_from < fx.fade_len
@@ -403,7 +487,7 @@ func _follow_sword_holder(fx: Dictionary) -> void:
 	var c := _get_commander()
 	if c == null:
 		return
-	if fx.kind != &"blade_tempest" and not _holds_sword(c, fx.sword):
+	if fx.kind != &"blade_tempest" and fx.kind != &"tempest_blade" and not _holds_sword(c, fx.sword):
 		return
 	fx.at = c.global_position + Vector3.UP * whirlwind_height
 
@@ -422,6 +506,9 @@ func _place_sweep(fx: Dictionary, sweep: Dictionary) -> void:
 		fade = 1.0 - clampf((fx.elapsed - fx.fade_from) / maxf(fx.fade_len, 0.001), 0.0, 1.0)
 	ShaderParams.set_param(mesh, &"sweep", sweep.sweep)
 	ShaderParams.set_param(mesh, &"fade", fade)
+	if fx.close > 0.0:
+		var closing: float = (sweep.sweep - (fx.turn_limit - fx.close)) / fx.close
+		ShaderParams.set_param(mesh, &"full_ring", clampf(closing, 0.0, 1.0))
 	ShaderParams.set_param(mesh, &"flicker", _flicker)
 	var flat := Basis(Vector3.UP, fx.head) * Basis.from_scale(Vector3.ONE * size)
 	mesh.global_basis = _view_tilt(fx.at, whirlwind_max_tilt) * flat
@@ -449,6 +536,62 @@ func _cut_tempest() -> void:
 		fx.fade_len = channel_cut_time
 
 
+## Tempest Blade: the Whirlwind sweep turns once (twice on the high tier) and tempest_overshoot
+## degrees more from start_dir, clockwise, and throws Sword Waves out from its ring at even steps
+## of the turn. The ring is the Whirlwind's of the same level (its high tier's on the high tier);
+## the waves are Sword Waves of that level and tier, flying their distance on from the ring.
+func play_tempest_blade(origin: Vector3, start_dir: Vector3, level: int, high_tier := false) -> void:
+	var ring := whirlwind_size(_value(&"whirlwind", &"radius", level, fallback_tempest_radius), high_tier)
+	var turns := maxi(tempest_high_turns, 1) if high_tier else 1
+	var limit := TAU * turns + deg_to_rad(tempest_overshoot)
+	var speed := TAU / maxf(_tempest_turn(high_tier), 0.001)
+	var fx := _make_whirlwind(&"tempest_blade", origin, ring, start_dir, limit / speed)
+	# Drawn on its own turns, not on the sword's, so the count of turns is always right.
+	fx.sword = null
+	fx.head = fx.start_head
+	fx.turn_limit = limit
+	fx.spin_speed = speed
+	fx.close = deg_to_rad(tempest_ring_close)
+	var per_turn := maxi(tempest_high_waves if high_tier else tempest_waves, 1)
+	var marks: Array[float] = []
+	for turn in turns:
+		for k in per_turn:
+			marks.append(TAU * (turn + (float(k) + 0.5 * turn) / per_turn))
+	fx["marks"] = marks
+	fx["fired"] = 0
+	fx["wave_width"] = _value(&"sword_wave", &"width", level, fallback_wave_width)
+	fx["wave_distance"] = wave_distance(_value(&"sword_wave", &"range", level, fallback_wave_distance), high_tier)
+	_effects.append(fx)
+	_throw_tempest_waves(fx)
+
+
+## Seconds a Tempest Blade lasts on that tier: its turns, then the fade.
+func tempest_blade_time(high_tier := false) -> float:
+	var turns := maxi(tempest_high_turns, 1) if high_tier else 1
+	return (turns + tempest_overshoot / 360.0) * _tempest_turn(high_tier) + whirlwind_fade_time
+
+
+func _tempest_turn(high_tier: bool) -> float:
+	return tempest_high_turn_time if high_tier else tempest_turn_time
+
+
+func _update_tempest_blade(fx: Dictionary) -> bool:
+	var alive := _update_whirlwind(fx)
+	_throw_tempest_waves(fx)
+	return alive
+
+
+## Throws every wave whose step of the turn the head has reached, along the head.
+func _throw_tempest_waves(fx: Dictionary) -> void:
+	var marks: Array = fx.marks
+	while fx.fired < marks.size() and fx.turned >= float(marks[fx.fired]) - 0.001:
+		var angle: float = fx.start_head - float(marks[fx.fired])
+		var dir := Vector3(cos(angle), 0.0, -sin(angle))
+		play_sword_wave(fx.at - Vector3.UP * whirlwind_height, dir, fx.wave_width,
+			fx.radius + fx.wave_distance, _wave_speed(), fx.radius)
+		fx.fired += 1
+
+
 func _update_tempest(fx: Dictionary) -> bool:
 	var alive := _update_whirlwind(fx)
 	var sparks: CPUParticles3D = fx.get("particles")
@@ -465,9 +608,11 @@ func _update_tempest(fx: Dictionary) -> bool:
 
 #region Sword Wave
 ## Flies from origin along dir for distance metres at speed m/s, stopping early at a wall. It
-## appears start_offset in front of origin, or at the wall when that is nearer.
+## appears start_offset in front of origin, or at the wall when that is nearer. The high tier
+## adds an upright crescent wave_cross_delay later along the same path, which would cross the
+## flat one in a plus sign; both are raised so the upright one clears the floor.
 func play_sword_wave(origin: Vector3, dir: Vector3, width: float, distance: float, speed: float,
-		start_offset := wave_start_offset) -> void:
+		start_offset := wave_start_offset, high_tier := false) -> void:
 	var flat := Vector3(dir.x, 0.0, dir.z)
 	flat = flat.normalized() if flat.length_squared() > 0.0001 else Vector3.FORWARD
 	var clear: float
@@ -488,6 +633,36 @@ func play_sword_wave(origin: Vector3, dir: Vector3, width: float, distance: floa
 	var side: float = wave_material.get_shader_parameter(&"side_extent") * scale_m
 	var front: float = wave_material.get_shader_parameter(&"front_margin") * scale_m
 	var tail: float = wave_material.get_shader_parameter(&"tail_extent") * scale_m
+	var height := maxf(wave_height, width * 0.5 + ground_lift) if high_tier else wave_height
+	var mesh := _wave_mesh(width, side, front, tail)
+	mesh.global_basis = Basis.looking_at(flat, Vector3.UP)
+	mesh.global_position = start + Vector3.UP * height
+	var fx := {"kind": &"sword_wave", "mesh": mesh, "elapsed": 0.0, "tail": tail, "offset": offset,
+		"start": mesh.global_position, "dir": flat, "fly_time": travel / maxf(speed, 0.001), "speed": speed,
+		"flat": mesh.global_basis, "floor": origin.y, "high_tier": high_tier,
+		"size": [width, side, front, tail, scale_m]}
+	_face_camera(mesh, fx.flat, mesh.global_position, fx.floor, wave_max_tilt)
+	var count := clampi(roundi(width * wave_spark_density), 8, 28)
+	if _has_room(count):
+		fx["particles"] = _wave_sparks(count, scale_m, mesh)
+	_effects.append(fx)
+
+
+## The high tier's upright crescent, turned a quarter about the flight so its arc stands across
+## the flat one's path.
+func _launch_cross(fx: Dictionary) -> void:
+	var size: Array = fx.size
+	var cross := _wave_mesh(size[0], size[1], size[2], size[3])
+	cross.global_basis = Basis.looking_at(fx.dir, Vector3.UP) * Basis(Vector3.BACK, PI * 0.5)
+	cross.global_position = fx.start
+	fx["cross"] = cross
+	var count := clampi(roundi(float(size[0]) * wave_spark_density), 8, 28)
+	if _has_room(count):
+		fx["cross_particles"] = _wave_sparks(count, size[4], cross)
+
+
+## One Sword Wave crescent, its node on the front edge of the blade.
+func _wave_mesh(width: float, side: float, front: float, tail: float) -> MeshInstance3D:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(2.0 * side, front + tail)
 	# Local -Z is forward: the node sits on the front edge, the plane reaches front ahead of it
@@ -504,16 +679,12 @@ func play_sword_wave(origin: Vector3, dir: Vector3, width: float, distance: floa
 	ShaderParams.set_param(mesh, &"game_time", 0.0)
 	ShaderParams.set_param(mesh, &"flicker", _flicker)
 	add_child(mesh)
-	mesh.global_basis = Basis.looking_at(flat, Vector3.UP)
-	mesh.global_position = start + Vector3.UP * wave_height
-	var fx := {"kind": &"sword_wave", "mesh": mesh, "elapsed": 0.0, "tail": tail, "offset": offset,
-		"start": mesh.global_position, "dir": flat, "fly_time": travel / maxf(speed, 0.001), "speed": speed,
-		"flat": mesh.global_basis, "floor": origin.y}
-	_face_camera(mesh, fx.flat, mesh.global_position, fx.floor, wave_max_tilt)
-	var count := clampi(roundi(width * wave_spark_density), 8, 28)
-	if _has_room(count):
-		fx["particles"] = _wave_sparks(count, scale_m, mesh)
-	_effects.append(fx)
+	return mesh
+
+
+## How far a Sword Wave of that range flies: wave_extra_distance past it, longer on the high tier.
+func wave_distance(range_m: float, high_tier := false) -> float:
+	return (range_m + wave_extra_distance) * (wave_high_distance_scale if high_tier else 1.0)
 
 
 ## Streaks leave the blade of the crescent and fall back through its trail, following the wave.
@@ -550,18 +721,40 @@ func _update_sword_wave(fx: Dictionary) -> bool:
 	var mesh: MeshInstance3D = fx.mesh
 	var t: float = minf(fx.elapsed, fx.fly_time)
 	var travelled: float = fx.speed * t
-	_face_camera(mesh, fx.flat, fx.start + fx.dir * travelled, fx.floor, wave_max_tilt)
-	# The tail grows as the wave leaves, so it never reaches back past the commander.
-	ShaderParams.set_param(mesh, &"tail_scale", clampf((travelled + fx.offset) / maxf(fx.tail, 0.001), 0.0, 1.0))
+	var at: Vector3 = fx.start + fx.dir * travelled
+	_face_camera(mesh, fx.flat, at, fx.floor, wave_max_tilt)
 	var fade := _fade_after(fx.elapsed, fx.fly_time)
-	ShaderParams.set_param(mesh, &"fade", fade)
-	ShaderParams.set_param(mesh, &"game_time", fx.elapsed)
-	ShaderParams.set_param(mesh, &"flicker", _flicker)
+	_set_wave(fx, mesh, travelled, fade, fx.elapsed)
 	var sparks: CPUParticles3D = fx.get("particles")
 	if sparks != null and sparks.emitting:
 		sparks.global_position = mesh.global_position
 		sparks.emitting = fx.elapsed < fx.fly_time
-	return fade > 0.0
+	if not fx.high_tier:
+		return fade > 0.0
+	var late: float = fx.elapsed - wave_cross_delay
+	if late < 0.0:
+		return true
+	if fx.get("cross") == null:
+		_launch_cross(fx)
+	var cross: MeshInstance3D = fx.cross
+	var cross_at: Vector3 = fx.start + fx.dir * fx.speed * minf(late, fx.fly_time)
+	cross.global_position = cross_at
+	var cross_fade := _fade_after(late, fx.fly_time)
+	_set_wave(fx, cross, fx.speed * minf(late, fx.fly_time), cross_fade, late)
+	var cross_sparks: CPUParticles3D = fx.get("cross_particles")
+	if cross_sparks != null and cross_sparks.emitting:
+		cross_sparks.global_position = cross_at
+		cross_sparks.emitting = late < fx.fly_time
+	return fade > 0.0 or cross_fade > 0.0
+
+
+## Shader values of one crescent that has flown travelled metres, t seconds into its flight.
+func _set_wave(fx: Dictionary, blade: MeshInstance3D, travelled: float, fade: float, t: float) -> void:
+	# The tail grows as the wave leaves, so it never reaches back past the commander.
+	ShaderParams.set_param(blade, &"tail_scale", clampf((travelled + fx.offset) / maxf(fx.tail, 0.001), 0.0, 1.0))
+	ShaderParams.set_param(blade, &"fade", fade)
+	ShaderParams.set_param(blade, &"game_time", t)
+	ShaderParams.set_param(blade, &"flicker", _flicker)
 
 
 ## How far the wave gets before a ray at wave_height hits something on wave_stop_mask.
@@ -579,8 +772,11 @@ func _clear_distance(start: Vector3, dir: Vector3, distance: float) -> float:
 
 
 #region Firebomb
-## The bomb flies from from to target, then the burn area stays burn_time seconds.
-func play_firebomb(from: Vector3, target: Vector3, radius: float, burn_time: float) -> void:
+## The bomb flies from from to target, then the burn area stays burn_time seconds. The high tier's
+## area is firebomb_high_radius_scale times as wide.
+func play_firebomb(from: Vector3, target: Vector3, radius: float, burn_time: float, high_tier := false) -> void:
+	if high_tier:
+		radius *= firebomb_high_radius_scale
 	var sphere := SphereMesh.new()
 	sphere.radius = bomb_radius
 	sphere.height = bomb_radius * 2.0
@@ -597,10 +793,11 @@ func play_firebomb(from: Vector3, target: Vector3, radius: float, burn_time: flo
 	ShaderParams.set_param(zone, &"fade", 0.0)
 	zone.visible = false
 	_effects.append({"kind": &"firebomb", "mesh": zone, "bomb": bomb, "elapsed": 0.0,
-		"from": bomb.global_position, "target": target, "radius": radius, "burn_time": burn_time})
+		"from": bomb.global_position, "target": target, "radius": radius, "burn_time": burn_time,
+		"high_tier": high_tier})
 
 
-func _update_firebomb(fx: Dictionary) -> bool:
+func _update_firebomb(fx: Dictionary, _delta: float) -> bool:
 	var t: float = fx.elapsed
 	var bomb: MeshInstance3D = fx.bomb
 	if t < throw_time:
@@ -657,10 +854,12 @@ func _process(delta: float) -> void:
 				alive = _update_whirlwind(fx)
 			&"blade_tempest":
 				alive = _update_tempest(fx)
+			&"tempest_blade":
+				alive = _update_tempest_blade(fx)
 			&"sword_wave":
 				alive = _update_sword_wave(fx)
 			&"firebomb":
-				alive = _update_firebomb(fx)
+				alive = _update_firebomb(fx, delta)
 		var particles: CPUParticles3D = fx.get("particles")
 		if particles != null and particles.emitting:
 			alive = true
@@ -674,10 +873,17 @@ func clear() -> void:
 	for fx in _effects:
 		_free_effect(fx)
 	_effects.clear()
+	if _area != null:
+		_area.clear()
+
+
+## The node drawing Ground Pound, Vortex Pull, Gravity Well and the other area skills.
+func area_fx() -> SkillAreaFx:
+	return _area
 
 
 func _free_effect(fx: Dictionary) -> void:
-	for key in [&"mesh", &"bomb", &"particles"]:
+	for key in [&"mesh", &"bomb", &"particles", &"cross", &"cross_particles"]:
 		var node: Node = fx.get(key)
 		if node != null and is_instance_valid(node):
 			node.queue_free()
@@ -798,6 +1004,22 @@ func _aim_dir() -> Vector3:
 		return Vector3.FORWARD
 	var aim: Variant = c.get(&"aim_dir")
 	return aim if aim is Vector3 else -c.global_basis.z
+
+
+## Where the mouse cursor points on the floor at height y, or the commander when it cannot tell.
+func _cursor_on_floor(y: float) -> Vector3:
+	var cam := get_viewport().get_camera_3d() if get_viewport() != null else null
+	var c := _get_commander()
+	var fallback := c.global_position if c != null else Vector3(0.0, y, 0.0)
+	if cam == null:
+		return fallback
+	var mouse := get_viewport().get_mouse_position()
+	var from := cam.project_ray_origin(mouse)
+	var ray := cam.project_ray_normal(mouse)
+	if absf(ray.y) < 0.0001:
+		return fallback
+	var hit := from + ray * ((y - from.y) / ray.y)
+	return hit if (hit - from).dot(ray) > 0.0 else fallback
 
 
 func _get_commander() -> Node3D:

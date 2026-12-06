@@ -4,6 +4,8 @@ extends Node3D
 ## out, a broad pressure band with wind streaks that ends exactly at the slam radius, edge-on air
 ## streaks on one small upright quad, a one-shot burst of soft ash-grey 3D smoke puffs, and one
 ## unshaded rock chip burst. Floor content stays inside the slam radius.
+## Skills reuse it too: the Layers flags turn single parts off, and apply_palette recolours one
+## instance from a SkillPalette (on its own material copies, so the boss keeps its colours).
 
 @export_group("Timing")
 @export var total_lifetime: float = 2.5
@@ -76,6 +78,18 @@ extends Node3D
 @export var rock_diameter_max: float = 0.11
 @export var rock_hop_height: float = 0.45
 @export var rock_max_travel_ratio: float = 0.72
+
+@export_group("Layers")
+## Parts drawn by this instance. The boss uses them all.
+@export var show_cracks: bool = true
+@export var show_flash: bool = true
+@export var show_air: bool = true
+@export var show_dust: bool = true
+@export var show_rocks: bool = true
+## Puff size multiplier on top of the dust diameters, for a thicker cloud.
+@export var dust_size_scale: float = 1.0
+## How far apply_palette pulls the grey dust towards the palette's mid colour, 0..1.
+@export_range(0.0, 1.0) var dust_tint: float = 0.35
 
 @onready var ground_mesh: MeshInstance3D = $Ground
 @onready var streaks_mesh: MeshInstance3D = $Streaks
@@ -172,6 +186,9 @@ func _sync_one_material(material: ShaderMaterial) -> void:
 	material.set_shader_parameter(&"air_leading_alpha", air_leading_alpha)
 	material.set_shader_parameter(&"air_trail_alpha", air_trail_alpha)
 	material.set_shader_parameter(&"streak_quad_height", streak_quad_height)
+	material.set_shader_parameter(&"crack_mix", 1.0 if show_cracks else 0.0)
+	material.set_shader_parameter(&"flash_mix", 1.0 if show_flash else 0.0)
+	material.set_shader_parameter(&"air_mix", 1.0 if show_air else 0.0)
 
 
 func _configure_rock_gradient() -> void:
@@ -188,6 +205,45 @@ func _configure_rock_gradient() -> void:
 		Color(1.0, 1.0, 1.0, 0.25),
 		Color(1.0, 1.0, 1.0, 0.0),
 	])
+
+
+## Recolours this instance from a skill palette: flash core, glowing crack edges, the air rush,
+## the rock chips, and the dust pulled dust_tint of the way towards the palette. Call it after the
+## node is in the tree; the rock mesh and the dust ramp are copied first, so other slams keep theirs.
+func apply_palette(palette: SkillPalette) -> void:
+	if palette == null:
+		return
+	_ensure_quad_material()
+	for material in _quad_materials:
+		material.set_shader_parameter(&"core_color", palette.core)
+		material.set_shader_parameter(&"crack_rim_color", palette.band)
+		material.set_shader_parameter(&"crack_halo_color", palette.mid)
+		material.set_shader_parameter(&"crack_stone_color", palette.tail)
+		material.set_shader_parameter(&"shockwave_color", palette.rim)
+	if rocks != null and rocks.mesh != null:
+		var rock_mesh := rocks.mesh.duplicate() as PrimitiveMesh
+		var rock_mat := rock_mesh.material.duplicate() as ShaderMaterial if rock_mesh.material is ShaderMaterial else null
+		if rock_mat != null:
+			rock_mat.set_shader_parameter(&"rock_color", palette.shard)
+			rock_mesh.material = rock_mat
+		rocks.mesh = rock_mesh
+	if dust != null and dust.color_ramp != null:
+		var ramp := dust.color_ramp.duplicate() as Gradient
+		for i in ramp.get_point_count():
+			var c := ramp.get_color(i)
+			var tinted := Color(c.r, c.g, c.b).lerp(palette.mid, dust_tint)
+			ramp.set_color(i, Color(tinted, c.a))
+		dust.color_ramp = ramp
+
+
+## Colours of the cracks alone (their glowing edge, the halo round them and their dark core), on
+## this instance's own material copies; call it after apply_palette to keep the rest of the palette.
+func set_crack_colors(edge: Color, halo: Color, core: Color) -> void:
+	_ensure_quad_material()
+	for material in _quad_materials:
+		material.set_shader_parameter(&"crack_rim_color", edge)
+		material.set_shader_parameter(&"crack_halo_color", halo)
+		material.set_shader_parameter(&"crack_stone_color", core)
 
 
 func _all_meshes() -> Array[MeshInstance3D]:
@@ -211,11 +267,11 @@ func play(position: Vector3, radius: float, reduced: bool, flicker: float) -> vo
 	_contact_suppressed = _flicker < 0.5
 	_playing = true
 	elapsed = 0.0
-	_rocks_handled = reduced
+	_rocks_handled = reduced or not show_rocks
 	_rocks_started = false
 	_rocks_end_age = 0.0
 	_active_rock_count = 0
-	_dust_handled = reduced
+	_dust_handled = reduced or not show_dust
 	_dust_started = false
 	_dust_end_age = 0.0
 	_active_dust_count = 0
@@ -373,8 +429,8 @@ func start_dust(allowed: bool) -> void:
 	dust.initial_velocity_max = maxf(dust_speed_max * s / t_scale, dust.initial_velocity_min + 0.01)
 	dust.damping_min = dust_drag_min * s / (t_scale * t_scale)
 	dust.damping_max = maxf(dust_drag_max * s / (t_scale * t_scale), dust.damping_min + 0.01)
-	dust.scale_amount_min = dust_diameter_min * s
-	dust.scale_amount_max = maxf(dust_diameter_max * s, dust.scale_amount_min)
+	dust.scale_amount_min = dust_diameter_min * s * dust_size_scale
+	dust.scale_amount_max = maxf(dust_diameter_max * s * dust_size_scale, dust.scale_amount_min)
 	dust.global_position = _origin + Vector3.UP * (dust_start_height * s)
 	dust.visible = true
 	dust.restart()

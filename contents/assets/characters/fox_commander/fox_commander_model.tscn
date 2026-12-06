@@ -11,6 +11,8 @@
 [ext_resource type="PackedScene" uid="uid://bjm0q81gv41h0" path="res://art/vfx/fox_commander/fox_slash_trails.tscn" id="9_trails"]
 [ext_resource type="AnimationLibrary" path="res://contents/assets/characters/fox_commander/animations/fox_menu.res" id="10_menu"]
 [ext_resource type="AnimationLibrary" path="res://contents/assets/characters/fox_commander/animations/fox_ranged.res" id="11_ranged"]
+[ext_resource type="AnimationLibrary" uid="uid://bpateeudxofq" path="res://contents/assets/characters/fox_commander/animations/fox_skill.res" id="11_skill"]
+[ext_resource type="Script" uid="uid://cr2ogv5ebguxt" path="res://art/vfx/fox_commander/fox_hold_shake.gd" id="12_shake"]
 
 [node name="FoxCommanderModel" type="Node3D" unique_id=1742631941]
 
@@ -25,6 +27,9 @@ transform = Transform3D(0.1246921, -0.7384193, 0.04109873, 0.7360547, 0.1198546,
 [node name="model_low_25" parent="Fox/Fox_Rig/Skeleton3D" parent_id_path=PackedInt32Array(586281845, 953012642) index="1" unique_id=680317146]
 material_override = ExtResource("2_foxmat")
 
+[node name="FoxHoldShake" type="SkeletonModifier3D" parent="Fox/Fox_Rig/Skeleton3D" unique_id=495660842]
+script = ExtResource("12_shake")
+
 [node name="FoxAnimationPlayer" type="AnimationPlayer" parent="Fox" unique_id=1927168160]
 unique_name_in_owner = true
 libraries/advance = ExtResource("4_adv")
@@ -34,6 +39,7 @@ libraries/move = ExtResource("7_mov")
 libraries/simulation = ExtResource("8_sim")
 libraries/menu = ExtResource("10_menu")
 libraries/ranged = ExtResource("11_ranged")
+libraries/skill = ExtResource("11_skill")
 autoplay = &"general/Idle_A"
 
 [node name="FoxSlashTrails" parent="." unique_id=1137688996 instance=ExtResource("9_trails")]

@@ -73,5 +73,5 @@ anim_walk = &"walk"
 knockback_immune = true
 aggro_range = 4.0
 agent_radius = 1.6
-target_rules = Array[StringName]([&"PLAYER", &"BARRICADE", &"TOWER_GROUND", &"FORTRESS"])
+target_rules = Array[StringName]([&"PLAYER", &"FORTRESS"])
 xp_value = 30

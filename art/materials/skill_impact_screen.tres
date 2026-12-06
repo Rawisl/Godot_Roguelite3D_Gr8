@@ -1,0 +1,28 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://b82b6m5gn8kus"]
+
+[ext_resource type="Shader" uid="uid://b6k0xr6kgnuw5" path="res://art/shaders/skill_impact_screen.gdshader" id="1"]
+
+[resource]
+resource_name = "skill_impact_screen"
+render_priority = 120
+shader = ExtResource("1")
+shader_parameter/screen_color = Color(1, 1, 1, 1)
+shader_parameter/ink_color = Color(0, 0, 0, 1)
+shader_parameter/burst_center = Vector2(0.5, 0.5)
+shader_parameter/inner_radius = 0.05
+shader_parameter/grow = 1.0
+shader_parameter/ray_reach = 1.1
+shader_parameter/ray_short = 0.2
+shader_parameter/ray_count_wide = 23.0
+shader_parameter/ray_count = 61.0
+shader_parameter/ray_count_fine = 157.0
+shader_parameter/ray_threshold = 0.55
+shader_parameter/ray_taper = 0.55
+shader_parameter/ray_soft = 0.01
+shader_parameter/centre_hole = 0.45
+shader_parameter/star_reach = 1.6
+shader_parameter/star_count = 34.0
+shader_parameter/star_sharp = 3.0
+shader_parameter/speed_line_alpha = 0.35
+shader_parameter/seed = 0.0
+shader_parameter/fade = 1.0

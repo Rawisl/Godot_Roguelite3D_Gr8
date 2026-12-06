@@ -49,6 +49,13 @@ uniform float fade = 1.0;
 uniform float flicker = 1.0;
 // Strength of this sweep.
 uniform float weight = 1.0;
+// 0 normal; towards 1 the trail closes into a full ring of even strength and width all the way
+// round, for a sweep that turns past a full turn (its tail is never cut off). The commander's
+// Whirlwind keeps 0.
+uniform float full_ring = 0.0;
+// 0 normal; towards 1 the band narrows towards the end of the trail (its inner edge rises to the
+// rim), so the trail ends in a point instead of a straight cut. The commander's Whirlwind keeps 0.
+uniform float tail_taper = 0.0;
 
 varying vec2 local_xz;
 
@@ -63,11 +70,15 @@ void fragment() {
 	float drawn = clamp(sweep, 0.0, trail_turns * TAU);
 	float along = 1.0 - clamp(behind / max(drawn, 0.001), 0.0, 1.0);
 	float in_trail = step(behind, drawn) * smoothstep(0.0, 0.02, behind);
+	along = mix(along, 1.0, full_ring);
+	in_trail = mix(in_trail, 1.0, full_ring);
 	float strength = pow(along, trail_falloff) * in_trail;
 
 	// Band from the inner edge to the radius, stronger towards the outside.
-	float band = smoothstep(inner_edge, inner_edge + inner_soft, r) * (1.0 - smoothstep(1.0, 1.0 + rim_width, r));
-	float body_k = band * mix(body_inner, body_outer, smoothstep(inner_edge, 1.0, r)) * strength;
+	float inner = mix(inner_edge, 1.0 - rim_width, tail_taper * (1.0 - along));
+	float band = smoothstep(inner, inner + inner_soft * mix(1.0, 0.3, tail_taper * (1.0 - along)), r)
+		* (1.0 - smoothstep(1.0, 1.0 + rim_width, r));
+	float body_k = band * mix(body_inner, body_outer, smoothstep(inner, 1.0, r)) * strength;
 	vec3 body_rgb = mix(mix(tail_color.rgb, mid_color.rgb, along), mix(band_color.rgb, shard_color.rgb, along), along);
 
 	float rim_k = exp(-abs(r - 1.0) / max(rim_width, 0.001)) * mix(0.35, 1.0, along) * in_trail * smoothstep(0.0, 0.15, along);

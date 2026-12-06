@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://43j06ta3t3xo"]
+
+[ext_resource type="Shader" uid="uid://cmliyacom7rgt" path="res://art/shaders/skill_neon_trail.gdshader" id="1"]
+
+[resource]
+resource_name = "skill_neon_trail"
+render_priority = 0
+shader = ExtResource("1")

@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://6u87asvjf5s6"]
+
+[ext_resource type="Shader" uid="uid://x0s2j6357j15" path="res://art/shaders/skill_ghost_sword.gdshader" id="1"]
+
+[resource]
+resource_name = "skill_ghost_sword"
+render_priority = 0
+shader = ExtResource("1")

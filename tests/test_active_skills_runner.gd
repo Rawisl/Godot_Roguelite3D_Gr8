@@ -150,7 +150,7 @@ func test_whirlwind_cuts_third_hit() -> void:
 	var commander := _new_commander()
 	EventBus.reward_picked.emit(&"whirlwind", &"ACTIVE", 1)
 	var ap: AnimationPlayer = commander._anim_player
-	var clip: StringName = commander.COMBO_ANIM_CLIPS[2]
+	var clip: StringName = commander.ANIM_SKILL_SPIN
 	assert_true(ap != null and ap.has_animation(clip), "commander has the spinning clip")
 	if ap == null or not ap.has_animation(clip):
 		commander.free()
