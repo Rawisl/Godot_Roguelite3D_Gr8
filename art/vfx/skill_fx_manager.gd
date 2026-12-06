@@ -310,6 +310,10 @@ func _play_sky_blade_at_cut(origin: Vector3, radius: float, high_tier := false) 
 	c = _get_commander()
 	var caster_at := c.global_position if c != null else Vector3.INF
 	var sword_at: Vector3 = c.call(&"get_sword_middle") if c != null and c.has_method(&"get_sword_middle") else Vector3.INF
+	# The blades land where the leaping model cuts down, like SkyBladeSkill's hits.
+	var strike: Vector3 = c.call(&"get_sky_blade_strike_point") if c != null and c.has_method(&"get_sky_blade_strike_point") else Vector3.INF
+	if strike != Vector3.INF:
+		origin = strike
 	_area.play_sky_blade(origin, radius, current_palette(), high_tier, caster_at, sword_at)
 
 

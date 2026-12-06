@@ -147,10 +147,10 @@ extends Node
 @export var enemy_windup_time: float = 0.4
 @export var enemy_stagger_time: float = 0.4
 @export var enemy_knockback_immunity_time: float = 2.0
-## Poise break: for this long every sword hit cancels the wind-up and pushes the unit back
-## enemy_poise_push_distance in a enemy_poise_push_stagger stagger; then the poise is full again.
+## Poise break: for this long every sword hit cancels the wind-up and pushes the unit back the
+## hit's knockback (CharacterStats.sword_knockback_hit1..3) over enemy_poise_push_stagger; then the
+## poise is full again.
 @export var enemy_poise_break_time: float = 1.0
-@export var enemy_poise_push_distance: float = 0.4
 @export var enemy_poise_push_stagger: float = 0.15
 ## After the push of a poise break the unit stands still this long before it chooses what to do.
 @export var enemy_poise_settle_time: float = 0.1

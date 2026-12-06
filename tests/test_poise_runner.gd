@@ -9,6 +9,7 @@ const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
 const BRUTE_SCENE: PackedScene = preload("res://entities/enemy/brute.tscn")
 const COMMANDER_SCENE: PackedScene = preload("res://entities/commander/commander.tscn")
 const BULWARK_SCENE: PackedScene = preload("res://entities/enemy/bulwark.tscn")
+const UNDEAD_SCENE: PackedScene = preload("res://entities/enemy/undead.tscn")
 
 var passes: int = 0
 var fails: int = 0
@@ -50,10 +51,11 @@ func _unit(scene: PackedScene, pos: Vector3 = Vector3(5.0, 0.0, 0.0)) -> Enemy:
 	return e
 
 
-## A sword-like hit: 1 damage, the given poise, pushing along +X.
-func _sword(poise: int) -> DamageInfo:
+## A sword-like hit: 1 damage, the given poise, pushing along +X push metres.
+func _sword(poise: int, push := 0.8) -> DamageInfo:
 	var info := DamageInfo.new(1, Enums.DamageType.SLASH, null, 0.0, Vector3.RIGHT)
 	info.poise_damage = poise
+	info.sword_knockback = push
 	return info
 
 
@@ -66,6 +68,8 @@ func test_poise_data() -> void:
 	print("\n[CASE] poise values")
 	var stats := load("res://data/config/commander_stats.tres") as CharacterStats
 	assert_true([stats.poise_hit1, stats.poise_hit2, stats.poise_hit3] == [1, 1, 2], "Sword hits take 1, 1, 2")
+	assert_true([stats.sword_knockback_hit1, stats.sword_knockback_hit2, stats.sword_knockback_hit3].hash() == [1.2, 1.2, 1.6].hash(),
+			"Sword hits push 1.2, 1.2, 1.6 m")
 	var table := {&"grunt": 2, &"archer": 2, &"suicide_squad": 2, &"sniper": 3, &"assassin": 3, &"undead": 3,
 		&"rider": 6, &"brute": 6, &"knight": 6, &"captain": 6}
 	for id: StringName in table:
@@ -92,8 +96,7 @@ func test_grunt_breaks_after_three_poise() -> void:
 	for i in range(15):
 		g._tick_sword_nudge(1.0 / 60.0)
 	var moved := g.global_position.x - start.x
-	assert_true(absf(moved - GameConfig.enemy_poise_push_distance) < 0.03,
-			"Slides %.1f m back along the hit, not the 0.2 m nudge (%.2f)" % [GameConfig.enemy_poise_push_distance, moved])
+	assert_true(absf(moved - 0.8) < 0.03, "Slides back the hit's 0.8 m knockback (%.2f)" % moved)
 	assert_true(g.knockback_immunity_timer == 0.0, "No knockback immunity after the slide")
 	# A new swing inside the break is cut by the next sword hit.
 	_winding(g)
@@ -118,13 +121,13 @@ func test_poise_stays_until_the_break() -> void:
 
 
 func test_sword_nudge() -> void:
-	print("\n[CASE] light units slide back a little on each sword hit, the wind-up goes on")
+	print("\n[CASE] light units slide back the hit's knockback on each sword hit, the wind-up goes on")
 	for id in [&"grunt", &"archer", &"undead", &"suicide_squad"]:
 		var d := load("res://data/enemies/%s.tres" % id) as EnemyData
-		assert_true(is_equal_approx(d.sword_nudge, 0.2), "%s is nudged 0.2 m" % id)
-	for id in [&"brute", &"knight", &"captain", &"rider", &"sniper", &"assassin"]:
+		assert_true(is_equal_approx(d.sword_nudge, 1.0), "%s takes the full knockback" % id)
+	for id in [&"brute", &"knight", &"captain", &"rider", &"sniper", &"assassin", &"bulwark"]:
 		var d := load("res://data/enemies/%s.tres" % id) as EnemyData
-		assert_true(d.sword_nudge == 0.0, "%s is not nudged" % id)
+		assert_true(d.sword_nudge == 0.0, "%s is not pushed until broken" % id)
 	var g := _unit(GRUNT_SCENE)
 	_winding(g)
 	var start := g.global_position
@@ -135,7 +138,7 @@ func test_sword_nudge() -> void:
 	for i in range(12):
 		g._tick_sword_nudge(1.0 / 60.0)
 	var moved := g.global_position - start
-	assert_true(absf(moved.x - 0.2) < 0.02 and absf(moved.z) < 0.01, "Slid 0.2 m along the hit (%.2f)" % moved.x)
+	assert_true(absf(moved.x - 0.8) < 0.02 and absf(moved.z) < 0.01, "Slid 0.8 m along the hit (%.2f)" % moved.x)
 	assert_true(g.current_state == Enums.EnemyState.ATTACK, "Still in its swing after the slide")
 	g.free()
 	var b := _unit(BRUTE_SCENE)
@@ -156,6 +159,10 @@ func test_brute_pushed_only_when_broken() -> void:
 	assert_true(not b.is_poise_broken() and b.current_state != Enums.EnemyState.STAGGER, "One poise short: not broken, not pushed")
 	b.take_damage(_sword(1))
 	assert_true(b.is_poise_broken() and b.current_state == Enums.EnemyState.STAGGER, "%d poise: broken and pushed despite knockback_immune" % b.max_poise())
+	var push_time := GameConfig.enemy_poise_push_stagger
+	var push_speed := (0.8 + 0.5 * Enemy.KNOCKBACK_DECAY * push_time * push_time) / push_time
+	assert_true(absf(Vector2(b.velocity.x, b.velocity.z).length() - push_speed) < 0.01,
+			"The push carries it the hit's 0.8 m knockback")
 	var dt := 1.0 / 60.0
 	var t := 0.0
 	while t < GameConfig.enemy_poise_push_stagger + 0.02:
@@ -200,17 +207,30 @@ func test_sword_takes_poise_and_hit3_no_longer_pushes() -> void:
 	add_child(c)
 	c.set_physics_process(false)
 	c.global_position = Vector3.ZERO
-	var g := _unit(GRUNT_SCENE, Vector3(1.2, 0.0, 0.0))
+	# An Undead: a light unit with 3 poise, so hit 3 alone does not break it.
+	var g := _unit(UNDEAD_SCENE, Vector3(1.2, 0.0, 0.0))
 	g.change_state(Enums.EnemyState.CHASE)
 	await get_tree().physics_frame
 	c.aim_dir = Vector3.RIGHT
 	c._attack_strike_dir = Vector3.RIGHT
 	c._execute_sword_strike(3)
 	assert_true(g.poise_left == g.max_poise() - c.stats.poise_hit3, "Hit 3 takes %d poise" % c.stats.poise_hit3)
-	assert_true(g.current_state != Enums.EnemyState.STAGGER, "Hit 3 does not push an unbroken unit")
+	assert_true(g.current_state != Enums.EnemyState.STAGGER, "Hit 3 does not stagger an unbroken unit")
+	assert_true(absf(g._nudge_offset.length() - c.stats.sword_knockback_hit3) < 0.001 and g._nudge_offset.x > 0.0,
+			"Hit 3 slides a light unit %.1f m back" % c.stats.sword_knockback_hit3)
+	g._nudge_timer = 0.0
 	c._execute_sword_strike(1)
-	assert_true(g.is_poise_broken() and g.current_state == Enums.EnemyState.STAGGER, "The next hit breaks and pushes")
+	assert_true(g.is_poise_broken(), "The next hit breaks it")
+	assert_true(absf(g._nudge_offset.length() - c.stats.sword_knockback_hit1) < 0.001,
+			"and slides it hit 1's %.1f m" % c.stats.sword_knockback_hit1)
 	g.free()
+	var b := _unit(BRUTE_SCENE, Vector3(1.2, 0.0, 0.0))
+	b.change_state(Enums.EnemyState.CHASE)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	c._execute_sword_strike(1)
+	assert_true(b._nudge_timer <= 0.0 and b.current_state != Enums.EnemyState.STAGGER, "An unbroken Brute is not pushed")
+	b.free()
 	c.free()
 
 
@@ -223,13 +243,12 @@ func test_commander_rhythm() -> void:
 	await get_tree().physics_frame
 	c.aim_dir = Vector3.RIGHT
 	c._start_attack(1)
-	assert_true(c._shift_timer > 0.0 and c._shift_velocity.x > 0.0, "A swing with nobody in reach steps forward")
+	assert_true(c._shift_timer <= 0.0, "A swing with nobody ahead does not step")
 	var interval: float = c.get_stat(&"attack_interval", 0.45)
 	assert_true(absf(c._attack_timer - (interval - c.stats.combo_hit1_time_cut)) < 0.001,
 			"Hit 1 is %.2f s shorter, so hit 2 comes sooner" % c.stats.combo_hit1_time_cut)
 	c._interrupt_attack()
 	c._start_attack(2)
-	assert_true(c._shift_timer > 0.0 and c._shift_velocity.x < 0.0, "Hit 2 steps back")
 	assert_true(is_equal_approx(c._attack_timer, interval), "Hit 2 keeps the full interval")
 	c._interrupt_attack()
 	# Hits 1 and 2 hold the commander still a moment, without blocking the next swing.
@@ -256,12 +275,46 @@ func test_commander_rhythm() -> void:
 	assert_true(c._shift_timer <= 0.0, "No step with an enemy already in reach")
 	c._interrupt_attack()
 	g.free()
+	# Past the reach less 0.2 m: the step brings the enemy sword_step_margin inside that, at most the
+	# knockback of the hit before (hit 3's for hit 1): 1.6, 1.2, 1.2 m.
+	assert_true(is_equal_approx(c.stats.sword_step_reach_cut, 0.2), "Only an enemy 0.2 m inside the reach stops the step")
+	var reach: float = c.get_stat(&"sword_range", 2.2) - c.stats.sword_step_reach_cut
+	var margin: float = c.stats.sword_step_margin
+	# [hit, metres the hurt shape is past the shortened reach, step expected (0 = none)]
+	var cases := [
+		[1, -0.1, 0.0],
+		[1, 0.1, 0.1 + margin],
+		[1, 0.5, 0.5 + margin],
+		[2, 1.0, 1.0 + margin],
+		[2, 1.15, c.stats.sword_knockback_hit1],
+		[3, 1.15, c.stats.sword_knockback_hit2],
+		[1, 1.4, 1.4 + margin],
+		[2, 1.4, c.stats.sword_knockback_hit1],
+		[1, 1.7, c.stats.sword_knockback_hit3],
+		[3, 2.3, c.stats.sword_knockback_hit2],
+		[2, 2.6, 0.0],
+		[1, 3.4, 0.0],
+	]
+	for case in cases:
+		var near := _unit(GRUNT_SCENE, c.global_position + Vector3(5.0, 0.0, 0.0))
+		var edge := near.get_flat_hit_point(c.global_position) - c.global_position
+		edge.y = 0.0
+		near.global_position += Vector3(reach + float(case[1]) - edge.length(), 0.0, 0.0)
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		c._start_attack(case[0])
+		var want: float = case[2]
+		var got: float = c._shift_velocity.length() if c._shift_timer > 0.0 else 0.0
+		assert_true(absf(got - want) < 0.02, "Hit %d, enemy %.2f m past the reach less 0.2 m: steps %.2f m (%.2f)" % [case[0], case[1], want, got])
+		c._interrupt_attack()
+		near.free()
+	await get_tree().physics_frame
 
 	c._start_attack(3)
-	assert_true(c._shift_velocity.x >= 0.0, "No recoil before the blade lands")
+	assert_true(c._shift_velocity.x >= 0.0, "Hit 3 never steps back")
 	c._update_cooldowns_and_timers(c._strike_timer + 0.001)
-	assert_true(c.is_attacking and c._has_struck and c._shift_timer > 0.0 and c._shift_velocity.x < 0.0,
-			"Recoils back the moment hit 3 lands, while the swing still plays")
+	assert_true(c.is_attacking and c._has_struck and c._shift_velocity.x >= 0.0,
+			"No recoil when hit 3 lands")
 	c._end_attack()
 	assert_true(c.is_move_locked(), "After hit 3: no walking")
 	assert_true(is_equal_approx(c.attack_lock_left(), c.stats.combo_hit3_attack_lock), "After hit 3: no swing for %.1f s" % c.stats.combo_hit3_attack_lock)
@@ -330,7 +383,7 @@ func test_finisher_swing() -> void:
 	c.velocity = Vector3.LEFT * 3.0
 	c._turn_model(1.0 / 60.0, c._move_facing())
 	assert_true(absf(angle_difference(c._aim_pivot.rotation.y, atan2(1.0, 0.0))) < 0.01,
-			"The recoil slides back facing the cut, not turned round")
+			"Moving back during the hit 3 recovery it still faces the cut")
 	c.free()
 
 

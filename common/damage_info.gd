@@ -14,6 +14,8 @@ var is_dot: bool = false
 var is_weapon_effect: bool = false
 ## Poise this hit takes off a regular unit. Only the commander's sword hits set it.
 var poise_damage: int = 0
+## Metres a sword hit pushes the unit back (CharacterStats.sword_knockback_hit1..3); 0 for other hits.
+var sword_knockback: float = 0.0
 ## Written by DamageCalc.resolve.
 var resist: float = 1.0
 var immune: bool = false

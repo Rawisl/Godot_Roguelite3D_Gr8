@@ -23,8 +23,9 @@ extends Resource
 ## Sword hits of the commander take poise; at 0 the unit breaks stance for
 ## GameConfig.enemy_poise_break_time. 0 = no poise (bosses), the unit never breaks.
 @export var poise: int = 0
-## Metres a sword hit of the commander slides the unit back while it is not broken. Not a
-## stagger or knockback: its state and wind-up go on (GameConfig.enemy_sword_nudge_time).
+## Share of a sword hit's knockback (CharacterStats.sword_knockback_hit1..3) that slides the unit
+## back while its poise is not broken: 1 for light units, 0 for units only pushed once broken.
+## Not a stagger: its state and wind-up go on (GameConfig.enemy_sword_nudge_time).
 @export var sword_nudge: float = 0.0
 
 @export_group("Visuals & Animation")

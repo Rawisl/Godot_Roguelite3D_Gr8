@@ -2649,7 +2649,8 @@ func is_poise_broken() -> bool:
 
 ## A sword hit of the commander. Unbroken, it takes poise; at 0 the unit breaks for
 ## enemy_poise_break_time. Broken (the breaking hit included), each hit cancels the wind-up and
-## pushes the unit back a little. Poise taken stays until the break; it does not come back alone.
+## pushes the unit back the hit's sword_knockback, light or not.
+## Poise taken stays until the break; it does not come back alone.
 func _take_poise_hit(info: DamageInfo) -> bool:
 	var full := max_poise()
 	if full <= 0 or is_dead:
@@ -2669,18 +2670,19 @@ func _take_poise_hit(info: DamageInfo) -> bool:
 		dir = global_position - (info.source as Node3D).global_position
 		dir.y = 0.0
 	var away := dir.normalized() if dir.length_squared() > 0.001 else -_facing()
+	var distance := info.sword_knockback
 	# Light units (those with a sword nudge) keep their clip: the break only cuts the swing and slides.
 	if data != null and data.sword_nudge > 0.0:
-		_poise_slide_back(away)
+		_poise_slide_back(away, distance)
 	else:
-		_poise_push_back(away)
+		_poise_push_back(away, distance)
 	return true
 
 
 ## The break push of a light unit: the swing being wound up starts over (its clip from the top) and
-## the unit slides enemy_poise_push_distance back over enemy_poise_push_stagger, without a stagger,
-## so its walk or attack clip goes on.
-func _poise_slide_back(direction: Vector3) -> void:
+## the unit slides distance metres back over enemy_poise_push_stagger, without a stagger, so its
+## walk or attack clip goes on.
+func _poise_slide_back(direction: Vector3, distance: float) -> void:
 	if is_dead or spawn_grace or is_boss():
 		return
 	if current_state == Enums.EnemyState.ATTACK and not is_attacking_active:
@@ -2688,12 +2690,14 @@ func _poise_slide_back(direction: Vector3) -> void:
 		_lunge_left = 0.0
 		_lunge_started = false
 		_play_attack_anim()
-	_start_slide(direction * GameConfig.enemy_poise_push_distance, GameConfig.enemy_poise_push_stagger)
+	if distance <= 0.0:
+		return
+	_start_slide(direction * distance, GameConfig.enemy_poise_push_stagger)
 
 
-## A sword hit slides a light unit back EnemyData.sword_nudge metres along the hit. It leaves the
-## state alone (a wind-up goes on), sets no immunity and ignores knockback_immune. A break push
-## replaces it.
+## A sword hit slides a light unit back along the hit by its sword_knockback times
+## EnemyData.sword_nudge. It leaves the state alone (a wind-up goes on), sets no immunity and
+## ignores knockback_immune. A break push replaces it.
 func _start_sword_nudge(info: DamageInfo) -> void:
 	if data == null or data.sword_nudge <= 0.0 or is_dead or spawn_grace or is_boss():
 		return
@@ -2702,9 +2706,10 @@ func _start_sword_nudge(info: DamageInfo) -> void:
 	if dir.length_squared() <= 0.001 and is_instance_valid(info.source) and info.source is Node3D:
 		dir = global_position - (info.source as Node3D).global_position
 		dir.y = 0.0
-	if dir.length_squared() <= 0.001:
+	var distance := info.sword_knockback * data.sword_nudge
+	if dir.length_squared() <= 0.001 or distance <= 0.0:
 		return
-	_start_slide(dir.normalized() * data.sword_nudge, GameConfig.enemy_sword_nudge_time)
+	_start_slide(dir.normalized() * distance, GameConfig.enemy_sword_nudge_time)
 
 
 ## Moves the unit by offset over duration game seconds for a skill's push or pull: it slides,
@@ -2784,14 +2789,13 @@ func _end_poise_break() -> void:
 		_markers.set_poise_broken(false)
 
 
-## The push of a broken unit: cancels the wind-up and slides it enemy_poise_push_distance back in a
+## The push of a broken unit: cancels the wind-up and slides it distance metres back in a
 ## short stagger, then it walks on. Knockback immunity and its timer do not stop it, and it sets no
 ## immunity afterwards.
-func _poise_push_back(direction: Vector3) -> void:
+func _poise_push_back(direction: Vector3, distance: float) -> void:
 	if is_dead or spawn_grace or is_boss():
 		return
 	var stagger: float = maxf(0.01, GameConfig.enemy_poise_push_stagger)
-	var distance: float = GameConfig.enemy_poise_push_distance
 	var speed := (distance + 0.5 * KNOCKBACK_DECAY * stagger * stagger) / stagger
 	if current_state != Enums.EnemyState.STAGGER:
 		_knockback_origin = global_position

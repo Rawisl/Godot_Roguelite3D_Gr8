@@ -126,8 +126,8 @@ var aim_dir: Vector3 = Vector3.FORWARD
 ## Mouse point on the ground plane, Vector3.INF until the mouse has been seen or while the locked view looks above the horizon. Firebomb lands near it.
 var aim_point: Vector3 = Vector3.INF
 ## One cached sector prism per arc kind (0: normal swing, 1: wide third hit), rebuilt only when the reach or arc changes.
-var _sword_prisms: Array = [[], []]
-var _sword_prism_keys: Array[Vector3] = [Vector3(-1, -1, -1), Vector3(-1, -1, -1)]
+var _sword_prisms: Array = [[], [], [], []]
+var _sword_prism_keys: Array[Vector3] = [Vector3(-1, -1, -1), Vector3(-1, -1, -1), Vector3(-1, -1, -1), Vector3(-1, -1, -1)]
 var _sword_query := HitboxQuery.new(HitboxQuery.ENEMY_HURT_LAYER)
 var _chain_query := HitboxQuery.new(HitboxQuery.ENEMY_HURT_LAYER, 64)
 var _chain_shape := CylinderShape3D.new()
@@ -230,16 +230,13 @@ var _hit3_recovery: float = -1.0
 var _hit3_move_free: bool = false
 ## Game seconds left of the short move lock after hits 1 and 2 (combo_hit_move_lock); a dodge lifts it.
 var _hit_move_lock_left: float = 0.0
-## A short slide added to the velocity: the step of a swing or the recoil after the third hit. It
-## eases out (fast first, then settling), so it reads as a step, not a jump. _shift_velocity is the
+## A short slide added to the velocity: the step of a swing. It eases out (fast first, then settling), so it reads as a step, not a jump. _shift_velocity is the
 ## whole way it moves; _shift_timer the game seconds left of _shift_duration.
 var _shift_velocity: Vector3 = Vector3.ZERO
 var _shift_timer: float = 0.0
 var _shift_duration: float = 0.0
-## Game seconds a swing step takes, and the recoil after the third hit. The recoil outlasts the move
-## lock: walking is free again before it settles, and the commander faces the cut until it does.
+## Game seconds a swing step takes.
 const SWORD_STEP_DURATION: float = 0.15
-const HIT3_RECOIL_DURATION: float = 0.25
 ## The aim direction taken when the skill started, which the model turns to for its length in the
 ## locked view.
 var _skill_cast_dir: Vector3 = Vector3.FORWARD
@@ -728,8 +725,6 @@ func _update_cooldowns_and_timers(delta: float) -> void:
 		if _strike_timer <= 0.0:
 			_has_struck = true
 			_execute_sword_strike(current_combo_hit)
-			if current_combo_hit >= 3:
-				_start_hit3_recoil()
 
 	if is_attacking:
 		_attack_timer -= delta
@@ -969,6 +964,19 @@ func get_sword_middle() -> Vector3:
 	if sword == null or not sword.is_visible_in_tree():
 		return global_position + Vector3.UP
 	return sword.global_transform * sword.get_aabb().get_center()
+
+
+## Where Sky Blade's cut lands, worked out from where the leaping model is now (call it at the
+## cut, when the model holds the top): the cut comes down at the angle the jump went up, so it lands
+## as far past the model as the model is past the body, at the leap target's height. INF when
+## there is no leap.
+func get_sky_blade_strike_point() -> Vector3:
+	var model := _aim_pivot.get_node_or_null(^"Model") as Node3D if _aim_pivot != null else null
+	if model == null or _leap_to == Vector3.INF:
+		return Vector3.INF
+	var ahead := model.global_position - global_position
+	ahead.y = 0.0
+	return Vector3(global_position.x, _leap_to.y, global_position.z) + ahead * 2.0
 
 
 ## Sets a leaping cast to cut at the target (here when INF) pulled into SkyLeap's reach, the way
@@ -1572,7 +1580,7 @@ func _turn_model(delta: float, free_dir: Vector3) -> void:
 		target_dir = _skill_cast_dir if _is_view_locked() else aim_dir
 		snap_instantly = false
 	elif _hit3_recovery >= 0.0 and (is_move_locked() or _shift_timer > 0.0):
-		# The recoil after the third hit slides back, facing the cut, not the way it slides.
+		# Until the third hit settles the commander faces the cut.
 		target_dir = _attack_strike_dir
 		snap_instantly = true
 	elif _was_pushed:
@@ -1631,27 +1639,35 @@ func _start_attack(hit_index: int) -> void:
 	_attack_strike_dir = aim_dir
 	_aim_pivot.rotation.y = atan2(_attack_strike_dir.x, _attack_strike_dir.z)
 
-	# Hits 1 and 3 step forward, unless an enemy already stands in reach (no slipping through it);
-	# hit 2 steps back the same distance.
-	var step: float = stats.sword_step_distance if stats != null else 0.0
-	if step > 0.0 and hit_index == 2:
-		_start_shift(-_attack_strike_dir, step, SWORD_STEP_DURATION)
-	elif step > 0.0 and not _enemy_in_sword_reach(hit_index):
+	var step := _swing_step(hit_index)
+	if step > 0.0:
 		_start_shift(_attack_strike_dir, step, SWORD_STEP_DURATION)
 
 	_play_attack_animation(current_combo_hit)
 
 
-## True when a living enemy stands inside the area the swing `hit_index` would hit from here.
-func _enemy_in_sword_reach(hit_index: int) -> bool:
+## How far the swing hit_index steps along the aim: 0 unless the nearest enemy ahead stands past
+## the reach less sword_step_reach_cut, then far enough to bring it sword_step_margin inside that,
+## at most the knockback of the hit before (hit 3's for hit 1). It looks twice that longest step
+## out: an enemy there but past the longest step still gets the longest step.
+func _swing_step(hit_index: int) -> float:
 	if stats == null or not is_inside_tree():
-		return false
+		return 0.0
+	var longest: float = [stats.sword_knockback_hit3, stats.sword_knockback_hit1, stats.sword_knockback_hit2][clampi(hit_index - 1, 0, 2)]
+	var reach := get_stat(&"sword_range", 2.2) - stats.sword_step_reach_cut
 	var arc_deg: float = COMBO_HIT3_ARC_DEG if hit_index == 3 else stats.sword_arc_deg
-	for body in _query_sword_hits(get_stat(&"sword_range", 2.2), arc_deg, 1 if hit_index == 3 else 0):
+	var wide := 1 if hit_index == 3 else 0
+	var nearest := INF
+	for body in _query_sword_hits(reach + longest * 2.0, arc_deg, 2 + wide):
 		var enemy := body as Enemy
-		if enemy != null and not enemy.is_dead:
-			return true
-	return false
+		if enemy == null or enemy.is_dead:
+			continue
+		var to := enemy.get_flat_hit_point(global_position) - global_position
+		to.y = 0.0
+		nearest = minf(nearest, to.length())
+	if nearest == INF or nearest <= reach:
+		return 0.0
+	return minf(nearest - reach + stats.sword_step_margin, longest)
 
 
 func _end_attack() -> void:
@@ -1673,18 +1689,11 @@ func _end_attack() -> void:
 
 
 ## The third hit ends in a recovery: no walking until the move lock ends, no swing until the attack
-## lock ends. The recoil already started when the blade landed.
+## lock ends.
 func _start_hit3_recovery() -> void:
 	_hit3_recovery = 0.0
 	_hit3_move_free = false
 	_pace_hit3_recovery_clip()
-
-
-## The third hit throws the commander back combo_hit3_recoil the moment the blade lands, easing out
-## over HIT3_RECOIL_DURATION, so the recoil reads as the answer to the cut.
-func _start_hit3_recoil() -> void:
-	var recoil: float = stats.combo_hit3_recoil if stats != null else 0.0
-	_start_shift(-_attack_strike_dir, recoil, HIT3_RECOIL_DURATION)
 
 
 ## Plays the rest of the finisher clip over HIT3_RETURN_TIME (at least the attack lock), so the
@@ -1744,9 +1753,11 @@ func _execute_sword_strike(combo_step: int) -> void:
 
 	var max_targets: int = stats.sword_max_targets
 	var sword_raw := _get_sword_raw_damage()
-	# The sword pushes nothing by itself: a unit is pushed only while its poise is broken.
+	# No stagger knockback: the enemy slides a light unit, or a broken one, sword_knockback back.
 	var knockback: float = 0.0
-	var poise: int = [stats.poise_hit1, stats.poise_hit2, stats.poise_hit3][clampi(combo_step - 1, 0, 2)]
+	var step_index := clampi(combo_step - 1, 0, 2)
+	var poise: int = [stats.poise_hit1, stats.poise_hit2, stats.poise_hit3][step_index]
+	var push: float = [stats.sword_knockback_hit1, stats.sword_knockback_hit2, stats.sword_knockback_hit3][step_index]
 
 	if combo_step == 3:
 		sword_raw *= stats.combo_hit3_mult
@@ -1804,6 +1815,7 @@ func _execute_sword_strike(combo_step: int) -> void:
 			hit_dir
 		)
 		info.poise_damage = poise
+		info.sword_knockback = push
 
 		if not target_node is Enemy and "provoked_by_player" in target_node:
 			target_node.set("provoked_by_player", true)
@@ -1812,7 +1824,8 @@ func _execute_sword_strike(combo_step: int) -> void:
 			target_node.take_damage(info)
 
 
-## Owners whose hurt box touches the sword's sector prism. `slot` picks the cached prism (0 normal, 1 wide hit).
+## Owners whose hurt box touches the sword's sector prism. `slot` picks the cached prism (0 normal,
+## 1 wide hit; 2 and 3 the same for the longer reach a swing step looks over).
 func _query_sword_hits(reach: float, arc_deg: float, slot: int) -> Array[Node3D]:
 	var height: float = stats.sword_hit_height
 	var key := Vector3(reach, arc_deg, height)

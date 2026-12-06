@@ -32,6 +32,7 @@ func _ready() -> void:
 	await test_firebomb_levels()
 	await test_firebomb_landing()
 	await test_sky_blade_timing()
+	await test_sky_blade_follows_model()
 	await test_tier_sizes_and_marks()
 	await test_pushes()
 	await test_vortex_pull()
@@ -507,6 +508,42 @@ func test_sky_blade_timing() -> void:
 	assert_true(before - enemy.health.hp == first * 2, "the second blade hits the stagger later")
 	if is_instance_valid(skill):
 		skill.free()
+	enemy.free()
+	commander.free()
+	await get_tree().process_frame
+
+
+func test_sky_blade_follows_model() -> void:
+	print("\n[GROUP] Sky Blade: the cut lands where the leaping model cuts down")
+	var commander := _new_commander()
+	assert_true(commander.get_sky_blade_strike_point() == Vector3.INF, "no strike point without a leap")
+	commander._aim_leap(Vector3(8.0, 0.0, 0.0))
+	var model := commander._aim_pivot.get_node(^"Model") as Node3D
+	model.global_position = commander._aim_pivot.global_position + SkyLeap.model_offset(commander._leap_from,
+			commander._leap_to, SkyLeap.CUT)
+	var at: Vector3 = commander.get_sky_blade_strike_point()
+	assert_true(at.is_equal_approx(Vector3(8.0, 0.0, 0.0)), "with the model at the top the cut lands on the leap target (%s)" % at)
+	# The body is moved during the leap: the model goes with it, and so does the cut.
+	commander.global_position += Vector3(0.0, 0.0, 2.0)
+	model.global_position = commander._aim_pivot.global_position + SkyLeap.model_offset(commander._leap_from,
+			commander._leap_to, SkyLeap.CUT)
+	at = commander.get_sky_blade_strike_point()
+	assert_true(at.is_equal_approx(Vector3(8.0, 0.0, 2.0)), "a moved body moves the cut with its model (%s)" % at)
+
+	var enemy := _new_enemy(GRUNT, Vector3(8.0, 0.0, 2.0))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var data := load("res://data/skills/sky_blade.tres") as SkillData
+	var skill := TimedSkill.spawn(SkyBladeSkill.new(), commander, data, 1, 1.0, Vector3(8.0, 0.0, 0.0))
+	skill.set_physics_process(false)
+	var before := enemy.health.hp
+	skill.tick(commander.get_sky_blade_cut_time())
+	assert_true(skill.global_position.is_equal_approx(Vector3(8.0, 0.0, 2.0)), "at the cut the hit circle moves under the model's cut")
+	skill.tick(SkyBladeSkill.FALL_TIME + 0.02)
+	assert_true(enemy.health.hp < before, "the enemy where the model cut down is hit")
+	if is_instance_valid(skill):
+		skill.free()
+	commander._land_leap()
 	enemy.free()
 	commander.free()
 	await get_tree().process_frame

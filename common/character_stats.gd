@@ -44,15 +44,21 @@ const MAX_INT := 9223372036854775807
 @export var poise_hit1: int = 1
 @export var poise_hit2: int = 1
 @export var poise_hit3: int = 2
-## Hits 1 and 3 step this far along the aim (not when an enemy already stands in reach); hit 2
-## steps this far back.
-@export var sword_step_distance: float = 0.4
+## A swing steps along the aim unless the nearest enemy ahead stands within the reach less
+## sword_step_reach_cut: far enough to bring it sword_step_margin metres inside that, at most the
+## knockback of the hit before (hit 3's for hit 1), so it makes up for that push. An enemy up to
+## twice that far still gets the longest step; with nobody that near ahead it does not step.
+@export var sword_step_margin: float = 0.1
+@export var sword_step_reach_cut: float = 0.2
+## Metres each sword hit pushes a unit back (hit 1, 2, 3): a light unit (EnemyData.sword_nudge)
+## on every hit, any unit with poise while its poise is broken. Bosses are never pushed.
+@export var sword_knockback_hit1: float = 1.2
+@export var sword_knockback_hit2: float = 1.2
+@export var sword_knockback_hit3: float = 1.6
 ## After the third hit, one timer from the end of the hit: no walking until move_lock, no swing
 ## until attack_lock. A dodge is free at once and lifts the move lock only.
 @export var combo_hit3_move_lock: float = 0.1
 @export var combo_hit3_attack_lock: float = 0.4
-## How far the commander slides back after the third hit (it settles a little after the move lock).
-@export var combo_hit3_recoil: float = 0.6
 @export var input_buffer_time: float = 0.15
 
 @export_group("Skill - Battle Cry")
