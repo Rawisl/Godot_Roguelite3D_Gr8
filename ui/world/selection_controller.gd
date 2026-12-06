@@ -20,7 +20,6 @@ const FORTRESS_ID := &"FORTRESS"
 var selected_slot: StringName = &""
 var hovered: Node = null
 
-var _mode: StringName = &"FRONTLINE"
 var _rings_visible := false
 ## The player's own switch for the slot rings (action slot_highlight_toggle, G). Off at
 ## the start of every run.
@@ -36,7 +35,6 @@ func _ready() -> void:
 	add_to_group(&"selection_controller")
 	hovered_changed.connect(_on_hovered_changed)
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
-	EventBus.commander_mode_changed.connect(_on_mode_changed)
 	EventBus.run_started.connect(_on_run_started)
 	EventBus.slot_selected.connect(_sync_rings.unbind(1))
 	EventBus.tutorial_completed.connect(_sync_rings)
@@ -64,11 +62,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if target is Tower:
 			slot = _slot_of(target)
 		var wheel := get_tree().get_first_node_in_group(&"slot_wheel") as SlotWheel
-		if slot != null and (_can_select() or (wheel != null and wheel.nearest_slot() == slot)):
-			if _can_select():
-				open_slot_panel(slot)
-			else:
-				wheel.press_key()
+		if slot != null and wheel != null and wheel.nearest_slot() == slot:
+			wheel.press_key()
 			get_viewport().set_input_as_handled()
 			return
 	if PhoneInput.enabled and event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION:
@@ -77,12 +72,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		toggle_rings()
 		get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed(&"select") and _can_select():
-		var node := pick_under_mouse()
-		_select(node)
-		if node != null:
-			get_viewport().set_input_as_handled()
-	elif event.is_action_pressed(&"cancel") and selected_slot != &"":
+	if event.is_action_pressed(&"cancel") and selected_slot != &"":
 		clear_selection()
 		get_viewport().set_input_as_handled()
 
@@ -215,7 +205,7 @@ func _rank(node: Node) -> int:
 	# An empty slot counts while the rings show or in Commander mode; otherwise the
 	# Fortress roof under it stays clickable.
 	if node is Slot:
-		return 2 if _rings_visible or _mode == &"COMMANDER" or not (node as Slot).is_free() else 99
+		return 2 if _rings_visible or not (node as Slot).is_free() else 99
 	# Wall slots sit on the Fortress roof, so the Fortress loses to any slot that counts.
 	if node is Fortress:
 		return 3
@@ -229,9 +219,6 @@ func _slot_of(node: Node) -> Slot:
 
 ## Left click is the attack in Frontline, which uses the slot wheel, so only Commander mode
 ## selects by click, in PREP or combat. Nothing is picked from inside the Hazard Trial.
-func _can_select() -> bool:
-	return _mode == &"COMMANDER" and GameState.wave_state != &"HAZARD_TRIAL"
-
 func _is_prep() -> bool:
 	var service := _service()
 	return service != null and service.is_prep()
@@ -274,7 +261,7 @@ func _on_run_started() -> void:
 func _update_near_slots() -> void:
 	var near: Array[Slot] = []
 	var commander := get_tree().get_first_node_in_group(&"commander") as Node3D
-	if _mode != &"COMMANDER" and commander != null and _can_operate():
+	if commander != null and _can_operate():
 		var reach := GameConfig.slot_wheel_range
 		for node in get_tree().get_nodes_in_group(&"slot"):
 			var slot := node as Slot
@@ -292,6 +279,3 @@ func _update_near_slots() -> void:
 	for slot in near:
 		slot.set_ring_near(true)
 	_near_slots = near
-
-func _on_mode_changed(mode: StringName) -> void:
-	_mode = mode

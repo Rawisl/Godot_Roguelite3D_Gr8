@@ -46,7 +46,6 @@ func _ready() -> void:
 	EventBus.state_changed.connect(_on_any_change.unbind(1))
 	EventBus.gold_changed.connect(_on_any_change)
 	EventBus.pause_changed.connect(_on_any_change)
-	EventBus.commander_mode_changed.connect(_on_any_change)
 	EventBus.heal_tower_hp_changed.connect(_on_store_changed)
 	EventBus.heal_status_updated.connect(_on_heal_status_updated)
 

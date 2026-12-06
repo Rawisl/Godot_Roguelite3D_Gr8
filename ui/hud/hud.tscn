@@ -6,7 +6,6 @@
 [ext_resource type="Script" path="res://systems/tutorial/guide_pages.gd" id="34_guide"]
 [ext_resource type="Script" uid="uid://ly6vskx1vrmb" path="res://ui/hud/hud.gd" id="1_5uuaq"]
 [ext_resource type="PackedScene" uid="uid://dx1yjttn4bkfe" path="res://ui/hud/parts/alert_layer.tscn" id="1_xmswo"]
-[ext_resource type="PackedScene" uid="uid://b6r4bkfncysts" path="res://ui/hud/parts/commander_frame.tscn" id="2_wkyli"]
 [ext_resource type="PackedScene" uid="uid://bplnw3dwp8nlw" path="res://ui/hud/parts/commander_status.tscn" id="3_e0nub"]
 [ext_resource type="PackedScene" uid="uid://daiai1f0exqp0" path="res://ui/hud/parts/emergency_repair.tscn" id="4_w75iv"]
 [ext_resource type="PackedScene" uid="uid://b0j2regl1w6bn" path="res://ui/hud/parts/enemy_bar_layer.tscn" id="5_kwc50"]
@@ -22,7 +21,6 @@
 [ext_resource type="PackedScene" uid="uid://c3jndrrp8vrgp" path="res://ui/hud/parts/start_wave_button.tscn" id="12_uyo40"]
 [ext_resource type="PackedScene" uid="uid://c8hs4tp2nl6qa" path="res://ui/panels/heal_station_panel.tscn" id="14_fs87q"]
 [ext_resource type="Script" uid="uid://chy1j70x80shi" path="res://ui/world/selection_controller.gd" id="14_olkg6"]
-[ext_resource type="PackedScene" uid="uid://chvg4qcatao1s" path="res://ui/hud/parts/mode_indicator.tscn" id="14_sm7np"]
 [ext_resource type="Script" uid="uid://bn8aebymn6o1b" path="res://ui/world/range_ring.gd" id="15_hk13k"]
 [ext_resource type="Script" uid="uid://cjfiuiol141y4" path="res://ui/world/hover_highlight.gd" id="17_olkg6"]
 [ext_resource type="PackedScene" uid="uid://d122kdw4htjem" path="res://ui/screens/reward_pick.tscn" id="18_rwpck"]
@@ -82,11 +80,6 @@ offset_bottom = 238.0
 scale = Vector2(0.85, 0.85)
 script = ExtResource("40_plate")
 
-[node name="CommanderFrame" parent="Root" unique_id=916380011 instance=ExtResource("2_wkyli")]
-layout_mode = 1
-grow_horizontal = 1
-grow_vertical = 1
-
 [node name="FortressBar" parent="Root" unique_id=1658010275 instance=ExtResource("6_o2lis")]
 layout_mode = 1
 anchors_preset = -1
@@ -113,15 +106,6 @@ offset_left = 3.4
 offset_top = 3.4
 offset_right = 209.4
 offset_bottom = 209.4
-scale = Vector2(0.85, 0.85)
-
-[node name="ModeIndicator" parent="Root" unique_id=56844471 instance=ExtResource("14_sm7np")]
-layout_mode = 1
-anchors_preset = -1
-offset_left = 182.8
-offset_top = 20.4
-offset_right = 567.8
-offset_bottom = 69.4
 scale = Vector2(0.85, 0.85)
 
 [node name="ResourceRow" type="HBoxContainer" parent="Root" unique_id=1131336912]

@@ -105,11 +105,6 @@ func _test_prompt_and_press() -> void:
 
 
 func _test_no_focus_states() -> void:
-	EventBus.commander_mode_changed.emit(&"COMMANDER")
-	_stand(0.4)
-	_check_unfocused("commander mode")
-	_check("commander mode drops the near rings", _param(_right, &"near") == 0.0)
-	EventBus.commander_mode_changed.emit(&"FRONTLINE")
 	TimeManager.request_pause(TimeManager.REASON_USER)
 	_stand(0.4)
 	_check_unfocused("pause")

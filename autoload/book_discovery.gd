@@ -6,7 +6,6 @@ signal changed
 const STARTING_PAGES := [
 	"encyclopedia.huong_dan_choi/encyclopedia.muc_tieu",
 	"encyclopedia.huong_dan_choi/encyclopedia.vong_mot_dot",
-	"encyclopedia.huong_dan_choi/encyclopedia.hai_che_do_chi_huy",
 	"encyclopedia.huong_dan_choi/panel.build.title",
 	"encyclopedia.huong_dan_choi/encyclopedia.bang_phim",
 	"encyclopedia.huong_dan_choi/hud.hazard.title",

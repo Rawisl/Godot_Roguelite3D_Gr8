@@ -17,7 +17,6 @@ extends Control
 @onready var _character: PanelContainer = %CharacterPanel
 
 var _slide: Tween
-var _mode: StringName = &"FRONTLINE"
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -50,7 +49,6 @@ func _ready() -> void:
 	EventBus.tower_sold.connect(_on_tower_sold)
 	EventBus.tower_destroyed.connect(_on_tower_destroyed)
 	EventBus.hazard_trial_entered.connect(close_all.unbind(2))
-	EventBus.commander_mode_changed.connect(_on_mode_changed)
 	EventBus.next_wave_requested.connect(close_all)
 
 ## Runs before GameState in the tree order, so Esc closes the panel before opening Pause.
@@ -179,11 +177,6 @@ func _tower_or_heal_open(slot_id: StringName) -> bool:
 			or (_heal_panel.visible and slot_id == _heal_panel.slot_id)
 
 ## Frontline has no remote panels: on switching, Build and Tower close and the Fortress panel stays.
-func _on_mode_changed(mode: StringName) -> void:
-	_mode = mode
-	if mode != &"COMMANDER" and (_build_panel.visible or _tower_panel.visible or _heal_panel.visible):
-		close_all()
-
 func _on_preview_requested(slot_id: StringName, type: StringName, radius: float, blocked: bool, min_radius: float) -> void:
 	var service := _service()
 	if service == null:

@@ -6,9 +6,23 @@ const WALK := [&"move_left", &"move_right", &"move_up", &"move_down"]
 const SKILLS := [&"skill_1", &"skill_2", &"skill_3"]
 const RIM := Color("#e5c381")
 const PLATE := Color(0.09, 0.075, 0.065, 0.68)
-const TOOLS := [&"mode_switch", &"slot_wheel", &"battle_cry", &"character_status", &"emergency_repair",
-	&"slot_highlight_toggle", &"show_ranges", &"camera_recenter"]
+const TOOLS := [&"slot_wheel", &"character_status"]
 
+var _cry := Vector2.ZERO
+var _aim_slot := -1
+var _aim_origin := Vector2.ZERO
+var _aim_drag := Vector2.ZERO
+var _cancel_at := Vector2.ZERO
+var _cancel_skill := false
+var _weapon_position := Vector2.ZERO
+var _weapon_scale := Vector2.ONE
+var _weapon_tween: Tween
+var _outside_fingers: Dictionary = {}
+var _scroll_finger := -1
+var _scroll_start := Vector2.ZERO
+var _scroll_initial := 0
+var _swiping := false
+var _suppress_mouse := false
 var _stick := Vector2.ZERO
 var _attack := Vector2.ZERO
 var _dash := Vector2.ZERO
@@ -18,7 +32,6 @@ var _dash_seconds := 0
 var _pause := Vector2.ZERO
 var _more := Vector2.ZERO
 var _tools := GridContainer.new()
-var _range_button: Button
 var _status_layout: Dictionary[Control, Transform2D] = {}
 var _axis := Vector2.ZERO
 var _factor := 1.0
@@ -28,6 +41,7 @@ var _swap_delta := Vector2.ZERO
 var _swap: WeaponSwap
 @onready var _skills: Control = $"../SkillBar/ActiveRow"
 @onready var _weapon: Control = $"../WeaponSwapCell"
+@onready var _deck: WaveDeck = $"../WaveDeckSlot"
 @onready var _wheel: WeaponWheel = $"../WeaponWheel"
 @onready var _toasts: Control = $"../AlertLayer/ToastColumn"
 
@@ -39,6 +53,8 @@ func _ready() -> void:
 	_weapon.get_node("KeyCap").hide()
 	_weapon.get_node("Divider").hide()
 	var motion := _dock.get_parent()
+	_drawer.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_drawer.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	motion.add_child(_drawer)
 	_dock.reparent(_drawer, false)
 	_dock.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -48,7 +64,8 @@ func _ready() -> void:
 		panel.visibility_changed.connect(_refresh_drawer)
 	_refresh_drawer()
 	_wheel.pointer = _wheel_point
-	for part in ["StatusPlate", "FortressBar", "CommanderStatus", "XpBar", "ModeIndicator", "ResourceRow", "EmergencyRepair", "StatusRow"]:
+	_deck.phone_list_opened.connect(_reset)
+	for part in ["StatusPlate", "FortressBar", "CommanderStatus", "XpBar", "ResourceRow", "EmergencyRepair", "StatusRow"]:
 		var control := get_parent().get_node(part) as Control
 		_status_layout[control] = control.get_transform()
 	_tools.columns = 2
@@ -61,15 +78,11 @@ func _ready() -> void:
 		button.custom_minimum_size = Vector2(310, 108)
 		button.add_theme_font_size_override("font_size", 38)
 		button.pressed.connect(_tool_pressed.bind(action))
-		if action == &"show_ranges":
-			button.toggle_mode = true
-			_range_button = button
 		_tools.add_child(button)
 	resized.connect(_layout)
 	visibility_changed.connect(_reset)
 	EventBus.pause_changed.connect(_reset.unbind(1))
 	EventBus.state_changed.connect(_reset.unbind(2))
-	EventBus.commander_mode_changed.connect(_reset.unbind(1))
 	EventBus.skill_cooldown_changed.connect(_cooldown_changed)
 	ScreenManager.dialog_context_changed.connect(_reset)
 	_layout()
@@ -94,7 +107,13 @@ func _layout() -> void:
 	var angles := [182.0, 224.0, 267.0]
 	for i in SKILLS.size():
 		_place(_skills.get_child(i), _attack + Vector2.RIGHT.rotated(deg_to_rad(angles[i])) * 1.65 * unit, 0.96 * unit)
-	_place(_weapon, _attack + Vector2(-2.75, 0.60) * unit, 0.89 * unit)
+	_cry = _attack + Vector2(-2.75, 0.60) * unit
+	var swap_center := _cry - Vector2(unit, 0)
+
+	_place(_weapon, swap_center, 0.89 * unit)
+	_weapon_scale = _weapon.scale
+	_weapon_position = _weapon.position
+	_cancel_at = at.call(0.76, 0.40 if not portrait else 0.60)
 	_pause = at.call(0.967 if not portrait else 0.923, 0.082 if not portrait else 0.043)
 	_more = _pause - Vector2(1.02 * unit, 0)
 	_place($"../SpeedButtons", _more - Vector2(1.02 * unit, 0), 0.68 * unit)
@@ -119,8 +138,8 @@ func _layout() -> void:
 	queue_redraw()
 
 func _layout_drawer(area: Rect2, portrait: bool) -> void:
-	var width := area.size.x * (0.91 if portrait else 0.42)
-	var height := area.size.y * 0.82
+	var width := area.size.x * (0.78 if portrait else 0.35)
+	var height := area.size.y * 0.72
 	var zoom := width / 460.0
 	_drawer.scale = Vector2.ONE * zoom
 	_drawer.size = Vector2(width, height) / zoom
@@ -129,6 +148,8 @@ func _layout_drawer(area: Rect2, portrait: bool) -> void:
 func _refresh_drawer() -> void:
 	_drawer.visible = _dock.get_children().any(func(p: Node) -> bool: return p.visible)
 	_drawer.scroll_vertical = 0
+	if _drawer.visible:
+		_reset()
 
 func _place(cell: Control, center: Vector2, diameter: float) -> void:
 	cell.scale = Vector2.ONE * diameter / cell.size.x
@@ -146,7 +167,18 @@ func _draw() -> void:
 	var icon_size := Vector2.ONE * radius * 1.45
 	draw_texture_rect(STRIKE, Rect2(_attack - icon_size * 0.5, icon_size), false)
 	_disc(_dash, 69, &"dodge")
+	_disc(_cry, 62, &"battle_cry")
 	var font := get_theme_default_font()
+	var cry_size := maxi(1, roundi(32 * _factor))
+	draw_multiline_string(font, _cry + Vector2(-62, -3) * _factor, "Khiêu\nkhích", HORIZONTAL_ALIGNMENT_CENTER, 124 * _factor, cry_size, 2, RIM)
+	if _aim_slot >= 0:
+		draw_circle(_aim_origin, 95 * _factor, PLATE, true, -1, true)
+		draw_arc(_aim_origin, 95 * _factor, 0, TAU, 48, RIM, 3 * _factor, true)
+		draw_circle(_aim_origin + _aim_drag.limit_length(75 * _factor), 24 * _factor, RIM, true, -1, true)
+		_disc(_cancel_at, 65, &"cancel")
+		var color := Color.ORANGE_RED if _cancel_skill else RIM
+		for diagonal in [Vector2(1,1), Vector2(1,-1)]:
+			draw_line(_cancel_at - diagonal * 23 * _factor, _cancel_at + diagonal * 23 * _factor, color, 6 * _factor, true)
 	var px := maxi(1, roundi(42 * _factor))
 	draw_string(font, _dash + Vector2(-69 * _factor, (font.get_ascent(px) - font.get_descent(px)) * 0.5),
 		str(_dash_seconds) if _dash_seconds > 0 else tr("phone.dodge"), HORIZONTAL_ALIGNMENT_CENTER, 138 * _factor, px, RIM)
@@ -174,6 +206,11 @@ func _region(point: Vector2) -> StringName:
 		return &"tools"
 	if point.distance_to(_dash) <= 70 * _factor:
 		return &"dodge"
+	if point.distance_to(_cry) <= 64 * _factor:
+		return &"battle_cry"
+	var plate: Rect2 = $"../StatusPlate".get_global_rect()
+	if point.distance_to(plate.position + Vector2.ONE * plate.size.y * 0.45) <= plate.size.y * 0.43:
+		return &"character_status"
 	if point.distance_to(_stick) <= 138 * _factor:
 		return &"walk"
 	if point.distance_to(_attack) <= 105 * _factor:
@@ -200,6 +237,8 @@ func _gui_input(event: InputEvent) -> void:
 	if action.is_empty() or _fingers.values().has(action) or TimeManager.is_paused or ScreenManager.has_dialog():
 		return
 	accept_event()
+	if action in SKILLS and _aim_slot >= 0:
+		return
 	_fingers[event.index] = action
 	match action:
 		&"pause":
@@ -208,7 +247,13 @@ func _gui_input(event: InputEvent) -> void:
 			_tools.visible = not _tools.visible
 		&"walk":
 			_move(event.position)
+		&"skill_1", &"skill_2", &"skill_3":
+			_aim_slot = SKILLS.find(action)
+			_aim_origin = get_global_transform().affine_inverse() * _skills.get_child(_aim_slot).get_global_rect().get_center()
+			_aim_drag = Vector2.ZERO
+			_cancel_skill = false
 		&"weapon_swap":
+			_animate_swap(0.82)
 			_swap_origin = event.position
 			_swap_delta = Vector2.ZERO
 			var commander := get_tree().get_first_node_in_group(&"commander")
@@ -224,14 +269,14 @@ func _tool_pressed(action: StringName) -> void:
 	queue_redraw()
 	if TimeManager.is_paused or ScreenManager.has_dialog():
 		return
-	match action:
-		&"show_ranges":
-			if _range_button.button_pressed:
-				Input.action_press(action)
-			else:
-				Input.action_release(action)
-		_:
-			_press_action(action)
+	_press_action(action)
+
+func _animate_swap(fraction: float) -> void:
+	if _weapon_tween:
+		_weapon_tween.kill()
+	_weapon_tween = create_tween().set_parallel(true)
+	_weapon_tween.tween_property(_weapon, "position", _weapon_position + _weapon.size * _weapon_scale * (1.0 - fraction) * 0.5, 0.10)
+	_weapon_tween.tween_property(_weapon, "scale", _weapon_scale * fraction, 0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 func _press_action(action: StringName) -> void:
 	for pressed: bool in [true, false]:
@@ -242,12 +287,19 @@ func _press_action(action: StringName) -> void:
 
 ## Track the original finger even after it leaves the circular hit region.
 func _input(event: InputEvent) -> void:
+	if _handle_drawer_input(event):
+		get_viewport().set_input_as_handled()
+		return
 	if not (event is InputEventScreenDrag or event is InputEventScreenTouch):
 		return
 	var action: StringName = _fingers.get(event.index, &"")
 	if action.is_empty():
 		return
 	var point: Vector2 = get_global_transform_with_canvas().affine_inverse() * event.position
+	if action in SKILLS:
+		_aim_drag = point - _aim_origin
+		_cancel_skill = point.distance_to(_cancel_at) <= 72 * _factor
+		queue_redraw()
 	if action == &"weapon_swap":
 		_swap_delta = (point - _swap_origin) / _factor
 		if _wheel.visible:
@@ -259,13 +311,76 @@ func _input(event: InputEvent) -> void:
 		_fingers.erase(event.index)
 		if action == &"walk":
 			_set_axis(Vector2.ZERO)
+		elif action in SKILLS:
+			var commander := get_tree().get_first_node_in_group(&"commander")
+			if not event.canceled and not _cancel_skill and commander != null:
+				commander.release_phone_skill(_aim_slot, _aim_drag / (75 * _factor))
+			_aim_slot = -1
 		elif action == &"weapon_swap" and is_instance_valid(_swap):
+			_animate_swap(1.0)
 			if event.canceled:
 				_swap.cancel()
 			else:
 				_swap.release()
 		queue_redraw()
 	get_viewport().set_input_as_handled()
+
+func _handle_drawer_input(event: InputEvent) -> bool:
+	if not is_node_ready() or TimeManager.is_paused or ScreenManager.has_dialog():
+		return false
+	if event is InputEventMouse:
+		return _suppress_mouse
+	if not (event is InputEventScreenTouch or event is InputEventScreenDrag):
+		return false
+	var finger: int = event.index
+	if _outside_fingers.has(finger):
+		if event is InputEventScreenTouch and not event.pressed:
+			var target: StringName = _outside_fingers[finger]
+			_outside_fingers.erase(finger)
+			if not event.canceled:
+				if target == &"deck":
+					_deck.close_phone_list()
+				elif _drawer.visible:
+					$"../PanelHost".close_all()
+		return true
+	if event is InputEventScreenTouch and event.pressed:
+		_suppress_mouse = false
+	if _deck.phone_list_is_open() and not _drawer.visible:
+		if event is InputEventScreenTouch and event.pressed:
+			if not _deck.phone_list_contains(event):
+				_outside_fingers[finger] = &"deck"
+				_suppress_mouse = true
+				return true
+			# Only the stack toggles the list. Entries are informational.
+			if not Rect2(Vector2.ZERO, _deck.size).has_point(_deck.make_input_local(event).position):
+				_suppress_mouse = true
+				return true
+		return false
+	if not _drawer.visible:
+		return false
+	var local := _drawer.make_input_local(event)
+	if event is InputEventScreenTouch and event.pressed:
+		if not Rect2(Vector2.ZERO, _drawer.size).has_point(local.position) or not _dock.get_rect().has_point(local.position):
+			_outside_fingers[finger] = &"drawer"
+			_suppress_mouse = true
+			return true
+		if _scroll_finger != -1:
+			return true
+		_scroll_finger = finger
+		_scroll_start = local.position
+		_scroll_initial = _drawer.scroll_vertical
+		_swiping = false
+	elif finger == _scroll_finger:
+		if event is InputEventScreenDrag:
+			var dy: float = local.position.y - _scroll_start.y
+			if absf(dy) > 10 or _swiping:
+				_swiping = true
+				_suppress_mouse = true
+				_drawer.scroll_vertical = roundi(_scroll_initial - dy)
+		else:
+			_scroll_finger = -1
+		return _swiping
+	return false
 
 func _wheel_point() -> Vector2:
 	return _wheel.size * 0.5 + (_swap_delta * 2.0).limit_length(_wheel.outer_radius - 1.0)
@@ -286,9 +401,11 @@ func _set_axis(axis: Vector2) -> void:
 
 func _reset() -> void:
 	_tools.hide()
-	if is_instance_valid(_range_button) and _range_button.button_pressed:
-		_range_button.set_pressed_no_signal(false)
-		Input.action_release(&"show_ranges")
+	_aim_slot = -1
+	if _weapon_tween:
+		_weapon_tween.kill()
+		_weapon.scale = _weapon_scale
+		_weapon.position = _weapon_position
 	if _fingers.values().has(&"walk"):
 		_set_axis(Vector2.ZERO)
 	if is_instance_valid(_swap):

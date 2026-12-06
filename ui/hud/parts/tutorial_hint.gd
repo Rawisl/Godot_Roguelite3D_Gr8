@@ -9,8 +9,8 @@ extends PanelContainer
 
 ## Keys shown under each step: [key cap text, what it does], both locale keys.
 const STEP_KEYS := {
-	TutorialService.BUILD_ARROW: [[&"tutorial.key.wheel", &"tutorial.key.hold_wheel"], [&"tutorial.key.tab", &"tutorial.key.commander_click"]],
-	TutorialService.BUILD_CANNON: [[&"tutorial.key.wheel", &"tutorial.key.hold_wheel"], [&"tutorial.key.tab", &"tutorial.key.commander_click"]],
+	TutorialService.BUILD_ARROW: [[&"tutorial.key.wheel", &"tutorial.key.hold_wheel"]],
+	TutorialService.BUILD_CANNON: [[&"tutorial.key.wheel", &"tutorial.key.hold_wheel"]],
 	TutorialService.FIGHT: [[&"tutorial.key.wasd", &"tutorial.key.move"], [&"tutorial.key.mouse", &"tutorial.key.attack"],
 		[&"tutorial.key.space", &"tutorial.key.dodge"]],
 }

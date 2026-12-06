@@ -76,7 +76,6 @@ var emg_repair_heal_pct: float = 0.20
 # --- Commander ---
 var commander_hp: float = 100.0
 var commander_max_hp: float = 100.0
-var commander_mode: StringName = &"FRONTLINE"
 var heal_phase: StringName = &"IDLE"
 var heal_hold: float = 0.0
 
@@ -152,7 +151,6 @@ func _ready() -> void:
 	EventBus.fortress_hp_changed.connect(_on_fortress_hp_changed)
 	EventBus.commander_hp_changed.connect(_on_commander_hp_changed)
 	EventBus.emergency_repair_state_changed.connect(_on_emergency_repair_state_changed)
-	EventBus.commander_mode_changed.connect(_on_commander_mode_changed)
 	EventBus.run_started.connect(_on_run_started)
 	EventBus.xp_changed.connect(_on_xp_changed)
 	_start_main_scene_run.call_deferred()
@@ -201,8 +199,6 @@ func _exit_tree() -> void:
 		EventBus.commander_hp_changed.disconnect(_on_commander_hp_changed)
 	if EventBus.emergency_repair_state_changed.is_connected(_on_emergency_repair_state_changed):
 		EventBus.emergency_repair_state_changed.disconnect(_on_emergency_repair_state_changed)
-	if EventBus.commander_mode_changed.is_connected(_on_commander_mode_changed):
-		EventBus.commander_mode_changed.disconnect(_on_commander_mode_changed)
 	if EventBus.run_started.is_connected(_on_run_started):
 		EventBus.run_started.disconnect(_on_run_started)
 	if EventBus.xp_changed.is_connected(_on_xp_changed):
@@ -372,7 +368,7 @@ func next_usable_weapon() -> StringName:
 ## back at once, without the change cooldown. Nothing wears in the Hazard Trial room or in
 ## Commander mode.
 func wear_equipped_weapon() -> void:
-	if _run_is_ended or _is_in_hazard() or commander_mode == &"COMMANDER":
+	if _run_is_ended or _is_in_hazard():
 		return
 	var id := equipped_weapon
 	var max_value := get_max_durability(id)
@@ -611,10 +607,6 @@ func _on_emergency_repair_state_changed(charges: int, cooldown: float, heal_pct:
 	emg_repair_charges = charges
 	emg_repair_cd = cooldown
 	emg_repair_heal_pct = heal_pct
-
-
-func _on_commander_mode_changed(mode: StringName) -> void:
-	commander_mode = mode
 
 
 func _on_xp_changed(current_xp: float, level: int, _to_next: float, picks: int) -> void:

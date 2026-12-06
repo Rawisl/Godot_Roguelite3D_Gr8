@@ -31,7 +31,6 @@ const STARTER_CANNON := &"cannon"
 @export var heal_station_data: TowerData = preload("res://data/towers/heal_station.tres")
 
 var _wave_state: StringName = &""
-var _mode: StringName = &"FRONTLINE"
 var _commander_level: int = 0
 ## True between hazard_trial_entered and hazard_trial_exited.
 var _in_hazard := false
@@ -42,7 +41,6 @@ var _busy: Dictionary[StringName, bool] = {}  # slot_id -> true while a transact
 func _ready() -> void:
 	add_to_group(&"build_service")
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
-	EventBus.commander_mode_changed.connect(_on_mode_changed)
 	EventBus.run_started.connect(_on_run_started)
 	EventBus.level_up.connect(_on_level_up)
 	EventBus.xp_changed.connect(_on_xp_changed)
@@ -67,9 +65,6 @@ func get_operate_block_reason() -> StringName:
 	if TimeManager.is_paused or _wave_state == &"BOSS_INTRO" or (is_inside_tree() and get_tree().paused):
 		return PAUSED
 	return &""
-
-func is_commander_mode() -> bool:
-	return _mode == &"COMMANDER"
 
 ## Looks slots up by group so it works with or without a SlotManager in the level.
 func find_slot(slot_id: StringName) -> Slot:
@@ -705,9 +700,6 @@ func _heal_towers_for_prep() -> void:
 		var slot := node as Slot
 		if slot != null and slot.state == Enums.SlotState.OCCUPIED and slot.tower != null and slot.tower.heals_on_prep():
 			slot.tower.heal_for_prep(GameConfig.prep_tower_heal_pct)
-
-func _on_mode_changed(mode: StringName) -> void:
-	_mode = mode
 
 func _on_run_started() -> void:
 	_commander_level = 0

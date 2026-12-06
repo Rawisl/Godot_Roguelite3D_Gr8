@@ -225,7 +225,18 @@ window.gr8ConfirmFullscreen = function (enable) {
 if (/iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent) || navigator.userAgentData?.mobile) {
 	const quick = fullscreenButton('fullscreen-quick', 'Toàn màn hình', 'bottom:max(4px,env(safe-area-inset-bottom))');
 	quick.onclick = () => enterFullscreen(quick);
-	const sync = () => { quick.hidden = !!activeFullscreen(); };
+	const lockLandscape = async () => {
+		try { await screen.orientation?.lock?.('landscape'); } catch { /* Some browsers require physical rotation. */ }
+	};
+	const portrait = matchMedia('(orientation: portrait)');
+	const sync = () => {
+		quick.hidden = !!activeFullscreen();
+		quick.textContent = portrait.matches ? 'Chơi ngang · Toàn màn hình' : 'Toàn màn hình';
+	};
+	portrait.addEventListener('change', sync);
+	document.addEventListener('fullscreenchange', () => { if (activeFullscreen()) lockLandscape(); });
+	document.addEventListener('webkitfullscreenchange', () => { if (activeFullscreen()) lockLandscape(); });
+	lockLandscape();
 	document.addEventListener('fullscreenchange', sync);
 	document.addEventListener('webkitfullscreenchange', sync);
 	sync();

@@ -2,8 +2,6 @@ extends Node
 ## Entry point for the standalone HUD trial. Normal runs never instantiate this node.
 
 func _ready() -> void:
-	# The full Web warm-up loads every enemy, tower and effect before revealing wave one.
-	ScreenManager.warm_shaders_on_first_run = false
 	_open_arena.call_deferred()
 
 func _open_arena() -> void:
@@ -14,7 +12,8 @@ func _open_arena() -> void:
 	reparent(tree.root)
 	EventBus.run_started.connect(_equip, CONNECT_DEFERRED | CONNECT_ONE_SHOT)
 	GameState.current = GameState.AppState.RUN
-	tree.change_scene_to_file("res://main.tscn")
+	ScreenManager.show_loading()
+	ScreenManager.change_scene("res://main.tscn")
 
 func _equip() -> void:
 	var tree := get_tree()

@@ -101,14 +101,6 @@ func _ready() -> void:
 	load_settings.call_deferred()
 	_restore_session.call_deferred()
 
-## Tab is mode_switch in a run and never moves focus, even in the pause menu or a dialog.
-## Nothing to block when nothing has focus, so Tab still reaches the commander.
-func _input(event: InputEvent) -> void:
-	if current != AppState.RUN or get_viewport().gui_get_focus_owner() == null:
-		return
-	if event.is_action(&"ui_focus_next") or event.is_action(&"ui_focus_prev"):
-		get_viewport().set_input_as_handled()
-
 func _unhandled_input(event: InputEvent) -> void:
 	if current != AppState.RUN or not event.is_action_pressed(&"pause"):
 		return

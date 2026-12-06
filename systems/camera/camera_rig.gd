@@ -32,7 +32,6 @@ const DEFAULT_VIEW_TOGGLE_KEY: Key = KEY_T
 const MOVE_ACTIONS: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right"]
 const NO_BODIES: Array[RID] = []
 const CONTEXT_FRONTLINE := &"FRONTLINE"
-const CONTEXT_COMMANDER := &"COMMANDER"
 const STATE_BOSS_INTRO := &"BOSS_INTRO"
 const STATE_HAZARD_TRIAL := &"HAZARD_TRIAL"
 const FRAME_FRONTLINE := &"FRONTLINE"
@@ -88,7 +87,6 @@ const VIEW_THIRD_PERSON := &"THIRD_PERSON"
 
 var _home: Vector3
 var _velocity: Vector3 = Vector3.ZERO
-var _commander_mode: bool = false
 var _state: StringName = &""
 var _blocked: Dictionary = {}  # move actions held when the context changed
 var _glide_from: Vector3
@@ -146,7 +144,6 @@ func _ready() -> void:
 	shake_scale = clampf(float(GameState.get_setting(&"screen_shake", shake_scale)), 0.0, 1.0)
 	if _camera != null and bounds != null:
 		_camera.size = _target_size()
-	EventBus.commander_mode_changed.connect(_on_mode_changed)
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.run_ended.connect(_on_run_ended)
 	EventBus.settings_changed.connect(_on_settings_changed)
@@ -472,8 +469,6 @@ func _target_size() -> float:
 
 
 func _context() -> StringName:
-	if _commander_mode:
-		return CONTEXT_COMMANDER
 	return CONTEXT_FRONTLINE
 
 
@@ -510,23 +505,6 @@ func _screen_to_ground(input: Vector2) -> Vector3:
 
 func _clamped(focus: Vector3) -> Vector3:
 	return bounds.clamp_focus(focus, _context() == CONTEXT_FRONTLINE) if bounds != null else focus
-
-
-func _on_mode_changed(mode: StringName) -> void:
-	var before := _context()
-	_commander_mode = (mode == &"COMMANDER")
-	_clear_held()
-	# The intro and the Hazard Trial keep their frame whatever the mode; the frame follows after.
-	if _intro or _hazard:
-		return
-	# The chase follows the commander wherever it stands, so the mode change glides nothing.
-	if _chase_on:
-		_update_frame()
-		return
-	if _context() != before:
-		_glide_to_focus(transition_time)
-		_glide_size()
-	_update_frame()
 
 
 ## Wave phases never move the camera or change its view. BOSS_INTRO only holds it still.
