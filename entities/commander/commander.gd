@@ -153,6 +153,9 @@ var _cast_iframe: bool = false
 ## A leaping cast: where it leaves from and the target it cuts at (Vector3.INF when none).
 var _leap_from: Vector3 = Vector3.INF
 var _leap_to: Vector3 = Vector3.INF
+# Sword trails of the model (FoxSlashTrails), hidden while a skill plays a melee clip. Null when
+# the model has none.
+var _slash_trails: Node
 var _battle_cry_cd_timer: float = 0.0
 var _battle_cry_active_timer: float = 0.0
 
@@ -208,6 +211,7 @@ func _ready() -> void:
 	_setup_stat_block()
 	_setup_health()
 	_setup_animation_player()
+	_setup_slash_trails()
 	_setup_input()
 	_setup_emergency_repair()
 	_setup_heal_channel()
@@ -310,6 +314,12 @@ func _setup_animation_player() -> void:
 		_anim_player = aps[0] as AnimationPlayer
 
 
+func _setup_slash_trails() -> void:
+	var trails := find_child("FoxSlashTrails", true, false)
+	if trails != null and trails.has_method(&"set_skill_hidden"):
+		_slash_trails = trails
+
+
 func _setup_emergency_repair() -> void:
 	var repair := EmergencyRepair.new()
 	repair.name = "EmergencyRepair"
@@ -370,6 +380,7 @@ func _keep_out_of_spawn_zones(before: Vector3) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_sync_slash_trails()
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return
@@ -592,6 +603,7 @@ func _try_skill(slot: int) -> void:
 	if data == null:
 		return
 	is_using_skill = true
+	_sync_slash_trails()
 	_skill_cast_dir = aim_dir
 	_skill_locks_movement = false
 	var anim_time: float = stats.skill_animation_time if stats else 0.5
@@ -871,6 +883,19 @@ func _update_skill_movement(delta: float) -> void:
 	velocity.z = 0.0
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
+
+
+## True while a slot skill or Battle Cry runs, and for the whole Blade Tempest channel, which keeps
+## spinning after the cast lock ends.
+func _skill_anim_active() -> bool:
+	return is_using_skill or (skill_runner != null and skill_runner.is_channeling())
+
+
+## Read every frame rather than at each way a skill can end (timer, cut, stun, death, channel end).
+func _sync_slash_trails() -> void:
+	if _slash_trails == null:
+		return
+	_slash_trails.call(&"set_skill_hidden", _skill_anim_active())
 
 
 func _end_skill() -> void:
