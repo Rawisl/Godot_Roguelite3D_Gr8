@@ -34,7 +34,18 @@ const MAX_INT := 9223372036854775807
 @export var attack_interval: float = 0.45
 @export var combo_hit3_mult: float = 1.5
 @export var combo_window: float = 0.35
-@export var combo_hit3_knockback: float = 1.5
+## Poise each sword hit takes off a regular unit (hit 1, 2, 3). Only sword hits take poise.
+@export var poise_hit1: int = 1
+@export var poise_hit2: int = 1
+@export var poise_hit3: int = 2
+## Each swing steps this far along the aim, unless an enemy already stands in reach.
+@export var sword_step_distance: float = 0.4
+## After the third hit, one timer from the end of the hit: no walking until move_lock, no swing
+## until attack_lock. A dodge is free at once and lifts the move lock only.
+@export var combo_hit3_move_lock: float = 0.2
+@export var combo_hit3_attack_lock: float = 0.5
+## How far the commander slides back during the move lock after the third hit.
+@export var combo_hit3_recoil: float = 0.6
 @export var input_buffer_time: float = 0.15
 
 @export_group("Skill - Battle Cry")

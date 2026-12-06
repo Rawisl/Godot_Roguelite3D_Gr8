@@ -53,7 +53,7 @@ func test_group_1_resource_validation() -> void:
 	var grunt_data: EnemyData = load("res://data/enemies/grunt.tres")
 	assert_true(grunt_data != null, "grunt.tres loaded")
 	if grunt_data:
-		assert_eq(grunt_data.base_hp, 40, "Grunt base_hp == 40")
+		assert_eq(grunt_data.base_hp, 55, "Grunt base_hp == 55")
 		assert_eq(grunt_data.base_damage, 5, "Grunt base_damage == 5")
 		assert_eq(grunt_data.attack_interval, 1.0, "Grunt attack_interval == 1.0")
 		assert_eq(grunt_data.attack_range, 1.5, "Grunt attack_range == 1.5")
@@ -66,7 +66,7 @@ func test_group_1_resource_validation() -> void:
 	var archer_data: EnemyData = load("res://data/enemies/archer.tres")
 	assert_true(archer_data != null, "archer.tres loaded")
 	if archer_data:
-		assert_eq(archer_data.base_hp, 30, "Archer base_hp == 30")
+		assert_eq(archer_data.base_hp, 40, "Archer base_hp == 40")
 		assert_eq(archer_data.base_damage, 6, "Archer base_damage == 6")
 		assert_eq(archer_data.attack_interval, 1.5, "Archer attack_interval == 1.5")
 		assert_eq(archer_data.attack_range, 11.0, "Archer attack_range == 11.0")
@@ -77,7 +77,7 @@ func test_group_1_resource_validation() -> void:
 		assert_eq(archer_data.aggro_range, 11.0, "Archer aggro_range == 11.0")
 		assert_eq(archer_data.anim_attack, &"ranged/Ranged_2H_Aiming", "Archer anim_attack == ranged/Ranged_2H_Aiming")
 		assert_eq(archer_data.anim_shoot, &"ranged/Ranged_2H_Shoot", "Archer anim_shoot == ranged/Ranged_2H_Shoot")
-		assert_true(archer_data.target_rules[0] == &"TOWER" or archer_data.target_rules[0] == &"TOWER_GROUND", "Archer prioritizes Tower first")
+		assert_true(archer_data.target_rules[0] == &"TOWER_WALL", "Archer prioritizes wall towers first")
 
 	var brute_data: EnemyData = load("res://data/enemies/brute.tres")
 	assert_true(brute_data != null, "brute.tres loaded")
@@ -245,7 +245,7 @@ func test_group_5_grunt_barricade_before_tower() -> void:
 	# Force node cache update
 	Enemy._last_cache_frame = -1
 	grunt._find_best_target()
-	assert_eq(grunt.current_target, barricade, "Grunt prioritizes Barricade even if Tower is closer")
+	assert_true(grunt.current_target != barricade and grunt.current_target != ground_tower, "Grunt ignores Barricades and ground towers (70/30 rule 8)")
 
 	ground_tower.free()
 	barricade.free()
@@ -309,19 +309,19 @@ func test_group_6_archer_priority() -> void:
 	# 1. With all present, Archer selects Tower
 	Enemy._last_cache_frame = -1
 	archer._find_best_target()
-	assert_eq(archer.current_target, ground_tower, "Archer selects Tower over Player, Barricade, and Fortress")
+	assert_eq(archer.current_target, fortress, "Archer skips ground towers, the Player and Barricades for the Fortress")
 
 	# 2. When Tower removed, Archer selects Player
 	ground_tower.free()
 	Enemy._last_cache_frame = -1
 	archer._find_best_target()
-	assert_eq(archer.current_target, player, "Archer selects Player when Tower is absent")
+	assert_eq(archer.current_target, fortress, "Archer still picks the Fortress without the ground tower")
 
 	# 3. When Player removed, Archer selects Barricade
 	player.free()
 	Enemy._last_cache_frame = -1
 	archer._find_best_target()
-	assert_eq(archer.current_target, barricade, "Archer selects Barricade when Tower and Player are absent")
+	assert_eq(archer.current_target, fortress, "Archer still picks the Fortress without the Player")
 
 	# 4. When Barricade removed, Archer selects Fortress
 	barricade.free()
@@ -408,6 +408,7 @@ func test_group_8_tie_break_rule() -> void:
 	var tower_a := StaticBody3D.new()
 	tower_a.name = "TowerA"
 	tower_a.add_to_group(&"tower")
+	tower_a.add_to_group(&"tower_wall")
 	var hca := HealthComponent.new()
 	hca.name = "Health"
 	hca.max_hp = 100
@@ -419,6 +420,7 @@ func test_group_8_tie_break_rule() -> void:
 	var tower_b := StaticBody3D.new()
 	tower_b.name = "TowerB"
 	tower_b.add_to_group(&"tower")
+	tower_b.add_to_group(&"tower_wall")
 	var hcb := HealthComponent.new()
 	hcb.name = "Health"
 	hcb.max_hp = 100

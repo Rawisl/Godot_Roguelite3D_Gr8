@@ -93,7 +93,8 @@ func test_every_type_targets_station() -> void:
 		await _physics_frames(1)
 		e._find_best_target()
 		var data := e.data
-		if data.is_charger or data.target_rules == [&"FORTRESS"]:
+		var hits_ground: bool = data.target_rules.has(&"TOWER") or data.target_rules.has(&"TOWER_GROUND")
+		if data.is_charger or not hits_ground:
 			assert_true(e.current_target == fort, "%s keeps the Fortress" % id)
 		else:
 			assert_true(e.current_target == station, "%s picks the Heal station" % id)

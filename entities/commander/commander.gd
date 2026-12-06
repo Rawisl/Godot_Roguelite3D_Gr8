@@ -174,6 +174,15 @@ var _strike_timer: float = 0.0
 var _has_struck: bool = false
 var _combo_reset_timer: float = 0.0
 var _attack_strike_dir: Vector3 = Vector3.FORWARD
+## Recovery after the third combo hit: game seconds since that hit ended, -1 when none runs. No
+## walking until combo_hit3_move_lock (a dodge lifts that), no swing until combo_hit3_attack_lock.
+var _hit3_recovery: float = -1.0
+var _hit3_move_free: bool = false
+## A short slide added to the velocity: the step of a swing or the recoil after the third hit.
+var _shift_velocity: Vector3 = Vector3.ZERO
+var _shift_timer: float = 0.0
+## Game seconds a swing step takes.
+const SWORD_STEP_DURATION: float = 0.1
 ## The aim direction taken when the skill started, which the model turns to for its length in the
 ## locked view.
 var _skill_cast_dir: Vector3 = Vector3.FORWARD
@@ -220,6 +229,7 @@ func _ready() -> void:
 	_setup_hazard_trial_state()
 	_setup_weapon_swap()
 	EventBus.prep_started.connect(_on_prep_started)
+	EventBus.cycle_flag_reward.connect(_on_cycle_flag_reward)
 	EventBus.commander_mode_changed.connect(_on_mode_changed)
 	EventBus.state_changed.connect(_on_wave_state_changed.unbind(1))
 	EventBus.camera_frame_changed.connect(_on_camera_frame_changed)
@@ -452,6 +462,12 @@ func _physics_process(delta: float) -> void:
 		velocity.x += _knockback_velocity.x
 		velocity.z += _knockback_velocity.z
 		_knockback_velocity = _knockback_velocity.move_toward(Vector3.ZERO, _knockback_decay * delta)
+	if _shift_timer > 0.0:
+		var shift_time := minf(delta, _shift_timer)
+		var shift_share := shift_time / delta if delta > 0.0 else 0.0
+		velocity.x += _shift_velocity.x * shift_share
+		velocity.z += _shift_velocity.z * shift_share
+		_shift_timer -= delta
 
 	var before_move := global_position
 	move_and_slide()
@@ -516,6 +532,11 @@ func _update_cooldowns_and_timers(delta: float) -> void:
 		if _combo_reset_timer <= 0.0:
 			current_combo_hit = 1
 
+	if _hit3_recovery >= 0.0:
+		_hit3_recovery += delta
+		if _hit3_recovery >= _hit3_attack_lock():
+			_hit3_recovery = -1.0
+
 
 ## True when the commander stands free of any action, hit reaction or push.
 func is_idle() -> bool:
@@ -564,7 +585,44 @@ func _command_busy_left(command: StringName) -> float:
 		left = maxf(left, _attack_timer if not _is_skill_command(command) or not _has_struck else 0.0)
 	if skill_runner != null and _is_skill_command(command):
 		left = maxf(left, skill_runner.get_cooldown_left(_skill_slot(command)))
+	if command == &"attack":
+		left = maxf(left, attack_lock_left())
 	return left
+
+
+func _hit3_move_lock() -> float:
+	return stats.combo_hit3_move_lock if stats != null else 0.2
+
+
+func _hit3_attack_lock() -> float:
+	return stats.combo_hit3_attack_lock if stats != null else 0.5
+
+
+## Game seconds until a swing may start again after the third combo hit.
+func attack_lock_left() -> float:
+	if _hit3_recovery < 0.0:
+		return 0.0
+	return maxf(0.0, _hit3_attack_lock() - _hit3_recovery)
+
+
+## True in the first part of the recovery after the third hit, until a dodge lifts it.
+func is_move_locked() -> bool:
+	return _hit3_recovery >= 0.0 and not _hit3_move_free and _hit3_recovery < _hit3_move_lock()
+
+
+## Slides the commander `distance` along `direction` over `duration` game seconds.
+func _start_shift(direction: Vector3, distance: float, duration: float) -> void:
+	var flat := Vector3(direction.x, 0.0, direction.z)
+	if flat.is_zero_approx() or distance <= 0.0 or duration <= 0.0:
+		_stop_shift()
+		return
+	_shift_velocity = flat.normalized() * (distance / duration)
+	_shift_timer = duration
+
+
+func _stop_shift() -> void:
+	_shift_velocity = Vector3.ZERO
+	_shift_timer = 0.0
 
 
 func _is_skill_command(command: StringName) -> bool:
@@ -801,6 +859,9 @@ func _start_dodge(camera: Camera3D, cut_cast := false) -> void:
 	is_dodging = true
 	_knockback_velocity = Vector3.ZERO
 	_knockback_decay = 0.0
+	# The dodge lifts the move lock of the third hit, not its attack lock.
+	_hit3_move_free = true
+	_stop_shift()
 	_hit_reaction_timer = 0.0
 	_post_action_timer = 0.0
 	_post_action_facing_dir = Vector3.ZERO
@@ -949,7 +1010,7 @@ func _taunt_enemies_in_range() -> void:
 
 
 func _update_movement(camera: Camera3D, delta: float) -> void:
-	if is_attacking:
+	if is_attacking or is_move_locked():
 		velocity.x = 0.0
 		velocity.z = 0.0
 		if not is_on_floor():
@@ -1147,6 +1208,8 @@ func _turn_model(delta: float, free_dir: Vector3) -> void:
 func _try_attack() -> void:
 	if is_commander_mode or is_dodging or is_attacking or is_using_skill:
 		return
+	if attack_lock_left() > 0.0:
+		return
 	if skill_runner != null and skill_runner.is_channeling():
 		return
 	_start_attack(current_combo_hit)
@@ -1169,7 +1232,24 @@ func _start_attack(hit_index: int) -> void:
 	_attack_strike_dir = aim_dir
 	_aim_pivot.rotation.y = atan2(_attack_strike_dir.x, _attack_strike_dir.z)
 
+	# Each swing steps forward, unless an enemy already stands in reach (no slipping through it).
+	var step: float = stats.sword_step_distance if stats != null else 0.0
+	if step > 0.0 and not _enemy_in_sword_reach(hit_index):
+		_start_shift(_attack_strike_dir, step, SWORD_STEP_DURATION)
+
 	_play_attack_animation(current_combo_hit)
+
+
+## True when a living enemy stands inside the area the swing `hit_index` would hit from here.
+func _enemy_in_sword_reach(hit_index: int) -> bool:
+	if stats == null or not is_inside_tree():
+		return false
+	var arc_deg: float = COMBO_HIT3_ARC_DEG if hit_index == 3 else stats.sword_arc_deg
+	for body in _query_sword_hits(get_stat(&"sword_range", 2.2), arc_deg, 1 if hit_index == 3 else 0):
+		var enemy := body as Enemy
+		if enemy != null and not enemy.is_dead:
+			return true
+	return false
 
 
 func _end_attack() -> void:
@@ -1182,14 +1262,24 @@ func _end_attack() -> void:
 	if current_combo_hit >= 3:
 		current_combo_hit = 1
 		_combo_reset_timer = 0.0
+		_start_hit3_recovery()
 	else:
 		current_combo_hit += 1
 		_combo_reset_timer = stats.combo_window if stats else 0.35
 
 
+## The third hit ends in a recovery: the commander recoils combo_hit3_recoil back over the move lock.
+func _start_hit3_recovery() -> void:
+	_hit3_recovery = 0.0
+	_hit3_move_free = false
+	var recoil: float = stats.combo_hit3_recoil if stats != null else 0.0
+	_start_shift(-_attack_strike_dir, recoil, _hit3_move_lock())
+
+
 func _interrupt_attack() -> void:
 	var struck := _has_struck
 	is_attacking = false
+	_stop_shift()
 	_attack_timer = 0.0
 	_has_struck = false
 	_post_action_timer = 0.0
@@ -1228,11 +1318,12 @@ func _execute_sword_strike(combo_step: int) -> void:
 
 	var max_targets: int = stats.sword_max_targets
 	var sword_raw := _get_sword_raw_damage()
+	# The sword pushes nothing by itself: a unit is pushed only while its poise is broken.
 	var knockback: float = 0.0
+	var poise: int = [stats.poise_hit1, stats.poise_hit2, stats.poise_hit3][clampi(combo_step - 1, 0, 2)]
 
 	if combo_step == 3:
 		sword_raw *= stats.combo_hit3_mult
-		knockback = stats.combo_hit3_knockback
 
 	var hits := _query_sword_hits(max_range, arc_deg, 1 if combo_step == 3 else 0)
 	var candidates: Array[Dictionary] = []
@@ -1286,6 +1377,7 @@ func _execute_sword_strike(combo_step: int) -> void:
 			knockback,
 			hit_dir
 		)
+		info.poise_damage = poise
 
 		if not target_node is Enemy and "provoked_by_player" in target_node:
 			target_node.set("provoked_by_player", true)
@@ -1459,6 +1551,10 @@ func take_damage(damage_input: Variant) -> void:
 		var kb_speed: float = (info.knockback_force * 2.0) / kb_duration
 		_knockback_velocity = kb_dir * kb_speed
 		_knockback_decay = kb_speed / kb_duration
+		_stop_shift()
+		# A knockback cuts the sword swing short; a running skill goes on. Plain hits never interrupt.
+		if is_attacking:
+			_interrupt_attack()
 
 	if not is_attacking and not is_dodging and not is_using_skill and health.hp > 0:
 		_hit_reaction_timer = KNOCKBACK_DURATION
@@ -1503,6 +1599,7 @@ func apply_stun(duration: float = -1.0) -> bool:
 		_interrupt_skill()
 	if _mode_switch != null:
 		_mode_switch.interrupt_recall()
+	_stop_shift()
 
 	_refresh_aura()
 	_hit_reaction_timer = 0.0
@@ -1635,6 +1732,11 @@ func _on_prep_started(_cleared_wave: int, _prestige_gain: int, _seconds_left: fl
 	_grant_prep_heal()
 
 
+## A cycle flag called early pays the same heal as a PREP.
+func _on_cycle_flag_reward(_flag_wave: int, _prestige_gain: int) -> void:
+	_grant_prep_heal()
+
+
 ## The PREP reward of the commander. In the Hazard Trial room it goes to the HP left outside.
 func _grant_prep_heal() -> void:
 	var heal_pct: float = stats.prep_heal_pct if stats else 0.10
@@ -1652,6 +1754,7 @@ func _recover_from_fall() -> void:
 		_interrupt_attack()
 	velocity = Vector3.ZERO
 	_knockback_velocity = Vector3.ZERO
+	_stop_shift()
 	global_position = _find_deploy_position()
 
 	var hp_before := health.hp
@@ -1679,6 +1782,8 @@ func _on_died() -> void:
 	_cmd_input.discard()
 	_knockback_velocity = Vector3.ZERO
 	_knockback_decay = 0.0
+	_stop_shift()
+	_hit3_recovery = -1.0
 	_hit_reaction_timer = 0.0
 	_post_action_timer = 0.0
 	_post_action_facing_dir = Vector3.ZERO
@@ -1699,6 +1804,8 @@ func _on_mode_changed(mode: StringName) -> void:
 	if is_commander_mode:
 		_knockback_velocity = Vector3.ZERO
 		_knockback_decay = 0.0
+		_stop_shift()
+		_hit3_recovery = -1.0
 		_hit_reaction_timer = 0.0
 		_post_action_timer = 0.0
 		_post_action_facing_dir = Vector3.ZERO
