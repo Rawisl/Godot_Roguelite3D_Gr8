@@ -37,7 +37,15 @@ var _fight_pending := false
 ## True while skip() builds the missing towers, so those builds do not count as tutorial steps.
 var _skipping := false
 
+## Off while the tower rework lands: the tower and build flow changes, so the old steps would
+## break. A disabled service never joins the tutorial group, so every reader sees no tutorial.
+## Turn it back on once the tutorial is rewritten for the new rules.
+@export var enabled: bool = false
+
 func _ready() -> void:
+	if not enabled:
+		set_process(false)
+		return
 	add_to_group(&"tutorial")
 	EventBus.run_started.connect(begin_if_needed)
 	EventBus.tower_built.connect(_on_tower_built)
@@ -58,7 +66,7 @@ func begin_if_needed() -> void:
 	if bool(SaveManager.get_section(SaveManager.FLAGS).get("tutorial_done", false)) or _start_wave() > 1:
 		_set_step(OFF)
 		return
-	_starters = {ARROW: GameConfig.starter_arrow_slot, CANNON: GameConfig.starter_cannon_slot}
+	_starters = {ARROW: &"W1", CANNON: &"W2"}  # tutorial is disabled; to be rewritten
 	_built.clear()
 	_fight_pending = false
 	_set_step(BUILD_ARROW)

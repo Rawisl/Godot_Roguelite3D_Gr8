@@ -4,13 +4,13 @@ extends Node
 ## buffer for a command pressed just before the commander can act, and drops held keys
 ## on context changes so they must be released and pressed again.
 
-## Ordered by priority: Dodge > Skill > Attack > Mode switch. Skills keep slot order.
+## Ordered by priority: Dodge > Skill > Attack. Skills keep slot order.
 const COMMANDS: Array[StringName] = [
-	&"dodge", &"battle_cry", &"skill_1", &"skill_2", &"skill_3", &"attack", &"mode_switch",
+	&"dodge", &"battle_cry", &"skill_1", &"skill_2", &"skill_3", &"attack",
 ]
 const MOVE_ACTIONS: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right"]
 ## These are never queued: they are either accepted now or ignored.
-const UNBUFFERED: Array[StringName] = [&"mode_switch"]
+const UNBUFFERED: Array[StringName] = []
 
 ## How long before the commander can act again a press is still remembered.
 var buffer_time: float = 0.15
@@ -25,8 +25,7 @@ func _ready() -> void:
 	for action in MOVE_ACTIONS + COMMANDS:
 		if InputMap.has_action(action):
 			_actions.append(action)
-	EventBus.commander_mode_changed.connect(_on_context_changed)
-	EventBus.town_state_changed.connect(_on_context_changed.unbind(1))
+	EventBus.town_state_changed.connect(_on_context_changed)
 	EventBus.pause_changed.connect(_on_context_changed)
 	EventBus.state_changed.connect(_on_context_changed.unbind(1))
 	ScreenManager.dialog_context_changed.connect(clear_held)
@@ -123,6 +122,4 @@ func _rank(command: StringName) -> int:
 			return 0
 		&"attack":
 			return 2
-		&"mode_switch":
-			return 3
 	return 1

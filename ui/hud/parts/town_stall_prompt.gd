@@ -44,12 +44,12 @@ func _process(_delta: float) -> void:
 
 
 ## The stall the commander can use right now, STALL_NONE when none: it has to be inside the
-## quarter, on its feet, out of the overview, with nothing pausing the game.
+## quarter, on its feet, with nothing pausing the game.
 static func stall_in_reach(tree: SceneTree) -> StringName:
 	var commander := tree.get_first_node_in_group(&"commander")
 	var town: TownState = commander.get(&"town_state") if commander != null else null
 	var area := TownArea.find(tree)
-	if town == null or area == null or not town.in_town or town.overview or town.is_landing():
+	if town == null or area == null or not town.in_town or town.is_landing():
 		return TownArea.STALL_NONE
 	if commander.is_dead or TimeManager.is_paused or ScreenManager.has_dialog():
 		return TownArea.STALL_NONE

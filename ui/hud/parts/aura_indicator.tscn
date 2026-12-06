@@ -1,0 +1,34 @@
+[gd_scene format=3 uid="uid://chvg4qcatao1s"]
+
+[ext_resource type="Script" uid="uid://6qxrok3y2xpm" path="res://ui/hud/parts/aura_indicator.gd" id="1_c7ii2"]
+[ext_resource type="Texture2D" uid="uid://bqf3fkb7vl7rp" path="res://art/icons/aura_icon.png" id="4_aura"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxFlat_badge"]
+
+[node name="AuraIndicator" type="HBoxContainer" unique_id=56844471]
+mouse_filter = 2
+theme_override_constants/separation = 8
+script = ExtResource("1_c7ii2")
+
+[node name="AuraBadge" type="Panel" parent="."]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 1
+theme_override_styles/panel = SubResource("StyleBoxFlat_badge")
+
+[node name="AuraIcon" type="TextureRect" parent="AuraBadge"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = 3.0
+offset_right = -3.0
+offset_bottom = -3.0
+mouse_filter = 2
+texture = ExtResource("4_aura")
+expand_mode = 1
+stretch_mode = 5

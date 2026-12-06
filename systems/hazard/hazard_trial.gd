@@ -11,7 +11,6 @@ const DIED := &"DIED"
 const REASON_STATE := &"hud.hazard.state"
 const REASON_PAUSED := &"hud.hazard.paused"
 const REASON_DIALOG := &"hud.hazard.dialog"
-const REASON_FRONTLINE := &"hud.hazard.frontline"
 const REASON_USED := &"hud.hazard.used"
 const REASON_NO_ROOM := &"hud.hazard.no_room"
 
@@ -167,14 +166,13 @@ func entry_refusal() -> StringName:
 	if rs.hazard_used:
 		return REASON_USED
 	var commander := _find_commander()
-	if commander == null or bool(commander.get(&"is_commander_mode")):
-		return REASON_FRONTLINE
+	if commander == null:
+		return REASON_STATE
 	var health := commander.get(&"health") as HealthComponent
 	if health == null or not health.is_alive():
 		return REASON_STATE
-	var mode_switch := commander.get_node_or_null(^"ModeSwitch") as ModeSwitch
 	var weapon_swap := commander.get_node_or_null(^"WeaponSwap") as WeaponSwap
-	if (mode_switch != null and mode_switch.is_busy()) or (weapon_swap != null and weapon_swap.is_wheel_open()):
+	if weapon_swap != null and weapon_swap.is_wheel_open():
 		return REASON_DIALOG
 	if ScreenManager.has_dialog() or get_tree().has_group(&"frees_cursor"):
 		return REASON_DIALOG

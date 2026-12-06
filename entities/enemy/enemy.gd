@@ -72,8 +72,22 @@ var nav_progress: float = 0.0
 var speed_multiplier: float = 1.0
 ## Slow from weapon effects: share of speed lost and game seconds left. Kept apart from
 ## speed_multiplier, which is overwritten when the unit enrages or changes phase.
-var slow_pct: float = 0.0
-var slow_timer: float = 0.0
+## One entry per source id: {pct, left}. A new hit of the same source refreshes its entry. The
+## slow that applies is worked out by get_slow_factor() from every active source.
+var _slows: Dictionary = {}
+## Largest slow among the active sources (the number a status icon shows), 0 when not slowed.
+var slow_pct: float:
+	get: return 1.0 - get_slow_factor()
+## Game seconds left of the longest active slow, 0 when not slowed.
+var slow_timer: float:
+	get:
+		var left := 0.0
+		for entry in _slows.values():
+			left = maxf(left, float(entry["left"]))
+		return left
+## Wound (the Trong thuong card): share of extra damage taken and game seconds left.
+var wound_pct: float = 0.0
+var wound_timer: float = 0.0
 ## Burn: damage per tick, game seconds left, progress to the next tick and who set it.
 var burn_per_tick: float = 0.0
 var burn_timer: float = 0.0
@@ -124,6 +138,13 @@ var _hero_roll_ready_at: float = 0.0
 var _hero_in_range: bool = false
 ## Seeded by the wave manager from the run seed, so a run replays the same rolls.
 var hero_rng := RandomNumberGenerator.new()
+## Order of spawning, unique per enemy; gives towers a stable order to pick volley targets in.
+static var _next_spawn_serial: int = 0
+var spawn_serial: int = _take_spawn_serial()
+
+static func _take_spawn_serial() -> int:
+	_next_spawn_serial += 1
+	return _next_spawn_serial
 ## True from spawn until the first contact with the hero or the Fortress (spawn_rush_speed_mult).
 var rush_active: bool = false
 ## Bosses only: hit by the commander, minds it for aggro_duration.
@@ -203,7 +224,6 @@ var anim_player: AnimationPlayer = null
 var _base_anim_speed: float = 1.0
  
 # Shared node cache per physics frame to avoid get_nodes_in_group garbage collection overhead
-static var _cached_barricades: Array[Node] = []
 static var _cached_towers: Array[Node] = []
 static var _cached_enemies: Array[Node] = []
 static var _last_cache_frame: int = -1
@@ -211,7 +231,6 @@ static var _node_cache_events_connected := false
 
 static func invalidate_node_cache() -> void:
 	_last_cache_frame = -1
-	_cached_barricades.clear()
 	_cached_towers.clear()
 	_cached_enemies.clear()
 # Shared lane reference used for nav_progress calculation.
@@ -268,7 +287,6 @@ func _ready() -> void:
 		_node_cache_events_connected = true
 		EventBus.tower_built.connect(func(_slot_id, _type): invalidate_node_cache())
 		EventBus.tower_destroyed.connect(func(_slot_id): invalidate_node_cache())
-		EventBus.tower_sold.connect(func(_slot_id): invalidate_node_cache())
 
 	# Phase-offset timers to prevent frame spikes across groups
 	_path_timer = randf_range(0.0, PATH_UPDATE_INTERVAL)
@@ -295,7 +313,7 @@ func _ready() -> void:
 	nav.radius = data.agent_radius if (data != null and "agent_radius" in data) else 0.5
 	nav.path_desired_distance = 1.0
 	nav.target_desired_distance = data.attack_range if data else 1.0
-	# Steer around Barricades, rubble (NavigationObstacle3D) and static obstacles;
+	# Steer around rubble (NavigationObstacle3D) and static obstacles;
 	# layer 2 is used for units and layer 1 for obstacles, so units do not avoid each other.
 	nav.avoidance_enabled = true
 	nav.avoidance_layers = 2
@@ -427,7 +445,7 @@ func _resolve_initial_target() -> void:
 		_find_default_target()
  
 ## Walking and flying units both use the projection on the
-## lane, never the navmesh path, so walking around a Barricade does not change the order.
+## lane, never the navmesh path, so walking around an obstacle does not change the order.
 ## Without a lane_curve the projection on x is used (fallback, the Fortress is on -x).
 func update_nav_progress() -> void:
 	var lane := _get_lane()
@@ -765,7 +783,7 @@ func _get_explosion_position() -> Vector3:
 
 
 ## Deals explode_damage (BLAST) in explode_radius around the unit to the commander in Frontline,
-## every tower (wall slots included), Barricade and the Fortress. Never to other units. The
+## every tower (wall slots included) and the Fortress. Never to other units. The
 ## commander takes nothing while dodging or in Commander mode (its own damage rules).
 func detonate() -> Array[Node3D]:
 	var hits: Array[Node3D] = []
@@ -777,7 +795,7 @@ func detonate() -> Array[Node3D]:
 	var explosion_pos := _get_explosion_position()
 	var amount := get_explode_damage()
 	var targets: Array[Node3D] = []
-	for grp in [&"commander", &"tower", &"barricade", &"fortress"]:
+	for grp in [&"commander", &"tower", &"fortress"]:
 		for node in tree.get_nodes_in_group(grp):
 			var n3d := node as Node3D
 			if n3d == null or not is_instance_valid(n3d) or targets.has(n3d):
@@ -1069,7 +1087,7 @@ func _has_navmesh() -> bool:
 
 
 ## When no path reaches the target (buildings and the commander close a narrow point), the unit
-## attacks the nearest ground tower or Barricade to open a way, and goes back to its usual
+## attacks the nearest ground tower to open a way, and goes back to its usual
 ## targets once a path to the Fortress exists again.
 func _check_blocked_path() -> void:
 	if not _has_navmesh() or is_frenzied or _is_charger():
@@ -1102,16 +1120,16 @@ func _fortress_reachable() -> bool:
 
 
 func _is_structure(t: Node3D) -> bool:
-	return is_instance_valid(t) and (t.is_in_group(&"tower") or t.is_in_group(&"barricade"))
+	return is_instance_valid(t) and t.is_in_group(&"tower")
 
 
-## The nearest ground tower or Barricade by straight distance, in any direction. Wall towers are
+## The nearest ground tower by straight distance, in any direction. Wall towers are
 ## out of reach from the lane and never chosen.
 func _find_breakthrough_structure() -> Node3D:
 	_update_node_cache()
 	var best: Node3D = null
 	var best_dist := INF
-	for list: Array[Node] in [_cached_towers, _cached_barricades]:
+	for list: Array[Node] in [_cached_towers]:
 		for node in list:
 			var n := node as Node3D
 			if n == null or not is_instance_valid(n) or not _is_target_valid(n) or _is_wall_tower(n):
@@ -1124,8 +1142,6 @@ func _find_breakthrough_structure() -> Node3D:
 
 
 func _is_wall_tower(n: Node3D) -> bool:
-	if _is_barricade(n):
-		return false
 	if n.is_in_group(&"tower_wall"):
 		return true
 	if "slot" in n and n.slot != null and "zone" in n.slot:
@@ -1402,10 +1418,10 @@ func _hit_charge_tower(tower: Tower) -> void:
 func _hit_charge_commander(commander: Node3D) -> void:
 	if TimeManager.game_time < _charge_hit_ready_at or not is_instance_valid(commander) or not commander.has_method(&"take_damage"):
 		return
-	if commander.is_queued_for_deletion() or bool(commander.get(&"is_dead")) or bool(commander.get(&"is_commander_mode")) \
+	if commander.is_queued_for_deletion() or bool(commander.get(&"is_dead")) \
 			or (commander.has_method(&"is_in_town") and commander.is_in_town()):
 		return
-	if bool(commander.get(&"is_dodging")) or bool(commander.get(&"is_deploying")):
+	if bool(commander.get(&"is_dodging")):
 		return
 	_charge_hit_ready_at = TimeManager.game_time + GameConfig.charge_commander_cooldown
 	var hit_direction := commander.global_position - global_position
@@ -1418,19 +1434,43 @@ func _hit_charge_commander(commander: Node3D) -> void:
 ## Slows the unit by pct (0.2 = 20% slower) for duration game seconds. A new hit only refreshes
 ## the slow, it never adds up. Refused for dead or spawning units and when the hit's damage type
 ## cannot hurt the unit (resist 0). damage_type -1 means no type to check.
-func apply_slow(pct: float, duration: float, damage_type: int = -1) -> bool:
+func apply_slow(pct: float, duration: float, damage_type: int = -1, source: StringName = &"other") -> bool:
 	if is_dead or spawn_grace or duration <= 0.0 or pct <= 0.0:
 		return false
 	if damage_type >= 0 and has_method(&"get_resist") and float(call(&"get_resist", damage_type)) <= 0.0:
 		return false
-	slow_pct = clampf(pct, 0.0, 1.0)
-	slow_timer = duration
+	_slows[source] = {"pct": clampf(pct, 0.0, 1.0), "left": duration}
 	return true
 
 
-## 1.0 while not slowed, otherwise the share of speed that is left.
+## 1.0 while not slowed, otherwise the share of speed that is left. Sources combine as
+## x * (1 + y) * (1 + z) ...: x is the smallest slow among the active sources and y, z the others
+## (frost sword 20% and the Bang gia card 30% give 0.2 * 1.3 = 26%). Never above 95%.
 func get_slow_factor() -> float:
-	return 1.0 - slow_pct if slow_timer > 0.0 else 1.0
+	return 1.0 - slow_total(_slows)
+
+
+static func slow_total(slows: Dictionary) -> float:
+	var pcts: Array[float] = []
+	for entry in slows.values():
+		pcts.append(float(entry["pct"]))
+	if pcts.is_empty():
+		return 0.0
+	pcts.sort()
+	var total := pcts[0]
+	for i in range(1, pcts.size()):
+		total *= 1.0 + pcts[i]
+	return minf(total, 0.95)
+
+
+## Wound: the unit takes pct more damage for duration game seconds. A new hit only refreshes the
+## time (and the share, when the card level went up); it never stacks.
+func apply_wound(pct: float, duration: float) -> bool:
+	if is_dead or pct <= 0.0 or duration <= 0.0:
+		return false
+	wound_pct = pct
+	wound_timer = duration
+	return true
 
 
 ## Sets the unit on fire: raw_total damage spread evenly over duration game seconds, one tick per
@@ -1456,10 +1496,15 @@ func apply_burn(raw_total: float, duration: float, damage_type: Enums.DamageType
 func _tick_status(delta: float) -> void:
 	if is_dead:
 		return
-	if slow_timer > 0.0:
-		slow_timer = maxf(0.0, slow_timer - delta)
-		if slow_timer == 0.0:
-			slow_pct = 0.0
+	if not _slows.is_empty():
+		for source in _slows.keys():
+			_slows[source]["left"] = float(_slows[source]["left"]) - delta
+			if float(_slows[source]["left"]) <= 0.0:
+				_slows.erase(source)
+	if wound_timer > 0.0:
+		wound_timer = maxf(0.0, wound_timer - delta)
+		if wound_timer == 0.0:
+			wound_pct = 0.0
 	if burn_timer > 0.0:
 		var step := minf(delta, burn_timer)
 		burn_timer -= step
@@ -1849,7 +1894,6 @@ func _update_node_cache() -> void:
 	var cur_frame := Engine.get_physics_frames()
 	if _last_cache_frame != cur_frame or cur_frame <= 1:
 		_last_cache_frame = cur_frame
-		_cached_barricades = get_tree().get_nodes_in_group(&"barricade")
 		_cached_towers = get_tree().get_nodes_in_group(&"tower")
 		_cached_enemies = get_tree().get_nodes_in_group(&"enemy")
  
@@ -1868,8 +1912,6 @@ func _is_target_valid(t: Node3D) -> bool:
 	if t.is_in_group(&"commander"):
 		if t.has_method(&"is_in_hazard_room") and bool(t.call(&"is_in_hazard_room")) != in_hazard_room:
 			return false
-		if "is_commander_mode" in t and t.is_commander_mode:
-			return false
 		if t.has_method(&"is_in_town") and t.is_in_town():
 			return false
 		if "health" in t and t.health != null and t.health.hp <= 0:
@@ -1877,11 +1919,6 @@ func _is_target_valid(t: Node3D) -> bool:
 		return true
  
 	if t.is_in_group(&"fortress"):
-		if "health" in t and t.health != null and t.health.hp <= 0:
-			return false
-		return true
- 
-	if t.is_in_group(&"barricade") or _is_barricade(t):
 		if "health" in t and t.health != null and t.health.hp <= 0:
 			return false
 		return true
@@ -1911,16 +1948,6 @@ func _is_target_valid(t: Node3D) -> bool:
  
 	return false
  
-func _is_barricade(node: Node) -> bool:
-	if node == null or not is_instance_valid(node):
-		return false
-	if node.is_in_group(&"barricade"):
-		return true
-	if "data" in node and node.data != null and "id" in node.data:
-		if node.data.id == &"barricade":
-			return true
-	return false
- 
 func _get_valid_commander() -> Node3D:
 	var cmd := get_tree().get_first_node_in_group(&"commander") as Node3D
 	if cmd != null and _is_target_valid(cmd):
@@ -1933,50 +1960,6 @@ func _get_valid_fortress() -> Node3D:
 		return fortress
 	return null
  
-func _find_closest_valid_barricade() -> Node3D:
-	_update_node_cache()
-	var closest: Node3D = null
-	var min_score: float = INF
-	var best_id: int = 0
- 
-	var candidates: Array[Node] = []
-	for b in _cached_barricades:
-		if b not in candidates:
-			candidates.append(b)
-	for tw in _cached_towers:
-		if _is_barricade(tw) and tw not in candidates:
-			candidates.append(tw)
- 
-	for b in candidates:
-		var b_node := b as Node3D
-		if b_node != null and is_instance_valid(b_node) and _is_target_valid(b_node):
-			if not _is_target_ahead(b_node.global_position):
-				continue
-			var d := global_position.distance_to(b_node.global_position)
-			var weight: float = 1.0
-			if "aggro_weight" in b_node:
-				weight = float(b_node.aggro_weight)
-			elif "level" in b_node:
-				var lv: int = b_node.level
-				if lv == 2:
-					weight = 1.2
-				elif lv >= 3:
-					weight = 1.5
-			var score: float = d / maxf(0.1, weight)
- 
-			# Tie-break: score first, then instance id.
-			if score < min_score - 0.001:
-				min_score = score
-				closest = b_node
-				best_id = b_node.get_instance_id()
-			elif absf(score - min_score) <= 0.001:
-				var cur_id := b_node.get_instance_id()
-				if cur_id < best_id:
-					min_score = score
-					closest = b_node
-					best_id = cur_id
-	return closest
- 
 func _find_closest_valid_tower(wall_only: bool) -> Node3D:
 	_update_node_cache()
 	var closest: Node3D = null
@@ -1985,8 +1968,6 @@ func _find_closest_valid_tower(wall_only: bool) -> Node3D:
 	for tw in _cached_towers:
 		var tw_node := tw as Node3D
 		if tw_node != null and is_instance_valid(tw_node) and _is_target_valid(tw_node):
-			if _is_barricade(tw_node):
-				continue
 			var is_wall: bool = false
 			if tw_node.is_in_group(&"tower_wall"):
 				is_wall = true
@@ -2024,8 +2005,6 @@ func _find_closest_valid_tower_any() -> Node3D:
 	for tw in _cached_towers:
 		var tw_node := tw as Node3D
 		if tw_node != null and is_instance_valid(tw_node) and _is_target_valid(tw_node):
-			if _is_barricade(tw_node):
-				continue
 			if not _is_target_ahead(tw_node.global_position):
 				continue
 			var d := global_position.distance_to(tw_node.global_position)
@@ -2110,12 +2089,6 @@ func _find_best_target() -> void:
 						set_target(cmd)
 						return
  
-			&"BARRICADE":
-				var closest_barricade := _find_closest_valid_barricade()
-				if closest_barricade != null:
-					set_target(closest_barricade)
-					return
- 
 			&"TOWER":
 				var closest_tower := _find_closest_valid_tower_any()
 				if closest_tower != null:
@@ -2151,7 +2124,7 @@ func _find_best_target() -> void:
  
 func _find_default_target() -> void:
 	if in_hazard_room:
-		# The room has no tower, Barricade or Fortress: the commander is the only target.
+		# The room has no tower or Fortress: the commander is the only target.
 		var cmd := _get_valid_commander()
 		if cmd != null:
 			set_target(cmd)
@@ -2221,7 +2194,6 @@ func _try_hold_melee_slot(t: Node3D) -> bool:
 
 ## Distance used by crowd_claim_distance and crowd_wait_ring. The Fortress measures along the
 ## corridor (X axis) to the gate, since its slots are spread across the gate width; towers and
-## Barricades measure the flat distance to their centre.
 func _slot_target_distance(t: Node3D) -> float:
 	if t.is_in_group(&"fortress"):
 		return absf(global_position.x - t.get_melee_slot_position(self).x)
@@ -2305,13 +2277,13 @@ func _melee_reach() -> float:
 
 
 ## How far a melee swing at the hero steps forward as it lands (GameConfig.enemy_attack_lunge).
-## Swings at towers, the Fortress or a Barricade stand on their slot and do not step.
+## Swings at towers, or the Fortress stand on their slot and do not step.
 func _attack_lunge() -> float:
 	if data == null or data.is_ranged or not _is_hero(current_target):
 		return 0.0
 	return GameConfig.enemy_attack_lunge
 
-## Targets with widely spaced slots (Barricade) ask units to walk onto their slot before swinging,
+## Targets with widely spaced slots ask units to walk onto their slot before swinging,
 ## so they do not stop attack_range short and block the way to the slots next to them.
 func _slot_arrive_distance(t: Node3D) -> float:
 	if t == null or not is_instance_valid(t) or not t.has_method(&"get_melee_arrive_distance"):
@@ -2516,11 +2488,12 @@ func _notify_weapon_hit(info: DamageInfo, actual_damage: int) -> void:
 ## Product of the receiver's damage reduction factors (the curse card), which may depend on who
 ## dealt info. 1.0 = none.
 func get_taken_mult(info: DamageInfo = null) -> float:
+	var wound := 1.0 + wound_pct if wound_timer > 0.0 else 1.0
 	if curse == null:
-		return 1.0
+		return wound
 	if info != null and info.is_from_commander():
-		return curse.taken_mult_commander
-	return curse.taken_mult_other
+		return curse.taken_mult_commander * wound
+	return curse.taken_mult_other * wound
 
  
 ## Staggers the enemy and pushes it about `distance` metres along `direction`.

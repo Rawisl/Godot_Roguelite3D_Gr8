@@ -85,7 +85,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(_delta: float) -> void:
-	# A pause keeps the panel; walking away, leaving or opening the overview closes it.
+	# A pause keeps the panel; walking away or leaving closes it.
 	if visible and not TimeManager.is_paused and not ScreenManager.has_dialog() \
 			and TownStallPrompt.stall_in_reach(get_tree()) != stall:
 		hide()

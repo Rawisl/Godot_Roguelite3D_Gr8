@@ -936,7 +936,7 @@ func _apply_combo_hit(target: Node3D, base_damage: int, knockback: float) -> boo
 	if is_cmd and bool(target.get("is_dodging")):
 		return false
 	var kb := 0.0
-	if is_cmd and not bool(target.get("is_deploying")):
+	if is_cmd:
 		kb = knockback
 	var diff := target.global_position - global_position
 	diff.y = 0.0
@@ -1234,9 +1234,8 @@ func execute_stomp(custom_radius: float = -1.0, custom_shake: float = -1.0, dama
 		if is_cmd and is_dodge:
 			continue
 
-		var is_deploy: bool = bool(tgt.get("is_deploying")) if is_cmd else false
 		var kb: float = 0.0
-		if is_cmd and not is_deploy:
+		if is_cmd:
 			kb = stomp_knockback
 
 		var dmg := effective_stomp_damage if is_equal_approx(damage_mult, 1.0) else maxi(1, int(round(effective_stomp_damage * damage_mult)))

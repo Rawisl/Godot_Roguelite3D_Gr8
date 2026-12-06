@@ -33,7 +33,6 @@ func _ready() -> void:
 	_commander = get_parent() as CharacterBody3D
 	_commander.health.damaged.connect(cancel_cast.unbind(2))
 	EventBus.commander_died.connect(cancel_cast)
-	EventBus.commander_mode_changed.connect(cancel_cast.unbind(1))
 	EventBus.wave_started.connect(_on_wave_started)
 	EventBus.run_started.connect(reset)
 	EventBus.run_ended.connect(cancel_cast.unbind(2))
@@ -144,7 +143,7 @@ func is_casting() -> bool:
 func start_cast() -> bool:
 	if scrolls <= 0 or is_casting() or not _can_use() or _commander.is_in_town():
 		return false
-	if _commander.is_stunned or _commander.is_dodging or _commander.is_deploying or _commander.is_recalling():
+	if _commander.is_stunned or _commander.is_dodging:
 		return false
 	if TownArea.find(get_tree()) == null:
 		return false
@@ -189,7 +188,7 @@ func cancel_cast() -> void:
 func _can_use() -> bool:
 	if TimeManager.is_paused or get_tree().paused or ScreenManager.has_dialog():
 		return false
-	if _commander.is_dead or _commander.is_commander_mode or _commander.is_in_hazard_room():
+	if _commander.is_dead or _commander.is_in_hazard_room():
 		return false
 	return _commander.get_wave_state() != &"BOSS_INTRO"
 #endregion

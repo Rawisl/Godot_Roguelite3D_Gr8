@@ -436,8 +436,6 @@ func _find_structure_target() -> Node3D:
 	for rule in data.target_rules:
 		var found: Node3D = null
 		match rule:
-			&"BARRICADE":
-				found = _find_closest_valid_barricade()
 			&"TOWER":
 				found = _find_closest_valid_tower_any()
 			&"TOWER_GROUND":
@@ -821,7 +819,6 @@ func _find_blocking_structure() -> Node3D:
 	var best: Node3D = null
 	var min_dist: float = INF
 	var candidates: Array[Node] = []
-	candidates.append_array(tree.get_nodes_in_group(&"barricade"))
 	candidates.append_array(tree.get_nodes_in_group(&"tower"))
 	for cand in candidates:
 		var n3d := cand as Node3D

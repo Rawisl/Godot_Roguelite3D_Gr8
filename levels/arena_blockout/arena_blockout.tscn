@@ -187,7 +187,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.55, 0, 0)
 script = ExtResource("camera_bounds")
 size = Vector2(76.5, 45)
 frontline_depth = 39.0
-camera_size_overview = 23.5
 
 [node name="Terrain" type="Node3D" parent="." unique_id=1947772025]
 

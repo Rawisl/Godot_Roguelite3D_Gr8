@@ -1,9 +1,9 @@
 class_name EmergencyRepair
 extends Node
 ## The one Fortress repair: key R on the HUD and the button of the Fortress panel
-## both end here. It runs in combat or PREP, in either mode, when three things hold: a charge is
+## both end here. It runs in combat or PREP when three things hold: a charge is
 ## left and the cooldown is over, the run has repair_mithril_cost Mithril, and the commander is
-## near the Fortress (ModeSwitch.is_near_fortress). One repair takes a charge and the Mithril,
+## near the Fortress (DeployLocator.is_near_fortress). One repair takes a charge and the Mithril,
 ## heals emg_repair_heal_pct of max HP and starts the cooldown, all in one step.
 ## A boss killed on the map gives one charge back in the frame it dies, unless the Fortress or the
 ## commander falls in that same frame (whichever signal comes first).
@@ -133,13 +133,13 @@ func get_mithril() -> int:
 	return rs.mithril if rs != null else 0
 
 
-## Asks the commander's ModeSwitch.
+## Asks the commander's DeployLocator.
 func is_near_fortress() -> bool:
 	var commander := get_parent()
-	var switch: Node = commander.get_node_or_null("ModeSwitch") if commander != null else null
-	if switch != null and switch.has_method(&"is_near_fortress"):
-		return bool(switch.call(&"is_near_fortress"))
-	return commander != null and commander.get(&"is_commander_mode") == true
+	var locator: Node = commander.get_node_or_null("DeployLocator") if commander != null else null
+	if locator != null and locator.has_method(&"is_near_fortress"):
+		return bool(locator.call(&"is_near_fortress"))
+	return false
 
 
 ## Runs the repair. Returns the HP healed, 0 when refused: nothing is spent then, every

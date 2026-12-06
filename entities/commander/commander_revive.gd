@@ -146,7 +146,7 @@ func _finish() -> void:
 
 
 ## Walking out through the gate starts the clock of a waiting buff.
-func _on_town_state_changed(inside: bool, _overview: bool) -> void:
+func _on_town_state_changed(inside: bool) -> void:
 	if inside or buff == BUFF_NONE or buff_running:
 		return
 	buff_running = true

@@ -136,8 +136,6 @@ var _equipped_weapon_data: WeaponData
 var _weapon_run_state: RunState
 var _weapon_model: Node
 var _warned_weapon_mount := false
-var is_commander_mode: bool = false
-var is_deploying: bool = false
 var is_dead: bool = false
 
 var _knockback_velocity: Vector3 = Vector3.ZERO
@@ -255,7 +253,7 @@ var _third_person_view: bool = false
 ## Every gameplay read of a commander stat goes through this block.
 var stat_block: StatBlock
 var _stat_applier: StatCardApplier
-var _mode_switch: ModeSwitch
+var _deploy_locator: DeployLocator
 ## Keys 1-3: active skill slots, cooldowns and levels.
 var skill_runner: SkillRunner
 var hazard_trial_state: HazardTrialState
@@ -283,15 +281,13 @@ func _ready() -> void:
 	_setup_slash_trails()
 	_setup_input()
 	_setup_emergency_repair()
-	_setup_heal_channel()
-	_setup_mode_switch()
+	_setup_deploy_locator()
 	_setup_skill_runner()
 	_setup_hazard_trial_state()
 	_setup_weapon_swap()
 	_setup_town_and_revive()
 	EventBus.prep_started.connect(_on_prep_started)
 	EventBus.cycle_flag_reward.connect(_on_cycle_flag_reward)
-	EventBus.commander_mode_changed.connect(_on_mode_changed)
 	EventBus.state_changed.connect(_on_wave_state_changed.unbind(1))
 	EventBus.camera_frame_changed.connect(_on_camera_frame_changed)
 	EventBus.camera_view_changed.connect(_on_camera_view_changed)
@@ -397,16 +393,10 @@ func _setup_emergency_repair() -> void:
 	add_child(repair)
 
 
-func _setup_heal_channel() -> void:
-	var channel := HealChannel.new()
-	channel.name = "HealChannel"
-	add_child(channel)
-
-
-func _setup_mode_switch() -> void:
-	_mode_switch = ModeSwitch.new()
-	_mode_switch.name = "ModeSwitch"
-	add_child(_mode_switch)
+func _setup_deploy_locator() -> void:
+	_deploy_locator = DeployLocator.new()
+	_deploy_locator.name = "DeployLocator"
+	add_child(_deploy_locator)
 
 
 func _setup_skill_runner() -> void:
@@ -448,9 +438,9 @@ func is_in_town() -> bool:
 	return town_state != null and town_state.in_town
 
 
-## Nothing outside can hurt or target the commander on the wall or in the fortress quarter.
+## Nothing outside can hurt or target the commander in the fortress quarter.
 func is_untouchable() -> bool:
-	return is_commander_mode or is_in_town()
+	return is_in_town()
 
 
 ## Down, or inside the quarter while a wave is on the map: no building, upgrading or repairing.
@@ -526,11 +516,11 @@ func play_travel_rise(seconds: float) -> void:
 	town_state.lock_input(seconds)
 
 
-## Standing still for the scroll. Moving, dodging or the mode key give the cast up.
+## Standing still for the scroll. Moving or dodging gives the cast up.
 func _is_held_by_cast(command: StringName, delta: float) -> bool:
 	if town_supplies == null or not town_supplies.is_casting():
 		return false
-	if command == &"dodge" or command == &"mode_switch" or is_trying_to_move():
+	if command == &"dodge" or is_trying_to_move():
 		town_supplies.cancel_cast()
 		return false
 	velocity.x = 0.0
@@ -610,15 +600,6 @@ func _physics_process(delta: float) -> void:
 		_physics_in_town(camera, delta)
 		return
 
-	if is_commander_mode:
-		if _cmd_input.next_command(_command_busy_left) == &"mode_switch":
-			_mode_switch.request()
-		_cmd_input.discard()
-		velocity = Vector3.ZERO
-		move_and_slide()
-		_play_idle_when_free()
-		return
-
 	if is_stunned:
 		_cmd_input.discard()
 		velocity.x = 0.0
@@ -640,11 +621,6 @@ func _physics_process(delta: float) -> void:
 	var command := _cmd_input.next_command(_command_busy_left)
 	if _is_held_by_cast(command, delta):
 		return
-	if is_recalling() and ((command != &"" and command != &"mode_switch") or is_trying_to_move()):
-		_mode_switch.interrupt_recall()
-	if command == &"mode_switch":
-		_mode_switch.request()
-		command = &""
 	_execute_command(command, camera)
 	_keep_channel_spin_playing()
 	_keep_cast_pose()
@@ -652,7 +628,7 @@ func _physics_process(delta: float) -> void:
 
 	if is_dodging:
 		_update_dodge_movement(delta)
-	elif (is_using_skill and _skill_locks_movement) or is_recalling():
+	elif is_using_skill and _skill_locks_movement:
 		_update_skill_movement(delta)
 		if _cast_clip == &"" and _held_skill == &"":
 			_play_idle_when_free()
@@ -686,18 +662,14 @@ func _physics_process(delta: float) -> void:
 		_debug_report_speed(delta)
 
 
-## In the fortress quarter the commander walks and dodges; the mode key opens the overview.
+## In the fortress quarter the commander walks and dodges.
 func _physics_in_town(camera: Camera3D, delta: float) -> void:
 	_update_aim(camera)
 	var command := _cmd_input.next_command(_command_busy_left)
-	if command == &"mode_switch":
-		town_state.toggle_overview()
-	if town_state.overview or town_state.is_landing():
+	if town_state.is_landing():
 		_cmd_input.discard()
 		velocity = Vector3.ZERO
 		move_and_slide()
-		if not town_state.is_landing():
-			_play_idle_when_free()
 		return
 	if command == &"dodge":
 		_execute_command(command, camera)
@@ -773,15 +745,11 @@ func _update_cooldowns_and_timers(delta: float) -> void:
 
 ## True when the commander stands free of any action, hit reaction or push.
 func is_idle() -> bool:
-	if is_dead or is_commander_mode or is_deploying or is_stunned or is_recalling():
+	if is_dead or is_stunned:
 		return false
 	if is_attacking or is_dodging or is_using_skill:
 		return false
 	return _knockback_velocity.is_zero_approx()
-
-
-func is_recalling() -> bool:
-	return _mode_switch != null and _mode_switch.is_recalling()
 
 
 func is_trying_to_move() -> bool:
@@ -880,7 +848,7 @@ func _skill_slot(command: StringName) -> int:
 
 
 func _execute_command(command: StringName, camera: Camera3D) -> void:
-	if not _ground_actions_allowed() or is_deploying:
+	if not _ground_actions_allowed():
 		return
 	match command:
 		&"dodge":
@@ -894,7 +862,7 @@ func _execute_command(command: StringName, camera: Camera3D) -> void:
 
 
 func _try_skill(slot: int) -> void:
-	if is_commander_mode or is_dodging or is_using_skill or is_stunned:
+	if is_dodging or is_using_skill or is_stunned:
 		return
 	if health != null and health.hp <= 0:
 		return
@@ -958,7 +926,7 @@ func _cast_time(data: SkillData, level: int) -> float:
 func start_cast(skill_id: StringName, length := -1.0, high_tier := false, target := Vector3.INF) -> bool:
 	if not CAST_SKILLS.has(skill_id):
 		return false
-	if is_commander_mode or is_dodging or is_using_skill or is_stunned or is_dead:
+	if is_dodging or is_using_skill or is_stunned or is_dead:
 		return false
 	var leaps := bool(CAST_SKILLS[skill_id].get("leap", false))
 	if is_attacking:
@@ -1184,7 +1152,7 @@ func _keep_channel_spin_playing() -> void:
 
 
 func _try_dodge(camera: Camera3D) -> void:
-	if is_commander_mode or is_dodging or _dodge_cooldown_timer > 0.0:
+	if is_dodging or _dodge_cooldown_timer > 0.0:
 		return
 	if is_attacking:
 		_interrupt_attack()
@@ -1267,7 +1235,7 @@ func _end_dodge() -> void:
 
 
 func _try_battle_cry() -> void:
-	if is_commander_mode or is_dodging or is_using_skill or is_attacking or _battle_cry_cd_timer > 0.0:
+	if is_dodging or is_using_skill or is_attacking or _battle_cry_cd_timer > 0.0:
 		return
 	if health != null and health.hp <= 0:
 		return
@@ -1606,7 +1574,7 @@ func _try_attack() -> void:
 	if _can_release_rain():
 		_release_blade_rain()
 		return
-	if is_commander_mode or is_dodging or is_attacking or is_using_skill:
+	if is_dodging or is_attacking or is_using_skill:
 		return
 	if attack_lock_left() > 0.0:
 		return
@@ -1845,7 +1813,7 @@ func on_weapon_hit(target: Enemy, info: DamageInfo) -> void:
 	var sword_raw := _get_sword_raw_damage()
 	match weapon.effect_id:
 		&"slow":
-			target.apply_slow(weapon.get_param(&"frost_slow_pct"), weapon.get_param(&"frost_duration"), info.damage_type)
+			target.apply_slow(weapon.get_param(&"frost_slow_pct"), weapon.get_param(&"frost_duration"), info.damage_type, &"frost_sword")
 		&"burn":
 			target.apply_burn(sword_raw * weapon.get_param(&"burn_total_pct"), weapon.get_param(&"burn_duration"),
 				info.damage_type, self, get_sword_dealt_mult())
@@ -1944,7 +1912,7 @@ func take_damage(damage_input: Variant) -> void:
 
 	if is_instance_valid(info.source) and info.source is Enemy and info.source.in_hazard_room != is_in_hazard_room():
 		return
-	if (is_dodging or is_deploying or _cast_iframe) and info.damage_type != Enums.DamageType.TRUE:
+	if (is_dodging or _cast_iframe) and info.damage_type != Enums.DamageType.TRUE:
 		return
 
 	var final_amount: int = info.amount
@@ -1963,7 +1931,7 @@ func take_damage(damage_input: Variant) -> void:
 	)
 	health.take_damage(processed_info)
 
-	var can_knockback: bool = not is_dodging and not is_deploying and not is_commander_mode and not _cast_iframe
+	var can_knockback: bool = not is_dodging and not _cast_iframe
 	if can_knockback and info.knockback_force > 0.0 and health.hp > 0:
 		var kb_dir := info.hit_direction
 		kb_dir.y = 0.0
@@ -1993,9 +1961,9 @@ func take_damage(damage_input: Variant) -> void:
 			_anim_player.play(ANIM_HIT, 0.05)
 
 
-## Poison pools call this each tick (CMB-13). Commander mode takes no new effect (CMB-15).
+## Poison pools call this each tick (CMB-13). Inside the Town it takes no new effect (CMB-15).
 func apply_slow_status() -> bool:
-	if is_untouchable() or is_deploying or is_dead or (health != null and health.hp <= 0):
+	if is_untouchable() or is_dead or (health != null and health.hp <= 0):
 		return false
 	var pct: float = stats.commander_slow_pct if stats != null else 0.4
 	var max_dur: float = stats.commander_slow_max_duration if stats != null else 3.0
@@ -2015,7 +1983,7 @@ func _stun_immunity_duration() -> float:
 
 
 func apply_stun(duration: float = -1.0) -> bool:
-	if is_untouchable() or is_dodging or is_deploying or _cast_iframe:
+	if is_untouchable() or is_dodging or _cast_iframe:
 		return false
 	if health != null and health.hp <= 0:
 		return false
@@ -2028,8 +1996,6 @@ func apply_stun(duration: float = -1.0) -> bool:
 		_interrupt_attack()
 	if is_using_skill:
 		_interrupt_skill()
-	if _mode_switch != null:
-		_mode_switch.interrupt_recall()
 	if town_supplies != null:
 		town_supplies.cancel_cast()
 	_stop_shift()
@@ -2202,8 +2168,8 @@ func _find_deploy_position() -> Vector3:
 	var area := TownArea.find(get_tree()) if is_in_town() else null
 	if area != null and area.revive_point != null:
 		return area.revive_point.global_position
-	if _mode_switch != null:
-		return _mode_switch.find_deploy_position()
+	if _deploy_locator != null:
+		return _deploy_locator.find_deploy_position()
 	var scene := get_tree().current_scene
 	var marker := scene.find_child("DeployPoint", true, false) as Node3D if scene != null else null
 	return marker.global_position if marker != null else _spawn_position
@@ -2238,31 +2204,10 @@ func _on_died() -> void:
 	EventBus.commander_died.emit()
 
 
-func _on_mode_changed(mode: StringName) -> void:
-	is_commander_mode = (mode == &"COMMANDER")
-	if is_commander_mode:
-		_knockback_velocity = Vector3.ZERO
-		_knockback_decay = 0.0
-		_stop_shift()
-		_hit3_recovery = -1.0
-		_hit_move_lock_left = 0.0
-		_hit_reaction_timer = 0.0
-		_post_action_timer = 0.0
-		_post_action_facing_dir = Vector3.ZERO
-		if is_dodging:
-			_end_dodge()
-		if is_attacking:
-			_interrupt_attack()
-		_interrupt_skill()
-		_battle_cry_active_timer = 0.0
-	_refresh_aura()
-
-
-## Frontline aura source: on in Frontline (dodging included), off while Stunned,
-## Recalling, Deploying, dead or in Commander mode. Towers read this on each scan.
+## Frontline aura source: on (dodging included), off while Stunned, dead or inside the Town.
+## Towers read this on each scan.
 func is_aura_source() -> bool:
 	return (not is_untouchable() and not is_dead and not is_stunned
-		and not is_deploying and not is_recalling()
 		and health != null and health.hp > 0)
 
 

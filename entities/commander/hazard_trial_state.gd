@@ -75,7 +75,6 @@ func _on_entered(_wave_index: int, _enemy_types: Array) -> void:
 		"skills": _commander.skill_runner.export_state(),
 		"fields": fields,
 		"status": _commander.status.export_state(),
-		"mode_cooldown": _commander._mode_switch.cooldown_left,
 		"chain_cd": _run_state.chain_cd,
 	}
 	_damage_taken = 0
@@ -83,9 +82,6 @@ func _on_entered(_wave_index: int, _enemy_types: Array) -> void:
 	_commander.skill_runner.hold_picks = true
 	_commander._stat_applier.hold_picks = true
 	_in_room = true
-	var heal_channel := _commander.get_node_or_null(^"HealChannel") as HealChannel
-	if heal_channel != null:
-		heal_channel.cancel()
 	if _commander.is_dodging:
 		_commander._end_dodge()
 	_commander._interrupt_attack()
@@ -109,7 +105,6 @@ func restore_outside() -> void:
 			_commander._end_dodge()
 		_commander._interrupt_attack()
 		_commander._interrupt_skill()
-		_commander._mode_switch.reset()
 		_commander.velocity = Vector3.ZERO
 		_commander._knockback_velocity = Vector3.ZERO
 		_commander._hit_reaction_timer = 0.0
@@ -132,12 +127,10 @@ func restore_outside() -> void:
 		_commander._stat_applier.hold_picks = false
 		_commander.skill_runner.hold_picks = false
 		EventBus.skill_cooldown_changed.emit(&"chain_lightning", _run_state.chain_cd, CHAIN_LIGHTNING.get_param(&"chain_cooldown"))
-		_commander._mode_switch.cooldown_left = saved["mode_cooldown"]
 		EventBus.skill_cooldown_changed.emit(&"dodge", _commander._dodge_cooldown_timer,
 			_commander.get_stat(&"dodge_cooldown", 1.5))
 		EventBus.skill_cooldown_changed.emit(&"battle_cry", _commander._battle_cry_cd_timer,
 			_commander.get_stat(&"skill_cooldown", 12.0))
-		EventBus.mode_switch_cooldown_started.emit(_commander._mode_switch.cooldown_left)
 		_commander._refresh_aura()
 	_clear()
 

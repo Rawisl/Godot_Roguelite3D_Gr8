@@ -9,13 +9,12 @@
 [ext_resource type="Script" uid="uid://bjtky41gm1ecd" path="res://systems/camera/camera_rig.gd" id="13_camrig"]
 [ext_resource type="Script" uid="uid://bcwal67js7t1k" path="res://art/vfx/damage_number_layer.gd" id="13_dmgnum"]
 [ext_resource type="Script" uid="uid://btpnvocgvhv15" path="res://art/vfx/hit_fx_manager.gd" id="14_hitfx"]
-[ext_resource type="Script" uid="uid://bi0ehmxyhpdpo" path="res://levels/corridor/ground_grid.gd" id="15_ggrid"]
 [ext_resource type="Script" uid="uid://bq062ooam7kqg" path="res://art/vfx/aura_fx_manager.gd" id="16_aurafx"]
+[ext_resource type="Script" path="res://art/vfx/tower_buff_fx_manager.gd" id="16_buffrings"]
 [ext_resource type="Script" uid="uid://7b1ybgbmvkdo" path="res://art/vfx/destroy_fx_manager.gd" id="17_destroyfx"]
 [ext_resource type="Script" uid="uid://bugsw0c7vnk0x" path="res://art/vfx/hit_reaction_manager.gd" id="17_hitreact"]
 [ext_resource type="Script" uid="uid://ddigwj24iuhwi" path="res://art/quality/quality_applier.gd" id="17_quality"]
 [ext_resource type="Script" uid="uid://b1g5qc0fjeal3" path="res://art/vfx/telegraph_fx_manager.gd" id="18_telegraphfx"]
-[ext_resource type="Script" uid="uid://bd6nitpisuc5m" path="res://art/vfx/heal_fx_manager.gd" id="19_healfx"]
 [ext_resource type="Script" path="res://art/vfx/supply_fx_manager.gd" id="19_supplyfx"]
 [ext_resource type="Script" uid="uid://s8tk5ayl5tn6" path="res://art/vfx/skill_fx_manager.gd" id="19_skillfx"]
 [ext_resource type="Script" uid="uid://bek0xfq4dxoae" path="res://art/vfx/boss_fx_manager.gd" id="20_bossfx"]
@@ -29,7 +28,6 @@
 [ext_resource type="Script" uid="uid://d1mm75lax82hy" path="res://art/vfx/summon_fx_manager.gd" id="43_summonfx"]
 [ext_resource type="Script" uid="uid://ddcoikfviru3d" path="res://levels/arena/spawn_circle/lane_warning.gd" id="44_lanewarning"]
 [ext_resource type="PackedScene" path="res://art/weather/weather.tscn" id="45_weather"]
-[ext_resource type="Resource" path="res://levels/arena/arena_grid_data.tres" id="arena_grid"]
 [ext_resource type="Script" uid="uid://cko5pixistvpo" path="res://levels/arena/arena_level.gd" id="arena_level"]
 [ext_resource type="NavigationMesh" path="res://levels/arena/arena_navmesh.tres" id="arena_nav"]
 [ext_resource type="NavigationMesh" path="res://levels/arena/arena_navmesh_large.tres" id="arena_nav_large"]
@@ -136,7 +134,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.55, 0, 0)
 script = ExtResource("13_cambounds")
 size = Vector2(76.5, 45)
 frontline_depth = 39.0
-camera_size_overview = 23.5
 prep_focus = NodePath("../Markers/CameraStart")
 
 [node name="Arena" parent="." unique_id=525750640 instance=ExtResource("arena_scene")]
@@ -197,15 +194,6 @@ unique_name_in_owner = true
 [node name="W4" parent="Slots" unique_id=647119964 instance=ExtResource("slot_scene")]
 slot_id = &"W4"
 zone = 0
-
-[node name="GroundGrid" type="Node3D" parent="Slots" unique_id=1748256093 node_paths=PackedStringArray("spawn_zone", "return_zone", "command_post", "boss_melee_point", "lane")]
-script = ExtResource("15_ggrid")
-grid_data = ExtResource("arena_grid")
-spawn_zone = NodePath("../../SpawnMain")
-return_zone = NodePath("../../Markers/ReturnZone")
-command_post = NodePath("../../Markers/CommandPost")
-boss_melee_point = NodePath("../../Markers/BossMeleePoint")
-lane = NodePath("../../LaneCurve")
 
 [node name="Markers" type="Node3D" parent="." unique_id=969002018]
 
@@ -354,6 +342,9 @@ script = ExtResource("14_hitfx")
 [node name="AuraFxManager" type="Node" parent="." unique_id=1730452861]
 script = ExtResource("16_aurafx")
 
+[node name="TowerBuffFxManager" type="Node" parent="."]
+script = ExtResource("16_buffrings")
+
 [node name="DestroyFxManager" type="Node" parent="." unique_id=1626181688]
 script = ExtResource("17_destroyfx")
 
@@ -362,9 +353,6 @@ script = ExtResource("17_quality")
 
 [node name="HitReactionManager" type="Node" parent="." unique_id=1324784986]
 script = ExtResource("17_hitreact")
-
-[node name="HealFxManager" type="Node" parent="." unique_id=164930312]
-script = ExtResource("19_healfx")
 
 [node name="SupplyFxManager" type="Node" parent="."]
 script = ExtResource("19_supplyfx")

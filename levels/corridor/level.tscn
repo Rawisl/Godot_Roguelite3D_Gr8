@@ -12,13 +12,12 @@
 [ext_resource type="Script" uid="uid://bjtky41gm1ecd" path="res://systems/camera/camera_rig.gd" id="13_camrig"]
 [ext_resource type="Script" uid="uid://bcwal67js7t1k" path="res://art/vfx/damage_number_layer.gd" id="13_dmgnum"]
 [ext_resource type="Script" uid="uid://btpnvocgvhv15" path="res://art/vfx/hit_fx_manager.gd" id="14_hitfx"]
-[ext_resource type="Script" uid="uid://bi0ehmxyhpdpo" path="res://levels/corridor/ground_grid.gd" id="15_ggrid"]
 [ext_resource type="Script" uid="uid://bq062ooam7kqg" path="res://art/vfx/aura_fx_manager.gd" id="16_aurafx"]
+[ext_resource type="Script" path="res://art/vfx/tower_buff_fx_manager.gd" id="16_buffrings"]
 [ext_resource type="Script" uid="uid://7b1ybgbmvkdo" path="res://art/vfx/destroy_fx_manager.gd" id="17_destroyfx"]
 [ext_resource type="Script" uid="uid://ddigwj24iuhwi" path="res://art/quality/quality_applier.gd" id="17_quality"]
 [ext_resource type="Script" uid="uid://bugsw0c7vnk0x" path="res://art/vfx/hit_reaction_manager.gd" id="17_hitreact"]
 [ext_resource type="Script" uid="uid://b1g5qc0fjeal3" path="res://art/vfx/telegraph_fx_manager.gd" id="18_telegraphfx"]
-[ext_resource type="Script" uid="uid://bd6nitpisuc5m" path="res://art/vfx/heal_fx_manager.gd" id="19_healfx"]
 [ext_resource type="Script" path="res://art/vfx/supply_fx_manager.gd" id="19_supplyfx"]
 [ext_resource type="Script" uid="uid://s8tk5ayl5tn6" path="res://art/vfx/skill_fx_manager.gd" id="19_skillfx"]
 [ext_resource type="Script" uid="uid://bek0xfq4dxoae" path="res://art/vfx/boss_fx_manager.gd" id="20_bossfx"]
@@ -124,7 +123,6 @@ size = 14.0
 [node name="CameraBounds" type="Node3D" parent="." unique_id=1873304521]
 script = ExtResource("13_cambounds")
 frontline_depth = 12.0
-camera_size_overview = 23.5
 
 [node name="NavigationRegion3D" type="NavigationRegion3D" parent="." unique_id=481712762]
 navigation_mesh = SubResource("NavigationMesh_41ihd")
@@ -206,14 +204,6 @@ curve = SubResource("Curve3D_lane")
 unique_name_in_owner = true
 required_wall_ids = Array[StringName]([&"W1", &"W2", &"W3"])
 
-[node name="GroundGrid" type="Node3D" parent="Slots" unique_id=1748256093 node_paths=PackedStringArray("spawn_zone", "return_zone", "command_post", "boss_melee_point", "lane")]
-script = ExtResource("15_ggrid")
-spawn_zone = NodePath("../../SpawnZone")
-return_zone = NodePath("../../Markers/ReturnZone")
-command_post = NodePath("../../Markers/CommandPost")
-boss_melee_point = NodePath("../../Markers/BossMeleePoint")
-lane = NodePath("../../LaneCurve")
-
 [node name="Markers" type="Node3D" parent="." unique_id=969002018]
 
 [node name="ReturnZone" type="Area3D" parent="Markers" unique_id=1031908054]
@@ -266,6 +256,9 @@ script = ExtResource("14_hitfx")
 [node name="AuraFxManager" type="Node" parent="." unique_id=1730452861]
 script = ExtResource("16_aurafx")
 
+[node name="TowerBuffFxManager" type="Node" parent="."]
+script = ExtResource("16_buffrings")
+
 [node name="DestroyFxManager" type="Node" parent="." unique_id=1626181688]
 script = ExtResource("17_destroyfx")
 
@@ -274,9 +267,6 @@ script = ExtResource("17_quality")
 
 [node name="HitReactionManager" type="Node" parent="." unique_id=1324784986]
 script = ExtResource("17_hitreact")
-
-[node name="HealFxManager" type="Node" parent="." unique_id=164930312]
-script = ExtResource("19_healfx")
 
 [node name="SupplyFxManager" type="Node" parent="."]
 script = ExtResource("19_supplyfx")
