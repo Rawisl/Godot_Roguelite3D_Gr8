@@ -304,6 +304,9 @@ func _setup_town_and_revive() -> void:
 	revive_state.name = "Revive"
 	add_child(revive_state)
 	town_supplies = TownSupplies.new()
+	var revive_aura := preload("res://art/vfx/revive_aura.gd").new()
+	revive_aura.name = "ReviveAura"
+	add_child(revive_aura)
 	town_supplies.name = "TownSupplies"
 	add_child(town_supplies)
 
