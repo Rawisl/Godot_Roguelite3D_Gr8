@@ -132,7 +132,7 @@ Hào quang là vòng dưới chân, không phải viền, nên quân vừa tồn
 
 | Tên | Hex | Dùng cho |
 |---|---|---|
-| danger | `#FF2D2D` | Telegraph Stomp, Shell, Overload (vòng đỏ viền đậm + họa tiết) |
+| danger | `#FF2D2D` | Telegraph Stomp, Shell, Overload (vòng đỏ viền đậm + họa tiết). `art/materials/telegraph_ring.tres` vẽ ở `render_priority` 0: trên các lớp sương (âm), dưới vệt chém và VFX trên không (từ 1) để vòng trên đất không đè lên chúng |
 | danger_fill | `#FF2D2D` 35% alpha | Phần nền bên trong telegraph |
 | safe_zone | `#4FE0C0` | Retreat Zone, ReturnZone |
 | build_ring | `#FFFFFF` 60% alpha | Vòng build slot ở PREP |
