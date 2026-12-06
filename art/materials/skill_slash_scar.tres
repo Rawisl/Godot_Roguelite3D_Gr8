@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://ceat7tbyri01c"]
+
+[ext_resource type="Shader" uid="uid://blc3hs6ypxmi1" path="res://art/shaders/skill_slash_scar.gdshader" id="1"]
+
+[resource]
+resource_name = "skill_slash_scar"
+render_priority = 0
+shader = ExtResource("1")

@@ -13,7 +13,7 @@ func _ready() -> void:
 	test_group_1_archer_hold_distance_and_no_kiting()
 	test_group_2_archer_projectile_parabolic_specs()
 	test_group_3_barricade_bypass_for_parabolic_arrows()
-	test_group_4_dodge_evades_arrow()
+	await test_group_4_dodge_evades_arrow()
 	test_group_5_stagger_interrupts_windup_and_grants_immunity()
 	test_group_6_brute_knockback_immune()
 	test_group_7_no_friendly_fire()
@@ -195,14 +195,59 @@ func test_group_4_dodge_evades_arrow() -> void:
 
 	# Case C: Commander walks 2m sideways before impact -> arrow lands and does not damage Commander (no homing)
 	commander.is_dodging = false
+	commander.set_physics_process(false)
 	var hp_before_move_shot: int = int(commander.health.hp)
 	var proj_move := proj_scene.instantiate() as Projectile
 	add_child(proj_move)
-	proj_move.launch(Vector3(5.0, 1.2, 0.0), Vector3(0.0, 0.0, 0.0), 8, null, Enums.DamageType.PIERCE, true, 2.5, commander)
+	proj_move.launch(Vector3(5.0, 1.2, 0.0), Vector3(0.0, 0.9, 0.0), 8, null, Enums.DamageType.PIERCE, true, 2.5, commander)
 	commander.global_position = Vector3(0.0, 0.0, 2.0)
-	proj_move.global_position = Vector3(0.0, 0.0, 0.0)
+	proj_move.global_position = Vector3(0.0, 0.9, 0.0)
 	proj_move._on_impact_at_target()
 	assert_eq(int(commander.health.hp), hp_before_move_shot, "Commander takes 0 damage when walking 2m sideways away from landing spot")
+
+	# Case D: Impact outside HurtBox edge + arrow radius (0.7m from center > 0.4 + 0.15) misses, 0.5m touches and hits
+	var hp_before_edge := int(commander.health.hp)
+	var proj_miss := proj_scene.instantiate() as Projectile
+	add_child(proj_miss)
+	proj_miss.launch(Vector3(5.0, 1.2, 0.0), Vector3(0.0, 0.9, 0.0), 8, null, Enums.DamageType.PIERCE, true, 2.5, commander)
+	commander.global_position = Vector3(0.0, 0.0, 0.7)
+	proj_miss.global_position = Vector3(0.0, 0.9, 0.0)
+	proj_miss._on_impact_at_target()
+	assert_eq(int(commander.health.hp), hp_before_edge, "Commander takes 0 damage at 0.7m sideways (outside HurtBox + 0.15m arrow radius)")
+
+	var proj_touch := proj_scene.instantiate() as Projectile
+	add_child(proj_touch)
+	proj_touch.launch(Vector3(5.0, 1.2, 0.0), Vector3(0.0, 0.9, 0.0), 8, null, Enums.DamageType.PIERCE, true, 2.5, commander)
+	commander.global_position = Vector3(0.0, 0.0, 0.5)
+	proj_touch.global_position = Vector3(0.0, 0.9, 0.0)
+	proj_touch._on_impact_at_target()
+	assert_true(int(commander.health.hp) < hp_before_edge, "Commander takes damage at 0.5m sideways where 0.15m arrow touches 0.4m HurtBox")
+
+	# Case E: Live physics flight past Commander at 0.7m sideways misses, direct flight into HurtBox hits
+	var hp_flight_miss := int(commander.health.hp)
+	commander.global_position = Vector3(0.0, 0.0, 0.7)
+	var sniper_miss := proj_scene.instantiate() as Projectile
+	add_child(sniper_miss)
+	sniper_miss.launch(Vector3(4.0, 1.2, 0.0), Vector3(0.0, 0.9, 0.0), 11, null, Enums.DamageType.PIERCE, true, 0.4, commander, 30.0)
+	for i in 30:
+		await get_tree().physics_frame
+		if not is_instance_valid(sniper_miss):
+			break
+	assert_eq(int(commander.health.hp), hp_flight_miss, "Sniper shot flying 0.7m past Commander center misses HurtBox in physics flight")
+	if is_instance_valid(sniper_miss):
+		sniper_miss.free()
+
+	commander.global_position = Vector3(0.0, 0.0, 0.0)
+	var sniper_hit := proj_scene.instantiate() as Projectile
+	add_child(sniper_hit)
+	sniper_hit.launch(Vector3(4.0, 1.2, 0.0), Vector3(0.0, 0.9, 0.0), 11, null, Enums.DamageType.PIERCE, true, 0.4, commander, 30.0)
+	for i in 30:
+		await get_tree().physics_frame
+		if not is_instance_valid(sniper_hit):
+			break
+	assert_eq(int(commander.health.hp), hp_flight_miss - 11, "Sniper shot aimed at Commander HurtBox hits once for 11 damage in physics flight")
+	if is_instance_valid(sniper_hit):
+		sniper_hit.free()
 
 	commander.free()
 

@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://l6wlk5q2vqia"]
+
+[ext_resource type="Shader" uid="uid://db3yy0eokc7li" path="res://art/shaders/skill_pull_dome.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_pull_dome"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/rim_color = Color(0.79, 0.82, 0.85, 1)
+shader_parameter/fill_color = Color(0.36, 0.4, 0.45, 1)
+shader_parameter/band_color = Color(0.54, 0.59, 0.65, 1)
+shader_parameter/fill_alpha = 0.08
+shader_parameter/rim_power = 2.5
+shader_parameter/rim_alpha = 0.7
+shader_parameter/band_count = 6.0
+shader_parameter/band_width = 0.18
+shader_parameter/band_speed = 1.6
+shader_parameter/band_alpha = 0.35
+shader_parameter/floor_soft = 0.06
+shader_parameter/brightness = 1.3

@@ -34,7 +34,25 @@ const MAX_INT := 9223372036854775807
 @export var attack_interval: float = 0.45
 @export var combo_hit3_mult: float = 1.5
 @export var combo_window: float = 0.35
-@export var combo_hit3_knockback: float = 1.5
+## Seconds the first combo hit is shorter than attack_interval, so the second hit comes sooner
+## (scaled with the weapon's attack speed like the interval).
+@export var combo_hit1_time_cut: float = 0.05
+## Game seconds the commander cannot walk after hit 1 or 2 ends (a dodge lifts it; the next swing
+## may start at once).
+@export var combo_hit_move_lock: float = 0.1
+## Poise each sword hit takes off a regular unit (hit 1, 2, 3). Only sword hits take poise.
+@export var poise_hit1: int = 1
+@export var poise_hit2: int = 1
+@export var poise_hit3: int = 2
+## Hits 1 and 3 step this far along the aim (not when an enemy already stands in reach); hit 2
+## steps this far back.
+@export var sword_step_distance: float = 0.4
+## After the third hit, one timer from the end of the hit: no walking until move_lock, no swing
+## until attack_lock. A dodge is free at once and lifts the move lock only.
+@export var combo_hit3_move_lock: float = 0.1
+@export var combo_hit3_attack_lock: float = 0.4
+## How far the commander slides back after the third hit (it settles a little after the move lock).
+@export var combo_hit3_recoil: float = 0.6
 @export var input_buffer_time: float = 0.15
 
 @export_group("Skill - Battle Cry")

@@ -537,7 +537,7 @@ func _step_commander(commander: CharacterBody3D, seconds: float) -> void:
 
 func _spin_playing(commander: CharacterBody3D) -> bool:
 	var anim: AnimationPlayer = commander._anim_player
-	return anim.is_playing() and anim.current_animation == commander.COMBO_ANIM_CLIPS[2]
+	return anim.is_playing() and anim.current_animation == commander.ANIM_SKILL_SPIN
 
 
 func _spin_pos(commander: CharacterBody3D) -> float:
@@ -549,7 +549,7 @@ func test_spin_loops_while_channelling() -> void:
 [GROUP 17] spin segment loops during the channel")
 	var commander := _channelling_commander()
 	var anim: AnimationPlayer = commander._anim_player
-	assert_true(anim != null and anim.has_animation(commander.COMBO_ANIM_CLIPS[2]), "commander has the spin clip")
+	assert_true(anim != null and anim.has_animation(commander.ANIM_SKILL_SPIN), "commander has the spin clip")
 	assert_true(is_equal_approx(anim.get_playing_speed(), commander.channel_spin_anim_speed), "cast plays the spin at the channel speed")
 	var loop_start: float = commander.channel_spin_loop_start
 	var loop_end: float = commander.channel_spin_loop_end

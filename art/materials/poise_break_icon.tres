@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "poise_break_icon"
+transparency = 1
+no_depth_test = true
+shading_mode = 0
+albedo_color = Color(0.608, 0.906, 1, 0.95)
+billboard_mode = 1

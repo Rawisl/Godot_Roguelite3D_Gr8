@@ -16,10 +16,23 @@ extends Resource
 @export var damage_type: Enums.DamageType = Enums.DamageType.SLASH
 @export var knockback_force: float = 0.0
 @export var projectile_speed: float = 20.0
+## Melee swing cone toward the hero, in degrees; the hero outside it is not hit.
+@export var attack_arc_deg: float = 100.0
+## Game seconds from the start of a swing to the hit. 0 uses GameConfig.enemy_windup_time.
+@export var attack_windup: float = 0.0
+## Sword hits of the commander take poise; at 0 the unit breaks stance for
+## GameConfig.enemy_poise_break_time. 0 = no poise (bosses), the unit never breaks.
+@export var poise: int = 0
+## Metres a sword hit of the commander slides the unit back while it is not broken. Not a
+## stagger or knockback: its state and wind-up go on (GameConfig.enemy_sword_nudge_time).
+@export var sword_nudge: float = 0.0
 
 @export_group("Visuals & Animation")
 @export var anim_walk: StringName = &"move/Running_A"
 @export var anim_attack: StringName = &"melee/Melee_1H_Attack_Slice_Diagonal"
+## Second of anim_attack where the blade passes (the default clip's). A melee swing plays the clip
+## from the top at the speed that lands this moment on the end of the wind-up.
+@export var anim_attack_hit_time: float = 0.45
 @export var anim_shoot: StringName = &""
 
 @export_group("Spawning & Navigation")
@@ -32,7 +45,12 @@ extends Resource
 
 @export_group("Targeting Rules")
 ## Ordered category priority: PLAYER, BARRICADE, TOWER_GROUND, TOWER_WALL, FORTRESS
-@export var target_rules: Array[StringName] = [&"BARRICADE", &"TOWER_GROUND", &"FORTRESS"]
+@export var target_rules: Array[StringName] = [&"FORTRESS"]
+
+## True: the unit never rolls to chase the hero and hits do not turn it; only Battle Cry pulls it.
+@export var ignores_hero: bool = false
+## Speed factor from spawn until the first contact with the hero or the Fortress (Brute rush).
+@export var spawn_rush_speed_mult: float = 1.0
 
 @export_group("Rewards")
 @export var gold_reward: int = 4
@@ -53,6 +71,8 @@ extends Resource
 @export var explode_radius: float = 0.0
 @export var explode_damage: int = 0
 @export var explode_windup: float = 0.0
+## Knockback the blast gives the commander (Bomber, Captain).
+@export var explode_knockback: float = 0.0
 @export var invuln_hp_threshold: float = 0.0
 @export var invuln_duration: float = 0.0
 @export var is_charger: bool = false

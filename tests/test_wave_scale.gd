@@ -110,7 +110,7 @@ func test_scl05_enemy_spawn_time_hp_and_damage_scaling() -> void:
 	var wm := WaveManager.new()
 	add_child(wm)
 
-	# Wave 1: Grunt base HP 40, base DMG 5
+	# Wave 1: Grunt base HP 55, base DMG 5
 	wm.current_wave = 1
 	var grunt_w1: Enemy = GRUNT_SCENE.instantiate() as Enemy
 	grunt_w1.position = Vector3(14.0, 0.0, 0.0)
@@ -118,30 +118,30 @@ func test_scl05_enemy_spawn_time_hp_and_damage_scaling() -> void:
 	var cfg := SCALE_CONFIG_RES
 	grunt_w1.apply_wave_scale(cfg.get_hp_mult(1), cfg.get_dmg_mult(1), cfg.get_speed_mult(1), 1)
 
-	assert_true(grunt_w1.health.max_hp == 40, "Wave 1 Grunt max_hp == 40")
-	assert_true(grunt_w1.health.hp == 40, "Wave 1 Grunt hp == 40")
+	assert_true(grunt_w1.health.max_hp == 55, "Wave 1 Grunt max_hp == 55")
+	assert_true(grunt_w1.health.hp == 55, "Wave 1 Grunt hp == 55")
 	assert_true(grunt_w1.scaled_damage == 5, "Wave 1 Grunt scaled_damage == 5")
 	assert_true(is_equal_approx(grunt_w1.speed_multiplier, 1.0), "Wave 1 Grunt speed_multiplier == 1.0")
 
-	# Wave 5: hp_mult 1.368 (40 * 1.368 = 55), dmg_mult 1.204 (5 * 1.204 = 6), speed_mult 1.02
+	# Wave 5: hp_mult 1.368 (55 * 1.368 = 75), dmg_mult 1.204 (5 * 1.204 = 6), speed_mult 1.02
 	wm.current_wave = 5
 	var grunt_w5: Enemy = GRUNT_SCENE.instantiate() as Enemy
 	grunt_w5.position = Vector3(14.0, 0.0, 0.0)
 	wm.add_child(grunt_w5)
 	grunt_w5.apply_wave_scale(cfg.get_hp_mult(5), cfg.get_dmg_mult(5), cfg.get_speed_mult(5), 5)
 
-	assert_true(grunt_w5.health.max_hp == 55, "Wave 5 Grunt max_hp scaled to 55 (round(40 * 1.368))")
-	assert_true(grunt_w5.health.hp == 55, "Wave 5 Grunt hp initialized to max_hp (55)")
+	assert_true(grunt_w5.health.max_hp == 75, "Wave 5 Grunt max_hp scaled to 75 (round(55 * 1.368))")
+	assert_true(grunt_w5.health.hp == 75, "Wave 5 Grunt hp initialized to max_hp (75)")
 	assert_true(grunt_w5.scaled_damage == 6, "Wave 5 Grunt scaled_damage scaled to 6 (round(5 * 1.204))")
 	assert_true(is_equal_approx(grunt_w5.speed_multiplier, 1.020), "Wave 5 Grunt speed_multiplier == 1.020")
 
-	# Wave 10: hp_mult 1.963 (40 * 1.963 = 79), dmg_mult 1.5265 (5 * 1.5265 = 8)
+	# Wave 10: hp_mult 1.963 (55 * 1.963 = 108), dmg_mult 1.5265 (5 * 1.5265 = 8)
 	var grunt_w10: Enemy = GRUNT_SCENE.instantiate() as Enemy
 	grunt_w10.position = Vector3(14.0, 0.0, 0.0)
 	wm.add_child(grunt_w10)
 	grunt_w10.apply_wave_scale(cfg.get_hp_mult(10), cfg.get_dmg_mult(10), cfg.get_speed_mult(10), 10)
 
-	assert_true(grunt_w10.health.max_hp == 79, "Wave 10 Grunt max_hp scaled to 79 (round(40 * 1.963))")
+	assert_true(grunt_w10.health.max_hp == 108, "Wave 10 Grunt max_hp scaled to 108 (round(55 * 1.963))")
 	assert_true(grunt_w10.scaled_damage == 8, "Wave 10 Grunt scaled_damage scaled to 8 (round(5 * 1.5265))")
 
 	grunt_w1.queue_free()
@@ -156,7 +156,7 @@ func test_scl05_scaling_applied_before_entering_tree() -> void:
 	add_child(wm)
 	var cfg := SCALE_CONFIG_RES
 
-	# Wave 5: Grunt base HP 40 * 1.368 = 55; base DMG 5 * 1.204 = 6; speed 1.020
+	# Wave 5: Grunt base HP 55 * 1.368 = 75; base DMG 5 * 1.204 = 6; speed 1.020
 	var grunt: Enemy = GRUNT_SCENE.instantiate() as Enemy
 	# Verify health component is not yet initialized prior to entering tree
 	assert_true(grunt.health == null, "Enemy health is not yet initialized before entering scene tree")
@@ -169,8 +169,8 @@ func test_scl05_scaling_applied_before_entering_tree() -> void:
 
 	# Verify health.max_hp and stats after entering tree and running _ready()
 	assert_true(grunt.health != null, "Enemy health initialized upon entering scene tree")
-	assert_true(grunt.health.max_hp == 55, "health.max_hp correctly scaled to 55 when scale was applied before add_child")
-	assert_true(grunt.health.hp == 55, "health.hp correctly initialized to max_hp (55)")
+	assert_true(grunt.health.max_hp == 75, "health.max_hp correctly scaled to 75 when scale was applied before add_child")
+	assert_true(grunt.health.hp == 75, "health.hp correctly initialized to max_hp (75)")
 	assert_true(grunt.scaled_damage == 6, "scaled_damage correctly set to 6")
 	assert_true(is_equal_approx(grunt.speed_multiplier, 1.020), "speed_multiplier correctly set to 1.020")
 
@@ -209,13 +209,13 @@ func test_scl05_archer_projectile_damage_scaling() -> void:
 	add_child(wm)
 	var cfg := SCALE_CONFIG_RES
 
-	# Wave 5 Archer: base HP 30 * 1.368 = 41; base DMG 6 * 1.204 = 7
+	# Wave 5 Archer: base HP 40 * 1.368 = 55; base DMG 6 * 1.204 = 7
 	var archer: Archer = ARCHER_SCENE.instantiate() as Archer
 	archer.position = Vector3(14.0, 0.0, 0.0)
 	wm.add_child(archer)
 	archer.apply_wave_scale(cfg.get_hp_mult(5), cfg.get_dmg_mult(5), cfg.get_speed_mult(5), 5)
 
-	assert_true(archer.health.max_hp == 41, "Wave 5 Archer max_hp scaled to 41 (round(30 * 1.368))")
+	assert_true(archer.health.max_hp == 55, "Wave 5 Archer max_hp scaled to 55 (round(40 * 1.368))")
 	assert_true(archer.scaled_damage == 7, "Wave 5 Archer scaled_damage scaled to 7 (round(6 * 1.204))")
 
 	# Target dummy to receive hit

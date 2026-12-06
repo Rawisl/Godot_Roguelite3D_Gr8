@@ -108,6 +108,16 @@ Quanh đảo là bầu trời vẽ sẵn (`contents/assets/environment/hazard_ro
 | enemy_glow_a | `#99FFDD` | Mắt phát sáng, texture A (boss) | `skeleton_texture_A.png` |
 | enemy_glow_b | `#FFBB33` | Mắt phát sáng, texture B (quân thường) | `skeleton_texture_B.png` |
 
+Bước chân của quân cận chiến khi tung đòn vào chỉ huy (`entities/enemy/enemy_lunge_step.gd`, vẽ chồng lên clip đánh). Không phải màu; chỉnh bằng `@export` của script đó.
+
+| Tên | Giá trị | Dùng cho |
+|---|---|---|
+| lunge_front_thigh | 32° | Đùi chân phải vung lên trước ở đỉnh bước (`front_thigh_deg`) |
+| lunge_front_knee | 38° | Gối chân phải co ở đỉnh bước (`front_knee_deg`) |
+| lunge_back_thigh | 14° | Đùi chân trái đạp ra sau (`back_thigh_deg`) |
+| lunge_hips_drop | 0,05 m | Hông hạ xuống ở đỉnh bước (`hips_drop`) |
+| lunge_lean | 6° | Thân nghiêng tới trước ở đỉnh bước (`lean_deg`) |
+
 ## Phe ta và phe địch (UI, viền, aura)
 
 Không trùng màu với model để vòng chọn, thanh máu, aura luôn tách khỏi nhân vật.
@@ -128,6 +138,7 @@ Viền tồn đọng dùng `art/shaders/unit_outline.gdshader` (vỏ ngược, g
 | straggler_age_1 | `#F2C94C` | Viền quân cũ hơn 1 wave (WAVE-24, EN-31, FBK-16) | `art/materials/straggler_outline_1.tres` |
 | straggler_age_2 | `#F2994A` | Viền quân cũ hơn 2 wave | `art/materials/straggler_outline_2.tres` |
 | straggler_age_3 | `#D9483B` | Viền quân cũ từ 3 wave trở lên | `art/materials/straggler_outline_3.tres` |
+| poise_break | `#9BE7FF` | Dấu vỡ thế trên đầu quân trong 1 s (poise về 0) | `art/materials/poise_break_icon.tres` |
 | curse_swift | `#56CCF2` | Hào quang dưới chân quân mang thẻ Linh hoạt (MOD-05, FBK-17) | `art/materials/curse_aura.tres`, màu từ `data/waves/curse_swift.tres` |
 | curse_armored | `#9B6BE3` | Hào quang dưới chân quân mang thẻ Bền bỉ | `art/materials/curse_aura.tres`, màu từ `data/waves/curse_armored.tres` |
 | tower_fire_slow | `#56CCF2` | Vòng trên nóc tower bị Sniper bắn chậm (TWR-19, CMB-17) | `entities/tower/fire_slow_mark.tscn` |
@@ -233,6 +244,34 @@ Whirlwind và Sword Wave đổi bộ màu theo kiếm đang cầm (id kiếm l�
 | skill_fire_core | `#FFB347` | Vùng cháy Firebomb, quả bom, tàn lửa (`skill_fire_zone.tres`, `skill_firebomb.tres`) |
 | skill_fire_rim | `#FFD46B` | Viền vùng cháy |
 | skill_fire_dark | `#C7541F` | Mảng lửa tối trong vùng cháy |
+
+Bậc B không nổ; vùng cháy rộng gấp 1,5 lần bậc C (`firebomb_high_radius_scale` trong `art/vfx/skill_fx_manager.gd`), cùng màu.
+
+### Chấn Địa, Lốc Hút
+
+Không có màu riêng: lấy bộ màu của kiếm đang cầm như Whirlwind. Chấn Địa dùng lại slam của Bulwark, tô lại trên bản sao material: chớp tâm `core`, dải áp lực và vệt khí `rim`; vết nứt lấy màu mặt đất chỗ dậm (như khối đất bên dưới), viền tối hơn 55%, quầng 70%, lõi 88% (`crack_edge_dark`, `crack_halo_dark`, `crack_core_dark` trong `art/vfx/skill_area_fx.gd`); bụi xám kéo 35% về `mid` (`dust_tint` trong `art/vfx/boss_slam.gd`). Không có đá văng: thay bằng 40 khối đất (`art/materials/skill_ground_block.tres`, màu theo đỉnh) lấy màu từ material của mặt đất ngay dưới chỗ dậm (`albedo_color`, nhân màu trung bình của texture nếu có), ba sắc tối 30%, gốc, sáng 15%; không tìm được mặt đất thì dùng `block_fallback_color` `#6B6154` trong `art/vfx/skill_area_fx.gd`. Lốc Hút cũng lấy bộ màu kiếm: đĩa dưới đất (`art/materials/skill_pull_circle.tres`) viền đậm `rim`, quầng ngoài viền `band`, ruột đen `#000000` đặc ở tâm (alpha 1) nhạt dần ra viền (alpha 0,3, chỉnh `centre_alpha` / `edge_alpha`); trường bán cầu (`art/materials/skill_pull_dome.tres`) viền `rim`, nền `mid`, dải chạy lên `band`; vệt gió (`art/materials/skill_wind_streak.tres`, màu theo hạt) `spark`. Không dùng đỏ cố định như ảnh tham khảo, để không trùng cảnh báo của boss. Slam của boss giữ màu cũ.
+
+### Trọng Lực Cầu
+
+Không có bộ màu riêng: viền cầu, các cung xoay, đĩa dưới đất và vụ nổ lấy bộ màu của kiếm đang cầm. Đá vụn lấy màu mặt đất như khối đất của Chấn Địa (cùng `skill_ground_block.tres`, ba sắc tối 30%, gốc, sáng 15%). Đĩa dưới đất dùng chung `skill_pull_circle.tres` với Lốc Hút.
+
+| Tên | Hex | Dùng cho |
+|---|---|---|
+| gravity_core_body | `#000000` | Thân cầu đen (`art/materials/skill_gravity_core.tres`, `body_color`); viền mỏng của cầu lấy `rim` của kiếm |
+| (bộ màu kiếm) `rim` / `band` | theo kiếm | Đầu / đuôi cung xoay quanh cầu (`art/materials/skill_gravity_arc.tres`) |
+| impact_screen | `#FFFFFF` | Màn trắng của impact frame (`art/materials/skill_impact_screen.tres`, `screen_color`) |
+| (bụi nổ) | (mặt đất) | 6 đám bụi lớn khi Trọng Lực Cầu nổ: material bụi của slam (`boss_slam_dust.tres`), màu mặt đất chỗ nổ sáng thêm 25% (`well_dust_light`), đục tối đa 0,7 (`well_dust_alpha`) trong `art/vfx/skill_area_fx.gd` |
+| impact_silhouette | `#000000` | Bóng đen của cầu, đá vụn và nhân vật trong impact frame (`art/materials/skill_impact_silhouette.tres`, `shape_color`; phần nằm dưới mặt đất chỗ nhân vật đứng không vẽ) |
+
+### Thiên Đao Giáng, Tam Liên Đột, Kiếm Vũ
+
+Không có bộ màu riêng: lấy bộ màu của kiếm đang cầm. Lưỡi rơi dùng `skill_sword_wave.tres`, các đòn quét của Tam Liên Đột dùng `skill_whirlwind.tres`, vệt thân của Tam Liên Đột và trail kiếm Kiếm Vũ đều là ống dẹt neon (`art/materials/skill_neon_trail.tres`: viền `rim`, lõi `core`); trong impact frame kiếm hồn đổi sang bóng đen đúng hình kiếm (`art/materials/skill_sword_ink.tres`, `#000000`). Vết chém của Thiên Đao Giáng (`art/materials/skill_slash_scar.tres`) lấy màu mặt đất tối 85% ở lõi, 45% ở viền (`sky_scar_core_dark`, `sky_scar_halo_dark` trong `art/vfx/skill_area_fx.gd`).
+
+| Tên | Hex | Dùng cho |
+|---|---|---|
+| (bộ màu kiếm) `mid` / `rim` | theo kiếm | Bóng ảnh của cáo khi lướt: thân trong suốt `mid`, viền `rim` (`art/materials/skill_ghost.tres`) |
+| (bộ màu kiếm) `mid` / `rim` / `core` | theo kiếm | Kiếm hồn của Kiếm Vũ: thân `mid`, viền `rim`, rãnh giữa lưỡi `core` (`art/materials/skill_ghost_sword.tres`) |
+| (bộ màu kiếm) `rim` / `band` / `mid` | theo kiếm | Vòng chữ cổ bậc S của Kiếm Vũ: hai vòng viền `rim`, chữ `band`, quầng trong `mid` (`art/materials/skill_rune_circle.tres`) |
 
 ### Viền icon skill ghép
 
@@ -387,7 +426,7 @@ Màu loại thẻ (khung, dải nhãn; chủ động và bị động trùng mà
 
 ## Fox Commander (VFX)
 
-Vệt chém trắng theo lưỡi kiếm của 3 đòn combo (dải dựng sẵn từ Blender, `art/vfx/fox_commander/fox_slash_trails.tscn`). Màu đặt trong uniform của shader `fox_slash_trail.gdshader`, chỉnh ở `art/materials/fox_slash_trail.tres`. Khi bật "Giảm nhấp nháy", vệt bị ẩn hẳn (độ đục về 0 qua `fox_slash_trails.gd`), không đổi màu.
+Vệt chém trắng theo lưỡi kiếm của 3 đòn combo (dải dựng sẵn từ Blender, `art/vfx/fox_commander/fox_slash_trails.tscn`; đòn 3 dùng dải `VFX_SlashTrail_M3_Finisher` của nhát chém quạt 90 độ, độ dài vệt `trail_life` 8 frame clip). Màu đặt trong uniform của shader `fox_slash_trail.gdshader`, chỉnh ở `art/materials/fox_slash_trail.tres`. Khi bật "Giảm nhấp nháy", vệt bị ẩn hẳn (độ đục về 0 qua `fox_slash_trails.gd`), không đổi màu.
 
 | Tên | Hex | Dùng cho |
 |---|---|---|
