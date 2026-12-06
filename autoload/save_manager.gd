@@ -41,6 +41,8 @@ const DEFAULT_DATA := {
 		"prestige_balance": 0,
 		"max_wave_cleared": 0,
 		"best_by_start": {},
+		# Best run from wave 1 (waves_cleared, run_elapsed, run_seed). Lets a guest's record reach the leaderboard after sign-in.
+		"best_run": {},
 		"stats": {"total_runs": 0, "total_kills": 0, "bosses_defeated": 0},
 	},
 	"meta": {
@@ -214,6 +216,7 @@ func record_run_end(summary: Dictionary) -> Error:
 	var profile := get_section(PROFILE)
 	var stats: Dictionary = profile["stats"]
 	_add_run_to_profile(int(summary.get("start_wave", 1)), int(summary.get("waves_cleared", 0)), int(summary.get("prestige_gain", 0)))
+	_update_best_run(profile, summary)
 	stats["total_runs"] = int(stats["total_runs"]) + 1
 	stats["total_kills"] = int(stats["total_kills"]) + int(summary.get("run_kills", 0))
 	stats["bosses_defeated"] = int(stats["bosses_defeated"]) + int(summary.get("run_bosses_defeated", 0))
@@ -257,6 +260,21 @@ func _add_run_to_profile(start_wave: int, waves_cleared: int, prestige_gain: int
 	profile["prestige_balance"] = int(profile["prestige_balance"]) + maxi(0, prestige_gain)
 	profile["max_wave_cleared"] = maxi(int(profile["max_wave_cleared"]), waves_cleared)
 	best_by_start[start_key] = maxi(int(best_by_start.get(start_key, 0)), waves_cleared)
+
+## Keeps the best run that began at wave 1: more waves first, then the shorter time.
+func _update_best_run(profile: Dictionary, summary: Dictionary) -> void:
+	if int(summary.get("start_wave", 1)) != 1 or not summary.has_all(["waves_cleared", "run_elapsed", "run_seed"]):
+		return
+	var waves := int(summary["waves_cleared"])
+	var elapsed := float(summary["run_elapsed"])
+	if waves <= 0 or not is_finite(elapsed) or elapsed < 0.0:
+		return
+	var best: Variant = profile.get("best_run", {})
+	if best is Dictionary and not best.is_empty():
+		var best_waves := int(best.get("waves_cleared", 0))
+		if waves < best_waves or (waves == best_waves and elapsed >= float(best.get("run_elapsed", INF))):
+			return
+	profile["best_run"] = {"waves_cleared": waves, "run_elapsed": elapsed, "run_seed": summary["run_seed"]}
 
 ## Correlates a score with a successful local write, independent of later save failures.
 func is_run_end_saved(summary: Dictionary) -> bool:
