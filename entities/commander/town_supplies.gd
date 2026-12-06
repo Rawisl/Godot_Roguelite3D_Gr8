@@ -132,6 +132,7 @@ func use_potion() -> bool:
 	potions -= 1
 	health.heal(roundi(health.max_hp * GameConfig.potion_heal_pct))
 	_changed()
+	EventBus.potion_used.emit()
 	return true
 
 
@@ -157,7 +158,10 @@ func start_cast() -> bool:
 func tick_cast(delta: float) -> void:
 	if not is_casting():
 		return
+	var was_left := cast_left
 	cast_left = maxf(0.0, cast_left - delta)
+	if was_left > GameConfig.scroll_sink_time and cast_left <= GameConfig.scroll_sink_time:
+		_commander.play_travel_sink(cast_left)
 	# Frame steps never add up to the cast time exactly.
 	if cast_left < 0.001:
 		cast_left = 0.0
@@ -170,6 +174,8 @@ func tick_cast(delta: float) -> void:
 	var area := TownArea.find(get_tree())
 	_commander.end_cast()
 	_commander.town_state.enter(area.revive_point.global_position)
+	_commander.play_travel_rise(GameConfig.scroll_rise_time)
+	EventBus.scroll_travel_arrived.emit()
 
 
 func cancel_cast() -> void:

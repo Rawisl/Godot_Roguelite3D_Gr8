@@ -28,6 +28,7 @@ const ANIM_HIT: StringName = &"general/Hit_A"
 const ANIM_DEATH: StringName = &"general/Death_A"
 const ANIM_LAND: StringName = &"general/Spawn_Air"
 const ANIM_CAST: StringName = &"ranged/Ranged_Magic_Raise"
+const ANIM_SPAWN_GROUND: StringName = &"general/Spawn_Ground"
 const ANIM_DODGE_FWD: StringName = &"advance/Dodge_Forward"
 const ANIM_DODGE_BACK: StringName = &"advance/Dodge_Backward"
 const ANIM_SKILL: StringName = &"simulation/Cheering"
@@ -303,10 +304,10 @@ func _setup_town_and_revive() -> void:
 	revive_state = CommanderRevive.new()
 	revive_state.name = "Revive"
 	add_child(revive_state)
-	town_supplies = TownSupplies.new()
 	var revive_aura := preload("res://art/vfx/revive_aura.gd").new()
 	revive_aura.name = "ReviveAura"
 	add_child(revive_aura)
+	town_supplies = TownSupplies.new()
 	town_supplies.name = "TownSupplies"
 	add_child(town_supplies)
 
@@ -371,9 +372,26 @@ func begin_cast(seconds: float) -> void:
 
 
 func end_cast() -> void:
-	if _anim_player != null and _anim_player.current_animation == ANIM_CAST \
+	if _anim_player != null and _anim_player.current_animation in [ANIM_CAST, ANIM_SPAWN_GROUND] \
 			and _anim_player.has_animation(ANIM_IDLE):
 		_anim_player.play(ANIM_IDLE, 0.15)
+
+
+## End of the scroll cast: the ground clip played backwards, so the commander sinks.
+func play_travel_sink(seconds: float) -> void:
+	if _anim_player == null or not _anim_player.has_animation(ANIM_SPAWN_GROUND) or seconds <= 0.0:
+		return
+	var length := _anim_player.get_animation(ANIM_SPAWN_GROUND).length
+	_anim_player.play(ANIM_SPAWN_GROUND, 0.1, -length / seconds, true)
+
+
+## Arrival after the scroll: the ground clip played forward, sped up. Input waits for it.
+func play_travel_rise(seconds: float) -> void:
+	if _anim_player == null or not _anim_player.has_animation(ANIM_SPAWN_GROUND) or seconds <= 0.0:
+		return
+	var length := _anim_player.get_animation(ANIM_SPAWN_GROUND).length
+	_anim_player.play(ANIM_SPAWN_GROUND, 0.0, length / seconds)
+	town_state.lock_input(seconds)
 
 
 ## Standing still for the scroll. Moving, dodging or the mode key give the cast up.

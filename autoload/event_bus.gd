@@ -178,6 +178,8 @@ signal supplies_changed(potions: int, scrolls: int)  # Player -> HUD: carried sh
 signal scroll_cast_changed(seconds_left: float)  # Player -> HUD: 0 when the cast ended or broke
 signal town_state_changed(inside: bool, overview: bool)  # Player -> UI, Camera, Combat
 signal revive_countdown_changed(seconds_left: float)  # Player -> UI: sent at the fall and on each whole second
+signal scroll_travel_arrived  # Player -> VFX: the scroll cast finished and the commander is in the quarter
+signal potion_used  # Player -> VFX: a potion was drunk
 signal revive_buff_pick_requested(buff_id: StringName)  # UI -> Player: NORMAL | BOSS | ARMOR
 signal revive_buff_picked(buff_id: StringName)  # Player -> UI: chosen, or rolled when time ran out
 signal revive_buff_changed(buff_id: StringName, seconds_left: float, running: bool)  # Player -> HUD; empty id: no buff

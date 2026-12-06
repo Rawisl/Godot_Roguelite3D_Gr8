@@ -253,6 +253,10 @@ extends Node
 @export var scroll_cast_time: float = 2.0
 ## Full HP for the Fortress and every wall tower, destroyed ones included; once per wave.
 @export var full_repair_price: int = 800
+## Last seconds of the cast in which the commander sinks into the ground.
+@export var scroll_sink_time: float = 0.5
+## Seconds the commander takes to rise from the ground on arrival; no input meanwhile.
+@export var scroll_rise_time: float = 0.35
 
 @export_group("Commander Progression")
 @export var tower_max_level: int = 36
