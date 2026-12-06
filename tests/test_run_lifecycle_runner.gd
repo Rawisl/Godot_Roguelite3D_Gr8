@@ -55,17 +55,6 @@ class StubFortress extends Node3D:
 		add_to_group(&"fortress")
 
 
-class StubBuildService extends Node:
-	var calls := 0
-
-	func _init() -> void:
-		add_to_group(&"build_service")
-
-	func place_starter_towers() -> bool:
-		calls += 1
-		return true
-
-
 func _ready() -> void:
 	print("\n=======================================================")
 	print("              RUN LIFECYCLE RUNNER TEST                ")
@@ -82,7 +71,6 @@ func _ready() -> void:
 	test_hand_over_once()
 	test_init_resets_the_run()
 	await test_apply_to_scene()
-	test_starter_towers()
 	test_wave_manager_follows_run_state()
 	test_run_result()
 	test_new_record()
@@ -152,7 +140,6 @@ func test_init_resets_the_run() -> void:
 	rs.victory_reached = true
 	rs.emg_repair_charges = 1
 	rs.emg_repair_cd = 12.0
-	rs.heal_station_built = true
 	rs.chain_cd = 3.0
 	var config := RunLoader.build_config({"GOLD_PCT": 2}, 99)
 	rs.init_from_config(config)
@@ -161,7 +148,7 @@ func test_init_resets_the_run() -> void:
 	assert_true(rs.mithril == 0 and not rs.hazard_used and not rs.victory_reached, "Mithril, Hazard Trial and victory reset")
 	assert_true(rs.emg_repair_charges == GameConfig.emg_repair_charges_start and rs.emg_repair_cd == 0.0,
 			"Emergency repair starts full with no cooldown")
-	assert_true(not rs.heal_station_built and rs.chain_cd == 0.0, "Heal station and weapon cooldown reset")
+	assert_true(rs.chain_cd == 0.0, "Weapon cooldown reset")
 	assert_true(rs.run_seed == 99 and rs.gold == 0 and rs.wave_index == 1, "Seed, gold and wave come from the config")
 	assert_true(is_equal_approx(rs.gold_pct_meta, config.gold_pct_meta), "Gold bonus comes from the config")
 	rs.free()
@@ -195,26 +182,6 @@ func test_apply_to_scene() -> void:
 	for node in [rs, commander, fortress]:
 		remove_child(node)
 		node.free()
-
-
-func test_starter_towers() -> void:
-	print("\n[GROUP 5] Starter towers")
-	var build := StubBuildService.new()
-	add_child(build)
-	var rs := RunState.new()
-	add_child(rs)
-	var flags := SaveManager.get_section(&"flags")
-	flags["tutorial_done"] = false
-	assert_true(not rs.place_starter_towers() and build.calls == 0, "No starter towers while the tutorial is not done")
-	flags["tutorial_done"] = true
-	assert_true(rs.place_starter_towers() and build.calls == 1, "Starter towers once the tutorial is done")
-	rs.start_wave = 11
-	assert_true(not rs.place_starter_towers() and build.calls == 1, "No starter towers for a later start wave")
-	flags["tutorial_done"] = false
-	for node in [rs, build]:
-		remove_child(node)
-		node.free()
-
 
 func test_wave_manager_follows_run_state() -> void:
 	print("\n[GROUP 6] Wave manager reads the run")

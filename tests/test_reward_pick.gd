@@ -35,9 +35,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				TimeManager.release_pause(TimeManager.REASON_USER)
 			print("paused: ", _paused)
-		KEY_4:
-			EventBus.tower_built.emit(&"W1", &"heal_station")
-			print("heal station built")
 
 
 ## Same order as the real run: the XP tracker counts the pick, then the slots are updated.

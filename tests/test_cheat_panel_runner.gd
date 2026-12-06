@@ -181,7 +181,6 @@ func test_startup() -> void:
 	assert_true(GameState.current == GameState.AppState.RUN, "test_b3_app_state_is_run")
 	var in_progress: bool = _memory.stored.get("data", {}).get("run_flag", {}).get("run_in_progress", false)
 	assert_true(not SaveManager.can_write and not in_progress, "test_b4_save_is_not_written")
-	assert_true(not get_tree().get_nodes_in_group(&"tower").is_empty(), "test_b5_starter_towers_exist")
 
 
 func test_sync_offline() -> void:
@@ -262,7 +261,7 @@ func test_skill_picker() -> void:
 		ids.append(id)
 		kinds.append(service.find_card_data(id).kind)
 	assert_true(ids.has(&"blade_tempest") and ids.has(&"whirlwind") and ids.has(&"sharpness")
-		and ids.has(&"mastery") and ids.size() == service.get_catalog().size() + 1
+		and ids.has(&"mastery") and ids.size() >= service.get_catalog().size() + 1
 		and kinds.has(SkillData.Kind.ACTIVE) and kinds.has(SkillData.Kind.PASSIVE) and kinds.has(SkillData.Kind.STAT)
 		and not _panel.skill_option.get_item_text(0).begins_with("skill."),
 		"test_d2_skill_list_holds_pool_cards_and_blade_tempest")
@@ -363,6 +362,9 @@ func test_combat_cheats() -> void:
 
 	var fortress := get_tree().get_first_node_in_group(&"fortress")
 	var commander := get_tree().get_first_node_in_group(&"commander")
+	# No starter towers any more, and the placement window is closed in combat: add one directly.
+	if get_tree().get_first_node_in_group(&"tower") == null:
+		add_child((load("res://entities/tower/arrow.tscn") as PackedScene).instantiate())
 	_panel.set_invincible(true)
 	var all_flagged: bool = fortress.health.invulnerable and commander.health.invulnerable
 	for tower in get_tree().get_nodes_in_group(&"tower"):

@@ -11,7 +11,7 @@ extends Node3D
 
 const COMMANDER_SCENE: PackedScene = preload("res://entities/commander/commander.tscn")
 const ARROW_SCENE: PackedScene = preload("res://entities/tower/arrow.tscn")
-const BARRICADE_SCENE: PackedScene = preload("res://entities/tower/barricade.tscn")
+const BARRICADE_SCENE: PackedScene = preload("res://entities/tower/cannon.tscn")
 const POOL_SCENE: PackedScene = preload("res://entities/projectile/projectile_pool.tscn")
 const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
 const SQUAD_SCENE: PackedScene = preload("res://entities/enemy/suicide_squad.tscn")
@@ -40,7 +40,7 @@ func _ready() -> void:
 	test_data()
 	await test_squad_blast()
 	await test_squad_killed_before_blast()
-	await test_commander_dodge_and_mode()
+	await test_commander_dodge()
 	await test_captain()
 	await test_ring_cancelled()
 
@@ -168,26 +168,24 @@ func test_squad_killed_before_blast() -> void:
 	await _physics_frames()
 
 
-func test_commander_dodge_and_mode() -> void:
-	print("\n[GROUP 4] Commander: Frontline, Dodge and Commander mode")
+func test_commander_dodge() -> void:
+	print("\n[GROUP 4] Commander: Frontline and Dodge")
 	var commander = _commander(Vector3(0, 0, 0))
 	await _physics_frames()
-	var cases := [["Frontline", false, false], ["Dodging", true, false], ["Commander mode", false, true]]
+	var cases := [["Frontline", false], ["Dodging", true]]
 	for c in cases:
 		commander.is_dodging = c[1]
-		commander.is_commander_mode = c[2]
 		var before: int = commander.health.hp
 		var squad := _unit(SQUAD_SCENE, Vector3(1.0, 0, 0), "Squad_" + c[0])
 		await _physics_frames()
 		squad.detonate()
 		var took: bool = commander.health.hp < before
-		if c[1] or c[2]:
+		if c[1]:
 			assert_true(not took, "%s: the blast does nothing to the commander" % c[0])
 		else:
 			assert_true(took, "Frontline: the blast hits the commander")
 		squad.free()
 	commander.is_dodging = false
-	commander.is_commander_mode = false
 	commander.queue_free()
 	await _physics_frames()
 

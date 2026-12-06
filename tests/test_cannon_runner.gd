@@ -101,7 +101,6 @@ func test_data() -> void:
 	assert_true(is_equal_approx(CANNON.min_range, 4.0), "min_range 4 m")
 	assert_true(CANNON.targets_ground and not CANNON.targets_air, "targets ground only")
 	assert_true(CANNON.damage_type == Enums.DamageType.BLAST, "damage type BLAST")
-	assert_true(CANNON.default_priority == Enums.TargetPriority.NEAREST, "default priority Nearest")
 	assert_true(is_equal_approx(CANNON.splash_falloff_edge, 0.5), "falloff edge 0.5")
 	assert_true(CANNON.projectile_scene != null
 			and CANNON.projectile_scene.instantiate() is CannonProjectile, "projectile scene is a CannonProjectile")

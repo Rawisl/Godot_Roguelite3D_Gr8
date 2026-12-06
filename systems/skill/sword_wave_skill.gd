@@ -1,14 +1,14 @@
 class_name SwordWaveSkill
 extends RefCounted
 ## Sword Wave: one instant strike along the aim. Hits every enemy whose hurt box touches a box that starts at the
-## caster and runs range metres forward, width metres across. A barricade or a wall in the way
+## caster and runs range metres forward, width metres across. A wall in the way
 ## shortens the rectangle, and so does the edge of the spawn zone. The flying slash is only a visual and is drawn by the VFX.
 
 const SkillHitOrder = preload("res://systems/skill/skill_hit_order.gd")
 const WORLD_MASK := 1
 ## Height of the blocker ray above the caster's feet.
 const RAY_HEIGHT := 0.6
-## A ray that keeps hitting towers (not barricades) is cut off after this many hits.
+## A ray that keeps hitting towers is cut off after this many hits.
 const MAX_RAY_HITS := 8
 
 
@@ -22,7 +22,7 @@ static func cast(caster: Node3D, data: SkillData, level: int, damage_mult: float
 
 
 ## Hits every enemy whose hurt box touches the box from start_offset to start_offset + reach along dir,
-## width across. The wall, barricade and spawn zone clip run over start_offset + reach from the
+## width across. The wall and spawn zone clip run over start_offset + reach from the
 ## caster, so a blocker between the caster and start_offset also stops the strike.
 ## Returns how many enemies were hit. dir is flattened to the ground; a zero vector aims forward.
 static func strike(caster: Node3D, dir: Vector3, base_damage: float, width: float, reach: float,
@@ -77,7 +77,7 @@ static func spawn_zone_distance(caster: Node3D, dir: Vector3, limit: float) -> f
 	return result
 
 
-## How far the wave gets before the first wall or barricade. Towers other than barricades let it through.
+## How far the wave gets before the first wall. Towers let it through.
 static func clear_distance(caster: Node3D, dir: Vector3, distance: float) -> float:
 	var world := caster.get_world_3d()
 	if world == null or distance <= 0.0:
@@ -91,7 +91,7 @@ static func clear_distance(caster: Node3D, dir: Vector3, distance: float) -> flo
 		if hit.is_empty():
 			return distance
 		var collider := hit.get("collider") as Node
-		if collider != null and collider.is_in_group(&"tower") and not collider.is_in_group(&"barricade"):
+		if collider != null and collider.is_in_group(&"tower"):
 			excluded.append(hit["rid"])
 			continue
 		return from.distance_to(hit["position"])

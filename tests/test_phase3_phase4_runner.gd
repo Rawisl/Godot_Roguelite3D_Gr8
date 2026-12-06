@@ -12,7 +12,6 @@ func _ready() -> void:
 
 	test_group_1_archer_hold_distance_and_no_kiting()
 	test_group_2_archer_projectile_parabolic_specs()
-	test_group_3_barricade_bypass_for_parabolic_arrows()
 	await test_group_4_dodge_evades_arrow()
 	test_group_5_stagger_interrupts_windup_and_grants_immunity()
 	test_group_6_brute_knockback_immune()
@@ -118,50 +117,6 @@ func test_group_2_archer_projectile_parabolic_specs() -> void:
 	assert_true(proj.global_position.y > linear_mid_y + 2.0, "Projectile arcs overhead above linear path at midpoint")
 
 	proj.free()
-
-# ==============================================================================
-# GROUP 3: Barricade Bypass for Parabolic Arrows
-# ==============================================================================
-func test_group_3_barricade_bypass_for_parabolic_arrows() -> void:
-	print("\n[GROUP 3] Testing Arrow Bypasses Intervening Barricade (không bị Barricade chắn)")
-
-	var fortress := StaticBody3D.new()
-	fortress.name = "Fortress"
-	fortress.add_to_group(&"fortress")
-	var hcf := HealthComponent.new()
-	hcf.name = "Health"
-	hcf.max_hp = 1000
-	hcf.hp = 1000
-	fortress.add_child(hcf)
-	add_child(fortress)
-	fortress.global_position = Vector3(0.0, 0.0, 0.0)
-
-	var barricade_scene: PackedScene = load("res://entities/tower/barricade.tscn")
-	var barricade := barricade_scene.instantiate() as Tower
-	add_child(barricade)
-	barricade.global_position = Vector3(5.0, 0.0, 0.0)
-
-	var proj_scene: PackedScene = load("res://entities/projectile/enemy_projectile.tscn")
-	var proj := proj_scene.instantiate() as Projectile
-	add_child(proj)
-	# Launch from 10m towards Fortress at 0m, passing through Barricade at 5m
-	proj.launch(Vector3(10.0, 1.2, 0.0), fortress.global_position, 8, null, Enums.DamageType.PIERCE, true, 2.5, fortress)
-
-	# Simulate collision with Barricade
-	proj._apply_hit(barricade)
-	assert_eq(barricade.health.hp, 300, "Intervening Barricade takes 0 damage when arrow is aimed at Fortress behind it")
-	assert_true(is_instance_valid(proj) and not proj.is_queued_for_deletion(), "Arrow is NOT destroyed by intervening Barricade")
-
-	# Now test arrow directly targeting Barricade
-	var direct_proj := proj_scene.instantiate() as Projectile
-	add_child(direct_proj)
-	direct_proj.launch(Vector3(10.0, 1.2, 0.0), barricade.global_position, 8, null, Enums.DamageType.PIERCE, true, 2.5, barricade)
-	direct_proj._apply_hit(barricade)
-	assert_eq(barricade.health.hp, 292, "Barricade takes 8 damage when arrow is explicitly aimed at it")
-
-	proj.free()
-	fortress.free()
-	barricade.free()
 
 # ==============================================================================
 # GROUP 4: Dodge Evades Arrow

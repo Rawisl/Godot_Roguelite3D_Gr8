@@ -1,6 +1,0 @@
-[gd_scene format=3 uid="uid://b8rqau2grkh17"]
-
-[ext_resource type="Script" path="res://tests/test_frontline_slot_focus.gd" id="1_test"]
-
-[node name="TestFrontlineSlotFocus" type="Node3D"]
-script = ExtResource("1_test")

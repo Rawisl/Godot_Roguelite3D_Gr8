@@ -5,7 +5,6 @@
 [ext_resource type="Resource" uid="uid://c5u1fvha6qwpx" path="res://data/skills/sharpness.tres" id="3_sharpness"]
 [ext_resource type="Resource" uid="uid://b5d5mqcr0wwr0" path="res://data/skills/armored.tres" id="4_armored"]
 [ext_resource type="Resource" uid="uid://doup2sjahn8hk" path="res://data/skills/lifesteal.tres" id="5_lifesteal"]
-[ext_resource type="Resource" uid="uid://h1n5dcveebt4" path="res://data/skills/heal_station.tres" id="6_heal_station"]
 [ext_resource type="Resource" uid="uid://bjn52orr8bvbh" path="res://data/skills/vitality.tres" id="7_vitality"]
 [ext_resource type="Resource" uid="uid://d205iacxdgauc" path="res://data/skills/mastery.tres" id="8_mastery"]
 
@@ -24,11 +23,6 @@ stat_key = &"armor_pct"
 script = ExtResource("2_entry")
 card = ExtResource("5_lifesteal")
 stat_key = &"lifesteal_pct"
-
-[sub_resource type="Resource" id="Resource_3"]
-script = ExtResource("2_entry")
-card = ExtResource("6_heal_station")
-stat_key = &"heal_rate_add"
 
 [sub_resource type="Resource" id="Resource_4"]
 script = ExtResource("2_entry")
@@ -49,4 +43,4 @@ kind = 1
 
 [resource]
 script = ExtResource("1_table")
-entries = Array[ExtResource("2_entry")]([SubResource("Resource_0"), SubResource("Resource_1"), SubResource("Resource_2"), SubResource("Resource_3"), SubResource("Resource_4"), SubResource("Resource_5"), SubResource("Resource_6")])
+entries = Array[ExtResource("2_entry")]([SubResource("Resource_0"), SubResource("Resource_1"), SubResource("Resource_2"), SubResource("Resource_4"), SubResource("Resource_5"), SubResource("Resource_6")])

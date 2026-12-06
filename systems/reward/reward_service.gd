@@ -6,14 +6,11 @@ extends Node
 ## next offer and reward_pick_requested answers it. A pick cannot be given up. The public functions
 ## below are for tests and internal use; the UI does not call them.
 
-const HEAL_STATION_FLAG := RunSkillState.HEAL_STATION_FLAG
 ## Reroll is not in this version, so every offer carries 0 rerolls.
 const REROLLS_LEFT := 0
 const SKIP_KIND := &"SKIP"
 
 @export var pool: RewardPool
-## Building this tower type turns HEAL_STATION_FLAG on for the rest of the run.
-@export var heal_station_data: TowerData = preload("res://data/towers/heal_station.tres")
 
 var state := RunSkillState.new()
 var _offer: Array[Dictionary] = []
@@ -25,7 +22,6 @@ func _ready() -> void:
 	if pool == null:
 		push_warning("RewardService has no reward pool")
 	EventBus.run_started.connect(_on_run_started)
-	EventBus.tower_built.connect(_on_tower_built)
 	EventBus.reward_offer_requested.connect(_on_offer_requested)
 	EventBus.reward_pick_requested.connect(_on_pick_requested)
 	EventBus.skill_grant_requested.connect(_on_grant_requested)
@@ -43,17 +39,22 @@ func get_recipes() -> Array[MergeRecipe]:
 	return pool.recipes
 
 func has_offer() -> bool:
-	return RewardOfferGenerator.has_offer(state, get_catalog(), get_recipes())
+	return RewardOfferGenerator.has_offer(state, get_catalog(), get_recipes(), _tower_levels())
 
 ## Same state and seed give the same cards, so calling again before a pick returns the same offer.
 ## Returns [] and emits nothing when no card can be offered.
 func offer_next() -> Array[Dictionary]:
 	var rng := RewardOfferGenerator.make_rng(_run_seed(), state.picks_used)
-	_offer = RewardOfferGenerator.generate(state, get_catalog(), rng, pool.cards_per_pick if pool else 0, get_recipes())
+	_offer = RewardOfferGenerator.generate(state, get_catalog(), rng, pool.cards_per_pick if pool else 0, get_recipes(), _tower_levels())
 	_offer_open = not _offer.is_empty()
 	if _offer_open:
 		EventBus.reward_offered.emit(_offer, REROLLS_LEFT)
 	return _offer
+
+## Levels of the standing towers by type, for the tower cards; empty without a BuildService.
+func _tower_levels() -> Dictionary:
+	var service := get_tree().get_first_node_in_group(&"build_service") as BuildService if is_inside_tree() else null
+	return service.get_tower_levels() if service != null else {}
 
 func get_current_offer() -> Array[Dictionary]:
 	return _offer
@@ -186,10 +187,6 @@ func _on_pick_requested(card_id: StringName, kind: StringName, level: int) -> vo
 
 func _on_grant_requested(card_id: StringName, slot_index: int) -> void:
 	grant(find_card_data(card_id), slot_index)
-
-func _on_tower_built(_slot_id: StringName, type: StringName) -> void:
-	if heal_station_data != null and type == heal_station_data.id:
-		state.set_flag(HEAL_STATION_FLAG)
 
 ## Switches to the skill state of the RunState in the tree. RunState may be ready after this node,
 ## so run_started calls it again. Without a RunState the local state stays.

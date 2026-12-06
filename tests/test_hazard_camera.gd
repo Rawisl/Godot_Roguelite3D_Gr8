@@ -163,8 +163,7 @@ func _test_entry_and_motion() -> void:
 	_check(get_viewport().get_camera_3d() == chase
 			and chase.projection == Camera3D.PROJECTION_PERSPECTIVE
 			and frames == [&"HAZARD_TRIAL"], "entering cuts to the perspective frame once")
-	_check(rig._orbit.zoom == 1.0 and absf(rig._orbit.pitch_deg - room.chase_camera.pitch_deg) < 0.01
-			and not rig.is_panning_enabled(), "entry resets orbit and disables map panning")
+	_check(rig._orbit.zoom == 1.0 and absf(rig._orbit.pitch_deg - room.chase_camera.pitch_deg) < 0.01, "entry resets orbit")
 	var start := rig.position
 	# Steps below the teleport distance, so the chase follows instead of cutting.
 	for i in 5:

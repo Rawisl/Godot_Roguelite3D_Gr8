@@ -132,7 +132,7 @@ func test_commander_knockback() -> void:
 
 
 func test_knockback_immunities() -> void:
-	print("\n[GROUP 4] Testing Knockback Immunities (Dodge, Deploying, Commander Mode)")
+	print("\n[GROUP 4] Testing Knockback Immunities (Dodge)")
 	var cmd_scene: PackedScene = load("res://entities/commander/commander.tscn")
 	var commander: CharacterBody3D = cmd_scene.instantiate()
 	add_child(commander)
@@ -144,25 +144,7 @@ func test_knockback_immunities() -> void:
 	assert_true(commander._knockback_velocity.is_zero_approx(), "Knockback ignored during Dodge")
 	commander.is_dodging = false
 
-	# 2. Deploying immunity
-	commander.is_deploying = true
-	var hp_before_deploy: int = int(commander.health.hp)
-	commander.take_damage(dmg)
-	assert_true(commander._knockback_velocity.is_zero_approx(), "Knockback ignored during Deploying")
-	assert_true(commander.health.hp == hp_before_deploy, "Normal damage ignored during Deploying")
-
-	var true_dmg := DamageInfo.new(10, Enums.DamageType.TRUE)
-	commander.take_damage(true_dmg)
-	assert_true(commander.health.hp == hp_before_deploy - 10, "TRUE damage bypasses Deploying invulnerability")
-	commander.is_deploying = false
-
-	# 3. Commander mode immunity
-	commander.is_commander_mode = true
-	commander.take_damage(dmg)
-	assert_true(commander._knockback_velocity.is_zero_approx(), "Knockback ignored in Commander Mode")
-	commander.is_commander_mode = false
-
-	# 4. Normal state accepts knockback
+	# 2. Normal state accepts knockback
 	commander.take_damage(dmg)
 	assert_true(commander._knockback_velocity.length() > 0.0, "Knockback applied when not immune")
 
@@ -250,27 +232,12 @@ func test_stun_state_and_immunities() -> void:
 	commander.is_stunned = false
 	commander._stun_timer = 0.0
 
-	# 8. Dodge, Deploying, and Commander Mode immunities
+	# 8. Dodge immunity
 	commander.is_dodging = true
 	assert_true(not bool(commander.apply_stun(1.0)), "Cannot stun during Dodge")
 	commander.is_dodging = false
 
-	commander.is_deploying = true
-	assert_true(not bool(commander.apply_stun(1.0)), "Cannot stun during Deploying")
-	commander.is_deploying = false
-
-	commander.is_commander_mode = true
-	assert_true(not bool(commander.apply_stun(1.0)), "Cannot stun in Commander Mode")
-	commander.is_commander_mode = false
-
-	# 9. Mode switch to COMMANDER keeps the active stun (CMB-15)
-	commander.apply_stun(1.5)
-	assert_true(commander.is_stunned, "Commander stunned before mode switch")
-	commander._on_mode_changed(&"COMMANDER")
-	assert_true(commander.is_stunned, "Switching to COMMANDER mode does not clear the stun (CMB-15)")
-	commander.is_commander_mode = false
-
-	# 10. Death resets stun & immunity
+	# 9. Death resets stun & immunity
 	commander.apply_stun(1.5)
 	commander.health.hp = 0
 	commander._on_died()

@@ -33,7 +33,7 @@ func _advance(_from: float, to: float) -> bool:
 		_next_slow = to + SLOW_REFRESH
 		for enemy in targets_in_circle(global_position, radius):
 			if enemy.has_method(&"apply_slow"):
-				enemy.call(&"apply_slow", value(&"slow"), SLOW_REFRESH + 0.05)
+				enemy.call(&"apply_slow", value(&"slow"), SLOW_REFRESH + 0.05, -1, &"vortex")
 	if high_tier:
 		while to >= _next_pull and _next_pull < CAST_TIME:
 			_next_pull += PULL_STEP

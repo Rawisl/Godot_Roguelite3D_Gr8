@@ -1,9 +1,9 @@
 extends Node3D
 
-## Automated test for the cost of six top level towers:
-## - three WALL and three GROUND towers (Arrow and Cannon alternating) upgraded to the top level
+## Automated test for the cost of four top level towers:
+## - four WALL towers (Arrow and Cannon alternating) at to the top level
 ## - max_alive Grunts standing along the lane
-## - the scan of all six towers in one physics frame stays under the budget (median of many batches)
+## - the scan of all four towers in one physics frame stays under the budget (median of many batches)
 ## - at x3 the towers still fire; the physics time per frame is printed, not asserted
 
 const SLOT_SCENE: PackedScene = preload("res://systems/build/slot.tscn")
@@ -14,7 +14,7 @@ const CANNON_SCENE: PackedScene = preload("res://entities/tower/cannon.tscn")
 const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
 const POOL_SCENE: PackedScene = preload("res://entities/projectile/projectile_pool.tscn")
 
-## Target for the scan of all six towers landing in one physics frame.
+## Target for the scan of all four towers landing in one physics frame.
 const SCAN_BUDGET_MS := 1.0
 const BATCHES := 30
 const FRAMES_PER_BATCH := 10
@@ -81,12 +81,10 @@ func _setup() -> void:
 	_make_slot(&"W1", Enums.SlotZone.WALL, Vector3(-16, 0, -6))
 	_make_slot(&"W2", Enums.SlotZone.WALL, Vector3(-16, 0, 0))
 	_make_slot(&"W3", Enums.SlotZone.WALL, Vector3(-16, 0, 6))
-	_make_slot(&"G1", Enums.SlotZone.GROUND, Vector3(-13, 0, -10))
-	_make_slot(&"G2", Enums.SlotZone.GROUND, Vector3(-13, 0, -7.5))
-	_make_slot(&"G3", Enums.SlotZone.GROUND, Vector3(-13, 0, 7.5))
+	_make_slot(&"W4", Enums.SlotZone.WALL, Vector3(-16, 0, 10))
 	EventBus.run_started.emit()
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-	EventBus.level_up.emit(GameConfig.tower_gate_tier3, 0)
+	EventBus.level_up.emit(3, 0)
 
 
 func _make_slot(id: StringName, zone: Enums.SlotZone, pos: Vector3) -> void:
@@ -98,10 +96,10 @@ func _make_slot(id: StringName, zone: Enums.SlotZone, pos: Vector3) -> void:
 	slot.global_position = pos
 
 
-## Arrow and Cannon alternate, so all six towers scan and shoot.
+## Arrow and Cannon alternate, so all four towers scan and shoot.
 func _build_towers() -> void:
-	_gold.gold = 10000000
-	var plan := [[&"W1", &"arrow"], [&"W2", &"cannon"], [&"W3", &"arrow"], [&"G1", &"cannon"], [&"G2", &"arrow"], [&"G3", &"cannon"]]
+	_service._placements_left = 4
+	var plan := [[&"W1", &"arrow"], [&"W2", &"cannon"], [&"W3", &"arrow"], [&"W4", &"cannon"]]
 	var all_top := true
 	for p in plan:
 		var slot_id: StringName = p[0]
@@ -109,11 +107,10 @@ func _build_towers() -> void:
 			all_top = false
 			continue
 		var t := _service.find_slot(slot_id).tower
-		while t.level < GameConfig.tower_max_level and _service.upgrade(slot_id):
-			pass
+		t.apply_level(GameConfig.tower_max_level)
 		all_top = all_top and t.level == GameConfig.tower_max_level
 		_towers.append(t)
-	assert_true(_towers.size() == 6 and all_top, "six towers at the top level")
+	assert_true(_towers.size() == 4 and all_top, "four towers at the top level")
 
 
 ## Grunts that stay where they are put (no AI, no grace), spread along the lane.
@@ -131,7 +128,7 @@ func _spawn_enemies() -> void:
 
 
 func test_scan_cost() -> void:
-	print("\n[GROUP 1] Scan of six top level towers in one frame")
+	print("\n[GROUP 1] Scan of four top level towers in one frame")
 	var in_range := []
 	var every_tower_sees := true
 	for t in _towers:

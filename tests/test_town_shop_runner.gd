@@ -132,15 +132,14 @@ func test_full_repair() -> void:
 	_fortress.health.hp = _fortress.health.max_hp
 	assert_true(_supplies.block_reason(TownSupplies.FULL_REPAIR) == TownSupplies.BLOCK_NOTHING, "nothing to repair is not sold")
 	var tower := ARROW_SCENE.instantiate() as Tower
-	tower.invested_gold = 70
 	_slot.place_tower(tower)
 	tower.apply_level(2)
-	_slot.ruin()
+	tower.health.hp = 1
 	_fortress.health.hp = 10
 	assert_true(_supplies.buy(TownSupplies.FULL_REPAIR) and _gold.gold == 5000 - GameConfig.full_repair_price, "the full repair is paid once")
 	assert_true(_fortress.health.hp == _fortress.health.max_hp, "the Fortress is full")
 	var back := _slot.tower
-	assert_true(_slot.state == Enums.SlotState.OCCUPIED and back != null and back.level == 2 and back.invested_gold == 70 and back.health.hp == back.health.max_hp, "the destroyed wall tower stands again as it was")
+	assert_true(_slot.state == Enums.SlotState.OCCUPIED and back != null and back.level == 2 and back.health.hp == back.health.max_hp, "the standing wall tower is healed")
 	back.health.hp = 1
 	assert_true(_supplies.block_reason(TownSupplies.FULL_REPAIR) == TownSupplies.BLOCK_USED, "once per wave")
 	EventBus.wave_started.emit(2, false)

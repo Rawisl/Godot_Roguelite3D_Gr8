@@ -34,8 +34,7 @@ func _ready() -> void:
 	_check("a slowed unit is tinted blue", fx.has_tint(a))
 	_check("a unit that is not slowed has no mist and no tint", not fx.has_frost(b) and not fx.has_tint(b))
 	_check("the mist counts toward the particle budget", fx.active_particles() == fx.frost_amount)
-	a.slow_timer = 0.0
-	a.slow_pct = 0.0
+	a._slows.clear()
 	await _frames(2)
 	_check("the mist and the tint stop when the slow ends", not fx.has_frost(a) and not fx.has_tint(a))
 

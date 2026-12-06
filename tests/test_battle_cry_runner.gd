@@ -16,7 +16,7 @@ func _ready() -> void:
 	test_boss_immunity()
 	test_leash_distance()
 	test_event_bus_cooldown_signal()
-	test_mode_switch_and_death_cleanup()
+	test_death_cleanup()
 	test_max_aggro_melee_limit()
 	test_hit_provocation_vs_taunt_aggro_range()
 
@@ -279,25 +279,15 @@ func test_event_bus_cooldown_signal() -> void:
 	commander.free()
 
 
-func test_mode_switch_and_death_cleanup() -> void:
-	print("\n[GROUP 8] Testing Mode Switch and Death Cleanup")
+func test_death_cleanup() -> void:
+	print("\n[GROUP 8] Testing Death Cleanup")
 	var cmd_scene: PackedScene = load("res://entities/commander/commander.tscn")
 	var commander: CharacterBody3D = cmd_scene.instantiate()
 	add_child(commander)
 
 	commander._start_battle_cry()
-	assert_true(commander.is_using_skill, "Skill active before mode switch")
-	assert_true(commander._battle_cry_active_timer > 0.0, "Buff active before mode switch")
-
-	# Switch to Commander mode
-	commander._on_mode_changed(&"COMMANDER")
-	assert_true(not commander.is_using_skill, "Skill state cleanly ended on mode switch")
-	assert_true(is_equal_approx(commander._battle_cry_active_timer, 0.0), "Buff reset on mode switch")
-
-	# Switch back to Frontline
-	commander._on_mode_changed(&"FRONTLINE")
-	commander._start_battle_cry()
 	assert_true(commander.is_using_skill, "Skill active before death")
+	assert_true(commander._battle_cry_active_timer > 0.0, "Buff active before death")
 
 	# Death triggers cleanup
 	commander._on_died()

@@ -139,13 +139,6 @@ func test_card_table_levels() -> void:
 	applier.apply_pick(&"lifesteal", 3)
 	assert_near(block.get_value(&"lifesteal_pct"), 0.035, "lifesteal L3 is 3.5%")
 
-	applier.apply_pick(&"heal_station", 0)
-	assert_near(block.get_value(&"heal_rate_add"), 0.0, "heal station L0 adds nothing")
-	for level in [1, 2, 3]:
-		applier.apply_pick(&"heal_station", level)
-		assert_near(block.get_value(&"heal_rate_add"), 5.0 * level, "heal bonus L%d" % level)
-	assert_near(block.get_value(&"heal_rate_base"), _stats.heal_rate_base, "heal station leaves the base rate intact")
-
 	applier.apply_pick(&"sharpness", 3)
 	assert_near(block.get_mul_total(&"sword_damage"), 0.24, "picking the same level again does not stack")
 
@@ -199,7 +192,7 @@ func test_resource_untouched() -> void:
 			snapshot[prop.name] = _stats.get(prop.name)
 	var block := StatBlock.new(_stats)
 	var applier := _new_applier(block)
-	for card in [&"sharpness", &"armored", &"lifesteal", &"heal_station", &"vitality", &"mastery"]:
+	for card in [&"sharpness", &"armored", &"lifesteal", &"vitality", &"mastery"]:
 		applier.apply_pick(card, 3)
 	var same := true
 	for key in snapshot:
@@ -237,10 +230,6 @@ func test_commander_integration() -> void:
 	commander.take_damage(DamageInfo.new(100, Enums.DamageType.SLASH))
 	# Damage is rounded up, so float noise in 1 - 0.22 may land on 78 or 79.
 	assert_true(absf(float(before_hp - commander.health.hp) - 78.0) <= 1.0, "armor 22% reduces 100 damage to about 78")
-
-	EventBus.reward_picked.emit(&"heal_station", &"PASSIVE", 2)
-	var channel: HealChannel = commander.get_node("HealChannel")
-	assert_near(channel.get_heal_rate(), _stats.heal_rate_base + 10.0, "heal channel reads rate from stat block")
 
 	commander.queue_free()
 	await get_tree().process_frame

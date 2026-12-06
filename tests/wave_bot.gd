@@ -4,11 +4,10 @@ extends "res://tests/cheat_main.gd"
 ##
 ## Arguments after "--" on the command line:
 ##   --seed=N          run seed (default 1)
-##   --mode=afk        the commander goes to Commander mode and stays there
+##   --mode=afk        the commander stays where it is and does nothing
 ##   --mode=frontline  the commander walks to the nearest unit, swings at it and uses its skills
 ##                     and Battle Cry as soon as they are ready; it keeps 6 m from a boss while
-##                     other units are left, then fights the boss; under half HP it retreats to Commander mode
-##                     until the next PREP (default)
+##                     other units are left, then fights the boss; (default)
 ##   --early           call every wave as soon as the next wave button is available, also during
 ##                     combat (default: the bot never calls, the wave clock starts each wave)
 ##   --waves=N         stop after N waves are cleared (default 20)
@@ -24,10 +23,8 @@ extends "res://tests/cheat_main.gd"
 ##
 ## The waves run on their own clock (no Start wave button) and PREP only comes
 ## before wave 1 and after a boss, so the bot also spends its gold each time a wave starts,
-## building and upgrading mid-combat like a player.
-## The run starts with the starter towers. Both bots build the same way in every PREP: from wave
-## 4 one Heal station on the free ground cell nearest the Fortress, Arrow and Cannon in turn on
-## the wall slots, then upgrades of the lowest tower while the gold lasts. The level-up cards are picked first card first. The Hazard Trial is skipped.
+## The bot only builds in the opening PREP: Arrow and Cannon in turn on the wall slots until the free
+## placements are used. The level-up cards are picked first card first. The Hazard Trial is skipped.
 ## Damage is counted as it lands on enemies, after resist and armour: hero_damage is every hit from
 ## the commander (sword, skills, Battle Cry, its burn), tower_damage every other hit from the
 ## player's side (tower projectiles, Cannon blasts, tower burn), other_damage units hurting each
@@ -41,9 +38,7 @@ const HANG_MARGIN := 60.0
 const FRONTLINE_REACH := 1.8
 const FRONTLINE_SPEED := 5.0
 const SKILL_REACH := 4.0
-const HEAL_FROM_WAVE := 4
 const BOSS_KEEP_AWAY := 6.0
-const RETREAT_HP_RATIO := 0.5
 const SOAK_GOLD := 100000
 
 var seed_value := 1
@@ -80,12 +75,10 @@ var _wave_row: Dictionary = {}
 var _spawned_total := 0
 var _stuck_culls := 0
 var _hard_cap_culls := 0
-var _heal_built := false
 var _cannon_turn := false
 var _boss_assists := 0
 var _started := false
 var _retreats := 0
-var _heal_depleted := 0
 var _skill_casts := 0
 var _levels_at := {}
 var _tower_level_at := {}
@@ -123,15 +116,11 @@ func _ready() -> void:
 	EventBus.commander_hp_changed.connect(_on_commander_hp_changed)
 	EventBus.boss_defeated.connect(_on_boss_defeated)
 	EventBus.reward_offered.connect(_on_reward_offered)
-	EventBus.heal_state_changed.connect(_on_heal_state)
 	EventBus.skill_cast.connect(func(_id: StringName, _slot: int, _lv: int, _o: Vector3, _r: float) -> void: _skill_casts += 1)
-	EventBus.heal_tower_hp_changed.connect(_on_heal_tower_hp)
 	EventBus.fortress_destroyed.connect(func() -> void: _finish(&"FORTRESS_DESTROYED"))
 
 
 func _start_run() -> void:
-	# As after the tutorial: the run starts with the starter towers. In memory only, never saved.
-	SaveManager.get_section(SaveManager.FLAGS)["tutorial_done"] = true
 	super._start_run()
 	_rs.run_seed = seed_value
 	# The first PREP queue was built before the seed was set.
@@ -203,12 +192,6 @@ func _play_prep() -> void:
 	if _commander == null:
 		return
 	_prep_done_for = _prep_count
-	# AFK goes to Commander mode; Frontline goes back to the field after a retreat.
-	var in_command := bool(_commander.get(&"is_commander_mode"))
-	if (mode == &"afk") != in_command:
-		var switch: Node = _commander.get(&"_mode_switch")
-		if switch != null and not switch.is_busy():
-			switch.request()
 	if OS.has_environment("BOT_TRACE"):
 		EventBus.build_denied.connect(func(r: StringName, sh: int) -> void: print("[bot] denied ", r, " ", sh), CONNECT_ONE_SHOT)
 		print("[bot] prep before wave ", _next_wave, " gold ", (get_node(^"Gameplay/GoldManager") as GoldManager).gold)
@@ -221,45 +204,18 @@ func _play_prep() -> void:
 func _spend_gold() -> void:
 	if not is_inside_tree():
 		return
+	# Towers are free and only go up in the opening PREP: Arrow and Cannon in turn on the wall
+	# slots until the free placements are used. Later PREPs have nothing to build.
 	var slots: Array[Slot] = []
 	for node in get_tree().get_nodes_in_group(&"slot"):
 		var slot := node as Slot
 		if slot != null:
 			slots.append(slot)
-	var gold := get_node(^"Gameplay/GoldManager") as GoldManager
-	# One Heal station from HEAL_FROM_WAVE, on the free ground cell nearest the Fortress, before
-	# any other spending.
-	if not _heal_built and _fortress != null and _next_wave >= HEAL_FROM_WAVE 			and gold.gold >= _build.get_data(&"heal_station").get_total_cost(1):
-		var best: Slot = null
-		for slot in slots:
-			if slot.zone == Enums.SlotZone.GROUND and slot.state == Enums.SlotState.EMPTY:
-				if best == null or slot.global_position.distance_to(_fortress.global_position) < best.global_position.distance_to(_fortress.global_position):
-					best = slot
-		if best != null and _build.build(best.slot_id, &"heal_station", 1):
-			_heal_built = true
-	# Arrow and Cannon in turn on the wall slots (the Cannon hurts the Bulwark's armoured phase),
-	# then any rubble rebuilt.
 	for slot in slots:
-		if slot.zone != Enums.SlotZone.GROUND and slot.state == Enums.SlotState.EMPTY:
+		if slot.state == Enums.SlotState.EMPTY and _build.get_placements_left() > 0:
 			var type := &"cannon" if _cannon_turn else &"arrow"
-			if _build.build(slot.slot_id, type, 1):
+			if _build.build(slot.slot_id, type):
 				_cannon_turn = not _cannon_turn
-		elif slot.state == Enums.SlotState.RUINED and slot.last_data != null:
-			_build.build(slot.slot_id, slot.last_data.id, slot.last_level)
-	# Upgrades, lowest tower first, while they go through.
-	var guard := 0
-	while guard < 64:
-		guard += 1
-		var lowest: Slot = null
-		for slot in slots:
-			if slot.state != Enums.SlotState.OCCUPIED or slot.tower == null:
-				continue
-			if _build.get_upgrade_block_reason(slot.slot_id) != &"":
-				continue
-			if lowest == null or slot.tower.level < lowest.tower.level:
-				lowest = slot
-		if lowest == null or not _build.upgrade(lowest.slot_id):
-			break
 
 
 func _record_tower_levels(wave: int) -> void:
@@ -268,7 +224,7 @@ func _record_tower_levels(wave: int) -> void:
 	var top := 0
 	for node in get_tree().get_nodes_in_group(&"tower"):
 		var tower := node as Tower
-		if tower != null and not (tower.data != null and tower.data.id == &"heal_station"):
+		if tower != null:
 			top = maxi(top, tower.level)
 	_tower_level_at[wave] = top
 
@@ -277,16 +233,7 @@ func _record_tower_levels(wave: int) -> void:
 func _frontline_step(delta: float) -> void:
 	if not is_inside_tree():
 		return
-	if _commander == null or bool(_commander.get(&"is_commander_mode")) or bool(_commander.get(&"is_dead")):
-		return
-	# Low on HP: retreat to Commander mode for the rest of the wave, like a careful player.
-	var h := _commander.get(&"health") as HealthComponent
-	if h != null and h.get_health_ratio() < RETREAT_HP_RATIO:
-		var switch: Node = _commander.get(&"_mode_switch")
-		if switch != null and not switch.is_busy():
-			switch.request()
-			if bool(_commander.get(&"is_commander_mode")) or switch.is_busy():
-				_retreats += 1
+	if _commander == null or bool(_commander.get(&"is_dead")):
 		return
 	var target: Enemy = null
 	var best := INF
@@ -457,16 +404,6 @@ func _on_reward_offered(cards: Array, _rerolls: int) -> void:
 	EventBus.reward_pick_requested.emit(card.get("id", &""), card.get("kind", &""), int(card.get("level", 1)))
 
 
-func _on_heal_state(state: StringName, _slot: StringName, _progress: float) -> void:
-	if state == &"DEPLETED":
-		_heal_depleted += 1
-
-
-func _on_heal_tower_hp(_slot: StringName, new_hp: int, _max: int) -> void:
-	if new_hp <= 0:
-		_heal_depleted += 1
-
-
 func _finish(result: StringName) -> void:
 	if _finished:
 		return
@@ -482,7 +419,7 @@ func _finish(result: StringName) -> void:
 		"spawned": _spawned_total, "stuck_culls": _stuck_culls, "hard_cap_culls": _hard_cap_culls,
 		"cull_pct": 100.0 * float(_stuck_culls + _hard_cap_culls) / float(maxi(1, _spawned_total)),
 		"commander_level": _levels_at, "top_tower_level": _tower_level_at,
-		"heal_station_built": _heal_built, "heal_depleted": _heal_depleted, "skill_casts": _skill_casts, "boss_assists": _boss_assists, "retreats": _retreats,
+		"skill_casts": _skill_casts, "boss_assists": _boss_assists, "retreats": _retreats,
 		"hung": _waves.any(func(w: Dictionary) -> bool: return w.get("hung", false)) or result == &"WAVE_HUNG",
 		"short_waves": _waves.filter(func(w: Dictionary) -> bool: return float(w.get("combat_s", 0.0)) + 0.05 < float(w.get("min_duration", 0.0))).map(func(w: Dictionary) -> int: return int(w.wave)),
 		"waves": _waves,

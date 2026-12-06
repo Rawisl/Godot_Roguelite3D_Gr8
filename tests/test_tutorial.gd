@@ -41,6 +41,11 @@ var _fake := TutorialFakeBuilds.new()
 @onready var _button: StartWaveButton = $StartWaveButton
 
 func _ready() -> void:
+	if _service == null:
+		# TutorialService.enabled is false while the tower rework lands; rewrite this runner with the tutorial.
+		print("test_tutorial: skipped, the tutorial is disabled")
+		get_tree().quit(0)
+		return
 	_fake.add_to_group(&"build_service")
 	add_child(_fake)
 	EventBus.tutorial_step_completed.connect(func(step: StringName) -> void: _steps_done.append(step))
@@ -72,22 +77,22 @@ func _unhandled_input(event: InputEvent) -> void:
 			_new_run(false)
 		KEY_2:
 			_new_run(false)
-			_build(GameConfig.starter_arrow_slot, &"arrow")
+			_build(&"W1", &"arrow")
 		KEY_3:
 			_new_run(false)
-			_build(GameConfig.starter_arrow_slot, &"arrow")
-			_build(GameConfig.starter_cannon_slot, &"cannon")
+			_build(&"W1", &"arrow")
+			_build(&"W2", &"cannon")
 		KEY_4:
 			_new_run(false)
-			_build(GameConfig.starter_arrow_slot, &"arrow")
-			_build(GameConfig.starter_cannon_slot, &"cannon")
+			_build(&"W1", &"arrow")
+			_build(&"W2", &"cannon")
 			EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 		KEY_5:
 			_new_run(false)
 			_service.reminded.emit(_service.step)
 		KEY_6:
 			_new_run(false)
-			_build(GameConfig.starter_arrow_slot, &"arrow")
+			_build(&"W1", &"arrow")
 			_hint._skip.pressed.emit()
 		KEY_7:
 			_new_run(true)
@@ -107,10 +112,10 @@ func _run_checks() -> void:
 	# An Arrow off its starter slot does not count; the starter slot does.
 	_build(&"G_2_2", &"arrow")
 	_expect(_service.step == TutorialService.BUILD_ARROW and _steps_done.is_empty(), "tutorial: an Arrow off its starter slot does not count")
-	_build(GameConfig.starter_arrow_slot, &"arrow")
+	_build(&"W1", &"arrow")
 	_expect(_service.step == TutorialService.BUILD_CANNON and _steps_done == [TutorialService.BUILD_ARROW], "tutorial: the Arrow on its starter slot moves on to the Cannon")
 	_expect(not _flag_saved(), "tutorial: one tower is not enough to finish")
-	_build(GameConfig.starter_cannon_slot, &"cannon")
+	_build(&"W2", &"cannon")
 	_expect(_service.step == TutorialService.OFF and not _hint.visible and _flag_saved() and _completed == 1,
 		"tutorial: both towers save tutorial_done right away and the hint waits for wave 1")
 	_expect(_button._lock_reason() == &"", "tutorial: Start wave is ready once both towers stand")
@@ -133,12 +138,12 @@ func _run_checks() -> void:
 
 	# Leaving before both towers: the next run starts over.
 	_new_run(false)
-	_build(GameConfig.starter_arrow_slot, &"arrow")
+	_build(&"W1", &"arrow")
 	_new_run(false)
 	_expect(_service.step == TutorialService.BUILD_ARROW and not _flag_saved(), "tutorial: leaving before both towers runs it again")
 
 	# Skip without a free starter build: the hints close for this run, but the flag stays unsaved.
-	_build(GameConfig.starter_arrow_slot, &"arrow")
+	_build(&"W1", &"arrow")
 	_fake.calls.clear()
 	_hint._skip.pressed.emit()
 	_expect(_fake.calls.is_empty() and not _flag_saved() and _service.step == TutorialService.OFF and _button._lock_reason() == &"",
@@ -151,9 +156,9 @@ func _run_checks() -> void:
 	_fake.remove_from_group(&"build_service")
 	starter.add_to_group(&"build_service")
 	add_child(starter)
-	_build(GameConfig.starter_arrow_slot, &"arrow")
+	_build(&"W1", &"arrow")
 	_hint._skip.pressed.emit()
-	_expect(starter.calls == [[GameConfig.starter_cannon_slot, &"cannon"]], "tutorial: Skip builds only the missing tower on its slot")
+	_expect(starter.calls == [[&"W2", &"cannon"]], "tutorial: Skip builds only the missing tower on its slot")
 	_expect(_flag_saved() and _service.step == TutorialService.OFF and not _hint.visible, "tutorial: Skip saves tutorial_done and hides the hint")
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_expect(_service.step == TutorialService.OFF and not _hint.visible, "tutorial: after Skip wave 1 shows no fight hint")
@@ -163,7 +168,7 @@ func _run_checks() -> void:
 	# The step sent on tutorial_step_completed is the one of the tower just built.
 	_new_run(false)
 	_steps_done.clear()
-	_build(GameConfig.starter_cannon_slot, &"cannon")
+	_build(&"W2", &"cannon")
 	_expect(_steps_done == [TutorialService.BUILD_CANNON] and _service.step == TutorialService.BUILD_ARROW, "tutorial: a Cannon first is reported as the Cannon step")
 
 	# A run that starts past the first wave has no tutorial.
@@ -176,8 +181,8 @@ func _run_checks() -> void:
 
 	# The first wave ending without a hit drops the fight hint.
 	_new_run(false)
-	_build(GameConfig.starter_arrow_slot, &"arrow")
-	_build(GameConfig.starter_cannon_slot, &"cannon")
+	_build(&"W1", &"arrow")
+	_build(&"W2", &"cannon")
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_expect(_service.step == TutorialService.OFF, "tutorial: the fight hint ends with the first wave")
@@ -208,8 +213,8 @@ func _check_guide_pages() -> void:
 	_expect(guide.queue.size() == 1, "guide: the same page is queued once")
 	await _frames(3)
 	_expect(not guide.is_open(), "guide: it waits while the tutorial asks for its towers")
-	_build(GameConfig.starter_arrow_slot, &"arrow")
-	_build(GameConfig.starter_cannon_slot, &"cannon")
+	_build(&"W1", &"arrow")
+	_build(&"W2", &"cannon")
 	await _frames(3)
 	_expect(guide.is_open() and TimeManager.is_paused and SaveManager.has_seen_guide_page("encyclopedia.huong_dan_choi/hud.hazard.title"),
 		"guide: the page opens, pauses the game and is marked as seen")

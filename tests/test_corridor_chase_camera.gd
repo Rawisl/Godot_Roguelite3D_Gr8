@@ -36,7 +36,6 @@ func _ready() -> void:
 	test_uses_corridor_settings()
 	test_view_key_works_in_prep()
 	test_prep_keeps_view()
-	test_commander_mode_orbits_on_wall()
 	test_boss_intro_keeps_view()
 	test_hazard_unchanged()
 	test_cursor_captured_in_corridor_chase()
@@ -45,10 +44,6 @@ func _ready() -> void:
 	await test_no_picking_while_cursor_captured()
 	test_view_key_ignored_after_run_end()
 	test_min_distance_without_direction()
-	test_wasd_and_c_do_not_pan_in_chase()
-	test_toggle_during_glide()
-	test_recall_then_view_key_before_follow_converges()
-	test_deploy_keeps_chase()
 	await test_view_key_ignored_when_paused_or_dialog()
 	await test_wall_free_distance()
 	await test_wall_blocks_camera()
@@ -210,23 +205,6 @@ func test_prep_keeps_view() -> void:
 			"prep_keeps_view: the next wave does not either")
 
 
-func test_commander_mode_orbits_on_wall() -> void:
-	_new_rig()
-	commander_mock.global_position = Vector3(-19, 4, 0)
-	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
-	rig.toggle_view()
-	_step(1.5)
-	EventBus.commander_mode_changed.emit(&"COMMANDER")
-	_step(0.5)
-	_check(rig.is_third_person() and not rig.is_panning_enabled() and not rig.is_gliding()
-			and _chase().global_position.y > 4.0 + rig.corridor_chase.pivot_height,
-			"commander_mode_orbits_on_wall: orbits the commander at its real height")
-	rig.toggle_view()
-	_check(not rig.is_third_person() and is_equal_approx(rig.position.y, 0.0)
-			and is_equal_approx(corridor_camera.size, bounds.camera_size_overview),
-			"commander_mode_orbits_on_wall: off restores the ortho camera and size")
-
-
 func test_boss_intro_keeps_view() -> void:
 	_combat_rig()
 	rig.toggle_view()
@@ -335,7 +313,6 @@ func test_selection_frees_cursor() -> void:
 	_combat_rig()
 	var selection := SelectionController.new()
 	add_child(selection)
-	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	rig.toggle_view()
 	rig._update_cursor()
 	_check(rig.is_cursor_captured(), "selection_frees_cursor: the third-person view captures first")
@@ -346,21 +323,26 @@ func test_selection_frees_cursor() -> void:
 	selection.selected_slot = &""
 	rig._update_cursor()
 	_check(rig.is_cursor_captured(), "selection_frees_cursor: closing the panel captures again")
-	EventBus.commander_mode_changed.emit(&"FRONTLINE")
 	selection.free()
 
+
+## Stands in for BuildService: the opening PREP window is open with a free placement left.
+class PlacementWindowStub extends BuildService:
+	func can_place_now() -> bool:
+		return true
 
 func test_no_picking_while_cursor_captured() -> void:
 	_combat_rig()
 	var selection := SelectionController.new()
 	add_child(selection)
-	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	var slot := (load("res://systems/build/slot.tscn") as PackedScene).instantiate() as Slot
 	slot.slot_id = &"W1"
 	add_child(slot)
 	var mouse := get_viewport().get_mouse_position()
 	slot.global_position = get_viewport().get_camera_3d().project_position(mouse, 5.0)
-	slot.state = Enums.SlotState.OCCUPIED
+	# A free wall slot is only picked while the placement window is open.
+	var window := PlacementWindowStub.new()
+	add_child(window)
 	await get_tree().physics_frame
 	var hovers: Array = []
 	selection.hovered_changed.connect(func(node: Node) -> void: hovers.append(node))
@@ -382,16 +364,14 @@ func test_no_picking_while_cursor_captured() -> void:
 	await get_tree().physics_frame
 	_check(selection.pick_under_mouse() == slot,
 			"no_picking_while_captured: the slot sits under the mouse of the chase camera")
-	var tower_selected: Array = []
-	EventBus.tower_selected.connect(func(slot_id: StringName) -> void: tower_selected.append(slot_id))
 	selection._process(0.0)
 	_check(rig.is_cursor_captured() and selection.hovered == null and hovers == [null],
 			"no_picking_while_captured: a captured cursor clears the hover")
 	selection._unhandled_input(press)
-	_check(selection.selected_slot == &"" and tower_selected.is_empty(),
+	_check(selection.selected_slot == &"",
 			"no_picking_while_captured: a captured cursor selects nothing")
-	EventBus.commander_mode_changed.emit(&"FRONTLINE")
 	slot.free()
+	window.free()
 	selection.free()
 
 
@@ -413,90 +393,6 @@ func test_min_distance_without_direction() -> void:
 			pivot, Vector3.RIGHT, Vector3.FORWARD)
 	_check(result == pivot and result.is_finite(),
 			"min_distance_without_direction: no direction to push in leaves the camera where it is")
-
-
-func _press_move_and_recenter() -> void:
-	Input.action_press(&"move_right")
-	_step(0.5)
-	Input.action_release(&"move_right")
-	var recenter := InputEventAction.new()
-	recenter.action = &"camera_recenter"
-	recenter.pressed = true
-	rig._unhandled_input(recenter)
-	_step(0.3)
-
-
-func _on_commander(point: Vector2) -> bool:
-	return Vector2(rig.position.x, rig.position.z).distance_to(point) < 0.1
-
-
-func test_wasd_and_c_do_not_pan_in_chase() -> void:
-	_combat_rig()
-	commander_mock.global_position = Vector3(5, 0, 0)
-	rig.toggle_view()
-	_step(1.5)
-	_press_move_and_recenter()
-	_check(not rig.is_panning_enabled() and not rig.is_gliding() and _on_commander(Vector2(5, 0)),
-			"wasd_and_c_do_not_pan_in_chase: Frontline, the rig stays on the commander")
-	EventBus.commander_mode_changed.emit(&"COMMANDER")
-	_step(0.7)
-	_press_move_and_recenter()
-	_check(rig.is_third_person() and not rig.is_panning_enabled() and not rig.is_gliding()
-			and _on_commander(Vector2(5, 0)),
-			"wasd_and_c_do_not_pan_in_chase: Commander mode, the rig stays on the commander")
-	rig.toggle_view()
-	EventBus.commander_mode_changed.emit(&"COMMANDER")
-	_step(0.7)
-	var before := rig.position
-	Input.action_press(&"move_right")
-	_step(0.5)
-	Input.action_release(&"move_right")
-	_check(rig.is_panning_enabled() and rig.position.distance_to(before) > 1.0,
-			"wasd_and_c_do_not_pan_in_chase: control, Commander mode without the chase pans")
-
-
-func test_toggle_during_glide() -> void:
-	_combat_rig()
-	commander_mock.global_position = Vector3(-10, 0, 0)
-	EventBus.commander_mode_changed.emit(&"COMMANDER")
-	var gliding := rig.is_gliding()
-	rig.toggle_view()
-	_check(gliding and rig.is_third_person() and not rig.is_gliding(),
-			"toggle_during_glide: on cancels the glide")
-	rig.toggle_view()
-	_check(not rig.is_third_person() and not rig.is_gliding()
-			and is_equal_approx(corridor_camera.size, bounds.camera_size_overview),
-			"toggle_during_glide: off is a hard cut at the overview size")
-
-
-func test_recall_then_view_key_before_follow_converges() -> void:
-	_combat_rig()
-	rig.toggle_view()
-	_step(0.5)
-	commander_mock.global_position = Vector3(-15, 4, 0)
-	EventBus.commander_mode_changed.emit(&"COMMANDER")
-	rig.toggle_view()
-	_check(is_equal_approx(rig.position.x, -15.0) and is_equal_approx(rig.position.z, 0.0)
-			and is_equal_approx(rig.position.y, 0.0) and corridor_camera.current,
-			"recall_then_view_key: the ortho camera stands on the commander, not on the smoothed rig")
-
-
-func test_deploy_keeps_chase() -> void:
-	_combat_rig()
-	commander_mock.global_position = Vector3(-15, 4, 0)
-	EventBus.commander_mode_changed.emit(&"COMMANDER")
-	rig.toggle_view()
-	_step(0.2)
-	views.clear()
-	frames.clear()
-	EventBus.commander_mode_changed.emit(&"FRONTLINE")
-	_step(0.1)
-	_check(rig.is_third_person() and not rig.is_gliding() and views.is_empty()
-			and rig.is_cursor_captured() and frames == [&"FRONTLINE"],
-			"deploy_keeps_chase: no glide, no view change, cursor kept, frame follows the mode")
-	rig.toggle_view()
-	_check(is_equal_approx(corridor_camera.size, bounds.camera_size_frontline),
-			"deploy_keeps_chase: off uses the Frontline size")
 
 
 func test_view_key_ignored_when_paused_or_dialog() -> void:

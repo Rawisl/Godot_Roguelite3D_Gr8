@@ -251,10 +251,8 @@ func test_town_rules() -> void:
 	_state(PREP)
 	assert_true(town.try_use_gate() and town.in_town, "walks in during PREP")
 	assert_true(town.can_manage() and not _commander.is_management_locked(), "management from inside in PREP")
-	town.toggle_overview()
-	assert_true(town.overview, "the overview opens in PREP")
 	_state(COMBAT)
-	assert_true(not town.overview and _commander.is_management_locked() and town.in_town, "a new wave closes it; the commander may stay")
+	assert_true(_commander.is_management_locked() and town.in_town, "a new wave locks management; the commander may stay")
 	var hp: int = _commander.health.hp
 	_commander.take_damage(DamageInfo.new(1000, Enums.DamageType.TRUE))
 	assert_true(_commander.health.hp == hp and not _commander.is_dead, "nothing hurts the commander inside")

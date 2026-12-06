@@ -14,7 +14,6 @@ var _ended_seen: int = 0
 
 class DummyCaster extends Node3D:
 	var aim_dir: Vector3 = Vector3.FORWARD
-	var is_commander_mode: bool = false
 	var is_dead: bool = false
 
 
@@ -63,7 +62,6 @@ func _ready() -> void:
 	await test_wave_stops_at_wall()
 	test_data_and_strings()
 	test_channel_emits_waves()
-	test_stops_on_commander_mode()
 	test_stops_on_death()
 	test_stops_on_other_skill()
 	test_stops_on_run_started()
@@ -305,21 +303,6 @@ func test_channel_emits_waves() -> void:
 	assert_true(_ended_seen == 1, "one skill_channel_ended (got %d)" % _ended_seen)
 	assert_true(not runner.is_channeling(), "not channelling afterwards")
 	assert_true(absf(runner.get_cooldown_left(0) - 4.8) < 0.1, "cooldown about 8 - 3.2 left (got %.2f)" % runner.get_cooldown_left(0))
-	_free_runner(runner, caster)
-
-
-func test_stops_on_commander_mode() -> void:
-	print("\n[GROUP 10] stops_on_commander_mode (RF1)")
-	var caster := _new_caster()
-	var runner := _new_runner(caster)
-	runner.activate(0)
-	_tick_for(runner, 1.0)
-	caster.is_commander_mode = true
-	runner.tick(STEP)
-	var waves := _waves_seen
-	_tick_for(runner, 1.0)
-	assert_true(not runner.is_channeling() and _ended_seen == 1, "channel ends once on Commander mode")
-	assert_true(_waves_seen == waves, "no wave after the cut")
 	_free_runner(runner, caster)
 
 

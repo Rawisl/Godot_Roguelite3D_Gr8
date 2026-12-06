@@ -22,7 +22,6 @@ class StandInCommander extends CharacterBody3D:
 		health.take_damage(info)
 
 	var health := HealthComponent.new()
-	var is_commander_mode := false
 
 	func _init() -> void:
 		health.max_hp = 100
@@ -148,9 +147,6 @@ func test_entry_rules() -> void:
 	TimeManager.request_pause(TimeManager.REASON_USER)
 	assert_true(trial.entry_refusal() == HazardTrial.REASON_PAUSED, "Not while paused")
 	TimeManager.release_pause(TimeManager.REASON_USER)
-	_commander.is_commander_mode = true
-	assert_true(trial.entry_refusal() == HazardTrial.REASON_FRONTLINE, "Not in Commander mode")
-	_commander.is_commander_mode = false
 	_rs.hazard_used = true
 	assert_true(trial.entry_refusal() == HazardTrial.REASON_USED, "Once per wave")
 	_rs.hazard_used = false

@@ -37,7 +37,6 @@ func _ready() -> void:
 		EventBus.gold_changed.emit(150 + killed * 5)
 		EventBus.gold_delta.emit(5)
 	await _fortress_low()
-	await _mode_switch()
 	await _emergency()
 	await _boss()
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
@@ -98,19 +97,6 @@ func _fortress_low() -> void:
 	EventBus.fortress_hp_changed.emit(600, 1000, 350)
 	await get_tree().create_timer(1.0).timeout
 
-func _mode_switch() -> void:
-	print("[test_hud] Commander mode: blue border, shield, 5 s cooldown")
-	EventBus.commander_mode_changed.emit(&"COMMANDER")
-	EventBus.mode_switch_cooldown_started.emit(5.0)
-	await get_tree().create_timer(1.0).timeout
-	print("[test_hud] Tab pressed too early: the seconds flash")
-	EventBus.mode_switch_denied.emit(&"COOLDOWN", 4.0)
-	await get_tree().create_timer(4.5).timeout
-	print("[test_hud] back to Frontline")
-	EventBus.commander_mode_changed.emit(&"FRONTLINE")
-	EventBus.mode_switch_cooldown_started.emit(5.0)
-	await get_tree().create_timer(2.0).timeout
-
 func _boss() -> void:
 	print("[test_hud] boss bar shown, then hidden when the boss dies")
 	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
@@ -120,12 +106,8 @@ func _boss() -> void:
 	await get_tree().create_timer(1.0).timeout
 
 func _emergency() -> void:
-	print("[test_hud] emergency repair in Frontline: grey, hover shows the commander only reason")
-	EventBus.commander_mode_changed.emit(&"FRONTLINE")
+	print("[test_hud] emergency repair: ready")
 	EventBus.emergency_repair_state_changed.emit(3, 0.0, 0.2)
-	await get_tree().create_timer(2.0).timeout
-	print("[test_hud] Commander mode: ready")
-	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	await get_tree().create_timer(2.0).timeout
 	print("[test_hud] Fortress full: grey, full HP reason")
 	EventBus.fortress_hp_changed.emit(1000, 1000, 400)
@@ -148,4 +130,3 @@ func _emergency() -> void:
 	print("[test_hud] boss killed: +1 charge and a glow")
 	EventBus.emergency_repair_charge_granted.emit(1)
 	await get_tree().create_timer(2.0).timeout
-	EventBus.commander_mode_changed.emit(&"FRONTLINE")

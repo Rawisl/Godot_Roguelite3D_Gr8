@@ -256,13 +256,7 @@ func test_keys_and_modes() -> void:
 	var enemy := _new_enemy("res://entities/enemy/grunt.tscn", Vector3(1.5, 0, 0))
 	EventBus.reward_picked.emit(&"whirlwind", &"ACTIVE", 1)
 
-	commander.is_commander_mode = true
 	var hp := enemy.health.hp
-	await _press_and_step(commander, &"skill_1")
-	assert_true(enemy.health.hp == hp and runner.get_cooldown_left(0) == 0.0 and not commander.is_using_skill, "Commander mode: key 1 does nothing")
-	assert_true(commander._cmd_input.get_buffered() == &"", "Commander mode: nothing is buffered")
-
-	commander.is_commander_mode = false
 	commander.is_stunned = true
 	commander._stun_timer = 5.0
 	await _press_and_step(commander, &"skill_1")
@@ -277,16 +271,6 @@ func test_keys_and_modes() -> void:
 	assert_true(commander.is_using_skill, "the cast locks the commander for the skill animation")
 	assert_true(runner.get_cooldown_left(0) > 5.9, "cooldown started")
 	assert_true(not commander._skill_locks_movement, "an active slot skill does not lock movement")
-
-	print("[GROUP 4b] Skill key cancels Recall")
-	commander.is_using_skill = false
-	commander._skill_timer = 0.0
-	runner.tick(10.0)
-	commander._mode_switch.interrupt_recall()
-	commander._mode_switch.request()
-	var recalling: bool = commander.is_recalling()
-	await _press_and_step(commander, &"skill_1")
-	assert_true(not recalling or not commander.is_recalling(), "pressing a skill while recalling cancels the recall")
 
 	await get_tree().physics_frame
 	enemy.free()

@@ -13,7 +13,7 @@ const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
 const UNDEAD_SCENE: PackedScene = preload("res://entities/enemy/undead.tscn")
 const SQUAD_SCENE: PackedScene = preload("res://entities/enemy/suicide_squad.tscn")
 const CAPTAIN_SCENE: PackedScene = preload("res://entities/enemy/captain.tscn")
-const BARRICADE_SCENE: PackedScene = preload("res://entities/tower/barricade.tscn")
+const BARRICADE_SCENE: PackedScene = preload("res://entities/tower/cannon.tscn")
 const POOL_SCENE: PackedScene = preload("res://entities/projectile/projectile_pool.tscn")
 
 var passes: int = 0

@@ -609,18 +609,14 @@ func tc_shared_skill_state() -> void:
 		"tc_shared_run: RunState reads the picked card")
 	assert_true(run_state.reward_picks_used == 2, "tc_shared_run: RunState counts the pick and the skip")
 
-	assert_true(not run_state.heal_station_built, "tc_shared_run: no heal station yet")
-	EventBus.tower_built.emit(&"slot_test", env.service.heal_station_data.id)
-	assert_true(run_state.heal_station_built, "tc_shared_run: building the heal station sets the flag in RunState")
-
 	var state_before := run_state.skill_state
 	run_state.init_from_config(RunConfig.create_default(0))
 	assert_true(is_same(run_state.skill_state, state_before) and is_same(env.service.state, state_before),
 		"tc_shared_reset: a new config keeps the same state object")
 	assert_true(run_state.active_slots == [&"", &"", &""] and run_state.active_slots.size() == GameConfig.skill_slots_active,
 		"tc_shared_reset: slots are empty: %s" % [run_state.active_slots])
-	assert_true(run_state.reward_picks_used == 0 and not run_state.heal_station_built and run_state.stat_stacks.is_empty(),
-		"tc_shared_reset: picks, flag and levels are cleared")
+	assert_true(run_state.reward_picks_used == 0 and run_state.stat_stacks.is_empty(),
+		"tc_shared_reset: picks and levels are cleared")
 	_teardown(env)
 
 func tc_shared_merge_cooldowns() -> void:

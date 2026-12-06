@@ -3,7 +3,7 @@ extends Node
 ## entry event and answers leave requests. Press F6: the checks run first and print a
 ## summary, then the keys replay each step by hand.
 ## 1: four T2 toasts at once (the oldest is pushed out). 2: a T1 banner. 3: a T3 toast. 4: a weapon from a boss.
-## 5: a heal station runs low, then is drained. M: Frontline / Commander. P: pause / resume.
+## 5: a heal station runs low, then is drained. P: pause / resume.
 ## E: enter the room. K: one enemy done in the room.
 ## W: win the room. D: die in the room. Leave: the button in the room. N: next wave's PREP.
 
@@ -11,7 +11,6 @@ const ROOM_TYPES: Array = [&"grunt", &"grunt", &"archer", &"brute", &"grunt"]
 
 var _passed := 0
 var _failed := 0
-var _commander := false
 var _paused := false
 var _wave := 3
 var _in_room := false
@@ -54,12 +53,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			EventBus.alert_requested.emit(int(Enums.AlertTier.T3), &"alert.next_wave_called", {"repeat": true})
 		KEY_4:
 			EventBus.weapon_gained.emit(&"frost")
-		KEY_5:
-			EventBus.heal_tower_hp_changed.emit(&"G_1_4", 40, 300)
-			EventBus.heal_state_changed.emit(&"DEPLETED", &"G_1_4", 0.0)
-		KEY_M:
-			_commander = not _commander
-			EventBus.commander_mode_changed.emit(&"COMMANDER" if _commander else &"FRONTLINE")
 		KEY_P:
 			_paused = not _paused
 			EventBus.pause_changed.emit(_paused)
@@ -77,12 +70,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_next_wave()
 
 func _new_run() -> void:
-	_commander = false
 	_paused = false
 	_in_room = false
 	_wave = 3
 	EventBus.run_started.emit()
-	EventBus.commander_mode_changed.emit(&"FRONTLINE")
 	EventBus.pause_changed.emit(false)
 	_enter_prep()
 
@@ -155,11 +146,6 @@ func _run_checks() -> void:
 	# Alerts sent by the HUD parts.
 	EventBus.weapon_gained.emit(&"frost")
 	_check(layer.shown_keys().has(&"alert.weapon_gained"), "a weapon from a boss shows its toast")
-	EventBus.heal_tower_hp_changed.emit(&"G_1_4", 50, 300)
-	_check(not layer.shown_keys().has(&"alert.heal_low"), "a low heal store sends no toast")
-	EventBus.heal_state_changed.emit(&"DEPLETED", &"G_1_4", 0.0)
-	await get_tree().process_frame
-	_check(not layer.shown_keys().has(&"alert.heal_drained"), "a drained heal store sends no toast")
 	layer.clear()
 
 	var start := _find("StartWaveButton") as Control

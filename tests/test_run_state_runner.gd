@@ -74,7 +74,6 @@ func test_default_field_values() -> void:
 
 	assert_true(is_equal_approx(rs.commander_hp, 100.0), "Default commander_hp is 100.0")
 	assert_true(is_equal_approx(rs.commander_max_hp, 100.0), "Default commander_max_hp is 100.0")
-	assert_true(rs.commander_mode == &"FRONTLINE", "Default commander_mode is FRONTLINE")
 	assert_true(rs.heal_phase == &"IDLE", "Default heal_phase is IDLE")
 	assert_true(rs.heal_hold == 0.0, "Default heal_hold is 0.0")
 
@@ -82,11 +81,8 @@ func test_default_field_values() -> void:
 	assert_true(rs.commander_level == 0, "Default commander_level is 0")
 	assert_true(rs.pending_picks == 0, "Default pending_picks is 0")
 	assert_true(rs.rerolls_left == 1, "Default rerolls_left is 1")
-	assert_true(rs.heal_station_built == false, "Default heal_station_built is false")
 
-	assert_true(rs.is_starter.is_empty(), "Default is_starter dictionary is empty")
-	assert_true(rs.ruined_type.is_empty(), "Default ruined_type dictionary is empty")
-	assert_true(rs.ruined_level.is_empty(), "Default ruined_level dictionary is empty")
+	assert_true(rs.tower_placements == GameConfig.tower_placements_base, "Default tower_placements is the base")
 	assert_true(rs.tower_slots.is_empty(), "Default tower_slots dictionary is empty")
 
 	assert_true(rs.run_kills == 0, "Default run_kills is 0")

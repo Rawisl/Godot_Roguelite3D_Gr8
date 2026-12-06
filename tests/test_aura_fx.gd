@@ -3,13 +3,11 @@ extends Node3D
 ## Automated test for the Frontline aura visuals (branch week7/aura-vfx):
 ## - the ring fades in around a Frontline commander, follows it, and uses frontline_aura_radius
 ## - an Arrow 11 m away shows the icon above its model, at 13 m the icon goes away
-## - a Barricade inside the radius never shows the icon
 ## - Commander mode fades the ring out and clears every icon
 ## - a freed tower leaves no icon behind
 ## Run with F6. Set quit_when_done off to look at the ring in the editor.
 
 const ARROW_SCENE: PackedScene = preload("res://entities/tower/arrow.tscn")
-const BARRICADE_SCENE: PackedScene = preload("res://entities/tower/barricade.tscn")
 const COMMANDER_SCENE: PackedScene = preload("res://entities/commander/commander.tscn")
 const POOL_SCENE: PackedScene = preload("res://entities/projectile/projectile_pool.tscn")
 
@@ -30,7 +28,6 @@ func _ready() -> void:
 
 	await test_ring()
 	await test_icons()
-	await test_commander_mode()
 	await test_freed_tower()
 
 	print("[aura fx] done: %d passed, %d failed" % [passes, fails])
@@ -126,7 +123,6 @@ func test_ring() -> void:
 func test_icons() -> void:
 	print("\n[GROUP 2] Icon above towers that get the aura")
 	var arrow := _tower(ARROW_SCENE, Vector3.ZERO)
-	var barricade := _tower(BARRICADE_SCENE, Vector3(0, 0, 4))
 	var c = _commander(Vector3(11, 0, 0))
 	await _settle()
 	assert_true(arrow.aura_active and _fx.has_icon(arrow), "Arrow at 11 m: icon shown")
@@ -135,27 +131,10 @@ func test_icons() -> void:
 	var top := _fx._tower_height(arrow)
 	assert_true(icon != null and icon.global_position.y > arrow.global_position.y + top,
 		"icon sits above the tower model (icon y %.2f, model top %.2f)" % [icon.global_position.y if icon else 0.0, top])
-	assert_true(not _fx.has_icon(barricade), "Barricade inside the radius: no icon")
 	c.global_position = Vector3(13, 0, 0)
 	await _settle()
 	assert_true(not arrow.aura_active and not _fx.has_icon(arrow), "Arrow at 13 m: icon gone")
 	assert_true(icon != null and not icon.visible, "icon faded out")
-	_clear([arrow, barricade, c])
-
-
-func test_commander_mode() -> void:
-	print("\n[GROUP 3] Commander mode turns everything off")
-	var arrow := _tower(ARROW_SCENE, Vector3.ZERO)
-	var c = _commander(Vector3(5, 0, 0))
-	await _settle()
-	assert_true(_fx.has_icon(arrow) and is_equal_approx(_fx.ring_fade(), 1.0), "Frontline: ring and icon on")
-	EventBus.commander_mode_changed.emit(&"COMMANDER")
-	await _settle()
-	assert_true(_fx.ring_fade() == 0.0, "Commander mode: ring faded out")
-	assert_true(not _fx.has_icon(arrow), "Commander mode: icon gone")
-	EventBus.commander_mode_changed.emit(&"FRONTLINE")
-	await _settle()
-	assert_true(is_equal_approx(_fx.ring_fade(), 1.0) and _fx.has_icon(arrow), "back to Frontline: both come back")
 	_clear([arrow, c])
 
 

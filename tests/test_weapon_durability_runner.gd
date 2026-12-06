@@ -144,10 +144,6 @@ func test_kill_sources() -> void:
 	_kill(tower)
 	assert_true(rs.get_durability(&"frost") == 39, "a tower kill wears nothing")
 	tower.free()
-	EventBus.commander_mode_changed.emit(&"COMMANDER")
-	_kill(_commander)
-	assert_true(rs.get_durability(&"frost") == 39, "no wear in Commander mode")
-	EventBus.commander_mode_changed.emit(&"FRONTLINE")
 	EventBus.state_changed.emit(&"HAZARD_TRIAL", GameState.wave_state)
 	_kill(_commander)
 	assert_true(rs.get_durability(&"frost") == 39, "no wear in the Hazard Trial")
@@ -166,7 +162,7 @@ func test_break_mid_attack() -> void:
 	var had_model := model != null
 	rs.weapon_durability[&"frost"] = 1
 	_commander._start_attack(1)
-	print("DBG model ", model, " now ", _commander._weapon_model, " eq ", rs.equipped_weapon, " dur ", rs.get_durability(&"frost"), " mode ", _commander.is_commander_mode)
+	print("DBG model ", model, " now ", _commander._weapon_model, " eq ", rs.equipped_weapon, " dur ", rs.get_durability(&"frost"))
 	_kill(_commander)
 	print("DBG after ", is_instance_valid(model), " ", _commander._weapon_model, " eq ", rs.equipped_weapon, " dur ", rs.get_durability(&"frost"))
 	assert_true(had_model and not is_instance_valid(model) and _commander._weapon_model == null, "the frost model is gone")

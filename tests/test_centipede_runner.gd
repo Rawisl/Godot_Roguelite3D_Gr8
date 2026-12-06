@@ -2546,7 +2546,6 @@ func _make_solid(pos: Vector3, size: Vector3, group: StringName) -> MockSolid:
 ## A commander stand-in with the hurt box of the real one: a capsule on the commander hurt layer.
 class MockCommander extends Node3D:
 	var is_dodging: bool = false
-	var is_deploying: bool = false
 	var hits: Array[DamageInfo] = []
 	var knockback_taken: float = 0.0
 

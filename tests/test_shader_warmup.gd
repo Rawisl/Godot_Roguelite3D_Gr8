@@ -80,8 +80,7 @@ func test_web_list_finds_the_run() -> void:
 		if material is ShaderMaterial:
 			shaders.append(material.shader.resource_path)
 			all_spatial = all_spatial and material.shader.get_mode() == Shader.MODE_SPATIAL
-	for path in ["res://art/shaders/skill_whirlwind.gdshader", "res://systems/build/slot_ring.gdshader",
-			"res://ui/world/outline.gdshader"]:
+	for path in ["res://art/shaders/skill_whirlwind.gdshader", "res://systems/build/slot_ring.gdshader"]:
 		_check(path in shaders, "web_list_finds_the_run: code-built shader %s is drawn" % path.get_file())
 	_check(all_spatial, "web_list_finds_the_run: particle and canvas shaders are left out of the 3D draw")
 	var canvas := []

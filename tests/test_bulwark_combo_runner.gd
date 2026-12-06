@@ -18,7 +18,7 @@ func _ready() -> void:
 
 	test_slash_hitbox()
 	test_stab_hitbox()
-	test_dodge_and_deploy()
+	test_dodge()
 	test_full_combo_timeline()
 	test_combo_speeds_up()
 	test_ai_picks_combo()
@@ -168,8 +168,8 @@ func test_stab_hitbox() -> void:
 	bulwark.free()
 
 
-func test_dodge_and_deploy() -> void:
-	print("\n[GROUP 3] Dodge and Deploy")
+func test_dodge() -> void:
+	print("\n[GROUP 3] Dodge")
 	var bulwark := _make_bulwark()
 	var cmd := _make_commander(Vector3(0.0, 0.0, 2.0))
 	cmd.is_dodging = true
@@ -179,9 +179,6 @@ func test_dodge_and_deploy() -> void:
 	bulwark._strike_combo_step(Bulwark.ComboStep.STAB)
 	assert_true(cmd.damage_taken == 0, "Dodging commander takes no slash or stab damage")
 	cmd.is_dodging = false
-	cmd.is_deploying = true
-	bulwark._strike_combo_step(Bulwark.ComboStep.STAB)
-	assert_true(cmd.damage_taken == 16 and cmd.knockback_taken == 0.0, "Deploying commander takes the stab but no knockback")
 	cmd.free()
 	bulwark.free()
 
@@ -968,7 +965,6 @@ func test_no_structures_keeps_fighting() -> void:
 
 class MockCommander extends Node3D:
 	var is_dodging: bool = false
-	var is_deploying: bool = false
 	var damage_taken: int = 0
 	var knockback_taken: float = 0.0
 	var last_type: Enums.DamageType = Enums.DamageType.TRUE
