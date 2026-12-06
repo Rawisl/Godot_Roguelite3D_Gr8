@@ -23,6 +23,7 @@ var last_level: int = 0
 
 ## Last value from set_buildable_visible; the ring follows it when the state changes.
 var _ring_on := false
+var _phone_grid_hidden := false
 ## True while the tutorial hides this slot's ring (only the starter slots stay lit).
 var _ring_suppressed := false
 ## Lit because the Frontline commander stands within slot_wheel_range.
@@ -44,6 +45,12 @@ func _ready() -> void:
 	add_to_group("slot")
 	# SelectionController is the only picker; it ray-casts layer 7 itself.
 	click_area.input_ray_pickable = false
+	if PhoneInput.enabled:
+		var collider := click_area.get_node("CollisionShape3D") as CollisionShape3D
+		var shape := collider.shape.duplicate() as BoxShape3D
+		var ring_size := marker.get_aabb().size
+		shape.size = Vector3(ring_size.x, shape.size.y, ring_size.z)
+		collider.shape = shape
 
 	if slot_id == &"":
 		slot_id = StringName(name)
@@ -206,7 +213,16 @@ func set_ring_suppressed(v: bool) -> void:
 	_ring_suppressed = v
 	marker.visible = _ring_visible()
 
+func set_phone_grid_hidden(hidden: bool) -> void:
+	_phone_grid_hidden = hidden
+	marker.visible = _ring_visible()
+
+func accepts_phone_selection() -> bool:
+	return is_visible_in_tree() and (state == Enums.SlotState.OCCUPIED or marker.is_visible_in_tree())
+
 func _ring_visible() -> bool:
+	if _phone_grid_hidden:
+		return state == Enums.SlotState.OCCUPIED
 	return not _ring_suppressed and ((_ring_on and is_free()) or _ring_near or _ring_focus)
 
 func _run_state() -> RunState:

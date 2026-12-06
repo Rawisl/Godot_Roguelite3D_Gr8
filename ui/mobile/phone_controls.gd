@@ -6,7 +6,8 @@ const WALK := [&"move_left", &"move_right", &"move_up", &"move_down"]
 const SKILLS := [&"skill_1", &"skill_2", &"skill_3"]
 const RIM := Color("#e5c381")
 const PLATE := Color(0.09, 0.075, 0.065, 0.68)
-const TOOLS := [&"slot_wheel", &"character_status"]
+const TOOLS := [&"slot_highlight_toggle", &"slot_wheel", &"character_status"]
+const WOOD_THEME := preload("res://ui/screens/wood_theme_vi.tres")
 
 var _cry := Vector2.ZERO
 var _aim_slot := -1
@@ -26,12 +27,15 @@ var _suppress_mouse := false
 var _stick := Vector2.ZERO
 var _attack := Vector2.ZERO
 var _dash := Vector2.ZERO
-var _drawer := ScrollContainer.new()
+var _drawer := Control.new()
+var _panel_bodies: Dictionary[Control, ScrollContainer] = {}
+var _body: ScrollContainer
 @onready var _dock: VBoxContainer = $"../DrawerMotion/Dock"
 var _dash_seconds := 0
 var _pause := Vector2.ZERO
 var _more := Vector2.ZERO
 var _tools := GridContainer.new()
+var _grid_button: Button
 var _status_layout: Dictionary[Control, Transform2D] = {}
 var _axis := Vector2.ZERO
 var _factor := 1.0
@@ -53,14 +57,29 @@ func _ready() -> void:
 	_weapon.get_node("KeyCap").hide()
 	_weapon.get_node("Divider").hide()
 	var motion := _dock.get_parent()
-	_drawer.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	_drawer.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_drawer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	motion.add_child(_drawer)
 	_dock.reparent(_drawer, false)
-	_dock.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_dock.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_dock.alignment = BoxContainer.ALIGNMENT_BEGIN
-	for panel in _dock.get_children():
+	for panel: Control in _dock.get_children():
 		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var column := panel.get_node("VBoxContainer") as VBoxContainer
+		var scroll := ScrollContainer.new()
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var content := VBoxContainer.new()
+		content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		content.add_theme_constant_override("separation", column.get_theme_constant("separation"))
+		var rows := column.get_children()
+		column.add_child(scroll)
+		scroll.add_child(content)
+		for row in rows:
+			if row.name != &"Heading":
+				row.reparent(content, false)
+		_panel_bodies[panel] = scroll
 		panel.visibility_changed.connect(_refresh_drawer)
 	_refresh_drawer()
 	_wheel.pointer = _wheel_point
@@ -69,11 +88,14 @@ func _ready() -> void:
 		var control := get_parent().get_node(part) as Control
 		_status_layout[control] = control.get_transform()
 	_tools.columns = 2
+	_tools.theme = WOOD_THEME
 	_tools.hide()
 	add_child(_tools)
 	for action: StringName in TOOLS:
 		var button := Button.new()
 		button.text = "phone." + String(action)
+		if action == &"slot_highlight_toggle":
+			_grid_button = button
 		button.focus_mode = Control.FOCUS_NONE
 		button.custom_minimum_size = Vector2(310, 108)
 		button.add_theme_font_size_override("font_size", 38)
@@ -131,6 +153,12 @@ func _layout() -> void:
 	hint.scale = Vector2.ONE * minf(area.size.x * (0.73 if portrait else 0.24), area.size.y * 0.53) / maxf(hint.size.x, 1)
 	hint.position = at.call(0.012, 0.23 if portrait else maxf(0.34, status_ratio * 245 / area.size.y))
 	_layout_drawer(area, portrait)
+	var weapon_center: CenterContainer = $"../WeaponOverlay/Center"
+	var weapon_panel: Control = weapon_center.get_child(0)
+	var weapon_size := weapon_panel.get_combined_minimum_size().max(Vector2.ONE)
+	var weapon_zoom := minf(0.92, minf(area.size.x * 0.88 / weapon_size.x, area.size.y * 0.78 / weapon_size.y))
+	weapon_center.pivot_offset = weapon_center.size * 0.5
+	weapon_center.scale = Vector2.ONE * weapon_zoom
 	_tools.scale = Vector2.ONE * unit / 132.0
 	_tools.reset_size()
 	_tools.position = Vector2(area.end.x - 0.12 * unit - _tools.size.x * _tools.scale.x, _pause.y + 0.52 * unit)
@@ -138,16 +166,23 @@ func _layout() -> void:
 	queue_redraw()
 
 func _layout_drawer(area: Rect2, portrait: bool) -> void:
-	var width := area.size.x * (0.78 if portrait else 0.35)
-	var height := area.size.y * 0.72
+	var width := area.size.x * (0.73 if portrait else 0.32)
+	var height := area.size.y * 0.66
 	var zoom := width / 460.0
 	_drawer.scale = Vector2.ONE * zoom
 	_drawer.size = Vector2(width, height) / zoom
 	_drawer.position = area.end - Vector2(width + area.size.x * 0.025, height + area.size.y * 0.035)
 
 func _refresh_drawer() -> void:
-	_drawer.visible = _dock.get_children().any(func(p: Node) -> bool: return p.visible)
-	_drawer.scroll_vertical = 0
+	_body = null
+	_scroll_finger = -1
+	_swiping = false
+	for panel: Control in _panel_bodies:
+		if panel.visible:
+			_body = _panel_bodies[panel]
+			_body.scroll_vertical = 0
+			break
+	_drawer.visible = _body != null
 	if _drawer.visible:
 		_reset()
 
@@ -185,7 +220,8 @@ func _draw() -> void:
 	_disc(_pause, 47, &"pause")
 	for x in [-15, 5]:
 		draw_rect(Rect2(_pause + Vector2(x, -18) * _factor, Vector2(10, 36) * _factor), RIM)
-	_disc(_more, 47, &"tools")
+	var style := WOOD_THEME.get_stylebox(&"pressed" if _tools.visible else &"normal", &"Button")
+	draw_style_box(style, Rect2(_more - Vector2.ONE * 49 * _factor, Vector2.ONE * 98 * _factor))
 	for x in [-20, 0, 20]:
 		draw_circle(_more + Vector2(x, 0) * _factor, 5.5 * _factor, RIM, true, -1, true)
 
@@ -244,6 +280,9 @@ func _gui_input(event: InputEvent) -> void:
 		&"pause":
 			GameState.open_pause()
 		&"tools":
+			var selection := get_tree().get_first_node_in_group(&"selection_controller") as SelectionController
+			if selection != null:
+				_grid_button.text = "phone.show_grid" if selection.phone_grid_hidden else "phone.hide_grid"
 			_tools.visible = not _tools.visible
 		&"walk":
 			_move(event.position)
@@ -360,15 +399,17 @@ func _handle_drawer_input(event: InputEvent) -> bool:
 		return false
 	var local := _drawer.make_input_local(event)
 	if event is InputEventScreenTouch and event.pressed:
-		if not Rect2(Vector2.ZERO, _drawer.size).has_point(local.position) or not _dock.get_rect().has_point(local.position):
+		if not Rect2(Vector2.ZERO, _drawer.size).has_point(local.position):
 			_outside_fingers[finger] = &"drawer"
 			_suppress_mouse = true
 			return true
 		if _scroll_finger != -1:
 			return true
+		if not Rect2(Vector2.ZERO, _body.size).has_point(_body.make_input_local(event).position):
+			return false
 		_scroll_finger = finger
 		_scroll_start = local.position
-		_scroll_initial = _drawer.scroll_vertical
+		_scroll_initial = _body.scroll_vertical
 		_swiping = false
 	elif finger == _scroll_finger:
 		if event is InputEventScreenDrag:
@@ -376,7 +417,7 @@ func _handle_drawer_input(event: InputEvent) -> bool:
 			if absf(dy) > 10 or _swiping:
 				_swiping = true
 				_suppress_mouse = true
-				_drawer.scroll_vertical = roundi(_scroll_initial - dy)
+				_body.scroll_vertical = roundi(_scroll_initial - dy)
 		else:
 			_scroll_finger = -1
 		return _swiping

@@ -24,6 +24,7 @@ var _rings_visible := false
 ## The player's own switch for the slot rings (action slot_highlight_toggle, G). Off at
 ## the start of every run.
 var rings_toggled := false
+var phone_grid_hidden := false
 ## Slots lit in Frontline because the commander stands within slot_wheel_range of them.
 var _near_slots: Array[Slot] = []
 var _hovered_slot: Slot = null
@@ -57,13 +58,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _is_cursor_locked():
 		return
 	if PhoneInput.enabled and event is InputEventScreenTouch and event.pressed and not TimeManager.is_paused and not ScreenManager.has_dialog() and GameState.wave_state != &"HAZARD_TRIAL":
-		var target := _pick_at(event.position)
+		var target := _pick_at(event.position, true)
 		var slot := target as Slot
 		if target is Tower:
 			slot = _slot_of(target)
-		var wheel := get_tree().get_first_node_in_group(&"slot_wheel") as SlotWheel
-		if slot != null and wheel != null and wheel.nearest_slot() == slot:
-			wheel.press_key()
+		if slot != null and slot.is_visible_in_tree() and _can_operate():
+			open_slot_panel(slot)
 			get_viewport().set_input_as_handled()
 			return
 	if PhoneInput.enabled and event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION:
@@ -84,7 +84,7 @@ func _is_cursor_locked() -> bool:
 func pick_under_mouse() -> Node:
 	return _pick_at(get_viewport().get_mouse_position())
 
-func _pick_at(mouse: Vector2) -> Node:
+func _pick_at(mouse: Vector2, phone_tap: bool = false) -> Node:
 	var viewport := get_viewport()
 	var cam := viewport.get_camera_3d()
 	if cam == null:
@@ -105,7 +105,7 @@ func _pick_at(mouse: Vector2) -> Node:
 			break
 		exclude.append(hit.rid)
 		var owner_node := (hit.collider as Node).get_parent()
-		var rank := _rank(owner_node)
+		var rank := _rank(owner_node, phone_tap)
 		if rank < best_rank:
 			best = owner_node
 			best_rank = rank
@@ -199,13 +199,14 @@ func _update_slot_hover() -> void:
 	if slot != null:
 		slot.set_hovered(true)
 
-func _rank(node: Node) -> int:
+func _rank(node: Node, phone_tap: bool = false) -> int:
 	if node is Tower:
 		return 0
-	# An empty slot counts while the rings show or in Commander mode; otherwise the
-	# Fortress roof under it stays clickable.
 	if node is Slot:
-		return 2 if _rings_visible or not (node as Slot).is_free() else 99
+		var slot := node as Slot
+		if phone_tap:
+			return 2 if slot.accepts_phone_selection() else 99
+		return 2 if _rings_visible or not slot.is_free() else 99
 	# Wall slots sit on the Fortress roof, so the Fortress loses to any slot that counts.
 	if node is Fortress:
 		return 3
@@ -233,6 +234,10 @@ func _service() -> BuildService:
 
 ## G switches the rings on and off for the rest of the run.
 func toggle_rings() -> void:
+	if PhoneInput.enabled:
+		phone_grid_hidden = not phone_grid_hidden
+		get_tree().call_group(&"slot", &"set_phone_grid_hidden", phone_grid_hidden)
+		return
 	rings_toggled = not rings_toggled
 	_sync_rings()
 
@@ -254,6 +259,9 @@ func _on_state_changed(_new_state: StringName) -> void:
 
 func _on_run_started() -> void:
 	rings_toggled = false
+	if PhoneInput.enabled:
+		phone_grid_hidden = false
+		get_tree().call_group(&"slot", &"set_phone_grid_hidden", false)
 	_sync_rings()
 
 ## In Frontline the slots within slot_wheel_range of the commander stay lit even with

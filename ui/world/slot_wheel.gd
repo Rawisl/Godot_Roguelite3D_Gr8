@@ -179,6 +179,8 @@ func nearest_slot() -> Slot:
 	for slot: Slot in get_tree().get_nodes_in_group(&"slot"):
 		if not slot.is_visible_in_tree():
 			continue
+		if PhoneInput.enabled and not slot.accepts_phone_selection():
+			continue
 		var distance := _flat_distance(commander.global_position, slot.global_position)
 		var tied := best != null and is_equal_approx(distance, best_distance)
 		if tied and String(slot.slot_id) > String(best.slot_id):

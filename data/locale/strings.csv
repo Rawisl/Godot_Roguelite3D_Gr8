@@ -1235,6 +1235,8 @@ phone.character_status,Nhân vật
 phone.emergency_repair,Sửa thành
 phone.hazard_enter,Vào thử thách
 phone.slot_highlight_toggle,Đánh dấu ô
+phone.hide_grid,Ẩn lưới trụ
+phone.show_grid,Hiện lưới trụ
 phone.show_ranges,Tầm trụ
 phone.camera_view,Góc nhìn
 phone.camera_recenter,Căn camera
