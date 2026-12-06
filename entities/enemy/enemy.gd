@@ -1713,8 +1713,11 @@ func _get_attack_windup() -> float:
 
 
 ## A slow swing at the hero shows its cone on the ground for the wind-up, so it can be dodged.
+## Bosses send their own telegraph for each attack, so they skip this one.
 func _send_swing_telegraph(windup: float) -> void:
 	if windup < TELEGRAPH_MIN_WINDUP or not _is_hero(current_target) or data == null or data.is_ranged:
+		return
+	if is_boss():
 		return
 	EventBus.melee_telegraph_started.emit(&"enemy_swing", global_position, _facing(),
 			_melee_reach(), data.attack_arc_deg, 0.0, windup)

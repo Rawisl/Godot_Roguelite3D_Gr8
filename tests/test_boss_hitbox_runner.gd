@@ -9,6 +9,7 @@ extends Node3D
 ## - the swings and the slam hurt towers and the Fortress through their bodies
 ## - a dodging commander is not hurt by a swing or a stomp
 ## - the stomp is a cylinder: radius around the impact point, nothing beyond it
+## - a boss winding up at the commander sends only its own telegraph, not the common swing cone
 
 const BULWARK_SCENE: PackedScene = preload("res://entities/enemy/bulwark.tscn")
 const STEP: float = 1.0 / 60.0
@@ -34,6 +35,7 @@ func _ready() -> void:
 	test_tc6_old_probe_points_over_whole_window()
 	test_tc7_locked_area_when_boss_turns()
 	test_tc8_stomp_paths_match_telegraph()
+	test_tc9_boss_skips_common_swing_cone()
 
 	print("=======================================================")
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -391,6 +393,32 @@ func test_tc7_locked_area_when_boss_turns() -> void:
 		drawn.free()
 		turned_to.free()
 		bulwark.free()
+
+
+func test_tc9_boss_skips_common_swing_cone() -> void:
+	print("
+[TC9] A boss winding up at the commander does not add the common swing cone")
+	var long_windup := Enemy.TELEGRAPH_MIN_WINDUP + 1.0
+	var melee: Array = []
+	var callbacks := _watch_telegraphs([], melee)
+
+	var cmd := _make_commander(Vector3(0.0, 0.0, 2.0))
+	var bulwark := _make_bulwark()
+	bulwark.current_target = cmd
+	bulwark._send_swing_telegraph(long_windup)
+	assert_true(melee.is_empty(), "Bulwark: no common swing cone on a slow wind-up at the commander")
+	bulwark.free()
+
+	var grunt := (load("res://entities/enemy/grunt.tscn") as PackedScene).instantiate() as Enemy
+	add_child(grunt)
+	grunt.set_physics_process(false)
+	grunt.current_target = cmd
+	grunt._send_swing_telegraph(long_windup)
+	assert_true(melee.size() == 1 and melee[0]["kind"] == &"enemy_swing", "Grunt: a slow wind-up at the commander still shows the swing cone")
+	grunt.free()
+
+	_unwatch(callbacks)
+	cmd.free()
 
 
 func test_tc8_stomp_paths_match_telegraph() -> void:
