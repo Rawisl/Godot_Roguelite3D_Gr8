@@ -284,12 +284,17 @@ func test_hazard_unchanged() -> void:
 	views.clear()
 	commander_mock.global_position = room.get_commander_spawn().global_position
 	EventBus.hazard_trial_entered.emit(5, [])
+	_check(not rig.is_third_person() and views.is_empty() and is_equal_approx(corridor_camera.size, bounds.camera_size_frontline),
+			"hazard_unchanged: the room takes the top-down view the arena had, at the Frontline size")
 	rig.toggle_view()
-	_check(views == [&"THIRD_PERSON"] and not rig.is_third_person_chosen(),
-			"hazard_unchanged: the room is third person and T does nothing there")
+	_check(views == [&"THIRD_PERSON"] and rig.is_third_person_chosen(),
+			"hazard_unchanged: T switches the room to third person")
+	rig.toggle_view()
+	_check(views == [&"THIRD_PERSON", &"TOP_DOWN"] and not rig.is_third_person() and rig.is_in_hazard_trial(),
+			"hazard_unchanged: T switches the room back to top-down")
 	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-	_check(views == [&"THIRD_PERSON", &"TOP_DOWN"] and corridor_camera.current,
+	_check(corridor_camera.current and not rig.is_third_person(),
 			"hazard_unchanged: leaving goes back to top-down")
 	_combat_rig()
 	rig.toggle_view()
@@ -722,6 +727,7 @@ func test_hazard_room_uses_wall_settings() -> void:
 	room.chase_camera.teleport_snap_distance = 5.0
 	_new_rig()
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+	rig.toggle_view()
 	commander_mock.global_position = room.get_commander_spawn().global_position
 	EventBus.hazard_trial_entered.emit(5, [])
 	await get_tree().physics_frame

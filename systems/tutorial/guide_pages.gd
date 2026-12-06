@@ -11,6 +11,10 @@ const ENCYCLOPEDIA_SCENE := preload("res://ui/screens/encyclopedia.tscn")
 const ENCYCLOPEDIA := preload("res://ui/screens/encyclopedia.gd")
 const HOW_TO_PLAY := "encyclopedia.huong_dan_choi"
 
+## Off: request() queues nothing, so no page opens by itself. The HUD scene turns it off for now;
+## the rest of the system stays as it was, ready to be switched back on.
+@export var enabled: bool = true
+
 ## Pages waiting to open, as [group, item], oldest first.
 var queue: Array[Array] = []
 var _open: Control
@@ -38,6 +42,8 @@ func _ready() -> void:
 
 ## Queues a page unless this account has seen it or the encyclopedia has no such page.
 func request(group: String, item: String) -> bool:
+	if not enabled:
+		return false
 	var key := "%s/%s" % [group, item]
 	if SaveManager.has_seen_guide_page(key) or not _has_page(group, item):
 		return false
