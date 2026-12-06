@@ -23,10 +23,16 @@ extends Resource
 ## Sword hits of the commander take poise; at 0 the unit breaks stance for
 ## GameConfig.enemy_poise_break_time. 0 = no poise (bosses), the unit never breaks.
 @export var poise: int = 0
+## Metres a sword hit of the commander slides the unit back while it is not broken. Not a
+## stagger or knockback: its state and wind-up go on (GameConfig.enemy_sword_nudge_time).
+@export var sword_nudge: float = 0.0
 
 @export_group("Visuals & Animation")
 @export var anim_walk: StringName = &"move/Running_A"
 @export var anim_attack: StringName = &"melee/Melee_1H_Attack_Slice_Diagonal"
+## Second of anim_attack where the blade passes (the default clip's). A melee swing plays the clip
+## from the top at the speed that lands this moment on the end of the wind-up.
+@export var anim_attack_hit_time: float = 0.45
 @export var anim_shoot: StringName = &""
 
 @export_group("Spawning & Navigation")

@@ -297,11 +297,35 @@ func test_swing_arc_and_reach() -> void:
 	assert_true(hero.get(&"health").hp == hp, "Beyond attack_range + body radius + the step misses")
 	assert_true(is_equal_approx(grunt._melee_reach(), grunt.data.attack_range + Enemy.HERO_HIT_RADIUS + lunge),
 			"The swing decision uses the same reach as the hit, the step included")
+	grunt._execute_melee_strike()
+	assert_true(hero.get(&"health").hp == hp, "In reach only after the step: no hit without the step")
 	grunt.global_position = Vector3(grunt.data.attack_range + Enemy.HERO_HIT_RADIUS + lunge - 0.1, 0.0, 0.0)
 	var before_x := grunt.global_position.x
-	grunt._execute_melee_strike()
+	# Run the wind-up: the step slides in over its last enemy_attack_lunge_time, then the swing lands.
+	grunt.change_state(Enums.EnemyState.ATTACK)
+	grunt.attack_windup_timer = 0.0
+	grunt.is_attacking_active = false
+	var dt := 1.0 / 60.0
+	var top_weight := 0.0
+	var moved_before_step := false
+	var step_from := grunt._get_attack_windup() - GameConfig.enemy_attack_lunge_time
+	for i in 120:
+		if grunt.is_attacking_active:
+			break
+		var early := grunt.attack_windup_timer + dt < step_from - 0.001
+		var x := grunt.global_position.x
+		grunt._update_state(dt)
+		grunt.move_and_slide()
+		if early and absf(grunt.global_position.x - x) > 0.001:
+			moved_before_step = true
+		top_weight = maxf(top_weight, grunt.lunge_step_weight())
+	assert_true(grunt.is_attacking_active, "The swing lands at the end of the wind-up")
+	assert_true(not moved_before_step, "No step before the last %.2f s of the wind-up" % GameConfig.enemy_attack_lunge_time)
+	assert_true(top_weight > 0.9, "The leg step plays during the slide (top weight %.2f)" % top_weight)
+	assert_true(grunt.lunge_step_weight() == 0.0, "The leg step is over once the swing lands")
 	assert_true(hero.get(&"health").hp < hp, "In reach only after the step: the swing steps in and hits")
-	assert_true(absf(before_x - grunt.global_position.x - lunge) < 0.05, "The swing steps %.1f m toward the hero" % lunge)
+	assert_true(absf(before_x - grunt.global_position.x - lunge) < 0.06,
+			"The swing steps %.1f m toward the hero (%.2f)" % [lunge, before_x - grunt.global_position.x])
 	grunt.free()
 	hero.free()
 	await get_tree().process_frame

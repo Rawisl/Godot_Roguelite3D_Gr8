@@ -184,9 +184,14 @@ extends Node
 @export var enemy_poise_break_time: float = 1.0
 @export var enemy_poise_push_distance: float = 0.4
 @export var enemy_poise_push_stagger: float = 0.15
-## A melee unit swinging at the commander steps this far forward as the hit lands; its reach
-## counts from where the step ends.
+## After the push of a poise break the unit stands still this long before it chooses what to do.
+@export var enemy_poise_settle_time: float = 0.1
+## A melee unit swinging at the commander steps this far forward over the last
+## enemy_attack_lunge_time game seconds of its wind-up; its reach counts from where the step ends.
 @export var enemy_attack_lunge: float = 0.4
+@export var enemy_attack_lunge_time: float = 0.15
+## Game seconds the sword nudge (EnemyData.sword_nudge) takes; it eases out.
+@export var enemy_sword_nudge_time: float = 0.1
 @export var retarget_batch_size: int = 8
 @export var spawn_grace_max_time: float = 10.0
 @export var frenzy_speed_mult: float = 1.5

@@ -108,6 +108,16 @@ Quanh đảo là bầu trời vẽ sẵn (`contents/assets/environment/hazard_ro
 | enemy_glow_a | `#99FFDD` | Mắt phát sáng, texture A (boss) | `skeleton_texture_A.png` |
 | enemy_glow_b | `#FFBB33` | Mắt phát sáng, texture B (quân thường) | `skeleton_texture_B.png` |
 
+Bước chân của quân cận chiến khi tung đòn vào chỉ huy (`entities/enemy/enemy_lunge_step.gd`, vẽ chồng lên clip đánh). Không phải màu; chỉnh bằng `@export` của script đó.
+
+| Tên | Giá trị | Dùng cho |
+|---|---|---|
+| lunge_front_thigh | 32° | Đùi chân phải vung lên trước ở đỉnh bước (`front_thigh_deg`) |
+| lunge_front_knee | 38° | Gối chân phải co ở đỉnh bước (`front_knee_deg`) |
+| lunge_back_thigh | 14° | Đùi chân trái đạp ra sau (`back_thigh_deg`) |
+| lunge_hips_drop | 0,05 m | Hông hạ xuống ở đỉnh bước (`hips_drop`) |
+| lunge_lean | 6° | Thân nghiêng tới trước ở đỉnh bước (`lean_deg`) |
+
 ## Phe ta và phe địch (UI, viền, aura)
 
 Không trùng màu với model để vòng chọn, thanh máu, aura luôn tách khỏi nhân vật.
@@ -417,7 +427,7 @@ Màu loại thẻ (khung, dải nhãn; chủ động và bị động trùng mà
 
 ## Fox Commander (VFX)
 
-Vệt chém trắng theo lưỡi kiếm của 3 đòn combo (dải dựng sẵn từ Blender, `art/vfx/fox_commander/fox_slash_trails.tscn`). Màu đặt trong uniform của shader `fox_slash_trail.gdshader`, chỉnh ở `art/materials/fox_slash_trail.tres`. Khi bật "Giảm nhấp nháy", vệt bị ẩn hẳn (độ đục về 0 qua `fox_slash_trails.gd`), không đổi màu.
+Vệt chém trắng theo lưỡi kiếm của 3 đòn combo (dải dựng sẵn từ Blender, `art/vfx/fox_commander/fox_slash_trails.tscn`; đòn 3 dùng dải `VFX_SlashTrail_M3_Finisher` của nhát chém quạt 90 độ, độ dài vệt `trail_life` 8 frame clip). Màu đặt trong uniform của shader `fox_slash_trail.gdshader`, chỉnh ở `art/materials/fox_slash_trail.tres`. Khi bật "Giảm nhấp nháy", vệt bị ẩn hẳn (độ đục về 0 qua `fox_slash_trails.gd`), không đổi màu.
 
 | Tên | Hex | Dùng cho |
 |---|---|---|

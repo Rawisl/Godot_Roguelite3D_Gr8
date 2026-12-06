@@ -19,11 +19,13 @@ func _ready() -> void:
 	test_poise_data()
 	test_grunt_breaks_after_three_poise()
 	test_poise_stays_until_the_break()
+	test_sword_nudge()
 	test_brute_pushed_only_when_broken()
 	test_boss_never_breaks()
 	test_other_sources_take_no_poise()
 	await test_sword_takes_poise_and_hit3_no_longer_pushes()
 	await test_commander_rhythm()
+	await test_finisher_swing()
 	await test_knockback_interrupts_swing()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
@@ -62,42 +64,41 @@ func _winding(e: Enemy) -> void:
 
 func test_poise_data() -> void:
 	print("\n[CASE] poise values")
-	var low: int = (load("res://data/enemies/grunt.tres") as EnemyData).poise
-	var high: int = (load("res://data/enemies/brute.tres") as EnemyData).poise
 	var stats := load("res://data/config/commander_stats.tres") as CharacterStats
-	assert_true(low == 3 and high == 9, "Grunt 3, Brute 9 (%d, %d)" % [low, high])
 	assert_true([stats.poise_hit1, stats.poise_hit2, stats.poise_hit3] == [1, 1, 2], "Sword hits take 1, 1, 2")
-	for id in [&"grunt", &"archer", &"sniper", &"assassin", &"rider", &"undead", &"suicide_squad"]:
+	var table := {&"grunt": 2, &"archer": 2, &"suicide_squad": 2, &"sniper": 3, &"assassin": 3, &"undead": 3,
+		&"rider": 6, &"brute": 6, &"knight": 6, &"captain": 6}
+	for id: StringName in table:
 		var p: int = (load("res://data/enemies/%s.tres" % id) as EnemyData).poise
-		assert_true(p >= 3 * stats.poise_hit1, "%s poise %d >= 3 x a plain hit" % [id, p])
-	for id in [&"brute", &"knight", &"captain"]:
-		var p: int = (load("res://data/enemies/%s.tres" % id) as EnemyData).poise
-		assert_true(p >= 3 * low, "%s poise %d >= 3 x the low poise" % [id, p])
+		assert_true(p == table[id], "%s poise %d (expected %d)" % [id, p, table[id]])
 
 
 func test_grunt_breaks_after_three_poise() -> void:
-	print("\n[CASE] a Grunt breaks at 3 poise")
+	print("\n[CASE] a Grunt breaks once its poise is spent")
 	var g := _unit(GRUNT_SCENE)
 	_winding(g)
-	g.take_damage(_sword(1))
-	g.take_damage(_sword(1))
-	assert_true(not g.is_poise_broken() and g.current_state == Enums.EnemyState.ATTACK, "2 poise: no break, the wind-up goes on")
+	for i in range(g.max_poise() - 1):
+		g.take_damage(_sword(1))
+	assert_true(not g.is_poise_broken() and g.current_state == Enums.EnemyState.ATTACK, "One poise short: no break, the wind-up goes on")
 	assert_true(g.attack_windup_timer > 0.0, "The wind-up is not cancelled")
+	var start := g.global_position
 	g.take_damage(_sword(1))
-	assert_true(g.is_poise_broken(), "3 poise: broken")
+	assert_true(g.is_poise_broken(), "%d poise: broken" % g.max_poise())
 	assert_true(is_equal_approx(g.poise_break_timer, GameConfig.enemy_poise_break_time), "Broken for %.1f s" % GameConfig.enemy_poise_break_time)
-	assert_true(g.current_state == Enums.EnemyState.STAGGER and g.attack_windup_timer == 0.0, "The breaking hit cancels the wind-up and pushes")
-	assert_true(g.velocity.x > 0.0, "Pushed along the hit")
-	assert_true(is_equal_approx(g.stagger_timer, GameConfig.enemy_poise_push_stagger), "Short push stagger")
+	assert_true(g.current_state == Enums.EnemyState.ATTACK and g.attack_windup_timer == 0.0,
+			"A light unit: the breaking hit restarts its swing, no stagger")
+	assert_true(g.anim_player == null or g.anim_player.current_animation != &"general/Hit_B", "It keeps its clip (no hit clip)")
 	assert_true(g._markers != null and g._markers.is_poise_mark_visible(), "The break mark shows")
-	# The push ends without knockback immunity.
-	g.stagger_timer = 0.0
-	g._physics_process(0.016)
-	assert_true(g.knockback_immunity_timer == 0.0, "No knockback immunity after the push")
+	for i in range(15):
+		g._tick_sword_nudge(1.0 / 60.0)
+	var moved := g.global_position.x - start.x
+	assert_true(absf(moved - GameConfig.enemy_poise_push_distance) < 0.03,
+			"Slides %.1f m back along the hit, not the 0.2 m nudge (%.2f)" % [GameConfig.enemy_poise_push_distance, moved])
+	assert_true(g.knockback_immunity_timer == 0.0, "No knockback immunity after the slide")
 	# A new swing inside the break is cut by the next sword hit.
 	_winding(g)
 	g.take_damage(_sword(1))
-	assert_true(g.current_state == Enums.EnemyState.STAGGER and g.attack_windup_timer == 0.0, "Broken: each hit cancels the swing and pushes again")
+	assert_true(g.current_state == Enums.EnemyState.ATTACK and g.attack_windup_timer == 0.0, "Broken: each hit restarts the swing and slides again")
 	g._tick_poise(GameConfig.enemy_poise_break_time)
 	assert_true(not g.is_poise_broken() and g.poise_left == g.max_poise(), "After the break the poise is full")
 	assert_true(not g._markers.is_poise_mark_visible(), "The mark hides")
@@ -107,7 +108,7 @@ func test_grunt_breaks_after_three_poise() -> void:
 func test_poise_stays_until_the_break() -> void:
 	print("\n[CASE] poise taken stays")
 	var g := _unit(GRUNT_SCENE)
-	g.take_damage(_sword(2))
+	g.take_damage(_sword(g.max_poise() - 1))
 	for i in range(10):
 		g._tick_poise(1.0)
 	assert_true(g.poise_left == 1, "10 s later 1 poise is left (%d)" % g.poise_left)
@@ -116,15 +117,57 @@ func test_poise_stays_until_the_break() -> void:
 	g.free()
 
 
+func test_sword_nudge() -> void:
+	print("\n[CASE] light units slide back a little on each sword hit, the wind-up goes on")
+	for id in [&"grunt", &"archer", &"undead", &"suicide_squad"]:
+		var d := load("res://data/enemies/%s.tres" % id) as EnemyData
+		assert_true(is_equal_approx(d.sword_nudge, 0.2), "%s is nudged 0.2 m" % id)
+	for id in [&"brute", &"knight", &"captain", &"rider", &"sniper", &"assassin"]:
+		var d := load("res://data/enemies/%s.tres" % id) as EnemyData
+		assert_true(d.sword_nudge == 0.0, "%s is not nudged" % id)
+	var g := _unit(GRUNT_SCENE)
+	_winding(g)
+	var start := g.global_position
+	var windup := g.attack_windup_timer
+	g.take_damage(_sword(1))
+	assert_true(not g.is_poise_broken() and g.current_state == Enums.EnemyState.ATTACK, "Not broken: still swinging")
+	assert_true(is_equal_approx(g.attack_windup_timer, windup) and g.knockback_immunity_timer == 0.0, "The wind-up is not cancelled, no immunity")
+	for i in range(12):
+		g._tick_sword_nudge(1.0 / 60.0)
+	var moved := g.global_position - start
+	assert_true(absf(moved.x - 0.2) < 0.02 and absf(moved.z) < 0.01, "Slid 0.2 m along the hit (%.2f)" % moved.x)
+	assert_true(g.current_state == Enums.EnemyState.ATTACK, "Still in its swing after the slide")
+	g.free()
+	var b := _unit(BRUTE_SCENE)
+	var b_start := b.global_position
+	b.take_damage(_sword(1))
+	for i in range(12):
+		b._tick_sword_nudge(1.0 / 60.0)
+	assert_true(b.global_position.is_equal_approx(b_start), "A Brute is not nudged")
+	b.free()
+
+
 func test_brute_pushed_only_when_broken() -> void:
 	print("\n[CASE] Brute: knockback immune, pushed when broken")
 	var b := _unit(BRUTE_SCENE)
 	b.change_state(Enums.EnemyState.CHASE)
-	for i in range(8):
+	for i in range(b.max_poise() - 1):
 		b.take_damage(_sword(1))
-	assert_true(not b.is_poise_broken() and b.current_state != Enums.EnemyState.STAGGER, "8 poise: not broken, not pushed")
+	assert_true(not b.is_poise_broken() and b.current_state != Enums.EnemyState.STAGGER, "One poise short: not broken, not pushed")
 	b.take_damage(_sword(1))
-	assert_true(b.is_poise_broken() and b.current_state == Enums.EnemyState.STAGGER, "9 poise: broken and pushed despite knockback_immune")
+	assert_true(b.is_poise_broken() and b.current_state == Enums.EnemyState.STAGGER, "%d poise: broken and pushed despite knockback_immune" % b.max_poise())
+	var dt := 1.0 / 60.0
+	var t := 0.0
+	while t < GameConfig.enemy_poise_push_stagger + 0.02:
+		b._update_state(dt)
+		t += dt
+	assert_true(b.current_state == Enums.EnemyState.STAGGER and Vector2(b.velocity.x, b.velocity.z).is_zero_approx(),
+			"After the push it stands still before choosing")
+	while t < GameConfig.enemy_poise_push_stagger + GameConfig.enemy_poise_settle_time + 0.02:
+		b._update_state(dt)
+		t += dt
+	assert_true(b.current_state != Enums.EnemyState.STAGGER and b.knockback_immunity_timer == 0.0,
+			"After %.1f s standing it chooses again, with no knockback immunity" % GameConfig.enemy_poise_settle_time)
 	b.free()
 
 
@@ -181,6 +224,13 @@ func test_commander_rhythm() -> void:
 	c.aim_dir = Vector3.RIGHT
 	c._start_attack(1)
 	assert_true(c._shift_timer > 0.0 and c._shift_velocity.x > 0.0, "A swing with nobody in reach steps forward")
+	var interval: float = c.get_stat(&"attack_interval", 0.45)
+	assert_true(absf(c._attack_timer - (interval - c.stats.combo_hit1_time_cut)) < 0.001,
+			"Hit 1 is %.2f s shorter, so hit 2 comes sooner" % c.stats.combo_hit1_time_cut)
+	c._interrupt_attack()
+	c._start_attack(2)
+	assert_true(c._shift_timer > 0.0 and c._shift_velocity.x < 0.0, "Hit 2 steps back")
+	assert_true(is_equal_approx(c._attack_timer, interval), "Hit 2 keeps the full interval")
 	c._interrupt_attack()
 	var g := _unit(GRUNT_SCENE, c.global_position + Vector3(1.2, 0.0, 0.0))
 	await get_tree().physics_frame
@@ -190,16 +240,19 @@ func test_commander_rhythm() -> void:
 	g.free()
 
 	c._start_attack(3)
+	assert_true(c._shift_velocity.x >= 0.0, "No recoil before the blade lands")
+	c._update_cooldowns_and_timers(c._strike_timer + 0.001)
+	assert_true(c.is_attacking and c._has_struck and c._shift_timer > 0.0 and c._shift_velocity.x < 0.0,
+			"Recoils back the moment hit 3 lands, while the swing still plays")
 	c._end_attack()
 	assert_true(c.is_move_locked(), "After hit 3: no walking")
 	assert_true(is_equal_approx(c.attack_lock_left(), c.stats.combo_hit3_attack_lock), "After hit 3: no swing for %.1f s" % c.stats.combo_hit3_attack_lock)
-	assert_true(c._shift_velocity.x < 0.0, "Recoils back")
 	c._try_attack()
 	assert_true(not c.is_attacking, "A swing in the lock is refused")
 	c._update_cooldowns_and_timers(c.stats.combo_hit3_move_lock + 0.01)
-	assert_true(not c.is_move_locked() and c.attack_lock_left() > 0.0, "At 0.2 s walking is free, the swing still locked")
+	assert_true(not c.is_move_locked() and c.attack_lock_left() > 0.0, "After the move lock walking is free, the swing still locked")
 	c._update_cooldowns_and_timers(c.stats.combo_hit3_attack_lock)
-	assert_true(c.attack_lock_left() == 0.0, "At 0.5 s the swing is free")
+	assert_true(c.attack_lock_left() == 0.0, "After the attack lock the swing is free")
 	c._try_attack()
 	assert_true(c.is_attacking, "Swings again after the lock")
 	c._interrupt_attack()
@@ -212,9 +265,54 @@ func test_commander_rhythm() -> void:
 	c._try_dodge(cam)
 	assert_true(c.is_dodging, "Dodge right after hit 3")
 	assert_true(not c.is_move_locked(), "The dodge lifts the move lock")
-	assert_true(c.attack_lock_left() > 0.0, "The swing still waits for 0.5 s")
+	assert_true(c.attack_lock_left() > 0.0, "The swing still waits for the attack lock")
 	c._end_dodge()
 	cam.free()
+	c.free()
+
+
+func test_finisher_swing() -> void:
+	print("
+[CASE] hit 3: a 90 degree cut ahead, its clip fills the recovery")
+	var c := COMMANDER_SCENE.instantiate() as CharacterBody3D
+	add_child(c)
+	c.set_physics_process(false)
+	c.global_position = Vector3(0.0, 0.0, -30.0)
+	await get_tree().physics_frame
+	assert_true(is_equal_approx(c.COMBO_HIT3_ARC_DEG, 90.0), "Hit 3 cuts a 90 degree fan")
+	var reach: float = c.get_stat(&"sword_range", 2.2)
+	c._attack_strike_dir = Vector3.RIGHT
+	var inside := _unit(GRUNT_SCENE, c.global_position + Vector3(cos(deg_to_rad(30.0)), 0.0, sin(deg_to_rad(30.0))) * reach * 0.6)
+	var outside := _unit(GRUNT_SCENE, c.global_position + Vector3(cos(deg_to_rad(80.0)), 0.0, -sin(deg_to_rad(80.0))) * reach * 0.6)
+	await get_tree().physics_frame
+	var hits: Array = c._query_sword_hits(reach, c.COMBO_HIT3_ARC_DEG, 1)
+	assert_true(hits.has(inside), "An enemy 30 degrees off the cut is hit")
+	assert_true(not hits.has(outside), "An enemy 80 degrees off the cut is not (no more spin)")
+	inside.free()
+	outside.free()
+
+	var ap: AnimationPlayer = c._anim_player
+	var clip: StringName = c.COMBO_ANIM_CLIPS[2]
+	assert_true(clip == &"melee/Melee_Combo_Finisher" and ap.has_animation(clip), "Hit 3 has its own finisher clip")
+	assert_true(c.ANIM_SKILL_SPIN != clip and ap.has_animation(c.ANIM_SKILL_SPIN), "Whirlwind keeps the spin clip")
+	var anim := ap.get_animation(clip)
+	var trail := anim.find_track(^"../FoxSlashTrails/VFX_SlashTrail_M3_Finisher:visible", Animation.TYPE_VALUE)
+	assert_true(trail >= 0 and anim.track_get_key_value(trail, 0) == true, "The finisher shows its own slash trail")
+	c.aim_dir = Vector3.RIGHT
+	c._start_attack(3)
+	assert_true(ap.current_animation == clip, "Hit 3 plays the finisher clip")
+	ap.advance(c._strike_timer)
+	assert_true(absf(ap.current_animation_position - c.HIT3_CONTACT_TIME) < 0.05,
+			"The blade crosses ahead as the strike lands (%.2f s)" % ap.current_animation_position)
+	ap.advance(c._attack_timer - c._strike_timer)
+	c._end_attack()
+	var left := (ap.current_animation_length - ap.current_animation_position) / ap.get_playing_speed()
+	assert_true(absf(left - maxf(c.HIT3_RETURN_TIME, c.stats.combo_hit3_attack_lock)) < 0.02 and left > c.stats.combo_hit3_attack_lock,
+			"The sword goes back slowly, past the swing lock (%.2f s)" % left)
+	c.velocity = Vector3.LEFT * 3.0
+	c._turn_model(1.0 / 60.0, c._move_facing())
+	assert_true(absf(angle_difference(c._aim_pivot.rotation.y, atan2(1.0, 0.0))) < 0.01,
+			"The recoil slides back facing the cut, not turned round")
 	c.free()
 
 

@@ -18,6 +18,7 @@ projectile_speed = 20
 attack_arc_deg = 80
 attack_windup = 0.3
 poise = 3
+sword_nudge = 0
 spawn_cost = 3
 is_flying = false
 is_ranged = false

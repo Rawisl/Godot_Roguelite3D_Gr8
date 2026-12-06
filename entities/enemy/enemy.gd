@@ -139,6 +139,14 @@ var poise_left: int = -1
 var poise_break_timer: float = 0.0
 ## True while the stagger is the short push of a poise break: it ends without knockback immunity.
 var _poise_push: bool = false
+## Metres of the step still to take in this swing at the hero, and whether the step has begun.
+var _lunge_left: float = 0.0
+var _lunge_started: bool = false
+## A slide that leaves the state alone (sword nudge, break push of a light unit): the whole way it
+## moves, the game seconds left of it and its length.
+var _nudge_offset: Vector3 = Vector3.ZERO
+var _nudge_timer: float = 0.0
+var _nudge_duration: float = 0.1
 var knockback_immune: bool:
 	get:
 		return data.knockback_immune if data != null else false
@@ -270,6 +278,7 @@ func _ready() -> void:
 		return
  
 	_setup_anim_player()
+	_setup_lunge_step()
  
 	var target_hp: int = data.get_scaled_hp(wave_hp_mult)
 	health.max_hp = target_hp
@@ -300,6 +309,56 @@ func _setup_anim_player() -> void:
 	anim_player = find_child("AnimationPlayer", true, false) as AnimationPlayer
 	_update_anim_speed()
  
+## The leg step drawn on top of the attack clip while the unit steps at the hero.
+func _setup_lunge_step() -> void:
+	for node in find_children("*", "Skeleton3D", true, false):
+		var skeleton := node as Skeleton3D
+		if skeleton.find_bone(EnemyLungeStep.FRONT_THIGH) < 0:
+			continue
+		var step := EnemyLungeStep.new()
+		step.name = "LungeStep"
+		step.enemy = self
+		skeleton.add_child(step)
+		return
+
+
+## 0 to 1 and back over the step before a swing at the hero lands; 0 the rest of the time.
+func lunge_step_weight() -> float:
+	if not _lunge_started or current_state != Enums.EnemyState.ATTACK or is_attacking_active:
+		return 0.0
+	var step_time: float = maxf(0.01, GameConfig.enemy_attack_lunge_time)
+	var left := _get_attack_windup() - attack_windup_timer
+	return sin(PI * clampf(1.0 - left / step_time, 0.0, 1.0))
+
+
+## Steps the unit towards the hero over the last enemy_attack_lunge_time of the wind-up, stopping at
+## its body, so the swing lands from where the step ends. The step eases in and out (smoothstep),
+## a little each frame, so it reads as a step and not a jump.
+func _step_into_swing(delta: float) -> void:
+	if _lunge_left <= 0.0 or delta <= 0.0:
+		return
+	var step_time: float = maxf(0.01, GameConfig.enemy_attack_lunge_time)
+	var into := attack_windup_timer - (_get_attack_windup() - step_time)
+	if into < 0.0:
+		return
+	_lunge_started = true
+	var diff := _get_attack_point(current_target) - global_position
+	diff.y = 0.0
+	var contact: float = (data.agent_radius if data != null else 0.5) + HERO_HIT_RADIUS
+	var gap := diff.length() - contact
+	if gap <= 0.0:
+		_lunge_left = 0.0
+		return
+	var lunge := _attack_lunge()
+	var want := lunge * smoothstep(0.0, 1.0, into / step_time)
+	var step := minf(minf(want - (lunge - _lunge_left), _lunge_left), gap)
+	if step <= 0.0:
+		return
+	_lunge_left -= step
+	# Moved now rather than through velocity: the swing of this frame is checked before the body moves.
+	move_and_collide(diff.normalized() * step)
+
+
 func _update_anim_speed() -> void:
 	if anim_player != null and is_instance_valid(anim_player):
 		anim_player.speed_scale = _base_anim_speed
@@ -319,7 +378,20 @@ func _play_locomotion_anim() -> void:
  
 func _play_attack_anim() -> void:
 	var clip: StringName = data.anim_attack if (data != null and not data.anim_attack.is_empty()) else &"melee/Melee_1H_Attack_Slice_Diagonal"
-	play_anim(clip, 1.0)
+	if not _syncs_attack_clip():
+		play_anim(clip, 1.0)
+		return
+	# Every swing plays its clip from the top, timed so the blade passes as the hit lands. play()
+	# alone keeps a clip that is still playing going, and the next swing would show no swing.
+	var windup := maxf(0.05, _get_attack_windup())
+	play_anim(clip, maxf(0.05, data.anim_attack_hit_time) / windup)
+	if anim_player != null and is_instance_valid(anim_player) and anim_player.current_animation == clip:
+		anim_player.seek(0.0, true)
+
+
+## True for a regular melee unit, whose attack clip is timed to its wind-up.
+func _syncs_attack_clip() -> bool:
+	return data != null and not data.is_ranged and not is_boss() and data.anim_attack_hit_time > 0.0
  
 func _init_spawn_zone_bounds() -> void:
 	var sz := get_tree().get_first_node_in_group(&"spawn_zone") as Area3D
@@ -1230,6 +1302,7 @@ func _physics_process(delta: float) -> void:
 		_tick_revive(delta)
 		return
 	_tick_invuln(delta)
+	_tick_sword_nudge(delta)
 	if is_fuse_lit():
 		velocity.x = 0.0
 		velocity.z = 0.0
@@ -1526,10 +1599,17 @@ func _update_state(delta: float) -> void:
 			if not is_attacking_active:
 				if attack_windup_timer <= 0.0:
 					_send_swing_telegraph(windup)
+					_lunge_left = _attack_lunge()
+					_lunge_started = false
 				attack_windup_timer += delta
+				_step_into_swing(delta)
 				if attack_windup_timer >= _get_attack_windup():
 					is_attacking_active = true
 					attack_windup_timer = 0.0
+					if _syncs_attack_clip():
+						# The rest of the swing plays at its own pace.
+						_base_anim_speed = 1.0
+						_update_anim_speed()
 					_execute_attack_action()
 					var total_interval: float = _get_attack_interval()
 					attack_recovery_timer = maxf(0.0, total_interval - _get_attack_windup())
@@ -1553,8 +1633,13 @@ func _update_state(delta: float) -> void:
 							change_state(Enums.EnemyState.CHASE)
  
 		Enums.EnemyState.STAGGER:
-			velocity.x = move_toward(velocity.x, 0.0, KNOCKBACK_DECAY * delta)
-			velocity.z = move_toward(velocity.z, 0.0, KNOCKBACK_DECAY * delta)
+			if _poise_push and stagger_timer <= GameConfig.enemy_poise_settle_time:
+				# The push of a break is over: stand still before choosing what to do.
+				velocity.x = 0.0
+				velocity.z = 0.0
+			else:
+				velocity.x = move_toward(velocity.x, 0.0, KNOCKBACK_DECAY * delta)
+				velocity.z = move_toward(velocity.z, 0.0, KNOCKBACK_DECAY * delta)
 			_release_slot_if_knocked_out()
 			stagger_timer -= delta
 			if stagger_timer <= 0.0:
@@ -1659,18 +1744,12 @@ func _execute_melee_strike() -> void:
 		return
 	if _is_hero(current_target) and not _in_swing_arc(current_target):
 		return
-	# The swing at the hero steps forward first, stopping at its body; the reach counts from there.
+	# The swing at the hero stepped forward over the end of the wind-up; the reach counts from there.
 	var lunge := _attack_lunge()
-	if lunge > 0.0 and dist > 0.001:
-		var contact: float = (data.agent_radius if data != null else 0.5) + HERO_HIT_RADIUS
-		var step := clampf(dist - contact, 0.0, lunge)
-		if step > 0.0:
-			move_and_collide(diff / dist * step)
-			diff = _get_attack_point(current_target) - global_position
-			diff.y = 0.0
-			dist = diff.length()
-		if dist > _melee_reach() - lunge:
-			return
+	_lunge_left = 0.0
+	_lunge_started = false
+	if lunge > 0.0 and dist > _melee_reach() - lunge:
+		return
 
 	if current_target.has_method("take_damage"):
 		var dmg: int = scaled_damage if scaled_damage > 0 else (data.base_damage if data else 6)
@@ -2405,8 +2484,8 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 		kb_dir.y = 0.0
 		var dir_norm := kb_dir.normalized() if kb_dir.length_squared() > 0.001 else Vector3.FORWARD
 		apply_knockback(dir_norm * info.knockback_force)
-	if info.poise_damage > 0:
-		_take_poise_hit(info)
+	if info.poise_damage > 0 and not _take_poise_hit(info):
+		_start_sword_nudge(info)
  
 	var actual_damage := health.take_damage(info)
 	_notify_weapon_hit(info, actual_damage)
@@ -2580,16 +2659,16 @@ func is_poise_broken() -> bool:
 ## A sword hit of the commander. Unbroken, it takes poise; at 0 the unit breaks for
 ## enemy_poise_break_time. Broken (the breaking hit included), each hit cancels the wind-up and
 ## pushes the unit back a little. Poise taken stays until the break; it does not come back alone.
-func _take_poise_hit(info: DamageInfo) -> void:
+func _take_poise_hit(info: DamageInfo) -> bool:
 	var full := max_poise()
 	if full <= 0 or is_dead:
-		return
+		return false
 	if not is_poise_broken():
 		if poise_left < 0:
 			poise_left = full
 		poise_left = maxi(0, poise_left - info.poise_damage)
 		if poise_left > 0:
-			return
+			return false
 		poise_break_timer = GameConfig.enemy_poise_break_time
 		if _markers != null:
 			_markers.set_poise_broken(true)
@@ -2598,7 +2677,66 @@ func _take_poise_hit(info: DamageInfo) -> void:
 	if dir.length_squared() <= 0.001 and is_instance_valid(info.source) and info.source is Node3D:
 		dir = global_position - (info.source as Node3D).global_position
 		dir.y = 0.0
-	_poise_push_back(dir.normalized() if dir.length_squared() > 0.001 else -_facing())
+	var away := dir.normalized() if dir.length_squared() > 0.001 else -_facing()
+	# Light units (those with a sword nudge) keep their clip: the break only cuts the swing and slides.
+	if data != null and data.sword_nudge > 0.0:
+		_poise_slide_back(away)
+	else:
+		_poise_push_back(away)
+	return true
+
+
+## The break push of a light unit: the swing being wound up starts over (its clip from the top) and
+## the unit slides enemy_poise_push_distance back over enemy_poise_push_stagger, without a stagger,
+## so its walk or attack clip goes on.
+func _poise_slide_back(direction: Vector3) -> void:
+	if is_dead or spawn_grace or is_boss():
+		return
+	if current_state == Enums.EnemyState.ATTACK and not is_attacking_active:
+		attack_windup_timer = 0.0
+		_lunge_left = 0.0
+		_lunge_started = false
+		_play_attack_anim()
+	_start_slide(direction * GameConfig.enemy_poise_push_distance, GameConfig.enemy_poise_push_stagger)
+
+
+## A sword hit slides a light unit back EnemyData.sword_nudge metres along the hit. It leaves the
+## state alone (a wind-up goes on), sets no immunity and ignores knockback_immune. A break push
+## replaces it.
+func _start_sword_nudge(info: DamageInfo) -> void:
+	if data == null or data.sword_nudge <= 0.0 or is_dead or spawn_grace or is_boss():
+		return
+	var dir := info.hit_direction
+	dir.y = 0.0
+	if dir.length_squared() <= 0.001 and is_instance_valid(info.source) and info.source is Node3D:
+		dir = global_position - (info.source as Node3D).global_position
+		dir.y = 0.0
+	if dir.length_squared() <= 0.001:
+		return
+	_start_slide(dir.normalized() * data.sword_nudge, GameConfig.enemy_sword_nudge_time)
+
+
+## Slides the unit by offset over duration game seconds, easing out, without touching its state.
+func _start_slide(offset: Vector3, duration: float) -> void:
+	_nudge_offset = offset
+	_nudge_duration = maxf(0.01, duration)
+	_nudge_timer = _nudge_duration
+
+
+func _tick_sword_nudge(delta: float) -> void:
+	if _nudge_timer <= 0.0:
+		return
+	if current_state == Enums.EnemyState.STAGGER:
+		_nudge_timer = 0.0
+		return
+	var before := _ease_out(1.0 - _nudge_timer / _nudge_duration)
+	_nudge_timer = maxf(0.0, _nudge_timer - delta)
+	move_and_collide(_nudge_offset * (_ease_out(1.0 - _nudge_timer / _nudge_duration) - before))
+
+
+static func _ease_out(t: float) -> float:
+	var u := clampf(t, 0.0, 1.0)
+	return 1.0 - (1.0 - u) * (1.0 - u)
 
 
 ## Only the break counts down; poise taken before it does not come back with time.
@@ -2635,7 +2773,7 @@ func _poise_push_back(direction: Vector3) -> void:
 	velocity.x = direction.x * speed
 	velocity.z = direction.z * speed
 	change_state(Enums.EnemyState.STAGGER)
-	stagger_timer = stagger
+	stagger_timer = stagger + maxf(0.0, GameConfig.enemy_poise_settle_time)
 	_poise_push = true
  
 func _on_health_damaged(_amount: int, info: DamageInfo) -> void:

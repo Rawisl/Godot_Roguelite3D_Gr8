@@ -18,6 +18,7 @@ projectile_speed = 30
 attack_arc_deg = 100
 attack_windup = 0
 poise = 3
+sword_nudge = 0
 anim_attack = &"ranged/Ranged_2H_Aiming"
 anim_shoot = &"ranged/Ranged_2H_Shoot"
 spawn_cost = 3
