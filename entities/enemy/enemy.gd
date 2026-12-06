@@ -389,6 +389,11 @@ func _play_attack_anim() -> void:
 		anim_player.seek(0.0, true)
 
 
+## True while a hit holds the attack clip still (its speed is 0 only then).
+func _attack_clip_frozen() -> bool:
+	return _syncs_attack_clip() and anim_player != null and is_instance_valid(anim_player) and anim_player.speed_scale == 0.0
+
+
 ## True for a regular melee unit, whose attack clip is timed to its wind-up.
 func _syncs_attack_clip() -> bool:
 	return data != null and not data.is_ranged and not is_boss() and data.anim_attack_hit_time > 0.0
@@ -1601,8 +1606,11 @@ func _update_state(delta: float) -> void:
 					_send_swing_telegraph(windup)
 					_lunge_left = _attack_lunge()
 					_lunge_started = false
-				attack_windup_timer += delta
-				_step_into_swing(delta)
+				# A hit freezes the attack clip for a moment (HitReactionManager); the swing waits with it,
+				# so the blade still passes as the hit lands.
+				if not _attack_clip_frozen():
+					attack_windup_timer += delta
+					_step_into_swing(delta)
 				if attack_windup_timer >= _get_attack_windup():
 					is_attacking_active = true
 					attack_windup_timer = 0.0
