@@ -48,8 +48,8 @@ var wave_prestige_buffer: int = 0
 var _mithril_rngs: Dictionary = {}
 ## Gold bonus from the meta shop, added to wave gold and boss gold.
 var gold_pct_meta: float = 0.0
-## Sell share of this run, locked at run loading; read by Tower.get_sell_value.
-var sell_refund_pct: float = GameConfig.sell_refund_pct
+## Free tower placements of this run, locked at run loading; BuildService counts them down.
+var tower_placements: int = GameConfig.tower_placements_base
 
 # --- Hazard Trial ---
 var hazard_used: bool = false
@@ -76,7 +76,6 @@ var emg_repair_heal_pct: float = 0.20
 # --- Commander ---
 var commander_hp: float = 100.0
 var commander_max_hp: float = 100.0
-var commander_mode: StringName = &"FRONTLINE"
 var heal_phase: StringName = &"IDLE"
 var heal_hold: float = 0.0
 
@@ -99,15 +98,9 @@ var stat_stacks: Dictionary[StringName, int]:
 ## Picks used this run, skips included.
 var reward_picks_used: int:
 	get: return skill_state.picks_used
-var heal_station_built: bool:
-	get: return skill_state.has_flag(RunSkillState.HEAL_STATION_FLAG)
-	set(value): skill_state.set_flag(RunSkillState.HEAL_STATION_FLAG, value)
 var rerolls_left: int = 1
 
 # --- Towers & Slots ---
-var is_starter: Dictionary = {}
-var ruined_type: Dictionary = {}
-var ruined_level: Dictionary = {}
 var tower_slots: Dictionary = {}
 
 # --- Run Statistics ---
@@ -126,7 +119,6 @@ var boss_enraged: bool = false
 # --- Internal Runtime Control ---
 var _current_state: StringName = &""
 var _pending_fortress_destroyed: bool = false
-var _pending_commander_died: bool = false
 var _run_is_ended: bool = false
 var _run_started: bool = false
 var _configured: bool = false
@@ -148,11 +140,9 @@ func _ready() -> void:
 	EventBus.enemy_died.connect(_on_enemy_died)
 	EventBus.boss_defeated.connect(_on_boss_defeated)
 	EventBus.fortress_destroyed.connect(_on_fortress_destroyed)
-	EventBus.commander_died.connect(_on_commander_died)
 	EventBus.fortress_hp_changed.connect(_on_fortress_hp_changed)
 	EventBus.commander_hp_changed.connect(_on_commander_hp_changed)
 	EventBus.emergency_repair_state_changed.connect(_on_emergency_repair_state_changed)
-	EventBus.commander_mode_changed.connect(_on_commander_mode_changed)
 	EventBus.run_started.connect(_on_run_started)
 	EventBus.xp_changed.connect(_on_xp_changed)
 	_start_main_scene_run.call_deferred()
@@ -164,7 +154,6 @@ func _start_main_scene_run() -> void:
 	if not _configured:
 		init_from_config(RunLoader.take())
 	apply_to_scene()
-	place_starter_towers()
 	start_run()
 
 
@@ -193,16 +182,12 @@ func _exit_tree() -> void:
 		EventBus.boss_defeated.disconnect(_on_boss_defeated)
 	if EventBus.fortress_destroyed.is_connected(_on_fortress_destroyed):
 		EventBus.fortress_destroyed.disconnect(_on_fortress_destroyed)
-	if EventBus.commander_died.is_connected(_on_commander_died):
-		EventBus.commander_died.disconnect(_on_commander_died)
 	if EventBus.fortress_hp_changed.is_connected(_on_fortress_hp_changed):
 		EventBus.fortress_hp_changed.disconnect(_on_fortress_hp_changed)
 	if EventBus.commander_hp_changed.is_connected(_on_commander_hp_changed):
 		EventBus.commander_hp_changed.disconnect(_on_commander_hp_changed)
 	if EventBus.emergency_repair_state_changed.is_connected(_on_emergency_repair_state_changed):
 		EventBus.emergency_repair_state_changed.disconnect(_on_emergency_repair_state_changed)
-	if EventBus.commander_mode_changed.is_connected(_on_commander_mode_changed):
-		EventBus.commander_mode_changed.disconnect(_on_commander_mode_changed)
 	if EventBus.run_started.is_connected(_on_run_started):
 		EventBus.run_started.disconnect(_on_run_started)
 	if EventBus.xp_changed.is_connected(_on_xp_changed):
@@ -235,7 +220,7 @@ func init_from_config(config: RunConfig) -> void:
 	commander_max_hp = config.commander_max_hp
 	emg_repair_heal_pct = config.emg_repair_heal_pct
 	gold_pct_meta = config.gold_pct_meta
-	sell_refund_pct = config.sell_refund_pct
+	tower_placements = config.tower_placements
 	emg_repair_charges = GameConfig.emg_repair_charges_start
 	emg_repair_cd = 0.0
 	xp = 0.0
@@ -283,18 +268,6 @@ func apply_to_scene() -> void:
 	var repair := commander.get_node_or_null(^"EmergencyRepair")
 	if repair != null and &"heal_bonus_pct" in repair:
 		repair.set(&"heal_bonus_pct", maxf(0.0, heal_pct - GameConfig.emg_repair_base_heal_pct))
-
-
-## The two starter towers of a run from wave 1 once the tutorial is done. Without the tutorial
-## done the tutorial has the player build them instead, and a later start wave has none.
-## True when BuildService placed both towers.
-func place_starter_towers() -> bool:
-	if start_wave != 1 or not bool(SaveManager.get_section(&"flags").get("tutorial_done", false)):
-		return false
-	var build_service := get_tree().get_first_node_in_group(&"build_service")
-	if build_service == null or not build_service.has_method(&"place_starter_towers"):
-		return false
-	return build_service.call(&"place_starter_towers") == true
 
 
 ## Adds a weapon to the run at full durability and sends weapon_gained. False (and no signal)
@@ -369,10 +342,9 @@ func next_usable_weapon() -> StringName:
 
 
 ## One kill by the commander with the equipped weapon. At 0 the commander takes the base sword
-## back at once, without the change cooldown. Nothing wears in the Hazard Trial room or in
-## Commander mode.
+## back at once, without the change cooldown. Nothing wears in the Hazard Trial room.
 func wear_equipped_weapon() -> void:
-	if _run_is_ended or _is_in_hazard() or commander_mode == &"COMMANDER":
+	if _run_is_ended or _is_in_hazard():
 		return
 	var id := equipped_weapon
 	var max_value := get_max_durability(id)
@@ -417,6 +389,25 @@ func repair_weapon(id: StringName) -> bool:
 	return true
 
 
+## Mithril that brings this weapon back to full durability.
+func repair_full_cost(id: StringName) -> int:
+	var missing := get_max_durability(id) - get_durability(id)
+	return ceili(float(maxi(0, missing)) / float(GameConfig.weapon_repair_per_mithril))
+
+
+## The whole repair at once; refused when the Mithril does not cover all of it.
+func repair_weapon_full(id: StringName) -> bool:
+	var cost := repair_full_cost(id)
+	if repair_block_reason(id) != BLOCK_NONE or mithril < cost:
+		return false
+	mithril -= cost
+	weapon_durability[id] = get_max_durability(id)
+	EventBus.mithril_changed.emit(mithril, -cost)
+	EventBus.weapon_durability_changed.emit(id, get_durability(id), get_max_durability(id))
+	EventBus.weapon_repaired.emit(id, get_durability(id))
+	return true
+
+
 func _set_equipped(id: StringName) -> void:
 	equipped_weapon = id
 	EventBus.weapon_equipped.emit(id)
@@ -429,9 +420,9 @@ func _is_in_hazard() -> bool:
 ## The weapon of a defeated boss, taken in hand at once without the change cooldown. Runs after
 ## the frame of the kill, so a run lost in that same frame gets nothing.
 func _grant_boss_drop(wave: int) -> void:
-	if _run_is_ended or _pending_fortress_destroyed or _pending_commander_died:
+	if _run_is_ended or _pending_fortress_destroyed:
 		return
-	if _is_dead(&"fortress") or _is_dead(&"commander"):
+	if _is_dead(&"fortress"):
 		return
 	if not GameConfig.weapon_drop_waves.has(wave) or boss_weapon_by_wave.has(wave):
 		return
@@ -549,18 +540,9 @@ func build_summary(end_type: StringName, run_result: StringName) -> Dictionary:
 
 
 func _resolve_run_termination() -> void:
-	if _run_is_ended:
+	if _run_is_ended or not _pending_fortress_destroyed:
 		return
-	if not _pending_fortress_destroyed and not _pending_commander_died:
-		return
-	
-	var end_type: StringName = &"FORTRESS_DESTROYED"
-	if _pending_fortress_destroyed:
-		end_type = &"FORTRESS_DESTROYED"
-	elif _pending_commander_died:
-		end_type = &"COMMANDER_DIED"
-	
-	end_run(end_type)
+	end_run(&"FORTRESS_DESTROYED")
 
 
 func _on_state_changed(new_state: StringName) -> void:
@@ -590,11 +572,6 @@ func _on_fortress_destroyed() -> void:
 	_resolve_run_termination.call_deferred()
 
 
-func _on_commander_died() -> void:
-	_pending_commander_died = true
-	_resolve_run_termination.call_deferred()
-
-
 func _on_fortress_hp_changed(new_hp: int, max_hp: int, _delta: int) -> void:
 	fortress_hp = new_hp
 	fortress_max_hp = max_hp
@@ -611,10 +588,6 @@ func _on_emergency_repair_state_changed(charges: int, cooldown: float, heal_pct:
 	emg_repair_charges = charges
 	emg_repair_cd = cooldown
 	emg_repair_heal_pct = heal_pct
-
-
-func _on_commander_mode_changed(mode: StringName) -> void:
-	commander_mode = mode
 
 
 func _on_xp_changed(current_xp: float, level: int, _to_next: float, picks: int) -> void:

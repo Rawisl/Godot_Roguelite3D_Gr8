@@ -11,7 +11,8 @@ const KNIGHT := preload("res://contents/assets/characters/commander/commander_mo
 ## Every clip commander.gd plays (ANIM_* and COMBO_ANIM_CLIPS).
 const CLIPS := [&"general/Idle_A", &"move/Running_A", &"general/Hit_A", &"general/Death_A",
 	&"advance/Dodge_Forward", &"advance/Dodge_Backward", &"simulation/Cheering",
-	&"melee/Melee_1H_Attack_Chop", &"melee/Melee_1H_Attack_Slice_Diagonal", &"melee/Melee_2H_Attack_Spinning"]
+	&"melee/Melee_1H_Attack_Chop", &"melee/Melee_1H_Attack_Slice_Diagonal", &"melee/Melee_Combo_Finisher",
+	&"melee/Melee_2H_Attack_Spinning"]
 
 var _pass := 0
 var _fail := 0

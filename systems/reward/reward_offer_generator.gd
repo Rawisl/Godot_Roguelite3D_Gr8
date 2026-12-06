@@ -13,8 +13,11 @@ static func make_rng(run_seed: int, picks_used: int) -> RandomNumberGenerator:
 
 ## 0 when the card cannot be offered now. A merge result is never offered as a new card, and the
 ## ingredients of a recipe whose result is owned are gone for the rest of the run.
-static func get_weight(state: RunSkillState, data: SkillData, recipes: Array[MergeRecipe] = []) -> int:
+## towers is the build state for the tower cards: tower type -> levels of the towers standing now.
+static func get_weight(state: RunSkillState, data: SkillData, recipes: Array[MergeRecipe] = [], towers: Dictionary = {}) -> int:
 	if data == null:
+		return 0
+	if not _tower_card_allowed(data, towers):
 		return 0
 	if data.requires_flag != &"" and not state.has_flag(data.requires_flag):
 		return 0
@@ -30,17 +33,31 @@ static func get_weight(state: RunSkillState, data: SkillData, recipes: Array[Mer
 		return GameConfig.reward_weight_owned
 	return GameConfig.reward_weight_new
 
-static func has_offer(state: RunSkillState, catalog: Array[SkillData], recipes: Array[MergeRecipe] = []) -> bool:
+## A tower card needs a standing tower of its type; an upgrade card also one below the top level.
+static func _tower_card_allowed(data: SkillData, towers: Dictionary) -> bool:
+	if data.tower_type == &"":
+		return true
+	var levels: Array = towers.get(data.tower_type, [])
+	if levels.is_empty():
+		return false
+	if data.tower_upgrade:
+		for level in levels:
+			if int(level) < GameConfig.tower_max_level:
+				return true
+		return false
+	return true
+
+static func has_offer(state: RunSkillState, catalog: Array[SkillData], recipes: Array[MergeRecipe] = [], towers: Dictionary = {}) -> bool:
 	if not _eligible_recipes(state, recipes).is_empty():
 		return true
 	for data in _candidates_source(catalog, recipes):
-		if get_weight(state, data, recipes) > 0:
+		if get_weight(state, data, recipes, towers) > 0:
 			return true
 	return false
 
 ## The merge card goes first and takes one of the count places. With several ready recipes one is drawn
 ## from rng; with one, rng is not touched, so the ordinary cards keep the stream they had without recipes.
-static func generate(state: RunSkillState, catalog: Array[SkillData], rng: RandomNumberGenerator, count: int, recipes: Array[MergeRecipe] = []) -> Array[Dictionary]:
+static func generate(state: RunSkillState, catalog: Array[SkillData], rng: RandomNumberGenerator, count: int, recipes: Array[MergeRecipe] = [], towers: Dictionary = {}) -> Array[Dictionary]:
 	var cards: Array[Dictionary] = []
 	if count <= 0:
 		return cards
@@ -54,17 +71,17 @@ static func generate(state: RunSkillState, catalog: Array[SkillData], rng: Rando
 		if data == null or seen.has(data.id):
 			continue
 		seen[data.id] = true
-		if get_weight(state, data, recipes) > 0:
+		if get_weight(state, data, recipes, towers) > 0:
 			candidates.append(data)
 	while cards.size() < count and not candidates.is_empty():
 		var total := 0.0
 		for data in candidates:
-			total += get_weight(state, data, recipes)
+			total += get_weight(state, data, recipes, towers)
 		var r := rng.randf() * total
 		var chosen := candidates.size() - 1
 		var running := 0.0
 		for i in candidates.size():
-			running += get_weight(state, candidates[i], recipes)
+			running += get_weight(state, candidates[i], recipes, towers)
 			if running > r:
 				chosen = i
 				break

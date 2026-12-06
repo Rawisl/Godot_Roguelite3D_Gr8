@@ -77,17 +77,19 @@ static func collect(warm_list: ShaderWarmupList) -> Dictionary:
 		var root := packed.instantiate()
 		_collect_node(root, found, seen)
 		root.free()
+	var shader_paths := Array(warm_list.shader_files)
 	for folder in warm_list.shader_folders:
-		for path: String in _files_in(folder, ["gdshader", "tres", "material"]):
-			var resource := load(path)
-			var material := _material_from(resource, Shader.MODE_SPATIAL)
-			var key := "materials"
-			if material == null:
-				material = _material_from(resource, Shader.MODE_CANVAS_ITEM)
-				key = "canvas"
-			if material != null and not seen.has(material):
-				seen[material] = true
-				found[key].append(material)
+		shader_paths.append_array(_files_in(folder, ["gdshader", "tres", "material"]))
+	for path: String in shader_paths:
+		var resource := load(path)
+		var material := _material_from(resource, Shader.MODE_SPATIAL)
+		var key := "materials"
+		if material == null:
+			material = _material_from(resource, Shader.MODE_CANVAS_ITEM)
+			key = "canvas"
+		if material != null and not seen.has(material):
+			seen[material] = true
+			found[key].append(material)
 	return found
 
 

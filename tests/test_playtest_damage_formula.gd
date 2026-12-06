@@ -66,13 +66,11 @@ func _ready() -> void:
 	_grunts.append(_spawn_dummy(GRUNT_SCENE, Vector3(-4.0, 0.0, 0.0), "Grunt C"))
 	_bulwark = _spawn_dummy(BULWARK_SCENE, Vector3(0.0, 0.0, -5.0), "Bulwark")
 	_grunts.append(_spawn_dummy(GRUNT_SCENE, Vector3(0.0, 0.0, 2.3), "Grunt D 2.3 m (swift misses)"))
-	EventBus.commander_mode_changed.emit(&"FRONTLINE")
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_log("Ready. Swing with left click, keys 1-6 run the tests, F1-F3 try weapons.")
 	var numbers := CanvasLayer.new()
 	numbers.add_child(DamageNumberLayer.new())
 	add_child(numbers)
-	EventBus.commander_mode_changed.emit(&"FRONTLINE")
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_log("Ready. Swing with left click, keys 1-9 run the tests.")
 

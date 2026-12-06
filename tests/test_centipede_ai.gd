@@ -603,8 +603,6 @@ class TestCommander extends StaticBody3D:
 
 	var is_dodging: bool = false
 	var always_dodging: bool = false
-	var is_deploying: bool = false
-	var is_commander_mode: bool = false
 	var total_damage: int = 0
 	var _model: Node3D = null
 	var _anim: AnimationPlayer = null

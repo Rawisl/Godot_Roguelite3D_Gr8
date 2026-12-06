@@ -22,7 +22,7 @@ extends BossEnemy
 ## Every attack hurts what its hitbox volume touches, asked of the physics space with a HitboxQuery:
 ## the scythe blades follow their bones through a swing's hit window, the roll is a disc on the floor,
 ## the spit stream a sector and the pool a disc. The slash range only tells the AI what is in reach.
-## A boss chasing the commander that a tower or Barricade holds back for blocked_retarget_time turns
+## A boss chasing the commander that a tower holds back for blocked_retarget_time turns
 ## on that structure and stays at it until it breaks, blocked_lock_time runs out, or the commander
 ## comes into reach. No move carries the body onto a structure: a step that lifts it is undone.
 
@@ -538,7 +538,7 @@ func _physics_process(delta: float) -> void:
 
 # --- Held back by a structure ------------------------------------------------------------------
 
-## While chasing the commander, adds up the time a tower or Barricade holds the boss back (it
+## While chasing the commander, adds up the time a tower holds the boss back (it
 ## touches one and barely moves) and turns on that structure once it passed blocked_retarget_time.
 ## The shared stuck ladder skips a commander chase, so this is the boss's own way out.
 func _track_chase_block(before: Vector3, delta: float) -> void:
@@ -575,9 +575,9 @@ func _touched_blocker() -> Node3D:
 	return null
 
 
-## A tower or Barricade on the ground (not the Fortress, not a wall tower) that can still be hit.
+## A tower on the ground (not the Fortress, not a wall tower) that can still be hit.
 func _is_blocking_structure(node: Node3D) -> bool:
-	if not node.is_in_group(&"tower") and not node.is_in_group(&"barricade"):
+	if not node.is_in_group(&"tower"):
 		return false
 	if node.is_in_group(&"fortress") or _is_wall_tower(node):
 		return false
@@ -1409,7 +1409,7 @@ func _strike_target(target: Node3D, base_damage: int, knockback: float, damage_t
 	if is_cmd and bool(target.get(&"is_dodging")):
 		return false
 	var kb := 0.0
-	if is_cmd and not bool(target.get(&"is_deploying")):
+	if is_cmd:
 		kb = knockback
 	var hit_dir := direction if direction.length_squared() > 0.001 else _direction_to(target)
 	target.take_damage(DamageInfo.new(_scale_attack_damage(base_damage), damage_type, self, kb, hit_dir))
@@ -2066,12 +2066,12 @@ func _move_body(motion: Vector3) -> bool:
 	return absf(hit.get_normal().y) < DASH_WALL_NORMAL_Y
 
 
-## A tower, a Barricade or the Fortress: the body never climbs onto any of them.
+## A tower or the Fortress: the body never climbs onto any of them.
 func _is_structure_body(node: Object) -> bool:
 	var structure := node as Node
 	if structure == null:
 		return false
-	return structure.is_in_group(&"tower") or structure.is_in_group(&"barricade") or structure.is_in_group(&"fortress")
+	return structure.is_in_group(&"tower") or structure.is_in_group(&"fortress")
 
 
 ## True when the body's box, placed at xform, overlaps anything of the boss's mask (other than the floor under it).

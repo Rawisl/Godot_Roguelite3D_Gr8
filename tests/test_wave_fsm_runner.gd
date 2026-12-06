@@ -144,7 +144,7 @@ func test_grunt_advance_and_targeting() -> void:
 	add_child(barricade)
 
 	grunt._find_best_target()
-	assert_true(grunt.current_target == barricade, "Grunt prioritizes Barricade blocking path")
+	assert_true(grunt.current_target == fortress, "Grunt walks past a Barricade to the Fortress (70/30 rule 8)")
 
 	# Provocation by Commander
 	var commander := CharacterBody3D.new()
@@ -154,10 +154,14 @@ func test_grunt_advance_and_targeting() -> void:
 	commander.set_script(preload("res://tests/dummy_target.gd"))
 	add_child(commander)
 
+	# 70/30: a hit makes the unit chase on a player_switch_on_hit_chance roll; forced here.
+	var switch_chance := GameConfig.player_switch_on_hit_chance
+	GameConfig.player_switch_on_hit_chance = 1.0
 	grunt.take_damage(DamageInfo.new(1, Enums.DamageType.SLASH, commander))
-	assert_true(grunt.provoked_by_player == true, "Grunt provoked when hit by Commander")
+	GameConfig.player_switch_on_hit_chance = switch_chance
+	assert_true(grunt.hero_mode == Enemy.HeroMode.CHASE, "Grunt chases the Commander after a hit that wins the roll")
 	grunt._find_best_target()
-	assert_true(grunt.current_target == commander, "Provoked Grunt redirects attack towards Commander")
+	assert_true(grunt.current_target == commander, "Chasing Grunt redirects attack towards Commander")
 
 	barricade.free()
 	fortress.free()

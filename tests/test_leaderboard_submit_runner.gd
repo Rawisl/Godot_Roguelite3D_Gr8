@@ -63,7 +63,7 @@ func _run() -> void:
 	_save_completed()
 	await _frames()
 	_check(_auth.calls.is_empty(), "startup recovery without a new run is excluded")
-	for end_type in [&"FORTRESS_DESTROYED", &"COMMANDER_DIED", &"ABANDONED"]:
+	for end_type in [&"FORTRESS_DESTROYED", &"ABANDONED"]:
 		_auth._on_score_run_started()
 		_queue_run_end(end_type, summary)
 		await _frames()

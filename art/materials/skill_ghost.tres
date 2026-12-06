@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bps2xktylo7xg"]
+
+[ext_resource type="Shader" uid="uid://cybiybbw5vqh2" path="res://art/shaders/skill_ghost.gdshader" id="1"]
+
+[resource]
+resource_name = "skill_ghost"
+render_priority = 0
+shader = ExtResource("1")

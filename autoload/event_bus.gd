@@ -4,7 +4,7 @@ extends Node
 
 #-----------------------Run and Wave-----------------------#
 signal run_started
-signal run_ended(end_type: StringName, summary: Dictionary)  # FORTRESS_DESTROYED | COMMANDER_DIED | ABANDONED
+signal run_ended(end_type: StringName, summary: Dictionary)  # FORTRESS_DESTROYED | ABANDONED
 signal run_recovered(prestige_gain: int)  # recover interrupted run
 signal wave_started(wave_index: int, is_boss: bool)
 signal wave_cleared(wave_index: int)  # sequential: every unit of waves 1..wave_index is dead or culled
@@ -13,6 +13,7 @@ signal next_wave_available_changed(available: bool)  # Wave -> UI: show or hide 
 signal wave_warning(next_wave_index: int, seconds_left: int)  # once a second in the warning window, never for a wave called early
 signal wave_lane_chosen(wave_index: int, lane: StringName)  # Wave -> lane markers; lane is a spawn zone name
 signal prep_started(cleared_wave: int, prestige_gain: int, seconds_left: float)  # the conditional PREP began, its reward already added
+signal cycle_flag_reward(flag_wave: int, prestige_gain: int)  # a cycle flag called early pays the PREP reward (heals, prestige) with no PREP break; prestige already added
 signal weather_changed(weather_id: StringName, wave_index: int)  # Emitted as the weather starts blending in. An empty ID means clear weather.
 signal state_changed(new_state: StringName, old_state: StringName)  # PREP | COMBAT | BOSS_INTRO | BOSS_COMBAT | HAZARD_TRIAL
 signal wave_preview_ready(wave_index: int, composition: Dictionary, is_boss: bool, modifier_id: StringName)  # modifier_id is empty with no curse card
@@ -43,35 +44,14 @@ signal stuck_event_logged(tier: int, enemy_type: StringName, position: Vector3, 
 #-----------------------Commander-----------------------#
 signal commander_died
 signal commander_hp_changed(hp: int, max_hp: int)
-signal heal_state_changed(state: StringName, source_slot: StringName, hold_progress: float)  # IDLE | HEALING | CANCELLED | DEPLETED | DESTROYED (HOLD is no longer sent), progress is 1 while healing and 0 otherwise
-## HealStatusReporter -> heal station billboard: state and first block reason (empty when ready),
-## hold_progress is always 0, hold_remaining is the game seconds left of the wait after a hit
-## (only while the reason is UNDER_ATTACK, otherwise 0),
-## heal_rate in HP/game second, alive_stations with stock and total_stations including rubble.
-## Heartbeat at most 10 times per real second, including pause; teardown sends an empty snapshot.
-signal heal_status_updated(
-	state: StringName,
-	block_reason: StringName,
-	hold_progress: float,
-	hold_remaining: float,
-	heal_rate: float,
-	alive_stations: int,
-	total_stations: int
-)
 signal commander_low_hp_changed(is_low: bool)  # HP below commander_low_hp_warning_pct, emitted only when it flips
-signal commander_mode_changed(new_mode: StringName)  # FRONTLINE | COMMANDER
 signal weapon_equipped(weapon_id: StringName)  # RunState -> HUD, weapon panel, Commander, Art
 signal weapon_durability_changed(weapon_id: StringName, value: int, max_value: int)  # Combat -> HUD, weapon panel
 signal weapon_repaired(weapon_id: StringName, value: int)  # RunState -> UI, audio: after 1 Mithril was paid
 signal weapon_wheel_requested(open: bool, commit: bool)  # Commander (F held) -> HUD wheel: on commit the wheel equips the hovered weapon, then closes
 signal weapon_swap_denied(reason: StringName, remaining: float)  # Commander (F) -> HUD: reason is a RunState.BLOCK_ value, remaining = cooldown seconds
 signal status_effect_changed(target_kind: StringName, target_id: StringName, effect_id: StringName, active: bool, duration: float)  # COMMANDER | TOWER (target_id = slot id); SLOW | STUN | FIRE_SLOW
-signal mode_switch_denied(reason: StringName, remaining: float)
-signal mode_switch_cooldown_started(duration: float)  # ModeSwitch -> HUD, only when the switch costs a cooldown
-signal recall_started(duration: float)
-signal recall_cancelled
-signal recall_completed
-signal aura_changed(active: bool)  # Frontline aura source on/off: mode, stun, recall, deploy, death
+signal aura_changed(active: bool)  # Frontline aura source on/off: stun, Town, death
 signal skill_cooldown_changed(skill_id: StringName, remaining: float, total: float)
 signal emergency_repair_state_changed(charges: int, cooldown: float, heal_pct: float)
 signal emergency_repair_denied(reason: StringName)  # the first reason; EmergencyRepair.get_denial_reasons() lists them all
@@ -87,15 +67,11 @@ signal prestige_pending_changed(value: int)
 signal prestige_balance_changed(value: int)
 signal slot_state_changed(slot_id: StringName, state: StringName)  # EMPTY | OCCUPIED | RUINED
 signal slot_selected(slot_id: StringName)
-signal tower_selected(slot_id: StringName)
 signal tower_built(slot_id: StringName, type: StringName)
 signal tower_upgraded(slot_id: StringName, type: StringName, level: int)
-signal tower_sold(slot_id: StringName)
-signal tower_reclaimed(slot_id: StringName, refund: int)  # full refund inside the reclaim window
+signal tower_placements_changed(left: int)  # free placements still available this run
 signal tower_destroyed(slot_id: StringName)
-signal tower_priority_changed(slot_id: StringName, priority: StringName)
 signal tower_immunity_changed(slot_id: StringName, is_immune: bool)
-signal heal_tower_hp_changed(slot_id: StringName, new_hp: int, max_hp: int)  # Heal station store, at most 10 times a second
 signal build_denied(reason: StringName, shortfall: int)
 signal projectile_hit(target: Node, amount: int, damage_type: StringName, resist: float)
 signal damage_immune(target: Node3D, info: DamageInfo)  # Enemy / Bulwark -> damage numbers: a commander hit on a target whose resist is 0, once per hit
@@ -146,6 +122,8 @@ signal skill_granted(card_id: StringName, slot_kind: StringName, new_level: int,
 signal skill_cast(skill_id: StringName, slot_index: int, level: int, origin: Vector3, radius: float)  # SkillRunner -> VFX, audio, once per cast
 signal skill_wave_fired(skill_id: StringName, origin: Vector3, dir: Vector3, level: int)  # SkillRunner -> VFX, once per wave of a channelled skill
 signal skill_channel_ended(skill_id: StringName)  # SkillRunner -> VFX, when a channelled skill finishes or is cut
+signal skill_cast_interrupted(skill_id: StringName)  # Commander -> VFX, skill logic: a gathering skill was cut during its cast; its effect goes at once
+signal skill_release_requested(skill_id: StringName)  # Commander -> VFX, skill logic: a click cut a held skill short (Blade Rain's swords fly off)
 #------------------------------------------------------#
 
 
@@ -163,11 +141,29 @@ signal tutorial_completed  # emitted when tutorial_done flag is saved
 #-----------------------Weapons and Hazard Trial-----------------------#
 signal weapon_gained(weapon_id: StringName)  # RunState -> UI, HUD
 signal hazard_trial_entered(wave_index: int, enemy_types: Array)  # Wave -> UI, Camera, Combat
+signal hazard_trial_crossing_started(origin: Vector3)  # Trial -> Camera: hold the view and capture the arena
+signal hazard_trial_crossing_cancelled  # Trial -> Camera: entry was interrupted before the transfer
+signal hazard_trial_crossing_finished  # Camera -> UI: the world reveal is done
 signal hazard_trial_exited(reason: StringName, kills: int, gold: int, xp: float, mithril: int)  # reason: CLEARED | LEFT | DIED, for display only; sent after the HP penalty
 signal hazard_trial_offered(wave_index: int, reward_mult: int, group_size: int, enemy_types: Array)  # Wave -> UI: the reward multiplier and the group of this wave
 signal hazard_trial_progress(remaining: int, total: int, gold: int, xp: float)  # Wave -> UI: enemies not done yet, gold and XP of this visit
-signal hazard_enter_requested  # UI (E key or the tower) -> Wave: enter the room, checked again there
 signal hazard_leave_requested  # UI (Leave button) -> Wave: leave the room now
+#------------------------------------------------------#
+
+#-----------------------Town and revive-----------------------#
+signal town_gate_requested  # UI (the gate key) -> Player: walk through the gate, checked again there
+## A stall of the fortress quarter was asked for: SHOP or SMITHY.
+signal town_stall_requested(id: StringName)
+signal supplies_changed(potions: int, scrolls: int)  # Player -> HUD: carried shop items
+signal scroll_cast_changed(seconds_left: float)  # Player -> HUD: 0 when the cast ended or broke
+signal town_state_changed(inside: bool)  # Player -> UI, Camera, Combat
+signal revive_countdown_changed(seconds_left: float)  # Player -> UI: sent at the fall and on each whole second
+signal scroll_travel_arrived  # Player -> VFX: the scroll cast finished and the commander is in the quarter
+signal potion_used  # Player -> VFX: a potion was drunk
+signal revive_buff_pick_requested(buff_id: StringName)  # UI -> Player: NORMAL | BOSS | ARMOR
+signal revive_buff_picked(buff_id: StringName)  # Player -> UI: chosen, or rolled when time ran out
+signal revive_buff_changed(buff_id: StringName, seconds_left: float, running: bool)  # Player -> HUD; empty id: no buff
+signal commander_revived  # Player -> UI
 #------------------------------------------------------#
 
 #-----------------------Progression-----------------------#

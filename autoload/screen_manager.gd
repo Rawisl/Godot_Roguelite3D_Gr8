@@ -9,6 +9,14 @@ signal dialog_context_changed
 
 const DIALOG_SCENE := preload("res://ui/screens/confirm_dialog.tscn")
 const NOTICE_SCENE := preload("res://ui/screens/notice_dialog.tscn")
+const HAZARD_SHADERS := [
+	"res://art/shaders/hazard_realm_transition.gdshader",
+	"res://art/shaders/hazard_realm_rim.gdshader",
+	"res://art/shaders/hazard_sky.gdshader",
+	"res://art/shaders/hazard_mountains.gdshader",
+	"res://art/shaders/hazard_cloud_ring.gdshader",
+	"res://art/shaders/hazard_floating_rock.gdshader",
+]
 
 ## Fade duration of each half (out, then in), in real time
 @export var fade_duration: float = 0.25
@@ -23,6 +31,7 @@ var _loading_shown := false
 var warm_shaders_on_first_run: bool = OS.has_feature("web")
 var shader_warmup_list: ShaderWarmupList = preload("res://art/warmup/web_shader_warmup.tres")
 var _shaders_warmed := false
+var _hazard_shaders_warmed := false
 ## System notices waiting for the current dialog or fade to finish.
 var _pending_notices: Array[Control] = []
 
@@ -87,6 +96,7 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null) -> voi
 		await get_tree().scene_changed
 		screen_changed.emit(scene_path)
 		await _warm_shaders(scene_path)
+		await _warm_hazard(scene_path)
 	else:
 		push_error("ScreenManager: cannot load %s (error %d)" % [scene_path, err])
 	if prepared_scene and err == OK and DisplayServer.get_name() != "headless":
@@ -110,6 +120,25 @@ func _warm_shaders(scene_path: String) -> void:
 	_shaders_warmed = true
 	var warmup := ShaderWarmup.new()
 	warmup.list = shader_warmup_list
+	get_tree().current_scene.add_child(warmup)
+	await warmup.finished
+
+
+func _warm_hazard(scene_path: String) -> void:
+	if scene_path != GameState.SCENES[GameState.AppState.RUN] or DisplayServer.get_name() == "headless":
+		return
+	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
+	if rig == null:
+		return
+	rig.warm_hazard_capture()
+	if _shaders_warmed or _hazard_shaders_warmed:
+		await RenderingServer.frame_post_draw
+		return
+	_hazard_shaders_warmed = true
+	var list := ShaderWarmupList.new()
+	list.shader_files = PackedStringArray(HAZARD_SHADERS)
+	var warmup := ShaderWarmup.new()
+	warmup.list = list
 	get_tree().current_scene.add_child(warmup)
 	await warmup.finished
 

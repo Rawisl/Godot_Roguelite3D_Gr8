@@ -8,7 +8,8 @@ const SWORD_WAVE: SkillData = preload("res://data/skills/sword_wave.tres")
 const FIREBOMB: SkillData = preload("res://data/skills/firebomb.tres")
 const SHARPNESS: SkillData = preload("res://data/skills/sharpness.tres")
 const VITALITY: SkillData = preload("res://data/skills/vitality.tres")
-const HEAL_STATION: SkillData = preload("res://data/skills/heal_station.tres")
+## A synthetic card that needs a run flag; the real pool has none now.
+var FLAGGED: SkillData = _make_flagged()
 const POOL_PATH := "res://data/config/reward_pool.tres"
 const SEED_RUNS := 200
 
@@ -27,7 +28,7 @@ func _ready() -> void:
 	test_tc1_seed_reproducible()
 	test_tc2_count_and_distinct()
 	test_tc3_filters()
-	test_tc4_heal_station_flag_filter()
+	test_tc4_flag_filter()
 	test_tc5_empty_and_small_pools()
 	test_tc7_card_format()
 	test_tc9_pool_and_main_scene()
@@ -46,7 +47,7 @@ func _ready() -> void:
 	test_merge_pick_refused()
 	test_tc10_offer_next_emits()
 	await test_tc11_skip_and_pick()
-	test_tc12_heal_station_flag_flow()
+	test_tc12_run_started_reset()
 	test_tc15_request_signals_flow()
 	test_tc16_listeners_see_new_state()
 	test_tc17_unknown_id_ignored()
@@ -71,6 +72,13 @@ func assert_true(cond: bool, test_name: String) -> void:
 		fails += 1
 		failed_names.append(test_name)
 		printerr("  [FAIL] %s" % test_name)
+
+func _make_flagged() -> SkillData:
+	var d := SkillData.new()
+	d.id = &"flagged"
+	d.kind = SkillData.Kind.PASSIVE
+	d.requires_flag = &"test_flag"
+	return d
 
 func _make_skill(id: StringName, kind: SkillData.Kind) -> SkillData:
 	var d := SkillData.new()
@@ -230,20 +238,19 @@ func test_tc3_filters() -> void:
 			null_card = true
 	assert_true(not null_card and null_cards.size() == 2, "TC3f: null data never becomes a card")
 
-func test_tc4_heal_station_flag_filter() -> void:
-	var catalog: Array[SkillData] = [HEAL_STATION, WHIRLWIND, SHARPNESS, VITALITY]
+func test_tc4_flag_filter() -> void:
+	var catalog: Array[SkillData] = [FLAGGED, WHIRLWIND, SHARPNESS, VITALITY]
 	var state := RunSkillState.new()
-	assert_true(HEAL_STATION.requires_flag == RewardService.HEAL_STATION_FLAG, "TC4: heal_station requires the service flag")
-	assert_true(RewardOfferGenerator.get_weight(state, HEAL_STATION) == 0, "TC4: no flag gives weight 0")
-	assert_true(_count_appearances(state, catalog, HEAL_STATION.id, 3) == 0, "TC4: no flag, never offered")
+	assert_true(RewardOfferGenerator.get_weight(state, FLAGGED) == 0, "TC4: no flag gives weight 0")
+	assert_true(_count_appearances(state, catalog, FLAGGED.id, 3) == 0, "TC4: no flag, never offered")
 
-	state.set_flag(HEAL_STATION.requires_flag)
-	assert_true(RewardOfferGenerator.get_weight(state, HEAL_STATION) == GameConfig.reward_weight_new, "TC4: flag on gives the new weight")
-	assert_true(_count_appearances(state, catalog, HEAL_STATION.id, 3) > 0, "TC4: flag on, offered at least once")
+	state.set_flag(FLAGGED.requires_flag)
+	assert_true(RewardOfferGenerator.get_weight(state, FLAGGED) == GameConfig.reward_weight_new, "TC4: flag on gives the new weight")
+	assert_true(_count_appearances(state, catalog, FLAGGED.id, 3) > 0, "TC4: flag on, offered at least once")
 
-	state.set_flag(HEAL_STATION.requires_flag, false)
-	assert_true(RewardOfferGenerator.get_weight(state, HEAL_STATION) == 0, "TC4: flag turned off gives weight 0 again")
-	assert_true(_count_appearances(state, catalog, HEAL_STATION.id, 3) == 0, "TC4: flag turned off, never offered")
+	state.set_flag(FLAGGED.requires_flag, false)
+	assert_true(RewardOfferGenerator.get_weight(state, FLAGGED) == 0, "TC4: flag turned off gives weight 0 again")
+	assert_true(_count_appearances(state, catalog, FLAGGED.id, 3) == 0, "TC4: flag turned off, never offered")
 
 func test_tc5_empty_and_small_pools() -> void:
 	var catalog := _make_catalog()
@@ -278,8 +285,8 @@ func test_tc5_empty_and_small_pools() -> void:
 func test_tc7_card_format() -> void:
 	var state := RunSkillState.new()
 	state.take(WHIRLWIND)
-	state.set_flag(HEAL_STATION.requires_flag)
-	var catalog: Array[SkillData] = [WHIRLWIND, SHARPNESS, VITALITY, HEAL_STATION]
+	state.set_flag(FLAGGED.requires_flag)
+	var catalog: Array[SkillData] = [WHIRLWIND, SHARPNESS, VITALITY, FLAGGED]
 	var cards := RewardOfferGenerator.generate(state, catalog, RewardOfferGenerator.make_rng(1, 0), catalog.size())
 	assert_true(cards.size() == catalog.size(), "TC7: every candidate became a card (%d)" % cards.size())
 	var keys_ok := true
@@ -306,7 +313,7 @@ func test_tc7_card_format() -> void:
 		match c["id"]:
 			&"whirlwind":
 				assert_true(c["kind"] == &"ACTIVE" and c["level"] == 1 and c["next_level"] == 2 and not c["is_new"], "TC7: owned level 1 card has next_level 2 and is_new false")
-			&"sharpness", &"heal_station":
+			&"sharpness", &"flagged":
 				assert_true(c["kind"] == &"PASSIVE" and c["is_new"], "TC7: new passive card is PASSIVE and is_new (%s)" % c["id"])
 			&"vitality":
 				assert_true(c["kind"] == &"STAT" and c["is_new"], "TC7: new stat card is STAT and is_new")
@@ -323,9 +330,9 @@ func test_tc9_pool_and_main_scene() -> void:
 			no_null = false
 		else:
 			ids.append(d.id)
-	assert_true(no_null and pool.skills.size() == 9, "TC9: pool has 9 non-null skills (%d)" % pool.skills.size())
+	assert_true(no_null and pool.skills.size() == 12, "TC9: pool has 12 non-null skills (%d)" % pool.skills.size())
 	assert_true(_all_distinct(ids), "TC9: pool ids are distinct")
-	for id: StringName in [&"whirlwind", &"sword_wave", &"firebomb", &"sharpness", &"armored", &"lifesteal", &"heal_station", &"vitality", &"mastery"]:
+	for id: StringName in [&"whirlwind", &"sword_wave", &"firebomb", &"sharpness", &"armored", &"lifesteal", &"vitality", &"mastery", &"tower_upgrade_arrow", &"tower_upgrade_cannon", &"tower_wound", &"tower_frost"]:
 		assert_true(ids.has(id), "TC9: pool contains %s" % id)
 	assert_true(pool.cards_per_pick == 3, "TC9: cards_per_pick is 3")
 
@@ -756,40 +763,14 @@ func test_tc11_skip_and_pick() -> void:
 	await get_tree().process_frame
 	xp.free()
 
-func test_tc12_heal_station_flag_flow() -> void:
-	var flag := RewardService.HEAL_STATION_FLAG
-
-	# Before the flag: 20 offers, none holds heal_station.
-	var before := _make_service()
-	var seen_before := false
-	for i in 20:
-		if _has_id(before.offer_next(), HEAL_STATION.id):
-			seen_before = true
-		before.skip()
-	before.free()
-	assert_true(not seen_before, "TC12: no offer holds heal_station before the flag")
-
+func test_tc12_run_started_reset() -> void:
 	var service := _make_service()
-	EventBus.tower_built.emit(&"G1", &"arrow")
-	assert_true(not service.state.has_flag(flag), "TC12: building an arrow tower does not set the flag")
-	EventBus.tower_built.emit(&"G1", &"heal_station")
-	assert_true(service.state.flags.get(flag, false), "TC12: building heal_station sets the flag")
-	EventBus.tower_sold.emit(&"G1")
-	assert_true(service.state.has_flag(flag), "TC12: selling the tower keeps the flag")
-	EventBus.tower_destroyed.emit(&"G1")
-	assert_true(service.state.has_flag(flag), "TC12: a destroyed tower keeps the flag")
-
-	var seen_after := false
-	for i in 20:
-		if _has_id(service.offer_next(), HEAL_STATION.id):
-			seen_after = true
-		service.skip()
-	assert_true(seen_after, "TC12: heal_station shows up in an offer once the flag is on")
-
+	service.state.set_flag(&"test_flag")
 	service.offer_next()
+	service.state.picks_used = 2
 	assert_true(service.state.picks_used > 0, "TC12: picks_used is above 0 before run_started")
 	EventBus.run_started.emit()
-	assert_true(not service.state.has_flag(flag), "TC12: run_started clears the flag")
+	assert_true(not service.state.has_flag(&"test_flag"), "TC12: run_started clears the flag")
 	assert_true(service.state.picks_used == 0, "TC12: run_started resets picks_used")
 	assert_true(service.state.levels.is_empty(), "TC12: run_started clears levels")
 	assert_true(not service.skip(), "TC12: run_started closes the open offer")

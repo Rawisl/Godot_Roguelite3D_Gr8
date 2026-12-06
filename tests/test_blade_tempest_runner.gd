@@ -14,7 +14,6 @@ var _ended_seen: int = 0
 
 class DummyCaster extends Node3D:
 	var aim_dir: Vector3 = Vector3.FORWARD
-	var is_commander_mode: bool = false
 	var is_dead: bool = false
 
 
@@ -63,7 +62,6 @@ func _ready() -> void:
 	await test_wave_stops_at_wall()
 	test_data_and_strings()
 	test_channel_emits_waves()
-	test_stops_on_commander_mode()
 	test_stops_on_death()
 	test_stops_on_other_skill()
 	test_stops_on_run_started()
@@ -308,21 +306,6 @@ func test_channel_emits_waves() -> void:
 	_free_runner(runner, caster)
 
 
-func test_stops_on_commander_mode() -> void:
-	print("\n[GROUP 10] stops_on_commander_mode (RF1)")
-	var caster := _new_caster()
-	var runner := _new_runner(caster)
-	runner.activate(0)
-	_tick_for(runner, 1.0)
-	caster.is_commander_mode = true
-	runner.tick(STEP)
-	var waves := _waves_seen
-	_tick_for(runner, 1.0)
-	assert_true(not runner.is_channeling() and _ended_seen == 1, "channel ends once on Commander mode")
-	assert_true(_waves_seen == waves, "no wave after the cut")
-	_free_runner(runner, caster)
-
-
 func test_stops_on_death() -> void:
 	print("\n[GROUP 11] stops_on_death (RF1)")
 	var caster := _new_caster()
@@ -537,7 +520,7 @@ func _step_commander(commander: CharacterBody3D, seconds: float) -> void:
 
 func _spin_playing(commander: CharacterBody3D) -> bool:
 	var anim: AnimationPlayer = commander._anim_player
-	return anim.is_playing() and anim.current_animation == commander.COMBO_ANIM_CLIPS[2]
+	return anim.is_playing() and anim.current_animation == commander.ANIM_SKILL_SPIN
 
 
 func _spin_pos(commander: CharacterBody3D) -> float:
@@ -549,7 +532,7 @@ func test_spin_loops_while_channelling() -> void:
 [GROUP 17] spin segment loops during the channel")
 	var commander := _channelling_commander()
 	var anim: AnimationPlayer = commander._anim_player
-	assert_true(anim != null and anim.has_animation(commander.COMBO_ANIM_CLIPS[2]), "commander has the spin clip")
+	assert_true(anim != null and anim.has_animation(commander.ANIM_SKILL_SPIN), "commander has the spin clip")
 	assert_true(is_equal_approx(anim.get_playing_speed(), commander.channel_spin_anim_speed), "cast plays the spin at the channel speed")
 	var loop_start: float = commander.channel_spin_loop_start
 	var loop_end: float = commander.channel_spin_loop_end

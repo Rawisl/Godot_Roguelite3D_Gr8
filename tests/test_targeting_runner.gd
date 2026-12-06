@@ -6,7 +6,6 @@ extends Node3D
 ##   ties go to the closer enemy, then the smaller entity id
 ## - dead, spawn_grace and spawn-zone enemies are never targeted
 ## - an enemy immune to the tower's damage type (resist 0) is skipped
-## - a priority change applies after retarget_delay in real time, at x1 and x3
 ## - the wall slots plus the ground building cap, scanning a proportional crowd, stay under 1 ms per frame
 ## - The Bulwark in its armored phase is skipped by the Arrow, hit by the Cannon, and the Arrow picks it again when exposed
 ## - The tower picks again on every scan, so a unit that overtakes
@@ -23,7 +22,6 @@ const IMMUNE_STUB: Script = preload("res://tests/resist_enemy_stub.gd")
 ## Same shape as the corridor level: spawn at x = 20, Fortress gate at x = -15 (35 m).
 const LANE_FROM := Vector3(20, 0, 0)
 const LANE_TO := Vector3(-15, 0, 0)
-const GRID: GridData = preload("res://levels/corridor/grid_data.tres")
 const SCAN_BUDGET_USEC := 1000
 
 ## Off when driven from the editor or godot-mcp, so results can still be read.
@@ -47,7 +45,6 @@ func _ready() -> void:
 	await test_first_nearest_deterministic()
 	await test_tie_break()
 	await test_valid_targets()
-	await test_retarget_delay()
 	await test_scan_cost()
 	await test_repick_every_scan()
 	await test_boss_immune_phase()
@@ -188,7 +185,6 @@ func test_first_nearest_deterministic() -> void:
 		"E5": Vector3(-3, 0, -5),
 	}
 	var orders := [["E1", "E2", "E3", "E4", "E5"], ["E5", "E4", "E3", "E2", "E1"], ["E3", "E1", "E5", "E2", "E4"]]
-	var firsts: Array[String] = []
 	var nearests: Array[String] = []
 	for order in orders:
 		var t := _arrow(Vector3.ZERO)
@@ -196,26 +192,20 @@ func test_first_nearest_deterministic() -> void:
 		for id in order:
 			spawned.append(_grunt(layout[id], id))
 		await _physics_frames()
-		t.priority = Enums.TargetPriority.FIRST
-		firsts.append(_pick_name(t))
-		t.priority = Enums.TargetPriority.NEAREST
 		nearests.append(_pick_name(t))
 		_clear(spawned + [t])
-	print("    First picks %s, Nearest picks %s" % [firsts, nearests])
-	assert_true(firsts == ["E3", "E3", "E3"], "First picks E3 (largest nav_progress) in every spawn order")
+	print("    Nearest picks %s" % [nearests])
 	assert_true(nearests == ["E2", "E2", "E2"], "Nearest picks E2 (closest to the tower) in every spawn order")
 
 
 func test_tie_break() -> void:
 	print("\n[GROUP 3] Tie-break: closer to the tower, then smaller entity id")
 	var t := _arrow(Vector3.ZERO)
-	# Same x, so the same nav_progress; B is closer to the tower.
+	# B is closer to the tower.
 	var a := _grunt(Vector3(-4, 0, 6), "A")
 	var b := _grunt(Vector3(-4, 0, 2), "B")
 	await _physics_frames()
-	t.priority = Enums.TargetPriority.FIRST
-	assert_true(is_equal_approx(a.nav_progress, b.nav_progress), "A and B have the same nav_progress")
-	assert_true(_pick_name(t) == "B", "First tie: the closer enemy wins (B)")
+	assert_true(_pick_name(t) == "B", "the closer enemy wins (B)")
 	_clear([a, b])
 
 	# Same x and the same distance (mirrored on z): the smaller entity id wins.
@@ -223,8 +213,6 @@ func test_tie_break() -> void:
 	var d := _grunt(Vector3(-4, 0, -3), "D")
 	await _physics_frames()
 	var expected := "C" if c.get_instance_id() < d.get_instance_id() else "D"
-	assert_true(_pick_name(t) == expected, "First tie at equal distance: smaller entity id wins (%s)" % expected)
-	t.priority = Enums.TargetPriority.NEAREST
 	assert_true(_pick_name(t) == expected, "Nearest tie at equal distance: smaller entity id wins (%s)" % expected)
 	_clear([c, d, t])
 
@@ -244,7 +232,6 @@ func test_valid_targets() -> void:
 	assert_true(not t._is_valid_target(grace), "enemy in spawn_grace is not targeted")
 	assert_true(not t._is_valid_target(in_zone), "enemy still inside the spawn zone is not targeted")
 	assert_true(not t._is_valid_target(dead), "dead enemy is not targeted")
-	t.priority = Enums.TargetPriority.NEAREST
 	assert_true(_pick_name(t) == "Ok", "Nearest skips the closer untargetable ones and picks Ok")
 	_clear([ok, grace, in_zone, dead])
 
@@ -302,38 +289,13 @@ func _resist_grunt(pos: Vector3, table: Dictionary) -> Enemy:
 	return g
 
 
-func test_retarget_delay() -> void:
-	print("\n[GROUP 5] Priority change after retarget_delay in real time")
-	var delay := GameConfig.retarget_delay
-	for level in [1, 3]:
-		TimeManager.set_time_scale(level)
-		var t := _arrow(Vector3(0, 0, 40))
-		await _physics_frames()
-		t.priority = Enums.TargetPriority.FIRST
-		t.set_priority(Enums.TargetPriority.NEAREST)
-		var asked := TimeManager.real_time
-		await _wait_real(delay * 0.5)
-		var early := t.priority
-		while t.priority != Enums.TargetPriority.NEAREST and TimeManager.real_time - asked < 2.0:
-			await get_tree().physics_frame
-		var took := TimeManager.real_time - asked
-		assert_true(early == Enums.TargetPriority.FIRST, "x%d: not applied yet after %.2f s" % [level, delay * 0.5])
-		assert_true(t.priority == Enums.TargetPriority.NEAREST and took >= delay and took < delay + 0.2,
-			"x%d: applied after %.2f s of real time (retarget_delay %.1f s)" % [level, took, delay])
-		_clear([t])
-	TimeManager.reset_time_scale()
-
-
 ## Towers get their scan phase from the slot_id, so in a real frame only the towers
 ## whose phase falls in that frame pick a target. The full tower set of the corridor is used here
 ## (the wall slots plus max_ground_buildings ground cells, taken in get_cells() order, which
 ## skips the grid holes), and the worst frame of one scan_interval at 60 FPS is measured.
 ## The crowd keeps the ratio of the original 70 enemies for 14 towers.
 func test_scan_cost() -> void:
-	var slot_ids: Array[StringName] = [&"W1", &"W2", &"W3"]
-	var cells := GRID.get_cells()
-	for i in GameConfig.max_ground_buildings:
-		slot_ids.append(GridData.cell_id(cells[i].x, cells[i].y))
+	var slot_ids: Array[StringName] = [&"W1", &"W2", &"W3", &"W4"]
 	var tower_count := slot_ids.size()
 	var enemy_count := roundi(70 * tower_count / 14.0)
 	print("\n[GROUP 6] Scan cost: %d towers, %d enemies" % [tower_count, enemy_count])
@@ -387,32 +349,21 @@ func _slot_phase(slot_id: StringName) -> float:
 ## It keeps no target between scans: a valid target that is no longer the best is replaced
 ## at the next scan. Shots are held back so no enemy dies during the test.
 func test_repick_every_scan() -> void:
-	print("\n[GROUP 7] Pick again on every scan")
+	print("
+[GROUP 7] Pick again on every scan")
 	var scan_frames := int(ceil(GameConfig.scan_interval * Engine.physics_ticks_per_second))
 	var budget := scan_frames + 2
 	var t := _arrow(Vector3.ZERO)
-	t.priority = Enums.TargetPriority.FIRST
 	var a := _grunt(Vector3(-3, 0, 2), "A")
-	var b := _grunt(Vector3(2, 0, -2), "B")
+	var b := _grunt(Vector3(4, 0, -4), "B")
 	t._cooldown = 1.0e9
 	var first_a := await _frames_until_target(t, a, budget * 2)
-	assert_true(first_a > 0, "First: A leads (%.1f m vs %.1f m) and becomes the target" % [a.nav_progress, b.nav_progress])
-
-	# B overtakes A while A is still a valid target.
-	b.global_position = Vector3(-5, 0, -2)
+	assert_true(first_a > 0, "A is closer and becomes the target")
+	b.global_position = Vector3(1, 0, -1)
 	b.update_nav_progress()
 	var took := await _frames_until_target(t, b, budget * 2)
 	assert_true(took > 0 and took <= budget,
-		"First: B overtakes A, target switches to B within one scan (%d frames, budget %d)" % [took, budget])
-
-	t.priority = Enums.TargetPriority.NEAREST
-	var near_a := await _frames_until_target(t, a, budget * 2)
-	assert_true(near_a > 0, "Nearest: A is closer and becomes the target")
-	b.global_position = Vector3(1, 0, -1)
-	b.update_nav_progress()
-	took = await _frames_until_target(t, b, budget * 2)
-	assert_true(took > 0 and took <= budget,
-		"Nearest: B comes closer, target switches to B within one scan (%d frames, budget %d)" % [took, budget])
+		"B comes closer, target switches to B within one scan (%d frames, budget %d)" % [took, budget])
 	_clear([a, b, t])
 
 

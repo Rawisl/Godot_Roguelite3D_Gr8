@@ -1,7 +1,7 @@
 extends Node3D
 
 const LEVEL := preload("res://levels/corridor/level.tscn")
-const BARRICADE := preload("res://entities/tower/barricade.tscn")
+const BARRICADE := preload("res://entities/tower/cannon.tscn")  # stands in for the removed Barricade
 const ARROW := preload("res://entities/tower/arrow.tscn")
 const BRUTE := preload("res://entities/enemy/brute.tscn")
 const COMMANDER := preload("res://entities/commander/commander.tscn")
@@ -68,7 +68,7 @@ func _test_commander_charge() -> void:
 	_check(brute.current_target == commander, "A Brute in Hazard targets the commander")
 
 	var start_hp: int = commander.health.hp
-	for flag in [&"is_dodging", &"is_deploying", &"is_commander_mode"]:
+	for flag in [&"is_dodging"]:
 		commander.set(flag, true)
 		brute._hit_charge_commander(commander)
 		_check(commander.health.hp == start_hp, "%s prevents charge damage" % flag)
@@ -116,7 +116,6 @@ func _spawn_brute(parent: Node3D, at: Vector3) -> Enemy:
 func _place_on_lane(scene: PackedScene, lane: Path3D, offset: float) -> Tower:
 	var tower := scene.instantiate() as Tower
 	tower.position = lane.curve.sample_baked(offset)
-	tower.add_to_group(NavRebaker.SOURCE_GROUP)
 	lane.get_parent().add_child(tower)
 	tower.set_process(false)
 	tower.set_physics_process(false)

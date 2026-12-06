@@ -100,7 +100,7 @@ var _ring_material: ShaderMaterial
 @onready var _ingredient_a: TextureRect = %IngredientA
 @onready var _ingredient_b: TextureRect = %IngredientB
 @onready var _plus: Label = %Plus
-@onready var _arrow: Label = %Arrow
+@onready var _arrow: TextureRect = %Arrow
 @onready var _result_slot: Control = %ResultSlot
 @onready var _merge_result: TextureRect = %MergeResult
 @onready var _merge_ring: ColorRect = %MergeRing
@@ -157,7 +157,10 @@ func show_card(card: Dictionary) -> void:
 		_level.text = UiFormat.tr_fmt(&"reward.level.merge", {"level": card.get("next_level", 1)})
 	else:
 		_show_hints(card.get("hints", []))
-		if card.get("is_new", false):
+		if data != null and data.tower_upgrade:
+			# The pick upgrades a random tower, so there is no level of the card itself to show.
+			_level.text = tr(&"reward.level.random_tower")
+		elif card.get("is_new", false):
 			_level.text = tr(&"reward.level.new")
 		else:
 			_level.text = UiFormat.tr_fmt(&"reward.level.up",
@@ -207,7 +210,6 @@ func _show_merge_icons(recipe: MergeRecipe) -> void:
 	_ingredient_b.texture = recipe.ingredient_b.icon
 	_merge_result.texture = recipe.result.icon
 	_plus.text = tr(&"reward.merge.plus")
-	_arrow.text = tr(&"reward.merge.arrow")
 	# The area is no taller than the single icon: the ingredients and the plus sign fit in its height.
 	var area_height := minf(merge_result_size.y, _icon.custom_minimum_size.y)
 	_result_slot.custom_minimum_size = Vector2(merge_result_size.x, area_height)

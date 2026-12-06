@@ -45,7 +45,11 @@ const BOSS_POINT_ARRIVE_DISTANCE := 0.2
 ## Within this distance of boss_melee_point the boss walks straight onto it, without avoidance.
 const BOSS_POINT_DIRECT_APPROACH := 2.0
 
+## Minimum interval between boss stuck-progress checks, wider than Enemy's 0.3s nav_progress tick.
+const BOSS_STUCK_CHECK_INTERVAL := 1.0
+
 var _stuck_timer: float = 0.0
+var _stuck_check_timer: float = 0.0
 var _last_stuck_progress: float = -INF
 var _normal_progress_timer: float = 0.0
 ## Hurt boxes that follow a bone: the shape, the bone's index in _hurt_skeleton, and the box's
@@ -432,8 +436,6 @@ func _find_structure_target() -> Node3D:
 	for rule in data.target_rules:
 		var found: Node3D = null
 		match rule:
-			&"BARRICADE":
-				found = _find_closest_valid_barricade()
 			&"TOWER":
 				found = _find_closest_valid_tower_any()
 			&"TOWER_GROUND":
@@ -668,6 +670,7 @@ func _update_stuck_detection(delta: float) -> void:
 	if is_dead or spawn_grace or current_phase == Enums.BossPhase.TRANSITION or is_in_attack_state() \
 			or _is_commander(current_target):
 		_stuck_timer = 0.0
+		_stuck_check_timer = 0.0
 		_last_stuck_progress = -INF
 		return
 
@@ -680,16 +683,22 @@ func _update_stuck_detection(delta: float) -> void:
 	if _last_stuck_progress == -INF:
 		_last_stuck_progress = nav_progress
 
+	_stuck_check_timer += delta
+	if _stuck_check_timer < BOSS_STUCK_CHECK_INTERVAL:
+		return
+	var step := _stuck_check_timer
+	_stuck_check_timer = 0.0
+
 	var progress_delta: float = nav_progress - _last_stuck_progress
 	if progress_delta >= GameConfig.stuck_progress_min:
-		_normal_progress_timer += delta
+		_normal_progress_timer += step
 		_last_stuck_progress = nav_progress
 		if _normal_progress_timer >= GameConfig.stuck_reset_time:
 			_stuck_timer = 0.0
 			_current_stuck_tier = 0
 	else:
 		_normal_progress_timer = 0.0
-		_stuck_timer += delta
+		_stuck_timer += step
 
 	_evaluate_stuck_ladder()
 
@@ -745,10 +754,39 @@ func _resolve_stuck_tier_3() -> void:
 			if forward_dir.x < 0.0 and target_hop_pos.x < fortress.global_position.x:
 				target_hop_pos.x = fortress.global_position.x + 1.0
 	var map := nav.get_navigation_map()
-	if map.is_valid():
-		global_position = _closest_point_on_own_layers(map, target_hop_pos)
-	else:
-		global_position = target_hop_pos
+	var land := _closest_point_on_own_layers(map, target_hop_pos) if map.is_valid() else target_hop_pos
+	_hop_to(land)
+
+
+## Game seconds of the stuck hop and how high it goes: the boss visibly jumps over what holds it.
+const HOP_TIME: float = 0.5
+const HOP_HEIGHT: float = 2.0
+
+## Moves the boss to land at once (its logic and hit boxes are there right away) and plays the
+## jump on its model: the model flies from where the boss stood to land along an arc, with dust on
+## take-off and landing.
+func _hop_to(land: Vector3) -> void:
+	var start := global_position
+	global_position = land
+	velocity = Vector3.ZERO
+	_after_hop()
+	var model := get_node_or_null(^"Model") as Node3D
+	if model == null or not is_inside_tree():
+		return
+	play_relocate_dust(start)
+	var rest := model.position
+	var tween := create_tween()
+	tween.tween_method(func(t: float) -> void:
+		if is_instance_valid(model):
+			model.global_position = start.lerp(land, t) + Vector3.UP * sin(t * PI) * HOP_HEIGHT + global_transform.basis * rest,
+			0.0, 1.0, HOP_TIME)
+	tween.tween_callback(func() -> void:
+		if is_instance_valid(model):
+			model.position = rest
+		play_relocate_dust(global_position))
+
+
+func _after_hop() -> void:
 	if current_target != null and is_instance_valid(current_target):
 		nav.target_position = _get_attack_point(current_target)
 
@@ -781,7 +819,6 @@ func _find_blocking_structure() -> Node3D:
 	var best: Node3D = null
 	var min_dist: float = INF
 	var candidates: Array[Node] = []
-	candidates.append_array(tree.get_nodes_in_group(&"barricade"))
 	candidates.append_array(tree.get_nodes_in_group(&"tower"))
 	for cand in candidates:
 		var n3d := cand as Node3D

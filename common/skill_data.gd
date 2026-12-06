@@ -17,8 +17,13 @@ const DEFAULT_HIT_HEIGHT := 8.0
 @export var hit_height: float = DEFAULT_HIT_HEIGHT
 ## 0 = use GameConfig (skill_max_level, or stat_max_stacks for STAT).
 @export var max_level_override: int = 0
-## Run flag that must be true before the card can be offered, e.g. &"heal_station_built". Empty = always.
+## Run flag that must be true before the card can be offered, Empty = always.
 @export var requires_flag: StringName = &""
+## Tower cards: the tower type that must be standing before the card is offered ("" = none) ...
+@export var tower_type: StringName = &""
+## ... and whether the card upgrades one random standing tower of that type, so it is only offered
+## while one of them is below the top level.
+@export var tower_upgrade: bool = false
 ## Balance values indexed by key and level. Index 0 is level 1.
 @export var values: Dictionary[StringName, PackedFloat32Array] = {}
 

@@ -1,5 +1,5 @@
 extends Control
-## New alerts, the Hazard Trial marker and the enemy traits in the enemy hover box. Press F6:
+## New alerts and the enemy traits in the enemy hover box. Press F6:
 ## the checks run first and print a summary, then click the window once and use the keys:
 ## 1: commander low HP (no alert). 2: boss enrage warning, then the enrage banner 2 s later.
 ## 3: one tower destroyed. 4: three towers in the same frame. 5: Fortress hit during the Hazard Trial.
@@ -24,7 +24,6 @@ var _fake := AlertsFakeBuilds.new()
 var _enemy: Enemy
 
 @onready var _layer: AlertLayer = $AlertLayer
-@onready var _gate: Control = $HazardGate
 @onready var _bars: EnemyBarLayer = $EnemyBarLayer
 
 func _ready() -> void:
@@ -75,7 +74,6 @@ func _run_checks() -> void:
 	await _check_boss_timer()
 	await _check_towers()
 	_check_removed()
-	_check_hazard_tooltip()
 	_check_hover()
 	_expect(tr(&"hud.mode.denied.hazard").contains("Hazard Trial"), "strings: the mode lock names the Hazard Trial")
 
@@ -116,14 +114,6 @@ func _check_removed() -> void:
 	EventBus.wave_started.emit(4, false)
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_expect(_alerts.is_empty(), "alerts: the PREP before a boss wave sends no toast")
-
-func _check_hazard_tooltip() -> void:
-	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-	EventBus.hazard_trial_offered.emit(4, 1, 2, [&"grunt", &"brute"])
-	var status := _gate.get_node("%Status") as Label
-	_gate.call(&"_refresh")
-	_expect((_gate.get_node("%Title") as Label).text == tr(&"hud.hazard.title") and _gate.get("_reward_mult") == 1,
-		"hazard marker: it is titled and takes the offered reward multiplier")
 
 func _check_hover() -> void:
 	_bars._fill_hover_info(_enemy)

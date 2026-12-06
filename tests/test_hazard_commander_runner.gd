@@ -5,7 +5,6 @@ var fails := 0
 var _deaths := 0
 var _run_ends := 0
 var _zero_hp_reports := 0
-var _denied: StringName = &""
 var _run_state: RunState
 var _commander: CharacterBody3D
 
@@ -16,7 +15,6 @@ func _ready() -> void:
 		if hp == 0:
 			_zero_hp_reports += 1)
 	EventBus.run_ended.connect(func(_type: StringName, _summary: Dictionary) -> void: _run_ends += 1)
-	EventBus.mode_switch_denied.connect(func(reason: StringName, _left: float) -> void: _denied = reason)
 	_run_state = RunState.new()
 	add_child(_run_state)
 	_commander = preload("res://entities/commander/commander.tscn").instantiate()
@@ -95,7 +93,6 @@ func test_snapshot_and_locks() -> void:
 	_commander.skill_runner.import_state(skills)
 	_commander._dodge_cooldown_timer = 1.25
 	_commander._battle_cry_cd_timer = 7.5
-	_commander._mode_switch.cooldown_left = 2.5
 	_run_state.chain_cd = 3.0
 	var stats: Dictionary = _commander.stat_block.export_state()
 	EventBus.hazard_trial_entered.emit(1, [&"grunt"])
@@ -105,16 +102,8 @@ func test_snapshot_and_locks() -> void:
 	_commander.take_damage(DamageInfo.new(50, Enums.DamageType.TRUE))
 	assert_true(health.hp == 20, "room damage is applied")
 	assert_true(_commander._ground_actions_allowed(), "room allows movement and combat commands")
-	_commander._mode_switch.request()
-	assert_true(_denied == ModeSwitch.DENIED_HAZARD and not _commander.is_recalling(), "Tab refuses Recall with HAZARD reason")
 	var repair := _commander.get_node("EmergencyRepair") as EmergencyRepair
 	assert_true(not repair.is_near_fortress(), "The room is never near the Fortress, so the repair is refused there")
-	var heal := _commander.get_node("HealChannel") as HealChannel
-	for state in Enums.WaveState.keys():
-		if state == "HAZARD_TRIAL":
-			continue
-		EventBus.state_changed.emit(StringName(state), GameState.wave_state)
-		assert_true(heal.get_block_reason() == &"WAVE_STATE", "%s refuses station healing" % state)
 	_commander.stat_block.set_add(&"sword_damage", &"snapshot_test", 99.0)
 	_commander.stat_block.set_mul(&"sword_range", &"room_only", 2.0)
 	_commander.skill_runner.set_skill_level(&"whirlwind", 3)
@@ -122,7 +111,6 @@ func test_snapshot_and_locks() -> void:
 	_commander.skill_runner.tick(2.0)
 	_commander._dodge_cooldown_timer = 0.0
 	_commander._battle_cry_cd_timer = 0.0
-	_commander._mode_switch.cooldown_left = 0.0
 	_commander.is_stunned = true
 	_run_state.equipped_weapon = &"swift"
 	_commander._apply_weapon(&"swift")
@@ -142,7 +130,7 @@ func test_snapshot_and_locks() -> void:
 	_commander._apply_weapon(&"sword_base")
 	assert_true(_modifiers(_commander.stat_block.export_state()) == _modifiers(stats), "deep StatBlock snapshot survives room mutations")
 	assert_true(_commander.skill_runner.export_state() == skills, "skill slots, levels and cooldowns restored")
-	assert_true(_commander._dodge_cooldown_timer == 1.25 and _commander._battle_cry_cd_timer == 7.5 and _commander._mode_switch.cooldown_left == 2.5, "commander and mode cooldowns restored")
+	assert_true(_commander._dodge_cooldown_timer == 1.25 and _commander._battle_cry_cd_timer == 7.5, "commander cooldowns restored")
 	assert_true(not _commander.is_stunned and _run_state.chain_cd == 3.0, "status and chain cooldown restored")
 	assert_true(not DamageCalc.has_cap_hook() and _run_state.hazard_session.is_empty(), "room exit clears cap and session")
 	health.restore_state(69.5, 100, 0.125)

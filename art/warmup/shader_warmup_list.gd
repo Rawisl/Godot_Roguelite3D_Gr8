@@ -12,3 +12,4 @@ extends Resource
 ## Spatial shaders and material files drawn on a plain quad. This covers effects that build their
 ## materials in code, which no scene holds.
 @export var shader_folders: PackedStringArray = []
+@export var shader_files: PackedStringArray = []

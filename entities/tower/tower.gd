@@ -16,19 +16,6 @@ const MELEE_ARRIVE_DISTANCE := 0.6
 var level: int = 1
 ## Tier currently shown; 0 before the first apply_level.
 var model_tier: int = 0
-## Gold spent on this tower (build plus upgrades); preplaced towers start at 0.
-var invested_gold: int = 0
-## Preplaced starter tower (or one built free in the tutorial): its sale is locked until
-## GameConfig.starter_sell_unlock_wave. A rebuilt tower is a new instance, so it is false.
-var is_starter: bool = false
-## Game time until which a reclaim refunds invested_gold in full; negative when the
-## tower never had a window (starter towers) or it was closed.
-var reclaim_until: float = -1.0
-## "Used": an Arrow or Cannon fired a shot, or the tower lost HP (a heal station's store
-## counts). Once true the reclaim is closed for good.
-var has_been_used: bool = false
-var _last_hp: int = -1
-var priority: Enums.TargetPriority = Enums.TargetPriority.FIRST
 var scan_phase: float = 0.0
 ## Set by the Slot that holds this tower; used for slot-keyed EventBus signals.
 var slot_id: StringName = &""
@@ -44,9 +31,11 @@ var _cooldown: float = 0.0
 ## time left before shot leave; negative when no shot pending.
 var _release_t: float = -1.0
 var _shot_target: Enemy = null
-## TimeManager.real_time when the pending priority applies; negative when none is pending.
-var _priority_due: float = -1.0
-var _pending_priority: Enums.TargetPriority = Enums.TargetPriority.FIRST
+## Volley in progress: arrows already fired, the targets they took, and the seeded picker for the rest.
+var _volley_fired: int = 0
+var _volley_targets: Array[Enemy] = []
+var _volley_counter: int = 0
+var _volley_rng := RandomNumberGenerator.new()
 var _pool: ProjectilePool = null
 var _commander: Node3D = null
 var _aim_node: Node3D = null
@@ -64,7 +53,7 @@ var _fire_slow_mark: Node3D = null
 @onready var range_area: Area3D = %RangeArea
 @onready var range_shape: CollisionShape3D = %RangeArea.get_node("CollisionShape3D")
 @onready var muzzle: Marker3D = %Muzzle
-## Melee attack positions (3 markers here, 5 on the Barricade).
+## Melee attack positions.
 @onready var melee_slots: TowerMeleeSlots = %MeleeSlots
 
 func _ready() -> void:
@@ -73,17 +62,12 @@ func _ready() -> void:
 		push_warning("Tower is missing TowerData")
 		set_physics_process(false)
 		return
-	if data.id == &"barricade":
-		add_to_group(&"barricade")
-	priority = data.default_priority
 	apply_level(level)
 	# A destroyed tower frees every attacker's slot before the Slot turns RUINED.
 	health.died.connect(melee_slots.release_all)
 	# A ruined tower loses its effects; connected before destroyed, which the Slot reacts to.
 	health.died.connect(_clear_status)
 	health.died.connect(func(): destroyed.emit(self))
-	health.hp_changed.connect(_on_hp_changed_for_use)
-	_last_hp = health.hp
 	EventBus.aura_changed.connect(_on_aura_changed)
 	_scan_t = scan_phase * GameConfig.scan_interval
 
@@ -128,49 +112,11 @@ func heal_for_prep(pct: float) -> void:
 	if amount > 0:
 		health.heal(amount)
 
-## Whether the PREP reward heal applies to this tower.
-func heals_on_prep() -> bool:
-	return true
-
-## Gold back when this tower is sold: the run's sell share (sell_refund_pct plus the SELL_REFUND
-## meta item) of the gold spent on it.
-func get_sell_value() -> int:
-	return floori(float(invested_gold) * get_sell_refund_pct() + 0.0001)
-
-## Sell share of the current run, locked at run loading; GameConfig without a run.
-func get_sell_refund_pct() -> float:
-	var rs := get_tree().get_first_node_in_group(&"run_state") if is_inside_tree() else null
-	if rs != null and &"sell_refund_pct" in rs:
-		return float(rs.get(&"sell_refund_pct"))
-	return GameConfig.sell_refund_pct
-
-## Starts the reclaim window; BuildService calls it on every paid build and rebuild.
-func open_reclaim_window() -> void:
-	if is_starter:
-		return
-	reclaim_until = TimeManager.game_time + GameConfig.reclaim_window
-	has_been_used = false
-
-func can_reclaim() -> bool:
-	return not is_starter and not has_been_used and get_reclaim_time_left() > 0.0
-
-## Game seconds left in the reclaim window, 0 when it is closed.
-func get_reclaim_time_left() -> float:
-	if reclaim_until < 0.0 or has_been_used:
-		return 0.0
-	return maxf(0.0, reclaim_until - TimeManager.game_time)
-
-func _on_hp_changed_for_use(hp: int, _max_hp: int) -> void:
-	if _last_hp >= 0 and hp < _last_hp:
-		has_been_used = true
-	_last_hp = hp
-
 func apply_level(new_level: int) -> void:
 	level = new_level
 	_lv = data.levels[level - 1]
 	health.max_hp = _lv.max_hp
 	health.hp = _lv.max_hp
-	_last_hp = -1
 	# Direct writes skip HealthComponent's signal; the health bar needs the new max.
 	health.hp_changed.emit(health.hp, health.max_hp)
 	(range_shape.shape as CylinderShape3D).radius = _lv.attack_range
@@ -262,19 +208,12 @@ func get_melee_arrive_distance() -> float:
 	return MELEE_ARRIVE_DISTANCE
 #endregion
 
-## A new priority applies after retarget_delay, counted in real time,
-## so it is 0.3 s at x1, x2 and x3.
-func set_priority(new_priority: Enums.TargetPriority) -> void:
-	_pending_priority = new_priority
-	_priority_due = TimeManager.real_time + GameConfig.retarget_delay
-
 func can_attack() -> bool:
 	return data != null and data.projectile_scene != null and _lv != null and _lv.fire_rate > 0.0
 
 func _physics_process(delta: float) -> void:
 	if not can_attack():
 		return
-	_update_priority()
 	_update_aim()
 
 	# Scan every scan_interval of game time
@@ -299,15 +238,7 @@ func _physics_process(delta: float) -> void:
 	if _cooldown <= 0.0 and _is_valid_target(target):
 		_start_shot()
 
-func _update_priority() -> void:
-	if _priority_due < 0.0 or TimeManager.real_time < _priority_due:
-		return
-	_priority_due = -1.0
-	priority = _pending_priority
-	target = _pick_target()
-
-## Pick again on every scan by the current priority, so a unit that overtakes becomes
-## the First target within one scan_interval. A shot already started keeps its _shot_target.
+## Pick again on every scan by distance. A shot already started keeps its _shot_target.
 func _scan() -> void:
 	_update_aura()
 	target = _pick_target()
@@ -317,7 +248,7 @@ func get_dealt_mult() -> float:
 	return 1.0 + (GameConfig.frontline_aura_dmg_bonus if aura_active else 0.0)
 
 ## On when the commander is an aura source and within frontline_aura_radius (flat distance).
-## Towers that never attack (Barricade) stay off.
+## 
 func _update_aura() -> void:
 	var c := _get_commander()
 	if not can_attack() or c == null or not c.has_method(&"is_aura_source") or not c.is_aura_source():
@@ -348,17 +279,32 @@ func _get_commander() -> Node3D:
 ## bodies pass only picks up an enemy that has no hurt shape to overlap.
 func _pick_target() -> Enemy:
 	var picker := _TargetPicker.new()
-	for area in range_area.get_overlapping_areas():
-		var e := area.get_parent() as Enemy
-		if e != null:
-			_consider(e, picker)
-	for body in range_area.get_overlapping_bodies():
-		var e := body as Enemy
-		if e != null and not e.has_hurt_shape():
-			_consider(e, picker)
+	for e in _overlapping_enemies():
+		_consider(e, picker)
 	# Idle with only immune enemies in range shows the immune icon.
 	_set_immune_blocked(picker.best == null and picker.saw_immune)
 	return picker.best  # null means idle
+
+## Every enemy whose hurt box (or body, when it has no hurt shape) overlaps the range area.
+func _overlapping_enemies() -> Array[Enemy]:
+	var result: Array[Enemy] = []
+	for area in range_area.get_overlapping_areas():
+		var e := area.get_parent() as Enemy
+		if e != null:
+			result.append(e)
+	for body in range_area.get_overlapping_bodies():
+		var e := body as Enemy
+		if e != null and not e.has_hurt_shape():
+			result.append(e)
+	return result
+
+## Enemies this tower can shoot right now.
+func _enemies_in_range() -> Array[Enemy]:
+	var result: Array[Enemy] = []
+	for e in _overlapping_enemies():
+		if _target_distance_sq(e) >= 0.0 and not result.has(e):
+			result.append(e)
+	return result
 
 func _consider(e: Enemy, picker: _TargetPicker) -> void:
 	var d2 := _target_distance_sq(e)
@@ -428,17 +374,7 @@ func _is_better(sa: float, da: float, a: Enemy, sb: float, db: float, b: Enemy) 
 	return a.get_instance_id() < b.get_instance_id()
 
 func _score(e: Enemy, d2: float) -> float:
-	match priority:
-		Enums.TargetPriority.FIRST:
-			# Metres along lane_curve toward the Fortress, kept up to date by the enemy.
-			return e.nav_progress
-		Enums.TargetPriority.NEAREST:
-			return -d2
-		Enums.TargetPriority.HIGHEST_HP:
-			return float(e.health.hp)
-		Enums.TargetPriority.LOWEST_HP:
-			return -float(e.health.hp)
-	return 0.0
+	return -d2
 
 func _flat_distance_sq(e: Node3D) -> float:
 	var enemy := e as Enemy
@@ -465,6 +401,11 @@ func _start_shot() -> void:
 	_cooldown = 1.0 / _lv.fire_rate
 	_shot_target = target
 	_release_t = minf(data.release_delay, _cooldown)
+	_volley_fired = 0
+	_volley_targets.clear()
+	_volley_targets.append(target)
+	_volley_counter += 1
+	_volley_rng.seed = hash([_run_seed(), "volley", slot_id, _volley_counter])
 	shot_started.emit(target)
 
 ## The projectile leaves the muzzle. A shot still waiting here is dropped if the tower
@@ -474,7 +415,8 @@ func _release_shot() -> void:
 		_shot_target = _pick_target()
 		if _shot_target == null:
 			_release_t = -1.0
-			_cooldown = 0.0  # nothing left to hit; the shot is not spent
+			if _volley_fired == 0:
+				_cooldown = 0.0  # nothing left to hit; the shot is not spent
 			return
 	var pool := _get_pool()
 	var p: Projectile = pool.acquire(data.projectile_scene) if pool != null else null
@@ -483,10 +425,39 @@ func _release_shot() -> void:
 		return
 	_release_t = -1.0
 	var from := _shot_origin()
-	has_been_used = true
 	shot_released.emit(from, _shot_target)
 	p.fire(from, _shot_target, _lv.damage, data.damage_type, data.projectile_speed, self)
 	_shot_target = null
+	_volley_fired += 1
+	if _volley_fired < _lv.arrows_per_volley:
+		# The next arrow of the volley leaves volley_gap seconds later.
+		_shot_target = _pick_volley_target()
+		if _shot_target != null:
+			_release_t = _lv.volley_gap
+
+## Next arrow of a volley: a random in-range enemy no arrow of this volley took yet, in a stable
+## order (spawn_serial) so the same run seed gives the same picks; when none is left, the first
+## target again, or the nearest one if that is gone.
+func _pick_volley_target() -> Enemy:
+	var candidates: Array[Enemy] = []
+	for e in _enemies_in_range():
+		if not _volley_targets.has(e):
+			candidates.append(e)
+	var chosen: Enemy = null
+	if not candidates.is_empty():
+		candidates.sort_custom(func(a: Enemy, b: Enemy) -> bool: return a.spawn_serial < b.spawn_serial)
+		chosen = candidates[_volley_rng.randi_range(0, candidates.size() - 1)]
+	elif is_instance_valid(_volley_targets[0]) and _is_valid_target(_volley_targets[0]):
+		chosen = _volley_targets[0]
+	else:
+		chosen = _pick_target()
+	if chosen != null and not _volley_targets.has(chosen):
+		_volley_targets.append(chosen)
+	return chosen
+
+func _run_seed() -> int:
+	var rs := get_tree().get_first_node_in_group(&"run_state") if is_inside_tree() else null
+	return int(rs.get(&"run_seed")) if rs != null else 0
 
 func _shot_origin() -> Vector3:
 	if is_instance_valid(_muzzle_node):

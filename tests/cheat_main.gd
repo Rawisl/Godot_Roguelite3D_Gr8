@@ -62,7 +62,6 @@ func _start_run() -> void:
 	if run_state == null:
 		return
 	run_state.apply_to_scene()
-	run_state.place_starter_towers()
 	run_state.start_run()
 
 

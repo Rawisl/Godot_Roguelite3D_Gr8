@@ -10,11 +10,11 @@ extends RefCounted
 
 ## Physics layer of every enemy hurt box (HurtBox areas).
 const ENEMY_HURT_LAYER := 4
-## Physics layer of structure bodies: towers, barricades, the fortress.
+## Physics layer of structure bodies: towers, the fortress.
 const STRUCTURE_LAYER := 8
 ## Physics layer of the commander's hurt box (HurtBox area; the body stays on layer 2).
 const COMMANDER_HURT_LAYER := 128
-const OWNER_GROUPS: Array[StringName] = [&"tower", &"barricade", &"fortress"]
+const OWNER_GROUPS: Array[StringName] = [&"tower", &"fortress"]
 
 var max_results: int = 32
 
@@ -76,7 +76,7 @@ func hit(space: PhysicsDirectSpaceState3D, xform: Transform3D) -> Array[Node3D]:
 	return owners
 
 
-## The node a collider stands for: the parent of a HurtBox area, or a tower, barricade or fortress
+## The node a collider stands for: the parent of a HurtBox area, or a tower or fortress
 ## body itself. Anything else (other bodies, other areas) is not a target.
 static func resolve_owner(collider: Object) -> Node3D:
 	if collider is Area3D:

@@ -1,17 +1,16 @@
 class_name HazardTrial
 extends Node
-## One side-room visit at a time. The offer follows the arena wave, while the active visit
+## One side-room visit at a time. The event follows the arena wave, while the active visit
 ## keeps the wave data it entered with. Room units never count toward arena wave progress.
 
 const CLEARED := &"CLEARED"
 const LEFT := &"LEFT"
 const DIED := &"DIED"
 
-## Why entering is refused. Paused, dialog, frontline and used are the gate's own locale keys.
+## Why entering is refused.
 const REASON_STATE := &"hud.hazard.state"
 const REASON_PAUSED := &"hud.hazard.paused"
 const REASON_DIALOG := &"hud.hazard.dialog"
-const REASON_FRONTLINE := &"hud.hazard.frontline"
 const REASON_USED := &"hud.hazard.used"
 const REASON_NO_ROOM := &"hud.hazard.no_room"
 
@@ -24,6 +23,7 @@ var _mithril_rng := RandomNumberGenerator.new()
 var _next_fortress_alert := 0.0
 
 var _active := false
+var _entry_pending := false
 var _wave := 0
 var _units: Array[Enemy] = []
 var _done: Dictionary = {}  # instance id -> true once the unit is done
@@ -40,10 +40,26 @@ var _commander_return := Transform3D.IDENTITY
 
 
 func _ready() -> void:
-	EventBus.hazard_enter_requested.connect(_on_enter_requested)
 	EventBus.hazard_leave_requested.connect(_on_leave_requested)
 	EventBus.run_ended.connect(_on_run_ended)
 	EventBus.fortress_hp_changed.connect(_on_fortress_hp_changed)
+
+
+func request_entry() -> void:
+	if _entry_pending or _offered_group.is_empty() or entry_refusal() != &"":
+		return
+	_entry_pending = true
+	var wave := _offered_wave
+	var room := _room()
+	EventBus.hazard_trial_crossing_started.emit(_find_commander().global_position)
+	# The version that reveals the other world needs one frame to capture the arena.
+	if room.reveal_arena_during_entry:
+		await get_tree().process_frame
+	if not _entry_pending:
+		return
+	_entry_pending = false
+	if wave != _offered_wave or not enter():
+		EventBus.hazard_trial_crossing_cancelled.emit()
 
 
 func _exit_tree() -> void:
@@ -55,6 +71,7 @@ func is_active() -> bool:
 
 
 func reset_offer() -> void:
+	_cancel_pending_entry()
 	_offered_wave = 0
 	_offered_group.clear()
 	_next_fortress_alert = 0.0
@@ -141,25 +158,24 @@ func entry_refusal() -> StringName:
 		return REASON_STATE
 	if TimeManager.is_paused or get_tree().paused or wave_manager.wave_state == Enums.WaveState.BOSS_INTRO:
 		return REASON_PAUSED
+	if wave_manager.wave_state not in [Enums.WaveState.COMBAT, Enums.WaveState.BOSS_COMBAT]:
+		return REASON_STATE
 	var rs := _run_state()
 	if rs == null or rs.is_run_ended():
 		return REASON_STATE
+	if rs.hazard_used:
+		return REASON_USED
 	var commander := _find_commander()
-	if commander == null or bool(commander.get(&"is_commander_mode")):
-		return REASON_FRONTLINE
+	if commander == null:
+		return REASON_STATE
 	var health := commander.get(&"health") as HealthComponent
 	if health == null or not health.is_alive():
 		return REASON_STATE
-	var mode_switch := commander.get_node_or_null(^"ModeSwitch") as ModeSwitch
 	var weapon_swap := commander.get_node_or_null(^"WeaponSwap") as WeaponSwap
-	if (mode_switch != null and mode_switch.is_busy()) or (weapon_swap != null and weapon_swap.is_wheel_open()):
+	if weapon_swap != null and weapon_swap.is_wheel_open():
 		return REASON_DIALOG
 	if ScreenManager.has_dialog() or get_tree().has_group(&"frees_cursor"):
 		return REASON_DIALOG
-	if rs.hazard_used:
-		return REASON_USED
-	if HazardPortal.find_near(get_tree(), commander) == null:
-		return REASON_STATE
 	if _room() == null:
 		return REASON_NO_ROOM
 	return &""
@@ -193,21 +209,24 @@ func request_leave() -> void:
 	_queue_settle()
 
 
-func _on_enter_requested() -> void:
-	enter()
-
-
 func _on_leave_requested() -> void:
 	request_leave()
 
 
 ## Rewards are already in RunState if the run ends during a visit.
 func _on_run_ended(_end_type: StringName, _summary: Dictionary) -> void:
+	_cancel_pending_entry()
 	if not _active:
 		return
 	_active = false
 	_disconnect_commander()
 	_clear_units()
+
+
+func _cancel_pending_entry() -> void:
+	if _entry_pending:
+		_entry_pending = false
+		EventBus.hazard_trial_crossing_cancelled.emit()
 
 
 func _reset_tally() -> void:
@@ -231,6 +250,7 @@ func _move_commander_in(room: HazardRoom) -> void:
 	var spawn := room.get_commander_spawn()
 	if spawn != null:
 		_commander.global_position = spawn.global_position
+		_commander.reset_physics_interpolation()
 	if _commander is CharacterBody3D:
 		(_commander as CharacterBody3D).velocity = Vector3.ZERO
 	var health := _commander.get(&"health") as HealthComponent
@@ -243,6 +263,7 @@ func _move_commander_out() -> void:
 	if not is_instance_valid(_commander):
 		return
 	_commander.global_transform = _commander_return
+	_commander.reset_physics_interpolation()
 	if _commander is CharacterBody3D:
 		(_commander as CharacterBody3D).velocity = Vector3.ZERO
 
@@ -399,6 +420,9 @@ func _finish(result: StringName) -> void:
 		var state := _commander.get_node_or_null(^"HazardTrialState") as HazardTrialState
 		if state != null:
 			state.restore_outside()
+		# A fall in the room is a fall like any other, paid and revived once the visit is over.
+		if result == DIED and _commander.has_method(&"die"):
+			_commander.call(&"die")
 	EventBus.hazard_trial_exited.emit(result, _kills, _gold, _xp, _mithril)
 
 

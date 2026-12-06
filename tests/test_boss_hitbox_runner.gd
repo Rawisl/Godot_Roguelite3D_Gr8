@@ -329,7 +329,6 @@ func test_tc6_old_probe_points_over_whole_window() -> void:
 
 class MockCommander extends Node3D:
 	var is_dodging: bool = false
-	var is_deploying: bool = false
 	var damage_taken: int = 0
 	var hit_count: int = 0
 

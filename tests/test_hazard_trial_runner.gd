@@ -22,7 +22,6 @@ class StandInCommander extends CharacterBody3D:
 		health.take_damage(info)
 
 	var health := HealthComponent.new()
-	var is_commander_mode := false
 
 	func _init() -> void:
 		health.max_hp = 100
@@ -79,9 +78,6 @@ func _setup() -> void:
 	_commander = StandInCommander.new()
 	add_child(_commander)
 	_commander.global_position = Vector3(-6.0, 0.0, 1.0)
-	var portal := preload("res://levels/corridor/hazard_portal.tscn").instantiate() as HazardPortal
-	add_child(portal)
-	portal.global_position = _commander.global_position
 	_wm = WaveManager.new()
 	add_child(_wm)
 	await get_tree().process_frame
@@ -140,7 +136,9 @@ func test_entry_rules() -> void:
 	var multiplier := trial.reward_multiplier(3)
 	assert_true(_offers.back() == [3, trial._group_ids(trial.build_group(3)), multiplier, trial.group_size(multiplier)],
 		"The wave start publishes its multiplier and group")
-	assert_true(trial.entry_refusal() == &"", "Frontline near the portal can enter during combat")
+	assert_true(trial.entry_refusal() == &"", "Frontline can enter during combat without a portal")
+	await get_tree().process_frame
+	assert_true(not trial.is_processing() and not trial._entry_pending and not trial.is_active(), "An offer never triggers entry automatically")
 	var wheel := Node.new()
 	add_child(wheel)
 	wheel.add_to_group(&"frees_cursor")
@@ -149,16 +147,9 @@ func test_entry_rules() -> void:
 	TimeManager.request_pause(TimeManager.REASON_USER)
 	assert_true(trial.entry_refusal() == HazardTrial.REASON_PAUSED, "Not while paused")
 	TimeManager.release_pause(TimeManager.REASON_USER)
-	_commander.is_commander_mode = true
-	assert_true(trial.entry_refusal() == HazardTrial.REASON_FRONTLINE, "Not in Commander mode")
-	_commander.is_commander_mode = false
 	_rs.hazard_used = true
 	assert_true(trial.entry_refusal() == HazardTrial.REASON_USED, "Once per wave")
 	_rs.hazard_used = false
-	var outside := _commander.global_position
-	_commander.global_position.x += 100.0
-	assert_true(not trial.enter(), "A distant request is rejected by gameplay as well as the billboard")
-	_commander.global_position = outside
 	await get_tree().process_frame
 
 
@@ -175,7 +166,9 @@ func test_clear() -> void:
 	var tracker := _wm.get_xp_tracker() as XpTracker
 	var xp_before := tracker.xp
 	_enemy_deaths = 0
-	EventBus.hazard_enter_requested.emit()
+	trial.request_entry()
+	assert_true(trial._entry_pending and not trial.is_active(), "The default event gives the camera one frame to capture")
+	await get_tree().process_frame
 	assert_true(trial.is_active() and _wm.wave_state == Enums.WaveState.COMBAT, "Entering keeps the arena in combat")
 	assert_true(_commander.global_position.is_equal_approx(_room.get_commander_spawn().global_position), "The commander moves into the room")
 	var units := _units()
@@ -210,7 +203,11 @@ func test_clear() -> void:
 func test_leave() -> void:
 	_start(6)
 	var trial := _wm.hazard_trial
-	assert_true(trial.enter(), "A new wave reopens the room")
+	_room.reveal_arena_during_entry = false
+	trial.request_entry()
+	assert_true(trial.is_active() and not trial._entry_pending, "The instant cut transfers the commander in the same frame")
+	_room.reveal_arena_during_entry = true
+	assert_true(trial.is_active(), "A new wave reopens the room")
 	var entered_multiplier := trial._reward_mult
 	var entered_wave := trial._wave
 	var units := _units()

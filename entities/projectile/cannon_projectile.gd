@@ -24,11 +24,17 @@ func fire(from: Vector3, to: Node3D, dmg: int, dmg_type: Enums.DamageType, spd: 
 	super.fire(from, to, dmg, dmg_type, spd, src)
 	_radius = 0.0
 	_edge_mult = 1.0
+	var shell_scale := 1.0
 	var tower := src as Tower
 	if tower != null and tower.data != null:
 		var lv: TowerLevelData = tower.data.levels[tower.level - 1]
 		_radius = lv.splash_radius
 		_edge_mult = tower.data.splash_falloff_edge
+		shell_scale = lv.projectile_scale
+	# Pooled shells are reused, so the scale is always set, back to 1 for a shot without a tower.
+	var model := get_node_or_null("Model") as Node3D
+	if model != null:
+		model.scale = Vector3.ONE * shell_scale
 	launch_at(from, predict_landing(from, to, spd))
 
 
@@ -101,8 +107,18 @@ func explode(center: Vector3) -> int:
 		EventBus.projectile_hit.emit(e, amount,
 				StringName(Enums.DamageType.keys()[damage_type]), info.resist)
 		hits += 1
+		_apply_frost(e)
 	exploded.emit(center, _radius, hits)
 	return hits
+
+
+## Bang gia card: a tower shell's explosion slows the enemies it hits.
+func _apply_frost(e: Enemy) -> void:
+	if not (source is Tower) or not is_instance_valid(e) or e.is_dead:
+		return
+	var pct := TowerCards.frost_pct(TowerCards.card_level(get_tree(), TowerCards.FROST))
+	if pct > 0.0:
+		e.apply_slow(pct, TowerCards.FROST_DURATION, damage_type, TowerCards.SLOW_SOURCE_FROST_CARD)
 
 
 ## 100% at the centre, edge_mult at the radius, linear in between.

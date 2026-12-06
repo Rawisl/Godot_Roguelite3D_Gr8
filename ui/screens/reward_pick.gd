@@ -69,6 +69,10 @@ func _ready() -> void:
 	EventBus.reward_offered.connect(_on_reward_offered)
 	EventBus.reward_picked.connect(_on_reward_picked)
 	EventBus.skill_slots_changed.connect(_on_slots_changed)
+	# While the commander is down only the revive buff is picked; the cards wait.
+	EventBus.commander_died.connect(hide)
+	EventBus.commander_revived.connect(show)
+	EventBus.run_started.connect(show)
 
 
 func _process(_delta: float) -> void:

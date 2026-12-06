@@ -198,7 +198,7 @@ func test_generated_resources() -> void:
 			var level := tower.levels[index]
 			assert_true(level != null and level.resource_path == "res://data/towers/%s_l%d.tres" % [tower_id, index + 1],
 				"%s level %d references its generated resource" % [tower_id, index + 1])
-	assert_true(tower_ids.size() >= 4, "Tower catalog contains the four required tower types")
+	assert_true(tower_ids.size() == 2 and tower_ids.has(&"arrow") and tower_ids.has(&"cannon"), "Tower catalog contains Arrow and Cannon")
 	for directory in ["res://data/skills", "res://data/weapons"]:
 		var count := 0
 		for file in DirAccess.get_files_at(directory):
@@ -210,7 +210,7 @@ func test_generated_resources() -> void:
 			count += 1
 			var valid := resource != null
 			if resource is SkillData:
-				valid = resource.id != &"" and not resource.values.is_empty() and resource.validate().is_empty()
+				valid = resource.id != &"" and (not resource.values.is_empty() or resource.tower_upgrade) and resource.validate().is_empty()
 			elif resource is WeaponData:
 				valid = resource.id != &"" and resource.name_key != &""
 			else:

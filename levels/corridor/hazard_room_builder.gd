@@ -14,6 +14,7 @@ const CLOUDS_SCRIPT := "res://levels/corridor/cloud_rings.gd"
 const MAT_CLOUDS := "res://art/materials/hazard_cloud_ring.tres"
 
 const MAT_GRASS := "res://art/materials/env_grass.tres"
+const MAT_FLOOR := "res://art/materials/hazard_floor.tres"
 const MAT_STONE := "res://art/materials/struct_stone.tres"
 const MAT_ROCK := "res://art/materials/env_rock.tres"
 const MAT_DIRT := "res://art/materials/env_dirt.tres"
@@ -22,12 +23,12 @@ const MAT_GLOW := "res://art/materials/hazard_glow.tres"
 const MAT_SKY := "res://art/materials/hazard_sky.tres"
 
 ## Walkable floor radius: 30 m across inside the rim wall.
-const ARENA_RADIUS := 15.0
-const WALL_THICK := 0.6
+const ARENA_RADIUS := HazardRoom.REALM_RADIUS
+const WALL_THICK := HazardRoom.WALL_THICKNESS
 ## Spawn pads: inner radius and distance of their centre from the room centre.
-const PAD_RADIUS := 2.8
+const PAD_RADIUS := HazardRoom.PAD_RADIUS
 const PAD_DIST := 15.5
-const BOSS_PAD_RADIUS := 3.5
+const BOSS_PAD_RADIUS := HazardRoom.BOSS_PAD_RADIUS
 const BOSS_PAD_DIST := 16.2
 ## Pad angles from -Z towards +X, in degrees. The middle one is the boss pad.
 const PAD_ANGLES: Array[float] = [-72.0, -36.0, 0.0, 36.0, 72.0]
@@ -43,7 +44,7 @@ const UNDERSIDE_LEAN := 4.0
 ## Rim wall height at the front (camera side) and at the back; low at the front so it hides less.
 const RIM_HEIGHT_FRONT := 0.5
 const RIM_HEIGHT_BACK := 1.0
-const PAD_WALL_HEIGHT := 1.3
+const PAD_WALL_HEIGHT := HazardRoom.PAD_WALL_HEIGHT
 ## Walls block movement up to this height, whatever their look.
 const COLLISION_HEIGHT := 3.0
 ## Where the chase camera looks while there is no commander, and the corridor camera's
@@ -63,6 +64,8 @@ const CLOUD_RINGS: Array[Vector3] = [
 	Vector3(23.5, 29.0, -6.0),
 	Vector3(26.5, 33.0, -10.0),
 ]
+const CLOUD_OFFSETS: Array[Vector2] = [Vector2(-2.5, -1.0), Vector2(3.5, -2.5), Vector2(-2.0, 3.3)]
+const CLOUD_SCALES: Array[Vector3] = [Vector3(0.9, 1.0, 0.69), Vector3(0.88, 1.0, 0.76), Vector3(0.84, 1.0, 0.72)]
 const CLOUD_SEGMENTS := 128
 
 const ARENA_SEGMENTS := 144
@@ -221,7 +224,7 @@ func _build_floor() -> ArrayMesh:
 			var j := (i + 1) % n
 			var mid := (a[i] + a[j] + b[i] + b[j]) * 0.25
 			_quad(rock, a[i], a[j], b[j], b[i], Vector3(mid.x, 0.0, mid.z).normalized() + Vector3.DOWN * 0.5)
-	var tip := Vector3(0, -8.5 * d, UNDERSIDE_LEAN - 1.0)
+	var tip := HazardRoom.ISLAND_TIP
 	var last := rings[rings.size() - 1]
 	for i in n:
 		_tri(rock, last[i], last[(i + 1) % n], tip, Vector3(last[i].x, -2.0, last[i].z))
@@ -464,6 +467,7 @@ func _build_scene() -> void:
 	var floor_body := _add(root, geometry, StaticBody3D.new(), "Floor") as StaticBody3D
 	var floor_mesh := _add(root, floor_body, MeshInstance3D.new(), "Mesh") as MeshInstance3D
 	floor_mesh.mesh = load(MESH_DIR + "hazard_room_floor.res")
+	floor_mesh.set_surface_override_material(0, load(MAT_FLOOR))
 	var floor_shape := _add(root, floor_body, CollisionShape3D.new(), "Shape") as CollisionShape3D
 	floor_shape.shape = load(MESH_DIR + "hazard_room_floor_shape.res")
 	var walls_body := _add(root, geometry, StaticBody3D.new(), "Walls") as StaticBody3D
@@ -488,7 +492,8 @@ func _build_scene() -> void:
 	for i in CLOUD_RINGS.size():
 		var ring := _add(root, clouds, MeshInstance3D.new(), "Ring%d" % (i + 1)) as MeshInstance3D
 		ring.mesh = load(MESH_DIR + "hazard_room_clouds_%d.res" % (i + 1))
-		ring.position.y = CLOUD_RINGS[i].z
+		ring.position = Vector3(CLOUD_OFFSETS[i].x, CLOUD_RINGS[i].z, CLOUD_OFFSETS[i].y)
+		ring.scale = CLOUD_SCALES[i]
 		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	var sky := _add(root, root, MeshInstance3D.new(), "SkySphere") as MeshInstance3D

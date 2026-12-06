@@ -12,8 +12,6 @@ extends Node
 const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
 const BRUTE_SCENE: PackedScene = preload("res://entities/enemy/brute.tscn")
 const BULWARK_SCENE: PackedScene = preload("res://entities/enemy/bulwark.tscn")
-const HEAL_STATION_SCENE: PackedScene = preload("res://entities/tower/heal_station.tscn")
-const HEAL_STATION_DATA: TowerData = preload("res://data/towers/heal_station.tres")
 
 var passes: int = 0
 var fails: int = 0
@@ -43,7 +41,6 @@ func _ready() -> void:
 	await test_mithril_rng()
 	await test_mithril_rates()
 	await test_boss_reward_at_death()
-	test_heal_station_not_healed()
 
 	EventBus.enemy_died.disconnect(_on_died)
 	print("=======================================================")
@@ -255,12 +252,3 @@ func test_boss_reward_at_death() -> void:
 	assert_true(_rs.mithril == mithril_before, "No boss Mithril while the Hazard Trial runs")
 	wm_room.free()
 	await _free_later([boss])
-
-
-func test_heal_station_not_healed() -> void:
-	print("\n[CASE] test_heal_station_not_healed")
-	var station := HEAL_STATION_SCENE.instantiate()
-	station.data = HEAL_STATION_DATA
-	add_child(station)
-	assert_true(not station.heals_on_prep(), "The Heal Station opts out of the PREP heal")
-	station.free()

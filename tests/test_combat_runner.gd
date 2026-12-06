@@ -78,16 +78,16 @@ func test_input_map() -> void:
 	print("\n[GROUP 1] Testing InputMap")
 	var expected_actions := [
 		&"move_up", &"move_down", &"move_left", &"move_right",
-		&"attack", &"dodge", &"battle_cry", &"mode_switch",
-		&"emergency_repair", &"weapon_swap", &"slot_wheel", &"slot_highlight_toggle",
-		&"upgrade", &"sell", &"show_ranges", &"pause",
+		&"attack", &"dodge", &"battle_cry",
+		&"emergency_repair", &"weapon_swap", &"slot_highlight_toggle",
+		&"show_ranges", &"pause",
 		&"select", &"cancel", &"toggle_hud"
 	]
 
 	for action in expected_actions:
 		assert_true(InputMap.has_action(action), "InputMap contains action '%s'" % action)
 
-	var contract_keys := {&"weapon_swap": KEY_F, &"slot_wheel": KEY_B, &"slot_highlight_toggle": KEY_G}
+	var contract_keys := {&"weapon_swap": KEY_F, &"slot_highlight_toggle": KEY_G}
 	for action: StringName in contract_keys:
 		var events := InputMap.action_get_events(action)
 		assert_true(events.size() == 1 and events[0] is InputEventKey
@@ -101,7 +101,7 @@ func test_input_map() -> void:
 		for event in InputMap.action_get_events(action):
 			if event is InputEventKey and event.physical_keycode == KEY_B:
 				b_actions.append(action)
-	assert_true(b_actions == [&"slot_wheel"], "Only the slot wheel is bound to B (got %s)" % [b_actions])
+	assert_true(b_actions.is_empty(), "Nothing is bound to B (got %s)" % [b_actions])
 
 	# Verify physical_keycode for keyboard events
 	var keys_using_physical := true
@@ -127,12 +127,12 @@ func test_input_map() -> void:
 
 
 func test_character_stats() -> void:
-	assert_true(is_equal_approx(GameConfig.opening_countdown, 30.0)
+	assert_true(is_equal_approx(GameConfig.opening_countdown, 45.0)
 		and is_equal_approx(GameConfig.wave_clock_extra, 30.0)
 		and is_equal_approx(GameConfig.next_wave_min_age, 30.0)
 		and is_equal_approx(GameConfig.post_boss_prep, 30.0), "Wave config has the Update 1 countdowns")
 	assert_true(is_equal_approx(GameConfig.boss_intro_duration, 2.0)
-		and is_equal_approx(GameConfig.sell_refund_pct, 0.90), "Boss intro and sale refund have Update 1 defaults")
+		and GameConfig.tower_placements_base == 2 and GameConfig.tower_placements_max == 4, "Boss intro and tower placement turns have the rework defaults")
 	assert_true(is_equal_approx(CharacterStats.new().prep_heal_pct, 0.10)
 		and is_equal_approx(preload("res://data/config/commander_stats.tres").prep_heal_pct, 0.10),
 		"Commander stat default and resource both heal ten percent during PREP")
@@ -154,7 +154,7 @@ func test_character_stats() -> void:
 	assert_true(stats.sword_max_targets == 3, "sword_max_targets == 3")
 	assert_true(is_equal_approx(stats.attack_interval, 0.45), "attack_interval == 0.45 s")
 	assert_true(is_equal_approx(stats.combo_hit3_mult, 1.5), "combo_hit3_mult == 1.5")
-	assert_true(is_equal_approx(stats.combo_hit3_knockback, 1.5), "combo_hit3_knockback == 1.5 m")
+	assert_true([stats.poise_hit1, stats.poise_hit2, stats.poise_hit3] == [1, 1, 2], "sword poise == 1, 1, 2 (hit 3 no longer pushes)")
 	assert_true(is_equal_approx(stats.combo_window, 0.35), "combo_window == 0.35 s")
 	assert_true(is_equal_approx(stats.input_buffer_time, 0.15), "input_buffer_time == 0.15 s")
 
@@ -315,24 +315,9 @@ func test_combo_and_cleave() -> void:
 	commander.call("_update_cooldowns_and_timers", 0.65)
 	assert_true(commander.get("current_combo_hit") == 1, "Combo reset timer expiration resets combo back to Hit 1")
 
-	# Test mode switch during dodge cleanup
 	var cam := Camera3D.new()
 	add_child(cam)
-	commander.call("_start_dodge", cam)
-	assert_true(commander.get("is_dodging") == true, "Dodge active before mode switch")
-	commander.call("_on_mode_changed", &"COMMANDER")
-	assert_true(commander.get("is_dodging") == false, "Mode switch to COMMANDER ends active dodge")
-	assert_true(commander.get_collision_mask_value(3), "Enemy collision mask re-enabled after mode switch ends dodge")
-
-	# Test mode switch during attack cleanup
-	commander.call("_on_mode_changed", &"FRONTLINE")
-	commander.call("_start_attack", 1)
-	assert_true(commander.get("is_attacking") == true, "Attack active before mode switch")
-	commander.call("_on_mode_changed", &"COMMANDER")
-	assert_true(commander.get("is_attacking") == false, "Mode switch to COMMANDER interrupts active attack")
-
 	# Test death during dodge cleanup
-	commander.call("_on_mode_changed", &"FRONTLINE")
 	commander.call("_start_dodge", cam)
 	assert_true(commander.get("is_dodging") == true, "Dodge active before death")
 	commander.call("_on_died")

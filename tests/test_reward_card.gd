@@ -71,7 +71,7 @@ func _run() -> void:
 		_check("RewardCard has a '%s' style" % state, THEME.has_stylebox(state, &"RewardCard"))
 
 	_check("the round icon material is a shader material", load("res://art/materials/round_icon.tres") is ShaderMaterial)
-	for key in [&"reward.kind.merge", &"reward.level.merge", &"reward.merge.plus", &"reward.merge.equals", &"reward.merge.arrow"]:
+	for key in [&"reward.kind.merge", &"reward.level.merge", &"reward.merge.plus", &"reward.merge.equals"]:
 		_check("the locale has %s" % key, tr(key) != String(key))
 	_check("Blade Tempest has the new description",
 		tr(&"skill.blade_tempest.desc") == "Xoay kiếm nhanh quanh bản thân, phóng kiếm khí ra và gây sát thương lên kẻ địch xung quanh")

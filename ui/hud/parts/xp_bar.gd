@@ -33,12 +33,30 @@ var _leveling := false
 @onready var _level_box: Control = %LevelBox
 @onready var _level_label: Label = %LevelLabel
 @onready var _level_up_label: Label = %LevelUpLabel
+const LEVEL_UP_ICON := preload("res://art/icons/ui/level_up_icon.svg")
+const LEVEL_UP_ICON_SIZE := 28.0
+
+## An up arrow right after the centred "level up" words; it rises and fades with the label.
+func _add_level_up_arrow() -> void:
+	var arrow := TextureRect.new()
+	arrow.name = "Arrow"
+	arrow.texture = LEVEL_UP_ICON
+	arrow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	arrow.self_modulate = _level_up_label.get_theme_color(&"font_color")
+	var words := _level_up_label.get_theme_font(&"font").get_string_size(_level_up_label.text,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, _level_up_label.get_theme_font_size(&"font_size")).x
+	arrow.size = Vector2(LEVEL_UP_ICON_SIZE, LEVEL_UP_ICON_SIZE)
+	arrow.position = Vector2((_level_up_label.size.x + words) * 0.5 + 4.0,
+			(_level_up_label.size.y - LEVEL_UP_ICON_SIZE) * 0.5)
+	_level_up_label.add_child(arrow)
 
 func _ready() -> void:
 	_fill.fill_color = xp_color
 	_glow.modulate.a = 0.0
 	_glow.draw.connect(_draw_glow)
-	_level_up_label.text = tr(&"hud.xp.level_up") + " ↑"
+	_level_up_label.text = tr(&"hud.xp.level_up")
+	_add_level_up_arrow()
 	_level_up_label.hide()
 	_level_up_home = _level_up_label.position.y
 	_reset()

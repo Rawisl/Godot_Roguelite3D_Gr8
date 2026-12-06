@@ -16,12 +16,18 @@ extends Control
 @export var locked_modulate := Color(1, 1, 1, 0.45)
 ## Icon tint while the skill is on cooldown, so the ring and the seconds stand out on it.
 @export var cooldown_icon_modulate := Color(0.35, 0.35, 0.35)
+## A skill with no icon yet shows its name over the cell instead, in this look.
+@export var name_font_size := 11
+@export var name_color := Color(1, 1, 1)
+@export var name_outline_color := Color(0, 0, 0, 0.85)
+@export var name_outline_size := 4
 
 var skill: SkillData
 var level := 0
 var locked := false
 var _cd_end := 0.0
 var _cd_total := 0.0
+var _name_label: Label
 
 @onready var _frame: Panel = %Frame
 @onready var _body: Control = %Body
@@ -36,7 +42,24 @@ var _cd_total := 0.0
 
 func _ready() -> void:
 	_lock_label.text = tr(&"hud.skill.locked")
+	_make_name_label()
 	_show()
+
+## The name shown over a skill with no icon, just above the icon so the cooldown stays on top.
+func _make_name_label() -> void:
+	_name_label = Label.new()
+	_name_label.name = "NameLabel"
+	_name_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_name_label.add_theme_font_size_override(&"font_size", name_font_size)
+	_name_label.add_theme_color_override(&"font_color", name_color)
+	_name_label.add_theme_color_override(&"font_outline_color", name_outline_color)
+	_name_label.add_theme_constant_override(&"outline_size", name_outline_size)
+	_icon.get_parent().add_child(_name_label)
+	_icon.get_parent().move_child(_name_label, _icon.get_index() + 1)
 
 ## Empty text hides the key cap (passive slots have no key).
 func set_key(text: String) -> void:
@@ -77,6 +100,9 @@ func _show() -> void:
 	_frame.visible = filled
 	_icon.visible = filled
 	_icon.texture = skill.icon if filled else null
+	if _name_label != null:
+		_name_label.visible = filled and skill.icon == null
+		_name_label.text = tr(skill.name_key) if filled else ""
 	_sweep.visible = filled and show_cooldown
 	var max_level := skill.get_max_level() if filled else 0
 	for i in _dots.get_child_count():

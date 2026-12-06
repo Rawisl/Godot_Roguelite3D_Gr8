@@ -2,7 +2,7 @@ extends Node
 ## Skill bar, XP bar, Aura icon, weapon slot and weapon panel with fake EventBus signals and a real
 ## RunState. Press F6 on this scene: the checks below run first and print a summary, then the keys
 ## replay each step by hand.
-## 1: fill the skill slots. 2: start the skill cooldowns. 3: switch Frontline / Commander.
+## 1: fill the skill slots. 2: start the skill cooldowns.
 ## 4: commander kill XP. 5: tower-only kill XP. A: Aura on / off. W: gain the next weapon.
 ## O: click the weapon slot. S: switch PREP / COMBAT. C: Chain Lightning cooldown.
 ## V: open / close character status. R: new run.
@@ -12,7 +12,6 @@ const WEAPON_IDS: Array[StringName] = [&"frost", &"chain_lightning", &"burn", &"
 
 var _passed := 0
 var _failed := 0
-var _commander_mode := false
 var _aura := false
 var _prep := true
 var _xp := 0.0
@@ -39,9 +38,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_2:
 			EventBus.skill_cooldown_changed.emit(&"skill_1", 6.0, 6.0)
 			EventBus.skill_cooldown_changed.emit(&"skill_2", 3.0, 8.0)
-		KEY_3:
-			_commander_mode = not _commander_mode
-			EventBus.commander_mode_changed.emit(&"COMMANDER" if _commander_mode else &"FRONTLINE")
 		KEY_4:
 			_gain_xp(2.0, true)
 		KEY_5:
@@ -62,7 +58,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			_new_run()
 
 func _new_run() -> void:
-	_commander_mode = false
 	_aura = false
 	_prep = true
 	_xp = 0.0
@@ -74,7 +69,6 @@ func _new_run() -> void:
 	_run_state.weapon_swap_cd = 0.0
 	EventBus.run_started.emit()
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-	EventBus.commander_mode_changed.emit(&"FRONTLINE")
 	EventBus.xp_changed.emit(0.0, 0, _to_next(0), 0)
 
 func _fill_slots() -> void:
@@ -152,12 +146,7 @@ func _run_checks() -> void:
 	await get_tree().process_frame
 	_check((first.get_node("%CooldownLabel") as Label).text.contains("."), "a short wait shows tenths on the slot")
 
-	EventBus.commander_mode_changed.emit(&"COMMANDER")
-	_check(first.locked and (first.get_node("%LockTag") as Control).visible, "Commander mode: active slots locked with a tag")
-	_check(not (passive[0] as SkillCell).locked, "Commander mode: passives not locked")
-	_check(first.tooltip_text.contains(tr(&"hud.skill.locked_tip")), "locked tooltip gives the reason")
-	EventBus.commander_mode_changed.emit(&"FRONTLINE")
-	_check(not first.locked, "Frontline: unlocked again")
+	_check(not first.locked, "Frontline: active slots are not locked")
 
 	var xp_bar := get_tree().root.find_child("XpBar", true, false)
 	var fill := xp_bar.get_node("%XpFill") as XpFill

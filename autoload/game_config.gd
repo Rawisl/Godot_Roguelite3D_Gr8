@@ -5,15 +5,43 @@ extends Node
 @export_group("Run and Wave")
 @export var starting_gold: int = 0
 @export var victory_wave: int = 30
-@export var starter_arrow_slot: StringName = &"G_3_4"
-@export var starter_cannon_slot: StringName = &"W2"
-@export var starter_sell_unlock_wave: int = 3
+## Free tower placements in the opening PREP, before the "Thêm trụ" meta item, and the cap with it.
+@export var tower_placements_base: int = 2
+@export var tower_placements_max: int = 4
 ## Real seconds (paused time not counted) a tutorial build step waits before showing its hint again.
 @export var tutorial_remind_seconds: float = 30.0
 @export var max_alive: int = 70
 @export var wave_max_enemy_types: int = 5
 @export var summary_auto_advance: float = 10.0
 @export var boss_wave_interval: int = 5
+## Wave cycle: the boss_wave_interval - 1 normal waves before a boss are the flags of one cycle.
+## A flag starts at its time in cycle_flag_times, or early once cycle_clear_ratio of its units died;
+## the boss wave starts at cycle_length whatever is left on the map.
+@export var wave_cycle_enabled: bool = true
+@export var cycle_length: float = 300.0
+@export var cycle_flag_times: Array[float] = [0.0, 65.0, 130.0, 195.0]
+@export var cycle_clear_ratio: float = 0.9
+## Warning before a flag that comes early, and before the boss once the last flag is cleared.
+@export var cycle_early_warning: float = 3.0
+@export var cycle_boss_warning: float = 5.0
+## Longest wait the clock gives one flag (or the boss). Without it the seconds an early clear saves
+## pile onto the next flag and the countdown keeps growing.
+@export var cycle_max_flag_wait: float = 120.0
+## Bonus for clearing the last flag early, per game second left before the boss time. Gold grows
+## with the cycle number; no XP, so an early clear does not snowball stats.
+@export var cycle_bonus_gold_per_sec: float = 1.0
+@export var cycle_bonus_gold_cap: int = 200
+@export var cycle_bonus_mithril_per_min: float = 1.0
+@export var cycle_bonus_mithril_cap: int = 3
+## Background stream between the flags: one unit of the running flag every interval while fewer
+## than max_alive units are on the map, until spawn_stop seconds into the cycle. These units do not
+## count toward the cycle_clear_ratio of their flag.
+@export var cycle_trickle_interval: float = 5.0
+@export var cycle_trickle_max_alive: int = 20
+@export var cycle_spawn_stop: float = 270.0
+## HP factor of each boss on top of the wave hp_mult, by boss order (first boss = index 0).
+## A boss past the end of the list uses 1.0. Lets the first boss stay beatable with few towers.
+@export var boss_hp_scale: Array[float] = [0.6]
 ## First wave with weather, and how many waves each weather lasts: it changes on 6, 11, 16...,
 ## the normal wave right after each boss wave (WTH-01).
 @export var weather_start_wave: int = 6
@@ -24,7 +52,7 @@ extends Node
 ## Waves 1 to this one only spawn on the main lane, so the opening waves stay simple.
 @export var lane_main_only_waves: int = 3
 ## Countdown of the opening PREP.
-@export var opening_countdown: float = 30.0
+@export var opening_countdown: float = 45.0
 ## Wave clock = spawn_duration + this.
 @export var wave_clock_extra: float = 30.0
 ## How long a wave must have run before the next one can be called.
@@ -78,11 +106,6 @@ extends Node
 @export var wave_prestige_step: int = 5
 @export var prestige_buffer_ratio: float = 0.5
 @export var conversion_rate: float = 0.30
-@export var sell_refund_pct: float = 0.90
-## Highest refund share after the SELL_REFUND meta item.
-@export var sell_refund_cap: float = 0.95
-## Game seconds after building during which a reclaim refunds in full.
-@export var reclaim_window: float = 30.0
 ## Gold share paid for a tower last hit.
 @export var tower_last_hit_gold_pct: float = 0.35
 
@@ -100,37 +123,10 @@ extends Node
 @export_group("Tower General")
 @export var max_projectiles: int = 200
 @export var scan_interval: float = 0.2
-@export var retarget_delay: float = 0.3
 @export var tower_full_heal_on_prep: bool = true
-@export var max_attackers_per_barricade: int = 5
 @export var max_attackers_per_tower: int = 3
-@export var sell_undo_window: float = 3.0
-## No building while an enemy is this close to the cell.
-@export var build_enemy_clearance: float = 1.5
-## Seconds to hold slot_wheel before the wheel opens, and its reach in metres.
-@export var slot_wheel_hold: float = 0.25
-@export var slot_wheel_range: float = 2.5
 ## Seconds to hold weapon_swap before the weapon wheel opens; a shorter press swaps.
 @export var weapon_wheel_hold: float = 0.25
-
-@export_group("Heal Station")
-@export var heal_tower_max_count: int = 2
-@export var heal_tower_limit_lv: int = 6
-@export var heal_tower_dmg_norm_exp: float = 0.5
-## Store share under which the station warns once that it is running low.
-@export var heal_store_low_pct: float = 0.20
-
-@export_group("Ground Grid")
-@export var grid_cell_size: float = 2.0
-## Space between two neighbouring cells, on top of grid_cell_size.
-@export var grid_cell_gap: float = 0.5
-@export var grid_pick_size: float = 1.9
-@export var max_ground_buildings: int = 3
-@export var path_check_min_width: float = 3.2
-@export var boss_point_clear_radius: float = 3.2
-@export var no_build_lane_min_width: float = 4.0
-@export var no_build_lane_min_ratio: float = 0.30
-@export var grid_min_gap_to_command_post: float = 3.0
 
 @export_group("Enemy and Aggro")
 @export var retarget_interval: float = 0.4
@@ -139,10 +135,35 @@ extends Node
 @export var charge_commander_cooldown: float = 2.0
 @export var leash_distance: float = 25.0
 @export var max_aggro_melee: int = 8
+## 70/30 targeting of regular units. Chance to chase the hero when it walks into aggro_range.
+@export var player_chase_chance: float = 0.7
+## Chance to switch to the hero when the hero hits a unit that is advancing.
+@export var player_switch_on_hit_chance: float = 0.3
+## Game seconds between two rolls of the same unit; hits in between do not roll.
+@export var player_roll_cooldown: float = 2.0
+## Game seconds a unit chases the hero before going back to the Fortress and locking.
+@export var player_chase_duration: float = 10.0
 @export var bat_max_per_target: int = 6
 @export var enemy_windup_time: float = 0.4
 @export var enemy_stagger_time: float = 0.4
 @export var enemy_knockback_immunity_time: float = 2.0
+## Poise break: for this long every sword hit cancels the wind-up and pushes the unit back
+## enemy_poise_push_distance in a enemy_poise_push_stagger stagger; then the poise is full again.
+@export var enemy_poise_break_time: float = 1.0
+@export var enemy_poise_push_distance: float = 0.4
+@export var enemy_poise_push_stagger: float = 0.15
+## After the push of a poise break the unit stands still this long before it chooses what to do.
+@export var enemy_poise_settle_time: float = 0.1
+## A melee unit swinging at the commander steps this far forward over the last
+## enemy_attack_lunge_time game seconds of its wind-up; its reach counts from where the step ends.
+@export var enemy_attack_lunge: float = 0.4
+@export var enemy_attack_lunge_time: float = 0.15
+## Game seconds the sword nudge (EnemyData.sword_nudge) takes; it eases out.
+@export var enemy_sword_nudge_time: float = 0.1
+## A skill stun holds a unit at most this many game seconds; after it ends the unit cannot be
+## stunned again for enemy_stun_immunity_time.
+@export var enemy_stun_max_time: float = 1.5
+@export var enemy_stun_immunity_time: float = 3.0
 @export var retarget_batch_size: int = 8
 @export var spawn_grace_max_time: float = 10.0
 @export var frenzy_speed_mult: float = 1.5
@@ -156,7 +177,8 @@ extends Node
 @export var stuck_reset_time: float = 10.0
 @export var queue_block_distance: float = 1.5
 @export var commander_block_wait: float = 2.0
-@export var recycle_max: int = 2
+## 0: a stuck unit is removed (with a sink effect) instead of being sent back to the spawn zone.
+@export var recycle_max: int = 0
 @export var wave_hard_cap: float = 300.0
 @export var boss_stuck_time: float = 5.0
 @export var boss_stuck_step_time: float = 5.0
@@ -230,13 +252,39 @@ extends Node
 @export var reward_weight_new: int = 30
 @export var reward_weight_stat: int = 20
 
+@export_group("Revive")
+## Share of the Fortress max HP paid every time the commander falls.
+@export var revive_fortress_cost_pct: float = 0.25
+## Real seconds between the fall and the landing, spent picking a buff.
+@export var revive_countdown: float = 5.0
+## Real seconds after the fall before the buff cards show, so clicks from the fight just before
+## the fall cannot pick one. The countdown does not wait for it.
+@export var revive_pick_delay: float = 2.0
+@export var revive_buff_normal_damage_pct: float = 0.15
+@export var revive_buff_boss_damage_pct: float = 0.15
+## Added to the commander armor, still under commander_armor_cap.
+@export var revive_buff_armor_pct: float = 0.17
+## Game seconds, counted from walking out through the gate.
+@export var revive_buff_duration: float = 15.0
+
+@export_group("Town Shop")
+@export var potion_price: int = 60
+## Share of the commander max HP one potion gives back.
+@export var potion_heal_pct: float = 0.4
+@export var potion_max_carry: int = 3
+@export var scroll_price: int = 150
+@export var scroll_max_carry: int = 3
+## Game seconds of the teleport scroll cast; a hit breaks it and the scroll stays.
+@export var scroll_cast_time: float = 2.0
+## Full HP for the Fortress and every wall tower, destroyed ones included; once per wave.
+@export var full_repair_price: int = 800
+## Last seconds of the cast in which the commander sinks into the ground.
+@export var scroll_sink_time: float = 0.5
+## Seconds the commander takes to rise from the ground on arrival; no input meanwhile.
+@export var scroll_rise_time: float = 0.35
+
 @export_group("Commander Progression")
-@export var tower_max_level: int = 36
-## First level of tower tiers 2 and 3; only the upgrade onto these levels needs a commander level.
-@export var tower_tier2_level: int = 13
-@export var tower_tier3_level: int = 25
-@export var tower_gate_tier2: int = 4
-@export var tower_gate_tier3: int = 8
+@export var tower_max_level: int = 3
 @export var xp_commander_pct: float = 1.25
 @export var xp_tower_only_pct: float = 0.4
 

@@ -24,6 +24,8 @@ func _ready() -> void:
 
 	test_slow()
 	test_slow_refusals()
+	test_slow_sources()
+	test_wound()
 	test_burn()
 	test_burn_refresh_and_clock()
 	test_bulwark_status()
@@ -108,6 +110,42 @@ func test_slow_refusals() -> void:
 	stub.free()
 
 
+func test_slow_sources() -> void:
+	print("
+--- Slow sources ---")
+	var e := _new_enemy(GRUNT)
+	e.apply_slow(0.2, 3.0, -1, &"frost_sword")
+	assert_true(is_equal_approx(e.get_slow_factor(), 0.8), "one source: 20%")
+	e.apply_slow(0.3, 2.0, -1, &"frost_card")
+	assert_true(is_equal_approx(e.get_slow_factor(), 1.0 - 0.26), "20% and 30% give 26%")
+	e.apply_slow(0.2, 3.0, -1, &"frost_sword")
+	assert_true(is_equal_approx(e.get_slow_factor(), 1.0 - 0.26), "same source refreshes, never stacks")
+	e.apply_slow(0.5, 3.0, -1, &"vortex")
+	assert_true(is_equal_approx(e.get_slow_factor(), 1.0 - 0.2 * 1.3 * 1.5), "three sources: x(1+y)(1+z)")
+	e._tick_status(2.5)
+	assert_true(is_equal_approx(e.get_slow_factor(), 1.0 - 0.2 * 1.5), "an expired source drops out and the rest is recomputed")
+	e._tick_status(1.0)
+	assert_true(e.get_slow_factor() == 1.0 and e.slow_timer == 0.0, "all expired")
+	e.apply_slow(0.9, 3.0, -1, &"a")
+	e.apply_slow(0.9, 3.0, -1, &"b")
+	assert_true(e.get_slow_factor() >= 0.05 - 0.0001, "slow never above 95%")
+
+
+func test_wound() -> void:
+	print("
+--- Wound ---")
+	var e := _new_enemy(GRUNT)
+	assert_true(is_equal_approx(e.get_taken_mult(), 1.0), "no wound: x1")
+	assert_true(e.apply_wound(0.10, 3.0), "wound applied")
+	assert_true(is_equal_approx(e.get_taken_mult(), 1.10), "wound adds 10% damage taken")
+	e.apply_wound(0.10, 3.0)
+	assert_true(is_equal_approx(e.get_taken_mult(), 1.10), "a second hit refreshes, never stacks")
+	e._tick_status(3.1)
+	assert_true(is_equal_approx(e.get_taken_mult(), 1.0), "wound ends after its time")
+	assert_true(is_equal_approx(TowerCards.wound_pct(1), 0.05) and is_equal_approx(TowerCards.wound_pct(3), 0.2), "wound card 5 / 10 / 20%")
+	assert_true(is_equal_approx(TowerCards.frost_pct(3), 0.3), "frost card up to 30%")
+
+
 func test_burn() -> void:
 	print("\n[GROUP 3] Burn: 5 ticks, the fractions are kept")
 	var enemy := _new_enemy(GRUNT)
@@ -180,7 +218,7 @@ func test_bulwark_status() -> void:
 	assert_true(boss.velocity == Vector3.ZERO, "knockback is still ignored")
 	boss.apply_commander_taunt(null, 4.0)
 	assert_true(not boss.taunted_by_player, "taunt is still ignored")
-	boss.slow_timer = 0.0
+	boss._slows.clear()
 	assert_true(not boss.apply_slow(0.2, 3.0, Enums.DamageType.PIERCE), "no slow from PIERCE (resist 0 in phase 1)")
 	assert_true(boss.slow_timer == 0.0, "nothing was set")
 	assert_true(not boss.apply_burn(10.0, 5.0, Enums.DamageType.MAGIC), "no burn from MAGIC (resist 0 in phase 1)")

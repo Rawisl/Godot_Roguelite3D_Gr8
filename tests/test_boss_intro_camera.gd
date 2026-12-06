@@ -88,25 +88,22 @@ func _run() -> void:
 	_check("the frame does not change", _rig.get_frame() == frame)
 	_check("the size does not change", is_equal_approx(_camera.size, size))
 
-	# Locked input: no panning, mode changes do not move it.
+	# Locked input: move keys do not move it.
 	_new_rig()
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_step(0.6)
 	start = _rig.position
 	EventBus.state_changed.emit(&"BOSS_INTRO", GameState.wave_state)
-	_check("panning is off during the intro", not _rig.is_panning_enabled())
 	Input.action_press(&"move_left")
-	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	_step(intro + 0.1)
 	Input.action_release(&"move_left")
-	_check("move keys and a mode change do not move it", _rig.position.distance_to(start) < 0.001)
+	_check("move keys do not move it", _rig.position.distance_to(start) < 0.001)
 
-	# After the intro: no glide, the Commander-mode frame applies from where it is.
+	# After the intro: no glide.
 	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
 	_check("BOSS_COMBAT ends the intro", not _rig.is_in_boss_intro())
 	_step(0.016)
 	_check("no glide after the intro", not _rig.is_gliding() or _rig.position.distance_to(start) < 0.5)
-	EventBus.commander_mode_changed.emit(&"FRONTLINE")
 
 	# Frontline after the intro: the follow picks up from where the camera was.
 	_new_rig()
