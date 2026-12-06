@@ -190,6 +190,57 @@ window.addEventListener('keydown', function (event) {
 		</script>
 		<script src="$GODOT_URL"></script>
 		<script>
+const activeFullscreen = () => document.fullscreenElement || document.webkitFullscreenElement;
+function fullscreenButton(id, label, position) {
+	const button = document.createElement('button');
+	button.id = id;
+	button.type = 'button';
+	button.style.cssText = 'position:fixed;z-index:100;transform:translateX(-50%);left:50%;border:1px solid #d3b881;border-radius:8px;background:#302719;color:#fff4df;padding:8px 14px;min-height:38px;font:600 14px system-ui;touch-action:manipulation;' + position;
+	button.textContent = label;
+	document.body.appendChild(button);
+	return button;
+}
+async function enterFullscreen(button) {
+	const root = document.documentElement;
+	try {
+		const request = root.requestFullscreen || root.webkitRequestFullscreen;
+		if (!request) throw new Error();
+		await request.call(root);
+		if (button.id === 'fullscreen-prompt') button.remove();
+	} catch {
+		const message = fullscreenButton('fullscreen-notice', 'Trình duyệt chưa cho phép toàn màn hình. Chạm để đóng.', 'top:40%');
+		message.onclick = () => message.remove();
+	}
+}
+window.gr8ConfirmFullscreen = function (enable) {
+	document.getElementById('fullscreen-prompt')?.remove();
+	if (!enable) {
+		if (activeFullscreen()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+		return;
+	}
+	if (activeFullscreen()) return;
+	const confirm = fullscreenButton('fullscreen-prompt', 'Bật và giữ toàn màn hình', 'top:45%');
+	confirm.onclick = () => enterFullscreen(confirm);
+};
+if (/iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent) || navigator.userAgentData?.mobile) {
+	const quick = fullscreenButton('fullscreen-quick', 'Toàn màn hình', 'bottom:max(4px,env(safe-area-inset-bottom))');
+	quick.onclick = () => enterFullscreen(quick);
+	const lockLandscape = async () => {
+		try { await screen.orientation?.lock?.('landscape'); } catch { /* Some browsers require physical rotation. */ }
+	};
+	const portrait = matchMedia('(orientation: portrait)');
+	const sync = () => {
+		quick.hidden = !!activeFullscreen();
+		quick.textContent = portrait.matches ? 'Chơi ngang · Toàn màn hình' : 'Toàn màn hình';
+	};
+	portrait.addEventListener('change', sync);
+	document.addEventListener('fullscreenchange', () => { if (activeFullscreen()) lockLandscape(); });
+	document.addEventListener('webkitfullscreenchange', () => { if (activeFullscreen()) lockLandscape(); });
+	lockLandscape();
+	document.addEventListener('fullscreenchange', sync);
+	document.addEventListener('webkitfullscreenchange', sync);
+	sync();
+}
 const GODOT_CONFIG = $GODOT_CONFIG;
 const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 const engine = new Engine(GODOT_CONFIG);

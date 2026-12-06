@@ -1409,7 +1409,7 @@ func _strike_target(target: Node3D, base_damage: int, knockback: float, damage_t
 	if is_cmd and bool(target.get(&"is_dodging")):
 		return false
 	var kb := 0.0
-	if is_cmd and not bool(target.get(&"is_deploying")):
+	if is_cmd:
 		kb = knockback
 	var hit_dir := direction if direction.length_squared() > 0.001 else _direction_to(target)
 	target.take_damage(DamageInfo.new(_scale_attack_damage(base_damage), damage_type, self, kb, hit_dir))

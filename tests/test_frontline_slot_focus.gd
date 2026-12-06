@@ -57,6 +57,7 @@ func _ready() -> void:
 	_test_tie_and_built_slot()
 	_test_prompt_and_press()
 	_test_no_focus_states()
+	await _test_remote_phone_tap()
 
 	print("[test] done: %d passed, %d failed" % [_pass, _fail])
 	get_tree().quit(1 if _fail > 0 else 0)
@@ -104,12 +105,46 @@ func _test_prompt_and_press() -> void:
 	_check("a second press closes the wheel", not _wheel.is_open())
 
 
-func _test_no_focus_states() -> void:
-	EventBus.commander_mode_changed.emit(&"COMMANDER")
+func _test_remote_phone_tap() -> void:
+	PhoneInput.enabled = true
+	_selection.rings_toggled = true
+	_selection._sync_rings()
+	_commander.position.x = 25.0
+	_left.position.y = 3.0
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	for slot: Slot in [_left, _right]:
+		_tap_slot(slot)
+		_wheel._watch_dock()
+		_check("one remote tap selects and keeps " + String(slot.slot_id), _selection.selected_slot == slot.slot_id)
+		_selection.clear_selection()
+	_selection.toggle_rings()
 	_stand(0.4)
-	_check_unfocused("commander mode")
-	_check("commander mode drops the near rings", _param(_right, &"near") == 0.0)
-	EventBus.commander_mode_changed.emit(&"FRONTLINE")
+	_tap_slot(_right)
+	_check("hidden empty slot ignores taps and nearby build shortcut",
+		not _right.marker.visible and _selection.selected_slot == &"" and _wheel.nearest_slot() == null)
+	_right.set_state(Enums.SlotState.OCCUPIED)
+	_tap_slot(_right)
+	_check("built slot stays visible and selectable with grid hidden",
+		_right.marker.visible and _selection.selected_slot == _right.slot_id)
+	_selection.clear_selection()
+	_right.set_state(Enums.SlotState.EMPTY)
+	_selection.toggle_rings()
+	_tap_slot(_right)
+	_check("restored empty slot accepts taps", _selection.selected_slot == _right.slot_id)
+	PhoneInput.enabled = false
+
+
+func _tap_slot(slot: Slot) -> void:
+	var event := InputEventScreenTouch.new()
+	event.position = get_viewport().get_camera_3d().unproject_position(slot.global_position)
+	event.pressed = true
+	get_viewport().push_input(event, true)
+	event.pressed = false
+	get_viewport().push_input(event, true)
+
+
+func _test_no_focus_states() -> void:
 	TimeManager.request_pause(TimeManager.REASON_USER)
 	_stand(0.4)
 	_check_unfocused("pause")

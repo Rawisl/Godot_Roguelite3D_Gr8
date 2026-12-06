@@ -137,10 +137,10 @@ func get_mithril() -> int:
 ## Asks the commander's ModeSwitch.
 func is_near_fortress() -> bool:
 	var commander := get_parent()
-	var switch: Node = commander.get_node_or_null("ModeSwitch") if commander != null else null
+	var switch: Node = commander.get_node_or_null("FrontlinePosition") if commander != null else null
 	if switch != null and switch.has_method(&"is_near_fortress"):
 		return bool(switch.call(&"is_near_fortress"))
-	return commander != null and commander.get(&"is_commander_mode") == true
+	return false
 
 
 ## Runs the repair. Returns the HP healed, 0 when refused: nothing is spent then, every

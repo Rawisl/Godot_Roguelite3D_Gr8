@@ -20,7 +20,6 @@ func _ready() -> void:
 	EventBus.skill_slots_changed.connect(_on_slots_changed)
 	if not passive:
 		EventBus.skill_cooldown_changed.connect(_on_cooldown_changed)
-		EventBus.commander_mode_changed.connect(_on_mode_changed)
 
 ## The key comes from the InputMap action, so the label follows the binding.
 func _key_text(index: int) -> String:
@@ -62,9 +61,6 @@ func _on_cooldown_changed(skill_id: StringName, remaining: float, total: float) 
 	(get_child(index) as SkillCell).start_cooldown(remaining, total)
 
 ## Active skills only work in Frontline; passives keep showing as they are.
-func _on_mode_changed(mode: StringName) -> void:
-	_set_locked(mode == COMMANDER)
-
 func _set_locked(value: bool) -> void:
 	for cell in get_children():
 		(cell as SkillCell).set_locked(value)

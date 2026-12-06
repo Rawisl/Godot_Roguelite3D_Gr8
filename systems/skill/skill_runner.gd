@@ -270,7 +270,7 @@ func _on_reward_picked(card_id: StringName, slot_kind: StringName, new_level: in
 func _caster_can_act() -> bool:
 	if caster == null:
 		return true
-	if caster.get("is_commander_mode") == true or caster.get("is_stunned") == true:
+	if caster.get("is_stunned") == true:
 		return false
 	return caster.get("is_dead") != true
 

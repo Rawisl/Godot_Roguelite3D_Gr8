@@ -8,7 +8,6 @@ const ACTION := &"hazard_enter"
 @export var locked_modulate := Color(1, 1, 1, 0.6)
 
 var _reward_mult := 0
-var _commander := false
 var _paused := false
 var _used := false
 var _in_room := false
@@ -22,8 +21,12 @@ func _ready() -> void:
 	%Title.text = tr(&"hud.hazard.title")
 	%Subtitle.text = tr(&"hud.hazard.prompt")
 	%KeyLabel.text = _key_text()
+	if PhoneInput.enabled:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		pressed.connect(try_enter)
+		_key_cap.hide()
+		%Subtitle.hide()
 	EventBus.run_started.connect(_on_run_started)
-	EventBus.commander_mode_changed.connect(_on_mode_changed)
 	EventBus.pause_changed.connect(_on_pause_changed)
 	EventBus.hazard_trial_offered.connect(_on_offered)
 	EventBus.hazard_trial_entered.connect(_on_entered)
@@ -51,8 +54,6 @@ func lock_reason() -> StringName:
 		return &"hud.hazard.paused"
 	if ScreenManager.has_dialog():
 		return &"hud.hazard.dialog"
-	if _commander:
-		return &"hud.hazard.frontline"
 	if _used:
 		return &"hud.hazard.used"
 	return &""
@@ -98,11 +99,6 @@ func _on_run_started() -> void:
 	_reward_mult = 0
 	_used = false
 	_in_room = false
-
-
-func _on_mode_changed(mode: StringName) -> void:
-	_commander = mode == &"COMMANDER"
-	_refresh()
 
 
 func _on_pause_changed(is_paused: bool) -> void:

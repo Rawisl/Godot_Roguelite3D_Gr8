@@ -19,9 +19,6 @@ var _open: Control
 func _ready() -> void:
 	add_to_group(&"guide_pages")
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	EventBus.commander_mode_changed.connect(func(mode: StringName) -> void:
-		if mode == &"COMMANDER":
-			request(HOW_TO_PLAY, "encyclopedia.hai_che_do_chi_huy"))
 	EventBus.hazard_trial_entered.connect(func(_wave: int, _types: Array) -> void:
 		request(HOW_TO_PLAY, "hud.hazard.title"))
 	EventBus.boss_intro_started.connect(func(boss_id: StringName, _wave: int) -> void:

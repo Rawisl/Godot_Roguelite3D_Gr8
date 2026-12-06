@@ -145,14 +145,13 @@ func entry_refusal() -> StringName:
 	if rs == null or rs.is_run_ended():
 		return REASON_STATE
 	var commander := _find_commander()
-	if commander == null or bool(commander.get(&"is_commander_mode")):
+	if commander == null:
 		return REASON_FRONTLINE
 	var health := commander.get(&"health") as HealthComponent
 	if health == null or not health.is_alive():
 		return REASON_STATE
-	var mode_switch := commander.get_node_or_null(^"ModeSwitch") as ModeSwitch
 	var weapon_swap := commander.get_node_or_null(^"WeaponSwap") as WeaponSwap
-	if (mode_switch != null and mode_switch.is_busy()) or (weapon_swap != null and weapon_swap.is_wheel_open()):
+	if (weapon_swap != null and weapon_swap.is_wheel_open()):
 		return REASON_DIALOG
 	if ScreenManager.has_dialog() or get_tree().has_group(&"frees_cursor"):
 		return REASON_DIALOG

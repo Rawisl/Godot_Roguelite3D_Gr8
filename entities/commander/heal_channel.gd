@@ -33,7 +33,6 @@ func _ready() -> void:
 	_commander = get_parent()
 	_commander.health.damaged.connect(_on_damaged)
 	_commander.health.died.connect(cancel)
-	EventBus.commander_mode_changed.connect(func(_mode: StringName) -> void: cancel())
 	EventBus.state_changed.connect(_on_wave_state_changed)
 	EventBus.pause_changed.connect(func(_paused: bool) -> void: cancel())
 	var reporter := HealStatusReporter.new()
@@ -134,8 +133,6 @@ func _source_alive() -> bool:
 
 ## First reason healing cannot run right now, or an empty name when it can.
 func get_block_reason() -> StringName:
-	if _commander.is_commander_mode:
-		return &"COMMANDER_MODE"
 	if _commander.is_in_hazard_room() or _commander.get_wave_state() in BLOCKED_STATES:
 		return &"WAVE_STATE"
 	if get_tree().paused:

@@ -10,7 +10,7 @@ const GROUPS := {
 		["controls.move", "move_up", "move_left", "move_down", "move_right"],
 		["controls.attack", "attack"], ["controls.dodge", "dodge"], ["controls.battle_cry", "battle_cry"],
 		["controls.skill_1", "skill_1"], ["controls.skill_2", "skill_2"], ["controls.skill_3", "skill_3"],
-		["controls.character_status", "character_status"], ["controls.mode_switch", "mode_switch"],
+		["controls.character_status", "character_status"],
 		["controls.weapon_swap", "weapon_swap"]],
 	"controls.group.build": [["controls.slot_wheel", "slot_wheel"],
 		["controls.slot_highlight_toggle", "slot_highlight_toggle"], ["controls.emergency_repair", "emergency_repair"],

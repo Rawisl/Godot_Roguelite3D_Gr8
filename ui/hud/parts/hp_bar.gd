@@ -43,11 +43,12 @@ var _blink: Tween
 @onready var _low_border: Control = $LowBorder
 
 func _ready() -> void:
-	_label.hide()
+	_label.visible = PhoneInput.enabled
 	_low_border.hide()
 	_low_border.draw.connect(_draw_low_border)
-	mouse_entered.connect(_label.show)
-	mouse_exited.connect(_label.hide)
+	if not PhoneInput.enabled:
+		mouse_entered.connect(_label.show)
+		mouse_exited.connect(_label.hide)
 	set_process(false)
 
 ## Forgets the last value, so the next one appears without a trail.

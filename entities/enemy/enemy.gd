@@ -1209,9 +1209,9 @@ func _hit_charge_tower(tower: Tower) -> void:
 func _hit_charge_commander(commander: Node3D) -> void:
 	if TimeManager.game_time < _charge_hit_ready_at or not is_instance_valid(commander) or not commander.has_method(&"take_damage"):
 		return
-	if commander.is_queued_for_deletion() or bool(commander.get(&"is_dead")) or bool(commander.get(&"is_commander_mode")):
+	if commander.is_queued_for_deletion() or bool(commander.get(&"is_dead")):
 		return
-	if bool(commander.get(&"is_dodging")) or bool(commander.get(&"is_deploying")):
+	if bool(commander.get(&"is_dodging")):
 		return
 	_charge_hit_ready_at = TimeManager.game_time + GameConfig.charge_commander_cooldown
 	var hit_direction := commander.global_position - global_position
@@ -1607,8 +1607,6 @@ func _is_target_valid(t: Node3D) -> bool:
  
 	if t.is_in_group(&"commander"):
 		if t.has_method(&"is_in_hazard_room") and bool(t.call(&"is_in_hazard_room")) != in_hazard_room:
-			return false
-		if "is_commander_mode" in t and t.is_commander_mode:
 			return false
 		if "health" in t and t.health != null and t.health.hp <= 0:
 			return false

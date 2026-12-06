@@ -48,7 +48,6 @@ var cells: Array[Dictionary] = []
 var centre_lines: PackedStringArray = []
 
 var _next_refresh := 0.0
-var _mode: StringName = &"FRONTLINE"
 var _build_options: Array[Dictionary] = []
 var _build_page := 0
 ## Slot whose dock panel the key opened, closed again when the commander walks away.
@@ -65,7 +64,6 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hide()
-	EventBus.commander_mode_changed.connect(_on_mode_changed)
 	EventBus.hazard_trial_entered.connect(close.unbind(2))
 	EventBus.pause_changed.connect(_on_pause_changed)
 	EventBus.gold_changed.connect(func(_gold: int) -> void: _refresh())
@@ -141,7 +139,7 @@ func _watch_dock() -> void:
 	if selection == null or selection.selected_slot != _dock_slot:
 		_dock_slot = &""
 		return
-	if _mode == &"FRONTLINE" and not _stays_by(_dock_slot):
+	if not _stays_by(_dock_slot):
 		_dock_slot = &""
 		selection.clear_selection()
 
@@ -181,6 +179,8 @@ func nearest_slot() -> Slot:
 	for slot: Slot in get_tree().get_nodes_in_group(&"slot"):
 		if not slot.is_visible_in_tree():
 			continue
+		if PhoneInput.enabled and not slot.accepts_phone_selection():
+			continue
 		var distance := _flat_distance(commander.global_position, slot.global_position)
 		var tied := best != null and is_equal_approx(distance, best_distance)
 		if tied and String(slot.slot_id) > String(best.slot_id):
@@ -192,7 +192,7 @@ func nearest_slot() -> Slot:
 
 
 func _can_open() -> bool:
-	if _mode != &"FRONTLINE" or ScreenManager.has_dialog():
+	if ScreenManager.has_dialog():
 		return false
 	if SlotActions.blocked_reason() != &"":
 		return false
@@ -203,7 +203,7 @@ func _can_open() -> bool:
 
 
 func _can_stay() -> bool:
-	if _mode != &"FRONTLINE" or SlotActions.blocked_reason() != &"" or ScreenManager.has_dialog():
+	if SlotActions.blocked_reason() != &"" or ScreenManager.has_dialog():
 		return false
 	return _stays_by(slot_id)
 
@@ -595,12 +595,6 @@ func _selection() -> SelectionController:
 
 func _service() -> BuildService:
 	return get_tree().get_first_node_in_group(&"build_service") as BuildService
-
-
-func _on_mode_changed(mode: StringName) -> void:
-	_mode = mode
-	if mode != &"FRONTLINE":
-		close()
 
 
 func _on_pause_changed(is_paused: bool) -> void:

@@ -13,7 +13,6 @@ var _outlined: Dictionary = {}  # MeshInstance3D -> material_overlay it had befo
 var _tooltip_target: Enemy = null
 var _tooltip_at := 0.0
 var _occlusion: OcclusionManager = null
-var _mode: StringName = &"FRONTLINE"
 
 @onready var _selection: SelectionController = %SelectionController
 @onready var _ring: RangeRing = %HoverRing
@@ -32,13 +31,8 @@ func _ready() -> void:
 	_tooltip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tooltip_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_selection.hovered_changed.connect(_on_hovered_changed)
-	EventBus.commander_mode_changed.connect(_on_mode_changed)
 
 ## Redraws the current hover so the outline follows the mode without moving the mouse.
-func _on_mode_changed(mode: StringName) -> void:
-	_mode = mode
-	_on_hovered_changed(_selection.hovered if is_instance_valid(_selection.hovered) else null)
-
 func _on_hovered_changed(node: Node) -> void:
 	_clear_outline()
 	_ring.hide_ring()
@@ -48,8 +42,6 @@ func _on_hovered_changed(node: Node) -> void:
 	_set_occlusion_target(node as Node3D)
 	if node is Tower:
 		var t := node as Tower
-		if _mode == &"COMMANDER":
-			_add_outline(t)
 		var attack_range := t.data.levels[t.level - 1].attack_range
 		if attack_range > 0.0:
 			_ring.show_at(t.global_position, attack_range, false, null, t.data.min_range)

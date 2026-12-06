@@ -35,7 +35,6 @@ func _ready() -> void:
 	_avatar.draw.connect(_draw_avatar)
 	_avatar.gui_input.connect(_on_avatar_input)
 	EventBus.commander_hp_changed.connect(_on_hp_changed)
-	EventBus.commander_mode_changed.connect(_on_mode_changed)
 	EventBus.run_started.connect(_on_run_started)
 	EventBus.hazard_trial_entered.connect(_set_in_room.bind(true).unbind(2))
 	EventBus.hazard_trial_exited.connect(_set_in_room.bind(false).unbind(5))
@@ -72,9 +71,6 @@ func _set_low(low: bool) -> void:
 func _on_settings_changed(_section: StringName, key: StringName, value: Variant) -> void:
 	if key == &"reduce_flash":
 		_bar.set_low(_low, bool(value), blink_period)
-
-func _on_mode_changed(mode: StringName) -> void:
-	_shield.visible = mode == &"COMMANDER"
 
 func _on_run_started() -> void:
 	_bar.reset()

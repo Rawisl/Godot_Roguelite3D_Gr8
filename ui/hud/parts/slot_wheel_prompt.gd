@@ -30,7 +30,7 @@ func _process(_delta: float) -> void:
 	var selection := get_tree().get_first_node_in_group(&"selection_controller") as SelectionController
 	var busy := selection != null and selection.selected_slot != &""
 	_slot = wheel.focus_slot() if wheel != null and not wheel.is_open() and not busy else null
-	visible = _slot != null
+	visible = _slot != null and not PhoneInput.enabled
 	if _slot == null:
 		return
 	_place()

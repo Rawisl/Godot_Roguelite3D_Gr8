@@ -194,7 +194,7 @@ func _heal_range(commander: Node3D) -> float:
 
 
 func _in_frontline(commander: Node3D) -> bool:
-	return commander != null and commander.get(&"is_commander_mode") != true
+	return commander != null
 
 
 func _flat_distance(a: Node3D, b: Node3D) -> float:
