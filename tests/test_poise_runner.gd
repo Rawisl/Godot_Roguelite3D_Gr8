@@ -232,6 +232,24 @@ func test_commander_rhythm() -> void:
 	assert_true(c._shift_timer > 0.0 and c._shift_velocity.x < 0.0, "Hit 2 steps back")
 	assert_true(is_equal_approx(c._attack_timer, interval), "Hit 2 keeps the full interval")
 	c._interrupt_attack()
+	# Hits 1 and 2 hold the commander still a moment, without blocking the next swing.
+	c.current_combo_hit = 1
+	c._start_attack(1)
+	c._end_attack()
+	assert_true(c.is_move_locked() and c.attack_lock_left() == 0.0, "After hit 1: no walking for a moment, the swing is free")
+	c._update_cooldowns_and_timers(c.stats.combo_hit_move_lock + 0.01)
+	assert_true(not c.is_move_locked(), "After %.1f s walking is free" % c.stats.combo_hit_move_lock)
+	c._start_attack(2)
+	c._end_attack()
+	assert_true(c.is_move_locked(), "After hit 2: no walking for a moment")
+	var dodge_cam := Camera3D.new()
+	add_child(dodge_cam)
+	c._try_dodge(dodge_cam)
+	assert_true(c.is_dodging and not c.is_move_locked(), "A dodge lifts it")
+	c._end_dodge()
+	dodge_cam.free()
+	c.current_combo_hit = 1
+	c._dodge_cooldown_timer = 0.0
 	var g := _unit(GRUNT_SCENE, c.global_position + Vector3(1.2, 0.0, 0.0))
 	await get_tree().physics_frame
 	c._start_attack(1)

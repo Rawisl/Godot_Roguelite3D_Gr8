@@ -187,6 +187,8 @@ var _attack_strike_dir: Vector3 = Vector3.FORWARD
 ## walking until combo_hit3_move_lock (a dodge lifts that), no swing until combo_hit3_attack_lock.
 var _hit3_recovery: float = -1.0
 var _hit3_move_free: bool = false
+## Game seconds left of the short move lock after hits 1 and 2 (combo_hit_move_lock); a dodge lifts it.
+var _hit_move_lock_left: float = 0.0
 ## A short slide added to the velocity: the step of a swing or the recoil after the third hit. It
 ## eases out (fast first, then settling), so it reads as a step, not a jump. _shift_velocity is the
 ## whole way it moves; _shift_timer the game seconds left of _shift_duration.
@@ -552,6 +554,7 @@ func _update_cooldowns_and_timers(delta: float) -> void:
 		_hit3_recovery += delta
 		if _hit3_recovery >= _hit3_attack_lock():
 			_hit3_recovery = -1.0
+	_hit_move_lock_left = maxf(0.0, _hit_move_lock_left - delta)
 
 
 ## True when the commander stands free of any action, hit reaction or push.
@@ -621,8 +624,11 @@ func attack_lock_left() -> float:
 	return maxf(0.0, _hit3_attack_lock() - _hit3_recovery)
 
 
-## True in the first part of the recovery after the third hit, until a dodge lifts it.
+## True just after hit 1 or 2, and in the first part of the recovery after the third hit, until a
+## dodge lifts it.
 func is_move_locked() -> bool:
+	if _hit_move_lock_left > 0.0:
+		return true
 	return _hit3_recovery >= 0.0 and not _hit3_move_free and _hit3_recovery < _hit3_move_lock()
 
 
@@ -881,8 +887,9 @@ func _start_dodge(camera: Camera3D, cut_cast := false) -> void:
 	is_dodging = true
 	_knockback_velocity = Vector3.ZERO
 	_knockback_decay = 0.0
-	# The dodge lifts the move lock of the third hit, not its attack lock.
+	# The dodge lifts the move lock after a hit, not the attack lock of the third hit.
 	_hit3_move_free = true
+	_hit_move_lock_left = 0.0
 	_stop_shift()
 	_hit_reaction_timer = 0.0
 	_post_action_timer = 0.0
@@ -1302,6 +1309,8 @@ func _end_attack() -> void:
 	else:
 		current_combo_hit += 1
 		_combo_reset_timer = stats.combo_window if stats else 0.35
+		# Hits 1 and 2 hold the commander in place a moment; the next swing may still follow.
+		_hit_move_lock_left = stats.combo_hit_move_lock if stats != null else 0.1
 
 
 ## The third hit ends in a recovery: no walking until the move lock ends, no swing until the attack
@@ -1842,6 +1851,7 @@ func _on_died() -> void:
 	_knockback_decay = 0.0
 	_stop_shift()
 	_hit3_recovery = -1.0
+	_hit_move_lock_left = 0.0
 	_hit_reaction_timer = 0.0
 	_post_action_timer = 0.0
 	_post_action_facing_dir = Vector3.ZERO
@@ -1864,6 +1874,7 @@ func _on_mode_changed(mode: StringName) -> void:
 		_knockback_decay = 0.0
 		_stop_shift()
 		_hit3_recovery = -1.0
+		_hit_move_lock_left = 0.0
 		_hit_reaction_timer = 0.0
 		_post_action_timer = 0.0
 		_post_action_facing_dir = Vector3.ZERO

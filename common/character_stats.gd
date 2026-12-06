@@ -37,6 +37,9 @@ const MAX_INT := 9223372036854775807
 ## Seconds the first combo hit is shorter than attack_interval, so the second hit comes sooner
 ## (scaled with the weapon's attack speed like the interval).
 @export var combo_hit1_time_cut: float = 0.05
+## Game seconds the commander cannot walk after hit 1 or 2 ends (a dodge lifts it; the next swing
+## may start at once).
+@export var combo_hit_move_lock: float = 0.1
 ## Poise each sword hit takes off a regular unit (hit 1, 2, 3). Only sword hits take poise.
 @export var poise_hit1: int = 1
 @export var poise_hit2: int = 1
