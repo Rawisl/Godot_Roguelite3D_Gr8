@@ -2483,6 +2483,7 @@ func _structure_case(model_scale: float, kind: StringName) -> void:
 	nodes.append(_make_solid(Vector3(0.0, -0.5, 0.0), Vector3(200.0, 1.0, 200.0), &""))
 	var target: MockSolid
 	if kind == &"tower":
+		d.target_rules = [&"TOWER_GROUND", &"FORTRESS"] as Array[StringName]
 		target = _make_solid(Vector3(-9.0, 1.5, 1.5), Vector3(2.0, 3.0, 2.0), &"tower")
 		target.set_meta(&"is_wall", false)
 	else:

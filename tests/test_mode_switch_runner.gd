@@ -389,6 +389,9 @@ func test_deploy_with_crowded_gate() -> void:
 
 func test_shockwave() -> void:
 	print("\n[GROUP 12] Deploy shockwave")
+	# Measures the push alone: no 70/30 chase roll walking the grunt back once the stagger ends.
+	var chase_chance := GameConfig.player_chase_chance
+	GameConfig.player_chase_chance = 0.0
 	_setup(IN_ZONE_POS)
 	_press_tab()
 	await _wait(1.3)
@@ -406,6 +409,7 @@ func test_shockwave() -> void:
 	await _wait(0.6)
 	var moved := Vector2(grunt.global_position.x - grunt_start.x, grunt.global_position.z - grunt_start.z).length()
 	assert_true(moved > 1.5, "grunt is pushed back (moved %.2f m)" % moved)
+	GameConfig.player_chase_chance = chase_chance
 
 	var walker := _add_enemy(GRUNT_SCENE, DEPLOY_POINT + Vector3(0.0, 0.0, 5.0))
 	walker.velocity = Vector3(0.0, 0.0, -3.5)

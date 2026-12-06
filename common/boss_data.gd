@@ -150,7 +150,6 @@ func _init() -> void:
 ## Stab area: a narrow box from the boss straight ahead, drawn by the ground telegraph and hit exactly there.
 @export var combo_stab_range: float = 3.8
 @export var combo_stab_width: float = 1.2
-@export var combo_stab_knockback: float = 1.5
 @export var combo_stab_duration: float = 1.40
 @export var combo_stab_hit_time: float = 0.75
 ## Clip seconds in which the weapon hitbox can hurt during the stab (holds the hit time).
