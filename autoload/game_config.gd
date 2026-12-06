@@ -235,6 +235,9 @@ extends Node
 @export var revive_fortress_cost_pct: float = 0.25
 ## Real seconds between the fall and the landing, spent picking a buff.
 @export var revive_countdown: float = 5.0
+## Real seconds after the fall before the buff cards show, so clicks from the fight just before
+## the fall cannot pick one. The countdown does not wait for it.
+@export var revive_pick_delay: float = 2.0
 @export var revive_buff_normal_damage_pct: float = 0.15
 @export var revive_buff_boss_damage_pct: float = 0.15
 ## Added to the commander armor, still under commander_armor_cap.

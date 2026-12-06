@@ -1,7 +1,8 @@
 class_name RevivePick
 extends VBoxContainer
 ## Placeholder look: the three revive buffs in the middle of the screen while the commander is
-## down. A click or the skill keys 1-3 pick one; the countdown does not wait for the choice.
+## down, shown revive_pick_delay seconds after the fall. A click or the skill keys 1-3 pick one;
+## the countdown does not wait for the choice.
 ## Talks to CommanderRevive through EventBus only.
 
 const KEYS: Array[StringName] = [&"skill_1", &"skill_2", &"skill_3"]
@@ -10,6 +11,8 @@ const CARD_SIZE := Vector2(300, 160)
 var _title: Label
 var _buttons: Array[Button] = []
 var _picked: StringName = &""
+## pausable_real_time at which the cards show, -1 when none is waiting.
+var _show_at: float = -1.0
 
 
 func _ready() -> void:
@@ -71,11 +74,21 @@ func _request(index: int) -> void:
 	_show_picked()
 
 
-func _on_countdown_changed(seconds_left: float) -> void:
-	if not visible:
+func _process(_delta: float) -> void:
+	if _show_at >= 0.0 and TimeManager.pausable_real_time >= _show_at:
+		_show_at = -1.0
 		_picked = &""
 		_show_picked()
 		show()
+
+
+## The cards wait revive_pick_delay after the fall, so a click still held from the fight picks
+## nothing; the title keeps counting meanwhile.
+func _on_countdown_changed(seconds_left: float) -> void:
+	if not visible and _show_at < 0.0:
+		_show_at = TimeManager.pausable_real_time + maxf(GameConfig.revive_pick_delay, 0.0)
+		if GameConfig.revive_pick_delay <= 0.0:
+			_process(0.0)
 	_title.text = UiFormat.tr_fmt(&"hud.revive.title", {"seconds": ceili(seconds_left - CommanderRevive.EPSILON)})
 
 
@@ -91,5 +104,6 @@ func _show_picked() -> void:
 
 
 func _close() -> void:
+	_show_at = -1.0
 	_picked = &""
 	hide()
