@@ -28,7 +28,8 @@ func _ready() -> void:
 
 func reset() -> void:
 	gold_carry = 0.0
-	_set_gold(GameConfig.starting_gold, false)
+	var rs := _get_run_state()
+	_set_gold(rs.get_starting_gold() if rs != null else GameConfig.starting_gold, false)
 
 
 func can_afford(cost: int) -> bool:

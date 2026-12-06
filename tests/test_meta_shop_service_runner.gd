@@ -61,6 +61,7 @@ func _ready() -> void:
 	EventBus.save_failed.connect(_on_save_failed)
 
 	test_catalog_items()
+	test_start_gold_levels()
 	test_catalog_matches_shop_screen()
 	test_buy_one_level()
 	test_repeatable_level_cap()
@@ -111,10 +112,20 @@ func test_catalog_items() -> void:
 		ids.append(item.id)
 		for cost in item.costs:
 			total_cost += cost
-	assert_true(ids == [&"FORT_HP", &"GOLD_PCT", &"CMD_HP", &"EMG_REPAIR", &"CMD_LEVEL_CAP", &"EXTRA_TOWERS"], "catalog ids in shop order")
-	assert_true(total_cost == 1720 + 300, "finite costs add up to 1720, plus 300 for EXTRA_TOWERS")
-	assert_true(MetaUpgrades.get_max_levels() == {"FORT_HP": 5, "GOLD_PCT": 4, "CMD_HP": 3, "EMG_REPAIR": 3, "EXTRA_TOWERS": 2},
+	assert_true(ids == [&"FORT_HP", &"GOLD_PCT", &"CMD_HP", &"EMG_REPAIR", &"CMD_LEVEL_CAP", &"EXTRA_TOWERS", &"START_GOLD"], "catalog ids in shop order")
+	assert_true(total_cost == 1720 + 300 + 550, "finite costs add up to 1720, plus 300 for EXTRA_TOWERS and 550 for START_GOLD")
+	assert_true(MetaUpgrades.get_max_levels() == {"FORT_HP": 5, "GOLD_PCT": 4, "CMD_HP": 3, "EMG_REPAIR": 3, "EXTRA_TOWERS": 2, "START_GOLD": 3},
 			"max levels follow the cost lists")
+
+func test_start_gold_levels() -> void:
+	print("
+--- Start gold ---")
+	var gold := [0, 60, 120, 200]
+	for level in 4:
+		var mods := MetaUpgrades.get_run_modifiers({"START_GOLD": level})
+		assert_true(int(mods["starting_gold"]) == gold[level], "START_GOLD level %d gives %d gold" % [level, gold[level]])
+	assert_true(RunConfig.create_default(1, MetaUpgrades.get_run_modifiers({"START_GOLD": 3})).starting_gold == 200, "run config starts with the meta gold")
+	assert_true(MetaUpgrades.find_item(&"START_GOLD").get_next_cost(0) == 80 and MetaUpgrades.find_item(&"START_GOLD").get_next_cost(3) == -1, "START_GOLD prices 80/170/300, then max")
 
 func test_catalog_matches_shop_screen() -> void:
 	var shop: Node = SHOP_SCENE.instantiate()

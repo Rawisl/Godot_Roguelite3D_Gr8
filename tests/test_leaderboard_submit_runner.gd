@@ -274,6 +274,38 @@ func _test_unexpected_responses(summary: Dictionary) -> void:
 	await _auth.fetch_leaderboard(100)
 	_check(_auth.calls[0]["body"]["top_n"] == 7, "client top count follows GameConfig")
 	GameConfig.lbd_top_n = configured_top
+	await _test_best_run_after_sign_in()
+
+
+## A guest's best run (kept in the profile) reaches the leaderboard once the player signs in.
+func _test_best_run_after_sign_in() -> void:
+	var original_repository := SaveManager.repository
+	SaveManager.set_repository(MemorySaveRepository.new())
+	SaveManager.load_save()
+	var guest_run := {"start_wave": 1, "waves_cleared": 24, "run_elapsed": 400.5, "run_seed": 7, "prestige_gain": 0}
+	SaveManager.record_run_end(guest_run)
+	var best: Dictionary = SaveManager.get_section(SaveManager.PROFILE)["best_run"]
+	_check(int(best["waves_cleared"]) == 24 and float(best["run_elapsed"]) == 400.5, "profile keeps the best run")
+	SaveManager.set_repository(MemorySaveRepository.new())
+	SaveManager.load_save()
+	_auth._pending_scores.clear()
+	_auth._best_sent.clear()
+	_auth.calls.clear()
+	SaveManager.get_section(SaveManager.PROFILE)["best_run"] = {"waves_cleared": 24, "run_elapsed": 400.5, "run_seed": 7}
+	_auth._on_score_session_changed(true)
+	await _frames()
+	_check(_auth.calls.size() == 1 and _auth.calls[0]["body"]["waves_cleared"] == 24, "sign-in sends the saved best run")
+	_auth.calls.clear()
+	_auth._on_score_sync_state_changed(&"SYNCED", "")
+	await _frames()
+	_check(_auth.calls.is_empty(), "the same best run is not sent twice")
+	SaveManager.get_section(SaveManager.PROFILE)["best_run"] = {}
+	_auth._best_sent.clear()
+	_auth._on_score_session_changed(true)
+	await _frames()
+	_check(_auth.calls.is_empty(), "no best run, nothing to send")
+	SaveManager.set_repository(original_repository)
+	SaveManager.load_save()
 
 
 func _test_main_run_start() -> void:
