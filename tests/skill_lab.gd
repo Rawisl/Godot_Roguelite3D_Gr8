@@ -94,7 +94,7 @@ const DEFAULT_SKILLS: Array[StringName] = [&"whirlwind", &"sword_wave", &"firebo
 @onready var _rows: VBoxContainer = %Rows
 @onready var _globals: HFlowContainer = %Globals
 @onready var _ground: MeshInstance3D = $Ground
-@onready var _panel: PanelContainer = $UI/Panel
+@onready var _panel: PanelContainer = %Panel
 
 var _stations: Array[Dictionary] = []
 var _data: Dictionary = {}
