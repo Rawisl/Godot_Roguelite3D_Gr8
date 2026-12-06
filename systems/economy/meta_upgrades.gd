@@ -13,6 +13,7 @@ const ITEMS: Array[ShopItem] = [
 	preload("res://data/config/meta_shop/emg_repair.tres"),
 	COMMANDER_LEVEL_CAP,
 	preload("res://data/config/meta_shop/extra_towers.tres"),
+	preload("res://data/config/meta_shop/start_gold.tres"),
 ]
 const FORTRESS_STATS: FortressStats = preload("res://data/config/fortress_stats.tres")
 const COMMANDER_STATS: CharacterStats = preload("res://data/config/commander_stats.tres")
@@ -46,6 +47,7 @@ static func get_run_modifiers(levels: Dictionary) -> Dictionary:
 	var emg_add := _effect_added(&"EMG_REPAIR", levels)
 	var gold_add := _effect_added(&"GOLD_PCT", levels)
 	var towers_add := _effect_added(&"EXTRA_TOWERS", levels)
+	var start_gold_add := _effect_added(&"START_GOLD", levels)
 	return {
 		"fortress_max_hp": roundi(FORTRESS_STATS.max_hp * (1.0 + fort_add / 100.0)),
 		"commander_max_hp": float(COMMANDER_STATS.commander_max_hp) + cmd_add,
@@ -54,6 +56,8 @@ static func get_run_modifiers(levels: Dictionary) -> Dictionary:
 		"gold_pct_meta": gold_add / 100.0,
 		# Extra free tower placements; RunConfig caps the total at GameConfig.tower_placements_max.
 		"extra_tower_placements": roundi(towers_add),
+		# Flat gold at the start of a run; the GOLD_PCT bonus does not apply to it.
+		"starting_gold": roundi(start_gold_add),
 	}
 
 ## What the saved level of an item adds on top of level 0, in the item's display unit.

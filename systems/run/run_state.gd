@@ -202,6 +202,11 @@ func _process(delta: float) -> void:
 		weapon_swap_cd = maxf(0.0, weapon_swap_cd - delta)
 
 
+## Gold a run starts with: the loaded run config (meta upgrades), else the game default.
+func get_starting_gold() -> int:
+	return _config.starting_gold if _config != null else GameConfig.starting_gold
+
+
 func init_from_config(config: RunConfig) -> void:
 	if config == null:
 		return

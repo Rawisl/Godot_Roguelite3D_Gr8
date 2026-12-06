@@ -275,7 +275,7 @@ extends Node
 @export var scroll_price: int = 150
 @export var scroll_max_carry: int = 3
 ## Game seconds of the teleport scroll cast; a hit breaks it and the scroll stays.
-@export var scroll_cast_time: float = 2.0
+@export var scroll_cast_time: float = 1.0
 ## Full HP for the Fortress and every wall tower, destroyed ones included; once per wave.
 @export var full_repair_price: int = 800
 ## Last seconds of the cast in which the commander sinks into the ground.
