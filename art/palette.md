@@ -234,6 +234,22 @@ Whirlwind và Sword Wave đổi bộ màu theo kiếm đang cầm (id kiếm l�
 | skill_fire_rim | `#FFD46B` | Viền vùng cháy |
 | skill_fire_dark | `#C7541F` | Mảng lửa tối trong vùng cháy |
 
+### Chấn Địa, Lốc Hút
+
+Không có màu riêng: lấy bộ màu của kiếm đang cầm như Whirlwind. Chấn Địa dùng lại slam của Bulwark, tô lại trên bản sao material: chớp tâm `core`, dải áp lực và vệt khí `rim`; vết nứt lấy màu mặt đất chỗ dậm (như khối đất bên dưới), viền tối hơn 55%, quầng 70%, lõi 88% (`crack_edge_dark`, `crack_halo_dark`, `crack_core_dark` trong `art/vfx/skill_area_fx.gd`); bụi xám kéo 35% về `mid` (`dust_tint` trong `art/vfx/boss_slam.gd`). Không có đá văng: thay bằng 40 khối đất (`art/materials/skill_ground_block.tres`, màu theo đỉnh) lấy màu từ material của mặt đất ngay dưới chỗ dậm (`albedo_color`, nhân màu trung bình của texture nếu có), ba sắc tối 30%, gốc, sáng 15%; không tìm được mặt đất thì dùng `block_fallback_color` `#6B6154` trong `art/vfx/skill_area_fx.gd`. Lốc Hút cũng lấy bộ màu kiếm: đĩa dưới đất (`art/materials/skill_pull_circle.tres`) viền đậm `rim`, quầng ngoài viền `band`, ruột đen `#000000` đặc ở tâm (alpha 1) nhạt dần ra viền (alpha 0,3, chỉnh `centre_alpha` / `edge_alpha`); trường bán cầu (`art/materials/skill_pull_dome.tres`) viền `rim`, nền `mid`, dải chạy lên `band`; vệt gió (`art/materials/skill_wind_streak.tres`, màu theo hạt) `spark`. Không dùng đỏ cố định như ảnh tham khảo, để không trùng cảnh báo của boss. Slam của boss giữ màu cũ.
+
+### Trọng Lực Cầu
+
+Không có bộ màu riêng: viền cầu, các cung xoay, đĩa dưới đất và vụ nổ lấy bộ màu của kiếm đang cầm. Đá vụn lấy màu mặt đất như khối đất của Chấn Địa (cùng `skill_ground_block.tres`, ba sắc tối 30%, gốc, sáng 15%). Đĩa dưới đất dùng chung `skill_pull_circle.tres` với Lốc Hút.
+
+| Tên | Hex | Dùng cho |
+|---|---|---|
+| gravity_core_body | `#000000` | Thân cầu đen (`art/materials/skill_gravity_core.tres`, `body_color`); viền mỏng của cầu lấy `rim` của kiếm |
+| (bộ màu kiếm) `rim` / `band` | theo kiếm | Đầu / đuôi cung xoay quanh cầu (`art/materials/skill_gravity_arc.tres`) |
+| impact_screen | `#FFFFFF` | Màn trắng của impact frame (`art/materials/skill_impact_screen.tres`, `screen_color`) |
+| (bụi nổ) | (mặt đất) | 6 đám bụi lớn khi Trọng Lực Cầu nổ: material bụi của slam (`boss_slam_dust.tres`), màu mặt đất chỗ nổ sáng thêm 25% (`well_dust_light`), đục tối đa 0,7 (`well_dust_alpha`) trong `art/vfx/skill_area_fx.gd` |
+| impact_silhouette | `#000000` | Bóng đen của cầu, đá vụn và nhân vật trong impact frame (`art/materials/skill_impact_silhouette.tres`) |
+
 ### Viền icon skill ghép
 
 Icon skill thường có viền vàng chia 3 cung; skill ghép (Blade Tempest) đổi viền sang dải màu lửa theo độ sáng của viền gốc, để nhìn là biết skill ghép. Màu nằm trong chính file PNG (`art/icons/skills/blade_tempest_icon.png`), chỉnh bằng cách thay file icon.

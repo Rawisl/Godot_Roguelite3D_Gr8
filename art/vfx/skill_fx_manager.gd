@@ -23,6 +23,8 @@ extends Node
 ## only a few degrees, little enough that its edge never reaches the floor.
 ## Blade Tempest: the Whirlwind sweeps follow the commander and its sword for the whole channel,
 ## and each wave announced on EventBus.skill_wave_fired is a Sword Wave leaving the ring edge.
+## Ground Pound, Vortex Pull and Gravity Well are drawn by a SkillAreaFx made as a child here;
+## Ground Pound and Vortex Pull take the equipped sword's palette, Gravity Well its own.
 ## Nothing is added to the commander scene.
 
 const PARTICLE_MATERIAL := preload("res://art/materials/skill_fx_particle.tres")
@@ -153,6 +155,7 @@ var _spark_mesh: SphereMesh
 var _flicker := 1.0
 var _weapon_id := BASE_WEAPON
 var _material_cache: Dictionary = {}  # "<skill>:<weapon id>" -> ShaderMaterial
+var _area: SkillAreaFx
 
 
 func _ready() -> void:
@@ -174,6 +177,9 @@ func _ready() -> void:
 	_spark_mesh.rings = 3
 	_spark_mesh.material = mat
 	_set_reduce_flash(GameState.get_setting(&"reduce_flash", false) == true)
+	_area = SkillAreaFx.new()
+	_area.name = "SkillAreaFx"
+	add_child(_area)
 	EventBus.skill_cast.connect(_on_skill_cast)
 	EventBus.skill_wave_fired.connect(_on_skill_wave_fired)
 	EventBus.skill_channel_ended.connect(_on_skill_channel_ended)
@@ -201,6 +207,12 @@ func _on_skill_cast(skill_id: StringName, _slot: int, level: int, origin: Vector
 			play_firebomb(from, origin, radius, _value(skill_id, &"duration", level, fallback_burn_time))
 		&"blade_tempest":
 			play_blade_tempest(origin, radius, _value(skill_id, &"duration", level, fallback_tempest_duration))
+		&"ground_pound":
+			_area.play_ground_pound(origin, radius, current_palette())
+		&"vortex_pull":
+			_area.play_vortex_pull(origin, radius, current_palette())
+		&"gravity_well":
+			_area.play_gravity_well(origin, radius, current_palette(), _get_commander())
 
 
 ## One wave of Blade Tempest: a Sword Wave that starts at the ring edge and flies range metres on.
@@ -674,6 +686,13 @@ func clear() -> void:
 	for fx in _effects:
 		_free_effect(fx)
 	_effects.clear()
+	if _area != null:
+		_area.clear()
+
+
+## The node drawing Ground Pound, Vortex Pull and Gravity Well.
+func area_fx() -> SkillAreaFx:
+	return _area
 
 
 func _free_effect(fx: Dictionary) -> void:

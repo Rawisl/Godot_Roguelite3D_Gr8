@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://c785nqmuxk6vj"]
+
+[ext_resource type="Shader" uid="uid://dvwjby8ltmytj" path="res://art/shaders/skill_pull_circle.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "skill_pull_circle"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/rim_color = Color(0.79, 0.82, 0.85, 1)
+shader_parameter/glow_color = Color(0.54, 0.59, 0.65, 1)
+shader_parameter/centre_color = Color(0, 0, 0, 1)
+shader_parameter/edge_color = Color(0, 0, 0, 1)
+shader_parameter/outer_reach = 1.08
+shader_parameter/rim_width = 0.22
+shader_parameter/glow_width = 0.15
+shader_parameter/glow_alpha = 0.5
+shader_parameter/centre_alpha = 1.0
+shader_parameter/edge_alpha = 0.3
+shader_parameter/fill_power = 1.0
+shader_parameter/brightness = 1.3

@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://c8nwjw40yw1gx"]
+
+[ext_resource type="Shader" uid="uid://ddex7wq14empu" path="res://art/shaders/skill_gravity_arc.gdshader" id="1"]
+
+[resource]
+resource_name = "skill_gravity_arc"
+render_priority = 0
+shader = ExtResource("1")
+shader_parameter/head_color = Color(0.79, 0.82, 0.85, 1)
+shader_parameter/tail_color = Color(0.54, 0.59, 0.65, 1)
+shader_parameter/arc_length = 0.3
+shader_parameter/tail_power = 1.6
+shader_parameter/head_soft = 0.015
+shader_parameter/arc_alpha = 0.95
+shader_parameter/brightness = 1.6
+shader_parameter/fade = 1.0
+shader_parameter/flicker = 1.0
