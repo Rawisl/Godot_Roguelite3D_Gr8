@@ -291,11 +291,17 @@ func test_swing_arc_and_reach() -> void:
 	grunt._execute_melee_strike()
 	assert_true(hero.get(&"health").hp == hp, "A swing facing away misses")
 	grunt.rotation.y = atan2(-1.0, 0.0)
-	grunt.global_position = Vector3(grunt.data.attack_range + 0.5, 0.0, 0.0)
+	var lunge: float = GameConfig.enemy_attack_lunge
+	grunt.global_position = Vector3(grunt.data.attack_range + Enemy.HERO_HIT_RADIUS + lunge + 0.1, 0.0, 0.0)
 	grunt._execute_melee_strike()
-	assert_true(hero.get(&"health").hp == hp, "Beyond attack_range + body radius misses")
-	assert_true(is_equal_approx(grunt._melee_reach(), grunt.data.attack_range + Enemy.HERO_HIT_RADIUS),
-			"The swing decision uses the same reach as the hit")
+	assert_true(hero.get(&"health").hp == hp, "Beyond attack_range + body radius + the step misses")
+	assert_true(is_equal_approx(grunt._melee_reach(), grunt.data.attack_range + Enemy.HERO_HIT_RADIUS + lunge),
+			"The swing decision uses the same reach as the hit, the step included")
+	grunt.global_position = Vector3(grunt.data.attack_range + Enemy.HERO_HIT_RADIUS + lunge - 0.1, 0.0, 0.0)
+	var before_x := grunt.global_position.x
+	grunt._execute_melee_strike()
+	assert_true(hero.get(&"health").hp < hp, "In reach only after the step: the swing steps in and hits")
+	assert_true(absf(before_x - grunt.global_position.x - lunge) < 0.05, "The swing steps %.1f m toward the hero" % lunge)
 	grunt.free()
 	hero.free()
 	await get_tree().process_frame

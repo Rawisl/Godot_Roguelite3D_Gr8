@@ -179,6 +179,14 @@ extends Node
 @export var enemy_windup_time: float = 0.4
 @export var enemy_stagger_time: float = 0.4
 @export var enemy_knockback_immunity_time: float = 2.0
+## Poise break: for this long every sword hit cancels the wind-up and pushes the unit back
+## enemy_poise_push_distance in a enemy_poise_push_stagger stagger; then the poise is full again.
+@export var enemy_poise_break_time: float = 1.0
+@export var enemy_poise_push_distance: float = 0.4
+@export var enemy_poise_push_stagger: float = 0.15
+## A melee unit swinging at the commander steps this far forward as the hit lands; its reach
+## counts from where the step ends.
+@export var enemy_attack_lunge: float = 0.4
 @export var retarget_batch_size: int = 8
 @export var spawn_grace_max_time: float = 10.0
 @export var frenzy_speed_mult: float = 1.5
