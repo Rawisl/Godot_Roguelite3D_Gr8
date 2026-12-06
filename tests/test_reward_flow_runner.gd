@@ -493,8 +493,8 @@ func tc_merge_pick_flow() -> void:
 	var runner: SkillRunner = env.skill_runner
 	assert_true(runner.state.active == [&"", &"blade_tempest", &""], "tc_merge_pick_flow: SkillRunner slots match: %s" % [runner.state.active])
 	assert_true(runner.get_level(1) == 1 and runner.get_cooldown_left(1) == 0.0, "tc_merge_pick_flow: result is level 1 and ready")
-	assert_true(not runner._cooldowns.has(&"whirlwind") and not runner._cooldowns.has(&"sword_wave") and not runner.is_channeling(),
-		"tc_merge_pick_flow: ingredient cooldowns cleared, nothing channeling")
+	assert_true(not runner._cooldowns.has(&"whirlwind") and not runner._cooldowns.has(&"sword_wave"),
+		"tc_merge_pick_flow: ingredient cooldowns cleared")
 	assert_true(state.picks_used == picks_before + 1, "tc_merge_pick_flow: the merge used exactly one pick")
 	for i in MAX_FRAMES:
 		if not env.reward_open:

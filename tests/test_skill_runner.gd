@@ -331,10 +331,6 @@ func test_grant_and_remove() -> void:
 [GROUP 7] Granted and removed skills")
 	var commander := _new_commander()
 	var runner: SkillRunner = commander.skill_runner
-	var ended: Array = []
-	var on_ended := func(skill_id: StringName) -> void: ended.append(skill_id)
-	EventBus.skill_channel_ended.connect(on_ended)
-
 	EventBus.skill_granted.emit(&"blade_tempest", &"ACTIVE", 1, 2)
 	assert_true(runner.get_skill_id(2) == &"blade_tempest" and runner.get_level(2) == 1 and runner.get_skill_id(0) == &"",
 		"skill_granted puts the skill in the given slot, not the lowest one")
@@ -346,11 +342,8 @@ func test_grant_and_remove() -> void:
 		"skill_granted ignores passive cards")
 
 	var started := runner.activate(0)
-	assert_true(started != null and runner.is_channeling() and runner.get_cooldown_left(0) > 0.0,
-		"blade tempest is channelling and on cooldown")
+	assert_true(started != null and runner.get_cooldown_left(0) > 0.0, "blade tempest is cast and on cooldown")
 	EventBus.skill_removed.emit(&"blade_tempest", &"ACTIVE")
-	assert_true(not runner.is_channeling() and ended == [&"blade_tempest"],
-		"removing the channelling skill ends the channel once")
 	assert_true(runner.get_skill_id(0) == &"" and runner.get_level(0) == 0 and runner.get_cooldown_left(0) == 0.0
 		and not runner.can_use(0) and runner.state.get_level(&"blade_tempest") == 0,
 		"removed skill has no slot, level or cooldown and cannot be used")
@@ -359,5 +352,4 @@ func test_grant_and_remove() -> void:
 	EventBus.skill_removed.emit(&"whirlwind", &"PASSIVE")
 	assert_true(runner.get_skill_id(0) == &"whirlwind", "skill_removed for another slot kind changes nothing")
 
-	EventBus.skill_channel_ended.disconnect(on_ended)
 	commander.queue_free()

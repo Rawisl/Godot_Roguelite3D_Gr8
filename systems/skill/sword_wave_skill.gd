@@ -1,8 +1,10 @@
 class_name SwordWaveSkill
 extends RefCounted
 ## Sword Wave: one instant strike along the aim. Hits every enemy whose hurt box touches a box that starts at the
-## caster and runs range metres forward, width metres across. A barricade or a wall in the way
-## shortens the rectangle, and so does the edge of the spawn zone. The flying slash is only a visual and is drawn by the VFX.
+## caster and runs as far as the flying slash goes (reach()), width metres across. A barricade or a wall in the way
+## shortens the rectangle, and so does the edge of the spawn zone. The high tier strikes the same box again
+## CROSS_DELAY later, with its upright slash. The flying slash is only a visual and is drawn by the VFX, which
+## takes START_OFFSET, EXTRA_DISTANCE, HIGH_DISTANCE_SCALE and CROSS_DELAY from here.
 
 const SkillHitOrder = preload("res://systems/skill/skill_hit_order.gd")
 const WORLD_MASK := 1
@@ -10,15 +12,33 @@ const WORLD_MASK := 1
 const RAY_HEIGHT := 0.6
 ## A ray that keeps hitting towers (not barricades) is cut off after this many hits.
 const MAX_RAY_HITS := 8
+## The slash leaves START_OFFSET metres ahead of the caster and flies range + EXTRA_DISTANCE metres,
+## HIGH_DISTANCE_SCALE times that on the high tier, whose upright slash follows CROSS_DELAY seconds later
+## (as the overhead chop of the high tier's clip lands).
+const START_OFFSET := 0.5
+const EXTRA_DISTANCE := 2.0
+const HIGH_DISTANCE_SCALE := 1.3
+const CROSS_DELAY := 0.3
+
+
+## Metres from the caster to where the slash of range metres ends on that tier.
+static func reach(range_m: float, high_tier := false) -> float:
+	return START_OFFSET + (range_m + EXTRA_DISTANCE) * (HIGH_DISTANCE_SCALE if high_tier else 1.0)
 
 
 ## Returns how many enemies were hit. aim_dir is flattened to the ground; a zero vector aims forward.
 ## damage_mult is the caster's skill damage multiplier (1.0 = none).
-static func cast(caster: Node3D, data: SkillData, level: int, damage_mult: float, aim_dir: Vector3) -> int:
+static func cast(caster: Node3D, data: SkillData, level: int, damage_mult: float, aim_dir: Vector3,
+		high_tier := false) -> int:
 	if caster == null or not is_instance_valid(caster) or not caster.is_inside_tree() or data == null:
 		return 0
-	return strike(caster, aim_dir, data.get_value(&"damage", level), data.get_value(&"width", level),
-			data.get_value(&"range", level), 0.0, data.damage_type, damage_mult, data.hit_height)
+	var length := reach(data.get_value(&"range", level), high_tier)
+	var hits := strike(caster, aim_dir, data.get_value(&"damage", level), data.get_value(&"width", level),
+			length, 0.0, data.damage_type, damage_mult, data.hit_height)
+	if high_tier:
+		TimedSkill.later(caster, CROSS_DELAY, strike.bind(caster, aim_dir, data.get_value(&"damage", level),
+				data.get_value(&"width", level), length, 0.0, data.damage_type, damage_mult, data.hit_height))
+	return hits
 
 
 ## Hits every enemy whose hurt box touches the box from start_offset to start_offset + reach along dir,
@@ -43,7 +63,7 @@ static func strike(caster: Node3D, dir: Vector3, base_damage: float, width: floa
 	# Looking along flat puts the long axis of the box (-Z) on the wave.
 	var centre := caster.global_position + flat * (start_offset + length * 0.5)
 	var xform := SkillGeometry.standing_transform(centre, hit_height, Basis.looking_at(flat, Vector3.UP))
-	var found := SkillGeometry.make_query(box).hit(world.direct_space_state, xform)
+	var found := SkillGeometry.make_query(box, &"sword_wave").hit(world.direct_space_state, xform)
 	var hits := 0
 	for enemy in SkillGeometry.damageable(SkillHitOrder.order(found, caster, flat)):
 		enemy.call(&"take_damage", DamageInfo.skill_hit(base_damage, damage_mult, damage_type, caster, flat))

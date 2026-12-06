@@ -27,6 +27,12 @@ const LAND := 3.375
 const FLIP_RISE := 0.6
 
 
+## Seconds into a cast whose Skill_SkyBlade clip (clip_length seconds at its own speed) is played
+## over clip_time seconds, when the first cut ends and the blades leave the sword.
+static func cut_time(clip_length: float, clip_time: float) -> float:
+	return CUT * clip_time / maxf(clip_length, 0.001)
+
+
 ## True when to is within reach of from, measured flat on the floor.
 static func in_range(from: Vector3, to: Vector3) -> bool:
 	var d := _flat(to - from).length()

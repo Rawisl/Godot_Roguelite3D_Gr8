@@ -458,10 +458,18 @@ func test_direct_skill_damage_at_commander_level() -> void:
 		"Firebomb tick uses level-scaled raw damage")
 	zone.free()
 	raw_hits.clear()
-	var channel := BladeTempestSkill.new(_commander, blade_tempest, 1, 1.0)
-	channel.tick(0.01)
-	assert_true(raw_hits.size() == 1 and is_equal_approx(raw_hits[0], blade_tempest.get_value(&"whirl_damage", 1) * _level_30_scale()),
+	var burst := TimedSkill.spawn(BladeTempestSkill.new(), _commander, blade_tempest, 1, 1.0,
+		_commander.global_position) as BladeTempestSkill
+	burst.set_physics_process(false)
+	for i in 60:
+		if not is_instance_valid(burst) or burst.is_queued_for_deletion():
+			break
+		burst.tick(1.0 / 60.0)
+	var whirl_raw := blade_tempest.get_value(&"whirl_damage", 1) * _level_30_scale()
+	assert_true(raw_hits.any(func(raw: float) -> bool: return is_equal_approx(raw, whirl_raw)),
 		"Blade Tempest hit uses level-scaled raw damage")
+	if is_instance_valid(burst):
+		burst.free()
 	target.free()
 	EventBus.run_started.emit()
 

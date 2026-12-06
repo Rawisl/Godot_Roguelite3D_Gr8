@@ -17,6 +17,11 @@ const COMMANDER_HURT_LAYER := 128
 const OWNER_GROUPS: Array[StringName] = [&"tower", &"barricade", &"fortress"]
 
 var max_results: int = 32
+## Which attack the query belongs to (a skill id for the skills), for debug tools only.
+var tag: StringName = &""
+## Debug observer, empty in the game: a tool such as the skill lab sets it to see every query as it
+## runs, called with (tag, shapes, xform). Set it back to Callable() when the tool closes.
+static var observer: Callable = Callable()
 
 var _params := PhysicsShapeQueryParameters3D.new()
 var _shapes: Array[Shape3D] = []
@@ -62,6 +67,8 @@ func hit(space: PhysicsDirectSpaceState3D, xform: Transform3D) -> Array[Node3D]:
 		return owners
 	_seen.clear()
 	_params.transform = xform
+	if observer.is_valid():
+		observer.call(tag, _shapes, xform)
 	for shape in _shapes:
 		_params.shape = shape
 		for result in space.intersect_shape(_params, max_results):

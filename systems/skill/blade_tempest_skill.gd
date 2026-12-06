@@ -1,90 +1,108 @@
 class_name BladeTempestSkill
-extends RefCounted
-## Blade Tempest: a channelled skill. For duration seconds the caster spins, hitting every enemy in the
-## ring on its own interval, and after a short ramp fires sword waves in a fixed cycle of five directions.
-## The caller owns the instance: it ticks it with game-time deltas and drops it when tick returns false.
+extends TimedSkill
+## Blade Tempest: the caster's Whirlwind sweep turns once (HIGH_TURNS times on the high tier) and
+## OVERSHOOT degrees more, clockwise seen from above, from the caster's aim, one turn every
+## TURN_TIME (HIGH_TURN_TIME) seconds. The sweep hits each enemy in the ring (the skill's radius,
+## WhirlwindSkill.HIGH_SCALE times it on the high tier) with whirl_damage each time it passes it, and
+## throws WAVES (HIGH_WAVES) Sword Waves out from the ring edge every turn at even steps, each hitting
+## a box width metres wide that runs on as far as the slash flies (SwordWaveSkill.reach of the
+## skill's range, from the ring edge) with wave_damage. SkillFxManager.play_tempest_blade draws the
+## same turns and waves from these numbers. The caster spins for duration() seconds.
 
-const DIRECTION_COUNT := 5
-## Guards the last-wave cut-off against float32 table values landing exactly on the boundary.
-const TIME_EPSILON := 0.0001
+const TURN_TIME := 0.45
+const HIGH_TURN_TIME := 0.25
+const HIGH_TURNS := 2
+const OVERSHOOT := 30.0
+const WAVES := 3
+const HIGH_WAVES := 5
 
-## Called as on_wave.call(origin: Vector3, dir: Vector3) once per wave fired. No-op while invalid.
-var on_wave: Callable
-var elapsed: float = 0.0
-var waves_fired: int = 0
-
-var _caster: Node3D
-var _data: SkillData
-var _level: int
-var _damage_mult: float
-## Instance id of an enemy to the channel time at which the ring may hit it again.
-var _next_whirl_hit: Dictionary[int, float] = {}
-var _whirl_query: HitboxQuery
-var _whirl_shape: CylinderShape3D
-
-
-## Direction of wave number index, clockwise seen from above (+X right, +Z down on a top view).
-static func wave_dir(index: int, start_angle_deg: float) -> Vector3:
-	var theta := deg_to_rad(start_angle_deg + 360.0 / DIRECTION_COUNT * (index % DIRECTION_COUNT))
-	return Vector3(cos(theta), 0.0, sin(theta))
+## Angle the sweep head starts at (radians, SkillFxManager's start_head), and the turned angle of
+## each wave still to throw.
+var _start_head := 0.0
+var _marks: Array[float] = []
+var _waves_done := 0
 
 
-func _init(caster: Node3D, data: SkillData, level: int, damage_mult: float) -> void:
-	_caster = caster
-	_data = data
-	_level = level
-	_damage_mult = damage_mult
+## Seconds the sweep turns on that tier.
+static func duration(high_tier: bool) -> float:
+	return (turns(high_tier) + OVERSHOOT / 360.0) * (HIGH_TURN_TIME if high_tier else TURN_TIME)
 
 
-## Advances by a game-time delta. Returns false once the channel is over (or the caster is gone).
-func tick(delta: float) -> bool:
-	var duration := _value(&"duration")
-	# The epsilon keeps an accumulated 2.99999 s from granting one more tick than the duration allows.
-	if elapsed >= duration - TIME_EPSILON or _caster == null or not is_instance_valid(_caster) or not _caster.is_inside_tree():
-		return false
-	_whirl()
-	elapsed += delta
-	_fire_due_waves(duration)
-	return elapsed < duration - TIME_EPSILON
+static func turns(high_tier: bool) -> int:
+	return HIGH_TURNS if high_tier else 1
 
 
-func _whirl() -> void:
-	var base_damage := _value(&"whirl_damage")
-	var interval := _value(&"hit_interval")
-	var radius := _value(&"radius")
-	if _whirl_query == null:
-		_whirl_shape = SkillGeometry.make_cylinder(radius, _data.hit_height)
-		_whirl_query = SkillGeometry.make_query(_whirl_shape)
-	SkillGeometry.set_cylinder(_whirl_shape, radius, _data.hit_height)
-	for enemy in WhirlwindSkill.targets_in_radius(_caster, radius, _data.hit_height, _whirl_query):
-		var id := enemy.get_instance_id()
-		# A new enemy is due at once. The schedule advances by whole intervals from the previous
-		# due time, so the tick size does not shift later hits.
-		var due: float = _next_whirl_hit.get(id, elapsed)
-		if due - TIME_EPSILON > elapsed:
-			continue
-		due += interval
-		while due <= elapsed + TIME_EPSILON:
-			due += interval
-		_next_whirl_hit[id] = due
-		enemy.call(&"take_damage", DamageInfo.skill_hit(base_damage, _damage_mult, _data.damage_type, _caster, WhirlwindSkill.hit_direction(_caster, enemy)))
+static func waves_per_turn(high_tier: bool) -> int:
+	return HIGH_WAVES if high_tier else WAVES
 
 
-func _fire_due_waves(duration: float) -> void:
-	var ramp := _value(&"ramp")
-	var interval := _value(&"wave_interval")
-	var last := duration - ramp - TIME_EPSILON
-	while true:
-		var due := ramp + waves_fired * interval
-		if due > elapsed or due >= last:
-			return
-		var dir := wave_dir(waves_fired, _value(&"start_angle"))
-		SwordWaveSkill.strike(_caster, dir, _value(&"wave_damage"), _value(&"width"), _value(&"range"),
-				_value(&"radius"), _data.damage_type, _damage_mult, _data.hit_height)
-		waves_fired += 1
-		if on_wave.is_valid():
-			on_wave.call(_caster.global_position, dir)
+## Turned angle (radians) of every wave on that tier, in order: even steps each turn, the next turn
+## half a step on so the waves of two turns do not overlap.
+static func wave_marks(high_tier: bool) -> Array[float]:
+	var marks: Array[float] = []
+	var per_turn := waves_per_turn(high_tier)
+	for turn in turns(high_tier):
+		for k in per_turn:
+			marks.append(TAU * (turn + (float(k) + 0.5 * turn) / per_turn))
+	return marks
 
 
-func _value(key: StringName) -> float:
-	return _data.get_value(key, _level)
+## Ring radius in metres of the hits on that tier.
+static func ring_radius(radius: float, high_tier: bool) -> float:
+	return radius * (WhirlwindSkill.HIGH_SCALE if high_tier else 1.0)
+
+
+## A dodge, stun or death of the commander (EventBus.skill_cast_interrupted) stops the sweep.
+func stops_with_cast() -> bool:
+	return true
+
+
+func _ready() -> void:
+	super._ready()
+	var aim: Variant = caster.get(&"aim_dir") if caster != null else null
+	var start: Vector3 = aim if aim is Vector3 else Vector3.FORWARD
+	_start_head = atan2(-start.z, start.x)
+	_marks = wave_marks(high_tier)
+
+
+## Flat way the sweep head points after it has turned angle radians.
+func head_dir(angle: float) -> Vector3:
+	var a := _start_head - angle
+	return Vector3(cos(a), 0.0, -sin(a))
+
+
+func _advance(from: float, to: float) -> bool:
+	if caster != null:
+		global_position = caster.global_position
+	var speed := TAU / (HIGH_TURN_TIME if high_tier else TURN_TIME)
+	var limit := TAU * turns(high_tier) + deg_to_rad(OVERSHOOT)
+	var turned_from := minf(from * speed, limit)
+	var turned_to := minf(to * speed, limit)
+	_sweep(turned_from, turned_to)
+	while _waves_done < _marks.size() and turned_to >= _marks[_waves_done] - 0.0001:
+		_throw(head_dir(_marks[_waves_done]))
+		_waves_done += 1
+	return to < duration(high_tier)
+
+
+## Hits each enemy in the ring once for every time the head passes its angle between the two
+## turned angles (excluded, unless the turn is just starting, and included).
+func _sweep(turned_from: float, turned_to: float) -> void:
+	var ring := ring_radius(value(&"radius"), high_tier)
+	for enemy in targets_in_circle(global_position, ring):
+		var offset := enemy.global_position - global_position
+		var at := 0.0
+		if Vector2(offset.x, offset.z).length_squared() > 0.0001:
+			at = wrapf(_start_head - atan2(-offset.z, offset.x), 0.0, TAU)
+		var mark := at
+		while mark <= turned_to:
+			if mark > turned_from or (turned_from == 0.0 and mark == 0.0):
+				hit(enemy, value(&"whirl_damage"), TimedSkill.flat_dir(global_position, enemy))
+			mark += TAU
+
+
+func _throw(dir: Vector3) -> void:
+	var ring := ring_radius(value(&"radius"), high_tier)
+	SwordWaveSkill.strike(caster, dir, value(&"wave_damage"), value(&"width"),
+			SwordWaveSkill.reach(value(&"range"), high_tier) - SwordWaveSkill.START_OFFSET, ring,
+			data.damage_type, damage_mult, data.hit_height)

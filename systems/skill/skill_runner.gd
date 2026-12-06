@@ -3,6 +3,8 @@ extends Node
 ## Active skill slots of the commander: keys 1-3, slot assignment, levels from
 ## reward_picked, and cooldowns in game time. Child of the commander; it never reads input
 ## itself, the commander passes a slot index once CommanderInput has chosen the command.
+# TODO(kiezroth): when the reward rework deals skills by rarity, set high_tier from the tier of the
+# card picked instead of only from the skill lab.
 
 const SKILLS: Array[SkillData] = [
 	preload("res://data/skills/whirlwind.tres"),
@@ -37,11 +39,9 @@ var hold_picks := false:
 			for apply: Callable in waiting:
 				apply.call()
 var _held: Array[Callable] = []
-## The running channelled skill, if any. Its on_wave points at a runner method, not a lambda, so
-## the skill and the runner do not keep each other alive.
-var _channel: BladeTempestSkill
-var _channel_id: StringName = &""
-var _channel_level: int = 0
+## Skills shown at their high rarity tier (effects and the cast's high_stages); the rest use the
+## low tier. The skill lab sets it by hand.
+var high_tier: Dictionary[StringName, bool] = {}
 
 
 func _ready() -> void:
@@ -50,14 +50,9 @@ func _ready() -> void:
 	EventBus.reward_picked.connect(_on_reward_picked)
 	EventBus.skill_removed.connect(_on_skill_removed)
 	EventBus.skill_granted.connect(_on_skill_granted)
-	EventBus.run_ended.connect(_on_run_ended)
 
 
 func _exit_tree() -> void:
-	# The VFX still needs the end signal when the runner leaves mid-channel.
-	stop_channel()
-	if EventBus.run_ended.is_connected(_on_run_ended):
-		EventBus.run_ended.disconnect(_on_run_ended)
 	if EventBus.run_started.is_connected(reset):
 		EventBus.run_started.disconnect(reset)
 	if EventBus.reward_picked.is_connected(_on_reward_picked):
@@ -70,7 +65,6 @@ func _exit_tree() -> void:
 
 ## Start of a run: empty slots, no cooldowns.
 func reset() -> void:
-	stop_channel()
 	_use_run_state_skills()
 	state.reset()
 	_cooldowns.clear()
@@ -92,22 +86,24 @@ func tick(delta: float) -> void:
 			var slot := state.active.find(skill_id)
 			if slot != -1:
 				_emit_cooldown(slot)
-	if _channel != null and (not _caster_can_act() or not _channel.tick(delta)):
-		stop_channel()
 
 
-func is_channeling() -> bool:
-	return _channel != null
+## Seconds into the cast from which a cut cast (a dodge) leaves the skill's effect playing on: the
+## Vortex Pull circle at its widest, the Gravity Well sphere at full size, the high tier Blade Rain
+## calling its great sword. INF for a skill whose effect a cut always takes away.
+static func keep_after(skill_id: StringName, high: bool) -> float:
+	match skill_id:
+		&"vortex_pull":
+			return VortexPullSkill.GROW_TIME
+		&"gravity_well":
+			return GravityWellSkill.FULL_TIME
+		&"blade_rain":
+			return BladeRainSkill.great_sword_call() if high else INF
+	return INF
 
 
-## Drops the running channel and announces it once. No-op when nothing is channelling.
-func stop_channel() -> void:
-	if _channel == null:
-		return
-	var skill_id := _channel_id
-	_channel = null
-	_channel_id = &""
-	EventBus.skill_channel_ended.emit(skill_id)
+func is_high_tier(skill_id: StringName) -> bool:
+	return high_tier.get(skill_id, false)
 
 
 func get_skill_id(slot: int) -> StringName:
@@ -128,8 +124,6 @@ func export_state() -> Dictionary:
 
 
 func import_state(saved: Dictionary) -> void:
-	# A channel started under the old slots and levels must not outlive them.
-	stop_channel()
 	state.from_dict(saved["skills"])
 	_cooldowns.assign(saved["cooldowns"])
 	for slot in state.active.size():
@@ -152,7 +146,6 @@ func activate(slot: int) -> SkillData:
 	var data := _find(get_skill_id(slot))
 	if data == null:
 		return null
-	stop_channel()
 	var level := get_level(slot)
 	var total := data.get_value(&"cooldown", level)
 	_cooldowns[data.id] = total
@@ -160,50 +153,43 @@ func activate(slot: int) -> SkillData:
 	var mult := 1.0 + (stat_block.get_mul_total(&"skill_damage") if stat_block != null else 0.0)
 	match data.id:
 		&"whirlwind":
-			WhirlwindSkill.cast(caster, data, level, mult)
+			WhirlwindSkill.cast(caster, data, level, mult, is_high_tier(data.id))
 			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
 		&"sword_wave":
-			SwordWaveSkill.cast(caster, data, level, mult, _aim_dir())
+			SwordWaveSkill.cast(caster, data, level, mult, _aim_dir(), is_high_tier(data.id))
 			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"width", level))
 		&"firebomb":
 			var aim_point: Variant = caster.get("aim_point")
 			var point := FirebombSkill.landing_point(caster, aim_point if aim_point is Vector3 else Vector3.INF, _aim_dir())
-			FirebombSkill.cast(caster, data, level, mult, point)
+			FirebombSkill.cast(caster, data, level, mult, point, is_high_tier(data.id))
 			EventBus.skill_cast.emit(data.id, slot, level, point, data.get_value(&"radius", level))
 		&"blade_tempest":
-			_channel = BladeTempestSkill.new(caster, data, level, mult)
-			_channel.on_wave = _on_channel_wave
-			_channel_id = data.id
-			_channel_level = level
+			TimedSkill.spawn(BladeTempestSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id))
 			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
 		&"ground_pound":
-			GroundPoundSkill.cast(caster, data, level, mult)
+			GroundPoundSkill.cast(caster, data, level, mult, is_high_tier(data.id))
 			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
 		&"vortex_pull":
-			TimedSkill.spawn(VortexPullSkill.new(), caster, data, level, mult, caster.global_position)
+			TimedSkill.spawn(VortexPullSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id))
 			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
 		&"gravity_well":
 			var well := GravityWellSkill.well_point(caster.global_position, _aim_point(), data.get_value(&"cast_range", level))
-			TimedSkill.spawn(GravityWellSkill.new(), caster, data, level, mult, well)
+			TimedSkill.spawn(GravityWellSkill.new(), caster, data, level, mult, well, is_high_tier(data.id))
 			EventBus.skill_cast.emit(data.id, slot, level, well, data.get_value(&"radius", level))
 		&"sky_blade":
 			# The commander leaps at the same spot: it clamps its aim point the same way.
 			var target := SkyLeap.clamp_target(caster.global_position, _aim_point(), _aim_dir())
-			TimedSkill.spawn(SkyBladeSkill.new(), caster, data, level, mult, target)
+			TimedSkill.spawn(SkyBladeSkill.new(), caster, data, level, mult, target, is_high_tier(data.id))
 			EventBus.skill_cast.emit(data.id, slot, level, target, data.get_value(&"radius", level))
 		&"triple_dash":
-			TimedSkill.spawn(TripleDashSkill.new(), caster, data, level, mult, caster.global_position)
+			TimedSkill.spawn(TripleDashSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id))
 			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"reach", level))
 		&"blade_rain":
-			TimedSkill.spawn(BladeRainSkill.new(), caster, data, level, mult, caster.global_position)
+			TimedSkill.spawn(BladeRainSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id))
 			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
 		_:
 			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, 0.0)
 	return data
-
-
-func _on_channel_wave(origin: Vector3, dir: Vector3) -> void:
-	EventBus.skill_wave_fired.emit(_channel_id, origin, dir, _channel_level)
 
 
 ## Puts an active skill at an absolute level. A new skill takes the lowest empty slot.
@@ -250,11 +236,9 @@ func set_skill_slot(skill_id: StringName, slot: int, new_level: int) -> void:
 	_emit_all_cooldowns()
 
 
-## Takes a skill out of its slot: stops its channel, drops its level and cooldown.
+## Takes a skill out of its slot: drops its level and cooldown.
 ## The reward service may have emptied the slot already, so the cleanup does not depend on finding it.
 func remove_skill(skill_id: StringName) -> void:
-	if _channel_id == skill_id:
-		stop_channel()
 	var slot := state.active.find(skill_id)
 	if slot != -1:
 		state.active[slot] = &""
@@ -279,10 +263,6 @@ func _on_skill_granted(card_id: StringName, slot_kind: StringName, new_level: in
 		_held.append(set_skill_slot.bind(card_id, slot_index, new_level))
 		return
 	set_skill_slot(card_id, slot_index, new_level)
-
-
-func _on_run_ended(_end_type: StringName, _summary: Dictionary) -> void:
-	stop_channel()
 
 
 func _on_reward_picked(card_id: StringName, slot_kind: StringName, new_level: int) -> void:

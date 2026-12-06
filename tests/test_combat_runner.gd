@@ -224,7 +224,7 @@ func test_dodge_mechanics() -> void:
 	commander.call("_start_dodge", cam)
 
 	assert_true(commander.get("is_dodging") == true, "Commander enters is_dodging = true")
-	assert_true(not commander.get_collision_mask_value(3), "Mask 3 (Enemy) DISABLED during dodge")
+	assert_true(commander.get_collision_mask_value(3), "Mask 3 (Enemy) stays ENABLED during dodge (no passing through enemies or bosses)")
 	assert_true(commander.get_collision_mask_value(1), "Mask 1 (World) remains ENABLED during dodge (blocked by walls)")
 	assert_true(commander.get_collision_mask_value(4), "Mask 4 (Structure) remains ENABLED during dodge (blocked by structures)")
 
@@ -242,7 +242,7 @@ func test_dodge_mechanics() -> void:
 	# End dodge
 	commander.call("_end_dodge")
 	assert_true(commander.get("is_dodging") == false, "is_dodging == false after dodge ends")
-	assert_true(commander.get_collision_mask_value(3), "Mask 3 (Enemy) RE-ENABLED after dodge ends")
+	assert_true(commander.get_collision_mask_value(3), "Mask 3 (Enemy) still enabled after dodge ends")
 
 	cam.queue_free()
 	commander.queue_free()
@@ -322,7 +322,7 @@ func test_combo_and_cleave() -> void:
 	assert_true(commander.get("is_dodging") == true, "Dodge active before mode switch")
 	commander.call("_on_mode_changed", &"COMMANDER")
 	assert_true(commander.get("is_dodging") == false, "Mode switch to COMMANDER ends active dodge")
-	assert_true(commander.get_collision_mask_value(3), "Enemy collision mask re-enabled after mode switch ends dodge")
+	assert_true(commander.get_collision_mask_value(3), "Enemy collision mask still enabled after mode switch ends dodge")
 
 	# Test mode switch during attack cleanup
 	commander.call("_on_mode_changed", &"FRONTLINE")

@@ -1,6 +1,6 @@
 extends Node
-## Runner for the active skills: Whirlwind, Sword Wave, Firebomb, the BOSS_INTRO lock and the
-## slot signal of the reward service. Prints PASS/FAIL then quits.
+## Runner for the active skills: Whirlwind, Sword Wave, Firebomb, Sky Blade's timing, the BOSS_INTRO
+## lock and the slot signal of the reward service. Prints PASS/FAIL then quits.
 
 const FORTRESS_SCENE: PackedScene = preload("res://entities/fortress/fortress.tscn")
 const GRUNT := "res://entities/enemy/grunt.tscn"
@@ -31,6 +31,11 @@ func _ready() -> void:
 	await test_firebomb()
 	await test_firebomb_levels()
 	await test_firebomb_landing()
+	await test_sky_blade_timing()
+	await test_tier_sizes_and_marks()
+	await test_pushes()
+	await test_vortex_pull()
+	await test_gravity_well_pull()
 	await test_boss_intro_lock()
 	await test_reward_slots()
 
@@ -180,7 +185,8 @@ func test_sword_wave() -> void:
 	var hit_near := _new_enemy(GRUNT, Vector3(1.0, 0, 0))
 	var hit_far := _new_enemy(GRUNT, Vector3(3.8, 0, 1.4))
 	var too_wide := _new_enemy(GRUNT, Vector3(2.0, 0, 2.0))
-	var too_far := _new_enemy(GRUNT, Vector3(4.5, 0, 0))
+	var hit_end := _new_enemy(GRUNT, Vector3(6.0, 0, 0))
+	var too_far := _new_enemy(GRUNT, Vector3(7.0, 0, 0))
 	var behind := _new_enemy(GRUNT, Vector3(-1.0, 0, 0))
 	await get_tree().physics_frame
 	await get_tree().physics_frame
@@ -197,12 +203,38 @@ func test_sword_wave() -> void:
 	assert_true(near_before - hit_near.health.hp == 35, "enemy 1 m ahead takes 35")
 	assert_true(far_before - hit_far.health.hp == 35, "enemy 3.8 m ahead, 1.4 m aside takes 35")
 	assert_true(too_wide.health.hp == too_wide.health.max_hp, "enemy 1.6 m (to its edge) aside is outside the 3 m width")
-	assert_true(too_far.health.hp == too_far.health.max_hp, "enemy 4.1 m (to its edge) ahead is outside the 4 m range")
+	assert_true(hit_end.health.hp < hit_end.health.max_hp, "enemy 6 m ahead is inside the slash's 6.5 m reach (range 4 + 2, from 0.5 m)")
+	assert_true(too_far.health.hp == too_far.health.max_hp, "enemy 6.6 m (to its edge) ahead is outside the 6.5 m reach")
 	assert_true(behind.health.hp == behind.health.max_hp, "enemy behind the caster is untouched")
 	assert_true(hit_near.hit_by_commander, "the hit counts as a commander hit")
 	assert_true(casts == [[&"sword_wave", 0, 3.0]], "skill_cast carries the width")
 	await get_tree().physics_frame
-	for node in [hit_near, hit_far, too_wide, too_far, behind, commander]:
+	for node in [hit_near, hit_far, too_wide, hit_end, too_far, behind, commander]:
+		node.free()
+	await get_tree().process_frame
+	await test_sword_wave_high_tier()
+
+
+func test_sword_wave_high_tier() -> void:
+	print("
+[GROUP 3b] Sword Wave high tier: longer reach, a second strike CROSS_DELAY later")
+	var commander := _new_commander()
+	commander.aim_dir = Vector3.RIGHT
+	var near := _new_enemy(GRUNT, Vector3(2.0, 0, 0))
+	var far := _new_enemy(GRUNT, Vector3(7.5, 0, 0))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	EventBus.reward_picked.emit(&"sword_wave", &"ACTIVE", 1)
+	commander.skill_runner.high_tier[&"sword_wave"] = true
+	var before := near.health.hp
+	commander.skill_runner.activate(0)
+	assert_true(before - near.health.hp == 35, "the first strike lands at the cast")
+	assert_true(far.health.hp < far.health.max_hp, "enemy 7.5 m ahead is inside the high tier's 8.3 m reach")
+	await TimeManager.wait_game(SwordWaveSkill.CROSS_DELAY - 0.1)
+	assert_true(before - near.health.hp == 35, "no second strike before CROSS_DELAY")
+	await TimeManager.wait_game(0.2)
+	assert_true(before - near.health.hp == 70, "the upright slash strikes again after CROSS_DELAY")
+	for node in [near, far, commander]:
 		node.free()
 	await get_tree().process_frame
 
@@ -436,6 +468,188 @@ func test_firebomb_landing() -> void:
 	var outside := FirebombSkill.landing_point(commander, Vector3(4, 0, 1))
 	assert_true(outside.is_equal_approx(Vector3(4, 0, 1)), "a point outside the spawn zone stays")
 	spawn.free()
+	commander.free()
+	await get_tree().process_frame
+
+
+func test_sky_blade_timing() -> void:
+	print("
+[GROUP] Sky Blade: blades leave the sword at the clip's cut and hit as they land")
+	var commander := _new_commander()
+	var sky: Dictionary = commander.CAST_SKILLS[&"sky_blade"]
+	var clip_length: float = commander._anim_player.get_animation(sky.clip).length
+	var clip_time := float(sky.clip_time)
+	var cut: float = commander.get_sky_blade_cut_time()
+	assert_true(is_equal_approx(cut, SkyLeap.CUT * clip_time / clip_length), "the cut time follows the clip's cut, played over the cast's clip time")
+	assert_true(cut > SkyLeap.TOP * clip_time / clip_length, "the blades leave after the model reaches the top of its leap")
+
+	var area := SkillAreaFx.new()
+	assert_true(is_equal_approx(area.sky_fall_time, SkyBladeSkill.FALL_TIME)
+			and is_equal_approx(area.sky_blade_stagger, SkyBladeSkill.STAGGER), "the falling blades use the skill's fall time and stagger")
+	area.free()
+
+	var target := Vector3(4.0, 0.0, 0.0)
+	var enemy := _new_enemy(GRUNT, target)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var data := load("res://data/skills/sky_blade.tres") as SkillData
+	var skill := TimedSkill.spawn(SkyBladeSkill.new(), commander, data, 1, 1.0, target)
+	skill.set_physics_process(false)
+	var before := enemy.health.hp
+	skill.tick(cut)
+	assert_true(enemy.health.hp == before, "nothing is hit when the blades leave the sword")
+	skill.tick(SkyBladeSkill.FALL_TIME - 0.02)
+	assert_true(enemy.health.hp == before, "nothing is hit while the first blade is still falling")
+	skill.tick(0.04)
+	var first := before - enemy.health.hp
+	assert_true(first > 0, "the first blade hits as it lands, cut + fall time after the cast")
+	skill.tick(SkyBladeSkill.STAGGER)
+	assert_true(before - enemy.health.hp == first * 2, "the second blade hits the stagger later")
+	if is_instance_valid(skill):
+		skill.free()
+	enemy.free()
+	commander.free()
+	await get_tree().process_frame
+
+
+func test_tier_sizes_and_marks() -> void:
+	print("\n[GROUP] Tier sizes, pull speeds and the marks after which a cut keeps the effect")
+	assert_true(is_equal_approx(SwordWaveSkill.reach(4.0), 6.5) and is_equal_approx(SwordWaveSkill.reach(4.0, true), 8.3),
+			"Sword Wave reaches 0.5 + (range + 2), x1.3 on the high tier")
+	assert_true(is_equal_approx(WhirlwindSkill.wave_radius(3.0), 5.2), "Whirlwind's air rush reaches (3 - 0.5) x 1.3 x 1.6 = 5.2 m")
+	assert_true(is_equal_approx(GravityWellSkill.pull_speed_at(GravityWellSkill.PULL_START, 6.0), 0.5)
+			and is_equal_approx(GravityWellSkill.pull_speed_at(GravityWellSkill.PULL_START + 0.5, 6.0), 3.25)
+			and is_equal_approx(GravityWellSkill.pull_speed_at(GravityWellSkill.PULL_START + 1.0, 6.0), 6.0),
+			"Gravity Well pulls at 0.5 m/s and reaches 6 m/s 1 s later")
+	assert_true(is_equal_approx(SkillRunner.keep_after(&"vortex_pull", false), 1.0)
+			and is_equal_approx(SkillRunner.keep_after(&"gravity_well", true), 0.5)
+			and is_equal_approx(SkillRunner.keep_after(&"blade_rain", true), BladeRainSkill.great_sword_call())
+			and SkillRunner.keep_after(&"blade_rain", false) == INF and SkillRunner.keep_after(&"whirlwind", true) == INF,
+			"cuts keep the effect after the full circle, the full sphere and the great sword's call only")
+	assert_true(is_equal_approx(BladeRainSkill.held_time(true), BladeRainSkill.great_sword_call() + BladeRainSkill.FINISH_TIME),
+			"the high tier Blade Rain holds the caster through its finish")
+	var commander := _new_commander()
+	var data := load("res://data/skills/triple_dash.tres") as SkillData
+	var low := TimedSkill.spawn(TripleDashSkill.new(), commander, data, 1, 1.0, Vector3.ZERO) as TripleDashSkill
+	var high := TimedSkill.spawn(TripleDashSkill.new(), commander, data, 1, 1.0, Vector3.ZERO, true) as TripleDashSkill
+	low.set_physics_process(false)
+	high.set_physics_process(false)
+	assert_true(is_equal_approx(low._reach(), 3.6) and is_equal_approx(high._reach(), 5.76),
+			"Triple Dash reaches 1.2 x its reach, and 1.6 x that on the high tier")
+	var bomb := load("res://data/skills/firebomb.tres") as SkillData
+	var zone_low := FirebombSkill.cast(commander, bomb, 1, 1.0, Vector3(3, 0, 0))
+	var zone_high := FirebombSkill.cast(commander, bomb, 1, 1.0, Vector3(-3, 0, 0), true)
+	assert_true(is_equal_approx(zone_high.radius, zone_low.radius * FirebombSkill.HIGH_RADIUS_SCALE),
+			"the high tier Firebomb burns 1.5 x as wide, as drawn")
+	for node in [low, high, zone_low, zone_high, commander]:
+		node.free()
+	await get_tree().process_frame
+
+
+func test_pushes() -> void:
+	print("\n[GROUP] Ground Pound and Whirlwind push enemies out")
+	var commander := _new_commander()
+	var near := _new_enemy(GRUNT, Vector3(2.0, 0, 0))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var pound := load("res://data/skills/ground_pound.tres") as SkillData
+	GroundPoundSkill.cast(commander, pound, 1, 1.0)
+	assert_true(is_equal_approx(near._nudge_offset.length(), 2.0), "the low tier Ground Pound pushes 2 m")
+	near._nudge_offset = Vector3.ZERO
+	GroundPoundSkill.cast(commander, pound, 1, 1.0, true)
+	assert_true(is_equal_approx(near._nudge_offset.length(), 4.5 + TimedSkill.PUSH_OUT_MARGIN - 2.0),
+			"the high tier Ground Pound pushes out past its 4.5 m circle")
+	near._nudge_offset = Vector3.ZERO
+	var whirl := load("res://data/skills/whirlwind.tres") as SkillData
+	WhirlwindSkill.cast(commander, whirl, 1, 1.0, true)
+	assert_true(near._nudge_offset == Vector3.ZERO, "Whirlwind's air rush waits for the end of the turn")
+	await TimeManager.wait_game(WhirlwindSkill.SWING_TIME + 0.05)
+	assert_true(is_equal_approx(near._nudge_offset.length(), 5.2 + TimedSkill.PUSH_OUT_MARGIN - 2.0),
+			"the high tier Whirlwind pushes out past its 5.2 m air rush")
+	near.free()
+	commander.free()
+	await get_tree().process_frame
+
+
+func test_vortex_pull() -> void:
+	print("\n[GROUP] Vortex Pull: slow, damage bit by bit; the high tier pulls and bursts")
+	var data := load("res://data/skills/vortex_pull.tres") as SkillData
+	var commander := _new_commander()
+	var enemy := _new_enemy(GRUNT, Vector3(3.0, 0, 0))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var low := TimedSkill.spawn(VortexPullSkill.new(), commander, data, 1, 1.0, Vector3.ZERO) as VortexPullSkill
+	low.set_physics_process(false)
+	var before := enemy.health.hp
+	low.tick(0.45)
+	assert_true(enemy.health.hp == before, "no damage before the first tick")
+	assert_true(is_equal_approx(enemy.get_slow_factor(), 0.7), "the low tier slows 30% at level 1")
+	low.tick(0.1)
+	assert_true(enemy.health.hp < before, "the first tick lands at 0.5 s")
+	for i in 60:
+		if is_instance_valid(low) and not low.is_queued_for_deletion():
+			low.tick(0.05)
+	var low_total := before - enemy.health.hp
+	assert_true(low_total >= 54 and low_total <= 62, "the low tier deals about its 58 damage over the cast (got %d)" % low_total)
+	enemy.health.hp = enemy.health.max_hp
+
+	before = enemy.health.hp
+	var high := TimedSkill.spawn(VortexPullSkill.new(), commander, data, 1, 1.0, Vector3.ZERO, true) as VortexPullSkill
+	high.set_physics_process(false)
+	high.tick(0.45)
+	assert_true(is_equal_approx(enemy.get_slow_factor(), 0.6), "the high tier slows 40% at level 1")
+	for i in 31:
+		high.tick(0.05)
+	var ticks := before - enemy.health.hp
+	assert_true(ticks > 0 and ticks < 73 / 2 + 3, "the high tier ticks until the streaks (got %d)" % ticks)
+	assert_true(commander._skill_guard_left > 0.0, "the caster is guarded while the high tier pulls")
+	high.tick(0.1)
+	var total := before - enemy.health.hp
+	assert_true(total >= 70 and total <= 76, "the burst brings the rest of the high tier's 73 damage (got %d)" % total)
+	high.free()
+	commander.end_skill_guard()
+	enemy.health.hp = enemy.health.max_hp
+
+	before = enemy.health.hp
+	var cut := TimedSkill.spawn(VortexPullSkill.new(), commander, data, 1, 1.0, Vector3.ZERO, true) as VortexPullSkill
+	cut.set_physics_process(false)
+	cut.tick(1.2)
+	EventBus.skill_cast_interrupted.emit(&"vortex_pull")
+	assert_true(is_instance_valid(cut) and not cut.is_queued_for_deletion(), "a cut after the full circle keeps the effect")
+	for i in 40:
+		if is_instance_valid(cut) and not cut.is_queued_for_deletion():
+			cut.tick(0.05)
+	var cut_total := before - enemy.health.hp
+	assert_true(cut_total >= 70 and cut_total <= 76 and commander._skill_guard_left <= 0.0,
+			"cut, the high tier plays on as the low tier: all its damage in ticks, no guard (got %d)" % cut_total)
+	var early := TimedSkill.spawn(VortexPullSkill.new(), commander, data, 1, 1.0, Vector3.ZERO, true) as VortexPullSkill
+	early.set_physics_process(false)
+	early.tick(0.6)
+	EventBus.skill_cast_interrupted.emit(&"vortex_pull")
+	assert_true(early.is_queued_for_deletion(), "a cut before the full circle takes the effect away")
+	await get_tree().process_frame
+	for node in [cut, enemy, commander]:
+		if is_instance_valid(node):
+			node.free()
+	await get_tree().process_frame
+
+
+func test_gravity_well_pull() -> void:
+	print("\n[GROUP] Gravity Well: a cut after the full sphere keeps the effect")
+	var data := load("res://data/skills/gravity_well.tres") as SkillData
+	var commander := _new_commander()
+	var kept := TimedSkill.spawn(GravityWellSkill.new(), commander, data, 1, 1.0, Vector3(5, 0, 0)) as GravityWellSkill
+	kept.set_physics_process(false)
+	kept.tick(0.6)
+	EventBus.skill_cast_interrupted.emit(&"gravity_well")
+	assert_true(not kept.is_queued_for_deletion(), "cut after 0.5 s, the well plays on")
+	var lost := TimedSkill.spawn(GravityWellSkill.new(), commander, data, 1, 1.0, Vector3(5, 0, 0)) as GravityWellSkill
+	lost.set_physics_process(false)
+	lost.tick(0.3)
+	EventBus.skill_cast_interrupted.emit(&"gravity_well")
+	assert_true(lost.is_queued_for_deletion(), "cut before the sphere is full, the well goes")
+	await get_tree().process_frame
+	kept.free()
 	commander.free()
 	await get_tree().process_frame
 

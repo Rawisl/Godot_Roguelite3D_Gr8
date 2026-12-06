@@ -7,7 +7,9 @@ extends TimedSkill
 ## enemy in it once with slash_damage; the last runs on into a full turn that hits each enemy in the
 ## reach circle round the caster once with ring_damage. The times and lengths follow SkillAreaFx's
 ## dash_* exports, so the hits land as the sweeps are drawn. It stops when the caster stops using
-## the skill (a stun between dashes, death).
+## the skill (a stun between dashes, death). Every slash and the turn reach LOW_SCALE times the
+## skill's reach, HIGH_SCALE times that again on the high tier, whose slashes also open
+## HIGH_CONE_EXTRA degrees wider; the dashes stay the same. The VFX takes these from here.
 
 const DASH_COUNT := 3
 const DASH_GAP := 0.4
@@ -20,8 +22,16 @@ const LAST_DASH_LENGTH := 3.0
 const BUSY_TIME := 1.85
 ## Extra reach of the cone's edges at an enemy, for the half width of its body.
 const BODY_RADIUS := 0.5
+const LOW_SCALE := 1.2
+const HIGH_SCALE := 1.6
+const HIGH_CONE_EXTRA := 45.0
 
 var _dirs: Array[Vector3] = []
+
+
+## Reach in metres of the slashes and the turn on this cast's tier.
+func _reach() -> float:
+	return value(&"reach") * LOW_SCALE * (HIGH_SCALE if high_tier else 1.0)
 
 
 ## Seconds after the cast dash i starts and how long it runs.
@@ -59,7 +69,7 @@ func _advance(from: float, to: float) -> bool:
 		if i < DASH_COUNT - 1 and TimedSkill.crossed(from, to, dash_start(i) + DASH_TIME) and i < _dirs.size():
 			_slash(_dirs[i])
 	if TimedSkill.crossed(from, to, ring_time()):
-		for enemy in targets_in_circle(caster.global_position, value(&"reach")):
+		for enemy in targets_in_circle(caster.global_position, _reach()):
 			hit(enemy, value(&"ring_damage"), TimedSkill.flat_dir(caster.global_position, enemy))
 		return false
 	return true
@@ -82,9 +92,9 @@ func _aim_dir() -> Vector3:
 
 ## Hits each enemy in the cone ahead of the caster along dir once.
 func _slash(dir: Vector3) -> void:
-	var half := deg_to_rad(value(&"cone")) * 0.5
+	var half := deg_to_rad(value(&"cone") + (HIGH_CONE_EXTRA if high_tier else 0.0)) * 0.5
 	var at := caster.global_position
-	for enemy in targets_in_circle(at, value(&"reach")):
+	for enemy in targets_in_circle(at, _reach()):
 		var offset := enemy.global_position - at
 		offset.y = 0.0
 		var distance := offset.length()
