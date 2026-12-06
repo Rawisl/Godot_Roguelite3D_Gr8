@@ -713,6 +713,7 @@ Màu của HUD chính. Màu theme chỉnh trong `ui/theme/main_theme.tres`; màu
 | slot_wheel_prompt_outline | `#14171C` | Viền chữ của nhãn phím vòng chọn slot | `SlotWheelPrompt.outline_colour` |
 | wheel_durability | `#F2EFE6`, còn ≤ 30% đổi `#E5484D`, rãnh đen độ đục 0,55 | Thanh độ bền trong vòng chọn vũ khí | `weapon_wheel.gd` (`bar_*`) |
 | skill_wedge | `#0D0F13`, độ đục 0,72 | Quạt hồi chiêu trên ô skill và ô đổi vũ khí | `cooldown_sweep.gd` |
+| skill_cell_name | `#FFFFFF`, viền `#000000` độ đục 0,85 dày 4, cỡ 11 | Tên skill đè lên ô skill khi skill chưa có icon | `SkillCell.name_color`, `name_outline_color`, `name_outline_size`, `name_font_size` (`ui/hud/parts/skill_cell.gd`) |
 | wheel_text | `#F2EFE6`, viền `#1C1F26` | Chữ trong vòng chọn | `weapon_wheel.gd` |
 | weapon_card_glow | `#FFD76A` | Đốm sáng của thẻ vũ khí rơi | `weapon_swap_cell.tscn` |
 | toast_text | `#F7E4BF` | Chữ trong toast (nền nâu wave plate) | `alert_layer.tscn` |
