@@ -15,6 +15,9 @@ var high_tier: bool = false
 ## Game seconds since the cast.
 var elapsed: float = 0.0
 
+## A push out (push_out) leaves enemies this far past the edge, for the half width of their body.
+const PUSH_OUT_MARGIN := 0.5
+
 var _shape: CylinderShape3D
 var _query: HitboxQuery
 
@@ -65,14 +68,29 @@ func stops_with_cast() -> bool:
 	return false
 
 
+## Seconds into the cast from which a cut cast no longer takes the effect away
+## (SkillRunner.keep_after); INF when a cut always does.
+func keep_after() -> float:
+	return SkillRunner.keep_after(data.id, high_tier) if data != null else INF
+
+
+## Called instead of freeing when the cast is cut after keep_after(); the effect plays on.
+func _on_cut_kept() -> void:
+	pass
+
+
 ## Does what falls between game seconds from (excluded, unless it is 0) and to. False when it is over.
 func _advance(_from: float, _to: float) -> bool:
 	return false
 
 
 func _on_skill_cast_interrupted(skill_id: StringName) -> void:
-	if data != null and skill_id == data.id:
-		queue_free()
+	if data == null or skill_id != data.id:
+		return
+	if elapsed >= keep_after():
+		_on_cut_kept()
+		return
+	queue_free()
 
 
 ## True when the moment at (seconds after the cast) falls in this step.
@@ -92,7 +110,7 @@ func targets_in_circle(centre: Vector3, radius: float) -> Array[Node3D]:
 		return result
 	if _query == null:
 		_shape = SkillGeometry.make_cylinder(radius, data.hit_height)
-		_query = SkillGeometry.make_query(_shape)
+		_query = SkillGeometry.make_query(_shape, data.id)
 	SkillGeometry.set_cylinder(_shape, radius, data.hit_height)
 	var hits := _query.hit(world.direct_space_state, SkillGeometry.standing_transform(centre, data.hit_height))
 	return SkillGeometry.damageable(SkillHitOrder.order(hits, caster, SkillHitOrder.caster_aim(caster)))
@@ -108,6 +126,33 @@ static func flat_dir(centre: Vector3, enemy: Node3D) -> Vector3:
 	var offset := enemy.global_position - centre
 	offset.y = 0.0
 	return offset.normalized() if not offset.is_zero_approx() else Vector3.FORWARD
+
+
+## Slides every enemy in targets straight out from centre until it stands out_radius metres plus
+## its body away, over duration seconds. Enemies already outside, or that cannot be moved, stay.
+static func push_out(targets: Array[Node3D], centre: Vector3, out_radius: float, duration: float) -> void:
+	for enemy in targets:
+		if not enemy.has_method(&"apply_skill_slide"):
+			continue
+		var offset := enemy.global_position - centre
+		offset.y = 0.0
+		var distance := offset.length()
+		var room := out_radius + PUSH_OUT_MARGIN - distance
+		if room <= 0.0:
+			continue
+		var dir := offset / distance if distance > 0.01 else Vector3.FORWARD
+		enemy.call(&"apply_skill_slide", dir * room, duration)
+
+
+## Calls step after seconds of game time, unless node is gone by then.
+static func later(node: Node, seconds: float, step: Callable) -> void:
+	if node == null or not node.is_inside_tree():
+		return
+	var ref: WeakRef = weakref(node)
+	node.get_tree().create_timer(seconds, false).timeout.connect(func() -> void:
+		var alive: Object = ref.get_ref()
+		if alive != null and (alive as Node).is_inside_tree():
+			step.call())
 
 
 ## Slides every enemy in targets step metres towards centre over duration seconds, stopping

@@ -1,65 +1,57 @@
 extends Node3D
-## Skill VFX lab. Run with F6, then use the editor's 3D camera override to look around. Each
-## station casts its skill on its own pad: the visuals and the fox playing the commander's clips,
-## with no skill logic and no damage. Skills with logic (Whirlwind, Sword
-## Wave, Firebomb, Blade Tempest) take their sizes and cooldowns from data/skills/; the visual-only
-## ones use the numbers below. The panel swaps each station's skill and tier, casts by hand, and
-## switches auto cast, no cooldown, level, game speed, pause, reduced flashing and sword colours.
+## Skill lab. Run with F6. The real commander stands on one large pad with the game's skill logic,
+## effects and skill bar: WASD moves, the mouse aims, 1-3 cast, Space dodges, the left button attacks.
+## The panel adds a skill (a skill already held gains a level, a new one takes the first empty slot)
+## or swaps one into a chosen slot, switches the picked skill between its two rarity tiers (C/B, B/A or
+## A/S: the high tier's effects and cast clips), draws each skill's real hit shapes as they are queried, and sets
+## up one dummy enemy: its type, and a mode cycling Idle, Attack only (stands, swings when in reach)
+## and Free (chases and swings). The dummy has DUMMY_HP and is healed to full every DUMMY_REFILL
+## seconds. A bar over the commander fills over each skill's cast in orange; a skill whose cast can be
+## cut without losing its effect (SkillRunner.keep_after) has a white mark there, and the bar turns
+## green past it. It turns red, held a moment, when the cast is cut; the clock at the top right counts game milliseconds from the last cast and lists
+## when the dummy was hit. The level's hit effects, hit reactions, telegraphs, boss effects, enemy
+## projectiles and floating damage numbers run here as they do in the arena (FX_MANAGERS).
 
-const SKILLS: Array[StringName] = [&"whirlwind", &"sword_wave", &"firebomb", &"blade_tempest",
-	&"ground_pound", &"vortex_pull", &"gravity_well", &"sky_blade", &"triple_dash", &"blade_rain"]
-const DATA_DIR := "res://data/skills/%s.tres"
-## Fox standing on each pad (no logic, idle loop). Turned off in the panel it is hidden and the
-## skills get no caster. Triple Dash slides it along the dashes and back.
-const FOX_SCENE := preload("res://contents/assets/characters/fox_commander/fox_commander_model.tscn")
-const FOX_IDLE := &"general/Idle_A"
-const FOX_SPIN := &"melee/Melee_2H_Attack_Spinning"
-## Skill clips and the second, in each clip, of the moment the effect goes off (the blade passing in
-## front, the bomb leaving the paw, the sword hitting the floor), played from "from" at "speed"; the
-## Blender-made Skill_* clips are built three times slow. Sword Wave and Firebomb play as the
-## commander plays them (its SKILL_CLIPS): effect at the cast, the hit 0.1 s later, the high-tier
-## chop wave_cross_delay after that. Skills with no logic yet have their effect wait for the hit.
-const FOX_SKILL := {
-	&"sword_wave": {"clip": &"skill/Skill_SwordWave_C", "hit": 0.93, "speed": 4.3, "from": 0.5},
-	&"sword_wave_high": {"clip": &"skill/Skill_SwordWave_B", "hit": 0.93, "speed": 4.0, "from": 0.53},
-	&"firebomb": {"clip": &"skill/Skill_Throw_Left", "hit": 0.75, "speed": 3.0, "from": 0.45},
-	&"ground_pound": {"clip": &"skill/Melee_2H_Attack_Chop", "hit": 0.87, "speed": 2.0, "from": 0.2},
-}
-## Triple Dash: one clip per dash, the blade passing in front at hit; the last lunges in its first
-## spin_from seconds and turns its 390 degrees by spin_to.
-const FOX_DASHES: Array[StringName] = [&"skill/Skill_TripleDash_Right", &"skill/Skill_TripleDash_Left", &"skill/Skill_TripleDash_Spin"]
-const FOX_DASH_HIT := 1.13
-const FOX_DASH_SPIN_FROM := 1.0
-const FOX_DASH_SPIN_TO := 2.25
-## Blade Rain's high-tier finish: the sword driven into the floor at plunge, as the great sword lands.
-## High-tier finish: the raise (sword up, then point turned down) as the finish starts, held until
-## the great sword starts down, then the stab, played FOX_RAIN_SPEED times as fast so its point is
-## straight down well within 0.2 s and the sword is in the floor as the great sword lands.
-const FOX_RAIN_RAISE := &"skill/Skill_BladeRain_Raise"
-const FOX_RAIN_RAISE_TIME := 0.5
-## The raise waits for this small sword (counting from 1) to start stabbing down.
-const FOX_RAIN_RAISE_AFTER := 10
-const FOX_RAIN_FINALE := &"skill/Skill_BladeRain_Finale"
-const FOX_RAIN_SPEED := 3.0
-## Blade Rain's other clips: the summon (played over the swords' rise and lift), the point held while
-## they chase, and the swing out when a click cuts the low tier short.
-const FOX_RAIN_SUMMON := &"skill/Skill_BladeRain_Summon"
-const FOX_RAIN_POINT := &"skill/Skill_BladeRain_Point"
-const FOX_RAIN_LAUNCH := &"skill/Skill_BladeRain_Launch"
-const FOX_RAIN_LAUNCH_SPEED := 3.0
-## Gathering casts, played as the commander plays them (read from its CAST_SKILLS).
-const CAST_SKILLS: Dictionary = preload("res://entities/commander/commander.gd").CAST_SKILLS
-const CAST_RETURN_BLEND: float = preload("res://entities/commander/commander.gd").CAST_RETURN_BLEND
-## Visual-only skills: radius per tier, cooldown, how long the cast keeps the station busy.
-const VFX_ONLY := {
-	&"ground_pound": {"radius": [4.5, 6.75], "cooldown": 6.0, "busy": 0.5},
-	&"vortex_pull": {"radius": [6.5, 13.0], "cooldown": 8.0, "busy": 3.2},
-	&"gravity_well": {"radius": [10.0, 13.0], "cooldown": 12.0, "busy": 3.0},
-	&"sky_blade": {"radius": [3.0, 4.0], "cooldown": 4.0, "busy": 1.6},
-	&"triple_dash": {"radius": [2.0, 2.0], "cooldown": 5.0, "busy": 2.0},
-	&"blade_rain": {"radius": [4.0, 4.0], "cooldown": 16.0, "busy": 13.5},
-}
-## Rarity tiers of the visual-only skills: the low one, then the high one.
+const COMMANDER_SCENE := preload("res://entities/commander/commander.tscn")
+const SKILL_BAR_SCENE := preload("res://ui/hud/parts/skill_round_bar.tscn")
+const ENEMY_SCENE := "res://entities/enemy/%s.tscn"
+## The arena's managers the lab needs for hits to look as in the game: scripts made as plain nodes,
+## scenes instanced.
+const FX_MANAGERS: Array[String] = [
+	"res://art/vfx/hit_fx_manager.gd",
+	"res://art/vfx/hit_reaction_manager.gd",
+	"res://art/vfx/telegraph_fx_manager.gd",
+	"res://art/vfx/boss_fx_manager.gd",
+	"res://art/vfx/immune_fx_manager.gd",
+	"res://art/vfx/weapon_fx_manager.gd",
+	"res://art/vfx/destroy_fx_manager.gd",
+	"res://art/vfx/enemy_explosion_fx_manager.tscn",
+	"res://art/vfx/boss_slam_fx_manager.tscn",
+	"res://entities/projectile/projectile_pool.tscn",
+]
+const DAMAGE_NUMBER_SCRIPT := preload("res://art/vfx/damage_number_layer.gd")
+## Canvas layer of the damage numbers, as in the arena.
+const DAMAGE_NUMBER_LAYER := 5
+## Dummy types: every enemy that keeps standing (no Suicide Squad), then the bosses.
+const DUMMY_TYPES: Array[StringName] = [&"grunt", &"brute", &"knight", &"archer", &"sniper", &"assassin",
+	&"rider", &"undead", &"captain", &"bulwark", &"skeletal_centipede"]
+const DUMMY_HP := 10000
+const DUMMY_REFILL := 5.0
+const DUMMY_SPOT := Vector3(0.0, 0.0, -8.0)
+enum DummyMode { IDLE, ATTACK_ONLY, FREE }
+const DUMMY_MODE_TEXT: Array[String] = ["Không làm gì", "Chỉ đánh", "Tự do"]
+## The camera keeps the offset it has in the scene from the commander and follows it this fast.
+const CAMERA_FOLLOW := 6.0
+## Seconds a hit shape stays drawn after its query.
+const HIT_SHAPE_LIFE := 0.25
+## The cast bar: size in pixels, how high over the commander's feet, how long it stays full after
+## a cast ends and how long it stays red after a cast is cut.
+const BAR_SIZE := Vector2(90.0, 8.0)
+const BAR_HEIGHT := 2.6
+const BAR_DONE_HOLD := 0.3
+const BAR_CUT_HOLD := 1.0
+const BAR_LABEL_SIZE := 6
+## Rarity tiers of each skill: the low one, then the high one.
 const TIERS := {
 	&"whirlwind": ["C", "B"],
 	&"sword_wave": ["C", "B"],
@@ -72,363 +64,538 @@ const TIERS := {
 	&"triple_dash": ["B", "A"],
 	&"blade_rain": ["A", "S"],
 }
-## How long a plain cast keeps the station busy.
-const CAST_TIME := 0.5
-## Gap between two casts with no cooldown, so one effect can be told from the next.
-const NO_COOLDOWN_GAP := 0.4
-## Firebomb lands and Gravity Well opens this far in front of the station (towards the camera).
-const AHEAD := 3.0
 const SWORDS: Array[StringName] = [&"sword_base", &"frost", &"chain_lightning", &"burn", &"rampage", &"swift"]
-## Floors to try the colours on: the dark lab floor, then the level's grass and dirt. On grass and
-## dirt the pads take the floor material too, so Ground Pound's blocks pick up that colour.
+## Floors to try the colours on: the dark lab floor, then the level's grass and dirt (the pad too).
 const FLOORS: Array[String] = ["dark", "grass", "dirt"]
 const FLOOR_MATERIALS := {
 	"grass": preload("res://art/materials/env_grass.tres"),
 	"dirt": preload("res://art/materials/env_dirt.tres"),
 }
-const DEFAULT_SKILLS: Array[StringName] = [&"whirlwind", &"sword_wave", &"firebomb", &"blade_tempest",
-	&"ground_pound", &"vortex_pull", &"gravity_well", &"gravity_well"]
+
+@export var hit_shape_color := Color(1.0, 0.85, 0.2, 0.3)
+@export var bar_back_color := Color(0.0, 0.0, 0.0, 0.85)
+@export var bar_fill_color := Color(1.0, 0.55, 0.1, 1.0)
+@export var bar_kept_color := Color(0.2, 0.85, 0.3, 1.0)
+@export var bar_mark_color := Color(1.0, 1.0, 1.0, 1.0)
+@export var bar_cut_color := Color(0.9, 0.15, 0.15, 1.0)
 
 @onready var _fx: SkillFxManager = $SkillFxManager
-@onready var _stations_root: Node3D = $Stations
 @onready var _rows: VBoxContainer = %Rows
 @onready var _globals: HFlowContainer = %Globals
 @onready var _ground: MeshInstance3D = $Ground
+@onready var _pad: MeshInstance3D = $Pad
 @onready var _panel: PanelContainer = %Panel
+@onready var _camera: Camera3D = $Camera3D
+@onready var _ui: CanvasLayer = $UI
 
-var _stations: Array[Dictionary] = []
-var _data: Dictionary = {}
-var _auto := true
-var _no_cooldown := false
-var _level := 1
+var _commander: CharacterBody3D
+var _camera_offset := Vector3.ZERO
 var _sword := 0
-var _reduce_flash := false
-var _time := 0.0
-var _toggles: Dictionary = {}
 var _floor := 0
-var _show_fox := true
 var _dark_ground: Material
 var _dark_pad: Material
-## The station the panel edits, and its controls.
-var _selected := 0
-var _station_pick: OptionButton
+var _toggles: Dictionary = {}
+var _skill_ids: Array[StringName] = []
 var _skill_pick: OptionButton
+var _slot_pick: OptionButton
 var _tier_button: Button
-var _state_label: Label
+var _note: Label
+## Hit shapes per skill id: true draws that skill's queries.
+var _hit_on: Dictionary = {}
+var _hit_material: StandardMaterial3D
+var _hit_shapes: Array[Dictionary] = []
+var _clock := 0.0
+
+var _dummy: Enemy
+var _dummy_type := 0
+var _dummy_mode := DummyMode.IDLE
+var _dummy_refill_at := 0.0
+
+## Clock of the last cast, in game milliseconds, and the hits on the dummy since.
+var _timer_label: Label
+var _timer_skill: StringName = &""
+var _timer_ms := 0.0
+var _timer_hits: PackedStringArray = []
+
+enum Bar { HIDDEN, RUNNING, DONE, CUT }
+var _bar: Control
+var _bar_fill: ColorRect
+var _bar_mark: ColorRect
+## Seconds into the cast past which a cut keeps the effect; INF when none.
+var _bar_keep := INF
+var _bar_state := Bar.HIDDEN
+var _bar_total := 0.0
+var _bar_elapsed := 0.0
+var _bar_hold := 0.0
 
 
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS  # the panel works under Pause; stations hold
+	process_mode = Node.PROCESS_MODE_ALWAYS  # the panel works under Pause; the world holds
 	_fx.process_mode = Node.PROCESS_MODE_PAUSABLE
-	var i := 0
-	for station: Node3D in _stations_root.get_children():
-		_stations.append(_make_station(station, DEFAULT_SKILLS[i % DEFAULT_SKILLS.size()], i >= 7))
-		i += 1
+	# Steers the dummy before it runs its own physics step.
+	process_physics_priority = -10
+	_camera_offset = _camera.global_position
+	_hit_material = StandardMaterial3D.new()
+	_hit_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_hit_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_hit_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_hit_material.no_depth_test = true
+	_hit_material.albedo_color = hit_shape_color
+	for data in SkillRunner.SKILLS:
+		_skill_ids.append(data.id)
+	_bake_navigation()
+	_add_fx_managers()
+	_spawn_commander()
 	_build_globals()
-	_build_editor()
+	_build_skill_rows()
+	_build_hit_rows()
+	_build_dummy_row()
 	_build_panel_toggle()
+	_build_skill_bar()
+	_build_timer()
+	_build_cast_bar()
+	HitboxQuery.observer = _on_query
+	EventBus.skill_cast.connect(_on_skill_cast)
+	EventBus.skill_cast_interrupted.connect(_on_skill_cast_interrupted)
 	EventBus.weapon_equipped.emit(SWORDS[_sword])
+	_spawn_dummy()
 
 
-func _make_station(node: Node3D, skill: StringName, high: bool) -> Dictionary:
-	# Holder > Model > fox, so afterimages find the "Model" node as they do on the commander.
-	var holder := Node3D.new()
-	holder.name = "FoxHolder"
-	node.add_child(holder)
-	var model := Node3D.new()
-	model.name = "Model"
-	holder.add_child(model)
-	model.add_child(FOX_SCENE.instantiate())
-	holder.look_at(holder.global_position + Vector3.BACK, Vector3.UP, true)
-	# The player with the fox clips (skill library included), not the glb's own.
-	var anim := model.find_child("FoxAnimationPlayer", true, false) as AnimationPlayer
-	_play_fox(anim, FOX_IDLE, 0.0)
-	return {"node": node, "label": node.get_node("Label") as Label3D, "skill": skill, "high": high,
-		"ready_at": 0.0, "busy_until": 0.0, "spin_until": -1.0, "waves": -1, "wave_start": 0.0,
-		"fox": holder, "anim": anim}
+func _exit_tree() -> void:
+	HitboxQuery.observer = Callable()
 
 
-## Plays clip on the fox from the from seconds to to (its end when below 0), squeezed into time
-## seconds (0 keeps its speed, looping idle); with to given it stops and holds there.
-func _play_fox(anim: AnimationPlayer, clip: StringName, time: float, from := 0.0, to := -1.0) -> void:
-	if anim == null or not anim.has_animation(clip):
+#region World
+## A navigation mesh over the floor, so the dummy can walk in Free mode.
+func _bake_navigation() -> void:
+	var region := NavigationRegion3D.new()
+	var nav := NavigationMesh.new()
+	nav.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	nav.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_GROUPS_WITH_CHILDREN
+	nav.geometry_source_group_name = &"skill_lab_nav"
+	region.navigation_mesh = nav
+	add_child(region)
+	$GroundBody.add_to_group(&"skill_lab_nav")
+	region.bake_navigation_mesh(false)
+
+
+func _add_fx_managers() -> void:
+	for path in FX_MANAGERS:
+		var res := load(path)
+		var node: Node
+		if res is PackedScene:
+			node = (res as PackedScene).instantiate()
+		else:
+			node = Node.new()
+			node.set_script(res)
+		node.name = path.get_file().get_basename().to_pascal_case()
+		add_child(node)
+	var numbers := CanvasLayer.new()
+	numbers.name = "DamageNumbers"
+	numbers.layer = DAMAGE_NUMBER_LAYER
+	add_child(numbers)
+	var layer := Control.new()
+	layer.name = "DamageNumberLayer"
+	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.set_script(DAMAGE_NUMBER_SCRIPT)
+	numbers.add_child(layer)
+
+
+func _spawn_commander() -> void:
+	_commander = COMMANDER_SCENE.instantiate() as CharacterBody3D
+	add_child(_commander)
+	_commander.global_position = Vector3.ZERO
+
+
+func _physics_process(_delta: float) -> void:
+	_steer_dummy()
+
+
+func _process(delta: float) -> void:
+	if _commander != null and is_instance_valid(_commander):
+		var to := _commander.global_position + _camera_offset
+		_camera.global_position = _camera.global_position.lerp(to, minf(1.0, delta * CAMERA_FOLLOW))
+	_update_cast_bar(delta)
+	if get_tree().paused:
 		return
-	var end := to if to > 0.0 else anim.get_animation(clip).length
-	var speed := (end - from) / time if time > 0.0 else 1.0
-	anim.play(clip, 0.05, speed)
-	if from > 0.0:
-		anim.seek(from, true)
-	if to > 0.0 and time > 0.0:
-		get_tree().create_timer(time, false).timeout.connect(func() -> void:
-			if anim.assigned_animation == clip:
-				anim.seek(to, true)
-				anim.pause())
+	_clock += delta
+	_timer_ms += delta * 1000.0
+	_update_timer_label()
+	_expire_hit_shapes()
+	_refill_dummy_when_due()
+#endregion
 
 
-## Plays the skill's clip from FOX_SKILL on the fox and returns the seconds until its hit, when the
-## effect should go off (0 with the fox hidden).
-func _strike_fox(s: Dictionary, key: StringName) -> float:
-	if not _show_fox:
-		return 0.0
-	var spec: Dictionary = FOX_SKILL[key]
-	var anim: AnimationPlayer = s.anim
-	var from := float(spec.get("from", 0.0))
-	var speed := float(spec.speed)
-	var length := anim.get_animation(spec.clip).length if anim.has_animation(spec.clip) else 0.0
-	_play_fox(anim, spec.clip, (length - from) / speed, from)
-	get_tree().create_timer((length - from) / speed, false).timeout.connect(_idle_after.bind(anim, spec.clip))
-	return (float(spec.hit) - from) / speed
+#region Skills
+## Skill list with Add, and a slot list with Swap; both act on the commander's SkillRunner.
+func _build_skill_rows() -> void:
+	var row := HBoxContainer.new()
+	_skill_pick = OptionButton.new()
+	_skill_pick.custom_minimum_size.x = 150
+	for id in _skill_ids:
+		_skill_pick.add_item(String(id))
+	_skill_pick.item_selected.connect(_refresh_tier_button.unbind(1))
+	row.add_child(_skill_pick)
+	_tier_button = Button.new()
+	_tier_button.custom_minimum_size.x = 64
+	_tier_button.pressed.connect(_toggle_tier)
+	row.add_child(_tier_button)
+	var add := Button.new()
+	add.text = "Thêm skill"
+	add.pressed.connect(_add_skill)
+	row.add_child(add)
+	_slot_pick = OptionButton.new()
+	for i in SkillRunner.SLOT_IDS.size():
+		_slot_pick.add_item("Ô %d" % (i + 1))
+	row.add_child(_slot_pick)
+	var swap := Button.new()
+	swap.text = "Swap vào ô"
+	swap.pressed.connect(_swap_skill)
+	row.add_child(swap)
+	_note = Label.new()
+	row.add_child(_note)
+	_rows.add_child(row)
+	_refresh_tier_button()
 
 
-## Back to idle, unless a later cast already plays something else.
-func _idle_after(anim: AnimationPlayer, clip: StringName) -> void:
-	if anim.assigned_animation == clip:
-		_play_fox(anim, FOX_IDLE, 0.0)
+## Switches the picked skill between its low and high tier; casts from then on use it.
+func _toggle_tier() -> void:
+	var runner := _runner()
+	var id := _skill_ids[_skill_pick.selected]
+	runner.high_tier[id] = not runner.is_high_tier(id)
+	_refresh_tier_button()
 
 
-## Calls fx after delay seconds (at once for 0).
-func _after(delay: float, fx: Callable) -> void:
-	if delay <= 0.0:
-		fx.call()
+func _refresh_tier_button() -> void:
+	var id := _skill_ids[_skill_pick.selected]
+	var tiers: Array = TIERS.get(id, ["-", "-"])
+	var high := _runner().is_high_tier(id)
+	_tier_button.text = "Bậc %s" % tiers[1 if high else 0]
+	_tier_button.tooltip_text = "%s/%s" % [tiers[0], tiers[1]]
+
+
+func _runner() -> SkillRunner:
+	return _commander.skill_runner if _commander != null else null
+
+
+func _skill_data(id: StringName) -> SkillData:
+	for data in SkillRunner.SKILLS:
+		if data.id == id:
+			return data
+	return null
+
+
+## A skill already held gains a level (up to its max); a new one takes the first empty slot.
+func _add_skill() -> void:
+	var runner := _runner()
+	var id := _skill_ids[_skill_pick.selected]
+	if runner.state.active.has(id):
+		var level := mini(runner.state.get_level(id) + 1, _skill_data(id).get_max_level())
+		runner.set_skill_level(id, level)
+		_note.text = "%s lên cấp %d" % [id, level]
+	elif runner.set_skill_level(id, 1) == -1:
+		_note.text = "Đủ 3 ô, dùng Swap"
 	else:
-		get_tree().create_timer(delay, false).timeout.connect(fx)
+		_note.text = "Đã thêm %s" % id
+	_announce_slots()
 
 
-func _caster(s: Dictionary) -> Node3D:
-	return s.fox if _show_fox else null
-
-
-## The commander's gathering cast of skill on the fox, length seconds: its clip held on the last
-## frame, then each stage (the high tier's too when high) as CAST_SKILLS times it, then idle.
-func _cast_fox(s: Dictionary, skill: StringName, length: float, high: bool) -> void:
-	if not _show_fox:
+## Puts the picked skill into the picked slot; the skill there leaves, and a skill moved from
+## another slot keeps its level.
+func _swap_skill() -> void:
+	var runner := _runner()
+	var id := _skill_ids[_skill_pick.selected]
+	var slot := _slot_pick.selected
+	var old := runner.get_skill_id(slot)
+	if old == id:
 		return
-	var cast: Dictionary = CAST_SKILLS[skill]
-	_play_fox(s.anim, cast.clip, float(cast.get("clip_time", 0.0)), 0.0, float(cast.get("clip_to", -1.0)))
-	var stages: Array = (cast.get("stages", []) as Array).duplicate()
-	if high:
-		stages.append_array(cast.get("high_stages", []))
-	stages.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-	var tween := create_tween()
-	var at := 0.0
-	var end := length
-	for stage: Array in stages:
-		tween.tween_interval(float(stage[0]) - at)
-		at = float(stage[0])
-		var from := float(stage[2]) if stage.size() > 2 else 0.0
-		var time := float(stage[3]) if stage.size() > 3 else length - at
-		tween.tween_callback(_play_fox.bind(s.anim, stage[1], time, from))
-		if stage.size() > 4 and bool(stage[4]):
-			# The cast is over once this clip has played.
-			end = minf(end, at + time)
-	tween.tween_interval(end - at)
-	tween.tween_callback(func() -> void: (s.anim as AnimationPlayer).play(FOX_IDLE, CAST_RETURN_BLEND))
+	if old != &"":
+		runner.remove_skill(old)
+	runner.set_skill_slot(id, slot, maxi(runner.state.get_level(id), 1))
+	_note.text = "Ô %d: %s" % [slot + 1, id]
+	_announce_slots()
 
 
-## The fox's spinning swing squeezed into time seconds, then back to idle.
-func _spin_fox(s: Dictionary, time: float) -> void:
-	if not _show_fox:
+## The skill bar fills from the same signal the reward service sends in a run.
+func _announce_slots() -> void:
+	var runner := _runner()
+	EventBus.skill_slots_changed.emit(runner.state.active.duplicate(), [], runner.state.levels.duplicate())
+	for slot in SkillRunner.SLOT_IDS.size():
+		var id := runner.get_skill_id(slot)
+		if id != &"":
+			var total := _skill_data(id).get_value(&"cooldown", runner.get_level(slot))
+			EventBus.skill_cooldown_changed.emit(SkillRunner.SLOT_IDS[slot], runner.get_cooldown_left(slot), total)
+
+
+func _build_skill_bar() -> void:
+	var bar := SKILL_BAR_SCENE.instantiate() as Control
+	_ui.add_child(bar)
+	bar.anchor_top = 1.0
+	bar.anchor_bottom = 1.0
+	bar.offset_left = 38.0
+	bar.offset_right = 38.0 + bar.custom_minimum_size.x
+	bar.offset_top = -148.0
+	bar.offset_bottom = -148.0 + bar.custom_minimum_size.y
+#endregion
+
+
+#region Hit shapes
+## One toggle per skill: its hit queries are drawn as they run.
+func _build_hit_rows() -> void:
+	var title := Label.new()
+	title.text = "Hitbox:"
+	var flow := HFlowContainer.new()
+	flow.add_child(title)
+	for id in _skill_ids:
+		_hit_on[id] = false
+		var c := CheckButton.new()
+		c.text = String(id)
+		c.toggled.connect(func(on: bool) -> void: _hit_on[id] = on)
+		flow.add_child(c)
+	_rows.add_child(flow)
+
+
+## Called by every HitboxQuery while the lab runs; draws the shapes of a skill that is switched on.
+func _on_query(tag: StringName, shapes: Array, xform: Transform3D) -> void:
+	if not _hit_on.get(tag, false):
 		return
-	_play_fox(s.anim, FOX_SPIN, time)
-	get_tree().create_timer(time, false).timeout.connect(_play_fox.bind(s.anim, FOX_IDLE, 0.0))
+	for shape in shapes:
+		var mesh := MeshInstance3D.new()
+		mesh.mesh = (shape as Shape3D).get_debug_mesh()
+		mesh.material_override = _hit_material
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mesh)
+		mesh.global_transform = xform
+		_hit_shapes.append({"node": mesh, "until": _clock + HIT_SHAPE_LIFE})
 
 
-## Blade Rain on the fox: the summon over the swords' rise and lift, the sword pointed ahead while
-## they chase, then (low tier) idle as they fade, or (high tier) the finish.
-func _rain_fox(s: Dictionary, area: SkillAreaFx) -> void:
-	if not _show_fox:
+func _expire_hit_shapes() -> void:
+	for i in range(_hit_shapes.size() - 1, -1, -1):
+		if _clock >= float(_hit_shapes[i].until):
+			(_hit_shapes[i].node as Node).queue_free()
+			_hit_shapes.remove_at(i)
+#endregion
+
+
+#region Dummy
+func _build_dummy_row() -> void:
+	var row := HBoxContainer.new()
+	var title := Label.new()
+	title.text = "Dummy:"
+	row.add_child(title)
+	var type_pick := OptionButton.new()
+	for id in DUMMY_TYPES:
+		type_pick.add_item(String(id))
+	type_pick.item_selected.connect(func(index: int) -> void:
+		_dummy_type = index
+		_spawn_dummy())
+	row.add_child(type_pick)
+	var mode := Button.new()
+	mode.text = DUMMY_MODE_TEXT[_dummy_mode]
+	mode.pressed.connect(func() -> void:
+		_dummy_mode = wrapi(_dummy_mode + 1, 0, DUMMY_MODE_TEXT.size()) as DummyMode
+		mode.text = DUMMY_MODE_TEXT[_dummy_mode]
+		_apply_dummy_mode())
+	row.add_child(mode)
+	var back := Button.new()
+	back.text = "Đặt lại chỗ"
+	back.pressed.connect(func() -> void:
+		if is_instance_valid(_dummy):
+			_dummy.global_position = DUMMY_SPOT)
+	row.add_child(back)
+	_rows.add_child(row)
+
+
+func _spawn_dummy() -> void:
+	if is_instance_valid(_dummy):
+		_dummy.queue_free()
+	var scene := load(ENEMY_SCENE % DUMMY_TYPES[_dummy_type]) as PackedScene
+	_dummy = scene.instantiate() as Enemy
+	add_child(_dummy)
+	_dummy.global_position = DUMMY_SPOT
+	_dummy.spawn_grace = false
+	_dummy.is_in_spawn_zone = false
+	_dummy.change_state(Enums.EnemyState.ADVANCE)
+	_dummy.health.max_hp = DUMMY_HP
+	_dummy.health.hp = DUMMY_HP
+	_dummy.health.damaged.connect(_on_dummy_damaged)
+	_dummy.health.died.connect(_on_dummy_died)
+	_dummy_refill_at = _clock + DUMMY_REFILL
+	_apply_dummy_mode()
+
+
+## A boss runs its own attack choice, so Idle stops it whole; a regular enemy keeps its physics
+## (pushes and pulls still move it) and is held without a target in _steer_dummy.
+func _apply_dummy_mode() -> void:
+	if not is_instance_valid(_dummy):
 		return
-	var anim: AnimationPlayer = s.anim
-	_play_fox(anim, FOX_RAIN_SUMMON, area.rain_lift_end)
-	var tween := create_tween()
-	s["rain_tween"] = tween
-	tween.tween_interval(area.rain_lift_end)
-	tween.tween_callback(func() -> void:
-		_play_fox(anim, FOX_RAIN_POINT, 0.0)
-		s["face_rain"] = true)
-	var end := area.rain_lift_end + (area.rain_high_chase_time if s.high else area.rain_chase_time)
-	tween.tween_interval(end - area.rain_lift_end)
-	if s.high:
-		tween.tween_callback(_rain_finale_fox.bind(s, area))
-	else:
-		tween.tween_callback(_rain_done_fox.bind(s, CAST_RETURN_BLEND))
+	_dummy.set_physics_process(not (_dummy.is_boss() and _dummy_mode == DummyMode.IDLE))
+	_dummy.speed_multiplier = 1.0 if _dummy_mode == DummyMode.FREE else 0.0
+	if _dummy_mode == DummyMode.IDLE and not _dummy.is_boss():
+		_dummy.current_target = null
+		_dummy.change_state(Enums.EnemyState.ADVANCE)
 
 
-## Turns the fox (no clip) towards the middle of its Blade Rain's small swords.
-func _face_rain(s: Dictionary) -> void:
-	var fox: Node3D = s.fox
-	var centre := _fx.area_fx().blade_rain_centre(fox)
-	if centre == Vector3.INF:
+func _steer_dummy() -> void:
+	if not is_instance_valid(_dummy) or _dummy.is_dead or _commander == null:
 		return
-	var flat := Vector3(centre.x - fox.global_position.x, 0.0, centre.z - fox.global_position.z)
-	if flat.length() > 0.2:
-		fox.look_at(fox.global_position + flat, Vector3.UP, true)
-
-
-## Blade Rain over for the fox: back to idle, facing its pad's way again.
-func _rain_done_fox(s: Dictionary, blend: float) -> void:
-	s["face_rain"] = false
-	var fox: Node3D = s.fox
-	fox.look_at(fox.global_position + Vector3.BACK, Vector3.UP, true)
-	(s.anim as AnimationPlayer).play(FOX_IDLE, blend)
-
-
-## A click cut the chase short: the low tier swings its sword out after the swords, the high tier
-## goes into its finish now.
-func _rain_released(s: Dictionary, area: SkillAreaFx) -> void:
-	if not _show_fox:
+	if _dummy_mode == DummyMode.IDLE:
+		if not _dummy.is_boss():
+			_dummy.current_target = null
+			_dummy._retarget_timer = 0.0
+			if _dummy.current_state == Enums.EnemyState.CHASE or _dummy.current_state == Enums.EnemyState.ATTACK:
+				_dummy.change_state(Enums.EnemyState.ADVANCE)
 		return
-	var tween: Tween = s.get("rain_tween")
-	if tween != null and tween.is_valid():
-		tween.kill()
-	if s.high:
-		_rain_finale_fox(s, area)
+	if _dummy.current_target != _commander:
+		_dummy.set_target(_commander)
+
+
+func _refill_dummy_when_due() -> void:
+	if _clock < _dummy_refill_at:
 		return
-	var anim: AnimationPlayer = s.anim
-	s["face_rain"] = false
-	var length := anim.get_animation(FOX_RAIN_LAUNCH).length
-	_play_fox(anim, FOX_RAIN_LAUNCH, length / FOX_RAIN_LAUNCH_SPEED)
-	get_tree().create_timer(length / FOX_RAIN_LAUNCH_SPEED, false).timeout.connect(_rain_done_fox.bind(s, 0.05))
+	_dummy_refill_at = _clock + DUMMY_REFILL
+	if is_instance_valid(_dummy) and not _dummy.is_dead:
+		_dummy.health.hp = DUMMY_HP
 
 
-## High-tier Blade Rain's finish, from the end of the chase (now): the fox keeps facing the small
-## swords and holds its point until the tenth of them stabs down, then raises its sword and turns
-## the point down, stabs it straight down into the floor as the great sword starts down, holds the
-## kneel until the finish ends, then stands.
-func _rain_finale_fox(s: Dictionary, area: SkillAreaFx) -> void:
-	var count := maxi(area.rain_count, 1)
-	var drop := area.rain_finale_rise + float(count) * area.rain_finale_gap
-	drop += area.rain_small_fall_time + area.rain_big_pause
-	var raise_at := area.rain_finale_rise + float(mini(FOX_RAIN_RAISE_AFTER, count) - 1) * area.rain_finale_gap
-	var anim: AnimationPlayer = s.anim
-	var length := anim.get_animation(FOX_RAIN_FINALE).length
-	var tween := create_tween()
-	s["rain_tween"] = tween
-	tween.tween_interval(raise_at)
-	tween.tween_callback(func() -> void:
-		s["face_rain"] = false
-		_play_fox(anim, FOX_RAIN_RAISE, minf(FOX_RAIN_RAISE_TIME, drop - raise_at)))
-	tween.tween_interval(drop - raise_at)
-	tween.tween_callback(_play_fox.bind(anim, FOX_RAIN_FINALE, length / FOX_RAIN_SPEED))
-	tween.tween_interval(area.rain_big_fall_time + area.rain_big_hold)
-	tween.tween_callback(_rain_done_fox.bind(s, CAST_RETURN_BLEND))
+func _on_dummy_damaged(amount: int, _info: DamageInfo) -> void:
+	if _timer_skill != &"":
+		_timer_hits.append("%d ms (-%d)" % [roundi(_timer_ms), amount])
 
 
-## Sky Blade on the fox: it leaps along SkyLeap towards target and back (the holder moves, as the
-## commander's model does), and the blades set off from its sword as the first cut comes down.
-func _sky_leap_fox(s: Dictionary, target: Vector3, radius: float) -> void:
-	var fox: Node3D = s.fox
-	var anim: AnimationPlayer = s.anim
-	var sky: Dictionary = CAST_SKILLS[&"sky_blade"]
-	var clip_time := float(sky.clip_time)
-	var length := anim.get_animation(sky.clip).length
-	var from := fox.global_position
-	fox.look_at(Vector3(target.x, from.y, target.z), Vector3.UP, true)
-	_cast_fox(s, &"sky_blade", float(sky.time), false)
-	var tween := create_tween()
-	tween.tween_method(func(t: float) -> void:
-		fox.global_position = from + SkyLeap.model_offset(from, target, t), 0.0, length, clip_time)
-	tween.tween_callback(func() -> void:
-		fox.position = Vector3.ZERO
-		fox.look_at(fox.global_position + Vector3.BACK, Vector3.UP, true))
-	var high: bool = s.high
-	get_tree().create_timer(SkyLeap.CUT * clip_time / length, false).timeout.connect(func() -> void:
-		_fx.area_fx().play_sky_blade(target, radius, _fx.current_palette(), high, from, _blade_middle(fox)))
+## A dummy that still died (true damage over its HP) comes back a moment later.
+func _on_dummy_died() -> void:
+	get_tree().create_timer(1.0, false).timeout.connect(_spawn_dummy)
+#endregion
 
 
-## Middle of the fox's sword blade, in the world.
-func _blade_middle(fox: Node3D) -> Vector3:
-	var sword := fox.find_child("FoxSword", true, false) as MeshInstance3D
-	if sword == null:
-		return fox.global_position + Vector3.UP
-	return sword.global_transform * sword.get_aabb().get_center()
+#region Clock and cast bar
+func _build_timer() -> void:
+	_timer_label = Label.new()
+	_timer_label.anchor_left = 1.0
+	_timer_label.anchor_right = 1.0
+	_timer_label.offset_left = -640.0
+	_timer_label.offset_right = -12.0
+	_timer_label.offset_top = 12.0
+	_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_ui.add_child(_timer_label)
+	_update_timer_label()
 
 
-## Slides the station's fox through the dashes, each towards the cursor as it starts (like the
-## effect), then back onto its pad.
-func _fake_dashes(s: Dictionary, aim: Callable) -> void:
-	var fox: Node3D = s.fox
-	var area := _fx.area_fx()
-	var tween := create_tween()
-	var leg := {"from": Vector3.ZERO, "dir": Vector3.BACK}
-	for i in area.dash_count:
-		tween.tween_callback(func() -> void:
-			leg.from = fox.global_position
-			var to: Vector3 = aim.call()
-			var flat := Vector3(to.x - leg.from.x, 0.0, to.z - leg.from.z)
-			leg.dir = flat.normalized() if flat.length_squared() > 0.01 else Vector3.BACK
-			fox.look_at(fox.global_position + leg.dir, Vector3.UP, true)
-			_dash_fox(s, i, area))
-		# The last dash is a long lunge that slows into the spin.
-		var last := i == area.dash_count - 1
-		var distance := area.dash_distance(i)
-		tween.tween_method(func(k: float) -> void:
-			var eased := 1.0 - (1.0 - k) * (1.0 - k) if last else k
-			fox.global_position = (leg.from as Vector3) + (leg.dir as Vector3) * distance * eased,
-			0.0, 1.0, area.dash_duration(i))
-		if not last:
-			tween.tween_interval(maxf(area.dash_gap - area.dash_time, 0.0))
-	# The last clip spins as the ring sweeps (see _dash_fox).
-	tween.tween_interval(area.dash_ring_life + 0.3)
-	tween.tween_callback(func() -> void:
-		fox.position = Vector3.ZERO
-		fox.look_at(fox.global_position + Vector3.BACK, Vector3.UP, true)
-		_play_fox(s.anim, FOX_IDLE, 0.0))
-
-
-## Dash i's clip: the first two step, lunge and slash as their sweep starts (dash_time in); the last
-## steps into its lunge over its long dash, comes to the spin as the dash ends and spins through
-## the ring in dash_ring_sweep_time, with no stop between.
-func _dash_fox(s: Dictionary, i: int, area: SkillAreaFx) -> void:
-	var anim: AnimationPlayer = s.anim
-	var clip: StringName = FOX_DASHES[mini(i, FOX_DASHES.size() - 1)]
-	if not anim.has_animation(clip):
+func _update_timer_label() -> void:
+	if _timer_skill == &"":
+		_timer_label.text = "Chưa dùng skill"
 		return
-	var length := anim.get_animation(clip).length
-	if i < area.dash_count - 1:
-		_play_fox(anim, clip, length * area.dash_time / FOX_DASH_HIT)
+	var text := "%s: %d ms" % [_timer_skill, roundi(_timer_ms)]
+	if not _timer_hits.is_empty():
+		text += "\nTrúng: " + ", ".join(_timer_hits)
+	_timer_label.text = text
+
+
+func _build_cast_bar() -> void:
+	_bar = Control.new()
+	_bar.size = BAR_SIZE
+	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bar.visible = false
+	var back := ColorRect.new()
+	back.color = bar_back_color
+	back.size = BAR_SIZE
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bar.add_child(back)
+	_bar_fill = ColorRect.new()
+	_bar_fill.color = bar_fill_color
+	_bar_fill.size = Vector2(0.0, BAR_SIZE.y)
+	_bar_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bar.add_child(_bar_fill)
+	_bar_mark = ColorRect.new()
+	_bar_mark.color = bar_mark_color
+	_bar_mark.size = Vector2(2.0, BAR_SIZE.y)
+	_bar_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bar.add_child(_bar_mark)
+	var label := Label.new()
+	label.text = "Thi triển"
+	label.add_theme_font_size_override(&"font_size", BAR_LABEL_SIZE)
+	label.position = Vector2(0.0, -float(BAR_LABEL_SIZE) - 4.0)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bar.add_child(label)
+	_ui.add_child(_bar)
+
+
+func _on_skill_cast(skill_id: StringName, _slot: int, _level: int, _origin: Vector3, _radius: float) -> void:
+	_timer_skill = skill_id
+	_timer_ms = 0.0
+	_timer_hits.clear()
+	# The commander sets its cast time right after the runner announces the cast.
+	_start_cast_bar.call_deferred()
+
+
+func _start_cast_bar() -> void:
+	var casting: bool = _commander.get(&"is_using_skill") == true
+	_bar_total = float(_commander.get(&"_skill_timer")) if casting else 0.0
+	_bar_elapsed = 0.0
+	_bar_state = Bar.RUNNING if _bar_total > 0.0 else Bar.DONE
+	_bar_hold = BAR_DONE_HOLD
+	_bar_fill.color = bar_fill_color
+	_bar_keep = SkillRunner.keep_after(_timer_skill, _runner().is_high_tier(_timer_skill))
+	_bar_mark.visible = _bar_total > 0.0 and _bar_keep < _bar_total
+	if _bar_mark.visible:
+		_bar_mark.position.x = BAR_SIZE.x * _bar_keep / _bar_total - 1.0
+	_bar.visible = true
+
+
+func _on_skill_cast_interrupted(_skill_id: StringName) -> void:
+	if _bar_state != Bar.RUNNING:
 		return
-	var to_ring := area.dash_duration(i)
-	_play_fox(anim, clip, to_ring, 0.0, FOX_DASH_SPIN_FROM)
-	var spin_speed := (FOX_DASH_SPIN_TO - FOX_DASH_SPIN_FROM) / area.dash_ring_sweep_time
-	get_tree().create_timer(to_ring, false).timeout.connect(
-		_play_fox.bind(anim, clip, (length - FOX_DASH_SPIN_FROM) / spin_speed, FOX_DASH_SPIN_FROM))
+	_bar_state = Bar.CUT
+	_bar_hold = BAR_CUT_HOLD
+	_bar_fill.color = bar_cut_color
+
+
+func _update_cast_bar(delta: float) -> void:
+	if _bar_state == Bar.HIDDEN:
+		return
+	var paused := get_tree().paused
+	match _bar_state:
+		Bar.RUNNING:
+			if not paused:
+				_bar_elapsed += delta
+			if _bar_elapsed >= _bar_keep:
+				_bar_fill.color = bar_kept_color
+			if _bar_elapsed >= _bar_total or _commander.get(&"is_using_skill") != true:
+				_bar_state = Bar.DONE
+				_bar_elapsed = _bar_total
+		Bar.DONE, Bar.CUT:
+			if not paused:
+				_bar_hold -= delta
+			if _bar_hold <= 0.0:
+				_bar_state = Bar.HIDDEN
+				_bar.visible = false
+				return
+	var fraction := 1.0 if _bar_total <= 0.0 else clampf(_bar_elapsed / _bar_total, 0.0, 1.0)
+	if _bar_state == Bar.DONE:
+		fraction = 1.0
+	_bar_fill.size = Vector2(BAR_SIZE.x * fraction, BAR_SIZE.y)
+	var head := _commander.global_position + Vector3.UP * BAR_HEIGHT
+	_bar.visible = not _camera.is_position_behind(head)
+	_bar.position = _camera.unproject_position(head) - Vector2(BAR_SIZE.x * 0.5, BAR_SIZE.y)
+#endregion
 
 
 #region Panel
 func _build_globals() -> void:
-	_toggle("Auto cast", _auto, func(on: bool) -> void: _auto = on)
-	_toggle("No cooldown", _no_cooldown, func(on: bool) -> void:
-		_no_cooldown = on
-		if on:
-			for s in _stations:
-				s.ready_at = 0.0)
-	_button("Cast all", func() -> void:
-		for s in _stations:
-			_cast(s))
-	_button("Level 1", _cycle_level, &"level")
 	_button("Speed x1", _cycle_speed, &"speed")
 	_button("Pause", _toggle_pause, &"pause")
-	_toggle("Fox", _show_fox, func(on: bool) -> void:
-		_show_fox = on
-		for s in _stations:
-			(s.fox as Node3D).visible = on)
 	# Starts from the saved setting: the game keeps it (and this toggle changes it) on close.
-	_reduce_flash = GameState.get_setting(&"reduce_flash", false) == true
-	_toggle("Reduce flashing", _reduce_flash, func(on: bool) -> void:
-		_reduce_flash = on
-		EventBus.settings_changed.emit(&"settings", &"reduce_flash", on))
+	var reduce_flash: bool = GameState.get_setting(&"reduce_flash", false) == true
+	var c := CheckButton.new()
+	c.text = "Reduce flashing"
+	c.button_pressed = reduce_flash
+	c.toggled.connect(func(on: bool) -> void: EventBus.settings_changed.emit(&"settings", &"reduce_flash", on))
+	_globals.add_child(c)
 	_button("Sword: sword_base", _cycle_sword, &"sword")
 	_button("Clear VFX", func() -> void: _fx.clear())
 	_button("Floor: dark", _cycle_floor, &"floor")
-
-
-func _toggle(text: String, on: bool, cb: Callable) -> void:
-	var c := CheckButton.new()
-	c.text = text
-	c.button_pressed = on
-	c.toggled.connect(cb)
-	_globals.add_child(c)
 
 
 func _button(text: String, cb: Callable, key: StringName = &"") -> void:
@@ -440,71 +607,12 @@ func _button(text: String, cb: Callable, key: StringName = &"") -> void:
 		_toggles[key] = b
 
 
-## One row for the station picked in the first list: its skill list, tier, Cast and state.
-func _build_editor() -> void:
-	var row := HBoxContainer.new()
-	_station_pick = OptionButton.new()
-	_station_pick.custom_minimum_size.x = 210
-	for i in _stations.size():
-		_station_pick.add_item("")
-	_station_pick.item_selected.connect(func(index: int) -> void:
-		_selected = index
-		_refresh_editor())
-	row.add_child(_station_pick)
-	_skill_pick = OptionButton.new()
-	_skill_pick.custom_minimum_size.x = 140
-	for skill in SKILLS:
-		_skill_pick.add_item(String(skill))
-	_skill_pick.item_selected.connect(func(index: int) -> void:
-		var s := _stations[_selected]
-		s.skill = SKILLS[index]
-		s.ready_at = 0.0
-		_refresh_editor())
-	row.add_child(_skill_pick)
-	_tier_button = Button.new()
-	_tier_button.custom_minimum_size.x = 64
-	_tier_button.pressed.connect(func() -> void:
-		var s := _stations[_selected]
-		s.high = not s.high
-		_refresh_editor())
-	row.add_child(_tier_button)
-	var cast := Button.new()
-	cast.text = "Cast"
-	cast.pressed.connect(func() -> void: _cast(_stations[_selected]))
-	row.add_child(cast)
-	_state_label = Label.new()
-	_state_label.custom_minimum_size.x = 64
-	row.add_child(_state_label)
-	_rows.add_child(row)
-	_refresh_editor()
-
-
-func _refresh_editor() -> void:
-	if _station_pick == null:
-		return
-	for i in _stations.size():
-		_station_pick.set_item_text(i, "Trạm %d: %s %s" % [i + 1, _stations[i].skill, _tier_text(_stations[i])])
-	_station_pick.select(_selected)
-	var s := _stations[_selected]
-	_skill_pick.select(SKILLS.find(s.skill))
-	_tier_button.text = "Bậc %s" % _tier_text(s) if TIERS.has(s.skill) else _tier_text(s)
-	_tier_button.disabled = not TIERS.has(s.skill)
-
-
-## The station's rarity tier letter, or its level for skills that have real data.
-func _tier_text(s: Dictionary) -> String:
-	if TIERS.has(s.skill):
-		return TIERS[s.skill][1 if s.high else 0]
-	return "L%d" % _level
-
-
 ## A button outside the panel that hides and shows it; H does the same.
 func _build_panel_toggle() -> void:
 	var toggle := Button.new()
 	toggle.text = "Ẩn panel (H)"
 	toggle.position = Vector2(12, 12)
-	_panel.get_parent().add_child(toggle)
-	_panel.position.y += 40.0
+	_ui.add_child(toggle)
 	toggle.pressed.connect(_toggle_panel)
 	_toggles[&"panel"] = toggle
 
@@ -515,28 +623,9 @@ func _toggle_panel() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	# A left click off the panel cuts every Blade Rain short, as the skill will.
-	var click := event as InputEventMouseButton
-	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
-		var left := _fx.area_fx().release_blade_rain()
-		if left > 0.0:
-			# The click frees the stations casting it at once; the cut-short finish plays on.
-			for s in _stations:
-				if s.skill == &"blade_rain" and _time < s.busy_until:
-					_rain_released(s, _fx.area_fx())
-					s.busy_until = _time
-					var spec: Dictionary = VFX_ONLY[s.skill]
-					var rest := maxf(float(spec.cooldown) - float(spec.busy), 0.0)  # the same rest as a full cast
-					s.ready_at = s.busy_until + (NO_COOLDOWN_GAP if _no_cooldown else rest)
 	var key := event as InputEventKey
 	if key != null and key.pressed and not key.echo and key.keycode == KEY_H:
 		_toggle_panel()
-
-
-func _cycle_level() -> void:
-	_level = _level % 3 + 1
-	(_toggles[&"level"] as Button).text = "Level %d" % _level
-	_refresh_editor()
 
 
 func _cycle_speed() -> void:
@@ -556,129 +645,16 @@ func _toggle_pause() -> void:
 func _cycle_floor() -> void:
 	if _dark_ground == null:
 		_dark_ground = _ground.get_surface_override_material(0)
-		_dark_pad = (_stations[0].node.get_node("Pad") as MeshInstance3D).get_surface_override_material(0)
+		_dark_pad = _pad.get_surface_override_material(0)
 	_floor = wrapi(_floor + 1, 0, FLOORS.size())
-	var name := FLOORS[_floor]
-	var ground_mat: Material = FLOOR_MATERIALS.get(name, _dark_ground)
-	var pad_mat: Material = FLOOR_MATERIALS.get(name, _dark_pad)
-	_ground.set_surface_override_material(0, ground_mat)
-	for s in _stations:
-		(s.node.get_node("Pad") as MeshInstance3D).set_surface_override_material(0, pad_mat)
-	(_toggles[&"floor"] as Button).text = "Floor: %s" % name
+	var floor_name := FLOORS[_floor]
+	_ground.set_surface_override_material(0, FLOOR_MATERIALS.get(floor_name, _dark_ground))
+	_pad.set_surface_override_material(0, FLOOR_MATERIALS.get(floor_name, _dark_pad))
+	(_toggles[&"floor"] as Button).text = "Floor: %s" % floor_name
 
 
 func _cycle_sword() -> void:
 	_sword = wrapi(_sword + 1, 0, SWORDS.size())
 	EventBus.weapon_equipped.emit(SWORDS[_sword])
 	(_toggles[&"sword"] as Button).text = "Sword: %s" % SWORDS[_sword]
-#endregion
-
-
-#region Stations
-func _process(delta: float) -> void:
-	for s in _stations:
-		if s.get("face_rain", false):
-			# Steering the small swords: the fox turns to face their middle.
-			_face_rain(s)
-		var left := maxf(s.ready_at - _time, 0.0)
-		var busy: bool = _time < s.busy_until
-		var state := "busy" if busy else ("ready" if left <= 0.0 else "%.1f s" % left)
-		if s == _stations[_selected]:
-			_state_label.text = state
-		(s.label as Label3D).text = "%d. %s %s\n%s" % [_stations.find(s) + 1, s.skill, _tier_text(s), state]
-	if get_tree().paused:
-		return
-	_time += delta
-	for s in _stations:
-		if _auto and _time >= s.ready_at and _time >= s.busy_until:
-			_cast(s)
-
-
-func _cast(s: Dictionary) -> void:
-	if _time < s.busy_until:
-		return
-	var origin: Vector3 = (s.node as Node3D).global_position
-	var ahead := Vector3.BACK
-	var area := _fx.area_fx()
-	var busy := CAST_TIME
-	var cooldown := 0.0
-	match s.skill:
-		&"whirlwind":
-			_fx.play_whirlwind(origin, _value(s.skill, &"radius", 3.0), ahead, s.high)
-			_spin_fox(s, _fx.whirlwind_swing_time)
-		&"sword_wave":
-			# The high tier's upright blade leaves wave_cross_delay later, as the overhead chop lands.
-			_strike_fox(s, &"sword_wave_high" if s.high else &"sword_wave")
-			_fx.play_sword_wave(origin, ahead, _value(s.skill, &"width", 3.0),
-				_fx.wave_distance(_value(s.skill, &"range", 4.0), s.high), _wave_speed(), _fx.wave_start_offset, s.high)
-		&"firebomb":
-			_strike_fox(s, &"firebomb")
-			_fx.play_firebomb(origin, origin + ahead * AHEAD, _value(s.skill, &"radius", 2.5),
-				_value(s.skill, &"duration", 4.0), s.high)
-		&"blade_tempest":
-			# The tiered remake: one or two turns throwing its own waves, no channel.
-			_fx.play_tempest_blade(origin, ahead, _level, s.high)
-			busy = _fx.tempest_blade_time(s.high)
-			_spin_fox(s, busy - _fx.whirlwind_fade_time)
-		_:
-			var spec: Dictionary = VFX_ONLY[s.skill]
-			var radius: float = spec.radius[1 if s.high else 0]
-			busy = spec.busy
-			cooldown = spec.cooldown
-			if s.skill == &"blade_rain":
-				# Each tier lasts its own time; the cooldown keeps the same rest after it.
-				busy = area.blade_rain_length(s.high)
-				cooldown = busy + float(spec.cooldown) - float(spec.busy)
-			match s.skill:
-				&"ground_pound":
-					_after(_strike_fox(s, &"ground_pound"), area.play_ground_pound.bind(origin, radius,
-						_fx.current_palette(), s.high))
-				&"vortex_pull":
-					area.play_vortex_pull(origin, radius, _fx.current_palette(), s.high)
-					_cast_fox(s, &"vortex_pull", area.pull_time, s.high)
-				&"gravity_well":
-					# At the cursor, pulled in to the well's cast range from the pad.
-					area.play_gravity_well(area.well_point(origin, _fx._cursor_on_floor(origin.y)), radius,
-						_fx.current_palette(), _caster(s), s.high)
-					_cast_fox(s, &"gravity_well", area.well_time, false)
-				&"sky_blade":
-					# At the cursor, pulled into the leap's reach.
-					var target := SkyLeap.clamp_target(origin, _fx._cursor_on_floor(origin.y), ahead)
-					if _show_fox:
-						_sky_leap_fox(s, target, radius)
-					else:
-						area.play_sky_blade(target, radius, _fx.current_palette(), s.high, origin)
-				&"triple_dash":
-					# Each dash heads for the mouse on the floor as it starts.
-					var aim := _fx._cursor_on_floor.bind(origin.y)
-					if _show_fox:
-						var fox: Node3D = s.fox
-						area.play_triple_dash(fox.global_position, ahead, _fx.current_palette(), fox, s.high, aim)
-						_fake_dashes(s, aim)
-					else:
-						area.play_triple_dash(origin, ahead, _fx.current_palette(), null, s.high, aim)
-				&"blade_rain":
-					# Chases the mouse on the floor; with the mouse off the window it stays on the pad.
-					area.play_blade_rain(origin, radius, _fx.current_palette(), _fx._cursor_on_floor.bind(origin.y),
-						_caster(s), s.high)
-					_rain_fox(s, area)
-	if not VFX_ONLY.has(s.skill):
-		cooldown = _value(s.skill, &"cooldown", 5.0)
-	s.busy_until = _time + busy
-	s.ready_at = _time + (NO_COOLDOWN_GAP + busy if _no_cooldown else cooldown)
-
-
-func _value(skill: StringName, key: StringName, fallback: float) -> float:
-	if not _data.has(skill):
-		var path := DATA_DIR % skill
-		_data[skill] = load(path) as SkillData if ResourceLoader.exists(path) else null
-	var data: SkillData = _data[skill]
-	if data == null or not data.values.has(key):
-		return fallback
-	return data.get_value(key, _level)
-
-
-func _wave_speed() -> float:
-	var speed: Variant = GameConfig.get(&"skill_sword_wave_speed")
-	return float(speed) if speed != null else 20.0
 #endregion

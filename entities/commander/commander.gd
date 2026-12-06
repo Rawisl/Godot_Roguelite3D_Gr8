@@ -1,9 +1,7 @@
 extends CharacterBody3D
-# TODO(kiezroth): when skills carry their rarity tier, pass it to _start_cast in _try_skill so the
-# high tier of a gathering skill also plays its high_stages (Vortex Pull's chop as the pull starts),
-# and play the high tier's SKILL_CLIPS entry (Sword Wave B's slash then overhead chop).
 # TODO(kiezroth): when Blade Rain's high tier is cast, play its raise and finale clips as the
-# small swords stab down and the great sword lands, the way tests/skill_lab.gd times them.
+# small swords stab down and the great sword lands, the way _rain_finale_fox in tests/skill_lab.gd
+# timed them before the lab moved to the real commander (commit 4a651ee6).
 
 @export var stats: CharacterStats
 @export var debug_aim_marker: Node3D
@@ -17,7 +15,6 @@ extends CharacterBody3D
 @export var channel_spin_loop_end: float = 0.96
 
 # Combat & hit constants
-const COLLISION_LAYER_ENEMY: int = 3
 const WEAPON_DATA_PATH := "res://data/weapons/%s.tres"
 const WEAPON_SOURCE: StringName = &"weapon"
 const WEAPON_DEALT_BONUS: StringName = &"weapon_dealt_bonus"
@@ -54,6 +51,8 @@ const CAST_RETURN_BLEND := 0.35
 ## after the cast, then plays out at that speed. The Skill_* clips are built slow, to be sped up.
 const SKILL_CLIPS := {
 	&"sword_wave": {"clip": &"skill/Skill_SwordWave_C", "from": 0.5, "hit": 0.93, "lead": 0.1},
+	# The high tier's slash, then its overhead chop SwordWaveSkill.CROSS_DELAY later.
+	&"sword_wave_high": {"clip": &"skill/Skill_SwordWave_B", "from": 0.53, "hit": 0.93, "lead": 0.1},
 	&"firebomb": {"clip": &"skill/Skill_Throw_Left", "from": 0.45, "hit": 0.75, "lead": 0.1},
 	&"ground_pound": {"clip": &"skill/Melee_2H_Attack_Chop", "from": 0.67, "hit": 0.87, "lead": 0.1},
 }
@@ -203,6 +202,12 @@ var _skill_dash_index: int = -1
 var _slash_trails: Node
 var _battle_cry_cd_timer: float = 0.0
 var _battle_cry_active_timer: float = 0.0
+## A skill guarding the commander (Vortex Pull's high tier while it pulls): seconds left, and the
+## share of incoming damage it still takes; no knockback meanwhile.
+var _skill_guard_left: float = 0.0
+var _skill_guard_taken: float = 1.0
+## Seconds the spinning loop keeps playing for a skill that spins on (Blade Tempest).
+var _spin_loop_left: float = 0.0
 
 # Dodge state
 var is_dodging: bool = false
@@ -470,8 +475,6 @@ func drop_actions() -> void:
 	if is_attacking:
 		_interrupt_attack()
 	_interrupt_skill()
-	if skill_runner != null:
-		skill_runner.stop_channel()
 
 
 func refresh_aura() -> void:
@@ -485,8 +488,6 @@ func begin_cast(seconds: float) -> void:
 	if is_attacking:
 		_interrupt_attack()
 	_interrupt_skill()
-	if skill_runner != null:
-		skill_runner.stop_channel()
 	velocity.x = 0.0
 	velocity.z = 0.0
 	if _anim_player != null and _anim_player.has_animation(ANIM_CAST):
@@ -686,6 +687,10 @@ func _physics_in_town(camera: Camera3D, delta: float) -> void:
 
 
 func _update_cooldowns_and_timers(delta: float) -> void:
+	if _skill_guard_left > 0.0:
+		_skill_guard_left = maxf(0.0, _skill_guard_left - delta)
+	if _spin_loop_left > 0.0:
+		_spin_loop_left = maxf(0.0, _spin_loop_left - delta)
 	if is_instance_valid(_weapon_run_state) and _weapon_run_state.chain_cd > 0.0:
 		_weapon_run_state.chain_cd = maxf(0.0, _weapon_run_state.chain_cd - delta)
 	if _hit_reaction_timer > 0.0:
@@ -882,20 +887,28 @@ func _try_skill(slot: int) -> void:
 	if CAST_SKILLS.has(data.id):
 		if bool(CAST_SKILLS[data.id].get("leap", false)):
 			_aim_leap(aim_point)
-		_start_cast(data.id, _cast_time(data, skill_runner.get_level(slot)))
+		_start_cast(data.id, _cast_time(data, skill_runner.get_level(slot)), skill_runner.is_high_tier(data.id))
 		return
 	if HELD_SKILLS.has(data.id):
 		_start_held_skill(data.id)
+		return
+	var high_clip := StringName(String(data.id) + "_high")
+	if skill_runner.is_high_tier(data.id) and SKILL_CLIPS.has(high_clip):
+		_play_skill_clip(SKILL_CLIPS[high_clip])
 		return
 	if SKILL_CLIPS.has(data.id):
 		_play_skill_clip(SKILL_CLIPS[data.id])
 		return
 	# Whirlwind shares the spinning swing of the third combo hit until it gets its own clip.
 	var clip := ANIM_SKILL_SPIN
+	if data.id == &"blade_tempest":
+		# The commander spins for as long as the sweep turns.
+		_spin_loop_left = BladeTempestSkill.duration(skill_runner.is_high_tier(data.id))
+		_skill_timer = _spin_loop_left
 	if _anim_player != null and _anim_player.has_animation(clip):
-		# A channelled skill keeps spinning at its own speed instead of fitting the cast lock.
+		# A skill that spins on keeps spinning at its own speed instead of fitting the cast lock.
 		var speed := channel_spin_anim_speed
-		if not skill_runner.is_channeling():
+		if _spin_loop_left <= 0.0:
 			speed = _anim_player.get_animation(clip).length / maxf(0.01, anim_time)
 		_anim_player.play(clip, 0.05, speed)
 		# play() keeps going from where the clip is when the third combo hit is already
@@ -939,6 +952,25 @@ func start_cast(skill_id: StringName, length := -1.0, high_tier := false, target
 	return true
 
 
+## Seconds into Sky Blade's cast when the first cut ends and the blades leave the sword, from the
+## clip's length and the time the cast plays it over. SkyBladeSkill and SkillFxManager time the
+## blades and their hits from it.
+func get_sky_blade_cut_time() -> float:
+	var sky: Dictionary = CAST_SKILLS[&"sky_blade"]
+	if _anim_player == null or not _anim_player.has_animation(sky.clip):
+		return SkyBladeSkill.DEFAULT_CUT
+	return SkyLeap.cut_time(_anim_player.get_animation(sky.clip).length, float(sky.clip_time))
+
+
+## Middle of the sword blade in the world, where Sky Blade's blades set off; above the commander
+## when the model has no sword.
+func get_sword_middle() -> Vector3:
+	var sword := find_child("FoxSword", true, false) as MeshInstance3D
+	if sword == null or not sword.is_visible_in_tree():
+		return global_position + Vector3.UP
+	return sword.global_transform * sword.get_aabb().get_center()
+
+
 ## Sets a leaping cast to cut at the target (here when INF) pulled into SkyLeap's reach, the way
 ## SkillRunner places the skill, and faces it.
 func _aim_leap(target: Vector3) -> void:
@@ -955,6 +987,8 @@ func _aim_leap(target: Vector3) -> void:
 func _start_held_skill(skill_id: StringName) -> void:
 	_held_skill = skill_id
 	_held_length = float(HELD_SKILLS[skill_id])
+	if skill_id == &"blade_rain":
+		_held_length = BladeRainSkill.held_time(skill_runner.is_high_tier(skill_id))
 	_skill_timer = _held_length
 	_skill_locks_movement = true
 	_rain_released = false
@@ -1130,10 +1164,10 @@ func _land_leap() -> void:
 		model.position = Vector3.ZERO
 
 
-## Loops the spinning segment of the clip while the channel runs, and resumes it inside the loop
+## Loops the spinning segment of the clip while a skill spins on, and resumes it inside the loop
 ## when a hit clip cut it. Dodge and death play their own clips.
 func _keep_channel_spin_playing() -> void:
-	if skill_runner == null or not skill_runner.is_channeling():
+	if _spin_loop_left <= 0.0:
 		return
 	if is_dodging or is_dead or is_stunned or _anim_player == null:
 		return
@@ -1156,11 +1190,9 @@ func _try_dodge(camera: Camera3D) -> void:
 		return
 	if is_attacking:
 		_interrupt_attack()
-	var cut_cast := _cast_clip != &"" or _held_skill == &"blade_rain"
+	var cut_cast := _cast_clip != &"" or _held_skill == &"blade_rain" or _spin_loop_left > 0.0
 	if cut_cast:
 		_interrupt_skill()
-	if skill_runner != null:
-		skill_runner.stop_channel()
 	_start_dodge(camera, cut_cast)
 
 
@@ -1197,8 +1229,6 @@ func _start_dodge(camera: Camera3D, cut_cast := false) -> void:
 	_dodge_timer = stats.dodge_iframe if stats else 0.3
 	_dodge_cooldown_timer = stats.dodge_cooldown if stats else 1.5
 
-	set_collision_mask_value(COLLISION_LAYER_ENEMY, false)
-
 	var total_cd := stats.dodge_cooldown if stats else 1.5
 	EventBus.skill_cooldown_changed.emit(&"dodge", _dodge_cooldown_timer, total_cd)
 
@@ -1231,7 +1261,6 @@ func _end_dodge() -> void:
 	_dodge_timer = 0.0
 	velocity.x = 0.0
 	velocity.z = 0.0
-	set_collision_mask_value(COLLISION_LAYER_ENEMY, true)
 
 
 func _try_battle_cry() -> void:
@@ -1239,8 +1268,6 @@ func _try_battle_cry() -> void:
 		return
 	if health != null and health.hp <= 0:
 		return
-	if skill_runner != null:
-		skill_runner.stop_channel()
 	_start_battle_cry()
 
 
@@ -1283,10 +1310,9 @@ func _update_skill_movement(delta: float) -> void:
 		velocity.y -= _gravity * delta
 
 
-## True while a slot skill or Battle Cry runs, and for the whole Blade Tempest channel, which keeps
-## spinning after the cast lock ends.
+## True while a slot skill or Battle Cry runs (Blade Tempest's spin included).
 func _skill_anim_active() -> bool:
-	return is_using_skill or (skill_runner != null and skill_runner.is_channeling())
+	return is_using_skill
 
 
 ## Read every frame rather than at each way a skill can end (timer, cut, stun, death, channel end).
@@ -1329,6 +1355,10 @@ func _interrupt_skill() -> void:
 	if is_using_skill:
 		is_using_skill = false
 		_skill_timer = 0.0
+	if _spin_loop_left > 0.0:
+		# The sweep and its waves stop with the spin.
+		_spin_loop_left = 0.0
+		EventBus.skill_cast_interrupted.emit(&"blade_tempest")
 	if _held_skill != &"":
 		# Its logic and effect stop with it.
 		var held := _held_skill
@@ -1577,8 +1607,6 @@ func _try_attack() -> void:
 	if is_dodging or is_attacking or is_using_skill:
 		return
 	if attack_lock_left() > 0.0:
-		return
-	if skill_runner != null and skill_runner.is_channeling():
 		return
 	_start_attack(current_combo_hit)
 
@@ -1898,6 +1926,16 @@ func _rampage_bonus() -> float:
 	return 0.0
 
 
+## For seconds the commander takes only taken (0..1) of each hit and is not pushed back.
+func guard_skill(seconds: float, taken: float) -> void:
+	_skill_guard_left = maxf(seconds, 0.0)
+	_skill_guard_taken = clampf(taken, 0.0, 1.0)
+
+
+func end_skill_guard() -> void:
+	_skill_guard_left = 0.0
+
+
 func take_damage(damage_input: Variant) -> void:
 	if is_dead or is_untouchable() or _wave_state == &"BOSS_INTRO":
 		return
@@ -1921,6 +1959,8 @@ func take_damage(damage_input: Variant) -> void:
 		var effective_armor: float = clampf(stat_block.get_value(&"armor_pct") + buff_armor, 0.0, GameConfig.commander_armor_cap)
 		var skill_mult: float = stats.battle_cry_damage_mult if _battle_cry_active_timer > 0.0 else 1.0
 		final_amount = maxi(1, ceili(float(info.amount) * (1.0 - effective_armor) * skill_mult))
+		if _skill_guard_left > 0.0:
+			final_amount = maxi(1, ceili(float(final_amount) * _skill_guard_taken))
 
 	var processed_info := DamageInfo.new(
 		final_amount,
@@ -1931,7 +1971,7 @@ func take_damage(damage_input: Variant) -> void:
 	)
 	health.take_damage(processed_info)
 
-	var can_knockback: bool = not is_dodging and not _cast_iframe
+	var can_knockback: bool = not is_dodging and not _cast_iframe and _skill_guard_left <= 0.0
 	if can_knockback and info.knockback_force > 0.0 and health.hp > 0:
 		var kb_dir := info.hit_direction
 		kb_dir.y = 0.0
@@ -2196,8 +2236,6 @@ func _on_died() -> void:
 	if is_attacking:
 		_interrupt_attack()
 	_interrupt_skill()
-	if skill_runner != null:
-		skill_runner.stop_channel()
 	_refresh_aura()
 	if _anim_player != null and _anim_player.has_animation(ANIM_DEATH):
 		_anim_player.play(ANIM_DEATH)

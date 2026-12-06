@@ -13,6 +13,6 @@ values = Dictionary[StringName, PackedFloat32Array]({
 &"cast_range": PackedFloat32Array(13, 13, 13),
 &"cooldown": PackedFloat32Array(14, 13, 12),
 &"damage": PackedFloat32Array(90, 110, 130),
-&"pull_speed": PackedFloat32Array(3, 3, 3),
+&"pull_speed": PackedFloat32Array(6, 6, 6),
 &"radius": PackedFloat32Array(10, 10, 10)
 })
