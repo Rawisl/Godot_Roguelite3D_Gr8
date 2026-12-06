@@ -1,5 +1,6 @@
 extends MarginContainer
 
+const MOBILE_LAYOUT := preload("res://ui/mobile/menu_layout.tres")
 const LOGIN_SCENE := preload("res://ui/screens/login.tscn")
 const CREDITS_SCENE := preload("res://ui/screens/credits.tscn")
 const ROOM_SCRIPT := preload("res://levels/menu_room/menu_room.gd")
@@ -94,6 +95,11 @@ func _ready() -> void:
 	SaveManager.save_loaded.connect(_refresh_unread)
 	_set_drawer(false, false)
 	_apply_update_entries(UpdateLogEntry.load_latest())
+	if PhoneInput.enabled:
+		var fit_mobile := MOBILE_LAYOUT.apply.bind(_layout, %Encyclopedia, _update_log)
+		_layout.resized.connect(fit_mobile)
+		_update_log.visibility_changed.connect(fit_mobile)
+		fit_mobile.call()
 	_play.grab_focus()
 	if GameState.open_shop_in_menu:
 		GameState.open_shop_in_menu = false
@@ -132,6 +138,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _start_run() -> void:
 	if _leaving_menu or GameState.current != GameState.AppState.MAIN_MENU or ScreenManager.is_fading():
+		return
+	if OS.has_feature("phone_hud_preview"):
+		_leaving_menu = GameState.change_state(GameState.AppState.RUN_LOADING)
 		return
 	if GameState.run_load_status() in [ResourceLoader.THREAD_LOAD_INVALID_RESOURCE, ResourceLoader.THREAD_LOAD_FAILED]:
 		GameState.take_warmed_run()

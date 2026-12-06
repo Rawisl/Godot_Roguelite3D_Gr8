@@ -1228,3 +1228,17 @@ hud.emg.fortress_full,Thành đang đầy máu
 hud.emg.spent,-{value} Mithril
 credits.item.hud_art,Bộ ảnh giao diện HUD
 credits.by.team_hud_art,"Nhóm GR8 tạo, ảnh AI sinh từ prompt chữ do Claude và ChatGPT viết"
+phone.dodge,Lướt
+phone.mode_switch,Đổi chế độ
+phone.slot_wheel,Xây trụ
+phone.battle_cry,Khiêu khích
+phone.character_status,Nhân vật
+phone.emergency_repair,Sửa thành
+phone.hazard_enter,Vào thử thách
+phone.slot_highlight_toggle,Đánh dấu ô
+phone.show_ranges,Tầm trụ
+phone.camera_view,Góc nhìn
+phone.camera_recenter,Căn camera
+phone.hint.fight,Dùng cần di chuyển và chạm nút đánh hoặc Lướt.
+phone.hint.build,Chỉ huy: kéo cần để xem tường rồi chạm ô xây hoặc trụ.
+phone.skip,Bỏ qua

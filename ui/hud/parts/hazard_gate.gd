@@ -22,6 +22,11 @@ func _ready() -> void:
 	%Title.text = tr(&"hud.hazard.title")
 	%Subtitle.text = tr(&"hud.hazard.prompt")
 	%KeyLabel.text = _key_text()
+	if PhoneInput.enabled:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		pressed.connect(try_enter)
+		_key_cap.hide()
+		%Subtitle.hide()
 	EventBus.run_started.connect(_on_run_started)
 	EventBus.commander_mode_changed.connect(_on_mode_changed)
 	EventBus.pause_changed.connect(_on_pause_changed)

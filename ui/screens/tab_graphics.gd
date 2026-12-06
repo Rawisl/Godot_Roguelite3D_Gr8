@@ -21,6 +21,7 @@ var _preset: OptionButton
 var _shadow: OptionButton
 var _particles: OptionButton
 var _see_through: OptionButton
+var _fullscreen_listener: JavaScriptObject
 
 @onready var _mode_label: Label = %WindowModeLabel
 @onready var _mode: OptionButton = %WindowMode
@@ -51,6 +52,15 @@ func _ready() -> void:
 	for limit in DisplaySettings.FPS_LIMITS:
 		_fps.add_item(tr(&"settings.gfx.fps_none") if limit == 0 else UiFormat.tr_fmt(&"settings.gfx.fps", {"value": limit}))
 	_show_current()
+	if OS.has_feature("web"):
+		_fullscreen_listener = JavaScriptBridge.create_callback(func(_args: Array) -> void: _show_current())
+		var document := JavaScriptBridge.get_interface("document")
+		document.addEventListener("fullscreenchange", _fullscreen_listener)
+		document.addEventListener("fullscreenerror", _fullscreen_listener)
+		tree_exiting.connect(func() -> void:
+			document.removeEventListener("fullscreenchange", _fullscreen_listener)
+			document.removeEventListener("fullscreenerror", _fullscreen_listener))
+		_mode.get_popup().about_to_popup.connect(_show_current)
 	_mode.item_selected.connect(func(i: int) -> void: _change_window(&"window_mode", i))
 	_resolution.item_selected.connect(func(i: int) -> void: _change_window(&"resolution", DisplaySettings.RESOLUTIONS[i]))
 	_vsync.toggled.connect(func(on: bool) -> void: EventBus.settings_changed.emit(&"settings", &"vsync", on))
@@ -82,6 +92,9 @@ func has_pending() -> bool:
 	return not _revert.is_empty()
 
 func _change_window(key: StringName, value: Variant) -> void:
+	if key == &"window_mode" and OS.has_feature("web"):
+		JavaScriptBridge.eval("window.gr8ConfirmFullscreen(%s)" % ("true" if int(value) == DisplaySettings.FULLSCREEN else "false"))
+		return
 	var old: Variant = DisplaySettings.current(key)
 	if old == value:
 		return
@@ -163,7 +176,7 @@ func _show_quality() -> void:
 	_see_through.select(QualitySettings.SEE_THROUGH_STYLES.find(int(QualitySettings.current(&"see_through"))))
 
 func _show_current() -> void:
-	_mode.select(int(DisplaySettings.current(&"window_mode")))
+	_mode.select(int(bool(JavaScriptBridge.eval("!!(document.fullscreenElement || document.webkitFullscreenElement)"))) if OS.has_feature("web") else int(DisplaySettings.current(&"window_mode")))
 	_resolution.select(maxi(DisplaySettings.RESOLUTIONS.find(DisplaySettings.current(&"resolution")), 0))
 	_vsync.set_pressed_no_signal(bool(DisplaySettings.current(&"vsync")))
 	_fps.select(maxi(DisplaySettings.FPS_LIMITS.find(int(DisplaySettings.current(&"max_fps"))), 0))

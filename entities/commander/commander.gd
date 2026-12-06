@@ -162,6 +162,8 @@ func _ready() -> void:
 	EventBus.weapon_equipped.connect(_on_weapon_equipped)
 	EventBus.commander_enemy_killed.connect(_on_enemy_killed)
 	EventBus.run_started.connect(_on_progression_reset)
+	if PhoneInput.enabled:
+		EventBus.run_started.connect(_mode_switch.start_at_command_post, CONNECT_DEFERRED)
 	EventBus.level_up.connect(_on_level_up)
 	_sync_wave_state()
 	_sync_camera_view()
@@ -772,6 +774,13 @@ func _play_idle_when_free() -> void:
 func _update_aim(camera: Camera3D) -> void:
 	if _is_view_locked():
 		_aim_along_camera(camera)
+		return
+	if PhoneInput.enabled:
+		var stick := _move_input()
+		if not stick.is_zero_approx():
+			var forward := flat_forward(camera.global_basis)
+			aim_dir = (forward.cross(Vector3.UP) * stick.x - forward * stick.y).normalized()
+		aim_point = Vector3.INF
 		return
 	var viewport := get_viewport()
 	var mouse := viewport.get_mouse_position()

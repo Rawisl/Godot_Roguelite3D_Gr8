@@ -114,9 +114,18 @@ func _begin_recall() -> void:
 	EventBus.recall_started.emit(_timer)
 
 
+func start_at_command_post() -> void:
+	_arrive_at_post()
+
 func _finish_recall() -> void:
 	phase = Phase.ARRIVING
 	_timer = ARRIVE_TIME
+	_arrive_at_post()
+	EventBus.recall_completed.emit()
+	cooldown_left = _commander.get_stat(&"mode_switch_cooldown", 5.0)
+	EventBus.mode_switch_cooldown_started.emit(cooldown_left)
+
+func _arrive_at_post() -> void:
 	var post := _marker(&"CommandPost")
 	if post != null:
 		_commander.global_position = post.global_position
@@ -124,9 +133,6 @@ func _finish_recall() -> void:
 	_commander.velocity = Vector3.ZERO
 	EventBus.commander_mode_changed.emit(&"COMMANDER")
 	_release_enemy_aggro()
-	EventBus.recall_completed.emit()
-	cooldown_left = _commander.get_stat(&"mode_switch_cooldown", 5.0)
-	EventBus.mode_switch_cooldown_started.emit(cooldown_left)
 
 
 func _deploy() -> void:

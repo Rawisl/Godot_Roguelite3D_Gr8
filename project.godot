@@ -12,6 +12,7 @@ config_version=5
 
 config/name="Unyielding Twilight"
 run/main_scene="uid://255psr2byxet"
+run/main_scene.phone_hud_preview="res://tools/phone_hud_preview/preview.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="EndlessWar"
 config/features=PackedStringArray("4.7", "GL Compatibility")
