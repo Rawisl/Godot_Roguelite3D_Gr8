@@ -42,6 +42,7 @@ var _busy: Dictionary[StringName, bool] = {}  # slot_id -> true while a transact
 func _ready() -> void:
 	add_to_group(&"build_service")
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
+	EventBus.cycle_flag_reward.connect(_on_cycle_flag_reward.unbind(2))
 	EventBus.commander_mode_changed.connect(_on_mode_changed)
 	EventBus.run_started.connect(_on_run_started)
 	EventBus.level_up.connect(_on_level_up)
@@ -697,6 +698,10 @@ func _on_state_changed(new_state: StringName) -> void:
 	_wave_state = new_state
 	if new_state == &"PREP" and from_fight:
 		_heal_towers_for_prep()
+
+## A cycle flag called early pays the PREP heal with no PREP break.
+func _on_cycle_flag_reward() -> void:
+	_heal_towers_for_prep()
 
 ## Every standing tower gets back floor(prep_tower_heal_pct x max HP), capped at max HP.
 ## The Heal Station never heals by itself.

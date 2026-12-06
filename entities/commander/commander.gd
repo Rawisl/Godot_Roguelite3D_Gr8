@@ -155,6 +155,7 @@ func _ready() -> void:
 	_setup_hazard_trial_state()
 	_setup_weapon_swap()
 	EventBus.prep_started.connect(_on_prep_started)
+	EventBus.cycle_flag_reward.connect(_on_cycle_flag_reward)
 	EventBus.commander_mode_changed.connect(_on_mode_changed)
 	EventBus.state_changed.connect(_on_wave_state_changed.unbind(1))
 	EventBus.camera_frame_changed.connect(_on_camera_frame_changed)
@@ -1384,6 +1385,11 @@ func _on_wave_state_changed(new_state: StringName) -> void:
 
 
 func _on_prep_started(_cleared_wave: int, _prestige_gain: int, _seconds_left: float) -> void:
+	_grant_prep_heal()
+
+
+## A cycle flag called early pays the same heal as a PREP.
+func _on_cycle_flag_reward(_flag_wave: int, _prestige_gain: int) -> void:
 	_grant_prep_heal()
 
 

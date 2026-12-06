@@ -24,6 +24,9 @@ extends Node
 ## Warning before a flag that comes early, and before the boss once the last flag is cleared.
 @export var cycle_early_warning: float = 3.0
 @export var cycle_boss_warning: float = 5.0
+## Longest wait the clock gives one flag (or the boss). Without it the seconds an early clear saves
+## pile onto the next flag and the countdown keeps growing.
+@export var cycle_max_flag_wait: float = 120.0
 ## Bonus for clearing the last flag early, per game second left before the boss time. Gold grows
 ## with the cycle number; no XP, so an early clear does not snowball stats.
 @export var cycle_bonus_gold_per_sec: float = 1.0
