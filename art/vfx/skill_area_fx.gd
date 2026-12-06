@@ -30,8 +30,8 @@ extends Node
 ## the particle budget while the effect itself still plays.
 # TODO(kiezroth): when skills carry their rarity tier, pass the tier from skill_cast in
 # SkillFxManager to these play functions instead of always the low tier.
-# TODO(kiezroth): when Blade Rain has its skill logic, have SkillFxManager call
-# release_blade_rain when the player clicks to cut the cast short.
+# TODO(kiezroth): when Blade Rain's high tier is cast, have blade_rain_blades report each small
+# sword's landing spot and time in the finish, and the great sword's, so the skill logic hits there.
 
 const SLAM_SCENE := preload("res://art/vfx/boss_slam.tscn")
 ## Shader colour parameters read, in this order, to find the colour of a floor material.
@@ -1028,6 +1028,31 @@ func release_blade_rain() -> float:
 				sword["speed"] = (sword.vel as Vector3).length()
 			left = maxf(left, rain_launch_hold + rain_launch_time)
 	return left
+
+
+## Where the Blade Rain cast by caster stands, for its skill logic: "phase" is lift (rising, no
+## harm yet), chase (following the cursor), launch (low tier, flying on after a click, for
+## rain_launch_hold) or over (gone, fading, or in the high tier's finish). "blades" holds the middle
+## and the tip direction of each small sword, [Vector3, Vector3], and "length" their length.
+func blade_rain_blades(caster: Node3D) -> Dictionary:
+	var phase := &"over"
+	var blades: Array = []
+	for fx in _effects:
+		if fx.kind != &"blade_rain" or fx.caster != caster:
+			continue
+		var t: float = fx.elapsed
+		if t < rain_lift_end:
+			phase = &"lift"
+		elif t < float(fx.end) and not fx.released:
+			phase = &"chase"
+		elif fx.get("launched", false) and t < float(fx.end) + rain_launch_hold:
+			phase = &"launch"
+		else:
+			continue
+		for sword: Dictionary in fx.swords:
+			blades.append([sword.pos, (sword.tip as Vector3).normalized()])
+		break
+	return {"phase": phase, "blades": blades, "length": rain_sword_length}
 
 
 ## Seconds a Blade Rain shows when nothing cuts it short: the low tier until its swords have

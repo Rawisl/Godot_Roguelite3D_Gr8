@@ -133,6 +133,8 @@ var taunted_by_player: bool = false
 var taunt_timer: float = 0.0
 var stagger_timer: float = 0.0
 var knockback_immunity_timer: float = 0.0
+## Game seconds before a skill can stun the unit again.
+var stun_immunity_timer: float = 0.0
 ## Poise left; sword hits of the commander take it down. -1 until the first hit fills it from data.
 var poise_left: int = -1
 ## Game seconds left of the poise break (0 = not broken). It lies over the current state.
@@ -1490,6 +1492,8 @@ func _update_timers(delta: float) -> void:
  
 	if knockback_immunity_timer > 0.0:
 		knockback_immunity_timer = maxf(0.0, knockback_immunity_timer - delta)
+	if stun_immunity_timer > 0.0:
+		stun_immunity_timer = maxf(0.0, stun_immunity_timer - delta)
 	_tick_poise(delta)
  
 	if provoked_timer > 0.0:
@@ -2725,6 +2729,44 @@ func _start_sword_nudge(info: DamageInfo) -> void:
 	if dir.length_squared() <= 0.001:
 		return
 	_start_slide(dir.normalized() * data.sword_nudge, GameConfig.enemy_sword_nudge_time)
+
+
+## Moves the unit by offset over duration game seconds for a skill's push or pull: it slides,
+## easing out, and keeps doing what it was doing (a wind-up goes on, no stagger, no immunity).
+## Refused for bosses, knockback-immune units and dead or spawning ones. Returns whether it slides.
+func apply_skill_slide(offset: Vector3, duration: float) -> bool:
+	if is_dead or spawn_grace or is_boss() or is_in_group(&"boss") or knockback_immune:
+		return false
+	var flat := Vector3(offset.x, 0.0, offset.z)
+	if flat.length_squared() <= 0.0001:
+		return false
+	_start_slide(flat, duration)
+	return true
+
+
+## Stuns the unit for duration game seconds (at most enemy_stun_max_time): it stops where it is and
+## its wind-up is cancelled. A stun only refreshes, never adds up, and once it ends the unit cannot
+## be stunned for enemy_stun_immunity_time. Refused for bosses and dead or spawning units.
+func apply_stun(duration: float) -> bool:
+	if is_dead or spawn_grace or is_boss() or is_in_group(&"boss") or duration <= 0.0:
+		return false
+	if stun_immunity_timer > 0.0:
+		return false
+	var time := minf(duration, GameConfig.enemy_stun_max_time)
+	if current_state != Enums.EnemyState.STAGGER:
+		_knockback_origin = global_position
+		_previous_state = current_state
+	if current_state == Enums.EnemyState.ATTACK:
+		attack_windup_timer = 0.0
+		is_attacking_active = false
+	velocity.x = 0.0
+	velocity.z = 0.0
+	change_state(Enums.EnemyState.STAGGER)
+	stagger_timer = maxf(stagger_timer, time)
+	# Like a poise break, the stun sets no knockback immunity when it ends.
+	_poise_push = true
+	stun_immunity_timer = time + GameConfig.enemy_stun_immunity_time
+	return true
 
 
 ## Slides the unit by offset over duration game seconds, easing out, without touching its state.

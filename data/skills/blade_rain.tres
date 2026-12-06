@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SkillData" format=3 uid="uid://c4hms48kw6a76"]
+; AUTO-GENERATED from balance/balance.xlsx by tools/balance/generate.py. Edit the table, not this file.
+
+[ext_resource type="Script" path="res://common/skill_data.gd" id="1_3mgn1"]
+
+[resource]
+script = ExtResource("1_3mgn1")
+id = &"blade_rain"
+name_key = &"skill.blade_rain.name"
+description_key = &"skill.blade_rain.desc"
+values = Dictionary[StringName, PackedFloat32Array]({
+&"cooldown": PackedFloat32Array(20, 19, 18),
+&"damage": PackedFloat32Array(6, 8, 10),
+&"hit_interval": PackedFloat32Array(0.3, 0.3, 0.3),
+&"launch_damage": PackedFloat32Array(15, 19, 23),
+&"radius": PackedFloat32Array(4, 4, 4)
+})

@@ -30,8 +30,10 @@ extends Node
 ## Tempest Blade is its rarity-tier remake, drawn whole here without the channel.
 ## Ground Pound, Vortex Pull, Gravity Well, Sky Blade, Triple Dash and Blade Rain are drawn by a
 ## SkillAreaFx made as a child here, in the equipped sword's palette. Blade Rain chases the mouse
-## cursor on the floor. Nothing is added to the commander scene. A gathering skill cut during its
-## cast (EventBus.skill_cast_interrupted) loses its effect at once.
+## cursor on the floor; a click (EventBus.skill_release_requested) sends its swords off. Triple
+## Dash aims each dash where the commander aims. Nothing is added to the commander scene. A
+## gathering skill cut during its cast (EventBus.skill_cast_interrupted) loses its effect at once.
+## The manager is in the skill_fx group: Blade Rain's skill logic reads its swords from area_fx().
 # TODO(kiezroth): when Blade Tempest's logic becomes the tiered burst (one or two turns throwing
 # its own waves), route its skill_cast to play_tempest_blade and drop the channel and
 # skill_wave_fired path.
@@ -199,6 +201,7 @@ var _area: SkillAreaFx
 
 func _ready() -> void:
 	add_to_group(ParticleBudget.GROUP)
+	add_to_group(&"skill_fx")
 	# A small sphere like the SwordHit dust. Billboard particles draw a black square at the
 	# emitter on the Compatibility renderer.
 	_particle_mesh = SphereMesh.new()
@@ -223,6 +226,7 @@ func _ready() -> void:
 	EventBus.skill_wave_fired.connect(_on_skill_wave_fired)
 	EventBus.skill_channel_ended.connect(_on_skill_channel_ended)
 	EventBus.skill_cast_interrupted.connect(_on_skill_cast_interrupted)
+	EventBus.skill_release_requested.connect(_on_skill_release_requested)
 	EventBus.settings_changed.connect(_on_settings_changed)
 	EventBus.run_started.connect(clear)
 	EventBus.weapon_equipped.connect(_on_weapon_equipped)
@@ -258,7 +262,7 @@ func _on_skill_cast(skill_id: StringName, _slot: int, level: int, origin: Vector
 			_area.play_sky_blade(origin, radius, current_palette(), false, c.global_position if c != null else Vector3.INF)
 		&"triple_dash":
 			_area.play_triple_dash(origin, _aim_dir(), current_palette(), _get_commander(), false,
-				_cursor_on_floor.bind(origin.y))
+				_commander_aim.bind(origin.y))
 		&"blade_rain":
 			_area.play_blade_rain(origin, radius, current_palette(), _cursor_on_floor.bind(origin.y),
 				_get_commander())
@@ -283,6 +287,22 @@ func _on_skill_channel_ended(skill_id: StringName) -> void:
 ## A gathering skill cut during its cast: its effect goes at once.
 func _on_skill_cast_interrupted(skill_id: StringName) -> void:
 	_area.cancel(skill_id)
+
+
+func _on_skill_release_requested(skill_id: StringName) -> void:
+	if skill_id == &"blade_rain":
+		_area.release_blade_rain()
+
+
+## Where the commander aims on the floor (what Triple Dash's logic dashes at), the cursor on the
+## floor at height y when it has no aim point.
+func _commander_aim(y: float) -> Variant:
+	var c := _get_commander()
+	if c != null:
+		var at: Variant = c.get(&"aim_point")
+		if at is Vector3 and at != Vector3.INF:
+			return at
+	return _cursor_on_floor(y)
 
 
 func _on_settings_changed(_section: StringName, key: StringName, value: Variant) -> void:

@@ -3,7 +3,8 @@ extends Control
 
 const COMMANDER := &"COMMANDER"
 
-## Same pool as RewardService, to find each skill's icon and name, merge results included.
+## Same pool as RewardService, to find each skill's icon and name, merge results included. Active
+## skills the pool does not hold yet (given from the cheat panel) are found in SkillRunner.SKILLS.
 @export var pool: RewardPool
 
 @export var passive := false
@@ -76,4 +77,10 @@ func _is_merged(id: StringName) -> bool:
 	return pool.recipes.any(func(recipe) -> bool: return recipe != null and recipe.result != null and recipe.result.id == id)
 
 func _find_skill(id: StringName) -> SkillData:
-	return pool.find_skill(id) if pool != null else null
+	var data := pool.find_skill(id) if pool != null else null
+	if data != null or id == &"":
+		return data
+	for skill in SkillRunner.SKILLS:
+		if skill.id == id:
+			return skill
+	return null

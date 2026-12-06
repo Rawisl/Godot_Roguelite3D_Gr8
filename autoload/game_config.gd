@@ -192,6 +192,10 @@ extends Node
 @export var enemy_attack_lunge_time: float = 0.15
 ## Game seconds the sword nudge (EnemyData.sword_nudge) takes; it eases out.
 @export var enemy_sword_nudge_time: float = 0.1
+## A skill stun holds a unit at most this many game seconds; after it ends the unit cannot be
+## stunned again for enemy_stun_immunity_time.
+@export var enemy_stun_max_time: float = 1.5
+@export var enemy_stun_immunity_time: float = 3.0
 @export var retarget_batch_size: int = 8
 @export var spawn_grace_max_time: float = 10.0
 @export var frenzy_speed_mult: float = 1.5
