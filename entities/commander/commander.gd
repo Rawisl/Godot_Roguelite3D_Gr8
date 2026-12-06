@@ -4,7 +4,7 @@ extends CharacterBody3D
 # and play the high tier's SKILL_CLIPS entry (Sword Wave B's slash then overhead chop).
 # TODO(kiezroth): when Ground Pound, Triple Dash and Blade Rain have their skill logic, give them
 # their clips in SKILL_CLIPS (2H chop, the three Skill_TripleDash clips, Blade Rain's summon, point,
-# launch on a click and finale as the great sword lands) the way tests/_skill_lab.gd times them.
+# launch on a click and finale as the great sword lands) the way tests/skill_lab.gd times them.
 # TODO(kiezroth): when Gravity Well, Vortex Pull and Sky Blade have their skill logic, cast them
 # through the skill slot (or start_cast) and have the logic stop on EventBus.skill_cast_interrupted.
 

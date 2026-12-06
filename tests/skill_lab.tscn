@@ -1,0 +1,207 @@
+[gd_scene format=3 uid="uid://gb185fgx6dar"]
+
+[ext_resource type="Script" uid="uid://dntgvmjqp32d5" path="res://tests/skill_lab.gd" id="1_lab"]
+[ext_resource type="Script" uid="uid://s8tk5ayl5tn6" path="res://art/vfx/skill_fx_manager.gd" id="2_fx"]
+
+[sub_resource type="Environment" id="Env"]
+background_mode = 1
+background_color = Color(0.055, 0.063, 0.086, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.42, 0.44, 0.5, 1)
+ambient_light_energy = 0.35
+
+[sub_resource type="PlaneMesh" id="GroundMesh"]
+size = Vector2(160, 120)
+
+[sub_resource type="StandardMaterial3D" id="GroundMat"]
+albedo_color = Color(0.094, 0.106, 0.133, 1)
+
+[sub_resource type="CylinderMesh" id="PadMesh"]
+top_radius = 5.6
+bottom_radius = 5.6
+height = 0.01
+radial_segments = 48
+
+[sub_resource type="StandardMaterial3D" id="PadMat"]
+albedo_color = Color(0.137, 0.153, 0.2, 1)
+
+[node name="SkillLab" type="Node3D"]
+script = ExtResource("1_lab")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.707, -0.5, 0.5, 0, 0.707, 0.707, -0.707, -0.5, 0.5, 0, 10, 0)
+light_color = Color(0.8, 0.84, 0.95, 1)
+light_energy = 0.55
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+mesh = SubResource("GroundMesh")
+surface_material_override/0 = SubResource("GroundMat")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.6668, 0.7452, 0, -0.7452, 0.6668, -7, 38, 34)
+current = true
+fov = 45.0
+far = 400.0
+
+[node name="SkillFxManager" type="Node" parent="."]
+script = ExtResource("2_fx")
+
+[node name="Stations" type="Node3D" parent="."]
+
+[node name="Station1" type="Node3D" parent="Stations"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 0, -8)
+
+[node name="Pad" type="MeshInstance3D" parent="Stations/Station1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.004, 0)
+mesh = SubResource("PadMesh")
+surface_material_override/0 = SubResource("PadMat")
+
+[node name="Label" type="Label3D" parent="Stations/Station1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 0)
+billboard = 1
+no_depth_test = true
+font_size = 64
+outline_size = 12
+pixel_size = 0.01
+text = "-"
+
+[node name="Station2" type="Node3D" parent="Stations"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -8)
+
+[node name="Pad" type="MeshInstance3D" parent="Stations/Station2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.004, 0)
+mesh = SubResource("PadMesh")
+surface_material_override/0 = SubResource("PadMat")
+
+[node name="Label" type="Label3D" parent="Stations/Station2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 0)
+billboard = 1
+no_depth_test = true
+font_size = 64
+outline_size = 12
+pixel_size = 0.01
+text = "-"
+
+[node name="Station3" type="Node3D" parent="Stations"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -8)
+
+[node name="Pad" type="MeshInstance3D" parent="Stations/Station3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.004, 0)
+mesh = SubResource("PadMesh")
+surface_material_override/0 = SubResource("PadMat")
+
+[node name="Label" type="Label3D" parent="Stations/Station3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 0)
+billboard = 1
+no_depth_test = true
+font_size = 64
+outline_size = 12
+pixel_size = 0.01
+text = "-"
+
+[node name="Station4" type="Node3D" parent="Stations"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, -8)
+
+[node name="Pad" type="MeshInstance3D" parent="Stations/Station4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.004, 0)
+mesh = SubResource("PadMesh")
+surface_material_override/0 = SubResource("PadMat")
+
+[node name="Label" type="Label3D" parent="Stations/Station4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 0)
+billboard = 1
+no_depth_test = true
+font_size = 64
+outline_size = 12
+pixel_size = 0.01
+text = "-"
+
+[node name="Station5" type="Node3D" parent="Stations"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 0, 8)
+
+[node name="Pad" type="MeshInstance3D" parent="Stations/Station5"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.004, 0)
+mesh = SubResource("PadMesh")
+surface_material_override/0 = SubResource("PadMat")
+
+[node name="Label" type="Label3D" parent="Stations/Station5"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 0)
+billboard = 1
+no_depth_test = true
+font_size = 64
+outline_size = 12
+pixel_size = 0.01
+text = "-"
+
+[node name="Station6" type="Node3D" parent="Stations"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 8)
+
+[node name="Pad" type="MeshInstance3D" parent="Stations/Station6"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.004, 0)
+mesh = SubResource("PadMesh")
+surface_material_override/0 = SubResource("PadMat")
+
+[node name="Label" type="Label3D" parent="Stations/Station6"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 0)
+billboard = 1
+no_depth_test = true
+font_size = 64
+outline_size = 12
+pixel_size = 0.01
+text = "-"
+
+[node name="Station7" type="Node3D" parent="Stations"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 8)
+
+[node name="Pad" type="MeshInstance3D" parent="Stations/Station7"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.004, 0)
+mesh = SubResource("PadMesh")
+surface_material_override/0 = SubResource("PadMat")
+
+[node name="Label" type="Label3D" parent="Stations/Station7"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 0)
+billboard = 1
+no_depth_test = true
+font_size = 64
+outline_size = 12
+pixel_size = 0.01
+text = "-"
+
+[node name="Station8" type="Node3D" parent="Stations"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, 8)
+
+[node name="Pad" type="MeshInstance3D" parent="Stations/Station8"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.004, 0)
+mesh = SubResource("PadMesh")
+surface_material_override/0 = SubResource("PadMat")
+
+[node name="Label" type="Label3D" parent="Stations/Station8"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 0)
+billboard = 1
+no_depth_test = true
+font_size = 64
+outline_size = 12
+pixel_size = 0.01
+text = "-"
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="Panel" type="PanelContainer" parent="UI"]
+offset_left = 12.0
+offset_top = 12.0
+offset_right = 572.0
+offset_bottom = 60.0
+
+[node name="Box" type="VBoxContainer" parent="UI/Panel"]
+
+[node name="Title" type="Label" parent="UI/Panel/Box"]
+text = "SKILL LAB  (editor 3D camera override to fly around)"
+
+[node name="Globals" type="HFlowContainer" parent="UI/Panel/Box"]
+unique_name_in_owner = true
+
+[node name="Rows" type="VBoxContainer" parent="UI/Panel/Box"]
+unique_name_in_owner = true
