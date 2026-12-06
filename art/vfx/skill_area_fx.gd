@@ -2,27 +2,36 @@ class_name SkillAreaFx
 extends Node
 ## Visuals of the area skills that reuse the slam and Whirlwind looks. SkillFxManager makes one as
 ## its child and hands it these casts:
-## - Ground Pound: the Bulwark slam (contact flash, air rush, dust) round the commander in the
-##   colours of the equipped sword, with cracks in darker shades of the floor under the stomp, and
-##   small blocks of that floor thrown out round it, in its colour; the high tier throws the blocks higher and
-##   farther and puffs thicker dust
-## - Vortex Pull: a dark disc with a bold rim fades in on the floor growing out to the radius, and a half-sphere
-##   field fades in growing out from its centre, both reaching full size together; wind streaks
-##   inside fly straight in at the caster near the end, and both shrink back to the centre as they
-##   fade out;
-##   the high tier adds a flash at the centre when the pull ends
+## - Ground Pound: the Bulwark slam (contact flash, dust) round the commander in the colours of
+##   the equipped sword, with cracks in darker shades of the floor under the stomp, and small
+##   blocks of that floor thrown out round it, in its colour; the high tier adds the slam's air
+##   rush, throws the blocks higher and farther and puffs thicker dust
+## - Vortex Pull: a dark disc with a bold rim fades in on the floor growing out to the radius, and
+##   a half-sphere field fades in growing out from its centre, both reaching full size together,
+##   then fade out (the low tier only slows). The high tier pulls: wind streaks inside fly
+##   straight in at the caster near the end, both shrink back to the centre as they fade out, and
+##   a flash goes off at the centre when the pull ends
 ## - Gravity Well: a black sphere high over the cast point with arcs in the sword's colours turning
-##   round it, over the same disc as Vortex Pull. Rubble of the floor rises round it and bobs in
-##   the air while the sphere squeezes down and shakes; the sphere bursts back out under a white
-##   impact frame (sharp black spikes and ink rays from a white centre, the rubble flying far out
-##   and the caster in black),
-##   then pops out with a flash and the slam's pressure wave on the floor, with big dust clouds
-##   rolling out in the floor colour
+##   round it, over the same disc as Vortex Pull. Rubble of the floor rises round it, bobs in the
+##   air and bunches up round the sphere while it squeezes down and shakes; then the rubble flies
+##   far out, the sphere pops with a flash and the slam's pressure wave on the floor, and big dust
+##   clouds roll out in the floor colour. The high tier is bigger and bursts under a white impact
+##   frame (sharp black spikes and ink rays from a white centre, the rubble and caster in black)
+## - Sky Blade: two Sword Wave crescents crossing in an X fall onto the cast point, cracking the
+##   floor along the X with a flash; the high tier has a bigger flash
+## - Triple Dash: a Whirlwind sweep across a cone after each dash and a full turn after the last, with
+##   afterimages of the caster and a neon trail behind its body; the high tier adds an air rush
+## - Blade Rain: ghost swords rise round the caster, line up on the circle, then chase the cursor
+##   with some swing; the high tier ends with a big sword dropping onto a rune circle, a full
+##   slam and an impact frame
+## - Shockwave: the slam's air rush alone, for the high-tier Whirlwind
 ## Every effect runs on game time (follows x2 / x3, holds while paused), reduced flashing turns
 ## the flashes, white heads and the impact frame off, and dust, rocks and rubble are skipped over
 ## the particle budget while the effect itself still plays.
 # TODO(kiezroth): when skills carry their rarity tier, pass the tier from skill_cast in
 # SkillFxManager to these play functions instead of always the low tier.
+# TODO(kiezroth): when Blade Rain has its skill logic, have SkillFxManager call
+# release_blade_rain when the player clicks to cut the cast short.
 
 const SLAM_SCENE := preload("res://art/vfx/boss_slam.tscn")
 ## Shader colour parameters read, in this order, to find the colour of a floor material.
@@ -41,6 +50,186 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 ## Impact frame: the white screen, and the black every shape left on it is drawn in.
 @export var impact_screen_material: ShaderMaterial = preload("res://art/materials/skill_impact_screen.tres")
 @export var impact_silhouette_material: Material = preload("res://art/materials/skill_impact_silhouette.tres")
+
+## Crescent of the falling blades (the Sword Wave look), recoloured per cast.
+@export var blade_material: ShaderMaterial = preload("res://art/materials/skill_sword_wave.tres")
+
+@export_group("Sky Blade")
+## Cut marks of the blades on the floor; their colours come from the floor under the hit.
+@export var slash_scar_material: ShaderMaterial = preload("res://art/materials/skill_slash_scar.tres")
+## Two crescents in an X come down onto the cast point over this many metres in sky_fall_time
+## seconds, each sky_blade_width wide tip to tip (sky_high_blade_width on the high tier), then
+## fade over sky_blade_fade. They come at sky_fall_angle degrees from straight down, from the
+## caster's side, as its cuts from the air go.
+@export var sky_blade_height := 6.0
+@export_range(0.0, 80.0) var sky_fall_angle := 45.0
+@export var sky_blade_width := 5.0
+@export var sky_high_blade_width := 7.5
+@export var sky_fall_time := 0.15
+@export var sky_blade_fade := 0.15
+## The second blade falls this many seconds after the first (the commander cuts twice).
+@export var sky_blade_stagger := 0.1
+## Angle in degrees of each arm of the X from the camera's right, seen from above.
+@export var sky_cross_angle := 45.0
+## Each blade leaves a straight cut as long as it is wide, along its arm of the X: seconds it
+## stays, and how much darker than the floor its core and the band round it are. Then the centre
+## flash size per tier.
+@export var sky_scar_hold := 2.0
+@export_range(0.0, 1.0) var sky_scar_core_dark := 0.85
+@export_range(0.0, 1.0) var sky_scar_halo_dark := 0.45
+@export var sky_flash_diameter := 0.6
+@export var sky_high_flash_diameter := 1.4
+
+@export_group("Triple Dash")
+## Trail look of the sweeps (the Whirlwind sweep) and of the afterimages.
+@export var whirlwind_material: ShaderMaterial = preload("res://art/materials/skill_whirlwind.tres")
+@export var ghost_material: ShaderMaterial = preload("res://art/materials/skill_ghost.tres")
+## Dashes: how many, metres each, seconds each moves, and seconds from one start to the next.
+@export var dash_count := 3
+@export var dash_length := 2.0
+@export var dash_time := 0.2
+@export var dash_gap := 0.4
+## Each dash but the last ends in a Whirlwind sweep across a cone ahead: its reach, the cone
+## (degrees), its height, seconds the sweep takes to cross it and seconds it lives in all. The
+## first sweeps from the caster's right to its left (counter-clockwise seen from above), as its
+## forehand slash on the right-foot lunge goes, the next one back again.
+@export var dash_slash_reach := 3.0
+@export var dash_slash_cone := 90.0
+@export var dash_slash_height := 0.6
+@export var dash_slash_sweep_time := 0.12
+@export var dash_slash_life := 0.2
+## The last dash goes on dash_spin_time + dash_spin_pause longer than the others, and
+## dash_last_length metres instead of dash_length (a long lunge, no stop before the spin); as it ends
+## a sweep starts where the first one did and turns dash_ring_degrees round (a full turn and a bit,
+## the way the first went, as the commander spins) in dash_ring_sweep_time, living dash_ring_life
+## in all; the high tier adds the slam's air rush.
+@export var dash_spin_time := 0.15
+@export var dash_spin_pause := 0.25
+@export var dash_last_length := 3.0
+@export var dash_ring_radius := 3.0
+@export var dash_ring_degrees := 390.0
+@export var dash_ring_sweep_time := 0.3
+@export var dash_ring_life := 0.45
+## High tier: the slam's air rush from the last sweep starts once the sweep has turned half a
+## turn and reaches dash_wave_radius metres.
+@export var dash_wave_radius := 6.6
+## High tier: the cone sweeps open this many degrees wider, and every sweep and the air rush
+## reach this many times as far.
+@export var dash_high_cone_extra := 45.0
+@export var dash_high_reach_scale := 1.2
+## Over the last part of its turn (this many degrees) the last sweep closes into an even full
+## ring, so its tail never breaks off as the head comes round again.
+@export var dash_ring_close := 120.0
+## Inner edge of the sweeps as a part of their radius, and room round them for the soft edge.
+## The cone sweeps narrow towards the end of their trail by dash_sweep_taper (0 to 1), so they
+## end in a point rather than a straight cut.
+@export var dash_sweep_inner := 0.35
+@export_range(0.0, 1.0) var dash_sweep_taper := 0.9
+@export var dash_ring_margin := 0.3
+## An afterimage of the caster is left dash_ghost_delay into each dash; only one shows at a time,
+## so each new one takes the place of the last. The last one fades over dash_ghost_fade at the end.
+@export var dash_ghost_delay := 0.1
+@export var dash_ghost_fade := 0.2
+## Neon trail behind the caster's body while it dashes, like Blade Rain's but wider and shorter:
+## it follows the body's middle at dash_trail_height, dash_trail_width metres tall and
+## dash_trail_thickness thin, reaching back dash_trail_time seconds; it ends as the dash does.
+@export var dash_trail_height := 0.6
+@export var dash_trail_width := 0.7
+@export var dash_trail_thickness := 0.08
+@export var dash_trail_time := 0.2
+
+@export_group("Blade Rain")
+@export var ghost_sword_material: ShaderMaterial = preload("res://art/materials/skill_ghost_sword.tres")
+@export var rune_circle_material: ShaderMaterial = preload("res://art/materials/skill_rune_circle.tres")
+## The swords' black outline in an impact frame.
+@export var sword_ink_material: ShaderMaterial = preload("res://art/materials/skill_sword_ink.tres")
+## Swords, how many rise together, and the time the groups are spread over (one group every
+## rain_rise_span / (count / group) seconds). Each takes rain_rise_time to rise out of the floor.
+@export var rain_count := 12
+@export var rain_group := 6
+@export var rain_rise_span := 0.6
+@export var rain_rise_time := 0.3
+## Length of a sword in metres and its guard width as a part of that.
+@export var rain_sword_length := 1.2
+@export var rain_sword_width := 0.3
+## Height of a hovering sword's middle, and its bob (metres, times a second).
+@export var rain_hover_height := 1.0
+@export var rain_bob := 0.12
+@export var rain_bob_rate := 1.2
+## From the end of the rise until rain_gather_end the swords glide to even spots on the rim of
+## the circle, which turn round at rain_orbit_speed degrees a second.
+@export var rain_gather_end := 1.0
+@export var rain_orbit_speed := 60.0
+## Between these two times they rise rain_lift metres and turn their points to the cursor.
+@export var rain_lift_start := 1.0
+@export var rain_lift_end := 1.2
+@export var rain_lift := 0.8
+## Then they chase the cursor for rain_chase_time seconds (rain_high_chase_time on the high
+## tier), in a ring rain_formation metres round it at rain_fly_height, at most rain_speed metres a
+## second, speeding up and slowing down at most rain_accel and turning at most rain_turn_rate
+## degrees a second. Within rain_arrive metres of their spot they slow down, so they swing out a
+## little on quick turns but settle near the cursor. They fade over rain_fade after.
+@export var rain_chase_time := 5.0
+@export var rain_high_chase_time := 8.0
+@export var rain_fade := 0.3
+@export var rain_fly_height := 1.6
+@export var rain_formation := 1.4
+@export var rain_speed := 22.0
+@export var rain_accel := 50.0
+@export var rain_arrive := 3.0
+@export var rain_turn_rate := 540.0
+## Neon trail behind each blade: a flattened tube following the middle of the blade, as wide as
+## the sword's grip is long and rain_trail_thickness metres thin, reaching back rain_trail_time
+## seconds and narrowing towards its end, with rain_trail_sides sides.
+@export var neon_trail_material: ShaderMaterial = preload("res://art/materials/skill_neon_trail.tres")
+@export var rain_trail_time := 0.35
+@export var rain_trail_thickness := 0.06
+@export var rain_trail_sides := 8
+## A rune circle of the swords' radius shows round the caster while they are called, until they
+## lift.
+## Swords stop where a ray hits these layers (1 = world), never going through a wall.
+@export_flags_3d_physics var rain_wall_mask := 1
+## The farther a sword is from its spot by the cursor, the faster it may fly: up to
+## rain_far_speed at rain_far_distance metres and beyond (its push grows the same way).
+@export var rain_far_speed := 45.0
+## Low tier cut short by a click: each sword shoots on along the way its point faces, speeding
+## up by rain_launch_accel up to rain_launch_speed metres a second, stopping at walls; it flies
+## rain_launch_hold seconds, then fades over rain_launch_time.
+@export var rain_launch_speed := 60.0
+@export var rain_launch_accel := 70.0
+@export var rain_launch_hold := 1.0
+@export var rain_launch_time := 0.4
+@export var rain_far_distance := 15.0
+## High tier finish: when the chase ends a rune circle of rain_circle_radius opens under the
+## middle of the swords' ring, with a sword rain_big_scale times as big standing point down over
+## it (point rain_big_hover metres up, its guard rain_big_guard metres wider than in proportion).
+## The small swords fly in rain_finale_rise to random spots over the circle (at least
+## rain_finale_clear metres from its middle) at the height of the big sword's guard, points down,
+## then drop one after another rain_finale_gap apart, each in rain_small_fall_time, burying
+## rain_small_bury of its blade and leaving a small crack of rain_small_crack metres. Then the big
+## sword drops in rain_big_fall_time and buries all but rain_big_left of its blade: an impact frame
+## of rain_impact_time starts rain_impact_lead before it lands, cracks cover the circle, and the
+## slam's pressure wave, dust and rocks start rain_wave_delay into the frame. All stays
+## rain_big_hold seconds after the landing, fading out over the last rain_fade.
+@export var rain_circle_radius := 4.0
+@export var rain_big_scale := 10.0
+@export var rain_big_hover := 1.0
+@export var rain_big_guard := 1.0
+## The big sword is this many times as wide as a sword of its length would be.
+@export var rain_big_width_scale := 2.0
+@export var rain_finale_rise := 0.5
+@export var rain_finale_clear := 1.8
+@export var rain_finale_gap := 0.08
+@export var rain_small_fall_time := 0.12
+@export_range(0.0, 1.0) var rain_small_bury := 0.3
+@export var rain_small_crack := 0.9
+@export var rain_big_pause := 0.15
+@export var rain_big_fall_time := 0.1
+@export_range(0.0, 1.0) var rain_big_left := 0.25
+@export var rain_impact_time := 0.25
+@export var rain_impact_lead := 0.03
+@export var rain_wave_delay := 0.1
+@export var rain_big_hold := 1.0
 
 @export_group("Ground Pound")
 ## Seconds the cracks stay; the whole slam is timed to this.
@@ -100,6 +289,8 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 @export_group("Gravity Well")
 ## Timeline of the well, in seconds from the cast. The whole effect ends at well_time.
 @export var well_time := 3.0
+## The well goes where the cursor is, at most this many metres (flat on the floor) from the caster.
+@export var well_cast_range := 13.0
 ## The sphere: its full radius in metres and the height of its centre over the cast point.
 @export var well_sphere_radius := 3.0
 @export var well_height := 3.3
@@ -170,7 +361,7 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 @export var well_burst_gravity := 9.8
 @export var well_burst_reach_min := 0.6
 ## Impact frame: the screen flashes white with the sphere, its rubble and the caster in black
-## between these two times. Reduced flashing skips it.
+## between these two times. High tier only; reduced flashing skips it.
 @export var well_impact_start := 2.5
 @export var well_impact_end := 2.75
 ## The explosion when the sphere pops out: a flash and the slam's pressure wave in the sword's colours.
@@ -230,6 +421,8 @@ func play_ground_pound(origin: Vector3, radius: float, palette: SkillPalette, hi
 func _pound_setup(s: BossSlam, high_tier: bool) -> void:
 	s.total_lifetime = pound_lifetime
 	s.show_rocks = false
+	# The low tier has no pressure wave; the high tier keeps it and puffs thicker dust.
+	s.show_air = high_tier
 	if high_tier:
 		s.dust_size_scale = pound_high_dust_scale
 
@@ -353,6 +546,909 @@ func _texture_average(texture: Texture2D) -> Color:
 #endregion
 
 
+#region Sky Blade
+## Two crescents of sword energy crossing in an X fall onto origin, the second sky_blade_stagger
+## after the first; where each lands it leaves a straight cut in the floor along its arm, as long
+## as the blade, and a flash goes off. The high tier has longer blades and a bigger flash. They
+## come down slanting from caster_at's side (straight down when it is on origin or not given), or
+## from from_at (the caster's sword at the top of its leap) straight to origin when that is given.
+func play_sky_blade(origin: Vector3, radius: float, palette: SkillPalette, high_tier := false,
+		caster_at := Vector3.INF, from_at := Vector3.INF) -> void:
+	var fx := _new_effect(&"sky_blade", high_tier)
+	fx["origin"] = origin
+	fx["radius"] = radius
+	fx["palette"] = palette
+	fx["scars"] = []
+	var width := sky_high_blade_width if high_tier else sky_blade_width
+	fx["width"] = width
+	var right := _camera_flat_right()
+	var arms: Array[Vector3] = []
+	for sign_ in [1.0, -1.0]:
+		arms.append(right.rotated(Vector3.UP, deg_to_rad(sky_cross_angle) * sign_))
+	var fall := Vector3.DOWN
+	if caster_at != Vector3.INF:
+		var flat := Vector3(origin.x - caster_at.x, 0.0, origin.z - caster_at.z)
+		if flat.length_squared() > 0.01:
+			var a := deg_to_rad(sky_fall_angle)
+			fall = (Vector3.DOWN * cos(a) + flat.normalized() * sin(a)).normalized()
+	var path := sky_blade_height
+	if from_at != Vector3.INF and from_at.distance_to(origin) > 0.1:
+		fall = (origin - from_at).normalized()
+		path = from_at.distance_to(origin)
+	fx["fall"] = fall
+	fx["path"] = path
+	var blades: Array[Dictionary] = []
+	for i in arms.size():
+		# The blade lies across its fall, along its arm of the X as far as that allows.
+		var across := (arms[i] - fall * arms[i].dot(fall)).normalized()
+		var blade := _make_blade(palette, width, origin - fall * path, fall, across)
+		blade["delay"] = float(i) * sky_blade_stagger
+		blade["arm"] = arms[i]
+		blade["landed"] = false
+		blade["scar"] = null
+		blades.append(blade)
+	fx["blades"] = blades
+	_effects.append(fx)
+
+
+func _update_sky_blade(fx: Dictionary) -> bool:
+	var alive := false
+	for blade: Dictionary in fx.blades:
+		var t: float = fx.elapsed - float(blade.delay)
+		var mesh: MeshInstance3D = blade.mesh
+		mesh.visible = t >= 0.0
+		var k := clampf(t / maxf(sky_fall_time, 0.001), 0.0, 1.0)
+		var left := float(fx.path) * (1.0 - k * k)
+		var fade := 1.0 - clampf((t - sky_fall_time) / maxf(sky_blade_fade, 0.001), 0.0, 1.0)
+		_place_blade(blade, (fx.origin as Vector3) - (fx.fall as Vector3) * left, float(fx.path) - left, fade,
+			maxf(t, 0.0))
+		if not blade.landed and k >= 1.0:
+			blade.landed = true
+			fx.slams.append(_spawn_slam(fx.origin, fx.radius, fx.palette, _sky_slam_setup.bind(fx.high_tier)))
+			blade.scar = _make_scar(fx.origin, blade.arm, float(fx.width), floor_color_at(fx.origin))
+			fx.scars.append(blade.scar)
+		var scar_age := t - sky_fall_time
+		if blade.scar != null:
+			ShaderParams.set_param(blade.scar, &"age", scar_age)
+		alive = alive or fade > 0.0 or scar_age < sky_scar_hold
+	return alive
+
+
+## Only the flash; the cuts are drawn by the scars.
+func _sky_slam_setup(s: BossSlam, high_tier: bool) -> void:
+	s.show_cracks = false
+	s.show_air = false
+	s.show_dust = false
+	s.show_rocks = false
+	s.total_lifetime = 0.8
+	s.flash_diameter = sky_high_flash_diameter if high_tier else sky_flash_diameter
+
+
+## A straight cut length metres long along arm through at, in darker shades of the floor.
+func _make_scar(at: Vector3, arm: Vector3, length: float, floor_color: Color) -> MeshInstance3D:
+	var material := slash_scar_material.duplicate() as ShaderMaterial
+	material.set_shader_parameter(&"core_color", floor_color.darkened(sky_scar_core_dark))
+	material.set_shader_parameter(&"halo_color", floor_color.darkened(sky_scar_halo_dark))
+	material.set_shader_parameter(&"half_length", length * 0.5)
+	material.set_shader_parameter(&"hold_time", sky_scar_hold)
+	material.set_shader_parameter(&"seed", randf() * 100.0)
+	material.set_shader_parameter(&"age", 0.0)
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(length + 0.2, 1.0)
+	var mesh := MeshInstance3D.new()
+	mesh.name = "SlashScar"
+	mesh.mesh = plane
+	mesh.material_override = material
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mesh)
+	mesh.global_basis = Basis(Vector3.UP, atan2(-arm.z, arm.x))
+	mesh.global_position = at + Vector3.UP * 0.02
+	return mesh
+
+
+## The camera's right turned flat, or +X without a camera.
+func _camera_flat_right() -> Vector3:
+	var cam := get_viewport().get_camera_3d() if get_viewport() != null else null
+	if cam == null:
+		return Vector3.RIGHT
+	var right := cam.global_basis.x
+	right.y = 0.0
+	return right.normalized() if right.length_squared() > 0.0001 else Vector3.RIGHT
+#endregion
+
+
+#region Blades
+## A crescent of the Sword Wave look standing on its own plane: it flies along dir (the arc bulges
+## that way and its trail streams behind), spread across `across`, width metres tip to tip.
+## Returned as {mesh, tail}; _place_blade moves it.
+func _make_blade(palette: SkillPalette, width: float, at: Vector3, dir: Vector3, across: Vector3) -> Dictionary:
+	var material := blade_material.duplicate() as ShaderMaterial
+	if palette != null:
+		palette.apply_to(material)
+	var arc_half: float = blade_material.get_shader_parameter(&"arc_half")
+	var scale_m := width * 0.5 / maxf(arc_half, 0.001)
+	var side: float = blade_material.get_shader_parameter(&"side_extent") * scale_m
+	var front: float = blade_material.get_shader_parameter(&"front_margin") * scale_m
+	var tail: float = blade_material.get_shader_parameter(&"tail_extent") * scale_m
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(2.0 * side, front + tail)
+	plane.center_offset = Vector3(0.0, 0.0, (tail - front) * 0.5)
+	var mesh := MeshInstance3D.new()
+	mesh.name = "Blade"
+	mesh.mesh = plane
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mesh.material_override = material
+	add_child(mesh)
+	# Local -Z is the flight direction and local X runs across the blade.
+	var x := across.normalized()
+	var z := -dir.normalized()
+	mesh.global_basis = Basis(x, z.cross(x).normalized(), z)
+	mesh.global_position = at
+	ShaderParams.set_param(mesh, &"half_width", width * 0.5)
+	ShaderParams.set_param(mesh, &"tail_scale", 0.0)
+	ShaderParams.set_param(mesh, &"fade", 1.0)
+	ShaderParams.set_param(mesh, &"game_time", 0.0)
+	ShaderParams.set_param(mesh, &"flicker", _flicker)
+	return {"mesh": mesh, "tail": tail}
+
+
+## Moves a blade to at; travelled (metres since it set off) grows its trail.
+func _place_blade(blade: Dictionary, at: Vector3, travelled: float, fade: float, t: float) -> void:
+	var mesh: MeshInstance3D = blade.mesh
+	mesh.global_position = at
+	ShaderParams.set_param(mesh, &"tail_scale", clampf(travelled / maxf(float(blade.tail), 0.001), 0.0, 1.0))
+	ShaderParams.set_param(mesh, &"fade", fade)
+	ShaderParams.set_param(mesh, &"game_time", t)
+	ShaderParams.set_param(mesh, &"flicker", _flicker)
+#endregion
+
+
+#region Triple Dash
+## Three dashes of dash_length from origin. Each one heads for the point aim gives (the cursor on
+## the floor) as it starts, so every dash can go its own way; without aim they all follow dir.
+## Every dash but the last ends in a sweep across a cone ahead, each one the other way round; the
+## last ends in a quick spin and a sweep a little over a full turn round the caster (the high tier
+## adds an air rush). With a caster, the effects follow where it really is, an afterimage of it in
+## the sword's colours is left on each dash, and a neon trail streams behind its body while it
+## dashes; without one, the dashes are laid out from origin.
+func play_triple_dash(origin: Vector3, dir: Vector3, palette: SkillPalette, caster: Node3D = null,
+		high_tier := false, aim: Callable = Callable()) -> void:
+	var fx := _new_effect(&"triple_dash", high_tier)
+	var flat := Vector3(dir.x, 0.0, dir.z)
+	fx["dir"] = flat.normalized() if flat.length_squared() > 0.0001 else Vector3.FORWARD
+	fx["aim"] = aim
+	fx["dirs"] = []
+	fx["first_start"] = 0.0
+	fx["origin"] = origin
+	fx["palette"] = palette
+	fx["caster"] = caster if caster != null and is_instance_valid(caster) else null
+	fx["done"] = 0
+	fx["ghosted"] = 0
+	fx["slashes"] = []
+	fx["ghosts"] = []
+	fx["ring"] = null
+	fx["trail"] = _make_trail(palette) if fx.caster != null else null
+	fx["history"] = []
+	_effects.append(fx)
+
+
+func _dash_end_time() -> float:
+	var last := maxi(dash_count, 1) - 1
+	return float(last) * dash_gap + dash_duration(last)
+
+
+## Seconds dash i moves: the last one runs on to the ring.
+func dash_duration(i: int) -> float:
+	if i >= maxi(dash_count, 1) - 1:
+		return dash_time + dash_spin_time + dash_spin_pause
+	return dash_time
+
+
+## Metres dash i goes.
+func dash_distance(i: int) -> float:
+	return dash_last_length if i >= maxi(dash_count, 1) - 1 else dash_length
+
+
+func _update_triple_dash(fx: Dictionary) -> bool:
+	var t: float = fx.elapsed
+	var count := maxi(dash_count, 1)
+	var dirs: Array = fx.dirs
+	var dashing := false
+	for i in count:
+		var start := float(i) * dash_gap
+		if t >= start and dirs.size() == i:
+			dirs.append(_dash_dir(fx, i))
+		if t >= start and t < start + dash_duration(i):
+			dashing = true
+	if fx.ghosted < count and t >= float(fx.ghosted) * dash_gap + dash_ghost_delay:
+		_leave_ghost(fx)
+		fx.ghosted += 1
+	var cone := dash_slash_cone + (dash_high_cone_extra if fx.high_tier else 0.0)
+	var reach_scale := dash_high_reach_scale if fx.high_tier else 1.0
+	var half := deg_to_rad(cone) * 0.5
+	while fx.done < count - 1 and t >= float(fx.done) * dash_gap + dash_time:
+		var dir: Vector3 = dirs[int(fx.done)]
+		var aim := atan2(-dir.z, dir.x)
+		var clockwise := int(fx.done) % 2 == 1
+		var start := aim + half if clockwise else aim - half
+		if fx.done == 0:
+			fx.first_start = start
+		fx.slashes.append(_dash_sweep(fx, _dash_at(fx, int(fx.done)), dash_slash_reach * reach_scale, start,
+			deg_to_rad(cone), clockwise, dash_slash_sweep_time, dash_slash_life))
+		fx.done += 1
+	var ring_at := _dash_end_time()
+	if fx.ring == null and t >= ring_at:
+		var at := _dash_at(fx, count - 1)
+		fx.ring = _dash_sweep(fx, at, dash_ring_radius * reach_scale, float(fx.first_start), deg_to_rad(dash_ring_degrees), false,
+			dash_ring_sweep_time, dash_ring_life)
+		fx.slashes.append(fx.ring)
+		fx["ring_at"] = at
+		fx["waved"] = false
+	if fx.high_tier and fx.ring != null and not fx.waved and t >= ring_at + _half_turn_time():
+		fx.waved = true
+		fx.slams.append(_spawn_slam(fx.ring_at, dash_wave_radius * reach_scale, fx.palette, _air_only))
+	if fx.trail != null:
+		var caster: Node3D = fx.caster
+		if dashing and caster != null and is_instance_valid(caster):
+			(fx.history as Array).append([t, caster.global_position + Vector3.UP * dash_trail_height, Vector3.UP])
+		_draw_tube(fx.trail, fx.history, t, dash_trail_time, dash_trail_width, dash_trail_thickness, 1.0)
+	for sweep: Dictionary in fx.slashes:
+		_turn_sweep(sweep, t)
+	var end := ring_at + dash_ring_life
+	var ghost_fade := 1.0 - clampf((t - end) / maxf(dash_ghost_fade, 0.001), 0.0, 1.0)
+	for ghost: Node3D in fx.ghosts:
+		for mesh: MeshInstance3D in ghost.find_children("*", "MeshInstance3D", true, false):
+			ShaderParams.set_param(mesh, &"fade", ghost_fade)
+			ShaderParams.set_param(mesh, &"flicker", _flicker)
+	return t < end + dash_ghost_fade
+
+
+## Seconds into the last sweep when it has turned half a turn (it slows down as it turns).
+func _half_turn_time() -> float:
+	var part := clampf(PI / maxf(deg_to_rad(dash_ring_degrees), 0.001), 0.0, 1.0)
+	return dash_ring_sweep_time * (1.0 - sqrt(1.0 - part))
+
+
+## Where the caster is at the end of dash i: its real position with a caster, else laid out.
+func _dash_at(fx: Dictionary, i: int) -> Vector3:
+	var caster: Node3D = fx.caster
+	if caster != null and is_instance_valid(caster):
+		return caster.global_position
+	var at: Vector3 = fx.origin
+	var dirs: Array = fx.dirs
+	for j in mini(i + 1, dirs.size()):
+		at += (dirs[j] as Vector3) * dash_distance(j)
+	return at
+
+
+## Way dash i goes: towards the aim point from where the caster is as it starts, else fx.dir.
+func _dash_dir(fx: Dictionary, i: int) -> Vector3:
+	var aim: Callable = fx.aim
+	if not aim.is_valid():
+		return fx.dir
+	var from := _dash_at(fx, i - 1) if i > 0 else (fx.origin as Vector3)
+	var caster: Node3D = fx.caster
+	if caster != null and is_instance_valid(caster):
+		from = caster.global_position
+	var to: Variant = aim.call()
+	if not to is Vector3:
+		return fx.dir
+	var flat := Vector3((to as Vector3).x - from.x, 0.0, (to as Vector3).z - from.z)
+	return flat.normalized() if flat.length_squared() > 0.01 else fx.dir
+
+
+## A Whirlwind sweep round at: its head starts at angle start (radians from +X, counter-clockwise
+## seen from above) and turns span radians, clockwise or not, in sweep_time; it lives life.
+func _dash_sweep(fx: Dictionary, at: Vector3, radius: float, start: float, span: float, clockwise: bool,
+		sweep_time: float, life: float) -> Dictionary:
+	var material := whirlwind_material.duplicate() as ShaderMaterial
+	var palette: SkillPalette = fx.palette
+	if palette != null:
+		palette.apply_to(material)
+	var reach: float = whirlwind_material.get_shader_parameter(&"outer_reach")
+	var mesh := _ground_plane(material, radius * reach + dash_ring_margin)
+	mesh.name = "DashSweep"
+	mesh.global_position = at + Vector3.UP * dash_slash_height
+	ShaderParams.set_param(mesh, &"radius", radius)
+	ShaderParams.set_param(mesh, &"inner_edge", dash_sweep_inner)
+	if span <= TAU:
+		ShaderParams.set_param(mesh, &"tail_taper", dash_sweep_taper)
+	ShaderParams.set_param(mesh, &"sweep", 0.0)
+	var sweep := {"mesh": mesh, "born": fx.elapsed, "start": start, "span": span, "clockwise": clockwise,
+		"sweep_time": sweep_time, "life": life, "full": span > TAU}
+	_turn_sweep(sweep, fx.elapsed)
+	return sweep
+
+
+## Moves a sweep's head and grows its trail; it fades once the head has stopped.
+func _turn_sweep(sweep: Dictionary, t: float) -> void:
+	var mesh: MeshInstance3D = sweep.mesh
+	var age := t - float(sweep.born)
+	var k := clampf(age / maxf(float(sweep.sweep_time), 0.001), 0.0, 1.0)
+	var drawn := float(sweep.span) * (1.0 - pow(1.0 - k, 2.0))
+	var head := float(sweep.start) - drawn if sweep.clockwise else float(sweep.start) + drawn
+	# The trail lies counter-clockwise behind +X; mirrored, it lies clockwise behind a head that
+	# turns counter-clockwise.
+	var basis := Basis(Vector3.UP, head)
+	if not sweep.clockwise:
+		basis = basis * Basis.from_scale(Vector3(1.0, 1.0, -1.0))
+	mesh.global_basis = basis
+	var fade_len := maxf(float(sweep.life) - float(sweep.sweep_time), 0.001)
+	ShaderParams.set_param(mesh, &"sweep", drawn)
+	if sweep.full:
+		var close := deg_to_rad(dash_ring_close)
+		ShaderParams.set_param(mesh, &"full_ring", clampf((drawn - (float(sweep.span) - close)) / maxf(close, 0.001), 0.0, 1.0))
+	ShaderParams.set_param(mesh, &"fade", 1.0 - clampf((age - float(sweep.sweep_time)) / fade_len, 0.0, 1.0))
+	ShaderParams.set_param(mesh, &"flicker", _flicker)
+
+
+func _air_only(s: BossSlam) -> void:
+	s.show_cracks = false
+	s.show_flash = false
+	s.show_dust = false
+	s.show_rocks = false
+
+
+## A frozen copy of the caster's model where it stands, in the ghost look.
+func _leave_ghost(fx: Dictionary) -> void:
+	var caster: Node3D = fx.caster
+	if caster == null or not is_instance_valid(caster):
+		return
+	var model := caster.find_child("Model", true, false) as Node3D
+	if model == null:
+		return
+	# No scripts, groups or signals: only the meshes and the skeleton. Players and skeleton
+	# modifiers go before it enters the tree, so nothing poses it back to idle, and every bone
+	# takes the caster's pose of this moment.
+	var ghost := model.duplicate(0) as Node3D
+	ghost.name = "DashGhost"
+	ghost.process_mode = Node.PROCESS_MODE_DISABLED
+	for node: Node in ghost.find_children("*", "AnimationMixer", true, false) 			+ ghost.find_children("*", "SkeletonModifier3D", true, false):
+		node.get_parent().remove_child(node)
+		node.free()
+	add_child(ghost)
+	ghost.global_transform = model.global_transform
+	_copy_pose(model, ghost)
+	var material := ghost_material.duplicate() as ShaderMaterial
+	var palette: SkillPalette = fx.palette
+	if palette != null:
+		material.set_shader_parameter(&"fill_color", palette.mid)
+		material.set_shader_parameter(&"rim_color", palette.rim)
+	for mesh: MeshInstance3D in ghost.find_children("*", "MeshInstance3D", true, false):
+		mesh.material_override = material
+		mesh.material_overlay = null
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for old: Node in fx.ghosts:
+		old.queue_free()
+	(fx.ghosts as Array).clear()
+	fx.ghosts.append(ghost)
+
+
+## Gives every skeleton under to the bone poses of the matching skeleton under from.
+func _copy_pose(from: Node, to: Node) -> void:
+	var sources := from.find_children("*", "Skeleton3D", true, false)
+	var copies := to.find_children("*", "Skeleton3D", true, false)
+	for i in mini(sources.size(), copies.size()):
+		var a := sources[i] as Skeleton3D
+		var b := copies[i] as Skeleton3D
+		# A skeleton only skins its meshes to new poses while it processes.
+		b.process_mode = Node.PROCESS_MODE_ALWAYS
+		for bone in mini(a.get_bone_count(), b.get_bone_count()):
+			b.set_bone_pose_position(bone, a.get_bone_pose_position(bone))
+			b.set_bone_pose_rotation(bone, a.get_bone_pose_rotation(bone))
+			b.set_bone_pose_scale(bone, a.get_bone_pose_scale(bone))
+
+
+#endregion
+
+
+#region Blade Rain
+## Ghost swords rise out of the floor round origin in groups, line up turning on the rim of a
+## radius circle, lift and point at the cursor (target gives its position on the floor), then
+## chase it with some swing until they fade. The high tier ends with a big sword dropping onto a
+## rune circle at the cursor with a full slam and an impact frame. caster is clamped against for
+## that circle and turns black in the frame; without one, origin stands for it.
+func play_blade_rain(origin: Vector3, radius: float, palette: SkillPalette, target: Callable,
+		caster: Node3D = null, high_tier := false) -> void:
+	var fx := _new_effect(&"blade_rain", high_tier)
+	fx["origin"] = origin
+	fx["radius"] = radius
+	fx["palette"] = palette
+	fx["target"] = target
+	fx["caster"] = caster
+	fx["big"] = null
+	fx["rune"] = null
+	fx["landed"] = false
+	fx["impact"] = null
+	fx["impact_done"] = false
+	fx["wave"] = false
+	fx["finale"] = high_tier
+	fx["released"] = false
+	_time_finale(fx, rain_lift_end + (rain_high_chase_time if high_tier else rain_chase_time))
+	fx["impact_at"] = origin
+	fx["impact_size"] = 0.0
+	fx["saved"] = []
+	var swords: Array[Dictionary] = []
+	var count := maxi(rain_count, 1)
+	var groups := maxi(ceili(float(count) / float(maxi(rain_group, 1))), 1)
+	for i in count:
+		var spot := Vector2.from_angle(randf() * TAU) * radius * sqrt(randf_range(0.1, 0.85))
+		var at := _wall_clamp(origin + Vector3.UP * rain_hover_height,
+			origin + Vector3(spot.x, rain_hover_height, spot.y))
+		swords.append({
+			"mesh": _make_sword(palette, 1.0, origin.y),
+			"start": float(i / maxi(rain_group, 1)) * rain_rise_span / float(groups),
+			"spot": at,
+			"slot": float(i) / float(count) * TAU,
+			"offset": Vector2.from_angle(float(i) / float(count) * TAU) * rain_formation,
+			"phase": randf() * TAU,
+			"pos": at,
+			"vel": Vector3.ZERO,
+			"tip": Vector3.UP,
+			"trail": _make_trail(palette),
+			"history": [],
+		})
+	fx["swords"] = swords
+	fx["summon"] = _make_rune(origin, radius, palette)
+	_effects.append(fx)
+
+
+## Middle of the small swords of the Blade Rain cast by caster (where the caster should face while
+## it steers them), Vector3.INF when it has none showing.
+func blade_rain_centre(caster: Node3D) -> Vector3:
+	for fx in _effects:
+		if fx.kind != &"blade_rain" or fx.caster != caster or fx.swords.is_empty():
+			continue
+		var sum := Vector3.ZERO
+		for sword: Dictionary in fx.swords:
+			sum += sword.pos
+		return sum / float(fx.swords.size())
+	return Vector3.INF
+
+
+## Ends the chase of every Blade Rain still chasing, now (the cast cut short by a click): the
+## high tier goes straight into its finish, the low tier's swords shoot straight on the way they
+## point and fade. Returns the seconds until the last one cut short has faded (0 when none was
+## chasing), so the caster can be freed then.
+func release_blade_rain() -> float:
+	var left := 0.0
+	for fx in _effects:
+		if fx.kind != &"blade_rain" or fx.released:
+			continue
+		var t: float = fx.elapsed
+		if t < rain_lift_end or t >= float(fx.end):
+			continue
+		fx.released = true
+		_time_finale(fx, t)
+		if fx.high_tier:
+			left = maxf(left, float(fx.land) + rain_big_hold - t)
+		else:
+			fx["launched"] = true
+			for sword: Dictionary in fx.swords:
+				sword["speed"] = (sword.vel as Vector3).length()
+			left = maxf(left, rain_launch_hold + rain_launch_time)
+	return left
+
+
+## Seconds a Blade Rain shows when nothing cuts it short: the low tier until its swords have
+## faded, the high tier until its finish has faded.
+func blade_rain_length(high_tier: bool) -> float:
+	var end := rain_lift_end + (rain_high_chase_time if high_tier else rain_chase_time)
+	if not high_tier:
+		return end + rain_fade
+	var drop := end + rain_finale_rise + float(maxi(rain_count, 1)) * rain_finale_gap + rain_small_fall_time + rain_big_pause
+	return drop + rain_big_fall_time + rain_big_hold
+
+
+## Sets when the chase ends and, from that, the times of the finish.
+func _time_finale(fx: Dictionary, end: float) -> void:
+	fx["end"] = end
+	var drop := end + rain_finale_rise + float(maxi(rain_count, 1)) * rain_finale_gap + rain_small_fall_time + rain_big_pause
+	fx["drop"] = drop
+	fx["land"] = drop + rain_big_fall_time
+	fx["impact_start"] = drop + rain_big_fall_time - rain_impact_lead
+	fx["impact_end"] = drop + rain_big_fall_time - rain_impact_lead + rain_impact_time
+
+
+func _update_blade_rain(fx: Dictionary, delta: float) -> bool:
+	var t: float = fx.elapsed
+	var target := _rain_target(fx)
+	var fade := 1.0 - clampf((t - float(fx.end)) / maxf(rain_fade, 0.001), 0.0, 1.0)
+	if fx.finale:
+		fade = _finale_fade(fx, t)
+	elif fx.get("launched", false):
+		fade = 1.0 - clampf((t - float(fx.end) - rain_launch_hold) / maxf(rain_launch_time, 0.001), 0.0, 1.0)
+	var summon: MeshInstance3D = fx.summon
+	var summon_fade := clampf(t / 0.15, 0.0, 1.0) * (1.0 - clampf((t - rain_lift_end) / maxf(rain_fade, 0.001), 0.0, 1.0))
+	summon.visible = summon_fade > 0.0
+	ShaderParams.set_param(summon, &"fade", summon_fade)
+	ShaderParams.set_param(summon, &"game_time", t)
+	ShaderParams.set_param(summon, &"flicker", _flicker)
+	if fx.high_tier and t >= float(fx.end) and fx.rune == null:
+		_open_rune(fx)
+	for sword: Dictionary in fx.swords:
+		if fx.finale and t >= float(fx.end):
+			_finale_sword(fx, sword, t)
+		elif fx.get("launched", false) and t >= float(fx.end):
+			var tip: Vector3 = sword.tip
+			sword.speed = minf(float(sword.speed) + rain_launch_accel * delta, rain_launch_speed)
+			sword.pos = _wall_clamp(sword.pos, (sword.pos as Vector3) + tip * float(sword.speed) * delta)
+		else:
+			_move_rain_sword(fx, sword, t, delta, target)
+		var mesh: MeshInstance3D = sword.mesh
+		mesh.visible = t >= float(sword.start) and fade > 0.0
+		_aim_sword(mesh, sword.pos, sword.tip, rain_sword_length)
+		ShaderParams.set_param(mesh, &"fade", fade)
+		_draw_trail(sword, t, fade if mesh.visible else 0.0)
+		ShaderParams.set_param(mesh, &"flicker", _flicker)
+	if fx.high_tier:
+		return _rain_finish(fx, t) or fade > 0.0
+	return fade > 0.0
+
+
+func _rain_target(fx: Dictionary) -> Vector3:
+	var target: Callable = fx.target
+	if target.is_valid():
+		var at: Variant = target.call()
+		if at is Vector3:
+			return at
+	return fx.origin
+
+
+func _move_rain_sword(fx: Dictionary, sword: Dictionary, t: float, delta: float, target: Vector3) -> void:
+	var start: float = sword.start
+	if t < start:
+		return
+	var origin: Vector3 = fx.origin
+	var spot: Vector3 = sword.spot
+	var bob := sin((t - start) * rain_bob_rate * TAU + float(sword.phase)) * rain_bob
+	if t < start + rain_rise_time:
+		var k := (t - start) / maxf(rain_rise_time, 0.001)
+		var below := -rain_sword_length * 0.5
+		sword.pos = Vector3(spot.x, lerpf(origin.y + below, spot.y, 1.0 - pow(1.0 - k, 3.0)), spot.z)
+		sword.tip = Vector3.UP
+		return
+	var settled := start + rain_rise_time
+	var gather_from := maxf(settled, rain_rise_span)
+	var angle: float = sword.slot + deg_to_rad(rain_orbit_speed) * t
+	var rim := _wall_clamp(origin + Vector3.UP * rain_hover_height,
+		origin + Vector3(cos(angle) * fx.radius, rain_hover_height, sin(angle) * fx.radius))
+	if t < rain_lift_start:
+		var k := clampf((t - gather_from) / maxf(rain_gather_end - gather_from, 0.001), 0.0, 1.0)
+		var at := spot.lerp(rim, k * k * (3.0 - 2.0 * k)) if t >= gather_from else spot
+		sword.pos = at + Vector3.UP * bob
+		sword.tip = Vector3.UP
+		return
+	if t < rain_lift_end:
+		var k := (t - rain_lift_start) / maxf(rain_lift_end - rain_lift_start, 0.001)
+		var at := rim + Vector3.UP * (rain_lift * k * k * (3.0 - 2.0 * k) + bob)
+		sword.pos = _wall_clamp(sword.pos, at)
+		var aim: Vector3 = (target + Vector3.UP * rain_fly_height) - at
+		sword.tip = Vector3.UP.slerp(aim.normalized() if aim.length() > 0.01 else Vector3.UP, k).normalized()
+		return
+	# Chase: steer towards its own spot in a ring round the cursor with limited speed, push and turn.
+	var offset: Vector2 = sword.offset
+	var goal := target + Vector3(offset.x, rain_fly_height, offset.y)
+	var to_goal: Vector3 = goal - sword.pos
+	var dist := to_goal.length()
+	var far := clampf(dist / maxf(rain_far_distance, 0.001), 0.0, 1.0)
+	var top := lerpf(rain_speed, maxf(rain_far_speed, rain_speed), far)
+	var want := to_goal / maxf(dist, 0.001) * top * clampf(dist / maxf(rain_arrive, 0.001), 0.0, 1.0)
+	var vel: Vector3 = sword.vel
+	var change := want - vel
+	vel += change.limit_length(rain_accel * top / maxf(rain_speed, 0.001) * delta)
+	sword.vel = vel
+	sword.pos = _wall_clamp(sword.pos, sword.pos + vel * delta, sword)
+	if vel.length() > 0.5:
+		var max_turn := deg_to_rad(rain_turn_rate) * delta
+		var tip: Vector3 = sword.tip
+		var turn := tip.angle_to(vel.normalized())
+		sword.tip = tip.slerp(vel.normalized(), minf(max_turn / maxf(turn, 0.001), 1.0)).normalized()
+
+
+## Where a sword moving from `from` to `to` may go: stopped half its length short of any wall on
+## rain_wall_mask, sliding along it (its velocity loses the part into the wall).
+func _wall_clamp(from: Vector3, to: Vector3, sword: Dictionary = {}) -> Vector3:
+	var world := get_viewport().find_world_3d() if get_viewport() != null else null
+	if world == null:
+		return to
+	var move := to - from
+	if move.length() < 0.0001:
+		return to
+	var dir := move.normalized()
+	var reach := rain_sword_length * 0.5
+	var query := PhysicsRayQueryParameters3D.create(from, to + dir * reach, rain_wall_mask)
+	var hit := world.direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return to
+	var normal: Vector3 = hit.normal
+	if not sword.is_empty():
+		var vel: Vector3 = sword.vel
+		sword.vel = vel - normal * minf(vel.dot(normal), 0.0)
+	var stop: Vector3 = hit.position - dir * reach
+	return stop if (stop - from).dot(dir) > 0.0 else from
+
+
+## A ghost sword quad, size times the plain sword and width_scale times as wide again;
+## extra_guard metres widen its guard only. floor_y is the floor it may stick into.
+func _make_sword(palette: SkillPalette, size: float, floor_y: float, extra_guard := 0.0,
+		width_scale := 1.0) -> MeshInstance3D:
+	var material := ghost_sword_material.duplicate() as ShaderMaterial
+	if palette != null:
+		material.set_shader_parameter(&"fill_color", palette.mid)
+		material.set_shader_parameter(&"edge_color", palette.rim)
+		material.set_shader_parameter(&"core_color", palette.core)
+	var quad := QuadMesh.new()
+	var length := rain_sword_length * size
+	var width := length * rain_sword_width * width_scale
+	quad.size = Vector2(width + extra_guard, length)
+	var ink := sword_ink_material.duplicate() as ShaderMaterial
+	ink.set_shader_parameter(&"floor_y", floor_y)
+	if extra_guard > 0.0:
+		# The shape is drawn in parts of the quad width: keep everything but the guard as wide.
+		var keep := width / (width + extra_guard)
+		for key in [&"blade_half", &"grip_half", &"pommel_r"]:
+			var value := float(ghost_sword_material.get_shader_parameter(key)) * keep
+			material.set_shader_parameter(key, value)
+			ink.set_shader_parameter(key, value)
+	var mesh := MeshInstance3D.new()
+	mesh.name = "GhostSword"
+	mesh.mesh = quad
+	mesh.material_override = material
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mesh.visible = false
+	# Worn in an impact frame instead of the plain black, which would fill the whole quad.
+	mesh.set_meta(&"impact_material", ink)
+	add_child(mesh)
+	return mesh
+
+
+## Stands a sword quad with its middle at `at` and its point along tip, turned about its own axis
+## to face the camera.
+func _aim_sword(mesh: MeshInstance3D, at: Vector3, tip: Vector3, _length: float) -> void:
+	var y := -tip.normalized()
+	var cam := get_viewport().get_camera_3d() if get_viewport() != null else null
+	var to_cam := (cam.global_position - at) if cam != null else Vector3.BACK
+	var z := to_cam - y * to_cam.dot(y)
+	if z.length_squared() < 0.0001:
+		z = y.cross(Vector3.RIGHT) if absf(y.x) < 0.9 else y.cross(Vector3.FORWARD)
+	z = z.normalized()
+	mesh.global_basis = Basis(y.cross(z).normalized(), y, z)
+	mesh.global_position = at
+
+
+## Fade of everything in the high tier finish: whole until rain_big_hold after the landing.
+func _finale_fade(fx: Dictionary, t: float) -> float:
+	var land: float = fx.land
+	return 1.0 - clampf((t - (land + rain_big_hold - rain_fade)) / maxf(rain_fade, 0.001), 0.0, 1.0)
+
+
+## A small sword in the high tier finish: up to its spot over the circle, then its drop.
+func _finale_sword(fx: Dictionary, sword: Dictionary, t: float) -> void:
+	var end: float = fx.end
+	if not sword.has("finale_from"):
+		sword["finale_from"] = sword.pos
+		sword["finale_tip"] = sword.tip
+	var spot: Vector3 = sword.finale_spot
+	var high := spot + Vector3.UP * _big_guard_height()
+	var blade := rain_sword_length * _blade_part()
+	var buried := spot + Vector3.UP * (rain_sword_length * 0.5 - blade * rain_small_bury)
+	var rise := clampf((t - end) / maxf(rain_finale_rise, 0.001), 0.0, 1.0)
+	var ease := rise * rise * (3.0 - 2.0 * rise)
+	sword.tip = (sword.finale_tip as Vector3).slerp(Vector3.DOWN, ease).normalized()
+	var drop: float = sword.finale_drop
+	if t < drop:
+		sword.pos = (sword.finale_from as Vector3).lerp(high, ease)
+		return
+	var k := clampf((t - drop) / maxf(rain_small_fall_time, 0.001), 0.0, 1.0)
+	sword.pos = high.lerp(buried, k * k)
+	if k >= 1.0 and not sword.get("cracked", false):
+		sword["cracked"] = true
+		var floor_color := floor_color_at(spot)
+		var slam := _spawn_slam(spot, rain_small_crack, fx.palette, _cracks_only)
+		slam.set_crack_colors(floor_color.darkened(crack_edge_dark), floor_color.darkened(crack_halo_dark),
+			floor_color.darkened(crack_core_dark))
+		fx.slams.append(slam)
+
+
+## Part of a sword's length that is blade, from the ghost sword material.
+func _blade_part() -> float:
+	return float(ghost_sword_material.get_shader_parameter(&"blade_end"))
+
+
+## Height of the big sword's guard over the floor while it waits.
+func _big_guard_height() -> float:
+	return rain_big_hover + rain_sword_length * rain_big_scale * _blade_part()
+
+
+## High tier finish: the big sword and the rune circle; true while it still shows.
+func _rain_finish(fx: Dictionary, t: float) -> bool:
+	if t < float(fx.end):
+		return true
+	var centre: Vector3 = fx.finish_at
+	var big: MeshInstance3D = fx.big
+	var length := rain_sword_length * rain_big_scale
+	var drop: float = fx.drop
+	var land: float = fx.land
+	var tip_y := rain_big_hover
+	if t >= drop:
+		var k := clampf((t - drop) / maxf(rain_big_fall_time, 0.001), 0.0, 1.0)
+		var buried := -length * _blade_part() * (1.0 - rain_big_left)
+		tip_y = lerpf(rain_big_hover, buried, k * k)
+	_aim_sword(big, centre + Vector3.UP * (tip_y + length * 0.5), Vector3.DOWN, length)
+	var appear := clampf((t - float(fx.end)) / 0.15, 0.0, 1.0)
+	var fade := appear * _finale_fade(fx, t)
+	big.visible = fade > 0.0
+	ShaderParams.set_param(big, &"fade", fade)
+	ShaderParams.set_param(big, &"flicker", _flicker)
+	var rune: MeshInstance3D = fx.rune
+	ShaderParams.set_param(rune, &"fade", fade)
+	ShaderParams.set_param(rune, &"game_time", t)
+	ShaderParams.set_param(rune, &"flicker", _flicker)
+	var floor_color := floor_color_at(centre)
+	if not fx.landed and t >= land:
+		fx.landed = true
+		var slam := _spawn_slam(centre, rain_circle_radius, fx.palette, _big_cracks)
+		slam.set_crack_colors(floor_color.darkened(crack_edge_dark), floor_color.darkened(crack_halo_dark),
+			floor_color.darkened(crack_core_dark))
+		fx.slams.append(slam)
+	if not fx.wave and t >= float(fx.impact_start) + rain_wave_delay:
+		fx.wave = true
+		fx.slams.append(_spawn_slam(centre, rain_circle_radius, fx.palette, _wave_only))
+	fx.impact_at = centre
+	fx.impact_size = 0.4
+	var shapes: Array = [big]
+	for sword: Dictionary in fx.swords:
+		shapes.append(sword.mesh)
+	_run_impact(fx, t, shapes, [rune])
+	return fade > 0.0
+
+
+func _cracks_only(s: BossSlam) -> void:
+	s.show_flash = false
+	s.show_air = false
+	s.show_dust = false
+	s.show_rocks = false
+
+
+## Cracks over the whole circle and the centre flash.
+func _big_cracks(s: BossSlam) -> void:
+	s.show_air = false
+	s.show_dust = false
+	s.show_rocks = false
+	s.crack_min_reach_ratio = 0.85
+	s.crack_max_reach_ratio = 1.0
+
+
+## The pressure wave, dust and rocks.
+func _wave_only(s: BossSlam) -> void:
+	s.show_cracks = false
+	s.show_flash = false
+
+
+## A rune circle of radius round at on the floor in the palette's colours, not shown yet.
+func _make_rune(at: Vector3, radius: float, palette: SkillPalette) -> MeshInstance3D:
+	var material := rune_circle_material.duplicate() as ShaderMaterial
+	if palette != null:
+		material.set_shader_parameter(&"ring_color", palette.rim)
+		material.set_shader_parameter(&"glyph_color", palette.band)
+		material.set_shader_parameter(&"glow_color", palette.mid)
+	material.set_shader_parameter(&"radius", radius)
+	material.set_shader_parameter(&"seed", randf() * 100.0)
+	var rune := _ground_plane(material, radius + 0.1)
+	rune.name = "RuneCircle"
+	rune.global_position = at + Vector3.UP * pull_circle_lift
+	ShaderParams.set_param(rune, &"fade", 0.0)
+	return rune
+
+
+## A mesh drawn in world space behind a sword, in the palette's neon colours.
+func _make_trail(palette: SkillPalette) -> MeshInstance3D:
+	var trail := MeshInstance3D.new()
+	trail.name = "SwordTrail"
+	trail.mesh = ImmediateMesh.new()
+	var material := neon_trail_material.duplicate() as ShaderMaterial
+	if palette != null:
+		material.set_shader_parameter(&"glow_color", palette.rim)
+		material.set_shader_parameter(&"core_color", palette.core)
+	trail.material_override = material
+	trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(trail)
+	return trail
+
+
+## Keeps the last rain_trail_time seconds of where the blade was and draws a flattened tube over
+## them through the middle of the blade, as wide as the grip is long along the blade and thin
+## across it, narrowing and fading towards its end.
+func _draw_trail(sword: Dictionary, t: float, fade: float) -> void:
+	var history: Array = sword.history
+	var tip: Vector3 = sword.tip
+	var blade := rain_sword_length * _blade_part()
+	var middle: Vector3 = (sword.pos as Vector3) + tip * (rain_sword_length * 0.5 - blade * 0.5)
+	history.append([t, middle, tip])
+	var grip := rain_sword_length * (float(ghost_sword_material.get_shader_parameter(&"grip_end"))
+		- float(ghost_sword_material.get_shader_parameter(&"guard_end")))
+	_draw_tube(sword.trail, history, t, rain_trail_time, grip, rain_trail_thickness, fade)
+
+
+## Drops points older than time from history ([time, point, wide direction] each) and draws a
+## flattened tube through the rest on trail: wide metres along each point's wide direction, thin
+## metres across, narrowing and fading towards the oldest point.
+func _draw_tube(trail: MeshInstance3D, history: Array, t: float, time: float, wide_size: float,
+		thin_size: float, fade: float) -> void:
+	while history.size() > 0 and t - float(history[0][0]) > time:
+		history.pop_front()
+	ShaderParams.set_param(trail, &"fade", fade)
+	ShaderParams.set_param(trail, &"flicker", _flicker)
+	var mesh: ImmediateMesh = trail.mesh
+	mesh.clear_surfaces()
+	var count := history.size()
+	if count < 2 or fade <= 0.0:
+		return
+	var sides := maxi(rain_trail_sides, 3)
+	var rings: Array = []
+	for i in count:
+		var at: Vector3 = history[i][1]
+		var along: Vector3 = (history[mini(i + 1, count - 1)][1] as Vector3) - (history[maxi(i - 1, 0)][1] as Vector3)
+		if along.length_squared() < 0.000001:
+			along = Vector3.UP
+		along = along.normalized()
+		var wide: Vector3 = history[i][2]
+		wide = (wide - along * wide.dot(along))
+		if wide.length_squared() < 0.000001:
+			wide = along.cross(Vector3.UP) if absf(along.y) < 0.9 else along.cross(Vector3.RIGHT)
+		wide = wide.normalized()
+		var thin := along.cross(wide).normalized()
+		var age := clampf((t - float(history[i][0])) / maxf(time, 0.001), 0.0, 1.0)
+		var shrink := 1.0 - age * 0.8
+		var ring: Array = []
+		for j in sides:
+			var a := TAU * float(j) / float(sides)
+			var normal := wide * cos(a) + thin * sin(a)
+			var point := at + wide * cos(a) * wide_size * 0.5 * shrink + thin * sin(a) * thin_size * shrink
+			ring.append([point, normal])
+		rings.append([ring, 1.0 - age])
+	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in count - 1:
+		var r0: Array = rings[i][0]
+		var r1: Array = rings[i + 1][0]
+		var s0: float = rings[i][1]
+		var s1: float = rings[i + 1][1]
+		for j in sides:
+			var j2 := (j + 1) % sides
+			for v: Array in [[r0[j], s0], [r1[j], s1], [r1[j2], s1], [r0[j], s0], [r1[j2], s1], [r0[j2], s0]]:
+				var corner: Array = v[0]
+				mesh.surface_set_color(Color(1.0, 1.0, 1.0, float(v[1])))
+				mesh.surface_set_normal(corner[1])
+				mesh.surface_add_vertex(corner[0])
+	mesh.surface_end()
+
+
+## The rune circle and the big sword under the middle of the swords' ring as they vanish.
+func _open_rune(fx: Dictionary) -> void:
+	var middle := Vector3.ZERO
+	for sword: Dictionary in fx.swords:
+		middle += sword.pos as Vector3
+	middle /= float(maxi((fx.swords as Array).size(), 1))
+	var centre := Vector3(middle.x, (fx.origin as Vector3).y, middle.z)
+	var swords: Array = fx.swords
+	var order := range(swords.size())
+	order.shuffle()
+	var first := float(fx.end) + rain_finale_rise
+	for i in swords.size():
+		var sword: Dictionary = swords[i]
+		var r := lerpf(rain_finale_clear, rain_circle_radius * 0.9, sqrt(randf()))
+		var a := randf() * TAU
+		sword["finale_spot"] = centre + Vector3(cos(a) * r, 0.0, sin(a) * r)
+		sword["finale_drop"] = first + float(order[i]) * rain_finale_gap
+	fx["finish_at"] = centre
+	fx.rune = _make_rune(centre, rain_circle_radius, fx.palette)
+	var big := _make_sword(fx.palette, rain_big_scale, centre.y, rain_big_guard, rain_big_width_scale)
+	big.name = "BigSword"
+	fx.big = big
+#endregion
+
+
 #region Vortex Pull
 func play_vortex_pull(origin: Vector3, radius: float, palette: SkillPalette, high_tier := false) -> void:
 	var fx := _new_effect(&"vortex_pull", high_tier)
@@ -369,7 +1465,7 @@ func play_vortex_pull(origin: Vector3, radius: float, palette: SkillPalette, hig
 func _update_vortex_pull(fx: Dictionary, _delta: float) -> bool:
 	var t: float = fx.elapsed
 	var circle: MeshInstance3D = fx.circle
-	var size := _pull_size(t, 0.0)
+	var size := _pull_size(t, 0.0, fx.high_tier)
 	circle.scale = Vector3.ONE * maxf(size.x, 0.001)
 	ShaderParams.set_param(circle, &"fade", size.y)
 	ShaderParams.set_param(circle, &"flicker", _flicker)
@@ -384,9 +1480,10 @@ func _update_vortex_pull(fx: Dictionary, _delta: float) -> bool:
 
 
 ## Size (x, part of full) and opacity (y) at time t of a part that starts growing at start: it
-## fades in while it grows to full size at pull_grow_time, holds, then shrinks and fades out by
-## pull_time. The circle starts at pull_circle_start_scale, the field from nothing.
-func _pull_size(t: float, start: float) -> Vector2:
+## fades in while it grows to full size at pull_grow_time, holds, then fades out by pull_time,
+## shrinking too when shrink is set. The circle starts at pull_circle_start_scale, the field from
+## nothing.
+func _pull_size(t: float, start: float, shrink: bool) -> Vector2:
 	var from := pull_circle_start_scale if start <= 0.0 else 0.0
 	var shrink_from := pull_grow_time + pull_hold_time
 	if t < pull_grow_time:
@@ -396,10 +1493,11 @@ func _pull_size(t: float, start: float) -> Vector2:
 	if t < shrink_from:
 		return Vector2(1.0, 1.0)
 	var u := clampf((t - shrink_from) / maxf(pull_time - shrink_from, 0.001), 0.0, 1.0)
-	return Vector2(lerpf(1.0, pull_end_scale, u * u), 1.0 - u)
+	# The low tier only slows: it fades out at full size instead of drawing in.
+	return Vector2(lerpf(1.0, pull_end_scale, u * u) if shrink else 1.0, 1.0 - u)
 
 
-## The half-sphere field and its wind streaks.
+## The half-sphere field and, on the high tier, its wind streaks.
 func _raise_field(fx: Dictionary) -> void:
 	var dome_mesh := SphereMesh.new()
 	dome_mesh.radius = 1.0
@@ -421,7 +1519,8 @@ func _raise_field(fx: Dictionary) -> void:
 	add_child(dome)
 	dome.global_position = fx.origin
 	fx.dome = dome
-	var streaks := _wind_streaks(fx.origin, palette)
+	# Only the high tier pulls, so only it has the wind streaks flying in.
+	var streaks := _wind_streaks(fx.origin, palette) if fx.high_tier else null
 	if streaks != null:
 		fx.particles.append(streaks)
 		fx["streaks"] = streaks
@@ -430,7 +1529,7 @@ func _raise_field(fx: Dictionary) -> void:
 ## Grows the field out from the centre, holds it, then shrinks it back; the streaks fly from
 ## pull_streak_start to the end, starting on its shell.
 func _shape_field(fx: Dictionary, t: float) -> void:
-	var size := _pull_size(t, pull_dome_delay)
+	var size := _pull_size(t, pull_dome_delay, fx.high_tier)
 	var r: float = fx.radius * maxf(size.x, 0.001)
 	var dome: MeshInstance3D = fx.dome
 	dome.scale = Vector3(r, r * pull_dome_height, r)
@@ -542,6 +1641,15 @@ func _centre_flash_only(s: BossSlam) -> void:
 #endregion
 
 
+## Where a Gravity Well cast at cursor goes: the cursor's spot, pulled in to well_cast_range from
+## caster_at when it is farther.
+func well_point(caster_at: Vector3, cursor: Vector3) -> Vector3:
+	var flat := Vector3(cursor.x - caster_at.x, 0.0, cursor.z - caster_at.z)
+	if flat.length() <= well_cast_range:
+		return cursor
+	return Vector3(caster_at.x, cursor.y, caster_at.z) + flat.normalized() * well_cast_range
+
+
 #region Gravity Well
 ## A black sphere over origin with arcs turning round it. Rubble of the floor under it rises,
 ## sticks to the sphere and is squeezed with it, then the sphere bursts, the screen flashes white
@@ -559,6 +1667,10 @@ func play_gravity_well(origin: Vector3, radius: float, palette: SkillPalette, ca
 	fx["centre"] = Vector3.UP * well_height * grow
 	fx["impact"] = null
 	fx["impact_done"] = false
+	fx["impact_start"] = well_impact_start
+	fx["impact_end"] = well_impact_end
+	fx["impact_at"] = origin
+	fx["impact_size"] = 0.0
 	fx["burst"] = false
 	fx["saved"] = []
 	var circle := _make_circle(origin, radius, palette)
@@ -575,13 +1687,12 @@ func _update_gravity_well(fx: Dictionary, delta: float) -> bool:
 	_shape_well_sphere(fx, t, delta)
 	if fx.debris != null:
 		_place_debris(fx, t)
-	if not fx.impact_done and t >= well_impact_start:
-		fx.impact_done = true
-		_start_impact(fx)
-	if fx.impact != null and t >= well_impact_end:
-		_end_impact(fx)
-	if fx.impact != null:
-		_aim_impact(fx, t)
+	if fx.high_tier:
+		var sphere: Node3D = fx.sphere
+		fx.impact_at = sphere.global_position
+		fx.impact_size = sphere.scale.x
+		# The sphere itself is hidden in the frame: the burst is the white centre and the spikes.
+		_run_impact(fx, t, [fx.debris], [fx.circle])
 	if not fx.burst and t >= well_burst_end:
 		fx.burst = true
 		fx.slams.append(_spawn_slam(fx.origin, well_wave_radius, fx.palette, _well_burst_setup))
@@ -851,10 +1962,11 @@ func _bob(p: Dictionary, t: float) -> float:
 	return sin(since * well_hover_rate * TAU + float(p.phase)) * well_hover_bob * minf(since / 0.3, 1.0)
 
 
-## White screen with a ring of sharp black spikes and ink rays bursting from where the sphere is
-## (the sphere itself hidden), and the rubble and the caster drawn in black over it. The circle on the floor is hidden under the white.
-## Skipped when flashing is reduced.
-func _start_impact(fx: Dictionary) -> void:
+## Impact frame: a white screen with a ring of sharp black spikes and ink rays bursting from
+## fx.impact_at (a hole fx.impact_size metres wide stays white there), the shapes drawn in black
+## over it, and the caster's meshes too; the nodes in hide are hidden under the white. It lasts
+## from fx.impact_start to fx.impact_end. Skipped when flashing is reduced.
+func _start_impact(fx: Dictionary, shapes: Array, hide: Array) -> void:
 	if _flicker <= 0.0:
 		return
 	var quad := QuadMesh.new()
@@ -867,44 +1979,59 @@ func _start_impact(fx: Dictionary) -> void:
 	# The quad is moved onto the view by its shader, so it must never be culled where it stands.
 	screen.extra_cull_margin = 16384.0
 	add_child(screen)
-	screen.global_position = fx.origin
+	screen.global_position = fx.impact_at
 	fx.impact = screen
 	ShaderParams.set_param(screen, &"seed", randf() * 100.0)
 	_aim_impact(fx, fx.elapsed)
-	(fx.circle as Node3D).visible = false
 	var saved: Array = fx.saved
-	# The sphere itself is hidden in the frame: the burst is the white centre and the spikes.
-	var shapes: Array[GeometryInstance3D] = []
-	if fx.debris != null:
-		shapes.append(fx.debris)
-	for shape in shapes:
-		saved.append([shape, &"material_override", shape.material_override])
-		shape.material_override = impact_silhouette_material
-	var caster: Node3D = fx.caster
+	for node: Node3D in hide:
+		if node != null and is_instance_valid(node):
+			saved.append([node, &"visible", node.visible])
+			node.visible = false
+	for shape: GeometryInstance3D in shapes:
+		if shape != null and is_instance_valid(shape):
+			saved.append([shape, &"material_override", shape.material_override])
+			shape.material_override = shape.get_meta(&"impact_material", impact_silhouette_material)
+	var caster: Node3D = fx.get("caster")
 	if caster != null and is_instance_valid(caster):
+		# Cut at the caster's floor: a sword driven into it shows only what sticks out.
+		var silhouette := impact_silhouette_material.duplicate() as Material
+		if silhouette is ShaderMaterial:
+			(silhouette as ShaderMaterial).set_shader_parameter(&"floor_y", caster.global_position.y)
 		for mesh: MeshInstance3D in caster.find_children("*", "MeshInstance3D", true, false):
 			saved.append([mesh, &"material_overlay", mesh.material_overlay])
-			mesh.material_overlay = impact_silhouette_material
+			mesh.material_overlay = silhouette
 
 
-## Puts the start of the ink rays on the sphere as the camera sees it and shoots them out over
+## Puts the start of the ink rays on fx.impact_at as the camera sees it and shoots them out over
 ## the frame: most of the way in its first third.
 func _aim_impact(fx: Dictionary, t: float) -> void:
 	var screen: MeshInstance3D = fx.impact
-	var k := clampf((t - well_impact_start) / maxf(well_impact_end - well_impact_start, 0.001), 0.0, 1.0)
+	var start: float = fx.impact_start
+	var k := clampf((t - start) / maxf(float(fx.impact_end) - start, 0.001), 0.0, 1.0)
 	ShaderParams.set_param(screen, &"grow", 1.0 - pow(1.0 - k, 3.0))
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return
-	var sphere: Node3D = fx.sphere
-	var at := sphere.global_position
+	var at: Vector3 = fx.impact_at
 	if camera.is_position_behind(at):
 		return
 	var size := get_viewport().get_visible_rect().size
 	var centre := camera.unproject_position(at)
-	var side := camera.unproject_position(at + camera.global_basis.x * sphere.scale.x)
+	var side := camera.unproject_position(at + camera.global_basis.x * float(fx.impact_size))
 	ShaderParams.set_param(screen, &"burst_center", centre / size)
 	ShaderParams.set_param(screen, &"inner_radius", centre.distance_to(side) / maxf(size.y, 1.0))
+
+
+## Runs the impact frame of fx at time t: starts it, aims it, and ends it at fx.impact_end.
+func _run_impact(fx: Dictionary, t: float, shapes: Array, hide: Array) -> void:
+	if not fx.impact_done and t >= float(fx.impact_start):
+		fx.impact_done = true
+		_start_impact(fx, shapes, hide)
+	if fx.impact != null and t >= float(fx.impact_end):
+		_end_impact(fx)
+	if fx.impact != null:
+		_aim_impact(fx, t)
 
 
 func _end_impact(fx: Dictionary) -> void:
@@ -915,8 +2042,6 @@ func _end_impact(fx: Dictionary) -> void:
 	if fx.impact != null and is_instance_valid(fx.impact):
 		(fx.impact as Node).queue_free()
 	fx.impact = null
-	if is_instance_valid(fx.circle):
-		(fx.circle as Node3D).visible = true
 
 
 ## Big dust clouds rolling out from the cast point to near the edge of the circle at its fullest,
@@ -996,6 +2121,13 @@ func _well_burst_setup(s: BossSlam) -> void:
 
 
 #region Slams
+## Only the slam's air rush, out to radius round origin: the high-tier Whirlwind's push.
+func play_shockwave(origin: Vector3, radius: float, palette: SkillPalette) -> void:
+	var fx := _new_effect(&"shockwave", true)
+	fx.slams.append(_spawn_slam(origin, radius, palette, _air_only))
+	_effects.append(fx)
+
+
 ## A slam at origin in the palette's colours; setup changes its exports before it plays.
 func _spawn_slam(origin: Vector3, radius: float, palette: SkillPalette, setup: Callable) -> BossSlam:
 	var slam := SLAM_SCENE.instantiate() as BossSlam
@@ -1040,11 +2172,25 @@ func _process(delta: float) -> void:
 				alive = _update_vortex_pull(fx, delta)
 			&"gravity_well":
 				alive = _update_gravity_well(fx, delta)
+			&"sky_blade":
+				alive = _update_sky_blade(fx)
+			&"blade_rain":
+				alive = _update_blade_rain(fx, delta)
+			&"triple_dash":
+				alive = _update_triple_dash(fx)
 		alive = _advance_slams(fx, delta) or alive
 		for p: CPUParticles3D in fx.particles:
 			alive = alive or p.emitting
 		if not alive:
 			_free_effect(fx)
+			_effects.remove_at(i)
+
+
+## Removes every effect of that kind at once, as when its cast is cut short.
+func cancel(kind: StringName) -> void:
+	for i in range(_effects.size() - 1, -1, -1):
+		if _effects[i].kind == kind:
+			_free_effect(_effects[i])
 			_effects.remove_at(i)
 
 
@@ -1061,6 +2207,18 @@ func _free_effect(fx: Dictionary) -> void:
 	nodes.append_array(fx.particles)
 	if fx.get("impact") != null:
 		_end_impact(fx)
+	for blade: Dictionary in fx.get("blades", []):
+		nodes.append(blade.mesh)
+	for sword: Dictionary in fx.get("swords", []):
+		nodes.append(sword.mesh)
+		nodes.append(sword.trail)
+	nodes.append_array(fx.get("scars", []))
+	for slash: Dictionary in fx.get("slashes", []):
+		nodes.append(slash.mesh)
+	nodes.append_array(fx.get("ghosts", []))
+	for key in [&"big", &"rune", &"summon", &"trail"]:
+		if fx.get(key) != null:
+			nodes.append(fx[key])
 	for key in [&"circle", &"dome", &"sphere", &"debris"]:
 		if fx.get(key) != null:
 			nodes.append(fx[key])

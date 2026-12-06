@@ -1,9 +1,10 @@
-[gd_resource type="StandardMaterial3D" format=3 uid="uid://ciplgxmyvni1q"]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://ciplgxmyvni1q"]
+
+[ext_resource type="Shader" uid="uid://dxjb8xsefgu52" path="res://art/shaders/skill_impact_silhouette.gdshader" id="1_shader"]
 
 [resource]
 resource_name = "skill_impact_silhouette"
 render_priority = 127
-transparency = 1
-no_depth_test = true
-shading_mode = 0
-albedo_color = Color(0, 0, 0, 1)
+shader = ExtResource("1_shader")
+shader_parameter/shape_color = Color(0, 0, 0, 1)
+shader_parameter/floor_y = -10000.0
