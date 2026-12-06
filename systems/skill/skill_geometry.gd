@@ -18,10 +18,11 @@ static func find_box_shape(area: Area3D) -> CollisionShape3D:
 	return null
 
 
-## A query for enemy hurt boxes with one shape, ready for hit().
-static func make_query(shape: Shape3D) -> HitboxQuery:
+## A query for enemy hurt boxes with one shape, ready for hit(). tag names the skill for debug tools.
+static func make_query(shape: Shape3D, tag: StringName = &"") -> HitboxQuery:
 	var query := HitboxQuery.new(HIT_MASK, MAX_RESULTS)
 	query.set_shape(shape)
+	query.tag = tag
 	return query
 
 

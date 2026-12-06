@@ -54,7 +54,7 @@ func _burn() -> void:
 		return
 	if _query == null:
 		_shape = SkillGeometry.make_cylinder(radius, hit_height)
-		_query = SkillGeometry.make_query(_shape)
+		_query = SkillGeometry.make_query(_shape, &"firebomb")
 	# Radius and height are plain fields, so rewrite the cached shape before every tick.
 	SkillGeometry.set_cylinder(_shape, radius, hit_height)
 	var found := _query.hit(world.direct_space_state, SkillGeometry.standing_transform(global_position, hit_height))

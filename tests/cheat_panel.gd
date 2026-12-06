@@ -225,13 +225,39 @@ func jump_to_wave(wave: int) -> bool:
 
 ## Asks the reward service to give a card as if it were picked, without using a pick: it goes into
 ## slot_index of its group (0..2, replacing what sits there) and levels up by one. Stat cards ignore
-## the slot. Returns false when the run has ended, otherwise true once the request is sent.
+## the slot. An active skill already at the top level of its low rarity tier moves to its high tier
+## and starts again at level 1 (_step_tier). Returns false when the run has ended, otherwise true
+## once the request is sent.
 func add_skill(skill_id: StringName, slot_index: int) -> bool:
 	var run_state := _run_state()
 	if run_state != null and run_state.is_run_ended():
 		return false
+	_step_tier(skill_id)
 	EventBus.skill_grant_requested.emit(skill_id, slot_index)
 	return true
+
+
+## Before a grant of skill_id: an active skill the commander does not hold starts on its low tier;
+## one held at its max level on the low tier switches to the high tier (SkillRunner.high_tier) with
+## its level cleared, so the grant puts it at level 1. The high tier at max level stays there.
+func _step_tier(skill_id: StringName) -> void:
+	var commander := get_tree().get_first_node_in_group(&"commander")
+	var runner := commander.get(&"skill_runner") as SkillRunner if commander != null else null
+	if runner == null:
+		return
+	var data: SkillData = null
+	for skill in runner.catalog:
+		if skill != null and skill.id == skill_id:
+			data = skill
+	if data == null or data.kind != SkillData.Kind.ACTIVE:
+		return
+	if not runner.state.active.has(skill_id):
+		runner.high_tier.erase(skill_id)
+		return
+	if runner.is_high_tier(skill_id) or runner.state.get_level(skill_id) < data.get_max_level():
+		return
+	runner.high_tier[skill_id] = true
+	runner.state.levels[skill_id] = 0
 
 
 ## Every control the player can click. Used to keep focus off them.

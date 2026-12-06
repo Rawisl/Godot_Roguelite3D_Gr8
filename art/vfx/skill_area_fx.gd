@@ -28,10 +28,6 @@ extends Node
 ## Every effect runs on game time (follows x2 / x3, holds while paused), reduced flashing turns
 ## the flashes, white heads and the impact frame off, and dust, rocks and rubble are skipped over
 ## the particle budget while the effect itself still plays.
-# TODO(kiezroth): when skills carry their rarity tier, pass the tier from skill_cast in
-# SkillFxManager to these play functions instead of always the low tier.
-# TODO(kiezroth): when Blade Rain's high tier is cast, have blade_rain_blades report each small
-# sword's landing spot and time in the finish, and the great sword's, so the skill logic hits there.
 
 const SLAM_SCENE := preload("res://art/vfx/boss_slam.tscn")
 ## Shader colour parameters read, in this order, to find the colour of a floor material.
@@ -65,10 +61,12 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 @export_range(0.0, 80.0) var sky_fall_angle := 45.0
 @export var sky_blade_width := 5.0
 @export var sky_high_blade_width := 7.5
-@export var sky_fall_time := 0.15
+@export var sky_fall_time := SkyBladeSkill.FALL_TIME
 @export var sky_blade_fade := 0.15
 ## The second blade falls this many seconds after the first (the commander cuts twice).
-@export var sky_blade_stagger := 0.1
+## sky_fall_time and sky_blade_stagger default to SkyBladeSkill's, whose hits land with the blades:
+## change them there.
+@export var sky_blade_stagger := SkyBladeSkill.STAGGER
 ## Angle in degrees of each arm of the X from the camera's right, seen from above.
 @export var sky_cross_angle := 45.0
 ## Each blade leaves a straight cut as long as it is wide, along its arm of the X: seconds it
@@ -113,10 +111,12 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 ## High tier: the slam's air rush from the last sweep starts once the sweep has turned half a
 ## turn and reaches dash_wave_radius metres.
 @export var dash_wave_radius := 6.6
-## High tier: the cone sweeps open this many degrees wider, and every sweep and the air rush
-## reach this many times as far.
-@export var dash_high_cone_extra := 45.0
-@export var dash_high_reach_scale := 1.2
+## Every sweep and the air rush reach dash_low_scale times their size above; the high tier's cone
+## sweeps open this many degrees wider, and every sweep and the air rush reach dash_high_reach_scale
+## times as far again. These default to TripleDashSkill's, whose hits follow them: change them there.
+@export var dash_low_scale := TripleDashSkill.LOW_SCALE
+@export var dash_high_cone_extra := TripleDashSkill.HIGH_CONE_EXTRA
+@export var dash_high_reach_scale := TripleDashSkill.HIGH_SCALE
 ## Over the last part of its turn (this many degrees) the last sweep closes into an even full
 ## ring, so its tail never breaks off as the head comes round again.
 @export var dash_ring_close := 120.0
@@ -169,8 +169,8 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 ## second, speeding up and slowing down at most rain_accel and turning at most rain_turn_rate
 ## degrees a second. Within rain_arrive metres of their spot they slow down, so they swing out a
 ## little on quick turns but settle near the cursor. They fade over rain_fade after.
-@export var rain_chase_time := 5.0
-@export var rain_high_chase_time := 8.0
+@export var rain_chase_time := BladeRainSkill.CHASE_TIME
+@export var rain_high_chase_time := BladeRainSkill.HIGH_CHASE_TIME
 @export var rain_fade := 0.3
 @export var rain_fly_height := 1.6
 @export var rain_formation := 1.4
@@ -764,7 +764,7 @@ func _update_triple_dash(fx: Dictionary) -> bool:
 		_leave_ghost(fx)
 		fx.ghosted += 1
 	var cone := dash_slash_cone + (dash_high_cone_extra if fx.high_tier else 0.0)
-	var reach_scale := dash_high_reach_scale if fx.high_tier else 1.0
+	var reach_scale := dash_low_scale * (dash_high_reach_scale if fx.high_tier else 1.0)
 	var half := deg_to_rad(cone) * 0.5
 	while fx.done < count - 1 and t >= float(fx.done) * dash_gap + dash_time:
 		var dir: Vector3 = dirs[int(fx.done)]
@@ -1031,12 +1031,16 @@ func release_blade_rain() -> float:
 
 
 ## Where the Blade Rain cast by caster stands, for its skill logic: "phase" is lift (rising, no
-## harm yet), chase (following the cursor), launch (low tier, flying on after a click, for
-## rain_launch_hold) or over (gone, fading, or in the high tier's finish). "blades" holds the middle
-## and the tip direction of each small sword, [Vector3, Vector3], and "length" their length.
+## harm yet), chase (following the cursor), launch (flying on after a click or a cut cast, for
+## rain_launch_hold), finale (the high tier's finish) or over (gone or fading). "blades" holds the
+## middle and the tip direction of each small sword, [Vector3, Vector3], and "length" their length.
+## In the finale "cracks" holds the spots where small swords have struck the floor so far, each
+## cracking the floor crack_radius round it, "landed" is true once the great sword has struck the
+## floor big_radius round "centre", and "wave" once its air rush has gone out to big_radius.
 func blade_rain_blades(caster: Node3D) -> Dictionary:
 	var phase := &"over"
 	var blades: Array = []
+	var result := {"length": rain_sword_length, "crack_radius": rain_small_crack, "big_radius": rain_circle_radius}
 	for fx in _effects:
 		if fx.kind != &"blade_rain" or fx.caster != caster:
 			continue
@@ -1047,12 +1051,48 @@ func blade_rain_blades(caster: Node3D) -> Dictionary:
 			phase = &"chase"
 		elif fx.get("launched", false) and t < float(fx.end) + rain_launch_hold:
 			phase = &"launch"
+		elif fx.finale and t >= float(fx.end) and t < float(fx.land) + rain_big_hold:
+			phase = &"finale"
+			var cracks: Array = []
+			for sword: Dictionary in fx.swords:
+				if sword.get("cracked", false):
+					cracks.append(sword.finale_spot)
+			result["cracks"] = cracks
+			result["landed"] = fx.landed
+			result["wave"] = fx.wave
+			result["centre"] = fx.get("finish_at", fx.origin)
+			break
 		else:
 			continue
 		for sword: Dictionary in fx.swords:
 			blades.append([sword.pos, (sword.tip as Vector3).normalized()])
 		break
-	return {"phase": phase, "blades": blades, "length": rain_sword_length}
+	result["phase"] = phase
+	result["blades"] = blades
+	return result
+
+
+## A cut cast (a dodge) on the Blade Rain cast by caster, before its great sword is called: while
+## the swords still rise they go at once; while they chase they fly straight on as after a click,
+## with no great sword. One already in its finish, or already launched, plays on.
+func cut_blade_rain(caster: Node3D) -> void:
+	for i in range(_effects.size() - 1, -1, -1):
+		var fx: Dictionary = _effects[i]
+		if fx.kind != &"blade_rain" or fx.caster != caster or fx.released:
+			continue
+		var t: float = fx.elapsed
+		if t >= float(fx.end):
+			continue
+		if t < rain_lift_end:
+			_free_effect(fx)
+			_effects.remove_at(i)
+			continue
+		fx.released = true
+		fx.finale = false
+		_time_finale(fx, t)
+		fx["launched"] = true
+		for sword: Dictionary in fx.swords:
+			sword["speed"] = (sword.vel as Vector3).length()
 
 
 ## Seconds a Blade Rain shows when nothing cuts it short: the low tier until its swords have
@@ -1089,7 +1129,7 @@ func _update_blade_rain(fx: Dictionary, delta: float) -> bool:
 	ShaderParams.set_param(summon, &"fade", summon_fade)
 	ShaderParams.set_param(summon, &"game_time", t)
 	ShaderParams.set_param(summon, &"flicker", _flicker)
-	if fx.high_tier and t >= float(fx.end) and fx.rune == null:
+	if fx.finale and t >= float(fx.end) and fx.rune == null:
 		_open_rune(fx)
 	for sword: Dictionary in fx.swords:
 		if fx.finale and t >= float(fx.end):
@@ -1106,7 +1146,7 @@ func _update_blade_rain(fx: Dictionary, delta: float) -> bool:
 		ShaderParams.set_param(mesh, &"fade", fade)
 		_draw_trail(sword, t, fade if mesh.visible else 0.0)
 		ShaderParams.set_param(mesh, &"flicker", _flicker)
-	if fx.high_tier:
+	if fx.finale:
 		return _rain_finish(fx, t) or fade > 0.0
 	return fade > 0.0
 
@@ -2212,11 +2252,33 @@ func _process(delta: float) -> void:
 
 
 ## Removes every effect of that kind at once, as when its cast is cut short.
-func cancel(kind: StringName) -> void:
+## Removes every effect of kind at once, except those already keep_after seconds old (a cut cast
+## that no longer takes the skill's effect away, SkillRunner.keep_after).
+func cancel(kind: StringName, keep_after := INF) -> void:
 	for i in range(_effects.size() - 1, -1, -1):
-		if _effects[i].kind == kind:
+		if _effects[i].kind == kind and float(_effects[i].elapsed) < keep_after:
 			_free_effect(_effects[i])
 			_effects.remove_at(i)
+
+
+## True when an effect of kind is at least seconds old.
+func has_effect_older(kind: StringName, seconds: float) -> bool:
+	for fx in _effects:
+		if fx.kind == kind and float(fx.elapsed) >= seconds:
+			return true
+	return false
+
+
+## A high tier Vortex Pull whose cast was cut after its circle was full plays on as the low tier
+## does: no wind streaks, no pull, no closing flash.
+func calm_vortex_pull() -> void:
+	for fx in _effects:
+		if fx.kind != &"vortex_pull" or not fx.high_tier:
+			continue
+		fx.high_tier = false
+		var streaks: CPUParticles3D = fx.get("streaks")
+		if streaks != null:
+			streaks.emitting = false
 
 
 ## Removes every effect at once, at the start of a run.
