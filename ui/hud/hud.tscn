@@ -531,3 +531,4 @@ theme_override_font_sizes/font_size = 20
 
 [node name="GuidePages" type="Node" parent="."]
 script = ExtResource("34_guide")
+enabled = false
