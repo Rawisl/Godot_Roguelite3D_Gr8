@@ -15,7 +15,7 @@ extends TimedSkill
 
 const HIT_RADIUS := 0.6
 ## Metres a second a small sword must move to hurt.
-const MIN_SPEED := 2.0
+const MIN_SPEED := 10.0
 ## Seconds the swords take to rise and line up, and to chase on each tier (SkillAreaFx's
 ## rain_lift_end, rain_chase_time and rain_high_chase_time take these); the commander is held for them.
 const LIFT_TIME := 1.2

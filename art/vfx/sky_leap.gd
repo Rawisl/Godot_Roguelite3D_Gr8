@@ -1,14 +1,14 @@
 class_name SkyLeap
 extends RefCounted
 ## Sky Blade's leap, worked out the same way for the commander and the skill lab. From where the
-## caster stands it jumps along a straight line to the top, above the halfway point to the target,
-## cuts an X down at the target from there (the cut comes down at the same angle the jump went up),
-## then backflips back onto its spot. Only the model moves; the body stays where it is.
+## caster stands it jumps along a straight line to the top, right above the target, cuts an X
+## straight down onto the target from there, then backflips back onto its spot. Only the model
+## moves; the body stays where it is.
 ##
 ## The angle of the jump with the floor stays between MIN_ANGLE and MAX_ANGLE: the top is HEIGHT
-## metres up when the target is far enough for that (from 4.6 m with the values below), lower and
-## at MAX_ANGLE when it is nearer. A target nearer than MIN_RANGE or farther than MAX_RANGE is
-## pulled to that range along the same way (clamp_target). At 12 m the angle is about 34 degrees.
+## metres up when the target is far enough for that, lower and at MAX_ANGLE when it is nearer. A
+## target nearer than MIN_RANGE or farther than MAX_RANGE is pulled to that range along the same
+## way (clamp_target).
 # TODO(kiezroth): when Sky Blade has its SkillData, read the ranges and height from it instead.
 
 const MIN_RANGE := 2.5
@@ -50,15 +50,15 @@ static func clamp_target(from: Vector3, to: Vector3, facing: Vector3) -> Vector3
 	return Vector3(from.x, to.y, from.z) + dir * d
 
 
-## The top of the leap, as an offset from from.
+## The top of the leap, right above the target, as an offset from from.
 static func top(from: Vector3, to: Vector3) -> Vector3:
 	var flat := _flat(to - from)
-	var half := flat.length() * 0.5
-	if half < 0.001:
+	var run := flat.length()
+	if run < 0.001:
 		return Vector3.UP * HEIGHT
-	var low := half * tan(deg_to_rad(MIN_ANGLE))
-	var high := half * tan(deg_to_rad(MAX_ANGLE))
-	return flat.normalized() * half + Vector3.UP * clampf(HEIGHT, low, high)
+	var low := run * tan(deg_to_rad(MIN_ANGLE))
+	var high := run * tan(deg_to_rad(MAX_ANGLE))
+	return flat + Vector3.UP * clampf(HEIGHT, low, high)
 
 
 ## Where the model sits, as an offset from from, at t seconds into the clip: on the floor until it

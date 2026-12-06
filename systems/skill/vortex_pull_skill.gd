@@ -7,9 +7,9 @@ extends TimedSkill
 ## PULL_SPEED in PULL_RAMP seconds, and BURST_DELAY after the streaks the rest of the damage lands
 ## at once; while they are pulled in the caster takes GUARD_TAKEN of its damage and is not pushed.
 ## A cut cast (EventBus.skill_cast_interrupted) before the circle is at its widest (GROW_TIME) takes
-## it all away; after that the low tier plays on, and the high tier plays on as the low tier does
-## (slow and ticks, with its own numbers), without the pull and the burst. The times follow
-## SkillAreaFx's pull_grow_time, pull_streak_start and pull_time.
+## it all away; after that it plays on where it was cast, the high tier with its pull and burst, but
+## the caster is no longer guarded. The times follow SkillAreaFx's pull_grow_time,
+## pull_streak_start and pull_time.
 
 const CAST_TIME := 3.0
 const GROW_TIME := 1.0
@@ -17,8 +17,8 @@ const PULL_START := 2.0
 const TICK := 0.5
 const TICK_COUNT := 6
 ## Metres a second the pull starts at, and reaches PULL_RAMP seconds later.
-const PULL_SPEED_START := 0.5
-const PULL_SPEED := 3.0
+const PULL_SPEED_START := 1.0
+const PULL_SPEED := 6.0
 const PULL_RAMP := 0.2
 const BURST_DELAY := 0.1
 ## Enemies stop this far from the caster.
@@ -36,7 +36,7 @@ var _ticks_done := 0
 var _next_pull := PULL_START
 var _burst_done := false
 var _guarded := false
-## True once a cut after GROW_TIME turned the high tier into the low tier's play.
+## True once the cast was cut after GROW_TIME: the effect stays where it is, unguarded.
 var _cut := false
 
 
@@ -44,9 +44,9 @@ func stops_with_cast() -> bool:
 	return true
 
 
-## The pull and the burst are on: high tier, not cut.
+## The pull and the burst are on: high tier.
 func _pulls() -> bool:
-	return high_tier and not _cut
+	return high_tier
 
 
 func _total_damage() -> float:
@@ -61,7 +61,7 @@ func _on_cut_kept() -> void:
 
 
 func _advance(_from: float, to: float) -> bool:
-	if caster != null:
+	if caster != null and not _cut:
 		global_position = caster.global_position
 	var radius := value(&"radius")
 	if to >= _next_slow and to < CAST_TIME:
@@ -93,7 +93,7 @@ func _advance_ticks(to: float, radius: float) -> void:
 func _advance_pull(to: float, radius: float) -> void:
 	if not _guarded and to >= PULL_START:
 		_guarded = true
-		if caster != null and caster.has_method(&"guard_skill"):
+		if not _cut and caster != null and caster.has_method(&"guard_skill"):
 			caster.call(&"guard_skill", CAST_TIME - PULL_START, GUARD_TAKEN)
 	while to >= _next_pull and _next_pull < CAST_TIME:
 		var ramp := clampf((_next_pull - PULL_START) / PULL_RAMP, 0.0, 1.0)

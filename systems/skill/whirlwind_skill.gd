@@ -1,8 +1,8 @@
 class_name WhirlwindSkill
 extends RefCounted
 ## Whirlwind: one 360 degree sweep around the caster that hits every enemy it touches. On the high
-## tier the slam's air rush runs out as the turn ends (SWING_TIME), to wave_radius(), and pushes every
-## enemy inside it out past its edge. The VFX takes SHRINK, HIGH_SCALE, WAVE_SCALE and SWING_TIME from here.
+## tier the slam's air rush runs out as the turn ends (SWING_TIME), to wave_radius(), hits every
+## enemy inside it with wave_damage and pushes it out past its edge. The VFX takes SHRINK, HIGH_SCALE, WAVE_SCALE and SWING_TIME from here.
 
 const SkillHitOrder = preload("res://systems/skill/skill_hit_order.gd")
 ## The drawn ring is SHRINK metres inside the skill radius, HIGH_SCALE times that on the high tier,
@@ -31,12 +31,19 @@ static func cast(caster: Node3D, data: SkillData, level: int, damage_mult: float
 		enemy.call(&"take_damage", DamageInfo.skill_hit(base_damage, damage_mult, data.damage_type, caster, hit_direction(caster, enemy)))
 		hits += 1
 	if high_tier:
-		TimedSkill.later(caster, SWING_TIME, _push_out_of_wave.bind(caster, wave_radius(data.get_value(&"radius", level)),
-				data.hit_height, data.id))
+		var wave_damage := data.get_value(&"wave_damage", level) if data.values.has(&"wave_damage") else 0.0
+		TimedSkill.later(caster, SWING_TIME, _air_rush.bind(caster, wave_radius(data.get_value(&"radius", level)),
+				data.hit_height, data.id, wave_damage * damage_mult, data.damage_type))
 	return hits
 
 
-static func _push_out_of_wave(caster: Node3D, radius: float, height: float, tag: StringName) -> void:
+## The high tier's air rush: hits every enemy inside it, then pushes them out past its edge.
+static func _air_rush(caster: Node3D, radius: float, height: float, tag: StringName, damage: float,
+		damage_type: Enums.DamageType) -> void:
+	var targets := targets_in_radius(caster, radius, height, null, tag)
+	if damage > 0.0:
+		for enemy in targets:
+			enemy.call(&"take_damage", DamageInfo.skill_hit(damage, 1.0, damage_type, caster, hit_direction(caster, enemy)))
 	TimedSkill.push_out(targets_in_radius(caster, radius, height, null, tag), caster.global_position, radius, PUSH_TIME)
 
 

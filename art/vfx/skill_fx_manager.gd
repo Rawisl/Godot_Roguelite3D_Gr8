@@ -279,7 +279,7 @@ func _is_high_tier(skill_id: StringName) -> bool:
 
 ## A gathering skill cut during its cast: its effect goes at once.
 ## A skill cut after its SkillRunner.keep_after mark keeps its effect; Blade Rain's small swords fly
-## on (SkillAreaFx.cut_blade_rain), and a high tier Vortex Pull plays on as the low tier.
+## on (SkillAreaFx.cut_blade_rain).
 func _on_skill_cast_interrupted(skill_id: StringName) -> void:
 	if skill_id == &"sky_blade":
 		_sky_blade_cast += 1
@@ -290,8 +290,6 @@ func _on_skill_cast_interrupted(skill_id: StringName) -> void:
 		_cut_tempest()
 		return
 	var keep := SkillRunner.keep_after(skill_id, _is_high_tier(skill_id))
-	if skill_id == &"vortex_pull" and _area.has_effect_older(skill_id, keep):
-		_area.calm_vortex_pull()
 	_area.cancel(skill_id, keep)
 
 

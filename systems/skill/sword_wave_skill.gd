@@ -47,7 +47,7 @@ static func cast(caster: Node3D, data: SkillData, level: int, damage_mult: float
 ## Returns how many enemies were hit. dir is flattened to the ground; a zero vector aims forward.
 static func strike(caster: Node3D, dir: Vector3, base_damage: float, width: float, reach: float,
 		start_offset: float, damage_type: Enums.DamageType, damage_mult: float,
-		hit_height: float = SkillData.DEFAULT_HIT_HEIGHT) -> int:
+		hit_height: float = SkillData.DEFAULT_HIT_HEIGHT, tag: StringName = &"sword_wave") -> int:
 	if caster == null or not is_instance_valid(caster) or not caster.is_inside_tree():
 		return 0
 	var flat := Vector3(dir.x, 0.0, dir.z)
@@ -63,7 +63,7 @@ static func strike(caster: Node3D, dir: Vector3, base_damage: float, width: floa
 	# Looking along flat puts the long axis of the box (-Z) on the wave.
 	var centre := caster.global_position + flat * (start_offset + length * 0.5)
 	var xform := SkillGeometry.standing_transform(centre, hit_height, Basis.looking_at(flat, Vector3.UP))
-	var found := SkillGeometry.make_query(box, &"sword_wave").hit(world.direct_space_state, xform)
+	var found := SkillGeometry.make_query(box, tag).hit(world.direct_space_state, xform)
 	var hits := 0
 	for enemy in SkillGeometry.damageable(SkillHitOrder.order(found, caster, flat)):
 		enemy.call(&"take_damage", DamageInfo.skill_hit(base_damage, damage_mult, damage_type, caster, flat))

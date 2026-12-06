@@ -105,4 +105,4 @@ func _throw(dir: Vector3) -> void:
 	var ring := ring_radius(value(&"radius"), high_tier)
 	SwordWaveSkill.strike(caster, dir, value(&"wave_damage"), value(&"width"),
 			SwordWaveSkill.reach(value(&"range"), high_tier) - SwordWaveSkill.START_OFFSET, ring,
-			data.damage_type, damage_mult, data.hit_height)
+			data.damage_type, damage_mult, data.hit_height, data.id)

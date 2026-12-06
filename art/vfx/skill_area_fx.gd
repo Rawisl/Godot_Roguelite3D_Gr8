@@ -211,7 +211,7 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 ## of rain_impact_time starts rain_impact_lead before it lands, cracks cover the circle, and the
 ## slam's pressure wave, dust and rocks start rain_wave_delay into the frame. All stays
 ## rain_big_hold seconds after the landing, fading out over the last rain_fade.
-@export var rain_circle_radius := 4.0
+@export var rain_circle_radius := 8.0
 @export var rain_big_scale := 10.0
 @export var rain_big_hover := 1.0
 @export var rain_big_guard := 1.0
@@ -2259,26 +2259,6 @@ func cancel(kind: StringName, keep_after := INF) -> void:
 		if _effects[i].kind == kind and float(_effects[i].elapsed) < keep_after:
 			_free_effect(_effects[i])
 			_effects.remove_at(i)
-
-
-## True when an effect of kind is at least seconds old.
-func has_effect_older(kind: StringName, seconds: float) -> bool:
-	for fx in _effects:
-		if fx.kind == kind and float(fx.elapsed) >= seconds:
-			return true
-	return false
-
-
-## A high tier Vortex Pull whose cast was cut after its circle was full plays on as the low tier
-## does: no wind streaks, no pull, no closing flash.
-func calm_vortex_pull() -> void:
-	for fx in _effects:
-		if fx.kind != &"vortex_pull" or not fx.high_tier:
-			continue
-		fx.high_tier = false
-		var streaks: CPUParticles3D = fx.get("streaks")
-		if streaks != null:
-			streaks.emitting = false
 
 
 ## Removes every effect at once, at the start of a run.

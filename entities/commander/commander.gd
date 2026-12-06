@@ -966,17 +966,14 @@ func get_sword_middle() -> Vector3:
 	return sword.global_transform * sword.get_aabb().get_center()
 
 
-## Where Sky Blade's cut lands, worked out from where the leaping model is now (call it at the
-## cut, when the model holds the top): the cut comes down at the angle the jump went up, so it lands
-## as far past the model as the model is past the body, at the leap target's height. INF when
-## there is no leap.
+## Where Sky Blade's cut lands: on the floor right under the leaping model (call it at the cut,
+## when the model holds the top over the target), at the leap target's height. INF when there is
+## no leap.
 func get_sky_blade_strike_point() -> Vector3:
 	var model := _aim_pivot.get_node_or_null(^"Model") as Node3D if _aim_pivot != null else null
 	if model == null or _leap_to == Vector3.INF:
 		return Vector3.INF
-	var ahead := model.global_position - global_position
-	ahead.y = 0.0
-	return Vector3(global_position.x, _leap_to.y, global_position.z) + ahead * 2.0
+	return Vector3(model.global_position.x, _leap_to.y, model.global_position.z)
 
 
 ## Sets a leaping cast to cut at the target (here when INF) pulled into SkyLeap's reach, the way
