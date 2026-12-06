@@ -27,6 +27,8 @@ func _ready() -> void:
 	_test_cursor_and_zoom()
 	_test_exit_orders()
 	_test_walls_do_not_pull_camera()
+	_test_crossing_keeps_view(false)
+	_test_crossing_keeps_view(true)
 	_clear_rig()
 	room.free()
 	commander.free()
@@ -69,6 +71,29 @@ func _check(ok: bool, label: String) -> void:
 	else:
 		fails += 1
 		printerr("[test] FAIL %s" % label)
+
+
+func _test_crossing_keeps_view(third_person: bool) -> void:
+	_new_rig()
+	commander.position = Vector3.ZERO
+	rig.reduced_motion = true
+	if third_person:
+		rig.toggle_view()
+		rig._orbit.turn(Vector2(45, 18), rig.mouse_sensitivity, rig.global_position)
+	var view := get_viewport().get_camera_3d()
+	var before := view.global_transform
+	var origin := commander.global_position
+	EventBus.hazard_trial_crossing_started.emit(origin)
+	_step(0.12)
+	_check(view.global_transform.is_equal_approx(before), "the crossing holds the active camera pose")
+	commander.global_position = room.get_commander_spawn().global_position
+	EventBus.hazard_trial_entered.emit(5, [])
+	var expected := before.translated(commander.global_position - origin)
+	_check(get_viewport().get_camera_3d() == view and view.global_transform.is_equal_approx(expected),
+		"the room inherits the active camera and its angle")
+	commander.global_position = origin
+	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
+	_check(get_viewport().get_camera_3d() == view, "leaving keeps the player's camera choice")
 
 
 func _step(seconds: float) -> void:

@@ -92,7 +92,7 @@ func _status_reason_key() -> StringName:
 		&"FULL_HP": return &"hud.heal.full_hp"
 	return &"hud.heal.prompt"
 
-## Over the station, as HazardGate sits over its tower.
+## Over the station.
 func _place() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null or _station == null:

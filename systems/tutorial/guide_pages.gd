@@ -14,6 +14,7 @@ const HOW_TO_PLAY := "encyclopedia.huong_dan_choi"
 ## Pages waiting to open, as [group, item], oldest first.
 var queue: Array[Array] = []
 var _open: Control
+var _hazard_crossing := false
 
 
 func _ready() -> void:
@@ -24,6 +25,9 @@ func _ready() -> void:
 			request(HOW_TO_PLAY, "encyclopedia.hai_che_do_chi_huy"))
 	EventBus.hazard_trial_entered.connect(func(_wave: int, _types: Array) -> void:
 		request(HOW_TO_PLAY, "hud.hazard.title"))
+	EventBus.hazard_trial_crossing_started.connect(func(_origin: Vector3) -> void: _hazard_crossing = true)
+	EventBus.hazard_trial_crossing_finished.connect(func() -> void: _hazard_crossing = false)
+	EventBus.hazard_trial_crossing_cancelled.connect(func() -> void: _hazard_crossing = false)
 	EventBus.boss_intro_started.connect(func(boss_id: StringName, _wave: int) -> void:
 		request("hud.offscreen.boss", "enemy.%s" % boss_id))
 	EventBus.weapon_gained.connect(func(weapon_id: StringName) -> void:
@@ -56,7 +60,7 @@ func _process(_delta: float) -> void:
 
 
 func _can_open() -> bool:
-	if GameState.current != GameState.AppState.RUN or TimeManager.is_paused or ScreenManager.has_dialog():
+	if _hazard_crossing or GameState.current != GameState.AppState.RUN or TimeManager.is_paused or ScreenManager.has_dialog():
 		return false
 	var tutorial := get_tree().get_first_node_in_group(&"tutorial") as TutorialService
 	return tutorial == null or not tutorial.is_wave_locked()
@@ -85,6 +89,7 @@ func _on_closed() -> void:
 ## A page left over from the last run would open over the new one.
 func _on_run_started() -> void:
 	queue.clear()
+	_hazard_crossing = false
 
 
 static func _has_page(group: String, item: String) -> bool:

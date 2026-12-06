@@ -32,7 +32,6 @@
 [ext_resource type="PackedScene" uid="uid://cv3e0y5kcjs2v" path="res://ui/hud/parts/xp_bar.tscn" id="21_xpbar"]
 [ext_resource type="PackedScene" uid="uid://b2dpxt81pmc46" path="res://ui/hud/parts/skill_round_bar.tscn" id="22_skillbar"]
 [ext_resource type="PackedScene" uid="uid://uncn858pu5rm" path="res://ui/panels/weapon_panel.tscn" id="24_wpanel"]
-[ext_resource type="PackedScene" uid="uid://c554a7i0s23p5" path="res://ui/hud/parts/hazard_gate.tscn" id="27_hgate"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/heal_prompt.tscn" id="27_hprompt"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/town_gate_prompt.tscn" id="42_tgate"]
 [ext_resource type="Script" path="res://ui/hud/parts/revive_pick.gd" id="43_rvpick"]
@@ -359,9 +358,6 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_horizontal = 8
-
-[node name="HazardGate" parent="Root" unique_id=1739207202 instance=ExtResource("27_hgate")]
-layout_mode = 0
 
 [node name="TownGatePrompt" parent="Root" instance=ExtResource("42_tgate")]
 layout_mode = 0

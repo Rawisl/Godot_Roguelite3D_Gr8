@@ -1,6 +1,6 @@
 extends Node
-## Alert toasts and the Hazard Trial UI with fake EventBus signals. A fake wave side answers the
-## enter and leave requests the way the real one will. Press F6: the checks run first and print a
+## Alert toasts and the Hazard Trial UI with fake EventBus signals. A fake wave side sends the
+## entry event and answers leave requests. Press F6: the checks run first and print a
 ## summary, then the keys replay each step by hand.
 ## 1: four T2 toasts at once (the oldest is pushed out). 2: a T1 banner. 3: a T3 toast. 4: a weapon from a boss.
 ## 5: a heal station runs low, then is drained. M: Frontline / Commander. P: pause / resume.
@@ -18,7 +18,6 @@ var _in_room := false
 var _remaining := 0
 var _gold := 0
 var _xp := 0.0
-var _enter_requests := 0
 var _leave_requests := 0
 
 class BillboardHero extends Node3D:
@@ -28,10 +27,7 @@ class BillboardHero extends Node3D:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	EventBus.hazard_enter_requested.connect(_on_enter_requested)
 	EventBus.hazard_leave_requested.connect(_on_leave_requested)
-	var portal := preload("res://levels/corridor/hazard_portal.tscn").instantiate() as HazardPortal
-	add_child(portal)
 	var hero := BillboardHero.new()
 	hero.add_to_group(&"commander")
 	add_child(hero)
@@ -67,6 +63,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_P:
 			_paused = not _paused
 			EventBus.pause_changed.emit(_paused)
+		KEY_E:
+			_enter_room()
 		KEY_K:
 			_enemy_done()
 		KEY_W:
@@ -91,7 +89,6 @@ func _new_run() -> void:
 func _enter_prep() -> void:
 	EventBus.next_wave_available_changed.emit(true)
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-	EventBus.hazard_trial_offered.emit(_wave, 3, ROOM_TYPES.size(), ROOM_TYPES)
 
 func _next_wave() -> void:
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
@@ -99,9 +96,7 @@ func _next_wave() -> void:
 	_wave += 1
 	_enter_prep()
 
-## Fake wave side: enter on request, as the real Hazard Trial will after its own checks.
-func _on_enter_requested() -> void:
-	_enter_requests += 1
+func _enter_room() -> void:
 	_in_room = true
 	_remaining = ROOM_TYPES.size()
 	_gold = 0
@@ -167,33 +162,18 @@ func _run_checks() -> void:
 	_check(not layer.shown_keys().has(&"alert.heal_drained"), "a drained heal store sends no toast")
 	layer.clear()
 
-	# The Hazard Trial marker.
-	var gate := _find("HazardGate") as HazardGate
 	var start := _find("StartWaveButton") as Control
-	_check(gate.visible and gate.lock_reason() == &"" and not gate.disabled, "PREP, Frontline: the marker is ready")
-	_check((gate.get_node("%Status") as Label).text.ends_with("x3"), "the billboard displays the offered multiplier")
 	_check(start.visible, "the next wave button is available")
-	EventBus.commander_mode_changed.emit(&"COMMANDER")
-	_check(gate.lock_reason() == &"hud.hazard.frontline" and gate.disabled, "Commander mode: grey with the reason")
-	EventBus.commander_mode_changed.emit(&"FRONTLINE")
-	EventBus.pause_changed.emit(true)
-	_check(gate.lock_reason() == &"hud.hazard.paused", "Pause: grey with the reason")
-	_check(not gate.try_enter(), "Pause: a locked marker sends nothing, so E is not used up")
-	EventBus.pause_changed.emit(false)
 
 	# Entering and the room HUD.
 	var panel_host := _find("PanelHost") as PanelHost
 	panel_host.call(&"_show_fortress")
 	var fortress_panel := _find("FortressPanel") as Control
 	_check(fortress_panel.visible, "a panel is open before entering")
-	var key := InputEventAction.new()
-	key.action = &"hazard_enter"
-	key.pressed = true
-	gate._unhandled_input(key)
-	_check(_enter_requests == 1, "E asks to enter the room")
+	_enter_room()
 	_check(not fortress_panel.visible, "entering closes the open panel")
 	var room := _find("HazardHud") as HazardHud
-	_check(room.visible and not gate.visible and start.visible, "in the room: leave and next wave buttons are shown")
+	_check(room.visible and start.visible, "in the room: leave and next wave buttons are shown")
 	EventBus.wave_started.emit(_wave + 1, false)
 	var counter := _find("WaveCounter")
 	_check((counter.get_node("%Wave") as Label).text.contains(str(_wave + 1)), "the HUD tracks the arena wave from the room")
@@ -216,20 +196,17 @@ func _run_checks() -> void:
 	leave.pressed.emit()
 	_check(_leave_requests == 1, "Leave sends one request, no confirmation")
 	_check(layer.shown_keys().has(&"alert.hazard.left"), "leaving shows the result toast")
-	_check(not room.visible and gate.visible and gate.lock_reason() == &"hud.hazard.used", "back in PREP: the marker says used")
-	gate._unhandled_input(key)
-	_check(_enter_requests == 1, "a second try in the same PREP is not sent")
+	_check(not room.visible, "leaving hides the room HUD")
 
-	# A new wave unlocks the room again; winning shows the Mithril.
+	# Subsequent visits show their own rewards.
 	_next_wave()
-	_check(gate.lock_reason() == &"", "the next wave's PREP unlocks the room")
-	gate._unhandled_input(key)
+	_enter_room()
 	while _remaining > 0:
 		_enemy_done()
 	_exit_room(&"CLEARED")
 	_check(layer.shown_keys().count(&"alert.hazard.left") == 2, "winning right after leaving shows its own result toast")
 	_next_wave()
-	gate._unhandled_input(key)
+	_enter_room()
 	_exit_room(&"DIED")
 	_check(layer.shown_keys().count(&"alert.hazard.left") == 3, "dying in the room shows its own toast")
 	layer.clear()

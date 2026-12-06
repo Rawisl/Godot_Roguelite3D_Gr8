@@ -163,10 +163,12 @@ signal tutorial_completed  # emitted when tutorial_done flag is saved
 #-----------------------Weapons and Hazard Trial-----------------------#
 signal weapon_gained(weapon_id: StringName)  # RunState -> UI, HUD
 signal hazard_trial_entered(wave_index: int, enemy_types: Array)  # Wave -> UI, Camera, Combat
+signal hazard_trial_crossing_started(origin: Vector3)  # Trial -> Camera: hold the view and capture the arena
+signal hazard_trial_crossing_cancelled  # Trial -> Camera: entry was interrupted before the transfer
+signal hazard_trial_crossing_finished  # Camera -> UI: the world reveal is done
 signal hazard_trial_exited(reason: StringName, kills: int, gold: int, xp: float, mithril: int)  # reason: CLEARED | LEFT | DIED, for display only; sent after the HP penalty
 signal hazard_trial_offered(wave_index: int, reward_mult: int, group_size: int, enemy_types: Array)  # Wave -> UI: the reward multiplier and the group of this wave
 signal hazard_trial_progress(remaining: int, total: int, gold: int, xp: float)  # Wave -> UI: enemies not done yet, gold and XP of this visit
-signal hazard_enter_requested  # UI (E key or the tower) -> Wave: enter the room, checked again there
 signal hazard_leave_requested  # UI (Leave button) -> Wave: leave the room now
 #------------------------------------------------------#
 

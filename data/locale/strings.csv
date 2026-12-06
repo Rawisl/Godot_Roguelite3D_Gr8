@@ -183,7 +183,7 @@ hud.mode.key,Tab
 hud.mode.frontline,Tiền tuyến
 hud.mode.commander,Chỉ huy
 hud.mode.cooldown,Đổi chế độ sau {sec} s
-hud.mode.denied.hazard,Không thể đổi chế độ khi ở trong tháp Hazard Trial
+hud.mode.denied.hazard,Không thể đổi chế độ trong Hazard Trial
 hud.invulnerable,Bất khả xâm phạm
 hud.emg.key,R
 hud.emg.title,Sửa khẩn cấp
@@ -313,17 +313,15 @@ panel.weapon.pick_tip,Bấm để trang bị ngay
 panel.weapon.locked,Rơi từ boss
 panel.weapon.locked_tag,Chưa có
 hud.hazard.title,Hazard Trial
-hud.hazard.prompt,Vào phòng thử thách
-hud.hazard.multiplier,Thưởng x{mult}
-hud.hazard.state,Chưa thể vào tháp
+hud.hazard.state,Chưa thể vào phòng thử thách
 hud.hazard.no_room,Phòng thử thách chưa sẵn sàng
 hud.hazard.paused,Đang tạm dừng
 hud.hazard.dialog,Đóng hộp thoại trước
 hud.hazard.frontline,Cần Frontline
 hud.hazard.used,Đã dùng ở wave này
-hud.hazard.leave,Rời tháp
-hud.commander_room,Chỉ huy (trong tháp)
-alert.hazard.left,Đã rời tháp
+hud.hazard.leave,Rời thử thách
+hud.commander_room,Chỉ huy (trong thử thách)
+alert.hazard.left,Đã rời thử thách
 alert.hazard.rewards,"+{mithril} Mithril
 +{gold} vàng
 +{xp} XP"
@@ -679,7 +677,6 @@ controls.group.camera,Camera
 controls.group.character,Nhân vật
 controls.group.build,Công trình
 controls.group.other,Khác
-controls.hazard_enter,Vào thử thách tại cổng
 controls.interact,Ra vào cổng thành
 controls.camera_view,Đổi góc nhìn
 controls.camera_recenter,Đưa camera về tâm
@@ -849,7 +846,7 @@ run_end.record.wave,Wave {wave}
 run_end.tip.title,Mẹo chiến thuật
 run_end.tip.1,"Hạ boss để nhận vũ khí mới; vũ khí hết độ bền sẽ tự về kiếm thường, nhớ sửa ở lò rèn bằng Mithril."
 run_end.tip.2,Trụ kết liễu chỉ cho 30-40% vàng; tự tay hạ quái để nhận đủ vàng và XP.
-run_end.tip.3,Vào Hazard Trial lúc quái đông thì thành phải tự chống đỡ lâu hơn; chọn lúc vắng quái để vào.
+run_end.tip.3,Khi vết nứt Hazard Trial mở ở Tiền tuyến thì các tháp vẫn tiếp tục giữ Thành trong lúc bạn ở trong phòng.
 run_end.tip.4,Đặt Barricade gần tháp cung để quái bị giữ lại trong tầm bắn.
 run_end.tip.5,Bán trụ hoàn 90% vàng; thu hồi trong 30 giây đầu hoàn 100% nếu trụ chưa được dùng.
 run_end.tip.6,"Wave boss không chồng wave: hạ boss xong, dọn sạch map thì có 30 giây chuẩn bị trước wave sau."
@@ -1110,8 +1107,8 @@ Có 4 ô trên tường thành và tối đa 3 công trình trên mặt đất. 
 Bán được hoàn {sell}% số vàng đã bỏ ra. Đặt nhầm thì Thu hồi trong {reclaim} giây đầu, khi tháp chưa bắn phát nào, được hoàn đủ.
 Tháp đổi hình dạng ở cấp {tier2} và {tier3}. Muốn vượt hai mốc này, chỉ huy cần đạt cấp {gate2} và cấp {gate3}.
 Tháp bị phá sẽ thành đống đổ nát. Bạn có thể xây lại đúng cấp cũ ngay, hoặc dọn đổ nát miễn phí để lấy lại chỗ."
-bestiary.guide.hazard.1,"Hazard Trial là phòng thử thách sau cánh cổng đứng gần Thành. Mỗi wave được vào một lần, khi chỉ huy đang ở Tiền tuyến: tới gần cổng và bấm E.
-Mỗi wave có một hệ số thưởng ngẫu nhiên, ghi trên bảng nổi ở cổng. Hệ số càng cao, nhóm quân càng đông và càng mạnh, nhưng thưởng cũng nhân lên tương ứng.
+bestiary.guide.hazard.1,"Hazard Trial là phòng thử thách riêng. Khi chỉ huy đang ở Tiền tuyến, vết nứt lan từ chân nhân vật và đưa bạn vào phòng thử thách.
+Mỗi wave có một hệ số thưởng ngẫu nhiên. Hệ số càng cao, nhóm quân càng đông và càng mạnh, nhưng thưởng cũng nhân lên tương ứng.
 Mỗi quân bị diệt trong phòng cộng ngay vàng và XP nhân hệ số, và có cơ hội rơi Mithril cao hơn bên ngoài.
 Trận chính vẫn chạy trong lúc bạn ở trong phòng: quân vẫn tới, tháp tự giữ Thành. Thành vỡ thì vẫn thua.
 Chỉ huy vào phòng bằng một bản sao. Ngã trong phòng không thua lượt chơi, nhưng ra khỏi phòng thì chỉ huy bên ngoài mất một phần máu theo sát thương bản sao đã nhận."
@@ -1144,13 +1141,12 @@ Hiện chỉ có một nguồn là rơi ra khỏi bản đồ."
 bestiary.guide.keys.1,"Tab: đổi giữa Tiền tuyến và vị trí chỉ huy.
 Nút hai thanh kiếm chéo cạnh số wave: gọi wave sau tới ngay.
 Các nút tốc độ trên HUD: tua x1, x2, x3.
-E: vào Hazard Trial khi đứng gần cổng, ở Tiền tuyến, mỗi wave một lần.
 Chuột trái vào lá bài ở đáy màn hình: chọn thẻ thưởng.
 Esc: đóng bảng đang mở, hoặc tạm dừng."
 bestiary.guide.keys.2,"W A S D: dịch camera khi ở vị trí chỉ huy.
 C: đưa camera về giữa, ở vị trí chỉ huy.
 T: bật tắt góc nhìn thứ ba.
-Ở góc nhìn thứ ba và trong Hazard Trial: di chuột để xoay, cuộn chuột để zoom, giữ Alt để hiện con trỏ."
+Ở góc nhìn thứ ba: di chuột để xoay, cuộn chuột để zoom, giữ Alt để hiện con trỏ."
 bestiary.guide.keys.3,"W A S D: di chuyển.
 Chuột trái: đánh thường.
 Space: lướt né.

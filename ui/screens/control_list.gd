@@ -4,7 +4,7 @@ extends "res://ui/screens/drag_scroll.gd"
 # Group and row names are translation keys under controls.
 const CAMERA_VIEW_KEY := "camera_view_key"
 const GROUPS := {
-	"controls.group.play": [["controls.hazard_enter", "hazard_enter"], ["controls.interact", "interact"]],
+	"controls.group.play": [["controls.interact", "interact"]],
 	"controls.group.camera": [["controls.camera_view", CAMERA_VIEW_KEY], ["controls.camera_recenter", "camera_recenter"]],
 	"controls.group.character": [
 		["controls.move", "move_up", "move_left", "move_down", "move_right"],
