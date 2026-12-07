@@ -6,7 +6,12 @@ extends Control
 ## if healing stops before the tick, the total still shows at the tick.
 ## Runs on pausable real time like the HP bars: not sped up at x2/x3, frozen while paused.
 
-enum Kind { NORMAL, RESIST, IMMUNE, COMMANDER, HEAL }
+enum Kind { NORMAL, RESIST, IMMUNE, COMMANDER, HEAL, GOLD }
+
+const GOLD_ICON := preload("res://art/icons/gold_icon.png")
+const GOLD_ICON_SIZE := 22.0
+const GOLD_ICON_GAP := 5.0
+const GOLD_SCREEN_OFFSET := Vector2(30, -22)
 
 const MAX_NUMBERS := 60
 const MERGE_TIME := 0.2
@@ -21,12 +26,14 @@ const COLORS := {
 	Kind.IMMUNE: Color("#C8C8C8"),
 	Kind.COMMANDER: Color("#E04545"),
 	Kind.HEAL: Color("#9CFF6A"),
+	Kind.GOLD: Color("#FFD65C"),
 }
 
 ## Off when the player disables damage numbers in Settings.
 @export var enabled := true
 
 var _labels: Array[Label] = []
+var _gold_icons: Array[TextureRect] = []
 var _items: Array[Dictionary] = []  # one per label: world, born, amount, kind, key
 var _merge: Dictionary = {}  # [target, tower] -> label index, while inside MERGE_TIME
 var _last_hp: Dictionary = {}  # HealthComponent -> hp, to spot heals
@@ -48,9 +55,19 @@ func _ready() -> void:
 		label.visible = false
 		add_child(label)
 		_labels.append(label)
+		var icon := TextureRect.new()
+		icon.texture = GOLD_ICON
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.size = Vector2.ONE * GOLD_ICON_SIZE
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.hide()
+		label.add_child(icon)
+		_gold_icons.append(icon)
 		_items.append({})
 	get_tree().node_added.connect(_on_node_added)
 	EventBus.damage_immune.connect(_on_damage_immune)
+	EventBus.kill_gold_paid.connect(_on_kill_gold_paid)
 	for h in get_tree().root.find_children("*", "HealthComponent", true, false):
 		_on_node_added(h)
 
@@ -124,20 +141,31 @@ func show_number(target: Node3D, amount: int, kind: Kind = Kind.NORMAL, merge_so
 			_items[idx].born = now
 			_set_text(idx)
 			return
+	_spawn_number(target.global_position, amount, kind, now, [target, merge_source] if merge_source != null else null)
+
+
+func _on_kill_gold_paid(amount: int, world_position: Vector3) -> void:
+	if enabled and amount > 0:
+		_spawn_number(world_position, amount, Kind.GOLD, TimeManager.pausable_real_time)
+
+
+func _spawn_number(world_position: Vector3, amount: int, kind: Kind, now: float, key: Variant = null) -> void:
 	var slot := _free_slot(now)
 	var offset := Vector3(randf_range(-JITTER, JITTER), 0, randf_range(-JITTER, JITTER))
 	_items[slot] = {
-		"world": target.global_position + HEAD_OFFSET + offset,
+		"world": world_position + HEAD_OFFSET + offset,
 		"born": now,
 		"born_merge": now,
 		"amount": amount,
 		"kind": kind,
-		"key": [target, merge_source] if merge_source != null else null,
+		"key": key,
 	}
-	if merge_source != null:
-		_merge[[target, merge_source]] = slot
+	if key != null:
+		_merge[key] = slot
 	_labels[slot].label_settings.font_color = COLORS[kind]
+	_gold_icons[slot].visible = kind == Kind.GOLD
 	_set_text(slot)
+	_labels[slot].reset_size()
 
 
 func active_count() -> int:
@@ -155,7 +183,7 @@ func _set_text(idx: int) -> void:
 			_labels[idx].text = tr("fbk.immune")
 		Kind.RESIST:
 			_labels[idx].text = "%d %s" % [item.amount, tr("fbk.resist")]
-		Kind.HEAL:
+		Kind.HEAL, Kind.GOLD:
 			_labels[idx].text = "+%d" % item.amount
 		_:
 			_labels[idx].text = str(item.amount)
@@ -202,5 +230,8 @@ func _process(_delta: float) -> void:
 			continue
 		var label := _labels[i]
 		label.position = cam.unproject_position(world) - label.size * 0.5
+		if item.kind == Kind.GOLD:
+			label.position += GOLD_SCREEN_OFFSET - Vector2((GOLD_ICON_SIZE + GOLD_ICON_GAP) * 0.5, 0)
+			_gold_icons[i].position = Vector2(label.size.x + GOLD_ICON_GAP, (label.size.y - GOLD_ICON_SIZE) * 0.5)
 		label.modulate.a = 1.0 - maxf(0.0, t - 0.6) / 0.4
 		label.visible = true

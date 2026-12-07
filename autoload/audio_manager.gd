@@ -160,6 +160,7 @@ func _ready() -> void:
 	EventBus.telegraph_started.connect(_on_telegraph_started)
 	EventBus.level_up.connect(func(_level: int, _picks: int) -> void: play(&"level_up"))
 	EventBus.reward_offered.connect(func(_cards: Array, _rerolls: int) -> void: play(&"reward_cards"))
+	EventBus.kill_gold_paid.connect(func(_amount: int, _pos: Vector3) -> void: play(&"kill_gold"))
 	EventBus.tower_destroyed.connect(func(_slot_id: StringName) -> void: play(&"tower_destroyed"))
 	EventBus.fortress_hp_changed.connect(_on_fortress_hp_changed)
 	EventBus.alert_requested.connect(_on_alert_requested)
