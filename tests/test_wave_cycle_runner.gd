@@ -260,6 +260,18 @@ func test_background_stream() -> void:
 	assert_true(_spawned.size() == before + 1, "The stream stops at %.0f s" % GameConfig.cycle_spawn_stop)
 	await _teardown()
 
+	print("
+[CASE] the stream stops once the flag is cleared")
+	await _setup(2)
+	_wm._start_next_wave()
+	_spawn_all()
+	_kill_share(2, GameConfig.cycle_clear_ratio)
+	var after_clear := _spawned.size()
+	for i in range(5):
+		_wm._tick_cycle_stream(GameConfig.cycle_trickle_interval)
+	assert_true(_spawned.size() == after_clear, "No stream unit after the flag is cleared")
+	await _teardown()
+
 
 func test_boss_hp_scale() -> void:
 	print("\n[CASE] boss HP scale")

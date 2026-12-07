@@ -808,6 +808,17 @@ func _alive_of_wave(wave_num: int) -> int:
 	return n
 
 
+## True once wave_num has spawned all its flag units and cycle_clear_ratio of them died.
+func _is_flag_cleared(wave_num: int) -> bool:
+	if has_queued_units(wave_num):
+		return false
+	var total: int = _flag_spawned.get(wave_num, 0)
+	if total <= 0:
+		return false
+	var dead_ratio := float(total - _alive_of_wave(wave_num)) / float(total)
+	return dead_ratio >= GameConfig.cycle_clear_ratio - TIME_EPSILON
+
+
 ## Calls the next flag (or the boss) early once the latest flag has spawned all its units and
 ## cycle_clear_ratio of them died. The rest walk on into the next flag. Before the boss, the game
 ## seconds still left until cycle_length pay the early clear bonus.
@@ -815,13 +826,9 @@ func _check_cycle_early_advance() -> void:
 	if not uses_wave_cycle() or _clock != Clock.WAVE or not _cycle_active:
 		return
 	var w := _latest_started_wave
-	if w <= 0 or is_boss_wave(w) or _early_called_for == w or has_queued_units(w):
+	if w <= 0 or is_boss_wave(w) or _early_called_for == w:
 		return
-	var total: int = _flag_spawned.get(w, 0)
-	if total <= 0:
-		return
-	var dead_ratio := float(total - _alive_of_wave(w)) / float(total)
-	if dead_ratio < GameConfig.cycle_clear_ratio - TIME_EPSILON:
+	if not _is_flag_cleared(w):
 		return
 	var boss_next := is_boss_wave(w + 1)
 	var warning: float = GameConfig.cycle_boss_warning if boss_next else GameConfig.cycle_early_warning
@@ -1451,12 +1458,16 @@ func _place_spawned_unit(enemy: Enemy, spawn_pos: Vector3, label: int) -> void:
 
 
 ## The cycle's background stream: keeps units walking in between the flag surges, so the map is
-## never empty while the next flag waits for its time. Stops at cycle_spawn_stop and on boss waves.
+## never empty while the next flag waits for its time. Stops at cycle_spawn_stop, on boss waves and
+## once the running flag is cleared, so the player can empty the map before the next flag.
 func _tick_cycle_stream(delta: float) -> void:
 	if not uses_wave_cycle() or not _cycle_active or _clock != Clock.WAVE:
 		return
 	var w := _latest_started_wave
 	if w <= 0 or is_boss_wave(w) or cycle_elapsed >= GameConfig.cycle_spawn_stop:
+		return
+	if _is_flag_cleared(w):
+		_stream_timer = 0.0
 		return
 	_stream_timer += delta
 	if _stream_timer < GameConfig.cycle_trickle_interval:
