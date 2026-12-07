@@ -2887,7 +2887,7 @@ func _grant_kill_rewards() -> void:
 	if source != &"OTHER":
 		if gold_mgr != null and kill_gold > 0.0:
 			var pct: float = rs.gold_pct_meta if rs != null else 0.0
-			gold_mgr.add_kill_gold(kill_gold * (1.0 + pct))
+			gold_mgr.add_kill_gold(kill_gold * (1.0 + pct), false, global_position)
 		if display_gold > 0:
 			EventBus.gold_delta.emit(display_gold)
 		if rs != null:

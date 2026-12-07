@@ -12,11 +12,11 @@ config_version=5
 
 config/name="Unyielding Twilight"
 run/main_scene="uid://255psr2byxet"
-run/main_scene.phone_hud_preview="res://tools/phone_hud_preview/preview.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="EndlessWar"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="uid://c5ip7lypnec8c"
+run/main_scene.phone_hud_preview="res://tools/phone_hud_preview/preview.tscn"
 
 [audio]
 
@@ -43,7 +43,6 @@ window/size/window_width_override=1280
 window/size/window_height_override=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
-window/handheld/orientation=0
 
 [dotnet]
 

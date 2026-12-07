@@ -24,6 +24,8 @@
 [ext_resource type="AudioStream" uid="uid://dqdeh2p2pp4wx" path="res://audio/sfx/table_collapse.wav" id="table_collapse"]
 [ext_resource type="AudioStream" uid="uid://b13ty8tdsy5d" path="res://audio/sfx/wave_deck_draw.wav" id="wave_deck_draw"]
 
+[ext_resource type="AudioStream" path="res://audio/sfx/kill_gold.wav" id="kill_gold"]
+
 [sub_resource type="Resource" id="e0"]
 script = ExtResource("1_entry")
 id = &"ui_click"
@@ -177,6 +179,12 @@ bus = &"UI"
 volume_db = -6.0
 priority = 3
 
+[sub_resource type="Resource" id="entry_kill_gold"]
+script = ExtResource("1_entry")
+id = &"kill_gold"
+stream = ExtResource("kill_gold")
+volume_db = -16.0
+
 [resource]
 script = ExtResource("2_lib")
-entries = Array[ExtResource("1_entry")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10"), SubResource("e11"), SubResource("e12"), SubResource("e13"), SubResource("entry_menu_select"), SubResource("entry_sign_chain"), SubResource("entry_table_chisel"), SubResource("entry_plank_impact"), SubResource("entry_table_collapse"), SubResource("entry_nail_pull"), SubResource("entry_nail_strike"), SubResource("entry_wave_deck_draw")])
+entries = Array[ExtResource("1_entry")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10"), SubResource("e11"), SubResource("e12"), SubResource("e13"), SubResource("entry_menu_select"), SubResource("entry_sign_chain"), SubResource("entry_table_chisel"), SubResource("entry_plank_impact"), SubResource("entry_table_collapse"), SubResource("entry_nail_pull"), SubResource("entry_nail_strike"), SubResource("entry_wave_deck_draw"), SubResource("entry_kill_gold")])

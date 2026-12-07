@@ -216,6 +216,7 @@ var _boss_defeated_this_wave: bool = false
 var _boss_reward_pending: bool = false
 var _boss_enraged_this_wave: bool = false
 var _boss_instance: Enemy = null
+var _boss_reward_position := Vector3.INF
 ## Boss wave whose boss has not come out yet, 0 when none. It counts as a queued unit of that wave.
 var _boss_pending_wave: int = 0
 ## Units of the boss wave that must spawn before its boss, and how many have.
@@ -271,6 +272,7 @@ func _on_boss_defeated() -> void:
 	if _boss_defeated_this_wave:
 		return
 	_boss_defeated_this_wave = true
+	_boss_reward_position = _boss_instance.global_position if is_instance_valid(_boss_instance) else Vector3.INF
 	_boss_instance = null
 	# Pay at the end of the frame: a Fortress or commander that falls in the same frame
 	# cancels it, whichever signal arrives first.
@@ -320,6 +322,7 @@ func _settle_boss_reward() -> void:
 		return
 	_boss_reward_pending = false
 	_pay_boss_reward()
+	_boss_reward_position = Vector3.INF
 
 
 func _pay_boss_reward() -> void:
@@ -329,6 +332,8 @@ func _pay_boss_reward() -> void:
 	var gold_mgr := get_tree().get_first_node_in_group(&"gold_manager") as GoldManager
 	if gold_mgr != null:
 		gold_mgr.add(gold, false)
+		if gold > 0 and _boss_reward_position.is_finite():
+			EventBus.kill_gold_paid.emit(gold, _boss_reward_position)
 	if gold > 0:
 		EventBus.gold_delta.emit(gold)
 	_prestige_pending += _boss_prestige_amount()
@@ -764,9 +769,15 @@ func _can_call_next_wave() -> bool:
 		Clock.WAVE:
 			if uses_wave_cycle():
 				# In a cycle the button only skips the warning of a flag or boss called early.
-				return _early_called_for != 0 and _early_called_for == _latest_started_wave
+				return is_flag_called_early()
 			return wave_elapsed >= GameConfig.next_wave_min_age - TIME_EPSILON
 	return false
+
+
+## True from the moment the latest flag is called early (cycle_clear_ratio of it died) until the
+## next flag or the boss starts. The town gate opens in that window as in PREP.
+func is_flag_called_early() -> bool:
+	return uses_wave_cycle() and _clock == Clock.WAVE and _early_called_for != 0 		and _early_called_for == _latest_started_wave
 
 
 ## True when normal waves run on the 5-minute cycle instead of their own clocks.

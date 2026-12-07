@@ -21,7 +21,8 @@ const REASON_WEAPON_PICK := &"WEAPON_PICK"
 const REASON_STRUCTURE_CONFIRM := &"STRUCTURE_CONFIRM"
 ## An encyclopedia page that opened by itself; separate from USER so the pause menu keeps its own hold.
 const REASON_GUIDE := &"GUIDE"
-const REASONS: Array[StringName] = [REASON_USER, REASON_BOSS_INTRO, REASON_WEAPON_PICK, REASON_STRUCTURE_CONFIRM, REASON_GUIDE]
+const REASON_DEFEAT_OUTRO := &"DEFEAT_OUTRO"
+const REASONS: Array[StringName] = [REASON_USER, REASON_BOSS_INTRO, REASON_WEAPON_PICK, REASON_STRUCTURE_CONFIRM, REASON_GUIDE, REASON_DEFEAT_OUTRO]
 
 ## Float slack of the summed frame times of the boss intro.
 const INTRO_EPSILON := 0.0001
