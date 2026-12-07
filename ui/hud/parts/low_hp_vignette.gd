@@ -3,16 +3,16 @@ extends TextureRect
 ## Red glow around the screen edges while the commander is low on HP. It breathes in and out; with
 ## reduced flashing it holds still. Draws only from EventBus signals.
 
-@export var edge_color := Color(0.8, 0.03, 0.03, 0.45)
+@export var edge_color := Color(0.9, 0.02, 0.02, 0.8)
 ## Distance from the centre, as a share of the way to the edge middle, where the red starts.
-@export_range(0.0, 0.99, 0.01) var inner := 0.85
+@export_range(0.0, 0.99, 0.01) var inner := 0.6
 ## Distance where the red reaches full strength. The corners lie at about 1.41, so past 1 the edge
 ## middles stay faint and the red gathers in the corners.
-@export_range(1.0, 1.41, 0.01) var outer := 1.3
+@export_range(1.0, 1.41, 0.01) var outer := 1.2
 ## One full blink, in real seconds.
-@export var blink_period := 0.9
+@export var blink_period := 0.7
 ## Opacity at the faint end of the blink.
-@export_range(0.0, 1.0, 0.01) var faint_alpha := 0.3
+@export_range(0.0, 1.0, 0.01) var faint_alpha := 0.15
 
 var _blink: Tween
 var _low := false

@@ -683,6 +683,7 @@ Màu của HUD chính. Màu theme chỉnh trong `ui/theme/main_theme.tres`; màu
 | hp_trail | `#FFFFFF`, độ đục 0,4 | Lớp trắng trượt khi mất máu | hai thanh HP |
 | hp_end_icon | `#FFFFFF` | Icon dấu cộng và icon thành ở cuối hai thanh HP, luôn trắng | `ui/hud/parts/hp_icon_white.gdshader` (`icon_color`) |
 | hp_low_border | `#E5484D` | Viền thanh khi thấp máu | hai thanh HP |
+| low_hp_vignette | `#E50505`, độ đục 0,8 (nháy xuống 0,15, chu kỳ 0,7 s) | Quầng đỏ quanh mép màn hình khi chỉ huy thấp máu, phủ từ 60% bán kính | `low_hp_vignette.gd` (`edge_color`, `inner`, `outer`, `faint_alpha`, `blink_period`) |
 | hud_gold_frame | `#C99A3D` | Khung vàng của avatar, ô level, ô skill | các phần HUD |
 | hud_xp | `#E8B04A` | Màu dự phòng của vòng XP khi không có texture (đang lấy từ texture) | `xp_bar.gd` |
 | hud_back | `#0D0F13`, độ đục 0,77 | Nền các khối HUD | các phần HUD |
