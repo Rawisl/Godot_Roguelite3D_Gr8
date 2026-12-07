@@ -7,7 +7,7 @@
 script = ExtResource("1_30tij")
 id = &"suicide_squad"
 display_name_key = "enemy.suicide_squad"
-base_hp = 30
+base_hp = 51
 base_damage = 0
 attack_interval = 1
 attack_range = 1.5
@@ -36,7 +36,7 @@ stealth_opacity = 1
 explode_on_contact = true
 explode_on_death = false
 explode_radius = 3
-explode_damage = 40
+explode_damage = 10
 explode_windup = 1
 explode_knockback = 2.5
 invuln_hp_threshold = 0

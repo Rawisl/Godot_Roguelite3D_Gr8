@@ -40,8 +40,9 @@ extends Node
 @export var cycle_trickle_max_alive: int = 20
 @export var cycle_spawn_stop: float = 270.0
 ## HP factor of each boss on top of the wave hp_mult, by boss order (first boss = index 0).
-## A boss past the end of the list uses 1.0. Lets the first boss stay beatable with few towers.
-@export var boss_hp_scale: Array[float] = [0.6]
+## A boss past the end of the list uses 1.0. tools/balance/model.py works the values out so the
+## average player puts each boss down in the target time; copy its report here.
+@export var boss_hp_scale: Array[float] = [0.579, 0.5147, 0.579, 0.5147, 0.579, 0.5147]
 ## First wave with weather, and how many waves each weather lasts: it changes on 6, 11, 16...,
 ## the normal wave right after each boss wave (WTH-01).
 @export var weather_start_wave: int = 6
@@ -100,8 +101,8 @@ extends Node
 @export var gold_reward_growth_per_wave: float = 0.04
 ## Gold multiplier by wave: a few points, a straight line between two of them, flat after the last.
 ## When filled it replaces the per-wave gold_mult rows and the growth past victory_wave.
-@export var gold_wave_points: PackedInt32Array = PackedInt32Array([1, 10, 20, 30])
-@export var gold_mult_points: PackedFloat32Array = PackedFloat32Array([1.0, 1.3, 1.6, 1.8])
+@export var gold_wave_points: PackedInt32Array = PackedInt32Array()
+@export var gold_mult_points: PackedFloat32Array = PackedFloat32Array()
 @export var boss_gold_base: int = 100
 @export var boss_prestige: int = 15
 ## Per-wave gold, XP and Mithril multipliers for waves 1..victory_wave.

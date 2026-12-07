@@ -5,8 +5,8 @@
 
 [resource]
 script = ExtResource("1_h4kaj")
-base_hp = 55
-base_damage = 5
+base_hp = 66
+base_damage = 4
 attack_interval = 1
 attack_range = 1.5
 move_speed = 3.5

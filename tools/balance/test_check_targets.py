@@ -1,0 +1,103 @@
+from pathlib import Path
+import re
+import shutil
+import tempfile
+import unittest
+
+import check_targets
+import generate
+
+
+class CheckTargetsTests(unittest.TestCase):
+    """Each test breaks one number in a copy of the project files and expects the checker to name it."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        shutil.copytree(generate.ROOT / "data", self.root / "data")
+        (self.root / "autoload").mkdir()
+        shutil.copy(generate.ROOT / "autoload" / "game_config.gd", self.root / "autoload" / "game_config.gd")
+        (self.root / "balance").mkdir()
+        shutil.copy(generate.XLSX, self.root / "balance" / "balance.xlsx")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def edit(self, relative: str, pattern: str, replace) -> None:
+        path = self.root / relative
+        text = path.read_text(encoding="utf-8")
+        new, count = re.subn(pattern, replace, text, count=1, flags=re.M)
+        self.assertEqual(count, 1, f"{relative}: {pattern}")
+        path.write_text(new, encoding="utf-8")
+
+    def edit_array(self, relative: str, name: str, index: int, change) -> None:
+        def swap(match):
+            values = [part.strip() for part in match.group(2).split(",")]
+            values[index] = change(values[index])
+            return f"{match.group(1)}{', '.join(values)})"
+        self.edit(relative, rf"^({name} = Packed\w+Array\()([^)]*)\)", swap)
+
+    def assert_error(self, *words: str) -> None:
+        errors = check_targets.check(self.root)
+        joined = "\n".join(errors)
+        self.assertTrue(errors, "expected an error")
+        for word in words:
+            self.assertIn(word, joined)
+
+    def test_clean_tree_passes(self):
+        self.assertEqual(check_targets.check(self.root), [])
+
+    def test_every_damage_field_under_cap(self):
+        self.edit("data/enemies/captain.tres", r"^explode_damage = (\d+)", lambda m: f"explode_damage = {int(m.group(1)) + 5}")
+        self.assert_error("captain", "explode_damage")
+
+    def test_group_spread(self):
+        self.edit("data/enemies/sniper.tres", r"^base_hp = \d+", "base_hp = 70")
+        self.assert_error("sniper", "group B")
+
+    def test_hits_to_kill(self):
+        self.edit_array("data/waves/wave_script.tres", "hp_mult", -1, lambda v: str(round(float(v) * 1.5, 4)))
+        self.assert_error("wave 30", "hits")
+
+    def test_reroll_cap(self):
+        self.edit_array("data/config/reward_config.tres", "reroll_prices", 3, lambda v: "250")
+        self.assert_error("reroll", "250")
+
+    def test_reroll_levels(self):
+        self.edit_array("data/config/reward_config.tres", "reroll_levels", 1, lambda v: "25")
+        self.assert_error("reroll_levels")
+
+    def test_rarity_gates(self):
+        self.edit("data/config/reward_config.tres", r"PackedFloat32Array\(100, 0, 0, 0\)",
+                  "PackedFloat32Array(90, 10, 0, 0)")
+        self.assert_error("rarity", "B")
+
+    def test_level_cap(self):
+        self.edit("data/config/meta_shop/cmd_level_cap.tres", r"^effect_base = .*$", "effect_base = 45.0")
+        self.assert_error("level cap", "45")
+
+    def test_gold_points(self):
+        self.edit("autoload/game_config.gd", r"^(@export var gold_wave_points: PackedInt32Array = )PackedInt32Array\(\)",
+                  r"\1PackedInt32Array([1, 30])")
+        self.assert_error("gold_wave_points")
+
+    def test_boss_time(self):
+        self.edit("autoload/game_config.gd", r"^(@export var boss_hp_scale: Array\[float\] = \[)([\d.]+)",
+                  lambda m: f"{m.group(1)}{round(float(m.group(2)) * 1.2, 4)}")
+        self.assert_error("wave 5", "boss")
+
+    def test_structure_curve(self):
+        self.edit_array("data/waves/wave_script.tres", "structure_dmg_mult", 9, lambda v: str(round(float(v) * 2, 4)))
+        self.assert_error("wave 10", "structure")
+
+    def test_level_path(self):
+        self.edit_array("data/waves/wave_rewards.tres", "xp_mult", 4, lambda v: str(round(float(v) * 0.5, 4)))
+        self.assert_error("wave 5", "level")
+
+    def test_gold_band(self):
+        self.edit_array("data/waves/wave_rewards.tres", "gold_mult", 11, lambda v: str(round(float(v) * 0.5, 4)))
+        self.assert_error("wave 12", "gold")
+
+
+if __name__ == "__main__":
+    unittest.main()
