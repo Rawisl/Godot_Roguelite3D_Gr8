@@ -337,7 +337,8 @@ Biến thể (Theme Type Variation) cho TV4 dùng khi cần:
 | Keycap | PanelContainer | nền `ui_bg_alt`, viền 2 px `ui_text`, bo 6 px (ô phím như [E]) |
 | KeycapLabel | Label | `ui_text`, cỡ 20 (chữ trong Keycap) |
 | SpeedToggle | Button | khi bật (`toggle_mode` pressed): nền `ui_accent`, viền 3 px `ui_text`, chữ `ui_bg` |
-| RewardCard | Button | thẻ REWARD_PICK, bo 12 px, có bóng. Thường `#F1DEC3`, rê chuột `struct_stone_light` (bóng lớn hơn), nhấn `#E2C9A6`, xám `#B4ADA3`, đã chọn (`picked`) `struct_stone_light` với quầng `ui_accent` |
+| RewardCard | Button | thẻ REWARD_PICK, bo 12 px, có bóng. Thường `#F1DEC3`, rê chuột `struct_stone_light` (bóng lớn hơn), nhấn `#E2C9A6`, xám (khóa) `#807A73`, đã chọn (`picked`) `struct_stone_light` với quầng `ui_accent` |
+| RewardCard `@export` (khóa) | RewardCard | `lock_icon_size` 64x64, `lock_margin` 10, `lock_tint` xám tro `#5E5A56` (icon `art/icons/lock_icon.png` ở góc phải trên khi vàng chưa đủ) |
 | RewardCardTitle, RewardCardLevel, RewardCardText | Label | `ui_bg`, cỡ 32 / 24 / 22 (tên, cấp, mô tả trên thẻ) |
 | RewardFrameActive, RewardFramePassive, RewardFrameStat, RewardFrameMerge | Panel | chỉ viền 8 px theo loại thẻ: `ui_card_active`, `ui_card_passive`, `ui_card_stat`, `ui_card_merge` |
 | RewardKindActive, RewardKindPassive, RewardKindStat, RewardKindMerge | PanelContainer | dải nhãn loại thẻ, nền theo loại, bo 8 px |

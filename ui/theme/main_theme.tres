@@ -244,7 +244,7 @@ corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
 [sub_resource type="StyleBoxFlat" id="card_disabled"]
-bg_color = Color(0.7059, 0.6784, 0.6392, 1)
+bg_color = Color(0.502, 0.4784, 0.451, 1)
 corner_radius_top_left = 12
 corner_radius_top_right = 12
 corner_radius_bottom_right = 12

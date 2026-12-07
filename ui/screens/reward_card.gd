@@ -5,7 +5,8 @@ extends Button
 ## the kind band take the variation of the card's kind, so the kind shows by colour and by its
 ## label. The band also names the rarity tier, and the price line under the card says what it costs.
 ## The card grows a little on hover, dips on press and keeps a glow once picked. These run on real
-## time; Reduced motion turns them into instant changes.
+## time; Reduced motion turns them into instant changes. A card the gold cannot pay shows a lock in
+## its top right corner.
 
 ## Sent the moment any card is pressed, before `chosen`.
 signal choosing(card: Dictionary)
@@ -36,12 +37,18 @@ const TIER_LETTERS: Array[String] = ["C", "B", "A", "S"]
 ## Price line under the card: its distance from the bottom edge and its height.
 @export var price_margin: float = 10.0
 @export var price_height: float = 30.0
+## Lock in the top right corner while the gold cannot pay the card: its size and distance from the
+## edges.
+@export var lock_icon_size: Vector2 = Vector2(64, 64)
+@export var lock_margin: float = 10.0
+@export var lock_tint: Color = Color("5e5a56")
 
 var _card: Dictionary = {}
 var _picked := false
 var _reduced_motion := false
 var _tween: Tween
 var _price: Label
+var _lock: TextureRect
 
 @onready var _kind: Label = %Kind
 @onready var _band: PanelContainer = %KindBand
@@ -64,6 +71,7 @@ func _ready() -> void:
 	resized.connect(func() -> void: pivot_offset = size * 0.5)
 	pivot_offset = size * 0.5
 	_build_price()
+	_build_lock()
 
 ## The price line sits on the bottom edge and takes the look of the level line.
 func _build_price() -> void:
@@ -79,6 +87,22 @@ func _build_price() -> void:
 	_price.visible = false
 	add_child(_price)
 
+func _build_lock() -> void:
+	_lock = TextureRect.new()
+	_lock.name = "Lock"
+	_lock.texture = preload("res://art/icons/lock_icon.png")
+	_lock.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_lock.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lock.self_modulate = lock_tint
+	_lock.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_lock.offset_left = -lock_margin - lock_icon_size.x
+	_lock.offset_right = -lock_margin
+	_lock.offset_top = lock_margin
+	_lock.offset_bottom = lock_margin + lock_icon_size.y
+	_lock.visible = false
+	add_child(_lock)
+
 ## Shows what taking the card costs; 0 reads as free. A price the gold cannot cover is greyed out
 ## and the card cannot be pressed.
 func set_price(price: int, affordable: bool) -> void:
@@ -87,6 +111,7 @@ func set_price(price: int, affordable: bool) -> void:
 	_price.visible = true
 	_price.text = tr(&"reward.price.free") if price <= 0 else UiFormat.tr_fmt(&"reward.price", {"value": price})
 	_price.modulate = Color.WHITE if affordable else disabled_tint
+	_lock.visible = not affordable and not _picked
 
 func show_card(card: Dictionary) -> void:
 	_card = card
