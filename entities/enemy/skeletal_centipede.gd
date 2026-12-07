@@ -896,7 +896,9 @@ func _find_best_target() -> void:
 	if _structure_lock_holds():
 		set_target(_locked_structure)
 		return
-	var action := choose_attack()
+	# The target follows the decision the AI already made, so the periodic target scan never rolls
+	# a second decision that flips the boss between the commander and a structure.
+	var action := last_decision if last_decision != &"" else choose_attack()
 	if CentipedeBrain.is_commander_action(action):
 		var cmd := _get_valid_commander()
 		if cmd != null:
