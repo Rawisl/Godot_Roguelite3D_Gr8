@@ -2,12 +2,12 @@ extends Control
 
 const SLOPE := 0.32
 const DESIGN := Vector2(1920, 1080)
-@onready var artwork: Node2D = $Artwork
-@onready var upper: Sprite2D = $Artwork/UpperPanel
-@onready var lower: Sprite2D = $Artwork/LowerPanel
-@onready var boss: Sprite2D = $Artwork/Bulwark
-@onready var ink: Sprite2D = $Artwork/Ink
-@onready var title: Sprite2D = $Artwork/Title
+@onready var artwork: Node2D = %Artwork
+@onready var upper: Sprite2D = %UpperPanel
+@onready var lower: Sprite2D = %LowerPanel
+@onready var boss: Sprite2D = %Bulwark
+@onready var ink: Sprite2D = %Ink
+@onready var title: Sprite2D = %Title
 var rest: Dictionary = {}
 var sequence: Tween
 
@@ -21,7 +21,7 @@ func _layout() -> void:
 	artwork.scale = size / DESIGN
 
 func _move(value: float) -> void:
-	$Dim.modulate.a = 1.0 - smoothstep(0.0, 0.85, value)
+	%Dim.modulate.a = 1.0 - smoothstep(0.0, 0.85, value)
 	var drift := DESIGN * Vector2(0.65, -SLOPE)
 	var travel := DESIGN * Vector2(0.65, -SLOPE) * value
 	upper.position = rest[upper] + travel
@@ -42,6 +42,16 @@ func _process(_delta: float) -> void:
 			sequence.pause()
 			return
 	sequence.play()
+
+func use_centipede_art(portrait: Texture2D, lettering: Texture2D) -> void:
+	boss.texture = portrait
+	boss.position = Vector2(850, 30)
+	boss.scale = Vector2.ONE * 1140.0 / portrait.get_width()
+	title.texture = lettering
+	title.position = Vector2(85, 325)
+	title.scale = Vector2.ONE * 760.0 / lettering.get_width()
+	rest[boss] = boss.position
+	rest[title] = title.position
 
 func play(duration: float) -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS

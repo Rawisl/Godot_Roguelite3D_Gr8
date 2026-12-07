@@ -34,17 +34,10 @@ func _on_boss_intro_started(boss_id: StringName, _wave_index: int) -> void:
 		_fill()
 		if boss_id in [&"bulwark", &"skeletal_centipede"] and not is_instance_valid(_splash):
 			_splash = BULWARK_SPLASH.instantiate()
-			if boss_id == &"skeletal_centipede":
-				var portrait: Sprite2D = _splash.get_node("Artwork/Bulwark")
-				portrait.texture = CENTIPEDE_ART
-				portrait.position = Vector2(850, 30)
-				portrait.scale = Vector2.ONE * 1140.0 / CENTIPEDE_ART.get_width()
-				var title: Sprite2D = _splash.get_node("Artwork/Title")
-				title.texture = CENTIPEDE_TITLE
-				title.position = Vector2(85, 325)
-				title.scale = Vector2.ONE * 760.0 / CENTIPEDE_TITLE.get_width()
 			add_child(_splash)
-			$Top.hide()
+			if boss_id == &"skeletal_centipede":
+				_splash.use_centipede_art(CENTIPEDE_ART, CENTIPEDE_TITLE)
+			%Top.hide()
 			_splash.play(maxf(GameConfig.boss_intro_duration, 0.01))
 
 func _on_state_changed(new_state: StringName) -> void:
@@ -54,7 +47,7 @@ func _on_state_changed(new_state: StringName) -> void:
 			_splash.hide()
 			_splash.queue_free()
 			_splash = null
-		$Top.show()
+		%Top.show()
 	if visible:
 		_fill()
 
