@@ -134,6 +134,9 @@ class HitWindow extends RefCounted:
 	var damage: int = 0
 	var knockback: float = 0.0
 	var arms: int = 0
+	## Where the claw box stands while the window hurts: the boss's place when the box was drawn.
+	var anchor: Transform3D = Transform3D.IDENTITY
+	var telegraphed: bool = false
 	var swept: bool = false
 	var closed: bool = false
 	var hit: Array[Node3D] = []
@@ -230,8 +233,10 @@ var _skeleton: Skeleton3D
 var _body_mesh: MeshInstance3D
 var _fx: CentipedeFx
 ## Hitbox queries, one per attack, and the shapes they reuse (built by _build_hitboxes).
-var _scythe_queries: Array[HitboxQuery] = []
-var _scythe_bones: PackedInt32Array = PackedInt32Array()
+## One query per claw box, by arms (ARM_LEFT, ARM_RIGHT, ARMS_BOTH).
+var _claw_queries: Dictionary = {}
+## Distance the single swing still steps ahead before its claw comes down.
+var _slash_step_left: float = 0.0
 var _roll_query: HitboxQuery
 var _roll_shape: CylinderShape3D
 var _spit_query: HitboxQuery
@@ -424,18 +429,14 @@ func _apply_model_scale() -> void:
 ## scale, following their bones), the roll's disc and the spit stream's sector (reach set per tick).
 func _build_hitboxes() -> void:
 	var exclude: Array[RID] = [get_rid()]
-	_scythe_queries.clear()
-	_scythe_bones.clear()
-	for shape in [cdata.scythe_hitbox_l, cdata.scythe_hitbox_r]:
+	_claw_queries.clear()
+	for arms in [ARM_LEFT, ARM_RIGHT, ARMS_BOTH]:
 		var query := HitboxQuery.new(HIT_MASK)
 		query.set_exclude(exclude)
-		var bone := -1
+		var shape := _claw_box(arms)
 		if shape != null:
 			query.set_shape(shape.make_shape(cdata.model_scale))
-			if _skeleton != null and shape.bone != &"":
-				bone = _skeleton.find_bone(shape.bone)
-		_scythe_queries.append(query)
-		_scythe_bones.append(bone)
+		_claw_queries[arms] = query
 	_roll_shape = CylinderShape3D.new()
 	_roll_shape.radius = cdata.body(cdata.roll_hit_radius)
 	_roll_shape.height = cdata.body(cdata.roll_hit_height)
@@ -448,14 +449,29 @@ func _build_hitboxes() -> void:
 	_spit_query.set_shapes(_spit_shapes)
 
 
-## World transform of a hitbox shape: its place on the bone (the boss's own space without one), with
-## the skeleton's scale dropped so the shape keeps the size it was built with.
-func _hitbox_transform(shape: HitShape, bone: int) -> Transform3D:
-	var anchor := global_transform
-	if _skeleton != null and bone >= 0:
-		var pose := _skeleton.global_transform * _skeleton.get_bone_global_pose(bone)
-		anchor = Transform3D(pose.basis.orthonormalized(), pose.origin)
-	return anchor * shape.local_transform(cdata.model_scale)
+## The claw box a swing with these arms hurts through.
+func _claw_box(arms: int) -> HitShape:
+	match arms:
+		ARM_LEFT:
+			return cdata.claw_box_left
+		ARM_RIGHT:
+			return cdata.claw_box_right
+	return cdata.claw_box_both
+
+
+## True when the target's body reaches into the heavy swing's claw box (the widest of the three),
+## counting the step the single swings take first.
+func _in_claw_reach(target: Node3D) -> bool:
+	var shape := _claw_box(ARMS_BOTH)
+	if shape == null or target == null or not is_instance_valid(target):
+		return false
+	var local := to_local(_closest_point_on_target(target, global_position))
+	var radius := _target_body_radius(target)
+	var center := shape.center * cdata.model_scale
+	var half := shape.size * cdata.model_scale * 0.5
+	var near := center.z - half.z - radius
+	var far := center.z + half.z + radius + cdata.body(cdata.slash_step)
+	return absf(local.x - center.x) <= half.x + radius and local.z >= near and local.z <= far
 
 
 ## What an attack's query touched that the boss may hurt: the commander (not in Commander mode) and
@@ -617,7 +633,7 @@ func _structure_lock_holds() -> bool:
 ## True when the commander stands in front, inside the slash. The spit pool does not count: a
 ## commander behind the structure is often in it, and the lock would never hold.
 func _commander_in_slash_reach(cmd: Node3D) -> bool:
-	return is_in_front(cmd) and _in_slash_hitbox(cmd, cdata.body(cdata.slash_range), cdata.slash_arc_deg)
+	return _in_claw_reach(cmd)
 
 
 # --- Walking and deciding ----------------------------------------------------------------------
@@ -897,7 +913,7 @@ func _find_best_target() -> void:
 func _commander_in_reach(cmd: Node3D) -> bool:
 	if cdata == null or not is_in_front(cmd):
 		return false
-	if _in_slash_hitbox(cmd, cdata.body(cdata.slash_range), cdata.slash_arc_deg):
+	if _in_claw_reach(cmd):
 		return true
 	return _in_spit_pool(cmd)
 
@@ -969,7 +985,7 @@ func build_situation() -> CentipedeBrain.Situation:
 		return s
 	s.engaged = _is_engaged(cmd)
 	s.in_front = is_in_front(cmd)
-	s.in_slash = _in_slash_hitbox(cmd, cdata.body(cdata.slash_range), cdata.slash_arc_deg)
+	s.in_slash = _in_claw_reach(cmd)
 	s.distance = _flat_gap(cmd, global_position)
 	s.off_angle_deg = absf(rad_to_deg(_yaw_to(cmd)))
 	s.commander_lateral = sin(_yaw_to(cmd))
@@ -1257,6 +1273,7 @@ func _tick_move(delta: float) -> void:
 	_move_time += step
 	match _move:
 		MOVE_SLASH:
+			_tick_slash_step(step)
 			_tick_windows()
 		MOVE_COMBO:
 			_tick_combo()
@@ -1349,6 +1366,7 @@ func _clear_move_state() -> void:
 	_roll_charge = false
 	_roar_left = 0.0
 	_spit_emitting = false
+	_slash_step_left = 0.0
 	_clear_combo_step()
 
 
@@ -1452,6 +1470,8 @@ func _new_window(span: Vector2, damage: int, knockback: float, arms: int) -> Hit
 func _tick_windows() -> void:
 	for index in _windows.size():
 		var window := _windows[index]
+		if not window.telegraphed and _move_time >= _telegraph_time(window):
+			_telegraph_window(window, 0.0)
 		if window.closed or _move_time < window.start:
 			continue
 		if _move_time <= window.end or not window.swept:
@@ -1463,28 +1483,55 @@ func _tick_windows() -> void:
 ## Hurts every target the window's scythes touch that this window has not hurt yet.
 func _sweep_window(window: HitWindow) -> void:
 	window.swept = true
-	for target in _scythe_hits(window.arms):
+	if not window.telegraphed:
+		_telegraph_window(window, 0.0)
+	for target in _claw_hits(window.arms, window.anchor):
 		if window.hit.has(target):
 			continue
 		if _strike_target(target, window.damage, window.knockback, Enums.DamageType.SLASH):
 			window.hit.append(target)
 
 
-## Everything the scythes in arms touch right now (a target both touch is listed once).
+## Everything the claw box of arms touches with the boss where it stands now.
 func _scythe_hits(arms: int) -> Array[Node3D]:
-	var touched: Array[Node3D] = []
-	var space := get_world_3d().direct_space_state
-	# Index 0 is the left scythe (ARM_LEFT, bit 0), index 1 the right one (ARM_RIGHT, bit 1).
-	for i in _scythe_queries.size():
-		if arms & (1 << i) == 0:
-			continue
-		var shape: HitShape = cdata.scythe_hitbox_l if i == 0 else cdata.scythe_hitbox_r
-		if shape == null:
-			continue
-		for node in _scythe_queries[i].hit(space, _hitbox_transform(shape, _scythe_bones[i])):
-			if not touched.has(node):
-				touched.append(node)
-	return _valid_targets(touched)
+	return _claw_hits(arms, global_transform)
+
+
+## Everything the claw box of arms touches, laid out from anchor (a place of the boss).
+func _claw_hits(arms: int, anchor: Transform3D) -> Array[Node3D]:
+	var shape := _claw_box(arms)
+	var query: HitboxQuery = _claw_queries.get(arms)
+	if shape == null or query == null or not is_inside_tree():
+		return []
+	var place := Transform3D(anchor.basis.orthonormalized(), anchor.origin)
+	return _valid_targets(query.hit(get_world_3d().direct_space_state, place * shape.local_transform(cdata.model_scale)))
+
+
+## Clip second at which a window's claw box goes on the ground: claw_telegraph_lead before it opens,
+## but never before a combo step that comes first ends (the boss turns while it steps).
+func _telegraph_time(window: HitWindow) -> float:
+	var at := window.start - cdata.claw_telegraph_lead
+	if _move == MOVE_COMBO:
+		for span in cdata.combo_move_windows:
+			if span.y <= window.start and span.y > at:
+				at = span.y
+	return at
+
+
+## Fixes the window's claw box where the boss stands now (ahead metres further on, for the step of
+## a single swing) and draws it on the ground until the window opens.
+func _telegraph_window(window: HitWindow, ahead: float) -> void:
+	window.telegraphed = true
+	var forward := _combo_forward()
+	window.anchor = Transform3D(global_transform.basis.orthonormalized(), global_position + forward * ahead)
+	var shape := _claw_box(window.arms)
+	if shape == null:
+		return
+	var center := shape.center * cdata.model_scale
+	var size := shape.size * cdata.model_scale
+	var origin := window.anchor * Vector3(center.x, 0.0, center.z - size.z * 0.5)
+	var lead := maxf(window.start - _move_time, 0.0) / maxf(_move_clip_speed, 0.01)
+	EventBus.melee_telegraph_started.emit(&"centipede_slash", origin, forward, size.z, 0.0, size.x, lead)
 
 
 func _close_window(index: int) -> void:
@@ -1517,9 +1564,26 @@ func _begin_slash(clip: StringName) -> void:
 		la3_cooldown_left = cdata.la3_cooldown
 	var damage := cdata.la3_damage if heavy else cdata.la_damage
 	var knockback := cdata.la3_knockback if heavy else 0.0
-	_windows.append(_new_window(cdata.slash_hit_window, damage, knockback, _slash_arms(clip)))
+	var window := _new_window(cdata.slash_hit_window, damage, knockback, _slash_arms(clip))
+	_windows.append(window)
+	# A swing at the commander steps in first; a structure is already in reach.
+	_slash_step_left = 0.0 if _structure_move else cdata.body(cdata.slash_step)
+	_telegraph_window(window, _slash_step_left)
 	if _fx != null:
 		_fx.play_slash(_slash_vfx(clip), _move_clip_speed)
+
+
+## The step of a single swing: spread evenly up to the moment its window opens, stopped by a wall
+## or the edge of the navmesh.
+func _tick_slash_step(step: float) -> void:
+	if _slash_step_left <= 0.0:
+		return
+	var open_at := maxf(cdata.slash_hit_window.x, 0.01)
+	var distance := minf(_slash_step_left, cdata.body(cdata.slash_step) * step / open_at)
+	_slash_step_left -= distance
+	var motion := _combo_forward() * distance
+	if _leaves_navmesh(global_position + motion) or _move_body(motion):
+		_slash_step_left = 0.0
 
 
 ## The scythes a swing clip moves: the first swings the right one, the second the left, the heavy third both.
