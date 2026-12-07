@@ -157,6 +157,9 @@ instance_count = 16
 mesh = SubResource("BoxMesh_MerlonCap1_1")
 buffer = PackedFloat32Array(1, 0, 0, -1.4472, 0, 1, 0, 6.755, 0, 0, 1, -2.14, 1, 0, 0, 0, 0, 1, 0, 6.755, 0, 0, 1, -2.14, 1, 0, 0, 1.4472, 0, 1, 0, 6.755, 0, 0, 1, -2.14, 0.707107, 0, -0.707107, 2.265, 0, 1, 0, 6.755, 0.707107, 0, 0.707107, -1.885, 3.1391647e-07, 0, -1, 2.52, 0, 1, 0, 6.755, 1, 0, 3.1391647e-07, -1.1736, 3.1391647e-07, 0, -1, 2.52, 0, 1, 0, 6.755, 1, 0, 3.1391647e-07, 0, 3.1391647e-07, 0, -1, 2.52, 0, 1, 0, 6.755, 1, 0, 3.1391647e-07, 1.1736, -0.707106, 0, -0.707107, 2.265, 0, 1, 0, 6.755, 0.707107, 0, -0.707106, 1.885, -1, 0, 3.2584137e-07, 1.4472, 0, 1, 0, 6.755, -3.2584137e-07, 0, -1, 2.14, -1, 0, 3.2584137e-07, 0, 0, 1, 0, 6.755, -3.2584137e-07, 0, -1, 2.14, -1, 0, 3.2584137e-07, -1.4472, 0, 1, 0, 6.755, -3.2584137e-07, 0, -1, 2.14, -0.707106, 0, 0.707107, -2.265, 0, 1, 0, 6.755, -0.707107, 0, -0.707106, 1.885, 3.1391647e-07, 0, 1, -2.52, 0, 1, 0, 6.755, -1, 0, 3.1391647e-07, 1.1736, 3.1391647e-07, 0, 1, -2.52, 0, 1, 0, 6.755, -1, 0, 3.1391647e-07, 0, 3.1391647e-07, 0, 1, -2.52, 0, 1, 0, 6.755, -1, 0, 3.1391647e-07, -1.1736, 0.707107, 0, 0.707107, -2.265, 0, 1, 0, 6.755, -0.707107, 0, 0.707107, -1.885)
 
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_gate_tower"]
+points = PackedVector3Array(-2.12, 0, -2.225, 2.12, 0, -2.225, 2.59, 0, -1.755, 2.59, 0, 1.755, 2.12, 0, 2.225, -2.12, 0, 2.225, -2.59, 0, 1.755, -2.59, 0, -1.755, -2.12, 4, -2.225, 2.12, 4, -2.225, 2.59, 4, -1.755, 2.59, 4, 1.755, 2.12, 4, 2.225, -2.12, 4, 2.225, -2.59, 4, 1.755, -2.59, 4, -1.755)
+
 [node name="ArenaFortressModel" type="Node3D" unique_id=1033152948]
 
 [node name="CurtainWalls" parent="." unique_id=1911765394 instance=ExtResource("wings")]
@@ -401,6 +404,12 @@ omni_attenuation = 1.45
 [node name="NorthGateTower" type="Node3D" parent="." unique_id=914319466]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.05, 0, -4.62)
 
+[node name="WallCollision" type="StaticBody3D" parent="NorthGateTower"]
+collision_mask = 0
+
+[node name="Footprint" type="CollisionShape3D" parent="NorthGateTower/WallCollision"]
+shape = SubResource("ConvexPolygonShape3D_gate_tower")
+
 [node name="ChamferedPlinth" type="CSGPolygon3D" parent="NorthGateTower" unique_id=1401429101]
 transform = Transform3D(1, 0, 0, 0, 3.1391647e-07, -1, 0, 1, 3.1391647e-07, 0, -0.08, 0)
 polygon = PackedVector2Array(-2.12, -2.225, 2.12, -2.225, 2.59, -1.755, 2.59, 1.755, 2.12, 2.225, -2.12, 2.225, -2.59, 1.755, -2.59, -1.755)
@@ -533,6 +542,12 @@ material = SubResource("BronzeTrim")
 
 [node name="SouthGateTower" type="Node3D" parent="." unique_id=2044006451]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.05, 0, 4.62)
+
+[node name="WallCollision" type="StaticBody3D" parent="SouthGateTower"]
+collision_mask = 0
+
+[node name="Footprint" type="CollisionShape3D" parent="SouthGateTower/WallCollision"]
+shape = SubResource("ConvexPolygonShape3D_gate_tower")
 
 [node name="ChamferedPlinth" type="CSGPolygon3D" parent="SouthGateTower" unique_id=147629518]
 transform = Transform3D(1, 0, 0, 0, 3.1391647e-07, -1, 0, 1, 3.1391647e-07, 0, -0.08, 0)
