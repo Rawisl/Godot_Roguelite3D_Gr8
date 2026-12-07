@@ -8,8 +8,9 @@ extends "res://ui/screens/reward_drawer.gd"
 ## takes its place. A card whose slot group is full shows the held skills of that group above the
 ## drawer: a click on one swaps it out, a click anywhere else cancels; a slot whose skill still has its
 ## effect on the field is locked. The run never pauses for the drawer; while it is paused the cards are
-## read-only. Talks to RewardService through EventBus only; the swap icons read the skill runner to
-## lock a slot.
+## read-only. The drawer opens by itself when the first set of a run comes in. A red mark next to the
+## tab arrow shows while the gold covers at least one card. Talks to RewardService through EventBus
+## only; the swap icons read the skill runner to lock a slot.
 
 const CARD_SCENE := preload("res://ui/screens/reward_card.tscn")
 const ACTIVE := &"ACTIVE"
@@ -63,6 +64,8 @@ var _active_ids: Array = []
 var _passive_ids: Array = []
 ## The set is in the drawer (from the first offer of the run).
 var _showing := false
+## The drawer already opened by itself this run.
+var _auto_opened := false
 ## A card was clicked and its pick has not landed yet.
 var _picking := -1
 ## The picked card has started to fly (the service took the pick).
@@ -97,6 +100,7 @@ func _ready() -> void:
 	EventBus.run_started.connect(show)
 	_read_gold()
 	_update_wallet()
+	_refresh_enabled()
 	EventBus.reward_offer_requested.emit.call_deferred()
 
 
@@ -238,6 +242,9 @@ func _show_set(cards: Array) -> void:
 		holder.show()
 	_refresh_prices()
 	_refresh_enabled()
+	if _showing and not _auto_opened:
+		_auto_opened = true
+		_toggle(true)
 
 
 func _show_badge(i: int, tier: int) -> void:
@@ -496,6 +503,7 @@ func _reset() -> void:
 			tween.kill()
 	_tweens.clear()
 	_showing = false
+	_auto_opened = false
 	_picking = -1
 	_flying = false
 	_offer = []
@@ -511,3 +519,4 @@ func _reset() -> void:
 	_layout()
 	_read_gold()
 	_update_wallet()
+	_refresh_enabled()

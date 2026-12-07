@@ -1,5 +1,12 @@
 extends Control
 
+## Red alert mark right of the tab arrow while a card can be paid: disc colour, mark colour, centre
+## in tab pixels and disc radius.
+@export var alert_color := Color("d8262b")
+@export var alert_mark_color := Color.WHITE
+@export var alert_center := Vector2(150, 24)
+@export var alert_radius := 12.0
+
 var tray := Panel.new()
 var frame := StyleBoxFlat.new()
 var tab := Button.new()
@@ -10,7 +17,7 @@ var opened := false
 var motion: Tween
 var spin: Tween
 var spin_progress := 0.0
-var available := true
+var available := false
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -109,6 +116,16 @@ func _draw_tab() -> void:
 	tab.draw_polyline(edge, Color("c99450"), 3, true)
 	var dy := 6 if opened else -6
 	tab.draw_polyline(PackedVector2Array([Vector2(89, 24 - dy), Vector2(105, 24 + dy), Vector2(121, 24 - dy)]), ink, 4, true)
+	if available:
+		_draw_alert()
+
+## A red disc with a white exclamation mark.
+func _draw_alert() -> void:
+	var c := alert_center
+	var r := alert_radius
+	tab.draw_circle(c, r, alert_color, true, -1.0, true)
+	tab.draw_line(c + Vector2(0, -r * 0.55), c + Vector2(0, r * 0.15), alert_mark_color, r * 0.28, true)
+	tab.draw_circle(c + Vector2(0, r * 0.48), r * 0.15, alert_mark_color, true, -1.0, true)
 
 func _spin_frame(progress: float) -> void:
 	spin_progress = progress
