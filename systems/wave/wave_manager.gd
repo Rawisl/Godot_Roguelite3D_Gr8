@@ -879,8 +879,6 @@ func _pay_cycle_bonus(seconds_left: float, boss_wave: int) -> void:
 	var gold_mgr := get_tree().get_first_node_in_group(&"gold_manager") as GoldManager
 	if gold_mgr != null and gold > 0:
 		gold_mgr.add(gold, false)
-		if gold > 0 and _boss_reward_position.is_finite():
-			EventBus.kill_gold_paid.emit(gold, _boss_reward_position)
 		EventBus.gold_delta.emit(gold)
 	var rs := _get_run_state()
 	if rs != null and mithril > 0:
