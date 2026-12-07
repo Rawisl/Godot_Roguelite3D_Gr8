@@ -3,10 +3,12 @@ extends Node3D
 ## effects and skill bar: WASD moves, the mouse aims, 1-3 cast, Space dodges, the left button attacks.
 ## The panel adds a skill (a skill already held gains a level, a new one takes the first empty slot)
 ## or swaps one into a chosen slot, switches the picked skill between its two rarity tiers (C/B, B/A or
-## A/S: the high tier's effects and cast clips), draws each skill's real hit shapes as they are queried, and sets
+## A/S: the high tier's effects and cast clips), draws each skill's real hit shapes as they are queried (and, with
+## "enemy" on, every enemy strike as it lands: boss hit shapes, and the reach cone of a regular swing
+## with a dot on the point it measured, so they can be laid over the red telegraphs), and sets
 ## up one dummy enemy: its type, and a mode cycling Idle, Attack only (stands, swings when in reach)
-## and Free (chases and swings). The dummy has DUMMY_HP and is healed to full every DUMMY_REFILL
-## seconds. A bar over the commander fills over each skill's cast in orange; a skill whose cast can be
+## and Free (chases and swings). The dummy has DUMMY_HP and the commander COMMANDER_HP; both are
+## healed to full every DUMMY_REFILL seconds. A bar over the commander fills over each skill's cast in orange; a skill whose cast can be
 ## cut without losing its effect (SkillRunner.keep_after) has a white mark there, and the bar turns
 ## green past it. It turns red, held a moment, when the cast is cut; the clock at the top right counts game milliseconds from the last cast and lists
 ## when the dummy was hit. The level's hit effects, hit reactions, telegraphs, boss effects, enemy
@@ -37,6 +39,9 @@ const DUMMY_TYPES: Array[StringName] = [&"grunt", &"brute", &"knight", &"archer"
 	&"rider", &"undead", &"captain", &"bulwark", &"skeletal_centipede"]
 const DUMMY_HP := 10000
 const DUMMY_REFILL := 5.0
+## The commander's HP in the lab, healed to full every DUMMY_REFILL seconds with the dummy, so the
+## dummy's swings can be watched for as long as needed.
+const COMMANDER_HP := 10000
 const DUMMY_SPOT := Vector3(0.0, 0.0, -8.0)
 enum DummyMode { IDLE, ATTACK_ONLY, FREE }
 const DUMMY_MODE_TEXT: Array[String] = ["Không làm gì", "Chỉ đánh", "Tự do"]
@@ -73,6 +78,11 @@ const FLOOR_MATERIALS := {
 }
 
 @export var hit_shape_color := Color(1.0, 0.85, 0.2, 0.3)
+## Enemy strikes: the shape that really hits (cyan, apart from the red telegraphs), and the dot on
+## the measured point, green when it was inside, grey when the strike missed.
+@export var enemy_hit_color := Color(0.1, 0.9, 1.0, 0.35)
+@export var strike_in_color := Color(0.2, 1.0, 0.3, 0.9)
+@export var strike_out_color := Color(0.6, 0.6, 0.6, 0.9)
 @export var bar_back_color := Color(0.0, 0.0, 0.0, 0.85)
 @export var bar_fill_color := Color(1.0, 0.55, 0.1, 1.0)
 @export var bar_kept_color := Color(0.2, 0.85, 0.3, 1.0)
@@ -103,7 +113,11 @@ var _note: Label
 ## Hit shapes per skill id: true draws that skill's queries.
 var _hit_on: Dictionary = {}
 var _hit_material: StandardMaterial3D
+var _enemy_hit_material: StandardMaterial3D
+var _enemy_hit_on := false
 var _hit_shapes: Array[Dictionary] = []
+## Shape instance id -> its entry in _hit_shapes while it shows.
+var _shape_drawings: Dictionary = {}
 var _clock := 0.0
 
 var _dummy: Enemy
@@ -141,6 +155,8 @@ func _ready() -> void:
 	_hit_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_hit_material.no_depth_test = true
 	_hit_material.albedo_color = hit_shape_color
+	_enemy_hit_material = _hit_material.duplicate()
+	_enemy_hit_material.albedo_color = enemy_hit_color
 	for data in SkillRunner.SKILLS:
 		_skill_ids.append(data.id)
 	_bake_navigation()
@@ -155,6 +171,7 @@ func _ready() -> void:
 	_build_timer()
 	_build_cast_bar()
 	HitboxQuery.observer = _on_query
+	Enemy.strike_observer = _on_enemy_strike
 	EventBus.skill_cast.connect(_on_skill_cast)
 	EventBus.skill_cast_interrupted.connect(_on_skill_cast_interrupted)
 	EventBus.weapon_equipped.emit(SWORDS[_sword])
@@ -163,6 +180,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	HitboxQuery.observer = Callable()
+	Enemy.strike_observer = Callable()
 
 
 #region World
@@ -206,6 +224,20 @@ func _spawn_commander() -> void:
 	_commander = COMMANDER_SCENE.instantiate() as CharacterBody3D
 	add_child(_commander)
 	_commander.global_position = Vector3.ZERO
+	_fill_commander()
+
+
+## Raises the commander's max HP to COMMANDER_HP through a lab entry in its stats (so a level-up
+## keeps it) and heals it to full.
+func _fill_commander() -> void:
+	if _commander == null or not is_instance_valid(_commander):
+		return
+	var block: StatBlock = _commander.stat_block
+	block.set_add(&"commander_max_hp", &"skill_lab", 0.0)
+	block.set_add(&"commander_max_hp", &"skill_lab", COMMANDER_HP - block.get_max_hp())
+	var health: HealthComponent = _commander.health
+	health.set_max_hp(block.get_max_hp())
+	health.hp = health.max_hp
 
 
 func _physics_process(_delta: float) -> void:
@@ -353,27 +385,94 @@ func _build_hit_rows() -> void:
 		c.text = String(id)
 		c.toggled.connect(func(on: bool) -> void: _hit_on[id] = on)
 		flow.add_child(c)
+	var enemy := CheckButton.new()
+	enemy.text = "enemy"
+	enemy.toggled.connect(func(on: bool) -> void: _enemy_hit_on = on)
+	flow.add_child(enemy)
 	_rows.add_child(flow)
 
 
-## Called by every HitboxQuery while the lab runs; draws the shapes of a skill that is switched on.
-func _on_query(tag: StringName, shapes: Array, xform: Transform3D) -> void:
-	if not _hit_on.get(tag, false):
+## Called by every HitboxQuery while the lab runs; draws the shapes of a skill that is switched on,
+## and those of an enemy attack (one that hits the commander's hurt layer) when "enemy" is on.
+func _on_query(tag: StringName, shapes: Array, xform: Transform3D, mask: int = 0) -> void:
+	var by_enemy := (mask & HitboxQuery.COMMANDER_HURT_LAYER) != 0
+	if by_enemy and not _enemy_hit_on:
+		return
+	if not by_enemy and not _hit_on.get(tag, false):
 		return
 	for shape in shapes:
+		# A shape queried again while its drawing still shows (a moving blade) moves that drawing
+		# instead of adding another, so a sweep reads as one box travelling.
+		var key := (shape as Shape3D).get_instance_id()
+		var shown: Dictionary = _shape_drawings.get(key, {})
+		if not shown.is_empty() and is_instance_valid(shown.node):
+			var drawn := shown.node as MeshInstance3D
+			drawn.mesh = (shape as Shape3D).get_debug_mesh()
+			drawn.global_transform = xform
+			shown.until = _clock + HIT_SHAPE_LIFE
+			continue
 		var mesh := MeshInstance3D.new()
 		mesh.mesh = (shape as Shape3D).get_debug_mesh()
-		mesh.material_override = _hit_material
-		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mesh)
-		mesh.global_transform = xform
-		_hit_shapes.append({"node": mesh, "until": _clock + HIT_SHAPE_LIFE})
+		_add_hit_shape(mesh, _enemy_hit_material if by_enemy else _hit_material, xform)
+		_shape_drawings[key] = _hit_shapes[_hit_shapes.size() - 1]
+
+
+## Called by every regular enemy melee strike while the lab runs: the cone that really hits, flat
+## on the ground from where the unit stands at the strike, and a dot on the point it measured.
+func _on_enemy_strike(_unit: Enemy, origin: Vector3, forward: Vector3, reach: float, arc_deg: float,
+		point: Vector3) -> void:
+	if not _enemy_hit_on:
+		return
+	var flat := point - origin
+	flat.y = 0.0
+	var inside := flat.length() <= reach and (arc_deg >= 360.0 or flat.length_squared() < 0.0001
+			or forward.angle_to(flat.normalized()) <= deg_to_rad(arc_deg) * 0.5)
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = _sector_mesh(reach, arc_deg)
+	var basis := Basis.looking_at(-forward, Vector3.UP) if forward.length_squared() > 0.0001 else Basis()
+	_add_hit_shape(mesh, _enemy_hit_material, Transform3D(basis, Vector3(origin.x, 0.05, origin.z)))
+	var dot := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.12
+	sphere.height = 0.24
+	dot.mesh = sphere
+	var dot_material: StandardMaterial3D = _hit_material.duplicate()
+	dot_material.albedo_color = strike_in_color if inside else strike_out_color
+	_add_hit_shape(dot, dot_material, Transform3D(Basis(), Vector3(point.x, 0.15, point.z)))
+
+
+## A flat fan of radius reach opening arc_deg around +Z (a full disc at 360).
+func _sector_mesh(reach: float, arc_deg: float) -> ArrayMesh:
+	var steps := 32
+	var half := deg_to_rad(minf(arc_deg, 360.0)) * 0.5
+	var verts := PackedVector3Array()
+	for i in steps:
+		var a0 := -half + 2.0 * half * float(i) / steps
+		var a1 := -half + 2.0 * half * float(i + 1) / steps
+		verts.append(Vector3.ZERO)
+		verts.append(Vector3(sin(a0), 0.0, cos(a0)) * reach)
+		verts.append(Vector3(sin(a1), 0.0, cos(a1)) * reach)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+func _add_hit_shape(mesh: MeshInstance3D, material: Material, xform: Transform3D) -> void:
+	mesh.material_override = material
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mesh)
+	mesh.global_transform = xform
+	_hit_shapes.append({"node": mesh, "until": _clock + HIT_SHAPE_LIFE})
 
 
 func _expire_hit_shapes() -> void:
 	for i in range(_hit_shapes.size() - 1, -1, -1):
 		if _clock >= float(_hit_shapes[i].until):
 			(_hit_shapes[i].node as Node).queue_free()
+			_shape_drawings.erase(_shape_drawings.find_key(_hit_shapes[i]))
 			_hit_shapes.remove_at(i)
 #endregion
 
@@ -451,10 +550,12 @@ func _steer_dummy() -> void:
 		_dummy.set_target(_commander)
 
 
+## Heals the dummy and the commander to full every DUMMY_REFILL seconds.
 func _refill_dummy_when_due() -> void:
 	if _clock < _dummy_refill_at:
 		return
 	_dummy_refill_at = _clock + DUMMY_REFILL
+	_fill_commander()
 	if is_instance_valid(_dummy) and not _dummy.is_dead:
 		_dummy.health.hp = DUMMY_HP
 

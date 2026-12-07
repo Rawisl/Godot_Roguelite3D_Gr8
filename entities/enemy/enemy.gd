@@ -47,6 +47,11 @@ const SINK_TIME: float = 0.4
 ## Commander bodies occupy physics layer 2.
 const CHARGE_COMMANDER_MASK: int = 1 << 1
 
+## Debug observer, empty in the game: a tool such as the skill lab sets it to see each melee strike
+## as it lands, called with (unit, origin, forward, reach, arc_deg, target_point). reach is measured
+## from origin at the strike; arc_deg is 360 when the swing has no cone (towers, the Fortress).
+static var strike_observer: Callable = Callable()
+
 ## Units removed by the stuck ladder since the game started, for the exported error log.
 static var stuck_cull_count: int = 0
 
@@ -1801,6 +1806,10 @@ func _execute_melee_strike() -> void:
 	var diff := _get_attack_point(current_target) - global_position
 	diff.y = 0.0
 	var dist := diff.length()
+	if strike_observer.is_valid():
+		var arc: float = (data.attack_arc_deg if data != null else 100.0) if _is_hero(current_target) else 360.0
+		strike_observer.call(self, global_position, _facing(), _melee_reach() - _attack_lunge(), arc,
+				_get_attack_point(current_target))
 	if dist > _melee_reach():
 		return
 	if _is_hero(current_target) and not _in_swing_arc(current_target):
