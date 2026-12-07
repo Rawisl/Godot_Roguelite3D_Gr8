@@ -26,11 +26,7 @@ settings.tab.graphics,Đồ họa
 settings.tab.accessibility,Trợ năng
 menu.title,Tàn Dương Bất Diệt
 menu.build_version,Bản phát triển (v{version})
-menu.prestige,Danh vọng: {value}
-menu.record,Kỷ lục: wave {wave}
-menu.record_none,Kỷ lục: chưa có
 menu.paused,Tạm dừng
-menu.stats_toggle,Danh vọng và kỷ lục
 hud.fortress,Thành
 hud.commander,Chỉ huy
 hud.ratio,{value}/{max}
@@ -323,6 +319,9 @@ lbd.error,Không tải được bảng xếp hạng
 lbd.offline,Không kết nối được
 lbd.empty,Chưa có lượt chơi nào trên bảng
 lbd.own_rank,Hạng của bạn
+lbd.best_title,Kỷ lục cá nhân
+lbd.best_value,Wave {wave}
+lbd.best_none,Chưa có
 lbd.you,Bạn
 lbd.col.rank,Hạng
 lbd.col.name,Tên

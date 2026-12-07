@@ -8,6 +8,7 @@
 [ext_resource type="Script" uid="uid://cn2d0ykrudcqv" path="res://ui/screens/leaderboard_sign.gd" id="sign"]
 [ext_resource type="Shader" uid="uid://be2stiksre7ro" path="res://ui/theme/shaders/stone_text.gdshader" id="stone_text"]
 [ext_resource type="Theme" uid="uid://days4jvgse65s" path="res://ui/screens/wood_theme_vi.tres" id="wood"]
+[ext_resource type="Texture2D" uid="uid://3dykj0s5njch" path="res://art/ui/hud/hud_parts/white_skull.png" id="best_skull"]
 
 [sub_resource type="ShaderMaterial" id="GoldStoneTitle"]
 shader = ExtResource("stone_text")
@@ -32,6 +33,25 @@ Button/colors/font_hover_pressed_color = Color(0.97, 0.75, 0.43, 1)
 Button/colors/font_outline_color = Color(0.18, 0.1, 0.055, 1)
 Button/colors/font_pressed_color = Color(0.97, 0.75, 0.43, 1)
 Button/constants/outline_size = 5
+
+[sub_resource type="StyleBoxFlat" id="best_plate"]
+content_margin_left = 22.0
+content_margin_top = 10.0
+content_margin_right = 28.0
+content_margin_bottom = 10.0
+bg_color = Color(0.16, 0.098, 0.059, 0.94)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.9098039, 0.7607843, 0.3529412, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+shadow_color = Color(0, 0, 0, 0.5)
+shadow_size = 8
+shadow_offset = Vector2(0, 4)
 
 [node name="Leaderboard" type="MarginContainer" unique_id=1739300027]
 texture_filter = 2
@@ -418,3 +438,47 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(260, 64)
 layout_mode = 2
 size_flags_vertical = 4
+
+[node name="BestCorner" type="Control" parent="Margin"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BestPlate" type="PanelContainer" parent="Margin/BestCorner"]
+layout_mode = 0
+offset_right = 360.0
+offset_bottom = 94.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("best_plate")
+
+[node name="BestRow" type="HBoxContainer" parent="Margin/BestCorner/BestPlate"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="BestIcon" type="TextureRect" parent="Margin/BestCorner/BestPlate/BestRow"]
+custom_minimum_size = Vector2(50, 50)
+layout_mode = 2
+size_flags_vertical = 4
+modulate = Color(1, 0.84, 0.45, 1)
+texture = ExtResource("best_skull")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="BestText" type="VBoxContainer" parent="Margin/BestCorner/BestPlate/BestRow"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_constants/separation = -2
+
+[node name="BestTitle" type="Label" parent="Margin/BestCorner/BestPlate/BestRow/BestText"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9098039, 0.7607843, 0.3529412, 1)
+theme_override_font_sizes/font_size = 22
+
+[node name="LocalRecord" type="Label" parent="Margin/BestCorner/BestPlate/BestRow/BestText"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.94, 0.84, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.05, 0.03, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 40
