@@ -77,6 +77,9 @@ func test_rewards(rewards: WaveRewardTable) -> void:
 		and rewards.mithril_reward.size() == GameConfig.victory_wave, "Reward arrays cover every wave")
 	assert_true(numbers_are_valid(rewards.gold_mult) and numbers_are_valid(rewards.xp_mult)
 		and numbers_are_valid(rewards.mithril_reward), "Every reward is finite and nonnegative")
+	# The per-wave rows are read only while the gold points are off.
+	var gold_points := GameConfig.gold_wave_points
+	GameConfig.gold_wave_points = PackedInt32Array()
 	var covered := mini(GameConfig.victory_wave, mini(rewards.gold_mult.size(),
 		mini(rewards.xp_mult.size(), rewards.mithril_reward.size())))
 	for wave in range(1, covered + 1):
@@ -92,6 +95,7 @@ func test_rewards(rewards: WaveRewardTable) -> void:
 		and rewards.get_xp_mult(endless_wave) == 1.0
 		and rewards.get_mithril_reward(endless_wave) == final_mithril,
 		"Endless rewards use configured formula and the last available Mithril value")
+	GameConfig.gold_wave_points = gold_points
 
 
 func test_scale_continuity(waves: WaveScript) -> void:

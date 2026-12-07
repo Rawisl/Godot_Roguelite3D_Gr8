@@ -419,6 +419,11 @@ func _level_30_scale() -> float:
 	return 1.0 + _commander.stats.damage_growth_per_level * 30
 
 
+## What one skill percent point deals at level 30: the level scale times the base sword damage over 100.
+func _skill_point_30() -> float:
+	return _level_30_scale() * _commander.stats.sword_damage / 100.0
+
+
 func test_direct_skill_damage_at_commander_level() -> void:
 	var whirlwind := preload("res://data/skills/whirlwind.tres")
 	var sword_wave := preload("res://data/skills/sword_wave.tres")
@@ -432,12 +437,12 @@ func test_direct_skill_damage_at_commander_level() -> void:
 		raw_hits.append(info.raw))
 
 	WhirlwindSkill.cast(_commander, whirlwind, 1)
-	assert_true(raw_hits.size() == 1 and is_equal_approx(raw_hits[0], whirlwind.get_value(&"damage", 1) * _level_30_scale()),
+	assert_true(raw_hits.size() == 1 and is_equal_approx(raw_hits[0], whirlwind.get_value(&"damage", 1) * _skill_point_30()),
 		"Whirlwind hit uses level-scaled raw damage")
 	raw_hits.clear()
 	SwordWaveSkill.cast(_commander, sword_wave, 1, 1.0, Vector3.RIGHT)
 	_fly_waves(_commander)
-	assert_true(raw_hits.size() == 1 and is_equal_approx(raw_hits[0], sword_wave.get_value(&"damage", 1) * _level_30_scale()),
+	assert_true(raw_hits.size() == 1 and is_equal_approx(raw_hits[0], sword_wave.get_value(&"damage", 1) * _skill_point_30()),
 		"Sword Wave hit uses level-scaled raw damage")
 	raw_hits.clear()
 	var zone := FirebombZone.new()
@@ -445,7 +450,7 @@ func test_direct_skill_damage_at_commander_level() -> void:
 	add_child(zone)
 	zone.global_position = target.global_position
 	zone.tick(1.0)
-	assert_true(raw_hits.size() == 1 and is_equal_approx(raw_hits[0], firebomb.get_value(&"dps", 1) * _level_30_scale()),
+	assert_true(raw_hits.size() == 1 and is_equal_approx(raw_hits[0], firebomb.get_value(&"dps", 1) * _skill_point_30()),
 		"Firebomb tick uses level-scaled raw damage")
 	zone.free()
 	raw_hits.clear()
@@ -456,7 +461,7 @@ func test_direct_skill_damage_at_commander_level() -> void:
 		if not is_instance_valid(burst) or burst.is_queued_for_deletion():
 			break
 		burst.tick(1.0 / 60.0)
-	var whirl_raw := blade_tempest.get_value(&"whirl_damage", 1) * _level_30_scale()
+	var whirl_raw := blade_tempest.get_value(&"whirl_damage", 1) * _skill_point_30()
 	assert_true(raw_hits.any(func(raw: float) -> bool: return is_equal_approx(raw, whirl_raw)),
 		"Blade Tempest hit uses level-scaled raw damage")
 	if is_instance_valid(burst):

@@ -73,12 +73,12 @@ func test_max_level() -> void:
 
 func test_get_value() -> void:
 	# Expected numbers come from the sample table, not from GameConfig.
-	assert_true(is_equal_approx(WHIRLWIND.get_value(&"damage", 1), 30.0), "whirlwind damage lv1 = 30")
-	assert_true(is_equal_approx(WHIRLWIND.get_value(&"damage", 2), 38.0), "whirlwind damage lv2 = 38")
-	assert_true(is_equal_approx(WHIRLWIND.get_value(&"damage", 3), 46.0), "whirlwind damage lv3 = 46")
+	assert_true(is_equal_approx(WHIRLWIND.get_value(&"damage", 1), 150.0), "whirlwind damage lv1 = 150%")
+	assert_true(is_equal_approx(WHIRLWIND.get_value(&"damage", 2), 190.0), "whirlwind damage lv2 = 190%")
+	assert_true(is_equal_approx(WHIRLWIND.get_value(&"damage", 3), 230.0), "whirlwind damage lv3 = 230%")
 	assert_true(WHIRLWIND.get_value(&"damage", 0) == 0.0, "level 0 gives 0.0 (skill not owned)")
 	assert_true(WHIRLWIND.get_value(&"damage", -1) == 0.0, "negative level gives 0.0")
-	assert_true(is_equal_approx(WHIRLWIND.get_value(&"damage", 4), 46.0), "level 4 clamps to last")
+	assert_true(is_equal_approx(WHIRLWIND.get_value(&"damage", 4), 230.0), "level 4 clamps to last")
 	assert_true(WHIRLWIND.get_value(&"missing", 1) == 0.0, "missing key returns 0.0")
 	var d := _make_skill(&"bad", SkillData.Kind.PASSIVE)
 	d.values = {&"x": PackedFloat32Array([1.0])}

@@ -98,6 +98,10 @@ extends Node
 
 @export_group("Economy")
 @export var gold_reward_growth_per_wave: float = 0.04
+## Gold multiplier by wave: a few points, a straight line between two of them, flat after the last.
+## When filled it replaces the per-wave gold_mult rows and the growth past victory_wave.
+@export var gold_wave_points: PackedInt32Array = PackedInt32Array([1, 10, 20, 30])
+@export var gold_mult_points: PackedFloat32Array = PackedFloat32Array([1.0, 1.3, 1.6, 1.8])
 @export var boss_gold_base: int = 100
 @export var boss_prestige: int = 15
 ## Per-wave gold, XP and Mithril multipliers for waves 1..victory_wave.

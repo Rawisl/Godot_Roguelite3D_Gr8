@@ -12,6 +12,6 @@ values = Dictionary[StringName, PackedFloat32Array]({
 &"cone": PackedFloat32Array(90, 90, 90),
 &"cooldown": PackedFloat32Array(9, 8.5, 8),
 &"reach": PackedFloat32Array(3, 3, 3),
-&"ring_damage": PackedFloat32Array(30, 37, 44),
-&"slash_damage": PackedFloat32Array(20, 25, 30)
+&"ring_damage": PackedFloat32Array(150, 185, 220),
+&"slash_damage": PackedFloat32Array(100, 125, 150)
 })

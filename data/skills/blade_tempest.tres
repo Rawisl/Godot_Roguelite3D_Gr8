@@ -18,8 +18,8 @@ values = Dictionary[StringName, PackedFloat32Array]({
 &"ramp": PackedFloat32Array(0.3, 0.3, 0.3),
 &"range": PackedFloat32Array(4, 4, 4),
 &"start_angle": PackedFloat32Array(0, 0, 0),
-&"wave_damage": PackedFloat32Array(24, 24, 24),
+&"wave_damage": PackedFloat32Array(120, 120, 120),
 &"wave_interval": PackedFloat32Array(0.17, 0.12, 0.095),
-&"whirl_damage": PackedFloat32Array(25, 25, 25),
+&"whirl_damage": PackedFloat32Array(125, 125, 125),
 &"width": PackedFloat32Array(4, 4, 4)
 })

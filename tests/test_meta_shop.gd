@@ -101,10 +101,10 @@ func _run_checks() -> void:
 	_shop.get_node("%Next").pressed.emit()
 	await get_tree().process_frame
 	_check(_buy_button(4).is_visible_in_tree() and _shop.get_viewport_rect().encloses(_buy_button(4).get_global_rect()), "last page shows the commander cap crate within the viewport")
-	_check(_row(4).tooltip_text.contains("30") and _row(4).tooltip_text.contains("31"), "repeatable cap shows current and next effect")
+	_check(_row(4).tooltip_text.contains("45") and _row(4).tooltip_text.contains("46"), "cap shows current and next effect")
 	_set_level("CMD_LEVEL_CAP", 2)
-	_check(_row(4).tooltip_text.contains(UiFormat.tr_fmt(&"shop.upgrade_count", {"level": 2})) and _row(4).tooltip_text.contains("32"), "repeatable crate shows purchased ranks")
-	_check(_row(4).get_node("%Price").text.contains("160") and _row(4).tooltip_text.contains("60"), "repeatable crate shows price and shortfall")
+	_check(_row(4).tooltip_text.contains(UiFormat.tr_fmt(&"shop.level", {"level": 2, "max": 15})) and _row(4).tooltip_text.contains("47"), "cap crate shows its rank out of 15")
+	_check(_row(4).get_node("%Price").text.contains("160") and _row(4).tooltip_text.contains("60"), "cap crate shows price and shortfall")
 	_set_level("CMD_LEVEL_CAP", ShopItem.MAX_INT)
 	_check(_buy_button(4).disabled and _row(4).get_node("%Price").text == tr(&"shop.max") and not _row(4).tooltip_text.contains(UiFormat.tr_fmt(&"shop.next", {"effect": ""})), "max rank disables purchase and removes next effect")
 	_set_level("CMD_LEVEL_CAP", 0)

@@ -10,7 +10,7 @@ name_key = &"skill.sky_blade.name"
 description_key = &"skill.sky_blade.desc"
 values = Dictionary[StringName, PackedFloat32Array]({
 &"cooldown": PackedFloat32Array(8, 7.5, 7),
-&"damage": PackedFloat32Array(30, 37, 44),
+&"damage": PackedFloat32Array(150, 185, 220),
 &"radius": PackedFloat32Array(3, 3, 3),
 &"stun": PackedFloat32Array(0.5, 0.5, 0.5)
 })

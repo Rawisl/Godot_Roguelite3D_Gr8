@@ -12,7 +12,7 @@ description_key = &"skill.sword_wave.desc"
 icon = ExtResource("2_icon")
 values = Dictionary[StringName, PackedFloat32Array]({
 &"cooldown": PackedFloat32Array(5, 5, 5),
-&"damage": PackedFloat32Array(35, 42, 50),
+&"damage": PackedFloat32Array(175, 210, 250),
 &"range": PackedFloat32Array(4, 4, 4),
 &"width": PackedFloat32Array(3, 3.5, 4)
 })

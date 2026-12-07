@@ -353,6 +353,12 @@ func get_level_damage_scale() -> float:
 	return 1.0 + stat_block.get_add_total(&"level_damage_bonus")
 
 
+## Base damage the skill percents are read against: the commander's own sword damage, without
+## bonuses and before the level scale, which DamageInfo.skill_hit applies on its own.
+func get_skill_base_damage() -> float:
+	return stat_block.get_base(&"sword_damage")
+
+
 func _get_sword_raw_damage() -> float:
 	var base := stat_block.get_base(&"sword_damage") + stat_block.get_add_total(&"sword_damage")
 	return base * get_level_damage_scale()
