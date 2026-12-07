@@ -52,7 +52,13 @@ func _ready() -> void:
 	for limit in DisplaySettings.FPS_LIMITS:
 		_fps.add_item(tr(&"settings.gfx.fps_none") if limit == 0 else UiFormat.tr_fmt(&"settings.gfx.fps", {"value": limit}))
 	_show_current()
-	if OS.has_feature("web"):
+	# iPhone Safari has no page fullscreen (Add to Home Screen is the way there), so the row hides
+	# on phones whose browser cannot do it.
+	var can_fullscreen := not PhoneInput.enabled or (OS.has_feature("web")
+		and bool(JavaScriptBridge.eval("!!(document.fullscreenEnabled || document.webkitFullscreenEnabled)")))
+	$Scroll/Rows/WindowModeRow.visible = can_fullscreen
+	$Scroll/Rows/Sep1.visible = can_fullscreen
+	if OS.has_feature("web") and can_fullscreen:
 		_fullscreen_listener = JavaScriptBridge.create_callback(func(_args: Array) -> void: _show_current())
 		var document := JavaScriptBridge.get_interface("document")
 		document.addEventListener("fullscreenchange", _fullscreen_listener)
@@ -82,7 +88,10 @@ func _process(_delta: float) -> void:
 ## Leaving Settings without Keep counts as no answer.
 func revert_pending() -> void:
 	for key: StringName in _revert:
-		EventBus.settings_changed.emit(&"settings", key, _revert[key])
+		if key == &"window_mode" and OS.has_feature("web"):
+			_set_web_fullscreen(int(_revert[key]))
+		else:
+			EventBus.settings_changed.emit(&"settings", key, _revert[key])
 	_end_keep()
 
 func keep_changes() -> void:
@@ -92,15 +101,17 @@ func has_pending() -> bool:
 	return not _revert.is_empty()
 
 func _change_window(key: StringName, value: Variant) -> void:
-	if key == &"window_mode" and OS.has_feature("web"):
-		JavaScriptBridge.eval("window.gr8ConfirmFullscreen(%s)" % ("true" if int(value) == DisplaySettings.FULLSCREEN else "false"))
-		return
-	var old: Variant = DisplaySettings.current(key)
+	# A browser page has its own fullscreen; it switches at once and asks Keep like the PC window.
+	var web_mode := key == &"window_mode" and OS.has_feature("web")
+	var old: Variant = _web_window_mode() if web_mode else DisplaySettings.current(key)
 	if old == value:
 		return
 	if not _revert.has(key):
 		_revert[key] = old
-	EventBus.settings_changed.emit(&"settings", key, value)
+	if web_mode:
+		_set_web_fullscreen(int(value))
+	else:
+		EventBus.settings_changed.emit(&"settings", key, value)
 	_keep_until = TimeManager.real_time + GameConfig.settings_keep_seconds
 	_time_left.max_value = GameConfig.settings_keep_seconds
 	_keep_panel.visible = true
@@ -120,8 +131,6 @@ func _add_quality_rows() -> void:
 	_particles = _add_row(rows, &"settings.gfx.particles",
 		PRESET_KEYS.slice(0, 3).map(func(k: StringName) -> String: return tr(k)))
 	_see_through = _add_row(rows, &"settings.gfx.see_through", SEE_THROUGH_KEYS.map(func(k: StringName) -> String: return tr(k)))
-	# The Keep panel stays last, under every row.
-	rows.move_child(_keep_panel, -1)
 	_show_quality()
 	_preset.item_selected.connect(_on_preset_selected)
 	_shadow.item_selected.connect(func(i: int) -> void: _change_quality(&"shadow_quality", QualitySettings.SHADOW_LEVELS[i]))
@@ -175,8 +184,15 @@ func _show_quality() -> void:
 	_particles.select(QualitySettings.PARTICLE_LIMITS.find(int(QualitySettings.current(&"particle_limit"))))
 	_see_through.select(QualitySettings.SEE_THROUGH_STYLES.find(int(QualitySettings.current(&"see_through"))))
 
+func _web_window_mode() -> int:
+	var on := bool(JavaScriptBridge.eval("!!(document.fullscreenElement || document.webkitFullscreenElement)"))
+	return DisplaySettings.FULLSCREEN if on else DisplaySettings.WINDOWED
+
+func _set_web_fullscreen(mode: int) -> void:
+	JavaScriptBridge.eval("window.gr8SetFullscreen(%s)" % ("true" if mode == DisplaySettings.FULLSCREEN else "false"))
+
 func _show_current() -> void:
-	_mode.select(int(bool(JavaScriptBridge.eval("!!(document.fullscreenElement || document.webkitFullscreenElement)"))) if OS.has_feature("web") else int(DisplaySettings.current(&"window_mode")))
+	_mode.select(_web_window_mode() if OS.has_feature("web") else int(DisplaySettings.current(&"window_mode")))
 	_resolution.select(maxi(DisplaySettings.RESOLUTIONS.find(DisplaySettings.current(&"resolution")), 0))
 	_vsync.set_pressed_no_signal(bool(DisplaySettings.current(&"vsync")))
 	_fps.select(maxi(DisplaySettings.FPS_LIMITS.find(int(DisplaySettings.current(&"max_fps"))), 0))
