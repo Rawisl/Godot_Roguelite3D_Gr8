@@ -180,6 +180,18 @@ func _run() -> void:
 	_step(0.15)
 	holder.free()
 
+	# The revive aura on the commander is an effect: its ring square never takes the flash.
+	_step(1.0)
+	var fox := _unit(&"commander")
+	var aura: Node3D = preload("res://art/vfx/revive_aura.gd").new()
+	(fox[0] as Node3D).add_child(aura)
+	var aura_ring: MeshInstance3D = aura.find_children("*", "MeshInstance3D", true, false)[0]
+	_hit(fox[3])
+	_check("a hit on the commander flashes the body but not the revive aura ring",
+		(fox[1] as MeshInstance3D).material_overlay == _manager.flash_material and aura_ring.material_overlay == null)
+	_step(0.15)
+	(fox[0] as Node3D).free()
+
 
 func _check(label: String, ok: bool) -> void:
 	if ok:

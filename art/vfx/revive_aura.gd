@@ -1,5 +1,6 @@
 extends Node3D
-## The aura lights up on revival, while the buff can still be waiting in town.
+## The aura lights up on revival, while the buff can still be waiting in town. It stays out of the
+## commander's white hit flash: the flash overlay would paint the whole square under the ring.
 
 const FIRE_RING := preload("res://art/shaders/revive_fire_ring.gdshader")
 const RING_RADIUS := 0.86
@@ -16,6 +17,7 @@ var _elapsed := 0.0
 
 
 func _ready() -> void:
+	add_to_group(HitReactionManager.NO_FLASH_GROUP)
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(2.8, 2.8)
 	var ring := MeshInstance3D.new()
