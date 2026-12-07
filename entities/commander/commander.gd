@@ -331,9 +331,6 @@ func _on_progression_reset() -> void:
 func _on_level_up(level: int, _pending_picks: int) -> void:
 	if stats == null:
 		return
-	if hazard_trial_state != null and hazard_trial_state.is_in_room():
-		hazard_trial_state.apply_outside_level(level)
-		return
 	apply_level_modifiers(stat_block, level)
 	var new_max := stat_block.get_max_hp()
 	if new_max != health.max_hp:
@@ -444,6 +441,11 @@ func _setup_town_and_revive() -> void:
 
 func is_in_town() -> bool:
 	return town_state != null and town_state.in_town
+
+
+## True while a dodge or a skill with iframes is running: nothing but TRUE damage lands.
+func has_iframe() -> bool:
+	return is_dodging or _cast_iframe
 
 
 ## Nothing outside can hurt or target the commander in the fortress quarter.
@@ -2224,12 +2226,10 @@ func _on_cycle_flag_reward(_flag_wave: int, _prestige_gain: int) -> void:
 	_grant_prep_heal()
 
 
-## The PREP reward of the commander. In the Hazard Trial room it goes to the HP left outside.
+## The PREP reward of the commander. The Hazard room fight uses the real HP, so it heals that too.
 func _grant_prep_heal() -> void:
 	var heal_pct: float = stats.prep_heal_pct if stats else 0.10
-	if hazard_trial_state != null and hazard_trial_state.is_in_room():
-		hazard_trial_state.heal_outside(heal_pct)
-	elif not is_dead:
+	if not is_dead:
 		health.heal(floori(float(health.max_hp) * heal_pct))
 
 

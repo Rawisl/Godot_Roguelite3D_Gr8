@@ -144,12 +144,12 @@ func heal_all() -> int:
 
 func _on_hazard_pressed() -> void:
 	var wm := _wave_manager()
-	if wm == null or wm.hazard_trial == null or wm.hazard_trial.entry_refusal() != &"":
+	if wm == null or wm.hazard_trial == null or wm.hazard_trial.forced_entry_refusal() != &"":
 		refresh()
 		return
 	if visible:
 		toggle_panel()
-	wm.hazard_trial.request_entry()
+	wm.hazard_trial.force_entry()
 
 
 func add_gold() -> void:
@@ -360,7 +360,7 @@ func _update_refresh_timer() -> void:
 
 func _refresh_hazard(wm: WaveManager) -> void:
 	var trial := wm.hazard_trial if wm != null else null
-	var reason := trial.entry_refusal() if trial != null else HazardTrial.REASON_STATE
+	var reason := trial.forced_entry_refusal() if trial != null else HazardTrial.REASON_STATE
 	hazard_button.disabled = reason != &""
 	hazard_button.tooltip_text = tr(reason) if reason != &"" else ""
 

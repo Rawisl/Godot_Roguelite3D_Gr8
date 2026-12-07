@@ -37,6 +37,12 @@ var _think_timer: float = 0.0
 ## Set on the boss copy spawned inside the Hazard Trial room: an easier moveset, no structures to
 ## push on to, and a faster turn.
 var in_hazard_trial: bool = false
+## The arena boss while the fight runs in the Hazard room: hidden, still, not a target.
+var away_in_hazard: bool = false
+## Game seconds left of the stun from the Hazard pillars. Bosses refuse apply_stun, so this one
+## has its own clock: the boss stands, does not think and does not attack.
+var hazard_stun_left: float = 0.0
+var _away_layers := Vector2i.ZERO
 
 var _transition_timer: float = 0.0
 var _cached_boss_melee_point: Node3D = null
@@ -200,6 +206,13 @@ func apply_wave_scale(hp_mult: float, dmg_mult: float, p_speed_mult: float, wave
 
 func _physics_process(delta: float) -> void:
 	_update_hurt_parts()
+	if hazard_stun_left > 0.0:
+		velocity = Vector3.ZERO
+		_tick_status(delta)
+		hazard_stun_left = maxf(0.0, hazard_stun_left - delta)
+		if hazard_stun_left <= 0.0:
+			_end_hazard_stun()
+		return
 	if current_phase == Enums.BossPhase.TRANSITION:
 		velocity = Vector3.ZERO
 		_tick_status(delta)
@@ -275,7 +288,7 @@ func get_resist(dmg_type: Enums.DamageType) -> float:
 
 
 func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.SLASH) -> int:
-	if is_dead or spawn_grace:
+	if is_dead or spawn_grace or away_in_hazard:
 		return 0
 
 	var info: DamageInfo = null
@@ -371,6 +384,124 @@ func _on_transition_finished() -> void:
 	EventBus.boss_hp_changed.emit(current_armor_hp, current_core_hp, &"EXPOSED")
 
 
+# --- Hazard room -------------------------------------------------------------------------------
+
+## The boss is never a target while it is away in the Hazard room.
+func can_be_targeted() -> bool:
+	return not away_in_hazard and super.can_be_targeted()
+
+
+## Takes the arena boss off the arena while the fight runs in the room, or puts it back. It keeps
+## its place, its phase and its HP; import_hp_state writes the HP the room left it with.
+func set_away_in_hazard(away: bool) -> void:
+	if away == away_in_hazard:
+		return
+	away_in_hazard = away
+	if away:
+		stop_attack_sequence()
+		velocity = Vector3.ZERO
+		_away_layers = Vector2i(collision_layer, collision_mask)
+		collision_layer = 0
+		collision_mask = 0
+		release_commander_aggro()
+	else:
+		collision_layer = _away_layers.x
+		collision_mask = _away_layers.y
+	visible = not away
+	for hurt_shape in _hurt_shapes:
+		hurt_shape.set_deferred("disabled", away)
+	process_mode = Node.PROCESS_MODE_DISABLED if away else Node.PROCESS_MODE_INHERIT
+
+
+## Armor, core and phase, for the copy between the arena boss and the room boss.
+func export_hp_state() -> Dictionary:
+	return {"armor": current_armor_hp, "core": current_core_hp, "phase": current_phase}
+
+
+## Writes HP and phase from export_hp_state. A boss caught in its armor break comes out exposed.
+func import_hp_state(state: Dictionary) -> void:
+	current_armor_hp = clampi(int(state.get("armor", current_armor_hp)), 0, max_armor_hp)
+	current_core_hp = clampi(int(state.get("core", current_core_hp)), 0, max_core_hp)
+	var phase: Enums.BossPhase = state.get("phase", current_phase)
+	if phase == Enums.BossPhase.ARMORED and current_armor_hp > 0:
+		current_phase = Enums.BossPhase.ARMORED
+		phase_broken = false
+	elif current_phase != Enums.BossPhase.EXPOSED:
+		phase_broken = true
+		current_armor_hp = 0
+		current_phase = Enums.BossPhase.TRANSITION
+		_on_transition_finished()
+	if health != null:
+		health.hp = current_core_hp + (current_armor_hp if current_phase == Enums.BossPhase.ARMORED else 0)
+		health.hp_changed.emit(health.hp, health.max_hp)
+	EventBus.boss_hp_changed.emit(current_armor_hp, current_core_hp, _get_phase_name())
+
+
+## Takes a share of max HP (armor plus core) without a hit: no resist, no armor, no phase immunity.
+## Armor goes first; breaking it starts the armor break as a hit would. Can kill the boss, as the
+## commander's kill.
+func lose_max_hp_share(share: float) -> int:
+	if is_dead or share <= 0.0:
+		return 0
+	var left := roundi(share * float(max_armor_hp + max_core_hp))
+	var taken := 0
+	if current_phase == Enums.BossPhase.ARMORED and current_armor_hp > 0:
+		var from_armor := mini(left, current_armor_hp)
+		current_armor_hp -= from_armor
+		left -= from_armor
+		taken += from_armor
+	var from_core := mini(left, current_core_hp)
+	current_core_hp -= from_core
+	taken += from_core
+	if health != null:
+		health.hit_by_commander = true
+		health.hp = current_core_hp + (current_armor_hp if current_phase == Enums.BossPhase.ARMORED else 0)
+		health.hp_changed.emit(health.hp, health.max_hp)
+	EventBus.boss_hp_changed.emit(current_armor_hp, current_core_hp, _get_phase_name())
+	if current_core_hp <= 0:
+		kill_as_commander()
+	elif current_phase == Enums.BossPhase.ARMORED and current_armor_hp <= 0:
+		_start_armor_break_transition()
+	return taken
+
+
+## Stuns the boss for seconds of game time, cutting any move in progress.
+func apply_hazard_stun(seconds: float) -> void:
+	if is_dead or seconds <= 0.0:
+		return
+	stop_attack_sequence()
+	attack_windup_timer = 0.0
+	attack_recovery_timer = 0.0
+	is_attacking_active = false
+	if current_state == Enums.EnemyState.ATTACK:
+		current_state = Enums.EnemyState.ADVANCE
+	velocity = Vector3.ZERO
+	hazard_stun_left = maxf(hazard_stun_left, seconds)
+	if anim_player != null and is_instance_valid(anim_player):
+		anim_player.pause()
+
+
+func _end_hazard_stun() -> void:
+	if is_dead:
+		return
+	_play_locomotion_anim()
+
+
+## Dies as a kill by the commander, whatever HP it had: the boss fight won in the Hazard room
+## ends here, on the arena, with the boss reward, the weapon drop and the boss count.
+func kill_as_commander() -> void:
+	if is_dead:
+		return
+	killer_source = &"HERO"
+	current_armor_hp = 0
+	current_core_hp = 0
+	if health != null:
+		health.hit_by_commander = true
+		health.hp = 0
+		health.hp_changed.emit(0, health.max_hp)
+		health.died.emit()
+
+
 func _get_phase_name() -> StringName:
 	match current_phase:
 		Enums.BossPhase.ARMORED:
@@ -399,6 +530,8 @@ func _get_attack_interval() -> float:
 	if boss_data == null:
 		return 2.5
 	var interval: float = boss_data.attack_interval
+	if in_hazard_trial:
+		interval *= GameConfig.hazard_boss_attack_interval_mult
 	if current_phase == Enums.BossPhase.EXPOSED:
 		interval /= maxf(0.1, boss_data.phase2_attack_rate_mult)
 	if is_enraged:

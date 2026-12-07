@@ -601,7 +601,7 @@ func start_prep() -> void:
 	_set_clock(Clock.OPENING, GameConfig.opening_countdown)
 
 	if hazard_trial != null:
-		hazard_trial.reset_offer()
+		hazard_trial.reset()
 	var rs := _get_run_state()
 	if rs != null:
 		rs.hazard_used = false
@@ -946,7 +946,7 @@ func start_combat() -> void:
 		wave_fsm_state_changed.emit(wave_state, old_state)
 		EventBus.state_changed.emit(&"COMBAT", StringName(Enums.WaveState.keys()[old_state]))
 	if hazard_trial != null:
-		hazard_trial.offer(current_wave)
+		hazard_trial.roll_event(current_wave)
 	EventBus.wave_started.emit(current_wave, is_boss)
 	# The next wave's lane is fixed the moment this one starts spawning.
 	_announce_lane(current_wave + 1)
@@ -1270,6 +1270,8 @@ func get_wave_plan(wave_num: int = -1) -> Dictionary:
 
 
 func _physics_process(delta: float) -> void:
+	# The wave clock and the spawner are arena time: slow while the fight runs in the Hazard room.
+	delta *= TimeManager.arena_scale
 	match wave_state:
 		Enums.WaveState.PREP:
 			_tick_clock(delta)
