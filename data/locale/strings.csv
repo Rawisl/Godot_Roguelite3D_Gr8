@@ -143,7 +143,7 @@ skill.triple_dash.name,Tam Liên Đột
 skill.triple_dash.desc,"Lướt ba lần theo hướng ngắm, chém mỗi lần lướt và xoay kiếm ở lần cuối"
 skill.blade_rain.name,Kiếm Vũ
 skill.blade_rain.desc,Gọi kiếm hồn đuổi theo chỗ ngắm và chém kẻ địch chúng chạm vào. Nhấp chuột để phóng kiếm đi
-skill.firebomb.name,Hỏa Du
+skill.firebomb.name,Bom lửa
 skill.firebomb.desc,Ném bom lửa tạo vùng cháy gây sát thương mỗi giây lên kẻ địch trong vùng.
 skill.sharpness.name,Sắc bén
 skill.sharpness.desc,Tăng sát thương kiếm và kỹ năng chủ động.
@@ -852,7 +852,7 @@ bestiary.bulwark.skill_4.from,Lần 2
 bestiary.bulwark.skill_5.name,Combo
 bestiary.bulwark.skill_5.desc,"Dưới nửa máu: chém, đâm thẳng rồi nện chùy."
 bestiary.bulwark.skill_5.from,Lần 3
-bestiary.bulwark.tactics,"Dùng pháo, kiếm hoặc Hỏa Du để phá giáp. Né sang hông và phản công sau Nện chùy ba lần hoặc Combo."
+bestiary.bulwark.tactics,"Dùng pháo, kiếm hoặc Bom lửa để phá giáp. Né sang hông và phản công sau Nện chùy ba lần hoặc Combo."
 bestiary.skeletal_centipede.title,Lưỡi Dao Đêm
 bestiary.skeletal_centipede.lore,"Đại tướng thứ hai, con bài tẩy của Quân đoàn, chỉ xuất trận khi chúng muốn tận diệt. Nơi hắn đi qua, ánh dương không trở lại."
 bestiary.skeletal_centipede.appear,"Wave 10, 20 và 30."
@@ -875,7 +875,7 @@ bestiary.skeletal_centipede.skill_5.from,Lần 2
 bestiary.skeletal_centipede.skill_6.name,Lăn đuổi
 bestiary.skeletal_centipede.skill_6.desc,"Lăn bám theo Chỉ huy, bẻ lái gắt, dừng ngay khi trúng."
 bestiary.skeletal_centipede.skill_6.from,Lần 3
-bestiary.skeletal_centipede.tactics,"Dùng pháo, kiếm hoặc Hỏa Du để phá giáp. Đứng lệch hông, tránh vũng độc và lùi sau mỗi nhịp đánh."
+bestiary.skeletal_centipede.tactics,"Dùng pháo, kiếm hoặc Bom lửa để phá giáp. Đứng lệch hông, tránh vũng độc và lùi sau mỗi nhịp đánh."
 bestiary.section.rules,Luật chung
 bestiary.section.rules.show,Xem luật chung
 bestiary.section.rules.hide,Ẩn luật chung
@@ -1026,7 +1026,7 @@ Chỉ huy vào phòng bằng một bản sao. Ngã trong phòng không thua lư�
 bestiary.guide.boss.1,"Cứ 5 wave lại có một boss. Boss ra giữa wave; lúc đó tên boss lướt qua màn hình và cả trận dừng một nhịp. Boss còn sống thì wave sau không tới.
 Boss có hai thanh máu: lớp giáp bên ngoài và phần lõi bên trong.
 Khi còn giáp, boss miễn nhiễm một số loại sát thương. Biểu tượng gạch chéo dưới thanh máu boss cho biết loại đang bị miễn nhiễm. Tháp gây loại sát thương đó sẽ không nhắm vào boss.
-Bulwark miễn nhiễm Xuyên và Phép. Skeletal Centipede miễn nhiễm Xuyên và Bẫy. Hãy dùng Tháp pháo, Hỏa Du và kiếm để phá giáp."
+Bulwark miễn nhiễm Xuyên và Phép. Skeletal Centipede miễn nhiễm Xuyên và Bẫy. Hãy dùng Tháp pháo, Bom lửa và kiếm để phá giáp."
 bestiary.guide.boss.2,"Khi lớp giáp vỡ, boss bị choáng một lúc: đứng yên, không tấn công.
 Trong lúc choáng, mọi loại sát thương đều gây thêm sát thương lên lõi, không còn miễn nhiễm.
 Đây là lúc dồn hết kỹ năng chủ động."
@@ -1039,7 +1039,7 @@ Hạ boss đã Cuồng nộ vẫn qua được wave, nhưng vàng và uy tín t�
 Hạ boss nhận ngay {boss_mithril} Mithril và thêm 1 lượt Sửa thành. Boss wave 5 đến 25 còn rơi một thanh kiếm mới."
 bestiary.guide.damage.1,"Xuyên là sát thương của mũi tên: từ Tháp cung, và từ Cung thủ, Xạ thủ của quân địch.
 Cả hai boss đều miễn nhiễm Xuyên khi còn giáp, nên Tháp cung bỏ qua boss cho tới khi lớp giáp vỡ."
-bestiary.guide.damage.2,"Nổ là sát thương của Tháp pháo, Hỏa Du, và vụ nổ của Lính cảm tử, Đội trưởng cảm tử.
+bestiary.guide.damage.2,"Nổ là sát thương của Tháp pháo, Bom lửa, và vụ nổ của Lính cảm tử, Đội trưởng cảm tử.
 Nổ đánh trúng cả một vùng, và gây đủ sát thương lên giáp của cả hai boss. Đây là cách tốt nhất để phá giáp."
 bestiary.guide.damage.3,"Chém là sát thương của kiếm chỉ huy và các kỹ năng Toàn Phong Trảm, Kiếm khí, Toàn Phong Bạo.
 Khi boss còn giáp, Chém chỉ gây một phần sát thương."
