@@ -29,6 +29,8 @@ const INTRO_EPSILON := 0.0001
 
 ## The boss intro ran its full time: the game runs again at the speed it had before.
 signal boss_intro_finished
+## The arena speed changed (Hazard room fight starts or ends).
+signal arena_scale_changed(scale: float)
 
 var game_time: float = 0.0
 var pausable_real_time: float = 0.0
@@ -41,6 +43,11 @@ var _low_fps_time: float = 0.0
 ## Real seconds left of the boss intro pause; 0 when none is running.
 var _intro_left: float = 0.0
 var _intro_resume_scale: int = SCALE_MIN
+
+## Speed of the arena against game time: 1.0, or GameConfig.hazard_arena_time_scale while the
+## boss fight runs in the Hazard room. The room itself, the commander and the UI keep full speed.
+## Arena systems multiply their own delta with arena_scale_for(self).
+var arena_scale: float = 1.0
 
 var is_paused: bool:
 	get:
@@ -146,6 +153,26 @@ func release_pause(reason: StringName) -> void:
 func has_pause_reason(reason: StringName) -> bool:
 	return _pause_requests.has(reason)
 
+## Sets the arena speed. Sends arena_scale_changed when it changes.
+func set_arena_scale(value: float) -> void:
+	value = clampf(value, 0.0, 1.0)
+	if is_equal_approx(value, arena_scale):
+		return
+	arena_scale = value
+	arena_scale_changed.emit(arena_scale)
+
+## The factor a node multiplies its game delta with: 1.0 inside the Hazard room, arena_scale on
+## the arena. Cheap when the arena runs at full speed.
+func arena_scale_for(node: Node) -> float:
+	if arena_scale >= 1.0:
+		return 1.0
+	var spatial := node as Node3D
+	if spatial != null and spatial.is_inside_tree():
+		var room := get_tree().get_first_node_in_group(&"hazard_room")
+		if room != null and room.has_method(&"contains_point") and bool(room.call(&"contains_point", spatial.global_position)):
+			return 1.0
+	return arena_scale
+
 func reset_clocks() -> void:
 	game_time = 0.0
 	pausable_real_time = 0.0
@@ -156,6 +183,7 @@ func reset() -> void:
 	_pause_requests.clear()
 	_apply_pause(false)
 	_apply_time_scale(SCALE_MIN)
+	set_arena_scale(1.0)
 	reset_clocks()
 
 ## Scaled by time_scale, frozen by Pause.

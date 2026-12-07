@@ -28,6 +28,8 @@ const OUTER_RADIUS := REALM_RADIUS + WALL_THICKNESS
 const PAD_COUNT := 5
 const ISLAND_TIP := Vector3(0.0, -18.7, 3.0)
 const ROCK_RISE_TIME := 2.6
+## Reach of contains_point from the centre: the pads end near 20 m, the arena is 85 m away.
+const CONTAINS_RADIUS := 40.0
 
 ## Orthographic size after the crossing, wide enough to see the rim from the spawn.
 @export var camera_size: float = 31.0
@@ -198,6 +200,13 @@ func get_boss_spawn() -> Marker3D:
 	if spawns.is_empty():
 		return null
 	return spawns[clampi(boss_spawn_index, 0, spawns.size() - 1)]
+
+
+## True for a point on the room's island (floor, pads and a margin around them). Used to keep
+## the room at full speed while the arena slows down (TimeManager.arena_scale_for).
+func contains_point(point: Vector3) -> bool:
+	var centre := _commander_spawn.global_position if is_instance_valid(_commander_spawn) else global_position
+	return Vector2(point.x - centre.x, point.z - centre.z).length() <= CONTAINS_RADIUS
 
 
 ## Ground point the chase camera looks at while there is no commander.

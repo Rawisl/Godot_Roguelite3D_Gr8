@@ -227,6 +227,8 @@ var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
  
 var anim_player: AnimationPlayer = null
 var _base_anim_speed: float = 1.0
+## TimeManager.arena_scale_for(self) of the last tick; scales the animation speed.
+var _arena_time_factor: float = 1.0
  
 # Shared node cache per physics frame to avoid get_nodes_in_group garbage collection overhead
 static var _cached_towers: Array[Node] = []
@@ -386,7 +388,7 @@ func _step_into_swing(delta: float) -> void:
 
 func _update_anim_speed() -> void:
 	if anim_player != null and is_instance_valid(anim_player):
-		anim_player.speed_scale = _base_anim_speed
+		anim_player.speed_scale = _base_anim_speed * _arena_time_factor
  
 func play_anim(clip_name: StringName, base_speed: float = 1.0) -> void:
 	if anim_player == null or not is_instance_valid(anim_player):
@@ -1326,6 +1328,10 @@ func change_state(new_state: Enums.EnemyState) -> void:
 func _physics_process(delta: float) -> void:
 	if is_dead:
 		return
+	# Arena units run on arena time while the boss fight is in the Hazard room.
+	var time_factor := TimeManager.arena_scale_for(self)
+	_apply_arena_time_factor(time_factor)
+	delta *= time_factor
 	if is_reviving:
 		_tick_revive(delta)
 		return
@@ -1350,9 +1356,28 @@ func _physics_process(delta: float) -> void:
 	_update_stuck_ladder(delta)
 	_apply_avoidance(delta)
 	var charging := _is_charger() and not spawn_grace and Vector2(velocity.x, velocity.z).length_squared() > 0.001
-	move_and_slide()
+	_move_scaled(time_factor)
 	if charging:
 		_check_charge_contacts()
+
+
+## move_and_slide on arena time: the step shrinks with the factor, the speed the unit keeps does not.
+func _move_scaled(time_factor: float) -> void:
+	if time_factor >= 1.0:
+		move_and_slide()
+		return
+	velocity *= time_factor
+	move_and_slide()
+	if time_factor > 0.0:
+		velocity /= time_factor
+
+
+## Animations follow arena time too. Only touches the player when the factor changed.
+func _apply_arena_time_factor(time_factor: float) -> void:
+	if is_equal_approx(time_factor, _arena_time_factor):
+		return
+	_arena_time_factor = time_factor
+	_update_anim_speed()
 
 
 func _is_charger() -> bool:

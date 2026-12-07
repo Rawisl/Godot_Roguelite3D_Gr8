@@ -214,6 +214,8 @@ func can_attack() -> bool:
 func _physics_process(delta: float) -> void:
 	if not can_attack():
 		return
+	# Arena time: slow while the boss fight runs in the Hazard room.
+	delta *= TimeManager.arena_scale_for(self)
 	_update_aim()
 
 	# Scan every scan_interval of game time
