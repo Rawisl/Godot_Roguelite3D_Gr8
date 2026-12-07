@@ -1,39 +1,72 @@
 extends Control
-## Run end for both results in one panel. A defeat (red) names the wave and the reason and adds a
-## random tactical tip. Survived after the victory wave (green, endless) is not a loss: it shows
-## the endless rank and the record box instead. Both share the five stat tiles and three buttons.
+## Run end for both results in one panel. A defeat (deep red ribbon) names the reason and adds a
+## random tactical tip. Survived after the victory wave (green ribbon, endless) is not a loss: it
+## shows the endless rank and the record box instead. Both lead with the wave in large type, then a
+## row of stats, the prestige earned on a gold strip, and the three buttons, Play again first.
+## It opens in steps: the panel and its boxes drop in first, then the words fall into place one by
+## one in reading order. On the balance line the old balance shows with the gain beside it; the gain
+## fades and every digit that changes drops out for the new one. A click or key skips to the end.
 
 const SURVIVED := &"SURVIVED"
 const TIP_COUNT := 8
 
-const DEFEAT_TONE := {"panel": Color("#2a1214"), "line": Color("#b3261e"), "chip": Color("#43191c"),
-	"ink": Color("#f2c9c6"), "disc": Color("#8a1d1a"), "button": Color("#8a1d1a"), "title": Color("#ff7668")}
-const SURVIVED_TONE := {"panel": Color("#12281a"), "line": Color("#4fae62"), "chip": Color("#1c4026"),
-	"ink": Color("#d3f3d9"), "disc": Color("#2f8a45"), "button": Color("#2f8a45"), "title": Color("#8fe39a")}
-const RECORD_FILL := Color("#5a4a12")
-const RECORD_LINE := Color("#e8c34a")
-const RECORD_ICON := Color("#ffd76a")
+## Ribbon colour under the title for each result.
+const DEFEAT_RIBBON := Color("#5E1A16")
+const SURVIVED_RIBBON := Color("#24492D")
+## Record box: fill and line for a new record; an old record sits on a plain dark box.
+const RECORD_FILL := Color("#5A4A12")
+const RECORD_LINE := Color("#E8C25A")
+const RECORD_PLAIN := Color(0, 0, 0, 0.22)
+
+## Opening: how far boxes and words fall, how long each takes, and the wait between two of them.
+const FRAME_DROP := 60.0
+const FRAME_TIME := 0.32
+const FRAME_GAP := 0.1
+const TEXT_DROP := 26.0
+const TEXT_TIME := 0.26
+const TEXT_GAP := 0.07
+## How long the gain stays beside the old balance before it fades into it.
+const GAIN_HOLD := 0.55
+const GAIN_FADE := 0.25
 
 ## UI only, never the gameplay RNG.
 var _tip_rng := RandomNumberGenerator.new()
+## The opening: which run of it is current (a newer one stops an older one), whether it is still
+## going, every node it moves with its resting position, and its tweens.
+var _intro_id := 0
+var _intro_running := false
+var _intro_rests: Dictionary[Control, Vector2] = {}
+var _intro_tweens: Array[Tween] = []
+## Balance before and after this run, below 0 when the save gave none.
+var _from_balance := -1
+var _to_balance := -1
 
-@onready var _panel: Panel = %Panel
+@onready var _ribbon: PanelContainer = %Ribbon
 @onready var _result: Label = %Result
+@onready var _hero_label: Label = %HeroLabel
+@onready var _hero_wave: Label = %HeroWave
 @onready var _cause_holder: Control = %CauseHolder
-@onready var _cause: PanelContainer = %Cause
 @onready var _cause_text: Label = %CauseText
 @onready var _rank_row: Control = %RankRow
 @onready var _rank: InkRank = %Rank
 @onready var _rank_label: Label = %RankLabel
 @onready var _record: PanelContainer = %Record
-@onready var _record_icon: EndIcon = %RecordIcon
 @onready var _record_title: Label = %RecordTitle
 @onready var _record_value: Label = %RecordValue
 @onready var _waves: StatTile = %WavesTile
 @onready var _time: StatTile = %TimeTile
 @onready var _kills: StatTile = %KillsTile
 @onready var _level: StatTile = %LevelTile
-@onready var _prestige: StatTile = %PrestigeTile
+@onready var _panel: Control = %Panel
+@onready var _prestige_title: Label = %PrestigeTitle
+@onready var _balance: Control = %Balance
+@onready var _balance_number: RollingNumber = %BalanceNumber
+@onready var _gain_label: Label = %Gain
+@onready var _formula: Control = %Formula
+@onready var _collected: StatTile = %CollectedTerm
+@onready var _rate: StatTile = %RateTerm
+@onready var _mult: StatTile = %MultTerm
+@onready var _gain: StatTile = %ResultTerm
 @onready var _tip: PanelContainer = %Tip
 @onready var _tip_title: Label = %TipTitle
 @onready var _tip_text: Label = %TipText
@@ -46,14 +79,10 @@ func _ready() -> void:
 	_tip_rng.randomize()
 	_rank_label.text = tr(&"run_end.rank_label")
 	_tip_title.text = tr(&"run_end.tip.title")
+	%BalanceLabel.text = tr(&"run_end.prestige.balance")
 	_play_again.text = tr(&"run_end.play_again")
 	_meta_shop.text = tr(&"menu.meta_shop")
 	_main_menu.text = tr(&"run_end.main_menu")
-	_waves.icon.kind = EndIcon.Kind.FLAG
-	_time.icon.kind = EndIcon.Kind.CLOCK
-	_kills.icon.kind = EndIcon.Kind.KILLS
-	_level.icon.kind = EndIcon.Kind.LEVEL
-	_prestige.icon.kind = EndIcon.Kind.MEDAL
 	_play_again.pressed.connect(_go.bind(GameState.AppState.RUN_LOADING))
 	_meta_shop.pressed.connect(_go_to_shop)
 	_main_menu.pressed.connect(_go.bind(GameState.AppState.MAIN_MENU))
@@ -66,7 +95,6 @@ func _ready() -> void:
 	if best_by_start is Dictionary and summary.has("start_wave"):
 		best = int((best_by_start as Dictionary).get(str(summary.start_wave), -1))
 	show_summary(GameState.last_run_end_type, summary, int(profile.get("prestige_balance", -1)), best)
-	_play_again.grab_focus()
 
 
 ## Kept apart from _ready so the test scene can draw any summary. A balance below 0 leaves it out
@@ -74,9 +102,12 @@ func _ready() -> void:
 func show_summary(end_type: StringName, summary: Dictionary, balance: int, best := -1) -> void:
 	var survived: bool = StringName(summary.get("run_result", &"")) == SURVIVED
 	var wave := int(summary.get("wave_index", summary.get("waves_cleared", 0)))
-	var tone: Dictionary = SURVIVED_TONE if survived else DEFEAT_TONE
-	_apply_tone(tone)
+	var ribbon := _ribbon.get_theme_stylebox(&"panel").duplicate() as StyleBoxFlat
+	ribbon.bg_color = SURVIVED_RIBBON if survived else DEFEAT_RIBBON
+	_ribbon.add_theme_stylebox_override(&"panel", ribbon)
 	_result.text = UiFormat.tr_fmt(&"run_end.result.survived" if survived else &"run_end.result.defeat", {"wave": wave})
+	_hero_label.text = tr(&"run_end.hero.survived" if survived else &"run_end.hero.defeat")
+	_hero_wave.text = str(wave)
 
 	_cause_holder.visible = not survived and end_type != &""
 	if _cause_holder.visible:
@@ -85,18 +116,18 @@ func show_summary(end_type: StringName, summary: Dictionary, balance: int, best 
 	_rank_row.visible = survived
 	if survived:
 		_rank.rank = RunRank.endless_rank(wave)
-		_show_record(summary, best, tone)
+		_show_record(summary, best)
 
 	_waves.set_tile(str(int(summary.get("waves_cleared", 0))), tr(&"run_end.tile.waves"))
 	_time.set_tile(UiFormat.time_mmss(float(summary.get("run_elapsed", 0.0))), tr(&"run_end.tile.time"))
 	_kills.set_tile(str(int(summary.get("run_kills", 0))), tr(&"run_end.tile.kills"))
 	_level.set_tile(UiFormat.tr_fmt(&"panel.tower.level", {"level": int(summary.get("commander_level", 0))}), tr(&"run_end.tile.level"))
-	_prestige.set_tile(UiFormat.tr_fmt(&"summary.value.plus", {"value": int(summary.get("prestige_gain", 0))}),
-		_prestige_detail(summary, balance))
+	_show_prestige(summary, balance)
 
 	_tip.visible = not survived
 	if _tip.visible:
 		_tip_text.text = tr(StringName("run_end.tip.%d" % (_tip_rng.randi() % TIP_COUNT + 1)))
+	_play_intro()
 
 ## The shop sits on the board in the menu room: back to the menu, which opens it there.
 func _go_to_shop() -> void:
@@ -107,15 +138,14 @@ func _go_to_shop() -> void:
 
 
 ## New record: gold box, "Wave N (old record: wave M)". Otherwise the current best.
-func _show_record(summary: Dictionary, best: int, tone: Dictionary) -> void:
+func _show_record(summary: Dictionary, best: int) -> void:
 	var is_new := bool(summary.get("new_record", false))
 	var cleared := int(summary.get("waves_cleared", 0))
 	var box := _record.get_theme_stylebox(&"panel").duplicate() as StyleBoxFlat
-	box.bg_color = RECORD_FILL if is_new else tone.chip
+	box.bg_color = RECORD_FILL if is_new else RECORD_PLAIN
 	box.set_border_width_all(3 if is_new else 0)
 	box.border_color = RECORD_LINE
 	_record.add_theme_stylebox_override(&"panel", box)
-	_record_icon.ink = RECORD_ICON if is_new else tone.ink
 	_record_title.text = tr(&"run_end.record.new" if is_new else &"run_end.record.current")
 	# TODO(Ender-Via): add previous_best (the saved best for this start wave, read before the run is added) to the run end summary; until then a new record shows without the old one.
 	var previous := int(summary.get("previous_best", 0))
@@ -125,18 +155,26 @@ func _show_record(summary: Dictionary, best: int, tone: Dictionary) -> void:
 		_record_value.text = UiFormat.tr_fmt(&"run_end.record.wave", {"wave": cleared if is_new or best < 0 else maxi(best, cleared)})
 
 
-## Name line of the prestige tile with how it was converted: collected, rate, start multiplier and
-## the new balance.
-func _prestige_detail(summary: Dictionary, balance: int) -> String:
-	var parts := PackedStringArray([tr(&"run_end.tile.prestige")])
-	if summary.has("prestige_pending"):
-		parts.append(UiFormat.tr_fmt(&"run_end.prestige.conversion", {
-			"collected": _collected_text(int(summary.prestige_pending), int(summary.get("wave_prestige_buffer", 0))),
-			"rate": UiFormat.num(GameConfig.conversion_rate * 100.0),
-			"mult": UiFormat.num(float(summary.get("start_mult", 1.0)), 2)}))
-	if balance >= 0:
-		parts.append(UiFormat.tr_fmt(&"run_end.prestige.balance", {"value": balance}))
-	return " · ".join(parts)
+## The prestige earned in large type with the new balance beside it, and under them the sum that
+## made it: collected, times the conversion rate, times the start wave multiplier.
+func _show_prestige(summary: Dictionary, balance: int) -> void:
+	var gain_value := int(summary.get("prestige_gain", 0))
+	var gain := UiFormat.tr_fmt(&"summary.value.plus", {"value": gain_value})
+	_prestige_title.text = tr(&"run_end.tile.prestige")
+	_gain_label.text = gain
+	_balance.visible = balance >= 0
+	_to_balance = balance
+	_from_balance = maxi(balance - gain_value, 0) if balance >= 0 else -1
+	_balance_number.set_number(maxi(balance, 0))
+	_formula.visible = summary.has("prestige_pending")
+	if not _formula.visible:
+		return
+	_collected.set_tile(_collected_text(int(summary.prestige_pending), int(summary.get("wave_prestige_buffer", 0))),
+		tr(&"run_end.prestige.collected"))
+	_rate.set_tile(UiFormat.num(GameConfig.conversion_rate * 100.0) + "%", tr(&"run_end.prestige.rate"))
+	_mult.set_tile(UiFormat.tr_fmt(&"run_end.prestige.mult_value", {"mult": UiFormat.num(float(summary.get("start_mult", 1.0)), 2)}),
+		tr(&"run_end.prestige.mult"))
+	_gain.set_tile(gain, tr(&"run_end.prestige.result"))
 
 
 ## The prestige of the waves already summed up, plus the share of the unfinished wave.
@@ -147,51 +185,144 @@ func _collected_text(pending: int, buffer: int) -> String:
 		"ratio": UiFormat.num(GameConfig.prestige_buffer_ratio * 100.0)})
 
 
-func _apply_tone(tone: Dictionary) -> void:
-	var box := _panel.get_theme_stylebox(&"panel").duplicate() as StyleBoxFlat
-	box.bg_color = Color(tone.panel, 0.97)
-	box.border_color = tone.line
-	_panel.add_theme_stylebox_override(&"panel", box)
-	_result.add_theme_color_override(&"font_color", tone.title)
-	var pill := _cause.get_theme_stylebox(&"panel").duplicate() as StyleBoxFlat
-	pill.bg_color = tone.chip
-	_cause.add_theme_stylebox_override(&"panel", pill)
-	_cause_text.add_theme_color_override(&"font_color", tone.ink)
-	_rank_label.add_theme_color_override(&"font_color", tone.ink)
-	_record_value.add_theme_color_override(&"font_color", tone.ink)
-	var tip := _tip.get_theme_stylebox(&"panel").duplicate() as StyleBoxFlat
-	tip.bg_color = tone.chip
-	_tip.add_theme_stylebox_override(&"panel", tip)
-	_tip_text.add_theme_color_override(&"font_color", tone.ink)
-	for tile: StatTile in [_waves, _time, _kills, _level, _prestige]:
-		tile.set_tone(tone.chip, tone.disc, tone.ink)
-	for button: Button in [_play_again, _meta_shop, _main_menu]:
-		_style_pill(button, tone.button)
+## Boxes first, then the words in reading order; the balance rolls on its turn.
+func _play_intro() -> void:
+	_finish_intro()
+	_intro_id += 1
+	var id := _intro_id
+	var frames := _intro_frames()
+	var words := _intro_words()
+	for node: Control in frames + words:
+		node.modulate.a = 0.0
+	_gain_label.modulate.a = 0.0
+	if _balance.visible:
+		_balance_number.set_number(_from_balance)
+	# The containers place their children at the end of the frame the texts changed in.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if id != _intro_id:
+		return
+	for node: Control in frames + words + [_gain_label]:
+		_intro_rests[node] = node.position
+	_intro_running = true
+	for node in frames:
+		_drop(node, FRAME_DROP, FRAME_TIME)
+		if not await _wait(FRAME_GAP, id):
+			return
+	if not await _wait(FRAME_TIME, id):
+		return
+	for node in words:
+		_drop(node, TEXT_DROP, TEXT_TIME)
+		if node == _balance_number and not await _roll_balance(id):
+			return
+		if not await _wait(TEXT_GAP, id):
+			return
+	_intro_running = false
+	_focus_first()
 
 
-func _style_pill(button: Button, colour: Color) -> void:
-	for state in [&"normal", &"hover", &"pressed", &"focus", &"disabled"]:
-		var box := StyleBoxFlat.new()
-		box.set_corner_radius_all(30)
-		box.content_margin_left = 30
-		box.content_margin_right = 30
-		box.content_margin_top = 10
-		box.content_margin_bottom = 10
-		match state:
-			&"hover", &"pressed":
-				box.bg_color = colour.lightened(0.15)
-			&"focus":
-				box.draw_center = false
-				box.set_border_width_all(3)
-				box.border_color = Color("#f2efe6")
-				box.set_expand_margin_all(3)
-			&"disabled":
-				box.bg_color = Color(colour, 0.5)
-			_:
-				box.bg_color = colour
-		button.add_theme_stylebox_override(state, box)
-	for colour_name in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_focus_color", &"font_hover_pressed_color"]:
-		button.add_theme_color_override(colour_name, Color.WHITE)
+## The gain lands beside the old balance, waits, fades, and the digits roll to the new balance.
+func _roll_balance(id: int) -> bool:
+	if not await _wait(TEXT_TIME, id):
+		return false
+	_drop(_gain_label, TEXT_DROP, TEXT_TIME)
+	if not await _wait(TEXT_TIME + GAIN_HOLD, id):
+		return false
+	var fade := _tween()
+	fade.tween_property(_gain_label, ^"modulate:a", 0.0, GAIN_FADE)
+	# Awaited as a call, not through rolled: with no digit to change it returns at once.
+	await _balance_number.roll_to(_to_balance)
+	return id == _intro_id
+
+
+## The boxes, outermost first, that are shown this time.
+func _intro_frames() -> Array[Control]:
+	var frames: Array[Control] = []
+	for node: Control in [_panel, %StatsBar, %PrestigeStrip, _formula, _record]:
+		if node == _panel or _shown(node):
+			frames.append(node)
+	return frames
+
+
+## The words in reading order that are shown this time.
+func _intro_words() -> Array[Control]:
+	var all: Array[Control] = [_result, _cause_holder, _hero_label, _hero_wave, _rank, _rank_label,
+		_record_title, _record_value, _waves, _time, _kills, _level, _prestige_title, %BalanceLabel, _balance_number]
+	for child in _formula.get_child(0).get_children():
+		all.append(child as Control)
+	all.append_array([_tip_title, _tip_text, _play_again, _meta_shop, _main_menu])
+	var words: Array[Control] = []
+	for node in all:
+		if _shown(node):
+			words.append(node)
+	return words
+
+
+## Visible itself and up the tree as far as the panel, before the panel is laid out or drawn.
+func _shown(node: Control) -> bool:
+	var at: Node = node
+	while at != null and at != self:
+		if at is CanvasItem and not (at as CanvasItem).visible:
+			return false
+		at = at.get_parent()
+	return true
+
+
+func _drop(node: Control, distance: float, time: float) -> void:
+	var rest: Vector2 = _intro_rests.get(node, node.position)
+	node.position = rest - Vector2(0.0, distance)
+	var tween := _tween().set_parallel()
+	tween.tween_property(node, ^"position", rest, time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(node, ^"modulate:a", 1.0, time * 0.7)
+
+
+func _tween() -> Tween:
+	var tween := create_tween().set_ignore_time_scale()
+	_intro_tweens.append(tween)
+	return tween
+
+
+## Waits real seconds; false when a newer opening or a skip took over meanwhile.
+func _wait(seconds: float, id: int) -> bool:
+	await get_tree().create_timer(seconds, true, false, true).timeout
+	return id == _intro_id
+
+
+## Puts everything where it rests at once: the skip, and the start of a newer opening.
+func _finish_intro() -> void:
+	_intro_id += 1
+	for tween in _intro_tweens:
+		if tween.is_valid():
+			tween.kill()
+	_intro_tweens.clear()
+	for node: Control in _intro_rests:
+		if is_instance_valid(node):
+			node.position = _intro_rests[node]
+			node.modulate.a = 1.0
+	_intro_rests.clear()
+	_gain_label.modulate.a = 0.0
+	if _to_balance >= 0:
+		_balance_number.set_number(_to_balance)
+	if _intro_running:
+		_focus_first()
+	_intro_running = false
+
+
+## Play again takes the focus once the buttons are on screen, so the key that skips the opening
+## cannot press it.
+func _focus_first() -> void:
+	if get_viewport().gui_get_focus_owner() == null:
+		_play_again.grab_focus()
+
+
+## _input, not _unhandled_input: the skip press must not reach a button underneath.
+func _input(event: InputEvent) -> void:
+	if not _intro_running or not event.is_pressed() or event.is_echo():
+		return
+	if event is InputEventMouseButton or event is InputEventKey or event is InputEventJoypadButton \
+			or event is InputEventScreenTouch:
+		get_viewport().set_input_as_handled()
+		_finish_intro()
 
 
 ## Esc goes to MainMenu.

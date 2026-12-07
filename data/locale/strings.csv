@@ -343,8 +343,10 @@ account.guest,Khách
 account.sync,Tình trạng
 account.sync_now,Đồng bộ ngay
 account.offline,"Tính năng trực tuyến đang tắt, game vẫn chơi bình thường."
-run_end.result.defeat,Thất bại ở wave {wave}
-run_end.result.survived,Bạn đã sống sót tới wave {wave}
+run_end.result.defeat,Thất bại
+run_end.hero.defeat,Dừng chân ở wave
+run_end.result.survived,Hành trình kết thúc
+run_end.hero.survived,Sống sót tới wave
 run_end.value.collected,{pending} + {buffer} × {ratio}%
 victory.title,Chiến thắng!
 victory.subtitle,"Chúc mừng bạn đã thành công đẩy lùi được làn sóng quái vật. Bóng tối ngủ yên sẽ được đánh thức, những thử thách lớn hơn đang chờ đợi phía trước, chúc bạn may mắn o(^_^)o"
@@ -777,14 +779,18 @@ run_end.tile.time,Thời gian
 run_end.tile.kills,Hạ gục
 run_end.tile.level,Cấp độ
 run_end.tile.prestige,Danh vọng nhận được
-run_end.prestige.conversion,uy tín {collected} × {rate}% × {mult}
-run_end.prestige.balance,số dư {value}
+run_end.prestige.collected,Uy tín thu được
+run_end.prestige.rate,Tỉ lệ đổi
+run_end.prestige.mult,Hệ số khởi đầu
+run_end.prestige.mult_value,×{mult}
+run_end.prestige.result,Danh vọng
+run_end.prestige.balance,Số dư
 run_end.rank_label,Xếp hạng theo số wave sống sót
 run_end.record.new,Kỷ lục mới!
 run_end.record.current,Kỷ lục hiện tại
 run_end.record.beaten,Wave {wave} (kỷ lục cũ: wave {old})
 run_end.record.wave,Wave {wave}
-run_end.tip.title,Mẹo chiến thuật
+run_end.tip.title,MẸO
 run_end.tip.1,"Hạ boss để nhận vũ khí mới; vũ khí hết độ bền sẽ tự về kiếm thường, nhớ sửa ở lò rèn bằng Mithril."
 run_end.tip.2,Trụ kết liễu chỉ cho 30-40% vàng; tự tay hạ quái để nhận đủ vàng và XP.
 run_end.tip.3,Khi vết nứt Hazard Trial mở ở Tiền tuyến thì các tháp vẫn tiếp tục giữ Thành trong lúc bạn ở trong phòng.
