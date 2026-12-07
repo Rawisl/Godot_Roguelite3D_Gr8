@@ -1,11 +1,12 @@
 class_name WaveDeck
 extends Control
 ## The wave deck at the top of the HUD. When a wave starts spawning, its enemy types are drawn as
-## face-down cards in a row in the middle of the screen with "Wave N" above them, turn over one by
-## one (the curse card last), then break into neon dots that fly into the deck, which pulses. The
-## small skip button under the row sends the dots at once. The cards themselves let every click
-## through, so the draw never pauses the game or takes input away from the battle; it runs on real
-## time that Pause stops.
+## small face-down cards in a grid hanging under the deck with "Wave N" above them, two a row (three
+## when a fifth card would start a third row and the wider grid still keeps clear of the screen
+## middle), filled left to right, top to bottom. They turn over one by one showing only the picture
+## and the count (the curse card last), then break into neon dots that fly into the deck, which
+## pulses. Nothing in the draw takes a click: every click goes through to the battle, so the draw
+## never pauses the game or takes input away from it; it runs on real time that Pause stops.
 ##
 ## The deck keeps one card per enemy type: a later wave with the same type adds to it. Its number
 ## is how many of that type are still left, alive or waiting to spawn, and goes down as they die;
@@ -33,7 +34,14 @@ const CARD_FONT := preload("res://ui/theme/fonts/BeVietnamPro-Bold.ttf")
 ## Most cards in the hover list; older curse cards go first when there are more.
 @export var max_list := 8
 ## Gap between two drawn cards, in pixels.
-@export var draw_gap := 24.0
+@export var draw_gap := 8.0
+## Size of one drawn card, in pixels; the drawn cards show only their picture.
+@export var draw_card_size := Vector2(64, 90)
+## Cards a row in the grid under the deck, and the wider row used when the grid would get a third
+## row and still stays draw_centre_clearance left of the screen middle.
+@export var draw_columns := 2
+@export var draw_wide_columns := 3
+@export var draw_centre_clearance := 40.0
 ## Seconds between two cards turning over, and after the last one before they fly.
 @export var flip_gap := 0.45
 @export var hold_time := 1.4
@@ -83,7 +91,6 @@ var _list: PanelContainer
 var _rows: VBoxContainer
 var _show: Control
 var _show_cards: Array[FlipCard] = []
-var _skip_button: Button
 var _show_wave := 0
 var _show_tween: Tween
 var _pulse_tween: Tween
@@ -441,42 +448,34 @@ func _start_show(wave_index: int, drawn: Array[Dictionary]) -> void:
 	_show.size = screen
 	var title := Label.new()
 	title.text = UiFormat.tr_fmt(&"hud.wave_value", {"wave": wave_index})
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title.add_theme_font_override(&"font", CARD_FONT)
-	title.add_theme_font_size_override(&"font_size", 56)
+	title.add_theme_font_size_override(&"font_size", 22)
 	title.add_theme_color_override(&"font_color", title_color)
 	title.add_theme_color_override(&"font_outline_color", title_outline)
-	title.add_theme_constant_override(&"outline_size", 12)
+	title.add_theme_constant_override(&"outline_size", 6)
 	_show.add_child(title)
 	var cards: Array[FlipCard] = []
 	for entry in drawn:
 		cards.append(_make_card(entry))
 	var card_size := cards[0].card_size
 	var margin := cards[0].margin
-	var row_width := card_size.x * cards.size() + draw_gap * (cards.size() - 1)
-	var top := screen.y * 0.5 - card_size.y * 0.5 + 30.0
-	title.size = Vector2(screen.x, 70)
-	title.position = Vector2(0, top - 90.0)
+	var deck_rect := get_global_rect()
+	var left := deck_rect.position.x
+	title.size = Vector2(320, 28)
+	title.position = Vector2(left, deck_rect.end.y + 4.0)
+	var top := title.position.y + title.size.y + 4.0
+	var columns := draw_grid_columns(cards.size(), left, screen.x)
 	for i in cards.size():
 		var card := cards[i]
-		card.position = Vector2((screen.x - row_width) * 0.5 + (card_size.x + draw_gap) * i, top) - margin
+		var cell := Vector2(i % columns, floorf(float(i) / float(columns)))
+		card.position = Vector2(left, top) + cell * (card_size + Vector2.ONE * draw_gap) - margin
 		_show.add_child(card)
 		if _reduced_motion:
 			card.angle = 0.0
 		else:
 			card.flip_up(flip_gap * i)
 	_show_cards = cards
-	# The only part of the draw that takes a click: small, under the row, away from the middle of
-	# the screen where the third-person view keeps the cursor.
-	_skip_button = Button.new()
-	_skip_button.text = tr("wave_deck.skip")
-	_skip_button.focus_mode = Control.FOCUS_NONE
-	_skip_button.custom_minimum_size = Vector2(140, 40)
-	_skip_button.size = _skip_button.custom_minimum_size
-	_skip_button.position = Vector2((screen.x - _skip_button.size.x) * 0.5, top + card_size.y + 28.0)
-	_skip_button.pressed.connect(skip_draw)
-	_show.add_child(_skip_button)
 	var turned := 0.0 if _reduced_motion else flip_gap * (cards.size() - 1) + cards[0].flip_time
 	_show_tween = _real_tween(_show)
 	_show_tween.tween_interval(turned + hold_time)
@@ -484,8 +483,25 @@ func _start_show(wave_index: int, drawn: Array[Dictionary]) -> void:
 	AudioManager.play(&"wave_deck_draw")
 
 
+## Cards a row in the draw grid for count cards: draw_columns, or draw_wide_columns when the
+## narrow grid would need a third row and the wider one, starting at left, stays clear of the
+## middle of a screen screen_width wide.
+func draw_grid_columns(count: int, left: float, screen_width: float) -> int:
+	var columns := maxi(1, draw_columns)
+	if ceili(float(count) / float(columns)) <= 2 or draw_wide_columns <= columns:
+		return columns
+	var wide_width := draw_card_size.x * draw_wide_columns + draw_gap * (draw_wide_columns - 1)
+	if left + wide_width <= screen_width * 0.5 - draw_centre_clearance:
+		return draw_wide_columns
+	return columns
+
+
 func _make_card(entry: Dictionary) -> FlipCard:
 	var card := FlipCard.new()
+	card.card_size = draw_card_size
+	# The near edge of a small card needs less room when it turns.
+	card.margin = Vector2.ONE * ceilf(draw_card_size.x * 0.35)
+	card.picture_only = true
 	# Clicks go through the cards to the battle behind them.
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if entry.get("curse", false):
@@ -510,9 +526,6 @@ func _scatter() -> void:
 		return
 	var target := _stack.get_global_rect().get_center() - _show.global_position
 	var tween := _real_tween(_show).set_parallel()
-	if _skip_button != null:
-		_skip_button.disabled = true
-		tween.tween_property(_skip_button, "modulate:a", 0.0, 0.18)
 	for card in _show_cards:
 		var centre := card.position + card.size * 0.5
 		tween.tween_property(card, "modulate:a", 0.0, 0.18)
@@ -540,7 +553,6 @@ func _finish_show(landed: bool) -> void:
 	_show_tween = null
 	_show.queue_free()
 	_show = null
-	_skip_button = null
 	_show_cards.clear()
 	_wait_for_landing = false
 	_refresh()

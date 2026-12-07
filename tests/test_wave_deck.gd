@@ -2,7 +2,7 @@ extends Node
 ## The wave deck on its own: cards drawn from the wave preview when the wave starts, counts that
 ## go down as units of that wave die, merging across waves, curse cards that leave with their
 ## wave, cleared waves taking their leftover counts, the boss weapon note, clicks passing through
-## the drawn cards, the hover list limit, skipping the draw and a new run.
+## the drawn cards, the hover list limit, the small draw grid under the deck, skipping the draw and a new run.
 
 const DECK := preload("res://ui/hud/parts/wave_deck.tscn")
 const GRUNT := preload("res://data/enemies/grunt.tres")
@@ -30,6 +30,7 @@ func _ready() -> void:
 	_test_cleared_wave()
 	_test_boss_note()
 	_test_clicks_pass_through()
+	_test_draw_grid()
 	await _test_skip()
 	_test_unknown_wave_and_reset()
 	for unit in _units:
@@ -59,7 +60,7 @@ func _test_draw_and_counts() -> void:
 			"a wave start draws one card per enemy type of its preview")
 	_check(deck.count_of(&"grunt") == 3 and deck.count_of(&"archer") == 2,
 			"each card counts the units of its type still to come")
-	_check(deck.is_drawing(), "the drawn cards show in the middle of the screen")
+	_check(deck.is_drawing(), "the drawn cards show under the deck")
 	var grunts := [_spawn(GRUNT, 1), _spawn(GRUNT, 1), _spawn(GRUNT, 1)]
 	_spawn(ARCHER, 1)
 	_check(deck.count_of(&"grunt") == 3, "spawning does not change the count: waiting units count too")
@@ -148,8 +149,30 @@ func _test_clicks_pass_through() -> void:
 	# Earlier draws are freed at the end of the frame; only the draw on screen counts.
 	var buttons := deck.find_children("*", "Button", true, false).filter(func(button: Node) -> bool:
 		return not button.is_queued_for_deletion() and not button.get_parent().is_queued_for_deletion())
-	_check(buttons.size() == 1 and buttons[0].text == tr("wave_deck.skip"),
-			"the draw has one small skip button")
+	_check(buttons.is_empty(), "the draw has no button")
+
+
+func _test_draw_grid() -> void:
+	deck.reset()
+	_check(deck.draw_grid_columns(4, 700.0, 1920.0) == 2, "four cards sit two a row")
+	_check(deck.draw_grid_columns(5, 700.0, 1920.0) == 3, "five cards sit three then two when there is room")
+	_check(deck.draw_grid_columns(5, 860.0, 1920.0) == 2, "five cards sit 2-2-1 when three a row would reach the middle")
+	_start(51, {&"grunt": 1, &"archer": 1, &"sniper": 1})
+	var cards: Array[Node] = deck.find_children("*", "FlipCard", true, false).filter(func(card: Node) -> bool:
+		return not card.is_queued_for_deletion() and not card.get_parent().is_queued_for_deletion())
+	_check(cards.size() == 3 and cards.all(func(card: FlipCard) -> bool:
+			return card.picture_only and card.card_size == deck.draw_card_size),
+			"the drawn cards are small and show only their picture")
+	var deck_rect := deck.get_global_rect()
+	var spots: Array[Vector2] = []
+	for card: FlipCard in cards:
+		spots.append(card.global_position + card.margin)
+	_check(spots.size() == 3 and spots.all(func(spot: Vector2) -> bool: return spot.y > deck_rect.end.y),
+			"the grid hangs under the deck")
+	_check(spots.size() == 3 and is_equal_approx(spots[0].x, deck_rect.position.x)
+			and spots[1].x > spots[0].x and is_equal_approx(spots[1].y, spots[0].y)
+			and is_equal_approx(spots[2].x, spots[0].x) and spots[2].y > spots[0].y,
+			"cards fill the grid left to right, then top to bottom")
 
 
 func _test_skip() -> void:
