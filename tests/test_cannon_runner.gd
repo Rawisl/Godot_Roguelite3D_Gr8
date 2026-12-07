@@ -1,8 +1,8 @@
 extends Node3D
 
 ## Automated test runner for the Cannon tower (branch week3/cannon-tower):
-## - Data: 3 levels, blast radius 2.5 / 3.0 / 3.5 m, min_range 4 m, ground-only targeting
-## - Targets inside min_range are ignored; flying targets are ignored
+## - Data: 3 levels, blast radius 2.5 / 3.0 / 3.5 m, no min_range, ground-only targeting
+## - Close targets are hit; flying targets are ignored
 ## - Shell lands at the predicted position; blast 100% centre, 50% edge
 ## - No damage to the commander or towers
 ## - No knockback, no STAGGER on a cluster of Grunts
@@ -98,7 +98,7 @@ func test_data() -> void:
 		radii.append(lv.splash_radius)
 	var expected: Array[float] = [2.5, 3.0, 3.5]
 	assert_true(radii == expected, "first 3 levels: blast radius 2.5 / 3.0 / 3.5 m (got %s)" % [radii])
-	assert_true(is_equal_approx(CANNON.min_range, 4.0), "min_range 4 m")
+	assert_true(is_zero_approx(CANNON.min_range), "no min_range")
 	assert_true(CANNON.targets_ground and not CANNON.targets_air, "targets ground only")
 	assert_true(CANNON.damage_type == Enums.DamageType.BLAST, "damage type BLAST")
 	assert_true(is_equal_approx(CANNON.splash_falloff_edge, 0.5), "falloff edge 0.5")
@@ -111,14 +111,14 @@ func test_targeting() -> void:
 	var t := _cannon(Vector3.ZERO)
 	var near := _grunt(Vector3(3.0, 0, 0))
 	var ok := _grunt(Vector3(6.0, 0, 0))
-	var far := _grunt(Vector3(13.0, 0, 0))
+	var far := _grunt(Vector3(16.0, 0, 0))
 	var flyer := _grunt(Vector3(0, 0, 7.0))
 	flyer.data = flyer.data.duplicate()
 	flyer.data.is_flying = true
 	assert_true(t.can_attack(), "Cannon can attack (projectile scene set)")
-	assert_true(not t._is_valid_target(near), "enemy at 3 m (inside min_range 4 m) is ignored")
+	assert_true(t._is_valid_target(near), "enemy at 3 m is a valid target (no min_range)")
 	assert_true(t._is_valid_target(ok), "enemy at 6 m is a valid target")
-	assert_true(not t._is_valid_target(far), "enemy at 13 m (range 12 m at level 1) is ignored")
+	assert_true(not t._is_valid_target(far), "enemy at 16 m (range 15 m at level 1) is ignored")
 	assert_true(not t._is_valid_target(flyer), "flying enemy is not targeted")
 	_clear([near, ok, far, flyer, t])
 

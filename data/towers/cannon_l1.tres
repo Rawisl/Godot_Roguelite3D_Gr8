@@ -7,7 +7,7 @@
 script = ExtResource("1_s78sd")
 max_hp = 150
 damage = 35
-attack_range = 12
+attack_range = 15
 fire_rate = 0.4
 splash_radius = 2.5
 aggro_weight = 1

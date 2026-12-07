@@ -7,7 +7,7 @@
 script = ExtResource("1_k2e31")
 max_hp = 205
 damage = 48
-attack_range = 14
+attack_range = 20
 fire_rate = 0.5
 splash_radius = 3.5
 aggro_weight = 1
