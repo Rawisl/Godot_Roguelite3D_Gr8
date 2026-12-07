@@ -87,6 +87,7 @@ func _ready() -> void:
 	for part in ["StatusPlate", "FortressBar", "CommanderStatus", "XpBar", "ResourceRow", "EmergencyRepair", "StatusRow"]:
 		var control := get_parent().get_node(part) as Control
 		_status_layout[control] = control.get_transform()
+	_style_speed()
 	_tools.columns = 2
 	_tools.theme = WOOD_THEME
 	_tools.hide()
@@ -99,6 +100,7 @@ func _ready() -> void:
 		button.focus_mode = Control.FOCUS_NONE
 		button.custom_minimum_size = Vector2(310, 108)
 		button.add_theme_font_size_override("font_size", 38)
+		_style_tool(button)
 		button.pressed.connect(_tool_pressed.bind(action))
 		_tools.add_child(button)
 	resized.connect(_layout)
@@ -120,6 +122,9 @@ func _layout() -> void:
 		if clipped.has_area():
 			area = clipped
 	var portrait := area.size.y > area.size.x
+	# The web page covers a portrait phone with a rotate screen; the fight must not go on behind it.
+	if portrait and OS.has_feature("web") and is_visible_in_tree() and not TimeManager.is_paused and not ScreenManager.has_dialog():
+		GameState.open_pause()
 	var unit := minf(area.size.x * 0.14, area.size.y * 0.135)
 	_factor = unit / 140.0
 	var at := func(x: float, y: float) -> Vector2: return area.position + area.size * Vector2(x, y)
@@ -138,7 +143,8 @@ func _layout() -> void:
 	_cancel_at = at.call(0.76, 0.40 if not portrait else 0.60)
 	_pause = at.call(0.967 if not portrait else 0.923, 0.082 if not portrait else 0.043)
 	_more = _pause - Vector2(1.02 * unit, 0)
-	_place($"../SpeedButtons", _more - Vector2(1.02 * unit, 0), 0.68 * unit)
+	# Same disc size as pause and the tools button: 47 px radius at _factor 1.
+	_place($"../SpeedButtons", _more - Vector2(1.02 * unit, 0), 94.0 * _factor)
 	_place($"../HazardHud", _pause + Vector2(0, unit), 0.82 * unit)
 	var status_ratio := area.size.x * (0.49 if portrait else 0.215) / 529.0
 	for part: Control in _status_layout:
@@ -165,6 +171,39 @@ func _layout() -> void:
 	_toasts.global_position = Vector2(area.position.x + area.size.x * 0.51 - _toasts.size.x * 0.5, area.position.y + area.size.y * (0.54 if portrait else 0.36) - _toasts.size.y)
 	queue_redraw()
 
+## Tools menu rows: plain dark rectangles with the gold rim of the round buttons, no wood.
+func _style_tool(button: Button) -> void:
+	for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed"]:
+		var plate := StyleBoxFlat.new()
+		plate.bg_color = Color(PLATE, 0.86).lightened(0.24 if state in [&"pressed", &"hover_pressed"] else 0.0)
+		plate.border_color = RIM
+		plate.set_border_width_all(3)
+		plate.set_corner_radius_all(14)
+		plate.set_content_margin_all(18)
+		plate.anti_aliasing = true
+		button.add_theme_stylebox_override(state, plate)
+	button.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
+	for color: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_hover_pressed_color"]:
+		button.add_theme_color_override(color, Color("#f8e8cd"))
+	button.add_theme_constant_override(&"outline_size", 0)
+
+## The speed button joins pause and tools: a dark disc, gold rim and gold marks.
+func _style_speed() -> void:
+	var speed: Control = $"../SpeedButtons"
+	var cycle := speed.get_node("Cycle") as Button
+	var radius := cycle.custom_minimum_size.x * 0.5
+	for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
+		var disc := StyleBoxFlat.new()
+		disc.bg_color = PLATE.lightened(0.24) if state in [&"pressed", &"hover_pressed"] else PLATE
+		disc.border_color = RIM if state != &"disabled" else Color(RIM, 0.45)
+		disc.set_border_width_all(3)
+		disc.set_corner_radius_all(ceili(radius))
+		disc.anti_aliasing = true
+		cycle.add_theme_stylebox_override(state, disc)
+	speed.triangle_color = RIM
+	speed.triangle_outline = Color.TRANSPARENT
+	speed.triangle_height = 30.0
+
 func _layout_drawer(area: Rect2, portrait: bool) -> void:
 	var width := area.size.x * (0.73 if portrait else 0.32)
 	var height := area.size.y * 0.66
@@ -188,7 +227,8 @@ func _refresh_drawer() -> void:
 
 func _place(cell: Control, center: Vector2, diameter: float) -> void:
 	cell.scale = Vector2.ONE * diameter / cell.size.x
-	cell.global_position = center - cell.size * cell.scale * 0.5
+	# A cell that bumps around its middle keeps that pivot; the scaled box still lands on center.
+	cell.global_position = center - cell.size * cell.scale * 0.5 - cell.pivot_offset * (Vector2.ONE - cell.scale)
 
 func _draw() -> void:
 	draw_circle(_stick, 135 * _factor, PLATE, true, -1, true)
@@ -220,8 +260,7 @@ func _draw() -> void:
 	_disc(_pause, 47, &"pause")
 	for x in [-15, 5]:
 		draw_rect(Rect2(_pause + Vector2(x, -18) * _factor, Vector2(10, 36) * _factor), RIM)
-	var style := WOOD_THEME.get_stylebox(&"pressed" if _tools.visible else &"normal", &"Button")
-	draw_style_box(style, Rect2(_more - Vector2.ONE * 49 * _factor, Vector2.ONE * 98 * _factor))
+	_disc(_more, 47, &"tools")
 	for x in [-20, 0, 20]:
 		draw_circle(_more + Vector2(x, 0) * _factor, 5.5 * _factor, RIM, true, -1, true)
 

@@ -1,8 +1,8 @@
 extends Resource
 ## Sizes are fractions of the shorter side of the usable menu area.
-@export_range(0.05, 0.25, 0.005) var button_fraction := 0.14
-@export_range(0.0, 0.12, 0.005) var edge_fraction := 0.045
-@export_range(0.0, 0.12, 0.005) var gap_fraction := 0.04
+@export_range(0.05, 0.25, 0.005) var button_fraction := 0.09
+@export_range(0.0, 0.12, 0.005) var edge_fraction := 0.04
+@export_range(0.0, 0.12, 0.005) var gap_fraction := 0.03
 
 func apply(layout: Control, book: Button, updates: Button) -> void:
 	var area := Rect2(Vector2.ZERO, layout.size)

@@ -42,6 +42,9 @@ const VIEW_TOP_DOWN := &"TOP_DOWN"
 const VIEW_THIRD_PERSON := &"THIRD_PERSON"
 
 @export var camera_pan_speed: float = 14.0
+## Phones look lower across the field, like a mobile arena game, and a little closer than before.
+const PHONE_PITCH := -45.0
+const PHONE_ZOOM := 1.12
 ## Seconds to reach full pan speed, so starting and stopping does not jerk.
 @export var accel_time: float = 0.1
 ## Seconds for the focus and the ortho size to glide when the context changes.
@@ -145,7 +148,7 @@ func _ready() -> void:
 	if _camera != null and bounds != null:
 		if PhoneInput.enabled:
 			var distance := _camera.position.length()
-			_camera.rotation_degrees = Vector3(-54.0, -34.0, 0.0)
+			_camera.rotation_degrees = Vector3(PHONE_PITCH, -34.0, 0.0)
 			_camera.position = _camera.basis.z * distance
 		_camera.size = _target_size()
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
@@ -468,7 +471,7 @@ func _glide_size() -> void:
 
 func _target_size() -> float:
 	if _context() == CONTEXT_FRONTLINE:
-		return bounds.camera_size_frontline * (1.32 if PhoneInput.enabled else 1.0)
+		return bounds.camera_size_frontline * (PHONE_ZOOM if PhoneInput.enabled else 1.0)
 	return bounds.camera_size_overview
 
 

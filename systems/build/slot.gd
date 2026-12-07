@@ -223,6 +223,9 @@ func accepts_phone_selection() -> bool:
 func _ring_visible() -> bool:
 	if _phone_grid_hidden:
 		return state == Enums.SlotState.OCCUPIED
+	# Phones show the whole grid while it is on, not only the cells around the commander.
+	if PhoneInput.enabled and not _ring_suppressed and is_free():
+		return true
 	return not _ring_suppressed and ((_ring_on and is_free()) or _ring_near or _ring_focus)
 
 func _run_state() -> RunState:

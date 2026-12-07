@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-button_fraction = 0.14
-edge_fraction = 0.045
-gap_fraction = 0.04
+button_fraction = 0.09
+edge_fraction = 0.04
+gap_fraction = 0.03
