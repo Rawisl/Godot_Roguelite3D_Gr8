@@ -764,9 +764,15 @@ func _can_call_next_wave() -> bool:
 		Clock.WAVE:
 			if uses_wave_cycle():
 				# In a cycle the button only skips the warning of a flag or boss called early.
-				return _early_called_for != 0 and _early_called_for == _latest_started_wave
+				return is_flag_called_early()
 			return wave_elapsed >= GameConfig.next_wave_min_age - TIME_EPSILON
 	return false
+
+
+## True from the moment the latest flag is called early (cycle_clear_ratio of it died) until the
+## next flag or the boss starts. The town gate opens in that window as in PREP.
+func is_flag_called_early() -> bool:
+	return uses_wave_cycle() and _clock == Clock.WAVE and _early_called_for != 0 		and _early_called_for == _latest_started_wave
 
 
 ## True when normal waves run on the 5-minute cycle instead of their own clocks.
