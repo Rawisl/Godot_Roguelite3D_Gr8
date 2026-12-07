@@ -24,7 +24,17 @@ extends "res://tests/cheat_main.gd"
 ## The waves run on their own clock (no Start wave button) and PREP only comes
 ## before wave 1 and after a boss, so the bot also spends its gold each time a wave starts,
 ## The bot only builds in the opening PREP: Arrow and Cannon in turn on the wall slots until the free
-## placements are used. The level-up cards are picked first card first. The Hazard Trial is skipped.
+## placements are used. In Frontline mode it also plays like a player:
+## - it buys reward cards every CARD_CHECK game seconds while it has the gold: active skill cards until
+##   it holds ACTIVES_BEFORE_TOWERS skills, then tower upgrade cards first, the cheapest of the best kind;
+## - it meets a boss that heads for the Fortress or a tower, and otherwise fights first a unit or a boss
+##   within DEFEND_RADIUS of the Fortress;
+## - it dodges a telegraphed swing, stomp or blast it stands in, DODGE_LEAD before the hit;
+## - it keeps up to the most healing potions it may carry: it buys them whenever it is inside the
+##   fortress quarter (after a fall, or on a trip through the gate in a PREP), keeps their price aside
+##   when it buys cards, and drinks one below POTION_AT of its health;
+## - after a revive it walks to the gate and goes back out as soon as the gate lets it.
+## The Hazard Trial is skipped.
 ## Damage is counted as it lands on enemies, after resist and armour: hero_damage is every hit from
 ## the commander (sword, skills, Battle Cry, its burn), tower_damage every other hit from the
 ## player's side (tower projectiles, Cannon blasts, tower burn), other_damage units hurting each
@@ -40,6 +50,20 @@ const FRONTLINE_SPEED := 5.0
 const SKILL_REACH := 4.0
 const BOSS_KEEP_AWAY := 6.0
 const SOAK_GOLD := 100000
+## Game seconds between two looks at the reward cards.
+const CARD_CHECK := 2.0
+## Most cards bought in one look.
+const CARDS_PER_CHECK := 5
+## Game seconds before the hit when the bot dodges a telegraph; under the dodge i-frames (0.3 s).
+const DODGE_LEAD := 0.2
+## Extra distance around a telegraph area that still counts as inside it.
+const DODGE_MARGIN := 0.5
+## Share of max health under which the bot drinks a potion.
+const POTION_AT := 0.4
+## Units this close to the Fortress are fought first, the boss too.
+const DEFEND_RADIUS := 12.0
+## Active skills the bot gets before it puts tower upgrades first.
+const ACTIVES_BEFORE_TOWERS := 2
 
 var seed_value := 1
 var mode := &"frontline"
@@ -87,6 +111,23 @@ var _tower_damage := 0
 var _other_damage := 0
 var _hero_kills := 0
 var _tower_kills := 0
+var _offer: Array = []
+var _card_timer := 0.0
+var _cards_bought := 0
+var _card_gold := 0
+var _town_exits := 0
+## Fortress damage by unit id, and the wave each unit came from, for the report.
+var _fortress_damage := {}
+var _fortress_hooked := false
+## Planned dodges: game seconds left and where the hit comes from.
+var _dodges: Array[Dictionary] = []
+var _dodge_count := 0
+var _deaths := 0
+var _potions_bought := 0
+var _potions_used := 0
+## Damage the commander took, by unit id.
+var _hero_taken := {}
+var _hero_hooked: Node = null
 
 
 func _enter_tree() -> void:
@@ -118,6 +159,9 @@ func _ready() -> void:
 	EventBus.reward_offered.connect(_on_reward_offered)
 	EventBus.skill_cast.connect(func(_id: StringName, _slot: int, _lv: int, _o: Vector3, _r: float) -> void: _skill_casts += 1)
 	EventBus.fortress_destroyed.connect(func() -> void: _finish(&"FORTRESS_DESTROYED"))
+	EventBus.telegraph_started.connect(_on_telegraph)
+	EventBus.commander_died.connect(func() -> void: _deaths += 1)
+	EventBus.melee_telegraph_started.connect(_on_melee_telegraph)
 
 
 func _start_run() -> void:
@@ -153,6 +197,20 @@ func _physics_process(delta: float) -> void:
 		_commander = get_tree().get_first_node_in_group(&"commander") as Node3D
 	if _fortress == null or not is_instance_valid(_fortress):
 		_fortress = get_tree().get_first_node_in_group(&"fortress") as Node3D
+	if _commander != null and _hero_hooked != _commander:
+		var ch := _commander.get(&"health") as HealthComponent
+		if ch != null:
+			ch.damaged.connect(_on_hero_damaged)
+			_hero_hooked = _commander
+	if _fortress != null and not _fortress_hooked:
+		var fh := _fortress.get(&"health") as HealthComponent
+		if fh != null:
+			fh.damaged.connect(_on_fortress_damaged)
+			_fortress_hooked = true
+	# Saves are blocked in this scene, so a save the run makes (after a fall) opens a notice; the bot
+	# closes it as a player would, since an open dialog keeps the gate shut.
+	if ScreenManager.has_dialog():
+		ScreenManager.close_all_dialogs()
 	if soak or keep_alive:
 		_keep_alive()
 	if soak:
@@ -160,17 +218,27 @@ func _physics_process(delta: float) -> void:
 	match _wm.wave_state:
 		Enums.WaveState.PREP:
 			_play_prep()
+			if mode == &"frontline":
+				_shop_trip(delta)
 		Enums.WaveState.COMBAT, Enums.WaveState.BOSS_COMBAT:
 			if TimeManager.get_time_scale() != speed:
 				TimeManager.set_time_scale(speed)
 			_combat_time += delta
 			_combat_total += delta
 			if mode == &"frontline":
-				_frontline_step(delta)
+				if not _leave_town(delta):
+					_drink_if_low()
+					_run_dodges(delta)
+					_frontline_step(delta)
 			var limit := GameConfig.wave_hard_cap + _wm.get_spawn_duration(_wm.current_wave) + HANG_MARGIN
 			if _combat_time > limit:
 				_wave_row["hung"] = true
 				_finish(&"WAVE_HUNG")
+	if mode == &"frontline":
+		_card_timer -= delta
+		if _card_timer <= 0.0:
+			_card_timer = CARD_CHECK
+			_buy_cards()
 	if early:
 		_call_next_wave()
 
@@ -233,7 +301,7 @@ func _record_tower_levels(wave: int) -> void:
 func _frontline_step(delta: float) -> void:
 	if not is_inside_tree():
 		return
-	if _commander == null or bool(_commander.get(&"is_dead")):
+	if _commander == null or bool(_commander.get(&"is_dead")) or bool(_commander.get(&"is_dodging")):
 		return
 	var target: Enemy = null
 	var best := INF
@@ -250,6 +318,15 @@ func _frontline_step(delta: float) -> void:
 		if d < best:
 			best = d
 			target = e
+	# A boss going for the Fortress or a tower is met on its way; then a unit at the Fortress, the one
+	# nearest to it; a boss at the Fortress is fought at once.
+	var defend := _boss_on_structures(boss)
+	if defend == null:
+		defend = _fortress_threat()
+	if defend != null:
+		if defend.is_boss():
+			boss = null
+		target = defend
 	var away := Vector3.ZERO
 	if boss != null:
 		away = _commander.global_position - boss.global_position
@@ -396,12 +473,225 @@ func _on_wave_cleared(index: int) -> void:
 		_finish(&"DONE")
 
 
-func _on_reward_offered(cards: Array, _rerolls: int) -> void:
-	# An empty offer: RewardService already dropped that pick.
-	if cards.is_empty():
+func _supplies() -> TownSupplies:
+	return _commander.get(&"town_supplies") as TownSupplies if _commander != null else null
+
+
+## Gold kept aside for the potions still missing from a full carry.
+func _potion_reserve() -> int:
+	var supplies := _supplies()
+	if supplies == null:
+		return 0
+	return maxi(0, GameConfig.potion_max_carry - supplies.potions) * GameConfig.potion_price
+
+
+func _buy_potions() -> void:
+	var supplies := _supplies()
+	if supplies == null:
 		return
-	var card: Dictionary = cards[0]
-	EventBus.reward_pick_requested.emit(card.get("id", &""), card.get("kind", &""), int(card.get("level", 1)))
+	while supplies.buy(TownSupplies.POTION):
+		_potions_bought += 1
+
+
+func _drink_if_low() -> void:
+	var supplies := _supplies()
+	var health := _commander.get(&"health") as HealthComponent
+	if supplies == null or health == null or supplies.potions <= 0:
+		return
+	if float(health.hp) < float(health.max_hp) * POTION_AT and supplies.use_potion():
+		_potions_used += 1
+
+
+## In a PREP, a trip through the gate to fill the potion carry when the gold allows, then back out.
+func _shop_trip(delta: float) -> void:
+	var supplies := _supplies()
+	var town := _commander.get(&"town_state") as TownState if _commander != null else null
+	var gold_manager := get_node_or_null(^"Gameplay/GoldManager") as GoldManager
+	if supplies == null or town == null or gold_manager == null:
+		return
+	var wants := supplies.potions < GameConfig.potion_max_carry and gold_manager.can_afford(GameConfig.potion_price)
+	if town.in_town:
+		_leave_town(delta)
+		return
+	if not wants:
+		return
+	var area := TownArea.find(get_tree())
+	if area == null or area.outside_gate == null:
+		return
+	if town.is_near_gate():
+		town.try_use_gate()
+		return
+	var to := area.outside_gate.global_position - _commander.global_position
+	to.y = 0.0
+	_commander.global_position += to.normalized() * minf(FRONTLINE_SPEED * delta, to.length())
+
+
+## Plans a dodge for a blast or stomp circle the commander stands in.
+func _on_telegraph(_kind: StringName, position: Vector3, radius: float, duration: float) -> void:
+	if mode != &"frontline" or _commander == null or not is_instance_valid(_commander):
+		return
+	var flat := _commander.global_position - position
+	flat.y = 0.0
+	if flat.length() <= radius + DODGE_MARGIN:
+		_dodges.append({"left": maxf(0.0, duration - DODGE_LEAD), "from": position})
+
+
+## Plans a dodge for a telegraphed swing that reaches the commander from the front of the unit.
+func _on_melee_telegraph(_kind: StringName, origin: Vector3, forward: Vector3, reach: float,
+		_arc_deg: float, _width: float, duration: float) -> void:
+	if mode != &"frontline" or _commander == null or not is_instance_valid(_commander):
+		return
+	var to := _commander.global_position - origin
+	to.y = 0.0
+	if to.length() <= reach + DODGE_MARGIN and to.dot(forward) >= 0.0:
+		_dodges.append({"left": maxf(0.0, duration - DODGE_LEAD), "from": origin})
+
+
+func _run_dodges(delta: float) -> void:
+	if _commander == null or bool(_commander.get(&"is_dead")):
+		_dodges.clear()
+		return
+	for i in range(_dodges.size() - 1, -1, -1):
+		_dodges[i]["left"] -= delta
+		if _dodges[i]["left"] > 0.0:
+			continue
+		var from: Vector3 = _dodges[i]["from"]
+		_dodges.remove_at(i)
+		# With no move key held the dodge steps back from the aim, so aim at the threat.
+		var toward := from - _commander.global_position
+		toward.y = 0.0
+		if toward.length() > 0.01:
+			_commander.set(&"aim_dir", toward.normalized())
+		var before := bool(_commander.get(&"is_dodging"))
+		_commander.call(&"_try_dodge", get_viewport().get_camera_3d())
+		if not before and bool(_commander.get(&"is_dodging")):
+			_dodge_count += 1
+
+
+func _on_hero_damaged(amount: int, info: DamageInfo) -> void:
+	var unit := info.source as Enemy if info != null else null
+	var key := String(unit.data.id) if unit != null and unit.data != null else "other"
+	_hero_taken[key] = int(_hero_taken.get(key, 0)) + amount
+
+
+func _on_fortress_damaged(amount: int, info: DamageInfo) -> void:
+	var unit := info.source as Enemy if info != null else null
+	var key := String(unit.data.id) if unit != null and unit.data != null else "other"
+	_fortress_damage[key] = int(_fortress_damage.get(key, 0)) + amount
+
+
+func _on_reward_offered(cards: Array, _rerolls: int) -> void:
+	_offer = cards
+
+
+## Buys cards while the gold lasts: the cheapest active skill card, else the cheapest card. A pick
+## that is refused (a full slot group would need a swap) ends the look.
+func _buy_cards() -> void:
+	if not is_inside_tree():
+		return
+	var gold_manager := get_node_or_null(^"Gameplay/GoldManager") as GoldManager
+	if gold_manager == null:
+		return
+	EventBus.reward_offer_requested.emit()
+	for i in CARDS_PER_CHECK:
+		var card := _cheapest_card(gold_manager.gold - _potion_reserve())
+		if card.is_empty():
+			return
+		var before := gold_manager.gold
+		var offer_before := _offer
+		EventBus.reward_pick_requested.emit(card.get("id", &""), card.get("kind", &""), int(card.get("level", 1)))
+		if _offer == offer_before:
+			return
+		_cards_bought += 1
+		_card_gold += before - gold_manager.gold
+
+
+## The card to buy with this gold: a tower upgrade first (the offer only holds one while a tower of
+## its type can still go up), then an active skill, then any card; the cheapest of the best kind.
+func _cheapest_card(gold: int) -> Dictionary:
+	var best: Dictionary = {}
+	var best_rank := 99
+	for card: Dictionary in _offer:
+		var price := int(card.get("price", 0))
+		if price > gold:
+			continue
+		var rank := _card_rank(card)
+		if best.is_empty() or rank < best_rank or (rank == best_rank and price < int(best.get("price", 0))):
+			best = card
+			best_rank = rank
+	return best
+
+
+## Active skills come first until the bot holds ACTIVES_BEFORE_TOWERS of them, then tower upgrades.
+func _card_rank(card: Dictionary) -> int:
+	var data := card.get("data") as SkillData
+	var tower := data != null and data.tower_upgrade
+	var active: bool = card.get("kind", &"") == &"ACTIVE"
+	var towers_first := _active_skills_held() >= ACTIVES_BEFORE_TOWERS
+	if tower:
+		return 0 if towers_first else 1
+	if active:
+		return 1 if towers_first else 0
+	return 2
+
+
+func _active_skills_held() -> int:
+	var rs := get_node_or_null(^"Gameplay/RunState") as RunState
+	var state := rs.get(&"skill_state") as RunSkillState if rs != null else null
+	if state == null:
+		return 0
+	return state.active.filter(func(id: StringName) -> bool: return id != &"").size()
+
+
+## The boss when it heads for the Fortress or a tower, null otherwise.
+func _boss_on_structures(boss: Enemy) -> Enemy:
+	if boss == null or not is_instance_valid(boss) or boss.current_target == null:
+		return null
+	var target := boss.current_target
+	if target.is_in_group(&"fortress") or target.is_in_group(&"tower"):
+		return boss
+	return null
+
+
+## The unit nearest to the Fortress among those within DEFEND_RADIUS of it, the boss included; null
+## when none is.
+func _fortress_threat() -> Enemy:
+	if _fortress == null or not is_instance_valid(_fortress):
+		return null
+	var best: Enemy = null
+	var best_d := DEFEND_RADIUS * DEFEND_RADIUS
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		var e := node as Enemy
+		if e == null or not e.can_be_targeted():
+			continue
+		var d := e.global_position.distance_squared_to(_fortress.global_position)
+		if d < best_d:
+			best_d = d
+			best = e
+	return best
+
+
+## After a revive the commander is inside the fortress quarter: it walks to the gate and goes out as
+## soon as the gate lets it. True while it is still inside.
+func _leave_town(delta: float) -> bool:
+	var town := _commander.get(&"town_state") as TownState
+	if town == null or not town.in_town:
+		return false
+	var area := TownArea.find(get_tree())
+	if area == null or area.inside_gate == null:
+		return true
+	if OS.has_environment("BOT_TRACE") and Engine.get_physics_frames() % 60 == 0:
+		print("[bot] in town near %s refusal %s paused %s/%s dialog %s landing %s dead %s" % [town.is_near_gate(), town.gate_refusal(), TimeManager.is_paused, get_tree().paused, ScreenManager.has_dialog(), town.is_landing(), _commander.get(&"is_dead")])
+	_buy_potions()
+	if town.is_near_gate():
+		if town.try_use_gate():
+			_town_exits += 1
+		return true
+	var to := area.inside_gate.global_position - _commander.global_position
+	to.y = 0.0
+	_commander.global_position += to.normalized() * minf(FRONTLINE_SPEED * delta, to.length())
+	town.clamp_position()
+	return true
 
 
 func _finish(result: StringName) -> void:
@@ -420,6 +710,8 @@ func _finish(result: StringName) -> void:
 		"cull_pct": 100.0 * float(_stuck_culls + _hard_cap_culls) / float(maxi(1, _spawned_total)),
 		"commander_level": _levels_at, "top_tower_level": _tower_level_at,
 		"skill_casts": _skill_casts, "boss_assists": _boss_assists, "retreats": _retreats,
+		"cards_bought": _cards_bought, "card_gold": _card_gold, "town_exits": _town_exits,
+		"fortress_damage": _fortress_damage, "dodges": _dodge_count, "deaths": _deaths, "potions_bought": _potions_bought, "potions_used": _potions_used, "hero_taken": _hero_taken,
 		"hung": _waves.any(func(w: Dictionary) -> bool: return w.get("hung", false)) or result == &"WAVE_HUNG",
 		"short_waves": _waves.filter(func(w: Dictionary) -> bool: return float(w.get("combat_s", 0.0)) + 0.05 < float(w.get("min_duration", 0.0))).map(func(w: Dictionary) -> int: return int(w.wave)),
 		"waves": _waves,
