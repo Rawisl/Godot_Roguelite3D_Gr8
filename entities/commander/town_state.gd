@@ -4,7 +4,7 @@ extends Node
 ## visit allows. Inside, the
 ## commander only walks and dodges, and nothing outside can touch it. Child of the commander.
 
-## Gate refusals. Only REASON_WAVE is shown on the gate prompt; the others hide it.
+## Gate refusals. The gate prompt hides on any of them.
 const REASON_NONE := &""
 const REASON_WAVE := &"hud.town.locked"
 const REASON_UNAVAILABLE := &"UNAVAILABLE"

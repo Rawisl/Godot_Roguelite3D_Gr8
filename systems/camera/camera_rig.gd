@@ -14,6 +14,8 @@ extends Node3D
 ## The Hazard Trial crossing holds the active view and moves the same camera into the room, far
 ## out to show the fall. When it ends the room takes the view the arena had (top-down at the
 ## Frontline size, or third-person with the room's settings), and view_toggle_key works there too.
+## The fortress quarter has its own camera angle (town_pitch, town_yaw); the arena keeps the one the
+## scene gives the camera, low enough to see the enemies coming.
 
 const DEFAULT_VIEW_TOGGLE_KEY: Key = KEY_T
 const NO_BODIES: Array[RID] = []
@@ -54,6 +56,11 @@ const REALM_TRANSITION :=preload("res://systems/camera/hazard_realm_transition.g
 ## Turns the third-person view on and off.
 @export var view_toggle_key: Key = DEFAULT_VIEW_TOGGLE_KEY
 
+@export_group("Fortress quarter")
+## Camera angle in degrees inside the fortress quarter, at the same distance as the arena camera.
+@export var town_pitch: float = -45.0
+@export var town_yaw: float = 20.0
+
 @export_group("Boss intro")
 ## Where the boss appears. Empty = the node in group "boss_spawn_point", then the spawn zone.
 @export var boss_spawn_point: Node3D
@@ -82,6 +89,8 @@ var _size_total: float = 0.0
 var _size_left: float = 0.0
 var _last_real_time: float = 0.0
 var _camera: Camera3D
+## The camera's place under the rig as the scene sets it: the arena angle.
+var _arena_camera := Transform3D.IDENTITY
 var _trauma: float = 0.0
 var _shake_time: float = 0.0
 ## True while the state is BOSS_INTRO: the camera holds still and its input is blocked.
@@ -127,6 +136,8 @@ func _ready() -> void:
 	add_to_group(&"camera_rig")
 	_home = position
 	_camera = find_child("*", true, false) as Camera3D
+	if _camera != null:
+		_arena_camera = _camera.transform
 	_make_chase_camera()
 	_make_crosshair()
 	_last_real_time = TimeManager.real_time
@@ -148,6 +159,17 @@ func _ready() -> void:
 	EventBus.hazard_trial_exited.connect(_on_hazard_trial_exited)
 	_update_frame()
 	_update_view()
+
+
+## The quarter's angle inside it, the scene's angle in the arena; the distance stays the same.
+func _apply_angle() -> void:
+	if _camera == null:
+		return
+	if not _town:
+		_camera.transform = _arena_camera
+		return
+	var basis := Basis.from_euler(Vector3(deg_to_rad(town_pitch), deg_to_rad(town_yaw), 0.0))
+	_camera.transform = Transform3D(basis, basis.z * _arena_camera.origin.length())
 
 
 ## Never leaves the cursor captured behind, for example when the run scene is freed.
@@ -456,6 +478,8 @@ func _active_bounds() -> CameraBounds:
 func _on_town_state_changed(inside: bool) -> void:
 	var moved := inside != _town
 	_town = inside
+	if moved:
+		_apply_angle()
 	if _intro or _hazard or not moved:
 		return
 	_sync_corridor_chase()

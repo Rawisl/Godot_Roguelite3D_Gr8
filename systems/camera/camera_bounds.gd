@@ -17,8 +17,9 @@ extends Node3D
 		update_gizmos()
 ## Orthographic size in Frontline: about 12-14 m visible each side of the commander along the corridor.
 @export var camera_size_frontline: float = 14.0
-## Camera position relative to its focus point on the ground (pitch -45, yaw 20).
-@export var camera_offset: Vector3 = Vector3(7.255, 21.213, 19.934)
+## Camera position relative to its focus point on the ground (pitch -38, yaw -34): low enough to
+## see the enemies coming.
+@export var camera_offset: Vector3 = Vector3(-13.22, 18.47, 19.599)
 ## Where the camera looks in PREP. Empty = the middle of the rectangle.
 @export var prep_focus: Node3D
 
