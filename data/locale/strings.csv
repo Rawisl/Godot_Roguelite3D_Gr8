@@ -1185,7 +1185,6 @@ reward.level.random_tower,Nâng 1 tháp ngẫu nhiên
 reward.kind.tier,{kind} · {tier}
 reward.price,{value} vàng
 reward.price.free,Miễn phí
-reward.drawer.gold,{value} vàng
 reward.drawer.reroll,"Đổi bài
 {value} vàng"
 reward.drawer.reroll_free,"Đổi bài

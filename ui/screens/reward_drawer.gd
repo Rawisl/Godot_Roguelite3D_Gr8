@@ -6,12 +6,17 @@ extends Control
 @export var alert_mark_color := Color.WHITE
 @export var alert_center := Vector2(150, 24)
 @export var alert_radius := 12.0
+## Gold amount above the reroll button: font size of the number and size of the gold icon after it.
+@export var wallet_font_size := 36
+@export var wallet_icon_size := Vector2(40, 40)
 
 var tray := Panel.new()
 var frame := StyleBoxFlat.new()
 var tab := Button.new()
 var roll := Button.new()
 var wallet := Label.new()
+var wallet_box := HBoxContainer.new()
+var wallet_icon := TextureRect.new()
 var cost := Label.new()
 var opened := false
 var motion: Tween
@@ -40,12 +45,24 @@ func _ready() -> void:
 	roll.position = Vector2(914, 180)
 	roll.size = Vector2(96, 96)
 	roll.disabled = true
-	tray.add_child(wallet)
-	wallet.position = Vector2(884, 45)
-	wallet.size = Vector2(156, 110)
-	wallet.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	wallet.add_theme_font_size_override("font_size", 22)
+	# The number and the gold icon, centred between the top of the drawer and the brass line.
+	tray.add_child(wallet_box)
+	wallet_box.position = Vector2(884, 45)
+	wallet_box.size = Vector2(156, 116)
+	wallet_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	wallet_box.add_theme_constant_override(&"separation", 6)
+	wallet_box.mouse_filter = MOUSE_FILTER_IGNORE
+	wallet_box.add_child(wallet)
+	wallet.size_flags_vertical = SIZE_SHRINK_CENTER
+	wallet.add_theme_font_size_override("font_size", wallet_font_size)
 	wallet.add_theme_color_override("font_color", Color("ffda88"))
+	wallet_box.add_child(wallet_icon)
+	wallet_icon.texture = preload("res://art/icons/gold_icon.png")
+	wallet_icon.custom_minimum_size = wallet_icon_size
+	wallet_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	wallet_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	wallet_icon.size_flags_vertical = SIZE_SHRINK_CENTER
+	wallet_icon.mouse_filter = MOUSE_FILTER_IGNORE
 	_decorate()
 	resized.connect(_layout)
 	_layout()
