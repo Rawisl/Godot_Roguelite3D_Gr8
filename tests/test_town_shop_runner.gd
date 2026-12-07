@@ -153,7 +153,7 @@ func test_smithy() -> void:
 	_run.mithril = 2
 	assert_true(_run.repair_full_cost(&"frost") == 3 and not _run.repair_weapon_full(&"frost") and _run.mithril == 2, "the whole repair needs all of its Mithril")
 	_run.mithril = 4
-	var panel := TownStallPanel.new()
+	var panel := load("res://ui/hud/parts/town_stall_panel.tscn").instantiate() as TownStallPanel
 	panel.stall = TownArea.STALL_SMITHY
 	add_child(panel)
 	panel.refresh()
@@ -162,7 +162,7 @@ func test_smithy() -> void:
 	assert_true(panel.get_button(&"frost", &"Repair").disabled, "a full weapon cannot be repaired")
 	panel.free()
 
-	var shop := TownStallPanel.new()
+	var shop := load("res://ui/hud/parts/town_stall_panel.tscn").instantiate() as TownStallPanel
 	shop.stall = TownArea.STALL_SHOP
 	add_child(shop)
 	_go_inside()

@@ -730,3 +730,16 @@ Màu chỉnh ở `art/cards/card_frame.gd` (`@export`).
 | card_ink | `#15102C` / `#251E46` | Viền tối, nền thẻ và mặt sau | `card_frame.gd` (`ink`, `navy`) |
 | card_back_accent | `#F4541E` / `#C4341C` | Hình thoi mặt sau | `card_frame.gd` (`back_accent`, `back_accent_dark`) |
 | card_weapon | nền `#3C2232`, dải `#F4541E`, ô mô tả `#FBDCD0` | Mặt trước | `card_frame.gd` (`art`, `ribbon`, `paper`) |
+
+## Màn kết thúc run, bảng quầy và chọn buff hồi sinh
+
+Nền bảng dùng lại `status_plate` (`#3F342C`, viền `#F7E4BF`); nút chính dùng `gold` với viền nâu `#5A3A10`. Màu mới:
+
+| Tên | Hex | Dùng cho | Chỗ chỉnh |
+| --- | --- | --- | --- |
+| end_ribbon_defeat | `#5E1A16` | Dải tiêu đề màn thua | `run_end.gd` (`DEFEAT_RIBBON`) |
+| end_ribbon_survived | `#24492D` | Dải tiêu đề khi sống sót qua wave chiến thắng | `run_end.gd` (`SURVIVED_RIBBON`) |
+| end_ribbon_victory | `#6B4A12` | Dải tiêu đề màn chiến thắng | `victory_screen.tscn` (`ribbon`) |
+| end_prestige_strip | `#E8C25A` độ đục 0,10, viền 0,45 | Dải danh vọng nhận được | `run_end.tscn` (`gold_strip`) |
+| revive_card | nền `#1E1840`, rê chuột và đã chọn `#272052`, viền `#D67E28` / `#FFB534` | Thẻ buff hồi sinh | `revive_card.tscn` |
+| revive_shade | xám 85%, sáng 55%, mép `#0A0406` độ đục 0,85 | Lớp làm xám thế giới khi chỉ huy gục | `revive_shade.gdshader` |

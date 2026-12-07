@@ -1136,23 +1136,35 @@ hud.town.locked,Chỉ vào được khi sạch quái
 hud.stall.shop,Cửa hàng
 hud.stall.smithy,Lò rèn
 hud.stall.open,Mở
-hud.shop.gold,Vàng: {gold}
-hud.shop.potion,"Bình máu [{key}]: hồi {pct}% máu. Đang có {count}/{max}"
-hud.shop.scroll,"Cuộn dịch chuyển [{key}]: niệm {seconds} giây để về thành. Đang có {count}/{max}"
-hud.shop.full_repair,Sửa chữa toàn bộ: hồi đầy Thành và mọi tháp trên thành (1 lần mỗi wave)
-hud.shop.buy,Mua: {price} vàng
+hud.shop.potion,Bình máu
+hud.shop.potion_desc,Hồi {pct}% máu
+hud.shop.scroll,Cuộn dịch chuyển
+hud.shop.scroll_desc,Niệm {seconds} giây để về thành
+hud.shop.full_repair,Sửa chữa toàn bộ
+hud.shop.full_repair_desc,Hồi đầy Thành và mọi tháp trên thành
+hud.shop.once_per_wave,1 lần mỗi wave
 hud.shop.carry_full,Đã đầy túi
 hud.shop.no_gold,Không đủ vàng
 hud.shop.used,Đã mua wave này
 hud.shop.nothing,Chưa hư hại
-hud.smithy.mithril,Mithril: {mithril}
-hud.smithy.repair,+{amount} (1 Mithril)
-hud.smithy.repair_full,Sửa đầy ({cost} Mithril)
-hud.smithy.none,Chưa có vũ khí nào cần sửa. Vũ khí nhận từ boss sẽ hiện ở đây.
+hud.smithy.subtitle,Sửa vũ khí nhận từ boss
+hud.smithy.repair,+{amount} độ bền
+hud.smithy.repair_full,Sửa toàn bộ
+hud.smithy.full,Không cần sửa chữa
+hud.smithy.no_mithril,Không đủ Mithril
+hud.smithy.none_title,Chưa có vũ khí nào cần sửa
+hud.smithy.none,"Hạ boss để nhận vũ khí, chúng sẽ hiện ở đây."
 hud.supplies.items,[{potion_key}] Máu ×{potions}    [{scroll_key}] Cuộn ×{scrolls}
 hud.supplies.casting,Đang niệm cuộn… {seconds} giây
-hud.stall.close,Đóng
-hud.revive.title,Hồi sinh sau {seconds} giây — chọn một buff
+hud.stall.close_hint,để đóng
+hud.revive.title,Hồi sinh sau {seconds} giây
+hud.revive.ask,Chọn một buff để mang theo khi trở lại
+hud.revive.value,+{pct}%
+hud.revive.card_normal,sát thương lên quái thường
+hud.revive.card_boss,sát thương lên boss
+hud.revive.card_armor,giáp
+hud.revive.picked,Đã chọn
+hud.revive.hint,Bấm phím số hoặc nhấn vào thẻ để chọn
 hud.revive.buff_normal,+{pct}% sát thương lên quái thường
 hud.revive.buff_boss,+{pct}% sát thương lên boss
 hud.revive.buff_armor,+{pct}% giáp

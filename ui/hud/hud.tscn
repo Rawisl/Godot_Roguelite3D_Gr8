@@ -29,11 +29,11 @@
 [ext_resource type="PackedScene" uid="uid://b2dpxt81pmc46" path="res://ui/hud/parts/skill_round_bar.tscn" id="22_skillbar"]
 [ext_resource type="PackedScene" uid="uid://uncn858pu5rm" path="res://ui/panels/weapon_panel.tscn" id="24_wpanel"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/town_gate_prompt.tscn" id="42_tgate"]
-[ext_resource type="Script" path="res://ui/hud/parts/revive_pick.gd" id="43_rvpick"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/revive_pick.tscn" id="43_rvpick"]
 [ext_resource type="Script" path="res://ui/hud/parts/revive_buff_icon.gd" id="44_rvicon"]
 [ext_resource type="Script" path="res://ui/hud/parts/low_hp_vignette.gd" id="45_lowhp"]
 [ext_resource type="Script" path="res://ui/hud/parts/town_stall_prompt.gd" id="46_stallp"]
-[ext_resource type="Script" path="res://ui/hud/parts/town_stall_panel.gd" id="47_stallw"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/town_stall_panel.tscn" id="47_stallw"]
 [ext_resource type="PackedScene" uid="uid://ddxvk6mn5gqjs" path="res://ui/hud/parts/hazard_hud.tscn" id="28_hhud"]
 [ext_resource type="PackedScene" uid="uid://c3jq3i3ok6u3s" path="res://ui/screens/victory_screen.tscn" id="29_victory"]
 [ext_resource type="PackedScene" uid="uid://cfrxnqetkxddw" path="res://ui/hud/parts/tutorial_hint.tscn" id="30_tutorial"]
@@ -352,19 +352,16 @@ offset_bottom = 260.0
 grow_horizontal = 2
 script = ExtResource("44_rvicon")
 
-[node name="ShopPanel" type="PanelContainer" parent="Root"]
+[node name="ShopPanel" parent="Root" instance=ExtResource("47_stallw")]
 layout_mode = 1
-script = ExtResource("47_stallw")
 stall = &"SHOP"
 
-[node name="SmithyPanel" type="PanelContainer" parent="Root"]
+[node name="SmithyPanel" parent="Root" instance=ExtResource("47_stallw")]
 layout_mode = 1
-script = ExtResource("47_stallw")
 stall = &"SMITHY"
 
-[node name="RevivePick" type="VBoxContainer" parent="Root"]
+[node name="RevivePick" parent="Root" instance=ExtResource("43_rvpick")]
 layout_mode = 1
-script = ExtResource("43_rvpick")
 
 [node name="BossIntro" parent="Root" unique_id=297996740 instance=ExtResource("20_bintro")]
 layout_mode = 1
