@@ -56,8 +56,8 @@ func _ready() -> void:
 	# on phones whose browser cannot do it.
 	var can_fullscreen := not PhoneInput.enabled or (OS.has_feature("web")
 		and bool(JavaScriptBridge.eval("!!(document.fullscreenEnabled || document.webkitFullscreenEnabled)")))
-	$Scroll/Rows/WindowModeRow.visible = can_fullscreen
-	$Scroll/Rows/Sep1.visible = can_fullscreen
+	%WindowModeRow.visible = can_fullscreen
+	%Sep1.visible = can_fullscreen
 	if OS.has_feature("web") and can_fullscreen:
 		_fullscreen_listener = JavaScriptBridge.create_callback(func(_args: Array) -> void: _show_current())
 		var document := JavaScriptBridge.get_interface("document")
