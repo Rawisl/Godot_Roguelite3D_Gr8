@@ -89,6 +89,20 @@ func _ready() -> void:
 		_on_node_added(node)
 
 
+## Frost and burn emitters outside the tree, for ShaderWarmup: the real ones only appear on the
+## first slowed or burning enemy.
+func get_warmup_nodes() -> Array[Node]:
+	var nodes: Array[Node] = []
+	for pair in [[_frost_process, _frost_mesh], [_fire_process, _fire_mesh]]:
+		if pair[0] == null:
+			continue
+		var emitter := GPUParticles3D.new()
+		emitter.process_material = pair[0]
+		emitter.draw_pass_1 = pair[1]
+		nodes.append(emitter)
+	return nodes
+
+
 func _on_settings_changed(_section: StringName, key: StringName, value: Variant) -> void:
 	if key == &"reduce_flash":
 		_reduce_flash = value == true

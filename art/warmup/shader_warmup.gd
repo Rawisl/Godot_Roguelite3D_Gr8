@@ -7,6 +7,10 @@ extends Node3D
 ## environment pick the same shader versions the run will use. Each mesh is drawn twice: once lit
 ## only by the sun and once inside an omni light, since effects add omni lights during a run.
 ## Sprites and labels are drawn the same way, and canvas shaders on a small rect under the fade.
+## GPU particles run a few copies of themselves, which compiles their process shader too. With a
+## live_root it also walks the run's own tree: weather and other effects built in code wait there
+## hidden or not emitting, and a node with get_warmup_nodes() hands over samples of effects it only
+## builds later.
 
 signal finished
 
@@ -23,14 +27,19 @@ const OMNI_RANGE := 1.0
 ## Below the screen fade, so the canvas shaders draw without showing.
 const CANVAS_LAYER := -100
 
+## Most particles one warm copy emits.
+const PARTICLE_AMOUNT := 8
+
 var list: ShaderWarmupList
+## The run's scene, walked for effects that are not on screen yet; null to draw the list only.
+var live_root: Node
 
 
 func _ready() -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera != null:
 		global_transform = camera.global_transform.translated_local(Vector3(0, 0, -DISTANCE))
-	var found := collect(list)
+	var found := collect(list, live_root)
 	var plain := _add_group(Vector3(-GROUP_GAP * 0.5, 0, 0))
 	var lit := _add_group(Vector3(GROUP_GAP * 0.5, 0, 0))
 	var omni := OmniLight3D.new()
@@ -47,6 +56,9 @@ func _ready() -> void:
 	for node: Node3D in found["sprites"]:
 		_add_sprite(lit, node.duplicate())
 		_add_sprite(plain, node)
+	for node: GPUParticles3D in found["particles"]:
+		_add_particles(lit, node.duplicate(0) as GPUParticles3D)
+		_add_particles(plain, node)
 	_add_canvas(found["canvas"])
 	for i in FRAMES:
 		if DisplayServer.get_name() == "headless":
@@ -60,13 +72,16 @@ func _ready() -> void:
 ## Everything the list points at: "meshes" holds [Mesh, Array[Material], instancing] where
 ## instancing is null for a plain mesh or [use_colors, use_custom_data] for multimesh and CPU
 ## particle meshes; "materials" holds the loose spatial materials, "canvas" the canvas item ones
-## and "sprites" copies of the scenes' Sprite3D and Label3D nodes, which build their material
-## inside the engine. The caller frees the sprites it does not add to the tree.
-static func collect(warm_list: ShaderWarmupList) -> Dictionary:
-	var found := {"meshes": [], "materials": [], "canvas": [], "sprites": []}
+## "sprites" copies of the scenes' Sprite3D and Label3D nodes, which build their material
+## inside the engine, and "particles" copies of their GPUParticles3D nodes. live_root, when set, is
+## walked as described at the top. The caller frees the copies it does not add to the tree.
+static func collect(warm_list: ShaderWarmupList, live_root: Node = null) -> Dictionary:
+	var found := {"meshes": [], "materials": [], "canvas": [], "sprites": [], "particles": []}
+	var seen := {}
+	if live_root != null:
+		_collect_live(live_root, found, seen)
 	if warm_list == null:
 		return found
-	var seen := {}
 	var scene_paths := Array(warm_list.scenes)
 	for folder in warm_list.scene_folders:
 		scene_paths.append_array(_files_in(folder, ["tscn", "scn"]))
@@ -93,10 +108,36 @@ static func collect(warm_list: ShaderWarmupList) -> Dictionary:
 	return found
 
 
+## The run's tree: a hidden branch and a particle node are taken as they are; what is on screen
+## already compiles behind the fade and is skipped.
+static func _collect_live(node: Node, found: Dictionary, seen: Dictionary) -> void:
+	if node is ShaderWarmup:
+		return
+	if node.has_method(&"get_warmup_nodes"):
+		for sample: Node in node.get_warmup_nodes():
+			_collect_node(sample, found, seen)
+			sample.free()
+	var hidden := (node is Node3D and not (node as Node3D).visible) \
+			or (node is CanvasItem and not (node as CanvasItem).visible)
+	if hidden or node is GPUParticles3D or node is CPUParticles3D:
+		_collect_node(node, found, seen)
+		return
+	for child in node.get_children():
+		_collect_live(child, found, seen)
+
+
 static func _collect_node(node: Node, found: Dictionary, seen: Dictionary) -> void:
 	if node is SpriteBase3D or node is Label3D:
 		# Without scripts, so the copy does nothing but draw.
 		found["sprites"].append(node.duplicate(0))
+	if node is GPUParticles3D:
+		var particles := node as GPUParticles3D
+		var key := [particles.process_material, particles.draw_pass_1, particles.material_override]
+		if particles.process_material != null and not seen.has(key):
+			seen[key] = true
+			found["particles"].append(particles.duplicate(0))
+	if node is CanvasItem:
+		_collect_canvas(node as CanvasItem, found, seen)
 	var mesh: Mesh = null
 	var instancing: Variant = null
 	if node is MeshInstance3D:
@@ -116,6 +157,14 @@ static func _collect_node(node: Node, found: Dictionary, seen: Dictionary) -> vo
 			found["meshes"].append(key)
 	for child in node.get_children():
 		_collect_node(child, found, seen)
+
+
+## A canvas item's own canvas shader.
+static func _collect_canvas(item: CanvasItem, found: Dictionary, seen: Dictionary) -> void:
+	var material := _material_from(item.material, Shader.MODE_CANVAS_ITEM) if item.material != null else null
+	if material != null and not seen.has(material):
+		seen[material] = true
+		found["canvas"].append(material)
 
 
 ## The material each surface is drawn with: the override, then the surface's own one.
@@ -218,6 +267,19 @@ func _add_mesh(group: Node3D, mesh: Mesh, materials: Array, instancing: Variant)
 func _add_sprite(group: Node3D, node: Node3D) -> void:
 	node.transform = Transform3D.IDENTITY
 	node.visible = true
+	group.add_child(node)
+
+
+## A copy of a particle node emitting a few particles at the middle of its group.
+func _add_particles(group: Node3D, node: GPUParticles3D) -> void:
+	node.transform = Transform3D.IDENTITY
+	node.visible = true
+	node.amount = mini(node.amount, PARTICLE_AMOUNT)
+	node.amount_ratio = 1.0
+	node.one_shot = false
+	node.local_coords = true
+	node.visibility_aabb = AABB(Vector3.ONE * -MESH_SIZE, Vector3.ONE * MESH_SIZE * 2.0)
+	node.emitting = true
 	group.add_child(node)
 
 

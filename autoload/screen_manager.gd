@@ -25,10 +25,11 @@ var _is_fading: bool = false
 ## The spinner is the page's HTML copy (Web build) instead of the LoadingSpinner node.
 var use_html_spinner: bool = OS.has_feature("web")
 var _loading_shown := false
-## On by default on the Web build only, where WebGL compiles each shader the first time it draws:
-## the first run draws every effect, enemy and tower once behind the covered screen, so those
-## shaders compile there instead of mid-wave. See ShaderWarmup.
-var warm_shaders_on_first_run: bool = OS.has_feature("web")
+## On wherever something is drawn: the Compatibility renderer, on the Web and on desktop, compiles
+## each shader the first time it draws, so the first run draws every effect, enemy, tower, weapon,
+## card and the weather once behind the covered screen, and those shaders compile there instead of
+## mid-wave. See ShaderWarmup.
+var warm_shaders_on_first_run: bool = DisplayServer.get_name() != "headless"
 var shader_warmup_list: ShaderWarmupList = preload("res://art/warmup/web_shader_warmup.tres")
 var _shaders_warmed := false
 var _hazard_shaders_warmed := false
@@ -120,6 +121,7 @@ func _warm_shaders(scene_path: String) -> void:
 	_shaders_warmed = true
 	var warmup := ShaderWarmup.new()
 	warmup.list = shader_warmup_list
+	warmup.live_root = get_tree().current_scene
 	get_tree().current_scene.add_child(warmup)
 	await warmup.finished
 
