@@ -31,6 +31,8 @@ static func apply(key: StringName, value: Variant) -> void:
 	# No window to change when running headless (tests, CI).
 	if DisplayServer.get_name() == "headless":
 		return
+	if OS.has_feature("web") and (key == &"window_mode" or (PhoneInput.enabled and key == &"resolution")):
+		return
 	match key:
 		&"window_mode":
 			var fullscreen := int(value) == FULLSCREEN

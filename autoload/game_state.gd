@@ -60,6 +60,9 @@ var sync_detail: String = ""
 var _run_load_requested := false
 
 func warm_run_scene() -> void:
+	# The single-file build releases the menu before loading the arena in RunLoading.
+	if OS.has_feature("phone_hud_preview"):
+		return
 	if not _run_load_requested:
 		_run_load_requested = ResourceLoader.load_threaded_request(SCENES[AppState.RUN], "PackedScene") == OK
 

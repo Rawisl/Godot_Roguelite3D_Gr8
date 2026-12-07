@@ -57,6 +57,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _is_cursor_locked():
 		return
+	# A phone tap picks at the finger, and the mouse event Godot emulates from it is dropped.
+	if PhoneInput.enabled and event is InputEventScreenTouch and event.pressed and _can_select() 			and not ScreenManager.has_dialog():
+		var tapped := _pick_at(event.position)
+		if tapped is Slot:
+			_select_slot(tapped as Slot)
+			get_viewport().set_input_as_handled()
+			return
+	if PhoneInput.enabled and event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
 	if event.is_action_pressed(&"select") and _can_select():
 		var node := pick_under_mouse()
 		if node is Slot:
@@ -72,11 +81,12 @@ func _is_cursor_locked() -> bool:
 	return rig != null and rig.is_cursor_captured()
 
 func pick_under_mouse() -> Node:
-	var viewport := get_viewport()
-	var cam := viewport.get_camera_3d()
+	return _pick_at(get_viewport().get_mouse_position())
+
+func _pick_at(mouse: Vector2) -> Node:
+	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return null
-	var mouse := viewport.get_mouse_position()
 	var from := cam.project_ray_origin(mouse)
 	var query := PhysicsRayQueryParameters3D.create(
 		from, from + cam.project_ray_normal(mouse) * RAY_LENGTH, CLICK_LAYER)

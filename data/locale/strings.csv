@@ -1049,8 +1049,7 @@ bestiary.guide.damage.5,"Bẫy là sát thương từ các loại bẫy đặt t
 Hiện chưa có bẫy trong game. Skeletal Centipede miễn nhiễm Bẫy khi còn giáp."
 bestiary.guide.damage.6,"Chuẩn là sát thương không thể giảm: bỏ qua giáp, kháng và mọi hiệu ứng giảm sát thương.
 Hiện chỉ có một nguồn là rơi ra khỏi bản đồ."
-bestiary.guide.keys.1,"Tab: đổi giữa Tiền tuyến và vị trí chỉ huy.
-Nút hai thanh kiếm chéo cạnh số wave: gọi wave sau tới ngay.
+bestiary.guide.keys.1,"Nút hai thanh kiếm chéo cạnh số wave: gọi wave sau tới ngay.
 Các nút tốc độ trên HUD: tua x1, x2, x3.
 Chuột trái vào lá bài ở đáy màn hình: chọn thẻ thưởng.
 Esc: đóng bảng đang mở, hoặc tạm dừng."
@@ -1189,3 +1188,17 @@ reward.drawer.reroll,"Đổi bài
 {value} vàng"
 reward.drawer.reroll_free,"Đổi bài
 Miễn phí"
+phone.dodge,Lướt
+phone.battle_cry,Khiêu khích
+phone.character_status,Nhân vật
+phone.emergency_repair,Sửa thành
+phone.hazard_enter,Vào thử thách
+phone.slot_highlight_toggle,Đánh dấu ô
+phone.hide_grid,Ẩn lưới trụ
+phone.show_grid,Hiện lưới trụ
+phone.show_ranges,Tầm trụ
+phone.camera_view,Góc nhìn
+phone.camera_recenter,Căn camera
+phone.hint.fight,Dùng cần di chuyển và chạm nút đánh hoặc Lướt.
+phone.hint.build,Chỉ huy: kéo cần để xem tường rồi chạm ô xây hoặc trụ.
+phone.skip,Bỏ qua

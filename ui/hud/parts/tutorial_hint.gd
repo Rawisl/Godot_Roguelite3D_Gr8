@@ -9,8 +9,8 @@ extends PanelContainer
 
 ## Keys shown under each step: [key cap text, what it does], both locale keys.
 const STEP_KEYS := {
-	TutorialService.BUILD_ARROW: [[&"tutorial.key.wheel", &"tutorial.key.hold_wheel"], [&"tutorial.key.tab", &"tutorial.key.commander_click"]],
-	TutorialService.BUILD_CANNON: [[&"tutorial.key.wheel", &"tutorial.key.hold_wheel"], [&"tutorial.key.tab", &"tutorial.key.commander_click"]],
+	TutorialService.BUILD_ARROW: [[&"tutorial.key.wheel", &"tutorial.key.hold_wheel"]],
+	TutorialService.BUILD_CANNON: [[&"tutorial.key.wheel", &"tutorial.key.hold_wheel"]],
 	TutorialService.FIGHT: [[&"tutorial.key.wasd", &"tutorial.key.move"], [&"tutorial.key.mouse", &"tutorial.key.attack"],
 		[&"tutorial.key.space", &"tutorial.key.dodge"]],
 }
@@ -38,6 +38,15 @@ func _ready() -> void:
 	_title.text = tr(&"tutorial.title")
 	_remind.text = tr(&"tutorial.remind")
 	_skip.text = tr(&"tutorial.skip")
+	if PhoneInput.enabled:
+		_skip.text = tr("phone.skip")
+		_skip.custom_minimum_size = Vector2(195, 120)
+		_skip.add_theme_font_size_override("font_size", 36)
+		_title.add_theme_font_size_override("font_size", 34)
+		_step.add_theme_font_size_override("font_size", 32)
+		_action.add_theme_font_size_override("font_size", 38)
+		_where.add_theme_font_size_override("font_size", 33)
+		_dots.hide()
 	_skip.focus_mode = Control.FOCUS_NONE
 	visible = false
 	_service = get_tree().get_first_node_in_group(&"tutorial") as TutorialService
@@ -64,6 +73,10 @@ func show_step(step: StringName) -> void:
 		dot.add_theme_stylebox_override(&"panel", box)
 	_action.text = tr(StringName("tutorial.%s.action" % step))
 	_where.text = tr(StringName("tutorial.%s.where" % step))
+	if PhoneInput.enabled:
+		_where.text = tr("phone.hint.fight" if step == TutorialService.FIGHT else "phone.hint.build")
+		_keys.hide()
+		return
 	var keys: Array = STEP_KEYS.get(step, [])
 	var chips := _keys.get_children()
 	for i in chips.size():

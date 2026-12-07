@@ -30,6 +30,9 @@ const VIEW_THIRD_PERSON := &"THIRD_PERSON"
 const CHASE_BLEND_TIME := 0.9
 const REALM_TRANSITION :=preload("res://systems/camera/hazard_realm_transition.gd")
 
+## Phones look lower across the field, like a mobile arena game, and a little closer than before.
+const PHONE_PITCH := -45.0
+const PHONE_ZOOM := 1.12
 ## Seconds for the focus and the ortho size to glide.
 @export var transition_time: float = 0.5
 ## Smoothing time constant of the Frontline follow.
@@ -146,6 +149,12 @@ func _ready() -> void:
 	reduced_motion = bool(GameState.get_setting(&"reduced_motion", reduced_motion))
 	shake_scale = clampf(float(GameState.get_setting(&"screen_shake", shake_scale)), 0.0, 1.0)
 	if _camera != null and bounds != null:
+		if PhoneInput.enabled:
+			var distance := _camera.position.length()
+			_camera.rotation_degrees = Vector3(PHONE_PITCH, -34.0, 0.0)
+			_camera.position = _camera.basis.z * distance
+			# Leaving the fortress quarter restores this angle, so it keeps the phone pitch.
+			_arena_camera = _camera.transform
 		_camera.size = _target_size()
 	EventBus.town_state_changed.connect(_on_town_state_changed)
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
@@ -221,6 +230,8 @@ func get_view() -> StringName:
 ## settings, the Hazard Trial, the boss intro, the end of the run, pause or a dialog. Nothing
 ## else ever changes the view.
 func toggle_view() -> void:
+	if PhoneInput.enabled:
+		return
 	if corridor_chase == null or _crossing_origin.is_finite():
 		return
 	if _intro or _run_over or _town:
@@ -457,7 +468,7 @@ func _glide_size_to(target: float) -> void:
 
 
 func _target_size() -> float:
-	return _active_bounds().camera_size_frontline
+	return _active_bounds().camera_size_frontline * (PHONE_ZOOM if PhoneInput.enabled else 1.0)
 
 
 func _clamped(focus: Vector3) -> Vector3:
@@ -696,7 +707,7 @@ func _stop_room_chase() -> void:
 
 ## Reads the given chase settings once and makes ChaseCamera the view.
 func _start_chase(settings: Dictionary, start_yaw: float) -> void:
-	if _chase == null:
+	if PhoneInput.enabled or _chase == null:
 		return
 	_orbit.configure(_chase, settings, start_yaw)
 	_fade.configure(settings)

@@ -872,7 +872,19 @@ func _execute_command(command: StringName, camera: Camera3D) -> void:
 			_try_skill(_skill_slot(command))
 
 
-func _try_skill(slot: int) -> void:
+func release_phone_skill(slot: int, axis: Vector2) -> void:
+	if not _ground_actions_allowed() or TimeManager.is_paused or ScreenManager.has_dialog():
+		return
+	if _command_busy_left(SkillRunner.SLOT_IDS[slot]) > 0:
+		return
+	var direction := aim_dir
+	var camera := get_viewport().get_camera_3d()
+	if camera != null and axis.length() > 0.15:
+		var forward := flat_forward(camera.global_basis)
+		direction = (forward.cross(Vector3.UP) * axis.x - forward * axis.y).normalized()
+	_try_skill(slot, direction)
+
+func _try_skill(slot: int, cast_direction := Vector3.ZERO) -> void:
 	if is_dodging or is_using_skill or is_stunned:
 		return
 	if health != null and health.hp <= 0:
@@ -881,12 +893,20 @@ func _try_skill(slot: int) -> void:
 		return
 	if is_attacking:
 		_interrupt_attack()
+	var previous_aim := aim_dir
+	var previous_point := aim_point
+	if not cast_direction.is_zero_approx():
+		aim_dir = cast_direction
+		aim_point = Vector3.INF
 	var data := skill_runner.activate(slot)
+	var direction := aim_dir
+	aim_dir = previous_aim
+	aim_point = previous_point
 	if data == null:
 		return
 	is_using_skill = true
 	_sync_slash_trails()
-	_skill_cast_dir = aim_dir
+	_skill_cast_dir = direction
 	_skill_locks_movement = false
 	var anim_time: float = stats.skill_animation_time if stats else 0.5
 	_skill_timer = anim_time
@@ -1484,6 +1504,13 @@ func _play_idle_when_free() -> void:
 func _update_aim(camera: Camera3D) -> void:
 	if _is_view_locked():
 		_aim_along_camera(camera)
+		return
+	if PhoneInput.enabled:
+		var stick := _move_input()
+		if not stick.is_zero_approx():
+			var forward := flat_forward(camera.global_basis)
+			aim_dir = (forward.cross(Vector3.UP) * stick.x - forward * stick.y).normalized()
+		aim_point = Vector3.INF
 		return
 	var viewport := get_viewport()
 	var mouse := viewport.get_mouse_position()

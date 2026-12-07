@@ -140,6 +140,8 @@ func _ready() -> void:
 	_decks = [_music, second]
 	for player in [_music, second, _sting]:
 		player.bus = BUS_MUSIC
+		if OS.has_feature("phone_hud_preview"):
+			player.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	_update_music_volume()
 	set_library(library)
 	for i in max_voices:
