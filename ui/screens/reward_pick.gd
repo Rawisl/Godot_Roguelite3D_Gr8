@@ -1,17 +1,8 @@
 class_name RewardTray
-extends Control
-## The reward cards of the continuous run: while a pick is pending, three cards sit at the bottom
-## centre of the HUD, half out of the screen, tilted a little. They come up face down and flip one
-## by one; the card under the mouse rises in full. A click picks it: an active card flies into its
-## skill slot ("Active · slot N"), a passive or stat card into the avatar, and the other two drop
-## away. With more picks pending, the next three come up at once. There is no Skip and no time
-## limit, and the game never pauses for them.
-## While the game is paused (Pause, boss intro) the cards are read-only. They stay usable in the
-## Hazard Trial room. Talks to RewardService through EventBus only.
+extends "res://ui/screens/reward_drawer.gd"
+## Present pending offers without pausing the run or changing the reward service.
 
 const CARD_SCENE := preload("res://ui/screens/reward_card.tscn")
-const PATTERN_SHADER := preload("res://art/shaders/card_pattern.gdshader")
-const BACK_LOOK: CardLook = preload("res://art/cards/looks/back.tres")
 const ACTIVE := &"ACTIVE"
 const MERGE := &"MERGE"
 const CARDS := 3
@@ -22,28 +13,16 @@ const CARDS := 3
 ## and stat cards fly into. Set on the HUD instance; without them the card just fades out.
 @export var active_slots: Control
 @export var avatar: Control
-@export_group("Layout")
-## On a 1920 x 1080 screen: card size, gap between card centres, how much of a card shows when it
-## waits and its tilt left to right.
-@export var card_size := Vector2(300, 420)
-@export var spacing := 260.0
-@export var peek := 270.0
-@export var tilts: Array[float] = [-3.0, 0.0, 3.0]
-@export_group("Motion")
-## Real seconds; the speed buttons and Pause never change them.
-@export var rise_time := 0.28
-@export var rise_stagger := 0.07
-@export var flip_half_time := 0.12
-@export var flip_stagger := 0.14
-@export var hover_time := 0.14
+const CARD_SIZE := Vector2(340, 440)
 @export var fly_time := 0.38
 @export var drop_time := 0.22
 @export var flash_time := 0.35
 
 var _holders: Array[Control] = []
 var _cards: Array[RewardCard] = []
-var _backs: Array[Control] = []
+var _choosing := false
 var _offer: Array = []
+var _gold := 0
 var _pending := 0
 var _active_ids: Array = []
 ## An offer was asked for and has not come back yet.
@@ -57,12 +36,15 @@ var _tweens: Dictionary = {}
 
 
 func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	super()
+	tray.hide()
+	cost.text = "Đổi bài
+—"
+	roll.tooltip_text = "Chưa khả dụng"
+	EventBus.gold_changed.connect(_update_gold)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for i in CARDS:
 		_build_holder(i)
-	resized.connect(_place_hidden)
-	_place_hidden()
 	EventBus.run_started.connect(_reset)
 	EventBus.run_ended.connect(_reset.unbind(2))
 	EventBus.xp_changed.connect(_on_xp_changed)
@@ -75,10 +57,10 @@ func _process(_delta: float) -> void:
 	var paused := TimeManager.is_paused or get_tree().paused
 	if paused != _paused:
 		_paused = paused
-		_set_enabled(not paused and _picking < 0)
+		_set_enabled(not paused and not _choosing)
 
 
-## True while the three cards are up.
+## True while an offer is active, including when collapsed.
 func is_showing() -> bool:
 	return _showing
 
@@ -91,77 +73,39 @@ func get_cards() -> Array[RewardCard]:
 func _build_holder(i: int) -> void:
 	var holder := Control.new()
 	holder.name = "Card%d" % i
-	holder.size = card_size
-	holder.pivot_offset = Vector2(card_size.x * 0.5, card_size.y)
+	holder.size = CARD_SIZE
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.visible = false
-	add_child(holder)
+	holder.hide()
+	tray.add_child(holder)
 	var card := CARD_SCENE.instantiate() as RewardCard
 	card.focus_mode = Control.FOCUS_NONE
 	holder.add_child(card)
 	card.custom_minimum_size = Vector2.ZERO
-	card.size = card_size
-	card.mouse_entered.connect(_on_hover.bind(i, true))
-	card.mouse_exited.connect(_on_hover.bind(i, false))
+	card.size = CARD_SIZE
 	card.choosing.connect(_on_choosing.bind(i))
 	card.chosen.connect(_on_chosen.bind(i))
-	var back := _make_back()
-	holder.add_child(back)
 	_holders.append(holder)
 	_cards.append(card)
-	_backs.append(back)
 
 
-## The card back of the wave deck: wood, gold border and the lattice with a medallion.
-func _make_back() -> Control:
-	var box := StyleBoxFlat.new()
-	box.bg_color = BACK_LOOK.paper
-	box.border_color = BACK_LOOK.border
-	box.set_border_width_all(7)
-	box.set_corner_radius_all(14)
-	var panel := Panel.new()
-	panel.add_theme_stylebox_override(&"panel", box)
-	panel.size = card_size
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var material := ShaderMaterial.new()
-	material.shader = PATTERN_SHADER
-	material.set_shader_parameter(&"kind", 3)
-	material.set_shader_parameter(&"card_size", card_size)
-	material.set_shader_parameter(&"line_color", BACK_LOOK.lines)
-	material.set_shader_parameter(&"accent_color", BACK_LOOK.accent)
-	var pattern := ColorRect.new()
-	pattern.material = material
-	pattern.size = card_size
-	pattern.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(pattern)
-	return panel
+func _update_gold(amount: int) -> void:
+	_gold = amount
+	wallet.text = "%d Gold
+
+Lượt · %d" % [amount, _pending]
 
 
-func _card_x(i: int) -> float:
-	return size.x * 0.5 + (i - 1) * spacing - card_size.x * 0.5
-
-
-func _peek_y() -> float:
-	return size.y - peek
-
-
-func _raised_y() -> float:
-	return size.y - card_size.y
-
-
-func _hidden_y() -> float:
-	return size.y + 24.0
-
-
-func _place_hidden() -> void:
-	for i in _holders.size():
-		var holder := _holders[i]
-		holder.position = Vector2(_card_x(i), _peek_y() if holder.visible else _hidden_y())
-		holder.rotation_degrees = tilts[i] if i < tilts.size() else 0.0
+func _input(event: InputEvent) -> void:
+	if not opened or not tray.is_visible_in_tree() or _choosing or _paused:
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if not tray.get_global_rect().has_point(event.position) and not tab.get_global_rect().has_point(event.position):
+			_toggle(false)
 
 
 func _on_xp_changed(_xp: float, _level: int, _to_next: float, pending_picks: int) -> void:
 	_pending = pending_picks
+	_update_gold(_gold)
 	_ask_if_waiting()
 
 
@@ -187,41 +131,13 @@ func _on_reward_offered(cards: Array, _rerolls_left: int) -> void:
 			_refresh(cards)
 		return
 	if cards.is_empty():
+		tray.hide()
+		_toggle(false)
+		_layout()
 		return
-	_offer = cards
 	_showing = true
-	_picking = -1
-	for i in CARDS:
-		var holder := _holders[i]
-		var card := _cards[i]
-		if i >= cards.size():
-			holder.visible = false
-			continue
-		var data: Dictionary = cards[i].duplicate()
-		var slot := _slot_of(data)
-		if slot >= 0:
-			data["slot_number"] = slot + 1
-		card.show_card(data)
-		card.disabled = true
-		holder.visible = true
-		holder.scale = Vector2.ONE
-		holder.modulate = Color.WHITE
-		holder.z_index = 0
-		holder.position = Vector2(_card_x(i), _hidden_y())
-		holder.rotation_degrees = tilts[i] if i < tilts.size() else 0.0
-		_backs[i].visible = true
-		card.visible = false
-		var rise := _tween_for(holder, &"move")
-		rise.tween_interval(i * rise_stagger)
-		rise.tween_property(holder, "position:y", _peek_y(), rise_time) \
-				.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		# Face down until all three are up, then each card turns in turn. A tween of its own, so a
-		# hover meanwhile cannot stop a flip half way.
-		var flip := _tween_for(holder, &"flip")
-		flip.tween_interval((CARDS - 1) * rise_stagger + rise_time + i * flip_stagger)
-		flip.tween_property(holder, "scale:x", 0.0, flip_half_time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-		flip.tween_callback(_turn_face_up.bind(i))
-		flip.tween_property(holder, "scale:x", 1.0, flip_half_time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tray.show()
+	_refresh(cards)
 
 
 ## Shows another offer on the cards already up; an empty one takes them all down.
@@ -240,28 +156,30 @@ func _refresh(cards: Array) -> void:
 		if slot >= 0:
 			data["slot_number"] = slot + 1
 		_cards[i].show_card(data)
-		_cards[i].disabled = _paused or not _cards[i].visible
+		var holder := _holders[i]
+		holder.pivot_offset = Vector2.ZERO
+		holder.position = Vector2(24 + i * 288, 26)
+		holder.scale = Vector2.ONE * 0.8
+		holder.modulate = Color.WHITE
+		holder.z_index = 0
+		holder.show()
+		_cards[i].disabled = _paused
 
 
-## Every card drops away and nothing is shown; then the next pending pick, if any, comes up.
 func _drop_all() -> void:
 	for i in CARDS:
 		_cards[i].reset_merge()
-		if _holders[i].visible:
-			var tween := _tween_for(_holders[i], &"move")
-			tween.tween_property(_holders[i], "position:y", _hidden_y(), drop_time) \
-					.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-			tween.tween_callback(_holders[i].hide)
+		_holders[i].hide()
 	_showing = false
+	_choosing = false
+	tab.disabled = false
 	_picking = -1
 	_offer = []
+	if _pending <= 0:
+		tray.hide()
+		_toggle(false)
+		_layout()
 	_ask_if_waiting.call_deferred()
-
-
-func _turn_face_up(i: int) -> void:
-	_backs[i].visible = false
-	_cards[i].visible = true
-	_cards[i].disabled = _paused or _picking >= 0
 
 
 ## Slot the card lands in, from 0, for an active card or an active merge; -1 otherwise.
@@ -286,24 +204,17 @@ func _slot_of(card: Dictionary) -> int:
 	return _active_ids.size() if _active_ids.size() < GameConfig.skill_slots_active else -1
 
 
-func _on_hover(i: int, entered: bool) -> void:
-	if not _showing or _picking >= 0 or not _cards[i].visible:
-		return
-	var tween := _tween_for(_holders[i], &"move")
-	tween.tween_property(_holders[i], "position:y", _raised_y() if entered else _peek_y(), hover_time) \
-			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	_holders[i].z_index = 1 if entered else 0
-
-
 ## The first press locks the other cards, also while a merge card plays its effect.
 func _on_choosing(_card: Dictionary, i: int) -> void:
+	_choosing = true
+	tab.disabled = true
 	for j in CARDS:
 		if j != i:
 			_cards[j].disabled = true
 
 
 func _on_chosen(card: Dictionary, i: int) -> void:
-	if not _showing or _picking >= 0 or _paused:
+	if not _showing or _picking >= 0 or (_paused and not _choosing):
 		_set_enabled(not _paused and _picking < 0)
 		return
 	_picking = i
@@ -327,10 +238,7 @@ func _on_reward_picked(card_id: StringName, _slot_kind: StringName, _new_level: 
 	_fly_away(i, card)
 	for j in CARDS:
 		if j != i and _holders[j].visible:
-			var tween := _tween_for(_holders[j], &"move")
-			tween.tween_property(_holders[j], "position:y", _hidden_y(), drop_time) \
-					.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-			tween.tween_callback(_holders[j].hide)
+			_holders[j].hide()
 
 
 ## The picked card shrinks into its target and the target flashes; then the next pick comes up.
@@ -338,20 +246,20 @@ func _fly_away(i: int, card: Dictionary) -> void:
 	var holder := _holders[i]
 	var target := _target_of(card)
 	holder.z_index = 2
-	_tween_for(holder, &"flip").kill()
-	holder.scale = Vector2.ONE
+	holder.pivot_offset = CARD_SIZE * 0.5
+	holder.position -= holder.pivot_offset * 0.2
 	var tween := _tween_for(holder, &"move")
 	tween.set_parallel()
 	if target != null and target.is_visible_in_tree():
 		var centre := target.get_global_rect().get_center()
-		var to := centre - holder.pivot_offset
-		tween.tween_property(holder, "global_position", to, fly_time).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		var to := tray.get_global_transform().affine_inverse() * centre - holder.pivot_offset
+		tween.tween_property(holder, "position", to, fly_time).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 		tween.tween_property(holder, "scale", Vector2.ONE * 0.18, fly_time).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 		tween.tween_property(holder, "rotation_degrees", 0.0, fly_time)
 		tween.tween_property(holder, "modulate:a", 0.0, fly_time * 0.4).set_delay(fly_time * 0.6)
 		tween.chain().tween_callback(_flash.bind(target))
 	else:
-		tween.tween_property(holder, "position:y", _raised_y() - 80.0, fly_time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tween.tween_property(holder, "position:y", holder.position.y - 80.0, fly_time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		tween.tween_property(holder, "modulate:a", 0.0, fly_time)
 	tween.chain().tween_callback(_finish_pick.bind(i))
 
@@ -375,16 +283,8 @@ func _flash(target: Control) -> void:
 	tween.tween_property(target, "modulate", Color.WHITE, flash_time * 0.7)
 
 
-func _finish_pick(i: int) -> void:
-	_holders[i].hide()
-	_holders[i].modulate = Color.WHITE
-	_holders[i].scale = Vector2.ONE
-	_holders[i].z_index = 0
-	_place_hidden()
-	_showing = false
-	_picking = -1
-	_offer = []
-	_ask_if_waiting()
+func _finish_pick(_i: int) -> void:
+	_drop_all()
 
 
 func _set_enabled(value: bool) -> void:
@@ -421,4 +321,8 @@ func _reset() -> void:
 		_holders[i].scale = Vector2.ONE
 		_holders[i].modulate = Color.WHITE
 		_cards[i].reset_merge()
-	_place_hidden()
+	_choosing = false
+	tab.disabled = false
+	tray.hide()
+	_toggle(false)
+	_layout()
