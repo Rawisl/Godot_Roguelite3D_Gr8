@@ -249,7 +249,8 @@ func test_commander_level_growth() -> void:
 	assert_true(commander.health.max_hp == 580 and commander.health.hp == 50,
 		"level HP adds to meta and vitality without healing")
 	assert_near(commander._get_sword_raw_damage(), 38.0, "sword and weapon effects share scaled raw damage")
-	var hit := DamageInfo.skill_hit(10.0, 1.15, Enums.DamageType.BLAST, commander, Vector3.ZERO, true)
+	# 50% of the base sword damage 20 is 10 raw, then the level 30 scale.
+	var hit := DamageInfo.skill_hit(50.0, 1.15, Enums.DamageType.BLAST, commander, Vector3.ZERO, true)
 	assert_near(hit.raw, 19.0, "skill and DoT multiply the raw damage once")
 	assert_near(hit.dealt_mult, 1.15, "the skill multiplier is independent of the level multiplier")
 	EventBus.run_started.emit()
@@ -274,11 +275,13 @@ func test_lifesteal_kill_credit() -> void:
 	var rewards := RewardService.new()
 	rewards.pool = preload("res://data/config/reward_pool.tres")
 	add_child(rewards)
-	for _attempt in 30:
-		rewards.offer_next()
-		if rewards.pick(&"lifesteal", &"PASSIVE", 1):
+	for _attempt in 60:
+		for card in rewards.refresh_offer():
+			if card.get("id") == &"lifesteal":
+				card["price"] = 0
+		if rewards.pick(&"lifesteal"):
 			break
-		rewards.skip()
+		rewards.state.rerolls_used += 1
 	assert_true(rewards.state.get_level(&"lifesteal") == 1, "lifesteal is picked from the run reward pool")
 
 	var marked := _new_kill_target()

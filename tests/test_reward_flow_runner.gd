@@ -1,15 +1,12 @@
 extends Node
 
-## Automated test runner for the whole reward pick loop with real nodes: XP from enemy deaths, the
-## reward service, the reward cards asking for offers one at a time while picks are pending, and the
-## skill runner reacting to picks.
+## Automated test runner for the reward cards loop with real nodes: RunState, GoldManager, XpTracker,
+## RewardService and SkillRunner. Covers the free first pick and free reroll, paying for cards and
+## rerolls, the reroll price by level, swapping a held skill out (cooldown max(A, B), locked while its
+## effect runs), the tier the card brings, and a reload drawing the same cards.
 
 const POOL_PATH := "res://data/config/reward_pool.tres"
-const REWARD_CARDS: PackedScene = preload("res://ui/screens/reward_pick.tscn")
-const GRUNT_ID := &"grunt"
-const MAX_FRAMES := 60
-const MAX_WAVES := 10
-const SEEDS_TO_COMPARE := 20
+const TRAY_SCENE: PackedScene = preload("res://ui/screens/reward_pick.tscn")
 
 ## Off when driven from the editor or godot-mcp, so results can still be read.
 @export var quit_when_done := true
@@ -18,61 +15,25 @@ var passes: int = 0
 var fails: int = 0
 var failed_names: PackedStringArray = []
 
-## One set of real nodes plus a log of what went over EventBus.
 class Env extends RefCounted:
 	var world: Node
 	var run_state: RunState
-	var wm: WaveManager
+	var gold: GoldManager
+	var tracker: XpTracker
 	var service: RewardService
-	var skill_runner: SkillRunner
-	var tracker: Node
-	## The XpTracker the case added on its own before the wave manager, or null.
-	var standalone_tracker: Node
-	## One letter per event: O reward_offered, P reward_picked, S skill_slots_changed.
-	var log := ""
-	var offer: Array = []
-	var offer_pending := false
-	var offered_picks_used: Array[int] = []
-	var picked_ids: Array[StringName] = []
-	var skips := 0
-	var empty_offers := 0
-	## True while the case holds the reward screen open.
-	var reward_open := false
+	var runner: SkillRunner
+	var offers := 0
+	var picked: Array[StringName] = []
+	var reroll_prices: Array[int] = []
 
-	func connect_log() -> void:
-		EventBus.reward_offered.connect(_on_offered)
-		EventBus.reward_picked.connect(_on_picked)
-		EventBus.skill_slots_changed.connect(_on_slots)
+	func on_offered(_cards: Array, _rerolls: int) -> void:
+		offers += 1
 
-	func disconnect_log() -> void:
-		EventBus.reward_offered.disconnect(_on_offered)
-		EventBus.reward_picked.disconnect(_on_picked)
-		EventBus.skill_slots_changed.disconnect(_on_slots)
+	func on_picked(card_id: StringName, _kind: StringName, _level: int) -> void:
+		picked.append(card_id)
 
-	func _on_offered(cards: Array, _rerolls_left: int) -> void:
-		log += "O"
-		offer = cards
-		offer_pending = true
-		offered_picks_used.append(service.state.picks_used)
-		if cards.is_empty():
-			empty_offers += 1
-
-	func _on_picked(card_id: StringName, slot_kind: StringName, _new_level: int) -> void:
-		log += "P"
-		offer_pending = false
-		picked_ids.append(card_id)
-		if slot_kind == &"SKIP":
-			skips += 1
-		# The tracker is connected first, so its pick count is already up to date here.
-		if reward_open and tracker.pending_picks <= 0:
-			reward_open = false
-
-	func _on_slots(_active: Array, _passive: Array, _levels: Dictionary) -> void:
-		log += "S"
-
-	## The cards ask for offers on their own while picks are pending; this only lets the case answer.
-	func open_reward_pick() -> void:
-		reward_open = true
+	func on_price(price: int) -> void:
+		reroll_prices.append(price)
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -80,28 +41,20 @@ func _ready() -> void:
 	print("       AUTOMATED REWARD FLOW RUNNER TEST               ")
 	print("=======================================================")
 
-	await test_three_actives_from_real_xp()
-	await test_sequential_offers()
-	await test_seed_from_run_state()
-	await test_empty_pool_mid_pick()
-	test_cheat_grant_slots()
-	await test_cheat_grant_keeps_open_offer()
-	await test_cheat_grant_empties_pool()
-	await tc_merge_pick_flow()
-	await tc_merge_skip_keeps_recipe()
-	await tc_merge_anim_blocks_input()
-	await tc_merge_run_ends_mid_effect()
-	tc_shared_skill_state()
-	tc_shared_merge_cooldowns()
-	tc_shared_grant_cooldowns()
-	tc_no_run_state_keeps_local_states()
-	await tc_merge_close_resets_cards()
-	await tc_offer_fewer_cards_resets_hidden()
+	await test_first_set_and_free_reroll()
+	await test_first_pick_free_then_paid()
+	await test_pick_loses_free_reroll()
+	await test_reroll_price_follows_level()
+	await test_swap_takes_chosen_slot()
+	await test_swap_locked_while_effect_runs()
+	await test_effect_holds_cooldown()
+	await test_tier_from_card()
+	await test_reload_draws_same_cards()
+	await test_drawer_follows_the_set()
 
 	print("=======================================================")
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	print("=======================================================\n")
-
 	if quit_when_done:
 		get_tree().quit(0 if fails == 0 else 1)
 
@@ -114,598 +67,241 @@ func assert_true(cond: bool, test_name: String) -> void:
 		failed_names.append(test_name)
 		printerr("  [FAIL] %s" % test_name)
 
-## Builds the nodes under a fresh world. Options: run_state (bool, default true), seed, wm_seed,
-## standalone_tracker, screen (bool, default true), pool.
-func _build(opts: Dictionary = {}) -> Env:
+func _build(seed_value: int = 11) -> Env:
 	TimeManager.reset()
 	var env := Env.new()
 	env.world = Node.new()
 	add_child(env.world)
-	if opts.get("run_state", true):
-		env.run_state = RunState.new()
-		env.world.add_child(env.run_state)
-		env.run_state.init_from_config(RunConfig.create_default(opts.get("seed", 0)))
-	if opts.get("standalone_tracker", false):
-		var tracker := XpTracker.new()
-		env.world.add_child(tracker)
-		env.standalone_tracker = tracker
+	env.run_state = RunState.new()
+	env.world.add_child(env.run_state)
+	env.run_state.init_from_config(RunConfig.create_default(seed_value))
+	env.gold = GoldManager.new()
+	env.world.add_child(env.gold)
+	env.tracker = XpTracker.new()
+	env.world.add_child(env.tracker)
 	env.service = RewardService.new()
-	env.service.pool = opts.get("pool", load(POOL_PATH))
+	env.service.pool = load(POOL_PATH)
 	env.world.add_child(env.service)
-	env.skill_runner = SkillRunner.new()
-	env.world.add_child(env.skill_runner)
-	env.wm = WaveManager.new()
-	env.wm.run_seed = opts.get("wm_seed", 0)
-	env.world.add_child(env.wm)
-	if opts.get("screen", true):
-		env.world.add_child(REWARD_CARDS.instantiate())
-	env.tracker = env.wm.get("_xp_tracker")
-	env.connect_log()
+	env.runner = SkillRunner.new()
+	env.world.add_child(env.runner)
+	await get_tree().process_frame
+	env.gold.gold = 0
+	env.service.state.reset()
+	EventBus.reward_offered.connect(env.on_offered)
+	EventBus.reward_picked.connect(env.on_picked)
+	EventBus.reward_reroll_price_changed.connect(env.on_price)
+	env.service.refresh_offer()
 	return env
 
 func _teardown(env: Env) -> void:
-	env.disconnect_log()
+	EventBus.reward_offered.disconnect(env.on_offered)
+	EventBus.reward_picked.disconnect(env.on_picked)
+	EventBus.reward_reroll_price_changed.disconnect(env.on_price)
 	env.world.free()
+	await get_tree().process_frame
 	TimeManager.reset()
 
-## Kills commander-hit grunts until the tracker holds at least this many pending picks.
-func _earn_picks(env: Env, picks: int) -> void:
-	var guard := 0
-	while env.tracker.pending_picks < picks and guard < 1000:
-		EventBus.enemy_died.emit(GRUNT_ID, 1, 0, env.tracker.get_kill_xp(GRUNT_ID, true), 0, Vector3.ZERO, &"HERO", true, false)
-		guard += 1
-
-## Answers each offer with the chooser (Callable: Array of cards -> card Dictionary, {} to stop)
-## until no pick is left. Returns the number of picks sent.
-func _drive_picks(env: Env, chooser: Callable) -> int:
-	var made := 0
-	for frame in MAX_FRAMES:
-		while env.offer_pending and env.reward_open:
-			var card: Dictionary = chooser.call(env.offer)
-			env.offer_pending = false
-			if card.is_empty():
-				break
-			EventBus.reward_pick_requested.emit(card["id"], card["kind"], card["next_level"])
-			made += 1
-		if not env.reward_open:
-			break
-		await get_tree().process_frame
-	return made
-
-func _first_card(cards: Array) -> Dictionary:
-	return cards[0] if not cards.is_empty() else {}
-
-func _active_or_first(cards: Array) -> Dictionary:
-	for card in cards:
-		if card["kind"] == &"ACTIVE":
+func _first_of_kind(env: Env, active: bool) -> Dictionary:
+	for card in env.service.get_current_offer():
+		if (card["kind"] == &"ACTIVE") == active:
 			return card
-	return _first_card(cards)
+	return {}
 
-func _ids(cards: Array) -> Array[StringName]:
-	var out: Array[StringName] = []
+## Fills the three active slots through the cheat grant, each at level 1.
+func _fill_actives(env: Env) -> void:
+	var ids := [&"whirlwind", &"sword_wave", &"firebomb"]
+	for i in ids.size():
+		env.service.grant(env.service.find_card_data(ids[i]), i)
+
+## Rerolls (free of charge in the test) until the set holds a new active card that needs a slot.
+func _offer_with_swap(env: Env) -> Dictionary:
+	for i in 60:
+		for card in env.service.get_current_offer():
+			if card.get("needs_slot", false) and card["kind"] == &"ACTIVE":
+				return card
+		env.service.state.rerolls_used += 1
+		env.service.refresh_offer()
+	return {}
+
+func test_first_set_and_free_reroll() -> void:
+	print("\n--- First set and free reroll ---")
+	var env := await _build()
+	var offer := env.service.get_current_offer()
+	assert_true(offer.size() == 3, "three cards are on the table at the start")
+	assert_true(env.service.get_reroll_price() == 0, "the first reroll is free")
+	assert_true(env.reroll_prices.back() == 0, "the free reroll price is sent")
+	var offers_before := env.offers
+	assert_true(env.service.reroll(), "the free reroll works with no gold")
+	assert_true(env.service.state.rerolls_used == 1 and not env.service.state.free_reroll_left, "the free reroll is used")
+	assert_true(env.offers == offers_before + 1, "a new set is sent")
+	assert_true(env.service.get_reroll_price() == 50, "the next reroll costs 50 at level 1")
+	assert_true(not env.service.reroll(), "with no gold the paid reroll is refused")
+	env.gold.gold = 60
+	assert_true(env.service.reroll() and env.gold.gold == 10, "a paid reroll takes 50 gold")
+	await _teardown(env)
+
+func test_first_pick_free_then_paid() -> void:
+	print("\n--- First pick free, then paid ---")
+	var env := await _build()
+	var card := _first_of_kind(env, true)
+	assert_true(int(card.get("price", -1)) == 0, "the first card costs nothing")
+	assert_true(env.service.pick(card["id"]), "the first pick works with no gold")
+	assert_true(env.service.state.picks_used == 1, "the pick is counted")
+	assert_true(env.picked.back() == card["id"], "reward_picked goes out")
+	assert_true(env.runner.state.active.has(card["id"]), "the skill runner has the skill in a slot")
+	var next := _first_of_kind(env, true)
+	var price := int(next.get("price", 0))
+	assert_true(price == RewardConfig.new().card_price(int(next.get("tier", 0))) and price > 0, "the next card costs the price of its tier")
+	assert_true(not env.service.pick(next["id"]), "a card the gold cannot pay is refused")
+	env.gold.gold = price + 7
+	assert_true(env.service.pick(next["id"]), "with the gold the card is taken")
+	assert_true(env.gold.gold == 7, "exactly the card price is paid")
+	await _teardown(env)
+
+func test_pick_loses_free_reroll() -> void:
+	print("\n--- A pick ends the free reroll ---")
+	var env := await _build()
+	env.service.pick(_first_of_kind(env, true)["id"])
+	assert_true(not env.service.state.free_reroll_left, "the free reroll is gone after the first pick")
+	assert_true(env.service.get_reroll_price() == 50, "the reroll now costs 50")
+	await _teardown(env)
+
+func test_reroll_price_follows_level() -> void:
+	print("\n--- Reroll price by level ---")
+	var env := await _build()
+	env.service.pick(_first_of_kind(env, true)["id"])
+	var cases := {9: 50, 10: 100, 20: 200, 40: 300, 50: 500}
+	for level: int in cases:
+		env.tracker.commander_level = level
+		assert_true(env.service.get_reroll_price() == cases[level], "level %d: reroll %d" % [level, cases[level]])
+	env.tracker.commander_level = 20
+	EventBus.level_up.emit(20, 0)
+	assert_true(env.reroll_prices.back() == 200, "a level up sends the new reroll price")
+	await _teardown(env)
+
+func test_swap_takes_chosen_slot() -> void:
+	print("\n--- Swap ---")
+	var env := await _build()
+	_fill_actives(env)
+	env.service.state.picks_used = 1
+	env.runner._cooldowns[&"sword_wave"] = 999.0
+	var card := _offer_with_swap(env)
+	assert_true(not card.is_empty(), "a new active card that needs a slot shows up")
+	if card.is_empty():
+		await _teardown(env)
+		return
+	env.gold.gold = 5000
+	assert_true(not env.service.pick(card["id"]), "without a chosen slot the swap is refused")
+	assert_true(env.gold.gold == 5000, "nothing is paid for a refused swap")
+	assert_true(env.service.pick(card["id"], 1), "the swap into slot 2 works")
+	assert_true(env.service.state.active[1] == card["id"], "the new skill sits in slot 2")
+	assert_true(not env.service.state.levels.has(&"sword_wave"), "the pushed out skill loses its level")
+	assert_true(env.service.state.get_level(card["id"]) == 1, "the new skill starts at level 1")
+	assert_true(is_equal_approx(env.runner.get_cooldown_left(1), 999.0), "cooldown is the time left of the old skill when longer")
+	_fill_actives(env)
+	var second := _offer_with_swap(env)
+	if not second.is_empty():
+		var data := env.service.find_card_data(second["id"])
+		env.runner._cooldowns[&"firebomb"] = 0.0
+		env.service.pick(second["id"], 2)
+		assert_true(is_equal_approx(env.runner.get_cooldown_left(2), data.get_value(&"cooldown", 1)), "cooldown is the full cooldown of the new skill when longer")
+	await _teardown(env)
+
+func test_swap_locked_while_effect_runs() -> void:
+	print("\n--- Swap lock ---")
+	var env := await _build()
+	_fill_actives(env)
+	env.service.state.picks_used = 1
+	var effect := Node.new()
+	env.world.add_child(effect)
+	env.runner._effects[&"whirlwind"] = effect
+	assert_true(env.runner.is_effect_running(0), "slot 1 has an effect on the field")
+	assert_true(env.service.is_slot_locked(0) and not env.service.is_slot_locked(1), "only that slot is locked")
+	var card := _offer_with_swap(env)
+	env.gold.gold = 5000
+	if not card.is_empty():
+		assert_true(not env.service.pick(card["id"], 0), "a locked slot cannot be swapped out")
+		effect.free()
+		assert_true(not env.runner.is_effect_running(0), "the lock ends with the effect")
+		assert_true(env.service.pick(card["id"], 0), "then the swap works")
+	await _teardown(env)
+
+func test_effect_holds_cooldown() -> void:
+	print("\n--- Cooldown waits for the effect ---")
+	var env := await _build()
+	_fill_actives(env)
+	env.runner._cooldowns[&"whirlwind"] = 5.0
+	var effect := Node.new()
+	env.world.add_child(effect)
+	env.runner._effects[&"whirlwind"] = effect
+	env.runner.tick(2.0)
+	assert_true(is_equal_approx(env.runner.get_cooldown_left(0), 5.0), "no cooldown counts while the effect runs")
+	effect.free()
+	env.runner.tick(2.0)
+	assert_true(is_equal_approx(env.runner.get_cooldown_left(0), 3.0), "it counts once the effect is gone")
+	await _teardown(env)
+
+func test_tier_from_card() -> void:
+	print("\n--- Tier from the card ---")
+	var env := await _build()
+	var card := _first_of_kind(env, true)
+	env.service.get_current_offer()[0]["tier"] = RewardConfig.new().tier_of(card["id"]) + 1
+	card = env.service.get_current_offer()[0]
+	env.service.pick(card["id"])
+	assert_true(env.service.state.get_tier(card["id"], -1) == int(card["tier"]), "the skill keeps the tier of its card")
+	assert_true(env.runner.is_high_tier(card["id"]), "the skill runner casts it at the high tier")
+	await _teardown(env)
+
+func test_reload_draws_same_cards() -> void:
+	print("\n--- Reload ---")
+	var env := await _build(23)
+	env.service.pick(_first_of_kind(env, true)["id"])
+	env.service.state.rerolls_used = 4
+	var before := _ids(env.service.refresh_offer())
+	var saved := env.service.state.to_dict()
+	env.service.state.reset()
+	env.service.state.from_dict(saved)
+	assert_true(_ids(env.service.refresh_offer()) == before, "the same cards come back after a reload")
+	assert_true(env.service.state.rerolls_used == 4 and not env.service.state.free_reroll_left, "rerolls and the free reroll are saved")
+	await _teardown(env)
+
+## The drawer shows the service's set with prices and badges, greys what the gold cannot pay, and
+## a click on a card takes it through the service.
+func test_drawer_follows_the_set() -> void:
+	print("
+--- Drawer ---")
+	var env := await _build()
+	var tray := TRAY_SCENE.instantiate() as RewardTray
+	env.world.add_child(tray)
+	await get_tree().process_frame
+	env.service.refresh_offer()
+	await get_tree().process_frame
+	assert_true(tray.is_showing() and tray.tray.visible, "the drawer holds the set")
+	var cards := tray.get_cards()
+	assert_true(cards[0].visible and cards[2].visible, "the three cards are filled")
+	assert_true((cards[0].get_node("Price") as Label).text == tr(&"reward.price.free"), "the first card reads free")
+	assert_true(not cards[0].disabled, "a free card can be pressed")
+	assert_true(not tray.roll.disabled, "the free reroll can be pressed with no gold")
+	var first: Dictionary = env.service.get_current_offer()[0]
+	cards[0].pressed.emit()
+	await get_tree().process_frame
+	assert_true(env.picked.has(first["id"]), "a click on a card takes it")
+	# The picked card flies on real time before the new set takes its place.
+	await get_tree().create_timer(tray.fly_time + 0.3, true, false, true).timeout
+	await get_tree().process_frame
+	var shown := (cards[0].get_node("%Name") as Label).text
+	var new_first := env.service.get_current_offer()[0]
+	assert_true((cards[0].get_parent() as Control).visible and shown == tr((new_first["data"] as SkillData).name_key)
+		and int(new_first.get("price", 0)) > 0, "the new set is shown after the pick")
+	assert_true(cards[0].disabled, "with no gold the new cards are greyed out")
+	assert_true(tray.roll.disabled, "with no gold the paid reroll is greyed out")
+	env.gold.add(5000)
+	await get_tree().process_frame
+	assert_true(not cards[0].disabled and not tray.roll.disabled, "with gold the cards and the reroll can be pressed")
+	await _teardown(env)
+
+func _ids(cards: Array) -> Array:
+	var out := []
 	for card in cards:
 		out.append(card["id"])
 	return out
-
-func test_three_actives_from_real_xp() -> void:
-	print("\n[TEST] three actives picked from real XP")
-	var env := _build()
-	await get_tree().process_frame
-	var waves := 0
-	var every_pick_drained := true
-	while waves < MAX_WAVES and env.service.state.active.count(&"") > 0:
-		waves += 1
-		_earn_picks(env, 3)
-		var earned: int = env.tracker.pending_picks
-		assert_true(earned >= 3, "tc_actives: wave %d earned %d picks from enemy deaths" % [waves, earned])
-		env.open_reward_pick()
-		var made := await _drive_picks(env, _active_or_first)
-		assert_true(made == earned, "tc_actives: wave %d made %d picks for %d earned" % [waves, made, earned])
-		every_pick_drained = every_pick_drained and not env.reward_open
-		await get_tree().process_frame
-
-	var active_ids: Array[StringName] = []
-	for id in env.service.state.active:
-		if id != &"":
-			active_ids.append(id)
-	assert_true(active_ids.size() == GameConfig.skill_slots_active, "tc_actives: %d active ids in the slots (%s)" % [active_ids.size(), active_ids])
-	assert_true(every_pick_drained, "tc_actives: every round uses all its picks")
-
-	var catalog_ids: Array[StringName] = []
-	for data in env.skill_runner.catalog:
-		catalog_ids.append(data.id)
-	for id in active_ids:
-		assert_true(catalog_ids.has(id), "tc_actives: picked active '%s' is in the SkillRunner catalog" % id)
-	for slot in GameConfig.skill_slots_active:
-		assert_true(env.skill_runner.state.active[slot] == env.service.state.active[slot],
-			"tc_actives: SkillRunner slot %d holds the same skill as the service (%s)" % [slot, env.skill_runner.state.active[slot]])
-	_teardown(env)
-
-func test_sequential_offers() -> void:
-	print("\n[TEST] offers are built one at a time")
-	var env := _build()
-	await get_tree().process_frame
-	_earn_picks(env, 3)
-	var earned: int = env.tracker.pending_picks
-	env.open_reward_pick()
-	var made := await _drive_picks(env, _first_card)
-	await get_tree().process_frame
-
-	assert_true(made == earned and made >= 3, "tc_sequential: %d picks made for %d earned" % [made, earned])
-	assert_true(env.log == "OPS".repeat(earned), "tc_sequential: log is offer, pick, slots per turn (%s)" % env.log)
-	var expected_picks_used: Array[int] = []
-	for k in earned:
-		expected_picks_used.append(k)
-	assert_true(env.offered_picks_used == expected_picks_used, "tc_sequential: offer k+1 arrives after picks_used == k+1 (%s)" % [env.offered_picks_used])
-	assert_true(env.service.state.picks_used == earned, "tc_sequential: picks_used ends at %d" % earned)
-	_teardown(env)
-
-func _first_offer_ids(env: Env) -> Array[StringName]:
-	return _ids(env.service.offer_next())
-
-## The offer the generator makes for a seed on a fresh run state.
-func _expected_ids(env: Env, run_seed: int) -> Array[StringName]:
-	var rng := RewardOfferGenerator.make_rng(run_seed, 0)
-	var cards := RewardOfferGenerator.generate(RunSkillState.new(), env.service.get_catalog(), rng, env.service.pool.cards_per_pick)
-	return _ids(cards)
-
-func test_seed_from_run_state() -> void:
-	print("\n[TEST] offer seed comes from RunState")
-	var first := _build({"seed": 12345, "wm_seed": 999, "screen": false})
-	var first_ids := _first_offer_ids(first)
-	assert_true(not first_ids.is_empty(), "tc_seed: the first offer has cards")
-	assert_true(first_ids == _expected_ids(first, 12345), "tc_seed: RunState seed wins over the wave manager seed")
-	_teardown(first)
-
-	var again := _build({"seed": 12345, "wm_seed": 1, "screen": false})
-	assert_true(_first_offer_ids(again) == first_ids, "tc_seed: same RunState seed gives the same first offer")
-	_teardown(again)
-
-	var distinct := {}
-	for run_seed in range(1, SEEDS_TO_COMPARE + 1):
-		var env := _build({"seed": run_seed, "screen": false})
-		distinct[_first_offer_ids(env)] = true
-		_teardown(env)
-	assert_true(distinct.size() > 1, "tc_seed: %d seeds give %d different first offers" % [SEEDS_TO_COMPARE, distinct.size()])
-
-	var no_run_state := _build({"run_state": false, "wm_seed": 777, "screen": false})
-	assert_true(_first_offer_ids(no_run_state) == _expected_ids(no_run_state, 777), "tc_seed: without RunState the wave manager seed is used")
-	_teardown(no_run_state)
-
-	var neither := _build({"run_state": false, "screen": false})
-	neither.wm.remove_from_group(&"wave_manager")
-	assert_true(_first_offer_ids(neither) == _expected_ids(neither, 0), "tc_seed: without both the seed is 0")
-	_teardown(neither)
-	await get_tree().process_frame
-
-func test_empty_pool_mid_pick() -> void:
-	print("\n[TEST] pool runs out while picks remain")
-	var only := SkillData.new()
-	only.id = &"flow_test_active"
-	only.kind = SkillData.Kind.ACTIVE
-	only.max_level_override = 1
-	var tiny := RewardPool.new()
-	tiny.skills = [only]
-	var env := _build({"pool": tiny})
-	await get_tree().process_frame
-	_earn_picks(env, 3)
-	var earned: int = env.tracker.pending_picks
-	env.open_reward_pick()
-	var made := await _drive_picks(env, _first_card)
-	for i in 3:
-		await get_tree().process_frame
-
-	assert_true(made == 1, "tc_empty: one real pick made (%d)" % made)
-	assert_true(not env.reward_open, "tc_empty: every pick is still used up")
-	assert_true(env.tracker.pending_picks == 0, "tc_empty: pending picks drained")
-	assert_true(env.skips == earned - 1, "tc_empty: remaining %d turns auto-skipped (%d)" % [earned - 1, env.skips])
-	assert_true(env.empty_offers == earned - 1, "tc_empty: screen told about each empty offer (%d)" % env.empty_offers)
-	assert_true(env.service.state.picks_used == earned, "tc_empty: every turn counted")
-	_teardown(env)
-
-## Records the grant signals so a case can count them.
-func _watch_grants(removed: Array, granted: Array) -> Array[Callable]:
-	var on_removed := func(card_id: StringName, slot_kind: StringName) -> void: removed.append([card_id, slot_kind])
-	var on_granted := func(card_id: StringName, slot_kind: StringName, level: int, slot: int) -> void:
-		granted.append([card_id, slot_kind, level, slot])
-	EventBus.skill_removed.connect(on_removed)
-	EventBus.skill_granted.connect(on_granted)
-	return [on_removed, on_granted]
-
-func _unwatch_grants(handlers: Array[Callable]) -> void:
-	EventBus.skill_removed.disconnect(handlers[0])
-	EventBus.skill_granted.disconnect(handlers[1])
-
-func test_cheat_grant_slots() -> void:
-	print("\n[TEST] grant a card without a pick")
-	var env := _build({"screen": false})
-	var service := env.service
-	var runner := env.skill_runner
-	var removed: Array = []
-	var granted: Array = []
-	var handlers := _watch_grants(removed, granted)
-	var pending_before: int = env.tracker.pending_picks
-
-	EventBus.skill_grant_requested.emit(&"blade_tempest", 1)
-	assert_true(service.state.active[1] == &"blade_tempest" and service.state.get_level(&"blade_tempest") == 1,
-		"tc_grant: card outside the pool goes into the chosen empty slot")
-	assert_true(runner.state.active[1] == &"blade_tempest" and runner.get_level(1) == 1,
-		"tc_grant: SkillRunner mirrors the slot and level")
-	assert_true(removed.is_empty() and granted.size() == 1 and granted[0] == [&"blade_tempest", &"ACTIVE", 1, 1],
-		"tc_grant: one skill_granted, no skill_removed")
-	assert_true(service.state.picks_used == 0 and env.tracker.pending_picks == pending_before and env.skips == 0 and env.picked_ids.is_empty(),
-		"tc_grant: no pick used and no reward_picked sent")
-
-	EventBus.skill_grant_requested.emit(&"whirlwind", 1)
-	assert_true(service.state.active[1] == &"whirlwind" and service.state.get_level(&"blade_tempest") == 0
-		and not service.state.levels.has(&"blade_tempest"),
-		"tc_grant: replacing a slot drops the old skill and its level")
-	assert_true(removed.size() == 1 and removed[0] == [&"blade_tempest", &"ACTIVE"],
-		"tc_grant: skill_removed once for the replaced skill")
-	assert_true(runner.state.active[1] == &"whirlwind" and runner.state.get_level(&"blade_tempest") == 0,
-		"tc_grant: SkillRunner drops the replaced skill")
-
-	removed.clear()
-	EventBus.skill_grant_requested.emit(&"whirlwind", 2)
-	assert_true(service.state.active[1] == &"" and service.state.active[2] == &"whirlwind"
-		and service.state.get_level(&"whirlwind") == 2 and removed.is_empty(),
-		"tc_grant: same skill moves to the other slot, +1 level, nothing removed")
-	assert_true(runner.state.active[1] == &"" and runner.state.active[2] == &"whirlwind" and runner.get_level(2) == 2,
-		"tc_grant: SkillRunner moves it too")
-
-	EventBus.skill_grant_requested.emit(&"whirlwind", 2)
-	EventBus.skill_grant_requested.emit(&"whirlwind", 2)
-	var max_level := load("res://data/skills/whirlwind.tres").get_max_level() as int
-	assert_true(service.state.get_level(&"whirlwind") == max_level and runner.get_level(2) == max_level,
-		"tc_grant: a maxed card stays at max")
-
-	granted.clear()
-	EventBus.skill_grant_requested.emit(&"mastery", 0)
-	EventBus.skill_grant_requested.emit(&"mastery", 2)
-	assert_true(service.state.get_level(&"mastery") == 2 and granted.size() == 2 and granted[1][3] == -1,
-		"tc_grant: stat card adds one stack each time and takes no slot")
-	assert_true(not service.state.active.has(&"mastery") and not service.state.passive.has(&"mastery"),
-		"tc_grant: stat card is in no slot")
-	assert_true(service.grant(load("res://data/skills/whirlwind.tres"), 9).is_empty(),
-		"tc_grant: slot out of range is refused")
-	assert_true(service.state.picks_used == 0 and env.tracker.pending_picks == pending_before,
-		"tc_grant: picks untouched after every grant")
-
-	_unwatch_grants(handlers)
-	_teardown(env)
-
-func test_cheat_grant_keeps_open_offer() -> void:
-	print("\n[TEST] grant while an offer is open")
-	var env := _build()
-	await get_tree().process_frame
-	_earn_picks(env, 2)
-	var pending: int = env.tracker.pending_picks
-	env.open_reward_pick()
-	for i in MAX_FRAMES:
-		if env.offer_pending:
-			break
-		await get_tree().process_frame
-	assert_true(env.reward_open and env.offer_pending, "tc_grant_open: offer is open")
-	var offers_before := env.log.count("O")
-	var held_before: Array[StringName] = _ids(env.offer)
-	var target: StringName = &"blade_tempest"
-	EventBus.skill_grant_requested.emit(target, 0)
-	await get_tree().process_frame
-	assert_true(_tray(env).is_showing(), "tc_grant_open: the cards stay up")
-	assert_true(env.tracker.pending_picks == pending and env.service.state.picks_used == 0 and env.picked_ids.is_empty(),
-		"tc_grant_open: no pick used")
-	assert_true(env.log.count("O") == offers_before + 1, "tc_grant_open: offer sent again")
-	assert_true(env.service.state.active[0] == target, "tc_grant_open: skill is in the slot")
-	assert_true(held_before.size() == env.offer.size(), "tc_grant_open: offer still has %d cards" % held_before.size())
-	_teardown(env)
-
-func test_cheat_grant_empties_pool() -> void:
-	print("
-[TEST] grant takes the last card of the open offer")
-	var only := SkillData.new()
-	only.id = &"flow_test_active"
-	only.kind = SkillData.Kind.ACTIVE
-	only.max_level_override = 1
-	var tiny := RewardPool.new()
-	tiny.skills = [only]
-	var env := _build({"pool": tiny})
-	await get_tree().process_frame
-	_earn_picks(env, 2)
-	var pending: int = env.tracker.pending_picks
-	env.open_reward_pick()
-	for i in MAX_FRAMES:
-		if env.offer_pending:
-			break
-		await get_tree().process_frame
-	assert_true(env.offer_pending and env.offer.size() == 1, "tc_grant_empty: the one card is on offer")
-	var empty_before: int = env.empty_offers
-	var picked_before := env.log.count("P")
-	env.service.grant(only, 0)
-	await get_tree().process_frame
-	assert_true(env.empty_offers >= empty_before + 1, "tc_grant_empty: reward_offered([]) sent")
-	assert_true(env.log.count("P") >= picked_before, "tc_grant_empty: the grant itself picks nothing")
-	# With nothing left to offer, the cards go down and the waiting picks are dropped (RWP-06).
-	for i in MAX_FRAMES:
-		if env.tracker.pending_picks == 0:
-			break
-		await get_tree().process_frame
-	assert_true(not _tray(env).is_showing(), "tc_grant_empty: the cards are taken down")
-	assert_true(env.tracker.pending_picks == 0 and env.skips == pending and env.service.state.picks_used == pending,
-		"tc_grant_empty: the %d waiting picks are dropped (%d left, %d dropped)" % [pending, env.tracker.pending_picks, env.skips])
-	_teardown(env)
-
-## Whirlwind and Sword Wave at max level in slots 2 and 1 (slot 0 empty), both ready to merge.
-func _grant_merge_ingredients(env: Env) -> void:
-	var sword_wave: SkillData = load("res://data/skills/sword_wave.tres")
-	var whirlwind: SkillData = load("res://data/skills/whirlwind.tres")
-	for i in sword_wave.get_max_level():
-		env.service.grant(sword_wave, 1)
-	for i in whirlwind.get_max_level():
-		env.service.grant(whirlwind, 2)
-
-func _tray(env: Env) -> RewardTray:
-	return env.world.find_child("RewardPick", true, false) as RewardTray
-
-## The tray's cards once they have come up and turned face up.
-func _face_up_cards(env: Env) -> Array[RewardCard]:
-	var cards := _tray(env).get_cards()
-	for i in 120:
-		if cards[0].is_visible_in_tree() and not cards[0].disabled:
-			break
-		await get_tree().create_timer(0.05, true, false, true).timeout
-	return cards
-
-func _wait_for_offer(env: Env) -> void:
-	for i in MAX_FRAMES:
-		if env.offer_pending:
-			break
-		await get_tree().process_frame
-
-func tc_merge_pick_flow() -> void:
-	print("\n[TEST] picking the merge card")
-	var env := _build()
-	await get_tree().process_frame
-	_grant_merge_ingredients(env)
-	env.skill_runner._cooldowns[&"whirlwind"] = 4.0
-	var events: Array[String] = []
-	var on_removed := func(card_id: StringName, _slot_kind: StringName) -> void: events.append("R:%s" % card_id)
-	var on_granted := func(card_id: StringName, _slot_kind: StringName, level: int, slot: int) -> void:
-		events.append("G:%s:%d:%d" % [card_id, level, slot])
-	var on_picked := func(card_id: StringName, slot_kind: StringName, level: int) -> void:
-		events.append("P:%s:%s:%d" % [card_id, slot_kind, level])
-	EventBus.skill_removed.connect(on_removed)
-	EventBus.skill_granted.connect(on_granted)
-	EventBus.reward_picked.connect(on_picked)
-	_earn_picks(env, 1)
-	env.open_reward_pick()
-	await _wait_for_offer(env)
-	var picks_before: int = env.service.state.picks_used
-	assert_true(not env.offer.is_empty() and env.offer[0]["kind"] == &"MERGE" and env.offer[0]["id"] == &"blade_tempest",
-		"tc_merge_pick_flow: the offer opens with the merge card")
-
-	EventBus.reward_pick_requested.emit(&"blade_tempest", &"MERGE", 1)
-	assert_true(events == ["R:whirlwind", "R:sword_wave", "G:blade_tempest:1:1", "P:blade_tempest:ACTIVE:1"],
-		"tc_merge_pick_flow: signal order is removed x2, granted, picked: %s" % [events])
-	var state: RunSkillState = env.service.state
-	assert_true(state.active == [&"", &"blade_tempest", &""], "tc_merge_pick_flow: service slots: %s" % [state.active])
-	assert_true(not state.levels.has(&"whirlwind") and not state.levels.has(&"sword_wave") and state.get_level(&"blade_tempest") == 1,
-		"tc_merge_pick_flow: ingredient levels gone, result at level 1")
-	var runner: SkillRunner = env.skill_runner
-	assert_true(runner.state.active == [&"", &"blade_tempest", &""], "tc_merge_pick_flow: SkillRunner slots match: %s" % [runner.state.active])
-	assert_true(runner.get_level(1) == 1 and runner.get_cooldown_left(1) == 0.0, "tc_merge_pick_flow: result is level 1 and ready")
-	assert_true(not runner._cooldowns.has(&"whirlwind") and not runner._cooldowns.has(&"sword_wave"),
-		"tc_merge_pick_flow: ingredient cooldowns cleared")
-	assert_true(state.picks_used == picks_before + 1, "tc_merge_pick_flow: the merge used exactly one pick")
-	for i in MAX_FRAMES:
-		if not env.reward_open:
-			break
-		await get_tree().process_frame
-	assert_true(env.tracker.pending_picks == 0 and not env.reward_open,
-		"tc_merge_pick_flow: pending picks 0 and the screen is closed")
-	assert_true(env.picked_ids.count(&"blade_tempest") == 1, "tc_merge_pick_flow: one reward_picked for the merge")
-	EventBus.skill_removed.disconnect(on_removed)
-	EventBus.skill_granted.disconnect(on_granted)
-	EventBus.reward_picked.disconnect(on_picked)
-	_teardown(env)
-
-func tc_merge_skip_keeps_recipe() -> void:
-	print("\n[TEST] skipping keeps the merge card for the next offer")
-	var env := _build()
-	await get_tree().process_frame
-	_grant_merge_ingredients(env)
-	var events: Array[String] = []
-	var on_removed := func(card_id: StringName, _slot_kind: StringName) -> void: events.append("R:%s" % card_id)
-	var on_granted := func(card_id: StringName, _slot_kind: StringName, _level: int, _slot: int) -> void: events.append("G:%s" % card_id)
-	EventBus.skill_removed.connect(on_removed)
-	EventBus.skill_granted.connect(on_granted)
-	_earn_picks(env, 2)
-	env.open_reward_pick()
-	await _wait_for_offer(env)
-	var slots_before: Array[StringName] = env.service.state.active.duplicate()
-	env.offer_pending = false
-	env.service.skip()
-	await _wait_for_offer(env)
-	assert_true(events.is_empty() and env.service.state.active == slots_before, "tc_merge_skip: skipping changes no slot and removes nothing")
-	assert_true(env.skips == 1 and not env.offer.is_empty() and env.offer[0]["kind"] == &"MERGE", "tc_merge_skip: the next offer still opens with the merge card")
-	EventBus.skill_removed.disconnect(on_removed)
-	EventBus.skill_granted.disconnect(on_granted)
-	_teardown(env)
-
-func tc_merge_anim_blocks_input() -> void:
-	print("\n[TEST] the merge effect locks the other cards")
-	var env := _build()
-	await get_tree().process_frame
-	_grant_merge_ingredients(env)
-	var requests: Array[String] = []
-	var on_pick := func(card_id: StringName, _kind: StringName, _level: int) -> void: requests.append("pick:%s" % card_id)
-	EventBus.reward_pick_requested.connect(on_pick)
-	_earn_picks(env, 1)
-	env.open_reward_pick()
-	await _wait_for_offer(env)
-	var cards := await _face_up_cards(env)
-	var merge_card := cards[0]
-	assert_true(not env.offer.is_empty() and env.offer[0]["kind"] == &"MERGE" and not merge_card.disabled,
-		"tc_merge_anim: the merge card is first and enabled")
-	merge_card.pressed.emit()
-	var others_locked := true
-	for i in range(1, cards.size()):
-		others_locked = others_locked and (cards[i].disabled or not cards[i].is_visible_in_tree())
-	assert_true(others_locked, "tc_merge_anim: pressing the merge card locks the other cards at once")
-	assert_true(not merge_card.disabled, "tc_merge_anim: the pressed card stays enabled")
-	await get_tree().create_timer(0.3, true, false, true).timeout
-	assert_true(requests.is_empty() and env.picked_ids.is_empty() and env.reward_open,
-		"tc_merge_anim: no request and no pick while the effect runs")
-	for i in 120:
-		if not env.picked_ids.is_empty():
-			break
-		await get_tree().create_timer(0.1, true, false, true).timeout
-	assert_true(requests == ["pick:blade_tempest"], "tc_merge_anim: exactly one pick request after the effect: %s" % [requests])
-	assert_true(env.picked_ids.count(&"blade_tempest") == 1 and env.picked_ids.size() == 1, "tc_merge_anim: exactly one reward_picked")
-	assert_true(env.service.state.active == [&"", &"blade_tempest", &""], "tc_merge_anim: the result sits in the lower ingredient slot: %s" % [env.service.state.active])
-	EventBus.reward_pick_requested.disconnect(on_pick)
-	_teardown(env)
-
-func tc_merge_run_ends_mid_effect() -> void:
-	print("\n[TEST] the run ends while the merge effect runs")
-	var env := _build()
-	await get_tree().process_frame
-	_grant_merge_ingredients(env)
-	var requests: Array[String] = []
-	var on_pick := func(card_id: StringName, _kind: StringName, _level: int) -> void: requests.append("pick:%s" % card_id)
-	EventBus.reward_pick_requested.connect(on_pick)
-	_earn_picks(env, 1)
-	env.open_reward_pick()
-	await _wait_for_offer(env)
-	var cards := await _face_up_cards(env)
-	cards[0].pressed.emit()
-	await get_tree().create_timer(0.2, true, false, true).timeout
-	EventBus.run_ended.emit(&"ABANDONED", {})
-	assert_true(not _tray(env).is_showing(), "tc_merge_run_end: the cards are gone")
-	await get_tree().create_timer(5.0, true, false, true).timeout
-	assert_true(requests.is_empty() and env.picked_ids.is_empty(), "tc_merge_run_end: no pick request and no reward_picked after the late effect: %s" % [requests])
-	EventBus.reward_pick_requested.disconnect(on_pick)
-	_teardown(env)
-
-## Last skill_cooldown_changed per slot id, as [left, total].
-func _watch_cooldowns(last: Dictionary) -> Callable:
-	var on_cooldown := func(slot_id: StringName, left: float, total: float) -> void: last[slot_id] = [left, total]
-	EventBus.skill_cooldown_changed.connect(on_cooldown)
-	return on_cooldown
-
-func tc_shared_skill_state() -> void:
-	print("
-[TEST] one skill state for the whole run")
-	var env := _build({"screen": false})
-	var run_state := env.run_state
-	assert_true(is_same(env.service.state, run_state.skill_state), "tc_shared: the reward service uses the state of RunState")
-	assert_true(is_same(env.skill_runner.state, run_state.skill_state), "tc_shared: the skill runner uses the state of RunState")
-
-	var offer := env.service.offer_next()
-	var card := _active_or_first(offer)
-	assert_true(env.service.pick(card["id"], card["kind"], card["next_level"]), "tc_shared_run: a card is picked")
-	env.service.offer_next()
-	assert_true(env.service.skip(), "tc_shared_run: the next offer is skipped")
-	assert_true(run_state.active_slots.has(card["id"]) or run_state.passive_slots.has(card["id"]) or run_state.stat_stacks.has(card["id"]),
-		"tc_shared_run: RunState reads the picked card")
-	assert_true(run_state.reward_picks_used == 2, "tc_shared_run: RunState counts the pick and the skip")
-
-	var state_before := run_state.skill_state
-	run_state.init_from_config(RunConfig.create_default(0))
-	assert_true(is_same(run_state.skill_state, state_before) and is_same(env.service.state, state_before),
-		"tc_shared_reset: a new config keeps the same state object")
-	assert_true(run_state.active_slots == [&"", &"", &""] and run_state.active_slots.size() == GameConfig.skill_slots_active,
-		"tc_shared_reset: slots are empty: %s" % [run_state.active_slots])
-	assert_true(run_state.reward_picks_used == 0 and run_state.stat_stacks.is_empty(),
-		"tc_shared_reset: picks and levels are cleared")
-	_teardown(env)
-
-func tc_shared_merge_cooldowns() -> void:
-	print("
-[TEST] merge with the shared state updates the cooldowns")
-	var env := _build({"screen": false})
-	_grant_merge_ingredients(env)
-	var runner: SkillRunner = env.skill_runner
-	runner._cooldowns[&"whirlwind"] = 4.0
-	var last: Dictionary = {}
-	var on_cooldown := _watch_cooldowns(last)
-	env.service.offer_next()
-	assert_true(env.service.pick(&"blade_tempest", &"MERGE", 1), "tc_shared_merge: the merge card is picked")
-	assert_true(last.get(&"skill_2", [-1.0, -1.0])[1] > 0.0, "tc_shared_merge: the lower ingredient slot shows the merged skill")
-	assert_true(last.get(&"skill_3") == [0.0, 0.0], "tc_shared_merge: the higher slot shows no cooldown: %s" % [last.get(&"skill_3")])
-	assert_true(not runner._cooldowns.has(&"whirlwind") and not runner._cooldowns.has(&"sword_wave"),
-		"tc_shared_merge: the ingredient cooldowns are gone")
-	assert_true(runner.state.active == [&"", &"blade_tempest", &""], "tc_shared_merge: slots: %s" % [runner.state.active])
-	EventBus.skill_cooldown_changed.disconnect(on_cooldown)
-	_teardown(env)
-
-func tc_shared_grant_cooldowns() -> void:
-	print("
-[TEST] grant with the shared state empties the old slot display")
-	var env := _build({"screen": false})
-	var whirlwind: SkillData = load("res://data/skills/whirlwind.tres")
-	var last: Dictionary = {}
-	var on_cooldown := _watch_cooldowns(last)
-	env.service.grant(whirlwind, 0)
-	assert_true(last.get(&"skill_1", [-1.0, -1.0])[1] > 0.0, "tc_shared_grant: the chosen slot shows the skill")
-	env.service.grant(whirlwind, 2)
-	assert_true(last.get(&"skill_1") == [0.0, 0.0], "tc_shared_grant: the slot the skill left shows no cooldown: %s" % [last.get(&"skill_1")])
-	assert_true(last.get(&"skill_3", [-1.0, -1.0])[1] > 0.0, "tc_shared_grant: the new slot shows the skill")
-	env.skill_runner._cooldowns[&"whirlwind"] = 4.0
-	assert_true(env.skill_runner._cooldowns.has(&"whirlwind"), "tc_shared_grant: whirlwind is cooling down before it is pushed out")
-	var blade: SkillData = load("res://data/skills/blade_tempest.tres")
-	env.service.grant(blade, 2)
-	assert_true(not env.skill_runner._cooldowns.has(&"whirlwind"), "tc_shared_grant: the pushed-out skill loses its cooldown")
-	assert_true(last.get(&"skill_3", [-1.0, -1.0])[0] == 0.0 and last.get(&"skill_3", [-1.0, -1.0])[1] > 0.0,
-		"tc_shared_grant: the slot shows the new skill ready, not the old cooldown: %s" % [last.get(&"skill_3")])
-	EventBus.skill_cooldown_changed.disconnect(on_cooldown)
-	_teardown(env)
-
-func tc_no_run_state_keeps_local_states() -> void:
-	print("
-[TEST] without a RunState each node keeps its own state")
-	var env := _build({"run_state": false, "screen": false})
-	assert_true(not is_same(env.service.state, env.skill_runner.state), "tc_local: the two states are separate objects")
-	env.service.grant(load("res://data/skills/whirlwind.tres"), 1)
-	assert_true(env.service.state.active[1] == &"whirlwind" and env.skill_runner.state.active[1] == &"whirlwind"
-		and env.skill_runner.get_level(1) == 1, "tc_local: a grant still reaches the runner through the signals")
-
-func tc_merge_close_resets_cards() -> void:
-	print("
-[TEST] the run ending mid-effect resets the merge card")
-	var env := _build()
-	await get_tree().process_frame
-	_grant_merge_ingredients(env)
-	_earn_picks(env, 1)
-	env.open_reward_pick()
-	await _wait_for_offer(env)
-	var card := (await _face_up_cards(env))[0]
-	card.pressed.emit()
-	await get_tree().create_timer(0.8, true, false, true).timeout
-	EventBus.run_ended.emit(&"ABANDONED", {})
-	var result := card.find_child("MergeResult", true, false) as CanvasItem
-	var ingredient := card.find_child("IngredientA", true, false) as CanvasItem
-	var fx := card.find_child("FxLayer", true, false) as Control
-	assert_true(fx.get_child_count() == 0, "tc_merge_close_reset: no dot left")
-	assert_true(result.modulate == Color.WHITE and ingredient.modulate == Color.WHITE,
-		"tc_merge_close_reset: result and ingredient are plain white")
-	card.mouse_entered.emit()
-	assert_true(not card._merging, "tc_merge_close_reset: the card is no longer merging")
-	_teardown(env)
-
-func tc_offer_fewer_cards_resets_hidden() -> void:
-	print("
-[TEST] an offer with fewer cards resets the hidden cards")
-	var env := _build()
-	await get_tree().process_frame
-	_grant_merge_ingredients(env)
-	_earn_picks(env, 1)
-	env.open_reward_pick()
-	await _wait_for_offer(env)
-	var merge_card := (await _face_up_cards(env))[0]
-	merge_card.pressed.emit()
-	await get_tree().create_timer(0.8, true, false, true).timeout
-	EventBus.reward_offered.emit([], 0)
-	var fx := merge_card.find_child("FxLayer", true, false) as Control
-	assert_true(not merge_card.is_visible_in_tree() and fx.get_child_count() == 0 and not merge_card._merging,
-		"tc_offer_fewer: the hidden merge card has its effect reset")
-	_teardown(env)

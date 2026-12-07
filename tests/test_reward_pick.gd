@@ -1,18 +1,24 @@
 extends Node
-## Plays the XP tracker around the reward cards at the bottom of the screen; RewardService is the
-## real one. 1: one more pending pick (press several times to queue them). 2: fill some skill slots.
-## 3: pause or resume, as Pause and the boss intro do (the cards turn read-only). 4: build a heal
-## station (unlocks its card). Hover a card to raise it and click it to pick.
+## Plays the reward cards at the bottom of the screen with the real RewardService and a gold manager.
+## 1: add 500 gold. 2: raise the commander level by 10 (odds and reroll price). 3: pause or resume, as
+## Pause and the boss intro do (the cards turn read-only). Hover a card to raise it, click it to take
+## it, use the buttons to reroll or fold the cards. Take three active cards to see the swap choice.
 
-var _pending := 0
 var _paused := false
+var _gold: GoldManager
+var _tracker: XpTracker
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_gold = GoldManager.new()
+	add_child(_gold)
+	_tracker = XpTracker.new()
+	add_child(_tracker)
 	EventBus.reward_pick_requested.connect(func(id: StringName, kind: StringName, level: int) -> void:
 		print("reward_pick_requested ", id, " ", kind, " ", level))
-	EventBus.reward_picked.connect(_on_reward_picked)
+	EventBus.reward_picked.connect(func(id: StringName, kind: StringName, level: int) -> void:
+		print("reward_picked ", id, " ", kind, " ", level))
 	EventBus.run_started.emit()
 
 
@@ -22,12 +28,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	match key.keycode:
 		KEY_1:
-			_pending += 1
-			print("pending picks: ", _pending)
-			EventBus.xp_changed.emit(0.0, 2, 10.0, _pending)
+			_gold.add(500)
+			print("gold: ", _gold.gold)
 		KEY_2:
-			EventBus.skill_slots_changed.emit([&"whirlwind", &"", &""], [&"sharpness", &"vitality", &""],
-				{&"whirlwind": 2, &"sharpness": 1, &"vitality": 3})
+			_tracker.commander_level += 10
+			EventBus.level_up.emit(_tracker.commander_level, 0)
+			print("level: ", _tracker.commander_level)
 		KEY_3:
 			_paused = not _paused
 			if _paused:
@@ -35,10 +41,3 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				TimeManager.release_pause(TimeManager.REASON_USER)
 			print("paused: ", _paused)
-
-
-## Same order as the real run: the XP tracker counts the pick, then the slots are updated.
-func _on_reward_picked(card_id: StringName, slot_kind: StringName, new_level: int) -> void:
-	print("reward_picked ", card_id, " ", slot_kind, " ", new_level)
-	_pending = maxi(0, _pending - 1)
-	EventBus.xp_changed.emit(0.0, 2, 10.0, _pending)

@@ -10,6 +10,12 @@ var levels: Dictionary[StringName, int] = {}  # skill or stat id -> level / stac
 var flags: Dictionary[StringName, bool] = {}
 ## Picks used this run, skips included; seeds the reward RNG.
 var picks_used: int = 0
+## Rerolls made this run; seeds the reward RNG with picks_used.
+var rerolls_used: int = 0
+## The one free reroll of a run, only usable before the first pick.
+var free_reroll_left: bool = true
+## Rarity tier (RewardConfig.Tier) of each active skill in a slot, fixed from the card that brought it.
+var tiers: Dictionary[StringName, int] = {}
 
 func _init() -> void:
 	reset()
@@ -23,7 +29,10 @@ func reset() -> void:
 	passive.fill(&"")
 	levels.clear()
 	flags.clear()
+	tiers.clear()
 	picks_used = 0
+	rerolls_used = 0
+	free_reroll_left = true
 
 func get_level(id: StringName) -> int:
 	return levels.get(id, 0)
@@ -74,47 +83,30 @@ func take(data: SkillData) -> Dictionary:
 		"new_level": new_level,
 	}
 
-## True when the recipe is valid, both ingredients sit in slots of the result's group at max level,
-## and the result is not owned.
-func can_merge(recipe: MergeRecipe) -> bool:
-	if recipe == null or not recipe.validate().is_empty():
-		return false
-	if get_level(recipe.result.id) > 0:
-		return false
-	return _is_maxed_in_slot(recipe.ingredient_a, recipe.result.kind) and _is_maxed_in_slot(recipe.ingredient_b, recipe.result.kind)
+func get_tier(id: StringName, fallback: int = 0) -> int:
+	return tiers.get(id, fallback)
 
-## Pure state change, no signal, picks_used untouched. Both ingredients leave their slots and levels;
-## the result takes the lower of their two slots at level 1, the other slot stays empty.
-## Returns {"slot_kind", "slot_index", "new_level": 1, "removed": [a.id, b.id]}, {} when can_merge is false.
-func merge(recipe: MergeRecipe) -> Dictionary:
-	if not can_merge(recipe):
+## Puts a slotted card into slot_index of its group at level 1, taking out the card that sat there.
+## Pure state change, no signal. Returns {"slot_kind", "slot_index", "new_level": 1, "removed": id or &""},
+## {} for a stat card, a bad slot or a card already in a slot.
+func swap_in(data: SkillData, slot_index: int) -> Dictionary:
+	if data == null or not data.is_slotted():
 		return {}
-	var slots := _slot_array(recipe.result.kind)
-	var index_a := slots.find(recipe.ingredient_a.id)
-	var index_b := slots.find(recipe.ingredient_b.id)
-	var slot_index := mini(index_a, index_b)
-	slots[index_a] = &""
-	slots[index_b] = &""
-	slots[slot_index] = recipe.result.id
-	levels.erase(recipe.ingredient_a.id)
-	levels.erase(recipe.ingredient_b.id)
-	levels[recipe.result.id] = 1
+	var slots := _slot_array(data.kind)
+	if slot_index < 0 or slot_index >= slots.size() or slots.has(data.id):
+		return {}
+	var removed := slots[slot_index]
+	if removed != &"":
+		levels.erase(removed)
+		tiers.erase(removed)
+	slots[slot_index] = data.id
+	levels[data.id] = 1
 	return {
-		"slot_kind": StringName(SkillData.Kind.keys()[recipe.result.kind]),
+		"slot_kind": StringName(SkillData.Kind.keys()[data.kind]),
 		"slot_index": slot_index,
 		"new_level": 1,
-		"removed": [recipe.ingredient_a.id, recipe.ingredient_b.id],
+		"removed": removed,
 	}
-
-## True when some recipe in the list has this id as an ingredient and its result is owned.
-func is_merged_away(id: StringName, recipes: Array[MergeRecipe]) -> bool:
-	for recipe in recipes:
-		if recipe != null and recipe.result != null and recipe.has_ingredient(id) and get_level(recipe.result.id) > 0:
-			return true
-	return false
-
-func _is_maxed_in_slot(data: SkillData, kind: SkillData.Kind) -> bool:
-	return _slot_array(kind).has(data.id) and is_maxed(data)
 
 func _slot_array(kind: SkillData.Kind) -> Array[StringName]:
 	return active if kind == SkillData.Kind.ACTIVE else passive
@@ -126,6 +118,9 @@ func to_dict() -> Dictionary:
 		"levels": levels.duplicate(),
 		"flags": flags.duplicate(),
 		"picks_used": picks_used,
+		"rerolls_used": rerolls_used,
+		"free_reroll_left": free_reroll_left,
+		"tiers": tiers.duplicate(),
 	}
 
 func from_dict(d: Dictionary) -> void:
@@ -141,3 +136,8 @@ func from_dict(d: Dictionary) -> void:
 	for key in saved_flags:
 		flags[StringName(key)] = bool(saved_flags[key])
 	picks_used = int(d.get("picks_used", 0))
+	rerolls_used = int(d.get("rerolls_used", 0))
+	free_reroll_left = bool(d.get("free_reroll_left", picks_used == 0))
+	var saved_tiers: Dictionary = d.get("tiers", {})
+	for key in saved_tiers:
+		tiers[StringName(key)] = int(saved_tiers[key])
