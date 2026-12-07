@@ -15,15 +15,35 @@ const FLOOR_TOLERANCE: float = 0.000001
 @export var mithril_reward: PackedInt32Array = PackedInt32Array()
 
 
-## Gold multiplier of `wave`; past the table it follows the per-wave growth formula.
+## Gold multiplier of `wave`. With GameConfig.gold_wave_points filled it is read from those points
+## (straight line between two points, flat after the last); otherwise from the per-wave rows, and past
+## the table from the per-wave growth formula.
 func get_gold_mult(wave: int) -> float:
 	var w := _clamp_wave(wave)
+	if not GameConfig.gold_wave_points.is_empty():
+		return snappedf(gold_mult_at_points(w, GameConfig.gold_wave_points, GameConfig.gold_mult_points), SNAP_STEP)
 	if w > GameConfig.victory_wave:
 		return _gold_mult_formula(w)
 	if w > gold_mult.size():
 		_report_missing_row("gold_mult", w, gold_mult.size())
 		return _gold_mult_formula(w)
 	return snappedf(gold_mult[w - 1], SNAP_STEP)
+
+
+## Value at wave on the line through (waves[i], mults[i]); the first value before the first point and
+## the last one after the last point.
+static func gold_mult_at_points(wave: int, waves: PackedInt32Array, mults: PackedFloat32Array) -> float:
+	var count := mini(waves.size(), mults.size())
+	if count == 0:
+		return 1.0
+	if wave <= waves[0]:
+		return mults[0]
+	for i in range(1, count):
+		if wave <= waves[i]:
+			var span := float(waves[i] - waves[i - 1])
+			var t := float(wave - waves[i - 1]) / span if span > 0.0 else 1.0
+			return lerpf(mults[i - 1], mults[i], t)
+	return mults[count - 1]
 
 
 ## XP multiplier of `wave`; 1.0 past the table.

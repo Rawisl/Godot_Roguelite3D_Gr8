@@ -116,9 +116,9 @@ func test_data_tables() -> void:
 	assert_true(wave.damage_type == Enums.DamageType.SLASH, "Sword Wave is SLASH")
 	assert_true(bomb.damage_type == Enums.DamageType.BLAST, "Firebomb is BLAST")
 	for i in 3:
-		assert_true(is_equal_approx(wave.get_value(&"damage", i + 1), [35.0, 42.0, 50.0][i]), "Sword Wave level %d damage" % [i + 1])
+		assert_true(is_equal_approx(wave.get_value(&"damage", i + 1), [175.0, 210.0, 250.0][i]), "Sword Wave level %d damage" % [i + 1])
 		assert_true(is_equal_approx(wave.get_value(&"width", i + 1), [3.0, 3.5, 4.0][i]), "Sword Wave level %d width" % [i + 1])
-		assert_true(is_equal_approx(bomb.get_value(&"dps", i + 1), [12.0, 15.0, 18.0][i]), "Firebomb level %d damage per second" % [i + 1])
+		assert_true(is_equal_approx(bomb.get_value(&"dps", i + 1), [60.0, 75.0, 90.0][i]), "Firebomb level %d damage per second" % [i + 1])
 		assert_true(is_equal_approx(bomb.get_value(&"radius", i + 1), [2.5, 3.0, 3.5][i]), "Firebomb level %d radius" % [i + 1])
 	assert_true(is_equal_approx(wave.get_value(&"cooldown", 1), 5.0) and is_equal_approx(bomb.get_value(&"cooldown", 1), 8.0), "cooldowns 5 s and 8 s")
 	assert_true(SkillRunner.SKILLS.has(wave) and SkillRunner.SKILLS.has(bomb), "SkillRunner knows both skills")
@@ -800,10 +800,6 @@ func test_reward_slots() -> void:
 	assert_true(last.levels == {&"sword_wave": 1, &"whirlwind": 2}, "picking an owned card raises it from 1 to 2")
 	assert_true(last.active == [&"sword_wave", &"whirlwind", &""], "the slots do not move on a level-up")
 
-	service.offer_next()
-	emitted.clear()
-	service.skip()
-	assert_true(emitted.size() == 1 and emitted[0].levels == {&"sword_wave": 1, &"whirlwind": 2}, "a skip announces the slots")
 	emitted.clear()
 	EventBus.run_started.emit()
 	assert_true(emitted.size() == 1 and emitted[0].active == [&"", &"", &""] and emitted[0].levels.is_empty(), "a new run announces empty slots")
@@ -812,13 +808,14 @@ func test_reward_slots() -> void:
 	await get_tree().process_frame
 
 
-## Offers until the card shows up (skipping the offers without it), then picks it.
+## Draws sets until the card shows up, then takes it for free (the test has no gold).
 func _pick(service: RewardService, card_id: StringName) -> bool:
-	for i in 40:
-		for card in service.offer_next():
+	for i in 80:
+		for card in service.refresh_offer():
 			if card.get("id") == card_id:
-				return service.pick(card_id, &"", 0)
-		service.skip()
+				card["price"] = 0
+				return service.pick(card_id)
+		service.state.rerolls_used += 1
 	return false
 
 

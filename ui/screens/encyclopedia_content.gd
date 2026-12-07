@@ -93,7 +93,6 @@ const WORLD := {
 	"encyclopedia.bo_bai_dot_quai": ["deck", ["cards", "boss", "spawn", "curse", "old"]],
 }
 const WORLD_ICONS := {"curse.swift": "res://art/icons/curse_swift_icon.png", "curse.armored": "res://art/icons/curse_armored_icon.png"}
-const SKILL_MERGE := ["skill.whirlwind.name", "skill.sword_wave.name", "skill.blade_tempest.name"]
 ## Weapon params stored as fractions that the pages show as percents; every other param shows as is.
 const PERCENT_PARAMS: Array[StringName] = [&"burn_total_pct", &"chain_damage_pct", &"frost_slow_pct",
 	&"rampage_hp_hi", &"rampage_hp_mid", &"rampage_hp_lo", &"rampage_bonus_hi", &"rampage_bonus_mid", &"rampage_bonus_lo"]
@@ -564,16 +563,6 @@ func _skill() -> void:
 	_lore_block(data.icon,"encyclopedia.mo_ta",body)
 	_text(_section(self,"encyclopedia.dieu_kien_xuat_hien"),tr(when))
 	_text(_section(self,"encyclopedia.dac_diem"),_lore("notes"))
-	if entry in SKILL_MERGE:
-		var recipe := _section(self,"encyclopedia.cong_thuc_ghep")
-		var row := _grid(recipe,5)
-		for token: String in [SKILL_MERGE[0],"+",SKILL_MERGE[1],"=",SKILL_MERGE[2]]:
-			var part := token in SKILL_MERGE
-			var slot := _cell(row,token,DARK if part else OCHRE,part,21)
-			slot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			slot.size_flags_horizontal = SIZE_EXPAND_FILL if part else SIZE_FILL
-			slot.custom_minimum_size.x = 0.0 if part else 36.0
-		_text(recipe,tr("bestiary.skill.merge_note"))
 
 ## Pages without entries (weather, wave curses, status effects, the wave deck): headed text blocks.
 func _world() -> void:

@@ -107,7 +107,7 @@ func test_slots_and_levels() -> void:
 func test_whirlwind_table() -> void:
 	print("\n[GROUP 2] Whirlwind numbers from SkillData")
 	var data: SkillData = load("res://data/skills/whirlwind.tres")
-	var damage := [30.0, 38.0, 46.0]
+	var damage := [150.0, 190.0, 230.0]
 	var cooldown := [6.0, 5.5, 5.0]
 	for i in 3:
 		assert_true(is_equal_approx(data.get_value(&"damage", i + 1), damage[i]), "level %d damage %d" % [i + 1, damage[i]])

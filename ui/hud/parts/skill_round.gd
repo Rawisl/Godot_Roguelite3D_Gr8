@@ -1,13 +1,9 @@
 class_name SkillRound
 extends SkillCell
-## A round skill slot of the HUD: the whole icon, whose own rim is the outline (a red ring is added for a
-## merged skill), a dark wedge with the seconds left while cooling down and the key in a small round badge
+## A round skill slot of the HUD: the whole icon, whose own rim is the outline, a dark wedge with the seconds left while cooling down and the key in a small round badge
 ## at the top left, with the level dots on the bottom of the rim. Only the disc takes the mouse.
 
 @export var back_color := Color(0.2471, 0.2039, 0.1725, 0.96)
-## Outline of a merged skill.
-@export var merged_border_color := Color(0.898, 0.282, 0.302)
-@export var border_width := 2.5
 ## Space between the disc's edge and the dark fill behind the icon, so the fill never peeks past the rim.
 @export var back_inset := 2.0
 ## Brightness the cell flashes to when a cooldown ends.
@@ -15,11 +11,6 @@ extends SkillCell
 @export var flash_time := 0.3
 ## Seconds from which the countdown shows whole numbers; below it shows one decimal.
 @export var whole_seconds_from := 3.0
-
-var merged := false:
-	set(value):
-		merged = value
-		queue_redraw()
 
 var _tint := Color.WHITE
 var _was_cooling := false
@@ -91,5 +82,3 @@ func _draw() -> void:
 	draw_colored_polygon(circle_points(size, back_inset), back_color)
 	if skill.icon != null:
 		draw_texture_rect(skill.icon, Rect2(Vector2.ZERO, size), false, _tint)
-	if merged:
-		draw_arc(center, radius - border_width * 0.5, 0.0, TAU, 64, merged_border_color, border_width, true)

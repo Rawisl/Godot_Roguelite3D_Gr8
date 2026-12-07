@@ -137,13 +137,13 @@ func test_upgrade_card() -> void:
 	assert_true(_service.get_tower_levels() == {&"arrow": [3], &"cannon": [1]}, "tower levels by type")
 	EventBus.reward_picked.emit(TowerCards.UPGRADE_CANNON, &"STAT", 1)
 	assert_true(_service.find_slot(&"W2").tower.level == 2, "cannon card upgrades the cannon tower")
-	var generator_ok := not RewardOfferGenerator.get_weight(RunSkillState.new(),
-			load("res://data/skills/tower_upgrade_arrow.tres"), [], {&"arrow": [3]}) > 0
+	var generator_ok := not RewardOfferGenerator.can_offer(RunSkillState.new(),
+			load("res://data/skills/tower_upgrade_arrow.tres"), {&"arrow": [3]})
 	assert_true(generator_ok, "upgrade card not offered when every tower of the type is maxed")
-	assert_true(RewardOfferGenerator.get_weight(RunSkillState.new(),
-			load("res://data/skills/tower_wound.tres"), [], {&"arrow": [3]}) > 0, "wound card offered with an arrow tower")
-	assert_true(RewardOfferGenerator.get_weight(RunSkillState.new(),
-			load("res://data/skills/tower_frost.tres"), [], {&"arrow": [1]}) == 0, "frost card needs a cannon tower")
+	assert_true(RewardOfferGenerator.can_offer(RunSkillState.new(),
+			load("res://data/skills/tower_wound.tres"), {&"arrow": [3]}), "wound card offered with an arrow tower")
+	assert_true(not RewardOfferGenerator.can_offer(RunSkillState.new(),
+			load("res://data/skills/tower_frost.tres"), {&"arrow": [1]}), "frost card needs a cannon tower")
 
 func test_wall_repair_heals_only() -> void:
 	print("\n--- Wall repair ---")

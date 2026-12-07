@@ -241,7 +241,7 @@ func test_gold_and_level() -> void:
 	EventBus.level_up.connect(_count_level_up)
 	var gained: bool = _panel.add_level()
 	assert_true(gained and tracker.commander_level == level_before + 1
-		and tracker.pending_picks == picks_before + 1 and _level_up_count == 1,
+		and tracker.pending_picks == picks_before and _level_up_count == 1,
 		"test_d2_add_level_gains_one_level")
 	_panel.add_level()
 	EventBus.level_up.disconnect(_count_level_up)
@@ -261,7 +261,7 @@ func test_skill_picker() -> void:
 		ids.append(id)
 		kinds.append(service.find_card_data(id).kind)
 	assert_true(ids.has(&"blade_tempest") and ids.has(&"whirlwind") and ids.has(&"sharpness")
-		and ids.has(&"mastery") and ids.size() >= service.get_catalog().size() + 1
+		and ids.has(&"mastery") and ids.size() >= service.get_catalog().size()
 		and kinds.has(SkillData.Kind.ACTIVE) and kinds.has(SkillData.Kind.PASSIVE) and kinds.has(SkillData.Kind.STAT)
 		and not _panel.skill_option.get_item_text(0).begins_with("skill."),
 		"test_d2_skill_list_holds_pool_cards_and_blade_tempest")

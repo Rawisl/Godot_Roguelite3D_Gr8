@@ -342,6 +342,8 @@ Biến thể (Theme Type Variation) cho TV4 dùng khi cần:
 | RewardFrameActive, RewardFramePassive, RewardFrameStat, RewardFrameMerge | Panel | chỉ viền 8 px theo loại thẻ: `ui_card_active`, `ui_card_passive`, `ui_card_stat`, `ui_card_merge` |
 | RewardKindActive, RewardKindPassive, RewardKindStat, RewardKindMerge | PanelContainer | dải nhãn loại thẻ, nền theo loại, bo 8 px |
 | RewardKindLabel, RewardKindLabelLight | Label | chữ trên dải: `ui_bg` (dải vàng), `ui_text` (dải tím, xanh dương, xanh lá), cỡ 20 |
+| Huy hiệu bậc trên lá (ngăn kéo thưởng) | `@export` `tier_fills`, `tier_borders` của `RewardTray` (`ui/screens/reward_pick.gd`) | nền / viền theo bậc: C `#53504A` / `#D2C8B4`, B `#255877` / `#8EDFFF`, A `#5B2A7A` / `#D9A6FF`, S `#7A5418` / `#FFD76A` |
+| Ô chọn skill để swap (ngăn kéo thưởng) | `@export` `swap_icon_tint`, `swap_back_color`, `swap_border_color`, `swap_hover_border_color`, `swap_name_color`, `swap_name_outline_color` của `RewardTray` | icon làm tối `#8C8C8C`, nền `#1F140F` 90%, viền `#C99450`, rê chuột `#FFDE91`, tên trắng viền đen |
 | round_icon.tres (`art/materials/`) | ShaderMaterial | icon gợi ý công thức trên thẻ cắt tròn có viền: `ring_color` = `ui_text`, `ring_width` 0.08 (tỉ lệ bán kính); chỉnh ở material |
 | skill_ring_progress.tres (`art/materials/`) | ShaderMaterial | ba cung tiến trình phủ lên icon skill ở thẻ ghép: nền trắng, viền đen, viền ngoài trắng; `fill_color` `#E8501A` (đỏ cam, hợp viền lửa của icon Bão Kiếm: #3A0814, #8E161E, #D2371A, #F06E14, #FAA822, #FCE67A) là màu duy nhất cho đốm và cung đã đầy; `glow_strength` 0.35 và `glow_width` 0.05 là quầng nhẹ quanh cung đã đầy; `ring_center` 0.881, `ring_width` 0.168, `gap_deg` 10, `outline_width` 0.02 (khớp viền icon 256 px) |
 | RewardCard `@export` (gợi ý) | RewardCard | `hint_icon_size` 48x48 (icon tròn), `tip_icon_size` 48x48, `tip_dot_radius` 4, `tip_dot_gap` 6, `tip_dot_color` trắng (chấm trong tooltip), `merge_result_size` 104x104 (icon kết quả trên thẻ ghép), `merge_ingredient_size` 36x36 (giới hạn trên, tự thu nhỏ để hai nguyên liệu và dấu + vừa chiều cao icon lớn) |
@@ -730,6 +732,7 @@ Màu chỉnh ở `art/cards/card_frame.gd` (`@export`).
 | card_ink | `#15102C` / `#251E46` | Viền tối, nền thẻ và mặt sau | `card_frame.gd` (`ink`, `navy`) |
 | card_back_accent | `#F4541E` / `#C4341C` | Hình thoi mặt sau | `card_frame.gd` (`back_accent`, `back_accent_dark`) |
 | card_weapon | nền `#3C2232`, dải `#F4541E`, ô mô tả `#FBDCD0` | Mặt trước | `card_frame.gd` (`art`, `ribbon`, `paper`) |
+| Thanh thi triển trên đầu chỉ huy (HUD) | `@export` `back_color`, `fill_color`, `kept_color`, `mark_color`, `cut_color` của `ui/hud/parts/cast_bar.gd` | nền đen 85%, đang niệm cam `#FF8C1A`, qua mốc giữ hiệu ứng xanh `#33D94D`, vạch mốc trắng, bị ngắt đỏ `#E62626` |
 
 ## Màn kết thúc run, bảng quầy và chọn buff hồi sinh
 

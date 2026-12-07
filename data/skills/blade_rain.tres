@@ -9,11 +9,11 @@ id = &"blade_rain"
 name_key = &"skill.blade_rain.name"
 description_key = &"skill.blade_rain.desc"
 values = Dictionary[StringName, PackedFloat32Array]({
-&"big_damage": PackedFloat32Array(60, 75, 90),
+&"big_damage": PackedFloat32Array(300, 375, 450),
 &"cooldown": PackedFloat32Array(20, 19, 18),
-&"crack_damage": PackedFloat32Array(12, 15, 18),
-&"damage": PackedFloat32Array(6, 8, 10),
+&"crack_damage": PackedFloat32Array(60, 75, 90),
+&"damage": PackedFloat32Array(30, 40, 50),
 &"hit_interval": PackedFloat32Array(0.3, 0.3, 0.3),
-&"launch_damage": PackedFloat32Array(15, 19, 23),
+&"launch_damage": PackedFloat32Array(75, 95, 115),
 &"radius": PackedFloat32Array(4, 4, 4)
 })

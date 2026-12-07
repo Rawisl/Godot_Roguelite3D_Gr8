@@ -353,6 +353,12 @@ func get_level_damage_scale() -> float:
 	return 1.0 + stat_block.get_add_total(&"level_damage_bonus")
 
 
+## Base damage the skill percents are read against: the commander's own sword damage, without
+## bonuses and before the level scale, which DamageInfo.skill_hit applies on its own.
+func get_skill_base_damage() -> float:
+	return stat_block.get_base(&"sword_damage")
+
+
 func _get_sword_raw_damage() -> float:
 	var base := stat_block.get_base(&"sword_damage") + stat_block.get_add_total(&"sword_damage")
 	return base * get_level_damage_scale()
@@ -771,6 +777,11 @@ func _move_input() -> Vector2:
 		return Vector2.ZERO
 	return _cmd_input.get_move_vector()
 
+
+## Game seconds left of the skill being used, 0 when none. The HUD cast bar reads it once a cast has
+## started; a held skill or a channel may set it after the cast signal.
+func get_skill_time_left() -> float:
+	return _skill_timer if is_using_skill else 0.0
 
 ## Game seconds until the commander can start the command. Dodge can cancel the recovery
 ## of an attack, other commands wait for it.

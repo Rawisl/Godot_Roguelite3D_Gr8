@@ -115,10 +115,10 @@ signal settings_changed(section: StringName, key: StringName, value: Variant)
 
 #-----------------------Skill and reward-----------------------#
 signal reward_pick_requested(card_id: StringName, kind: StringName, level: int)  # UI -> RewardService: the player picked a card of the open offer
-signal reward_picked(card_id: StringName, slot_kind: StringName, new_level: int)  # RewardService -> StatBlock, SkillRunner, XpTracker, RunState. new_level is the absolute level after the pick; (&"", &"SKIP", 0) when the pool ran dry and the pick was dropped; a merge pick sends the result id at level 1
+signal reward_picked(card_id: StringName, slot_kind: StringName, new_level: int)  # RewardService -> StatBlock, SkillRunner, XpTracker, RunState. new_level is the absolute level after the pick
 signal skill_grant_requested(card_id: StringName, slot_index: int)  # Cheat panel -> RewardService: give the card at once, no pick used; slot_index 0..2 in the card's slot group, ignored for stat cards
-signal skill_removed(card_id: StringName, slot_kind: StringName)  # RewardService -> SkillRunner, StatCardApplier: the card was pushed out of its slot by a grant, or used up by a merge pick
-signal skill_granted(card_id: StringName, slot_kind: StringName, new_level: int, slot_index: int)  # RewardService -> SkillRunner, StatCardApplier: a card was given without a normal card pick: the cheat panel, or the result of a merge pick (sent before reward_picked); slot_index is -1 for stat cards
+signal skill_removed(card_id: StringName, slot_kind: StringName)  # RewardService -> SkillRunner, StatCardApplier: the card was pushed out of its slot by a grant or a swap
+signal skill_granted(card_id: StringName, slot_kind: StringName, new_level: int, slot_index: int)  # RewardService -> SkillRunner, StatCardApplier: a card was put into a given slot: the cheat panel, or a swap (sent before reward_picked); slot_index is -1 for stat cards
 signal skill_cast(skill_id: StringName, slot_index: int, level: int, origin: Vector3, radius: float)  # SkillRunner -> VFX, audio, once per cast
 signal skill_wave_fired(skill_id: StringName, origin: Vector3, dir: Vector3, level: int)  # SkillRunner -> VFX, once per wave of a channelled skill
 signal skill_channel_ended(skill_id: StringName)  # SkillRunner -> VFX, when a channelled skill finishes or is cut
@@ -173,6 +173,10 @@ signal xp_gained(amount: float, from_commander: bool)  # XpTracker -> HUD XP bar
 signal level_up(new_level: int, pending_picks: int)
 signal reward_offer_requested  # UI -> RewardService: ask for the next offer (re-sends the open one)
 signal reward_offered(cards: Array, rerolls_left: int)  # RewardService -> UI
+signal reward_reroll_requested  # UI -> RewardService: pay the reroll price (or use the free reroll) for three new cards
+signal reward_swap_requested(card_id: StringName, slot_index: int)  # UI -> RewardService: take a card of the offer into slot_index of its full slot group, pushing that skill out
+signal skill_swapped(card_id: StringName, slot_index: int)  # RewardService -> SkillRunner: a card took this active slot from a held skill (after skill_removed and skill_granted, before reward_picked); the slot waits max(time left of the old skill, full cooldown of the new one)
+signal reward_reroll_price_changed(price: int)  # RewardService -> UI: what the next reroll costs, 0 while the free reroll is left
 signal skill_slots_changed(active: Array, passive: Array, levels: Dictionary)  # Player & Combat -> HUD; levels: id -> level of each skill in a slot
 #------------------------------------------------------#
 

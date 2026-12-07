@@ -24,7 +24,8 @@ const DEFAULT_HIT_HEIGHT := 8.0
 ## ... and whether the card upgrades one random standing tower of that type, so it is only offered
 ## while one of them is below the top level.
 @export var tower_upgrade: bool = false
-## Balance values indexed by key and level. Index 0 is level 1.
+## Balance values indexed by key and level. Index 0 is level 1. The damage keys of an active skill
+## (damage, wave_damage, dps, ...) are percents of the commander's base damage, read by DamageInfo.skill_hit.
 @export var values: Dictionary[StringName, PackedFloat32Array] = {}
 
 func get_max_level() -> int:
