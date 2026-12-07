@@ -201,6 +201,13 @@ func test_sword_wave() -> void:
 	var data: SkillData = commander.skill_runner.activate(0)
 	EventBus.skill_cast.disconnect(on_cast)
 	assert_true(data != null and data.id == &"sword_wave", "slot 1 casts Sword Wave")
+	assert_true(near_before == hit_near.health.hp and hit_end.health.hp == hit_end.health.max_hp,
+			"nothing is hit at the cast: the strike flies with the slash")
+	var speed := GameConfig.skill_sword_wave_speed
+	_fly_waves(commander, 1.5 / speed)
+	assert_true(near_before - hit_near.health.hp == 35 and hit_end.health.hp == hit_end.health.max_hp,
+			"the blade 2 m out has hit the enemy at 1 m but not the one at 6 m")
+	_fly_waves(commander, 1.0)
 	assert_true(near_before - hit_near.health.hp == 35, "enemy 1 m ahead takes 35")
 	assert_true(far_before - hit_far.health.hp == 35, "enemy 3.8 m ahead, 1.4 m aside takes 35")
 	assert_true(too_wide.health.hp == too_wide.health.max_hp, "enemy 1.6 m (to its edge) aside is outside the 3 m width")
@@ -229,11 +236,10 @@ func test_sword_wave_high_tier() -> void:
 	commander.skill_runner.high_tier[&"sword_wave"] = true
 	var before := near.health.hp
 	commander.skill_runner.activate(0)
-	assert_true(before - near.health.hp == 35, "the first strike lands at the cast")
+	_fly_waves(commander, SwordWaveSkill.CROSS_DELAY - 0.05)
+	assert_true(before - near.health.hp == 35, "the first slash hits as it flies past; no second strike before CROSS_DELAY")
+	_fly_waves(commander, 0.5)
 	assert_true(far.health.hp < far.health.max_hp, "enemy 7.5 m ahead is inside the high tier's 8.3 m reach")
-	await TimeManager.wait_game(SwordWaveSkill.CROSS_DELAY - 0.1)
-	assert_true(before - near.health.hp == 35, "no second strike before CROSS_DELAY")
-	await TimeManager.wait_game(0.2)
 	assert_true(before - near.health.hp == 70, "the upright slash strikes again after CROSS_DELAY")
 	for node in [near, far, commander]:
 		node.free()
@@ -251,11 +257,13 @@ func test_sword_wave_blocked() -> void:
 	await get_tree().physics_frame
 	EventBus.reward_picked.emit(&"sword_wave", &"ACTIVE", 1)
 	commander.skill_runner.activate(0)
+	_fly_waves(commander)
 	assert_true(before_wall.health.hp < before_wall.health.max_hp, "enemy in front of the wall is hit")
 	assert_true(behind_wall.health.hp == behind_wall.health.max_hp, "enemy behind the wall is not")
 	wall.add_to_group(&"tower")
 	commander.skill_runner.tick(10.0)
 	commander.skill_runner.activate(0)
+	_fly_waves(commander)
 	assert_true(behind_wall.health.hp < behind_wall.health.max_hp, "a tower lets the wave through")
 	await get_tree().physics_frame
 	for node in [before_wall, behind_wall, wall, commander]:
@@ -289,6 +297,7 @@ func test_sword_wave_spawn_zone() -> void:
 	await get_tree().physics_frame
 	EventBus.reward_picked.emit(&"sword_wave", &"ACTIVE", 1)
 	commander.skill_runner.activate(0)
+	_fly_waves(commander)
 	assert_true(before_edge.health.hp < before_edge.health.max_hp, "enemy before the zone edge (x = 2) is hit")
 	assert_true(inside_zone.health.hp == inside_zone.health.max_hp, "enemy inside the zone is not")
 	var clear := SwordWaveSkill.spawn_zone_distance(commander, Vector3.LEFT, 4.0)
@@ -315,6 +324,7 @@ func test_sword_wave_levels_and_bulwark() -> void:
 		EventBus.reward_picked.emit(&"sword_wave", &"ACTIVE", level)
 		runner.tick(10.0)
 		runner.activate(0)
+		_fly_waves(commander)
 		var hit_15 := edge_15.health.hp < edge_15.health.max_hp
 		var hit_19 := edge_19.health.hp < edge_19.health.max_hp
 		assert_true(hit_15 == (level >= 2), "level %d: enemy 1.7 m (to its edge) aside is %s" % [level, "hit" if level >= 2 else "outside"])
@@ -332,6 +342,7 @@ func test_sword_wave_levels_and_bulwark() -> void:
 	var core_before := boss.current_core_hp
 	assert_true(not boss.hit_by_commander, "Bulwark has no commander hit before Sword Wave")
 	runner.activate(0)
+	_fly_waves(commander)
 	assert_true(armor_before - boss.current_armor_hp == 21, "35 x 0.6 = 21 armor damage on Bulwark")
 	assert_true(boss.current_core_hp == core_before, "Sword Wave leaves the core intact while armor remains")
 	assert_true(boss.hit_by_commander, "Sword Wave counts as a commander hit on Bulwark")
@@ -483,6 +494,22 @@ func test_sky_blade_timing() -> void:
 	var cut: float = commander.get_sky_blade_cut_time()
 	assert_true(is_equal_approx(cut, SkyLeap.CUT * clip_time / clip_length), "the cut time follows the clip's cut, played over the cast's clip time")
 	assert_true(cut > SkyLeap.TOP * clip_time / clip_length, "the blades leave after the model reaches the top of its leap")
+	var leap_to := Vector3(8.0, 0.0, 0.0)
+	var top := SkyLeap.top(Vector3.ZERO, leap_to)
+	var highest := 0.0
+	var steady := true
+	var last_x := top.x
+	for i in range(1, 41):
+		var t := lerpf(SkyLeap.FLIP, SkyLeap.LAND, i / 40.0)
+		var at := SkyLeap.model_offset(Vector3.ZERO, leap_to, t)
+		highest = maxf(highest, at.y)
+		steady = steady and at.x <= last_x + 0.0001
+		last_x = at.x
+	assert_true(SkyLeap.model_offset(Vector3.ZERO, leap_to, SkyLeap.FLIP).is_equal_approx(top)
+			and is_equal_approx(SkyLeap.flip_arc(top.y, 1.0), 0.0),
+			"the backflip starts at the top and lands on the spot")
+	assert_true(absf(highest - (top.y + SkyLeap.FLIP_RISE)) < 0.05 and steady,
+			"the backflip rises %.1f m over the top on its way back, then comes down (got %.2f over %.2f)" % [SkyLeap.FLIP_RISE, highest, top.y])
 
 	var area := SkillAreaFx.new()
 	assert_true(is_equal_approx(area.sky_fall_time, SkyBladeSkill.FALL_TIME)
@@ -565,6 +592,21 @@ func test_tier_sizes_and_marks() -> void:
 			"cuts keep the effect after the full circle, the full sphere and the great sword's call only")
 	assert_true(is_equal_approx(BladeRainSkill.held_time(true), BladeRainSkill.great_sword_call() + BladeRainSkill.FINISH_TIME),
 			"the high tier Blade Rain holds the caster through its finish")
+	var area := SkillAreaFx.new()
+	assert_true(is_equal_approx(area.blade_rain_length(true) - BladeRainSkill.great_sword_call(), BladeRainSkill.FINISH_TIME),
+			"the high tier finish lasts as long as its effect with five small swords")
+	assert_true(area.rain_count == 12 and area.rain_high_count == 5 and is_equal_approx(area.rain_high_size, 3.0),
+			"the high tier Blade Rain shows 5 small swords three times as big instead of 12")
+	area.free()
+	var rain := BladeRainSkill.new()
+	rain.data = load("res://data/skills/blade_rain.tres")
+	rain.level = 1
+	var plain := [rain.sword_damage(&"damage"), rain.sword_damage(&"launch_damage"), rain.sword_damage(&"crack_damage")]
+	rain.high_tier = true
+	var big := [rain.sword_damage(&"damage"), rain.sword_damage(&"launch_damage"), rain.sword_damage(&"crack_damage")]
+	assert_true(range(3).all(func(i: int) -> bool: return is_equal_approx(big[i] * 5.0, plain[i] * 12.0)),
+			"each of the 5 high tier swords hits for 12 / 5 of a low tier sword (%s -> %s)" % [plain, big])
+	rain.free()
 	var commander := _new_commander()
 	var data := load("res://data/skills/triple_dash.tres") as SkillData
 	var low := TimedSkill.spawn(TripleDashSkill.new(), commander, data, 1, 1.0, Vector3.ZERO) as TripleDashSkill
@@ -778,3 +820,10 @@ func _pick(service: RewardService, card_id: StringName) -> bool:
 				return service.pick(card_id, &"", 0)
 		service.skip()
 	return false
+
+
+## Flies every Sword Wave sweep beside caster on by seconds of game time.
+func _fly_waves(caster: Node, seconds := 1.0) -> void:
+	for node in caster.get_parent().get_children():
+		if node is SwordWaveSkill.Sweep and not node.is_queued_for_deletion():
+			node.tick(seconds)

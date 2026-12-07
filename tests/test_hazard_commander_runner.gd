@@ -250,6 +250,7 @@ func test_damage_sources() -> void:
 		var slot := runner.set_skill_level(id, 1)
 		before = enemy.health.hp
 		runner.activate(slot)
+		_fly_waves(_commander)
 		assert_true(before - enemy.health.hp > 50, "%s applies full damage in the room" % id)
 	var firebomb := runner.set_skill_level(&"firebomb", 1)
 	_commander.aim_point = enemy.global_position
@@ -379,6 +380,7 @@ func test_weapon_effects_outside_hazard() -> void:
 	chain_hits.clear()
 	_run_state.chain_cd = 0.0
 	SwordWaveSkill.cast(_commander, preload("res://data/skills/sword_wave.tres"), 1, 1.0, Vector3.RIGHT)
+	_fly_waves(_commander)
 	assert_true(chain_hits == [nearer, farther], "Sword Wave starts the chain at the nearer enemy")
 	chain_hits.clear()
 	_run_state.chain_cd = 0.0
@@ -434,6 +436,7 @@ func test_direct_skill_damage_at_commander_level() -> void:
 		"Whirlwind hit uses level-scaled raw damage")
 	raw_hits.clear()
 	SwordWaveSkill.cast(_commander, sword_wave, 1, 1.0, Vector3.RIGHT)
+	_fly_waves(_commander)
 	assert_true(raw_hits.size() == 1 and is_equal_approx(raw_hits[0], sword_wave.get_value(&"damage", 1) * _level_30_scale()),
 		"Sword Wave hit uses level-scaled raw damage")
 	raw_hits.clear()
@@ -504,3 +507,15 @@ func test_cleanup() -> void:
 	_commander.remove_child(_commander.hazard_trial_state)
 	assert_true(not DamageCalc.has_cap_hook() and _run_state.hazard_session.is_empty(), "scene exit clears the hook and session")
 	_commander.hazard_trial_state.free()
+
+
+## Flies every Sword Wave sweep beside caster on by seconds of game time. The enemies here are moved
+## by position without a physics frame, so their hurt boxes are pushed to the physics server first.
+func _fly_waves(caster: Node, seconds := 1.0) -> void:
+	for enemy in get_tree().get_nodes_in_group(&"enemy"):
+		var hurt := enemy.get_node_or_null(^"HurtBox") as Area3D
+		if hurt != null:
+			PhysicsServer3D.area_set_transform(hurt.get_rid(), hurt.global_transform)
+	for node in caster.get_parent().get_children():
+		if node is SwordWaveSkill.Sweep and not node.is_queued_for_deletion():
+			node.tick(seconds)

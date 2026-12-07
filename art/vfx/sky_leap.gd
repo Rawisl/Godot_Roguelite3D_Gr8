@@ -2,7 +2,8 @@ class_name SkyLeap
 extends RefCounted
 ## Sky Blade's leap, worked out the same way for the commander and the skill lab. From where the
 ## caster stands it jumps along a straight line to the top, right above the target, cuts an X
-## straight down onto the target from there, then backflips back onto its spot. Only the model
+## straight down onto the target from there, then backflips back onto its spot along a thrown
+## arc: it goes FLIP_RISE metres higher than the top first, then falls onto the spot. Only the model
 ## moves; the body stays where it is.
 ##
 ## The angle of the jump with the floor stays between MIN_ANGLE and MAX_ANGLE: the top is HEIGHT
@@ -23,8 +24,8 @@ const TOP := 1.125
 const CUT := 1.625
 const FLIP := 2.25
 const LAND := 3.375
-## How much higher than a straight line back the backflip's arc goes, in metres.
-const FLIP_RISE := 0.6
+## How much higher than the top the backflip's arc goes before it comes down, in metres.
+const FLIP_RISE := 1.0
 
 
 ## Seconds into a cast whose Skill_SkyBlade clip (clip_length seconds at its own speed) is played
@@ -62,8 +63,8 @@ static func top(from: Vector3, to: Vector3) -> Vector3:
 
 
 ## Where the model sits, as an offset from from, at t seconds into the clip: on the floor until it
-## takes off, up the jump line to the top, there through both cuts, then back down an arc onto
-## its spot by the landing.
+## takes off, up the jump line to the top, there through both cuts, then back on a parabola onto
+## its spot by the landing: even speed across, up FLIP_RISE over the top and down (flip_arc).
 static func model_offset(from: Vector3, to: Vector3, t: float) -> Vector3:
 	var peak := top(from, to)
 	if t <= TAKEOFF or t >= LAND:
@@ -74,7 +75,17 @@ static func model_offset(from: Vector3, to: Vector3, t: float) -> Vector3:
 	if t < FLIP:
 		return peak
 	var u := (t - FLIP) / (LAND - FLIP)
-	return peak * (1.0 - u * u) + Vector3.UP * FLIP_RISE * sin(PI * u)
+	return _flat(peak) * (1.0 - u) + Vector3.UP * flip_arc(peak.y, u)
+
+
+## Height of the backflip u (0..1) of the way back from a top height metres up: a parabola that
+## starts at height, peaks FLIP_RISE above it and ends on the floor at u = 1.
+static func flip_arc(height: float, u: float) -> float:
+	var apex := height + FLIP_RISE
+	# The apex sits where rising FLIP_RISE and falling apex take the same curve.
+	var at := 1.0 / (1.0 + sqrt(apex / maxf(FLIP_RISE, 0.001)))
+	var curve := FLIP_RISE / (at * at)
+	return apex - curve * (u - at) * (u - at)
 
 
 static func _flat(v: Vector3) -> Vector3:

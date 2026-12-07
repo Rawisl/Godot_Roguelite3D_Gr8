@@ -145,7 +145,10 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 @export var sword_ink_material: ShaderMaterial = preload("res://art/materials/skill_sword_ink.tres")
 ## Swords, how many rise together, and the time the groups are spread over (one group every
 ## rain_rise_span / (count / group) seconds). Each takes rain_rise_time to rise out of the floor.
-@export var rain_count := 12
+@export var rain_count := BladeRainSkill.SWORDS
+## The high tier has rain_high_count small swords, rain_high_size times as big (their cracks too).
+@export var rain_high_count := BladeRainSkill.HIGH_SWORDS
+@export var rain_high_size := BladeRainSkill.HIGH_SWORD_SIZE
 @export var rain_group := 6
 @export var rain_rise_span := 0.6
 @export var rain_rise_time := 0.3
@@ -968,15 +971,16 @@ func play_blade_rain(origin: Vector3, radius: float, palette: SkillPalette, targ
 	fx["impact_at"] = origin
 	fx["impact_size"] = 0.0
 	fx["saved"] = []
+	fx["sword_size"] = rain_high_size if high_tier else 1.0
 	var swords: Array[Dictionary] = []
-	var count := maxi(rain_count, 1)
+	var count := _rain_count(high_tier)
 	var groups := maxi(ceili(float(count) / float(maxi(rain_group, 1))), 1)
 	for i in count:
 		var spot := Vector2.from_angle(randf() * TAU) * radius * sqrt(randf_range(0.1, 0.85))
 		var at := _wall_clamp(origin + Vector3.UP * rain_hover_height,
 			origin + Vector3(spot.x, rain_hover_height, spot.y))
 		swords.append({
-			"mesh": _make_sword(palette, 1.0, origin.y),
+			"mesh": _make_sword(palette, fx.sword_size, origin.y),
 			"start": float(i / maxi(rain_group, 1)) * rain_rise_span / float(groups),
 			"spot": at,
 			"slot": float(i) / float(count) * TAU,
@@ -1045,6 +1049,9 @@ func blade_rain_blades(caster: Node3D) -> Dictionary:
 		if fx.kind != &"blade_rain" or fx.caster != caster:
 			continue
 		var t: float = fx.elapsed
+		result["size"] = fx.sword_size
+		result["length"] = rain_sword_length * float(fx.sword_size)
+		result["crack_radius"] = rain_small_crack * float(fx.sword_size)
 		if t < rain_lift_end:
 			phase = &"lift"
 		elif t < float(fx.end) and not fx.released:
@@ -1101,14 +1108,19 @@ func blade_rain_length(high_tier: bool) -> float:
 	var end := rain_lift_end + (rain_high_chase_time if high_tier else rain_chase_time)
 	if not high_tier:
 		return end + rain_fade
-	var drop := end + rain_finale_rise + float(maxi(rain_count, 1)) * rain_finale_gap + rain_small_fall_time + rain_big_pause
+	var drop := end + rain_finale_rise + float(_rain_count(true)) * rain_finale_gap + rain_small_fall_time + rain_big_pause
 	return drop + rain_big_fall_time + rain_big_hold
+
+
+## Small swords a Blade Rain shows on that tier.
+func _rain_count(high_tier: bool) -> int:
+	return maxi(rain_high_count if high_tier else rain_count, 1)
 
 
 ## Sets when the chase ends and, from that, the times of the finish.
 func _time_finale(fx: Dictionary, end: float) -> void:
 	fx["end"] = end
-	var drop := end + rain_finale_rise + float(maxi(rain_count, 1)) * rain_finale_gap + rain_small_fall_time + rain_big_pause
+	var drop := end + rain_finale_rise + float(_rain_count(fx.finale)) * rain_finale_gap + rain_small_fall_time + rain_big_pause
 	fx["drop"] = drop
 	fx["land"] = drop + rain_big_fall_time
 	fx["impact_start"] = drop + rain_big_fall_time - rain_impact_lead
@@ -1142,9 +1154,9 @@ func _update_blade_rain(fx: Dictionary, delta: float) -> bool:
 			_move_rain_sword(fx, sword, t, delta, target)
 		var mesh: MeshInstance3D = sword.mesh
 		mesh.visible = t >= float(sword.start) and fade > 0.0
-		_aim_sword(mesh, sword.pos, sword.tip, rain_sword_length)
+		_aim_sword(mesh, sword.pos, sword.tip, rain_sword_length * float(fx.sword_size))
 		ShaderParams.set_param(mesh, &"fade", fade)
-		_draw_trail(sword, t, fade if mesh.visible else 0.0)
+		_draw_trail(sword, t, fade if mesh.visible else 0.0, float(fx.sword_size))
 		ShaderParams.set_param(mesh, &"flicker", _flicker)
 	if fx.finale:
 		return _rain_finish(fx, t) or fade > 0.0
@@ -1169,7 +1181,7 @@ func _move_rain_sword(fx: Dictionary, sword: Dictionary, t: float, delta: float,
 	var bob := sin((t - start) * rain_bob_rate * TAU + float(sword.phase)) * rain_bob
 	if t < start + rain_rise_time:
 		var k := (t - start) / maxf(rain_rise_time, 0.001)
-		var below := -rain_sword_length * 0.5
+		var below := -rain_sword_length * float(fx.sword_size) * 0.5
 		sword.pos = Vector3(spot.x, lerpf(origin.y + below, spot.y, 1.0 - pow(1.0 - k, 3.0)), spot.z)
 		sword.tip = Vector3.UP
 		return
@@ -1296,8 +1308,9 @@ func _finale_sword(fx: Dictionary, sword: Dictionary, t: float) -> void:
 		sword["finale_tip"] = sword.tip
 	var spot: Vector3 = sword.finale_spot
 	var high := spot + Vector3.UP * _big_guard_height()
-	var blade := rain_sword_length * _blade_part()
-	var buried := spot + Vector3.UP * (rain_sword_length * 0.5 - blade * rain_small_bury)
+	var length := rain_sword_length * float(fx.sword_size)
+	var blade := length * _blade_part()
+	var buried := spot + Vector3.UP * (length * 0.5 - blade * rain_small_bury)
 	var rise := clampf((t - end) / maxf(rain_finale_rise, 0.001), 0.0, 1.0)
 	var ease := rise * rise * (3.0 - 2.0 * rise)
 	sword.tip = (sword.finale_tip as Vector3).slerp(Vector3.DOWN, ease).normalized()
@@ -1310,7 +1323,7 @@ func _finale_sword(fx: Dictionary, sword: Dictionary, t: float) -> void:
 	if k >= 1.0 and not sword.get("cracked", false):
 		sword["cracked"] = true
 		var floor_color := floor_color_at(spot)
-		var slam := _spawn_slam(spot, rain_small_crack, fx.palette, _cracks_only)
+		var slam := _spawn_slam(spot, rain_small_crack * float(fx.sword_size), fx.palette, _cracks_only)
 		slam.set_crack_colors(floor_color.darkened(crack_edge_dark), floor_color.darkened(crack_halo_dark),
 			floor_color.darkened(crack_core_dark))
 		fx.slams.append(slam)
@@ -1425,13 +1438,14 @@ func _make_trail(palette: SkillPalette) -> MeshInstance3D:
 ## Keeps the last rain_trail_time seconds of where the blade was and draws a flattened tube over
 ## them through the middle of the blade, as wide as the grip is long along the blade and thin
 ## across it, narrowing and fading towards its end.
-func _draw_trail(sword: Dictionary, t: float, fade: float) -> void:
+func _draw_trail(sword: Dictionary, t: float, fade: float, size := 1.0) -> void:
 	var history: Array = sword.history
 	var tip: Vector3 = sword.tip
-	var blade := rain_sword_length * _blade_part()
-	var middle: Vector3 = (sword.pos as Vector3) + tip * (rain_sword_length * 0.5 - blade * 0.5)
+	var length := rain_sword_length * size
+	var blade := length * _blade_part()
+	var middle: Vector3 = (sword.pos as Vector3) + tip * (length * 0.5 - blade * 0.5)
 	history.append([t, middle, tip])
-	var grip := rain_sword_length * (float(ghost_sword_material.get_shader_parameter(&"grip_end"))
+	var grip := length * (float(ghost_sword_material.get_shader_parameter(&"grip_end"))
 		- float(ghost_sword_material.get_shader_parameter(&"guard_end")))
 	_draw_tube(sword.trail, history, t, rain_trail_time, grip, rain_trail_thickness, fade)
 

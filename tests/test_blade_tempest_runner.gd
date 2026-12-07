@@ -90,11 +90,23 @@ func _new_enemy(pos: Vector3) -> DummyEnemy:
 
 
 ## Runs a burst by hand to its end in STEP ticks.
+## Ticks the skill to its end, and the waves it threw (Sword Wave sweeps) along with it until they land.
 func _run(skill: BladeTempestSkill) -> void:
 	skill.set_physics_process(false)
+	var parent := skill.get_parent()
 	var guard := 0
-	while is_instance_valid(skill) and not skill.is_queued_for_deletion() and guard < 600:
-		skill.tick(STEP)
+	while guard < 600:
+		var busy := false
+		if is_instance_valid(skill) and not skill.is_queued_for_deletion():
+			skill.tick(STEP)
+			busy = true
+		for node in parent.get_children():
+			if node is SwordWaveSkill.Sweep and not node.is_queued_for_deletion():
+				node.set_physics_process(false)
+				node.tick(STEP)
+				busy = true
+		if not busy:
+			break
 		guard += 1
 
 
@@ -123,9 +135,10 @@ func test_head_turns_clockwise() -> void:
 
 
 func test_low_tier_hits() -> void:
-	print("\n[GROUP 3] Low tier: one pass of the ring, three waves from the ring edge")
+	print("\n[GROUP 3] Low tier: one pass of the ring, three waves from the caster")
 	var caster := _new_caster()
-	var in_ring := _new_enemy(Vector3(0, 0, 2.0))
+	var in_ring := _new_enemy(Vector3(1.0, 0, -1.0))
+	var near_aim := _new_enemy(Vector3(1.0, 0, 0))
 	var on_wave := _new_enemy(Vector3(5.0, 0, 0))
 	var beside := _new_enemy(Vector3(0, 0, -6.0))
 	await get_tree().physics_frame
@@ -133,10 +146,10 @@ func test_low_tier_hits() -> void:
 	var skill := TimedSkill.spawn(BladeTempestSkill.new(), caster, BLADE_TEMPEST, 1, 1.0, Vector3.ZERO) as BladeTempestSkill
 	_run(skill)
 	assert_true(in_ring.count(WHIRL_DAMAGE) == 1, "an enemy in the ring is hit once by the one turn (got %d)" % in_ring.count(WHIRL_DAMAGE))
-	assert_true(in_ring.count(WAVE_DAMAGE) == 0, "the waves leave from the ring edge, past an enemy inside it")
+	assert_true(near_aim.count(WAVE_DAMAGE) == 1, "the wave along the aim leaves from the caster and hits 1 m out")
 	assert_true(on_wave.count(WAVE_DAMAGE) == 1, "the first wave flies along the aim and hits 5 m out")
 	assert_true(beside.hits.is_empty(), "an enemy 6 m out between two waves is not hit")
-	for node in [in_ring, on_wave, beside, caster]:
+	for node in [in_ring, near_aim, on_wave, beside, caster]:
 		node.free()
 	await get_tree().process_frame
 

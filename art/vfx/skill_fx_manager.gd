@@ -634,8 +634,9 @@ func _throw_tempest_waves(fx: Dictionary) -> void:
 	while fx.fired < marks.size() and fx.turned >= float(marks[fx.fired]) - 0.001:
 		var angle: float = fx.start_head - float(marks[fx.fired])
 		var dir := Vector3(cos(angle), 0.0, -sin(angle))
+		# Each wave leaves from the caster like a plain Sword Wave.
 		play_sword_wave(fx.at - Vector3.UP * whirlwind_height, dir, fx.wave_width,
-			fx.radius + fx.wave_distance, _wave_speed(), fx.radius)
+			fx.wave_distance, _wave_speed(), wave_start_offset)
 		fx.fired += 1
 
 

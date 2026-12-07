@@ -12,8 +12,17 @@ extends TimedSkill
 ## A cut cast (a dodge) before the great sword is called sends the small swords straight on, with no
 ## great sword (SkillAreaFx.cut_blade_rain); after that the finish plays on. The caster turns to the
 ## middle of the swords while they chase. Without the visual effect in the tree nothing is hit.
+## The high tier has HIGH_SWORDS small swords HIGH_SWORD_SIZE times as big instead of SWORDS: each
+## of them hits with SWORDS / HIGH_SWORDS times the damage of a small sword, so all of them together
+## still deal the same, and its reach and the crack it leaves grow with its size.
 
+## Reach of a small sword's body at its plain size; a bigger sword reaches as much further.
 const HIT_RADIUS := 0.6
+## Small swords on each tier, and how big the high tier's are next to the low tier's (SkillAreaFx's
+## rain_count, rain_high_count and rain_high_size take these).
+const SWORDS := 12
+const HIGH_SWORDS := 5
+const HIGH_SWORD_SIZE := 3.0
 ## Metres a second a small sword must move to hurt.
 const MIN_SPEED := 10.0
 ## Seconds the swords take to rise and line up, and to chase on each tier (SkillAreaFx's
@@ -23,7 +32,7 @@ const CHASE_TIME := 5.0
 const HIGH_CHASE_TIME := 8.0
 ## Seconds the high tier's finish takes from the great sword's call until it has faded
 ## (SkillAreaFx.blade_rain_length(true) - great_sword_call() with its default exports).
-const FINISH_TIME := 2.83
+const FINISH_TIME := 2.27
 ## Longest it may run if the effect never shows: summon, the high tier's chase, and its finish.
 const MAX_TIME := 14.0
 ## Game seconds the great sword's push out takes.
@@ -59,6 +68,12 @@ func stops_with_cast() -> bool:
 	return true
 
 
+## Damage of one small sword for key: the high tier's fewer swords share the low tier's total.
+func sword_damage(key: StringName) -> float:
+	var base := _value_or(key, &"launch_damage") if key == &"crack_damage" else value(key)
+	return base * float(SWORDS) / float(HIGH_SWORDS) if high_tier else base
+
+
 func _on_skill_cast_interrupted(_skill_id: StringName) -> void:
 	pass
 
@@ -89,16 +104,16 @@ func _advance(from: float, to: float) -> bool:
 		_last_pos[i] = at
 		if not moving:
 			continue
-		for enemy in _touched(blades[i], float(state.length)):
+		for enemy in _touched(blades[i], float(state.length), HIT_RADIUS * float(state.get("size", 1.0))):
 			var key := "%d:%d" % [i, enemy.get_instance_id()]
 			if chase:
 				if to < float(_next_hit.get(key, 0.0)):
 					continue
 				_next_hit[key] = to + value(&"hit_interval")
-				hit(enemy, value(&"damage"), blades[i][1])
+				hit(enemy, sword_damage(&"damage"), blades[i][1])
 			elif not _launch_hits.has(key):
 				_launch_hits[key] = true
-				hit(enemy, value(&"launch_damage"), blades[i][1])
+				hit(enemy, sword_damage(&"launch_damage"), blades[i][1])
 	return true
 
 
@@ -110,7 +125,7 @@ func _finale(state: Dictionary) -> void:
 		var spot: Vector3 = cracks[_cracks_done]
 		_cracks_done += 1
 		for enemy in targets_in_circle(spot, float(state.crack_radius)):
-			hit(enemy, _value_or(&"crack_damage", &"launch_damage"), TimedSkill.flat_dir(spot, enemy))
+			hit(enemy, sword_damage(&"crack_damage"), TimedSkill.flat_dir(spot, enemy))
 	var centre: Vector3 = state.get("centre", global_position)
 	var big := float(state.big_radius)
 	if state.get("landed", false) and not _landed_done:
@@ -133,8 +148,8 @@ func _area_fx() -> SkillAreaFx:
 	return manager.call(&"area_fx") as SkillAreaFx
 
 
-## Enemies whose hurt box comes within HIT_RADIUS of the sword's body ([middle, tip direction]).
-func _touched(blade: Array, length: float) -> Array[Node3D]:
+## Enemies whose hurt box comes within reach of the sword's body ([middle, tip direction]).
+func _touched(blade: Array, length: float, reach: float) -> Array[Node3D]:
 	var result: Array[Node3D] = []
 	var world := get_world_3d()
 	if world == null:
@@ -142,8 +157,8 @@ func _touched(blade: Array, length: float) -> Array[Node3D]:
 	if _blade_query == null:
 		_capsule = CapsuleShape3D.new()
 		_blade_query = SkillGeometry.make_query(_capsule, &"blade_rain")
-	_capsule.radius = HIT_RADIUS
-	_capsule.height = length + 2.0 * HIT_RADIUS
+	_capsule.radius = reach
+	_capsule.height = length + 2.0 * reach
 	var tip: Vector3 = blade[1]
 	var basis := Basis(Quaternion(Vector3.UP, tip)) if not tip.is_zero_approx() else Basis.IDENTITY
 	var hits := _blade_query.hit(world.direct_space_state, Transform3D(basis, blade[0]))

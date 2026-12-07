@@ -4,9 +4,10 @@ extends TimedSkill
 ## OVERSHOOT degrees more, clockwise seen from above, from the caster's aim, one turn every
 ## TURN_TIME (HIGH_TURN_TIME) seconds. The sweep hits each enemy in the ring (the skill's radius,
 ## WhirlwindSkill.HIGH_SCALE times it on the high tier) with whirl_damage each time it passes it, and
-## throws WAVES (HIGH_WAVES) Sword Waves out from the ring edge every turn at even steps, each hitting
-## a box width metres wide that runs on as far as the slash flies (SwordWaveSkill.reach of the
-## skill's range, from the ring edge) with wave_damage. SkillFxManager.play_tempest_blade draws the
+## throws WAVES (HIGH_WAVES) Sword Waves every turn at even steps. Each leaves from the caster as a
+## plain Sword Wave does (SwordWaveSkill.START_OFFSET out) and flies as a Sword Wave sweep
+## (SwordWaveSkill.send_sweep, width metres wide, as far as SwordWaveSkill.reach of the skill's
+## range) with wave_damage, hitting as the slash passes. SkillFxManager.play_tempest_blade draws the
 ## same turns and waves from these numbers. The caster spins for duration() seconds.
 
 const TURN_TIME := 0.45
@@ -102,7 +103,8 @@ func _sweep(turned_from: float, turned_to: float) -> void:
 
 
 func _throw(dir: Vector3) -> void:
-	var ring := ring_radius(value(&"radius"), high_tier)
-	SwordWaveSkill.strike(caster, dir, value(&"wave_damage"), value(&"width"),
-			SwordWaveSkill.reach(value(&"range"), high_tier) - SwordWaveSkill.START_OFFSET, ring,
-			data.damage_type, damage_mult, data.hit_height, data.id)
+	var start := SwordWaveSkill.START_OFFSET
+	var end := SwordWaveSkill.clear_distance(caster, dir, SwordWaveSkill.reach(value(&"range"), high_tier))
+	end = minf(end, SwordWaveSkill.spawn_zone_distance(caster, dir, end))
+	SwordWaveSkill.send_sweep(caster, data, level, damage_mult, dir, value(&"wave_damage"), value(&"width"),
+			start, end, 0.0, high_tier)
