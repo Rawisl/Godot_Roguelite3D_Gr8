@@ -778,6 +778,11 @@ func _move_input() -> Vector2:
 	return _cmd_input.get_move_vector()
 
 
+## Game seconds left of the skill being used, 0 when none. The HUD cast bar reads it once a cast has
+## started; a held skill or a channel may set it after the cast signal.
+func get_skill_time_left() -> float:
+	return _skill_timer if is_using_skill else 0.0
+
 ## Game seconds until the commander can start the command. Dodge can cancel the recovery
 ## of an attack, other commands wait for it.
 func _command_busy_left(command: StringName) -> float:

@@ -732,3 +732,4 @@ Màu chỉnh ở `art/cards/card_frame.gd` (`@export`).
 | card_ink | `#15102C` / `#251E46` | Viền tối, nền thẻ và mặt sau | `card_frame.gd` (`ink`, `navy`) |
 | card_back_accent | `#F4541E` / `#C4341C` | Hình thoi mặt sau | `card_frame.gd` (`back_accent`, `back_accent_dark`) |
 | card_weapon | nền `#3C2232`, dải `#F4541E`, ô mô tả `#FBDCD0` | Mặt trước | `card_frame.gd` (`art`, `ribbon`, `paper`) |
+| Thanh thi triển trên đầu chỉ huy (HUD) | `@export` `back_color`, `fill_color`, `kept_color`, `mark_color`, `cut_color` của `ui/hud/parts/cast_bar.gd` | nền đen 85%, đang niệm cam `#FF8C1A`, qua mốc giữ hiệu ứng xanh `#33D94D`, vạch mốc trắng, bị ngắt đỏ `#E62626` |
