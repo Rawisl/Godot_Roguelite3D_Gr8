@@ -42,8 +42,7 @@ const VIEW_TOP_DOWN := &"TOP_DOWN"
 const VIEW_THIRD_PERSON := &"THIRD_PERSON"
 
 @export var camera_pan_speed: float = 14.0
-## Phones look lower across the field, like a mobile arena game, and a little closer than before.
-const PHONE_PITCH := -45.0
+## Phones see a little more of the field around the commander.
 const PHONE_ZOOM := 1.12
 ## Seconds to reach full pan speed, so starting and stopping does not jerk.
 @export var accel_time: float = 0.1
@@ -146,10 +145,6 @@ func _ready() -> void:
 	reduced_motion = bool(GameState.get_setting(&"reduced_motion", reduced_motion))
 	shake_scale = clampf(float(GameState.get_setting(&"screen_shake", shake_scale)), 0.0, 1.0)
 	if _camera != null and bounds != null:
-		if PhoneInput.enabled:
-			var distance := _camera.position.length()
-			_camera.rotation_degrees = Vector3(PHONE_PITCH, -34.0, 0.0)
-			_camera.position = _camera.basis.z * distance
 		_camera.size = _target_size()
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.run_ended.connect(_on_run_ended)

@@ -19,8 +19,9 @@ extends Node3D
 @export var camera_size_frontline: float = 14.0
 ## Orthographic size in Commander and PREP: the full corridor width stays in frame.
 @export var camera_size_overview: float = 18.0
-## Camera position relative to its focus point on the ground (pitch -45, yaw 20).
-@export var camera_offset: Vector3 = Vector3(7.255, 21.213, 19.934)
+## Camera position relative to its focus point on the ground (pitch -38, yaw -34): low enough to
+## see the enemies coming.
+@export var camera_offset: Vector3 = Vector3(-13.22, 18.47, 19.599)
 ## Where the camera looks in PREP. Empty = the middle of the rectangle.
 @export var prep_focus: Node3D
 
