@@ -298,6 +298,27 @@ func test_drawer_follows_the_set() -> void:
 	env.gold.add(5000)
 	await get_tree().process_frame
 	assert_true(not cards[0].disabled and not tray.roll.disabled, "with gold the cards and the reroll can be pressed")
+	# Full slots: a new active card opens the swap choice above the HUD, and a click on a held skill swaps it.
+	_fill_actives(env)
+	var swap_card := _offer_with_swap(env)
+	await get_tree().process_frame
+	var index := env.service.get_current_offer().find(swap_card)
+	if index >= 0:
+		cards[index].pressed.emit()
+		await get_tree().process_frame
+		var canvas := tray.get_node("SwapChoice") as CanvasLayer
+		var row := canvas.get_node("Catcher").get_child(0)
+		assert_true(canvas.layer > 10 and (canvas.get_node("Catcher") as Control).visible, "the swap choice shows on a layer above the HUD")
+		assert_true(row.get_child_count() == 3, "one choice per held active skill")
+		var choice := row.get_child(1) as Button
+		var name_label := choice.get_child(1) as Label
+		assert_true(name_label.text == tr(&"skill.sword_wave.name"), "each choice names its skill over the icon")
+		assert_true((choice.get_child(0) as TextureRect).self_modulate.v < 1.0, "the icon is darkened under the name")
+		choice.pressed.emit()
+		await get_tree().process_frame
+		assert_true(env.service.state.active[1] == swap_card["id"], "a click on a choice swaps that slot")
+	else:
+		assert_true(false, "a card that needs a slot shows up in the drawer")
 	await _teardown(env)
 
 func _ids(cards: Array) -> Array:

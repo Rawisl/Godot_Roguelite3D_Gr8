@@ -34,11 +34,21 @@ const TIER_LETTERS: Array[String] = ["C", "B", "A", "S"]
 @export var tier_borders: Array[Color] = [Color("d2c8b4"), Color("8edfff"), Color("d9a6ff"), Color("ffd76a")]
 @export_group("Swap choice")
 ## Size of a held skill's icon, the gap between two and the height over the top of the drawer.
-@export var swap_icon_size := Vector2(84, 84)
+@export var swap_icon_size := Vector2(96, 96)
 @export var swap_icon_gap := 24.0
 @export var swap_lift := 70.0
-## Strength of a locked swap icon.
+## The icon is darkened so the skill name written over it reads, also for a skill without its own icon.
+@export var swap_icon_tint := Color(0.55, 0.55, 0.55)
+@export var swap_back_color := Color(0.12, 0.08, 0.06, 0.9)
+@export var swap_border_color := Color(0.79, 0.58, 0.31)
+@export var swap_hover_border_color := Color(1.0, 0.87, 0.57)
+@export var swap_name_size := 18
+@export var swap_name_color := Color.WHITE
+@export var swap_name_outline_color := Color.BLACK
+## Strength of a locked swap choice.
 @export var locked_tint := Color(1, 1, 1, 0.35)
+## Canvas layer of the swap choice: above the HUD, so no other HUD part takes its clicks.
+@export var swap_canvas_layer := 20
 
 var _holders: Array[Control] = []
 var _cards: Array[RewardCard] = []
@@ -59,6 +69,7 @@ var _picking := -1
 var _flying := false
 var _paused := false
 var _tweens: Dictionary = {}
+var _swap_canvas: CanvasLayer
 var _swap_layer: Control
 var _swap_row: HBoxContainer
 ## Index of the card waiting for the slot the player swaps out, -1 when none.
@@ -133,15 +144,20 @@ func _build_holder(i: int) -> void:
 	_badges.append(badge)
 
 
-## A full screen catcher under the swap icons: a click on it cancels the swap.
+## A full screen catcher under the swap icons, on its own canvas layer above the HUD: a click on it
+## cancels the swap.
 func _build_swap_layer() -> void:
+	_swap_canvas = CanvasLayer.new()
+	_swap_canvas.name = "SwapChoice"
+	_swap_canvas.layer = swap_canvas_layer
+	add_child(_swap_canvas)
 	_swap_layer = Control.new()
-	_swap_layer.name = "SwapChoice"
+	_swap_layer.name = "Catcher"
 	_swap_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_swap_layer.mouse_filter = Control.MOUSE_FILTER_STOP
 	_swap_layer.visible = false
 	_swap_layer.gui_input.connect(_on_swap_layer_input)
-	add_child(_swap_layer)
+	_swap_canvas.add_child(_swap_layer)
 	_swap_row = HBoxContainer.new()
 	_swap_row.add_theme_constant_override(&"separation", int(swap_icon_gap))
 	_swap_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -304,25 +320,58 @@ func _open_swap(i: int) -> void:
 	var ids: Array = _active_ids if active else _passive_ids
 	var runner := get_tree().get_first_node_in_group(&"skill_runner")
 	for slot in ids.size():
-		var button := TextureButton.new()
-		button.custom_minimum_size = swap_icon_size
-		button.ignore_texture_size = true
-		button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 		var data := pool.find_skill(ids[slot]) if pool != null else null
-		button.texture_normal = data.icon if data != null else null
-		button.tooltip_text = tr(data.name_key) if data != null else ""
 		var locked: bool = active and runner != null and runner.has_method(&"is_effect_running") \
 				and runner.is_effect_running(slot)
-		button.disabled = locked
-		button.self_modulate = locked_tint if locked else Color.WHITE
+		var button := _swap_choice(data, locked)
 		button.pressed.connect(_on_swap_slot.bind(slot))
 		_swap_row.add_child(button)
 	var width := ids.size() * swap_icon_size.x + maxi(0, ids.size() - 1) * swap_icon_gap
 	_swap_row.size = Vector2(width, swap_icon_size.y)
-	var top := tray.get_global_rect().position.y - get_global_rect().position.y
-	_swap_row.position = Vector2(size.x * 0.5 - width * 0.5, top - swap_lift - swap_icon_size.y)
+	# The catcher fills the viewport, so the drawer's place on screen is read in viewport pixels.
+	var view := get_viewport_rect().size
+	var top := tray.get_global_rect().position.y
+	_swap_row.position = Vector2(view.x * 0.5 - width * 0.5, top - swap_lift - swap_icon_size.y)
 	_swap_layer.visible = true
 	_swap_layer.move_to_front()
+
+
+## One held skill to swap out: a framed button with the darkened icon and the skill name over it.
+func _swap_choice(data: SkillData, locked: bool) -> Button:
+	var button := Button.new()
+	button.custom_minimum_size = swap_icon_size
+	button.focus_mode = Control.FOCUS_NONE
+	button.disabled = locked
+	button.modulate = locked_tint if locked else Color.WHITE
+	button.tooltip_text = tr(data.name_key) if data != null else ""
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		var box := StyleBoxFlat.new()
+		box.bg_color = swap_back_color
+		box.border_color = swap_hover_border_color if state == "hover" else swap_border_color
+		box.set_border_width_all(3)
+		box.set_corner_radius_all(int(swap_icon_size.x * 0.5))
+		button.add_theme_stylebox_override(state, box)
+	var icon := TextureRect.new()
+	icon.texture = data.icon if data != null else null
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.self_modulate = swap_icon_tint
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	button.add_child(icon)
+	var label := Label.new()
+	label.text = tr(data.name_key) if data != null else ""
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override("font_size", swap_name_size)
+	label.add_theme_color_override("font_color", swap_name_color)
+	label.add_theme_color_override("font_outline_color", swap_name_outline_color)
+	label.add_theme_constant_override("outline_size", 4)
+	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	button.add_child(label)
+	return button
 
 
 func _on_swap_slot(slot: int) -> void:
