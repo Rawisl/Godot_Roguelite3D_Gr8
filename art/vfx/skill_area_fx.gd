@@ -2077,7 +2077,10 @@ func _start_impact(fx: Dictionary, shapes: Array, hide: Array) -> void:
 		var silhouette := impact_silhouette_material.duplicate() as Material
 		if silhouette is ShaderMaterial:
 			(silhouette as ShaderMaterial).set_shader_parameter(&"floor_y", caster.global_position.y)
-		for mesh: MeshInstance3D in caster.find_children("*", "MeshInstance3D", true, false):
+		for node: Node in HitReactionManager.body_meshes(caster):
+			if not node is MeshInstance3D:
+				continue
+			var mesh := node as MeshInstance3D
 			saved.append([mesh, &"material_overlay", mesh.material_overlay])
 			mesh.material_overlay = silhouette
 
