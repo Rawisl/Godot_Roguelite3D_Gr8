@@ -1,7 +1,8 @@
 class_name HoverHighlight
 extends Node
 ## Hover feedback: range ring on towers, a short info tooltip
-## on enemies, and the hovered object handed to the occlusion fade so nothing hides it.
+## on enemies, and the hovered object handed to the occlusion fade so nothing hides it. It also
+## hosts AllRangeRings, the rings of every tower shown while show_ranges is held.
 
 const ENEMY_TOOLTIP_DELAY := 0.3
 const TOOLTIP_OFFSET := Vector2(20, 20)
@@ -25,6 +26,9 @@ func _ready() -> void:
 	_tooltip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tooltip_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_selection.hovered_changed.connect(_on_hovered_changed)
+	var all_ranges := AllRangeRings.new()
+	all_ranges.name = "AllRangeRings"
+	add_child(all_ranges)
 
 func _on_hovered_changed(node: Node) -> void:
 	_ring.hide_ring()

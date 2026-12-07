@@ -630,6 +630,7 @@ Mỗi file là một `StandardMaterial3D`; màu động (theo `@export`, cài đ
 | projectile_fallback | Hộp đỏ `#E64D33` thay thế khi đạn không có model | `art/materials/projectile_fallback.tres` |
 | range_ring | Vòng tầm bắn của tháp, vẽ xuyên tường (màu `color` / `blocked_color` ở `range_ring.gd`) | `art/materials/range_ring.tres` |
 | range_ring_ghost | Bóng mờ của tháp sắp xây (màu `ghost_color` / `ghost_blocked_color`) | `art/materials/range_ring_ghost.tres` |
+| all_range_ring | Vòng tầm của mọi tháp khi giữ phím hiện tầm (Shift), `#FFFFFF` 45% alpha, nhạt hơn vòng hover vì nhiều vòng chồng nhau (`ring_color` ở `all_range_rings.gd`) | `art/materials/range_ring.tres` |
 
 ## Thẻ bài wave
 
