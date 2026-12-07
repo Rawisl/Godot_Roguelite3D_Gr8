@@ -60,6 +60,7 @@ signal emergency_repair_charge_granted(charges: int)
 
 
 #-----------------------Currency and build-----------------------#
+signal kill_gold_paid(amount: int, world_position: Vector3)
 signal gold_changed(gold: int)
 signal gold_delta(delta: int)  # floating "+xx" text on HUD
 signal mithril_changed(new_mithril: int, delta: int)  # RunState -> HUD, Fortress panel

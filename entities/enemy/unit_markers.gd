@@ -45,6 +45,8 @@ func setup(enemy: Enemy) -> void:
 func _ready() -> void:
 	if _enemy == null:
 		_enemy = get_parent() as Enemy
+	# The curse ring and the poise mark are effects: no hit flash or Frost tint on them.
+	add_to_group(HitReactionManager.NO_FLASH_GROUP)
 	if not EventBus.wave_started.is_connected(_on_wave_started):
 		EventBus.wave_started.connect(_on_wave_started)
 	refresh.call_deferred()

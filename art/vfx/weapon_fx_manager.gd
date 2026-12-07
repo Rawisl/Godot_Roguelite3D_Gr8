@@ -162,7 +162,9 @@ func _update_tint(enemy: Enemy, on: bool) -> void:
 	if on:
 		var meshes: Array = _tinted.get(enemy, [])
 		if meshes.is_empty():
-			for node in enemy.find_children("*", "GeometryInstance3D", true, false):
+			# Only the body: an effect mesh (the centipede's blade glow, a curse ring) would show
+			# its whole shape under the tint.
+			for node in HitReactionManager.body_meshes(enemy):
 				if node is MeshInstance3D:
 					meshes.append(node)
 			_tinted[enemy] = meshes

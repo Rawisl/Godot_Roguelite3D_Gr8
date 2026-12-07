@@ -78,17 +78,19 @@ func _input(event: InputEvent) -> void:
 		screen.go_back()
 		get_viewport().set_input_as_handled()
 
-func change_scene(scene_path: String, prepared_scene: PackedScene = null) -> void:
+func change_scene(scene_path: String, prepared_scene: PackedScene = null, already_black: bool = false) -> void:
 	if _is_fading:
 		return
 	_is_fading = true
 	_fade.mouse_filter = Control.MOUSE_FILTER_STOP
-	# The door cinematic ends in white. Carry that frame across the deferred
-	# scene swap, including the first draw of the arena on WebGL.
-	_fade.color = Color.WHITE if prepared_scene else Color.TRANSPARENT
+	# Carry the final frame of a cinematic across the deferred scene swap.
+	if already_black:
+		_fade.color = Color.BLACK
+	else:
+		_fade.color = Color.WHITE if prepared_scene else Color.TRANSPARENT
 	_fade.visible = true
 
-	if prepared_scene == null:
+	if prepared_scene == null and not already_black:
 		await _tween_fade(1.0)
 	close_all_dialogs()
 	var err := get_tree().change_scene_to_packed(prepared_scene) if prepared_scene else get_tree().change_scene_to_file(scene_path)
@@ -100,7 +102,7 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null) -> voi
 		await _warm_hazard(scene_path)
 	else:
 		push_error("ScreenManager: cannot load %s (error %d)" % [scene_path, err])
-	if prepared_scene and err == OK and DisplayServer.get_name() != "headless":
+	if (prepared_scene != null or already_black) and err == OK and DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 	# The new screen has drawn (or failed to load): the wait the spinner stood for is over.
 	hide_loading()

@@ -345,7 +345,7 @@ func _count_kill(unit: Enemy) -> void:
 		else GameConfig.wave_rewards.get_kill_gold(unit.data.gold_reward, _wave, false)
 	var gold_manager := get_tree().get_first_node_in_group(&"gold_manager") as GoldManager
 	if gold_manager != null:
-		_gold += gold_manager.add_kill_gold(base_gold * _reward_mult * (1.0 + wave_manager._gold_pct_total()), true)
+		_gold += gold_manager.add_kill_gold(base_gold * _reward_mult * (1.0 + wave_manager._gold_pct_total()), true, unit.global_position)
 	var xp := _xp_for(unit)
 	var tracker := wave_manager.get_xp_tracker() as XpTracker
 	if tracker != null:
