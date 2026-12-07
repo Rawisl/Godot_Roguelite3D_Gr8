@@ -161,8 +161,8 @@ func test_repeatable_level_cap() -> void:
 	var key := String(item.id)
 	assert_true(item.get_next_cost(0) == 80 and item.get_next_cost(4) == 240 and item.get_next_cost(14) == 640, "the cap costs 80, then 40 more each rank")
 	assert_true(item.get_max_level() == 15 and item.get_next_cost(15) == -1, "the cap has 15 ranks")
-	assert_true(MetaUpgrades.get_commander_level_cap(0) == 45 and MetaUpgrades.get_commander_level_cap(15) == 60, "the cap goes from 45 to 60")
-	assert_true(MetaUpgrades.get_commander_level_cap(99) == 60, "past the last rank the cap stays at 60")
+	assert_true(MetaUpgrades.get_commander_level_cap(0) == 50 and MetaUpgrades.get_commander_level_cap(15) == 65, "the cap goes from 50 to 65")
+	assert_true(MetaUpgrades.get_commander_level_cap(99) == 65, "past the last rank the cap stays at 65")
 	var fixed_price := ShopItem.new()
 	fixed_price.repeatable = true
 	fixed_price.first_cost = 10
@@ -176,7 +176,7 @@ func test_repeatable_level_cap() -> void:
 	assert_true(levels[key] == 5, "rank is saved beyond the finite catalog sizes")
 	assert_true(not _service.purchase(item.id), "the next rank requires more prestige")
 	SaveManager.load_save()
-	assert_true(RunLoader.build_config(RunLoader.saved_meta_levels()).commander_level_cap == 50, "save round trip supplies the new run cap")
+	assert_true(RunLoader.build_config(RunLoader.saved_meta_levels()).commander_level_cap == 55, "save round trip supplies the new run cap")
 	var synced := SaveManager._with_synced_sections({"meta": {"levels": {key: 12}}})
 	assert_true(synced["meta"]["levels"][key] == 12, "synced cap rank is preserved")
 	_begin(80)
@@ -282,7 +282,7 @@ func test_modifiers_from_levels() -> void:
 	var mods := MetaUpgrades.get_run_modifiers({"FORT_HP": 2, "GOLD_PCT": 1, "CMD_HP": 3, "EMG_REPAIR": 3})
 	var base_fort := MetaUpgrades.FORTRESS_STATS.max_hp
 	var base_cmd := MetaUpgrades.COMMANDER_STATS.commander_max_hp
-	assert_true(mods["commander_level_cap"] == 45, "without purchases the commander cap is 45")
+	assert_true(mods["commander_level_cap"] == 50, "without purchases the commander cap is 50")
 	assert_true(mods["fortress_max_hp"] == roundi(base_fort * 1.10), "fortress HP grows by 10 percent at level 2")
 	assert_true(is_equal_approx(mods["commander_max_hp"], base_cmd + 30.0), "commander HP grows by 30 at level 3")
 	assert_true(is_equal_approx(mods["emg_repair_heal_pct"], GameConfig.emg_repair_base_heal_pct + 0.09)

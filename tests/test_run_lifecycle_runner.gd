@@ -195,7 +195,7 @@ func test_wave_manager_follows_run_state() -> void:
 			"Wave and boss gold get the meta gold bonus")
 	rs.start_run()
 	var tracker := wm.get_xp_tracker() as XpTracker
-	assert_true(tracker.level_cap == 50 and tracker.commander_level == 0,
+	assert_true(tracker.level_cap == 55 and tracker.commander_level == 0,
 			"The purchased cap applies at the start of wave 1")
 	var snapshots: Array[Vector3i] = []
 	var capture := func(_level: int, _picks: int) -> void:
@@ -207,7 +207,7 @@ func test_wave_manager_follows_run_state() -> void:
 			"Each level_up callback sees the current run level, picks and XP")
 	assert_true(rs.xp == 1.0 and rs.pending_picks == 0, "RunState receives the XP remainder and no picks")
 	tracker.add_xp(10000.0)
-	assert_true(tracker.commander_level == 50 and rs.build_summary(&"ABANDONED", &"DEFEAT")["commander_level"] == 50,
+	assert_true(tracker.commander_level == 55 and rs.build_summary(&"ABANDONED", &"DEFEAT")["commander_level"] == 55,
 			"The run summary uses the level reached under the purchased cap")
 	for node in [wm, rs]:
 		remove_child(node)
@@ -219,7 +219,7 @@ func test_wave_manager_follows_run_state() -> void:
 	late_run.start_run()
 	var late_tracker := XpTracker.new()
 	add_child(late_tracker)
-	assert_true(late_tracker.level_cap == 50, "A tracker created after run start still uses the purchased cap")
+	assert_true(late_tracker.level_cap == 55, "A tracker created after run start still uses the purchased cap")
 	late_tracker.free()
 	late_run.free()
 

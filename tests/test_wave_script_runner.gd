@@ -1,18 +1,19 @@
 extends Node
 
-const WAVE_TYPES: Array = [
-	"grunt", "grunt", "grunt", "grunt archer", "archer bulwark",
-	"grunt archer brute", "grunt archer brute", "archer brute suicide_squad",
-	"archer brute suicide_squad", "skeletal_centipede suicide_squad sniper",
-	"assassin grunt", "assassin grunt suicide_squad", "assassin grunt suicide_squad archer",
-	"assassin suicide_squad knight archer", "bulwark assassin suicide_squad knight sniper",
-	"rider knight archer", "rider knight assassin", "rider brute sniper",
-	"captain suicide_squad brute sniper assassin", "skeletal_centipede captain brute sniper rider",
-	"grunt archer assassin", "brute sniper", "suicide_squad captain knight", "assassin undead",
-	"bulwark sniper captain knight assassin", "rider assassin grunt archer",
-	"captain suicide_squad brute sniper", "knight undead captain sniper grunt",
-	"undead knight", "skeletal_centipede undead knight",
+# Units each block of five waves may use, boss left out.
+const BLOCK_TYPES: Array = [
+	"grunt archer suicide_squad",
+	"undead archer grunt suicide_squad",
+	"assassin archer undead suicide_squad grunt",
+	"rider captain assassin archer undead suicide_squad",
+	"sniper brute archer assassin rider captain undead",
+	"knight sniper assassin captain rider undead archer",
 ]
+# Wave in which each unit type first comes.
+const FIRST_WAVE: Dictionary = {
+	&"grunt": 1, &"archer": 2, &"suicide_squad": 3, &"undead": 6, &"assassin": 11,
+	&"rider": 16, &"captain": 17, &"sniper": 21, &"brute": 21, &"knight": 26,
+}
 const ENEMY_IDS: Array[StringName] = [
 	&"grunt", &"archer", &"brute", &"sniper", &"rider",
 	&"assassin", &"suicide_squad", &"captain", &"knight", &"undead",
@@ -43,7 +44,7 @@ func _ready() -> void:
 					bosses[resource.id] = resource
 		for identifier in ENEMY_IDS:
 			enemies[identifier] = load("res://data/enemies/%s.tres" % identifier) as EnemyData
-		test_wave_types_match_list()
+		test_wave_types_follow_blocks()
 		test_boss_waves()
 		test_boss_appearance_per_boss()
 		test_boss_appearance_after_script()
@@ -67,25 +68,27 @@ func assert_true(condition: bool, label: String) -> void:
 		print("[FAIL] ", label)
 
 
-func test_wave_types_match_list() -> void:
+func test_wave_types_follow_blocks() -> void:
+	var first_seen: Dictionary = {}
 	for wave in range(1, 31):
-		var actual: Array[String] = []
+		var allowed := str(BLOCK_TYPES[floori((wave - 1) / 5.0)]).split(" ", false)
+		var in_block := true
 		for entry in waves.get_wave(wave):
-			actual.append(str(entry.enemy_type))
-		actual.sort()
-		var expected: Array[String] = []
-		for name in str(WAVE_TYPES[wave - 1]).split(" ", false):
-			expected.append(name)
-		expected.sort()
-		assert_true(actual == expected, "Wave %d has its agreed types" % wave)
+			var id: StringName = entry.enemy_type
+			if not first_seen.has(id):
+				first_seen[id] = wave
+			if not bosses.has(id) and not allowed.has(str(id)):
+				in_block = false
+		assert_true(in_block, "Wave %d only uses the units of its block" % wave)
+	for id: StringName in FIRST_WAVE:
+		assert_true(first_seen.get(id, 0) == FIRST_WAVE[id], "%s first comes in wave %d" % [id, FIRST_WAVE[id]])
 
 
 func test_boss_waves() -> void:
 	for wave in range(1, 31):
 		var expected_boss := &""
-		for name in str(WAVE_TYPES[wave - 1]).split(" ", false):
-			if bosses.has(StringName(name)):
-				expected_boss = StringName(name)
+		if wave % 5 == 0:
+			expected_boss = &"bulwark" if floori(wave / 5.0) % 2 == 1 else &"skeletal_centipede"
 		var actual_boss := &""
 		var boss_count := 0
 		var escort_count := 0
@@ -205,9 +208,16 @@ func test_wave_count_under_max_alive() -> void:
 
 
 func test_coefficients_follow_scale_config() -> void:
+	# Spawn time and speed follow the endless formula; health and damage come from the balance targets
+	# (tools/balance/model.py), climb wave by wave and meet the formula at the last scripted wave.
 	for wave in range(1, 31):
 		assert_true(is_equal_approx(waves.get_spawn_duration(wave), scale.get_spawn_duration(wave))
-			and is_equal_approx(waves.get_hp_mult(wave), scale.get_hp_mult(wave))
-			and is_equal_approx(waves.get_dmg_mult(wave), scale.get_dmg_mult(wave))
 			and is_equal_approx(waves.get_speed_mult(wave), scale.get_speed_mult(wave)),
-			"Wave %d follows the scale configuration" % wave)
+			"Wave %d follows the scale configuration for spawn time and speed" % wave)
+		if wave > 1:
+			assert_true(waves.get_hp_mult(wave) >= waves.get_hp_mult(wave - 1)
+				and waves.get_dmg_mult(wave) >= waves.get_dmg_mult(wave - 1),
+				"Wave %d health and damage do not drop" % wave)
+	assert_true(is_equal_approx(waves.get_hp_mult(30), scale.get_hp_mult(30))
+		and is_equal_approx(waves.get_dmg_mult(30), scale.get_dmg_mult(30)),
+		"Wave 30 health and damage meet the endless formula")

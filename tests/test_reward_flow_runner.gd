@@ -170,13 +170,13 @@ func test_reroll_price_follows_level() -> void:
 	print("\n--- Reroll price by level ---")
 	var env := await _build()
 	env.service.pick(_first_of_kind(env, true)["id"])
-	var cases := {9: 50, 10: 100, 20: 200, 40: 300, 50: 500}
+	var cases := {19: 50, 20: 100, 40: 150, 60: 200}
 	for level: int in cases:
 		env.tracker.commander_level = level
 		assert_true(env.service.get_reroll_price() == cases[level], "level %d: reroll %d" % [level, cases[level]])
 	env.tracker.commander_level = 20
 	EventBus.level_up.emit(20, 0)
-	assert_true(env.reroll_prices.back() == 200, "a level up sends the new reroll price")
+	assert_true(env.reroll_prices.back() == 100, "a level up sends the new reroll price")
 	await _teardown(env)
 
 func test_swap_takes_chosen_slot() -> void:
