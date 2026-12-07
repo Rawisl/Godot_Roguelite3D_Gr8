@@ -88,6 +88,7 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 		return
 	if not _can_take_damage():
 		return
+	StructureDamage.apply(info, get_tree())
 
 	var final_amount := compute_damage(info.amount, info.damage_type, stats.armor_pct)
 	if final_amount <= 0:

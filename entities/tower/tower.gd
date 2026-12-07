@@ -174,6 +174,8 @@ func _forget_visuals_in(root: Node) -> void:
 ## Enemy melee and projectiles call take_damage on the body they hit.
 ## HP = 0 emits destroyed, and the Slot turns RUINED.
 func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.SLASH) -> int:
+	if damage_input is DamageInfo and is_inside_tree():
+		StructureDamage.apply(damage_input, get_tree())
 	return health.take_damage(damage_input, p_damage_type)
 
 func set_visuals(aim: Node3D, muzzle_node: Node3D) -> void:

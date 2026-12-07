@@ -1417,7 +1417,9 @@ func _hit_charge_tower(tower: Tower) -> void:
 	if _charge_impacts.has(id):
 		return
 	_charge_impacts[id] = true
-	tower.take_damage(DamageInfo.new(data.impact_damage, data.damage_type, self))
+	# Scaled like every other hit of the wave; the tower then moves it to the structure curve.
+	var impact := maxi(1, int(round(float(data.impact_damage) * wave_dmg_mult)))
+	tower.take_damage(DamageInfo.new(impact, data.damage_type, self))
 
 
 func _hit_charge_commander(commander: Node3D) -> void:

@@ -10,6 +10,8 @@ extends Resource
 @export var hp_mult: PackedFloat32Array = PackedFloat32Array()
 @export var dmg_mult: PackedFloat32Array = PackedFloat32Array()
 @export var speed_mult: PackedFloat32Array = PackedFloat32Array()
+## Unit damage multiplier on the Fortress and the towers; dmg_mult is the one on the commander.
+@export var structure_dmg_mult: PackedFloat32Array = PackedFloat32Array()
 
 
 func get_wave(wave: int) -> Array[Dictionary]:
@@ -68,6 +70,24 @@ func get_dmg_mult(wave: int) -> float:
 
 func get_speed_mult(wave: int) -> float:
 	return _get_value(speed_mult, wave, 1.0)
+
+
+func get_structure_dmg_mult(wave: int) -> float:
+	return _get_value(structure_dmg_mult, wave, get_dmg_mult(wave))
+
+
+## What a unit hit scaled by dmg_mult is multiplied by when it lands on a structure, so the hit
+## follows structure_dmg_mult instead. Past the scripted waves the ratio of the last one holds; 1.0
+## when the script has no structure row.
+func get_structure_damage_factor(wave: int) -> float:
+	var last := mini(structure_dmg_mult.size(), dmg_mult.size())
+	if last == 0:
+		return 1.0
+	var w := clampi(wave, 1, last)
+	var unit_mult := _get_value(dmg_mult, w, 1.0)
+	if unit_mult <= 0.0:
+		return 1.0
+	return _get_value(structure_dmg_mult, w, unit_mult) / unit_mult
 
 
 ## True when the script has a spawn duration for this wave.

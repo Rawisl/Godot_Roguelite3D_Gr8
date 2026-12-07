@@ -70,8 +70,9 @@ class WaveValidationTests(unittest.TestCase):
 
     def test_missing_escort(self):
         table = self.tables["waves"]
-        index = next(i for i, row in enumerate(table.rows) if row["wave"] == 5 and row["is_escort"])
-        table.rows[index]["is_escort"] = False
+        for row in table.rows:
+            if row["wave"] == 5:
+                row["is_escort"] = False
         boss_index = next(i for i, row in enumerate(table.rows)
                           if row["wave"] == 5 and row["enemy_id"] == "bulwark")
         cell = table.cells[boss_index]["enemy_id"]
@@ -360,9 +361,10 @@ class CliAndRenderingTests(unittest.TestCase):
     def test_gen_waves_sorts_flat_arrays_and_coefficients(self):
         table = generate.Table("waves", [], rows=[
             {"wave": 2, "enemy_id": 'quoted"enemy\\name', "count": 10, "is_escort": False,
-             "spawn_duration": 15.5, "hp_mult": 1.104, "dmg_mult": 1.062, "speed_mult": 1.005},
+             "spawn_duration": 15.5, "hp_mult": 1.104, "dmg_mult": 1.062, "speed_mult": 1.005,
+             "structure_dmg_mult": 1.047},
             {"wave": 1, "enemy_id": "grunt", "count": 8, "is_escort": False,
-             "spawn_duration": 15, "hp_mult": 1, "dmg_mult": 1, "speed_mult": 1},
+             "spawn_duration": 15, "hp_mult": 1, "dmg_mult": 1, "speed_mult": 1, "structure_dmg_mult": 1},
         ])
         plan = generate.Plan()
         generate.gen_waves(table, plan)
@@ -377,6 +379,7 @@ class CliAndRenderingTests(unittest.TestCase):
         self.assertIn("hp_mult = PackedFloat32Array(1, 1.104)", text)
         self.assertIn("dmg_mult = PackedFloat32Array(1, 1.062)", text)
         self.assertIn("speed_mult = PackedFloat32Array(1, 1.005)", text)
+        self.assertIn("structure_dmg_mult = PackedFloat32Array(1, 1.047)", text)
 
     def test_gen_rewards_sorts_and_preserves_uid(self):
         table = generate.Table("wave_rewards", [], rows=[
