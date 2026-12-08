@@ -2,34 +2,43 @@ class_name PillarSequence
 extends Node3D
 ## The five laser pillars of one Hazard room fight.
 ##
-## Each pillar gets a random order 1..N (its height shows it). In that order, one pillar at a time
-## charges and fires one beam at the commander: hazard_pillar_charge_times[0] seconds a pillar on
-## the first round, [1] on the second, the last value from then on. While it charges only the
-## crystal glows; hazard_laser_lock_time before it fires the pillar aims at the commander once and
-## draws the line, which never turns after that. The beam runs on until it meets the floor or a
-## wall. A beam that finds the commander outside an iframe takes hazard_laser_damage_pct of max HP.
+## Each pillar gets a random order 1..N (its height shows it). The pillars wait under the floor
+## until start(): then they rise one after another in that order (hazard_pillar_rise_*), and
+## `risen` fires once the last is up. Only then, in that order, one pillar at a time charges and
+## fires one beam at the commander: hazard_pillar_charge_times[0] seconds a pillar on the first
+## round, [1] on the second, the last value from then on. A round is N charges, however many
+## pillars still stand. While it charges only the core glows;
+## hazard_laser_lock_time before it fires the pillar aims at the commander once and lays the
+## warning strip on the floor, which never turns after that. The beam is level, at the core's
+## height, and runs straight on for BEAM_LENGTH, over the low walls and off the island. A beam that
+## finds the commander outside an iframe takes hazard_laser_damage_pct of max HP.
 ##
 ## Pillars break with one cut each, but only in order; a cut out of order breaks nothing. When the
 ## last one breaks the boss loses hazard_pillars_boss_hp_pct of its max HP and is stunned for
 ## hazard_pillars_boss_stun seconds. The pillars do not come back in the same fight.
 
 signal cleared
+## Every pillar is up; the first one starts to charge.
+signal risen
 
 ## Commander body radius added to the beam's half width for the hit test.
 const COMMANDER_RADIUS := 0.45
 ## Height of the aim point above the commander's feet.
 const AIM_HEIGHT := 1.0
-## Longest beam, for one that meets no floor or wall.
-const BEAM_MAX_LENGTH := 80.0
-## Physics layer the beam stops on: the room's floor and walls (layer 1, "world").
-const BEAM_STOP_MASK := 1
+## Length of every beam: across the whole room from any pad and out past the rim.
+const BEAM_LENGTH := 45.0
 
 var pillars: Array[HazardPillar] = []  # index = order - 1
 var next_to_break: int = 1
 ## Order of the pillar charging now, 0 when none.
 var charging_order: int = 0
+## Round of the charges: one round is as many charges as there were pillars at the start, so
+## breaking pillars never speeds the lasers up; the last pillar standing fires at the pace the
+## whole set would.
 var round_index: int = 0
 var done: bool = false
+## True from start() until the last pillar is up.
+var rising: bool = false
 
 var _commander: Node3D
 var _boss: BossEnemy
@@ -37,9 +46,13 @@ var _charge_total := 0.0
 var _charge_left := 0.0
 var _locked := false
 var _locked_end := Vector3.ZERO
+var _rise_elapsed := 0.0
+## Charges started since the first one.
+var _charges := 0
 
 
-## Places one pillar on each spawn point (S1..S5 of the room), in an order drawn from rng.
+## Places one pillar, still under the floor, on each spawn point (S1..S5 of the room), in an
+## order drawn from rng. Nothing rises or charges before start().
 func setup(spawn_points: Array[Marker3D], boss: BossEnemy, commander: Node3D, rng: RandomNumberGenerator) -> void:
 	_boss = boss
 	_commander = commander
@@ -59,12 +72,45 @@ func setup(spawn_points: Array[Marker3D], boss: BossEnemy, commander: Node3D, rn
 		var pillar_order := orders[i]
 		pillar.name = "Pillar%d" % pillar_order
 		pillar.setup(pillar_order, GameConfig.hazard_pillar_height_min + (pillar_order - 1) * GameConfig.hazard_pillar_height_step)
+		pillar.set_rise(0.0)
 		add_child(pillar)
 		pillar.global_position = spawn_points[i].global_position
 		pillar.cut.connect(_on_pillar_cut)
 		pillars[pillar_order - 1] = pillar
-	if count > 0:
+
+
+## The pillars rise in order, then the first charges. Called once the room is shown.
+func start() -> void:
+	if rising or done or charging_order != 0:
+		return
+	rising = true
+	_rise_elapsed = 0.0
+
+
+## Puts every pillar up at once and starts the first charge (tests, reduced motion).
+func finish_rise() -> void:
+	if done or charging_order != 0:
+		return
+	for pillar in pillars:
+		pillar.set_rise(1.0)
+	rising = false
+	risen.emit()
+	if not pillars.is_empty():
 		_start_charge(1)
+
+
+## Seconds from start() until the first charge.
+static func rise_duration(count: int) -> float:
+	return maxf(count - 1, 0) * GameConfig.hazard_pillar_rise_stagger 			+ GameConfig.hazard_pillar_rise_time + GameConfig.hazard_pillar_rise_hold
+
+
+func _tick_rise(delta: float) -> void:
+	_rise_elapsed += delta
+	for pillar in pillars:
+		var begin := (pillar.order - 1) * GameConfig.hazard_pillar_rise_stagger
+		pillar.set_rise((_rise_elapsed - begin) / maxf(GameConfig.hazard_pillar_rise_time, 0.001))
+	if _rise_elapsed >= rise_duration(pillars.size()):
+		finish_rise()
 
 
 func get_pillar(pillar_order: int) -> HazardPillar:
@@ -82,6 +128,9 @@ func charge_time() -> float:
 
 
 func _physics_process(delta: float) -> void:
+	if rising:
+		_tick_rise(delta)
+		return
 	if done or charging_order == 0:
 		return
 	var pillar := get_pillar(charging_order)
@@ -93,6 +142,9 @@ func _physics_process(delta: float) -> void:
 		_locked = true
 		_locked_end = beam_end(pillar, _aim_point())
 		pillar.show_aim(_locked_end)
+	if _locked:
+		var lock := maxf(GameConfig.hazard_laser_lock_time, 0.001)
+		pillar.set_aim_progress(1.0 - _charge_left / lock)
 	pillar.set_charge(1.0 - _charge_left / maxf(_charge_total, 0.001))
 	if _charge_left <= 0.0:
 		_fire(pillar)
@@ -107,6 +159,8 @@ func _aim_point() -> Vector3:
 
 func _start_charge(pillar_order: int) -> void:
 	charging_order = pillar_order
+	round_index = _charges / maxi(pillars.size(), 1)
+	_charges += 1
 	_charge_total = charge_time()
 	_charge_left = _charge_total
 	_locked = false
@@ -128,7 +182,6 @@ func _advance() -> void:
 		candidate += 1
 		if candidate > pillars.size():
 			candidate = 1
-			round_index += 1
 		var next := get_pillar(candidate)
 		if next != null and not next.broken:
 			_start_charge(candidate)
@@ -145,17 +198,17 @@ func _fire(pillar: HazardPillar) -> void:
 	EventBus.hazard_pillar_fired.emit(pillar.order, hit)
 
 
-## Where a beam from the pillar's crystal through target ends: the first floor or wall it meets,
-## or BEAM_MAX_LENGTH away when it meets none.
+## Where a beam from the pillar's core toward target ends: level with the core, BEAM_LENGTH away
+## along the flat direction to target. Walls do not stop it; it runs over them.
 func beam_end(pillar: HazardPillar, target: Vector3) -> Vector3:
 	var from := pillar.get_muzzle()
-	var dir := target - from
+	var dir := Vector3(target.x - from.x, 0.0, target.z - from.z)
 	if dir.length_squared() < 0.0001:
-		return target
-	var far := from + dir.normalized() * BEAM_MAX_LENGTH
-	var query := PhysicsRayQueryParameters3D.create(from, far, BEAM_STOP_MASK, [pillar.get_rid()])
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	return hit.position if not hit.is_empty() else far
+		dir = -pillar.global_basis.z
+		dir.y = 0.0
+		if dir.length_squared() < 0.0001:
+			dir = Vector3.FORWARD
+	return from + dir.normalized() * BEAM_LENGTH
 
 
 ## Flat test: the commander stands within half the beam width (plus its body) of the line from the

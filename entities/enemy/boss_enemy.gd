@@ -42,6 +42,9 @@ var away_in_hazard: bool = false
 ## Game seconds left of the stun from the Hazard pillars. Bosses refuse apply_stun, so this one
 ## has its own clock: the boss stands, does not think and does not attack.
 var hazard_stun_left: float = 0.0
+## The room boss stands in its idle pose and does nothing while the room is being shown and the
+## pillars rise; HazardTrial lets it go with set_hazard_hold(false).
+var hazard_hold: bool = false
 var _stun_stars: Node3D
 var _away_layers := Vector2i.ZERO
 
@@ -209,6 +212,10 @@ func apply_wave_scale(hp_mult: float, dmg_mult: float, p_speed_mult: float, wave
 
 func _physics_process(delta: float) -> void:
 	_update_hurt_parts()
+	if hazard_hold:
+		velocity = Vector3.ZERO
+		_tick_status(delta)
+		return
 	if hazard_stun_left > 0.0:
 		velocity = Vector3.ZERO
 		_tick_status(delta)
@@ -473,6 +480,28 @@ func lose_max_hp_share(share: float) -> int:
 
 
 ## Stuns the boss for seconds of game time, cutting any move in progress.
+## Holds the room boss still in its idle pose (on) or lets it start the fight (off).
+func set_hazard_hold(hold: bool) -> void:
+	if hold == hazard_hold:
+		return
+	hazard_hold = hold
+	if hold:
+		stop_attack_sequence()
+		attack_windup_timer = 0.0
+		attack_recovery_timer = 0.0
+		is_attacking_active = false
+		velocity = Vector3.ZERO
+		_play_hold_anim()
+	elif not is_dead and hazard_stun_left <= 0.0:
+		_play_locomotion_anim()
+
+
+## Idle pose while held. The base boss plays its idle clip; a boss without it overrides this.
+func _play_hold_anim() -> void:
+	if anim_player != null and is_instance_valid(anim_player) and anim_player.has_animation(&"general/Idle_A"):
+		anim_player.play(&"general/Idle_A", 0.2)
+
+
 func apply_hazard_stun(seconds: float) -> void:
 	if is_dead or seconds <= 0.0:
 		return

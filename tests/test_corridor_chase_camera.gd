@@ -262,8 +262,8 @@ func test_hazard_unchanged() -> void:
 	views.clear()
 	commander_mock.global_position = room.get_commander_spawn().global_position
 	EventBus.hazard_trial_entered.emit(5, [])
-	_check(not rig.is_third_person() and views.is_empty() and is_equal_approx(corridor_camera.size, bounds.camera_size_frontline),
-			"hazard_unchanged: the room takes the top-down view the arena had, at the Frontline size")
+	_check(not rig.is_third_person() and views.is_empty() and is_equal_approx(corridor_camera.size, maxf(room.top_down_size, bounds.camera_size_frontline)),
+			"hazard_unchanged: the room takes the top-down view the arena had, pulled out to the room's size")
 	rig.toggle_view()
 	_check(views == [&"THIRD_PERSON"] and rig.is_third_person_chosen(),
 			"hazard_unchanged: T switches the room to third person")

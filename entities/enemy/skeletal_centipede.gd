@@ -1240,6 +1240,10 @@ func _play_clip(clip: StringName, blend: float, speed: float) -> void:
 	anim_player.seek(0.0, true)
 
 
+func _play_hold_anim() -> void:
+	_play_idle(0.2)
+
+
 func _play_idle(blend: float) -> void:
 	if anim_player == null or not anim_player.has_animation(CLIP_IDLE):
 		return
