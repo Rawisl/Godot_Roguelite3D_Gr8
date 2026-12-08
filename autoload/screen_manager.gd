@@ -9,7 +9,7 @@ signal dialog_context_changed
 
 const DIALOG_SCENE := preload("res://ui/screens/confirm_dialog.tscn")
 const NOTICE_SCENE := preload("res://ui/screens/notice_dialog.tscn")
-const ARENA_LOADING_MINIMUM_MS := 5000
+const ARENA_LOADING_MINIMUM_SECONDS := 5.0
 const HAZARD_SHADERS := [
 	"res://art/shaders/hazard_realm_transition.gdshader",
 	"res://art/shaders/hazard_realm_rim.gdshader",
@@ -167,10 +167,10 @@ func wait_for_arena_load(status: Callable) -> void:
 
 	# Hold the card while resources load. Finish any extra display time before
 	# swapping scenes so the arena countdown cannot run during that extra wait.
-	var reveal_after := Time.get_ticks_msec() + ARENA_LOADING_MINIMUM_MS
+	var reveal_after := TimeManager.real_time + ARENA_LOADING_MINIMUM_SECONDS
 	if await wait_for_load(status) != ResourceLoader.THREAD_LOAD_LOADED:
 		return
-	while Time.get_ticks_msec() < reveal_after:
+	while TimeManager.real_time < reveal_after:
 		await get_tree().process_frame
 
 func hide_arena_loading() -> void:

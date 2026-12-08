@@ -40,7 +40,7 @@ const ATTACKS := [
 @onready var _interface: CanvasLayer = $Interface
 @onready var _picker: OptionButton = %EnemyPicker
 @onready var _status: Label = %Status
-@onready var _ground: Marker3D = $Arena/Markers/DeployPoint
+@export var _ground: Marker3D
 @onready var _attack_picker: OptionButton = %AttackPicker
 @onready var _attack_time: HSlider = %AttackTime
 @onready var _attack_clock: Label = %AttackClock
@@ -216,7 +216,7 @@ func _capture() -> void:
 	var result := DirAccess.make_dir_recursive_absolute(folder)
 	if result == OK:
 		var timestamp := Time.get_datetime_string_from_system().replace(":", "-")
-		var path := folder.path_join("arena_%s_%d.png" % [timestamp, Time.get_ticks_msec()])
+		var path := folder.path_join("arena_%s_%d.png" % [timestamp, int(TimeManager.real_time * 1000.0)])
 		result = image.save_png(path)
 		if result == OK:
 			print(path)

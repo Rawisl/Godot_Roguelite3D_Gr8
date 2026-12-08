@@ -192,7 +192,7 @@ func tab_outline() -> PackedVector2Array:
 func neon_pulse() -> float:
 	if reduced_motion:
 		return 0.5
-	return 0.5 - 0.5 * cos(TAU * Time.get_ticks_msec() / 1000.0 / neon_period)
+	return 0.5 - 0.5 * cos(TAU * TimeManager.real_time / neon_period)
 
 ## Wide faint dark strokes under a line: a soft shadow that each layer narrows and darkens.
 func _tab_shadow(points: PackedVector2Array) -> void:
@@ -214,7 +214,7 @@ func _neon_line(points: PackedVector2Array, colour: Color, width: float) -> void
 
 ## 0..1 through the current beat, on real time so pause and game speed do not touch it.
 func _beat_phase() -> float:
-	return fmod(Time.get_ticks_msec() / 1000.0, alert_beat_time) / alert_beat_time
+	return fmod(TimeManager.real_time, alert_beat_time) / alert_beat_time
 
 func _draw_alert() -> void:
 	var c := alert_center

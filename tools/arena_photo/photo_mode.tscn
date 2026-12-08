@@ -3,9 +3,10 @@
 [ext_resource type="Script" uid="uid://2p2m0srnq2pn" path="res://tools/arena_photo/photo_mode.gd" id="1"]
 [ext_resource type="PackedScene" uid="uid://bsrpq84m7ipd6" path="res://levels/arena/arena_level.tscn" id="2"]
 
-[node name="ArenaPhotoMode" type="Node3D" unique_id=1447398401]
+[node name="ArenaPhotoMode" type="Node3D" unique_id=1447398401 node_paths=PackedStringArray("_ground")]
 process_mode = 3
 script = ExtResource("1")
+_ground = NodePath("Arena/Markers/DeployPoint")
 
 [node name="Arena" parent="." unique_id=1936928549 instance=ExtResource("2")]
 process_mode = 1

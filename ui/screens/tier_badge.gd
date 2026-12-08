@@ -183,7 +183,7 @@ func _draw_shine() -> void:
 func _draw_sweep() -> void:
 	if not sweeping():
 		return
-	var phase := fmod(Time.get_ticks_msec() / 1000.0, sweep_period) / sweep_time
+	var phase := fmod(TimeManager.real_time, sweep_period) / sweep_time
 	if phase >= 1.0:
 		return
 	var w := size.x
