@@ -58,8 +58,9 @@ Apply `005_leaderboard_tolerance.sql`, `006_saves.sql`, then
 `007_validate_online_data.sql` on **both dev and demo**. These migrations are
 transactional and safe to rerun. Existing deployed files remain unchanged.
 
-Then apply `008_balance_logs.sql` (balance logs of signed-in players, kept at 100 runs) on **both dev
-and demo**.
+Then apply `008_balance_logs.sql` (balance logs of signed-in players, kept at 100 runs) and
+`009_guest_balance_logs.sql` (guests' balance logs through `submit_guest_balance_log`, rate limited per
+install) on **both dev and demo**, in that order.
 
 All requests use the publishable `apikey` header. Authenticated requests also use
 `Authorization: Bearer <access_token>`. `AuthService.rest()` supplies these headers and

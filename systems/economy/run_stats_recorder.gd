@@ -13,9 +13,9 @@ extends Node
 ## by unit type.
 ##
 ## At the end of a run that may write the save, the run goes into LOG_PATH as one JSON line, and
-## for a signed-in player it is also queued and sent to the server (BalanceLogUpload). The
-## wave bot (tests/wave_bot.gd) keeps the same rows, so a player line and a bot line compare one to
-## one in tests/wave_bot_export.py.
+## it is also queued and sent to the server in the background (BalanceLogUpload), for a signed-in
+## player and for a guest alike. The wave bot (tests/wave_bot.gd) keeps the same rows, so a player
+## line and a bot line compare one to one in tests/wave_bot_export.py.
 
 const LOG_DIR := "user://balance_logs"
 const LOG_PATH := "user://balance_logs/runs.jsonl"
@@ -24,7 +24,7 @@ const TOWER_SCAN := 1.0
 
 ## False keeps the rows in memory only (tests, the wave bot).
 var write_log: bool = true
-## Sends the runs of a signed-in player; tests swap in one with a fake API.
+## Sends the runs to the server; tests swap in one with a fake API.
 var upload: BalanceLogUpload = BalanceLogUpload.new()
 
 var _rows: Dictionary = {}  # wave index -> row

@@ -1,6 +1,6 @@
 # Yêu cầu: đẩy log cân bằng của người chơi lên Supabase
 
-> **Trạng thái:** Đã làm phía game và file SQL; chờ chạy `backend/008_balance_logs.sql` trên dev và demo
+> **Trạng thái:** Đã làm phía game và file SQL; chờ chạy `backend/008_balance_logs.sql` rồi `backend/009_guest_balance_logs.sql` trên dev và demo
 > **Phụ trách:** TV3 (@kiezroth)
 > **Duyệt:** TV1 (@Rawisl), phần `backend/` (bảng, file SQL, quyền RLS)
 > **Liên quan:** `systems/economy/run_stats_recorder.gd`, `tests/wave_bot_export.py`, `balance/BALANCE_README.md` (mục 6, 7), `backend/`
@@ -23,7 +23,7 @@ Hiện log đã được ghi trong máy người chơi và gửi tay. Yêu cầu
 ## 3. Yêu cầu
 
 **Ai gửi**
-- Chỉ người chơi đã đăng nhập. Khách (guest) không gửi; log của khách vẫn chỉ nằm trong `runs.jsonl` như hiện tại.
+- Người chơi đã đăng nhập gửi theo tài khoản. Khách (guest) gửi không tài khoản theo mục 7.
 - Không gửi từ scene cheat và scene bot (nơi save bị chặn ghi), giống điều kiện ghi file hiện tại.
 
 **Gửi gì**
@@ -86,3 +86,13 @@ Gói Free có 500 MB database và 5 GB băng thông ra mỗi tháng; trigger, fu
 - `systems/economy/balance_log_upload.gd`: hàng đợi `user://balance_logs/pending.jsonl` gắn với tài khoản; gửi khi run kết thúc và khi run sau bắt đầu; lỗi thì giữ lại theo thứ tự; run của tài khoản khác chờ tài khoản đó đăng nhập.
 - `systems/economy/run_stats_recorder.gd`: hết run, ghi `runs.jsonl` rồi đưa run vào hàng đợi nếu người chơi đã đăng nhập.
 - Test: `tests/test_balance_log_upload_runner.tscn` (API giả). Phần SQL chưa chạy trên Postgres thật.
+
+## 7. Bổ sung: log của khách
+
+Khách (chưa đăng nhập) cũng gửi run, ngầm và không đổi gì trên màn hình: không thông báo, không bắt đăng nhập.
+
+- `backend/009_guest_balance_logs.sql`: `user_id` của `balance_logs` được để trống cho hàng của khách; thêm cột `install_id` và `is_guest`. Hàm `submit_guest_balance_log(p_install_id, p_row)` chỉ role `anon` gọi được; nó kiểm dữ liệu, giới hạn 5 run mỗi giờ cho một bản cài và 200 run mỗi giờ cho mọi khách, rồi thêm hàng. Hàng không hợp lệ hay vượt giới hạn bị bỏ mà không báo lỗi, để game không gửi lại mãi. Trigger dọn của 008 vẫn giữ bảng ở 100 hàng.
+- `systems/economy/balance_log_upload.gd`: run của khách vào cùng hàng đợi, gửi bằng khóa công khai qua hàm trên, kèm mã ngẫu nhiên của bản cài (`user://balance_logs/install_id`, không gắn với người chơi). Run của khách gửi được bất cứ lúc nào, kể cả sau khi có người đăng nhập. Hàng đợi giữ tối đa 20 run, đầy thì bỏ run cũ nhất. Run thêm vào trong lúc đang gửi không bị mất.
+- Lỗi mạng hay lỗi máy chủ chỉ ghi cảnh báo vào log và giữ run cho lần sau; request chạy nền với timeout của `GameConfig.sync_timeout`, không chặn game.
+- Game chạy từ editor (kể cả runner headless) không gửi run của khách, để run thử của nhóm không vào bảng. Bản export thì gửi.
+- Test: `tests/test_balance_log_upload_runner.tscn` thêm các case của khách. Phần SQL chưa chạy trên Postgres thật.
