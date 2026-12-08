@@ -57,6 +57,7 @@ func _ready() -> void:
 	test_roll()
 	await test_trigger_rules()
 	await test_enter()
+	await test_intro()
 	await test_lasers()
 	await test_pillars()
 	await test_boss_died()
@@ -126,13 +127,23 @@ func _trial() -> HazardTrial:
 
 
 ## Forces the event on, lands the trigger hits and waits for the fall.
-func _fall_in(boss: BossEnemy) -> void:
+func _fall_in(boss: BossEnemy, skip_intro: bool = true) -> void:
 	_trial().force_event(_wm.current_wave)
 	for _i in GameConfig.hazard_trigger_hits:
 		_hit(boss)
 	await get_tree().physics_frame
 	await get_tree().process_frame
 	await get_tree().process_frame
+	if skip_intro:
+		_skip_intro()
+
+
+## No camera in this scene reports the end of the crossing: start the fight and raise the pillars.
+func _skip_intro() -> void:
+	var trial := _trial()
+	trial.start_fight()
+	if trial.get_pillars() != null:
+		trial.get_pillars().finish_rise()
 
 
 func test_roll() -> void:
@@ -220,6 +231,40 @@ func test_enter() -> void:
 	assert_true(_commander.global_position.is_equal_approx(outside), "Back where the commander stood")
 
 
+func test_intro() -> void:
+	var trial := _trial()
+	var boss := _start_boss_wave(GameConfig.boss_wave_interval * 9)
+	await _fall_in(boss, false)
+	var room_boss := trial.get_room_boss()
+	var seq := trial.get_pillars()
+	var start_pos := room_boss.global_position
+	for _i in 10:
+		await get_tree().physics_frame
+	var sunk := true
+	for pillar in seq.pillars:
+		sunk = sunk and not pillar.is_risen()
+	assert_true(trial.is_in_intro() and room_boss.hazard_hold and seq.charging_order == 0 and sunk,
+		"Until the room is shown the boss holds, the pillars wait under the floor and nothing charges")
+	assert_true(room_boss.global_position.distance_to(start_pos) < 0.05, "The held boss does not move")
+	EventBus.hazard_trial_crossing_finished.emit()
+	assert_true(not trial.is_in_intro() and seq.rising and room_boss.hazard_hold, "The room shown, the pillars rise and the boss still waits")
+	var first_up := -1.0
+	var last_up := -1.0
+	var elapsed := 0.0
+	while seq.rising and elapsed < 10.0:
+		await get_tree().physics_frame
+		elapsed += get_physics_process_delta_time()
+		if first_up < 0.0 and seq.get_pillar(1).is_risen():
+			first_up = elapsed
+		if last_up < 0.0 and seq.get_pillar(seq.pillars.size()).is_risen():
+			last_up = elapsed
+	assert_true(first_up >= 0.0 and last_up > first_up, "Pillar 1 is up before the last one: they rise in order")
+	assert_true(not seq.rising and seq.charging_order == 1 and not room_boss.hazard_hold,
+		"Once every pillar is up the first charges and the boss fights")
+	_end_room_by_boss_death()
+	await get_tree().process_frame
+
+
 func test_lasers() -> void:
 	var trial := _trial()
 	var boss := _start_boss_wave(GameConfig.boss_wave_interval * 3)
@@ -234,6 +279,9 @@ func test_lasers() -> void:
 		seq._advance()
 	assert_true(is_equal_approx(seq.charge_time(), times[times.size() - 1]), "Later rounds keep the fastest charge")
 	var pillar := seq.get_pillar(1)
+	var muzzle := pillar.get_muzzle()
+	assert_true(absf(muzzle.y - pillar.global_position.y - HazardPillar.CORE_HEIGHT) < 0.001 and HazardPillar.CORE_HEIGHT < pillar.height,
+		"The beam leaves from the core, low on the column")
 	var chest := Vector3.UP * PillarSequence.AIM_HEIGHT
 	var short_of := _commander.global_position - (_commander.global_position - pillar.global_position).normalized() * 2.0
 	var end := seq.beam_end(pillar, _commander.global_position + chest)
@@ -243,23 +291,24 @@ func test_lasers() -> void:
 	assert_true(not seq.beam_hits_commander(pillar.global_position, seq.beam_end(pillar, _commander.global_position + side * wide + chest)),
 		"A beam locked to the side, past its width, misses")
 	assert_true(seq.beam_hits_commander(pillar.global_position, seq.beam_end(pillar, short_of + chest)), "The beam runs on past the point it aimed at")
-	var floor_y := _room.get_commander_spawn().global_position.y
 	var flat_end := Vector2(end.x - pillar.global_position.x, end.z - pillar.global_position.z).length()
 	var flat_aim := Vector2(_commander.global_position.x - pillar.global_position.x, _commander.global_position.z - pillar.global_position.z).length()
-	assert_true(absf(end.y - floor_y) < 0.3 and flat_end > flat_aim, "The beam ends where it meets the floor, past the commander")
-	var outward := pillar.get_muzzle() + (pillar.global_position - _commander.global_position).normalized() * 5.0 + Vector3.UP * 3.0
-	var out_end := seq.beam_end(pillar, outward)
-	assert_true(out_end.distance_to(pillar.get_muzzle()) > 5.0, "A beam aimed up and away runs on until it meets something")
+	assert_true(absf(end.y - muzzle.y) < 0.001 and flat_end > flat_aim and absf(end.distance_to(muzzle) - PillarSequence.BEAM_LENGTH) < 0.01,
+		"The beam is level with the core and runs straight on past the commander")
+	var high := seq.beam_end(pillar, _commander.global_position + Vector3.UP * 6.0)
+	assert_true(absf(high.y - muzzle.y) < 0.001, "A target high up still gives a level beam")
 	# Aim locks once, hazard_laser_lock_time before the shot, and holds while the commander moves.
 	seq._advance()
 	var charging := seq.get_pillar(seq.charging_order)
 	seq._charge_left = GameConfig.hazard_laser_lock_time + 0.05
 	await get_tree().physics_frame
-	assert_true(not seq._locked and not charging._beam.visible, "No line while the pillar only charges")
+	assert_true(not seq._locked and not charging._warning.visible, "No warning while the pillar only charges")
 	for _i in 6:
 		await get_tree().physics_frame
 	var locked_end := seq._locked_end
-	assert_true(seq._locked and charging._beam.visible, "The line is drawn when the aim locks")
+	assert_true(seq._locked and charging._warning.visible and not charging._beam.visible, "The warning strip is laid when the aim locks")
+	assert_true(absf(charging._warning.global_position.y - charging.global_position.y - HazardPillar.WARNING_LIFT) < 0.01,
+		"The warning strip lies flat on the floor")
 	var start := _commander.global_position
 	_commander.global_position += side * 3.0
 	await get_tree().physics_frame

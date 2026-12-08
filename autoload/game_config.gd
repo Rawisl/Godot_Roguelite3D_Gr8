@@ -87,15 +87,21 @@ extends Node
 ## Pillars of the room. Charge time per pillar on round 1, 2, 3+ (the last one repeats).
 @export var hazard_pillar_count: int = 5
 @export var hazard_pillar_charge_times: Array[float] = [3.0, 2.0, 1.0]
-## End of the charge where the pillar aims at the commander once and draws the warning line;
-## the line never turns after that, and the beam fires along it.
-@export var hazard_laser_lock_time: float = 0.2
+## End of the charge where the pillar aims at the commander once and draws the warning strip on
+## the floor; the strip never turns after that, and the beam fires along it.
+@export var hazard_laser_lock_time: float = 0.6
 ## Share of the commander's max HP one beam takes.
 @export var hazard_laser_damage_pct: float = 0.10
 @export var hazard_laser_width: float = 2.0
 ## Pillar k (1-based) is min + (k - 1) * step metres tall.
 @export var hazard_pillar_height_min: float = 2.0
 @export var hazard_pillar_height_step: float = 1.2
+## Once the room is shown the pillars rise one after another in their order: pillar k starts
+## (k - 1) * stagger seconds in and takes rise_time to come up. The first one charges after the
+## last one is up and rise_hold more seconds; the room boss waits for that too.
+@export var hazard_pillar_rise_stagger: float = 0.35
+@export var hazard_pillar_rise_time: float = 0.55
+@export var hazard_pillar_rise_hold: float = 0.4
 ## Breaking every pillar in order takes this share of the boss's max HP and stuns it.
 @export var hazard_pillars_boss_hp_pct: float = 0.40
 @export var hazard_pillars_boss_stun: float = 5.0

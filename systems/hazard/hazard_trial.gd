@@ -8,7 +8,9 @@ extends Node
 ## - The arena boss is taken off the arena (hidden, still, not a target). A copy of it fights in the
 ##   room with the same armor, core and phase, harder hits and faster swings.
 ## - The arena runs at hazard_arena_time_scale; the room, the commander and the UI at full speed.
-## - PillarSequence fires its lasers until every pillar is broken in order.
+## - The room boss stands still while the room is being shown (the camera's crossing) and the
+##   pillars rise in their order; then PillarSequence fires its lasers until every pillar is
+##   broken in order, and the boss fights.
 ## The room ends only when one of the two dies:
 ## - BOSS_DIED: the commander goes back where it stood, and the arena boss dies there as the
 ##   commander's kill (boss reward, weapon drop, boss count as on the arena).
@@ -31,6 +33,8 @@ const REASON_FAR := &"hud.hazard.far"
 
 ## Where the room boss starts, from the room centre toward the pads, in the room's frame.
 const BOSS_START_OFFSET := Vector3(0.0, 0.0, -7.0)
+## Real seconds the fight waits for the camera's crossing at most, when nothing reports its end.
+const REVEAL_WAIT_MAX := 3.0
 
 var wave_manager: WaveManager
 ## Boss wave whose event is on, 0 when none.
@@ -52,11 +56,14 @@ var _commander_return := Transform3D.IDENTITY
 var _boss_dead := false
 var _hero_dead := false
 var _settle_queued := false
+## True from the fall until the room is shown and the pillars have started to rise.
+var _intro := false
 ## Cheat panel: skips the roll, the hit count and the range for the next fall.
 var _forced := false
 
 
 func _ready() -> void:
+	EventBus.hazard_trial_crossing_finished.connect(_on_crossing_finished)
 	EventBus.run_ended.connect(_on_run_ended)
 	EventBus.fortress_hp_changed.connect(_on_fortress_hp_changed)
 	EventBus.boss_spawned.connect(_on_boss_spawned)
@@ -246,6 +253,10 @@ func request_entry() -> void:
 	_entry_pending = false
 	if wave != event_wave or not enter():
 		EventBus.hazard_trial_crossing_cancelled.emit()
+		return
+	# Nothing may report the end of the crossing (no camera, reduced motion): do not wait forever.
+	await get_tree().create_timer(REVEAL_WAIT_MAX, true, false, true).timeout
+	start_fight()
 
 
 func _cancel_pending_entry() -> void:
@@ -274,9 +285,35 @@ func enter() -> bool:
 	_arena_boss.set_away_in_hazard(true)
 	_spawn_room_boss(room)
 	TimeManager.set_arena_scale(GameConfig.hazard_arena_time_scale)
-	EventBus.hazard_trial_entered.emit(_wave, [_room_boss.data.id if _room_boss.data != null else &""])
+	_intro = true
 	_spawn_pillars(room)
+	EventBus.hazard_trial_entered.emit(_wave, [_room_boss.data.id if _room_boss.data != null else &""])
 	return true
+
+
+## The room is on screen: the pillars rise in order, and the boss is let go once they are up.
+## Safe to call more than once; only the first call after a fall does anything.
+func start_fight() -> void:
+	if not _active or not _intro:
+		return
+	_intro = false
+	if is_instance_valid(_pillars):
+		_pillars.start()
+	else:
+		_release_boss()
+
+
+func is_in_intro() -> bool:
+	return _intro
+
+
+func _on_crossing_finished() -> void:
+	start_fight()
+
+
+func _release_boss() -> void:
+	if is_instance_valid(_room_boss):
+		_room_boss.set_hazard_hold(false)
 
 
 func _spawn_room_boss(room: HazardRoom) -> void:
@@ -293,6 +330,7 @@ func _spawn_room_boss(room: HazardRoom) -> void:
 		boss.look_at(centre.global_position, Vector3.UP, true)
 	boss.import_hp_state(_arena_boss.export_hp_state())
 	boss.change_state(Enums.EnemyState.ADVANCE)
+	boss.set_hazard_hold(true)
 	boss.state_changed.connect(_on_room_boss_state_changed)
 	_room_boss = boss
 	EventBus.enemy_spawned.emit(boss)
@@ -314,6 +352,7 @@ func _spawn_pillars(room: HazardRoom) -> void:
 	_pillars.name = "Pillars"
 	add_child(_pillars)
 	_pillars.setup(room.get_enemy_spawns(), _room_boss, _commander, _wave_rng(_wave, "hazard_pillars"))
+	_pillars.risen.connect(_release_boss)
 
 
 func _move_commander_in(room: HazardRoom) -> void:
@@ -385,6 +424,7 @@ func _settle() -> void:
 
 func _finish(result: StringName) -> void:
 	_active = false
+	_intro = false
 	var boss_state := {}
 	if is_instance_valid(_room_boss) and not _boss_dead:
 		boss_state = _room_boss.export_hp_state()
@@ -414,6 +454,7 @@ func _on_run_ended(_end_type: StringName, _summary: Dictionary) -> void:
 	if not _active:
 		return
 	_active = false
+	_intro = false
 	_disconnect_commander()
 	_clear_room()
 	TimeManager.set_arena_scale(1.0)
