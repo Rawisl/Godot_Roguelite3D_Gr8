@@ -118,7 +118,10 @@ func force_event(wave: int) -> void:
 
 
 ## Cheat panel: why the pair cannot be pulled in right now, ignoring the roll, hits and range.
+## Only a boss wave whose boss is on the field (BOSS_COMBAT) can be pulled in.
 func forced_entry_refusal() -> StringName:
+	if wave_manager == null or not wave_manager.is_boss_wave():
+		return REASON_NO_EVENT
 	var was := _forced
 	_forced = true
 	var saved_wave := event_wave
@@ -277,8 +280,7 @@ func enter() -> bool:
 
 
 func _spawn_room_boss(room: HazardRoom) -> void:
-	var scene := wave_manager.get_boss_scene(_wave)
-	var boss := scene.instantiate() as BossEnemy
+	var boss := _room_boss_scene().instantiate() as BossEnemy
 	boss.in_hazard_room = true
 	boss.in_hazard_trial = true
 	boss.spawn_grace = false
@@ -294,6 +296,17 @@ func _spawn_room_boss(room: HazardRoom) -> void:
 	boss.state_changed.connect(_on_room_boss_state_changed)
 	_room_boss = boss
 	EventBus.enemy_spawned.emit(boss)
+
+
+## The scene of the boss the commander fights on the arena, so the room always holds that same
+## boss. The wave's boss scene only when the arena boss came from no scene file.
+func _room_boss_scene() -> PackedScene:
+	var path := _arena_boss.scene_file_path if is_instance_valid(_arena_boss) else ""
+	if path != "" and ResourceLoader.exists(path):
+		var scene := load(path) as PackedScene
+		if scene != null:
+			return scene
+	return wave_manager.get_boss_scene(_wave)
 
 
 func _spawn_pillars(room: HazardRoom) -> void:
