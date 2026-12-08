@@ -413,6 +413,9 @@ func set_away_in_hazard(away: bool) -> void:
 	for hurt_shape in _hurt_shapes:
 		hurt_shape.set_deferred("disabled", away)
 	process_mode = Node.PROCESS_MODE_DISABLED if away else Node.PROCESS_MODE_INHERIT
+	# Going away left the boss in its idle pose; back on the arena it walks again, not slides.
+	if not away and not is_dead and current_phase != Enums.BossPhase.TRANSITION and hazard_stun_left <= 0.0:
+		_play_locomotion_anim()
 
 
 ## Armor, core and phase, for the copy between the arena boss and the room boss.

@@ -61,6 +61,7 @@ func _ready() -> void:
 	await test_pillars()
 	await test_boss_died()
 	await test_hero_died()
+	await test_cheat_entry()
 	await test_run_end_in_room()
 
 	print("=======================================================")
@@ -316,6 +317,45 @@ func test_hero_died() -> void:
 	_commander.is_dead = false
 	_commander.health.restore_state(_commander.health.max_hp, _commander.health.max_hp, 0.0)
 	boss.kill_as_commander()
+	await get_tree().process_frame
+
+
+## The cheat panel button: only on a boss wave with its boss on the field, and the room holds the
+## boss the commander is fighting on the arena.
+func test_cheat_entry() -> void:
+	var trial := _trial()
+	var wave := GameConfig.boss_wave_interval * 8
+	_rs.wave_index = wave - 1
+	_wm.start_prep()
+	_wm.start_combat()
+	assert_true(trial.forced_entry_refusal() != &"", "Cheat: no fall on a normal wave")
+	var boss := _start_boss_wave(wave)
+	_wm.wave_state = Enums.WaveState.COMBAT
+	assert_true(trial.forced_entry_refusal() != &"", "Cheat: no fall before the boss fight starts")
+	_wm.wave_state = Enums.WaveState.BOSS_COMBAT
+	boss.global_position = _commander.global_position + Vector3(GameConfig.hazard_trigger_range + 5.0, 0.0, 0.0)
+	assert_true(trial.forced_entry_refusal() == &"", "Cheat: the boss fight allows the fall from any range")
+	# The arena boss is another boss than the one the wave would send: the room must follow the arena.
+	var wave_path := _wm.get_boss_scene(wave).resource_path
+	var other_path := ""
+	for id in _wm.boss_scenes:
+		if _wm.boss_scenes[id].resource_path != wave_path:
+			other_path = _wm.boss_scenes[id].resource_path
+	var other := (load(other_path) as PackedScene).instantiate() as BossEnemy
+	_wm.add_child(other)
+	other.spawn_grace = false
+	other.is_in_spawn_zone = false
+	other.global_position = boss.global_position
+	_wm._boss_instance = other
+	boss.queue_free()
+	trial.force_entry()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var room_boss := trial.get_room_boss()
+	assert_true(trial.is_active() and room_boss != null and room_boss.scene_file_path == other_path,
+		"Cheat: the room boss is the boss fought on the arena")
+	_end_room_by_boss_death()
+	await get_tree().process_frame
 	await get_tree().process_frame
 
 
