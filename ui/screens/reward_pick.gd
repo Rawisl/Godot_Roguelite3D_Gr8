@@ -3,21 +3,21 @@ extends "res://ui/screens/reward_drawer.gd"
 ## The reward cards of the continuous run in the bottom drawer: three upright cards (two active, one
 ## passive) always wait in it. The tab opens and closes the drawer; a click outside it closes it. The
 ## wallet shows the gold, the reroll button pays the reroll price shown under it and spins. Each card
-## shows its rarity badge and price and greys out while the gold cannot pay it. A click takes the card:
-## an active card flies into its skill slot, a passive or stat card into the avatar, and the new set
-## takes its place. A card whose slot group is full shows the held skills of that group above the
-## drawer: a click on one swaps it out, a click anywhere else cancels; a slot whose skill still has its
-## effect on the field is locked. The run never pauses for the drawer; while it is paused the cards are
-## read-only. The drawer opens by itself when the first set of a run comes in. A red mark next to the
-## tab arrow shows while the gold covers at least one card. Talks to RewardService through EventBus
-## only; the swap icons read the skill runner to lock a slot.
+## shows its rarity on its icon and its price, and greys out while the gold cannot pay it. A click
+## takes the card: an active card flies into its skill slot, a passive or stat card into the avatar,
+## and the new set takes its place. A card whose slot group is full shows the held skills of that group
+## above the drawer: a click on one swaps it out, a click anywhere else cancels; a slot whose skill
+## still has its effect on the field is locked. The run never pauses for the drawer; while it is paused
+## the cards are read-only. The drawer opens by itself when the first set of a run comes in. A red mark
+## next to the tab arrow beats while the gold covers every card, and the tab glows while it covers at
+## least one. Talks to RewardService through EventBus only; the swap icons read the skill runner to
+## lock a slot.
 
 const CARD_SCENE := preload("res://ui/screens/reward_card.tscn")
 const ACTIVE := &"ACTIVE"
 const CARDS := 3
 const CARD_SIZE := Vector2(340, 440)
 ## Rarity letters by RewardConfig.Tier.
-const TIER_LETTERS: Array[String] = ["C", "B", "A", "S"]
 
 ## Same pool as RewardService, to find the icons of the held skills for the swap choice.
 @export var pool: RewardPool
@@ -29,10 +29,6 @@ const TIER_LETTERS: Array[String] = ["C", "B", "A", "S"]
 @export var flash_time := 0.35
 ## Seconds of the reroll button's spin.
 @export var spin_time := 0.48
-@export_group("Rarity badge")
-## Fill and border of the badge at the top left of a card, by tier C, B, A, S.
-@export var tier_fills: Array[Color] = [Color("53504a"), Color("255877"), Color("5b2a7a"), Color("7a5418")]
-@export var tier_borders: Array[Color] = [Color("d2c8b4"), Color("8edfff"), Color("d9a6ff"), Color("ffd76a")]
 @export_group("Swap choice")
 ## Size of a held skill's icon, the gap between two and the height over the top of the drawer.
 @export var swap_icon_size := Vector2(96, 96)
@@ -53,8 +49,9 @@ const TIER_LETTERS: Array[String] = ["C", "B", "A", "S"]
 
 var _holders: Array[Control] = []
 var _cards: Array[RewardCard] = []
-var _badges: Array[Label] = []
 var _offer: Array = []
+## Tier of each held skill, for the ring of the swap icons.
+var _held_tiers: Dictionary = {}
 ## A set that came while a picked card was still flying; shown once it lands.
 var _queued: Array = []
 var _queued_waiting := false
@@ -93,6 +90,7 @@ func _ready() -> void:
 	EventBus.reward_offered.connect(_on_reward_offered)
 	EventBus.reward_picked.connect(_on_reward_picked)
 	EventBus.reward_reroll_price_changed.connect(_on_reroll_price_changed)
+	EventBus.skill_tiers_changed.connect(func(tiers: Dictionary) -> void: _held_tiers = tiers)
 	EventBus.skill_slots_changed.connect(_on_slots_changed)
 	# While the commander is down only the revive buff is picked; the cards wait.
 	EventBus.commander_died.connect(hide)
@@ -105,10 +103,18 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	beat_alert()
 	var paused := TimeManager.is_paused or get_tree().paused
 	if paused != _paused:
 		_paused = paused
 		_refresh_enabled()
+
+
+## Each time the drawer has finished opening, the NEW tags of the shown cards pop.
+func _on_opened() -> void:
+	for i in mini(CARDS, _holders.size()):
+		if _holders[i].visible:
+			_cards[i].pop_new()
 
 
 ## True while the set is in the drawer, open or closed.
@@ -134,18 +140,8 @@ func _build_holder(i: int) -> void:
 	card.custom_minimum_size = Vector2.ZERO
 	card.size = CARD_SIZE
 	card.chosen.connect(_on_chosen.bind(i))
-	var badge := Label.new()
-	holder.add_child(badge)
-	badge.position = Vector2(12, 14)
-	badge.size = Vector2(40, 38)
-	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	badge.add_theme_font_size_override("font_size", 24)
-	badge.add_theme_color_override("font_color", Color.WHITE)
 	_holders.append(holder)
 	_cards.append(card)
-	_badges.append(badge)
 
 
 ## A full screen catcher under the swap icons, on its own canvas layer above the HUD: a click on it
@@ -228,12 +224,7 @@ func _show_set(cards: Array) -> void:
 		if i >= cards.size():
 			holder.hide()
 			continue
-		var data: Dictionary = cards[i].duplicate()
-		var slot := _slot_of(data)
-		if slot >= 0:
-			data["slot_number"] = slot + 1
-		_cards[i].show_card(data)
-		_show_badge(i, int(data.get("tier", 0)))
+		_cards[i].show_card(cards[i])
 		holder.pivot_offset = Vector2.ZERO
 		holder.position = Vector2(24 + i * 288, 26)
 		holder.scale = Vector2.ONE * 0.8
@@ -247,17 +238,6 @@ func _show_set(cards: Array) -> void:
 		_toggle(true)
 
 
-func _show_badge(i: int, tier: int) -> void:
-	var t := clampi(tier, 0, TIER_LETTERS.size() - 1)
-	var trim := StyleBoxFlat.new()
-	trim.bg_color = tier_fills[t] if t < tier_fills.size() else Color.BLACK
-	trim.border_color = tier_borders[t] if t < tier_borders.size() else Color.WHITE
-	trim.set_corner_radius_all(9)
-	trim.set_border_width_all(2)
-	_badges[i].text = TIER_LETTERS[t]
-	_badges[i].add_theme_stylebox_override("normal", trim)
-
-
 func _refresh_prices() -> void:
 	for i in mini(CARDS, _offer.size()):
 		var price := int(_offer[i].get("price", 0))
@@ -268,11 +248,14 @@ func _refresh_prices() -> void:
 ## glows while at least one card can be paid.
 func _refresh_enabled() -> void:
 	var any_affordable := false
+	var all_affordable := not _offer.is_empty()
 	for i in mini(CARDS, _offer.size()):
 		var price := int(_offer[i].get("price", 0))
 		any_affordable = any_affordable or price <= _gold
+		all_affordable = all_affordable and price <= _gold
 		_cards[i].disabled = _paused or _picking >= 0 or price > _gold
 	available = any_affordable
+	all_available = all_affordable
 	tab.queue_redraw()
 	roll.disabled = _paused or _picking >= 0 or _offer.is_empty() or _reroll_price > _gold
 	roll.queue_redraw()
@@ -359,7 +342,7 @@ func _swap_choice(data: SkillData, locked: bool) -> Button:
 		box.set_corner_radius_all(int(swap_icon_size.x * 0.5))
 		button.add_theme_stylebox_override(state, box)
 	var icon := TextureRect.new()
-	icon.texture = data.icon if data != null else null
+	TierRing.apply(icon, data, int(_held_tiers.get(data.id, 0)) if data != null else 0)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.self_modulate = swap_icon_tint

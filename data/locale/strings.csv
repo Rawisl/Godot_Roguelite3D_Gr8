@@ -185,10 +185,10 @@ reward.title,Chọn phần thưởng
 reward.hint,Chọn 1 trong 3 thẻ. Thẻ không chọn sẽ mất.
 reward.pending,Lượt chọn còn lại: {value}
 reward.kind.active,Kỹ năng chủ động
-reward.kind.active_slot,Chủ động · ô {slot}
 reward.kind.passive,Kỹ năng bị động
 reward.kind.stat,Chỉ số
 reward.level.new,Mới
+reward.badge.new,NEW
 reward.level.up,Cấp {from} › {to}
 reward.card.tip,"{desc}
 Cấp tối đa: {max}"
@@ -1193,7 +1193,6 @@ skill.tower_wound.desc,Mũi tên của Tháp cung khiến quân địch chịu t
 skill.tower_frost.name,Băng giá
 skill.tower_frost.desc,Vụ nổ của Tháp pháo làm chậm quân địch trong 2 giây.
 reward.level.random_tower,Nâng 1 tháp ngẫu nhiên
-reward.kind.tier,{kind} · {tier}
 reward.price,{value} vàng
 reward.price.free,Miễn phí
 reward.drawer.reroll,"Đổi bài

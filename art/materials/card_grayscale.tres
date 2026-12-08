@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://art/shaders/card_grayscale.gdshader" id="1_shader"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/amount = 1.0
+shader_parameter/weights = Vector3(0.2126, 0.7152, 0.0722)
+shader_parameter/rect_size = Vector2(340, 440)
+shader_parameter/corner_radius = 12.0
