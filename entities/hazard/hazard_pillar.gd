@@ -9,14 +9,11 @@ signal cut(pillar: HazardPillar)
 
 const RADIUS := 0.7
 const CRYSTAL_SIZE := 0.9
-## How far the beam runs past the point it was aimed at (it ends in the floor behind it).
-const BEAM_OVERSHOOT := 3.0
 const BEAM_FLASH_TIME := 0.25
 const WRONG_FLASH_TIME := 0.3
 const STONE_COLOR := Color("#4b4266")
 const CRYSTAL_IDLE := Color("#8f7bd6")
 const CRYSTAL_CHARGE := Color("#ff4d6d")
-const AIM_COLOR := Color(1.0, 0.35, 0.45, 0.35)
 const LOCK_COLOR := Color(1.0, 0.15, 0.25, 0.75)
 const BEAM_COLOR := Color(1.0, 0.85, 0.9, 1.0)
 const WRONG_COLOR := Color("#ff2a2a")
@@ -138,14 +135,14 @@ func set_charge(progress: float) -> void:
 	_paint_crystal()
 
 
-## The aim line toward a ground point at the commander's chest height. Locked shows it solid.
-func show_aim(target: Vector3, locked: bool) -> void:
-	_place_beam(target, 0.12 if not locked else GameConfig.hazard_laser_width * 0.5, LOCK_COLOR if locked else AIM_COLOR)
+## The warning line drawn when the aim locks, as wide as the beam, up to where the beam will end.
+func show_aim(end: Vector3) -> void:
+	_place_beam(end, GameConfig.hazard_laser_width, LOCK_COLOR)
 	_beam.visible = true
 
 
-func fire(target: Vector3) -> void:
-	_place_beam(target, GameConfig.hazard_laser_width, BEAM_COLOR)
+func fire(end: Vector3) -> void:
+	_place_beam(end, GameConfig.hazard_laser_width, BEAM_COLOR)
 	_beam.visible = true
 	_beam_flash_left = BEAM_FLASH_TIME
 	set_charge(0.0)
@@ -177,16 +174,16 @@ func break_apart() -> void:
 			child.set_deferred("disabled", true)
 
 
-## A flat beam from the muzzle through target and BEAM_OVERSHOOT past it.
-func _place_beam(target: Vector3, width: float, color: Color) -> void:
+## A flat beam from the muzzle to end, where it meets the floor or a wall.
+func _place_beam(end: Vector3, width: float, color: Color) -> void:
 	var from := get_muzzle()
-	var to_target := target - from
-	if to_target.length_squared() < 0.0001:
+	var to_end := end - from
+	if to_end.length_squared() < 0.0001:
 		return
-	var dir := to_target.normalized()
-	var length := to_target.length() + BEAM_OVERSHOOT
+	var dir := to_end.normalized()
+	var length := to_end.length()
 	var up := Vector3.UP if absf(dir.dot(Vector3.UP)) < 0.99 else Vector3.FORWARD
-	var beam_basis := Basis.looking_at(dir, up) * Basis.from_scale(Vector3(width, 0.25 if width < 0.5 else 0.5, length))
+	var beam_basis := Basis.looking_at(dir, up) * Basis.from_scale(Vector3(width, 0.5, length))
 	_beam.global_transform = Transform3D(beam_basis, from + dir * length * 0.5)
 	_beam_material.albedo_color = color
 

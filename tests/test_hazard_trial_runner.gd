@@ -234,12 +234,37 @@ func test_lasers() -> void:
 		seq._advance()
 	assert_true(is_equal_approx(seq.charge_time(), times[times.size() - 1]), "Later rounds keep the fastest charge")
 	var pillar := seq.get_pillar(1)
+	var chest := Vector3.UP * PillarSequence.AIM_HEIGHT
 	var short_of := _commander.global_position - (_commander.global_position - pillar.global_position).normalized() * 2.0
-	assert_true(seq.beam_hits_commander(pillar.global_position, _commander.global_position), "A beam aimed at the commander hits")
+	var end := seq.beam_end(pillar, _commander.global_position + chest)
+	assert_true(seq.beam_hits_commander(pillar.global_position, end), "A beam aimed at the commander hits")
 	var side := (_commander.global_position - pillar.global_position).cross(Vector3.UP).normalized()
-	assert_true(not seq.beam_hits_commander(pillar.global_position, _commander.global_position + side * 3.0),
-		"A beam locked three metres to the side misses")
-	assert_true(seq.beam_hits_commander(pillar.global_position, short_of), "The beam runs on past the point it aimed at")
+	var wide := GameConfig.hazard_laser_width * 0.5 + PillarSequence.COMMANDER_RADIUS + 0.5
+	assert_true(not seq.beam_hits_commander(pillar.global_position, seq.beam_end(pillar, _commander.global_position + side * wide + chest)),
+		"A beam locked to the side, past its width, misses")
+	assert_true(seq.beam_hits_commander(pillar.global_position, seq.beam_end(pillar, short_of + chest)), "The beam runs on past the point it aimed at")
+	var floor_y := _room.get_commander_spawn().global_position.y
+	var flat_end := Vector2(end.x - pillar.global_position.x, end.z - pillar.global_position.z).length()
+	var flat_aim := Vector2(_commander.global_position.x - pillar.global_position.x, _commander.global_position.z - pillar.global_position.z).length()
+	assert_true(absf(end.y - floor_y) < 0.3 and flat_end > flat_aim, "The beam ends where it meets the floor, past the commander")
+	var outward := pillar.get_muzzle() + (pillar.global_position - _commander.global_position).normalized() * 5.0 + Vector3.UP * 3.0
+	var out_end := seq.beam_end(pillar, outward)
+	assert_true(out_end.distance_to(pillar.get_muzzle()) > 5.0, "A beam aimed up and away runs on until it meets something")
+	# Aim locks once, hazard_laser_lock_time before the shot, and holds while the commander moves.
+	seq._advance()
+	var charging := seq.get_pillar(seq.charging_order)
+	seq._charge_left = GameConfig.hazard_laser_lock_time + 0.05
+	await get_tree().physics_frame
+	assert_true(not seq._locked and not charging._beam.visible, "No line while the pillar only charges")
+	for _i in 6:
+		await get_tree().physics_frame
+	var locked_end := seq._locked_end
+	assert_true(seq._locked and charging._beam.visible, "The line is drawn when the aim locks")
+	var start := _commander.global_position
+	_commander.global_position += side * 3.0
+	await get_tree().physics_frame
+	assert_true(seq._locked_end.is_equal_approx(locked_end) or seq.charging_order != charging.order, "The locked line does not follow the commander")
+	_commander.global_position = start
 	var hp := _commander.health.hp
 	seq._damage_commander(pillar)
 	var expected := ceili(_commander.health.max_hp * GameConfig.hazard_laser_damage_pct)
@@ -280,6 +305,11 @@ func test_pillars() -> void:
 		await get_tree().physics_frame
 	assert_true(room_boss.global_position.is_equal_approx(pos) and room_boss.hazard_stun_left < GameConfig.hazard_pillars_boss_stun,
 		"A stunned boss stands still while the stun runs down")
+	assert_true(room_boss.find_children("*", "StunStars", true, false).size() == 1, "Stars spin over the stunned boss")
+	room_boss.hazard_stun_left = 0.01
+	await get_tree().physics_frame
+	await get_tree().process_frame
+	assert_true(room_boss.find_children("*", "StunStars", true, false).is_empty(), "The stars go when the stun ends")
 	_end_room_by_boss_death()
 	await get_tree().process_frame
 

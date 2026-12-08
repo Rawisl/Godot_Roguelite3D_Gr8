@@ -87,11 +87,12 @@ extends Node
 ## Pillars of the room. Charge time per pillar on round 1, 2, 3+ (the last one repeats).
 @export var hazard_pillar_count: int = 5
 @export var hazard_pillar_charge_times: Array[float] = [3.0, 2.0, 1.0]
-## End of the charge where the beam stops following the commander, then fires.
-@export var hazard_laser_lock_time: float = 0.35
+## End of the charge where the pillar aims at the commander once and draws the warning line;
+## the line never turns after that, and the beam fires along it.
+@export var hazard_laser_lock_time: float = 0.2
 ## Share of the commander's max HP one beam takes.
 @export var hazard_laser_damage_pct: float = 0.10
-@export var hazard_laser_width: float = 1.0
+@export var hazard_laser_width: float = 2.0
 ## Pillar k (1-based) is min + (k - 1) * step metres tall.
 @export var hazard_pillar_height_min: float = 2.0
 @export var hazard_pillar_height_step: float = 1.2
