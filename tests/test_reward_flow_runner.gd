@@ -49,6 +49,7 @@ func _ready() -> void:
 	await test_swap_locked_while_effect_runs()
 	await test_effect_holds_cooldown()
 	await test_tier_from_card()
+	await test_tiers_for_every_kind()
 	await test_reload_draws_same_cards()
 	await test_drawer_follows_the_set()
 
@@ -252,6 +253,37 @@ func test_tier_from_card() -> void:
 	assert_true(env.runner.is_high_tier(card["id"]), "the skill runner casts it at the high tier")
 	await _teardown(env)
 
+## Passive and stat cards keep their tier too, and the HUD hears the tiers just before the slots.
+func test_tiers_for_every_kind() -> void:
+	print("\n--- Tiers of passive and stat cards ---")
+	var env := await _build()
+	var config := env.service.config
+	var events: Array = []
+	var on_tiers := func(tiers: Dictionary) -> void: events.append(["tiers", tiers])
+	var on_slots := func(_a: Array, _p: Array, _l: Dictionary) -> void: events.append(["slots"])
+	EventBus.skill_tiers_changed.connect(on_tiers)
+	EventBus.skill_slots_changed.connect(on_slots)
+	var card := _first_of_kind(env, false)
+	env.service.pick(card["id"])
+	assert_true(env.service.state.get_tier(card["id"], -1) == int(card["tier"]),
+		"a %s card keeps the tier of its card" % String(card["kind"]).to_lower())
+	env.service.grant(env.service.find_card_data(&"armored"), 1)
+	assert_true(env.service.state.get_tier(&"armored", -1) == config.tier_of(&"armored"),
+		"a passive given from the cheat panel takes the tier of its card")
+	var last_tiers: Dictionary = {}
+	var order_ok := not events.is_empty()
+	for i in events.size():
+		if events[i][0] == "slots":
+			order_ok = order_ok and i > 0 and events[i - 1][0] == "tiers"
+		else:
+			last_tiers = events[i][1]
+	assert_true(order_ok, "the tiers go out just before every slots change")
+	assert_true(last_tiers.get(&"armored", -1) == config.tier_of(&"armored"),
+		"the tiers name each skill in a slot")
+	EventBus.skill_tiers_changed.disconnect(on_tiers)
+	EventBus.skill_slots_changed.disconnect(on_slots)
+	await _teardown(env)
+
 func test_reload_draws_same_cards() -> void:
 	print("\n--- Reload ---")
 	var env := await _build(23)
@@ -265,8 +297,8 @@ func test_reload_draws_same_cards() -> void:
 	assert_true(env.service.state.rerolls_used == 4 and not env.service.state.free_reroll_left, "rerolls and the free reroll are saved")
 	await _teardown(env)
 
-## The drawer shows the service's set with prices and badges, greys what the gold cannot pay, and
-## a click on a card takes it through the service.
+## The drawer shows the service's set with prices and tiers, greys what the gold cannot pay, beats its
+## red mark while a card can be paid, and a click on a card takes it through the service.
 func test_drawer_follows_the_set() -> void:
 	print("
 --- Drawer ---")
@@ -277,11 +309,54 @@ func test_drawer_follows_the_set() -> void:
 	env.service.refresh_offer()
 	await get_tree().process_frame
 	assert_true(tray.is_showing() and tray.tray.visible, "the drawer holds the set")
+	var news: Array[Label] = []
+	for c in tray.get_cards():
+		var tag := c.find_child("NewTag", true, false) as Label
+		if tag != null and tag.visible:
+			news.append(tag)
+	tray._toggle(false)
+	await get_tree().create_timer(0.4, true, false, true).timeout
+	tray._toggle(true)
+	await get_tree().process_frame
+	assert_true(news.all(func(t: Label) -> bool: return is_equal_approx(t.scale.x, 1.0)),
+		"NEW waits while the drawer slides open")
+	await get_tree().create_timer(0.3, true, false, true).timeout
+	assert_true(not news.is_empty() and news.all(func(t: Label) -> bool: return t.scale.x > 1.0),
+		"NEW pops once the drawer is fully open")
 	var cards := tray.get_cards()
 	assert_true(cards[0].visible and cards[2].visible, "the three cards are filled")
-	assert_true((cards[0].get_node("Price") as Label).text == tr(&"reward.price.free"), "the first card reads free")
+	assert_true((cards[0].get_node("Price/Row/Amount") as Label).text == tr(&"reward.price.free"), "the first card reads free")
 	assert_true(not cards[0].disabled, "a free card can be pressed")
 	assert_true(not tray.roll.disabled, "the free reroll can be pressed with no gold")
+	assert_true(tray.available and tray.all_available, "the free first set lights the tab and shows the red mark")
+	var saved_offer: Array = tray._offer
+	var saved_gold: int = tray._gold
+	tray._offer = [{"price": 100}, {"price": 300}, {"price": 500}]
+	tray._gold = 300
+	tray._refresh_enabled()
+	assert_true(tray.available and not tray.all_available, "gold for some cards lights the tab but shows no red mark")
+	tray._gold = 500
+	tray._refresh_enabled()
+	assert_true(tray.all_available, "gold for all three cards shows the red mark")
+	tray._gold = 50
+	tray._refresh_enabled()
+	assert_true(not tray.available and not tray.all_available, "no gold for any card: no glow, no mark")
+	tray._offer = saved_offer
+	tray._gold = saved_gold
+	tray._refresh_enabled()
+	assert_true(tray.alert_center.x > 166.0, "the red mark sits further right")
+	var pulses: Array[float] = []
+	for i in 12:
+		pulses.append(tray.neon_pulse())
+		await get_tree().create_timer(tray.neon_period / 12.0, true, false, true).timeout
+	assert_true(pulses.max() - pulses.min() > 0.5, "the tab's outline and arrow glow swell and fade")
+	var phase := tray._beat_phase()
+	assert_true(phase >= 0.0 and phase < 1.0, "the mark's beat runs through 0..1 on real time")
+	EventBus.settings_changed.emit(&"settings", &"reduced_motion", true)
+	assert_true(tray.reduced_motion, "Reduced motion stops the beat")
+	assert_true(is_equal_approx(tray.neon_pulse(), 0.5), "Reduced motion holds the glow still")
+	EventBus.settings_changed.emit(&"settings", &"reduced_motion", false)
+	assert_true(not tray.reduced_motion, "turning it off starts the beat again")
 	var first: Dictionary = env.service.get_current_offer()[0]
 	cards[0].pressed.emit()
 	await get_tree().process_frame

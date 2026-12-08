@@ -7,6 +7,9 @@ extends Control
 
 @export var passive := false
 
+## Tier of each skill in a slot, from the last skill_tiers_changed.
+var _tiers: Dictionary = {}
+
 func _ready() -> void:
 	var cells := get_children()
 	for i in cells.size():
@@ -16,6 +19,7 @@ func _ready() -> void:
 			cell.set_key(_key_text(i))
 	_reset()
 	EventBus.run_started.connect(_reset)
+	EventBus.skill_tiers_changed.connect(func(tiers: Dictionary) -> void: _tiers = tiers)
 	EventBus.skill_slots_changed.connect(_on_slots_changed)
 	if not passive:
 		EventBus.skill_cooldown_changed.connect(_on_cooldown_changed)
@@ -48,6 +52,7 @@ func _on_slots_changed(active_ids: Array, passive_ids: Array, levels: Dictionary
 		var data := _find_skill(id)
 		if data == null or data != cell.skill:
 			cell.clear_cooldown()
+		cell.tier = int(_tiers.get(id, 0))
 		cell.set_skill(data, levels.get(id, 0))
 
 func _on_cooldown_changed(skill_id: StringName, remaining: float, total: float) -> void:

@@ -95,7 +95,7 @@ Tham số: `-Groups`, `-Blocks`, `-Seeds`, `-DamageMult`, `-StrongDamageMult` (c
 
 `systems/economy/run_stats_recorder.gd` ghi cùng các cột như bot trong mọi trận. Hết run, nó thêm một dòng JSON vào `balance_logs/runs.jsonl` trong thư mục dữ liệu của game; trên Windows là `%APPDATA%\EndlessWar\balance_logs\runs.jsonl` (project dùng thư mục dữ liệu riêng `EndlessWar`). Dòng có phiên bản game, seed, kết quả và số theo wave; không có tên hay tài khoản. Scene cheat và scene bot chặn ghi save nên không ghi log.
 
-Người chơi đã đăng nhập còn được gửi run lên bảng `balance_logs` của Supabase (`systems/economy/balance_log_upload.gd`, `backend/008_balance_logs.sql`, `docs/REQUEST_BALANCE_LOG_UPLOAD.md`). Bảng giữ 100 run chung cho mọi người chơi, chia ba nhóm theo số wave đã qua. Khách không gửi.
+Run còn được gửi ngầm lên bảng `balance_logs` của Supabase (`systems/economy/balance_log_upload.gd`, `backend/008_balance_logs.sql`, `backend/009_guest_balance_logs.sql`, `docs/REQUEST_BALANCE_LOG_UPLOAD.md`). Bảng giữ 100 run chung cho mọi người chơi, chia ba nhóm theo số wave đã qua. Người chơi đã đăng nhập gửi theo tài khoản; khách gửi không tài khoản, chỉ kèm mã ngẫu nhiên của bản cài (cột `install_id`, `is_guest` là true). Game chạy từ editor không gửi run của khách.
 
 Lấy log từ Supabase: Table Editor, mở bảng `balance_logs`, bấm Export → Export as CSV (hoặc chạy `select * from public.balance_logs order by created_at` trong SQL Editor rồi Export → Download CSV). `wave_bot_export.py` đọc thẳng file `.csv` này, lấy cột `run`.
 

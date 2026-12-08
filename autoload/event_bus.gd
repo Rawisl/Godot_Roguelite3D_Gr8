@@ -182,6 +182,7 @@ signal reward_swap_requested(card_id: StringName, slot_index: int)  # UI -> Rewa
 signal skill_swapped(card_id: StringName, slot_index: int)  # RewardService -> SkillRunner: a card took this active slot from a held skill (after skill_removed and skill_granted, before reward_picked); the slot waits max(time left of the old skill, full cooldown of the new one)
 signal reward_reroll_price_changed(price: int)  # RewardService -> UI: what the next reroll costs, 0 while the free reroll is left
 signal skill_slots_changed(active: Array, passive: Array, levels: Dictionary)  # Player & Combat -> HUD; levels: id -> level of each skill in a slot
+signal skill_tiers_changed(tiers: Dictionary)  # RewardService -> HUD, just before skill_slots_changed; tiers: id -> rarity tier (RewardConfig.Tier) of each skill in a slot, for the ring colour
 #------------------------------------------------------#
 
 @warning_ignore_restore("unused_signal")
