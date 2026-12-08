@@ -9,6 +9,7 @@ signal dialog_context_changed
 
 const DIALOG_SCENE := preload("res://ui/screens/confirm_dialog.tscn")
 const NOTICE_SCENE := preload("res://ui/screens/notice_dialog.tscn")
+const ARENA_LOADING_MINIMUM_MS := 5000
 const HAZARD_SHADERS := [
 	"res://art/shaders/hazard_realm_transition.gdshader",
 	"res://art/shaders/hazard_realm_rim.gdshader",
@@ -39,6 +40,7 @@ var _pending_notices: Array[Control] = []
 @onready var _fade: ColorRect = %Fade
 @onready var _dialog_holder: Control = %DialogHolder
 @onready var _loading: LoadingSpinner = %LoadingSpinner
+@onready var _arena_loading_card: ArenaLoadingCard = %ArenaLoadingCard
 
 func _ready() -> void:
 	_dialog_holder.child_entered_tree.connect(func(_node: Node) -> void:
@@ -92,6 +94,11 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 
 	if prepared_scene == null and not already_black:
 		await _tween_fade(1.0)
+	if prepared_scene != null and scene_path == GameState.SCENES[GameState.AppState.RUN]:
+		show_loading(true)
+		# Paint the spinner before instantiating the arena can block the next frame.
+		if DisplayServer.get_name() != "headless":
+			await RenderingServer.frame_post_draw
 	close_all_dialogs()
 	var err := get_tree().change_scene_to_packed(prepared_scene) if prepared_scene else get_tree().change_scene_to_file(scene_path)
 	if err == OK:
@@ -109,6 +116,7 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 	await _tween_fade(0.0)
 
 	_fade.visible = false
+	_arena_loading_card.hide()
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_is_fading = false
 	_open_next_notice()
@@ -149,16 +157,38 @@ func _warm_hazard(scene_path: String) -> void:
 func is_fading() -> bool:
 	return _is_fading
 
-## Shows the dot spinner in the bottom-right corner, after its short delay. On the Web build only the
-## HTML copy in game_web.html shows: it keeps turning while the page's main thread is busy.
-func show_loading() -> void:
-	if _loading_shown:
+func wait_for_arena_load(status: Callable) -> void:
+	_arena_loading_card.show_random_entry()
+	_arena_loading_card.modulate.a = 0.0
+	show_loading(true)
+	var fade_in := create_tween().set_ignore_time_scale(true)
+	fade_in.tween_property(_arena_loading_card, "modulate:a", 1.0, fade_duration)
+	await fade_in.finished
+
+	# Hold the card while resources load. Finish any extra display time before
+	# swapping scenes so the arena countdown cannot run during that extra wait.
+	var reveal_after := Time.get_ticks_msec() + ARENA_LOADING_MINIMUM_MS
+	if await wait_for_load(status) != ResourceLoader.THREAD_LOAD_LOADED:
+		return
+	while Time.get_ticks_msec() < reveal_after:
+		await get_tree().process_frame
+
+func hide_arena_loading() -> void:
+	var fade_out := create_tween().set_ignore_time_scale(true)
+	fade_out.tween_property(_arena_loading_card, "modulate:a", 0.0, fade_duration)
+	await fade_out.finished
+	_arena_loading_card.hide()
+	hide_loading()
+
+## On Web, the HTML spinner keeps turning while the page's main thread is busy.
+func show_loading(immediate := false) -> void:
+	if _loading_shown and (not immediate or use_html_spinner):
 		return
 	_loading_shown = true
 	if use_html_spinner:
 		JavaScriptBridge.eval("window.gr8ShowLoading && window.gr8ShowLoading()")
 	else:
-		_loading.start()
+		_loading.start(immediate)
 
 func hide_loading() -> void:
 	_loading_shown = false
@@ -291,4 +321,6 @@ func _tween_fade(target_alpha: float) -> void:
 	var tween := create_tween()
 	tween.set_ignore_time_scale(true)
 	tween.tween_property(_fade, "color:a", target_alpha, fade_duration)
+	if _arena_loading_card.visible and target_alpha == 0.0:
+		tween.parallel().tween_property(_arena_loading_card, "modulate:a", 0.0, fade_duration)
 	await tween.finished

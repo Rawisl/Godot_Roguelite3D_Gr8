@@ -1,0 +1,82 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/arena_photo/photo_mode.gd" id="1"]
+[ext_resource type="PackedScene" path="res://levels/arena/arena_level.tscn" id="2"]
+
+[node name="ArenaPhotoMode" type="Node3D"]
+process_mode = 3
+script = ExtResource("1")
+
+[node name="Arena" parent="." instance=ExtResource("2")]
+process_mode = 1
+
+[node name="Subjects" type="Node3D" parent="."]
+process_mode = 1
+
+[node name="Camera" type="Camera3D" parent="."]
+fov = 58.0
+
+[node name="Interface" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="Panel" type="PanelContainer" parent="Interface"]
+offset_left = 24.0
+offset_top = 24.0
+
+[node name="Controls" type="VBoxContainer" parent="Interface/Panel"]
+theme_override_constants/separation = 8
+
+[node name="EnemyPicker" type="OptionButton" parent="Interface/Panel/Controls"]
+unique_name_in_owner = true
+focus_mode = 0
+
+[node name="Hints" type="Label" parent="Interface/Panel/Controls"]
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 20
+
+[node name="Status" type="Label" parent="Interface/Panel/Controls"]
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 20
+
+[node name="SpawnCommander" type="Button" parent="Interface/Panel/Controls"]
+unique_name_in_owner = true
+focus_mode = 0
+
+[node name="AttackControls" type="VBoxContainer" parent="Interface/Panel/Controls"]
+unique_name_in_owner = true
+visible = false
+theme_override_constants/separation = 8
+
+[node name="AttackPicker" type="OptionButton" parent="Interface/Panel/Controls/AttackControls"]
+unique_name_in_owner = true
+focus_mode = 0
+
+[node name="AttackTime" type="HSlider" parent="Interface/Panel/Controls/AttackControls"]
+unique_name_in_owner = true
+focus_mode = 0
+step = 0.0
+
+[node name="Playback" type="HBoxContainer" parent="Interface/Panel/Controls/AttackControls"]
+theme_override_constants/separation = 12
+
+[node name="AttackPreview" type="Button" parent="Interface/Panel/Controls/AttackControls/Playback"]
+unique_name_in_owner = true
+focus_mode = 0
+
+[node name="AttackClock" type="Label" parent="Interface/Panel/Controls/AttackControls/Playback"]
+unique_name_in_owner = true
+
+[node name="Aim" type="Label" parent="Interface"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.75)
+theme_override_constants/outline_size = 5
+text = "+"
+horizontal_alignment = 1
+vertical_alignment = 1

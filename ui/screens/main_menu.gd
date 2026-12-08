@@ -151,10 +151,10 @@ func _start_run() -> void:
 	_room.leave()
 	await _room.left_room
 	_skip_hint.hide()
-	# The cutscene always plays to white; a run still loading is waited for here, with the spinner.
-	await ScreenManager.wait_for_load(GameState.run_load_status)
+	await ScreenManager.wait_for_arena_load(GameState.run_load_status)
 	var scene := GameState.take_warmed_run()
 	if scene == null:
+		await ScreenManager.hide_arena_loading()
 		ScreenManager.change_scene(GameState.SCENES[GameState.AppState.MAIN_MENU])
 		ScreenManager.show_notice(&"loading.failed.title", &"loading.failed.body")
 		return

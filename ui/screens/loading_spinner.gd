@@ -26,13 +26,18 @@ func _ready() -> void:
 	set_process(false)
 
 
-func start() -> void:
-	_time = 0.0
-	modulate.a = 0.0
+func start(immediate := false) -> void:
+	if not visible:
+		_time = 0.0
 	visible = true
 	set_process(true)
 	if _appear != null:
 		_appear.kill()
+		_appear = null
+	if immediate:
+		modulate.a = 1.0
+		return
+	modulate.a = 0.0
 	_appear = create_tween().set_ignore_time_scale(true)
 	_appear.tween_interval(appear_delay)
 	_appear.tween_property(self, ^"modulate:a", 1.0, appear_time)

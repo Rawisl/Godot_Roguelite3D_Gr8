@@ -13,6 +13,33 @@ menu.back,Quay lại
 menu.resume,Tiếp tục
 menu.abandon,Bỏ cuộc
 loading.tip.1,Sửa Fortress trong lúc chuẩn bị để giữ máu thành
+loading.fallen.title,Những người nằm lại
+loading.fallen.fact,"Sau mỗi đợt quân, người gác thành đi dọc chiến tuyến để tìm dấu hiệu của những người đã ngã xuống. Có hôm, thứ mang về chỉ là một mảnh giáp."
+loading.bulwark.title,Pháo Đài Bất Diệt
+loading.bulwark.fact,"Bulwark có một điểm yếu ngay dưới lớp giáp. Khi giáp vỡ, hắn khựng lại và để lộ lõi. Đó là lúc tốt nhất để dồn đòn."
+loading.bomb_squad.title,Đội cảm tử
+loading.bomb_squad.fact,"Khi đội cảm tử chạy sát nhau, hãy coi cả nhóm như một mồi nổ đang lao tới. Lùi khỏi đường chạy của chúng trước khi quay lại phản công."
+loading.sword_training.title,Bài tập đầu tiên
+loading.sword_training.fact,"Chỉ huy từng tập chém vào cọc gỗ cho đến khi có thể thu kiếm về đúng thế thủ sau mỗi nhát. Vết chém dày nhất trên cọc nằm ngay tầm vai."
+loading.surrounded.title,Xin thua một ván
+loading.surrounded.fact,"Một Hiệp sĩ thì còn tính được đường né. Bảy Hiệp sĩ đứng thành vòng thì Chỉ huy xin đầu hàng. Vòng vây vẫn chưa có ai chịu mở."
+photo_mode.controls,"Chuột phải: xoay · WASD: bay · Q/E: hạ/nâng · Shift: bay nhanh
+F: spawn tại tâm ngắm · P: đóng băng/tiếp tục · R: dọn quái
+H: ẩn/hiện bảng · F12: lưu ảnh PNG"
+photo_mode.frozen,Đang đóng băng
+photo_mode.running,Thời gian đang chạy
+photo_mode.saved,Đã lưu ảnh PNG
+photo_mode.spawn_commander,Đặt Chỉ huy tại tâm ngắm (G)
+photo_mode.play_attack,Phát đòn
+photo_mode.hold_attack,Giữ tư thế
+photo_mode.attack_1,Combo 1 · Chém dọc
+photo_mode.attack_2,Combo 2 · Chém chéo
+photo_mode.attack_3,Combo 3 · Đòn kết
+photo_mode.dash_1,Tam Liên Đột · Nhát phải
+photo_mode.dash_2,Tam Liên Đột · Nhát trái
+photo_mode.dash_3,Tam Liên Đột · Xoay kiếm
+photo_mode.rain_summon,Kiếm Vũ · Gọi kiếm
+photo_mode.rain_launch,Kiếm Vũ · Phóng kiếm
 dialog.abandon.title,Bỏ cuộc?
 dialog.abandon.body,Lượt chơi sẽ kết thúc ngay và được tính là bỏ cuộc.
 dialog.quit_run.title,Thoát game?

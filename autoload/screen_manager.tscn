@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://hu2duee5eods" path="res://autoload/screen_manager.gd" id="1_2vob6"]
 [ext_resource type="Script" uid="uid://byha5l0keaq7x" path="res://ui/screens/loading_spinner.gd" id="2_spin"]
+[ext_resource type="PackedScene" path="res://ui/screens/arena_loading/arena_loading_card.tscn" id="3_card"]
 
 [node name="ScreenManager" type="CanvasLayer" unique_id=711046096]
 process_mode = 3
@@ -28,6 +29,10 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 color = Color(0, 0, 0, 0)
+
+[node name="ArenaLoadingCard" parent="." instance=ExtResource("3_card")]
+unique_name_in_owner = true
+visible = false
 
 [node name="LoadingSpinner" type="Control" parent="."]
 unique_name_in_owner = true
