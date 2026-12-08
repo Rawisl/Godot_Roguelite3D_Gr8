@@ -6,7 +6,8 @@ extends Node3D
 ## until start(): then they rise one after another in that order (hazard_pillar_rise_*), and
 ## `risen` fires once the last is up. Only then, in that order, one pillar at a time charges and
 ## fires one beam at the commander: hazard_pillar_charge_times[0] seconds a pillar on the first
-## round, [1] on the second, the last value from then on. While it charges only the core glows;
+## round, [1] on the second, the last value from then on. A round is N charges, however many
+## pillars still stand. While it charges only the core glows;
 ## hazard_laser_lock_time before it fires the pillar aims at the commander once and lays the
 ## warning strip on the floor, which never turns after that. The beam is level, at the core's
 ## height, and runs straight on for BEAM_LENGTH, over the low walls and off the island. A beam that
@@ -31,6 +32,9 @@ var pillars: Array[HazardPillar] = []  # index = order - 1
 var next_to_break: int = 1
 ## Order of the pillar charging now, 0 when none.
 var charging_order: int = 0
+## Round of the charges: one round is as many charges as there were pillars at the start, so
+## breaking pillars never speeds the lasers up; the last pillar standing fires at the pace the
+## whole set would.
 var round_index: int = 0
 var done: bool = false
 ## True from start() until the last pillar is up.
@@ -43,6 +47,8 @@ var _charge_left := 0.0
 var _locked := false
 var _locked_end := Vector3.ZERO
 var _rise_elapsed := 0.0
+## Charges started since the first one.
+var _charges := 0
 
 
 ## Places one pillar, still under the floor, on each spawn point (S1..S5 of the room), in an
@@ -153,6 +159,8 @@ func _aim_point() -> Vector3:
 
 func _start_charge(pillar_order: int) -> void:
 	charging_order = pillar_order
+	round_index = _charges / maxi(pillars.size(), 1)
+	_charges += 1
 	_charge_total = charge_time()
 	_charge_left = _charge_total
 	_locked = false
@@ -174,7 +182,6 @@ func _advance() -> void:
 		candidate += 1
 		if candidate > pillars.size():
 			candidate = 1
-			round_index += 1
 		var next := get_pillar(candidate)
 		if next != null and not next.broken:
 			_start_charge(candidate)

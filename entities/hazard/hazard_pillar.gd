@@ -316,6 +316,8 @@ func fire(end: Vector3) -> void:
 
 
 func hide_aim() -> void:
+	if _warning == null:
+		return
 	_warning.visible = false
 	_warning_fill.visible = false
 

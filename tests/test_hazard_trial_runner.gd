@@ -278,6 +278,21 @@ func test_lasers() -> void:
 	for _i in seq.pillars.size() * 2:
 		seq._advance()
 	assert_true(is_equal_approx(seq.charge_time(), times[times.size() - 1]), "Later rounds keep the fastest charge")
+	var fresh := PillarSequence.new()
+	fresh.pillars.resize(GameConfig.hazard_pillar_count)
+	for i in GameConfig.hazard_pillar_count:
+		var stub := HazardPillar.new()
+		stub.order = i + 1
+		stub.broken = i > 0
+		fresh.pillars[i] = stub
+	fresh._start_charge(1)
+	for _i in GameConfig.hazard_pillar_count - 1:
+		fresh._advance()
+	assert_true(fresh.charging_order == 1 and fresh.round_index == 0 and is_equal_approx(fresh.charge_time(), times[0]),
+		"With one pillar left, it takes as many shots as there were pillars to reach the next round")
+	for stub in fresh.pillars:
+		stub.free()
+	fresh.free()
 	var pillar := seq.get_pillar(1)
 	var muzzle := pillar.get_muzzle()
 	assert_true(absf(muzzle.y - pillar.global_position.y - HazardPillar.CORE_HEIGHT) < 0.001 and HazardPillar.CORE_HEIGHT < pillar.height,
