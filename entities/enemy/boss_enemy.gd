@@ -42,6 +42,7 @@ var away_in_hazard: bool = false
 ## Game seconds left of the stun from the Hazard pillars. Bosses refuse apply_stun, so this one
 ## has its own clock: the boss stands, does not think and does not attack.
 var hazard_stun_left: float = 0.0
+var _stun_stars: Node3D
 var _away_layers := Vector2i.ZERO
 
 var _transition_timer: float = 0.0
@@ -210,6 +211,7 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector3.ZERO
 		_tick_status(delta)
 		hazard_stun_left = maxf(0.0, hazard_stun_left - delta)
+		_tick_hazard_stun_anim(hazard_stun_left)
 		if hazard_stun_left <= 0.0:
 			_end_hazard_stun()
 		return
@@ -479,15 +481,62 @@ func apply_hazard_stun(seconds: float) -> void:
 	if current_state == Enums.EnemyState.ATTACK:
 		current_state = Enums.EnemyState.ADVANCE
 	velocity = Vector3.ZERO
+	var was_stunned := hazard_stun_left > 0.0
 	hazard_stun_left = maxf(hazard_stun_left, seconds)
-	if anim_player != null and is_instance_valid(anim_player):
-		anim_player.pause()
+	if not was_stunned:
+		_play_hazard_stun_anim()
+	_show_stun_stars(true)
 
 
 func _end_hazard_stun() -> void:
+	_show_stun_stars(false)
 	if is_dead:
 		return
+	_end_hazard_stun_anim()
 	_play_locomotion_anim()
+
+
+## Pose of the stunned boss. The base boss only holds its idle clip; each boss plays its own fall.
+func _play_hazard_stun_anim() -> void:
+	if anim_player != null and is_instance_valid(anim_player) and anim_player.has_animation(&"general/Idle_A"):
+		anim_player.play(&"general/Idle_A", 0.2)
+
+
+## Called every stunned frame with the game seconds left, so a boss can start getting up in time.
+@warning_ignore("unused_parameter")
+func _tick_hazard_stun_anim(left: float) -> void:
+	pass
+
+
+## Undoes what _play_hazard_stun_anim changed before the walk clip plays again.
+func _end_hazard_stun_anim() -> void:
+	pass
+
+
+## Stars spinning over the boss's head while the Hazard stun lasts.
+func _show_stun_stars(on: bool) -> void:
+	if not on:
+		if is_instance_valid(_stun_stars):
+			_stun_stars.queue_free()
+		_stun_stars = null
+		return
+	if is_instance_valid(_stun_stars):
+		return
+	_stun_stars = StunStars.new()
+	add_child(_stun_stars)
+	_stun_stars.position = Vector3.UP * (_visual_top() + 0.4)
+
+
+## Height of the top of the boss's meshes above its origin, in its own frame.
+func _visual_top() -> float:
+	var top := 0.0
+	for node in find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh == null or not mesh.is_visible_in_tree() or mesh.mesh == null:
+			continue
+		var box := global_transform.affine_inverse() * mesh.global_transform * mesh.get_aabb()
+		top = maxf(top, box.end.y)
+	return top if top > 0.0 else 3.0
 
 
 ## Dies as a kill by the commander, whatever HP it had: the boss fight won in the Hazard room

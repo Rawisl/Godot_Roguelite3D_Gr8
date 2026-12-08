@@ -56,6 +56,9 @@ const CLIP_ROLL_START: StringName = &"roll_extra/roll_start"
 ## Clips built at _ready: a resting pose and the turns without their rotation of the root bone.
 const LIBRARY_RUNTIME: StringName = &"runtime"
 const CLIP_IDLE: StringName = &"runtime/idle"
+## Hazard stun pose: side lean (radians) and how slowly the idle clip plays.
+const STUN_LEAN := 0.45
+const STUN_IDLE_SPEED := 0.35
 const CLIP_TURN_LEFT: StringName = &"runtime/turn_left_90"
 const CLIP_TURN_RIGHT: StringName = &"runtime/turn_right_90"
 const CLIP_TURN_180: StringName = &"runtime/turn_180"
@@ -1365,6 +1368,18 @@ func stop_attack_sequence() -> void:
 	_set_lean(0.0)
 	if not _dying:
 		_play_idle(0.2)
+
+
+## Stunned by the Hazard pillars: it has no fall clip, so it slumps onto its side and breathes slowly.
+func _play_hazard_stun_anim() -> void:
+	_play_idle(0.2)
+	if anim_player != null:
+		anim_player.speed_scale = STUN_IDLE_SPEED
+	_set_lean(STUN_LEAN)
+
+
+func _end_hazard_stun_anim() -> void:
+	_set_lean(0.0)
 
 
 ## The armor break freezes the animation player; show the resting pose instead of a stopped swing.

@@ -117,6 +117,11 @@ var _triple_from_ai: bool = false
 var triple_stomp_cooldown_left: float = 0.0
 ## Game seconds until the boss may stomp a commander that keeps out of its slash reach.
 var commander_stomp_cooldown_left: float = 0.0
+## Hazard stun: the fall clip, the pose it ends in, and the share of the fall played backwards to get up.
+const CLIP_STUN_FALL: StringName = &"general/Death_A"
+const CLIP_STUN_LIE: StringName = &"general/Death_A_Pose"
+const STUN_RISE_SHARE := 0.6
+var _stun_getting_up := false
 
 ## Last move the boss started (a stomp on a structure counts as MOVE_STOMP).
 var last_chosen_move: StringName = &""
@@ -1164,6 +1169,38 @@ func play_dualwield_slash() -> void:
 
 func play_offhand_slash() -> void:
 	play_single_attack(&"melee/Melee_Dualwield_SlashCombo", &"OFFHAND_REVERSE", 1.60, 15)
+
+
+## Stunned by the Hazard pillars: falls to the ground, lies there, and plays the fall backwards to
+## get up when the stun is about to end.
+func _play_hazard_stun_anim() -> void:
+	_stun_getting_up = false
+	if anim_player == null or not is_instance_valid(anim_player) or not anim_player.has_animation(CLIP_STUN_FALL):
+		super._play_hazard_stun_anim()
+		return
+	anim_player.speed_scale = 1.0
+	anim_player.play(CLIP_STUN_FALL, 0.15)
+	if anim_player.has_animation(CLIP_STUN_LIE):
+		anim_player.queue(CLIP_STUN_LIE)
+
+
+func _tick_hazard_stun_anim(left: float) -> void:
+	if _stun_getting_up or is_dead or anim_player == null or not is_instance_valid(anim_player) 			or not anim_player.has_animation(CLIP_STUN_FALL):
+		return
+	var rise_time := anim_player.get_animation(CLIP_STUN_FALL).length * STUN_RISE_SHARE
+	if left > rise_time:
+		return
+	_stun_getting_up = true
+	anim_player.clear_queue()
+	anim_player.speed_scale = 1.0
+	anim_player.play_backwards(CLIP_STUN_FALL, 0.1)
+	anim_player.seek(anim_player.get_animation(CLIP_STUN_FALL).length * STUN_RISE_SHARE, true)
+
+
+func _end_hazard_stun_anim() -> void:
+	_stun_getting_up = false
+	if anim_player != null and is_instance_valid(anim_player):
+		anim_player.clear_queue()
 
 
 ## Stops any active attack sequence and transitions to Idle.
