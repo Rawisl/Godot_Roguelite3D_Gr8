@@ -14,7 +14,8 @@ var picks_used: int = 0
 var rerolls_used: int = 0
 ## The one free reroll of a run, only usable before the first pick.
 var free_reroll_left: bool = true
-## Rarity tier (RewardConfig.Tier) of each active skill in a slot, fixed from the card that brought it.
+## Rarity tier (RewardConfig.Tier) of each skill in a slot and each stat card taken, fixed from the
+## card that brought it.
 var tiers: Dictionary[StringName, int] = {}
 
 func _init() -> void:

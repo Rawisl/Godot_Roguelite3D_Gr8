@@ -3,6 +3,7 @@
 
 [ext_resource type="Script" uid="uid://bpmylfxrdyoyc" path="res://common/skill_data.gd" id="1_chqxk"]
 [ext_resource type="Texture2D" uid="uid://v7semnfcmfgd" path="res://art/icons/skills/ground_pound_icon.png" id="2_icon"]
+[ext_resource type="Texture2D" uid="uid://dkcdykidih3n" path="res://art/icons/skills/ground_pound_icon_plain.png" id="3_plain"]
 
 [resource]
 script = ExtResource("1_chqxk")
@@ -10,6 +11,7 @@ id = &"ground_pound"
 name_key = &"skill.ground_pound.name"
 description_key = &"skill.ground_pound.desc"
 icon = ExtResource("2_icon")
+icon_plain = ExtResource("3_plain")
 values = Dictionary[StringName, PackedFloat32Array]({
 &"cooldown": PackedFloat32Array(7, 6.5, 6),
 &"damage": PackedFloat32Array(200, 250, 300),
