@@ -37,6 +37,16 @@ var _think_timer: float = 0.0
 ## Set on the boss copy spawned inside the Hazard Trial room: an easier moveset, no structures to
 ## push on to, and a faster turn.
 var in_hazard_trial: bool = false
+## The arena boss while the fight runs in the Hazard room: hidden, still, not a target.
+var away_in_hazard: bool = false
+## Game seconds left of the stun from the Hazard pillars. Bosses refuse apply_stun, so this one
+## has its own clock: the boss stands, does not think and does not attack.
+var hazard_stun_left: float = 0.0
+## The room boss stands in its idle pose and does nothing while the room is being shown and the
+## pillars rise; HazardTrial lets it go with set_hazard_hold(false).
+var hazard_hold: bool = false
+var _stun_stars: Node3D
+var _away_layers := Vector2i.ZERO
 
 var _transition_timer: float = 0.0
 var _cached_boss_melee_point: Node3D = null
@@ -51,6 +61,8 @@ const BOSS_STUCK_CHECK_INTERVAL := 1.0
 var _stuck_timer: float = 0.0
 var _stuck_check_timer: float = 0.0
 var _last_stuck_progress: float = -INF
+## Instance id of the target the stuck progress is measured toward; a new target starts it over.
+var _boss_stuck_target_id: int = 0
 var _normal_progress_timer: float = 0.0
 ## Hurt boxes that follow a bone: the shape, the bone's index in _hurt_skeleton, and the box's
 ## transform relative to the bone at the rest pose.
@@ -200,6 +212,18 @@ func apply_wave_scale(hp_mult: float, dmg_mult: float, p_speed_mult: float, wave
 
 func _physics_process(delta: float) -> void:
 	_update_hurt_parts()
+	if hazard_hold:
+		velocity = Vector3.ZERO
+		_tick_status(delta)
+		return
+	if hazard_stun_left > 0.0:
+		velocity = Vector3.ZERO
+		_tick_status(delta)
+		hazard_stun_left = maxf(0.0, hazard_stun_left - delta)
+		_tick_hazard_stun_anim(hazard_stun_left)
+		if hazard_stun_left <= 0.0:
+			_end_hazard_stun()
+		return
 	if current_phase == Enums.BossPhase.TRANSITION:
 		velocity = Vector3.ZERO
 		_tick_status(delta)
@@ -275,7 +299,7 @@ func get_resist(dmg_type: Enums.DamageType) -> float:
 
 
 func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.SLASH) -> int:
-	if is_dead or spawn_grace:
+	if is_dead or spawn_grace or away_in_hazard:
 		return 0
 
 	var info: DamageInfo = null
@@ -371,6 +395,196 @@ func _on_transition_finished() -> void:
 	EventBus.boss_hp_changed.emit(current_armor_hp, current_core_hp, &"EXPOSED")
 
 
+# --- Hazard room -------------------------------------------------------------------------------
+
+## The boss is never a target while it is away in the Hazard room.
+func can_be_targeted() -> bool:
+	return not away_in_hazard and super.can_be_targeted()
+
+
+## Takes the arena boss off the arena while the fight runs in the room, or puts it back. It keeps
+## its place, its phase and its HP; import_hp_state writes the HP the room left it with.
+func set_away_in_hazard(away: bool) -> void:
+	if away == away_in_hazard:
+		return
+	away_in_hazard = away
+	if away:
+		stop_attack_sequence()
+		velocity = Vector3.ZERO
+		_away_layers = Vector2i(collision_layer, collision_mask)
+		collision_layer = 0
+		collision_mask = 0
+		release_commander_aggro()
+	else:
+		collision_layer = _away_layers.x
+		collision_mask = _away_layers.y
+	visible = not away
+	for hurt_shape in _hurt_shapes:
+		hurt_shape.set_deferred("disabled", away)
+	process_mode = Node.PROCESS_MODE_DISABLED if away else Node.PROCESS_MODE_INHERIT
+	# Going away left the boss in its idle pose; back on the arena it walks again, not slides.
+	if not away and not is_dead and current_phase != Enums.BossPhase.TRANSITION and hazard_stun_left <= 0.0:
+		_play_locomotion_anim()
+
+
+## Armor, core and phase, for the copy between the arena boss and the room boss.
+func export_hp_state() -> Dictionary:
+	return {"armor": current_armor_hp, "core": current_core_hp, "phase": current_phase}
+
+
+## Writes HP and phase from export_hp_state. A boss caught in its armor break comes out exposed.
+func import_hp_state(state: Dictionary) -> void:
+	current_armor_hp = clampi(int(state.get("armor", current_armor_hp)), 0, max_armor_hp)
+	current_core_hp = clampi(int(state.get("core", current_core_hp)), 0, max_core_hp)
+	var phase: Enums.BossPhase = state.get("phase", current_phase)
+	if phase == Enums.BossPhase.ARMORED and current_armor_hp > 0:
+		current_phase = Enums.BossPhase.ARMORED
+		phase_broken = false
+	elif current_phase != Enums.BossPhase.EXPOSED:
+		phase_broken = true
+		current_armor_hp = 0
+		current_phase = Enums.BossPhase.TRANSITION
+		_on_transition_finished()
+	if health != null:
+		health.hp = current_core_hp + (current_armor_hp if current_phase == Enums.BossPhase.ARMORED else 0)
+		health.hp_changed.emit(health.hp, health.max_hp)
+	EventBus.boss_hp_changed.emit(current_armor_hp, current_core_hp, _get_phase_name())
+
+
+## Takes a share of max HP (armor plus core) without a hit: no resist, no armor, no phase immunity.
+## Armor goes first; breaking it starts the armor break as a hit would. Can kill the boss, as the
+## commander's kill.
+func lose_max_hp_share(share: float) -> int:
+	if is_dead or share <= 0.0:
+		return 0
+	var left := roundi(share * float(max_armor_hp + max_core_hp))
+	var taken := 0
+	if current_phase == Enums.BossPhase.ARMORED and current_armor_hp > 0:
+		var from_armor := mini(left, current_armor_hp)
+		current_armor_hp -= from_armor
+		left -= from_armor
+		taken += from_armor
+	var from_core := mini(left, current_core_hp)
+	current_core_hp -= from_core
+	taken += from_core
+	if health != null:
+		health.hit_by_commander = true
+		health.hp = current_core_hp + (current_armor_hp if current_phase == Enums.BossPhase.ARMORED else 0)
+		health.hp_changed.emit(health.hp, health.max_hp)
+	EventBus.boss_hp_changed.emit(current_armor_hp, current_core_hp, _get_phase_name())
+	if current_core_hp <= 0:
+		kill_as_commander()
+	elif current_phase == Enums.BossPhase.ARMORED and current_armor_hp <= 0:
+		_start_armor_break_transition()
+	return taken
+
+
+## Stuns the boss for seconds of game time, cutting any move in progress.
+## Holds the room boss still in its idle pose (on) or lets it start the fight (off).
+func set_hazard_hold(hold: bool) -> void:
+	if hold == hazard_hold:
+		return
+	hazard_hold = hold
+	if hold:
+		stop_attack_sequence()
+		attack_windup_timer = 0.0
+		attack_recovery_timer = 0.0
+		is_attacking_active = false
+		velocity = Vector3.ZERO
+		_play_hold_anim()
+	elif not is_dead and hazard_stun_left <= 0.0:
+		_play_locomotion_anim()
+
+
+## Idle pose while held. The base boss plays its idle clip; a boss without it overrides this.
+func _play_hold_anim() -> void:
+	if anim_player != null and is_instance_valid(anim_player) and anim_player.has_animation(&"general/Idle_A"):
+		anim_player.play(&"general/Idle_A", 0.2)
+
+
+func apply_hazard_stun(seconds: float) -> void:
+	if is_dead or seconds <= 0.0:
+		return
+	stop_attack_sequence()
+	attack_windup_timer = 0.0
+	attack_recovery_timer = 0.0
+	is_attacking_active = false
+	if current_state == Enums.EnemyState.ATTACK:
+		current_state = Enums.EnemyState.ADVANCE
+	velocity = Vector3.ZERO
+	var was_stunned := hazard_stun_left > 0.0
+	hazard_stun_left = maxf(hazard_stun_left, seconds)
+	if not was_stunned:
+		_play_hazard_stun_anim()
+	_show_stun_stars(true)
+
+
+func _end_hazard_stun() -> void:
+	_show_stun_stars(false)
+	if is_dead:
+		return
+	_end_hazard_stun_anim()
+	_play_locomotion_anim()
+
+
+## Pose of the stunned boss. The base boss only holds its idle clip; each boss plays its own fall.
+func _play_hazard_stun_anim() -> void:
+	if anim_player != null and is_instance_valid(anim_player) and anim_player.has_animation(&"general/Idle_A"):
+		anim_player.play(&"general/Idle_A", 0.2)
+
+
+## Called every stunned frame with the game seconds left, so a boss can start getting up in time.
+@warning_ignore("unused_parameter")
+func _tick_hazard_stun_anim(left: float) -> void:
+	pass
+
+
+## Undoes what _play_hazard_stun_anim changed before the walk clip plays again.
+func _end_hazard_stun_anim() -> void:
+	pass
+
+
+## Stars spinning over the boss's head while the Hazard stun lasts.
+func _show_stun_stars(on: bool) -> void:
+	if not on:
+		if is_instance_valid(_stun_stars):
+			_stun_stars.queue_free()
+		_stun_stars = null
+		return
+	if is_instance_valid(_stun_stars):
+		return
+	_stun_stars = StunStars.new()
+	add_child(_stun_stars)
+	_stun_stars.position = Vector3.UP * (_visual_top() + 0.4)
+
+
+## Height of the top of the boss's meshes above its origin, in its own frame.
+func _visual_top() -> float:
+	var top := 0.0
+	for node in find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh == null or not mesh.is_visible_in_tree() or mesh.mesh == null:
+			continue
+		var box := global_transform.affine_inverse() * mesh.global_transform * mesh.get_aabb()
+		top = maxf(top, box.end.y)
+	return top if top > 0.0 else 3.0
+
+
+## Dies as a kill by the commander, whatever HP it had: the boss fight won in the Hazard room
+## ends here, on the arena, with the boss reward, the weapon drop and the boss count.
+func kill_as_commander() -> void:
+	if is_dead:
+		return
+	killer_source = &"HERO"
+	current_armor_hp = 0
+	current_core_hp = 0
+	if health != null:
+		health.hit_by_commander = true
+		health.hp = 0
+		health.hp_changed.emit(0, health.max_hp)
+		health.died.emit()
+
+
 func _get_phase_name() -> StringName:
 	match current_phase:
 		Enums.BossPhase.ARMORED:
@@ -399,6 +613,8 @@ func _get_attack_interval() -> float:
 	if boss_data == null:
 		return 2.5
 	var interval: float = boss_data.attack_interval
+	if in_hazard_trial:
+		interval *= GameConfig.hazard_boss_attack_interval_mult
 	if current_phase == Enums.BossPhase.EXPOSED:
 		interval /= maxf(0.1, boss_data.phase2_attack_rate_mult)
 	if is_enraged:
@@ -680,8 +896,14 @@ func _update_stuck_detection(delta: float) -> void:
 	if current_target == null or not is_instance_valid(current_target):
 		return
 
+	var progress := _stuck_progress()
+	# A new target measures from a new baseline; the time already stuck carries on, so the tier 2
+	# retarget onto the blocking structure still leads to the hop.
+	if current_target.get_instance_id() != _boss_stuck_target_id:
+		_boss_stuck_target_id = current_target.get_instance_id()
+		_last_stuck_progress = -INF
 	if _last_stuck_progress == -INF:
-		_last_stuck_progress = nav_progress
+		_last_stuck_progress = progress
 
 	_stuck_check_timer += delta
 	if _stuck_check_timer < BOSS_STUCK_CHECK_INTERVAL:
@@ -689,10 +911,10 @@ func _update_stuck_detection(delta: float) -> void:
 	var step := _stuck_check_timer
 	_stuck_check_timer = 0.0
 
-	var progress_delta: float = nav_progress - _last_stuck_progress
+	var progress_delta: float = progress - _last_stuck_progress
 	if progress_delta >= GameConfig.stuck_progress_min:
 		_normal_progress_timer += step
-		_last_stuck_progress = nav_progress
+		_last_stuck_progress = progress
 		if _normal_progress_timer >= GameConfig.stuck_reset_time:
 			_stuck_timer = 0.0
 			_current_stuck_tier = 0
@@ -701,6 +923,18 @@ func _update_stuck_detection(delta: float) -> void:
 		_stuck_timer += step
 
 	_evaluate_stuck_ladder()
+
+
+## What the stuck check measures progress by. Toward the Fortress it is the way along the lane
+## (nav_progress). Toward a tower it is how close the boss has come to it: a tower off the lane or
+## behind the boss is reached by walking across or back along the lane, which nav_progress reads as
+## standing still, and the ladder used to hop the boss onto the tower from mid-path.
+func _stuck_progress() -> float:
+	if current_target == null or not is_instance_valid(current_target) or current_target.is_in_group(&"fortress"):
+		return nav_progress
+	var offset := _get_attack_point(current_target) - global_position
+	offset.y = 0.0
+	return -offset.length()
 
 
 func _evaluate_stuck_ladder() -> void:
@@ -712,7 +946,7 @@ func _evaluate_stuck_ladder() -> void:
 			_resolve_stuck_tier_3()
 			_stuck_timer = 0.0
 			_current_stuck_tier = 0
-			_last_stuck_progress = nav_progress
+			_last_stuck_progress = _stuck_progress()
 	elif _stuck_timer >= GameConfig.boss_stuck_time + GameConfig.boss_stuck_step_time:
 		if _current_stuck_tier < 2:
 			_current_stuck_tier = 2

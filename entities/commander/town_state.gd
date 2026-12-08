@@ -59,7 +59,14 @@ func gate_refusal() -> StringName:
 		return REASON_UNAVAILABLE if is_landing() else REASON_NONE
 	if _commander.is_stunned:
 		return REASON_UNAVAILABLE
-	return REASON_NONE if _commander.get_wave_state() == STATE_PREP else REASON_WAVE
+	return REASON_NONE if _commander.get_wave_state() == STATE_PREP or _flag_called_early() else REASON_WAVE
+
+
+## A flag called early opens the gate until the next flag starts; once inside, the commander may
+## stay and shop for as long as it likes while the next flag runs.
+func _flag_called_early() -> bool:
+	var manager := get_tree().get_first_node_in_group(&"wave_manager")
+	return manager != null and manager.has_method(&"is_flag_called_early") and manager.is_flag_called_early()
 
 
 ## True when the commander stands where the gate can be used from its side.

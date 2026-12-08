@@ -532,9 +532,11 @@ func test_boss_reward_past_table() -> void:
 	await _kill_boss_in_prep()
 	var escort := _escort_gold(wm)
 	_end_wave(wm)
-	var mult := snappedf(WaveRewardTable.gold_mult_at_points(wave, GameConfig.gold_wave_points, GameConfig.gold_mult_points), WaveRewardTable.SNAP_STEP)
+	var mult := snappedf(1.0 + GameConfig.gold_reward_growth_per_wave * float(wave - 1), WaveRewardTable.SNAP_STEP)
+	if not GameConfig.gold_wave_points.is_empty():
+		mult = snappedf(WaveRewardTable.gold_mult_at_points(wave, GameConfig.gold_wave_points, GameConfig.gold_mult_points), WaveRewardTable.SNAP_STEP)
 	var formula: float = float(GameConfig.boss_gold_base) * mult
-	assert_true(is_equal_approx(GameConfig.wave_rewards.get_boss_gold(wave), formula), "Past the last row the boss gold follows the gold points")
+	assert_true(is_equal_approx(GameConfig.wave_rewards.get_boss_gold(wave), formula), "Past the last row the boss gold follows the gold points or the growth formula")
 	assert_true(gold_mgr.gold - start - escort == _enraged_boss_gold(wave), "Boss gold past the table is cut by Enrage")
 	assert_true(wm._prestige_pending == _enraged_boss_prestige() + PrestigeCalc.wave_clear_prestige(wave), "Boss prestige past the table is the same cut value")
 	wm.free()

@@ -158,8 +158,8 @@ func _on_score_run_ended(_end_type: StringName, summary: Dictionary) -> void:
 	submit_score.call_deferred()
 
 
-## A guest's best run was never queued (nobody was signed in). Send the saved one on sign-in, and again
-## once the cloud save has been settled. The server keeps the better row, so a repeat changes nothing.
+## The account's best run as saved on this machine: sent on sign-in and again once the cloud save
+## has been settled (a guest's run arrives with the upload). The server keeps the better row.
 func _on_score_session_changed(signed_in: bool) -> void:
 	if signed_in:
 		queue_best_run()
@@ -171,12 +171,14 @@ func _on_score_sync_state_changed(state: StringName, _detail: String) -> void:
 
 
 func queue_best_run() -> void:
-	if not is_signed_in():
+	# Only the account's own save: a guest's best run reaches it by the upload, never by itself.
+	if not is_signed_in() or SaveManager.owner_id != user_id:
 		return
 	var best: Variant = SaveManager.get_section(SaveManager.PROFILE).get("best_run", {})
-	if not best is Dictionary or not best.has_all(["waves_cleared", "run_elapsed", "run_seed"]):
+	if not best is Dictionary or not best.has_all(["waves_cleared", "run_elapsed_ms", "run_seed"]):
 		return
-	var row := {"waves_cleared": best["waves_cleared"], "run_elapsed": best["run_elapsed"],
+	# The save keeps whole milliseconds; the leaderboard keeps seconds.
+	var row := {"waves_cleared": best["waves_cleared"], "run_elapsed": float(best["run_elapsed_ms"]) / 1000.0,
 		"run_seed": best["run_seed"], "game_version": GameConfig.game_version}
 	for pending in _pending_scores:
 		if pending["user_id"] == user_id and pending["row"] == row:
@@ -290,6 +292,8 @@ func restore_session() -> Dictionary:
 	if not is_signed_in() or _refresh_token.is_empty():
 		_clear_session()
 		return {"ok": true, "signed_in": false}
+	# Before the first await, so Boot settles an interrupted run in the account's own save.
+	SaveManager.use_owner(user_id, true)
 	var result := await _ensure_fresh()
 	# Announced once here: tokens were set before the refresh, so it does not announce itself.
 	if is_signed_in():
@@ -376,6 +380,8 @@ func _store_session(data: Dictionary) -> void:
 	file.save(AUTH_FILE)
 	# A token refresh keeps the same session, only a new sign-in is news.
 	if not was_signed_in:
+		# The account plays on its own save, never on the one left by the guest or another account.
+		SaveManager.use_owner(user_id)
 		session_changed.emit(true)
 
 
@@ -385,6 +391,7 @@ func _clear_session() -> void:
 	if FileAccess.file_exists(AUTH_FILE):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(AUTH_FILE))
 	if was_signed_in:
+		SaveManager.use_owner("")
 		session_changed.emit(false)
 
 

@@ -11,6 +11,7 @@ const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
 const ARCHER_SCENE: PackedScene = preload("res://entities/enemy/archer.tscn")
 const BRUTE_SCENE: PackedScene = preload("res://entities/enemy/brute.tscn")
 const XP_TRACKER_SCRIPT := preload("res://systems/xp/xp_tracker.gd")
+const COMMANDER_STATS: CharacterStats = preload("res://data/config/commander_stats.tres")
 
 var passes: int = 0
 var fails: int = 0
@@ -128,6 +129,10 @@ func test_xp_tracker_damage_sources_and_cull() -> void:
 	# Shares from GameConfig: xp_commander_pct when the commander hit the unit, xp_tower_only_pct otherwise.
 	var cmd := GameConfig.xp_commander_pct
 	var tow := GameConfig.xp_tower_only_pct
+	# Every kill here is in wave 1, so it also pays the wave 1 XP multiplier.
+	var w := GameConfig.wave_rewards.get_xp_mult(1)
+	cmd *= w
+	tow *= w
 	# 1. Grunt killed by tower only (base XP 1)
 	EventBus.enemy_died.emit(&"grunt", 1, 4, xp_tracker.get_kill_xp(&"grunt", false), 0, Vector3.ZERO, &"TOWER", false, false)
 	assert_true(is_equal_approx(xp_tracker.xp, 1.0 * tow), "Tower-only Grunt kill gives %.2f XP" % tow)
@@ -140,13 +145,18 @@ func test_xp_tracker_damage_sources_and_cull() -> void:
 
 	# 3. Archer killed by tower only (base XP 2)
 	EventBus.enemy_died.emit(&"archer", 1, 7, xp_tracker.get_kill_xp(&"archer", false), 0, Vector3.ZERO, &"TOWER", false, false)
-	assert_true(is_equal_approx(xp_tracker.xp, 3.0 * tow + cmd), "Tower-only Archer kill adds %.2f XP" % (2.0 * tow))
+	assert_true(is_equal_approx(xp_tracker.total_xp_from_towers, 3.0 * tow), "Tower-only Archer kill adds %.2f XP" % (2.0 * tow))
 
-	# 4. Brute killed with hit_by_commander (base XP 5): crosses the 4 XP of level 1
-	var before_brute: float = float(xp_tracker.xp)
+	# 4. Brute killed with hit_by_commander (base XP 5): crosses at least the 4 XP of level 1
+	var left: float = float(xp_tracker.xp) + 5.0 * cmd
+	var start_level: int = xp_tracker.commander_level
+	var expected_level := start_level
+	while left >= COMMANDER_STATS.get_xp_to_level(expected_level + 1):
+		expected_level += 1
+		left -= COMMANDER_STATS.get_xp_to_level(expected_level)
 	EventBus.enemy_died.emit(&"brute", 1, 20, xp_tracker.get_kill_xp(&"brute", true), 0, Vector3.ZERO, &"HERO", true, false)
-	assert_true(xp_tracker.commander_level == 1, "XP from Brute triggers Level 1")
-	assert_true(is_equal_approx(xp_tracker.xp, before_brute + 5.0 * cmd - 4.0), "XP remainder carries over to Level 1")
+	assert_true(expected_level > start_level and xp_tracker.commander_level == expected_level, "XP from Brute triggers Level %d" % expected_level)
+	assert_true(is_equal_approx(xp_tracker.xp, left), "XP remainder carries over to the next level")
 
 	# 5. Culled enemy gives 0 XP
 	var xp_before: float = float(xp_tracker.xp)
@@ -465,7 +475,8 @@ func test_cmb10_firebomb_dot_tick_commander_xp() -> void:
 
 	grunt._on_died()
 
-	assert_true(is_equal_approx(xp_tracker.wave_xp_commander, GameConfig.xp_commander_pct), "Commander DoT kill awarded the commander share of XP")
+	var dot_xp := GameConfig.xp_commander_pct * GameConfig.wave_rewards.get_xp_mult(xp_tracker._reward_wave)
+	assert_true(is_equal_approx(xp_tracker.wave_xp_commander, dot_xp), "Commander DoT kill awarded the commander share of XP")
 	assert_true(xp_tracker.wave_xp_towers == 0.0, "Tower XP is 0.0 for commander DoT kill")
 
 	xp_tracker.free()

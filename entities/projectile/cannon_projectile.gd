@@ -66,6 +66,8 @@ static func predict_landing(from: Vector3, to: Node3D, spd: float) -> Vector3:
 func _physics_process(delta: float) -> void:
 	if not in_use:
 		return
+	# Arena time: slow while the boss fight runs in the Hazard room.
+	delta *= TimeManager.arena_scale_for(self)
 	_t += delta
 	if _t >= _flight_time or _t >= max_flight_time:
 		global_position = _dest

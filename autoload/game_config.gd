@@ -40,8 +40,9 @@ extends Node
 @export var cycle_trickle_max_alive: int = 20
 @export var cycle_spawn_stop: float = 270.0
 ## HP factor of each boss on top of the wave hp_mult, by boss order (first boss = index 0).
-## A boss past the end of the list uses 1.0. Lets the first boss stay beatable with few towers.
-@export var boss_hp_scale: Array[float] = [0.6]
+## A boss past the end of the list uses 1.0. tools/balance/model.py works the values out so the
+## average player puts each boss down in the target time; copy its report here.
+@export var boss_hp_scale: Array[float] = [0.579, 0.5147, 0.579, 0.5147, 0.579, 0.5147]
 ## First wave with weather, and how many waves each weather lasts: it changes on 6, 11, 16...,
 ## the normal wave right after each boss wave (WTH-01).
 @export var weather_start_wave: int = 6
@@ -73,17 +74,38 @@ extends Node
 @export var victory_panel_time: float = 5.0
 
 @export_group("Hazard Trial and Mithril")
-## Range of the reward multiplier a wave rolls for the room.
-@export var hazard_mult_min: int = 2
-@export var hazard_mult_max: int = 5
-## Room group size at hazard_mult_min and hazard_mult_max, even steps between.
-@export var hazard_group_min: int = 5
-@export var hazard_group_max: int = 10
-## Room enemy HP and damage are multiplied by 1 + step * (multiplier - 1).
-@export var hazard_hp_mult_step: float = 0.5
-@export var hazard_damage_mult_step: float = 0.15
-## Share of the damage taken in the room that the commander keeps on leaving.
-@export var hazard_hp_penalty_pct: float = 0.30
+## Share of boss waves that roll the Hazard event (seeded per wave).
+@export var hazard_event_chance: float = 0.2
+## The commander must be this close to the boss, and have hit it this many times since it came
+## out, for the pair to fall into the Hazard room.
+@export var hazard_trigger_range: float = 8.0
+@export var hazard_trigger_hits: int = 6
+## Speed of everything on the arena while the fight runs in the room.
+@export var hazard_arena_time_scale: float = 0.2
+## The room boss hits harder and swings more often than on the arena; its HP share is kept.
+@export var hazard_boss_damage_mult: float = 1.3
+@export var hazard_boss_attack_interval_mult: float = 0.8
+## Pillars of the room. Charge time per pillar on round 1, 2, 3+ (the last one repeats).
+@export var hazard_pillar_count: int = 5
+@export var hazard_pillar_charge_times: Array[float] = [3.0, 2.0, 1.0]
+## End of the charge where the pillar aims at the commander once and draws the warning strip on
+## the floor; the strip never turns after that, and the beam fires along it.
+@export var hazard_laser_lock_time: float = 0.6
+## Share of the commander's max HP one beam takes.
+@export var hazard_laser_damage_pct: float = 0.10
+@export var hazard_laser_width: float = 2.0
+## Pillar k (1-based) is min + (k - 1) * step metres tall.
+@export var hazard_pillar_height_min: float = 2.0
+@export var hazard_pillar_height_step: float = 1.2
+## Once the room is shown the pillars rise one after another in their order: pillar k starts
+## (k - 1) * stagger seconds in and takes rise_time to come up. The first one charges after the
+## last one is up and rise_hold more seconds; the room boss waits for that too.
+@export var hazard_pillar_rise_stagger: float = 0.35
+@export var hazard_pillar_rise_time: float = 0.55
+@export var hazard_pillar_rise_hold: float = 0.4
+## Breaking every pillar in order takes this share of the boss's max HP and stuns it.
+@export var hazard_pillars_boss_hp_pct: float = 0.40
+@export var hazard_pillars_boss_stun: float = 5.0
 ## Shortest game time between two "the Fortress is under attack" toasts.
 @export var hazard_fortress_alert_cooldown: float = 10.0
 @export var boss_mithril_drop: int = 5
@@ -100,8 +122,8 @@ extends Node
 @export var gold_reward_growth_per_wave: float = 0.04
 ## Gold multiplier by wave: a few points, a straight line between two of them, flat after the last.
 ## When filled it replaces the per-wave gold_mult rows and the growth past victory_wave.
-@export var gold_wave_points: PackedInt32Array = PackedInt32Array([1, 10, 20, 30])
-@export var gold_mult_points: PackedFloat32Array = PackedFloat32Array([1.0, 1.3, 1.6, 1.8])
+@export var gold_wave_points: PackedInt32Array = PackedInt32Array()
+@export var gold_mult_points: PackedFloat32Array = PackedFloat32Array()
 @export var boss_gold_base: int = 100
 @export var boss_prestige: int = 15
 ## Per-wave gold, XP and Mithril multipliers for waves 1..victory_wave.

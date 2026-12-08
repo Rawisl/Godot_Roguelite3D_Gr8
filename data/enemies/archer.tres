@@ -7,8 +7,8 @@
 script = ExtResource("1_jggar")
 id = &"archer"
 display_name_key = "enemy.archer"
-base_hp = 40
-base_damage = 6
+base_hp = 54
+base_damage = 4
 attack_interval = 1.5
 attack_range = 11
 move_speed = 3

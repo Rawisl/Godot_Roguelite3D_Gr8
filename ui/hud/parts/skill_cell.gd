@@ -2,7 +2,8 @@ class_name SkillCell
 extends Control
 ## One skill slot on the HUD: key, icon and level dots, plus a cooldown ring with the seconds
 ## left for active skills. An empty slot has a dashed frame. Locked shows grey with a lock tag
-## and the reason in the tooltip, so nothing relies on colour alone.
+## and the reason in the tooltip, so nothing relies on colour alone. A skill with a plain icon shows it
+## with the ring of its rarity tier (TierRing).
 
 ## Filled dot for a level reached, hollow dot for one still to come.
 @export var dot_full: StyleBox
@@ -24,6 +25,8 @@ extends Control
 
 var skill: SkillData
 var level := 0
+## Rarity tier of the skill in the slot (RewardConfig.Tier), for the ring colour.
+var tier := 0
 var locked := false
 var _cd_end := 0.0
 var _cd_total := 0.0
@@ -71,6 +74,12 @@ func set_skill(data: SkillData, new_level: int) -> void:
 	level = new_level
 	_show()
 
+func set_tier(value: int) -> void:
+	if value == tier:
+		return
+	tier = value
+	_show()
+
 func set_locked(value: bool) -> void:
 	locked = value
 	_show()
@@ -99,7 +108,7 @@ func _show() -> void:
 	var filled := skill != null
 	_frame.visible = filled
 	_icon.visible = filled
-	_icon.texture = skill.icon if filled else null
+	TierRing.apply(_icon, skill, tier)
 	if _name_label != null:
 		_name_label.visible = filled and skill.icon == null
 		_name_label.text = tr(skill.name_key) if filled else ""

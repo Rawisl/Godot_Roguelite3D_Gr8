@@ -23,6 +23,8 @@ func fire(from: Vector3, to: Node3D, dmg: int, dmg_type: Enums.DamageType, spd: 
 func _physics_process(delta: float) -> void:
 	if not in_use:
 		return
+	# Arena time: slow while the boss fight runs in the Hazard room.
+	delta *= TimeManager.arena_scale_for(self)
 	_life += delta
 	if _life > max_flight_time:
 		release()

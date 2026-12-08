@@ -60,6 +60,9 @@ var sync_detail: String = ""
 var _run_load_requested := false
 
 func warm_run_scene() -> void:
+	# The single-file build releases the menu before loading the arena in RunLoading.
+	if OS.has_feature("phone_hud_preview"):
+		return
 	if not _run_load_requested:
 		_run_load_requested = ResourceLoader.load_threaded_request(SCENES[AppState.RUN], "PackedScene") == OK
 
@@ -126,7 +129,7 @@ func _notification(what: int) -> void:
 		save_settings()
 
 ## Returns false if the transition is not allowed or a fade is running.
-func change_state(new_state: AppState, prepared_scene: PackedScene = null) -> bool:
+func change_state(new_state: AppState, prepared_scene: PackedScene = null, already_black: bool = false) -> bool:
 	if ScreenManager.is_fading():
 		return false
 	if new_state not in TRANSITIONS[current]:
@@ -139,7 +142,7 @@ func change_state(new_state: AppState, prepared_scene: PackedScene = null) -> bo
 		resume()
 		TimeManager.reset()
 	app_state_changed.emit(new_state, old_state)
-	ScreenManager.change_scene(SCENES[new_state], prepared_scene)
+	ScreenManager.change_scene(SCENES[new_state], prepared_scene, already_black)
 	return true
 
 func open_pause() -> void:
@@ -212,7 +215,18 @@ func _get_run_state() -> RunState:
 func _on_run_ended(end_type: StringName, summary: Dictionary) -> void:
 	last_run_end_type = end_type
 	last_run_summary = summary
-	change_state(AppState.RUN_END)
+	var battlefield := get_tree().current_scene
+	var fortress := battlefield.find_child("Fortress", true, false) as Node3D if battlefield else null
+	var play_defeat_outro := end_type == &"FORTRESS_DESTROYED" and current == AppState.RUN and fortress != null
+	if play_defeat_outro:
+		TimeManager.reset_time_scale()
+		TimeManager.request_pause(TimeManager.REASON_DEFEAT_OUTRO)
+		var outro := preload("res://ui/screens/defeat_outro.gd").new()
+		battlefield.add_child(outro)
+		await outro.play(fortress)
+		if get_tree().current_scene != battlefield or current != AppState.RUN:
+			return
+	change_state(AppState.RUN_END, null, play_defeat_outro)
 
 ## Lets F6 on any screen start from the matching state.
 func _sync_with_current_scene() -> void:

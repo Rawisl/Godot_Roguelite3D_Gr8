@@ -7,8 +7,8 @@
 script = ExtResource("1_ahk76")
 id = &"assassin"
 display_name_key = "enemy.assassin"
-base_hp = 32
-base_damage = 9
+base_hp = 85
+base_damage = 18
 attack_interval = 0.8
 attack_range = 1.5
 move_speed = 4

@@ -14,7 +14,7 @@ uniform vec3 direction_down;
 uniform vec3 base_offset;
 uniform float expansion_progress = 0.0;
 uniform float descent_progress = 0.0;
-uniform float wall_height = 1.3;
+uniform float wall_height = 0.8;
 
 float island_scale(float drop) {
 	return mix(1.0, 0.45 / rim_radius, pow(drop, 1.3));

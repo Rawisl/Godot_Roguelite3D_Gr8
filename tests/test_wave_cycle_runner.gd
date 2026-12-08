@@ -127,21 +127,25 @@ func test_flags_follow_cycle_times() -> void:
 func test_ninety_percent_calls_next_flag() -> void:
 	print("
 [CASE] 90% dead calls the next flag early")
-	await _setup(2)
+	# Wave 7 has more than ten units, so one can stay alive at 90% dead.
+	await _setup(7)
 	_wm._start_next_wave()
 	_spawn_all()
-	var total := _wm._alive_of_wave(2)
-	_kill_count(2, total / 2)
+	var total := _wm._alive_of_wave(7)
+	_kill_count(7, total / 2)
 	_wm._tick_clock(0.1)
 	assert_true(_wm.wave_timer > GameConfig.cycle_early_warning, "Half dead: no early call")
-	_kill_count(2, _wm._alive_of_wave(2) - maxi(1, floori(total * (1.0 - GameConfig.cycle_clear_ratio))))
+	assert_true(not _wm.is_flag_called_early(), "Half dead: the town gate stays shut")
+	_kill_count(7, _wm._alive_of_wave(7) - maxi(1, floori(total * (1.0 - GameConfig.cycle_clear_ratio))))
 	_wm._tick_clock(0.1)
-	assert_true(is_equal_approx(_wm.wave_timer, GameConfig.cycle_early_warning), "90%% dead: next flag after the warning (%d of %d alive)" % [_wm._alive_of_wave(2), total])
+	assert_true(is_equal_approx(_wm.wave_timer, GameConfig.cycle_early_warning), "90%% dead: next flag after the warning (%d of %d alive)" % [_wm._alive_of_wave(7), total])
 	assert_true(_wm._can_call_next_wave(), "The button can skip the warning")
-	var alive_before := _wm._alive_of_wave(2)
+	assert_true(_wm.is_flag_called_early(), "90%% dead: the town gate opens")
+	var alive_before := _wm._alive_of_wave(7)
 	_wm._tick_clock(GameConfig.cycle_early_warning)
-	assert_true(_started == [2, 3], "Flag 3 starts early")
-	assert_true(alive_before > 0 and _wm._alive_of_wave(2) == alive_before, "The leftovers of flag 2 stay on the map")
+	assert_true(_started == [7, 8], "The next flag starts early")
+	assert_true(not _wm.is_flag_called_early(), "The next flag started: the town gate shuts again")
+	assert_true(alive_before > 0 and _wm._alive_of_wave(7) == alive_before, "The leftovers of the flag stay on the map")
 	await _teardown()
 
 
@@ -150,7 +154,8 @@ func _kill_count(wave: int, n: int) -> void:
 	for e in _spawned:
 		if killed >= n:
 			break
-		if is_instance_valid(e) and not e.is_dead and e.spawn_wave == wave:
+		# A unit that comes back to life (Undead) would count as alive again, so it is left standing.
+		if is_instance_valid(e) and not e.is_dead and e.spawn_wave == wave and e.data.revive_count == 0:
 			e.health.take_damage(DamageInfo.new(99999, Enums.DamageType.TRUE))
 			killed += 1
 	_wm._prune_wave_units()
@@ -277,7 +282,9 @@ func test_boss_hp_scale() -> void:
 	print("\n[CASE] boss HP scale")
 	var wm := WaveManager.new()
 	assert_true(is_equal_approx(wm.boss_hp_scale(5), GameConfig.boss_hp_scale[0]), "First boss uses the first factor")
-	assert_true(is_equal_approx(wm.boss_hp_scale(10), 1.0), "Later bosses keep the wave HP")
+	assert_true(is_equal_approx(wm.boss_hp_scale(10), GameConfig.boss_hp_scale[1]), "The second boss uses the second factor")
+	var past := GameConfig.boss_wave_interval * (GameConfig.boss_hp_scale.size() + 1)
+	assert_true(is_equal_approx(wm.boss_hp_scale(past), 1.0), "Bosses past the list keep the wave HP")
 	wm.free()
 
 

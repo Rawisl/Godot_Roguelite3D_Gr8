@@ -47,6 +47,8 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if _data == null:
 		return
+	# Arena time: slow while the boss fight runs in the Hazard room.
+	delta *= TimeManager.arena_scale_for(self)
 	_age += delta
 	_life_left -= delta
 	if not _dying and not _source_alive():

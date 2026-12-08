@@ -95,6 +95,8 @@ func launch(
 func _physics_process(delta: float) -> void:
 	if not has_launched:
 		return
+	# Arena time: slow while the boss fight runs in the Hazard room.
+	delta *= TimeManager.arena_scale_for(self)
  
 	elapsed_time += delta
 	var t := clampf(elapsed_time / duration, 0.0, 1.0)

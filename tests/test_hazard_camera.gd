@@ -89,12 +89,19 @@ func _test_crossing_keeps_view(third_person: bool) -> void:
 	_check(view.global_transform.is_equal_approx(before), "the crossing holds the active camera pose")
 	commander.global_position = room.get_commander_spawn().global_position
 	EventBus.hazard_trial_entered.emit(5, [])
-	var expected := before.translated(commander.global_position - origin)
-	_check(get_viewport().get_camera_3d() == view and view.global_transform.is_equal_approx(expected),
-		"the room inherits the active camera and its angle")
-	if not third_person:
-		_check(is_equal_approx(corridor_camera.size, bounds.camera_size_frontline),
-			"after the crossing the top-down room zooms in to the arena's Frontline size")
+	if third_person:
+		var expected := before.translated(commander.global_position - origin)
+		_check(get_viewport().get_camera_3d() == view and view.global_transform.is_equal_approx(expected),
+			"the room inherits the active camera and its angle")
+	else:
+		var forward := -view.global_basis.z
+		forward.y = 0.0
+		_check(get_viewport().get_camera_3d() == view
+				and forward.normalized().dot(room.get_far_direction()) > 0.999
+				and is_equal_approx(view.global_basis.z.y, before.basis.z.y),
+			"the top-down room keeps the camera's pitch and turns it to face the pads")
+		_check(is_equal_approx(corridor_camera.size, maxf(room.top_down_size, bounds.camera_size_frontline)),
+			"after the crossing the top-down room pulls out to the room's top-down size")
 	commander.global_position = origin
 	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
 	_check(get_viewport().get_camera_3d() == view, "leaving keeps the player's camera choice")

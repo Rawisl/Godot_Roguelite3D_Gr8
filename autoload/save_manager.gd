@@ -27,6 +27,8 @@ const REASON_WRITE_BLOCKED := &"WRITE_BLOCKED"
 const REASON_WRITE_ERROR := &"WRITE_ERROR"
 
 const SOURCE_DEFAULTS := &"DEFAULTS"
+## Each account keeps its own save under this folder; the guest keeps LocalSaveRepository.DEFAULT_PATH.
+const ACCOUNTS_DIR := "user://accounts"
 ## States during which save() is held back so a write never costs a combat frame.
 const COMBAT_STATES: Array[StringName] = [&"COMBAT", &"BOSS_COMBAT"]
 const SOURCE_NAMES := {
@@ -68,6 +70,15 @@ var load_failure: StringName = &""
 
 var repository: SaveRepository
 var data: Dictionary = {}
+## Account the loaded save belongs to, "" for the guest save. Written into every envelope.
+var owner_id: String = ""
+## Account to switch to once the run being played ends; null when none waits.
+var _pending_owner: Variant = null
+## True while the storage is the game's own save files, which use_owner swaps per account.
+var _follows_accounts: bool = false
+## Where the guest save and the account saves live; tests point them at their own folder.
+var guest_path: String = LocalSaveRepository.DEFAULT_PATH
+var accounts_dir: String = ACCOUNTS_DIR
 ## False after a newer-version or unreadable save was found, so it is not overwritten.
 var can_write: bool = true
 
@@ -86,7 +97,7 @@ var _saved_run_end_summary: Dictionary = {}
 var _recovery_checked: bool = false
 
 func _ready() -> void:
-	set_repository(LocalSaveRepository.new())
+	set_repository(LocalSaveRepository.new(guest_path), true)
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.run_ended.connect(_on_run_ended)
 	# abandon_run() can end a run without run_ended, so leaving RUN also ends combat.
@@ -104,8 +115,10 @@ func _exit_tree() -> void:
 	_flush_on_quit()
 
 ## Swaps the storage (cloud, test double). Call load_save() afterwards to read from it.
-func set_repository(new_repository: SaveRepository) -> void:
+## Only the game's own files follow the account (use_owner); a storage set from outside stays put.
+func set_repository(new_repository: SaveRepository, follows_accounts: bool = false) -> void:
 	repository = new_repository
+	_follows_accounts = follows_accounts
 
 ## Reads the repository into data. Returns OK also when there is no save yet.
 func load_save() -> Error:
@@ -261,7 +274,8 @@ func _add_run_to_profile(start_wave: int, waves_cleared: int, prestige_gain: int
 	profile["max_wave_cleared"] = maxi(int(profile["max_wave_cleared"]), waves_cleared)
 	best_by_start[start_key] = maxi(int(best_by_start.get(start_key, 0)), waves_cleared)
 
-## Keeps the best run that began at wave 1: more waves first, then the shorter time.
+## Keeps the best run that began at wave 1: more waves first, then the shorter time. The time is kept
+## in whole milliseconds (run_elapsed_ms): the server reads every number of a save as a whole count.
 func _update_best_run(profile: Dictionary, summary: Dictionary) -> void:
 	if int(summary.get("start_wave", 1)) != 1 or not summary.has_all(["waves_cleared", "run_elapsed", "run_seed"]):
 		return
@@ -269,12 +283,13 @@ func _update_best_run(profile: Dictionary, summary: Dictionary) -> void:
 	var elapsed := float(summary["run_elapsed"])
 	if waves <= 0 or not is_finite(elapsed) or elapsed < 0.0:
 		return
+	var elapsed_ms := roundi(elapsed * 1000.0)
 	var best: Variant = profile.get("best_run", {})
 	if best is Dictionary and not best.is_empty():
 		var best_waves := int(best.get("waves_cleared", 0))
-		if waves < best_waves or (waves == best_waves and elapsed >= float(best.get("run_elapsed", INF))):
+		if waves < best_waves or (waves == best_waves and elapsed_ms >= int(best.get("run_elapsed_ms", 9223372036854775807))):
 			return
-	profile["best_run"] = {"waves_cleared": waves, "run_elapsed": elapsed, "run_seed": summary["run_seed"]}
+	profile["best_run"] = {"waves_cleared": waves, "run_elapsed_ms": elapsed_ms, "run_seed": summary["run_seed"]}
 
 ## Correlates a score with a successful local write, independent of later save failures.
 func is_run_end_saved(summary: Dictionary) -> bool:
@@ -345,6 +360,93 @@ func start_new_save() -> Error:
 	# data was replaced, so listeners have to read get_section() again.
 	save_loaded.emit()
 	return error
+
+## Where the save of an account lives; "" is the guest save. Ids that are not plain uuids fall
+## back to a hash so they can never leave the accounts folder.
+func save_path_for(user_id: String) -> String:
+	if user_id.is_empty():
+		return guest_path
+	var safe := user_id if user_id.is_valid_filename() and not user_id.contains(".") else user_id.sha256_text()
+	return accounts_dir.path_join(safe).path_join("endlesswar_save.json")
+
+## Loads the save of an account ("" for the guest) in place of the current one, so signing out
+## never leaves one account's progress to the guest or to the next account. A save held back
+## is written first. During a run the switch waits until the run ends, so the run is recorded in
+## the save it started on. claim_legacy: a save from before saves had owners, found on a session
+## restored at boot, was played on that account and moves to it.
+func use_owner(user_id: String, claim_legacy: bool = false) -> void:
+	if not _follows_accounts:
+		owner_id = user_id
+		return
+	if GameState.current == GameState.AppState.RUN:
+		_pending_owner = user_id if user_id != owner_id else null
+		return
+	_pending_owner = null
+	var loaded := repository as LocalSaveRepository
+	if user_id == owner_id and loaded != null and loaded.path == save_path_for(user_id):
+		return
+	if _save_pending and can_write:
+		_save_pending = false
+		_write()
+	var path := save_path_for(user_id)
+	if claim_legacy and not user_id.is_empty():
+		_claim_legacy_guest_save(path)
+	set_repository(LocalSaveRepository.new(path), true)
+	owner_id = user_id
+	load_save()
+	EventBus.prestige_balance_changed.emit(int(get_section(PROFILE)["prestige_balance"]))
+
+## The guest file without an owner field was written before saves had owners. When a session
+## restored at boot finds it and the account has no save of its own yet, it was that account's.
+func _claim_legacy_guest_save(account_path: String) -> void:
+	if FileAccess.file_exists(account_path):
+		return
+	var guest := LocalSaveRepository.new(guest_path)
+	var envelope := guest.load_source(SaveRepository.Source.MAIN)
+	if guest.last_error != OK or envelope.has("owner"):
+		return
+	DirAccess.make_dir_recursive_absolute(account_path.get_base_dir())
+	if DirAccess.copy_absolute(guest.path, account_path) == OK:
+		_remove_guest_files()
+
+## The guest save as stored, merged with the defaults; {} when there is none or it cannot be read.
+func read_guest_data() -> Dictionary:
+	if owner_id.is_empty():
+		return data
+	var guest := LocalSaveRepository.new(guest_path)
+	var envelope := guest.load_source(SaveRepository.Source.MAIN)
+	var stored: Variant = envelope.get("data")
+	if guest.last_error != OK or not stored is Dictionary or not SaveChecksum.matches(envelope):
+		return {}
+	return _merge_defaults(stored, DEFAULT_DATA)
+
+## Moves the guest's progress into the account save that is loaded (an account with nothing of
+## its own yet) and removes the guest save, so the same progress can never go to a second account.
+func adopt_guest_data() -> Error:
+	if owner_id.is_empty():
+		return ERR_UNAVAILABLE
+	var guest := read_guest_data()
+	if guest.is_empty():
+		return ERR_FILE_NOT_FOUND
+	var previous := data
+	data = data.duplicate(true)
+	for section in AccountApi.data_for_sync({}):
+		data[section] = guest[section].duplicate(true)
+	_clamp_values(data)
+	var error := save_now()
+	if error != OK:
+		data = previous
+		return error
+	_remove_guest_files()
+	save_loaded.emit()
+	EventBus.prestige_balance_changed.emit(int(get_section(PROFILE)["prestige_balance"]))
+	return OK
+
+func _remove_guest_files() -> void:
+	var guest := LocalSaveRepository.new(guest_path)
+	for source: SaveRepository.Source in [SaveRepository.Source.MAIN, SaveRepository.Source.TEMP, SaveRepository.Source.BACKUP]:
+		if FileAccess.file_exists(guest.path_of(source)):
+			DirAccess.remove_absolute(guest.path_of(source))
 
 ## Revision of the last write, 0 before the first one. Account sync compares it with the cloud.
 func get_revision() -> int:
@@ -427,6 +529,7 @@ func _write() -> Error:
 	if not envelope.has("device_id"):
 		envelope["device_id"] = _new_device_id()
 	envelope["save_version"] = SAVE_VERSION
+	envelope["owner"] = owner_id
 	envelope["checksum"] = SaveChecksum.compute(data)
 	envelope["data"] = data
 	var error := repository.save_data(envelope)
@@ -470,6 +573,10 @@ func _on_app_state_changed(new_state: GameState.AppState, old_state: GameState.A
 		return
 	_in_combat = false
 	_flush_pending()
+	if _pending_owner != null and new_state != GameState.AppState.RUN:
+		var waiting: String = _pending_owner
+		_pending_owner = null
+		use_owner(waiting)
 
 ## Writes a save still held back by combat when the game closes. Skipped when nothing is pending.
 func _flush_on_quit() -> void:
@@ -501,11 +608,24 @@ func _clamp_values(d: Dictionary) -> PackedStringArray:
 	var profile: Variant = d.get("profile")
 	if profile is Dictionary:
 		_clamp_negative_numbers(profile.get("best_by_start"), "profile.best_by_start", changed)
+		_best_run_to_milliseconds(profile, changed)
 	var meta: Variant = d.get("meta")
 	if meta is Dictionary:
 		_clamp_negative_numbers(meta.get("levels"), "meta.levels", changed)
 		_clamp_meta_max(meta.get("levels"), changed)
 	return changed
+
+## A best run saved before the time moved to whole milliseconds keeps seconds with a fraction in
+## run_elapsed: turn it into run_elapsed_ms.
+func _best_run_to_milliseconds(profile: Dictionary, changed: PackedStringArray) -> void:
+	var best: Variant = profile.get("best_run")
+	if not best is Dictionary or not best.has("run_elapsed"):
+		return
+	var seconds := float(best["run_elapsed"])
+	best.erase("run_elapsed")
+	if not best.has("run_elapsed_ms") and is_finite(seconds) and seconds >= 0.0:
+		best["run_elapsed_ms"] = roundi(seconds * 1000.0)
+	changed.append("profile.best_run.run_elapsed")
 
 func _clamp_negative_ints(values: Dictionary, defaults: Dictionary, prefix: String, changed: PackedStringArray) -> void:
 	for key in defaults:

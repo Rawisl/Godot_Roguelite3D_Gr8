@@ -72,6 +72,7 @@ func _new_run() -> void:
 	EventBus.xp_changed.emit(0.0, 0, _to_next(0), 0)
 
 func _fill_slots() -> void:
+	EventBus.skill_tiers_changed.emit({&"whirlwind": 2, &"sword_wave": 0, &"sharpness": 3})
 	EventBus.skill_slots_changed.emit([&"whirlwind", &"sword_wave", &""], [&"sharpness", &"", &""],
 		{&"whirlwind": 1, &"sword_wave": 2, &"sharpness": 1})
 
@@ -126,6 +127,14 @@ func _run_checks() -> void:
 	var dots := square.get_node("%Dots")
 	_check(dots.get_child(0).get_theme_stylebox(&"panel") == square.dot_full
 		and dots.get_child(1).get_theme_stylebox(&"panel") == square.dot_empty, "level dots: one full, then hollow")
+	var round_icon := first.get_node("%Icon") as TextureRect
+	var round_ring := round_icon.material as ShaderMaterial
+	_check(round_icon.visible and round_icon.texture == first.skill.icon_plain, "a round slot shows the plain icon")
+	_check(round_ring != null and int(round_ring.get_shader_parameter(&"tier")) == 2, "a round slot draws the ring of its skill's tier")
+	var square_ring := square.get_node("%Icon").material as ShaderMaterial
+	_check(square_ring != null and int(square_ring.get_shader_parameter(&"tier")) == 3, "a passive slot draws the ring of its tier")
+	_check(round_ring != square_ring and int((active[1].get_node("%Icon").material as ShaderMaterial).get_shader_parameter(&"tier")) == 0,
+		"each slot keeps its own tier")
 
 	EventBus.skill_slots_changed.emit([&"", &"blade_tempest", &""], [], {&"blade_tempest": 1})
 	var tempest := active[1] as SkillCell

@@ -79,7 +79,7 @@ func next_command(busy_left: Callable) -> StringName:
 		return candidate
 
 	# A new press only replaces the buffer when it lands inside the buffer window.
-	if candidate == fresh and not UNBUFFERED.has(candidate) and left <= buffer_time:
+	if candidate == fresh and left <= buffer_time:
 		_buffered = candidate
 	return &""
 

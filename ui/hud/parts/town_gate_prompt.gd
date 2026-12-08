@@ -57,7 +57,7 @@ func _update(delta: float) -> void:
 	var spot_marker := area.inside_gate if town.in_town else area.outside_gate
 	if spot_marker == null:
 		return
-	# The gate only opens in PREP, so outside it nothing points at the gate at all.
+	# The gate only opens in PREP or after a flag called early, so otherwise nothing points at it.
 	if town.gate_refusal() != TownState.REASON_NONE:
 		return
 	var spot := spot_marker.global_position

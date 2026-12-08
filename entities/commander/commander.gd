@@ -249,7 +249,6 @@ var _spawn_position: Vector3
 var _wave_state: StringName = &""
 var _is_low_hp: bool = false
 ## True while the camera is in the Hazard Trial frame.
-var _view_locked: bool = false
 var _third_person_view: bool = false
 
 ## Every gameplay read of a commander stat goes through this block.
@@ -291,7 +290,6 @@ func _ready() -> void:
 	EventBus.prep_started.connect(_on_prep_started)
 	EventBus.cycle_flag_reward.connect(_on_cycle_flag_reward)
 	EventBus.state_changed.connect(_on_wave_state_changed.unbind(1))
-	EventBus.camera_frame_changed.connect(_on_camera_frame_changed)
 	EventBus.camera_view_changed.connect(_on_camera_view_changed)
 	EventBus.weapon_equipped.connect(_on_weapon_equipped)
 	EventBus.commander_enemy_killed.connect(_on_enemy_killed)
@@ -330,9 +328,6 @@ func _on_progression_reset() -> void:
 
 func _on_level_up(level: int, _pending_picks: int) -> void:
 	if stats == null:
-		return
-	if hazard_trial_state != null and hazard_trial_state.is_in_room():
-		hazard_trial_state.apply_outside_level(level)
 		return
 	apply_level_modifiers(stat_block, level)
 	var new_max := stat_block.get_max_hp()
@@ -444,6 +439,11 @@ func _setup_town_and_revive() -> void:
 
 func is_in_town() -> bool:
 	return town_state != null and town_state.in_town
+
+
+## True while a dodge or a skill with iframes is running: nothing but TRUE damage lands.
+func has_iframe() -> bool:
+	return is_dodging or _cast_iframe
 
 
 ## Nothing outside can hurt or target the commander in the fortress quarter.
@@ -872,7 +872,19 @@ func _execute_command(command: StringName, camera: Camera3D) -> void:
 			_try_skill(_skill_slot(command))
 
 
-func _try_skill(slot: int) -> void:
+func release_phone_skill(slot: int, axis: Vector2) -> void:
+	if not _ground_actions_allowed() or TimeManager.is_paused or ScreenManager.has_dialog():
+		return
+	if _command_busy_left(SkillRunner.SLOT_IDS[slot]) > 0:
+		return
+	var direction := aim_dir
+	var camera := get_viewport().get_camera_3d()
+	if camera != null and axis.length() > 0.15:
+		var forward := flat_forward(camera.global_basis)
+		direction = (forward.cross(Vector3.UP) * axis.x - forward * axis.y).normalized()
+	_try_skill(slot, direction)
+
+func _try_skill(slot: int, cast_direction := Vector3.ZERO) -> void:
 	if is_dodging or is_using_skill or is_stunned:
 		return
 	if health != null and health.hp <= 0:
@@ -881,12 +893,20 @@ func _try_skill(slot: int) -> void:
 		return
 	if is_attacking:
 		_interrupt_attack()
+	var previous_aim := aim_dir
+	var previous_point := aim_point
+	if not cast_direction.is_zero_approx():
+		aim_dir = cast_direction
+		aim_point = Vector3.INF
 	var data := skill_runner.activate(slot)
+	var direction := aim_dir
+	aim_dir = previous_aim
+	aim_point = previous_point
 	if data == null:
 		return
 	is_using_skill = true
 	_sync_slash_trails()
-	_skill_cast_dir = aim_dir
+	_skill_cast_dir = direction
 	_skill_locks_movement = false
 	var anim_time: float = stats.skill_animation_time if stats else 0.5
 	_skill_timer = anim_time
@@ -1485,6 +1505,13 @@ func _update_aim(camera: Camera3D) -> void:
 	if _is_view_locked():
 		_aim_along_camera(camera)
 		return
+	if PhoneInput.enabled:
+		var stick := _move_input()
+		if not stick.is_zero_approx():
+			var forward := flat_forward(camera.global_basis)
+			aim_dir = (forward.cross(Vector3.UP) * stick.x - forward * stick.y).normalized()
+		aim_point = Vector3.INF
+		return
 	var viewport := get_viewport()
 	var mouse := viewport.get_mouse_position()
 
@@ -1510,16 +1537,13 @@ func _update_aim(camera: Camera3D) -> void:
 		aim_dir = to_target.normalized()
 
 
-## True while the camera is in the Hazard Trial frame or the third-person view is on, even
-## when the cursor is free. The lock covers the aim only: the model still faces the way it moves.
+## True while the third-person view is on, in the Hazard Trial room too, even when the cursor is
+## free (Alt for the Leave button). The lock covers the aim only: the model still faces the way it
+## moves. The top-down view keeps the mouse aim everywhere, the room included: locking it there
+## would aim every swing at the top of the screen.
 func _is_view_locked() -> bool:
-	return _view_locked or _third_person_view
+	return _third_person_view
 
-
-## The Hazard Trial frame locks the aim to the camera, whether or not the cursor is captured, so
-## holding Alt to reach the Leave button does not move the aim.
-func _on_camera_frame_changed(frame: StringName) -> void:
-	_view_locked = frame == &"HAZARD_TRIAL"
 
 
 ## The third-person view locks the aim to the camera the same way, in the corridor too.
@@ -2112,14 +2136,13 @@ func _sync_wave_state() -> void:
 		_wave_state = StringName(state_names[index])
 
 
-## The camera rig may have sent its view and frame before this commander existed (a respawn in
+## The camera rig may have sent its view before this commander existed (a respawn in
 ## the third-person view), so read the current ones instead of waiting for the next change.
 func _sync_camera_view() -> void:
 	var rig := get_tree().get_first_node_in_group(&"camera_rig")
 	if rig == null or not rig.has_method(&"get_view"):
 		return
 	_on_camera_view_changed(rig.get_view())
-	_on_camera_frame_changed(rig.get_frame())
 
 
 ## Weapon range goes into the StatBlock as a multiplier on the base sword range.
@@ -2197,12 +2220,10 @@ func _on_cycle_flag_reward(_flag_wave: int, _prestige_gain: int) -> void:
 	_grant_prep_heal()
 
 
-## The PREP reward of the commander. In the Hazard Trial room it goes to the HP left outside.
+## The PREP reward of the commander. The Hazard room fight uses the real HP, so it heals that too.
 func _grant_prep_heal() -> void:
 	var heal_pct: float = stats.prep_heal_pct if stats else 0.10
-	if hazard_trial_state != null and hazard_trial_state.is_in_room():
-		hazard_trial_state.heal_outside(heal_pct)
-	elif not is_dead:
+	if not is_dead:
 		health.heal(floori(float(health.max_hp) * heal_pct))
 
 

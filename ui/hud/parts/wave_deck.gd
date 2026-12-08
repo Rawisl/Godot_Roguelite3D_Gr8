@@ -22,6 +22,7 @@ extends Control
 
 ## Emitted when the draw of a wave is over (the dots reached the deck), for tests.
 signal draw_finished(wave_index: int)
+signal phone_list_opened
 
 const PORTRAITS := "res://art/cards/portraits/%s.png"
 const CURSE_ICONS := "res://art/icons/curse_%s_icon.png"
@@ -111,8 +112,12 @@ func _ready() -> void:
 	EventBus.enemy_spawned.connect(_track)
 	EventBus.weapon_gained.connect(func(_id: StringName) -> void: _owned_weapons += 1)
 	EventBus.run_started.connect(reset)
-	mouse_entered.connect(_set_list_open.bind(true))
-	mouse_exited.connect(_set_list_open.bind(false))
+	if PhoneInput.enabled:
+		z_index = 1
+		_list.resized.connect(_place_mobile_list)
+	else:
+		mouse_entered.connect(_set_list_open.bind(true))
+		mouse_exited.connect(_set_list_open.bind(false))
 	_refresh()
 
 
@@ -338,8 +343,29 @@ func _build_list() -> void:
 	_list.add_child(_rows)
 
 
+func _gui_input(event: InputEvent) -> void:
+	if PhoneInput.enabled and event is InputEventScreenTouch and event.pressed:
+		_set_list_open(not _list.visible)
+		accept_event()
+
+func phone_list_is_open() -> bool:
+	return _list.is_visible_in_tree()
+
+func phone_list_contains(event: InputEventScreenTouch) -> bool:
+	return Rect2(Vector2.ZERO, size).has_point(make_input_local(event).position) or Rect2(Vector2.ZERO, _list.size).has_point(_list.make_input_local(event).position)
+
+func close_phone_list() -> void:
+	_set_list_open(false)
+
+func _place_mobile_list() -> void:
+	_list.position = Vector2(0, -_list.size.y - 6)
+
 func _set_list_open(open: bool) -> void:
 	_list.visible = open and _stack.visible
+	if PhoneInput.enabled and _list.visible:
+		phone_list_opened.emit()
+		_list.reset_size()
+		_place_mobile_list()
 
 
 func _refresh() -> void:

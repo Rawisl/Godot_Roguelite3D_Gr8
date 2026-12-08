@@ -38,6 +38,9 @@ func _exit_tree() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	# The boss is away in the Hazard room while the arena runs slow: no countdown, no Enrage.
+	if TimeManager.arena_scale < 1.0:
+		return
 	tick(delta)
 
 

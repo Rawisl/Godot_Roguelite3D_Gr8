@@ -60,6 +60,7 @@ signal emergency_repair_charge_granted(charges: int)
 
 
 #-----------------------Currency and build-----------------------#
+signal kill_gold_paid(amount: int, world_position: Vector3)
 signal gold_changed(gold: int)
 signal gold_delta(delta: int)  # floating "+xx" text on HUD
 signal mithril_changed(new_mithril: int, delta: int)  # RunState -> HUD, Fortress panel
@@ -140,14 +141,17 @@ signal tutorial_completed  # emitted when tutorial_done flag is saved
 
 #-----------------------Weapons and Hazard Trial-----------------------#
 signal weapon_gained(weapon_id: StringName)  # RunState -> UI, HUD
-signal hazard_trial_entered(wave_index: int, enemy_types: Array)  # Wave -> UI, Camera, Combat
+signal hazard_trial_entered(wave_index: int, enemy_types: Array)  # Wave -> UI, Camera, Combat. enemy_types: the boss id
 signal hazard_trial_crossing_started(origin: Vector3)  # Trial -> Camera: hold the view and capture the arena
 signal hazard_trial_crossing_cancelled  # Trial -> Camera: entry was interrupted before the transfer
 signal hazard_trial_crossing_finished  # Camera -> UI: the world reveal is done
-signal hazard_trial_exited(reason: StringName, kills: int, gold: int, xp: float, mithril: int)  # reason: CLEARED | LEFT | DIED, for display only; sent after the HP penalty
-signal hazard_trial_offered(wave_index: int, reward_mult: int, group_size: int, enemy_types: Array)  # Wave -> UI: the reward multiplier and the group of this wave
-signal hazard_trial_progress(remaining: int, total: int, gold: int, xp: float)  # Wave -> UI: enemies not done yet, gold and XP of this visit
-signal hazard_leave_requested  # UI (Leave button) -> Wave: leave the room now
+signal hazard_trial_exited(reason: StringName, kills: int, gold: int, xp: float, mithril: int)  # reason: BOSS_DIED | HERO_DIED | RUN_ENDED; the numbers stay 0 (the boss pays on the arena)
+signal hazard_event_rolled(wave_index: int, active: bool)  # Wave -> UI: whether this boss wave can pull the fight into the Hazard room
+signal hazard_pillar_charging(order: int, charge_time: float)  # Hazard -> UI, Audio: pillar `order` (1-based) charges its beam
+signal hazard_pillar_fired(order: int, hit: bool)  # Hazard -> UI, Audio
+signal hazard_pillar_broken(order: int)  # Hazard -> UI, Audio: the right pillar was cut
+signal hazard_pillar_wrong_hit(order: int)  # Hazard -> UI, Audio: a pillar cut out of order, nothing breaks
+signal hazard_pillars_cleared  # Hazard -> UI, Audio: all pillars broken, the boss loses HP and is stunned
 #------------------------------------------------------#
 
 #-----------------------Town and revive-----------------------#
@@ -178,6 +182,7 @@ signal reward_swap_requested(card_id: StringName, slot_index: int)  # UI -> Rewa
 signal skill_swapped(card_id: StringName, slot_index: int)  # RewardService -> SkillRunner: a card took this active slot from a held skill (after skill_removed and skill_granted, before reward_picked); the slot waits max(time left of the old skill, full cooldown of the new one)
 signal reward_reroll_price_changed(price: int)  # RewardService -> UI: what the next reroll costs, 0 while the free reroll is left
 signal skill_slots_changed(active: Array, passive: Array, levels: Dictionary)  # Player & Combat -> HUD; levels: id -> level of each skill in a slot
+signal skill_tiers_changed(tiers: Dictionary)  # RewardService -> HUD, just before skill_slots_changed; tiers: id -> rarity tier (RewardConfig.Tier) of each skill in a slot, for the ring colour
 #------------------------------------------------------#
 
 @warning_ignore_restore("unused_signal")

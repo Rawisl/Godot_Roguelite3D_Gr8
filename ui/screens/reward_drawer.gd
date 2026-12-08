@@ -1,19 +1,61 @@
 extends Control
 
+## Red alert mark right of the tab arrow while the gold covers every card on the table: disc colour,
+## mark colour, centre in tab pixels and disc radius.
+@export var alert_color := Color("d8262b")
+@export var alert_mark_color := Color.WHITE
+@export var alert_center := Vector2(182, 24)
+@export var alert_radius := 12.0
+## The mark beats while it shows: seconds per beat, the size it swells to, and a ring that spreads
+## from it each beat up to this share of the radius while it fades. Reduced motion keeps it still.
+@export var alert_beat_time := 1.2
+@export var alert_beat_scale := 1.25
+@export var alert_wave_scale := 2.3
+@export var alert_wave_width := 3.0
+## While a card can be paid, the tab's outline and its arrow glow like neon in their own colours,
+## swelling and fading gently: seconds per pulse, glow width (pixels), glow strength at the low and
+## high point of the pulse, how far the line itself always sits toward white (its bright core) and how
+## much further it lifts at the high point. Reduced motion holds the glow still at its middle.
+@export var neon_period := 1.6
+@export var neon_glow_width := 16.0
+@export var neon_glow_low := 0.35
+@export var neon_glow_high := 0.8
+@export var neon_core := 0.25
+@export var neon_lift := 0.5
+## Soft dark shadow round the tab's outline and arrow, so they stand off the ground behind the tab:
+## colour, width (pixels) and layers.
+@export var tab_shadow_color := Color(0, 0, 0, 0.5)
+@export var tab_shadow_width := 14.0
+@export var tab_shadow_layers := 3
+## Gold amount above the reroll button: font size of the number and size of the gold icon after it.
+@export var wallet_font_size := 36
+@export var wallet_icon_size := Vector2(40, 40)
+
 var tray := Panel.new()
 var frame := StyleBoxFlat.new()
 var tab := Button.new()
 var roll := Button.new()
 var wallet := Label.new()
+var wallet_box := HBoxContainer.new()
+var wallet_icon := TextureRect.new()
 var cost := Label.new()
 var opened := false
 var motion: Tween
 var spin: Tween
 var spin_progress := 0.0
-var available := true
+## At least one card can be paid: the tab glows.
+var available := false
+## Every card on the table can be paid: the red mark shows.
+var all_available := false
+var reduced_motion := false
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
+	reduced_motion = GameState.get_setting(&"reduced_motion", false) == true
+	EventBus.settings_changed.connect(func(_section: StringName, key: StringName, value: Variant) -> void:
+		if key == &"reduced_motion":
+			reduced_motion = value == true
+			tab.queue_redraw())
 	add_child(tray)
 	tray.size = Vector2(1056, 406)
 	frame.bg_color = Color("301e19")
@@ -33,12 +75,24 @@ func _ready() -> void:
 	roll.position = Vector2(914, 180)
 	roll.size = Vector2(96, 96)
 	roll.disabled = true
-	tray.add_child(wallet)
-	wallet.position = Vector2(884, 45)
-	wallet.size = Vector2(156, 110)
-	wallet.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	wallet.add_theme_font_size_override("font_size", 22)
+	# The number and the gold icon, centred between the top of the drawer and the brass line.
+	tray.add_child(wallet_box)
+	wallet_box.position = Vector2(884, 45)
+	wallet_box.size = Vector2(156, 116)
+	wallet_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	wallet_box.add_theme_constant_override(&"separation", 6)
+	wallet_box.mouse_filter = MOUSE_FILTER_IGNORE
+	wallet_box.add_child(wallet)
+	wallet.size_flags_vertical = SIZE_SHRINK_CENTER
+	wallet.add_theme_font_size_override("font_size", wallet_font_size)
 	wallet.add_theme_color_override("font_color", Color("ffda88"))
+	wallet_box.add_child(wallet_icon)
+	wallet_icon.texture = preload("res://art/icons/gold_icon.png")
+	wallet_icon.custom_minimum_size = wallet_icon_size
+	wallet_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	wallet_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	wallet_icon.size_flags_vertical = SIZE_SHRINK_CENTER
+	wallet_icon.mouse_filter = MOUSE_FILTER_IGNORE
 	_decorate()
 	resized.connect(_layout)
 	_layout()
@@ -62,6 +116,13 @@ func _toggle(value: bool) -> void:
 	motion = create_tween().set_ignore_time_scale(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	motion.tween_property(tray, "position:y", _target(), 0.26)
 	motion.parallel().tween_property(frame, "shadow_size", 12 if opened else 0, 0.26)
+	# Closing again before the slide ends kills the tween, so a cut-short opening plays nothing.
+	if value:
+		motion.finished.connect(_on_opened, CONNECT_ONE_SHOT)
+
+## Called each time the drawer has finished opening; the tray plays its cards' entrance from here.
+func _on_opened() -> void:
+	pass
 
 func _decorate() -> void:
 	tray.draw.connect(_wood)
@@ -101,14 +162,73 @@ func _wood() -> void:
 
 func _draw_tab() -> void:
 	var ink := Color("ffdb8a")
-	var edge := PackedVector2Array([Vector2(-32, 47), Vector2(0, 2), Vector2(210, 2), Vector2(242, 47)])
+	var edge := tab_outline()
 	var fill := Color("784728") if tab.is_hovered() else Color("533120")
 	tab.draw_colored_polygon(edge, Color("392119") if tab.button_pressed else fill)
-	if available:
-		tab.draw_polyline(edge, Color("ffb34930"), 9, true)
-	tab.draw_polyline(edge, Color("c99450"), 3, true)
 	var dy := 6 if opened else -6
-	tab.draw_polyline(PackedVector2Array([Vector2(89, 24 - dy), Vector2(105, 24 + dy), Vector2(121, 24 - dy)]), ink, 4, true)
+	var arrow := PackedVector2Array([Vector2(89, 24 - dy), Vector2(105, 24 + dy), Vector2(121, 24 - dy)])
+	_tab_shadow(edge)
+	_tab_shadow(arrow)
+	if available:
+		_neon_line(edge, Color("c99450"), 3)
+		_neon_line(arrow, ink, 4)
+		if all_available:
+			_draw_alert()
+	else:
+		tab.draw_polyline(edge, Color("c99450"), 3, true)
+		tab.draw_polyline(arrow, ink, 4, true)
+
+## A red disc with a white exclamation mark.
+## Keeps the beat moving: called every frame by the tray while the mark shows.
+func beat_alert() -> void:
+	if available and not reduced_motion and is_visible_in_tree():
+		tab.queue_redraw()
+
+## The tab's outline in tab pixels: up the left slant, along the top, down the right slant.
+func tab_outline() -> PackedVector2Array:
+	return PackedVector2Array([Vector2(-32, 47), Vector2(0, 2), Vector2(210, 2), Vector2(242, 47)])
+
+## 0..1 through the glow's swell, on real time; Reduced motion holds it at the middle.
+func neon_pulse() -> float:
+	if reduced_motion:
+		return 0.5
+	return 0.5 - 0.5 * cos(TAU * TimeManager.real_time / neon_period)
+
+## Wide faint dark strokes under a line: a soft shadow that each layer narrows and darkens.
+func _tab_shadow(points: PackedVector2Array) -> void:
+	var layers := maxi(tab_shadow_layers, 1)
+	var shade := tab_shadow_color
+	for layer in layers:
+		shade.a = tab_shadow_color.a / layers
+		tab.draw_polyline(points, shade, lerpf(tab_shadow_width, tab_shadow_width * 0.4, float(layer) / layers), true)
+
+## A line with a neon glow of its own colour: wide faint strokes under it, the line a little brighter
+## at the swell's high point.
+func _neon_line(points: PackedVector2Array, colour: Color, width: float) -> void:
+	var pulse := neon_pulse()
+	var glow := colour
+	for layer in 3:
+		glow.a = lerpf(neon_glow_low, neon_glow_high, pulse) * (layer + 1) / 3.0
+		tab.draw_polyline(points, glow, lerpf(neon_glow_width, width * 1.8, layer / 2.0), true)
+	tab.draw_polyline(points, colour.lerp(Color.WHITE, minf(neon_core + neon_lift * pulse, 1.0)), width, true)
+
+## 0..1 through the current beat, on real time so pause and game speed do not touch it.
+func _beat_phase() -> float:
+	return fmod(TimeManager.real_time, alert_beat_time) / alert_beat_time
+
+func _draw_alert() -> void:
+	var c := alert_center
+	var r := alert_radius
+	if not reduced_motion:
+		var t := _beat_phase()
+		var wave := alert_color
+		wave.a *= 1.0 - t
+		tab.draw_arc(c, r * lerpf(1.0, alert_wave_scale, t), 0.0, TAU, 32, wave, alert_wave_width, true)
+		# A quick swell at the start of each beat, then back to rest.
+		r *= lerpf(1.0, alert_beat_scale, sin(clampf(t / 0.35, 0.0, 1.0) * PI))
+	tab.draw_circle(c, r, alert_color, true, -1.0, true)
+	tab.draw_line(c + Vector2(0, -r * 0.55), c + Vector2(0, r * 0.15), alert_mark_color, r * 0.28, true)
+	tab.draw_circle(c + Vector2(0, r * 0.48), r * 0.15, alert_mark_color, true, -1.0, true)
 
 func _spin_frame(progress: float) -> void:
 	spin_progress = progress

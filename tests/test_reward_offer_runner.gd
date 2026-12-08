@@ -85,19 +85,19 @@ func _rng(seed_value: int) -> RandomNumberGenerator:
 func test_odds_rows_hold_between_levels() -> void:
 	print("\n--- Rarity odds by level ---")
 	assert_true(CONFIG.odds_at(1) == PackedFloat32Array([100, 0, 0, 0]), "level 1 is all C")
-	assert_true(CONFIG.odds_at(4) == PackedFloat32Array([100, 0, 0, 0]), "level 4 keeps the level 1 row")
-	assert_true(CONFIG.odds_at(5) == PackedFloat32Array([90, 10, 0, 0]), "level 5 row")
-	assert_true(CONFIG.odds_at(14) == PackedFloat32Array([70, 30, 0, 0]), "level 14 keeps the level 10 row, no blend")
-	assert_true(CONFIG.odds_at(15) == PackedFloat32Array([60, 35, 5, 0]), "level 15 row")
+	assert_true(CONFIG.odds_at(9) == PackedFloat32Array([100, 0, 0, 0]), "level 9 keeps the level 0 row")
+	assert_true(CONFIG.odds_at(10) == PackedFloat32Array([85, 15, 0, 0]), "level 10 row")
+	assert_true(CONFIG.odds_at(14) == PackedFloat32Array([85, 15, 0, 0]), "level 14 keeps the level 10 row, no blend")
+	assert_true(CONFIG.odds_at(15) == PackedFloat32Array([75, 25, 0, 0]), "level 15 row")
 	assert_true(CONFIG.odds_at(39)[3] == 0.0, "no S before level 40")
-	assert_true(CONFIG.odds_at(40) == PackedFloat32Array([10, 40, 45, 5]), "level 40 row")
+	assert_true(CONFIG.odds_at(40) == PackedFloat32Array([30, 45, 20, 5]), "level 40 row")
 	assert_true(CONFIG.odds_at(60) == PackedFloat32Array([5, 25, 40, 30]), "level 60 row")
 	assert_true(CONFIG.odds_at(99) == PackedFloat32Array([5, 25, 40, 30]), "past level 60 the odds stay")
 	assert_true(CONFIG.odds_at(0) == PackedFloat32Array([100, 0, 0, 0]), "level 0 reads the first row")
 
 func test_reroll_price_by_level() -> void:
 	print("\n--- Reroll price by level ---")
-	var cases := {1: 50, 9: 50, 10: 100, 19: 100, 20: 200, 39: 200, 40: 300, 49: 300, 50: 500, 60: 500}
+	var cases := {1: 50, 19: 50, 20: 100, 39: 100, 40: 150, 59: 150, 60: 200, 99: 200}
 	for level: int in cases:
 		assert_true(CONFIG.reroll_price(level) == cases[level], "reroll at level %d costs %d" % [level, cases[level]])
 

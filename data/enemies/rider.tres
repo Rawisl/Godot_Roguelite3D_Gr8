@@ -7,8 +7,8 @@
 script = ExtResource("1_jggar")
 id = &"rider"
 display_name_key = "enemy.rider"
-base_hp = 55
-base_damage = 8
+base_hp = 100
+base_damage = 9
 attack_interval = 1
 attack_range = 1.5
 move_speed = 6

@@ -119,7 +119,7 @@ func is_slot_locked(slot_index: int) -> bool:
 func _take(data: SkillData, tier: int) -> void:
 	var is_new := state.get_level(data.id) == 0
 	var result := state.take(data)
-	if is_new and data.kind == SkillData.Kind.ACTIVE:
+	if is_new:
 		state.tiers[data.id] = tier
 	EventBus.reward_picked.emit(data.id, result["slot_kind"], result["new_level"])
 
@@ -127,8 +127,7 @@ func _take(data: SkillData, tier: int) -> void:
 ## goes out, so the skill runner has the new skill in its slot before reward_picked reaches it.
 func _take_by_swap(data: SkillData, slot_index: int, tier: int) -> void:
 	var result := state.swap_in(data, slot_index)
-	if data.kind == SkillData.Kind.ACTIVE:
-		state.tiers[data.id] = tier
+	state.tiers[data.id] = tier
 	var kind: StringName = result["slot_kind"]
 	var removed: StringName = result["removed"]
 	if removed != &"":
@@ -140,8 +139,8 @@ func _take_by_swap(data: SkillData, slot_index: int, tier: int) -> void:
 
 ## Gives a card without paying or using a pick (cheat panel). A slotted card goes to slot_index of its
 ## group and pushes out the skill that was there; the same card in another slot moves. The level goes
-## up by one, capped at the card's maximum; an active skill keeps its tier, a new one takes the low
-## tier of its pair. Stat cards ignore slot_index. Returns {"slot_kind", "slot_index", "new_level"},
+## up by one, capped at the card's maximum; a held card keeps its tier, a new one takes the tier of
+## its card (the low tier of the pair for an active skill). Stat cards ignore slot_index. Returns {"slot_kind", "slot_index", "new_level"},
 ## {} when slot_index is out of range. The set is drawn again from the new state.
 func grant(data: SkillData, slot_index: int) -> Dictionary:
 	if data == null:
@@ -164,7 +163,7 @@ func grant(data: SkillData, slot_index: int) -> Dictionary:
 		group[slot_index] = data.id
 	else:
 		slot_index = -1
-	if data.kind == SkillData.Kind.ACTIVE and not state.tiers.has(data.id):
+	if not state.tiers.has(data.id):
 		state.tiers[data.id] = config.tier_of(data.id) if config != null else 0
 	state.levels[data.id] = new_level
 	EventBus.skill_granted.emit(data.id, kind, new_level, slot_index)
@@ -243,11 +242,15 @@ func _on_run_started() -> void:
 	refresh_offer.call_deferred()
 
 ## Tells the HUD and the reward cards what sits in the slots. levels holds only the ids in a slot.
+## The tiers go first, so a cell knows the ring colour when its skill arrives.
 func _emit_slots() -> void:
 	var levels: Dictionary = {}
+	var tiers: Dictionary = {}
 	for id in state.active + state.passive:
 		if id != &"":
 			levels[id] = state.get_level(id)
+			tiers[id] = state.get_tier(id, config.tier_of(id) if config != null else 0)
+	EventBus.skill_tiers_changed.emit(tiers)
 	EventBus.skill_slots_changed.emit(state.active.duplicate(), state.passive.duplicate(), levels)
 
 ## Reads run_seed from RunState first, then from the wave manager; 0 when neither is in the tree.

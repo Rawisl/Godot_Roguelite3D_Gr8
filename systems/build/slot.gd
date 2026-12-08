@@ -37,6 +37,12 @@ func _ready() -> void:
 	add_to_group("slot")
 	# SelectionController is the only picker; it ray-casts layer 7 itself.
 	click_area.input_ray_pickable = false
+	if PhoneInput.enabled:
+		var collider := click_area.get_node("CollisionShape3D") as CollisionShape3D
+		var shape := collider.shape.duplicate() as BoxShape3D
+		var ring_size := marker.get_aabb().size
+		shape.size = Vector3(ring_size.x, shape.size.y, ring_size.z)
+		collider.shape = shape
 
 	if slot_id == &"":
 		slot_id = StringName(name)

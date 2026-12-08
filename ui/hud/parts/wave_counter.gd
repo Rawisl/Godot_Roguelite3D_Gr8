@@ -19,6 +19,7 @@ var bump_count := 0
 var _wave_index := 1
 var _pulse: Tween
 var _bump: Tween
+var _rest_scale := Vector2.ONE
 
 ## Cut corner of the plate art and the gap between the plate edge and the glow, in px.
 @export var glow_chamfer := 13.0
@@ -100,10 +101,16 @@ func _on_wave_warning() -> void:
 
 func _play_bump() -> void:
 	bump_count += 1
-	if _bump:
+	if _bump and _bump.is_running():
 		_bump.kill()
-	pivot_offset = size * 0.5
-	scale = Vector2.ONE
+	else:
+		# The phone HUD scales the counter; bump around that size, not around 1.
+		_rest_scale = scale
+	scale = _rest_scale
+	# Moving the pivot to the middle must not move the scaled counter on screen.
+	var middle := size * 0.5
+	position += (pivot_offset - middle) * (Vector2.ONE - scale)
+	pivot_offset = middle
 	_bump = create_tween().set_ignore_time_scale().set_trans(Tween.TRANS_SINE)
-	_bump.tween_property(self, "scale", Vector2.ONE * bump_scale, bump_time * 0.5)
-	_bump.tween_property(self, "scale", Vector2.ONE, bump_time * 0.5)
+	_bump.tween_property(self, "scale", _rest_scale * bump_scale, bump_time * 0.5)
+	_bump.tween_property(self, "scale", _rest_scale, bump_time * 0.5)

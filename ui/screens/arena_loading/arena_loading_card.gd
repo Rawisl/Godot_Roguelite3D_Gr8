@@ -1,0 +1,105 @@
+class_name ArenaLoadingCard
+extends Control
+
+const ENTRIES := [
+	{
+		"key": "fallen",
+		"art": preload("res://ui/screens/arena_loading/fallen.png"),
+		"ink": Color("#332623"),
+		"light": Color("#ead1a4"),
+	},
+	{
+		"key": "bulwark",
+		"art": preload("res://ui/screens/arena_loading/bulwark.png"),
+		"ink": Color("#1f2a38"),
+		"light": Color("#d1d9d1"),
+	},
+	{
+		"key": "bomb_squad",
+		"art": preload("res://ui/screens/arena_loading/bomb_squad.png"),
+		"ink": Color("#3a1625"),
+		"light": Color("#f2b375"),
+	},
+	{
+		"key": "sword_training",
+		"art": preload("res://ui/screens/arena_loading/sword_training.png"),
+		"ink": Color("#351c29"),
+		"light": Color("#f3c695"),
+	},
+	{
+		"key": "surrounded",
+		"art": preload("res://ui/screens/arena_loading/surrounded.png"),
+		"ink": Color("#382418"),
+		"light": Color("#edc283"),
+		# Leave room above and below the fox so the whole ring fits in the print.
+		"width": 0.55,
+	},
+]
+
+@onready var _panel: Control = %Panel
+@onready var _art: TextureRect = %Art
+@onready var _title: Label = %Title
+@onready var _fact: Label = %Fact
+@onready var _stamp: Control = %Stamp
+
+var _entry_index := -1
+
+
+func _ready() -> void:
+	_stamp.draw.connect(_draw_stamp)
+	_stamp.resized.connect(_stamp.queue_redraw)
+
+
+func show_random_entry() -> void:
+	# Choose one entry and keep its illustration and seal together.
+	_entry_index = (randi() % ENTRIES.size()) if _entry_index < 0 else (_entry_index + 1) % ENTRIES.size()
+	var entry: Dictionary = ENTRIES[_entry_index]
+	var width: float = entry.get("width", 0.9)
+	_panel.anchor_left = (1.0 - width) * 0.5
+	_panel.anchor_right = (1.0 + width) * 0.5
+	_art.texture = entry["art"]
+	var print_material := _art.material as ShaderMaterial
+	print_material.set_shader_parameter("ink", entry["ink"])
+	print_material.set_shader_parameter("highlight", entry["light"])
+	var key: String = entry["key"]
+	_title.text = tr("loading.%s.title" % key)
+	_fact.text = tr("loading.%s.fact" % key)
+	_stamp.queue_redraw()
+	modulate.a = 1.0
+	show()
+
+
+func _draw_stamp() -> void:
+	var scale_factor := minf(_stamp.size.x, _stamp.size.y) / 122.0
+	_stamp.draw_set_transform(_stamp.size * 0.5, -0.18, Vector2.ONE * scale_factor)
+	var ink := Color("#894b38")
+	_stamp.draw_arc(Vector2.ZERO, 52.0, 0.0, TAU, 64, ink, 3.0, true)
+	_stamp.draw_arc(Vector2.ZERO, 44.0, 0.0, TAU, 64, ink, 1.0, true)
+	match ENTRIES[_entry_index]["key"]:
+		"fallen":
+			_stamp.draw_polyline([Vector2(-24, 23), Vector2(-18, 18), Vector2(-18, -10),
+				Vector2(-11, -20), Vector2(0, -24), Vector2(11, -20), Vector2(18, -10),
+				Vector2(18, 18), Vector2(24, 23), Vector2(-24, 23)], ink, 3.6, true)
+			_stamp.draw_line(Vector2(0, -13), Vector2(0, 11), ink, 3.6, true)
+			_stamp.draw_line(Vector2(-8, -5), Vector2(8, -5), ink, 3.6, true)
+		"bulwark":
+			_stamp.draw_polyline([Vector2(0, -29), Vector2(25, -19), Vector2(21, 8),
+				Vector2(0, 29), Vector2(-21, 8), Vector2(-25, -19), Vector2(0, -29)], ink, 3.6, true)
+			_stamp.draw_polyline([Vector2(4, -19), Vector2(-6, -4), Vector2(6, 2),
+				Vector2(-2, 20)], ink, 3.6, true)
+		"bomb_squad":
+			_stamp.draw_arc(Vector2(-5, 5), 20.0, 0.0, TAU, 36, ink, 3.6, true)
+			_stamp.draw_polyline([Vector2(7, -11), Vector2(14, -22),
+				Vector2(22, -22)], ink, 3.6, true)
+			_stamp.draw_line(Vector2(22, -32), Vector2(22, -26), ink, 3.0, true)
+			_stamp.draw_line(Vector2(28, -24), Vector2(33, -26), ink, 3.0, true)
+		"sword_training":
+			_stamp.draw_polyline([Vector2(-6, 12), Vector2(-5, -20), Vector2(0, -30),
+				Vector2(5, -20), Vector2(6, 12)], ink, 3.6, true)
+			_stamp.draw_line(Vector2(-15, 12), Vector2(15, 12), ink, 3.6, true)
+			_stamp.draw_line(Vector2(0, 12), Vector2(0, 28), ink, 3.6, true)
+		"surrounded":
+			_stamp.draw_line(Vector2(-16, 26), Vector2(-16, -24), ink, 3.6, true)
+			_stamp.draw_polyline([Vector2(-16, -24), Vector2(-4, -28), Vector2(9, -23),
+				Vector2(23, -26), Vector2(23, -3), Vector2(9, 0), Vector2(-4, -5),
+				Vector2(-16, -1)], ink, 3.6, true)

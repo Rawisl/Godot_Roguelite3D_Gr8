@@ -91,8 +91,11 @@ func test_gold_points() -> void:
 	assert_true(is_equal_approx(WaveRewardTable.gold_mult_at_points(25, waves, mults), 1.7), "Gold points: wave 25 is halfway between 20 and 30")
 	assert_true(is_equal_approx(WaveRewardTable.gold_mult_at_points(45, waves, mults), 1.8), "Gold points: past the last point the gold stays flat")
 	var table := GameConfig.wave_rewards
-	assert_true(is_equal_approx(table.get_gold_mult(15), snappedf(WaveRewardTable.gold_mult_at_points(15, GameConfig.gold_wave_points, GameConfig.gold_mult_points), WaveRewardTable.SNAP_STEP)),
-		"The game reads gold from the points of GameConfig")
+	var expected := snappedf(table.gold_mult[14], WaveRewardTable.SNAP_STEP)
+	if not GameConfig.gold_wave_points.is_empty():
+		expected = snappedf(WaveRewardTable.gold_mult_at_points(15, GameConfig.gold_wave_points, GameConfig.gold_mult_points), WaveRewardTable.SNAP_STEP)
+	assert_true(is_equal_approx(table.get_gold_mult(15), expected),
+		"The game reads gold from the points of GameConfig, or from the wave rows when it has none")
 
 
 func assert_true(cond: bool, test_name: String) -> void:

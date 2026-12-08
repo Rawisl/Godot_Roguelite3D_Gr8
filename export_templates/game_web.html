@@ -2,7 +2,11 @@
 <html lang="vi">
 	<head>
 		<meta charset="utf-8">
-		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
+		<!-- Opened from the Home Screen, phones show the game without browser bars (iPhone's only fullscreen). -->
+		<meta name="apple-mobile-web-app-capable" content="yes">
+		<meta name="mobile-web-app-capable" content="yes">
+		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 		<title>$GODOT_PROJECT_NAME</title>
 		<style>
 html, body, #canvas {
@@ -101,6 +105,41 @@ body {
 	padding: .5rem 1.25rem;
 	cursor: pointer;
 }
+/* Phones in portrait: hide the game behind a rotate prompt until the phone turns sideways. */
+#gr8-rotate {
+	display: none;
+}
+
+@media (orientation: portrait) {
+	.gr8-phone #gr8-rotate {
+		position: fixed;
+		inset: 0;
+		z-index: 1000;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 1.25rem;
+		padding: 2rem;
+		background: #211a14;
+		color: #f8e8cd;
+		font: 600 1.1rem/1.4 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+		text-align: center;
+	}
+
+	.gr8-phone #gr8-rotate svg {
+		width: 96px;
+		height: 96px;
+		animation: gr8-turn 2.4s ease-in-out infinite;
+	}
+}
+
+@keyframes gr8-turn {
+	0%, 20% { transform: rotate(0deg); }
+	50%, 80% { transform: rotate(-90deg); }
+	100% { transform: rotate(0deg); }
+}
+
 /* Run handoff spinner: same numbers as ui/screens/loading_spinner.gd. Only opacity animates, so
    the browser keeps it turning while the game's main thread is busy. */
 #gr8-loading {
@@ -156,6 +195,15 @@ body {
 			<i style="transform: translate(-0.0px, -13.0px); animation-delay: -0.2250s"></i>
 			<i style="transform: translate(9.2px, -9.2px); animation-delay: -0.1125s"></i>
 		</div>
+		<div id="gr8-rotate" role="alert">
+			<svg viewBox="0 0 64 64" fill="none" stroke="#e5c381" stroke-width="3" stroke-linecap="round" aria-hidden="true">
+				<rect x="20" y="6" width="24" height="44" rx="4"/>
+				<line x1="28" y1="44" x2="36" y2="44"/>
+				<path d="M52 30a20 20 0 0 1-12 22"/>
+				<path d="M38 48l2 4.5 4.5-1.5"/>
+			</svg>
+			<p>Xoay ngang điện thoại để chơi</p>
+		</div>
 		<canvas id="canvas">
 			Your browser does not support the canvas tag.
 		</canvas>
@@ -190,6 +238,53 @@ window.addEventListener('keydown', function (event) {
 		</script>
 		<script src="$GODOT_URL"></script>
 		<script>
+const activeFullscreen = () => document.fullscreenElement || document.webkitFullscreenElement;
+function fullscreenButton(id, label, position) {
+	const button = document.createElement('button');
+	button.id = id;
+	button.type = 'button';
+	button.style.cssText = 'position:fixed;z-index:100;transform:translateX(-50%);left:50%;border:1px solid #d3b881;border-radius:8px;background:#302719;color:#fff4df;padding:8px 14px;min-height:38px;font:600 14px system-ui;touch-action:manipulation;' + position;
+	button.textContent = label;
+	document.body.appendChild(button);
+	return button;
+}
+async function enterFullscreen(button) {
+	const root = document.documentElement;
+	try {
+		const request = root.requestFullscreen || root.webkitRequestFullscreen;
+		if (!request) throw new Error();
+		await request.call(root);
+		if (button.id === 'fullscreen-prompt') button.remove();
+	} catch {
+		const message = fullscreenButton('fullscreen-notice', 'Trình duyệt chưa cho phép toàn màn hình. Chạm để đóng.', 'top:40%');
+		message.onclick = () => message.remove();
+	}
+}
+// Settings switches at once, like the PC window. The tap that picked the option still counts as the
+// user's gesture; only if the browser refuses does a button ask for one more tap.
+window.gr8SetFullscreen = function (enable) {
+	document.getElementById('fullscreen-prompt')?.remove();
+	if (!enable) {
+		if (activeFullscreen()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+		return;
+	}
+	if (activeFullscreen()) return;
+	const root = document.documentElement;
+	const request = root.requestFullscreen || root.webkitRequestFullscreen;
+	Promise.resolve(request ? request.call(root) : Promise.reject()).catch(() => {
+		const confirm = fullscreenButton('fullscreen-prompt', 'Chạm để bật toàn màn hình', 'top:45%');
+		confirm.onclick = () => enterFullscreen(confirm);
+	});
+};
+// Phones play landscape only: in portrait the rotate screen covers the game.
+if (/iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent) || navigator.userAgentData?.mobile) {
+	document.documentElement.classList.add('gr8-phone');
+	// Most browsers only lock in fullscreen and iPhone Safari never does, so the CSS screen is the real guard.
+	const lockLandscape = () => Promise.resolve(screen.orientation?.lock?.('landscape')).catch(() => {});
+	lockLandscape();
+	document.addEventListener('fullscreenchange', () => { if (activeFullscreen()) lockLandscape(); });
+	document.addEventListener('webkitfullscreenchange', () => { if (activeFullscreen()) lockLandscape(); });
+}
 const GODOT_CONFIG = $GODOT_CONFIG;
 const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 const engine = new Engine(GODOT_CONFIG);

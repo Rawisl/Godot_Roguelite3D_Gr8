@@ -140,6 +140,8 @@ func _ready() -> void:
 	_decks = [_music, second]
 	for player in [_music, second, _sting]:
 		player.bus = BUS_MUSIC
+		if OS.has_feature("phone_hud_preview"):
+			player.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	_update_music_volume()
 	set_library(library)
 	for i in max_voices:
@@ -158,6 +160,7 @@ func _ready() -> void:
 	EventBus.telegraph_started.connect(_on_telegraph_started)
 	EventBus.level_up.connect(func(_level: int, _picks: int) -> void: play(&"level_up"))
 	EventBus.reward_offered.connect(func(_cards: Array, _rerolls: int) -> void: play(&"reward_cards"))
+	EventBus.kill_gold_paid.connect(func(_amount: int, _pos: Vector3) -> void: play(&"kill_gold"))
 	EventBus.tower_destroyed.connect(func(_slot_id: StringName) -> void: play(&"tower_destroyed"))
 	EventBus.fortress_hp_changed.connect(_on_fortress_hp_changed)
 	EventBus.alert_requested.connect(_on_alert_requested)

@@ -11,6 +11,9 @@ const DEFAULT_HIT_HEIGHT := 8.0
 @export var name_key: StringName  # locale key, UI calls tr(name_key)
 @export var description_key: StringName
 @export var icon: Texture2D
+## The icon without its drawn ring, for the places that draw a ring of the card's tier under it
+## (reward cards, HUD slots). Empty = those places show icon as it is.
+@export var icon_plain: Texture2D
 @export var damage_type: Enums.DamageType = Enums.DamageType.SLASH  # only read for ACTIVE
 @export var tags: Array[StringName] = []
 ## Height of the hit volume of an area skill, from the feet up. Only read for ACTIVE.
