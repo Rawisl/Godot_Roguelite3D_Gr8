@@ -861,8 +861,10 @@ func test_hazard_turns_faster() -> void:
 	var boss_data := bulwark.data as BossData
 	var base_rate := bulwark.get_turn_rate_rad()
 	bulwark.in_hazard_trial = true
-	assert_true(is_equal_approx(bulwark.get_turn_rate_rad(), base_rate * boss_data.hazard_turn_rate_mult),
-			"Hazard Trial boss turns %.0fx faster (%.0f deg/s)" % [boss_data.hazard_turn_rate_mult, rad_to_deg(bulwark.get_turn_rate_rad())])
+	# The room boss also swings more often, and like phase 2 and Enrage that speeds its turn by the same ratio.
+	var combo := 1.0 / GameConfig.hazard_boss_attack_interval_mult
+	assert_true(is_equal_approx(bulwark.get_turn_rate_rad(), base_rate * boss_data.hazard_turn_rate_mult * combo),
+			"Hazard Trial boss turns %.2fx faster (%.0f deg/s)" % [boss_data.hazard_turn_rate_mult * combo, rad_to_deg(bulwark.get_turn_rate_rad())])
 	bulwark.free()
 
 	for hazard in [false, true]:

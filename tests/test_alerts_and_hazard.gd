@@ -1,23 +1,19 @@
 extends Node
 ## Alert toasts and the Hazard Trial UI with fake EventBus signals. A fake wave side sends the
-## entry event and answers leave requests. Press F6: the checks run first and print a
-## summary, then the keys replay each step by hand.
+## Hazard event of a boss wave, the fall into the room, the pillars and the end of the room.
+## Press F6: the checks run first and print a summary, then the keys replay each step by hand.
 ## 1: four T2 toasts at once (the oldest is pushed out). 2: a T1 banner. 3: a T3 toast. 4: a weapon from a boss.
 ## 5: a heal station runs low, then is drained. P: pause / resume.
-## E: enter the room. K: one enemy done in the room.
-## W: win the room. D: die in the room. Leave: the button in the room. N: next wave's PREP.
+## E: fall into the room. K: a pillar cut out of order. C: all pillars broken.
+## W: the boss dies in the room. D: the commander falls in the room. N: next wave's PREP.
 
-const ROOM_TYPES: Array = [&"grunt", &"grunt", &"archer", &"brute", &"grunt"]
+const ROOM_TYPES: Array = [&"bulwark"]
 
 var _passed := 0
 var _failed := 0
 var _paused := false
 var _wave := 3
 var _in_room := false
-var _remaining := 0
-var _gold := 0
-var _xp := 0.0
-var _leave_requests := 0
 
 class BillboardHero extends Node3D:
 	func get_stat(_stat: StringName, fallback: float) -> float:
@@ -26,7 +22,6 @@ class BillboardHero extends Node3D:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	EventBus.hazard_leave_requested.connect(_on_leave_requested)
 	var hero := BillboardHero.new()
 	hero.add_to_group(&"commander")
 	add_child(hero)
@@ -59,13 +54,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_E:
 			_enter_room()
 		KEY_K:
-			_enemy_done()
+			EventBus.hazard_pillar_wrong_hit.emit(3)
+		KEY_C:
+			EventBus.hazard_pillars_cleared.emit()
 		KEY_W:
-			while _in_room and _remaining > 0:
-				_enemy_done()
-			_exit_room(&"CLEARED")
+			_exit_room(HazardTrial.BOSS_DIED)
 		KEY_D:
-			_exit_room(&"DIED")
+			_exit_room(HazardTrial.HERO_DIED)
 		KEY_N:
 			_next_wave()
 
@@ -89,29 +84,13 @@ func _next_wave() -> void:
 
 func _enter_room() -> void:
 	_in_room = true
-	_remaining = ROOM_TYPES.size()
-	_gold = 0
-	_xp = 0.0
 	EventBus.hazard_trial_entered.emit(_wave, ROOM_TYPES)
-
-func _on_leave_requested() -> void:
-	_leave_requests += 1
-	_exit_room(&"LEFT")
-
-func _enemy_done() -> void:
-	if not _in_room or _remaining <= 0:
-		return
-	_remaining -= 1
-	_gold += 7
-	_xp += 1.5
-	EventBus.hazard_trial_progress.emit(_remaining, ROOM_TYPES.size(), _gold, _xp)
 
 func _exit_room(result: StringName) -> void:
 	if not _in_room:
 		return
 	_in_room = false
-	var mithril := 1 if result == &"CLEARED" else 0
-	EventBus.hazard_trial_exited.emit(result, ROOM_TYPES.size() - _remaining, _gold, _xp, mithril)
+	EventBus.hazard_trial_exited.emit(result, 0, 0, 0.0, 0)
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 
 func _find(node_name: String) -> Node:
@@ -151,7 +130,12 @@ func _run_checks() -> void:
 	var start := _find("StartWaveButton") as Control
 	_check(start.visible, "the next wave button is available")
 
-	# Entering and the room HUD.
+	# The event of a boss wave, entering and the room HUD.
+	EventBus.hazard_event_rolled.emit(_wave, false)
+	_check(not layer.shown_keys().has(&"alert.hazard.event"), "a boss wave without the event says nothing")
+	EventBus.hazard_event_rolled.emit(_wave, true)
+	_check(layer.shown_keys().has(&"alert.hazard.event"), "a boss wave with the event warns once")
+	layer.clear()
 	var panel_host := _find("PanelHost") as PanelHost
 	panel_host.call(&"_show_fortress")
 	var fortress_panel := _find("FortressPanel") as Control
@@ -159,42 +143,35 @@ func _run_checks() -> void:
 	_enter_room()
 	_check(not fortress_panel.visible, "entering closes the open panel")
 	var room := _find("HazardHud") as HazardHud
-	_check(room.visible and start.visible, "in the room: leave and next wave buttons are shown")
+	_check(layer.shown_keys().has(&"alert.hazard.entered"), "the fall shows its toast")
+	_check(not room.visible and not (room.get_node("%LeaveButton") as Button).visible and start.visible,
+		"in the room: no Leave button, the next wave button stays")
 	EventBus.wave_started.emit(_wave + 1, false)
 	var counter := _find("WaveCounter")
 	_check((counter.get_node("%Wave") as Label).text.contains(str(_wave + 1)), "the HUD tracks the arena wave from the room")
 	_check(_find("FortressBar").modulate.a == 1.0, "the Fortress bar stays visible in the room")
-	_check((_find("CommanderStatus").get_node("%Title") as Label).text == tr(&"hud.commander_room"), "the commander HP is the room copy's")
+	_check((_find("CommanderStatus").get_node("%Title") as Label).text == tr(&"hud.commander_room"), "the commander status says the commander is in the room")
 	var speed := _find("SpeedButtons")
 	var x3 := speed.find_children("*", "Button", true, false).back() as Button
 	_check(not x3.disabled, "speed can be cycled in the room")
 	for level in [2, 3, 1]:
 		x3.pressed.emit()
 		_check(TimeManager.get_time_scale() == level, "cycle speed to x%d" % level)
-	_enemy_done()
-	_enemy_done()
-	_check(not room.has_node("InfoBox"), "trial has no second information box")
-	EventBus.pause_changed.emit(true)
-	var leave := room.get_node("%LeaveButton") as Button
-	_check(leave.disabled, "Leave is grey while paused")
-	EventBus.pause_changed.emit(false)
-	leave.pressed.emit()
-	leave.pressed.emit()
-	_check(_leave_requests == 1, "Leave sends one request, no confirmation")
-	_check(layer.shown_keys().has(&"alert.hazard.left"), "leaving shows the result toast")
-	_check(not room.visible, "leaving hides the room HUD")
+	layer.clear()
+	EventBus.hazard_pillar_wrong_hit.emit(3)
+	_check(layer.shown_keys().has(&"alert.hazard.wrong_pillar"), "a pillar cut out of order shows a toast")
+	EventBus.hazard_pillars_cleared.emit()
+	_check(layer.shown_keys().has(&"alert.hazard.pillars_cleared"), "breaking every pillar shows a toast")
+	layer.clear()
+	_exit_room(HazardTrial.BOSS_DIED)
+	_check(layer.shown_keys().has(&"alert.hazard.boss_died"), "the boss dying in the room shows its toast")
 
-	# Subsequent visits show their own rewards.
+	# A later boss wave where the commander falls.
+	layer.clear()
 	_next_wave()
 	_enter_room()
-	while _remaining > 0:
-		_enemy_done()
-	_exit_room(&"CLEARED")
-	_check(layer.shown_keys().count(&"alert.hazard.left") == 2, "winning right after leaving shows its own result toast")
-	_next_wave()
-	_enter_room()
-	_exit_room(&"DIED")
-	_check(layer.shown_keys().count(&"alert.hazard.left") == 3, "dying in the room shows its own toast")
+	_exit_room(HazardTrial.HERO_DIED)
+	_check(layer.shown_keys().has(&"alert.hazard.hero_died"), "falling in the room shows its own toast")
 	layer.clear()
 	layer.toast_time = 6.5
 	layer.banner_time = 3.0

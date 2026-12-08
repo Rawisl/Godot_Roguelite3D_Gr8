@@ -33,8 +33,12 @@ const NAVMESH_SNAP_DISTANCE: float = 0.3
 const FALLBACK_SPAWN_POINT := Vector3(14.0, 0.0, 0.0)
 ## Radius of the hero's body capsule: a swing at the hero measures to its edge, not its centre.
 const HERO_HIT_RADIUS: float = 0.4
-## Share of the wind-up at the end of which a swinging unit stops turning toward its target.
+## Share of the wind-up at the end of which a swinging boss stops turning toward its target.
 const WINDUP_TURN_LOCK: float = 0.4
+## A regular unit keeps the way it faces for a whole swing (wind-up, hit and follow-through) and
+## only starts one while its target is within this many degrees of its facing; otherwise it turns
+## in place first.
+const SWING_START_FACE_DEG: float = 25.0
 ## Wind-ups at least this long show a telegraph on the ground.
 const TELEGRAPH_MIN_WINDUP: float = 0.6
 ## Dust played where a unit leaves and where it lands when the anti-stuck rules move it.
@@ -169,6 +173,8 @@ var poise_break_timer: float = 0.0
 var _poise_push: bool = false
 ## Metres of the step still to take in this swing at the hero, and whether the step has begun.
 var _lunge_left: float = 0.0
+## True while a regular unit turns in place toward its target before it starts the next swing.
+var _aiming_swing: bool = false
 var _lunge_started: bool = false
 ## A slide that leaves the state alone (sword nudge, break push of a light unit): the whole way it
 ## moves, the game seconds left of it and its length.
@@ -227,6 +233,8 @@ var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
  
 var anim_player: AnimationPlayer = null
 var _base_anim_speed: float = 1.0
+## TimeManager.arena_scale_for(self) of the last tick; scales the animation speed.
+var _arena_time_factor: float = 1.0
  
 # Shared node cache per physics frame to avoid get_nodes_in_group garbage collection overhead
 static var _cached_towers: Array[Node] = []
@@ -381,12 +389,13 @@ func _step_into_swing(delta: float) -> void:
 		return
 	_lunge_left -= step
 	# Moved now rather than through velocity: the swing of this frame is checked before the body moves.
-	move_and_collide(diff.normalized() * step)
+	# A regular unit steps the way it faces, which it keeps for the whole swing.
+	move_and_collide((diff.normalized() if is_boss() else _facing()) * step)
 
 
 func _update_anim_speed() -> void:
 	if anim_player != null and is_instance_valid(anim_player):
-		anim_player.speed_scale = _base_anim_speed
+		anim_player.speed_scale = _base_anim_speed * _arena_time_factor
  
 func play_anim(clip_name: StringName, base_speed: float = 1.0) -> void:
 	if anim_player == null or not is_instance_valid(anim_player):
@@ -1280,6 +1289,7 @@ func change_state(new_state: Enums.EnemyState) -> void:
 		return
 	var old_state := current_state
 	current_state = new_state
+	_aiming_swing = false
 	state_changed.emit(new_state, old_state)
  
 	match new_state:
@@ -1326,6 +1336,10 @@ func change_state(new_state: Enums.EnemyState) -> void:
 func _physics_process(delta: float) -> void:
 	if is_dead:
 		return
+	# Arena units run on arena time while the boss fight is in the Hazard room.
+	var time_factor := TimeManager.arena_scale_for(self)
+	_apply_arena_time_factor(time_factor)
+	delta *= time_factor
 	if is_reviving:
 		_tick_revive(delta)
 		return
@@ -1350,9 +1364,28 @@ func _physics_process(delta: float) -> void:
 	_update_stuck_ladder(delta)
 	_apply_avoidance(delta)
 	var charging := _is_charger() and not spawn_grace and Vector2(velocity.x, velocity.z).length_squared() > 0.001
-	move_and_slide()
+	_move_scaled(time_factor)
 	if charging:
 		_check_charge_contacts()
+
+
+## move_and_slide on arena time: the step shrinks with the factor, the speed the unit keeps does not.
+func _move_scaled(time_factor: float) -> void:
+	if time_factor >= 1.0:
+		move_and_slide()
+		return
+	velocity *= time_factor
+	move_and_slide()
+	if time_factor > 0.0:
+		velocity /= time_factor
+
+
+## Animations follow arena time too. Only touches the player when the factor changed.
+func _apply_arena_time_factor(time_factor: float) -> void:
+	if is_equal_approx(time_factor, _arena_time_factor):
+		return
+	_arena_time_factor = time_factor
+	_update_anim_speed()
 
 
 func _is_charger() -> bool:
@@ -1650,16 +1683,30 @@ func _update_state(delta: float) -> void:
 				return
  
 			var windup := _get_attack_windup()
-			var turn_locked := not is_attacking_active and attack_windup_timer >= windup * (1.0 - WINDUP_TURN_LOCK)
-			if current_target != null and is_instance_valid(current_target) and not turn_locked:
-				var look_dir := current_target.global_position - global_position
-				look_dir.y = 0.0
-				if look_dir.length_squared() > 0.001:
-					var target_yaw := atan2(look_dir.x, look_dir.z)
-					rotation.y = lerp_angle(rotation.y, target_yaw, 0.2)
+			if is_boss():
+				var turn_locked := not is_attacking_active and attack_windup_timer >= windup * (1.0 - WINDUP_TURN_LOCK)
+				if not turn_locked:
+					_turn_to_attack_target()
+			elif _aiming_swing:
+				# Between swings: turn in place, and swing once the target is in front. A target that
+				# left the reach meanwhile is chased.
+				var aim_diff := _get_attack_point(current_target) - global_position
+				aim_diff.y = 0.0
+				if aim_diff.length() > _melee_reach():
+					change_state(Enums.EnemyState.CHASE)
+					return
+				_turn_to_attack_target()
+				if _attack_target_off_deg() > SWING_START_FACE_DEG:
+					return
+				_aiming_swing = false
+				_play_attack_anim()
  
 			if not is_attacking_active:
 				if attack_windup_timer <= 0.0:
+					# A regular unit commits to its facing for the whole swing, so it lines up first.
+					if not is_boss() and _attack_target_off_deg() > SWING_START_FACE_DEG:
+						_start_aiming_swing()
+						return
 					_send_swing_telegraph(windup)
 					_lunge_left = _attack_lunge()
 					_lunge_started = false
@@ -1693,7 +1740,10 @@ func _update_state(delta: float) -> void:
 						var dist_after: float = diff_after.length()
 						if dist_after <= _melee_reach():
 							attack_windup_timer = 0.0
-							_play_attack_anim()
+							if not is_boss() and _attack_target_off_deg() > SWING_START_FACE_DEG:
+								_start_aiming_swing()
+							else:
+								_play_attack_anim()
 						else:
 							change_state(Enums.EnemyState.CHASE)
  
@@ -1762,6 +1812,34 @@ func _get_attack_windup() -> float:
 	if data != null and data.attack_windup > 0.0:
 		return data.attack_windup
 	return GameConfig.enemy_windup_time
+
+
+## Turns a step toward the point the unit swings at.
+func _turn_to_attack_target() -> void:
+	if current_target == null or not is_instance_valid(current_target):
+		return
+	var look_dir := _get_attack_point(current_target) - global_position
+	look_dir.y = 0.0
+	if look_dir.length_squared() > 0.001:
+		rotation.y = lerp_angle(rotation.y, atan2(look_dir.x, look_dir.z), 0.2)
+
+
+## Degrees between the unit's facing and the point it swings at (0 when it stands on it).
+func _attack_target_off_deg() -> float:
+	if current_target == null or not is_instance_valid(current_target):
+		return 0.0
+	var look_dir := _get_attack_point(current_target) - global_position
+	look_dir.y = 0.0
+	if look_dir.length_squared() < 0.0001:
+		return 0.0
+	return rad_to_deg(_facing().angle_to(look_dir.normalized()))
+
+
+## Stops before the next swing to turn toward the target, standing idle meanwhile.
+func _start_aiming_swing() -> void:
+	_aiming_swing = true
+	attack_windup_timer = 0.0
+	play_anim(&"general/Idle_B", 1.0)
 
 
 ## A slow swing at the hero shows its cone on the ground for the wind-up, so it can be dodged.

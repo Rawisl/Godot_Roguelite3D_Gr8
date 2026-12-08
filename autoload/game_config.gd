@@ -74,17 +74,32 @@ extends Node
 @export var victory_panel_time: float = 5.0
 
 @export_group("Hazard Trial and Mithril")
-## Range of the reward multiplier a wave rolls for the room.
-@export var hazard_mult_min: int = 2
-@export var hazard_mult_max: int = 5
-## Room group size at hazard_mult_min and hazard_mult_max, even steps between.
-@export var hazard_group_min: int = 5
-@export var hazard_group_max: int = 10
-## Room enemy HP and damage are multiplied by 1 + step * (multiplier - 1).
-@export var hazard_hp_mult_step: float = 0.5
-@export var hazard_damage_mult_step: float = 0.15
-## Share of the damage taken in the room that the commander keeps on leaving.
-@export var hazard_hp_penalty_pct: float = 0.30
+## Share of boss waves that roll the Hazard event (seeded per wave).
+@export var hazard_event_chance: float = 0.2
+## The commander must be this close to the boss, and have hit it this many times since it came
+## out, for the pair to fall into the Hazard room.
+@export var hazard_trigger_range: float = 8.0
+@export var hazard_trigger_hits: int = 6
+## Speed of everything on the arena while the fight runs in the room.
+@export var hazard_arena_time_scale: float = 0.2
+## The room boss hits harder and swings more often than on the arena; its HP share is kept.
+@export var hazard_boss_damage_mult: float = 1.3
+@export var hazard_boss_attack_interval_mult: float = 0.8
+## Pillars of the room. Charge time per pillar on round 1, 2, 3+ (the last one repeats).
+@export var hazard_pillar_count: int = 5
+@export var hazard_pillar_charge_times: Array[float] = [3.0, 2.0, 1.0]
+## End of the charge where the pillar aims at the commander once and draws the warning line;
+## the line never turns after that, and the beam fires along it.
+@export var hazard_laser_lock_time: float = 0.2
+## Share of the commander's max HP one beam takes.
+@export var hazard_laser_damage_pct: float = 0.10
+@export var hazard_laser_width: float = 2.0
+## Pillar k (1-based) is min + (k - 1) * step metres tall.
+@export var hazard_pillar_height_min: float = 2.0
+@export var hazard_pillar_height_step: float = 1.2
+## Breaking every pillar in order takes this share of the boss's max HP and stuns it.
+@export var hazard_pillars_boss_hp_pct: float = 0.40
+@export var hazard_pillars_boss_stun: float = 5.0
 ## Shortest game time between two "the Fortress is under attack" toasts.
 @export var hazard_fortress_alert_cooldown: float = 10.0
 @export var boss_mithril_drop: int = 5

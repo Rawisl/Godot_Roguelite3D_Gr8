@@ -1,5 +1,7 @@
 extends Node
-## Exercises the real wave manager and Hazard room with a stand-in Commander.
+## Exercises the Hazard event of a boss wave with the real wave manager, boss and room, and a
+## stand-in Commander: the seeded roll, the trigger, the copy of the boss, the slow arena, the
+## pillars and their lasers, and both ways out.
 
 const ROOM_SCENE: PackedScene = preload("res://levels/corridor/hazard_room.tscn")
 
@@ -10,50 +12,62 @@ var _rs: RunState
 var _gold: GoldManager
 var _room: HazardRoom
 var _commander: StandInCommander
-var _offers: Array = []
+var _rolls: Array = []
 var _exits: Array = []
-var _enemy_deaths := 0
 var _boss_defeats := 0
-var _alerts: Array = []
+var _cleared := 0
 
 
 class StandInCommander extends CharacterBody3D:
+	var health := HealthComponent.new()
+	var is_dead := false
+	var iframe := false
+	var falls := 0
+
+	func _init() -> void:
+		health.max_hp = 200
+		add_child(health)
+		add_to_group(&"commander")
+
 	func take_damage(info: DamageInfo) -> void:
 		health.take_damage(info)
 
-	var health := HealthComponent.new()
+	func has_iframe() -> bool:
+		return iframe
 
-	func _init() -> void:
-		health.max_hp = 100
-		add_child(health)
-		add_to_group(&"commander")
+	func die() -> void:
+		falls += 1
+		is_dead = true
+
+	func is_in_hazard_room() -> bool:
+		var room := get_tree().get_first_node_in_group(&"hazard_room") as HazardRoom
+		return room != null and room.contains_point(global_position)
 
 
 func _ready() -> void:
 	print("\n=======================================================")
-	print("              HAZARD TRIAL RUNNER TEST                 ")
+	print("              HAZARD BOSS EVENT RUNNER TEST            ")
 	print("=======================================================")
-	EventBus.hazard_trial_offered.connect(func(w: int, m: int, size: int, types: Array) -> void: _offers.append([w, types, m, size]))
-	EventBus.hazard_trial_exited.connect(func(r: StringName, k: int, g: int, x: float, m: int) -> void: _exits.append({"result": r, "kills": k, "gold": g, "xp": x, "mithril": m}))
-	EventBus.enemy_died.connect(func(_a, _b, _c, _d, _e, _f, _g, _i, _j) -> void: _enemy_deaths += 1)
+	EventBus.hazard_event_rolled.connect(func(w: int, on: bool) -> void: _rolls.append([w, on]))
+	EventBus.hazard_trial_exited.connect(func(r: StringName, _k: int, _g: int, _x: float, _m: int) -> void: _exits.append(r))
 	EventBus.boss_defeated.connect(func() -> void: _boss_defeats += 1)
-	EventBus.alert_requested.connect(func(_t: int, key: StringName, _p: Dictionary) -> void: _alerts.append(key))
-	EventBus.hazard_fortress_attacked.connect(func() -> void: _alerts.append(&"alert.hazard.fortress"))
+	EventBus.hazard_pillars_cleared.connect(func() -> void: _cleared += 1)
 	await _setup()
 
-	await test_group()
-	await test_entry_rules()
-	await test_clear()
-	await test_leave()
-	await test_died_beats_won()
-	await test_undead_and_captain()
-	await test_boss_room()
+	test_roll()
+	await test_trigger_rules()
+	await test_enter()
+	await test_lasers()
+	await test_pillars()
+	await test_boss_died()
+	await test_hero_died()
+	await test_cheat_entry()
 	await test_run_end_in_room()
-	test_frame_rate_downscale()
 
 	print("=======================================================")
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	print("=======================================================\n")
+	TimeManager.set_arena_scale(1.0)
 	get_tree().quit(0 if fails == 0 else 1)
 
 
@@ -84,266 +98,308 @@ func _setup() -> void:
 	await get_tree().process_frame
 
 
-func _units() -> Array[Enemy]:
-	var result: Array[Enemy] = []
-	for unit in _wm.hazard_trial._units:
-		if is_instance_valid(unit) and not unit.is_dead:
-			result.append(unit)
-	return result
-
-
-func _kill(unit: Enemy) -> void:
-	var info := DamageInfo.new(999999, Enums.DamageType.TRUE, _commander)
-	info.hit_by_commander = true
-	unit.health.hit_by_commander = true
-	unit.take_damage(info)
-
-
-func _start(wave: int) -> void:
+## Opens boss wave `wave` with its boss on the map, out of its spawn grace, next to the commander.
+func _start_boss_wave(wave: int) -> BossEnemy:
 	_rs.wave_index = wave
 	_wm.start_prep()
 	_wm.start_combat()
+	_wm._set_pending_boss(0)
+	_wm._spawn_boss(wave)
+	_wm.wave_state = Enums.WaveState.BOSS_COMBAT
+	var boss := _wm._boss_instance as BossEnemy
+	boss.spawn_grace = false
+	boss.is_in_spawn_zone = false
+	boss.global_position = _commander.global_position + Vector3(3.0, 0.0, 0.0)
+	_commander.is_dead = false
+	_commander.health.restore_state(_commander.health.max_hp, _commander.health.max_hp, 0.0)
+	return boss
 
 
-func test_group() -> void:
-	var trial := _wm.hazard_trial
-	var wave := 6
-	var group := trial.build_group(wave)
-	var wave_types := {}
-	for item in _wm.generate_wave_composition(wave, _wm.run_seed):
-		wave_types[item["id"]] = true
-	var group_types := {}
-	for entry in group:
-		group_types[entry["id"]] = true
-	assert_true([trial.group_size(2), trial.group_size(3), trial.group_size(4), trial.group_size(5)] == [5, 7, 8, 10],
-		"Group sizes for multipliers x2 to x5")
-	assert_true(group.size() == trial.group_size(trial.reward_multiplier(wave)), "Group size follows the rolled multiplier")
-	assert_true(group_types.keys().all(func(t: StringName) -> bool: return wave_types.has(t)), "Only the wave's own types")
-	if wave_types.size() <= group.size():
-		assert_true(wave_types.keys().all(func(t: StringName) -> bool: return group_types.has(t)), "Every type of the wave at least once")
-	assert_true(trial._group_ids(group) == trial._group_ids(trial.build_group(wave)), "Same seed and wave give the same group")
-	var boss_wave := GameConfig.boss_wave_interval
-	var boss_group := trial.build_group(boss_wave)
-	assert_true(boss_group.size() == trial.group_size(trial.reward_multiplier(boss_wave)) and boss_group[0]["boss"]
-		and boss_group.slice(1).all(func(e: Dictionary) -> bool: return not e["boss"]), "A boss wave reserves one place for its boss")
+func _hit(target: Node, amount: int = 10) -> void:
+	var info := DamageInfo.new(amount, Enums.DamageType.SLASH, _commander)
+	info.hit_by_commander = true
+	target.call(&"take_damage", info)
 
 
-func test_entry_rules() -> void:
-	var trial := _wm.hazard_trial
-	assert_true(not trial.enter(), "The opening countdown cannot enter Hazard")
-	_offers.clear()
-	_start(3)
-	var multiplier := trial.reward_multiplier(3)
-	assert_true(_offers.back() == [3, trial._group_ids(trial.build_group(3)), multiplier, trial.group_size(multiplier)],
-		"The wave start publishes its multiplier and group")
-	assert_true(trial.entry_refusal() == &"", "Frontline can enter during combat without a portal")
+func _trial() -> HazardTrial:
+	return _wm.hazard_trial
+
+
+## Forces the event on, lands the trigger hits and waits for the fall.
+func _fall_in(boss: BossEnemy) -> void:
+	_trial().force_event(_wm.current_wave)
+	for _i in GameConfig.hazard_trigger_hits:
+		_hit(boss)
+	await get_tree().physics_frame
 	await get_tree().process_frame
-	assert_true(not trial.is_processing() and not trial._entry_pending and not trial.is_active(), "An offer never triggers entry automatically")
-	var wheel := Node.new()
-	add_child(wheel)
-	wheel.add_to_group(&"frees_cursor")
-	assert_true(trial.entry_refusal() == HazardTrial.REASON_DIALOG, "An open slot wheel blocks Hazard entry")
-	wheel.free()
+	await get_tree().process_frame
+
+
+func test_roll() -> void:
+	var trial := _trial()
+	var boss_wave := GameConfig.boss_wave_interval
+	var first := trial.event_roll(boss_wave)
+	assert_true(trial.event_roll(boss_wave) == first, "The roll of a wave is the same for the same seed")
+	var seed_before := _wm.run_seed
+	var on := 0
+	for i in 1000:
+		_wm.run_seed = 5000 + i
+		if trial.event_roll(boss_wave):
+			on += 1
+	_wm.run_seed = seed_before
+	assert_true(on > 150 and on < 250, "About one boss wave in five rolls the event (%d / 1000)" % on)
+	_rolls.clear()
+	trial.roll_event(boss_wave - 1)
+	assert_true(_rolls.is_empty() and trial.event_wave == 0, "A normal wave never rolls the event")
+
+
+func test_trigger_rules() -> void:
+	var trial := _trial()
+	var boss := _start_boss_wave(GameConfig.boss_wave_interval)
+	trial.event_wave = 0
+	for _i in GameConfig.hazard_trigger_hits:
+		_hit(boss)
+	await get_tree().physics_frame
+	assert_true(not trial.is_active() and trial.entry_refusal() == HazardTrial.REASON_NO_EVENT, "No event, no fall")
+	trial.force_event(_wm.current_wave)
+	trial.hits_on_boss = 0
+	for _i in GameConfig.hazard_trigger_hits - 1:
+		_hit(boss)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_true(not trial.is_active() and not trial._entry_pending, "One hit short of the trigger does nothing")
+	boss.global_position = _commander.global_position + Vector3(GameConfig.hazard_trigger_range + 2.0, 0.0, 0.0)
+	assert_true(trial.entry_refusal() == HazardTrial.REASON_FAR, "Too far from the boss")
+	boss.global_position = _commander.global_position + Vector3(3.0, 0.0, 0.0)
 	TimeManager.request_pause(TimeManager.REASON_USER)
 	assert_true(trial.entry_refusal() == HazardTrial.REASON_PAUSED, "Not while paused")
 	TimeManager.release_pause(TimeManager.REASON_USER)
-	_rs.hazard_used = true
-	assert_true(trial.entry_refusal() == HazardTrial.REASON_USED, "Once per wave")
-	_rs.hazard_used = false
+	_hit(boss)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_true(trial._entry_pending or trial.is_active(), "The last trigger hit starts the fall")
 	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(trial.is_active(), "The pair is in the room")
+	_end_room_by_boss_death()
+	await get_tree().process_frame
+	assert_true(trial.entry_refusal() != &"", "Once per boss wave")
 
 
-func test_clear() -> void:
-	var trial := _wm.hazard_trial
-	while trial.reward_multiplier(3) != 5:
-		_wm.run_seed += 1
-	_start(3)
+func test_enter() -> void:
+	var trial := _trial()
+	var boss := _start_boss_wave(GameConfig.boss_wave_interval * 2)
+	_hit(boss, 300)
 	var outside := _commander.global_position
-	var wave_scale := _wm.get_wave_mults(3)
-	var kills_before := _rs.run_kills
-	var prestige_before := _rs.wave_prestige_buffer
-	var gold_before := _gold.gold
-	var tracker := _wm.get_xp_tracker() as XpTracker
-	var xp_before := tracker.xp
-	_enemy_deaths = 0
-	trial.request_entry()
-	assert_true(trial._entry_pending and not trial.is_active(), "The default event gives the camera one frame to capture")
+	await _fall_in(boss)
+	var room_boss := trial.get_room_boss()
+	assert_true(trial.is_active() and room_boss != null, "The fall spawns the room boss")
+	assert_true(room_boss.export_hp_state() == boss.export_hp_state() and boss.current_armor_hp < boss.max_armor_hp, "The room boss keeps the arena boss's armor, core and phase")
+	assert_true(is_equal_approx(room_boss.wave_dmg_mult, boss.wave_dmg_mult * GameConfig.hazard_boss_damage_mult),
+		"The room boss hits harder")
+	assert_true(is_equal_approx(room_boss._get_attack_interval(), boss._get_attack_interval() * GameConfig.hazard_boss_attack_interval_mult),
+		"The room boss swings more often")
+	assert_true(not boss.visible and boss.away_in_hazard and not boss.can_be_targeted(), "The arena boss leaves the arena")
+	assert_true(boss.take_damage(DamageInfo.new(50, Enums.DamageType.TRUE)) == 0, "Nothing hurts the arena boss while it is away")
+	assert_true(_commander.global_position.is_equal_approx(_room.get_commander_spawn().global_position), "The commander is in the room")
+	assert_true(is_equal_approx(TimeManager.arena_scale, GameConfig.hazard_arena_time_scale), "The arena slows down")
+	assert_true(is_equal_approx(TimeManager.arena_scale_for(boss), GameConfig.hazard_arena_time_scale)
+		and is_equal_approx(TimeManager.arena_scale_for(room_boss), 1.0), "Arena time for the arena, full speed in the room")
+	var pillars := trial.get_pillars()
+	var orders := {}
+	var heights_rise := true
+	for i in pillars.pillars.size():
+		var pillar := pillars.pillars[i]
+		orders[pillar.order] = true
+		if i > 0 and pillar.height <= pillars.pillars[i - 1].height:
+			heights_rise = false
+	assert_true(orders.size() == GameConfig.hazard_pillar_count and heights_rise, "Five pillars, each order once, taller with the order")
+	assert_true(pillars.charging_order == 1, "Pillar 1 charges first")
+	_end_room_by_boss_death()
 	await get_tree().process_frame
-	assert_true(trial.is_active() and _wm.wave_state == Enums.WaveState.COMBAT, "Entering keeps the arena in combat")
-	assert_true(_commander.global_position.is_equal_approx(_room.get_commander_spawn().global_position), "The commander moves into the room")
-	var units := _units()
-	var scaled := units.all(func(u: Enemy) -> bool:
-		return (u.in_hazard_room and is_equal_approx(u.wave_hp_mult, wave_scale.x * 3.0)
-			and is_equal_approx(u.wave_dmg_mult, wave_scale.y * 1.6)))
-	assert_true(units.size() == 10 and scaled,
-		"x5 spawns ten room units with 3x HP and 1.6x damage")
-	var positions := {}
-	for unit in units:
-		positions[unit.global_position] = true
-	assert_true(positions.size() == units.size(), "Extra rows keep the ten units from spawning on top of each other")
-	for unit in units:
-		unit._find_best_target()
-	assert_true(units.all(func(u: Enemy) -> bool: return u.current_target == _commander), "Room units target the commander")
-	_kill(units[0])
-	assert_true(_gold.gold > gold_before and (tracker.xp > xp_before or tracker.commander_level > 0), "First kill pays gold and XP before exit")
-	for unit in units.slice(1):
-		_kill(unit)
-	assert_true(_enemy_deaths == 0 and _rs.run_kills == kills_before and _rs.wave_prestige_buffer == prestige_before,
-		"Room kills reach neither the wave nor the run tallies")
-	assert_true(trial.is_active(), "The result waits for the end of the frame")
-	await get_tree().process_frame
-	var result: Dictionary = _exits.back() if not _exits.is_empty() else {}
-	assert_true(result.get("result") == HazardTrial.CLEARED and result.get("kills") == units.size(), "Clear settles once")
-	assert_true(_gold.gold == gold_before + int(result.get("gold", 0)), "Exit reports the gold already paid")
-	assert_true(_wm.wave_state == Enums.WaveState.COMBAT and _rs.hazard_used, "After clear, the arena remains in combat and the attempt is used")
-	assert_true(_commander.global_position.is_equal_approx(outside), "The commander returns to the entry point")
-	assert_true(not trial.enter(), "No second room in the same wave")
+	assert_true(_commander.global_position.is_equal_approx(outside), "Back where the commander stood")
 
 
-func test_leave() -> void:
-	_start(6)
-	var trial := _wm.hazard_trial
-	_room.reveal_arena_during_entry = false
-	trial.request_entry()
-	assert_true(trial.is_active() and not trial._entry_pending, "The instant cut transfers the commander in the same frame")
-	_room.reveal_arena_during_entry = true
-	assert_true(trial.is_active(), "A new wave reopens the room")
-	var entered_multiplier := trial._reward_mult
-	var entered_wave := trial._wave
-	var units := _units()
-	var saved_basic := GameConfig.mithril_drop_pct_basic
-	var saved_other := GameConfig.mithril_drop_pct_other
-	GameConfig.mithril_drop_pct_basic = 1.0
-	GameConfig.mithril_drop_pct_other = 1.0
-	var mithril_before := _rs.mithril
-	_kill(units[0])
-	assert_true(_rs.mithril == mithril_before + 1, "Mithril rolls and pays immediately for a normal kill")
-	EventBus.fortress_hp_changed.emit(900, 1000, -100)
-	EventBus.fortress_hp_changed.emit(800, 1000, -100)
-	var warnings := _alerts.count(&"alert.hazard.fortress")
-	# Advance the real clock through a wave boundary while the room is still active.
-	_wm.wave_timer = 0.1
-	_wm._tick_clock(0.2)
-	assert_true(_wm.current_wave == 7 and trial.is_active(), "The arena clock spawns wave 7 while the room stays open")
-	assert_true(trial._wave == entered_wave and trial._reward_mult == entered_multiplier, "The visit keeps its original wave and multiplier")
-	_kill(units[1])
-	GameConfig.mithril_drop_pct_basic = saved_basic
-	GameConfig.mithril_drop_pct_other = saved_other
-	var gold_paid := _gold.gold
-	var exits_before := _exits.size()
-	EventBus.hazard_leave_requested.emit()
-	EventBus.hazard_leave_requested.emit()
-	await get_tree().process_frame
-	var result: Dictionary = _exits.back()
-	assert_true(_exits.size() == exits_before + 1 and result["result"] == HazardTrial.LEFT and result["kills"] == 2, "Leaving settles once with the two kills")
-	assert_true(_gold.gold == gold_paid and _rs.mithril == mithril_before + 2 and result["mithril"] == 2, "Leaving keeps earlier rewards and pays no extra")
-	assert_true(_units().is_empty() and _rs.hazard_used and not trial.enter(), "Remaining room units are removed and wave 7 is marked used")
-	assert_true(warnings == 1, "Fortress warnings are throttled")
-
-
-func test_died_beats_won() -> void:
-	_start(8)
-	var trial := _wm.hazard_trial
-	assert_true(trial.enter(), "Enter wave 8")
-	var units := _units()
-	for unit in units:
-		_kill(unit)
-	_commander.health.take_damage(DamageInfo.new(999, Enums.DamageType.TRUE, null))
-	EventBus.hazard_leave_requested.emit()
-	await get_tree().process_frame
-	var result: Dictionary = _exits.back()
-	assert_true(result["result"] == HazardTrial.DIED and result["kills"] == units.size(), "DIED takes priority over CLEARED and LEFT and retains kills")
-	assert_true(_wm.wave_state == Enums.WaveState.COMBAT and not _wm._is_run_lost, "Room death does not end the arena fight")
-	_commander.health.restore_state(100.0, 100, 0.0)
-
-
-func test_undead_and_captain() -> void:
-	_start(11)
-	var trial := _wm.hazard_trial
-	trial._offered_group = [
-		{"id": &"undead", "scene": preload("res://entities/enemy/undead.tscn"), "boss": false},
-		{"id": &"captain", "scene": preload("res://entities/enemy/captain.tscn"), "boss": false},
-	]
-	assert_true(trial.enter(), "Enter a group with a Captain and an Undead")
-	var units := _units()
-	var undead := units[0]
-	var captain := units[1]
-	var gold_before := _gold.gold
-	_kill(undead)
-	assert_true(undead.is_reviving and _gold.gold == gold_before, "Undead awaiting revival neither counts as done nor pays")
-	undead._tick_revive(undead.data.revive_delay)
-	_kill(undead)
-	gold_before = _gold.gold
-	_kill(captain)
-	await get_tree().process_frame
-	assert_true(trial.is_active() and captain.blast_pending and _gold.gold > gold_before,
-		"The last Captain pays on death, but the room waits for its explosion")
-	_commander.health.hp = 1
-	_commander.global_position = captain.global_position
-	captain._on_death_blast_timeout()
-	await get_tree().process_frame
-	assert_true(_exits.back()["result"] == HazardTrial.DIED and _exits.back()["kills"] == 2,
-		"A fatal final explosion counts as DIED and keeps both kills")
-	_commander.health.restore_state(100.0, 100, 0.0)
-
-
-func test_boss_room() -> void:
-	_start(GameConfig.boss_wave_interval)
-	var trial := _wm.hazard_trial
-	_boss_defeats = 0
-	assert_true(trial.enter(), "Enter during a boss wave")
-	var units := _units()
-	var boss: Enemy
-	for unit in units:
-		if unit.is_boss():
-			boss = unit
-	assert_true(boss != null and bool(boss.get(&"in_hazard_trial")), "The room has its own boss")
-	if boss == null:
-		return
-	for unit in units:
-		if not unit.is_boss():
-			_kill(unit)
-	var mithril_before := _rs.mithril
-	var exits_before := _exits.size()
-	for i in 900:
-		if not is_instance_valid(boss) or boss.is_dead:
-			break
-		_commander.health.hp = 100
-		_kill(boss)
+func test_lasers() -> void:
+	var trial := _trial()
+	var boss := _start_boss_wave(GameConfig.boss_wave_interval * 3)
+	await _fall_in(boss)
+	var seq := trial.get_pillars()
+	var times := GameConfig.hazard_pillar_charge_times
+	assert_true(is_equal_approx(seq.charge_time(), times[0]), "Round 1 charges %.1f s per pillar" % times[0])
+	for _i in seq.pillars.size():
+		seq._advance()
+	assert_true(seq.round_index == 1 and is_equal_approx(seq.charge_time(), times[1]), "Round 2 charges %.1f s per pillar" % times[1])
+	for _i in seq.pillars.size() * 2:
+		seq._advance()
+	assert_true(is_equal_approx(seq.charge_time(), times[times.size() - 1]), "Later rounds keep the fastest charge")
+	var pillar := seq.get_pillar(1)
+	var chest := Vector3.UP * PillarSequence.AIM_HEIGHT
+	var short_of := _commander.global_position - (_commander.global_position - pillar.global_position).normalized() * 2.0
+	var end := seq.beam_end(pillar, _commander.global_position + chest)
+	assert_true(seq.beam_hits_commander(pillar.global_position, end), "A beam aimed at the commander hits")
+	var side := (_commander.global_position - pillar.global_position).cross(Vector3.UP).normalized()
+	var wide := GameConfig.hazard_laser_width * 0.5 + PillarSequence.COMMANDER_RADIUS + 0.5
+	assert_true(not seq.beam_hits_commander(pillar.global_position, seq.beam_end(pillar, _commander.global_position + side * wide + chest)),
+		"A beam locked to the side, past its width, misses")
+	assert_true(seq.beam_hits_commander(pillar.global_position, seq.beam_end(pillar, short_of + chest)), "The beam runs on past the point it aimed at")
+	var floor_y := _room.get_commander_spawn().global_position.y
+	var flat_end := Vector2(end.x - pillar.global_position.x, end.z - pillar.global_position.z).length()
+	var flat_aim := Vector2(_commander.global_position.x - pillar.global_position.x, _commander.global_position.z - pillar.global_position.z).length()
+	assert_true(absf(end.y - floor_y) < 0.3 and flat_end > flat_aim, "The beam ends where it meets the floor, past the commander")
+	var outward := pillar.get_muzzle() + (pillar.global_position - _commander.global_position).normalized() * 5.0 + Vector3.UP * 3.0
+	var out_end := seq.beam_end(pillar, outward)
+	assert_true(out_end.distance_to(pillar.get_muzzle()) > 5.0, "A beam aimed up and away runs on until it meets something")
+	# Aim locks once, hazard_laser_lock_time before the shot, and holds while the commander moves.
+	seq._advance()
+	var charging := seq.get_pillar(seq.charging_order)
+	seq._charge_left = GameConfig.hazard_laser_lock_time + 0.05
+	await get_tree().physics_frame
+	assert_true(not seq._locked and not charging._beam.visible, "No line while the pillar only charges")
+	for _i in 6:
 		await get_tree().physics_frame
+	var locked_end := seq._locked_end
+	assert_true(seq._locked and charging._beam.visible, "The line is drawn when the aim locks")
+	var start := _commander.global_position
+	_commander.global_position += side * 3.0
+	await get_tree().physics_frame
+	assert_true(seq._locked_end.is_equal_approx(locked_end) or seq.charging_order != charging.order, "The locked line does not follow the commander")
+	_commander.global_position = start
+	var hp := _commander.health.hp
+	seq._damage_commander(pillar)
+	var expected := ceili(_commander.health.max_hp * GameConfig.hazard_laser_damage_pct)
+	assert_true(hp - _commander.health.hp == expected, "A beam takes %d%% of max HP" % roundi(GameConfig.hazard_laser_damage_pct * 100.0))
+	_commander.iframe = true
+	hp = _commander.health.hp
+	seq._damage_commander(pillar)
+	_commander.iframe = false
+	assert_true(_commander.health.hp == hp, "Dodge and skill iframes stop the beam")
+	_end_room_by_boss_death()
 	await get_tree().process_frame
-	assert_true(_exits.size() == exits_before + 1 and _exits.back()["result"] == HazardTrial.CLEARED, "The room settles once its boss is down")
-	assert_true(_rs.mithril == mithril_before, "The room boss does not drop Mithril")
-	assert_true(_boss_defeats == 0 and _rs.run_bosses_defeated == 0, "The room boss is not the wave's boss")
+
+
+func test_pillars() -> void:
+	var trial := _trial()
+	var boss := _start_boss_wave(GameConfig.boss_wave_interval * 4)
+	await _fall_in(boss)
+	var seq := trial.get_pillars()
+	var room_boss := trial.get_room_boss()
+	_hit(seq.get_pillar(3), 1)
+	assert_true(not seq.get_pillar(3).broken and seq.next_to_break == 1, "A cut out of order breaks nothing")
+	_hit(seq.get_pillar(1), 1)
+	assert_true(seq.get_pillar(1).broken and seq.next_to_break == 2, "Pillar 1 breaks with one cut")
+	var max_total := room_boss.max_armor_hp + room_boss.max_core_hp
+	var before_total := room_boss.current_armor_hp + room_boss.current_core_hp
+	_cleared = 0
+	for order in range(2, GameConfig.hazard_pillar_count + 1):
+		_hit(seq.get_pillar(order), 1)
+	var after_total := room_boss.current_armor_hp + room_boss.current_core_hp
+	assert_true(seq.done and _cleared == 1, "Breaking all pillars in order clears them once")
+	assert_true(before_total - after_total == roundi(max_total * GameConfig.hazard_pillars_boss_hp_pct),
+		"The boss loses %d%% of its max HP" % roundi(GameConfig.hazard_pillars_boss_hp_pct * 100.0))
+	assert_true(is_equal_approx(room_boss.hazard_stun_left, GameConfig.hazard_pillars_boss_stun), "The boss is stunned")
+	await get_tree().physics_frame
+	assert_true(seq.charging_order == 0, "No pillar charges once they are all broken; they do not come back this fight")
+	var pos := room_boss.global_position
+	for _i in 10:
+		await get_tree().physics_frame
+	assert_true(room_boss.global_position.is_equal_approx(pos) and room_boss.hazard_stun_left < GameConfig.hazard_pillars_boss_stun,
+		"A stunned boss stands still while the stun runs down")
+	assert_true(room_boss.find_children("*", "StunStars", true, false).size() == 1, "Stars spin over the stunned boss")
+	room_boss.hazard_stun_left = 0.01
+	await get_tree().physics_frame
+	await get_tree().process_frame
+	assert_true(room_boss.find_children("*", "StunStars", true, false).is_empty(), "The stars go when the stun ends")
+	_end_room_by_boss_death()
+	await get_tree().process_frame
+
+
+func test_boss_died() -> void:
+	var trial := _trial()
+	var boss := _start_boss_wave(GameConfig.boss_wave_interval * 5)
+	await _fall_in(boss)
+	var defeats := _boss_defeats
+	_exits.clear()
+	trial.get_room_boss().kill_as_commander()
+	await get_tree().process_frame
+	assert_true(_exits == [HazardTrial.BOSS_DIED], "Boss died in the room ends it with BOSS_DIED")
+	assert_true(boss.is_dead and _boss_defeats == defeats + 1, "The arena boss dies as the commander's kill")
+	assert_true(is_equal_approx(TimeManager.arena_scale, 1.0) and trial.get_room_boss() == null and trial.get_pillars() == null,
+		"The room is cleared and the arena runs at full speed")
+
+
+func test_hero_died() -> void:
+	var trial := _trial()
+	var boss := _start_boss_wave(GameConfig.boss_wave_interval * 6)
+	await _fall_in(boss)
+	var room_boss := trial.get_room_boss()
+	_hit(room_boss, 400)
+	var left: Dictionary = room_boss.export_hp_state()
+	_exits.clear()
+	var falls := _commander.falls
+	_commander.health.take_damage(DamageInfo.new(999999, Enums.DamageType.TRUE))
+	await get_tree().process_frame
+	assert_true(_exits == [HazardTrial.HERO_DIED], "A fall in the room ends it with HERO_DIED")
+	assert_true(_commander.falls == falls + 1, "The commander goes down outside for the normal revive")
+	assert_true(not boss.is_dead and boss.visible and boss.can_be_targeted(), "The arena boss comes back")
+	assert_true(boss.export_hp_state() == left, "It keeps the HP the room left it with")
+	assert_true(is_equal_approx(TimeManager.arena_scale, 1.0), "The arena runs at full speed again")
+	_commander.is_dead = false
+	_commander.health.restore_state(_commander.health.max_hp, _commander.health.max_hp, 0.0)
+	boss.kill_as_commander()
+	await get_tree().process_frame
+
+
+## The cheat panel button: only on a boss wave with its boss on the field, and the room holds the
+## boss the commander is fighting on the arena.
+func test_cheat_entry() -> void:
+	var trial := _trial()
+	var wave := GameConfig.boss_wave_interval * 8
+	_rs.wave_index = wave - 1
+	_wm.start_prep()
+	_wm.start_combat()
+	assert_true(trial.forced_entry_refusal() != &"", "Cheat: no fall on a normal wave")
+	var boss := _start_boss_wave(wave)
+	_wm.wave_state = Enums.WaveState.COMBAT
+	assert_true(trial.forced_entry_refusal() != &"", "Cheat: no fall before the boss fight starts")
+	_wm.wave_state = Enums.WaveState.BOSS_COMBAT
+	boss.global_position = _commander.global_position + Vector3(GameConfig.hazard_trigger_range + 5.0, 0.0, 0.0)
+	assert_true(trial.forced_entry_refusal() == &"", "Cheat: the boss fight allows the fall from any range")
+	# The arena boss is another boss than the one the wave would send: the room must follow the arena.
+	var wave_path := _wm.get_boss_scene(wave).resource_path
+	var other_path := ""
+	for id in _wm.boss_scenes:
+		if _wm.boss_scenes[id].resource_path != wave_path:
+			other_path = _wm.boss_scenes[id].resource_path
+	var other := (load(other_path) as PackedScene).instantiate() as BossEnemy
+	_wm.add_child(other)
+	other.spawn_grace = false
+	other.is_in_spawn_zone = false
+	other.global_position = boss.global_position
+	_wm._boss_instance = other
+	boss.queue_free()
+	trial.force_entry()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var room_boss := trial.get_room_boss()
+	assert_true(trial.is_active() and room_boss != null and room_boss.scene_file_path == other_path,
+		"Cheat: the room boss is the boss fought on the arena")
+	_end_room_by_boss_death()
+	await get_tree().process_frame
+	await get_tree().process_frame
 
 
 func test_run_end_in_room() -> void:
-	_start(9)
-	var trial := _wm.hazard_trial
-	assert_true(trial.enter(), "Enter before run end")
-	var exits_before := _exits.size()
-	_kill(_units()[0])
-	var paid := _gold.gold
-	EventBus.run_ended.emit(&"ABANDONED", {})
-	await get_tree().process_frame
-	assert_true(not trial.is_active() and _exits.size() == exits_before and _gold.gold == paid,
-		"Run end empties the room without settling a second time or undoing paid gold")
+	var trial := _trial()
+	var boss := _start_boss_wave(GameConfig.boss_wave_interval * 7)
+	await _fall_in(boss)
+	_exits.clear()
+	EventBus.run_ended.emit(&"FORTRESS_DESTROYED", {})
+	assert_true(_exits == [HazardTrial.RUN_ENDED] and not trial.is_active(), "A run that ends drops the room")
+	assert_true(is_equal_approx(TimeManager.arena_scale, 1.0) and boss.visible, "The arena and its boss are back")
 
 
-func test_frame_rate_downscale() -> void:
-	print("\n[GROUP 9] Low frame rate at x3")
-	TimeManager.set_time_scale(3)
-	_alerts.clear()
-	TimeManager.check_frame_rate(1.0, 20.0)
-	TimeManager.check_frame_rate(1.0, 20.0)
-	assert_true(TimeManager.get_time_scale() == 3, "2 s under the floor keeps x3")
-	TimeManager.check_frame_rate(1.0, 60.0)
-	TimeManager.check_frame_rate(1.0, 20.0)
-	TimeManager.check_frame_rate(1.0, 20.0)
-	assert_true(TimeManager.get_time_scale() == 3, "A good frame starts the count again")
-	TimeManager.check_frame_rate(1.0, 20.0)
-	assert_true(TimeManager.get_time_scale() == 2 and not _alerts.has(&"alert.fps_downscale"), "3 s under the floor drops to x2 without a message")
-	for i in 5:
-		TimeManager.check_frame_rate(1.0, 10.0)
-	assert_true(TimeManager.get_time_scale() == 2, "x2 is never lowered further")
-	TimeManager.set_time_scale(1)
+func _end_room_by_boss_death() -> void:
+	var room_boss := _trial().get_room_boss()
+	if room_boss != null:
+		room_boss.kill_as_commander()

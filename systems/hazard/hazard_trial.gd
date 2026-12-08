@@ -1,104 +1,146 @@
 class_name HazardTrial
 extends Node
-## One side-room visit at a time. The event follows the arena wave, while the active visit
-## keeps the wave data it entered with. Room units never count toward arena wave progress.
+## The Hazard event of a boss wave.
+##
+## Each boss wave rolls hazard_event_chance with its own seed. When the event is on and the
+## commander (Frontline) has hit the arena boss hazard_trigger_hits times and stands within
+## hazard_trigger_range of it, both fall into the Hazard room:
+## - The arena boss is taken off the arena (hidden, still, not a target). A copy of it fights in the
+##   room with the same armor, core and phase, harder hits and faster swings.
+## - The arena runs at hazard_arena_time_scale; the room, the commander and the UI at full speed.
+## - PillarSequence fires its lasers until every pillar is broken in order.
+## The room ends only when one of the two dies:
+## - BOSS_DIED: the commander goes back where it stood, and the arena boss dies there as the
+##   commander's kill (boss reward, weapon drop, boss count as on the arena).
+## - HERO_DIED: the commander comes out down and goes through the normal revive; the arena boss
+##   comes back with the HP the room left it.
+## Each boss wave falls at most once.
 
-const CLEARED := &"CLEARED"
-const LEFT := &"LEFT"
-const DIED := &"DIED"
+const BOSS_DIED := &"BOSS_DIED"
+const HERO_DIED := &"HERO_DIED"
+const RUN_ENDED := &"RUN_ENDED"
 
-## Why entering is refused.
+## Why the fall cannot happen now.
 const REASON_STATE := &"hud.hazard.state"
 const REASON_PAUSED := &"hud.hazard.paused"
 const REASON_DIALOG := &"hud.hazard.dialog"
 const REASON_USED := &"hud.hazard.used"
 const REASON_NO_ROOM := &"hud.hazard.no_room"
+const REASON_NO_EVENT := &"hud.hazard.no_event"
+const REASON_FAR := &"hud.hazard.far"
+
+## Where the room boss starts, from the room centre toward the pads, in the room's frame.
+const BOSS_START_OFFSET := Vector3(0.0, 0.0, -7.0)
 
 var wave_manager: WaveManager
-var _offered_wave := 0
-var _offered_multiplier := 0
-var _offered_group: Array[Dictionary] = []
-var _reward_mult := 1
-var _mithril_rng := RandomNumberGenerator.new()
+## Boss wave whose event is on, 0 when none.
+var event_wave: int = 0
+## Hits the commander landed on the arena boss of the event wave.
+var hits_on_boss: int = 0
+var _fallen_wave: int = 0
+var _watched_boss: BossEnemy
 var _next_fortress_alert := 0.0
 
 var _active := false
 var _entry_pending := false
 var _wave := 0
-var _units: Array[Enemy] = []
-var _done: Dictionary = {}  # instance id -> true once the unit is done
-var _kills := 0
-var _gold := 0
-var _mithril := 0
-var _xp := 0.0
-var _died := false
-var _won := false
-var _left := false
-var _settle_queued := false
+var _arena_boss: BossEnemy
+var _room_boss: BossEnemy
+var _pillars: PillarSequence
 var _commander: Node3D
 var _commander_return := Transform3D.IDENTITY
+var _boss_dead := false
+var _hero_dead := false
+var _settle_queued := false
+## Cheat panel: skips the roll, the hit count and the range for the next fall.
+var _forced := false
 
 
 func _ready() -> void:
-	EventBus.hazard_leave_requested.connect(_on_leave_requested)
 	EventBus.run_ended.connect(_on_run_ended)
 	EventBus.fortress_hp_changed.connect(_on_fortress_hp_changed)
-
-
-func request_entry() -> void:
-	if _entry_pending or _offered_group.is_empty() or entry_refusal() != &"":
-		return
-	_entry_pending = true
-	var wave := _offered_wave
-	var room := _room()
-	EventBus.hazard_trial_crossing_started.emit(_find_commander().global_position)
-	# The version that reveals the other world needs one frame to capture the arena.
-	if room.reveal_arena_during_entry:
-		await get_tree().process_frame
-	if not _entry_pending:
-		return
-	_entry_pending = false
-	if wave != _offered_wave or not enter():
-		EventBus.hazard_trial_crossing_cancelled.emit()
+	EventBus.boss_spawned.connect(_on_boss_spawned)
 
 
 func _exit_tree() -> void:
 	_disconnect_commander()
+	_unwatch_boss()
+	if _active:
+		TimeManager.set_arena_scale(1.0)
 
 
 func is_active() -> bool:
 	return _active
 
 
-func reset_offer() -> void:
+func get_room_boss() -> BossEnemy:
+	return _room_boss
+
+
+func get_pillars() -> PillarSequence:
+	return _pillars
+
+
+## A new run or a jump to another wave: no event, nothing waiting.
+func reset() -> void:
 	_cancel_pending_entry()
-	_offered_wave = 0
-	_offered_group.clear()
+	event_wave = 0
+	hits_on_boss = 0
+	_fallen_wave = 0
 	_next_fortress_alert = 0.0
-	EventBus.hazard_trial_offered.emit(0, 0, 0, [])
+	_unwatch_boss()
 
 
-## Each started wave gets one offer. Updating it never changes an ongoing room visit.
-func offer(wave: int) -> void:
-	if wave <= 0 or wave == _offered_wave:
+## Each wave that starts rolls once. Only a boss wave can have the event.
+func roll_event(wave: int) -> void:
+	if wave <= 0 or wave_manager == null:
 		return
-	_offered_wave = wave
 	var rs := _run_state()
 	if rs != null:
 		rs.hazard_used = false
-	_offered_multiplier = reward_multiplier(wave)
-	_offered_group = build_group(wave)
-	EventBus.hazard_trial_offered.emit(wave, _offered_multiplier, _offered_group.size(), _group_ids(_offered_group))
+	hits_on_boss = 0
+	if not wave_manager.is_boss_wave(wave):
+		return
+	var on := event_roll(wave)
+	event_wave = wave if on else 0
+	EventBus.hazard_event_rolled.emit(wave, on)
 
 
-func reward_multiplier(wave: int) -> int:
-	return _wave_rng(wave, "hazard").randi_range(GameConfig.hazard_mult_min, GameConfig.hazard_mult_max)
+## The seeded roll of one boss wave: the same run seed always gives the same waves.
+func event_roll(wave: int) -> bool:
+	return _wave_rng(wave, "hazard").randf() < GameConfig.hazard_event_chance
 
 
-func group_size(multiplier: int) -> int:
-	var steps := maxi(1, GameConfig.hazard_mult_max - GameConfig.hazard_mult_min)
-	var fraction := float(multiplier - GameConfig.hazard_mult_min) / steps
-	return roundi(lerpf(GameConfig.hazard_group_min, GameConfig.hazard_group_max, fraction))
+## Turns the event on for a boss wave whatever the roll said (cheat panel, tests).
+func force_event(wave: int) -> void:
+	event_wave = wave
+	EventBus.hazard_event_rolled.emit(wave, true)
+
+
+## Cheat panel: why the pair cannot be pulled in right now, ignoring the roll, hits and range.
+## Only a boss wave whose boss is on the field (BOSS_COMBAT) can be pulled in.
+func forced_entry_refusal() -> StringName:
+	if wave_manager == null or not wave_manager.is_boss_wave():
+		return REASON_NO_EVENT
+	var was := _forced
+	_forced = true
+	var saved_wave := event_wave
+	if wave_manager != null and event_wave == 0:
+		event_wave = wave_manager.current_wave
+	var reason := entry_refusal()
+	event_wave = saved_wave
+	_forced = was
+	return reason
+
+
+## Cheat panel: pulls the commander and the boss of the running boss wave in now.
+func force_entry() -> void:
+	if forced_entry_refusal() != &"":
+		return
+	force_event(wave_manager.current_wave)
+	_forced = true
+	await request_entry()
+	_forced = false
 
 
 func _wave_rng(wave: int, stream: String) -> RandomNumberGenerator:
@@ -107,120 +149,103 @@ func _wave_rng(wave: int, stream: String) -> RandomNumberGenerator:
 	return rng
 
 
-## Draws from the wave roster, reserving one place for the boss when present.
-func build_group(wave: int) -> Array[Dictionary]:
-	var result: Array[Dictionary] = []
+# --- Trigger -----------------------------------------------------------------------------------
+
+func _on_boss_spawned() -> void:
+	_unwatch_boss()
+	var boss := _wave_boss()
+	if boss == null:
+		return
+	_watched_boss = boss
+	hits_on_boss = 0
+	if boss.health != null and not boss.health.damaged.is_connected(_on_boss_damaged):
+		boss.health.damaged.connect(_on_boss_damaged)
+
+
+func _unwatch_boss() -> void:
+	if is_instance_valid(_watched_boss) and _watched_boss.health != null \
+			and _watched_boss.health.damaged.is_connected(_on_boss_damaged):
+		_watched_boss.health.damaged.disconnect(_on_boss_damaged)
+	_watched_boss = null
+
+
+func _on_boss_damaged(amount: int, info: DamageInfo) -> void:
+	if amount <= 0 or info == null or not info.is_from_commander() or info.is_dot:
+		return
+	hits_on_boss += 1
+
+
+func _physics_process(_delta: float) -> void:
+	if _active or _entry_pending or event_wave == 0:
+		return
+	if hits_on_boss < GameConfig.hazard_trigger_hits:
+		return
+	if entry_refusal() == &"":
+		request_entry()
+
+
+func _wave_boss() -> BossEnemy:
 	if wave_manager == null:
-		return result
-	var counts: Dictionary = {}  # id -> count
-	var scenes: Dictionary = {}  # id -> scene
-	var order: Array[StringName] = []
-	for item in wave_manager.generate_wave_composition(wave, wave_manager.run_seed):
-		var id: StringName = item.get("id", &"")
-		var scene := item.get("scene") as PackedScene
-		if id == &"" or scene == null:
-			continue
-		if not counts.has(id):
-			order.append(id)
-			scenes[id] = scene
-		counts[id] = int(counts.get(id, 0)) + 1
-	var rng := _wave_rng(wave, "hazard")
-	var places := group_size(rng.randi_range(GameConfig.hazard_mult_min, GameConfig.hazard_mult_max))
-	var boss_scene: PackedScene = wave_manager.get_boss_scene(wave)
-	if wave_manager.is_boss_wave(wave) and boss_scene != null:
-		result.append({"id": wave_manager.get_boss_id(wave), "scene": boss_scene, "boss": true})
-		places -= 1
-	if order.is_empty():
-		return result
-	var picked: Array[StringName] = []
-	for id in order:
-		if picked.size() >= places:
-			break
-		picked.append(id)
-	var total := 0
-	for id in order:
-		total += int(counts[id])
-	while picked.size() < places:
-		var roll := rng.randi_range(1, total)
-		for id in order:
-			roll -= int(counts[id])
-			if roll <= 0:
-				picked.append(id)
-				break
-	for id in picked:
-		result.append({"id": id, "scene": scenes[id], "boss": false})
-	return result
+		return null
+	var boss := wave_manager._boss_instance as BossEnemy
+	if boss == null or not is_instance_valid(boss) or boss.is_dead:
+		return null
+	return boss
 
 
-## Empty when the room can be entered now, otherwise why not.
+## Empty when the pair can fall now, otherwise why not.
 func entry_refusal() -> StringName:
-	if wave_manager == null or _offered_wave == 0 or _active:
+	if wave_manager == null or _active:
 		return REASON_STATE
 	if TimeManager.is_paused or get_tree().paused or wave_manager.wave_state == Enums.WaveState.BOSS_INTRO:
 		return REASON_PAUSED
-	if wave_manager.wave_state not in [Enums.WaveState.COMBAT, Enums.WaveState.BOSS_COMBAT]:
+	if wave_manager.wave_state != Enums.WaveState.BOSS_COMBAT:
 		return REASON_STATE
+	if event_wave == 0 or event_wave != wave_manager.current_wave:
+		return REASON_NO_EVENT
+	if _fallen_wave == event_wave:
+		return REASON_USED
 	var rs := _run_state()
 	if rs == null or rs.is_run_ended():
 		return REASON_STATE
-	if rs.hazard_used:
-		return REASON_USED
+	var boss := _wave_boss()
+	if boss == null or not boss.can_be_targeted():
+		return REASON_STATE
 	var commander := _find_commander()
 	if commander == null:
 		return REASON_STATE
 	var health := commander.get(&"health") as HealthComponent
-	if health == null or not health.is_alive():
+	if health == null or not health.is_alive() or bool(commander.get(&"is_dead")):
 		return REASON_STATE
 	var weapon_swap := commander.get_node_or_null(^"WeaponSwap") as WeaponSwap
 	if weapon_swap != null and weapon_swap.is_wheel_open():
 		return REASON_DIALOG
 	if ScreenManager.has_dialog() or get_tree().has_group(&"frees_cursor"):
 		return REASON_DIALOG
+	var flat := Vector2(commander.global_position.x - boss.global_position.x, commander.global_position.z - boss.global_position.z)
+	if flat.length() > GameConfig.hazard_trigger_range and not _forced:
+		return REASON_FAR
 	if _room() == null:
 		return REASON_NO_ROOM
 	return &""
 
 
-## Enters the room when the rules allow it. False and nothing changes otherwise.
-func enter() -> bool:
-	if entry_refusal() != &"":
-		return false
-	if _offered_group.is_empty():
-		return false
+## Starts the fall: the camera captures the arena for one frame, then the pair is moved.
+func request_entry() -> void:
+	if _entry_pending or entry_refusal() != &"":
+		return
+	_entry_pending = true
+	var wave := event_wave
 	var room := _room()
-	_wave = _offered_wave
-	_reward_mult = _offered_multiplier
-	_mithril_rng = _wave_rng(_wave, "hazard_mithril")
-	_reset_tally()
-	_active = true
-	_move_commander_in(room)
-	var group := _offered_group.duplicate()
-	EventBus.hazard_trial_entered.emit(_wave, _group_ids(group))
-	_spawn_group(room, group)
-	_send_progress()
-	return true
-
-
-## The leave button. The result is settled at the end of the frame.
-func request_leave() -> void:
-	if not _active or TimeManager.is_paused or get_tree().paused:
+	EventBus.hazard_trial_crossing_started.emit(_find_commander().global_position)
+	# The version that reveals the other world needs one frame to capture the arena.
+	if room.reveal_arena_during_entry:
+		await get_tree().process_frame
+	if not _entry_pending:
 		return
-	_left = true
-	_queue_settle()
-
-
-func _on_leave_requested() -> void:
-	request_leave()
-
-
-## Rewards are already in RunState if the run ends during a visit.
-func _on_run_ended(_end_type: StringName, _summary: Dictionary) -> void:
-	_cancel_pending_entry()
-	if not _active:
-		return
-	_active = false
-	_disconnect_commander()
-	_clear_units()
+	_entry_pending = false
+	if wave != event_wave or not enter():
+		EventBus.hazard_trial_crossing_cancelled.emit()
 
 
 func _cancel_pending_entry() -> void:
@@ -229,17 +254,66 @@ func _cancel_pending_entry() -> void:
 		EventBus.hazard_trial_crossing_cancelled.emit()
 
 
-func _reset_tally() -> void:
-	_units.clear()
-	_done.clear()
-	_kills = 0
-	_gold = 0
-	_mithril = 0
-	_xp = 0.0
-	_died = false
-	_won = false
-	_left = false
+## Moves the commander and the boss into the room when the rules allow it. False and nothing
+## changes otherwise.
+func enter() -> bool:
+	if entry_refusal() != &"":
+		return false
+	var room := _room()
+	_arena_boss = _wave_boss()
+	_wave = event_wave
+	_fallen_wave = event_wave
+	_boss_dead = false
+	_hero_dead = false
 	_settle_queued = false
+	var rs := _run_state()
+	if rs != null:
+		rs.hazard_used = true
+	_active = true
+	_move_commander_in(room)
+	_arena_boss.set_away_in_hazard(true)
+	_spawn_room_boss(room)
+	TimeManager.set_arena_scale(GameConfig.hazard_arena_time_scale)
+	EventBus.hazard_trial_entered.emit(_wave, [_room_boss.data.id if _room_boss.data != null else &""])
+	_spawn_pillars(room)
+	return true
+
+
+func _spawn_room_boss(room: HazardRoom) -> void:
+	var boss := _room_boss_scene().instantiate() as BossEnemy
+	boss.in_hazard_room = true
+	boss.in_hazard_trial = true
+	boss.spawn_grace = false
+	boss.is_in_spawn_zone = false
+	wave_manager.apply_wave_scale_to(boss, _wave, wave_manager.boss_hp_scale(_wave), GameConfig.hazard_boss_damage_mult)
+	add_child(boss)
+	var centre := room.get_commander_spawn()
+	if centre != null:
+		boss.global_transform = Transform3D(centre.global_basis, centre.global_transform * BOSS_START_OFFSET)
+		boss.look_at(centre.global_position, Vector3.UP, true)
+	boss.import_hp_state(_arena_boss.export_hp_state())
+	boss.change_state(Enums.EnemyState.ADVANCE)
+	boss.state_changed.connect(_on_room_boss_state_changed)
+	_room_boss = boss
+	EventBus.enemy_spawned.emit(boss)
+
+
+## The scene of the boss the commander fights on the arena, so the room always holds that same
+## boss. The wave's boss scene only when the arena boss came from no scene file.
+func _room_boss_scene() -> PackedScene:
+	var path := _arena_boss.scene_file_path if is_instance_valid(_arena_boss) else ""
+	if path != "" and ResourceLoader.exists(path):
+		var scene := load(path) as PackedScene
+		if scene != null:
+			return scene
+	return wave_manager.get_boss_scene(_wave)
+
+
+func _spawn_pillars(room: HazardRoom) -> void:
+	_pillars = PillarSequence.new()
+	_pillars.name = "Pillars"
+	add_child(_pillars)
+	_pillars.setup(room.get_enemy_spawns(), _room_boss, _commander, _wave_rng(_wave, "hazard_pillars"))
 
 
 func _move_commander_in(room: HazardRoom) -> void:
@@ -250,7 +324,6 @@ func _move_commander_in(room: HazardRoom) -> void:
 	var spawn := room.get_commander_spawn()
 	if spawn != null:
 		_commander.global_position = spawn.global_position
-		_commander.reset_physics_interpolation()
 	if _commander is CharacterBody3D:
 		(_commander as CharacterBody3D).velocity = Vector3.ZERO
 	var health := _commander.get(&"health") as HealthComponent
@@ -263,7 +336,6 @@ func _move_commander_out() -> void:
 	if not is_instance_valid(_commander):
 		return
 	_commander.global_transform = _commander_return
-	_commander.reset_physics_interpolation()
 	if _commander is CharacterBody3D:
 		(_commander as CharacterBody3D).velocity = Vector3.ZERO
 
@@ -276,114 +348,19 @@ func _disconnect_commander() -> void:
 		health.died.disconnect(_on_commander_died)
 
 
-## The group at the pads of the room, the boss on the large pad. Same data and wave scale as
-## the units of this wave outside. They go straight for the commander.
-func _spawn_group(room: HazardRoom, group: Array[Dictionary]) -> void:
-	var boss_pad := room.get_boss_spawn()
-	# With a boss on the large pad the others share the remaining pads.
-	var pads := room.get_enemy_spawns()
-	if not group.is_empty() and group[0]["boss"] and pads.size() > 1:
-		pads.erase(boss_pad)
-	var pad_index := 0
-	var hp_factor := 1.0 + GameConfig.hazard_hp_mult_step * (_reward_mult - 1)
-	var damage_factor := 1.0 + GameConfig.hazard_damage_mult_step * (_reward_mult - 1)
-	for entry in group:
-		var unit := (entry["scene"] as PackedScene).instantiate() as Enemy
-		if unit == null:
-			continue
-		var pad: Marker3D = boss_pad
-		var row := 0
-		if not entry["boss"] and not pads.is_empty():
-			pad = pads[pad_index % pads.size()]
-			row = floori(float(pad_index) / pads.size())
-			pad_index += 1
-		unit.in_hazard_room = true
-		if &"in_hazard_trial" in unit:
-			unit.set(&"in_hazard_trial", true)
-		unit.spawn_grace = false
-		unit.is_in_spawn_zone = false
-		wave_manager.apply_wave_scale_to(unit, _wave, hp_factor, damage_factor)
-		add_child(unit)
-		if pad != null:
-			unit.global_transform = pad.global_transform
-			if row > 0 and is_instance_valid(_commander):
-				unit.global_position = pad.global_position.move_toward(_commander.global_position, row * room.extra_spawn_spacing)
-		unit.change_state(Enums.EnemyState.ADVANCE)
-		unit.state_changed.connect(_on_unit_state_changed.bind(unit))
-		unit.tree_exiting.connect(_on_unit_gone.bind(unit))
-		_units.append(unit)
-		EventBus.enemy_spawned.emit(unit)
+# --- End ---------------------------------------------------------------------------------------
 
-
-func _on_unit_state_changed(new_state: Enums.EnemyState, _old: Enums.EnemyState, unit: Enemy) -> void:
-	if new_state != Enums.EnemyState.DEAD:
+func _on_room_boss_state_changed(new_state: Enums.EnemyState, _old: Enums.EnemyState) -> void:
+	if new_state != Enums.EnemyState.DEAD or not _active:
 		return
-	# A unit that blew itself up is done but was not killed: no gold, no XP, no kill.
-	if unit.self_destructed:
-		_mark_done(unit, false)
-	# A killed Captain pays now but is done only once its blast went off.
-	elif unit.blast_pending:
-		_count_kill(unit)
-		_send_progress()
-		unit.blast_done.connect(_mark_done.bind(unit, false), CONNECT_ONE_SHOT)
-	else:
-		_mark_done(unit, true)
-
-
-## A unit freed without dying (removed by its own code) is done but is not a kill.
-func _on_unit_gone(unit: Enemy) -> void:
-	if _active and not unit.is_dead:
-		_mark_done(unit, false)
-
-
-func _count_kill(unit: Enemy) -> void:
-	var rs := _run_state()
-	if not _active or rs == null or rs.is_run_ended() or wave_manager._check_run_lost() or unit.data == null:
-		return
-	_kills += 1
-	var base_gold := GameConfig.wave_rewards.get_boss_gold(_wave) if unit.is_boss() \
-		else GameConfig.wave_rewards.get_kill_gold(unit.data.gold_reward, _wave, false)
-	var gold_manager := get_tree().get_first_node_in_group(&"gold_manager") as GoldManager
-	if gold_manager != null:
-		_gold += gold_manager.add_kill_gold(base_gold * _reward_mult * (1.0 + wave_manager._gold_pct_total()), true, unit.global_position)
-	var xp := _xp_for(unit)
-	var tracker := wave_manager.get_xp_tracker() as XpTracker
-	if tracker != null:
-		_xp += tracker.add_xp(xp)
-	if not unit.is_boss():
-		var basic: bool = unit.data.id in [&"grunt", &"archer"]
-		var chance := GameConfig.mithril_drop_pct_basic if basic else GameConfig.mithril_drop_pct_other
-		if _mithril_rng.randf() < minf(1.0, chance * _reward_mult):
-			rs.add_mithril(1)
-			_mithril += 1
-
-
-func _mark_done(unit: Enemy, killed: bool) -> void:
-	if not _active:
-		return
-	var id := unit.get_instance_id()
-	if _done.has(id):
-		return
-	_done[id] = true
-	if killed:
-		_count_kill(unit)
-	_send_progress()
-	if _done.size() >= _units.size():
-		_won = true
-		_queue_settle()
-
-
-func _xp_for(unit: Enemy) -> float:
-	var base := 0
-	if unit.data != null and &"xp_value" in unit.data:
-		base = int(unit.data.get(&"xp_value"))
-	return float(base) * GameConfig.xp_commander_pct * GameConfig.wave_rewards.get_xp_mult(_wave) * _reward_mult
+	_boss_dead = true
+	_queue_settle()
 
 
 func _on_commander_died() -> void:
 	if not _active:
 		return
-	_died = true
+	_hero_dead = true
 	_queue_settle()
 
 
@@ -394,36 +371,67 @@ func _queue_settle() -> void:
 	_settle.call_deferred()
 
 
-## End of frame: one result, DIED over CLEARED over LEFT.
+## End of frame: a boss that died wins over a commander that fell the same frame; the commander
+## still goes down outside after it.
 func _settle() -> void:
 	_settle_queued = false
 	if not _active:
 		return
-	var result := LEFT
-	if _died:
-		result = DIED
-	elif _won:
-		result = CLEARED
-	elif not _left:
-		return
-	_finish(result)
+	if _boss_dead:
+		_finish(BOSS_DIED)
+	elif _hero_dead:
+		_finish(HERO_DIED)
 
 
 func _finish(result: StringName) -> void:
 	_active = false
-	_clear_units()
-	var rs := _run_state()
-	if rs != null:
-		rs.hazard_used = true
+	var boss_state := {}
+	if is_instance_valid(_room_boss) and not _boss_dead:
+		boss_state = _room_boss.export_hp_state()
+	_clear_room()
+	TimeManager.set_arena_scale(1.0)
 	_move_commander_out()
 	if is_instance_valid(_commander):
 		var state := _commander.get_node_or_null(^"HazardTrialState") as HazardTrialState
 		if state != null:
 			state.restore_outside()
-		# A fall in the room is a fall like any other, paid and revived once the visit is over.
-		if result == DIED and _commander.has_method(&"die"):
-			_commander.call(&"die")
-	EventBus.hazard_trial_exited.emit(result, _kills, _gold, _xp, _mithril)
+	var arena_boss := _arena_boss
+	_arena_boss = null
+	if is_instance_valid(arena_boss):
+		arena_boss.set_away_in_hazard(false)
+		if _boss_dead:
+			arena_boss.kill_as_commander()
+		elif not boss_state.is_empty():
+			arena_boss.import_hp_state(boss_state)
+	EventBus.hazard_trial_exited.emit(result, 0, 0, 0.0, 0)
+	if _hero_dead and is_instance_valid(_commander) and _commander.has_method(&"die"):
+		_commander.call(&"die")
+
+
+## Rewards are in RunState already; the room and the slow arena are dropped.
+func _on_run_ended(_end_type: StringName, _summary: Dictionary) -> void:
+	_cancel_pending_entry()
+	if not _active:
+		return
+	_active = false
+	_disconnect_commander()
+	_clear_room()
+	TimeManager.set_arena_scale(1.0)
+	if is_instance_valid(_arena_boss):
+		_arena_boss.set_away_in_hazard(false)
+	_arena_boss = null
+	EventBus.hazard_trial_exited.emit(RUN_ENDED, 0, 0, 0.0, 0)
+
+
+func _clear_room() -> void:
+	if is_instance_valid(_pillars):
+		_pillars.queue_free()
+	_pillars = null
+	if is_instance_valid(_room_boss):
+		if _room_boss.state_changed.is_connected(_on_room_boss_state_changed):
+			_room_boss.state_changed.disconnect(_on_room_boss_state_changed)
+		_room_boss.queue_free()
+	_room_boss = null
 
 
 func _on_fortress_hp_changed(hp: int, _max_hp: int, delta: int) -> void:
@@ -431,23 +439,6 @@ func _on_fortress_hp_changed(hp: int, _max_hp: int, delta: int) -> void:
 		return
 	_next_fortress_alert = TimeManager.game_time + GameConfig.hazard_fortress_alert_cooldown
 	EventBus.hazard_fortress_attacked.emit()
-
-
-func _send_progress() -> void:
-	EventBus.hazard_trial_progress.emit(_units.size() - _done.size(), _units.size(), _gold, _xp)
-
-
-func _clear_units() -> void:
-	for unit in _units:
-		if is_instance_valid(unit):
-			if unit.tree_exiting.is_connected(_on_unit_gone):
-				unit.tree_exiting.disconnect(_on_unit_gone)
-			unit.queue_free()
-	_units.clear()
-
-
-func _group_ids(group: Array[Dictionary]) -> Array:
-	return group.map(func(entry: Dictionary) -> StringName: return entry["id"])
 
 
 func _find_commander() -> Node3D:

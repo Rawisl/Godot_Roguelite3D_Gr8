@@ -272,6 +272,18 @@ hud.hazard.used,Đã dùng ở wave này
 hud.hazard.leave,Rời thử thách
 hud.commander_room,Chỉ huy (trong thử thách)
 alert.hazard.left,Đã rời thử thách
+hud.hazard.no_event,Wave này không có sự kiện Hazard
+hud.hazard.far,Cần đứng gần boss
+alert.hazard.event,Boss có thể kéo bạn vào Hazard
+alert.hazard.event_sub,Áp sát đánh boss để rơi vào phòng thử thách
+alert.hazard.entered,Rơi vào Hazard Trial
+alert.hazard.entered_sub,Phá cọc theo thứ tự từ thấp đến cao
+alert.hazard.wrong_pillar,Sai thứ tự cọc
+alert.hazard.pillars_cleared,Phá hết cọc
+alert.hazard.pillars_cleared_sub,Boss mất nhiều máu và bị choáng
+alert.hazard.boss_died,Đã hạ boss trong Hazard
+alert.hazard.hero_died,Gục trong Hazard
+alert.hazard.hero_died_sub,Boss trở lại sân đấu với lượng máu còn lại
 alert.hazard.rewards,"+{mithril} Mithril
 +{gold} vàng
 +{xp} XP"

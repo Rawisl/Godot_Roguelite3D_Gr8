@@ -86,8 +86,15 @@ static func _b(cond: bool) -> float:
 
 ## Score of every action (0 = not possible right now).
 static func score_all(s: Situation, d: CentipedeBossData) -> Dictionary:
-	# A committed push ignores the commander, until the hits pile up and bring the fight back.
-	var fight := _b(s.engaged) * (s.hurt_pressure if s.push_committed else 1.0)
+	# A committed push ignores the commander, until the hits pile up and bring the fight back. Past
+	# the commitment, a boss pushing on turns back only for a commander that hurts it or stands
+	# where a move reaches; one merely nearby no longer pulls it round every few seconds.
+	var in_reach := _b(s.in_slash or s.in_spit_reach)
+	var fight := _b(s.engaged)
+	if s.push_committed:
+		fight *= s.hurt_pressure
+	elif s.pushing:
+		fight *= maxf(s.hurt_pressure, in_reach)
 	var front := _b(s.in_front)
 	var in_slash := _b(s.in_slash)
 	var buff_face := d.dash_buff_face_mult if s.dash_buff else 1.0
