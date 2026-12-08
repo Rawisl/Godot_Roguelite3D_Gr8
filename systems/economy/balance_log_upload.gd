@@ -53,15 +53,27 @@ func flush() -> int:
 			kept.append(entry)
 			continue
 		var response: Dictionary = await _auth.rest(HTTPClient.METHOD_POST, PATH_BALANCE_LOGS,
-				entry.get("row", {}), true, "return=minimal")
+				_row_for_server(entry.get("row", {})), true, "return=minimal")
 		if response.get("ok", false):
 			sent += 1
 		else:
+			Log.warn("balance", "BalanceLogUpload: run not sent (%s, status %s), kept for later"
+					% [response.get("error", ""), response.get("status", "")])
 			kept.append(entry)
 			stopped = true
 	_write(kept)
 	_flushing = false
 	return sent
+
+
+## The queue comes back from JSON with every number as a float: the whole-number columns go out as
+## ints, since Postgres refuses "3.0" for an int column.
+static func _row_for_server(row: Dictionary) -> Dictionary:
+	var result := row.duplicate()
+	for key in ["seed", "waves_cleared"]:
+		if result.has(key):
+			result[key] = int(result[key])
+	return result
 
 
 ## Runs still waiting, for every account.

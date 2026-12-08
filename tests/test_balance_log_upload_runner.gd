@@ -94,6 +94,10 @@ func test_signed_in_run_goes_out() -> void:
 		and int(body.get("seed", 0)) == 42 and body.get("run") is Dictionary,
 		"The row carries the summary columns and the whole run")
 	assert_true(not body.has("user_id"), "The row leaves user_id to the server's auth.uid()")
+	# The queue is read back from JSON, where every number is a float; whole-number columns must go out
+	# as ints, or Postgres refuses "3.0" for an int column.
+	assert_true(typeof(body.get("seed")) == TYPE_INT and typeof(body.get("waves_cleared")) == TYPE_INT,
+		"seed and waves_cleared go out as whole numbers")
 
 
 func test_failure_keeps_the_run() -> void:

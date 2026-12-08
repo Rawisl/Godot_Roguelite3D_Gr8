@@ -277,7 +277,7 @@ func _on_run_ended(end_type: StringName, summary: Dictionary) -> void:
 	var waves := get_waves()
 	var run := {
 		"source": "player",
-		"version": str(ProjectSettings.get_setting("application/config/version", "")),
+		"version": GameConfig.game_version,
 		"recorded_at": Time.get_datetime_string_from_system(true),
 		"seed": int(summary.get("run_seed", 0)),
 		"result": String(end_type),
