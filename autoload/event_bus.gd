@@ -141,14 +141,17 @@ signal tutorial_completed  # emitted when tutorial_done flag is saved
 
 #-----------------------Weapons and Hazard Trial-----------------------#
 signal weapon_gained(weapon_id: StringName)  # RunState -> UI, HUD
-signal hazard_trial_entered(wave_index: int, enemy_types: Array)  # Wave -> UI, Camera, Combat
+signal hazard_trial_entered(wave_index: int, enemy_types: Array)  # Wave -> UI, Camera, Combat. enemy_types: the boss id
 signal hazard_trial_crossing_started(origin: Vector3)  # Trial -> Camera: hold the view and capture the arena
 signal hazard_trial_crossing_cancelled  # Trial -> Camera: entry was interrupted before the transfer
 signal hazard_trial_crossing_finished  # Camera -> UI: the world reveal is done
-signal hazard_trial_exited(reason: StringName, kills: int, gold: int, xp: float, mithril: int)  # reason: CLEARED | LEFT | DIED, for display only; sent after the HP penalty
-signal hazard_trial_offered(wave_index: int, reward_mult: int, group_size: int, enemy_types: Array)  # Wave -> UI: the reward multiplier and the group of this wave
-signal hazard_trial_progress(remaining: int, total: int, gold: int, xp: float)  # Wave -> UI: enemies not done yet, gold and XP of this visit
-signal hazard_leave_requested  # UI (Leave button) -> Wave: leave the room now
+signal hazard_trial_exited(reason: StringName, kills: int, gold: int, xp: float, mithril: int)  # reason: BOSS_DIED | HERO_DIED | RUN_ENDED; the numbers stay 0 (the boss pays on the arena)
+signal hazard_event_rolled(wave_index: int, active: bool)  # Wave -> UI: whether this boss wave can pull the fight into the Hazard room
+signal hazard_pillar_charging(order: int, charge_time: float)  # Hazard -> UI, Audio: pillar `order` (1-based) charges its beam
+signal hazard_pillar_fired(order: int, hit: bool)  # Hazard -> UI, Audio
+signal hazard_pillar_broken(order: int)  # Hazard -> UI, Audio: the right pillar was cut
+signal hazard_pillar_wrong_hit(order: int)  # Hazard -> UI, Audio: a pillar cut out of order, nothing breaks
+signal hazard_pillars_cleared  # Hazard -> UI, Audio: all pillars broken, the boss loses HP and is stunned
 #------------------------------------------------------#
 
 #-----------------------Town and revive-----------------------#

@@ -437,9 +437,9 @@ func test_hazard_offered_after_countdown() -> void:
 	print("\n[CASE] test_hazard_offered_after_countdown")
 	await _setup()
 	_tick(10.0)
-	assert_true(_wm.hazard_trial._offered_wave == 0, "No Hazard offer during the opening countdown")
+	assert_true(_wm.hazard_trial.event_wave == 0, "No Hazard event during the opening countdown")
 	_tick(GameConfig.opening_countdown - 10.0)
-	assert_true(_started == [1] and _wm.hazard_trial._offered_wave == 1, "Wave 1 opens the first Hazard offer")
+	assert_true(_started == [1] and _wm.hazard_trial.event_wave == 0, "Wave 1 is not a boss wave: no Hazard event")
 	await _teardown()
 
 
