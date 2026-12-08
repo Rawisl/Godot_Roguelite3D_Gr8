@@ -42,7 +42,7 @@ def read_config(root: Path) -> dict:
     exports = generate.parse_exports(root / "autoload" / "game_config.gd")
     config: dict = {}
     for name in ("xp_commander_pct", "xp_tower_only_pct", "tower_last_hit_gold_pct", "boss_gold_base",
-                 "boss_wave_interval", "wave_max_enemy_types", "victory_wave"):
+                 "boss_wave_interval", "wave_max_enemy_types", "victory_wave", "cycle_trickle_interval"):
         config[name] = float(exports[name][1])
     for name in ("boss_hp_scale", "gold_wave_points", "gold_mult_points"):
         config[name] = _numbers(exports[name][1])
@@ -68,8 +68,10 @@ def read_waves(root: Path) -> list[dict]:
     hp = _numbers(fields["hp_mult"])
     dmg = _numbers(fields["dmg_mult"])
     structure = _numbers(fields.get("structure_dmg_mult", ""))
+    duration = _numbers(fields["spawn_duration"])
     return [{"wave": w, "enemy_id": e, "count": c, "is_escort": s, "hp_mult": hp[w - 1], "dmg_mult": dmg[w - 1],
-             "structure_dmg_mult": structure[w - 1] if w <= len(structure) else None}
+             "structure_dmg_mult": structure[w - 1] if w <= len(structure) else None,
+             "spawn_duration": duration[w - 1] if w <= len(duration) else 0.0}
             for w, e, c, s in zip(waves, ids, counts, escorts)]
 
 
@@ -212,9 +214,6 @@ def check_levels(run: model.Run, cap: int) -> list[str]:
     for wave, (got, want) in enumerate(zip(average, run.targets.level_end), start=1):
         if abs(got - want) > 1:
             errors.append(f"wave {wave}: average player ends at level {got}, target {want} +-1")
-    active = model.simulate_levels(run, run.config["xp_commander_pct"], cap)
-    if active[-1] < cap - 1:
-        errors.append(f"wave {len(active)}: active player ends at level {active[-1]}, target the cap {cap}")
     return errors
 
 

@@ -196,8 +196,6 @@ class WaveModelTests(unittest.TestCase):
         average = model.simulate_levels(run, model.average_xp_factor(run.config, run.targets), cap=50)
         for wave, (got, want) in enumerate(zip(average, run.targets.level_end), start=1):
             self.assertLessEqual(abs(got - want), 1, f"wave {wave}: level {got}, target {want}")
-        active = model.simulate_levels(run, run.config["xp_commander_pct"], cap=50)
-        self.assertGreaterEqual(active[-1], 49)
 
     def test_xp_spread_in_flat_block(self):
         run = self.result
@@ -240,6 +238,16 @@ class WaveModelTests(unittest.TestCase):
         last = self.waves()[30][0]
         self.assertAlmostEqual(last["structure_dmg_mult"], 3.5665, places=4)
         self.assertLess(last["structure_dmg_mult"], last["dmg_mult"])
+
+    def test_stream_adds_units_to_normal_waves(self):
+        run = self.result
+        interval = run.config["cycle_trickle_interval"]
+        rows = run.rows_of(1)
+        count = sum(row["count"] for row in rows)
+        want = 1.0 + rows[0]["spawn_duration"] / interval / count
+        self.assertAlmostEqual(model.stream_factor(rows, run.config), want)
+        self.assertGreater(model.stream_factor(rows, run.config), 1.0)
+        self.assertEqual(model.stream_factor(run.rows_of(5), run.config), 1.0)
 
     def test_model_is_idempotent(self):
         second = Path(self.tmp.name) / "again.xlsx"

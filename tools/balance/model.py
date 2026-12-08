@@ -260,6 +260,7 @@ def game_numbers() -> dict[str, float]:
         "boss_wave_interval": generate.config_number("boss_wave_interval", "int"),
         "wave_max_enemy_types": generate.config_number("wave_max_enemy_types", "int"),
         "victory_wave": generate.config_number("victory_wave", "int"),
+        "cycle_trickle_interval": generate.config_number("cycle_trickle_interval", "float"),
     }
 
 
@@ -411,14 +412,28 @@ def xp_targets(targets: Targets, stats: dict) -> list[float]:
     return totals
 
 
-def _base_xp(rows: list[dict], enemies: dict, boss_xp: dict) -> float:
+def stream_factor(rows: list[dict], config: dict) -> float:
+    """Units of a normal wave counting the cycle's background stream: while its flag runs the game
+    adds one unit of the flag's own mix every cycle_trickle_interval seconds. The flag is taken to
+    run for its spawn duration. Boss waves have no stream."""
+    if not rows or any(row["enemy_id"] in BOSS_IDS for row in rows):
+        return 1.0
+    count = sum(int(row["count"]) for row in rows)
+    duration = float(rows[0].get("spawn_duration") or 0.0)
+    interval = float(config.get("cycle_trickle_interval") or 0.0)
+    if count <= 0 or interval <= 0.0:
+        return 1.0
+    return 1.0 + duration / interval / count
+
+
+def _base_xp(rows: list[dict], enemies: dict, boss_xp: dict, config: dict) -> float:
     total = 0.0
     for row in rows:
         if row["enemy_id"] in BOSS_IDS:
             total += boss_xp.get(row["enemy_id"], BOSS_XP_DEFAULT) * row["count"]
         else:
             total += int(enemies[row["enemy_id"]]["xp_value"]) * row["count"]
-    return total
+    return total * stream_factor(rows, config)
 
 
 def _base_gold(rows: list[dict], enemies: dict, config: dict, targets: Targets) -> float:
@@ -429,7 +444,7 @@ def _base_gold(rows: list[dict], enemies: dict, config: dict, targets: Targets) 
             total += config["boss_gold_base"]
         else:
             total += int(enemies[row["enemy_id"]]["gold_reward"]) * row["count"] * factor
-    return total
+    return total * stream_factor(rows, config)
 
 
 def _ceil4(value: float) -> float:
@@ -472,7 +487,7 @@ class Run:
 
 
 def wave_xp(run: Run, wave: int, factor: float) -> float:
-    return _base_xp(run.rows_of(wave), run.enemies, run.boss_xp) * run.xp_mult[wave - 1] * factor
+    return _base_xp(run.rows_of(wave), run.enemies, run.boss_xp, run.config) * run.xp_mult[wave - 1] * factor
 
 
 def wave_gold(run: Run, wave: int) -> float:
@@ -548,7 +563,7 @@ def apply_model(book_path: Path) -> list[str]:
         for wave in range(1, len(targets.level_end) + 1):
             wave_rows = [row for row in rows if row["wave"] == wave]
             need = xp_goal[wave - 1] - (xp_goal[wave - 2] if wave >= 2 else 0.0)
-            xp_mult.append(_ceil4(need / (_base_xp(wave_rows, enemies, boss_xp) * factor)))
+            xp_mult.append(_ceil4(need / (_base_xp(wave_rows, enemies, boss_xp, config) * factor)))
             gold = gold_target(targets, reward, wave)
             gold_mult.append(_ceil4(gold / _base_gold(wave_rows, enemies, config, targets)))
             units = ", ".join(f"{row['enemy_id']} x{row['count']}" for row in wave_rows)
