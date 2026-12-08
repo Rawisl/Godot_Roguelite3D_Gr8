@@ -5,8 +5,7 @@ signal weapons_requested
 
 func _ready() -> void:
 	%Title.text = tr(&"hud.commander")
-	%TitleIcon.texture = preload("res://art/icons/frontline_mode_with_border_icon.png")
-	%TitleIcon.show()
+	%TitleIcon.texture = preload("res://art/icons/frontline_mode_icon.png")
 
 	%CloseButton.focus_mode = Control.FOCUS_NONE
 	%CloseButton.pressed.connect(closed.emit)

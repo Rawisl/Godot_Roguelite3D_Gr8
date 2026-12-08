@@ -5,83 +5,160 @@
 [ext_resource type="PackedScene" uid="uid://b7gd50blmpq8e" path="res://ui/hud/parts/passive_row.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/weapon_slot.tscn" id="4"]
 [ext_resource type="PackedScene" uid="uid://bu7riqj51mrjy" path="res://ui/hud/parts/skill_bar.tscn" id="active"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Bold.ttf" id="5_bold"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf" id="6_semi"]
+
+[sub_resource type="StyleBoxFlat" id="inset"]
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 14.0
+bg_color = Color(0.05098, 0.05882, 0.07451, 0.45)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.9686, 0.8941, 0.749, 0.15)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="track"]
+bg_color = Color(0.05098, 0.05882, 0.07451, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.05098, 0.05098, 0.05882, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxFlat" id="HealthFill"]
-bg_color = Color(0.39, 0.81, 0.59, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_left = 4
-corner_radius_bottom_right = 4
+bg_color = Color(0.702, 0.149, 0.1176, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxFlat" id="ExperienceFill"]
-bg_color = Color(0.94, 0.76, 0.34, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_left = 4
-corner_radius_bottom_right = 4
+bg_color = Color(0.9098, 0.6902, 0.2902, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxEmpty" id="none"]
 
 [node name="CharacterPanel" instance=ExtResource("1")]
-custom_minimum_size = Vector2(370, 0)
+custom_minimum_size = Vector2(400, 0)
 script = ExtResource("2")
 
 [node name="Level" type="Label" parent="VBoxContainer" index="1"]
 unique_name_in_owner = true
-theme_override_colors/font_color = Color(0.94, 0.78, 0.41, 1)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9098, 0.7608, 0.3529, 1)
+theme_override_fonts/font = ExtResource("5_bold")
 theme_override_font_sizes/font_size = 20
 
-[node name="Stats" type="VBoxContainer" parent="VBoxContainer" index="2"]
-theme_override_constants/separation = 5
+[node name="Stats" type="PanelContainer" parent="VBoxContainer" index="2"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("inset")
 
-[node name="HealthRow" type="HBoxContainer" parent="VBoxContainer/Stats"]
+[node name="StatsBox" type="VBoxContainer" parent="VBoxContainer/Stats"]
+layout_mode = 2
+theme_override_constants/separation = 6
 
-[node name="Caption" type="Label" parent="VBoxContainer/Stats/HealthRow"]
+[node name="HealthRow" type="HBoxContainer" parent="VBoxContainer/Stats/StatsBox"]
+layout_mode = 2
+
+[node name="Caption" type="Label" parent="VBoxContainer/Stats/StatsBox/HealthRow"]
+layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
+theme_override_font_sizes/font_size = 19
 text = "character.health"
 
-[node name="Health" type="Label" parent="VBoxContainer/Stats/HealthRow"]
+[node name="Health" type="Label" parent="VBoxContainer/Stats/StatsBox/HealthRow"]
 unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_fonts/font = ExtResource("5_bold")
 theme_override_font_sizes/font_size = 20
 
-[node name="HealthBar" type="ProgressBar" parent="VBoxContainer/Stats"]
+[node name="HealthBar" type="ProgressBar" parent="VBoxContainer/Stats/StatsBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 9)
-show_percentage = false
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("track")
 theme_override_styles/fill = SubResource("HealthFill")
+show_percentage = false
+
+[node name="Gap" type="Control" parent="VBoxContainer/Stats/StatsBox"]
+custom_minimum_size = Vector2(0, 4)
+layout_mode = 2
 mouse_filter = 2
 
-[node name="ExperienceRow" type="HBoxContainer" parent="VBoxContainer/Stats"]
+[node name="ExperienceRow" type="HBoxContainer" parent="VBoxContainer/Stats/StatsBox"]
+layout_mode = 2
 
-[node name="Caption" type="Label" parent="VBoxContainer/Stats/ExperienceRow"]
+[node name="Caption" type="Label" parent="VBoxContainer/Stats/StatsBox/ExperienceRow"]
+layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
+theme_override_font_sizes/font_size = 19
 text = "character.experience"
 
-[node name="Experience" type="Label" parent="VBoxContainer/Stats/ExperienceRow"]
+[node name="Experience" type="Label" parent="VBoxContainer/Stats/StatsBox/ExperienceRow"]
 unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_fonts/font = ExtResource("5_bold")
 theme_override_font_sizes/font_size = 20
 
-[node name="ExperienceBar" type="ProgressBar" parent="VBoxContainer/Stats"]
+[node name="ExperienceBar" type="ProgressBar" parent="VBoxContainer/Stats/StatsBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 9)
-show_percentage = false
-theme_override_styles/fill = SubResource("ExperienceFill")
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
 mouse_filter = 2
+theme_override_styles/background = SubResource("track")
+theme_override_styles/fill = SubResource("ExperienceFill")
+show_percentage = false
 
 [node name="ActiveLabel" type="Label" parent="VBoxContainer" index="3"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9098, 0.7608, 0.3529, 1)
+theme_override_fonts/font = ExtResource("6_semi")
+theme_override_font_sizes/font_size = 16
 text = "reward.kind.active"
+uppercase = true
 
 [node name="SheetSkills" parent="VBoxContainer" index="4" instance=ExtResource("active")]
+layout_mode = 2
+theme_override_styles/panel = SubResource("none")
 
 [node name="PassiveLabel" type="Label" parent="VBoxContainer" index="5"]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.9098, 0.7608, 0.3529, 1)
+theme_override_fonts/font = ExtResource("6_semi")
+theme_override_font_sizes/font_size = 16
 text = "reward.kind.passive"
+uppercase = true
 
 [node name="PassiveRow" parent="VBoxContainer" index="6" instance=ExtResource("3")]
 layout_mode = 2
 
 [node name="WeaponTitle" type="Label" parent="VBoxContainer" index="7"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9098, 0.7608, 0.3529, 1)
+theme_override_fonts/font = ExtResource("6_semi")
+theme_override_font_sizes/font_size = 16
 text = "panel.weapon.title"
+uppercase = true
 
 [node name="WeaponSlot" parent="VBoxContainer" index="8" instance=ExtResource("4")]
 unique_name_in_owner = true

@@ -2,54 +2,59 @@
 
 [ext_resource type="Script" uid="uid://c8fj8rsopmm5x" path="res://ui/panels/weapon_row.gd" id="1_row"]
 [ext_resource type="Script" uid="uid://ceq7aude86luv" path="res://ui/hud/parts/sword_glyph.gd" id="9_glyph"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Bold.ttf" id="2_bold"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_normal"]
-bg_color = Color(0.1647, 0.1843, 0.2275, 1)
+bg_color = Color(0.05098, 0.05882, 0.07451, 0.55)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.2784, 0.302, 0.3529, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
+border_color = Color(0.2784, 0.302, 0.3529, 0.9)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 6
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hover"]
-bg_color = Color(0.1647, 0.1843, 0.2275, 1)
+bg_color = Color(0.1098, 0.0902, 0.0627, 0.7)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.949, 0.9373, 0.902, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
+border_color = Color(0.9686, 0.8941, 0.749, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 6
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_equipped"]
-bg_color = Color(0.1647, 0.1843, 0.2275, 1)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(0.9098, 0.7608, 0.3529, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
+bg_color = Color(0.1647, 0.1255, 0.0627, 0.85)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.7843, 0.2392, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 6
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_locked"]
-bg_color = Color(0.1647, 0.1843, 0.2275, 0.45)
+bg_color = Color(0.05098, 0.05882, 0.07451, 0.3)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.2784, 0.302, 0.3529, 0.6)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
+border_color = Color(0.2784, 0.302, 0.3529, 0.45)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 6
 
 [node name="WeaponRow" type="Button" unique_id=1739204901]
 custom_minimum_size = Vector2(0, 92)
@@ -68,14 +73,14 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 10.0
-offset_top = 10.0
-offset_right = -10.0
-offset_bottom = -10.0
+offset_left = 14.0
+offset_top = 12.0
+offset_right = -14.0
+offset_bottom = -12.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 12
 
 [node name="IconColumn" type="VBoxContainer" parent="Row"]
 layout_mode = 2
@@ -84,7 +89,7 @@ mouse_filter = 2
 theme_override_constants/separation = 2
 
 [node name="IconBox" type="Control" parent="Row/IconColumn" unique_id=1739205302]
-custom_minimum_size = Vector2(34, 34)
+custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
@@ -128,6 +133,8 @@ theme_override_constants/separation = 2
 [node name="NameLabel" type="Label" parent="Row/Column" unique_id=1739204906]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_fonts/font = ExtResource("2_bold")
 theme_override_font_sizes/font_size = 22
 autowrap_mode = 3
 
@@ -159,5 +166,5 @@ custom_minimum_size = Vector2(1, 0)
 layout_mode = 2
 size_flags_vertical = 3
 theme_type_variation = &"DimLabel"
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 18
 autowrap_mode = 3
