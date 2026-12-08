@@ -137,9 +137,9 @@ Không di chuyển node boss thật vào phòng (boss có navmesh agent lớn, t
 | `hazard_boss_attack_interval_mult` | 0.8 | Q3 |
 | `hazard_pillar_count` | 5 | |
 | `hazard_pillar_charge_times` | [3.0, 2.0, 1.0] | Vòng 3 trở đi dùng phần tử cuối |
-| `hazard_laser_lock_time` | 0.35 s | Q8, khóa hướng trước khi bắn |
+| `hazard_laser_lock_time` | 0.2 s | Q8, vẽ đường đạn và khóa hướng trước khi bắn (playtest Karth) |
 | `hazard_laser_damage_pct` | 0.10 | 10% max HP Hero |
-| `hazard_laser_width` | 1.0 m | Căn cùng tốc chạy và Dodge |
+| `hazard_laser_width` | 2.0 m | Căn cùng tốc chạy và Dodge; 1.0 m chạy bộ vẫn né được (playtest Karth) |
 | `hazard_pillar_height_min`, `hazard_pillar_height_step` | 2.0 m, 1.2 m | Cọc k cao `min + (k−1)·step`, chênh đủ rõ để nhìn |
 | `hazard_pillars_boss_hp_pct` | 0.40 | Q4 |
 | `hazard_pillars_boss_stun` | 5.0 s | Q5 |
