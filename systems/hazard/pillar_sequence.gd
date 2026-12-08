@@ -4,9 +4,10 @@ extends Node3D
 ##
 ## Each pillar gets a random order 1..N (its height shows it). In that order, one pillar at a time
 ## charges and fires one beam at the commander: hazard_pillar_charge_times[0] seconds a pillar on
-## the first round, [1] on the second, the last value from then on. The beam follows the commander
-## until hazard_laser_lock_time before it fires, then holds its line. A beam that finds the
-## commander outside an iframe takes hazard_laser_damage_pct of max HP.
+## the first round, [1] on the second, the last value from then on. While it charges only the
+## crystal glows; hazard_laser_lock_time before it fires the pillar aims at the commander once and
+## draws the line, which never turns after that. The beam runs on until it meets the floor or a
+## wall. A beam that finds the commander outside an iframe takes hazard_laser_damage_pct of max HP.
 ##
 ## Pillars break with one cut each, but only in order; a cut out of order breaks nothing. When the
 ## last one breaks the boss loses hazard_pillars_boss_hp_pct of its max HP and is stunned for
@@ -18,6 +19,10 @@ signal cleared
 const COMMANDER_RADIUS := 0.45
 ## Height of the aim point above the commander's feet.
 const AIM_HEIGHT := 1.0
+## Longest beam, for one that meets no floor or wall.
+const BEAM_MAX_LENGTH := 80.0
+## Physics layer the beam stops on: the room's floor and walls (layer 1, "world").
+const BEAM_STOP_MASK := 1
 
 var pillars: Array[HazardPillar] = []  # index = order - 1
 var next_to_break: int = 1
@@ -31,7 +36,7 @@ var _boss: BossEnemy
 var _charge_total := 0.0
 var _charge_left := 0.0
 var _locked := false
-var _locked_target := Vector3.ZERO
+var _locked_end := Vector3.ZERO
 
 
 ## Places one pillar on each spawn point (S1..S5 of the room), in an order drawn from rng.
@@ -86,9 +91,9 @@ func _physics_process(delta: float) -> void:
 	_charge_left -= delta
 	if not _locked and _charge_left <= GameConfig.hazard_laser_lock_time:
 		_locked = true
-		_locked_target = _aim_point()
+		_locked_end = beam_end(pillar, _aim_point())
+		pillar.show_aim(_locked_end)
 	pillar.set_charge(1.0 - _charge_left / maxf(_charge_total, 0.001))
-	pillar.show_aim(_locked_target if _locked else _aim_point(), _locked)
 	if _charge_left <= 0.0:
 		_fire(pillar)
 		_advance()
@@ -131,24 +136,38 @@ func _advance() -> void:
 
 
 func _fire(pillar: HazardPillar) -> void:
-	pillar.fire(_locked_target)
-	var hit := beam_hits_commander(pillar.global_position, _locked_target)
+	if not _locked:
+		_locked_end = beam_end(pillar, _aim_point())
+	pillar.fire(_locked_end)
+	var hit := beam_hits_commander(pillar.global_position, _locked_end)
 	if hit:
 		_damage_commander(pillar)
 	EventBus.hazard_pillar_fired.emit(pillar.order, hit)
 
 
+## Where a beam from the pillar's crystal through target ends: the first floor or wall it meets,
+## or BEAM_MAX_LENGTH away when it meets none.
+func beam_end(pillar: HazardPillar, target: Vector3) -> Vector3:
+	var from := pillar.get_muzzle()
+	var dir := target - from
+	if dir.length_squared() < 0.0001:
+		return target
+	var far := from + dir.normalized() * BEAM_MAX_LENGTH
+	var query := PhysicsRayQueryParameters3D.create(from, far, BEAM_STOP_MASK, [pillar.get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	return hit.position if not hit.is_empty() else far
+
+
 ## Flat test: the commander stands within half the beam width (plus its body) of the line from the
-## pillar through the locked point, up to the point where the beam ends in the floor.
-func beam_hits_commander(from: Vector3, target: Vector3) -> bool:
+## pillar to the point where the beam ends (see beam_end).
+func beam_hits_commander(from: Vector3, end: Vector3) -> bool:
 	if not is_instance_valid(_commander):
 		return false
 	var a := Vector2(from.x, from.z)
-	var b := Vector2(target.x, target.z)
+	var b := Vector2(end.x, end.z)
 	var dir := b - a
 	if dir.length_squared() < 0.0001:
 		return false
-	b += dir.normalized() * HazardPillar.BEAM_OVERSHOOT
 	var p := Vector2(_commander.global_position.x, _commander.global_position.z)
 	var closest := Geometry2D.get_closest_point_to_segment(p, a, b)
 	return p.distance_to(closest) <= GameConfig.hazard_laser_width * 0.5 + COMMANDER_RADIUS
