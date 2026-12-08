@@ -4,8 +4,9 @@ with line charts (plain SVG, opens in any browser, no library needed).
 
     python tests/wave_bot_export.py RESULTS.jsonl [MORE.jsonl ...] --out OUT_FOLDER [--players LOG.jsonl ...]
 
---players adds a third line from the run logs players sent in (balance_logs/runs.jsonl, written by
-systems/economy/run_stats_recorder.gd in the game's user folder): the median over their runs.
+--players adds a third line from the run logs of players: runs.jsonl files they sent in (written by
+systems/economy/run_stats_recorder.gd in the game's data folder) or a CSV export of the Supabase
+balance_logs table (its run column); the median over their runs.
 
 Every JSON line is one run of tests/wave_bot.tscn. For each wave the page shows the median over the
 runs that reached it, with the 25th and 75th percentiles as a band, and the target of the balance
@@ -73,8 +74,17 @@ SERIES = [
 
 
 def read_runs(paths: list[Path]) -> list[dict]:
+    """Runs from .jsonl files (one JSON run per line) or from a .csv export of the balance_logs table,
+    whose run column holds the JSON of each run."""
     runs = []
     for path in paths:
+        if path.suffix.lower() == ".csv":
+            csv.field_size_limit(1 << 30)
+            with path.open(newline="", encoding="utf-8-sig") as f:
+                for row in csv.DictReader(f):
+                    if row.get("run"):
+                        runs.append(json.loads(row["run"]))
+            continue
         for line in path.read_text(encoding="utf-8").splitlines():
             if line.strip():
                 runs.append(json.loads(line))

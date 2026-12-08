@@ -79,7 +79,7 @@ Bot chơi thế nào:
 
 Luật riêng của bot, không phải luật game: chỉ huy chết không làm thành mất máu, hồi sinh ngay, và nếu 1.5 s đi không được (kẹt ngoài navmesh hoặc trên mảnh navmesh không nối tới đích) thì được đặt lại về chỗ đi tiếp được (ghi trong `unsticks`).
 
-Chạy nhiều seed cùng lúc: `tests/run_wave_bot.ps1 -Godot $godot -Parallel 4 -Out ...`. Mỗi tiến trình Godot chiếm khoảng một nhân CPU.
+Chạy nhiều seed và xuất báo cáo: `tests/run_balance_report.ps1` (mục 9). `tests/run_wave_bot.ps1` là bộ chạy cũ, cố định một tổ hợp soak, AFK và Frontline 15 wave; không dùng cho báo cáo theo wave. Mỗi tiến trình Godot chiếm khoảng một nhân CPU.
 
 ## 5. Bot nhóm quái: `tests/group_bot.tscn`
 
@@ -93,14 +93,16 @@ Tham số: `-Groups`, `-Blocks`, `-Seeds`, `-DamageMult`, `-StrongDamageMult` (c
 
 ## 6. Log của người chơi thật
 
-`systems/economy/run_stats_recorder.gd` ghi cùng các cột như bot trong mọi trận. Hết run, nó thêm một dòng JSON vào `balance_logs/runs.jsonl` trong thư mục dữ liệu của game; trên Windows là `%APPDATA%\Godot\app_userdata\EndlessWar\balance_logs\runs.jsonl`. Dòng có phiên bản game, seed, kết quả và số theo wave; không có tên hay tài khoản. Scene cheat và scene bot chặn ghi save nên không ghi log.
+`systems/economy/run_stats_recorder.gd` ghi cùng các cột như bot trong mọi trận. Hết run, nó thêm một dòng JSON vào `balance_logs/runs.jsonl` trong thư mục dữ liệu của game; trên Windows là `%APPDATA%\EndlessWar\balance_logs\runs.jsonl` (project dùng thư mục dữ liệu riêng `EndlessWar`). Dòng có phiên bản game, seed, kết quả và số theo wave; không có tên hay tài khoản. Scene cheat và scene bot chặn ghi save nên không ghi log.
 
 Người chơi đã đăng nhập còn được gửi run lên bảng `balance_logs` của Supabase (`systems/economy/balance_log_upload.gd`, `backend/008_balance_logs.sql`, `docs/REQUEST_BALANCE_LOG_UPLOAD.md`). Bảng giữ 100 run chung cho mọi người chơi, chia ba nhóm theo số wave đã qua. Khách không gửi.
 
-Người test chưa đăng nhập gửi file `runs.jsonl` của mình về. Gom và vẽ:
+Lấy log từ Supabase: Table Editor, mở bảng `balance_logs`, bấm Export → Export as CSV (hoặc chạy `select * from public.balance_logs order by created_at` trong SQL Editor rồi Export → Download CSV). `wave_bot_export.py` đọc thẳng file `.csv` này, lấy cột `run`.
+
+Người test chưa đăng nhập gửi file `runs.jsonl` của mình về. Gom và vẽ (trộn được `.jsonl` và `.csv`):
 
 ```powershell
-python tests/wave_bot_export.py "$env:TEMP\wave_bot.jsonl" --players player1_runs.jsonl player2_runs.jsonl --out "$env:TEMP\bot_report"
+python tests/wave_bot_export.py "$env:TEMP\wave_bot.jsonl" --players balance_logs_rows.csv player1_runs.jsonl --out "$env:TEMP\bot_report"
 ```
 
 ## 7. Báo cáo: `tests/wave_bot_export.py`
@@ -129,3 +131,31 @@ Hai số thời gian, tính bằng giây game:
 - Bot là người chơi chủ động gần tối đa: đánh trúng khoảng 90% quân, không bỏ chạy. Người chơi thật thường thấp cấp hơn bot và mất máu thành nhiều hơn.
 - Gold wave cuối mỗi chu kỳ (4, 9, ...) cao hơn mục tiêu vì có thưởng dọn sớm.
 - Cùng một seed chạy hai lần có thể ra kết quả khác; đọc xu hướng trên nhiều seed (20 trở lên), không đọc một run.
+
+## 9. Quy trình lập báo cáo
+
+Chạy từ gốc repo, trong PowerShell. Tắt Godot editor đang mở repo này hoặc reload scene trước.
+
+```powershell
+$godot = "D:\Godot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe"
+```
+
+1. Sau khi pull hoặc đổi nhánh, import một lần: `& $godot --headless --path . --import`.
+2. Nếu đổi mục tiêu hay số: sửa sheet `target_*` hoặc `GameConfig`, rồi chạy `model.py`, `generate.py`, `check_targets.py` và test Python (mục 3). `check_targets.py` phải in `all balance targets met`.
+3. Chạy runner liên quan và main scene không có lỗi đỏ.
+4. Chạy bot và xuất báo cáo:
+
+   ```powershell
+   .\tests\run_balance_report.ps1 -Godot $godot -Runs 20 -Waves 30 -Parallel 6 -Out "$env:TEMP\balance_report"
+   ```
+
+   20 run để xem nhanh (khoảng 30–60 phút), 100 run để chốt số (vài giờ). `-FirstSeed` đổi dải seed. Kết quả: `wave_bot.jsonl`, `wave_bot_report.html`, `wave_bot_report.csv` và log từng seed trong thư mục `-Out`.
+5. Nếu cần đo nhóm quái: `.\tests\run_group_bot.ps1` (mục 5).
+6. Thêm số người chơi: xuất bảng `balance_logs` ra CSV (mục 6), gom thêm `runs.jsonl` người test gửi, rồi xuất lại báo cáo mà không chạy lại bot:
+
+   ```powershell
+   .\tests\run_balance_report.ps1 -Godot $godot -Out "$env:TEMP\balance_report" -SkipBot -Players balance_logs_rows.csv player1_runs.jsonl
+   ```
+
+7. Mở `wave_bot_report.html`, đọc theo mục 8: cấp, gold, thời gian hạ boss so với mục tiêu; damage vào thành theo loại quân; wave sập thành.
+8. Ghi một mục vào `BALANCE_LOG.md`: số đã đổi (file, cũ, mới), lý do, số đo trước và sau (số run, seed, kết quả chính).
