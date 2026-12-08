@@ -40,6 +40,7 @@ hud.gold_loss,-{gold}
 hud.wave_value,Wave {wave}
 hud.state.prep,Chuẩn bị
 panel.close,Đóng
+panel.close_hint,để đóng
 panel.build.title,Xây dựng
 panel.build.item,{name} - {gold} vàng
 panel.build.rebuild,{name} cấp {level} - {gold} vàng

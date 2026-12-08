@@ -77,6 +77,9 @@ func _ready() -> void:
 		column.add_child(scroll)
 		scroll.add_child(content)
 		for row in rows:
+			# A phone has no Esc key to point at.
+			if row.name == &"Foot":
+				row.hide()
 			if row.name != &"Heading":
 				row.reparent(content, false)
 		_panel_bodies[panel] = scroll

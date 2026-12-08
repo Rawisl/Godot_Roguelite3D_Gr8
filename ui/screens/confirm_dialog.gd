@@ -92,7 +92,7 @@ func _dock_transaction() -> void:
 	var holder: CenterContainer = $Center
 	var card: PanelContainer = %Panel
 	card.add_theme_stylebox_override(&"panel", preload("res://ui/panels/drawer_surface.tres"))
-	var width := 370.0
+	var width := 400.0
 	card.custom_minimum_size = Vector2(width, 160)
 	var margin: MarginContainer = %Margin
 	for side in [&"margin_left", &"margin_right", &"margin_top", &"margin_bottom"]:
@@ -107,7 +107,7 @@ func _dock_transaction() -> void:
 	var slide := create_tween().set_ignore_time_scale().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	slide.tween_method(func(right_edge: float) -> void:
 		holder.offset_left = right_edge - width
-		holder.offset_right = right_edge, 500.0, 0.0, 0.22)
+		holder.offset_right = right_edge, 500.0, -28.0, 0.22)
 
 func cancel() -> void:
 	if _closed:

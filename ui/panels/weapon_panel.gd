@@ -24,6 +24,7 @@ var _equipped: StringName = RunState.BASE_WEAPON
 
 func _ready() -> void:
 	_title.text = tr(&"panel.weapon.title")
+	%TitleIcon.texture = preload("res://art/icons/weapons/base_icon.png")
 
 	_close.pressed.connect(closed.emit)
 	var rows := _rows.get_children()

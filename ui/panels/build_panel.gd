@@ -12,8 +12,7 @@ const TOWER_ICONS := {
 	&"barricade": preload("res://art/icons/barricade_icon.png"),
 	&"heal_station": preload("res://art/icons/heal_station_icon.png"),
 }
-const LOCK_ICON := preload("res://art/icons/lock_icon.png")
-const GOLD_ICON := preload("res://art/icons/gold_icon.png")
+const OPTION_SCENE := preload("res://ui/panels/build_option.tscn")
 const BLOCKS_PATH := &"BLOCKS_PATH"
 
 var slot_id: StringName = &""
@@ -26,15 +25,13 @@ var _locked := false
 
 func _ready() -> void:
 	_title.text = tr(&"panel.build.title")
+	%TitleIcon.texture = TOWER_ICONS[&"arrow"]
 
 	_close.focus_mode = Control.FOCUS_NONE
 	_close.pressed.connect(closed.emit)
 	_clear.pressed.connect(_on_clear_pressed)
 	EventBus.gold_changed.connect(_on_gold_changed)
 	EventBus.pause_changed.connect(_on_gold_changed)
-	_options.add_theme_constant_override(&"separation", 6)
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_title.add_theme_font_size_override(&"font_size", 30)
 
 func open(id: StringName) -> void:
 	slot_id = id
@@ -57,7 +54,7 @@ func refresh() -> void:
 		else:
 			fresh.append(opt)
 	for opt in rebuild + fresh:
-		_options.add_child(_make_button(opt))
+		_make_button(opt)
 	# Clearing the rubble of a destroyed tower is free and sits at the end of the menu.
 	_clear.visible = _is_ruined(service)
 	if _clear.visible:
@@ -79,63 +76,28 @@ func _on_clear_pressed() -> void:
 		service.clear_rubble(slot_id)
 	refresh()
 
-func _make_button(opt: Dictionary) -> Button:
+func _make_button(opt: Dictionary) -> BuildOption:
 	var data: TowerData = opt.data
 	var lv: TowerLevelData = data.levels[opt.level - 1]
-
 	var reason: StringName = opt.locked_reason
 	if reason == &"":
 		reason = SlotActions.transaction_block(_service())
-	var short: bool = opt.shortfall > 0
-	var b := Button.new()
-	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size.y = 52
-	b.disabled = short or reason != &""
 	var warning := ""
 	if reason != &"":
 		warning = SlotActions.build_reason_text(reason)
-	elif short:
+	elif opt.shortfall > 0:
 		warning = UiFormat.tr_fmt(&"panel.need_gold", {"gold": opt.shortfall})
-	var row := HBoxContainer.new()
-	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	row.offset_left = 12
-	row.offset_right = -12
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override(&"separation", 10)
-	b.add_child(row)
-	_add_icon(row, TOWER_ICONS.get(data.id), 38)
-	var name_label := Label.new()
-	name_label.text = UiFormat.tr_fmt(&"panel.build.rebuild_name", {"name": tr(data.display_name), "level": opt.level}) if opt.rebuild else tr(data.display_name)
-	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(name_label)
-	if b.disabled:
-		_add_icon(row, LOCK_ICON, 20)
-	_add_icon(row, GOLD_ICON, 24)
-	var price := Label.new()
-	price.text = str(opt.cost)
-	row.add_child(price)
-	for label: Label in [name_label, price]:
-		label.add_theme_font_size_override(&"font_size", 22)
-		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		label.add_theme_color_override(&"font_color", Color("#e2dfd8") if b.disabled else b.get_theme_color(&"font_color", &"Button"))
-	row.minimum_size_changed.connect(func(): b.custom_minimum_size.y = maxf(52, row.get_combined_minimum_size().y + 6))
-	b.tooltip_text = warning if not warning.is_empty() else UiFormat.tr_fmt(&"panel.stats", {
+	var title := UiFormat.tr_fmt(&"panel.build.rebuild_name", {"name": tr(data.display_name), "level": opt.level}) if opt.rebuild else tr(data.display_name)
+	var stats := UiFormat.tr_fmt(&"panel.stats", {
 		"damage": lv.damage, "range": UiFormat.decimal(lv.attack_range),
 		"rate": UiFormat.decimal(lv.fire_rate), "hp": lv.max_hp})
-	b.pressed.connect(_on_build_pressed.bind(data.id, opt.level))
-	b.mouse_entered.connect(func(): preview_requested.emit(slot_id, data.id, lv.attack_range, reason == BLOCKS_PATH, data.min_range))
-	b.mouse_exited.connect(preview_cleared.emit)
-	return b
-
-func _add_icon(row: HBoxContainer, texture: Texture2D, width: int) -> void:
-	var image := TextureRect.new()
-	image.texture = texture
-	image.custom_minimum_size.x = width
-	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	image.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(image)
+	var option := OPTION_SCENE.instantiate() as BuildOption
+	_options.add_child(option)
+	option.show_option(TOWER_ICONS.get(data.id), title, stats, warning, opt.cost)
+	option.pressed.connect(_on_build_pressed.bind(data.id, opt.level))
+	option.mouse_entered.connect(func(): preview_requested.emit(slot_id, data.id, lv.attack_range, reason == BLOCKS_PATH, data.min_range))
+	option.mouse_exited.connect(preview_cleared.emit)
+	return option
 
 func _on_build_pressed(type: StringName, level: int) -> void:
 	if _locked:
