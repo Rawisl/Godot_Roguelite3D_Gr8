@@ -15,6 +15,7 @@
 [ext_resource type="Resource" path="res://data/config/reward_pool.tres" id="21_reward_pool"]
 [ext_resource type="Script" uid="uid://banqev1rqsfq0" path="res://systems/run/run_state.gd" id="22_run_state"]
 [ext_resource type="Script" uid="uid://bumdio8mdm4kc" path="res://systems/tutorial/tutorial_service.gd" id="20_tutorial"]
+[ext_resource type="Script" uid="uid://bwpi3eneylb1j" path="res://systems/economy/run_stats_recorder.gd" id="run_stats_recorder"]
 
 [node name="Main" type="Node" unique_id=631834920]
 
@@ -37,6 +38,9 @@ tower_scenes = Dictionary[StringName, PackedScene]({
 
 [node name="GoldManager" type="Node" parent="Gameplay" unique_id=1811755972]
 script = ExtResource("4_dg77c")
+
+[node name="RunStatsRecorder" type="Node" parent="Gameplay"]
+script = ExtResource("run_stats_recorder")
 
 [node name="WaveManager" parent="Gameplay" unique_id=782194630 instance=ExtResource("3_wave_mgr")]
 
