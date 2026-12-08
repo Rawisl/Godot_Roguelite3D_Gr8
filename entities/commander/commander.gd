@@ -249,7 +249,6 @@ var _spawn_position: Vector3
 var _wave_state: StringName = &""
 var _is_low_hp: bool = false
 ## True while the camera is in the Hazard Trial frame.
-var _view_locked: bool = false
 var _third_person_view: bool = false
 
 ## Every gameplay read of a commander stat goes through this block.
@@ -291,7 +290,6 @@ func _ready() -> void:
 	EventBus.prep_started.connect(_on_prep_started)
 	EventBus.cycle_flag_reward.connect(_on_cycle_flag_reward)
 	EventBus.state_changed.connect(_on_wave_state_changed.unbind(1))
-	EventBus.camera_frame_changed.connect(_on_camera_frame_changed)
 	EventBus.camera_view_changed.connect(_on_camera_view_changed)
 	EventBus.weapon_equipped.connect(_on_weapon_equipped)
 	EventBus.commander_enemy_killed.connect(_on_enemy_killed)
@@ -1539,16 +1537,13 @@ func _update_aim(camera: Camera3D) -> void:
 		aim_dir = to_target.normalized()
 
 
-## True while the camera is in the Hazard Trial frame or the third-person view is on, even
-## when the cursor is free. The lock covers the aim only: the model still faces the way it moves.
+## True while the third-person view is on, in the Hazard Trial room too, even when the cursor is
+## free (Alt for the Leave button). The lock covers the aim only: the model still faces the way it
+## moves. The top-down view keeps the mouse aim everywhere, the room included: locking it there
+## would aim every swing at the top of the screen.
 func _is_view_locked() -> bool:
-	return _view_locked or _third_person_view
+	return _third_person_view
 
-
-## The Hazard Trial frame locks the aim to the camera, whether or not the cursor is captured, so
-## holding Alt to reach the Leave button does not move the aim.
-func _on_camera_frame_changed(frame: StringName) -> void:
-	_view_locked = frame == &"HAZARD_TRIAL"
 
 
 ## The third-person view locks the aim to the camera the same way, in the corridor too.
@@ -2141,14 +2136,13 @@ func _sync_wave_state() -> void:
 		_wave_state = StringName(state_names[index])
 
 
-## The camera rig may have sent its view and frame before this commander existed (a respawn in
+## The camera rig may have sent its view before this commander existed (a respawn in
 ## the third-person view), so read the current ones instead of waiting for the next change.
 func _sync_camera_view() -> void:
 	var rig := get_tree().get_first_node_in_group(&"camera_rig")
 	if rig == null or not rig.has_method(&"get_view"):
 		return
 	_on_camera_view_changed(rig.get_view())
-	_on_camera_frame_changed(rig.get_frame())
 
 
 ## Weapon range goes into the StatBlock as a multiplier on the base sword range.

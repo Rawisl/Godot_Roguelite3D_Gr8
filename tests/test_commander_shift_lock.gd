@@ -23,6 +23,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	commander.global_position = Vector3.ZERO
 	commander._anim_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	_test_top_down_room_follows_the_mouse()
 	_test_room_aim_with_free_cursor()
 	_test_turn_and_attack_in_one_tick()
 	_test_turn_and_skill_in_one_tick()
@@ -58,11 +59,40 @@ func _place_camera(pos: Vector3, yaw: float, pitch: float) -> void:
 			Basis(Vector3.UP, deg_to_rad(yaw)) * Basis(Vector3.RIGHT, deg_to_rad(pitch)), pos)
 
 
+## The room in the third-person view: the chase camera sends both the room frame and the view.
+func _enter_room_chase() -> void:
+	EventBus.camera_frame_changed.emit(&"HAZARD_TRIAL")
+	EventBus.camera_view_changed.emit(&"THIRD_PERSON")
+
+
+## The top-down room keeps the mouse aim: a camera lock there aimed every swing up the screen.
+func _test_top_down_room_follows_the_mouse() -> void:
+	EventBus.camera_view_changed.emit(&"TOP_DOWN")
+	EventBus.camera_frame_changed.emit(&"HAZARD_TRIAL")
+	_place_camera(Vector3(0, 4, 4), 0, -75)
+	var motion := InputEventMouseMotion.new()
+	motion.position = get_viewport().get_visible_rect().size * Vector2(0.2, 0.7)
+	Input.parse_input_event(motion)
+	Input.flush_buffered_events()
+	var mouse := get_viewport().get_mouse_position()
+	var hit: Variant = Plane(Vector3.UP, commander.global_position.y).intersects_ray(
+			camera.project_ray_origin(mouse), camera.project_ray_normal(mouse))
+	commander.aim_point = Vector3.INF
+	commander._update_aim(camera)
+	var up_screen := CommanderScript.flat_forward(camera.global_basis)
+	_check(not commander._is_view_locked() and hit != null
+			and commander.aim_point.distance_to(hit) < 0.01
+			and commander.aim_dir.dot(up_screen) < 0.99,
+			"the top-down room aims at the mouse, not up the screen")
+	EventBus.camera_frame_changed.emit(&"OVERVIEW")
+
+
 func _test_room_aim_with_free_cursor() -> void:
 	EventBus.camera_frame_changed.emit(&"OVERVIEW")
+	EventBus.camera_view_changed.emit(&"TOP_DOWN")
 	_check(not commander._is_view_locked(), "outside the room the view is free")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	EventBus.camera_frame_changed.emit(&"HAZARD_TRIAL")
+	_enter_room_chase()
 	_place_camera(Vector3(1, 4, 4), 25, -35)
 	commander._update_aim(camera)
 	var direction: Vector3 = commander.aim_dir
@@ -71,7 +101,7 @@ func _test_room_aim_with_free_cursor() -> void:
 	commander._update_aim(camera)
 	_check(commander._is_view_locked() and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE
 			and direction.dot(CommanderScript.flat_forward(camera.global_basis)) > 0.9999,
-			"the room frame locks aim with a visible cursor")
+			"the third-person room locks aim with a visible cursor")
 	_check(point.is_finite() and commander.aim_dir.is_equal_approx(direction)
 			and commander.aim_point.is_equal_approx(point),
 			"moving the free cursor does not move the ground target")
@@ -129,7 +159,7 @@ func _test_ground_and_sky_targets() -> void:
 
 
 func _test_standing_keeps_facing_when_camera_turns() -> void:
-	EventBus.camera_frame_changed.emit(&"HAZARD_TRIAL")
+	_enter_room_chase()
 	commander.velocity = Vector3.ZERO
 	commander._aim_pivot.rotation.y = 1.0
 	var unchanged := true
@@ -182,7 +212,7 @@ func _facing_toward(direction: Vector3) -> bool:
 
 
 func _test_skill_facing_is_taken_at_the_start() -> void:
-	EventBus.camera_frame_changed.emit(&"HAZARD_TRIAL")
+	_enter_room_chase()
 	var slot: int = commander.skill_runner.set_skill_level(&"firebomb", 1)
 	commander.skill_runner.tick(60.0)
 	_place_camera(Vector3(1, 4, 4), 25, -35)
