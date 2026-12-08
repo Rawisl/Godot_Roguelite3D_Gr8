@@ -737,14 +737,14 @@ func _enter_combo_step(step: ComboStep) -> void:
 			_lock_swing_area()
 			EventBus.melee_telegraph_started.emit(&"slash", _swing_origin, _swing_forward,
 					boss_data.combo_slash_range, boss_data.combo_slash_arc_deg, 0.0,
-					boss_data.combo_slash_hit_time / speed)
+					_telegraph_lead(step) / speed)
 		ComboStep.STAB:
 			clip = CLIP_STAB_1H
 			step_name = &"STAB_1H"
 			_lock_swing_area()
 			EventBus.melee_telegraph_started.emit(&"stab", _swing_origin, _swing_forward,
 					boss_data.combo_stab_range, 0.0, boss_data.combo_stab_width,
-					boss_data.combo_stab_hit_time / speed)
+					_telegraph_lead(step) / speed)
 		ComboStep.SLAM:
 			clip = CLIP_SLAM_2H
 			step_name = &"2H_GROUND_SLAM"
@@ -793,6 +793,13 @@ func _track_combo_target(_delta: float) -> void:
 	return
 
 
+## Clip seconds the ground telegraph of a swing step runs: up to the moment its hit window opens,
+## so the area never hurts before the countdown is over.
+func _telegraph_lead(step: ComboStep) -> float:
+	var window := _combo_step_window(step)
+	return window.x if window.y > window.x else _combo_step_hit_time(step)
+
+
 ## Clip seconds in which the drawn area hurts during a swing step; an empty range (the slam)
 ## means the step hits once at its hit time.
 func _combo_step_window(step: ComboStep) -> Vector2:
@@ -822,11 +829,12 @@ func _tick_hit_window(step: ComboStep, window: Vector2) -> void:
 	if _combo_hit_done or _combo_step_time < window.x:
 		return
 	var inside := _combo_step_time <= window.y
-	if inside or not _combo_window_ticked:
-		_combo_window_ticked = true
-		_swing_tick(step)
-		if combo_step == ComboStep.NONE:
-			return
+	# Every tick inside the window queries the area swept so far; the tick that passes the window
+	# queries the whole arc once more, so the far side is never skipped between two frames.
+	_combo_window_ticked = true
+	_swing_tick(step)
+	if combo_step == ComboStep.NONE:
+		return
 	if not inside:
 		_close_hit_window(step)
 
@@ -846,7 +854,7 @@ func _swing_tick(step: ComboStep) -> void:
 	var knockback := 0.0
 	if step == ComboStep.SLASH:
 		damage = boss_data.normal_attack_damage if _combo_attack_id == NORMAL_ATTACK_ID else boss_data.combo_slash_damage
-	for tgt in _query_swing(step):
+	for tgt in _query_swing(step, _swing_sweep(step)):
 		if _combo_checked.has(tgt) or not tgt.has_method(&"take_damage") or not _is_target_valid(tgt):
 			continue
 		_combo_checked.append(tgt)
@@ -879,7 +887,7 @@ func _lock_swing_area() -> void:
 
 ## Nodes the slash sector or the stab box touches, laid out from the locked origin and facing
 ## (the boss's own, when no telegraph fixed them).
-func _query_swing(step: ComboStep) -> Array[Node3D]:
+func _query_swing(step: ComboStep, sweep: float = 1.0) -> Array[Node3D]:
 	var boss_data := data as BossData
 	if boss_data == null or not is_inside_tree():
 		return []
@@ -894,11 +902,27 @@ func _query_swing(step: ComboStep) -> Array[Node3D]:
 		_swing_query.set_shape(_stab_shape)
 		var center := origin + forward * (boss_data.combo_stab_range * 0.5) + Vector3.UP * (height * 0.5)
 		return _swing_query.hit(space, Transform3D(basis, center))
+	# The slash sweeps: only the part of the arc the mace has crossed so far hurts, from the side the
+	# swing starts on (combo_slash_sweep_sign) toward the other.
+	var arc := boss_data.combo_slash_arc_deg
+	var swept_arc := maxf(arc * clampf(sweep, 0.0, 1.0), 1.0)
+	var turn := deg_to_rad((arc - swept_arc) * 0.5) * boss_data.combo_slash_sweep_sign
 	if _slash_shapes.is_empty():
-		_slash_shapes = HitboxQuery.make_sector_prism(boss_data.combo_slash_range, boss_data.combo_slash_arc_deg, height)
-	HitboxQuery.update_sector_prism(_slash_shapes, boss_data.combo_slash_range, boss_data.combo_slash_arc_deg, height)
+		_slash_shapes = HitboxQuery.make_sector_prism(boss_data.combo_slash_range, arc, height)
+	HitboxQuery.update_sector_prism(_slash_shapes, boss_data.combo_slash_range, swept_arc, height)
 	_swing_query.set_shapes(_slash_shapes)
-	return _swing_query.hit(space, Transform3D(basis, origin))
+	return _swing_query.hit(space, Transform3D(basis.rotated(Vector3.UP, turn), origin))
+
+
+## How much of the slash's arc the mace has crossed: 0 when the window opens, 1 when it closes.
+## Other steps (and a slash resolved at once) use the whole area.
+func _swing_sweep(step: ComboStep) -> float:
+	if step != ComboStep.SLASH or not _combo_window_ticked:
+		return 1.0
+	var window := _combo_step_window(step)
+	if window.y <= window.x:
+		return 1.0
+	return clampf((_combo_step_time - window.x) / (window.y - window.x), 0.0, 1.0)
 
 
 ## Nodes inside a stomp's cylinder: radius around the ground point, standing on the ground.

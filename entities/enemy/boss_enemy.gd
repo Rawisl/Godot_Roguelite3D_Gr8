@@ -51,6 +51,8 @@ const BOSS_STUCK_CHECK_INTERVAL := 1.0
 var _stuck_timer: float = 0.0
 var _stuck_check_timer: float = 0.0
 var _last_stuck_progress: float = -INF
+## Instance id of the target the stuck progress is measured toward; a new target starts it over.
+var _boss_stuck_target_id: int = 0
 var _normal_progress_timer: float = 0.0
 ## Hurt boxes that follow a bone: the shape, the bone's index in _hurt_skeleton, and the box's
 ## transform relative to the bone at the rest pose.
@@ -680,8 +682,14 @@ func _update_stuck_detection(delta: float) -> void:
 	if current_target == null or not is_instance_valid(current_target):
 		return
 
+	var progress := _stuck_progress()
+	# A new target measures from a new baseline; the time already stuck carries on, so the tier 2
+	# retarget onto the blocking structure still leads to the hop.
+	if current_target.get_instance_id() != _boss_stuck_target_id:
+		_boss_stuck_target_id = current_target.get_instance_id()
+		_last_stuck_progress = -INF
 	if _last_stuck_progress == -INF:
-		_last_stuck_progress = nav_progress
+		_last_stuck_progress = progress
 
 	_stuck_check_timer += delta
 	if _stuck_check_timer < BOSS_STUCK_CHECK_INTERVAL:
@@ -689,10 +697,10 @@ func _update_stuck_detection(delta: float) -> void:
 	var step := _stuck_check_timer
 	_stuck_check_timer = 0.0
 
-	var progress_delta: float = nav_progress - _last_stuck_progress
+	var progress_delta: float = progress - _last_stuck_progress
 	if progress_delta >= GameConfig.stuck_progress_min:
 		_normal_progress_timer += step
-		_last_stuck_progress = nav_progress
+		_last_stuck_progress = progress
 		if _normal_progress_timer >= GameConfig.stuck_reset_time:
 			_stuck_timer = 0.0
 			_current_stuck_tier = 0
@@ -701,6 +709,18 @@ func _update_stuck_detection(delta: float) -> void:
 		_stuck_timer += step
 
 	_evaluate_stuck_ladder()
+
+
+## What the stuck check measures progress by. Toward the Fortress it is the way along the lane
+## (nav_progress). Toward a tower it is how close the boss has come to it: a tower off the lane or
+## behind the boss is reached by walking across or back along the lane, which nav_progress reads as
+## standing still, and the ladder used to hop the boss onto the tower from mid-path.
+func _stuck_progress() -> float:
+	if current_target == null or not is_instance_valid(current_target) or current_target.is_in_group(&"fortress"):
+		return nav_progress
+	var offset := _get_attack_point(current_target) - global_position
+	offset.y = 0.0
+	return -offset.length()
 
 
 func _evaluate_stuck_ladder() -> void:
@@ -712,7 +732,7 @@ func _evaluate_stuck_ladder() -> void:
 			_resolve_stuck_tier_3()
 			_stuck_timer = 0.0
 			_current_stuck_tier = 0
-			_last_stuck_progress = nav_progress
+			_last_stuck_progress = _stuck_progress()
 	elif _stuck_timer >= GameConfig.boss_stuck_time + GameConfig.boss_stuck_step_time:
 		if _current_stuck_tier < 2:
 			_current_stuck_tier = 2

@@ -79,6 +79,7 @@ external_skeleton = NodePath("")
 [node name="BladeGlowR" parent="ScytheR" unique_id=1836428440 instance=ExtResource("2_4f3nc")]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+visible = false
 
 [node name="VFX_BladeR" parent="ScytheR/BladeGlowR" index="0" unique_id=856182020]
 material_override = ExtResource("3_x7tg6")
@@ -105,6 +106,7 @@ damping_max = 1.0
 angle_max = 360.0
 scale_amount_min = 0.7
 scale_amount_max = 1.4
+visible = false
 
 [node name="ScytheL" type="BoneAttachment3D" parent="." unique_id=1301231528]
 bone_name = "Scythe.L"
@@ -115,6 +117,7 @@ external_skeleton = NodePath("")
 [node name="BladeGlowL" parent="ScytheL" unique_id=878932055 instance=ExtResource("5_f5dpl")]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+visible = false
 
 [node name="VFX_BladeL" parent="ScytheL/BladeGlowL" index="0" unique_id=1283861772]
 material_override = ExtResource("3_x7tg6")
@@ -141,6 +144,7 @@ damping_max = 1.0
 angle_max = 360.0
 scale_amount_min = 0.7
 scale_amount_max = 1.4
+visible = false
 
 [node name="SlashLA1" parent="." unique_id=204421370 instance=ExtResource("6_6omd8")]
 
