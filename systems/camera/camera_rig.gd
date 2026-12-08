@@ -12,8 +12,11 @@ extends Node3D
 ## Every view change is sent on
 ## EventBus.camera_view_changed.
 ## The Hazard Trial crossing holds the active view and moves the same camera into the room, far
-## out to show the fall. When it ends the room takes the view the arena had (top-down at the
-## Frontline size, or third-person with the room's settings), and view_toggle_key works there too.
+## out to show the fall. When it ends the room takes the view the arena had (top-down, or
+## third-person with the room's settings), and view_toggle_key works there too. The top-down view
+## of the room turns the rig so the pads sit at the top middle of the screen, pulls out to the
+## room's top_down_size and looks a little past the commander toward the pads; the rig turns back
+## on the way out.
 ## The fortress quarter has its own camera angle (town_pitch, town_yaw); the arena keeps the one the
 ## scene gives the camera, low enough to see the enemies coming.
 
@@ -130,6 +133,11 @@ var _third_person_chosen: bool = false
 var _view: StringName = &""
 ## True after the run ended: the end screens need the cursor.
 var _run_over: bool = false
+## Yaw of the rig outside the Hazard room, and the turn toward the room's own yaw.
+var _home_yaw: float = 0.0
+var _yaw_from: float = 0.0
+var _yaw_to: float = 0.0
+var _yaw_left: float = 0.0
 
 
 func _ready() -> void:
@@ -138,6 +146,7 @@ func _ready() -> void:
 	process_physics_priority = 100
 	add_to_group(&"camera_rig")
 	_home = position
+	_home_yaw = rotation.y
 	_camera = find_child("*", true, false) as Camera3D
 	if _camera != null:
 		_arena_camera = _camera.transform
@@ -351,6 +360,7 @@ func _physics_process(_delta: float) -> void:
 func _follow(real_delta: float) -> void:
 	if _crossing_origin.is_finite():
 		return
+	_update_yaw(real_delta)
 	if _chase_on:
 		_follow_chase(real_delta)
 		return
@@ -648,14 +658,56 @@ func _apply_hazard_view(glide: bool) -> void:
 		_stop_room_chase()
 	if _camera == null:
 		return
-	var size := _room.camera_size
-	if bounds != null:
-		size = bounds.camera_size_frontline
+	var size := _room_top_down_size()
+	_turn_to_room(glide)
 	if glide:
 		_glide_size_to(size)
 	else:
 		_camera.size = size
 		_size_left = 0.0
+
+
+## Orthographic size of the top-down view in the room, never closer than the Frontline size.
+func _room_top_down_size() -> float:
+	var size := _room.top_down_size
+	if bounds != null:
+		size = maxf(size, bounds.camera_size_frontline)
+	return size * (PHONE_ZOOM if PhoneInput.enabled else 1.0)
+
+
+## Rig yaw at which the top-down camera faces the room's pads, straight up the screen.
+func _room_yaw() -> float:
+	if _camera == null or not is_instance_valid(_room):
+		return _home_yaw
+	var forward := -(Basis(Vector3.UP, _home_yaw) * _camera.transform.basis).z
+	forward.y = 0.0
+	if forward.length_squared() < 0.0001:
+		return _home_yaw
+	return _home_yaw + forward.normalized().signed_angle_to(_room.get_far_direction(), Vector3.UP)
+
+
+## Turns the rig to face the room, gliding over transition_time unless reduced motion is on.
+func _turn_to_room(glide: bool) -> void:
+	_set_yaw(_room_yaw(), glide)
+
+
+func _set_yaw(target: float, glide: bool) -> void:
+	_yaw_to = target
+	if not glide or reduced_motion or absf(angle_difference(rotation.y, target)) < 0.001:
+		rotation.y = target
+		_yaw_left = 0.0
+		reset_physics_interpolation()
+		return
+	_yaw_from = rotation.y
+	_yaw_left = maxf(transition_time, 0.001)
+
+
+func _update_yaw(real_delta: float) -> void:
+	if _yaw_left <= 0.0:
+		return
+	_yaw_left = maxf(_yaw_left - real_delta, 0.0)
+	var progress := 1.0 - _yaw_left / maxf(transition_time, 0.001)
+	rotation.y = lerp_angle(_yaw_from, _yaw_to, _ease_out(progress))
 
 
 ## Starts the chase from the far isometric framing of the fall: the chase camera first stands where
@@ -700,8 +752,9 @@ func _stop_room_chase() -> void:
 	_room = room
 	var commander := get_tree().get_first_node_in_group(&"commander") as Node3D
 	position = _chase_focus(commander)
-	if _camera != null and bounds != null:
-		_camera.size = bounds.camera_size_frontline
+	if _camera != null and is_instance_valid(_room):
+		_camera.size = _room_top_down_size()
+		_set_yaw(_room_yaw(), false)
 	_size_left = 0.0
 
 
@@ -821,6 +874,8 @@ func _chase_focus(commander: Node3D) -> Vector3:
 		var focus := commander.global_position
 		if _hazard and is_instance_valid(_room):
 			focus.y = _room.get_commander_spawn().global_position.y
+			if not _chase_on:
+				focus += _room.get_far_direction() * _room.top_down_far_shift
 		return focus
 	if is_instance_valid(_room):
 		var focus := _room.get_camera_focus()
@@ -949,6 +1004,8 @@ func _leave_hazard() -> void:
 	_size_left = 0.0
 	_stop_shake()
 	_stop_chase()
+	_yaw_left = 0.0
+	rotation.y = _home_yaw
 	position = get_default_focus()
 	reset_physics_interpolation()
 	if _camera != null and bounds != null:

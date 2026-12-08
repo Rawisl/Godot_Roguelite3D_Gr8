@@ -33,6 +33,11 @@ const CONTAINS_RADIUS := 40.0
 
 ## Orthographic size after the crossing, wide enough to see the rim from the spawn.
 @export var camera_size: float = 31.0
+## Orthographic size of the top-down view during the fight: wider than the corridor's Frontline
+## size, so the pillars on the far pads stay on screen from the middle of the room.
+@export var top_down_size: float = 17.0
+## The top-down view looks this many metres past the commander toward the pads.
+@export var top_down_far_shift: float = 2.5
 ## Index in get_enemy_spawns() of the larger pad that takes the boss.
 @export var boss_spawn_index: int = 2
 ## Distance between rows when more than one enemy uses the same pad.
@@ -207,6 +212,13 @@ func get_boss_spawn() -> Marker3D:
 func contains_point(point: Vector3) -> bool:
 	var centre := _commander_spawn.global_position if is_instance_valid(_commander_spawn) else global_position
 	return Vector2(point.x - centre.x, point.z - centre.z).length() <= CONTAINS_RADIUS
+
+
+## The way to the pads (the top of the screen once the camera faces the room), flat and unit long.
+func get_far_direction() -> Vector3:
+	var far := -global_basis.z
+	far.y = 0.0
+	return far.normalized() if far.length_squared() > 0.0001 else Vector3.FORWARD
 
 
 ## Ground point the chase camera looks at while there is no commander.
