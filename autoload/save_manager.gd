@@ -274,7 +274,8 @@ func _add_run_to_profile(start_wave: int, waves_cleared: int, prestige_gain: int
 	profile["max_wave_cleared"] = maxi(int(profile["max_wave_cleared"]), waves_cleared)
 	best_by_start[start_key] = maxi(int(best_by_start.get(start_key, 0)), waves_cleared)
 
-## Keeps the best run that began at wave 1: more waves first, then the shorter time.
+## Keeps the best run that began at wave 1: more waves first, then the shorter time. The time is kept
+## in whole milliseconds (run_elapsed_ms): the server reads every number of a save as a whole count.
 func _update_best_run(profile: Dictionary, summary: Dictionary) -> void:
 	if int(summary.get("start_wave", 1)) != 1 or not summary.has_all(["waves_cleared", "run_elapsed", "run_seed"]):
 		return
@@ -282,12 +283,13 @@ func _update_best_run(profile: Dictionary, summary: Dictionary) -> void:
 	var elapsed := float(summary["run_elapsed"])
 	if waves <= 0 or not is_finite(elapsed) or elapsed < 0.0:
 		return
+	var elapsed_ms := roundi(elapsed * 1000.0)
 	var best: Variant = profile.get("best_run", {})
 	if best is Dictionary and not best.is_empty():
 		var best_waves := int(best.get("waves_cleared", 0))
-		if waves < best_waves or (waves == best_waves and elapsed >= float(best.get("run_elapsed", INF))):
+		if waves < best_waves or (waves == best_waves and elapsed_ms >= int(best.get("run_elapsed_ms", 9223372036854775807))):
 			return
-	profile["best_run"] = {"waves_cleared": waves, "run_elapsed": elapsed, "run_seed": summary["run_seed"]}
+	profile["best_run"] = {"waves_cleared": waves, "run_elapsed_ms": elapsed_ms, "run_seed": summary["run_seed"]}
 
 ## Correlates a score with a successful local write, independent of later save failures.
 func is_run_end_saved(summary: Dictionary) -> bool:
@@ -606,11 +608,24 @@ func _clamp_values(d: Dictionary) -> PackedStringArray:
 	var profile: Variant = d.get("profile")
 	if profile is Dictionary:
 		_clamp_negative_numbers(profile.get("best_by_start"), "profile.best_by_start", changed)
+		_best_run_to_milliseconds(profile, changed)
 	var meta: Variant = d.get("meta")
 	if meta is Dictionary:
 		_clamp_negative_numbers(meta.get("levels"), "meta.levels", changed)
 		_clamp_meta_max(meta.get("levels"), changed)
 	return changed
+
+## A best run saved before the time moved to whole milliseconds keeps seconds with a fraction in
+## run_elapsed: turn it into run_elapsed_ms.
+func _best_run_to_milliseconds(profile: Dictionary, changed: PackedStringArray) -> void:
+	var best: Variant = profile.get("best_run")
+	if not best is Dictionary or not best.has("run_elapsed"):
+		return
+	var seconds := float(best["run_elapsed"])
+	best.erase("run_elapsed")
+	if not best.has("run_elapsed_ms") and is_finite(seconds) and seconds >= 0.0:
+		best["run_elapsed_ms"] = roundi(seconds * 1000.0)
+	changed.append("profile.best_run.run_elapsed")
 
 func _clamp_negative_ints(values: Dictionary, defaults: Dictionary, prefix: String, changed: PackedStringArray) -> void:
 	for key in defaults:

@@ -175,9 +175,10 @@ func queue_best_run() -> void:
 	if not is_signed_in() or SaveManager.owner_id != user_id:
 		return
 	var best: Variant = SaveManager.get_section(SaveManager.PROFILE).get("best_run", {})
-	if not best is Dictionary or not best.has_all(["waves_cleared", "run_elapsed", "run_seed"]):
+	if not best is Dictionary or not best.has_all(["waves_cleared", "run_elapsed_ms", "run_seed"]):
 		return
-	var row := {"waves_cleared": best["waves_cleared"], "run_elapsed": best["run_elapsed"],
+	# The save keeps whole milliseconds; the leaderboard keeps seconds.
+	var row := {"waves_cleared": best["waves_cleared"], "run_elapsed": float(best["run_elapsed_ms"]) / 1000.0,
 		"run_seed": best["run_seed"], "game_version": GameConfig.game_version}
 	for pending in _pending_scores:
 		if pending["user_id"] == user_id and pending["row"] == row:
