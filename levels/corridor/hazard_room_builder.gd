@@ -42,8 +42,8 @@ const UNDERSIDE_DEPTH := 2.2
 ## How far the tip of the underside leans towards the camera, in metres; the rings above follow.
 const UNDERSIDE_LEAN := 4.0
 ## Rim wall height at the front (camera side) and at the back; low at the front so it hides less.
-const RIM_HEIGHT_FRONT := 0.5
-const RIM_HEIGHT_BACK := 1.0
+const RIM_HEIGHT_FRONT := 0.35
+const RIM_HEIGHT_BACK := 0.65
 const PAD_WALL_HEIGHT := HazardRoom.PAD_WALL_HEIGHT
 ## Walls block movement up to this height, whatever their look.
 const COLLISION_HEIGHT := 3.0
