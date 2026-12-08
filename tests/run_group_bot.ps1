@@ -6,12 +6,14 @@
 # Groups: c3 (3 C units), b5 (1 B unit and 4 C), x10 (10 units of the block's roster).
 # Blocks 1..6 are the blocks of five waves; block 1 has no B unit, so it has no b5 fight.
 # One JSON line per fight goes to -Out.
+# -FixedFps N runs each fight as fast as the CPU allows (0 runs in real time).
 param(
     [Parameter(Mandatory = $true)][string]$Godot,
     [int[]]$Seeds = (1..20),
     [string[]]$Groups = @("c3", "b5", "x10"),
     [int[]]$Blocks = (1..6),
     [int]$Parallel = 4,
+    [int]$FixedFps = 60,
     [double]$DamageMult = 1.0,
     [double]$StrongDamageMult = 1.0,
     [string]$Out = "group_bot_results.jsonl"
@@ -20,6 +22,9 @@ param(
 $project = Split-Path -Parent $PSScriptRoot
 if (Test-Path $Out) { Remove-Item $Out }
 $outPath = (Resolve-Path -LiteralPath (New-Item -ItemType File -Force $Out)).Path
+
+$engineArgs = @("--headless")
+if ($FixedFps -gt 0) { $engineArgs += @("--fixed-fps", "$FixedFps") }
 
 $jobs = @()
 foreach ($g in $Groups) {
@@ -36,7 +41,7 @@ $running = @()
 $index = 0
 foreach ($job in $jobs) {
     while (@($running | Where-Object { -not $_.HasExited }).Count -ge $Parallel) { Start-Sleep -Milliseconds 500 }
-    $argList = @("--headless", "--path", "`"$project`"", "res://tests/group_bot.tscn", "--") + $job + @("--out=`"$outPath`"")
+    $argList = $engineArgs + @("--path", "`"$project`"", "res://tests/group_bot.tscn", "--") + $job + @("--out=`"$outPath`"")
     $index += 1
     $running += Start-Process -FilePath $Godot -ArgumentList $argList -NoNewWindow -PassThru `
         -RedirectStandardOutput (Join-Path $logDir "run$index.out.txt") -RedirectStandardError (Join-Path $logDir "run$index.err.txt")

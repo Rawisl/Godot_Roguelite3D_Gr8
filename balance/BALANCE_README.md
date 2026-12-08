@@ -89,7 +89,7 @@ Chỉ huy ở cấp đầu một khối wave, chỉ có kiếm và né, đánh m
 .\tests\run_group_bot.ps1 -Godot $godot -Parallel 6 -Out "$env:TEMP\group.jsonl"
 ```
 
-Tham số: `-Groups`, `-Blocks`, `-Seeds`, `-DamageMult`, `-StrongDamageMult` (chỉ nhân damage quân B và A, để thử trước khi sửa bảng). Mục tiêu: 3 quân C chết ≤ 5%, 5 quân có B không chết dễ (≤ 30%), 10 quân 55–85%.
+Tham số: `-Groups`, `-Blocks`, `-Seeds`, `-DamageMult`, `-StrongDamageMult` (chỉ nhân damage quân B và A, để thử trước khi sửa bảng), `-FixedFps` (như mục 9 bước 4). Mục tiêu: 3 quân C chết ≤ 5%, 5 quân có B không chết dễ (≤ 30%), 10 quân 55–85%.
 
 ## 6. Log của người chơi thật
 
@@ -149,7 +149,7 @@ $godot = "D:\Godot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64
    .\tests\run_balance_report.ps1 -Godot $godot -Runs 20 -Waves 30 -Parallel 6 -Out "$env:TEMP\balance_report"
    ```
 
-   20 run để xem nhanh (khoảng 30–60 phút), 100 run để chốt số (vài giờ). `-FirstSeed` đổi dải seed. Kết quả: `wave_bot.jsonl`, `wave_bot_report.html`, `wave_bot_report.csv` và log từng seed trong thư mục `-Out`.
+   20 run để xem nhanh, 100 run để chốt số. `-FirstSeed` đổi dải seed. Script mặc định chạy `-FixedFps 60`: Godot bước đủ 60 khung hình cho mỗi giây trong game mà không chờ đồng hồ thật, nên một run nhanh hơn khoảng 5 lần (seed 1, 5 wave: 62 s còn 12 s) mà bot vẫn chơi như cũ. `-FixedFps 0` chạy theo thời gian thật như trước. Kết quả: `wave_bot.jsonl`, `wave_bot_report.html`, `wave_bot_report.csv` và log từng seed trong thư mục `-Out`.
 5. Nếu cần đo nhóm quái: `.\tests\run_group_bot.ps1` (mục 5).
 6. Thêm số người chơi: xuất bảng `balance_logs` ra CSV (mục 6), gom thêm `runs.jsonl` người test gửi, rồi xuất lại báo cáo mà không chạy lại bot:
 

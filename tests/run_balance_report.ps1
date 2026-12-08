@@ -8,13 +8,16 @@
 #
 # -Players adds the player line from a CSV export of the balance_logs table or runs.jsonl files.
 # -SkipBot reuses the wave_bot.jsonl already in -Out and only writes the report again.
-# A 30-wave run takes several minutes; keep -Parallel at or under the number of CPU cores.
+# -FixedFps N steps the game N frames per game second without waiting for the clock, so a run goes as
+# fast as the CPU allows; the bot plays the same as in real time. -FixedFps 0 runs in real time.
+# Keep -Parallel at or under the number of CPU cores.
 param(
     [Parameter(Mandatory = $true)][string]$Godot,
     [int]$Runs = 20,
     [int]$FirstSeed = 1,
     [int]$Waves = 30,
     [int]$Parallel = 4,
+    [int]$FixedFps = 60,
     [string]$Out = (Join-Path ([System.IO.Path]::GetTempPath()) "balance_report"),
     [string[]]$Players = @(),
     [switch]$SkipBot
@@ -23,6 +26,8 @@ param(
 $project = Split-Path -Parent $PSScriptRoot
 New-Item -ItemType Directory -Force $Out | Out-Null
 $results = Join-Path $Out "wave_bot.jsonl"
+$engineArgs = @("--headless")
+if ($FixedFps -gt 0) { $engineArgs += @("--fixed-fps", "$FixedFps") }
 
 if (-not $SkipBot) {
     if (Test-Path $results) { Remove-Item $results }
@@ -31,7 +36,7 @@ if (-not $SkipBot) {
     $running = @()
     foreach ($seed in $FirstSeed..($FirstSeed + $Runs - 1)) {
         while (@($running | Where-Object { -not $_.HasExited }).Count -ge $Parallel) { Start-Sleep -Seconds 2 }
-        $argList = @("--headless", "--path", "`"$project`"", "res://tests/wave_bot.tscn", "--",
+        $argList = $engineArgs + @("--path", "`"$project`"", "res://tests/wave_bot.tscn", "--",
             "--seed=$seed", "--waves=$Waves", "--mode=frontline", "--out=`"$results`"")
         Write-Host "start seed $seed"
         $running += Start-Process -FilePath $Godot -ArgumentList $argList -NoNewWindow -PassThru `
