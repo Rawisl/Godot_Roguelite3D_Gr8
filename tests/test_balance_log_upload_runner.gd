@@ -1,0 +1,129 @@
+extends Node
+## BalanceLogUpload against a fake AuthService: who sends, what goes out, and what waits.
+
+const PENDING := "user://balance_logs/_test_pending.jsonl"
+
+
+## Stands in for AuthService: a session that can be switched, and a REST call that can fail.
+class FakeAuth:
+	extends Node
+
+	var available := true
+	var user_id := ""
+	var fail := false
+	var posts: Array[Dictionary] = []
+
+	func is_available() -> bool:
+		return available
+
+	func is_signed_in() -> bool:
+		return user_id != ""
+
+	func rest(method: int, path: String, body: Variant = null, _signed_in: bool = true, prefer: String = "") -> Dictionary:
+		await get_tree().process_frame
+		if fail:
+			return {"ok": false, "error": &"NETWORK"}
+		posts.append({"method": method, "path": path, "body": body, "prefer": prefer, "user": user_id})
+		return {"ok": true}
+
+
+var passes := 0
+var fails := 0
+var _auth: FakeAuth
+
+
+func _ready() -> void:
+	_auth = FakeAuth.new()
+	add_child(_auth)
+	await test_guest_sends_nothing()
+	await test_signed_in_run_goes_out()
+	await test_failure_keeps_the_run()
+	await test_runs_wait_for_their_account()
+	await test_backend_off()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PENDING))
+	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
+	get_tree().quit(0 if fails == 0 else 1)
+
+
+func assert_true(condition: bool, label: String) -> void:
+	if condition:
+		passes += 1
+		print("[PASS] ", label)
+	else:
+		fails += 1
+		printerr("[FAIL] ", label)
+
+
+func _upload() -> BalanceLogUpload:
+	var upload := BalanceLogUpload.new(_auth)
+	upload.pending_path = PENDING
+	return upload
+
+
+func _reset(user: String) -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PENDING))
+	_auth.user_id = user
+	_auth.fail = false
+	_auth.available = true
+	_auth.posts.clear()
+
+
+func _run(waves: int) -> Dictionary:
+	return {"source": "player", "version": "0.9.1", "seed": 42, "result": "FORTRESS_DESTROYED",
+		"waves_cleared": waves, "waves": [{"wave": 1, "gold_earned": 175.0}]}
+
+
+func test_guest_sends_nothing() -> void:
+	_reset("")
+	var upload := _upload()
+	assert_true(not upload.queue(_run(10)), "A guest's run is not queued")
+	assert_true(upload.pending_count() == 0, "Nothing waits for a guest")
+
+
+func test_signed_in_run_goes_out() -> void:
+	_reset("user-a")
+	var upload := _upload()
+	assert_true(upload.queue(_run(17)), "A signed-in player's run is queued")
+	var sent: int = await upload.flush()
+	assert_true(sent == 1 and upload.pending_count() == 0, "The queued run goes out and leaves the queue")
+	var post: Dictionary = _auth.posts[0] if not _auth.posts.is_empty() else {}
+	var body: Dictionary = post.get("body", {})
+	assert_true(post.get("path", "") == BalanceLogUpload.PATH_BALANCE_LOGS and post.get("method", -1) == HTTPClient.METHOD_POST,
+		"It is a POST to the balance_logs table")
+	assert_true(int(body.get("waves_cleared", -1)) == 17 and str(body.get("result", "")) == "FORTRESS_DESTROYED"
+		and int(body.get("seed", 0)) == 42 and body.get("run") is Dictionary,
+		"The row carries the summary columns and the whole run")
+	assert_true(not body.has("user_id"), "The row leaves user_id to the server's auth.uid()")
+
+
+func test_failure_keeps_the_run() -> void:
+	_reset("user-a")
+	var upload := _upload()
+	upload.queue(_run(5))
+	upload.queue(_run(6))
+	_auth.fail = true
+	var sent: int = await upload.flush()
+	assert_true(sent == 0 and upload.pending_count() == 2, "A failed send keeps every run")
+	_auth.fail = false
+	sent = await upload.flush()
+	assert_true(sent == 2 and upload.pending_count() == 0, "They go out once the connection is back")
+	assert_true(int(_auth.posts[0]["body"]["waves_cleared"]) == 5, "Runs go out in the order they ended")
+
+
+func test_runs_wait_for_their_account() -> void:
+	_reset("user-a")
+	var upload := _upload()
+	upload.queue(_run(8))
+	_auth.user_id = "user-b"
+	var sent: int = await upload.flush()
+	assert_true(sent == 0 and upload.pending_count() == 1, "Another account does not send a run that is not its own")
+	_auth.user_id = "user-a"
+	sent = await upload.flush()
+	assert_true(sent == 1 and _auth.posts[-1]["user"] == "user-a", "The run goes out when its account signs in again")
+
+
+func test_backend_off() -> void:
+	_reset("user-a")
+	_auth.available = false
+	var upload := _upload()
+	assert_true(not upload.queue(_run(3)), "Nothing is queued with the backend off")
