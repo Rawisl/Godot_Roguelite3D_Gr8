@@ -200,7 +200,7 @@ func test_rampage_blade_samples() -> void:
 	var mark := false
 	var particles := false
 	for sample in samples:
-		particles = particles or sample is GPUParticles3D
+		particles = particles or sample is GPUParticles3D or sample is CPUParticles3D
 		mark = mark or (sample is Label3D and (sample as Label3D).no_depth_test and not (sample as Label3D).text.is_empty())
 		if sample is MeshInstance3D:
 			var mesh := sample as MeshInstance3D
@@ -212,7 +212,8 @@ func test_rampage_blade_samples() -> void:
 	rampage.free()
 	var frost := (load("res://contents/assets/weapons/weapon_frost.tscn") as PackedScene).instantiate()
 	samples = frost.get_warmup_nodes()
-	_check(samples.size() == 1 and samples[0] is GPUParticles3D, "rampage_blade_samples: other weapons hand over their particles only")
+	_check(samples.size() == 1 and (samples[0] is GPUParticles3D or samples[0] is CPUParticles3D),
+			"rampage_blade_samples: other weapons hand over their particles only")
 	for sample in samples:
 		sample.free()
 	frost.free()
@@ -228,7 +229,9 @@ func test_scene_copy_samples_collected() -> void:
 			glowing = glowing or (mat is StandardMaterial3D and (mat as StandardMaterial3D).emission_enabled
 					and String((mat as StandardMaterial3D).resource_name).ends_with("_blade"))
 	_check(glowing, "scene_copy_samples_collected: the glowing blade is drawn before Rampage is held")
-	_check(found["particles"].size() > 0, "scene_copy_samples_collected: with its blade particles")
+	# CPU particles draw through a multimesh: they come as an instanced mesh, GPU ones as particles.
+	var instanced: bool = found["meshes"].any(func(entry: Array) -> bool: return entry[2] != null)
+	_check(found["particles"].size() > 0 or instanced, "scene_copy_samples_collected: with its blade particles")
 	_check(found["sprites"].any(func(n: Node) -> bool: return n is Label3D), "scene_copy_samples_collected: and its band mark")
 	_free_found(found)
 
