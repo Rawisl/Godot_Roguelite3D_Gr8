@@ -48,6 +48,8 @@ func _ready() -> void:
 	print("\n=======================================================")
 	print("              HAZARD BOSS EVENT RUNNER TEST            ")
 	print("=======================================================")
+	# These checks are about the rules, so the exit cinematic is skipped.
+	GameConfig.hazard_exit_cinematic = false
 	EventBus.hazard_event_rolled.connect(func(w: int, on: bool) -> void: _rolls.append([w, on]))
 	EventBus.hazard_trial_exited.connect(func(r: StringName, _k: int, _g: int, _x: float, _m: int) -> void: _exits.append(r))
 	EventBus.boss_defeated.connect(func() -> void: _boss_defeats += 1)
