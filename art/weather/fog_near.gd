@@ -31,9 +31,13 @@ extends Node3D
 
 const PUFF_SHADER := preload("res://art/weather/fog_puff.gdshader")
 
-var _puffs: GPUParticles3D
-var _ground: GPUParticles3D
+## CPU particles: GPU ones compiled a process shader of about two seconds while the web build
+## loaded. They have no amount ratio, so a lighter fog fades its puffs instead of thinning them.
+var _puffs: CPUParticles3D
+var _ground: CPUParticles3D
 var _materials: Array[ShaderMaterial] = []
+## Full-fog colour of each material, by index in _materials.
+var _tints: Array[Color] = []
 var _strength := 0.0
 
 
@@ -58,13 +62,15 @@ func set_strength(value: float) -> void:
 	var on := _strength > 0.02
 	for layer in [_puffs, _ground]:
 		layer.emitting = on
-		if on:
-			layer.amount_ratio = _strength
+	if on:
+		for i in _materials.size():
+			var tint := _tints[i]
+			_materials[i].set_shader_parameter(&"color", Color(tint, tint.a * _strength))
 
 
 ## Removes every particle at once, for a change of view where a slow fade would look wrong.
 func clear_now() -> void:
-	for layer: GPUParticles3D in [_puffs, _ground]:
+	for layer: CPUParticles3D in [_puffs, _ground]:
 		layer.restart()
 		layer.emitting = _strength > 0.02
 
@@ -108,32 +114,29 @@ func _make_material(tint: Color, keep: float, billboard: bool, ground_fade: floa
 	material.set_shader_parameter(&"ground_fade", ground_fade)
 	material.set_shader_parameter(&"soft_depth", soft_depth)
 	_materials.append(material)
+	_tints.append(tint)
 	return material
 
 
 func _make_layer(node_name: String, extents: Vector3, mesh: Mesh, lifetime: float,
-		scale_min: float, scale_max: float) -> GPUParticles3D:
-	var process := ParticleProcessMaterial.new()
-	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	process.emission_box_extents = extents
+		scale_min: float, scale_max: float) -> CPUParticles3D:
+	var layer := CPUParticles3D.new()
+	layer.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	layer.emission_box_extents = extents
 	var flat := Vector3(drift.x, 0.0, drift.z)
-	process.direction = flat.normalized() if flat.length() > 0.01 else Vector3.RIGHT
-	process.spread = 20.0
-	process.initial_velocity_min = drift_speed.x
-	process.initial_velocity_max = drift_speed.y
-	process.gravity = Vector3.ZERO
-	process.scale_min = scale_min
-	process.scale_max = scale_max
+	layer.direction = flat.normalized() if flat.length() > 0.01 else Vector3.RIGHT
+	layer.spread = 20.0
+	layer.initial_velocity_min = drift_speed.x
+	layer.initial_velocity_max = drift_speed.y
+	layer.gravity = Vector3.ZERO
+	layer.scale_amount_min = scale_min
+	layer.scale_amount_max = scale_max
 	var fade := Gradient.new()
 	fade.offsets = PackedFloat32Array([0.0, 0.3, 0.7, 1.0])
 	fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
-	var fade_texture := GradientTexture1D.new()
-	fade_texture.gradient = fade
-	process.color_ramp = fade_texture
-	var layer := GPUParticles3D.new()
+	layer.color_ramp = fade
 	layer.name = node_name
-	layer.process_material = process
-	layer.draw_pass_1 = mesh
+	layer.mesh = mesh
 	layer.lifetime = lifetime
 	layer.preprocess = lifetime * 0.5
 	layer.amount = 40

@@ -37,7 +37,7 @@ var _beam_material := StandardMaterial3D.new()
 var _warning: MeshInstance3D
 var _warning_fill: MeshInstance3D
 var _warning_fill_material := StandardMaterial3D.new()
-var _dust: GPUParticles3D
+var _dust: CPUParticles3D
 var _body_shape: CollisionShape3D
 var _hurt_box: Area3D
 var _beam_flash_left := 0.0
@@ -128,9 +128,10 @@ func _flat_mesh(mesh: PrimitiveMesh, material: StandardMaterial3D, color: Color)
 	return instance
 
 
-## Stone dust thrown out round the foot while the pillar rises or breaks.
-static func make_dust() -> GPUParticles3D:
-	var dust := GPUParticles3D.new()
+## Stone dust thrown out round the foot while the pillar rises or breaks. CPU particles: GPU ones
+## compiled a process shader of about two seconds while the web build loaded.
+static func make_dust() -> CPUParticles3D:
+	var dust := CPUParticles3D.new()
 	dust.name = "Dust"
 	dust.emitting = false
 	dust.one_shot = true
@@ -138,21 +139,19 @@ static func make_dust() -> GPUParticles3D:
 	dust.lifetime = 0.7
 	dust.explosiveness = 0.6
 	dust.local_coords = false
-	var process := ParticleProcessMaterial.new()
-	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
-	process.emission_ring_axis = Vector3.UP
-	process.emission_ring_radius = RADIUS + 0.2
-	process.emission_ring_inner_radius = RADIUS
-	process.emission_ring_height = 0.1
-	process.direction = Vector3.UP
-	process.spread = 60.0
-	process.initial_velocity_min = 1.0
-	process.initial_velocity_max = 2.5
-	process.gravity = Vector3(0.0, -4.0, 0.0)
-	process.scale_min = 0.6
-	process.scale_max = 1.2
-	process.color = DUST_COLOR
-	dust.process_material = process
+	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	dust.emission_ring_axis = Vector3.UP
+	dust.emission_ring_radius = RADIUS + 0.2
+	dust.emission_ring_inner_radius = RADIUS
+	dust.emission_ring_height = 0.1
+	dust.direction = Vector3.UP
+	dust.spread = 60.0
+	dust.initial_velocity_min = 1.0
+	dust.initial_velocity_max = 2.5
+	dust.gravity = Vector3(0.0, -4.0, 0.0)
+	dust.scale_amount_min = 0.6
+	dust.scale_amount_max = 1.2
+	dust.color = DUST_COLOR
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.3, 0.3)
 	var material := StandardMaterial3D.new()
@@ -161,7 +160,7 @@ static func make_dust() -> GPUParticles3D:
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	material.vertex_color_use_as_albedo = true
 	quad.material = material
-	dust.draw_pass_1 = quad
+	dust.mesh = quad
 	dust.position.y = 0.1
 	return dust
 

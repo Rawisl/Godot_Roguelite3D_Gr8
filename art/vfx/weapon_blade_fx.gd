@@ -34,7 +34,9 @@ const RAMPAGE_DATA := "res://data/weapons/rampage.tres"
 @export var rampage_mark_color := Color(1.0, 0.25, 0.15)
 @export var rampage_mark_height := 2.3
 
-var _particles: GPUParticles3D
+## CPU particles: GPU ones compiled a process shader of about two seconds per weapon kind while
+## the web build loaded.
+var _particles: CPUParticles3D
 var _blade_material: StandardMaterial3D
 var _commander: Node3D
 var _rampage: WeaponData
@@ -204,49 +206,45 @@ func get_warmup_nodes() -> Array[Node]:
 	return nodes
 
 
-func _make_particles() -> GPUParticles3D:
-	var p := GPUParticles3D.new()
+func _make_particles() -> CPUParticles3D:
+	var p := CPUParticles3D.new()
 	p.name = "BladeParticles"
 	p.amount = maxi(amount, 1)
 	p.lifetime = lifetime
 	p.local_coords = kind != Kind.SWIFT and kind != Kind.BURN
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.visibility_aabb = AABB(Vector3(-2, -2, -2), Vector3(4, 4, 4))
-	var process := ParticleProcessMaterial.new()
-	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	process.emission_box_extents = Vector3(0.08, (blade_to - blade_from) * 0.5, 0.02)
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(0.08, (blade_to - blade_from) * 0.5, 0.02)
 	p.position = Vector3(0, (blade_from + blade_to) * 0.5, 0)
 	match kind:
 		Kind.FROST:
-			process.gravity = Vector3(0, -0.6, 0)
-			process.initial_velocity_max = 0.15
+			p.gravity = Vector3(0, -0.6, 0)
+			p.initial_velocity_max = 0.15
 		Kind.CHAIN:
-			process.gravity = Vector3.ZERO
-			process.spread = 180.0
-			process.initial_velocity_min = 0.6
-			process.initial_velocity_max = 1.4
+			p.gravity = Vector3.ZERO
+			p.spread = 180.0
+			p.initial_velocity_min = 0.6
+			p.initial_velocity_max = 1.4
 		Kind.BURN, Kind.RAMPAGE:
-			process.direction = Vector3.UP
-			process.gravity = Vector3(0, 1.2, 0)
-			process.initial_velocity_min = 0.2
-			process.initial_velocity_max = 0.5
+			p.direction = Vector3.UP
+			p.gravity = Vector3(0, 1.2, 0)
+			p.initial_velocity_min = 0.2
+			p.initial_velocity_max = 0.5
 		Kind.SWIFT:
-			process.gravity = Vector3.ZERO
-	var curve := CurveTexture.new()
-	curve.curve = Curve.new()
-	curve.curve.add_point(Vector2(0, 1))
-	curve.curve.add_point(Vector2(1, 0))
-	process.scale_curve = curve
-	var ramp := GradientTexture1D.new()
-	ramp.gradient = Gradient.new()
-	ramp.gradient.set_color(0, color_start)
-	ramp.gradient.set_color(1, color_end)
-	process.color_ramp = ramp
-	p.process_material = process
+			p.gravity = Vector3.ZERO
+	var curve := Curve.new()
+	curve.add_point(Vector2(0, 1))
+	curve.add_point(Vector2(1, 0))
+	p.scale_amount_curve = curve
+	var ramp := Gradient.new()
+	ramp.set_color(0, color_start)
+	ramp.set_color(1, color_end)
+	p.color_ramp = ramp
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE * particle_size
 	quad.material = PARTICLE_MATERIAL
-	p.draw_pass_1 = quad
+	p.mesh = quad
 	return p
 
 
