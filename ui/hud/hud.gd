@@ -9,6 +9,14 @@ func _ready() -> void:
 	var cast_bar := preload("res://ui/hud/parts/cast_bar.gd").new() as Control
 	cast_bar.name = "CastBar"
 	$Root.add_child(cast_bar)
+	# Right of the Start Wave button: out of the play area, clear of the wave deck and the toasts.
+	var weather_chip := WeatherChip.new()
+	weather_chip.name = "WeatherChip"
+	weather_chip.anchor_left = 0.5
+	weather_chip.anchor_right = 0.5
+	$Root.add_child(weather_chip)
+	weather_chip.offset_left = 222.0
+	weather_chip.offset_top = 62.0
 	if PhoneInput.enabled:
 		var controls := PhoneControls.new()
 		controls.name = "PhoneControls"
