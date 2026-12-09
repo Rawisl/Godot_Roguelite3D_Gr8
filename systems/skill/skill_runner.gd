@@ -161,6 +161,12 @@ func get_skill_id(slot: int) -> StringName:
 	return state.active[slot] if _valid_slot(slot) else &""
 
 
+## The SkillData in a slot, null when the slot is empty.
+func get_data(slot: int) -> SkillData:
+	var skill_id := get_skill_id(slot)
+	return _find(skill_id) if skill_id != &"" else null
+
+
 func get_level(slot: int) -> int:
 	return state.get_level(get_skill_id(slot))
 

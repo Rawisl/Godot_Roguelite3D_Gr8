@@ -302,6 +302,7 @@ hud.commander_room,Chỉ huy (trong thử thách)
 alert.hazard.left,Đã rời thử thách
 hud.hazard.no_event,Wave này không có sự kiện Hazard
 hud.hazard.far,Cần đứng gần boss
+hud.hazard.guide,Xem lại hướng dẫn phòng Hazard
 alert.hazard.event,Boss có thể kéo bạn vào Hazard
 alert.hazard.event_sub,Áp sát đánh boss để rơi vào phòng thử thách
 alert.hazard.entered,Rơi vào Hazard Trial
@@ -482,6 +483,8 @@ tutorial.repair_big.action,Sửa kiếm mòn nhiều
 tutorial.repair_big.where,Kiếm giờ mất 25 độ bền.\nMỗi lần bấm +10 độ bền tốn 1 Mithril.\nBấm Sửa toàn bộ để trả một lần cho đầy.
 tutorial.repair_broken.action,Sửa kiếm đã gãy
 tutorial.repair_broken.where,"Kiếm hết sạch độ bền nên đã gãy.\nKiếm gãy thì chỉ huy cầm kiếm thường.\nBấm Sửa toàn bộ để dùng lại được."
+tutorial.repair_fortress.action,Sửa thành bằng Mithril
+tutorial.repair_fortress.where,"Lính xương vừa đánh thành mất máu.\nBấm R hoặc nút sửa thành ở bảng góc trái.\nMỗi lần sửa tốn Mithril và một lượt, rồi phải chờ hồi.\nĐứng gần thành, hoặc trong chợ lúc chuẩn bị, là sửa được."
 tutorial.use_potion.action,Uống bình máu
 tutorial.use_potion.where,"Chỉ huy đang mất máu.\nBấm H hoặc ô bình máu ở dưới màn hình.\nDùng được ở mọi nơi, cả trong chợ."
 tutorial.use_scroll.action,Niệm cuộn về thành
@@ -1349,13 +1352,14 @@ phone.hint.build,"Chạm vào ô sáng trên tường rồi chọn trụ.\nXây 
 phone.hint.speed,"Chạm nút tam giác ở góc trên bên phải.\nMỗi lần chạm đổi x1, x2, x3.\nĐợt nào dễ thì cho chạy nhanh."
 phone.hint.speed_back,Chạm nút tốc độ thêm vài lần tới khi về x1.\nVề x1 để học tiếp không bị vội.
 phone.hint.skill,"Chạm ngăn ở cạnh dưới màn hình rồi chọn một thẻ.\nThẻ đầu tiên miễn phí, sau đó trả bằng vàng."
-phone.hint.use_skill,"Kỹ năng vừa mua nằm quanh nút kiếm.\nGiữ ô kỹ năng, kéo để ngắm rồi thả để tung.\nDùng xong phải chờ hồi chiêu."
+phone.hint.use_skill,"Kỹ năng vừa mua nằm quanh nút kiếm.\nChạm ô kỹ năng để tung vào quân gần nhất trong tầm.\nGiữ rồi kéo để chọn điểm rơi, thả tay để tung.\nDùng xong phải chờ hồi chiêu."
 phone.hint.view_stats,"Kỹ năng bị động và thẻ chỉ số không cần bấm.\nChúng tự tăng máu, sát thương hay tốc độ.\nChạm ảnh chỉ huy để mở bảng nhân vật.\nXem xong thì đóng bảng lại."
 phone.hint.town,Đi tới cổng thành.\nChạm nút Vào chợ để vào khu chợ.
 phone.hint.buy_potion,"Tới sạp hàng trong chợ, chạm nút Mở sạp.\nChạm Mua ở dòng Bình máu."
 phone.hint.buy_scroll,Chạm Mua ở dòng Cuộn dịch chuyển trong sạp.
 phone.hint.repair_small,"Bạn vừa nhận Xích Tiêu Kiếm của boss, mất 4 độ bền.\nVũ khí của boss mòn dần mỗi lần chỉ huy hạ địch.\nTới lò rèn, chạm nút Mở sạp rồi chạm +10 độ bền.\nMất dưới 10 thì 1 Mithril là sửa đầy."
 phone.hint.repair_big,Kiếm giờ mất 25 độ bền.\nMỗi lần chạm +10 độ bền tốn 1 Mithril.\nChạm Sửa toàn bộ để trả một lần cho đầy.
+phone.hint.repair_fortress,"Lính xương vừa đánh thành mất máu.\nChạm nút sửa thành ở bảng góc trái.\nMỗi lần sửa tốn Mithril và một lượt, rồi phải chờ hồi.\nĐứng gần thành, hoặc trong chợ lúc chuẩn bị, là sửa được."
 phone.hint.repair_broken,"Kiếm hết sạch độ bền nên đã gãy.\nKiếm gãy thì chỉ huy cầm kiếm thường.\nChạm Sửa toàn bộ để dùng lại được."
 phone.hint.use_potion,"Chỉ huy đang mất máu.\nChạm ô bình máu cạnh thanh máu.\nDùng được ở mọi nơi, cả trong chợ."
 phone.hint.use_scroll,"Chỉ huy đã được đưa ra ngoài thành.\nChạm ô cuộn cạnh thanh máu.\nĐứng yên tới khi niệm xong, bị đánh là ngắt."

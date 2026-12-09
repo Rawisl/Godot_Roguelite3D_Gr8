@@ -8,6 +8,10 @@ const RIM := Color("#e5c381")
 const PLATE := Color(0.09, 0.075, 0.065, 0.68)
 const TOOLS := [&"slot_highlight_toggle", &"character_status"]
 const WOOD_THEME := preload("res://ui/screens/wood_theme_vi.tres")
+const COMMANDER := preload("res://entities/commander/commander.gd")
+## The skill stick's travel in design pixels, and the share of it a finger must move to aim by hand.
+const AIM_TRAVEL := 75.0
+const AIM_DEAD_ZONE := 0.2
 
 var _cry := Vector2.ZERO
 ## The interact button: where it sits and its phone.interact.* label (empty while hidden).
@@ -16,6 +20,11 @@ var _interact_label: StringName = &""
 var _aim_slot := -1
 var _aim_origin := Vector2.ZERO
 var _aim_drag := Vector2.ZERO
+## The held skill's reach and area, and the enemy a tap would aim at (picked as the finger lands).
+var _aim: SkillAim
+var _aim_target: Node3D
+## True once the finger moved past the dead zone: the skill then goes where the finger points.
+var _aim_moved := false
 var _cancel_at := Vector2.ZERO
 var _cancel_skill := false
 var _weapon_position := Vector2.ZERO
@@ -274,7 +283,7 @@ func _draw() -> void:
 	if _aim_slot >= 0:
 		draw_circle(_aim_origin, 95 * _factor, PLATE, true, -1, true)
 		draw_arc(_aim_origin, 95 * _factor, 0, TAU, 48, RIM, 3 * _factor, true)
-		draw_circle(_aim_origin + _aim_drag.limit_length(75 * _factor), 24 * _factor, RIM, true, -1, true)
+		draw_circle(_aim_origin + _aim_drag.limit_length(AIM_TRAVEL * _factor), 24 * _factor, RIM, true, -1, true)
 		_disc(_cancel_at, 65, &"cancel")
 		var color := Color.ORANGE_RED if _cancel_skill else RIM
 		for diagonal in [Vector2(1,1), Vector2(1,-1)]:
@@ -359,6 +368,7 @@ func _gui_input(event: InputEvent) -> void:
 			_aim_origin = get_global_transform().affine_inverse() * _skills.get_child(_aim_slot).get_global_rect().get_center()
 			_aim_drag = Vector2.ZERO
 			_cancel_skill = false
+			_start_aim()
 		&"weapon_swap":
 			_animate_swap(0.82)
 			_swap_origin = event.position
@@ -406,6 +416,8 @@ func _input(event: InputEvent) -> void:
 	if action in SKILLS:
 		_aim_drag = point - _aim_origin
 		_cancel_skill = point.distance_to(_cancel_at) <= 72 * _factor
+		if _aim_drag.length() > AIM_DEAD_ZONE * AIM_TRAVEL * _factor:
+			_aim_moved = true
 		queue_redraw()
 	if action == &"weapon_swap":
 		_swap_delta = (point - _swap_origin) / _factor
@@ -419,10 +431,11 @@ func _input(event: InputEvent) -> void:
 		if action == &"walk":
 			_set_axis(Vector2.ZERO)
 		elif action in SKILLS:
-			var commander := get_tree().get_first_node_in_group(&"commander")
-			if not event.canceled and not _cancel_skill and commander != null:
-				commander.release_phone_skill(_aim_slot, _aim_drag / (75 * _factor))
-			_aim_slot = -1
+			var commander := _commander()
+			var spot: Variant = _aim_spot()
+			if not event.canceled and not _cancel_skill and commander != null and spot != null:
+				commander.cast_phone_skill(_aim_slot, spot)
+			_end_aim()
 		elif action == &"weapon_swap" and is_instance_valid(_swap):
 			_animate_swap(1.0)
 			if event.canceled:
@@ -510,7 +523,7 @@ func _set_axis(axis: Vector2) -> void:
 
 func _reset() -> void:
 	_tools.hide()
-	_aim_slot = -1
+	_end_aim()
 	if _weapon_tween:
 		_weapon_tween.kill()
 		_weapon.scale = _weapon_scale
@@ -524,10 +537,81 @@ func _reset() -> void:
 
 ## Shows the interact button by a gate or a stall; one tap on it walks through or opens the stall.
 func _process(_delta: float) -> void:
+	if _aim_slot >= 0:
+		_show_aim()
 	var label := _interact_now()
 	if label != _interact_label:
 		_interact_label = label
 		queue_redraw()
+
+
+## A skill button pressed: the nearest enemy in reach is picked at once (in front of the commander
+## first, then behind it), and the marker shows the skill's reach and where it would land. Nothing
+## is cast until the finger lifts.
+func _start_aim() -> void:
+	_aim_moved = false
+	_aim_target = null
+	var commander := _commander()
+	_aim = SkillAim.of(commander.skill_runner, _aim_slot) if commander != null else null
+	if _aim != null:
+		_aim_target = _aim.pick_target(commander, commander.aim_dir)
+	_show_aim()
+
+
+func _end_aim() -> void:
+	_aim_slot = -1
+	_aim = null
+	_aim_target = null
+	_aim_moved = false
+	var marker := _marker()
+	if marker != null:
+		marker.hide_aim()
+
+
+## Where the held skill would land, through the skill's own clamps; null when the finger did not
+## aim by hand and nothing is in reach (the skill is then not used).
+func _aim_spot() -> Variant:
+	var commander := _commander()
+	if commander == null or _aim == null:
+		return null
+	var from := commander.global_position
+	var wish: Vector3
+	if _aim_moved:
+		var camera := get_viewport().get_camera_3d()
+		if camera == null:
+			return null
+		var axis := (_aim_drag / (AIM_TRAVEL * _factor)).limit_length(1.0)
+		var forward := COMMANDER.flat_forward(camera.global_basis)
+		var way := (forward.cross(Vector3.UP) * axis.x - forward * axis.y).normalized()
+		wish = from + way * axis.length() * _aim.reach
+	elif is_instance_valid(_aim_target) and _aim_target.call(&"can_be_targeted"):
+		wish = _aim_target.global_position
+	else:
+		return null
+	return _aim.landing(commander.skill_runner.get_skill_id(_aim_slot), commander, wish, commander.aim_dir)
+
+
+## The marker follows the finger, or the picked enemy while the finger holds still. With nothing
+## in reach it greys out where the skill would go ahead of the commander.
+func _show_aim() -> void:
+	var marker := _marker()
+	var commander := _commander()
+	if marker == null or commander == null or _aim == null:
+		return
+	var spot: Variant = _aim_spot()
+	var idle: bool = spot == null
+	if idle:
+		var ahead: Vector3 = commander.global_position + commander.aim_dir * _aim.reach
+		spot = _aim.landing(commander.skill_runner.get_skill_id(_aim_slot), commander, ahead, commander.aim_dir)
+	marker.show_aim(_aim, commander.global_position, spot, idle or _cancel_skill)
+
+
+func _commander() -> COMMANDER:
+	return get_tree().get_first_node_in_group(&"commander") as COMMANDER
+
+
+func _marker() -> SkillAimMarker:
+	return get_tree().get_first_node_in_group(&"skill_aim_marker") as SkillAimMarker
 
 
 ## The label of what tapping the button would do now, empty when there is nothing in reach.

@@ -30,6 +30,9 @@ extends Control
 ## Gold amount above the reroll button: font size of the number and size of the gold icon after it.
 @export var wallet_font_size := 36
 @export var wallet_icon_size := Vector2(40, 40)
+## On phones the tab also takes taps this far (tray pixels) above its top edge, so a thumb that
+## lands just over it, clear of the system's home bar, still opens the drawer.
+@export var phone_tab_reach := 22.0
 
 var tray := Panel.new()
 var frame := StyleBoxFlat.new()
@@ -72,6 +75,8 @@ func _ready() -> void:
 	tab.size = Vector2(210, 48)
 	tab.accessibility_name = tr(&"reward.drawer.tab_open")
 	tab.pressed.connect(func(): _toggle(not opened))
+	if PhoneInput.enabled:
+		_add_tab_reach()
 	roll.position = Vector2(914, 180)
 	roll.size = Vector2(96, 96)
 	roll.disabled = true
@@ -96,6 +101,19 @@ func _ready() -> void:
 	_decorate()
 	resized.connect(_layout)
 	_layout()
+
+## An invisible strip over the tab that presses it, for the taps that land a little high.
+func _add_tab_reach() -> void:
+	var reach := Button.new()
+	reach.name = "TabReach"
+	reach.flat = true
+	reach.focus_mode = FOCUS_NONE
+	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+		reach.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	reach.position = tab.position + Vector2(0, -phone_tab_reach)
+	reach.size = Vector2(tab.size.x, phone_tab_reach)
+	reach.pressed.connect(func(): _toggle(not opened))
+	tray.add_child(reach)
 
 func _layout() -> void:
 	if motion:

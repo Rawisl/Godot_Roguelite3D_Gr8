@@ -35,6 +35,13 @@ const BUY_SCROLL := &"buy_scroll"
 const REPAIR_SMALL := &"repair_small"
 const REPAIR_BIG := &"repair_big"
 const REPAIR_BROKEN := &"repair_broken"
+## The Fortress, shown under attack for the step, then mended with Mithril near its walls.
+const REPAIR_FORTRESS := &"repair_fortress"
+## Parts of the Fortress step: skeletons hit the walls while the view looks on, then the repair
+## button is lit, then the Fortress bar while it fills.
+const FORTRESS_ATTACK := &"attack"
+const FORTRESS_BUTTON := &"button"
+const FORTRESS_BAR := &"bar"
 const USE_POTION := &"use_potion"
 const USE_SCROLL := &"use_scroll"
 ## Every step is done: the finish card is up.
@@ -42,10 +49,10 @@ const DONE := &"done"
 const OFF := &""
 ## The steps the player is told about, in order; the hint shows "step n of this many".
 const STEPS: Array[StringName] = [BUILD, FIGHT, SPEED, SPEED_BACK, SKILL, USE_SKILL, TOWN, BUY_POTION, BUY_SCROLL,
-	REPAIR_SMALL, REPAIR_BIG, REPAIR_BROKEN, USE_POTION, USE_SCROLL]
+	REPAIR_SMALL, REPAIR_BIG, REPAIR_BROKEN, REPAIR_FORTRESS, USE_POTION, USE_SCROLL]
 ## Steps that wait on the player alone, so they are reminded after a while.
 const REMINDED: Array[StringName] = [BUILD, SPEED, SPEED_BACK, SKILL, USE_SKILL, VIEW_STATS, TOWN, BUY_POTION, BUY_SCROLL,
-	REPAIR_SMALL, REPAIR_BIG, REPAIR_BROKEN, USE_POTION, USE_SCROLL]
+	REPAIR_SMALL, REPAIR_BIG, REPAIR_BROKEN, REPAIR_FORTRESS, USE_POTION, USE_SCROLL]
 ## Keyboard actions of the run the tutorial holds back: during a step only the ones it lists in
 ## STEP_KEYS work (pause always does). Mouse clicks are held back by TutorialSpotlight instead,
 ## outside the place the step points at.
@@ -66,6 +73,7 @@ const STEP_KEYS := {
 	REPAIR_SMALL: MOVE + [&"interact"],
 	REPAIR_BIG: MOVE + [&"interact"],
 	REPAIR_BROKEN: MOVE + [&"interact"],
+	REPAIR_FORTRESS: [&"emergency_repair"],
 	USE_POTION: [&"use_potion"],
 	USE_SCROLL: [&"use_scroll"],
 }
@@ -76,6 +84,22 @@ const POTION_STEP_HP := 0.55
 ## less than one Mithril mends, more than that, and all of it (-1).
 const REPAIR_WEAPON := &"burn"
 const REPAIR_LOSS := {REPAIR_SMALL: 4, REPAIR_BIG: 25, REPAIR_BROKEN: -1}
+## Share of max HP the Fortress is left with when its repair step starts.
+const FORTRESS_STEP_HP := 0.6
+## The skeletons shown hitting the Fortress, and the beats of that scene in real seconds: the glide
+## out, the attack, the skeletons fading, the glide back, and the bar lit after the repair.
+const FORTRESS_ATTACKER := &"grunt"
+const FORTRESS_ATTACKERS := 3
+const FORTRESS_GLIDE := 0.9
+const FORTRESS_ATTACK_TIME := 2.4
+const FORTRESS_FADE := 0.35
+const FORTRESS_BAR_TIME := 1.8
+## How much wider the view is while it looks at the Fortress.
+const FORTRESS_VIEW_SCALE := 1.35
+## How far the commander steps back from the walls, out of the skeletons' way.
+const FORTRESS_STEP_BACK := 4.5
+## How far past their melee slots the skeletons stand, so the wall's model does not hide them.
+const FORTRESS_STAND_OUT := 1.6
 
 @export var enabled: bool = true
 ## How far from the commander, toward the enemy lanes, the tutorial's enemy appears.
@@ -85,12 +109,15 @@ var step: StringName = OFF
 var _step_since := 0.0
 ## What the player has done so far: tower, wave, kill, wave_over, fast, slow, skill, passive,
 ## skill_used, town, potion_bought, scroll_bought, repair_small, repair_big, repair_broken,
-## potion_used, recalled.
+## fortress_repaired, potion_used, recalled.
 var _done := {}
 ## Where the commander is and what it carries, to tell a purchase from a potion drunk.
 var _in_town := false
 var _potions := 0
 var _scrolls := 0
+## Which part of the Fortress step runs (FORTRESS_*), empty outside it.
+var fortress_phase: StringName = &""
+var _attackers: Array[Node3D] = []
 
 
 func _ready() -> void:
@@ -111,6 +138,7 @@ func _ready() -> void:
 	EventBus.supplies_changed.connect(_on_supplies_changed)
 	EventBus.potion_used.connect(_mark.bind(&"potion_used"))
 	EventBus.weapon_repaired.connect(_on_weapon_repaired)
+	EventBus.fortress_repaired.connect(_on_fortress_repaired.unbind(2))
 	EventBus.scroll_travel_arrived.connect(_mark.bind(&"recalled"))
 	set_process(false)
 
@@ -157,6 +185,8 @@ func is_in_town() -> bool:
 func allows(action: StringName) -> bool:
 	if not is_active() or not action in HELD_ACTIONS:
 		return true
+	if step == REPAIR_FORTRESS and fortress_phase != FORTRESS_BUTTON:
+		return false
 	var keys: Array = WALK_OUT if step == USE_SCROLL and _in_town else STEP_KEYS.get(step, [])
 	return action in keys
 
@@ -256,6 +286,8 @@ func _next_step() -> StringName:
 	for repair: StringName in [REPAIR_SMALL, REPAIR_BIG, REPAIR_BROKEN]:
 		if not _done.has(repair):
 			return repair
+	if not _done.has(&"fortress_repaired"):
+		return REPAIR_FORTRESS
 	if not _done.has(&"potion_used"):
 		return USE_POTION
 	if not _done.has(&"recalled"):
@@ -285,6 +317,8 @@ func _refresh() -> void:
 			_top_up_gold()
 		REPAIR_SMALL, REPAIR_BIG, REPAIR_BROKEN:
 			_wear_weapon(next)
+		REPAIR_FORTRESS:
+			_stage_fortress_attack()
 		USE_POTION:
 			_wound_commander()
 		USE_SCROLL:
@@ -327,6 +361,150 @@ func _on_weapon_repaired(id: StringName, value: int) -> void:
 		return
 	if step in REPAIR_LOSS:
 		_mark(step)
+
+
+## The Fortress step opens on a short scene: the commander is sent out of the quarter, the view
+## glides to the gate, a few skeletons hit the walls down to FORTRESS_STEP_HP and fade away, and the
+## view glides back. The repair is held back until then (allows, holds_clicks).
+func _stage_fortress_attack() -> void:
+	fortress_phase = FORTRESS_ATTACK
+	_send_out()
+	_ready_fortress_repair()
+	var fortress := get_tree().get_first_node_in_group(EmergencyRepair.FORTRESS_GROUP) as Fortress
+	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
+	if fortress == null:
+		fortress_phase = FORTRESS_BUTTON
+		return
+	_spawn_attackers(fortress)
+	var front := _attackers_center(fortress)
+	_step_commander_back(fortress, front)
+	if rig != null:
+		rig.show_spot(front, FORTRESS_VIEW_SCALE, FORTRESS_GLIDE)
+	if not await _wait_in_fortress_step(FORTRESS_GLIDE):
+		return
+	var target := floori(fortress.get_max_hp() * FORTRESS_STEP_HP)
+	var ticks := 6
+	for i in ticks:
+		if not await _wait_in_fortress_step(FORTRESS_ATTACK_TIME / ticks):
+			return
+		_swing_attackers()
+		var goal := roundi(lerpf(fortress.get_max_hp(), target, float(i + 1) / ticks))
+		if fortress.get_hp() > goal:
+			fortress.health.take_damage(DamageInfo.new(fortress.get_hp() - goal, Enums.DamageType.TRUE))
+	# The skeletons' own swings may have taken more: the step always starts from the same HP.
+	if fortress.get_hp() < target:
+		fortress.health.heal(target - fortress.get_hp())
+	_clear_attackers(true)
+	if not await _wait_in_fortress_step(FORTRESS_FADE):
+		return
+	if rig != null:
+		rig.release_spot(FORTRESS_GLIDE)
+	if not await _wait_in_fortress_step(FORTRESS_GLIDE):
+		return
+	fortress_phase = FORTRESS_BUTTON
+
+
+## Waits real seconds; false when the Fortress step ended meanwhile (skip, run over), after
+## clearing the scene.
+func _wait_in_fortress_step(seconds: float) -> bool:
+	await get_tree().create_timer(seconds, true, false, true).timeout
+	if step == REPAIR_FORTRESS:
+		return true
+	_clear_attackers(false)
+	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
+	if rig != null:
+		rig.release_spot(0.0)
+	return false
+
+
+## Skeletons on the Fortress's melee slots, outside the wave: not counted, no reward, no kill. Their
+## own logic is off (they would chase the commander in PREP); the step turns them to the walls and
+## plays their swings.
+func _spawn_attackers(fortress: Fortress) -> void:
+	var waves := get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
+	var scene := waves.get_enemy_scene(FORTRESS_ATTACKER) if waves != null else null
+	if scene == null:
+		return
+	var holder: Node = waves.enemy_container if is_instance_valid(waves.enemy_container) else waves
+	for i in FORTRESS_ATTACKERS:
+		var unit := scene.instantiate() as Node3D
+		if unit == null:
+			continue
+		holder.add_child(unit)
+		var out := fortress.global_basis.x.normalized()
+		fortress.claim_melee_slot(unit)
+		var slot := fortress.get_melee_slot_position(unit)
+		unit.global_position = slot + out * FORTRESS_STAND_OUT
+		unit.process_mode = Node.PROCESS_MODE_DISABLED
+		var anim := unit.get(&"anim_player") as AnimationPlayer
+		if anim != null:
+			anim.process_mode = Node.PROCESS_MODE_ALWAYS
+		unit.look_at(unit.global_position - out, Vector3.UP, true)
+		_attackers.append(unit)
+
+
+## Where the skeletons stand, for the view.
+func _attackers_center(fortress: Fortress) -> Vector3:
+	if _attackers.is_empty():
+		return fortress.global_position
+	var sum := Vector3.ZERO
+	for unit in _attackers:
+		sum += unit.global_position
+	return sum / _attackers.size()
+
+
+## The commander stands back from the skeletons, still close enough to the walls to repair.
+func _step_commander_back(fortress: Fortress, front: Vector3) -> void:
+	var commander := get_tree().get_first_node_in_group(&"commander") as Node3D
+	if commander == null:
+		return
+	commander.global_position = front + fortress.global_basis.x.normalized() * FORTRESS_STEP_BACK
+
+
+func _swing_attackers() -> void:
+	for unit in _attackers:
+		if is_instance_valid(unit) and unit.has_method(&"_play_attack_anim"):
+			unit.call(&"_play_attack_anim")
+
+
+## The skeletons shrink away (or go at once), leaving their slots free.
+func _clear_attackers(fade: bool) -> void:
+	var fortress := get_tree().get_first_node_in_group(EmergencyRepair.FORTRESS_GROUP) as Fortress
+	for unit in _attackers:
+		if not is_instance_valid(unit):
+			continue
+		if fortress != null:
+			fortress.release_melee_slot(unit)
+		if fade:
+			var tween := unit.create_tween()
+			tween.set_process_mode(Tween.TWEEN_PROCESS_IDLE)
+			tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+			tween.tween_property(unit, ^"scale", Vector3.ONE * 0.01, FORTRESS_FADE).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+			tween.tween_callback(unit.queue_free)
+		else:
+			unit.queue_free()
+	_attackers.clear()
+
+
+## The run gets the Mithril, a charge and a finished cooldown for one repair.
+func _ready_fortress_repair() -> void:
+	var run := get_tree().get_first_node_in_group(&"run_state") as RunState
+	if run != null and run.mithril < GameConfig.repair_mithril_cost:
+		run.add_mithril(GameConfig.repair_mithril_cost - run.mithril)
+	var repair := get_tree().get_first_node_in_group(EmergencyRepair.GROUP) as EmergencyRepair
+	if repair != null and (repair.charges <= 0 or repair.get_cooldown_left() > 0.0):
+		repair.reset()
+
+
+## The repair lights the Fortress bar while it fills, then the step is done.
+func _on_fortress_repaired() -> void:
+	if step != REPAIR_FORTRESS or fortress_phase != FORTRESS_BUTTON:
+		return
+	fortress_phase = FORTRESS_BAR
+	await get_tree().create_timer(FORTRESS_BAR_TIME, true, false, true).timeout
+	if step == REPAIR_FORTRESS:
+		fortress_phase = &""
+		_mark(&"fortress_repaired")
 
 
 ## The scroll is read outside the walls: the step puts the commander out there instead of making

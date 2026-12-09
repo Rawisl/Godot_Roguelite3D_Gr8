@@ -1,0 +1,39 @@
+[gd_scene format=3 uid="uid://1vuel49ca95l7"]
+
+[ext_resource type="Script" path="res://ui/world/skill_aim_marker.gd" id="1_aim"]
+[ext_resource type="Material" uid="uid://cbwo72gywau4x" path="res://art/materials/range_ring.tres" id="2_ring"]
+
+[sub_resource type="TorusMesh" id="TorusMesh_range"]
+rings = 48
+ring_segments = 6
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_disc"]
+height = 0.02
+radial_segments = 48
+rings = 1
+
+[sub_resource type="TorusMesh" id="TorusMesh_edge"]
+rings = 48
+ring_segments = 6
+
+[sub_resource type="BoxMesh" id="BoxMesh_lane"]
+size = Vector3(1, 0.02, 1)
+
+[node name="SkillAimMarker" type="Node3D"]
+script = ExtResource("1_aim")
+
+[node name="Range" type="MeshInstance3D" parent="."]
+mesh = SubResource("TorusMesh_range")
+material_override = ExtResource("2_ring")
+
+[node name="Disc" type="MeshInstance3D" parent="."]
+mesh = SubResource("CylinderMesh_disc")
+material_override = ExtResource("2_ring")
+
+[node name="Edge" type="MeshInstance3D" parent="."]
+mesh = SubResource("TorusMesh_edge")
+material_override = ExtResource("2_ring")
+
+[node name="Lane" type="MeshInstance3D" parent="."]
+mesh = SubResource("BoxMesh_lane")
+material_override = ExtResource("2_ring")

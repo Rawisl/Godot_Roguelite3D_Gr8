@@ -140,6 +140,8 @@ func _run_checks() -> void:
 	_service._mark(TutorialService.REPAIR_BIG)
 	_expect(_service.step == TutorialService.REPAIR_BROKEN, "tutorial: then a broken one")
 	_service._mark(TutorialService.REPAIR_BROKEN)
+	_expect(_service.step == TutorialService.REPAIR_FORTRESS and _visible_chips() == 1, "tutorial: then mend the Fortress with Mithril")
+	_service._mark(&"fortress_repaired")
 	_expect(_service.step == TutorialService.USE_POTION and _visible_chips() == 1, "tutorial: then drink the potion")
 	EventBus.potion_used.emit()
 	EventBus.supplies_changed.emit(0, 1)

@@ -42,6 +42,9 @@ extends Control
 ## The commander's portrait next to the status bars; with them it opens the character panel.
 @export var avatar: Control
 @export var character_panel: Control
+## The Fortress repair button and the Fortress health bar, for the Fortress repair step.
+@export var fortress_repair: Control
+@export var fortress_bar: Control
 ## The HUD's row of active skill cells, on the phone too: the skill step rings the one just picked.
 @export var active_slots: Control
 
@@ -183,6 +186,13 @@ func _target_rect() -> Rect2:
 			return _smithy_rect(&"Repair")
 		TutorialService.REPAIR_BIG, TutorialService.REPAIR_BROKEN:
 			return _smithy_rect(&"RepairFull")
+		TutorialService.REPAIR_FORTRESS:
+			# Nothing dims the attack on the walls; then the repair button, then the bar it fills.
+			match _service.fortress_phase:
+				TutorialService.FORTRESS_BUTTON:
+					return _rect_of(fortress_repair) if _shown(fortress_repair) else Rect2()
+				TutorialService.FORTRESS_BAR:
+					return _rect_of(fortress_bar) if _shown(fortress_bar) else Rect2()
 		TutorialService.USE_POTION:
 			# Second ring: the commander's health on the top left, which the potion fills.
 			_second = _status_rect()

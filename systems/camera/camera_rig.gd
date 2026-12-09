@@ -137,6 +137,8 @@ var _home_yaw: float = 0.0
 var _yaw_from: float = 0.0
 var _yaw_to: float = 0.0
 var _yaw_left: float = 0.0
+## A spot the view was sent to (show_spot), held instead of following the commander; INF when none.
+var _spot := Vector3.INF
 
 
 func _ready() -> void:
@@ -318,6 +320,28 @@ func _is_view_toggle(event: InputEvent) -> bool:
 
 
 ## Where the camera goes: the commander.
+## Glides the view to a spot of the arena and widens it, then holds it there instead of following
+## the commander until release_spot(). The tutorial shows the Fortress under attack this way.
+func show_spot(point: Vector3, size_scale: float = 1.0, duration: float = 0.8) -> void:
+	_spot = _clamped(Vector3(point.x, _home.y, point.z))
+	_glide_from = position
+	_glide_to = _spot
+	_glide_total = maxf(duration, 0.001)
+	_glide_left = 0.0 if reduced_motion else _glide_total
+	if reduced_motion:
+		position = _spot
+	_glide_size_to(_target_size() * size_scale)
+
+
+## Glides back to the commander and its usual size after show_spot().
+func release_spot(duration: float = 0.8) -> void:
+	if not _spot.is_finite():
+		return
+	_spot = Vector3.INF
+	_glide_to_focus(duration)
+	_glide_size()
+
+
 func get_default_focus() -> Vector3:
 	var commander := get_tree().get_first_node_in_group(&"commander") as Node3D
 	if commander != null:
@@ -363,7 +387,7 @@ func _follow(real_delta: float) -> void:
 			var weight := 1.0 - exp(-real_delta / maxf(follow_smoothing, 0.001))
 			position = position.lerp(_chase_focus(commander), weight)
 		return
-	if _intro or _glide_left > 0.0:
+	if _intro or _glide_left > 0.0 or _spot.is_finite():
 		return
 	var weight := 1.0 - exp(-real_delta / maxf(follow_smoothing, 0.001))
 	position = _clamped(position.lerp(get_default_focus(), weight))
@@ -388,7 +412,7 @@ func _update_glide(real_delta: float) -> void:
 	_glide_left = maxf(_glide_left - real_delta, 0.0)
 	var progress := 1.0 - _glide_left / _glide_total
 	# The target moves with the commander, so it is read again every frame.
-	_glide_to = get_default_focus()
+	_glide_to = _spot if _spot.is_finite() else get_default_focus()
 	position = _clamped(_glide_from.lerp(_glide_to, _ease_out(progress)))
 
 

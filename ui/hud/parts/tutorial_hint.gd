@@ -25,6 +25,7 @@ const STEP_KEYS := {
 	TutorialService.REPAIR_SMALL: [[&"interact", &"tutorial.key.smithy"], [&"tutorial.key.mouse", &"tutorial.key.repair_one"]],
 	TutorialService.REPAIR_BIG: [[&"interact", &"tutorial.key.smithy"], [&"tutorial.key.mouse", &"tutorial.key.repair_all"]],
 	TutorialService.REPAIR_BROKEN: [[&"interact", &"tutorial.key.smithy"], [&"tutorial.key.mouse", &"tutorial.key.repair_all"]],
+	TutorialService.REPAIR_FORTRESS: [[&"emergency_repair", &"tutorial.key.repair"]],
 	TutorialService.USE_POTION: [[TownSupplies.ACTION_POTION, &"tutorial.key.potion"]],
 	TutorialService.USE_SCROLL: [[TownSupplies.ACTION_SCROLL, &"tutorial.key.scroll"]],
 }

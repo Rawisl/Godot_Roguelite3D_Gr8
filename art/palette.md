@@ -143,6 +143,11 @@ Hào quang là vòng dưới chân, không phải viền, nên quân vừa tồn
 | min_range_zone | `#FF9A2E` 25% alpha | Đĩa tô mờ trong vùng cấm `min_range` của tháp (Cannon), hiện cùng vòng tầm khi xem trước lúc xây và khi chọn tháp. Cam cảnh báo (cùng `ui_alert_t2`), không dùng đỏ vì đỏ chỉ dành cho telegraph | `art/materials/min_range_zone.tres` |
 | min_range_edge | `#FF9A2E` 80% alpha | Vành ở bán kính `min_range` | `art/materials/min_range_edge.tres` |
 | gold | `#FFC83D` | Gold, phần thưởng |
+| enemy_route | `#B07FE0` 80% alpha | Đường quái wave tới sẽ đi, vạch đứt bò dần về Fortress, chỉ hiện lúc PREP (`color` ở `ui/world/enemy_route.gd`, nạp `range_ring.tres`). Tím nhạt cùng họ `enemy_primary` để đọc là của phe địch |
+| skill_aim_range | `#E5C381` 55% alpha | Vòng tầm skill quanh chỉ huy khi giữ nút skill trên điện thoại, cùng màu viền nút cảm ứng (`range_color` ở `ui/world/skill_aim_marker.gd`) |
+| skill_aim_fill | `#E5C381` 28% alpha | Nền vùng ảnh hưởng ở điểm rơi, làn của skill bắn theo hướng (`fill_color`) |
+| skill_aim_edge | `#E5C381` 90% alpha | Viền vùng ảnh hưởng ở điểm rơi (`edge_color`) |
+| skill_aim_cancel | `#9A9A9A` 50% alpha | Cả bộ vòng ngắm khi thả tay sẽ không dùng skill: ngón tay đặt lên nút hủy, hoặc chạm mà không có quân trong tầm (`cancel_color`) |
 
 ## Skill chỉ huy (VFX)
 
