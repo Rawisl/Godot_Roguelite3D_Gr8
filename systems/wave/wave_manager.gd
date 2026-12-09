@@ -702,6 +702,8 @@ func _mark_wave_started(wave_num: int) -> bool:
 ## spawn and when its boss dies. A failed write does not hold the run back.
 func _record_run_progress() -> void:
 	var rs := _get_run_state()
+	if rs != null and rs.is_tutorial:
+		return
 	var start_wave: int = rs.start_wave if rs != null else 1
 	var start_mult: float = rs.start_mult if rs != null else 1.0
 	SaveManager.record_run_progress(waves_cleared, _prestige_pending, start_wave, start_mult)

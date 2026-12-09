@@ -1,7 +1,12 @@
 class_name SuppliesBar
-extends Label
-## Placeholder look: the carried shop items with their keys, or the scroll cast while it runs.
-## Hidden while there is nothing to show. Draws only from EventBus signals.
+extends HBoxContainer
+## The carried shop items next to the weapon: the healing potion and the teleport scroll, each a
+## round button with its count and its key (use_potion, use_scroll). Always shown in the run so
+## the keys are known before anything is bought; a slot with none left stays grey. Draws from EventBus
+## signals only; a press asks the commander's TownSupplies, like the key does.
+
+@onready var _potion: SupplySlot = %PotionSlot
+@onready var _scroll: SupplySlot = %ScrollSlot
 
 var _potions := 0
 var _scrolls := 0
@@ -12,25 +17,40 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	EventBus.supplies_changed.connect(_on_supplies_changed)
 	EventBus.scroll_cast_changed.connect(_on_cast_changed)
-	_draw_text()
+	_potion.pressed.connect(_use.bind(TownSupplies.POTION))
+	_scroll.pressed.connect(_use.bind(TownSupplies.SCROLL))
+	_refresh()
+
+
+## The slot of TownSupplies.POTION or TownSupplies.SCROLL.
+func get_slot(item: StringName) -> SupplySlot:
+	return _potion if item == TownSupplies.POTION else _scroll
 
 
 func _on_supplies_changed(potions: int, scrolls: int) -> void:
 	_potions = potions
 	_scrolls = scrolls
-	_draw_text()
+	_refresh()
 
 
 func _on_cast_changed(seconds_left: float) -> void:
 	_cast_left = seconds_left
-	_draw_text()
+	_refresh()
 
 
-func _draw_text() -> void:
-	visible = _potions > 0 or _scrolls > 0 or _cast_left > 0.0
-	if _cast_left > 0.0:
-		text = UiFormat.tr_fmt(&"hud.supplies.casting", {"seconds": "%.1f" % _cast_left})
+func _refresh() -> void:
+	_potion.show_count(_potions)
+	_scroll.show_count(_scrolls)
+	var total := maxf(GameConfig.scroll_cast_time, 0.001)
+	_scroll.show_cast(clampf(_cast_left / total, 0.0, 1.0), _cast_left)
+
+
+func _use(item: StringName) -> void:
+	var commander := get_tree().get_first_node_in_group(&"commander")
+	var supplies := commander.get(&"town_supplies") as TownSupplies if commander != null else null
+	if supplies == null:
 		return
-	text = UiFormat.tr_fmt(&"hud.supplies.items", {
-		"potion_key": TownStallPanel.key_text(TownSupplies.ACTION_POTION), "potions": _potions,
-		"scroll_key": TownStallPanel.key_text(TownSupplies.ACTION_SCROLL), "scrolls": _scrolls})
+	if item == TownSupplies.POTION:
+		supplies.use_potion()
+	else:
+		supplies.start_cast()

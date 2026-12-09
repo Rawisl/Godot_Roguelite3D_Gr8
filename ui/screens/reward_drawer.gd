@@ -107,7 +107,14 @@ func _layout() -> void:
 func _target() -> float:
 	return size.y - (tray.size.y * tray.scale.y if opened else 0.0)
 
+## Slides the tray down if it is open, as the tab would.
+func collapse() -> void:
+	if opened:
+		_toggle(false)
+
 func _toggle(value: bool) -> void:
+	if value and TutorialService.holds_drawer(get_tree()):
+		return
 	opened = value
 	tab.queue_redraw()
 	tab.accessibility_name = "Thu gọn" if opened else "Chọn thưởng"

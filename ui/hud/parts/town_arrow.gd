@@ -47,6 +47,15 @@ func point_at(feet: Vector3, spot: Vector3, camera: Camera3D, delta: float) -> v
 	_aimed_frame = Engine.get_process_frames()
 
 
+## The box the arrow and its distance take on screen this frame, empty while it is hidden.
+func shown_rect() -> Rect2:
+	if _aimed_frame < Engine.get_process_frames() - 1:
+		return Rect2()
+	var middle := _at + _dir * size_px * 0.1 - _dir * 18.0
+	var box := Vector2.ONE * (size_px + 70.0)
+	return get_global_transform() * Rect2(middle - box * 0.5, box)
+
+
 # The owner runs before its children, so by now this frame's point_at() call has come or not.
 func _process(_delta: float) -> void:
 	var on := _aimed_frame == Engine.get_process_frames()

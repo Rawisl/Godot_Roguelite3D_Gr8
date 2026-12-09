@@ -232,7 +232,7 @@ hud.wave_of,Wave {wave} / {max}
 hud.endless,Endless
 hud.mithril,Mithril
 hud.mithril.tip,Dùng Mithril để sửa thành lúc chuẩn bị
-hud.start_wave.tutorial,Làm theo hướng dẫn
+hud.start_wave.tutorial,Xây một trụ trước đã
 panel.fortress.mithril,Mithril: {value}
 panel.fortress.repair_mithril,Sửa thành: {cost} Mithril (+{pct}%)
 panel.fortress.repair_mithril_tip,Hồi {hp} máu thành
@@ -455,6 +455,52 @@ tutorial.title,Hướng dẫn
 tutorial.step,Bước {n}/{total}
 tutorial.remind,(Nhắc lại)
 tutorial.skip,Bỏ qua hướng dẫn
+tutorial.build.action,Xây trụ rồi bắt đầu đợt 1
+tutorial.build.where,"Bấm vào ô sáng trên tường để xây trụ.\nXây miễn phí, chỉ trước đợt 1.\nXây xong thì bấm nút bắt đầu ở trên."
+tutorial.fight.action,Tự tay hạ một kẻ địch
+tutorial.fight.where,"Chỉ huy kết liễu nhận đủ vàng.\nTrụ kết liễu chỉ nhận một phần.\nThành bị đánh thì bấm R để sửa."
+tutorial.speed.action,Tăng tốc trận đánh
+tutorial.speed.where,"Bấm nút tam giác ở góc trên bên phải.\nMỗi lần bấm đổi x1, x2, x3.\nĐợt nào dễ thì cho chạy nhanh."
+tutorial.speed_back.action,Trả về tốc độ x1
+tutorial.speed_back.where,"Bấm nút tốc độ thêm vài lần tới khi về x1.\nVề x1 để học tiếp không bị vội.\nKhi chơi thật, đợt dễ cứ cho chạy nhanh."
+tutorial.skill.action,Mua kỹ năng
+tutorial.skill.where,"Mở ngăn ở cạnh dưới màn hình rồi chọn một thẻ.\nThẻ đầu tiên miễn phí, sau đó trả bằng vàng."
+tutorial.use_skill.action,Dùng kỹ năng vừa mua
+tutorial.use_skill.where,"Kỹ năng vừa mua nằm ở ô 1 2 3, góc dưới bên trái.\nBấm phím số của ô đó để tung.\nDùng xong phải chờ hồi chiêu mới dùng lại."
+tutorial.view_stats.action,Xem chỉ số vừa tăng
+tutorial.view_stats.where,"Kỹ năng bị động và thẻ chỉ số không cần bấm.\nChúng tự tăng máu, sát thương hay tốc độ.\nBấm V hoặc ảnh chỉ huy để mở bảng nhân vật.\nXem xong thì đóng bảng lại."
+tutorial.town.action,Về khu chợ trong thành
+tutorial.town.where,Tới cổng thành để vào khu chợ
+tutorial.buy_potion.action,Mua một bình máu
+tutorial.buy_potion.where,"Tới sạp hàng trong chợ, bấm E để mở sạp.\nBấm Mua ở dòng Bình máu."
+tutorial.buy_scroll.action,Mua một cuộn dịch chuyển
+tutorial.buy_scroll.where,Bấm Mua ở dòng Cuộn dịch chuyển trong sạp
+tutorial.use_potion.action,Uống bình máu
+tutorial.use_potion.where,"Chỉ huy đang mất máu.\nBấm H hoặc ô bình máu ở dưới màn hình.\nDùng được ở mọi nơi, cả trong chợ."
+tutorial.use_scroll.action,Niệm cuộn về thành
+tutorial.use_scroll.where,"Bấm X hoặc ô cuộn ở dưới màn hình.\nĐứng yên tới khi niệm xong, bị đánh là ngắt.\nCuộn đưa chỉ huy từ ngoài trận về thẳng chợ."
+tutorial.use_scroll.where_inside,"Cuộn chỉ niệm được ngoài thành.\nĐi ra khỏi cổng trước, rồi mới bấm X."
+tutorial.key.pick_card,Chọn thẻ
+tutorial.key.character,Bảng nhân vật
+tutorial.key.stall,Mở sạp hàng
+tutorial.key.buy,Bấm Mua
+tutorial.key.speed,Đổi tốc độ
+tutorial.done.title,Hoàn thành hướng dẫn
+tutorial.done.body,"Bạn đã nắm đủ cách chơi.\nTrận chính bắt đầu lại từ đợt 1.\nThành, vàng và kỹ năng đều làm mới."
+tutorial.done.go,Vào trận chính
+tutorial.done.keys,Phím tắt nên nhớ
+tutorial.key.move,Di chuyển
+tutorial.key.attack,Chém
+tutorial.key.dodge,Lướt né
+tutorial.key.repair,Sửa thành
+tutorial.key.select_slot,Chọn ô xây
+tutorial.key.rings,Hiện hoặc ẩn ô
+tutorial.key.skills,Kỹ năng
+tutorial.key.battle_cry,Khiêu khích
+tutorial.key.swap,"Đổi vũ khí, giữ để mở vòng"
+tutorial.key.enter,Vào khu chợ
+tutorial.key.potion,Uống bình máu
+tutorial.key.scroll,Niệm cuộn về thành
 alert.boss_enrage_soon,Boss sắp cuồng nộ
 alert.boss_enrage_soon_sub,Còn {seconds} giây
 alert.boss_enraged,Boss đã vào trạng thái cuồng nộ
@@ -469,18 +515,17 @@ enemy.trait.explode,Tự nổ
 enemy.trait.undying,Bất tử một lần
 enemy.trait.revive,Hồi sinh
 enemy.trait.charge,Ủi thẳng
-tutorial.build_arrow.action,Xây Tháp cung đầu tiên
-tutorial.build_arrow.where,Tới ô sáng trên mặt đất rồi chọn Tháp cung (miễn phí)
-tutorial.build_cannon.action,Xây Tháp pháo trên tường
-tutorial.build_cannon.where,Tới slot sáng trên tường thành rồi chọn Tháp pháo (miễn phí)
-tutorial.fight.action,Tự tay hạ quân
-tutorial.fight.where,Hero kết liễu nhận đủ vàng, trụ kết liễu chỉ nhận một phần
-tutorial.key.wasd,WASD
 tutorial.key.mouse,Chuột trái
-tutorial.key.space,Space
-tutorial.key.move,Di chuyển
-tutorial.key.attack,Đánh
-tutorial.key.dodge,Né
+hazard_intro.kicker,Lần đầu vào phòng
+hazard_intro.title,Phòng Hazard
+hazard_intro.lead,"Bạn và boss đã rơi vào phòng thử thách.\nNgoài kia trận chạy chậm lại, các trụ tự giữ thành.\nChỉ ra được khi một trong hai bên gục."
+hazard_intro.pillars.title,1. Chém trụ theo thứ tự
+hazard_intro.pillars.body,"Năm cột trụ mọc lên, thấp nhất là số 1, cao nhất là số 5.\nMỗi trụ vỡ sau một nhát chém.\nChém sai thứ tự thì trụ không vỡ."
+hazard_intro.laser.title,2. Né tia laser
+hazard_intro.laser.body,"Lần lượt từng trụ nạp sáng rồi bắn về phía bạn.\nVạch đỏ trên sàn là đường bắn.\nLướt ra khỏi vạch trước khi tia bắn."
+hazard_intro.boss.title,3. Dồn sát thương vào boss
+hazard_intro.boss.body,"Vỡ hết trụ thì boss mất nhiều máu và bị choáng vài giây.\nHạ boss để trở lại trận chính.\nGục trong phòng thì ra ngoài và hồi sinh như thường."
+hazard_intro.go,Vào trận
 character.title,Nhân vật
 character.hp,HP  {hp}/{max}
 character.xp,XP  {xp}/{next}
@@ -856,8 +901,6 @@ wheel.lock.empty,Ô trống
 wheel.prompt_hint,Mở bảng xây dựng
 wheel.lock.ruined,Ô đang đổ nát
 menu.encyclopedia,Toàn tri thư
-tutorial.key.wheel,B
-tutorial.key.hold_wheel,Ấn để mở bảng xây dựng
 victory.tile.time,Thời gian
 victory.tile.prestige,Danh vọng
 victory.tile.kills,Hạ gục
@@ -1248,8 +1291,6 @@ hud.smithy.full,Không cần sửa chữa
 hud.smithy.no_mithril,Không đủ Mithril
 hud.smithy.none_title,Chưa có vũ khí nào cần sửa
 hud.smithy.none,"Hạ boss để nhận vũ khí, chúng sẽ hiện ở đây."
-hud.supplies.items,[{potion_key}] Máu ×{potions}    [{scroll_key}] Cuộn ×{scrolls}
-hud.supplies.casting,Đang niệm cuộn… {seconds} giây
 hud.stall.close_hint,để đóng
 hud.revive.title,Hồi sinh sau {seconds} giây
 hud.revive.ask,Chọn một buff để mang theo khi trở lại
@@ -1294,5 +1335,5 @@ phone.show_ranges,Tầm trụ
 phone.camera_view,Góc nhìn
 phone.camera_recenter,Căn camera
 phone.hint.fight,Dùng cần di chuyển và chạm nút đánh hoặc Lướt.
-phone.hint.build,Chỉ huy: kéo cần để xem tường rồi chạm ô xây hoặc trụ.
+phone.hint.build,Chạm vào ô sáng trên tường rồi chọn trụ.
 phone.skip,Bỏ qua

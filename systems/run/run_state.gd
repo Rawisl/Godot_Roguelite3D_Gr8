@@ -7,8 +7,8 @@ extends Node
 
 ## The base sword: owned and equipped at the start of every run.
 const BASE_WEAPON := &"sword_base"
-## The run scene. Only a RunState inside it starts a run by itself.
-const RUN_SCENE := "res://main.tscn"
+## The run scene. Only a RunState inside it (or inside the tutorial scene) starts a run by itself.
+const RUN_SCENE := RunLoader.RUN_SCENE
 ## StatBlock source of the meta shop upgrade on the commander's max HP.
 const META_SOURCE := &"meta"
 const WEAPON_DATA_PATH := "res://data/weapons/%s.tres"
@@ -37,6 +37,8 @@ var run_seed: int = 0
 var start_wave: int = 1
 var start_mult: float = 1.0
 var victory_reached: bool = false
+## The guided first run (RunConfig.tutorial): it records nothing in the save.
+var is_tutorial: bool = false
 
 # --- Economy ---
 var gold: int = 0
@@ -161,7 +163,7 @@ func _is_in_run_scene() -> bool:
 	if not is_inside_tree():
 		return false
 	var scene := get_tree().current_scene
-	return scene != null and scene.scene_file_path == RUN_SCENE and scene.is_ancestor_of(self)
+	return scene != null and RunLoader.is_run_scene(scene.scene_file_path) and scene.is_ancestor_of(self)
 
 
 ## RunLoading may call this after initialization; direct main launches use the same path.
@@ -169,7 +171,8 @@ func start_run() -> void:
 	if _run_started:
 		return
 	_run_started = true
-	SaveManager.record_run_start(start_wave, start_mult)
+	if not is_tutorial:
+		SaveManager.record_run_start(start_wave, start_mult)
 	EventBus.run_started.emit()
 
 
@@ -215,6 +218,10 @@ func init_from_config(config: RunConfig) -> void:
 	wave_index = config.start_wave
 	start_wave = config.start_wave
 	start_mult = config.start_mult
+	# Only the tutorial scene runs the tutorial (config.tutorial picks that scene); main.tscn is
+	# always the real run, also when opened straight from the editor.
+	is_tutorial = is_inside_tree() and get_tree().current_scene != null \
+			and get_tree().current_scene.scene_file_path == RunLoader.TUTORIAL_SCENE
 	waves_cleared = maxi(0, config.start_wave - 1)
 	gold = config.starting_gold
 	run_seed = config.run_seed
@@ -541,6 +548,7 @@ func build_summary(end_type: StringName, run_result: StringName) -> Dictionary:
 		# A run settled after the game was closed mid-run is never built here, so this is always
 		# false; the leaderboard leaves such runs out.
 		"recovered": false,
+		"tutorial": is_tutorial,
 	}
 
 

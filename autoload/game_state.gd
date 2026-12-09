@@ -20,12 +20,16 @@ const TRANSITIONS := {
 	AppState.BOOT: [AppState.MAIN_MENU],
 	AppState.MAIN_MENU: [AppState.RUN, AppState.RUN_LOADING, AppState.META_SHOP, AppState.SETTINGS, AppState.LEADERBOARD],
 	AppState.RUN_LOADING: [AppState.RUN],
-	AppState.RUN: [AppState.RUN_END],
+	# The tutorial run has no run end screen: it goes on to the real run, or back to the menu.
+	AppState.RUN: [AppState.RUN_END, AppState.RUN_LOADING, AppState.MAIN_MENU],
 	AppState.RUN_END: [AppState.RUN_LOADING, AppState.META_SHOP, AppState.MAIN_MENU],
 	AppState.META_SHOP: [AppState.MAIN_MENU],
 	AppState.SETTINGS: [AppState.MAIN_MENU],
 	AppState.LEADERBOARD: [AppState.MAIN_MENU],
 }
+
+## End type of the tutorial run once it is finished or skipped.
+const TUTORIAL_DONE := &"TUTORIAL_DONE"
 
 const PAUSE_MENU_SCENE := preload("res://ui/screens/pause_menu.tscn")
 const SETTINGS_PATH := "user://settings.cfg"
@@ -58,24 +62,31 @@ var sync_detail: String = ""
 
 # The request owns the loaded resource until Play claims it, even across menu changes.
 var _run_load_requested := false
+## The run scene that request loads: main.tscn, or the tutorial scene for an account that has not
+## finished the tutorial (RunLoader.scene_path).
+var _run_load_path := ""
 
+## Starts loading the next run's scene; a load of the other run scene is dropped first.
 func warm_run_scene() -> void:
 	# The single-file build releases the menu before loading the arena in RunLoading.
 	if OS.has_feature("phone_hud_preview"):
 		return
+	if _run_load_requested and _run_load_path != RunLoader.scene_path():
+		take_warmed_run()
 	if not _run_load_requested:
-		_run_load_requested = ResourceLoader.load_threaded_request(SCENES[AppState.RUN], "PackedScene") == OK
+		_run_load_path = RunLoader.scene_path()
+		_run_load_requested = ResourceLoader.load_threaded_request(_run_load_path, "PackedScene") == OK
 
 func run_load_status() -> ResourceLoader.ThreadLoadStatus:
 	if not _run_load_requested:
 		return ResourceLoader.THREAD_LOAD_INVALID_RESOURCE
-	return ResourceLoader.load_threaded_get_status(SCENES[AppState.RUN])
+	return ResourceLoader.load_threaded_get_status(_run_load_path)
 
 func take_warmed_run() -> PackedScene:
 	if not _run_load_requested:
 		return null
 	_run_load_requested = false
-	return ResourceLoader.load_threaded_get(SCENES[AppState.RUN]) as PackedScene
+	return ResourceLoader.load_threaded_get(_run_load_path) as PackedScene
 
 var _pause_layer: CanvasLayer
 var _pause_menu: Control
@@ -142,7 +153,8 @@ func change_state(new_state: AppState, prepared_scene: PackedScene = null, alrea
 		resume()
 		TimeManager.reset()
 	app_state_changed.emit(new_state, old_state)
-	ScreenManager.change_scene(SCENES[new_state], prepared_scene, already_black)
+	var path: String = RunLoader.scene_path() if new_state == AppState.RUN else SCENES[new_state]
+	ScreenManager.change_scene(path, prepared_scene, already_black)
 	return true
 
 func open_pause() -> void:
@@ -226,12 +238,23 @@ func _on_run_ended(end_type: StringName, summary: Dictionary) -> void:
 		await outro.play(fortress)
 		if get_tree().current_scene != battlefield or current != AppState.RUN:
 			return
+	if bool(summary.get("tutorial", false)):
+		_end_tutorial_run(end_type)
+		return
 	change_state(AppState.RUN_END, null, play_defeat_outro)
+
+## The tutorial run leaves no result: finished (or skipped) it loads the real run, lost it loads
+## the tutorial again, left from the pause menu it goes back to the menu.
+func _end_tutorial_run(end_type: StringName) -> void:
+	change_state(AppState.MAIN_MENU if end_type == &"ABANDONED" else AppState.RUN_LOADING)
 
 ## Lets F6 on any screen start from the matching state.
 func _sync_with_current_scene() -> void:
 	var scene := get_tree().current_scene
 	if scene == null:
+		return
+	if RunLoader.is_run_scene(scene.scene_file_path):
+		current = AppState.RUN
 		return
 	for state in SCENES:
 		if SCENES[state] == scene.scene_file_path:

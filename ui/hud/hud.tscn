@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://b0ncj75b0jni1"]
 
-[ext_resource type="Script" path="res://ui/hud/parts/supplies_bar.gd" id="60_supbar"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/supplies_bar.tscn" id="60_supbar"]
 [ext_resource type="PackedScene" uid="uid://cbnuvwg1yjryl" path="res://ui/hud/parts/boss_bar.tscn" id="1_4d6w6"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/status_row.tscn" id="40_status"]
 [ext_resource type="Script" path="res://systems/tutorial/guide_pages.gd" id="34_guide"]
@@ -43,6 +43,9 @@
 [ext_resource type="Material" uid="uid://cksir6f6ci11x" path="res://ui/theme/modal_blur.tres" id="modal_blur"]
 [ext_resource type="Script" path="res://ui/hud/parts/status_plate.gd" id="40_plate"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/wave_deck.tscn" id="34_deck"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/tutorial_spotlight.tscn" id="61_spot"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/hazard_intro.tscn" id="62_hzintro"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/tutorial_done.tscn" id="63_tutdone"]
 
 [sub_resource type="StyleBoxFlat" id="HoverHealthTrack"]
 bg_color = Color(0.2, 0.09, 0.04, 1)
@@ -192,14 +195,6 @@ offset_right = 213.0
 offset_bottom = 112.0
 grow_horizontal = 2
 
-[node name="TutorialHint" parent="Root" unique_id=1614868657 instance=ExtResource("30_tutorial")]
-layout_mode = 1
-anchors_preset = -1
-offset_left = 3.0
-offset_top = 336.0
-offset_right = 556.0
-offset_bottom = 636.0
-
 [node name="HazardHud" parent="Root" unique_id=1739207201 instance=ExtResource("28_hhud")]
 layout_mode = 1
 anchors_preset = -1
@@ -245,17 +240,16 @@ offset_right = 532.0
 offset_bottom = -36.0
 grow_vertical = 0
 
-[node name="SuppliesBar" type="Label" parent="Root"]
+[node name="SuppliesBar" parent="Root" instance=ExtResource("60_supbar")]
 layout_mode = 1
 anchors_preset = -1
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 38.0
-offset_top = -196.0
-offset_right = 600.0
-offset_bottom = -156.0
-theme_type_variation = &"HudLabel"
-script = ExtResource("60_supbar")
+offset_left = 556.0
+offset_top = -126.0
+offset_right = 736.0
+offset_bottom = -42.0
+grow_vertical = 0
 
 [node name="BossBar" parent="Root" unique_id=527914232 instance=ExtResource("1_4d6w6")]
 visible = true
@@ -373,6 +367,29 @@ active_slots = NodePath("../SkillBar/ActiveRow")
 avatar = NodePath("../XpBar")
 layout_mode = 1
 
+[node name="TutorialSpotlight" parent="Root" node_paths=PackedStringArray("start_button", "speed_buttons", "reward_pick", "supplies_bar", "build_panel", "shop_panel", "smithy_panel", "stall_prompt", "commander_status", "avatar", "character_panel") instance=ExtResource("61_spot")]
+layout_mode = 1
+start_button = NodePath("../StartWaveButton")
+speed_buttons = NodePath("../SpeedButtons")
+reward_pick = NodePath("../RewardPick")
+supplies_bar = NodePath("../SuppliesBar")
+build_panel = NodePath("../DrawerMotion/Dock/BuildPanel")
+shop_panel = NodePath("../ShopPanel")
+smithy_panel = NodePath("../SmithyPanel")
+stall_prompt = NodePath("../TownStallPrompt")
+commander_status = NodePath("../CommanderStatus")
+avatar = NodePath("../XpBar")
+character_panel = NodePath("../DrawerMotion/Dock/CharacterPanel")
+
+[node name="TutorialHint" parent="Root" unique_id=1614868657 node_paths=PackedStringArray("stall_panels") instance=ExtResource("30_tutorial")]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 28.0
+offset_top = 236.0
+offset_right = 498.0
+offset_bottom = 456.0
+stall_panels = [NodePath("../ShopPanel"), NodePath("../SmithyPanel")]
+
 [node name="WeaponWheel" parent="Root" unique_id=2058970148 instance=ExtResource("34_wheel")]
 layout_mode = 1
 anchors_preset = -1
@@ -399,6 +416,12 @@ unique_name_in_owner = true
 layout_mode = 1
 
 [node name="OffscreenIndicators" parent="Root" unique_id=352408765 instance=ExtResource("8_gfles")]
+layout_mode = 1
+
+[node name="HazardIntro" parent="Root" instance=ExtResource("62_hzintro")]
+layout_mode = 1
+
+[node name="TutorialDone" parent="Root" instance=ExtResource("63_tutdone")]
 layout_mode = 1
 
 [node name="WeaponOverlay" type="Control" parent="Root" unique_id=936034870]

@@ -16,6 +16,8 @@ var gold_pct_meta: float = 0.0
 ## Free tower placements of the run: tower_placements_base plus the "Thêm trụ" meta item.
 var tower_placements: int = GameConfig.tower_placements_base
 var rerolls_per_run: int = 1
+## The guided first run: the run loads the tutorial scene (RunLoader.scene_path) instead of main.tscn.
+var tutorial: bool = false
 
 
 static func create_default(p_seed: int = 0, p_meta: Dictionary = {}) -> RunConfig:

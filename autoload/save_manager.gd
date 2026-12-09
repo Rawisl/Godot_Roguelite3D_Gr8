@@ -562,7 +562,9 @@ func _on_state_changed(new_state: StringName) -> void:
 
 func _on_run_ended(_end_type: StringName, summary: Dictionary) -> void:
 	_in_combat = false
-	record_run_end(summary)
+	# The tutorial run was never recorded as started, so its end changes nothing either.
+	if not bool(summary.get("tutorial", false)):
+		record_run_end(summary)
 	# A duplicate or empty run_ended still writes a save held back in combat.
 	_flush_pending()
 

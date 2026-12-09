@@ -131,7 +131,8 @@ func _start_run() -> void:
 		return
 	if GameState.run_load_status() in [ResourceLoader.THREAD_LOAD_INVALID_RESOURCE, ResourceLoader.THREAD_LOAD_FAILED]:
 		GameState.take_warmed_run()
-		GameState.warm_run_scene()
+	# Also swaps the load when the account's tutorial flag changed since it started.
+	GameState.warm_run_scene()
 	if GameState.run_load_status() == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		ScreenManager.show_notice(&"loading.failed.title", &"loading.failed.body")
 		return

@@ -100,12 +100,12 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 
 	if prepared_scene == null and not already_black:
 		await _tween_fade(1.0)
-	if prepared_scene != null and scene_path == GameState.SCENES[GameState.AppState.RUN]:
+	if prepared_scene != null and RunLoader.is_run_scene(scene_path):
 		show_loading(true)
 		# Paint the spinner before instantiating the arena can block the next frame.
 		if DisplayServer.get_name() != "headless":
 			await RenderingServer.frame_post_draw
-	if scene_path == GameState.SCENES[GameState.AppState.RUN]:
+	if RunLoader.is_run_scene(scene_path):
 		finish_preload()
 	close_all_dialogs()
 	var err := get_tree().change_scene_to_packed(prepared_scene) if prepared_scene else get_tree().change_scene_to_file(scene_path)
@@ -134,7 +134,7 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 func _warm_shaders(scene_path: String) -> void:
 	if not warm_shaders_on_first_run or _shaders_warmed:
 		return
-	if scene_path != GameState.SCENES[GameState.AppState.RUN]:
+	if not RunLoader.is_run_scene(scene_path):
 		return
 	_shaders_warmed = true
 	var warmup := ShaderWarmup.new()
@@ -148,7 +148,7 @@ func _warm_shaders(scene_path: String) -> void:
 
 
 func _warm_hazard(scene_path: String) -> void:
-	if scene_path != GameState.SCENES[GameState.AppState.RUN] or DisplayServer.get_name() == "headless":
+	if not RunLoader.is_run_scene(scene_path) or DisplayServer.get_name() == "headless":
 		return
 	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
 	if rig == null:

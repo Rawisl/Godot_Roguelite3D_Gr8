@@ -125,6 +125,28 @@ func refresh() -> void:
 		_refresh_smithy()
 
 
+## The panel's window on screen; the panel itself spans the whole screen for its dim.
+func window_rect() -> Rect2:
+	return (get_node(^"Window") as Control).get_global_rect()
+
+
+## Moves the window sideways from the middle of the screen by x pixels (0 puts it back), so a
+## card beside it stays readable.
+func shift_window(x: float) -> void:
+	var window := get_node(^"Window") as Control
+	var half := window.custom_minimum_size.x * 0.5
+	window.offset_left = -half + x
+	window.offset_right = half + x
+
+
+## The row of an item or a weapon, null when the panel has none.
+func get_row(id: StringName) -> Control:
+	for row in _rows:
+		if row.id == id:
+			return row
+	return null
+
+
 ## The button of a row, for the shop "Buy", for the smithy "Repair" and "RepairFull".
 func get_button(id: StringName, button: StringName) -> Button:
 	for row in _rows:

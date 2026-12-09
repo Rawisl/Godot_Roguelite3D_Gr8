@@ -54,7 +54,9 @@ func get_move_vector() -> Vector2:
 	if ScreenManager.has_dialog():
 		return Vector2.ZERO
 	var strength := func(action: StringName) -> float:
-		return 0.0 if _blocked.has(action) else Input.get_action_strength(action)
+		if _blocked.has(action) or TutorialService.holds(get_tree(), action):
+			return 0.0
+		return Input.get_action_strength(action)
 	var vector := Vector2(
 			strength.call(&"move_right") - strength.call(&"move_left"),
 			strength.call(&"move_down") - strength.call(&"move_up"))

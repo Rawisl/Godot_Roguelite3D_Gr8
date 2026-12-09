@@ -52,7 +52,7 @@ func _lock_reason() -> StringName:
 		return &"hud.start_wave.tutorial"
 	return &""
 
-## The first run tutorial keeps the button grey until both starter towers stand.
+## The first run tutorial keeps the button grey until the first tower stands.
 func _tutorial_waits() -> bool:
 	var tutorial := get_tree().get_first_node_in_group(&"tutorial") as TutorialService
 	return tutorial != null and tutorial.is_wave_locked()

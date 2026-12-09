@@ -148,6 +148,7 @@ func _on_score_run_ended(_end_type: StringName, summary: Dictionary) -> void:
 	if is_signed_in() and int(summary.get("start_wave", 0)) == 1 \
 			and not _recovered_run and not summary.get("recovered", false) \
 			and not summary.get("interrupted", false) \
+			and not summary.get("tutorial", false) \
 			and summary.has_all(["waves_cleared", "run_elapsed", "run_seed"]):
 		_pending_scores.append({
 			"user_id": user_id, "saved": _is_score_saved(summary), "summary": summary.duplicate(true),

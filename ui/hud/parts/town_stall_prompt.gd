@@ -102,7 +102,20 @@ func _lead_to_market(area: TownArea, camera: Camera3D, delta: float) -> void:
 	_arrow.point_at(feet, market, camera, delta)
 
 
-## The middle of a stall's building, or its spot when no building stands there.
+## Where the arrow to the market is on screen this frame, empty while it is hidden.
+func arrow_rect() -> Rect2:
+	return _arrow.shown_rect()
+
+
+## Halfway between a stall's spot and the roof its beacon sits on: the front of the building.
+## INF when the stall has no spot or its building was not found yet.
+func stall_front(id: StringName) -> Vector3:
+	var point := TownArea.find(get_tree()).get_stall_point(id)
+	if point == null or not _roofs.has(id):
+		return Vector3.INF
+	return (point.global_position + _roofs[id]) * 0.5
+
+
 func _middle(id: StringName, spot: Vector3) -> Vector3:
 	var building: MeshInstance3D = _buildings.get(id)
 	if not is_instance_valid(building):

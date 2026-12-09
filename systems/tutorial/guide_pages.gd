@@ -5,7 +5,7 @@ extends Node
 ## itself once per account (a flag in the save). The game pauses while the page is open, like
 ## the pause menu, and Esc or Back closes it. A page waits while the game is already paused (boss
 ## intro, weapon pick, pause menu), while another dialog is open, and while the tutorial still
-## asks for its two towers, so it never stacks on another screen or cuts the tutorial short.
+## asks for its first tower, so it never stacks on another screen or cuts the tutorial short.
 
 const ENCYCLOPEDIA_SCENE := preload("res://ui/screens/encyclopedia.tscn")
 const ENCYCLOPEDIA := preload("res://ui/screens/encyclopedia.gd")

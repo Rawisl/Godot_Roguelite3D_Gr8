@@ -1,50 +1,110 @@
 [gd_scene format=3 uid="uid://cfrxnqetkxddw"]
 
 [ext_resource type="Script" uid="uid://b151kpjlpag6v" path="res://ui/hud/parts/tutorial_hint.gd" id="1_hint"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Bold.ttf" id="2_bold"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf" id="3_semi"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Regular.ttf" id="4_regular"]
+[ext_resource type="FontVariation" path="res://ui/theme/fonts/castle_serif_vi.tres" id="5_castle"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_box"]
-content_margin_left = 24.0
+content_margin_left = 20.0
 content_margin_top = 16.0
-content_margin_right = 24.0
+content_margin_right = 20.0
 content_margin_bottom = 18.0
-bg_color = Color(0.10980392, 0.12156863, 0.14901961, 0.95)
-border_width_left = 6
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.9098039, 0.7607843, 0.3529412, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
+bg_color = Color(0.2471, 0.2039, 0.1725, 0.95)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.9686, 0.8941, 0.749, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+corner_detail = 6
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 14
+shadow_offset = Vector2(0, 4)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dot"]
 bg_color = Color(0.2784314, 0.3019608, 0.3529412, 1)
-corner_radius_top_left = 5
-corner_radius_top_right = 5
-corner_radius_bottom_right = 5
-corner_radius_bottom_left = 5
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_inset"]
+content_margin_left = 14.0
+content_margin_top = 12.0
+content_margin_right = 14.0
+content_margin_bottom = 12.0
+bg_color = Color(0.05098, 0.05882, 0.07451, 0.45)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.9686, 0.8941, 0.749, 0.15)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 6
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_key"]
-content_margin_left = 10.0
-content_margin_top = 2.0
-content_margin_right = 10.0
-content_margin_bottom = 2.0
-bg_color = Color(0.16470589, 0.18431373, 0.22745098, 1)
+content_margin_left = 9.0
+content_margin_top = 1.0
+content_margin_right = 9.0
+content_margin_bottom = 3.0
+bg_color = Color(0.1098, 0.1216, 0.149, 1)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 4
-border_color = Color(0.9490196, 0.9372549, 0.9019608, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
+border_color = Color(0.9686, 0.8941, 0.749, 0.85)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_skip"]
+content_margin_left = 10.0
+content_margin_top = 2.0
+content_margin_right = 10.0
+content_margin_bottom = 2.0
+bg_color = Color(0, 0, 0, 0.25)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.9686, 0.8941, 0.749, 0.35)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_skip_hover"]
+content_margin_left = 10.0
+content_margin_top = 2.0
+content_margin_right = 10.0
+content_margin_bottom = 2.0
+bg_color = Color(0.2706, 0.2196, 0.1294, 0.8)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.9098, 0.7608, 0.3529, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+corner_detail = 6
 
 [node name="TutorialHint" type="PanelContainer" unique_id=602394901]
-visible = false
-custom_minimum_size = Vector2(700, 0)
-size_flags_horizontal = 4
+custom_minimum_size = Vector2(470, 0)
+offset_right = 470.0
+offset_bottom = 220.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_box")
 script = ExtResource("1_hint")
@@ -57,58 +117,30 @@ theme_override_constants/separation = 10
 [node name="Header" type="HBoxContainer" parent="Rows" unique_id=518233606]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
 [node name="Title" type="Label" parent="Rows/Header" unique_id=557800051]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_vertical = 4
-theme_override_colors/font_color = Color(0.9098039, 0.7607843, 0.3529412, 1)
-theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.9098, 0.7608, 0.3529, 1)
+theme_override_fonts/font = ExtResource("3_semi")
+theme_override_font_sizes/font_size = 16
+uppercase = true
 
 [node name="StepCount" type="Label" parent="Rows/Header" unique_id=432782117]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(90, 0)
 layout_mode = 2
-size_flags_vertical = 4
-theme_override_colors/font_color = Color(0.9490196, 0.9372549, 0.9019608, 1)
-theme_override_font_sizes/font_size = 20
-
-[node name="StepDots" type="HBoxContainer" parent="Rows/Header" unique_id=471774515]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-theme_override_constants/separation = 6
-
-[node name="Dot1" type="Panel" parent="Rows/Header/StepDots" unique_id=1885912491]
-custom_minimum_size = Vector2(26, 10)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_dot")
-
-[node name="Dot2" type="Panel" parent="Rows/Header/StepDots" unique_id=1457792122]
-custom_minimum_size = Vector2(26, 10)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_dot")
-
-[node name="Dot3" type="Panel" parent="Rows/Header/StepDots" unique_id=350200270]
-custom_minimum_size = Vector2(26, 10)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_dot")
+theme_override_colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
+theme_override_fonts/font = ExtResource("4_regular")
+theme_override_font_sizes/font_size = 16
 
 [node name="RemindTag" type="Label" parent="Rows/Header" unique_id=648498148]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-size_flags_vertical = 4
-theme_override_colors/font_color = Color(1, 0.6039216, 0.18039216, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(1, 0.7843, 0.2392, 1)
+theme_override_fonts/font = ExtResource("3_semi")
+theme_override_font_sizes/font_size = 16
 
 [node name="Spacer" type="Control" parent="Rows/Header" unique_id=1678362383]
 layout_mode = 2
@@ -117,94 +149,244 @@ mouse_filter = 2
 
 [node name="SkipButton" type="Button" parent="Rows/Header" unique_id=957295487]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(210, 44)
 layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+theme_override_colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
+theme_override_colors/font_hover_color = Color(1, 0.9294, 0.7216, 1)
+theme_override_colors/font_pressed_color = Color(1, 0.9294, 0.7216, 1)
+theme_override_fonts/font = ExtResource("4_regular")
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("StyleBoxFlat_skip")
+theme_override_styles/hover = SubResource("StyleBoxFlat_skip_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_skip_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_skip_hover")
+
+[node name="StepDots" type="HBoxContainer" parent="Rows" unique_id=471774515]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Dot1" type="Panel" parent="Rows/StepDots" unique_id=1885912491]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dot")
+
+[node name="Dot2" type="Panel" parent="Rows/StepDots" unique_id=1457792122]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dot")
+
+[node name="Dot3" type="Panel" parent="Rows/StepDots" unique_id=350200270]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dot")
+
+[node name="Dot4" type="Panel" parent="Rows/StepDots"]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dot")
+
+[node name="Dot5" type="Panel" parent="Rows/StepDots"]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dot")
+
+[node name="Dot6" type="Panel" parent="Rows/StepDots"]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dot")
+
+[node name="Dot7" type="Panel" parent="Rows/StepDots"]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dot")
+
+[node name="Dot8" type="Panel" parent="Rows/StepDots"]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dot")
+
+[node name="Dot9" type="Panel" parent="Rows/StepDots"]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dot")
+
+[node name="Dot10" type="Panel" parent="Rows/StepDots"]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dot")
+
+[node name="Dot11" type="Panel" parent="Rows/StepDots"]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dot")
 
 [node name="Action" type="Label" parent="Rows" unique_id=836181628]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.9490196, 0.9372549, 0.9019608, 1)
-theme_override_font_sizes/font_size = 30
+theme_override_colors/font_color = Color(1, 0.9294, 0.7216, 1)
+theme_override_colors/font_shadow_color = Color(0.102, 0.07059, 0.04706, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 2
+theme_override_fonts/font = ExtResource("5_castle")
+theme_override_font_sizes/font_size = 32
+autowrap_mode = 3
 
 [node name="Where" type="Label" parent="Rows" unique_id=236652882]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(640, 0)
+custom_minimum_size = Vector2(1, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.9098039, 0.7607843, 0.3529412, 1)
-theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_fonts/font = ExtResource("4_regular")
+theme_override_font_sizes/font_size = 18
 autowrap_mode = 3
 
-[node name="Keys" type="HBoxContainer" parent="Rows" unique_id=933823416]
+[node name="KeyBox" type="PanelContainer" parent="Rows"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 20
+theme_override_styles/panel = SubResource("StyleBoxFlat_inset")
 
-[node name="Key1" type="HBoxContainer" parent="Rows/Keys" unique_id=1654898257]
-visible = false
+[node name="Keys" type="GridContainer" parent="Rows/KeyBox" unique_id=933823416]
+unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 8
+theme_override_constants/h_separation = 18
+theme_override_constants/v_separation = 10
+columns = 2
 
-[node name="Cap" type="PanelContainer" parent="Rows/Keys/Key1" unique_id=173691834]
+[node name="Key1" type="HBoxContainer" parent="Rows/KeyBox/Keys" unique_id=1654898257]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Cap" type="PanelContainer" parent="Rows/KeyBox/Keys/Key1" unique_id=173691834]
+custom_minimum_size = Vector2(34, 32)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_key")
 
-[node name="CapText" type="Label" parent="Rows/Keys/Key1/Cap" unique_id=1989178594]
+[node name="CapText" type="Label" parent="Rows/KeyBox/Keys/Key1/Cap" unique_id=1989178594]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.9490196, 0.9372549, 0.9019608, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.9686, 0.8941, 0.749, 1)
+theme_override_fonts/font = ExtResource("2_bold")
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="KeyText" type="Label" parent="Rows/Keys/Key1" unique_id=561214957]
+[node name="KeyText" type="Label" parent="Rows/KeyBox/Keys/Key1" unique_id=561214957]
 layout_mode = 2
-size_flags_vertical = 4
-theme_override_colors/font_color = Color(0.6627451, 0.654902, 0.62352943, 1)
-theme_override_font_sizes/font_size = 20
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
+theme_override_fonts/font = ExtResource("4_regular")
+theme_override_font_sizes/font_size = 17
 
-[node name="Key2" type="HBoxContainer" parent="Rows/Keys" unique_id=286846544]
-visible = false
+[node name="Key2" type="HBoxContainer" parent="Rows/KeyBox/Keys" unique_id=286846544]
 layout_mode = 2
+size_flags_horizontal = 3
 mouse_filter = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 10
 
-[node name="Cap" type="PanelContainer" parent="Rows/Keys/Key2" unique_id=1586299222]
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_key")
-
-[node name="CapText" type="Label" parent="Rows/Keys/Key2/Cap" unique_id=1545604195]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.9490196, 0.9372549, 0.9019608, 1)
-theme_override_font_sizes/font_size = 18
-
-[node name="KeyText" type="Label" parent="Rows/Keys/Key2" unique_id=404953815]
-layout_mode = 2
-size_flags_vertical = 4
-theme_override_colors/font_color = Color(0.6627451, 0.654902, 0.62352943, 1)
-theme_override_font_sizes/font_size = 20
-
-[node name="Key3" type="HBoxContainer" parent="Rows/Keys" unique_id=1340617612]
-visible = false
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 8
-
-[node name="Cap" type="PanelContainer" parent="Rows/Keys/Key3" unique_id=818535247]
+[node name="Cap" type="PanelContainer" parent="Rows/KeyBox/Keys/Key2" unique_id=1586299222]
+custom_minimum_size = Vector2(34, 32)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_key")
 
-[node name="CapText" type="Label" parent="Rows/Keys/Key3/Cap" unique_id=126221615]
+[node name="CapText" type="Label" parent="Rows/KeyBox/Keys/Key2/Cap" unique_id=1545604195]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.9490196, 0.9372549, 0.9019608, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.9686, 0.8941, 0.749, 1)
+theme_override_fonts/font = ExtResource("2_bold")
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="KeyText" type="Label" parent="Rows/Keys/Key3" unique_id=1463861712]
+[node name="KeyText" type="Label" parent="Rows/KeyBox/Keys/Key2" unique_id=404953815]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
+theme_override_fonts/font = ExtResource("4_regular")
+theme_override_font_sizes/font_size = 17
+
+[node name="Key3" type="HBoxContainer" parent="Rows/KeyBox/Keys" unique_id=1340617612]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Cap" type="PanelContainer" parent="Rows/KeyBox/Keys/Key3" unique_id=818535247]
+custom_minimum_size = Vector2(34, 32)
 layout_mode = 2
 size_flags_vertical = 4
-theme_override_colors/font_color = Color(0.6627451, 0.654902, 0.62352943, 1)
-theme_override_font_sizes/font_size = 20
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_key")
+
+[node name="CapText" type="Label" parent="Rows/KeyBox/Keys/Key3/Cap" unique_id=126221615]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9686, 0.8941, 0.749, 1)
+theme_override_fonts/font = ExtResource("2_bold")
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="KeyText" type="Label" parent="Rows/KeyBox/Keys/Key3" unique_id=1463861712]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
+theme_override_fonts/font = ExtResource("4_regular")
+theme_override_font_sizes/font_size = 17
+
+[node name="Key4" type="HBoxContainer" parent="Rows/KeyBox/Keys"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Cap" type="PanelContainer" parent="Rows/KeyBox/Keys/Key4"]
+custom_minimum_size = Vector2(34, 32)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_key")
+
+[node name="CapText" type="Label" parent="Rows/KeyBox/Keys/Key4/Cap"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9686, 0.8941, 0.749, 1)
+theme_override_fonts/font = ExtResource("2_bold")
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="KeyText" type="Label" parent="Rows/KeyBox/Keys/Key4"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
+theme_override_fonts/font = ExtResource("4_regular")
+theme_override_font_sizes/font_size = 17
