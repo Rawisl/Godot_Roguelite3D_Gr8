@@ -10,14 +10,14 @@
 [ext_resource type="Script" uid="uid://bcwal67js7t1k" path="res://art/vfx/damage_number_layer.gd" id="13_dmgnum"]
 [ext_resource type="Script" uid="uid://btpnvocgvhv15" path="res://art/vfx/hit_fx_manager.gd" id="14_hitfx"]
 [ext_resource type="Script" uid="uid://bq062ooam7kqg" path="res://art/vfx/aura_fx_manager.gd" id="16_aurafx"]
-[ext_resource type="Script" path="res://art/vfx/tower_buff_fx_manager.gd" id="16_buffrings"]
+[ext_resource type="Script" uid="uid://c5kakou7fcwei" path="res://art/vfx/tower_buff_fx_manager.gd" id="16_buffrings"]
+[ext_resource type="Script" uid="uid://8ywgib3ae6mf" path="res://art/quality/static_batcher.gd" id="17_batcher"]
 [ext_resource type="Script" uid="uid://7b1ybgbmvkdo" path="res://art/vfx/destroy_fx_manager.gd" id="17_destroyfx"]
 [ext_resource type="Script" uid="uid://bugsw0c7vnk0x" path="res://art/vfx/hit_reaction_manager.gd" id="17_hitreact"]
 [ext_resource type="Script" uid="uid://ddigwj24iuhwi" path="res://art/quality/quality_applier.gd" id="17_quality"]
-[ext_resource type="Script" uid="uid://8ywgib3ae6mf" path="res://art/quality/static_batcher.gd" id="17_batcher"]
 [ext_resource type="Script" uid="uid://b1g5qc0fjeal3" path="res://art/vfx/telegraph_fx_manager.gd" id="18_telegraphfx"]
-[ext_resource type="Script" path="res://art/vfx/supply_fx_manager.gd" id="19_supplyfx"]
 [ext_resource type="Script" uid="uid://s8tk5ayl5tn6" path="res://art/vfx/skill_fx_manager.gd" id="19_skillfx"]
+[ext_resource type="Script" uid="uid://bh0qa7cd3aogs" path="res://art/vfx/supply_fx_manager.gd" id="19_supplyfx"]
 [ext_resource type="Script" uid="uid://bek0xfq4dxoae" path="res://art/vfx/boss_fx_manager.gd" id="20_bossfx"]
 [ext_resource type="Script" uid="uid://tokwkffr20je" path="res://art/vfx/immune_fx_manager.gd" id="21_immunefx"]
 [ext_resource type="PackedScene" uid="uid://dqav6wa12be80" path="res://levels/corridor/hazard_room.tscn" id="22_hazardroom"]
@@ -194,7 +194,6 @@ unique_name_in_owner = true
 
 [node name="W4" parent="Slots" unique_id=647119964 instance=ExtResource("slot_scene")]
 slot_id = &"W4"
-zone = 0
 
 [node name="Markers" type="Node3D" parent="." unique_id=969002018]
 
@@ -241,10 +240,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 0, 0)
 [node name="InsideGate" type="Marker3D" parent="TownArea" unique_id=1469891354]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 0, 0)
 
-[node name="ShopPoint" type="Marker3D" parent="TownArea"]
+[node name="ShopPoint" type="Marker3D" parent="TownArea" unique_id=2127483068]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -39.1, 0, -8.4)
 
-[node name="SmithyPoint" type="Marker3D" parent="TownArea"]
+[node name="SmithyPoint" type="Marker3D" parent="TownArea" unique_id=267817770]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -42.8, 0, -5.55)
 
 [node name="CameraBounds" type="Node3D" parent="TownArea" unique_id=1984220619]
@@ -343,7 +342,7 @@ script = ExtResource("14_hitfx")
 [node name="AuraFxManager" type="Node" parent="." unique_id=1730452861]
 script = ExtResource("16_aurafx")
 
-[node name="TowerBuffFxManager" type="Node" parent="."]
+[node name="TowerBuffFxManager" type="Node" parent="." unique_id=269980148]
 script = ExtResource("16_buffrings")
 
 [node name="DestroyFxManager" type="Node" parent="." unique_id=1626181688]
@@ -359,7 +358,7 @@ roots = Array[NodePath]([NodePath("../Arena")])
 [node name="HitReactionManager" type="Node" parent="." unique_id=1324784986]
 script = ExtResource("17_hitreact")
 
-[node name="SupplyFxManager" type="Node" parent="."]
+[node name="SupplyFxManager" type="Node" parent="." unique_id=416869828]
 script = ExtResource("19_supplyfx")
 
 [node name="TelegraphFxManager" type="Node" parent="." unique_id=1283842892]
