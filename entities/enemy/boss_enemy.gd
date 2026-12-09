@@ -298,6 +298,14 @@ func get_resist(dmg_type: Enums.DamageType) -> float:
 	return boss_data.get_resist(dmg_type, current_phase)
 
 
+## Resist to an active skill's hit (DamageCalc reads it for DamageInfo.is_skill hits).
+func get_skill_resist(dmg_type: Enums.DamageType) -> float:
+	var boss_data := data as BossData
+	if boss_data == null:
+		return 1.0
+	return boss_data.get_skill_resist(dmg_type, current_phase)
+
+
 func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.SLASH) -> int:
 	if is_dead or spawn_grace or away_in_hazard:
 		return 0

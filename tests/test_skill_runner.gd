@@ -178,7 +178,7 @@ func test_whirlwind_hits() -> void:
 	runner.tick(10.0)
 	var boss_before := boss.health.hp
 	runner.activate(0)
-	assert_true(boss_before - boss.health.hp == 28, "level 3 Whirlwind 46 x 0.6 = 28 on the armored Bulwark")
+	assert_true(boss_before - boss.health.hp == 46, "level 3 Whirlwind deals its full 46 on the armored Bulwark")
 
 	var detached := Node3D.new()
 	var whirlwind: SkillData = load("res://data/skills/whirlwind.tres")
@@ -241,7 +241,7 @@ func test_cooldown_clamp_and_damage_mult() -> void:
 	var boss_before := boss.health.hp
 	runner.activate(0)
 	assert_true(before - grunt.health.hp == 41, "Sharpness L3 + Mastery (+36%%): 30 x 1.36 = 41")
-	assert_true(boss_before - boss.health.hp == 24, "same multiplier on the armored Bulwark: 30 x 1.36 x 0.6 = 24, rounded once")
+	assert_true(boss_before - boss.health.hp == 41, "same multiplier on the armored Bulwark: 30 x 1.36 = 41, rounded once")
 
 	await get_tree().physics_frame
 	grunt.free()

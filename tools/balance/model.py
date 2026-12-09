@@ -729,14 +729,27 @@ def _boss_waves(run: Run) -> list[int]:
     return list(range(interval, len(run.targets.level_end) + 1, interval))
 
 
+def boss_size(run: Run, wave: int) -> float:
+    """Health of the wave's boss next to the first boss of the rotation, from their armour plus core
+    in the boss files: a smaller boss is planned to fall that much sooner at the same wave."""
+    armor, core = run.bosses[boss_of_wave(wave, run.config)]
+    first_armor, first_core = run.bosses[BOSS_ROTATION[0]]
+    return (armor + core) / max(1, first_armor + first_core)
+
+
+def boss_time_factor(run: Run, wave: int) -> float:
+    """What the wave moves the boss_avg_seconds target by: its hp_tune and its boss's size."""
+    return run.targets.hp_tune(wave) * boss_size(run, wave)
+
+
 def boss_hp_scale(run: Run) -> list[float]:
     """GameConfig.boss_hp_scale: one factor per boss wave so the average player needs boss_avg_seconds,
-    times the wave's hp_tune."""
+    times the wave's hp_tune and its boss's size (boss_time_factor)."""
     result = []
     for wave in _boss_waves(run):
         armor, core = run.bosses[boss_of_wave(wave, run.config)]
         goal = avg_boss_dps(level_start(run.targets, wave), run.targets, run.stats) * run.targets.values["boss_avg_seconds"]
-        result.append(round(goal * run.targets.hp_tune(wave) / ((armor + core) * boss_wave_hp_mult(run, wave)), 4))
+        result.append(round(goal * boss_time_factor(run, wave) / ((armor + core) * boss_wave_hp_mult(run, wave)), 4))
     return result
 
 

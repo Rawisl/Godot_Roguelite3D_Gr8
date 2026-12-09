@@ -209,7 +209,7 @@ def check_bosses(run: model.Run) -> list[str]:
         scale = scales[index] if index < len(scales) else 1.0
         seconds = model.boss_kill_seconds(run, wave, scale, 1.0)
         # hp_tune moves the model's kill time on purpose, so the band moves with it.
-        tune = run.targets.hp_tune(wave)
+        tune = model.boss_time_factor(run, wave)
         low, high = values["boss_seconds_min"] * tune, values["boss_seconds_max"] * tune
         if not low <= seconds <= high:
             errors.append(f"wave {wave}: boss {model.boss_of_wave(wave, run.config)} takes the average player "

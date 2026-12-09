@@ -204,7 +204,9 @@ class WaveModelTests(unittest.TestCase):
         run = self.result
         scales = model.boss_dmg_scale(run)
         self.assertEqual(model.boss_strongest_hit("bulwark"), 30)
-        self.assertEqual(model.boss_strongest_hit("skeletal_centipede"), 30)
+        # The centipede hits 1.1 times as hard as the Bulwark, its health is 0.9 times.
+        self.assertEqual(model.boss_strongest_hit("skeletal_centipede"), 33)
+        self.assertAlmostEqual(model.boss_size(run, 10), 0.9)
         for index, wave in enumerate(range(5, 31, 5)):
             cap = model.boss_hit_cap(run, wave)
             if cap is None:
@@ -268,7 +270,7 @@ class WaveModelTests(unittest.TestCase):
         self.assertEqual(len(scales), 6)
         for index, wave in enumerate(range(5, 31, 5)):
             # hp_tune moves each boss's time off 37.5 s by its own factor.
-            tune = run.targets.hp_tune(wave)
+            tune = model.boss_time_factor(run, wave)
             seconds = model.boss_kill_seconds(run, wave, scales[index], 1.0)
             self.assertAlmostEqual(seconds, 37.5 * tune, delta=0.5, msg=f"wave {wave}")
             self.assertTrue(55 * tune <= model.boss_kill_seconds(run, wave, scales[index], 0.63) <= 65 * tune, f"wave {wave}")
