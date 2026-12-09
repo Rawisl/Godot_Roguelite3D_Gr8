@@ -70,7 +70,7 @@ func _ready() -> void:
 		button.add_theme_font_size_override("font_size", 23)
 	tab.position = Vector2(423, -46)
 	tab.size = Vector2(210, 48)
-	tab.accessibility_name = "Chọn thưởng"
+	tab.accessibility_name = tr(&"reward.drawer.tab_open")
 	tab.pressed.connect(func(): _toggle(not opened))
 	roll.position = Vector2(914, 180)
 	roll.size = Vector2(96, 96)
@@ -117,7 +117,7 @@ func _toggle(value: bool) -> void:
 		return
 	opened = value
 	tab.queue_redraw()
-	tab.accessibility_name = "Thu gọn" if opened else "Chọn thưởng"
+	tab.accessibility_name = tr(&"reward.drawer.tab_close") if opened else tr(&"reward.drawer.tab_open")
 	if motion:
 		motion.kill()
 	motion = create_tween().set_ignore_time_scale(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -154,8 +154,8 @@ func _decorate() -> void:
 	cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cost.add_theme_font_size_override("font_size", 22)
 	cost.add_theme_color_override("font_color", Color("ffe2ae"))
-	roll.tooltip_text = "Đổi cả ba lá"
-	roll.accessibility_name = "Đổi bài"
+	roll.tooltip_text = tr(&"reward.drawer.reroll_all")
+	roll.accessibility_name = tr(&"reward.drawer.reroll_name")
 
 func _wood() -> void:
 	var brass := Color("d6a35f")

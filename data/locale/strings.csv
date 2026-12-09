@@ -1352,3 +1352,10 @@ phone.interact.leave,Ra trận
 phone.interact.stall,Mở sạp
 phone.interact.hold,Nhấn giữ nút {button}
 phone.skip,Bỏ qua
+shop.fox_stall,Gian hàng của cáo
+shop.prev_stall,Gian trước
+shop.next_stall,Gian sau
+reward.drawer.tab_open,Chọn thưởng
+reward.drawer.tab_close,Thu gọn
+reward.drawer.reroll_all,Đổi cả ba lá
+reward.drawer.reroll_name,Đổi bài

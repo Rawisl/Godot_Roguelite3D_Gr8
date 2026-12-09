@@ -187,7 +187,7 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
 theme_override_fonts/font = ExtResource("4_bold")
 theme_override_font_sizes/font_size = 30
-text = "Bình máu"
+text = "hud.shop.potion"
 
 [node name="Pips" type="Control" parent="Line/Info/NameRow"]
 unique_name_in_owner = true

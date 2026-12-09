@@ -202,7 +202,7 @@ theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 3
 theme_override_fonts/font = ExtResource("2_castle")
 theme_override_font_sizes/font_size = 60
-text = "Cửa hàng"
+text = "menu.meta_shop"
 
 [node name="Subtitle" type="Label" parent="Window/Body/Head/HeadRow"]
 unique_name_in_owner = true

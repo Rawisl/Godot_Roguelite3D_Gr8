@@ -275,7 +275,7 @@ func _draw() -> void:
 	_disc(_cry, 62, &"battle_cry")
 	var font := get_theme_default_font()
 	var cry_size := maxi(1, roundi(32 * _factor))
-	draw_multiline_string(font, _cry + Vector2(-62, -3) * _factor, "Khiêu\nkhích", HORIZONTAL_ALIGNMENT_CENTER, 124 * _factor, cry_size, 2, RIM)
+	draw_multiline_string(font, _cry + Vector2(-62, -3) * _factor, tr(&"phone.battle_cry").replace(" ", "\n"), HORIZONTAL_ALIGNMENT_CENTER, 124 * _factor, cry_size, 2, RIM)
 	if _aim_slot >= 0:
 		draw_circle(_aim_origin, 95 * _factor, PLATE, true, -1, true)
 		draw_arc(_aim_origin, 95 * _factor, 0, TAU, 48, RIM, 3 * _factor, true)

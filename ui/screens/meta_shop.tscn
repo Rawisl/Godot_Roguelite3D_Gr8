@@ -81,7 +81,6 @@ unique_name_in_owner = true
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_default_cursor_shape = 2
-accessibility_name = "Gian hàng của cáo"
 script = ExtResource("stall_button")
 
 [node name="Header" type="HBoxContainer" parent="Background"]
@@ -208,7 +207,6 @@ unique_name_in_owner = true
 size_flags_vertical = 4
 custom_minimum_size = Vector2(72, 84)
 mouse_default_cursor_shape = 2
-accessibility_name = "Gian trước"
 script = ExtResource("page_arrow")
 points_left = true
 
@@ -223,7 +221,6 @@ unique_name_in_owner = true
 size_flags_vertical = 4
 custom_minimum_size = Vector2(72, 84)
 mouse_default_cursor_shape = 2
-accessibility_name = "Gian sau"
 script = ExtResource("page_arrow")
 
 [node name="Row1" parent="Margin/Columns/VBoxContainer/Panel/Inner/Deck/Rows" unique_id=1739300014 instance=ExtResource("2_row")]

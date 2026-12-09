@@ -96,11 +96,17 @@ func clear_cooldown() -> void:
 func cooldown_left() -> float:
 	return maxf(_cd_end - TimeManager.game_time, 0.0)
 
+var _shown_seconds := -1
+
 func _process(_delta: float) -> void:
 	var left := cooldown_left() if skill != null and show_cooldown else 0.0
 	_sweep.ratio = left / _cd_total if _cd_total > 0.0 else 0.0
 	_cooldown.visible = left > 0.0
-	_cooldown.text = str(ceili(left))
+	# The text changes once a second, so it is set only when the whole seconds change.
+	var seconds := ceili(left)
+	if seconds != _shown_seconds:
+		_shown_seconds = seconds
+		_cooldown.text = str(seconds)
 	if _icon.visible:
 		_icon.modulate = cooldown_icon_modulate if left > 0.0 else Color.WHITE
 
