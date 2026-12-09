@@ -9,9 +9,19 @@ const ART_OVERRIDES := {
 	&"START_GOLD": "gold_pct",
 }
 
+## Pixels from the cursor to the corner of the detail panel.
+const TIP_OFFSET := Vector2(20, 24)
+## Width the detail text wraps at.
+const TIP_WIDTH := 340.0
+
 @onready var _buy: Button = %BuyButton
 
 var _arrival: Tween
+## The detail panel (level, effect, next level, price gap, note), shown the moment the cursor or
+## focus lands on the row instead of after the engine's tooltip delay.
+var _tip: PanelContainer
+var _tip_label: Label
+var _details := ""
 
 func reset_arrival() -> void:
 	if _arrival:
@@ -57,6 +67,65 @@ func _ready() -> void:
 	_buy.pressed.connect(buy_pressed.emit)
 	for changed in [_buy.mouse_entered, _buy.mouse_exited, _buy.focus_entered, _buy.focus_exited]:
 		changed.connect(_highlight)
+	for entered in [mouse_entered, _buy.mouse_entered, %NameLabel.mouse_entered, _buy.focus_entered]:
+		entered.connect(_show_tip)
+	_buy.focus_exited.connect(_hide_tip)
+	set_process(false)
+
+## The engine tooltip waits for its delay; the detail panel replaces it, so it is never shown.
+func _get_tooltip(_at_position: Vector2) -> String:
+	return ""
+
+func _process(_delta: float) -> void:
+	var hovered := get_viewport().gui_get_hovered_control()
+	var inside := hovered != null and (hovered == self or is_ancestor_of(hovered))
+	if not is_visible_in_tree() or (not inside and not _buy.has_focus()):
+		_hide_tip()
+		return
+	_place_tip()
+
+func _exit_tree() -> void:
+	_hide_tip()
+
+func _show_tip() -> void:
+	if _details.is_empty() or not is_visible_in_tree():
+		return
+	if _tip == null:
+		_make_tip()
+	_tip_label.text = _details
+	_tip.visible = true
+	_place_tip()
+	set_process(true)
+
+func _hide_tip() -> void:
+	if _tip != null:
+		_tip.visible = false
+	set_process(false)
+
+func _make_tip() -> void:
+	_tip = PanelContainer.new()
+	_tip.top_level = true
+	_tip.z_index = 200
+	_tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tip.visible = false
+	_tip.add_theme_stylebox_override(&"panel", get_theme_stylebox(&"panel", &"TooltipPanel"))
+	_tip_label = Label.new()
+	_tip_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tip_label.custom_minimum_size.x = TIP_WIDTH
+	_tip_label.add_theme_color_override(&"font_color", get_theme_color(&"font_color", &"TooltipLabel"))
+	_tip_label.add_theme_font_size_override(&"font_size", get_theme_font_size(&"font_size", &"TooltipLabel"))
+	_tip.add_child(_tip_label)
+	add_child(_tip)
+
+## Next to the cursor, kept inside the screen.
+func _place_tip() -> void:
+	var size := _tip.get_combined_minimum_size()
+	var screen := get_viewport().get_visible_rect()
+	var pos := get_global_mouse_position() + TIP_OFFSET
+	pos.x = clampf(pos.x, screen.position.x, maxf(screen.end.x - size.x, screen.position.x))
+	pos.y = clampf(pos.y, screen.position.y, maxf(screen.end.y - size.y, screen.position.y))
+	_tip.global_position = pos
 
 func _highlight() -> void:
 	var active := not _buy.disabled and (_buy.is_hovered() or _buy.has_focus())
@@ -80,9 +149,12 @@ func show_item(item: ShopItem, level: int, balance: int, busy: bool) -> void:
 		details.append(UiFormat.tr_fmt(&"shop.need", {"value":cost-balance}))
 	if item.note_key != &"":
 		details.append(tr(item.note_key))
-	tooltip_text = "\n".join(details)
-	_buy.tooltip_text = tooltip_text
-	%NameLabel.tooltip_text = tooltip_text
+	_details = "\n".join(details)
+	# Kept for readers of the row (tests, screen readers); _get_tooltip keeps the engine from showing it.
+	tooltip_text = _details
+	_buy.accessibility_description = _details
+	if _tip != null and _tip.visible:
+		_tip_label.text = _details
 
 func _effect_text(item: ShopItem, level: int) -> String:
 	var effect := item.get_effect(level)

@@ -7,11 +7,25 @@ extends Node
 
 func _ready() -> void:
 	EventBus.boss_timer_milestone.connect(_on_boss_timer_milestone)
+	EventBus.weather_changed.connect(_on_weather_changed)
 	EventBus.boss_enraged.connect(func() -> void:
 		_alert(Enums.AlertTier.T1, &"alert.boss_enraged", {"sub_key": &"alert.boss_enraged_sub"}))
 	# The sender already spaces this signal out.
 	EventBus.hazard_fortress_attacked.connect(func() -> void:
 		_alert(Enums.AlertTier.T2, &"alert.hazard.fortress_attacked", {"repeat": true}))
+
+## A new weather names itself and lists what it changes; nothing is sent when it clears.
+func _on_weather_changed(id: StringName, _wave: int) -> void:
+	var path := "res://data/weather/%s.tres" % id
+	if id == &"" or not ResourceLoader.exists(path):
+		return
+	var data := load(path) as WeatherData
+	var subs: Array = []
+	for effect in WeatherChip.effects(data):
+		subs.append({"key": &"alert.weather_line", "params": {"text": effect.text}})
+		if subs.size() == 3:
+			break
+	_alert(Enums.AlertTier.T2, &"alert.weather", {"name": tr(data.name_key), "subs": subs, "merge": &"weather"})
 
 func _on_boss_timer_milestone(t_mark: int) -> void:
 	if t_mark == int(GameConfig.enrage_warn_time):

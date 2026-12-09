@@ -876,12 +876,23 @@ func _follow_chase(real_delta: float) -> void:
 func _sync_orbit(commander: Node3D, focus: Vector3) -> void:
 	var body := commander as CollisionObject3D
 	_orbit.exclude_body(body)
+	var ignored: Array[RID] = _fortress_bodies()
 	if _hazard and is_instance_valid(_room):
-		_orbit.exclude_extra(_room.get_camera_ignored_bodies())
-	else:
-		_orbit.exclude_extra(NO_BODIES)
+		ignored = ignored + _room.get_camera_ignored_bodies()
+	_orbit.exclude_extra(ignored)
 	_orbit.reduced_motion = reduced_motion
 	_orbit.actual_focus = focus
+
+
+## The fortress wall never pulls the chase camera in: the camera passes through it and the wall fades
+## out instead (FortressOccluder), so the view near the wall keeps its distance.
+func _fortress_bodies() -> Array[RID]:
+	var bodies: Array[RID] = []
+	for node in get_tree().get_nodes_in_group(&"fortress"):
+		var body := node as CollisionObject3D
+		if body != null:
+			bodies.append(body.get_rid())
+	return bodies
 
 
 ## The commander on the camera's ground plane in the room, at its real height in the corridor (the
