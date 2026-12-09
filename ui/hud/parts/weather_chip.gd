@@ -4,7 +4,7 @@ extends PanelContainer
 ## shows at once what the weather does to the fight, one line per effect with a ▲ or ▼ and a colour
 ## that says whether it helps or hurts the player. The chip is hidden in clear weather and inside the
 ## Hazard Trial room, where there is no weather. It draws only from EventBus signals and never takes
-## a click, so the battle stays playable through it.
+## a click: the filter passes presses on, so the battle below stays playable through it.
 
 const WEATHER_DIR := "res://data/weather/%s.tres"
 ## WeatherData stat -> {locale key, true when a higher value is bad for the player}.
@@ -30,7 +30,7 @@ var _tip: PanelContainer
 var _tip_rows: VBoxContainer
 
 func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_filter = Control.MOUSE_FILTER_PASS
 	focus_mode = Control.FOCUS_ALL
 	mouse_default_cursor_shape = Control.CURSOR_HELP
 	add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
