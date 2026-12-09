@@ -8,6 +8,15 @@ extends Node
 
 const OCCLUDER_GROUP := &"occluder"
 const SHADOW_PROXY_META := &"occlusion_shadow_proxy"
+## Meta on a mesh that fades down to its own alpha instead of occluded_alpha (a big wall that hides
+## the ground behind it fades further than a tower does).
+const ALPHA_META := &"occluded_alpha"
+## Meta on a mesh that fades whenever the commander or any enemy stands in the ground its shadow
+## would cover (the fortress wall and tower), not only when a sight line to the commander crosses it.
+## Its value names the group the mesh fades with: one mesh of the group in the shadow fades them all.
+const SHADOW_ZONE_META := &"shadow_zone"
+## Ground added around a mesh's shadow when testing a unit against it, in metres.
+const SHADOW_ZONE_MARGIN := 1.0
 
 @export var occluded_alpha := 0.3
 ## Vật cách đường camera tới mục tiêu không quá bán kính này (đo trên mặt đất) thì bị làm mờ.
@@ -74,16 +83,38 @@ func _scan() -> void:
 	var origins := _ray_origins(camera, points)
 	var hover_origins := _ray_origins(camera, hover_points)
 	_prune_geometry_cache()
+	# Every unit that could stand in a shadow, gathered only if a mesh with a shadow zone is met.
+	var zone_points: Array[Vector3] = []
+	var zone_ready := false
 	for occluder in get_tree().get_nodes_in_group(OCCLUDER_GROUP):
 		# Vật đang ẩn (đống đổ nát của slot chưa bị phá) không che gì, bỏ qua cho đỡ tốn.
 		if occluder is Node3D and not (occluder as Node3D).is_visible_in_tree():
 			continue
 		# Vật đang hover không tự che chính nó: model của nó chỉ xét theo chỉ huy và quân.
 		var is_hovered := hovered and (occluder == _hover_target or _hover_target.is_ancestor_of(occluder))
+		var zone_groups := {}
 		for geo in _geometries(occluder):
-			if _is_occluding(geo, forward, points, origins, occlusion_radius) \
-					or (not is_hovered and _is_occluding(geo, forward, hover_points, hover_origins, hover_occlusion_radius)):
+			var by_sight := _is_occluding(geo, forward, points, origins, occlusion_radius) \
+					or (not is_hovered and _is_occluding(geo, forward, hover_points, hover_origins, hover_occlusion_radius))
+			if by_sight:
 				_occluding[geo] = true
+			if geo.has_meta(SHADOW_ZONE_META):
+				var group: Variant = geo.get_meta(SHADOW_ZONE_META)
+				if not zone_groups.has(group):
+					zone_groups[group] = [false, []]
+				zone_groups[group][1].append(geo)
+				if by_sight:
+					zone_groups[group][0] = true
+				elif not zone_groups[group][0]:
+					if not zone_ready:
+						zone_points = _shadow_zone_points()
+						zone_ready = true
+					zone_groups[group][0] = _in_shadow_zone(geo, forward, zone_points)
+		# One mesh of the group in the way (a sight line crosses it) or in the shadow fades the whole group, so a wall never fades in patches.
+		for group in zone_groups:
+			if zone_groups[group][0]:
+				for geo in zone_groups[group][1]:
+					_occluding[geo] = true
 
 ## Chỉ huy và quân địch quanh chỉ huy.
 func _unit_points() -> Array[Vector3]:
@@ -96,6 +127,37 @@ func _unit_points() -> Array[Vector3]:
 			if e and e.global_position.distance_to(commander.global_position) <= enemy_radius:
 				points.append(e.global_position)
 	return points
+
+## The commander and every enemy, wherever they are: the shadow zone does not care how far they stand
+## from the commander.
+func _shadow_zone_points() -> Array[Vector3]:
+	var points: Array[Vector3] = []
+	var commander := get_tree().get_first_node_in_group(&"commander") as Node3D
+	if commander and commander.is_visible_in_tree():
+		points.append(commander.global_position)
+	for enemy in get_tree().get_nodes_in_group(&"enemy"):
+		var e := enemy as Node3D
+		if e and e.is_visible_in_tree():
+			points.append(e.global_position)
+	return points
+
+## True when a unit stands on the ground this mesh hides from the camera: the mesh's footprint carried
+## along the sight line down to the floor from its top. A camera looking up or flat hides no ground.
+func _in_shadow_zone(geo: GeometryInstance3D, forward: Vector3, points: Array[Vector3]) -> bool:
+	if points.is_empty() or forward.y > -0.05:
+		return false
+	var box := geo.global_transform * geo.get_aabb()
+	var drop := box.end.y / -forward.y
+	var shift := Vector2(forward.x, forward.z) * drop
+	var low := Vector2(box.position.x, box.position.z)
+	var high := Vector2(box.end.x, box.end.z)
+	var zone := Rect2(Vector2(minf(low.x, low.x + shift.x), minf(low.y, low.y + shift.y)), Vector2.ZERO)
+	zone = zone.expand(Vector2(maxf(high.x, high.x + shift.x), maxf(high.y, high.y + shift.y)))
+	zone = zone.grow(SHADOW_ZONE_MARGIN)
+	for p in points:
+		if zone.has_point(Vector2(p.x, p.z)):
+			return true
+	return false
 
 func _ray_origins(camera: Camera3D, points: Array[Vector3]) -> Array[Vector3]:
 	var origins: Array[Vector3] = []
@@ -165,7 +227,7 @@ func _update_fades(real_delta: float) -> void:
 			_alpha.erase(geo)
 			_shadow_proxies.erase(geo)
 			continue
-		var goal := occluded_alpha if _occluding.has(geo) else 1.0
+		var goal := float(geo.get_meta(ALPHA_META, occluded_alpha)) if _occluding.has(geo) else 1.0
 		var value: float = move_toward(_alpha[geo], goal, step)
 		DitherFade.set_alpha(geo, value)
 		if value >= 1.0 and goal >= 1.0:
