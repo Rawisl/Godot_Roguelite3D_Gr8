@@ -162,6 +162,7 @@ func _target_rect() -> Rect2:
 				return _rect_of(character_panel)
 			return _status_rect()
 		TutorialService.TOWN:
+			_second = _hold_button_rect()
 			var area := TownArea.find(get_tree())
 			return _world_rect(area.outside_gate.global_position, world_hole) if area != null and area.outside_gate != null else Rect2()
 		TutorialService.BUY_POTION:
@@ -174,6 +175,7 @@ func _target_rect() -> Rect2:
 			return _rect_of(supplies_bar.get_slot(TownSupplies.POTION)) if supplies_bar != null else Rect2()
 		TutorialService.USE_SCROLL:
 			if _service.is_in_town():
+				_second = _hold_button_rect()
 				var area := TownArea.find(get_tree())
 				return _world_rect(area.inside_gate.global_position, world_hole) if area != null and area.inside_gate != null else Rect2()
 			# Second ring: the commander, who must stand still while the scroll is read.
@@ -204,8 +206,19 @@ func _shop_rect(item: StringName) -> Rect2:
 	var arrow := get_global_transform().affine_inverse() * stall_prompt.arrow_rect()
 	if arrow.has_area():
 		return arrow
-	_second = _world_rect(stall_prompt.stall_front(TownArea.STALL_SMITHY), stall_hole, false)
+	# At a stall on a phone, the button held to open it is the second place to look.
+	var hold := _hold_button_rect()
+	_second = hold if hold.has_area() else _world_rect(stall_prompt.stall_front(TownArea.STALL_SMITHY), stall_hole, false)
 	return _world_rect(stall_prompt.stall_front(TownArea.STALL_SHOP), stall_hole)
+
+
+## The phone's button held to use a gate or a stall, in this control's pixels; empty while it is
+## hidden or without phone controls.
+func _hold_button_rect() -> Rect2:
+	var controls := get_node_or_null(^"../PhoneControls")
+	if controls == null:
+		return Rect2()
+	return get_global_transform().affine_inverse() * (controls.call(&"interact_rect") as Rect2)
 
 
 ## A stall panel's window, in this control's pixels.

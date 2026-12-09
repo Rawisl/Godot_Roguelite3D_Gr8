@@ -19,6 +19,10 @@ func _ready() -> void:
 	EventBus.scroll_cast_changed.connect(_on_cast_changed)
 	_potion.pressed.connect(_use.bind(TownSupplies.POTION))
 	_scroll.pressed.connect(_use.bind(TownSupplies.SCROLL))
+	# Phones have no H and X keys: the slots are touched instead.
+	if PhoneInput.enabled:
+		for slot: SupplySlot in [_potion, _scroll]:
+			slot.get_node(^"KeyCap").hide()
 	_refresh()
 
 

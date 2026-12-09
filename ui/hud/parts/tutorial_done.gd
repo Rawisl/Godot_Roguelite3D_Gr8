@@ -15,6 +15,9 @@ var _service: TutorialService
 func _ready() -> void:
 	super()
 	_fill_keys()
+	# Phones have no keys: the list of shortcuts would only confuse there.
+	if PhoneInput.enabled:
+		%Keys.get_parent().get_parent().hide()
 	_service = get_tree().get_first_node_in_group(&"tutorial") as TutorialService
 	if _service == null:
 		return

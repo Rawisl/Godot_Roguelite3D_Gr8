@@ -110,6 +110,10 @@ func begin_if_needed() -> void:
 	_in_town = false
 	_potions = 0
 	_scrolls = 0
+	# The tutorial plays once, on the first Play: it is marked done as it starts, so leaving it
+	# half way or falling in it still leads to the real run next time.
+	if _is_tutorial_run():
+		SaveManager.mark_tutorial_done()
 	_set_step(BUILD if _is_tutorial_run() else OFF)
 
 

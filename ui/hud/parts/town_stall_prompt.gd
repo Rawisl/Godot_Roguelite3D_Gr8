@@ -73,8 +73,7 @@ func _process(delta: float) -> void:
 			var toward := camera.global_basis.z.slide(Vector3.UP).normalized()
 			_roofs[id] = TownMarkers.roof_over(_buildings[id], point.global_position, toward)
 		if id == _stall:
-			var key := TownMarkers.interact_key(ACTION)
-			_text.text = "[%s]  %s" % [key, tr(NAME_KEYS[id])]
+			_text.text = TownMarkers.interact_text(ACTION, tr(NAME_KEYS[id]), &"phone.interact.stall")
 			# Written facing out of the stall, the way the commander walks up to it, and kept so
 			# when it steps round right next to the building.
 			var front := point.global_position - _middle(id, point.global_position)
@@ -84,6 +83,11 @@ func _process(delta: float) -> void:
 			_beacons[id].visible = true
 			TownMarkers.place_beacon(_beacons[id], _roofs[id], beacon_height, 1.7 * (i + 1))
 	_lead_to_market(area, camera, delta)
+
+
+## True while a stall can be opened: the key, or the phone's hold button, works now.
+func can_interact() -> bool:
+	return _text.visible
 
 
 ## While neither stall's building is on screen, an arrow points at the market between them.

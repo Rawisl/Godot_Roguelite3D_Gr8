@@ -1334,6 +1334,21 @@ phone.show_grid,Hiện lưới trụ
 phone.show_ranges,Tầm trụ
 phone.camera_view,Góc nhìn
 phone.camera_recenter,Căn camera
-phone.hint.fight,Dùng cần di chuyển và chạm nút đánh hoặc Lướt.
-phone.hint.build,Chạm vào ô sáng trên tường rồi chọn trụ.
+phone.hint.fight,"Kéo cần bên trái để đi.\nChạm nút kiếm để chém, nút Lướt để né.\nChỉ huy kết liễu nhận đủ vàng."
+phone.hint.build,"Chạm vào ô sáng trên tường rồi chọn trụ.\nXây miễn phí, chỉ trước đợt 1.\nXây xong thì chạm nút bắt đầu ở trên."
+phone.hint.speed,"Chạm nút tam giác ở góc trên bên phải.\nMỗi lần chạm đổi x1, x2, x3.\nĐợt nào dễ thì cho chạy nhanh."
+phone.hint.speed_back,Chạm nút tốc độ thêm vài lần tới khi về x1.\nVề x1 để học tiếp không bị vội.
+phone.hint.skill,"Chạm ngăn ở cạnh dưới màn hình rồi chọn một thẻ.\nThẻ đầu tiên miễn phí, sau đó trả bằng vàng."
+phone.hint.use_skill,"Kỹ năng vừa mua nằm quanh nút kiếm.\nGiữ ô kỹ năng, kéo để ngắm rồi thả để tung.\nDùng xong phải chờ hồi chiêu."
+phone.hint.view_stats,"Kỹ năng bị động và thẻ chỉ số không cần bấm.\nChúng tự tăng máu, sát thương hay tốc độ.\nChạm ảnh chỉ huy để mở bảng nhân vật.\nXem xong thì đóng bảng lại."
+phone.hint.town,Đi tới cổng thành.\nNhấn giữ nút Vào chợ để vào khu chợ.
+phone.hint.buy_potion,"Tới sạp hàng trong chợ, nhấn giữ nút Mở sạp.\nChạm Mua ở dòng Bình máu."
+phone.hint.buy_scroll,Chạm Mua ở dòng Cuộn dịch chuyển trong sạp.
+phone.hint.use_potion,"Chỉ huy đang mất máu.\nChạm ô bình máu cạnh thanh máu.\nDùng được ở mọi nơi, cả trong chợ."
+phone.hint.use_scroll,"Chạm ô cuộn cạnh thanh máu.\nĐứng yên tới khi niệm xong, bị đánh là ngắt.\nCuộn đưa chỉ huy từ ngoài trận về thẳng chợ."
+phone.hint.use_scroll_inside,"Cuộn chỉ niệm được ngoài thành.\nRa khỏi cổng trước, rồi mới chạm ô cuộn."
+phone.interact.enter,Vào chợ
+phone.interact.leave,Ra trận
+phone.interact.stall,Mở sạp
+phone.interact.hold,Nhấn giữ nút {button}
 phone.skip,Bỏ qua

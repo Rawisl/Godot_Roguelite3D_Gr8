@@ -25,8 +25,7 @@ const STEP_KEYS := {
 	TutorialService.USE_POTION: [[TownSupplies.ACTION_POTION, &"tutorial.key.potion"]],
 	TutorialService.USE_SCROLL: [[TownSupplies.ACTION_SCROLL, &"tutorial.key.scroll"]],
 }
-## Phones have no keys to show: these steps say what to touch instead.
-const PHONE_HINTS := {TutorialService.BUILD: "phone.hint.build", TutorialService.FIGHT: "phone.hint.fight"}
+## Phones have no keys to show: each step says what to touch instead, from phone.hint.<step>.
 ## Done, current and waiting segments of the progress bar.
 const DOT_DONE := Color(0.9098039, 0.7607843, 0.3529412, 1)
 const DOT_NOW := Color(0.9490196, 0.9372549, 0.9019608, 1)
@@ -98,8 +97,8 @@ func show_step(step: StringName) -> void:
 	if step == TutorialService.USE_SCROLL and _service != null and _service.is_in_town():
 		_where.text = tr(&"tutorial.use_scroll.where_inside")
 	if PhoneInput.enabled:
-		if step in PHONE_HINTS:
-			_where.text = tr(PHONE_HINTS[step])
+		var inside := step == TutorialService.USE_SCROLL and _service != null and _service.is_in_town()
+		_where.text = tr(StringName("phone.hint.%s%s" % [step, "_inside" if inside else ""]))
 		_key_box.hide()
 		return
 	var keys: Array = STEP_KEYS.get(step, [])

@@ -77,12 +77,24 @@ func _update(delta: float) -> void:
 
 
 func _show_text(area: TownArea, in_town: bool, feet: Vector3, spot: Vector3, camera: Camera3D, delta: float) -> void:
-	var key := TownMarkers.interact_key(ACTION)
-	_text.text = "[%s]  %s" % [key, tr(&"hud.town.leave" if in_town else &"hud.town.enter")]
+	_text.text = TownMarkers.interact_text(ACTION, tr(&"hud.town.leave" if in_town else &"hud.town.enter"),
+			&"phone.interact.leave" if in_town else &"phone.interact.enter")
 	var inward := (area.inside_gate.global_position - area.outside_gate.global_position).slide(Vector3.UP).normalized()
 	spot += inward * inside_text_offset if in_town else -inward * outside_text_offset
 	TownMarkers.place_text(_text, feet - spot, spot, camera, delta)
 	_text.visible = true
+
+
+## True while the gate can be walked through: the key, or the phone's hold button, works now.
+func can_interact() -> bool:
+	return _text.visible and _can_use()
+
+
+## The phone.interact.* label of the hold button while the gate can be used.
+func interact_label() -> StringName:
+	var commander := get_tree().get_first_node_in_group(&"commander")
+	var town: TownState = commander.get(&"town_state") if commander != null else null
+	return &"phone.interact.leave" if town != null and town.in_town else &"phone.interact.enter"
 
 
 func _can_use() -> bool:
