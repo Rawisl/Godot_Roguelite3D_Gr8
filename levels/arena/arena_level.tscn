@@ -285,7 +285,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.92, 1, 2.49)
 shape = SubResource("Box_townBrazierSouth")
 
 [node name="HazardRoom" parent="." unique_id=2013969149 node_paths=PackedStringArray("sun") instance=ExtResource("22_hazardroom")]
-transform = Transform3D(0.9396926, 0, 0.34202015, 0, 1, 0, -0.34202015, 0, 0.9396926, 0, 0, 100)
+transform = Transform3D(0.8290376, 0, -0.5591929, 0, 1, 0, 0.5591929, 0, 0.8290376, 0, 0, 100)
 sun = NodePath("../DirectionalLight3D")
 
 [node name="SpawnMain" type="Area3D" parent="." unique_id=232184628 groups=["level", "spawn_zone", "spawn_zone_main"]]

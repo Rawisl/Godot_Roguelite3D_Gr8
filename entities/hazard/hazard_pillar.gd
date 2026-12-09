@@ -1,8 +1,8 @@
 class_name HazardPillar
 extends StaticBody3D
-## One laser pillar of the Hazard room. Built in code: a stone column whose height tells its order
-## (pillar 1 is the lowest), a glowing core ring low on the column that charges and fires, a small
-## crystal on top that marks the height, and the beam. The beam leaves the core level with the
+## One laser pillar of the Hazard room. Built in code: the bone pillar model (LaserPillar) whose
+## height tells its order (pillar 1 is the lowest), with the green orb low on it that charges and
+## fires, and the beam. The beam leaves the core level with the
 ## floor; the warning before it is a flat strip on the floor, so neither cuts through the models.
 ## Each pillar rises out of the floor when the room is shown (set_rise). One cut from the
 ## commander (sword or skill) reports `cut`; PillarSequence decides whether the cut was in order
@@ -10,27 +10,19 @@ extends StaticBody3D
 
 signal cut(pillar: HazardPillar)
 
-const RADIUS := 0.7
-const CRYSTAL_SIZE := 0.6
+const RADIUS := 1.0
 ## Height of the core ring and of the beam above the floor: below the chest of the commander and
 ## the boss, above the room's low wall stones, so the beam runs over them off the island.
 const CORE_HEIGHT := 1.0
-const CORE_RING_INNER := 0.62
-const CORE_RING_OUTER := 0.98
 ## Vertical thickness of the fired beam.
 const BEAM_THICKNESS := 0.45
 ## Height of the warning strip above the floor, enough to stay clear of it.
 const WARNING_LIFT := 0.05
 const BEAM_FLASH_TIME := 0.25
 const WRONG_FLASH_TIME := 0.3
-const BREAK_TIME := 0.35
-const STONE_COLOR := Color("#4b4266")
-const CRYSTAL_IDLE := Color("#8f7bd6")
-const CRYSTAL_CHARGE := Color("#ff4d6d")
 const WARNING_COLOR := Color(1.0, 0.15, 0.25, 0.35)
 const WARNING_FILL_COLOR := Color(1.0, 0.25, 0.3, 0.7)
 const BEAM_COLOR := Color(1.0, 0.85, 0.9, 1.0)
-const WRONG_COLOR := Color("#ff2a2a")
 const DUST_COLOR := Color(0.75, 0.68, 0.85, 0.8)
 
 ## 1-based place in the firing and breaking order.
@@ -39,11 +31,7 @@ var height: float = 2.0
 var broken: bool = false
 
 var _body: Node3D
-var _column: MeshInstance3D
-var _crystal: MeshInstance3D
-var _core: MeshInstance3D
-var _crystal_material := StandardMaterial3D.new()
-var _light: OmniLight3D
+var _model: LaserPillar
 var _beam: MeshInstance3D
 var _beam_material := StandardMaterial3D.new()
 var _warning: MeshInstance3D
@@ -54,7 +42,6 @@ var _body_shape: CollisionShape3D
 var _hurt_box: Area3D
 var _beam_flash_left := 0.0
 var _wrong_flash_left := 0.0
-var _break_left := 0.0
 var _charge := 0.0
 var _rise := 1.0
 var _warning_from := Vector3.ZERO
@@ -68,6 +55,9 @@ func setup(p_order: int, p_height: float) -> void:
 
 func _ready() -> void:
 	add_to_group(&"hazard_pillar")
+	# The model grows one bone segment per place in the order, so its height wins over the one
+	# given to setup().
+	height = _visual_height()
 	collision_layer = 1
 	collision_mask = 0
 	_body_shape = CollisionShape3D.new()
@@ -87,9 +77,9 @@ func _ready() -> void:
 	var hurt_shape := CollisionShape3D.new()
 	var hurt_cylinder := CylinderShape3D.new()
 	hurt_cylinder.radius = RADIUS + 0.2
-	hurt_cylinder.height = height + CRYSTAL_SIZE
+	hurt_cylinder.height = height
 	hurt_shape.shape = hurt_cylinder
-	hurt_shape.position.y = (height + CRYSTAL_SIZE) * 0.5
+	hurt_shape.position.y = height * 0.5
 	_hurt_box.add_child(hurt_shape)
 	add_child(_hurt_box)
 
@@ -98,56 +88,23 @@ func _ready() -> void:
 	_body.name = "Body"
 	add_child(_body)
 
-	_column = MeshInstance3D.new()
-	var column_mesh := CylinderMesh.new()
-	column_mesh.top_radius = RADIUS * 0.8
-	column_mesh.bottom_radius = RADIUS
-	column_mesh.height = height
-	var stone := StandardMaterial3D.new()
-	stone.albedo_color = STONE_COLOR
-	stone.roughness = 0.9
-	column_mesh.material = stone
-	_column.mesh = column_mesh
-	_column.position.y = height * 0.5
-	_body.add_child(_column)
-
-	_crystal_material.emission_enabled = true
-	_crystal_material.albedo_color = CRYSTAL_IDLE
-	_crystal_material.emission = CRYSTAL_IDLE
-
-	# The core: a glowing ring round the column, at the height the beam leaves from.
-	_core = MeshInstance3D.new()
-	var ring := TorusMesh.new()
-	ring.inner_radius = CORE_RING_INNER
-	ring.outer_radius = CORE_RING_OUTER
-	ring.material = _crystal_material
-	_core.mesh = ring
-	_core.position.y = CORE_HEIGHT
-	_body.add_child(_core)
-
-	# Top crystal: only marks how tall the pillar is, glowing with the core.
-	_crystal = MeshInstance3D.new()
-	var crystal_mesh := PrismMesh.new()
-	crystal_mesh.size = Vector3.ONE * CRYSTAL_SIZE
-	crystal_mesh.material = _crystal_material
-	_crystal.mesh = crystal_mesh
-	_crystal.position.y = height + CRYSTAL_SIZE * 0.5
-	_body.add_child(_crystal)
-
-	_light = OmniLight3D.new()
-	_light.light_color = CRYSTAL_IDLE
-	_light.light_energy = 0.4
-	_light.omni_range = 3.0
-	_light.shadow_enabled = false
-	_light.position.y = CORE_HEIGHT
-	_body.add_child(_light)
+	# The bone pillar, scaled so its orb sits at CORE_HEIGHT where the beam leaves, one body
+	# segment taller for each place in the order.
+	_model = LaserPillar.new()
+	_model.name = "Model"
+	var model_scale := LaserPillar.scale_for_orb(CORE_HEIGHT)
+	_model.model_scale = model_scale
+	_model.body_count = order - 1
+	_body.add_child(_model)
+	# Once, when placed: the orb faces the middle of the room. The pillar never turns after that.
+	_face_room.call_deferred()
 
 	_beam = _flat_mesh(BoxMesh.new(), _beam_material, BEAM_COLOR)
 	_warning = _flat_mesh(PlaneMesh.new(), StandardMaterial3D.new(), WARNING_COLOR)
 	_warning_fill = _flat_mesh(PlaneMesh.new(), _warning_fill_material, WARNING_FILL_COLOR)
 	_warning_fill.sorting_offset = 0.1
 
-	_dust = _make_dust()
+	_dust = make_dust()
 	add_child(_dust)
 	set_rise(_rise)
 
@@ -172,7 +129,7 @@ func _flat_mesh(mesh: PrimitiveMesh, material: StandardMaterial3D, color: Color)
 
 
 ## Stone dust thrown out round the foot while the pillar rises or breaks.
-func _make_dust() -> GPUParticles3D:
+static func make_dust() -> GPUParticles3D:
 	var dust := GPUParticles3D.new()
 	dust.name = "Dust"
 	dust.emitting = false
@@ -219,15 +176,6 @@ func _process(delta: float) -> void:
 	if _wrong_flash_left > 0.0:
 		_wrong_flash_left -= delta
 		_paint_crystal()
-	if _break_left > 0.0:
-		_break_left = maxf(_break_left - delta, 0.0)
-		var t := 1.0 - _break_left / BREAK_TIME
-		_column.scale = Vector3(1.0, lerpf(1.0, 0.2, ease(t, 0.4)), 1.0)
-		_column.position.y = height * 0.5 * _column.scale.y
-	if _charge > 0.0 and not broken:
-		# The core ring swells and throbs faster as the shot comes.
-		var throb := 1.0 + _charge * 0.12 * (0.5 + 0.5 * sin(TimeManager.real_time * (6.0 + _charge * 18.0)))
-		_core.scale = Vector3(throb, 1.0, throb)
 
 
 ## Point the beam leaves from: the core ring, low on the column.
@@ -241,7 +189,7 @@ func set_rise(progress: float) -> void:
 	_rise = clampf(progress, 0.0, 1.0)
 	if _body == null:
 		return
-	var sunk := height + CRYSTAL_SIZE
+	var sunk := height
 	var shake := 0.0
 	if _rise > 0.0 and _rise < 1.0:
 		shake = sin(_rise * 60.0) * 0.04
@@ -272,8 +220,6 @@ func take_damage(damage_input: Variant, _damage_type: Enums.DamageType = Enums.D
 ## Charge glow, 0 (idle) to 1 (about to fire).
 func set_charge(progress: float) -> void:
 	_charge = clampf(progress, 0.0, 1.0)
-	if _charge <= 0.0 and _core != null:
-		_core.scale = Vector3.ONE
 	_paint_crystal()
 
 
@@ -310,6 +256,7 @@ func fire(end: Vector3) -> void:
 	_beam_material.albedo_color = BEAM_COLOR
 	_beam.visible = true
 	_beam_flash_left = BEAM_FLASH_TIME
+	_model.burst()
 	_warning.visible = false
 	_warning_fill.visible = false
 	set_charge(0.0)
@@ -322,12 +269,15 @@ func hide_aim() -> void:
 	_warning_fill.visible = false
 
 
+## Cut out of order: the pillar flashes white like a hit enemy.
 func flash_wrong() -> void:
 	_wrong_flash_left = WRONG_FLASH_TIME
+	_model.flash_hit(WRONG_FLASH_TIME)
 	_paint_crystal()
 
 
-## Shatters: the column sinks to a stump with a puff of dust, and nothing can cut or fire it again.
+## Shatters: the pillar bursts into smoke and is left as its base with the skull on it, and nothing
+## can cut or fire it again.
 func break_apart() -> void:
 	if broken:
 		return
@@ -335,10 +285,7 @@ func break_apart() -> void:
 	_beam.visible = false
 	_beam_flash_left = 0.0
 	hide_aim()
-	_crystal.visible = false
-	_core.visible = false
-	_light.visible = false
-	_break_left = BREAK_TIME
+	_model.shatter()
 	if is_inside_tree():
 		_dust.restart()
 	_hurt_box.collision_layer = 0
@@ -371,13 +318,24 @@ func _place_box(box: MeshInstance3D, from: Vector3, to: Vector3, width: float, t
 	box.global_transform = Transform3D(Basis(side * width, Vector3.UP * thickness, dir * length), (from + to) * 0.5)
 
 
+## Height of the model on top of the floor: pillar 1 has no body segment, each next one has one more.
+func _visual_height() -> float:
+	return LaserPillar.height_for(order - 1, LaserPillar.scale_for_orb(CORE_HEIGHT))
+
+
+## Turns the model so its orb faces the middle of the room.
+func _face_room() -> void:
+	var room := get_tree().get_first_node_in_group(&"hazard_room")
+	if room == null or not room.has_method(&"get_camera_focus"):
+		return
+	var centre: Vector3 = room.get_camera_focus()
+	var flat := Vector3(centre.x - global_position.x, 0.0, centre.z - global_position.z)
+	if flat.length_squared() > 0.0001:
+		_model.global_rotation.y = atan2(flat.x, flat.z)
+
+
+## The model's own glow follows the charge. No light of its own: on the web a new light makes
+## every lit material in reach compile again the first time the pillars rise.
 func _paint_crystal() -> void:
-	var color := CRYSTAL_IDLE.lerp(CRYSTAL_CHARGE, _charge)
-	if _wrong_flash_left > 0.0:
-		color = WRONG_COLOR
-	_crystal_material.albedo_color = color
-	_crystal_material.emission = color
-	_crystal_material.emission_energy_multiplier = 1.0 + _charge * 3.0
-	if _light != null:
-		_light.light_color = color
-		_light.light_energy = 0.4 + _charge * 2.6
+	if _model != null:
+		_model.set_charge(0.0 if broken else _charge)
