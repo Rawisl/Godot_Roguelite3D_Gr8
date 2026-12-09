@@ -321,6 +321,18 @@ func _test_best_run_after_sign_in() -> void:
 	_auth._on_score_sync_state_changed(&"SYNCED", "")
 	await _frames()
 	_check(_auth.calls.is_empty(), "the same best run is not sent twice")
+	# A best run read back from a save file holds floats; the integer columns refuse "10.0".
+	var from_file: Variant = JSON.parse_string('{"waves_cleared": 10, "run_elapsed_ms": 149000, "run_seed": 42}')
+	SaveManager.get_section(SaveManager.PROFILE)["best_run"] = from_file
+	_auth._best_sent.clear()
+	_auth._on_score_session_changed(true)
+	await _frames()
+	var sent_body: Dictionary = _auth.calls[0]["body"] if not _auth.calls.is_empty() else {}
+	_check(typeof(sent_body.get("waves_cleared")) == TYPE_INT and typeof(sent_body.get("run_seed")) == TYPE_INT,
+		"a best run read from a save file goes out as whole numbers")
+	_check(JSON.stringify(sent_body).contains('"waves_cleared":10}') and JSON.stringify(sent_body).contains('"run_seed":42,'),
+		"the request body carries 10 and 42, not 10.0 and 42.0")
+	_auth.calls.clear()
 	SaveManager.get_section(SaveManager.PROFILE)["best_run"] = {}
 	_auth._best_sent.clear()
 	_auth._on_score_session_changed(true)
