@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://ch0s8gm2cmq61" path="res://audio/sfx_entry.gd" id="1_entry"]
 [ext_resource type="Script" uid="uid://djjstbfgh1hvx" path="res://audio/sfx_library.gd" id="2_lib"]
+[ext_resource type="AudioStream" uid="uid://d0njua15wosoq" path="res://audio/sfx/kill_gold.wav" id="kill_gold"]
 [ext_resource type="AudioStream" uid="uid://du1f4r1ehtwqy" path="res://audio/sfx/menu_select.wav" id="menu_select"]
 [ext_resource type="AudioStream" uid="uid://clhil4s181ba4" path="res://audio/sfx/nail_pull.wav" id="nail_pull"]
 [ext_resource type="AudioStream" uid="uid://bt7g7topbiyuj" path="res://audio/sfx/nail_strike.wav" id="nail_strike"]
@@ -23,8 +24,6 @@
 [ext_resource type="AudioStream" uid="uid://d00fwrdkdv2sb" path="res://audio/sfx/table_chisel.wav" id="table_chisel"]
 [ext_resource type="AudioStream" uid="uid://dqdeh2p2pp4wx" path="res://audio/sfx/table_collapse.wav" id="table_collapse"]
 [ext_resource type="AudioStream" uid="uid://b13ty8tdsy5d" path="res://audio/sfx/wave_deck_draw.wav" id="wave_deck_draw"]
-
-[ext_resource type="AudioStream" path="res://audio/sfx/kill_gold.wav" id="kill_gold"]
 
 [sub_resource type="Resource" id="e0"]
 script = ExtResource("1_entry")

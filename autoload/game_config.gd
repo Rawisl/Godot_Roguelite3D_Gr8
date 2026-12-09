@@ -106,6 +106,8 @@ extends Node
 ## Breaking every pillar in order takes this share of the boss's max HP and stuns it.
 @export var hazard_pillars_boss_hp_pct: float = 0.40
 @export var hazard_pillars_boss_stun: float = 5.0
+## Plays the cinematic (glitch, grey island, black flood, white-out) when the room fight ends.
+@export var hazard_exit_cinematic: bool = true
 ## Shortest game time between two "the Fortress is under attack" toasts.
 @export var hazard_fortress_alert_cooldown: float = 10.0
 @export var boss_mithril_drop: int = 5

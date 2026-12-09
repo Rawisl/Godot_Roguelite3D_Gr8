@@ -425,6 +425,9 @@ func _settle() -> void:
 func _finish(result: StringName) -> void:
 	_active = false
 	_intro = false
+	# The game waits, paused, while the exit cinematic plays up to its white-out; the commander
+	# is moved back behind the white and the cinematic then fades to the arena.
+	var cinematic := await _play_exit_cinematic(result == HERO_DIED)
 	var boss_state := {}
 	if is_instance_valid(_room_boss) and not _boss_dead:
 		boss_state = _room_boss.export_hp_state()
@@ -446,6 +449,21 @@ func _finish(result: StringName) -> void:
 	EventBus.hazard_trial_exited.emit(result, 0, 0, 0.0, 0)
 	if _hero_dead and is_instance_valid(_commander) and _commander.has_method(&"die"):
 		_commander.call(&"die")
+	if cinematic != null:
+		cinematic.finish()
+
+
+## Plays the exit cinematic up to its white-out. Null when it is off or there is no room.
+func _play_exit_cinematic(hero_died: bool) -> HazardExitCinematic:
+	var room := _room()
+	if not GameConfig.hazard_exit_cinematic or room == null or not is_inside_tree():
+		return null
+	TimeManager.request_pause(TimeManager.REASON_HAZARD_OUTRO)
+	var cinematic := HazardExitCinematic.new()
+	get_tree().current_scene.add_child(cinematic)
+	await cinematic.play(room, hero_died)
+	TimeManager.release_pause(TimeManager.REASON_HAZARD_OUTRO)
+	return cinematic
 
 
 ## Rewards are in RunState already; the room and the slow arena are dropped.

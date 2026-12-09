@@ -62,6 +62,8 @@ var _inside := false
 var _level_sun_color := Color.WHITE
 var _level_sun_energy := 1.0
 var _level_sun_known := false
+## Materials of the warm-up pillar, held so their shaders stay compiled until the pillars rise.
+var _kept_materials: Array[Material] = []
 var _tween: Tween
 var _rim: MeshInstance3D
 var _mountains: MOUNTAINS_SCRIPT
@@ -97,6 +99,23 @@ func _ready() -> void:
 	add_child(_mountains)
 	_make_rim()
 	_remember_level_sun()
+
+
+## Samples for the shader warm-up at the start of the run (ShaderWarmup walks the run's tree and
+## takes these from any node that has this method): a laser pillar with its model and shatter
+## smoke, the dust a pillar throws as it rises, and the stars over the stunned boss. They are
+## only built during the room fight, so on the web their first showing compiled shaders and froze
+## the page.
+## The pillar's materials are kept: Godot drops the shader of a built-in material once nothing
+## uses it, and making it again later compiled it again, a freeze of seconds on the web.
+func get_warmup_nodes() -> Array[Node]:
+	var pillar := LaserPillar.new()
+	pillar.model_scale = LaserPillar.scale_for_orb(HazardPillar.CORE_HEIGHT)
+	pillar.build_for_warmup()
+	_kept_materials = pillar.get_materials()
+	var stars := MeshInstance3D.new()
+	stars.mesh = StunStars.star_mesh()
+	return [pillar, HazardPillar.make_dust(), stars]
 
 
 func get_commander_spawn() -> Marker3D:
