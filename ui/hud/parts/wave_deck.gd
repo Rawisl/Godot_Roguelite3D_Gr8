@@ -504,13 +504,14 @@ func _start_show(wave_index: int, drawn: Array[Dictionary]) -> void:
 	# at once held up the frame the wave started in. A card is built long before its turn to flip.
 	var show := _show
 	var tween := _show_tween
-	var started := Time.get_ticks_usec()
+	# Pause stops the draw, so the wait is counted on the clock pause stops too.
+	var started := TimeManager.pausable_real_time
 	for i in range(1, drawn.size()):
 		await get_tree().process_frame
 		# Ended, replaced or skipped meanwhile: the cards left are not drawn.
 		if _show != show or _show_tween != tween:
 			return
-		var waited := (Time.get_ticks_usec() - started) / 1000000.0
+		var waited := TimeManager.pausable_real_time - started
 		_add_draw_card(drawn[i], spots[i], maxf(flip_gap * i - waited, 0.0))
 
 

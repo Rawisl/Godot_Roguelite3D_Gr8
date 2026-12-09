@@ -15,8 +15,8 @@ const EXTENSIONS := [
 	"wav", "ogg", "mp3",
 ]
 
-## Time spent loading in each menu frame, in milliseconds.
-@export var frame_budget_msec := 6.0
+## Files loaded in each menu frame.
+@export var files_per_frame := 4
 
 var list: ShaderWarmupList
 ## Everything loaded so far; holding it keeps it in the resource cache.
@@ -34,12 +34,10 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if _done:
 		return
-	# At least one file a frame, then more while the budget lasts.
-	var start := Time.get_ticks_usec()
-	while _next < _paths.size():
-		_load_next()
-		if Time.get_ticks_usec() - start >= frame_budget_msec * 1000.0:
+	for i in maxi(files_per_frame, 1):
+		if _next >= _paths.size():
 			break
+		_load_next()
 	if _next >= _paths.size():
 		_finish_up()
 

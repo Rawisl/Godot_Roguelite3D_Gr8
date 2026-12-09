@@ -361,7 +361,7 @@ func test_preload_paths() -> void:
 func test_preload_a_few_a_frame_then_finish() -> void:
 	var loader := RunPreload.new()
 	loader.list = _preload_list()
-	loader.frame_budget_msec = 0.0
+	loader.files_per_frame = 1
 	var emitted := [false]
 	loader.finished.connect(func() -> void: emitted[0] = true)
 	add_child(loader)
