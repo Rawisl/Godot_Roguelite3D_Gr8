@@ -157,7 +157,8 @@ static func later(node: Node, seconds: float, step: Callable) -> void:
 
 
 ## Slides every enemy in targets step metres towards centre over duration seconds, stopping
-## stop_at metres short of it. Enemies that cannot be moved are left where they are.
+## stop_at metres short of it; meanwhile they take no steps of their own. Enemies that cannot be
+## moved are left where they are.
 static func pull_towards(targets: Array[Node3D], centre: Vector3, step: float, duration: float, stop_at := 0.5) -> void:
 	for enemy in targets:
 		if not enemy.has_method(&"apply_skill_slide"):
@@ -167,4 +168,4 @@ static func pull_towards(targets: Array[Node3D], centre: Vector3, step: float, d
 		var room := offset.length() - stop_at
 		if room <= 0.0:
 			continue
-		enemy.call(&"apply_skill_slide", offset.normalized() * minf(step, room), duration)
+		enemy.call(&"apply_skill_slide", offset.normalized() * minf(step, room), duration, true)

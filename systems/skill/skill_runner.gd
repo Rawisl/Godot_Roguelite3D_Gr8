@@ -4,8 +4,8 @@ extends Node
 ## reward_picked, and cooldowns in game time. Child of the commander; it never reads input
 ## itself, the commander passes a slot index once CommanderInput has chosen the command.
 ## A skill whose effect stays on the field (a TimedSkill) does not count its cooldown down until the
-## effect is over, and its slot cannot be swapped out meanwhile. A skill swapped into a slot starts on
-## a cooldown of max(time left of the skill pushed out, full cooldown of the new one).
+## effect is over, and its slot cannot be swapped out meanwhile. A skill swapped into a slot starts
+## ready, with no cooldown.
 
 const SKILLS: Array[SkillData] = [
 	preload("res://data/skills/whirlwind.tres"),
@@ -50,7 +50,6 @@ var _effects: Dictionary[StringName, Node] = {}
 ## Cooldown total that replaces the skill's own while it runs out, after a swap.
 var _cooldown_totals: Dictionary[StringName, float] = {}
 ## Time left of the last skill taken out of a slot, read by skill_swapped; -1 when none.
-var _swap_left: float = -1.0
 
 
 func _ready() -> void:
@@ -83,7 +82,6 @@ func reset() -> void:
 	_cooldowns.clear()
 	_effects.clear()
 	_cooldown_totals.clear()
-	_swap_left = -1.0
 
 
 func _physics_process(delta: float) -> void:
@@ -318,7 +316,6 @@ func set_skill_slot(skill_id: StringName, slot: int, new_level: int) -> void:
 ## Takes a skill out of its slot: drops its level and cooldown.
 ## The reward service may have emptied the slot already, so the cleanup does not depend on finding it.
 func remove_skill(skill_id: StringName) -> void:
-	_swap_left = _cooldowns.get(skill_id, 0.0)
 	_cooldown_totals.erase(skill_id)
 	_effects.erase(skill_id)
 	var slot := state.active.find(skill_id)
@@ -347,17 +344,14 @@ func _on_skill_granted(card_id: StringName, slot_kind: StringName, new_level: in
 	set_skill_slot(card_id, slot_index, new_level)
 
 
-## A card swapped a held skill out of this slot: the new skill waits max(time left of the skill
-## pushed out, its own full cooldown), and the bar shows that wait as full.
+## A card swapped a held skill out of this slot: the new skill is ready at once.
 func apply_swap_wait(skill_id: StringName) -> void:
 	var data := _find(skill_id)
 	var slot := state.active.find(skill_id)
 	if data == null or slot == -1:
 		return
-	var wait := maxf(maxf(_swap_left, 0.0), cooldown_of(skill_id))
-	_cooldowns[skill_id] = wait
-	_cooldown_totals[skill_id] = wait
-	_swap_left = -1.0
+	_cooldowns[skill_id] = 0.0
+	_cooldown_totals.erase(skill_id)
 	_emit_cooldown(slot)
 
 

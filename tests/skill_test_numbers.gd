@@ -41,7 +41,7 @@ const NUMBERS := {
 	&"triple_dash": {
 		&"cone": [90.0, 90.0, 90.0], &"cone_high": [135.0, 135.0, 135.0], &"reach": [3.6, 3.6, 3.6],
 		&"reach_high": [5.76, 5.76, 5.76], &"ring_damage": [150.0, 185.0, 220.0],
-		&"slash_damage": [100.0, 125.0, 150.0],
+		&"slash_damage": [100.0, 125.0, 150.0], &"wave_damage": [90.0, 110.0, 130.0],
 	},
 	&"blade_rain": {
 		&"big_damage": [300.0, 375.0, 450.0], &"crack_damage": [60.0, 75.0, 90.0], &"damage": [30.0, 40.0, 50.0],

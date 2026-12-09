@@ -108,9 +108,8 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 @export var dash_ring_degrees := 390.0
 @export var dash_ring_sweep_time := 0.3
 @export var dash_ring_life := TripleDashSkill.RING_LIFE
-## High tier: the slam's air rush from the last sweep starts once the sweep has turned half a
-## turn and reaches dash_wave_radius metres.
-@export var dash_wave_radius := 6.6
+## High tier: the slam's air rush comes TripleDashSkill.WAVE_DELAY after the last sweep starts,
+## out to the skill's reach (where its hit and push end), like Whirlwind's.
 ## The sizes above are drawn for a skill reach of dash_slash_reach and a cone of dash_slash_cone;
 ## a cast passes the reach and cone of its tier (TripleDashSkill hits with them) and every sweep and
 ## the air rush scale with that reach.
@@ -200,6 +199,17 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 @export var rain_launch_hold := 1.0
 @export var rain_launch_time := 0.4
 @export var rain_far_distance := 15.0
+## While chasing, each small sword goes for an enemy within rain_seek_radius metres of the cursor
+## (the swords share the nearest ones out in turn) and flies through it at full speed, so it hits
+## and swings back for the next pass; with no enemy there it keeps its spot round the cursor.
+@export var rain_seek_radius := 3.0
+## Height over an enemy's feet the swords aim at.
+@export var rain_seek_height := 0.9
+## High tier: for the last rain_high_seek_time seconds of the chase the swords go for the enemies
+## nearest the caster instead (within rain_high_seek_range metres of it), and the great sword falls
+## on the enemy nearest the caster when the chase ends (on the swords' middle when there is none).
+@export var rain_high_seek_time := 1.5
+@export var rain_high_seek_range := 12.0
 ## High tier finish: when the chase ends a rune circle of rain_circle_radius opens under the
 ## middle of the swords' ring, with a sword rain_big_scale times as big standing point down over
 ## it (point rain_big_hover metres up, its guard rain_big_guard metres wider than in proportion).
@@ -370,6 +380,9 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 ## burst hits), and its lifetime: the whole slam timeline scales with that, so at 1.5 the wave
 ## reaches its radius about 0.28 s after the burst.
 @export var well_wave_scale := 1.0
+## Every skill shockwave (Whirlwind, Ground Pound, Triple Dash, Gravity Well) stays this long at its
+## circle once it gets there, fading out instead of vanishing; slam timeline seconds (0.47 = the rush).
+@export var shockwave_linger := 0.35
 @export var well_wave_lifetime := 1.5
 ## Big dust clouds of the burst: how many, seconds they last, their size (part of the circle
 ## radius) and how far out they roll (part of the circle radius, reached after well_dust_roll s).
@@ -424,6 +437,7 @@ func _pound_setup(s: BossSlam, high_tier: bool) -> void:
 	s.show_rocks = false
 	# The low tier has no pressure wave; the high tier keeps it and puffs thicker dust.
 	s.show_air = high_tier
+	s.air_linger_time = shockwave_linger
 	if high_tier:
 		s.dust_size_scale = pound_high_dust_scale
 
@@ -787,9 +801,9 @@ func _update_triple_dash(fx: Dictionary) -> bool:
 		fx.slashes.append(fx.ring)
 		fx["ring_at"] = at
 		fx["waved"] = false
-	if fx.high_tier and fx.ring != null and not fx.waved and t >= ring_at + _half_turn_time():
+	if fx.high_tier and fx.ring != null and not fx.waved and t >= ring_at + TripleDashSkill.WAVE_DELAY:
 		fx.waved = true
-		fx.slams.append(_spawn_slam(fx.ring_at, dash_wave_radius * reach_scale, fx.palette, _air_only))
+		fx.slams.append(_spawn_slam(fx.ring_at, dash_slash_reach * reach_scale, fx.palette, _air_only))
 	if fx.trail != null:
 		var caster: Node3D = fx.caster
 		if dashing and caster != null and is_instance_valid(caster):
@@ -804,12 +818,6 @@ func _update_triple_dash(fx: Dictionary) -> bool:
 			ShaderParams.set_param(mesh, &"fade", ghost_fade)
 			ShaderParams.set_param(mesh, &"flicker", _flicker)
 	return t < end + dash_ghost_fade
-
-
-## Seconds into the last sweep when it has turned half a turn (it slows down as it turns).
-func _half_turn_time() -> float:
-	var part := clampf(PI / maxf(deg_to_rad(dash_ring_degrees), 0.001), 0.0, 1.0)
-	return dash_ring_sweep_time * (1.0 - sqrt(1.0 - part))
 
 
 ## Where the caster is at the end of dash i: its real position with a caster, else laid out.
@@ -890,6 +898,7 @@ func _air_only(s: BossSlam) -> void:
 	s.show_flash = false
 	s.show_dust = false
 	s.show_rocks = false
+	s.air_linger_time = shockwave_linger
 
 
 ## A frozen copy of the caster's model where it stands, in the ghost look.
@@ -991,6 +1000,7 @@ func play_blade_rain(origin: Vector3, radius: float, palette: SkillPalette, targ
 			"tip": Vector3.UP,
 			"trail": _make_trail(palette),
 			"history": [],
+			"index": i,
 		})
 	fx["swords"] = swords
 	fx["summon"] = _make_rune(origin, radius, palette)
@@ -1130,6 +1140,7 @@ func _time_finale(fx: Dictionary, end: float) -> void:
 func _update_blade_rain(fx: Dictionary, delta: float) -> bool:
 	var t: float = fx.elapsed
 	var target := _rain_target(fx)
+	var prey := _rain_prey(fx, t, target)
 	var fade := 1.0 - clampf((t - float(fx.end)) / maxf(rain_fade, 0.001), 0.0, 1.0)
 	if fx.finale:
 		fade = _finale_fade(fx, t)
@@ -1151,7 +1162,8 @@ func _update_blade_rain(fx: Dictionary, delta: float) -> bool:
 			sword.speed = minf(float(sword.speed) + rain_launch_accel * delta, rain_launch_speed)
 			sword.pos = _wall_clamp(sword.pos, (sword.pos as Vector3) + tip * float(sword.speed) * delta)
 		else:
-			_move_rain_sword(fx, sword, t, delta, target)
+			var mark: Variant = prey[(sword.index as int) % prey.size()] if not prey.is_empty() else null
+			_move_rain_sword(fx, sword, t, delta, target, mark)
 		var mesh: MeshInstance3D = sword.mesh
 		mesh.visible = t >= float(sword.start) and fade > 0.0
 		_aim_sword(mesh, sword.pos, sword.tip, rain_sword_length * float(fx.sword_size))
@@ -1163,6 +1175,34 @@ func _update_blade_rain(fx: Dictionary, delta: float) -> bool:
 	return fade > 0.0
 
 
+## Enemies the chasing swords go for, nearest first: round the cursor, or round the caster in the
+## high tier's last rain_high_seek_time seconds of the chase. Empty outside the chase.
+func _rain_prey(fx: Dictionary, t: float, cursor: Vector3) -> Array[Node3D]:
+	if t < rain_lift_end or t >= float(fx.end) or fx.released:
+		return []
+	var caster: Node3D = fx.caster if fx.caster != null and is_instance_valid(fx.caster) else null
+	if fx.high_tier and caster != null and t >= float(fx.end) - rain_high_seek_time:
+		return _enemies_near(caster.global_position, rain_high_seek_range)
+	return _enemies_near(cursor, rain_seek_radius)
+
+
+## Live enemies within reach metres (flat) of at, nearest first.
+func _enemies_near(at: Vector3, reach: float) -> Array[Node3D]:
+	var found: Array[Node3D] = []
+	if not is_inside_tree():
+		return found
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		var enemy := node as Node3D
+		if enemy == null or not is_instance_valid(enemy) or enemy.get(&"is_dead") == true:
+			continue
+		var flat := Vector2(enemy.global_position.x - at.x, enemy.global_position.z - at.z)
+		if flat.length() <= reach:
+			found.append(enemy)
+	found.sort_custom(func(a: Node3D, b: Node3D) -> bool:
+		return a.global_position.distance_squared_to(at) < b.global_position.distance_squared_to(at))
+	return found
+
+
 func _rain_target(fx: Dictionary) -> Vector3:
 	var target: Callable = fx.target
 	if target.is_valid():
@@ -1172,7 +1212,8 @@ func _rain_target(fx: Dictionary) -> Vector3:
 	return fx.origin
 
 
-func _move_rain_sword(fx: Dictionary, sword: Dictionary, t: float, delta: float, target: Vector3) -> void:
+func _move_rain_sword(fx: Dictionary, sword: Dictionary, t: float, delta: float, target: Vector3,
+		mark: Variant = null) -> void:
 	var start: float = sword.start
 	if t < start:
 		return
@@ -1203,14 +1244,19 @@ func _move_rain_sword(fx: Dictionary, sword: Dictionary, t: float, delta: float,
 		var aim: Vector3 = (target + Vector3.UP * rain_fly_height) - at
 		sword.tip = Vector3.UP.slerp(aim.normalized() if aim.length() > 0.01 else Vector3.UP, k).normalized()
 		return
-	# Chase: steer towards its own spot in a ring round the cursor with limited speed, push and turn.
+	# Chase: steer towards its own spot in a ring round the cursor with limited speed, push and turn;
+	# a sword with an enemy to go for flies at it at full speed instead, through it and back.
 	var offset: Vector2 = sword.offset
 	var goal := target + Vector3(offset.x, rain_fly_height, offset.y)
+	var striking := mark is Node3D and is_instance_valid(mark)
+	if striking:
+		goal = (mark as Node3D).global_position + Vector3.UP * rain_seek_height
 	var to_goal: Vector3 = goal - sword.pos
 	var dist := to_goal.length()
 	var far := clampf(dist / maxf(rain_far_distance, 0.001), 0.0, 1.0)
 	var top := lerpf(rain_speed, maxf(rain_far_speed, rain_speed), far)
-	var want := to_goal / maxf(dist, 0.001) * top * clampf(dist / maxf(rain_arrive, 0.001), 0.0, 1.0)
+	var slow := 1.0 if striking else clampf(dist / maxf(rain_arrive, 0.001), 0.0, 1.0)
+	var want := to_goal / maxf(dist, 0.001) * top * slow
 	var vel: Vector3 = sword.vel
 	var change := want - vel
 	vel += change.limit_length(rain_accel * top / maxf(rain_speed, 0.001) * delta)
@@ -1509,6 +1555,11 @@ func _open_rune(fx: Dictionary) -> void:
 	for sword: Dictionary in fx.swords:
 		middle += sword.pos as Vector3
 	middle /= float(maxi((fx.swords as Array).size(), 1))
+	# The great sword falls on the enemy nearest the caster, else on the swords' middle.
+	var caster: Node3D = fx.caster if fx.caster != null and is_instance_valid(fx.caster) else null
+	var nearest: Array[Node3D] = _enemies_near(caster.global_position, rain_high_seek_range) if caster != null else []
+	if not nearest.is_empty():
+		middle = nearest[0].global_position
 	var centre := Vector3(middle.x, (fx.origin as Vector3).y, middle.z)
 	var swords: Array = fx.swords
 	var order := range(swords.size())
@@ -2199,6 +2250,7 @@ func _well_burst_setup(s: BossSlam) -> void:
 	s.show_rocks = false
 	s.flash_diameter = well_flash_diameter
 	s.total_lifetime = well_wave_lifetime
+	s.air_linger_time = shockwave_linger
 #endregion
 
 

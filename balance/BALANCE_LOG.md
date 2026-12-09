@@ -270,6 +270,14 @@ Damage mỗi giây cấp 1 theo `tools/balance/skill_model.py` (cd cũ theo cấ
 | Bom lửa rank B | sheet `skills` (`burn_damage` 60 / 78 / 96, `burn_duration` 3) | chỉ có damage vùng cháy | thêm thiêu đốt mỗi nhịp, cháy tiếp 3 s sau khi rời vùng; damage vùng giữ nguyên |
 | Chấn Địa rank B | `ground_pound_skill.gd`, sheet `skills` (`wave_damage` 90 / 115 / 145, mới) | một đòn `damage_high` rồi đẩy | đòn đập bằng damage bản C, rồi shockwave là đòn riêng trước khi đẩy; tổng vẫn khớp dps rank B |
 | VFX quả cầu Trọng Lực Cầu | `skill_area_fx.gd` (`well_sphere_radius`, `well_height`) | 3 m, tâm cao 3.3 m | 1.8 m, tâm cao 2.1 m; vùng đánh không đổi |
+| Shockwave skill | `skill_area_fx.gd` (`shockwave_linger` 0.35) | biến mất ngay khi tới mép vòng | đứng ở mép vòng rồi mờ dần |
+| Tam Liên Đột rank A | `triple_dash_skill.gd`, sheet `skills` (`wave_damage`) | shockwave chỉ là hình, 6.6 m | 0.3 s sau cú xoay: đòn riêng (`wave_damage`) và đẩy ra mép tầm với, cỡ đúng tầm với |
+| Lực hút (Trọng Lực Cầu, Lốc Hút) | `enemy.gd`, `timed_skill.gd` | quái vẫn tự bước trong lúc bị hút | quái bị hút không tự bước (vẫn chạy animation đi) |
+| Kiếm Vũ | `skill_area_fx.gd`, `skill_model.py` | kiếm chỉ đuổi theo con trỏ | kiếm tự lao vào quái trong 3 m quanh con trỏ; rank S những 1.5 s cuối đánh quái gần cáo, đại kiếm cắm vào quái gần cáo nhất; model tính 3 nhát/s ở tốc độ đánh |
+| Đổi skill | `skill_runner.gd` | skill mới chờ max(cd còn lại, cd đầy) | skill mới sẵn sàng ngay |
+| Thẻ Hút máu | `reward_config.tres` | rank B | rank A |
+| Skill lên giáp boss | `boss_data.gd` (`skill_armor_resist` 1.0), `damage_calc.gd` | skill theo bảng kháng của giáp (SLASH 0.6, MAGIC và PIERCE 0) | mọi skill ăn đủ 100% lên giáp, không còn miễn nhiễm; kiếm thường vẫn 0.6 |
+| Rết: máu, damage | `skeletal_centipede_boss.tres`, `model.py` (`boss_size`) | giáp 1000 + lõi 800, đòn bằng Bulwark | giáp 800 + lõi 640 (0.9 Bulwark), các đòn ×1.1 (lăn 33); model rút thời gian hạ Rết theo tỉ lệ máu; `boss_hp_scale` 0.4922, 0.4632, 0.6659, 0.7238, 0.8686, 0.8107; `boss_dmg_scale` 0.647, 0.606, 0.5283, 0.5108, 1, 1 |
 | Đồng hồ enrage | `boss_timer.gd` | đếm từ lúc vào BOSS_COMBAT | đếm từ lúc boss mất máu lần đầu |
 | Tam Liên Đột | `triple_dash_skill.gd` (`DASH_GAP`) | lướt cách nhau 0.4 s, chỉ bất tử lúc lướt | 0.25 s, bất tử cả chiêu |
 | Shockwave Toàn Phong Trảm (high tier) | `whirlwind_skill.gd` | 0.25 s sau khi dùng | sau khi vòng kiếm mờ hẳn (thi triển + 0.2 s), đòn riêng |

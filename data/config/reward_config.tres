@@ -17,7 +17,7 @@ card_tiers = Dictionary[StringName, int]({
 &"firebomb": 0,
 &"gravity_well": 2,
 &"ground_pound": 0,
-&"lifesteal": 1,
+&"lifesteal": 2,
 &"mastery": 1,
 &"sharpness": 2,
 &"sky_blade": 0,

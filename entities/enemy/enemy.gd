@@ -180,6 +180,9 @@ var _lunge_started: bool = false
 ## moves, the game seconds left of it and its length.
 var _nudge_offset: Vector3 = Vector3.ZERO
 var _nudge_timer: float = 0.0
+## True while the slide is a skill's pull: the unit does not walk on its own meanwhile (its walk
+## clip still plays), so only the pull moves it.
+var _pulled: bool = false
 var _nudge_duration: float = 0.1
 var knockback_immune: bool:
 	get:
@@ -1373,6 +1376,10 @@ func _physics_process(delta: float) -> void:
 	_update_state(delta)
 	_update_stuck_ladder(delta)
 	_apply_avoidance(delta)
+	if _pulled and _nudge_timer > 0.0:
+		# Pulled in by a skill: the unit keeps its walk clip but takes no steps of its own.
+		velocity.x = 0.0
+		velocity.z = 0.0
 	var charging := _is_charger() and not spawn_grace and Vector2(velocity.x, velocity.z).length_squared() > 0.001
 	_move_scaled(time_factor)
 	if charging:
@@ -2812,15 +2819,17 @@ func _start_sword_nudge(info: DamageInfo) -> void:
 
 
 ## Moves the unit by offset over duration game seconds for a skill's push or pull: it slides,
-## easing out, and keeps doing what it was doing (a wind-up goes on, no stagger, no immunity).
-## Refused for bosses, knockback-immune units and dead or spawning ones. Returns whether it slides.
-func apply_skill_slide(offset: Vector3, duration: float) -> bool:
+## easing out, and keeps doing what it was doing (a wind-up goes on, no stagger, no immunity). A
+## pull (pull true) also stops its own steps while it lasts. Refused for bosses, knockback-immune
+## units and dead or spawning ones. Returns whether it slides.
+func apply_skill_slide(offset: Vector3, duration: float, pull := false) -> bool:
 	if is_dead or spawn_grace or is_boss() or is_in_group(&"boss") or knockback_immune:
 		return false
 	var flat := Vector3(offset.x, 0.0, offset.z)
 	if flat.length_squared() <= 0.0001:
 		return false
 	_start_slide(flat, duration)
+	_pulled = pull
 	return true
 
 
@@ -2861,10 +2870,13 @@ func _tick_sword_nudge(delta: float) -> void:
 		return
 	if current_state == Enums.EnemyState.STAGGER:
 		_nudge_timer = 0.0
+		_pulled = false
 		return
 	var before := _ease_out(1.0 - _nudge_timer / _nudge_duration)
 	_nudge_timer = maxf(0.0, _nudge_timer - delta)
 	move_and_collide(_nudge_offset * (_ease_out(1.0 - _nudge_timer / _nudge_duration) - before))
+	if _nudge_timer <= 0.0:
+		_pulled = false
 
 
 static func _ease_out(t: float) -> float:

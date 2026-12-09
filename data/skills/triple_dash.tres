@@ -18,7 +18,8 @@ values = Dictionary[StringName, PackedFloat32Array]({
 &"reach": PackedFloat32Array(5, 5, 5),
 &"reach_high": PackedFloat32Array(6, 6, 6),
 &"ring_damage": PackedFloat32Array(145, 185, 230),
-&"ring_damage_high": PackedFloat32Array(200, 260, 320),
+&"ring_damage_high": PackedFloat32Array(155, 200, 245),
 &"slash_damage": PackedFloat32Array(96, 125, 155),
-&"slash_damage_high": PackedFloat32Array(135, 175, 215)
+&"slash_damage_high": PackedFloat32Array(105, 135, 165),
+&"wave_damage": PackedFloat32Array(93, 120, 150)
 })

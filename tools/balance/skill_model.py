@@ -6,7 +6,7 @@ An active skill comes at the low tier of its card pair (RewardConfig.card_tiers)
 differ (SkillData.get_tier_value); the cooldown is RewardConfig.tier_cooldowns of the rank.
 
 Damage per cast is what one enemy standing in the area takes from one cast, as the skill scripts deal
-it. Blade Rain swords move with the cursor, so their hits on one enemy are an assumption
+it. Blade Rain swords go for the enemies round the cursor, so their hits on one enemy are an assumption
 (RAIN_HITS_PER_SECOND, RAIN_LAUNCH_SWORDS, RAIN_CRACKS). The cycle is the cooldown plus the time the
 skill's effect keeps the cooldown from running (SkillRunner waits for a tracked effect).
 
@@ -28,7 +28,10 @@ RANKS = ("C", "B", "A", "S")
 # Blade Rain: hits one enemy in the swarm takes from the chasing swords each second (small-sword
 # hits; the high tier's fewer, bigger swords deal the same in total), swords that hit it when launched,
 # and cracks of the high tier's finish it stands in.
-RAIN_HITS_PER_SECOND = 2.0
+# The swords share the enemies near the cursor out; with a group of four each takes about three
+# swords, one hit each a second (hit_interval), at striking speed.
+RAIN_HITS_PER_SECOND = 3.0
+RAIN_STRIKE_SPEED = 45.0
 RAIN_LAUNCH_SWORDS = 3
 RAIN_CRACKS = 2
 # Chasing swords are counted at speed_ref (factor 1); launched ones fly at SkillAreaFx.rain_launch_speed.
@@ -103,16 +106,16 @@ def cast_damage(skill: str, values: dict, level: int, high: bool) -> float:
         case "blade_tempest":
             return (2 if high else 1) * (v("whirl_damage") + v("wave_damage"))
         case "triple_dash":
-            return 2 * v("slash_damage") + v("ring_damage")
+            # The high tier's shockwave is a hit of its own after the turn.
+            return 2 * v("slash_damage") + v("ring_damage") + (v("wave_damage") if high else 0.0)
         case "blade_rain":
+            fast = lambda speed: (min(max(speed / v("speed_ref"), v("speed_mult_min")), v("speed_mult_max"))
+                                  if "speed_ref" in values else 1.0)
+            chase = RAIN_HITS_PER_SECOND * fast(RAIN_STRIKE_SPEED) * v("damage")
             if not high:
-                launch = 1.0
-                if "speed_ref" in values:
-                    launch = min(max(RAIN_LAUNCH_SPEED / v("speed_ref"), v("speed_mult_min")), v("speed_mult_max"))
-                return RAIN_CHASE * RAIN_HITS_PER_SECOND * v("damage") + RAIN_LAUNCH_SWORDS * launch * v("launch_damage")
+                return RAIN_CHASE * chase + RAIN_LAUNCH_SWORDS * fast(RAIN_LAUNCH_SPEED) * v("launch_damage")
             share = RAIN_SWORDS / RAIN_HIGH_SWORDS
-            return (RAIN_HIGH_CHASE * RAIN_HITS_PER_SECOND * v("damage") + RAIN_CRACKS * share * v("crack_damage")
-                    + v("big_damage"))
+            return RAIN_HIGH_CHASE * chase + RAIN_CRACKS * share * v("crack_damage") + v("big_damage")
     raise ValueError(f"no damage model for skill {skill}")
 
 
@@ -164,7 +167,7 @@ DAMAGE_KEYS = {
     "ground_pound": (("damage",), ("damage", "wave_damage")),
     "sky_blade": (("damage",), ("damage",)),
     "blade_tempest": (("whirl_damage", "wave_damage"), ("whirl_damage", "wave_damage")),
-    "triple_dash": (("slash_damage", "ring_damage"), ("slash_damage", "ring_damage")),
+    "triple_dash": (("slash_damage", "ring_damage"), ("slash_damage", "ring_damage", "wave_damage")),
     "vortex_pull": (("damage",), ("damage",)),
     "gravity_well": (("damage",), ("damage",)),
     "blade_rain": (("damage", "launch_damage"), ("damage", "crack_damage", "big_damage")),

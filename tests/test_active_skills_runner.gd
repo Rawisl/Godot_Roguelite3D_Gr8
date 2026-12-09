@@ -41,6 +41,10 @@ func _ready() -> void:
 	await test_pushes()
 	await test_triple_dash_iframe()
 	await test_quick_cast()
+	await test_pull_stops_own_steps()
+	await test_triple_dash_shockwave()
+	await test_blade_rain_seeks()
+	test_skill_armor_resist()
 	await test_dodge_keeps_effects()
 	await test_vortex_pull()
 	await test_gravity_well_pull()
@@ -155,7 +159,7 @@ func test_whirlwind() -> void:
 	commander.skill_runner.activate(0)
 	assert_true(before - inside.health.hp == 30, "enemy at 2.5 m takes 30")
 	assert_true(outside.health.hp == outside.health.max_hp, "enemy at 3.5 m is untouched")
-	assert_true(armor_before - boss.current_armor_hp == 18, "armored Bulwark takes 60% from Whirlwind")
+	assert_true(armor_before - boss.current_armor_hp == 30, "armored Bulwark takes a skill in full (the sword's 60% does not apply)")
 	assert_true(boss.hit_by_commander, "Whirlwind counts as a commander hit on Bulwark")
 	await get_tree().physics_frame
 	inside.free()
@@ -357,7 +361,7 @@ func test_sword_wave_levels_and_bulwark() -> void:
 	assert_true(not boss.hit_by_commander, "Bulwark has no commander hit before Sword Wave")
 	runner.activate(0)
 	_fly_waves(commander)
-	assert_true(armor_before - boss.current_armor_hp == 21, "35 x 0.6 = 21 armor damage on Bulwark")
+	assert_true(armor_before - boss.current_armor_hp == 35, "35 armor damage on Bulwark: skills hit the armour in full")
 	assert_true(boss.current_core_hp == core_before, "Sword Wave leaves the core intact while armor remains")
 	assert_true(boss.hit_by_commander, "Sword Wave counts as a commander hit on Bulwark")
 	boss.free()
@@ -498,9 +502,8 @@ func test_firebomb() -> void:
 	assert_true(armor_before - boss.current_armor_hp == 12, "armored Bulwark takes the full 12 per tick")
 	assert_true(boss.current_core_hp == core_before, "Firebomb leaves the core intact while armor remains")
 	assert_true(boss.hit_by_commander, "Firebomb tick counts as a commander hit on Bulwark")
-	assert_true(immune_boss.health.hp == immune_hp_before, "a BLAST-immune boss takes no Firebomb damage")
-	assert_true(not immune_boss.hit_by_commander, "an immune Firebomb tick gives no commander credit")
-	assert_true(immune_events == [immune_boss], "only the immune boss emits damage_immune")
+	assert_true(immune_hp_before - immune_boss.health.hp == 12, "a boss whose armour blocks BLAST still takes Firebomb: skills are never blocked")
+	assert_true(immune_events.is_empty(), "no damage_immune for a skill")
 	await get_tree().physics_frame
 	zone.free()
 	for node in [grunt, outside, boss, immune_boss, commander]:
@@ -719,6 +722,98 @@ func test_pushes() -> void:
 			"then the high tier Whirlwind pushes out past its 5.2 m air rush")
 	near.free()
 	commander.free()
+	await get_tree().process_frame
+
+
+func test_skill_armor_resist() -> void:
+	print("\n[GROUP] Boss armour: skills hit harder than the sword and are never blocked")
+	for path in ["res://data/bosses/bulwark_boss.tres", "res://data/bosses/skeletal_centipede_boss.tres"]:
+		var data := load(path) as BossData
+		var armored := Enums.BossPhase.ARMORED
+		assert_true(data.get_skill_resist(Enums.DamageType.SLASH, armored) > data.get_resist(Enums.DamageType.SLASH, armored),
+				"%s: a skill's SLASH hits the armour harder than the sword" % data.id)
+		for type in [Enums.DamageType.PIERCE, Enums.DamageType.BLAST, Enums.DamageType.SLASH, Enums.DamageType.MAGIC, Enums.DamageType.TRAP]:
+			assert_true(data.get_skill_resist(type, armored) > 0.0, "%s: no skill damage type is blocked by the armour (type %d)" % [data.id, type])
+		assert_true(is_equal_approx(data.get_skill_resist(Enums.DamageType.MAGIC, Enums.BossPhase.EXPOSED),
+				data.get_resist(Enums.DamageType.MAGIC, Enums.BossPhase.EXPOSED)), "%s: after the armour, skills take the usual resist" % data.id)
+	var info := DamageInfo.skill_hit(100.0, 1.0, Enums.DamageType.MAGIC, null, Vector3.ZERO)
+	assert_true(info.is_skill and not DamageInfo.new(10).is_skill, "only skill hits are marked as skills")
+
+
+func test_blade_rain_seeks() -> void:
+	print("\n[GROUP] Blade Rain swords go for enemies near the cursor; the high tier ends on the one nearest the caster")
+	var commander := _new_commander()
+	var near_cursor := _new_enemy(GRUNT, Vector3(10.0, 0, 2.0))
+	var far_cursor := _new_enemy(GRUNT, Vector3(10.0, 0, 6.0))
+	var near_fox := _new_enemy(GRUNT, Vector3(3.0, 0, 0))
+	await get_tree().physics_frame
+	var area := SkillAreaFx.new()
+	add_child(area)
+	var cursor := Vector3(10.0, 0, 0)
+	var found := area._enemies_near(cursor, area.rain_seek_radius)
+	assert_true(is_equal_approx(area.rain_seek_radius, 3.0) and found == [near_cursor],
+			"only the enemy within 3 m of the cursor is a mark")
+	var fx := {"end": 6.2, "released": false, "high_tier": false, "caster": commander}
+	assert_true(area._rain_prey(fx, 3.0, cursor) == [near_cursor], "the low tier chases round the cursor")
+	fx.high_tier = true
+	fx.end = 9.2
+	assert_true(area._rain_prey(fx, 5.0, cursor) == [near_cursor], "the high tier also goes round the cursor early in the chase")
+	var late := area._rain_prey(fx, 9.2 - area.rain_high_seek_time + 0.1, cursor)
+	assert_true(not late.is_empty() and late[0] == near_fox, "in its last seconds it goes for the enemies nearest the caster")
+	assert_true(area._rain_prey(fx, 1.0, cursor).is_empty(), "nothing is a mark while the swords rise")
+	area.free()
+	for node in [near_cursor, far_cursor, near_fox, commander]:
+		node.free()
+	await get_tree().process_frame
+
+
+func test_triple_dash_shockwave() -> void:
+	print("\n[GROUP] Triple Dash high tier: a shockwave after the turn, a hit of its own, then a push")
+	var commander := _new_commander()
+	var enemy := _new_enemy(GRUNT, Vector3(2.0, 0, 0))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var data := load("res://data/skills/triple_dash.tres") as SkillData
+	commander.is_using_skill = true
+	var dash := TimedSkill.spawn(TripleDashSkill.new(), commander, data, 1, 1.0, Vector3.ZERO, true) as TripleDashSkill
+	dash.set_physics_process(false)
+	var hits: Array[int] = []
+	var on_hit := func(amount: int, _info: DamageInfo) -> void: hits.append(amount)
+	enemy.health.damaged.connect(on_hit)
+	dash._ring_at = Vector3.ZERO
+	dash._advance(TripleDashSkill.ring_time() - 0.01, TripleDashSkill.ring_time())
+	var after_turn := hits.size()
+	assert_true(after_turn == 1 and enemy._nudge_offset == Vector3.ZERO, "the turn hits once and pushes nothing")
+	dash._advance(TripleDashSkill.ring_time(), TripleDashSkill.ring_time() + TripleDashSkill.WAVE_DELAY - 0.05)
+	assert_true(hits.size() == 1, "no shockwave until WAVE_DELAY after the turn")
+	dash._advance(TripleDashSkill.ring_time() + TripleDashSkill.WAVE_DELAY - 0.05, TripleDashSkill.ring_time() + TripleDashSkill.WAVE_DELAY)
+	assert_true(hits.size() == 2, "the shockwave is a hit of its own")
+	assert_true(is_equal_approx(enemy._nudge_offset.length(), dash._reach() + TimedSkill.PUSH_OUT_MARGIN - 2.0),
+			"then it pushes out past the turn's reach")
+	enemy.health.damaged.disconnect(on_hit)
+	dash.free()
+	commander.is_using_skill = false
+	enemy.free()
+	commander.free()
+	await get_tree().process_frame
+
+
+func test_pull_stops_own_steps() -> void:
+	print("\n[GROUP] A pulled enemy takes no steps of its own; a push does not stop them")
+	var enemy := _new_enemy(GRUNT, Vector3(4.0, 0, 0))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var targets: Array[Node3D] = [enemy]
+	TimedSkill.pull_towards(targets, Vector3.ZERO, 0.3, 0.05)
+	assert_true(enemy._pulled and enemy._nudge_timer > 0.0, "the pull marks the enemy as pulled")
+	enemy.velocity = Vector3(3.0, 0.0, 0.0)
+	enemy._physics_process(0.02)
+	assert_true(is_zero_approx(enemy.velocity.x) and is_zero_approx(enemy.velocity.z), "while pulled its own steps are zero")
+	enemy._tick_sword_nudge(1.0)
+	assert_true(not enemy._pulled, "the mark goes when the pull ends")
+	TimedSkill.push_out(targets, Vector3.ZERO, 6.0, 0.2)
+	assert_true(not enemy._pulled, "a push does not stop its steps")
+	enemy.free()
 	await get_tree().process_frame
 
 

@@ -151,6 +151,8 @@ func _ready() -> void:
 	# Steers the dummy before it runs its own physics step.
 	process_physics_priority = -10
 	_camera_offset = _camera.global_position
+	# Space is the dodge: no button of the lab may take the focus and be pressed by it.
+	get_tree().node_added.connect(_drop_button_focus)
 	_hit_material = StandardMaterial3D.new()
 	_hit_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_hit_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -688,6 +690,12 @@ func _update_cast_bar(delta: float) -> void:
 
 
 #region Panel
+## Buttons never keep the focus, so Space (and Enter) go to the game instead of the last clicked button.
+func _drop_button_focus(node: Node) -> void:
+	if node is BaseButton:
+		(node as BaseButton).focus_mode = Control.FOCUS_NONE
+
+
 func _build_globals() -> void:
 	_button("Speed x1", _cycle_speed, &"speed")
 	_button("Pause", _toggle_pause, &"pause")

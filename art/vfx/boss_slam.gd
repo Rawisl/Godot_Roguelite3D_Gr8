@@ -22,6 +22,9 @@ extends Node3D
 @export var air_peak_time: float = 0.18
 @export var air_fade_time: float = 0.45
 @export var air_end_time: float = 0.47
+## Seconds (on the same timeline) the pressure band stays at the slam radius after air_end_time,
+## fading out over them; 0 = it is gone as its front gets there.
+@export var air_linger_time: float = 0.0
 @export var dust_start_time: float = 0.10
 @export var dust_end_time: float = 2.50
 @export var rock_emit_time: float = 0.10
@@ -179,6 +182,7 @@ func _sync_one_material(material: ShaderMaterial) -> void:
 	material.set_shader_parameter(&"air_peak_time", air_peak_time)
 	material.set_shader_parameter(&"air_fade_time", air_fade_time)
 	material.set_shader_parameter(&"air_end_time", air_end_time)
+	material.set_shader_parameter(&"air_linger_time", air_linger_time)
 	material.set_shader_parameter(&"air_leading_width", air_leading_width)
 	material.set_shader_parameter(&"air_trail_width", air_trail_width)
 	material.set_shader_parameter(&"air_wobble_amp", air_wobble_amp)
@@ -470,7 +474,7 @@ func get_reference_age() -> float:
 
 
 func is_past_air_phase() -> bool:
-	return _playing and get_reference_age() >= air_end_time
+	return _playing and get_reference_age() >= air_end_time + air_linger_time
 
 
 func get_seed() -> float:
@@ -510,7 +514,7 @@ func _update_ground(ref_age: float, s: float) -> void:
 func _update_streaks(ref_age: float, s: float, cam_basis: Basis, up: Vector3) -> void:
 	if streaks_mesh == null:
 		return
-	if ref_age < air_start_time or ref_age >= air_end_time:
+	if ref_age < air_start_time or ref_age >= air_end_time + air_linger_time:
 		streaks_mesh.visible = false
 		_set_quad_uniforms(streaks_mesh, 1, ref_age, 0.0, s, 0.0)
 		return
