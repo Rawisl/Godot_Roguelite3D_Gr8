@@ -18,6 +18,7 @@ import openpyxl
 
 import generate
 import model
+import skill_model
 
 NUMBER_RE = re.compile(r"-?\d+(?:\.\d+)?")
 
@@ -278,6 +279,35 @@ def check_gold(run: model.Run) -> list[str]:
     return errors
 
 
+def check_skills(root: Path) -> list[str]:
+    """Active skills: the rank cooldowns, damage per second of every rank and level, and hit areas."""
+    with closing(openpyxl.load_workbook(root / "balance" / "balance.xlsx", data_only=True)) as book:
+        if "target_skills" not in book.sheetnames:
+            return []
+        targets = skill_model.read_targets(book)
+    tiers, cooldowns = skill_model.read_reward_tiers(root / "data" / "config" / "reward_config.tres")
+    errors = []
+    if [round(c, 3) for c in cooldowns] != [round(c, 3) for c in targets["cooldown"]]:
+        errors.append(f"reward_config tier_cooldowns {cooldowns}, target {targets['cooldown']}")
+        return errors
+    for skill, values in skill_model.read_skills(root / "data" / "skills").items():
+        if "cooldown" in values:
+            errors.append(f"skill {skill}: has a cooldown row; the rank sets the cooldown")
+        for high in (False, True):
+            rank = skill_model.rank_of(skill, tiers, high)
+            name = f"skill {skill} {skill_model.RANKS[rank]}"
+            for level, growth in zip((1, 2, 3), targets["growth"]):
+                want = targets["dps"][rank] * growth
+                got = skill_model.dps(skill, values, level, high, tiers, cooldowns)
+                if abs(got - want) > want * targets["tolerance"]:
+                    errors.append(f"{name} level {level}: {got:.1f} damage per second, target {want:.1f}")
+            for key, size in skill_model.area(skill, values, 1, high).items():
+                want = targets[key][rank]
+                if abs(size - want) > 1e-3:
+                    errors.append(f"{name}: {key} {size:g}, target {want:g}")
+    return errors
+
+
 def check(root: Path) -> list[str]:
     """Every missed target, one line each; empty when all are met."""
     run = load(root)
@@ -286,7 +316,7 @@ def check(root: Path) -> list[str]:
     if cap != int(run.targets.values["level_cap_default"]):
         errors.append(f"level cap {cap}, target {int(run.targets.values['level_cap_default'])}")
     for part in (check_roster(run), check_health(run), check_damage(run), check_structures(run), check_bosses(run),
-                 check_levels(run, cap), check_cards(run), check_gold(run)):
+                 check_levels(run, cap), check_cards(run), check_gold(run), check_skills(root)):
         errors.extend(part)
     return errors
 

@@ -14,8 +14,9 @@ icon = ExtResource("2_icon")
 icon_plain = ExtResource("3_plain")
 damage_type = 1
 values = Dictionary[StringName, PackedFloat32Array]({
-&"cooldown": PackedFloat32Array(8, 8, 8),
-&"dps": PackedFloat32Array(60, 75, 90),
+&"dps": PackedFloat32Array(48, 62, 77),
+&"dps_high": PackedFloat32Array(70, 91, 110),
 &"duration": PackedFloat32Array(4, 4, 4),
-&"radius": PackedFloat32Array(2.5, 3, 3.5)
+&"radius": PackedFloat32Array(4, 4, 4),
+&"radius_high": PackedFloat32Array(5, 5, 5)
 })

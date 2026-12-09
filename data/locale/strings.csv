@@ -1093,12 +1093,12 @@ bestiary.skill.when.tower_upgrade,Rút ngẫu nhiên vào thẻ bị động c�
 bestiary.skill.high_tier,"Thẻ ra ở bậc {low} hoặc {high}, tuỳ lần rút. Ở bậc {high}: {change}"
 bestiary.skill.whirlwind.high,"vòng chém rộng hơn, và khi vòng xoay kết thúc một luồng khí bung ra, gây thêm sát thương và đẩy văng mọi kẻ địch trong vùng ra ngoài."
 bestiary.skill.sword_wave.high,"kiếm khí bay xa hơn, và ngay sau nhát ngang là một nhát chém dọc thứ hai trên cùng đường bay."
-bestiary.skill.firebomb.high,vùng cháy rộng gấp rưỡi.
+bestiary.skill.firebomb.high,vùng cháy rộng hơn và cháy mạnh hơn.
 bestiary.skill.blade_tempest.high,"xoay hai vòng nhanh hơn, vòng chém rộng hơn, và mỗi vòng phóng kiếm khí ra năm hướng thay vì ba."
 bestiary.skill.ground_pound.high,mọi kẻ địch trúng đòn bị đẩy văng ra ngoài vùng đập. Boss và quân miễn đẩy lùi đứng yên.
 bestiary.skill.vortex_pull.high,"làm chậm mạnh hơn và gây nhiều sát thương hơn. Khi gió cuộn, kẻ địch bị hút vào sát Chỉ huy rồi nhận phần sát thương còn lại cùng lúc; trong lúc hút, Chỉ huy chỉ nhận một phần sát thương và không bị đẩy."
-bestiary.skill.gravity_well.high,"quả cầu và vụ nổ lớn hơn, dữ hơn. Sát thương, lực hút và vùng đánh không đổi."
-bestiary.skill.sky_blade.high,hai lưỡi khí dài hơn và chớp sáng khi chạm đất lớn hơn. Sát thương và thời gian choáng không đổi.
+bestiary.skill.gravity_well.high,"quả cầu và vụ nổ lớn hơn, hút kẻ địch trong vùng rộng hơn và nổ mạnh hơn. Lực hút không đổi."
+bestiary.skill.sky_blade.high,"hai lưỡi khí dài hơn, đánh vùng rộng hơn và mạnh hơn. Thời gian choáng không đổi."
 bestiary.skill.triple_dash.high,"mỗi nhát chém và vòng xoay cuối với xa hơn, nhát chém mở rộng hơn. Đường lướt không đổi."
 bestiary.skill.blade_rain.high,"gọi năm thanh kiếm to thay vì nhiều thanh nhỏ, đuổi lâu hơn, rồi kết thúc bằng một thanh đại kiếm cắm xuống: mỗi kiếm cắm đất đánh vùng nứt quanh nó, đại kiếm đánh cả vùng lớn và đẩy văng kẻ địch ra ngoài."
 bestiary.skill.ground_pound.notes,"Đập kiếm xuống đất, đánh một lần mọi kẻ địch trong vòng tròn quanh Chỉ huy. Vùng đánh rộng, hợp khi bị vây."
@@ -1106,7 +1106,7 @@ bestiary.skill.vortex_pull.notes,Chỉ huy đứng gom gió một lúc. Kẻ đ�
 bestiary.skill.gravity_well.notes,"Mở quả cầu ở chỗ ngắm, trong tầm 13 m. Cầu hút kẻ địch trong vùng rộng vào tâm rồi nổ một lần, đánh cả vùng bằng sát thương Phép và đẩy chúng ra. Hồi chiêu dài."
 bestiary.skill.sky_blade.notes,"Chỉ huy bật nhảy tới chỗ ngắm, chém hai lưỡi khí đan chéo xuống. Lưỡi đầu đánh và làm choáng mọi kẻ địch trong vùng, lưỡi sau đánh thêm lần nữa."
 bestiary.skill.triple_dash.notes,"Lướt ba lần về phía con trỏ, mỗi lần đổi hướng theo chuột. Hai lần đầu chém hình quạt phía trước, lần cuối xoay một vòng. Không nhận sát thương khi đang lướt, và dừng lại khi đụng kẻ địch."
-bestiary.skill.blade_rain.notes,"Gọi kiếm hồn bay lên quanh Chỉ huy rồi đuổi theo con trỏ, chém kẻ địch chúng chạm vào. Nhấp chuột trái để phóng hết kiếm bay thẳng đi, mỗi kiếm đánh mỗi kẻ địch một lần. Chỉ huy đứng yên trong lúc điều khiển kiếm."
+bestiary.skill.blade_rain.notes,"Gọi kiếm hồn bay lên quanh Chỉ huy rồi đuổi theo con trỏ, chém kẻ địch chúng chạm vào. Nhấp chuột trái để phóng hết kiếm bay thẳng đi, mỗi kiếm đánh mỗi kẻ địch một lần. Kiếm bay càng nhanh đánh càng đau. Chỉ huy đứng yên trong lúc điều khiển kiếm."
 bestiary.skill.tower_upgrade_arrow.notes,"Nâng ngay một Tháp cung ngẫu nhiên chưa đạt cấp 3, không tốn vàng. Mỗi cấp tháp bắn thêm một mũi tên mỗi loạt."
 bestiary.skill.tower_upgrade_cannon.notes,"Nâng ngay một Tháp pháo ngẫu nhiên chưa đạt cấp 3, không tốn vàng. Đạn to hơn và nổ rộng hơn."
 bestiary.skill.tower_wound.notes,"Mọi Tháp cung đều được. Quân trúng tên chịu thêm 5 / 10 / 20% sát thương từ mọi nguồn trong 3 giây theo cấp thẻ. Trúng lại thì làm mới thời gian, không cộng dồn."

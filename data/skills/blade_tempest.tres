@@ -13,15 +13,19 @@ description_key = &"skill.blade_tempest.desc"
 icon = ExtResource("2_icon")
 icon_plain = ExtResource("3_plain")
 values = Dictionary[StringName, PackedFloat32Array]({
-&"cooldown": PackedFloat32Array(8, 8, 8),
 &"duration": PackedFloat32Array(3, 3, 3),
 &"hit_interval": PackedFloat32Array(1, 0.7, 0.55),
-&"radius": PackedFloat32Array(3, 3, 3),
+&"radius": PackedFloat32Array(5, 5, 5),
+&"radius_high": PackedFloat32Array(6, 6, 6),
 &"ramp": PackedFloat32Array(0.3, 0.3, 0.3),
-&"range": PackedFloat32Array(4, 4, 4),
+&"range": PackedFloat32Array(5, 5, 5),
+&"range_high": PackedFloat32Array(6, 6, 6),
 &"start_angle": PackedFloat32Array(0, 0, 0),
-&"wave_damage": PackedFloat32Array(120, 120, 120),
+&"wave_damage": PackedFloat32Array(145, 190, 235),
+&"wave_damage_high": PackedFloat32Array(105, 135, 165),
 &"wave_interval": PackedFloat32Array(0.17, 0.12, 0.095),
-&"whirl_damage": PackedFloat32Array(125, 125, 125),
-&"width": PackedFloat32Array(4, 4, 4)
+&"whirl_damage": PackedFloat32Array(155, 200, 245),
+&"whirl_damage_high": PackedFloat32Array(110, 140, 175),
+&"width": PackedFloat32Array(3.5, 3.5, 3.5),
+&"width_high": PackedFloat32Array(4, 4, 4)
 })

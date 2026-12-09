@@ -21,7 +21,12 @@ Target sheets (generate.py does not read them):
                  commander_hp, the commander's max health measured on that wave (no cap when empty; the
                  model's health at the start of the wave when commander_hp is empty)
 
-Run:        python tools/balance/model.py              (writes the enemies, waves and wave_rewards sheets)
+  target_skills  rank, cooldown, dps, radius, width, range: cooldown and damage per second (level 1) of an
+                 active skill held at that rank and the size of its hit area; skill_model.py fits the
+                 active rows of the skills sheet to them (targets keys skill_growth_level2/3 scale the
+                 damage per second of levels 2 and 3)
+
+Run:        python tools/balance/model.py              (writes the enemies, waves, wave_rewards and skills sheets)
 Dry run:    python tools/balance/model.py --dry-run    (prints the report, writes nothing)
 Then run generate.py to write the .tres files.
 """
@@ -41,6 +46,7 @@ import tempfile
 import openpyxl
 
 import generate
+import skill_model
 
 ROOT = Path(__file__).resolve().parents[2]
 REWARD_CONFIG = ROOT / "data" / "config" / "reward_config.tres"
@@ -588,7 +594,7 @@ def _write_rows(sheet, rows: list[dict]) -> None:
 
 
 def apply_model(book_path: Path) -> list[str]:
-    """Writes the enemies, waves and wave_rewards sheets of the workbook and returns the report."""
+    """Writes the enemies, waves, wave_rewards and skills sheets of the workbook and returns the report."""
     config = game_numbers()
     reward = read_reward_config(REWARD_CONFIG)
     boss_xp = boss_xp_values()
@@ -617,6 +623,8 @@ def apply_model(book_path: Path) -> list[str]:
         _write_rows(book["waves"], rows)
         rewards = {w: {"xp_mult": xp_mult[w - 1], "gold_mult": gold_mult[w - 1]} for w in range(1, len(xp_mult) + 1)}
         _write_column(book["wave_rewards"], "wave", rewards, ["xp_mult", "gold_mult"])
+        if "target_skills" in book.sheetnames:
+            report += skill_model.apply(book, skill_model.read_reward_tiers(REWARD_CONFIG)[0])
         book.save(book_path)
     finally:
         book.close()

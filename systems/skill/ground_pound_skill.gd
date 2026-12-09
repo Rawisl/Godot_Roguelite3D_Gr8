@@ -14,8 +14,8 @@ const PUSH_TIME := 0.2
 static func cast(caster: Node3D, data: SkillData, level: int, damage_mult: float = 1.0, high_tier := false) -> int:
 	if caster == null or not is_instance_valid(caster) or not caster.is_inside_tree() or data == null:
 		return 0
-	var base_damage := data.get_value(&"damage", level)
-	var radius := data.get_value(&"radius", level)
+	var base_damage := data.get_tier_value(&"damage", level, high_tier)
+	var radius := data.get_tier_value(&"radius", level, high_tier)
 	var hits := 0
 	var targets := WhirlwindSkill.targets_in_radius(caster, radius, data.hit_height, null, data.id)
 	for enemy in targets:

@@ -13,8 +13,9 @@ description_key = &"skill.sky_blade.desc"
 icon = ExtResource("2_icon")
 icon_plain = ExtResource("3_plain")
 values = Dictionary[StringName, PackedFloat32Array]({
-&"cooldown": PackedFloat32Array(8, 7.5, 7),
-&"damage": PackedFloat32Array(150, 185, 220),
-&"radius": PackedFloat32Array(3, 3, 3),
+&"damage": PackedFloat32Array(110, 140, 175),
+&"damage_high": PackedFloat32Array(155, 205, 250),
+&"radius": PackedFloat32Array(4, 4, 4),
+&"radius_high": PackedFloat32Array(5, 5, 5),
 &"stun": PackedFloat32Array(0.5, 0.5, 0.5)
 })

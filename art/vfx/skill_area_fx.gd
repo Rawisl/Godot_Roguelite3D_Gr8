@@ -111,12 +111,9 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 ## High tier: the slam's air rush from the last sweep starts once the sweep has turned half a
 ## turn and reaches dash_wave_radius metres.
 @export var dash_wave_radius := 6.6
-## Every sweep and the air rush reach dash_low_scale times their size above; the high tier's cone
-## sweeps open this many degrees wider, and every sweep and the air rush reach dash_high_reach_scale
-## times as far again. These default to TripleDashSkill's, whose hits follow them: change them there.
-@export var dash_low_scale := TripleDashSkill.LOW_SCALE
-@export var dash_high_cone_extra := TripleDashSkill.HIGH_CONE_EXTRA
-@export var dash_high_reach_scale := TripleDashSkill.HIGH_SCALE
+## The sizes above are drawn for a skill reach of dash_slash_reach and a cone of dash_slash_cone;
+## a cast passes the reach and cone of its tier (TripleDashSkill hits with them) and every sweep and
+## the air rush scale with that reach.
 ## Over the last part of its turn (this many degrees) the last sweep closes into an even full
 ## ring, so its tail never breaks off as the head comes round again.
 @export var dash_ring_close := 120.0
@@ -715,8 +712,10 @@ func _place_blade(blade: Dictionary, at: Vector3, travelled: float, fade: float,
 ## the sword's colours is left on each dash, and a neon trail streams behind its body while it
 ## dashes; without one, the dashes are laid out from origin.
 func play_triple_dash(origin: Vector3, dir: Vector3, palette: SkillPalette, caster: Node3D = null,
-		high_tier := false, aim: Callable = Callable()) -> void:
+		high_tier := false, aim: Callable = Callable(), reach := -1.0, cone := -1.0) -> void:
 	var fx := _new_effect(&"triple_dash", high_tier)
+	fx["reach_scale"] = reach / dash_slash_reach if reach > 0.0 and dash_slash_reach > 0.0 else 1.0
+	fx["cone"] = cone if cone > 0.0 else dash_slash_cone
 	var flat := Vector3(dir.x, 0.0, dir.z)
 	fx["dir"] = flat.normalized() if flat.length_squared() > 0.0001 else Vector3.FORWARD
 	fx["aim"] = aim
@@ -766,8 +765,8 @@ func _update_triple_dash(fx: Dictionary) -> bool:
 	if fx.ghosted < count and t >= float(fx.ghosted) * dash_gap + dash_ghost_delay:
 		_leave_ghost(fx)
 		fx.ghosted += 1
-	var cone := dash_slash_cone + (dash_high_cone_extra if fx.high_tier else 0.0)
-	var reach_scale := dash_low_scale * (dash_high_reach_scale if fx.high_tier else 1.0)
+	var cone: float = fx.get("cone", dash_slash_cone)
+	var reach_scale: float = fx.get("reach_scale", 1.0)
 	var half := deg_to_rad(cone) * 0.5
 	while fx.done < count - 1 and t >= float(fx.done) * dash_gap + dash_time:
 		var dir: Vector3 = dirs[int(fx.done)]

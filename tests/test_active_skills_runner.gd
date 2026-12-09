@@ -3,6 +3,7 @@ extends Node
 ## lock and the slot signal of the reward service. Prints PASS/FAIL then quits.
 
 const FORTRESS_SCENE: PackedScene = preload("res://entities/fortress/fortress.tscn")
+const SkillTestNumbers = preload("res://tests/skill_test_numbers.gd")
 const GRUNT := "res://entities/enemy/grunt.tscn"
 const BULWARK := "res://entities/enemy/bulwark.tscn"
 
@@ -22,6 +23,8 @@ func _ready() -> void:
 	camera.make_current()
 
 	test_data_tables()
+	# The cases below check how the skills hit, on fixed numbers rather than the balance sheet's.
+	SkillTestNumbers.pin()
 	await test_whirlwind()
 	await test_whirlwind_cuts_third_hit()
 	await test_sword_wave()
@@ -39,6 +42,7 @@ func _ready() -> void:
 	await test_gravity_well_pull()
 	await test_boss_intro_lock()
 	await test_reward_slots()
+	SkillTestNumbers.unpin()
 
 	print("=======================================================")
 	print("ACTIVE SKILLS TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -115,12 +119,18 @@ func test_data_tables() -> void:
 	assert_true(wave.validate().is_empty() and bomb.validate().is_empty(), "sword_wave and firebomb pass validate()")
 	assert_true(wave.damage_type == Enums.DamageType.SLASH, "Sword Wave is SLASH")
 	assert_true(bomb.damage_type == Enums.DamageType.BLAST, "Firebomb is BLAST")
+	# Rank C (low tier) and B (high tier): the area is the rank's at every level, damage grows by level.
 	for i in 3:
-		assert_true(is_equal_approx(wave.get_value(&"damage", i + 1), [175.0, 210.0, 250.0][i]), "Sword Wave level %d damage" % [i + 1])
-		assert_true(is_equal_approx(wave.get_value(&"width", i + 1), [3.0, 3.5, 4.0][i]), "Sword Wave level %d width" % [i + 1])
-		assert_true(is_equal_approx(bomb.get_value(&"dps", i + 1), [60.0, 75.0, 90.0][i]), "Firebomb level %d damage per second" % [i + 1])
-		assert_true(is_equal_approx(bomb.get_value(&"radius", i + 1), [2.5, 3.0, 3.5][i]), "Firebomb level %d radius" % [i + 1])
-	assert_true(is_equal_approx(wave.get_value(&"cooldown", 1), 5.0) and is_equal_approx(bomb.get_value(&"cooldown", 1), 8.0), "cooldowns 5 s and 8 s")
+		assert_true(is_equal_approx(wave.get_tier_value(&"width", i + 1, false), 3.0) and is_equal_approx(wave.get_tier_value(&"width", i + 1, true), 3.5),
+				"Sword Wave level %d is 3 m wide at C and 3.5 m at B" % [i + 1])
+		assert_true(is_equal_approx(wave.get_tier_value(&"range", i + 1, false), 4.0) and is_equal_approx(wave.get_tier_value(&"range", i + 1, true), 5.0),
+				"Sword Wave level %d ranges 4 m at C and 5 m at B" % [i + 1])
+		assert_true(is_equal_approx(bomb.get_tier_value(&"radius", i + 1, false), 4.0) and is_equal_approx(bomb.get_tier_value(&"radius", i + 1, true), 5.0),
+				"Firebomb level %d burns 4 m at C and 5 m at B" % [i + 1])
+	assert_true(wave.get_value(&"damage", 1) < wave.get_value(&"damage", 2) and wave.get_value(&"damage", 2) < wave.get_value(&"damage", 3)
+			and bomb.get_value(&"dps", 1) < bomb.get_value(&"dps", 3), "damage grows with the level")
+	assert_true(not wave.values.has(&"cooldown") and not bomb.values.has(&"cooldown"), "no cooldown rows: the rank sets the cooldown")
+	assert_true(SkillRunner.REWARD_CONFIG.tier_cooldowns == PackedFloat32Array([6.0, 7.0, 8.0, 10.0]), "rank cooldowns are 6, 7, 8 and 10 s")
 	assert_true(SkillRunner.SKILLS.has(wave) and SkillRunner.SKILLS.has(bomb), "SkillRunner knows both skills")
 	var pool: RewardPool = load("res://data/config/reward_pool.tres")
 	assert_true(pool.skills.has(wave) and pool.skills.has(bomb), "reward pool offers both skills")
@@ -398,7 +408,7 @@ func test_firebomb() -> void:
 	var zones := _zones()
 	assert_true(zones.size() == 1, "one zone is added beside the commander")
 	assert_true(casts.size() == 1 and casts[0][0] == &"firebomb" and (casts[0][1] as Vector3).is_equal_approx(Vector3(5, 0, 0)) and is_equal_approx(casts[0][2], 2.5), "skill_cast carries the landing point and the radius")
-	assert_true(is_equal_approx(runner.get_cooldown_left(0), 8.0), "cooldown 8 s")
+	assert_true(is_equal_approx(runner.get_cooldown_left(0), 6.0), "cooldown 6 s, Firebomb's rank C")
 	var zone: FirebombZone = zones[0]
 	assert_true(zone.global_position.is_equal_approx(Vector3(5, 0, 0)), "zone sits at the landing point")
 	var start := grunt.health.hp
@@ -578,9 +588,8 @@ func test_sky_blade_follows_model() -> void:
 
 func test_tier_sizes_and_marks() -> void:
 	print("\n[GROUP] Tier sizes, pull speeds and the marks after which a cut keeps the effect")
-	assert_true(is_equal_approx(SwordWaveSkill.reach(4.0), 6.5) and is_equal_approx(SwordWaveSkill.reach(4.0, true), 8.3),
-			"Sword Wave reaches 0.5 + (range + 2), x1.3 on the high tier")
-	assert_true(is_equal_approx(WhirlwindSkill.wave_radius(3.0), 5.2), "Whirlwind's air rush reaches (3 - 0.5) x 1.3 x 1.6 = 5.2 m")
+	assert_true(is_equal_approx(SwordWaveSkill.reach(4.0), 6.5) and is_equal_approx(SwordWaveSkill.reach(5.0), 7.5),
+			"Sword Wave reaches 0.5 + (range + 2), with the range of its tier")
 	assert_true(is_equal_approx(GravityWellSkill.pull_speed_at(GravityWellSkill.PULL_START, 6.0), 0.5)
 			and is_equal_approx(GravityWellSkill.pull_speed_at(GravityWellSkill.PULL_START + 0.5, 6.0), 3.25)
 			and is_equal_approx(GravityWellSkill.pull_speed_at(GravityWellSkill.PULL_START + 1.0, 6.0), 6.0),
@@ -598,6 +607,17 @@ func test_tier_sizes_and_marks() -> void:
 	assert_true(area.rain_count == 12 and area.rain_high_count == 5 and is_equal_approx(area.rain_high_size, 3.0),
 			"the high tier Blade Rain shows 5 small swords three times as big instead of 12")
 	area.free()
+	var fast := BladeRainSkill.new()
+	fast.data = SkillData.new()
+	fast.data.values = {&"speed_ref": PackedFloat32Array([22.0]), &"speed_mult_min": PackedFloat32Array([0.6]),
+		&"speed_mult_max": PackedFloat32Array([1.5])}
+	fast.level = 1
+	assert_true(is_equal_approx(fast.speed_mult(22.0), 1.0) and is_equal_approx(fast.speed_mult(33.0), 1.5)
+			and is_equal_approx(fast.speed_mult(11.0), 0.6) and is_equal_approx(fast.speed_mult(60.0), 1.5),
+			"a Blade Rain sword hits by its speed over speed_ref, held between 0.6 and 1.5")
+	fast.data = SkillData.new()
+	assert_true(is_equal_approx(fast.speed_mult(60.0), 1.0), "without speed_ref the speed changes nothing")
+	fast.free()
 	var rain := BladeRainSkill.new()
 	rain.data = load("res://data/skills/blade_rain.tres")
 	rain.level = 1
@@ -613,13 +633,13 @@ func test_tier_sizes_and_marks() -> void:
 	var high := TimedSkill.spawn(TripleDashSkill.new(), commander, data, 1, 1.0, Vector3.ZERO, true) as TripleDashSkill
 	low.set_physics_process(false)
 	high.set_physics_process(false)
-	assert_true(is_equal_approx(low._reach(), 3.6) and is_equal_approx(high._reach(), 5.76),
-			"Triple Dash reaches 1.2 x its reach, and 1.6 x that on the high tier")
+	assert_true(is_equal_approx(low._reach(), data.get_value(&"reach", 1)) and is_equal_approx(high._reach(), data.get_value(&"reach_high", 1)),
+			"Triple Dash reaches the reach of its tier (%.1f / %.1f m)" % [low._reach(), high._reach()])
 	var bomb := load("res://data/skills/firebomb.tres") as SkillData
 	var zone_low := FirebombSkill.cast(commander, bomb, 1, 1.0, Vector3(3, 0, 0))
 	var zone_high := FirebombSkill.cast(commander, bomb, 1, 1.0, Vector3(-3, 0, 0), true)
-	assert_true(is_equal_approx(zone_high.radius, zone_low.radius * FirebombSkill.HIGH_RADIUS_SCALE),
-			"the high tier Firebomb burns 1.5 x as wide, as drawn")
+	assert_true(is_equal_approx(zone_low.radius, bomb.get_value(&"radius", 1)) and is_equal_approx(zone_high.radius, bomb.get_value(&"radius_high", 1))
+			and zone_high.radius > zone_low.radius, "each Firebomb tier burns its own radius (%.1f / %.1f m)" % [zone_low.radius, zone_high.radius])
 	for node in [low, high, zone_low, zone_high, commander]:
 		node.free()
 	await get_tree().process_frame
@@ -636,8 +656,8 @@ func test_pushes() -> void:
 	assert_true(is_equal_approx(near._nudge_offset.length(), 2.0), "the low tier Ground Pound pushes 2 m")
 	near._nudge_offset = Vector3.ZERO
 	GroundPoundSkill.cast(commander, pound, 1, 1.0, true)
-	assert_true(is_equal_approx(near._nudge_offset.length(), 4.5 + TimedSkill.PUSH_OUT_MARGIN - 2.0),
-			"the high tier Ground Pound pushes out past its 4.5 m circle")
+	assert_true(is_equal_approx(near._nudge_offset.length(), pound.get_tier_value(&"radius", 1, true) + TimedSkill.PUSH_OUT_MARGIN - 2.0),
+			"the high tier Ground Pound pushes out past its circle")
 	near._nudge_offset = Vector3.ZERO
 	var whirl := load("res://data/skills/whirlwind.tres") as SkillData
 	WhirlwindSkill.cast(commander, whirl, 1, 1.0, true)

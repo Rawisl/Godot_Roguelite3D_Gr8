@@ -2,12 +2,12 @@ class_name BladeTempestSkill
 extends TimedSkill
 ## Blade Tempest: the caster's Whirlwind sweep turns once (HIGH_TURNS times on the high tier) and
 ## OVERSHOOT degrees more, clockwise seen from above, from the caster's aim, one turn every
-## TURN_TIME (HIGH_TURN_TIME) seconds. The sweep hits each enemy in the ring (the skill's radius,
-## WhirlwindSkill.HIGH_SCALE times it on the high tier) with whirl_damage each time it passes it, and
-## throws WAVES (HIGH_WAVES) Sword Waves every turn at even steps. Each leaves from the caster as a
-## plain Sword Wave does (SwordWaveSkill.START_OFFSET out) and flies as a Sword Wave sweep
-## (SwordWaveSkill.send_sweep, width metres wide, as far as SwordWaveSkill.reach of the skill's
-## range) with wave_damage, hitting as the slash passes. The waves of one turn share their hits, so
+## TURN_TIME (HIGH_TURN_TIME) seconds. The sweep hits each enemy in the ring (the skill's radius on
+## that tier) with whirl_damage each time it passes it, and
+## throws WAVES (HIGH_WAVES) Sword Waves every turn at even steps. Each leaves WAVE_START metres out
+## from the caster, only WAVE_START_WIDTH wide, and widens as it flies until it is width metres wide
+## as its front leaves the ring; it flies as a Sword Wave sweep (SwordWaveSkill.send_sweep, as far
+## as SwordWaveSkill.reach of the skill's range) with wave_damage, hitting as the slash passes. The waves of one turn share their hits, so
 ## an enemy close to the caster, where they overlap, takes wave_damage once a turn and not once for
 ## every wave. SkillFxManager.play_tempest_blade draws the same turns and waves from these numbers.
 ## The caster spins for duration() seconds.
@@ -18,6 +18,9 @@ const HIGH_TURNS := 2
 const OVERSHOOT := 30.0
 const WAVES := 3
 const HIGH_WAVES := 5
+## Where each wave leaves the caster and how wide it is then (metres); SkillFxManager draws it so.
+const WAVE_START := 0.3
+const WAVE_START_WIDTH := 0.2
 
 ## Angle the sweep head starts at (radians, SkillFxManager's start_head), and the turned angle of
 ## each wave still to throw.
@@ -50,11 +53,6 @@ static func wave_marks(high_tier: bool) -> Array[float]:
 		for k in per_turn:
 			marks.append(TAU * (turn + (float(k) + 0.5 * turn) / per_turn))
 	return marks
-
-
-## Ring radius in metres of the hits on that tier.
-static func ring_radius(radius: float, high_tier: bool) -> float:
-	return radius * (WhirlwindSkill.HIGH_SCALE if high_tier else 1.0)
 
 
 ## A dodge, stun or death of the commander (EventBus.skill_cast_interrupted) stops the sweep.
@@ -95,7 +93,7 @@ func _advance(from: float, to: float) -> bool:
 ## Hits each enemy in the ring once for every time the head passes its angle between the two
 ## turned angles (excluded, unless the turn is just starting, and included).
 func _sweep(turned_from: float, turned_to: float) -> void:
-	var ring := ring_radius(value(&"radius"), high_tier)
+	var ring := value(&"radius")
 	for enemy in targets_in_circle(global_position, ring):
 		var offset := enemy.global_position - global_position
 		var at := 0.0
@@ -109,8 +107,7 @@ func _sweep(turned_from: float, turned_to: float) -> void:
 
 
 func _throw(dir: Vector3, hits: Dictionary) -> void:
-	var start := SwordWaveSkill.START_OFFSET
-	var end := SwordWaveSkill.clear_distance(caster, dir, SwordWaveSkill.reach(value(&"range"), high_tier))
+	var end := SwordWaveSkill.clear_distance(caster, dir, SwordWaveSkill.reach(value(&"range")))
 	end = minf(end, SwordWaveSkill.spawn_zone_distance(caster, dir, end))
 	SwordWaveSkill.send_sweep(caster, data, level, damage_mult, dir, value(&"wave_damage"), value(&"width"),
-			start, end, 0.0, high_tier, hits)
+			WAVE_START, end, 0.0, high_tier, hits, WAVE_START_WIDTH, value(&"radius"))

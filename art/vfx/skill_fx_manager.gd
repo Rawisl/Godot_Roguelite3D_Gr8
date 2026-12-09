@@ -83,14 +83,11 @@ const TILT_PASSES := 6
 ## radius.
 @export var whirlwind_sweep_delays := PackedFloat32Array([0.0])
 @export var whirlwind_sweep_scales := PackedFloat32Array([1.0])
-## Whirlwind turns once and fades. Its ring is this many metres inside the skill radius, the high
-## tier's this many times the low tier's.
-## These, the air rush scale and the swing time default to WhirlwindSkill's, whose high tier pushes
-## enemies out of the air rush: change them there.
+## Whirlwind turns once and fades. Its ring is this many metres inside the skill radius of its tier;
+## the high tier's air rush runs out over the whole skill radius when the turn ends.
+## These and the swing time default to WhirlwindSkill's, whose high tier pushes enemies out of the
+## air rush: change them there.
 @export var whirlwind_shrink := WhirlwindSkill.SHRINK
-@export var whirlwind_high_scale := WhirlwindSkill.HIGH_SCALE
-## High tier: when the turn ends the slam's air rush runs out to this many times the ring radius.
-@export var whirlwind_wave_scale := WhirlwindSkill.WAVE_SCALE
 ## Degrees over which the Whirlwind trail closes into an even ring as its turn ends, so the end
 ## of the trail meets the head where the turn started.
 @export var whirlwind_ring_close := 90.0
@@ -118,10 +115,9 @@ const TILT_PASSES := 6
 ## High tier: seconds after the flat blade that the upright one leaves, time for the commander's
 ## second, overhead chop.
 @export var wave_cross_delay := SwordWaveSkill.CROSS_DELAY
-## Every wave flies this many metres past its range, the high tier this many times as far. These
-## four default to SwordWaveSkill's, whose hit box and second strike follow them: change them there.
+## Every wave flies this many metres past the range of its tier. These three default to
+## SwordWaveSkill's, whose hit box and second strike follow them: change them there.
 @export var wave_extra_distance := SwordWaveSkill.EXTRA_DISTANCE
-@export var wave_high_distance_scale := SwordWaveSkill.HIGH_DISTANCE_SCALE
 ## The wave appears this far in front of the commander.
 @export var wave_start_offset := SwordWaveSkill.START_OFFSET
 ## Height of the wave above the floor.
@@ -171,8 +167,6 @@ const TILT_PASSES := 6
 @export var ember_color := Color("#FFB347")
 ## Embers per square metre of burn area.
 @export var ember_density := 2.5
-## High tier: the burn area is this many times as wide as the low tier's.
-@export var firebomb_high_radius_scale := FirebombSkill.HIGH_RADIUS_SCALE
 
 @export_group("Shared")
 ## Seconds to fade out at the end of every effect. Fades, never blinks.
@@ -245,13 +239,13 @@ func _on_skill_cast(skill_id: StringName, _slot: int, level: int, origin: Vector
 			play_whirlwind(origin, radius, _aim_dir(), high)
 		&"sword_wave":
 			play_sword_wave(origin, _aim_dir(),
-				_value(skill_id, &"width", level, fallback_wave_width),
-				wave_distance(_value(skill_id, &"range", level, fallback_wave_distance), high),
+				_value(skill_id, &"width", level, fallback_wave_width, high),
+				wave_distance(_value(skill_id, &"range", level, fallback_wave_distance, high)),
 				_wave_speed(), wave_start_offset, high)
 		&"firebomb":
 			var c := _get_commander()
 			var from := c.global_position if c != null else origin
-			play_firebomb(from, origin, radius, _value(skill_id, &"duration", level, fallback_burn_time), high)
+			play_firebomb(from, origin, radius, _value(skill_id, &"duration", level, fallback_burn_time, high), high)
 		&"blade_tempest":
 			play_tempest_blade(origin, _aim_dir(), level, high)
 		&"ground_pound":
@@ -264,7 +258,8 @@ func _on_skill_cast(skill_id: StringName, _slot: int, level: int, origin: Vector
 			_play_sky_blade_at_cut(origin, radius, high)
 		&"triple_dash":
 			_area.play_triple_dash(origin, _aim_dir(), current_palette(), _get_commander(), high,
-				_commander_aim.bind(origin.y))
+				_commander_aim.bind(origin.y), _value(skill_id, &"reach", level, -1.0, high),
+				_value(skill_id, &"cone", level, -1.0, high))
 		&"blade_rain":
 			_area.play_blade_rain(origin, radius, current_palette(), _cursor_on_floor.bind(origin.y),
 				_get_commander(), high)
@@ -373,17 +368,18 @@ func _set_reduce_flash(on: bool) -> void:
 ## start_dir is where the sword starts when there is no sword to follow; the sweeps turn
 ## clockwise from there.
 func play_whirlwind(origin: Vector3, radius: float, start_dir := Vector3.RIGHT, high_tier := false) -> void:
-	var fx := _make_whirlwind(&"whirlwind", origin, whirlwind_size(radius, high_tier), start_dir)
+	var fx := _make_whirlwind(&"whirlwind", origin, whirlwind_size(radius), start_dir)
 	fx.turn_limit = TAU
 	fx.spin_speed = TAU / maxf(whirlwind_swing_time, 0.001)
 	fx.close = deg_to_rad(whirlwind_ring_close)
 	fx["wave"] = high_tier
+	fx["wave_radius"] = radius
 	_effects.append(fx)
 
 
-## Ring radius of a Whirlwind on a skill radius: whirlwind_shrink inside it, wider on the high tier.
-func whirlwind_size(radius: float, high_tier := false) -> float:
-	return maxf(radius - whirlwind_shrink, 0.5) * (whirlwind_high_scale if high_tier else 1.0)
+## Ring radius of a Whirlwind on a skill radius (of the tier it is cast at): whirlwind_shrink inside it.
+func whirlwind_size(radius: float) -> float:
+	return maxf(radius - whirlwind_shrink, 0.5)
 
 
 ## The sweeps, sparks and bookkeeping of a Whirlwind-looking effect of the given kind, not yet in
@@ -518,7 +514,7 @@ func _update_whirlwind(fx: Dictionary) -> bool:
 	if fx.fade_from < 0.0 and _swing_over(fx):
 		fx.fade_from = fx.elapsed
 		if fx.get("wave", false):
-			_area.play_shockwave(fx.at - Vector3.UP * whirlwind_height, fx.radius * whirlwind_wave_scale,
+			_area.play_shockwave(fx.at - Vector3.UP * whirlwind_height, float(fx.get("wave_radius", fx.radius)),
 				current_palette())
 	for sweep: Dictionary in fx.sweeps:
 		_place_sweep(fx, sweep)
@@ -588,7 +584,7 @@ func _cut_tempest() -> void:
 ## the waves are Sword Waves of the skill's width and range on that tier, flying their distance on
 ## from the ring.
 func play_tempest_blade(origin: Vector3, start_dir: Vector3, level: int, high_tier := false) -> void:
-	var ring := whirlwind_size(_value(&"blade_tempest", &"radius", level, fallback_tempest_radius), high_tier)
+	var ring := whirlwind_size(_value(&"blade_tempest", &"radius", level, fallback_tempest_radius, high_tier))
 	var turns := maxi(tempest_high_turns, 1) if high_tier else 1
 	var limit := TAU * turns + deg_to_rad(tempest_overshoot)
 	var speed := TAU / maxf(_tempest_turn(high_tier), 0.001)
@@ -606,8 +602,9 @@ func play_tempest_blade(origin: Vector3, start_dir: Vector3, level: int, high_ti
 			marks.append(TAU * (turn + (float(k) + 0.5 * turn) / per_turn))
 	fx["marks"] = marks
 	fx["fired"] = 0
-	fx["wave_width"] = _value(&"blade_tempest", &"width", level, fallback_wave_width)
-	fx["wave_distance"] = wave_distance(_value(&"blade_tempest", &"range", level, fallback_wave_distance), high_tier)
+	fx["wave_width"] = _value(&"blade_tempest", &"width", level, fallback_wave_width, high_tier)
+	fx["hit_radius"] = _value(&"blade_tempest", &"radius", level, fallback_tempest_radius, high_tier)
+	fx["wave_distance"] = wave_distance(_value(&"blade_tempest", &"range", level, fallback_wave_distance, high_tier))
 	_effects.append(fx)
 	_throw_tempest_waves(fx)
 
@@ -634,9 +631,10 @@ func _throw_tempest_waves(fx: Dictionary) -> void:
 	while fx.fired < marks.size() and fx.turned >= float(marks[fx.fired]) - 0.001:
 		var angle: float = fx.start_head - float(marks[fx.fired])
 		var dir := Vector3(cos(angle), 0.0, -sin(angle))
-		# Each wave leaves from the caster like a plain Sword Wave.
+		# Each wave leaves narrow close to the caster and widens until it clears the ring, as it hits.
 		play_sword_wave(fx.at - Vector3.UP * whirlwind_height, dir, fx.wave_width,
-			fx.wave_distance, _wave_speed(), wave_start_offset)
+			fx.wave_distance, _wave_speed(), BladeTempestSkill.WAVE_START, false,
+			BladeTempestSkill.WAVE_START_WIDTH, float(fx.hit_radius))
 		fx.fired += 1
 
 
@@ -658,9 +656,11 @@ func _update_tempest(fx: Dictionary) -> bool:
 ## Flies from origin along dir for distance metres at speed m/s, stopping early at a wall. It
 ## appears start_offset in front of origin, or at the wall when that is nearer. The high tier
 ## adds an upright crescent wave_cross_delay later along the same path, which would cross the
-## flat one in a plus sign; both are raised so the upright one clears the floor.
+## flat one in a plus sign; both are raised so the upright one clears the floor. With a
+## start_width of 0 or more it appears that wide and widens to width by the time it is grow_end
+## metres from origin (Blade Tempest's waves, as SwordWaveSkill's sweep hits).
 func play_sword_wave(origin: Vector3, dir: Vector3, width: float, distance: float, speed: float,
-		start_offset := wave_start_offset, high_tier := false) -> void:
+		start_offset := wave_start_offset, high_tier := false, start_width := -1.0, grow_end := 0.0) -> void:
 	var flat := Vector3(dir.x, 0.0, dir.z)
 	flat = flat.normalized() if flat.length_squared() > 0.0001 else Vector3.FORWARD
 	var clear: float
@@ -689,6 +689,8 @@ func play_sword_wave(origin: Vector3, dir: Vector3, width: float, distance: floa
 		"start": mesh.global_position, "dir": flat, "fly_time": travel / maxf(speed, 0.001), "speed": speed,
 		"flat": mesh.global_basis, "floor": origin.y, "high_tier": high_tier,
 		"size": [width, side, front, tail, scale_m]}
+	if start_width >= 0.0 and grow_end > offset and width > 0.0:
+		fx["grow"] = [start_width / width, grow_end - offset]
 	_face_camera(mesh, fx.flat, mesh.global_position, fx.floor, wave_max_tilt)
 	var count := clampi(roundi(width * wave_spark_density), 8, 28)
 	if _has_room(count):
@@ -730,9 +732,9 @@ func _wave_mesh(width: float, side: float, front: float, tail: float) -> MeshIns
 	return mesh
 
 
-## How far a Sword Wave of that range flies: wave_extra_distance past it, longer on the high tier.
-func wave_distance(range_m: float, high_tier := false) -> float:
-	return (range_m + wave_extra_distance) * (wave_high_distance_scale if high_tier else 1.0)
+## How far a Sword Wave of that range flies: wave_extra_distance past it.
+func wave_distance(range_m: float) -> float:
+	return range_m + wave_extra_distance
 
 
 ## Streaks leave the blade of the crescent and fall back through its trail, following the wave.
@@ -771,6 +773,10 @@ func _update_sword_wave(fx: Dictionary) -> bool:
 	var travelled: float = fx.speed * t
 	var at: Vector3 = fx.start + fx.dir * travelled
 	_face_camera(mesh, fx.flat, at, fx.floor, wave_max_tilt)
+	if fx.has("grow"):
+		var grow: Array = fx.grow
+		var across := lerpf(float(grow[0]), 1.0, clampf(travelled / maxf(float(grow[1]), 0.001), 0.0, 1.0))
+		mesh.basis = mesh.basis * Basis.from_scale(Vector3(across, 1.0, 1.0))
 	var fade := _fade_after(fx.elapsed, fx.fly_time)
 	_set_wave(fx, mesh, travelled, fade, fx.elapsed)
 	var sparks: CPUParticles3D = fx.get("particles")
@@ -820,11 +826,9 @@ func _clear_distance(start: Vector3, dir: Vector3, distance: float) -> float:
 
 
 #region Firebomb
-## The bomb flies from from to target, then the burn area stays burn_time seconds. The high tier's
-## area is firebomb_high_radius_scale times as wide (FirebombSkill's, which burns the same area).
+## The bomb flies from from to target, then the burn area (the radius of the cast's tier, as
+## FirebombSkill burns it) stays burn_time seconds.
 func play_firebomb(from: Vector3, target: Vector3, radius: float, burn_time: float, high_tier := false) -> void:
-	if high_tier:
-		radius *= firebomb_high_radius_scale
 	var sphere := SphereMesh.new()
 	sphere.radius = bomb_radius
 	sphere.height = bomb_radius * 2.0
@@ -1031,14 +1035,14 @@ func active_particles() -> int:
 	return total
 
 
-func _value(skill_id: StringName, key: StringName, level: int, fallback: float) -> float:
+func _value(skill_id: StringName, key: StringName, level: int, fallback: float, high_tier := false) -> float:
 	if not _skill_data.has(skill_id):
 		var path := SKILL_DIR % skill_id
 		_skill_data[skill_id] = load(path) as SkillData if ResourceLoader.exists(path) else null
 	var data: SkillData = _skill_data[skill_id]
 	if data == null or not data.values.has(key):
 		return fallback
-	return data.get_value(key, level)
+	return data.get_tier_value(key, level, high_tier)
 
 
 func _wave_speed() -> float:

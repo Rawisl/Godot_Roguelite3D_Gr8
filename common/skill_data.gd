@@ -29,12 +29,22 @@ const DEFAULT_HIT_HEIGHT := 8.0
 @export var tower_upgrade: bool = false
 ## Balance values indexed by key and level. Index 0 is level 1. The damage keys of an active skill
 ## (damage, wave_damage, dps, ...) are percents of the commander's base damage, read by DamageInfo.skill_hit.
+## An active skill held at the high tier of its card pair reads "<key>_high" where there is one
+## (get_tier_value); its cooldown comes from its tier (RewardConfig.tier_cooldowns), not from here.
 @export var values: Dictionary[StringName, PackedFloat32Array] = {}
 
 func get_max_level() -> int:
 	if max_level_override > 0:
 		return max_level_override
 	return GameConfig.stat_max_stacks if kind == Kind.STAT else GameConfig.skill_max_level
+
+## The value on the skill's tier: "<key>_high" on the high tier when the skill has that row, else key.
+func get_tier_value(key: StringName, level: int, high_tier: bool) -> float:
+	if high_tier:
+		var high_key := StringName(String(key) + "_high")
+		if values.has(high_key):
+			return get_value(high_key, level)
+	return get_value(key, level)
 
 ## Level 0 or below means the skill is not owned and gives 0.0; levels past the table read the last value.
 func get_value(key: StringName, level: int) -> float:

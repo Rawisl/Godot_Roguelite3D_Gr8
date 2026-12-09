@@ -98,8 +98,9 @@ static func crossed(from: float, to: float, at: float) -> bool:
 	return to >= at and (from < at or (from == 0.0 and at == 0.0))
 
 
+## The skill's value for key on this cast's tier (SkillData.get_tier_value).
 func value(key: StringName) -> float:
-	return data.get_value(key, level)
+	return data.get_tier_value(key, level, high_tier)
 
 
 ## Live, damageable enemies whose hurt box touches the circle of radius round centre, nearest first.

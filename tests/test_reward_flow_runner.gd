@@ -205,7 +205,7 @@ func test_swap_takes_chosen_slot() -> void:
 		var data := env.service.find_card_data(second["id"])
 		env.runner._cooldowns[&"firebomb"] = 0.0
 		env.service.pick(second["id"], 2)
-		assert_true(is_equal_approx(env.runner.get_cooldown_left(2), data.get_value(&"cooldown", 1)), "cooldown is the full cooldown of the new skill when longer")
+		assert_true(is_equal_approx(env.runner.get_cooldown_left(2), env.runner.cooldown_of(data.id)), "cooldown is the full cooldown of the new skill when longer")
 	await _teardown(env)
 
 func test_swap_locked_while_effect_runs() -> void:

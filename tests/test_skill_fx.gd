@@ -22,11 +22,12 @@ extends Node3D
 ##   changed under an effect already flying
 ## - Blade Tempest: the sweeps fade out by the end of the channel or faster when it is cut; the ring
 ##   lasts the whole channel, follows the commander, ends in a moment when the channel is cut, and
-##   run_started clears it; its waves start at the ring edge and stop at a wall; Sword Wave itself
+##   run_started clears it; its waves start narrow 0.3 m out, widen to the ring edge and stop at a wall; Sword Wave itself
 ##   still starts at wave_start_offset
 ## Headless it runs the checks and quits. F6 in the editor runs the checks, then casts the three
 ## skills together every 2 s, each in its own spot around a wall, with buttons for the game
 ## speed and reduced flashing.
+const SkillTestNumbers = preload("res://tests/skill_test_numbers.gd")
 
 const WHIRLWIND_RADIUS := 3.0
 const FIRE_RADIUS := 2.5
@@ -42,6 +43,7 @@ var _commander: Node3D
 
 
 func _ready() -> void:
+	SkillTestNumbers.pin()
 	print("\n[skill fx] start")
 	_make_world()
 	_fx = SkillFxManager.new()
@@ -90,6 +92,7 @@ func _ready() -> void:
 	TimeManager.reset()
 	print("[skill fx] done: %d passed, %d failed" % [passes, fails])
 	if quit_when_done:
+		SkillTestNumbers.unpin()
 		get_tree().quit(0 if fails == 0 else 1)
 		return
 	_run_demo()
@@ -635,8 +638,16 @@ func test_edge_wave_start() -> void:
 	# Checked in the same frame as the signal, before the wave has flown.
 	_fire_wave(Vector3(-8, 0, 0), Vector3.RIGHT)
 	var mesh := _fx.get_effect_mesh(&"sword_wave")
-	assert_true(mesh != null and absf(mesh.global_position.x - (-8.0 + WHIRLWIND_RADIUS)) < 0.05,
-		"a tempest wave starts at the ring edge")
+	assert_true(mesh != null and absf(mesh.global_position.x - (-8.0 + BladeTempestSkill.WAVE_START)) < 0.05,
+		"a tempest wave starts 0.3 m from the commander")
+	var width := _fx._value(TEMPEST_ID, &"width", 1, _fx.fallback_wave_width)
+	var radius := _fx._value(TEMPEST_ID, &"radius", 1, _fx.fallback_tempest_radius)
+	await _frames(1)
+	var start_scale := mesh.basis.x.length() if is_instance_valid(mesh) else -1.0
+	assert_true(start_scale > 0.0 and start_scale < 0.5, "it starts narrow (x%.2f across)" % start_scale)
+	await TimeManager.wait_game((radius - BladeTempestSkill.WAVE_START) / _fx._wave_speed() + 0.05)
+	var grown := mesh.basis.x.length() if is_instance_valid(mesh) else -1.0
+	assert_true(absf(grown - 1.0) < 0.02, "it is %.1f m wide, its full width, once it leaves the ring (x%.2f)" % [width, grown])
 	await _clear()
 
 
@@ -708,10 +719,12 @@ func test_tempest_cleared_on_run_started() -> void:
 
 
 ## One wave of the old channelled spin: a Sword Wave from the ring edge flying range metres on.
+## A Blade Tempest wave as the ring throws it: narrow close to the commander, full width at the ring edge.
 func _fire_wave(origin: Vector3, dir: Vector3) -> void:
 	var radius := _fx._value(TEMPEST_ID, &"radius", 1, _fx.fallback_tempest_radius)
 	_fx.play_sword_wave(origin, dir, _fx._value(TEMPEST_ID, &"width", 1, _fx.fallback_wave_width),
-		radius + _fx._value(TEMPEST_ID, &"range", 1, _fx.fallback_wave_distance), _fx._wave_speed(), radius)
+		_fx.wave_distance(_fx._value(TEMPEST_ID, &"range", 1, _fx.fallback_wave_distance)), _fx._wave_speed(),
+		BladeTempestSkill.WAVE_START, false, BladeTempestSkill.WAVE_START_WIDTH, radius)
 
 
 ## Mesh and particle nodes under the manager that are not already queued for deletion.

@@ -1,0 +1,298 @@
+#!/usr/bin/env python3
+"""Damage per second and hit area of the active skills, by the rank the skill is held at.
+
+An active skill comes at the low tier of its card pair (RewardConfig.card_tiers) or the one above
+(the high tier). A value key of a skill has its high tier number under "<key>_high" when the two tiers
+differ (SkillData.get_tier_value); the cooldown is RewardConfig.tier_cooldowns of the rank.
+
+Damage per cast is what one enemy standing in the area takes from one cast, as the skill scripts deal
+it. Blade Rain swords move with the cursor, so their hits on one enemy are an assumption
+(RAIN_HITS_PER_SECOND, RAIN_LAUNCH_SWORDS, RAIN_CRACKS). The cycle is the cooldown plus the time the
+skill's effect keeps the cooldown from running (SkillRunner waits for a tracked effect).
+
+Run:  python tools/balance/skill_model.py   (prints damage per second and areas of every skill and rank)
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+import re
+import sys
+
+
+ROOT = Path(__file__).resolve().parents[2]
+SKILL_DIR = ROOT / "data" / "skills"
+REWARD_CONFIG = ROOT / "data" / "config" / "reward_config.tres"
+RANKS = ("C", "B", "A", "S")
+
+# Blade Rain: hits one enemy in the swarm takes from the chasing swords each second (small-sword
+# hits; the high tier's fewer, bigger swords deal the same in total), swords that hit it when launched,
+# and cracks of the high tier's finish it stands in.
+RAIN_HITS_PER_SECOND = 2.0
+RAIN_LAUNCH_SWORDS = 3
+RAIN_CRACKS = 2
+# Chasing swords are counted at speed_ref (factor 1); launched ones fly at SkillAreaFx.rain_launch_speed.
+RAIN_LAUNCH_SPEED = 60.0
+# Constants of the skill scripts the model needs (BladeRainSkill, BladeTempestSkill, SkyBladeSkill,
+# TripleDashSkill, VortexPullSkill, GravityWellSkill).
+RAIN_SWORDS, RAIN_HIGH_SWORDS = 12, 5
+RAIN_LIFT, RAIN_CHASE, RAIN_HIGH_CHASE, RAIN_FINISH = 1.2, 5.0, 8.0, 2.27
+TEMPEST_TURN, TEMPEST_HIGH_TURN, TEMPEST_OVERSHOOT = 0.45, 0.25, 30.0
+SKY_BUSY = 0.59 + 0.15 + 0.1
+DASH_BUSY = 2 * 0.4 + 0.6
+VORTEX_BUSY = 3.0
+WELL_BUSY = 2.7
+
+# Keys that are the size of a skill's hit area: a radius, or the width and range of a flying slash.
+RADIUS_KEYS = {"whirlwind": "radius", "ground_pound": "radius", "sky_blade": "radius", "firebomb": "radius",
+               "blade_tempest": "radius", "triple_dash": "reach", "vortex_pull": "radius",
+               "gravity_well": "radius", "blade_rain": "radius"}
+LINE_KEYS = {"sword_wave": ("width", "range"), "blade_tempest": ("width", "range")}
+
+
+def read_skills(skill_dir: Path = SKILL_DIR) -> dict[str, dict[str, list[float]]]:
+    """values of every active skill file: key -> one number per level."""
+    skills = {}
+    for path in sorted(Path(skill_dir).glob("*.tres")):
+        text = path.read_text(encoding="utf-8")
+        # Active is the SkillData default kind, so an active skill file has no kind line.
+        if re.search(r"^kind = ", text, re.M) or "\nvalues = " not in text:
+            continue
+        block = text.split("\nvalues = ", 1)[1].split("})", 1)[0]
+        values = {}
+        for key, raw in re.findall(r'&"(\w+)": PackedFloat32Array\(([^)]*)\)', block):
+            values[key] = [float(v) for v in raw.split(",") if v.strip()]
+        skills[path.stem] = values
+    return skills
+
+
+def read_reward_tiers(path: Path = REWARD_CONFIG) -> tuple[dict[str, int], list[float]]:
+    """card_tiers and tier_cooldowns of reward_config.tres."""
+    text = path.read_text(encoding="utf-8")
+    tiers = {key: int(tier) for key, tier in re.findall(r'&"(\w+)": (\d+)', text.split("card_tiers", 1)[1])}
+    found = re.search(r"^tier_cooldowns = PackedFloat32Array\(([^)]*)\)", text, re.M)
+    cooldowns = [float(v) for v in found.group(1).split(",")] if found else []
+    return tiers, cooldowns
+
+
+def value(values: dict, key: str, level: int, high: bool) -> float:
+    """SkillData.get_tier_value: the "_high" row on the high tier when there is one."""
+    row = values.get(f"{key}_high") if high else None
+    row = row if row is not None else values[key]
+    return row[min(level, len(row)) - 1]
+
+
+def cast_damage(skill: str, values: dict, level: int, high: bool) -> float:
+    """Damage one enemy in the area takes from one cast, before the skill damage multiplier."""
+    v = lambda key: value(values, key, level, high)
+    match skill:
+        case "whirlwind":
+            return v("damage") + (v("wave_damage") if high else 0.0)
+        case "sword_wave":
+            return v("damage") * (2 if high else 1)
+        case "firebomb":
+            return v("dps") * round(v("duration"))
+        case "ground_pound" | "vortex_pull" | "gravity_well":
+            return v("damage")
+        case "sky_blade":
+            return 2 * v("damage")
+        case "blade_tempest":
+            return (2 if high else 1) * (v("whirl_damage") + v("wave_damage"))
+        case "triple_dash":
+            return 2 * v("slash_damage") + v("ring_damage")
+        case "blade_rain":
+            if not high:
+                launch = 1.0
+                if "speed_ref" in values:
+                    launch = min(max(RAIN_LAUNCH_SPEED / v("speed_ref"), v("speed_mult_min")), v("speed_mult_max"))
+                return RAIN_CHASE * RAIN_HITS_PER_SECOND * v("damage") + RAIN_LAUNCH_SWORDS * launch * v("launch_damage")
+            share = RAIN_SWORDS / RAIN_HIGH_SWORDS
+            return (RAIN_HIGH_CHASE * RAIN_HITS_PER_SECOND * v("damage") + RAIN_CRACKS * share * v("crack_damage")
+                    + v("big_damage"))
+    raise ValueError(f"no damage model for skill {skill}")
+
+
+def busy_seconds(skill: str, high: bool) -> float:
+    """Seconds after the cast the effect keeps the cooldown from running."""
+    match skill:
+        case "blade_tempest":
+            return ((2 if high else 1) + TEMPEST_OVERSHOOT / 360.0) * (TEMPEST_HIGH_TURN if high else TEMPEST_TURN)
+        case "sky_blade":
+            return SKY_BUSY
+        case "triple_dash":
+            return DASH_BUSY
+        case "vortex_pull":
+            return VORTEX_BUSY
+        case "gravity_well":
+            return WELL_BUSY
+        case "blade_rain":
+            return RAIN_LIFT + (RAIN_HIGH_CHASE + RAIN_FINISH if high else RAIN_CHASE)
+    return 0.0
+
+
+def rank_of(skill: str, tiers: dict[str, int], high: bool) -> int:
+    return tiers.get(skill, 0) + (1 if high else 0)
+
+
+def dps(skill: str, values: dict, level: int, high: bool, tiers: dict[str, int], cooldowns: list[float]) -> float:
+    cycle = cooldowns[rank_of(skill, tiers, high)] + busy_seconds(skill, high)
+    return cast_damage(skill, values, level, high) / cycle
+
+
+def area(skill: str, values: dict, level: int, high: bool) -> dict[str, float]:
+    """The size keys of a skill on a tier: radius, or width and range."""
+    sizes = {}
+    if skill in RADIUS_KEYS:
+        sizes["radius"] = value(values, RADIUS_KEYS[skill], level, high)
+    if skill in LINE_KEYS:
+        width, reach = LINE_KEYS[skill]
+        sizes["width"] = value(values, width, level, high)
+        sizes["range"] = value(values, reach, level, high)
+    return sizes
+
+
+# Damage keys of each skill on each tier (low, high). A key the low tier also has gets a "_high" row
+# for the high tier; a key only the high tier uses keeps its plain name.
+DAMAGE_KEYS = {
+    "whirlwind": (("damage",), ("damage", "wave_damage")),
+    "sword_wave": (("damage",), ("damage",)),
+    "firebomb": (("dps",), ("dps",)),
+    "ground_pound": (("damage",), ("damage",)),
+    "sky_blade": (("damage",), ("damage",)),
+    "blade_tempest": (("whirl_damage", "wave_damage"), ("whirl_damage", "wave_damage")),
+    "triple_dash": (("slash_damage", "ring_damage"), ("slash_damage", "ring_damage")),
+    "vortex_pull": (("damage",), ("damage",)),
+    "gravity_well": (("damage",), ("damage",)),
+    "blade_rain": (("damage", "launch_damage"), ("damage", "crack_damage", "big_damage")),
+}
+# Triple Dash's slashes open this many degrees on its low and high tier.
+DASH_CONE = (90.0, 135.0)
+
+
+def _round_damage(number: float) -> float:
+    """Whole numbers; damage of a hundred or more in steps of 5."""
+    return float(round(number / 5) * 5) if number >= 100 else float(round(number))
+
+
+def _row_key(skill: str, key: str, high: bool) -> str:
+    low_keys = DAMAGE_KEYS[skill][0]
+    return f"{key}_high" if high and (key in low_keys or key in AREA_ROW_KEYS) else key
+
+
+AREA_ROW_KEYS = ("radius", "reach", "width", "range", "cone")
+
+
+def fit(values: dict[str, list[float]], skill: str, tiers: dict[str, int], targets: dict) -> dict[str, list[float]]:
+    """New damage and area rows of one skill (key -> one number per level) for the rank targets.
+
+    targets: "cooldown", "dps", "radius", "width", "range" -> one number per rank, "growth" -> the damage
+    per second factor of each level. Each tier's damage keys keep their ratio to each other (read from
+    the current rows of that tier) and are scaled so one cast meets the rank's damage per second; a
+    tier whose rows already meet it within the tolerance keeps them, so a second run changes nothing."""
+    rows: dict[str, list[float]] = {}
+    cooldowns = targets["cooldown"]
+    for high in (False, True):
+        rank = rank_of(skill, tiers, high)
+        keys = DAMAGE_KEYS[skill][1 if high else 0]
+        if _meets(skill, values, high, tiers, targets):
+            for key in keys:
+                rows[_row_key(skill, key, high)] = list(values[_row_key(skill, key, high)])
+            keys = ()
+        current = {key: value(values, key, 1, high) for key in keys}
+        trial = dict(values)
+        for key in keys:
+            trial[_row_key(skill, key, high)] = [current[key]] * 3
+        base = cast_damage(skill, trial, 1, high) if keys else 1.0
+        cycle = cooldowns[rank] + busy_seconds(skill, high)
+        for key in keys:
+            rows[_row_key(skill, key, high)] = [
+                _round_damage(current[key] * targets["dps"][rank] * growth * cycle / base)
+                for growth in targets["growth"]]
+        if skill in RADIUS_KEYS:
+            rows[_row_key(skill, RADIUS_KEYS[skill], high)] = [targets["radius"][rank]] * 3
+        if skill in LINE_KEYS:
+            width, reach = LINE_KEYS[skill]
+            rows[_row_key(skill, width, high)] = [targets["width"][rank]] * 3
+            rows[_row_key(skill, reach, high)] = [targets["range"][rank]] * 3
+        if skill == "triple_dash":
+            rows[_row_key(skill, "cone", high)] = [DASH_CONE[1 if high else 0]] * 3
+    return rows
+
+
+def _meets(skill: str, values: dict, high: bool, tiers: dict[str, int], targets: dict) -> bool:
+    """True when every damage row of the tier is there and each level meets its damage per second."""
+    keys = DAMAGE_KEYS[skill][1 if high else 0]
+    if any(_row_key(skill, key, high) not in values for key in keys):
+        return False
+    rank = rank_of(skill, tiers, high)
+    for level, growth in zip((1, 2, 3), targets["growth"]):
+        want = targets["dps"][rank] * growth
+        if abs(dps(skill, values, level, high, tiers, targets["cooldown"]) - want) > want * targets["tolerance"]:
+            return False
+    return True
+
+
+def read_targets(book) -> dict:
+    """target_skills sheet (one row per rank) and the level growth keys of the targets sheet."""
+    sheet = book["target_skills"]
+    table = list(sheet.iter_rows(values_only=True))
+    header = [str(cell) for cell in table[0]]
+    by_rank = {str(row[0]): dict(zip(header, row)) for row in table[1:] if row[0] is not None}
+    result = {name: [float(by_rank[rank][name]) if by_rank[rank].get(name) is not None else 0.0 for rank in RANKS]
+              for name in ("cooldown", "dps", "radius", "width", "range")}
+    keys = {str(row[0]): float(row[1]) for row in book["targets"].iter_rows(min_row=2, values_only=True) if row[0]}
+    result["growth"] = [1.0, keys["skill_growth_level2"], keys["skill_growth_level3"]]
+    result["tolerance"] = keys["skill_dps_tolerance"]
+    return result
+
+
+def apply(book, tiers: dict[str, int]) -> list[str]:
+    """Rewrites the active skill rows of the skills sheet for the rank targets: damage and area rows of
+    both tiers, no cooldown rows (the rank sets it). Other rows stay as they are."""
+    targets = read_targets(book)
+    sheet = book["skills"]
+    header = [str(cell.value) for cell in sheet[1]]
+    rows = [dict(zip(header, row)) for row in sheet.iter_rows(min_row=2, values_only=True) if row[0] is not None]
+    grouped: dict[str, dict[str, list[float]]] = {}
+    for row in rows:
+        if row["kind"] == "ACTIVE":
+            keys = grouped.setdefault(str(row["skill_id"]), {})
+            levels = keys.setdefault(str(row["key"]), [0.0, 0.0, 0.0])
+            levels[int(row["level"]) - 1] = float(row["value"])
+    report = []
+    new_rows = [row for row in rows if row["kind"] != "ACTIVE"]
+    active_rows = []
+    for skill, values in grouped.items():
+        fitted = fit(values, skill, tiers, targets)
+        merged = {key: levels for key, levels in values.items() if key != "cooldown"}
+        merged.update(fitted)
+        for key in sorted(merged):
+            for level in (1, 2, 3):
+                active_rows.append({"skill_id": skill, "kind": "ACTIVE", "level": level, "key": key,
+                                    "modifier": "NONE", "value": merged[key][level - 1]})
+        for high in (False, True):
+            rank = RANKS[rank_of(skill, tiers, high)]
+            report.append(f"{skill:14} {rank}: " + " / ".join(
+                f"{dps(skill, merged, level, high, tiers, targets['cooldown']):.1f}" for level in (1, 2, 3)) + " dps")
+    if sheet.max_row > 1:
+        sheet.delete_rows(2, sheet.max_row - 1)
+    for row in active_rows + new_rows:
+        sheet.append([row[column] for column in header])
+    return report
+
+
+def report(skill_dir: Path = SKILL_DIR, reward: Path = REWARD_CONFIG) -> list[str]:
+    tiers, cooldowns = read_reward_tiers(reward)
+    lines = []
+    for skill, values in read_skills(skill_dir).items():
+        for high in (False, True):
+            rank = RANKS[rank_of(skill, tiers, high)]
+            per_level = [dps(skill, values, level, high, tiers, cooldowns) for level in (1, 2, 3)]
+            sizes = ", ".join(f"{key} {size:g}" for key, size in area(skill, values, 1, high).items())
+            lines.append(f"{skill:14} {rank}: dps {' / '.join(f'{d:.1f}' for d in per_level)}, {sizes}")
+    return lines
+
+
+if __name__ == "__main__":
+    print("\n".join(report()))
+    sys.exit(0)

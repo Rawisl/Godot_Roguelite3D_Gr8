@@ -16,6 +16,7 @@ Sheet trong `balance.xlsx` (`generate.py` không đọc các sheet này):
 | `target_roster` | Quân của từng khối 5 wave và wave quân mới ra lần đầu |
 | `target_gold` | Số reroll và số thẻ gold một wave phải đủ mua, kèm khoảng chấp nhận |
 | `target_boss` | Hệ số `hp_tune` nhân vào máu boss model tính cho từng wave boss, đặt theo thời gian hạ boss đo được ở người chơi thật (thiếu dòng thì là 1); `max_hit_pct` là trần đòn mạnh nhất của boss theo phần `commander_hp`, máu tối đa của chỉ huy đo trong report bot ở wave đó (trung vị `commander_max_hp`); để trống `max_hit_pct` thì không giới hạn, để trống `commander_hp` thì dùng máu model tính ở cấp đầu wave |
+| `target_skills` | Mỗi rank C, B, A, S một dòng: `cooldown` của skill chủ động giữ ở rank đó, `dps` ở cấp 1, cỡ vùng đánh `radius` (hoặc `width`, `range` cho vệt chém) |
 
 Khóa chính trong `targets`:
 
@@ -47,6 +48,7 @@ Những số không đi qua `generate.py` thì sửa tay và `check_targets.py` 
 - Máu boss: `boss_hp_scale` sao cho người chơi trung bình hạ boss trong `boss_avg_seconds`, nhân `hp_tune` của wave đó trong `target_boss`. `check_targets.py` dời khoảng `boss_seconds_min/max` theo cùng hệ số.
 - Damage boss: `boss_dmg_scale` hạ đòn mạnh nhất của boss (sau khi nhân `dmg_mult` của wave, chưa tính enrage) xuống dưới `max_hit_pct` của `commander_hp`, làm tròn xuống số nguyên; wave không có trần giữ 1. Hiện là 15% cho 4 boss đầu (wave 5-20). Hazard Trial nhân thêm hệ số này trước `hazard_boss_damage_mult`.
 - Wave boss: không dùng `budget`, chỉ có boss và `GameConfig.boss_escort_count` (4) quân hộ tống, mỗi loại một con theo vòng, loại mới trước. Trong game cả 4 ra cùng lúc (không chia nhóm, không giãn theo `spawn_duration`) và boss ra ngay sau con cuối; wave boss sinh ngẫu nhiên sau wave 30 cũng cắt còn 4.
+- Skill chủ động: mỗi skill có hai rank theo thẻ (rank gốc trong `reward_config.tres` và rank trên nó). Cd lấy theo rank (`tier_cooldowns` trong `reward_config.tres`, khớp cột `cooldown` của `target_skills`), không theo cấp. Rank trên đọc dòng `<khóa>_high` trong sheet `skills` khi có. `tools/balance/skill_model.py` tính damage một lần dùng lên một quân đứng trong vùng, chia cho chu kỳ (cd cộng thời gian hiệu ứng giữ cd lại), rồi nhân các khóa damage của từng rank cho khớp `dps` của rank đó (cấp 2 ×`skill_growth_level2`, cấp 3 ×`skill_growth_level3`, sai số `skill_dps_tolerance`), giữ tỉ lệ giữa các khóa. Vùng đánh mọi cấp bằng cỡ của rank. Kiếm Vũ là ước lượng: 2 lần trúng mỗi giây lúc đuổi, 3 kiếm trúng khi phóng, 2 vết nứt ở đòn kết; damage mỗi kiếm nhân theo tốc độ bay (`speed_ref`, kẹp `speed_mult_min` đến `speed_mult_max`).
 - Damage vào công trình: ngoài đường `structure_dmg_mult` của wave, mỗi quân có `structure_damage_mult` riêng (cột trong sheet `enemies`, mặc định 1). Assassin là 0.5 vì nó bỏ qua chỉ huy và đi thẳng vào thành.
 
 ## 3. Lệnh
@@ -55,7 +57,8 @@ Chạy từ gốc repo. Cần Python 3.13 và `openpyxl`.
 
 ```
 python tools/balance/model.py --dry-run      # in số model sẽ ghi, không ghi gì
-python tools/balance/model.py                # ghi sheet enemies, waves, wave_rewards
+python tools/balance/model.py                # ghi sheet enemies, waves, wave_rewards, skills
+python tools/balance/skill_model.py          # in dps và vùng đánh của mọi skill theo rank
 python tools/balance/generate.py             # sinh .tres
 python tools/balance/check_targets.py        # kiểm mọi mục tiêu trên file game nạp
 python -m unittest discover -s tools/balance -p "test_*.py"

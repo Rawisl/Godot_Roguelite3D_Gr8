@@ -246,3 +246,24 @@ Báo cáo bot 20 run (seed 1-20, 30 wave) và 76 run người chơi từ bảng 
 
 ### Số liệu sau khi đổi
 `check_targets.py`: all balance targets met. Chưa chạy lại bot.
+
+## 2026-12-09: skill chủ động theo rank
+
+### Mục tiêu
+Cd cố định theo rank của thẻ (C 6 s, B 7 s, A 8 s, S 10 s, mọi cấp); damage mỗi giây và vùng đánh theo rank: C < B < A < S, cùng rank tương đương, rank C vùng đánh ít nhất 4 m.
+
+### Số liệu trước khi đổi
+Damage mỗi giây cấp 1 theo `tools/balance/skill_model.py` (cd cũ theo cấp): C 25-35, bản B của skill C 29-70 (Kiếm khí B 70), B 22-29, A 20-58, S 27-34. Bán kính: Toàn Phong Trảm 3, Bom lửa 2.5-3.5, Chấn Địa 4.5, Lốc Hút 6.5, Trọng Lực Cầu 10; bản high tier phóng to bằng hệ số cứng trong code (×1.3, ×1.5, ×1.6).
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Cd skill chủ động | `reward_config.tres` (`tier_cooldowns`, mới) | cột `cooldown` theo cấp, 5-20 s | theo rank C/B/A/S: 6 / 7 / 8 / 10 s; bỏ dòng `cooldown` trong sheet `skills` |
+| Sheet mới `target_skills` | `balance.xlsx` | không có | dps cấp 1: C 32, B 40, A 50, S 62; cấp 2 ×1.3, cấp 3 ×1.6; bán kính C 4, B 5, A 6, S 8 m; vệt chém width / range C 3 / 4, B 3.5 / 5, A 4 / 6 |
+| Số high tier | sheet `skills` (dòng `<khóa>_high`) | bằng số rank gốc, vùng nhân hệ số trong code | số riêng; code bỏ hệ số phóng to (Toàn Phong Trảm, Kiếm khí, Bom lửa, Toàn Phong Bạo, Tam Liên Đột) |
+| Damage mọi skill chủ động | sheet `skills` | xem `git log` | `model.py` khớp dps theo rank, giữ tỉ lệ giữa các khóa damage của skill |
+| Kiếm khí của Toàn Phong Bạo | `blade_tempest_skill.gd`, `sword_wave_skill.gd` | ra từ 0.5 m, đủ rộng ngay | ra từ 0.3 m, rộng 0.2 m, rộng dần tới đủ khi ra khỏi vòng whirlwind (hitbox và VFX) |
+| Kiếm Vũ | sheet `skills` (`speed_ref` 22, `speed_mult_min` 0.6, `speed_mult_max` 1.5) | damage mỗi kiếm cố định | nhân tốc độ kiếm / 22 m/s, kẹp 0.6-1.5 (phóng kiếm 60 m/s: ×1.5) |
+
+### Số liệu sau khi đổi
+`check_targets.py`: all balance targets met (dps mỗi rank và cấp trong ±5%, vùng đánh đúng rank). Kiếm Vũ dùng ước lượng 2 lần trúng mỗi giây lúc đuổi; chưa đo trong game. Chưa chạy lại bot.

@@ -50,8 +50,7 @@ func _pulls() -> bool:
 
 
 func _total_damage() -> float:
-	var key := &"damage_high" if high_tier and data.values.has(&"damage_high") else &"damage"
-	return value(key) if data.values.has(key) else 0.0
+	return value(&"damage") if data.values.has(&"damage") else 0.0
 
 
 func _on_cut_kept() -> void:
@@ -66,7 +65,7 @@ func _advance(_from: float, to: float) -> bool:
 	var radius := value(&"radius")
 	if to >= _next_slow and to < CAST_TIME:
 		_next_slow = to + SLOW_REFRESH
-		var slow := value(&"slow_high") if high_tier and data.values.has(&"slow_high") else value(&"slow")
+		var slow := value(&"slow")
 		for enemy in targets_in_circle(global_position, radius):
 			if enemy.has_method(&"apply_slow"):
 				enemy.call(&"apply_slow", slow, SLOW_REFRESH + 0.05, -1, &"vortex")

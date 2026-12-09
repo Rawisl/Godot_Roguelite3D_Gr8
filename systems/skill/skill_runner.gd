@@ -130,6 +130,17 @@ func is_high_tier(skill_id: StringName) -> bool:
 	return state.get_tier(skill_id, low) > low
 
 
+## Full cooldown of a held skill: the cooldown of the tier it is held at, whatever its level.
+func cooldown_of(skill_id: StringName) -> float:
+	var low := REWARD_CONFIG.tier_of(skill_id) if REWARD_CONFIG != null else 0
+	return REWARD_CONFIG.tier_cooldown(low + (1 if is_high_tier(skill_id) else 0)) if REWARD_CONFIG != null else 0.0
+
+
+## A value of the skill on the tier it is held at (SkillData.get_tier_value).
+func tier_value(data: SkillData, key: StringName, level: int) -> float:
+	return data.get_tier_value(key, level, is_high_tier(data.id))
+
+
 ## True while the skill in this slot still has its effect on the field.
 func is_effect_running(slot: int) -> bool:
 	return _effect_alive(get_skill_id(slot))
@@ -153,8 +164,8 @@ func _track(skill_id: StringName, effect: Node) -> void:
 
 
 ## The cooldown total shown and kept as a ceiling: the swap total while it runs, else the skill's own.
-func _total_of(data: SkillData, level: int) -> float:
-	return _cooldown_totals.get(data.id, data.get_value(&"cooldown", level))
+func _total_of(data: SkillData, _level: int) -> float:
+	return _cooldown_totals.get(data.id, cooldown_of(data.id))
 
 
 func get_skill_id(slot: int) -> StringName:
@@ -198,7 +209,7 @@ func activate(slot: int) -> SkillData:
 	if data == null:
 		return null
 	var level := get_level(slot)
-	var total := data.get_value(&"cooldown", level)
+	var total := cooldown_of(data.id)
 	_cooldowns[data.id] = total
 	_cooldown_totals.erase(data.id)
 	_emit_cooldown(slot)
@@ -206,39 +217,39 @@ func activate(slot: int) -> SkillData:
 	match data.id:
 		&"whirlwind":
 			WhirlwindSkill.cast(caster, data, level, mult, is_high_tier(data.id))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
+			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, tier_value(data, &"radius", level))
 		&"sword_wave":
 			SwordWaveSkill.cast(caster, data, level, mult, _aim_dir(), is_high_tier(data.id))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"width", level))
+			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, tier_value(data, &"width", level))
 		&"firebomb":
 			var aim_point: Variant = caster.get("aim_point")
 			var point := FirebombSkill.landing_point(caster, aim_point if aim_point is Vector3 else Vector3.INF, _aim_dir())
 			FirebombSkill.cast(caster, data, level, mult, point, is_high_tier(data.id))
-			EventBus.skill_cast.emit(data.id, slot, level, point, data.get_value(&"radius", level))
+			EventBus.skill_cast.emit(data.id, slot, level, point, tier_value(data, &"radius", level))
 		&"blade_tempest":
 			_track(data.id, TimedSkill.spawn(BladeTempestSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
+			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, tier_value(data, &"radius", level))
 		&"ground_pound":
 			GroundPoundSkill.cast(caster, data, level, mult, is_high_tier(data.id))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
+			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, tier_value(data, &"radius", level))
 		&"vortex_pull":
 			_track(data.id, TimedSkill.spawn(VortexPullSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
+			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, tier_value(data, &"radius", level))
 		&"gravity_well":
-			var well := GravityWellSkill.well_point(caster.global_position, _aim_point(), data.get_value(&"cast_range", level))
+			var well := GravityWellSkill.well_point(caster.global_position, _aim_point(), tier_value(data, &"cast_range", level))
 			_track(data.id, TimedSkill.spawn(GravityWellSkill.new(), caster, data, level, mult, well, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, well, data.get_value(&"radius", level))
+			EventBus.skill_cast.emit(data.id, slot, level, well, tier_value(data, &"radius", level))
 		&"sky_blade":
 			# The commander leaps at the same spot: it clamps its aim point the same way.
 			var target := SkyLeap.clamp_target(caster.global_position, _aim_point(), _aim_dir())
 			_track(data.id, TimedSkill.spawn(SkyBladeSkill.new(), caster, data, level, mult, target, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, target, data.get_value(&"radius", level))
+			EventBus.skill_cast.emit(data.id, slot, level, target, tier_value(data, &"radius", level))
 		&"triple_dash":
 			_track(data.id, TimedSkill.spawn(TripleDashSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"reach", level))
+			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, tier_value(data, &"reach", level))
 		&"blade_rain":
 			_track(data.id, TimedSkill.spawn(BladeRainSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
+			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, tier_value(data, &"radius", level))
 		_:
 			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, 0.0)
 	return data
@@ -327,7 +338,7 @@ func apply_swap_wait(skill_id: StringName) -> void:
 	var slot := state.active.find(skill_id)
 	if data == null or slot == -1:
 		return
-	var wait := maxf(maxf(_swap_left, 0.0), data.get_value(&"cooldown", state.get_level(skill_id)))
+	var wait := maxf(maxf(_swap_left, 0.0), cooldown_of(skill_id))
 	_cooldowns[skill_id] = wait
 	_cooldown_totals[skill_id] = wait
 	_swap_left = -1.0

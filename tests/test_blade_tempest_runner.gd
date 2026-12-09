@@ -2,6 +2,7 @@ extends Node
 ## Acceptance scene for BladeTempestSkill, the tiered burst: one turn (two on the high tier) of the
 ## Whirlwind sweep that hits each enemy in the ring as it passes and throws Sword Waves from the ring
 ## edge at even steps, while the commander spins for the burst's length.
+const SkillTestNumbers = preload("res://tests/skill_test_numbers.gd")
 
 const BLADE_TEMPEST: SkillData = preload("res://data/skills/blade_tempest.tres")
 const WHIRL_DAMAGE := 25
@@ -49,6 +50,7 @@ class DummyEnemy extends Node3D:
 
 
 func _ready() -> void:
+	SkillTestNumbers.pin()
 	print("\n=======================================================")
 	print("              BLADE TEMPEST VERIFICATION                ")
 	print("=======================================================")
@@ -64,6 +66,7 @@ func _ready() -> void:
 	print("=======================================================")
 	print("BLADE TEMPEST TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	print("=======================================================")
+	SkillTestNumbers.unpin()
 	get_tree().quit(0 if fails == 0 else 1)
 
 
@@ -122,6 +125,20 @@ func test_tier_numbers() -> void:
 	var high := BladeTempestSkill.wave_marks(true)
 	assert_true(is_equal_approx(high[5], TAU * (1.0 + 0.5 / 5.0)),
 			"the second turn's first wave sits half a step on from the first turn's")
+	# A wave leaves 0.3 m out, 0.2 m wide, and is at full width as its front leaves the ring.
+	var sweep := SwordWaveSkill.Sweep.new()
+	sweep.width = 4.0
+	sweep.start = BladeTempestSkill.WAVE_START
+	sweep.start_width = BladeTempestSkill.WAVE_START_WIDTH
+	sweep.grow_end = 3.0
+	assert_true(is_equal_approx(BladeTempestSkill.WAVE_START, 0.3) and is_equal_approx(sweep.width_at(0.3), 0.2),
+			"a wave leaves 0.3 m from the caster, 0.2 m wide")
+	assert_true(is_equal_approx(sweep.width_at(1.65), 2.1), "halfway to the ring edge it is halfway to its width")
+	assert_true(is_equal_approx(sweep.width_at(3.0), 4.0) and is_equal_approx(sweep.width_at(5.0), 4.0),
+			"it is at full width from the ring edge on")
+	sweep.start_width = -1.0
+	assert_true(is_equal_approx(sweep.width_at(0.5), 4.0), "a plain Sword Wave is full width from the start")
+	sweep.free()
 
 
 func test_head_turns_clockwise() -> void:

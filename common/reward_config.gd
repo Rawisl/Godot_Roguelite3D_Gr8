@@ -10,6 +10,9 @@ enum Tier { C, B, A, S }
 @export var rarity_levels: PackedInt32Array = PackedInt32Array([1, 5, 10, 15, 20, 30, 40, 60])
 ## Odds of C, B, A, S in percent, one row per entry of rarity_levels.
 @export var rarity_weights: Array[PackedFloat32Array] = []
+## Cooldown in seconds of an active skill held at each tier: C, B, A, S. Every level of the skill
+## uses it.
+@export var tier_cooldowns: PackedFloat32Array = PackedFloat32Array([6.0, 7.0, 8.0, 10.0])
 ## Card price by tier: C, B, A, S.
 @export var card_prices: PackedInt32Array = PackedInt32Array([100, 250, 500, 1000])
 ## First level of each reroll price, ascending, and the price from that level on.
@@ -40,6 +43,9 @@ func reroll_price(level: int) -> int:
 
 func card_price(tier: int) -> int:
 	return card_prices[tier] if tier >= 0 and tier < card_prices.size() else 0
+
+func tier_cooldown(tier: int) -> float:
+	return tier_cooldowns[clampi(tier, 0, tier_cooldowns.size() - 1)] if not tier_cooldowns.is_empty() else 0.0
 
 func tier_of(card_id: StringName) -> int:
 	return card_tiers.get(card_id, Tier.C)

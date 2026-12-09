@@ -22,12 +22,12 @@ var _query: HitboxQuery
 
 
 ## Call before adding the zone to the tree. duration is in game seconds, one tick per second.
-func setup(p_caster: Node3D, data: SkillData, level: int, p_mult: float) -> void:
+func setup(p_caster: Node3D, data: SkillData, level: int, p_mult: float, high_tier := false) -> void:
 	caster = p_caster
-	damage_per_tick = data.get_value(&"dps", level)
-	radius = data.get_value(&"radius", level)
+	damage_per_tick = data.get_tier_value(&"dps", level, high_tier)
+	radius = data.get_tier_value(&"radius", level, high_tier)
 	hit_height = data.hit_height
-	tick_count = maxi(1, roundi(data.get_value(&"duration", level) / TICK_SECONDS))
+	tick_count = maxi(1, roundi(data.get_tier_value(&"duration", level, high_tier) / TICK_SECONDS))
 	damage_mult = p_mult
 	damage_type = data.damage_type
 

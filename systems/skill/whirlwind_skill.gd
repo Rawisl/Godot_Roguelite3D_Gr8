@@ -1,23 +1,17 @@
 class_name WhirlwindSkill
 extends RefCounted
-## Whirlwind: one 360 degree sweep around the caster that hits every enemy it touches. On the high
-## tier the slam's air rush runs out as the turn ends (SWING_TIME), to wave_radius(), hits every
-## enemy inside it with wave_damage and pushes it out past its edge. The VFX takes SHRINK, HIGH_SCALE, WAVE_SCALE and SWING_TIME from here.
+## Whirlwind: one 360 degree sweep around the caster that hits every enemy it touches. Each tier
+## reads its own radius and damage (SkillData.get_tier_value). On the high tier the slam's air rush
+## runs out as the turn ends (SWING_TIME), over the same circle, hits every enemy inside it with
+## wave_damage and pushes it out past its edge. The VFX takes SHRINK and SWING_TIME from here.
 
 const SkillHitOrder = preload("res://systems/skill/skill_hit_order.gd")
-## The drawn ring is SHRINK metres inside the skill radius, HIGH_SCALE times that on the high tier,
-## whose air rush runs out to WAVE_SCALE times the ring when the turn ends, SWING_TIME after the cast.
+## The drawn ring is SHRINK metres inside the skill radius; the high tier's air rush comes when the
+## turn ends, SWING_TIME after the cast.
 const SHRINK := 0.5
-const HIGH_SCALE := 1.3
-const WAVE_SCALE := 1.6
 const SWING_TIME := 0.25
 ## Game seconds the push out of the air rush takes.
 const PUSH_TIME := 0.25
-
-
-## Radius in metres of the high tier's air rush for a skill radius.
-static func wave_radius(radius: float) -> float:
-	return maxf(radius - SHRINK, 0.5) * HIGH_SCALE * WAVE_SCALE
 
 
 ## Returns how many enemies were hit. The sweep is a cylinder around the caster: an enemy is hit when
@@ -25,14 +19,15 @@ static func wave_radius(radius: float) -> float:
 static func cast(caster: Node3D, data: SkillData, level: int, damage_mult: float = 1.0, high_tier := false) -> int:
 	if caster == null or not is_instance_valid(caster) or not caster.is_inside_tree() or data == null:
 		return 0
-	var base_damage := data.get_value(&"damage", level)
+	var base_damage := data.get_tier_value(&"damage", level, high_tier)
+	var radius := data.get_tier_value(&"radius", level, high_tier)
 	var hits := 0
-	for enemy in targets_in_radius(caster, data.get_value(&"radius", level), data.hit_height):
+	for enemy in targets_in_radius(caster, radius, data.hit_height):
 		enemy.call(&"take_damage", DamageInfo.skill_hit(base_damage, damage_mult, data.damage_type, caster, hit_direction(caster, enemy)))
 		hits += 1
 	if high_tier:
-		var wave_damage := data.get_value(&"wave_damage", level) if data.values.has(&"wave_damage") else 0.0
-		TimedSkill.later(caster, SWING_TIME, _air_rush.bind(caster, wave_radius(data.get_value(&"radius", level)),
+		var wave_damage := data.get_tier_value(&"wave_damage", level, true) if data.values.has(&"wave_damage") else 0.0
+		TimedSkill.later(caster, SWING_TIME, _air_rush.bind(caster, radius,
 				data.hit_height, data.id, wave_damage * damage_mult, data.damage_type))
 	return hits
 

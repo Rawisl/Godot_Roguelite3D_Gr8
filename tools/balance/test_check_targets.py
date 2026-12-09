@@ -91,6 +91,18 @@ class CheckTargetsTests(unittest.TestCase):
                   lambda m: f"{m.group(1)}{round(float(m.group(2)) * 1.2, 4)}")
         self.assert_error("wave 5", "strongest hit")
 
+    def test_skill_rank_cooldown(self):
+        self.edit_array("data/config/reward_config.tres", "tier_cooldowns", 0, lambda v: "5")
+        self.assert_error("tier_cooldowns")
+
+    def test_skill_damage_per_second(self):
+        self.edit("data/skills/ground_pound.tres", r'^(&"damage": PackedFloat32Array\()(\d+)', r"\g<1>400")
+        self.assert_error("skill ground_pound C level 1", "damage per second")
+
+    def test_skill_area(self):
+        self.edit("data/skills/whirlwind.tres", r'^(&"radius_high": PackedFloat32Array\()(\d+)', r"\g<1>7")
+        self.assert_error("skill whirlwind B", "radius 7")
+
     def test_structure_curve(self):
         self.edit_array("data/waves/wave_script.tres", "structure_dmg_mult", 9, lambda v: str(round(float(v) * 2, 4)))
         self.assert_error("wave 10", "structure")

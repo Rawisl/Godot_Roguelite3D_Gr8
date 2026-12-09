@@ -356,7 +356,7 @@ func _announce_slots() -> void:
 	for slot in SkillRunner.SLOT_IDS.size():
 		var id := runner.get_skill_id(slot)
 		if id != &"":
-			var total := _skill_data(id).get_value(&"cooldown", runner.get_level(slot))
+			var total := runner.cooldown_of(id)
 			EventBus.skill_cooldown_changed.emit(SkillRunner.SLOT_IDS[slot], runner.get_cooldown_left(slot), total)
 
 
