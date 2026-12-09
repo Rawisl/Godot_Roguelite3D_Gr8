@@ -195,12 +195,13 @@ jobs:
           restore-keys: godot-import-
 
       # Must finish: a half-imported project makes the later boot load empty resource paths and crash.
+      # The first pass on a clean checkout parses scripts before the class cache and the fonts exist, so
+      # it prints type and missing-resource errors that are not real. Only the second pass is judged.
       - name: Import Project Assets
         run: |
-          godot --headless --path . --import > import.log 2>&1 || true
-          # A second pass settles UID references created during the first one.
-          godot --headless --path . --import >> import.log 2>&1 || (cat import.log; exit 1)
-          if grep -E "SCRIPT ERROR|Parse Error" import.log; then exit 1; fi
+          godot --headless --path . --import > import1.log 2>&1 || true
+          godot --headless --path . --import > import2.log 2>&1 || { cat import2.log; exit 1; }
+          if grep -E "SCRIPT ERROR|Parse Error" import2.log; then exit 1; fi
 
       - name: Load Every Script, Scene and Resource
         run: |
