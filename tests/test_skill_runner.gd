@@ -216,6 +216,15 @@ func test_cooldown_clamp_and_damage_mult() -> void:
 	runner.high_tier.erase(&"whirlwind")
 	EventBus.reward_picked.emit(&"whirlwind", &"ACTIVE", 3)
 	assert_true(is_equal_approx(runner.get_cooldown_left(0), 4.3), "4.3 s left is below the total and stays")
+	var shown: Array = []
+	var on_shown := func(_slot_id: StringName, remaining: float, _total: float) -> void: shown.append(remaining)
+	EventBus.skill_cooldown_changed.connect(on_shown)
+	assert_true(runner.has_cooldown_left(), "a skill on cooldown counts as waiting")
+	runner.reset_cooldowns()
+	EventBus.skill_cooldown_changed.disconnect(on_shown)
+	assert_true(runner.get_cooldown_left(0) == 0.0 and not runner.has_cooldown_left() and runner.can_use(0),
+			"reset_cooldowns makes the skill ready at once")
+	assert_true(shown.has(0.0), "the bar is told the skill is ready")
 
 	runner.tick(10.0)
 	EventBus.reward_picked.emit(&"whirlwind", &"ACTIVE", 1)
@@ -273,9 +282,9 @@ func test_keys_and_modes() -> void:
 
 	await _press_and_step(commander, &"skill_1")
 	assert_true(enemy.health.hp == hp - 30, "Frontline: key 1 casts Whirlwind")
-	assert_true(commander.is_using_skill, "the cast locks the commander for the skill animation")
+	assert_true(commander.is_using_skill, "the cast locks the commander for its short cast")
 	assert_true(runner.get_cooldown_left(0) > 5.9, "cooldown started")
-	assert_true(not commander._skill_locks_movement, "an active slot skill does not lock movement")
+	assert_true(commander._skill_locks_movement and commander._quick_cast, "Whirlwind roots the commander for its short cast")
 
 	await get_tree().physics_frame
 	enemy.free()

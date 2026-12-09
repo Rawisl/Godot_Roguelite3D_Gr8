@@ -105,6 +105,8 @@ var _floor := 0
 var _dark_ground: Material
 var _dark_pad: Material
 var _toggles: Dictionary = {}
+## While on, every skill is ready again right after its cast.
+var _no_cooldown := false
 var _skill_ids: Array[StringName] = []
 var _skill_pick: OptionButton
 var _slot_pick: OptionButton
@@ -242,6 +244,8 @@ func _fill_commander() -> void:
 
 func _physics_process(_delta: float) -> void:
 	_steer_dummy()
+	if _no_cooldown and _runner().has_cooldown_left():
+		_runner().reset_cooldowns()
 
 
 func _process(delta: float) -> void:
@@ -696,6 +700,14 @@ func _build_globals() -> void:
 	_globals.add_child(c)
 	_button("Sword: sword_base", _cycle_sword, &"sword")
 	_button("Clear VFX", func() -> void: _fx.clear())
+	_button("Reset cooldown", func() -> void: _runner().reset_cooldowns())
+	var no_cd := CheckButton.new()
+	no_cd.text = "No cooldown"
+	no_cd.toggled.connect(func(on: bool) -> void:
+		_no_cooldown = on
+		if on:
+			_runner().reset_cooldowns())
+	_globals.add_child(no_cd)
 	_button("Floor: dark", _cycle_floor, &"floor")
 
 

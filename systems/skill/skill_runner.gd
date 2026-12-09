@@ -130,6 +130,22 @@ func is_high_tier(skill_id: StringName) -> bool:
 	return state.get_tier(skill_id, low) > low
 
 
+## Every held skill ready at once: no cooldown left, the bar shows it ready. Debug tools use it.
+func reset_cooldowns() -> void:
+	for skill_id in _cooldowns:
+		_cooldowns[skill_id] = 0.0
+	_cooldown_totals.clear()
+	_emit_all_cooldowns()
+
+
+## True while some held skill still waits on its cooldown.
+func has_cooldown_left() -> bool:
+	for skill_id in _cooldowns:
+		if _cooldowns[skill_id] > 0.0:
+			return true
+	return false
+
+
 ## Full cooldown of a held skill: the cooldown of the tier it is held at, whatever its level.
 func cooldown_of(skill_id: StringName) -> float:
 	var low := REWARD_CONFIG.tier_of(skill_id) if REWARD_CONFIG != null else 0

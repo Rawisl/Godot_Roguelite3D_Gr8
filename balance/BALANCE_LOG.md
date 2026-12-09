@@ -259,10 +259,17 @@ Damage mỗi giây cấp 1 theo `tools/balance/skill_model.py` (cd cũ theo cấ
 | Tham số | File | Cũ | Mới |
 | --- | --- | --- | --- |
 | Cd skill chủ động | `reward_config.tres` (`tier_cooldowns`, mới) | cột `cooldown` theo cấp, 5-20 s | theo rank C/B/A/S: 6 / 7 / 8 / 10 s; bỏ dòng `cooldown` trong sheet `skills` |
-| Sheet mới `target_skills` | `balance.xlsx` | không có | dps cấp 1: C 32, B 40, A 50, S 62; cấp 2 ×1.3, cấp 3 ×1.6; bán kính C 4, B 5, A 6, S 8 m; vệt chém width / range C 3 / 4, B 3.5 / 5, A 4 / 6 |
+| Sheet mới `target_skills` | `balance.xlsx` | không có | dps cấp 1: C 32, B 40, A 50, S 62; cấp 2 ×1.3, cấp 3 ×1.6; bán kính C 4, B 5, A 6, S 8 m; vệt chém width / range C 3 / 4, B 4.5 / 5, A 5 / 6 |
 | Số high tier | sheet `skills` (dòng `<khóa>_high`) | bằng số rank gốc, vùng nhân hệ số trong code | số riêng; code bỏ hệ số phóng to (Toàn Phong Trảm, Kiếm khí, Bom lửa, Toàn Phong Bạo, Tam Liên Đột) |
 | Damage mọi skill chủ động | sheet `skills` | xem `git log` | `model.py` khớp dps theo rank, giữ tỉ lệ giữa các khóa damage của skill |
 | Kiếm khí của Toàn Phong Bạo | `blade_tempest_skill.gd`, `sword_wave_skill.gd` | ra từ 0.5 m, đủ rộng ngay | ra từ 0.3 m, rộng 0.2 m, rộng dần tới đủ khi ra khỏi vòng whirlwind (hitbox và VFX) |
+| Thi triển ngắn | sheet `character` (`skill_cast_time`, mới) | Toàn Phong Trảm, Kiếm khí, Bom lửa, Chấn Địa không khóa di chuyển | đứng yên 0.3 s, chỉ dodge ngắt, hiệu ứng giữ nguyên |
+| Thi triển Kiếm Vũ, Lốc Hút, Trọng Lực Cầu | `commander.gd` | giữ chỉ huy 6.2 s (Kiếm Vũ, click phóng kiếm), 3 s, 3 s | tới khi đủ 12 kiếm (1.2 s, click không còn kết thúc chiêu), 0.5 s, tới khi quả cầu đủ cỡ (0.5 s) |
+| Dodge | `commander.gd` | ngắt chiêu và mất hiệu ứng (gom gió, Toàn Phong Bạo, Kiếm Vũ) | ngắt phần thi triển, hiệu ứng chạy tiếp; riêng Tam Liên Đột và Thiên Đao Giáng vẫn mất |
+| Lốc Hút | `vortex_pull_skill.gd` | vòng theo chỉ huy, giảm 90% sát thương nhận khi hút | vòng ở chỗ gọi, bỏ giảm sát thương |
+| Đồng hồ enrage | `boss_timer.gd` | đếm từ lúc vào BOSS_COMBAT | đếm từ lúc boss mất máu lần đầu |
+| Tam Liên Đột | `triple_dash_skill.gd` (`DASH_GAP`) | lướt cách nhau 0.4 s, chỉ bất tử lúc lướt | 0.25 s, bất tử cả chiêu |
+| Shockwave Toàn Phong Trảm (high tier) | `whirlwind_skill.gd` | 0.25 s sau khi dùng | sau khi vòng kiếm mờ hẳn (thi triển + 0.2 s), đòn riêng |
 | Kiếm Vũ | sheet `skills` (`speed_ref` 22, `speed_mult_min` 0.6, `speed_mult_max` 1.5) | damage mỗi kiếm cố định | nhân tốc độ kiếm / 22 m/s, kẹp 0.6-1.5 (phóng kiếm 60 m/s: ×1.5) |
 
 ### Số liệu sau khi đổi

@@ -1,15 +1,24 @@
 class_name WhirlwindSkill
 extends RefCounted
-## Whirlwind: one 360 degree sweep around the caster that hits every enemy it touches. Each tier
-## reads its own radius and damage (SkillData.get_tier_value). On the high tier the slam's air rush
-## runs out as the turn ends (SWING_TIME), over the same circle, hits every enemy inside it with
-## wave_damage and pushes it out past its edge. The VFX takes SHRINK and SWING_TIME from here.
+## Whirlwind: one 360 degree sweep around the caster that hits every enemy it touches with damage.
+## Each tier reads its own radius and damage (SkillData.get_tier_value). On the high tier the air
+## rush comes after the spin is over, once its sweeps have faded (rush_delay()): a second hit, with
+## wave_damage, on every enemy in the same circle, then a push out past its edge. The VFX takes
+## SHRINK, SWING_TIME and SPIN_FADE from here and shows the shockwave at the same moment.
 
 const SkillHitOrder = preload("res://systems/skill/skill_hit_order.gd")
-## The drawn ring is SHRINK metres inside the skill radius; the high tier's air rush comes when the
-## turn ends, SWING_TIME after the cast.
+## The drawn ring is SHRINK metres inside the skill radius. Without a caster to follow the swing
+## lasts SWING_TIME; its sweeps fade over SPIN_FADE once the swing ends.
 const SHRINK := 0.5
 const SWING_TIME := 0.25
+const SPIN_FADE := 0.2
+
+
+## Seconds after the cast the high tier's air rush lands: the caster's spin (its short cast,
+## quick_cast_time(), SWING_TIME without one) and the fade of the sweeps after it.
+static func rush_delay(caster: Node) -> float:
+	var spin: float = caster.call(&"quick_cast_time") if caster != null and caster.has_method(&"quick_cast_time") else SWING_TIME
+	return spin + SPIN_FADE
 ## Game seconds the push out of the air rush takes.
 const PUSH_TIME := 0.25
 
@@ -27,7 +36,7 @@ static func cast(caster: Node3D, data: SkillData, level: int, damage_mult: float
 		hits += 1
 	if high_tier:
 		var wave_damage := data.get_tier_value(&"wave_damage", level, true) if data.values.has(&"wave_damage") else 0.0
-		TimedSkill.later(caster, SWING_TIME, _air_rush.bind(caster, radius,
+		TimedSkill.later(caster, rush_delay(caster), _air_rush.bind(caster, radius,
 				data.hit_height, data.id, wave_damage * damage_mult, data.damage_type))
 	return hits
 

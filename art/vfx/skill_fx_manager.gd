@@ -30,7 +30,7 @@ extends Node
 ## hits land with them. play_blade_tempest still draws the old channelled spin for tools.
 ## Ground Pound, Vortex Pull, Gravity Well, Sky Blade, Triple Dash and Blade Rain are drawn by a
 ## SkillAreaFx made as a child here, in the equipped sword's palette. Blade Rain chases the mouse
-## cursor on the floor; a click (EventBus.skill_release_requested) sends its swords off. Triple
+## cursor on the floor; EventBus.skill_release_requested would send its swords off early. Triple
 ## Dash aims each dash where the commander aims. Sky Blade's blades set off from the commander's
 ## sword when its first cut ends (get_sky_blade_cut_time), not at the cast. Nothing is added to the commander scene. A
 ## gathering skill cut during its cast (EventBus.skill_cast_interrupted) loses its effect at once.
@@ -94,8 +94,9 @@ const TILT_PASSES := 6
 ## Seconds a new sweep takes to grow to full size, and the size it starts at as a part of it.
 @export var whirlwind_form_time := 0.15
 @export var whirlwind_start_scale := 0.35
-## Seconds the sweeps take to fade once the commander's swing ends.
-@export var whirlwind_fade_time := 0.2
+## Seconds the sweeps take to fade once the commander's swing ends; the high tier's shockwave
+## plays when they are gone, as WhirlwindSkill's air rush hits. Change it there.
+@export var whirlwind_fade_time := WhirlwindSkill.SPIN_FADE
 ## Without a sword to follow (or a commander to say when the swing ends): how long the swing
 ## lasts (Whirlwind turns once in it) and how fast the Blade Tempest channel turns, clockwise
 ## seen from above, in degrees per second.
@@ -513,12 +514,15 @@ func _update_whirlwind(fx: Dictionary) -> bool:
 	_spawn_due_sweeps(fx)
 	if fx.fade_from < 0.0 and _swing_over(fx):
 		fx.fade_from = fx.elapsed
-		if fx.get("wave", false):
-			_area.play_shockwave(fx.at - Vector3.UP * whirlwind_height, float(fx.get("wave_radius", fx.radius)),
-				current_palette())
 	for sweep: Dictionary in fx.sweeps:
 		_place_sweep(fx, sweep)
-	return fx.fade_from < 0.0 or fx.elapsed - fx.fade_from < fx.fade_len
+	var alive: bool = fx.fade_from < 0.0 or fx.elapsed - fx.fade_from < fx.fade_len
+	# The high tier's shockwave comes once the spin has faded out.
+	if not alive and fx.get("wave", false):
+		fx.wave = false
+		_area.play_shockwave(fx.at - Vector3.UP * whirlwind_height, float(fx.get("wave_radius", fx.radius)),
+			current_palette())
+	return alive
 
 
 ## Keeps the sweeps centred on the commander while it holds the sword they follow, and Blade

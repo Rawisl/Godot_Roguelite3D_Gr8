@@ -1096,17 +1096,17 @@ bestiary.skill.sword_wave.high,"kiếm khí bay xa hơn, và ngay sau nhát ngan
 bestiary.skill.firebomb.high,vùng cháy rộng hơn và cháy mạnh hơn.
 bestiary.skill.blade_tempest.high,"xoay hai vòng nhanh hơn, vòng chém rộng hơn, và mỗi vòng phóng kiếm khí ra năm hướng thay vì ba."
 bestiary.skill.ground_pound.high,mọi kẻ địch trúng đòn bị đẩy văng ra ngoài vùng đập. Boss và quân miễn đẩy lùi đứng yên.
-bestiary.skill.vortex_pull.high,"làm chậm mạnh hơn và gây nhiều sát thương hơn. Khi gió cuộn, kẻ địch bị hút vào sát Chỉ huy rồi nhận phần sát thương còn lại cùng lúc; trong lúc hút, Chỉ huy chỉ nhận một phần sát thương và không bị đẩy."
+bestiary.skill.vortex_pull.high,"vòng rộng hơn, làm chậm mạnh hơn và gây nhiều sát thương hơn. Khi gió cuộn, kẻ địch bị hút vào giữa vòng rồi nhận phần sát thương còn lại cùng lúc."
 bestiary.skill.gravity_well.high,"quả cầu và vụ nổ lớn hơn, hút kẻ địch trong vùng rộng hơn và nổ mạnh hơn. Lực hút không đổi."
 bestiary.skill.sky_blade.high,"hai lưỡi khí dài hơn, đánh vùng rộng hơn và mạnh hơn. Thời gian choáng không đổi."
 bestiary.skill.triple_dash.high,"mỗi nhát chém và vòng xoay cuối với xa hơn, nhát chém mở rộng hơn. Đường lướt không đổi."
 bestiary.skill.blade_rain.high,"gọi năm thanh kiếm to thay vì nhiều thanh nhỏ, đuổi lâu hơn, rồi kết thúc bằng một thanh đại kiếm cắm xuống: mỗi kiếm cắm đất đánh vùng nứt quanh nó, đại kiếm đánh cả vùng lớn và đẩy văng kẻ địch ra ngoài."
 bestiary.skill.ground_pound.notes,"Đập kiếm xuống đất, đánh một lần mọi kẻ địch trong vòng tròn quanh Chỉ huy. Vùng đánh rộng, hợp khi bị vây."
-bestiary.skill.vortex_pull.notes,Chỉ huy đứng gom gió một lúc. Kẻ địch trong vòng bị làm chậm và nhận sát thương Phép từng nhịp. Né hay bị ngắt khi vòng chưa mở hết thì mất chiêu.
+bestiary.skill.vortex_pull.notes,"Chỉ huy gom gió nửa giây rồi tự do, vòng gió ở lại chỗ vừa gọi. Kẻ địch trong vòng bị làm chậm và nhận sát thương Phép từng nhịp. Lướt né giữa chừng vẫn giữ chiêu; bị choáng khi vòng chưa mở hết thì mất chiêu."
 bestiary.skill.gravity_well.notes,"Mở quả cầu ở chỗ ngắm, trong tầm 13 m. Cầu hút kẻ địch trong vùng rộng vào tâm rồi nổ một lần, đánh cả vùng bằng sát thương Phép và đẩy chúng ra. Hồi chiêu dài."
 bestiary.skill.sky_blade.notes,"Chỉ huy bật nhảy tới chỗ ngắm, chém hai lưỡi khí đan chéo xuống. Lưỡi đầu đánh và làm choáng mọi kẻ địch trong vùng, lưỡi sau đánh thêm lần nữa."
-bestiary.skill.triple_dash.notes,"Lướt ba lần về phía con trỏ, mỗi lần đổi hướng theo chuột. Hai lần đầu chém hình quạt phía trước, lần cuối xoay một vòng. Không nhận sát thương khi đang lướt, và dừng lại khi đụng kẻ địch."
-bestiary.skill.blade_rain.notes,"Gọi kiếm hồn bay lên quanh Chỉ huy rồi đuổi theo con trỏ, chém kẻ địch chúng chạm vào. Nhấp chuột trái để phóng hết kiếm bay thẳng đi, mỗi kiếm đánh mỗi kẻ địch một lần. Kiếm bay càng nhanh đánh càng đau. Chỉ huy đứng yên trong lúc điều khiển kiếm."
+bestiary.skill.triple_dash.notes,"Lướt ba lần về phía con trỏ, mỗi lần đổi hướng theo chuột. Hai lần đầu chém hình quạt phía trước, lần cuối xoay một vòng. Không nhận sát thương từ lúc thi triển tới khi xong chiêu, và dừng lại khi đụng kẻ địch."
+bestiary.skill.blade_rain.notes,"Gọi kiếm hồn bay lên quanh Chỉ huy rồi đuổi theo con trỏ, chém kẻ địch chúng chạm vào. Chỉ huy chỉ đứng yên lúc gọi kiếm, sau đó kiếm tự đuổi theo con trỏ tới hết giờ rồi bay thẳng đi, mỗi kiếm đánh mỗi kẻ địch một lần. Kiếm bay càng nhanh đánh càng đau."
 bestiary.skill.tower_upgrade_arrow.notes,"Nâng ngay một Tháp cung ngẫu nhiên chưa đạt cấp 3, không tốn vàng. Mỗi cấp tháp bắn thêm một mũi tên mỗi loạt."
 bestiary.skill.tower_upgrade_cannon.notes,"Nâng ngay một Tháp pháo ngẫu nhiên chưa đạt cấp 3, không tốn vàng. Đạn to hơn và nổ rộng hơn."
 bestiary.skill.tower_wound.notes,"Mọi Tháp cung đều được. Quân trúng tên chịu thêm 5 / 10 / 20% sát thương từ mọi nguồn trong 3 giây theo cấp thẻ. Trúng lại thì làm mới thời gian, không cộng dồn."
@@ -1196,7 +1196,7 @@ Trong lúc choáng, mọi loại sát thương đều gây thêm sát thương l
 bestiary.guide.boss.3,"Hết choáng, lõi boss phát sáng. Boss di chuyển nhanh hơn và đánh dồn dập hơn.
 Ở pha này boss không còn miễn nhiễm và nhận thêm sát thương. Mọi tháp đều nhắm được boss.
 Các đòn lớn của boss đều có dấu hiệu báo trước. Lướt né, phím Space, tránh được mọi đòn."
-bestiary.guide.boss.4,"Mỗi trận boss có một đồng hồ chạy ngầm. Trước khi hết giờ sẽ có cảnh báo.
+bestiary.guide.boss.4,"Mỗi trận boss có một đồng hồ chạy ngầm, bắt đầu đếm khi boss mất máu lần đầu. Trước khi hết giờ sẽ có cảnh báo.
 Hết giờ mà boss còn sống thì boss Cuồng nộ: nhanh hơn, đánh nhanh hơn và mạnh hơn tới khi chết.
 Hạ boss đã Cuồng nộ vẫn qua được wave, nhưng vàng và uy tín từ boss chỉ còn một nửa.
 Hạ boss nhận ngay {boss_mithril} Mithril và thêm 1 lượt Sửa thành. Boss wave 5 đến 25 còn rơi một thanh kiếm mới."

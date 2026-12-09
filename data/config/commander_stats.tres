@@ -37,6 +37,7 @@ combo_hit3_attack_lock = 0.4
 input_buffer_time = 0.15
 skill_cooldown = 12
 skill_animation_time = 0.5
+skill_cast_time = 0.3
 battle_cry_radius = 6
 battle_cry_duration = 4
 battle_cry_damage_mult = 0.7

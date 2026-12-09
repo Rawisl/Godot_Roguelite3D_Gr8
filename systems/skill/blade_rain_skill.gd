@@ -1,7 +1,7 @@
 class_name BladeRainSkill
 extends TimedSkill
-## Blade Rain: small swords rise round the caster, then chase the cursor until the chase ends or a
-## click cuts it short (EventBus.skill_release_requested), when they fly straight on. The swords
+## Blade Rain: small swords rise round the caster (the commander's cast), then chase the cursor on
+## their own while the commander is free, until the chase ends, when they fly straight on. The swords
 ## are moved by the visual effect (SkillAreaFx), so this reads them from it each tick
 ## (blade_rain_blades) and hits what they touch: an enemy within HIT_RADIUS of a sword's body, only
 ## while the sword moves at MIN_SPEED or more. While they chase, a sword hits the same enemy at most

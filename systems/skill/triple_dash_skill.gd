@@ -2,7 +2,7 @@ class_name TripleDashSkill
 extends TimedSkill
 ## Triple Dash: the caster dashes three times, DASH_GAP apart, each time towards the aim point as
 ## that dash starts (its aim_dir when it has none). The caster moves itself (skill_dash): it takes
-## no damage while dashing and stops at enemies instead of passing through them. The first two
+## no damage from the cast until the skill is over and stops at enemies instead of passing through them. The first two
 ## dashes end in a slash over a cone ahead, reach metres deep and cone degrees wide, hitting each
 ## enemy in it once with slash_damage; the last runs on into a full turn that hits each enemy in the
 ## reach circle round the caster once with ring_damage. The times and lengths follow SkillAreaFx's
@@ -12,14 +12,15 @@ extends TimedSkill
 ## sweeps to the same reach and cone.
 
 const DASH_COUNT := 3
-const DASH_GAP := 0.4
+const DASH_GAP := 0.25
 const DASH_TIME := 0.2
 const DASH_LENGTH := 2.0
 ## The last dash is longer and slows into the spin: dash_time + dash_spin_time + dash_spin_pause.
 const LAST_DASH_TIME := 0.6
 const LAST_DASH_LENGTH := 3.0
-## Seconds after the cast the caster is busy with the skill: until the ring has faded.
-const BUSY_TIME := 1.85
+## Seconds the ring lives after the last dash; the caster is busy with the skill until it has faded.
+const RING_LIFE := 0.45
+const BUSY_TIME := DASH_GAP * (DASH_COUNT - 1) + LAST_DASH_TIME + RING_LIFE
 ## Extra reach of the cone's edges at an enemy, for the half width of its body.
 const BODY_RADIUS := 0.5
 

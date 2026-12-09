@@ -38,6 +38,9 @@ func _ready() -> void:
 	await test_sky_blade_follows_model()
 	await test_tier_sizes_and_marks()
 	await test_pushes()
+	await test_triple_dash_iframe()
+	await test_quick_cast()
+	await test_dodge_keeps_effects()
 	await test_vortex_pull()
 	await test_gravity_well_pull()
 	await test_boss_intro_lock()
@@ -121,8 +124,8 @@ func test_data_tables() -> void:
 	assert_true(bomb.damage_type == Enums.DamageType.BLAST, "Firebomb is BLAST")
 	# Rank C (low tier) and B (high tier): the area is the rank's at every level, damage grows by level.
 	for i in 3:
-		assert_true(is_equal_approx(wave.get_tier_value(&"width", i + 1, false), 3.0) and is_equal_approx(wave.get_tier_value(&"width", i + 1, true), 3.5),
-				"Sword Wave level %d is 3 m wide at C and 3.5 m at B" % [i + 1])
+		assert_true(is_equal_approx(wave.get_tier_value(&"width", i + 1, false), 3.0) and is_equal_approx(wave.get_tier_value(&"width", i + 1, true), 4.5),
+				"Sword Wave level %d is 3 m wide at C and 4.5 m at B" % [i + 1])
 		assert_true(is_equal_approx(wave.get_tier_value(&"range", i + 1, false), 4.0) and is_equal_approx(wave.get_tier_value(&"range", i + 1, true), 5.0),
 				"Sword Wave level %d ranges 4 m at C and 5 m at B" % [i + 1])
 		assert_true(is_equal_approx(bomb.get_tier_value(&"radius", i + 1, false), 4.0) and is_equal_approx(bomb.get_tier_value(&"radius", i + 1, true), 5.0),
@@ -180,7 +183,7 @@ func test_whirlwind_cuts_third_hit() -> void:
 	assert_true(commander.is_using_skill, "Whirlwind starts while the third hit recovers")
 	assert_true(ap.current_animation == clip, "Whirlwind plays the spinning clip")
 	assert_true(ap.current_animation_position < 0.1, "spinning clip starts again from the top (at %.2f of %.2f s)" % [ap.current_animation_position, length])
-	var anim_time: float = commander.stats.skill_animation_time if commander.stats else 0.5
+	var anim_time: float = commander.quick_cast_time()
 	assert_true(is_equal_approx(ap.get_playing_speed(), length / anim_time), "spinning clip is fitted to the cast time, not the combo speed")
 	# Most of the cast later the commander is still spinning, not back to idle.
 	ap.advance(anim_time * 0.8)
@@ -660,12 +663,113 @@ func test_pushes() -> void:
 			"the high tier Ground Pound pushes out past its circle")
 	near._nudge_offset = Vector3.ZERO
 	var whirl := load("res://data/skills/whirlwind.tres") as SkillData
+	near.health.hp = near.health.max_hp
+	var hp := near.health.hp
 	WhirlwindSkill.cast(commander, whirl, 1, 1.0, true)
-	assert_true(near._nudge_offset == Vector3.ZERO, "Whirlwind's air rush waits for the end of the turn")
-	await TimeManager.wait_game(WhirlwindSkill.SWING_TIME + 0.05)
+	var after_spin := near.health.hp
+	assert_true(after_spin < hp and near._nudge_offset == Vector3.ZERO, "the spin hits at the cast and pushes nothing")
+	var delay := WhirlwindSkill.rush_delay(commander)
+	assert_true(is_equal_approx(delay, commander.quick_cast_time() + WhirlwindSkill.SPIN_FADE),
+			"the air rush waits for the spin and the fade of its sweeps (%.2f s)" % delay)
+	await TimeManager.wait_game(delay - 0.1)
+	assert_true(near._nudge_offset == Vector3.ZERO and near.health.hp == after_spin, "no shockwave while the spin still shows")
+	await TimeManager.wait_game(0.15)
+	assert_true(near.health.hp < after_spin, "the shockwave is a second hit of its own")
 	assert_true(is_equal_approx(near._nudge_offset.length(), 5.2 + TimedSkill.PUSH_OUT_MARGIN - 2.0),
-			"the high tier Whirlwind pushes out past its 5.2 m air rush")
+			"then the high tier Whirlwind pushes out past its 5.2 m air rush")
 	near.free()
+	commander.free()
+	await get_tree().process_frame
+
+
+func test_quick_cast() -> void:
+	print("
+[GROUP] A skill with no cast of its own roots the commander for 0.3 s; only a dodge cuts it")
+	var commander := _new_commander()
+	EventBus.reward_picked.emit(&"ground_pound", &"ACTIVE", 1)
+	assert_true(is_equal_approx(commander.quick_cast_time(), 0.3), "the short cast lasts 0.3 s")
+	commander._try_skill(0)
+	assert_true(commander.is_using_skill and commander._skill_locks_movement and is_equal_approx(commander._skill_timer, 0.3),
+			"Ground Pound roots the commander for its 0.3 s cast")
+	commander.apply_stun(1.0)
+	assert_true(commander.is_using_skill and commander._quick_cast, "a stun does not cut the short cast")
+	commander.status.clear()
+	commander.free()
+	commander = _new_commander()
+	commander.aim_dir = Vector3.RIGHT
+	var enemy := _new_enemy(GRUNT, Vector3(5.0, 0, 0))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	EventBus.reward_picked.emit(&"sword_wave", &"ACTIVE", 1)
+	var before := enemy.health.hp
+	commander._try_skill(0)
+	var camera := get_viewport().get_camera_3d()
+	commander._try_dodge(camera)
+	assert_true(not commander._quick_cast and commander.is_dodging, "a dodge cuts the short cast")
+	_fly_waves(commander, 1.0)
+	assert_true(enemy.health.hp < before, "the Sword Wave sent before the dodge still flies and hits")
+	commander.free()
+	enemy.free()
+	await get_tree().process_frame
+
+
+func test_dodge_keeps_effects() -> void:
+	print("
+[GROUP] Cast times; a dodge cuts any cast and keeps the effect but Triple Dash's and Sky Blade's")
+	var cast: Dictionary = (load("res://entities/commander/commander.gd") as GDScript).get_script_constant_map()
+	assert_true(is_equal_approx(float(cast.CAST_SKILLS[&"vortex_pull"].time), 0.5), "Vortex Pull casts for 0.5 s")
+	assert_true(is_equal_approx(float(cast.CAST_SKILLS[&"gravity_well"].time), GravityWellSkill.FULL_TIME),
+			"Gravity Well casts until its sphere is full size")
+	assert_true(is_equal_approx(float(cast.HELD_SKILLS[&"blade_rain"]), BladeRainSkill.LIFT_TIME),
+			"Blade Rain holds the commander only while its swords rise")
+	var commander := _new_commander()
+	var cut: Array[StringName] = []
+	var on_cut := func(id: StringName) -> void: cut.append(id)
+	EventBus.skill_cast_interrupted.connect(on_cut)
+	for id: StringName in [&"blade_rain", &"vortex_pull", &"gravity_well", &"blade_tempest", &"whirlwind"]:
+		commander._cut_effect(id, true)
+	assert_true(cut.is_empty(), "a dodge leaves the effect of every other skill playing")
+	commander._cut_effect(&"triple_dash", true)
+	commander._cut_effect(&"sky_blade", true)
+	assert_true(cut == [&"triple_dash", &"sky_blade"], "a dodge takes Triple Dash's and Sky Blade's effect away")
+	cut.clear()
+	commander._cut_effect(&"vortex_pull", false)
+	assert_true(cut == [&"vortex_pull"], "a stun still cuts the effect")
+	EventBus.skill_cast_interrupted.disconnect(on_cut)
+	commander.is_using_skill = true
+	commander._spin_loop_left = 0.5
+	assert_true(commander._dodge_cuts_skill(), "a dodge may cut Blade Tempest's spin")
+	commander._spin_loop_left = 0.0
+	commander._start_held_skill(&"blade_rain")
+	assert_true(commander._dodge_cuts_skill() and is_equal_approx(commander._skill_timer, BladeRainSkill.LIFT_TIME),
+			"a dodge may cut Blade Rain's summon, which lasts until the swords have risen")
+	commander._end_skill()
+	commander.free()
+	await get_tree().process_frame
+
+
+func test_triple_dash_iframe() -> void:
+	print("
+[GROUP] Triple Dash: short gaps between the dashes, no damage taken until it is over")
+	assert_true(is_equal_approx(TripleDashSkill.DASH_GAP, 0.25) and TripleDashSkill.DASH_GAP - TripleDashSkill.DASH_TIME <= 0.05 + 0.0001,
+			"a dash starts 0.25 s after the last, 0.05 s after it ends")
+	assert_true(is_equal_approx(TripleDashSkill.BUSY_TIME, TripleDashSkill.ring_time() + TripleDashSkill.RING_LIFE),
+			"the commander is busy until the ring has faded (%.2f s)" % TripleDashSkill.BUSY_TIME)
+	var commander := _new_commander()
+	commander.is_using_skill = true
+	commander._start_held_skill(&"triple_dash")
+	var hp: int = commander.health.hp
+	commander.take_damage(DamageInfo.new(10, Enums.DamageType.SLASH))
+	assert_true(commander.health.hp == hp, "no damage from the cast on, before the first dash")
+	commander.skill_dash(0, Vector3.RIGHT, TripleDashSkill.DASH_LENGTH, TripleDashSkill.DASH_TIME)
+	commander._end_skill_dash()
+	commander.take_damage(DamageInfo.new(10, Enums.DamageType.SLASH))
+	assert_true(commander.health.hp == hp, "no damage between two dashes")
+	commander.take_damage(DamageInfo.new(10, Enums.DamageType.TRUE))
+	assert_true(commander.health.hp == hp - 10, "TRUE damage still lands")
+	commander._end_skill()
+	commander.take_damage(DamageInfo.new(10, Enums.DamageType.SLASH))
+	assert_true(commander.health.hp < hp - 10, "damage lands again once the skill is over")
 	commander.free()
 	await get_tree().process_frame
 
@@ -701,12 +805,11 @@ func test_vortex_pull() -> void:
 		high.tick(0.05)
 	var ticks := before - enemy.health.hp
 	assert_true(ticks > 0 and ticks < 73 / 2 + 3, "the high tier ticks until the streaks (got %d)" % ticks)
-	assert_true(commander._skill_guard_left > 0.0, "the caster is guarded while the high tier pulls")
+	assert_true(commander._skill_guard_left <= 0.0, "the caster takes full damage while the high tier pulls")
 	high.tick(0.1)
 	var total := before - enemy.health.hp
 	assert_true(total >= 70 and total <= 76, "the burst brings the rest of the high tier's 73 damage (got %d)" % total)
 	high.free()
-	commander.end_skill_guard()
 	enemy.health.hp = enemy.health.max_hp
 
 	before = enemy.health.hp
@@ -719,8 +822,7 @@ func test_vortex_pull() -> void:
 		if is_instance_valid(cut) and not cut.is_queued_for_deletion():
 			cut.tick(0.05)
 	var cut_total := before - enemy.health.hp
-	assert_true(cut_total >= 70 and cut_total <= 76 and commander._skill_guard_left <= 0.0,
-			"cut, the high tier plays on as the low tier: all its damage in ticks, no guard (got %d)" % cut_total)
+	assert_true(cut_total >= 70 and cut_total <= 76, "cut after the full circle, the high tier still deals its 73 damage (got %d)" % cut_total)
 	var early := TimedSkill.spawn(VortexPullSkill.new(), commander, data, 1, 1.0, Vector3.ZERO, true) as VortexPullSkill
 	early.set_physics_process(false)
 	early.tick(0.6)

@@ -86,7 +86,7 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 @export var dash_count := 3
 @export var dash_length := 2.0
 @export var dash_time := 0.2
-@export var dash_gap := 0.4
+@export var dash_gap := TripleDashSkill.DASH_GAP
 ## Each dash but the last ends in a Whirlwind sweep across a cone ahead: its reach, the cone
 ## (degrees), its height, seconds the sweep takes to cross it and seconds it lives in all. The
 ## first sweeps from the caster's right to its left (counter-clockwise seen from above), as its
@@ -107,7 +107,7 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 @export var dash_ring_radius := 3.0
 @export var dash_ring_degrees := 390.0
 @export var dash_ring_sweep_time := 0.3
-@export var dash_ring_life := 0.45
+@export var dash_ring_life := TripleDashSkill.RING_LIFE
 ## High tier: the slam's air rush from the last sweep starts once the sweep has turned half a
 ## turn and reaches dash_wave_radius metres.
 @export var dash_wave_radius := 6.6

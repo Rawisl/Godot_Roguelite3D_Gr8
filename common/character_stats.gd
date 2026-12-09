@@ -64,6 +64,9 @@ const MAX_INT := 9223372036854775807
 @export_group("Skill - Battle Cry")
 @export var skill_cooldown: float = 12.0
 @export var skill_animation_time: float = 0.5
+## Seconds an active skill with no cast of its own (its effect starts at the cast) roots the
+## commander. Only a dodge cuts it, and the skill's effect stays.
+@export var skill_cast_time: float = 0.3
 @export var battle_cry_radius: float = 6.0
 @export var battle_cry_duration: float = 4.0
 @export var battle_cry_damage_mult: float = 0.7

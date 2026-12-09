@@ -26,6 +26,6 @@ values = Dictionary[StringName, PackedFloat32Array]({
 &"wave_interval": PackedFloat32Array(0.17, 0.12, 0.095),
 &"whirl_damage": PackedFloat32Array(155, 200, 245),
 &"whirl_damage_high": PackedFloat32Array(110, 140, 175),
-&"width": PackedFloat32Array(3.5, 3.5, 3.5),
-&"width_high": PackedFloat32Array(4, 4, 4)
+&"width": PackedFloat32Array(4.5, 4.5, 4.5),
+&"width_high": PackedFloat32Array(5, 5, 5)
 })
