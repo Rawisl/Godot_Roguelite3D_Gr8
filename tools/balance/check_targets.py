@@ -45,7 +45,7 @@ def read_config(root: Path) -> dict:
                  "boss_wave_interval", "wave_max_enemy_types", "victory_wave", "cycle_trickle_interval",
                  "boss_escort_count"):
         config[name] = float(exports[name][1])
-    for name in ("boss_hp_scale", "gold_wave_points", "gold_mult_points"):
+    for name in ("boss_hp_scale", "boss_dmg_scale", "gold_wave_points", "gold_mult_points"):
         config[name] = _numbers(exports[name][1])
     return config
 
@@ -97,7 +97,8 @@ def load(root: Path) -> model.Run:
         _numbers(rewards["xp_mult"]), _numbers(rewards["gold_mult"]),
         model.read_reward_config(root / "data" / "config" / "reward_config.tres"),
         read_config(root), model.boss_xp_values(boss_dir),
-        {boss: model.boss_parts(boss, boss_dir) for boss in model.BOSS_ROTATION})
+        {boss: model.boss_parts(boss, boss_dir) for boss in model.BOSS_ROTATION},
+        {boss: model.boss_strongest_hit(boss, boss_dir) for boss in model.BOSS_ROTATION})
 
 
 # --------------------------------------------------------------------------- checks
@@ -212,6 +213,15 @@ def check_bosses(run: model.Run) -> list[str]:
         if not low <= seconds <= high:
             errors.append(f"wave {wave}: boss {model.boss_of_wave(wave, run.config)} takes the average player "
                           f"{seconds:.1f} s, target {low:.0f}-{high:.0f} s")
+    damage = run.config["boss_dmg_scale"]
+    for index, wave in enumerate(range(interval, len(run.targets.level_end) + 1, interval)):
+        cap = model.boss_hit_cap(run, wave)
+        if cap is None:
+            continue
+        hit = model.boss_hit(run, wave, damage[index] if index < len(damage) else 1.0)
+        if hit > cap:
+            errors.append(f"wave {wave}: boss {model.boss_of_wave(wave, run.config)} strongest hit {hit}, "
+                          f"cap {cap:.1f} ({run.targets.boss_hit_cap[wave]:.0%} of {cap / run.targets.boss_hit_cap[wave]:.0f} health)")
     return errors
 
 

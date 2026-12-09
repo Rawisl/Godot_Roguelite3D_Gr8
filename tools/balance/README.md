@@ -70,7 +70,7 @@ python tools/balance/generate.py           # sinh .tres như thường
 python tools/balance/check_targets.py      # kiểm mọi mục tiêu trên file game sẽ nạp
 ```
 
-`model.py` in kèm `GameConfig.boss_hp_scale`; số này và tỉ lệ thẻ trong `data/config/reward_config.tres`, trần cấp trong `data/config/meta_shop/cmd_level_cap.tres` sửa tay. `check_targets.py` đọc file `.tres`, `game_config.gd` và hai file trên (không đọc sheet số), in mỗi mục tiêu trượt một dòng và thoát mã 1.
+`model.py` in kèm `GameConfig.boss_hp_scale` và `GameConfig.boss_dmg_scale`; số này và tỉ lệ thẻ trong `data/config/reward_config.tres`, trần cấp trong `data/config/meta_shop/cmd_level_cap.tres` sửa tay. `check_targets.py` đọc file `.tres`, `game_config.gd` và hai file trên (không đọc sheet số), in mỗi mục tiêu trượt một dòng và thoát mã 1.
 
 ## Kiểm thử
 

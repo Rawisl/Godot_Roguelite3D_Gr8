@@ -55,6 +55,8 @@ func _ready() -> void:
 	await test_no_clear_while_boss_pending()
 	await test_post_boss_prep_needs_clean_map()
 	await test_boss_wave_over_live_wave()
+	for wave in [5, 10, 15, 20]:
+		await test_boss_damage_scaled(wave)
 
 	GameConfig.wave_cycle_enabled = cycle_was
 	SaveManager.set_repository(real_repo)
@@ -198,6 +200,34 @@ func test_boss_wave_escorts_spawn_together() -> void:
 	var normal := wm.generate_wave_composition(4, 7)
 	assert_true(normal.size() > GameConfig.boss_escort_count, "A normal wave keeps its full schedule")
 	wm.free()
+
+
+## The boss's hits take the wave dmg_mult times GameConfig.boss_dmg_scale, so its strongest hit drops.
+func test_boss_damage_scaled(wave: int) -> void:
+	print("
+[CASE] test_boss_damage_scaled wave %d" % wave)
+	await _setup(wave)
+	EventBus.next_wave_requested.emit()
+	_spawn(_escorts_needed())
+	var boss := _boss() as BossEnemy
+	assert_true(boss != null, "Wave %d boss is out" % wave)
+	if boss == null:
+		await _teardown()
+		return
+	var wave_mult: float = _wm.get_wave_mults(wave).y
+	var scale: float = _wm.boss_dmg_scale(wave)
+	assert_true(scale < 1.0, "Wave %d boss has a damage factor under 1" % wave)
+	assert_true(is_equal_approx(boss.wave_dmg_mult, wave_mult * scale), "Wave %d boss damage is the wave factor times the boss factor" % wave)
+	var fields: Array[StringName] = [&"stomp_damage", &"normal_attack_damage", &"combo_slash_damage", &"combo_stab_damage"]
+	if boss.data is CentipedeBossData:
+		fields = [&"la_damage", &"la3_damage", &"combo_hit_damage", &"combo_finisher_damage", &"roll_damage", &"charge_roll_damage"]
+	var strongest := 0
+	for field in fields:
+		strongest = maxi(strongest, int(boss.data.get(field)))
+	var hit := boss._scale_attack_damage(strongest)
+	assert_true(hit == roundi(strongest * wave_mult * scale) and hit < roundi(strongest * wave_mult),
+		"Wave %d strongest hit %d is below the unscaled %d" % [wave, hit, roundi(strongest * wave_mult)])
+	await _teardown()
 
 
 func test_intro_cannot_be_skipped() -> void:

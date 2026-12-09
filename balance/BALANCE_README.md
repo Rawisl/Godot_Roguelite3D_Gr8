@@ -15,7 +15,7 @@ Sheet trong `balance.xlsx` (`generate.py` không đọc các sheet này):
 | `target_groups` | Nhóm C/B/A của từng quân, vị trí trong nhóm (`hp_factor`), trần damage một đòn theo % máu chỉ huy |
 | `target_roster` | Quân của từng khối 5 wave và wave quân mới ra lần đầu |
 | `target_gold` | Số reroll và số thẻ gold một wave phải đủ mua, kèm khoảng chấp nhận |
-| `target_boss` | Hệ số `hp_tune` nhân vào máu boss model tính cho từng wave boss, đặt theo thời gian hạ boss đo được ở người chơi thật (thiếu dòng thì là 1) |
+| `target_boss` | Hệ số `hp_tune` nhân vào máu boss model tính cho từng wave boss, đặt theo thời gian hạ boss đo được ở người chơi thật (thiếu dòng thì là 1); `max_hit_pct` là trần đòn mạnh nhất của boss theo phần `commander_hp`, máu tối đa của chỉ huy đo trong report bot ở wave đó (trung vị `commander_max_hp`); để trống `max_hit_pct` thì không giới hạn, để trống `commander_hp` thì dùng máu model tính ở cấp đầu wave |
 
 Khóa chính trong `targets`:
 
@@ -33,7 +33,7 @@ Khóa chính trong `targets`:
 
 Đường cấp cuối mỗi khối: wave 5 cấp 15, wave 10 cấp 28, wave 15 cấp 33, wave 20 cấp 39, wave 25 cấp 42, wave 30 cấp 45.
 
-Những số không đi qua `generate.py` thì sửa tay và `check_targets.py` vẫn kiểm: `GameConfig.boss_hp_scale` (model in ra khi chạy), độ hiếm thẻ và giá reroll trong `data/config/reward_config.tres`, trần cấp trong `cmd_level_cap.tres`.
+Những số không đi qua `generate.py` thì sửa tay và `check_targets.py` vẫn kiểm: `GameConfig.boss_hp_scale` và `GameConfig.boss_dmg_scale` (model in ra khi chạy), độ hiếm thẻ và giá reroll trong `data/config/reward_config.tres`, trần cấp trong `cmd_level_cap.tres`.
 
 ## 2. Model
 
@@ -45,6 +45,7 @@ Những số không đi qua `generate.py` thì sửa tay và `check_targets.py` 
 - Roster: giữ tổng `spawn_cost` mỗi wave như kịch bản cũ, quân mới ra 2 con ở wave đầu, các loại khác xoay vòng trong khối, tối đa 5 loại mỗi wave.
 - XP và gold mỗi wave: `xp_mult`, `gold_mult` sao cho người chơi mẫu đi đúng đường cấp và đủ gold cho số reroll và thẻ của `target_gold`. Wave thường tính thêm dòng quân nhả nền của chu kỳ wave: 1 con mỗi `cycle_trickle_interval` giây trong `spawn_duration` của wave. Thưởng dọn sớm (tối đa 200 gold và 3 Mithril mỗi chu kỳ, không XP) cố ý không tính.
 - Máu boss: `boss_hp_scale` sao cho người chơi trung bình hạ boss trong `boss_avg_seconds`, nhân `hp_tune` của wave đó trong `target_boss`. `check_targets.py` dời khoảng `boss_seconds_min/max` theo cùng hệ số.
+- Damage boss: `boss_dmg_scale` hạ đòn mạnh nhất của boss (sau khi nhân `dmg_mult` của wave, chưa tính enrage) xuống dưới `max_hit_pct` của `commander_hp`, làm tròn xuống số nguyên; wave không có trần giữ 1. Hiện là 15% cho 4 boss đầu (wave 5-20). Hazard Trial nhân thêm hệ số này trước `hazard_boss_damage_mult`.
 - Wave boss: không dùng `budget`, chỉ có boss và `GameConfig.boss_escort_count` (4) quân hộ tống, mỗi loại một con theo vòng, loại mới trước. Trong game cả 4 ra cùng lúc (không chia nhóm, không giãn theo `spawn_duration`) và boss ra ngay sau con cuối; wave boss sinh ngẫu nhiên sau wave 30 cũng cắt còn 4.
 - Damage vào công trình: ngoài đường `structure_dmg_mult` của wave, mỗi quân có `structure_damage_mult` riêng (cột trong sheet `enemies`, mặc định 1). Assassin là 0.5 vì nó bỏ qua chỉ huy và đi thẳng vào thành.
 
@@ -60,7 +61,7 @@ python tools/balance/check_targets.py        # kiểm mọi mục tiêu trên fi
 python -m unittest discover -s tools/balance -p "test_*.py"
 ```
 
-`model.py` in kèm `GameConfig.boss_hp_scale` để chép vào `autoload/game_config.gd`. `check_targets.py` in mỗi mục tiêu trượt một dòng và thoát mã 1.
+`model.py` in kèm `GameConfig.boss_hp_scale` và `GameConfig.boss_dmg_scale` để chép vào `autoload/game_config.gd`. `check_targets.py` in mỗi mục tiêu trượt một dòng và thoát mã 1.
 
 ## 4. Bot chơi cả run: `tests/wave_bot.tscn`
 

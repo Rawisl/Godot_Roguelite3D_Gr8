@@ -86,6 +86,11 @@ class CheckTargetsTests(unittest.TestCase):
                   lambda m: f"{m.group(1)}{round(float(m.group(2)) * 1.2, 4)}")
         self.assert_error("wave 5", "boss")
 
+    def test_boss_hit_cap(self):
+        self.edit("autoload/game_config.gd", r"^(@export var boss_dmg_scale: Array\[float\] = \[)([\d.]+)",
+                  lambda m: f"{m.group(1)}{round(float(m.group(2)) * 1.2, 4)}")
+        self.assert_error("wave 5", "strongest hit")
+
     def test_structure_curve(self):
         self.edit_array("data/waves/wave_script.tres", "structure_dmg_mult", 9, lambda v: str(round(float(v) * 2, 4)))
         self.assert_error("wave 10", "structure")

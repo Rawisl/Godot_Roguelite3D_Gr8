@@ -322,7 +322,8 @@ func _spawn_room_boss(room: HazardRoom) -> void:
 	boss.in_hazard_trial = true
 	boss.spawn_grace = false
 	boss.is_in_spawn_zone = false
-	wave_manager.apply_wave_scale_to(boss, _wave, wave_manager.boss_hp_scale(_wave), GameConfig.hazard_boss_damage_mult)
+	wave_manager.apply_wave_scale_to(boss, _wave, wave_manager.boss_hp_scale(_wave),
+			wave_manager.boss_dmg_scale(_wave) * GameConfig.hazard_boss_damage_mult)
 	add_child(boss)
 	var centre := room.get_commander_spawn()
 	if centre != null:

@@ -15,8 +15,11 @@ Target sheets (generate.py does not read them):
   target_roster  wave_from, wave_to, enemy_id, first_wave (0 when the unit came in an earlier block)
   target_gold    wave_from, wave_to, rerolls, cards, rerolls_min, rerolls_max, cards_min, cards_max:
                  what the gold of one wave should buy (the model aims at rerolls and cards)
-  target_boss    wave, hp_tune: factor on the boss health the model works out for that boss wave,
-                 set from measured kill times where the average-player model is off (1 when missing)
+  target_boss    wave, hp_tune, max_hit_pct, commander_hp: hp_tune is a factor on the boss health the
+                 model works out for that boss wave, set from measured kill times where the average-player
+                 model is off (1 when missing); max_hit_pct caps the boss's strongest hit at that share of
+                 commander_hp, the commander's max health measured on that wave (no cap when empty; the
+                 model's health at the start of the wave when commander_hp is empty)
 
 Run:        python tools/balance/model.py              (writes the enemies, waves and wave_rewards sheets)
 Dry run:    python tools/balance/model.py --dry-run    (prints the report, writes nothing)
@@ -47,6 +50,13 @@ BOSS_ROTATION = ("bulwark", "skeletal_centipede")
 BOSS_IDS = set(BOSS_ROTATION)
 # BossData.xp_value when the boss file does not set it.
 BOSS_XP_DEFAULT = 30
+# Single-hit damage fields each boss uses; stomp chain and combo slam deal at most stomp_damage.
+BOSS_HIT_FIELDS = {
+    "bulwark": ("stomp_damage", "normal_attack_damage", "combo_slash_damage", "combo_stab_damage"),
+    "skeletal_centipede": ("la_damage", "la3_damage", "combo_hit_damage", "combo_finisher_damage",
+                           "roll_damage", "charge_roll_damage"),
+}
+BOSS_SCRIPTS = (ROOT / "common" / "boss_data.gd", ROOT / "common" / "centipede_boss_data.gd")
 
 
 # --------------------------------------------------------------------------- targets
@@ -88,6 +98,8 @@ class Targets:
     roster: list[RosterRow] = field(default_factory=list)
     gold: list[GoldRow] = field(default_factory=list)
     boss_tune: dict[int, float] = field(default_factory=dict)  # boss wave -> hp_tune
+    boss_hit_cap: dict[int, float] = field(default_factory=dict)  # boss wave -> max_hit_pct
+    boss_hero_hp: dict[int, int] = field(default_factory=dict)  # boss wave -> measured commander max health
 
     def hp_tune(self, wave: int) -> float:
         return self.boss_tune.get(wave, 1.0)
@@ -125,7 +137,12 @@ def read_targets(book) -> Targets:
         for row in _rows(book, "target_gold")
     ]
     if "target_boss" in book.sheetnames:
-        targets.boss_tune = {int(row["wave"]): float(row["hp_tune"]) for row in _rows(book, "target_boss")}
+        rows = _rows(book, "target_boss")
+        targets.boss_tune = {int(row["wave"]): float(row["hp_tune"]) for row in rows}
+        targets.boss_hit_cap = {int(row["wave"]): float(row["max_hit_pct"]) for row in rows
+                                if row.get("max_hit_pct") is not None}
+        targets.boss_hero_hp = {int(row["wave"]): int(row["commander_hp"]) for row in rows
+                                if row.get("commander_hp") is not None}
     return targets
 
 
@@ -506,6 +523,7 @@ class Run:
     config: dict
     boss_xp: dict[str, int]
     bosses: dict[str, tuple[int, int]] = field(default_factory=dict)  # boss id -> armor_hp, core_hp
+    boss_hits: dict[str, int] = field(default_factory=dict)  # boss id -> strongest hit before scaling
 
     def rows_of(self, wave: int) -> list[dict]:
         return [row for row in self.wave_rows if row["wave"] == wave]
@@ -545,7 +563,8 @@ def load_run(book_path: Path) -> Run:
     return Run(targets, stats, enemies, wave_rows,
                [float(row["xp_mult"]) for row in rewards], [float(row["gold_mult"]) for row in rewards],
                read_reward_config(REWARD_CONFIG), game_numbers(), boss_xp_values(),
-               {boss: boss_parts(boss) for boss in BOSS_ROTATION})
+               {boss: boss_parts(boss) for boss in BOSS_ROTATION},
+               {boss: boss_strongest_hit(boss) for boss in BOSS_ROTATION})
 
 
 def _write_column(sheet, key_column: str, values: dict, columns: list[str]) -> None:
@@ -631,6 +650,55 @@ def boss_parts(boss_id: str, boss_dir: Path = BOSS_DIR) -> tuple[int, int]:
     raise ValueError(f"{BOSS_DIR}: no boss with id {boss_id}")
 
 
+def boss_strongest_hit(boss_id: str, boss_dir: Path = BOSS_DIR) -> int:
+    """Largest single-hit damage of a boss before wave scaling, script defaults where the file keeps them."""
+    defaults: dict[str, str] = {}
+    for script in BOSS_SCRIPTS:
+        defaults.update({name: value[1] for name, value in generate.parse_exports(script).items()})
+    for path in sorted(Path(boss_dir).glob("*.tres")):
+        text = path.read_text(encoding="utf-8")
+        if re.search(r'^id = &"' + re.escape(boss_id) + '"', text, re.M) is None:
+            continue
+        hits = []
+        for name in BOSS_HIT_FIELDS[boss_id]:
+            found = re.search(r"^" + name + r" = (\d+)", text, re.M)
+            hits.append(int(found.group(1)) if found else int(defaults[name]))
+        return max(hits)
+    raise ValueError(f"{BOSS_DIR}: no boss with id {boss_id}")
+
+
+def boss_wave_dmg_mult(run: Run, wave: int) -> float:
+    row = next(row for row in run.rows_of(wave) if row["enemy_id"] in BOSS_IDS)
+    return float(row["dmg_mult"])
+
+
+def boss_hit_cap(run: Run, wave: int) -> float | None:
+    """Most damage the wave's boss may deal in one hit, None when target_boss sets no cap."""
+    pct = run.targets.boss_hit_cap.get(wave)
+    if pct is None:
+        return None
+    hero = run.targets.boss_hero_hp.get(wave) or hero_hp(level_start(run.targets, wave), run.stats)
+    return pct * hero
+
+
+def boss_hit(run: Run, wave: int, scale: float) -> int:
+    """Strongest hit of the wave's boss, rounded as BossEnemy._scale_attack_damage does (no enrage)."""
+    raw = run.boss_hits[boss_of_wave(wave, run.config)] * boss_wave_dmg_mult(run, wave) * scale
+    return max(1, int(math.floor(raw + 0.5)))
+
+
+def boss_dmg_scale(run: Run) -> list[float]:
+    """GameConfig.boss_dmg_scale: one factor per boss wave that brings the boss's strongest hit down to
+    max_hit_pct of the commander's health; 1 where there is no cap or the hit is already under it."""
+    result = []
+    for wave in _boss_waves(run):
+        cap = boss_hit_cap(run, wave)
+        raw = run.boss_hits[boss_of_wave(wave, run.config)] * boss_wave_dmg_mult(run, wave)
+        # The game rounds the hit, so aim at the whole number under the cap.
+        result.append(1.0 if cap is None or raw <= math.floor(cap) else math.floor(math.floor(cap) / raw * 10000) / 10000)
+    return result
+
+
 def boss_wave_hp_mult(run: Run, wave: int) -> float:
     row = next(row for row in run.rows_of(wave) if row["enemy_id"] in BOSS_IDS)
     return float(row["hp_mult"])
@@ -665,13 +733,18 @@ def boss_hp_scale(run: Run) -> list[float]:
 
 
 def boss_report(run: Run) -> list[str]:
-    """Lines for the hand-edited numbers: boss_hp_scale for GameConfig and each boss's kill times."""
+    """Lines for the hand-edited numbers: boss_hp_scale and boss_dmg_scale for GameConfig, each boss's
+    kill times and strongest hit."""
     scales = boss_hp_scale(run)
-    lines = [f"GameConfig.boss_hp_scale = {scales}"]
+    damage = boss_dmg_scale(run)
+    lines = [f"GameConfig.boss_hp_scale = {scales}", f"GameConfig.boss_dmg_scale = {damage}"]
     for index, wave in enumerate(_boss_waves(run)):
         times = [boss_kill_seconds(run, wave, scales[index], skill) for skill in (1.25, 1.0, 0.63)]
+        cap = boss_hit_cap(run, wave)
         lines.append(f"wave {wave:2} {boss_of_wave(wave, run.config)}: health {boss_health(run, wave, scales[index])}, "
-                     f"strong/average/weak {times[0]:.1f}/{times[1]:.1f}/{times[2]:.1f} s")
+                     f"strong/average/weak {times[0]:.1f}/{times[1]:.1f}/{times[2]:.1f} s, "
+                     f"strongest hit {boss_hit(run, wave, damage[index])}"
+                     + (f" (cap {cap:.1f})" if cap is not None else ""))
     return lines
 
 

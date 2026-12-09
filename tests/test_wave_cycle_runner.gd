@@ -285,6 +285,10 @@ func test_boss_hp_scale() -> void:
 	assert_true(is_equal_approx(wm.boss_hp_scale(10), GameConfig.boss_hp_scale[1]), "The second boss uses the second factor")
 	var past := GameConfig.boss_wave_interval * (GameConfig.boss_hp_scale.size() + 1)
 	assert_true(is_equal_approx(wm.boss_hp_scale(past), 1.0), "Bosses past the list keep the wave HP")
+	assert_true(is_equal_approx(wm.boss_dmg_scale(5), GameConfig.boss_dmg_scale[0]), "First boss uses the first damage factor")
+	assert_true(is_equal_approx(wm.boss_dmg_scale(20), GameConfig.boss_dmg_scale[3]), "The fourth boss uses the fourth damage factor")
+	var past_dmg := GameConfig.boss_wave_interval * (GameConfig.boss_dmg_scale.size() + 1)
+	assert_true(is_equal_approx(wm.boss_dmg_scale(past_dmg), 1.0), "Bosses past the list keep the wave damage")
 	wm.free()
 
 

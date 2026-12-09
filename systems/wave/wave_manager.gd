@@ -1688,7 +1688,7 @@ func _spawn_boss(wave_num: int) -> void:
 	boss_inst.is_in_spawn_zone = true
 	boss_inst.lane_path = get_zone_lane_curve(_main_zone)
 
-	apply_wave_scale_to(boss_inst, wave_num, boss_hp_scale(wave_num))
+	apply_wave_scale_to(boss_inst, wave_num, boss_hp_scale(wave_num), boss_dmg_scale(wave_num))
 
 	if enemy_container != null and is_instance_valid(enemy_container):
 		enemy_container.add_child(boss_inst)
@@ -1706,9 +1706,18 @@ func _spawn_boss(wave_num: int) -> void:
 
 ## Extra HP factor of the boss of wave_num, from GameConfig.boss_hp_scale by boss order.
 func boss_hp_scale(wave_num: int) -> float:
+	return _boss_factor(GameConfig.boss_hp_scale, wave_num)
+
+
+## Extra damage factor of the boss of wave_num, from GameConfig.boss_dmg_scale by boss order.
+func boss_dmg_scale(wave_num: int) -> float:
+	return _boss_factor(GameConfig.boss_dmg_scale, wave_num)
+
+
+func _boss_factor(factors: Array[float], wave_num: int) -> float:
 	var index: int = maxi(0, floori(float(wave_num) / float(maxi(1, GameConfig.boss_wave_interval))) - 1)
-	if index < GameConfig.boss_hp_scale.size():
-		return GameConfig.boss_hp_scale[index]
+	if index < factors.size():
+		return factors[index]
 	return 1.0
 
 

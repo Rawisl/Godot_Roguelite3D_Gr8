@@ -235,6 +235,8 @@ Báo cáo bot 20 run (seed 1-20, 30 wave) và 76 run người chơi từ bảng 
 | `boss_escort_count` (mới) | `autoload/game_config.gd` | hộ tống theo nửa budget, boss ra sau nửa số quân | 4 hộ tống, ra cùng lúc, boss ra ngay sau |
 | `hp_tune` (sheet mới `target_boss`) | `balance.xlsx` | 1 | wave 5 0.85, 10 0.8, 15 1.15, 20 1.25, 25 1.5, 30 1.4 |
 | `boss_hp_scale` | `autoload/game_config.gd` | 0.579 / 0.5147 xen kẽ | 0.4922, 0.4118, 0.6659, 0.6434, 0.8686, 0.7206 |
+| `max_hit_pct`, `commander_hp` (cột mới, sheet `target_boss`) | `balance.xlsx` | không có | 0.15 ở wave 5, 10, 15, 20; máu chỉ huy trung vị trong report bot 225 / 465 / 560 / 685 |
+| `boss_dmg_scale` (mới) | `autoload/game_config.gd` | boss nhận đủ `dmg_mult` của wave | 0.647, 0.6666, 0.5283, 0.5619, 1, 1: đòn mạnh nhất wave 5/10/15/20 từ 51/104/159/182 xuống 33/69/84/102 |
 | `structure_damage_mult` (cột mới) | `balance.xlsx` sheet `enemies` | 1 | Assassin 0.5, các quân khác 1 |
 | Undead `revive_hp_pct` (cột mới) / `revive_dmg_mult` | `balance.xlsx` sheet `enemies` | hồi sinh đầy máu, damage ×1.5 | hồi sinh 50% máu, damage ×1 |
 | `blade_rain.hit_interval` | `balance.xlsx` sheet `skills` | 0.3 s | 1 s |

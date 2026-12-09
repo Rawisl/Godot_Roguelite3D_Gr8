@@ -1,5 +1,6 @@
 from contextlib import closing
 from pathlib import Path
+import math
 import shutil
 import tempfile
 import unittest
@@ -198,6 +199,29 @@ class WaveModelTests(unittest.TestCase):
         self.assertAlmostEqual(tuned[0], plain[0] * 0.5, places=3)
         self.assertAlmostEqual(tuned[1], plain[1] * 2.0, places=3)
         self.assertEqual(tuned[2:], plain[2:])
+
+    def test_boss_strongest_hit_under_cap(self):
+        run = self.result
+        scales = model.boss_dmg_scale(run)
+        self.assertEqual(model.boss_strongest_hit("bulwark"), 30)
+        self.assertEqual(model.boss_strongest_hit("skeletal_centipede"), 30)
+        for index, wave in enumerate(range(5, 31, 5)):
+            cap = model.boss_hit_cap(run, wave)
+            if cap is None:
+                self.assertEqual(scales[index], 1.0, f"wave {wave}")
+                continue
+            hit = model.boss_hit(run, wave, scales[index])
+            self.assertLessEqual(hit, cap, f"wave {wave}")
+            # The factor only goes as low as the cap needs.
+            self.assertGreaterEqual(hit, math.floor(cap) - 1, f"wave {wave}")
+
+    def test_boss_hit_cap_uses_measured_health(self):
+        run = model.load_run(self.book_path)
+        run.targets.boss_hit_cap = {5: 0.15}
+        run.targets.boss_hero_hp = {5: 200}
+        self.assertAlmostEqual(model.boss_hit_cap(run, 5), 30.0)
+        run.targets.boss_hero_hp = {}
+        self.assertAlmostEqual(model.boss_hit_cap(run, 5), 0.15 * model.hero_hp(model.level_start(run.targets, 5), run.stats))
 
     def test_enemy_stats_written(self):
         enemies = self.result.enemies
