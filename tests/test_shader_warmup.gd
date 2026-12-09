@@ -51,6 +51,9 @@ func _ready() -> void:
 	test_preload_paths()
 	await test_preload_a_few_a_frame_then_finish()
 	await test_preload_hook()
+	test_stage_reads_the_run_light()
+	await test_stage_draws_and_frees()
+	await test_boot_hook()
 	await test_hook_off_does_nothing()
 	await test_hook_runs_once_for_the_run()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -384,6 +387,72 @@ func test_preload_hook() -> void:
 	ScreenManager.run_preload = null
 	ScreenManager.preload_on_boot = false
 	ScreenManager.shader_warmup_list = saved_list
+	await get_tree().process_frame
+
+
+func test_stage_reads_the_run_light() -> void:
+	var arena := load(WarmupStage.ARENA_SCENE) as PackedScene
+	var level := load(WarmupStage.LEVEL_SCENE) as PackedScene
+	var env: Environment = WarmupStage.node_properties(arena, &"Environment").get(&"environment")
+	_check(env != null and env.fog_enabled, "stage_reads_the_run_light: the arena's environment, fog on")
+	var sun := WarmupStage.node_properties(level, &"DirectionalLight3D")
+	_check(sun.get(&"shadow_enabled", false) == true, "stage_reads_the_run_light: the run level's sun casts shadows")
+	_check(WarmupStage.node_properties(level, &"NoSuchNode").is_empty(), "stage_reads_the_run_light: a missing node gives nothing")
+
+
+func test_stage_draws_and_frees() -> void:
+	var root := Node3D.new()
+	get_tree().root.add_child(root)
+	var stage := WarmupStage.new()
+	stage.list = _small_list()
+	root.add_child(stage)
+	var camera := root.get_viewport().get_camera_3d()
+	var lights := stage.find_children("*", "DirectionalLight3D", true, false)
+	var envs := stage.find_children("*", "WorldEnvironment", true, false)
+	_check(camera != null and stage.is_ancestor_of(camera) and lights.size() == 1 and envs.size() == 1,
+			"stage_draws_and_frees: a camera, the sun and the environment of the run")
+	_check(stage.find_children("*", "ShaderWarmup", true, false).size() == 1, "stage_draws_and_frees: the list is drawn there")
+	await stage.finished
+	await get_tree().process_frame
+	_check(not is_instance_valid(stage), "stage_draws_and_frees: the stage goes once drawn")
+	root.queue_free()
+	await get_tree().process_frame
+
+
+func test_boot_hook() -> void:
+	var stage := _stage(true)
+	var saved_scene := get_tree().current_scene
+	var saved_list: ShaderWarmupList = ScreenManager.shader_warmup_list
+	get_tree().current_scene = stage
+	ScreenManager.shader_warmup_list = _small_list()
+	ScreenManager.warm_shaders_on_first_run = false
+	ScreenManager._shaders_warmed = false
+	ScreenManager._boot_warmed_shadow = -1
+	await ScreenManager.warm_at_boot()
+	_check(ScreenManager._boot_warmed_shadow == -1, "boot_hook: off, boot draws nothing")
+	ScreenManager.warm_shaders_on_first_run = true
+	await ScreenManager.warm_at_boot()
+	var shadow := int(QualitySettings.current(&"shadow_quality"))
+	_check(ScreenManager._boot_warmed_shadow == shadow, "boot_hook: on, boot draws the list and keeps its shadow row")
+	var lists: Array[ShaderWarmupList] = []
+	var record := func(node: Node) -> void:
+		if node is ShaderWarmup:
+			lists.append((node as ShaderWarmup).list)
+	stage.child_entered_tree.connect(record)
+	await ScreenManager._warm_shaders(RUN_SCENE)
+	_check(lists.size() == 1 and lists[0] != ScreenManager.shader_warmup_list and lists[0].scenes.is_empty(),
+			"boot_hook: the first run then warms only its own tree")
+	ScreenManager._shaders_warmed = false
+	ScreenManager._boot_warmed_shadow = shadow + 1
+	await ScreenManager._warm_shaders(RUN_SCENE)
+	_check(lists.size() == 2 and lists[1] == ScreenManager.shader_warmup_list,
+			"boot_hook: a shadow row changed since boot draws the whole list again")
+	stage.child_entered_tree.disconnect(record)
+	ScreenManager.warm_shaders_on_first_run = false
+	ScreenManager._boot_warmed_shadow = -1
+	ScreenManager.shader_warmup_list = saved_list
+	get_tree().current_scene = saved_scene
+	stage.queue_free()
 	await get_tree().process_frame
 
 

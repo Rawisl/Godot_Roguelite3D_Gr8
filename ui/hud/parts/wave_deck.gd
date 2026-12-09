@@ -94,6 +94,7 @@ var _show: Control
 var _show_cards: Array[FlipCard] = []
 var _show_wave := 0
 var _show_tween: Tween
+var _warm_draw: Control
 var _pulse_tween: Tween
 
 
@@ -112,6 +113,7 @@ func _ready() -> void:
 	EventBus.enemy_spawned.connect(_track)
 	EventBus.weapon_gained.connect(func(_id: StringName) -> void: _owned_weapons += 1)
 	EventBus.run_started.connect(reset)
+	add_to_group(ShaderWarmup.UI_GROUP)
 	if PhoneInput.enabled:
 		z_index = 1
 		_list.resized.connect(_place_mobile_list)
@@ -481,32 +483,82 @@ func _start_show(wave_index: int, drawn: Array[Dictionary]) -> void:
 	title.add_theme_color_override(&"font_outline_color", title_outline)
 	title.add_theme_constant_override(&"outline_size", 6)
 	_show.add_child(title)
-	var cards: Array[FlipCard] = []
-	for entry in drawn:
-		cards.append(_make_card(entry))
-	var card_size := cards[0].card_size
-	var margin := cards[0].margin
 	var deck_rect := get_global_rect()
 	var left := deck_rect.position.x
 	title.size = Vector2(320, 28)
 	title.position = Vector2(left, deck_rect.end.y + 4.0)
 	var top := title.position.y + title.size.y + 4.0
-	var columns := draw_grid_columns(cards.size(), left, screen.x)
-	for i in cards.size():
-		var card := cards[i]
+	var columns := draw_grid_columns(drawn.size(), left, screen.x)
+	var spots: Array[Vector2] = []
+	for i in drawn.size():
 		var cell := Vector2(i % columns, floorf(float(i) / float(columns)))
-		card.position = Vector2(left, top) + cell * (card_size + Vector2.ONE * draw_gap) - margin
-		_show.add_child(card)
-		if _reduced_motion:
-			card.angle = 0.0
-		else:
-			card.flip_up(flip_gap * i)
-	_show_cards = cards
-	var turned := 0.0 if _reduced_motion else flip_gap * (cards.size() - 1) + cards[0].flip_time
+		spots.append(Vector2(left, top) + cell * (draw_card_size + Vector2.ONE * draw_gap) - _draw_margin())
+	_show_cards = []
+	var first := _add_draw_card(drawn[0], spots[0], 0.0)
+	var turned := 0.0 if _reduced_motion else flip_gap * (drawn.size() - 1) + first.flip_time
 	_show_tween = _real_tween(_show)
 	_show_tween.tween_interval(turned + hold_time)
 	_show_tween.tween_callback(_scatter)
 	AudioManager.play(&"wave_deck_draw")
+	# One card a frame after the first: each card builds two viewports, and a whole wave of them
+	# at once held up the frame the wave started in. A card is built long before its turn to flip.
+	var show := _show
+	var tween := _show_tween
+	var started := Time.get_ticks_usec()
+	for i in range(1, drawn.size()):
+		await get_tree().process_frame
+		# Ended, replaced or skipped meanwhile: the cards left are not drawn.
+		if _show != show or _show_tween != tween:
+			return
+		var waited := (Time.get_ticks_usec() - started) / 1000000.0
+		_add_draw_card(drawn[i], spots[i], maxf(flip_gap * i - waited, 0.0))
+
+
+func _add_draw_card(entry: Dictionary, spot: Vector2, delay: float) -> FlipCard:
+	var card := _make_card(entry)
+	card.position = spot
+	_show.add_child(card)
+	if _reduced_motion:
+		card.angle = 0.0
+	else:
+		card.flip_up(delay)
+	_show_cards.append(card)
+	return card
+
+
+## ShaderWarmup builds one drawn card of each kind under the run's white screen, so the first
+## wave does not build their viewports, fonts and pictures cold. end_warm_up() takes them away.
+func warm_up() -> void:
+	end_warm_up()
+	_warm_draw = Control.new()
+	_warm_draw.name = "WarmDraw"
+	_warm_draw.top_level = true
+	_warm_draw.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_warm_draw)
+	for kind: FlipCard.Kind in [FlipCard.Kind.ENEMY, FlipCard.Kind.BOSS, FlipCard.Kind.CURSE]:
+		var card := FlipCard.new()
+		card.card_size = draw_card_size
+		card.margin = _draw_margin()
+		card.picture_only = true
+		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.kind = kind
+		card.title = "Wave"
+		card.count = 1
+		card.portrait = _portrait(&"grunt")
+		card.angle = 0.0
+		_warm_draw.add_child(card)
+
+
+func end_warm_up() -> void:
+	if is_instance_valid(_warm_draw):
+		_warm_draw.queue_free()
+	_warm_draw = null
+
+
+## Room around a drawn card for its near edge when it turns.
+func _draw_margin() -> Vector2:
+	# The near edge of a small card needs less room when it turns.
+	return Vector2.ONE * ceilf(draw_card_size.x * 0.35)
 
 
 ## Cards a row in the draw grid for count cards: draw_columns, or draw_wide_columns when the
@@ -525,8 +577,7 @@ func draw_grid_columns(count: int, left: float, screen_width: float) -> int:
 func _make_card(entry: Dictionary) -> FlipCard:
 	var card := FlipCard.new()
 	card.card_size = draw_card_size
-	# The near edge of a small card needs less room when it turns.
-	card.margin = Vector2.ONE * ceilf(draw_card_size.x * 0.35)
+	card.margin = _draw_margin()
 	card.picture_only = true
 	# Clicks go through the cards to the battle behind them.
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
