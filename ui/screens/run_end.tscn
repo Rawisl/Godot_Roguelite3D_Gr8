@@ -2,46 +2,242 @@
 
 [ext_resource type="Script" uid="uid://kektgv000ide" path="res://ui/screens/run_end.gd" id="1_v82ie"]
 [ext_resource type="PackedScene" path="res://ui/screens/parts/stat_tile.tscn" id="2_tile"]
-[ext_resource type="Script" path="res://ui/screens/parts/ink_rank.gd" id="3_rank"]
-[ext_resource type="Script" path="res://ui/screens/parts/end_icon.gd" id="4_icon"]
+[ext_resource type="Script" uid="uid://cyibtupjty33k" path="res://ui/screens/parts/ink_rank.gd" id="3_rank"]
 [ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Bold.ttf" id="5_bold"]
+[ext_resource type="FontVariation" path="res://ui/theme/fonts/castle_serif_vi.tres" id="6_castle"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Regular.ttf" id="7_regular"]
+[ext_resource type="Script" path="res://ui/screens/parts/rolling_number.gd" id="8_roll"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-bg_color = Color(0.16470589, 0.07058824, 0.078431375, 0.97)
+[sub_resource type="StyleBoxFlat" id="panel"]
+bg_color = Color(0.2471, 0.2039, 0.1725, 0.98)
 border_width_left = 4
 border_width_top = 4
 border_width_right = 4
 border_width_bottom = 4
-border_color = Color(0.7019608, 0.14901961, 0.11764706, 1)
-corner_radius_top_left = 34
-corner_radius_top_right = 34
-corner_radius_bottom_right = 34
-corner_radius_bottom_left = 34
-shadow_color = Color(0, 0, 0, 0.45)
-shadow_size = 18
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pill"]
-content_margin_left = 30.0
-content_margin_top = 8.0
-content_margin_right = 30.0
-content_margin_bottom = 8.0
-bg_color = Color(0.2627451, 0.09803922, 0.10980392, 1)
-corner_radius_top_left = 30
-corner_radius_top_right = 30
-corner_radius_bottom_right = 30
-corner_radius_bottom_left = 30
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_chip"]
-content_margin_left = 18.0
-content_margin_top = 14.0
-content_margin_right = 18.0
-content_margin_bottom = 14.0
-bg_color = Color(0.2627451, 0.09803922, 0.10980392, 1)
-border_color = Color(0.9098039, 0.7647059, 0.2901961, 1)
+border_color = Color(0.9686, 0.8941, 0.749, 1)
 corner_radius_top_left = 22
 corner_radius_top_right = 22
 corner_radius_bottom_right = 22
 corner_radius_bottom_left = 22
+corner_detail = 6
+shadow_color = Color(0, 0, 0, 0.55)
+shadow_size = 34
+shadow_offset = Vector2(0, 20)
+
+[sub_resource type="StyleBoxFlat" id="ribbon"]
+content_margin_left = 48.0
+content_margin_top = 16.0
+content_margin_right = 48.0
+content_margin_bottom = 16.0
+bg_color = Color(0.3686, 0.102, 0.08627, 1)
+border_width_bottom = 3
+border_color = Color(0.9686, 0.8941, 0.749, 0.35)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="stats"]
+content_margin_left = 12.0
+content_margin_top = 14.0
+content_margin_right = 12.0
+content_margin_bottom = 14.0
+bg_color = Color(0, 0, 0, 0.25)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0, 0, 0, 0.35)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="gold_strip"]
+content_margin_left = 30.0
+content_margin_top = 14.0
+content_margin_right = 30.0
+content_margin_bottom = 18.0
+bg_color = Color(0.9098, 0.7608, 0.3529, 0.1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.9098, 0.7608, 0.3529, 0.45)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+corner_detail = 6
+
+[sub_resource type="StyleBoxLine" id="divider"]
+color = Color(0.9686, 0.8941, 0.749, 0.18)
+thickness = 2
+vertical = true
+
+[sub_resource type="StyleBoxFlat" id="record"]
+content_margin_left = 22.0
+content_margin_top = 12.0
+content_margin_right = 22.0
+content_margin_bottom = 14.0
+bg_color = Color(0, 0, 0, 0.22)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="tip"]
+content_margin_left = 4.0
+content_margin_top = 20.0
+content_margin_right = 4.0
+content_margin_bottom = 14.0
+bg_color = Color(0, 0, 0, 0)
+border_width_bottom = 0
+border_color = Color(0.9686, 0.8941, 0.749, 0.2)
+
+[sub_resource type="StyleBoxFlat" id="primary"]
+content_margin_left = 40.0
+content_margin_top = 12.0
+content_margin_right = 40.0
+content_margin_bottom = 12.0
+bg_color = Color(1, 0.7843, 0.2392, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.3529, 0.2275, 0.06275, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+corner_detail = 6
+shadow_color = Color(0.3529, 0.2275, 0.06275, 1)
+shadow_size = 0
+shadow_offset = Vector2(0, 5)
+
+[sub_resource type="StyleBoxFlat" id="primary_hover"]
+content_margin_left = 40.0
+content_margin_top = 12.0
+content_margin_right = 40.0
+content_margin_bottom = 12.0
+bg_color = Color(1, 0.8627, 0.451, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.3529, 0.2275, 0.06275, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+corner_detail = 6
+shadow_color = Color(0.3529, 0.2275, 0.06275, 1)
+shadow_size = 0
+shadow_offset = Vector2(0, 5)
+
+[sub_resource type="StyleBoxFlat" id="primary_pressed"]
+content_margin_left = 40.0
+content_margin_top = 12.0
+content_margin_right = 40.0
+content_margin_bottom = 12.0
+bg_color = Color(0.8549, 0.6392, 0.1686, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.3529, 0.2275, 0.06275, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+corner_detail = 6
+shadow_color = Color(0.3529, 0.2275, 0.06275, 1)
+shadow_size = 0
+shadow_offset = Vector2(0, 1)
+
+[sub_resource type="StyleBoxFlat" id="secondary"]
+content_margin_left = 34.0
+content_margin_top = 12.0
+content_margin_right = 34.0
+content_margin_bottom = 12.0
+bg_color = Color(0.1098, 0.1216, 0.149, 0.85)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.9686, 0.8941, 0.749, 0.55)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="secondary_hover"]
+content_margin_left = 34.0
+content_margin_top = 12.0
+content_margin_right = 34.0
+content_margin_bottom = 12.0
+bg_color = Color(0.2706, 0.2196, 0.1294, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.9098, 0.7608, 0.3529, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="focus"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.9686, 0.8941, 0.749, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+corner_detail = 6
+draw_center = false
+expand_margin_left = 4.0
+expand_margin_top = 4.0
+expand_margin_right = 4.0
+expand_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="off"]
+content_margin_left = 34.0
+content_margin_top = 12.0
+content_margin_right = 34.0
+content_margin_bottom = 12.0
+bg_color = Color(0.1647, 0.1843, 0.2275, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.102, 0.1137, 0.1412, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="formula"]
+content_margin_left = 18.0
+content_margin_top = 14.0
+content_margin_right = 18.0
+content_margin_bottom = 14.0
+bg_color = Color(0, 0, 0, 0.25)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 6
+
+[sub_resource type="StyleBoxEmpty" id="none"]
 
 [node name="RunEnd" type="Control" unique_id=297996740]
 texture_filter = 2
@@ -61,235 +257,596 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.050980393, 0.05882353, 0.07058824, 1)
+color = Color(0.05098, 0.05882, 0.07451, 1)
 
-[node name="Panel" type="Panel" parent="."]
+[node name="Panel" type="PanelContainer" parent="."]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(1120, 0)
 layout_mode = 1
-anchors_preset = 5
+anchors_preset = 8
 anchor_left = 0.5
+anchor_top = 0.5
 anchor_right = 0.5
-offset_left = -480.0
-offset_top = 70.0
-offset_right = 480.0
-offset_bottom = 1010.0
-grow_horizontal = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
-
-[node name="Margin" type="MarginContainer" parent="Panel"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_bottom = -120.0
+anchor_bottom = 0.5
+offset_left = -560.0
+offset_right = 560.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
-theme_override_constants/margin_left = 40
-theme_override_constants/margin_top = 30
-theme_override_constants/margin_right = 40
-theme_override_constants/margin_bottom = 10
+theme_override_styles/panel = SubResource("panel")
 
-[node name="Rows" type="VBoxContainer" parent="Panel/Margin"]
+[node name="Body" type="VBoxContainer" parent="Panel"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 0
 
-[node name="Result" type="Label" parent="Panel/Margin/Rows"]
+[node name="Ribbon" type="PanelContainer" parent="Panel/Body"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.4627451, 0.40784314, 1)
-theme_override_colors/font_outline_color = Color(0.05490196, 0.03137255, 0.03529412, 1)
-theme_override_constants/outline_size = 10
+mouse_filter = 2
+theme_override_styles/panel = SubResource("ribbon")
+
+[node name="RibbonBox" type="VBoxContainer" parent="Panel/Body/Ribbon"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Result" type="Label" parent="Panel/Body/Ribbon/RibbonBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9294, 0.7216, 1)
+theme_override_colors/font_shadow_color = Color(0.102, 0.04314, 0.03137, 0.85)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 4
+theme_override_fonts/font = ExtResource("6_castle")
+theme_override_font_sizes/font_size = 70
+horizontal_alignment = 1
+
+[node name="CauseHolder" type="CenterContainer" parent="Panel/Body/Ribbon/RibbonBox"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Cause" type="PanelContainer" parent="Panel/Body/Ribbon/RibbonBox/CauseHolder"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("none")
+
+[node name="CauseText" type="Label" parent="Panel/Body/Ribbon/RibbonBox/CauseHolder/Cause"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9686, 0.8941, 0.749, 0.78)
+theme_override_fonts/font = ExtResource("7_regular")
+theme_override_font_sizes/font_size = 25
+
+[node name="Content" type="MarginContainer" parent="Panel/Body"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 48
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 48
+theme_override_constants/margin_bottom = 30
+
+[node name="Rows" type="VBoxContainer" parent="Panel/Body/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 18
+
+[node name="Hero" type="HBoxContainer" parent="Panel/Body/Content/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 40
+alignment = 1
+
+[node name="HeroText" type="VBoxContainer" parent="Panel/Body/Content/Rows/Hero"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = -18
+
+[node name="HeroLabel" type="Label" parent="Panel/Body/Content/Rows/Hero/HeroText"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
 theme_override_fonts/font = ExtResource("5_bold")
-theme_override_font_sizes/font_size = 54
-text = "Result"
-horizontal_alignment = 1
-text_overrun_behavior = 3
-
-[node name="CauseHolder" type="CenterContainer" parent="Panel/Margin/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Cause" type="PanelContainer" parent="Panel/Margin/Rows/CauseHolder"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_pill")
-
-[node name="CauseText" type="Label" parent="Panel/Margin/Rows/CauseHolder/Cause"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.9490196, 0.7882353, 0.7764706, 1)
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 24
 horizontal_alignment = 1
 
-[node name="RankRow" type="HBoxContainer" parent="Panel/Margin/Rows"]
+[node name="HeroWave" type="Label" parent="Panel/Body/Content/Rows/Hero/HeroText"]
 unique_name_in_owner = true
 layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 26
+theme_override_colors/font_color = Color(1, 0.9294, 0.7216, 1)
+theme_override_colors/font_shadow_color = Color(0.102, 0.04314, 0.03137, 0.85)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 5
+theme_override_fonts/font = ExtResource("6_castle")
+theme_override_font_sizes/font_size = 116
+text = "7"
+horizontal_alignment = 1
 
-[node name="Rank" type="Control" parent="Panel/Margin/Rows/RankRow"]
+[node name="RankRow" type="HBoxContainer" parent="Panel/Body/Content/Rows/Hero"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(190, 190)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 20
+
+[node name="Rank" type="Control" parent="Panel/Body/Content/Rows/Hero/RankRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(170, 170)
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("3_rank")
 
-[node name="RankSide" type="VBoxContainer" parent="Panel/Margin/Rows/RankRow"]
+[node name="RankSide" type="VBoxContainer" parent="Panel/Body/Content/Rows/Hero/RankRow"]
 layout_mode = 2
-size_flags_horizontal = 3
 size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="RankLabel" type="Label" parent="Panel/Body/Content/Rows/Hero/RankRow/RankSide"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
+theme_override_fonts/font = ExtResource("7_regular")
+theme_override_font_sizes/font_size = 21
+autowrap_mode = 3
+
+[node name="Record" type="PanelContainer" parent="Panel/Body/Content/Rows/Hero/RankRow/RankSide"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("record")
+
+[node name="RecordText" type="VBoxContainer" parent="Panel/Body/Content/Rows/Hero/RankRow/RankSide/Record"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="RecordTitle" type="Label" parent="Panel/Body/Content/Rows/Hero/RankRow/RankSide/Record/RecordText"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9098, 0.7608, 0.3529, 1)
+theme_override_fonts/font = ExtResource("5_bold")
+theme_override_font_sizes/font_size = 22
+
+[node name="RecordValue" type="Label" parent="Panel/Body/Content/Rows/Hero/RankRow/RankSide/Record/RecordText"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_fonts/font = ExtResource("5_bold")
+theme_override_font_sizes/font_size = 27
+
+[node name="StatsBar" type="PanelContainer" parent="Panel/Body/Content/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("stats")
+
+[node name="Tiles" type="HBoxContainer" parent="Panel/Body/Content/Rows/StatsBar"]
+layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
 
-[node name="RankLabel" type="Label" parent="Panel/Margin/Rows/RankRow/RankSide"]
+[node name="WavesTile" parent="Panel/Body/Content/Rows/StatsBar/Tiles" instance=ExtResource("2_tile")]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
 
-[node name="Record" type="PanelContainer" parent="Panel/Margin/Rows/RankRow/RankSide"]
+[node name="Divider1" type="VSeparator" parent="Panel/Body/Content/Rows/StatsBar/Tiles"]
+layout_mode = 2
+theme_override_styles/separator = SubResource("divider")
+
+[node name="TimeTile" parent="Panel/Body/Content/Rows/StatsBar/Tiles" instance=ExtResource("2_tile")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Divider2" type="VSeparator" parent="Panel/Body/Content/Rows/StatsBar/Tiles"]
+layout_mode = 2
+theme_override_styles/separator = SubResource("divider")
+
+[node name="KillsTile" parent="Panel/Body/Content/Rows/StatsBar/Tiles" instance=ExtResource("2_tile")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Divider3" type="VSeparator" parent="Panel/Body/Content/Rows/StatsBar/Tiles"]
+layout_mode = 2
+theme_override_styles/separator = SubResource("divider")
+
+[node name="LevelTile" parent="Panel/Body/Content/Rows/StatsBar/Tiles" instance=ExtResource("2_tile")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="PrestigeStrip" type="PanelContainer" parent="Panel/Body/Content/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_chip")
+theme_override_styles/panel = SubResource("gold_strip")
 
-[node name="Row" type="HBoxContainer" parent="Panel/Margin/Rows/RankRow/RankSide/Record"]
+[node name="PrestigeBox" type="VBoxContainer" parent="Panel/Body/Content/Rows/PrestigeStrip"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 16
 
-[node name="RecordIcon" type="Control" parent="Panel/Margin/Rows/RankRow/RankSide/Record/Row"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(64, 64)
+[node name="PrestigeTop" type="HBoxContainer" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox"]
 layout_mode = 2
-size_flags_vertical = 4
 mouse_filter = 2
-script = ExtResource("4_icon")
-kind = 6
-disc_colour = Color(0, 0, 0, 0)
+theme_override_constants/separation = 18
 
-[node name="Text" type="VBoxContainer" parent="Panel/Margin/Rows/RankRow/RankSide/Record/Row"]
+[node name="PrestigeTitle" type="Label" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/PrestigeTop"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.9098, 0.7608, 0.3529, 1)
+theme_override_fonts/font = ExtResource("5_bold")
+theme_override_font_sizes/font_size = 30
+
+[node name="Balance" type="VBoxContainer" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/PrestigeTop"]
+unique_name_in_owner = true
+layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 theme_override_constants/separation = 0
 
-[node name="RecordTitle" type="Label" parent="Panel/Margin/Rows/RankRow/RankSide/Record/Row/Text"]
+[node name="BalanceLabel" type="Label" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/PrestigeTop/Balance"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.9490196, 0.9372549, 0.9019608, 1)
+theme_override_colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
+theme_override_fonts/font = ExtResource("7_regular")
+theme_override_font_sizes/font_size = 21
+horizontal_alignment = 2
+
+[node name="BalanceRow" type="HBoxContainer" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/PrestigeTop/Balance"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+alignment = 2
+
+[node name="BalanceNumber" type="HBoxContainer" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/PrestigeTop/Balance/BalanceRow"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+script = ExtResource("8_roll")
+
+[node name="Digit1" type="Control" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/PrestigeTop/Balance/BalanceRow/BalanceNumber"]
+clip_contents = true
+custom_minimum_size = Vector2(24, 50)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Now" type="Label" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/PrestigeTop/Balance/BalanceRow/BalanceNumber/Digit1"]
+layout_mode = 0
+offset_right = 24.0
+offset_bottom = 50.0
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
 theme_override_fonts/font = ExtResource("5_bold")
-theme_override_font_sizes/font_size = 30
+theme_override_font_sizes/font_size = 42
+horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="RecordValue" type="Label" parent="Panel/Margin/Rows/RankRow/RankSide/Record/Row/Text"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 22
+[node name="Next" type="Label" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/PrestigeTop/Balance/BalanceRow/BalanceNumber/Digit1"]
+layout_mode = 0
+offset_right = 24.0
+offset_bottom = 50.0
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_fonts/font = ExtResource("5_bold")
+theme_override_font_sizes/font_size = 42
+horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="Tiles" type="GridContainer" parent="Panel/Margin/Rows"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/h_separation = 16
-theme_override_constants/v_separation = 16
-columns = 2
-
-[node name="WavesTile" parent="Panel/Margin/Rows/Tiles" instance=ExtResource("2_tile")]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="TimeTile" parent="Panel/Margin/Rows/Tiles" instance=ExtResource("2_tile")]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="KillsTile" parent="Panel/Margin/Rows/Tiles" instance=ExtResource("2_tile")]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="LevelTile" parent="Panel/Margin/Rows/Tiles" instance=ExtResource("2_tile")]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="PrestigeTile" parent="Panel/Margin/Rows" instance=ExtResource("2_tile")]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="Tip" type="PanelContainer" parent="Panel/Margin/Rows"]
-unique_name_in_owner = true
+[node name="Digit2" type="Control" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/PrestigeTop/Balance/BalanceRow/BalanceNumber"]
+clip_contents = true
+custom_minimum_size = Vector2(24, 50)
 layout_mode = 2
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_chip")
 
-[node name="Row" type="HBoxContainer" parent="Panel/Margin/Rows/Tip"]
+[node name="Now" type="Label" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/PrestigeTop/Balance/BalanceRow/BalanceNumber/Digit2"]
+layout_mode = 0
+offset_right = 24.0
+offset_bottom = 50.0
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_fonts/font = ExtResource("5_bold")
+theme_override_font_sizes/font_size = 42
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Next" type="Label" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/PrestigeTop/Balance/BalanceRow/BalanceNumber/Digit2"]
+layout_mode = 0
+offset_right = 24.0
+offset_bottom = 50.0
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_fonts/font = ExtResource("5_bold")
+theme_override_font_sizes/font_size = 42
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Digit3" type="Control" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/PrestigeTop/Balance/BalanceRow/BalanceNumber"]
+clip_contents = true
+custom_minimum_size = Vector2(24, 50)
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 16
 
-[node name="TipIcon" type="Control" parent="Panel/Margin/Rows/Tip/Row"]
-custom_minimum_size = Vector2(44, 44)
+[node name="Now" type="Label" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/PrestigeTop/Balance/BalanceRow/BalanceNumber/Digit3"]
+layout_mode = 0
+offset_right = 24.0
+offset_bottom = 50.0
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_fonts/font = ExtResource("5_bold")
+theme_override_font_sizes/font_size = 42
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Next" type="Label" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/PrestigeTop/Balance/BalanceRow/BalanceNumber/Digit3"]
+layout_mode = 0
+offset_right = 24.0
+offset_bottom = 50.0
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_fonts/font = ExtResource("5_bold")
+theme_override_font_sizes/font_size = 42
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Digit4" type="Control" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/PrestigeTop/Balance/BalanceRow/BalanceNumber"]
+clip_contents = true
+custom_minimum_size = Vector2(24, 50)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Now" type="Label" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/PrestigeTop/Balance/BalanceRow/BalanceNumber/Digit4"]
+layout_mode = 0
+offset_right = 24.0
+offset_bottom = 50.0
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_fonts/font = ExtResource("5_bold")
+theme_override_font_sizes/font_size = 42
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Next" type="Label" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/PrestigeTop/Balance/BalanceRow/BalanceNumber/Digit4"]
+layout_mode = 0
+offset_right = 24.0
+offset_bottom = 50.0
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_fonts/font = ExtResource("5_bold")
+theme_override_font_sizes/font_size = 42
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Digit5" type="Control" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/PrestigeTop/Balance/BalanceRow/BalanceNumber"]
+clip_contents = true
+custom_minimum_size = Vector2(24, 50)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Now" type="Label" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/PrestigeTop/Balance/BalanceRow/BalanceNumber/Digit5"]
+layout_mode = 0
+offset_right = 24.0
+offset_bottom = 50.0
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_fonts/font = ExtResource("5_bold")
+theme_override_font_sizes/font_size = 42
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Next" type="Label" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/PrestigeTop/Balance/BalanceRow/BalanceNumber/Digit5"]
+layout_mode = 0
+offset_right = 24.0
+offset_bottom = 50.0
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_fonts/font = ExtResource("5_bold")
+theme_override_font_sizes/font_size = 42
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Digit6" type="Control" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/PrestigeTop/Balance/BalanceRow/BalanceNumber"]
+clip_contents = true
+custom_minimum_size = Vector2(24, 50)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Now" type="Label" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/PrestigeTop/Balance/BalanceRow/BalanceNumber/Digit6"]
+layout_mode = 0
+offset_right = 24.0
+offset_bottom = 50.0
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_fonts/font = ExtResource("5_bold")
+theme_override_font_sizes/font_size = 42
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Next" type="Label" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/PrestigeTop/Balance/BalanceRow/BalanceNumber/Digit6"]
+layout_mode = 0
+offset_right = 24.0
+offset_bottom = 50.0
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_fonts/font = ExtResource("5_bold")
+theme_override_font_sizes/font_size = 42
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Digit7" type="Control" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/PrestigeTop/Balance/BalanceRow/BalanceNumber"]
+clip_contents = true
+custom_minimum_size = Vector2(24, 50)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Now" type="Label" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/PrestigeTop/Balance/BalanceRow/BalanceNumber/Digit7"]
+layout_mode = 0
+offset_right = 24.0
+offset_bottom = 50.0
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_fonts/font = ExtResource("5_bold")
+theme_override_font_sizes/font_size = 42
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Next" type="Label" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/PrestigeTop/Balance/BalanceRow/BalanceNumber/Digit7"]
+layout_mode = 0
+offset_right = 24.0
+offset_bottom = 50.0
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_fonts/font = ExtResource("5_bold")
+theme_override_font_sizes/font_size = 42
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Gain" type="Label" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/PrestigeTop/Balance/BalanceRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(1, 0.7843, 0.2392, 1)
+theme_override_fonts/font = ExtResource("5_bold")
+theme_override_font_sizes/font_size = 28
+text = "+0"
+
+[node name="Formula" type="PanelContainer" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("formula")
+
+[node name="FormulaRow" type="HBoxContainer" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/Formula"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="CollectedTerm" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/Formula/FormulaRow" instance=ExtResource("2_tile")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+value_size = 34
+
+[node name="Times1" type="Label" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/Formula/FormulaRow"]
 layout_mode = 2
 size_flags_vertical = 0
-mouse_filter = 2
-script = ExtResource("4_icon")
-kind = 5
-disc_colour = Color(0, 0, 0, 0)
-ink = Color(1, 0.84313726, 0.41568628, 1)
+theme_override_colors/font_color = Color(0.9098, 0.7608, 0.3529, 0.8)
+theme_override_fonts/font = ExtResource("5_bold")
+theme_override_font_sizes/font_size = 40
+text = "×"
 
-[node name="Text" type="VBoxContainer" parent="Panel/Margin/Rows/Tip/Row"]
+[node name="RateTerm" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/Formula/FormulaRow" instance=ExtResource("2_tile")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+value_size = 34
+
+[node name="Times2" type="Label" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/Formula/FormulaRow"]
+layout_mode = 2
+size_flags_vertical = 0
+theme_override_colors/font_color = Color(0.9098, 0.7608, 0.3529, 0.8)
+theme_override_fonts/font = ExtResource("5_bold")
+theme_override_font_sizes/font_size = 40
+text = "×"
+
+[node name="MultTerm" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/Formula/FormulaRow" instance=ExtResource("2_tile")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+value_size = 34
+
+[node name="Equals" type="Label" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/Formula/FormulaRow"]
+layout_mode = 2
+size_flags_vertical = 0
+theme_override_colors/font_color = Color(0.9098, 0.7608, 0.3529, 0.8)
+theme_override_fonts/font = ExtResource("5_bold")
+theme_override_font_sizes/font_size = 40
+text = "="
+
+[node name="ResultTerm" parent="Panel/Body/Content/Rows/PrestigeStrip/PrestigeBox/Formula/FormulaRow" instance=ExtResource("2_tile")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+value_size = 34
+value_color = Color(1, 0.7843, 0.2392, 1)
+
+[node name="Tip" type="PanelContainer" parent="Panel/Body/Content/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("tip")
+
+[node name="TipRow" type="HBoxContainer" parent="Panel/Body/Content/Rows/Tip"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 18
+
+[node name="TipTitle" type="Label" parent="Panel/Body/Content/Rows/Tip/TipRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 0
+theme_override_colors/font_color = Color(0.9098, 0.7608, 0.3529, 1)
+theme_override_fonts/font = ExtResource("5_bold")
+theme_override_font_sizes/font_size = 21
+
+[node name="TipText" type="Label" parent="Panel/Body/Content/Rows/Tip/TipRow"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-mouse_filter = 2
-theme_override_constants/separation = 2
-
-[node name="TipTitle" type="Label" parent="Panel/Margin/Rows/Tip/Row/Text"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_fonts/font = ExtResource("5_bold")
-theme_override_font_sizes/font_size = 22
-
-[node name="TipText" type="Label" parent="Panel/Margin/Rows/Tip/Row/Text"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 0.82)
+theme_override_fonts/font = ExtResource("7_regular")
+theme_override_font_sizes/font_size = 21
 autowrap_mode = 3
 
-[node name="Buttons" type="HBoxContainer" parent="Panel"]
-layout_mode = 1
-anchors_preset = 7
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -400.0
-offset_top = -100.0
-offset_right = 400.0
-offset_bottom = -36.0
-grow_horizontal = 2
-grow_vertical = 0
-theme_override_constants/separation = 22
+[node name="Buttons" type="HBoxContainer" parent="Panel/Body/Content/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 20
 alignment = 1
 
-[node name="PlayAgain" type="Button" parent="Panel/Buttons"]
+[node name="PlayAgain" type="Button" parent="Panel/Body/Content/Rows/Buttons"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 70)
 layout_mode = 2
+theme_override_colors/font_color = Color(0.1647, 0.102, 0.02353, 1)
+theme_override_colors/font_hover_color = Color(0.1647, 0.102, 0.02353, 1)
+theme_override_colors/font_pressed_color = Color(0.1647, 0.102, 0.02353, 1)
+theme_override_colors/font_focus_color = Color(0.1647, 0.102, 0.02353, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.1647, 0.102, 0.02353, 1)
 theme_override_fonts/font = ExtResource("5_bold")
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 28
+theme_override_styles/focus = SubResource("focus")
+theme_override_styles/disabled = SubResource("off")
+theme_override_styles/hover_pressed = SubResource("primary_pressed")
+theme_override_styles/hover = SubResource("primary_hover")
+theme_override_styles/pressed = SubResource("primary_pressed")
+theme_override_styles/normal = SubResource("primary")
 text = "Play again"
 
-[node name="MetaShop" type="Button" parent="Panel/Buttons"]
+[node name="MetaShop" type="Button" parent="Panel/Body/Content/Rows/Buttons"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 70)
 layout_mode = 2
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_colors/font_hover_color = Color(1, 0.9294, 0.7216, 1)
+theme_override_colors/font_pressed_color = Color(1, 0.9294, 0.7216, 1)
+theme_override_colors/font_focus_color = Color(0.949, 0.9373, 0.902, 1)
 theme_override_fonts/font = ExtResource("5_bold")
 theme_override_font_sizes/font_size = 26
-text = "Shop"
+theme_override_styles/focus = SubResource("focus")
+theme_override_styles/disabled = SubResource("off")
+theme_override_styles/hover_pressed = SubResource("secondary_hover")
+theme_override_styles/hover = SubResource("secondary_hover")
+theme_override_styles/pressed = SubResource("secondary_hover")
+theme_override_styles/normal = SubResource("secondary")
+text = "MetaShop"
 
-[node name="MainMenu" type="Button" parent="Panel/Buttons"]
+[node name="MainMenu" type="Button" parent="Panel/Body/Content/Rows/Buttons"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 70)
 layout_mode = 2
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_colors/font_hover_color = Color(1, 0.9294, 0.7216, 1)
+theme_override_colors/font_pressed_color = Color(1, 0.9294, 0.7216, 1)
+theme_override_colors/font_focus_color = Color(0.949, 0.9373, 0.902, 1)
 theme_override_fonts/font = ExtResource("5_bold")
 theme_override_font_sizes/font_size = 26
-text = "Main menu"
+theme_override_styles/focus = SubResource("focus")
+theme_override_styles/disabled = SubResource("off")
+theme_override_styles/hover_pressed = SubResource("secondary_hover")
+theme_override_styles/hover = SubResource("secondary_hover")
+theme_override_styles/pressed = SubResource("secondary_hover")
+theme_override_styles/normal = SubResource("secondary")
+text = "MainMenu"

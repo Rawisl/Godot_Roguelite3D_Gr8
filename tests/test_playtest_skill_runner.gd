@@ -174,10 +174,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			_whirlwind_level = mini(_whirlwind_level + 1, GameConfig.skill_max_level)
 			EventBus.reward_picked.emit(&"whirlwind", &"ACTIVE", _whirlwind_level)
 			_log("Picked Whirlwind, level %d" % _whirlwind_level)
-		KEY_F2:
-			var to_commander: bool = not _commander.is_commander_mode
-			EventBus.commander_mode_changed.emit(&"COMMANDER" if to_commander else &"FRONTLINE")
-			_log("Mode: %s" % ("COMMANDER (keys 1-3 must do nothing)" if to_commander else "FRONTLINE"))
 		KEY_F3:
 			var next := 1 if TimeManager.get_time_scale() == 3 else TimeManager.get_time_scale() + 1
 			TimeManager.set_time_scale(next)
@@ -209,14 +205,13 @@ func _update_info() -> void:
 			var left := runner.get_cooldown_left(i)
 			slots.append("[%d] %s L%d  %s" % [i + 1, id, runner.get_level(i), "READY" if left <= 0.0 else "%.1f s" % left])
 	_info.text = """[SKILL RUNNER / WHIRLWIND PLAYTEST]
-Mode: %s    Speed: x%d%s    HP: %d/%d
+Speed: x%d%s    HP: %d/%d
 %s
 
 WASD move | Space dodge | Left click attack
-1 2 3 : skill slots (Frontline only)
-F1 learn / level up Whirlwind | F2 toggle Commander mode
+1 2 3 : skill slots
+F1 learn / level up Whirlwind
 F3 cycle speed x1/x2/x3 | F4 pause | R reset arena""" % [
-		"COMMANDER" if _commander.is_commander_mode else "FRONTLINE",
 		TimeManager.get_time_scale(), "  PAUSED" if TimeManager.is_paused else "",
 		_commander.health.hp, _commander.health.max_hp, "\n".join(slots)]
 

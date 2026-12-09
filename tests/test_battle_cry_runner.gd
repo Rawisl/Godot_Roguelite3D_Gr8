@@ -16,7 +16,7 @@ func _ready() -> void:
 	test_boss_immunity()
 	test_leash_distance()
 	test_event_bus_cooldown_signal()
-	test_mode_switch_and_death_cleanup()
+	test_death_cleanup()
 	test_max_aggro_melee_limit()
 	test_hit_provocation_vs_taunt_aggro_range()
 
@@ -167,20 +167,21 @@ func test_aoe_taunt() -> void:
 	# Trigger Battle Cry
 	commander._start_battle_cry()
 
-	assert_true(close_grunt.provoked_by_player, "Close Grunt (3m) is provoked")
+	assert_true(close_grunt.taunted_by_player, "Close Grunt (3m) is taunted")
 	assert_true(close_grunt.current_target == commander, "Close Grunt targets Commander")
-	assert_true(is_equal_approx(close_grunt.provoked_timer, 4.0), "Close Grunt taunt timer is 4.0s")
+	assert_true(is_equal_approx(close_grunt.taunt_timer, 4.0), "Close Grunt taunt timer is 4.0s")
 
-	assert_true(close_archer.provoked_by_player, "Close Archer (4m) is provoked")
+	assert_true(close_archer.taunted_by_player, "Close Archer (4m) is taunted")
 	assert_true(close_archer.current_target == commander, "Close Archer targets Commander")
 
-	assert_true(not close_brute.provoked_by_player and not close_brute.taunted_by_player, "Close Brute ignores Battle Cry")
-	assert_true(close_brute.current_target != commander, "Battle Cry does not redirect a Brute")
+	# 70/30 rule: Battle Cry pulls every regular unit, a rushing Brute too, and ends its rush.
+	assert_true(close_brute.taunted_by_player and not close_brute.rush_active, "Close Brute is taunted and stops rushing")
+	assert_true(close_brute.current_target == commander, "Battle Cry redirects the Brute")
 
-	assert_true(not far_grunt.provoked_by_player, "Far Grunt (8m) is NOT provoked")
+	assert_true(not far_grunt.taunted_by_player, "Far Grunt (8m) is NOT taunted")
 	assert_true(far_grunt.current_target != commander, "Far Grunt does NOT target Commander")
 
-	assert_true(not spawn_grunt.provoked_by_player, "Spawn zone Grunt is NOT provoked")
+	assert_true(not spawn_grunt.taunted_by_player, "Spawn zone Grunt is NOT taunted")
 
 	commander.free()
 	close_grunt.free()
@@ -233,13 +234,13 @@ func test_leash_distance() -> void:
 	grunt.is_in_spawn_zone = false
 
 	grunt.apply_commander_taunt(commander, 4.0)
-	assert_true(grunt.provoked_by_player, "Grunt initially provoked")
+	assert_true(grunt.taunted_by_player, "Grunt initially taunted")
 
 	# Move commander past 25m leash distance
 	commander.global_position = Vector3(30.0, 0.0, 0.0)
 	grunt._update_timers(0.1)
 
-	assert_true(not grunt.provoked_by_player, "Grunt provocation cancelled beyond leash distance")
+	assert_true(not grunt.taunted_by_player, "Grunt taunt cancelled beyond leash distance")
 
 	commander.free()
 	grunt.free()
@@ -278,25 +279,15 @@ func test_event_bus_cooldown_signal() -> void:
 	commander.free()
 
 
-func test_mode_switch_and_death_cleanup() -> void:
-	print("\n[GROUP 8] Testing Mode Switch and Death Cleanup")
+func test_death_cleanup() -> void:
+	print("\n[GROUP 8] Testing Death Cleanup")
 	var cmd_scene: PackedScene = load("res://entities/commander/commander.tscn")
 	var commander: CharacterBody3D = cmd_scene.instantiate()
 	add_child(commander)
 
 	commander._start_battle_cry()
-	assert_true(commander.is_using_skill, "Skill active before mode switch")
-	assert_true(commander._battle_cry_active_timer > 0.0, "Buff active before mode switch")
-
-	# Switch to Commander mode
-	commander._on_mode_changed(&"COMMANDER")
-	assert_true(not commander.is_using_skill, "Skill state cleanly ended on mode switch")
-	assert_true(is_equal_approx(commander._battle_cry_active_timer, 0.0), "Buff reset on mode switch")
-
-	# Switch back to Frontline
-	commander._on_mode_changed(&"FRONTLINE")
-	commander._start_battle_cry()
 	assert_true(commander.is_using_skill, "Skill active before death")
+	assert_true(commander._battle_cry_active_timer > 0.0, "Buff active before death")
 
 	# Death triggers cleanup
 	commander._on_died()
@@ -340,7 +331,7 @@ func test_max_aggro_melee_limit() -> void:
 	var waiting_melee_count: int = 0
 
 	for grunt in melee_enemies:
-		assert_true(grunt.provoked_by_player, "All melee grunts are provoked by Battle Cry")
+		assert_true(grunt.taunted_by_player, "All melee grunts are taunted by Battle Cry")
 		if grunt.current_state == Enums.EnemyState.CHASE or grunt.current_state == Enums.EnemyState.ATTACK:
 			chasing_melee_count += 1
 		elif grunt.current_state == Enums.EnemyState.WAIT:
@@ -350,7 +341,7 @@ func test_max_aggro_melee_limit() -> void:
 	assert_true(waiting_melee_count == 1, "Surplus 9th melee grunt is standing on outer ring in WAIT state (got %d)" % waiting_melee_count)
 
 	# Ranged archer is not constrained by melee slot
-	assert_true(archer.provoked_by_player, "Ranged Archer is provoked")
+	assert_true(archer.taunted_by_player, "Ranged Archer is taunted")
 	assert_true(archer.current_state == Enums.EnemyState.CHASE, "Ranged Archer enters CHASE without taking melee slot")
 
 	commander.free()
@@ -376,7 +367,9 @@ func test_hit_provocation_vs_taunt_aggro_range() -> void:
 
 	var grunt_scene: PackedScene = load("res://entities/enemy/grunt.tscn")
 
-	# 1. Test short-range Grunt (aggro_range = 4m) with commander hit provocation
+	# 1. 70/30 rule: a hit rolls player_switch_on_hit_chance; forced to 1.0 here, the Grunt chases.
+	var old_chance := GameConfig.player_switch_on_hit_chance
+	GameConfig.player_switch_on_hit_chance = 1.0
 	var short_range_grunt: Enemy = grunt_scene.instantiate()
 	short_range_grunt.data = short_range_grunt.data.duplicate() as EnemyData
 	short_range_grunt.data.aggro_range = 4.0
@@ -384,61 +377,58 @@ func test_hit_provocation_vs_taunt_aggro_range() -> void:
 	short_range_grunt.global_position = Vector3.ZERO
 	short_range_grunt.spawn_grace = false
 	short_range_grunt.is_in_spawn_zone = false
+	commander.global_position = Vector3(3.0, 0.0, 0.0)
 
 	var hit_info := DamageInfo.new(5, Enums.DamageType.SLASH, commander)
 	short_range_grunt.take_damage(hit_info)
+	assert_true(short_range_grunt.hero_mode == Enemy.HeroMode.CHASE, "A hit that wins the roll makes the Grunt chase the hero")
+	assert_true(not short_range_grunt.taunted_by_player, "Hit Grunt is not taunted by Battle Cry")
+	assert_true(not short_range_grunt.provoked_by_player, "Regular units no longer use the old 4 s provocation")
+	assert_true(short_range_grunt.current_target == commander, "The chasing Grunt targets the hero")
 
-	assert_true(short_range_grunt.provoked_by_player, "Hit short-range Grunt has provoked_by_player set")
-	assert_true(not short_range_grunt.taunted_by_player, "Hit short-range Grunt is not taunted by Battle Cry")
-
-	# Within 4m aggro range -> short-range Grunt targets Commander
-	commander.global_position = Vector3(3.0, 0.0, 0.0)
-	short_range_grunt._find_best_target()
-	assert_true(short_range_grunt.current_target == commander, "Hit short-range Grunt targets Commander within 4m aggro range (3m <= 4m)")
-
-	# Beyond 4m aggro range -> short-range Grunt drops Commander and targets Fortress
+	# The chase ignores aggro_range and holds up to the leash.
 	commander.global_position = Vector3(8.0, 0.0, 0.0)
 	short_range_grunt._find_best_target()
-	assert_true(short_range_grunt.current_target != commander, "Hit short-range Grunt drops Commander when beyond 4m aggro range (8m > 4m)")
+	assert_true(short_range_grunt.current_target == commander, "The chase holds beyond aggro_range (8m > 4m)")
 
-	# 2. Test Battle Cry taunt overrides aggro range up to leash distance (25m)
+	# 2. Battle Cry on top of the chase, then the hero runs past the leash.
 	short_range_grunt.apply_commander_taunt(commander, 4.0)
-	assert_true(short_range_grunt.taunted_by_player, "Battle Cry taunts the short-range Grunt")
-
-	short_range_grunt._find_best_target()
-	assert_true(short_range_grunt.current_target == commander, "Taunted short-range Grunt targets Commander from 8m despite 4m aggro range")
-
-	# Move Commander to 15m (within 25m leash)
-	commander.global_position = Vector3(15.0, 0.0, 0.0)
-	short_range_grunt._find_best_target()
-	assert_true(short_range_grunt.current_target == commander, "Taunted short-range Grunt targets Commander from 15m within leash distance")
-
-	# Move Commander beyond 25m leash distance
+	assert_true(short_range_grunt.taunted_by_player, "Battle Cry taunts the chasing Grunt")
 	commander.global_position = Vector3(30.0, 0.0, 0.0)
 	short_range_grunt._update_timers(0.1)
 	assert_true(not short_range_grunt.taunted_by_player, "Taunted flag cleared beyond leash distance")
-	assert_true(not short_range_grunt.provoked_by_player, "Provoked flag cleared beyond leash distance")
-	assert_true(short_range_grunt.current_target != commander, "The short-range Grunt retargets beyond the leash distance")
+	assert_true(short_range_grunt.hero_mode != Enemy.HeroMode.CHASE, "The chase ends beyond leash distance")
+	assert_true(short_range_grunt.current_target != commander, "The Grunt retargets beyond the leash distance")
 
-	# 3. Test Grunt (aggro_range = 10m) with commander hit provocation
+	# 3. A lost roll keeps the Grunt advancing; a second hit within player_roll_cooldown does not roll.
+	GameConfig.player_switch_on_hit_chance = 0.0
 	var grunt: Enemy = grunt_scene.instantiate()
 	add_child(grunt)
 	grunt.global_position = Vector3.ZERO
 	grunt.spawn_grace = false
 	grunt.is_in_spawn_zone = false
-
+	commander.global_position = Vector3(20.0, 0.0, 0.0)
 	grunt.take_damage(hit_info)
-	assert_true(grunt.provoked_by_player, "Hit Grunt has provoked_by_player set")
+	assert_true(grunt.hero_mode == Enemy.HeroMode.OPEN, "A lost roll keeps the Grunt advancing")
+	GameConfig.player_switch_on_hit_chance = 1.0
+	grunt.take_damage(hit_info)
+	assert_true(grunt.hero_mode == Enemy.HeroMode.OPEN, "No roll again inside the 2 s cooldown")
+	grunt.life_timer += GameConfig.player_roll_cooldown + 0.01
+	grunt.take_damage(hit_info)
+	assert_true(grunt.hero_mode == Enemy.HeroMode.CHASE, "After the cooldown a hit rolls again")
 
-	# Within 10m aggro range -> Grunt targets Commander
-	commander.global_position = Vector3(8.0, 0.0, 0.0)
-	grunt._find_best_target()
-	assert_true(grunt.current_target == commander, "Hit Grunt targets Commander within 10m aggro range (8m <= 10m)")
-
-	# Beyond 10m aggro range -> Grunt drops Commander
-	commander.global_position = Vector3(15.0, 0.0, 0.0)
-	grunt._find_best_target()
-	assert_true(grunt.current_target != commander, "Hit Grunt drops Commander when beyond 10m aggro range (15m > 10m)")
+	# 4. The chase lasts player_chase_duration, then the unit locks while the hero stays in range.
+	commander.global_position = Vector3(3.0, 0.0, 0.0)
+	grunt._update_timers(0.0)
+	grunt._update_timers(GameConfig.player_chase_duration + 0.1)
+	assert_true(grunt.hero_mode == Enemy.HeroMode.LOCKED, "After 10 s the Grunt locks while the hero is in range")
+	grunt.life_timer += GameConfig.player_roll_cooldown + 0.01
+	grunt.take_damage(hit_info)
+	assert_true(grunt.hero_mode == Enemy.HeroMode.LOCKED, "A locked Grunt does not roll on hit")
+	commander.global_position = Vector3(20.0, 0.0, 0.0)
+	grunt._update_timers(0.0)
+	assert_true(grunt.hero_mode == Enemy.HeroMode.OPEN, "The lock opens once the hero leaves aggro_range")
+	GameConfig.player_switch_on_hit_chance = old_chance
 
 	commander.free()
 	short_range_grunt.free()

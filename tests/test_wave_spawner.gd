@@ -23,7 +23,7 @@ func _ready() -> void:
 
 	test_deterministic_by_run_seed()
 	test_intro_count_archer_w3_and_brute_w6()
-	test_spn08_waves_1_and_2_grunt_only()
+	test_spn08_wave_1_grunts_wave_2_archers()
 	test_spn05_archer_max_40_percent()
 	test_brute_cap_floor_w_over_4()
 	test_wave_0_forces_one_grunt()
@@ -115,8 +115,8 @@ func test_intro_count_archer_w3_and_brute_w6() -> void:
 	wm.queue_free()
 
 
-func test_spn08_waves_1_and_2_grunt_only() -> void:
-	print("\n[GROUP 3] Waves 1 & 2 are Grunt only")
+func test_spn08_wave_1_grunts_wave_2_archers() -> void:
+	print("\n[GROUP 3] Wave 1 is Grunt only, wave 2 brings in the Archer")
 	var wm := WaveManager.new()
 	add_child(wm)
 
@@ -128,11 +128,15 @@ func test_spn08_waves_1_and_2_grunt_only() -> void:
 	assert_true(all_grunts_w1 and comp_w1.size() == 8, "Wave 1 contains exactly 8 enemies, all Grunts")
 
 	var comp_w2 := wm.generate_wave_composition(2, 42)
-	var all_grunts_w2 := true
+	var only_grunts_and_archers := true
+	var archers := 0
 	for u in comp_w2:
-		if u.id != &"grunt":
-			all_grunts_w2 = false
-	assert_true(all_grunts_w2 and comp_w2.size() == 10, "Wave 2 contains exactly 10 enemies, all Grunts")
+		if u.id == &"archer":
+			archers += 1
+		elif u.id != &"grunt":
+			only_grunts_and_archers = false
+	assert_true(only_grunts_and_archers and archers > 0 and archers < comp_w2.size(),
+		"Wave 2 holds Grunts and the first Archers (%d of %d)" % [archers, comp_w2.size()])
 
 	wm.queue_free()
 

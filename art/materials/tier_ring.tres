@@ -1,0 +1,28 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://art/shaders/tier_ring.gdshader" id="1_shader"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/tier_c = Color(0.247, 0.525, 0.91, 1)
+shader_parameter/tier_b = Color(0.604, 0.333, 0.847, 1)
+shader_parameter/tier_a = Color(0.906, 0.71, 0.173, 1)
+shader_parameter/tier_s = Color(0.941, 0.478, 0.133, 1)
+shader_parameter/tier = 0
+shader_parameter/inner_radius = 0.772
+shader_parameter/outer_radius = 0.955
+shader_parameter/light_gain = 1.3
+shader_parameter/light_dir = Vector2(0.6, -0.8)
+shader_parameter/top_gain = 1.15
+shader_parameter/bottom_gain = 0.72
+shader_parameter/inner_shade = 0.6
+shader_parameter/crest_gain = 1.25
+shader_parameter/crest_at = 0.55
+shader_parameter/lip_shade = 0.85
+shader_parameter/cast_strength = 0.45
+shader_parameter/cast_width = 0.07
+shader_parameter/shadow_color = Color(0, 0, 0, 0.45)
+shader_parameter/shadow_offset = Vector2(0, 0.03)
+shader_parameter/shadow_soft = 0.03
+shader_parameter/square_band = 0.225
+shader_parameter/square_corner = 0.2

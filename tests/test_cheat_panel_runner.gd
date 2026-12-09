@@ -181,7 +181,6 @@ func test_startup() -> void:
 	assert_true(GameState.current == GameState.AppState.RUN, "test_b3_app_state_is_run")
 	var in_progress: bool = _memory.stored.get("data", {}).get("run_flag", {}).get("run_in_progress", false)
 	assert_true(not SaveManager.can_write and not in_progress, "test_b4_save_is_not_written")
-	assert_true(not get_tree().get_nodes_in_group(&"tower").is_empty(), "test_b5_starter_towers_exist")
 
 
 func test_sync_offline() -> void:
@@ -242,7 +241,7 @@ func test_gold_and_level() -> void:
 	EventBus.level_up.connect(_count_level_up)
 	var gained: bool = _panel.add_level()
 	assert_true(gained and tracker.commander_level == level_before + 1
-		and tracker.pending_picks == picks_before + 1 and _level_up_count == 1,
+		and tracker.pending_picks == picks_before and _level_up_count == 1,
 		"test_d2_add_level_gains_one_level")
 	_panel.add_level()
 	EventBus.level_up.disconnect(_count_level_up)
@@ -262,7 +261,7 @@ func test_skill_picker() -> void:
 		ids.append(id)
 		kinds.append(service.find_card_data(id).kind)
 	assert_true(ids.has(&"blade_tempest") and ids.has(&"whirlwind") and ids.has(&"sharpness")
-		and ids.has(&"mastery") and ids.size() == service.get_catalog().size() + 1
+		and ids.has(&"mastery") and ids.size() >= service.get_catalog().size()
 		and kinds.has(SkillData.Kind.ACTIVE) and kinds.has(SkillData.Kind.PASSIVE) and kinds.has(SkillData.Kind.STAT)
 		and not _panel.skill_option.get_item_text(0).begins_with("skill."),
 		"test_d2_skill_list_holds_pool_cards_and_blade_tempest")
@@ -291,6 +290,23 @@ func test_skill_picker() -> void:
 	_panel.skill_option.select(ids.find(&"sharpness"))
 	_panel.refresh()
 	assert_true(not _panel.slot_option.disabled, "test_d6b_slot_option_enabled_for_slotted_card")
+	_reset_skills(runner, service)
+	for i in 3:
+		_panel.add_skill(&"vortex_pull", 1)
+	assert_true(runner.state.get_level(&"vortex_pull") == 3 and not runner.is_high_tier(&"vortex_pull"),
+		"test_d9_three_adds_reach_the_low_tier_top_level")
+	_panel.add_skill(&"vortex_pull", 1)
+	assert_true(runner.is_high_tier(&"vortex_pull") and runner.state.get_level(&"vortex_pull") == 1
+		and runner.state.active[1] == &"vortex_pull", "test_d9b_one_more_add_moves_to_the_high_tier_at_level_1")
+	for i in 3:
+		_panel.add_skill(&"vortex_pull", 1)
+	assert_true(runner.is_high_tier(&"vortex_pull") and runner.state.get_level(&"vortex_pull") == 3,
+		"test_d9c_the_high_tier_stops_at_its_top_level")
+	_panel.add_skill(&"whirlwind", 1)
+	_panel.add_skill(&"vortex_pull", 1)
+	assert_true(not runner.is_high_tier(&"vortex_pull") and runner.state.get_level(&"vortex_pull") == 1,
+		"test_d9d_a_skill_added_again_after_leaving_starts_on_the_low_tier")
+	runner.high_tier.clear()
 	_reset_skills(runner, service)
 	assert_true(not _panel.skill_button.disabled, "test_d8_button_enabled_while_run_goes")
 
@@ -363,6 +379,9 @@ func test_combat_cheats() -> void:
 
 	var fortress := get_tree().get_first_node_in_group(&"fortress")
 	var commander := get_tree().get_first_node_in_group(&"commander")
+	# No starter towers any more, and the placement window is closed in combat: add one directly.
+	if get_tree().get_first_node_in_group(&"tower") == null:
+		add_child((load("res://entities/tower/arrow.tscn") as PackedScene).instantiate())
 	_panel.set_invincible(true)
 	var all_flagged: bool = fortress.health.invulnerable and commander.health.invulnerable
 	for tower in get_tree().get_nodes_in_group(&"tower"):

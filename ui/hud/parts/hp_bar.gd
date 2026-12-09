@@ -1,7 +1,8 @@
 class_name HpBar
 extends Control
 ## One HUD health bar. The fill jumps to the new value at once; what was just lost stays behind as a
-## pale trail that waits and then slides down. The number shows only while the bar is hovered, and
+## pale trail that waits and then slides down. The number shows while the bar is hovered, or always
+## with `always_show_value`, and
 ## under the low threshold the border of this bar glows red. The end icon is a child node, so it stays
 ## white above the fill, the trail and the border.
 
@@ -26,6 +27,12 @@ extends Control
 ## Art for the fill. It is laid over the whole bar and the fill only uncovers it, so it never squashes
 ## as the HP drops. Without it the fill is the flat colour below.
 @export var fill_texture: Texture2D
+## Keeps the number on screen instead of showing it only under the pointer.
+@export var always_show_value := false:
+	set(show_it):
+		always_show_value = show_it
+		if _label != null:
+			_label.visible = show_it
 
 var fill_color := Color(0.702, 0.149, 0.118)
 var trail_color := Color(1, 1, 1, 0.4)
@@ -43,12 +50,12 @@ var _blink: Tween
 @onready var _low_border: Control = $LowBorder
 
 func _ready() -> void:
-	_label.visible = PhoneInput.enabled
+	_label.visible = always_show_value or PhoneInput.enabled
 	_low_border.hide()
 	_low_border.draw.connect(_draw_low_border)
 	if not PhoneInput.enabled:
 		mouse_entered.connect(_label.show)
-		mouse_exited.connect(_label.hide)
+		mouse_exited.connect(func() -> void: _label.visible = always_show_value)
 	set_process(false)
 
 ## Forgets the last value, so the next one appears without a trail.

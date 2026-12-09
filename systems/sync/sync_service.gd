@@ -30,6 +30,8 @@ var _again := false
 var _held := false
 ## The account whose empty cloud save the player chose not to fill this session.
 var _declined_user := ""
+## Profile the upload question shows: the account's own or the guest's, set while it is asked.
+var _upload_profile: Dictionary = {}
 
 func _ready() -> void:
 	api = AccountApi.new()
@@ -107,20 +109,31 @@ func _keep_conflict_copy(data: Dictionary, revision: int, device: String) -> boo
 	_set_state(ERROR, tr(&"sync.detail.local_write"))
 	return false
 
-## An account with no save yet: a machine with progress asks before uploading it.
+## An account with no save yet: a machine with progress asks before uploading it. That is the
+## account's own save on this machine or, when it has none, the guest's, which then moves into the
+## account and leaves the guest empty, so it can never be uploaded to a second account.
 func _fill_empty_account() -> void:
-	if not _has_local_progress():
-		_set_state(SYNCED)
-		return
+	var local: Dictionary = SaveManager.data
+	var from_guest := false
+	if not _has_local_progress(local):
+		local = SaveManager.read_guest_data()
+		if not _has_local_progress(local):
+			_set_state(SYNCED)
+			return
+		from_guest = true
 	if _declined_user == AuthService.user_id:
 		_set_state(OFFLINE, tr(&"sync.detail.not_uploaded"))
 		return
+	_upload_profile = local.get("profile", {})
 	var answer: Variant = await upload_prompt.call()
+	_upload_profile = {}
 	if typeof(answer) != TYPE_BOOL:
 		_set_state(OFFLINE, tr(&"sync.detail.not_uploaded"))
 	elif not answer:
 		_declined_user = AuthService.user_id
 		_set_state(OFFLINE, tr(&"sync.detail.not_uploaded"))
+	elif from_guest and SaveManager.adopt_guest_data() != OK:
+		_set_state(ERROR, tr(&"sync.detail.local_write"))
 	else:
 		await _push()
 
@@ -143,12 +156,12 @@ func _fail(result: Dictionary) -> void:
 		_:
 			_set_state(ERROR)
 
-func _has_local_progress() -> bool:
-	var profile := SaveManager.get_section(SaveManager.PROFILE)
-	var levels: Dictionary = SaveManager.get_section(SaveManager.META).get("levels", {})
+func _has_local_progress(save_data: Dictionary) -> bool:
+	var profile: Dictionary = save_data.get("profile", {})
+	var levels: Dictionary = save_data.get("meta", {}).get("levels", {})
 	return int(profile.get("stats", {}).get("total_runs", 0)) > 0 or int(profile.get("prestige_balance", 0)) > 0 \
 			or levels.values().any(func(level: Variant) -> bool: return int(level) > 0) \
-			or bool(SaveManager.get_section(SaveManager.FLAGS).get("tutorial_done", false))
+			or bool(save_data.get("flags", {}).get("tutorial_done", false))
 
 ## The cloud copy replaced this machine's: says so, and where this machine's copy went.
 func show_other_device_notice() -> void:
@@ -160,7 +173,7 @@ func show_other_device_notice() -> void:
 
 ## The account is empty: one line says so, one asks, and each part of the progress is its own row.
 func make_upload_dialog() -> NoticeDialog:
-	var profile := SaveManager.get_section(SaveManager.PROFILE)
+	var profile: Dictionary = _upload_profile if not _upload_profile.is_empty() else SaveManager.get_section(SaveManager.PROFILE)
 	var dialog := NOTICE_SCENE.instantiate() as NoticeDialog
 	dialog.setup(NoticeDialog.INFO, &"dialog.sync_upload.title",
 		[tr(&"dialog.sync_upload.line_empty"), tr(&"dialog.sync_upload.line_take")], [

@@ -1,7 +1,9 @@
 class_name XpTracker
 extends Node
 
-## Tracks Commander XP, leveling, pending skill picks, and commander-vs-tower XP contributions.
+## Tracks Commander XP, leveling and commander-vs-tower XP contributions. A level up gives no reward
+## pick: the reward cards are always on the HUD and are paid in gold. pending_picks stays 0 and is
+## only kept for the signals that still carry it.
 
 const DEFAULT_STATS: CharacterStats = preload("res://data/config/commander_stats.tres")
 ## Where the level curve (xp_base, xp_step) comes from.
@@ -161,7 +163,6 @@ func _add_xp(amount: float, from_wave: bool, from_commander: bool) -> float:
 		remaining -= to_next - xp
 		xp = 0.0
 		commander_level += 1
-		pending_picks += 1
 		_emit_xp_changed()
 		EventBus.level_up.emit(commander_level, pending_picks)
 		to_next = _xp_to_next_level()

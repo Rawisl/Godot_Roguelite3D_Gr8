@@ -17,11 +17,11 @@ func run_tests() -> void:
 	
 	var table_data := [
 		{"wave": 1, "budget": 8, "duration": 15.0, "hp": 1.00, "dmg": 1.00, "speed": 1.000},
-		{"wave": 5, "budget": 18, "duration": 17.0, "hp": 1.37, "dmg": 1.20, "speed": 1.020},
-		{"wave": 10, "budget": 32, "duration": 19.5, "hp": 1.96, "dmg": 1.53, "speed": 1.045},
-		{"wave": 15, "budget": 49, "duration": 22.0, "hp": 2.71, "dmg": 1.92, "speed": 1.070},
-		{"wave": 20, "budget": 68, "duration": 24.5, "hp": 3.60, "dmg": 2.40, "speed": 1.095},
-		{"wave": 30, "budget": 114, "duration": 29.5, "hp": 5.84, "dmg": 3.57, "speed": 1.145},
+		{"wave": 5, "budget": 18, "duration": 17.0, "hp": 1.18, "dmg": 1.84, "speed": 1.020},
+		{"wave": 10, "budget": 32, "duration": 19.5, "hp": 1.41, "dmg": 2.89, "speed": 1.045},
+		{"wave": 15, "budget": 49, "duration": 22.0, "hp": 1.64, "dmg": 3.94, "speed": 1.070},
+		{"wave": 20, "budget": 68, "duration": 24.5, "hp": 1.86, "dmg": 5.00, "speed": 1.095},
+		{"wave": 30, "budget": 114, "duration": 29.5, "hp": 2.32, "dmg": 7.10, "speed": 1.145},
 	]
 	
 	var all_passed: bool = true

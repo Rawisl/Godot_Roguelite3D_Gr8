@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://byj22riiipu4h"]
+
+[ext_resource type="Shader" uid="uid://by8emjw8brhpc" path="res://art/shaders/skill_sword_ink.gdshader" id="1"]
+
+[resource]
+resource_name = "skill_sword_ink"
+render_priority = 127
+shader = ExtResource("1")

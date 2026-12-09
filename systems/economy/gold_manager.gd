@@ -28,7 +28,8 @@ func _ready() -> void:
 
 func reset() -> void:
 	gold_carry = 0.0
-	_set_gold(GameConfig.starting_gold, false)
+	var rs := _get_run_state()
+	_set_gold(rs.get_starting_gold() if rs != null else GameConfig.starting_gold, false)
 
 
 func can_afford(cost: int) -> bool:
@@ -59,7 +60,7 @@ func add(amount: int, show_delta: bool = true, count_as_earned: bool = true) -> 
 
 ## Kill gold paid the frame the unit dies. The whole part goes to the wallet now and the fraction
 ## waits in gold_carry for the next kill. Returns the whole gold added.
-func add_kill_gold(amount: float, show_delta: bool = false) -> int:
+func add_kill_gold(amount: float, show_delta: bool = false, world_position: Vector3 = Vector3.INF) -> int:
 	if amount <= 0.0 or not is_finite(amount):
 		return 0
 	gold_carry += amount
@@ -68,6 +69,8 @@ func add_kill_gold(amount: float, show_delta: bool = false) -> int:
 		return 0
 	gold_carry = maxf(0.0, gold_carry - float(whole))
 	add(whole, show_delta)
+	if world_position.is_finite():
+		EventBus.kill_gold_paid.emit(whole, world_position)
 	return whole
 
 

@@ -1,9 +1,9 @@
 class_name EmergencyRepair
 extends Node
 ## The one Fortress repair: key R on the HUD and the button of the Fortress panel
-## both end here. It runs in combat or PREP, in either mode, when three things hold: a charge is
+## both end here. It runs in combat or PREP when three things hold: a charge is
 ## left and the cooldown is over, the run has repair_mithril_cost Mithril, and the commander is
-## near the Fortress (ModeSwitch.is_near_fortress). One repair takes a charge and the Mithril,
+## near the Fortress (DeployLocator.is_near_fortress). One repair takes a charge and the Mithril,
 ## heals emg_repair_heal_pct of max HP and starts the cooldown, all in one step.
 ## A boss killed on the map gives one charge back in the frame it dies, unless the Fortress or the
 ## commander falls in that same frame (whichever signal comes first).
@@ -45,7 +45,7 @@ var _last_game_time: float = 0.0
 var _last_whole_second: int = 0
 ## A boss died this frame; its charge is granted at the end of the frame, after the loss check.
 var _charge_pending: bool = false
-## The Fortress or the commander fell in this run.
+## The Fortress fell in this run.
 var _run_lost: bool = false
 
 
@@ -56,7 +56,6 @@ func _ready() -> void:
 	# The room boss sends no boss_defeated, so it never gives a charge.
 	EventBus.boss_defeated.connect(_on_boss_defeated)
 	EventBus.fortress_destroyed.connect(_on_run_lost)
-	EventBus.commander_died.connect(_on_run_lost)
 	reset.call_deferred()
 
 
@@ -134,12 +133,12 @@ func get_mithril() -> int:
 	return rs.mithril if rs != null else 0
 
 
-## Asks the commander's ModeSwitch.
+## Asks the commander's DeployLocator.
 func is_near_fortress() -> bool:
 	var commander := get_parent()
-	var switch: Node = commander.get_node_or_null("FrontlinePosition") if commander != null else null
-	if switch != null and switch.has_method(&"is_near_fortress"):
-		return bool(switch.call(&"is_near_fortress"))
+	var locator: Node = commander.get_node_or_null("DeployLocator") if commander != null else null
+	if locator != null and locator.has_method(&"is_near_fortress"):
+		return bool(locator.call(&"is_near_fortress"))
 	return false
 
 
@@ -187,14 +186,10 @@ func _settle_charge() -> void:
 	grant_charge()
 
 
-## A Fortress or commander at 0 HP whose signal has not been sent yet still counts as a loss.
+## A Fortress at 0 HP whose signal has not been sent yet still counts as a loss.
 func _is_run_lost_now() -> bool:
 	var fortress := _fortress()
-	if fortress != null and fortress.is_destroyed():
-		return true
-	var commander := get_parent()
-	var health: Variant = commander.get(&"health") if commander != null else null
-	return health is HealthComponent and (health as HealthComponent).hp <= 0
+	return fortress != null and fortress.is_destroyed()
 
 
 ## One charge back, capped at the maximum; a spare charge is lost. The cooldown keeps running.

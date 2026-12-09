@@ -3,6 +3,7 @@
 
 [ext_resource type="Script" uid="uid://bpmylfxrdyoyc" path="res://common/skill_data.gd" id="1_skill"]
 [ext_resource type="Texture2D" uid="uid://jchbo6qbcpt7" path="res://art/icons/skills/lifesteal_icon.png" id="2_icon"]
+[ext_resource type="Texture2D" uid="uid://ef74720ldlq7" path="res://art/icons/skills/lifesteal_icon_plain.png" id="3_plain"]
 
 [resource]
 script = ExtResource("1_skill")
@@ -11,6 +12,7 @@ kind = 1
 name_key = &"skill.lifesteal.name"
 description_key = &"skill.lifesteal.desc"
 icon = ExtResource("2_icon")
+icon_plain = ExtResource("3_plain")
 values = Dictionary[StringName, PackedFloat32Array]({
 &"lifesteal_pct": PackedFloat32Array(0.015, 0.025, 0.035)
 })

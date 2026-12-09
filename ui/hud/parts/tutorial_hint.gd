@@ -1,23 +1,40 @@
 class_name TutorialHint
 extends PanelContainer
-## The tutorial's hint box under the wave counter. Each step reads at a glance: dots for the
-## progress, one large line for what to do, a gold line for where, and key caps for the keys,
-## with no sentence punctuation. It only shows what TutorialService (a run system in main.tscn,
+## The tutorial's hint card on the left of the HUD. Each step reads at a glance: a bar of segments
+## for the progress, one large line for what to do, a line on how, and key caps with the current
+## bindings for the keys it needs. It only shows what TutorialService (a run system of the run scene,
 ## found by its group) says; the hint never blocks the game (the wave 1 lock lives in the
 ## service). A reminder adds a tag and a short pulse. Without a service it stays hidden.
 # TODO(WhoKeng): add "Xem lại hướng dẫn" to the Gameplay tab once that tab exists; it shows these hints again without clearing tutorial_done.
 
-## Keys shown under each step: [key cap text, what it does], both locale keys.
+## Keys shown under each step: [what goes on the key cap, what it does]. The cap is an input
+## action (its current key), a list of actions joined, or a locale key for what has no action.
 const STEP_KEYS := {
-	TutorialService.BUILD_ARROW: [[&"tutorial.key.wheel", &"tutorial.key.hold_wheel"]],
-	TutorialService.BUILD_CANNON: [[&"tutorial.key.wheel", &"tutorial.key.hold_wheel"]],
-	TutorialService.FIGHT: [[&"tutorial.key.wasd", &"tutorial.key.move"], [&"tutorial.key.mouse", &"tutorial.key.attack"],
-		[&"tutorial.key.space", &"tutorial.key.dodge"]],
+	TutorialService.BUILD: [[&"tutorial.key.mouse", &"tutorial.key.select_slot"], [&"slot_highlight_toggle", &"tutorial.key.rings"]],
+	TutorialService.FIGHT: [[[&"move_up", &"move_left", &"move_down", &"move_right"], &"tutorial.key.move"],
+		[&"tutorial.key.mouse", &"tutorial.key.attack"], [&"dodge", &"tutorial.key.dodge"],
+		[&"emergency_repair", &"tutorial.key.repair"]],
+	TutorialService.SPEED: [[&"tutorial.key.mouse", &"tutorial.key.speed"]],
+	TutorialService.SPEED_BACK: [[&"tutorial.key.mouse", &"tutorial.key.speed"]],
+	TutorialService.SKILL: [[&"tutorial.key.mouse", &"tutorial.key.pick_card"]],
+	TutorialService.USE_SKILL: [[[&"skill_1", &"skill_2", &"skill_3"], &"tutorial.key.skills"]],
+	TutorialService.VIEW_STATS: [[&"character_status", &"tutorial.key.character"]],
+	TutorialService.TOWN: [[&"interact", &"tutorial.key.enter"]],
+	TutorialService.BUY_POTION: [[&"interact", &"tutorial.key.stall"], [&"tutorial.key.mouse", &"tutorial.key.buy"]],
+	TutorialService.BUY_SCROLL: [[&"tutorial.key.mouse", &"tutorial.key.buy"]],
+	TutorialService.USE_POTION: [[TownSupplies.ACTION_POTION, &"tutorial.key.potion"]],
+	TutorialService.USE_SCROLL: [[TownSupplies.ACTION_SCROLL, &"tutorial.key.scroll"]],
 }
-## Done, current and waiting dots.
+## Phones have no keys to show: each step says what to touch instead, from phone.hint.<step>.
+## Done, current and waiting segments of the progress bar.
 const DOT_DONE := Color(0.9098039, 0.7607843, 0.3529412, 1)
 const DOT_NOW := Color(0.9490196, 0.9372549, 0.9019608, 1)
 const DOT_WAIT := Color(0.2784314, 0.3019608, 0.3529412, 1)
+
+## The town's stall panels. One that opens while the card shows moves right, clear of the card.
+@export var stall_panels: Array[Control] = []
+## Space kept between the card and a stall window, and between that window and the screen edge.
+@export var stall_gap := 24.0
 
 ## How long the reminder pulse lasts, in real seconds.
 @export var pulse_time := 0.6
@@ -30,7 +47,8 @@ var _service: TutorialService
 @onready var _dots: HBoxContainer = %StepDots
 @onready var _action: Label = %Action
 @onready var _where: Label = %Where
-@onready var _keys: HBoxContainer = %Keys
+@onready var _keys: GridContainer = %Keys
+@onready var _key_box: Control = %KeyBox
 @onready var _remind: Label = %RemindTag
 @onready var _skip: Button = %SkipButton
 
@@ -55,15 +73,17 @@ func _ready() -> void:
 	_skip.pressed.connect(_service.skip)
 	_service.step_changed.connect(show_step)
 	_service.reminded.connect(_on_reminded)
+	for panel in stall_panels:
+		panel.visibility_changed.connect(_clear_stall.bind(panel))
 	show_step(_service.step)
 
 ## Kept apart from the signal so the test scene can draw any step.
 func show_step(step: StringName) -> void:
-	visible = step != TutorialService.OFF
+	visible = TutorialService.is_step(step)
 	_remind.visible = false
 	if not visible:
 		return
-	var index := TutorialService.STEPS.find(step)
+	var index := TutorialService.index_of(step)
 	_step.text = UiFormat.tr_fmt(&"tutorial.step", {"n": index + 1, "total": TutorialService.STEPS.size()})
 	var dots := _dots.get_children()
 	for i in dots.size():
@@ -73,9 +93,13 @@ func show_step(step: StringName) -> void:
 		dot.add_theme_stylebox_override(&"panel", box)
 	_action.text = tr(StringName("tutorial.%s.action" % step))
 	_where.text = tr(StringName("tutorial.%s.where" % step))
+	# Inside the quarter the scroll cannot be read yet: the line sends the commander out first.
+	if step == TutorialService.USE_SCROLL and _service != null and _service.is_in_town():
+		_where.text = tr(&"tutorial.use_scroll.where_inside")
 	if PhoneInput.enabled:
-		_where.text = tr("phone.hint.fight" if step == TutorialService.FIGHT else "phone.hint.build")
-		_keys.hide()
+		var inside := step == TutorialService.USE_SCROLL and _service != null and _service.is_in_town()
+		_where.text = tr(StringName("phone.hint.%s%s" % [step, "_inside" if inside else ""]))
+		_key_box.hide()
 		return
 	var keys: Array = STEP_KEYS.get(step, [])
 	var chips := _keys.get_children()
@@ -84,9 +108,37 @@ func show_step(step: StringName) -> void:
 		chip.visible = i < keys.size()
 		if chip.visible:
 			# Each chip is the key cap (a panel holding its label), then what the key does.
-			(chip.get_child(0).get_child(0) as Label).text = tr(keys[i][0])
+			(chip.get_child(0).get_child(0) as Label).text = cap_text(keys[i][0])
 			(chip.get_child(1) as Label).text = tr(keys[i][1])
-	_keys.visible = not keys.is_empty()
+	_key_box.visible = not keys.is_empty()
+
+## The key cap for an action, a list of actions, or a locale key.
+static func cap_text(cap: Variant) -> String:
+	if cap is Array:
+		var parts := PackedStringArray()
+		for action: StringName in cap:
+			parts.append(cap_text(action))
+		var joined := "".join(parts)
+		# Single letters read as one word (WASD); digits and longer names keep a gap.
+		var letters := joined.length() == parts.size() and joined.to_upper() != joined.to_lower()
+		return joined if letters else " ".join(parts)
+	if InputMap.has_action(cap):
+		return TownStallPanel.key_text(cap)
+	return TranslationServer.translate(cap)
+
+## A stall window sits in the middle of the screen, over the card: while the card shows, the window
+## moves right just far enough to leave the card clear, never past the screen edge.
+func _clear_stall(panel: Control) -> void:
+	if not panel.visible:
+		return
+	var shift := 0.0
+	if visible:
+		var window := panel.call(&"window_rect") as Rect2
+		var natural_left := panel.get_global_rect().get_center().x - window.size.x * 0.5
+		var room := panel.get_global_rect().end.x - stall_gap - (natural_left + window.size.x)
+		shift = clampf(get_global_rect().end.x + stall_gap - natural_left, 0.0, maxf(room, 0.0))
+	panel.call(&"shift_window", shift)
+
 
 func _on_reminded(_step_id: StringName) -> void:
 	_remind.visible = true

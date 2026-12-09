@@ -1,0 +1,138 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/hud/parts/revive_pick.gd" id="1_pick"]
+[ext_resource type="Shader" path="res://ui/hud/parts/revive_shade.gdshader" id="2_shade"]
+[ext_resource type="Script" path="res://ui/hud/parts/countdown_ring.gd" id="3_ring"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/revive_card.tscn" id="4_card"]
+[ext_resource type="FontVariation" path="res://ui/theme/fonts/castle_serif_vi.tres" id="5_castle"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Regular.ttf" id="6_regular"]
+
+[sub_resource type="ShaderMaterial" id="shade"]
+shader = ExtResource("2_shade")
+
+[node name="RevivePick" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_pick")
+
+[node name="Shade" type="ColorRect" parent="."]
+material = SubResource("shade")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Top" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -700.0
+offset_top = 180.0
+offset_right = 700.0
+offset_bottom = 500.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Ring" type="Control" parent="Top"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(168, 168)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+script = ExtResource("3_ring")
+
+[node name="Seconds" type="Label" parent="Top/Ring"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.9294, 0.7216, 1)
+theme_override_colors/font_shadow_color = Color(0.102, 0.07059, 0.04706, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 4
+theme_override_fonts/font = ExtResource("5_castle")
+theme_override_font_sizes/font_size = 93
+text = "5"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Title" type="Label" parent="Top"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 4
+theme_override_fonts/font = ExtResource("5_castle")
+theme_override_font_sizes/font_size = 66
+horizontal_alignment = 1
+
+[node name="Ask" type="Label" parent="Top"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
+theme_override_fonts/font = ExtResource("6_regular")
+theme_override_font_sizes/font_size = 27
+horizontal_alignment = 1
+
+[node name="Cards" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -700.0
+offset_top = 18.0
+offset_right = 700.0
+offset_bottom = 423.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 39
+alignment = 1
+
+[node name="Card1" parent="Cards" instance=ExtResource("4_card")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Card2" parent="Cards" instance=ExtResource("4_card")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Card3" parent="Cards" instance=ExtResource("4_card")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Hint" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -700.0
+offset_top = -66.0
+offset_right = 700.0
+offset_bottom = -30.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
+theme_override_fonts/font = ExtResource("6_regular")
+theme_override_font_sizes/font_size = 21
+horizontal_alignment = 1

@@ -5,11 +5,14 @@
 
 [resource]
 script = ExtResource("1_k2e31")
-build_cost = 65
 max_hp = 205
 damage = 48
-attack_range = 14
+attack_range = 20
 fire_rate = 0.5
 splash_radius = 3.5
 aggro_weight = 1
+arrows_per_volley = 1
+volley_gap = 0.12
+projectile_scale = 1.6
+build_cost = 65
 metadata/_custom_type_script = "uid://dhh3dg0ixuheg"

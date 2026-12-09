@@ -18,7 +18,7 @@ func _ready() -> void:
 
 	test_slash_hitbox()
 	test_stab_hitbox()
-	test_dodge_and_deploy()
+	test_dodge()
 	test_full_combo_timeline()
 	test_combo_speeds_up()
 	test_ai_picks_combo()
@@ -158,7 +158,7 @@ func test_stab_hitbox() -> void:
 	_pose(bulwark, Bulwark.CLIP_STAB_1H, boss_data.combo_stab_hit_time)
 	bulwark._strike_combo_step(Bulwark.ComboStep.STAB)
 	assert_true(cmd.damage_taken == 16, "Stab deals 16 SLASH at wave 1")
-	assert_true(is_equal_approx(cmd.knockback_taken, 1.5), "Stab knocks the commander back 1.5")
+	assert_true(is_equal_approx(cmd.knockback_taken, 0.0), "Stab no longer knocks the commander back (only the slam does)")
 
 	bulwark.wave_dmg_mult = 2.0
 	cmd.damage_taken = 0
@@ -168,8 +168,8 @@ func test_stab_hitbox() -> void:
 	bulwark.free()
 
 
-func test_dodge_and_deploy() -> void:
-	print("\n[GROUP 3] Dodge and Deploy")
+func test_dodge() -> void:
+	print("\n[GROUP 3] Dodge")
 	var bulwark := _make_bulwark()
 	var cmd := _make_commander(Vector3(0.0, 0.0, 2.0))
 	cmd.is_dodging = true
@@ -179,9 +179,6 @@ func test_dodge_and_deploy() -> void:
 	bulwark._strike_combo_step(Bulwark.ComboStep.STAB)
 	assert_true(cmd.damage_taken == 0, "Dodging commander takes no slash or stab damage")
 	cmd.is_dodging = false
-	cmd.is_deploying = true
-	bulwark._strike_combo_step(Bulwark.ComboStep.STAB)
-	assert_true(cmd.damage_taken == 16 and cmd.knockback_taken == 0.0, "Deploying commander takes the stab but no knockback")
 	cmd.free()
 	bulwark.free()
 
@@ -864,8 +861,10 @@ func test_hazard_turns_faster() -> void:
 	var boss_data := bulwark.data as BossData
 	var base_rate := bulwark.get_turn_rate_rad()
 	bulwark.in_hazard_trial = true
-	assert_true(is_equal_approx(bulwark.get_turn_rate_rad(), base_rate * boss_data.hazard_turn_rate_mult),
-			"Hazard Trial boss turns %.0fx faster (%.0f deg/s)" % [boss_data.hazard_turn_rate_mult, rad_to_deg(bulwark.get_turn_rate_rad())])
+	# The room boss also swings more often, and like phase 2 and Enrage that speeds its turn by the same ratio.
+	var combo := 1.0 / GameConfig.hazard_boss_attack_interval_mult
+	assert_true(is_equal_approx(bulwark.get_turn_rate_rad(), base_rate * boss_data.hazard_turn_rate_mult * combo),
+			"Hazard Trial boss turns %.2fx faster (%.0f deg/s)" % [boss_data.hazard_turn_rate_mult * combo, rad_to_deg(bulwark.get_turn_rate_rad())])
 	bulwark.free()
 
 	for hazard in [false, true]:
@@ -968,7 +967,6 @@ func test_no_structures_keeps_fighting() -> void:
 
 class MockCommander extends Node3D:
 	var is_dodging: bool = false
-	var is_deploying: bool = false
 	var damage_taken: int = 0
 	var knockback_taken: float = 0.0
 	var last_type: Enums.DamageType = Enums.DamageType.TRUE

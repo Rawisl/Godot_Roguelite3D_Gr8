@@ -22,7 +22,7 @@ const EMBER_MAT: StandardMaterial3D = preload("res://art/materials/enemy_explosi
 const ENEMY_BASE_SCENE: PackedScene = preload("res://entities/enemy/enemy.tscn")
 const SQUAD_SCENE: PackedScene = preload("res://entities/enemy/suicide_squad.tscn")
 const CAPTAIN_SCENE: PackedScene = preload("res://entities/enemy/captain.tscn")
-const BARRICADE_SCENE: PackedScene = preload("res://entities/tower/barricade.tscn")
+const BARRICADE_SCENE: PackedScene = preload("res://entities/tower/cannon.tscn")
 const POOL_SCENE: PackedScene = preload("res://entities/projectile/projectile_pool.tscn")
 
 @export var quit_when_done: bool = DisplayServer.get_name() == "headless"

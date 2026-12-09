@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="RewardConfig" format=3 uid="uid://b2ldhf3gvsais"]
+
+[ext_resource type="Script" uid="uid://dlka7xqkxk81d" path="res://common/reward_config.gd" id="1_config"]
+
+[resource]
+script = ExtResource("1_config")
+rarity_levels = PackedInt32Array(0, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60)
+rarity_weights = Array[PackedFloat32Array]([PackedFloat32Array(100, 0, 0, 0), PackedFloat32Array(85, 15, 0, 0), PackedFloat32Array(75, 25, 0, 0), PackedFloat32Array(65, 32, 3, 0), PackedFloat32Array(55, 38, 7, 0), PackedFloat32Array(45, 43, 12, 0), PackedFloat32Array(38, 45, 17, 0), PackedFloat32Array(30, 45, 20, 5), PackedFloat32Array(25, 43, 25, 7), PackedFloat32Array(18, 40, 30, 12), PackedFloat32Array(12, 38, 35, 15), PackedFloat32Array(5, 25, 40, 30)])
+card_prices = PackedInt32Array(100, 250, 500, 1000)
+reroll_levels = PackedInt32Array(0, 20, 40, 60)
+reroll_prices = PackedInt32Array(50, 100, 150, 200)
+card_tiers = Dictionary[StringName, int]({
+&"armored": 1,
+&"blade_rain": 2,
+&"blade_tempest": 1,
+&"firebomb": 0,
+&"gravity_well": 2,
+&"ground_pound": 0,
+&"lifesteal": 1,
+&"mastery": 1,
+&"sharpness": 2,
+&"sky_blade": 0,
+&"sword_wave": 0,
+&"tower_frost": 1,
+&"tower_upgrade_arrow": 0,
+&"tower_upgrade_cannon": 0,
+&"tower_wound": 2,
+&"triple_dash": 1,
+&"vitality": 0,
+&"vortex_pull": 1,
+&"whirlwind": 0
+})

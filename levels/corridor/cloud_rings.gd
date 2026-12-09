@@ -1,8 +1,8 @@
 class_name CloudRings
 extends Node3D
 ## Faint cloud rings turning clockwise around the Hazard Trial island (seen from above, -Z at the
-## top of the screen), far slower than the floating rocks. Every child Node3D is one ring, centred
-## on this node; each next ring turns a little slower than the one inside it.
+## top of the screen), far slower than the floating rocks. Each child ring turns about its own
+## center; successive rings turn more slowly.
 ## Decoration only: it follows the game clock (stops on pause, faster at x2 and x3).
 
 ## Degrees per second for the innermost ring.

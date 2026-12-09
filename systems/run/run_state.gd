@@ -7,8 +7,8 @@ extends Node
 
 ## The base sword: owned and equipped at the start of every run.
 const BASE_WEAPON := &"sword_base"
-## The run scene. Only a RunState inside it starts a run by itself.
-const RUN_SCENE := "res://main.tscn"
+## The run scene. Only a RunState inside it (or inside the tutorial scene) starts a run by itself.
+const RUN_SCENE := RunLoader.RUN_SCENE
 ## StatBlock source of the meta shop upgrade on the commander's max HP.
 const META_SOURCE := &"meta"
 const WEAPON_DATA_PATH := "res://data/weapons/%s.tres"
@@ -37,6 +37,8 @@ var run_seed: int = 0
 var start_wave: int = 1
 var start_mult: float = 1.0
 var victory_reached: bool = false
+## The guided first run (RunConfig.tutorial): it records nothing in the save.
+var is_tutorial: bool = false
 
 # --- Economy ---
 var gold: int = 0
@@ -48,8 +50,8 @@ var wave_prestige_buffer: int = 0
 var _mithril_rngs: Dictionary = {}
 ## Gold bonus from the meta shop, added to wave gold and boss gold.
 var gold_pct_meta: float = 0.0
-## Sell share of this run, locked at run loading; read by Tower.get_sell_value.
-var sell_refund_pct: float = GameConfig.sell_refund_pct
+## Free tower placements of this run, locked at run loading; BuildService counts them down.
+var tower_placements: int = GameConfig.tower_placements_base
 
 # --- Hazard Trial ---
 var hazard_used: bool = false
@@ -98,15 +100,9 @@ var stat_stacks: Dictionary[StringName, int]:
 ## Picks used this run, skips included.
 var reward_picks_used: int:
 	get: return skill_state.picks_used
-var heal_station_built: bool:
-	get: return skill_state.has_flag(RunSkillState.HEAL_STATION_FLAG)
-	set(value): skill_state.set_flag(RunSkillState.HEAL_STATION_FLAG, value)
 var rerolls_left: int = 1
 
 # --- Towers & Slots ---
-var is_starter: Dictionary = {}
-var ruined_type: Dictionary = {}
-var ruined_level: Dictionary = {}
 var tower_slots: Dictionary = {}
 
 # --- Run Statistics ---
@@ -125,7 +121,6 @@ var boss_enraged: bool = false
 # --- Internal Runtime Control ---
 var _current_state: StringName = &""
 var _pending_fortress_destroyed: bool = false
-var _pending_commander_died: bool = false
 var _run_is_ended: bool = false
 var _run_started: bool = false
 var _configured: bool = false
@@ -147,7 +142,6 @@ func _ready() -> void:
 	EventBus.enemy_died.connect(_on_enemy_died)
 	EventBus.boss_defeated.connect(_on_boss_defeated)
 	EventBus.fortress_destroyed.connect(_on_fortress_destroyed)
-	EventBus.commander_died.connect(_on_commander_died)
 	EventBus.fortress_hp_changed.connect(_on_fortress_hp_changed)
 	EventBus.commander_hp_changed.connect(_on_commander_hp_changed)
 	EventBus.emergency_repair_state_changed.connect(_on_emergency_repair_state_changed)
@@ -162,7 +156,6 @@ func _start_main_scene_run() -> void:
 	if not _configured:
 		init_from_config(RunLoader.take())
 	apply_to_scene()
-	place_starter_towers()
 	start_run()
 
 
@@ -170,7 +163,7 @@ func _is_in_run_scene() -> bool:
 	if not is_inside_tree():
 		return false
 	var scene := get_tree().current_scene
-	return scene != null and scene.scene_file_path == RUN_SCENE and scene.is_ancestor_of(self)
+	return scene != null and RunLoader.is_run_scene(scene.scene_file_path) and scene.is_ancestor_of(self)
 
 
 ## RunLoading may call this after initialization; direct main launches use the same path.
@@ -178,7 +171,8 @@ func start_run() -> void:
 	if _run_started:
 		return
 	_run_started = true
-	SaveManager.record_run_start(start_wave, start_mult)
+	if not is_tutorial:
+		SaveManager.record_run_start(start_wave, start_mult)
 	EventBus.run_started.emit()
 
 
@@ -191,8 +185,6 @@ func _exit_tree() -> void:
 		EventBus.boss_defeated.disconnect(_on_boss_defeated)
 	if EventBus.fortress_destroyed.is_connected(_on_fortress_destroyed):
 		EventBus.fortress_destroyed.disconnect(_on_fortress_destroyed)
-	if EventBus.commander_died.is_connected(_on_commander_died):
-		EventBus.commander_died.disconnect(_on_commander_died)
 	if EventBus.fortress_hp_changed.is_connected(_on_fortress_hp_changed):
 		EventBus.fortress_hp_changed.disconnect(_on_fortress_hp_changed)
 	if EventBus.commander_hp_changed.is_connected(_on_commander_hp_changed):
@@ -213,6 +205,11 @@ func _process(delta: float) -> void:
 		weapon_swap_cd = maxf(0.0, weapon_swap_cd - delta)
 
 
+## Gold a run starts with: the loaded run config (meta upgrades), else the game default.
+func get_starting_gold() -> int:
+	return _config.starting_gold if _config != null else GameConfig.starting_gold
+
+
 func init_from_config(config: RunConfig) -> void:
 	if config == null:
 		return
@@ -221,6 +218,10 @@ func init_from_config(config: RunConfig) -> void:
 	wave_index = config.start_wave
 	start_wave = config.start_wave
 	start_mult = config.start_mult
+	# Only the tutorial scene runs the tutorial (config.tutorial picks that scene); main.tscn is
+	# always the real run, also when opened straight from the editor.
+	is_tutorial = is_inside_tree() and get_tree().current_scene != null \
+			and get_tree().current_scene.scene_file_path == RunLoader.TUTORIAL_SCENE
 	waves_cleared = maxi(0, config.start_wave - 1)
 	gold = config.starting_gold
 	run_seed = config.run_seed
@@ -231,7 +232,7 @@ func init_from_config(config: RunConfig) -> void:
 	commander_max_hp = config.commander_max_hp
 	emg_repair_heal_pct = config.emg_repair_heal_pct
 	gold_pct_meta = config.gold_pct_meta
-	sell_refund_pct = config.sell_refund_pct
+	tower_placements = config.tower_placements
 	emg_repair_charges = GameConfig.emg_repair_charges_start
 	emg_repair_cd = 0.0
 	xp = 0.0
@@ -279,18 +280,6 @@ func apply_to_scene() -> void:
 	var repair := commander.get_node_or_null(^"EmergencyRepair")
 	if repair != null and &"heal_bonus_pct" in repair:
 		repair.set(&"heal_bonus_pct", maxf(0.0, heal_pct - GameConfig.emg_repair_base_heal_pct))
-
-
-## The two starter towers of a run from wave 1 once the tutorial is done. Without the tutorial
-## done the tutorial has the player build them instead, and a later start wave has none.
-## True when BuildService placed both towers.
-func place_starter_towers() -> bool:
-	if start_wave != 1 or not bool(SaveManager.get_section(&"flags").get("tutorial_done", false)):
-		return false
-	var build_service := get_tree().get_first_node_in_group(&"build_service")
-	if build_service == null or not build_service.has_method(&"place_starter_towers"):
-		return false
-	return build_service.call(&"place_starter_towers") == true
 
 
 ## Adds a weapon to the run at full durability and sends weapon_gained. False (and no signal)
@@ -365,8 +354,7 @@ func next_usable_weapon() -> StringName:
 
 
 ## One kill by the commander with the equipped weapon. At 0 the commander takes the base sword
-## back at once, without the change cooldown. Nothing wears in the Hazard Trial room or in
-## Commander mode.
+## back at once, without the change cooldown. Nothing wears in the Hazard Trial room.
 func wear_equipped_weapon() -> void:
 	if _run_is_ended or _is_in_hazard():
 		return
@@ -413,6 +401,25 @@ func repair_weapon(id: StringName) -> bool:
 	return true
 
 
+## Mithril that brings this weapon back to full durability.
+func repair_full_cost(id: StringName) -> int:
+	var missing := get_max_durability(id) - get_durability(id)
+	return ceili(float(maxi(0, missing)) / float(GameConfig.weapon_repair_per_mithril))
+
+
+## The whole repair at once; refused when the Mithril does not cover all of it.
+func repair_weapon_full(id: StringName) -> bool:
+	var cost := repair_full_cost(id)
+	if repair_block_reason(id) != BLOCK_NONE or mithril < cost:
+		return false
+	mithril -= cost
+	weapon_durability[id] = get_max_durability(id)
+	EventBus.mithril_changed.emit(mithril, -cost)
+	EventBus.weapon_durability_changed.emit(id, get_durability(id), get_max_durability(id))
+	EventBus.weapon_repaired.emit(id, get_durability(id))
+	return true
+
+
 func _set_equipped(id: StringName) -> void:
 	equipped_weapon = id
 	EventBus.weapon_equipped.emit(id)
@@ -425,9 +432,9 @@ func _is_in_hazard() -> bool:
 ## The weapon of a defeated boss, taken in hand at once without the change cooldown. Runs after
 ## the frame of the kill, so a run lost in that same frame gets nothing.
 func _grant_boss_drop(wave: int) -> void:
-	if _run_is_ended or _pending_fortress_destroyed or _pending_commander_died:
+	if _run_is_ended or _pending_fortress_destroyed:
 		return
-	if _is_dead(&"fortress") or _is_dead(&"commander"):
+	if _is_dead(&"fortress"):
 		return
 	if not GameConfig.weapon_drop_waves.has(wave) or boss_weapon_by_wave.has(wave):
 		return
@@ -541,22 +548,14 @@ func build_summary(end_type: StringName, run_result: StringName) -> Dictionary:
 		# A run settled after the game was closed mid-run is never built here, so this is always
 		# false; the leaderboard leaves such runs out.
 		"recovered": false,
+		"tutorial": is_tutorial,
 	}
 
 
 func _resolve_run_termination() -> void:
-	if _run_is_ended:
+	if _run_is_ended or not _pending_fortress_destroyed:
 		return
-	if not _pending_fortress_destroyed and not _pending_commander_died:
-		return
-	
-	var end_type: StringName = &"FORTRESS_DESTROYED"
-	if _pending_fortress_destroyed:
-		end_type = &"FORTRESS_DESTROYED"
-	elif _pending_commander_died:
-		end_type = &"COMMANDER_DIED"
-	
-	end_run(end_type)
+	end_run(&"FORTRESS_DESTROYED")
 
 
 func _on_state_changed(new_state: StringName) -> void:
@@ -583,11 +582,6 @@ func _on_boss_defeated() -> void:
 
 func _on_fortress_destroyed() -> void:
 	_pending_fortress_destroyed = true
-	_resolve_run_termination.call_deferred()
-
-
-func _on_commander_died() -> void:
-	_pending_commander_died = true
 	_resolve_run_termination.call_deferred()
 
 

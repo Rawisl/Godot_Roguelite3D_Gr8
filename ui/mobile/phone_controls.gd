@@ -6,10 +6,19 @@ const WALK := [&"move_left", &"move_right", &"move_up", &"move_down"]
 const SKILLS := [&"skill_1", &"skill_2", &"skill_3"]
 const RIM := Color("#e5c381")
 const PLATE := Color(0.09, 0.075, 0.065, 0.68)
-const TOOLS := [&"slot_highlight_toggle", &"slot_wheel", &"character_status"]
+const TOOLS := [&"slot_highlight_toggle", &"character_status"]
 const WOOD_THEME := preload("res://ui/screens/wood_theme_vi.tres")
+## Real seconds the interact button must be held before it walks through a gate or opens a stall,
+## so a finger passing over it does not.
+const HOLD_TIME := 0.5
 
 var _cry := Vector2.ZERO
+## The interact button: where it sits, its phone.interact.* label (empty while hidden), and when
+## the finger on it went down (msec, -1 while not held) and whether that hold already fired.
+var _interact := Vector2.ZERO
+var _interact_label: StringName = &""
+var _hold_from := -1.0
+var _hold_fired := false
 var _aim_slot := -1
 var _aim_origin := Vector2.ZERO
 var _aim_drag := Vector2.ZERO
@@ -138,6 +147,8 @@ func _layout() -> void:
 	for i in SKILLS.size():
 		_place(_skills.get_child(i), _attack + Vector2.RIGHT.rotated(deg_to_rad(angles[i])) * 1.65 * unit, 0.96 * unit)
 	_cry = _attack + Vector2(-2.75, 0.60) * unit
+	# Above the skills, clear of the dash button: only shown by a gate or a stall.
+	_interact = _attack + Vector2(-1.95, -2.55) * unit
 	var swap_center := _cry - Vector2(unit, 0)
 
 	_place(_weapon, swap_center, 0.89 * unit)
@@ -158,9 +169,17 @@ func _layout() -> void:
 	_place($"../WaveCounter", wave_center, area.size.x * (0.30 if portrait else 0.15))
 	_place($"../StartWaveButton", at.call(0.74 if portrait else 0.62, 0.14 if portrait else 0.082), 0.84 * unit)
 	_place(_deck, _stick + Vector2(2.15, 0.3) * unit, 0.84 * unit)
+	# The potion and the scroll sit right of the status plate, next to the health they fill.
+	var supplies: Control = $"../SuppliesBar"
+	supplies.scale = Vector2.ONE * 0.74 * unit / 84.0
+	var plate := ($"../StatusPlate" as Control).get_global_rect()
+	supplies.global_position = Vector2(plate.end.x + 0.2 * unit, plate.get_center().y - 42.0 * supplies.scale.y)
 	var hint: Control = $"../TutorialHint"
-	hint.scale = Vector2.ONE * minf(area.size.x * (0.73 if portrait else 0.24), area.size.y * 0.53) / maxf(hint.size.x, 1)
-	hint.position = at.call(0.012, 0.23 if portrait else maxf(0.34, status_ratio * 245 / area.size.y))
+	hint.scale = Vector2.ONE * minf(area.size.x * (0.73 if portrait else 0.24), area.size.y * 0.5) / maxf(hint.size.x, 1)
+	# Under the status plate, and high enough that the card ends above the stick.
+	hint.position = at.call(0.012, 0.23 if portrait else 0.0)
+	if not portrait:
+		hint.position.y = plate.end.y + 0.25 * unit
 	_layout_drawer(area, portrait)
 	var weapon_center: CenterContainer = $"../WeaponOverlay/Center"
 	var weapon_panel: Control = weapon_center.get_child(0)
@@ -245,10 +264,21 @@ func _draw() -> void:
 	var icon_size := Vector2.ONE * radius * 1.45
 	draw_texture_rect(STRIKE, Rect2(_attack - icon_size * 0.5, icon_size), false)
 	_disc(_dash, 69, &"dodge")
+	if not _interact_label.is_empty():
+		_disc(_interact, 66, &"interact")
+		if _hold_from >= 0:
+			draw_arc(_interact, 66 * _factor, -PI * 0.5, -PI * 0.5 + TAU * _hold_progress(), 48, RIM, 8 * _factor, true)
+		var label_size := maxi(1, roundi(30 * _factor))
+		var label_font := get_theme_default_font()
+		var lines := tr(_interact_label).split(" ", false, 1)
+		var top := -(label_font.get_height(label_size) * lines.size()) * 0.5 + label_font.get_ascent(label_size)
+		draw_multiline_string(label_font, _interact + Vector2(-66 * _factor, top), "
+".join(lines),
+				HORIZONTAL_ALIGNMENT_CENTER, 132 * _factor, label_size, 2, RIM)
 	_disc(_cry, 62, &"battle_cry")
 	var font := get_theme_default_font()
 	var cry_size := maxi(1, roundi(32 * _factor))
-	draw_multiline_string(font, _cry + Vector2(-62, -3) * _factor, "Khiêu\nkhích", HORIZONTAL_ALIGNMENT_CENTER, 124 * _factor, cry_size, 2, RIM)
+	draw_multiline_string(font, _cry + Vector2(-62, -3) * _factor, tr(&"phone.battle_cry").replace(" ", "\n"), HORIZONTAL_ALIGNMENT_CENTER, 124 * _factor, cry_size, 2, RIM)
 	if _aim_slot >= 0:
 		draw_circle(_aim_origin, 95 * _factor, PLATE, true, -1, true)
 		draw_arc(_aim_origin, 95 * _factor, 0, TAU, 48, RIM, 3 * _factor, true)
@@ -278,6 +308,8 @@ func _disc(center: Vector2, radius: float, action: StringName) -> void:
 	draw_arc(center, radius * _factor, 0, TAU, 48, RIM, 3 * _factor, true)
 
 func _region(point: Vector2) -> StringName:
+	if not _interact_label.is_empty() and point.distance_to(_interact) <= 68 * _factor:
+		return &"interact"
 	if point.distance_to(_pause) <= 61 * _factor:
 		return &"pause"
 	if point.distance_to(_more) <= 61 * _factor:
@@ -324,10 +356,13 @@ func _gui_input(event: InputEvent) -> void:
 		&"tools":
 			var selection := get_tree().get_first_node_in_group(&"selection_controller") as SelectionController
 			if selection != null:
-				_grid_button.text = "phone.show_grid" if selection.phone_grid_hidden else "phone.hide_grid"
+				_grid_button.text = "phone.show_grid" if selection.rings_hidden else "phone.hide_grid"
 			_tools.visible = not _tools.visible
 		&"walk":
 			_move(event.position)
+		&"interact":
+			_hold_from = TimeManager.real_time
+			_hold_fired = false
 		&"skill_1", &"skill_2", &"skill_3":
 			_aim_slot = SKILLS.find(action)
 			_aim_origin = get_global_transform().affine_inverse() * _skills.get_child(_aim_slot).get_global_rect().get_center()
@@ -392,6 +427,8 @@ func _input(event: InputEvent) -> void:
 		_fingers.erase(event.index)
 		if action == &"walk":
 			_set_axis(Vector2.ZERO)
+		elif action == &"interact":
+			_hold_from = -1
 		elif action in SKILLS:
 			var commander := get_tree().get_first_node_in_group(&"commander")
 			if not event.canceled and not _cancel_skill and commander != null:
@@ -484,6 +521,7 @@ func _set_axis(axis: Vector2) -> void:
 
 func _reset() -> void:
 	_tools.hide()
+	_hold_from = -1
 	_aim_slot = -1
 	if _weapon_tween:
 		_weapon_tween.kill()
@@ -495,6 +533,47 @@ func _reset() -> void:
 		_swap.cancel()
 	_fingers.clear()
 	queue_redraw()
+
+## Shows the interact button by a gate or a stall, and fires interact once it is held long enough.
+func _process(_delta: float) -> void:
+	var label := _interact_now()
+	if label != _interact_label:
+		_interact_label = label
+		if label.is_empty():
+			_hold_from = -1
+		queue_redraw()
+	if _hold_from < 0 or _hold_fired:
+		return
+	if _hold_progress() >= 1.0:
+		_hold_fired = true
+		_press_action(&"interact")
+	queue_redraw()
+
+
+## The label of what holding the button would do now, empty when there is nothing in reach.
+func _interact_now() -> StringName:
+	if not is_visible_in_tree() or TimeManager.is_paused or ScreenManager.has_dialog():
+		return &""
+	var stall := get_node_or_null(^"../TownStallPrompt")
+	if stall != null and stall.call(&"can_interact"):
+		return &"phone.interact.stall"
+	var gate := get_node_or_null(^"../TownGatePrompt")
+	if gate != null and gate.call(&"can_interact"):
+		return gate.call(&"interact_label")
+	return &""
+
+
+## The interact button on screen, empty while it is hidden; the tutorial lights it.
+func interact_rect() -> Rect2:
+	if _interact_label.is_empty():
+		return Rect2()
+	var half := Vector2.ONE * 66 * _factor
+	return get_global_transform() * Rect2(_interact - half, half * 2)
+
+
+func _hold_progress() -> float:
+	return clampf((TimeManager.real_time - _hold_from) / HOLD_TIME, 0.0, 1.0)
+
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_EXIT_TREE:

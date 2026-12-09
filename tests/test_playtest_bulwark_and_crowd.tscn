@@ -147,16 +147,6 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Toggle Dodge (I-Frame Evasion)"
 
-[node name="BtnToggleDeploy" type="Button" parent="UI/RightPanel/Margin/Scroll/VBox" unique_id=108140732]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Toggle Deploying (Knockback Immune)"
-
-[node name="BtnRecall" type="Button" parent="UI/RightPanel/Margin/Scroll/VBox" unique_id=108148651]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Commander Recall (Drop Aggro)"
-
 [node name="BtnMoveCommander" type="Button" parent="UI/RightPanel/Margin/Scroll/VBox" unique_id=108156570]
 unique_name_in_owner = true
 layout_mode = 2

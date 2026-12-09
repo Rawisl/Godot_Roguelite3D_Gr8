@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bv2tb6hltxegh"]
+
+[ext_resource type="Shader" uid="uid://8kefkru5yewt" path="res://art/shaders/skill_rune_circle.gdshader" id="1"]
+
+[resource]
+resource_name = "skill_rune_circle"
+render_priority = 0
+shader = ExtResource("1")

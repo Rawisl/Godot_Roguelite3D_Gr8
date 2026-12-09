@@ -1,23 +1,19 @@
 class_name RewardService
 extends Node
-## Uses the run's skill state from RunState, or a local one when no RunState is in the tree, and builds
-## the reward card offers from the reward pool.
-## The reward cards on the HUD talk to it through EventBus only: reward_offer_requested asks for the
-## next offer and reward_pick_requested answers it. A pick cannot be given up. The public functions
-## below are for tests and internal use; the UI does not call them.
-
-const HEAL_STATION_FLAG := RunSkillState.HEAL_STATION_FLAG
-## Reroll is not in this version, so every offer carries 0 rerolls.
-const REROLLS_LEFT := 0
-const SKIP_KIND := &"SKIP"
+## Uses the run's skill state from RunState, or a local one when no RunState is in the tree, and keeps
+## the three reward cards that always sit on the HUD: two active cards and one passive card from the
+## reward pool, drawn with the rarity odds of the commander level (RewardOfferGenerator).
+## Taking a card pays its price in gold (the first pick of a run is free) and a new set of three comes
+## at once. A reroll pays the reroll price of the commander level for a new set; one free reroll waits
+## until the first pick. A card whose slot group is full swaps out the held skill the player chose.
+## The reward cards on the HUD talk to it through EventBus only. The public functions are for tests,
+## the cheat panel and internal use.
 
 @export var pool: RewardPool
-## Building this tower type turns HEAL_STATION_FLAG on for the rest of the run.
-@export var heal_station_data: TowerData = preload("res://data/towers/heal_station.tres")
+@export var config: RewardConfig = preload("res://data/config/reward_config.tres")
 
 var state := RunSkillState.new()
 var _offer: Array[Dictionary] = []
-var _offer_open := false
 
 func _ready() -> void:
 	add_to_group(&"reward_service")
@@ -25,10 +21,12 @@ func _ready() -> void:
 	if pool == null:
 		push_warning("RewardService has no reward pool")
 	EventBus.run_started.connect(_on_run_started)
-	EventBus.tower_built.connect(_on_tower_built)
 	EventBus.reward_offer_requested.connect(_on_offer_requested)
 	EventBus.reward_pick_requested.connect(_on_pick_requested)
+	EventBus.reward_swap_requested.connect(_on_swap_requested)
+	EventBus.reward_reroll_requested.connect(_on_reroll_requested)
 	EventBus.skill_grant_requested.connect(_on_grant_requested)
+	EventBus.level_up.connect(_on_level_up)
 
 func get_catalog() -> Array[SkillData]:
 	if pool == null:
@@ -36,68 +34,114 @@ func get_catalog() -> Array[SkillData]:
 		return empty
 	return pool.skills
 
-func get_recipes() -> Array[MergeRecipe]:
-	if pool == null:
-		var empty: Array[MergeRecipe] = []
-		return empty
-	return pool.recipes
-
-func has_offer() -> bool:
-	return RewardOfferGenerator.has_offer(state, get_catalog(), get_recipes())
-
-## Same state and seed give the same cards, so calling again before a pick returns the same offer.
-## Returns [] and emits nothing when no card can be offered.
-func offer_next() -> Array[Dictionary]:
-	var rng := RewardOfferGenerator.make_rng(_run_seed(), state.picks_used)
-	_offer = RewardOfferGenerator.generate(state, get_catalog(), rng, pool.cards_per_pick if pool else 0, get_recipes())
-	_offer_open = not _offer.is_empty()
-	if _offer_open:
-		EventBus.reward_offered.emit(_offer, REROLLS_LEFT)
-	return _offer
-
 func get_current_offer() -> Array[Dictionary]:
 	return _offer
 
-## Gives up the open offer. False when no offer is open, so a double call emits nothing. Tests only:
-## the player has no way to give up a pick.
-func skip() -> bool:
-	if not _offer_open:
+## The commander level the odds and the reroll price are read at; 1 before the first level.
+func get_level() -> int:
+	var tracker := get_tree().get_first_node_in_group(&"xp_tracker") if is_inside_tree() else null
+	var level: Variant = tracker.get(&"commander_level") if tracker != null else null
+	return maxi(1, int(level) if level != null else 1)
+
+## 0 while the free reroll is left, else the price of the commander level.
+func get_reroll_price() -> int:
+	if state.free_reroll_left and state.picks_used == 0:
+		return 0
+	return config.reroll_price(get_level()) if config != null else 0
+
+## Draws the set for the current picks and rerolls and sends it with the reroll price. Same state and
+## seed give the same cards, so a reload shows the set the player had.
+func refresh_offer() -> Array[Dictionary]:
+	var rng := RewardOfferGenerator.make_rng(_run_seed(), state.picks_used, state.rerolls_used)
+	_offer = RewardOfferGenerator.generate(state, get_catalog(), rng, get_level(), config, _tower_levels())
+	EventBus.reward_offered.emit(_offer, 0)
+	EventBus.reward_reroll_price_changed.emit(get_reroll_price())
+	return _offer
+
+## Pays the reroll price, or uses the free reroll, for a new set. False when the gold is short.
+func reroll() -> bool:
+	var price := get_reroll_price()
+	if not _try_pay(price):
 		return false
-	_close_offer()
-	EventBus.reward_picked.emit(&"", SKIP_KIND, 0)
-	_emit_slots()
+	if price == 0:
+		state.free_reroll_left = false
+	state.rerolls_used += 1
+	refresh_offer()
 	return true
 
-## Takes one card of the open offer. False when no offer is open, card_id is not in it, or the run state refuses the card.
-## The card in the offer decides what happens: it is written to the run state, and reward_picked carries
-## the card's kind and the new level from the state. The kind and level parameters are ignored.
-## A merge card (kind MERGE) takes both ingredients out and puts the result in the lower ingredient slot;
-## the signals go out as skill_removed x2, skill_granted, reward_picked, so the skill runner has the
-## result in its slot before reward_picked reaches it.
-func pick(card_id: StringName, _kind: StringName, _level: int) -> bool:
-	if not _offer_open:
-		return false
+## Takes one card of the set. slot_index is only read when the card needs a slot and its group is
+## full: the held skill in that slot leaves. False, with nothing paid, when the card is not in the
+## set, the gold is short, the card cannot be taken now, or the chosen slot holds a skill whose effect
+## is still running.
+func pick(card_id: StringName, slot_index: int = -1) -> bool:
 	var card := _find_card(card_id)
-	if card.is_empty():
-		return false
-	if card.get("kind") == RewardOfferGenerator.MERGE_KIND:
-		return _pick_merge(card)
 	var data := card.get("data") as SkillData
-	if data == null:
+	if data == null or not RewardOfferGenerator.can_offer(state, data, _tower_levels()):
 		return false
-	var result := state.take(data)
-	if result.is_empty():
+	var swap := _needs_swap(data)
+	if swap and not _can_swap_into(data, slot_index):
 		return false
-	_close_offer()
-	EventBus.reward_picked.emit(card_id, result["slot_kind"], result["new_level"])
+	if not swap and not state.can_take(data):
+		return false
+	if not _try_pay(int(card.get("price", 0))):
+		return false
+	if swap:
+		_take_by_swap(data, slot_index, int(card.get("tier", 0)))
+	else:
+		_take(data, int(card.get("tier", 0)))
+	state.picks_used += 1
+	state.free_reroll_left = false
 	_emit_slots()
+	refresh_offer()
 	return true
 
-## Gives a card without using a pick (cheat panel). A slotted card goes to slot_index of its group and
-## pushes out the skill that was there; the same card in another slot moves. The level goes up by one,
-## capped at the card's maximum. Stat cards ignore slot_index. Returns {"slot_kind", "slot_index",
-## "new_level"}, {} when slot_index is out of range. picks_used stays as it is, and an open offer is
-## built again from the new state so it cannot show a card that is already in a slot.
+## A slotted card that is not held while every slot of its group is taken.
+func _needs_swap(data: SkillData) -> bool:
+	if not data.is_slotted():
+		return false
+	if state.active.has(data.id) or state.passive.has(data.id):
+		return false
+	return state.free_slot_index(data.kind) == -1
+
+func _can_swap_into(data: SkillData, slot_index: int) -> bool:
+	var group := state.active if data.kind == SkillData.Kind.ACTIVE else state.passive
+	if slot_index < 0 or slot_index >= group.size():
+		return false
+	if data.kind != SkillData.Kind.ACTIVE:
+		return true
+	return not is_slot_locked(slot_index)
+
+## True while the active skill in this slot still has its effect on the field: it cannot be swapped out.
+func is_slot_locked(slot_index: int) -> bool:
+	var runner := get_tree().get_first_node_in_group(&"skill_runner") if is_inside_tree() else null
+	return runner != null and runner.has_method(&"is_effect_running") and runner.is_effect_running(slot_index)
+
+func _take(data: SkillData, tier: int) -> void:
+	var is_new := state.get_level(data.id) == 0
+	var result := state.take(data)
+	if is_new:
+		state.tiers[data.id] = tier
+	EventBus.reward_picked.emit(data.id, result["slot_kind"], result["new_level"])
+
+## The pushed out skill leaves first, then the new one is granted into its slot, then reward_picked
+## goes out, so the skill runner has the new skill in its slot before reward_picked reaches it.
+func _take_by_swap(data: SkillData, slot_index: int, tier: int) -> void:
+	var result := state.swap_in(data, slot_index)
+	state.tiers[data.id] = tier
+	var kind: StringName = result["slot_kind"]
+	var removed: StringName = result["removed"]
+	if removed != &"":
+		EventBus.skill_removed.emit(removed, kind)
+	EventBus.skill_granted.emit(data.id, kind, result["new_level"], slot_index)
+	if data.kind == SkillData.Kind.ACTIVE and removed != &"":
+		EventBus.skill_swapped.emit(data.id, slot_index)
+	EventBus.reward_picked.emit(data.id, kind, result["new_level"])
+
+## Gives a card without paying or using a pick (cheat panel). A slotted card goes to slot_index of its
+## group and pushes out the skill that was there; the same card in another slot moves. The level goes
+## up by one, capped at the card's maximum; a held card keeps its tier, a new one takes the tier of
+## its card (the low tier of the pair for an active skill). Stat cards ignore slot_index. Returns {"slot_kind", "slot_index", "new_level"},
+## {} when slot_index is out of range. The set is drawn again from the new state.
 func grant(data: SkillData, slot_index: int) -> Dictionary:
 	if data == null:
 		return {}
@@ -111,6 +155,7 @@ func grant(data: SkillData, slot_index: int) -> Dictionary:
 		if replaced != &"" and replaced != data.id:
 			group[slot_index] = &""
 			state.levels.erase(replaced)
+			state.tiers.erase(replaced)
 			EventBus.skill_removed.emit(replaced, kind)
 		var old_index := group.find(data.id)
 		if old_index != -1:
@@ -118,34 +163,13 @@ func grant(data: SkillData, slot_index: int) -> Dictionary:
 		group[slot_index] = data.id
 	else:
 		slot_index = -1
+	if not state.tiers.has(data.id):
+		state.tiers[data.id] = config.tier_of(data.id) if config != null else 0
 	state.levels[data.id] = new_level
 	EventBus.skill_granted.emit(data.id, kind, new_level, slot_index)
 	_emit_slots()
-	if _offer_open:
-		_offer_open = false
-		_offer = []
-		# An empty result only tells the screen; it must not close the offer or use up the pick.
-		if has_offer():
-			offer_next()
-		else:
-			EventBus.reward_offered.emit([], REROLLS_LEFT)
+	refresh_offer()
 	return {"slot_kind": kind, "slot_index": slot_index, "new_level": new_level}
-
-## False, with the offer still open, when the state no longer allows the merge.
-func _pick_merge(card: Dictionary) -> bool:
-	var recipe := card.get("recipe") as MergeRecipe
-	var merged := state.merge(recipe)
-	if merged.is_empty():
-		return false
-	_close_offer()
-	var slot_kind: StringName = merged["slot_kind"]
-	var removed: Array = merged["removed"]
-	for id: StringName in removed:
-		EventBus.skill_removed.emit(id, slot_kind)
-	EventBus.skill_granted.emit(recipe.result.id, slot_kind, merged["new_level"], merged["slot_index"])
-	EventBus.reward_picked.emit(recipe.result.id, slot_kind, merged["new_level"])
-	_emit_slots()
-	return true
 
 ## Looks in the reward pool first, then in the skills the runner knows that the pool does not hold.
 func find_card_data(card_id: StringName) -> SkillData:
@@ -154,42 +178,47 @@ func find_card_data(card_id: StringName) -> SkillData:
 			return data
 	return null
 
-## Counts the pick before reward_picked goes out, so listeners already see the new picks_used.
-func _close_offer() -> void:
-	state.picks_used += 1
-	_offer_open = false
-	_offer = []
-
 func _find_card(card_id: StringName) -> Dictionary:
 	for card in _offer:
 		if card.get("id") == card_id:
 			return card
 	return {}
 
-## An open offer is sent again as it is. With nothing left to offer, reward_offered([], 0) tells the
-## reward cards the pool is empty, then the request is skipped on the spot so the pick still
-## counts and reward_picked reaches the XP tracker; offer_next called directly stays silent in that case.
-## Each request is answered once; the screen asks again while picks are pending.
-func _on_offer_requested() -> void:
-	if _offer_open:
-		EventBus.reward_offered.emit(_offer, REROLLS_LEFT)
-	elif has_offer():
-		offer_next()
-	else:
-		EventBus.reward_offered.emit([], REROLLS_LEFT)
-		_close_offer()
-		EventBus.reward_picked.emit(&"", SKIP_KIND, 0)
-		_emit_slots()
+## True when price is 0, or the gold manager had it and took it.
+func _try_pay(price: int) -> bool:
+	if price <= 0:
+		return true
+	var gold := get_tree().get_first_node_in_group(&"gold_manager") as GoldManager if is_inside_tree() else null
+	return gold != null and gold.try_spend(price)
 
-func _on_pick_requested(card_id: StringName, kind: StringName, level: int) -> void:
-	pick(card_id, kind, level)
+## Levels of the standing towers by type, for the tower cards; empty without a BuildService.
+func _tower_levels() -> Dictionary:
+	var service := get_tree().get_first_node_in_group(&"build_service") as BuildService if is_inside_tree() else null
+	return service.get_tower_levels() if service != null else {}
+
+## The set on the table is sent again; an empty table (a new run, a reload) draws one.
+func _on_offer_requested() -> void:
+	if _offer.is_empty():
+		refresh_offer()
+		return
+	EventBus.reward_offered.emit(_offer, 0)
+	EventBus.reward_reroll_price_changed.emit(get_reroll_price())
+
+func _on_pick_requested(card_id: StringName, _kind: StringName, _level: int) -> void:
+	pick(card_id)
+
+func _on_swap_requested(card_id: StringName, slot_index: int) -> void:
+	pick(card_id, slot_index)
+
+func _on_reroll_requested() -> void:
+	reroll()
 
 func _on_grant_requested(card_id: StringName, slot_index: int) -> void:
 	grant(find_card_data(card_id), slot_index)
 
-func _on_tower_built(_slot_id: StringName, type: StringName) -> void:
-	if heal_station_data != null and type == heal_station_data.id:
-		state.set_flag(HEAL_STATION_FLAG)
+## The reroll price follows the level; the set on the table stays.
+func _on_level_up(_new_level: int, _pending: int) -> void:
+	EventBus.reward_reroll_price_changed.emit(get_reroll_price())
 
 ## Switches to the skill state of the RunState in the tree. RunState may be ready after this node,
 ## so run_started calls it again. Without a RunState the local state stays.
@@ -203,19 +232,25 @@ func _use_run_state_skills() -> void:
 	if shared != null:
 		state = shared
 
+## The towers and the XP tracker may be set up later in the same frame, so the first set is drawn
+## once the frame is over.
 func _on_run_started() -> void:
 	_use_run_state_skills()
 	state.reset()
 	_offer = []
-	_offer_open = false
 	_emit_slots()
+	refresh_offer.call_deferred()
 
-## Tells the HUD and the REWARD_PICK screen what sits in the slots. levels holds only the ids in a slot.
+## Tells the HUD and the reward cards what sits in the slots. levels holds only the ids in a slot.
+## The tiers go first, so a cell knows the ring colour when its skill arrives.
 func _emit_slots() -> void:
 	var levels: Dictionary = {}
+	var tiers: Dictionary = {}
 	for id in state.active + state.passive:
 		if id != &"":
 			levels[id] = state.get_level(id)
+			tiers[id] = state.get_tier(id, config.tier_of(id) if config != null else 0)
+	EventBus.skill_tiers_changed.emit(tiers)
 	EventBus.skill_slots_changed.emit(state.active.duplicate(), state.passive.duplicate(), levels)
 
 ## Reads run_seed from RunState first, then from the wave manager; 0 when neither is in the tree.

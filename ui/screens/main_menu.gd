@@ -6,13 +6,10 @@ const CREDITS_SCENE := preload("res://ui/screens/credits.tscn")
 const ROOM_SCRIPT := preload("res://levels/menu_room/menu_room.gd")
 const TEXT_BUTTON := preload("res://levels/menu_room/menu_room_text_button.gd")
 const UPDATE_LOG_SCENE := preload("res://ui/screens/update_log.tscn")
-const DRAWER_SLIDE_TIME := 0.2
 const SKIP_GRACE := 0.3
 const SHOP_SCENE := preload("res://ui/screens/meta_shop.tscn")
 
 var _rows: Array[TEXT_BUTTON] = []
-var _drawer_open := false
-var _drawer_tween: Tween
 ## True from the Play press until the run takes over: any press then skips the cinematic.
 var _starting_run := false
 var _run_started := 0.0
@@ -39,11 +36,6 @@ var _update_entries: Array[UpdateLogEntry] = []
 @onready var _account_hint: Label = %AccountHint
 @onready var _credits: Button = %Credits
 @onready var _quit: Button = %Quit
-@onready var _prestige: Label = %Prestige
-@onready var _record: Label = %Record
-@onready var _drawer_clip: Control = %DrawerClip
-@onready var _meta_panel: PanelContainer = %MetaPanel
-@onready var _drawer_toggle: Button = %DrawerToggle
 @onready var _update_log: Button = %UpdateLog
 @onready var _skip_hint: Label = %SkipHint
 
@@ -62,7 +54,7 @@ func _ready() -> void:
 	_credits.text = tr(&"menu.credits")
 	_quit.text = tr(&"menu.quit")
 	_rows.assign([_play, _meta_shop, _leaderboard, _settings, _credits, _quit])
-	for button: Button in [_play, _meta_shop, _leaderboard, _settings, _credits, _quit, _account, _drawer_toggle, _update_log]:
+	for button: Button in [_play, _meta_shop, _leaderboard, _settings, _credits, _quit, _account, _update_log]:
 		button.mouse_entered.connect(AudioManager.play.bind(&"menu_select"))
 	for i in range(_rows.size()):
 		_rows[i].bind_to_plane(%TextPlane, %TextCamera, 0.37 - 0.18 * i)
@@ -78,8 +70,6 @@ func _ready() -> void:
 	_show_restore_problem(GameState.session_restore_error)
 	_credits.pressed.connect(_open_credits)
 	_quit.pressed.connect(GameState.quit_game)
-	_drawer_toggle.accessibility_name = tr(&"menu.stats_toggle")
-	_drawer_toggle.pressed.connect(_toggle_drawer)
 	%Encyclopedia.tooltip_text = tr("encyclopedia.bach_khoa_toan_thu")
 	%Encyclopedia.accessibility_name = %Encyclopedia.tooltip_text
 	BookDiscovery.changed.connect(_refresh_book_badge)
@@ -87,13 +77,10 @@ func _ready() -> void:
 	_refresh_book_badge()
 	%Encyclopedia.pressed.connect(_open_book)
 	_update_log.pressed.connect(_open_update_log)
-	for button: Button in [_drawer_toggle, _update_log, %Encyclopedia]:
+	for button: Button in [_update_log, %Encyclopedia]:
 		# Hovering moves keyboard focus too, so only one button is ever highlighted.
 		button.mouse_entered.connect(button.grab_focus)
-	_show_saved_meta()
-	SaveManager.save_loaded.connect(_show_saved_meta)
 	SaveManager.save_loaded.connect(_refresh_unread)
-	_set_drawer(false, false)
 	_apply_update_entries(UpdateLogEntry.load_latest())
 	if PhoneInput.enabled:
 		var fit_mobile := MOBILE_LAYOUT.apply.bind(_layout, %Encyclopedia, _update_log)
@@ -144,7 +131,8 @@ func _start_run() -> void:
 		return
 	if GameState.run_load_status() in [ResourceLoader.THREAD_LOAD_INVALID_RESOURCE, ResourceLoader.THREAD_LOAD_FAILED]:
 		GameState.take_warmed_run()
-		GameState.warm_run_scene()
+	# Also swaps the load when the account's tutorial flag changed since it started.
+	GameState.warm_run_scene()
 	if GameState.run_load_status() == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		ScreenManager.show_notice(&"loading.failed.title", &"loading.failed.body")
 		return
@@ -164,10 +152,10 @@ func _start_run() -> void:
 	_room.leave()
 	await _room.left_room
 	_skip_hint.hide()
-	# The cutscene always plays to white; a run still loading is waited for here, with the spinner.
-	await ScreenManager.wait_for_load(GameState.run_load_status)
+	await ScreenManager.wait_for_arena_load(GameState.run_load_status)
 	var scene := GameState.take_warmed_run()
 	if scene == null:
+		await ScreenManager.hide_arena_loading()
 		ScreenManager.change_scene(GameState.SCENES[GameState.AppState.MAIN_MENU])
 		ScreenManager.show_notice(&"loading.failed.title", &"loading.failed.body")
 		return
@@ -218,37 +206,6 @@ func _close_shop() -> void:
 func go_back() -> void:
 	if _shop != null:
 		_shop.go_back()
-
-## Prestige and best wave come from the save; a save that loads later refreshes them.
-func _show_saved_meta() -> void:
-	var profile := SaveManager.get_section(&"profile")
-	_show_meta(int(profile.get("prestige_balance", 0)), int(profile.get("max_wave_cleared", 0)))
-
-func _show_meta(prestige: int, max_wave_cleared: int) -> void:
-	_prestige.text = UiFormat.tr_fmt(&"menu.prestige", {"value": prestige})
-	if max_wave_cleared > 0:
-		_record.text = UiFormat.tr_fmt(&"menu.record", {"wave": max_wave_cleared})
-	else:
-		_record.text = tr(&"menu.record_none")
-
-func _toggle_drawer() -> void:
-	_set_drawer(not _drawer_open, true)
-	_drawer_toggle.grab_focus()
-
-func _set_drawer(open: bool, animate: bool) -> void:
-	_drawer_open = open
-	_drawer_toggle.text = "‹" if open else "›"
-	# Measured on each call so the panel fits whatever the labels currently say.
-	var panel_size := _meta_panel.get_combined_minimum_size()
-	_drawer_clip.custom_minimum_size.y = panel_size.y
-	var width := panel_size.x if open else 0.0
-	if _drawer_tween:
-		_drawer_tween.kill()
-	if not animate:
-		_drawer_clip.custom_minimum_size.x = width
-		return
-	_drawer_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_drawer_tween.tween_property(_drawer_clip, "custom_minimum_size:x", width, DRAWER_SLIDE_TIME)
 
 ## Opens over the menu on the dialog layer, so Esc and the dimmed backdrop work like a dialog.
 func _open_login() -> void:

@@ -1,15 +1,12 @@
 class_name HoverHighlight
 extends Node
-## Hover feedback: range ring on towers (plus an outline in Commander mode), a short info tooltip
-## on enemies, and the hovered object handed to the occlusion fade so nothing hides it.
+## Hover feedback: range ring on towers, a short info tooltip
+## on enemies, and the hovered object handed to the occlusion fade so nothing hides it. It also
+## hosts AllRangeRings, the rings of every tower shown while show_ranges is held.
 
-const OUTLINE_SHADER := preload("res://ui/world/outline.gdshader")
-const SHADOW_PROXY_META := &"occlusion_shadow_proxy"
 const ENEMY_TOOLTIP_DELAY := 0.3
 const TOOLTIP_OFFSET := Vector2(20, 20)
 
-var _outline: ShaderMaterial
-var _outlined: Dictionary = {}  # MeshInstance3D -> material_overlay it had before
 var _tooltip_target: Enemy = null
 var _tooltip_at := 0.0
 var _occlusion: OcclusionManager = null
@@ -25,16 +22,15 @@ var _occlusion: OcclusionManager = null
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_outline = ShaderMaterial.new()
-	_outline.shader = OUTLINE_SHADER
 	_tooltip.visible = false
 	_tooltip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tooltip_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_selection.hovered_changed.connect(_on_hovered_changed)
+	var all_ranges := AllRangeRings.new()
+	all_ranges.name = "AllRangeRings"
+	add_child(all_ranges)
 
-## Redraws the current hover so the outline follows the mode without moving the mouse.
 func _on_hovered_changed(node: Node) -> void:
-	_clear_outline()
 	_ring.hide_ring()
 	_tooltip.visible = false
 	_tooltip_target = null
@@ -74,19 +70,6 @@ func _process(_delta: float) -> void:
 		pos.y = mouse.y - TOOLTIP_OFFSET.y - _tooltip.size.y
 	_tooltip.position = pos.clamp(bounds.position, (bounds.end - _tooltip.size).max(bounds.position))
 	_tooltip.visible = true
-
-func _add_outline(root: Node) -> void:
-	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
-		if mi.has_meta(SHADOW_PROXY_META):
-			continue
-		_outlined[mi] = mi.material_overlay
-		mi.material_overlay = _outline
-
-func _clear_outline() -> void:
-	for mi in _outlined:
-		if is_instance_valid(mi):
-			mi.material_overlay = _outlined[mi]
-	_outlined.clear()
 
 func _set_occlusion_target(target: Node3D) -> void:
 	if not is_instance_valid(_occlusion):

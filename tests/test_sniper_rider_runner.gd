@@ -1,7 +1,6 @@
 extends Node
 ## Runner for the Sniper and the Rider:
-## - Sniper: ranged, with a range beyond the level 1 Arrow tower, so it shoots from where that
-##   tower cannot reach; it stops and shoots like the Archer
+## - Sniper: ranged, with a longer range than the Archer; it stops and shoots like the Archer
 ## - Rider: melee like the Grunt, with the Grunt's targets, and faster
 ## - both come from the balance table, wear their own models and the wave manager knows their scenes
 ## Units run with physics off; the state step is called by hand.
@@ -10,7 +9,6 @@ const SNIPER_SCENE: PackedScene = preload("res://entities/enemy/sniper.tscn")
 const RIDER_SCENE: PackedScene = preload("res://entities/enemy/rider.tscn")
 const GRUNT_DATA: EnemyData = preload("res://data/enemies/grunt.tres")
 const ARCHER_DATA: EnemyData = preload("res://data/enemies/archer.tres")
-const ARROW_L1: Resource = preload("res://data/towers/arrow_l1.tres")
 
 var passes: int = 0
 var fails: int = 0
@@ -53,8 +51,8 @@ func test_data() -> void:
 	var sniper := load("res://data/enemies/sniper.tres") as EnemyData
 	var rider := load("res://data/enemies/rider.tres") as EnemyData
 	assert_true(sniper != null and sniper.id == &"sniper" and rider != null and rider.id == &"rider", "Both have data")
-	var arrow_range := float(ARROW_L1.get(&"attack_range"))
-	assert_true(sniper.is_ranged and sniper.attack_range > arrow_range, "Sniper outranges the level 1 Arrow (%.1f > %.1f)" % [sniper.attack_range, arrow_range])
+	assert_true(sniper.is_ranged and sniper.attack_range > ARCHER_DATA.attack_range,
+			"Sniper outranges the Archer (%.1f > %.1f)" % [sniper.attack_range, ARCHER_DATA.attack_range])
 	assert_true(sniper.target_rules == ARCHER_DATA.target_rules, "Sniper picks targets like the Archer")
 	assert_true(sniper.damage_type == Enums.DamageType.PIERCE, "Sniper shoots PIERCE")
 	assert_true(not rider.is_ranged and is_equal_approx(rider.attack_range, GRUNT_DATA.attack_range), "Rider fights in melee like the Grunt")
@@ -81,13 +79,12 @@ func test_sniper_holds_and_shoots() -> void:
 	assert_true(sniper.find_child("Bow", true, false) != null, "Sniper wears its own model with the bow")
 	assert_true(sniper.anim_player != null and sniper.anim_player.has_animation(sniper.data.anim_attack)
 			and sniper.anim_player.has_animation(sniper.data.anim_shoot), "Its model has the aim and shoot clips")
-	var arrow_range := float(ARROW_L1.get(&"attack_range"))
-	var stand := (arrow_range + sniper.data.attack_range) * 0.5
+	var stand := sniper.data.attack_range - 1.0
 	sniper.global_position = Vector3(stand, 0.0, 0.0)
 	sniper.set_target(target)
 	sniper.change_state(Enums.EnemyState.CHASE)
 	sniper._update_state(0.016)
-	assert_true(sniper.current_state == Enums.EnemyState.ATTACK, "At %.1f m, out of the Arrow's reach, it stops to shoot" % stand)
+	assert_true(sniper.current_state == Enums.EnemyState.ATTACK, "At %.1f m, inside its own range, it stops to shoot" % stand)
 	var before := _projectiles()
 	sniper._execute_attack_action()
 	await get_tree().process_frame

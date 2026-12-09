@@ -32,6 +32,20 @@ signal wave_fsm_state_changed(new_state: Enums.WaveState, old_state: Enums.WaveS
 		if rs != null:
 			rs.run_seed = value
 var _fallback_run_seed: int = 0
+## Units spawned this run, so each one gets its own seeded RNG for the 70/30 hero rolls.
+var _spawn_serial: int = 0
+## Wave cycle: game seconds since the cycle's first flag, whether a cycle runs, units spawned per
+## wave label, and the flag already called early (0 = none).
+var cycle_elapsed: float = 0.0
+var _cycle_active: bool = false
+var _flag_spawned: Dictionary[int, int] = {}
+var _early_called_for: int = 0
+## Latest wave whose PREP reward (prestige and heals) was paid, by a clean map or a flag called early.
+var _prep_reward_wave: int = 0
+## Cycle background stream (see _tick_cycle_stream).
+var _stream_timer: float = 0.0
+var _stream_pool: Dictionary = {}
+var _stream_rng: RandomNumberGenerator = null
 ## Every unit type the spawner can send, by EnemyData id. The boss is spawned on its own.
 @export var enemy_scenes: Dictionary[StringName, PackedScene] = {
 	&"grunt": preload("res://entities/enemy/grunt.tscn"),
@@ -202,6 +216,7 @@ var _boss_defeated_this_wave: bool = false
 var _boss_reward_pending: bool = false
 var _boss_enraged_this_wave: bool = false
 var _boss_instance: Enemy = null
+var _boss_reward_position := Vector3.INF
 ## Boss wave whose boss has not come out yet, 0 when none. It counts as a queued unit of that wave.
 var _boss_pending_wave: int = 0
 ## Units of the boss wave that must spawn before its boss, and how many have.
@@ -219,7 +234,6 @@ func _ready() -> void:
 	EventBus.next_wave_requested.connect(_on_next_wave_requested)
 	EventBus.enemy_died.connect(_on_enemy_died)
 	EventBus.fortress_destroyed.connect(_on_run_lost)
-	EventBus.commander_died.connect(_on_run_lost)
 	EventBus.boss_defeated.connect(_on_boss_defeated)
 	EventBus.boss_enraged.connect(_on_boss_enraged)
 	_setup_xp_tracker()
@@ -246,8 +260,6 @@ func _exit_tree() -> void:
 		EventBus.enemy_died.disconnect(_on_enemy_died)
 	if EventBus.fortress_destroyed.is_connected(_on_run_lost):
 		EventBus.fortress_destroyed.disconnect(_on_run_lost)
-	if EventBus.commander_died.is_connected(_on_run_lost):
-		EventBus.commander_died.disconnect(_on_run_lost)
 	if EventBus.boss_defeated.is_connected(_on_boss_defeated):
 		EventBus.boss_defeated.disconnect(_on_boss_defeated)
 	if EventBus.boss_enraged.is_connected(_on_boss_enraged):
@@ -260,6 +272,7 @@ func _on_boss_defeated() -> void:
 	if _boss_defeated_this_wave:
 		return
 	_boss_defeated_this_wave = true
+	_boss_reward_position = _boss_instance.global_position if is_instance_valid(_boss_instance) else Vector3.INF
 	_boss_instance = null
 	# Pay at the end of the frame: a Fortress or commander that falls in the same frame
 	# cancels it, whichever signal arrives first.
@@ -309,6 +322,7 @@ func _settle_boss_reward() -> void:
 		return
 	_boss_reward_pending = false
 	_pay_boss_reward()
+	_boss_reward_position = Vector3.INF
 
 
 func _pay_boss_reward() -> void:
@@ -318,6 +332,8 @@ func _pay_boss_reward() -> void:
 	var gold_mgr := get_tree().get_first_node_in_group(&"gold_manager") as GoldManager
 	if gold_mgr != null:
 		gold_mgr.add(gold, false)
+		if gold > 0 and _boss_reward_position.is_finite():
+			EventBus.kill_gold_paid.emit(gold, _boss_reward_position)
 	if gold > 0:
 		EventBus.gold_delta.emit(gold)
 	_prestige_pending += _boss_prestige_amount()
@@ -575,10 +591,17 @@ func start_prep() -> void:
 	_set_pending_boss(0)
 	_reset_straggler_clock()
 	wave_elapsed = 0.0
+	_cycle_active = false
+	cycle_elapsed = 0.0
+	_flag_spawned.clear()
+	_early_called_for = 0
+	_prep_reward_wave = current_wave - 1
+	_stream_timer = 0.0
+	_stream_pool.clear()
 	_set_clock(Clock.OPENING, GameConfig.opening_countdown)
 
 	if hazard_trial != null:
-		hazard_trial.reset_offer()
+		hazard_trial.reset()
 	var rs := _get_run_state()
 	if rs != null:
 		rs.hazard_used = false
@@ -665,7 +688,10 @@ func _mark_wave_started(wave_num: int) -> bool:
 	_set_pending_boss(wave_num if is_boss_wave(wave_num) else 0)
 	wave_elapsed = 0.0
 	if is_boss_wave(wave_num):
+		_cycle_active = false
 		_set_clock(Clock.NONE, 0.0)
+	elif uses_wave_cycle():
+		_set_clock(Clock.WAVE, _cycle_time_to_next(wave_num))
 	else:
 		_set_clock(Clock.WAVE, get_spawn_duration(wave_num) + GameConfig.wave_clock_extra)
 	_record_run_progress()
@@ -676,6 +702,8 @@ func _mark_wave_started(wave_num: int) -> bool:
 ## spawn and when its boss dies. A failed write does not hold the run back.
 func _record_run_progress() -> void:
 	var rs := _get_run_state()
+	if rs != null and rs.is_tutorial:
+		return
 	var start_wave: int = rs.start_wave if rs != null else 1
 	var start_mult: float = rs.start_mult if rs != null else 1.0
 	SaveManager.record_run_progress(waves_cleared, _prestige_pending, start_wave, start_mult)
@@ -701,7 +729,10 @@ func _tick_clock(delta: float) -> void:
 	if not held:
 		if _clock == Clock.WAVE:
 			wave_elapsed += delta
+			if _cycle_active:
+				cycle_elapsed += delta
 		wave_timer = maxf(wave_timer - delta, 0.0)
+		_check_cycle_early_advance()
 		_send_wave_warning()
 		if wave_timer <= TIME_EPSILON:
 			_start_next_wave()
@@ -738,8 +769,124 @@ func _can_call_next_wave() -> bool:
 		Clock.OPENING, Clock.POST_BOSS:
 			return wave_state == Enums.WaveState.PREP
 		Clock.WAVE:
+			if uses_wave_cycle():
+				# In a cycle the button only skips the warning of a flag or boss called early.
+				return is_flag_called_early()
 			return wave_elapsed >= GameConfig.next_wave_min_age - TIME_EPSILON
 	return false
+
+
+## True from the moment the latest flag is called early (cycle_clear_ratio of it died) until the
+## next flag or the boss starts. The town gate opens in that window as in PREP.
+func is_flag_called_early() -> bool:
+	return uses_wave_cycle() and _clock == Clock.WAVE and _early_called_for != 0 		and _early_called_for == _latest_started_wave
+
+
+## True when normal waves run on the 5-minute cycle instead of their own clocks.
+func uses_wave_cycle() -> bool:
+	return GameConfig.wave_cycle_enabled and wave_clock_enabled and GameConfig.boss_wave_interval > 1
+
+
+## Flag of wave_num in its cycle: 0 for the first normal wave, boss_wave_interval - 1 for the boss.
+func cycle_flag(wave_num: int) -> int:
+	return posmod(wave_num - 1, GameConfig.boss_wave_interval)
+
+
+func _cycle_flag_time(flag: int) -> float:
+	var times := GameConfig.cycle_flag_times
+	if flag < times.size():
+		return times[flag]
+	return GameConfig.cycle_length
+
+
+## Starts the cycle clock at the flag's time when this flag opens a cycle (or a run joins one
+## midway), and returns the game seconds until the next flag or the boss.
+func _cycle_time_to_next(wave_num: int) -> float:
+	var flag := cycle_flag(wave_num)
+	if flag == 0 or not _cycle_active:
+		_cycle_active = true
+		cycle_elapsed = _cycle_flag_time(flag)
+	var next_time: float = GameConfig.cycle_length if is_boss_wave(wave_num + 1) else _cycle_flag_time(flag + 1)
+	# Capped, so the seconds saved by early clears do not pile onto the next flag.
+	var wait: float = minf(next_time - cycle_elapsed, GameConfig.cycle_max_flag_wait)
+	return maxf(wait, GameConfig.cycle_early_warning)
+
+
+## Flag units of wave_num alive on the main map (the background stream is not counted).
+func _alive_of_wave(wave_num: int) -> int:
+	var n := 0
+	for e in _wave_units:
+		if is_instance_valid(e) and not e.is_dead and e.spawn_wave == wave_num and not e.has_meta(&"cycle_stream"):
+			n += 1
+	return n
+
+
+## True once wave_num has spawned all its flag units and cycle_clear_ratio of them died.
+func _is_flag_cleared(wave_num: int) -> bool:
+	if has_queued_units(wave_num):
+		return false
+	var total: int = _flag_spawned.get(wave_num, 0)
+	if total <= 0:
+		return false
+	var dead_ratio := float(total - _alive_of_wave(wave_num)) / float(total)
+	return dead_ratio >= GameConfig.cycle_clear_ratio - TIME_EPSILON
+
+
+## Calls the next flag (or the boss) early once the latest flag has spawned all its units and
+## cycle_clear_ratio of them died. The rest walk on into the next flag. Before the boss, the game
+## seconds still left until cycle_length pay the early clear bonus.
+func _check_cycle_early_advance() -> void:
+	if not uses_wave_cycle() or _clock != Clock.WAVE or not _cycle_active:
+		return
+	var w := _latest_started_wave
+	if w <= 0 or is_boss_wave(w) or _early_called_for == w:
+		return
+	if not _is_flag_cleared(w):
+		return
+	var boss_next := is_boss_wave(w + 1)
+	var warning: float = GameConfig.cycle_boss_warning if boss_next else GameConfig.cycle_early_warning
+	if wave_timer <= warning:
+		return
+	_early_called_for = w
+	_pay_flag_prep_reward(w)
+	if boss_next:
+		_pay_cycle_bonus(wave_timer - warning, w + 1)
+	_set_clock(Clock.WAVE, warning)
+	_refresh_next_wave_available()
+
+
+## A flag called early never leaves a clean map, so it pays the PREP reward itself: the prestige
+## of the flag and the heals of the commander and the towers. Once per wave.
+func _pay_flag_prep_reward(w: int) -> void:
+	if w <= _prep_reward_wave or _check_run_lost():
+		return
+	_prep_reward_wave = w
+	var gain: int = PrestigeCalc.wave_clear_prestige(w)
+	_prestige_pending += gain
+	EventBus.prestige_pending_changed.emit(_prestige_pending)
+	EventBus.cycle_flag_reward.emit(w, gain)
+	EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.flag_cleared",
+			{"wave": cycle_flag(w) + 1, "prestige": gain})
+
+
+## Early clear bonus: gold and Mithril for the seconds left before the boss time.
+func _pay_cycle_bonus(seconds_left: float, boss_wave: int) -> void:
+	if seconds_left <= 0.0 or _check_run_lost():
+		return
+	var cycle_no: int = floori(float(boss_wave) / float(maxi(1, GameConfig.boss_wave_interval)))
+	var gold: int = mini(GameConfig.cycle_bonus_gold_cap,
+			floori(GameConfig.cycle_bonus_gold_per_sec * float(maxi(1, cycle_no)) * seconds_left))
+	var mithril: int = mini(GameConfig.cycle_bonus_mithril_cap,
+			floori(GameConfig.cycle_bonus_mithril_per_min * seconds_left / 60.0))
+	var gold_mgr := get_tree().get_first_node_in_group(&"gold_manager") as GoldManager
+	if gold_mgr != null and gold > 0:
+		gold_mgr.add(gold, false)
+		EventBus.gold_delta.emit(gold)
+	var rs := _get_run_state()
+	if rs != null and mithril > 0:
+		rs.add_mithril(mithril)
+	EventBus.alert_requested.emit(int(Enums.AlertTier.T2), &"alert.cycle_bonus",
+			{"gold": gold, "mithril": mithril, "seconds": floori(seconds_left)})
 
 
 func _refresh_next_wave_available() -> void:
@@ -801,7 +948,7 @@ func start_combat() -> void:
 		wave_fsm_state_changed.emit(wave_state, old_state)
 		EventBus.state_changed.emit(&"COMBAT", StringName(Enums.WaveState.keys()[old_state]))
 	if hazard_trial != null:
-		hazard_trial.offer(current_wave)
+		hazard_trial.roll_event(current_wave)
 	EventBus.wave_started.emit(current_wave, is_boss)
 	# The next wave's lane is fixed the moment this one starts spawning.
 	_announce_lane(current_wave + 1)
@@ -1125,6 +1272,8 @@ func get_wave_plan(wave_num: int = -1) -> Dictionary:
 
 
 func _physics_process(delta: float) -> void:
+	# The wave clock and the spawner are arena time: slow while the fight runs in the Hazard room.
+	delta *= TimeManager.arena_scale
 	match wave_state:
 		Enums.WaveState.PREP:
 			_tick_clock(delta)
@@ -1138,6 +1287,7 @@ func _physics_process(delta: float) -> void:
 				if non_boss_count < GameConfig.max_alive:
 					_try_spawn_next_enemy()
 			_update_straggler_clock(delta)
+			_tick_cycle_stream(delta)
 			_tick_clock(delta)
 
 
@@ -1286,7 +1436,13 @@ func _spawn_enemy_at(spawn_pos: Vector3) -> void:
 	var enemy := scene.instantiate() as Enemy
 	if enemy == null:
 		return
+	_flag_spawned[label] = _flag_spawned.get(label, 0) + 1
+	_place_spawned_unit(enemy, spawn_pos, label)
+	_count_boss_escort(label)
 
+
+## Spawner setup shared by the queue and the cycle stream: lane, wave scale, curse, bookkeeping.
+func _place_spawned_unit(enemy: Enemy, spawn_pos: Vector3, label: int) -> void:
 	enemy.position = spawn_pos
 	enemy.spawn_grace = true
 	enemy.is_in_spawn_zone = true
@@ -1296,6 +1452,8 @@ func _spawn_enemy_at(spawn_pos: Vector3) -> void:
 
 	# Apply wave scale factors at spawn time. Immutable while alive.
 	apply_wave_scale_to(enemy, label)
+	_spawn_serial += 1
+	enemy.hero_rng.seed = hash([run_seed, "hero", _spawn_serial])
 	# Only spawner units carry a card; the Hazard Trial scales its units without one.
 	var curse := get_wave_curse(label)
 	if curse != null:
@@ -1312,7 +1470,55 @@ func _spawn_enemy_at(spawn_pos: Vector3) -> void:
 	enemies_alive += 1
 	EventBus.enemy_spawned.emit(enemy)
 	EventBus.enemy_count_changed.emit(enemies_alive, _queued_count(), total_wave_enemies)
-	_count_boss_escort(label)
+
+
+## The cycle's background stream: keeps units walking in between the flag surges, so the map is
+## never empty while the next flag waits for its time. Stops at cycle_spawn_stop, on boss waves and
+## once the running flag is cleared, so the player can empty the map before the next flag.
+func _tick_cycle_stream(delta: float) -> void:
+	if not uses_wave_cycle() or not _cycle_active or _clock != Clock.WAVE:
+		return
+	var w := _latest_started_wave
+	if w <= 0 or is_boss_wave(w) or cycle_elapsed >= GameConfig.cycle_spawn_stop:
+		return
+	if _is_flag_cleared(w):
+		_stream_timer = 0.0
+		return
+	_stream_timer += delta
+	if _stream_timer < GameConfig.cycle_trickle_interval:
+		return
+	if _wave_units.size() >= GameConfig.cycle_trickle_max_alive:
+		return
+	var pos := _random_point_in_wave_zone(w)
+	if _is_position_occupied(pos, wave_table.spawn_overlap_radius if wave_table != null else 1.0):
+		return
+	var scene := _pick_stream_scene(w)
+	if scene == null:
+		return
+	var enemy := scene.instantiate() as Enemy
+	if enemy == null:
+		return
+	_stream_timer = 0.0
+	enemy.set_meta(&"cycle_stream", true)
+	total_wave_enemies += 1
+	_place_spawned_unit(enemy, pos, w)
+
+
+## A random unit of the flag's own composition, so the stream matches the flag in kind and power.
+func _pick_stream_scene(wave_num: int) -> PackedScene:
+	if not _stream_pool.has(wave_num):
+		var pool: Array[PackedScene] = []
+		for item in generate_wave_composition(wave_num, run_seed):
+			if item.scene != null:
+				pool.append(item.scene)
+		_stream_pool[wave_num] = pool
+	var scenes: Array[PackedScene] = _stream_pool[wave_num]
+	if scenes.is_empty():
+		return null
+	if _stream_rng == null:
+		_stream_rng = RandomNumberGenerator.new()
+		_stream_rng.seed = hash([run_seed, "stream"])
+	return scenes[_stream_rng.randi_range(0, scenes.size() - 1)]
 
 
 ## Counts a unit placed on the main map from outside the spawner (a debug summon) as part of the
@@ -1382,11 +1588,6 @@ func _check_run_lost() -> bool:
 	var fort := get_tree().get_first_node_in_group(&"fortress")
 	if fort != null and "health" in fort and fort.health != null and fort.health.hp <= 0:
 		_is_run_lost = true
-
-	var cmd := get_tree().get_first_node_in_group(&"commander")
-	if (hazard_trial == null or not hazard_trial.is_active()) and cmd != null \
-			and "health" in cmd and cmd.health != null and cmd.health.hp <= 0:
-		_is_run_lost = true
 	return _is_run_lost
 
 
@@ -1413,7 +1614,8 @@ func _finish_wave_clear() -> void:
 	var map_clean: bool = fighting and _wave_units.is_empty() and spawn_queue.is_empty() and _boss_pending_wave == 0
 
 	var prep_gain: int = 0
-	if any_cleared and map_clean:
+	if any_cleared and map_clean and cleared > _prep_reward_wave:
+		_prep_reward_wave = cleared
 		prep_gain = PrestigeCalc.wave_clear_prestige(cleared)
 		_prestige_pending += prep_gain
 		EventBus.prestige_pending_changed.emit(_prestige_pending)
@@ -1475,7 +1677,7 @@ func _spawn_boss(wave_num: int) -> void:
 	boss_inst.is_in_spawn_zone = true
 	boss_inst.lane_path = get_zone_lane_curve(_main_zone)
 
-	apply_wave_scale_to(boss_inst, wave_num)
+	apply_wave_scale_to(boss_inst, wave_num, boss_hp_scale(wave_num))
 
 	if enemy_container != null and is_instance_valid(enemy_container):
 		enemy_container.add_child(boss_inst)
@@ -1489,6 +1691,14 @@ func _spawn_boss(wave_num: int) -> void:
 	enemies_alive += 1
 	EventBus.enemy_spawned.emit(boss_inst)
 	EventBus.boss_spawned.emit()
+
+
+## Extra HP factor of the boss of wave_num, from GameConfig.boss_hp_scale by boss order.
+func boss_hp_scale(wave_num: int) -> float:
+	var index: int = maxi(0, floori(float(wave_num) / float(maxi(1, GameConfig.boss_wave_interval))) - 1)
+	if index < GameConfig.boss_hp_scale.size():
+		return GameConfig.boss_hp_scale[index]
+	return 1.0
 
 
 func _on_run_lost() -> void:

@@ -1,0 +1,6 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://bw7fwhm8ewn5i"]
+
+[resource]
+resource_name = "skill_ground_block"
+vertex_color_use_as_albedo = true
+metallic_specular = 0.0

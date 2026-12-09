@@ -276,6 +276,7 @@ func test_rampage_damage() -> void:
 	assert_true(before - target.health.hp == 48, "Whirlwind gets Sharpness, Mastery and Rampage additively")
 	before = target.health.hp
 	runner.activate(sword_wave)
+	_fly_waves(commander)
 	assert_true(before - target.health.hp == 56, "Sword Wave gets Sharpness, Mastery and Rampage additively")
 
 	health.hp = 90
@@ -337,3 +338,10 @@ func test_chain_uses_hurt_box_radius() -> void:
 		g.free()
 	commander.free()
 	run_state.free()
+
+
+## Flies every Sword Wave sweep beside caster on by seconds of game time.
+func _fly_waves(caster: Node, seconds := 1.0) -> void:
+	for node in caster.get_parent().get_children():
+		if node is SwordWaveSkill.Sweep and not node.is_queued_for_deletion():
+			node.tick(seconds)

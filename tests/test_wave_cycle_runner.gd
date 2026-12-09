@@ -1,0 +1,364 @@
+extends Node
+
+## Playtest fixes on the experiment branch: the 5-minute wave cycle (flags, 90% early advance,
+## early clear bonus), the separate boss HP scale, the melee swing arc and reach, and the Brute
+## spawn rush. Spawns and the clock are driven by hand.
+
+const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
+const BRUTE_SCENE: PackedScene = preload("res://entities/enemy/brute.tscn")
+const COMMANDER_SCENE: PackedScene = preload("res://entities/commander/commander.tscn")
+
+class MemorySaveRepository extends SaveRepository:
+	var stored: Dictionary = {}
+	func has_data() -> bool: return not stored.is_empty()
+	func load_data() -> Dictionary:
+		last_error = OK if has_data() else ERR_FILE_NOT_FOUND
+		return stored.duplicate(true)
+	func save_data(envelope: Dictionary) -> Error:
+		stored = envelope.duplicate(true)
+		last_error = OK
+		return OK
+
+class QuietRunState extends RunState:
+	func end_run(_end_type: StringName = &"DEFEAT") -> void:
+		pass
+
+var passes: int = 0
+var fails: int = 0
+var _started: Array[int] = []
+var _alerts: Array = []
+var _spawned: Array[Enemy] = []
+var _rs: RunState
+var _gold: GoldManager
+var _wm: WaveManager
+
+
+func _ready() -> void:
+	var real_repo := SaveManager.repository
+	SaveManager.set_repository(MemorySaveRepository.new())
+	SaveManager.load_save()
+	EventBus.wave_started.connect(func(w: int, _boss: bool): _started.append(w))
+	EventBus.alert_requested.connect(func(_t: int, key: StringName, params: Dictionary): _alerts.append([key, params]))
+	EventBus.enemy_spawned.connect(func(e: Node):
+		if e is Enemy:
+			_spawned.append(e))
+
+	await test_flags_follow_cycle_times()
+	await test_ninety_percent_calls_next_flag()
+	await test_early_clear_pays_bonus_and_calls_boss()
+	await test_early_clears_do_not_pile_up_the_clock()
+	await test_early_flag_pays_prep_reward()
+	await test_boss_comes_at_cycle_end_with_leftovers()
+	await test_background_stream()
+	test_boss_hp_scale()
+	await test_swing_arc_and_reach()
+	await test_brute_rush()
+
+	SaveManager.set_repository(real_repo)
+	SaveManager.load_save()
+	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
+	get_tree().quit(0 if fails == 0 else 1)
+
+
+func assert_true(cond: bool, test_name: String) -> void:
+	if cond:
+		passes += 1
+		print("  [PASS] %s" % test_name)
+	else:
+		fails += 1
+		printerr("  [FAIL] %s" % test_name)
+
+
+func _setup(wave: int) -> void:
+	_started.clear()
+	_alerts.clear()
+	_spawned.clear()
+	_rs = QuietRunState.new()
+	_rs.wave_index = wave
+	_rs.waves_cleared = wave - 1
+	add_child(_rs)
+	_gold = GoldManager.new()
+	add_child(_gold)
+	_wm = WaveManager.new()
+	add_child(_wm)
+	_wm.set_physics_process(false)
+	await get_tree().process_frame
+
+
+func _teardown() -> void:
+	await get_tree().physics_frame
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		node.free()
+	_wm.free()
+	_gold.free()
+	_rs.free()
+	await get_tree().process_frame
+
+
+func _spawn_all() -> void:
+	while not _wm.spawn_queue.is_empty():
+		_wm._spawn_enemy_at(Vector3(14.0 + _spawned.size() * 1.5, 0.0, 0.0))
+
+
+func _kill_share(wave: int, share: float) -> void:
+	var units: Array[Enemy] = []
+	for e in _spawned:
+		if is_instance_valid(e) and not e.is_dead and e.spawn_wave == wave:
+			units.append(e)
+	var n := ceili(units.size() * share)
+	for i in range(n):
+		units[i].health.take_damage(DamageInfo.new(99999, Enums.DamageType.TRUE))
+	_wm._prune_wave_units()
+
+
+func test_flags_follow_cycle_times() -> void:
+	print("\n[CASE] flags follow the cycle times")
+	await _setup(1)
+	_wm._start_next_wave()
+	assert_true(_started == [1], "Flag 1 starts")
+	var to_flag2: float = GameConfig.cycle_flag_times[1] - GameConfig.cycle_flag_times[0]
+	assert_true(is_equal_approx(_wm.wave_timer, to_flag2), "The clock counts to flag 2 (%.1f s)" % _wm.wave_timer)
+	_wm._tick_clock(to_flag2)
+	assert_true(_started == [1, 2], "Flag 2 starts at its time with flag 1 still alive")
+	assert_true(is_equal_approx(_wm.cycle_elapsed, GameConfig.cycle_flag_times[1]), "Cycle clock at flag 2 time")
+	await _teardown()
+
+
+func test_ninety_percent_calls_next_flag() -> void:
+	print("
+[CASE] 90% dead calls the next flag early")
+	# Wave 7 has more than ten units, so one can stay alive at 90% dead.
+	await _setup(7)
+	_wm._start_next_wave()
+	_spawn_all()
+	var total := _wm._alive_of_wave(7)
+	_kill_count(7, total / 2)
+	_wm._tick_clock(0.1)
+	assert_true(_wm.wave_timer > GameConfig.cycle_early_warning, "Half dead: no early call")
+	assert_true(not _wm.is_flag_called_early(), "Half dead: the town gate stays shut")
+	_kill_count(7, _wm._alive_of_wave(7) - maxi(1, floori(total * (1.0 - GameConfig.cycle_clear_ratio))))
+	_wm._tick_clock(0.1)
+	assert_true(is_equal_approx(_wm.wave_timer, GameConfig.cycle_early_warning), "90%% dead: next flag after the warning (%d of %d alive)" % [_wm._alive_of_wave(7), total])
+	assert_true(_wm._can_call_next_wave(), "The button can skip the warning")
+	assert_true(_wm.is_flag_called_early(), "90%% dead: the town gate opens")
+	var alive_before := _wm._alive_of_wave(7)
+	_wm._tick_clock(GameConfig.cycle_early_warning)
+	assert_true(_started == [7, 8], "The next flag starts early")
+	assert_true(not _wm.is_flag_called_early(), "The next flag started: the town gate shuts again")
+	assert_true(alive_before > 0 and _wm._alive_of_wave(7) == alive_before, "The leftovers of the flag stay on the map")
+	await _teardown()
+
+
+func _kill_count(wave: int, n: int) -> void:
+	var killed := 0
+	for e in _spawned:
+		if killed >= n:
+			break
+		# A unit that comes back to life (Undead) would count as alive again, so it is left standing.
+		if is_instance_valid(e) and not e.is_dead and e.spawn_wave == wave and e.data.revive_count == 0:
+			e.health.take_damage(DamageInfo.new(99999, Enums.DamageType.TRUE))
+			killed += 1
+	_wm._prune_wave_units()
+
+
+func test_early_clear_pays_bonus_and_calls_boss() -> void:
+	print("\n[CASE] early clear of the last flag pays gold and Mithril, then the boss")
+	await _setup(4)
+	_wm._start_next_wave()
+	_spawn_all()
+	var gold_before := _gold.gold
+	var mithril_before := _rs.mithril
+	var seconds_left := _wm.wave_timer
+	_kill_share(4, 1.0)
+	_wm._tick_clock(0.0)
+	var gold_after := _gold.gold
+	assert_true(gold_after > gold_before, "Gold bonus paid (%d -> %d)" % [gold_before, gold_after])
+	assert_true(_rs.mithril > mithril_before or seconds_left < 60.0, "Mithril bonus paid for a minute or more left")
+	var bonus_alert := _alerts.filter(func(a: Array) -> bool: return a[0] == &"alert.cycle_bonus")
+	assert_true(bonus_alert.size() == 1, "One bonus alert")
+	assert_true(is_equal_approx(_wm.wave_timer, GameConfig.cycle_boss_warning), "The boss comes after its warning")
+	_wm._tick_clock(GameConfig.cycle_boss_warning)
+	assert_true(_started == [4, 5], "Boss wave starts early")
+	await _teardown()
+
+
+func test_early_clears_do_not_pile_up_the_clock() -> void:
+	print("
+[CASE] early clears do not pile time onto the next flag")
+	await _setup(1)
+	_wm._start_next_wave()
+	var longest := 0.0
+	for w in range(1, 4):
+		_spawn_all()
+		_kill_share(w, 1.0)
+		_wm._tick_clock(0.1)
+		_wm._tick_clock(_wm.wave_timer)
+		assert_true(_started.has(w + 1), "Flag %d starts early" % (w + 1))
+		longest = maxf(longest, _wm.wave_timer)
+	assert_true(longest <= GameConfig.cycle_max_flag_wait + 0.001,
+			"The clock never waits more than %.0f s for a flag or the boss (%.1f s)" % [GameConfig.cycle_max_flag_wait, longest])
+	await _teardown()
+
+
+func test_early_flag_pays_prep_reward() -> void:
+	print("
+[CASE] a flag called early pays the PREP reward once")
+	await _setup(2)
+	var rewards: Array = []
+	var on_reward := func(w: int, gain: int): rewards.append([w, gain])
+	EventBus.cycle_flag_reward.connect(on_reward)
+	_wm._start_next_wave()
+	_spawn_all()
+	_kill_share(2, 1.0)
+	var prestige_before := _rs.prestige_pending  # after the kill prestige
+	_wm._tick_clock(0.1)
+	_wm._tick_clock(0.1)
+	var gain := PrestigeCalc.wave_clear_prestige(2)
+	assert_true(rewards == [[2, gain]], "One PREP reward for flag 2 (%s)" % [rewards])
+	assert_true(_rs.prestige_pending == prestige_before + gain, "Its prestige is added")
+	_wm._finish_wave_clear()
+	assert_true(_rs.prestige_pending == prestige_before + gain, "A clean map after it does not pay the prestige again")
+	EventBus.cycle_flag_reward.disconnect(on_reward)
+	await _teardown()
+
+
+func test_boss_comes_at_cycle_end_with_leftovers() -> void:
+	print("\n[CASE] the boss comes at the cycle end whatever is left")
+	await _setup(4)
+	_wm._start_next_wave()
+	_spawn_all()
+	_kill_share(4, 0.5)
+	var left := _wm.wave_timer
+	_wm._tick_clock(left)
+	assert_true(_started == [4, 5], "Boss wave starts at %.0f s with half of flag 4 alive" % GameConfig.cycle_length)
+	assert_true(_wm._alive_of_wave(4) > 0, "Leftovers fight on with the boss wave")
+	assert_true(_alerts.filter(func(a: Array) -> bool: return a[0] == &"alert.cycle_bonus").is_empty(), "No bonus without the early clear")
+	await _teardown()
+
+
+func test_background_stream() -> void:
+	print("
+[CASE] background stream between the flags")
+	await _setup(2)
+	_wm._start_next_wave()
+	_spawn_all()
+	var flag_alive := _wm._alive_of_wave(2)
+	var flag_spawned: int = _wm._flag_spawned.get(2, 0)
+	var before := _spawned.size()
+	for i in range(20):
+		_wm._tick_cycle_stream(GameConfig.cycle_trickle_interval)
+		if _spawned.size() > before:
+			break
+	assert_true(_spawned.size() == before + 1, "One stream unit after the interval")
+	var unit: Enemy = _spawned[_spawned.size() - 1]
+	assert_true(unit.spawn_wave == 2 and unit.has_meta(&"cycle_stream"), "The stream unit belongs to the running flag")
+	assert_true(_wm._alive_of_wave(2) == flag_alive and _wm._flag_spawned.get(2, 0) == flag_spawned, "The stream does not count toward the 90% rule")
+	_wm._tick_cycle_stream(GameConfig.cycle_trickle_interval * 0.5)
+	assert_true(_spawned.size() == before + 1, "Nothing before the next interval")
+	var cap := GameConfig.cycle_trickle_max_alive
+	GameConfig.cycle_trickle_max_alive = _wm._wave_units.size()
+	_wm._tick_cycle_stream(GameConfig.cycle_trickle_interval)
+	assert_true(_spawned.size() == before + 1, "No stream unit while the map is full")
+	GameConfig.cycle_trickle_max_alive = cap
+	_wm.cycle_elapsed = GameConfig.cycle_spawn_stop
+	_wm._tick_cycle_stream(GameConfig.cycle_trickle_interval)
+	assert_true(_spawned.size() == before + 1, "The stream stops at %.0f s" % GameConfig.cycle_spawn_stop)
+	await _teardown()
+
+	print("
+[CASE] the stream stops once the flag is cleared")
+	await _setup(2)
+	_wm._start_next_wave()
+	_spawn_all()
+	_kill_share(2, GameConfig.cycle_clear_ratio)
+	var after_clear := _spawned.size()
+	for i in range(5):
+		_wm._tick_cycle_stream(GameConfig.cycle_trickle_interval)
+	assert_true(_spawned.size() == after_clear, "No stream unit after the flag is cleared")
+	await _teardown()
+
+
+func test_boss_hp_scale() -> void:
+	print("\n[CASE] boss HP scale")
+	var wm := WaveManager.new()
+	assert_true(is_equal_approx(wm.boss_hp_scale(5), GameConfig.boss_hp_scale[0]), "First boss uses the first factor")
+	assert_true(is_equal_approx(wm.boss_hp_scale(10), GameConfig.boss_hp_scale[1]), "The second boss uses the second factor")
+	var past := GameConfig.boss_wave_interval * (GameConfig.boss_hp_scale.size() + 1)
+	assert_true(is_equal_approx(wm.boss_hp_scale(past), 1.0), "Bosses past the list keep the wave HP")
+	wm.free()
+
+
+func test_swing_arc_and_reach() -> void:
+	print("\n[CASE] melee swing arc and reach")
+	var hero: CharacterBody3D = COMMANDER_SCENE.instantiate()
+	add_child(hero)
+	hero.set_physics_process(false)
+	hero.global_position = Vector3.ZERO
+	var grunt := GRUNT_SCENE.instantiate() as Enemy
+	add_child(grunt)
+	grunt.set_physics_process(false)
+	grunt.spawn_grace = false
+	grunt.global_position = Vector3(1.6, 0.0, 0.0)
+	grunt.set_target(hero)
+	var hp: int = hero.get(&"health").hp
+	# Facing the hero (the hero is on -X).
+	grunt.rotation.y = atan2(-1.0, 0.0)
+	grunt._execute_melee_strike()
+	assert_true(hero.get(&"health").hp < hp, "A swing in reach and facing the hero hits")
+	hp = hero.get(&"health").hp
+	grunt.rotation.y = atan2(1.0, 0.0)
+	grunt._execute_melee_strike()
+	assert_true(hero.get(&"health").hp == hp, "A swing facing away misses")
+	grunt.rotation.y = atan2(-1.0, 0.0)
+	var lunge: float = GameConfig.enemy_attack_lunge
+	grunt.global_position = Vector3(grunt.data.attack_range + Enemy.HERO_HIT_RADIUS + lunge + 0.1, 0.0, 0.0)
+	grunt._execute_melee_strike()
+	assert_true(hero.get(&"health").hp == hp, "Beyond attack_range + body radius + the step misses")
+	assert_true(is_equal_approx(grunt._melee_reach(), grunt.data.attack_range + Enemy.HERO_HIT_RADIUS + lunge),
+			"The swing decision uses the same reach as the hit, the step included")
+	grunt._execute_melee_strike()
+	assert_true(hero.get(&"health").hp == hp, "In reach only after the step: no hit without the step")
+	grunt.global_position = Vector3(grunt.data.attack_range + Enemy.HERO_HIT_RADIUS + lunge - 0.1, 0.0, 0.0)
+	var before_x := grunt.global_position.x
+	# Run the wind-up: the step slides in over its last enemy_attack_lunge_time, then the swing lands.
+	grunt.change_state(Enums.EnemyState.ATTACK)
+	grunt.attack_windup_timer = 0.0
+	grunt.is_attacking_active = false
+	var dt := 1.0 / 60.0
+	var top_weight := 0.0
+	var moved_before_step := false
+	var step_from := grunt._get_attack_windup() - GameConfig.enemy_attack_lunge_time
+	for i in 120:
+		if grunt.is_attacking_active:
+			break
+		var early := grunt.attack_windup_timer + dt < step_from - 0.001
+		var x := grunt.global_position.x
+		grunt._update_state(dt)
+		grunt.move_and_slide()
+		if early and absf(grunt.global_position.x - x) > 0.001:
+			moved_before_step = true
+		top_weight = maxf(top_weight, grunt.lunge_step_weight())
+	assert_true(grunt.is_attacking_active, "The swing lands at the end of the wind-up")
+	assert_true(not moved_before_step, "No step before the last %.2f s of the wind-up" % GameConfig.enemy_attack_lunge_time)
+	assert_true(top_weight > 0.9, "The leg step plays during the slide (top weight %.2f)" % top_weight)
+	assert_true(grunt.lunge_step_weight() == 0.0, "The leg step is over once the swing lands")
+	assert_true(hero.get(&"health").hp < hp, "In reach only after the step: the swing steps in and hits")
+	assert_true(absf(before_x - grunt.global_position.x - lunge) < 0.06,
+			"The swing steps %.1f m toward the hero (%.2f)" % [lunge, before_x - grunt.global_position.x])
+	grunt.free()
+	hero.free()
+	await get_tree().process_frame
+
+
+func test_brute_rush() -> void:
+	print("\n[CASE] Brute spawn rush")
+	var brute := BRUTE_SCENE.instantiate() as Enemy
+	add_child(brute)
+	brute.set_physics_process(false)
+	assert_true(brute.rush_active, "A Brute spawns rushing")
+	var rush_speed := brute._move_speed()
+	brute.end_rush(false)
+	assert_true(not brute.rush_active and not brute._is_charger(), "The rush ends at the first contact")
+	assert_true(is_equal_approx(rush_speed, brute._move_speed() * brute.data.spawn_rush_speed_mult), "Rush speed is spawn_rush_speed_mult times the walk")
+	brute.free()
+	await get_tree().process_frame

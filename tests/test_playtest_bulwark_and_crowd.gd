@@ -47,8 +47,6 @@ func _setup_ui_connections() -> void:
 	_connect_button("%BtnKillBulwark", func(): test_damage_bulwark(Enums.DamageType.TRUE, 999999))
 
 	_connect_button("%BtnToggleDodge", toggle_commander_dodge)
-	_connect_button("%BtnToggleDeploy", toggle_commander_deploying)
-	_connect_button("%BtnRecall", trigger_commander_recall)
 	_connect_button("%BtnMoveCommander", move_commander_to_boss)
 	_connect_button("%BtnHealCommander", heal_commander)
 
@@ -170,18 +168,6 @@ func toggle_commander_dodge() -> void:
 		return
 	commander.is_dodging = not commander.is_dodging
 	_log_event("Commander Dodge i-frame set to: %s" % str(commander.is_dodging))
-
-
-func toggle_commander_deploying() -> void:
-	if commander == null:
-		return
-	commander.is_deploying = not commander.is_deploying
-	_log_event("Commander Deploying (knockback immunity) set to: %s" % str(commander.is_deploying))
-
-
-func trigger_commander_recall() -> void:
-	EventBus.recall_completed.emit()
-	_log_event("Commander Recall completed event emitted. Enemies cleared aggro.")
 
 
 func move_commander_to_boss() -> void:
@@ -318,10 +304,9 @@ func _update_status_display() -> void:
 
 	var cmd_hp: int = int(commander.health.hp) if commander and commander.health else 0
 	var cmd_dodge := "YES" if commander and commander.is_dodging else "NO"
-	var cmd_deploy := "YES" if commander and commander.is_deploying else "NO"
 	var cmd_stun := "YES" if commander and commander.is_stunned else "NO"
-	var cmd_info := "COMMANDER: HP %d | Dodge: %s | Deploy: %s | Stun: %s" % [
-		cmd_hp, cmd_dodge, cmd_deploy, cmd_stun
+	var cmd_info := "COMMANDER: HP %d | Dodge: %s | Stun: %s" % [
+		cmd_hp, cmd_dodge, cmd_stun
 	]
 
 	var boss_info := "BULWARK: Not Spawned"

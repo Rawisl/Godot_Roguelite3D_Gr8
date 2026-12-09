@@ -107,7 +107,7 @@ func test_slots_and_levels() -> void:
 func test_whirlwind_table() -> void:
 	print("\n[GROUP 2] Whirlwind numbers from SkillData")
 	var data: SkillData = load("res://data/skills/whirlwind.tres")
-	var damage := [30.0, 38.0, 46.0]
+	var damage := [150.0, 190.0, 230.0]
 	var cooldown := [6.0, 5.5, 5.0]
 	for i in 3:
 		assert_true(is_equal_approx(data.get_value(&"damage", i + 1), damage[i]), "level %d damage %d" % [i + 1, damage[i]])
@@ -256,13 +256,7 @@ func test_keys_and_modes() -> void:
 	var enemy := _new_enemy("res://entities/enemy/grunt.tscn", Vector3(1.5, 0, 0))
 	EventBus.reward_picked.emit(&"whirlwind", &"ACTIVE", 1)
 
-	commander.is_commander_mode = true
 	var hp := enemy.health.hp
-	await _press_and_step(commander, &"skill_1")
-	assert_true(enemy.health.hp == hp and runner.get_cooldown_left(0) == 0.0 and not commander.is_using_skill, "Commander mode: key 1 does nothing")
-	assert_true(commander._cmd_input.get_buffered() == &"", "Commander mode: nothing is buffered")
-
-	commander.is_commander_mode = false
 	commander.is_stunned = true
 	commander._stun_timer = 5.0
 	await _press_and_step(commander, &"skill_1")
@@ -277,16 +271,6 @@ func test_keys_and_modes() -> void:
 	assert_true(commander.is_using_skill, "the cast locks the commander for the skill animation")
 	assert_true(runner.get_cooldown_left(0) > 5.9, "cooldown started")
 	assert_true(not commander._skill_locks_movement, "an active slot skill does not lock movement")
-
-	print("[GROUP 4b] Skill key cancels Recall")
-	commander.is_using_skill = false
-	commander._skill_timer = 0.0
-	runner.tick(10.0)
-	commander._mode_switch.interrupt_recall()
-	commander._mode_switch.request()
-	var recalling: bool = commander.is_recalling()
-	await _press_and_step(commander, &"skill_1")
-	assert_true(not recalling or not commander.is_recalling(), "pressing a skill while recalling cancels the recall")
 
 	await get_tree().physics_frame
 	enemy.free()
@@ -331,10 +315,6 @@ func test_grant_and_remove() -> void:
 [GROUP 7] Granted and removed skills")
 	var commander := _new_commander()
 	var runner: SkillRunner = commander.skill_runner
-	var ended: Array = []
-	var on_ended := func(skill_id: StringName) -> void: ended.append(skill_id)
-	EventBus.skill_channel_ended.connect(on_ended)
-
 	EventBus.skill_granted.emit(&"blade_tempest", &"ACTIVE", 1, 2)
 	assert_true(runner.get_skill_id(2) == &"blade_tempest" and runner.get_level(2) == 1 and runner.get_skill_id(0) == &"",
 		"skill_granted puts the skill in the given slot, not the lowest one")
@@ -346,11 +326,8 @@ func test_grant_and_remove() -> void:
 		"skill_granted ignores passive cards")
 
 	var started := runner.activate(0)
-	assert_true(started != null and runner.is_channeling() and runner.get_cooldown_left(0) > 0.0,
-		"blade tempest is channelling and on cooldown")
+	assert_true(started != null and runner.get_cooldown_left(0) > 0.0, "blade tempest is cast and on cooldown")
 	EventBus.skill_removed.emit(&"blade_tempest", &"ACTIVE")
-	assert_true(not runner.is_channeling() and ended == [&"blade_tempest"],
-		"removing the channelling skill ends the channel once")
 	assert_true(runner.get_skill_id(0) == &"" and runner.get_level(0) == 0 and runner.get_cooldown_left(0) == 0.0
 		and not runner.can_use(0) and runner.state.get_level(&"blade_tempest") == 0,
 		"removed skill has no slot, level or cooldown and cannot be used")
@@ -359,5 +336,4 @@ func test_grant_and_remove() -> void:
 	EventBus.skill_removed.emit(&"whirlwind", &"PASSIVE")
 	assert_true(runner.get_skill_id(0) == &"whirlwind", "skill_removed for another slot kind changes nothing")
 
-	EventBus.skill_channel_ended.disconnect(on_ended)
 	commander.queue_free()

@@ -1,0 +1,336 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/hud/parts/town_stall_panel.gd" id="1_panel"]
+[ext_resource type="FontVariation" path="res://ui/theme/fonts/castle_serif_vi.tres" id="2_castle"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Bold.ttf" id="3_bold"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Regular.ttf" id="4_regular"]
+[ext_resource type="Texture2D" path="res://art/icons/ui/cross_icon.svg" id="5_cross"]
+[ext_resource type="Texture2D" path="res://art/icons/ui/anvil_icon.svg" id="6_anvil"]
+
+[sub_resource type="StyleBoxFlat" id="window"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 26.0
+bg_color = Color(0.2471, 0.2039, 0.1725, 0.97)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.9686, 0.8941, 0.749, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+corner_detail = 6
+shadow_color = Color(0, 0, 0, 0.6)
+shadow_size = 30
+shadow_offset = Vector2(0, 18)
+
+[sub_resource type="StyleBoxFlat" id="head"]
+content_margin_left = 39.0
+content_margin_top = 0.0
+content_margin_right = 30.0
+content_margin_bottom = 0.0
+bg_color = Color(0, 0, 0, 0.18)
+border_width_bottom = 3
+border_color = Color(0.9686, 0.8941, 0.749, 0.35)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="crest"]
+content_margin_left = 14.0
+content_margin_top = 14.0
+content_margin_right = 14.0
+content_margin_bottom = 14.0
+bg_color = Color(0.1098, 0.1216, 0.149, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.7882, 0.6039, 0.2392, 1)
+corner_radius_top_left = 33
+corner_radius_top_right = 33
+corner_radius_bottom_right = 33
+corner_radius_bottom_left = 33
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="purse"]
+content_margin_left = 15.0
+content_margin_top = 6.0
+content_margin_right = 24.0
+content_margin_bottom = 6.0
+bg_color = Color(0.1098, 0.1216, 0.149, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.2784, 0.302, 0.3529, 1)
+corner_radius_top_left = 30
+corner_radius_top_right = 30
+corner_radius_bottom_right = 30
+corner_radius_bottom_left = 30
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="close"]
+bg_color = Color(0, 0, 0, 0.35)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.9686, 0.8941, 0.749, 0.5)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="close_hover"]
+bg_color = Color(0.2706, 0.2196, 0.1294, 0.8)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.9098, 0.7608, 0.3529, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="empty"]
+content_margin_left = 30.0
+content_margin_top = 45.0
+content_margin_right = 30.0
+content_margin_bottom = 45.0
+bg_color = Color(0.05098, 0.05882, 0.07451, 0.4)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.9686, 0.8941, 0.749, 0.35)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="keycap"]
+content_margin_left = 10.0
+content_margin_top = 0.0
+content_margin_right = 10.0
+content_margin_bottom = 0.0
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.9686, 0.8941, 0.749, 0.6)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+corner_detail = 6
+
+[node name="TownStallPanel" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_panel")
+
+[node name="Dim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.03137, 0.03529, 0.04706, 0.55)
+
+[node name="Window" type="PanelContainer" parent="."]
+custom_minimum_size = Vector2(1170, 0)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -585.0
+offset_right = 585.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("window")
+
+[node name="Body" type="VBoxContainer" parent="Window"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Head" type="PanelContainer" parent="Window/Body"]
+custom_minimum_size = Vector2(0, 111)
+layout_mode = 2
+theme_override_styles/panel = SubResource("head")
+
+[node name="HeadRow" type="HBoxContainer" parent="Window/Body/Head"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Crest" type="PanelContainer" parent="Window/Body/Head/HeadRow"]
+custom_minimum_size = Vector2(66, 66)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/panel = SubResource("crest")
+
+[node name="CrestIcon" type="TextureRect" parent="Window/Body/Head/HeadRow/Crest"]
+unique_name_in_owner = true
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Window/Body/Head/HeadRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(1, 0.9294, 0.7216, 1)
+theme_override_colors/font_shadow_color = Color(0.102, 0.07059, 0.04706, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
+theme_override_fonts/font = ExtResource("2_castle")
+theme_override_font_sizes/font_size = 60
+text = "menu.meta_shop"
+
+[node name="Subtitle" type="Label" parent="Window/Body/Head/HeadRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
+theme_override_fonts/font = ExtResource("4_regular")
+theme_override_font_sizes/font_size = 21
+
+[node name="Purse" type="PanelContainer" parent="Window/Body/Head/HeadRow"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/panel = SubResource("purse")
+
+[node name="PurseRow" type="HBoxContainer" parent="Window/Body/Head/HeadRow/Purse"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="PurseIcon" type="TextureRect" parent="Window/Body/Head/HeadRow/Purse/PurseRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(39, 39)
+layout_mode = 2
+size_flags_vertical = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PurseValue" type="Label" parent="Window/Body/Head/HeadRow/Purse/PurseRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_fonts/font = ExtResource("3_bold")
+theme_override_font_sizes/font_size = 33
+text = "0"
+horizontal_alignment = 2
+
+[node name="Close" type="Button" parent="Window/Body/Head/HeadRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+theme_override_colors/icon_normal_color = Color(0.9686, 0.8941, 0.749, 1)
+theme_override_colors/icon_hover_color = Color(1, 0.9294, 0.7216, 1)
+theme_override_colors/icon_pressed_color = Color(1, 0.9294, 0.7216, 1)
+theme_override_constants/icon_max_width = 26
+theme_override_styles/hover = SubResource("close_hover")
+theme_override_styles/pressed = SubResource("close_hover")
+theme_override_styles/normal = SubResource("close")
+theme_override_styles/focus = SubResource("close")
+icon = ExtResource("5_cross")
+icon_alignment = 1
+
+[node name="ListMargin" type="MarginContainer" parent="Window/Body"]
+layout_mode = 2
+theme_override_constants/margin_left = 30
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 30
+theme_override_constants/margin_bottom = 21
+
+[node name="ListBox" type="VBoxContainer" parent="Window/Body/ListMargin"]
+layout_mode = 2
+
+[node name="Rows" type="VBoxContainer" parent="Window/Body/ListMargin/ListBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 15
+
+[node name="Empty" type="PanelContainer" parent="Window/Body/ListMargin/ListBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_styles/panel = SubResource("empty")
+
+[node name="EmptyBox" type="VBoxContainer" parent="Window/Body/ListMargin/ListBox/Empty"]
+layout_mode = 2
+theme_override_constants/separation = 9
+
+[node name="EmptyIcon" type="TextureRect" parent="Window/Body/ListMargin/ListBox/Empty/EmptyBox"]
+modulate = Color(1, 1, 1, 0.55)
+custom_minimum_size = Vector2(0, 120)
+layout_mode = 2
+texture = ExtResource("6_anvil")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="EmptyTitle" type="Label" parent="Window/Body/ListMargin/ListBox/Empty/EmptyBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_fonts/font = ExtResource("3_bold")
+theme_override_font_sizes/font_size = 30
+horizontal_alignment = 1
+
+[node name="EmptyText" type="Label" parent="Window/Body/ListMargin/ListBox/Empty/EmptyBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
+theme_override_fonts/font = ExtResource("4_regular")
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Foot" type="HBoxContainer" parent="Window/Body"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="CloseKeycap" type="PanelContainer" parent="Window/Body/Foot"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/panel = SubResource("keycap")
+
+[node name="CloseKey" type="Label" parent="Window/Body/Foot/CloseKeycap"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9686, 0.8941, 0.749, 1)
+theme_override_fonts/font = ExtResource("3_bold")
+theme_override_font_sizes/font_size = 19
+text = "Esc"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CloseHint" type="Label" parent="Window/Body/Foot"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
+theme_override_fonts/font = ExtResource("4_regular")
+theme_override_font_sizes/font_size = 21

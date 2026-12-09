@@ -28,7 +28,7 @@ horizontal_alignment = 1
 [node name="Scroll" type="ScrollContainer" parent="VBoxContainer" index="2"]
 follow_focus = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 350)
+custom_minimum_size = Vector2(0, 330)
 horizontal_scroll_mode = 0
 
 [node name="Rows" type="GridContainer" parent="VBoxContainer/Scroll" unique_id=1739205003]

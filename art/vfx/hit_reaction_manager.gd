@@ -92,6 +92,13 @@ func _on_damaged(amount: int, info: DamageInfo, target: Node3D) -> void:
 
 ## Every mesh under target except those below a node in NO_FLASH_GROUP.
 func _flash_meshes(target: Node3D) -> Array:
+	return body_meshes(target)
+
+
+## Every mesh of the entity's own body under target, leaving out the meshes of effects attached to
+## it (below a node in NO_FLASH_GROUP). Other overlays on the body (the Frost tint) use it too, so
+## an effect's see-through mesh never gets a solid overlay that shows its shape.
+static func body_meshes(target: Node) -> Array:
 	var meshes: Array = []
 	for mesh in target.find_children("*", "GeometryInstance3D", true, false):
 		if not _under_no_flash(mesh, target):
@@ -100,7 +107,7 @@ func _flash_meshes(target: Node3D) -> Array:
 
 
 ## True when a node in NO_FLASH_GROUP sits between node and target (target itself is not checked).
-func _under_no_flash(node: Node, target: Node) -> bool:
+static func _under_no_flash(node: Node, target: Node) -> bool:
 	var current := node
 	while current != null and current != target:
 		if current.is_in_group(NO_FLASH_GROUP):

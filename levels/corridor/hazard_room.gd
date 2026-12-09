@@ -6,8 +6,7 @@ extends Node3D
 ## - CommanderSpawn: the middle of the floor, where the commander appears.
 ## - EnemySpawns/S1..S5: round pads on the rim, on the arc at the top of the screen. S3 is the
 ##   larger pad and takes the boss on a boss wave.
-## - CameraFrame: where the chase camera looks while there is no commander; camera_size is the
-##   orthographic size kept on the corridor camera in the room.
+## - CameraFrame: where the chase camera looks while there is no commander.
 ## - SkySphere: the sky around the island (art/materials/hazard_sky.tres), a sphere of about
 ##   60 m that the shader keeps centred on the camera, so the corridor 85 m away stays hidden
 ##   behind it. Hidden outside the room; shown from hazard_trial_entered until
@@ -16,12 +15,35 @@ extends Node3D
 ## While the commander is inside (hazard_trial_entered until hazard_trial_exited) the sun turns
 ## lavender to match it, and goes back on the way out.
 
-## Orthographic size kept on the corridor camera while the commander is in the room.
+const RIM_SHADER := preload("res://art/shaders/hazard_realm_rim.gdshader")
+const FLOATING_ROCK_SHADER := preload("res://art/shaders/hazard_floating_rock.gdshader")
+const MOUNTAINS_SCRIPT := preload("res://levels/corridor/hazard_mountains.gd")
+const FULL_LIGHT_SWEEP := Vector4(0.5, 0.5, 1.0, 100.0)
+const REALM_RADIUS := 15.0
+const PAD_RADIUS := 2.8
+const BOSS_PAD_RADIUS := 3.5
+const WALL_THICKNESS := 0.6
+const PAD_WALL_HEIGHT := 0.8
+const OUTER_RADIUS := REALM_RADIUS + WALL_THICKNESS
+const PAD_COUNT := 5
+const ISLAND_TIP := Vector3(0.0, -18.7, 3.0)
+const ROCK_RISE_TIME := 2.6
+## Reach of contains_point from the centre: the pads end near 20 m, the arena is 85 m away.
+const CONTAINS_RADIUS := 40.0
+
+## Orthographic size after the crossing, wide enough to see the rim from the spawn.
 @export var camera_size: float = 31.0
+## Orthographic size of the top-down view during the fight: wider than the corridor's Frontline
+## size, so the pillars on the far pads stay on screen from the middle of the room.
+@export var top_down_size: float = 17.0
+## The top-down view looks this many metres past the commander toward the pads.
+@export var top_down_far_shift: float = 2.5
 ## Index in get_enemy_spawns() of the larger pad that takes the boss.
 @export var boss_spawn_index: int = 2
 ## Distance between rows when more than one enemy uses the same pad.
 @export var extra_spawn_spacing := 2.0
+## Keeps the arena around the growing circle during entry. Off cuts straight to the room.
+@export var reveal_arena_during_entry := true
 
 @export_group("Chase camera")
 ## Numbers of the chase camera in the room. start_yaw_deg is not used: the camera starts at the
@@ -40,7 +62,15 @@ var _inside := false
 var _level_sun_color := Color.WHITE
 var _level_sun_energy := 1.0
 var _level_sun_known := false
+## Materials of the warm-up pillar, held so their shaders stay compiled until the pillars rise.
+var _kept_materials: Array[Material] = []
 var _tween: Tween
+var _rim: MeshInstance3D
+var _mountains: MOUNTAINS_SCRIPT
+var _backdrop_materials: Array[ShaderMaterial] = []
+var _rock_motion_time := 0.0
+var _rock_rise_elapsed := ROCK_RISE_TIME
+var _rock_rise_waiting := false
 ## Built on the first call, since the camera asks for it every tick.
 var _ignored_bodies: Array[RID] = []
 
@@ -49,6 +79,8 @@ var _ignored_bodies: Array[RID] = []
 @onready var _camera_frame: Marker3D = %CameraFrame
 @onready var _sky: MeshInstance3D = %SkySphere
 @onready var _walls: StaticBody3D = %Walls
+@onready var _cloud_rings: Node3D = $CloudRings
+@onready var _floating_rocks: Node3D = $FloatingRocks
 
 
 func _ready() -> void:
@@ -56,11 +88,125 @@ func _ready() -> void:
 	EventBus.hazard_trial_entered.connect(_on_hazard_trial_entered)
 	EventBus.hazard_trial_exited.connect(_on_hazard_trial_exited)
 	_sky.visible = false
+	var sky_material := (_sky.mesh as SphereMesh).material.duplicate() as ShaderMaterial
+	_sky.material_override = sky_material
+	_backdrop_materials.append(sky_material)
+	_add_backdrop_material(_cloud_rings)
+	_add_backdrop_material(_floating_rocks, FLOATING_ROCK_SHADER)
+	_mountains = MOUNTAINS_SCRIPT.new()
+	_mountains.name = "FloatingMountains"
+	_mountains.hide()
+	add_child(_mountains)
+	_make_rim()
 	_remember_level_sun()
+
+
+## Samples for the shader warm-up at the start of the run (ShaderWarmup walks the run's tree and
+## takes these from any node that has this method): a laser pillar with its model and shatter
+## smoke, the dust a pillar throws as it rises, and the stars over the stunned boss. They are
+## only built during the room fight, so on the web their first showing compiled shaders and froze
+## the page.
+## The pillar's materials are kept: Godot drops the shader of a built-in material once nothing
+## uses it, and making it again later compiled it again, a freeze of seconds on the web.
+func get_warmup_nodes() -> Array[Node]:
+	var pillar := LaserPillar.new()
+	pillar.model_scale = LaserPillar.scale_for_orb(HazardPillar.CORE_HEIGHT)
+	pillar.build_for_warmup()
+	_kept_materials = pillar.get_materials()
+	var stars := MeshInstance3D.new()
+	stars.mesh = StunStars.star_mesh()
+	return [pillar, HazardPillar.make_dust(), stars]
 
 
 func get_commander_spawn() -> Marker3D:
 	return _commander_spawn
+
+
+func set_entry_progress(progress: float) -> void:
+	(_rim.material_override as ShaderMaterial).set_shader_parameter(&"entry_progress", progress)
+
+
+func set_backdrop_sweep(sweep: Vector4 = FULL_LIGHT_SWEEP, backdrop_fade: float = 1.0) -> void:
+	if backdrop_fade <= 0.0 and _rock_rise_elapsed >= ROCK_RISE_TIME:
+		_rock_rise_waiting = true
+		_rock_rise_elapsed = 0.0
+		_update_rock_motion()
+	elif backdrop_fade > 0.0:
+		_rock_rise_waiting = false
+	for material in _backdrop_materials:
+		material.set_shader_parameter(&"light_sweep", sweep)
+		material.set_shader_parameter(&"backdrop_fade", backdrop_fade)
+	_mountains.set_backdrop_sweep(sweep, backdrop_fade)
+
+
+func _process(delta: float) -> void:
+	if not _inside or _rock_rise_waiting:
+		return
+	var real_delta := delta / maxf(Engine.time_scale, 0.001)
+	_rock_motion_time += real_delta
+	_rock_rise_elapsed = minf(_rock_rise_elapsed + real_delta, ROCK_RISE_TIME)
+	_update_rock_motion()
+
+
+func _update_rock_motion() -> void:
+	var rise := smoothstep(0.0, ROCK_RISE_TIME, _rock_rise_elapsed)
+	for material in _backdrop_materials:
+		if material.shader == FLOATING_ROCK_SHADER:
+			material.set_shader_parameter(&"rock_rise", rise)
+	_mountains.set_rock_motion(rise, _rock_motion_time)
+
+
+func _add_backdrop_material(group: Node3D, sweep_shader: Shader = null) -> void:
+	var material: ShaderMaterial
+	for node in group.get_children():
+		var mesh := node as MeshInstance3D
+		if mesh == null:
+			continue
+		if material == null:
+			var original := mesh.get_active_material(0) as ShaderMaterial
+			material = original.duplicate() as ShaderMaterial
+			if sweep_shader != null:
+				material.shader = sweep_shader
+				for parameter in original.shader.get_shader_uniform_list():
+					var key: StringName = parameter["name"]
+					material.set_shader_parameter(key, original.get_shader_parameter(key))
+			_backdrop_materials.append(material)
+		mesh.material_override = material
+
+
+func _make_rim() -> void:
+	var outline_transform := Transform3D(global_basis, _commander_spawn.global_position)
+	var pads := get_pad_circles(outline_transform.affine_inverse())
+	var radius := OUTER_RADIUS
+	for pad in pads:
+		radius = maxf(radius, Vector2(pad.x, pad.y).length() + pad.z)
+	var width := (radius + 2.0) * 2.0
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(width, width)
+	var material := ShaderMaterial.new()
+	material.shader = RIM_SHADER
+	material.set_shader_parameter(&"rim_radius", OUTER_RADIUS)
+	material.set_shader_parameter(&"pad_circles", pads)
+	_rim = MeshInstance3D.new()
+	_rim.name = "RealmRim"
+	_rim.mesh = plane
+	_rim.material_override = material
+	_rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_rim.visible = false
+	add_child(_rim)
+	_rim.global_position = _commander_spawn.global_position + Vector3.UP * 0.15
+
+
+## The five floor circles in the renderer's XZ plane, with radii out to the wall.
+func get_pad_circles(world_to_outline: Transform3D) -> PackedVector3Array:
+	var pads := get_enemy_spawns()
+	var circles := PackedVector3Array()
+	circles.resize(PAD_COUNT)
+	for i in mini(pads.size(), PAD_COUNT):
+		var center := world_to_outline * pads[i].global_position
+		var radius := BOSS_PAD_RADIUS if i == boss_spawn_index else PAD_RADIUS
+		circles[i] = Vector3(center.x, center.z, radius + WALL_THICKNESS)
+	return circles
 
 
 ## Spawn markers in order S1..S5, each facing the middle of the room.
@@ -78,6 +224,20 @@ func get_boss_spawn() -> Marker3D:
 	if spawns.is_empty():
 		return null
 	return spawns[clampi(boss_spawn_index, 0, spawns.size() - 1)]
+
+
+## True for a point on the room's island (floor, pads and a margin around them). Used to keep
+## the room at full speed while the arena slows down (TimeManager.arena_scale_for).
+func contains_point(point: Vector3) -> bool:
+	var centre := _commander_spawn.global_position if is_instance_valid(_commander_spawn) else global_position
+	return Vector2(point.x - centre.x, point.z - centre.z).length() <= CONTAINS_RADIUS
+
+
+## The way to the pads (the top of the screen once the camera faces the room), flat and unit long.
+func get_far_direction() -> Vector3:
+	var far := -global_basis.z
+	far.y = 0.0
+	return far.normalized() if far.length_squared() > 0.0001 else Vector3.FORWARD
 
 
 ## Ground point the chase camera looks at while there is no commander.
@@ -110,6 +270,8 @@ func _on_hazard_trial_entered(_wave_index: int, _enemy_types: Array) -> void:
 		return
 	_inside = true
 	_sky.visible = true
+	_mountains.show()
+	_rim.visible = true
 	# The level's own light is read once, never in the middle of a fade back.
 	_remember_level_sun()
 	_fade_sun(sun_color, sun_energy)
@@ -120,6 +282,11 @@ func _on_hazard_trial_exited(_result: StringName, _kills: int, _gold: int, _xp: 
 		return
 	_inside = false
 	_sky.visible = false
+	_mountains.hide()
+	_rock_rise_waiting = false
+	_rock_rise_elapsed = ROCK_RISE_TIME
+	_update_rock_motion()
+	_rim.visible = false
 	if _level_sun_known:
 		_fade_sun(_level_sun_color, _level_sun_energy)
 

@@ -115,21 +115,17 @@ func _make_puffs() -> GPUParticles3D:
 	return _make_emitter("Puffs", process, mesh, 2.2)
 
 
-## Particles pushed along the wind at these speeds, with a little up and down drift.
+## Particles pushed along the wind at these speeds, each a few degrees off it; drift widens that
+## spread. Turbulence would make them wander, but its shader took about 20 s to compile on the web.
 func _flow(speed_min: float, speed_max: float, drift: float) -> ParticleProcessMaterial:
 	var process := ParticleProcessMaterial.new()
 	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	process.emission_box_extents = box_extents
 	process.direction = wind() + Vector3(0.0, -0.04, 0.0)
-	process.spread = 4.0
+	process.spread = 4.0 + drift * 6.0
 	process.initial_velocity_min = speed_min
 	process.initial_velocity_max = speed_max
 	process.gravity = Vector3.ZERO
-	process.turbulence_enabled = drift > 0.0
-	process.turbulence_noise_strength = drift
-	process.turbulence_noise_scale = 6.0
-	process.turbulence_influence_min = 0.05
-	process.turbulence_influence_max = 0.12
 	return process
 
 

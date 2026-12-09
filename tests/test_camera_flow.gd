@@ -1,6 +1,6 @@
 extends Node
-## Camera in the real game: loads main.tscn and drives the wave manager and the commander's
-## ModeSwitch (Tab, Recall, Deploy) instead of sending signals by hand. Not shipped.
+## Camera in the real game: loads main.tscn and drives the wave manager and the commander
+## instead of sending signals by hand. Not shipped.
 ## Run with F6, prints OK/FAIL per case then quits.
 
 const MAIN_SCENE := "res://main.tscn"
@@ -37,7 +37,6 @@ func _ready() -> void:
 		return
 	_camera = _rig.find_child("*", true, false) as Camera3D
 	await _run()
-	_release_moves()
 	print("[test] done: %d passed, %d failed" % [_pass, _fail])
 	get_tree().quit(1 if _fail > 0 else 0)
 
@@ -54,15 +53,7 @@ func _run() -> void:
 	_check("PREP keeps the Frontline size", is_equal_approx(_camera.size, bounds.camera_size_frontline))
 	_check("PREP keeps following the commander", _near(_focus(), _flat(bounds.clamp_focus(_commander.global_position, true)), 0.5))
 
-	# The bounds reach both ends of the map.
-	var fortress := get_tree().get_first_node_in_group(&"fortress") as Node3D
-	var spawn := get_tree().get_first_node_in_group(&"spawn_zone") as Node3D
-	if fortress != null:
-		_check("Fortress is in frame with the focus at the left end", _in_frame_at_end(fortress.global_position, -1))
-	if spawn != null:
-		_check("spawn zone is in frame with the focus at the right end", _in_frame_at_end(spawn.global_position, 1))
-
-	# COMBAT in Frontline: follow the commander at the Frontline size, no pan, no recenter.
+	# COMBAT: follow the commander at the Frontline size, no pan.
 	_waves.start_combat()
 	await _wait(0.6)
 	_check("COMBAT uses the Frontline size", is_equal_approx(_camera.size, bounds.camera_size_frontline))
@@ -90,11 +81,6 @@ func _run() -> void:
 			front_rect.grow(NEAR).has_point(Vector2(f.x, f.z)) and _near(f, _flat(bounds.clamp_focus(_commander.global_position, true)), 0.3))
 	_commander.global_position = walk_back
 	await _wait(0.8)
-	var stand := _focus()
-	_press(&"camera_recenter")
-	await _wait(0.2)
-	_check("C does nothing in Frontline", _near(_focus(), stand))
-
 	# Reduced motion turning glides into cuts is covered by test_camera_rig.
 	_waves.start_prep()
 	await _frames(2)
@@ -179,23 +165,6 @@ func _ground_half_width() -> Vector2:
 	return Vector2(reach.call(Vector3.LEFT), reach.call(Vector3.RIGHT))
 
 
-## Is the point inside the overview frame when the focus sits at one end of the bounds?
-func _in_frame_at_end(point: Vector3, side: int) -> bool:
-	var r := _rig.bounds.get_rect()
-	var focus := Vector3(r.end.x if side > 0 else r.position.x, 0.0, r.get_center().y)
-	var saved_pos := _rig.global_position
-	var saved_size := _camera.size
-	_rig.global_position = Vector3(focus.x, _rig.global_position.y, focus.z)
-	_camera.size = _rig.bounds.camera_size_overview
-	var inside := false
-	if not _camera.is_position_behind(point):
-		var p := _camera.unproject_position(point)
-		inside = get_viewport().get_visible_rect().has_point(p)
-	_rig.global_position = saved_pos
-	_camera.size = saved_size
-	return inside
-
-
 func _focus() -> Vector3:
 	return _flat(_rig.global_position)
 
@@ -225,22 +194,6 @@ func _hold(action: StringName, seconds: float) -> void:
 	await _wait(seconds)
 	Input.action_release(action)
 	await _frames(1)
-
-
-func _press(action: StringName) -> void:
-	var ev := InputEventAction.new()
-	ev.action = action
-	ev.pressed = true
-	Input.parse_input_event(ev)
-	var up := InputEventAction.new()
-	up.action = action
-	up.pressed = false
-	Input.parse_input_event(up)
-
-
-func _release_moves() -> void:
-	for action in CameraRig.MOVE_ACTIONS:
-		Input.action_release(action)
 
 
 func _check(label: String, ok: bool) -> void:

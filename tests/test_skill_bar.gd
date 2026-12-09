@@ -2,7 +2,7 @@ extends Node
 ## Skill bar, XP bar, Aura icon, weapon slot and weapon panel with fake EventBus signals and a real
 ## RunState. Press F6 on this scene: the checks below run first and print a summary, then the keys
 ## replay each step by hand.
-## 1: fill the skill slots. 2: start the skill cooldowns. 3: switch Frontline / Commander.
+## 1: fill the skill slots. 2: start the skill cooldowns.
 ## 4: commander kill XP. 5: tower-only kill XP. A: Aura on / off. W: gain the next weapon.
 ## O: click the weapon slot. S: switch PREP / COMBAT. C: Chain Lightning cooldown.
 ## V: open / close character status. R: new run.
@@ -12,7 +12,6 @@ const WEAPON_IDS: Array[StringName] = [&"frost", &"chain_lightning", &"burn", &"
 
 var _passed := 0
 var _failed := 0
-var _commander_mode := false
 var _aura := false
 var _prep := true
 var _xp := 0.0
@@ -39,9 +38,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_2:
 			EventBus.skill_cooldown_changed.emit(&"skill_1", 6.0, 6.0)
 			EventBus.skill_cooldown_changed.emit(&"skill_2", 3.0, 8.0)
-		KEY_3:
-			_commander_mode = not _commander_mode
-			EventBus.commander_mode_changed.emit(&"COMMANDER" if _commander_mode else &"FRONTLINE")
 		KEY_4:
 			_gain_xp(2.0, true)
 		KEY_5:
@@ -62,7 +58,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			_new_run()
 
 func _new_run() -> void:
-	_commander_mode = false
 	_aura = false
 	_prep = true
 	_xp = 0.0
@@ -74,10 +69,10 @@ func _new_run() -> void:
 	_run_state.weapon_swap_cd = 0.0
 	EventBus.run_started.emit()
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-	EventBus.commander_mode_changed.emit(&"FRONTLINE")
 	EventBus.xp_changed.emit(0.0, 0, _to_next(0), 0)
 
 func _fill_slots() -> void:
+	EventBus.skill_tiers_changed.emit({&"whirlwind": 2, &"sword_wave": 0, &"sharpness": 3})
 	EventBus.skill_slots_changed.emit([&"whirlwind", &"sword_wave", &""], [&"sharpness", &"", &""],
 		{&"whirlwind": 1, &"sword_wave": 2, &"sharpness": 1})
 
@@ -132,13 +127,18 @@ func _run_checks() -> void:
 	var dots := square.get_node("%Dots")
 	_check(dots.get_child(0).get_theme_stylebox(&"panel") == square.dot_full
 		and dots.get_child(1).get_theme_stylebox(&"panel") == square.dot_empty, "level dots: one full, then hollow")
-	_check(not (first as SkillRound).merged, "a plain skill keeps the plain frame")
+	var round_icon := first.get_node("%Icon") as TextureRect
+	var round_ring := round_icon.material as ShaderMaterial
+	_check(round_icon.visible and round_icon.texture == first.skill.icon_plain, "a round slot shows the plain icon")
+	_check(round_ring != null and int(round_ring.get_shader_parameter(&"tier")) == 2, "a round slot draws the ring of its skill's tier")
+	var square_ring := square.get_node("%Icon").material as ShaderMaterial
+	_check(square_ring != null and int(square_ring.get_shader_parameter(&"tier")) == 3, "a passive slot draws the ring of its tier")
+	_check(round_ring != square_ring and int((active[1].get_node("%Icon").material as ShaderMaterial).get_shader_parameter(&"tier")) == 0,
+		"each slot keeps its own tier")
 
 	EventBus.skill_slots_changed.emit([&"", &"blade_tempest", &""], [], {&"blade_tempest": 1})
-	var merged := active[1] as SkillCell
-	_check(merged.skill != null and merged.skill.id == &"blade_tempest" and merged.level == 1, "a merged skill outside the pool still shows in its slot")
-	var red := merged as SkillRound
-	_check(red.merged, "a merged skill is marked red")
+	var tempest := active[1] as SkillCell
+	_check(tempest.skill != null and tempest.skill.id == &"blade_tempest" and tempest.level == 1, "Blade Tempest shows in its slot")
 	_fill_slots()
 
 	EventBus.skill_cooldown_changed.emit(&"skill_1", 6.0, 6.0)
@@ -152,12 +152,7 @@ func _run_checks() -> void:
 	await get_tree().process_frame
 	_check((first.get_node("%CooldownLabel") as Label).text.contains("."), "a short wait shows tenths on the slot")
 
-	EventBus.commander_mode_changed.emit(&"COMMANDER")
-	_check(first.locked and (first.get_node("%LockTag") as Control).visible, "Commander mode: active slots locked with a tag")
-	_check(not (passive[0] as SkillCell).locked, "Commander mode: passives not locked")
-	_check(first.tooltip_text.contains(tr(&"hud.skill.locked_tip")), "locked tooltip gives the reason")
-	EventBus.commander_mode_changed.emit(&"FRONTLINE")
-	_check(not first.locked, "Frontline: unlocked again")
+	_check(not first.locked, "Frontline: active slots are not locked")
 
 	var xp_bar := get_tree().root.find_child("XpBar", true, false)
 	var fill := xp_bar.get_node("%XpFill") as XpFill

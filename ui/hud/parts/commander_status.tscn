@@ -86,24 +86,6 @@ offset_bottom = -4.0
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="Shield" type="HBoxContainer" parent="HBoxContainer" unique_id=1945591507]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 4
-
-[node name="ShieldIcon" type="TextureRect" parent="HBoxContainer/Shield" unique_id=899899068]
-custom_minimum_size = Vector2(24, 24)
-layout_mode = 2
-texture = ExtResource("2_f78r6")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="ShieldLabel" type="Label" parent="HBoxContainer/Shield" unique_id=424399589]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"HudHint"
-
 [node name="Title" type="Label" parent="HBoxContainer" unique_id=680202974]
 unique_name_in_owner = true
 layout_mode = 2

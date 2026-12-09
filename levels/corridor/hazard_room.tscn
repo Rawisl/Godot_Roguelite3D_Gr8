@@ -18,6 +18,7 @@
 [ext_resource type="ArrayMesh" uid="uid://caio31mu81i26" path="res://contents/assets/environment/hazard_room/hazard_room_clouds_2.res" id="15_v7yfx"]
 [ext_resource type="ArrayMesh" uid="uid://byoff2na7o07t" path="res://contents/assets/environment/hazard_room/hazard_room_clouds_3.res" id="16_gnl27"]
 [ext_resource type="Material" uid="uid://ceklssvi14q54" path="res://art/materials/hazard_sky.tres" id="17_sky"]
+[ext_resource type="Material" path="res://art/materials/hazard_floor.tres" id="18_floor"]
 
 [sub_resource type="SphereMesh" id="SphereMesh_sky"]
 material = ExtResource("17_sky")
@@ -33,6 +34,7 @@ script = ExtResource("0_room")
 
 [node name="Mesh" type="MeshInstance3D" parent="Geometry/Floor" unique_id=1139514162]
 mesh = ExtResource("1_uljog")
+surface_material_override/0 = ExtResource("18_floor")
 
 [node name="Shape" type="CollisionShape3D" parent="Geometry/Floor" unique_id=1871569742]
 shape = ExtResource("2_mb4cy")
@@ -81,17 +83,17 @@ mesh = ExtResource("12_06atw")
 script = ExtResource("13_6r66d")
 
 [node name="Ring1" type="MeshInstance3D" parent="CloudRings" unique_id=1809752326]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2.5, 0)
+transform = Transform3D(0.9, 0, 0, 0, 1, 0, 0, 0, 0.69, -2.5, -2.5, -1)
 cast_shadow = 0
 mesh = ExtResource("14_liwrq")
 
 [node name="Ring2" type="MeshInstance3D" parent="CloudRings" unique_id=2109070684]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -6, 0)
+transform = Transform3D(0.88, 0, 0, 0, 1, 0, 0, 0, 0.76, 3.5, -6, -2.5)
 cast_shadow = 0
 mesh = ExtResource("15_v7yfx")
 
 [node name="Ring3" type="MeshInstance3D" parent="CloudRings" unique_id=2084855245]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -10, 0)
+transform = Transform3D(0.84, 0, 0, 0, 1, 0, 0, 0, 0.72, -2, -10, 3.3)
 cast_shadow = 0
 mesh = ExtResource("16_gnl27")
 

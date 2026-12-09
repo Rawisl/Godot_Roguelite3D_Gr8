@@ -1,0 +1,52 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/hud/parts/tutorial_spotlight.gd" id="1_script"]
+[ext_resource type="Shader" path="res://ui/hud/parts/tutorial_spotlight.gdshader" id="2_shader"]
+
+[sub_resource type="ShaderMaterial" id="dim"]
+shader = ExtResource("2_shader")
+shader_parameter/hole = Vector4(0, 0, 0, 0)
+shader_parameter/hole2 = Vector4(0, 0, 0, 0)
+shader_parameter/size = Vector2(1920, 1080)
+shader_parameter/radius = 18.0
+shader_parameter/feather = 10.0
+shader_parameter/dim = Color(0.05, 0.06, 0.075, 0.74)
+shader_parameter/strength = 1.0
+
+[sub_resource type="StyleBoxFlat" id="ring"]
+draw_center = false
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.7843, 0.2392, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+corner_detail = 8
+shadow_color = Color(1, 0.7843, 0.2392, 0.35)
+shadow_size = 10
+
+[node name="TutorialSpotlight" type="ColorRect"]
+material = SubResource("dim")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="Ring" type="Panel" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("ring")
+
+[node name="Ring2" type="Panel" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("ring")

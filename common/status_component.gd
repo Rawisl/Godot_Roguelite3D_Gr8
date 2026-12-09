@@ -1,8 +1,8 @@
 class_name StatusComponent
 extends RefCounted
-## Timed status effects of one owner (CMB-12): they never stack, a new hit only refreshes.
+## Timed status effects of one owner: they never stack, a new hit only refreshes.
 ## Time is game time: the owner calls tick() from its own physics step.
-## Every start, refresh and end is announced through EventBus.status_effect_changed (CMB-17).
+## Every start, refresh and end is announced through EventBus.status_effect_changed.
 
 const SLOW := &"SLOW"
 const STUN := &"STUN"

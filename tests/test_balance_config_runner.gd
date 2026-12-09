@@ -77,6 +77,9 @@ func test_rewards(rewards: WaveRewardTable) -> void:
 		and rewards.mithril_reward.size() == GameConfig.victory_wave, "Reward arrays cover every wave")
 	assert_true(numbers_are_valid(rewards.gold_mult) and numbers_are_valid(rewards.xp_mult)
 		and numbers_are_valid(rewards.mithril_reward), "Every reward is finite and nonnegative")
+	# The per-wave rows are read only while the gold points are off.
+	var gold_points := GameConfig.gold_wave_points
+	GameConfig.gold_wave_points = PackedInt32Array()
 	var covered := mini(GameConfig.victory_wave, mini(rewards.gold_mult.size(),
 		mini(rewards.xp_mult.size(), rewards.mithril_reward.size())))
 	for wave in range(1, covered + 1):
@@ -92,6 +95,7 @@ func test_rewards(rewards: WaveRewardTable) -> void:
 		and rewards.get_xp_mult(endless_wave) == 1.0
 		and rewards.get_mithril_reward(endless_wave) == final_mithril,
 		"Endless rewards use configured formula and the last available Mithril value")
+	GameConfig.gold_wave_points = gold_points
 
 
 func test_scale_continuity(waves: WaveScript) -> void:
@@ -198,7 +202,7 @@ func test_generated_resources() -> void:
 			var level := tower.levels[index]
 			assert_true(level != null and level.resource_path == "res://data/towers/%s_l%d.tres" % [tower_id, index + 1],
 				"%s level %d references its generated resource" % [tower_id, index + 1])
-	assert_true(tower_ids.size() >= 4, "Tower catalog contains the four required tower types")
+	assert_true(tower_ids.size() == 2 and tower_ids.has(&"arrow") and tower_ids.has(&"cannon"), "Tower catalog contains Arrow and Cannon")
 	for directory in ["res://data/skills", "res://data/weapons"]:
 		var count := 0
 		for file in DirAccess.get_files_at(directory):
@@ -210,7 +214,7 @@ func test_generated_resources() -> void:
 			count += 1
 			var valid := resource != null
 			if resource is SkillData:
-				valid = resource.id != &"" and not resource.values.is_empty() and resource.validate().is_empty()
+				valid = resource.id != &"" and (not resource.values.is_empty() or resource.tower_upgrade) and resource.validate().is_empty()
 			elif resource is WeaponData:
 				valid = resource.id != &"" and resource.name_key != &""
 			else:

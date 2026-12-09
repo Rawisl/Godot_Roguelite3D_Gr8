@@ -1,13 +1,12 @@
 extends Node
 ## Automated checks for the Hazard Trial room and tower on the real corridor level: groups and
 ## markers, the navmesh from every spawn pad to the middle (normal and large agent), the room
-## cut off from the corridor, the tower on the click layer and picked from the PREP camera, and
+## cut off from the corridor, the scenic tower, and
 ## the sun turning to the room light and back, and the sky sphere shown only in the room, hiding
 ## the corridor and holding the whole island. Not shipped. Run with F6 or headless; prints a
 ## summary and quits with 1 on a failure.
 
 const LEVEL_SCENE: PackedScene = preload("res://levels/corridor/level.tscn")
-const CLICK_LAYER := 1 << 6
 const NAV_NORMAL := 1
 const NAV_LARGE := 2
 
@@ -26,7 +25,7 @@ func _ready() -> void:
 
 	_test_room_markers()
 	_test_room_navmesh()
-	await _test_portal_click()
+	_test_scenic_portal()
 	await _test_room_light()
 	_test_room_sky()
 
@@ -80,30 +79,13 @@ func _reaches(map: RID, from: Vector3, to: Vector3, layers: int) -> bool:
 	return not path.is_empty() and Vector2(path[-1].x, path[-1].z).distance_to(Vector2(to.x, to.z)) < 1.0
 
 
-func _test_portal_click() -> void:
+func _test_scenic_portal() -> void:
 	var portals := get_tree().get_nodes_in_group(&"hazard_portal")
 	_check("one tower is in group hazard_portal", portals.size() == 1)
 	if portals.is_empty():
 		return
 	var portal := portals[0] as Node3D
-	var area := portal.get_node_or_null("ClickArea") as Area3D
-	_check("the tower has a ClickArea on layer 7 only", area != null and area.collision_layer == CLICK_LAYER)
-	# Frame the corridor the way PREP does, then click the middle of the tower on screen.
-	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-	await get_tree().create_timer(0.8, true, false, true).timeout
-	await get_tree().physics_frame
-	var cam := get_viewport().get_camera_3d()
-	var point := portal.global_position + Vector3.UP * 2.5
-	var screen := cam.unproject_position(point)
-	var on_screen := Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size).has_point(screen)
-	_check("the tower is on screen and pickable in PREP", on_screen and not cam.is_position_behind(point))
-	var from := cam.project_ray_origin(screen)
-	var query := PhysicsRayQueryParameters3D.create(from, from + cam.project_ray_normal(screen) * 500.0, CLICK_LAYER)
-	query.collide_with_areas = true
-	query.collide_with_bodies = false
-	var hit := _level.get_world_3d().direct_space_state.intersect_ray(query)
-	var picked: Node = (hit.collider as Node).get_parent() if not hit.is_empty() else null
-	_check("the tower's click ray picks the portal", picked == portal)
+	_check("the scenic tower has no click target", not portal.has_node("ClickArea"))
 
 
 func _test_room_light() -> void:
@@ -140,14 +122,21 @@ func _test_room_sky() -> void:
 		return
 	_check("the sky sphere is 60 m around the camera", is_equal_approx(sphere.radius, 60.0) and is_equal_approx(sphere.height, 120.0))
 	var mat := sphere.material as ShaderMaterial
-	var picture := mat.get_shader_parameter(&"sky_image") as Texture2D if mat != null else null
-	_check("the sky uses the hazard sky shader and the vortex picture",
+	_check("the sky uses procedural clouds without a panorama",
 		mat != null and mat.shader != null and mat.shader.resource_path == "res://art/shaders/hazard_sky.gdshader"
-		and picture != null and picture.resource_path == "res://contents/assets/environment/hazard_room/hazard_backdrop.png")
+		and mat.get_shader_parameter(&"sky_image") == null)
 	_check("the sky casts no shadow", sky.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	_check("the sky is hidden in the corridor", not sky.visible)
+	var mountains := room.get_node("FloatingMountains") as MeshInstance3D
+	_check("the mountain backdrop uses one surface with no shadow casting",
+		mountains.mesh.get_surface_count() == 1 and mountains.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	_check("the mountain backdrop is hidden in the corridor", not mountains.visible)
+	var rim := room.get_node("RealmRim") as MeshInstance3D
+	_check("the glowing rim is hidden in the corridor", not rim.visible)
 	EventBus.hazard_trial_entered.emit(5, [])
 	_check("entering shows the sky", sky.visible)
+	_check("entering shows the mountain backdrop", mountains.visible)
+	_check("entering shows the glowing rim", rim.visible)
 	var chase := _level.get_node_or_null("CameraRig/ChaseCamera") as Camera3D
 	var rig := _level.get_node_or_null("CameraRig") as CameraRig
 	_check("the level rig is in the chase view in the room",
@@ -159,6 +148,8 @@ func _test_room_sky() -> void:
 		_corridor_behind_sky(room, reach.x, sphere.radius))
 	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
 	_check("leaving hides the sky", not sky.visible)
+	_check("leaving hides the mountain backdrop", not mountains.visible)
+	_check("leaving hides the glowing rim", not rim.visible)
 	_check("the chase camera reaches beyond the sky and hands control back on exit",
 		room.chase_camera.far > sphere.radius and chase != null
 		and get_viewport().get_camera_3d() != chase)

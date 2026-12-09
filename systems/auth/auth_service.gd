@@ -46,6 +46,8 @@ var _refreshing: bool = false
 var _last_refresh: Dictionary = {"ok": true}
 var _pending_scores: Array[Dictionary] = []
 var _submitting := false
+# Per account, the best run already queued from the profile, so a sync does not queue it again.
+var _best_sent: Dictionary = {}
 var _recovered_run := true
 
 
@@ -57,6 +59,8 @@ func _ready() -> void:
 	EventBus.run_ended.connect(_on_score_run_ended)
 	EventBus.save_completed.connect(_on_score_save_completed)
 	EventBus.meta_item_purchased.connect(_on_score_meta_purchased)
+	session_changed.connect(_on_score_session_changed)
+	EventBus.sync_state_changed.connect(_on_score_sync_state_changed)
 
 
 func fetch_leaderboard(top_n: int = -1) -> Dictionary:
@@ -144,6 +148,7 @@ func _on_score_run_ended(_end_type: StringName, summary: Dictionary) -> void:
 	if is_signed_in() and int(summary.get("start_wave", 0)) == 1 \
 			and not _recovered_run and not summary.get("recovered", false) \
 			and not summary.get("interrupted", false) \
+			and not summary.get("tutorial", false) \
 			and summary.has_all(["waves_cleared", "run_elapsed", "run_seed"]):
 		_pending_scores.append({
 			"user_id": user_id, "saved": _is_score_saved(summary), "summary": summary.duplicate(true),
@@ -151,6 +156,38 @@ func _on_score_run_ended(_end_type: StringName, summary: Dictionary) -> void:
 				"run_elapsed": summary["run_elapsed"], "run_seed": summary["run_seed"],
 				"game_version": GameConfig.game_version},
 		})
+	submit_score.call_deferred()
+
+
+## The account's best run as saved on this machine: sent on sign-in and again once the cloud save
+## has been settled (a guest's run arrives with the upload). The server keeps the better row.
+func _on_score_session_changed(signed_in: bool) -> void:
+	if signed_in:
+		queue_best_run()
+
+
+func _on_score_sync_state_changed(state: StringName, _detail: String) -> void:
+	if state == &"SYNCED":
+		queue_best_run()
+
+
+func queue_best_run() -> void:
+	# Only the account's own save: a guest's best run reaches it by the upload, never by itself.
+	if not is_signed_in() or SaveManager.owner_id != user_id:
+		return
+	var best: Variant = SaveManager.get_section(SaveManager.PROFILE).get("best_run", {})
+	if not best is Dictionary or not best.has_all(["waves_cleared", "run_elapsed_ms", "run_seed"]):
+		return
+	# The save keeps whole milliseconds; the leaderboard keeps seconds.
+	var row := {"waves_cleared": best["waves_cleared"], "run_elapsed": float(best["run_elapsed_ms"]) / 1000.0,
+		"run_seed": best["run_seed"], "game_version": GameConfig.game_version}
+	for pending in _pending_scores:
+		if pending["user_id"] == user_id and pending["row"] == row:
+			return
+	if row == _best_sent.get(user_id):
+		return
+	_best_sent[user_id] = row
+	_pending_scores.append({"user_id": user_id, "saved": true, "summary": {}, "row": row})
 	submit_score.call_deferred()
 
 
@@ -256,6 +293,8 @@ func restore_session() -> Dictionary:
 	if not is_signed_in() or _refresh_token.is_empty():
 		_clear_session()
 		return {"ok": true, "signed_in": false}
+	# Before the first await, so Boot settles an interrupted run in the account's own save.
+	SaveManager.use_owner(user_id, true)
 	var result := await _ensure_fresh()
 	# Announced once here: tokens were set before the refresh, so it does not announce itself.
 	if is_signed_in():
@@ -342,6 +381,8 @@ func _store_session(data: Dictionary) -> void:
 	file.save(AUTH_FILE)
 	# A token refresh keeps the same session, only a new sign-in is news.
 	if not was_signed_in:
+		# The account plays on its own save, never on the one left by the guest or another account.
+		SaveManager.use_owner(user_id)
 		session_changed.emit(true)
 
 
@@ -351,11 +392,13 @@ func _clear_session() -> void:
 	if FileAccess.file_exists(AUTH_FILE):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(AUTH_FILE))
 	if was_signed_in:
+		SaveManager.use_owner("")
 		session_changed.emit(false)
 
 
 func _forget_memory() -> void:
 	_pending_scores.clear()
+	_best_sent.clear()
 	_access_token = ""
 	_refresh_token = ""
 	_expires_at = 0

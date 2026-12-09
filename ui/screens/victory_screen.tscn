@@ -2,23 +2,77 @@
 
 [ext_resource type="Script" uid="uid://dkdqq04cm5tfr" path="res://ui/screens/victory_screen.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://ui/screens/parts/stat_tile.tscn" id="2_tile"]
-[ext_resource type="Script" path="res://ui/screens/parts/ink_rank.gd" id="3_rank"]
-[ext_resource type="Script" path="res://ui/screens/parts/skip_button.gd" id="4_skip"]
-[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Bold.ttf" id="5_bold"]
+[ext_resource type="Script" uid="uid://cyibtupjty33k" path="res://ui/screens/parts/ink_rank.gd" id="3_rank"]
+[ext_resource type="Script" uid="uid://dbpv4yvyj65ax" path="res://ui/screens/parts/skip_button.gd" id="4_skip"]
+[ext_resource type="FontVariation" path="res://ui/theme/fonts/castle_serif_vi.tres" id="6_castle"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Regular.ttf" id="7_regular"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-bg_color = Color(0.08235294, 0.14509805, 0.101960786, 0.96)
+[sub_resource type="StyleBoxFlat" id="panel"]
+bg_color = Color(0.2471, 0.2039, 0.1725, 0.98)
 border_width_left = 4
 border_width_top = 4
 border_width_right = 4
 border_width_bottom = 4
-border_color = Color(0.23921569, 0.47843137, 0.27058825, 1)
-corner_radius_top_left = 34
-corner_radius_top_right = 34
-corner_radius_bottom_right = 34
-corner_radius_bottom_left = 34
-shadow_color = Color(0, 0, 0, 0.45)
-shadow_size = 18
+border_color = Color(0.9686, 0.8941, 0.749, 1)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+corner_detail = 6
+shadow_color = Color(0, 0, 0, 0.55)
+shadow_size = 34
+shadow_offset = Vector2(0, 20)
+
+[sub_resource type="StyleBoxFlat" id="ribbon"]
+content_margin_left = 48.0
+content_margin_top = 26.0
+content_margin_right = 48.0
+content_margin_bottom = 24.0
+bg_color = Color(0.4196, 0.2902, 0.07059, 1)
+border_width_bottom = 3
+border_color = Color(0.9686, 0.8941, 0.749, 0.35)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="stats"]
+content_margin_left = 12.0
+content_margin_top = 22.0
+content_margin_right = 12.0
+content_margin_bottom = 22.0
+bg_color = Color(0, 0, 0, 0.25)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0, 0, 0, 0.35)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="gold_strip"]
+content_margin_left = 30.0
+content_margin_top = 18.0
+content_margin_right = 30.0
+content_margin_bottom = 20.0
+bg_color = Color(0.9098, 0.7608, 0.3529, 0.1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.9098, 0.7608, 0.3529, 0.45)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+corner_detail = 6
+
+[sub_resource type="StyleBoxLine" id="divider"]
+color = Color(0.9686, 0.8941, 0.749, 0.18)
+thickness = 2
+vertical = true
 
 [node name="VictoryScreen" type="Control" unique_id=746043347]
 process_mode = 3
@@ -31,114 +85,147 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_script")
 
-[node name="Panel" type="Panel" parent="."]
+[node name="Panel" type="PanelContainer" parent="."]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(960, 0)
 layout_mode = 1
-anchors_preset = 5
+anchors_preset = 8
 anchor_left = 0.5
+anchor_top = 0.5
 anchor_right = 0.5
-offset_left = -360.0
-offset_top = 170.0
-offset_right = 360.0
-offset_bottom = 910.0
-grow_horizontal = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
-
-[node name="Margin" type="MarginContainer" parent="Panel"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+anchor_bottom = 0.5
+offset_left = -480.0
+offset_right = 480.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
-theme_override_constants/margin_left = 36
-theme_override_constants/margin_top = 26
-theme_override_constants/margin_right = 36
-theme_override_constants/margin_bottom = 26
+theme_override_styles/panel = SubResource("panel")
 
-[node name="Rows" type="VBoxContainer" parent="Panel/Margin"]
+[node name="Body" type="VBoxContainer" parent="Panel"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 0
 
-[node name="Title" type="Label" parent="Panel/Margin/Rows"]
+[node name="Ribbon" type="PanelContainer" parent="Panel/Body"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.95686275, 0.827451, 0.36862746, 1)
-theme_override_colors/font_outline_color = Color(0.05490196, 0.09019608, 0.0627451, 1)
-theme_override_constants/outline_size = 10
-theme_override_fonts/font = ExtResource("5_bold")
-theme_override_font_sizes/font_size = 64
-text = "Victory"
-horizontal_alignment = 1
-
-[node name="Subtitle" type="Label" parent="Panel/Margin/Rows"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 96)
-layout_mode = 2
-theme_override_colors/font_color = Color(0.8117647, 0.9254902, 0.8039216, 1)
-theme_override_font_sizes/font_size = 22
-horizontal_alignment = 1
-vertical_alignment = 1
-autowrap_mode = 3
-
-[node name="Tiles" type="GridContainer" parent="Panel/Margin/Rows"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/h_separation = 16
-theme_override_constants/v_separation = 16
-columns = 2
+theme_override_styles/panel = SubResource("ribbon")
 
-[node name="TimeTile" parent="Panel/Margin/Rows/Tiles" instance=ExtResource("2_tile")]
-unique_name_in_owner = true
+[node name="RibbonBox" type="VBoxContainer" parent="Panel/Body/Ribbon"]
 layout_mode = 2
-
-[node name="PrestigeTile" parent="Panel/Margin/Rows/Tiles" instance=ExtResource("2_tile")]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="KillsTile" parent="Panel/Margin/Rows/Tiles" instance=ExtResource("2_tile")]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="LevelTile" parent="Panel/Margin/Rows/Tiles" instance=ExtResource("2_tile")]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="RankBox" type="VBoxContainer" parent="Panel/Margin/Rows"]
-layout_mode = 2
-size_flags_vertical = 10
 mouse_filter = 2
 theme_override_constants/separation = 2
 
-[node name="Rank" type="Control" parent="Panel/Margin/Rows/RankBox"]
+[node name="Title" type="Label" parent="Panel/Body/Ribbon/RibbonBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(190, 190)
 layout_mode = 2
-size_flags_horizontal = 4
+theme_override_colors/font_color = Color(1, 0.9294, 0.7216, 1)
+theme_override_colors/font_shadow_color = Color(0.102, 0.04314, 0.03137, 0.85)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 4
+theme_override_fonts/font = ExtResource("6_castle")
+theme_override_font_sizes/font_size = 80
+horizontal_alignment = 1
+
+[node name="Content" type="MarginContainer" parent="Panel/Body"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 48
+theme_override_constants/margin_top = 26
+theme_override_constants/margin_right = 48
+theme_override_constants/margin_bottom = 30
+
+[node name="Rows" type="VBoxContainer" parent="Panel/Body/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 24
+
+[node name="Subtitle" type="Label" parent="Panel/Body/Content/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 0.8)
+theme_override_fonts/font = ExtResource("7_regular")
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="StatsBar" type="PanelContainer" parent="Panel/Body/Content/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("stats")
+
+[node name="Tiles" type="HBoxContainer" parent="Panel/Body/Content/Rows/StatsBar"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="TimeTile" parent="Panel/Body/Content/Rows/StatsBar/Tiles" instance=ExtResource("2_tile")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Divider1" type="VSeparator" parent="Panel/Body/Content/Rows/StatsBar/Tiles"]
+layout_mode = 2
+theme_override_styles/separator = SubResource("divider")
+
+[node name="PrestigeTile" parent="Panel/Body/Content/Rows/StatsBar/Tiles" instance=ExtResource("2_tile")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Divider2" type="VSeparator" parent="Panel/Body/Content/Rows/StatsBar/Tiles"]
+layout_mode = 2
+theme_override_styles/separator = SubResource("divider")
+
+[node name="KillsTile" parent="Panel/Body/Content/Rows/StatsBar/Tiles" instance=ExtResource("2_tile")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Divider3" type="VSeparator" parent="Panel/Body/Content/Rows/StatsBar/Tiles"]
+layout_mode = 2
+theme_override_styles/separator = SubResource("divider")
+
+[node name="LevelTile" parent="Panel/Body/Content/Rows/StatsBar/Tiles" instance=ExtResource("2_tile")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Footer" type="HBoxContainer" parent="Panel/Body/Content/Rows"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 24
+
+[node name="FooterLeft" type="Control" parent="Panel/Body/Content/Rows/Footer"]
+custom_minimum_size = Vector2(84, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="RankBox" type="HBoxContainer" parent="Panel/Body/Content/Rows/Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="Rank" type="Control" parent="Panel/Body/Content/Rows/Footer/RankBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 150)
+layout_mode = 2
 mouse_filter = 2
 script = ExtResource("3_rank")
 
-[node name="RankLabel" type="Label" parent="Panel/Margin/Rows/RankBox"]
+[node name="RankLabel" type="Label" parent="Panel/Body/Content/Rows/Footer/RankBox"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.8117647, 0.9254902, 0.8039216, 1)
-theme_override_font_sizes/font_size = 20
-horizontal_alignment = 1
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
+theme_override_fonts/font = ExtResource("7_regular")
+theme_override_font_sizes/font_size = 21
+autowrap_mode = 3
 
-[node name="Skip" type="BaseButton" parent="Panel"]
+[node name="Skip" type="BaseButton" parent="Panel/Body/Content/Rows/Footer"]
 unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -114.0
-offset_top = -114.0
-offset_right = -30.0
-offset_bottom = -30.0
-grow_horizontal = 0
-grow_vertical = 0
+custom_minimum_size = Vector2(84, 84)
+layout_mode = 2
+size_flags_vertical = 8
 script = ExtResource("4_skip")
+fill = Color(0.1098, 0.1216, 0.149, 1)

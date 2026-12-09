@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" uid="uid://bq0qtsh1ckg01" path="res://tests/test_alerts_and_wave_preview.gd" id="1_checks"]
 [ext_resource type="PackedScene" uid="uid://dx1yjttn4bkfe" path="res://ui/hud/parts/alert_layer.tscn" id="2_alerts"]
-[ext_resource type="PackedScene" uid="uid://c554a7i0s23p5" path="res://ui/hud/parts/hazard_gate.tscn" id="5_gate"]
 [ext_resource type="PackedScene" uid="uid://b0j2regl1w6bn" path="res://ui/hud/parts/enemy_bar_layer.tscn" id="6_bars"]
 
 [node name="TestAlertsAndWavePreview" type="Control" unique_id=1104994315]
@@ -23,9 +22,6 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 color = Color(0.4980392, 0.627451, 0.3529412, 1)
-
-[node name="HazardGate" parent="." unique_id=1886289194 instance=ExtResource("5_gate")]
-layout_mode = 1
 
 [node name="EnemyBarLayer" parent="." unique_id=213820261 instance=ExtResource("6_bars")]
 layout_mode = 1

@@ -532,7 +532,7 @@ def gen_weapons(table: Table, plan: Plan) -> None:
         plan.add(path, render(script, "WeaponData", parse_tres(path), managed, defaults={"name_key": format_value(f"weapon.{weapon}.name", "StringName", "weapons")}))
 
 
-WAVE_FIELDS = ("spawn_duration", "hp_mult", "dmg_mult", "speed_mult")
+WAVE_FIELDS = ("spawn_duration", "hp_mult", "dmg_mult", "speed_mult", "structure_dmg_mult")
 
 
 @dataclass(frozen=True)

@@ -22,16 +22,13 @@ var _low := false
 @onready var _title: Label = %Title
 @onready var _bar: HpBar = %Bar
 @onready var _avatar: Control = %Avatar
-@onready var _shield: HBoxContainer = %Shield
-@onready var _shield_label: Label = %ShieldLabel
 
 func _ready() -> void:
 	_title.text = tr(&"hud.commander")
 	_title.visible = false
-	_shield_label.text = tr(&"hud.invulnerable")
-	_shield.visible = false
 	_bar.fill_color = hp_color
 	_bar.trail_color = trail_color
+	_bar.always_show_value = true
 	_avatar.draw.connect(_draw_avatar)
 	_avatar.gui_input.connect(_on_avatar_input)
 	EventBus.commander_hp_changed.connect(_on_hp_changed)
@@ -75,7 +72,6 @@ func _on_settings_changed(_section: StringName, key: StringName, value: Variant)
 func _on_run_started() -> void:
 	_bar.reset()
 	_set_low(false)
-	_shield.visible = false
 
 ## In the Hazard Trial room the bar shows the room copy's HP, so a title above it says so.
 func _set_in_room(in_room: bool) -> void:

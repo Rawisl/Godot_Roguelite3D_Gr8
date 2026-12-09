@@ -6,7 +6,6 @@ const ENCYCLOPEDIA_SCENE := preload("res://ui/screens/encyclopedia.tscn")
 const DIALOG_SCENE := preload("res://ui/screens/confirm_dialog.tscn")
 const BOARD_ART := preload("res://ui/screens/pause_board_art.gd")
 
-const ROLL_SPEED := 7.0
 const RELEASE_TIME := 0.52
 const CHAIN_SLACK := 48.0
 const GRAVITY := 2200.0
@@ -99,14 +98,8 @@ func _set_swing(time: float, rest_top: float, travel: float) -> void:
 		var center_y: float = _rest_positions[i].y + plank.pivot_offset.y + dy
 		var drift := BOARD_ART.chain_offset(center_y, ceiling, time)
 		plank.position = _rest_positions[i] + Vector2(drift, dy)
-		# Each board rolls about its horizontal mounting axis as the tension reaches it.
+		# Each board wobbles in place as the tension reaches it; it never flips over.
 		var phase := maxf(time - _catch_times[i] + 0.23, 0.0)
-		var pitch := 3.65 * sin(phase * ROLL_SPEED) * exp(-phase * 1.45) * fade
-		var face := cos(pitch)
-		plank.scale.y = maxf(absf(face), 0.065)
-		plank.back_facing = face < 0.0
-		# The first half-cycle ends when this plank returns face-on.
-		plank.show_caption = i == 0 or phase * ROLL_SPEED >= PI
 		plank.rotation = _rest_angles[i] + 0.07 * sin(phase * 8.0) * exp(-phase * 1.8) * fade
 	_board.queue_redraw()
 

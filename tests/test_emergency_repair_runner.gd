@@ -81,7 +81,7 @@ func assert_true(cond: bool, test_name: String) -> void:
 		printerr("  [FAIL] %s" % test_name)
 
 
-## The marker ModeSwitch reads: a 5 m cylinder around ZONE_CENTRE, found by name in the scene.
+## The marker DeployLocator reads: a 5 m cylinder around ZONE_CENTRE, found by name in the scene.
 func _add_return_zone() -> void:
 	var zone := Area3D.new()
 	zone.name = "ReturnZone"
@@ -95,8 +95,10 @@ func _add_return_zone() -> void:
 	zone.global_position = ZONE_CENTRE
 
 
-## commander_mode true: Commander mode (always near). false: Frontline at `pos`.
-func _fresh(hp: int, commander_mode: bool = true, mithril: int = 5, pos: Vector3 = Vector3(40, 0, 0)) -> void:
+## near true: the commander stands in the ReturnZone (unless `pos` is given). false: far away.
+func _fresh(hp: int, near: bool = true, mithril: int = 5, pos: Vector3 = Vector3.INF) -> void:
+	if pos == Vector3.INF:
+		pos = ZONE_CENTRE if near else Vector3(40, 0, 0)
 	_denied.clear()
 	_denied_lists.clear()
 	_states.clear()
@@ -106,9 +108,7 @@ func _fresh(hp: int, commander_mode: bool = true, mithril: int = 5, pos: Vector3
 	_repair.reset()
 	_fortress.health.hp = hp
 	_rs.mithril = mithril
-	_commander.is_commander_mode = commander_mode
 	_commander.global_position = pos
-	EventBus.commander_mode_changed.emit(&"COMMANDER" if commander_mode else &"FRONTLINE")
 
 
 func test_start_state() -> void:
@@ -208,13 +208,11 @@ func test_exhausted() -> void:
 
 
 func test_near_fortress() -> void:
-	print("\n[GROUP 7] Near the Fortress: Commander mode always, Frontline inside the ReturnZone")
+	print("\n[GROUP 7] Near the Fortress: inside the ReturnZone")
 	_fresh(500, false, 5, ZONE_CENTRE + Vector3(3.0, 0.0, 2.0))
 	assert_true(_repair.is_near_fortress() and _repair.try_use() == 200, "Frontline inside the zone repairs")
 	_fresh(500, false, 5, ZONE_CENTRE + Vector3(5.5, 0.0, 0.0))
 	assert_true(not _repair.is_near_fortress() and _repair.try_use() == 0, "Frontline 5.5 m away is refused")
-	_fresh(500, true, 5, ZONE_CENTRE + Vector3(7.5, 0.0, 0.0))
-	assert_true(_repair.is_near_fortress() and _repair.try_use() == 200, "Commander mode at the command post repairs")
 
 
 func test_panel_entry_point() -> void:
@@ -242,7 +240,6 @@ func test_panel_tracks_eligibility() -> void:
 	assert_true(_repair.get_denial_reasons().is_empty() and not button.disabled, "cooldown over: the button is usable without another event")
 	assert_true(not button.tooltip_text.contains(tr(&"repair.reason.no_charge")), "cooldown over: the tooltip drops the charge line")
 
-	_commander.is_commander_mode = false
 	_commander.global_position = Vector3(40, 0, 0)
 	await get_tree().process_frame
 	assert_true(button.disabled, "walking out of range greys the button")
@@ -309,7 +306,6 @@ func test_run_reset_and_bonus() -> void:
 	_repair.heal_bonus_pct = 0.09
 	_fortress.health.hp = 500
 	_rs.mithril = 1
-	_commander.is_commander_mode = true
 	assert_true(is_equal_approx(_repair.get_heal_pct(), 0.29), "bonus 0.09 gives 29%")
 	assert_true(_repair.try_use() == 290, "heals 290 of 1000 at 29%")
 	assert_true(_repair.charges == 2 and is_equal_approx(_repair.get_cooldown_left(), 60.0), "charges and cooldown are unchanged by the bonus")
@@ -317,7 +313,7 @@ func test_run_reset_and_bonus() -> void:
 
 
 func test_key_press() -> void:
-	print("\n[GROUP 11] The R action reaches the node, in both modes")
+	print("\n[GROUP 11] The R action reaches the node, near and far")
 	_fresh(500)
 	var event := InputEventAction.new()
 	event.action = &"emergency_repair"
@@ -325,19 +321,19 @@ func test_key_press() -> void:
 	Input.parse_input_event(event)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	assert_true(_repair.charges == 2 and _fortress.get_hp() == 700, "pressing R in Commander mode repairs")
+	assert_true(_repair.charges == 2 and _fortress.get_hp() == 700, "pressing R near the Fortress repairs")
 
 	_fresh(500, false, 5, ZONE_CENTRE)
 	Input.parse_input_event(event)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	assert_true(_repair.charges == 2 and _fortress.get_hp() == 700, "pressing R in Frontline inside the zone repairs too")
+	assert_true(_repair.charges == 2 and _fortress.get_hp() == 700, "pressing R inside the zone repairs too")
 
 	_fresh(500, false)
 	Input.parse_input_event(event)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	assert_true(_repair.charges == 3 and _denied == [EmergencyRepair.REASON_NOT_NEAR], "pressing R in Frontline far away is refused")
+	assert_true(_repair.charges == 3 and _denied == [EmergencyRepair.REASON_NOT_NEAR], "pressing R far away is refused")
 
 
 func test_cooldown_time_scale() -> void:

@@ -11,15 +11,24 @@ const DEFAULT_HIT_HEIGHT := 8.0
 @export var name_key: StringName  # locale key, UI calls tr(name_key)
 @export var description_key: StringName
 @export var icon: Texture2D
+## The icon without its drawn ring, for the places that draw a ring of the card's tier under it
+## (reward cards, HUD slots). Empty = those places show icon as it is.
+@export var icon_plain: Texture2D
 @export var damage_type: Enums.DamageType = Enums.DamageType.SLASH  # only read for ACTIVE
 @export var tags: Array[StringName] = []
 ## Height of the hit volume of an area skill, from the feet up. Only read for ACTIVE.
 @export var hit_height: float = DEFAULT_HIT_HEIGHT
 ## 0 = use GameConfig (skill_max_level, or stat_max_stacks for STAT).
 @export var max_level_override: int = 0
-## Run flag that must be true before the card can be offered, e.g. &"heal_station_built". Empty = always.
+## Run flag that must be true before the card can be offered, Empty = always.
 @export var requires_flag: StringName = &""
-## Balance values indexed by key and level. Index 0 is level 1.
+## Tower cards: the tower type that must be standing before the card is offered ("" = none) ...
+@export var tower_type: StringName = &""
+## ... and whether the card upgrades one random standing tower of that type, so it is only offered
+## while one of them is below the top level.
+@export var tower_upgrade: bool = false
+## Balance values indexed by key and level. Index 0 is level 1. The damage keys of an active skill
+## (damage, wave_damage, dps, ...) are percents of the commander's base damage, read by DamageInfo.skill_hit.
 @export var values: Dictionary[StringName, PackedFloat32Array] = {}
 
 func get_max_level() -> int:

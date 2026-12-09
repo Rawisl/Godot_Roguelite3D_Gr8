@@ -1,15 +1,19 @@
 class_name RewardCard
 extends Button
-## One REWARD_PICK card, drawn from the card dictionary that RewardOfferGenerator builds.
+## One reward card, drawn from the card dictionary that RewardOfferGenerator builds.
 ## The look comes from the theme: the card itself is the RewardCard variation, and the frame and
 ## the kind band take the variation of the card's kind, so the kind shows by colour and by its
-## label. A card can show recipe hints (round icons right of the big icon), and a merge card has
-## its own icon area: the two ingredients, an arrow and the result. The card grows a little on
-## hover, dips on press and keeps a glow once picked; picking a merge card first plays the merge
-## effect. The screen pauses the game, so these run on real time; Reduced motion turns them into
-## instant changes.
+## label, and the price pill under the card says what it costs.
+## The icon is the plain one with a ring of the card's tier under it (TierRing). Right of the icon a
+## rhombus names the tier (TierBadge), glowing more for a higher tier; a NEW tag slanted along the ring sits
+## just outside it at the top left.
+## The card grows a little on hover, dips on press and keeps a glow once picked. These run on real
+## time; Reduced motion turns them into instant changes. A card the gold cannot pay shows a lock in
+## its top right corner and turns black and white, every part by its own brightness
+## (art/materials/card_grayscale.tres). Once the drawer has opened, NEW pops once on a card the
+## gold can pay.
 
-## Sent the moment any card is pressed, before the merge effect and before `chosen`.
+## Sent the moment any card is pressed, before `chosen`.
 signal choosing(card: Dictionary)
 signal chosen(card: Dictionary)
 
@@ -17,19 +21,16 @@ const KIND_KEYS := {
 	&"ACTIVE": &"reward.kind.active",
 	&"PASSIVE": &"reward.kind.passive",
 	&"STAT": &"reward.kind.stat",
-	&"MERGE": &"reward.kind.merge",
 }
 ## Frame, band and band label variations per kind. The darker bands take the light label.
 const KIND_STYLES := {
-	&"ACTIVE": [&"RewardFrameActive", &"RewardKindActive", &"RewardKindLabel"],
+	&"ACTIVE": [&"RewardFrameActive", &"RewardKindActive", &"RewardKindLabelLight"],
 	&"PASSIVE": [&"RewardFramePassive", &"RewardKindPassive", &"RewardKindLabelLight"],
 	&"STAT": [&"RewardFrameStat", &"RewardKindStat", &"RewardKindLabelLight"],
-	&"MERGE": [&"RewardFrameMerge", &"RewardKindMerge", &"RewardKindLabelLight"],
 }
 const STATE_STYLES: Array[StringName] = [&"normal", &"hover", &"pressed", &"disabled"]
-const MERGE_KIND := &"MERGE"
-const HINT_MATERIAL: ShaderMaterial = preload("res://art/materials/round_icon.tres")
-const RING_MATERIAL: ShaderMaterial = preload("res://art/materials/skill_ring_progress.tres")
+## Rarity letters by RewardConfig.Tier.
+const TIER_LETTERS: Array[String] = ["C", "B", "A", "S"]
 
 @export var hover_scale: float = 1.04
 @export var press_scale: float = 0.98
@@ -38,73 +39,66 @@ const RING_MATERIAL: ShaderMaterial = preload("res://art/materials/skill_ring_pr
 @export var anim_time: float = 0.12
 ## Frame and band strength while the card is greyed out.
 @export var disabled_tint: Color = Color(1, 1, 1, 0.45)
-@export_group("Recipe hints")
-@export var hint_icon_size := Vector2(48, 48)
-@export var tip_icon_size := Vector2(48, 48)
-@export var tip_dot_radius: float = 4.0
-@export var tip_dot_gap: float = 6.0
-@export var tip_dot_color: Color = Color.WHITE
-@export_group("Merge card")
-## The result icon of a merge card; a little smaller than the single icon so a long description still fits.
-@export var merge_result_size := Vector2(104, 104)
-## Upper limit: the ingredients shrink to fit two of them and the plus sign in the height of the single icon.
-@export var merge_ingredient_size := Vector2(36, 36)
-@export_group("Merge animation")
-## Every duration is in real seconds, like the other card effects.
-@export var merge_shrink_time: float = 0.32
-@export var merge_shrink_scale: float = 0.25
-@export var merge_gather_time: float = 0.36
-@export var merge_pop_time: float = 0.22
-@export var merge_pop_scale: float = 2.3
-@export var merge_dot_scale: float = 1.7
-@export var merge_dot_radius: float = 7.0
-## The dots glow: a bright core and a halo of circles that fade outwards.
-@export var merge_dot_core_color: Color = Color("#FCE67A")
-## Core radius as a fraction of the dot radius.
-@export var merge_dot_core_scale: float = 0.55
-## Halo radius as a multiple of the dot radius.
-@export var merge_dot_glow_scale: float = 2.6
-## Strongest halo layer's alpha.
-@export var merge_dot_glow_alpha: float = 0.55
-@export var merge_dot_glow_steps: int = 8
-@export var merge_arrow_fade_time: float = 0.18
-@export var merge_fly_time: float = 0.38
-@export var merge_fly_end_scale: float = 0.9
-@export var merge_flash_time: float = 0.26
-@export var merge_flash_brightness: float = 2.2
-@export var merge_arc_time: float = 0.26
-@export var merge_hold_time: float = 0.12
-@export var merge_blink_time: float = 0.52
-@export var merge_blink_count: int = 2
-@export var merge_blink_alpha: float = 0.25
-@export var merge_settle_time: float = 0.38
-@export var merge_settle_scale: float = 1.18
+## Price line under the card: its distance from the bottom edge and its height.
+@export var price_margin: float = 10.0
+@export var price_height: float = 38.0
+## Lock in the top right corner while the gold cannot pay the card: its size and distance from the
+## edges.
+@export var lock_icon_size: Vector2 = Vector2(64, 64)
+@export var lock_margin: float = 10.0
+@export var lock_tint: Color = Color("5e5a56")
+@export_group("Icon tags")
+## Width (and height) of the tier rhombus right of the icon, the same for every tier, as a share of
+## the icon's side, and the gap between it and the icon.
+@export var badge_ratio := 0.5833
+@export var badge_gap := 6.0
+## NEW tag just outside the ring at the icon's top left, slanted along the ring: size as a share of
+## the icon's side, angle, colour and outline.
+@export var new_font_ratio := 0.15
+@export var new_angle_deg := -45.0
+@export var new_color := Color("ffd23f")
+@export var tag_outline_color := Color.BLACK
+@export var tag_outline_size := 6
+## Room kept between the NEW tag and the ring's outer edge, in pixels.
+@export var tag_ring_gap := 3.0
+## NEW pops each time the drawer opens: how many beats, the size each beat swells to and the
+## seconds one beat takes (a quick swell, then it settles).
+@export var new_pop_count := 1
+@export var new_pop_scale := 2.0
+@export var new_pop_time := 1.0
+@export_group("Price pill")
+@export var price_fill := Color(0.12, 0.08, 0.06, 0.92)
+@export var price_edge := Color("c99450")
+## Text colour while the gold covers the price, and while it does not.
+@export var price_ok_color := Color("ffd76a")
+@export var price_short_color := Color("ff8f80")
+@export var price_icon_size := Vector2(32, 32)
+@export var price_font_size := 28
+## The pill flashes to this brightness once when the price becomes affordable.
+@export var price_flash_modulate := Color(1.9, 1.7, 1.2)
+@export var price_flash_time := 0.4
 
 var _card: Dictionary = {}
 var _picked := false
 var _reduced_motion := false
 var _tween: Tween
-var _merge_tween: Tween
-var _flash_tween: Tween
-var _merging := false
-var _ring_material: ShaderMaterial
+var _price_box: PanelContainer
+var _price: Label
+var _price_icon: TextureRect
+var _price_flash: Tween
+var _affordable := true
+var _lock: TextureRect
+var _badge: TierBadge
+var _new_tag: Label
+var _new_pop: Tween
+var _locked := false
+var _grey: ColorRect
+var _grey_copy: BackBufferCopy
 
 @onready var _kind: Label = %Kind
 @onready var _band: PanelContainer = %KindBand
 @onready var _frame: Panel = %Frame
 @onready var _icon: TextureRect = %Icon
-@onready var _hint_spacer: Control = %HintSpacer
-@onready var _hints: VBoxContainer = %Hints
-@onready var _merge_icons: Control = %MergeIcons
-@onready var _merge_column: VBoxContainer = %MergeColumn
-@onready var _ingredient_a: TextureRect = %IngredientA
-@onready var _ingredient_b: TextureRect = %IngredientB
-@onready var _plus: Label = %Plus
-@onready var _arrow: Label = %Arrow
-@onready var _result_slot: Control = %ResultSlot
-@onready var _merge_result: TextureRect = %MergeResult
-@onready var _merge_ring: ColorRect = %MergeRing
-@onready var _fx_layer: Control = %FxLayer
 @onready var _name: Label = %Name
 @onready var _level: Label = %Level
 @onready var _desc: Label = %Desc
@@ -114,54 +108,257 @@ func _ready() -> void:
 	EventBus.settings_changed.connect(_on_settings_changed)
 	pressed.connect(_on_pressed)
 	mouse_entered.connect(func() -> void:
-		if not disabled and not _merging:
+		if not disabled:
 			_scale_to(hover_scale))
-	mouse_exited.connect(func() -> void:
-		if not _merging:
-			_scale_to(_rest_scale()))
-	button_down.connect(func() -> void:
-		if not _merging:
-			_scale_to(press_scale))
-	button_up.connect(func() -> void:
-		if not _merging:
-			_scale_to(hover_scale if is_hovered() else _rest_scale()))
+	mouse_exited.connect(func() -> void: _scale_to(_rest_scale()))
+	button_down.connect(func() -> void: _scale_to(press_scale))
+	button_up.connect(func() -> void: _scale_to(hover_scale if is_hovered() else _rest_scale()))
 	resized.connect(func() -> void: pivot_offset = size * 0.5)
 	pivot_offset = size * 0.5
-	# Each card animates its own copy of the ring material.
-	_ring_material = RING_MATERIAL.duplicate() as ShaderMaterial
-	_merge_ring.material = _ring_material
+	_build_price()
+	_build_lock()
+	_build_tags()
+	_build_grey()
+
+## The black and white layer goes last, so it covers every part of the card; the copy just before it
+## takes the screen as drawn up to this card (the whole viewport: a rect copy misses the HUD's scaling).
+## Only locked cards copy.
+func _build_grey() -> void:
+	_grey_copy = BackBufferCopy.new()
+	_grey_copy.name = "GreyCopy"
+	_grey_copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	_grey_copy.visible = false
+	add_child(_grey_copy)
+	_grey = ColorRect.new()
+	_grey.name = "Grey"
+	_grey.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_grey.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_grey.material = (preload("res://art/materials/card_grayscale.tres") as ShaderMaterial).duplicate()
+	_grey.visible = false
+	add_child(_grey)
+	resized.connect(_fit_grey)
+	_fit_grey()
+
+func _fit_grey() -> void:
+	var mat := _grey.material as ShaderMaterial
+	mat.set_shader_parameter(&"rect_size", size)
+	var box := get_theme_stylebox(&"normal") as StyleBoxFlat
+	if box != null:
+		mat.set_shader_parameter(&"corner_radius", float(box.corner_radius_top_left))
+
+## True while the card waits for gold: lock, black and white, and the face of a normal card.
+func is_locked() -> bool:
+	return _locked
+
+func _set_locked(value: bool) -> void:
+	_locked = value
+	_lock.visible = value
+	_grey.visible = value
+	_grey_copy.visible = value
+	if value:
+		add_theme_stylebox_override(&"disabled", get_theme_stylebox(&"normal"))
+	elif not _picked:
+		remove_theme_stylebox_override(&"disabled")
+	queue_redraw()
+
+## NEW swells and settles new_pop_count times: called each time the drawer opens. A card the gold
+## cannot pay stays still.
+func pop_new() -> void:
+	if not _new_tag.visible or _locked:
+		return
+	if _new_pop != null:
+		_new_pop.kill()
+	if _reduced_motion:
+		_new_tag.scale = Vector2.ONE
+		return
+	# The first beat starts swollen, so the tag is big the moment the drawer opens.
+	_new_tag.scale = Vector2.ONE * new_pop_scale
+	_new_pop = _ui_tween()
+	for i in maxi(new_pop_count, 1):
+		if i > 0:
+			_new_pop.tween_property(_new_tag, ^"scale", Vector2.ONE * new_pop_scale, new_pop_time * 0.3) 				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_new_pop.tween_property(_new_tag, ^"scale", Vector2.ONE, new_pop_time * 0.7) 			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+## The price pill sits centred on the bottom edge: the amount and a gold coin on a dark rounded box.
+func _build_price() -> void:
+	_price_box = PanelContainer.new()
+	_price_box.name = "Price"
+	_price_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var box := StyleBoxFlat.new()
+	box.bg_color = price_fill
+	box.border_color = price_edge
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(roundi(price_height * 0.5))
+	box.content_margin_left = 14
+	box.content_margin_right = 14
+	_price_box.add_theme_stylebox_override(&"panel", box)
+	var row := HBoxContainer.new()
+	row.name = "Row"
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override(&"separation", 6)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_price_box.add_child(row)
+	_price = Label.new()
+	_price.name = "Amount"
+	_price.theme_type_variation = _level.theme_type_variation
+	_price.add_theme_font_override(&"font", _kind.get_theme_font(&"font"))
+	_price.add_theme_font_size_override(&"font_size", price_font_size)
+	_price.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_price.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(_price)
+	_price_icon = TextureRect.new()
+	_price_icon.name = "Coin"
+	_price_icon.texture = preload("res://art/icons/gold_icon.png")
+	_price_icon.custom_minimum_size = price_icon_size
+	_price_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_price_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_price_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_price_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(_price_icon)
+	_price_box.visible = false
+	add_child(_price_box)
+	_price_box.resized.connect(_place_price)
+	resized.connect(_place_price)
+
+## Centred on the bottom edge, as wide as its content.
+func _place_price() -> void:
+	var want := _price_box.get_combined_minimum_size()
+	_price_box.size = Vector2(want.x, maxf(want.y, price_height))
+	_price_box.position = Vector2((size.x - _price_box.size.x) * 0.5, size.y - price_margin - _price_box.size.y)
+	_price_box.pivot_offset = _price_box.size * 0.5
+
+## The tier letter and the NEW tag live on the icon, so they follow its size.
+func _build_tags() -> void:
+	var bold := _kind.get_theme_font(&"font")
+	_badge = TierBadge.new()
+	_badge.name = "TierBadge"
+	_badge.visible = false
+	_icon.add_child(_badge)
+	_new_tag = _make_tag("NewTag", bold)
+	_new_tag.text = tr(&"reward.badge.new")
+	_new_tag.add_theme_color_override(&"font_color", new_color)
+	_icon.resized.connect(_place_tags)
+
+func _make_tag(tag_name: String, font: Font) -> Label:
+	var tag := Label.new()
+	tag.name = tag_name
+	tag.add_theme_font_override(&"font", font)
+	tag.add_theme_color_override(&"font_outline_color", tag_outline_color)
+	tag.add_theme_constant_override(&"outline_size", tag_outline_size)
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.visible = false
+	_icon.add_child(tag)
+	return tag
+
+func _place_tags() -> void:
+	var side := minf(_icon.size.x, _icon.size.y)
+	if side <= 0.0:
+		return
+	# The rhombus: centred on the icon's height, its left corner badge_gap right of the icon.
+	_badge.size = Vector2.ONE * side * badge_ratio
+	_badge.position = Vector2(_icon.size.x + badge_gap, (_icon.size.y - _badge.size.y) * 0.5)
+	_place_outside(_new_tag, roundi(side * new_font_ratio), Vector2(-1, -1), deg_to_rad(new_angle_deg))
+
+## Size of a tag's drawn letters: capitals and their outline, not the label's line spacing.
+func tag_ink(tag: Label) -> Vector2:
+	var font := tag.get_theme_font(&"font")
+	var font_size := tag.get_theme_font_size(&"font_size")
+	return Vector2(font.get_string_size(tag.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x,
+			font.get_ascent(font_size) * 0.75) + Vector2.ONE * tag_outline_size
+
+## Puts a tag on the ring's outside towards dir, turned by angle, with the nearest point of its letters
+## tag_ring_gap away from the ring's outer edge (the frame's rounded corner on a square icon).
+func _place_outside(tag: Label, font_size: int, dir: Vector2, angle: float) -> void:
+	tag.add_theme_font_size_override(&"font_size", font_size)
+	tag.size = tag.get_combined_minimum_size()
+	tag.pivot_offset = tag.size * 0.5
+	tag.rotation = angle
+	var half_ink := tag_ink(tag) * 0.5
+	var limit := minf(_icon.size.x, _icon.size.y) * 0.5 * TierRing.corner_reach(_icon.texture) + tag_ring_gap
+	# The nearest point of the turned box to the icon's centre sits half its height in from its centre.
+	var at := dir.normalized() * (limit + half_ink.y)
+	for i in 8:
+		var local := (-at).rotated(-angle)
+		var nearest := local.clamp(-half_ink, half_ink)
+		var gap := (local - nearest).length()
+		if gap >= limit - 0.5:
+			break
+		at += dir.normalized() * (limit - gap)
+	tag.position = _icon.size * 0.5 + at - tag.size * 0.5
+
+func _build_lock() -> void:
+	_lock = TextureRect.new()
+	_lock.name = "Lock"
+	_lock.texture = preload("res://art/icons/lock_icon.png")
+	_lock.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_lock.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lock.self_modulate = lock_tint
+	_lock.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_lock.offset_left = -lock_margin - lock_icon_size.x
+	_lock.offset_right = -lock_margin
+	_lock.offset_top = lock_margin
+	_lock.offset_bottom = lock_margin + lock_icon_size.y
+	_lock.visible = false
+	add_child(_lock)
+
+## Shows what taking the card costs; 0 reads as free. A price the gold cannot cover reads in the
+## short colour and the card cannot be pressed; the pill flashes once when the gold reaches the price.
+func set_price(price: int, affordable: bool) -> void:
+	if _price == null:
+		return
+	var was_shown := _price_box.visible
+	_price_box.visible = true
+	var free := price <= 0
+	_price.text = tr(&"reward.price.free") if free else str(price)
+	_price_icon.visible = not free
+	_price.add_theme_color_override(&"font_color", price_ok_color if affordable else price_short_color)
+	_set_locked(not affordable and not _picked)
+	if affordable and not _affordable and was_shown and not free:
+		_flash_price()
+	_affordable = affordable
+	_place_price()
+
+func _flash_price() -> void:
+	if _price_flash != null:
+		_price_flash.kill()
+	if _reduced_motion:
+		_price_box.modulate = Color.WHITE
+		return
+	_price_box.modulate = price_flash_modulate
+	_price_flash = _ui_tween()
+	_price_flash.tween_property(_price_box, ^"modulate", Color.WHITE, price_flash_time)
 
 func show_card(card: Dictionary) -> void:
 	_card = card
 	_set_picked(false)
 	_scale_to(1.0, true)
-	_reset_merge()
 	var kind: StringName = card.get("kind", &"ACTIVE")
 	var styles: Array = KIND_STYLES.get(kind, KIND_STYLES[&"ACTIVE"])
 	_frame.theme_type_variation = styles[0]
 	_band.theme_type_variation = styles[1]
 	_kind.theme_type_variation = styles[2]
 	var data := card.get("data") as SkillData
+	# The band names only the kind: the tier is on the rhombus.
 	_kind.text = tr(KIND_KEYS.get(kind, &""))
-	# Active cards (and merges into an active slot) name the slot they land in: "Active · slot N".
-	if card.has("slot_number") and (kind == &"ACTIVE" or card.get("slot_kind", &"") == &"ACTIVE"):
-		_kind.text = UiFormat.tr_fmt(&"reward.kind.active_slot", {"slot": card["slot_number"]})
-	var is_merge := kind == MERGE_KIND
-	_icon.visible = not is_merge
-	_merge_icons.visible = is_merge
-	_icon.texture = data.icon if data != null else null
+	var tier := clampi(int(card.get("tier", 0)), 0, TIER_LETTERS.size() - 1)
+	TierRing.apply(_icon, data, tier)
+	_badge.visible = card.has("tier")
+	_badge.show_tier(tier, _kind.get_theme_font(&"font"))
 	_name.text = tr(data.name_key) if data != null else String(card.get("id", ""))
-	if is_merge:
-		_show_merge_icons(card.get("recipe") as MergeRecipe)
-		_show_hints([])
-		_level.text = UiFormat.tr_fmt(&"reward.level.merge", {"level": card.get("next_level", 1)})
-	else:
-		_show_hints(card.get("hints", []))
-		if card.get("is_new", false):
-			_level.text = tr(&"reward.level.new")
-		else:
-			_level.text = UiFormat.tr_fmt(&"reward.level.up",
-				{"from": card.get("level", 0), "to": card.get("next_level", 1)})
+	var is_new: bool = card.get("is_new", false) and not (data != null and data.tower_upgrade)
+	_new_tag.visible = is_new
+	# A new card says so on its icon, so the level line is left out.
+	_level.visible = not is_new
+	if data != null and data.tower_upgrade:
+		# The pick upgrades a random tower, so there is no level of the card itself to show.
+		_level.text = tr(&"reward.level.random_tower")
+	elif not is_new:
+		_level.text = UiFormat.tr_fmt(&"reward.level.up",
+			{"from": card.get("level", 0), "to": card.get("next_level", 1)})
+	_place_tags()
 	_desc.text = tr(data.description_key) if data != null else ""
 	var max_level := data.get_max_level() if data != null else 0
 	tooltip_text = UiFormat.tr_fmt(&"reward.card.tip", {"desc": _desc.text, "max": max_level})
@@ -173,203 +370,25 @@ func is_picked() -> bool:
 func _notification(what: int) -> void:
 	# A Button redraws when it is enabled or disabled; the frame and band follow.
 	if what == NOTIFICATION_DRAW and is_node_ready():
-		var dim := disabled and not _picked
+		# A locked card is black and white instead of faded.
+		var dim := disabled and not _picked and not _locked
 		_frame.modulate = disabled_tint if dim else Color.WHITE
 		_band.modulate = disabled_tint if dim else Color.WHITE
 		if dim and not is_equal_approx(scale.x, 1.0):
 			_scale_to(1.0, true)
 
-## One round hint per recipe, top to bottom in recipe order. The spacer keeps the big icon centred.
-func _show_hints(recipes: Array) -> void:
-	for child in _hints.get_children():
-		_hints.remove_child(child)
-		child.queue_free()
-	var tip := {"icon_size": tip_icon_size, "dot_radius": tip_dot_radius, "dot_gap": tip_dot_gap,
-			"dot_color": tip_dot_color}
-	for recipe: MergeRecipe in recipes:
-		var hint := RewardMergeHint.new()
-		hint.setup(recipe, tip)
-		hint.material = HINT_MATERIAL
-		hint.custom_minimum_size = hint_icon_size
-		hint.mouse_filter = Control.MOUSE_FILTER_PASS
-		# Godot only asks a control for its own tooltip when it has some tooltip text.
-		hint.tooltip_text = tr(recipe.result.name_key)
-		_hints.add_child(hint)
-	var has_hints := _hints.get_child_count() > 0
-	_hints.visible = has_hints
-	_hint_spacer.visible = has_hints
-	_hint_spacer.custom_minimum_size.x = hint_icon_size.x
-
-func _show_merge_icons(recipe: MergeRecipe) -> void:
-	if recipe == null or not recipe.validate().is_empty():
-		return
-	_ingredient_a.texture = recipe.ingredient_a.icon
-	_ingredient_b.texture = recipe.ingredient_b.icon
-	_merge_result.texture = recipe.result.icon
-	_plus.text = tr(&"reward.merge.plus")
-	_arrow.text = tr(&"reward.merge.arrow")
-	# The area is no taller than the single icon: the ingredients and the plus sign fit in its height.
-	var area_height := minf(merge_result_size.y, _icon.custom_minimum_size.y)
-	_result_slot.custom_minimum_size = Vector2(merge_result_size.x, area_height)
-	var fit := maxf((area_height - _plus.get_combined_minimum_size().y) * 0.5, 1.0)
-	var ingredient := Vector2(minf(merge_ingredient_size.x, fit), minf(merge_ingredient_size.y, fit))
-	_ingredient_a.custom_minimum_size = ingredient
-	_ingredient_b.custom_minimum_size = ingredient
-	_merge_icons.custom_minimum_size.y = area_height
-
 func _on_pressed() -> void:
-	if _merging:
-		return
 	_set_picked(true)
 	_scale_to(picked_scale)
 	choosing.emit(_card)
-	if _card.get("kind", &"") != MERGE_KIND:
-		chosen.emit(_card)
-		return
-	if _reduced_motion or not is_inside_tree():
-		_apply_merge_end_state()
-		chosen.emit(_card)
-		return
-	_play_merge()
+	chosen.emit(_card)
 
-## The last frame of the merge effect: the ingredients are gone, the ring is full and the result
-## sits in the middle of the card, a little larger.
-func _apply_merge_end_state() -> void:
-	var shift := _result_shift()
-	_merge_result.pivot_offset = _merge_result.size * 0.5
-	_merge_column.modulate.a = 0.0
-	_arrow.modulate.a = 0.0
-	_ring_material.set_shader_parameter(&"progress", 1.0)
-	_merge_result.position.x = shift
-	_merge_result.scale = Vector2.ONE * merge_settle_scale
-
-## How far the result must move, in its own units, to reach the card's middle. Read while the
-## result is at rest.
-func _result_shift() -> float:
-	var result_scale := _merge_result.get_global_transform().get_scale().x
-	return (_center_of(self).x - _center_of(_merge_result).x) / maxf(result_scale, 0.0001)
-
-func _center_of(node: Control) -> Vector2:
-	return node.get_global_transform() * (node.size * 0.5)
-
-## Where a node's centre is, in FxLayer's own coordinates.
-func _fx_point(node: Control) -> Vector2:
-	return _fx_layer.get_global_transform().affine_inverse() * _center_of(node)
-
-func _make_dot(at: Vector2) -> FxDot:
-	var dot := FxDot.new()
-	dot.color = _ring_material.get_shader_parameter(&"fill_color")
-	dot.radius = merge_dot_radius
-	dot.core_color = merge_dot_core_color
-	dot.core_scale = merge_dot_core_scale
-	dot.glow_scale = merge_dot_glow_scale
-	dot.glow_alpha = merge_dot_glow_alpha
-	dot.glow_steps = merge_dot_glow_steps
-	dot.size = Vector2.ONE * merge_dot_radius * 2.0
-	dot.pivot_offset = dot.size * 0.5
-	dot.position = at - dot.size * 0.5
-	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# The effect shows it when the ingredients have shrunk away.
-	dot.visible = false
-	_fx_layer.add_child(dot)
-	return dot
-
-## A tween on UI time: the game is paused here and the speed may be x3.
+## A tween on UI time: the game may be paused and the speed may be x3.
 func _ui_tween() -> Tween:
 	var t := create_tween()
 	t.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	t.set_ignore_time_scale(true)
 	return t
-
-## Same order and pace as the approved mockup: the ingredients shrink into dots, the dots meet at
-## the plus, merge, fly into the result, the ring fills arc by arc, the result blinks and slides
-## to the middle. `chosen` goes out once it has settled.
-func _play_merge() -> void:
-	_merging = true
-	_ingredient_a.pivot_offset = _ingredient_a.size * 0.5
-	_ingredient_b.pivot_offset = _ingredient_b.size * 0.5
-	_merge_result.pivot_offset = _merge_result.size * 0.5
-	var at_plus := _fx_point(_plus)
-	var at_result := _fx_point(_merge_result)
-	var shift := _result_shift()
-	var dot_a := _make_dot(_fx_point(_ingredient_a))
-	var dot_b := _make_dot(_fx_point(_ingredient_b))
-	var t := _ui_tween()
-	_merge_tween = t
-	# 1. The two skills shrink away.
-	t.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	t.tween_property(_ingredient_a, ^"scale", Vector2.ONE * merge_shrink_scale, merge_shrink_time)
-	t.parallel().tween_property(_ingredient_a, ^"modulate:a", 0.0, merge_shrink_time)
-	t.parallel().tween_property(_ingredient_b, ^"scale", Vector2.ONE * merge_shrink_scale, merge_shrink_time)
-	t.parallel().tween_property(_ingredient_b, ^"modulate:a", 0.0, merge_shrink_time)
-	# 2. Two dots appear where they were and meet at the plus sign.
-	t.tween_callback(func() -> void:
-		dot_a.visible = true
-		dot_b.visible = true)
-	t.set_ease(Tween.EASE_IN_OUT)
-	t.tween_property(dot_a, ^"position", at_plus - dot_a.size * 0.5, merge_gather_time)
-	t.parallel().tween_property(dot_b, ^"position", at_plus - dot_b.size * 0.5, merge_gather_time)
-	t.parallel().tween_property(_plus, ^"modulate:a", 0.0, merge_gather_time)
-	# 3. One dot is left: it swells while the arrow fades.
-	t.tween_callback(dot_b.hide)
-	t.tween_property(dot_a, ^"scale", Vector2.ONE * merge_pop_scale, merge_pop_time * 0.5)
-	t.parallel().tween_property(_arrow, ^"modulate:a", 0.0, merge_arrow_fade_time)
-	t.tween_property(dot_a, ^"scale", Vector2.ONE * merge_dot_scale, merge_pop_time * 0.5)
-	# 4. The dot flies into the result, which flashes.
-	t.tween_property(dot_a, ^"position", at_result - dot_a.size * 0.5, merge_fly_time)
-	t.parallel().tween_property(dot_a, ^"scale", Vector2.ONE * merge_fly_end_scale, merge_fly_time)
-	t.tween_callback(func() -> void:
-		dot_a.hide()
-		_flash_result())
-	# 5. The three ring arcs fill one after another.
-	t.set_trans(Tween.TRANS_LINEAR)
-	t.tween_property(_ring_material, ^"shader_parameter/progress", 1.0, merge_arc_time * 3.0)
-	# 6. A short pause, then the result blinks.
-	t.tween_interval(merge_hold_time)
-	var blinks := maxi(merge_blink_count, 1)
-	var half_blink := merge_blink_time / float(blinks) * 0.5
-	for i in blinks:
-		t.tween_property(_merge_result, ^"modulate:a", merge_blink_alpha, half_blink)
-		t.tween_property(_merge_result, ^"modulate:a", 1.0, half_blink)
-	# 7. The column fades and the result slides to the middle of the card, with a small overshoot.
-	t.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	t.tween_property(_merge_column, ^"modulate:a", 0.0, merge_settle_time)
-	t.parallel().tween_property(_merge_result, ^"position:x", shift, merge_settle_time)
-	t.parallel().tween_property(_merge_result, ^"scale", Vector2.ONE * merge_settle_scale, merge_settle_time)
-	t.tween_callback(func() -> void:
-		_merging = false
-		chosen.emit(_card))
-
-## A short bright pulse on the result, running alongside the ring.
-func _flash_result() -> void:
-	var peak := Color(merge_flash_brightness, merge_flash_brightness, merge_flash_brightness, 1.0)
-	_flash_tween = _ui_tween()
-	_flash_tween.tween_property(_merge_result, ^"modulate", peak, merge_flash_time * 0.5)
-	_flash_tween.tween_property(_merge_result, ^"modulate", Color.WHITE, merge_flash_time * 0.5)
-
-## Lets the screen cut the merge effect short when it closes or hides this card.
-func reset_merge() -> void:
-	_reset_merge()
-
-## Back to the first frame of the merge effect, also when the effect was cut short.
-func _reset_merge() -> void:
-	_merging = false
-	# Every tween of the effect is killed, or a rebuilt offer would see a leftover frame of it.
-	if _merge_tween != null:
-		_merge_tween.kill()
-	if _flash_tween != null:
-		_flash_tween.kill()
-	for dot in _fx_layer.get_children():
-		_fx_layer.remove_child(dot)
-		dot.queue_free()
-	for node: CanvasItem in [_ingredient_a, _ingredient_b, _plus, _arrow, _merge_column, _merge_result]:
-		node.modulate = Color.WHITE
-	_ingredient_a.scale = Vector2.ONE
-	_ingredient_b.scale = Vector2.ONE
-	_merge_result.scale = Vector2.ONE
-	_merge_result.position.x = 0.0
-	if _ring_material != null:
-		_ring_material.set_shader_parameter(&"progress", 0.0)
 
 ## The picked card keeps its glow while the screen greys the others out.
 func _set_picked(value: bool) -> void:
@@ -399,26 +418,3 @@ func _scale_to(target: float, instant := false) -> void:
 func _on_settings_changed(_section: StringName, key: StringName, value: Variant) -> void:
 	if key == &"reduced_motion":
 		_reduced_motion = value == true
-
-## One dot of the merge effect: a body in the ring colour, a bright core and a soft halo, all
-## drawn around the middle of its rect (the halo reaches past the rect).
-class FxDot extends Control:
-	var color := Color.WHITE
-	var core_color := Color.WHITE
-	var radius := 0.0
-	var core_scale := 0.5
-	var glow_scale := 1.0
-	var glow_alpha := 0.0
-	var glow_steps := 1
-
-	func _draw() -> void:
-		var middle := Vector2.ONE * radius
-		var steps := maxi(glow_steps, 1)
-		# Outer layers first, each fainter than the next, so the halo fades towards the edge.
-		for i in steps:
-			var t := float(i) / float(steps)
-			var layer := color
-			layer.a = glow_alpha * pow(float(i + 1) / float(steps), 2.0)
-			draw_circle(middle, radius * lerpf(glow_scale, 1.0, t), layer)
-		draw_circle(middle, radius, color)
-		draw_circle(middle, radius * core_scale, core_color)

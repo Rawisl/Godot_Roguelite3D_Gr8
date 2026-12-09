@@ -1,11 +1,25 @@
 class_name StatTile
-extends PanelContainer
-## One rounded stat cell of the victory and run end panels: a round icon, the value in large type
-## and its name under it.
+extends VBoxContainer
+## One stat of the victory and run end panels: the value in large type and its name under it.
+## Centred in a row of stats, or left aligned with a longer name for a highlighted line.
 
-@onready var icon: EndIcon = %Icon
+## Left aligned, for a stat that stands on its own line.
+@export var left_aligned := false
+@export var value_color := Color("#F2EFE6")
+## Value font size; 0 keeps the scene's.
+@export var value_size := 0
+
 @onready var _value: Label = %Value
 @onready var _name: Label = %Name
+
+
+func _ready() -> void:
+	var align := HORIZONTAL_ALIGNMENT_LEFT if left_aligned else HORIZONTAL_ALIGNMENT_CENTER
+	_value.horizontal_alignment = align
+	_name.horizontal_alignment = align
+	_value.add_theme_color_override(&"font_color", value_color)
+	if value_size > 0:
+		_value.add_theme_font_size_override(&"font_size", value_size)
 
 
 func set_tile(value: String, name_text: String) -> void:
@@ -15,12 +29,3 @@ func set_tile(value: String, name_text: String) -> void:
 
 func get_value() -> String:
 	return _value.text
-
-
-## Panel tone: chip fill, icon disc and the colour of the small name line.
-func set_tone(chip: Color, disc: Color, name_colour: Color) -> void:
-	var box := get_theme_stylebox(&"panel").duplicate() as StyleBoxFlat
-	box.bg_color = chip
-	add_theme_stylebox_override(&"panel", box)
-	icon.disc_colour = disc
-	_name.add_theme_color_override(&"font_color", name_colour)

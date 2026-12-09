@@ -6,6 +6,9 @@ const PhoneControls := preload("res://ui/mobile/phone_controls.gd")
 func _ready() -> void:
 	# F1 must still work while the run is paused, for screenshots.
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	var cast_bar := preload("res://ui/hud/parts/cast_bar.gd").new() as Control
+	cast_bar.name = "CastBar"
+	$Root.add_child(cast_bar)
 	if PhoneInput.enabled:
 		var controls := PhoneControls.new()
 		controls.name = "PhoneControls"

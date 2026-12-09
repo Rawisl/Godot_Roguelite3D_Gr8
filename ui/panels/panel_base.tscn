@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://bgpfww5ejjq45"]
 
+[ext_resource type="Texture2D" path="res://art/icons/ui/cross_icon.svg" id="90_close"]
 [ext_resource type="StyleBoxFlat" uid="uid://cew32wof84le0" path="res://ui/panels/drawer_surface.tres" id="1_skin"]
 [ext_resource type="FontVariation" path="res://ui/theme/fonts/castle_serif_vi.tres" id="2_castle"]
 [ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Bold.ttf" id="3_bold"]
@@ -117,16 +118,17 @@ layout_mode = 2
 size_flags_vertical = 4
 tooltip_text = "panel.close"
 focus_mode = 0
-theme_override_colors/font_color = Color(0.9686, 0.8941, 0.749, 1)
-theme_override_colors/font_hover_color = Color(1, 0.9294, 0.7216, 1)
-theme_override_colors/font_pressed_color = Color(1, 0.9294, 0.7216, 1)
-theme_override_colors/font_focus_color = Color(1, 0.9294, 0.7216, 1)
-theme_override_font_sizes/font_size = 24
+theme_override_colors/icon_normal_color = Color(0.9686, 0.8941, 0.749, 1)
+theme_override_colors/icon_hover_color = Color(1, 0.9294, 0.7216, 1)
+theme_override_colors/icon_pressed_color = Color(1, 0.9294, 0.7216, 1)
+theme_override_colors/icon_focus_color = Color(1, 0.9294, 0.7216, 1)
+theme_override_constants/icon_max_width = 20
 theme_override_styles/hover = SubResource("close_hover")
 theme_override_styles/pressed = SubResource("close_hover")
 theme_override_styles/normal = SubResource("close")
 theme_override_styles/focus = SubResource("close_hover")
-text = "panel.glyph.cross"
+icon = ExtResource("90_close")
+icon_alignment = 1
 
 [node name="Rule" type="HSeparator" parent="VBoxContainer/Heading"]
 layout_mode = 2
@@ -161,4 +163,4 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
 theme_override_fonts/font = ExtResource("4_regular")
 theme_override_font_sizes/font_size = 18
-text = "panel.close_hint"
+text = "hud.stall.close_hint"

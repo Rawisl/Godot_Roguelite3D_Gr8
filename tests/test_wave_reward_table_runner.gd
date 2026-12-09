@@ -16,6 +16,7 @@ var passes: int = 0
 var fails: int = 0
 var _orig_table: WaveRewardTable
 var _orig_victory_wave: int
+var _orig_gold_points: PackedInt32Array
 
 
 class MemorySaveRepository extends SaveRepository:
@@ -37,6 +38,9 @@ func _ready() -> void:
 
 	_orig_table = GameConfig.wave_rewards
 	_orig_victory_wave = GameConfig.victory_wave
+	# The per-wave rows and the growth formula are checked with the gold points switched off.
+	_orig_gold_points = GameConfig.gold_wave_points
+	GameConfig.gold_wave_points = PackedInt32Array()
 	var real_repo := SaveManager.repository
 	SaveManager.set_repository(MemorySaveRepository.new())
 	SaveManager.load_save()
@@ -65,6 +69,8 @@ func _ready() -> void:
 	await test_fake_table_injected()
 
 	_restore()
+	GameConfig.gold_wave_points = _orig_gold_points
+	test_gold_points()
 	SaveManager.set_repository(real_repo)
 	SaveManager.load_save()
 
@@ -73,6 +79,23 @@ func _ready() -> void:
 	print("=======================================================\n")
 
 	get_tree().quit(0 if fails == 0 else 1)
+
+
+## Gold by a few wave points: a line between two points, flat before the first and after the last.
+func test_gold_points() -> void:
+	var waves := PackedInt32Array([1, 10, 20, 30])
+	var mults := PackedFloat32Array([1.0, 1.3, 1.6, 1.8])
+	assert_true(is_equal_approx(WaveRewardTable.gold_mult_at_points(1, waves, mults), 1.0), "Gold points: wave 1 is the first point")
+	assert_true(is_equal_approx(WaveRewardTable.gold_mult_at_points(10, waves, mults), 1.3), "Gold points: wave 10 is its point")
+	assert_true(is_equal_approx(WaveRewardTable.gold_mult_at_points(15, waves, mults), 1.45), "Gold points: wave 15 is halfway between 10 and 20")
+	assert_true(is_equal_approx(WaveRewardTable.gold_mult_at_points(25, waves, mults), 1.7), "Gold points: wave 25 is halfway between 20 and 30")
+	assert_true(is_equal_approx(WaveRewardTable.gold_mult_at_points(45, waves, mults), 1.8), "Gold points: past the last point the gold stays flat")
+	var table := GameConfig.wave_rewards
+	var expected := snappedf(table.gold_mult[14], WaveRewardTable.SNAP_STEP)
+	if not GameConfig.gold_wave_points.is_empty():
+		expected = snappedf(WaveRewardTable.gold_mult_at_points(15, GameConfig.gold_wave_points, GameConfig.gold_mult_points), WaveRewardTable.SNAP_STEP)
+	assert_true(is_equal_approx(table.get_gold_mult(15), expected),
+		"The game reads gold from the points of GameConfig, or from the wave rows when it has none")
 
 
 func assert_true(cond: bool, test_name: String) -> void:

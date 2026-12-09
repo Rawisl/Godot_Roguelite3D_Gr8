@@ -1,8 +1,7 @@
 class_name TowerMeleeSlots
 extends MeleeSlotSet
 ## Melee attack positions around a tower, one Marker3D child per position.
-## A tower on a GROUND cell has max_attackers_per_tower (3, the Heal Station included);
-## the Barricade overrides the count.
+## A tower has max_attackers_per_tower positions.
 
 ## A marker farther than this from the navmesh counts as off it (next to a corridor wall).
 @export var nav_snap_distance: float = 0.3

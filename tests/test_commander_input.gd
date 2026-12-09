@@ -17,12 +17,9 @@ func _run() -> void:
 	add_child(_input)
 
 	# Same-tick priority.
-	_press([&"mode_switch", &"attack", &"battle_cry", &"dodge"])
-	_check("dodge beats skill, attack and mode switch", _next() == &"dodge")
+	_press([&"attack", &"battle_cry", &"dodge"])
+	_check("dodge beats skill and attack", _next() == &"dodge")
 	_check("losers are dropped", _next() == &"")
-
-	_press([&"attack", &"mode_switch"])
-	_check("attack beats mode switch", _next() == &"attack")
 
 	_press([&"skill_3", &"skill_2", &"attack"])
 	_check("lower skill slot wins, skill beats attack", _next() == &"skill_2")
@@ -64,13 +61,6 @@ func _run() -> void:
 	_busy = 0.0
 	_next()
 
-	# Mode switch is never queued.
-	_busy = 0.10
-	_press([&"mode_switch"])
-	_check("mode switch while busy is ignored", _next() == &"" and _input.get_buffered() == &"")
-	_busy = 0.0
-	_check("and does not fire later", _next() == &"")
-
 	# Discard.
 	_busy = 0.10
 	_press([&"attack"])
@@ -97,10 +87,6 @@ func _run() -> void:
 	Input.action_release(&"move_up")
 	Input.action_release(&"move_right")
 
-	_press([&"attack"])
-	EventBus.commander_mode_changed.emit(&"COMMANDER")
-	_check("mode change clears pending presses", _next() == &"")
-
 	Input.action_press(&"move_up")
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_check("wave state change drops held keys", _input.get_move_vector() == Vector2.ZERO)
@@ -108,7 +94,6 @@ func _run() -> void:
 	_next()
 
 	_check("healing has no action in InputMap", not InputMap.has_action(&"heal_channel"))
-	_check("camera_recenter exists in InputMap", InputMap.has_action(&"camera_recenter"))
 
 func _press(actions: Array[StringName]) -> void:
 	for action in actions:

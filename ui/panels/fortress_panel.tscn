@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://b0k826c63b0wy"]
 
+[ext_resource type="Texture2D" path="res://art/icons/ui/plus_icon.svg" id="90_glyph"]
 [ext_resource type="PackedScene" uid="uid://bgpfww5ejjq45" path="res://ui/panels/panel_base.tscn" id="1_lmyns"]
 [ext_resource type="Script" uid="uid://db6nylfvlx3i2" path="res://ui/panels/fortress_panel.gd" id="2_4relx"]
 [ext_resource type="Script" uid="uid://bxyhqnpa4du2p" path="res://ui/panels/panel_button.gd" id="2_st31k"]
@@ -120,7 +121,7 @@ theme_override_font_sizes/font_size = 22
 unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("2_st31k")
-glyph_key = &"panel.glyph.repair"
+glyph = ExtResource("90_glyph")
 metadata/_custom_type_script = "uid://bxyhqnpa4du2p"
 
 [node name="EmgBox" type="PanelContainer" parent="VBoxContainer" index="3"]

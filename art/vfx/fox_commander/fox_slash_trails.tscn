@@ -17,7 +17,12 @@ visible = false
 material_override = ExtResource("2_mat")
 metadata/trail_life = 4.0
 
-[node name="VFX_SlashTrail_M3_Spin" parent="." index="2" unique_id=586943943]
+[node name="VFX_SlashTrail_M3_Spin" parent="." index="3" unique_id=586943943]
 visible = false
 material_override = ExtResource("2_mat")
 metadata/trail_life = 5.0
+
+[node name="VFX_SlashTrail_M3_Finisher" parent="." index="2"]
+visible = false
+material_override = ExtResource("2_mat")
+metadata/trail_life = 8.0

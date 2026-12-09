@@ -10,13 +10,19 @@ extends RefCounted
 
 ## Physics layer of every enemy hurt box (HurtBox areas).
 const ENEMY_HURT_LAYER := 4
-## Physics layer of structure bodies: towers, barricades, the fortress.
+## Physics layer of structure bodies: towers, the fortress.
 const STRUCTURE_LAYER := 8
 ## Physics layer of the commander's hurt box (HurtBox area; the body stays on layer 2).
 const COMMANDER_HURT_LAYER := 128
-const OWNER_GROUPS: Array[StringName] = [&"tower", &"barricade", &"fortress"]
+const OWNER_GROUPS: Array[StringName] = [&"tower", &"fortress"]
 
 var max_results: int = 32
+## Which attack the query belongs to (a skill id for the skills), for debug tools only.
+var tag: StringName = &""
+## Debug observer, empty in the game: a tool such as the skill lab sets it to see every query as it
+## runs, called with (tag, shapes, xform, mask); the mask tells an enemy attack (it hits the
+## commander's hurt layer) from the commander's own. Set it back to Callable() when the tool closes.
+static var observer: Callable = Callable()
 
 var _params := PhysicsShapeQueryParameters3D.new()
 var _shapes: Array[Shape3D] = []
@@ -62,6 +68,8 @@ func hit(space: PhysicsDirectSpaceState3D, xform: Transform3D) -> Array[Node3D]:
 		return owners
 	_seen.clear()
 	_params.transform = xform
+	if observer.is_valid():
+		observer.call(tag, _shapes, xform, _params.collision_mask)
 	for shape in _shapes:
 		_params.shape = shape
 		for result in space.intersect_shape(_params, max_results):
@@ -76,7 +84,7 @@ func hit(space: PhysicsDirectSpaceState3D, xform: Transform3D) -> Array[Node3D]:
 	return owners
 
 
-## The node a collider stands for: the parent of a HurtBox area, or a tower, barricade or fortress
+## The node a collider stands for: the parent of a HurtBox area, or a tower or fortress
 ## body itself. Anything else (other bodies, other areas) is not a target.
 static func resolve_owner(collider: Object) -> Node3D:
 	if collider is Area3D:

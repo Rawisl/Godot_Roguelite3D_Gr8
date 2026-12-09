@@ -4,17 +4,25 @@
 [ext_resource type="Script" uid="uid://bpmylfxrdyoyc" path="res://common/skill_data.gd" id="2_skill"]
 [ext_resource type="Resource" uid="uid://61jk5dqgxnq3" path="res://data/skills/whirlwind.tres" id="3_whirlwind"]
 [ext_resource type="Resource" uid="uid://c5u1fvha6qwpx" path="res://data/skills/sharpness.tres" id="4_sharpness"]
-[ext_resource type="Resource" uid="uid://h1n5dcveebt4" path="res://data/skills/heal_station.tres" id="5_heal_station"]
 [ext_resource type="Resource" uid="uid://bjn52orr8bvbh" path="res://data/skills/vitality.tres" id="6_vitality"]
 [ext_resource type="Resource" uid="uid://d2qllu2ivcvxr" path="res://data/skills/sword_wave.tres" id="7_sword_wave"]
 [ext_resource type="Resource" uid="uid://2y7hlkth08cv" path="res://data/skills/firebomb.tres" id="8_firebomb"]
 [ext_resource type="Resource" uid="uid://b5d5mqcr0wwr0" path="res://data/skills/armored.tres" id="9_armored"]
 [ext_resource type="Resource" uid="uid://doup2sjahn8hk" path="res://data/skills/lifesteal.tres" id="10_lifesteal"]
 [ext_resource type="Resource" uid="uid://d205iacxdgauc" path="res://data/skills/mastery.tres" id="11_mastery"]
-[ext_resource type="Script" uid="uid://b41l47vg4swv2" path="res://systems/reward/merge_recipe.gd" id="12_recipe_script"]
-[ext_resource type="Resource" uid="uid://b8qps5j7dr6a8" path="res://data/config/merge_blade_tempest.tres" id="13_blade_tempest"]
+[ext_resource type="Resource" uid="uid://b7dekxxwg5elr" path="res://data/skills/blade_tempest.tres" id="13_blade_tempest"]
+[ext_resource type="Resource" uid="uid://xxhol2k5gpu5" path="res://data/skills/ground_pound.tres" id="14_ground_pound"]
+[ext_resource type="Resource" uid="uid://q3xnk6o48fkt" path="res://data/skills/sky_blade.tres" id="15_sky_blade"]
+[ext_resource type="Resource" uid="uid://b6i1hybi4gs8t" path="res://data/skills/vortex_pull.tres" id="16_vortex_pull"]
+[ext_resource type="Resource" uid="uid://deplyapid2tbh" path="res://data/skills/triple_dash.tres" id="17_triple_dash"]
+[ext_resource type="Resource" uid="uid://c4hms48kw6a76" path="res://data/skills/blade_rain.tres" id="18_blade_rain"]
+[ext_resource type="Resource" uid="uid://bttcyfudf20c8" path="res://data/skills/gravity_well.tres" id="19_gravity_well"]
+
+[ext_resource type="Resource" path="res://data/skills/tower_upgrade_arrow.tres" id="t_tower_upgrade_arrow"]
+[ext_resource type="Resource" path="res://data/skills/tower_upgrade_cannon.tres" id="t_tower_upgrade_cannon"]
+[ext_resource type="Resource" path="res://data/skills/tower_wound.tres" id="t_tower_wound"]
+[ext_resource type="Resource" path="res://data/skills/tower_frost.tres" id="t_tower_frost"]
 
 [resource]
 script = ExtResource("1_pool")
-skills = Array[ExtResource("2_skill")]([ExtResource("3_whirlwind"), ExtResource("4_sharpness"), ExtResource("5_heal_station"), ExtResource("6_vitality"), ExtResource("7_sword_wave"), ExtResource("8_firebomb"), ExtResource("9_armored"), ExtResource("10_lifesteal"), ExtResource("11_mastery")])
-recipes = Array[ExtResource("12_recipe_script")]([ExtResource("13_blade_tempest")])
+skills = Array[ExtResource("2_skill")]([ExtResource("3_whirlwind"), ExtResource("4_sharpness"), ExtResource("6_vitality"), ExtResource("7_sword_wave"), ExtResource("8_firebomb"), ExtResource("9_armored"), ExtResource("10_lifesteal"), ExtResource("11_mastery"), ExtResource("t_tower_upgrade_arrow"), ExtResource("t_tower_upgrade_cannon"), ExtResource("t_tower_wound"), ExtResource("t_tower_frost"), ExtResource("13_blade_tempest"), ExtResource("14_ground_pound"), ExtResource("15_sky_blade"), ExtResource("16_vortex_pull"), ExtResource("17_triple_dash"), ExtResource("18_blade_rain"), ExtResource("19_gravity_well")])

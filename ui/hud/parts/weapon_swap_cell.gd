@@ -79,6 +79,7 @@ func _ready() -> void:
 	_card.pressed.connect(_fly_card)
 	visibility_changed.connect(_sync_card_layer)
 	_reset()
+	add_to_group(ShaderWarmup.UI_GROUP)
 	EventBus.run_started.connect(_reset)
 	EventBus.weapon_equipped.connect(_on_equipped)
 	EventBus.weapon_gained.connect(_on_gained)
@@ -265,6 +266,28 @@ func _land_spark() -> void:
 	_flash = create_tween().set_ignore_time_scale().set_parallel()
 	for part: CanvasItem in [_content, _frame]:
 		_flash.tween_property(part, "modulate", Color.WHITE, flash_time)
+
+## ShaderWarmup shows a dropped weapon's card, both sides at once and still, under the run's white
+## screen, so the first boss drop does not draw its art and text cold. end_warm_up() hides it again.
+func warm_up() -> void:
+	var data: WeaponData = null
+	for weapon in weapons:
+		if weapon != null and weapon.id != RunState.BASE_WEAPON:
+			data = weapon
+			break
+	if data == null:
+		return
+	_card_icon.texture = data.icon
+	_card_name.text = tr(data.name_key)
+	_card_effect.text = tr(StringName("weapon.effect." + str(data.effect_id)))
+	_card_back.show()
+	_card_face.show()
+	_card.show()
+	_card_layer.visible = true
+
+func end_warm_up() -> void:
+	_end_card()
+	_sync_card_layer()
 
 func _end_card() -> void:
 	if _card_tween != null:

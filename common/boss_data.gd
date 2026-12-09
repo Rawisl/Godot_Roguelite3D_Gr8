@@ -144,17 +144,20 @@ func _init() -> void:
 @export var combo_slash_arc_deg: float = 120.0
 @export var combo_slash_duration: float = 1.57
 @export var combo_slash_hit_time: float = 0.55
-## Clip seconds in which the weapon hitbox can hurt during the slash (holds the hit time).
-@export var combo_slash_hit_window: Vector2 = Vector2(0.45, 0.6)
+## Clip seconds in which the weapon hitbox can hurt during the slash (holds the hit time). The
+## ground telegraph runs until the window opens.
+@export var combo_slash_hit_window: Vector2 = Vector2(0.5, 0.65)
+## Side the slash starts on: 1 sweeps from the boss's left (+X) to its right, -1 the other way.
+## Over the window the hurting area grows from that side across the whole arc, like the mace.
+@export var combo_slash_sweep_sign: float = 1.0
 @export var combo_stab_damage: int = 20
 ## Stab area: a narrow box from the boss straight ahead, drawn by the ground telegraph and hit exactly there.
 @export var combo_stab_range: float = 3.8
 @export var combo_stab_width: float = 1.2
-@export var combo_stab_knockback: float = 1.5
 @export var combo_stab_duration: float = 1.40
 @export var combo_stab_hit_time: float = 0.75
 ## Clip seconds in which the weapon hitbox can hurt during the stab (holds the hit time).
-@export var combo_stab_hit_window: Vector2 = Vector2(0.65, 0.95)
+@export var combo_stab_hit_window: Vector2 = Vector2(0.7, 0.95)
 ## The finisher is a stomp (BLAST) with its own timing, radius and share of stomp_damage.
 @export var combo_slam_damage_mult: float = 0.75
 @export var combo_slam_windup: float = 1.0

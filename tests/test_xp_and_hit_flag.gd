@@ -156,7 +156,7 @@ func test_battle_cry_does_not_flip_flag() -> void:
 	grunt.apply_commander_taunt(cmd_dummy, 4.0)
 
 	assert_true(grunt.taunted_by_player, "Grunt taunted_by_player is true after Battle Cry")
-	assert_true(grunt.provoked_by_player, "Grunt provoked_by_player is true after Battle Cry")
+	assert_true(not grunt.provoked_by_player, "Battle Cry taunts without provoking (provoked is for bosses only)")
 	assert_true(grunt.health.hp == grunt.health.max_hp, "Grunt HP remains at full (no damage taken)")
 	assert_true(not grunt.hit_by_commander, "Battle Cry does NOT flip hit_by_commander on Enemy (Acceptance Criteria)")
 	assert_true(not grunt.health.hit_by_commander, "Battle Cry does NOT flip hit_by_commander on HealthComponent")
@@ -180,10 +180,10 @@ func test_level_cap_and_overflow_xp() -> void:
 	var capture := func(xp: float, level: int, to_next: float, picks: int) -> void:
 		last_state.assign([xp, level, to_next, picks])
 	EventBus.xp_changed.connect(capture)
-	tracker.add_xp(13.0)
-	assert_true(last_state == [8.0, 1, 9.0, 1], "XP remainder carries into the next level")
+	tracker.add_xp(7.0)
+	assert_true(last_state == [3.0, 1, 5.0, 0], "XP remainder carries into the next level")
 	EventBus.enemy_died.emit(&"bulwark", 1, 0, tracker.get_kill_xp(&"bulwark", false), 0, Vector3.ZERO, &"TOWER", false, false)
-	assert_true(last_state == [0.0, 2, 0.0, 2], "crossing the cap drops excess XP and publishes MAX")
+	assert_true(last_state == [0.0, 2, 0.0, 0], "crossing the cap drops excess XP and publishes MAX")
 	# A level up holds a full turn before the new value shows.
 	for i in 3:
 		await get_tree().process_frame
@@ -193,14 +193,12 @@ func test_level_cap_and_overflow_xp() -> void:
 	assert_true(panel.get_node("%Experience").text == tr(&"hud.xp.max")
 		and experience.max_value > 0.0 and experience.value == experience.max_value,
 		"the character panel shows a full XP bar and MAX at the cap")
-	assert_true(is_equal_approx(tracker.total_xp_from_towers, 1.0), "only accepted XP counts for the wave")
+	assert_true(is_equal_approx(tracker.total_xp_from_towers, 2.0), "only accepted XP counts for the wave")
 	tracker.add_xp(1000.0)
-	assert_true(tracker.commander_level == 2 and tracker.pending_picks == 2, "XP at the cap grants neither levels nor picks")
-	EventBus.reward_picked.emit(&"vitality", &"STAT", 1)
-	assert_true(last_state == [0.0, 2, 0.0, 1], "earned picks can be used at the cap")
+	assert_true(tracker.commander_level == 2 and tracker.pending_picks == 0, "XP at the cap grants neither levels nor picks")
 	tracker.reset()
 	tracker.add_xp(1000.0)
-	assert_true(last_state == [0.0, 2, 0.0, 2], "one award can cross multiple levels and stop at the cap")
+	assert_true(last_state == [0.0, 2, 0.0, 0], "one award can cross multiple levels and stop at the cap")
 	EventBus.xp_changed.disconnect(capture)
 	tracker.free()
 	EventBus.run_started.emit()

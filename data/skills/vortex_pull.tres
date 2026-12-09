@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SkillData" format=3 uid="uid://b6i1hybi4gs8t"]
+; AUTO-GENERATED from balance/balance.xlsx by tools/balance/generate.py. Edit the table, not this file.
+
+[ext_resource type="Script" uid="uid://bpmylfxrdyoyc" path="res://common/skill_data.gd" id="1_ndmbe"]
+[ext_resource type="Texture2D" uid="uid://cyedarmfe1ui1" path="res://art/icons/skills/vortex_pull_icon.png" id="2_icon"]
+[ext_resource type="Texture2D" uid="uid://csuw5bdpvgnyb" path="res://art/icons/skills/vortex_pull_icon_plain.png" id="3_plain"]
+
+[resource]
+script = ExtResource("1_ndmbe")
+id = &"vortex_pull"
+name_key = &"skill.vortex_pull.name"
+description_key = &"skill.vortex_pull.desc"
+icon = ExtResource("2_icon")
+icon_plain = ExtResource("3_plain")
+damage_type = 3
+values = Dictionary[StringName, PackedFloat32Array]({
+&"cooldown": PackedFloat32Array(10, 9, 8),
+&"damage": PackedFloat32Array(290, 345, 390),
+&"damage_high": PackedFloat32Array(365, 395, 470),
+&"radius": PackedFloat32Array(6.5, 6.5, 6.5),
+&"slow": PackedFloat32Array(0.3, 0.4, 0.5),
+&"slow_high": PackedFloat32Array(0.4, 0.5, 0.7)
+})

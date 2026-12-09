@@ -4,8 +4,6 @@ extends Node3D
 const SCENES := [
 	preload("res://entities/tower/arrow.tscn"),
 	preload("res://entities/tower/cannon.tscn"),
-	preload("res://entities/tower/barricade.tscn"),
-	preload("res://entities/tower/heal_station.tscn"),
 ]
 const POOL := preload("res://entities/projectile/projectile_pool.tscn")
 const GRUNT := preload("res://entities/enemy/grunt.tscn")
@@ -21,11 +19,9 @@ func _ready() -> void:
 	_make_world()
 	test_data_has_three_scenes()
 	test_get_model_scene_fallback()
-	test_arrow_12_to_13_tier2()
-	test_arrow_24_to_25_tier3()
-	test_other_towers_follow_tier()
+	test_arrow_tiers()
+	test_cannon_follows_tier()
 	test_tier_signal_once()
-	test_rebuild_level14_shows_tier2()
 	test_freed_muzzle_falls_back()
 	await test_ruined_shows_shared_rubble()
 	await test_no_tier_polling()
@@ -68,8 +64,7 @@ func _shown_tier(t: Tower) -> int:
 		return -1
 	var found := -1
 	for i in range(1, 4):
-		var prefix := "HealStationL" if t is HealStation else "Level"
-		var n := model.find_child("%s%d" % [prefix, i], true, false) as Node3D
+		var n := model.find_child("Level%d" % i, true, false) as Node3D
 		if n != null and n.visible:
 			if found != -1:
 				return -1
@@ -94,55 +89,34 @@ func test_get_model_scene_fallback() -> void:
 	assert_true(data.get_model_scene(3) == scene, "missing tiers fall back to tier 1")
 	assert_true(data.get_model_scene(0) == null, "tier zero has no scene")
 
-func test_arrow_12_to_13_tier2() -> void:
+func test_arrow_tiers() -> void:
 	var t := _tower(SCENES[0])
-	t.apply_level(GameConfig.tower_tier2_level - 1)
-	assert_true(t.model_tier == 1 and _shown_tier(t) == 1, "Arrow before tier 2 shows Level1")
-	t.apply_level(GameConfig.tower_tier2_level)
-	var m := _tier_model(t) as TurretTowerModel
-	assert_true(t.model_tier == 2 and _shown_tier(t) == 2, "Arrow 12 to 13 shows Level2")
-	assert_true(is_instance_valid(t._muzzle_node) and t._muzzle_node == m.muzzle(), "Arrow tier 2 muzzle follows rig")
+	t.apply_level(1)
+	assert_true(t.model_tier == 1 and _shown_tier(t) == 1, "Arrow level 1 shows Level1")
+	for lv in [2, 3]:
+		t.apply_level(lv)
+		var m := _tier_model(t) as TurretTowerModel
+		assert_true(t.model_tier == lv and _shown_tier(t) == lv, "Arrow level %d shows Level%d" % [lv, lv])
+		assert_true(is_instance_valid(t._muzzle_node) and t._muzzle_node == m.muzzle(), "Arrow tier %d muzzle follows rig" % lv)
 	t.free()
 
-func test_arrow_24_to_25_tier3() -> void:
-	var t := _tower(SCENES[0])
-	t.apply_level(GameConfig.tower_tier3_level - 1)
-	t.apply_level(GameConfig.tower_tier3_level)
-	var m := _tier_model(t) as TurretTowerModel
-	assert_true(t.model_tier == 3 and _shown_tier(t) == 3, "Arrow 24 to 25 shows Level3")
-	assert_true(is_instance_valid(t._muzzle_node) and t._muzzle_node == m.muzzle(), "Arrow tier 3 muzzle follows rig")
+func test_cannon_follows_tier() -> void:
+	var t := _tower(SCENES[1])
+	for lv in [1, 2, 3]:
+		t.apply_level(lv)
+		assert_true(t.model_tier == lv and _shown_tier(t) == lv, "Cannon level %d shows tier %d" % [lv, lv])
 	t.free()
-
-func test_other_towers_follow_tier() -> void:
-	for scene in [SCENES[1], SCENES[2], SCENES[3]]:
-		var t := _tower(scene)
-		for lv in [GameConfig.tower_tier2_level, GameConfig.tower_tier3_level]:
-			t.apply_level(lv)
-			var expected := TowerData.model_tier(lv)
-			assert_true(t.model_tier == expected and _shown_tier(t) == expected,
-				"%s level %d shows tier %d" % [t.data.id, lv, expected])
-		t.free()
 
 func test_tier_signal_once() -> void:
 	var t := SCENES[0].instantiate() as Tower
 	var received: Array[int] = []
 	t.model_tier_changed.connect(func(tier: int): received.append(tier))
 	add_child(t)
-	t.apply_level(GameConfig.tower_tier2_level - 1)
-	t.apply_level(GameConfig.tower_tier2_level)
-	t.apply_level(GameConfig.tower_tier2_level + 1)
-	t.apply_level(GameConfig.tower_tier2_level + 1)
-	assert_true(received == [1, 2], "initial tier and boundary emit once; same tier is silent")
+	t.apply_level(1)
+	t.apply_level(2)
+	t.apply_level(2)
+	assert_true(received == [1, 2], "initial tier and each new level emit once; same tier is silent")
 	t.free()
-
-func test_rebuild_level14_shows_tier2() -> void:
-	var lv := GameConfig.tower_tier2_level + 1
-	for scene in [SCENES[2], SCENES[3]]:
-		var t := _tower(scene)
-		t.apply_level(lv)
-		assert_true(t.model_tier == TowerData.model_tier(lv) and _shown_tier(t) == 2,
-			"%s rebuilt at level %d shows tier 2" % [t.data.id, lv])
-		t.free()
 
 func test_freed_muzzle_falls_back() -> void:
 	var t := _tower(SCENES[0])
@@ -158,7 +132,7 @@ func test_ruined_shows_shared_rubble() -> void:
 	add_child(slot)
 	var tower := SCENES[0].instantiate() as Tower
 	slot.place_tower(tower)
-	tower.apply_level(GameConfig.tower_tier2_level + 1)
+	tower.apply_level(2)
 	slot.ruin()
 	await get_tree().process_frame
 	var rubble := slot.rubble.get_node("RubbleModel") as Node3D
@@ -176,7 +150,7 @@ func test_swap_keeps_valid_muzzle() -> void:
 	var old := _tier_model(t)
 	var old_transform := old.transform
 	var old_index := old.get_index()
-	t.apply_level(GameConfig.tower_tier2_level)
+	t.apply_level(2)
 	var current := _tier_model(t)
 	assert_true(not is_instance_valid(old), "old model is freed immediately")
 	assert_true(current != null and current.scene_file_path == CANNON_MODEL.resource_path
@@ -204,9 +178,9 @@ func test_swap_keeps_valid_muzzle() -> void:
 	await get_tree().process_frame
 
 func test_no_tier_polling() -> void:
-	for scene in [SCENES[0], SCENES[3]]:
+	for scene in [SCENES[0], SCENES[1]]:
 		var t := _tower(scene)
-		t.level = GameConfig.tower_tier2_level
+		t.level = 2
 		await get_tree().process_frame
 		assert_true(t.model_tier == 1 and _shown_tier(t) == 1, "%s does not poll its level" % t.data.id)
 		t.free()

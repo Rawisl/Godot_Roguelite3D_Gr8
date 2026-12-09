@@ -16,9 +16,14 @@ var passes: int = 0
 var fails: int = 0
 var failed_names: PackedStringArray = []
 
-## Stands in for the commander: always in Commander mode, so always near the Fortress.
+## Stands in for the commander's DeployLocator: always near the Fortress.
+class FakeLocator extends Node:
+	func is_near_fortress() -> bool:
+		return true
+
+## Stands in for the commander.
 class FakeCommander extends Node:
-	var is_commander_mode := true
+	pass
 
 var _root: Node3D
 var _repair: EmergencyRepair
@@ -79,6 +84,9 @@ func _setup() -> void:
 	add_child(_service)
 	var commander := FakeCommander.new()
 	add_child(commander)
+	var locator := FakeLocator.new()
+	locator.name = "DeployLocator"
+	commander.add_child(locator)
 	_repair = EmergencyRepair.new()
 	commander.add_child(_repair)
 	EventBus.fortress_repaired.connect(func(heal, charges_left): _repaired.append([heal, charges_left]))

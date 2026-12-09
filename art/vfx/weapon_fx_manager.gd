@@ -61,8 +61,8 @@ const PARTICLE_ADD_MATERIAL := preload("res://art/materials/weapon_particle_add.
 ## Size of the first target's orb against the others.
 @export var first_orb_scale := 1.6
 
-var _frost: Dictionary = {}  # Enemy -> GPUParticles3D
-var _fire: Dictionary = {}  # Enemy -> GPUParticles3D
+var _frost: Dictionary = {}  # Enemy -> CPUParticles3D
+var _fire: Dictionary = {}  # Enemy -> CPUParticles3D
 var _tinted: Dictionary = {}  # Enemy -> Array[GeometryInstance3D]
 var _bolts: Array[MeshInstance3D] = []
 var _orbs: Array[MeshInstance3D] = []
@@ -71,10 +71,10 @@ var _chain_last := Vector3.ZERO
 var _chain_hop := 0
 var _pending_jumps: Array[Dictionary] = []  # {wait, from, to}, shown in order
 var _reduce_flash := false
-var _frost_process: ParticleProcessMaterial
-var _frost_mesh: QuadMesh
-var _fire_process: ParticleProcessMaterial
-var _fire_mesh: QuadMesh
+## Not in the tree; each slowed or burning unit gets a copy. CPU particles: GPU ones compiled a
+## process shader of about two seconds per kind while the web build loaded.
+var _frost_template: CPUParticles3D
+var _fire_template: CPUParticles3D
 var _tint_material: StandardMaterial3D
 var _rng := RandomNumberGenerator.new()
 
@@ -87,6 +87,23 @@ func _ready() -> void:
 	get_tree().node_added.connect(_on_node_added)
 	for node in get_tree().root.find_children("*", "HealthComponent", true, false):
 		_on_node_added(node)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for template in [_frost_template, _fire_template]:
+			if is_instance_valid(template):
+				template.free()
+
+
+## Frost and burn emitters outside the tree, for ShaderWarmup: the real ones only appear on the
+## first slowed or burning enemy.
+func get_warmup_nodes() -> Array[Node]:
+	var nodes: Array[Node] = []
+	for template in [_frost_template, _fire_template]:
+		if template != null:
+			nodes.append(template.duplicate())
+	return nodes
 
 
 func _on_settings_changed(_section: StringName, key: StringName, value: Variant) -> void:
@@ -109,9 +126,9 @@ func _process(delta: float) -> void:
 			continue
 		var alive := not enemy.is_dead and enemy.is_inside_tree()
 		var frozen := alive and enemy.slow_timer > 0.0
-		_update_emitter(_frost, enemy, frozen, frost_amount, frost_height, _frost_process, _frost_mesh, 0.9)
+		_update_emitter(_frost, enemy, frozen, frost_amount, frost_height, _frost_template)
 		_update_tint(enemy, frozen)
-		_update_emitter(_fire, enemy, alive and enemy.burn_timer > 0.0, fire_amount, fire_height, _fire_process, _fire_mesh, 0.6)
+		_update_emitter(_fire, enemy, alive and enemy.burn_timer > 0.0, fire_amount, fire_height, _fire_template)
 	_drop_gone(_frost)
 	_drop_gone(_fire)
 	for enemy in _tinted.keys():
@@ -123,19 +140,13 @@ func _process(delta: float) -> void:
 # --- Frost mist and Burn flames ---
 
 func _update_emitter(map: Dictionary, enemy: Enemy, on: bool, amount: int, height: float,
-		process: ParticleProcessMaterial, mesh: QuadMesh, lifetime: float) -> void:
-	var emitter: GPUParticles3D = map.get(enemy)
+		template: CPUParticles3D) -> void:
+	var emitter: CPUParticles3D = map.get(enemy)
 	if emitter == null:
 		if not on or not ParticleBudget.has_room(get_tree(), amount, true):
 			return
-		emitter = GPUParticles3D.new()
+		emitter = template.duplicate() as CPUParticles3D
 		emitter.amount = amount
-		emitter.lifetime = lifetime
-		emitter.local_coords = false
-		emitter.process_material = process
-		emitter.draw_pass_1 = mesh
-		emitter.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		emitter.visibility_aabb = AABB(Vector3(-1, -1, -1), Vector3(2, 3, 2))
 		add_child(emitter)
 		map[enemy] = emitter
 	emitter.emitting = on
@@ -148,7 +159,9 @@ func _update_tint(enemy: Enemy, on: bool) -> void:
 	if on:
 		var meshes: Array = _tinted.get(enemy, [])
 		if meshes.is_empty():
-			for node in enemy.find_children("*", "GeometryInstance3D", true, false):
+			# Only the body: an effect mesh (the centipede's blade glow, a curse ring) would show
+			# its whole shape under the tint.
+			for node in HitReactionManager.body_meshes(enemy):
 				if node is MeshInstance3D:
 					meshes.append(node)
 			_tinted[enemy] = meshes
@@ -311,10 +324,10 @@ func _fade(list: Array[MeshInstance3D], time: float, delta: float) -> void:
 func active_particles() -> int:
 	var total := 0
 	for emitter in _frost.values():
-		if is_instance_valid(emitter) and (emitter as GPUParticles3D).emitting:
+		if is_instance_valid(emitter) and (emitter as CPUParticles3D).emitting:
 			total += frost_amount
 	for emitter in _fire.values():
-		if is_instance_valid(emitter) and (emitter as GPUParticles3D).emitting:
+		if is_instance_valid(emitter) and (emitter as CPUParticles3D).emitting:
 			total += fire_amount
 	return total
 
@@ -330,37 +343,41 @@ func _drop_gone(map: Dictionary) -> void:
 
 func _build_resources() -> void:
 	# Frost: slow grey-blue mist drifting up, wider and softer than the flames.
-	_frost_process = _rising_process(0.3, 0.25, 0.6, 0.6, frost_color_start, frost_color_end)
-	_frost_mesh = _particle_quad(Vector2(0.3, 0.3), false)
-	_fire_process = _rising_process(0.25, 0.6, 1.2, 1.5, fire_color_start, fire_color_end)
-	_fire_mesh = _particle_quad(Vector2(0.22, 0.3), true)
+	_frost_template = _rising_emitter(0.3, 0.25, 0.6, 0.6, frost_color_start, frost_color_end,
+			_particle_quad(Vector2(0.3, 0.3), false), 0.9)
+	_fire_template = _rising_emitter(0.25, 0.6, 1.2, 1.5, fire_color_start, fire_color_end,
+			_particle_quad(Vector2(0.22, 0.3), true), 0.6)
 	_tint_material = TINT_MATERIAL.duplicate() as StandardMaterial3D
 	_tint_material.albedo_color = frost_tint
 
 
-func _rising_process(radius: float, speed_min: float, speed_max: float, lift: float,
-		start: Color, end: Color) -> ParticleProcessMaterial:
-	var process := ParticleProcessMaterial.new()
-	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	process.emission_sphere_radius = radius
-	process.direction = Vector3.UP
-	process.spread = 15.0
-	process.initial_velocity_min = speed_min
-	process.initial_velocity_max = speed_max
-	process.gravity = Vector3(0, lift, 0)
-	process.scale_min = 0.7
-	process.scale_max = 1.2
-	var curve := CurveTexture.new()
-	curve.curve = Curve.new()
-	curve.curve.add_point(Vector2(0, 1))
-	curve.curve.add_point(Vector2(1, 0.2))
-	process.scale_curve = curve
-	var ramp := GradientTexture1D.new()
-	ramp.gradient = Gradient.new()
-	ramp.gradient.set_color(0, start)
-	ramp.gradient.set_color(1, end)
-	process.color_ramp = ramp
-	return process
+func _rising_emitter(radius: float, speed_min: float, speed_max: float, lift: float,
+		start: Color, end: Color, mesh: QuadMesh, lifetime: float) -> CPUParticles3D:
+	var emitter := CPUParticles3D.new()
+	emitter.emitting = false
+	emitter.lifetime = lifetime
+	emitter.local_coords = false
+	emitter.mesh = mesh
+	emitter.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	emitter.visibility_aabb = AABB(Vector3(-1, -1, -1), Vector3(2, 3, 2))
+	emitter.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	emitter.emission_sphere_radius = radius
+	emitter.direction = Vector3.UP
+	emitter.spread = 15.0
+	emitter.initial_velocity_min = speed_min
+	emitter.initial_velocity_max = speed_max
+	emitter.gravity = Vector3(0, lift, 0)
+	emitter.scale_amount_min = 0.7
+	emitter.scale_amount_max = 1.2
+	var curve := Curve.new()
+	curve.add_point(Vector2(0, 1))
+	curve.add_point(Vector2(1, 0.2))
+	emitter.scale_amount_curve = curve
+	var ramp := Gradient.new()
+	ramp.set_color(0, start)
+	ramp.set_color(1, end)
+	emitter.color_ramp = ramp
+	return emitter
 
 
 func _particle_quad(size: Vector2, additive: bool) -> QuadMesh:
@@ -372,7 +389,7 @@ func _particle_quad(size: Vector2, additive: bool) -> QuadMesh:
 
 ## For tests.
 func has_frost(enemy: Enemy) -> bool:
-	return _frost.has(enemy) and (_frost[enemy] as GPUParticles3D).emitting
+	return _frost.has(enemy) and (_frost[enemy] as CPUParticles3D).emitting
 
 
 ## True while the unit wears the Frost tint. For tests.
@@ -385,7 +402,7 @@ func has_tint(enemy: Enemy) -> bool:
 
 ## For tests.
 func has_fire(enemy: Enemy) -> bool:
-	return _fire.has(enemy) and (_fire[enemy] as GPUParticles3D).emitting
+	return _fire.has(enemy) and (_fire[enemy] as CPUParticles3D).emitting
 
 
 ## For tests.

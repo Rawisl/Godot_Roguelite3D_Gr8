@@ -5,7 +5,6 @@
 [ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Regular.ttf" id="3_regular"]
 [ext_resource type="Texture2D" path="res://art/icons/lock_icon.png" id="4_lock"]
 
-[ext_resource type="Texture2D" path="res://art/icons/gold_icon.png" id="5_gold"]
 [ext_resource type="Material" path="res://ui/panels/round_icon.tres" id="9_round"]
 [sub_resource type="StyleBoxFlat" id="normal"]
 content_margin_left = 12.0
@@ -179,27 +178,3 @@ mouse_filter = 2
 texture = ExtResource("4_lock")
 expand_mode = 1
 stretch_mode = 5
-
-[node name="PriceBox" type="HBoxContainer" parent="Content"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-theme_override_constants/separation = 4
-
-[node name="GoldIcon" type="TextureRect" parent="Content/PriceBox"]
-custom_minimum_size = Vector2(24, 24)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-texture = ExtResource("5_gold")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Price" type="Label" parent="Content/PriceBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.7843, 0.2392, 1)
-theme_override_fonts/font = ExtResource("2_bold")
-theme_override_font_sizes/font_size = 22
