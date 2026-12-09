@@ -2,7 +2,8 @@ extends Node
 ## The wave deck on its own: cards drawn from the wave preview when the wave starts, counts that
 ## go down as units of that wave die, merging across waves, curse cards that leave with their
 ## wave, cleared waves taking their leftover counts, the boss weapon note, clicks passing through
-## the drawn cards, the hover list limit, the small draw grid under the deck, skipping the draw and a new run.
+## the drawn cards, the hover list limit, the small draw grid under the deck, skipping the draw, a new run,
+## the drawn cards built one a frame (none after a skip) and the warm-up draw.
 
 const DECK := preload("res://ui/hud/parts/wave_deck.tscn")
 const GRUNT := preload("res://data/enemies/grunt.tres")
@@ -29,9 +30,11 @@ func _ready() -> void:
 	_test_list_limit()
 	_test_cleared_wave()
 	_test_boss_note()
-	_test_clicks_pass_through()
-	_test_draw_grid()
+	await _test_clicks_pass_through()
+	await _test_draw_grid()
 	await _test_skip()
+	await _test_one_card_a_frame()
+	await _test_warm_up()
 	_test_unknown_wave_and_reset()
 	for unit in _units:
 		unit.free()
@@ -142,6 +145,7 @@ func _test_boss_note() -> void:
 func _test_clicks_pass_through() -> void:
 	deck.reset()
 	_start(50, {&"grunt": 1, &"archer": 1})
+	await _frames(3)
 	var cards := deck.find_children("*", "FlipCard", true, false)
 	_check(not cards.is_empty() and cards.all(func(card: Control) -> bool:
 			return card.mouse_filter == Control.MOUSE_FILTER_IGNORE),
@@ -158,6 +162,7 @@ func _test_draw_grid() -> void:
 	_check(deck.draw_grid_columns(5, 700.0, 1920.0) == 3, "five cards sit three then two when there is room")
 	_check(deck.draw_grid_columns(5, 860.0, 1920.0) == 2, "five cards sit 2-2-1 when three a row would reach the middle")
 	_start(51, {&"grunt": 1, &"archer": 1, &"sniper": 1})
+	await _frames(3)
 	var cards: Array[Node] = deck.find_children("*", "FlipCard", true, false).filter(func(card: Node) -> bool:
 		return not card.is_queued_for_deletion() and not card.get_parent().is_queued_for_deletion())
 	_check(cards.size() == 3 and cards.all(func(card: FlipCard) -> bool:
@@ -195,6 +200,55 @@ func _test_unknown_wave_and_reset() -> void:
 	_check(deck.held_count() == held and not deck.is_drawing(), "a wave with no preview draws nothing")
 	EventBus.run_started.emit()
 	_check(deck.held_count() == 0 and not deck.is_drawing(), "a new run empties the deck")
+
+
+func _frames(count: int) -> void:
+	for i in count:
+		await get_tree().process_frame
+
+
+func _drawn_cards() -> Array[Node]:
+	var cards: Array[Node] = []
+	for card in deck.find_children("*", "FlipCard", true, false):
+		if card.is_queued_for_deletion() or card.get_parent().is_queued_for_deletion():
+			continue
+		if card.get_parent().name != &"WarmDraw":
+			cards.append(card)
+	return cards
+
+
+func _test_one_card_a_frame() -> void:
+	deck.reset()
+	await _frames(1)
+	_start(60, {&"grunt": 1, &"archer": 1, &"sniper": 1})
+	_check(_drawn_cards().size() == 1, "the wave start builds only the first drawn card")
+	await _frames(1)
+	_check(_drawn_cards().size() == 2, "the next card comes a frame later")
+	await _frames(2)
+	_check(_drawn_cards().size() == 3, "until every card of the wave is drawn")
+	deck.reset()
+	await _frames(1)
+	_start(61, {&"grunt": 1, &"archer": 1, &"sniper": 1})
+	deck.skip_draw()
+	await _frames(3)
+	_check(_drawn_cards().size() <= 1, "a skipped draw builds no more cards")
+	deck.reset()
+	await _frames(1)
+
+
+func _test_warm_up() -> void:
+	_check(deck.is_in_group(ShaderWarmup.UI_GROUP), "the deck joins the warm-up group")
+	deck.warm_up()
+	var warm := deck.find_children("WarmDraw", "", true, false)
+	var kinds := {}
+	if not warm.is_empty():
+		for card: FlipCard in warm[0].get_children():
+			kinds[card.kind] = true
+	_check(kinds.size() == 3, "the warm-up builds one card of each kind")
+	_check(not deck.is_drawing(), "the warm-up is not a draw")
+	deck.end_warm_up()
+	await _frames(1)
+	_check(deck.find_children("WarmDraw", "", true, false).is_empty(), "end_warm_up takes the cards away")
 
 
 func _start(wave: int, composition: Dictionary, is_boss := false, curse := &"") -> void:

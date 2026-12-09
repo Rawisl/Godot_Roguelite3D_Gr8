@@ -12,17 +12,15 @@ extends Node
 ## to its death) and boss_enraged. Per run: fortress_taken_by and hero_taken_by, the damage taken
 ## by unit type.
 ##
-## At the end of a run that may write the save, the run goes into LOG_PATH as one JSON line, and
-## it is also queued and sent to the server in the background (BalanceLogUpload), for a signed-in
-## player and for a guest alike. The wave bot (tests/wave_bot.gd) keeps the same rows, so a player
-## line and a bot line compare one to one in tests/wave_bot_export.py.
+## At the end of a run that may write the save, the run is queued and sent to the server in the
+## background (BalanceLogUpload), for a signed-in player and for a guest alike. No copy is kept on
+## the player's machine besides that queue. The wave bot (tests/wave_bot.gd) keeps the same rows,
+## so a player line and a bot line compare one to one in tests/wave_bot_export.py.
 
-const LOG_DIR := "user://balance_logs"
-const LOG_PATH := "user://balance_logs/runs.jsonl"
 ## Seconds between two looks for new towers to count.
 const TOWER_SCAN := 1.0
 
-## False keeps the rows in memory only (tests, the wave bot).
+## False keeps the rows in memory only and sends nothing (tests, the wave bot).
 var write_log: bool = true
 ## Sends the runs to the server; tests swap in one with a fake API.
 var upload: BalanceLogUpload = BalanceLogUpload.new()
@@ -286,15 +284,6 @@ func _on_run_ended(end_type: StringName, summary: Dictionary) -> void:
 		"hero_taken_by": _taken_by["hero_taken_by"],
 		"waves": waves,
 	}
-	var line := JSON.stringify(run)
-	DirAccess.make_dir_recursive_absolute(LOG_DIR)
-	var file := FileAccess.open(LOG_PATH, FileAccess.READ_WRITE if FileAccess.file_exists(LOG_PATH) else FileAccess.WRITE)
-	if file == null:
-		Log.warn("balance", "RunStatsRecorder: cannot write %s" % LOG_PATH)
-	else:
-		file.seek_end()
-		file.store_line(line)
-		file.close()
 	if upload.queue(run):
 		upload.flush()
 
