@@ -28,6 +28,8 @@ const USE_SKILL := &"use_skill"
 ## PC only: T turns the view to the third-person one behind the commander, T again turns it back.
 ## Phones have no view toggle and skip it.
 const CAMERA := &"camera"
+## The merge group of the view step's banner, which stays up for the whole step.
+const CAMERA_BANNER := &"tutorial_camera"
 ## Instead of USE_SKILL after a passive or stat card, in the same place of the step bar.
 const VIEW_STATS := &"view_stats"
 const TOWN := &"town"
@@ -372,7 +374,7 @@ func _start_camera_step() -> void:
 
 func _camera_banner() -> void:
 	var key := &"alert.tutorial_camera_back" if _done.has(&"camera_third") else &"alert.tutorial_camera"
-	EventBus.alert_requested.emit(int(Enums.AlertTier.T1), key, {"tone": &"prompt", "merge": &"tutorial_camera"})
+	EventBus.alert_requested.emit(int(Enums.AlertTier.T1), key, {"tone": &"prompt", "merge": CAMERA_BANNER, "hold": true})
 
 
 ## T once turns the view behind the commander, T again turns it back: then the step is done.
@@ -647,6 +649,8 @@ func _on_run_ended() -> void:
 
 
 func _set_step(new_step: StringName) -> void:
+	if step == CAMERA and new_step != CAMERA:
+		EventBus.alert_requested.emit(int(Enums.AlertTier.T1), &"", {"merge": CAMERA_BANNER, "close": true})
 	step = new_step
 	_step_since = TimeManager.pausable_real_time
 	set_process(step in REMINDED)

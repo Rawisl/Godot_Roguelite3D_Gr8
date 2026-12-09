@@ -13,6 +13,8 @@ extends Control
 ## time, instead of stacking a second toast.
 ## A banner with params "tone" = &"prompt" asks the player to do something instead of warning: a bare
 ## "!" and an orange edge in place of the red warning triangle.
+## params "hold" = true keeps an alert up until an alert of its "merge" group comes with
+## params "close" = true, which takes it away (shown or waiting) and shows nothing.
 
 ## How long each tier stays, in real seconds.
 @export var banner_time := 3.0
@@ -72,6 +74,9 @@ func _hide_all() -> void:
 
 func _on_alert_requested(tier: int, key: StringName, params: Dictionary) -> void:
 	var now := TimeManager.real_time
+	if params.get("close", false):
+		_close(params.get("merge", &""))
+		return
 	if params.has("merge") and _merge(key, params):
 		_last_shown[key] = now
 		return
@@ -124,7 +129,7 @@ func _try_show(item: Dictionary) -> bool:
 	panel.set_meta(&"tier", tier)
 	panel.set_meta(&"order", item.order)
 	panel.set_meta(&"merge", item.params.get("merge", &""))
-	panel.set_meta(&"until", TimeManager.real_time + (banner_time if tier == 1 else toast_time))
+	panel.set_meta(&"until", _until(panel, item.params))
 	panel.set_meta(&"shown_at", TimeManager.real_time)
 	panel.visible = true
 	if panel != _banner:
@@ -249,7 +254,7 @@ func _merge(key: StringName, params: Dictionary) -> bool:
 	for panel in _all_panels():
 		if panel.visible and panel.get_meta(&"merge", &"") == group:
 			_fill(panel, key, params)
-			panel.set_meta(&"until", TimeManager.real_time + (banner_time if panel == _banner else toast_time))
+			panel.set_meta(&"until", _until(panel, params))
 			return true
 	for item in _queue:
 		if item.params.get("merge", &"") == group:
@@ -257,6 +262,25 @@ func _merge(key: StringName, params: Dictionary) -> bool:
 			item.params = params
 			return true
 	return false
+
+## When an alert shown now on panel goes away: never for a held one.
+func _until(panel: PanelContainer, params: Dictionary) -> float:
+	if params.get("hold", false):
+		return INF
+	return TimeManager.real_time + (banner_time if panel == _banner else toast_time)
+
+
+## Takes away the alerts of a merge group, on screen and waiting.
+func _close(group: Variant) -> void:
+	var kept: Array[Dictionary] = []
+	for item in _queue:
+		if item.params.get("merge", &"") != group:
+			kept.append(item)
+	_queue = kept
+	for panel in _all_panels():
+		if panel.visible and panel.get_meta(&"merge", &"") == group:
+			panel.set_meta(&"until", 0.0)
+
 
 ## Main line of each alert on screen, banner first. For tests.
 func shown_texts() -> Array[String]:

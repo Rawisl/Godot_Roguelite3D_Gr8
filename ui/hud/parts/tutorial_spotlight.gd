@@ -29,8 +29,8 @@ extends Control
 @export var fade_speed := 2.5
 ## How long, in real seconds, the character panel stays open before closing it counts as read.
 @export var read_time := 0.6
-## Real seconds after a stall window opens before its row or button is ringed: the window is lit
-## first, then the place inside it.
+## Real seconds after the ring round a stall window has come to rest before its row or button is
+## ringed: the window is lit first, then the place inside it.
 @export var inner_delay := 0.5
 
 @export var start_button: Control
@@ -61,7 +61,7 @@ var _second := Rect2()
 var _hole2 := Rect2()
 ## How much of the dim shows, 0..1, and whether this frame has a place to show.
 var _strength := 0.0
-## The stall window lit now, and the real time it opened; the inner ring waits inner_delay.
+## The stall window lit now, and the real time its ring came to rest (-1 while it still moves).
 var _window: Control
 var _window_at := 0.0
 ## How much of the screen round the hole is dimmed, 0..1: the skill step leaves the field lit so the
@@ -273,10 +273,18 @@ func _smithy_rect(button: StringName) -> Rect2:
 	return _world_rect(stall_prompt.stall_front(TownArea.STALL_SMITHY), stall_hole)
 
 
-## True once the window has been lit for inner_delay; a window other than the last one starts again.
+## True once the ring has stood still round the window for inner_delay; a window other than the
+## last one starts again.
 func _inner_ready(panel: Control) -> bool:
 	if panel != _window:
 		_window = panel
+		_window_at = -1.0
+	var want := _window_of(panel).grow(padding)
+	var still := _strength >= 1.0 and _hole.position.distance_to(want.position) < 1.0 			and _hole.size.distance_to(want.size) < 1.0
+	if not still:
+		_window_at = -1.0
+		return false
+	if _window_at < 0.0:
 		_window_at = TimeManager.real_time
 	return TimeManager.real_time - _window_at >= inner_delay
 
