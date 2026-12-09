@@ -1,4 +1,4 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://cx3o0kdcmttd6"]
 
 [resource]
 resource_name = "hazard_exit_black"

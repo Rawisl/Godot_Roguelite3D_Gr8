@@ -1,8 +1,8 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://2qjt7jpkhmig"]
 
-[ext_resource type="Texture2D" path="res://contents/assets/hazard/laser_pillar/laser_pillar_parts_texture_diffuse.jpg" id="1_i6l5w"]
-[ext_resource type="Texture2D" path="res://contents/assets/hazard/laser_pillar/laser_pillar_parts_texture_metallic-texture_roughness.jpg" id="2_tlklc"]
-[ext_resource type="Texture2D" path="res://contents/assets/hazard/laser_pillar/laser_pillar_parts_texture_normal.jpg" id="3_t25sy"]
+[ext_resource type="Texture2D" uid="uid://c8t4042knfkph" path="res://contents/assets/hazard/laser_pillar/laser_pillar_parts_texture_diffuse.jpg" id="1_i6l5w"]
+[ext_resource type="Texture2D" uid="uid://bm3pl0u6614su" path="res://contents/assets/hazard/laser_pillar/laser_pillar_parts_texture_metallic-texture_roughness.jpg" id="2_tlklc"]
+[ext_resource type="Texture2D" uid="uid://dmlpf1nldubvd" path="res://contents/assets/hazard/laser_pillar/laser_pillar_parts_texture_normal.jpg" id="3_t25sy"]
 
 [resource]
 resource_name = "model"

@@ -1,9 +1,9 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dlj2fxrcmvlq"]
 
-[ext_resource type="Texture2D" path="res://contents/assets/hazard/laser_pillar/laser_pillar_parts_texture_diffuse.jpg" id="1_oi73r"]
-[ext_resource type="Texture2D" path="res://contents/assets/hazard/laser_pillar/laser_pillar_emissive.png" id="2_3aq7g"]
-[ext_resource type="Texture2D" path="res://contents/assets/hazard/laser_pillar/laser_pillar_parts_texture_metallic-texture_roughness.jpg" id="3_cqigc"]
-[ext_resource type="Texture2D" path="res://contents/assets/hazard/laser_pillar/laser_pillar_parts_texture_normal.jpg" id="4_qu888"]
+[ext_resource type="Texture2D" uid="uid://c8t4042knfkph" path="res://contents/assets/hazard/laser_pillar/laser_pillar_parts_texture_diffuse.jpg" id="1_oi73r"]
+[ext_resource type="Texture2D" uid="uid://chanetvydyanu" path="res://contents/assets/hazard/laser_pillar/laser_pillar_emissive.png" id="2_3aq7g"]
+[ext_resource type="Texture2D" uid="uid://bm3pl0u6614su" path="res://contents/assets/hazard/laser_pillar/laser_pillar_parts_texture_metallic-texture_roughness.jpg" id="3_cqigc"]
+[ext_resource type="Texture2D" uid="uid://dmlpf1nldubvd" path="res://contents/assets/hazard/laser_pillar/laser_pillar_parts_texture_normal.jpg" id="4_qu888"]
 
 [resource]
 resource_name = "model"
