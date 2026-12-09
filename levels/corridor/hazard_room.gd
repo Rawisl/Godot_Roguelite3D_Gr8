@@ -103,8 +103,9 @@ func _ready() -> void:
 
 ## Samples for the shader warm-up at the start of the run (ShaderWarmup walks the run's tree and
 ## takes these from any node that has this method): a laser pillar with its model and shatter
-## smoke, and the dust a pillar throws as it rises. They are only built when the room fight
-## starts, so on the web their first showing compiled shaders and froze the page.
+## smoke, the dust a pillar throws as it rises, and the stars over the stunned boss. They are
+## only built during the room fight, so on the web their first showing compiled shaders and froze
+## the page.
 ## The pillar's materials are kept: Godot drops the shader of a built-in material once nothing
 ## uses it, and making it again later compiled it again, a freeze of seconds on the web.
 func get_warmup_nodes() -> Array[Node]:
@@ -112,7 +113,9 @@ func get_warmup_nodes() -> Array[Node]:
 	pillar.model_scale = LaserPillar.scale_for_orb(HazardPillar.CORE_HEIGHT)
 	pillar.build_for_warmup()
 	_kept_materials = pillar.get_materials()
-	return [pillar, HazardPillar.make_dust()]
+	var stars := MeshInstance3D.new()
+	stars.mesh = StunStars.star_mesh()
+	return [pillar, HazardPillar.make_dust(), stars]
 
 
 func get_commander_spawn() -> Marker3D:

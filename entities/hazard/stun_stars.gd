@@ -10,11 +10,20 @@ const BOB_HEIGHT := 0.12
 const STAR_SIZE := 0.28
 const STAR_COLOR := Color("#ffd84a")
 
+## One star mesh for every ring, made as the game loads: a material built in code only when a
+## unit was stunned compiled its shader then, a freeze of a second or more on the web.
+static var _star_mesh: PrismMesh = _make_star_mesh()
+
 var _stars: Array[MeshInstance3D] = []
 var _time := 0.0
 
 
-func _ready() -> void:
+## The star mesh with its material, also handed to the shader warm-up.
+static func star_mesh() -> PrismMesh:
+	return _star_mesh
+
+
+static func _make_star_mesh() -> PrismMesh:
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.albedo_color = STAR_COLOR
@@ -24,9 +33,13 @@ func _ready() -> void:
 	var mesh := PrismMesh.new()
 	mesh.size = Vector3.ONE * STAR_SIZE
 	mesh.material = material
+	return mesh
+
+
+func _ready() -> void:
 	for i in STAR_COUNT:
 		var star := MeshInstance3D.new()
-		star.mesh = mesh
+		star.mesh = _star_mesh
 		star.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(star)
 		_stars.append(star)
