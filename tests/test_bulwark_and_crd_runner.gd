@@ -44,7 +44,6 @@ func _ready() -> void:
 	test_bulwark_stomp_no_friendly_fire()
 	test_bulwark_stomp_commander_interaction()
 	test_bulwark_stomp_dodge_evasion()
-	test_bulwark_stomp_deploy_immunity()
 	await test_wave_5_boss_spawn_and_defeat()
 	await test_no_unit_collision_and_fortress_slots()
 
@@ -444,32 +443,6 @@ func test_bulwark_stomp_dodge_evasion() -> void:
 	bulwark.free()
 
 
-func test_bulwark_stomp_deploy_immunity() -> void:
-	print("\n[GROUP 11] Bulwark Stomp Deploy Knockback Immunity")
-	var bulwark := BULWARK_SCENE.instantiate() as Bulwark
-	bulwark.position = Vector3(0.0, 0.0, 0.0)
-	add_child(bulwark)
-
-	var cmd_mock := MockCommander.new()
-	cmd_mock.position = bulwark.get_stomp_center() + Vector3(1.5, 0.0, 0.0)  # 1.5 m from where the mace lands
-	cmd_mock.is_deploying = true
-	add_child(cmd_mock)
-
-	bulwark.execute_stomp()
-	assert_true(cmd_mock.damage_taken == 30, "Deploying commander still takes damage")
-	assert_true(cmd_mock.knockback_taken == 0.0, "Deploying commander has zero knockback")
-	assert_true(cmd_mock.stun_duration == 0.0, "Deploying commander receives zero stun by default")
-
-	var boss_data := bulwark.data.duplicate() as BossData
-	boss_data.stomp_stun_duration = 1.5
-	bulwark.data = boss_data
-	bulwark.execute_stomp()
-	assert_true(cmd_mock.stun_duration == 1.5, "Deploying commander still takes stun when configured")
-
-	cmd_mock.free()
-	bulwark.free()
-
-
 func test_wave_5_boss_spawn_and_defeat() -> void:
 	print("\n[GROUP 12] Wave 5 Boss Spawn & Defeat")
 	var wm := WaveManager.new()
@@ -570,7 +543,6 @@ func test_no_unit_collision_and_fortress_slots() -> void:
 
 class MockCommander extends Node3D:
 	var is_dodging: bool = false
-	var is_deploying: bool = false
 	var damage_taken: int = 0
 	var knockback_taken: float = 0.0
 	var stun_duration: float = 0.0

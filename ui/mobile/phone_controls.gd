@@ -1,0 +1,577 @@
+extends Control
+## Phone-only hit regions. SkillBar and WeaponSwapCell keep drawing their live run data.
+
+const STRIKE := preload("res://art/icons/frontline_mode_icon.png")
+const WALK := [&"move_left", &"move_right", &"move_up", &"move_down"]
+const SKILLS := [&"skill_1", &"skill_2", &"skill_3"]
+const RIM := Color("#e5c381")
+const PLATE := Color(0.09, 0.075, 0.065, 0.68)
+const TOOLS := [&"slot_highlight_toggle", &"character_status"]
+const WOOD_THEME := preload("res://ui/screens/wood_theme_vi.tres")
+## Real seconds the interact button must be held before it walks through a gate or opens a stall,
+## so a finger passing over it does not.
+const HOLD_TIME := 0.5
+
+var _cry := Vector2.ZERO
+## The interact button: where it sits, its phone.interact.* label (empty while hidden), and when
+## the finger on it went down (msec, -1 while not held) and whether that hold already fired.
+var _interact := Vector2.ZERO
+var _interact_label: StringName = &""
+var _hold_from := -1.0
+var _hold_fired := false
+var _aim_slot := -1
+var _aim_origin := Vector2.ZERO
+var _aim_drag := Vector2.ZERO
+var _cancel_at := Vector2.ZERO
+var _cancel_skill := false
+var _weapon_position := Vector2.ZERO
+var _weapon_scale := Vector2.ONE
+var _weapon_tween: Tween
+var _outside_fingers: Dictionary = {}
+var _scroll_finger := -1
+var _scroll_start := Vector2.ZERO
+var _scroll_initial := 0
+var _swiping := false
+var _suppress_mouse := false
+var _stick := Vector2.ZERO
+var _attack := Vector2.ZERO
+var _dash := Vector2.ZERO
+var _drawer := Control.new()
+var _panel_bodies: Dictionary[Control, ScrollContainer] = {}
+var _body: ScrollContainer
+@onready var _dock: VBoxContainer = $"../DrawerMotion/Dock"
+var _dash_seconds := 0
+var _pause := Vector2.ZERO
+var _more := Vector2.ZERO
+var _tools := GridContainer.new()
+var _grid_button: Button
+var _status_layout: Dictionary[Control, Transform2D] = {}
+var _axis := Vector2.ZERO
+var _factor := 1.0
+var _fingers: Dictionary[int, StringName] = {}
+var _swap_origin := Vector2.ZERO
+var _swap_delta := Vector2.ZERO
+var _swap: WeaponSwap
+@onready var _skills: Control = $"../SkillBar/ActiveRow"
+@onready var _weapon: Control = $"../WeaponSwapCell"
+@onready var _deck: WaveDeck = $"../WaveDeckSlot"
+@onready var _wheel: WeaponWheel = $"../WeaponWheel"
+@onready var _toasts: Control = $"../AlertLayer/ToastColumn"
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	for slot: SkillCell in _skills.get_children():
+		slot.set_key("")
+	_weapon.get_node("KeyCap").hide()
+	_weapon.get_node("Divider").hide()
+	var motion := _dock.get_parent()
+	_drawer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	motion.add_child(_drawer)
+	_dock.reparent(_drawer, false)
+	_dock.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_dock.alignment = BoxContainer.ALIGNMENT_BEGIN
+	for panel: Control in _dock.get_children():
+		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var column := panel.get_node("VBoxContainer") as VBoxContainer
+		var scroll := ScrollContainer.new()
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var content := VBoxContainer.new()
+		content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		content.add_theme_constant_override("separation", column.get_theme_constant("separation"))
+		var rows := column.get_children()
+		column.add_child(scroll)
+		scroll.add_child(content)
+		for row in rows:
+			if row.name != &"Heading":
+				row.reparent(content, false)
+		_panel_bodies[panel] = scroll
+		panel.visibility_changed.connect(_refresh_drawer)
+	_refresh_drawer()
+	_wheel.pointer = _wheel_point
+	_deck.phone_list_opened.connect(_reset)
+	for part in ["StatusPlate", "FortressBar", "CommanderStatus", "XpBar", "ResourceRow", "EmergencyRepair", "StatusRow"]:
+		var control := get_parent().get_node(part) as Control
+		_status_layout[control] = control.get_transform()
+	_style_speed()
+	_tools.columns = 2
+	_tools.theme = WOOD_THEME
+	_tools.hide()
+	add_child(_tools)
+	for action: StringName in TOOLS:
+		var button := Button.new()
+		button.text = "phone." + String(action)
+		if action == &"slot_highlight_toggle":
+			_grid_button = button
+		button.focus_mode = Control.FOCUS_NONE
+		button.custom_minimum_size = Vector2(310, 108)
+		button.add_theme_font_size_override("font_size", 38)
+		_style_tool(button)
+		button.pressed.connect(_tool_pressed.bind(action))
+		_tools.add_child(button)
+	resized.connect(_layout)
+	visibility_changed.connect(_reset)
+	EventBus.pause_changed.connect(_reset.unbind(1))
+	EventBus.state_changed.connect(_reset.unbind(2))
+	EventBus.skill_cooldown_changed.connect(_cooldown_changed)
+	ScreenManager.dialog_context_changed.connect(_reset)
+	_layout()
+
+func _layout() -> void:
+	_reset()
+	var area := Rect2(Vector2.ZERO, size)
+	if not OS.has_feature("web"):
+		var safe := Rect2(DisplayServer.get_display_safe_area())
+		safe.position -= Vector2(DisplayServer.window_get_position())
+		var native_to_ui := size / Vector2(DisplayServer.window_get_size()).max(Vector2.ONE)
+		var clipped := area.intersection(Rect2(safe.position * native_to_ui, safe.size * native_to_ui))
+		if clipped.has_area():
+			area = clipped
+	var portrait := area.size.y > area.size.x
+	# The web page covers a portrait phone with a rotate screen; the fight must not go on behind it.
+	if portrait and OS.has_feature("web") and is_visible_in_tree() and not TimeManager.is_paused and not ScreenManager.has_dialog():
+		GameState.open_pause()
+	var unit := minf(area.size.x * 0.14, area.size.y * 0.135)
+	_factor = unit / 140.0
+	var at := func(x: float, y: float) -> Vector2: return area.position + area.size * Vector2(x, y)
+	_stick = at.call(0.16, 0.78 if not portrait else 0.87)
+	_attack = at.call(0.915 if not portrait else 0.86, 0.795 if not portrait else 0.875)
+	_dash = at.call(0.956 if not portrait else 0.921, 0.46)
+	var angles := [182.0, 224.0, 267.0]
+	for i in SKILLS.size():
+		_place(_skills.get_child(i), _attack + Vector2.RIGHT.rotated(deg_to_rad(angles[i])) * 1.65 * unit, 0.96 * unit)
+	_cry = _attack + Vector2(-2.75, 0.60) * unit
+	# Above the skills, clear of the dash button: only shown by a gate or a stall.
+	_interact = _attack + Vector2(-1.95, -2.55) * unit
+	var swap_center := _cry - Vector2(unit, 0)
+
+	_place(_weapon, swap_center, 0.89 * unit)
+	_weapon_scale = _weapon.scale
+	_weapon_position = _weapon.position
+	_cancel_at = at.call(0.76, 0.40 if not portrait else 0.60)
+	_pause = at.call(0.967 if not portrait else 0.923, 0.082 if not portrait else 0.043)
+	_more = _pause - Vector2(1.02 * unit, 0)
+	# Same disc size as pause and the tools button: 47 px radius at _factor 1.
+	_place($"../SpeedButtons", _more - Vector2(1.02 * unit, 0), 94.0 * _factor)
+	_place($"../HazardHud", _pause + Vector2(0, unit), 0.82 * unit)
+	var status_ratio := area.size.x * (0.49 if portrait else 0.215) / 529.0
+	for part: Control in _status_layout:
+		var original := _status_layout[part]
+		part.scale = original.get_scale() * status_ratio
+		part.position = area.position + original.origin * status_ratio
+	var wave_center: Vector2 = at.call(0.50, 0.14 if portrait else 0.082)
+	_place($"../WaveCounter", wave_center, area.size.x * (0.30 if portrait else 0.15))
+	_place($"../StartWaveButton", at.call(0.74 if portrait else 0.62, 0.14 if portrait else 0.082), 0.84 * unit)
+	_place(_deck, _stick + Vector2(2.15, 0.3) * unit, 0.84 * unit)
+	# The potion and the scroll sit right of the status plate, next to the health they fill.
+	var supplies: Control = $"../SuppliesBar"
+	supplies.scale = Vector2.ONE * 0.74 * unit / 84.0
+	var plate := ($"../StatusPlate" as Control).get_global_rect()
+	supplies.global_position = Vector2(plate.end.x + 0.2 * unit, plate.get_center().y - 42.0 * supplies.scale.y)
+	var hint: Control = $"../TutorialHint"
+	hint.scale = Vector2.ONE * minf(area.size.x * (0.73 if portrait else 0.24), area.size.y * 0.5) / maxf(hint.size.x, 1)
+	# Under the status plate, and high enough that the card ends above the stick.
+	hint.position = at.call(0.012, 0.23 if portrait else 0.0)
+	if not portrait:
+		hint.position.y = plate.end.y + 0.25 * unit
+	_layout_drawer(area, portrait)
+	var weapon_center: CenterContainer = $"../WeaponOverlay/Center"
+	var weapon_panel: Control = weapon_center.get_child(0)
+	var weapon_size := weapon_panel.get_combined_minimum_size().max(Vector2.ONE)
+	var weapon_zoom := minf(0.92, minf(area.size.x * 0.88 / weapon_size.x, area.size.y * 0.78 / weapon_size.y))
+	weapon_center.pivot_offset = weapon_center.size * 0.5
+	weapon_center.scale = Vector2.ONE * weapon_zoom
+	_tools.scale = Vector2.ONE * unit / 132.0
+	_tools.reset_size()
+	_tools.position = Vector2(area.end.x - 0.12 * unit - _tools.size.x * _tools.scale.x, _pause.y + 0.52 * unit)
+	_toasts.global_position = Vector2(area.position.x + area.size.x * 0.51 - _toasts.size.x * 0.5, area.position.y + area.size.y * (0.54 if portrait else 0.36) - _toasts.size.y)
+	queue_redraw()
+
+## Tools menu rows: plain dark rectangles with the gold rim of the round buttons, no wood.
+func _style_tool(button: Button) -> void:
+	for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed"]:
+		var plate := StyleBoxFlat.new()
+		plate.bg_color = Color(PLATE, 0.86).lightened(0.24 if state in [&"pressed", &"hover_pressed"] else 0.0)
+		plate.border_color = RIM
+		plate.set_border_width_all(3)
+		plate.set_corner_radius_all(14)
+		plate.set_content_margin_all(18)
+		plate.anti_aliasing = true
+		button.add_theme_stylebox_override(state, plate)
+	button.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
+	for color: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_hover_pressed_color"]:
+		button.add_theme_color_override(color, Color("#f8e8cd"))
+	button.add_theme_constant_override(&"outline_size", 0)
+
+## The speed button joins pause and tools: a dark disc, gold rim and gold marks.
+func _style_speed() -> void:
+	var speed: Control = $"../SpeedButtons"
+	var cycle := speed.get_node("Cycle") as Button
+	var radius := cycle.custom_minimum_size.x * 0.5
+	for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
+		var disc := StyleBoxFlat.new()
+		disc.bg_color = PLATE.lightened(0.24) if state in [&"pressed", &"hover_pressed"] else PLATE
+		disc.border_color = RIM if state != &"disabled" else Color(RIM, 0.45)
+		disc.set_border_width_all(3)
+		disc.set_corner_radius_all(ceili(radius))
+		disc.anti_aliasing = true
+		cycle.add_theme_stylebox_override(state, disc)
+	speed.triangle_color = RIM
+	speed.triangle_outline = Color.TRANSPARENT
+	speed.triangle_height = 30.0
+
+func _layout_drawer(area: Rect2, portrait: bool) -> void:
+	var width := area.size.x * (0.73 if portrait else 0.32)
+	var height := area.size.y * 0.66
+	var zoom := width / 460.0
+	_drawer.scale = Vector2.ONE * zoom
+	_drawer.size = Vector2(width, height) / zoom
+	_drawer.position = area.end - Vector2(width + area.size.x * 0.025, height + area.size.y * 0.035)
+
+func _refresh_drawer() -> void:
+	_body = null
+	_scroll_finger = -1
+	_swiping = false
+	for panel: Control in _panel_bodies:
+		if panel.visible:
+			_body = _panel_bodies[panel]
+			_body.scroll_vertical = 0
+			break
+	_drawer.visible = _body != null
+	if _drawer.visible:
+		_reset()
+
+func _place(cell: Control, center: Vector2, diameter: float) -> void:
+	cell.scale = Vector2.ONE * diameter / cell.size.x
+	# A cell that bumps around its middle keeps that pivot; the scaled box still lands on center.
+	cell.global_position = center - cell.size * cell.scale * 0.5 - cell.pivot_offset * (Vector2.ONE - cell.scale)
+
+func _draw() -> void:
+	draw_circle(_stick, 135 * _factor, PLATE, true, -1, true)
+	draw_arc(_stick, 135 * _factor, 0, TAU, 64, Color(RIM, 0.52), 3 * _factor, true)
+	var knob := _stick + _axis * 72 * _factor
+	draw_circle(knob, 56 * _factor, Color("#665541d4"), true, -1, true)
+	draw_arc(knob, 56 * _factor, 0, TAU, 48, RIM, 3 * _factor, true)
+	var radius := 103 * _factor
+	draw_circle(_attack, radius, PLATE.lightened(0.25) if _fingers.values().has(&"attack") else PLATE, true, -1, true)
+	draw_arc(_attack, radius, 0, TAU, 64, RIM, 5 * _factor, true)
+	var icon_size := Vector2.ONE * radius * 1.45
+	draw_texture_rect(STRIKE, Rect2(_attack - icon_size * 0.5, icon_size), false)
+	_disc(_dash, 69, &"dodge")
+	if not _interact_label.is_empty():
+		_disc(_interact, 66, &"interact")
+		if _hold_from >= 0:
+			draw_arc(_interact, 66 * _factor, -PI * 0.5, -PI * 0.5 + TAU * _hold_progress(), 48, RIM, 8 * _factor, true)
+		var label_size := maxi(1, roundi(30 * _factor))
+		var label_font := get_theme_default_font()
+		var lines := tr(_interact_label).split(" ", false, 1)
+		var top := -(label_font.get_height(label_size) * lines.size()) * 0.5 + label_font.get_ascent(label_size)
+		draw_multiline_string(label_font, _interact + Vector2(-66 * _factor, top), "
+".join(lines),
+				HORIZONTAL_ALIGNMENT_CENTER, 132 * _factor, label_size, 2, RIM)
+	_disc(_cry, 62, &"battle_cry")
+	var font := get_theme_default_font()
+	var cry_size := maxi(1, roundi(32 * _factor))
+	draw_multiline_string(font, _cry + Vector2(-62, -3) * _factor, tr(&"phone.battle_cry").replace(" ", "\n"), HORIZONTAL_ALIGNMENT_CENTER, 124 * _factor, cry_size, 2, RIM)
+	if _aim_slot >= 0:
+		draw_circle(_aim_origin, 95 * _factor, PLATE, true, -1, true)
+		draw_arc(_aim_origin, 95 * _factor, 0, TAU, 48, RIM, 3 * _factor, true)
+		draw_circle(_aim_origin + _aim_drag.limit_length(75 * _factor), 24 * _factor, RIM, true, -1, true)
+		_disc(_cancel_at, 65, &"cancel")
+		var color := Color.ORANGE_RED if _cancel_skill else RIM
+		for diagonal in [Vector2(1,1), Vector2(1,-1)]:
+			draw_line(_cancel_at - diagonal * 23 * _factor, _cancel_at + diagonal * 23 * _factor, color, 6 * _factor, true)
+	var px := maxi(1, roundi(42 * _factor))
+	draw_string(font, _dash + Vector2(-69 * _factor, (font.get_ascent(px) - font.get_descent(px)) * 0.5),
+		str(_dash_seconds) if _dash_seconds > 0 else tr("phone.dodge"), HORIZONTAL_ALIGNMENT_CENTER, 138 * _factor, px, RIM)
+	_disc(_pause, 47, &"pause")
+	for x in [-15, 5]:
+		draw_rect(Rect2(_pause + Vector2(x, -18) * _factor, Vector2(10, 36) * _factor), RIM)
+	_disc(_more, 47, &"tools")
+	for x in [-20, 0, 20]:
+		draw_circle(_more + Vector2(x, 0) * _factor, 5.5 * _factor, RIM, true, -1, true)
+
+func _cooldown_changed(id: StringName, remaining: float, _total: float) -> void:
+	if id == &"dodge":
+		_dash_seconds = ceili(remaining)
+		queue_redraw()
+
+func _disc(center: Vector2, radius: float, action: StringName) -> void:
+	var lit := _fingers.values().has(action) or (action == &"tools" and _tools.visible)
+	draw_circle(center, radius * _factor, PLATE.lightened(0.24) if lit else PLATE, true, -1, true)
+	draw_arc(center, radius * _factor, 0, TAU, 48, RIM, 3 * _factor, true)
+
+func _region(point: Vector2) -> StringName:
+	if not _interact_label.is_empty() and point.distance_to(_interact) <= 68 * _factor:
+		return &"interact"
+	if point.distance_to(_pause) <= 61 * _factor:
+		return &"pause"
+	if point.distance_to(_more) <= 61 * _factor:
+		return &"tools"
+	if point.distance_to(_dash) <= 70 * _factor:
+		return &"dodge"
+	if point.distance_to(_cry) <= 64 * _factor:
+		return &"battle_cry"
+	var plate: Rect2 = $"../StatusPlate".get_global_rect()
+	if point.distance_to(plate.position + Vector2.ONE * plate.size.y * 0.45) <= plate.size.y * 0.43:
+		return &"character_status"
+	if point.distance_to(_stick) <= 138 * _factor:
+		return &"walk"
+	if point.distance_to(_attack) <= 105 * _factor:
+		return &"attack"
+	for i in SKILLS.size():
+		var cell := _skills.get_child(i) as Control
+		if cell.is_visible_in_tree() and _inside_cell(cell, point):
+			return SKILLS[i]
+	if _weapon.is_visible_in_tree() and _inside_cell(_weapon, point):
+		return &"weapon_swap"
+	return &""
+
+func _inside_cell(cell: Control, point: Vector2) -> bool:
+	var rect := cell.get_global_rect()
+	return (get_global_transform() * point).distance_to(rect.get_center()) <= rect.size.x * 0.5
+
+func _has_point(point: Vector2) -> bool:
+	return is_node_ready() and not _region(point).is_empty()
+
+func _gui_input(event: InputEvent) -> void:
+	if not event is InputEventScreenTouch or not event.pressed or event.canceled:
+		return
+	var action := _region(event.position)
+	if action.is_empty() or _fingers.values().has(action) or TimeManager.is_paused or ScreenManager.has_dialog():
+		return
+	accept_event()
+	if action in SKILLS and _aim_slot >= 0:
+		return
+	_fingers[event.index] = action
+	match action:
+		&"pause":
+			GameState.open_pause()
+		&"tools":
+			var selection := get_tree().get_first_node_in_group(&"selection_controller") as SelectionController
+			if selection != null:
+				_grid_button.text = "phone.show_grid" if selection.rings_hidden else "phone.hide_grid"
+			_tools.visible = not _tools.visible
+		&"walk":
+			_move(event.position)
+		&"interact":
+			_hold_from = TimeManager.real_time
+			_hold_fired = false
+		&"skill_1", &"skill_2", &"skill_3":
+			_aim_slot = SKILLS.find(action)
+			_aim_origin = get_global_transform().affine_inverse() * _skills.get_child(_aim_slot).get_global_rect().get_center()
+			_aim_drag = Vector2.ZERO
+			_cancel_skill = false
+		&"weapon_swap":
+			_animate_swap(0.82)
+			_swap_origin = event.position
+			_swap_delta = Vector2.ZERO
+			var commander := get_tree().get_first_node_in_group(&"commander")
+			_swap = commander.get_node_or_null("WeaponSwap") as WeaponSwap if commander != null else null
+			if _swap != null:
+				_swap.press()
+		_:
+			_press_action(action)
+	queue_redraw()
+
+func _tool_pressed(action: StringName) -> void:
+	_tools.hide()
+	queue_redraw()
+	if TimeManager.is_paused or ScreenManager.has_dialog():
+		return
+	_press_action(action)
+
+func _animate_swap(fraction: float) -> void:
+	if _weapon_tween:
+		_weapon_tween.kill()
+	_weapon_tween = create_tween().set_parallel(true)
+	_weapon_tween.tween_property(_weapon, "position", _weapon_position + _weapon.size * _weapon_scale * (1.0 - fraction) * 0.5, 0.10)
+	_weapon_tween.tween_property(_weapon, "scale", _weapon_scale * fraction, 0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+func _press_action(action: StringName) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventAction.new()
+		event.action = action
+		event.pressed = pressed
+		Input.parse_input_event(event)
+
+## Track the original finger even after it leaves the circular hit region.
+func _input(event: InputEvent) -> void:
+	if _handle_drawer_input(event):
+		get_viewport().set_input_as_handled()
+		return
+	if not (event is InputEventScreenDrag or event is InputEventScreenTouch):
+		return
+	var action: StringName = _fingers.get(event.index, &"")
+	if action.is_empty():
+		return
+	var point: Vector2 = get_global_transform_with_canvas().affine_inverse() * event.position
+	if action in SKILLS:
+		_aim_drag = point - _aim_origin
+		_cancel_skill = point.distance_to(_cancel_at) <= 72 * _factor
+		queue_redraw()
+	if action == &"weapon_swap":
+		_swap_delta = (point - _swap_origin) / _factor
+		if _wheel.visible:
+			_wheel.hover_at(_wheel_point())
+	if event is InputEventScreenDrag:
+		if action == &"walk":
+			_move(point)
+	elif not event.pressed or event.canceled:
+		_fingers.erase(event.index)
+		if action == &"walk":
+			_set_axis(Vector2.ZERO)
+		elif action == &"interact":
+			_hold_from = -1
+		elif action in SKILLS:
+			var commander := get_tree().get_first_node_in_group(&"commander")
+			if not event.canceled and not _cancel_skill and commander != null:
+				commander.release_phone_skill(_aim_slot, _aim_drag / (75 * _factor))
+			_aim_slot = -1
+		elif action == &"weapon_swap" and is_instance_valid(_swap):
+			_animate_swap(1.0)
+			if event.canceled:
+				_swap.cancel()
+			else:
+				_swap.release()
+		queue_redraw()
+	get_viewport().set_input_as_handled()
+
+func _handle_drawer_input(event: InputEvent) -> bool:
+	if not is_node_ready() or TimeManager.is_paused or ScreenManager.has_dialog():
+		return false
+	if event is InputEventMouse:
+		return _suppress_mouse
+	if not (event is InputEventScreenTouch or event is InputEventScreenDrag):
+		return false
+	var finger: int = event.index
+	if _outside_fingers.has(finger):
+		if event is InputEventScreenTouch and not event.pressed:
+			var target: StringName = _outside_fingers[finger]
+			_outside_fingers.erase(finger)
+			if not event.canceled:
+				if target == &"deck":
+					_deck.close_phone_list()
+				elif _drawer.visible:
+					$"../PanelHost".close_all()
+		return true
+	if event is InputEventScreenTouch and event.pressed:
+		_suppress_mouse = false
+	if _deck.phone_list_is_open() and not _drawer.visible:
+		if event is InputEventScreenTouch and event.pressed:
+			if not _deck.phone_list_contains(event):
+				_outside_fingers[finger] = &"deck"
+				_suppress_mouse = true
+				return true
+			# Only the stack toggles the list. Entries are informational.
+			if not Rect2(Vector2.ZERO, _deck.size).has_point(_deck.make_input_local(event).position):
+				_suppress_mouse = true
+				return true
+		return false
+	if not _drawer.visible:
+		return false
+	var local := _drawer.make_input_local(event)
+	if event is InputEventScreenTouch and event.pressed:
+		if not Rect2(Vector2.ZERO, _drawer.size).has_point(local.position):
+			_outside_fingers[finger] = &"drawer"
+			_suppress_mouse = true
+			return true
+		if _scroll_finger != -1:
+			return true
+		if not Rect2(Vector2.ZERO, _body.size).has_point(_body.make_input_local(event).position):
+			return false
+		_scroll_finger = finger
+		_scroll_start = local.position
+		_scroll_initial = _body.scroll_vertical
+		_swiping = false
+	elif finger == _scroll_finger:
+		if event is InputEventScreenDrag:
+			var dy: float = local.position.y - _scroll_start.y
+			if absf(dy) > 10 or _swiping:
+				_swiping = true
+				_suppress_mouse = true
+				_body.scroll_vertical = roundi(_scroll_initial - dy)
+		else:
+			_scroll_finger = -1
+		return _swiping
+	return false
+
+func _wheel_point() -> Vector2:
+	return _wheel.size * 0.5 + (_swap_delta * 2.0).limit_length(_wheel.outer_radius - 1.0)
+
+func _move(point: Vector2) -> void:
+	var axis := ((point - _stick) / (95 * _factor)).limit_length(1)
+	_set_axis(axis if axis.length() >= 0.12 else Vector2.ZERO)
+
+func _set_axis(axis: Vector2) -> void:
+	_axis = axis
+	var strengths := [-axis.x, axis.x, -axis.y, axis.y]
+	for i in WALK.size():
+		if strengths[i] > 0:
+			Input.action_press(WALK[i], strengths[i])
+		else:
+			Input.action_release(WALK[i])
+	queue_redraw()
+
+func _reset() -> void:
+	_tools.hide()
+	_hold_from = -1
+	_aim_slot = -1
+	if _weapon_tween:
+		_weapon_tween.kill()
+		_weapon.scale = _weapon_scale
+		_weapon.position = _weapon_position
+	if _fingers.values().has(&"walk"):
+		_set_axis(Vector2.ZERO)
+	if is_instance_valid(_swap):
+		_swap.cancel()
+	_fingers.clear()
+	queue_redraw()
+
+## Shows the interact button by a gate or a stall, and fires interact once it is held long enough.
+func _process(_delta: float) -> void:
+	var label := _interact_now()
+	if label != _interact_label:
+		_interact_label = label
+		if label.is_empty():
+			_hold_from = -1
+		queue_redraw()
+	if _hold_from < 0 or _hold_fired:
+		return
+	if _hold_progress() >= 1.0:
+		_hold_fired = true
+		_press_action(&"interact")
+	queue_redraw()
+
+
+## The label of what holding the button would do now, empty when there is nothing in reach.
+func _interact_now() -> StringName:
+	if not is_visible_in_tree() or TimeManager.is_paused or ScreenManager.has_dialog():
+		return &""
+	var stall := get_node_or_null(^"../TownStallPrompt")
+	if stall != null and stall.call(&"can_interact"):
+		return &"phone.interact.stall"
+	var gate := get_node_or_null(^"../TownGatePrompt")
+	if gate != null and gate.call(&"can_interact"):
+		return gate.call(&"interact_label")
+	return &""
+
+
+## The interact button on screen, empty while it is hidden; the tutorial lights it.
+func interact_rect() -> Rect2:
+	if _interact_label.is_empty():
+		return Rect2()
+	var half := Vector2.ONE * 66 * _factor
+	return get_global_transform() * Rect2(_interact - half, half * 2)
+
+
+func _hold_progress() -> float:
+	return clampf((TimeManager.real_time - _hold_from) / HOLD_TIME, 0.0, 1.0)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_EXIT_TREE:
+		_reset()

@@ -6,9 +6,9 @@
 resource_name = "hazard_cloud_ring"
 render_priority = 0
 shader = ExtResource("1_shader")
-shader_parameter/cloud_color = Color(0.95, 0.93, 1, 1)
-shader_parameter/shade_color = Color(0.74, 0.7, 0.96, 1)
-shader_parameter/opacity = 0.22
+shader_parameter/cloud_color = Color(0.82, 0.62, 0.96, 1)
+shader_parameter/shade_color = Color(0.47, 0.28, 0.67, 1)
+shader_parameter/opacity = 0.17
 shader_parameter/clumps = 4.0
 shader_parameter/puffs = 24.0
 shader_parameter/gaps = 0.35

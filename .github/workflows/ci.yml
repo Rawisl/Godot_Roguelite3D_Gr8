@@ -1,5 +1,9 @@
 name: Project Quality & Build Checker
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   pull_request:
     branches: [ main ]
@@ -172,22 +176,48 @@ jobs:
           fi
           echo "All UIDs are unique."
 
-  # JOB 2: Kiểm tra biên dịch dự án Godot (Sử dụng Godot 4.7 khớp với project.godot)
+  # JOB 2: Import project, load every script/scene/resource, run fast logic runners (Godot 4.7)
   godot-syntax-check:
     name: Godot 4 Engine & Syntax Check
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     container:
       image: barichello/godot-ci:4.7
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Initialize Godot Project and Build UID Cache
-        run: |
-          echo "Importing project assets and generating UID cache in headless mode..."
-          godot -v --headless --editor --quit || true
+      - name: Cache Godot Import Data
+        uses: actions/cache@v4
+        with:
+          path: .godot
+          key: godot-import-${{ hashFiles('project.godot', '**/*.import') }}
+          restore-keys: godot-import-
 
-      - name: Check Godot Project Compilation & Missing Files
+      # Must finish: a half-imported project makes the later boot load empty resource paths and crash.
+      # The first pass on a clean checkout parses scripts before the class cache and the fonts exist, so
+      # it prints type and missing-resource errors that are not real. Only the second pass is judged.
+      - name: Import Project Assets
         run: |
-          echo "Checking for GDScript syntax errors and broken scene links..."
-          godot -v --headless --quit --check-only
+          godot --headless --path . --import > import1.log 2>&1 || true
+          godot --headless --path . --import > import2.log 2>&1 || { cat import2.log; exit 1; }
+          if grep -E "SCRIPT ERROR|Parse Error" import2.log; then exit 1; fi
+
+      - name: Load Every Script, Scene and Resource
+        run: |
+          # Plain sh in this container: no PIPESTATUS, so the exit code is kept without a pipe.
+          status=0
+          timeout 600 godot --headless --path . res://tools/ci/validate.tscn > validate.log 2>&1 || status=$?
+          cat validate.log
+          if [ "$status" -ne 0 ]; then echo "::error::validate exited with $status"; exit 1; fi
+          if grep -E "SCRIPT ERROR|Parse Error" validate.log; then exit 1; fi
+
+      - name: Run Fast Logic Runners
+        run: |
+          for scene in test_balance_config_runner test_wave_script_runner test_account_saves_runner; do
+            echo "::group::$scene"
+            if [ -f "tests/$scene.tscn" ]; then
+              timeout 120 godot --headless --path . "res://tests/$scene.tscn" || { echo "::error::$scene failed"; exit 1; }
+            fi
+            echo "::endgroup::"
+          done

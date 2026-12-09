@@ -4,7 +4,7 @@ extends Node3D
 ## Hand-placed rectangle on the ground plane that limits the camera focus point, plus the
 ## camera sizes tuned for this map. Centred on this node; size.x runs along the corridor (X), size.y across (Z).
 ## Frontline uses the same length but frontline_depth across, so the closer camera can follow the
-## commander to the walls while the overview stays centred enough to keep the full width in frame.
+## commander to the walls.
 
 @export var size: Vector2 = Vector2(32, 4):
 	set(v):
@@ -17,10 +17,9 @@ extends Node3D
 		update_gizmos()
 ## Orthographic size in Frontline: about 12-14 m visible each side of the commander along the corridor.
 @export var camera_size_frontline: float = 14.0
-## Orthographic size in Commander and PREP: the full corridor width stays in frame.
-@export var camera_size_overview: float = 18.0
-## Camera position relative to its focus point on the ground (pitch -45, yaw 20).
-@export var camera_offset: Vector3 = Vector3(7.255, 21.213, 19.934)
+## Camera position relative to its focus point on the ground (pitch -38, yaw -34): low enough to
+## see the enemies coming.
+@export var camera_offset: Vector3 = Vector3(-13.22, 18.47, 19.599)
 ## Where the camera looks in PREP. Empty = the middle of the rectangle.
 @export var prep_focus: Node3D
 

@@ -6,7 +6,6 @@ const ENCYCLOPEDIA_SCENE := preload("res://ui/screens/encyclopedia.tscn")
 const DIALOG_SCENE := preload("res://ui/screens/confirm_dialog.tscn")
 const BOARD_ART := preload("res://ui/screens/pause_board_art.gd")
 
-const ROLL_SPEED := 7.0
 const RELEASE_TIME := 0.52
 const CHAIN_SLACK := 48.0
 const GRAVITY := 2200.0
@@ -32,6 +31,9 @@ var _snapshot: Dictionary = {}
 func _ready() -> void:
 	_board.draw.connect(func() -> void: BOARD_ART.draw_noticeboard(_board, _swing_time, _quit.position.y + _quit.pivot_offset.y - 3.0))
 	resized.connect(_board.queue_redraw)
+	if PhoneInput.enabled:
+		resized.connect(_fit_phone_board)
+		_fit_phone_board()
 	_resume.text = tr(&"menu.resume")
 	_settings.text = tr(&"menu.settings")
 	_encyclopedia.text = tr(&"menu.encyclopedia")
@@ -52,6 +54,10 @@ func _ready() -> void:
 		rows[i + 1].focus_neighbor_top = rows[i + 1].get_path_to(rows[i])
 	_resume.grab_focus()
 	_drop_board()
+
+func _fit_phone_board() -> void:
+	_board.pivot_offset = _board.size * 0.5
+	_board.scale = Vector2.ONE * minf(size.x * 0.94 / _board.size.x, size.y * 0.94 / _board.size.y)
 
 func _drop_board() -> void:
 	var rest_top := _board.offset_top
@@ -92,14 +98,8 @@ func _set_swing(time: float, rest_top: float, travel: float) -> void:
 		var center_y: float = _rest_positions[i].y + plank.pivot_offset.y + dy
 		var drift := BOARD_ART.chain_offset(center_y, ceiling, time)
 		plank.position = _rest_positions[i] + Vector2(drift, dy)
-		# Each board rolls about its horizontal mounting axis as the tension reaches it.
+		# Each board wobbles in place as the tension reaches it; it never flips over.
 		var phase := maxf(time - _catch_times[i] + 0.23, 0.0)
-		var pitch := 3.65 * sin(phase * ROLL_SPEED) * exp(-phase * 1.45) * fade
-		var face := cos(pitch)
-		plank.scale.y = maxf(absf(face), 0.065)
-		plank.back_facing = face < 0.0
-		# The first half-cycle ends when this plank returns face-on.
-		plank.show_caption = i == 0 or phase * ROLL_SPEED >= PI
 		plank.rotation = _rest_angles[i] + 0.07 * sin(phase * 8.0) * exp(-phase * 1.8) * fade
 	_board.queue_redraw()
 

@@ -47,6 +47,8 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if _data == null:
 		return
+	# Arena time: slow while the boss fight runs in the Hazard room.
+	delta *= TimeManager.arena_scale_for(self)
 	_age += delta
 	_life_left -= delta
 	if not _dying and not _source_alive():
@@ -104,7 +106,7 @@ func _damage(target: Node3D) -> void:
 	away.y = 0.0
 	var info := DamageInfo.outgoing(float(_tick_damage), 1.0, Enums.DamageType.MAGIC, from, 0.0, away.normalized(), true)
 	target.take_damage(info)
-	# Only the commander has this (CMB-13); structures just lose HP.
+	# Only the commander has this; structures just lose HP.
 	if target.has_method(&"apply_slow_status"):
 		target.apply_slow_status()
 

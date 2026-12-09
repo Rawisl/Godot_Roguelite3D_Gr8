@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://dy2v0awvrqq6v"]
+
+[ext_resource type="Script" uid="uid://idctfs38lmpe" path="res://levels/corridor/laser_pillar.gd" id="1_pillar"]
+
+[node name="LaserPillar" type="Node3D" unique_id=1836298230]
+script = ExtResource("1_pillar")

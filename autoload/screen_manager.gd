@@ -9,6 +9,15 @@ signal dialog_context_changed
 
 const DIALOG_SCENE := preload("res://ui/screens/confirm_dialog.tscn")
 const NOTICE_SCENE := preload("res://ui/screens/notice_dialog.tscn")
+const ARENA_LOADING_MINIMUM_SECONDS := 5.0
+const HAZARD_SHADERS := [
+	"res://art/shaders/hazard_realm_transition.gdshader",
+	"res://art/shaders/hazard_realm_rim.gdshader",
+	"res://art/shaders/hazard_sky.gdshader",
+	"res://art/shaders/hazard_mountains.gdshader",
+	"res://art/shaders/hazard_cloud_ring.gdshader",
+	"res://art/shaders/hazard_floating_rock.gdshader",
+]
 
 ## Fade duration of each half (out, then in), in real time
 @export var fade_duration: float = 0.25
@@ -17,18 +26,27 @@ var _is_fading: bool = false
 ## The spinner is the page's HTML copy (Web build) instead of the LoadingSpinner node.
 var use_html_spinner: bool = OS.has_feature("web")
 var _loading_shown := false
-## On by default on the Web build only, where WebGL compiles each shader the first time it draws:
-## the first run draws every effect, enemy and tower once behind the covered screen, so those
-## shaders compile there instead of mid-wave. See ShaderWarmup.
-var warm_shaders_on_first_run: bool = OS.has_feature("web")
+## On wherever something is drawn: the Compatibility renderer, on the Web and on desktop, compiles
+## each shader the first time it draws, so the first run draws every effect, enemy, tower, weapon,
+## card and the weather once behind the covered screen, and those shaders compile there instead of
+## mid-wave. See ShaderWarmup.
+var warm_shaders_on_first_run: bool = DisplayServer.get_name() != "headless"
 var shader_warmup_list: ShaderWarmupList = preload("res://art/warmup/web_shader_warmup.tres")
 var _shaders_warmed := false
+## Shadow row the boot warm-up drew with, or -1 when it did not run. See warm_at_boot().
+var _boot_warmed_shadow := -1
+## Loads every resource of the warm-up list's folders from boot on, so the run reads nothing
+## from disk the first time it shows it. See RunPreload.
+var preload_on_boot: bool = DisplayServer.get_name() != "headless"
+var run_preload: RunPreload
+var _hazard_shaders_warmed := false
 ## System notices waiting for the current dialog or fade to finish.
 var _pending_notices: Array[Control] = []
 
 @onready var _fade: ColorRect = %Fade
 @onready var _dialog_holder: Control = %DialogHolder
 @onready var _loading: LoadingSpinner = %LoadingSpinner
+@onready var _arena_loading_card: ArenaLoadingCard = %ArenaLoadingCard
 
 func _ready() -> void:
 	_dialog_holder.child_entered_tree.connect(func(_node: Node) -> void:
@@ -68,18 +86,27 @@ func _input(event: InputEvent) -> void:
 		screen.go_back()
 		get_viewport().set_input_as_handled()
 
-func change_scene(scene_path: String, prepared_scene: PackedScene = null) -> void:
+func change_scene(scene_path: String, prepared_scene: PackedScene = null, already_black: bool = false) -> void:
 	if _is_fading:
 		return
 	_is_fading = true
 	_fade.mouse_filter = Control.MOUSE_FILTER_STOP
-	# The door cinematic ends in white. Carry that frame across the deferred
-	# scene swap, including the first draw of the arena on WebGL.
-	_fade.color = Color.WHITE if prepared_scene else Color.TRANSPARENT
+	# Carry the final frame of a cinematic across the deferred scene swap.
+	if already_black:
+		_fade.color = Color.BLACK
+	else:
+		_fade.color = Color.WHITE if prepared_scene else Color.TRANSPARENT
 	_fade.visible = true
 
-	if prepared_scene == null:
+	if prepared_scene == null and not already_black:
 		await _tween_fade(1.0)
+	if prepared_scene != null and RunLoader.is_run_scene(scene_path):
+		show_loading(true)
+		# Paint the spinner before instantiating the arena can block the next frame.
+		if DisplayServer.get_name() != "headless":
+			await RenderingServer.frame_post_draw
+	if RunLoader.is_run_scene(scene_path):
+		finish_preload()
 	close_all_dialogs()
 	var err := get_tree().change_scene_to_packed(prepared_scene) if prepared_scene else get_tree().change_scene_to_file(scene_path)
 	if err == OK:
@@ -87,15 +114,17 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null) -> voi
 		await get_tree().scene_changed
 		screen_changed.emit(scene_path)
 		await _warm_shaders(scene_path)
+		await _warm_hazard(scene_path)
 	else:
 		push_error("ScreenManager: cannot load %s (error %d)" % [scene_path, err])
-	if prepared_scene and err == OK and DisplayServer.get_name() != "headless":
+	if (prepared_scene != null or already_black) and err == OK and DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 	# The new screen has drawn (or failed to load): the wait the spinner stood for is over.
 	hide_loading()
 	await _tween_fade(0.0)
 
 	_fade.visible = false
+	_arena_loading_card.hide()
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_is_fading = false
 	_open_next_notice()
@@ -105,27 +134,96 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null) -> voi
 func _warm_shaders(scene_path: String) -> void:
 	if not warm_shaders_on_first_run or _shaders_warmed:
 		return
-	if scene_path != GameState.SCENES[GameState.AppState.RUN]:
+	if not RunLoader.is_run_scene(scene_path):
 		return
 	_shaders_warmed = true
 	var warmup := ShaderWarmup.new()
-	warmup.list = shader_warmup_list
+	# Boot drew the list already in the run's light; the run only adds what lives in its own tree.
+	# A shadow row changed since boot asks for other shader versions, so the list is drawn again.
+	var boot_matches := _boot_warmed_shadow == int(QualitySettings.current(&"shadow_quality"))
+	warmup.list = ShaderWarmupList.new() if boot_matches else shader_warmup_list
+	warmup.live_root = get_tree().current_scene
 	get_tree().current_scene.add_child(warmup)
 	await warmup.finished
+
+
+func _warm_hazard(scene_path: String) -> void:
+	if not RunLoader.is_run_scene(scene_path) or DisplayServer.get_name() == "headless":
+		return
+	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
+	if rig == null:
+		return
+	rig.warm_hazard_capture()
+	if _shaders_warmed or _hazard_shaders_warmed:
+		await RenderingServer.frame_post_draw
+		return
+	_hazard_shaders_warmed = true
+	var list := ShaderWarmupList.new()
+	list.shader_files = PackedStringArray(HAZARD_SHADERS)
+	var warmup := ShaderWarmup.new()
+	warmup.list = list
+	get_tree().current_scene.add_child(warmup)
+	await warmup.finished
+
+## Draws shader_warmup_list under the boot screen, in the run's environment and sun (WarmupStage),
+## so the first run only has its own tree left to warm. Boot waits for it.
+func warm_at_boot() -> void:
+	if not warm_shaders_on_first_run or _shaders_warmed or _boot_warmed_shadow >= 0:
+		return
+	var stage := WarmupStage.new()
+	stage.list = shader_warmup_list
+	get_tree().current_scene.add_child(stage)
+	await stage.finished
+	_boot_warmed_shadow = int(QualitySettings.current(&"shadow_quality"))
+
+## Starts RunPreload once per launch; boot calls it.
+func start_preload() -> void:
+	if not preload_on_boot or run_preload != null:
+		return
+	run_preload = RunPreload.new()
+	run_preload.list = shader_warmup_list
+	add_child(run_preload)
+
+## Loads what RunPreload has not reached yet, while the screen is covered before the run.
+func finish_preload() -> void:
+	if run_preload != null and not run_preload.is_done():
+		run_preload.finish()
 
 func is_fading() -> bool:
 	return _is_fading
 
-## Shows the dot spinner in the bottom-right corner, after its short delay. On the Web build only the
-## HTML copy in game_web.html shows: it keeps turning while the page's main thread is busy.
-func show_loading() -> void:
-	if _loading_shown:
+func wait_for_arena_load(status: Callable) -> void:
+	_arena_loading_card.show_random_entry()
+	_arena_loading_card.modulate.a = 0.0
+	show_loading(true)
+	var fade_in := create_tween().set_ignore_time_scale(true)
+	fade_in.tween_property(_arena_loading_card, "modulate:a", 1.0, fade_duration)
+	await fade_in.finished
+
+	# Hold the card while resources load. Finish any extra display time before
+	# swapping scenes so the arena countdown cannot run during that extra wait.
+	var reveal_after := TimeManager.real_time + ARENA_LOADING_MINIMUM_SECONDS
+	if await wait_for_load(status) != ResourceLoader.THREAD_LOAD_LOADED:
+		return
+	while TimeManager.real_time < reveal_after:
+		await get_tree().process_frame
+
+func hide_arena_loading() -> void:
+	var fade_out := create_tween().set_ignore_time_scale(true)
+	fade_out.tween_property(_arena_loading_card, "modulate:a", 0.0, fade_duration)
+	await fade_out.finished
+	_arena_loading_card.hide()
+	hide_loading()
+
+## On Web, the HTML spinner keeps turning while the page's main thread is busy.
+func show_loading(immediate := false) -> void:
+	if _loading_shown and (not immediate or use_html_spinner):
 		return
 	_loading_shown = true
 	if use_html_spinner:
 		JavaScriptBridge.eval("window.gr8ShowLoading && window.gr8ShowLoading()")
 	else:
-		_loading.start()
+		_loading.start(immediate)
 
 func hide_loading() -> void:
 	_loading_shown = false
@@ -258,4 +356,6 @@ func _tween_fade(target_alpha: float) -> void:
 	var tween := create_tween()
 	tween.set_ignore_time_scale(true)
 	tween.tween_property(_fade, "color:a", target_alpha, fade_duration)
+	if _arena_loading_card.visible and target_alpha == 0.0:
+		tween.parallel().tween_property(_arena_loading_card, "modulate:a", 0.0, fade_duration)
 	await tween.finished

@@ -8,7 +8,6 @@ const GRASS := preload("res://art/materials/env_grass.tres")
 const TOWERS := [
 	[preload("res://entities/tower/arrow.tscn"), null],
 	[preload("res://entities/tower/cannon.tscn"), preload("res://contents/assets/towers/cannon_tower_model.tscn")],
-	[preload("res://entities/tower/barricade.tscn"), preload("res://contents/assets/towers/barricade_tower_model.tscn")],
 ]
 
 var _pass := 0

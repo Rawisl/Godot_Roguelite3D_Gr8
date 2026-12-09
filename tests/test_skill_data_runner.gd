@@ -8,11 +8,10 @@ const SWORD_WAVE: SkillData = preload("res://data/skills/sword_wave.tres")
 const FIREBOMB: SkillData = preload("res://data/skills/firebomb.tres")
 const SHARPNESS: SkillData = preload("res://data/skills/sharpness.tres")
 const VITALITY: SkillData = preload("res://data/skills/vitality.tres")
-const HEAL_STATION: SkillData = preload("res://data/skills/heal_station.tres")
 const ARMORED: SkillData = preload("res://data/skills/armored.tres")
 const LIFESTEAL: SkillData = preload("res://data/skills/lifesteal.tres")
 const MASTERY: SkillData = preload("res://data/skills/mastery.tres")
-const SKILLS: Array[SkillData] = [WHIRLWIND, SWORD_WAVE, FIREBOMB, SHARPNESS, VITALITY, HEAL_STATION, ARMORED, LIFESTEAL, MASTERY]
+const SKILLS: Array[SkillData] = [WHIRLWIND, SWORD_WAVE, FIREBOMB, SHARPNESS, VITALITY, ARMORED, LIFESTEAL, MASTERY]
 
 ## Off when driven from the editor or godot-mcp, so results can still be read.
 @export var quit_when_done := true
@@ -74,18 +73,18 @@ func test_max_level() -> void:
 
 func test_get_value() -> void:
 	# Expected numbers come from the sample table, not from GameConfig.
-	assert_true(is_equal_approx(WHIRLWIND.get_value(&"damage", 1), 30.0), "whirlwind damage lv1 = 30")
-	assert_true(is_equal_approx(WHIRLWIND.get_value(&"damage", 2), 38.0), "whirlwind damage lv2 = 38")
-	assert_true(is_equal_approx(WHIRLWIND.get_value(&"damage", 3), 46.0), "whirlwind damage lv3 = 46")
+	assert_true(is_equal_approx(WHIRLWIND.get_value(&"damage", 1), 150.0), "whirlwind damage lv1 = 150%")
+	assert_true(is_equal_approx(WHIRLWIND.get_value(&"damage", 2), 190.0), "whirlwind damage lv2 = 190%")
+	assert_true(is_equal_approx(WHIRLWIND.get_value(&"damage", 3), 230.0), "whirlwind damage lv3 = 230%")
 	assert_true(WHIRLWIND.get_value(&"damage", 0) == 0.0, "level 0 gives 0.0 (skill not owned)")
 	assert_true(WHIRLWIND.get_value(&"damage", -1) == 0.0, "negative level gives 0.0")
-	assert_true(is_equal_approx(WHIRLWIND.get_value(&"damage", 4), 46.0), "level 4 clamps to last")
+	assert_true(is_equal_approx(WHIRLWIND.get_value(&"damage", 4), 230.0), "level 4 clamps to last")
 	assert_true(WHIRLWIND.get_value(&"missing", 1) == 0.0, "missing key returns 0.0")
 	var d := _make_skill(&"bad", SkillData.Kind.PASSIVE)
 	d.values = {&"x": PackedFloat32Array([1.0])}
 	assert_true(d.validate().size() == 1, "validate flags wrong value count")
 	# Passive and stat numbers live in the stat card table, not in SkillData.
-	for card: SkillData in [SHARPNESS, VITALITY, HEAL_STATION, ARMORED, LIFESTEAL, MASTERY]:
+	for card: SkillData in [SHARPNESS, VITALITY, ARMORED, LIFESTEAL, MASTERY]:
 		assert_true(not card.values.is_empty() and card.validate().is_empty(), "%s has valid balance values" % card.id)
 
 func test_new_state() -> void:
@@ -172,7 +171,6 @@ func test_event_bus_signals() -> void:
 	var expected := {
 		&"xp_changed": 4, &"level_up": 2, &"reward_offered": 2,
 		&"reward_picked": 3, &"skill_slots_changed": 3, &"aura_changed": 1,
-		&"heal_tower_hp_changed": 3,
 	}
 	for sig: StringName in expected:
 		assert_true(EventBus.has_signal(sig), "EventBus has %s" % sig)

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SkillData" format=3 uid="uid://bttcyfudf20c8"]
+; AUTO-GENERATED from balance/balance.xlsx by tools/balance/generate.py. Edit the table, not this file.
+
+[ext_resource type="Script" uid="uid://bpmylfxrdyoyc" path="res://common/skill_data.gd" id="1_v4x27"]
+[ext_resource type="Texture2D" uid="uid://yortltbxqn8k" path="res://art/icons/skills/gravity_well_icon.png" id="2_icon"]
+[ext_resource type="Texture2D" uid="uid://dw03p8pxvrc02" path="res://art/icons/skills/gravity_well_icon_plain.png" id="3_plain"]
+
+[resource]
+script = ExtResource("1_v4x27")
+id = &"gravity_well"
+name_key = &"skill.gravity_well.name"
+description_key = &"skill.gravity_well.desc"
+icon = ExtResource("2_icon")
+icon_plain = ExtResource("3_plain")
+damage_type = 3
+values = Dictionary[StringName, PackedFloat32Array]({
+&"cast_range": PackedFloat32Array(13, 13, 13),
+&"cooldown": PackedFloat32Array(14, 13, 12),
+&"damage": PackedFloat32Array(450, 550, 650),
+&"pull_speed": PackedFloat32Array(6, 6, 6),
+&"radius": PackedFloat32Array(10, 10, 10)
+})

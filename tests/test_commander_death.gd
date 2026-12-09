@@ -36,14 +36,6 @@ func _run() -> void:
 	_check("no second death after more damage", _died_count == 1)
 	c.free()
 
-	# Commander mode is invulnerable.
-	c = _spawn()
-	EventBus.commander_mode_changed.emit(&"COMMANDER")
-	_hit(c, 500)
-	_hit(c, 500, Enums.DamageType.TRUE)
-	_check("commander mode takes no damage", c.health.hp == c.health.max_hp and not c.is_dead)
-	c.free()
-
 	# Death while stunned.
 	c = _spawn()
 	c.apply_stun(1.0)

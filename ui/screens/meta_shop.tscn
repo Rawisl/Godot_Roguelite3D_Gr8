@@ -16,7 +16,8 @@
 [ext_resource type="Script" path="res://ui/screens/shop_mystery_traveller.gd" id="traveller"]
 [ext_resource type="Script" path="res://ui/screens/shop_counter_sign.gd" id="shop_sign"]
 [ext_resource type="Resource" path="res://data/config/meta_shop/cmd_level_cap.tres" id="7_i4"]
-[ext_resource type="Resource" path="res://data/config/meta_shop/sell_refund.tres" id="8_i5"]
+[ext_resource type="Resource" path="res://data/config/meta_shop/extra_towers.tres" id="8_i5"]
+[ext_resource type="Resource" path="res://data/config/meta_shop/start_gold.tres" id="9_i6"]
 [ext_resource type="Theme" path="res://ui/screens/wood_theme_vi.tres" id="wood"]
 [ext_resource type="Script" path="res://ui/screens/castle_frame.gd" id="frame"]
 [ext_resource type="Script" uid="uid://bn2xn25tjibhx" path="res://systems/economy/meta_shop_service.gd" id="10_service"]
@@ -52,7 +53,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("wood")
 script = ExtResource("1_8sgkt")
-items = Array[ExtResource("2_prtp2")]([ExtResource("3_i0"), ExtResource("4_i1"), ExtResource("5_i2"), ExtResource("6_i3"), ExtResource("7_i4"), ExtResource("8_i5")])
+items = Array[ExtResource("2_prtp2")]([ExtResource("3_i0"), ExtResource("4_i1"), ExtResource("5_i2"), ExtResource("6_i3"), ExtResource("7_i4"), ExtResource("8_i5"), ExtResource("9_i6")])
 
 [node name="Background" type="Control" parent="."]
 unique_name_in_owner = true
@@ -80,7 +81,6 @@ unique_name_in_owner = true
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_default_cursor_shape = 2
-accessibility_name = "Gian hàng của cáo"
 script = ExtResource("stall_button")
 
 [node name="Header" type="HBoxContainer" parent="Background"]
@@ -207,7 +207,6 @@ unique_name_in_owner = true
 size_flags_vertical = 4
 custom_minimum_size = Vector2(72, 84)
 mouse_default_cursor_shape = 2
-accessibility_name = "Gian trước"
 script = ExtResource("page_arrow")
 points_left = true
 
@@ -222,7 +221,6 @@ unique_name_in_owner = true
 size_flags_vertical = 4
 custom_minimum_size = Vector2(72, 84)
 mouse_default_cursor_shape = 2
-accessibility_name = "Gian sau"
 script = ExtResource("page_arrow")
 
 [node name="Row1" parent="Margin/Columns/VBoxContainer/Panel/Inner/Deck/Rows" unique_id=1739300014 instance=ExtResource("2_row")]
@@ -238,6 +236,12 @@ layout_mode = 2
 layout_mode = 2
 
 [node name="Row5" parent="Margin/Columns/VBoxContainer/Panel/Inner/Deck/Rows" unique_id=1739300020 instance=ExtResource("2_row")]
+layout_mode = 2
+
+[node name="Row6" parent="Margin/Columns/VBoxContainer/Panel/Inner/Deck/Rows" unique_id=1739300021 instance=ExtResource("2_row")]
+layout_mode = 2
+
+[node name="Row7" parent="Margin/Columns/VBoxContainer/Panel/Inner/Deck/Rows" unique_id=1739300022 instance=ExtResource("2_row")]
 layout_mode = 2
 
 [node name="Back" type="Button" parent="Margin/Columns/VBoxContainer" unique_id=810106182]

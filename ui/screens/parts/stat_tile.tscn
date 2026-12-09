@@ -1,60 +1,30 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://ui/screens/parts/stat_tile.gd" id="1_tile"]
-[ext_resource type="Script" path="res://ui/screens/parts/end_icon.gd" id="2_icon"]
-[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Bold.ttf" id="3_bold"]
+[ext_resource type="Script" uid="uid://cfh2tkbdx5kkx" path="res://ui/screens/parts/stat_tile.gd" id="1_tile"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Bold.ttf" id="2_bold"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf" id="3_semi"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_chip"]
-content_margin_left = 16.0
-content_margin_top = 12.0
-content_margin_right = 16.0
-content_margin_bottom = 12.0
-bg_color = Color(0.12156863, 0.22745098, 0.15294118, 1)
-corner_radius_top_left = 20
-corner_radius_top_right = 20
-corner_radius_bottom_right = 20
-corner_radius_bottom_left = 20
-
-[node name="StatTile" type="PanelContainer"]
-custom_minimum_size = Vector2(0, 92)
+[node name="StatTile" type="VBoxContainer"]
 size_flags_horizontal = 3
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_chip")
+theme_override_constants/separation = 2
 script = ExtResource("1_tile")
 
-[node name="Row" type="HBoxContainer" parent="."]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 16
-
-[node name="Icon" type="Control" parent="Row"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(60, 60)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-script = ExtResource("2_icon")
-
-[node name="Text" type="VBoxContainer" parent="Row"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-mouse_filter = 2
-theme_override_constants/separation = 0
-
-[node name="Value" type="Label" parent="Row/Text"]
+[node name="Value" type="Label" parent="."]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.9490196, 0.9372549, 0.9019608, 1)
-theme_override_fonts/font = ExtResource("3_bold")
-theme_override_font_sizes/font_size = 34
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_fonts/font = ExtResource("2_bold")
+theme_override_font_sizes/font_size = 44
 text = "0"
-text_overrun_behavior = 3
+horizontal_alignment = 1
 
-[node name="Name" type="Label" parent="Row/Text"]
+[node name="Name" type="Label" parent="."]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.8117647, 0.9254902, 0.8039216, 1)
+theme_override_colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
+theme_override_fonts/font = ExtResource("3_semi")
 theme_override_font_sizes/font_size = 20
 text = "Name"
-text_overrun_behavior = 3
+horizontal_alignment = 1
+autowrap_mode = 3

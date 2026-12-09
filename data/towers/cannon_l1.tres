@@ -5,11 +5,14 @@
 
 [resource]
 script = ExtResource("1_s78sd")
-build_cost = 45
 max_hp = 150
 damage = 35
-attack_range = 12
+attack_range = 15
 fire_rate = 0.4
 splash_radius = 2.5
 aggro_weight = 1
+arrows_per_volley = 1
+volley_gap = 0.12
+projectile_scale = 1
+build_cost = 45
 metadata/_custom_type_script = "uid://dhh3dg0ixuheg"

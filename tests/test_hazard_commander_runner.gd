@@ -5,7 +5,6 @@ var fails := 0
 var _deaths := 0
 var _run_ends := 0
 var _zero_hp_reports := 0
-var _denied: StringName = &""
 var _run_state: RunState
 var _commander: CharacterBody3D
 
@@ -16,7 +15,6 @@ func _ready() -> void:
 		if hp == 0:
 			_zero_hp_reports += 1)
 	EventBus.run_ended.connect(func(_type: StringName, _summary: Dictionary) -> void: _run_ends += 1)
-	EventBus.mode_switch_denied.connect(func(reason: StringName, _left: float) -> void: _denied = reason)
 	_run_state = RunState.new()
 	add_child(_run_state)
 	_commander = preload("res://entities/commander/commander.tscn").instantiate()
@@ -52,11 +50,11 @@ func assert_true(condition: bool, label: String) -> void:
 
 func _enter() -> void:
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-	EventBus.hazard_trial_entered.emit(1, [&"grunt"])
+	EventBus.hazard_trial_entered.emit(1, [&"bulwark"])
 
 
 func _leave() -> void:
-	EventBus.hazard_trial_exited.emit(&"LEFT", 0, 0, 0.0, 0)
+	EventBus.hazard_trial_exited.emit(HazardTrial.BOSS_DIED, 0, 0, 0.0, 0)
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 
 
@@ -88,71 +86,26 @@ func test_snapshot_and_locks() -> void:
 	var health: HealthComponent = _commander.health
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	health.restore_state(70.0, 100, 0.25)
-	_commander.stat_block.set_add(&"sword_damage", &"snapshot_test", 3.0)
-	_commander.skill_runner.set_skill_level(&"whirlwind", 1)
-	var skills: Dictionary = _commander.skill_runner.export_state()
-	skills["cooldowns"][&"whirlwind"] = 4.5
-	_commander.skill_runner.import_state(skills)
 	_commander._dodge_cooldown_timer = 1.25
-	_commander._battle_cry_cd_timer = 7.5
-	_commander._mode_switch.cooldown_left = 2.5
-	_run_state.chain_cd = 3.0
-	var stats: Dictionary = _commander.stat_block.export_state()
-	EventBus.hazard_trial_entered.emit(1, [&"grunt"])
-	assert_true(_commander.hazard_trial_state.is_in_room() and not _run_state.hazard_session.is_empty(), "entry stores the snapshot in RunState")
-	EventBus.hazard_trial_entered.emit(1, [&"grunt"])
-	assert_true(_run_state.hazard_session["hp"] == 70.0, "duplicate entry preserves the original snapshot")
+	EventBus.hazard_trial_entered.emit(1, [&"bulwark"])
+	assert_true(_commander.hazard_trial_state.is_in_room() and not _run_state.hazard_session.is_empty(), "entry marks the room in RunState")
+	assert_true(health.hp == 70 and _commander._dodge_cooldown_timer == 1.25, "entry keeps the real HP and cooldowns")
 	_commander.take_damage(DamageInfo.new(50, Enums.DamageType.TRUE))
 	assert_true(health.hp == 20, "room damage is applied")
 	assert_true(_commander._ground_actions_allowed(), "room allows movement and combat commands")
-	_commander._mode_switch.request()
-	assert_true(_denied == ModeSwitch.DENIED_HAZARD and not _commander.is_recalling(), "Tab refuses Recall with HAZARD reason")
 	var repair := _commander.get_node("EmergencyRepair") as EmergencyRepair
 	assert_true(not repair.is_near_fortress(), "The room is never near the Fortress, so the repair is refused there")
-	var heal := _commander.get_node("HealChannel") as HealChannel
-	for state in Enums.WaveState.keys():
-		if state == "HAZARD_TRIAL":
-			continue
-		EventBus.state_changed.emit(StringName(state), GameState.wave_state)
-		assert_true(heal.get_block_reason() == &"WAVE_STATE", "%s refuses station healing" % state)
-	_commander.stat_block.set_add(&"sword_damage", &"snapshot_test", 99.0)
-	_commander.stat_block.set_mul(&"sword_range", &"room_only", 2.0)
-	_commander.skill_runner.set_skill_level(&"whirlwind", 3)
-	_commander.skill_runner.set_skill_level(&"firebomb", 1)
-	_commander.skill_runner.tick(2.0)
-	_commander._dodge_cooldown_timer = 0.0
-	_commander._battle_cry_cd_timer = 0.0
-	_commander._mode_switch.cooldown_left = 0.0
-	_commander.is_stunned = true
 	_run_state.equipped_weapon = &"swift"
 	_commander._apply_weapon(&"swift")
-	_run_state.chain_cd = 0.0
-	var restored_chain: Array[Vector2] = []
-	var capture := func(id: StringName, remaining: float, total: float) -> void:
-		if id == &"chain_lightning":
-			restored_chain.append(Vector2(remaining, total))
-	EventBus.skill_cooldown_changed.connect(capture)
 	_leave()
-	EventBus.skill_cooldown_changed.disconnect(capture)
-	assert_true(restored_chain == [Vector2(3.0, 5.0)], "room exit refreshes the shared cooldown with another weapon equipped")
-	assert_true(health.hp == 55 and health.max_hp == 100 and health.dot_remainder == 0.25, "50 damage in the room costs 15 outside HP and preserves DoT remainder")
+	assert_true(health.hp == 20 and health.max_hp == 100 and health.dot_remainder == 0.25,
+		"damage taken in the room stays: the fight uses the real HP, with no copy and no penalty")
 	assert_true(_run_state.equipped_weapon == &"swift" and is_equal_approx(_commander.get_stat(&"sword_range", 2.2), 2.2 * 0.7),
 		"the weapon changed in the room stays in hand with its range")
 	_run_state.equipped_weapon = &"sword_base"
 	_commander._apply_weapon(&"sword_base")
-	assert_true(_modifiers(_commander.stat_block.export_state()) == _modifiers(stats), "deep StatBlock snapshot survives room mutations")
-	assert_true(_commander.skill_runner.export_state() == skills, "skill slots, levels and cooldowns restored")
-	assert_true(_commander._dodge_cooldown_timer == 1.25 and _commander._battle_cry_cd_timer == 7.5 and _commander._mode_switch.cooldown_left == 2.5, "commander and mode cooldowns restored")
-	assert_true(not _commander.is_stunned and _run_state.chain_cd == 3.0, "status and chain cooldown restored")
-	assert_true(not DamageCalc.has_cap_hook() and _run_state.hazard_session.is_empty(), "room exit clears cap and session")
-	health.restore_state(69.5, 100, 0.125)
-	_enter_without_prep()
-	health.take_damage(13)
-	_leave()
-	assert_true(health.get_precise_hp() == 66.5, "the penalty rounds down and preserves fractional outside HP")
-	_commander.stat_block.clear_source(&"snapshot_test")
-	_commander.skill_runner.reset()
-
+	assert_true(not _commander.hazard_trial_state.is_in_room() and _run_state.hazard_session.is_empty(), "room exit clears the session")
+	health.restore_state(100.0, 100, 0.0)
 
 
 func test_max_hp_pick_in_room() -> void:
@@ -161,22 +114,16 @@ func test_max_hp_pick_in_room() -> void:
 	var base_max: int = _commander.stat_block.get_max_hp()
 	health.restore_state(60.0, base_max, 0.0)
 	_enter()
-	health.take_damage(20)
 	EventBus.reward_picked.emit(&"vitality", &"PASSIVE", 1)
-	assert_true(health.max_hp == base_max and _commander.stat_block.get_max_hp() == base_max,
-		"a max HP card picked in the room waits until leaving")
-	_leave()
 	var raised: int = _commander.stat_block.get_max_hp()
-	assert_true(raised == base_max + 15 and health.max_hp == raised,
-		"on leaving, the card raises the restored maximum HP: %d / %d" % [health.max_hp, raised])
-	# Outside HP minus the room penalty, then the card's max HP gain.
-	var expected := 60 - floori(GameConfig.hazard_hp_penalty_pct * 20) + 15
-	assert_true(health.hp == expected, "the restored HP gains what the maximum gained, as outside the room: %d, not %d" % [health.hp, expected])
+	assert_true(raised == base_max + 15 and health.max_hp == raised, "a max HP card picked in the room applies at once")
+	_leave()
+	assert_true(health.max_hp == raised, "and stays after the room")
 	_commander.stat_block.clear_source(&"vitality")
 	health.set_max_hp(_commander.stat_block.get_max_hp())
 
 func _enter_without_prep() -> void:
-	EventBus.hazard_trial_entered.emit(1, [&"grunt"])
+	EventBus.hazard_trial_entered.emit(1, [&"bulwark"])
 
 
 func test_room_death() -> void:
@@ -184,38 +131,30 @@ func test_room_death() -> void:
 	_enter_without_prep()
 	_commander.take_damage(DamageInfo.new(1000, Enums.DamageType.TRUE))
 	await get_tree().process_frame
-	assert_true(_commander.health.hp == 0 and not _commander.is_dead, "room death keeps is_dead false")
-	assert_true(_deaths == 0 and _run_ends == 0, "room death emits no commander_died and does not end the run")
+	assert_true(_commander.health.hp == 0 and not _commander.is_dead, "HP 0 in the room waits for HazardTrial to bring the commander out")
+	assert_true(_deaths == 0 and _run_ends == 0, "no commander_died while still in the room")
 	assert_true(_zero_hp_reports == 1, "room death reports zero HP through the existing commander_hp_changed signal")
-	var animator: AnimationPlayer = _commander._anim_player
-	assert_true(animator.current_animation != String(_commander.ANIM_DEATH), "room death does not play the death animation")
-	_leave()
-	assert_true(_commander.health.hp == 49, "room death costs 30% of the 70 HP actually lost")
-	_commander.health.restore_state(5.0, 100, 0.0)
-	_enter_without_prep()
-	_commander.health.heal(95)
-	_commander.health.take_damage(100)
-	_leave()
-	assert_true(_commander.health.hp == 1, "the penalty cannot kill the commander outside")
+	EventBus.hazard_trial_exited.emit(HazardTrial.HERO_DIED, 0, 0, 0.0, 0)
+	_commander.die()
+	assert_true(_commander.is_dead and _deaths == 1 and _run_ends == 0, "outside, the fall is a real fall that goes to the revive")
+	_commander.revive()
+	await get_tree().process_frame
+	_commander.town_state.leave()
+	assert_true(not _commander.is_dead and _commander.health.hp == _commander.health.max_hp, "the revive brings the commander back at full HP")
 
 
 func test_outside_recovery_and_level() -> void:
 	var health: HealthComponent = _commander.health
 	health.restore_state(70.0, 100, 0.0)
 	_enter()
-	var room_damage_scale: float = _commander.get_level_damage_scale()
+	var damage_scale: float = _commander.get_level_damage_scale()
 	health.take_damage(20)
-	_commander.hazard_trial_state.heal_outside(0.1)
+	_commander._grant_prep_heal()
 	EventBus.level_up.emit(1, 1)
-	var outside_hp := float(_run_state.hazard_session["hp"])
-	assert_true(outside_hp == 80.0 + _commander.stats.get_level_hp_bonus(1)
-		and health.hp == 50 and health.max_hp == 100
-		and _commander.get_level_damage_scale() == room_damage_scale,
-		"PREP healing and level growth update the outside snapshot only")
+	assert_true(health.hp > 50 and health.max_hp == 100 + _commander.stats.get_level_hp_bonus(1)
+		and _commander.get_level_damage_scale() > damage_scale,
+		"PREP healing and level growth reach the real commander in the room")
 	_leave()
-	assert_true(health.get_precise_hp() == outside_hp - 6.0
-		and _commander.get_level_damage_scale() > room_damage_scale,
-		"leaving applies the penalty after outside recovery and keeps the level growth")
 	EventBus.run_started.emit()
 
 
@@ -262,6 +201,7 @@ func test_damage_sources() -> void:
 		var slot := runner.set_skill_level(id, 1)
 		before = enemy.health.hp
 		runner.activate(slot)
+		_fly_waves(_commander)
 		assert_true(before - enemy.health.hp > 50, "%s applies full damage in the room" % id)
 	var firebomb := runner.set_skill_level(&"firebomb", 1)
 	_commander.aim_point = enemy.global_position
@@ -391,6 +331,7 @@ func test_weapon_effects_outside_hazard() -> void:
 	chain_hits.clear()
 	_run_state.chain_cd = 0.0
 	SwordWaveSkill.cast(_commander, preload("res://data/skills/sword_wave.tres"), 1, 1.0, Vector3.RIGHT)
+	_fly_waves(_commander)
 	assert_true(chain_hits == [nearer, farther], "Sword Wave starts the chain at the nearer enemy")
 	chain_hits.clear()
 	_run_state.chain_cd = 0.0
@@ -429,6 +370,11 @@ func _level_30_scale() -> float:
 	return 1.0 + _commander.stats.damage_growth_per_level * 30
 
 
+## What one skill percent point deals at level 30: the level scale times the base sword damage over 100.
+func _skill_point_30() -> float:
+	return _level_30_scale() * _commander.stats.sword_damage / 100.0
+
+
 func test_direct_skill_damage_at_commander_level() -> void:
 	var whirlwind := preload("res://data/skills/whirlwind.tres")
 	var sword_wave := preload("res://data/skills/sword_wave.tres")
@@ -442,11 +388,12 @@ func test_direct_skill_damage_at_commander_level() -> void:
 		raw_hits.append(info.raw))
 
 	WhirlwindSkill.cast(_commander, whirlwind, 1)
-	assert_true(raw_hits.size() == 1 and is_equal_approx(raw_hits[0], whirlwind.get_value(&"damage", 1) * _level_30_scale()),
+	assert_true(raw_hits.size() == 1 and is_equal_approx(raw_hits[0], whirlwind.get_value(&"damage", 1) * _skill_point_30()),
 		"Whirlwind hit uses level-scaled raw damage")
 	raw_hits.clear()
 	SwordWaveSkill.cast(_commander, sword_wave, 1, 1.0, Vector3.RIGHT)
-	assert_true(raw_hits.size() == 1 and is_equal_approx(raw_hits[0], sword_wave.get_value(&"damage", 1) * _level_30_scale()),
+	_fly_waves(_commander)
+	assert_true(raw_hits.size() == 1 and is_equal_approx(raw_hits[0], sword_wave.get_value(&"damage", 1) * _skill_point_30()),
 		"Sword Wave hit uses level-scaled raw damage")
 	raw_hits.clear()
 	var zone := FirebombZone.new()
@@ -454,14 +401,22 @@ func test_direct_skill_damage_at_commander_level() -> void:
 	add_child(zone)
 	zone.global_position = target.global_position
 	zone.tick(1.0)
-	assert_true(raw_hits.size() == 1 and is_equal_approx(raw_hits[0], firebomb.get_value(&"dps", 1) * _level_30_scale()),
+	assert_true(raw_hits.size() == 1 and is_equal_approx(raw_hits[0], firebomb.get_value(&"dps", 1) * _skill_point_30()),
 		"Firebomb tick uses level-scaled raw damage")
 	zone.free()
 	raw_hits.clear()
-	var channel := BladeTempestSkill.new(_commander, blade_tempest, 1, 1.0)
-	channel.tick(0.01)
-	assert_true(raw_hits.size() == 1 and is_equal_approx(raw_hits[0], blade_tempest.get_value(&"whirl_damage", 1) * _level_30_scale()),
+	var burst := TimedSkill.spawn(BladeTempestSkill.new(), _commander, blade_tempest, 1, 1.0,
+		_commander.global_position) as BladeTempestSkill
+	burst.set_physics_process(false)
+	for i in 60:
+		if not is_instance_valid(burst) or burst.is_queued_for_deletion():
+			break
+		burst.tick(1.0 / 60.0)
+	var whirl_raw := blade_tempest.get_value(&"whirl_damage", 1) * _skill_point_30()
+	assert_true(raw_hits.any(func(raw: float) -> bool: return is_equal_approx(raw, whirl_raw)),
 		"Blade Tempest hit uses level-scaled raw damage")
+	if is_instance_valid(burst):
+		burst.free()
 	target.free()
 	EventBus.run_started.emit()
 
@@ -508,3 +463,15 @@ func test_cleanup() -> void:
 	_commander.remove_child(_commander.hazard_trial_state)
 	assert_true(not DamageCalc.has_cap_hook() and _run_state.hazard_session.is_empty(), "scene exit clears the hook and session")
 	_commander.hazard_trial_state.free()
+
+
+## Flies every Sword Wave sweep beside caster on by seconds of game time. The enemies here are moved
+## by position without a physics frame, so their hurt boxes are pushed to the physics server first.
+func _fly_waves(caster: Node, seconds := 1.0) -> void:
+	for enemy in get_tree().get_nodes_in_group(&"enemy"):
+		var hurt := enemy.get_node_or_null(^"HurtBox") as Area3D
+		if hurt != null:
+			PhysicsServer3D.area_set_transform(hurt.get_rid(), hurt.global_transform)
+	for node in caster.get_parent().get_children():
+		if node is SwordWaveSkill.Sweep and not node.is_queued_for_deletion():
+			node.tick(seconds)

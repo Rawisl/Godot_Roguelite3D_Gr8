@@ -1,0 +1,169 @@
+class_name TimedSkill
+extends Node3D
+## Base of the skills whose hits come over time after the cast (pulls, delayed blows, dashes). It
+## sits beside the caster, ticks on game time (follows x2 / x3, holds while paused) and frees itself
+## when _advance says it is over, when the caster is gone, or, for a gathering cast, when
+## EventBus.skill_cast_interrupted cuts that skill.
+
+const SkillHitOrder = preload("res://systems/skill/skill_hit_order.gd")
+
+var caster: Node3D
+var data: SkillData
+var level: int = 1
+var damage_mult: float = 1.0
+var high_tier: bool = false
+## Game seconds since the cast.
+var elapsed: float = 0.0
+
+## A push out (push_out) leaves enemies this far past the edge, for the half width of their body.
+const PUSH_OUT_MARGIN := 0.5
+
+var _shape: CylinderShape3D
+var _query: HitboxQuery
+
+
+## Adds skill next to the caster at point, set up for this cast. Null when the caster is gone.
+static func spawn(skill: TimedSkill, p_caster: Node3D, p_data: SkillData, p_level: int, p_mult: float,
+		point: Vector3, p_high_tier := false) -> TimedSkill:
+	if p_caster == null or not is_instance_valid(p_caster) or not p_caster.is_inside_tree() or p_data == null:
+		return null
+	var parent := p_caster.get_parent()
+	if parent == null:
+		return null
+	skill.caster = p_caster
+	skill.data = p_data
+	skill.level = p_level
+	skill.damage_mult = p_mult
+	skill.high_tier = p_high_tier
+	skill.name = String(p_data.id).to_pascal_case()
+	parent.add_child(skill)
+	skill.global_position = point
+	return skill
+
+
+func _ready() -> void:
+	if stops_with_cast():
+		EventBus.skill_cast_interrupted.connect(_on_skill_cast_interrupted)
+
+
+func _physics_process(delta: float) -> void:
+	tick(delta)
+
+
+## delta is game time. Steps the skill from the time before to the time after.
+func tick(delta: float) -> void:
+	if is_queued_for_deletion():
+		return
+	if caster == null or not is_instance_valid(caster) or not caster.is_inside_tree():
+		queue_free()
+		return
+	var from := elapsed
+	elapsed += delta
+	if not _advance(from, elapsed):
+		queue_free()
+
+
+## True for a skill whose effect goes when its gathering cast is cut.
+func stops_with_cast() -> bool:
+	return false
+
+
+## Seconds into the cast from which a cut cast no longer takes the effect away
+## (SkillRunner.keep_after); INF when a cut always does.
+func keep_after() -> float:
+	return SkillRunner.keep_after(data.id, high_tier) if data != null else INF
+
+
+## Called instead of freeing when the cast is cut after keep_after(); the effect plays on.
+func _on_cut_kept() -> void:
+	pass
+
+
+## Does what falls between game seconds from (excluded, unless it is 0) and to. False when it is over.
+func _advance(_from: float, _to: float) -> bool:
+	return false
+
+
+func _on_skill_cast_interrupted(skill_id: StringName) -> void:
+	if data == null or skill_id != data.id:
+		return
+	if elapsed >= keep_after():
+		_on_cut_kept()
+		return
+	queue_free()
+
+
+## True when the moment at (seconds after the cast) falls in this step.
+static func crossed(from: float, to: float, at: float) -> bool:
+	return to >= at and (from < at or (from == 0.0 and at == 0.0))
+
+
+func value(key: StringName) -> float:
+	return data.get_value(key, level)
+
+
+## Live, damageable enemies whose hurt box touches the circle of radius round centre, nearest first.
+func targets_in_circle(centre: Vector3, radius: float) -> Array[Node3D]:
+	var result: Array[Node3D] = []
+	var world := get_world_3d()
+	if world == null or radius <= 0.0:
+		return result
+	if _query == null:
+		_shape = SkillGeometry.make_cylinder(radius, data.hit_height)
+		_query = SkillGeometry.make_query(_shape, data.id)
+	SkillGeometry.set_cylinder(_shape, radius, data.hit_height)
+	var hits := _query.hit(world.direct_space_state, SkillGeometry.standing_transform(centre, data.hit_height))
+	return SkillGeometry.damageable(SkillHitOrder.order(hits, caster, SkillHitOrder.caster_aim(caster)))
+
+
+## A skill hit of base_damage on enemy, pushed the way dir points.
+func hit(enemy: Node3D, base_damage: float, dir: Vector3) -> void:
+	enemy.call(&"take_damage", DamageInfo.skill_hit(base_damage, damage_mult, data.damage_type, caster, dir))
+
+
+## Ground-plane direction from centre to the enemy, forward when they overlap.
+static func flat_dir(centre: Vector3, enemy: Node3D) -> Vector3:
+	var offset := enemy.global_position - centre
+	offset.y = 0.0
+	return offset.normalized() if not offset.is_zero_approx() else Vector3.FORWARD
+
+
+## Slides every enemy in targets straight out from centre until it stands out_radius metres plus
+## its body away, over duration seconds. Enemies already outside, or that cannot be moved, stay.
+static func push_out(targets: Array[Node3D], centre: Vector3, out_radius: float, duration: float) -> void:
+	for enemy in targets:
+		if not enemy.has_method(&"apply_skill_slide"):
+			continue
+		var offset := enemy.global_position - centre
+		offset.y = 0.0
+		var distance := offset.length()
+		var room := out_radius + PUSH_OUT_MARGIN - distance
+		if room <= 0.0:
+			continue
+		var dir := offset / distance if distance > 0.01 else Vector3.FORWARD
+		enemy.call(&"apply_skill_slide", dir * room, duration)
+
+
+## Calls step after seconds of game time, unless node is gone by then.
+static func later(node: Node, seconds: float, step: Callable) -> void:
+	if node == null or not node.is_inside_tree():
+		return
+	var ref: WeakRef = weakref(node)
+	node.get_tree().create_timer(seconds, false).timeout.connect(func() -> void:
+		var alive: Object = ref.get_ref()
+		if alive != null and (alive as Node).is_inside_tree():
+			step.call())
+
+
+## Slides every enemy in targets step metres towards centre over duration seconds, stopping
+## stop_at metres short of it. Enemies that cannot be moved are left where they are.
+static func pull_towards(targets: Array[Node3D], centre: Vector3, step: float, duration: float, stop_at := 0.5) -> void:
+	for enemy in targets:
+		if not enemy.has_method(&"apply_skill_slide"):
+			continue
+		var offset := centre - enemy.global_position
+		offset.y = 0.0
+		var room := offset.length() - stop_at
+		if room <= 0.0:
+			continue
+		enemy.call(&"apply_skill_slide", offset.normalized() * minf(step, room), duration)

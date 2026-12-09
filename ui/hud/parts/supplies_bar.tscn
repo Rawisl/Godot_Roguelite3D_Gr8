@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/hud/parts/supplies_bar.gd" id="1_bar"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/supply_slot.tscn" id="2_slot"]
+[ext_resource type="Texture2D" path="res://art/icons/ui/potion_icon.svg" id="3_potion"]
+[ext_resource type="Texture2D" path="res://art/icons/ui/scroll_icon.svg" id="4_scroll"]
+
+[node name="SuppliesBar" type="HBoxContainer"]
+offset_right = 180.0
+offset_bottom = 84.0
+mouse_filter = 2
+theme_override_constants/separation = 12
+script = ExtResource("1_bar")
+
+[node name="PotionSlot" parent="." instance=ExtResource("2_slot")]
+unique_name_in_owner = true
+layout_mode = 2
+action = &"use_potion"
+name_key = &"hud.shop.potion"
+
+[node name="Icon" parent="PotionSlot" index="0"]
+texture = ExtResource("3_potion")
+
+[node name="ScrollSlot" parent="." instance=ExtResource("2_slot")]
+unique_name_in_owner = true
+layout_mode = 2
+action = &"use_scroll"
+name_key = &"hud.shop.scroll"
+
+[node name="Icon" parent="ScrollSlot" index="0"]
+texture = ExtResource("4_scroll")

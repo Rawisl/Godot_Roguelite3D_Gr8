@@ -3,8 +3,8 @@ extends BossData
 
 ## Skeletal Centipede: model scale, move numbers and AI weights on top of the shared boss fields.
 ## Every distance, speed and size marked "(body)" is the value at model_scale 1. The attacks hurt
-## through hitbox shapes (the scythe blades, the roll disc, the spit sector, the pool disc); the
-## slash range and arc below only tell the AI how far a swing reaches. The boss reads
+## through hitbox shapes (the claw boxes, the roll disc, the spit sector, the pool disc); the
+## slash range below only tells the AI how far a swing reaches a structure. The boss reads
 ## them through body() so a bigger or smaller model keeps the same proportions; times, damage and
 ## the speed caps (which are set by the size of the lane, not of the boss) are not scaled.
 ## The stomp and triple stomp fields of BossData are not used by this boss.
@@ -19,10 +19,17 @@ extends BossData
 @export var roll_ring_center: Vector3 = Vector3(0.0, 0.0, 0.375)
 
 @export_group("Hitboxes")
-## Volume of each scythe blade in the space of its bone, at model_scale 1 (the boss scales it).
-## The bone's own axis runs along the blade, so a capsule along Y covers it.
-@export var scythe_hitbox_l: HitShape
-@export var scythe_hitbox_r: HitShape
+## (body) Box each swing hurts, in the boss's own space (+Z ahead, +X the boss's left), fixed where
+## the boss stands when its telegraph goes out: the right claw's swing, the left claw's and the
+## heavy swing with both. Laid on the swing measured by tools/anim/measure_boss_strikes.gd: the near
+## face at the front of the body, the far face where the claw's downstroke reaches furthest, the
+## sides where the claw starts high and ends crossed, from the floor up to about 5.5 m at scale 3.
+@export var claw_box_right: HitShape
+@export var claw_box_left: HitShape
+@export var claw_box_both: HitShape
+## Clip seconds the claw box shows on the ground before a combo hit opens. The single swings show
+## it from the start of the clip.
+@export var claw_telegraph_lead: float = 0.35
 ## Which scythes hurt in each combo hit window, one entry per window: 1 left, 2 right, 3 both.
 ## The swings alternate right, left and end with both.
 @export var combo_hit_arms: PackedInt32Array = PackedInt32Array([2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 3])
@@ -42,7 +49,7 @@ extends BossData
 ## Share of the slash reach (body) at which the boss starts hitting a structure: the walk-up stops
 ## closer than the slash can reach, so a swing never falls short.
 @export var structure_reach_share: float = 0.8
-## Seconds a tower or Barricade holds the boss back in a row while it chases the commander before
+## Seconds a tower holds the boss back in a row while it chases the commander before
 ## it turns on that structure.
 @export var blocked_retarget_time: float = 0.85
 ## A frame where the boss touches a structure and walks less than this share of its walk speed
@@ -93,11 +100,13 @@ extends BossData
 @export var fx_spit_speed_scale: float = 0.6
 
 @export_group("Slash")
-## (body) Sector in front of the boss that the AI treats as within a swing's reach. A commander on
-## the right half gets the first swing, on the left half the second, and dead ahead
-## (slash_center_deg) the heavy third swing. The swing itself hurts what its scythes touch.
+## (body) How far a swing reaches a structure. The commander counts as in reach inside the claw box
+## of the heavy swing (claw_box_both); one on the right half gets the first swing, on the left half
+## the second, and dead ahead (slash_center_deg) the heavy third swing.
 @export var slash_range: float = 1.55
 @export var slash_arc_deg: float = 120.0
+## (body) The single swings step this far ahead before the claw comes down (about 0.4 m at scale 3).
+@export var slash_step: float = 0.135
 @export var slash_center_deg: float = 12.0
 ## Clip seconds in which the swing can hit (start, end).
 @export var slash_hit_window: Vector2 = Vector2(0.6, 0.8167)

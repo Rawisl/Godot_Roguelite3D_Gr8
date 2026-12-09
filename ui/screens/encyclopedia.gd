@@ -1,7 +1,7 @@
 extends Control
 ## Encyclopedia: an index on the left, a pinned sheet on the right. Opened over the main menu (on
-## the dialog layer) or over Pause (on the pause layer, with the run frozen); Back, Esc and
-## cancel() take the sheet down and free it.
+## the dialog layer) or over Pause (on the pause layer, with the run frozen). It opens on the first
+## page it can show; Back, Esc and cancel() close it at once.
 
 signal transition_finished
 signal closed
@@ -11,17 +11,16 @@ const STONE := preload("res://contents/assets/environment/menu_room/textures/wal
 const TYPE := preload("res://ui/theme/fonts/castle_serif_vi.tres")
 # Edited from xkeril's CC0 recording "Turning page (heavy paper)", freesound.org/s/856497.
 const PLACE := preload("res://audio/sfx/paper_place.wav")
-const FALL := preload("res://audio/sfx/paper_fall.wav")
 const STRIKE := preload("res://audio/sfx/nail_strike.wav")
-const PULL := preload("res://audio/sfx/nail_pull.wav")
 
 const INDEX := preload("res://ui/screens/encyclopedia_index.gd").INDEX
+## Index group of the weapon pages; warm_up() lays out one of them.
+const WEAPON_GROUP := "panel.weapon.title"
 ## A local, Git-ignored flag can show every page for layout review without changing the save.
 const PREVIEW_FLAG := "res://.godot/encyclopedia_preview.flag"
 
 @onready var sheet = %Sheet
 @onready var entries: VBoxContainer = %Entries
-var index_font := TYPE.duplicate() as FontVariation
 var expanded := ""
 var target := ""
 var target_group := ""
@@ -36,7 +35,6 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	preview_all_pages = FileAccess.file_exists(PREVIEW_FLAG)
 	sheet.content.preview_all_pages = preview_all_pages
-	index_font.variation_embolden = 0.8
 	$Title.text = tr(&"encyclopedia.bach_khoa_toan_thu")
 	$Back.text = tr(&"menu.back")
 	$Back.pressed.connect(go_back)
@@ -58,6 +56,23 @@ func _ready() -> void:
 	BookDiscovery.changed.connect(_update_index)
 	_update_index()
 	groups["encyclopedia.huong_dan_choi"].grab_focus()
+	# open_page() right after opening wins; otherwise the sheet comes up on the first page.
+	_open_first_page.call_deferred()
+
+func _open_first_page() -> void:
+	if not target.is_empty() or leaving:
+		return
+	for group: String in INDEX:
+		if not _group_known(group):
+			continue
+		if INDEX[group].is_empty():
+			_pick_leaf(group, group)
+			return
+		for item: String in INDEX[group]:
+			if preview_all_pages or BookDiscovery.known(group, item):
+				expanded = group
+				_pick_leaf(group, item)
+				return
 
 func _button(caption: String, child: bool) -> Button:
 	var b := Button.new()
@@ -68,9 +83,9 @@ func _button(caption: String, child: bool) -> Button:
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.custom_minimum_size.y = 58
 	b.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-	b.add_theme_font_override("font", index_font)
+	b.add_theme_font_override("font", TYPE)
 	b.add_theme_font_size_override("font_size", 32)
-	b.add_theme_constant_override("outline_size", 6)
+	b.add_theme_constant_override("outline_size", 4)
 	b.add_theme_color_override("font_outline_color", Color.BLACK)
 	b.add_theme_color_override("font_color", Color("#fff1d9"))
 	b.add_theme_color_override("font_focus_color", Color("#ffe3a5"))
@@ -143,7 +158,7 @@ func _transition() -> void:
 	if not sheet.visible:
 		sheet.scroll.modulate.a = 0.0
 		sheet.show()
-		await _slide(true)
+		await _slide()
 		# Back or Esc while the sheet comes in stops before the nails go in.
 		for i in 2:
 			if leaving:
@@ -188,37 +203,31 @@ func _pick_view(index: int) -> void:
 
 func _pin(index: int, value: float) -> void:
 	var tween := create_tween()
-	tween.tween_method(sheet.set_pin.bind(index), float(sheet.pins[index]), value, 0.32 if value == 0.0 else 0.25)
+	tween.tween_method(sheet.set_pin.bind(index), float(sheet.pins[index]), value, 0.25)
 	await tween.finished
 
-func _slide(arriving: bool) -> void:
-	$PaperSound.stream = PLACE if arriving else FALL
+## The sheet drops onto the board when the book opens.
+func _slide() -> void:
+	$PaperSound.stream = PLACE
 	$PaperSound.pitch_scale = 1.23
 	$PaperSound.play()
 	var reduced: bool = GameState.get_setting(&"reduced_motion", false)
-	var travel := 0.68 if arriving else 1.02
-	_pose(0.0, arriving, reduced)
+	_pose(0.0, reduced)
 	var tween := create_tween()
-	tween.tween_method(_pose.bind(arriving, reduced), 0.0, 1.0, travel)
+	tween.tween_method(_pose.bind(reduced), 0.0, 1.0, 0.68)
 	await tween.finished
 
-func _pose(t: float, arriving: bool, reduced: bool) -> void:
-	var loose := 1.0 - smoothstep(0.0, 1.0, t) if arriving else t
+func _pose(t: float, reduced: bool) -> void:
+	var loose := 1.0 - smoothstep(0.0, 1.0, t)
 	var drift := 0.0
 	var drop := 0.0
 	var twist := 0.0
 	var curl := 0.0
 	if not reduced:
-		if arriving:
-			drop = loose * 0.16
-			drift = loose * 0.04
-			twist = loose * -0.08
-			curl = loose * 0.85 + sin(t * PI) * 0.16
-		else:
-			drop = t * t * 1.15
-			drift = sin(t * TAU) * t * 0.09
-			twist = sin(t * TAU * 1.4) * t * 0.19
-			curl = t * (0.5 + 0.8 * sin(t * TAU * 1.6))
+		drop = loose * 0.16
+		drift = loose * 0.04
+		twist = loose * -0.08
+		curl = loose * 0.85 + sin(t * PI) * 0.16
 	sheet.pivot_offset = Vector2(sheet.size.x * 0.5, 0)
 	sheet.rotation = twist
 	sheet.scale = Vector2(1.0, 1.0 - curl * 0.22)
@@ -227,7 +236,7 @@ func _pose(t: float, arriving: bool, reduced: bool) -> void:
 	sheet.offset_right = sheet.offset_left
 	sheet.offset_top = size.y * drop
 	sheet.offset_bottom = sheet.offset_top
-	sheet.modulate.a = smoothstep(0.0, 0.26, t) if arriving else 1.0 - smoothstep(0.66, 1.0, t)
+	sheet.modulate.a = smoothstep(0.0, 0.26, t)
 
 func _sound(clip: AudioStream) -> void:
 	$Hardware.stream = clip
@@ -256,20 +265,25 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		go_back()
 
+## Called by ShaderWarmup on a copy built under the run's white screen and never opened: lays out
+## a dropped weapon's page without the slide, sounds or read mark, so the first guide page a boss
+## drop opens finds its fonts and art drawn.
+func warm_up() -> void:
+	leaving = true
+	# _ready() gave the index the focus; the run keeps its own.
+	get_viewport().gui_release_focus()
+	var weapons: Array = INDEX.get(WEAPON_GROUP, [])
+	if weapons.is_empty():
+		return
+	sheet.scroll.modulate.a = 1.0
+	sheet.show()
+	sheet.set_page(WEAPON_GROUP, weapons[mini(1, weapons.size() - 1)])
+
 func go_back() -> void:
 	if leaving:
 		return
+	# No take-down animation: the book closes on the press. Its tweens die with it.
 	leaving = true
-	if moving:
-		await transition_finished
-	if sheet.visible:
-		for i in [1, 0]:
-			if sheet.pins[i] <= 0.0:
-				continue  # never nailed in: nothing to pull out
-			_sound(PULL)
-			await _pin(i, 0.0)
-		await _slide(false)
-		sheet.hide()
 	closed.emit()
 	queue_free()
 

@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+#include "res://art/shaders/hazard_realm_light.gdshaderinc"
 // Faint ring of puffy toon clouds around the Hazard Trial island, drawn on a flat ring mesh.
 // UV.x runs once around the ring (0..1), UV.y across it (0 inside, 1 outside). COLOR.r is a
 // per-ring seed so every ring gets its own clumps from the one material.
@@ -66,5 +67,5 @@ void fragment() {
 	// Two toon tones: the inner (island) side lit, the outer side in shade.
 	float lit = step(UV.y, centre + 0.04);
 	ALBEDO = mix(shade_color, cloud_color, lit);
-	ALPHA = body * opacity;
+	ALPHA = body * opacity * hazard_light_amount(hazard_light_edge(SCREEN_UV));
 }

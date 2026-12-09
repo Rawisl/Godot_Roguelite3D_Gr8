@@ -836,8 +836,6 @@ class ShowcaseCommander extends StaticBody3D:
 	signal hit_taken(amount: int, damage_type: Enums.DamageType, knockback: float)
 
 	var is_dodging: bool = false
-	var is_deploying: bool = false
-	var is_commander_mode: bool = false
 	var total_damage: int = 0
 	var _model: Node3D = null
 

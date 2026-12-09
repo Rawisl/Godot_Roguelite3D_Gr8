@@ -39,8 +39,7 @@ func _ready() -> void:
 func test_build_key_rows() -> void:
 	var list := ControlListScript.new() as ScrollContainer
 	add_child(list)
-	var wheel := _binding_of(list, tr("controls.slot_wheel"))
-	assert_true(wheel == "B", "slot wheel row shows B (got '%s')" % wheel)
+	assert_true(_binding_of(list, tr("controls.slot_wheel")) == "", "there is no slot wheel row")
 	var highlight := _binding_of(list, tr("controls.slot_highlight_toggle"))
 	assert_true(highlight == "G", "slot highlight row shows G (got '%s')" % highlight)
 	assert_true(_binding_of(list, tr("controls.heal_channel")) == "", "there is no heal key row")

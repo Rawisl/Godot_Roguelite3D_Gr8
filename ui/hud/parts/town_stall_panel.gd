@@ -1,0 +1,277 @@
+class_name TownStallPanel
+extends Control
+## The window of one stall of the fortress quarter. The shop sells the run's items for gold; the
+## smithy repairs weapons for Mithril. It closes on its close button, the pause key (the hint in the
+## footer), the interact key (not shown, players find it on their own), and when the commander is no
+## longer in the stall's reach.
+
+const GROUP := &"town_stall_panel"
+const ROW_SCENE := preload("res://ui/hud/parts/town_stall_row.tscn")
+const WEAPON_PATH := "res://data/weapons/%s.tres"
+const GOLD_ICON := preload("res://art/icons/gold_icon.png")
+const MITHRIL_ICON := preload("res://art/icons/mithril_icon.png")
+const ITEM_ICONS := {
+	TownSupplies.POTION: preload("res://art/icons/ui/potion_icon.svg"),
+	TownSupplies.SCROLL: preload("res://art/icons/ui/scroll_icon.svg"),
+	TownSupplies.FULL_REPAIR: preload("res://art/icons/emergency_repair_icon.png"),
+}
+const ITEM_NAMES := {
+	TownSupplies.POTION: &"hud.shop.potion",
+	TownSupplies.SCROLL: &"hud.shop.scroll",
+	TownSupplies.FULL_REPAIR: &"hud.shop.full_repair",
+}
+const ITEM_DETAILS := {
+	TownSupplies.POTION: &"hud.shop.potion_desc",
+	TownSupplies.SCROLL: &"hud.shop.scroll_desc",
+	TownSupplies.FULL_REPAIR: &"hud.shop.full_repair_desc",
+}
+const ITEM_KEYS := {
+	TownSupplies.POTION: TownSupplies.ACTION_POTION,
+	TownSupplies.SCROLL: TownSupplies.ACTION_SCROLL,
+}
+const BLOCK_KEYS := {
+	TownSupplies.BLOCK_CARRY_FULL: &"hud.shop.carry_full",
+	TownSupplies.BLOCK_NO_GOLD: &"hud.shop.no_gold",
+	TownSupplies.BLOCK_USED: &"hud.shop.used",
+	TownSupplies.BLOCK_NOTHING: &"hud.shop.nothing",
+}
+## Short names for keys whose engine name is long.
+const KEY_SHORT := {"Escape": "Esc"}
+
+@export var stall: StringName = TownArea.STALL_SHOP
+
+var _rows: Array[TownStallRow] = []
+
+@onready var _crest_icon: TextureRect = %CrestIcon
+@onready var _title: Label = %Title
+@onready var _subtitle: Label = %Subtitle
+@onready var _purse_icon: TextureRect = %PurseIcon
+@onready var _purse_value: Label = %PurseValue
+@onready var _close: Button = %Close
+@onready var _rows_box: VBoxContainer = %Rows
+@onready var _empty: Control = %Empty
+@onready var _empty_title: Label = %EmptyTitle
+@onready var _empty_text: Label = %EmptyText
+@onready var _close_key: Label = %CloseKey
+@onready var _close_hint: Label = %CloseHint
+
+
+func _ready() -> void:
+	add_to_group(GROUP)
+	var shop := stall == TownArea.STALL_SHOP
+	var coin: Texture2D = GOLD_ICON if shop else MITHRIL_ICON
+	_crest_icon.texture = coin
+	_purse_icon.texture = coin
+	_title.text = tr(TownStallPrompt.NAME_KEYS[stall])
+	_subtitle.text = "" if shop else tr(&"hud.smithy.subtitle")
+	_empty_title.text = tr(&"hud.smithy.none_title")
+	_empty_text.text = tr(&"hud.smithy.none")
+	_close_key.text = key_text(&"pause")
+	_close_hint.text = tr(&"hud.stall.close_hint")
+	_close.pressed.connect(hide)
+	if shop:
+		for item in TownSupplies.ITEMS:
+			var row := _add_row(item, [&"Buy"])
+			row.show_item(ITEM_ICONS[item], tr(ITEM_NAMES[item]), key_text(ITEM_KEYS.get(item, &"")))
+			row.show_tag(tr(&"hud.shop.once_per_wave") if item == TownSupplies.FULL_REPAIR else "")
+	else:
+		for id in GameConfig.boss_drop_weapons:
+			var weapon := load(WEAPON_PATH % id) as WeaponData
+			var row := _add_row(id, [&"Repair", &"RepairFull"])
+			row.show_item(weapon.icon, tr(weapon.name_key), "")
+			row.show_tag("")
+	EventBus.town_stall_requested.connect(_on_requested)
+	EventBus.commander_died.connect(hide)
+	EventBus.run_started.connect(hide)
+	EventBus.run_ended.connect(hide.unbind(2))
+	hide()
+
+
+static func is_any_open(tree: SceneTree) -> bool:
+	for panel in tree.get_nodes_in_group(GROUP):
+		if (panel as CanvasItem).visible:
+			return true
+	return false
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible or event.is_echo():
+		return
+	if event.is_action_pressed(TownStallPrompt.ACTION) or event.is_action_pressed(&"pause"):
+		get_viewport().set_input_as_handled()
+		hide()
+
+
+func _process(_delta: float) -> void:
+	# A pause keeps the panel; walking away or leaving closes it.
+	if visible and not TimeManager.is_paused and not ScreenManager.has_dialog() \
+			and TownStallPrompt.stall_in_reach(get_tree()) != stall:
+		hide()
+	if visible:
+		refresh()
+
+
+func _on_requested(id: StringName) -> void:
+	visible = id == stall
+	if visible:
+		refresh()
+
+
+## Prices, counts and which buttons work. Cheap enough to run every frame while open.
+func refresh() -> void:
+	if stall == TownArea.STALL_SHOP:
+		_refresh_shop()
+	else:
+		_refresh_smithy()
+
+
+## The panel's window on screen; the panel itself spans the whole screen for its dim.
+func window_rect() -> Rect2:
+	return (get_node(^"Window") as Control).get_global_rect()
+
+
+## Moves the window sideways from the middle of the screen by x pixels (0 puts it back), so a
+## card beside it stays readable.
+func shift_window(x: float) -> void:
+	var window := get_node(^"Window") as Control
+	var half := window.custom_minimum_size.x * 0.5
+	window.offset_left = -half + x
+	window.offset_right = half + x
+
+
+## The row of an item or a weapon, null when the panel has none.
+func get_row(id: StringName) -> Control:
+	for row in _rows:
+		if row.id == id:
+			return row
+	return null
+
+
+## The button of a row, for the shop "Buy", for the smithy "Repair" and "RepairFull".
+func get_button(id: StringName, button: StringName) -> Button:
+	for row in _rows:
+		if row.id == id:
+			return row.extra_button if button == &"RepairFull" else row.main_button
+	return null
+
+
+func _refresh_shop() -> void:
+	var supplies := _supplies()
+	var gold := get_tree().get_first_node_in_group(&"gold_manager") as GoldManager
+	_purse_value.text = str(gold.gold if gold != null else 0)
+	if supplies == null:
+		return
+	var values := {"pct": roundi(GameConfig.potion_heal_pct * 100.0), "seconds": UiFormat.num(GameConfig.scroll_cast_time)}
+	for row in _rows:
+		row.show_details(UiFormat.tr_fmt(ITEM_DETAILS[row.id], values))
+		match row.id:
+			TownSupplies.POTION:
+				row.show_stock(supplies.potions, GameConfig.potion_max_carry)
+			TownSupplies.SCROLL:
+				row.show_stock(supplies.scrolls, GameConfig.scroll_max_carry)
+			_:
+				row.show_stock(0, 0)
+		var block := supplies.block_reason(row.id)
+		var price := TownSupplies.price(row.id)
+		var buy := row.main_button
+		match block:
+			TownSupplies.BLOCK_NONE:
+				buy.show_offer("", GOLD_ICON, price, true)
+				row.show_notes("")
+			TownSupplies.BLOCK_NO_GOLD:
+				buy.show_offer("", GOLD_ICON, price, false, false)
+				row.show_notes(tr(BLOCK_KEYS[block]))
+			_:
+				if BLOCK_KEYS.has(block):
+					buy.show_offer(tr(BLOCK_KEYS[block]), null, -1, false)
+				else:
+					buy.show_offer("", GOLD_ICON, price, false)
+				row.show_notes("")
+		buy.tooltip_text = tr(BLOCK_KEYS[block]) if BLOCK_KEYS.has(block) else ""
+
+
+func _refresh_smithy() -> void:
+	var run := _run_state()
+	_purse_value.text = str(run.mithril if run != null else 0)
+	var shown := 0
+	for row in _rows:
+		var id := row.id
+		row.visible = run != null and run.owned_weapons.has(id) and run.get_max_durability(id) > 0
+		if not row.visible:
+			continue
+		shown += 1
+		row.show_durability(run.get_durability(id), run.get_max_durability(id))
+		var block := run.repair_block_reason(id)
+		var full_cost := run.repair_full_cost(id)
+		var one := row.main_button
+		var full := row.extra_button
+		var add_text := UiFormat.tr_fmt(&"hud.smithy.repair", {"amount": GameConfig.weapon_repair_per_mithril})
+		var full_text := tr(&"hud.smithy.repair_full")
+		row.show_extra(block != RunState.BLOCK_FULL)
+		row.show_notes("")
+		match block:
+			RunState.BLOCK_FULL:
+				one.show_offer(tr(&"hud.smithy.full"), null, -1, false)
+			RunState.BLOCK_NO_MITHRIL:
+				one.show_offer(add_text, MITHRIL_ICON, 1, false, false)
+				full.show_offer(full_text, MITHRIL_ICON, full_cost, false, false)
+				row.show_notes(tr(&"hud.smithy.no_mithril"))
+			RunState.BLOCK_NONE:
+				one.show_offer(add_text, MITHRIL_ICON, 1, true)
+				var enough := run.mithril >= full_cost
+				full.show_offer(full_text, MITHRIL_ICON, full_cost, enough, enough)
+			_:
+				one.show_offer(add_text, MITHRIL_ICON, 1, false)
+				full.show_offer(full_text, MITHRIL_ICON, full_cost, false)
+	_rows_box.visible = shown > 0
+	_empty.visible = shown == 0
+
+
+func _on_button(id: StringName, button: StringName) -> void:
+	match button:
+		&"Buy":
+			var supplies := _supplies()
+			if supplies != null:
+				supplies.buy(id)
+		&"Repair":
+			var run := _run_state()
+			if run != null:
+				run.repair_weapon(id)
+		&"RepairFull":
+			var run := _run_state()
+			if run != null:
+				run.repair_weapon_full(id)
+	refresh()
+
+
+func _add_row(id: StringName, buttons: Array) -> TownStallRow:
+	var row := ROW_SCENE.instantiate() as TownStallRow
+	_rows_box.add_child(row)
+	row.id = id
+	row.main_button.pressed.connect(_on_button.bind(id, buttons[0]))
+	if buttons.size() > 1:
+		row.extra_button.pressed.connect(_on_button.bind(id, buttons[1]))
+	row.show_extra(buttons.size() > 1)
+	_rows.append(row)
+	return row
+
+
+## The key bound to an action, as the panels show it. Empty when the action has no key.
+static func key_text(action: StringName) -> String:
+	if action == &"" or not InputMap.has_action(action):
+		return ""
+	for event in InputMap.action_get_events(action):
+		var key := event as InputEventKey
+		if key != null:
+			var text := OS.get_keycode_string(key.physical_keycode if key.physical_keycode != KEY_NONE else key.keycode)
+			return KEY_SHORT.get(text, text)
+	return ""
+
+
+func _supplies() -> TownSupplies:
+	var commander := get_tree().get_first_node_in_group(&"commander")
+	return commander.get(&"town_supplies") as TownSupplies if commander != null else null
+
+
+func _run_state() -> RunState:
+	return get_tree().get_first_node_in_group(&"run_state") as RunState

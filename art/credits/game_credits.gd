@@ -51,7 +51,6 @@ const SECTIONS: Array[Dictionary] = [
 			{"name": "KayKit Character Pack: Skeletons", "by": "Kay Lousberg (www.kaylousberg.com)", "licence": CC0, "source": ["contents/assets/characters/enemy and boss"]},
 			{"name": "KayKit: Character Animations", "by": "Kay Lousberg (www.kaylousberg.com)", "licence": CC0, "source": ["contents/assets/characters/additional animations"]},
 			{"name": "credits.item.towers_env", "by": "CraftPix (craftpix.net)", "licence": "CraftPix File License", "url": "https://craftpix.net/file-licenses/", "source": ["contents/assets/towers", "contents/assets/fortress", "contents/assets/environment/bush", "contents/assets/environment/stone"]},
-			{"name": "credits.item.barricade", "by": "credits.by.team_rodin"},
 			{"name": "credits.item.ai_models", "by": "credits.by.team_ai"},
 			{"name": "credits.item.shopkeeper", "by": "credits.by.team_rodin"},
 			{"name": "credits.item.shopkeeper_kick", "by": "Mixamo by Adobe (www.mixamo.com)", "url": "https://www.mixamo.com"},

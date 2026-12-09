@@ -38,6 +38,11 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 
+[node name="HazardButton" type="Button" parent="Panel/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Trigger Hazard Trial"
+
 [node name="LevelButton" type="Button" parent="Panel/Box"]
 unique_name_in_owner = true
 layout_mode = 2

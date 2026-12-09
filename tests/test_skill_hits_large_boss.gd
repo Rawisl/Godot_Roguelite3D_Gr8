@@ -96,7 +96,7 @@ func _test_firebomb(spot: Array) -> void:
 	add_child(zone)
 	zone.global_position = spot[1]
 	zone.radius = 2.5
-	zone.damage_per_tick = 1.0
+	zone.damage_per_tick = 5.0
 	# Enough ticks that the zone does not run out and free itself during the check.
 	zone.tick_count = 99
 	var before := _boss_hp()

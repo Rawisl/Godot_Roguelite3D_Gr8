@@ -92,6 +92,23 @@ func _ready() -> void:
 	e_health.take_damage(DamageInfo.new(10, Enums.DamageType.PIERCE, tower))
 	assert_true(layer.active_count() == before + 1 and _last().amount == 10, "a hit after 0.2 s starts a new number")
 
+	var wallet := GoldManager.new()
+	add_child(wallet)
+	var gold_total := wallet.gold
+	wallet.add_kill_gold(0.4, false, enemy.global_position)
+	assert_true(wallet.gold == gold_total and _count(DamageNumberLayer.Kind.GOLD) == 0,
+		"no coin popup before fractional gold is paid")
+	wallet.add_kill_gold(1.6, false, enemy.global_position)
+	var gold_slot := _last_index()
+	assert_true(wallet.gold == gold_total + 2 and _last().kind == DamageNumberLayer.Kind.GOLD
+		and layer._labels[gold_slot].text == "+2" and layer._gold_icons[gold_slot].visible,
+		"paid kill gold shows the exact amount and a coin icon")
+	await get_tree().process_frame
+	layer._process(0.0)
+	assert_true(layer._gold_icons[gold_slot].is_visible_in_tree(), "coin icon renders with its floating number")
+	wallet.free()
+
+
 	for i in 100:
 		layer.show_number(enemy, i + 1)
 	assert_true(layer.active_count() == 60 and layer.get_child_count() == 60, "never more than 60 numbers")

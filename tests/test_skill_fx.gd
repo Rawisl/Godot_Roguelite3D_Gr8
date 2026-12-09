@@ -76,6 +76,7 @@ func _ready() -> void:
 	await test_unknown_sword_uses_base()
 	await test_sword_change_after_readd()
 	await test_tilt_toward_low_camera()
+	await test_tempest_cast_plays_burst()
 	await test_tempest_lives_whole_channel()
 	await test_tempest_follows_commander()
 	await test_tempest_cut_ends_ring()
@@ -453,7 +454,7 @@ func test_run_started_clears() -> void:
 	EventBus.run_started.emit()
 	await _frames(2)
 	assert_true(_fx.get_active_count() == 0, "run_started clears every effect")
-	var left := _fx.get_children().filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())
+	var left := _fx.get_children().filter(func(n: Node) -> bool: return not n is SkillAreaFx and not n.is_queued_for_deletion())
 	assert_true(left.is_empty(), "no mesh or particle node is left behind")
 
 
@@ -561,8 +562,20 @@ const TEMPEST_DURATION := 3.0
 const TEMPEST_RAMP := 0.3
 
 
+## The old channelled spin, which tools still draw with play_blade_tempest.
 func _tempest_cast() -> void:
+	_fx.play_blade_tempest(_commander.global_position, WHIRLWIND_RADIUS, TEMPEST_DURATION)
+
+
+## skill_cast of Blade Tempest draws the tiered burst, not the channelled spin.
+func test_tempest_cast_plays_burst() -> void:
 	EventBus.skill_cast.emit(TEMPEST_ID, 0, 1, _commander.global_position, WHIRLWIND_RADIUS)
+	await _frames(1)
+	assert_true(_fx.get_active_count(&"tempest_blade") == 1 and _fx.get_active_count(&"blade_tempest") == 0,
+		"skill_cast blade_tempest plays the tiered burst")
+	await TimeManager.wait_game(_fx.tempest_blade_time() + 0.2)
+	await _frames(2)
+	assert_true(_fx.get_active_count(&"tempest_blade") == 0, "the burst is gone once it has turned and faded")
 
 
 func test_tempest_lives_whole_channel() -> void:
@@ -595,7 +608,7 @@ func test_tempest_follows_commander() -> void:
 func test_tempest_cut_ends_ring() -> void:
 	_tempest_cast()
 	await TimeManager.wait_game(1.0)
-	EventBus.skill_channel_ended.emit(TEMPEST_ID)
+	_fx._cut_tempest()
 	await TimeManager.wait_game(_fx.channel_cut_time * 0.5)
 	assert_true(_fx.get_active_count(&"blade_tempest") == 1, "the ring is still fading halfway through the cut")
 	await TimeManager.wait_game(_fx.channel_cut_time + 0.1)
@@ -609,7 +622,7 @@ func test_tempest_end_signal_at_normal_end() -> void:
 	await TimeManager.wait_game(2.9)
 	var mesh := _fx.get_effect_mesh(&"blade_tempest")
 	var before: float = ShaderParams.get_param(mesh, &"fade") if mesh != null else -1.0
-	EventBus.skill_channel_ended.emit(TEMPEST_ID)
+	_fx._cut_tempest()
 	await _frames(2)
 	var after: float = ShaderParams.get_param(mesh, &"fade") if mesh != null else 2.0
 	assert_true(before < 1.0 and after <= before, "an end signal while the sweeps fade does not restart the fade")
@@ -694,13 +707,16 @@ func test_tempest_cleared_on_run_started() -> void:
 	assert_true(_tempest_nodes_left() == 0, "no tempest node is left behind")
 
 
+## One wave of the old channelled spin: a Sword Wave from the ring edge flying range metres on.
 func _fire_wave(origin: Vector3, dir: Vector3) -> void:
-	EventBus.skill_wave_fired.emit(TEMPEST_ID, origin, dir, 1)
+	var radius := _fx._value(TEMPEST_ID, &"radius", 1, _fx.fallback_tempest_radius)
+	_fx.play_sword_wave(origin, dir, _fx._value(TEMPEST_ID, &"width", 1, _fx.fallback_wave_width),
+		radius + _fx._value(TEMPEST_ID, &"range", 1, _fx.fallback_wave_distance), _fx._wave_speed(), radius)
 
 
 ## Mesh and particle nodes under the manager that are not already queued for deletion.
 func _tempest_nodes_left() -> int:
-	return _fx.get_children().filter(func(n: Node) -> bool: return not n.is_queued_for_deletion()).size()
+	return _fx.get_children().filter(func(n: Node) -> bool: return not n is SkillAreaFx and not n.is_queued_for_deletion()).size()
 #endregion
 
 

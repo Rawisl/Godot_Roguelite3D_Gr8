@@ -39,10 +39,10 @@ def main(path):
         print("no runs in", path)
         return 1
     ok = True
-    print(f"{'seed':>5} {'mode':<10} {'soak':<5} {'result':<20} {'waves':>5} {'spawned':>7} {'culls':>5} {'cull%':>6} {'skills':>6} {'heal':>5} {'dry':>4}")
+    print(f"{'seed':>5} {'mode':<10} {'soak':<5} {'result':<20} {'waves':>5} {'spawned':>7} {'culls':>5} {'cull%':>6} {'skills':>6}")
     for r in runs:
         culls = r["stuck_culls"] + r["hard_cap_culls"]
-        print(f"{r['seed']:>5} {r['mode']:<10} {str(r['soak']):<5} {r['result']:<20} {r['waves_cleared']:>5} {r['spawned']:>7} {culls:>5} {r['cull_pct']:>6.3f} {r.get('skill_casts', 0):>6} {str(r['heal_station_built']):<5} {r['heal_depleted']:>4}")
+        print(f"{r['seed']:>5} {r['mode']:<10} {str(r['soak']):<5} {r['result']:<20} {r['waves_cleared']:>5} {r['spawned']:>7} {culls:>5} {r['cull_pct']:>6.3f} {r.get('skill_casts', 0):>6}")
 
     hung = [r for r in runs if r.get("hung")]
     short = [(r["seed"], r["mode"], r["short_waves"]) for r in runs if r.get("short_waves")]
@@ -106,9 +106,7 @@ def main(path):
             verdict = "on target" if 60.0 <= pct <= 80.0 else "off target"
             print(f"  {mode}: {pct:.1f}% Hero over {len(group)} runs ({verdict})")
 
-    built = [r for r in runs if r["heal_station_built"]]
     print()
-    print(f"Heal station: built in {len(built)} of {len(runs)} runs, store ran dry {sum(r['heal_depleted'] for r in runs)} times in total")
     print()
     print("RESULT:", "PASS" if ok else "FAIL")
     return 0 if ok else 1

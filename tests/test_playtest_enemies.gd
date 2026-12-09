@@ -4,7 +4,7 @@ const COMMANDER_SCENE := preload("res://entities/commander/commander.tscn")
 const GRUNT_SCENE := preload("res://entities/enemy/grunt.tscn")
 const ARCHER_SCENE := preload("res://entities/enemy/archer.tscn")
 const BRUTE_SCENE := preload("res://entities/enemy/brute.tscn")
-const BARRICADE_SCENE := preload("res://entities/tower/barricade.tscn")
+const BARRICADE_SCENE := preload("res://entities/tower/cannon.tscn")
 const ARROW_TOWER_SCENE := preload("res://entities/tower/arrow.tscn")
 
 @export var label_font_size: int = 34

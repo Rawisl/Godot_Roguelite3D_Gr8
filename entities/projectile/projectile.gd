@@ -24,7 +24,7 @@ var source: Node = null
 var target: Node3D = null
 ## Damage multiplier of the tower that fired this shot.
 var dealt_mult: float = 1.0
-## Fire slow this shot puts on a tower it hits (TWR-19). Copied at launch, so it still
+## Fire slow this shot puts on a tower it hits. Copied at launch, so it still
 ## lands when the shooter dies while the shot flies.
 var tower_fire_slow_pct: float = 0.0
 var tower_fire_slow_duration: float = 0.0
@@ -34,6 +34,7 @@ var target_pos: Vector3 = Vector3.ZERO
 var duration: float = 0.5
 var elapsed_time: float = 0.0
 var has_launched: bool = false
+var _has_hit: bool = false
  
 @onready var life_timer: Timer = get_node_or_null("LifeTimer")
  
@@ -87,12 +88,15 @@ func launch(
 	duration = maxf(0.15, flat_dist / maxf(1.0, speed))
 	elapsed_time = 0.0
 	has_launched = true
+	_has_hit = false
  
 	_update_transform_at(0.0)
  
 func _physics_process(delta: float) -> void:
 	if not has_launched:
 		return
+	# Arena time: slow while the boss fight runs in the Hazard room.
+	delta *= TimeManager.arena_scale_for(self)
  
 	elapsed_time += delta
 	var t := clampf(elapsed_time / duration, 0.0, 1.0)
@@ -140,6 +144,8 @@ func _on_body_entered(body: Node) -> void:
  
 func _on_area_entered(area: Area3D) -> void:
 	_clean_source()
+	if area.name != &"HurtBox":
+		return
 	if source != null and (area == source or area.get_parent() == source):
 		return
 	if not has_launched:
@@ -154,7 +160,7 @@ func _on_area_entered(area: Area3D) -> void:
 			_apply_hit(parent_body)
  
 func _apply_hit(target_node: Node) -> void:
-	if target_node == null or not is_instance_valid(target_node):
+	if _has_hit or target_node == null or not is_instance_valid(target_node):
 		return
 	_clean_source()
 	if source != null and target_node == source:
@@ -163,17 +169,7 @@ func _apply_hit(target_node: Node) -> void:
 	if source_is_enemy and target_node.is_in_group(&"enemy"):
 		return
 
-	# Parabolic projectile is not blocked by Barricade unless Barricade is the intended target
-	var is_barricade := target_node.is_in_group(&"barricade")
-	if not is_barricade and "data" in target_node and target_node.data != null and "id" in target_node.data:
-		is_barricade = (target_node.data.id == &"barricade")
-
-	if is_barricade:
-		if intended_target != null and intended_target != target_node:
-			return
-		elif intended_target == null and target_node.global_position.distance_to(target_pos) > 2.0:
-			return
-
+	_has_hit = true
 	if target_node.has_method("take_damage"):
 		var hit_dir := (target_pos - start_pos).normalized() if (target_pos - start_pos).length_squared() > 0.001 else Vector3.FORWARD
 		var valid_src: Node = source if is_instance_valid(source) else null
@@ -185,14 +181,21 @@ func _apply_hit(target_node: Node) -> void:
 	queue_free()
  
 const IMPACT_RADIUS: float = 1.0
+const COMMANDER_FALLBACK_RADIUS: float = 0.4
 
 func _on_impact_at_target() -> void:
 	_clean_source()
-	if intended_target != null and is_instance_valid(intended_target):
+	if not _has_hit and intended_target != null and is_instance_valid(intended_target):
 		if source != null and intended_target == source:
 			queue_free()
 			return
 		if source_is_enemy and intended_target.is_in_group(&"enemy"):
+			queue_free()
+			return
+		if intended_target.is_in_group(&"commander"):
+			if _touches_hurt_box(intended_target) and intended_target.has_method("take_damage"):
+				_apply_hit(intended_target)
+				return
 			queue_free()
 			return
 		var hit_point := intended_target.global_position
@@ -204,6 +207,56 @@ func _on_impact_at_target() -> void:
 			_apply_hit(intended_target)
 			return
 	queue_free()
+
+
+func _flight_radius() -> float:
+	var col := get_node_or_null(^"CollisionShape3D") as CollisionShape3D
+	if col != null and col.shape is SphereShape3D:
+		return (col.shape as SphereShape3D).radius
+	return 0.15
+
+
+func _touches_hurt_box(target_node: Node3D) -> bool:
+	var radius := _flight_radius()
+	var hurt_box := target_node.get_node_or_null(^"HurtBox") as Area3D
+	var checked := false
+	if hurt_box != null:
+		for child in hurt_box.get_children():
+			var shape_node := child as CollisionShape3D
+			if shape_node == null or shape_node.disabled or shape_node.shape == null:
+				continue
+			checked = true
+			if _distance_to_shape(shape_node, global_position) <= radius:
+				return true
+	if checked:
+		return false
+	var flat := global_position - target_node.global_position
+	flat.y = 0.0
+	return flat.length() <= COMMANDER_FALLBACK_RADIUS + radius
+
+
+func _distance_to_shape(shape_node: CollisionShape3D, point: Vector3) -> float:
+	var xform := shape_node.global_transform
+	var local := xform.affine_inverse() * point
+	var shape := shape_node.shape
+	var clamped := Vector3.ZERO
+	if shape is BoxShape3D:
+		var half := (shape as BoxShape3D).size * 0.5
+		clamped = Vector3(clampf(local.x, -half.x, half.x), clampf(local.y, -half.y, half.y), clampf(local.z, -half.z, half.z))
+	elif shape is SphereShape3D:
+		clamped = local.limit_length((shape as SphereShape3D).radius)
+	elif shape is CapsuleShape3D:
+		var capsule := shape as CapsuleShape3D
+		var core_y := maxf(0.0, capsule.height * 0.5 - capsule.radius)
+		var axis_point := Vector3(0.0, clampf(local.y, -core_y, core_y), 0.0)
+		clamped = axis_point + (local - axis_point).limit_length(capsule.radius)
+	elif shape is CylinderShape3D:
+		var cylinder := shape as CylinderShape3D
+		var flat := Vector2(local.x, local.z).limit_length(cylinder.radius)
+		clamped = Vector3(flat.x, clampf(local.y, -cylinder.height * 0.5, cylinder.height * 0.5), flat.y)
+	else:
+		return xform.origin.distance_to(point)
+	return (xform * clamped).distance_to(point)
  
 ## Pooled flight toward a node (tower shots). Subclasses set up their movement here.
 ## Named fire() because launch() is the Archer's position-based flight above.
@@ -239,6 +292,7 @@ func release() -> void:
 		return
 	source = null
 	source_is_enemy = false
+	_has_hit = false
 	tower_fire_slow_pct = 0.0
 	tower_fire_slow_duration = 0.0
 	released.emit(self)

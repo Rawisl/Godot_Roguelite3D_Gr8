@@ -29,8 +29,13 @@ var _fade: Tween
 func _ready() -> void:
 	visible = false
 
+## The wave manager is looked up again only when the one held is gone, not every frame.
+var _manager: WaveManager
+
 func _process(_delta: float) -> void:
-	var manager := get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
+	if not is_instance_valid(_manager):
+		_manager = get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
+	var manager := _manager
 	if manager == null or not manager.wave_clock_enabled:
 		show_time(0, false)
 		return

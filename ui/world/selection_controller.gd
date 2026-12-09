@@ -1,11 +1,11 @@
 class_name SelectionController
 extends Node
-## Picks towers and slots with a ray on the click layer only, so walls and faded
-## meshes never block a click. GUI controls get the mouse first because picking
-## runs in _unhandled_input. Also reports what is under the mouse for hover feedback.
+## Picks a free WALL slot with a ray on the click layer only, so walls and faded meshes never block
+## a click. It only happens while the opening PREP window is open and a free placement is left: then
+## a left click on such a slot replaces the attack and opens the Build panel; anywhere else it is
+## still the attack. GUI controls get the mouse first because picking runs in _unhandled_input.
 ## Nothing is picked or hovered while the CameraRig holds the cursor captured (third-person
-## view), because the mouse position is then the middle of the screen; hold the free-cursor key
-## (Alt) to click a slot.
+## view); hold the free-cursor key (Alt) to click a slot. The orthographic view always shows it.
 
 signal selection_cleared
 signal fortress_selected
@@ -20,13 +20,10 @@ const FORTRESS_ID := &"FORTRESS"
 var selected_slot: StringName = &""
 var hovered: Node = null
 
-var _mode: StringName = &"FRONTLINE"
 var _rings_visible := false
-## The player's own switch for the slot rings (action slot_highlight_toggle, G). Off at
-## the start of every run.
-var rings_toggled := false
-## Slots lit in Frontline because the commander stands within slot_wheel_range of them.
-var _near_slots: Array[Slot] = []
+## The player's own switch for the slot rings (action slot_highlight_toggle, G). The rings show by
+## default while a tower can be placed; this hides them. Reset at the start of every run.
+var rings_hidden := false
 var _hovered_slot: Slot = null
 var _selected_ring: Slot = null
 
@@ -36,15 +33,17 @@ func _ready() -> void:
 	add_to_group(&"selection_controller")
 	hovered_changed.connect(_on_hovered_changed)
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
-	EventBus.commander_mode_changed.connect(_on_mode_changed)
 	EventBus.run_started.connect(_on_run_started)
 	EventBus.slot_selected.connect(_sync_rings.unbind(1))
-	EventBus.tutorial_completed.connect(_sync_rings)
+	EventBus.tower_placements_changed.connect(_on_placements_changed.unbind(1))
 	selection_cleared.connect(_sync_rings)
 	_sync_rings.call_deferred()
 
 ## Hover follows the same order as clicks: tower, then slot, then enemy.
 func _process(_delta: float) -> void:
+	# A finger has no hover; a tap is picked in _unhandled_input, so the per-frame rays are skipped.
+	if PhoneInput.enabled:
+		return
 	var node: Node = null
 	if not _is_cursor_locked() and not _is_mouse_over_ui():
 		node = pick_under_mouse()
@@ -53,19 +52,27 @@ func _process(_delta: float) -> void:
 	if node != hovered:
 		hovered = node
 		hovered_changed.emit(node)
-	_update_near_slots()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _is_cursor_locked():
-		return
 	if event.is_action_pressed(&"slot_highlight_toggle"):
 		toggle_rings()
 		get_viewport().set_input_as_handled()
 		return
+	if _is_cursor_locked():
+		return
+	# A phone tap picks at the finger, and the mouse event Godot emulates from it is dropped.
+	if PhoneInput.enabled and event is InputEventScreenTouch and event.pressed and _can_select() 			and not ScreenManager.has_dialog():
+		var tapped := _pick_at(event.position)
+		if tapped is Slot:
+			_select_slot(tapped as Slot)
+			get_viewport().set_input_as_handled()
+			return
+	if PhoneInput.enabled and event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
 	if event.is_action_pressed(&"select") and _can_select():
 		var node := pick_under_mouse()
-		_select(node)
-		if node != null:
+		if node is Slot:
+			_select_slot(node as Slot)
 			get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"cancel") and selected_slot != &"":
 		clear_selection()
@@ -77,11 +84,12 @@ func _is_cursor_locked() -> bool:
 	return rig != null and rig.is_cursor_captured()
 
 func pick_under_mouse() -> Node:
-	var viewport := get_viewport()
-	var cam := viewport.get_camera_3d()
+	return _pick_at(get_viewport().get_mouse_position())
+
+func _pick_at(mouse: Vector2) -> Node:
+	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return null
-	var mouse := viewport.get_mouse_position()
 	var from := cam.project_ray_origin(mouse)
 	var query := PhysicsRayQueryParameters3D.create(
 		from, from + cam.project_ray_normal(mouse) * RAY_LENGTH, CLICK_LAYER)
@@ -129,44 +137,12 @@ func _pick_enemy() -> Enemy:
 func _is_mouse_over_ui() -> bool:
 	return get_viewport().gui_get_hovered_control() != null
 
-func _select(node: Node) -> void:
-	if node is Tower:
-		_select_tower(_slot_of(node))
-	elif node is Slot:
-		_select_slot(node as Slot)
-	elif node is Fortress:
-		select_fortress()
-	else:
-		clear_selection()
-
-## Also used by the HUD Mithril button, so both open the Fortress panel the same way. Not from
-## inside the Hazard Trial.
-func select_fortress() -> void:
-	if GameState.wave_state == &"HAZARD_TRIAL":
-		return
-	selected_slot = FORTRESS_ID
-	_set_selected_ring(null)
-	fortress_selected.emit()
-
 func _select_slot(slot: Slot) -> void:
-	if slot.state == Enums.SlotState.OCCUPIED:
-		_select_tower(slot)
-	elif _can_operate():
-		selected_slot = slot.slot_id
-		_set_selected_ring(slot)
-		EventBus.slot_selected.emit(slot.slot_id)
-
-func _select_tower(slot: Slot) -> void:
-	if slot == null:
+	if not slot.is_free() or not _can_place():
 		return
 	selected_slot = slot.slot_id
-	_set_selected_ring(null)
-	EventBus.tower_selected.emit(slot.slot_id)
-
-## Frontline: opens the dock panel of a slot the slot key picked, as a click does in Commander mode.
-func open_slot_panel(slot: Slot) -> void:
-	if GameState.wave_state != &"HAZARD_TRIAL":
-		_select_slot(slot)
+	_set_selected_ring(slot)
+	EventBus.slot_selected.emit(slot.slot_id)
 
 ## One golden ring at a time: the empty slot picked for building.
 func _set_selected_ring(slot: Slot) -> void:
@@ -192,44 +168,28 @@ func _update_slot_hover() -> void:
 	if slot != null:
 		slot.set_hovered(true)
 
+## Only a free WALL slot is picked, and only while a tower can be placed. A tower, the Fortress or
+## a ruined slot never takes the click, so it stays the attack.
 func _rank(node: Node) -> int:
-	if node is Tower:
-		return 0
-	# An empty slot counts while the rings show or in Commander mode; otherwise the
-	# Fortress roof under it stays clickable.
-	if node is Slot:
-		return 2 if _rings_visible or _mode == &"COMMANDER" or not (node as Slot).is_free() else 99
-	# Wall slots sit on the Fortress roof, so the Fortress loses to any slot that counts.
-	if node is Fortress:
-		return 3
+	if node is Slot and (node as Slot).is_free() and _can_place():
+		return 2
 	return 99
 
-func _slot_of(node: Node) -> Slot:
-	var p := node.get_parent()
-	while p != null and not (p is Slot):
-		p = p.get_parent()
-	return p as Slot
-
-## Left click is the attack in Frontline, which uses the slot wheel, so only Commander mode
-## selects by click, in PREP or combat. Nothing is picked from inside the Hazard Trial.
+## Left click is the attack in Frontline, so nothing is picked by click until the build window
+## (opening PREP, a free placement left) takes it over. Nothing is picked inside the Hazard Trial.
 func _can_select() -> bool:
-	return _mode == &"COMMANDER" and GameState.wave_state != &"HAZARD_TRIAL"
+	return _can_place()
 
-func _is_prep() -> bool:
+func _can_place() -> bool:
 	var service := _service()
-	return service != null and service.is_prep()
-
-## Building actions are allowed now (any wave phase, not paused, not in the Hazard Trial).
-func _can_operate() -> bool:
-	var service := _service()
-	return service != null and service.can_operate()
+	return service != null and service.can_place_now()
 
 func _service() -> BuildService:
 	return get_tree().get_first_node_in_group(&"build_service") as BuildService
 
-## G switches the rings on and off for the rest of the run.
+## G hides or shows the slot rings while a tower can still be placed.
 func toggle_rings() -> void:
-	rings_toggled = not rings_toggled
+	rings_hidden = not rings_hidden
 	_sync_rings()
 
 func _set_rings_visible(v: bool) -> void:
@@ -237,44 +197,23 @@ func _set_rings_visible(v: bool) -> void:
 	get_tree().call_group(&"slot", &"set_buildable_visible", v)
 	_update_slot_hover()
 
-## The rings show while the player switched them on, while a slot is picked for building (the
-## Build panel is open) and while the tutorial waits for the starter towers.
+## The rings show while a tower can be placed (the opening PREP window with a turn left) unless
+## the player hid them with G; they go away for good when wave 1 starts.
 func _sync_rings() -> void:
 	var service := _service()
-	var tutorial := service != null and service.is_tutorial_pending()
-	var building := selected_slot != &"" and selected_slot != FORTRESS_ID
-	_set_rings_visible(rings_toggled or building or tutorial)
+	var open := service != null and service.is_placement_window_open() and service.get_placements_left() > 0
+	_set_rings_visible(open and not rings_hidden)
 
 func _on_state_changed(_new_state: StringName) -> void:
 	_sync_rings()
 
-func _on_run_started() -> void:
-	rings_toggled = false
+func _on_placements_changed() -> void:
+	# The window closing (wave 1 starts) or the last turn spent drops the panel and the rings.
+	var service := _service()
+	if selected_slot != &"" and selected_slot != FORTRESS_ID 			and (service == null or service.get_placements_left() <= 0):
+		clear_selection()
 	_sync_rings()
 
-## In Frontline the slots within slot_wheel_range of the commander stay lit even with
-## the rings switched off, to show which slots the wheel can open.
-func _update_near_slots() -> void:
-	var near: Array[Slot] = []
-	var commander := get_tree().get_first_node_in_group(&"commander") as Node3D
-	if _mode != &"COMMANDER" and commander != null and _can_operate():
-		var reach := GameConfig.slot_wheel_range
-		for node in get_tree().get_nodes_in_group(&"slot"):
-			var slot := node as Slot
-			if slot == null or not slot.is_visible_in_tree():
-				continue
-			var d := slot.global_position - commander.global_position
-			d.y = 0.0
-			if d.length_squared() <= reach * reach:
-				near.append(slot)
-	if near == _near_slots:
-		return
-	for slot in _near_slots:
-		if is_instance_valid(slot) and not near.has(slot):
-			slot.set_ring_near(false)
-	for slot in near:
-		slot.set_ring_near(true)
-	_near_slots = near
-
-func _on_mode_changed(mode: StringName) -> void:
-	_mode = mode
+func _on_run_started() -> void:
+	rings_hidden = false
+	_sync_rings.call_deferred()

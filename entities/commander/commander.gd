@@ -1,4 +1,7 @@
 extends CharacterBody3D
+# TODO(kiezroth): when Blade Rain's high tier is cast, play its raise and finale clips as the
+# small swords stab down and the great sword lands, the way _rain_finale_fox in tests/skill_lab.gd
+# timed them before the lab moved to the real commander (commit 4a651ee6).
 
 @export var stats: CharacterStats
 @export var debug_aim_marker: Node3D
@@ -12,13 +15,12 @@ extends CharacterBody3D
 @export var channel_spin_loop_end: float = 0.96
 
 # Combat & hit constants
-const COLLISION_LAYER_ENEMY: int = 3
 const WEAPON_DATA_PATH := "res://data/weapons/%s.tres"
 const WEAPON_SOURCE: StringName = &"weapon"
 const WEAPON_DEALT_BONUS: StringName = &"weapon_dealt_bonus"
-const COMBO_HIT3_ARC_DEG: float = 240.0
+const COMBO_HIT3_ARC_DEG: float = 90.0
 const STRIKE_RATIO_MELEE: float = 0.38
-const STRIKE_RATIO_SPIN: float = 0.45
+const STRIKE_RATIO_HIT3: float = 0.45
 const ROTATION_LERP_SPEED: float = 16.0
 
 # Animation clips
@@ -26,16 +28,96 @@ const ANIM_IDLE: StringName = &"general/Idle_A"
 const ANIM_RUN: StringName = &"move/Running_A"
 const ANIM_HIT: StringName = &"general/Hit_A"
 const ANIM_DEATH: StringName = &"general/Death_A"
+const ANIM_LAND: StringName = &"general/Spawn_Air"
+const ANIM_CAST: StringName = &"ranged/Ranged_Magic_Raise"
+const ANIM_SPAWN_GROUND: StringName = &"general/Spawn_Ground"
 const ANIM_DODGE_FWD: StringName = &"advance/Dodge_Forward"
 const ANIM_DODGE_BACK: StringName = &"advance/Dodge_Backward"
 const ANIM_SKILL: StringName = &"simulation/Cheering"
+const ANIM_CAST_RAISE: StringName = &"skill/Ranged_Magic_Raise"
+const ANIM_CAST_CHOP: StringName = &"skill/Melee_1H_Attack_Chop"
+## Seconds into the chop clip where the sword is at its highest, before it comes down.
+const CAST_CHOP_RAISED := 0.47
+## Seconds into the raise where the sword points straight up, held there before it comes down.
+const CAST_RAISE_UP := 0.9
+const ANIM_SKY_BLADE: StringName = &"skill/Skill_SkyBlade"
+## Seconds a finished gathering cast takes to blend from its held pose back into idle, so the sword
+## comes back to the idle stance instead of snapping there.
+const CAST_RETURN_BLEND := 0.35
+
+## Skills with a clip of their own instead of the spinning swing. The skill's effect and damage start
+## at the cast, so the clip starts at from seconds and plays fast enough that its hit (the blade
+## passing in front, the bomb leaving the paw, at hit seconds into the clip) comes lead seconds
+## after the cast, then plays out at that speed. The Skill_* clips are built slow, to be sped up.
+const SKILL_CLIPS := {
+	&"sword_wave": {"clip": &"skill/Skill_SwordWave_C", "from": 0.5, "hit": 0.93, "lead": 0.1},
+	# The high tier's slash, then its overhead chop SwordWaveSkill.CROSS_DELAY later.
+	&"sword_wave_high": {"clip": &"skill/Skill_SwordWave_B", "from": 0.53, "hit": 0.93, "lead": 0.1},
+	&"firebomb": {"clip": &"skill/Skill_Throw_Left", "from": 0.45, "hit": 0.75, "lead": 0.1},
+	&"ground_pound": {"clip": &"skill/Melee_2H_Attack_Chop", "from": 0.67, "hit": 0.87, "lead": 0.1},
+}
+
+## Skills that hold the commander rooted while their logic plays out, for this many seconds: Triple
+## Dash moves it itself (skill_dash), Blade Rain keeps it pointing its sword while the small swords
+## chase (a click sends them off, a dodge cuts the skill). A stun or death cuts them like a cast.
+const HELD_SKILLS := {
+	&"triple_dash": TripleDashSkill.BUSY_TIME,
+	&"blade_rain": BladeRainSkill.LIFT_TIME + BladeRainSkill.CHASE_TIME,
+}
+## Triple Dash clips, one per dash. The first two are played so the blade passes in front
+## (DASH_CLIP_HIT into the clip) as the dash ends; the last lunges in its first DASH_SPIN_FROM
+## seconds over the long dash, then spins to DASH_SPIN_TO as the ring sweeps.
+const DASH_CLIPS: Array[StringName] = [&"skill/Skill_TripleDash_Right", &"skill/Skill_TripleDash_Left",
+	&"skill/Skill_TripleDash_Spin"]
+const DASH_CLIP_HIT := 1.13
+const DASH_SPIN_FROM := 1.0
+const DASH_SPIN_TO := 2.25
+## Seconds the last sweep of Triple Dash turns (SkillAreaFx.dash_ring_sweep_time).
+const DASH_RING_TIME := 0.3
+## Blade Rain clips: the summon over the swords' rise, the point held while they chase, and the
+## swing out after a click, played BLADE_RAIN_LAUNCH_SPEED times as fast.
+const ANIM_RAIN_SUMMON: StringName = &"skill/Skill_BladeRain_Summon"
+const ANIM_RAIN_POINT: StringName = &"skill/Skill_BladeRain_Point"
+const ANIM_RAIN_LAUNCH: StringName = &"skill/Skill_BladeRain_Launch"
+const BLADE_RAIN_LAUNCH_SPEED := 3.0
+
+## Skills that gather power before they go off. clip plays at the cast and holds on its last frame
+## until the cast ends, with the commander rooted; time is the cast length while the skill's data
+## has no cast_time, clip_time the seconds the clip takes (else fitted into the cast), clip_to the
+## second of the clip it stops and holds on (else its last frame). iframe: nothing hurts, stuns or
+## pushes the commander while it casts (it leaps out of reach). leap: the cast needs a target
+## (pulled into SkyLeap's reach) and the model leaps there and back along SkyLeap while the body
+## stays. Each stage
+## [seconds into the cast, clip, seconds into the clip to start from, seconds it takes, ends] plays
+## a clip then and holds it the same way (the last three may be left out: from its start, fitted
+## into the time left, holding); with ends true the cast is over when that clip has played, and the
+## commander is free while the skill's effect plays on. high_stages are the high tier's. Dodging, a stun, death or
+## switching to Commander mode cuts the cast, the clip for that reason plays instead and
+## EventBus.skill_cast_interrupted removes the skill's effect at once. A dodge that cuts a cast with
+## no move key held rolls forward away from the aim, facing the way it goes, not a backstep.
+const CAST_SKILLS := {
+	&"gravity_well": {"clip": ANIM_CAST_RAISE, "time": 3.0},
+	&"vortex_pull": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 3.0,
+		"high_stages": [[2.0, ANIM_CAST_CHOP, CAST_CHOP_RAISED, 0.5, true]]},
+	# Leaps up, cuts an X down at the target, backflips back onto the spot; only the clip moves.
+	&"sky_blade": {"clip": ANIM_SKY_BLADE, "clip_time": 1.5, "time": 1.55, "iframe": true, "leap": true},
+}
 
 const COMBO_ANIM_CLIPS: Array[StringName] = [
 	&"melee/Melee_1H_Attack_Chop",
 	&"melee/Melee_1H_Attack_Slice_Diagonal",
-	&"melee/Melee_2H_Attack_Spinning"
+	&"melee/Melee_Combo_Finisher"
 ]
-const COMBO_ANIM_SPEEDS: Array[float] = [1.6, 1.6, 2.2]
+const COMBO_ANIM_SPEEDS: Array[float] = [1.6, 1.6, 1.0]
+## Second of the finisher clip where the blade crosses straight ahead; the clip is sped up so this
+## lands on the strike. After the hit the rest of the clip (hold, feet back, sword back to guard)
+## fills the recovery: feet are back by the end of the move lock, the sword by the attack lock.
+const HIT3_CONTACT_TIME: float = 0.67
+## Game seconds the rest of the finisher (hold, feet back, sword back to guard) takes after the hit.
+## Longer than the attack lock: a swing may start before the sword is back, cutting it short.
+const HIT3_RETURN_TIME: float = 0.8
+## Whirlwind and Blade Tempest keep the spinning swing the third hit used to have.
+const ANIM_SKILL_SPIN: StringName = &"melee/Melee_2H_Attack_Spinning"
 
 const KNOCKBACK_DURATION: float = 0.25
 const POST_ACTION_DURATION: float = 0.1
@@ -44,8 +126,8 @@ var aim_dir: Vector3 = Vector3.FORWARD
 ## Mouse point on the ground plane, Vector3.INF until the mouse has been seen or while the locked view looks above the horizon. Firebomb lands near it.
 var aim_point: Vector3 = Vector3.INF
 ## One cached sector prism per arc kind (0: normal swing, 1: wide third hit), rebuilt only when the reach or arc changes.
-var _sword_prisms: Array = [[], []]
-var _sword_prism_keys: Array[Vector3] = [Vector3(-1, -1, -1), Vector3(-1, -1, -1)]
+var _sword_prisms: Array = [[], [], [], []]
+var _sword_prism_keys: Array[Vector3] = [Vector3(-1, -1, -1), Vector3(-1, -1, -1), Vector3(-1, -1, -1), Vector3(-1, -1, -1)]
 var _sword_query := HitboxQuery.new(HitboxQuery.ENEMY_HURT_LAYER)
 var _chain_query := HitboxQuery.new(HitboxQuery.ENEMY_HURT_LAYER, 64)
 var _chain_shape := CylinderShape3D.new()
@@ -53,8 +135,6 @@ var _equipped_weapon_data: WeaponData
 var _weapon_run_state: RunState
 var _weapon_model: Node
 var _warned_weapon_mount := false
-var is_commander_mode: bool = false
-var is_deploying: bool = false
 var is_dead: bool = false
 
 var _knockback_velocity: Vector3 = Vector3.ZERO
@@ -69,7 +149,7 @@ var _post_action_facing_dir: Vector3 = Vector3.ZERO
 var _aura_on: bool = false
 
 # Stun state
-## Slow, Stun and stun immunity (CMB-12). The three below are views of it.
+## Slow, Stun and stun immunity. The three below are views of it.
 var status := StatusComponent.new(StatusComponent.TARGET_COMMANDER)
 var is_stunned: bool:
 	get: return status.has(StatusComponent.STUN)
@@ -92,8 +172,42 @@ var is_using_skill: bool = false
 # Battle Cry roots the commander for its animation; active slot skills do not.
 var _skill_locks_movement: bool = false
 var _skill_timer: float = 0.0
+## The clip a gathering skill holds while it casts (&"" when none), the stages still to play and
+## the seconds left until the cast ends when the clip started.
+var _cast_clip: StringName = &""
+var _cast_skill: StringName = &""
+var _cast_stages: Array = []
+var _cast_length: float = 0.0
+## Second of the held clip it stops on, and whether the cast keeps the commander out of harm's way.
+var _cast_clip_end: float = -1.0
+var _cast_iframe: bool = false
+## A leaping cast: where it leaves from and the target it cuts at (Vector3.INF when none).
+var _leap_from: Vector3 = Vector3.INF
+var _leap_to: Vector3 = Vector3.INF
+## The HELD_SKILLS entry running (&"" when none), its length, and for Blade Rain whether the click
+## has sent the swords off.
+var _held_skill: StringName = &""
+var _held_length: float = 0.0
+var _rain_released: bool = false
+var _rain_pointing: bool = false
+## A Triple Dash dash: its flat way, metres, game seconds and seconds left. The last one eases out.
+var _skill_dash_dir: Vector3 = Vector3.ZERO
+var _skill_dash_length: float = 0.0
+var _skill_dash_time: float = 0.0
+var _skill_dash_left: float = 0.0
+var _skill_dash_eases: bool = false
+var _skill_dash_index: int = -1
+# Sword trails of the model (FoxSlashTrails), hidden while a skill plays a melee clip. Null when
+# the model has none.
+var _slash_trails: Node
 var _battle_cry_cd_timer: float = 0.0
 var _battle_cry_active_timer: float = 0.0
+## A skill guarding the commander (Vortex Pull's high tier while it pulls): seconds left, and the
+## share of incoming damage it still takes; no knockback meanwhile.
+var _skill_guard_left: float = 0.0
+var _skill_guard_taken: float = 1.0
+## Seconds the spinning loop keeps playing for a skill that spins on (Blade Tempest).
+var _spin_loop_left: float = 0.0
 
 # Dodge state
 var is_dodging: bool = false
@@ -110,6 +224,19 @@ var _strike_timer: float = 0.0
 var _has_struck: bool = false
 var _combo_reset_timer: float = 0.0
 var _attack_strike_dir: Vector3 = Vector3.FORWARD
+## Recovery after the third combo hit: game seconds since that hit ended, -1 when none runs. No
+## walking until combo_hit3_move_lock (a dodge lifts that), no swing until combo_hit3_attack_lock.
+var _hit3_recovery: float = -1.0
+var _hit3_move_free: bool = false
+## Game seconds left of the short move lock after hits 1 and 2 (combo_hit_move_lock); a dodge lifts it.
+var _hit_move_lock_left: float = 0.0
+## A short slide added to the velocity: the step of a swing. It eases out (fast first, then settling), so it reads as a step, not a jump. _shift_velocity is the
+## whole way it moves; _shift_timer the game seconds left of _shift_duration.
+var _shift_velocity: Vector3 = Vector3.ZERO
+var _shift_timer: float = 0.0
+var _shift_duration: float = 0.0
+## Game seconds a swing step takes.
+const SWORD_STEP_DURATION: float = 0.15
 ## The aim direction taken when the skill started, which the model turns to for its length in the
 ## locked view.
 var _skill_cast_dir: Vector3 = Vector3.FORWARD
@@ -122,18 +249,23 @@ var _spawn_position: Vector3
 var _wave_state: StringName = &""
 var _is_low_hp: bool = false
 ## True while the camera is in the Hazard Trial frame.
-var _view_locked: bool = false
 var _third_person_view: bool = false
 
 ## Every gameplay read of a commander stat goes through this block.
 var stat_block: StatBlock
 var _stat_applier: StatCardApplier
-var _mode_switch: ModeSwitch
+var _deploy_locator: DeployLocator
 ## Keys 1-3: active skill slots, cooldowns and levels.
 var skill_runner: SkillRunner
 var hazard_trial_state: HazardTrialState
 ## The weapon swap key.
 var weapon_swap: WeaponSwap
+## The visit to the fortress quarter.
+var town_state: TownState
+## The countdown after a fall and the buff that follows.
+var revive_state: CommanderRevive
+## Items bought in the fortress quarter and the scroll cast.
+var town_supplies: TownSupplies
 
 @onready var _aim_pivot: Node3D = %AimPivot
 @onready var health: HealthComponent = %Health
@@ -147,17 +279,17 @@ func _ready() -> void:
 	_setup_stat_block()
 	_setup_health()
 	_setup_animation_player()
+	_setup_slash_trails()
 	_setup_input()
 	_setup_emergency_repair()
-	_setup_heal_channel()
-	_setup_mode_switch()
+	_setup_deploy_locator()
 	_setup_skill_runner()
 	_setup_hazard_trial_state()
 	_setup_weapon_swap()
+	_setup_town_and_revive()
 	EventBus.prep_started.connect(_on_prep_started)
-	EventBus.commander_mode_changed.connect(_on_mode_changed)
+	EventBus.cycle_flag_reward.connect(_on_cycle_flag_reward)
 	EventBus.state_changed.connect(_on_wave_state_changed.unbind(1))
-	EventBus.camera_frame_changed.connect(_on_camera_frame_changed)
 	EventBus.camera_view_changed.connect(_on_camera_view_changed)
 	EventBus.weapon_equipped.connect(_on_weapon_equipped)
 	EventBus.commander_enemy_killed.connect(_on_enemy_killed)
@@ -197,9 +329,6 @@ func _on_progression_reset() -> void:
 func _on_level_up(level: int, _pending_picks: int) -> void:
 	if stats == null:
 		return
-	if hazard_trial_state != null and hazard_trial_state.is_in_room():
-		hazard_trial_state.apply_outside_level(level)
-		return
 	apply_level_modifiers(stat_block, level)
 	var new_max := stat_block.get_max_hp()
 	if new_max != health.max_hp:
@@ -217,6 +346,12 @@ func is_in_hazard_room() -> bool:
 
 func get_level_damage_scale() -> float:
 	return 1.0 + stat_block.get_add_total(&"level_damage_bonus")
+
+
+## Base damage the skill percents are read against: the commander's own sword damage, without
+## bonuses and before the level scale, which DamageInfo.skill_hit applies on its own.
+func get_skill_base_damage() -> float:
+	return stat_block.get_base(&"sword_damage")
 
 
 func _get_sword_raw_damage() -> float:
@@ -249,22 +384,22 @@ func _setup_animation_player() -> void:
 		_anim_player = aps[0] as AnimationPlayer
 
 
+func _setup_slash_trails() -> void:
+	var trails := find_child("FoxSlashTrails", true, false)
+	if trails != null and trails.has_method(&"set_skill_hidden"):
+		_slash_trails = trails
+
+
 func _setup_emergency_repair() -> void:
 	var repair := EmergencyRepair.new()
 	repair.name = "EmergencyRepair"
 	add_child(repair)
 
 
-func _setup_heal_channel() -> void:
-	var channel := HealChannel.new()
-	channel.name = "HealChannel"
-	add_child(channel)
-
-
-func _setup_mode_switch() -> void:
-	_mode_switch = ModeSwitch.new()
-	_mode_switch.name = "ModeSwitch"
-	add_child(_mode_switch)
+func _setup_deploy_locator() -> void:
+	_deploy_locator = DeployLocator.new()
+	_deploy_locator.name = "DeployLocator"
+	add_child(_deploy_locator)
 
 
 func _setup_skill_runner() -> void:
@@ -285,6 +420,142 @@ func _setup_weapon_swap() -> void:
 	weapon_swap = WeaponSwap.new()
 	weapon_swap.name = "WeaponSwap"
 	add_child(weapon_swap)
+
+
+func _setup_town_and_revive() -> void:
+	town_state = TownState.new()
+	town_state.name = "TownState"
+	add_child(town_state)
+	revive_state = CommanderRevive.new()
+	revive_state.name = "Revive"
+	add_child(revive_state)
+	var revive_aura := preload("res://art/vfx/revive_aura.gd").new()
+	revive_aura.name = "ReviveAura"
+	add_child(revive_aura)
+	town_supplies = TownSupplies.new()
+	town_supplies.name = "TownSupplies"
+	add_child(town_supplies)
+
+
+func is_in_town() -> bool:
+	return town_state != null and town_state.in_town
+
+
+## True while a dodge or a skill with iframes is running: nothing but TRUE damage lands.
+func has_iframe() -> bool:
+	return is_dodging or _cast_iframe
+
+
+## Nothing outside can hurt or target the commander in the fortress quarter.
+func is_untouchable() -> bool:
+	return is_in_town()
+
+
+## Down, or inside the quarter while a wave is on the map: no building, upgrading or repairing.
+func is_management_locked() -> bool:
+	return is_dead or (is_in_town() and not town_state.can_manage())
+
+
+## Factor of the revive buff on this commander's damage, read by DamageCalc.
+func get_buff_dealt_mult(is_boss: bool) -> float:
+	return revive_state.get_dealt_mult(is_boss) if revive_state != null else 1.0
+
+
+## Ends every action in progress, its effects and its push, without spending anything.
+func drop_actions() -> void:
+	if town_supplies != null:
+		town_supplies.cancel_cast()
+	_cmd_input.discard()
+	_knockback_velocity = Vector3.ZERO
+	_knockback_decay = 0.0
+	_hit_reaction_timer = 0.0
+	_post_action_timer = 0.0
+	_post_action_facing_dir = Vector3.ZERO
+	status.clear()
+	_battle_cry_active_timer = 0.0
+	if is_dodging:
+		_end_dodge()
+	if is_attacking:
+		_interrupt_attack()
+	_interrupt_skill()
+
+
+func refresh_aura() -> void:
+	_refresh_aura()
+
+
+## Stops what the commander is doing and plays the scroll cast, stretched to its length.
+## Slows and other effects stay.
+func begin_cast(seconds: float) -> void:
+	_cmd_input.discard()
+	if is_attacking:
+		_interrupt_attack()
+	_interrupt_skill()
+	velocity.x = 0.0
+	velocity.z = 0.0
+	if _anim_player != null and _anim_player.has_animation(ANIM_CAST):
+		_anim_player.play(ANIM_CAST, 0.15, _anim_player.get_animation(ANIM_CAST).length / seconds)
+
+
+func end_cast() -> void:
+	if _anim_player != null and _anim_player.current_animation in [ANIM_CAST, ANIM_SPAWN_GROUND] \
+			and _anim_player.has_animation(ANIM_IDLE):
+		_anim_player.play(ANIM_IDLE, 0.15)
+
+
+## End of the scroll cast: the ground clip played backwards, so the commander sinks.
+func play_travel_sink(seconds: float) -> void:
+	if _anim_player == null or not _anim_player.has_animation(ANIM_SPAWN_GROUND) or seconds <= 0.0:
+		return
+	var length := _anim_player.get_animation(ANIM_SPAWN_GROUND).length
+	_anim_player.play(ANIM_SPAWN_GROUND, 0.1, -length / seconds, true)
+
+
+## Arrival after the scroll: the ground clip played forward, sped up. Input waits for it.
+func play_travel_rise(seconds: float) -> void:
+	if _anim_player == null or not _anim_player.has_animation(ANIM_SPAWN_GROUND) or seconds <= 0.0:
+		return
+	var length := _anim_player.get_animation(ANIM_SPAWN_GROUND).length
+	_anim_player.play(ANIM_SPAWN_GROUND, 0.0, length / seconds)
+	town_state.lock_input(seconds)
+
+
+## Standing still for the scroll. Moving or dodging gives the cast up.
+func _is_held_by_cast(command: StringName, delta: float) -> bool:
+	if town_supplies == null or not town_supplies.is_casting():
+		return false
+	if command == &"dodge" or is_trying_to_move():
+		town_supplies.cancel_cast()
+		return false
+	velocity.x = 0.0
+	velocity.z = 0.0
+	if not is_on_floor():
+		velocity.y -= _gravity * delta
+	move_and_slide()
+	town_supplies.tick_cast(delta)
+	return true
+
+
+## A fall that did not go through the health component: used after the Hazard Trial put the
+## commander back outside.
+func die() -> void:
+	health.restore_state(0.0, health.max_hp, 0.0)
+	_on_died()
+
+
+## Lands in the fortress quarter at full HP. Cooldowns and weapon durability are kept.
+func revive() -> void:
+	drop_actions()
+	is_dead = false
+	health.restore_state(health.max_hp, health.max_hp, 0.0)
+	var area := TownArea.find(get_tree())
+	var at := area.revive_point.global_position if area != null and area.revive_point != null else _spawn_position
+	town_state.enter(at)
+	if _anim_player != null and _anim_player.has_animation(ANIM_LAND):
+		_anim_player.play(ANIM_LAND)
+		town_state.lock_input(_anim_player.get_animation(ANIM_LAND).length)
+	elif _anim_player != null and _anim_player.has_animation(ANIM_IDLE):
+		_anim_player.play(ANIM_IDLE)
 
 
 func _setup_input() -> void:
@@ -309,6 +580,7 @@ func _keep_out_of_spawn_zones(before: Vector3) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_sync_slash_trails()
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return
@@ -328,13 +600,8 @@ func _physics_process(delta: float) -> void:
 	_update_cooldowns_and_timers(delta)
 	_refresh_aura()
 
-	if is_commander_mode:
-		if _cmd_input.next_command(_command_busy_left) == &"mode_switch":
-			_mode_switch.request()
-		_cmd_input.discard()
-		velocity = Vector3.ZERO
-		move_and_slide()
-		_play_idle_when_free()
+	if is_in_town():
+		_physics_in_town(camera, delta)
 		return
 
 	if is_stunned:
@@ -356,19 +623,19 @@ func _physics_process(delta: float) -> void:
 	# camera direction before the command snapshots aim_dir and aim_point.
 	_update_aim(camera)
 	var command := _cmd_input.next_command(_command_busy_left)
-	if is_recalling() and ((command != &"" and command != &"mode_switch") or is_trying_to_move()):
-		_mode_switch.interrupt_recall()
-	if command == &"mode_switch":
-		_mode_switch.request()
-		command = &""
+	if _is_held_by_cast(command, delta):
+		return
 	_execute_command(command, camera)
 	_keep_channel_spin_playing()
+	_keep_cast_pose()
+	_keep_held_pose()
 
 	if is_dodging:
 		_update_dodge_movement(delta)
-	elif (is_using_skill and _skill_locks_movement) or is_recalling():
+	elif is_using_skill and _skill_locks_movement:
 		_update_skill_movement(delta)
-		_play_idle_when_free()
+		if _cast_clip == &"" and _held_skill == &"":
+			_play_idle_when_free()
 	else:
 		_update_movement(camera, delta)
 
@@ -378,6 +645,12 @@ func _physics_process(delta: float) -> void:
 		velocity.x += _knockback_velocity.x
 		velocity.z += _knockback_velocity.z
 		_knockback_velocity = _knockback_velocity.move_toward(Vector3.ZERO, _knockback_decay * delta)
+	if _shift_timer > 0.0 and delta > 0.0:
+		var done_before := _ease_out(1.0 - _shift_timer / _shift_duration)
+		_shift_timer = maxf(0.0, _shift_timer - delta)
+		var share := _ease_out(1.0 - _shift_timer / _shift_duration) - done_before
+		velocity.x += _shift_velocity.x * share / delta
+		velocity.z += _shift_velocity.z * share / delta
 
 	var before_move := global_position
 	move_and_slide()
@@ -393,7 +666,34 @@ func _physics_process(delta: float) -> void:
 		_debug_report_speed(delta)
 
 
+## In the fortress quarter the commander walks and dodges.
+func _physics_in_town(camera: Camera3D, delta: float) -> void:
+	_update_aim(camera)
+	var command := _cmd_input.next_command(_command_busy_left)
+	if town_state.is_landing():
+		_cmd_input.discard()
+		velocity = Vector3.ZERO
+		move_and_slide()
+		return
+	if command == &"dodge":
+		_execute_command(command, camera)
+	if is_dodging:
+		_update_dodge_movement(delta)
+	else:
+		_update_movement(camera, delta)
+	move_and_slide()
+	town_state.clamp_position()
+	if is_dodging and _dodge_timer <= 0.0:
+		_end_dodge()
+	_update_aim(camera)
+	_update_model_facing(delta)
+
+
 func _update_cooldowns_and_timers(delta: float) -> void:
+	if _skill_guard_left > 0.0:
+		_skill_guard_left = maxf(0.0, _skill_guard_left - delta)
+	if _spin_loop_left > 0.0:
+		_spin_loop_left = maxf(0.0, _spin_loop_left - delta)
 	if is_instance_valid(_weapon_run_state) and _weapon_run_state.chain_cd > 0.0:
 		_weapon_run_state.chain_cd = maxf(0.0, _weapon_run_state.chain_cd - delta)
 	if _hit_reaction_timer > 0.0:
@@ -442,18 +742,20 @@ func _update_cooldowns_and_timers(delta: float) -> void:
 		if _combo_reset_timer <= 0.0:
 			current_combo_hit = 1
 
+	if _hit3_recovery >= 0.0:
+		_hit3_recovery += delta
+		if _hit3_recovery >= _hit3_attack_lock():
+			_hit3_recovery = -1.0
+	_hit_move_lock_left = maxf(0.0, _hit_move_lock_left - delta)
+
 
 ## True when the commander stands free of any action, hit reaction or push.
 func is_idle() -> bool:
-	if is_dead or is_commander_mode or is_deploying or is_stunned or is_recalling():
+	if is_dead or is_stunned:
 		return false
 	if is_attacking or is_dodging or is_using_skill:
 		return false
 	return _knockback_velocity.is_zero_approx()
-
-
-func is_recalling() -> bool:
-	return _mode_switch != null and _mode_switch.is_recalling()
 
 
 func is_trying_to_move() -> bool:
@@ -476,20 +778,75 @@ func _move_input() -> Vector2:
 	return _cmd_input.get_move_vector()
 
 
+## Game seconds left of the skill being used, 0 when none. The HUD cast bar reads it once a cast has
+## started; a held skill or a channel may set it after the cast signal.
+func get_skill_time_left() -> float:
+	return _skill_timer if is_using_skill else 0.0
+
 ## Game seconds until the commander can start the command. Dodge can cancel the recovery
 ## of an attack, other commands wait for it.
 func _command_busy_left(command: StringName) -> float:
 	var left := 0.0
 	if is_dodging:
 		left = maxf(left, _dodge_timer)
-	if is_using_skill:
+	if command == &"attack" and _can_release_rain():
+		return 0.0
+	# A dodge cuts a gathering cast or Blade Rain short; anything else waits for the skill.
+	var dodge_cuts := _cast_clip != &"" or _held_skill == &"blade_rain"
+	if is_using_skill and not (command == &"dodge" and dodge_cuts):
 		left = maxf(left, _skill_timer)
 	if is_attacking and command != &"dodge":
 		# A skill cuts the recovery of a sword swing short, but not the swing before it lands.
 		left = maxf(left, _attack_timer if not _is_skill_command(command) or not _has_struck else 0.0)
 	if skill_runner != null and _is_skill_command(command):
 		left = maxf(left, skill_runner.get_cooldown_left(_skill_slot(command)))
+	if command == &"attack":
+		left = maxf(left, attack_lock_left())
 	return left
+
+
+func _hit3_move_lock() -> float:
+	return stats.combo_hit3_move_lock if stats != null else 0.1
+
+
+func _hit3_attack_lock() -> float:
+	return stats.combo_hit3_attack_lock if stats != null else 0.4
+
+
+## Game seconds until a swing may start again after the third combo hit.
+func attack_lock_left() -> float:
+	if _hit3_recovery < 0.0:
+		return 0.0
+	return maxf(0.0, _hit3_attack_lock() - _hit3_recovery)
+
+
+## True just after hit 1 or 2, and in the first part of the recovery after the third hit, until a
+## dodge lifts it.
+func is_move_locked() -> bool:
+	if _hit_move_lock_left > 0.0:
+		return true
+	return _hit3_recovery >= 0.0 and not _hit3_move_free and _hit3_recovery < _hit3_move_lock()
+
+
+## Slides the commander `distance` along `direction` over `duration` game seconds.
+func _start_shift(direction: Vector3, distance: float, duration: float) -> void:
+	var flat := Vector3(direction.x, 0.0, direction.z)
+	if flat.is_zero_approx() or distance <= 0.0 or duration <= 0.0:
+		_stop_shift()
+		return
+	_shift_velocity = flat.normalized() * distance
+	_shift_timer = duration
+	_shift_duration = duration
+
+
+static func _ease_out(t: float) -> float:
+	var u := clampf(t, 0.0, 1.0)
+	return 1.0 - (1.0 - u) * (1.0 - u)
+
+
+func _stop_shift() -> void:
+	_shift_velocity = Vector3.ZERO
+	_shift_timer = 0.0
 
 
 func _is_skill_command(command: StringName) -> bool:
@@ -502,7 +859,7 @@ func _skill_slot(command: StringName) -> int:
 
 
 func _execute_command(command: StringName, camera: Camera3D) -> void:
-	if not _ground_actions_allowed() or is_deploying:
+	if not _ground_actions_allowed():
 		return
 	match command:
 		&"dodge":
@@ -515,8 +872,20 @@ func _execute_command(command: StringName, camera: Camera3D) -> void:
 			_try_skill(_skill_slot(command))
 
 
-func _try_skill(slot: int) -> void:
-	if is_commander_mode or is_dodging or is_using_skill or is_stunned:
+func release_phone_skill(slot: int, axis: Vector2) -> void:
+	if not _ground_actions_allowed() or TimeManager.is_paused or ScreenManager.has_dialog():
+		return
+	if _command_busy_left(SkillRunner.SLOT_IDS[slot]) > 0:
+		return
+	var direction := aim_dir
+	var camera := get_viewport().get_camera_3d()
+	if camera != null and axis.length() > 0.15:
+		var forward := flat_forward(camera.global_basis)
+		direction = (forward.cross(Vector3.UP) * axis.x - forward * axis.y).normalized()
+	_try_skill(slot, direction)
+
+func _try_skill(slot: int, cast_direction := Vector3.ZERO) -> void:
+	if is_dodging or is_using_skill or is_stunned:
 		return
 	if health != null and health.hp <= 0:
 		return
@@ -524,20 +893,48 @@ func _try_skill(slot: int) -> void:
 		return
 	if is_attacking:
 		_interrupt_attack()
+	var previous_aim := aim_dir
+	var previous_point := aim_point
+	if not cast_direction.is_zero_approx():
+		aim_dir = cast_direction
+		aim_point = Vector3.INF
 	var data := skill_runner.activate(slot)
+	var direction := aim_dir
+	aim_dir = previous_aim
+	aim_point = previous_point
 	if data == null:
 		return
 	is_using_skill = true
-	_skill_cast_dir = aim_dir
+	_sync_slash_trails()
+	_skill_cast_dir = direction
 	_skill_locks_movement = false
 	var anim_time: float = stats.skill_animation_time if stats else 0.5
 	_skill_timer = anim_time
+	if CAST_SKILLS.has(data.id):
+		if bool(CAST_SKILLS[data.id].get("leap", false)):
+			_aim_leap(aim_point)
+		_start_cast(data.id, _cast_time(data, skill_runner.get_level(slot)), skill_runner.is_high_tier(data.id))
+		return
+	if HELD_SKILLS.has(data.id):
+		_start_held_skill(data.id)
+		return
+	var high_clip := StringName(String(data.id) + "_high")
+	if skill_runner.is_high_tier(data.id) and SKILL_CLIPS.has(high_clip):
+		_play_skill_clip(SKILL_CLIPS[high_clip])
+		return
+	if SKILL_CLIPS.has(data.id):
+		_play_skill_clip(SKILL_CLIPS[data.id])
+		return
 	# Whirlwind shares the spinning swing of the third combo hit until it gets its own clip.
-	var clip := COMBO_ANIM_CLIPS[2]
+	var clip := ANIM_SKILL_SPIN
+	if data.id == &"blade_tempest":
+		# The commander spins for as long as the sweep turns.
+		_spin_loop_left = BladeTempestSkill.duration(skill_runner.is_high_tier(data.id))
+		_skill_timer = _spin_loop_left
 	if _anim_player != null and _anim_player.has_animation(clip):
-		# A channelled skill keeps spinning at its own speed instead of fitting the cast lock.
+		# A skill that spins on keeps spinning at its own speed instead of fitting the cast lock.
 		var speed := channel_spin_anim_speed
-		if not skill_runner.is_channeling():
+		if _spin_loop_left <= 0.0:
 			speed = _anim_player.get_animation(clip).length / maxf(0.01, anim_time)
 		_anim_player.play(clip, 0.05, speed)
 		# play() keeps going from where the clip is when the third combo hit is already
@@ -545,14 +942,272 @@ func _try_skill(slot: int) -> void:
 		_anim_player.seek(0.0, true)
 
 
-## Loops the spinning segment of the clip while the channel runs, and resumes it inside the loop
+## Plays a SKILL_CLIPS entry: from its from seconds, its hit lead seconds from now.
+func _play_skill_clip(spec: Dictionary) -> void:
+	if _anim_player == null or not _anim_player.has_animation(spec.clip):
+		return
+	var speed := (float(spec.hit) - float(spec.from)) / maxf(float(spec.lead), 0.01)
+	_anim_player.play(spec.clip, 0.05, speed)
+	_anim_player.seek(float(spec.from), true)
+
+
+## Seconds a gathering skill casts: its cast_time at that level, else the time in CAST_SKILLS.
+func _cast_time(data: SkillData, level: int) -> float:
+	if data.values.has(&"cast_time"):
+		return data.get_value(&"cast_time", level)
+	return float(CAST_SKILLS[data.id].get("time", 0.5))
+
+
+## Starts the gathering cast of skill_id (a key of CAST_SKILLS) on its own, for a skill whose
+## effect is started elsewhere: length seconds (the time in CAST_SKILLS when below 0), with the
+## high tier's stages when high_tier. A leaping cast cuts at target (the aim point when INF, ahead
+## when there is none), pulled into SkyLeap's reach. False when the commander cannot cast now.
+func start_cast(skill_id: StringName, length := -1.0, high_tier := false, target := Vector3.INF) -> bool:
+	if not CAST_SKILLS.has(skill_id):
+		return false
+	if is_dodging or is_using_skill or is_stunned or is_dead:
+		return false
+	var leaps := bool(CAST_SKILLS[skill_id].get("leap", false))
+	if is_attacking:
+		_interrupt_attack()
+	is_using_skill = true
+	_skill_cast_dir = aim_dir
+	if leaps:
+		_aim_leap(target if target != Vector3.INF else aim_point)
+	_start_cast(skill_id, length if length >= 0.0 else float(CAST_SKILLS[skill_id].get("time", 0.5)), high_tier)
+	return true
+
+
+## Seconds into Sky Blade's cast when the first cut ends and the blades leave the sword, from the
+## clip's length and the time the cast plays it over. SkyBladeSkill and SkillFxManager time the
+## blades and their hits from it.
+func get_sky_blade_cut_time() -> float:
+	var sky: Dictionary = CAST_SKILLS[&"sky_blade"]
+	if _anim_player == null or not _anim_player.has_animation(sky.clip):
+		return SkyBladeSkill.DEFAULT_CUT
+	return SkyLeap.cut_time(_anim_player.get_animation(sky.clip).length, float(sky.clip_time))
+
+
+## Middle of the sword blade in the world, where Sky Blade's blades set off; above the commander
+## when the model has no sword.
+func get_sword_middle() -> Vector3:
+	var sword := find_child("FoxSword", true, false) as MeshInstance3D
+	if sword == null or not sword.is_visible_in_tree():
+		return global_position + Vector3.UP
+	return sword.global_transform * sword.get_aabb().get_center()
+
+
+## Where Sky Blade's cut lands: on the floor right under the leaping model (call it at the cut,
+## when the model holds the top over the target), at the leap target's height. INF when there is
+## no leap.
+func get_sky_blade_strike_point() -> Vector3:
+	var model := _aim_pivot.get_node_or_null(^"Model") as Node3D if _aim_pivot != null else null
+	if model == null or _leap_to == Vector3.INF:
+		return Vector3.INF
+	return Vector3(model.global_position.x, _leap_to.y, model.global_position.z)
+
+
+## Sets a leaping cast to cut at the target (here when INF) pulled into SkyLeap's reach, the way
+## SkillRunner places the skill, and faces it.
+func _aim_leap(target: Vector3) -> void:
+	var at := target if target != Vector3.INF else global_position
+	at = SkyLeap.clamp_target(global_position, at, aim_dir)
+	_leap_from = global_position
+	_leap_to = at
+	var flat := Vector3(at.x - global_position.x, 0.0, at.z - global_position.z)
+	if flat.length_squared() > 0.0001:
+		_skill_cast_dir = flat.normalized()
+
+
+## Roots the commander for a HELD_SKILLS skill; its logic drives the rest (skill_dash, the swords).
+func _start_held_skill(skill_id: StringName) -> void:
+	_held_skill = skill_id
+	_held_length = float(HELD_SKILLS[skill_id])
+	if skill_id == &"blade_rain":
+		_held_length = BladeRainSkill.held_time(skill_runner.is_high_tier(skill_id))
+	_skill_timer = _held_length
+	_skill_locks_movement = true
+	_rain_released = false
+	_rain_pointing = false
+	if skill_id == &"blade_rain":
+		_play_clip_over(ANIM_RAIN_SUMMON, BladeRainSkill.LIFT_TIME)
+
+
+## Plays clip from its start so it ends in time seconds.
+func _play_clip_over(clip: StringName, time: float, from := 0.0) -> void:
+	if _anim_player == null or not _anim_player.has_animation(clip):
+		return
+	var rest := maxf(_anim_player.get_animation(clip).length - from, 0.01)
+	_anim_player.play(clip, 0.05, rest / maxf(time, 0.01))
+	_anim_player.seek(from, true)
+
+
+## Triple Dash's dash number index (from TripleDashSkill): the commander moves length metres along
+## dir in time game seconds, taking no damage and stopping at enemies, and plays that dash's clip.
+func skill_dash(index: int, dir: Vector3, length: float, time: float) -> void:
+	if _held_skill != &"triple_dash" or not is_using_skill:
+		return
+	var flat := Vector3(dir.x, 0.0, dir.z)
+	if flat.length_squared() <= 0.0001:
+		flat = aim_dir
+	_skill_dash_dir = flat.normalized()
+	_skill_dash_length = length
+	_skill_dash_time = maxf(time, 0.01)
+	_skill_dash_left = _skill_dash_time
+	_skill_dash_index = index
+	_skill_dash_eases = index >= DASH_CLIPS.size() - 1
+	_skill_cast_dir = _skill_dash_dir
+	_cast_iframe = true
+	var clip: StringName = DASH_CLIPS[mini(index, DASH_CLIPS.size() - 1)]
+	if _anim_player == null or not _anim_player.has_animation(clip):
+		return
+	if _skill_dash_eases:
+		_play_clip_over(clip, _skill_dash_time * (_anim_player.get_animation(clip).length / DASH_SPIN_FROM))
+	else:
+		_anim_player.play(clip, 0.05, DASH_CLIP_HIT / _skill_dash_time)
+		_anim_player.seek(0.0, true)
+
+
+## Share of the dash covered: even, or easing out for the last one.
+func _skill_dash_progress() -> float:
+	var k := 1.0 - _skill_dash_left / maxf(_skill_dash_time, 0.01)
+	return _ease_out(k) if _skill_dash_eases else k
+
+
+func _end_skill_dash() -> void:
+	_skill_dash_left = 0.0
+	_cast_iframe = false
+	if not _skill_dash_eases or _anim_player == null:
+		return
+	# The last dash comes to its spin as it ends and spins through the ring.
+	var clip: StringName = DASH_CLIPS[DASH_CLIPS.size() - 1]
+	if _anim_player.has_animation(clip):
+		_anim_player.play(clip, 0.0, (DASH_SPIN_TO - DASH_SPIN_FROM) / DASH_RING_TIME)
+		_anim_player.seek(DASH_SPIN_FROM, true)
+
+
+## Turns the commander towards point while a held skill runs (Blade Rain's swords).
+func face_skill_toward(point: Vector3) -> void:
+	if _held_skill == &"" or _rain_released:
+		return
+	var flat := Vector3(point.x - global_position.x, 0.0, point.z - global_position.z)
+	if flat.length() > 0.2:
+		_skill_cast_dir = flat.normalized()
+
+
+## True while Blade Rain's swords chase and a click may send them off.
+func _can_release_rain() -> bool:
+	if _held_skill != &"blade_rain" or _rain_released or not is_using_skill:
+		return false
+	return _held_length - _skill_timer >= BladeRainSkill.LIFT_TIME
+
+
+## A click sends Blade Rain's swords off: the commander swings its sword out after them and is free
+## when the swing ends.
+func _release_blade_rain() -> void:
+	_rain_released = true
+	EventBus.skill_release_requested.emit(&"blade_rain")
+	var length := 0.6
+	if _anim_player != null and _anim_player.has_animation(ANIM_RAIN_LAUNCH):
+		length = _anim_player.get_animation(ANIM_RAIN_LAUNCH).length / BLADE_RAIN_LAUNCH_SPEED
+		_anim_player.play(ANIM_RAIN_LAUNCH, 0.05, BLADE_RAIN_LAUNCH_SPEED)
+		_anim_player.seek(0.0, true)
+	_skill_timer = minf(_skill_timer, length)
+
+
+## Blade Rain points its sword once the swords have risen.
+func _keep_held_pose() -> void:
+	if _held_skill != &"blade_rain" or _rain_released or _rain_pointing or not is_using_skill:
+		return
+	if _held_length - _skill_timer < BladeRainSkill.LIFT_TIME:
+		return
+	_rain_pointing = true
+	if _anim_player != null and _anim_player.has_animation(ANIM_RAIN_POINT):
+		_anim_player.play(ANIM_RAIN_POINT, 0.1)
+
+
+## Roots the commander for length seconds and plays the cast's clip, then its stages as they come.
+func _start_cast(skill_id: StringName, length: float, high_tier := false) -> void:
+	var cast: Dictionary = CAST_SKILLS[skill_id]
+	_cast_skill = skill_id
+	_skill_locks_movement = true
+	_skill_timer = length
+	_cast_length = length
+	_cast_iframe = bool(cast.get("iframe", false))
+	_cast_stages = (cast.get("stages", []) as Array).duplicate()
+	if high_tier:
+		_cast_stages.append_array(cast.get("high_stages", []))
+	_cast_stages.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	_play_cast_clip(cast.clip, length, 0.0, float(cast.get("clip_time", -1.0)), float(cast.get("clip_to", -1.0)))
+
+
+## Plays clip from the from seconds to to (its end when below 0) in play_time seconds; with no
+## play_time, at its own speed or faster to finish within time_left.
+func _play_cast_clip(clip: StringName, time_left: float, from := 0.0, play_time := -1.0, to := -1.0) -> void:
+	_cast_clip = clip
+	if _anim_player == null or not _anim_player.has_animation(clip):
+		return
+	var length := _anim_player.get_animation(clip).length
+	_cast_clip_end = to if to > 0.0 else length
+	var rest := maxf(_cast_clip_end - from, 0.01)
+	var speed := rest / play_time if play_time > 0.0 else maxf(1.0, rest / maxf(time_left, 0.01))
+	_anim_player.play(clip, 0.1, speed)
+	_anim_player.seek(from, true)
+
+
+## Starts the stages that are due, and holds the cast clip on its last frame once it has played.
+func _keep_cast_pose() -> void:
+	if _cast_clip == &"" or not is_using_skill:
+		return
+	var into := _cast_length - _skill_timer
+	while not _cast_stages.is_empty() and into >= float(_cast_stages[0][0]):
+		var stage: Array = _cast_stages.pop_front()
+		var play_time := float(stage[3]) if stage.size() > 3 else -1.0
+		_play_cast_clip(stage[1], _skill_timer, float(stage[2]) if stage.size() > 2 else 0.0, play_time)
+		if stage.size() > 4 and bool(stage[4]) and play_time > 0.0:
+			_skill_timer = minf(_skill_timer, play_time)
+	if _anim_player == null or not _anim_player.has_animation(_cast_clip):
+		return
+	_place_leaping_model()
+	if _anim_player.assigned_animation != _cast_clip:
+		# Cut by a hit clip: back on the frame it holds.
+		_anim_player.play(_cast_clip, 0.1)
+		_anim_player.seek(_cast_clip_end, true)
+		_anim_player.pause()
+	elif _anim_player.is_playing() and _anim_player.current_animation_position >= _cast_clip_end:
+		_anim_player.seek(_cast_clip_end, true)
+		_anim_player.pause()
+
+
+## A leaping cast's model sits along SkyLeap at the clip's time; the body stays where it is.
+func _place_leaping_model() -> void:
+	if _leap_to == Vector3.INF or _anim_player.assigned_animation != _cast_clip:
+		return
+	var model := _aim_pivot.get_node_or_null(^"Model") as Node3D
+	if model != null:
+		model.global_position = _aim_pivot.global_position + SkyLeap.model_offset(_leap_from, _leap_to,
+			_anim_player.current_animation_position)
+
+
+## Puts a leaping cast's model back on the body.
+func _land_leap() -> void:
+	if _leap_to == Vector3.INF:
+		return
+	_leap_from = Vector3.INF
+	_leap_to = Vector3.INF
+	var model := _aim_pivot.get_node_or_null(^"Model") as Node3D
+	if model != null:
+		model.position = Vector3.ZERO
+
+
+## Loops the spinning segment of the clip while a skill spins on, and resumes it inside the loop
 ## when a hit clip cut it. Dodge and death play their own clips.
 func _keep_channel_spin_playing() -> void:
-	if skill_runner == null or not skill_runner.is_channeling():
+	if _spin_loop_left <= 0.0:
 		return
 	if is_dodging or is_dead or is_stunned or _anim_player == null:
 		return
-	var clip := COMBO_ANIM_CLIPS[2]
+	var clip := ANIM_SKILL_SPIN
 	if not _anim_player.has_animation(clip):
 		return
 	if _anim_player.is_playing() and _anim_player.current_animation == clip:
@@ -567,16 +1222,19 @@ func _keep_channel_spin_playing() -> void:
 
 
 func _try_dodge(camera: Camera3D) -> void:
-	if is_commander_mode or is_dodging or _dodge_cooldown_timer > 0.0:
+	if is_dodging or _dodge_cooldown_timer > 0.0:
 		return
 	if is_attacking:
 		_interrupt_attack()
-	if skill_runner != null:
-		skill_runner.stop_channel()
-	_start_dodge(camera)
+	var cut_cast := _cast_clip != &"" or _held_skill == &"blade_rain" or _spin_loop_left > 0.0
+	if cut_cast:
+		_interrupt_skill()
+	_start_dodge(camera, cut_cast)
 
 
-func _start_dodge(camera: Camera3D) -> void:
+## cut_cast: the dodge cut a gathering cast; with no move key held it rolls forward away from the
+## aim instead of stepping back, so the commander faces the way it moves.
+func _start_dodge(camera: Camera3D, cut_cast := false) -> void:
 	var input := _move_input()
 	var dodge_clip := ANIM_DODGE_FWD
 
@@ -586,6 +1244,9 @@ func _start_dodge(camera: Camera3D) -> void:
 		var forward := Vector3(-cam_basis.z.x, 0.0, -cam_basis.z.z).normalized()
 		_dodge_dir = (right * input.x + forward * (-input.y)).normalized()
 		_is_backstep_dodge = false
+	elif cut_cast:
+		_dodge_dir = -aim_dir
+		_is_backstep_dodge = false
 	else:
 		_dodge_dir = -aim_dir
 		_is_backstep_dodge = true
@@ -594,13 +1255,15 @@ func _start_dodge(camera: Camera3D) -> void:
 	is_dodging = true
 	_knockback_velocity = Vector3.ZERO
 	_knockback_decay = 0.0
+	# The dodge lifts the move lock after a hit, not the attack lock of the third hit.
+	_hit3_move_free = true
+	_hit_move_lock_left = 0.0
+	_stop_shift()
 	_hit_reaction_timer = 0.0
 	_post_action_timer = 0.0
 	_post_action_facing_dir = Vector3.ZERO
 	_dodge_timer = stats.dodge_iframe if stats else 0.3
 	_dodge_cooldown_timer = stats.dodge_cooldown if stats else 1.5
-
-	set_collision_mask_value(COLLISION_LAYER_ENEMY, false)
 
 	var total_cd := stats.dodge_cooldown if stats else 1.5
 	EventBus.skill_cooldown_changed.emit(&"dodge", _dodge_cooldown_timer, total_cd)
@@ -634,16 +1297,13 @@ func _end_dodge() -> void:
 	_dodge_timer = 0.0
 	velocity.x = 0.0
 	velocity.z = 0.0
-	set_collision_mask_value(COLLISION_LAYER_ENEMY, true)
 
 
 func _try_battle_cry() -> void:
-	if is_commander_mode or is_dodging or is_using_skill or is_attacking or _battle_cry_cd_timer > 0.0:
+	if is_dodging or is_using_skill or is_attacking or _battle_cry_cd_timer > 0.0:
 		return
 	if health != null and health.hp <= 0:
 		return
-	if skill_runner != null:
-		skill_runner.stop_channel()
 	_start_battle_cry()
 
 
@@ -674,19 +1334,84 @@ func _start_battle_cry() -> void:
 func _update_skill_movement(delta: float) -> void:
 	velocity.x = 0.0
 	velocity.z = 0.0
+	if _skill_dash_left > 0.0 and delta > 0.0:
+		var before := _skill_dash_progress()
+		_skill_dash_left = maxf(0.0, _skill_dash_left - delta)
+		var step := (_skill_dash_progress() - before) * _skill_dash_length / delta
+		velocity.x = _skill_dash_dir.x * step
+		velocity.z = _skill_dash_dir.z * step
+		if _skill_dash_left == 0.0:
+			_end_skill_dash()
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
+
+
+## True while a slot skill or Battle Cry runs (Blade Tempest's spin included).
+func _skill_anim_active() -> bool:
+	return is_using_skill
+
+
+## Read every frame rather than at each way a skill can end (timer, cut, stun, death, channel end).
+func _sync_slash_trails() -> void:
+	if _slash_trails == null:
+		return
+	_slash_trails.call(&"set_skill_hidden", _skill_anim_active())
 
 
 func _end_skill() -> void:
 	is_using_skill = false
 	_skill_timer = 0.0
+	if _cast_clip != &"" and _anim_player != null and _anim_player.has_animation(ANIM_IDLE):
+		# The held cast pose eases back into idle.
+		_anim_player.play(ANIM_IDLE, CAST_RETURN_BLEND)
+	_cast_clip = &""
+	_cast_skill = &""
+	_cast_stages.clear()
+	_cast_iframe = false
+	_land_leap()
+	if _held_skill != &"":
+		_end_held_skill()
+		if _anim_player != null and _anim_player.has_animation(ANIM_IDLE):
+			_anim_player.play(ANIM_IDLE, CAST_RETURN_BLEND)
 
 
+func _end_held_skill() -> void:
+	_held_skill = &""
+	_held_length = 0.0
+	_rain_released = false
+	_rain_pointing = false
+	_skill_dash_left = 0.0
+	_skill_dash_index = -1
+	_cast_iframe = false
+
+
+## Stops the skill. A cut gathering cast drops its held clip for idle (the caller, dodge, stun or
+## death, plays its own clip over it right after) and its effect is removed at once.
 func _interrupt_skill() -> void:
 	if is_using_skill:
 		is_using_skill = false
 		_skill_timer = 0.0
+	if _spin_loop_left > 0.0:
+		# The sweep and its waves stop with the spin.
+		_spin_loop_left = 0.0
+		EventBus.skill_cast_interrupted.emit(&"blade_tempest")
+	if _held_skill != &"":
+		# Its logic and effect stop with it.
+		var held := _held_skill
+		_end_held_skill()
+		EventBus.skill_cast_interrupted.emit(held)
+		return
+	if _cast_clip == &"":
+		return
+	var skill_id := _cast_skill
+	_cast_clip = &""
+	_cast_skill = &""
+	_cast_stages.clear()
+	_cast_iframe = false
+	_land_leap()
+	EventBus.skill_cast_interrupted.emit(skill_id)
+	if _anim_player != null and _anim_player.has_animation(ANIM_IDLE):
+		_anim_player.play(ANIM_IDLE, 0.15)
 
 
 func _taunt_enemies_in_range() -> void:
@@ -708,7 +1433,7 @@ func _taunt_enemies_in_range() -> void:
 
 
 func _update_movement(camera: Camera3D, delta: float) -> void:
-	if is_attacking:
+	if is_attacking or is_move_locked():
 		velocity.x = 0.0
 		velocity.z = 0.0
 		if not is_on_floor():
@@ -733,8 +1458,15 @@ func _update_movement(camera: Camera3D, delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
 
-	if _anim_player != null and not is_attacking and not is_dodging and health.hp > 0:
-		var is_playing_melee := _anim_player.is_playing() and _anim_player.current_animation.begins_with("melee/")
+	# A gathering cast holds its own clip.
+	if _anim_player != null and not is_attacking and not is_dodging and health.hp > 0 and _cast_clip == &"":
+		# Swings and skill clips play out; run and idle wait for them.
+		var is_playing_melee := _anim_player.is_playing() and (_anim_player.current_animation.begins_with("melee/")
+			or _anim_player.current_animation.begins_with("skill/"))
+		# Walking off once the move lock is over cuts the finisher's slow return to guard.
+		var walking_off := not is_move_locked() and Vector2(velocity.x, velocity.z).length() > 0.1
+		if is_playing_melee and walking_off and _anim_player.current_animation == COMBO_ANIM_CLIPS[2]:
+			is_playing_melee = false
 		var is_playing_hit := _anim_player.is_playing() and _anim_player.current_animation == ANIM_HIT
 		var is_hit_locked := _hit_reaction_timer > 0.0 or not _knockback_velocity.is_zero_approx()
 
@@ -773,6 +1505,13 @@ func _update_aim(camera: Camera3D) -> void:
 	if _is_view_locked():
 		_aim_along_camera(camera)
 		return
+	if PhoneInput.enabled:
+		var stick := _move_input()
+		if not stick.is_zero_approx():
+			var forward := flat_forward(camera.global_basis)
+			aim_dir = (forward.cross(Vector3.UP) * stick.x - forward * stick.y).normalized()
+		aim_point = Vector3.INF
+		return
 	var viewport := get_viewport()
 	var mouse := viewport.get_mouse_position()
 
@@ -798,16 +1537,13 @@ func _update_aim(camera: Camera3D) -> void:
 		aim_dir = to_target.normalized()
 
 
-## True while the camera is in the Hazard Trial frame or the third-person view is on, even
-## when the cursor is free. The lock covers the aim only: the model still faces the way it moves.
+## True while the third-person view is on, in the Hazard Trial room too, even when the cursor is
+## free (Alt for the Leave button). The lock covers the aim only: the model still faces the way it
+## moves. The top-down view keeps the mouse aim everywhere, the room included: locking it there
+## would aim every swing at the top of the screen.
 func _is_view_locked() -> bool:
-	return _view_locked or _third_person_view
+	return _third_person_view
 
-
-## The Hazard Trial frame locks the aim to the camera, whether or not the cursor is captured, so
-## holding Alt to reach the Leave button does not move the aim.
-func _on_camera_frame_changed(frame: StringName) -> void:
-	_view_locked = frame == &"HAZARD_TRIAL"
 
 
 ## The third-person view locks the aim to the camera the same way, in the corridor too.
@@ -866,11 +1602,19 @@ func _turn_model(delta: float, free_dir: Vector3) -> void:
 	elif is_dodging:
 		target_dir = aim_dir if _is_backstep_dodge else _dodge_dir
 		snap_instantly = true
+	elif is_using_skill and (_leap_to != Vector3.INF or _held_skill != &""):
+		# A leap faces its target the whole way; a dash its way, Blade Rain its swords.
+		target_dir = _skill_cast_dir
+		snap_instantly = true
 	elif is_using_skill:
 		# The locked view keeps the direction taken at the start, so turning the camera mid-skill
 		# does not turn the model; otherwise it follows the mouse aim as before.
 		target_dir = _skill_cast_dir if _is_view_locked() else aim_dir
 		snap_instantly = false
+	elif _hit3_recovery >= 0.0 and (is_move_locked() or _shift_timer > 0.0):
+		# Until the third hit settles the commander faces the cut.
+		target_dir = _attack_strike_dir
+		snap_instantly = true
 	elif _was_pushed:
 		target_dir = -_knockback_velocity.normalized()
 		snap_instantly = false
@@ -897,9 +1641,12 @@ func _turn_model(delta: float, free_dir: Vector3) -> void:
 
 
 func _try_attack() -> void:
-	if is_commander_mode or is_dodging or is_attacking or is_using_skill:
+	if _can_release_rain():
+		_release_blade_rain()
 		return
-	if skill_runner != null and skill_runner.is_channeling():
+	if is_dodging or is_attacking or is_using_skill:
+		return
+	if attack_lock_left() > 0.0:
 		return
 	_start_attack(current_combo_hit)
 
@@ -912,16 +1659,47 @@ func _start_attack(hit_index: int) -> void:
 	_post_action_facing_dir = Vector3.ZERO
 
 	var interval := get_stat(&"attack_interval", 0.45 / _weapon_attack_speed())
+	if hit_index == 1 and stats != null and stats.attack_interval > 0.0:
+		# The second hit follows the first a little sooner.
+		interval -= stats.combo_hit1_time_cut * interval / stats.attack_interval
 	_attack_timer = interval
 
-	var hit_ratio := STRIKE_RATIO_SPIN if hit_index == 3 else STRIKE_RATIO_MELEE
+	var hit_ratio := STRIKE_RATIO_HIT3 if hit_index == 3 else STRIKE_RATIO_MELEE
 	_strike_timer = interval * hit_ratio
 	_combo_reset_timer = 0.0
 
 	_attack_strike_dir = aim_dir
 	_aim_pivot.rotation.y = atan2(_attack_strike_dir.x, _attack_strike_dir.z)
 
+	var step := _swing_step(hit_index)
+	if step > 0.0:
+		_start_shift(_attack_strike_dir, step, SWORD_STEP_DURATION)
+
 	_play_attack_animation(current_combo_hit)
+
+
+## How far the swing hit_index steps along the aim: 0 unless the nearest enemy ahead stands past
+## the reach less sword_step_reach_cut, then far enough to bring it sword_step_margin inside that,
+## at most the knockback of the hit before (hit 3's for hit 1). It looks twice that longest step
+## out: an enemy there but past the longest step still gets the longest step.
+func _swing_step(hit_index: int) -> float:
+	if stats == null or not is_inside_tree():
+		return 0.0
+	var longest: float = [stats.sword_knockback_hit3, stats.sword_knockback_hit1, stats.sword_knockback_hit2][clampi(hit_index - 1, 0, 2)]
+	var reach := get_stat(&"sword_range", 2.2) - stats.sword_step_reach_cut
+	var arc_deg: float = COMBO_HIT3_ARC_DEG if hit_index == 3 else stats.sword_arc_deg
+	var wide := 1 if hit_index == 3 else 0
+	var nearest := INF
+	for body in _query_sword_hits(reach + longest * 2.0, arc_deg, 2 + wide):
+		var enemy := body as Enemy
+		if enemy == null or enemy.is_dead:
+			continue
+		var to := enemy.get_flat_hit_point(global_position) - global_position
+		to.y = 0.0
+		nearest = minf(nearest, to.length())
+	if nearest == INF or nearest <= reach:
+		return 0.0
+	return minf(nearest - reach + stats.sword_step_margin, longest)
 
 
 func _end_attack() -> void:
@@ -934,14 +1712,38 @@ func _end_attack() -> void:
 	if current_combo_hit >= 3:
 		current_combo_hit = 1
 		_combo_reset_timer = 0.0
+		_start_hit3_recovery()
 	else:
 		current_combo_hit += 1
 		_combo_reset_timer = stats.combo_window if stats else 0.35
+		# Hits 1 and 2 hold the commander in place a moment; the next swing may still follow.
+		_hit_move_lock_left = stats.combo_hit_move_lock if stats != null else 0.1
+
+
+## The third hit ends in a recovery: no walking until the move lock ends, no swing until the attack
+## lock ends.
+func _start_hit3_recovery() -> void:
+	_hit3_recovery = 0.0
+	_hit3_move_free = false
+	_pace_hit3_recovery_clip()
+
+
+## Plays the rest of the finisher clip over HIT3_RETURN_TIME (at least the attack lock), so the
+## sword comes back to guard slowly; the next swing or walking off may cut it.
+func _pace_hit3_recovery_clip() -> void:
+	var clip := COMBO_ANIM_CLIPS[2]
+	if _anim_player == null or not _anim_player.is_playing() or _anim_player.current_animation != clip:
+		return
+	var left := _anim_player.current_animation_length - _anim_player.current_animation_position
+	if left <= 0.0:
+		return
+	_anim_player.play(clip, -1.0, left / maxf(HIT3_RETURN_TIME, _hit3_attack_lock()))
 
 
 func _interrupt_attack() -> void:
 	var struck := _has_struck
 	is_attacking = false
+	_stop_shift()
 	_attack_timer = 0.0
 	_has_struck = false
 	_post_action_timer = 0.0
@@ -967,6 +1769,9 @@ func _play_attack_animation(combo_step: int) -> void:
 	var anim_clip: StringName = COMBO_ANIM_CLIPS[idx]
 	var anim_speed: float = COMBO_ANIM_SPEEDS[idx] * _weapon_attack_speed()
 
+	if combo_step == 3 and _strike_timer > 0.0:
+		# The finisher clip is timed by its contact: the blade crosses ahead as the strike lands.
+		anim_speed = HIT3_CONTACT_TIME / _strike_timer
 	if _anim_player.has_animation(anim_clip):
 		_anim_player.play(anim_clip, 0.05, anim_speed)
 
@@ -980,11 +1785,14 @@ func _execute_sword_strike(combo_step: int) -> void:
 
 	var max_targets: int = stats.sword_max_targets
 	var sword_raw := _get_sword_raw_damage()
+	# No stagger knockback: the enemy slides a light unit, or a broken one, sword_knockback back.
 	var knockback: float = 0.0
+	var step_index := clampi(combo_step - 1, 0, 2)
+	var poise: int = [stats.poise_hit1, stats.poise_hit2, stats.poise_hit3][step_index]
+	var push: float = [stats.sword_knockback_hit1, stats.sword_knockback_hit2, stats.sword_knockback_hit3][step_index]
 
 	if combo_step == 3:
 		sword_raw *= stats.combo_hit3_mult
-		knockback = stats.combo_hit3_knockback
 
 	var hits := _query_sword_hits(max_range, arc_deg, 1 if combo_step == 3 else 0)
 	var candidates: Array[Dictionary] = []
@@ -1038,6 +1846,8 @@ func _execute_sword_strike(combo_step: int) -> void:
 			knockback,
 			hit_dir
 		)
+		info.poise_damage = poise
+		info.sword_knockback = push
 
 		if not target_node is Enemy and "provoked_by_player" in target_node:
 			target_node.set("provoked_by_player", true)
@@ -1046,7 +1856,8 @@ func _execute_sword_strike(combo_step: int) -> void:
 			target_node.take_damage(info)
 
 
-## Owners whose hurt box touches the sword's sector prism. `slot` picks the cached prism (0 normal, 1 wide hit).
+## Owners whose hurt box touches the sword's sector prism. `slot` picks the cached prism (0 normal,
+## 1 wide hit; 2 and 3 the same for the longer reach a swing step looks over).
 func _query_sword_hits(reach: float, arc_deg: float, slot: int) -> Array[Node3D]:
 	var height: float = stats.sword_hit_height
 	var key := Vector3(reach, arc_deg, height)
@@ -1075,7 +1886,7 @@ func on_weapon_hit(target: Enemy, info: DamageInfo) -> void:
 	var sword_raw := _get_sword_raw_damage()
 	match weapon.effect_id:
 		&"slow":
-			target.apply_slow(weapon.get_param(&"frost_slow_pct"), weapon.get_param(&"frost_duration"), info.damage_type)
+			target.apply_slow(weapon.get_param(&"frost_slow_pct"), weapon.get_param(&"frost_duration"), info.damage_type, &"frost_sword")
 		&"burn":
 			target.apply_burn(sword_raw * weapon.get_param(&"burn_total_pct"), weapon.get_param(&"burn_duration"),
 				info.damage_type, self, get_sword_dealt_mult())
@@ -1160,8 +1971,18 @@ func _rampage_bonus() -> float:
 	return 0.0
 
 
+## For seconds the commander takes only taken (0..1) of each hit and is not pushed back.
+func guard_skill(seconds: float, taken: float) -> void:
+	_skill_guard_left = maxf(seconds, 0.0)
+	_skill_guard_taken = clampf(taken, 0.0, 1.0)
+
+
+func end_skill_guard() -> void:
+	_skill_guard_left = 0.0
+
+
 func take_damage(damage_input: Variant) -> void:
-	if is_dead or is_commander_mode or _wave_state == &"BOSS_INTRO":
+	if is_dead or is_untouchable() or _wave_state == &"BOSS_INTRO":
 		return
 
 	var info: DamageInfo = null
@@ -1174,14 +1995,17 @@ func take_damage(damage_input: Variant) -> void:
 
 	if is_instance_valid(info.source) and info.source is Enemy and info.source.in_hazard_room != is_in_hazard_room():
 		return
-	if (is_dodging or is_deploying) and info.damage_type != Enums.DamageType.TRUE:
+	if (is_dodging or _cast_iframe) and info.damage_type != Enums.DamageType.TRUE:
 		return
 
 	var final_amount: int = info.amount
 	if info.damage_type != Enums.DamageType.TRUE and stats != null and info.amount > 0:
-		var effective_armor: float = stat_block.get_capped(&"armor_pct", GameConfig.commander_armor_cap)
+		var buff_armor: float = revive_state.get_armor_bonus() if revive_state != null else 0.0
+		var effective_armor: float = clampf(stat_block.get_value(&"armor_pct") + buff_armor, 0.0, GameConfig.commander_armor_cap)
 		var skill_mult: float = stats.battle_cry_damage_mult if _battle_cry_active_timer > 0.0 else 1.0
 		final_amount = maxi(1, ceili(float(info.amount) * (1.0 - effective_armor) * skill_mult))
+		if _skill_guard_left > 0.0:
+			final_amount = maxi(1, ceili(float(final_amount) * _skill_guard_taken))
 
 	var processed_info := DamageInfo.new(
 		final_amount,
@@ -1192,7 +2016,7 @@ func take_damage(damage_input: Variant) -> void:
 	)
 	health.take_damage(processed_info)
 
-	var can_knockback: bool = not is_dodging and not is_deploying and not is_commander_mode
+	var can_knockback: bool = not is_dodging and not _cast_iframe and _skill_guard_left <= 0.0
 	if can_knockback and info.knockback_force > 0.0 and health.hp > 0:
 		var kb_dir := info.hit_direction
 		kb_dir.y = 0.0
@@ -1211,6 +2035,10 @@ func take_damage(damage_input: Variant) -> void:
 		var kb_speed: float = (info.knockback_force * 2.0) / kb_duration
 		_knockback_velocity = kb_dir * kb_speed
 		_knockback_decay = kb_speed / kb_duration
+		_stop_shift()
+		# A knockback cuts the sword swing short; a running skill goes on. Plain hits never interrupt.
+		if is_attacking:
+			_interrupt_attack()
 
 	if not is_attacking and not is_dodging and not is_using_skill and health.hp > 0:
 		_hit_reaction_timer = KNOCKBACK_DURATION
@@ -1218,9 +2046,9 @@ func take_damage(damage_input: Variant) -> void:
 			_anim_player.play(ANIM_HIT, 0.05)
 
 
-## Poison pools call this each tick (CMB-13). Commander mode takes no new effect (CMB-15).
+## Poison pools call this each tick. Inside the Town it takes no new effect.
 func apply_slow_status() -> bool:
-	if is_commander_mode or is_deploying or is_dead or (health != null and health.hp <= 0):
+	if is_untouchable() or is_dead or (health != null and health.hp <= 0):
 		return false
 	var pct: float = stats.commander_slow_pct if stats != null else 0.4
 	var max_dur: float = stats.commander_slow_max_duration if stats != null else 3.0
@@ -1240,7 +2068,7 @@ func _stun_immunity_duration() -> float:
 
 
 func apply_stun(duration: float = -1.0) -> bool:
-	if is_commander_mode or is_dodging or is_deploying:
+	if is_untouchable() or is_dodging or _cast_iframe:
 		return false
 	if health != null and health.hp <= 0:
 		return false
@@ -1253,8 +2081,9 @@ func apply_stun(duration: float = -1.0) -> bool:
 		_interrupt_attack()
 	if is_using_skill:
 		_interrupt_skill()
-	if _mode_switch != null:
-		_mode_switch.interrupt_recall()
+	if town_supplies != null:
+		town_supplies.cancel_cast()
+	_stop_shift()
 
 	_refresh_aura()
 	_hit_reaction_timer = 0.0
@@ -1276,7 +2105,7 @@ func _on_hp_changed(current_hp: int, max_hp: int) -> void:
 
 
 func _on_enemy_killed(killer: Node) -> void:
-	if killer == self and not is_commander_mode and not is_dead:
+	if killer == self and not is_untouchable() and not is_dead:
 		health.heal_fractional(health.max_hp * stat_block.get_value(&"lifesteal_pct"))
 		if not is_instance_valid(_weapon_run_state):
 			_weapon_run_state = get_tree().get_first_node_in_group(&"run_state") as RunState
@@ -1307,14 +2136,13 @@ func _sync_wave_state() -> void:
 		_wave_state = StringName(state_names[index])
 
 
-## The camera rig may have sent its view and frame before this commander existed (a respawn in
+## The camera rig may have sent its view before this commander existed (a respawn in
 ## the third-person view), so read the current ones instead of waiting for the next change.
 func _sync_camera_view() -> void:
 	var rig := get_tree().get_first_node_in_group(&"camera_rig")
 	if rig == null or not rig.has_method(&"get_view"):
 		return
 	_on_camera_view_changed(rig.get_view())
-	_on_camera_frame_changed(rig.get_frame())
 
 
 ## Weapon range goes into the StatBlock as a multiplier on the base sword range.
@@ -1387,12 +2215,15 @@ func _on_prep_started(_cleared_wave: int, _prestige_gain: int, _seconds_left: fl
 	_grant_prep_heal()
 
 
-## The PREP reward of the commander. In the Hazard Trial room it goes to the HP left outside.
+## A cycle flag called early pays the same heal as a PREP.
+func _on_cycle_flag_reward(_flag_wave: int, _prestige_gain: int) -> void:
+	_grant_prep_heal()
+
+
+## The PREP reward of the commander. The Hazard room fight uses the real HP, so it heals that too.
 func _grant_prep_heal() -> void:
 	var heal_pct: float = stats.prep_heal_pct if stats else 0.10
-	if hazard_trial_state != null and hazard_trial_state.is_in_room():
-		hazard_trial_state.heal_outside(heal_pct)
-	elif not is_dead:
+	if not is_dead:
 		health.heal(floori(float(health.max_hp) * heal_pct))
 
 
@@ -1404,6 +2235,7 @@ func _recover_from_fall() -> void:
 		_interrupt_attack()
 	velocity = Vector3.ZERO
 	_knockback_velocity = Vector3.ZERO
+	_stop_shift()
 	global_position = _find_deploy_position()
 
 	var hp_before := health.hp
@@ -1415,8 +2247,11 @@ func _recover_from_fall() -> void:
 
 
 func _find_deploy_position() -> Vector3:
-	if _mode_switch != null:
-		return _mode_switch.find_deploy_position()
+	var area := TownArea.find(get_tree()) if is_in_town() else null
+	if area != null and area.revive_point != null:
+		return area.revive_point.global_position
+	if _deploy_locator != null:
+		return _deploy_locator.find_deploy_position()
 	var scene := get_tree().current_scene
 	var marker := scene.find_child("DeployPoint", true, false) as Node3D if scene != null else null
 	return marker.global_position if marker != null else _spawn_position
@@ -1431,6 +2266,9 @@ func _on_died() -> void:
 	_cmd_input.discard()
 	_knockback_velocity = Vector3.ZERO
 	_knockback_decay = 0.0
+	_stop_shift()
+	_hit3_recovery = -1.0
+	_hit_move_lock_left = 0.0
 	_hit_reaction_timer = 0.0
 	_post_action_timer = 0.0
 	_post_action_facing_dir = Vector3.ZERO
@@ -1441,33 +2279,15 @@ func _on_died() -> void:
 		_interrupt_attack()
 	_interrupt_skill()
 	_refresh_aura()
-	EventBus.commander_died.emit()
 	if _anim_player != null and _anim_player.has_animation(ANIM_DEATH):
 		_anim_player.play(ANIM_DEATH)
+	EventBus.commander_died.emit()
 
 
-func _on_mode_changed(mode: StringName) -> void:
-	is_commander_mode = (mode == &"COMMANDER")
-	if is_commander_mode:
-		_knockback_velocity = Vector3.ZERO
-		_knockback_decay = 0.0
-		_hit_reaction_timer = 0.0
-		_post_action_timer = 0.0
-		_post_action_facing_dir = Vector3.ZERO
-		if is_dodging:
-			_end_dodge()
-		if is_attacking:
-			_interrupt_attack()
-		_interrupt_skill()
-		_battle_cry_active_timer = 0.0
-	_refresh_aura()
-
-
-## Frontline aura source: on in Frontline (dodging included), off while Stunned,
-## Recalling, Deploying, dead or in Commander mode. Towers read this on each scan.
+## Frontline aura source: on (dodging included), off while Stunned, dead or inside the Town.
+## Towers read this on each scan.
 func is_aura_source() -> bool:
-	return (not is_commander_mode and not is_dead and not is_stunned
-		and not is_deploying and not is_recalling()
+	return (not is_untouchable() and not is_dead and not is_stunned
 		and health != null and health.hp > 0)
 
 

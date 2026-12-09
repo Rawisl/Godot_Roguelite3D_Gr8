@@ -46,6 +46,9 @@ func _ready() -> void:
 	SaveManager.set_repository(MemorySaveRepository.new())
 	SaveManager.load_save()
 	_connect_log()
+	# These cases cover the per-wave clock; the 5-minute cycle has its own runner.
+	var cycle_enabled := GameConfig.wave_cycle_enabled
+	GameConfig.wave_cycle_enabled = false
 
 	await test_opening_countdown()
 	await test_opening_early_call()
@@ -65,6 +68,7 @@ func _ready() -> void:
 	await test_boss_dies_before_older_wave()
 	await test_clock_disabled()
 
+	GameConfig.wave_cycle_enabled = cycle_enabled
 	SaveManager.set_repository(real_repo)
 	SaveManager.load_save()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -433,9 +437,9 @@ func test_hazard_offered_after_countdown() -> void:
 	print("\n[CASE] test_hazard_offered_after_countdown")
 	await _setup()
 	_tick(10.0)
-	assert_true(_wm.hazard_trial._offered_wave == 0, "No Hazard offer during the opening countdown")
+	assert_true(_wm.hazard_trial.event_wave == 0, "No Hazard event during the opening countdown")
 	_tick(GameConfig.opening_countdown - 10.0)
-	assert_true(_started == [1] and _wm.hazard_trial._offered_wave == 1, "Wave 1 opens the first Hazard offer")
+	assert_true(_started == [1] and _wm.hazard_trial.event_wave == 0, "Wave 1 is not a boss wave: no Hazard event")
 	await _teardown()
 
 

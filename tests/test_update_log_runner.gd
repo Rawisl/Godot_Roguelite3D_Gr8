@@ -55,6 +55,7 @@ func _check_dialog() -> void:
 	dialog.show_entries(UpdateLogEntry.sort_latest([_entry("1.0"), _entry("1.1"), _entry("1.2")]))
 	_check("opens on the newest version", dialog.page == 0 and title.text.contains("V1.2"))
 	_check("the page title has no brackets or colon", not title.text.contains("(") and not title.text.contains(":"))
+	_check("the page title shows the number without the version name", title.text == "UPDATE LOG V1.2")
 	_check("newer is locked on the newest", newer.disabled and not older.disabled)
 	dialog.older()
 	_check("older goes to the previous version", dialog.page == 1 and title.text.contains("V1.1"))
@@ -73,7 +74,7 @@ func _check_dialog() -> void:
 
 	dialog.show_entries(UpdateLogEntry.sort_latest([_entry("1.0")]))
 	_check("a single version locks both arrows", older.disabled and newer.disabled)
-	_check("the banner names the newest version", (dialog.get_node("%Banner") as Label).text.begins_with("UPDATE V1.0 - "))
+	_check("the banner names the newest version by number only", (dialog.get_node("%Banner") as Label).text == "UPDATE V1.0!")
 
 	var counted := _entry("1.4")
 	var subs: Array[StringName] = [&"update_log.v0_8.new.1.sub1"]
@@ -273,10 +274,11 @@ func _check_entries() -> void:
 	_check("1.10 is newer than 1.9", UpdateLogEntry.compare_versions("1.10", "1.9") > 0)
 	_check("1.9 is older than 1.10", UpdateLogEntry.compare_versions("1.9", "1.10") < 0)
 	_check("equal versions compare to 0", UpdateLogEntry.compare_versions("1.2", "1.2") == 0)
-	var four: Array[UpdateLogEntry] = [_entry("1.0"), _entry("1.2"), _entry("1.10"), _entry("1.1")]
-	var latest := UpdateLogEntry.sort_latest(four)
-	_check("only the 3 newest are kept", latest.size() == 3)
-	_check("newest first", latest.map(func(e: UpdateLogEntry) -> String: return e.version) == ["1.10", "1.2", "1.1"])
+	var seven: Array[UpdateLogEntry] = [_entry("1.0"), _entry("1.2"), _entry("1.10"), _entry("1.1"),
+		_entry("1.3"), _entry("1.5"), _entry("1.4")]
+	var latest := UpdateLogEntry.sort_latest(seven)
+	_check("only the 6 newest are kept", latest.size() == 6)
+	_check("newest first", latest.map(func(e: UpdateLogEntry) -> String: return e.version) == ["1.10", "1.5", "1.4", "1.3", "1.2", "1.1"])
 	var partial := _entry("1.3")
 	partial.qol = []
 	partial.graphics = []
@@ -284,16 +286,19 @@ func _check_entries() -> void:
 		partial.sections().map(func(s: Dictionary) -> StringName: return s.id) == [&"new", &"bug"])
 	var shipped := UpdateLogEntry.load_latest()
 	_check("shipped entries load newest first",
-		shipped.map(func(entry: UpdateLogEntry) -> String: return entry.version) == ["0.9", "0.8", "0.7"])
-	if shipped.size() == 3:
+		shipped.map(func(entry: UpdateLogEntry) -> String: return entry.version) == ["0.9.5", "0.9", "0.8", "0.7"])
+	if shipped.size() == 4:
+		_check("0.9.5 Hazard Trial has all four sections", tr(shipped[0].name_key) == "Hazard Trial"
+			and shipped[0].sections().size() == 4 and shipped[0].new_features.size() == 9
+			and shipped[0].qol.size() == 11 and shipped[0].bug_fixes.size() == 8 and shipped[0].graphics.size() == 10)
 		_check("0.9 records the new key and 0.8 keeps the original key",
-			tr(shipped[0].name_key) == "Alpha Test" and shipped[0].new_features.size() == 13
-			and shipped[0].qol.size() == 12 and shipped[0].graphics.size() == 9 and shipped[0].bug_fixes.size() == 3
-			and tr(shipped[0].qol[0].text_key).ends_with("F5 sang T")
-			and tr(shipped[1].name_key) == "Demo" and tr(&"update_log.v0_8.qol.4").ends_with("(F5)"))
-		_check("0.7 Prototype only has New Feature", tr(shipped[2].name_key) == "Prototype"
-			and shipped[2].sections().map(func(s: Dictionary) -> StringName: return s.id) == [&"new"])
-		_check("0.8 has all four sections", shipped[1].sections().size() == 4)
+			tr(shipped[1].name_key) == "Alpha Test" and shipped[1].new_features.size() == 13
+			and shipped[1].qol.size() == 17 and shipped[1].graphics.size() == 9 and shipped[1].bug_fixes.size() == 3
+			and tr(shipped[1].qol[0].text_key).ends_with("F5 sang T")
+			and tr(shipped[2].name_key) == "Demo" and tr(&"update_log.v0_8.qol.4").ends_with("(F5)"))
+		_check("0.8 has all four sections", shipped[2].sections().size() == 4)
+		_check("0.7 Prototype only has New Feature", tr(shipped[3].name_key) == "Prototype"
+			and shipped[3].sections().map(func(s: Dictionary) -> StringName: return s.id) == [&"new"])
 	_check("a missing folder gives no entries", UpdateLogEntry.load_latest("res://no_such_dir/").is_empty())
 	var keys_ok := true
 	for entry in shipped:

@@ -12,6 +12,8 @@ const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
 const ARCHER_SCENE: PackedScene = preload("res://entities/enemy/archer.tscn")
 const BRUTE_SCENE: PackedScene = preload("res://entities/enemy/brute.tscn")
 const SCALE_CONFIG_RES: ScaleConfig = preload("res://data/config/scale_config.tres")
+const GRUNT_DATA: EnemyData = preload("res://data/enemies/grunt.tres")
+const ARCHER_DATA: EnemyData = preload("res://data/enemies/archer.tres")
 
 var passes: int = 0
 var fails: int = 0
@@ -64,25 +66,25 @@ func test_scl01_and_scl02_scale_config_formulas() -> void:
 	assert_true(is_equal_approx(cfg.get_dmg_mult(1), 1.00), "Wave 1 dmg_mult == 1.00")
 	assert_true(is_equal_approx(cfg.get_speed_mult(1), 1.000), "Wave 1 speed_mult == 1.000")
 
-	# Wave 5: budget 18, duration 17, hp_mult 1.368, dmg_mult 1.204, speed_mult 1.020
+	# Wave 5: budget 18, duration 17, hp_mult 1.1821, dmg_mult 1.8414, speed_mult 1.020
 	assert_true(cfg.get_budget(5) == 18, "Wave 5 budget == 18")
 	assert_true(is_equal_approx(cfg.get_spawn_duration(5), 17.0), "Wave 5 duration == 17.0s")
-	assert_true(is_equal_approx(cfg.get_hp_mult(5), 1.368), "Wave 5 hp_mult == 1.368")
-	assert_true(is_equal_approx(cfg.get_dmg_mult(5), 1.204), "Wave 5 dmg_mult == 1.204")
+	assert_true(is_equal_approx(cfg.get_hp_mult(5), 1.1820689656), "Wave 5 hp_mult == 1.1821")
+	assert_true(is_equal_approx(cfg.get_dmg_mult(5), 1.8413793104), "Wave 5 dmg_mult == 1.8414")
 	assert_true(is_equal_approx(cfg.get_speed_mult(5), 1.020), "Wave 5 speed_mult == 1.020")
 
-	# Wave 10: budget 32, duration 19.5, hp_mult 1.963, dmg_mult 1.5265, speed_mult 1.045
+	# Wave 10: budget 32, duration 19.5, hp_mult 1.4097, dmg_mult 2.8931, speed_mult 1.045
 	assert_true(cfg.get_budget(10) == 32, "Wave 10 budget == 32")
 	assert_true(is_equal_approx(cfg.get_spawn_duration(10), 19.5), "Wave 10 duration == 19.5s")
-	assert_true(is_equal_approx(cfg.get_hp_mult(10), 1.963), "Wave 10 hp_mult == 1.963")
-	assert_true(is_equal_approx(cfg.get_dmg_mult(10), 1.5265), "Wave 10 dmg_mult == 1.5265")
+	assert_true(is_equal_approx(cfg.get_hp_mult(10), 1.4096551726), "Wave 10 hp_mult == 1.4097")
+	assert_true(is_equal_approx(cfg.get_dmg_mult(10), 2.8931034484), "Wave 10 dmg_mult == 2.8931")
 	assert_true(is_equal_approx(cfg.get_speed_mult(10), 1.045), "Wave 10 speed_mult == 1.045")
 
-	# Wave 20: budget 68, duration 24.5, hp_mult 3.603, dmg_mult 2.3965, speed_mult 1.095
+	# Wave 20: budget 68, duration 24.5, hp_mult 1.8648, dmg_mult 4.9966, speed_mult 1.095
 	assert_true(cfg.get_budget(20) == 68, "Wave 20 budget == 68")
 	assert_true(is_equal_approx(cfg.get_spawn_duration(20), 24.5), "Wave 20 duration == 24.5s")
 
-	# Wave 30: budget 114, duration 29.5, hp_mult 5.843, dmg_mult 3.5665, speed_mult 1.145
+	# Wave 30: budget 114, duration 29.5, hp_mult 2.32, dmg_mult 7.10, speed_mult 1.145
 	assert_true(cfg.get_budget(30) == 114, "Wave 30 budget == 114")
 
 
@@ -110,7 +112,7 @@ func test_scl05_enemy_spawn_time_hp_and_damage_scaling() -> void:
 	var wm := WaveManager.new()
 	add_child(wm)
 
-	# Wave 1: Grunt base HP 40, base DMG 5
+	# Wave 1: Grunt at its base health and damage
 	wm.current_wave = 1
 	var grunt_w1: Enemy = GRUNT_SCENE.instantiate() as Enemy
 	grunt_w1.position = Vector3(14.0, 0.0, 0.0)
@@ -118,31 +120,31 @@ func test_scl05_enemy_spawn_time_hp_and_damage_scaling() -> void:
 	var cfg := SCALE_CONFIG_RES
 	grunt_w1.apply_wave_scale(cfg.get_hp_mult(1), cfg.get_dmg_mult(1), cfg.get_speed_mult(1), 1)
 
-	assert_true(grunt_w1.health.max_hp == 40, "Wave 1 Grunt max_hp == 40")
-	assert_true(grunt_w1.health.hp == 40, "Wave 1 Grunt hp == 40")
-	assert_true(grunt_w1.scaled_damage == 5, "Wave 1 Grunt scaled_damage == 5")
+	assert_true(grunt_w1.health.max_hp == GRUNT_DATA.base_hp, "Wave 1 Grunt max_hp == base_hp")
+	assert_true(grunt_w1.health.hp == GRUNT_DATA.base_hp, "Wave 1 Grunt hp == base_hp")
+	assert_true(grunt_w1.scaled_damage == GRUNT_DATA.base_damage, "Wave 1 Grunt scaled_damage == base_damage")
 	assert_true(is_equal_approx(grunt_w1.speed_multiplier, 1.0), "Wave 1 Grunt speed_multiplier == 1.0")
 
-	# Wave 5: hp_mult 1.368 (40 * 1.368 = 55), dmg_mult 1.204 (5 * 1.204 = 6), speed_mult 1.02
+	# Wave 5: health and damage scaled by the wave 5 multipliers
 	wm.current_wave = 5
 	var grunt_w5: Enemy = GRUNT_SCENE.instantiate() as Enemy
 	grunt_w5.position = Vector3(14.0, 0.0, 0.0)
 	wm.add_child(grunt_w5)
 	grunt_w5.apply_wave_scale(cfg.get_hp_mult(5), cfg.get_dmg_mult(5), cfg.get_speed_mult(5), 5)
 
-	assert_true(grunt_w5.health.max_hp == 55, "Wave 5 Grunt max_hp scaled to 55 (round(40 * 1.368))")
-	assert_true(grunt_w5.health.hp == 55, "Wave 5 Grunt hp initialized to max_hp (55)")
-	assert_true(grunt_w5.scaled_damage == 6, "Wave 5 Grunt scaled_damage scaled to 6 (round(5 * 1.204))")
+	assert_true(grunt_w5.health.max_hp == GRUNT_DATA.get_scaled_hp(cfg.get_hp_mult(5)), "Wave 5 Grunt max_hp scaled by the wave 5 hp_mult")
+	assert_true(grunt_w5.health.hp == grunt_w5.health.max_hp and grunt_w5.health.max_hp > GRUNT_DATA.base_hp, "Wave 5 Grunt hp initialized to its scaled max_hp")
+	assert_true(grunt_w5.scaled_damage == GRUNT_DATA.get_scaled_damage(cfg.get_dmg_mult(5)), "Wave 5 Grunt scaled_damage scaled by the wave 5 dmg_mult")
 	assert_true(is_equal_approx(grunt_w5.speed_multiplier, 1.020), "Wave 5 Grunt speed_multiplier == 1.020")
 
-	# Wave 10: hp_mult 1.963 (40 * 1.963 = 79), dmg_mult 1.5265 (5 * 1.5265 = 8)
+	# Wave 10: health and damage scaled by the wave 10 multipliers
 	var grunt_w10: Enemy = GRUNT_SCENE.instantiate() as Enemy
 	grunt_w10.position = Vector3(14.0, 0.0, 0.0)
 	wm.add_child(grunt_w10)
 	grunt_w10.apply_wave_scale(cfg.get_hp_mult(10), cfg.get_dmg_mult(10), cfg.get_speed_mult(10), 10)
 
-	assert_true(grunt_w10.health.max_hp == 79, "Wave 10 Grunt max_hp scaled to 79 (round(40 * 1.963))")
-	assert_true(grunt_w10.scaled_damage == 8, "Wave 10 Grunt scaled_damage scaled to 8 (round(5 * 1.5265))")
+	assert_true(grunt_w10.health.max_hp == GRUNT_DATA.get_scaled_hp(cfg.get_hp_mult(10)), "Wave 10 Grunt max_hp scaled by the wave 10 hp_mult")
+	assert_true(grunt_w10.scaled_damage == GRUNT_DATA.get_scaled_damage(cfg.get_dmg_mult(10)), "Wave 10 Grunt scaled_damage scaled by the wave 10 dmg_mult")
 
 	grunt_w1.queue_free()
 	grunt_w5.queue_free()
@@ -156,7 +158,7 @@ func test_scl05_scaling_applied_before_entering_tree() -> void:
 	add_child(wm)
 	var cfg := SCALE_CONFIG_RES
 
-	# Wave 5: Grunt base HP 40 * 1.368 = 55; base DMG 5 * 1.204 = 6; speed 1.020
+	# Wave 5: Grunt health and damage scaled by the wave 5 multipliers; speed 1.020
 	var grunt: Enemy = GRUNT_SCENE.instantiate() as Enemy
 	# Verify health component is not yet initialized prior to entering tree
 	assert_true(grunt.health == null, "Enemy health is not yet initialized before entering scene tree")
@@ -169,9 +171,9 @@ func test_scl05_scaling_applied_before_entering_tree() -> void:
 
 	# Verify health.max_hp and stats after entering tree and running _ready()
 	assert_true(grunt.health != null, "Enemy health initialized upon entering scene tree")
-	assert_true(grunt.health.max_hp == 55, "health.max_hp correctly scaled to 55 when scale was applied before add_child")
-	assert_true(grunt.health.hp == 55, "health.hp correctly initialized to max_hp (55)")
-	assert_true(grunt.scaled_damage == 6, "scaled_damage correctly set to 6")
+	assert_true(grunt.health.max_hp == GRUNT_DATA.get_scaled_hp(cfg.get_hp_mult(5)), "health.max_hp correctly scaled when scale was applied before add_child")
+	assert_true(grunt.health.hp == grunt.health.max_hp, "health.hp correctly initialized to max_hp")
+	assert_true(grunt.scaled_damage == GRUNT_DATA.get_scaled_damage(cfg.get_dmg_mult(5)), "scaled_damage correctly set from the wave 5 dmg_mult")
 	assert_true(is_equal_approx(grunt.speed_multiplier, 1.020), "speed_multiplier correctly set to 1.020")
 
 	grunt.queue_free()
@@ -209,14 +211,14 @@ func test_scl05_archer_projectile_damage_scaling() -> void:
 	add_child(wm)
 	var cfg := SCALE_CONFIG_RES
 
-	# Wave 5 Archer: base HP 30 * 1.368 = 41; base DMG 6 * 1.204 = 7
+	# Wave 5 Archer: health and damage scaled by the wave 5 multipliers
 	var archer: Archer = ARCHER_SCENE.instantiate() as Archer
 	archer.position = Vector3(14.0, 0.0, 0.0)
 	wm.add_child(archer)
 	archer.apply_wave_scale(cfg.get_hp_mult(5), cfg.get_dmg_mult(5), cfg.get_speed_mult(5), 5)
 
-	assert_true(archer.health.max_hp == 41, "Wave 5 Archer max_hp scaled to 41 (round(30 * 1.368))")
-	assert_true(archer.scaled_damage == 7, "Wave 5 Archer scaled_damage scaled to 7 (round(6 * 1.204))")
+	assert_true(archer.health.max_hp == ARCHER_DATA.get_scaled_hp(cfg.get_hp_mult(5)), "Wave 5 Archer max_hp scaled by the wave 5 hp_mult")
+	assert_true(archer.scaled_damage == ARCHER_DATA.get_scaled_damage(cfg.get_dmg_mult(5)), "Wave 5 Archer scaled_damage scaled by the wave 5 dmg_mult")
 
 	# Target dummy to receive hit
 	var dummy := CharacterBody3D.new()

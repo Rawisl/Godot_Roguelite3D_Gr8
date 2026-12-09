@@ -422,7 +422,7 @@ func _step(weight: float) -> void:
 
 
 func _apply(look: Dictionary) -> void:
-	if sun != null and look.has(&"sun_color"):
+	if not _in_hazard and sun != null and look.has(&"sun_color"):
 		sun.light_color = look[&"sun_color"]
 		sun.light_energy = look[&"sun_energy"]
 	if _env != null:

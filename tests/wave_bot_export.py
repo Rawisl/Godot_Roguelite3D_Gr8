@@ -1,0 +1,314 @@
+#!/usr/bin/env python3
+"""Turns wave bot results into per-wave numbers next to the balance targets: a CSV and an HTML page
+with line charts (plain SVG, opens in any browser, no library needed).
+
+    python tests/wave_bot_export.py RESULTS.jsonl [MORE.jsonl ...] --out OUT_FOLDER [--players LOG.jsonl ...]
+
+--players adds a third line from the run logs of players: runs.jsonl files they sent in (written by
+systems/economy/run_stats_recorder.gd in the game's data folder) or a CSV export of the Supabase
+balance_logs table (its run column); the median over their runs.
+
+Every JSON line is one run of tests/wave_bot.tscn. For each wave the page shows the median over the
+runs that reached it, with the 25th and 75th percentiles as a band, and the target of the balance
+model (tools/balance/model.py) where it has one: commander level, XP and gold per wave, damage taken
+by the Fortress, the towers and the commander, deaths and cards bought.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+from contextlib import closing
+import html
+import json
+from pathlib import Path
+import statistics
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools" / "balance"))
+
+import openpyxl  # noqa: E402
+
+import generate  # noqa: E402
+import model  # noqa: E402
+
+# Per-wave values read from each run: (key in the wave row, label, unit).
+SERIES = [
+    ("commander_level", "Commander level (end of wave)", "level"),
+    ("xp_gained", "XP gained in the wave", "XP"),
+    ("gold_earned", "Gold earned in the wave", "gold"),
+    ("gold_spent", "Gold spent in the wave", "gold"),
+    ("card_gold", "Gold spent on cards", "gold"),
+    ("fortress_taken", "Damage taken by the Fortress", "HP"),
+    ("towers_taken", "Damage taken by the towers", "HP"),
+    ("hero_taken", "Damage taken by the commander", "HP"),
+    ("commander_hp_min", "Lowest commander health", "HP"),
+    ("commander_max_hp", "Commander max health", "HP"),
+    ("deaths", "Commander deaths in the wave", "deaths"),
+    ("cards_bought", "Cards bought in the wave", "cards"),
+    ("cards_active", "Active skill cards bought", "cards"),
+    ("cards_passive", "Passive cards bought", "cards"),
+    ("cards_stat", "Stat cards bought", "cards"),
+    ("cards_tower", "Tower upgrade cards bought", "cards"),
+    ("rerolls", "Rerolls in the wave", "rerolls"),
+    ("swaps", "Skill swaps in the wave", "swaps"),
+    ("hero_kills", "Last hits by the commander", "kills"),
+    ("tower_kills", "Last hits by the towers", "kills"),
+    ("spawned", "Units that came in the wave", "units"),
+    ("stuck_culls", "Stuck units removed", "units"),
+    ("hard_cap_culls", "Units removed by the hard cap", "units"),
+    ("skill_casts", "Skill casts", "casts"),
+    ("dodges", "Dodges", "dodges"),
+    ("potions_bought", "Potions bought", "potions"),
+    ("potions_used", "Potions drunk", "potions"),
+    ("repairs", "Emergency repairs", "repairs"),
+    ("full_repairs", "Full repairs bought", "repairs"),
+    ("top_tower_level", "Highest tower level", "level"),
+    ("clear_s", "Time to clear the wave (from its start)", "s"),
+    ("boss_alive_s", "Time to kill the boss (from its spawn; Enrage at 40)", "s"),
+    ("boss_enraged", "Bosses put down after Enrage (share)", "share"),
+    ("hero_damage", "Damage dealt by the commander", "damage"),
+    ("tower_damage", "Damage dealt by the towers", "damage"),
+]
+
+
+def read_runs(paths: list[Path]) -> list[dict]:
+    """Runs from .jsonl files (one JSON run per line) or from a .csv export of the balance_logs table,
+    whose run column holds the JSON of each run."""
+    runs = []
+    for path in paths:
+        if path.suffix.lower() == ".csv":
+            csv.field_size_limit(1 << 30)
+            with path.open(newline="", encoding="utf-8-sig") as f:
+                for row in csv.DictReader(f):
+                    if row.get("run"):
+                        runs.append(json.loads(row["run"]))
+            continue
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                runs.append(json.loads(line))
+    return runs
+
+
+def model_targets() -> dict[str, list]:
+    """Per-wave targets of the model: level at the end of the wave, XP and the gold band per wave."""
+    with closing(openpyxl.load_workbook(generate.XLSX, data_only=True)) as book:
+        targets = model.read_targets(book)
+        stats = model.read_stats(book)
+    reward = model.read_reward_config(model.REWARD_CONFIG)
+    xp_total = model.xp_targets(targets, stats)
+    waves = range(1, len(targets.level_end) + 1)
+    return {
+        "commander_level": list(targets.level_end),
+        "xp_gained": [xp_total[w - 1] - (xp_total[w - 2] if w > 1 else 0.0) for w in waves],
+        "gold_earned": [model.gold_target(targets, reward, w) for w in waves],
+        "gold_low": [model.gold_band(targets, reward, w)[0] for w in waves],
+        "gold_high": [model.gold_band(targets, reward, w)[1] for w in waves],
+        # Average player's boss time, on boss waves only.
+        "boss_alive_s": [targets.values["boss_avg_seconds"] if w % 5 == 0 else None for w in waves],
+    }
+
+
+# Counts the bot only writes once something happened in the wave: a missing one is 0, in runs that
+# carry the per-wave counts at all (xp_gained is written every wave that gives XP).
+COUNTS = {"xp_gained", "gold_earned", "fortress_taken", "towers_taken", "hero_taken", "deaths",
+          "cards_bought", "cards_active", "cards_passive", "cards_stat", "cards_tower", "rerolls",
+          "gold_spent", "card_gold", "swaps", "hero_kills", "tower_kills", "spawned", "stuck_culls",
+          "hard_cap_culls", "skill_casts", "dodges", "potions_bought", "potions_used", "repairs", "full_repairs"}
+
+
+def per_wave(runs: list[dict], key: str) -> dict[int, list[float]]:
+    values: dict[int, list[float]] = {}
+    for run in runs:
+        counted = any("xp_gained" in row for row in run.get("waves", []))
+        for row in run.get("waves", []):
+            value = row.get(key)
+            if value is None and key == "clear_s":
+                value = row.get("combat_s")  # the wave bot's name for the same time
+            if value is None and key in COUNTS and counted:
+                value = 0.0
+            if value is None and key == "boss_enraged" and "boss_clear_s" in row:
+                value = 0.0
+            if value is not None:
+                values.setdefault(int(row["wave"]), []).append(float(value))
+    return values
+
+
+def quantiles(values: list[float]) -> tuple[float, float, float]:
+    if len(values) == 1:
+        return values[0], values[0], values[0]
+    q = statistics.quantiles(values, n=4, method="inclusive")
+    return q[0], statistics.median(values), q[2]
+
+
+def write_csv(path: Path, table: dict[str, dict[int, tuple]], targets: dict[str, list], waves: list[int],
+              players: dict[str, dict[int, tuple]] | None = None) -> None:
+    with path.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        header = ["wave", "runs"]
+        for key, _, _ in SERIES:
+            header += [f"{key}_p25", f"{key}_median", f"{key}_p75"]
+            if players:
+                header.append(f"{key}_player_median")
+            if key in targets:
+                header.append(f"{key}_target")
+        header += ["gold_target_low", "gold_target_high"]
+        writer.writerow(header)
+        for w in waves:
+            row = [w, table["_runs"].get(w, 0)]
+            for key, _, _ in SERIES:
+                q = table[key].get(w)
+                row += [round(v, 2) for v in q] if q else ["", "", ""]
+                if players:
+                    pq = players[key].get(w)
+                    row.append(round(pq[1], 2) if pq else "")
+                if key in targets:
+                    value = targets[key][w - 1] if w <= len(targets[key]) else None
+                    row.append(round(value, 2) if value is not None else "")
+            row += [round(targets["gold_low"][w - 1], 1) if w <= len(targets["gold_low"]) else "",
+                    round(targets["gold_high"][w - 1], 1) if w <= len(targets["gold_high"]) else ""]
+            writer.writerow(row)
+
+
+def svg_chart(title: str, unit: str, waves: list[int], q: dict[int, tuple], target: list | None,
+              band: tuple[list, list] | None, player: dict[int, tuple] | None = None) -> str:
+    width, height, left, right, top, bottom = 560, 260, 52, 14, 30, 34
+    plot_w, plot_h = width - left - right, height - top - bottom
+    points = [v for w in waves for v in (q.get(w) or ())]
+    if player:
+        points += [v for w in waves for v in (player.get(w) or ())]
+    if target:
+        points += [target[w - 1] for w in waves if w <= len(target) and target[w - 1] is not None]
+    if band:
+        points += [band[1][w - 1] for w in waves if w <= len(band[1])]
+    if not points:
+        return ""
+    top_value = max(points) * 1.08 or 1.0
+    x = lambda w: left + (w - waves[0]) / max(1, waves[-1] - waves[0]) * plot_w
+    y = lambda v: top + plot_h - v / top_value * plot_h
+    parts = [f'<svg viewBox="0 0 {width} {height}" class="chart" role="img" aria-label="{html.escape(title)}">',
+             f'<text x="{left}" y="18" class="title">{html.escape(title)}</text>']
+    for i in range(5):
+        v = top_value * i / 4
+        parts.append(f'<line x1="{left}" x2="{width - right}" y1="{y(v):.1f}" y2="{y(v):.1f}" class="grid"/>')
+        parts.append(f'<text x="{left - 6}" y="{y(v) + 4:.1f}" class="axis" text-anchor="end">{v:.0f}</text>')
+    for w in waves:
+        parts.append(f'<text x="{x(w):.1f}" y="{height - 14}" class="axis" text-anchor="middle">{w}</text>')
+    parts.append(f'<text x="{width - right}" y="{height - 2}" class="axis" text-anchor="end">wave · {html.escape(unit)}</text>')
+    if band:
+        upper = [(x(w), y(band[1][w - 1])) for w in waves if w <= len(band[1])]
+        lower = [(x(w), y(band[0][w - 1])) for w in reversed(waves) if w <= len(band[0])]
+        poly = " ".join(f"{a:.1f},{b:.1f}" for a, b in upper + lower)
+        parts.append(f'<polygon points="{poly}" class="target-band"/>')
+    have = [w for w in waves if q.get(w)]
+    if have:
+        upper = [(x(w), y(q[w][2])) for w in have]
+        lower = [(x(w), y(q[w][0])) for w in reversed(have)]
+        poly = " ".join(f"{a:.1f},{b:.1f}" for a, b in upper + lower)
+        parts.append(f'<polygon points="{poly}" class="bot-band"/>')
+        line = " ".join(f"{x(w):.1f},{y(q[w][1]):.1f}" for w in have)
+        parts.append(f'<polyline points="{line}" class="bot"/>')
+        for w in have:
+            parts.append(f'<circle cx="{x(w):.1f}" cy="{y(q[w][1]):.1f}" r="2.6" class="bot-dot"><title>wave {w}: {q[w][1]:.1f}</title></circle>')
+    if target:
+        marks = [w for w in waves if w <= len(target) and target[w - 1] is not None]
+        if len(marks) == len([w for w in waves if w <= len(target)]):
+            line = " ".join(f"{x(w):.1f},{y(target[w - 1]):.1f}" for w in marks)
+            parts.append(f'<polyline points="{line}" class="target"/>')
+        else:
+            for w in marks:
+                parts.append(f'<line x1="{x(w) - 8:.1f}" x2="{x(w) + 8:.1f}" y1="{y(target[w - 1]):.1f}" y2="{y(target[w - 1]):.1f}" class="target"><title>target, wave {w}: {target[w - 1]:.1f}</title></line>')
+    played = [w for w in waves if player and player.get(w)]
+    if played:
+        upper = [(x(w), y(player[w][2])) for w in played]
+        lower = [(x(w), y(player[w][0])) for w in reversed(played)]
+        poly = " ".join(f"{a:.1f},{b:.1f}" for a, b in upper + lower)
+        parts.append(f'<polygon points="{poly}" class="player-band"/>')
+        line = " ".join(f"{x(w):.1f},{y(player[w][1]):.1f}" for w in played)
+        parts.append(f'<polyline points="{line}" class="player"/>')
+        for w in played:
+            parts.append(f'<circle cx="{x(w):.1f}" cy="{y(player[w][1]):.1f}" r="2.6" class="player-dot"><title>players, wave {w}: {player[w][1]:.1f}</title></circle>')
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+PAGE = """<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Wave bot report</title>
+<style>
+body {{ font-family: Arial, sans-serif; margin: 24px; color: #222; background: #fafafa; }}
+h1 {{ font-size: 20px; margin: 0 0 4px; }}
+p.meta {{ color: #555; margin: 0 0 16px; font-size: 13px; }}
+.legend span {{ display: inline-block; margin-right: 16px; font-size: 13px; }}
+.legend i {{ display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 6px; }}
+.grid-charts {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(560px, 1fr)); gap: 12px; }}
+.chart {{ background: #fff; border: 1px solid #ddd; border-radius: 6px; width: 100%; }}
+.title {{ font-size: 13px; font-weight: bold; fill: #222; }}
+.axis {{ font-size: 10px; fill: #666; }}
+.grid {{ stroke: #eee; }}
+.bot {{ fill: none; stroke: #2a6fdb; stroke-width: 2; }}
+.bot-dot {{ fill: #2a6fdb; }}
+.bot-band {{ fill: #2a6fdb; opacity: 0.15; }}
+.target {{ fill: none; stroke: #d9480f; stroke-width: 2; stroke-dasharray: 5 4; }}
+.target-band {{ fill: #d9480f; opacity: 0.12; }}
+.player {{ fill: none; stroke: #2b8a3e; stroke-width: 2; }}
+.player-dot {{ fill: #2b8a3e; }}
+.player-band {{ fill: #2b8a3e; opacity: 0.12; }}
+table {{ border-collapse: collapse; font-size: 12px; margin-top: 16px; background: #fff; }}
+td, th {{ border: 1px solid #ddd; padding: 3px 6px; text-align: right; }}
+</style></head><body>
+<h1>Wave bot report</h1>
+<p class="meta">{runs} bot runs · results: {results} · source: {sources}{player_meta}</p>
+<p class="legend"><span><i style="background:#2a6fdb"></i>bot median (band: 25th to 75th percentile)</span>
+<span><i style="background:#d9480f"></i>balance model target (band: gold range)</span>{player_legend}</p>
+<div class="grid-charts">{charts}</div>
+<table><tr><th>wave</th><th>runs</th>{head}</tr>{rows}</table>
+</body></html>
+"""
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("results", nargs="+", type=Path)
+    parser.add_argument("--out", type=Path, required=True, help="folder for wave_bot_report.csv and .html")
+    parser.add_argument("--players", nargs="*", type=Path, default=[], help="run logs of players (runs.jsonl)")
+    args = parser.parse_args(argv)
+    runs = read_runs(args.results)
+    if not runs:
+        print("no runs")
+        return 1
+    targets = model_targets()
+    table: dict = {"_runs": {}}
+    for key, _, _ in SERIES:
+        table[key] = {w: quantiles(v) for w, v in per_wave(runs, key).items()}
+    for w, v in per_wave(runs, "wave").items():
+        table["_runs"][w] = len(v)
+    player_runs = read_runs(args.players) if args.players else []
+    players = {key: {w: quantiles(v) for w, v in per_wave(player_runs, key).items()} for key, _, _ in SERIES} if player_runs else None
+    waves = sorted(set(table["_runs"]) | {w for w in (per_wave(player_runs, "wave") if player_runs else {})})
+    args.out.mkdir(parents=True, exist_ok=True)
+    write_csv(args.out / "wave_bot_report.csv", table, targets, waves, players)
+    charts = []
+    for key, label, unit in SERIES:
+        band = (targets["gold_low"], targets["gold_high"]) if key == "gold_earned" else None
+        charts.append(svg_chart(label, unit, waves, table[key], targets.get(key), band, players[key] if players else None))
+    head = "".join(f"<th>{html.escape(key)}</th>" for key, _, _ in SERIES)
+    rows = "".join(
+        f"<tr><td>{w}</td><td>{table['_runs'].get(w, 0)}</td>"
+        + "".join(f"<td>{table[key][w][1]:.1f}</td>" if table[key].get(w) else "<td></td>" for key, _, _ in SERIES)
+        + "</tr>" for w in waves)
+    results: dict[str, int] = {}
+    for run in runs:
+        results[run.get("result", "?")] = results.get(run.get("result", "?"), 0) + 1
+    page = PAGE.format(runs=len(runs), results=html.escape(json.dumps(results)),
+                       sources=html.escape(", ".join(p.name for p in args.results)),
+                       charts="".join(charts), head=head, rows=rows,
+                       player_legend='<span><i style="background:#2b8a3e"></i>players median (band: 25th to 75th percentile)</span>' if player_runs else "",
+                       player_meta=f" · {len(player_runs)} player runs from {html.escape(', '.join(p.name for p in args.players))}" if player_runs else "")
+    (args.out / "wave_bot_report.html").write_text(page, encoding="utf-8")
+    print(f"wrote {args.out / 'wave_bot_report.csv'} and {args.out / 'wave_bot_report.html'}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

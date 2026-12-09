@@ -3,14 +3,25 @@ extends Node
 ## Active skill slots of the commander: keys 1-3, slot assignment, levels from
 ## reward_picked, and cooldowns in game time. Child of the commander; it never reads input
 ## itself, the commander passes a slot index once CommanderInput has chosen the command.
+## A skill whose effect stays on the field (a TimedSkill) does not count its cooldown down until the
+## effect is over, and its slot cannot be swapped out meanwhile. A skill swapped into a slot starts on
+## a cooldown of max(time left of the skill pushed out, full cooldown of the new one).
 
 const SKILLS: Array[SkillData] = [
 	preload("res://data/skills/whirlwind.tres"),
 	preload("res://data/skills/sword_wave.tres"),
 	preload("res://data/skills/firebomb.tres"),
 	preload("res://data/skills/blade_tempest.tres"),
+	preload("res://data/skills/ground_pound.tres"),
+	preload("res://data/skills/vortex_pull.tres"),
+	preload("res://data/skills/gravity_well.tres"),
+	preload("res://data/skills/sky_blade.tres"),
+	preload("res://data/skills/triple_dash.tres"),
+	preload("res://data/skills/blade_rain.tres"),
 ]
 const SLOT_IDS: Array[StringName] = [&"skill_1", &"skill_2", &"skill_3"]
+## Low tier of each skill's pair; the tier a card brought sits in the run skill state.
+const REWARD_CONFIG: RewardConfig = preload("res://data/config/reward_config.tres")
 
 ## Skill cards the runner knows about. Tests may replace it.
 var catalog: Array[SkillData] = SKILLS.duplicate()
@@ -31,27 +42,28 @@ var hold_picks := false:
 			for apply: Callable in waiting:
 				apply.call()
 var _held: Array[Callable] = []
-## The running channelled skill, if any. Its on_wave points at a runner method, not a lambda, so
-## the skill and the runner do not keep each other alive.
-var _channel: BladeTempestSkill
-var _channel_id: StringName = &""
-var _channel_level: int = 0
+## Skills shown at their high rarity tier (effects and the cast's high_stages); the rest use the
+## low tier. The skill lab sets it by hand.
+var high_tier: Dictionary[StringName, bool] = {}
+## The effect node of each skill cast that is still on the field.
+var _effects: Dictionary[StringName, Node] = {}
+## Cooldown total that replaces the skill's own while it runs out, after a swap.
+var _cooldown_totals: Dictionary[StringName, float] = {}
+## Time left of the last skill taken out of a slot, read by skill_swapped; -1 when none.
+var _swap_left: float = -1.0
 
 
 func _ready() -> void:
+	add_to_group(&"skill_runner")
 	reset()
 	EventBus.run_started.connect(reset)
 	EventBus.reward_picked.connect(_on_reward_picked)
 	EventBus.skill_removed.connect(_on_skill_removed)
 	EventBus.skill_granted.connect(_on_skill_granted)
-	EventBus.run_ended.connect(_on_run_ended)
+	EventBus.skill_swapped.connect(_on_skill_swapped)
 
 
 func _exit_tree() -> void:
-	# The VFX still needs the end signal when the runner leaves mid-channel.
-	stop_channel()
-	if EventBus.run_ended.is_connected(_on_run_ended):
-		EventBus.run_ended.disconnect(_on_run_ended)
 	if EventBus.run_started.is_connected(reset):
 		EventBus.run_started.disconnect(reset)
 	if EventBus.reward_picked.is_connected(_on_reward_picked):
@@ -60,14 +72,18 @@ func _exit_tree() -> void:
 		EventBus.skill_removed.disconnect(_on_skill_removed)
 	if EventBus.skill_granted.is_connected(_on_skill_granted):
 		EventBus.skill_granted.disconnect(_on_skill_granted)
+	if EventBus.skill_swapped.is_connected(_on_skill_swapped):
+		EventBus.skill_swapped.disconnect(_on_skill_swapped)
 
 
 ## Start of a run: empty slots, no cooldowns.
 func reset() -> void:
-	stop_channel()
 	_use_run_state_skills()
 	state.reset()
 	_cooldowns.clear()
+	_effects.clear()
+	_cooldown_totals.clear()
+	_swap_left = -1.0
 
 
 func _physics_process(delta: float) -> void:
@@ -80,28 +96,65 @@ func tick(delta: float) -> void:
 		var current: float = _cooldowns[skill_id]
 		if current <= 0.0:
 			continue
+		if _effect_alive(skill_id):
+			continue
 		var next := maxf(0.0, current - delta)
 		_cooldowns[skill_id] = next
+		if next == 0.0:
+			_cooldown_totals.erase(skill_id)
 		if next == 0.0 or ceili(current) != ceili(next):
 			var slot := state.active.find(skill_id)
 			if slot != -1:
 				_emit_cooldown(slot)
-	if _channel != null and (not _caster_can_act() or not _channel.tick(delta)):
-		stop_channel()
 
 
-func is_channeling() -> bool:
-	return _channel != null
+## Seconds into the cast from which a cut cast (a dodge) leaves the skill's effect playing on: the
+## Vortex Pull circle at its widest, the Gravity Well sphere at full size, the high tier Blade Rain
+## calling its great sword. INF for a skill whose effect a cut always takes away.
+static func keep_after(skill_id: StringName, high: bool) -> float:
+	match skill_id:
+		&"vortex_pull":
+			return VortexPullSkill.GROW_TIME
+		&"gravity_well":
+			return GravityWellSkill.FULL_TIME
+		&"blade_rain":
+			return BladeRainSkill.great_sword_call() if high else INF
+	return INF
 
 
-## Drops the running channel and announces it once. No-op when nothing is channelling.
-func stop_channel() -> void:
-	if _channel == null:
-		return
-	var skill_id := _channel_id
-	_channel = null
-	_channel_id = &""
-	EventBus.skill_channel_ended.emit(skill_id)
+## Set by hand in the skill lab, or the card that brought the skill came at the high tier of its pair.
+func is_high_tier(skill_id: StringName) -> bool:
+	if high_tier.get(skill_id, false):
+		return true
+	var low := REWARD_CONFIG.tier_of(skill_id) if REWARD_CONFIG != null else 0
+	return state.get_tier(skill_id, low) > low
+
+
+## True while the skill in this slot still has its effect on the field.
+func is_effect_running(slot: int) -> bool:
+	return _effect_alive(get_skill_id(slot))
+
+
+func _effect_alive(skill_id: StringName) -> bool:
+	if not _effects.has(skill_id):
+		return false
+	# Read as a Variant: the node may have freed itself already.
+	var node: Variant = _effects[skill_id]
+	if is_instance_valid(node) and (node as Node).is_inside_tree():
+		return true
+	_effects.erase(skill_id)
+	return false
+
+
+## Keeps the effect node of a cast so the cooldown waits for it.
+func _track(skill_id: StringName, effect: Node) -> void:
+	if effect != null:
+		_effects[skill_id] = effect
+
+
+## The cooldown total shown and kept as a ceiling: the swap total while it runs, else the skill's own.
+func _total_of(data: SkillData, level: int) -> float:
+	return _cooldown_totals.get(data.id, data.get_value(&"cooldown", level))
 
 
 func get_skill_id(slot: int) -> StringName:
@@ -122,8 +175,6 @@ func export_state() -> Dictionary:
 
 
 func import_state(saved: Dictionary) -> void:
-	# A channel started under the old slots and levels must not outlive them.
-	stop_channel()
 	state.from_dict(saved["skills"])
 	_cooldowns.assign(saved["cooldowns"])
 	for slot in state.active.size():
@@ -146,37 +197,51 @@ func activate(slot: int) -> SkillData:
 	var data := _find(get_skill_id(slot))
 	if data == null:
 		return null
-	stop_channel()
 	var level := get_level(slot)
 	var total := data.get_value(&"cooldown", level)
 	_cooldowns[data.id] = total
+	_cooldown_totals.erase(data.id)
 	_emit_cooldown(slot)
 	var mult := 1.0 + (stat_block.get_mul_total(&"skill_damage") if stat_block != null else 0.0)
 	match data.id:
 		&"whirlwind":
-			WhirlwindSkill.cast(caster, data, level, mult)
+			WhirlwindSkill.cast(caster, data, level, mult, is_high_tier(data.id))
 			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
 		&"sword_wave":
-			SwordWaveSkill.cast(caster, data, level, mult, _aim_dir())
+			SwordWaveSkill.cast(caster, data, level, mult, _aim_dir(), is_high_tier(data.id))
 			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"width", level))
 		&"firebomb":
 			var aim_point: Variant = caster.get("aim_point")
 			var point := FirebombSkill.landing_point(caster, aim_point if aim_point is Vector3 else Vector3.INF, _aim_dir())
-			FirebombSkill.cast(caster, data, level, mult, point)
+			FirebombSkill.cast(caster, data, level, mult, point, is_high_tier(data.id))
 			EventBus.skill_cast.emit(data.id, slot, level, point, data.get_value(&"radius", level))
 		&"blade_tempest":
-			_channel = BladeTempestSkill.new(caster, data, level, mult)
-			_channel.on_wave = _on_channel_wave
-			_channel_id = data.id
-			_channel_level = level
+			_track(data.id, TimedSkill.spawn(BladeTempestSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
+			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
+		&"ground_pound":
+			GroundPoundSkill.cast(caster, data, level, mult, is_high_tier(data.id))
+			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
+		&"vortex_pull":
+			_track(data.id, TimedSkill.spawn(VortexPullSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
+			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
+		&"gravity_well":
+			var well := GravityWellSkill.well_point(caster.global_position, _aim_point(), data.get_value(&"cast_range", level))
+			_track(data.id, TimedSkill.spawn(GravityWellSkill.new(), caster, data, level, mult, well, is_high_tier(data.id)))
+			EventBus.skill_cast.emit(data.id, slot, level, well, data.get_value(&"radius", level))
+		&"sky_blade":
+			# The commander leaps at the same spot: it clamps its aim point the same way.
+			var target := SkyLeap.clamp_target(caster.global_position, _aim_point(), _aim_dir())
+			_track(data.id, TimedSkill.spawn(SkyBladeSkill.new(), caster, data, level, mult, target, is_high_tier(data.id)))
+			EventBus.skill_cast.emit(data.id, slot, level, target, data.get_value(&"radius", level))
+		&"triple_dash":
+			_track(data.id, TimedSkill.spawn(TripleDashSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
+			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"reach", level))
+		&"blade_rain":
+			_track(data.id, TimedSkill.spawn(BladeRainSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
 			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
 		_:
 			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, 0.0)
 	return data
-
-
-func _on_channel_wave(origin: Vector3, dir: Vector3) -> void:
-	EventBus.skill_wave_fired.emit(_channel_id, origin, dir, _channel_level)
 
 
 ## Puts an active skill at an absolute level. A new skill takes the lowest empty slot.
@@ -196,7 +261,7 @@ func set_skill_level(skill_id: StringName, new_level: int) -> int:
 		_cooldowns[skill_id] = 0.0
 	state.levels[skill_id] = clampi(new_level, 1, data.get_max_level())
 	# A level-up keeps the time left but never above the new total.
-	var total := data.get_value(&"cooldown", state.get_level(skill_id))
+	var total := _total_of(data, state.get_level(skill_id))
 	if _cooldowns.get(skill_id, 0.0) > total:
 		_cooldowns[skill_id] = total
 		_emit_cooldown(slot)
@@ -216,18 +281,19 @@ func set_skill_slot(skill_id: StringName, slot: int, new_level: int) -> void:
 	if not _cooldowns.has(skill_id):
 		_cooldowns[skill_id] = 0.0
 	state.levels[skill_id] = clampi(new_level, 1, data.get_max_level())
-	var total := data.get_value(&"cooldown", state.get_level(skill_id))
+	var total := _total_of(data, state.get_level(skill_id))
 	if _cooldowns.get(skill_id, 0.0) > total:
 		_cooldowns[skill_id] = total
 	# The reward service may have emptied the old slot already, so every slot is announced again.
 	_emit_all_cooldowns()
 
 
-## Takes a skill out of its slot: stops its channel, drops its level and cooldown.
+## Takes a skill out of its slot: drops its level and cooldown.
 ## The reward service may have emptied the slot already, so the cleanup does not depend on finding it.
 func remove_skill(skill_id: StringName) -> void:
-	if _channel_id == skill_id:
-		stop_channel()
+	_swap_left = _cooldowns.get(skill_id, 0.0)
+	_cooldown_totals.erase(skill_id)
+	_effects.erase(skill_id)
 	var slot := state.active.find(skill_id)
 	if slot != -1:
 		state.active[slot] = &""
@@ -254,8 +320,25 @@ func _on_skill_granted(card_id: StringName, slot_kind: StringName, new_level: in
 	set_skill_slot(card_id, slot_index, new_level)
 
 
-func _on_run_ended(_end_type: StringName, _summary: Dictionary) -> void:
-	stop_channel()
+## A card swapped a held skill out of this slot: the new skill waits max(time left of the skill
+## pushed out, its own full cooldown), and the bar shows that wait as full.
+func apply_swap_wait(skill_id: StringName) -> void:
+	var data := _find(skill_id)
+	var slot := state.active.find(skill_id)
+	if data == null or slot == -1:
+		return
+	var wait := maxf(maxf(_swap_left, 0.0), data.get_value(&"cooldown", state.get_level(skill_id)))
+	_cooldowns[skill_id] = wait
+	_cooldown_totals[skill_id] = wait
+	_swap_left = -1.0
+	_emit_cooldown(slot)
+
+
+func _on_skill_swapped(card_id: StringName, _slot_index: int) -> void:
+	if hold_picks:
+		_held.append(apply_swap_wait.bind(card_id))
+		return
+	apply_swap_wait(card_id)
 
 
 func _on_reward_picked(card_id: StringName, slot_kind: StringName, new_level: int) -> void:
@@ -270,7 +353,7 @@ func _on_reward_picked(card_id: StringName, slot_kind: StringName, new_level: in
 func _caster_can_act() -> bool:
 	if caster == null:
 		return true
-	if caster.get("is_commander_mode") == true or caster.get("is_stunned") == true:
+	if caster.get("is_stunned") == true:
 		return false
 	return caster.get("is_dead") != true
 
@@ -279,6 +362,12 @@ func _caster_can_act() -> bool:
 func _aim_dir() -> Vector3:
 	var aim: Variant = caster.get("aim_dir")
 	return aim if aim is Vector3 else Vector3.FORWARD
+
+
+## The caster's aim point on the ground, its own position when it has none.
+func _aim_point() -> Vector3:
+	var at: Variant = caster.get("aim_point")
+	return at if at is Vector3 and at != Vector3.INF else caster.global_position
 
 
 func _find(skill_id: StringName) -> SkillData:
@@ -327,4 +416,4 @@ func _emit_cooldown(slot: int) -> void:
 	var data := _find(skill_id)
 	if data == null:
 		return
-	EventBus.skill_cooldown_changed.emit(SLOT_IDS[slot], _cooldowns.get(skill_id, 0.0), data.get_value(&"cooldown", get_level(slot)))
+	EventBus.skill_cooldown_changed.emit(SLOT_IDS[slot], _cooldowns.get(skill_id, 0.0), _total_of(data, get_level(slot)))

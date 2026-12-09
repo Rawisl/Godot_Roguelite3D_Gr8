@@ -4,13 +4,13 @@ extends Node
 ## buffer for a command pressed just before the commander can act, and drops held keys
 ## on context changes so they must be released and pressed again.
 
-## Ordered by priority: Dodge > Skill > Attack > Mode switch. Skills keep slot order.
+## Ordered by priority: Dodge > Skill > Attack. Skills keep slot order.
 const COMMANDS: Array[StringName] = [
-	&"dodge", &"battle_cry", &"skill_1", &"skill_2", &"skill_3", &"attack", &"mode_switch",
+	&"dodge", &"battle_cry", &"skill_1", &"skill_2", &"skill_3", &"attack",
 ]
 const MOVE_ACTIONS: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right"]
 ## These are never queued: they are either accepted now or ignored.
-const UNBUFFERED: Array[StringName] = [&"mode_switch"]
+const UNBUFFERED: Array[StringName] = []
 
 ## How long before the commander can act again a press is still remembered.
 var buffer_time: float = 0.15
@@ -25,7 +25,7 @@ func _ready() -> void:
 	for action in MOVE_ACTIONS + COMMANDS:
 		if InputMap.has_action(action):
 			_actions.append(action)
-	EventBus.commander_mode_changed.connect(_on_context_changed)
+	EventBus.town_state_changed.connect(_on_context_changed)
 	EventBus.pause_changed.connect(_on_context_changed)
 	EventBus.state_changed.connect(_on_context_changed.unbind(1))
 	ScreenManager.dialog_context_changed.connect(clear_held)
@@ -54,7 +54,9 @@ func get_move_vector() -> Vector2:
 	if ScreenManager.has_dialog():
 		return Vector2.ZERO
 	var strength := func(action: StringName) -> float:
-		return 0.0 if _blocked.has(action) else Input.get_action_strength(action)
+		if _blocked.has(action) or TutorialService.holds(get_tree(), action):
+			return 0.0
+		return Input.get_action_strength(action)
 	var vector := Vector2(
 			strength.call(&"move_right") - strength.call(&"move_left"),
 			strength.call(&"move_down") - strength.call(&"move_up"))
@@ -79,7 +81,7 @@ func next_command(busy_left: Callable) -> StringName:
 		return candidate
 
 	# A new press only replaces the buffer when it lands inside the buffer window.
-	if candidate == fresh and not UNBUFFERED.has(candidate) and left <= buffer_time:
+	if candidate == fresh and left <= buffer_time:
 		_buffered = candidate
 	return &""
 
@@ -122,6 +124,4 @@ func _rank(command: StringName) -> int:
 			return 0
 		&"attack":
 			return 2
-		&"mode_switch":
-			return 3
 	return 1

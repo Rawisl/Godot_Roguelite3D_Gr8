@@ -1,0 +1,97 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/screens/bulwark_intro/intro.gd" id="1"]
+[ext_resource type="Texture2D" path="res://ui/screens/bulwark_intro/boss.png" id="boss"]
+[ext_resource type="Texture2D" path="res://ui/screens/bulwark_intro/ink.png" id="ink"]
+[ext_resource type="Texture2D" path="res://ui/screens/bulwark_intro/panel.png" id="panel"]
+[ext_resource type="Texture2D" path="res://ui/screens/bulwark_intro/title.png" id="title"]
+
+[ext_resource type="Script" path="res://ui/screens/bulwark_intro/warning.gd" id="warning"]
+
+[ext_resource type="Shader" path="res://ui/screens/bulwark_intro/glitch.gdshader" id="glitch"]
+
+[sub_resource type="ShaderMaterial" id="Burst"]
+resource_local_to_scene = true
+shader = ExtResource("glitch")
+
+[node name="BulwarkSplash" type="Control"]
+clip_contents = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("1")
+
+[node name="Dim" type="ColorRect" parent="."]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.025, 0.015, 0.06, 0.35)
+
+[node name="Artwork" type="Node2D" parent="."]
+unique_name_in_owner = true
+texture_filter = 2
+
+[node name="UpperPanel" type="Sprite2D" parent="Artwork"]
+unique_name_in_owner = true
+position = Vector2(-195.09302, -417.32495)
+rotation = -0.12312403
+scale = Vector2(0.99005526, 0.99005526)
+self_modulate = Color(0.86, 0.14, 0.23, 1)
+texture = ExtResource("panel")
+centered = false
+
+[node name="Outline" type="Line2D" parent="Artwork/UpperPanel"]
+points = PackedVector2Array(0, 0, 2172, 0, 2172, 724, 0, 724)
+closed = true
+width = 9.0
+default_color = Color(0, 0, 0, 1)
+antialiased = true
+
+[node name="Warnings" type="Node2D" parent="Artwork/UpperPanel"]
+position = Vector2(0, 644)
+script = ExtResource("warning")
+
+[node name="Ink" type="Sprite2D" parent="Artwork"]
+unique_name_in_owner = true
+position = Vector2(-371, 205)
+scale = Vector2(0.7355112, 0.8745846)
+texture = ExtResource("ink")
+centered = false
+
+[node name="Bulwark" type="Sprite2D" parent="Artwork"]
+unique_name_in_owner = true
+material = SubResource("Burst")
+position = Vector2(710.4, -97.2)
+scale = Vector2(1.0564593, 1.0564593)
+texture = ExtResource("boss")
+centered = false
+
+[node name="LowerPanel" type="Sprite2D" parent="Artwork"]
+unique_name_in_owner = true
+position = Vector2(-107.06053, 1071.6487)
+rotation = -0.12312403
+scale = Vector2(0.99005526, 0.99005526)
+self_modulate = Color(0.86, 0.14, 0.23, 1)
+texture = ExtResource("panel")
+centered = false
+
+[node name="Outline" type="Line2D" parent="Artwork/LowerPanel"]
+points = PackedVector2Array(0, 0, 2172, 0, 2172, 724, 0, 724)
+closed = true
+width = 9.0
+default_color = Color(0, 0, 0, 1)
+antialiased = true
+
+[node name="Warnings" type="Node2D" parent="Artwork/LowerPanel"]
+position = Vector2(0, 80)
+script = ExtResource("warning")
+
+[node name="Title" type="Sprite2D" parent="Artwork"]
+unique_name_in_owner = true
+position = Vector2(67.59999, 369.6)
+scale = Vector2(0.39301237, 0.35992238)
+texture = ExtResource("title")
+centered = false

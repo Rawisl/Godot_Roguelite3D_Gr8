@@ -28,7 +28,7 @@ func _ready() -> void:
 	EventBus.emergency_repair_denied.connect(func(reason: StringName) -> void: _log("DENIED: %s" % reason))
 	EventBus.emergency_repair_charge_granted.connect(func(c: int) -> void: _log("Bonus charge, now %d/3" % c))
 	EventBus.fortress_repaired.connect(func(amount: int, charges_left: int) -> void: _log("Fortress +%d HP, %d charges left" % [amount, charges_left]))
-	_log("Press F2 for Commander mode, F1 to damage the Fortress, then R.")
+	_log("Stand in the ReturnZone, press F1 to damage the Fortress, then R.")
 
 
 func _build_world() -> void:
@@ -77,15 +77,14 @@ func _process(_delta: float) -> void:
 		return
 	var left := _repair.get_cooldown_left()
 	_info.text = """[EMERGENCY REPAIR PLAYTEST]
-Mode: %s    Speed: x%d%s
+Speed: x%d%s
 Fortress HP: %d/%d
 Charges: %d/3    Cooldown: %s
 
-R repair (Commander mode only)
-F1 damage Fortress by 30%% | F2 toggle Commander mode
+R repair (stand in the ReturnZone)
+F1 damage Fortress by 30%%
 F3 cycle speed | F4 pause | F7 boss killed + wave cleared (+1 charge)
 F8 new run (3/3, cooldown 0)""" % [
-		"COMMANDER" if _commander.is_commander_mode else "FRONTLINE",
 		TimeManager.get_time_scale(), "  PAUSED" if TimeManager.is_paused else "",
 		_fortress.get_hp(), _fortress.get_max_hp(),
 		_repair.charges, "READY" if left <= 0.0 else "%.1f s" % left]
@@ -97,8 +96,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	match event.physical_keycode:
 		KEY_F1:
 			_fortress.health.hp = maxi(1, _fortress.health.hp - int(_fortress.get_max_hp() * 0.3))
-		KEY_F2:
-			EventBus.commander_mode_changed.emit(&"FRONTLINE" if _commander.is_commander_mode else &"COMMANDER")
 		KEY_F3:
 			TimeManager.set_time_scale(1 if TimeManager.get_time_scale() == 3 else TimeManager.get_time_scale() + 1)
 		KEY_F4:

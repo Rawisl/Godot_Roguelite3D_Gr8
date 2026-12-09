@@ -21,7 +21,7 @@ mouse_filter = 2
 theme_override_constants/margin_left = 20
 theme_override_constants/margin_top = 20
 theme_override_constants/margin_right = 20
-theme_override_constants/margin_bottom = 20
+theme_override_constants/margin_bottom = 56
 
 [node name="Body" type="VBoxContainer" parent="Margin" unique_id=1764093355]
 layout_mode = 2
@@ -47,12 +47,6 @@ layout_mode = 2
 mouse_filter = 2
 alignment = 1
 
-[node name="HintSpacer" type="Control" parent="Margin/Body/IconRow" unique_id=1840213002]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-mouse_filter = 2
-
 [node name="Icon" type="TextureRect" parent="Margin/Body/IconRow" unique_id=1958392041]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(112, 112)
@@ -61,106 +55,6 @@ size_flags_horizontal = 4
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
-
-[node name="MergeIcons" type="Control" parent="Margin/Body/IconRow" unique_id=1840213003]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(0, 112)
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-
-[node name="MergeRow" type="HBoxContainer" parent="Margin/Body/IconRow/MergeIcons" unique_id=1840213004]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-alignment = 1
-
-[node name="MergeColumn" type="VBoxContainer" parent="Margin/Body/IconRow/MergeIcons/MergeRow" unique_id=1840213005]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-theme_override_constants/separation = 0
-
-[node name="IngredientA" type="TextureRect" parent="Margin/Body/IconRow/MergeIcons/MergeRow/MergeColumn" unique_id=1840213006]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 4
-mouse_filter = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Plus" type="Label" parent="Margin/Body/IconRow/MergeIcons/MergeRow/MergeColumn" unique_id=1840213007]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"RewardCardLevel"
-horizontal_alignment = 1
-
-[node name="IngredientB" type="TextureRect" parent="Margin/Body/IconRow/MergeIcons/MergeRow/MergeColumn" unique_id=1840213008]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 4
-mouse_filter = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Arrow" type="Label" parent="Margin/Body/IconRow/MergeIcons/MergeRow" unique_id=1840213009]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 4
-theme_type_variation = &"RewardCardTitle"
-horizontal_alignment = 1
-
-[node name="ResultSlot" type="Control" parent="Margin/Body/IconRow/MergeIcons/MergeRow" unique_id=1840213010]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(112, 112)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-
-[node name="MergeResult" type="TextureRect" parent="Margin/Body/IconRow/MergeIcons/MergeRow/ResultSlot" unique_id=1840213011]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="MergeRing" type="ColorRect" parent="Margin/Body/IconRow/MergeIcons/MergeRow/ResultSlot/MergeResult" unique_id=1840213012]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-
-[node name="FxLayer" type="Control" parent="Margin/Body/IconRow/MergeIcons" unique_id=1840213013]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-
-[node name="Hints" type="VBoxContainer" parent="Margin/Body/IconRow" unique_id=1840213014]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-mouse_filter = 2
-alignment = 1
 
 [node name="Name" type="Label" parent="Margin/Body" unique_id=703926817]
 unique_name_in_owner = true
@@ -180,8 +74,11 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 theme_type_variation = &"RewardCardText"
-horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.369, 0.353, 0.337, 1)
+theme_override_font_sizes/font_size = 21
 autowrap_mode = 3
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="Frame" type="Panel" parent="." unique_id=1937520648]
 unique_name_in_owner = true

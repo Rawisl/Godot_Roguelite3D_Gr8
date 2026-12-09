@@ -2,7 +2,7 @@ extends Node
 
 ## Automated test runner for:
 ## - Wave FSM (PREP-COMBAT-PREP), clear time, fast forward kept across a clear
-## - XpTracker (hit_by_commander 100% vs 50%, level curve 5, 14, 27, 44, pending_picks)
+## - XpTracker (hit_by_commander 100% vs 50%, level curve 4, 9, 15, 22, no reward picks)
 ## - Last-hit kill gold: full when the commander kills, tower_last_hit_gold_pct otherwise
 ## - Kill gold paid the frame the unit dies, through gold_carry (group 3B)
 ## - Boss gold paid when the boss dies, in full whoever killed it (group 3C)
@@ -11,6 +11,7 @@ const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
 const ARCHER_SCENE: PackedScene = preload("res://entities/enemy/archer.tscn")
 const BRUTE_SCENE: PackedScene = preload("res://entities/enemy/brute.tscn")
 const XP_TRACKER_SCRIPT := preload("res://systems/xp/xp_tracker.gd")
+const COMMANDER_STATS: CharacterStats = preload("res://data/config/commander_stats.tres")
 
 var passes: int = 0
 var fails: int = 0
@@ -81,51 +82,39 @@ func _end_wave(wm: WaveManager) -> void:
 
 
 func test_xp_tracker_level_curve_and_caps() -> void:
-	print("\n[GROUP 1] Testing XpTracker Level Curve (5, 14, 27, 44)")
+	print("\n[GROUP 1] Testing XpTracker Level Curve (4, 9, 15, 22)")
 	var xp_tracker = XP_TRACKER_SCRIPT.new()
 	add_child(xp_tracker)
 	xp_tracker.reset()
 
 	assert_true(xp_tracker.commander_level == 0, "Commander starts at level 0")
 	assert_true(xp_tracker.pending_picks == 0, "pending_picks starts at 0")
-	assert_true(xp_tracker.stats.get_xp_to_level(1) == 5, "Level 1 requires 5 XP")
-	assert_true(xp_tracker.stats.get_xp_to_level(2) == 9, "Level 2 requires 9 XP")
-	assert_true(xp_tracker.stats.get_xp_to_level(3) == 13, "Level 3 requires 13 XP")
-	assert_true(xp_tracker.stats.get_xp_to_level(4) == 17, "Level 4 requires 17 XP")
+	assert_true(xp_tracker.stats.get_xp_to_level(1) == 4, "Level 1 requires 4 XP")
+	assert_true(xp_tracker.stats.get_xp_to_level(2) == 5, "Level 2 requires 5 XP")
+	assert_true(xp_tracker.stats.get_xp_to_level(3) == 6, "Level 3 requires 6 XP")
+	assert_true(xp_tracker.stats.get_xp_to_level(4) == 7, "Level 4 requires 7 XP")
 
 	var levels_emitted: Array[int] = []
 	var on_level_up := func(lv: int, _picks: int): levels_emitted.append(lv)
 	EventBus.level_up.connect(on_level_up)
 
-	# Add 4.0 XP -> Still Level 0
-	xp_tracker.add_xp(4.0)
-	assert_true(xp_tracker.commander_level == 0, "4 XP is not enough for Level 1")
-	assert_true(xp_tracker.xp == 4.0, "Current level XP is 4.0")
+	xp_tracker.add_xp(3.0)
+	assert_true(xp_tracker.commander_level == 0, "3 XP is not enough for Level 1")
+	assert_true(xp_tracker.xp == 3.0, "Current level XP is 3.0")
 
-	# Add 1.0 XP -> Reaches 5.0 XP -> Level 1 (Accumulated 5)
 	xp_tracker.add_xp(1.0)
-	assert_true(xp_tracker.commander_level == 1, "5 accumulated XP reaches Level 1")
-	assert_true(xp_tracker.pending_picks == 1, "pending_picks is 1 after 1 level up")
+	assert_true(xp_tracker.commander_level == 1, "4 accumulated XP reaches Level 1")
 	assert_true(xp_tracker.xp == 0.0, "XP progress resets to 0 upon exact level up")
 
-	# Add 9.0 XP -> Reaches 14.0 XP -> Level 2 (Accumulated 14)
-	xp_tracker.add_xp(9.0)
-	assert_true(xp_tracker.commander_level == 2, "14 accumulated XP reaches Level 2")
-	assert_true(xp_tracker.pending_picks == 2, "pending_picks is 2 after 2 level ups")
+	xp_tracker.add_xp(5.0)
+	assert_true(xp_tracker.commander_level == 2, "9 accumulated XP reaches Level 2")
 
-	# Add 13.0 XP -> Reaches 27.0 XP -> Level 3 (Accumulated 27)
-	xp_tracker.add_xp(13.0)
-	assert_true(xp_tracker.commander_level == 3, "27 accumulated XP reaches Level 3")
-	assert_true(xp_tracker.pending_picks == 3, "pending_picks is 3 after 3 level ups")
+	xp_tracker.add_xp(6.0)
+	assert_true(xp_tracker.commander_level == 3, "15 accumulated XP reaches Level 3")
 
-	# Add 17.0 XP -> Reaches 44.0 XP -> Level 4 (Accumulated 44)
-	xp_tracker.add_xp(17.0)
-	assert_true(xp_tracker.commander_level == 4, "44 accumulated XP reaches Level 4")
-	assert_true(xp_tracker.pending_picks == 4, "pending_picks is 4 after 4 level ups")
-
-	# Test reward_picked decrements pending_picks
-	EventBus.reward_picked.emit(&"whirlwind", &"active", 1)
-	assert_true(xp_tracker.pending_picks == 3, "reward_picked decrements pending_picks to 3")
+	xp_tracker.add_xp(7.0)
+	assert_true(xp_tracker.commander_level == 4, "22 accumulated XP reaches Level 4")
+	assert_true(xp_tracker.pending_picks == 0, "a level up gives no reward pick")
 
 	EventBus.level_up.disconnect(on_level_up)
 	xp_tracker.free()
@@ -140,6 +129,10 @@ func test_xp_tracker_damage_sources_and_cull() -> void:
 	# Shares from GameConfig: xp_commander_pct when the commander hit the unit, xp_tower_only_pct otherwise.
 	var cmd := GameConfig.xp_commander_pct
 	var tow := GameConfig.xp_tower_only_pct
+	# Every kill here is in wave 1, so it also pays the wave 1 XP multiplier.
+	var w := GameConfig.wave_rewards.get_xp_mult(1)
+	cmd *= w
+	tow *= w
 	# 1. Grunt killed by tower only (base XP 1)
 	EventBus.enemy_died.emit(&"grunt", 1, 4, xp_tracker.get_kill_xp(&"grunt", false), 0, Vector3.ZERO, &"TOWER", false, false)
 	assert_true(is_equal_approx(xp_tracker.xp, 1.0 * tow), "Tower-only Grunt kill gives %.2f XP" % tow)
@@ -152,13 +145,18 @@ func test_xp_tracker_damage_sources_and_cull() -> void:
 
 	# 3. Archer killed by tower only (base XP 2)
 	EventBus.enemy_died.emit(&"archer", 1, 7, xp_tracker.get_kill_xp(&"archer", false), 0, Vector3.ZERO, &"TOWER", false, false)
-	assert_true(is_equal_approx(xp_tracker.xp, 3.0 * tow + cmd), "Tower-only Archer kill adds %.2f XP" % (2.0 * tow))
+	assert_true(is_equal_approx(xp_tracker.total_xp_from_towers, 3.0 * tow), "Tower-only Archer kill adds %.2f XP" % (2.0 * tow))
 
-	# 4. Brute killed with hit_by_commander (base XP 5): crosses the 5 XP of level 1
-	var before_brute: float = float(xp_tracker.xp)
+	# 4. Brute killed with hit_by_commander (base XP 5): crosses at least the 4 XP of level 1
+	var left: float = float(xp_tracker.xp) + 5.0 * cmd
+	var start_level: int = xp_tracker.commander_level
+	var expected_level := start_level
+	while left >= COMMANDER_STATS.get_xp_to_level(expected_level + 1):
+		expected_level += 1
+		left -= COMMANDER_STATS.get_xp_to_level(expected_level)
 	EventBus.enemy_died.emit(&"brute", 1, 20, xp_tracker.get_kill_xp(&"brute", true), 0, Vector3.ZERO, &"HERO", true, false)
-	assert_true(xp_tracker.commander_level == 1, "XP from Brute triggers Level 1")
-	assert_true(is_equal_approx(xp_tracker.xp, before_brute + 5.0 * cmd - 5.0), "XP remainder carries over to Level 1")
+	assert_true(expected_level > start_level and xp_tracker.commander_level == expected_level, "XP from Brute triggers Level %d" % expected_level)
+	assert_true(is_equal_approx(xp_tracker.xp, left), "XP remainder carries over to the next level")
 
 	# 5. Culled enemy gives 0 XP
 	var xp_before: float = float(xp_tracker.xp)
@@ -477,7 +475,8 @@ func test_cmb10_firebomb_dot_tick_commander_xp() -> void:
 
 	grunt._on_died()
 
-	assert_true(is_equal_approx(xp_tracker.wave_xp_commander, GameConfig.xp_commander_pct), "Commander DoT kill awarded the commander share of XP")
+	var dot_xp := GameConfig.xp_commander_pct * GameConfig.wave_rewards.get_xp_mult(xp_tracker._reward_wave)
+	assert_true(is_equal_approx(xp_tracker.wave_xp_commander, dot_xp), "Commander DoT kill awarded the commander share of XP")
 	assert_true(xp_tracker.wave_xp_towers == 0.0, "Tower XP is 0.0 for commander DoT kill")
 
 	xp_tracker.free()

@@ -28,14 +28,21 @@ func _ready() -> void:
 	await get_tree().process_frame
 
 	# Frost: icy mist and a blue tint while slowed, both gone after.
+	# An effect mesh on the unit (like the centipede's blade glow) must keep its own look.
+	var effect := Node3D.new()
+	effect.add_to_group(HitReactionManager.NO_FLASH_GROUP)
+	var effect_mesh := MeshInstance3D.new()
+	effect_mesh.mesh = QuadMesh.new()
+	effect.add_child(effect_mesh)
+	a.add_child(effect)
 	a.apply_slow(0.2, 0.3)
 	await _frames(3)
 	_check("a slowed unit gives off icy mist", fx.has_frost(a))
 	_check("a slowed unit is tinted blue", fx.has_tint(a))
+	_check("the tint leaves effect meshes on the unit alone", effect_mesh.material_overlay == null)
 	_check("a unit that is not slowed has no mist and no tint", not fx.has_frost(b) and not fx.has_tint(b))
 	_check("the mist counts toward the particle budget", fx.active_particles() == fx.frost_amount)
-	a.slow_timer = 0.0
-	a.slow_pct = 0.0
+	a._slows.clear()
 	await _frames(2)
 	_check("the mist and the tint stop when the slow ends", not fx.has_frost(a) and not fx.has_tint(a))
 
@@ -106,7 +113,7 @@ func _ready() -> void:
 				model.free()
 			continue
 		add_child(blade)
-		var particles := blade.get_node_or_null("BladeParticles") as GPUParticles3D
+		var particles := blade.get_node_or_null("BladeParticles") as CPUParticles3D
 		all_ok = all_ok and particles != null and blade.is_in_group(ParticleBudget.GROUP)
 		all_ok = all_ok and blade.find_children("*", "MeshInstance3D", true, false).size() > 0
 		blade.free()
@@ -129,7 +136,7 @@ func _ready() -> void:
 	commander.add_child(rampage)
 	await _frames(2)
 	var glow := rampage._blade_material
-	_check("Rampage at full HP: faint glow, embers on the blade and no mark", rampage.get_band() == 0 and glow != null and glow.emission_energy_multiplier > 0.0 and (rampage.get_node("BladeParticles") as GPUParticles3D).emitting and (rampage.get_mark() == null or not rampage.get_mark().visible))
+	_check("Rampage at full HP: faint glow, embers on the blade and no mark", rampage.get_band() == 0 and glow != null and glow.emission_energy_multiplier > 0.0 and (rampage.get_node("BladeParticles") as CPUParticles3D).emitting and (rampage.get_mark() == null or not rampage.get_mark().visible))
 	var energies: Array[float] = []
 	var marks_ok := true
 	for hp in [70, 40, 20]:

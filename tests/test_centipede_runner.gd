@@ -579,15 +579,15 @@ func _scythe_head(boss: SkeletalCentipede, bone: int) -> Vector3:
 
 func test_scythe_hitboxes() -> void:
 	print("
-[Hitbox] The scythes hurt what the blades touch")
+[Hitbox] Each swing hurts through its fixed claw box, shown on the ground first")
 	var d := BOSS_DATA
 	assert_true(d.combo_hit_arms.size() == d.combo_hit_windows.size() and d.combo_hit_arms[d.combo_hit_arms.size() - 1] == SkeletalCentipede.ARMS_BOTH,
-			"Every combo window names its scythes and the finisher uses both")
+			"Every combo window names its claws and the finisher uses both")
 
 	# The combo's windows name the scythe that is up in the clip: the one whose head is higher.
 	var combo_boss := _make_boss()
-	var left_bone: int = combo_boss._scythe_bones[0]
-	var right_bone: int = combo_boss._scythe_bones[1]
+	var left_bone: int = combo_boss._skeleton.find_bone(&"Scythe.L")
+	var right_bone: int = combo_boss._skeleton.find_bone(&"Scythe.R")
 	var wrong: Array[int] = []
 	for i in d.combo_hit_windows.size():
 		var window := d.combo_hit_windows[i]
@@ -600,42 +600,54 @@ func test_scythe_hitboxes() -> void:
 	assert_true(wrong.is_empty(), "The combo windows name the scythe that swings in the clip (windows out of step: %s)" % [wrong])
 	_free_all([combo_boss])
 
-	# Each swing clip drives its own scythe: the first the right, the second the left.
+	# The boxes stand still whatever pose the claws are in: the right swing's box on the right, the
+	# left's on the left, and the heavy swing covers both.
 	var boss := _make_boss()
 	var probe := _make_commander(Vector3(40.0, 0.0, 40.0))
 	await _settle()
-	for case in [[SkeletalCentipede.CLIP_SLASH_1, SkeletalCentipede.ARM_RIGHT, 1], [SkeletalCentipede.CLIP_SLASH_2, SkeletalCentipede.ARM_LEFT, 0]]:
-		_hold_pose(boss, case[0], 0.75)
-		var swinging: int = boss._scythe_bones[case[2]]
-		var head := _scythe_head(boss, swinging)
-		probe.global_position = Vector3(head.x, 0.0, head.z)
+	var ahead := d.body(d.claw_box_both.center.z)
+	var side := d.body(d.claw_box_both.size.x * 0.5) - 0.6
+	for case in [[SkeletalCentipede.CLIP_SLASH_1, SkeletalCentipede.ARM_RIGHT, -1.0], [SkeletalCentipede.CLIP_SLASH_2, SkeletalCentipede.ARM_LEFT, 1.0]]:
+		probe.global_position = boss.to_global(Vector3(side * case[2], 0.0, ahead))
 		await _settle()
 		var other_arm: int = SkeletalCentipede.ARM_LEFT if case[1] == SkeletalCentipede.ARM_RIGHT else SkeletalCentipede.ARM_RIGHT
+		var name := "right" if case[1] == SkeletalCentipede.ARM_RIGHT else "left"
 		assert_true(boss._scythe_hits(case[1]).has(probe) and not boss._scythe_hits(other_arm).has(probe),
-				"%s: only the %s scythe reaches a commander under it" % [case[0], "right" if case[1] == SkeletalCentipede.ARM_RIGHT else "left"])
-		assert_true(boss._slash_arms(case[0]) == case[1], "%s drives the %s scythe" % [case[0], "right" if case[1] == SkeletalCentipede.ARM_RIGHT else "left"])
+				"%s: only the %s claw box reaches a commander far out on its side" % [case[0], name])
+		assert_true(boss._scythe_hits(SkeletalCentipede.ARMS_BOTH).has(probe), "The heavy swing's box reaches it too")
+		assert_true(boss._slash_arms(case[0]) == case[1], "%s drives the %s claw" % [case[0], name])
 
-	# The heavy swing: both blades meet in front, and a commander both touch is hurt by one hit.
-	_hold_pose(boss, SkeletalCentipede.CLIP_SLASH_3, 0.8)
-	probe.global_position = Vector3(0.0, 0.0, d.body(1.0))
+	probe.global_position = boss.to_global(Vector3(0.0, 0.0, ahead))
 	await _settle()
 	assert_true(boss._scythe_hits(SkeletalCentipede.ARM_LEFT).has(probe) and boss._scythe_hits(SkeletalCentipede.ARM_RIGHT).has(probe),
-			"At the end of the heavy swing both scythes reach a commander dead ahead")
-	assert_true(boss._scythe_hits(SkeletalCentipede.ARMS_BOTH).size() == 1, "A commander both scythes touch is listed once")
-	assert_true(boss._slash_arms(SkeletalCentipede.CLIP_SLASH_3) == SkeletalCentipede.ARMS_BOTH, "The heavy swing drives both scythes")
+			"Both claw boxes reach a commander dead ahead")
+	assert_true(boss._scythe_hits(SkeletalCentipede.ARMS_BOTH).size() == 1, "A commander in a box is listed once")
+	assert_true(boss._slash_arms(SkeletalCentipede.CLIP_SLASH_3) == SkeletalCentipede.ARMS_BOTH, "The heavy swing drives both claws")
+	probe.global_position = boss.to_global(Vector3(0.0, 0.0, d.body(d.claw_box_both.center.z + d.claw_box_both.size.z * 0.5) + 1.0))
+	await _settle()
+	assert_true(boss._scythe_hits(SkeletalCentipede.ARMS_BOTH).is_empty(), "A commander past the far face is not hit")
+	assert_true(not boss._in_claw_reach(probe), "...and the AI does not count it as in reach")
 	_free_all([probe, boss])
 
-	# A commander inside the slash sector the AI uses, out to the side where no blade comes: not hit.
-	for side in [-1.0, 1.0]:
-		var side_boss := _make_boss()
-		var angle := deg_to_rad(55.0)
-		var side_cmd := _make_commander(Vector3(side * sin(angle), 0.0, cos(angle)) * d.body(1.5))
-		await _settle()
-		_start(side_boss, side_cmd, SLASH)
-		_step(side_boss, 1.2)
-		assert_true(side_boss._in_slash_hitbox(side_cmd, d.body(d.slash_range), d.slash_arc_deg) and side_cmd.hits.is_empty(),
-				"A commander %.0f degrees to the %s at 1.5 body-metres is inside the slash sector but no blade touches it" % [rad_to_deg(angle), "left" if side > 0.0 else "right"])
-		_free_all([side_cmd, side_boss])
+	# A swing draws its box before it hurts: the telegraph runs until the window opens, and the hit
+	# lands where it was drawn even if the boss turns away.
+	var tele_boss := _make_boss()
+	var tele_cmd := _make_commander(tele_boss.to_global(Vector3(0.0, 0.0, ahead)))
+	await _settle()
+	var shown: Array = []
+	var on_tele := func(kind: StringName, _o: Vector3, _f: Vector3, _r: float, _a: float, width: float, duration: float) -> void:
+		shown.append([kind, width, duration])
+	EventBus.melee_telegraph_started.connect(on_tele)
+	_start(tele_boss, tele_cmd, SLASH)
+	assert_true(shown.size() == 1 and shown[0][0] == &"centipede_slash" and shown[0][1] > 0.0,
+			"The swing draws its claw box on the ground as it starts")
+	assert_true(shown.size() == 1 and absf(shown[0][2] - d.slash_hit_window.x / tele_boss._move_clip_speed) < 0.01,
+			"The box shows until the window opens")
+	tele_boss.rotation.y += PI
+	_step(tele_boss, 1.2)
+	assert_true(not tele_cmd.hits.is_empty(), "The hit lands in the drawn box though the boss turned away")
+	EventBus.melee_telegraph_started.disconnect(on_tele)
+	_free_all([tele_cmd, tele_boss])
 
 
 # --- Combo steps and cancel --------------------------------------------------------------------
@@ -1415,13 +1427,17 @@ func test_tc17_scale_is_proportional() -> void:
 		assert_true(is_equal_approx(sized.nav.radius, maxf(d.agent_radius, d.body(d.body_box_size.z * 0.5))), "%s: agent radius follows the body" % tag)
 		assert_true(is_equal_approx(sized.get_attack_range(), d.body(d.attack_range)), "%s: walk-up range follows the scale" % tag)
 		_free_all([sized])
-		for case in [[0.9, 1], [1.1, 0]]:
+		# The claw box grows with the scale: a commander in its middle is hit, one clear of its far
+		# face (and of the step before the swing) is not.
+		var box := d.claw_box_both
+		var past := d.body(box.center.z + box.size.z * 0.5 + d.slash_step) + 0.8
+		for case in [[d.body(box.center.z), 1], [past, 0]]:
 			var boss := _make_boss(d)
-			var cmd := _make_commander(Vector3(0.0, 0.0, d.body(d.slash_range) * case[0]))
+			var cmd := _make_commander(Vector3(0.0, 0.0, case[0]))
 			await _settle()
 			_start(boss, cmd, SLASH)
 			_step(boss, 1.2)
-			assert_true(cmd.hits.size() == case[1], "%s: commander at %.1fx the slash range: %d hit(s)" % [tag, case[0], case[1]])
+			assert_true(cmd.hits.size() == case[1], "%s: commander %.1f m ahead: %d hit(s)" % [tag, case[0], case[1]])
 			_free_all([cmd, boss])
 
 		var pool := POOL_SCENE.instantiate() as PoisonPool
@@ -2483,6 +2499,7 @@ func _structure_case(model_scale: float, kind: StringName) -> void:
 	nodes.append(_make_solid(Vector3(0.0, -0.5, 0.0), Vector3(200.0, 1.0, 200.0), &""))
 	var target: MockSolid
 	if kind == &"tower":
+		d.target_rules = [&"TOWER_GROUND", &"FORTRESS"] as Array[StringName]
 		target = _make_solid(Vector3(-9.0, 1.5, 1.5), Vector3(2.0, 3.0, 2.0), &"tower")
 		target.set_meta(&"is_wall", false)
 	else:
@@ -2545,7 +2562,6 @@ func _make_solid(pos: Vector3, size: Vector3, group: StringName) -> MockSolid:
 ## A commander stand-in with the hurt box of the real one: a capsule on the commander hurt layer.
 class MockCommander extends Node3D:
 	var is_dodging: bool = false
-	var is_deploying: bool = false
 	var hits: Array[DamageInfo] = []
 	var knockback_taken: float = 0.0
 

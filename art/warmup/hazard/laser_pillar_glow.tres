@@ -1,0 +1,25 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dlj2fxrcmvlq"]
+
+[ext_resource type="Texture2D" uid="uid://c8t4042knfkph" path="res://contents/assets/hazard/laser_pillar/laser_pillar_parts_texture_diffuse.jpg" id="1_oi73r"]
+[ext_resource type="Texture2D" uid="uid://chanetvydyanu" path="res://contents/assets/hazard/laser_pillar/laser_pillar_emissive.png" id="2_3aq7g"]
+[ext_resource type="Texture2D" uid="uid://bm3pl0u6614su" path="res://contents/assets/hazard/laser_pillar/laser_pillar_parts_texture_metallic-texture_roughness.jpg" id="3_cqigc"]
+[ext_resource type="Texture2D" uid="uid://dmlpf1nldubvd" path="res://contents/assets/hazard/laser_pillar/laser_pillar_parts_texture_normal.jpg" id="4_qu888"]
+
+[resource]
+resource_name = "model"
+cull_mode = 2
+albedo_color = Color(0.78, 0.74, 0.92, 1)
+albedo_texture = ExtResource("1_oi73r")
+metallic = 1.0
+metallic_texture = ExtResource("3_cqigc")
+metallic_texture_channel = 2
+roughness_texture = ExtResource("3_cqigc")
+roughness_texture_channel = 1
+emission_enabled = true
+emission = Color(0.6039216, 0.48235294, 1, 1)
+emission_energy_multiplier = 1.2
+emission_operator = 1
+emission_texture = ExtResource("2_3aq7g")
+normal_enabled = true
+normal_texture = ExtResource("4_qu888")
+metadata/_gltf_primary_texture_coord = 0

@@ -63,7 +63,7 @@ func _run() -> void:
 	_save_completed()
 	await _frames()
 	_check(_auth.calls.is_empty(), "startup recovery without a new run is excluded")
-	for end_type in [&"FORTRESS_DESTROYED", &"COMMANDER_DIED", &"ABANDONED"]:
+	for end_type in [&"FORTRESS_DESTROYED", &"ABANDONED"]:
 		_auth._on_score_run_started()
 		_queue_run_end(end_type, summary)
 		await _frames()
@@ -274,6 +274,61 @@ func _test_unexpected_responses(summary: Dictionary) -> void:
 	await _auth.fetch_leaderboard(100)
 	_check(_auth.calls[0]["body"]["top_n"] == 7, "client top count follows GameConfig")
 	GameConfig.lbd_top_n = configured_top
+	await _test_best_run_after_sign_in()
+
+
+## The account's best run (kept in its profile) reaches the leaderboard on sign-in; a save that
+## belongs to someone else (a guest, another account) never does.
+func _test_best_run_after_sign_in() -> void:
+	var original_repository := SaveManager.repository
+	SaveManager.set_repository(MemorySaveRepository.new())
+	SaveManager.load_save()
+	var guest_run := {"start_wave": 1, "waves_cleared": 24, "run_elapsed": 400.5, "run_seed": 7, "prestige_gain": 0}
+	# An earlier case of this runner already ended a run: start one so this end is recorded.
+	SaveManager.record_run_start(1, 1.0)
+	SaveManager.record_run_end(guest_run)
+	var best: Dictionary = SaveManager.get_section(SaveManager.PROFILE)["best_run"]
+	_check(int(best["waves_cleared"]) == 24 and best.get("run_elapsed_ms") is int and int(best["run_elapsed_ms"]) == 400500
+		and not best.has("run_elapsed"), "profile keeps the best run, its time in whole milliseconds")
+	# A save from before keeps its time in seconds with a fraction: loading turns it into milliseconds.
+	var old_repo := MemorySaveRepository.new()
+	SaveManager.set_repository(old_repo)
+	SaveManager.load_save()
+	SaveManager.get_section(SaveManager.PROFILE)["best_run"] = {"waves_cleared": 9, "run_elapsed": 88.1915416666621, "run_seed": 3}
+	SaveManager.save()
+	SaveManager.load_save()
+	var moved: Dictionary = SaveManager.get_section(SaveManager.PROFILE)["best_run"]
+	_check(int(moved.get("run_elapsed_ms", -1)) == 88192 and not moved.has("run_elapsed"),
+		"an old best run in seconds loads as whole milliseconds")
+	SaveManager.set_repository(MemorySaveRepository.new())
+	SaveManager.load_save()
+	_auth._pending_scores.clear()
+	_auth._best_sent.clear()
+	_auth.calls.clear()
+	SaveManager.get_section(SaveManager.PROFILE)["best_run"] = {"waves_cleared": 24, "run_elapsed_ms": 400500, "run_seed": 7}
+	var original_owner := SaveManager.owner_id
+	SaveManager.owner_id = "account-b"
+	_auth._on_score_session_changed(true)
+	await _frames()
+	_check(_auth.calls.is_empty(), "a save that belongs to another account sends nothing")
+	SaveManager.owner_id = _auth.user_id
+	_auth._on_score_session_changed(true)
+	await _frames()
+	_check(_auth.calls.size() == 1 and _auth.calls[0]["body"]["waves_cleared"] == 24, "sign-in sends the saved best run")
+	_check(_auth.calls.size() == 1 and is_equal_approx(float(_auth.calls[0]["body"]["run_elapsed"]), 400.5),
+		"the leaderboard still gets the time in seconds")
+	_auth.calls.clear()
+	_auth._on_score_sync_state_changed(&"SYNCED", "")
+	await _frames()
+	_check(_auth.calls.is_empty(), "the same best run is not sent twice")
+	SaveManager.get_section(SaveManager.PROFILE)["best_run"] = {}
+	_auth._best_sent.clear()
+	_auth._on_score_session_changed(true)
+	await _frames()
+	_check(_auth.calls.is_empty(), "no best run, nothing to send")
+	SaveManager.owner_id = original_owner
+	SaveManager.set_repository(original_repository)
+	SaveManager.load_save()
 
 
 func _test_main_run_start() -> void:

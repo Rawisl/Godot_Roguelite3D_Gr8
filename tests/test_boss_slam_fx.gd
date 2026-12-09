@@ -1333,7 +1333,6 @@ func _button(parent: Control, text: String, on_pressed: Callable) -> void:
 
 class MockCommander extends Node3D:
 	var is_dodging: bool = false
-	var is_deploying: bool = false
 	var damage_taken: int = 0
 
 	func _init() -> void:

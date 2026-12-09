@@ -302,6 +302,9 @@ func test_tower_range_and_min_range() -> void:
 	_clear([bare, bare_tower])
 
 	var cannon := _tower(CANNON_SCENE, Vector3(0, 0, 800))
+	# The shipped Cannon has no min_range; a copy with one keeps the edge rule covered.
+	cannon.data = cannon.data.duplicate()
+	cannon.data.min_range = 4.0
 	var min_range: float = cannon.data.min_range
 	var too_close := _bulwark_with_edge(min_range - 0.4, 800.0)
 	await _physics_frames()

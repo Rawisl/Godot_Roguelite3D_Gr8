@@ -96,7 +96,6 @@ func test_assassin() -> void:
 	assert_true(not tower.is_immune_blocked, "The Assassin does not count as a unit in range (no immune icon)")
 	var grunt := _unit(GRUNT_SCENE, Vector3(-4, 0, 0), "Grunt")
 	await _physics_frames()
-	tower.priority = Enums.TargetPriority.NEAREST
 	assert_true(tower._pick_target() == grunt, "The tower picks the farther Grunt over the closer Assassin")
 
 	var blast := CANNON_PROJECTILE_SCENE.instantiate() as CannonProjectile

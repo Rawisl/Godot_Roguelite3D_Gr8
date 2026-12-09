@@ -34,7 +34,31 @@ const MAX_INT := 9223372036854775807
 @export var attack_interval: float = 0.45
 @export var combo_hit3_mult: float = 1.5
 @export var combo_window: float = 0.35
-@export var combo_hit3_knockback: float = 1.5
+## Seconds the first combo hit is shorter than attack_interval, so the second hit comes sooner
+## (scaled with the weapon's attack speed like the interval).
+@export var combo_hit1_time_cut: float = 0.05
+## Game seconds the commander cannot walk after hit 1 or 2 ends (a dodge lifts it; the next swing
+## may start at once).
+@export var combo_hit_move_lock: float = 0.1
+## Poise each sword hit takes off a regular unit (hit 1, 2, 3). Only sword hits take poise.
+@export var poise_hit1: int = 1
+@export var poise_hit2: int = 1
+@export var poise_hit3: int = 2
+## A swing steps along the aim unless the nearest enemy ahead stands within the reach less
+## sword_step_reach_cut: far enough to bring it sword_step_margin metres inside that, at most the
+## knockback of the hit before (hit 3's for hit 1), so it makes up for that push. An enemy up to
+## twice that far still gets the longest step; with nobody that near ahead it does not step.
+@export var sword_step_margin: float = 0.1
+@export var sword_step_reach_cut: float = 0.2
+## Metres each sword hit pushes a unit back (hit 1, 2, 3): a light unit (EnemyData.sword_nudge)
+## on every hit, any unit with poise while its poise is broken. Bosses are never pushed.
+@export var sword_knockback_hit1: float = 1.2
+@export var sword_knockback_hit2: float = 1.2
+@export var sword_knockback_hit3: float = 1.6
+## After the third hit, one timer from the end of the hit: no walking until move_lock, no swing
+## until attack_lock. A dodge is free at once and lifts the move lock only.
+@export var combo_hit3_move_lock: float = 0.1
+@export var combo_hit3_attack_lock: float = 0.4
 @export var input_buffer_time: float = 0.15
 
 @export_group("Skill - Battle Cry")
@@ -44,15 +68,9 @@ const MAX_INT := 9223372036854775807
 @export var battle_cry_duration: float = 4.0
 @export var battle_cry_damage_mult: float = 0.7
 
-@export_group("Mode Switch, Deploy & Recall")
-@export var mode_switch_cooldown: float = 5.0
-@export var recall_time_in_zone: float = 0.6
-@export var recall_time_outside: float = 3.0
-@export var deploy_invuln_time: float = 0.6
+@export_group("Deploy Point")
 @export var deploy_point_search_radius: float = 4.0
 @export var deploy_clear_radius: float = 0.8
-@export var deploy_shockwave_radius: float = 3.0
-@export var deploy_shockwave_distance: float = 2.0
 
 @export_group("Heal Station")
 @export var heal_interrupt_time: float = 3.0
@@ -63,7 +81,7 @@ const MAX_INT := 9223372036854775807
 @export_group("Status Effects")
 @export var max_stun_duration: float = 1.5
 @export var stun_immunity_duration: float = 3.0
-## Share of move_speed lost while Slowed, and the longest a Slow can last (CMB-13).
+## Share of move_speed lost while Slowed, and the longest a Slow can last.
 @export var commander_slow_pct: float = 0.4
 @export var commander_slow_max_duration: float = 3.0
 

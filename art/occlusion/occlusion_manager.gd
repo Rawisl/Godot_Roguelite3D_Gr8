@@ -18,7 +18,7 @@ const SHADOW_PROXY_META := &"occlusion_shadow_proxy"
 @export var fade_time := 0.15
 ## Quân địch trong bán kính này quanh chỉ huy cũng được xét.
 @export var enemy_radius := 3.0
-@export var scan_interval := 0.1
+@export var scan_interval := 0.2
 ## Off when the player picks no see-through in Settings: whatever is faded comes back.
 @export var enabled := true
 
@@ -31,6 +31,12 @@ var _alpha := {}
 var _occluding := {}
 ## GeometryInstance3D -> [bản sao đổ bóng, cast_shadow gốc].
 var _shadow_proxies := {}
+## Occluder -> [lúc lưu, các GeometryInstance3D của nó]. find_children mỗi lần quét là phần tốn nhất,
+## còn model của một vật chỉ đổi khi nâng cấp hay phá, nên danh sách được giữ GEOMETRY_TTL giây.
+var _geometry_cache := {}
+var _clock := 0.0
+
+const GEOMETRY_TTL := 1.0
 
 func _ready() -> void:
 	# Hiệu ứng hình ảnh chạy theo thời gian thực, cả khi Pause.
@@ -42,6 +48,7 @@ func set_hover_target(target: Node3D) -> void:
 func _process(delta: float) -> void:
 	# Bỏ ảnh hưởng của x2/x3 để mờ dần luôn đúng fade_time.
 	var real_delta := delta / maxf(Engine.time_scale, 0.001)
+	_clock += real_delta
 	_scan_left -= real_delta
 	if _scan_left <= 0.0:
 		_scan_left = scan_interval
@@ -63,6 +70,10 @@ func _scan() -> void:
 	if hovered:
 		hover_points.append(_hover_target.global_position)
 	var forward := -camera.global_transform.basis.z
+	# Tia nhìn của mỗi điểm chỉ phụ thuộc camera, không phụ thuộc vật che: tính một lần mỗi lần quét.
+	var origins := _ray_origins(camera, points)
+	var hover_origins := _ray_origins(camera, hover_points)
+	_prune_geometry_cache()
 	for occluder in get_tree().get_nodes_in_group(OCCLUDER_GROUP):
 		# Vật đang ẩn (đống đổ nát của slot chưa bị phá) không che gì, bỏ qua cho đỡ tốn.
 		if occluder is Node3D and not (occluder as Node3D).is_visible_in_tree():
@@ -70,8 +81,8 @@ func _scan() -> void:
 		# Vật đang hover không tự che chính nó: model của nó chỉ xét theo chỉ huy và quân.
 		var is_hovered := hovered and (occluder == _hover_target or _hover_target.is_ancestor_of(occluder))
 		for geo in _geometries(occluder):
-			if _is_occluding(geo, camera, forward, points, occlusion_radius) \
-					or (not is_hovered and _is_occluding(geo, camera, forward, hover_points, hover_occlusion_radius)):
+			if _is_occluding(geo, forward, points, origins, occlusion_radius) \
+					or (not is_hovered and _is_occluding(geo, forward, hover_points, hover_origins, hover_occlusion_radius)):
 				_occluding[geo] = true
 
 ## Chỉ huy và quân địch quanh chỉ huy.
@@ -86,7 +97,18 @@ func _unit_points() -> Array[Vector3]:
 				points.append(e.global_position)
 	return points
 
-func _is_occluding(geo: GeometryInstance3D, camera: Camera3D, forward: Vector3, points: Array[Vector3], radius: float) -> bool:
+func _ray_origins(camera: Camera3D, points: Array[Vector3]) -> Array[Vector3]:
+	var origins: Array[Vector3] = []
+	for p in points:
+		origins.append(camera.project_ray_origin(camera.unproject_position(p)))
+	return origins
+
+func _prune_geometry_cache() -> void:
+	for occluder in _geometry_cache.keys():
+		if not is_instance_valid(occluder):
+			_geometry_cache.erase(occluder)
+
+func _is_occluding(geo: GeometryInstance3D, forward: Vector3, points: Array[Vector3], origins: Array[Vector3], radius: float) -> bool:
 	if points.is_empty():
 		return false
 	var box := geo.global_transform * geo.get_aabb()
@@ -99,16 +121,28 @@ func _is_occluding(geo: GeometryInstance3D, camera: Camera3D, forward: Vector3, 
 	# (chúc 45°) thì tower đứng sau một slot vẫn bị tính là gần camera hơn.
 	var ground_forward := Vector3(forward.x, 0.0, forward.z).normalized()
 	var center := box.get_center()
-	for p in points:
+	for i in points.size():
+		var p := points[i]
 		# Vật nằm sau mục tiêu (xa camera hơn) thì không che.
 		if (Vector3(center.x, p.y, center.z) - p).dot(ground_forward) >= 0.0:
 			continue
-		var from := camera.project_ray_origin(camera.unproject_position(p))
-		if grown.intersects_segment(from, p):
+		if grown.intersects_segment(origins[i], p):
 			return true
 	return false
 
 func _geometries(root: Node) -> Array[GeometryInstance3D]:
+	var cached: Array = _geometry_cache.get(root, [])
+	if not cached.is_empty() and _clock - float(cached[0]) < GEOMETRY_TTL:
+		var kept: Array[GeometryInstance3D] = []
+		for geo in cached[1]:
+			if is_instance_valid(geo):
+				kept.append(geo)
+		return kept
+	var found := _find_geometries(root)
+	_geometry_cache[root] = [_clock, found]
+	return found
+
+func _find_geometries(root: Node) -> Array[GeometryInstance3D]:
 	var result: Array[GeometryInstance3D] = []
 	if root is GeometryInstance3D:
 		result.append(root)

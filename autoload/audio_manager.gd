@@ -16,8 +16,6 @@ extends Node
 ## - The music dips for a moment when the boss changes phase or enrages, and on duck_requested.
 ##   The dip runs on real time; a deeper or longer request extends the one in progress.
 ## - The boss enraging also plays its own cue (boss_enraged), as a T1 so it is never dropped.
-## - Heal station: a soft pulse (heal_start) when the commander starts healing, and a cue
-##   (heal_station_drained, T1) when the station it heals from runs dry.
 ## - Game cues, each with its own sound: the Stomp wind-up (boss_stomp_windup, from the stomp
 ##   telegraph), level up, reward cards on screen, a tower destroyed, a heavy hit on the
 ##   Fortress (one hit taking fortress_heavy_hit_pct of its max HP or more), the T1 alert siren
@@ -123,7 +121,6 @@ var _last_real := 0.0
 ## playing at quit is kept by the dummy driver, so every runner printed the music as leaked at
 ## exit. Test instances of this scene are not the autoload and still play.
 var _silent := false
-var _heal_state: StringName = &""
 
 @onready var _music: AudioStreamPlayer = $MusicPlayer
 @onready var _pool: Node = $SfxPool
@@ -143,6 +140,8 @@ func _ready() -> void:
 	_decks = [_music, second]
 	for player in [_music, second, _sting]:
 		player.bus = BUS_MUSIC
+		if OS.has_feature("phone_hud_preview"):
+			player.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	_update_music_volume()
 	set_library(library)
 	for i in max_voices:
@@ -158,10 +157,10 @@ func _ready() -> void:
 	EventBus.duck_requested.connect(duck)
 	EventBus.boss_phase_changed.connect(_on_boss_phase_changed)
 	EventBus.boss_enraged.connect(_on_boss_enraged)
-	EventBus.heal_state_changed.connect(_on_heal_state_changed)
 	EventBus.telegraph_started.connect(_on_telegraph_started)
 	EventBus.level_up.connect(func(_level: int, _picks: int) -> void: play(&"level_up"))
 	EventBus.reward_offered.connect(func(_cards: Array, _rerolls: int) -> void: play(&"reward_cards"))
+	EventBus.kill_gold_paid.connect(func(_amount: int, _pos: Vector3) -> void: play(&"kill_gold"))
 	EventBus.tower_destroyed.connect(func(_slot_id: StringName) -> void: play(&"tower_destroyed"))
 	EventBus.fortress_hp_changed.connect(_on_fortress_hp_changed)
 	EventBus.alert_requested.connect(_on_alert_requested)
@@ -399,12 +398,6 @@ func _on_run_victory(_wave_index: int, _stats: Dictionary) -> void:
 	if music != null:
 		play_sting(music.victory_sting, _state_track(_run_state))
 
-func _on_heal_state_changed(state: StringName, _source_slot: StringName, _hold_progress: float) -> void:
-	if state == &"HEALING" and _heal_state != &"HEALING":
-		play(&"heal_start")
-	elif state == &"DEPLETED":
-		play(&"heal_station_drained", PRIORITY_T1)
-	_heal_state = state
 #endregion
 
 #region Settings and focus

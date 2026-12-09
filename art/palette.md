@@ -50,31 +50,14 @@ Màu phẳng theo từng mặt đá của `contents/assets/environment/rubble/to
 | rubble_roof | `#3D4C36` | Mảnh ngói xanh, mặt trên |
 | rubble_roof_dark | `#2B3625` | Mảnh ngói xanh, mặt bên và mặt dưới |
 
-### Trạm hồi phục
+### Vòng thẻ tower
 
-Thân trạm (`contents/assets/towers/heal_station.glb`) dùng màu phẳng, mỗi màu một file `contents/assets/towers/texture/heal_station_*.tres`. Đá xám lạnh hơn `struct_stone` để trạm không lẫn với Arrow và Cannon. Hồ nước, quả cầu, vòng tầm và tia sáng nằm trong `art/materials/`. Hồ nước và quả cầu chuyển dần sang màu "cạn" theo HP còn trong kho.
+Vòng sáng trên đất quanh mỗi tower có thẻ bị động (`art/vfx/tower_buff_fx_manager.gd`, shader `aura_ring.gdshader`).
 
 | Tên | Hex | Dùng cho | File |
 |---|---|---|---|
-| heal_stone_light | `#C5CBD8` | Mặt đá sáng, bậc trên | `heal_station_stone_light.tres` |
-| heal_stone | `#959DAC` | Thân đá | `heal_station_stone.tres` |
-| heal_panel | `#595F6C` | Tấm ốp, khe tối | `heal_station_panel.tres` |
-| heal_door | `#6F6961` | Cửa ở bốn góc | `heal_station_door.tres` |
-| heal_crystal | `#4B8952` | Bốn tinh thể chỉa vào quả cầu | `heal_station_crystal.tres` |
-| heal_water_rim | `#80DBF0` | Mép hồ nước | `heal_water.tres` |
-| heal_water_core | `#DBFAFF` | Giữa hồ nước | `heal_water.tres` |
-| heal_water_empty | `#52616B` | Hồ nước khi kho cạn | `heal_water.tres` |
-| heal_orb_core | `#B8F7C2` | Tâm quả cầu | `energy_orb_core.tres` |
-| heal_orb_rim | `#61DB80` | Viền quả cầu | `energy_orb_core.tres` |
-| heal_orb_empty | `#757D85` | Quả cầu khi kho cạn | `energy_orb_core.tres` |
-| heal_orb_glow | `#73EB8C` | Quầng sáng quanh quả cầu (cộng màu) | `energy_orb_glow.tres` |
-| heal_ring | `#9EFFAD` | Vòng heal_range quanh trạm, tia sáng sang chỉ huy | `heal_ring.tres`, `heal_beam.tres` |
-| heal_hold_track | `#5BE37A` 25% alpha | Rãnh vòng tiến trình lúc giữ E (màu `heal`) | `heal_hold_ring.tres` |
-| heal_hold_fill | `#9EFFB2` 95% alpha | Phần đã đầy của vòng tiến trình | `heal_hold_ring.tres` |
-
-Billboard của trạm hồi phục (`ui/hud/parts/heal_prompt.tscn`) hiện trong `heal_range`.
-
-Đèn và hạt sáng của quả cầu không có màu riêng: `energy_orb.gd` lấy giữa `heal_orb_core` và `heal_orb_rim`, nên chỉ cần chỉnh trong `energy_orb_core.tres`.
+| tower_buff_wound | `#A8579E` 85% alpha | Vòng thẻ Trọng thương, trên Tháp cung | `tower_buff_wound.tres` |
+| tower_buff_frost | `#7FD0F0` 85% alpha | Vòng thẻ Băng giá, trên Tháp pháo | `tower_buff_frost.tres` |
 
 ### Hazard Trial (tháp và phòng)
 
@@ -108,6 +91,16 @@ Quanh đảo là bầu trời vẽ sẵn (`contents/assets/environment/hazard_ro
 | enemy_glow_a | `#99FFDD` | Mắt phát sáng, texture A (boss) | `skeleton_texture_A.png` |
 | enemy_glow_b | `#FFBB33` | Mắt phát sáng, texture B (quân thường) | `skeleton_texture_B.png` |
 
+Bước chân của quân cận chiến khi tung đòn vào chỉ huy (`entities/enemy/enemy_lunge_step.gd`, vẽ chồng lên clip đánh). Không phải màu; chỉnh bằng `@export` của script đó.
+
+| Tên | Giá trị | Dùng cho |
+|---|---|---|
+| lunge_front_thigh | 32° | Đùi chân phải vung lên trước ở đỉnh bước (`front_thigh_deg`) |
+| lunge_front_knee | 38° | Gối chân phải co ở đỉnh bước (`front_knee_deg`) |
+| lunge_back_thigh | 14° | Đùi chân trái đạp ra sau (`back_thigh_deg`) |
+| lunge_hips_drop | 0,05 m | Hông hạ xuống ở đỉnh bước (`hips_drop`) |
+| lunge_lean | 6° | Thân nghiêng tới trước ở đỉnh bước (`lean_deg`) |
+
 ## Phe ta và phe địch (UI, viền, aura)
 
 Không trùng màu với model để vòng chọn, thanh máu, aura luôn tách khỏi nhân vật.
@@ -128,6 +121,7 @@ Viền tồn đọng dùng `art/shaders/unit_outline.gdshader` (vỏ ngược, g
 | straggler_age_1 | `#F2C94C` | Viền quân cũ hơn 1 wave (WAVE-24, EN-31, FBK-16) | `art/materials/straggler_outline_1.tres` |
 | straggler_age_2 | `#F2994A` | Viền quân cũ hơn 2 wave | `art/materials/straggler_outline_2.tres` |
 | straggler_age_3 | `#D9483B` | Viền quân cũ từ 3 wave trở lên | `art/materials/straggler_outline_3.tres` |
+| poise_break | `#9BE7FF` | Dấu vỡ thế trên đầu quân trong 1 s (poise về 0) | `art/materials/poise_break_icon.tres` |
 | curse_swift | `#56CCF2` | Hào quang dưới chân quân mang thẻ Linh hoạt (MOD-05, FBK-17) | `art/materials/curse_aura.tres`, màu từ `data/waves/curse_swift.tres` |
 | curse_armored | `#9B6BE3` | Hào quang dưới chân quân mang thẻ Bền bỉ | `art/materials/curse_aura.tres`, màu từ `data/waves/curse_armored.tres` |
 | tower_fire_slow | `#56CCF2` | Vòng trên nóc tower bị Sniper bắn chậm (TWR-19, CMB-17) | `entities/tower/fire_slow_mark.tscn` |
@@ -138,7 +132,7 @@ Hào quang là vòng dưới chân, không phải viền, nên quân vừa tồn
 
 | Tên | Hex | Dùng cho |
 |---|---|---|
-| danger | `#FF2D2D` | Telegraph Stomp, Shell, Overload (vòng đỏ viền đậm + họa tiết) |
+| danger | `#FF2D2D` | Telegraph Stomp, Shell, Overload (vòng đỏ viền đậm + họa tiết). `art/materials/telegraph_ring.tres` vẽ ở `render_priority` 0: trên các lớp sương (âm), dưới vệt chém và VFX trên không (từ 1) để vòng trên đất không đè lên chúng |
 | danger_fill | `#FF2D2D` 35% alpha | Phần nền bên trong telegraph |
 | safe_zone | `#4FE0C0` | Retreat Zone, ReturnZone |
 | build_ring | `#FFFFFF` 60% alpha | Vòng build slot ở PREP |
@@ -234,6 +228,34 @@ Whirlwind và Sword Wave đổi bộ màu theo kiếm đang cầm (id kiếm l�
 | skill_fire_rim | `#FFD46B` | Viền vùng cháy |
 | skill_fire_dark | `#C7541F` | Mảng lửa tối trong vùng cháy |
 
+Bậc B không nổ; vùng cháy rộng gấp 1,5 lần bậc C (`firebomb_high_radius_scale` trong `art/vfx/skill_fx_manager.gd`), cùng màu.
+
+### Chấn Địa, Lốc Hút
+
+Không có màu riêng: lấy bộ màu của kiếm đang cầm như Whirlwind. Chấn Địa dùng lại slam của Bulwark, tô lại trên bản sao material: chớp tâm `core`, dải áp lực và vệt khí `rim`; vết nứt lấy màu mặt đất chỗ dậm (như khối đất bên dưới), viền tối hơn 55%, quầng 70%, lõi 88% (`crack_edge_dark`, `crack_halo_dark`, `crack_core_dark` trong `art/vfx/skill_area_fx.gd`); bụi xám kéo 35% về `mid` (`dust_tint` trong `art/vfx/boss_slam.gd`). Không có đá văng: thay bằng 40 khối đất (`art/materials/skill_ground_block.tres`, màu theo đỉnh) lấy màu từ material của mặt đất ngay dưới chỗ dậm (`albedo_color`, nhân màu trung bình của texture nếu có), ba sắc tối 30%, gốc, sáng 15%; không tìm được mặt đất thì dùng `block_fallback_color` `#6B6154` trong `art/vfx/skill_area_fx.gd`. Lốc Hút cũng lấy bộ màu kiếm: đĩa dưới đất (`art/materials/skill_pull_circle.tres`) viền đậm `rim`, quầng ngoài viền `band`, ruột đen `#000000` đặc ở tâm (alpha 1) nhạt dần ra viền (alpha 0,3, chỉnh `centre_alpha` / `edge_alpha`); trường bán cầu (`art/materials/skill_pull_dome.tres`) viền `rim`, nền `mid`, dải chạy lên `band`; vệt gió (`art/materials/skill_wind_streak.tres`, màu theo hạt) `spark`. Không dùng đỏ cố định như ảnh tham khảo, để không trùng cảnh báo của boss. Slam của boss giữ màu cũ.
+
+### Trọng Lực Cầu
+
+Không có bộ màu riêng: viền cầu, các cung xoay, đĩa dưới đất và vụ nổ lấy bộ màu của kiếm đang cầm. Đá vụn lấy màu mặt đất như khối đất của Chấn Địa (cùng `skill_ground_block.tres`, ba sắc tối 30%, gốc, sáng 15%). Đĩa dưới đất dùng chung `skill_pull_circle.tres` với Lốc Hút.
+
+| Tên | Hex | Dùng cho |
+|---|---|---|
+| gravity_core_body | `#000000` | Thân cầu đen (`art/materials/skill_gravity_core.tres`, `body_color`); viền mỏng của cầu lấy `rim` của kiếm |
+| (bộ màu kiếm) `rim` / `band` | theo kiếm | Đầu / đuôi cung xoay quanh cầu (`art/materials/skill_gravity_arc.tres`) |
+| impact_screen | `#FFFFFF` | Màn trắng của impact frame (`art/materials/skill_impact_screen.tres`, `screen_color`) |
+| (bụi nổ) | (mặt đất) | 6 đám bụi lớn khi Trọng Lực Cầu nổ: material bụi của slam (`boss_slam_dust.tres`), màu mặt đất chỗ nổ sáng thêm 25% (`well_dust_light`), đục tối đa 0,7 (`well_dust_alpha`) trong `art/vfx/skill_area_fx.gd` |
+| impact_silhouette | `#000000` | Bóng đen của cầu, đá vụn và nhân vật trong impact frame (`art/materials/skill_impact_silhouette.tres`, `shape_color`; phần nằm dưới mặt đất chỗ nhân vật đứng không vẽ) |
+
+### Thiên Đao Giáng, Tam Liên Đột, Kiếm Vũ
+
+Không có bộ màu riêng: lấy bộ màu của kiếm đang cầm. Lưỡi rơi dùng `skill_sword_wave.tres`, các đòn quét của Tam Liên Đột dùng `skill_whirlwind.tres`, vệt thân của Tam Liên Đột và trail kiếm Kiếm Vũ đều là ống dẹt neon (`art/materials/skill_neon_trail.tres`: viền `rim`, lõi `core`); trong impact frame kiếm hồn đổi sang bóng đen đúng hình kiếm (`art/materials/skill_sword_ink.tres`, `#000000`). Vết chém của Thiên Đao Giáng (`art/materials/skill_slash_scar.tres`) lấy màu mặt đất tối 85% ở lõi, 45% ở viền (`sky_scar_core_dark`, `sky_scar_halo_dark` trong `art/vfx/skill_area_fx.gd`).
+
+| Tên | Hex | Dùng cho |
+|---|---|---|
+| (bộ màu kiếm) `mid` / `rim` | theo kiếm | Bóng ảnh của cáo khi lướt: thân trong suốt `mid`, viền `rim` (`art/materials/skill_ghost.tres`) |
+| (bộ màu kiếm) `mid` / `rim` / `core` | theo kiếm | Kiếm hồn của Kiếm Vũ: thân `mid`, viền `rim`, rãnh giữa lưỡi `core` (`art/materials/skill_ghost_sword.tres`) |
+| (bộ màu kiếm) `rim` / `band` / `mid` | theo kiếm | Vòng chữ cổ bậc S của Kiếm Vũ: hai vòng viền `rim`, chữ `band`, quầng trong `mid` (`art/materials/skill_rune_circle.tres`) |
+
 ### Viền icon skill ghép
 
 Icon skill thường có viền vàng chia 3 cung; skill ghép (Blade Tempest) đổi viền sang dải màu lửa theo độ sáng của viền gốc, để nhìn là biết skill ghép. Màu nằm trong chính file PNG (`art/icons/skills/blade_tempest_icon.png`), chỉnh bằng cách thay file icon.
@@ -275,7 +297,6 @@ Icon skill thường có viền vàng chia 3 cung; skill ghép (Blade Tempest) �
 | ui_ink | `#EDE6FF` | Chữ nút, dropdown và tab chưa chọn trên ván gỗ ở màn Cài đặt (`ui/screens/settings_ink_theme.tres`) |
 | ui_ink_hover | `#DDEFFF` | Chữ nút, dropdown và tab khi rê chuột hoặc đang chọn ở màn Cài đặt |
 | ui_ink_outline | `#050208` | Viền chữ 10 px cho `ui_ink` và `ui_ink_hover` |
-| (đậm tiêu đề nhóm) | | `variation_embolden = 0.8` cho tiêu đề nhóm ở tab Điều khiển (`WoodTitle` trong `settings_ink_theme.tres`) |
 | ui_title_gold_light | `#FFEDB8` | Màu sáng của tiêu đề Cài đặt (`stone_light` trong `settings.tscn`) |
 
 Nút và vùng nội dung dùng màu đá `struct_stone`, `struct_stone_light`, `env_dirt`, `struct_stone_dark` (mục Công trình, Môi trường) để đồng bộ với tường và tháp.
@@ -316,11 +337,23 @@ Biến thể (Theme Type Variation) cho TV4 dùng khi cần:
 | Keycap | PanelContainer | nền `ui_bg_alt`, viền 2 px `ui_text`, bo 6 px (ô phím như [E]) |
 | KeycapLabel | Label | `ui_text`, cỡ 20 (chữ trong Keycap) |
 | SpeedToggle | Button | khi bật (`toggle_mode` pressed): nền `ui_accent`, viền 3 px `ui_text`, chữ `ui_bg` |
-| RewardCard | Button | thẻ REWARD_PICK, bo 12 px, có bóng. Thường `#F1DEC3`, rê chuột `struct_stone_light` (bóng lớn hơn), nhấn `#E2C9A6`, xám `#B4ADA3`, đã chọn (`picked`) `struct_stone_light` với quầng `ui_accent` |
+| RewardCard | Button | thẻ REWARD_PICK, bo 12 px, có bóng. Thường `#F1DEC3`, rê chuột `struct_stone_light` (bóng lớn hơn), nhấn `#E2C9A6`, xám (khóa) `#807A73`, đã chọn (`picked`) `struct_stone_light` với quầng `ui_accent` |
+| RewardCard `@export` (khóa) | RewardCard | `lock_icon_size` 64x64, `lock_margin` 10, `lock_tint` xám tro `#5E5A56` (icon `art/icons/lock_icon.png` ở góc phải trên khi vàng chưa đủ) |
 | RewardCardTitle, RewardCardLevel, RewardCardText | Label | `ui_bg`, cỡ 32 / 24 / 22 (tên, cấp, mô tả trên thẻ) |
-| RewardFrameActive, RewardFramePassive, RewardFrameStat, RewardFrameMerge | Panel | chỉ viền 8 px theo loại thẻ: `ui_card_active`, `ui_card_passive`, `ui_card_stat`, `ui_card_merge` |
-| RewardKindActive, RewardKindPassive, RewardKindStat, RewardKindMerge | PanelContainer | dải nhãn loại thẻ, nền theo loại, bo 8 px |
+| RewardFrameActive, RewardFramePassive, RewardFrameStat, RewardFrameMerge | Panel | chỉ viền 8 px theo loại thẻ: chủ động đỏ `#C72924`, bị động xanh lá `#2A7A3A`, chỉ số đen `#121214`, ghép `ui_card_merge` |
+| RewardKindActive, RewardKindPassive, RewardKindStat, RewardKindMerge | PanelContainer | dải nhãn loại thẻ, chỉ ghi tên loại, bo 8 px, nền cùng màu viền khung thẻ (đỏ / xanh lá / đen), chữ `ui_text` |
 | RewardKindLabel, RewardKindLabelLight | Label | chữ trên dải: `ui_bg` (dải vàng), `ui_text` (dải tím, xanh dương, xanh lá), cỡ 20 |
+| Viền icon skill theo bậc (thẻ thưởng, ô skill HUD, ô swap) | `art/materials/tier_ring.tres` (shader `art/shaders/tier_ring.gdshader`, gắn bằng `ui/tier_ring.gd`) | C xanh lam `#3F86E8`, B tím `#9A55D8`, A vàng `#E7B52C`, S cam `#F07A22`; vòng liền như vành nổi: sáng về phía trên phải x1.3 (`light_gain`, `light_dir`), trên x1.15 xuống dưới x0.72 (`top_gain`, `bottom_gain`), ngang vành tối x0.6 ở mép trong, sáng x1.25 ở giữa, x0.85 ở mép ngoài; bóng vành đổ lên hình bên trong 45% (`cast_*`); bóng đổ dưới vành đen 45% lệch xuống 0.03 (`shadow_*`); bề dày theo tỉ lệ kích thước icon (`inner_radius` 0.772, `outer_radius` 0.955, khung vuông `square_band` 0.225) |
+| Hình thoi bậc bên phải icon thẻ thưởng | `ui/screens/tier_badge.gd` (`@export`), gradient viền và chữ `art/materials/tier_letter.tres`; cỡ ở `badge_ratio` của `RewardCard` | nền `#1C1F26` phủ trắng 16% ở đỉnh nhạt dần về đáy; viền và chữ cùng gradient từ màu bậc pha trắng 45% xuống màu bậc tối 40%; mọi bậc rộng 58% cạnh icon; viền dày 7% bề rộng; chữ lớn nhất còn nằm gọn trong viền, nghiêng 0.32; ánh trắng 50% loang 5% chiều cao chữ; quầng màu bậc quanh ô loang 5% / 12% / 20% / 28% bề rộng, đậm 15% / 30% / 45% / 60% cho C / B / A / S; bậc A và S có vệt trắng 50% quét chéo qua ô mỗi 2.5 s trong 0.6 s, tắt khi Reduced motion |
+| Chữ NEW ngoài viền icon thẻ thưởng | `@export` nhóm Icon tags của `RewardCard` | `#FFD23F` viền đen 6 px, cỡ 15% cạnh icon, nghiêng -45°, cách mép ngoài viền 3 px |
+| Viên giá dưới thẻ thưởng | `@export` nhóm Price pill của `RewardCard` | nền `#1F140F` 92%, viền `#C99450`, giá đủ vàng `#FFD76A`, thiếu vàng `#FF8F80`, chữ cỡ 28, đồng vàng 32x32, cao 38; lóe x1.9 trong 0.4 s khi vừa đủ vàng |
+| Mô tả trên thẻ thưởng | `reward_card.tscn` (nút Desc) | xám `#5E5A56`, căn trái, cỡ 21 (nhỏ hơn `RewardCardText` 1 px) |
+| Thẻ thưởng chưa đủ vàng | `art/materials/card_grayscale.tres` (shader `card_grayscale.gdshader`) | cả thẻ chuyển đen trắng theo độ sáng từng phần (trọng số 0.2126 / 0.7152 / 0.0722), cắt theo góc bo 12 px; mặt thẻ giữ màu thường thay cho nền xám khóa |
+| NEW phồng khi mở ngăn kéo | `@export` `new_pop_count`, `new_pop_scale`, `new_pop_time` của `RewardCard` | 1 lần, sau khi ngăn kéo trượt lên xong: phồng tới x2 rồi về x1 trong 1 s (thu về mất 0.7 s); chỉ thẻ đủ vàng, tắt khi Reduced motion |
+| Neon tab ngăn kéo thưởng (đủ vàng mua một lá) | `@export` `neon_*` (`ui/screens/reward_drawer.gd`) | viền tab `#C99450` và mũi tên `#FFDB8A` phát sáng bằng chính màu của chúng: quầng 16 px, đậm 35% đến 80% theo nhịp 1.6 s, nét luôn pha trắng 25% và lên tới 75% ở đỉnh nhịp; Reduced motion thì đứng ở giữa nhịp |
+| Bóng tối quanh viền tab ngăn kéo thưởng | `@export` `tab_shadow_*` (`ui/screens/reward_drawer.gd`) | đen 50% chia 3 lớp, rộng 14 px thu dần về 5.6 px, dưới viền và mũi tên tab, luôn có để tab tách khỏi nền đất |
+| Chấm than đỏ cạnh mũi tên tab ngăn kéo thưởng (đủ vàng mua cả ba lá) | `@export` `alert_color`, `alert_mark_color`, `alert_center`, `alert_radius`, `alert_beat_*`, `alert_wave_*` (`ui/screens/reward_drawer.gd`) | nền `#D8262B`, dấu `#FFFFFF`, tâm (182, 24), bán kính 12; đập nhịp 1.2 s phồng tới x1.25 kèm vòng sóng cùng màu loang tới x2.3 rồi mờ; Reduced motion thì đứng yên |
+| Ô chọn skill để swap (ngăn kéo thưởng) | `@export` `swap_icon_tint`, `swap_back_color`, `swap_border_color`, `swap_hover_border_color`, `swap_name_color`, `swap_name_outline_color` của `RewardTray` | icon làm tối `#8C8C8C`, nền `#1F140F` 90%, viền `#C99450`, rê chuột `#FFDE91`, tên trắng viền đen |
 | round_icon.tres (`art/materials/`) | ShaderMaterial | icon gợi ý công thức trên thẻ cắt tròn có viền: `ring_color` = `ui_text`, `ring_width` 0.08 (tỉ lệ bán kính); chỉnh ở material |
 | skill_ring_progress.tres (`art/materials/`) | ShaderMaterial | ba cung tiến trình phủ lên icon skill ở thẻ ghép: nền trắng, viền đen, viền ngoài trắng; `fill_color` `#E8501A` (đỏ cam, hợp viền lửa của icon Bão Kiếm: #3A0814, #8E161E, #D2371A, #F06E14, #FAA822, #FCE67A) là màu duy nhất cho đốm và cung đã đầy; `glow_strength` 0.35 và `glow_width` 0.05 là quầng nhẹ quanh cung đã đầy; `ring_center` 0.881, `ring_width` 0.168, `gap_deg` 10, `outline_width` 0.02 (khớp viền icon 256 px) |
 | RewardCard `@export` (gợi ý) | RewardCard | `hint_icon_size` 48x48 (icon tròn), `tip_icon_size` 48x48, `tip_dot_radius` 4, `tip_dot_gap` 6, `tip_dot_color` trắng (chấm trong tooltip), `merge_result_size` 104x104 (icon kết quả trên thẻ ghép), `merge_ingredient_size` 36x36 (giới hạn trên, tự thu nhỏ để hai nguyên liệu và dấu + vừa chiều cao icon lớn) |
@@ -388,7 +421,7 @@ Màu loại thẻ (khung, dải nhãn; chủ động và bị động trùng mà
 
 ## Fox Commander (VFX)
 
-Vệt chém trắng theo lưỡi kiếm của 3 đòn combo (dải dựng sẵn từ Blender, `art/vfx/fox_commander/fox_slash_trails.tscn`). Màu đặt trong uniform của shader `fox_slash_trail.gdshader`, chỉnh ở `art/materials/fox_slash_trail.tres`. Khi bật "Giảm nhấp nháy", vệt bị ẩn hẳn (độ đục về 0 qua `fox_slash_trails.gd`), không đổi màu.
+Vệt chém trắng theo lưỡi kiếm của 3 đòn combo (dải dựng sẵn từ Blender, `art/vfx/fox_commander/fox_slash_trails.tscn`; đòn 3 dùng dải `VFX_SlashTrail_M3_Finisher` của nhát chém quạt 90 độ, độ dài vệt `trail_life` 8 frame clip). Màu đặt trong uniform của shader `fox_slash_trail.gdshader`, chỉnh ở `art/materials/fox_slash_trail.tres`. Khi bật "Giảm nhấp nháy", vệt bị ẩn hẳn (độ đục về 0 qua `fox_slash_trails.gd`), không đổi màu.
 
 | Tên | Hex | Dùng cho |
 |---|---|---|
@@ -609,6 +642,7 @@ Mỗi file là một `StandardMaterial3D`; màu động (theo `@export`, cài đ
 | projectile_fallback | Hộp đỏ `#E64D33` thay thế khi đạn không có model | `art/materials/projectile_fallback.tres` |
 | range_ring | Vòng tầm bắn của tháp, vẽ xuyên tường (màu `color` / `blocked_color` ở `range_ring.gd`) | `art/materials/range_ring.tres` |
 | range_ring_ghost | Bóng mờ của tháp sắp xây (màu `ghost_color` / `ghost_blocked_color`) | `art/materials/range_ring_ghost.tres` |
+| all_range_ring | Vòng tầm của mọi tháp khi giữ phím hiện tầm (Shift), `#FFFFFF` 45% alpha, nhạt hơn vòng hover vì nhiều vòng chồng nhau (`ring_color` ở `all_range_rings.gd`) | `art/materials/range_ring.tres` |
 
 ## Thẻ bài wave
 
@@ -662,6 +696,7 @@ Màu của HUD chính. Màu theme chỉnh trong `ui/theme/main_theme.tres`; màu
 | hp_trail | `#FFFFFF`, độ đục 0,4 | Lớp trắng trượt khi mất máu | hai thanh HP |
 | hp_end_icon | `#FFFFFF` | Icon dấu cộng và icon thành ở cuối hai thanh HP, luôn trắng | `ui/hud/parts/hp_icon_white.gdshader` (`icon_color`) |
 | hp_low_border | `#E5484D` | Viền thanh khi thấp máu | hai thanh HP |
+| low_hp_vignette | `#E50505`, độ đục 0,8 (nháy xuống 0,15, chu kỳ 0,7 s) | Quầng đỏ quanh mép màn hình khi chỉ huy thấp máu, phủ từ 60% bán kính | `low_hp_vignette.gd` (`edge_color`, `inner`, `outer`, `faint_alpha`, `blink_period`) |
 | hud_gold_frame | `#C99A3D` | Khung vàng của avatar, ô level, ô skill | các phần HUD |
 | hud_xp | `#E8B04A` | Màu dự phòng của vòng XP khi không có texture (đang lấy từ texture) | `xp_bar.gd` |
 | hud_back | `#0D0F13`, độ đục 0,77 | Nền các khối HUD | các phần HUD |
@@ -674,6 +709,7 @@ Màu của HUD chính. Màu theme chỉnh trong `ui/theme/main_theme.tres`; màu
 | slot_wheel_prompt_outline | `#14171C` | Viền chữ của nhãn phím vòng chọn slot | `SlotWheelPrompt.outline_colour` |
 | wheel_durability | `#F2EFE6`, còn ≤ 30% đổi `#E5484D`, rãnh đen độ đục 0,55 | Thanh độ bền trong vòng chọn vũ khí | `weapon_wheel.gd` (`bar_*`) |
 | skill_wedge | `#0D0F13`, độ đục 0,72 | Quạt hồi chiêu trên ô skill và ô đổi vũ khí | `cooldown_sweep.gd` |
+| skill_cell_name | `#FFFFFF`, viền `#000000` độ đục 0,85 dày 4, cỡ 11 | Tên skill đè lên ô skill khi skill chưa có icon | `SkillCell.name_color`, `name_outline_color`, `name_outline_size`, `name_font_size` (`ui/hud/parts/skill_cell.gd`) |
 | wheel_text | `#F2EFE6`, viền `#1C1F26` | Chữ trong vòng chọn | `weapon_wheel.gd` |
 | weapon_card_glow | `#FFD76A` | Đốm sáng của thẻ vũ khí rơi | `weapon_swap_cell.tscn` |
 | toast_text | `#F7E4BF` | Chữ trong toast (nền nâu wave plate) | `alert_layer.tscn` |
@@ -706,3 +742,17 @@ Màu chỉnh ở `art/cards/card_frame.gd` (`@export`).
 | card_ink | `#15102C` / `#251E46` | Viền tối, nền thẻ và mặt sau | `card_frame.gd` (`ink`, `navy`) |
 | card_back_accent | `#F4541E` / `#C4341C` | Hình thoi mặt sau | `card_frame.gd` (`back_accent`, `back_accent_dark`) |
 | card_weapon | nền `#3C2232`, dải `#F4541E`, ô mô tả `#FBDCD0` | Mặt trước | `card_frame.gd` (`art`, `ribbon`, `paper`) |
+| Thanh thi triển trên đầu chỉ huy (HUD) | `@export` `back_color`, `fill_color`, `kept_color`, `mark_color`, `cut_color` của `ui/hud/parts/cast_bar.gd` | nền đen 85%, đang niệm cam `#FF8C1A`, qua mốc giữ hiệu ứng xanh `#33D94D`, vạch mốc trắng, bị ngắt đỏ `#E62626` |
+
+## Màn kết thúc run, bảng quầy và chọn buff hồi sinh
+
+Nền bảng dùng lại `status_plate` (`#3F342C`, viền `#F7E4BF`); nút chính dùng `gold` với viền nâu `#5A3A10`. Màu mới:
+
+| Tên | Hex | Dùng cho | Chỗ chỉnh |
+| --- | --- | --- | --- |
+| end_ribbon_defeat | `#5E1A16` | Dải tiêu đề màn thua | `run_end.gd` (`DEFEAT_RIBBON`) |
+| end_ribbon_survived | `#24492D` | Dải tiêu đề khi sống sót qua wave chiến thắng | `run_end.gd` (`SURVIVED_RIBBON`) |
+| end_ribbon_victory | `#6B4A12` | Dải tiêu đề màn chiến thắng | `victory_screen.tscn` (`ribbon`) |
+| end_prestige_strip | `#E8C25A` độ đục 0,10, viền 0,45 | Dải danh vọng nhận được | `run_end.tscn` (`gold_strip`) |
+| revive_card | nền `#1E1840`, rê chuột và đã chọn `#272052`, viền `#D67E28` / `#FFB534` | Thẻ buff hồi sinh | `revive_card.tscn` |
+| revive_shade | xám 85%, sáng 55%, mép `#0A0406` độ đục 0,85 | Lớp làm xám thế giới khi chỉ huy gục | `revive_shade.gdshader` |

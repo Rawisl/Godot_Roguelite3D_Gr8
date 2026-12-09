@@ -41,6 +41,9 @@ const SUPERSAMPLE := 2
 ## How much the portrait is enlarged inside its window.
 @export var portrait_zoom := 1.0
 @export var kind := Kind.ENEMY
+## The front shows only the picture (and the count on enemy and boss cards): for small cards, where
+## the name and the effect text would be too small to read.
+@export var picture_only := false
 
 ## Turn in degrees: 0 shows the front, 180 the back.
 var angle := 180.0:
@@ -165,6 +168,15 @@ func _build_front() -> Control:
 	var panel := _panel(look.paper, look.border, 10 if kind == Kind.BOSS else 7)
 	panel.add_child(_pattern(kind, look.lines, look.accent))
 	var width := DESIGN_SIZE.x - 20.0
+	if picture_only:
+		_add_picture(panel, Rect2(16, 16, DESIGN_SIZE.x - 32, DESIGN_SIZE.y - 32), Color(0.25, 0.22, 0.2))
+		if kind != Kind.CURSE:
+			# Big enough to read once the card is scaled down, low on the picture.
+			_count_label = _label("×%d" % count, 64, look.paper, Vector2(10, DESIGN_SIZE.y - 104), width)
+			_count_label.add_theme_color_override(&"font_outline_color", look.border)
+			_count_label.add_theme_constant_override(&"outline_size", 14 * SUPERSAMPLE)
+			panel.add_child(_count_label)
+		return panel
 	if kind == Kind.CURSE:
 		# Curse card: the modifier's icon, its name on a banner and what it does to the enemies. Its
 		# wave shows on the deck, not on the card.

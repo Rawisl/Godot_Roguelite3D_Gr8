@@ -1,0 +1,99 @@
+extends Node3D
+## Unit hits on the Fortress and the towers follow the structure damage curve of the WaveScript
+## (structure_dmg_mult), not the commander one (dmg_mult).
+
+const FORTRESS_SCENE: PackedScene = preload("res://entities/fortress/fortress.tscn")
+const ARROW_SCENE: PackedScene = preload("res://entities/tower/arrow.tscn")
+const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
+
+var passes := 0
+var fails := 0
+var _wm: WaveManager
+
+
+func _ready() -> void:
+	_wm = WaveManager.new()
+	add_child(_wm)
+	_wm.set_physics_process(false)
+	test_factor_follows_the_script()
+	test_fortress_takes_the_structure_hit()
+	test_tower_takes_the_structure_hit()
+	test_other_hits_are_left_alone()
+	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
+	get_tree().quit(0 if fails == 0 else 1)
+
+
+func assert_true(condition: bool, label: String) -> void:
+	if condition:
+		passes += 1
+		print("[PASS] ", label)
+	else:
+		fails += 1
+		printerr("[FAIL] ", label)
+
+
+func _grunt(wave: int) -> Enemy:
+	var grunt := GRUNT_SCENE.instantiate() as Enemy
+	grunt.position = Vector3(30, 0, 30)
+	grunt.spawn_grace = false
+	grunt.is_in_spawn_zone = false
+	_wm.apply_wave_scale_to(grunt, wave)
+	add_child(grunt)
+	grunt.set_physics_process(false)
+	return grunt
+
+
+func _expected(grunt: Enemy, wave: int) -> int:
+	return maxi(1, roundi(float(grunt.scaled_damage) * _wm.wave_script.get_structure_damage_factor(wave)))
+
+
+func test_factor_follows_the_script() -> void:
+	var script := _wm.wave_script
+	for wave in [1, 10, 30]:
+		var want: float = script.get_structure_dmg_mult(wave) / script.get_dmg_mult(wave)
+		assert_true(is_equal_approx(StructureDamage.factor_for_wave(wave, get_tree()), want),
+			"Wave %d factor is the structure curve over the commander curve" % wave)
+	assert_true(StructureDamage.factor_for_wave(30, get_tree()) < 1.0, "Wave 30 units hit walls softer than the commander")
+	assert_true(is_equal_approx(StructureDamage.factor_for_wave(45, get_tree()), StructureDamage.factor_for_wave(30, get_tree())),
+		"Past the script the last wave's factor holds")
+
+
+func test_fortress_takes_the_structure_hit() -> void:
+	var fortress := FORTRESS_SCENE.instantiate()
+	add_child(fortress)
+	# The Fortress only takes hits in combat.
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
+	var grunt := _grunt(30)
+	var health := fortress.get(&"health") as HealthComponent
+	var before := health.hp
+	fortress.take_damage(DamageInfo.new(grunt.scaled_damage, grunt.data.damage_type, grunt))
+	assert_true(before - health.hp == _expected(grunt, 30),
+		"A wave 30 Grunt takes %d off the Fortress (commander hit %d)" % [before - health.hp, grunt.scaled_damage])
+	grunt.queue_free()
+	fortress.queue_free()
+
+
+func test_tower_takes_the_structure_hit() -> void:
+	var tower := ARROW_SCENE.instantiate()
+	tower.position = Vector3(-20, 0, 0)
+	add_child(tower)
+	var grunt := _grunt(30)
+	var health := tower.get(&"health") as HealthComponent
+	var before := health.hp
+	tower.take_damage(DamageInfo.new(grunt.scaled_damage, grunt.data.damage_type, grunt))
+	assert_true(before - health.hp == _expected(grunt, 30),
+		"A wave 30 Grunt takes %d off a tower (commander hit %d)" % [before - health.hp, grunt.scaled_damage])
+	grunt.queue_free()
+	tower.queue_free()
+
+
+func test_other_hits_are_left_alone() -> void:
+	var grunt := _grunt(30)
+	var true_hit := DamageInfo.new(50, Enums.DamageType.TRUE, grunt)
+	assert_true(StructureDamage.apply(true_hit, get_tree()).amount == 50, "TRUE damage is not rescaled")
+	var no_source := DamageInfo.new(50, Enums.DamageType.SLASH, null)
+	assert_true(StructureDamage.apply(no_source, get_tree()).amount == 50, "A hit with no unit source is not rescaled")
+	grunt.in_hazard_room = true
+	var room_hit := DamageInfo.new(50, Enums.DamageType.SLASH, grunt)
+	assert_true(StructureDamage.apply(room_hit, get_tree()).amount == 50, "A Hazard room unit is not rescaled")
+	grunt.queue_free()

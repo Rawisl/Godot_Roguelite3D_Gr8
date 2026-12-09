@@ -1,8 +1,8 @@
 extends Node
 
 ## Automated test runner verifying:
-## - SlotZone is only WALL and GROUND; corridor has 3 WALL slots + one GROUND slot per GridData cell
-## - WALL menu has Arrow and Cannon only, GROUND menu has Arrow, Cannon, Barricade
+## - Towers only go on WALL slots (ids W*); the corridor has 3 of them and no ground slot
+## - WALL menu has Arrow and Cannon
 ## - Slot.allowed_types narrows the zone, never widens it
 ## - Missing W slot, wrong prefix and duplicate slot_id are logged on load
 
@@ -10,7 +10,6 @@ const LEVEL_SCENE: PackedScene = preload("res://levels/corridor/level.tscn")
 const SLOT_SCENE: PackedScene = preload("res://systems/build/slot.tscn")
 const ARROW: TowerData = preload("res://data/towers/arrow.tres")
 const CANNON: TowerData = preload("res://data/towers/cannon.tres")
-const BARRICADE: TowerData = preload("res://data/towers/barricade.tres")
 
 ## Off when driven from the editor or godot-mcp, so results can still be read.
 @export var quit_when_done := true
@@ -24,10 +23,9 @@ func _ready() -> void:
 	print("       AUTOMATED SLOT ZONE RUNNER TEST                 ")
 	print("=======================================================")
 
-	test_zone_enum()
 	test_corridor_layout()
-	test_buildable_types_by_zone()
-	test_allowed_types_narrow_zone()
+	test_buildable_types()
+	test_allowed_types_narrow()
 	test_layout_validation_logs()
 
 	print("=======================================================")
@@ -72,79 +70,70 @@ func _make_manager(root: Node, require_walls := true, wall_ids: Array[StringName
 	add_child(mgr)
 	return mgr
 
-func test_zone_enum() -> void:
-	print("\n[GROUP 1] SlotZone has only WALL and GROUND")
-	assert_true(",".join(Enums.SlotZone.keys()) == "WALL,GROUND", "SlotZone keys are WALL, GROUND")
-	var slot := SLOT_SCENE.instantiate() as Slot
-	assert_true(slot.zone == Enums.SlotZone.GROUND, "a new slot defaults to GROUND")
-	slot.free()
-
 func test_corridor_layout() -> void:
-	print("\n[GROUP 2] Corridor layout: 3 WALL + GridData GROUND cells")
+	print("
+[GROUP 1] Corridor layout: WALL slots only")
 	var level := LEVEL_SCENE.instantiate()
 	add_child(level)
-	# The corridor keeps three WALL slots; its Slots node sets them over the four-slot default.
 	var mgr := _make_manager(level, true, (level.get_node("Slots") as SlotManager).required_wall_ids)
-	var cells: int = (level.get_node("Slots/GroundGrid") as GroundGrid).cells.size()
-	assert_true(mgr.get_all_slots().size() == 3 + cells, "corridor has %d slots (got %d)" % [3 + cells, mgr.get_all_slots().size()])
+	assert_true(mgr.get_all_slots().size() == 3, "corridor has 3 slots (got %d)" % mgr.get_all_slots().size())
 	assert_true(mgr.get_slots_in_zone(Enums.SlotZone.WALL).size() == 3, "3 WALL slots")
-	assert_true(mgr.get_slots_in_zone(Enums.SlotZone.GROUND).size() == cells, "%d GROUND slots, one per grid cell" % cells)
 	assert_true(mgr.get_layout_problems().is_empty(), "no layout problems: %s" % ", ".join(mgr.get_layout_problems()))
 	var order: PackedStringArray = []
 	for s in mgr.get_all_slots():
 		order.append(String(s.slot_id))
-	assert_true(",".join(order.slice(0, 3)) == "W1,W2,W3", "WALL slots listed first, W1..W3")
+	assert_true(",".join(order) == "W1,W2,W3", "WALL slots listed W1..W3")
 	mgr.free()
 	level.free()
 
-func test_buildable_types_by_zone() -> void:
-	print("\n[GROUP 3] Build menu by zone")
+func test_buildable_types() -> void:
+	print("
+[GROUP 2] Build menu")
 	var root := Node3D.new()
 	add_child(root)
 	_make_slot(root, &"W1", Enums.SlotZone.WALL)
-	_make_slot(root, &"G_0_0", Enums.SlotZone.GROUND)
 	var mgr := _make_manager(root, false)
-	var all: Array[TowerData] = [ARROW, CANNON, BARRICADE]
-	assert_true(_ids(mgr.get_buildable_types(&"W1", all)) == "arrow,cannon", "WALL: Arrow, Cannon, no Barricade")
-	assert_true(_ids(mgr.get_buildable_types(&"G_0_0", all)) == "arrow,cannon,barricade", "GROUND: Arrow, Cannon, Barricade")
-	assert_true(not mgr.get_slot(&"W1").can_build(BARRICADE), "Barricade cannot be built on W1")
-	mgr.get_slot(&"G_0_0").set_state(Enums.SlotState.OCCUPIED)
-	assert_true(mgr.get_buildable_types(&"G_0_0", all).is_empty(), "OCCUPIED slot offers nothing")
+	var all: Array[TowerData] = [ARROW, CANNON]
+	assert_true(_ids(mgr.get_buildable_types(&"W1", all)) == "arrow,cannon", "WALL: Arrow, Cannon")
+	mgr.get_slot(&"W1").set_state(Enums.SlotState.OCCUPIED)
+	assert_true(mgr.get_buildable_types(&"W1", all).is_empty(), "OCCUPIED slot offers nothing")
+	mgr.get_slot(&"W1").set_state(Enums.SlotState.RUINED)
+	assert_true(mgr.get_buildable_types(&"W1", all).is_empty(), "RUINED slot is lost for good")
 	mgr.free()
 	root.free()
 
-func test_allowed_types_narrow_zone() -> void:
-	print("\n[GROUP 4] allowed_types narrows the zone")
+func test_allowed_types_narrow() -> void:
+	print("
+[GROUP 3] allowed_types narrows the slot")
 	var root := Node3D.new()
 	add_child(root)
-	var g := _make_slot(root, &"G_1_0", Enums.SlotZone.GROUND)
-	g.allowed_types = [&"arrow"]
 	var w := _make_slot(root, &"W1", Enums.SlotZone.WALL)
-	w.allowed_types = [&"barricade", &"cannon"]
+	w.allowed_types = [&"cannon"]
 	var mgr := _make_manager(root, false)
-	var all: Array[TowerData] = [ARROW, CANNON, BARRICADE]
-	assert_true(_ids(mgr.get_buildable_types(&"G_1_0", all)) == "arrow", "GROUND slot limited to Arrow")
-	assert_true(_ids(mgr.get_buildable_types(&"W1", all)) == "cannon", "WALL slot listing Barricade still refuses it")
+	var all: Array[TowerData] = [ARROW, CANNON]
+	assert_true(_ids(mgr.get_buildable_types(&"W1", all)) == "cannon", "WALL slot limited to Cannon")
 	mgr.free()
 	root.free()
 
 func test_layout_validation_logs() -> void:
-	print("\n[GROUP 5] Load-time checks ([LOG])")
+	print("
+[GROUP 4] Load-time checks ([LOG])")
 	var root := Node3D.new()
 	add_child(root)
-	for i in range(1, 3):  # W3 left out on purpose
+	for i in range(1, 4):  # W4 left out on purpose
 		_make_slot(root, StringName("W%d" % i), Enums.SlotZone.WALL)
-	_make_slot(root, &"G_0_0", Enums.SlotZone.WALL)   # G prefix on a WALL slot
 	_make_slot(root, &"W2", Enums.SlotZone.WALL).name = "W2_copy"  # duplicate id
-	_make_slot(root, &"X1", Enums.SlotZone.GROUND)    # unknown prefix
-	_make_slot(root, &"G_2_0", 2 as Enums.SlotZone)   # old FAR value left in a scene
+	_make_slot(root, &"G_0_0", Enums.SlotZone.GROUND)   # no ground slot any more
+	_make_slot(root, &"X1", Enums.SlotZone.WALL)        # unknown prefix
+	_make_slot(root, &"W9", 2 as Enums.SlotZone)        # old FAR value left in a scene
 	var mgr := _make_manager(root)
-	var problems := "\n".join(mgr.get_layout_problems())
-	assert_true("missing slot 'W3'" in problems, "missing W3 is logged")
+	var problems := "
+".join(mgr.get_layout_problems())
+	assert_true("missing slot 'W4'" in problems, "missing W4 is logged")
 	assert_true("duplicate slot_id 'W2'" in problems, "duplicate W2 is logged")
-	assert_true("slot 'G_0_0' has zone WALL, expected GROUND" in problems, "G prefix on WALL is logged")
-	assert_true("slot 'X1' has unknown prefix" in problems, "unknown prefix is logged")
-	assert_true("slot 'G_2_0' has invalid zone value 2" in problems, "old NEAR/FAR value is logged")
-	assert_true(mgr.get_all_slots().size() == 5, "duplicate is skipped, 5 slots kept")
+	assert_true("slot 'G_0_0' must be a WALL slot" in problems, "a GROUND slot is logged")
+	assert_true("slot 'X1' must be a WALL slot" in problems, "unknown prefix is logged")
+	assert_true("slot 'W9' has invalid zone value 2" in problems, "old NEAR/FAR value is logged")
+	assert_true(mgr.get_all_slots().size() == 6, "duplicate is skipped, 6 slots kept")
 	mgr.free()
 	root.free()

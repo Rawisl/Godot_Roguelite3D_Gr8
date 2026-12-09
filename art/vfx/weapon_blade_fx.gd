@@ -34,7 +34,9 @@ const RAMPAGE_DATA := "res://data/weapons/rampage.tres"
 @export var rampage_mark_color := Color(1.0, 0.25, 0.15)
 @export var rampage_mark_height := 2.3
 
-var _particles: GPUParticles3D
+## CPU particles: GPU ones compiled a process shader of about two seconds per weapon kind while
+## the web build loaded.
+var _particles: CPUParticles3D
 var _blade_material: StandardMaterial3D
 var _commander: Node3D
 var _rampage: WeaponData
@@ -122,15 +124,7 @@ func _update_mark(band: int) -> void:
 			_mark.visible = false
 		return
 	if not is_instance_valid(_mark):
-		_mark = Label3D.new()
-		_mark.name = "RampageMark"
-		_mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		_mark.no_depth_test = true
-		_mark.fixed_size = false
-		_mark.pixel_size = 0.01
-		_mark.font_size = 48
-		_mark.outline_size = 10
-		_mark.modulate = rampage_mark_color
+		_mark = _new_mark()
 		# Outside the hand bone so the mark stays upright over the head.
 		var holder: Node = get_tree().current_scene
 		if holder == null:
@@ -138,6 +132,19 @@ func _update_mark(band: int) -> void:
 		holder.add_child(_mark)
 	_mark.text = "^".repeat(band)
 	_mark.visible = true
+
+
+func _new_mark() -> Label3D:
+	var mark := Label3D.new()
+	mark.name = "RampageMark"
+	mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	mark.no_depth_test = true
+	mark.fixed_size = false
+	mark.pixel_size = 0.01
+	mark.font_size = 48
+	mark.outline_size = 10
+	mark.modulate = rampage_mark_color
+	return mark
 
 
 func _commander_hp_ratio() -> float:
@@ -153,6 +160,16 @@ func _commander_hp_ratio() -> float:
 
 
 func _find_blade_material() -> StandardMaterial3D:
+	var found := _blade_surface()
+	if found.is_empty():
+		return null
+	var own := _glowing_copy(found[2])
+	(found[0] as MeshInstance3D).set_surface_override_material(found[1], own)
+	return own
+
+
+## [MeshInstance3D, surface index, material] of the blade, or empty.
+func _blade_surface() -> Array:
 	for node in find_children("*", "MeshInstance3D", true, false):
 		var mesh := node as MeshInstance3D
 		if mesh.mesh == null:
@@ -160,56 +177,74 @@ func _find_blade_material() -> StandardMaterial3D:
 		for i in mesh.mesh.get_surface_count():
 			var mat := mesh.mesh.surface_get_material(i) as StandardMaterial3D
 			if mat != null and String(mat.resource_name).ends_with("_blade"):
-				var own := mat.duplicate() as StandardMaterial3D
-				own.emission_enabled = true
-				mesh.set_surface_override_material(i, own)
-				return own
-	return null
+				return [mesh, i, mat]
+	return []
 
 
-func _make_particles() -> GPUParticles3D:
-	var p := GPUParticles3D.new()
+## Turning emission on gives the material another shader, so ShaderWarmup draws this copy too.
+static func _glowing_copy(material: StandardMaterial3D) -> StandardMaterial3D:
+	var own := material.duplicate() as StandardMaterial3D
+	own.emission_enabled = true
+	return own
+
+
+## For ShaderWarmup, outside the tree: the blade particles, and for Rampage the glowing blade and
+## the band mark, which are only built once the weapon is held.
+func get_warmup_nodes() -> Array[Node]:
+	var nodes: Array[Node] = [_make_particles()]
+	if kind != Kind.RAMPAGE:
+		return nodes
+	var found := _blade_surface()
+	if not found.is_empty():
+		var blade := MeshInstance3D.new()
+		blade.mesh = (found[0] as MeshInstance3D).mesh
+		blade.set_surface_override_material(found[1], _glowing_copy(found[2]))
+		nodes.append(blade)
+	var mark := _new_mark()
+	mark.text = "^^^"
+	nodes.append(mark)
+	return nodes
+
+
+func _make_particles() -> CPUParticles3D:
+	var p := CPUParticles3D.new()
 	p.name = "BladeParticles"
 	p.amount = maxi(amount, 1)
 	p.lifetime = lifetime
 	p.local_coords = kind != Kind.SWIFT and kind != Kind.BURN
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.visibility_aabb = AABB(Vector3(-2, -2, -2), Vector3(4, 4, 4))
-	var process := ParticleProcessMaterial.new()
-	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	process.emission_box_extents = Vector3(0.08, (blade_to - blade_from) * 0.5, 0.02)
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(0.08, (blade_to - blade_from) * 0.5, 0.02)
 	p.position = Vector3(0, (blade_from + blade_to) * 0.5, 0)
 	match kind:
 		Kind.FROST:
-			process.gravity = Vector3(0, -0.6, 0)
-			process.initial_velocity_max = 0.15
+			p.gravity = Vector3(0, -0.6, 0)
+			p.initial_velocity_max = 0.15
 		Kind.CHAIN:
-			process.gravity = Vector3.ZERO
-			process.spread = 180.0
-			process.initial_velocity_min = 0.6
-			process.initial_velocity_max = 1.4
+			p.gravity = Vector3.ZERO
+			p.spread = 180.0
+			p.initial_velocity_min = 0.6
+			p.initial_velocity_max = 1.4
 		Kind.BURN, Kind.RAMPAGE:
-			process.direction = Vector3.UP
-			process.gravity = Vector3(0, 1.2, 0)
-			process.initial_velocity_min = 0.2
-			process.initial_velocity_max = 0.5
+			p.direction = Vector3.UP
+			p.gravity = Vector3(0, 1.2, 0)
+			p.initial_velocity_min = 0.2
+			p.initial_velocity_max = 0.5
 		Kind.SWIFT:
-			process.gravity = Vector3.ZERO
-	var curve := CurveTexture.new()
-	curve.curve = Curve.new()
-	curve.curve.add_point(Vector2(0, 1))
-	curve.curve.add_point(Vector2(1, 0))
-	process.scale_curve = curve
-	var ramp := GradientTexture1D.new()
-	ramp.gradient = Gradient.new()
-	ramp.gradient.set_color(0, color_start)
-	ramp.gradient.set_color(1, color_end)
-	process.color_ramp = ramp
-	p.process_material = process
+			p.gravity = Vector3.ZERO
+	var curve := Curve.new()
+	curve.add_point(Vector2(0, 1))
+	curve.add_point(Vector2(1, 0))
+	p.scale_amount_curve = curve
+	var ramp := Gradient.new()
+	ramp.set_color(0, color_start)
+	ramp.set_color(1, color_end)
+	p.color_ramp = ramp
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE * particle_size
 	quad.material = PARTICLE_MATERIAL
-	p.draw_pass_1 = quad
+	p.mesh = quad
 	return p
 
 

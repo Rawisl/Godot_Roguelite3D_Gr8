@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://og55jctucxje" path="res://main.tscn" id="1_main"]
+[ext_resource type="Resource" path="res://levels/tutorial/tutorial_wave.tres" id="2_wave"]
+
+[node name="TutorialRun" instance=ExtResource("1_main")]
+
+[node name="WaveManager" parent="Gameplay" index="4"]
+wave_script = ExtResource("2_wave")
+wave_clock_enabled = false

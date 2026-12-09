@@ -51,10 +51,33 @@ Chuỗi `String`/`StringName` được escape trước khi xuất để giữ đ
 
 Schema EnemyData đã có đủ 15 cột trait của workbook; generator sinh chúng theo kiểu export. AI chưa xử lý các trait mới: `TODO(endervia)` tại `common/enemy_data.gd` ghi phần còn lại, chưa coi hành vi trait đã hoàn tất.
 
+## Mô hình mục tiêu
+
+Số máu và damage quân, kịch bản wave và hệ số XP, gold theo wave được tính từ mục tiêu, không gõ tay. Mục tiêu nằm trong năm sheet `target_*` và `targets` của `balance.xlsx` (`generate.py` không đọc các sheet này):
+
+| Sheet | Nội dung |
+| --- | --- |
+| `targets` | Số của người chơi trung bình (tỉ lệ kill do chỉ huy, thời gian đánh trúng boss), tâm máu nhóm C/B/A theo số nhát kiếm, trần cấp, trần giá reroll và các khoảng chấp nhận của bộ kiểm |
+| `target_levels` | Cấp chỉ huy cuối mỗi wave và tổng `spawn_cost` quân mỗi wave |
+| `target_groups` | Nhóm của từng quân, vị trí trong nhóm (`hp_factor`) và trần damage một đòn theo % máu chỉ huy |
+| `target_roster` | Quân dùng trong từng khối 5 wave và wave quân mới xuất hiện |
+| `target_gold` | Số reroll và số thẻ gold một wave phải đủ mua, kèm khoảng chấp nhận |
+
+```
+python tools/balance/model.py --dry-run    # in báo cáo, không ghi
+python tools/balance/model.py              # ghi sheet enemies, waves, wave_rewards
+python tools/balance/generate.py           # sinh .tres như thường
+python tools/balance/check_targets.py      # kiểm mọi mục tiêu trên file game sẽ nạp
+```
+
+`model.py` in kèm `GameConfig.boss_hp_scale`; số này và tỉ lệ thẻ trong `data/config/reward_config.tres`, trần cấp trong `data/config/meta_shop/cmd_level_cap.tres` sửa tay. `check_targets.py` đọc file `.tres`, `game_config.gd` và hai file trên (không đọc sheet số), in mỗi mục tiêu trượt một dòng và thoát mã 1.
+
 ## Kiểm thử
 
 ```powershell
 python -m unittest discover -s tools/balance -p test_generate.py -v
+python -m unittest discover -s tools/balance -p "test_*.py"
+python tools/balance/check_targets.py
 python tools/balance/generate.py
 python tools/balance/generate.py --check
 ```

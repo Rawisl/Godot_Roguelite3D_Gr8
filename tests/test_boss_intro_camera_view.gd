@@ -3,8 +3,7 @@ extends Node
 ## PREP -> BOSS_INTRO -> BOSS_COMBAT with fake state signals, so it works before the wave
 ## manager sends BOSS_INTRO. The Bulwark model stands on BossSpawnPoint and a fox stands in
 ## for the commander. Not shipped.
-## Keys: Space restart the loop, Tab Frontline /
-## Commander, P pause, 1 / 2 / 3 game speed, R reduced motion on / off.
+## Keys: Space restart the loop, P pause, 1 / 2 / 3 game speed, R reduced motion on / off.
 
 const LEVEL_SCENE: PackedScene = preload("res://levels/corridor/level.tscn")
 const BULWARK_MODEL: PackedScene = preload("res://contents/assets/characters/enemy and boss/boss_bulwark_model.tscn")
@@ -19,7 +18,6 @@ var _camera: Camera3D
 var _label: Label
 var _state := &""
 var _state_start := 0.0
-var _commander_mode := false
 var _reduced := false
 
 
@@ -100,9 +98,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	match (event as InputEventKey).physical_keycode:
 		KEY_SPACE:
 			_go(&"PREP")
-		KEY_TAB:
-			_commander_mode = not _commander_mode
-			EventBus.commander_mode_changed.emit(&"COMMANDER" if _commander_mode else &"FRONTLINE")
 		KEY_P:
 			if TimeManager.is_paused:
 				TimeManager.release_pause(TimeManager.REASON_USER)
@@ -123,13 +118,13 @@ func _refresh(t: float) -> void:
 	var gap := Vector2(_rig.position.x - boss.x, _rig.position.z - boss.z).length()
 	var lines: PackedStringArray = [
 		"State: %s   %.1f s game time" % [_state, t],
-		"Mode: %s   Speed: x%d   %s   Reduced motion: %s" % [
-			"Commander" if _commander_mode else "Frontline", TimeManager.get_time_scale(),
+		"Speed: x%d   %s   Reduced motion: %s" % [
+			TimeManager.get_time_scale(),
 			"PAUSED" if TimeManager.is_paused else "running", "on" if _reduced else "off"],
 		"Camera focus: (%.1f, %.1f)   size %.1f   %.2f m from the boss" % [
 			_rig.position.x, _rig.position.z, _camera.size, gap],
 		"Intro pan: %s" % ("yes" if _rig.is_in_boss_intro() else "no"),
 		"",
-		"Space restart   Tab mode   P pause   1/2/3 speed   R reduced motion",
+		"Space restart   P pause   1/2/3 speed   R reduced motion",
 	]
 	_label.text = "\n".join(lines)

@@ -1,12 +1,11 @@
 [gd_scene format=3 uid="uid://b0ncj75b0jni1"]
 
+[ext_resource type="PackedScene" path="res://ui/hud/parts/supplies_bar.tscn" id="60_supbar"]
 [ext_resource type="PackedScene" uid="uid://cbnuvwg1yjryl" path="res://ui/hud/parts/boss_bar.tscn" id="1_4d6w6"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/status_row.tscn" id="40_status"]
-[ext_resource type="Script" path="res://ui/world/slot_wheel.gd" id="33_wheel_slot"]
 [ext_resource type="Script" path="res://systems/tutorial/guide_pages.gd" id="34_guide"]
 [ext_resource type="Script" uid="uid://ly6vskx1vrmb" path="res://ui/hud/hud.gd" id="1_5uuaq"]
 [ext_resource type="PackedScene" uid="uid://dx1yjttn4bkfe" path="res://ui/hud/parts/alert_layer.tscn" id="1_xmswo"]
-[ext_resource type="PackedScene" uid="uid://b6r4bkfncysts" path="res://ui/hud/parts/commander_frame.tscn" id="2_wkyli"]
 [ext_resource type="PackedScene" uid="uid://bplnw3dwp8nlw" path="res://ui/hud/parts/commander_status.tscn" id="3_e0nub"]
 [ext_resource type="PackedScene" uid="uid://daiai1f0exqp0" path="res://ui/hud/parts/emergency_repair.tscn" id="4_w75iv"]
 [ext_resource type="PackedScene" uid="uid://b0j2regl1w6bn" path="res://ui/hud/parts/enemy_bar_layer.tscn" id="5_kwc50"]
@@ -15,14 +14,12 @@
 [ext_resource type="PackedScene" uid="uid://c7ac3jyr50isa" path="res://ui/hud/parts/gold_label.tscn" id="7_o2lis"]
 [ext_resource type="PackedScene" uid="uid://klqge08m43r" path="res://ui/panels/build_panel.tscn" id="8_6gxmt"]
 [ext_resource type="PackedScene" uid="uid://dt46xx58li850" path="res://ui/hud/parts/offscreen_indicators.tscn" id="8_gfles"]
-[ext_resource type="PackedScene" uid="uid://cmf1pspoewu74" path="res://ui/panels/tower_panel.tscn" id="9_6gxmt"]
 [ext_resource type="PackedScene" uid="uid://csopdaxvf7sac" path="res://ui/hud/parts/speed_buttons.tscn" id="9_aixkq"]
 [ext_resource type="PackedScene" uid="uid://cq44hfvyi502b" path="res://ui/hud/parts/wave_counter.tscn" id="10_cxhb7"]
 [ext_resource type="PackedScene" uid="uid://b0k826c63b0wy" path="res://ui/panels/fortress_panel.tscn" id="10_m6r7j"]
 [ext_resource type="PackedScene" uid="uid://c3jndrrp8vrgp" path="res://ui/hud/parts/start_wave_button.tscn" id="12_uyo40"]
-[ext_resource type="PackedScene" uid="uid://c8hs4tp2nl6qa" path="res://ui/panels/heal_station_panel.tscn" id="14_fs87q"]
 [ext_resource type="Script" uid="uid://chy1j70x80shi" path="res://ui/world/selection_controller.gd" id="14_olkg6"]
-[ext_resource type="PackedScene" uid="uid://chvg4qcatao1s" path="res://ui/hud/parts/mode_indicator.tscn" id="14_sm7np"]
+[ext_resource type="PackedScene" uid="uid://chvg4qcatao1s" path="res://ui/hud/parts/aura_indicator.tscn" id="14_sm7np"]
 [ext_resource type="Script" uid="uid://bn8aebymn6o1b" path="res://ui/world/range_ring.gd" id="15_hk13k"]
 [ext_resource type="Script" uid="uid://cjfiuiol141y4" path="res://ui/world/hover_highlight.gd" id="17_olkg6"]
 [ext_resource type="PackedScene" uid="uid://d122kdw4htjem" path="res://ui/screens/reward_pick.tscn" id="18_rwpck"]
@@ -31,9 +28,12 @@
 [ext_resource type="PackedScene" uid="uid://cv3e0y5kcjs2v" path="res://ui/hud/parts/xp_bar.tscn" id="21_xpbar"]
 [ext_resource type="PackedScene" uid="uid://b2dpxt81pmc46" path="res://ui/hud/parts/skill_round_bar.tscn" id="22_skillbar"]
 [ext_resource type="PackedScene" uid="uid://uncn858pu5rm" path="res://ui/panels/weapon_panel.tscn" id="24_wpanel"]
-[ext_resource type="PackedScene" uid="uid://c554a7i0s23p5" path="res://ui/hud/parts/hazard_gate.tscn" id="27_hgate"]
-[ext_resource type="PackedScene" path="res://ui/hud/parts/heal_prompt.tscn" id="27_hprompt"]
-[ext_resource type="PackedScene" path="res://ui/hud/parts/slot_wheel_prompt.tscn" id="41_wprompt"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/town_gate_prompt.tscn" id="42_tgate"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/revive_pick.tscn" id="43_rvpick"]
+[ext_resource type="Script" path="res://ui/hud/parts/revive_buff_icon.gd" id="44_rvicon"]
+[ext_resource type="Script" path="res://ui/hud/parts/low_hp_vignette.gd" id="45_lowhp"]
+[ext_resource type="Script" path="res://ui/hud/parts/town_stall_prompt.gd" id="46_stallp"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/town_stall_panel.tscn" id="47_stallw"]
 [ext_resource type="PackedScene" uid="uid://ddxvk6mn5gqjs" path="res://ui/hud/parts/hazard_hud.tscn" id="28_hhud"]
 [ext_resource type="PackedScene" uid="uid://c3jq3i3ok6u3s" path="res://ui/screens/victory_screen.tscn" id="29_victory"]
 [ext_resource type="PackedScene" uid="uid://cfrxnqetkxddw" path="res://ui/hud/parts/tutorial_hint.tscn" id="30_tutorial"]
@@ -43,6 +43,9 @@
 [ext_resource type="Material" uid="uid://cksir6f6ci11x" path="res://ui/theme/modal_blur.tres" id="modal_blur"]
 [ext_resource type="Script" path="res://ui/hud/parts/status_plate.gd" id="40_plate"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/wave_deck.tscn" id="34_deck"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/tutorial_spotlight.tscn" id="61_spot"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/hazard_intro.tscn" id="62_hzintro"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/tutorial_done.tscn" id="63_tutdone"]
 
 [sub_resource type="StyleBoxFlat" id="HoverHealthTrack"]
 bg_color = Color(0.2, 0.09, 0.04, 1)
@@ -72,6 +75,11 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
+[node name="LowHpVignette" type="TextureRect" parent="Root"]
+layout_mode = 1
+mouse_filter = 2
+script = ExtResource("45_lowhp")
+
 [node name="StatusPlate" type="Control" parent="Root"]
 layout_mode = 0
 mouse_filter = 2
@@ -81,11 +89,6 @@ offset_right = 622.0
 offset_bottom = 238.0
 scale = Vector2(0.85, 0.85)
 script = ExtResource("40_plate")
-
-[node name="CommanderFrame" parent="Root" unique_id=916380011 instance=ExtResource("2_wkyli")]
-layout_mode = 1
-grow_horizontal = 1
-grow_vertical = 1
 
 [node name="FortressBar" parent="Root" unique_id=1658010275 instance=ExtResource("6_o2lis")]
 layout_mode = 1
@@ -115,7 +118,7 @@ offset_right = 209.4
 offset_bottom = 209.4
 scale = Vector2(0.85, 0.85)
 
-[node name="ModeIndicator" parent="Root" unique_id=56844471 instance=ExtResource("14_sm7np")]
+[node name="AuraIndicator" parent="Root" unique_id=56844471 instance=ExtResource("14_sm7np")]
 layout_mode = 1
 anchors_preset = -1
 offset_left = 182.8
@@ -192,14 +195,6 @@ offset_right = 213.0
 offset_bottom = 112.0
 grow_horizontal = 2
 
-[node name="TutorialHint" parent="Root" unique_id=1614868657 instance=ExtResource("30_tutorial")]
-layout_mode = 1
-anchors_preset = -1
-offset_left = 3.0
-offset_top = 336.0
-offset_right = 556.0
-offset_bottom = 636.0
-
 [node name="HazardHud" parent="Root" unique_id=1739207201 instance=ExtResource("28_hhud")]
 layout_mode = 1
 anchors_preset = -1
@@ -234,6 +229,7 @@ offset_bottom = -36.0
 grow_vertical = 0
 
 [node name="WeaponSwapCell" parent="Root" unique_id=1558213846 instance=ExtResource("33_swapcell")]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = -1
 anchor_top = 1.0
@@ -242,6 +238,17 @@ offset_left = 436.0
 offset_top = -132.0
 offset_right = 532.0
 offset_bottom = -36.0
+grow_vertical = 0
+
+[node name="SuppliesBar" parent="Root" instance=ExtResource("60_supbar")]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 556.0
+offset_top = -126.0
+offset_right = 736.0
+offset_bottom = -42.0
 grow_vertical = 0
 
 [node name="BossBar" parent="Root" unique_id=527914232 instance=ExtResource("1_4d6w6")]
@@ -296,8 +303,9 @@ anchor_left = 1.0
 anchor_top = 0.5
 anchor_right = 1.0
 anchor_bottom = 0.5
-offset_left = -379.0
+offset_left = -428.0
 offset_top = -316.0
+offset_right = -28.0
 offset_bottom = 237.0
 grow_horizontal = 0
 grow_vertical = 2
@@ -306,27 +314,14 @@ alignment = 1
 
 [node name="FortressPanel" parent="Root/DrawerMotion/Dock" unique_id=800506704 instance=ExtResource("10_m6r7j")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(370, 0)
+custom_minimum_size = Vector2(400, 0)
 layout_mode = 2
 size_flags_horizontal = 8
 
 [node name="BuildPanel" parent="Root/DrawerMotion/Dock" unique_id=1099369015 instance=ExtResource("8_6gxmt")]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(370, 0)
-layout_mode = 2
-size_flags_horizontal = 8
-
-[node name="TowerPanel" parent="Root/DrawerMotion/Dock" unique_id=993852717 instance=ExtResource("9_6gxmt")]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(370, 0)
-layout_mode = 2
-size_flags_horizontal = 8
-
-[node name="HealStationPanel" parent="Root/DrawerMotion/Dock" unique_id=1111587049 instance=ExtResource("14_fs87q")]
-unique_name_in_owner = true
-visible = false
+custom_minimum_size = Vector2(400, 0)
 layout_mode = 2
 size_flags_horizontal = 8
 
@@ -336,25 +331,33 @@ visible = false
 layout_mode = 2
 size_flags_horizontal = 8
 
-[node name="HazardGate" parent="Root" unique_id=1739207202 instance=ExtResource("27_hgate")]
+[node name="TownGatePrompt" parent="Root" instance=ExtResource("42_tgate")]
 layout_mode = 0
 
-[node name="HealPrompt" parent="Root" unique_id=1001555345 instance=ExtResource("27_hprompt")]
-anchors_preset = 0
+[node name="TownStallPrompt" parent="Root" instance=ExtResource("42_tgate")]
+layout_mode = 0
+script = ExtResource("46_stallp")
 
-[node name="SlotWheelPrompt" parent="Root" instance=ExtResource("41_wprompt")]
-anchors_preset = 0
-
-[node name="SlotWheel" type="Control" parent="Root"]
-visible = false
+[node name="ReviveBuffIcon" type="PanelContainer" parent="Root"]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_top = 220.0
+offset_bottom = 260.0
 grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-script = ExtResource("33_wheel_slot")
+script = ExtResource("44_rvicon")
+
+[node name="ShopPanel" parent="Root" instance=ExtResource("47_stallw")]
+layout_mode = 1
+stall = &"SHOP"
+
+[node name="SmithyPanel" parent="Root" instance=ExtResource("47_stallw")]
+layout_mode = 1
+stall = &"SMITHY"
+
+[node name="RevivePick" parent="Root" instance=ExtResource("43_rvpick")]
+layout_mode = 1
 
 [node name="BossIntro" parent="Root" unique_id=297996740 instance=ExtResource("20_bintro")]
 layout_mode = 1
@@ -363,6 +366,29 @@ layout_mode = 1
 active_slots = NodePath("../SkillBar/ActiveRow")
 avatar = NodePath("../XpBar")
 layout_mode = 1
+
+[node name="TutorialSpotlight" parent="Root" node_paths=PackedStringArray("start_button", "speed_buttons", "reward_pick", "supplies_bar", "build_panel", "shop_panel", "smithy_panel", "stall_prompt", "commander_status", "avatar", "character_panel") instance=ExtResource("61_spot")]
+layout_mode = 1
+start_button = NodePath("../StartWaveButton")
+speed_buttons = NodePath("../SpeedButtons")
+reward_pick = NodePath("../RewardPick")
+supplies_bar = NodePath("../SuppliesBar")
+build_panel = NodePath("../DrawerMotion/Dock/BuildPanel")
+shop_panel = NodePath("../ShopPanel")
+smithy_panel = NodePath("../SmithyPanel")
+stall_prompt = NodePath("../TownStallPrompt")
+commander_status = NodePath("../CommanderStatus")
+avatar = NodePath("../XpBar")
+character_panel = NodePath("../DrawerMotion/Dock/CharacterPanel")
+
+[node name="TutorialHint" parent="Root" unique_id=1614868657 node_paths=PackedStringArray("stall_panels") instance=ExtResource("30_tutorial")]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 28.0
+offset_top = 236.0
+offset_right = 498.0
+offset_bottom = 456.0
+stall_panels = [NodePath("../ShopPanel"), NodePath("../SmithyPanel")]
 
 [node name="WeaponWheel" parent="Root" unique_id=2058970148 instance=ExtResource("34_wheel")]
 layout_mode = 1
@@ -390,6 +416,12 @@ unique_name_in_owner = true
 layout_mode = 1
 
 [node name="OffscreenIndicators" parent="Root" unique_id=352408765 instance=ExtResource("8_gfles")]
+layout_mode = 1
+
+[node name="HazardIntro" parent="Root" instance=ExtResource("62_hzintro")]
+layout_mode = 1
+
+[node name="TutorialDone" parent="Root" instance=ExtResource("63_tutdone")]
 layout_mode = 1
 
 [node name="WeaponOverlay" type="Control" parent="Root" unique_id=936034870]
@@ -480,3 +512,4 @@ theme_override_font_sizes/font_size = 20
 
 [node name="GuidePages" type="Node" parent="."]
 script = ExtResource("34_guide")
+enabled = false

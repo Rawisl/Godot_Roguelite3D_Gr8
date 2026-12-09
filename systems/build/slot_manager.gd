@@ -5,25 +5,19 @@ extends Node3D
 	&"W1", &"W2", &"W3", &"W4"
 ]
 ## Where slots are collected from. Empty = every Slot in group "slot".
-## GroundGrid only has to spawn its cells before reload_slots() runs.
 @export var slot_root: Node
 
-# The slot_id prefix must match the zone (W = wall slot, G_c_r = ground grid cell).
-const ZONE_BY_PREFIX := {
-	"W": Enums.SlotZone.WALL,
-	"G": Enums.SlotZone.GROUND,
-}
+# Slot ids start with W: towers only go on the WALL slots.
+const WALL_PREFIX := "W"
 
 var _slots: Dictionary = {}  # StringName -> Slot
 # Built once per reload. Read-only
-var _all: Array[Slot] = []  # WALL first, then GROUND, each by slot_id
+var _all: Array[Slot] = []  # each by slot_id
 var _by_zone: Dictionary = {}  # Enums.SlotZone -> Array[Slot], same order as _all
 var _problems: PackedStringArray = []
 
 func _ready() -> void:
 	reload_slots()
-	EventBus.state_changed.connect(_on_game_state_changed.unbind(1))
-	EventBus.slot_state_changed.connect(_on_slot_state_changed)
 
 func reload_slots() -> void:
 	_collect_slots()
@@ -73,24 +67,17 @@ func _gather_candidates() -> Array[Node]:
 			result.append(node)
 	return result
 
-# Every required WALL id exists, each slot_id prefix matches its zone, no duplicate slot_id
+# Every required WALL id exists, every slot is a WALL slot with a W id, no duplicate slot_id
 func _validate_layout() -> void:
 	for id in required_wall_ids:
 		if not _slots.has(id):
 			_report("missing slot '%s'" % id)
-
 	for slot in _all:
 		var id := slot.slot_id
-		# prefix = first letter of id, refers to zone
-		var prefix := String(id).left(1)
 		if Enums.SlotZone.find_key(slot.zone) == null:
 			_report("slot '%s' has invalid zone value %d" % [id, slot.zone])
-		elif not ZONE_BY_PREFIX.has(prefix):
-			_report("slot '%s' has unknown prefix, expected W (WALL) or G (GROUND)" % id)
-		elif ZONE_BY_PREFIX[prefix] != slot.zone:
-			_report("slot '%s' has zone %s, expected %s" % [
-				id, Enums.SlotZone.find_key(slot.zone),
-				Enums.SlotZone.find_key(ZONE_BY_PREFIX[prefix])])
+		elif slot.zone != Enums.SlotZone.WALL or not String(id).begins_with(WALL_PREFIX):
+			_report("slot '%s' must be a WALL slot with an id starting with W" % id)
 
 func _report(msg: String) -> void:
 	_problems.append(msg)
@@ -126,26 +113,7 @@ func reset_all() -> void:
 	for slot in get_all_slots():
 		slot.set_state(Enums.SlotState.EMPTY)
 
-# Slot rings show in PREP and hide in COMBAT
+## Shows or hides the placement ring of every free slot.
 func set_rings_visible(v: bool) -> void:
 	for slot in get_all_slots():
 		slot.set_buildable_visible(v)
-	update_ground_lock()
-
-## Once max_ground_buildings ground slots hold a tower or rubble, the empty ground cells show
-## the locked ring; a sale, a cleared rubble or a new run unlocks them again.
-func update_ground_lock() -> void:
-	var used := 0
-	for slot in get_slots_in_zone(Enums.SlotZone.GROUND):
-		if is_instance_valid(slot) and slot.uses_ground_space():
-			used += 1
-	var full := used >= GameConfig.max_ground_buildings
-	for slot in get_slots_in_zone(Enums.SlotZone.GROUND):
-		if is_instance_valid(slot):
-			slot.set_locked(full and slot.state == Enums.SlotState.EMPTY)
-
-func _on_slot_state_changed(_slot_id: StringName, _state: StringName) -> void:
-	update_ground_lock()
-
-func _on_game_state_changed(new_state: StringName) -> void:
-	set_rings_visible(new_state == &"PREP")

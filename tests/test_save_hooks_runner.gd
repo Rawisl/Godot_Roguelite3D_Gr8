@@ -314,7 +314,7 @@ func test_wave1_buffer_only() -> void:
 	var rs := _new_run_state()
 	rs.wave_prestige_buffer = 4
 	rs.prestige_pending = 0
-	rs.end_run(&"COMMANDER_DIED")
+	rs.end_run(&"FORTRESS_DESTROYED")
 	var expected := WaveRewardTable.floor_gold(GameConfig.prestige_buffer_ratio * 4.0 * GameConfig.conversion_rate)
 	assert_true(int(_disk(&"profile").get("prestige_balance", -1)) == expected, "A run lost in wave 1 still converts the unfinished wave buffer")
 	rs.free()

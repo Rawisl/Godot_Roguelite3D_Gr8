@@ -58,6 +58,9 @@ static func default_value(key: StringName) -> Variant:
 
 ## The preset for this machine when the player has not picked one.
 static func default_preset() -> StringName:
+	# A phone in the browser has no adapter to ask, and little fill rate and memory.
+	if OS.has_feature("web") and PhoneInput.enabled:
+		return LOW
 	match RenderingServer.get_video_adapter_type():
 		RenderingDevice.DEVICE_TYPE_DISCRETE_GPU:
 			return HIGH

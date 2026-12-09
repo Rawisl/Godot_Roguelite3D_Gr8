@@ -16,6 +16,9 @@ const MAX_INT := 9223372036854775807
 @export var costs: PackedInt32Array = PackedInt32Array()
 @export var effect_base: float = 0.0
 @export var effect_step: float = 0.0
+## Optional total per level, index 0 = level 0. When filled it replaces effect_base + level x effect_step,
+## for items whose steps are not equal (for example 60, 120, 200).
+@export var effect_values: PackedFloat32Array = PackedFloat32Array()
 @export var repeatable: bool = false
 @export var first_cost: int = 0
 @export var cost_step: int = 0
@@ -37,4 +40,6 @@ func get_next_cost(level: int) -> int:
 
 func get_effect(level: int) -> float:
 	var rank := maxi(0, level) if repeatable else clampi(level, 0, costs.size())
+	if not effect_values.is_empty():
+		return effect_values[clampi(rank, 0, effect_values.size() - 1)]
 	return effect_base + effect_step * rank

@@ -15,6 +15,7 @@ var _request := 0
 @onready var _table: Control = %Table
 @onready var _rows: VBoxContainer = %Rows
 @onready var _own_box: Control = %OwnBox
+@onready var _local_record: Label = %LocalRecord
 @onready var _own_title: Label = %OwnTitle
 @onready var _own_row: LeaderboardRow = %OwnRow
 @onready var _guest: Button = %SignIn
@@ -30,18 +31,27 @@ func _ready() -> void:
 	_refresh.text = tr(&"lbd.refresh")
 	_guest.text = tr(&"lbd.sign_in")
 	_own_title.text = tr(&"lbd.own_rank")
+	%BestTitle.text = tr(&"lbd.best_title")
 	_back.text = tr(&"menu.back")
 	_header_rank.text = tr(&"lbd.col.rank")
 	_header_name.text = tr(&"lbd.col.name")
 	_header_waves.text = tr(&"lbd.col.waves")
 	_header_time.text = tr(&"lbd.col.time")
 	_back.pressed.connect(go_back)
+	# Personal best, top left: the best wave from this device's save, so guests and offline players
+	# see it too.
+	_show_local_record()
+	SaveManager.save_loaded.connect(_show_local_record)
 	_retry.pressed.connect(refresh)
 	_refresh.pressed.connect(refresh)
 	_guest.pressed.connect(_open_login)
 	AuthService.session_changed.connect(_on_session_changed)
 	refresh()
 	_back.grab_focus()
+
+func _show_local_record() -> void:
+	var best := int(SaveManager.get_section(&"profile").get("max_wave_cleared", 0))
+	_local_record.text = UiFormat.tr_fmt(&"lbd.best_value", {"wave": best}) if best > 0 else tr(&"lbd.best_none")
 
 func go_back() -> void:
 	GameState.change_state(GameState.AppState.MAIN_MENU)

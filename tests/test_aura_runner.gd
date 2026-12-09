@@ -6,20 +6,16 @@ extends Node3D
 ## - Commander mode, stun, deploying and death turn the aura off in the same frame and
 ##   emit aura_changed(false) once; back to Frontline it comes back within one scan_interval
 ## - recall is checked on a stub commander until the real Recall state exists
-## - a Barricade or a Heal Station inside the radius never gets the aura
 ## - shots read dealt_mult on impact, and keep the value saved at fire() when the tower is gone
 ## - Cannon blast damage is rounded once, after falloff and dealt_mult
 
 const ARROW_SCENE: PackedScene = preload("res://entities/tower/arrow.tscn")
 const CANNON_SCENE: PackedScene = preload("res://entities/tower/cannon.tscn")
-const BARRICADE_SCENE: PackedScene = preload("res://entities/tower/barricade.tscn")
-const HEAL_STATION_SCENE: PackedScene = preload("res://entities/tower/heal_station.tscn")
 const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
 const COMMANDER_SCENE: PackedScene = preload("res://entities/commander/commander.tscn")
 const POOL_SCENE: PackedScene = preload("res://entities/projectile/projectile_pool.tscn")
 const ARROW_SHOT_SCENE: PackedScene = preload("res://entities/projectile/arrow_projectile.tscn")
 const CANNON_SHOT_SCENE: PackedScene = preload("res://entities/projectile/cannon_projectile.tscn")
-const RECALL_STUB: Script = preload("res://tests/recall_commander_stub.gd")
 
 ## Off when driven from the editor or godot-mcp, so results can still be read.
 @export var quit_when_done := true
@@ -45,11 +41,7 @@ func _ready() -> void:
 
 	await test_radius()
 	await test_real_shot()
-	await test_commander_mode()
 	await test_stun_deploy_death()
-	await test_recall_stub()
-	await test_barricade()
-	await test_heal_station()
 	await test_impact_mult()
 	await test_cannon_rounding()
 
@@ -173,8 +165,8 @@ func test_real_shot() -> void:
 	await _one_scan()
 	_hits.clear()
 	await get_tree().create_timer(1.5, false, true).timeout
-	assert_true(not _hits.is_empty() and _hits.all(func(a): return a == 12),
-		"commander at 11 m: every hit deals 12 (hits %s)" % [_hits])
+	assert_true(not _hits.is_empty() and _hits.all(func(a): return a == Projectile.scaled_damage(t.data.levels[0].damage, 1.2)),
+		"commander at 11 m: every hit deals base x 1.2 (hits %s)" % [_hits])
 	c.global_position = Vector3(13, 0, 0)
 	g.free()
 	await _one_scan()
@@ -182,33 +174,13 @@ func test_real_shot() -> void:
 	_hits.clear()
 	g = _grunt(Vector3(-5, 0, 0))
 	await get_tree().create_timer(1.5, false, true).timeout
-	assert_true(not _hits.is_empty() and _hits.all(func(a): return a == 10),
-		"commander at 13 m: every hit deals 10 (hits %s)" % [_hits])
+	assert_true(not _hits.is_empty() and _hits.all(func(a): return a == t.data.levels[0].damage),
+		"commander at 13 m: every hit deals base (hits %s)" % [_hits])
 	_clear([t, c, g])
 
 
-func test_commander_mode() -> void:
-	print("\n[GROUP 3] Commander mode turns the aura off in the same frame")
-	var t := _tower(ARROW_SCENE, Vector3.ZERO)
-	var t2 := _tower(ARROW_SCENE, Vector3(0, 0, 6))
-	var c = _commander(Vector3(5, 0, 0))
-	await _one_scan()
-	assert_true(t.aura_active and t2.aura_active, "both towers within 12 m have the aura")
-	_aura_events.clear()
-	EventBus.commander_mode_changed.emit(&"COMMANDER")
-	assert_true(not t.aura_active and not t2.aura_active,
-		"mode_changed(COMMANDER): every tower drops the aura before the next frame")
-	assert_true(_aura_events == [false], "aura_changed(false) emitted once")
-	await _one_scan()
-	assert_true(not t.aura_active, "still off on the next scan while in Commander mode")
-	EventBus.commander_mode_changed.emit(&"FRONTLINE")
-	assert_true(_aura_events == [false, true], "back to Frontline: aura_changed(true)")
-	assert_true(t.aura_active, "back to Frontline: on at once, no wait for the scan")
-	_clear([t, t2, c])
-
-
 func test_stun_deploy_death() -> void:
-	print("\n[GROUP 4] Stunned, Deploying and dead commanders give no aura")
+	print("\n[GROUP 4] Stunned and dead commanders give no aura")
 	var t := _tower(ARROW_SCENE, Vector3.ZERO)
 	var c = _commander(Vector3(5, 0, 0))
 	await _one_scan()
@@ -222,58 +194,11 @@ func test_stun_deploy_death() -> void:
 		"stun over: on again within one scan")
 
 	_aura_events.clear()
-	c.is_deploying = true
-	await _physics_frames(2)
-	assert_true(not t.aura_active and _aura_events == [false], "Deploying: off within one physics frame")
-	c.is_deploying = false
-	await _one_scan()
-	assert_true(t.aura_active, "deploy done: on again within one scan")
-
-	_aura_events.clear()
 	c.take_damage(DamageInfo.new(10000, Enums.DamageType.TRUE))
 	assert_true(c.is_dead and not t.aura_active and _aura_events == [false], "dead: off in the same frame")
 	await _one_scan()
 	assert_true(not t.aura_active, "dead: stays off")
 	_clear([t, c])
-
-
-func test_recall_stub() -> void:
-	print("\n[GROUP 4b] Recalling (stub until the Recall state exists) gives no aura")
-	var t := _tower(ARROW_SCENE, Vector3.ZERO)
-	var c = _commander(Vector3(5, 0, 0), RECALL_STUB)
-	await _one_scan()
-	assert_true(t.aura_active, "stub commander in Frontline gives the aura")
-	_aura_events.clear()
-	c.stub_recalling = true
-	await _physics_frames(2)
-	assert_true(not t.aura_active and _aura_events == [false], "Recalling: off within one physics frame")
-	c.stub_recalling = false
-	await _physics_frames(2)
-	assert_true(t.aura_active and _aura_events == [false, true], "recall over: on again")
-	_clear([t, c])
-
-
-func test_barricade() -> void:
-	print("\n[GROUP 5] Towers that never attack get no aura")
-	var b := _tower(BARRICADE_SCENE, Vector3(3, 0, 0))
-	var c = _commander(Vector3(5, 0, 0))
-	await _one_scan()
-	b._update_aura()
-	assert_true(not b.aura_active and is_equal_approx(b.get_dealt_mult(), 1.0),
-		"Barricade 2 m from the commander: aura_active false")
-	_clear([b, c])
-
-
-func test_heal_station() -> void:
-	print("
-[GROUP 5b] The Heal Station gets no aura")
-	var h := _tower(HEAL_STATION_SCENE, Vector3(3, 0, 0))
-	var c = _commander(Vector3(5, 0, 0))
-	await _one_scan()
-	h._update_aura()
-	assert_true(not h.aura_active and is_equal_approx(h.get_dealt_mult(), 1.0),
-		"Heal Station 2 m from the commander: aura_active false")
-	_clear([h, c])
 
 
 func test_impact_mult() -> void:

@@ -66,13 +66,11 @@ func _ready() -> void:
 	_grunts.append(_spawn_dummy(GRUNT_SCENE, Vector3(-4.0, 0.0, 0.0), "Grunt C"))
 	_bulwark = _spawn_dummy(BULWARK_SCENE, Vector3(0.0, 0.0, -5.0), "Bulwark")
 	_grunts.append(_spawn_dummy(GRUNT_SCENE, Vector3(0.0, 0.0, 2.3), "Grunt D 2.3 m (swift misses)"))
-	EventBus.commander_mode_changed.emit(&"FRONTLINE")
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_log("Ready. Swing with left click, keys 1-6 run the tests, F1-F3 try weapons.")
 	var numbers := CanvasLayer.new()
 	numbers.add_child(DamageNumberLayer.new())
 	add_child(numbers)
-	EventBus.commander_mode_changed.emit(&"FRONTLINE")
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_log("Ready. Swing with left click, keys 1-9 run the tests.")
 
@@ -203,7 +201,7 @@ func _skill_dealt_mult() -> float:
 func _cast_whirlwind() -> void:
 	var hits := WhirlwindSkill.cast(_commander, WHIRLWIND_DATA, _whirlwind_level, _skill_dealt_mult())
 	_log("Whirlwind lv%d: raw %d x dealt %.2f, radius %.0f m, hit %d dummies" % [
-		_whirlwind_level, int(WHIRLWIND_DATA.get_value(&"damage", _whirlwind_level)),
+		_whirlwind_level, int(WHIRLWIND_DATA.get_value(&"damage", _whirlwind_level) * DamageInfo.skill_base_damage(_commander) / 100.0),
 		_skill_dealt_mult(), WHIRLWIND_DATA.get_value(&"radius", _whirlwind_level), hits])
 
 
@@ -301,7 +299,8 @@ func _update_info() -> void:
 	var raw: float = block.get_base(&"sword_damage") + block.get_add_total(&"sword_damage")
 	var dealt: float = _commander.get_sword_dealt_mult()
 	var sword_hit := DamageCalc.hit(raw, dealt, 1.0, 1.0, false)
-	var ww_raw: float = WHIRLWIND_DATA.get_value(&"damage", _whirlwind_level)
+	# The skill value is a percent of the commander's base damage.
+	var ww_raw: float = WHIRLWIND_DATA.get_value(&"damage", _whirlwind_level) * DamageInfo.skill_base_damage(_commander) / 100.0
 	var ww_dealt: float = _skill_dealt_mult()
 	_info.text = """[DAMAGE FORMULA PLAYTEST]
 SWORD   raw %.1f  x  dealt %.2f  =  %d per hit   (hit 3 of combo: %d)

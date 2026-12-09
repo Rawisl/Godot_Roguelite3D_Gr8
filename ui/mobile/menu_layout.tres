@@ -1,0 +1,9 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://ui/mobile/menu_layout.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+button_fraction = 0.09
+edge_fraction = 0.04
+gap_fraction = 0.03

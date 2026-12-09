@@ -1,57 +1,47 @@
 class_name HazardHud
 extends VBoxContainer
-## The round Leave button of the Hazard Trial, shown only inside the room, and the toast with the
-## rewards of the visit once the room ends.
-var _in_room := false
-var _paused := false
-var _sent := false
+## Alerts of the Hazard event: the boss wave that rolled it, the fall into the room, a pillar cut
+## out of order, all pillars broken, and how the room ended. The room cannot be left by hand (it
+## ends when the commander or the boss dies), so the Leave button of the scene stays hidden.
+
 @onready var _leave: Button = %LeaveButton
 
+
 func _ready() -> void:
-	_leave.focus_mode = Control.FOCUS_NONE
-	_leave.pressed.connect(_on_leave_pressed)
-	EventBus.run_started.connect(_on_run_started)
+	visible = false
+	_leave.visible = false
+	_leave.disabled = true
+	EventBus.hazard_event_rolled.connect(_on_event_rolled)
 	EventBus.hazard_trial_entered.connect(_on_entered.unbind(2))
-	EventBus.pause_changed.connect(_on_pause_changed)
+	EventBus.hazard_pillar_wrong_hit.connect(_on_wrong_hit.unbind(1))
+	EventBus.hazard_pillars_cleared.connect(_on_pillars_cleared)
 	EventBus.hazard_trial_exited.connect(_on_exited)
-	EventBus.run_ended.connect(_on_run_started.unbind(2))
-	_refresh()
 
-func _refresh() -> void:
-	visible = _in_room
-	_leave.disabled = _sent or _paused
-	_leave.tooltip_text = tr(&"hud.hazard.paused" if _paused else &"hud.hazard.leave")
 
-## One request per room; the wave side ends the room and sends hazard_trial_exited.
-func _on_leave_pressed() -> void:
-	if _sent or _paused or not _in_room:
-		return
-	_sent = true
-	_refresh()
-	EventBus.hazard_leave_requested.emit()
+func _on_event_rolled(_wave: int, active: bool) -> void:
+	if active:
+		_alert(Enums.AlertTier.T2, &"alert.hazard.event", {"sub_key": &"alert.hazard.event_sub"})
 
-func _on_run_started() -> void:
-	_in_room = false
-	_sent = false
-	_refresh()
 
 func _on_entered() -> void:
-	_in_room = true
-	_refresh()
+	_alert(Enums.AlertTier.T2, &"alert.hazard.entered", {"sub_key": &"alert.hazard.entered_sub"})
 
-func _on_pause_changed(is_paused: bool) -> void:
-	_paused = is_paused
-	_refresh()
 
-## Rewards come from the signal, so the toast shows what RunState actually added. One line per
-## reward received; the room has no win or loss, so every way out reads the same.
-func _on_exited(_result: StringName, _kills: int, gold: int, xp: float, mithril: int) -> void:
-	_on_run_started()
-	var subs: Array[Dictionary] = []
-	if mithril > 0:
-		subs.append({"key": &"alert.hazard.sub_mithril", "params": {"mithril": mithril}})
-	if gold > 0:
-		subs.append({"key": &"alert.hazard.sub_gold", "params": {"gold": gold}})
-	if xp > 0.0:
-		subs.append({"key": &"alert.hazard.sub_xp", "params": {"xp": UiFormat.num(xp)}})
-	EventBus.alert_requested.emit(int(Enums.AlertTier.T3), &"alert.hazard.left", {"subs": subs, "repeat": true})
+func _on_wrong_hit() -> void:
+	_alert(Enums.AlertTier.T3, &"alert.hazard.wrong_pillar", {"repeat": true})
+
+
+func _on_pillars_cleared() -> void:
+	_alert(Enums.AlertTier.T2, &"alert.hazard.pillars_cleared", {"sub_key": &"alert.hazard.pillars_cleared_sub"})
+
+
+func _on_exited(result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int) -> void:
+	match result:
+		HazardTrial.BOSS_DIED:
+			_alert(Enums.AlertTier.T3, &"alert.hazard.boss_died")
+		HazardTrial.HERO_DIED:
+			_alert(Enums.AlertTier.T2, &"alert.hazard.hero_died", {"sub_key": &"alert.hazard.hero_died_sub"})
+
+
+func _alert(tier: Enums.AlertTier, key: StringName, params: Dictionary = {}) -> void:
+	EventBus.alert_requested.emit(int(tier), key, params)

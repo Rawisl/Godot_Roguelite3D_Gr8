@@ -10,6 +10,7 @@ extends Node3D
 ##   puts back base_overlay(mesh) when it ends, and the outline never overwrites a borrower.
 ## - curse aura: a ring under the feet in the curse card's colour, never an
 ##   outline, so it still reads when the unit is outlined too.
+## - poise break: a small mark over the head for the second the unit is broken.
 ## Colours live in art/materials/ and art/palette.md.
 
 const OUTLINE_MATERIALS: Array[Material] = [
@@ -18,6 +19,9 @@ const OUTLINE_MATERIALS: Array[Material] = [
 	preload("res://art/materials/straggler_outline_3.tres"),
 ]
 const CURSE_AURA_MATERIAL := preload("res://art/materials/curse_aura.tres")
+const POISE_BREAK_MATERIAL := preload("res://art/materials/poise_break_icon.tres")
+const POISE_MARK_HEIGHT := 2.3
+const POISE_MARK_RADIUS := 0.14
 const AURA_SIZE := 1.5
 const AURA_HEIGHT := 0.05
 ## Meta on each GeometryInstance3D of the model: the overlay it shows when no effect borrows it.
@@ -31,6 +35,7 @@ static var newest_wave: int = 0
 var _enemy: Enemy
 var _age_tier: int = 0
 var _aura: MeshInstance3D = null
+var _poise_mark: MeshInstance3D = null
 
 
 func setup(enemy: Enemy) -> void:
@@ -40,6 +45,8 @@ func setup(enemy: Enemy) -> void:
 func _ready() -> void:
 	if _enemy == null:
 		_enemy = get_parent() as Enemy
+	# The curse ring and the poise mark are effects: no hit flash or Frost tint on them.
+	add_to_group(HitReactionManager.NO_FLASH_GROUP)
 	if not EventBus.wave_started.is_connected(_on_wave_started):
 		EventBus.wave_started.connect(_on_wave_started)
 	refresh.call_deferred()
@@ -102,6 +109,30 @@ static func base_overlay(geometry: GeometryInstance3D) -> Material:
 
 static func is_outline(mat: Material) -> bool:
 	return mat != null and OUTLINE_MATERIALS.has(mat)
+
+
+## Shows or hides the poise break mark over the head.
+func set_poise_broken(broken: bool) -> void:
+	if not broken:
+		if _poise_mark != null:
+			_poise_mark.visible = false
+		return
+	if _poise_mark == null:
+		_poise_mark = MeshInstance3D.new()
+		_poise_mark.name = "PoiseBreakMark"
+		var sphere := SphereMesh.new()
+		sphere.radius = POISE_MARK_RADIUS
+		sphere.height = POISE_MARK_RADIUS * 2.0
+		_poise_mark.mesh = sphere
+		_poise_mark.material_override = POISE_BREAK_MATERIAL
+		_poise_mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_poise_mark.position = Vector3(0.0, POISE_MARK_HEIGHT, 0.0)
+		add_child(_poise_mark)
+	_poise_mark.visible = true
+
+
+func is_poise_mark_visible() -> bool:
+	return _poise_mark != null and _poise_mark.visible
 
 
 func _refresh_aura() -> void:

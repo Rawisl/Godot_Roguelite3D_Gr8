@@ -53,6 +53,12 @@ uniform float air_streak_count = 44.0;
 // Height in metres (at R = 3) of the upright quad that carries the edge-on air streaks.
 uniform float streak_quad_height = 0.5;
 
+// Strength of each floor layer and of the air streaks, 0..1. The boss draws all of them; skills
+// that reuse this slam turn some off (a centre flash only, cracks without the air rush).
+uniform float crack_mix = 1.0;
+uniform float flash_mix = 1.0;
+uniform float air_mix = 1.0;
+
 // Packed two-vector quad payload:
 // fx_state: (reference_age_seconds, opacity, flash_strength, layer_id [0 floor, 1 upright air-streak quad])
 // fx_shape: (stable_seed, radius_scale, intensity, reserved)
@@ -308,9 +314,9 @@ void fragment() {
 			float theta = (r_m > 0.0001) ? atan(ref_m.y, ref_m.x) : 0.0;
 
 			// Compositing order: cracks -> contact glow -> pressure band above cracks
-			vec4 cracks = eval_cracks(ref_m, r_m, theta, age_s, seed, flash_strength);
-			vec4 flash = eval_contact_flash(r_m, theta, age_s, seed, flash_strength);
-			vec4 air = eval_air_floor(r_m, theta, age_s, seed, flash_strength);
+			vec4 cracks = eval_cracks(ref_m, r_m, theta, age_s, seed, flash_strength) * crack_mix;
+			vec4 flash = eval_contact_flash(r_m, theta, age_s, seed, flash_strength) * flash_mix;
+			vec4 air = eval_air_floor(r_m, theta, age_s, seed, flash_strength) * air_mix;
 
 			acc = premul_over(flash, cracks);
 			acc = premul_over(air, acc);
@@ -320,7 +326,7 @@ void fragment() {
 		} else {
 			float x_m = q.x * ground_padding_ratio * base_radius;
 			float y_m = (1.0 - UV.y) * streak_quad_height;
-			acc = eval_air_streaks(x_m, y_m, age_s, seed);
+			acc = eval_air_streaks(x_m, y_m, age_s, seed) * air_mix;
 			float side_fade = 1.0 - smoothstep(0.92, 1.0, abs(q.x));
 			float top_keep = smoothstep(0.0, 0.05, UV.y);
 			acc *= side_fade * top_keep;

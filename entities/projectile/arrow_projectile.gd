@@ -23,6 +23,8 @@ func fire(from: Vector3, to: Node3D, dmg: int, dmg_type: Enums.DamageType, spd: 
 func _physics_process(delta: float) -> void:
 	if not in_use:
 		return
+	# Arena time: slow while the boss fight runs in the Hazard room.
+	delta *= TimeManager.arena_scale_for(self)
 	_life += delta
 	if _life > max_flight_time:
 		release()
@@ -72,7 +74,17 @@ func _hit(e: Enemy) -> void:
 		var amount: int = e.take_damage(info)
 		EventBus.projectile_hit.emit(e, amount,
 				StringName(Enums.DamageType.keys()[damage_type]), info.resist)
+		_apply_wound(e, info)
 	release()
+
+## Trong thuong card: a tower arrow that connects makes the enemy take more damage for a while.
+func _apply_wound(e: Enemy, info: DamageInfo) -> void:
+	# The firing tower can be destroyed and freed while the arrow is still in flight.
+	if info.immune or not is_instance_valid(source) or not (source is Tower):
+		return
+	var pct := TowerCards.wound_pct(TowerCards.card_level(get_tree(), TowerCards.WOUND))
+	if pct > 0.0 and is_instance_valid(e) and not e.is_dead:
+		e.apply_wound(pct, TowerCards.WOUND_DURATION)
 
 func _aim_point(n: Node3D) -> Vector3:
 	return n.global_position + Vector3.UP * aim_height

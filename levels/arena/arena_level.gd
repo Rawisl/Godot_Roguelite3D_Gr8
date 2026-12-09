@@ -17,6 +17,8 @@ const WALL_PADS: Array[NodePath] = [
 ## Limits the enemies walk inside: river banks, city wall and forest edge. The floor itself
 ## stops a little behind the cave mouth, before the forest edge.
 const NAV_LIMITS: Array[NodePath] = [^"Terrain/RiverBanks", ^"Terrain/LandBoundaries"]
+## Farthest distance the sun draws shadows at, in metres; the camera is orthographic and close.
+const SHADOW_MAX_DISTANCE := 60.0
 
 @onready var _arena: Node3D = $Arena
 
@@ -30,6 +32,9 @@ func _ready() -> void:
 	light.global_basis = sun.global_basis
 	light.light_energy = sun.light_energy
 	light.light_color = sun.light_color
+	# The arena sun's cheaper shadow setup: fewer cascades over the short distance the camera sees.
+	light.directional_shadow_mode = sun.directional_shadow_mode
+	light.directional_shadow_max_distance = minf(sun.directional_shadow_max_distance, SHADOW_MAX_DISTANCE)
 	for path in [^"Environment", ^"Sun", ^"Overview", ^"CameraRig", ^"CameraBounds", ^"PreviewPlayer", ^"PreviewHUD"]:
 		var node := _arena.get_node_or_null(path)
 		if node != null:

@@ -116,8 +116,7 @@ func show_entries(list: Array[UpdateLogEntry]) -> void:
 	if entries.is_empty():
 		_banner.text = ""
 		return
-	_banner.text = UiFormat.tr_fmt(&"update_log.banner",
-		{"version": entries[0].version, "name": tr(entries[0].name_key)})
+	_banner.text = UiFormat.tr_fmt(&"update_log.banner", {"version": entries[0].version})
 	page = -1
 	show_page(0, false)
 
@@ -138,8 +137,7 @@ func show_page(index: int, animate: bool = true) -> void:
 	var from_left := index < page
 	page = index
 	var entry := entries[page]
-	_page_title.text = UiFormat.tr_fmt(&"update_log.page_title",
-		{"version": entry.version, "name": tr(entry.name_key)})
+	_page_title.text = UiFormat.tr_fmt(&"update_log.page_title", {"version": entry.version})
 	_page_date.text = entry.date
 	_older.disabled = page >= entries.size() - 1
 	_newer.disabled = page <= 0
