@@ -14,6 +14,8 @@ const PLACE := preload("res://audio/sfx/paper_place.wav")
 const STRIKE := preload("res://audio/sfx/nail_strike.wav")
 
 const INDEX := preload("res://ui/screens/encyclopedia_index.gd").INDEX
+## Index group of the weapon pages; warm_up() lays out one of them.
+const WEAPON_GROUP := "panel.weapon.title"
 ## A local, Git-ignored flag can show every page for layout review without changing the save.
 const PREVIEW_FLAG := "res://.godot/encyclopedia_preview.flag"
 
@@ -262,6 +264,20 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		go_back()
+
+## Called by ShaderWarmup on a copy built under the run's white screen and never opened: lays out
+## a dropped weapon's page without the slide, sounds or read mark, so the first guide page a boss
+## drop opens finds its fonts and art drawn.
+func warm_up() -> void:
+	leaving = true
+	# _ready() gave the index the focus; the run keeps its own.
+	get_viewport().gui_release_focus()
+	var weapons: Array = INDEX.get(WEAPON_GROUP, [])
+	if weapons.is_empty():
+		return
+	sheet.scroll.modulate.a = 1.0
+	sheet.show()
+	sheet.set_page(WEAPON_GROUP, weapons[mini(1, weapons.size() - 1)])
 
 func go_back() -> void:
 	if leaving:

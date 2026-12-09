@@ -2,10 +2,29 @@ extends Node
 ## Checks the Web shader warm-up: the list finds the run's meshes, materials, code-built effect
 ## shaders, sprites and canvas shaders, the warm-up draws them in front of the camera (once more
 ## inside an omni light that does not reach the plain group) and frees itself, and the screen
-## change runs it once, for the run scene only, when it is on.
+## change runs it once, for the run scene only, when it is on. UI scenes in the list are built
+## under the fade and go with the warm-up, and run UI parts in its group show their late parts
+## (the dropped weapon card) while it draws and hide them after.
 
 const WEB_LIST := preload("res://art/warmup/web_shader_warmup.tres")
 const RUN_SCENE := "res://main.tscn"
+const ENCYCLOPEDIA := "res://ui/screens/encyclopedia.tscn"
+const SWAP_CELL := preload("res://ui/hud/parts/weapon_swap_cell.tscn")
+
+
+## A run UI part that counts the warm-up calls it gets.
+class WarmPart extends Control:
+	var warmed := 0
+	var ended := 0
+
+	func _ready() -> void:
+		add_to_group(ShaderWarmup.UI_GROUP)
+
+	func warm_up() -> void:
+		warmed += 1
+
+	func end_warm_up() -> void:
+		ended += 1
 ## Materials the effect scripts load instead of building in code, so the warm-up draws them.
 const CODE_BUILT_MATERIALS := [
 	"bomb_glow", "knight_glow", "undead_bone", "undead_ring", "boss_core_sphere", "boss_armor_plate",
@@ -22,6 +41,16 @@ func _ready() -> void:
 	test_empty_list()
 	test_web_list_finds_the_run()
 	await test_draws_in_front_and_frees()
+	test_web_list_builds_the_guide_book()
+	test_rampage_blade_samples()
+	test_scene_copy_samples_collected()
+	test_code_built_scripts()
+	await test_ui_scene_built_under_the_fade()
+	await test_ui_parts_in_the_run_only()
+	await test_weapon_card_shown_then_hidden()
+	test_preload_paths()
+	await test_preload_a_few_a_frame_then_finish()
+	await test_preload_hook()
 	await test_hook_off_does_nothing()
 	await test_hook_runs_once_for_the_run()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -91,8 +120,10 @@ func test_web_list_finds_the_run() -> void:
 	for node in found["sprites"]:
 		sprites[node.name] = node.get_script() == null
 		node.free()
-	_check(sprites.size() == 4 and not sprites.values().has(false),
-			"web_list_finds_the_run: the four code-built sprites and labels are copied without scripts (%s)" % [sprites.keys()])
+	_check(sprites.size() >= 4 and not sprites.values().has(false),
+			"web_list_finds_the_run: the code-built sprites and labels are copied without scripts (%s)" % [sprites.keys()])
+	for node in found["particles"]:
+		node.free()
 	var listed := {}
 	for material in found["materials"]:
 		listed[material.resource_path] = true
@@ -140,10 +171,220 @@ func test_draws_in_front_and_frees() -> void:
 	_check(instanced == 1, "draws_in_front_and_frees: particle materials are drawn instanced too")
 	_check(layers.size() == 1 and layers[0].layer < 0 and layers[0].get_child_count() > 0,
 			"draws_in_front_and_frees: canvas shaders drawn on a layer under the screen")
+	var faded := {}
+	for group in groups:
+		for child in group.get_children():
+			if child is GeometryInstance3D and is_equal_approx((child as GeometryInstance3D).transparency, ShaderWarmup.FADE):
+				faded[group] = faded.get(group, 0) + 1
+	var plain_group: Node = groups.filter(func(g: Node) -> bool:
+			return not g.get_children().any(func(n: Node) -> bool: return n is OmniLight3D))[0]
+	_check(faded.size() == 1 and faded.has(plain_group) and faded[plain_group] > 0,
+			"draws_in_front_and_frees: each scene mesh drawn once more half faded, in the plain group")
 	await warmup.finished
 	await get_tree().process_frame
 	_check(not is_instance_valid(warmup), "draws_in_front_and_frees: frees itself after drawing")
 	stage.queue_free()
+
+
+func test_web_list_builds_the_guide_book() -> void:
+	_check(ENCYCLOPEDIA in WEB_LIST.ui_scenes, "web_list_builds_the_guide_book: the encyclopedia is in the UI scenes")
+
+
+func test_rampage_blade_samples() -> void:
+	var rampage := (load("res://contents/assets/weapons/weapon_rampage.tscn") as PackedScene).instantiate()
+	var samples: Array[Node] = rampage.get_warmup_nodes()
+	var glowing := false
+	var mark := false
+	var particles := false
+	for sample in samples:
+		particles = particles or sample is GPUParticles3D
+		mark = mark or (sample is Label3D and (sample as Label3D).no_depth_test and not (sample as Label3D).text.is_empty())
+		if sample is MeshInstance3D:
+			var mesh := sample as MeshInstance3D
+			for i in mesh.mesh.get_surface_count():
+				var mat := mesh.get_surface_override_material(i) as StandardMaterial3D
+				glowing = glowing or (mat != null and mat.emission_enabled)
+		sample.free()
+	_check(particles and glowing and mark, "rampage_blade_samples: particles, the glowing blade and the band mark")
+	rampage.free()
+	var frost := (load("res://contents/assets/weapons/weapon_frost.tscn") as PackedScene).instantiate()
+	samples = frost.get_warmup_nodes()
+	_check(samples.size() == 1 and samples[0] is GPUParticles3D, "rampage_blade_samples: other weapons hand over their particles only")
+	for sample in samples:
+		sample.free()
+	frost.free()
+
+
+func test_scene_copy_samples_collected() -> void:
+	var list := ShaderWarmupList.new()
+	list.scenes = PackedStringArray(["res://contents/assets/weapons/weapon_rampage.tscn"])
+	var found := ShaderWarmup.collect(list)
+	var glowing := false
+	for entry in found["meshes"]:
+		for mat in entry[1]:
+			glowing = glowing or (mat is StandardMaterial3D and (mat as StandardMaterial3D).emission_enabled
+					and String((mat as StandardMaterial3D).resource_name).ends_with("_blade"))
+	_check(glowing, "scene_copy_samples_collected: the glowing blade is drawn before Rampage is held")
+	_check(found["particles"].size() > 0, "scene_copy_samples_collected: with its blade particles")
+	_check(found["sprites"].any(func(n: Node) -> bool: return n is Label3D), "scene_copy_samples_collected: and its band mark")
+	_free_found(found)
+
+
+func test_code_built_scripts() -> void:
+	_check(WEB_LIST.code_built_scripts.has("res://entities/hazard/stun_stars.gd")
+			and WEB_LIST.code_built_scripts.has("res://entities/hazard/hazard_pillar.gd"),
+			"code_built_scripts: the game's list has the stun stars and the hazard pillar")
+	var list := ShaderWarmupList.new()
+	list.code_built_scripts = PackedStringArray(["res://entities/hazard/stun_stars.gd"])
+	var found := ShaderWarmup.collect(list)
+	var star: bool = found["meshes"].any(func(entry: Array) -> bool: return entry[0] is PrismMesh)
+	_check(star, "code_built_scripts: the stars built in code are drawn")
+	_free_found(found)
+	list.code_built_scripts = PackedStringArray(["res://entities/hazard/hazard_pillar.gd"])
+	found = ShaderWarmup.collect(list)
+	var torus: bool = found["meshes"].any(func(entry: Array) -> bool: return entry[0] is TorusMesh)
+	_check(torus and found["particles"].size() > 0, "code_built_scripts: the pillar's core and dust are drawn")
+	_check(get_tree().get_nodes_in_group(&"hazard_pillar").is_empty(), "code_built_scripts: the built copy never joins the run")
+	_free_found(found)
+
+
+func _free_found(found: Dictionary) -> void:
+	for key in ["sprites", "particles"]:
+		for node in found[key]:
+			node.free()
+
+
+func test_ui_scene_built_under_the_fade() -> void:
+	var stage := _stage()
+	var list := ShaderWarmupList.new()
+	list.ui_scenes = PackedStringArray([ENCYCLOPEDIA])
+	var warmup := ShaderWarmup.new()
+	warmup.list = list
+	stage.add_child(warmup)
+	var layers := warmup.get_children().filter(func(n: Node) -> bool: return n is CanvasLayer)
+	_check(layers.size() == 1 and layers[0].layer < 0, "ui_scene_built_under_the_fade: one layer under the screen")
+	var book: Control = layers[0].get_child(0) if layers.size() == 1 and layers[0].get_child_count() > 0 else null
+	_check(book != null and book.scene_file_path == ENCYCLOPEDIA, "ui_scene_built_under_the_fade: the encyclopedia is built")
+	if book != null:
+		_check(book.sheet.visible and book.sheet.group == "panel.weapon.title" and book.sheet.page == "weapon.frost.name",
+				"ui_scene_built_under_the_fade: a dropped weapon's page is laid out (%s)" % book.sheet.page)
+		_check(book.sheet.content.get_child_count() > 0, "ui_scene_built_under_the_fade: the page has its content")
+		_check(not book.moving and book.target.is_empty(), "ui_scene_built_under_the_fade: no slide, sound or read mark starts")
+		_check(get_viewport().gui_get_focus_owner() == null, "ui_scene_built_under_the_fade: the book does not keep the focus")
+	await warmup.finished
+	await get_tree().process_frame
+	_check(not is_instance_valid(book), "ui_scene_built_under_the_fade: the book goes with the warm-up")
+	stage.queue_free()
+
+
+func test_ui_parts_in_the_run_only() -> void:
+	var stage := _stage()
+	var inside := WarmPart.new()
+	stage.add_child(inside)
+	var outside := WarmPart.new()
+	add_child(outside)
+	var warmup := ShaderWarmup.new()
+	warmup.list = ShaderWarmupList.new()
+	warmup.live_root = stage
+	stage.add_child(warmup)
+	_check(inside.warmed == 1 and inside.ended == 0, "ui_parts_in_the_run_only: a part in the run shows its late parts while drawing")
+	await warmup.finished
+	_check(inside.ended == 1, "ui_parts_in_the_run_only: and hides them once drawn")
+	_check(outside.warmed == 0 and outside.ended == 0, "ui_parts_in_the_run_only: a part outside the run is left alone")
+	var plain := ShaderWarmup.new()
+	plain.list = ShaderWarmupList.new()
+	stage.add_child(plain)
+	await plain.finished
+	_check(inside.warmed == 1, "ui_parts_in_the_run_only: without a run tree no part is asked")
+	outside.queue_free()
+	stage.queue_free()
+
+
+func test_weapon_card_shown_then_hidden() -> void:
+	var cell := SWAP_CELL.instantiate() as WeaponSwapCell
+	add_child(cell)
+	_check(cell.is_in_group(ShaderWarmup.UI_GROUP), "weapon_card_shown_then_hidden: the weapon cell joins the warm-up group")
+	cell.warm_up()
+	var card: Control = cell.get_node("%Card")
+	_check(card.visible and cell.get_node("%CardFace").visible and cell.get_node("%CardBack").visible,
+			"weapon_card_shown_then_hidden: the card shows both sides")
+	_check(not (cell.get_node("%CardName") as Label).text.is_empty(), "weapon_card_shown_then_hidden: with a dropped weapon's name")
+	_check((cell.get_node("%CardLayer") as CanvasLayer).layer < ScreenManager.layer, "weapon_card_shown_then_hidden: under the screen fade")
+	cell.end_warm_up()
+	_check(not cell.is_card_shown(), "weapon_card_shown_then_hidden: end_warm_up hides it again")
+	_check((cell.get_node("%CardLayer") as CanvasLayer).visible == cell.is_visible_in_tree(),
+			"weapon_card_shown_then_hidden: the card layer follows the cell again")
+	cell.queue_free()
+	await get_tree().process_frame
+
+
+func _preload_list() -> ShaderWarmupList:
+	var list := ShaderWarmupList.new()
+	list.preload_folders = PackedStringArray(["res://data/weapons"])
+	list.ui_scenes = PackedStringArray([ENCYCLOPEDIA])
+	list.scenes = PackedStringArray(["res://data/weapons/frost.tres"])
+	return list
+
+
+func test_preload_paths() -> void:
+	_check(RunPreload.paths_of(null).is_empty(), "preload_paths: no list loads nothing")
+	var paths := RunPreload.paths_of(_preload_list())
+	_check("res://data/weapons/frost.tres" in paths and "res://data/weapons/burn.tres" in paths,
+			"preload_paths: every file of a preload folder")
+	_check(ENCYCLOPEDIA in paths, "preload_paths: the UI scenes too")
+	var unique := {}
+	for path in paths:
+		unique[path] = true
+	_check(unique.size() == paths.size(), "preload_paths: each file once (%d)" % paths.size())
+	var web := RunPreload.paths_of(WEB_LIST)
+	_check(web.has("res://entities/enemy/enemy.tscn") and web.has("res://ui/screens/encyclopedia.tscn")
+			and web.any(func(p: String) -> bool: return p.begins_with("res://audio/")),
+			"preload_paths: the game's list reaches entities, screens and sounds (%d files)" % web.size())
+	_check(not web.any(func(p: String) -> bool: return p.begins_with("res://tests/") or p.begins_with("res://tools/")),
+			"preload_paths: tests and tools stay out")
+	_check(not web.any(func(p: String) -> bool: return p.get_extension().to_lower() in ["fbx", "gltf", "glb", "obj"]),
+			"preload_paths: model files come only with the scenes that use them")
+
+
+func test_preload_a_few_a_frame_then_finish() -> void:
+	var loader := RunPreload.new()
+	loader.list = _preload_list()
+	loader.frame_budget_msec = 0.0
+	var emitted := [false]
+	loader.finished.connect(func() -> void: emitted[0] = true)
+	add_child(loader)
+	var total := RunPreload.paths_of(loader.list).size()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(loader.held.size() >= 1 and loader.held.size() < total and not loader.is_done(),
+			"preload_a_few_a_frame_then_finish: a small share loads each frame (%d of %d)" % [loader.held.size(), total])
+	loader.finish()
+	_check(loader.is_done() and emitted[0] and loader.held.size() == total and is_equal_approx(loader.progress(), 1.0),
+			"preload_a_few_a_frame_then_finish: finish() loads the rest at once")
+	_check(loader.held.any(func(r: Resource) -> bool: return r.resource_path == "res://data/weapons/frost.tres"),
+			"preload_a_few_a_frame_then_finish: and keeps them loaded")
+	loader.queue_free()
+
+
+func test_preload_hook() -> void:
+	var saved_list: ShaderWarmupList = ScreenManager.shader_warmup_list
+	ScreenManager.shader_warmup_list = _preload_list()
+	ScreenManager.preload_on_boot = false
+	ScreenManager.start_preload()
+	_check(ScreenManager.run_preload == null, "preload_hook: off, boot loads nothing extra")
+	ScreenManager.preload_on_boot = true
+	ScreenManager.start_preload()
+	var first := ScreenManager.run_preload
+	ScreenManager.start_preload()
+	_check(first != null and ScreenManager.run_preload == first, "preload_hook: on, it starts once per launch")
+	ScreenManager.finish_preload()
+	_check(first != null and first.is_done(), "preload_hook: the run waits for the rest before it opens")
+	if first != null:
+		first.queue_free()
+	ScreenManager.run_preload = null
+	ScreenManager.preload_on_boot = false
+	ScreenManager.shader_warmup_list = saved_list
+	await get_tree().process_frame
 
 
 func test_hook_off_does_nothing() -> void:
