@@ -122,15 +122,7 @@ func _update_mark(band: int) -> void:
 			_mark.visible = false
 		return
 	if not is_instance_valid(_mark):
-		_mark = Label3D.new()
-		_mark.name = "RampageMark"
-		_mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		_mark.no_depth_test = true
-		_mark.fixed_size = false
-		_mark.pixel_size = 0.01
-		_mark.font_size = 48
-		_mark.outline_size = 10
-		_mark.modulate = rampage_mark_color
+		_mark = _new_mark()
 		# Outside the hand bone so the mark stays upright over the head.
 		var holder: Node = get_tree().current_scene
 		if holder == null:
@@ -138,6 +130,19 @@ func _update_mark(band: int) -> void:
 		holder.add_child(_mark)
 	_mark.text = "^".repeat(band)
 	_mark.visible = true
+
+
+func _new_mark() -> Label3D:
+	var mark := Label3D.new()
+	mark.name = "RampageMark"
+	mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	mark.no_depth_test = true
+	mark.fixed_size = false
+	mark.pixel_size = 0.01
+	mark.font_size = 48
+	mark.outline_size = 10
+	mark.modulate = rampage_mark_color
+	return mark
 
 
 func _commander_hp_ratio() -> float:
@@ -153,6 +158,16 @@ func _commander_hp_ratio() -> float:
 
 
 func _find_blade_material() -> StandardMaterial3D:
+	var found := _blade_surface()
+	if found.is_empty():
+		return null
+	var own := _glowing_copy(found[2])
+	(found[0] as MeshInstance3D).set_surface_override_material(found[1], own)
+	return own
+
+
+## [MeshInstance3D, surface index, material] of the blade, or empty.
+func _blade_surface() -> Array:
 	for node in find_children("*", "MeshInstance3D", true, false):
 		var mesh := node as MeshInstance3D
 		if mesh.mesh == null:
@@ -160,11 +175,33 @@ func _find_blade_material() -> StandardMaterial3D:
 		for i in mesh.mesh.get_surface_count():
 			var mat := mesh.mesh.surface_get_material(i) as StandardMaterial3D
 			if mat != null and String(mat.resource_name).ends_with("_blade"):
-				var own := mat.duplicate() as StandardMaterial3D
-				own.emission_enabled = true
-				mesh.set_surface_override_material(i, own)
-				return own
-	return null
+				return [mesh, i, mat]
+	return []
+
+
+## Turning emission on gives the material another shader, so ShaderWarmup draws this copy too.
+static func _glowing_copy(material: StandardMaterial3D) -> StandardMaterial3D:
+	var own := material.duplicate() as StandardMaterial3D
+	own.emission_enabled = true
+	return own
+
+
+## For ShaderWarmup, outside the tree: the blade particles, and for Rampage the glowing blade and
+## the band mark, which are only built once the weapon is held.
+func get_warmup_nodes() -> Array[Node]:
+	var nodes: Array[Node] = [_make_particles()]
+	if kind != Kind.RAMPAGE:
+		return nodes
+	var found := _blade_surface()
+	if not found.is_empty():
+		var blade := MeshInstance3D.new()
+		blade.mesh = (found[0] as MeshInstance3D).mesh
+		blade.set_surface_override_material(found[1], _glowing_copy(found[2]))
+		nodes.append(blade)
+	var mark := _new_mark()
+	mark.text = "^^^"
+	nodes.append(mark)
+	return nodes
 
 
 func _make_particles() -> GPUParticles3D:

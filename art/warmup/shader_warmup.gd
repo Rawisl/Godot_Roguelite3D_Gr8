@@ -10,7 +10,12 @@ extends Node3D
 ## GPU particles run a few copies of themselves, which compiles their process shader too. With a
 ## live_root it also walks the run's own tree: weather and other effects built in code wait there
 ## hidden or not emitting, and a node with get_warmup_nodes() hands over samples of effects it only
-## builds later.
+## builds later. The list's UI scenes are built and drawn under the fade too, and a UI part in the
+## run's tree that joins UI_GROUP shows what it only shows later (warm_up() at the start,
+## end_warm_up() once drawn), so a boss's weapon drop does not build its card and guide page cold.
+## A scene copy with get_warmup_nodes() hands over samples too, scripts that build their meshes in
+## code are built once out of the tree, and every scene mesh is drawn once more half faded, since
+## the see-through fade and fading effects draw meshes in the transparent pass.
 
 signal finished
 
@@ -23,16 +28,28 @@ const MESH_SIZE := 0.5
 ## OMNI_RANGE from its group, so the plain group stays out of it and keeps the shader version
 ## most of the run uses, the one without omni lights.
 const GROUP_GAP := 3.0
+## Instance transparency of the faded copy of each scene mesh.
+const FADE := 0.5
 const OMNI_RANGE := 1.0
 ## Below the screen fade, so the canvas shaders draw without showing.
 const CANVAS_LAYER := -100
+## Group of run UI parts with warm_up() and end_warm_up().
+const UI_GROUP := &"warmup_ui"
 
 ## Most particles one warm copy emits.
 const PARTICLE_AMOUNT := 8
 
+## Every material the warm-ups drew, kept for the whole launch: Godot drops the shader of a
+## material built in code once nothing uses it, so the same material made again mid-run (the glowing
+## Rampage blade, a pillar's beam) compiled again. Holding them keeps their shaders.
+## Material -> true.
+static var kept := {}
+
 var list: ShaderWarmupList
 ## The run's scene, walked for effects that are not on screen yet; null to draw the list only.
 var live_root: Node
+
+var _layer: CanvasLayer
 
 
 func _ready() -> void:
@@ -40,6 +57,7 @@ func _ready() -> void:
 	if camera != null:
 		global_transform = camera.global_transform.translated_local(Vector3(0, 0, -DISTANCE))
 	var found := collect(list, live_root)
+	keep(found)
 	var plain := _add_group(Vector3(-GROUP_GAP * 0.5, 0, 0))
 	var lit := _add_group(Vector3(GROUP_GAP * 0.5, 0, 0))
 	var omni := OmniLight3D.new()
@@ -53,6 +71,8 @@ func _ready() -> void:
 			if _reads_instance_color(material):
 				# GPU particles draw these instanced, which is another shader version.
 				_add_mesh(group, QuadMesh.new(), [material], [true, true])
+	for entry: Array in found["meshes"]:
+		_add_mesh(plain, entry[0], entry[1], entry[2], FADE)
 	for node: Node3D in found["sprites"]:
 		_add_sprite(lit, node.duplicate())
 		_add_sprite(plain, node)
@@ -60,13 +80,38 @@ func _ready() -> void:
 		_add_particles(lit, node.duplicate(0) as GPUParticles3D)
 		_add_particles(plain, node)
 	_add_canvas(found["canvas"])
+	_add_ui_scenes()
+	var ui_parts := _warm_ui_parts()
 	for i in FRAMES:
 		if DisplayServer.get_name() == "headless":
 			await get_tree().process_frame
 		else:
 			await RenderingServer.frame_post_draw
+	for part in ui_parts:
+		if is_instance_valid(part):
+			part.end_warm_up()
 	finished.emit()
 	queue_free()
+
+
+## Adds the materials of a collect() result to kept, once each.
+static func keep(found: Dictionary) -> void:
+	var materials: Array = []
+	for entry: Array in found["meshes"]:
+		materials.append_array(entry[1])
+		if entry[0] is Mesh:
+			for i in (entry[0] as Mesh).get_surface_count():
+				materials.append((entry[0] as Mesh).surface_get_material(i))
+	materials.append_array(found["materials"])
+	materials.append_array(found["canvas"])
+	for node: GPUParticles3D in found["particles"]:
+		materials.append(node.process_material)
+		materials.append(node.material_override)
+		if node.draw_pass_1 != null and node.draw_pass_1.get_surface_count() > 0:
+			materials.append(node.draw_pass_1.surface_get_material(0))
+	for material in materials:
+		if material is Material:
+			kept[material] = true
 
 
 ## Everything the list points at: "meshes" holds [Mesh, Array[Material], instancing] where
@@ -92,6 +137,17 @@ static func collect(warm_list: ShaderWarmupList, live_root: Node = null) -> Dict
 		var root := packed.instantiate()
 		_collect_node(root, found, seen)
 		root.free()
+	for path: String in warm_list.code_built_scripts:
+		var script := load(path) as Script
+		if script == null or not script.can_instantiate():
+			continue
+		var built: Variant = script.new()
+		if not built is Node:
+			continue
+		# Out of the tree, so it builds its meshes and materials and nothing else runs.
+		built._ready()
+		_collect_node(built, found, seen)
+		built.free()
 	var shader_paths := Array(warm_list.shader_files)
 	for folder in warm_list.shader_folders:
 		shader_paths.append_array(_files_in(folder, ["gdshader", "tres", "material"]))
@@ -127,6 +183,11 @@ static func _collect_live(node: Node, found: Dictionary, seen: Dictionary) -> vo
 
 
 static func _collect_node(node: Node, found: Dictionary, seen: Dictionary) -> void:
+	# A live node hands its samples over in _collect_live.
+	if not node.is_inside_tree() and node.has_method(&"get_warmup_nodes"):
+		for sample: Node in node.get_warmup_nodes():
+			_collect_node(sample, found, seen)
+			sample.free()
 	if node is SpriteBase3D or node is Label3D:
 		# Without scripts, so the copy does nothing but draw.
 		found["sprites"].append(node.duplicate(0))
@@ -228,7 +289,7 @@ func _add_group(offset: Vector3) -> Node3D:
 
 
 ## Every mesh sits at the middle of its group, scaled to MESH_SIZE, so none is culled.
-func _add_mesh(group: Node3D, mesh: Mesh, materials: Array, instancing: Variant) -> void:
+func _add_mesh(group: Node3D, mesh: Mesh, materials: Array, instancing: Variant, fade := 0.0) -> void:
 	var instance: GeometryInstance3D
 	if instancing == null:
 		var plain := MeshInstance3D.new()
@@ -260,6 +321,7 @@ func _add_mesh(group: Node3D, mesh: Mesh, materials: Array, instancing: Variant)
 	var longest := maxf(box.get_longest_axis_size(), 0.001)
 	instance.scale = Vector3.ONE * (MESH_SIZE / longest)
 	instance.position = -box.get_center() * instance.scale
+	instance.transparency = fade
 	group.add_child(instance)
 
 
@@ -287,11 +349,43 @@ func _add_particles(group: Node3D, node: GPUParticles3D) -> void:
 func _add_canvas(materials: Array) -> void:
 	if materials.is_empty():
 		return
-	var layer := CanvasLayer.new()
-	layer.layer = CANVAS_LAYER
-	add_child(layer)
+	var layer := _canvas_layer()
 	for material: Material in materials:
 		var rect := ColorRect.new()
 		rect.size = Vector2(8, 8)
 		rect.material = material
 		layer.add_child(rect)
+
+
+## Builds each of the list's UI scenes on the layer under the fade; they go with the warm-up.
+func _add_ui_scenes() -> void:
+	if list == null:
+		return
+	for path in list.ui_scenes:
+		var packed := load(path) as PackedScene
+		if packed == null:
+			continue
+		var root := packed.instantiate()
+		_canvas_layer().add_child(root)
+		if root.has_method(&"warm_up"):
+			root.warm_up()
+
+
+## Asks the run's UI parts in UI_GROUP to show what they only show later; returns them.
+func _warm_ui_parts() -> Array[Node]:
+	var parts: Array[Node] = []
+	if live_root == null:
+		return parts
+	for part in get_tree().get_nodes_in_group(UI_GROUP):
+		if live_root.is_ancestor_of(part):
+			part.warm_up()
+			parts.append(part)
+	return parts
+
+
+func _canvas_layer() -> CanvasLayer:
+	if _layer == null:
+		_layer = CanvasLayer.new()
+		_layer.layer = CANVAS_LAYER
+		add_child(_layer)
+	return _layer

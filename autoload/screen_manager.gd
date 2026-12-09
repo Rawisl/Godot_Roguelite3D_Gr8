@@ -33,6 +33,12 @@ var _loading_shown := false
 var warm_shaders_on_first_run: bool = DisplayServer.get_name() != "headless"
 var shader_warmup_list: ShaderWarmupList = preload("res://art/warmup/web_shader_warmup.tres")
 var _shaders_warmed := false
+## Shadow row the boot warm-up drew with, or -1 when it did not run. See warm_at_boot().
+var _boot_warmed_shadow := -1
+## Loads every resource of the warm-up list's folders from boot on, so the run reads nothing
+## from disk the first time it shows it. See RunPreload.
+var preload_on_boot: bool = DisplayServer.get_name() != "headless"
+var run_preload: RunPreload
 var _hazard_shaders_warmed := false
 ## System notices waiting for the current dialog or fade to finish.
 var _pending_notices: Array[Control] = []
@@ -99,6 +105,8 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 		# Paint the spinner before instantiating the arena can block the next frame.
 		if DisplayServer.get_name() != "headless":
 			await RenderingServer.frame_post_draw
+	if scene_path == GameState.SCENES[GameState.AppState.RUN]:
+		finish_preload()
 	close_all_dialogs()
 	var err := get_tree().change_scene_to_packed(prepared_scene) if prepared_scene else get_tree().change_scene_to_file(scene_path)
 	if err == OK:
@@ -130,7 +138,10 @@ func _warm_shaders(scene_path: String) -> void:
 		return
 	_shaders_warmed = true
 	var warmup := ShaderWarmup.new()
-	warmup.list = shader_warmup_list
+	# Boot drew the list already in the run's light; the run only adds what lives in its own tree.
+	# A shadow row changed since boot asks for other shader versions, so the list is drawn again.
+	var boot_matches := _boot_warmed_shadow == int(QualitySettings.current(&"shadow_quality"))
+	warmup.list = ShaderWarmupList.new() if boot_matches else shader_warmup_list
 	warmup.live_root = get_tree().current_scene
 	get_tree().current_scene.add_child(warmup)
 	await warmup.finished
@@ -153,6 +164,30 @@ func _warm_hazard(scene_path: String) -> void:
 	warmup.list = list
 	get_tree().current_scene.add_child(warmup)
 	await warmup.finished
+
+## Draws shader_warmup_list under the boot screen, in the run's environment and sun (WarmupStage),
+## so the first run only has its own tree left to warm. Boot waits for it.
+func warm_at_boot() -> void:
+	if not warm_shaders_on_first_run or _shaders_warmed or _boot_warmed_shadow >= 0:
+		return
+	var stage := WarmupStage.new()
+	stage.list = shader_warmup_list
+	get_tree().current_scene.add_child(stage)
+	await stage.finished
+	_boot_warmed_shadow = int(QualitySettings.current(&"shadow_quality"))
+
+## Starts RunPreload once per launch; boot calls it.
+func start_preload() -> void:
+	if not preload_on_boot or run_preload != null:
+		return
+	run_preload = RunPreload.new()
+	run_preload.list = shader_warmup_list
+	add_child(run_preload)
+
+## Loads what RunPreload has not reached yet, while the screen is covered before the run.
+func finish_preload() -> void:
+	if run_preload != null and not run_preload.is_done():
+		run_preload.finish()
 
 func is_fading() -> bool:
 	return _is_fading
