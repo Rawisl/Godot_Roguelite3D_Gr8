@@ -336,8 +336,8 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 ## Rubble of the floor: how many pieces and their edge length range in metres.
 @export var well_debris_count := 10
 @export var well_high_debris_count := 20
-@export var well_debris_size_min := 0.9
-@export var well_debris_size_max := 1.7
+@export var well_debris_size_min := 0.55
+@export var well_debris_size_max := 1.0
 ## Each piece rises off the floor as the circle reaches it, by well_full, to a height between
 ## the bottom and the top of the sphere, never inside it (well_debris_clear of the sphere radius
 ## at least from its centre). Then it bobs up and down, well_hover_bob metres at well_hover_rate
@@ -366,9 +366,10 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 @export var well_impact_end := 2.75
 ## The explosion when the sphere pops out: a flash and the slam's pressure wave in the sword's colours.
 @export var well_flash_diameter := 1.6
-## Radius of the slam's pressure wave, and its lifetime: the whole slam timeline scales with
-## that, so at 1.5 the wave reaches its radius about 0.28 s after the burst.
-@export var well_wave_radius := 25.0
+## Radius of the slam's pressure wave as a part of the skill's circle (1 = it ends on the circle the
+## burst hits), and its lifetime: the whole slam timeline scales with that, so at 1.5 the wave
+## reaches its radius about 0.28 s after the burst.
+@export var well_wave_scale := 1.0
 @export var well_wave_lifetime := 1.5
 ## Big dust clouds of the burst: how many, seconds they last, their size (part of the circle
 ## radius) and how far out they roll (part of the circle radius, reached after well_dust_roll s).
@@ -1773,7 +1774,7 @@ func _update_gravity_well(fx: Dictionary, delta: float) -> bool:
 		_run_impact(fx, t, [fx.debris], [fx.circle])
 	if not fx.burst and t >= well_burst_end:
 		fx.burst = true
-		fx.slams.append(_spawn_slam(fx.origin, well_wave_radius, fx.palette, _well_burst_setup))
+		fx.slams.append(_spawn_slam(fx.origin, float(fx.radius) * well_wave_scale, fx.palette, _well_burst_setup))
 		var dust := _burst_dust(fx)
 		if dust != null:
 			fx.particles.append(dust)
