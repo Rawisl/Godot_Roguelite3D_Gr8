@@ -33,6 +33,7 @@ func _ready() -> void:
 	await test_sword_wave_levels_and_bulwark()
 	await test_firebomb()
 	await test_firebomb_levels()
+	await test_firebomb_high_tier_burn()
 	await test_firebomb_landing()
 	await test_sky_blade_timing()
 	await test_sky_blade_follows_model()
@@ -392,6 +393,37 @@ func test_firebomb_levels() -> void:
 	await get_tree().process_frame
 
 
+func test_firebomb_high_tier_burn() -> void:
+	print("
+[GROUP 5e] Firebomb high tier: each tick also sets the enemy on fire, on top of the zone's damage")
+	var commander := _new_commander()
+	var enemy := _new_enemy(GRUNT, Vector3(5, 0, 0))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var bomb := load("res://data/skills/firebomb.tres") as SkillData
+	var low := FirebombSkill.cast(commander, bomb, 1, 1.0, Vector3(5, 0, 0))
+	low.set_physics_process(false)
+	enemy.health.hp = enemy.health.max_hp
+	low.tick(1.0)
+	var zone_hit := enemy.health.max_hp - enemy.health.hp
+	assert_true(zone_hit > 0 and enemy.burn_timer == 0.0, "the low tier only burns the ground: no fire on the enemy")
+	low.free()
+	enemy.health.hp = enemy.health.max_hp
+	var high := FirebombSkill.cast(commander, bomb, 1, 1.0, Vector3(5, 0, 0), true)
+	high.set_physics_process(false)
+	high.tick(1.0)
+	var fire := DamageInfo.skill_hit(bomb.get_tier_value(&"burn_damage", 1, true), 1.0, bomb.damage_type, commander, Vector3.ZERO, true)
+	assert_true(is_equal_approx(enemy.burn_timer, 3.0) and is_equal_approx(enemy.burn_per_tick, fire.raw / 3.0),
+			"the high tier sets it on fire: burn_damage over 3 s (%.1f a second)" % enemy.burn_per_tick)
+	var after_tick := enemy.health.hp
+	high.free()
+	enemy._tick_status(3.0)
+	assert_true(enemy.health.hp < after_tick, "the fire keeps hurting once the zone is gone")
+	enemy.free()
+	commander.free()
+	await get_tree().process_frame
+
+
 func test_firebomb() -> void:
 	print("\n[GROUP 5] Firebomb: 4 ticks of 12, XP flag, skill damage bonus, Bulwark")
 	var commander := _new_commander()
@@ -658,7 +690,15 @@ func test_pushes() -> void:
 	GroundPoundSkill.cast(commander, pound, 1, 1.0)
 	assert_true(is_equal_approx(near._nudge_offset.length(), 2.0), "the low tier Ground Pound pushes 2 m")
 	near._nudge_offset = Vector3.ZERO
+	var hits: Array[int] = []
+	var on_hit := func(amount: int, _info: DamageInfo) -> void: hits.append(amount)
+	near.health.damaged.connect(on_hit)
+	near.health.hp = near.health.max_hp
 	GroundPoundSkill.cast(commander, pound, 1, 1.0, true)
+	near.health.damaged.disconnect(on_hit)
+	var share := pound.get_value(&"wave_damage", 1) / pound.get_value(&"damage", 1)
+	assert_true(hits.size() == 2 and absi(hits[1] - roundi(hits[0] * share)) <= 1,
+			"the high tier hits twice: the low tier's slam, then the shockwave at its own share (%s)" % [hits])
 	assert_true(is_equal_approx(near._nudge_offset.length(), pound.get_tier_value(&"radius", 1, true) + TimedSkill.PUSH_OUT_MARGIN - 2.0),
 			"the high tier Ground Pound pushes out past its circle")
 	near._nudge_offset = Vector3.ZERO

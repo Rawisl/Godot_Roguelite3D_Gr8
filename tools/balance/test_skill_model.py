@@ -46,11 +46,23 @@ class SkillModelTests(unittest.TestCase):
 
     def test_fit_scales_one_tier_to_its_rank(self):
         values = {"damage": [100.0, 100.0, 100.0], "radius": [3.0, 3.0, 3.0]}
-        rows = skill_model.fit(values, "ground_pound", {"ground_pound": 0}, self.targets)
-        self.assertEqual(rows["damage"][0], skill_model._round_damage(self.targets["dps"][0] * self.cooldowns[0]))
-        self.assertEqual(rows["damage_high"][0], skill_model._round_damage(self.targets["dps"][1] * self.cooldowns[1]))
+        rows = skill_model.fit(values, "sky_blade", {"sky_blade": 0}, self.targets)
+        busy = skill_model.busy_seconds("sky_blade", False)
+        self.assertEqual(rows["damage"][0], skill_model._round_damage(self.targets["dps"][0] * (self.cooldowns[0] + busy) / 2))
+        self.assertEqual(rows["damage_high"][0], skill_model._round_damage(self.targets["dps"][1] * (self.cooldowns[1] + busy) / 2))
         self.assertEqual(rows["radius"], [self.targets["radius"][0]] * 3)
         self.assertEqual(rows["radius_high"], [self.targets["radius"][1]] * 3)
+
+    def test_ground_pound_high_tier_keeps_the_low_slam(self):
+        values = {"damage": [100.0, 100.0, 100.0], "damage_high": [500.0, 500.0, 500.0],
+                  "wave_damage": [1.0, 1.0, 1.0], "radius": [3.0, 3.0, 3.0]}
+        rows = skill_model.fit(values, "ground_pound", {"ground_pound": 0}, self.targets)
+        self.assertNotIn("damage_high", rows)
+        slam = rows["damage"]
+        self.assertEqual(slam[0], skill_model._round_damage(self.targets["dps"][0] * self.cooldowns[0]))
+        for level, growth in zip((1, 2, 3), self.targets["growth"]):
+            want = self.targets["dps"][1] * growth * self.cooldowns[1]
+            self.assertAlmostEqual(slam[level - 1] + rows["wave_damage"][level - 1], want, delta=5)
 
     def test_blade_rain_cycle_waits_for_the_swords(self):
         self.assertAlmostEqual(skill_model.busy_seconds("blade_rain", False), 6.2)

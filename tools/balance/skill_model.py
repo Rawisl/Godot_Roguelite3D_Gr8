@@ -91,8 +91,12 @@ def cast_damage(skill: str, values: dict, level: int, high: bool) -> float:
         case "sword_wave":
             return v("damage") * (2 if high else 1)
         case "firebomb":
+            # The high tier's burn (burn_damage) is a bonus on top of the rank's damage per second.
             return v("dps") * round(v("duration"))
-        case "ground_pound" | "vortex_pull" | "gravity_well":
+        case "ground_pound":
+            # The high tier's shockwave is a second hit after the slam.
+            return v("damage") + (v("wave_damage") if high else 0.0)
+        case "vortex_pull" | "gravity_well":
             return v("damage")
         case "sky_blade":
             return 2 * v("damage")
@@ -157,7 +161,7 @@ DAMAGE_KEYS = {
     "whirlwind": (("damage",), ("damage", "wave_damage")),
     "sword_wave": (("damage",), ("damage",)),
     "firebomb": (("dps",), ("dps",)),
-    "ground_pound": (("damage",), ("damage",)),
+    "ground_pound": (("damage",), ("damage", "wave_damage")),
     "sky_blade": (("damage",), ("damage",)),
     "blade_tempest": (("whirl_damage", "wave_damage"), ("whirl_damage", "wave_damage")),
     "triple_dash": (("slash_damage", "ring_damage"), ("slash_damage", "ring_damage")),
@@ -165,6 +169,9 @@ DAMAGE_KEYS = {
     "gravity_well": (("damage",), ("damage",)),
     "blade_rain": (("damage", "launch_damage"), ("damage", "crack_damage", "big_damage")),
 }
+# Damage keys the high tier reads from the low tier's row (its first hit is the low tier's); the
+# tier's other keys make up the rest of its damage per second.
+SHARED_KEYS = {"ground_pound": ("damage",)}
 # Triple Dash's slashes open this many degrees on its low and high tier.
 DASH_CONE = (90.0, 135.0)
 
@@ -176,6 +183,8 @@ def _round_damage(number: float) -> float:
 
 def _row_key(skill: str, key: str, high: bool) -> str:
     low_keys = DAMAGE_KEYS[skill][0]
+    if key in SHARED_KEYS.get(skill, ()):
+        return key
     return f"{key}_high" if high and (key in low_keys or key in AREA_ROW_KEYS) else key
 
 
@@ -191,23 +200,35 @@ def fit(values: dict[str, list[float]], skill: str, tiers: dict[str, int], targe
     tier whose rows already meet it within the tolerance keeps them, so a second run changes nothing."""
     rows: dict[str, list[float]] = {}
     cooldowns = targets["cooldown"]
+    shared = SHARED_KEYS.get(skill, ())
+    # A shared key has no "_high" row: the high tier reads the low tier's.
+    values = {key: levels for key, levels in values.items() if key not in {f"{name}_high" for name in shared}}
     for high in (False, True):
         rank = rank_of(skill, tiers, high)
         keys = DAMAGE_KEYS[skill][1 if high else 0]
-        if _meets(skill, values, high, tiers, targets):
-            for key in keys:
+        scaled = [key for key in keys if not (high and key in shared)]
+        if _meets(skill, {**values, **rows}, high, tiers, targets):
+            for key in scaled:
                 rows[_row_key(skill, key, high)] = list(values[_row_key(skill, key, high)])
-            keys = ()
-        current = {key: value(values, key, 1, high) for key in keys}
-        trial = dict(values)
-        for key in keys:
-            trial[_row_key(skill, key, high)] = [current[key]] * 3
-        base = cast_damage(skill, trial, 1, high) if keys else 1.0
+            scaled = []
+        current = {key: value(values, key, 1, high) if _row_key(skill, key, high) in values
+                   else value(values, key, 1, False) for key in scaled}
+        trial = {**values, **rows}
         cycle = cooldowns[rank] + busy_seconds(skill, high)
-        for key in keys:
-            rows[_row_key(skill, key, high)] = [
-                _round_damage(current[key] * targets["dps"][rank] * growth * cycle / base)
-                for growth in targets["growth"]]
+        new_rows = {key: [] for key in scaled}
+        for level, growth in zip((1, 2, 3), targets["growth"]):
+            # Shared keys are fixed; the scaled keys keep their ratio and make up the rest.
+            for key in scaled:
+                trial[_row_key(skill, key, high)] = [current[key]] * 3
+            full = cast_damage(skill, trial, level, high)
+            for key in scaled:
+                trial[_row_key(skill, key, high)] = [0.0] * 3
+            fixed = cast_damage(skill, trial, level, high)
+            factor = (targets["dps"][rank] * growth * cycle - fixed) / (full - fixed) if full > fixed else 0.0
+            for key in scaled:
+                new_rows[key].append(_round_damage(current[key] * factor))
+        for key in scaled:
+            rows[_row_key(skill, key, high)] = new_rows[key]
         if skill in RADIUS_KEYS:
             rows[_row_key(skill, RADIUS_KEYS[skill], high)] = [targets["radius"][rank]] * 3
         if skill in LINE_KEYS:
@@ -264,7 +285,8 @@ def apply(book, tiers: dict[str, int]) -> list[str]:
     active_rows = []
     for skill, values in grouped.items():
         fitted = fit(values, skill, tiers, targets)
-        merged = {key: levels for key, levels in values.items() if key != "cooldown"}
+        stale = {"cooldown"} | {f"{name}_high" for name in SHARED_KEYS.get(skill, ())}
+        merged = {key: levels for key, levels in values.items() if key not in stale}
         merged.update(fitted)
         for key in sorted(merged):
             for level in (1, 2, 3):

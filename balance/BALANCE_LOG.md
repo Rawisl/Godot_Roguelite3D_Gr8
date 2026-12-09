@@ -267,6 +267,9 @@ Damage mỗi giây cấp 1 theo `tools/balance/skill_model.py` (cd cũ theo cấ
 | Thi triển Kiếm Vũ, Lốc Hút, Trọng Lực Cầu | `commander.gd` | giữ chỉ huy 6.2 s (Kiếm Vũ, click phóng kiếm), 3 s, 3 s | tới khi đủ 12 kiếm (1.2 s, click không còn kết thúc chiêu), 0.5 s, tới khi quả cầu đủ cỡ (0.5 s) |
 | Dodge | `commander.gd` | ngắt chiêu và mất hiệu ứng (gom gió, Toàn Phong Bạo, Kiếm Vũ) | ngắt phần thi triển, hiệu ứng chạy tiếp; riêng Tam Liên Đột và Thiên Đao Giáng vẫn mất |
 | Lốc Hút | `vortex_pull_skill.gd` | vòng theo chỉ huy, giảm 90% sát thương nhận khi hút | vòng ở chỗ gọi, bỏ giảm sát thương |
+| Bom lửa rank B | sheet `skills` (`burn_damage` 60 / 78 / 96, `burn_duration` 3) | chỉ có damage vùng cháy | thêm thiêu đốt mỗi nhịp, cháy tiếp 3 s sau khi rời vùng; damage vùng giữ nguyên |
+| Chấn Địa rank B | `ground_pound_skill.gd`, sheet `skills` (`wave_damage` 90 / 115 / 145, mới) | một đòn `damage_high` rồi đẩy | đòn đập bằng damage bản C, rồi shockwave là đòn riêng trước khi đẩy; tổng vẫn khớp dps rank B |
+| VFX quả cầu Trọng Lực Cầu | `skill_area_fx.gd` (`well_sphere_radius`, `well_height`) | 3 m, tâm cao 3.3 m | 1.8 m, tâm cao 2.1 m; vùng đánh không đổi |
 | Đồng hồ enrage | `boss_timer.gd` | đếm từ lúc vào BOSS_COMBAT | đếm từ lúc boss mất máu lần đầu |
 | Tam Liên Đột | `triple_dash_skill.gd` (`DASH_GAP`) | lướt cách nhau 0.4 s, chỉ bất tử lúc lướt | 0.25 s, bất tử cả chiêu |
 | Shockwave Toàn Phong Trảm (high tier) | `whirlwind_skill.gd` | 0.25 s sau khi dùng | sau khi vòng kiếm mờ hẳn (thi triển + 0.2 s), đòn riêng |

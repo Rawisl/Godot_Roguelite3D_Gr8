@@ -292,8 +292,8 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 ## The well goes where the cursor is, at most this many metres (flat on the floor) from the caster.
 @export var well_cast_range := 13.0
 ## The sphere: its full radius in metres and the height of its centre over the cast point.
-@export var well_sphere_radius := 3.0
-@export var well_height := 3.3
+@export var well_sphere_radius := 1.8
+@export var well_height := 2.1
 ## High tier: the sphere, its height, the arcs and the rubble are this much bigger.
 @export var well_high_scale := 1.3
 ## It pops in at well_pop_in from well_pop_scale of its size and reaches full size at well_full.

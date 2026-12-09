@@ -17,7 +17,7 @@ const NUMBERS := {
 	},
 	&"firebomb": {
 		&"dps": [60.0, 75.0, 90.0], &"duration": [4.0, 4.0, 4.0], &"radius": [2.5, 3.0, 3.5],
-		&"radius_high": [3.75, 4.5, 5.25],
+		&"radius_high": [3.75, 4.5, 5.25], &"burn_damage": [60.0, 78.0, 96.0], &"burn_duration": [3.0, 3.0, 3.0],
 	},
 	&"blade_tempest": {
 		&"radius": [3.0, 3.0, 3.0], &"radius_high": [3.9, 3.9, 3.9], &"range": [4.0, 4.0, 4.0],
@@ -25,7 +25,7 @@ const NUMBERS := {
 		&"whirl_damage": [125.0, 125.0, 125.0], &"width": [4.0, 4.0, 4.0],
 	},
 	&"ground_pound": {
-		&"damage": [200.0, 250.0, 300.0], &"radius": [4.5, 4.5, 4.5],
+		&"damage": [200.0, 250.0, 300.0], &"radius": [4.5, 4.5, 4.5], &"wave_damage": [100.0, 125.0, 150.0],
 	},
 	&"vortex_pull": {
 		&"damage": [290.0, 345.0, 390.0], &"damage_high": [365.0, 395.0, 470.0], &"radius": [6.5, 6.5, 6.5],
