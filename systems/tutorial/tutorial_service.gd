@@ -7,7 +7,9 @@ extends Node
 ##   build a tower and start wave 1, finish the enemy with the commander, speed the game up to x2
 ##   and back to x1, buy a skill and use it (a passive or stat card: see what it raised in the
 ##   character panel), walk into the quarter through the gate, buy a potion, buy a
-##   scroll, drink the potion, read the scroll outside the walls to come back.
+##   scroll, repair a boss weapon at the smithy three times (a little worn, worn by more than one
+##   Mithril mends, broken), drink the potion, then, put back outside the walls, read the scroll to
+##   come back.
 ## Each step is the first one not done yet, so doing something early simply skips that step later.
 ## The countdown waits for the first tower, and once wave 1 is over no other wave comes. When every
 ## step is done the run pauses on the finish card; its button (or Skip at any time) saves
@@ -28,15 +30,22 @@ const VIEW_STATS := &"view_stats"
 const TOWN := &"town"
 const BUY_POTION := &"buy_potion"
 const BUY_SCROLL := &"buy_scroll"
+## The smithy, on a boss weapon the tutorial hands over worn: by less than one Mithril mends, by
+## more, then broken.
+const REPAIR_SMALL := &"repair_small"
+const REPAIR_BIG := &"repair_big"
+const REPAIR_BROKEN := &"repair_broken"
 const USE_POTION := &"use_potion"
 const USE_SCROLL := &"use_scroll"
 ## Every step is done: the finish card is up.
 const DONE := &"done"
 const OFF := &""
 ## The steps the player is told about, in order; the hint shows "step n of this many".
-const STEPS: Array[StringName] = [BUILD, FIGHT, SPEED, SPEED_BACK, SKILL, USE_SKILL, TOWN, BUY_POTION, BUY_SCROLL, USE_POTION, USE_SCROLL]
+const STEPS: Array[StringName] = [BUILD, FIGHT, SPEED, SPEED_BACK, SKILL, USE_SKILL, TOWN, BUY_POTION, BUY_SCROLL,
+	REPAIR_SMALL, REPAIR_BIG, REPAIR_BROKEN, USE_POTION, USE_SCROLL]
 ## Steps that wait on the player alone, so they are reminded after a while.
-const REMINDED: Array[StringName] = [BUILD, SPEED, SPEED_BACK, SKILL, USE_SKILL, VIEW_STATS, TOWN, BUY_POTION, BUY_SCROLL, USE_POTION, USE_SCROLL]
+const REMINDED: Array[StringName] = [BUILD, SPEED, SPEED_BACK, SKILL, USE_SKILL, VIEW_STATS, TOWN, BUY_POTION, BUY_SCROLL,
+	REPAIR_SMALL, REPAIR_BIG, REPAIR_BROKEN, USE_POTION, USE_SCROLL]
 ## Keyboard actions of the run the tutorial holds back: during a step only the ones it lists in
 ## STEP_KEYS work (pause always does). Mouse clicks are held back by TutorialSpotlight instead,
 ## outside the place the step points at.
@@ -54,12 +63,19 @@ const STEP_KEYS := {
 	TOWN: MOVE + [&"interact"],
 	BUY_POTION: MOVE + [&"interact"],
 	BUY_SCROLL: MOVE + [&"interact"],
+	REPAIR_SMALL: MOVE + [&"interact"],
+	REPAIR_BIG: MOVE + [&"interact"],
+	REPAIR_BROKEN: MOVE + [&"interact"],
 	USE_POTION: [&"use_potion"],
 	USE_SCROLL: [&"use_scroll"],
 }
 const WALK_OUT: Array[StringName] = MOVE + [&"interact"]
 ## Share of max HP the commander is left with when the potion step starts, so the potion can be drunk.
 const POTION_STEP_HP := 0.55
+## The boss weapon the repair steps hand over, and the durability it has lost at the start of each:
+## less than one Mithril mends, more than that, and all of it (-1).
+const REPAIR_WEAPON := &"burn"
+const REPAIR_LOSS := {REPAIR_SMALL: 4, REPAIR_BIG: 25, REPAIR_BROKEN: -1}
 
 @export var enabled: bool = true
 ## How far from the commander, toward the enemy lanes, the tutorial's enemy appears.
@@ -68,8 +84,8 @@ const POTION_STEP_HP := 0.55
 var step: StringName = OFF
 var _step_since := 0.0
 ## What the player has done so far: tower, wave, kill, wave_over, fast, slow, skill, passive,
-## skill_used, town,
-## potion_bought, scroll_bought, potion_used, recalled.
+## skill_used, town, potion_bought, scroll_bought, repair_small, repair_big, repair_broken,
+## potion_used, recalled.
 var _done := {}
 ## Where the commander is and what it carries, to tell a purchase from a potion drunk.
 var _in_town := false
@@ -94,6 +110,7 @@ func _ready() -> void:
 	EventBus.town_state_changed.connect(_on_town_state_changed)
 	EventBus.supplies_changed.connect(_on_supplies_changed)
 	EventBus.potion_used.connect(_mark.bind(&"potion_used"))
+	EventBus.weapon_repaired.connect(_on_weapon_repaired)
 	EventBus.scroll_travel_arrived.connect(_mark.bind(&"recalled"))
 	set_process(false)
 
@@ -236,6 +253,9 @@ func _next_step() -> StringName:
 		return BUY_POTION
 	if not _done.has(&"scroll_bought"):
 		return BUY_SCROLL
+	for repair: StringName in [REPAIR_SMALL, REPAIR_BIG, REPAIR_BROKEN]:
+		if not _done.has(repair):
+			return repair
 	if not _done.has(&"potion_used"):
 		return USE_POTION
 	if not _done.has(&"recalled"):
@@ -263,8 +283,12 @@ func _refresh() -> void:
 	match next:
 		BUY_POTION:
 			_top_up_gold()
+		REPAIR_SMALL, REPAIR_BIG, REPAIR_BROKEN:
+			_wear_weapon(next)
 		USE_POTION:
 			_wound_commander()
+		USE_SCROLL:
+			_send_out()
 
 
 ## The stall must be affordable here, whatever wave 1 paid.
@@ -275,6 +299,43 @@ func _top_up_gold() -> void:
 	var needed := TownSupplies.price(TownSupplies.POTION) + TownSupplies.price(TownSupplies.SCROLL)
 	if gold.gold < needed:
 		gold.add(needed - gold.gold, true, false)
+
+
+## Hands over the boss weapon if it is not owned yet, wears it by the step's loss, and gives just the
+## Mithril that mends it in full.
+func _wear_weapon(repair_step: StringName) -> void:
+	var run := get_tree().get_first_node_in_group(&"run_state") as RunState
+	if run == null:
+		return
+	run.grant_weapon(REPAIR_WEAPON)
+	var max_value := run.get_max_durability(REPAIR_WEAPON)
+	var loss: int = REPAIR_LOSS[repair_step]
+	run.weapon_durability[REPAIR_WEAPON] = 0 if loss < 0 else maxi(0, max_value - loss)
+	# A broken weapon cannot be held: the commander takes the base sword back, as in a real run.
+	if run.is_weapon_broken(REPAIR_WEAPON) and run.equipped_weapon == REPAIR_WEAPON:
+		run.equip_weapon(RunState.BASE_WEAPON)
+	EventBus.weapon_durability_changed.emit(REPAIR_WEAPON, run.get_durability(REPAIR_WEAPON), max_value)
+	var cost := run.repair_full_cost(REPAIR_WEAPON)
+	if run.mithril < cost:
+		run.add_mithril(cost - run.mithril)
+
+
+## A repair step is done once the weapon is whole again, by +10 presses or by the full repair.
+func _on_weapon_repaired(id: StringName, value: int) -> void:
+	var run := get_tree().get_first_node_in_group(&"run_state") as RunState
+	if id != REPAIR_WEAPON or run == null or value < run.get_max_durability(id):
+		return
+	if step in REPAIR_LOSS:
+		_mark(step)
+
+
+## The scroll is read outside the walls: the step puts the commander out there instead of making
+## the player walk back through the gate.
+func _send_out() -> void:
+	var commander := get_tree().get_first_node_in_group(&"commander")
+	var town := commander.get(&"town_state") as TownState if commander != null else null
+	if town != null and town.in_town:
+		town.leave()
 
 
 ## A potion is refused at full HP, so the potion step starts with the commander hurt.

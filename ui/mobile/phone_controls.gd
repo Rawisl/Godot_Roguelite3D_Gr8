@@ -8,17 +8,11 @@ const RIM := Color("#e5c381")
 const PLATE := Color(0.09, 0.075, 0.065, 0.68)
 const TOOLS := [&"slot_highlight_toggle", &"character_status"]
 const WOOD_THEME := preload("res://ui/screens/wood_theme_vi.tres")
-## Real seconds the interact button must be held before it walks through a gate or opens a stall,
-## so a finger passing over it does not.
-const HOLD_TIME := 0.5
 
 var _cry := Vector2.ZERO
-## The interact button: where it sits, its phone.interact.* label (empty while hidden), and when
-## the finger on it went down (msec, -1 while not held) and whether that hold already fired.
+## The interact button: where it sits and its phone.interact.* label (empty while hidden).
 var _interact := Vector2.ZERO
 var _interact_label: StringName = &""
-var _hold_from := -1.0
-var _hold_fired := false
 var _aim_slot := -1
 var _aim_origin := Vector2.ZERO
 var _aim_drag := Vector2.ZERO
@@ -266,8 +260,6 @@ func _draw() -> void:
 	_disc(_dash, 69, &"dodge")
 	if not _interact_label.is_empty():
 		_disc(_interact, 66, &"interact")
-		if _hold_from >= 0:
-			draw_arc(_interact, 66 * _factor, -PI * 0.5, -PI * 0.5 + TAU * _hold_progress(), 48, RIM, 8 * _factor, true)
 		var label_size := maxi(1, roundi(30 * _factor))
 		var label_font := get_theme_default_font()
 		var lines := tr(_interact_label).split(" ", false, 1)
@@ -361,8 +353,7 @@ func _gui_input(event: InputEvent) -> void:
 		&"walk":
 			_move(event.position)
 		&"interact":
-			_hold_from = TimeManager.real_time
-			_hold_fired = false
+			_press_action(&"interact")
 		&"skill_1", &"skill_2", &"skill_3":
 			_aim_slot = SKILLS.find(action)
 			_aim_origin = get_global_transform().affine_inverse() * _skills.get_child(_aim_slot).get_global_rect().get_center()
@@ -427,8 +418,6 @@ func _input(event: InputEvent) -> void:
 		_fingers.erase(event.index)
 		if action == &"walk":
 			_set_axis(Vector2.ZERO)
-		elif action == &"interact":
-			_hold_from = -1
 		elif action in SKILLS:
 			var commander := get_tree().get_first_node_in_group(&"commander")
 			if not event.canceled and not _cancel_skill and commander != null:
@@ -521,7 +510,6 @@ func _set_axis(axis: Vector2) -> void:
 
 func _reset() -> void:
 	_tools.hide()
-	_hold_from = -1
 	_aim_slot = -1
 	if _weapon_tween:
 		_weapon_tween.kill()
@@ -534,23 +522,15 @@ func _reset() -> void:
 	_fingers.clear()
 	queue_redraw()
 
-## Shows the interact button by a gate or a stall, and fires interact once it is held long enough.
+## Shows the interact button by a gate or a stall; one tap on it walks through or opens the stall.
 func _process(_delta: float) -> void:
 	var label := _interact_now()
 	if label != _interact_label:
 		_interact_label = label
-		if label.is_empty():
-			_hold_from = -1
 		queue_redraw()
-	if _hold_from < 0 or _hold_fired:
-		return
-	if _hold_progress() >= 1.0:
-		_hold_fired = true
-		_press_action(&"interact")
-	queue_redraw()
 
 
-## The label of what holding the button would do now, empty when there is nothing in reach.
+## The label of what tapping the button would do now, empty when there is nothing in reach.
 func _interact_now() -> StringName:
 	if not is_visible_in_tree() or TimeManager.is_paused or ScreenManager.has_dialog():
 		return &""
@@ -569,10 +549,6 @@ func interact_rect() -> Rect2:
 		return Rect2()
 	var half := Vector2.ONE * 66 * _factor
 	return get_global_transform() * Rect2(_interact - half, half * 2)
-
-
-func _hold_progress() -> float:
-	return clampf((TimeManager.real_time - _hold_from) / HOLD_TIME, 0.0, 1.0)
 
 
 func _notification(what: int) -> void:

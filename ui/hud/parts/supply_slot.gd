@@ -30,7 +30,13 @@ func _has_point(point: Vector2) -> bool:
 func show_count(count: int) -> void:
 	_count.text = "×%d" % count
 	disabled = count <= 0
-	_icon.modulate = Color(1, 1, 1, 0.35) if disabled else Color.WHITE
+	# On a phone the slot is small and has no key badge, so an empty one keeps its picture clear.
+	_icon.modulate = Color(1, 1, 1, empty_alpha()) if disabled else Color.WHITE
+
+
+## How much of the icon an empty slot shows.
+static func empty_alpha() -> float:
+	return 0.8 if PhoneInput.enabled else 0.35
 
 
 ## ratio is the share of the cast still to run; 0 hides the wedge.

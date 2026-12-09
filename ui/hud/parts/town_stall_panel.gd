@@ -69,6 +69,9 @@ func _ready() -> void:
 	_close_key.text = key_text(&"pause")
 	_close_hint.text = tr(&"hud.stall.close_hint")
 	_close.pressed.connect(hide)
+	# A phone has no Esc key to point at: the close button is there.
+	if PhoneInput.enabled:
+		_close_hint.get_parent().hide()
 	if shop:
 		for item in TownSupplies.ITEMS:
 			var row := _add_row(item, [&"Buy"])
@@ -130,13 +133,20 @@ func window_rect() -> Rect2:
 	return (get_node(^"Window") as Control).get_global_rect()
 
 
-## Moves the window sideways from the middle of the screen by x pixels (0 puts it back), so a
-## card beside it stays readable.
-func shift_window(x: float) -> void:
+## The window's own width, before any zoom from shift_window.
+func window_width() -> float:
+	return (get_node(^"Window") as Control).size.x
+
+
+## Moves the window sideways from the middle of the screen by x pixels and zooms it round its
+## middle (0 and 1 put it back), so a card beside it stays readable on a narrow screen too.
+func shift_window(x: float, zoom := 1.0) -> void:
 	var window := get_node(^"Window") as Control
 	var half := window.custom_minimum_size.x * 0.5
 	window.offset_left = -half + x
 	window.offset_right = half + x
+	window.pivot_offset = window.size * 0.5
+	window.scale = Vector2.ONE * zoom
 
 
 ## The row of an item or a weapon, null when the panel has none.

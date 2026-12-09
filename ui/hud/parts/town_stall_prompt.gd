@@ -85,7 +85,7 @@ func _process(delta: float) -> void:
 	_lead_to_market(area, camera, delta)
 
 
-## True while a stall can be opened: the key, or the phone's hold button, works now.
+## True while a stall can be opened: the key, or the phone's interact button, works now.
 func can_interact() -> bool:
 	return _text.visible
 

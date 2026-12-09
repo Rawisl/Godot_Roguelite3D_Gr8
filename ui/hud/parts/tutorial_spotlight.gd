@@ -42,6 +42,8 @@ extends Control
 ## The commander's portrait next to the status bars; with them it opens the character panel.
 @export var avatar: Control
 @export var character_panel: Control
+## The HUD's row of active skill cells, on the phone too: the skill step rings the one just picked.
+@export var active_slots: Control
 
 @onready var _ring: Panel = %Ring
 @onready var _ring2: Panel = %Ring2
@@ -58,6 +60,9 @@ var _has_target := false
 var _panel_opened_at := -1.0
 var _shader: ShaderMaterial
 var _last_step: StringName = &""
+## The card picked in the skill step, and the active skills in slot order, to find its cell.
+var _picked_skill: StringName = &""
+var _active_ids: Array = []
 
 
 func _ready() -> void:
@@ -69,6 +74,8 @@ func _ready() -> void:
 		set_process(false)
 		return
 	_service.step_changed.connect(_on_step_changed)
+	EventBus.reward_picked.connect(func(card_id: StringName, _kind: StringName, _level: int) -> void: _picked_skill = card_id)
+	EventBus.skill_slots_changed.connect(func(active: Array, _passive: Array, _levels: Dictionary) -> void: _active_ids = active)
 	if character_panel != null:
 		character_panel.visibility_changed.connect(_on_character_panel_toggled)
 
@@ -80,10 +87,11 @@ func _on_step_changed(step: StringName) -> void:
 		character_panel.hide()
 	if _last_step == TutorialService.SKILL and step != TutorialService.SKILL and reward_pick != null:
 		reward_pick.call(&"collapse")
-	if _last_step == TutorialService.BUY_SCROLL and step != TutorialService.BUY_SCROLL:
-		for panel: Control in [shop_panel, smithy_panel]:
-			if panel != null:
-				panel.hide()
+	# The shop closes after the scroll is bought, the smithy after the last repair.
+	if _last_step == TutorialService.BUY_SCROLL and step != TutorialService.BUY_SCROLL and shop_panel != null:
+		shop_panel.hide()
+	if _last_step == TutorialService.REPAIR_BROKEN and step != TutorialService.REPAIR_BROKEN and smithy_panel != null:
+		smithy_panel.hide()
 	_last_step = step
 
 
@@ -157,6 +165,8 @@ func _target_rect() -> Rect2:
 			return _rect_of(speed_buttons)
 		TutorialService.SKILL:
 			return _drawer_rect()
+		TutorialService.USE_SKILL:
+			return _picked_cell_rect()
 		TutorialService.VIEW_STATS:
 			if _shown(character_panel):
 				return _rect_of(character_panel)
@@ -169,6 +179,10 @@ func _target_rect() -> Rect2:
 			return _shop_rect(TownSupplies.POTION)
 		TutorialService.BUY_SCROLL:
 			return _shop_rect(TownSupplies.SCROLL)
+		TutorialService.REPAIR_SMALL:
+			return _smithy_rect(&"Repair")
+		TutorialService.REPAIR_BIG, TutorialService.REPAIR_BROKEN:
+			return _smithy_rect(&"RepairFull")
 		TutorialService.USE_POTION:
 			# Second ring: the commander's health on the top left, which the potion fills.
 			_second = _status_rect()
@@ -221,9 +235,31 @@ func _hold_button_rect() -> Rect2:
 	return get_global_transform().affine_inverse() * (controls.call(&"interact_rect") as Rect2)
 
 
+## The open smithy window, with a second ring on the button the step presses. Before that, the
+## smithy itself, and on a phone the button held to open it.
+func _smithy_rect(button: StringName) -> Rect2:
+	if _shown(smithy_panel):
+		var press := smithy_panel.call(&"get_button", TutorialService.REPAIR_WEAPON, button) as Control
+		if press != null and press.is_visible_in_tree():
+			_second = _rect_of(press)
+		return _window_of(smithy_panel)
+	if stall_prompt == null:
+		return Rect2()
+	_second = _hold_button_rect()
+	return _world_rect(stall_prompt.stall_front(TownArea.STALL_SMITHY), stall_hole)
+
+
 ## A stall panel's window, in this control's pixels.
 func _window_of(panel: Control) -> Rect2:
 	return get_global_transform().affine_inverse() * (panel.call(&"window_rect") as Rect2)
+
+
+## The cell of the skill picked in the skill step; empty when it is not on the bar.
+func _picked_cell_rect() -> Rect2:
+	var index := _active_ids.find(_picked_skill)
+	if active_slots == null or index < 0 or index >= active_slots.get_child_count():
+		return Rect2()
+	return _rect_of(active_slots.get_child(index) as Control)
 
 
 func _drawer_rect() -> Rect2:

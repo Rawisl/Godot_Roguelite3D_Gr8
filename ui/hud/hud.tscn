@@ -367,7 +367,7 @@ active_slots = NodePath("../SkillBar/ActiveRow")
 avatar = NodePath("../XpBar")
 layout_mode = 1
 
-[node name="TutorialSpotlight" parent="Root" node_paths=PackedStringArray("start_button", "speed_buttons", "reward_pick", "supplies_bar", "build_panel", "shop_panel", "smithy_panel", "stall_prompt", "commander_status", "avatar", "character_panel") instance=ExtResource("61_spot")]
+[node name="TutorialSpotlight" parent="Root" node_paths=PackedStringArray("start_button", "speed_buttons", "reward_pick", "supplies_bar", "build_panel", "shop_panel", "smithy_panel", "stall_prompt", "commander_status", "avatar", "character_panel", "active_slots") instance=ExtResource("61_spot")]
 layout_mode = 1
 start_button = NodePath("../StartWaveButton")
 speed_buttons = NodePath("../SpeedButtons")
@@ -378,6 +378,7 @@ shop_panel = NodePath("../ShopPanel")
 smithy_panel = NodePath("../SmithyPanel")
 stall_prompt = NodePath("../TownStallPrompt")
 commander_status = NodePath("../CommanderStatus")
+active_slots = NodePath("../SkillBar/ActiveRow")
 avatar = NodePath("../XpBar")
 character_panel = NodePath("../DrawerMotion/Dock/CharacterPanel")
 

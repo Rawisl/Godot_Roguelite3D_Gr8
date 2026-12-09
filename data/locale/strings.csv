@@ -476,15 +476,24 @@ tutorial.buy_potion.action,Mua một bình máu
 tutorial.buy_potion.where,"Tới sạp hàng trong chợ, bấm E để mở sạp.\nBấm Mua ở dòng Bình máu."
 tutorial.buy_scroll.action,Mua một cuộn dịch chuyển
 tutorial.buy_scroll.where,Bấm Mua ở dòng Cuộn dịch chuyển trong sạp
+tutorial.repair_small.action,Sửa kiếm mòn ít
+tutorial.repair_small.where,"Bạn vừa nhận Xích Tiêu Kiếm của boss, mất 4 độ bền.\nVũ khí của boss mòn dần mỗi lần chỉ huy hạ địch.\nTới lò rèn, bấm E mở lò rồi bấm +10 độ bền.\nMất dưới 10 thì 1 Mithril là sửa đầy."
+tutorial.repair_big.action,Sửa kiếm mòn nhiều
+tutorial.repair_big.where,Kiếm giờ mất 25 độ bền.\nMỗi lần bấm +10 độ bền tốn 1 Mithril.\nBấm Sửa toàn bộ để trả một lần cho đầy.
+tutorial.repair_broken.action,Sửa kiếm đã gãy
+tutorial.repair_broken.where,"Kiếm hết sạch độ bền nên đã gãy.\nKiếm gãy thì chỉ huy cầm kiếm thường.\nBấm Sửa toàn bộ để dùng lại được."
 tutorial.use_potion.action,Uống bình máu
 tutorial.use_potion.where,"Chỉ huy đang mất máu.\nBấm H hoặc ô bình máu ở dưới màn hình.\nDùng được ở mọi nơi, cả trong chợ."
 tutorial.use_scroll.action,Niệm cuộn về thành
-tutorial.use_scroll.where,"Bấm X hoặc ô cuộn ở dưới màn hình.\nĐứng yên tới khi niệm xong, bị đánh là ngắt.\nCuộn đưa chỉ huy từ ngoài trận về thẳng chợ."
+tutorial.use_scroll.where,"Chỉ huy đã được đưa ra ngoài thành.\nBấm X hoặc ô cuộn ở dưới màn hình.\nĐứng yên tới khi niệm xong, bị đánh là ngắt."
 tutorial.use_scroll.where_inside,"Cuộn chỉ niệm được ngoài thành.\nĐi ra khỏi cổng trước, rồi mới bấm X."
 tutorial.key.pick_card,Chọn thẻ
 tutorial.key.character,Bảng nhân vật
 tutorial.key.stall,Mở sạp hàng
 tutorial.key.buy,Bấm Mua
+tutorial.key.smithy,Mở lò rèn
+tutorial.key.repair_one,Bấm +10 độ bền
+tutorial.key.repair_all,Bấm Sửa toàn bộ
 tutorial.key.speed,Đổi tốc độ
 tutorial.done.title,Hoàn thành hướng dẫn
 tutorial.done.body,"Bạn đã nắm đủ cách chơi.\nTrận chính bắt đầu lại từ đợt 1.\nThành, vàng và kỹ năng đều làm mới."
@@ -1342,16 +1351,19 @@ phone.hint.speed_back,Chạm nút tốc độ thêm vài lần tới khi về x1
 phone.hint.skill,"Chạm ngăn ở cạnh dưới màn hình rồi chọn một thẻ.\nThẻ đầu tiên miễn phí, sau đó trả bằng vàng."
 phone.hint.use_skill,"Kỹ năng vừa mua nằm quanh nút kiếm.\nGiữ ô kỹ năng, kéo để ngắm rồi thả để tung.\nDùng xong phải chờ hồi chiêu."
 phone.hint.view_stats,"Kỹ năng bị động và thẻ chỉ số không cần bấm.\nChúng tự tăng máu, sát thương hay tốc độ.\nChạm ảnh chỉ huy để mở bảng nhân vật.\nXem xong thì đóng bảng lại."
-phone.hint.town,Đi tới cổng thành.\nNhấn giữ nút Vào chợ để vào khu chợ.
-phone.hint.buy_potion,"Tới sạp hàng trong chợ, nhấn giữ nút Mở sạp.\nChạm Mua ở dòng Bình máu."
+phone.hint.town,Đi tới cổng thành.\nChạm nút Vào chợ để vào khu chợ.
+phone.hint.buy_potion,"Tới sạp hàng trong chợ, chạm nút Mở sạp.\nChạm Mua ở dòng Bình máu."
 phone.hint.buy_scroll,Chạm Mua ở dòng Cuộn dịch chuyển trong sạp.
+phone.hint.repair_small,"Bạn vừa nhận Xích Tiêu Kiếm của boss, mất 4 độ bền.\nVũ khí của boss mòn dần mỗi lần chỉ huy hạ địch.\nTới lò rèn, chạm nút Mở sạp rồi chạm +10 độ bền.\nMất dưới 10 thì 1 Mithril là sửa đầy."
+phone.hint.repair_big,Kiếm giờ mất 25 độ bền.\nMỗi lần chạm +10 độ bền tốn 1 Mithril.\nChạm Sửa toàn bộ để trả một lần cho đầy.
+phone.hint.repair_broken,"Kiếm hết sạch độ bền nên đã gãy.\nKiếm gãy thì chỉ huy cầm kiếm thường.\nChạm Sửa toàn bộ để dùng lại được."
 phone.hint.use_potion,"Chỉ huy đang mất máu.\nChạm ô bình máu cạnh thanh máu.\nDùng được ở mọi nơi, cả trong chợ."
-phone.hint.use_scroll,"Chạm ô cuộn cạnh thanh máu.\nĐứng yên tới khi niệm xong, bị đánh là ngắt.\nCuộn đưa chỉ huy từ ngoài trận về thẳng chợ."
+phone.hint.use_scroll,"Chỉ huy đã được đưa ra ngoài thành.\nChạm ô cuộn cạnh thanh máu.\nĐứng yên tới khi niệm xong, bị đánh là ngắt."
 phone.hint.use_scroll_inside,"Cuộn chỉ niệm được ngoài thành.\nRa khỏi cổng trước, rồi mới chạm ô cuộn."
 phone.interact.enter,Vào chợ
 phone.interact.leave,Ra trận
 phone.interact.stall,Mở sạp
-phone.interact.hold,Nhấn giữ nút {button}
+phone.interact.tap,Chạm nút {button}
 phone.skip,Bỏ qua
 shop.fox_stall,Gian hàng của cáo
 shop.prev_stall,Gian trước
