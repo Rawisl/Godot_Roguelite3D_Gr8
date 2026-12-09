@@ -3,12 +3,14 @@ extends Node3D
 ## The fortress wall hides the ground behind it from the camera, which is where enemies hit it.
 ## This puts the model in the "occluder" group so OcclusionManager fades it when it covers the
 ## commander or the enemies around them. Fading needs a dither material, so every plain material of
-## the model (StandardMaterial3D, the toon shader) is swapped for a toon_dither copy first; materials
+## the model (StandardMaterial3D, the toon shader) is swapped for a toon_dither copy first (an unshaded one stays unshaded); materials
 ## that already carry dither_alpha (the masonry) stay as they are. Meshes, the battlement multimeshes
 ## and the CSG trim all fade.
 
 const TOON_SHADER := preload("res://art/shaders/toon.gdshader")
 const DITHER_SHADER := preload("res://art/shaders/toon_dither.gdshader")
+## Glowing parts (the embers) are unshaded: they get this instead, so they keep their flat bright look.
+const UNSHADED_DITHER_SHADER := preload("res://art/shaders/unshaded_dither.gdshader")
 
 ## Opacity the wall fades down to, lower than a tower because the wall is much bigger.
 @export_range(0.0, 1.0) var occluded_alpha: float = 0.2
@@ -66,11 +68,12 @@ func _dither_version(material: Material) -> Material:
 	var result: Material = material
 	if material is StandardMaterial3D:
 		var standard := material as StandardMaterial3D
+		var unshaded := standard.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED
 		var made := ShaderMaterial.new()
-		made.shader = DITHER_SHADER
-		_set_if_present(made, &"albedo_color", standard.albedo_color)
+		made.shader = UNSHADED_DITHER_SHADER if unshaded else DITHER_SHADER
+		made.set_shader_parameter(&"albedo_color", standard.albedo_color)
 		if standard.albedo_texture != null:
-			_set_if_present(made, &"albedo_texture", standard.albedo_texture)
+			made.set_shader_parameter(&"albedo_texture", standard.albedo_texture)
 		result = made
 	elif material is ShaderMaterial and (material as ShaderMaterial).shader == TOON_SHADER:
 		var source := material as ShaderMaterial

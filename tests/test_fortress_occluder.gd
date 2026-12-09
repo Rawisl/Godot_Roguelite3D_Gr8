@@ -50,6 +50,16 @@ func _test_conversion() -> void:
 	holder.add_child(c)
 	add_child(holder)
 	assert_true(holder.is_in_group(&"occluder"), "the model joins the occluder group")
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.albedo_color = Color(1, 0.4, 0.1)
+	var ember := _mesh(glow)
+	holder.add_child(ember)
+	holder._prepare(ember)
+	var lit := ember.get_active_material(0) as ShaderMaterial
+	assert_true(lit != null and lit.shader.resource_path.ends_with("unshaded_dither.gdshader")
+		and lit.get_shader_parameter(&"albedo_color") == Color(1, 0.4, 0.1), "an unshaded glow stays unshaded and keeps its colour")
+	assert_true(DitherFade.new() != null and DitherFade._is_dither(lit), "the unshaded dither version can still fade")
 	var made := a.get_active_material(0) as ShaderMaterial
 	assert_true(made != null and made.shader.resource_path.ends_with("toon_dither.gdshader"),
 		"a plain material becomes a toon_dither one")
