@@ -2,7 +2,8 @@ class_name SkillAimMarker
 extends Node3D
 ## While a phone skill button is held: the ring of the skill's reach round the commander and, at
 ## the spot it would land, the area it covers (a disc for a thrown skill, a lane for a skill sent
-## along a way, the ring itself for a skill round the commander). Drawn over walls.
+## along a way, the ring itself for a skill round the commander). Drawn over walls. On PC it follows
+## the skill key held to aim (CommanderInput.aiming) and the mouse; on phones PhoneControls drives it.
 
 ## Palette `skill_aim_range`, `skill_aim_fill`, `skill_aim_edge`, and `skill_aim_cancel` while the
 ## finger rests on the cancel button.
@@ -55,6 +56,31 @@ func show_aim(aim: SkillAim, from: Vector3, at: Vector3, cancel := false) -> voi
 
 func hide_aim() -> void:
 	hide()
+
+
+## PC: while a skill key is held, the aim follows the mouse. Greyed while the skill cannot be used
+## yet (cooldown, busy), since letting go would then do nothing.
+func _process(_delta: float) -> void:
+	if PhoneInput.enabled:
+		return
+	var commander := get_tree().get_first_node_in_group(&"commander") as Node3D
+	var input := commander.get(&"_cmd_input") as CommanderInput if commander != null else null
+	if input == null or input.aiming == &"" or TimeManager.is_paused:
+		if visible:
+			hide_aim()
+		return
+	var runner := commander.get(&"skill_runner") as SkillRunner
+	var slot := CommanderInput.SKILLS.find(input.aiming)
+	var aim := SkillAim.of(runner, slot)
+	if aim == null:
+		hide_aim()
+		return
+	var facing: Vector3 = commander.get(&"aim_dir")
+	var wish: Vector3 = commander.get(&"aim_point")
+	if not wish.is_finite():
+		wish = commander.global_position + facing * aim.reach
+	var spot := aim.landing(runner.get_skill_id(slot), commander, wish, facing)
+	show_aim(aim, commander.global_position, spot, not runner.can_use(slot))
 
 
 func _ring(part: MeshInstance3D, at: Vector3, radius: float, color: Color) -> void:

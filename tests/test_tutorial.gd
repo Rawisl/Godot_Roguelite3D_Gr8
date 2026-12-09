@@ -32,6 +32,8 @@ var _run_state := TutorialFakeRunState.new()
 @onready var _button: StartWaveButton = $StartWaveButton
 
 func _ready() -> void:
+	# The checks read each next step right after the one before is done.
+	_service.step_gap = 0.0
 	_fake.add_to_group(&"build_service")
 	add_child(_fake)
 	_run_state.add_to_group(&"run_state")
@@ -80,6 +82,9 @@ func _walk_to(index: int) -> void:
 		func() -> void: EventBus.time_scale_changed.emit(1),
 		func() -> void: EventBus.reward_picked.emit(&"slash", &"ACTIVE", 1),
 		func() -> void: EventBus.skill_cast.emit(&"slash", 0, 1, Vector3.ZERO, 1.0),
+		func() -> void:
+			EventBus.camera_view_changed.emit(CameraRig.VIEW_THIRD_PERSON)
+			EventBus.camera_view_changed.emit(CameraRig.VIEW_TOP_DOWN),
 		func() -> void: EventBus.town_state_changed.emit(true),
 		func() -> void: EventBus.supplies_changed.emit(1, 0),
 		func() -> void: EventBus.supplies_changed.emit(1, 1),
@@ -126,7 +131,14 @@ func _run_checks() -> void:
 	EventBus.reward_picked.emit(&"slash", &"ACTIVE", 1)
 	_expect(_service.step == TutorialService.USE_SKILL and not _service.holds_clicks(), "tutorial: an active card is used next, aimed anywhere")
 	EventBus.skill_cast.emit(&"slash", 0, 1, Vector3.ZERO, 1.0)
-	_expect(_service.step == TutorialService.TOWN, "tutorial: a cast moves on to the town")
+	_expect(_service.step == TutorialService.CAMERA and not _service.holds_clicks() and _visible_chips() == 1,
+		"tutorial: a cast moves on to the view key")
+	EventBus.camera_view_changed.emit(CameraRig.VIEW_TOP_DOWN)
+	_expect(_service.step == TutorialService.CAMERA, "tutorial: the top-down view alone does not count")
+	EventBus.camera_view_changed.emit(CameraRig.VIEW_THIRD_PERSON)
+	_expect(_service.step == TutorialService.CAMERA, "tutorial: the view behind the commander waits for T again")
+	EventBus.camera_view_changed.emit(CameraRig.VIEW_TOP_DOWN)
+	_expect(_service.step == TutorialService.TOWN, "tutorial: back to the top-down view moves on to the town")
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_expect(_service.is_wave_locked() and _button._lock_reason() != &"", "tutorial: after wave 1 no other wave comes")
 	EventBus.town_state_changed.emit(true)
@@ -169,7 +181,7 @@ func _run_checks() -> void:
 	_expect(_service.step == TutorialService.VIEW_STATS and _hint._step.text == UiFormat.tr_fmt(&"tutorial.step", {"n": 6, "total": TutorialService.STEPS.size()}),
 		"tutorial: a passive card shows the stats step in the place of the cast")
 	_service.notice_character_panel_read()
-	_expect(_service.step == TutorialService.TOWN, "tutorial: closing the character panel moves on to the town")
+	_expect(_service.step == TutorialService.CAMERA, "tutorial: closing the character panel moves on to the view key")
 
 	# Wave 1 cleared by towers alone still moves past the fight.
 	_new_run(true)

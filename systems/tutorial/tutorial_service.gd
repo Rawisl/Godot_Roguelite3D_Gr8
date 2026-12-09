@@ -25,6 +25,9 @@ const SPEED := &"speed"
 const SPEED_BACK := &"speed_back"
 const SKILL := &"skill"
 const USE_SKILL := &"use_skill"
+## PC only: T turns the view to the third-person one behind the commander, T again turns it back.
+## Phones have no view toggle and skip it.
+const CAMERA := &"camera"
 ## Instead of USE_SKILL after a passive or stat card, in the same place of the step bar.
 const VIEW_STATS := &"view_stats"
 const TOWN := &"town"
@@ -47,11 +50,17 @@ const USE_SCROLL := &"use_scroll"
 ## Every step is done: the finish card is up.
 const DONE := &"done"
 const OFF := &""
+## The short pause after a step is done, before the next one shows: the hint and the spotlight go
+## away, then the next step comes in, so one step does not run straight into the next.
+const BETWEEN := &"between"
+## Steps done in one open window (the shop, the smithy): they follow on with no pause, so the
+## spotlight stays on the window and only its ring moves to the next row or button.
+const SAME_WINDOW: Array[Array] = [[BUY_POTION, BUY_SCROLL], [REPAIR_SMALL, REPAIR_BIG, REPAIR_BROKEN]]
 ## The steps the player is told about, in order; the hint shows "step n of this many".
-const STEPS: Array[StringName] = [BUILD, FIGHT, SPEED, SPEED_BACK, SKILL, USE_SKILL, TOWN, BUY_POTION, BUY_SCROLL,
+const STEPS: Array[StringName] = [BUILD, FIGHT, SPEED, SPEED_BACK, SKILL, USE_SKILL, CAMERA, TOWN, BUY_POTION, BUY_SCROLL,
 	REPAIR_SMALL, REPAIR_BIG, REPAIR_BROKEN, REPAIR_FORTRESS, USE_POTION, USE_SCROLL]
 ## Steps that wait on the player alone, so they are reminded after a while.
-const REMINDED: Array[StringName] = [BUILD, SPEED, SPEED_BACK, SKILL, USE_SKILL, VIEW_STATS, TOWN, BUY_POTION, BUY_SCROLL,
+const REMINDED: Array[StringName] = [BUILD, SPEED, SPEED_BACK, SKILL, USE_SKILL, VIEW_STATS, CAMERA, TOWN, BUY_POTION, BUY_SCROLL,
 	REPAIR_SMALL, REPAIR_BIG, REPAIR_BROKEN, REPAIR_FORTRESS, USE_POTION, USE_SCROLL]
 ## Keyboard actions of the run the tutorial holds back: during a step only the ones it lists in
 ## STEP_KEYS work (pause always does). Mouse clicks are held back by TutorialSpotlight instead,
@@ -66,6 +75,7 @@ const STEP_KEYS := {
 	BUILD: [&"slot_highlight_toggle", &"show_ranges"],
 	FIGHT: MOVE + [&"emergency_repair", &"show_ranges"],
 	USE_SKILL: MOVE + [&"skill_1", &"skill_2", &"skill_3"],
+	CAMERA: MOVE,
 	VIEW_STATS: [&"character_status"],
 	TOWN: MOVE + [&"interact"],
 	BUY_POTION: MOVE + [&"interact"],
@@ -96,8 +106,6 @@ const FORTRESS_FADE := 0.35
 const FORTRESS_BAR_TIME := 1.8
 ## How much wider the view is while it looks at the Fortress.
 const FORTRESS_VIEW_SCALE := 1.35
-## How far the commander steps back from the walls, out of the skeletons' way.
-const FORTRESS_STEP_BACK := 4.5
 ## How far past their melee slots the skeletons stand, so the wall's model does not hide them.
 const FORTRESS_STAND_OUT := 1.6
 
@@ -106,6 +114,8 @@ const FORTRESS_STAND_OUT := 1.6
 @export var enemy_distance: float = 7.0
 
 var step: StringName = OFF
+## Real seconds of the pause between two steps; 0 moves on at once (the tests).
+var step_gap := 0.9
 var _step_since := 0.0
 ## What the player has done so far: tower, wave, kill, wave_over, fast, slow, skill, passive,
 ## skill_used, town, potion_bought, scroll_bought, repair_small, repair_big, repair_broken,
@@ -140,6 +150,7 @@ func _ready() -> void:
 	EventBus.weapon_repaired.connect(_on_weapon_repaired)
 	EventBus.fortress_repaired.connect(_on_fortress_repaired.unbind(2))
 	EventBus.scroll_travel_arrived.connect(_mark.bind(&"recalled"))
+	EventBus.camera_view_changed.connect(_on_camera_view_changed)
 	set_process(false)
 
 
@@ -183,7 +194,7 @@ func is_in_town() -> bool:
 
 ## False for a run key the current step holds back (see HELD_ACTIONS).
 func allows(action: StringName) -> bool:
-	if not is_active() or not action in HELD_ACTIONS:
+	if not is_active() or not action in HELD_ACTIONS or step == BETWEEN:
 		return true
 	if step == REPAIR_FORTRESS and fortress_phase != FORTRESS_BUTTON:
 		return false
@@ -207,7 +218,7 @@ static func holds_drawer(tree: SceneTree) -> bool:
 ## Clicks outside the step's place are held back, except while fighting and casting, where the
 ## mouse attacks and aims.
 func holds_clicks() -> bool:
-	return is_step(step) and step != FIGHT and step != USE_SKILL
+	return is_step(step) and step != FIGHT and step != USE_SKILL and step != CAMERA
 
 
 ## The index of the current step from 1, for "step n of m".
@@ -215,9 +226,18 @@ func step_number() -> int:
 	return index_of(step) + 1
 
 
-## Where a step stands in STEPS, -1 for none; VIEW_STATS stands where USE_SKILL does.
+## Where a step stands in steps(), -1 for none; VIEW_STATS stands where USE_SKILL does.
 static func index_of(of_step: StringName) -> int:
-	return STEPS.find(USE_SKILL if of_step == VIEW_STATS else of_step)
+	return steps().find(USE_SKILL if of_step == VIEW_STATS else of_step)
+
+
+## The steps of this device: STEPS, less the view step on phones.
+static func steps() -> Array[StringName]:
+	if not PhoneInput.enabled:
+		return STEPS
+	var list := STEPS.duplicate()
+	list.erase(CAMERA)
+	return list
 
 
 ## True for a step the player is told about (not OFF or DONE).
@@ -277,6 +297,8 @@ func _next_step() -> StringName:
 		return SKILL
 	if not _done.has(&"skill_used"):
 		return VIEW_STATS if _done.get(&"passive", false) else USE_SKILL
+	if not PhoneInput.enabled and not _done.has(&"camera_back"):
+		return CAMERA
 	if not _done.has(&"town"):
 		return TOWN
 	if not _done.has(&"potion_bought"):
@@ -304,13 +326,19 @@ func _mark(what: StringName) -> void:
 
 ## Only a running tutorial moves on: once it is off (finished, skipped or no tutorial run) it stays off.
 func _refresh() -> void:
-	if step == OFF:
+	if step == OFF or step == BETWEEN:
 		return
 	var next := _next_step()
 	if next == step:
 		return
 	if is_step(step):
 		EventBus.tutorial_step_completed.emit(step)
+		if step_gap > 0.0 and not _same_window(step, next):
+			_set_step(BETWEEN)
+			await get_tree().create_timer(step_gap, true, false, true).timeout
+			if step != BETWEEN:
+				return
+			next = _next_step()
 	_set_step(next)
 	match next:
 		BUY_POTION:
@@ -323,6 +351,39 @@ func _refresh() -> void:
 			_wound_commander()
 		USE_SCROLL:
 			_send_out()
+		CAMERA:
+			_start_camera_step()
+
+
+static func _same_window(a: StringName, b: StringName) -> bool:
+	for group: Array in SAME_WINDOW:
+		if a in group and b in group:
+			return true
+	return false
+
+
+## A view already behind the commander counts as the first press; the banner says which press is next.
+func _start_camera_step() -> void:
+	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
+	if rig != null and rig.is_third_person():
+		_done[&"camera_third"] = true
+	_camera_banner()
+
+
+func _camera_banner() -> void:
+	var key := &"alert.tutorial_camera_back" if _done.has(&"camera_third") else &"alert.tutorial_camera"
+	EventBus.alert_requested.emit(int(Enums.AlertTier.T1), key, {"tone": &"prompt", "merge": &"tutorial_camera"})
+
+
+## T once turns the view behind the commander, T again turns it back: then the step is done.
+func _on_camera_view_changed(view: StringName) -> void:
+	if step != CAMERA:
+		return
+	if view != CameraRig.VIEW_TOP_DOWN:
+		_done[&"camera_third"] = true
+		_camera_banner()
+	elif _done.has(&"camera_third"):
+		_mark(&"camera_back")
 
 
 ## The stall must be affordable here, whatever wave 1 paid.
@@ -363,12 +424,11 @@ func _on_weapon_repaired(id: StringName, value: int) -> void:
 		_mark(step)
 
 
-## The Fortress step opens on a short scene: the commander is sent out of the quarter, the view
-## glides to the gate, a few skeletons hit the walls down to FORTRESS_STEP_HP and fade away, and the
-## view glides back. The repair is held back until then (allows, holds_clicks).
+## The Fortress step opens on a short scene: the commander stays where the last step left it (by the
+## smithy in the quarter, where PREP lets it repair), the view glides out to the gate, a few skeletons
+## hit the walls down to FORTRESS_STEP_HP and fade away, and the view glides back to the commander. The repair is held back until then (allows, holds_clicks).
 func _stage_fortress_attack() -> void:
 	fortress_phase = FORTRESS_ATTACK
-	_send_out()
 	_ready_fortress_repair()
 	var fortress := get_tree().get_first_node_in_group(EmergencyRepair.FORTRESS_GROUP) as Fortress
 	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
@@ -377,7 +437,6 @@ func _stage_fortress_attack() -> void:
 		return
 	_spawn_attackers(fortress)
 	var front := _attackers_center(fortress)
-	_step_commander_back(fortress, front)
 	if rig != null:
 		rig.show_spot(front, FORTRESS_VIEW_SCALE, FORTRESS_GLIDE)
 	if not await _wait_in_fortress_step(FORTRESS_GLIDE):
@@ -451,14 +510,6 @@ func _attackers_center(fortress: Fortress) -> Vector3:
 	for unit in _attackers:
 		sum += unit.global_position
 	return sum / _attackers.size()
-
-
-## The commander stands back from the skeletons, still close enough to the walls to repair.
-func _step_commander_back(fortress: Fortress, front: Vector3) -> void:
-	var commander := get_tree().get_first_node_in_group(&"commander") as Node3D
-	if commander == null:
-		return
-	commander.global_position = front + fortress.global_basis.x.normalized() * FORTRESS_STEP_BACK
 
 
 func _swing_attackers() -> void:

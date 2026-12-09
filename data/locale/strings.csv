@@ -234,7 +234,7 @@ hud.endless,Endless
 hud.mithril,Mithril
 hud.mithril.tip,Dùng Mithril để sửa thành lúc chuẩn bị
 hud.start_wave.tutorial,Xây một trụ trước đã
-hud.start_wave.unused,"Còn {count} lượt xây trụ chưa dùng, vào wave là mất.\nBấm lần nữa để vào wave."
+hud.start_wave.unused,"Còn {count} lượt xây trụ chưa dùng\nVào wave là mất\nBấm lần nữa để vào wave"
 panel.fortress.mithril,Mithril: {value}
 panel.fortress.repair_mithril,Sửa thành: {cost} Mithril (+{pct}%)
 panel.fortress.repair_mithril_tip,Hồi {hp} máu thành
@@ -469,7 +469,9 @@ tutorial.speed_back.where,"Bấm nút tốc độ thêm vài lần tới khi v�
 tutorial.skill.action,Mua kỹ năng
 tutorial.skill.where,"Mở ngăn ở cạnh dưới màn hình rồi chọn một thẻ.\nThẻ đầu tiên miễn phí, sau đó trả bằng vàng."
 tutorial.use_skill.action,Dùng kỹ năng vừa mua
-tutorial.use_skill.where,"Kỹ năng vừa mua nằm ở ô 1 2 3, góc dưới bên trái.\nBấm phím số của ô đó để tung.\nDùng xong phải chờ hồi chiêu mới dùng lại."
+tutorial.use_skill.where,"Kỹ năng vừa mua nằm ở ô 1 2 3, góc dưới bên trái.\nGiữ phím số của ô đó để ngắm theo chuột, thả ra để tung.\nDùng xong phải chờ hồi chiêu mới dùng lại."
+tutorial.camera.action,Đổi góc nhìn
+tutorial.camera.where,"Bấm T để nhìn từ sau lưng nhân vật.\nBấm T lần nữa để về góc nhìn thường."
 tutorial.view_stats.action,Xem chỉ số vừa tăng
 tutorial.view_stats.where,"Kỹ năng bị động và thẻ chỉ số không cần bấm.\nChúng tự tăng máu, sát thương hay tốc độ.\nBấm V hoặc ảnh chỉ huy để mở bảng nhân vật.\nXem xong thì đóng bảng lại."
 tutorial.town.action,Về khu chợ trong thành
@@ -493,6 +495,7 @@ tutorial.use_scroll.where,"Chỉ huy đã được đưa ra ngoài thành.\nBấ
 tutorial.use_scroll.where_inside,"Cuộn chỉ niệm được ngoài thành.\nĐi ra khỏi cổng trước, rồi mới bấm X."
 tutorial.key.pick_card,Chọn thẻ
 tutorial.key.character,Bảng nhân vật
+tutorial.key.camera,Đổi góc nhìn
 tutorial.key.stall,Mở sạp hàng
 tutorial.key.buy,Bấm Mua
 tutorial.key.smithy,Mở lò rèn
@@ -1262,6 +1265,8 @@ bestiary.world.deck.old.title,Quân wave cũ
 bestiary.world.deck.old.text,"Quân của wave cũ còn sống khi wave mới tới có viền màu: vàng là cũ một wave, cam là hai wave, đỏ là ba wave trở lên."
 alert.next_wave_called,Wave kế tiếp đã được gọi
 alert.unused_turns,Còn {count} lượt xây trụ chưa dùng, sẽ mất khi wave 1 bắt đầu
+alert.tutorial_camera,Bấm T để đổi góc nhìn
+alert.tutorial_camera_back,Bấm T lần nữa để về góc nhìn thường
 alert.cycle_bonus,Dọn sớm {seconds}s: +{gold} vàng +{mithril} mithril
 alert.flag_cleared,Dọn xong cờ {wave}: hồi máu và +{prestige} danh vọng
 alert.hazard.fortress_attacked,Thành đang bị tấn công

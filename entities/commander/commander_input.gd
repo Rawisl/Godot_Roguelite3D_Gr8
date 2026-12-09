@@ -3,17 +3,24 @@ extends Node
 ## Commander key handling: resolves same-tick conflicts by priority, keeps a one-slot
 ## buffer for a command pressed just before the commander can act, and drops held keys
 ## on context changes so they must be released and pressed again.
+## Skill keys aim while held and cast when let go (SkillAimMarker shows the reach and the landing
+## spot meanwhile). Phones aim with their own skill sticks and leave this off.
 
 ## Ordered by priority: Dodge > Skill > Attack. Skills keep slot order.
 const COMMANDS: Array[StringName] = [
 	&"dodge", &"battle_cry", &"skill_1", &"skill_2", &"skill_3", &"attack",
 ]
+const SKILLS: Array[StringName] = [&"skill_1", &"skill_2", &"skill_3"]
 const MOVE_ACTIONS: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right"]
 ## These are never queued: they are either accepted now or ignored.
 const UNBUFFERED: Array[StringName] = []
 
 ## How long before the commander can act again a press is still remembered.
 var buffer_time: float = 0.15
+## Skill keys aim while held and cast on release; off on phones.
+var hold_to_aim := true
+## The skill key held to aim, empty while none is.
+var aiming: StringName = &""
 
 var _actions: Array[StringName] = []
 var _presses: Array[StringName] = []
@@ -36,10 +43,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	for action in _actions:
 		if event.is_action_released(action):
+			var was_blocked := _blocked.has(action)
 			_blocked.erase(action)
+			if action == aiming:
+				aiming = &""
+				if not was_blocked:
+					register_press(action)
 		elif event.is_action_pressed(action, false):
 			_blocked.erase(action)
-			register_press(action)
+			if hold_to_aim and not PhoneInput.enabled and SKILLS.has(action):
+				# Another skill key while one aims takes over the aim; the first is dropped.
+				aiming = action
+			else:
+				register_press(action)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
@@ -93,6 +109,7 @@ func discard() -> void:
 ## Ignores every key currently held until it is released.
 func clear_held() -> void:
 	discard()
+	aiming = &""
 	for action in _actions:
 		if Input.is_action_pressed(action):
 			_blocked[action] = true

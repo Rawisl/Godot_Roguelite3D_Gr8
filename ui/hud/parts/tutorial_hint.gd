@@ -19,6 +19,7 @@ const STEP_KEYS := {
 	TutorialService.SKILL: [[&"tutorial.key.mouse", &"tutorial.key.pick_card"]],
 	TutorialService.USE_SKILL: [[[&"skill_1", &"skill_2", &"skill_3"], &"tutorial.key.skills"]],
 	TutorialService.VIEW_STATS: [[&"character_status", &"tutorial.key.character"]],
+	TutorialService.CAMERA: [[&"view_toggle", &"tutorial.key.camera"]],
 	TutorialService.TOWN: [[&"interact", &"tutorial.key.enter"]],
 	TutorialService.BUY_POTION: [[&"interact", &"tutorial.key.stall"], [&"tutorial.key.mouse", &"tutorial.key.buy"]],
 	TutorialService.BUY_SCROLL: [[&"tutorial.key.mouse", &"tutorial.key.buy"]],
@@ -92,7 +93,7 @@ func show_step(step: StringName) -> void:
 	if not visible:
 		return
 	var index := TutorialService.index_of(step)
-	_step.text = UiFormat.tr_fmt(&"tutorial.step", {"n": index + 1, "total": TutorialService.STEPS.size()})
+	_step.text = UiFormat.tr_fmt(&"tutorial.step", {"n": index + 1, "total": TutorialService.steps().size()})
 	var dots := _dots.get_children()
 	for i in dots.size():
 		var dot := dots[i] as Panel
@@ -130,6 +131,9 @@ static func cap_text(cap: Variant) -> String:
 		# Single letters read as one word (WASD); digits and longer names keep a gap.
 		var letters := joined.length() == parts.size() and joined.to_upper() != joined.to_lower()
 		return joined if letters else " ".join(parts)
+	# The view key is the camera's own, not an input action.
+	if cap == &"view_toggle":
+		return OS.get_keycode_string(CameraRig.DEFAULT_VIEW_TOGGLE_KEY)
 	if InputMap.has_action(cap):
 		return TownStallPanel.key_text(cap)
 	return TranslationServer.translate(cap)

@@ -29,6 +29,9 @@ extends Control
 @export var fade_speed := 2.5
 ## How long, in real seconds, the character panel stays open before closing it counts as read.
 @export var read_time := 0.6
+## Real seconds after a stall window opens before its row or button is ringed: the window is lit
+## first, then the place inside it.
+@export var inner_delay := 0.5
 
 @export var start_button: Control
 @export var speed_buttons: Control
@@ -58,6 +61,12 @@ var _second := Rect2()
 var _hole2 := Rect2()
 ## How much of the dim shows, 0..1, and whether this frame has a place to show.
 var _strength := 0.0
+## The stall window lit now, and the real time it opened; the inner ring waits inner_delay.
+var _window: Control
+var _window_at := 0.0
+## How much of the screen round the hole is dimmed, 0..1: the skill step leaves the field lit so the
+## player sees the skill land, with only the ring on the skill.
+var _dim := 1.0
 var _has_target := false
 ## When the character panel last opened (msec), -1 while it is shut.
 var _panel_opened_at := -1.0
@@ -115,6 +124,8 @@ func _process(delta: float) -> void:
 	# Real time: the fade and the glide keep their pace at x2 and while the game is slowed.
 	var step_time := delta / maxf(Engine.time_scale, 0.001)
 	_strength = move_toward(_strength, 1.0 if _has_target else 0.0, step_time * fade_speed)
+	var lit := _service.step == TutorialService.USE_SKILL
+	_dim = move_toward(_dim, 0.0 if lit else 1.0, step_time * fade_speed)
 	visible = _strength > 0.0
 	if not visible:
 		_hole = Rect2()
@@ -124,7 +135,7 @@ func _process(delta: float) -> void:
 	if _has_target:
 		_hole = _slide(_hole, target.grow(padding), weight)
 		_hole2 = _slide(_hole2, _second.grow(padding), weight) if _second.has_area() else Rect2()
-	_shader.set_shader_parameter(&"strength", _strength)
+	_shader.set_shader_parameter(&"strength", _strength * _dim)
 	_ring.modulate.a = _strength
 	_ring2.modulate.a = _strength
 	_shader.set_shader_parameter(&"hole", _vec(_hole))
@@ -220,11 +231,13 @@ func _status_rect() -> Rect2:
 func _shop_rect(item: StringName) -> Rect2:
 	if _shown(shop_panel):
 		var row := shop_panel.call(&"get_row", item) as Control
-		if row != null:
+		if row != null and _inner_ready(shop_panel):
 			_second = _rect_of(row)
 		return _window_of(shop_panel)
 	if _shown(smithy_panel):
+		_inner_ready(smithy_panel)
 		return _window_of(smithy_panel)
+	_window = null
 	if stall_prompt == null:
 		return Rect2()
 	var arrow := get_global_transform().affine_inverse() * stall_prompt.arrow_rect()
@@ -250,13 +263,22 @@ func _hold_button_rect() -> Rect2:
 func _smithy_rect(button: StringName) -> Rect2:
 	if _shown(smithy_panel):
 		var press := smithy_panel.call(&"get_button", TutorialService.REPAIR_WEAPON, button) as Control
-		if press != null and press.is_visible_in_tree():
+		if press != null and press.is_visible_in_tree() and _inner_ready(smithy_panel):
 			_second = _rect_of(press)
 		return _window_of(smithy_panel)
+	_window = null
 	if stall_prompt == null:
 		return Rect2()
 	_second = _hold_button_rect()
 	return _world_rect(stall_prompt.stall_front(TownArea.STALL_SMITHY), stall_hole)
+
+
+## True once the window has been lit for inner_delay; a window other than the last one starts again.
+func _inner_ready(panel: Control) -> bool:
+	if panel != _window:
+		_window = panel
+		_window_at = TimeManager.real_time
+	return TimeManager.real_time - _window_at >= inner_delay
 
 
 ## A stall panel's window, in this control's pixels.

@@ -139,6 +139,9 @@ var _yaw_to: float = 0.0
 var _yaw_left: float = 0.0
 ## A spot the view was sent to (show_spot), held instead of following the commander; INF when none.
 var _spot := Vector3.INF
+## True while a glide to or back from a spot runs: it crosses from the quarter to the arena, so the
+## quarter's limits must not hold it.
+var _spot_glide := false
 
 
 func _ready() -> void:
@@ -323,9 +326,12 @@ func _is_view_toggle(event: InputEvent) -> bool:
 ## Glides the view to a spot of the arena and widens it, then holds it there instead of following
 ## the commander until release_spot(). The tutorial shows the Fortress under attack this way.
 func show_spot(point: Vector3, size_scale: float = 1.0, duration: float = 0.8) -> void:
-	_spot = _clamped(Vector3(point.x, _home.y, point.z))
+	# The arena's limits, even from inside the quarter: the spot may lie outside the walls.
+	var focus := Vector3(point.x, _home.y, point.z)
+	_spot = bounds.clamp_focus(focus, true) if bounds != null else focus
 	_glide_from = position
 	_glide_to = _spot
+	_spot_glide = true
 	_glide_total = maxf(duration, 0.001)
 	_glide_left = 0.0 if reduced_motion else _glide_total
 	if reduced_motion:
@@ -338,6 +344,7 @@ func release_spot(duration: float = 0.8) -> void:
 	if not _spot.is_finite():
 		return
 	_spot = Vector3.INF
+	_spot_glide = true
 	_glide_to_focus(duration)
 	_glide_size()
 
@@ -413,7 +420,10 @@ func _update_glide(real_delta: float) -> void:
 	var progress := 1.0 - _glide_left / _glide_total
 	# The target moves with the commander, so it is read again every frame.
 	_glide_to = _spot if _spot.is_finite() else get_default_focus()
-	position = _clamped(_glide_from.lerp(_glide_to, _ease_out(progress)))
+	var at := _glide_from.lerp(_glide_to, _ease_out(progress))
+	position = at if _spot_glide else _clamped(at)
+	if _glide_left <= 0.0:
+		_spot_glide = false
 
 
 func _update_size(real_delta: float) -> void:

@@ -5,7 +5,8 @@ extends Button
 ## only (no shortcut, no keyboard focus). Grey with the reason in the tooltip while paused, while a
 ## transaction dialog is open or while the tutorial waits.
 ## Before wave 1, with free tower turns left (they are lost when it starts), the first press only
-## shakes the button and shows a note under it; a second press within confirm_time sends the wave.
+## shakes the button and shows a note in the middle of the screen; a second press while it shows
+## sends the wave. Any other press, or confirm_time, puts the note away.
 ## A toast also warns once when the PREP clock gets down to unused_toast_at with turns left.
 
 @export var icon_texture: Texture2D:
@@ -14,7 +15,7 @@ extends Button
 		icon = value
 
 ## Real seconds a second press is taken as the go-ahead after the note shows.
-@export var confirm_time := 4.0
+@export var confirm_time := 3.0
 @export var shake_time := 0.35
 @export var shake_offset := 7.0
 ## PREP seconds left when the unused turns toast shows.
@@ -53,6 +54,19 @@ func _process(_delta: float) -> void:
 	if _note.visible and TimeManager.real_time > _confirm_until:
 		_note.hide()
 	_check_unused_toast()
+
+## A press anywhere but on the button puts the note away (and the go-ahead with it). The press still
+## goes on to whatever it was for.
+func _input(event: InputEvent) -> void:
+	if not _note.visible:
+		return
+	var press: bool = (event is InputEventMouseButton and event.pressed) or (event is InputEventScreenTouch and event.pressed)
+	if not press:
+		return
+	if Rect2(Vector2.ZERO, size).has_point(make_input_local(event).position):
+		return
+	_confirm_until = -1.0
+	_note.hide()
 
 ## The signal is handled right away even while the tree is paused, so the lock is checked here too.
 func _request() -> void:
@@ -94,8 +108,9 @@ func _warn_unused(count: int) -> void:
 	_confirm_until = TimeManager.real_time + confirm_time
 	_note_text.text = UiFormat.tr_fmt(&"hud.start_wave.unused", {"count": count})
 	_note.reset_size()
-	# Hangs right from the button, clear of the PREP clock left of it.
-	_note.position.x = 0.0
+	# In the middle of the screen, at the HUD's scale (the phone layout scales the button).
+	_note.scale = get_global_transform().get_scale()
+	_note.position = get_viewport_rect().get_center() - _note.size * _note.scale / 2.0
 	_note.show()
 	if _shake:
 		_shake.kill()

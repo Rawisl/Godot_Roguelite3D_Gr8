@@ -11,6 +11,8 @@ extends Control
 ## the same params) or params "subs", up to three {"key", "params"} entries. An alert with
 ## params "merge" replaces the one of the same group still on screen or waiting, and restarts its
 ## time, instead of stacking a second toast.
+## A banner with params "tone" = &"prompt" asks the player to do something instead of warning: a bare
+## "!" and an orange edge in place of the red warning triangle.
 
 ## How long each tier stays, in real seconds.
 @export var banner_time := 3.0
@@ -44,6 +46,10 @@ var _last_shown: Dictionary = {}  # key -> real time it was last queued
 var _order := 0
 
 @onready var _banner: PanelContainer = %Banner
+## The banner's own look, and the orange one of a prompt banner.
+var _banner_style: StyleBox
+var _banner_mark_color: Color
+var _prompt_style: StyleBoxFlat
 @onready var _column: Control = %ToastColumn
 
 func _ready() -> void:
@@ -108,6 +114,7 @@ func _try_show(item: Dictionary) -> bool:
 		if _banner.visible:
 			return false
 		panel = _banner
+		_style_banner(item.params.get("tone", &"") == &"prompt")
 	else:
 		panel = _toast_for(tier)
 		if panel == null:
@@ -139,6 +146,18 @@ func _toast_for(tier: int) -> PanelContainer:
 		if oldest == null or int(toast.get_meta(&"order")) < int(oldest.get_meta(&"order")):
 			oldest = toast
 	return oldest
+
+func _style_banner(prompt: bool) -> void:
+	if _banner_style == null:
+		_banner_style = _banner.get_theme_stylebox(&"panel")
+		_banner_mark_color = (_banner.get_child(0).get_child(0) as NoticeGlyph).color
+		_prompt_style = _banner_style.duplicate() as StyleBoxFlat
+		_prompt_style.border_color = toast_orange
+	_banner.add_theme_stylebox_override(&"panel", _prompt_style if prompt else _banner_style)
+	var mark := _banner.get_child(0).get_child(0) as NoticeGlyph
+	mark.bare = prompt
+	mark.warning = not prompt
+	mark.color = toast_orange if prompt else _banner_mark_color
 
 func _style_toast(panel: PanelContainer, tier: int) -> void:
 	var orange := tier == 2
