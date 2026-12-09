@@ -28,6 +28,9 @@ extends Control
 ## Smallest height of a toast and the gap between two of them.
 @export var toast_height := 77.0
 @export var toast_gap := 12.0
+## Stacks the toasts from the top of the column down, newest at the top (the phone puts the column
+## under the corner buttons); else from the bottom up.
+@export var stack_down := false
 
 @export_group("Toast looks")
 @export var orange_style: StyleBox
@@ -146,6 +149,9 @@ func _style_toast(panel: PanelContainer, tier: int) -> void:
 
 ## Stacks the toasts from the bottom of the column up. Tall ones grow the stack upwards.
 func _layout() -> void:
+	if stack_down:
+		_layout_down()
+		return
 	var bottom := _column.size.y
 	var toasts := _toasts()
 	toasts.reverse()
@@ -157,6 +163,18 @@ func _layout() -> void:
 		toast.size = Vector2(_column.size.x, height)
 		toast.position = Vector2(_slide_offset(toast), bottom)
 		bottom -= toast_gap
+
+func _layout_down() -> void:
+	var top := 0.0
+	var toasts := _toasts()
+	toasts.reverse()
+	for toast in toasts:
+		if not toast.visible:
+			continue
+		var height := maxf(toast_height, toast.get_combined_minimum_size().y)
+		toast.size = Vector2(_column.size.x, height)
+		toast.position = Vector2(_slide_offset(toast), top)
+		top += height + toast_gap
 
 func _slide_offset(toast: Control) -> float:
 	var age := TimeManager.real_time - float(toast.get_meta(&"shown_at", 0.0))

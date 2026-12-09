@@ -234,6 +234,7 @@ hud.endless,Endless
 hud.mithril,Mithril
 hud.mithril.tip,Dùng Mithril để sửa thành lúc chuẩn bị
 hud.start_wave.tutorial,Xây một trụ trước đã
+hud.start_wave.unused,"Còn {count} lượt xây trụ chưa dùng, vào wave là mất.\nBấm lần nữa để vào wave."
 panel.fortress.mithril,Mithril: {value}
 panel.fortress.repair_mithril,Sửa thành: {cost} Mithril (+{pct}%)
 panel.fortress.repair_mithril_tip,Hồi {hp} máu thành
@@ -1260,6 +1261,7 @@ bestiary.world.deck.curse.text,"Thẻ nguyền rủa, nếu wave có, lật ra s
 bestiary.world.deck.old.title,Quân wave cũ
 bestiary.world.deck.old.text,"Quân của wave cũ còn sống khi wave mới tới có viền màu: vàng là cũ một wave, cam là hai wave, đỏ là ba wave trở lên."
 alert.next_wave_called,Wave kế tiếp đã được gọi
+alert.unused_turns,Còn {count} lượt xây trụ chưa dùng, sẽ mất khi wave 1 bắt đầu
 alert.cycle_bonus,Dọn sớm {seconds}s: +{gold} vàng +{mithril} mithril
 alert.flag_cleared,Dọn xong cờ {wave}: hồi máu và +{prestige} danh vọng
 alert.hazard.fortress_attacked,Thành đang bị tấn công

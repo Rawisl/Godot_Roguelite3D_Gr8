@@ -2,9 +2,19 @@
 
 [ext_resource type="Script" uid="uid://ctxooa2xiyua7" path="res://systems/build/slot.gd" id="1_k2eom"]
 [ext_resource type="Material" uid="uid://co5ilawa42u8r" path="res://art/materials/slot_ring.tres" id="2_ring"]
+[ext_resource type="Material" uid="uid://8lllhifx3nlj2" path="res://art/materials/slot_beam.tres" id="3_beam"]
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_k2eom"]
 size = Vector2(2.8, 2.8)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_beam"]
+top_radius = 0.95
+bottom_radius = 0.95
+height = 4.0
+radial_segments = 32
+rings = 1
+cap_top = false
+cap_bottom = false
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_xepy2"]
 size = Vector3(1.9, 0.5, 1.9)
@@ -21,6 +31,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_k2eom")
 surface_material_override/0 = ExtResource("2_ring")
+
+[node name="Beam" type="MeshInstance3D" parent="." unique_id=440419307]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.02, 0)
+visible = false
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_beam")
+surface_material_override/0 = ExtResource("3_beam")
 
 [node name="ClickArea" type="Area3D" parent="." unique_id=1850647318]
 unique_name_in_owner = true

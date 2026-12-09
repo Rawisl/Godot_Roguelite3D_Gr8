@@ -140,6 +140,7 @@ Hào quang là vòng dưới chân, không phải viền, nên quân vừa tồn
 | ruined_ring | `#A8876B` 80% alpha | Vòng slot RUINED trên sàn (sáng hơn `ruined` để đọc được trên cỏ) |
 | slot_ring_near | `#FFFFFF` 80% alpha | Vòng slot trong tầm mở vòng chọn ở Frontline, cả ô đã có tháp | `art/materials/slot_ring.tres` (`near_color`) |
 | slot_ring_focus | `#EBA847` | Ô mà vòng chọn sẽ mở (dày và phát sáng), cùng màu ô đang chọn để xây | `art/materials/slot_ring.tres` (`selected_color`) |
+| slot_beam | `#EBA847`, cộng màu, đậm 55% ở chân rồi mờ hết ở đỉnh 4 m | Cột sáng trên ô tường còn trống, hiện cùng vòng ô khi còn lượt xây ở PREP đầu, thở nhẹ 0,45 nhịp/giây (đứng yên khi Reduced motion). Cùng màu `slot_ring_focus` để đọc là "chỗ xây" | `art/materials/slot_beam.tres` (`beam_color`) |
 | min_range_zone | `#FF9A2E` 25% alpha | Đĩa tô mờ trong vùng cấm `min_range` của tháp (Cannon), hiện cùng vòng tầm khi xem trước lúc xây và khi chọn tháp. Cam cảnh báo (cùng `ui_alert_t2`), không dùng đỏ vì đỏ chỉ dành cho telegraph | `art/materials/min_range_zone.tres` |
 | min_range_edge | `#FF9A2E` 80% alpha | Vành ở bán kính `min_range` | `art/materials/min_range_edge.tres` |
 | gold | `#FFC83D` | Gold, phần thưởng |

@@ -9,9 +9,14 @@ const PLATE := Color(0.09, 0.075, 0.065, 0.68)
 const TOOLS := [&"slot_highlight_toggle", &"character_status"]
 const WOOD_THEME := preload("res://ui/screens/wood_theme_vi.tres")
 const COMMANDER := preload("res://entities/commander/commander.gd")
-## The skill stick's travel in design pixels, and the share of it a finger must move to aim by hand.
-const AIM_TRAVEL := 75.0
-const AIM_DEAD_ZONE := 0.2
+## The skill stick round the held button: its ring and knob radius and the knob's travel in design
+## pixels, as wide as the walking stick so a small push does not swing the aim. The knob's push maps
+## onto the map round the commander: the rim of the ring is the skill's full reach. A finger must
+## leave the dead zone (a share of the travel) before it aims by hand; until then the lift is a tap.
+const AIM_RING := 140.0
+const AIM_KNOB := 40.0
+const AIM_TRAVEL := 112.0
+const AIM_DEAD_ZONE := 0.3
 
 var _cry := Vector2.ZERO
 ## The interact button: where it sits and its phone.interact.* label (empty while hidden).
@@ -126,6 +131,9 @@ func _ready() -> void:
 	ScreenManager.dialog_context_changed.connect(_reset)
 	_layout()
 
+## Toasts are smaller on a phone: they sit by the corner buttons instead of over the fight.
+var toast_scale := 0.9
+
 func _layout() -> void:
 	_reset()
 	var area := Rect2(Vector2.ZERO, size)
@@ -171,12 +179,16 @@ func _layout() -> void:
 	var wave_center: Vector2 = at.call(0.50, 0.14 if portrait else 0.082)
 	_place($"../WaveCounter", wave_center, area.size.x * (0.30 if portrait else 0.15))
 	_place($"../StartWaveButton", at.call(0.74 if portrait else 0.62, 0.14 if portrait else 0.082), 0.84 * unit)
-	_place(_deck, _stick + Vector2(2.15, 0.3) * unit, 0.84 * unit)
 	# The potion and the scroll sit right of the status plate, next to the health they fill.
 	var supplies: Control = $"../SuppliesBar"
 	supplies.scale = Vector2.ONE * 0.74 * unit / 84.0
 	var plate := ($"../StatusPlate" as Control).get_global_rect()
 	supplies.global_position = Vector2(plate.end.x + 0.2 * unit, plate.get_center().y - 42.0 * supplies.scale.y)
+	# The wave's cards hang under the potion and the scroll, clear of the skill drawer at the bottom;
+	# their list opens downward over the field.
+	_place(_deck, Vector2.ZERO, 0.84 * unit)
+	var deck_at := Vector2(supplies.get_global_rect().get_center().x, plate.end.y + 0.95 * unit)
+	_deck.global_position += deck_at - _deck.get_global_rect().get_center()
 	var hint: Control = $"../TutorialHint"
 	hint.scale = Vector2.ONE * minf(area.size.x * (0.73 if portrait else 0.24), area.size.y * 0.5) / maxf(hint.size.x, 1)
 	# Under the status plate, and high enough that the card ends above the stick.
@@ -193,7 +205,12 @@ func _layout() -> void:
 	_tools.scale = Vector2.ONE * unit / 132.0
 	_tools.reset_size()
 	_tools.position = Vector2(area.end.x - 0.12 * unit - _tools.size.x * _tools.scale.x, _pause.y + 0.52 * unit)
-	_toasts.global_position = Vector2(area.position.x + area.size.x * 0.51 - _toasts.size.x * 0.5, area.position.y + area.size.y * (0.54 if portrait else 0.36) - _toasts.size.y)
+	# Top right under the round buttons, newest first and growing down, clear of the fight in the
+	# middle.
+	var alerts := $"../AlertLayer" as AlertLayer
+	alerts.stack_down = true
+	_toasts.scale = Vector2.ONE * toast_scale
+	_toasts.global_position = Vector2(area.end.x - 0.12 * unit - _toasts.size.x * toast_scale, _pause.y + 0.62 * unit)
 	queue_redraw()
 
 ## Tools menu rows: plain dark rectangles with the gold rim of the round buttons, no wood.
@@ -281,9 +298,13 @@ func _draw() -> void:
 	var cry_size := maxi(1, roundi(32 * _factor))
 	draw_multiline_string(font, _cry + Vector2(-62, -3) * _factor, tr(&"phone.battle_cry").replace(" ", "\n"), HORIZONTAL_ALIGNMENT_CENTER, 124 * _factor, cry_size, 2, RIM)
 	if _aim_slot >= 0:
-		draw_circle(_aim_origin, 95 * _factor, PLATE, true, -1, true)
-		draw_arc(_aim_origin, 95 * _factor, 0, TAU, 48, RIM, 3 * _factor, true)
-		draw_circle(_aim_origin + _aim_drag.limit_length(AIM_TRAVEL * _factor), 24 * _factor, RIM, true, -1, true)
+		draw_circle(_aim_origin, AIM_RING * _factor, PLATE, true, -1, true)
+		draw_arc(_aim_origin, AIM_RING * _factor, 0, TAU, 64, RIM, 3 * _factor, true)
+		# The dead zone: lifting inside it is a tap on the nearest enemy.
+		draw_arc(_aim_origin, AIM_DEAD_ZONE * AIM_TRAVEL * _factor, 0, TAU, 40, Color(RIM, 0.35), 2 * _factor, true)
+		var aim_knob := _aim_origin + (_aim_drag.limit_length(AIM_TRAVEL * _factor) if _aim_moved else Vector2.ZERO)
+		draw_circle(aim_knob, AIM_KNOB * _factor, Color("#665541d4"), true, -1, true)
+		draw_arc(aim_knob, AIM_KNOB * _factor, 0, TAU, 40, RIM, 3 * _factor, true)
 		_disc(_cancel_at, 65, &"cancel")
 		var color := Color.ORANGE_RED if _cancel_skill else RIM
 		for diagonal in [Vector2(1,1), Vector2(1,-1)]:

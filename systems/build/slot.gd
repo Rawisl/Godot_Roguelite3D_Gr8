@@ -6,6 +6,8 @@ extends Node3D
 signal state_changed(slot: Slot, new_state: Enums.SlotState)
 
 const RUBBLE_MODEL := preload("res://contents/assets/towers/rubble_model.tscn")
+## Breaths per second of the light column; Reduced motion holds it still.
+const BEAM_PULSE := 0.45
 var _rubble_model: Node3D
 
 @export var slot_id: StringName
@@ -27,6 +29,9 @@ var facing: Vector3:
 	get: return global_basis.x
 
 @onready var marker: MeshInstance3D = %Marker
+## Column of light over the free slot while the ring shows, so the places to build stand out from
+## afar. Its material is shared by every slot.
+@onready var beam: MeshInstance3D = %Beam
 @onready var click_area: Area3D = %ClickArea
 @onready var anchor: Marker3D = %TowerAnchor
 @onready var rubble: StaticBody3D = %Rubble
@@ -47,6 +52,10 @@ func _ready() -> void:
 	if slot_id == &"":
 		slot_id = StringName(name)
 
+	_hold_beam(GameState.get_setting(&"reduced_motion", false) == true)
+	EventBus.settings_changed.connect(func(_section: StringName, key: StringName, value: Variant) -> void:
+		if key == &"reduced_motion":
+			_hold_beam(value == true))
 	_apply_state_visuals()
 	set_buildable_visible(false)
 
@@ -119,6 +128,7 @@ func can_build(data: TowerData) -> bool:
 func set_buildable_visible(v: bool) -> void:
 	_ring_on = v
 	marker.visible = _ring_visible()
+	beam.visible = marker.visible
 
 ## Mouse over the slot: the ring glows white.
 func set_hovered(v: bool) -> void:
@@ -128,6 +138,12 @@ func set_hovered(v: bool) -> void:
 func set_selected(v: bool) -> void:
 	ShaderParams.set_param(marker, &"selected", 1.0 if v else 0.0)
 
+func _hold_beam(still: bool) -> void:
+	var material := beam.get_surface_override_material(0) as ShaderMaterial
+	if material != null:
+		material.set_shader_parameter(&"pulse_speed", 0.0 if still else BEAM_PULSE)
+
+
 func _ring_visible() -> bool:
 	return _ring_on and is_free()
 
@@ -135,6 +151,7 @@ func _ring_visible() -> bool:
 func _apply_state_visuals() -> void:
 	var ruined := state == Enums.SlotState.RUINED
 	marker.visible = _ring_visible()
+	beam.visible = marker.visible
 	ShaderParams.set_param(marker, &"ruined", 1.0 if ruined else 0.0)
 	if not is_free():
 		set_hovered(false)
