@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/test_encyclopedia_pages.gd" id="1_pages"]
+
+[node name="TestEncyclopediaPages" type="Node"]
+script = ExtResource("1_pages")

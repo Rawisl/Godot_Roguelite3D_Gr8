@@ -93,6 +93,10 @@ const WORLD := {
 	"encyclopedia.bo_bai_dot_quai": ["deck", ["cards", "boss", "spawn", "curse", "old"]],
 }
 const WORLD_ICONS := {"curse.swift": "res://art/icons/curse_swift_icon.png", "curse.armored": "res://art/icons/curse_armored_icon.png"}
+const CLIP := preload("res://ui/screens/encyclopedia_clip.gd")
+const REWARD_CONFIG := preload("res://data/config/reward_config.tres")
+## Letters of RewardConfig.Tier.
+const TIER_NAMES: Array[String] = ["C", "B", "A", "S"]
 ## Weapon params stored as fractions that the pages show as percents; every other param shows as is.
 const PERCENT_PARAMS: Array[StringName] = [&"burn_total_pct", &"chain_damage_pct", &"frost_slow_pct",
 	&"rampage_hp_hi", &"rampage_hp_mid", &"rampage_hp_lo", &"rampage_bonus_hi", &"rampage_bonus_mid", &"rampage_bonus_lo"]
@@ -485,6 +489,8 @@ func _weapon() -> void:
 	if data == null:
 		return
 	_lore_block(_texture(PICTURE % ("weapon_" + id)))
+	var swing := _section(self,"encyclopedia.khi_vung_kiem")
+	_clip(swing,"weapon_" + id,Vector2(0,300))
 	var values := {"range": roundi(data.range_mult*100.0), "durability": roundi(data.get_param(&"max_durability")),
 		"repair": GameConfig.weapon_repair_per_mithril, "swap": UiFormat.num(GameConfig.weapon_swap_cooldown)}
 	for key: StringName in data.params:
@@ -542,13 +548,15 @@ func _skill() -> void:
 	var data := load("res://data/skills/%s.tres" % _entry_id().trim_prefix("skill.")) as SkillData
 	if data == null:
 		return
+	var active := data.kind == SkillData.Kind.ACTIVE
+	var low := REWARD_CONFIG.tier_of(data.id)
 	var kind := "reward.slots.active"
 	var tint := Color("#805136")
 	var when := "bestiary.skill.when.active"
-	if entry == "skill.blade_tempest.name":
-		kind = "encyclopedia.ghep"
-		tint = Color("#71507b")
-		when = "bestiary.skill.when.merge"
+	if data.tower_type != &"":
+		kind = "encyclopedia.the_thap"
+		tint = Color("#5d6b3a")
+		when = "bestiary.skill.when.tower_upgrade" if data.tower_upgrade else "bestiary.skill.when.tower"
 	elif data.kind == SkillData.Kind.STAT:
 		kind = "reward.kind.stat"
 		tint = Color("#506863")
@@ -557,11 +565,27 @@ func _skill() -> void:
 		kind = "reward.slots.passive"
 		tint = Color("#506540")
 		when = "bestiary.skill.when.passive"
-	_badge(kind,tint)
+	# An active skill comes at the low tier of its pair or the one above; other cards have one tier.
+	var tiers := TIER_NAMES[low] + (" / " + TIER_NAMES[low + 1] if active else "")
+	_badge("%s · %s" % [tr(kind), UiFormat.tr_fmt(&"encyclopedia.bac_d", {"tier": tiers})], tint)
 	var body := tr(data.description_key)
-	if data.kind == SkillData.Kind.ACTIVE:
-		body += "\n" + UiFormat.tr_fmt(&"bestiary.skill.damage",{"type": tr(_damage_key(data.damage_type))})
+	if active:
+		body += "
+" + UiFormat.tr_fmt(&"bestiary.skill.damage",{"type": tr(_damage_key(data.damage_type))})
 	_lore_block(data.icon,"encyclopedia.mo_ta",body)
+	if active:
+		# The skill cast on an empty pad at each tier of its card, as recorded in the skill lab.
+		var clips := _grid(self,2)
+		clips.set_meta(&"block", true)
+		clips.add_theme_constant_override("h_separation",14)
+		for high: bool in [false, true]:
+			var column := VBoxContainer.new()
+			column.size_flags_horizontal = SIZE_EXPAND_FILL
+			clips.add_child(column)
+			_clip(column,"%s_%s" % [data.id, "high" if high else "low"],Vector2(0,236))
+			_label(column,UiFormat.tr_fmt(&"encyclopedia.bac_d",{"tier": TIER_NAMES[low + int(high)]}),20,DARK).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_text(_section(self,"encyclopedia.bac_cao"),UiFormat.tr_fmt(&"bestiary.skill.high_tier",
+			{"low": TIER_NAMES[low], "high": TIER_NAMES[low + 1], "change": _lore("high")}))
 	_text(_section(self,"encyclopedia.dieu_kien_xuat_hien"),tr(when))
 	_text(_section(self,"encyclopedia.dac_diem"),_lore("notes"))
 
@@ -904,6 +928,26 @@ func _picture(parent: Control, texture: Texture2D, min_size: Vector2) -> void:
 	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	frame.add_child(rect)
+
+## A looping clip (encyclopedia_clip.gd) on the same ochre frame as a picture; the "Minh họa"
+## placeholder when the clip has not been recorded.
+func _clip(parent: Control, clip: String, min_size: Vector2) -> void:
+	if not CLIP.has_clip(clip):
+		_picture(parent,null,min_size)
+		return
+	var frame := PanelContainer.new()
+	var box := StyleBoxFlat.new()
+	box.bg_color = OCHRE
+	box.set_content_margin_all(8)
+	box.border_width_bottom = 2
+	box.border_color = Color("#a3835d")
+	frame.add_theme_stylebox_override("panel",box)
+	frame.custom_minimum_size = min_size
+	frame.size_flags_horizontal = SIZE_EXPAND_FILL
+	parent.add_child(frame)
+	var player: TextureRect = CLIP.new()
+	frame.add_child(player)
+	player.call(&"play", clip)
 
 ## Picture beside a text block: the lore by default.
 func _lore_block(texture: Texture2D, heading := "encyclopedia.lore", body := "") -> void:
