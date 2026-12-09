@@ -602,6 +602,62 @@ update_log.v0_9.gfx.6,"Tên game, icon và logo mới"
 update_log.v0_9.gfx.7,"Âm thanh nền theo thời tiết, nhạc theo luồng wave mới"
 update_log.v0_9.gfx.8,"HUD trong trận mới: ô kỹ năng tròn, vòng chọn vũ khí, thanh máu boss"
 update_log.v0_9.gfx.9,"Viền quân tồn đọng, hào quang quân mang thẻ nguyền rủa, dấu trụ bị bắn chậm"
+update_log.v0_9_5.name,Hazard Trial
+update_log.v0_9_5.new.1,[b]Vòng wave 5 phút[/b]: mỗi vòng có [b]4 đợt cờ[/b] rồi tới [b]boss[/b]
+update_log.v0_9_5.new.1.sub1,"Đợt cờ sau tới sớm khi đã hạ [b]90%[/b] quân đợt trước; giữa các đợt, quân vẫn ra rải rác"
+update_log.v0_9_5.new.1.sub2,Dọn xong đợt cờ được [b]hồi máu[/b] và cộng danh vọng; dọn sớm đợt cuối được thêm [b]vàng và Mithril[/b]
+update_log.v0_9_5.new.2,"[b]Thẻ thưởng mới[/b]: luôn có 3 thẻ trên HUD, [b]mua bằng vàng[/b] thay cho chọn miễn phí"
+update_log.v0_9_5.new.2.sub1,"Thẻ có [b]4 bậc C, B, A, S[/b], cấp chỉ huy càng cao càng dễ ra bậc cao; giá từ 100 đến 1000 vàng, thẻ đầu tiên mỗi run miễn phí"
+update_log.v0_9_5.new.2.sub2,[b]Đổi bài[/b] tốn vàng theo cấp chỉ huy; ô kỹ năng đã đầy thì chọn kỹ năng để thay
+update_log.v0_9_5.new.2.sub3,Bỏ thẻ ghép kỹ năng
+update_log.v0_9_5.new.3,"[b]kỹ năng chủ động mới[/b]: Chấn Địa, Lốc Hút, Trọng Lực Cầu, Thiên Đao Giáng, Tam Liên Đột và Kiếm Vũ"
+update_log.v0_9_5.new.3.sub1,"Kỹ năng chủ động có [b]bậc thấp và bậc cao[/b], bậc cao đánh mạnh và rộng hơn"
+update_log.v0_9_5.new.4,"[b]Đặt trụ ở đầu run[/b]: chỉ trên [b]4 ô tường[/b], miễn phí, trong lúc chuẩn bị trước đợt 1 (mặc định [b]2 lượt[/b])"
+update_log.v0_9_5.new.4.sub1,"Trụ lên cấp bằng thẻ thưởng: Tháp cung mỗi cấp thêm một mũi tên mỗi loạt, Tháp pháo đạn to và nổ rộng hơn"
+update_log.v0_9_5.new.4.sub2,Thẻ [b]Trọng thương[/b] cho Tháp cung và [b]Băng giá[/b] cho Tháp pháo
+update_log.v0_9_5.new.4.sub3,"Bỏ bán và thu hồi trụ, bỏ [b]Rào chắn[/b] và [b]Trạm hồi phục[/b]"
+update_log.v0_9_5.new.5,"[b]Hồi sinh trong thành[/b]: chỉ huy gục không còn thua ngay, Thành mất [b]25%[/b] máu"
+update_log.v0_9_5.new.5.sub1,"Sau 5 giây chỉ huy trở lại ở thành, chọn 1 buff trong 15 giây: sát thương lên quái thường, lên boss hoặc giáp"
+update_log.v0_9_5.new.6,"[b]Khu chợ trong thành[/b], vào qua cổng (phím E) khi sạch quái"
+update_log.v0_9_5.new.6.sub1,"Cửa hàng bán [b]bình máu[/b] (hồi 40% máu) và [b]cuộn dịch chuyển[/b] (niệm 1 giây để về thành), sửa đầy Thành và trụ 1 lần mỗi wave"
+update_log.v0_9_5.new.6.sub2,[b]Lò rèn[/b] sửa vũ khí nhận từ boss bằng Mithril
+update_log.v0_9_5.new.7,"[b]Hazard Trial[/b] thành sự kiện của [b]wave boss[/b]: [b]20%[/b] wave boss có sự kiện, đánh trúng boss [b]6 lần[/b] ở gần thì chỉ huy cùng boss rơi vào phòng"
+update_log.v0_9_5.new.7.sub1,Trận ngoài [b]chậm còn 1/5[/b] trong lúc bạn đánh trong phòng
+update_log.v0_9_5.new.7.sub2,"[b]5 cột laser xương[/b] trồi lên, bắn tia ngang sàn sau vạch cảnh báo; phá cột từ thấp đến cao, hết cột thì boss mất [b]40%[/b] máu và [b]choáng 5 giây[/b]"
+update_log.v0_9_5.new.7.sub3,Đoạn [b]cinematic[/b] khi trận trong phòng kết thúc
+update_log.v0_9_5.new.8,"Cửa hàng ngoài menu: [b]Túi tiền khởi hành[/b] (thêm vàng đầu run) và [b]Thêm trụ[/b] (thêm lượt đặt trụ, tối đa 4) thay cho Hoàn vốn"
+update_log.v0_9_5.new.9,Đoạn [b]truyện tranh giới thiệu[/b] Bulwark và Skeletal Centipede
+update_log.v0_9_5.qol.1,Bỏ [b]chế độ Chỉ huy[/b] (phím Tab): chỉ huy luôn đánh ở Tiền tuyến
+update_log.v0_9_5.qol.2,"Quân chọn mục tiêu mới: [b]70%[/b] đuổi chỉ huy khi vào tầm, [b]30%[/b] đổi sang chỉ huy khi bị đánh; quân không còn nhắm trụ mặt đất"
+update_log.v0_9_5.qol.3,"Tăng tầm trụ, bỏ [b]tầm tối thiểu[/b] của Tháp pháo; giữ [b]Shift[/b] để xem tầm mọi trụ"
+update_log.v0_9_5.qol.4,"[b]Cân bằng lại[/b] lần nữa: chỉ số quân, wave, XP, vàng và boss tính theo mục tiêu độ khó mới"
+update_log.v0_9_5.qol.5,Đòn của quân lên Thành và trụ có [b]đường sát thương riêng[/b]
+update_log.v0_9_5.qol.6,"Đổi tên kỹ năng: Lốc xoáy thành [b]Toàn Phong Trảm[/b], Bão Kiếm thành [b]Toàn Phong Bạo[/b]"
+update_log.v0_9_5.qol.7,"Ngăn thẻ thưởng [b]mở sẵn[/b] đầu trận, tab báo khi có thẻ mua được; thanh thi triển hiện trên đầu chỉ huy"
+update_log.v0_9_5.qol.8,Khách và mỗi tài khoản có [b]bản lưu riêng[/b]
+update_log.v0_9_5.qol.9,Kỷ lục cá nhân chuyển từ menu sang [b]bảng xếp hạng[/b]
+update_log.v0_9_5.qol.10,"Đầu trận chỉ đường tới cổng và khu chợ, camera đấu trường hạ thấp"
+update_log.v0_9_5.qol.11,"Gửi số liệu lượt chơi để cân bằng game khi có mạng, kể cả khi chơi khách; không hiện gì và không cần đăng nhập"
+update_log.v0_9_5.bug.1,[b]Giảm giật khung hình[/b]: nạp sẵn tài nguyên và làm nóng shader lúc mở game
+update_log.v0_9_5.bug.1.sub1,"Bớt khựng khi vào trận, khi boss rơi vũ khí, khi bắt đầu wave và khi vào Hazard"
+update_log.v0_9_5.bug.1.sub2,"Sương gần, bụi cột và hiệu ứng vũ khí dùng hạt nhẹ hơn trên bản web"
+update_log.v0_9_5.bug.2,Quân không còn nhấp nháy khi bị dời chỗ; quân kẹt chìm xuống rồi biến mất
+update_log.v0_9_5.bug.3,Quân thường giữ hướng trong suốt cú vung; đòn chém của Bulwark ra đúng lúc vạch báo hết
+update_log.v0_9_5.bug.4,"Skeletal Centipede không còn đổi ý liên tục, càng đánh trúng đúng vùng"
+update_log.v0_9_5.bug.5,Boss đi lại bình thường sau khi rời phòng Hazard
+update_log.v0_9_5.bug.6,Ngắm theo chuột trong phòng Hazard ở góc nhìn trên xuống
+update_log.v0_9_5.bug.7,Không còn đi xuyên qua tháp cổng thành
+update_log.v0_9_5.bug.8,Bản lưu có kỷ lục đồng bộ được lên máy chủ
+update_log.v0_9_5.gfx.1,"Đấu trường làm lại địa hình và hai lối bên, khu thành có chợ"
+update_log.v0_9_5.gfx.2,"Hoạt ảnh kỹ năng mới cho cáo chỉ huy, hiệu ứng uống bình máu và niệm cuộn, vòng lửa khi đang có buff hồi sinh"
+update_log.v0_9_5.gfx.3,Màn kết thúc trận và màn thắng có bảng chi tiết [b]Uy tín[/b]
+update_log.v0_9_5.gfx.4,"Giao diện mới cho cửa hàng, lò rèn và màn chọn buff hồi sinh"
+update_log.v0_9_5.gfx.5,"Thẻ thưởng có [b]hình thoi bậc[/b], nhãn NEW, viền và dải màu theo loại, giá trong khung tròn; thẻ chưa đủ vàng tối màu kèm khóa"
+update_log.v0_9_5.gfx.6,"Viền icon kỹ năng trên HUD theo [b]màu độ hiếm[/b], icon mới cho 6 kỹ năng chủ động"
+update_log.v0_9_5.gfx.7,Các bảng ngăn kéo đổi sang khung gỗ nâu với icon tròn
+update_log.v0_9_5.gfx.8,"Sao xoay trên đầu boss bị choáng: Bulwark ngã, Centipede gục"
+update_log.v0_9_5.gfx.9,Vàng nổi lên kèm tiếng khi quân chết; thẻ ảnh minh họa trong lúc chờ vào trận
+update_log.v0_9_5.gfx.10,"Vùng báo đòn boss gọn hơn, càng Centipede bỏ ánh sáng"
 update_log.v0_8.name,Demo
 update_log.v0_8.new.1,boss mới
 update_log.v0_8.new.1.sub1,Có thời gian giới hạn và giai đoạn nổi giận
@@ -638,8 +694,8 @@ update_log.v0_7.new.2,loại quái và 1 boss
 update_log.v0_7.new.3,loại trụ và trạm hồi phục
 update_log.v0_7.new.4,Kỹ năng chủ động và thẻ thưởng giữa các wave
 update_log.v0_7.new.5,Vàng và kinh nghiệm thưởng theo từng wave
-update_log.banner,UPDATE V{version} - {name}!
-update_log.page_title,UPDATE LOG V{version} - {name}
+update_log.banner,UPDATE V{version}!
+update_log.page_title,UPDATE LOG V{version}
 update_log.game_en,UNYIELDING TWILIGHT
 update_log.skip,Không hiện lại cho tới bản sau
 update_log.esc_hint,Esc để đóng

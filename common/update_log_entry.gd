@@ -4,11 +4,11 @@ extends Resource
 ## newest MAX_SHOWN, so adding a version is a new file plus its text keys, no code change.
 
 const DATA_DIR := "res://data/update_log/"
-const MAX_SHOWN := 3
+const MAX_SHOWN := 6
 
 ## Dotted numbers without the V, e.g. "1.2". Compared number by number, so 1.10 is newer than 1.9.
 @export var version: String
-@export var name_key: StringName  # locale key of the version name
+@export var name_key: StringName  # locale key of the version name; the log titles show only the number
 @export var date: String  # shown as written, e.g. "28/11/2026"
 @export var new_features: Array[UpdateLogItem] = []
 @export var qol: Array[UpdateLogItem] = []
