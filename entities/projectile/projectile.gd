@@ -24,7 +24,7 @@ var source: Node = null
 var target: Node3D = null
 ## Damage multiplier of the tower that fired this shot.
 var dealt_mult: float = 1.0
-## Fire slow this shot puts on a tower it hits (TWR-19). Copied at launch, so it still
+## Fire slow this shot puts on a tower it hits. Copied at launch, so it still
 ## lands when the shooter dies while the shot flies.
 var tower_fire_slow_pct: float = 0.0
 var tower_fire_slow_duration: float = 0.0

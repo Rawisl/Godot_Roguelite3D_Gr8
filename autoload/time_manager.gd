@@ -14,6 +14,8 @@ extends Node
 
 const SCALE_MIN := 1
 const SCALE_MAX := 3
+const PHONE_FPS_FLOOR := 40.0
+const PHONE_FPS_DURATION := 1.0
 
 const REASON_USER := &"USER"
 const REASON_BOSS_INTRO := &"BOSS_INTRO"
@@ -77,11 +79,14 @@ func _process(delta: float) -> void:
 ## real seconds, without a message. Slowing the game comes before touching AI or scan rates.
 ## Only x3 is lowered; Pause and the other speeds reset the count.
 func check_frame_rate(real_delta: float, fps: float) -> void:
-	if _time_scale != SCALE_MAX or is_paused or fps >= GameConfig.fps_downscale_floor:
+	# A phone drops x3 sooner: three physics steps per frame turn a slow frame into a spiral.
+	var floor_fps := PHONE_FPS_FLOOR if PhoneInput.enabled else GameConfig.fps_downscale_floor
+	var duration := PHONE_FPS_DURATION if PhoneInput.enabled else GameConfig.fps_downscale_duration
+	if _time_scale != SCALE_MAX or is_paused or fps >= floor_fps:
 		_low_fps_time = 0.0
 		return
 	_low_fps_time += real_delta
-	if _low_fps_time < GameConfig.fps_downscale_duration:
+	if _low_fps_time < duration:
 		return
 	_low_fps_time = 0.0
 	_apply_time_scale(SCALE_MAX - 1)

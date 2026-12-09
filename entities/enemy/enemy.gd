@@ -336,6 +336,16 @@ func _ready() -> void:
 	_init_spawn_zone_bounds()
 	_play_locomotion_anim()
 	_setup_navigation.call_deferred()
+	_drop_cheap_shadows.call_deferred()
+
+
+## Moving skinned units are drawn into every shadow cascade; below the top shadow row only the
+## towers and the scenery cast, which is what the eye reads, at a fraction of the cost.
+func _drop_cheap_shadows() -> void:
+	if int(QualitySettings.current(&"shadow_quality")) >= QualitySettings.SHADOW_HIGH:
+		return
+	for node in find_children("*", "GeometryInstance3D", true, false):
+		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _setup_anim_player() -> void:

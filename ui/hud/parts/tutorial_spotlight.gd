@@ -55,7 +55,7 @@ var _hole2 := Rect2()
 var _strength := 0.0
 var _has_target := false
 ## When the character panel last opened (msec), -1 while it is shut.
-var _panel_opened_at := -1
+var _panel_opened_at := -1.0
 var _shader: ShaderMaterial
 var _last_step: StringName = &""
 
@@ -91,9 +91,9 @@ func _on_step_changed(step: StringName) -> void:
 ## it; a panel that flickers shut while opening does not count.
 func _on_character_panel_toggled() -> void:
 	if character_panel.visible:
-		_panel_opened_at = Time.get_ticks_msec()
-	elif _panel_opened_at >= 0 and Time.get_ticks_msec() - _panel_opened_at >= int(read_time * 1000.0):
-		_panel_opened_at = -1
+		_panel_opened_at = TimeManager.real_time
+	elif _panel_opened_at >= 0.0 and TimeManager.real_time - _panel_opened_at >= read_time:
+		_panel_opened_at = -1.0
 		_service.notice_character_panel_read()
 
 

@@ -59,7 +59,7 @@ extends Resource
 @export var xp_value: int = 1
 
 @export_group("Tower Debuff")
-## A hit on a shooting tower slows its fire by this share for this long (TWR-19). 0 = none.
+## A hit on a shooting tower slows its fire by this share for this long. 0 = none.
 @export var tower_fire_slow_pct: float = 0.0
 @export var tower_fire_slow_duration: float = 0.0
 

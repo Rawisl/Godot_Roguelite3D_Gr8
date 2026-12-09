@@ -13,7 +13,7 @@ extends Node3D
 @export_range(0.0, 1.0) var far_alpha := 0.4
 @export var color := Color(0.76, 0.79, 0.83)
 ## Sheets used at each particle limit of the Graphics tab: up to 500, up to 1500, above.
-@export var sheets_per_limit: Array[int] = [4, 6, 8]
+@export var sheets_per_limit: Array[int] = [2, 4, 6]
 ## Direction and metres per second the fog drifts at.
 @export var drift_velocity := Vector2(0.6, 0.25)
 

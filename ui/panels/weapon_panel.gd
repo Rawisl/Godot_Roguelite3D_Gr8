@@ -4,7 +4,7 @@ extends PanelContainer
 ## drops. Picking a row equips it at once, in every wave state. RunState decides what is refused
 ## (a broken weapon, the swap cooldown, Pause) and the rows show it. Each owned weapon shows its
 ## durability; the smithy of the fortress quarter repairs it.
-# TODO(kiezroth): the new panel layout (PNL-21) is W12-MH11: Mithril in the header and a refused pick
+# TODO(kiezroth): the new panel layout is W12-MH11: Mithril in the header and a refused pick
 # shaking its card.
 
 signal closed

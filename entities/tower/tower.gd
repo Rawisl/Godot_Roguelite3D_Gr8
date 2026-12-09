@@ -45,7 +45,7 @@ var _muzzle_node: Node3D = null
 const IMMUNE := -2.0
 const FIRE_SLOW_MARK := preload("res://entities/tower/fire_slow_mark.tscn")
 
-## Fire slow from a Sniper hit (TWR-19).
+## Fire slow from a Sniper hit.
 var status := StatusComponent.new(StatusComponent.TARGET_TOWER)
 var _fire_slow_mark: Node3D = null
 

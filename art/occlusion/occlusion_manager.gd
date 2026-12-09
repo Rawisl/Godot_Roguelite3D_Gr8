@@ -18,7 +18,7 @@ const SHADOW_PROXY_META := &"occlusion_shadow_proxy"
 @export var fade_time := 0.15
 ## Quân địch trong bán kính này quanh chỉ huy cũng được xét.
 @export var enemy_radius := 3.0
-@export var scan_interval := 0.1
+@export var scan_interval := 0.2
 ## Off when the player picks no see-through in Settings: whatever is faded comes back.
 @export var enabled := true
 

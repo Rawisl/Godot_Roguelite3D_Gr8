@@ -44,7 +44,7 @@ extends Node
 ## average player puts each boss down in the target time; copy its report here.
 @export var boss_hp_scale: Array[float] = [0.579, 0.5147, 0.579, 0.5147, 0.579, 0.5147]
 ## First wave with weather, and how many waves each weather lasts: it changes on 6, 11, 16...,
-## the normal wave right after each boss wave (WTH-01).
+## the normal wave right after each boss wave.
 @export var weather_start_wave: int = 6
 @export var weather_interval: int = 5
 @export var weapon_drop_waves: Array[int] = [5, 10, 15, 20, 25]
@@ -236,7 +236,7 @@ extends Node
 @export var enrage_reward_mult: float = 0.5
 
 @export_group("Online")
-## Ranking this build writes to and reads from (LBD-07): raise it when balance or rules change.
+## Ranking this build writes to and reads from: raise it when balance or rules change.
 @export var game_version: String = "3.0.0"
 @export var online_enabled: bool = true
 @export var backend_url: String = "https://mtsfrhlqoeqaeywypkyi.supabase.co"

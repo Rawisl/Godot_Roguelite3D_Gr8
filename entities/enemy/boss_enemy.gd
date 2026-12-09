@@ -1026,7 +1026,7 @@ func _after_hop() -> void:
 
 
 ## Closest navmesh point to pos on the regions of the boss's navigation_layers only, so a hop never
-## lands on the regular navmesh, too narrow for the large agent (BOSS-03). With no such region (a
+## lands on the regular navmesh, too narrow for the large agent. With no such region (a
 ## map without the large navmesh) the closest point of the whole map.
 func _closest_point_on_own_layers(map: RID, pos: Vector3) -> Vector3:
 	var best := Vector3.ZERO

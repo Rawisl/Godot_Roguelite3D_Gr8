@@ -268,6 +268,8 @@ func get_setting(key: StringName, default_value: Variant = null) -> Variant:
 ## as a change in the Settings tabs. A file that cannot be read is kept as .corrupt and the game
 ## runs on defaults; the save is never touched.
 func load_settings() -> Error:
+	# A player with no settings.cfg gets the defaults of the machine applied too, not only the stored rows.
+	QualitySettings.apply(&"shadow_quality", QualitySettings.current(&"shadow_quality"))
 	if not FileAccess.file_exists(settings_path):
 		return OK
 	var config := ConfigFile.new()

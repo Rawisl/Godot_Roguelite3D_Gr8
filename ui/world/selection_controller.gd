@@ -41,6 +41,9 @@ func _ready() -> void:
 
 ## Hover follows the same order as clicks: tower, then slot, then enemy.
 func _process(_delta: float) -> void:
+	# A finger has no hover; a tap is picked in _unhandled_input, so the per-frame rays are skipped.
+	if PhoneInput.enabled:
+		return
 	var node: Node = null
 	if not _is_cursor_locked() and not _is_mouse_over_ui():
 		node = pick_under_mouse()

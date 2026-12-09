@@ -17,7 +17,7 @@ var _cry := Vector2.ZERO
 ## the finger on it went down (msec, -1 while not held) and whether that hold already fired.
 var _interact := Vector2.ZERO
 var _interact_label: StringName = &""
-var _hold_from := -1
+var _hold_from := -1.0
 var _hold_fired := false
 var _aim_slot := -1
 var _aim_origin := Vector2.ZERO
@@ -358,7 +358,7 @@ func _gui_input(event: InputEvent) -> void:
 		&"walk":
 			_move(event.position)
 		&"interact":
-			_hold_from = Time.get_ticks_msec()
+			_hold_from = TimeManager.real_time
 			_hold_fired = false
 		&"skill_1", &"skill_2", &"skill_3":
 			_aim_slot = SKILLS.find(action)
@@ -569,7 +569,7 @@ func interact_rect() -> Rect2:
 
 
 func _hold_progress() -> float:
-	return clampf((Time.get_ticks_msec() - _hold_from) / (HOLD_TIME * 1000.0), 0.0, 1.0)
+	return clampf((TimeManager.real_time - _hold_from) / HOLD_TIME, 0.0, 1.0)
 
 
 func _notification(what: int) -> void:

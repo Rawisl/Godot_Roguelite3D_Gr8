@@ -92,7 +92,7 @@ signal telegraph_started(kind: StringName, position: Vector3, radius: float, dur
 signal melee_telegraph_started(kind: StringName, origin: Vector3, forward: Vector3, reach: float,
 		arc_deg: float, width: float, duration: float)
 ## The telegraph of this kind started at this position ends with no hit (a lit Suicide Squad killed
-## or culled, a Captain freed before its blast): its ring should go away (FBK-06).
+## or culled, a Captain freed before its blast): its ring should go away.
 signal telegraph_cancelled(kind: StringName, position: Vector3)
 signal boss_slam_impacted(position: Vector3, radius: float)
 signal boss_defeated

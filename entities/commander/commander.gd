@@ -149,7 +149,7 @@ var _post_action_facing_dir: Vector3 = Vector3.ZERO
 var _aura_on: bool = false
 
 # Stun state
-## Slow, Stun and stun immunity (CMB-12). The three below are views of it.
+## Slow, Stun and stun immunity. The three below are views of it.
 var status := StatusComponent.new(StatusComponent.TARGET_COMMANDER)
 var is_stunned: bool:
 	get: return status.has(StatusComponent.STUN)
@@ -2046,7 +2046,7 @@ func take_damage(damage_input: Variant) -> void:
 			_anim_player.play(ANIM_HIT, 0.05)
 
 
-## Poison pools call this each tick (CMB-13). Inside the Town it takes no new effect (CMB-15).
+## Poison pools call this each tick. Inside the Town it takes no new effect.
 func apply_slow_status() -> bool:
 	if is_untouchable() or is_dead or (health != null and health.hp <= 0):
 		return false

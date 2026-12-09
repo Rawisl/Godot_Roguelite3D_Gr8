@@ -12,7 +12,7 @@ var commander: Node3D
 
 
 func _ready() -> void:
-	# TODO(week 10): move the spawn into RunState / RunLoading so the commander is placed when the run starts, then remove this node from main.tscn.
+	# TODO(kiezroth): move the spawn into RunState / RunLoading so the commander is placed when the run starts, then remove this node from main.tscn.
 	# The exported path can be broken (level loaded differently), so look the marker up by name.
 	if deploy_point == null:
 		var scene := get_tree().current_scene
