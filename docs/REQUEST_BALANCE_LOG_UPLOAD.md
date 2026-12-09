@@ -84,7 +84,7 @@ Gói Free có 500 MB database và 5 GB băng thông ra mỗi tháng; trigger, fu
 
 - `backend/008_balance_logs.sql`: bảng `balance_logs` (cột `bucket` tính từ `waves_cleared`), RLS chỉ cho người chơi đã đăng nhập thêm hàng của mình, không ai đọc, sửa, xóa qua API; trigger `balance_logs_trim` giữ bảng ở 100 hàng theo luật ở mục 3. Chạy file này trên cả dev và demo như các file SQL khác (`backend/README.md`).
 - `systems/economy/balance_log_upload.gd`: hàng đợi `user://balance_logs/pending.jsonl` gắn với tài khoản; gửi khi run kết thúc và khi run sau bắt đầu; lỗi thì giữ lại theo thứ tự; run của tài khoản khác chờ tài khoản đó đăng nhập.
-- `systems/economy/run_stats_recorder.gd`: hết run, ghi `runs.jsonl` rồi đưa run vào hàng đợi nếu người chơi đã đăng nhập.
+- `systems/economy/run_stats_recorder.gd`: hết run, đưa run vào hàng đợi gửi (bản sao `runs.jsonl` trên máy đã bỏ, xem mục 7).
 - Test: `tests/test_balance_log_upload_runner.tscn` (API giả). Phần SQL chưa chạy trên Postgres thật.
 
 ## 7. Bổ sung: log của khách
@@ -95,4 +95,5 @@ Khách (chưa đăng nhập) cũng gửi run, ngầm và không đổi gì trên
 - `systems/economy/balance_log_upload.gd`: run của khách vào cùng hàng đợi, gửi bằng khóa công khai qua hàm trên, kèm mã ngẫu nhiên của bản cài (`user://balance_logs/install_id`, không gắn với người chơi). Run của khách gửi được bất cứ lúc nào, kể cả sau khi có người đăng nhập. Hàng đợi giữ tối đa 20 run, đầy thì bỏ run cũ nhất. Run thêm vào trong lúc đang gửi không bị mất.
 - Lỗi mạng hay lỗi máy chủ chỉ ghi cảnh báo vào log và giữ run cho lần sau; request chạy nền với timeout của `GameConfig.sync_timeout`, không chặn game.
 - Game chạy từ editor (kể cả runner headless) không gửi run của khách, để run thử của nhóm không vào bảng. Bản export thì gửi.
+- `systems/economy/run_stats_recorder.gd` không ghi `runs.jsonl` nữa: run chỉ đi qua hàng đợi lên server, để file trên máy người chơi không lớn dần (trên web còn làm chậm lần lưu cuối trận).
 - Test: `tests/test_balance_log_upload_runner.tscn` thêm các case của khách. Phần SQL chưa chạy trên Postgres thật.
