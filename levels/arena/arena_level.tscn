@@ -14,6 +14,7 @@
 [ext_resource type="Script" uid="uid://7b1ybgbmvkdo" path="res://art/vfx/destroy_fx_manager.gd" id="17_destroyfx"]
 [ext_resource type="Script" uid="uid://bugsw0c7vnk0x" path="res://art/vfx/hit_reaction_manager.gd" id="17_hitreact"]
 [ext_resource type="Script" uid="uid://ddigwj24iuhwi" path="res://art/quality/quality_applier.gd" id="17_quality"]
+[ext_resource type="Script" uid="uid://8ywgib3ae6mf" path="res://art/quality/static_batcher.gd" id="17_batcher"]
 [ext_resource type="Script" uid="uid://b1g5qc0fjeal3" path="res://art/vfx/telegraph_fx_manager.gd" id="18_telegraphfx"]
 [ext_resource type="Script" path="res://art/vfx/supply_fx_manager.gd" id="19_supplyfx"]
 [ext_resource type="Script" uid="uid://s8tk5ayl5tn6" path="res://art/vfx/skill_fx_manager.gd" id="19_skillfx"]
@@ -350,6 +351,10 @@ script = ExtResource("17_destroyfx")
 
 [node name="QualityApplier" type="Node" parent="." unique_id=1198169652]
 script = ExtResource("17_quality")
+
+[node name="StaticBatcher" type="Node3D" parent="." unique_id=1873402219]
+script = ExtResource("17_batcher")
+roots = Array[NodePath]([NodePath("../Arena")])
 
 [node name="HitReactionManager" type="Node" parent="." unique_id=1324784986]
 script = ExtResource("17_hitreact")
