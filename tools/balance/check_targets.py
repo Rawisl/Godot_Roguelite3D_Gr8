@@ -42,7 +42,8 @@ def read_config(root: Path) -> dict:
     exports = generate.parse_exports(root / "autoload" / "game_config.gd")
     config: dict = {}
     for name in ("xp_commander_pct", "xp_tower_only_pct", "tower_last_hit_gold_pct", "boss_gold_base",
-                 "boss_wave_interval", "wave_max_enemy_types", "victory_wave", "cycle_trickle_interval"):
+                 "boss_wave_interval", "wave_max_enemy_types", "victory_wave", "cycle_trickle_interval",
+                 "boss_escort_count"):
         config[name] = float(exports[name][1])
     for name in ("boss_hp_scale", "gold_wave_points", "gold_mult_points"):
         config[name] = _numbers(exports[name][1])
@@ -119,6 +120,9 @@ def check_roster(run: model.Run) -> list[str]:
         expected = model.boss_of_wave(wave, run.config)
         if bosses != ([expected] if expected else []):
             errors.append(f"wave {wave}: boss {bosses}, expected {expected or 'none'}")
+        escorts = sum(int(row["count"]) for row in rows if row["enemy_id"] not in model.BOSS_IDS)
+        if expected and escorts != run.config["boss_escort_count"]:
+            errors.append(f"wave {wave}: {escorts} escorts, expected {int(run.config['boss_escort_count'])}")
     for r in run.targets.roster:
         if r.first_wave and first_seen.get(r.enemy_id) != r.first_wave:
             errors.append(f"{r.enemy_id}: first comes in wave {first_seen.get(r.enemy_id)}, target wave {r.first_wave}")
@@ -202,9 +206,12 @@ def check_bosses(run: model.Run) -> list[str]:
     for index, wave in enumerate(range(interval, len(run.targets.level_end) + 1, interval)):
         scale = scales[index] if index < len(scales) else 1.0
         seconds = model.boss_kill_seconds(run, wave, scale, 1.0)
-        if not values["boss_seconds_min"] <= seconds <= values["boss_seconds_max"]:
+        # hp_tune moves the model's kill time on purpose, so the band moves with it.
+        tune = run.targets.hp_tune(wave)
+        low, high = values["boss_seconds_min"] * tune, values["boss_seconds_max"] * tune
+        if not low <= seconds <= high:
             errors.append(f"wave {wave}: boss {model.boss_of_wave(wave, run.config)} takes the average player "
-                          f"{seconds:.1f} s, target {values['boss_seconds_min']:.0f}-{values['boss_seconds_max']:.0f} s")
+                          f"{seconds:.1f} s, target {low:.0f}-{high:.0f} s")
     return errors
 
 

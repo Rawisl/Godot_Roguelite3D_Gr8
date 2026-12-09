@@ -217,3 +217,30 @@ Bot Frontline (seed 11/22/33, tối đa 12 wave ở x3) đo trên bản đầu (
 Theo dõi sát thương lên chỉ huy ở wave 5 (seed 11): bot đứng trước Bulwark, không Dodge, không rút khi dưới nửa máu, nhận
 đánh thường 17 mỗi khoảng 2.2 s và một Stomp 36, chết ở giây 25 khi tower mới gây 115 sát thương. Hai seed còn thua là do bot
 đánh boss, không do gold hay tower. Cần playtest người chơi (có Dodge và telegraph) trước khi chỉnh thêm tower.
+
+---
+
+## 2026-12-09: wave boss, Assassin, hai skill kiếm
+
+### Số liệu trước khi đổi
+Báo cáo bot 20 run (seed 1-20, 30 wave) và 76 run người chơi từ bảng `balance_logs` (bản 3.0.0):
+- Thời gian hạ boss (trung vị người chơi): wave 5 43.8 s (13/25 run quá 40 s), wave 10 44.5 s (14/17 run quá 40 s), wave 15 38.2 s, wave 20 34.3 s, wave 25 21.5 s, wave 30 28.2 s. Bot: 41.7 / 53.3 / 47.0 / 38.2 s.
+- `boss_enraged` luôn 0: đồng hồ boss là 90 s (+3 s mỗi boss), boss chết trong 15-83 s nên chưa lần nào hết giờ.
+- Damage vào thành theo loại quân: Assassin 70% ở bot, 38% ở người chơi; mọi run bot không treo đều mất thành ở wave 17-29.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| `boss_timer_base / _step / _max` | `autoload/game_config.gd` | 90 / 3 / 120 s | 30 / 0 / 30 s |
+| `boss_escort_count` (mới) | `autoload/game_config.gd` | hộ tống theo nửa budget, boss ra sau nửa số quân | 4 hộ tống, ra cùng lúc, boss ra ngay sau |
+| `hp_tune` (sheet mới `target_boss`) | `balance.xlsx` | 1 | wave 5 0.85, 10 0.8, 15 1.15, 20 1.25, 25 1.5, 30 1.4 |
+| `boss_hp_scale` | `autoload/game_config.gd` | 0.579 / 0.5147 xen kẽ | 0.4922, 0.4118, 0.6659, 0.6434, 0.8686, 0.7206 |
+| `structure_damage_mult` (cột mới) | `balance.xlsx` sheet `enemies` | 1 | Assassin 0.5, các quân khác 1 |
+| Undead `revive_hp_pct` (cột mới) / `revive_dmg_mult` | `balance.xlsx` sheet `enemies` | hồi sinh đầy máu, damage ×1.5 | hồi sinh 50% máu, damage ×1 |
+| `blade_rain.hit_interval` | `balance.xlsx` sheet `skills` | 0.3 s | 1 s |
+| Toàn Phong Bạo | `systems/skill/blade_tempest_skill.gd` | mỗi luồng kiếm khí đánh riêng | các luồng của một vòng xoay chung danh sách trúng: một quân ăn tối đa một luồng mỗi vòng |
+
+`xp_mult` và `gold_mult` của wave boss do `model.py` tính lại cho ít quân hơn; tổng XP và gold mỗi wave giữ đúng mục tiêu.
+
+### Số liệu sau khi đổi
+`check_targets.py`: all balance targets met. Chưa chạy lại bot.

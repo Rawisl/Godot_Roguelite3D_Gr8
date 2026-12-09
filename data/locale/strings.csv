@@ -967,7 +967,7 @@ bestiary.knight.lore,"Những Lính bộ cầm binh khí thượng thừa, lực
 bestiary.knight.notes,"Miễn đẩy lùi. Lần đầu còn dưới {threshold}% máu, Hiệp sĩ bất tử {duration} giây nếu sống sót sau đòn đánh."
 bestiary.undead.trait,Hồi sinh
 bestiary.undead.lore,"Không sinh ra từ quỷ giới: đó là thân xác người ngã xuống dưới tay Quân đoàn, bị chiếm đoạt."
-bestiary.undead.notes,"Hồi sinh đầy máu sau {delay} giây, gây sát thương gấp {mult} lần. Chỉ rơi thưởng khi bị hạ lần hai."
+bestiary.undead.notes,"Hồi sinh với {hp}% máu sau {delay} giây. Chỉ rơi thưởng khi bị hạ lần hai."
 bestiary.brute.trait,Ủi thẳng
 bestiary.brute.lore,"Những Lính bộ khỏe nhất, chỉ được dùng trong các cuộc xâm lược tổng lực."
 bestiary.brute.notes,"Lực sĩ ủi tới Thành, gây sát thương khi va công trình và hất văng Chỉ huy. Miễn choáng và đẩy lùi."

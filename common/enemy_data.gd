@@ -27,6 +27,9 @@ extends Resource
 ## back while its poise is not broken: 1 for light units, 0 for units only pushed once broken.
 ## Not a stagger: its state and wind-up go on (GameConfig.enemy_sword_nudge_time).
 @export var sword_nudge: float = 0.0
+## Factor on this unit's hits on the Fortress and the towers, after the wave's structure curve
+## (StructureDamage). 1 keeps the curve; below 1 for units that walk past the commander to the walls.
+@export var structure_damage_mult: float = 1.0
 
 @export_group("Visuals & Animation")
 @export var anim_walk: StringName = &"move/Running_A"
@@ -82,6 +85,8 @@ extends Resource
 @export var revive_count: int = 0
 @export var revive_delay: float = 0.0
 @export var revive_dmg_mult: float = 1.0
+## Share of max HP the unit stands up with after a revive.
+@export var revive_hp_pct: float = 1.0
 
 ## Trait ids shown to the player (EnemyTraits.ALL), from the flags above, in that order.
 var traits: Array[StringName]:

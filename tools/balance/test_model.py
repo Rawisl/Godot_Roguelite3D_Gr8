@@ -172,11 +172,32 @@ class WaveModelTests(unittest.TestCase):
     def test_spawn_budget_kept(self):
         cost = {e: int(d["spawn_cost"]) for e, d in self.result.enemies.items()}
         for wave, rows in self.waves().items():
+            if wave % 5 == 0:
+                continue
             units = [row for row in rows if row["enemy_id"] not in model.BOSS_IDS]
             total = sum(cost[row["enemy_id"]] * row["count"] for row in units)
             cheapest = min(cost[row["enemy_id"]] for row in units)
             gap = self.result.targets.budget[wave - 1] - total
             self.assertTrue(0 <= gap < cheapest, f"wave {wave}: budget gap {gap}")
+
+    def test_boss_wave_sends_four_escorts(self):
+        for wave, rows in self.waves().items():
+            if wave % 5 != 0:
+                continue
+            escorts = [row for row in rows if row["enemy_id"] not in model.BOSS_IDS]
+            self.assertEqual(sum(row["count"] for row in escorts), 4, f"wave {wave}")
+            counts = [row["count"] for row in escorts]
+            self.assertLessEqual(max(counts) - min(counts), 1, f"wave {wave}: the types share the four evenly")
+
+    def test_boss_hp_tune_scales_the_boss(self):
+        run = model.load_run(self.book_path)
+        run.targets.boss_tune = {}
+        plain = model.boss_hp_scale(run)
+        run.targets.boss_tune = {5: 0.5, 10: 2.0}
+        tuned = model.boss_hp_scale(run)
+        self.assertAlmostEqual(tuned[0], plain[0] * 0.5, places=3)
+        self.assertAlmostEqual(tuned[1], plain[1] * 2.0, places=3)
+        self.assertEqual(tuned[2:], plain[2:])
 
     def test_enemy_stats_written(self):
         enemies = self.result.enemies
@@ -222,10 +243,12 @@ class WaveModelTests(unittest.TestCase):
         scales = model.boss_hp_scale(run)
         self.assertEqual(len(scales), 6)
         for index, wave in enumerate(range(5, 31, 5)):
+            # hp_tune moves each boss's time off 37.5 s by its own factor.
+            tune = run.targets.hp_tune(wave)
             seconds = model.boss_kill_seconds(run, wave, scales[index], 1.0)
-            self.assertAlmostEqual(seconds, 37.5, delta=0.5, msg=f"wave {wave}")
-            self.assertTrue(55 <= model.boss_kill_seconds(run, wave, scales[index], 0.63) <= 65, f"wave {wave}")
-            self.assertTrue(28 <= model.boss_kill_seconds(run, wave, scales[index], 1.25) <= 32, f"wave {wave}")
+            self.assertAlmostEqual(seconds, 37.5 * tune, delta=0.5, msg=f"wave {wave}")
+            self.assertTrue(55 * tune <= model.boss_kill_seconds(run, wave, scales[index], 0.63) <= 65 * tune, f"wave {wave}")
+            self.assertTrue(28 * tune <= model.boss_kill_seconds(run, wave, scales[index], 1.25) <= 32 * tune, f"wave {wave}")
 
     def test_structure_damage_follows_its_own_curve(self):
         targets = self.result.targets

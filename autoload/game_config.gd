@@ -14,6 +14,8 @@ extends Node
 @export var wave_max_enemy_types: int = 5
 @export var summary_auto_advance: float = 10.0
 @export var boss_wave_interval: int = 5
+## Most units a boss wave sends with its boss; they and the boss come out together.
+@export var boss_escort_count: int = 4
 ## Wave cycle: the boss_wave_interval - 1 normal waves before a boss are the flags of one cycle.
 ## A flag starts at its time in cycle_flag_times, or early once cycle_clear_ratio of its units died;
 ## the boss wave starts at cycle_length whatever is left on the map.
@@ -42,7 +44,7 @@ extends Node
 ## HP factor of each boss on top of the wave hp_mult, by boss order (first boss = index 0).
 ## A boss past the end of the list uses 1.0. tools/balance/model.py works the values out so the
 ## average player puts each boss down in the target time; copy its report here.
-@export var boss_hp_scale: Array[float] = [0.579, 0.5147, 0.579, 0.5147, 0.579, 0.5147]
+@export var boss_hp_scale: Array[float] = [0.4922, 0.4118, 0.6659, 0.6434, 0.8686, 0.7206]
 ## First wave with weather, and how many waves each weather lasts: it changes on 6, 11, 16...,
 ## the normal wave right after each boss wave.
 @export var weather_start_wave: int = 6
@@ -224,9 +226,10 @@ extends Node
 @export_group("Boss")
 @export var boss_intro_duration: float = 2.0
 @export var boss_transition_time: float = 2.5
-@export var boss_timer_base: float = 90.0
-@export var boss_timer_step: float = 3.0
-@export var boss_timer_max: float = 120.0
+## Every boss enrages 30 game seconds into BOSS_COMBAT: the same countdown on every boss wave.
+@export var boss_timer_base: float = 30.0
+@export var boss_timer_step: float = 0.0
+@export var boss_timer_max: float = 30.0
 @export var enrage_warn_time: float = 30.0
 @export var enrage_countdown_time: float = 10.0
 @export var enrage_speed_mult: float = 1.3

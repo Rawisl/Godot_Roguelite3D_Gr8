@@ -1,10 +1,11 @@
 extends Node3D
 ## Unit hits on the Fortress and the towers follow the structure damage curve of the WaveScript
-## (structure_dmg_mult), not the commander one (dmg_mult).
+## (structure_dmg_mult), not the commander one (dmg_mult), times the unit's structure_damage_mult.
 
 const FORTRESS_SCENE: PackedScene = preload("res://entities/fortress/fortress.tscn")
 const ARROW_SCENE: PackedScene = preload("res://entities/tower/arrow.tscn")
 const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
+const ASSASSIN_SCENE: PackedScene = preload("res://entities/enemy/assassin.tscn")
 
 var passes := 0
 var fails := 0
@@ -19,6 +20,7 @@ func _ready() -> void:
 	test_fortress_takes_the_structure_hit()
 	test_tower_takes_the_structure_hit()
 	test_other_hits_are_left_alone()
+	test_assassin_hits_walls_softer()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
 
@@ -32,8 +34,8 @@ func assert_true(condition: bool, label: String) -> void:
 		printerr("[FAIL] ", label)
 
 
-func _grunt(wave: int) -> Enemy:
-	var grunt := GRUNT_SCENE.instantiate() as Enemy
+func _grunt(wave: int, scene: PackedScene = GRUNT_SCENE) -> Enemy:
+	var grunt := scene.instantiate() as Enemy
 	grunt.position = Vector3(30, 0, 30)
 	grunt.spawn_grace = false
 	grunt.is_in_spawn_zone = false
@@ -97,3 +99,24 @@ func test_other_hits_are_left_alone() -> void:
 	var room_hit := DamageInfo.new(50, Enums.DamageType.SLASH, grunt)
 	assert_true(StructureDamage.apply(room_hit, get_tree()).amount == 50, "A Hazard room unit is not rescaled")
 	grunt.queue_free()
+
+
+func test_assassin_hits_walls_softer() -> void:
+	var assassin := _grunt(20, ASSASSIN_SCENE)
+	var grunt := _grunt(20)
+	var mult := assassin.data.structure_damage_mult
+	assert_true(mult < 1.0 and is_equal_approx(grunt.data.structure_damage_mult, 1.0),
+		"The Assassin has its own lower wall factor, the Grunt keeps 1")
+	var hit := StructureDamage.apply(DamageInfo.new(assassin.scaled_damage, assassin.data.damage_type, assassin), get_tree())
+	var want := maxi(1, roundi(float(assassin.scaled_damage) * _wm.wave_script.get_structure_damage_factor(20) * mult))
+	assert_true(hit.amount == want, "A wave 20 Assassin takes %d off a wall, want %d" % [hit.amount, want])
+	var fortress := FORTRESS_SCENE.instantiate()
+	add_child(fortress)
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
+	var health := fortress.get(&"health") as HealthComponent
+	var before := health.hp
+	fortress.take_damage(DamageInfo.new(assassin.scaled_damage, assassin.data.damage_type, assassin))
+	assert_true(before - health.hp == want, "The Fortress takes the Assassin's lower hit")
+	assassin.queue_free()
+	grunt.queue_free()
+	fortress.queue_free()

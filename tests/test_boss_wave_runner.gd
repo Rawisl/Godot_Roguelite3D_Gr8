@@ -1,7 +1,8 @@
 extends Node
 
-## The boss wave: it opens like a normal wave, the boss comes out behind the intro once half of its
-## units have spawned, and it holds the next wave back until the map is clean. Spawns are driven by
+## The boss wave: it opens like a normal wave, its few escorts all come out at once and the boss
+## comes out behind the intro with the last of them, and it holds the next wave back until the map
+## is clean. Spawns are driven by
 ## hand.
 
 const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
@@ -46,7 +47,8 @@ func _ready() -> void:
 	GameConfig.wave_cycle_enabled = false
 
 	await test_boss_wave_opens_without_boss()
-	await test_boss_comes_at_half()
+	await test_boss_comes_with_last_escort()
+	test_boss_wave_escorts_spawn_together()
 	await test_intro_cannot_be_skipped()
 	await test_intro_restores_speed()
 	await test_no_next_wave_while_boss_lives()
@@ -120,9 +122,9 @@ func _spawn_all() -> void:
 	_spawn(_wm.spawn_queue.size())
 
 
-## Units of the boss wave that must be out before the boss, for a queue holding only that wave.
-func _half() -> int:
-	return ceili(_wm.spawn_queue.size() / 2.0)
+## Units of the boss wave that must be out before the boss, for a queue holding only that wave: all of them.
+func _escorts_needed() -> int:
+	return _wm.spawn_queue.size()
 
 
 func _boss() -> Enemy:
@@ -165,29 +167,44 @@ func test_boss_wave_opens_without_boss() -> void:
 	await _teardown()
 
 
-func test_boss_comes_at_half() -> void:
-	print("\n[CASE] test_boss_comes_at_half")
+func test_boss_comes_with_last_escort() -> void:
+	print("\n[CASE] test_boss_comes_with_last_escort")
 	await _setup()
 	EventBus.next_wave_requested.emit()
 	var total: int = _wm.spawn_queue.size()
-	var half := _half()
+	var needed := _escorts_needed()
 	assert_true(total >= 2 and _wm.total_wave_enemies == total + 1, "The waiting boss counts in the wave total")
-	_spawn(half - 1)
-	assert_true(_boss() == null and _wm.wave_state == Enums.WaveState.COMBAT, "No boss one unit short of half")
+	_spawn(needed - 1)
+	assert_true(_boss() == null and _wm.wave_state == Enums.WaveState.COMBAT, "No boss one escort short")
 	_spawn(1)
 	var boss := _boss()
-	assert_true(boss != null and boss.is_in_group(&"boss"), "The boss comes with the unit that makes half")
+	assert_true(boss != null and boss.is_in_group(&"boss"), "The boss comes with the last escort")
 	assert_true(_wm.wave_state == Enums.WaveState.BOSS_INTRO and TimeManager.has_pause_reason(TimeManager.REASON_BOSS_INTRO), "Behind the frozen intro")
 	assert_true(_boss_events == [["intro", _wm.get_boss_id(5), 5], ["spawned"]], "The intro is announced before the boss spawns")
-	assert_true(_wm.spawn_queue.size() == total - half and _wm.total_wave_enemies == total + 1, "The rest stays queued, the total unchanged")
+	assert_true(_wm.spawn_queue.is_empty() and _wm.total_wave_enemies == total + 1, "No escort is left queued, the total unchanged")
 	await _teardown()
+
+
+## Every boss wave, scripted or drawn: at most boss_escort_count escorts, none waiting on a delay.
+func test_boss_wave_escorts_spawn_together() -> void:
+	print("\n[CASE] test_boss_wave_escorts_spawn_together")
+	var wm := WaveManager.new()
+	for wave in [5, 10, 15, 20, 25, 30, 35, 50]:
+		var units := wm.generate_wave_composition(wave, 7)
+		var delays_zero := units.all(func(u: Dictionary) -> bool: return is_zero_approx(float(u.delay)))
+		assert_true(not units.is_empty() and units.size() <= GameConfig.boss_escort_count,
+			"Wave %d sends %d escorts, at most %d" % [wave, units.size(), GameConfig.boss_escort_count])
+		assert_true(delays_zero, "Wave %d escorts all spawn with no delay" % wave)
+	var normal := wm.generate_wave_composition(4, 7)
+	assert_true(normal.size() > GameConfig.boss_escort_count, "A normal wave keeps its full schedule")
+	wm.free()
 
 
 func test_intro_cannot_be_skipped() -> void:
 	print("\n[CASE] test_intro_cannot_be_skipped")
 	await _setup()
 	EventBus.next_wave_requested.emit()
-	_spawn(_half())
+	_spawn(_escorts_needed())
 	EventBus.next_wave_requested.emit()
 	var accept_event := InputEventAction.new()
 	accept_event.action = &"ui_accept"
@@ -211,7 +228,7 @@ func test_intro_restores_speed() -> void:
 	EventBus.next_wave_requested.emit()
 	TimeManager.set_time_scale(3)
 	assert_true(TimeManager.get_time_scale() == 3, "x3 before the boss")
-	_spawn(_half())
+	_spawn(_escorts_needed())
 	assert_true(TimeManager.get_time_scale() == 1, "x1 in the intro")
 	_end_intro()
 	assert_true(TimeManager.get_time_scale() == 3, "x3 again after it")
@@ -223,7 +240,7 @@ func test_no_next_wave_while_boss_lives() -> void:
 	print("\n[CASE] test_no_next_wave_while_boss_lives")
 	await _setup()
 	EventBus.next_wave_requested.emit()
-	_spawn(_half())
+	_spawn(_escorts_needed())
 	_end_intro()
 	_spawn_all()
 	_kill(_escorts())
@@ -239,7 +256,7 @@ func test_no_clear_while_boss_pending() -> void:
 	print("\n[CASE] test_no_clear_while_boss_pending")
 	await _setup()
 	EventBus.next_wave_requested.emit()
-	_spawn(_half() - 1)
+	_spawn(_escorts_needed() - 1)
 	_kill(_escorts())
 	await get_tree().process_frame
 	assert_true(not _wm.spawn_queue.is_empty() and _boss() == null, "Units queued, boss waiting")
@@ -257,7 +274,7 @@ func test_post_boss_prep_needs_clean_map() -> void:
 	print("\n[CASE] test_post_boss_prep_needs_clean_map")
 	await _setup()
 	EventBus.next_wave_requested.emit()
-	_spawn(_half())
+	_spawn(_escorts_needed())
 	_end_intro()
 	_preps.clear()
 	_kill([_boss()])
@@ -286,16 +303,15 @@ func test_boss_wave_over_live_wave() -> void:
 	_preps.clear()
 	EventBus.next_wave_requested.emit()
 	var own: int = _wm._spawn_waves.count(5)
-	var half := ceili(own / 2.0)
 	# The second unit of wave 4 comes out first.
 	_spawn(1)
 	var older: Array = _spawned.duplicate()
-	_spawn(half - 1)
+	_spawn(own - 1)
 	assert_true(_boss() == null, "Units of wave 4 do not count towards the boss")
 	_kill(older)
 	await get_tree().process_frame
 	assert_true(_cleared == [4] and _preps.is_empty() and _wm.wave_state == Enums.WaveState.COMBAT, "Wave 4 clears without a PREP")
 	_spawn(1)
-	assert_true(_boss() != null and _wm.wave_state == Enums.WaveState.BOSS_INTRO, "The boss comes at half of wave 5")
+	assert_true(_boss() != null and _wm.wave_state == Enums.WaveState.BOSS_INTRO, "The boss comes with the last escort of wave 5")
 	_end_intro()
 	await _teardown()

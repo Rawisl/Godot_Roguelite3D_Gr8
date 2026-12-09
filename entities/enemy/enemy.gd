@@ -555,8 +555,8 @@ func _will_revive() -> bool:
 
 
 ## Lies down for revive_delay game seconds: no rewards, no enemy_died, not targetable, no
-## attack slot, not counted as stuck. Then stands up where it lay with full HP and its hit damage
-## times revive_dmg_mult. hit_by_commander is kept.
+## attack slot, not counted as stuck. Then stands up where it lay with revive_hp_pct of its max HP
+## and its hit damage times revive_dmg_mult. hit_by_commander is kept.
 func _start_revive() -> void:
 	revives_used += 1
 	is_reviving = true
@@ -575,7 +575,7 @@ func _tick_revive(delta: float) -> void:
 	if _revive_timer > 0.0:
 		return
 	is_reviving = false
-	health.hp = health.max_hp
+	health.hp = clampi(roundi(float(health.max_hp) * data.revive_hp_pct), 1, health.max_hp)
 	health.dot_remainder = 0.0
 	health.hp_changed.emit(health.hp, health.max_hp)
 	scaled_damage = maxi(1, int(round(float(scaled_damage) * data.revive_dmg_mult)))

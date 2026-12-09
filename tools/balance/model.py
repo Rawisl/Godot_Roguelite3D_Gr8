@@ -9,11 +9,14 @@ level at the start of the wave, when the player meets the units.
 Target sheets (generate.py does not read them):
   targets        key, value: average player and group centre numbers
   target_levels  wave, level_end, budget: commander level at the end of each wave and the spawn
-                 cost of its units (kept from the wave script the model first replaced)
+                 cost of its units (kept from the wave script the model first replaced); a boss
+                 wave leaves the budget out and sends GameConfig.boss_escort_count units with its boss
   target_groups  enemy_id, group (C/B/A), hp_factor, damage_cap_pct
   target_roster  wave_from, wave_to, enemy_id, first_wave (0 when the unit came in an earlier block)
   target_gold    wave_from, wave_to, rerolls, cards, rerolls_min, rerolls_max, cards_min, cards_max:
                  what the gold of one wave should buy (the model aims at rerolls and cards)
+  target_boss    wave, hp_tune: factor on the boss health the model works out for that boss wave,
+                 set from measured kill times where the average-player model is off (1 when missing)
 
 Run:        python tools/balance/model.py              (writes the enemies, waves and wave_rewards sheets)
 Dry run:    python tools/balance/model.py --dry-run    (prints the report, writes nothing)
@@ -84,6 +87,10 @@ class Targets:
     groups: dict[str, GroupRow] = field(default_factory=dict)
     roster: list[RosterRow] = field(default_factory=list)
     gold: list[GoldRow] = field(default_factory=list)
+    boss_tune: dict[int, float] = field(default_factory=dict)  # boss wave -> hp_tune
+
+    def hp_tune(self, wave: int) -> float:
+        return self.boss_tune.get(wave, 1.0)
 
     @property
     def centers(self) -> dict[str, float]:
@@ -98,7 +105,7 @@ def _rows(book, name: str) -> list[dict]:
 
 
 def read_targets(book) -> Targets:
-    """Reads the five target sheets of an open workbook."""
+    """Reads the target sheets of an open workbook."""
     targets = Targets()
     targets.values = {str(row["key"]): float(row["value"]) for row in _rows(book, "targets")}
     levels = sorted(_rows(book, "target_levels"), key=lambda row: int(row["wave"]))
@@ -117,6 +124,8 @@ def read_targets(book) -> Targets:
                 float(row["rerolls_min"]), float(row["rerolls_max"]), float(row["cards_min"]), float(row["cards_max"]))
         for row in _rows(book, "target_gold")
     ]
+    if "target_boss" in book.sheetnames:
+        targets.boss_tune = {int(row["wave"]): float(row["hp_tune"]) for row in _rows(book, "target_boss")}
     return targets
 
 
@@ -259,6 +268,7 @@ def game_numbers() -> dict[str, float]:
         "boss_gold_base": generate.config_number("boss_gold_base", "int"),
         "boss_wave_interval": generate.config_number("boss_wave_interval", "int"),
         "wave_max_enemy_types": generate.config_number("wave_max_enemy_types", "int"),
+        "boss_escort_count": generate.config_number("boss_escort_count", "int"),
         "victory_wave": generate.config_number("victory_wave", "int"),
         "cycle_trickle_interval": generate.config_number("cycle_trickle_interval", "float"),
     }
@@ -355,6 +365,16 @@ def _counts(targets: Targets, wave: int, new: list[str], others: list[str], cost
     return counts
 
 
+def _escort_counts(config: dict, new: list[str], others: list[str]) -> dict[str, int]:
+    """A boss wave sends GameConfig.boss_escort_count units with its boss and no budget: one of each
+    type in turn, new types first."""
+    order = new + others
+    counts = {e: 0 for e in order}
+    for i in range(int(config["boss_escort_count"])):
+        counts[order[i % len(order)]] += 1
+    return counts
+
+
 def build_wave_rows(targets: Targets, stats: dict, base_waves: list[dict], enemies: dict[str, dict],
                     config: dict) -> list[dict]:
     """Rows of the waves sheet. Spawn duration and speed come from the current sheet."""
@@ -366,7 +386,10 @@ def build_wave_rows(targets: Targets, stats: dict, base_waves: list[dict], enemi
     for wave in range(1, len(targets.level_end) + 1):
         boss = boss_of_wave(wave, config)
         new, others = _pick_types(targets, wave, config, boss)
-        counts = _counts(targets, wave, new, others, cost)
+        if boss:
+            counts = _escort_counts(config, new, others)
+        else:
+            counts = _counts(targets, wave, new, others, cost)
         duration, speed = timing[wave]
         common = {"spawn_duration": duration, "hp_mult": hp_mult(targets, wave, stats),
                   "dmg_mult": dmg_mult(targets, wave, stats), "speed_mult": speed,
@@ -375,6 +398,8 @@ def build_wave_rows(targets: Targets, stats: dict, base_waves: list[dict], enemi
         if boss:
             rows.append({"wave": wave, "enemy_id": boss, "count": 1, "is_escort": False, **common})
         for enemy_id in new + others:
+            if counts.get(enemy_id, 0) <= 0:
+                continue
             rows.append({"wave": wave, "enemy_id": enemy_id, "count": counts[enemy_id],
                          "is_escort": boss is not None, **common})
     return rows
@@ -629,12 +654,13 @@ def _boss_waves(run: Run) -> list[int]:
 
 
 def boss_hp_scale(run: Run) -> list[float]:
-    """GameConfig.boss_hp_scale: one factor per boss wave so the average player needs boss_avg_seconds."""
+    """GameConfig.boss_hp_scale: one factor per boss wave so the average player needs boss_avg_seconds,
+    times the wave's hp_tune."""
     result = []
     for wave in _boss_waves(run):
         armor, core = run.bosses[boss_of_wave(wave, run.config)]
         goal = avg_boss_dps(level_start(run.targets, wave), run.targets, run.stats) * run.targets.values["boss_avg_seconds"]
-        result.append(round(goal / ((armor + core) * boss_wave_hp_mult(run, wave)), 4))
+        result.append(round(goal * run.targets.hp_tune(wave) / ((armor + core) * boss_wave_hp_mult(run, wave)), 4))
     return result
 
 
