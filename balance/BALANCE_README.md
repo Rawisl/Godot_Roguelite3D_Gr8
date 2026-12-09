@@ -93,13 +93,13 @@ Tham số: `-Groups`, `-Blocks`, `-Seeds`, `-DamageMult`, `-StrongDamageMult` (c
 
 ## 6. Log của người chơi thật
 
-`systems/economy/run_stats_recorder.gd` ghi cùng các cột như bot trong mọi trận. Hết run, nó thêm một dòng JSON vào `balance_logs/runs.jsonl` trong thư mục dữ liệu của game; trên Windows là `%APPDATA%\EndlessWar\balance_logs\runs.jsonl` (project dùng thư mục dữ liệu riêng `EndlessWar`). Dòng có phiên bản game, seed, kết quả và số theo wave; không có tên hay tài khoản. Scene cheat và scene bot chặn ghi save nên không ghi log.
+`systems/economy/run_stats_recorder.gd` ghi cùng các cột như bot trong mọi trận. Hết run, nó gửi run (một dòng JSON) lên server; game không giữ bản sao `runs.jsonl` trên máy nữa, chỉ có hàng đợi gửi `balance_logs/pending.jsonl` trong thư mục dữ liệu của game (tối đa 20 run, run gửi xong thì xóa). Dòng có phiên bản game, seed, kết quả và số theo wave; không có tên hay tài khoản. Scene cheat và scene bot chặn ghi save nên không ghi log.
 
 Run còn được gửi ngầm lên bảng `balance_logs` của Supabase (`systems/economy/balance_log_upload.gd`, `backend/008_balance_logs.sql`, `backend/009_guest_balance_logs.sql`, `docs/REQUEST_BALANCE_LOG_UPLOAD.md`). Bảng giữ 100 run chung cho mọi người chơi, chia ba nhóm theo số wave đã qua. Người chơi đã đăng nhập gửi theo tài khoản; khách gửi không tài khoản, chỉ kèm mã ngẫu nhiên của bản cài (cột `install_id`, `is_guest` là true). Game chạy từ editor không gửi run của khách.
 
 Lấy log từ Supabase: Table Editor, mở bảng `balance_logs`, bấm Export → Export as CSV (hoặc chạy `select * from public.balance_logs order by created_at` trong SQL Editor rồi Export → Download CSV). `wave_bot_export.py` đọc thẳng file `.csv` này, lấy cột `run`.
 
-Người test chưa đăng nhập gửi file `runs.jsonl` của mình về. Gom và vẽ (trộn được `.jsonl` và `.csv`):
+Khách cũng gửi lên bảng này nên không cần gom file từ người test; `runs.jsonl` của bản cũ vẫn đọc được nếu có. Gom và vẽ (trộn được `.jsonl` và `.csv`):
 
 ```powershell
 python tests/wave_bot_export.py "$env:TEMP\wave_bot.jsonl" --players balance_logs_rows.csv player1_runs.jsonl --out "$env:TEMP\bot_report"
@@ -151,7 +151,7 @@ $godot = "D:\Godot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64
 
    20 run để xem nhanh, 100 run để chốt số. `-FirstSeed` đổi dải seed. Script mặc định chạy `-FixedFps 60`: Godot bước đủ 60 khung hình cho mỗi giây trong game mà không chờ đồng hồ thật, nên một run nhanh hơn khoảng 5 lần (seed 1, 5 wave: 62 s còn 12 s) mà bot vẫn chơi như cũ. `-FixedFps 0` chạy theo thời gian thật như trước. Kết quả: `wave_bot.jsonl`, `wave_bot_report.html`, `wave_bot_report.csv` và log từng seed trong thư mục `-Out`.
 5. Nếu cần đo nhóm quái: `.\tests\run_group_bot.ps1` (mục 5).
-6. Thêm số người chơi: xuất bảng `balance_logs` ra CSV (mục 6), gom thêm `runs.jsonl` người test gửi, rồi xuất lại báo cáo mà không chạy lại bot:
+6. Thêm số người chơi: xuất bảng `balance_logs` ra CSV (mục 6), rồi xuất lại báo cáo mà không chạy lại bot:
 
    ```powershell
    .\tests\run_balance_report.ps1 -Godot $godot -Out "$env:TEMP\balance_report" -SkipBot -Players balance_logs_rows.csv player1_runs.jsonl
