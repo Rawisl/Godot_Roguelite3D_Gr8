@@ -245,9 +245,15 @@ func test_code_built_scripts() -> void:
 	_free_found(found)
 	list.code_built_scripts = PackedStringArray(["res://entities/hazard/hazard_pillar.gd"])
 	found = ShaderWarmup.collect(list)
-	var torus: bool = found["meshes"].any(func(entry: Array) -> bool: return entry[0] is TorusMesh)
-	_check(torus and found["particles"].size() > 0, "code_built_scripts: the pillar's core and dust are drawn")
+	var beam: bool = found["meshes"].any(func(entry: Array) -> bool: return entry[0] is BoxMesh)
+	var warning: bool = found["meshes"].any(func(entry: Array) -> bool: return entry[0] is PlaneMesh)
+	_check(beam and warning, "code_built_scripts: the pillar's beam and floor warning are drawn")
 	_check(get_tree().get_nodes_in_group(&"hazard_pillar").is_empty(), "code_built_scripts: the built copy never joins the run")
+	ShaderWarmup.keep(found)
+	var beam_entry: Array = found["meshes"].filter(func(entry: Array) -> bool: return entry[0] is BoxMesh)[0]
+	var beam_material: Material = (beam_entry[0] as Mesh).surface_get_material(0)
+	_check(beam_material != null and ShaderWarmup.kept.has(beam_material),
+			"code_built_scripts: their materials are kept, so their shaders stay compiled")
 	_free_found(found)
 
 

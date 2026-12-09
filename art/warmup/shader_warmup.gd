@@ -39,6 +39,12 @@ const UI_GROUP := &"warmup_ui"
 ## Most particles one warm copy emits.
 const PARTICLE_AMOUNT := 8
 
+## Every material the warm-ups drew, kept for the whole launch: Godot drops the shader of a
+## material built in code once nothing uses it, so the same material made again mid-run (the glowing
+## Rampage blade, a pillar's beam) compiled again. Holding them keeps their shaders.
+## Material -> true.
+static var kept := {}
+
 var list: ShaderWarmupList
 ## The run's scene, walked for effects that are not on screen yet; null to draw the list only.
 var live_root: Node
@@ -51,6 +57,7 @@ func _ready() -> void:
 	if camera != null:
 		global_transform = camera.global_transform.translated_local(Vector3(0, 0, -DISTANCE))
 	var found := collect(list, live_root)
+	keep(found)
 	var plain := _add_group(Vector3(-GROUP_GAP * 0.5, 0, 0))
 	var lit := _add_group(Vector3(GROUP_GAP * 0.5, 0, 0))
 	var omni := OmniLight3D.new()
@@ -85,6 +92,26 @@ func _ready() -> void:
 			part.end_warm_up()
 	finished.emit()
 	queue_free()
+
+
+## Adds the materials of a collect() result to kept, once each.
+static func keep(found: Dictionary) -> void:
+	var materials: Array = []
+	for entry: Array in found["meshes"]:
+		materials.append_array(entry[1])
+		if entry[0] is Mesh:
+			for i in (entry[0] as Mesh).get_surface_count():
+				materials.append((entry[0] as Mesh).surface_get_material(i))
+	materials.append_array(found["materials"])
+	materials.append_array(found["canvas"])
+	for node: GPUParticles3D in found["particles"]:
+		materials.append(node.process_material)
+		materials.append(node.material_override)
+		if node.draw_pass_1 != null and node.draw_pass_1.get_surface_count() > 0:
+			materials.append(node.draw_pass_1.surface_get_material(0))
+	for material in materials:
+		if material is Material:
+			kept[material] = true
 
 
 ## Everything the list points at: "meshes" holds [Mesh, Array[Material], instancing] where
