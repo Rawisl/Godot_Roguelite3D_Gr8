@@ -260,7 +260,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.9, 0.008, -14.37)
 unique_name_in_owner = true
 
 [node name="P1" type="Marker3D" parent="Markers/WalkPath" unique_id=97942518]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 0, -4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 0, -3)
 
 [node name="CoinFlip" type="Marker3D" parent="Markers/WalkPath" unique_id=903317263]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.83497614, 0, -5.832692)

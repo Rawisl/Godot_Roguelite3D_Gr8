@@ -129,6 +129,8 @@ func submit_score() -> Dictionary:
 			var status := int(result.get("status", 0))
 			if status == 0 or status >= 500 or status in [401, 403, 408, 429]:
 				break
+			# The server will refuse this row again: dropped, but never without a trace.
+			push_warning("AuthService: leaderboard row refused (HTTP %d) and dropped: %s" % [status, str(pending["row"])])
 			_pending_scores.erase(pending)
 			continue
 		_pending_scores.erase(pending)
@@ -179,8 +181,10 @@ func queue_best_run() -> void:
 	if not best is Dictionary or not best.has_all(["waves_cleared", "run_elapsed_ms", "run_seed"]):
 		return
 	# The save keeps whole milliseconds; the leaderboard keeps seconds.
-	var row := {"waves_cleared": best["waves_cleared"], "run_elapsed": float(best["run_elapsed_ms"]) / 1000.0,
-		"run_seed": best["run_seed"], "game_version": GameConfig.game_version}
+	# A save read from disk holds its numbers as floats (10.0), which JSON writes as "10.0" and
+	# the integer columns refuse: whole counts only.
+	var row := {"waves_cleared": int(best["waves_cleared"]), "run_elapsed": float(best["run_elapsed_ms"]) / 1000.0,
+		"run_seed": int(best["run_seed"]), "game_version": GameConfig.game_version}
 	for pending in _pending_scores:
 		if pending["user_id"] == user_id and pending["row"] == row:
 			return
