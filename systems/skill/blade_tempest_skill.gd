@@ -7,8 +7,10 @@ extends TimedSkill
 ## throws WAVES (HIGH_WAVES) Sword Waves every turn at even steps. Each leaves from the caster as a
 ## plain Sword Wave does (SwordWaveSkill.START_OFFSET out) and flies as a Sword Wave sweep
 ## (SwordWaveSkill.send_sweep, width metres wide, as far as SwordWaveSkill.reach of the skill's
-## range) with wave_damage, hitting as the slash passes. SkillFxManager.play_tempest_blade draws the
-## same turns and waves from these numbers. The caster spins for duration() seconds.
+## range) with wave_damage, hitting as the slash passes. The waves of one turn share their hits, so
+## an enemy close to the caster, where they overlap, takes wave_damage once a turn and not once for
+## every wave. SkillFxManager.play_tempest_blade draws the same turns and waves from these numbers.
+## The caster spins for duration() seconds.
 
 const TURN_TIME := 0.45
 const HIGH_TURN_TIME := 0.25
@@ -22,6 +24,8 @@ const HIGH_WAVES := 5
 var _start_head := 0.0
 var _marks: Array[float] = []
 var _waves_done := 0
+## Enemy instance id -> true for each turn: the enemies that turn's waves have hit.
+var _turn_hits: Array[Dictionary] = []
 
 
 ## Seconds the sweep turns on that tier.
@@ -64,6 +68,8 @@ func _ready() -> void:
 	var start: Vector3 = aim if aim is Vector3 else Vector3.FORWARD
 	_start_head = atan2(-start.z, start.x)
 	_marks = wave_marks(high_tier)
+	for turn in turns(high_tier):
+		_turn_hits.append({})
 
 
 ## Flat way the sweep head points after it has turned angle radians.
@@ -81,7 +87,7 @@ func _advance(from: float, to: float) -> bool:
 	var turned_to := minf(to * speed, limit)
 	_sweep(turned_from, turned_to)
 	while _waves_done < _marks.size() and turned_to >= _marks[_waves_done] - 0.0001:
-		_throw(head_dir(_marks[_waves_done]))
+		_throw(head_dir(_marks[_waves_done]), _turn_hits[_waves_done / waves_per_turn(high_tier)])
 		_waves_done += 1
 	return to < duration(high_tier)
 
@@ -102,9 +108,9 @@ func _sweep(turned_from: float, turned_to: float) -> void:
 			mark += TAU
 
 
-func _throw(dir: Vector3) -> void:
+func _throw(dir: Vector3, hits: Dictionary) -> void:
 	var start := SwordWaveSkill.START_OFFSET
 	var end := SwordWaveSkill.clear_distance(caster, dir, SwordWaveSkill.reach(value(&"range"), high_tier))
 	end = minf(end, SwordWaveSkill.spawn_zone_distance(caster, dir, end))
 	SwordWaveSkill.send_sweep(caster, data, level, damage_mult, dir, value(&"wave_damage"), value(&"width"),
-			start, end, 0.0, high_tier)
+			start, end, 0.0, high_tier, hits)

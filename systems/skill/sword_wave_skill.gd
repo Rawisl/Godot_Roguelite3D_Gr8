@@ -48,10 +48,14 @@ static func cast(caster: Node3D, data: SkillData, level: int, damage_mult: float
 
 
 ## Sends one flying blade from where the caster stands: its front leaves start metres out along dir
-## delay seconds from now and stops at end. Blade Tempest throws its waves with it too.
+## delay seconds from now and stops at end. Blade Tempest throws its waves with it too. Blades given
+## the same shared_hits Dictionary hit each enemy once between them.
 static func send_sweep(caster: Node3D, data: SkillData, level: int, damage_mult: float, dir: Vector3,
-		damage: float, width: float, start: float, end: float, delay: float, high_tier: bool) -> void:
+		damage: float, width: float, start: float, end: float, delay: float, high_tier: bool,
+		shared_hits: Variant = null) -> void:
 	var sweep := Sweep.new()
+	if shared_hits is Dictionary:
+		sweep._hit = shared_hits
 	sweep.dir = dir
 	sweep.damage = damage
 	sweep.width = width

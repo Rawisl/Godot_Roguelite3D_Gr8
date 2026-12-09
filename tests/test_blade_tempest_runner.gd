@@ -57,6 +57,7 @@ func _ready() -> void:
 	test_head_turns_clockwise()
 	await test_low_tier_hits()
 	await test_high_tier_hits()
+	await test_close_enemy_takes_one_wave_a_turn()
 	await test_commander_spins_for_the_burst()
 	await test_dodge_cuts_the_burst()
 
@@ -166,6 +167,25 @@ func test_high_tier_hits() -> void:
 	behind.free()
 	caster.free()
 	await get_tree().process_frame
+
+
+func test_close_enemy_takes_one_wave_a_turn() -> void:
+	print("\n[GROUP 4b] An enemy where the waves overlap takes one wave a turn")
+	for high in [false, true]:
+		var caster := _new_caster()
+		var close := _new_enemy(Vector3(1.0, 0, 0.6))
+		var far := _new_enemy(Vector3(5.0, 0, 0))
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		var skill := TimedSkill.spawn(BladeTempestSkill.new(), caster, BLADE_TEMPEST, 1, 1.0, Vector3.ZERO, high) as BladeTempestSkill
+		_run(skill)
+		var turns := BladeTempestSkill.turns(high)
+		assert_true(close.count(WAVE_DAMAGE) == turns,
+				"%s tier: the close enemy takes %d wave hits, one a turn (got %d)" % ["high" if high else "low", turns, close.count(WAVE_DAMAGE)])
+		assert_true(far.count(WAVE_DAMAGE) >= 1, "%s tier: a wave still reaches an enemy 5 m out" % ["high" if high else "low"])
+		for node in [close, far, caster]:
+			node.free()
+		await get_tree().process_frame
 
 
 func _new_commander() -> CharacterBody3D:
