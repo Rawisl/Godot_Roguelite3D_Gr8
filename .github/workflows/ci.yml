@@ -205,8 +205,11 @@ jobs:
 
       - name: Load Every Script, Scene and Resource
         run: |
-          timeout 600 godot --headless --path . res://tools/ci/validate.tscn 2>&1 | tee validate.log
-          test "${PIPESTATUS[0]}" -eq 0
+          # Plain sh in this container: no PIPESTATUS, so the exit code is kept without a pipe.
+          status=0
+          timeout 600 godot --headless --path . res://tools/ci/validate.tscn > validate.log 2>&1 || status=$?
+          cat validate.log
+          if [ "$status" -ne 0 ]; then echo "::error::validate exited with $status"; exit 1; fi
           if grep -E "SCRIPT ERROR|Parse Error" validate.log; then exit 1; fi
 
       - name: Run Fast Logic Runners
