@@ -113,7 +113,7 @@ func _ready() -> void:
 				model.free()
 			continue
 		add_child(blade)
-		var particles := blade.get_node_or_null("BladeParticles") as GPUParticles3D
+		var particles := blade.get_node_or_null("BladeParticles") as CPUParticles3D
 		all_ok = all_ok and particles != null and blade.is_in_group(ParticleBudget.GROUP)
 		all_ok = all_ok and blade.find_children("*", "MeshInstance3D", true, false).size() > 0
 		blade.free()
@@ -136,7 +136,7 @@ func _ready() -> void:
 	commander.add_child(rampage)
 	await _frames(2)
 	var glow := rampage._blade_material
-	_check("Rampage at full HP: faint glow, embers on the blade and no mark", rampage.get_band() == 0 and glow != null and glow.emission_energy_multiplier > 0.0 and (rampage.get_node("BladeParticles") as GPUParticles3D).emitting and (rampage.get_mark() == null or not rampage.get_mark().visible))
+	_check("Rampage at full HP: faint glow, embers on the blade and no mark", rampage.get_band() == 0 and glow != null and glow.emission_energy_multiplier > 0.0 and (rampage.get_node("BladeParticles") as CPUParticles3D).emitting and (rampage.get_mark() == null or not rampage.get_mark().visible))
 	var energies: Array[float] = []
 	var marks_ok := true
 	for hp in [70, 40, 20]:
