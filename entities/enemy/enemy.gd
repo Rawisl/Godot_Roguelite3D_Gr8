@@ -574,6 +574,9 @@ func _start_revive() -> void:
 	has_target_position = false
 	is_attacking_active = false
 	velocity = Vector3.ZERO
+	# A slide still running (the sword nudge of the killing hit) must not resume after standing up.
+	_nudge_timer = 0.0
+	_pulled = false
 	_play_death_pose()
 	_set_model_flag(&"set_reviving", true)
 
@@ -2917,7 +2920,7 @@ func _start_sword_nudge(info: DamageInfo) -> void:
 ## pull (pull true) also stops its own steps while it lasts. Refused for bosses, knockback-immune
 ## units and dead or spawning ones. Returns whether it slides.
 func apply_skill_slide(offset: Vector3, duration: float, pull := false) -> bool:
-	if is_dead or spawn_grace or is_boss() or is_in_group(&"boss") or knockback_immune:
+	if is_dead or is_reviving or spawn_grace or is_boss() or is_in_group(&"boss") or knockback_immune:
 		return false
 	var flat := Vector3(offset.x, 0.0, offset.z)
 	if flat.length_squared() <= 0.0001:
