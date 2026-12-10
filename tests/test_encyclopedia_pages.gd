@@ -53,6 +53,8 @@ func test_pages_render() -> void:
 				await get_tree().process_frame
 				var leftover := _leftover_text(content)
 				_check(leftover.is_empty(), "pages_render: %s/%s view %d has all text translated %s" % [group, item, view, leftover])
+				if group == "encyclopedia.huong_dan_choi":
+					_check(_has_picture(content), "pages_render: guide %s view %d shows its gameplay picture" % [item, view])
 			if group == "encyclopedia.ky_nang":
 				var data := load("res://data/skills/%s.tres" % item.trim_prefix("skill.").trim_suffix(".name")) as SkillData
 				if data != null and data.kind == SkillData.Kind.ACTIVE:
@@ -60,6 +62,14 @@ func test_pages_render() -> void:
 			elif group == "panel.weapon.title":
 				_check(_playing_clips(content) == 1, "pages_render: %s plays its swing clip" % item)
 	book.queue_free()
+
+
+## True when the page shows a picture (a TextureRect with a texture), not the "Minh họa" cell.
+func _has_picture(root: Node) -> bool:
+	for node in root.find_children("*", "TextureRect", true, false):
+		if (node as TextureRect).texture != null and (node as TextureRect).texture.get_width() > 200:
+			return true
+	return false
 
 
 ## Raw keys or placeholders in the text of the page, empty when there are none.

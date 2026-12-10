@@ -79,6 +79,9 @@ const STROKE_SHARE := 0.38
 const STROKE_HEIGHT := 4.0
 ## Model shots taken in tools/showcase, one file per unit, building tier or weapon.
 const PICTURE := "res://contents/assets/encyclopedia/%s.png"
+## Gameplay pictures of the guide pages, one per page of an entry: <guide id>_<page from 1>.
+## Taken with tests/guide_shots.tscn.
+const GUIDE_PICTURE := "res://contents/assets/encyclopedia/guide/%s_%d.jpg"
 const CURRENCY_IDS := {"summary.row.gold": "gold", "hud.mithril": "mithril", "encyclopedia.uy_tin": "reputation",
 	"summary.row.prestige": "prestige", "encyclopedia.xp": "xp", "menu.meta_shop": "shop"}
 const CURRENCY_ICONS := {"gold": "res://art/icons/gold_icon.png", "mithril": "res://art/icons/mithril_icon.png"}
@@ -95,6 +98,7 @@ const WORLD := {
 const WORLD_ICONS := {"curse.swift": "res://art/icons/curse_swift_icon.png", "curse.armored": "res://art/icons/curse_armored_icon.png"}
 const CLIP := preload("res://ui/screens/encyclopedia_clip.gd")
 const REWARD_CONFIG := preload("res://data/config/reward_config.tres")
+const COMMANDER_STATS := preload("res://data/config/commander_stats.tres")
 ## Letters of RewardConfig.Tier.
 const TIER_NAMES: Array[String] = ["C", "B", "A", "S"]
 ## Weapon params stored as fractions that the pages show as percents; every other param shows as is.
@@ -224,9 +228,7 @@ func _tutorial() -> void:
 	add_child(row)
 	if titles.size() > 1:
 		_tutorial_button(row, "‹", posmod(view_index - 1, titles.size()), false)
-	var image := _cell(row, "encyclopedia.minh_hoa", OCHRE)
-	image.custom_minimum_size.y = 275
-	image.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_picture(row, _texture(GUIDE_PICTURE % [GUIDE_IDS.get(entry, ""), view_index + 1]), Vector2(0, 275))
 	if titles.size() > 1:
 		_tutorial_button(row, "›", (view_index + 1) % titles.size(), false)
 	var dots := HBoxContainer.new()
@@ -415,6 +417,8 @@ func _enemy() -> void:
 		"duration": UiFormat.num(data.invuln_duration),
 		"delay": UiFormat.num(data.revive_delay),
 		"mult": UiFormat.num(data.revive_dmg_mult),
+		"tower_slow": roundi(data.tower_fire_slow_pct*100.0),
+		"tower_slow_time": UiFormat.num(data.tower_fire_slow_duration),
 	}))
 
 func _boss() -> void:
@@ -670,6 +674,28 @@ func _fmt(key: String, values := {}) -> String:
 		"xp_tower": roundi(GameConfig.xp_tower_only_pct*100.0),
 		"countdown": UiFormat.num(GameConfig.opening_countdown),
 		"clock_extra": UiFormat.num(GameConfig.wave_clock_extra),
+		"cycle": UiFormat.num(GameConfig.cycle_length/60.0),
+		"flags": GameConfig.boss_wave_interval-1,
+		"clear": roundi(GameConfig.cycle_clear_ratio*100.0),
+		"post_boss": UiFormat.num(GameConfig.post_boss_prep),
+		"revive_cost": roundi(GameConfig.revive_fortress_cost_pct*100.0),
+		"revive_time": UiFormat.num(GameConfig.revive_countdown),
+		"buff_time": UiFormat.num(GameConfig.revive_buff_duration),
+		"placements": GameConfig.tower_placements_base,
+		"placements_max": GameConfig.tower_placements_max,
+		"card_min": REWARD_CONFIG.card_price(0),
+		"card_max": REWARD_CONFIG.card_price(TIER_NAMES.size()-1),
+		"max_level": GameConfig.skill_max_level,
+		"active_slots": GameConfig.skill_slots_active,
+		"passive_slots": GameConfig.skill_slots_passive,
+		"hazard_chance": roundi(GameConfig.hazard_event_chance*100.0),
+		"hazard_hits": GameConfig.hazard_trigger_hits,
+		"hazard_range": UiFormat.num(GameConfig.hazard_trigger_range),
+		"pillars": GameConfig.hazard_pillar_count,
+		"pillar_hp": roundi(GameConfig.hazard_pillars_boss_hp_pct*100.0),
+		"pillar_stun": UiFormat.num(GameConfig.hazard_pillars_boss_stun),
+		"arena_slow": roundi(1.0/maxf(0.01,GameConfig.hazard_arena_time_scale)),
+		"fall": roundi(COMMANDER_STATS.fall_damage_pct*100.0),
 	}
 	shared.merge(values,true)
 	return UiFormat.tr_fmt(StringName(key),shared)

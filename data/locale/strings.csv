@@ -953,7 +953,7 @@ bestiary.grunt.notes,Lính bộ thường đi thành bầy.
 bestiary.archer.lore,"Cùng sinh ra từ ổ xương với Lính bộ. Lính bộ xông lên trước, Cung thủ bắn yểm trợ phía sau."
 bestiary.archer.notes,Tên bay tới vị trí mục tiêu lúc bắn và vượt qua Rào chắn. Có thể lướt né.
 bestiary.sniper.lore,"Những Cung thủ ưu tú đổi cung thường lấy trường cung. Bắn chậm, nhưng phát nào cũng nặng tay."
-bestiary.sniper.notes,"Xạ thủ đứng ngoài tầm Tháp cung cấp 1. Tháp cung hoặc Tháp pháo trúng tên bắn chậm 30% trong 5 giây, trúng lại chỉ làm mới thời gian."
+bestiary.sniper.notes,"Bắn chậm nhưng nặng tay, ưu tiên nhắm tháp. Tháp cung hoặc Tháp pháo trúng tên thì bắn chậm {tower_slow}% trong {tower_slow_time} giây, trúng lại chỉ làm mới thời gian."
 bestiary.rider.lore,Những Lính bộ thuần thục yên cương và binh khí. Thường là toán đầu tiên áp sát phòng tuyến.
 bestiary.rider.notes,Kỵ binh chạy nhanh nhất và đánh cận chiến như Lính bộ.
 bestiary.assassin.trait,Tàng hình
@@ -1160,32 +1160,33 @@ bestiary.page.clock,Đồng hồ wave
 bestiary.page.reward,Chọn thưởng
 bestiary.page.deck,Bộ bài wave
 bestiary.guide.goal.1,"Quân đoàn Ác mộng kéo tới theo từng wave, từ ba lối vào của chiến trường, để đánh vào Thành. Nhiệm vụ của bạn là bảo vệ Thành.
-Cách bảo vệ Thành tốt nhất là tiêu diệt kẻ địch trước khi chúng tới được cổng: cầm kiếm xông ra tiền tuyến và dựng tháp dọc đường đi.
-Lượt chơi kết thúc khi máu Thành về 0. Chỉ huy ngã xuống không kết thúc lượt, nhưng Thành mất một phần tư máu tối đa để đưa chỉ huy trở lại.
+Cách bảo vệ Thành tốt nhất là tiêu diệt kẻ địch trước khi chúng tới được cổng: cầm kiếm xông ra tiền tuyến và dựng tháp trên tường thành.
+Lượt chơi kết thúc khi máu Thành về 0. Chỉ huy gục không kết thúc lượt: Thành mất {revive_cost}% máu tối đa, sau {revive_time} giây chỉ huy trở lại trong thành và có {buff_time} giây để chọn 1 buff: sát thương lên quân thường, sát thương lên boss, hoặc giáp.
 Hạ boss wave 30 là chiến thắng: mọi quân còn lại trên chiến trường gục theo. Sau đó bạn có thể chơi tiếp không giới hạn, xem mình còn giữ được bao lâu."
-bestiary.guide.wave.1,"Trận đánh chạy liền mạch, không có màn dừng giữa các wave. Vào trận có {countdown} giây đếm ngược để đặt trụ đầu tiên trước khi wave 1 kéo tới.
-Mỗi wave có một đồng hồ chạy ngầm: thời gian ra quân của wave cộng thêm {clock_extra} giây. Hết giờ thì wave sau kéo tới, dù quân wave trước vẫn còn trên chiến trường.
-Năm giây cuối, số wave trên HUD nháy để báo.
-Sau một lúc, nút hai thanh kiếm chéo cạnh số wave hiện ra: bấm để gọi wave sau tới ngay. Gọi sớm không có thưởng.
-Dùng các nút tốc độ trên HUD để tua x1, x2 hoặc x3."
-bestiary.guide.wave.2,"Dọn sạch chiến trường trước khi đồng hồ hết giờ thì phần thời gian còn lại là giai đoạn Chuẩn bị, dù chỉ còn một giây.
-Vào Chuẩn bị bạn nhận thưởng: chỉ huy hồi một ít máu, mọi tháp hồi một phần máu, và uy tín hoàn thành wave.
-Wave tiếp theo tới khi hết giờ hoặc khi bạn bấm nút gọi wave.
-Xây, nâng cấp, bán, sửa Thành, đổi vũ khí đều làm được lúc nào cũng được, không cần chờ Chuẩn bị."
-bestiary.guide.wave.3,"Mỗi lần chỉ huy lên cấp, ba lá bài nhô lên ở giữa đáy màn hình: chọn 1 trong 3 thẻ kỹ năng bằng chuột. Trận vẫn chạy trong lúc bạn chọn.
-Chọn lại thẻ đã có thì kỹ năng đó lên cấp, tối đa Lv3. Chỉ huy có 3 ô kỹ năng chủ động và 3 ô kỹ năng bị động.
-Không có nút Bỏ qua: lượt chọn giữ tới khi bạn chọn, kể cả qua nhiều wave. Lên nhiều cấp liền thì chọn lần lượt từng bộ bài.
-Xem lại kỹ năng đang giữ ở tab Kỹ năng của bảng Nhân vật, phím V."
+bestiary.guide.wave.1,"Trận đánh chạy liền mạch theo vòng {cycle} phút: {flags} đợt cờ quân rồi tới boss. Vào trận có {countdown} giây đếm ngược để đặt tháp trước khi đợt đầu kéo tới.
+Mỗi đợt cờ tới theo giờ trên đồng hồ dưới số wave. Hạ {clear}% quân của đợt đang chạy thì đợt sau tới sớm, sau vài giây báo trước. Giữa các đợt, quân vẫn ra rải rác.
+Boss tới ở phút thứ {cycle} của vòng, dù quân các đợt trước vẫn còn trên chiến trường. Năm giây cuối, đồng hồ nháy đỏ để báo.
+Khi đợt sau sắp tới sớm, nút hai thanh kiếm chéo cạnh số wave hiện ra: bấm để gọi đợt đó tới ngay.
+Nút tốc độ ở góc trên bên phải: bấm để đổi x1, x2, x3."
+bestiary.guide.wave.2,"Dọn xong một đợt cờ ({clear}% quân bị hạ) thì chỉ huy hồi một ít máu, mọi tháp hồi một phần máu, và bạn nhận uy tín của wave đó.
+Dọn sớm đợt cờ cuối trước giờ boss: mỗi giây còn lại đổi thành thêm vàng và Mithril.
+Khi chiến trường sạch quân, thời gian còn lại là giai đoạn Chuẩn bị. Cổng thành mở: đứng ở cổng, bấm E để vào khu chợ mua bình máu, cuộn dịch chuyển, sửa Thành và tháp, hoặc sửa vũ khí ở lò rèn.
+Hạ boss xong có {post_boss} giây Chuẩn bị trước vòng sau. Bấm nút gọi wave để vào sớm."
+bestiary.guide.wave.3,"Đáy màn hình luôn có 3 thẻ thưởng: 2 thẻ kỹ năng chủ động và 1 thẻ bị động. Bấm tab ở đáy màn hình để mở ngăn thẻ. Trận vẫn chạy trong lúc bạn chọn.
+Thẻ mua bằng vàng, giá theo bậc C, B, A, S, từ {card_min} tới {card_max} vàng. Thẻ đầu tiên mỗi lượt chơi miễn phí. Mua xong, bộ thẻ mới hiện ra ngay.
+Cấp chỉ huy càng cao, thẻ bậc cao càng dễ ra. Đổi bài để lấy bộ thẻ khác, tốn vàng theo cấp chỉ huy; trước thẻ đầu tiên được đổi miễn phí một lần.
+Mua lại thẻ đã có thì kỹ năng đó lên cấp, tối đa Lv{max_level}. Chỉ huy có {active_slots} ô kỹ năng chủ động và {passive_slots} ô bị động; ô đã đầy thì chọn kỹ năng để thay.
+Xem lại kỹ năng đang giữ trong bảng Chỉ huy, phím V."
 bestiary.guide.wave.4,"Khi một wave bắt đầu, thẻ các loại quân của wave lật ra rồi vào xấp bài trên HUD, kèm số quân còn sống.
 Trước wave boss một wave, biểu tượng cạnh số wave đổi thành đầu lâu đỏ.
 Lối ra quân của wave sắp tới được đánh dấu trên chiến trường. Wave 1 đến 3 và mọi wave boss chỉ ra từ lối chính."
-bestiary.guide.build.1,"Tháp chỉ đặt được trên 4 ô tường, miễn phí, trong lúc chuẩn bị trước đợt 1 (mặc định 2 lượt, có thể thêm ở cửa hàng). Chỉ huy bấm vào ô sáng để mở bảng xây dựng: góc nhìn trên cao luôn thấy con trỏ, góc nhìn thứ ba giữ Alt. Bấm G để ẩn hoặc hiện vòng sáng. Khi đợt 1 bắt đầu, lượt chưa dùng mất.
-Trụ bị phá thành đống đổ nát và ô đó mất hẳn. Trụ lên cấp bằng thẻ phần thưởng."
-bestiary.guide.hazard.1,"Hazard Trial là phòng thử thách riêng. Khi chỉ huy đang ở Tiền tuyến, vết nứt lan từ chân nhân vật và đưa bạn vào phòng thử thách.
-Mỗi wave có một hệ số thưởng ngẫu nhiên. Hệ số càng cao, nhóm quân càng đông và càng mạnh, nhưng thưởng cũng nhân lên tương ứng.
-Mỗi quân bị diệt trong phòng cộng ngay vàng và XP nhân hệ số, và có cơ hội rơi Mithril cao hơn bên ngoài.
-Trận chính vẫn chạy trong lúc bạn ở trong phòng: quân vẫn tới, tháp tự giữ Thành. Thành vỡ thì vẫn thua.
-Chỉ huy vào phòng bằng một bản sao. Ngã trong phòng không thua lượt chơi, nhưng ra khỏi phòng thì chỉ huy bên ngoài mất một phần máu theo sát thương bản sao đã nhận."
+bestiary.guide.build.1,"Tháp chỉ đặt được trên 4 ô tường, miễn phí, trong lúc chuẩn bị trước đợt đầu: mặc định {placements} lượt, mua thêm ở cửa hàng tới tối đa {placements_max}. Bấm vào ô sáng để mở bảng xây dựng: góc nhìn trên cao luôn thấy con trỏ, góc nhìn thứ ba giữ Alt. Bấm G để ẩn hoặc hiện vòng sáng. Khi đợt đầu bắt đầu, lượt chưa dùng mất.
+Tháp không bán được. Tháp bị phá thành đống đổ nát và ô đó mất hẳn. Tháp lên cấp bằng thẻ thưởng."
+bestiary.guide.hazard.1,"Hazard Trial là sự kiện của wave boss: {hazard_chance}% wave boss có sự kiện này. Khi có, chém trúng boss {hazard_hits} lần trong vòng {hazard_range} m thì chỉ huy và boss cùng rơi vào phòng thử thách.
+Trong phòng, boss giữ nguyên giáp và máu nhưng đánh mạnh và nhanh hơn. {pillars} cột laser xương trồi lên, lần lượt vạch cảnh báo trên sàn rồi bắn tia ngang qua: lướt né để tránh.
+Phá các cột theo thứ tự từ thấp tới cao. Phá hết thì boss mất {pillar_hp}% máu tối đa và choáng {pillar_stun} giây.
+Trận ngoài vẫn chạy, chậm còn 1/{arena_slow} trong lúc bạn ở trong phòng: quân vẫn tới, tháp tự giữ Thành. Thành vỡ thì vẫn thua.
+Phòng chỉ kết thúc khi một bên gục. Hạ boss trong phòng thì nhận đủ thưởng boss như ngoài chiến trường. Chỉ huy gục thì ra ngoài và hồi sinh như thường, boss trở lại với lượng máu còn lại."
 bestiary.guide.boss.1,"Cứ 5 wave lại có một boss. Boss ra giữa wave; lúc đó tên boss lướt qua màn hình và cả trận dừng một nhịp. Boss còn sống thì wave sau không tới.
 Boss có hai thanh máu: lớp giáp bên ngoài và phần lõi bên trong.
 Khi còn giáp, boss miễn nhiễm một số loại sát thương. Biểu tượng gạch chéo dưới thanh máu boss cho biết loại đang bị miễn nhiễm. Tháp gây loại sát thương đó sẽ không nhắm vào boss.
@@ -1204,20 +1205,20 @@ bestiary.guide.damage.1,"Xuyên là sát thương của mũi tên: từ Tháp cu
 Cả hai boss đều miễn nhiễm Xuyên khi còn giáp, nên Tháp cung bỏ qua boss cho tới khi lớp giáp vỡ."
 bestiary.guide.damage.2,"Nổ là sát thương của Tháp pháo, Bom lửa, và vụ nổ của Lính cảm tử, Đội trưởng cảm tử.
 Nổ đánh trúng cả một vùng, và gây đủ sát thương lên giáp của cả hai boss. Đây là cách tốt nhất để phá giáp."
-bestiary.guide.damage.3,"Chém là sát thương của kiếm chỉ huy và các kỹ năng Toàn Phong Trảm, Kiếm khí, Toàn Phong Bạo.
+bestiary.guide.damage.3,"Chém là sát thương của kiếm chỉ huy và các kỹ năng Toàn Phong Trảm, Kiếm khí, Toàn Phong Bạo, Chấn Địa, Thiên Đao Giáng, Tam Liên Đột, Kiếm Vũ.
 Khi boss còn giáp, Chém chỉ gây một phần sát thương."
-bestiary.guide.damage.4,"Phép là sát thương mang ma lực.
-Hiện chưa có tháp hay vũ khí nào gây sát thương Phép. Bulwark miễn nhiễm Phép khi còn giáp."
+bestiary.guide.damage.4,"Phép là sát thương mang ma lực: từ kỹ năng Lốc Hút và Trọng Lực Cầu, và từ độc của Skeletal Centipede.
+Bulwark miễn nhiễm Phép khi còn giáp, nên hai kỹ năng này không phá được giáp Bulwark."
 bestiary.guide.damage.5,"Bẫy là sát thương từ các loại bẫy đặt trên đường đi.
 Hiện chưa có bẫy trong game. Skeletal Centipede miễn nhiễm Bẫy khi còn giáp."
 bestiary.guide.damage.6,"Chuẩn là sát thương không thể giảm: bỏ qua giáp, kháng và mọi hiệu ứng giảm sát thương.
-Hiện chỉ có một nguồn là rơi ra khỏi bản đồ."
-bestiary.guide.keys.1,"Nút hai thanh kiếm chéo cạnh số wave: gọi wave sau tới ngay.
-Các nút tốc độ trên HUD: tua x1, x2, x3.
-Chuột trái vào lá bài ở đáy màn hình: chọn thẻ thưởng.
+Rơi ra khỏi bản đồ làm chỉ huy mất {fall}% máu tối đa. Thành mất {revive_cost}% máu tối đa mỗi lần chỉ huy hồi sinh cũng là sát thương Chuẩn."
+bestiary.guide.keys.1,"Nút hai thanh kiếm chéo cạnh số wave: gọi đợt sau tới ngay, khi nút hiện ra.
+Nút tốc độ ở góc trên bên phải: đổi x1, x2, x3.
+Tab ở đáy màn hình: mở ngăn thẻ thưởng. Chuột trái vào thẻ để mua.
+E: vào hoặc ra khu chợ ở cổng thành, khi chiến trường sạch quân.
 Esc: đóng bảng đang mở, hoặc tạm dừng."
-bestiary.guide.keys.2,"W A S D: dịch camera khi ở vị trí chỉ huy.
-C: đưa camera về giữa, ở vị trí chỉ huy.
+bestiary.guide.keys.2,"Camera luôn đi theo chỉ huy.
 T: bật tắt góc nhìn thứ ba.
 Ở góc nhìn thứ ba: di chuột để xoay, cuộn chuột để zoom, giữ Alt để hiện con trỏ."
 bestiary.guide.keys.3,"W A S D: di chuyển.
@@ -1226,15 +1227,15 @@ Space: lướt né.
 Q: Khiêu khích.
 1, 2, 3: kỹ năng chủ động.
 F: đổi sang vũ khí kế tiếp. Giữ F: mở vòng chọn vũ khí.
-Đứng gần Trạm hồi phục: tự hồi máu, bị đánh thì ngừng vài giây."
-bestiary.guide.keys.4,"B: mở bảng xây dựng tại ô gần nhất, ở Tiền tuyến (góc nhìn thứ ba mở vòng chọn).
-Chuột trái vào tháp hoặc ô: mở bảng xây, bảng tháp, ở vị trí chỉ huy.
-U: nâng cấp tháp đang chọn. Delete: bán tháp đang chọn.
+H: uống bình máu.
+X: niệm cuộn về thành, đứng yên tới khi niệm xong.
+V: mở hoặc đóng bảng Chỉ huy."
+bestiary.guide.keys.4,"Chuột trái vào ô sáng: mở bảng xây dựng. Ở góc nhìn thứ ba, giữ Alt để hiện con trỏ.
+G: ẩn hoặc hiện vòng sáng của các ô.
 Giữ Shift: hiện tầm bắn của mọi tháp.
-R: Sửa thành, ở cả hai chế độ; ở Tiền tuyến phải đứng gần Thành.
+R: Sửa thành, khi đứng gần Thành, còn lượt sửa và có Mithril.
 Chuột phải: hủy, bỏ chọn."
-bestiary.guide.keys.5,"V: mở hoặc đóng bảng Chỉ huy.
-Esc: đóng bảng, hoặc tạm dừng.
+bestiary.guide.keys.5,"Esc: đóng bảng, hoặc tạm dừng.
 F1: ẩn hoặc hiện HUD."
 bestiary.world.weather.intro.text,"Từ wave {start}, thời tiết đổi ngẫu nhiên mỗi {interval} wave và không lặp liên tiếp. Xem biểu tượng trên HUD."
 bestiary.world.weather.rain.title,Mưa
