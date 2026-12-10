@@ -16,6 +16,13 @@ extends Resource
 @export var damage_type: Enums.DamageType = Enums.DamageType.SLASH
 @export var knockback_force: float = 0.0
 @export var projectile_speed: float = 20.0
+## Ranged units: metres around the hero where a shot at it lands, so some miss. 0 aims true.
+## Shots at towers, walls and the Fortress always aim true.
+@export var hero_spread_radius: float = 0.0
+## Pulls that landing point toward the hero (radius times randf() to this power): 0.5 spreads it
+## evenly over the circle, 1 hits about 2 in 3 shots at a hero standing still in a 1 m circle,
+## 2 about 4 in 5.
+@export var hero_spread_bias: float = 1.0
 ## Melee swing cone toward the hero, in degrees; the hero outside it is not hit.
 @export var attack_arc_deg: float = 100.0
 ## Game seconds from the start of a swing to the hit. 0 uses GameConfig.enemy_windup_time.
