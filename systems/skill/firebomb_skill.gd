@@ -2,9 +2,7 @@ class_name FirebombSkill
 extends RefCounted
 ## Firebomb: a bomb lands at the aim point and leaves a burning zone (see FirebombZone).
 ## The landing point is the mouse point held to the cast range and kept out of the spawn zone.
-## The high tier's zone is HIGH_RADIUS_SCALE times as wide, as its flames are drawn.
-
-const HIGH_RADIUS_SCALE := 1.5
+## Each tier burns with its own radius and damage (SkillData.get_tier_value).
 
 
 ## Where the bomb lands for a given mouse point on the ground. A point that is not finite (the
@@ -35,9 +33,7 @@ static func cast(caster: Node3D, data: SkillData, level: int, damage_mult: float
 		return null
 	var zone := FirebombZone.new()
 	zone.name = "FirebombZone"
-	zone.setup(caster, data, level, damage_mult)
-	if high_tier:
-		zone.radius *= HIGH_RADIUS_SCALE
+	zone.setup(caster, data, level, damage_mult, high_tier)
 	parent.add_child(zone)
 	zone.global_position = point
 	return zone

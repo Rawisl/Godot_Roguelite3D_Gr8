@@ -1,5 +1,6 @@
 extends Node
 ## F6 acceptance scene for SkillRunner and Whirlwind. Prints PASS/FAIL then quits.
+const SkillTestNumbers = preload("res://tests/skill_test_numbers.gd")
 
 var passes: int = 0
 var fails: int = 0
@@ -7,6 +8,7 @@ var _commander: CharacterBody3D
 
 
 func _ready() -> void:
+	SkillTestNumbers.pin()
 	print("\n=======================================================")
 	print("          SKILL RUNNER + WHIRLWIND VERIFICATION          ")
 	print("=======================================================")
@@ -28,6 +30,7 @@ func _ready() -> void:
 	print("=======================================================")
 	print("SKILL RUNNER TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	print("=======================================================")
+	SkillTestNumbers.unpin()
 	get_tree().quit(0 if fails == 0 else 1)
 
 
@@ -108,11 +111,10 @@ func test_whirlwind_table() -> void:
 	print("\n[GROUP 2] Whirlwind numbers from SkillData")
 	var data: SkillData = load("res://data/skills/whirlwind.tres")
 	var damage := [150.0, 190.0, 230.0]
-	var cooldown := [6.0, 5.5, 5.0]
 	for i in 3:
 		assert_true(is_equal_approx(data.get_value(&"damage", i + 1), damage[i]), "level %d damage %d" % [i + 1, damage[i]])
-		assert_true(is_equal_approx(data.get_value(&"cooldown", i + 1), cooldown[i]), "level %d cooldown %.1f s" % [i + 1, cooldown[i]])
 		assert_true(is_equal_approx(data.get_value(&"radius", i + 1), 3.0), "level %d radius 3 m" % [i + 1])
+	assert_true(not data.values.has(&"cooldown"), "no cooldown in the data: the rank sets it")
 	assert_true(data.damage_type == Enums.DamageType.SLASH, "damage type is SLASH")
 
 
@@ -166,7 +168,7 @@ func test_whirlwind_hits() -> void:
 		runner.activate(0)
 		var expected: int = [30, 38, 46][level - 1]
 		assert_true(hp_before - ring[0].health.hp == expected, "level %d deals %d" % [level, expected])
-		assert_true(is_equal_approx(runner.get_cooldown_left(0), 6.5 - 0.5 * level), "level %d cooldown %.1f s" % [level, 6.5 - 0.5 * level])
+		assert_true(is_equal_approx(runner.get_cooldown_left(0), 6.0), "level %d cooldown 6 s, Whirlwind's rank C at every level" % level)
 
 	print("[GROUP 3b] Bulwark armored phase takes 60% from SLASH")
 	var boss := _new_enemy("res://entities/enemy/bulwark.tscn", Vector3(2.0, 0, 2.0))
@@ -176,7 +178,7 @@ func test_whirlwind_hits() -> void:
 	runner.tick(10.0)
 	var boss_before := boss.health.hp
 	runner.activate(0)
-	assert_true(boss_before - boss.health.hp == 28, "level 3 Whirlwind 46 x 0.6 = 28 on the armored Bulwark")
+	assert_true(boss_before - boss.health.hp == 46, "level 3 Whirlwind deals its full 46 on the armored Bulwark")
 
 	var detached := Node3D.new()
 	var whirlwind: SkillData = load("res://data/skills/whirlwind.tres")
@@ -207,10 +209,22 @@ func test_cooldown_clamp_and_damage_mult() -> void:
 	runner.activate(0)
 	runner.tick(0.2)
 	EventBus.reward_picked.emit(&"whirlwind", &"ACTIVE", 2)
-	assert_true(is_equal_approx(runner.get_cooldown_left(0), 5.5), "5.8 s left at L1 is clamped to the L2 total 5.5 s")
+	assert_true(is_equal_approx(runner.get_cooldown_left(0), 5.8), "5.8 s left stays at the level-up: the rank's 6 s total does not change")
 	runner.tick(1.5)
+	runner.high_tier[&"whirlwind"] = true
+	assert_true(is_equal_approx(runner.cooldown_of(&"whirlwind"), 7.0), "at its high tier Whirlwind is rank B: 7 s")
+	runner.high_tier.erase(&"whirlwind")
 	EventBus.reward_picked.emit(&"whirlwind", &"ACTIVE", 3)
-	assert_true(is_equal_approx(runner.get_cooldown_left(0), 4.0), "4.0 s left is below the L3 total and stays")
+	assert_true(is_equal_approx(runner.get_cooldown_left(0), 4.3), "4.3 s left is below the total and stays")
+	var shown: Array = []
+	var on_shown := func(_slot_id: StringName, remaining: float, _total: float) -> void: shown.append(remaining)
+	EventBus.skill_cooldown_changed.connect(on_shown)
+	assert_true(runner.has_cooldown_left(), "a skill on cooldown counts as waiting")
+	runner.reset_cooldowns()
+	EventBus.skill_cooldown_changed.disconnect(on_shown)
+	assert_true(runner.get_cooldown_left(0) == 0.0 and not runner.has_cooldown_left() and runner.can_use(0),
+			"reset_cooldowns makes the skill ready at once")
+	assert_true(shown.has(0.0), "the bar is told the skill is ready")
 
 	runner.tick(10.0)
 	EventBus.reward_picked.emit(&"whirlwind", &"ACTIVE", 1)
@@ -227,7 +241,7 @@ func test_cooldown_clamp_and_damage_mult() -> void:
 	var boss_before := boss.health.hp
 	runner.activate(0)
 	assert_true(before - grunt.health.hp == 41, "Sharpness L3 + Mastery (+36%%): 30 x 1.36 = 41")
-	assert_true(boss_before - boss.health.hp == 24, "same multiplier on the armored Bulwark: 30 x 1.36 x 0.6 = 24, rounded once")
+	assert_true(boss_before - boss.health.hp == 41, "same multiplier on the armored Bulwark: 30 x 1.36 = 41, rounded once")
 
 	await get_tree().physics_frame
 	grunt.free()
@@ -268,9 +282,9 @@ func test_keys_and_modes() -> void:
 
 	await _press_and_step(commander, &"skill_1")
 	assert_true(enemy.health.hp == hp - 30, "Frontline: key 1 casts Whirlwind")
-	assert_true(commander.is_using_skill, "the cast locks the commander for the skill animation")
+	assert_true(commander.is_using_skill, "the cast locks the commander for its short cast")
 	assert_true(runner.get_cooldown_left(0) > 5.9, "cooldown started")
-	assert_true(not commander._skill_locks_movement, "an active slot skill does not lock movement")
+	assert_true(commander._skill_locks_movement and commander._quick_cast, "Whirlwind roots the commander for its short cast")
 
 	await get_tree().physics_frame
 	enemy.free()

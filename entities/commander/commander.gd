@@ -58,12 +58,15 @@ const SKILL_CLIPS := {
 }
 
 ## Skills that hold the commander rooted while their logic plays out, for this many seconds: Triple
-## Dash moves it itself (skill_dash), Blade Rain keeps it pointing its sword while the small swords
-## chase (a click sends them off, a dodge cuts the skill). A stun or death cuts them like a cast.
+## Dash moves it itself (skill_dash), Blade Rain holds it while its swords rise; then the swords
+## chase on their own. A stun or death cuts them like a cast.
 const HELD_SKILLS := {
 	&"triple_dash": TripleDashSkill.BUSY_TIME,
-	&"blade_rain": BladeRainSkill.LIFT_TIME + BladeRainSkill.CHASE_TIME,
+	&"blade_rain": BladeRainSkill.LIFT_TIME,
 }
+## Skills whose effect goes when a dodge cuts the cast; a dodge cuts any other skill's cast and
+## leaves its effect playing.
+const DODGE_TAKES_EFFECT: Array[StringName] = [&"triple_dash", &"sky_blade"]
 ## Triple Dash clips, one per dash. The first two are played so the blade passes in front
 ## (DASH_CLIP_HIT into the clip) as the dash ends; the last lunges in its first DASH_SPIN_FROM
 ## seconds over the long dash, then spins to DASH_SPIN_TO as the ring sweeps.
@@ -75,7 +78,7 @@ const DASH_SPIN_TO := 2.25
 ## Seconds the last sweep of Triple Dash turns (SkillAreaFx.dash_ring_sweep_time).
 const DASH_RING_TIME := 0.3
 ## Blade Rain clips: the summon over the swords' rise, the point held while they chase, and the
-## swing out after a click, played BLADE_RAIN_LAUNCH_SPEED times as fast.
+## swing out after them (photo mode shows it), played BLADE_RAIN_LAUNCH_SPEED times as fast.
 const ANIM_RAIN_SUMMON: StringName = &"skill/Skill_BladeRain_Summon"
 const ANIM_RAIN_POINT: StringName = &"skill/Skill_BladeRain_Point"
 const ANIM_RAIN_LAUNCH: StringName = &"skill/Skill_BladeRain_Launch"
@@ -96,11 +99,11 @@ const BLADE_RAIN_LAUNCH_SPEED := 3.0
 ## EventBus.skill_cast_interrupted removes the skill's effect at once. A dodge that cuts a cast with
 ## no move key held rolls forward away from the aim, facing the way it goes, not a backstep.
 const CAST_SKILLS := {
-	&"gravity_well": {"clip": ANIM_CAST_RAISE, "time": 3.0},
-	&"vortex_pull": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 3.0,
-		"high_stages": [[2.0, ANIM_CAST_CHOP, CAST_CHOP_RAISED, 0.5, true]]},
+	# Cast until the sphere is full size; it plays on after that.
+	&"gravity_well": {"clip": ANIM_CAST_RAISE, "time": GravityWellSkill.FULL_TIME},
+	&"vortex_pull": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
 	# Leaps up, cuts an X down at the target, backflips back onto the spot; only the clip moves.
-	&"sky_blade": {"clip": ANIM_SKY_BLADE, "clip_time": 1.5, "time": 1.55, "iframe": true, "leap": true},
+	&"sky_blade": {"clip": ANIM_SKY_BLADE, "clip_time": 1.2, "time": 1.25, "iframe": true, "leap": true},
 }
 
 const COMBO_ANIM_CLIPS: Array[StringName] = [
@@ -108,7 +111,7 @@ const COMBO_ANIM_CLIPS: Array[StringName] = [
 	&"melee/Melee_1H_Attack_Slice_Diagonal",
 	&"melee/Melee_Combo_Finisher"
 ]
-const COMBO_ANIM_SPEEDS: Array[float] = [1.6, 1.6, 1.0]
+const COMBO_ANIM_SPEEDS: Array[float] = [2.88, 2.88, 1.0]
 ## Second of the finisher clip where the blade crosses straight ahead; the clip is sped up so this
 ## lands on the strike. After the hit the rest of the clip (hold, feet back, sword back to guard)
 ## fills the recovery: feet are back by the end of the move lock, the sword by the attack lock.
@@ -171,6 +174,9 @@ var _stun_immunity_timer: float:
 var is_using_skill: bool = false
 # Battle Cry roots the commander for its animation; active slot skills do not.
 var _skill_locks_movement: bool = false
+## True during the short cast of a skill whose effect starts at once (stats.skill_cast_time): the
+## commander is rooted, only a dodge cuts it, and cutting it leaves the effect playing.
+var _quick_cast: bool = false
 var _skill_timer: float = 0.0
 ## The clip a gathering skill holds while it casts (&"" when none), the stages still to play and
 ## the seconds left until the cast ends when the clip started.
@@ -188,8 +194,6 @@ var _leap_to: Vector3 = Vector3.INF
 ## has sent the swords off.
 var _held_skill: StringName = &""
 var _held_length: float = 0.0
-var _rain_released: bool = false
-var _rain_pointing: bool = false
 ## A Triple Dash dash: its flat way, metres, game seconds and seconds left. The last one eases out.
 var _skill_dash_dir: Vector3 = Vector3.ZERO
 var _skill_dash_length: float = 0.0
@@ -200,6 +204,8 @@ var _skill_dash_index: int = -1
 # Sword trails of the model (FoxSlashTrails), hidden while a skill plays a melee clip. Null when
 # the model has none.
 var _slash_trails: Node
+## Set once a skill starts and kept until the next plain swing (see _sync_slash_trails).
+var _trails_held_by_skill: bool = false
 var _battle_cry_cd_timer: float = 0.0
 var _battle_cry_active_timer: float = 0.0
 ## A skill guarding the commander (Vortex Pull's high tier while it pulls): seconds left, and the
@@ -213,6 +219,8 @@ var _spin_loop_left: float = 0.0
 var is_dodging: bool = false
 var _dodge_timer: float = 0.0
 var _dodge_cooldown_timer: float = 0.0
+var _dodge_trail: DodgeTrail
+var _foot_dust: FootDust
 var _dodge_dir: Vector3 = Vector3.ZERO
 var _is_backstep_dodge: bool = false
 
@@ -230,13 +238,17 @@ var _hit3_recovery: float = -1.0
 var _hit3_move_free: bool = false
 ## Game seconds left of the short move lock after hits 1 and 2 (combo_hit_move_lock); a dodge lifts it.
 var _hit_move_lock_left: float = 0.0
-## A short slide added to the velocity: the step of a swing. It eases out (fast first, then settling), so it reads as a step, not a jump. _shift_velocity is the
+## A short slide added to the velocity: the step of a swing. It eases in and out, so it reads as a step, not a jump. _shift_velocity is the
 ## whole way it moves; _shift_timer the game seconds left of _shift_duration.
 var _shift_velocity: Vector3 = Vector3.ZERO
 var _shift_timer: float = 0.0
 var _shift_duration: float = 0.0
 ## Game seconds a swing step takes.
-const SWORD_STEP_DURATION: float = 0.15
+const SWORD_STEP_DURATION: float = 0.18
+## Metres every swing steps forward along the aim, even with the enemy already in reach.
+const SWORD_STEP_MIN: float = 0.2
+## Seconds a lunge's swing takes to recover after it lands.
+const LUNGE_RECOVERY: float = 0.12
 ## The aim direction taken when the skill started, which the model turns to for its length in the
 ## locked view.
 var _skill_cast_dir: Vector3 = Vector3.FORWARD
@@ -388,6 +400,9 @@ func _setup_slash_trails() -> void:
 	var trails := find_child("FoxSlashTrails", true, false)
 	if trails != null and trails.has_method(&"set_skill_hidden"):
 		_slash_trails = trails
+	if _slash_trails != null and stats != null and _slash_trails.has_method(&"set_hit_shape"):
+		_slash_trails.call(&"set_hit_shape", get_stat(&"sword_range", 2.2), stats.sword_arc_deg, COMBO_HIT3_ARC_DEG,
+			_hit_range(3))
 
 
 func _setup_emergency_repair() -> void:
@@ -426,6 +441,12 @@ func _setup_town_and_revive() -> void:
 	town_state = TownState.new()
 	town_state.name = "TownState"
 	add_child(town_state)
+	_dodge_trail = DodgeTrail.new()
+	_dodge_trail.name = "DodgeTrail"
+	add_child(_dodge_trail)
+	_foot_dust = FootDust.new()
+	_foot_dust.name = "FootDust"
+	add_child(_foot_dust)
 	revive_state = CommanderRevive.new()
 	revive_state.name = "Revive"
 	add_child(revive_state)
@@ -628,7 +649,6 @@ func _physics_process(delta: float) -> void:
 	_execute_command(command, camera)
 	_keep_channel_spin_playing()
 	_keep_cast_pose()
-	_keep_held_pose()
 
 	if is_dodging:
 		_update_dodge_movement(delta)
@@ -646,9 +666,9 @@ func _physics_process(delta: float) -> void:
 		velocity.z += _knockback_velocity.z
 		_knockback_velocity = _knockback_velocity.move_toward(Vector3.ZERO, _knockback_decay * delta)
 	if _shift_timer > 0.0 and delta > 0.0:
-		var done_before := _ease_out(1.0 - _shift_timer / _shift_duration)
+		var done_before := _ease_in_out(1.0 - _shift_timer / _shift_duration)
 		_shift_timer = maxf(0.0, _shift_timer - delta)
-		var share := _ease_out(1.0 - _shift_timer / _shift_duration) - done_before
+		var share := _ease_in_out(1.0 - _shift_timer / _shift_duration) - done_before
 		velocity.x += _shift_velocity.x * share / delta
 		velocity.z += _shift_velocity.z * share / delta
 
@@ -710,6 +730,8 @@ func _update_cooldowns_and_timers(delta: float) -> void:
 		var total_cd := stats.dodge_cooldown if stats else 1.5
 		if _dodge_cooldown_timer == 0.0 or ceili(prev_cd) != ceili(_dodge_cooldown_timer):
 			EventBus.skill_cooldown_changed.emit(&"dodge", _dodge_cooldown_timer, total_cd)
+	_dodge_trail.set_active(_dodge_recovering())
+	_foot_dust.set_moving(not is_dead and is_on_floor() and Vector2(velocity.x, velocity.z).length_squared() > 0.25)
 
 	if _battle_cry_cd_timer > 0.0:
 		var prev_cd := _battle_cry_cd_timer
@@ -789,11 +811,8 @@ func _command_busy_left(command: StringName) -> float:
 	var left := 0.0
 	if is_dodging:
 		left = maxf(left, _dodge_timer)
-	if command == &"attack" and _can_release_rain():
-		return 0.0
-	# A dodge cuts a gathering cast or Blade Rain short; anything else waits for the skill.
-	var dodge_cuts := _cast_clip != &"" or _held_skill == &"blade_rain"
-	if is_using_skill and not (command == &"dodge" and dodge_cuts):
+	# A dodge cuts a skill's cast short; anything else waits for it.
+	if is_using_skill and not (command == &"dodge" and _dodge_cuts_skill()):
 		left = maxf(left, _skill_timer)
 	if is_attacking and command != &"dodge":
 		# A skill cuts the recovery of a sword swing short, but not the swing before it lands.
@@ -842,6 +861,12 @@ func _start_shift(direction: Vector3, distance: float, duration: float) -> void:
 static func _ease_out(t: float) -> float:
 	var u := clampf(t, 0.0, 1.0)
 	return 1.0 - (1.0 - u) * (1.0 - u)
+
+
+## Smooth start and end, so a step eases in and out instead of jerking.
+static func _ease_in_out(t: float) -> float:
+	var u := clampf(t, 0.0, 1.0)
+	return u * u * (3.0 - 2.0 * u)
 
 
 func _stop_shift() -> void:
@@ -918,6 +943,11 @@ func _try_skill(slot: int, cast_direction := Vector3.ZERO) -> void:
 	if HELD_SKILLS.has(data.id):
 		_start_held_skill(data.id)
 		return
+	if data.id != &"blade_tempest":
+		_quick_cast = true
+		_skill_locks_movement = true
+		anim_time = quick_cast_time()
+		_skill_timer = anim_time
 	var high_clip := StringName(String(data.id) + "_high")
 	if skill_runner.is_high_tier(data.id) and SKILL_CLIPS.has(high_clip):
 		_play_skill_clip(SKILL_CLIPS[high_clip])
@@ -940,6 +970,11 @@ func _try_skill(slot: int, cast_direction := Vector3.ZERO) -> void:
 		# play() keeps going from where the clip is when the third combo hit is already
 		# playing it, so the skill would only show the tail of the spin.
 		_anim_player.seek(0.0, true)
+
+
+## Seconds the short cast of a skill whose effect starts at once roots the commander.
+func quick_cast_time() -> float:
+	return stats.skill_cast_time if stats else 0.3
 
 
 ## Plays a SKILL_CLIPS entry: from its from seconds, its hit lead seconds from now.
@@ -1001,10 +1036,19 @@ func get_sword_middle() -> Vector3:
 ## when the model holds the top over the target), at the leap target's height. INF when there is
 ## no leap.
 func get_sky_blade_strike_point() -> Vector3:
-	var model := _aim_pivot.get_node_or_null(^"Model") as Node3D if _aim_pivot != null else null
-	if model == null or _leap_to == Vector3.INF:
+	var top := get_sky_blade_top()
+	if top == Vector3.INF:
 		return Vector3.INF
-	return Vector3(model.global_position.x, _leap_to.y, model.global_position.z)
+	return Vector3(top.x, _leap_to.y, top.z)
+
+
+## Where the leaping model holds the top of its leap, worked out from the leap and the body rather than
+## read from the model node, so a model that lags the clip (a frame hitch, a clip cut by a hit) cannot
+## put the cut at the body instead. INF when there is no leap.
+func get_sky_blade_top() -> Vector3:
+	if _aim_pivot == null or _leap_to == Vector3.INF or _leap_from == Vector3.INF:
+		return Vector3.INF
+	return _aim_pivot.global_position + SkyLeap.top(_leap_from, _leap_to)
 
 
 ## Sets a leaping cast to cut at the target (here when INF) pulled into SkyLeap's reach, the way
@@ -1023,12 +1067,10 @@ func _aim_leap(target: Vector3) -> void:
 func _start_held_skill(skill_id: StringName) -> void:
 	_held_skill = skill_id
 	_held_length = float(HELD_SKILLS[skill_id])
-	if skill_id == &"blade_rain":
-		_held_length = BladeRainSkill.held_time(skill_runner.is_high_tier(skill_id))
 	_skill_timer = _held_length
 	_skill_locks_movement = true
-	_rain_released = false
-	_rain_pointing = false
+	# Triple Dash takes no damage from its cast until it is over, between the dashes too.
+	_cast_iframe = skill_id == &"triple_dash"
 	if skill_id == &"blade_rain":
 		_play_clip_over(ANIM_RAIN_SUMMON, BladeRainSkill.LIFT_TIME)
 
@@ -1043,7 +1085,8 @@ func _play_clip_over(clip: StringName, time: float, from := 0.0) -> void:
 
 
 ## Triple Dash's dash number index (from TripleDashSkill): the commander moves length metres along
-## dir in time game seconds, taking no damage and stopping at enemies, and plays that dash's clip.
+## dir in time game seconds, stopping at enemies, and plays that dash's clip. It takes no damage for
+## the whole skill (_start_held_skill to _end_held_skill).
 func skill_dash(index: int, dir: Vector3, length: float, time: float) -> void:
 	if _held_skill != &"triple_dash" or not is_using_skill:
 		return
@@ -1076,7 +1119,7 @@ func _skill_dash_progress() -> float:
 
 func _end_skill_dash() -> void:
 	_skill_dash_left = 0.0
-	_cast_iframe = false
+	_cast_iframe = _held_skill == &"triple_dash"
 	if not _skill_dash_eases or _anim_player == null:
 		return
 	# The last dash comes to its spin as it ends and spins through the ring.
@@ -1086,44 +1129,19 @@ func _end_skill_dash() -> void:
 		_anim_player.seek(DASH_SPIN_FROM, true)
 
 
+## True while the commander casts a skill a dodge may cut: a gathering cast, a held skill, the
+## Blade Tempest spin or a short cast.
+func _dodge_cuts_skill() -> bool:
+	return _cast_clip != &"" or _held_skill != &"" or _spin_loop_left > 0.0 or _quick_cast
+
+
 ## Turns the commander towards point while a held skill runs (Blade Rain's swords).
 func face_skill_toward(point: Vector3) -> void:
-	if _held_skill == &"" or _rain_released:
+	if _held_skill == &"":
 		return
 	var flat := Vector3(point.x - global_position.x, 0.0, point.z - global_position.z)
 	if flat.length() > 0.2:
 		_skill_cast_dir = flat.normalized()
-
-
-## True while Blade Rain's swords chase and a click may send them off.
-func _can_release_rain() -> bool:
-	if _held_skill != &"blade_rain" or _rain_released or not is_using_skill:
-		return false
-	return _held_length - _skill_timer >= BladeRainSkill.LIFT_TIME
-
-
-## A click sends Blade Rain's swords off: the commander swings its sword out after them and is free
-## when the swing ends.
-func _release_blade_rain() -> void:
-	_rain_released = true
-	EventBus.skill_release_requested.emit(&"blade_rain")
-	var length := 0.6
-	if _anim_player != null and _anim_player.has_animation(ANIM_RAIN_LAUNCH):
-		length = _anim_player.get_animation(ANIM_RAIN_LAUNCH).length / BLADE_RAIN_LAUNCH_SPEED
-		_anim_player.play(ANIM_RAIN_LAUNCH, 0.05, BLADE_RAIN_LAUNCH_SPEED)
-		_anim_player.seek(0.0, true)
-	_skill_timer = minf(_skill_timer, length)
-
-
-## Blade Rain points its sword once the swords have risen.
-func _keep_held_pose() -> void:
-	if _held_skill != &"blade_rain" or _rain_released or _rain_pointing or not is_using_skill:
-		return
-	if _held_length - _skill_timer < BladeRainSkill.LIFT_TIME:
-		return
-	_rain_pointing = true
-	if _anim_player != null and _anim_player.has_animation(ANIM_RAIN_POINT):
-		_anim_player.play(ANIM_RAIN_POINT, 0.1)
 
 
 ## Roots the commander for length seconds and plays the cast's clip, then its stages as they come.
@@ -1226,9 +1244,9 @@ func _try_dodge(camera: Camera3D) -> void:
 		return
 	if is_attacking:
 		_interrupt_attack()
-	var cut_cast := _cast_clip != &"" or _held_skill == &"blade_rain" or _spin_loop_left > 0.0
+	var cut_cast := _dodge_cuts_skill()
 	if cut_cast:
-		_interrupt_skill()
+		_interrupt_skill(true)
 	_start_dodge(camera, cut_cast)
 
 
@@ -1352,14 +1370,19 @@ func _skill_anim_active() -> bool:
 
 
 ## Read every frame rather than at each way a skill can end (timer, cut, stun, death, channel end).
+## The trails stay hidden after the skill too, until the next plain swing: the skill's melee clip
+## can still be playing or blending back to idle once the skill is over, and it keys the ribbons on.
 func _sync_slash_trails() -> void:
 	if _slash_trails == null:
 		return
-	_slash_trails.call(&"set_skill_hidden", _skill_anim_active())
+	if _skill_anim_active():
+		_trails_held_by_skill = true
+	_slash_trails.call(&"set_skill_hidden", _trails_held_by_skill)
 
 
 func _end_skill() -> void:
 	is_using_skill = false
+	_quick_cast = false
 	_skill_timer = 0.0
 	if _cast_clip != &"" and _anim_player != null and _anim_player.has_animation(ANIM_IDLE):
 		# The held cast pose eases back into idle.
@@ -1378,28 +1401,27 @@ func _end_skill() -> void:
 func _end_held_skill() -> void:
 	_held_skill = &""
 	_held_length = 0.0
-	_rain_released = false
-	_rain_pointing = false
 	_skill_dash_left = 0.0
 	_skill_dash_index = -1
 	_cast_iframe = false
 
 
 ## Stops the skill. A cut gathering cast drops its held clip for idle (the caller, dodge, stun or
-## death, plays its own clip over it right after) and its effect is removed at once.
-func _interrupt_skill() -> void:
+## death, plays its own clip over it right after). A stun or death takes the effect away too (as
+## far as SkillRunner.keep_after lets it); a dodge only cuts the cast and leaves the effect playing,
+## except for the skills in DODGE_TAKES_EFFECT.
+func _interrupt_skill(by_dodge := false) -> void:
+	_quick_cast = false
 	if is_using_skill:
 		is_using_skill = false
 		_skill_timer = 0.0
 	if _spin_loop_left > 0.0:
-		# The sweep and its waves stop with the spin.
 		_spin_loop_left = 0.0
-		EventBus.skill_cast_interrupted.emit(&"blade_tempest")
+		_cut_effect(&"blade_tempest", by_dodge)
 	if _held_skill != &"":
-		# Its logic and effect stop with it.
 		var held := _held_skill
 		_end_held_skill()
-		EventBus.skill_cast_interrupted.emit(held)
+		_cut_effect(held, by_dodge)
 		return
 	if _cast_clip == &"":
 		return
@@ -1409,9 +1431,16 @@ func _interrupt_skill() -> void:
 	_cast_stages.clear()
 	_cast_iframe = false
 	_land_leap()
-	EventBus.skill_cast_interrupted.emit(skill_id)
+	_cut_effect(skill_id, by_dodge)
 	if _anim_player != null and _anim_player.has_animation(ANIM_IDLE):
 		_anim_player.play(ANIM_IDLE, 0.15)
+
+
+## Tells the skill's effect its cast was cut, unless a dodge did it and the effect plays on.
+func _cut_effect(skill_id: StringName, by_dodge: bool) -> void:
+	if by_dodge and not DODGE_TAKES_EFFECT.has(skill_id):
+		return
+	EventBus.skill_cast_interrupted.emit(skill_id)
 
 
 func _taunt_enemies_in_range() -> void:
@@ -1573,11 +1602,13 @@ func _move_facing() -> Vector3:
 	return Vector3(velocity.x, 0.0, velocity.z).normalized()
 
 
-## Plays the run clip forwards. Left alone when it already runs.
+## Plays the run clip forwards, faster by the commander's speed-up after a dash and by the extra run animation share. Left alone when it
+## already runs at that rate.
 func _play_run() -> void:
-	if _anim_player.current_animation == ANIM_RUN and _anim_player.get_playing_speed() > 0.0:
+	var rate := GameConfig.dodge_recovery_speed_mult * GameConfig.dodge_recovery_run_anim_mult if _dodge_recovering() else 1.0
+	if _anim_player.current_animation == ANIM_RUN and is_equal_approx(_anim_player.get_playing_speed(), rate):
 		return
-	_anim_player.play(ANIM_RUN, 0.15)
+	_anim_player.play(ANIM_RUN, 0.15, rate)
 
 
 ## A camera's facing laid on the ground, zero when it looks straight up or down.
@@ -1641,9 +1672,6 @@ func _turn_model(delta: float, free_dir: Vector3) -> void:
 
 
 func _try_attack() -> void:
-	if _can_release_rain():
-		_release_blade_rain()
-		return
 	if is_dodging or is_attacking or is_using_skill:
 		return
 	if attack_lock_left() > 0.0:
@@ -1653,6 +1681,9 @@ func _try_attack() -> void:
 
 func _start_attack(hit_index: int) -> void:
 	is_attacking = true
+	# A plain swing brings the trails back before its clip keys its ribbon on.
+	_trails_held_by_skill = false
+	_sync_slash_trails()
 	current_combo_hit = hit_index
 	_has_struck = false
 	_post_action_timer = 0.0
@@ -1671,11 +1702,109 @@ func _start_attack(hit_index: int) -> void:
 	_attack_strike_dir = aim_dir
 	_aim_pivot.rotation.y = atan2(_attack_strike_dir.x, _attack_strike_dir.z)
 
-	var step := _swing_step(hit_index)
+	var step := maxf(_swing_step(hit_index), SWORD_STEP_MIN)
+	var step_time := SWORD_STEP_DURATION
+	var target := _lunge_target()
+	if target != null:
+		var to := target.get_flat_hit_point(global_position) - global_position
+		to.y = 0.0
+		var reach := _hit_range(hit_index) - stats.sword_step_reach_cut
+		var lunge := minf(to.length() - reach + stats.sword_step_margin, stats.sword_lunge_max)
+		if to.length() > reach and lunge > step:
+			# Turn to the target and run at it; the strike waits for the arrival.
+			step = lunge
+			step_time = maxf(SWORD_STEP_DURATION, lunge / maxf(stats.sword_lunge_speed, 0.1))
+			_attack_strike_dir = to.normalized()
+			_aim_pivot.rotation.y = atan2(_attack_strike_dir.x, _attack_strike_dir.z)
+			_strike_timer = maxf(_strike_timer, step_time)
+			_attack_timer = maxf(_attack_timer, _strike_timer + LUNGE_RECOVERY)
+	if stats != null:
+		# No swing moves the commander further than a lunge may.
+		step = minf(step, maxf(stats.sword_lunge_max, SWORD_STEP_MIN))
+		# The slash marks lie on the area the swing hits.
+		if _slash_trails != null and _slash_trails.has_method(&"set_hit_shape"):
+			_slash_trails.call(&"set_hit_shape", get_stat(&"sword_range", 2.2), stats.sword_arc_deg, COMBO_HIT3_ARC_DEG,
+				_hit_range(3))
 	if step > 0.0:
-		_start_shift(_attack_strike_dir, step, SWORD_STEP_DURATION)
+		_start_shift(_attack_strike_dir, step, step_time)
 
 	_play_attack_animation(current_combo_hit)
+
+
+## The enemy a swing lunges at: the nearest one on the way to the cursor, else the one nearest the cursor
+## within sword_lunge_cursor_radius of it, else the nearest one in the cone round the way the commander
+## faces, all within sword_lunge_range. Null when
+## there is none (or no cursor point and nobody ahead).
+func _lunge_target() -> Enemy:
+	if stats == null or not is_inside_tree() or stats.sword_lunge_range <= 0.0:
+		return null
+	var candidates: Array[Enemy] = []
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		var enemy := node as Enemy
+		if enemy == null or enemy.is_dead or enemy.in_hazard_room != is_in_hazard_room() or not enemy.can_be_targeted():
+			continue
+		var to := enemy.get_flat_hit_point(global_position) - global_position
+		to.y = 0.0
+		if to.length() <= stats.sword_lunge_range and to.length() > 0.01:
+			candidates.append(enemy)
+	var best: Enemy = null
+	if aim_point != Vector3.INF:
+		best = _lunge_lane_target(candidates)
+		if best != null:
+			return best
+		var best_gap: float = stats.sword_lunge_cursor_radius
+		for enemy in candidates:
+			var gap := Vector2(enemy.global_position.x - aim_point.x, enemy.global_position.z - aim_point.z).length()
+			if gap <= best_gap:
+				best_gap = gap
+				best = enemy
+		if best != null:
+			return best
+	var facing := Vector3(aim_dir.x, 0.0, aim_dir.z)
+	if facing.is_zero_approx():
+		return null
+	var cone: float = deg_to_rad(stats.sword_lunge_cone_deg)
+	var best_dist: float = INF
+	for enemy in candidates:
+		var to := enemy.get_flat_hit_point(global_position) - global_position
+		to.y = 0.0
+		if facing.angle_to(to) <= cone and to.length() < best_dist:
+			best_dist = to.length()
+			best = enemy
+	return best
+
+
+## The enemy nearest the commander among the candidates standing on the way to the cursor: within
+## sword_lunge_lane_width of the line to it, ahead of the commander and not past the cursor. Null when the
+## way is clear.
+func _lunge_lane_target(candidates: Array[Enemy]) -> Enemy:
+	var lane := Vector3(aim_point.x - global_position.x, 0.0, aim_point.z - global_position.z)
+	var lane_length := lane.length()
+	if lane_length < 0.01:
+		return null
+	var lane_dir := lane / lane_length
+	var best: Enemy = null
+	var best_dist: float = INF
+	for enemy in candidates:
+		var to := enemy.get_flat_hit_point(global_position) - global_position
+		to.y = 0.0
+		var along := to.dot(lane_dir)
+		if along <= 0.0 or along > lane_length:
+			continue
+		if (to - lane_dir * along).length() > stats.sword_lunge_lane_width:
+			continue
+		if to.length() < best_dist:
+			best_dist = to.length()
+			best = enemy
+	return best
+
+
+## Reach of combo hit hit_index: sword_range, times combo_hit3_range_mult for the third hit.
+func _hit_range(hit_index: int) -> float:
+	var reach := get_stat(&"sword_range", 2.2)
+	if hit_index == 3 and stats != null:
+		reach *= stats.combo_hit3_range_mult
+	return reach
 
 
 ## How far the swing hit_index steps along the aim: 0 unless the nearest enemy ahead stands past
@@ -1686,7 +1815,7 @@ func _swing_step(hit_index: int) -> float:
 	if stats == null or not is_inside_tree():
 		return 0.0
 	var longest: float = [stats.sword_knockback_hit3, stats.sword_knockback_hit1, stats.sword_knockback_hit2][clampi(hit_index - 1, 0, 2)]
-	var reach := get_stat(&"sword_range", 2.2) - stats.sword_step_reach_cut
+	var reach := _hit_range(hit_index) - stats.sword_step_reach_cut
 	var arc_deg: float = COMBO_HIT3_ARC_DEG if hit_index == 3 else stats.sword_arc_deg
 	var wide := 1 if hit_index == 3 else 0
 	var nearest := INF
@@ -1780,7 +1909,7 @@ func _execute_sword_strike(combo_step: int) -> void:
 	if stats == null:
 		return
 
-	var max_range: float = get_stat(&"sword_range", 2.2)
+	var max_range: float = _hit_range(combo_step)
 	var arc_deg: float = COMBO_HIT3_ARC_DEG if combo_step == 3 else stats.sword_arc_deg
 
 	var max_targets: int = stats.sword_max_targets
@@ -2006,6 +2135,8 @@ func take_damage(damage_input: Variant) -> void:
 		final_amount = maxi(1, ceili(float(info.amount) * (1.0 - effective_armor) * skill_mult))
 		if _skill_guard_left > 0.0:
 			final_amount = maxi(1, ceili(float(final_amount) * _skill_guard_taken))
+		if is_using_skill:
+			final_amount = maxi(1, ceili(float(final_amount) * GameConfig.skill_cast_damage_taken))
 
 	var processed_info := DamageInfo.new(
 		final_amount,
@@ -2056,7 +2187,13 @@ func apply_slow_status() -> bool:
 
 
 func get_move_speed() -> float:
-	return get_stat(&"move_speed", 6.0) * (1.0 - status.strength(StatusComponent.SLOW))
+	var speed := get_stat(&"move_speed", 6.0) * (1.0 - status.strength(StatusComponent.SLOW))
+	return speed * GameConfig.dodge_recovery_speed_mult if _dodge_recovering() else speed
+
+
+## True while the dodge recharges after a dash: the commander runs a little faster, with speed lines behind it.
+func _dodge_recovering() -> bool:
+	return _dodge_cooldown_timer > 0.0 and not is_dodging and not is_dead
 
 
 func _max_stun_duration() -> float:
@@ -2079,7 +2216,8 @@ func apply_stun(duration: float = -1.0) -> bool:
 
 	if is_attacking:
 		_interrupt_attack()
-	if is_using_skill:
+	# A short cast is only cut by a dodge; the stun waits for it to end.
+	if is_using_skill and not _quick_cast:
 		_interrupt_skill()
 	if town_supplies != null:
 		town_supplies.cancel_cast()

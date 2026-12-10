@@ -42,6 +42,8 @@ uniform float air_start_time = 0.08;
 uniform float air_peak_time = 0.18;
 uniform float air_fade_time = 0.45;
 uniform float air_end_time = 0.47;
+// Seconds the band stays on at the slam radius after its front gets there, fading out over them.
+uniform float air_linger_time = 0.0;
 uniform float air_leading_width = 0.06;
 uniform float air_trail_width = 0.34;
 uniform float air_wobble_amp = 0.025;
@@ -79,10 +81,16 @@ float pressure_front_radius(float age_s) {
 	return base_radius * (0.12 + 0.88 * (1.0 - pow(1.0 - u, 1.8)));
 }
 
-// Shared fade of the pressure band: ramps in after air_start_time, fades out between air_peak_time and air_end_time.
+// Last moment the band shows: its front reaches the radius at air_end_time and lingers there.
+float air_gone_time() {
+	return air_end_time + max(air_linger_time, 0.0);
+}
+
+// Shared fade of the pressure band: ramps in after air_start_time, fades out between air_peak_time and
+// air_gone_time (air_end_time without a linger).
 float pressure_envelope(float age_s) {
 	float ramp_in = smoothstep(air_start_time, air_start_time + 0.04, age_s);
-	float fade = 1.0 - smoothstep(air_peak_time, air_end_time, age_s);
+	float fade = 1.0 - smoothstep(air_peak_time, air_gone_time(), age_s);
 	return ramp_in * fade;
 }
 
@@ -238,7 +246,7 @@ vec4 eval_contact_flash(float r_m, float theta, float age_s, float seed, float f
 // Broad translucent pressure band rushing outward: bright leading half, soft trailing blur and curved
 // radial wind streaks breaking it up. Fully faded by the time its front reaches the slam radius.
 vec4 eval_air_floor(float r_m, float theta, float age_s, float seed, float flash_strength) {
-	if (age_s < air_start_time || age_s >= air_end_time) {
+	if (age_s < air_start_time || age_s >= air_gone_time()) {
 		return vec4(0.0);
 	}
 	float r_front = pressure_front_radius(age_s);
@@ -274,7 +282,7 @@ vec4 eval_air_floor(float r_m, float theta, float age_s, float seed, float flash
 
 // Air rush seen edge-on at the two flanks of the band, hugging the floor; never past the slam radius.
 vec4 eval_air_streaks(float x_m, float y_m, float age_s, float seed) {
-	if (age_s < air_start_time || age_s >= air_end_time) {
+	if (age_s < air_start_time || age_s >= air_gone_time()) {
 		return vec4(0.0);
 	}
 	float r_front = pressure_front_radius(age_s);

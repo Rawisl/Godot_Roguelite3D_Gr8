@@ -2,7 +2,7 @@ extends Node
 
 ## Automated test runner for the reward cards loop with real nodes: RunState, GoldManager, XpTracker,
 ## RewardService and SkillRunner. Covers the free first pick and free reroll, paying for cards and
-## rerolls, the reroll price by level, swapping a held skill out (cooldown max(A, B), locked while its
+## rerolls, the reroll price by level, swapping a held skill out (the new skill starts ready, locked while its
 ## effect runs), the tier the card brings, and a reload drawing the same cards.
 
 const POOL_PATH := "res://data/config/reward_pool.tres"
@@ -198,14 +198,13 @@ func test_swap_takes_chosen_slot() -> void:
 	assert_true(env.service.state.active[1] == card["id"], "the new skill sits in slot 2")
 	assert_true(not env.service.state.levels.has(&"sword_wave"), "the pushed out skill loses its level")
 	assert_true(env.service.state.get_level(card["id"]) == 1, "the new skill starts at level 1")
-	assert_true(is_equal_approx(env.runner.get_cooldown_left(1), 999.0), "cooldown is the time left of the old skill when longer")
+	assert_true(env.runner.get_cooldown_left(1) == 0.0, "the swapped in skill is ready at once, whatever the old one had left")
 	_fill_actives(env)
 	var second := _offer_with_swap(env)
 	if not second.is_empty():
-		var data := env.service.find_card_data(second["id"])
 		env.runner._cooldowns[&"firebomb"] = 0.0
 		env.service.pick(second["id"], 2)
-		assert_true(is_equal_approx(env.runner.get_cooldown_left(2), data.get_value(&"cooldown", 1)), "cooldown is the full cooldown of the new skill when longer")
+		assert_true(env.runner.get_cooldown_left(2) == 0.0, "a skill swapped in over a ready one is ready too")
 	await _teardown(env)
 
 func test_swap_locked_while_effect_runs() -> void:

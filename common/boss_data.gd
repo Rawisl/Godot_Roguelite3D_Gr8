@@ -14,6 +14,9 @@ extends EnemyData
 @export var phase2_attack_rate_mult: float = 1.3
 
 @export_group("Phase 1 Resistances")
+## What the armour takes of an active skill's hit, whatever its damage type: skills are never
+## blocked and break the armour faster than the sword (SLASH 0.6 below).
+@export var skill_armor_resist: float = 1.0
 ## Resistance multipliers per damage type in phase 1 (0.0 = immune).
 @export var resist_table_phase1: Dictionary = {
 	Enums.DamageType.PIERCE: 0.0,
@@ -80,6 +83,11 @@ func _init() -> void:
 ## Commander in front but out of the slash's reach, inside the ring the stomp would land on: the
 ## boss stomps it, then waits this many game seconds before it stomps the commander again.
 @export var commander_stomp_cooldown: float = 6.0
+## Hit by the commander while heading for a structure: chance per hit that the boss answers with a
+## stomp around its own feet and then carries on, without turning. Shares commander_stomp_cooldown.
+@export var retaliate_stomp_chance: float = 0.3
+## Radius of that stomp, measured from the boss, so a commander at its back is inside.
+@export var retaliate_stomp_radius: float = 4.5
 ## Below this share of total HP (armor + core) the combo competes with the normal attack.
 @export var combo_hp_threshold: float = 0.5
 ## The boss minds the commander within the base aggro_range, or up to this far once the commander
@@ -196,6 +204,12 @@ func get_resist(dmg_type: Enums.DamageType, phase: Enums.BossPhase) -> float:
 		Enums.BossPhase.EXPOSED:
 			return 1.25
 	return 1.0
+
+## Resist to an active skill's hit: skill_armor_resist on the armour, the type's resist after it.
+func get_skill_resist(dmg_type: Enums.DamageType, phase: Enums.BossPhase) -> float:
+	if phase == Enums.BossPhase.ARMORED and dmg_type != Enums.DamageType.TRUE:
+		return skill_armor_resist
+	return get_resist(dmg_type, phase)
 
 func is_immune(dmg_type: Enums.DamageType, phase: Enums.BossPhase) -> bool:
 	return is_zero_approx(get_resist(dmg_type, phase))

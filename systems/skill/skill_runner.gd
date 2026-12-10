@@ -4,8 +4,8 @@ extends Node
 ## reward_picked, and cooldowns in game time. Child of the commander; it never reads input
 ## itself, the commander passes a slot index once CommanderInput has chosen the command.
 ## A skill whose effect stays on the field (a TimedSkill) does not count its cooldown down until the
-## effect is over, and its slot cannot be swapped out meanwhile. A skill swapped into a slot starts on
-## a cooldown of max(time left of the skill pushed out, full cooldown of the new one).
+## effect is over, and its slot cannot be swapped out meanwhile. A skill swapped into a slot starts
+## ready, with no cooldown.
 
 const SKILLS: Array[SkillData] = [
 	preload("res://data/skills/whirlwind.tres"),
@@ -50,7 +50,6 @@ var _effects: Dictionary[StringName, Node] = {}
 ## Cooldown total that replaces the skill's own while it runs out, after a swap.
 var _cooldown_totals: Dictionary[StringName, float] = {}
 ## Time left of the last skill taken out of a slot, read by skill_swapped; -1 when none.
-var _swap_left: float = -1.0
 
 
 func _ready() -> void:
@@ -83,7 +82,6 @@ func reset() -> void:
 	_cooldowns.clear()
 	_effects.clear()
 	_cooldown_totals.clear()
-	_swap_left = -1.0
 
 
 func _physics_process(delta: float) -> void:
@@ -130,6 +128,33 @@ func is_high_tier(skill_id: StringName) -> bool:
 	return state.get_tier(skill_id, low) > low
 
 
+## Every held skill ready at once: no cooldown left, the bar shows it ready. Debug tools use it.
+func reset_cooldowns() -> void:
+	for skill_id in _cooldowns:
+		_cooldowns[skill_id] = 0.0
+	_cooldown_totals.clear()
+	_emit_all_cooldowns()
+
+
+## True while some held skill still waits on its cooldown.
+func has_cooldown_left() -> bool:
+	for skill_id in _cooldowns:
+		if _cooldowns[skill_id] > 0.0:
+			return true
+	return false
+
+
+## Full cooldown of a held skill: the cooldown of the tier it is held at, whatever its level.
+func cooldown_of(skill_id: StringName) -> float:
+	var low := REWARD_CONFIG.tier_of(skill_id) if REWARD_CONFIG != null else 0
+	return REWARD_CONFIG.tier_cooldown(low + (1 if is_high_tier(skill_id) else 0)) if REWARD_CONFIG != null else 0.0
+
+
+## A value of the skill on the tier it is held at (SkillData.get_tier_value).
+func tier_value(data: SkillData, key: StringName, level: int) -> float:
+	return data.get_tier_value(key, level, is_high_tier(data.id))
+
+
 ## True while the skill in this slot still has its effect on the field.
 func is_effect_running(slot: int) -> bool:
 	return _effect_alive(get_skill_id(slot))
@@ -153,8 +178,8 @@ func _track(skill_id: StringName, effect: Node) -> void:
 
 
 ## The cooldown total shown and kept as a ceiling: the swap total while it runs, else the skill's own.
-func _total_of(data: SkillData, level: int) -> float:
-	return _cooldown_totals.get(data.id, data.get_value(&"cooldown", level))
+func _total_of(data: SkillData, _level: int) -> float:
+	return _cooldown_totals.get(data.id, cooldown_of(data.id))
 
 
 func get_skill_id(slot: int) -> StringName:
@@ -198,7 +223,7 @@ func activate(slot: int) -> SkillData:
 	if data == null:
 		return null
 	var level := get_level(slot)
-	var total := data.get_value(&"cooldown", level)
+	var total := cooldown_of(data.id)
 	_cooldowns[data.id] = total
 	_cooldown_totals.erase(data.id)
 	_emit_cooldown(slot)
@@ -206,39 +231,39 @@ func activate(slot: int) -> SkillData:
 	match data.id:
 		&"whirlwind":
 			WhirlwindSkill.cast(caster, data, level, mult, is_high_tier(data.id))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
+			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, tier_value(data, &"radius", level))
 		&"sword_wave":
 			SwordWaveSkill.cast(caster, data, level, mult, _aim_dir(), is_high_tier(data.id))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"width", level))
+			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, tier_value(data, &"width", level))
 		&"firebomb":
 			var aim_point: Variant = caster.get("aim_point")
 			var point := FirebombSkill.landing_point(caster, aim_point if aim_point is Vector3 else Vector3.INF, _aim_dir())
 			FirebombSkill.cast(caster, data, level, mult, point, is_high_tier(data.id))
-			EventBus.skill_cast.emit(data.id, slot, level, point, data.get_value(&"radius", level))
+			EventBus.skill_cast.emit(data.id, slot, level, point, tier_value(data, &"radius", level))
 		&"blade_tempest":
 			_track(data.id, TimedSkill.spawn(BladeTempestSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
+			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, tier_value(data, &"radius", level))
 		&"ground_pound":
 			GroundPoundSkill.cast(caster, data, level, mult, is_high_tier(data.id))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
+			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, tier_value(data, &"radius", level))
 		&"vortex_pull":
 			_track(data.id, TimedSkill.spawn(VortexPullSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
+			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, tier_value(data, &"radius", level))
 		&"gravity_well":
-			var well := GravityWellSkill.well_point(caster.global_position, _aim_point(), data.get_value(&"cast_range", level))
+			var well := GravityWellSkill.well_point(caster.global_position, _aim_point(), tier_value(data, &"cast_range", level))
 			_track(data.id, TimedSkill.spawn(GravityWellSkill.new(), caster, data, level, mult, well, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, well, data.get_value(&"radius", level))
+			EventBus.skill_cast.emit(data.id, slot, level, well, tier_value(data, &"radius", level))
 		&"sky_blade":
 			# The commander leaps at the same spot: it clamps its aim point the same way.
 			var target := SkyLeap.clamp_target(caster.global_position, _aim_point(), _aim_dir())
 			_track(data.id, TimedSkill.spawn(SkyBladeSkill.new(), caster, data, level, mult, target, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, target, data.get_value(&"radius", level))
+			EventBus.skill_cast.emit(data.id, slot, level, target, tier_value(data, &"radius", level))
 		&"triple_dash":
 			_track(data.id, TimedSkill.spawn(TripleDashSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"reach", level))
+			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, tier_value(data, &"reach", level))
 		&"blade_rain":
 			_track(data.id, TimedSkill.spawn(BladeRainSkill.new(), caster, data, level, mult, caster.global_position, is_high_tier(data.id)))
-			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, data.get_value(&"radius", level))
+			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, tier_value(data, &"radius", level))
 		_:
 			EventBus.skill_cast.emit(data.id, slot, level, caster.global_position, 0.0)
 	return data
@@ -291,7 +316,6 @@ func set_skill_slot(skill_id: StringName, slot: int, new_level: int) -> void:
 ## Takes a skill out of its slot: drops its level and cooldown.
 ## The reward service may have emptied the slot already, so the cleanup does not depend on finding it.
 func remove_skill(skill_id: StringName) -> void:
-	_swap_left = _cooldowns.get(skill_id, 0.0)
 	_cooldown_totals.erase(skill_id)
 	_effects.erase(skill_id)
 	var slot := state.active.find(skill_id)
@@ -320,17 +344,14 @@ func _on_skill_granted(card_id: StringName, slot_kind: StringName, new_level: in
 	set_skill_slot(card_id, slot_index, new_level)
 
 
-## A card swapped a held skill out of this slot: the new skill waits max(time left of the skill
-## pushed out, its own full cooldown), and the bar shows that wait as full.
+## A card swapped a held skill out of this slot: the new skill is ready at once.
 func apply_swap_wait(skill_id: StringName) -> void:
 	var data := _find(skill_id)
 	var slot := state.active.find(skill_id)
 	if data == null or slot == -1:
 		return
-	var wait := maxf(maxf(_swap_left, 0.0), data.get_value(&"cooldown", state.get_level(skill_id)))
-	_cooldowns[skill_id] = wait
-	_cooldown_totals[skill_id] = wait
-	_swap_left = -1.0
+	_cooldowns[skill_id] = 0.0
+	_cooldown_totals.erase(skill_id)
 	_emit_cooldown(slot)
 
 

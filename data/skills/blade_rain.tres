@@ -13,11 +13,15 @@ description_key = &"skill.blade_rain.desc"
 icon = ExtResource("2_icon")
 icon_plain = ExtResource("3_plain")
 values = Dictionary[StringName, PackedFloat32Array]({
-&"big_damage": PackedFloat32Array(300, 375, 450),
-&"cooldown": PackedFloat32Array(20, 19, 18),
-&"crack_damage": PackedFloat32Array(60, 75, 90),
-&"damage": PackedFloat32Array(30, 40, 50),
-&"hit_interval": PackedFloat32Array(0.3, 0.3, 0.3),
-&"launch_damage": PackedFloat32Array(75, 95, 115),
-&"radius": PackedFloat32Array(4, 4, 4)
+&"big_damage": PackedFloat32Array(240, 315, 385),
+&"crack_damage": PackedFloat32Array(48, 63, 77),
+&"damage": PackedFloat32Array(21, 28, 34),
+&"damage_high": PackedFloat32Array(24, 31, 38),
+&"hit_interval": PackedFloat32Array(1, 1, 1),
+&"launch_damage": PackedFloat32Array(52, 67, 83),
+&"radius": PackedFloat32Array(6, 6, 6),
+&"radius_high": PackedFloat32Array(8, 8, 8),
+&"speed_mult_max": PackedFloat32Array(1.5, 1.5, 1.5),
+&"speed_mult_min": PackedFloat32Array(0.6, 0.6, 0.6),
+&"speed_ref": PackedFloat32Array(22, 22, 22)
 })

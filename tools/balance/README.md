@@ -65,12 +65,13 @@ Số máu và damage quân, kịch bản wave và hệ số XP, gold theo wave �
 
 ```
 python tools/balance/model.py --dry-run    # in báo cáo, không ghi
-python tools/balance/model.py              # ghi sheet enemies, waves, wave_rewards
+python tools/balance/model.py              # ghi sheet enemies, waves, wave_rewards và các dòng skill chủ động của sheet skills
+python tools/balance/skill_model.py        # in dps và vùng đánh skill chủ động theo rank
 python tools/balance/generate.py           # sinh .tres như thường
 python tools/balance/check_targets.py      # kiểm mọi mục tiêu trên file game sẽ nạp
 ```
 
-`model.py` in kèm `GameConfig.boss_hp_scale`; số này và tỉ lệ thẻ trong `data/config/reward_config.tres`, trần cấp trong `data/config/meta_shop/cmd_level_cap.tres` sửa tay. `check_targets.py` đọc file `.tres`, `game_config.gd` và hai file trên (không đọc sheet số), in mỗi mục tiêu trượt một dòng và thoát mã 1.
+`model.py` in kèm `GameConfig.boss_hp_scale` và `GameConfig.boss_dmg_scale`; số này và tỉ lệ thẻ trong `data/config/reward_config.tres`, trần cấp trong `data/config/meta_shop/cmd_level_cap.tres`, cd skill theo rank (`tier_cooldowns` trong `reward_config.tres`) sửa tay. `check_targets.py` đọc file `.tres`, `game_config.gd` và hai file trên (không đọc sheet số), in mỗi mục tiêu trượt một dòng và thoát mã 1.
 
 ## Kiểm thử
 

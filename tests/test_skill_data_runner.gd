@@ -72,14 +72,20 @@ func test_max_level() -> void:
 	assert_true(d.get_max_level() == GameConfig.skill_max_level + 2, "max_level_override wins")
 
 func test_get_value() -> void:
-	# Expected numbers come from the sample table, not from GameConfig.
-	assert_true(is_equal_approx(WHIRLWIND.get_value(&"damage", 1), 150.0), "whirlwind damage lv1 = 150%")
-	assert_true(is_equal_approx(WHIRLWIND.get_value(&"damage", 2), 190.0), "whirlwind damage lv2 = 190%")
-	assert_true(is_equal_approx(WHIRLWIND.get_value(&"damage", 3), 230.0), "whirlwind damage lv3 = 230%")
-	assert_true(WHIRLWIND.get_value(&"damage", 0) == 0.0, "level 0 gives 0.0 (skill not owned)")
-	assert_true(WHIRLWIND.get_value(&"damage", -1) == 0.0, "negative level gives 0.0")
-	assert_true(is_equal_approx(WHIRLWIND.get_value(&"damage", 4), 230.0), "level 4 clamps to last")
+	# Expected numbers come from a sample table, not from the balance sheet.
+	var sample := _make_skill(&"sample", SkillData.Kind.ACTIVE)
+	sample.values = {&"damage": PackedFloat32Array([150.0, 190.0, 230.0]), &"damage_high": PackedFloat32Array([160.0, 200.0, 240.0]),
+		&"radius": PackedFloat32Array([4.0, 4.0, 4.0])}
+	assert_true(is_equal_approx(sample.get_value(&"damage", 1), 150.0), "damage lv1 = 150%")
+	assert_true(is_equal_approx(sample.get_value(&"damage", 2), 190.0), "damage lv2 = 190%")
+	assert_true(is_equal_approx(sample.get_value(&"damage", 3), 230.0), "damage lv3 = 230%")
+	assert_true(sample.get_value(&"damage", 0) == 0.0, "level 0 gives 0.0 (skill not owned)")
+	assert_true(sample.get_value(&"damage", -1) == 0.0, "negative level gives 0.0")
+	assert_true(is_equal_approx(sample.get_value(&"damage", 4), 230.0), "level 4 clamps to last")
 	assert_true(WHIRLWIND.get_value(&"missing", 1) == 0.0, "missing key returns 0.0")
+	assert_true(is_equal_approx(sample.get_tier_value(&"damage", 2, true), 200.0) and is_equal_approx(sample.get_tier_value(&"damage", 2, false), 190.0),
+		"the high tier reads the _high row")
+	assert_true(is_equal_approx(sample.get_tier_value(&"radius", 1, true), 4.0), "a key with no _high row is the same on both tiers")
 	var d := _make_skill(&"bad", SkillData.Kind.PASSIVE)
 	d.values = {&"x": PackedFloat32Array([1.0])}
 	assert_true(d.validate().size() == 1, "validate flags wrong value count")

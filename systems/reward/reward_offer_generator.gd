@@ -2,9 +2,11 @@ class_name RewardOfferGenerator
 extends RefCounted
 ## Builds the three reward cards that always sit on the HUD: two different active cards, then one
 ## passive card. Each active card rolls a rarity tier from the commander level first, then a card
-## type (level up or new) by weight, then a card of that type at random. The passive card is drawn
-## evenly from every passive, stat and tower card that can be taken now; its tier only sets its
-## price. Pure: reads the state and catalog, changes nothing.
+## type (level up or new) by weight, then a card of that type at random. The passive card rolls
+## its rarity tier from the commander level the same way, then is drawn evenly from the passive,
+## stat and tower cards of that tier that can be taken now (each of them has one fixed tier). A slot one side cannot fill (every passive, stat and tower card maxed, or no active card
+## left) takes a card of the other side, so the offer keeps all its cards while any can be drawn.
+## Pure: reads the state and catalog, changes nothing.
 
 const TYPE_LEVEL_UP := &"LEVEL_UP"
 const TYPE_NEW := &"NEW"
@@ -53,7 +55,16 @@ static func generate(state: RunSkillState, catalog: Array[SkillData], rng: Rando
 		taken[card["id"]] = true
 		cards.append(card)
 	for i in config.passive_cards:
-		var card := _draw_passive(state, catalog, rng, config, towers, taken)
+		var card := _draw_passive(state, catalog, rng, level, config, towers, taken)
+		if card.is_empty():
+			break
+		taken[card["id"]] = true
+		cards.append(card)
+	var total := config.active_cards + config.passive_cards
+	while cards.size() < total:
+		var card := _draw_active(state, catalog, rng, level, config, taken)
+		if card.is_empty():
+			card = _draw_passive(state, catalog, rng, level, config, towers, taken)
 		if card.is_empty():
 			break
 		taken[card["id"]] = true
@@ -140,19 +151,36 @@ static func _new_candidates(state: RunSkillState, catalog: Array[SkillData], con
 			out.append(data)
 	return out
 
-## Evenly among the passive, stat and tower cards that can be taken now, held or not.
+## Rarity first, as for the active cards: a tier from the odds of the level, falling one tier at a
+## time when no card has it, and the lowest tier that has one when C is empty too. Then evenly among
+## the passive, stat and tower cards of that tier that can be taken now, held or not.
 static func _draw_passive(state: RunSkillState, catalog: Array[SkillData], rng: RandomNumberGenerator,
-		config: RewardConfig, towers: Dictionary, taken: Dictionary) -> Dictionary:
-	var source: Array[SkillData] = []
+		level: int, config: RewardConfig, towers: Dictionary, taken: Dictionary) -> Dictionary:
+	var by_tier: Dictionary = {}
 	for data in catalog:
 		if data == null or data.kind == SkillData.Kind.ACTIVE or taken.has(data.id):
 			continue
 		if can_offer(state, data, towers):
-			source.append(data)
-	if source.is_empty():
+			var tier := config.tier_of(data.id)
+			if not by_tier.has(tier):
+				by_tier[tier] = []
+			by_tier[tier].append(data)
+	if by_tier.is_empty():
 		return {}
+	var rolled := config.roll_tier(level, rng)
+	var tier := -1
+	for t in range(rolled, -1, -1):
+		if by_tier.has(t):
+			tier = t
+			break
+	if tier < 0:
+		for t in range(rolled + 1, RewardConfig.Tier.size()):
+			if by_tier.has(t):
+				tier = t
+				break
+	var source: Array = by_tier[tier]
 	var data: SkillData = source[rng.randi_range(0, source.size() - 1)]
-	return make_card(state, data, config.tier_of(data.id), config)
+	return make_card(state, data, tier, config)
 
 ## Card shared by the UI and reward_picked: next_level is the new_level that reward_picked carries.
 ## needs_slot is true for a slotted card that is not held while its slot group is full: taking it

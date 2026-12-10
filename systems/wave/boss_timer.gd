@@ -2,8 +2,9 @@ class_name BossTimer
 extends Node
 
 ## Boss wave countdown. Created by WaveManager as a child.
-## Counts game time (stops while the tree is paused) from the start of BOSS_COMBAT, holds the full
-## value during BOSS_INTRO, and announces Enrage once if the boss is still alive when it hits zero.
+## Counts game time (stops while the tree is paused) once the fight is on: in BOSS_COMBAT, from the
+## first time the boss loses health. It holds the full value during BOSS_INTRO and until then, and
+## announces Enrage once if the boss is still alive when it hits zero.
 
 var time_left: float = 0.0
 var running: bool = false
@@ -15,6 +16,10 @@ var _expired: bool = false
 var _boss_defeated: bool = false
 var _run_lost: bool = false
 var _fired_marks: Dictionary = {}
+## BOSS_COMBAT has begun; the countdown waits for the boss's first lost health.
+var _combat_ready: bool = false
+## The boss has lost health this wave.
+var _boss_hurt: bool = false
 
 
 func _ready() -> void:
@@ -24,9 +29,12 @@ func _ready() -> void:
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 	EventBus.boss_defeated.connect(_on_boss_defeated)
 	EventBus.fortress_destroyed.connect(_on_run_lost)
+	EventBus.boss_hp_changed.connect(_on_boss_hp_changed)
 
 
 func _exit_tree() -> void:
+	if EventBus.boss_hp_changed.is_connected(_on_boss_hp_changed):
+		EventBus.boss_hp_changed.disconnect(_on_boss_hp_changed)
 	if EventBus.wave_started.is_connected(_on_wave_started.unbind(1)):
 		EventBus.wave_started.disconnect(_on_wave_started.unbind(1))
 	if EventBus.state_changed.is_connected(_on_state_changed.unbind(1)):
@@ -54,6 +62,8 @@ func start_for_wave(wave_index: int) -> void:
 	_boss_defeated = false
 	_run_lost = false
 	_fired_marks.clear()
+	_combat_ready = false
+	_boss_hurt = false
 	_write_run_state()
 	_write_run_state_enraged()
 
@@ -133,8 +143,30 @@ func _on_state_changed(new_state: StringName) -> void:
 func _begin_combat() -> void:
 	if running or _expired:
 		return
-	running = not _boss_defeated and not _run_lost
+	_combat_ready = true
+	_start_if_fighting()
 	EventBus.boss_timer_changed.emit(time_left)
+
+
+## Starts the countdown once BOSS_COMBAT is on and the boss has lost health.
+func _start_if_fighting() -> void:
+	if running or _expired or not _combat_ready or not _boss_hurt:
+		return
+	running = not _boss_defeated and not _run_lost
+
+
+func _on_boss_hp_changed(_armor_hp: int, _core_hp: int, _phase: StringName) -> void:
+	if not _boss_hurt and _boss_lost_health():
+		_boss_hurt = true
+	_start_if_fighting()
+
+
+func _boss_lost_health() -> bool:
+	for node in get_tree().get_nodes_in_group(&"boss"):
+		var boss := node as Enemy
+		if boss != null and is_instance_valid(boss) and boss.health != null and boss.health.hp < boss.health.max_hp:
+			return true
+	return false
 
 
 func _stop_and_clear() -> void:
@@ -142,6 +174,8 @@ func _stop_and_clear() -> void:
 	enraged = false
 	_expired = false
 	_wave_ready = false
+	_combat_ready = false
+	_boss_hurt = false
 	_boss_defeated = false
 	_run_lost = false
 	_fired_marks.clear()

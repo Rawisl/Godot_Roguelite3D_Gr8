@@ -149,6 +149,9 @@ var combo_cooldown_left: float = 0.0
 ## Counts down from the start of any heavy third swing; until 0 a commander dead ahead gets the side swing.
 var la3_cooldown_left: float = 0.0
 var spit_cooldown_left: float = 0.0
+var face_cooldown_left: float = 0.0
+## True from a turn onto the commander until the attack that must follow it.
+var _strike_owed: bool = false
 ## Shared by the roll and the charge roll: starting either puts both on cooldown.
 var roll_cooldown_left: float = 0.0
 ## Shared by the left and the right dash; the forward dash counts its own.
@@ -542,6 +545,7 @@ func _process(delta: float) -> void:
 	roll_cooldown_left = maxf(0.0, roll_cooldown_left - delta)
 	dash_cooldown_left = maxf(0.0, dash_cooldown_left - delta)
 	dash_front_cooldown_left = maxf(0.0, dash_front_cooldown_left - delta)
+	face_cooldown_left = maxf(0.0, face_cooldown_left - delta)
 	dash_buff_left = maxf(0.0, dash_buff_left - delta)
 	if push_commit_left > 0.0:
 		push_commit_left = maxf(0.0, push_commit_left - delta)
@@ -740,8 +744,19 @@ func _play_attack_anim() -> void:
 ## Starts what the AI picked, from the ATTACK state.
 func _act_in_attack(action: StringName) -> void:
 	if _structure_lock_holds():
+		_strike_owed = false
 		_attack_structure()
 		return
+	if _strike_owed:
+		# Having turned on the commander the boss swings before anything else, even if they have
+		# slipped away meanwhile; only moves made on the spot, so it is not led off.
+		_strike_owed = false
+		var cmd := _get_valid_commander()
+		if cmd != null:
+			set_target(cmd)
+			_pushing = false
+			if action not in [CentipedeBrain.SLASH, CentipedeBrain.COMBO, CentipedeBrain.SPIT]:
+				action = CentipedeBrain.SLASH
 	match action:
 		CentipedeBrain.SLASH, CentipedeBrain.COMBO, CentipedeBrain.SPIT, CentipedeBrain.ROLL, \
 				CentipedeBrain.CHARGE_ROLL, CentipedeBrain.DASH_LEFT, CentipedeBrain.DASH_RIGHT, CentipedeBrain.DASH_FRONT:
@@ -754,6 +769,8 @@ func _act_in_attack(action: StringName) -> void:
 				_attack_structure()
 		CentipedeBrain.FACE:
 			_retarget_commander()
+			face_cooldown_left = cdata.face_cooldown
+			_strike_owed = true
 			_face_target()
 		CentipedeBrain.CHASE:
 			_retarget_commander()
@@ -878,7 +895,7 @@ func _act_while_moving() -> bool:
 	var cmd := _get_valid_commander()
 	if cmd == null:
 		return false
-	if action == CentipedeBrain.CHASE or action == CentipedeBrain.FACE:
+	if action == CentipedeBrain.CHASE or (action == CentipedeBrain.FACE and current_target == cmd):
 		if current_target == cmd:
 			return false
 		set_target(cmd)
@@ -982,6 +999,7 @@ func build_situation() -> CentipedeBrain.Situation:
 	s.roll_ready = roll_cooldown_left <= 0.0
 	s.charge_roll_ready = roll_cooldown_left <= 0.0
 	s.dash_ready = dash_cooldown_left <= 0.0
+	s.face_ready = face_cooldown_left <= 0.0
 	s.dash_front_ready = dash_front_cooldown_left <= 0.0
 	s.dash_buff = dash_buff_left > 0.0
 	s.recent_turns = recent_turn_count()
@@ -995,9 +1013,20 @@ func build_situation() -> CentipedeBrain.Situation:
 	s.off_angle_deg = absf(rad_to_deg(_yaw_to(cmd)))
 	s.commander_lateral = sin(_yaw_to(cmd))
 	s.in_spit_reach = _in_spit_pool(cmd)
+	_set_faced_reach(s, cmd)
 	_set_dash_shares(s)
 	s.chase_fortress_share = _chase_fortress_share(cmd)
 	return s
+
+
+## Both reaches are measured from the boss's facing, so this turns it onto the commander for the
+## measurement and back.
+func _set_faced_reach(s: CentipedeBrain.Situation, cmd: Node3D) -> void:
+	var yaw := rotation.y
+	rotation.y = yaw + _yaw_to(cmd)
+	s.faced_in_slash = _in_claw_reach(cmd)
+	s.faced_in_spit_reach = _in_spit_pool(cmd)
+	rotation.y = yaw
 
 
 ## Turn clips begun within the last turn_roll_window game seconds.
@@ -1381,6 +1410,7 @@ func _clear_move_state() -> void:
 
 ## Ends any running move and returns the boss to its resting pose.
 func stop_attack_sequence() -> void:
+	_strike_owed = false
 	_pending_move = &""
 	_recovery_left = 0.0
 	_clear_move_state()

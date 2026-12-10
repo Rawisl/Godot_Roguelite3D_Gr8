@@ -12,6 +12,7 @@ const BLADE_TEMPEST: SkillData = preload("res://data/skills/blade_tempest.tres")
 const GRAVITY_WELL: SkillData = preload("res://data/skills/gravity_well.tres")
 const SHARPNESS: SkillData = preload("res://data/skills/sharpness.tres")
 const VITALITY: SkillData = preload("res://data/skills/vitality.tres")
+const ARMORED: SkillData = preload("res://data/skills/armored.tres")
 const TOWER_WOUND: SkillData = preload("res://data/skills/tower_wound.tres")
 const CONFIG: RewardConfig = preload("res://data/config/reward_config.tres")
 const POOL_PATH := "res://data/config/reward_pool.tres"
@@ -41,6 +42,8 @@ func _ready() -> void:
 	test_type_weights()
 	test_needs_slot_when_full()
 	test_passive_filters()
+	test_slot_filled_when_one_side_is_empty()
+	test_passive_tier_follows_level_odds()
 	test_pool_holds_every_skill()
 
 	print("=======================================================")
@@ -221,6 +224,60 @@ func test_passive_filters() -> void:
 	var flagged := VITALITY.duplicate() as SkillData
 	flagged.requires_flag = &"test_flag"
 	assert_true(not RewardOfferGenerator.can_offer(RunSkillState.new(), flagged, {}), "a flagged card waits for its flag")
+
+func test_slot_filled_when_one_side_is_empty() -> void:
+	print("\n--- No empty card slot ---")
+	var maxed := RunSkillState.new()
+	maxed.levels[&"vitality"] = VITALITY.get_max_level()
+	maxed.levels[&"sharpness"] = SHARPNESS.get_max_level()
+	var catalog := _catalog([WHIRLWIND, SWORD_WAVE, FIREBOMB, GROUND_POUND, VITALITY, SHARPNESS])
+	var full_offers := true
+	var all_active := true
+	var distinct := true
+	for s in 40:
+		var cards := RewardOfferGenerator.generate(maxed, catalog, _rng(s), 1, _config([100, 0, 0, 0]))
+		full_offers = full_offers and cards.size() == 3
+		var ids := {}
+		for card in cards:
+			all_active = all_active and card["kind"] == &"ACTIVE"
+			ids[card["id"]] = true
+		distinct = distinct and ids.size() == cards.size()
+	assert_true(full_offers, "every passive and stat card maxed: the offer still has three cards")
+	assert_true(all_active, "the passive slot takes an active card instead")
+	assert_true(distinct, "the extra active card is not one already on the offer")
+	var only_passive := RewardOfferGenerator.generate(RunSkillState.new(), _catalog([WHIRLWIND, VITALITY, SHARPNESS]), _rng(2), 1, _config([100, 0, 0, 0]))
+	assert_true(only_passive.size() == 3, "one active card left: a passive card fills the second active slot")
+	var nothing_left := RewardOfferGenerator.generate(maxed, _catalog([WHIRLWIND, VITALITY, SHARPNESS]), _rng(2), 1, _config([100, 0, 0, 0]))
+	assert_true(nothing_left.size() == 1, "with nothing else to draw the offer is short")
+
+func test_passive_tier_follows_level_odds() -> void:
+	print("\n--- Passive card rarity ---")
+	# Sharpness is an A card, Vitality a C card, Armored a B card.
+	var catalog := _catalog([WHIRLWIND, VITALITY, SHARPNESS, ARMORED])
+	var level_one_a := 0
+	var level_one_c := 0
+	for s in 200:
+		var cards := RewardOfferGenerator.generate(RunSkillState.new(), catalog, _rng(s), 1, CONFIG)
+		for card in cards:
+			if card["kind"] == &"ACTIVE":
+				continue
+			if card["id"] == &"sharpness":
+				level_one_a += 1
+			if int(card["tier"]) == 0:
+				level_one_c += 1
+	assert_true(level_one_a == 0, "at level 1 (C odds only) no A passive card comes (got %d)" % level_one_a)
+	assert_true(level_one_c > 0, "at level 1 the passive card is a C card")
+	# With one active skill in the catalog the passive card comes second.
+	var only_a := _config([0, 0, 100, 0])
+	var cards := RewardOfferGenerator.generate(RunSkillState.new(), catalog, _rng(3), 1, only_a)
+	assert_true(cards.size() >= 2 and cards[1]["id"] == &"sharpness" and int(cards[1]["tier"]) == 2, "A odds bring the A passive card")
+	var only_s := _config([0, 0, 0, 100])
+	cards = RewardOfferGenerator.generate(RunSkillState.new(), _catalog([WHIRLWIND, VITALITY, ARMORED]), _rng(3), 1, only_s)
+	assert_true(cards.size() >= 2 and cards[1]["id"] == &"armored", "S rolled with no A or S passive falls to the B card")
+	var only_c := _config([100, 0, 0, 0])
+	cards = RewardOfferGenerator.generate(RunSkillState.new(), _catalog([WHIRLWIND, SHARPNESS]), _rng(3), 1, only_c)
+	assert_true(cards.size() == 2 and cards[1]["id"] == &"sharpness", "C rolled with only an A passive goes up to it")
+
 
 func test_pool_holds_every_skill() -> void:
 	print("\n--- Pool ---")

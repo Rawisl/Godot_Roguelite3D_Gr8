@@ -105,6 +105,8 @@ var _floor := 0
 var _dark_ground: Material
 var _dark_pad: Material
 var _toggles: Dictionary = {}
+## While on, every skill is ready again right after its cast.
+var _no_cooldown := false
 var _skill_ids: Array[StringName] = []
 var _skill_pick: OptionButton
 var _slot_pick: OptionButton
@@ -149,6 +151,8 @@ func _ready() -> void:
 	# Steers the dummy before it runs its own physics step.
 	process_physics_priority = -10
 	_camera_offset = _camera.global_position
+	# Space is the dodge: no button of the lab may take the focus and be pressed by it.
+	get_tree().node_added.connect(_drop_button_focus)
 	_hit_material = StandardMaterial3D.new()
 	_hit_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_hit_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -242,6 +246,8 @@ func _fill_commander() -> void:
 
 func _physics_process(_delta: float) -> void:
 	_steer_dummy()
+	if _no_cooldown and _runner().has_cooldown_left():
+		_runner().reset_cooldowns()
 
 
 func _process(delta: float) -> void:
@@ -356,7 +362,7 @@ func _announce_slots() -> void:
 	for slot in SkillRunner.SLOT_IDS.size():
 		var id := runner.get_skill_id(slot)
 		if id != &"":
-			var total := _skill_data(id).get_value(&"cooldown", runner.get_level(slot))
+			var total := runner.cooldown_of(id)
 			EventBus.skill_cooldown_changed.emit(SkillRunner.SLOT_IDS[slot], runner.get_cooldown_left(slot), total)
 
 
@@ -684,6 +690,12 @@ func _update_cast_bar(delta: float) -> void:
 
 
 #region Panel
+## Buttons never keep the focus, so Space (and Enter) go to the game instead of the last clicked button.
+func _drop_button_focus(node: Node) -> void:
+	if node is BaseButton:
+		(node as BaseButton).focus_mode = Control.FOCUS_NONE
+
+
 func _build_globals() -> void:
 	_button("Speed x1", _cycle_speed, &"speed")
 	_button("Pause", _toggle_pause, &"pause")
@@ -696,6 +708,14 @@ func _build_globals() -> void:
 	_globals.add_child(c)
 	_button("Sword: sword_base", _cycle_sword, &"sword")
 	_button("Clear VFX", func() -> void: _fx.clear())
+	_button("Reset cooldown", func() -> void: _runner().reset_cooldowns())
+	var no_cd := CheckButton.new()
+	no_cd.text = "No cooldown"
+	no_cd.toggled.connect(func(on: bool) -> void:
+		_no_cooldown = on
+		if on:
+			_runner().reset_cooldowns())
+	_globals.add_child(no_cd)
 	_button("Floor: dark", _cycle_floor, &"floor")
 
 

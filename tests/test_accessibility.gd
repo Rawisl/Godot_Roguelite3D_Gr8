@@ -15,6 +15,7 @@ func _ready() -> void:
 	_test_rates()
 	await _test_cannon_flash()
 	_test_trait_icons()
+	await _test_fortress_hit_blink()
 	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
 	print("[test] done: %d passed, %d failed" % [_pass, _fail])
 	get_tree().quit(1 if _fail > 0 else 0)
@@ -42,6 +43,35 @@ func _test_rates() -> void:
 		fire_value = found.get_string(1).to_float() if found != null else INF
 	var hz := float(fire_value)
 	_check("fire zone flicker: %.1f a second" % hz, hz <= MAX_RATE)
+
+
+## A hit on the Fortress blinks the border of its bar once, at most 1 / blink_period a second, and
+## holds it solid with Reduce flashing.
+func _test_fortress_hit_blink() -> void:
+	var bar: Control = load("res://ui/hud/parts/fortress_bar.tscn").instantiate()
+	add_child(bar)
+	await get_tree().process_frame
+	var hp_bar: HpBar = bar.get_node("%Bar")
+	var border: Control = hp_bar.get_node("LowBorder")
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
+	EventBus.fortress_hp_changed.emit(100, 100, 0)
+	_check("Fortress bar: no blink without a hit", not hp_bar.is_hit_blinking() and not border.visible)
+	EventBus.fortress_hp_changed.emit(90, 100, -10)
+	_check("Fortress bar: a hit shows the red border and blinks it", hp_bar.is_hit_blinking() and border.visible)
+	var first_tween := hp_bar._hit_blink
+	EventBus.fortress_hp_changed.emit(80, 100, -10)
+	_check("Fortress bar: a hit during a blink does not restart it", hp_bar._hit_blink == first_tween)
+	await get_tree().create_timer(bar.blink_period + 0.2).timeout
+	_check("Fortress bar: the border is gone after the blink", not hp_bar.is_hit_blinking() and not border.visible)
+	EventBus.fortress_hp_changed.emit(85, 100, 5)
+	_check("Fortress bar: a repair does not blink", not hp_bar.is_hit_blinking())
+	EventBus.fortress_hp_changed.emit(20, 100, -65)
+	_check("Fortress bar: under the low threshold it keeps pulsing, no extra blink", hp_bar.is_pulsing() and not hp_bar.is_hit_blinking() and border.visible)
+	EventBus.fortress_hp_changed.emit(100, 100, 80)
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
+	EventBus.fortress_hp_changed.emit(90, 100, -10)
+	_check("Fortress bar: Reduce flashing holds the border solid", hp_bar.is_hit_blinking() and border.visible and is_equal_approx(border.modulate.a, 1.0))
+	bar.queue_free()
 
 
 func _test_cannon_flash() -> void:

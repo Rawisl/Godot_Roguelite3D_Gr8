@@ -322,7 +322,8 @@ func _spawn_room_boss(room: HazardRoom) -> void:
 	boss.in_hazard_trial = true
 	boss.spawn_grace = false
 	boss.is_in_spawn_zone = false
-	wave_manager.apply_wave_scale_to(boss, _wave, wave_manager.boss_hp_scale(_wave), GameConfig.hazard_boss_damage_mult)
+	wave_manager.apply_wave_scale_to(boss, _wave, wave_manager.boss_hp_scale(_wave),
+			wave_manager.boss_dmg_scale(_wave) * GameConfig.hazard_boss_damage_mult)
 	add_child(boss)
 	var centre := room.get_commander_spawn()
 	if centre != null:
@@ -368,6 +369,8 @@ func _move_commander_in(room: HazardRoom) -> void:
 	var health := _commander.get(&"health") as HealthComponent
 	if health != null and not health.died.is_connected(_on_commander_died):
 		health.died.connect(_on_commander_died)
+	if health != null:
+		health.heal(ceili(health.max_hp * GameConfig.hazard_entry_min_hp_pct) - floori(health.get_precise_hp()))
 
 
 func _move_commander_out() -> void:

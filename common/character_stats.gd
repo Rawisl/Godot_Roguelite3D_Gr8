@@ -26,13 +26,15 @@ const MAX_INT := 9223372036854775807
 @export var sword_damage: int = 20
 @export var sword_damage_type: Enums.DamageType = Enums.DamageType.SLASH
 @export var sword_range: float = 2.2
-@export var sword_arc_deg: float = 120.0
+@export var sword_arc_deg: float = 90.0
 @export var sword_max_targets: int = 3
 ## Height of the sword's hit volume and the height of its middle above the commander's feet.
 @export var sword_hit_height: float = 1.5
 @export var sword_hit_center_y: float = 0.9
 @export var attack_interval: float = 0.45
 @export var combo_hit3_mult: float = 1.5
+## The third combo hit reaches this many times sword_range (its hit area and its slash mark).
+@export var combo_hit3_range_mult: float = 1.2
 @export var combo_window: float = 0.35
 ## Seconds the first combo hit is shorter than attack_interval, so the second hit comes sooner
 ## (scaled with the weapon's attack speed like the interval).
@@ -50,6 +52,18 @@ const MAX_INT := 9223372036854775807
 ## twice that far still gets the longest step; with nobody that near ahead it does not step.
 @export var sword_step_margin: float = 0.1
 @export var sword_step_reach_cut: float = 0.2
+## A swing also looks for a target up to sword_lunge_range metres away: the enemy nearest the commander
+## among those standing on the way to the cursor (within sword_lunge_lane_width of the line to it, up to
+## the cursor), else the enemy nearest the cursor (within sword_lunge_cursor_radius of it), else the
+## nearest one within sword_lunge_cone_deg of the way the commander faces. It turns to it and runs at it
+## at sword_lunge_speed metres a second, easing in and out, but at most sword_lunge_max metres, and the
+## swing lands as it arrives. A lunge longer than the plain step replaces it.
+@export var sword_lunge_range: float = 15.0
+@export var sword_lunge_max: float = 1.0
+@export var sword_lunge_lane_width: float = 1.0
+@export var sword_lunge_speed: float = 45.0
+@export var sword_lunge_cursor_radius: float = 3.0
+@export var sword_lunge_cone_deg: float = 40.0
 ## Metres each sword hit pushes a unit back (hit 1, 2, 3): a light unit (EnemyData.sword_nudge)
 ## on every hit, any unit with poise while its poise is broken. Bosses are never pushed.
 @export var sword_knockback_hit1: float = 1.2
@@ -64,6 +78,9 @@ const MAX_INT := 9223372036854775807
 @export_group("Skill - Battle Cry")
 @export var skill_cooldown: float = 12.0
 @export var skill_animation_time: float = 0.5
+## Seconds an active skill with no cast of its own (its effect starts at the cast) roots the
+## commander. Only a dodge cuts it, and the skill's effect stays.
+@export var skill_cast_time: float = 0.3
 @export var battle_cry_radius: float = 6.0
 @export var battle_cry_duration: float = 4.0
 @export var battle_cry_damage_mult: float = 0.7

@@ -1,5 +1,6 @@
 from contextlib import closing
 from pathlib import Path
+import math
 import shutil
 import tempfile
 import unittest
@@ -172,11 +173,57 @@ class WaveModelTests(unittest.TestCase):
     def test_spawn_budget_kept(self):
         cost = {e: int(d["spawn_cost"]) for e, d in self.result.enemies.items()}
         for wave, rows in self.waves().items():
+            if wave % 5 == 0:
+                continue
             units = [row for row in rows if row["enemy_id"] not in model.BOSS_IDS]
             total = sum(cost[row["enemy_id"]] * row["count"] for row in units)
             cheapest = min(cost[row["enemy_id"]] for row in units)
             gap = self.result.targets.budget[wave - 1] - total
             self.assertTrue(0 <= gap < cheapest, f"wave {wave}: budget gap {gap}")
+
+    def test_boss_wave_sends_four_escorts(self):
+        for wave, rows in self.waves().items():
+            if wave % 5 != 0:
+                continue
+            escorts = [row for row in rows if row["enemy_id"] not in model.BOSS_IDS]
+            self.assertEqual(sum(row["count"] for row in escorts), 4, f"wave {wave}")
+            counts = [row["count"] for row in escorts]
+            self.assertLessEqual(max(counts) - min(counts), 1, f"wave {wave}: the types share the four evenly")
+
+    def test_boss_hp_tune_scales_the_boss(self):
+        run = model.load_run(self.book_path)
+        run.targets.boss_tune = {}
+        plain = model.boss_hp_scale(run)
+        run.targets.boss_tune = {5: 0.5, 10: 2.0}
+        tuned = model.boss_hp_scale(run)
+        self.assertAlmostEqual(tuned[0], plain[0] * 0.5, places=3)
+        self.assertAlmostEqual(tuned[1], plain[1] * 2.0, places=3)
+        self.assertEqual(tuned[2:], plain[2:])
+
+    def test_boss_strongest_hit_under_cap(self):
+        run = self.result
+        scales = model.boss_dmg_scale(run)
+        self.assertEqual(model.boss_strongest_hit("bulwark"), 30)
+        # The centipede hits 1.1 times as hard as the Bulwark, its health is 0.9 times.
+        self.assertEqual(model.boss_strongest_hit("skeletal_centipede"), 33)
+        self.assertAlmostEqual(model.boss_size(run, 10), 0.9)
+        for index, wave in enumerate(range(5, 31, 5)):
+            cap = model.boss_hit_cap(run, wave)
+            if cap is None:
+                self.assertEqual(scales[index], 1.0, f"wave {wave}")
+                continue
+            hit = model.boss_hit(run, wave, scales[index])
+            self.assertLessEqual(hit, cap, f"wave {wave}")
+            # The factor only goes as low as the cap needs.
+            self.assertGreaterEqual(hit, math.floor(cap) - 1, f"wave {wave}")
+
+    def test_boss_hit_cap_uses_measured_health(self):
+        run = model.load_run(self.book_path)
+        run.targets.boss_hit_cap = {5: 0.15}
+        run.targets.boss_hero_hp = {5: 200}
+        self.assertAlmostEqual(model.boss_hit_cap(run, 5), 30.0)
+        run.targets.boss_hero_hp = {}
+        self.assertAlmostEqual(model.boss_hit_cap(run, 5), 0.15 * model.hero_hp(model.level_start(run.targets, 5), run.stats))
 
     def test_enemy_stats_written(self):
         enemies = self.result.enemies
@@ -222,10 +269,12 @@ class WaveModelTests(unittest.TestCase):
         scales = model.boss_hp_scale(run)
         self.assertEqual(len(scales), 6)
         for index, wave in enumerate(range(5, 31, 5)):
+            # hp_tune moves each boss's time off 37.5 s by its own factor.
+            tune = model.boss_time_factor(run, wave)
             seconds = model.boss_kill_seconds(run, wave, scales[index], 1.0)
-            self.assertAlmostEqual(seconds, 37.5, delta=0.5, msg=f"wave {wave}")
-            self.assertTrue(55 <= model.boss_kill_seconds(run, wave, scales[index], 0.63) <= 65, f"wave {wave}")
-            self.assertTrue(28 <= model.boss_kill_seconds(run, wave, scales[index], 1.25) <= 32, f"wave {wave}")
+            self.assertAlmostEqual(seconds, 37.5 * tune, delta=0.5, msg=f"wave {wave}")
+            self.assertTrue(55 * tune <= model.boss_kill_seconds(run, wave, scales[index], 0.63) <= 65 * tune, f"wave {wave}")
+            self.assertTrue(28 * tune <= model.boss_kill_seconds(run, wave, scales[index], 1.25) <= 32 * tune, f"wave {wave}")
 
     def test_structure_damage_follows_its_own_curve(self):
         targets = self.result.targets
@@ -234,10 +283,27 @@ class WaveModelTests(unittest.TestCase):
         for wave, rows in self.waves().items():
             x = wave - 1
             for row in rows:
-                self.assertAlmostEqual(row["structure_dmg_mult"], round(1 + lin * x + quad * x * x, 4), places=4)
+                scale = model.damage_scale(targets, wave)
+                self.assertLessEqual(row["structure_dmg_mult"], round((1 + lin * x + quad * x * x), 4) + 1e-9)
+                if scale == 1.0:
+                    self.assertAlmostEqual(row["structure_dmg_mult"], round(1 + lin * x + quad * x * x, 4), places=4)
         last = self.waves()[30][0]
         self.assertAlmostEqual(last["structure_dmg_mult"], 3.5665, places=4)
         self.assertLess(last["structure_dmg_mult"], last["dmg_mult"])
+
+    def test_damage_scale_softens_only_its_waves(self):
+        targets = self.result.targets
+        low, high, scale = (targets.values[k] for k in ("damage_scale_from", "damage_scale_to", "damage_scale"))
+        self.assertLess(scale, 1.0)
+        self.assertEqual(model.damage_scale(targets, int(low) - 1), 1.0)
+        self.assertEqual(model.damage_scale(targets, int(high) + 1), 1.0)
+        for wave in (int(low), int(high)):
+            self.assertEqual(model.damage_scale(targets, wave), scale)
+            plain = model.hero_hp(model.level_start(targets, wave), STATS) / model.hero_hp(0, STATS)
+            self.assertLess(model.dmg_mult(targets, wave, STATS), round(plain, 4))
+        for wave in range(2, 31):
+            self.assertGreaterEqual(model.dmg_mult(targets, wave, STATS), model.dmg_mult(targets, wave - 1, STATS))
+            self.assertGreaterEqual(model.structure_dmg_mult(targets, wave), model.structure_dmg_mult(targets, wave - 1))
 
     def test_stream_adds_units_to_normal_waves(self):
         run = self.result

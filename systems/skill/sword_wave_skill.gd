@@ -14,20 +14,19 @@ const WORLD_MASK := 1
 const RAY_HEIGHT := 0.6
 ## A ray that keeps hitting towers is cut off after this many hits.
 const MAX_RAY_HITS := 8
-## The slash leaves START_OFFSET metres ahead of the caster and flies range + EXTRA_DISTANCE metres,
-## HIGH_DISTANCE_SCALE times that on the high tier, whose upright slash follows CROSS_DELAY seconds later
+## The slash leaves START_OFFSET metres ahead of the caster and flies range + EXTRA_DISTANCE metres
+## (each tier has its own range); the high tier's upright slash follows CROSS_DELAY seconds later
 ## (as the overhead chop of the high tier's clip lands).
 const START_OFFSET := 0.5
 const EXTRA_DISTANCE := 2.0
-const HIGH_DISTANCE_SCALE := 1.3
 const CROSS_DELAY := 0.3
 ## Depth of the moving blade behind its front edge, in metres: each tick hits what it passed over.
 const BLADE_DEPTH := 0.6
 
 
-## Metres from the caster to where the slash of range metres ends on that tier.
-static func reach(range_m: float, high_tier := false) -> float:
-	return START_OFFSET + (range_m + EXTRA_DISTANCE) * (HIGH_DISTANCE_SCALE if high_tier else 1.0)
+## Metres from the caster to where the slash of range metres ends.
+static func reach(range_m: float) -> float:
+	return START_OFFSET + range_m + EXTRA_DISTANCE
 
 
 ## Sends the sweep (and the high tier's second one); the hits come as the slash flies. aim_dir is flattened
@@ -38,20 +37,27 @@ static func cast(caster: Node3D, data: SkillData, level: int, damage_mult: float
 		return
 	var flat := Vector3(aim_dir.x, 0.0, aim_dir.z)
 	flat = flat.normalized() if flat.length_squared() > 0.0001 else Vector3.FORWARD
-	var end := clear_distance(caster, flat, reach(data.get_value(&"range", level), high_tier))
+	var end := clear_distance(caster, flat, reach(data.get_tier_value(&"range", level, high_tier)))
 	end = minf(end, spawn_zone_distance(caster, flat, end))
-	var damage := data.get_value(&"damage", level)
-	var width := data.get_value(&"width", level)
+	var damage := data.get_tier_value(&"damage", level, high_tier)
+	var width := data.get_tier_value(&"width", level, high_tier)
 	send_sweep(caster, data, level, damage_mult, flat, damage, width, START_OFFSET, end, 0.0, high_tier)
 	if high_tier:
 		send_sweep(caster, data, level, damage_mult, flat, damage, width, START_OFFSET, end, CROSS_DELAY, high_tier)
 
 
 ## Sends one flying blade from where the caster stands: its front leaves start metres out along dir
-## delay seconds from now and stops at end. Blade Tempest throws its waves with it too.
+## delay seconds from now and stops at end. Blade Tempest throws its waves with it too. Blades given
+## the same shared_hits Dictionary hit each enemy once between them. With a start_width of 0 or more
+## the blade leaves that wide and widens evenly to width by the time its front is grow_end metres out.
 static func send_sweep(caster: Node3D, data: SkillData, level: int, damage_mult: float, dir: Vector3,
-		damage: float, width: float, start: float, end: float, delay: float, high_tier: bool) -> void:
+		damage: float, width: float, start: float, end: float, delay: float, high_tier: bool,
+		shared_hits: Variant = null, start_width := -1.0, grow_end := 0.0) -> void:
 	var sweep := Sweep.new()
+	if shared_hits is Dictionary:
+		sweep._hit = shared_hits
+	sweep.start_width = start_width
+	sweep.grow_end = grow_end
 	sweep.dir = dir
 	sweep.damage = damage
 	sweep.width = width
@@ -71,6 +77,9 @@ class Sweep extends TimedSkill:
 	var end := 0.0
 	var delay := 0.0
 	var speed := 20.0
+	## Width the blade leaves with (below 0: width from the start), reaching width at grow_end metres.
+	var start_width := -1.0
+	var grow_end := 0.0
 	var _hit: Dictionary = {}
 	## One box and one query for the whole flight: the box is resized and moved with the blade each
 	## tick, so debug tools see one blade moving instead of a new box every tick.
@@ -80,6 +89,12 @@ class Sweep extends TimedSkill:
 	## Metres from where it was sent to the front of the blade, t game seconds after that.
 	func front_at(t: float) -> float:
 		return start + speed * maxf(t - delay, 0.0)
+
+	## Width of the blade when its front is front metres out.
+	func width_at(front: float) -> float:
+		if start_width < 0.0 or grow_end <= start:
+			return width
+		return lerpf(start_width, width, clampf((front - start) / (grow_end - start), 0.0, 1.0))
 
 	func _advance(from: float, to: float) -> bool:
 		if to < delay:
@@ -96,7 +111,7 @@ class Sweep extends TimedSkill:
 			return
 		if _blade_query == null:
 			_blade_query = SkillGeometry.make_query(_box, data.id)
-		_box.size = Vector3(width, data.hit_height, front - back)
+		_box.size = Vector3(width_at(front), data.hit_height, front - back)
 		var centre := global_position + dir * (back + (front - back) * 0.5)
 		var xform := SkillGeometry.standing_transform(centre, data.hit_height, Basis.looking_at(dir, Vector3.UP))
 		var found := _blade_query.hit(world.direct_space_state, xform)
