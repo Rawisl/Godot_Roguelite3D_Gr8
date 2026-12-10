@@ -60,6 +60,7 @@ All CC0 1.0 (credit not required). Per-file list in `audio/CREDITS.md`.
 | Tavern menu room (model and stone, wood and roof textures) | Made by the team (textures AI-generated, room built in Blender) | No third-party licence | `contents/assets/environment/menu_room/` |
 | Arena map (fortress walls and gate, sky panorama, ground and masonry shaders) | Made by the team (sky panorama AI-generated with ChatGPT, fortress built in Godot from CraftPix parts) | No third-party licence | `levels/arena/`, `levels/arena_blockout/`, `contents/assets/fortress/arena_*`, `contents/assets/environment/sky/` |
 | HUD interface art set | Made by the GR8 team (AI-generated images from text prompts written by Claude and ChatGPT) | No third-party licence | `art/ui/hud/` |
+| Godot boot splash (logo and "Game engine" text), shown on the Boot screen | Godot logo by Andrea Calabró, taken from the Godot 4.7.2 engine's default boot splash | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | `contents/branding/godot_splash.png` |
 
 ## Font
 
