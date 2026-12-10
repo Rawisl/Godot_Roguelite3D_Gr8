@@ -165,6 +165,9 @@ func _layout() -> void:
 	var wave_center: Vector2 = at.call(0.50, 0.14 if portrait else 0.082)
 	_place($"../WaveCounter", wave_center, area.size.x * (0.30 if portrait else 0.15))
 	_place($"../StartWaveButton", at.call(0.74 if portrait else 0.62, 0.14 if portrait else 0.082), 0.84 * unit)
+	var weather := get_node_or_null("../WeatherChip") as Control
+	if weather != null:
+		_place(weather, at.call(0.86 if portrait else 0.69, 0.14 if portrait else 0.082), 0.6 * unit)
 	_place(_deck, _stick + Vector2(2.15, 0.3) * unit, 0.84 * unit)
 	# The potion and the scroll sit right of the status plate, next to the health they fill.
 	var supplies: Control = $"../SuppliesBar"

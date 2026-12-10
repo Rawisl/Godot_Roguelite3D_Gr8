@@ -35,9 +35,26 @@ static func get_alpha(geo: GeometryInstance3D) -> float:
 	return float(copies[0].get_shader_parameter(ALPHA_PARAM))
 
 
+## Shader -> true when it has the dither_alpha uniform (toon_dither and shaders that carry the same
+## dither, like the fortress masonry), so each shader is looked at once.
+static var _alpha_shaders: Dictionary = {}
+
+
 static func _is_dither(material: Material) -> bool:
 	var shader_material := material as ShaderMaterial
-	return shader_material != null and shader_material.shader == DITHER_SHADER
+	if shader_material == null or shader_material.shader == null:
+		return false
+	var shader := shader_material.shader
+	if shader == DITHER_SHADER:
+		return true
+	if not _alpha_shaders.has(shader):
+		var found := false
+		for uniform: Dictionary in shader.get_shader_uniform_list():
+			if uniform["name"] == ALPHA_PARAM:
+				found = true
+				break
+		_alpha_shaders[shader] = found
+	return _alpha_shaders[shader]
 
 
 ## Gives geo a private copy of each dither material it shows. False when it has none.

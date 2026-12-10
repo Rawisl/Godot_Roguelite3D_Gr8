@@ -1384,3 +1384,11 @@ reward.drawer.tab_open,Chọn thưởng
 reward.drawer.tab_close,Thu gọn
 reward.drawer.reroll_all,Đổi cả ba lá
 reward.drawer.reroll_name,Đổi bài
+weather.fx.enemy_speed,Tốc độ quân địch {value}%
+weather.fx.enemy_damage,Sát thương quân địch {value}%
+weather.fx.tower_range,Tầm bắn mọi tháp {value}%
+weather.fx.arrow_range,Tầm Tháp cung {value}%
+weather.fx.burn_duration,Thời gian thiêu đốt {value}%
+weather.fx.scope,Áp lên cả boss. Không có trong Hazard Trial.
+alert.weather,Thời tiết: {name}
+alert.weather_line,{text}
