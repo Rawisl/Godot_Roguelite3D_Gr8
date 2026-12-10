@@ -204,6 +204,8 @@ var _skill_dash_index: int = -1
 # Sword trails of the model (FoxSlashTrails), hidden while a skill plays a melee clip. Null when
 # the model has none.
 var _slash_trails: Node
+## Set once a skill starts and kept until the next plain swing (see _sync_slash_trails).
+var _trails_held_by_skill: bool = false
 var _battle_cry_cd_timer: float = 0.0
 var _battle_cry_active_timer: float = 0.0
 ## A skill guarding the commander (Vortex Pull's high tier while it pulls): seconds left, and the
@@ -1368,10 +1370,14 @@ func _skill_anim_active() -> bool:
 
 
 ## Read every frame rather than at each way a skill can end (timer, cut, stun, death, channel end).
+## The trails stay hidden after the skill too, until the next plain swing: the skill's melee clip
+## can still be playing or blending back to idle once the skill is over, and it keys the ribbons on.
 func _sync_slash_trails() -> void:
 	if _slash_trails == null:
 		return
-	_slash_trails.call(&"set_skill_hidden", _skill_anim_active())
+	if _skill_anim_active():
+		_trails_held_by_skill = true
+	_slash_trails.call(&"set_skill_hidden", _trails_held_by_skill)
 
 
 func _end_skill() -> void:
@@ -1675,6 +1681,9 @@ func _try_attack() -> void:
 
 func _start_attack(hit_index: int) -> void:
 	is_attacking = true
+	# A plain swing brings the trails back before its clip keys its ribbon on.
+	_trails_held_by_skill = false
+	_sync_slash_trails()
 	current_combo_hit = hit_index
 	_has_struck = false
 	_post_action_timer = 0.0

@@ -976,6 +976,19 @@ func test_dodge_recovery() -> void:
 	assert_true(is_equal_approx(commander._hit_range(3), commander._hit_range(1) * commander.stats.combo_hit3_range_mult)
 			and is_equal_approx(commander._hit_range(2), commander._hit_range(1)),
 			"the third hit reaches combo_hit3_range_mult times as far, the first two the plain reach")
+	var trails := commander.find_child("FoxSlashTrails", true, false)
+	if trails != null:
+		var ribbon: GeometryInstance3D = trails._ribbons.keys()[0]
+		ShaderParams.set_param(ribbon, &"trail_time", 20.0)
+		trails.set_skill_hidden(true)
+		trails.set_skill_hidden(false)
+		assert_true(trails._ribbons[ribbon].blocked and float(ShaderParams.get_param(ribbon, &"opacity")) == 0.0,
+				"a ribbon the skill's clip swung stays see-through after the skill")
+		ribbon.visible = true
+		ShaderParams.set_param(ribbon, &"trail_time", 1.0)
+		trails._track(ribbon, trails._ribbons[ribbon], 0.016)
+		assert_true(not trails._ribbons[ribbon].blocked and float(ShaderParams.get_param(ribbon, &"opacity")) == 1.0,
+				"its next swing shows it again")
 	commander.free()
 	await get_tree().process_frame
 

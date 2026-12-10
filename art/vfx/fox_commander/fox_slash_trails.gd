@@ -18,7 +18,9 @@ extends Node3D
 ## A mark is drawn in the world, not on the fox: once the blade starts cutting it, it stays where it was
 ## cut while the fox moves on or turns, and goes back onto the fox for its next swing.
 ## Skills reuse the melee clips, so the commander hides the trails the same way while a skill runs
-## (set_skill_hidden); the trails belong to the plain sword combo only.
+## (set_skill_hidden); the trails belong to the plain sword combo only. When they come back, a ribbon
+## the skill's clip swung stays see-through until a plain swing starts it again: the skill's clip
+## still blends into the swing's for a moment and would key its own ribbon on.
 ## The trails stay out of the hit flash: its overlay would draw the whole ribbon in flat white,
 ## ignoring the shader's fade, so a hit during a slash showed a pale disc round the commander.
 
@@ -55,7 +57,8 @@ var _skill_hidden := false
 var _weapon_id: StringName = BASE_WEAPON
 ## Per ribbon: {"time": last trail_time, "fade": 0..1 of the fade done or -1 while the mark is full,
 ## "shown": the clip has it visible, "linger": the opacity last sent to the shader, "pinned": it stays in
-## the world instead of on the fox, "rest": its place on the fox}.
+## the world instead of on the fox, "rest": its place on the fox,
+## "blocked": left over from a skill's clip, see-through until its next swing}.
 var _ribbons: Dictionary = {}
 ## The sword's hit area the marks lie on: its reach, and its arc for the plain hits and the finisher.
 var _reach := 2.2
@@ -78,7 +81,7 @@ func _ready() -> void:
 			ShaderParams.set_param(mesh as GeometryInstance3D, &"life", float(mesh.get_meta(&"trail_life")))
 			ShaderParams.set_param(mesh as GeometryInstance3D, &"linger", 0.0)
 			_ribbons[mesh] = {"time": -1000.0, "fade": -1.0, "shown": false, "linger": 0.0, "pinned": false,
-				"rest": (mesh as Node3D).transform}
+				"rest": (mesh as Node3D).transform, "blocked": false}
 	_reduce_flash = GameState.get_setting(&"reduce_flash", false) == true
 	var run_state := get_tree().get_first_node_in_group(&"run_state")
 	if run_state != null and run_state.get(&"equipped_weapon") is StringName:
@@ -248,7 +251,14 @@ func _process(delta: float) -> void:
 ## clip hides it first), the mark fades out smoothly over trail_duration seconds, kept up until it is gone.
 func _track(mesh: GeometryInstance3D, state: Dictionary, delta: float) -> void:
 	var time_now := _trail_time(mesh)
-	if time_now < state.time - 0.001 and mesh.visible:
+	var restarted: bool = time_now < float(state.time) - 0.001 and mesh.visible
+	if state.blocked:
+		if not restarted:
+			state.time = time_now
+			return
+		state.blocked = false
+		_apply()
+	if restarted:
 		# The clip starts this ribbon's swing again: no trail is left over from the last one.
 		state.fade = -1.0
 		_follow_fox(mesh, state)
@@ -333,6 +343,11 @@ func set_skill_hidden(hidden: bool) -> void:
 	if not hidden:
 		for mesh in find_children("*", "GeometryInstance3D", true, false):
 			(mesh as GeometryInstance3D).visible = false
+		for mesh: GeometryInstance3D in _ribbons:
+			var state: Dictionary = _ribbons[mesh]
+			state.time = _trail_time(mesh)
+			# A ribbon never swung has nothing left over to show.
+			state.blocked = state.time > -999.0
 	_apply()
 
 
@@ -368,4 +383,5 @@ func _on_settings_changed(_section: StringName, key: StringName, value: Variant)
 func _apply() -> void:
 	var opacity := 0.0 if _reduce_flash or _skill_hidden else 1.0
 	for mesh in find_children("*", "GeometryInstance3D", true, false):
-		ShaderParams.set_param(mesh as GeometryInstance3D, &"opacity", opacity)
+		var blocked := bool((_ribbons.get(mesh, {}) as Dictionary).get("blocked", false))
+		ShaderParams.set_param(mesh as GeometryInstance3D, &"opacity", 0.0 if blocked else opacity)
