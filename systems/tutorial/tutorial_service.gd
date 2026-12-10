@@ -33,6 +33,10 @@ const CAMERA_BANNER := &"tutorial_camera"
 ## Instead of USE_SKILL after a passive or stat card, in the same place of the step bar.
 const VIEW_STATS := &"view_stats"
 const TOWN := &"town"
+## One step for the shop and the smithy, in either order: until a stall is opened it points at the
+## stalls still to do; an open stall turns it into that stall's parts (BUY_*, REPAIR_*), which hold
+## the stall open until they are all done. A stall done closes and stays shut for the tutorial.
+const STALLS := &"stalls"
 const BUY_POTION := &"buy_potion"
 const BUY_SCROLL := &"buy_scroll"
 ## The smithy, on a boss weapon the tutorial hands over worn: by less than one Mithril mends, by
@@ -59,10 +63,13 @@ const BETWEEN := &"between"
 ## spotlight stays on the window and only its ring moves to the next row or button.
 const SAME_WINDOW: Array[Array] = [[BUY_POTION, BUY_SCROLL], [REPAIR_SMALL, REPAIR_BIG, REPAIR_BROKEN]]
 ## The steps the player is told about, in order; the hint shows "step n of this many".
-const STEPS: Array[StringName] = [BUILD, FIGHT, SPEED, SPEED_BACK, SKILL, USE_SKILL, CAMERA, TOWN, BUY_POTION, BUY_SCROLL,
-	REPAIR_SMALL, REPAIR_BIG, REPAIR_BROKEN, REPAIR_FORTRESS, USE_POTION, USE_SCROLL]
+const STEPS: Array[StringName] = [BUILD, FIGHT, SPEED, SPEED_BACK, SKILL, USE_SKILL, CAMERA, TOWN, STALLS,
+	REPAIR_FORTRESS, USE_POTION, USE_SCROLL]
+## The parts of STALLS done in each stall, in order.
+const SHOP_PARTS: Array[StringName] = [BUY_POTION, BUY_SCROLL]
+const SMITHY_PARTS: Array[StringName] = [REPAIR_SMALL, REPAIR_BIG, REPAIR_BROKEN]
 ## Steps that wait on the player alone, so they are reminded after a while.
-const REMINDED: Array[StringName] = [BUILD, SPEED, SPEED_BACK, SKILL, USE_SKILL, VIEW_STATS, CAMERA, TOWN, BUY_POTION, BUY_SCROLL,
+const REMINDED: Array[StringName] = [BUILD, SPEED, SPEED_BACK, SKILL, USE_SKILL, VIEW_STATS, CAMERA, TOWN, STALLS, BUY_POTION, BUY_SCROLL,
 	REPAIR_SMALL, REPAIR_BIG, REPAIR_BROKEN, REPAIR_FORTRESS, USE_POTION, USE_SCROLL]
 ## Keyboard actions of the run the tutorial holds back: during a step only the ones it lists in
 ## STEP_KEYS work (pause always does). Mouse clicks are held back by TutorialSpotlight instead,
@@ -80,11 +87,13 @@ const STEP_KEYS := {
 	CAMERA: MOVE,
 	VIEW_STATS: [&"character_status"],
 	TOWN: MOVE + [&"interact"],
-	BUY_POTION: MOVE + [&"interact"],
-	BUY_SCROLL: MOVE + [&"interact"],
-	REPAIR_SMALL: MOVE + [&"interact"],
-	REPAIR_BIG: MOVE + [&"interact"],
-	REPAIR_BROKEN: MOVE + [&"interact"],
+	STALLS: MOVE + [&"interact"],
+	# A stall's parts run with its window open, which cannot be left before they are done.
+	BUY_POTION: [],
+	BUY_SCROLL: [],
+	REPAIR_SMALL: [],
+	REPAIR_BIG: [],
+	REPAIR_BROKEN: [],
 	REPAIR_FORTRESS: [&"emergency_repair"],
 	USE_POTION: [&"use_potion"],
 	USE_SCROLL: [&"use_scroll"],
@@ -116,6 +125,8 @@ const FORTRESS_STAND_OUT := 1.6
 @export var enemy_distance: float = 7.0
 
 var step: StringName = OFF
+## The stall whose parts STALLS runs, empty before one is opened; it stays until its parts are done.
+var _open_stall: StringName = &""
 ## Real seconds of the pause between two steps; 0 moves on at once (the tests).
 var step_gap := 0.9
 var _step_since := 0.0
@@ -153,6 +164,7 @@ func _ready() -> void:
 	EventBus.fortress_repaired.connect(_on_fortress_repaired.unbind(2))
 	EventBus.scroll_travel_arrived.connect(_mark.bind(&"recalled"))
 	EventBus.camera_view_changed.connect(_on_camera_view_changed)
+	EventBus.town_stall_requested.connect(_on_stall_requested)
 	set_process(false)
 
 
@@ -165,6 +177,7 @@ func _process(_delta: float) -> void:
 ## Starts the steps when this run is the tutorial run.
 func begin_if_needed() -> void:
 	_done.clear()
+	_open_stall = &""
 	_in_town = false
 	_potions = 0
 	_scrolls = 0
@@ -228,9 +241,53 @@ func step_number() -> int:
 	return index_of(step) + 1
 
 
-## Where a step stands in steps(), -1 for none; VIEW_STATS stands where USE_SKILL does.
+## Where a step stands in steps(), -1 for none; VIEW_STATS stands where USE_SKILL does, and the
+## stall parts where STALLS does.
 static func index_of(of_step: StringName) -> int:
+	if of_step in SHOP_PARTS or of_step in SMITHY_PARTS:
+		of_step = STALLS
 	return steps().find(USE_SKILL if of_step == VIEW_STATS else of_step)
+
+
+## True while a stall's tutorial parts are under way: its window stays open.
+func holds_stall(stall: StringName) -> bool:
+	return is_active() and step in _parts_of(stall)
+
+
+## True once a stall's parts are done in the tutorial: it does not open again.
+func stall_finished(stall: StringName) -> bool:
+	if not is_active():
+		return false
+	for part in _parts_of(stall):
+		if not _part_done(part):
+			return false
+	return true
+
+
+## True when a stall may not open now: it is done, or the other stall's parts are under way.
+func stall_locked(stall: StringName) -> bool:
+	if not is_active():
+		return false
+	if stall_finished(stall):
+		return true
+	return (step in SHOP_PARTS or step in SMITHY_PARTS) and not step in _parts_of(stall)
+
+
+static func _parts_of(stall: StringName) -> Array[StringName]:
+	if stall == TownArea.STALL_SHOP:
+		return SHOP_PARTS
+	if stall == TownArea.STALL_SMITHY:
+		return SMITHY_PARTS
+	return []
+
+
+func _part_done(part: StringName) -> bool:
+	match part:
+		BUY_POTION:
+			return _done.has(&"potion_bought")
+		BUY_SCROLL:
+			return _done.has(&"scroll_bought")
+	return _done.has(part)
 
 
 ## The steps of this device: STEPS, less the view step on phones.
@@ -303,13 +360,12 @@ func _next_step() -> StringName:
 		return CAMERA
 	if not _done.has(&"town"):
 		return TOWN
-	if not _done.has(&"potion_bought"):
-		return BUY_POTION
-	if not _done.has(&"scroll_bought"):
-		return BUY_SCROLL
-	for repair: StringName in [REPAIR_SMALL, REPAIR_BIG, REPAIR_BROKEN]:
-		if not _done.has(repair):
-			return repair
+	if not (stall_finished(TownArea.STALL_SHOP) and stall_finished(TownArea.STALL_SMITHY)):
+		# The open stall's next part, else the stalls still to do.
+		for part in _parts_of(_open_stall):
+			if not _part_done(part):
+				return part
+		return STALLS
 	if not _done.has(&"fortress_repaired"):
 		return REPAIR_FORTRESS
 	if not _done.has(&"potion_used"):
@@ -334,8 +390,11 @@ func _refresh() -> void:
 	if next == step:
 		return
 	if is_step(step):
-		EventBus.tutorial_step_completed.emit(step)
-		if step_gap > 0.0 and not _same_window(step, next):
+		# Opening a stall only turns STALLS into its parts; STALLS is done when both stalls are.
+		var opens_stall := step == STALLS and next in SHOP_PARTS + SMITHY_PARTS
+		if not opens_stall:
+			EventBus.tutorial_step_completed.emit(step)
+		if step_gap > 0.0 and not opens_stall and not _same_window(step, next):
 			_set_step(BETWEEN)
 			await get_tree().create_timer(step_gap, true, false, true).timeout
 			if step != BETWEEN:
@@ -362,6 +421,14 @@ static func _same_window(a: StringName, b: StringName) -> bool:
 		if a in group and b in group:
 			return true
 	return false
+
+
+## A stall opened: STALLS turns into its parts unless it is done already (it does not open then).
+func _on_stall_requested(stall: StringName) -> void:
+	if not is_active() or stall_locked(stall):
+		return
+	_open_stall = stall
+	_refresh()
 
 
 ## A view already behind the commander counts as the first press; the banner says which press is next.

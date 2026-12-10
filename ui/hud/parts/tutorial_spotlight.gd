@@ -20,7 +20,7 @@ extends Control
 ## Height above the commander's feet, in metres, that the ring round the commander centres on.
 @export var commander_lift := 0.8
 ## Hole size around a stall's building.
-@export var stall_hole := Vector2(340, 340)
+@export var stall_hole := Vector2(480, 480)
 ## Distance from the screen edge of a hole whose world place is off screen.
 @export var edge_margin := 300.0
 ## How fast the hole slides to a new target (higher is faster).
@@ -189,6 +189,8 @@ func _target_rect() -> Rect2:
 			_second = _hold_button_rect()
 			var area := TownArea.find(get_tree())
 			return _world_rect(area.outside_gate.global_position, world_hole) if area != null and area.outside_gate != null else Rect2()
+		TutorialService.STALLS:
+			return _stalls_rect()
 		TutorialService.BUY_POTION:
 			return _shop_rect(TownSupplies.POTION)
 		TutorialService.BUY_SCROLL:
@@ -234,9 +236,9 @@ func _shop_rect(item: StringName) -> Rect2:
 		if row != null and _inner_ready(shop_panel):
 			_second = _rect_of(row)
 		return _window_of(shop_panel)
+	# The smithy opened by mistake: only its close button is lit, so the way back is never held.
 	if _shown(smithy_panel):
-		_inner_ready(smithy_panel)
-		return _window_of(smithy_panel)
+		return _close_of(smithy_panel)
 	_window = null
 	if stall_prompt == null:
 		return Rect2()
@@ -266,6 +268,9 @@ func _smithy_rect(button: StringName) -> Rect2:
 		if press != null and press.is_visible_in_tree() and _inner_ready(smithy_panel):
 			_second = _rect_of(press)
 		return _window_of(smithy_panel)
+	# The shop opened by mistake: only its close button is lit, so the way back is never held.
+	if _shown(shop_panel):
+		return _close_of(shop_panel)
 	_window = null
 	if stall_prompt == null:
 		return Rect2()
@@ -287,6 +292,76 @@ func _inner_ready(panel: Control) -> bool:
 	if _window_at < 0.0:
 		_window_at = TimeManager.real_time
 	return TimeManager.real_time - _window_at >= inner_delay
+
+
+## The stalls still to do: on the way the arrow to the market; on a phone near a stall the button
+## held to open it, with that stall as the second ring; else each stall left.
+func _stalls_rect() -> Rect2:
+	_window = null
+	if stall_prompt == null:
+		return Rect2()
+	var arrow := get_global_transform().affine_inverse() * stall_prompt.arrow_rect()
+	if arrow.has_area():
+		return arrow
+	var left: Array[StringName] = []
+	for stall: StringName in [TownArea.STALL_SHOP, TownArea.STALL_SMITHY]:
+		if not _service.stall_finished(stall):
+			left.append(stall)
+	if left.is_empty():
+		return Rect2()
+	var hold := _hold_button_rect()
+	if hold.has_area():
+		var near := TownStallPrompt.stall_in_reach(get_tree())
+		_second = _world_rect(stall_prompt.stall_front(near if near in left else left[0]), stall_hole, false)
+		return hold
+	var main := _world_rect(stall_prompt.stall_front(left[0]), stall_hole)
+	if left.size() > 1:
+		var other := _world_rect(stall_prompt.stall_front(left[1]), stall_hole, false)
+		# Two stalls side by side keep a ring each, cut back so the two never cross.
+		if other.has_area():
+			var split := _split_apart(main, other)
+			main = split[0]
+			other = split[1]
+		_second = other
+	return main
+
+
+## Two holes cut back along the axis their centres lie apart on, so that with padding they meet no
+## closer than a small gap.
+func _split_apart(a: Rect2, b: Rect2) -> Array[Rect2]:
+	var gap := padding * 2.0 + 12.0
+	if not a.grow(gap / 2.0).intersects(b.grow(gap / 2.0)):
+		return [a, b]
+	var apart := b.get_center() - a.get_center()
+	var first := a
+	var second := b
+	if absf(apart.x) >= absf(apart.y):
+		var left := a if apart.x >= 0.0 else b
+		var right := b if apart.x >= 0.0 else a
+		var middle := (left.get_center().x + right.get_center().x) / 2.0
+		left.size.x = maxf(middle - gap / 2.0 - left.position.x, 1.0)
+		var right_end := right.end.x
+		right.position.x = middle + gap / 2.0
+		right.size.x = maxf(right_end - right.position.x, 1.0)
+		first = left if apart.x >= 0.0 else right
+		second = right if apart.x >= 0.0 else left
+	else:
+		var top := a if apart.y >= 0.0 else b
+		var bottom := b if apart.y >= 0.0 else a
+		var middle := (top.get_center().y + bottom.get_center().y) / 2.0
+		top.size.y = maxf(middle - gap / 2.0 - top.position.y, 1.0)
+		var bottom_end := bottom.end.y
+		bottom.position.y = middle + gap / 2.0
+		bottom.size.y = maxf(bottom_end - bottom.position.y, 1.0)
+		first = top if apart.y >= 0.0 else bottom
+		second = bottom if apart.y >= 0.0 else top
+	return [first, second]
+
+
+## A stall panel's close button, in this control's pixels.
+func _close_of(panel: Control) -> Rect2:
+	_window = null
+	return get_global_transform().affine_inverse() * (panel.call(&"close_rect") as Rect2)
 
 
 ## A stall panel's window, in this control's pixels.

@@ -76,10 +76,13 @@ func _process(_delta: float) -> void:
 		hide_aim()
 		return
 	var facing: Vector3 = commander.get(&"aim_dir")
-	var wish: Vector3 = commander.get(&"aim_point")
-	if not wish.is_finite():
-		wish = commander.global_position + facing * aim.reach
-	var spot := aim.landing(runner.get_skill_id(slot), commander, wish, facing)
+	# Until the mouse moves, the aim sits on the target the skill picks by itself.
+	var spot: Vector3 = commander.call(&"auto_skill_spot", slot) if input.aim_locked() else Vector3.INF
+	if not spot.is_finite():
+		var wish: Vector3 = commander.get(&"aim_point")
+		if not wish.is_finite():
+			wish = commander.global_position + facing * aim.reach
+		spot = aim.landing(runner.get_skill_id(slot), commander, wish, facing)
 	show_aim(aim, commander.global_position, spot, not runner.can_use(slot))
 
 

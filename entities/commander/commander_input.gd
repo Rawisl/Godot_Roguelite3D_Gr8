@@ -21,6 +21,13 @@ var buffer_time: float = 0.15
 var hold_to_aim := true
 ## The skill key held to aim, empty while none is.
 var aiming: StringName = &""
+## True when the skill key just let go was held without moving the mouse: the skill then goes to the
+## target it picks by itself (SkillAim.pick_target). Read once by the commander.
+var cast_locked := false
+## How far the mouse may move while a skill key is held before the aim follows it instead.
+const AIM_LOCK_PIXELS := 16.0
+var _aim_mouse := Vector2.INF
+var _aim_free := false
 
 var _actions: Array[StringName] = []
 var _presses: Array[StringName] = []
@@ -46,6 +53,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			var was_blocked := _blocked.has(action)
 			_blocked.erase(action)
 			if action == aiming:
+				cast_locked = aim_locked()
 				aiming = &""
 				if not was_blocked:
 					register_press(action)
@@ -54,6 +62,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			if hold_to_aim and not PhoneInput.enabled and SKILLS.has(action):
 				# Another skill key while one aims takes over the aim; the first is dropped.
 				aiming = action
+				_aim_mouse = get_viewport().get_mouse_position()
+				_aim_free = false
 			else:
 				register_press(action)
 
@@ -110,6 +120,16 @@ func discard() -> void:
 func clear_held() -> void:
 	discard()
 	aiming = &""
+	cast_locked = false
+
+## True while the held skill key still aims at the picked target: the mouse has not moved past
+## AIM_LOCK_PIXELS since the key went down (once it has, the aim follows the mouse to the end).
+func aim_locked() -> bool:
+	if aiming == &"" or _aim_free or not _aim_mouse.is_finite():
+		return false
+	if get_viewport().get_mouse_position().distance_to(_aim_mouse) >= AIM_LOCK_PIXELS:
+		_aim_free = true
+	return not _aim_free
 	for action in _actions:
 		if Input.is_action_pressed(action):
 			_blocked[action] = true

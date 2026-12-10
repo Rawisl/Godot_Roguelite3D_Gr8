@@ -869,7 +869,25 @@ func _execute_command(command: StringName, camera: Camera3D) -> void:
 		&"attack":
 			_try_attack()
 		&"skill_1", &"skill_2", &"skill_3":
-			_try_skill(_skill_slot(command))
+			var slot := _skill_slot(command)
+			var spot := auto_skill_spot(slot) if _cmd_input.cast_locked else Vector3.INF
+			_cmd_input.cast_locked = false
+			if spot.is_finite():
+				_try_skill(slot, SkillAim.flat_dir(global_position, spot, aim_dir), spot)
+			else:
+				_try_skill(slot)
+
+
+## Where a skill in slot lands on the target it picks by itself; INF when it has no shape to aim
+## or no enemy is within reach (the skill then goes toward the mouse as before).
+func auto_skill_spot(slot: int) -> Vector3:
+	var aim := SkillAim.of(skill_runner, slot)
+	if aim == null:
+		return Vector3.INF
+	var target := aim.pick_target(self, aim_dir)
+	if target == null:
+		return Vector3.INF
+	return aim.landing(skill_runner.get_skill_id(slot), self, target.global_position, aim_dir)
 
 
 ## A phone skill button let go: the skill goes toward point on the ground (the phone works out

@@ -469,19 +469,21 @@ tutorial.speed_back.where,"Bấm nút tốc độ thêm vài lần tới khi v�
 tutorial.skill.action,Mua kỹ năng
 tutorial.skill.where,"Mở ngăn ở cạnh dưới màn hình rồi chọn một thẻ.\nThẻ đầu tiên miễn phí, sau đó trả bằng vàng."
 tutorial.use_skill.action,Dùng kỹ năng vừa mua
-tutorial.use_skill.where,"Kỹ năng vừa mua nằm ở ô 1 2 3, góc dưới bên trái.\nGiữ phím số của ô đó để ngắm theo chuột, thả ra để tung.\nDùng xong phải chờ hồi chiêu mới dùng lại."
+tutorial.use_skill.where,"Kỹ năng vừa mua nằm ở ô 1 2 3, góc dưới bên trái.\nBấm phím số để tự tung vào mục tiêu trong tầm.\nGiữ phím rồi rê chuột để tự chọn chỗ, thả ra để tung.\nDùng xong phải chờ hồi chiêu mới dùng lại."
 tutorial.camera.action,Đổi góc nhìn
 tutorial.camera.where,"Bấm T để nhìn từ sau lưng nhân vật.\nBấm T lần nữa để về góc nhìn thường."
 tutorial.view_stats.action,Xem chỉ số vừa tăng
 tutorial.view_stats.where,"Kỹ năng bị động và thẻ chỉ số không cần bấm.\nChúng tự tăng máu, sát thương hay tốc độ.\nBấm V hoặc ảnh chỉ huy để mở bảng nhân vật.\nXem xong thì đóng bảng lại."
 tutorial.town.action,Về khu chợ trong thành
 tutorial.town.where,Tới cổng thành để vào khu chợ
+tutorial.stalls.action,Ghé cửa hàng và lò rèn
+tutorial.stalls.where,"Tới sạp hàng hoặc lò rèn, bấm E để mở.\nMở bên nào thì làm xong bên đó mới đóng được."
 tutorial.buy_potion.action,Mua một bình máu
-tutorial.buy_potion.where,"Tới sạp hàng trong chợ, bấm E để mở sạp.\nBấm Mua ở dòng Bình máu."
+tutorial.buy_potion.where,Bấm Mua ở dòng Bình máu.
 tutorial.buy_scroll.action,Mua một cuộn dịch chuyển
 tutorial.buy_scroll.where,Bấm Mua ở dòng Cuộn dịch chuyển trong sạp
 tutorial.repair_small.action,Sửa kiếm mòn ít
-tutorial.repair_small.where,"Bạn vừa nhận Xích Tiêu Kiếm của boss, mất 4 độ bền.\nVũ khí của boss mòn dần mỗi lần chỉ huy hạ địch.\nTới lò rèn, bấm E mở lò rồi bấm +10 độ bền.\nMất dưới 10 thì 1 Mithril là sửa đầy."
+tutorial.repair_small.where,"Bạn vừa nhận Xích Tiêu Kiếm của boss, mất 4 độ bền.\nVũ khí của boss mòn dần mỗi lần chỉ huy hạ địch.\nBấm +10 độ bền.\nMất dưới 10 thì 1 Mithril là sửa đầy."
 tutorial.repair_big.action,Sửa kiếm mòn nhiều
 tutorial.repair_big.where,Kiếm giờ mất 25 độ bền.\nMỗi lần bấm +10 độ bền tốn 1 Mithril.\nBấm Sửa toàn bộ để trả một lần cho đầy.
 tutorial.repair_broken.action,Sửa kiếm đã gãy
@@ -784,6 +786,12 @@ shop.result.fail,Mua thất bại
 shop.close_stall,Đóng gian hàng
 shop.coming_soon,Sắp ra mắt
 controls.group.play,Lối chơi
+controls.group.skill_aim,Kỹ năng
+controls.auto_target,Tự nhắm mục tiêu
+controls.auto_target_tip,"Kỹ năng chọn mục tiêu nào khi chạm nhanh trên điện thoại, hoặc khi giữ phím rồi thả mà không rê chuột trên PC"
+settings.auto_target.nearest,Gần nhất
+settings.auto_target.lowest_hp,Ít máu nhất
+settings.auto_target.lowest_hp_share,Ít % máu nhất
 controls.group.camera,Camera
 controls.group.character,Nhân vật
 controls.group.build,Công trình
@@ -1362,9 +1370,10 @@ phone.hint.skill,"Chạm ngăn ở cạnh dưới màn hình rồi chọn một 
 phone.hint.use_skill,"Kỹ năng vừa mua nằm quanh nút kiếm.\nChạm ô kỹ năng để tung vào quân gần nhất trong tầm.\nGiữ rồi kéo để chọn điểm rơi, thả tay để tung.\nDùng xong phải chờ hồi chiêu."
 phone.hint.view_stats,"Kỹ năng bị động và thẻ chỉ số không cần bấm.\nChúng tự tăng máu, sát thương hay tốc độ.\nChạm ảnh chỉ huy để mở bảng nhân vật.\nXem xong thì đóng bảng lại."
 phone.hint.town,Đi tới cổng thành.\nChạm nút Vào chợ để vào khu chợ.
-phone.hint.buy_potion,"Tới sạp hàng trong chợ, chạm nút Mở sạp.\nChạm Mua ở dòng Bình máu."
+phone.hint.stalls,"Tới sạp hàng hoặc lò rèn, chạm nút Mở sạp.\nMở bên nào thì làm xong bên đó mới đóng được."
+phone.hint.buy_potion,Chạm Mua ở dòng Bình máu.
 phone.hint.buy_scroll,Chạm Mua ở dòng Cuộn dịch chuyển trong sạp.
-phone.hint.repair_small,"Bạn vừa nhận Xích Tiêu Kiếm của boss, mất 4 độ bền.\nVũ khí của boss mòn dần mỗi lần chỉ huy hạ địch.\nTới lò rèn, chạm nút Mở sạp rồi chạm +10 độ bền.\nMất dưới 10 thì 1 Mithril là sửa đầy."
+phone.hint.repair_small,"Bạn vừa nhận Xích Tiêu Kiếm của boss, mất 4 độ bền.\nVũ khí của boss mòn dần mỗi lần chỉ huy hạ địch.\nChạm +10 độ bền.\nMất dưới 10 thì 1 Mithril là sửa đầy."
 phone.hint.repair_big,Kiếm giờ mất 25 độ bền.\nMỗi lần chạm +10 độ bền tốn 1 Mithril.\nChạm Sửa toàn bộ để trả một lần cho đầy.
 phone.hint.repair_fortress,"Lính xương vừa đánh thành mất máu.\nChạm nút sửa thành ở bảng góc trái.\nMỗi lần sửa tốn Mithril và một lượt, rồi phải chờ hồi.\nĐứng gần thành, hoặc trong chợ lúc chuẩn bị, là sửa được."
 phone.hint.repair_broken,"Kiếm hết sạch độ bền nên đã gãy.\nKiếm gãy thì chỉ huy cầm kiếm thường.\nChạm Sửa toàn bộ để dùng lại được."

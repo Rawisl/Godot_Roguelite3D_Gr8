@@ -73,25 +73,31 @@ func landing(skill_id: StringName, caster: Node3D, wish: Vector3, facing: Vector
 	return from
 
 
-## The enemy a tap aims at: the nearest one within reach in front of the commander, else the
-## nearest one within reach behind it; null when none is in reach.
+## Settings key and values of how a skill picks its target by itself (a phone tap, or a PC skill key
+## let go without moving the mouse).
+const TARGET_SETTING := &"auto_target"
+const TARGET_NEAREST := &"nearest"
+const TARGET_LOWEST_HP := &"lowest_hp"
+const TARGET_LOWEST_SHARE := &"lowest_hp_share"
+const TARGET_MODES: Array[StringName] = [TARGET_NEAREST, TARGET_LOWEST_HP, TARGET_LOWEST_SHARE]
+
+
+## The enemy a skill aims at by itself, among those within reach; null when none is. By the
+## auto_target setting: the nearest (in front of the commander first), the one with the least HP,
+## or the one with the smallest share of its HP left; a tie goes to the nearer one.
 func pick_target(caster: Node3D, facing: Vector3) -> Node3D:
+	var mode: StringName = StringName(str(GameState.get_setting(TARGET_SETTING, TARGET_NEAREST)))
+	if mode != TARGET_NEAREST:
+		return _pick_weakest(caster, mode == TARGET_LOWEST_SHARE)
 	var from := caster.global_position
 	var ahead := Vector3(facing.x, 0.0, facing.z)
 	var best_front: Node3D = null
 	var best_back: Node3D = null
 	var front_d := INF
 	var back_d := INF
-	for node in caster.get_tree().get_nodes_in_group(&"enemy"):
-		var enemy := node as Node3D
-		if enemy == null or not is_instance_valid(enemy) or enemy.is_queued_for_deletion():
-			continue
-		if enemy.has_method(&"can_be_targeted") and not enemy.call(&"can_be_targeted"):
-			continue
+	for enemy in _in_reach(caster):
 		var offset := Vector3(enemy.global_position.x - from.x, 0.0, enemy.global_position.z - from.z)
 		var d := offset.length()
-		if d > reach:
-			continue
 		if ahead.is_zero_approx() or offset.dot(ahead) >= 0.0:
 			if d < front_d:
 				front_d = d
@@ -100,6 +106,42 @@ func pick_target(caster: Node3D, facing: Vector3) -> Node3D:
 			back_d = d
 			best_back = enemy
 	return best_front if best_front != null else best_back
+
+
+## The enemy within reach with the least HP, or the smallest share of it.
+func _pick_weakest(caster: Node3D, by_share: bool) -> Node3D:
+	var from := caster.global_position
+	var best: Node3D = null
+	var best_hp := INF
+	var best_d := INF
+	for enemy in _in_reach(caster):
+		var health := enemy.get(&"health") as HealthComponent
+		if health == null:
+			continue
+		var hp := float(health.hp)
+		if by_share:
+			hp /= maxf(float(health.max_hp), 1.0)
+		var d := Vector2(enemy.global_position.x - from.x, enemy.global_position.z - from.z).length()
+		if hp < best_hp or (is_equal_approx(hp, best_hp) and d < best_d):
+			best = enemy
+			best_hp = hp
+			best_d = d
+	return best
+
+
+## Enemies that can be hit and stand within reach of the caster, on the ground plane.
+func _in_reach(caster: Node3D) -> Array[Node3D]:
+	var from := caster.global_position
+	var found: Array[Node3D] = []
+	for node in caster.get_tree().get_nodes_in_group(&"enemy"):
+		var enemy := node as Node3D
+		if enemy == null or not is_instance_valid(enemy) or enemy.is_queued_for_deletion():
+			continue
+		if enemy.has_method(&"can_be_targeted") and not enemy.call(&"can_be_targeted"):
+			continue
+		if Vector2(enemy.global_position.x - from.x, enemy.global_position.z - from.z).length() <= reach:
+			found.append(enemy)
+	return found
 
 
 static func flat_dir(from: Vector3, to: Vector3, fallback: Vector3) -> Vector3:

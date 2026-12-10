@@ -8,6 +8,9 @@ extends Button
 @export var action: StringName = &""
 ## Locale key of the item's name, for the tooltip.
 @export var name_key: StringName = &""
+## The item's picture. Set on the slot itself rather than on its Icon child: an exported build drops
+## a property set on a child of an instanced scene that is not marked editable.
+@export var icon_texture: Texture2D
 
 @onready var _icon: TextureRect = %Icon
 @onready var _count: Label = %Count
@@ -18,6 +21,8 @@ extends Button
 
 func _ready() -> void:
 	focus_mode = Control.FOCUS_NONE
+	if icon_texture != null:
+		_icon.texture = icon_texture
 	_key.text = TownStallPanel.key_text(action)
 	tooltip_text = "%s (%s)" % [tr(name_key), _key.text]
 	show_cast(0.0, 0.0)

@@ -33,6 +33,11 @@ extends Control
 ## On phones the tab also takes taps this far (tray pixels) above its top edge, so a thumb that
 ## lands just over it, clear of the system's home bar, still opens the drawer.
 @export var phone_tab_reach := 22.0
+## While the drawer is shut on a phone, the bottom middle of the screen this wide (share of the
+## screen width) also opens it: the system's home bar lies there in landscape and eats taps on the tab.
+@export var phone_bar_reach := 0.24
+
+var _bar_reach: Button
 
 var tray := Panel.new()
 var frame := StyleBoxFlat.new()
@@ -114,6 +119,16 @@ func _add_tab_reach() -> void:
 	reach.size = Vector2(tab.size.x, phone_tab_reach)
 	reach.pressed.connect(func(): _toggle(not opened))
 	tray.add_child(reach)
+	# Behind the tab, so the tab itself still takes its own taps.
+	_bar_reach = Button.new()
+	_bar_reach.name = "HomeBarReach"
+	_bar_reach.flat = true
+	_bar_reach.focus_mode = FOCUS_NONE
+	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+		_bar_reach.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	_bar_reach.pressed.connect(func(): _toggle(true))
+	tray.add_child(_bar_reach)
+	tray.move_child(_bar_reach, tab.get_index())
 
 func _layout() -> void:
 	if motion:
@@ -121,6 +136,18 @@ func _layout() -> void:
 	frame.shadow_size = 12 if opened else 0
 	tray.scale = Vector2.ONE * minf(size.x / 1150.0, size.y / 960.0)
 	tray.position = Vector2((size.x - tray.size.x * tray.scale.x) / 2, _target())
+	_place_bar_reach()
+
+## Spans the home bar's width round the tab, from the reach strip above the tab to the screen's
+## bottom edge; only while the drawer is shut.
+func _place_bar_reach() -> void:
+	if _bar_reach == null:
+		return
+	_bar_reach.visible = not opened
+	var width := maxf(tab.size.x, size.x * phone_bar_reach / maxf(tray.scale.x, 0.001))
+	var top := tab.position.y - phone_tab_reach
+	_bar_reach.position = Vector2(tab.position.x + tab.size.x / 2 - width / 2, top)
+	_bar_reach.size = Vector2(width, -top)
 
 func _target() -> float:
 	return size.y - (tray.size.y * tray.scale.y if opened else 0.0)
@@ -135,6 +162,8 @@ func _toggle(value: bool) -> void:
 		return
 	opened = value
 	tab.queue_redraw()
+	if _bar_reach != null:
+		_bar_reach.visible = not opened
 	tab.accessibility_name = tr(&"reward.drawer.tab_close") if opened else tr(&"reward.drawer.tab_open")
 	if motion:
 		motion.kill()

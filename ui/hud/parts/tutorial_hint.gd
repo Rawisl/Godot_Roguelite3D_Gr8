@@ -21,11 +21,12 @@ const STEP_KEYS := {
 	TutorialService.VIEW_STATS: [[&"character_status", &"tutorial.key.character"]],
 	TutorialService.CAMERA: [[&"view_toggle", &"tutorial.key.camera"]],
 	TutorialService.TOWN: [[&"interact", &"tutorial.key.enter"]],
-	TutorialService.BUY_POTION: [[&"interact", &"tutorial.key.stall"], [&"tutorial.key.mouse", &"tutorial.key.buy"]],
+	TutorialService.STALLS: [[&"interact", &"tutorial.key.stall"]],
+	TutorialService.BUY_POTION: [[&"tutorial.key.mouse", &"tutorial.key.buy"]],
 	TutorialService.BUY_SCROLL: [[&"tutorial.key.mouse", &"tutorial.key.buy"]],
-	TutorialService.REPAIR_SMALL: [[&"interact", &"tutorial.key.smithy"], [&"tutorial.key.mouse", &"tutorial.key.repair_one"]],
-	TutorialService.REPAIR_BIG: [[&"interact", &"tutorial.key.smithy"], [&"tutorial.key.mouse", &"tutorial.key.repair_all"]],
-	TutorialService.REPAIR_BROKEN: [[&"interact", &"tutorial.key.smithy"], [&"tutorial.key.mouse", &"tutorial.key.repair_all"]],
+	TutorialService.REPAIR_SMALL: [[&"tutorial.key.mouse", &"tutorial.key.repair_one"]],
+	TutorialService.REPAIR_BIG: [[&"tutorial.key.mouse", &"tutorial.key.repair_all"]],
+	TutorialService.REPAIR_BROKEN: [[&"tutorial.key.mouse", &"tutorial.key.repair_all"]],
 	TutorialService.REPAIR_FORTRESS: [[&"emergency_repair", &"tutorial.key.repair"]],
 	TutorialService.USE_POTION: [[TownSupplies.ACTION_POTION, &"tutorial.key.potion"]],
 	TutorialService.USE_SCROLL: [[TownSupplies.ACTION_SCROLL, &"tutorial.key.scroll"]],
@@ -95,8 +96,10 @@ func show_step(step: StringName) -> void:
 	var index := TutorialService.index_of(step)
 	_step.text = UiFormat.tr_fmt(&"tutorial.step", {"n": index + 1, "total": TutorialService.steps().size()})
 	var dots := _dots.get_children()
+	var count := TutorialService.steps().size()
 	for i in dots.size():
 		var dot := dots[i] as Panel
+		dot.visible = i < count
 		var box := (dot.get_theme_stylebox(&"panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
 		box.bg_color = DOT_DONE if i < index else (DOT_NOW if i == index else DOT_WAIT)
 		dot.add_theme_stylebox_override(&"panel", box)

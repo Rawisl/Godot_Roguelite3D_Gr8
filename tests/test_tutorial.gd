@@ -86,8 +86,10 @@ func _walk_to(index: int) -> void:
 			EventBus.camera_view_changed.emit(CameraRig.VIEW_THIRD_PERSON)
 			EventBus.camera_view_changed.emit(CameraRig.VIEW_TOP_DOWN),
 		func() -> void: EventBus.town_state_changed.emit(true),
-		func() -> void: EventBus.supplies_changed.emit(1, 0),
-		func() -> void: EventBus.supplies_changed.emit(1, 1),
+		func() -> void:
+			EventBus.town_stall_requested.emit(TownArea.STALL_SHOP)
+			EventBus.supplies_changed.emit(1, 0)
+			EventBus.supplies_changed.emit(1, 1),
 		func() -> void: EventBus.potion_used.emit(),
 		func() -> void: EventBus.scroll_travel_arrived.emit(),
 	]
@@ -142,11 +144,20 @@ func _run_checks() -> void:
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_expect(_service.is_wave_locked() and _button._lock_reason() != &"", "tutorial: after wave 1 no other wave comes")
 	EventBus.town_state_changed.emit(true)
-	_expect(_service.step == TutorialService.BUY_POTION and _visible_chips() == 2, "tutorial: inside, buy the potion")
+	_expect(_service.step == TutorialService.STALLS and _visible_chips() == 1, "tutorial: inside, visit the stalls")
+	EventBus.town_stall_requested.emit(TownArea.STALL_SHOP)
+	_expect(_service.step == TutorialService.BUY_POTION and _service.holds_stall(TownArea.STALL_SHOP)
+		and TutorialService.index_of(_service.step) == TutorialService.index_of(TutorialService.STALLS),
+		"tutorial: the open shop runs its parts within the same step and stays open")
 	EventBus.supplies_changed.emit(1, 0)
 	_expect(_service.step == TutorialService.BUY_SCROLL, "tutorial: then buy the scroll")
 	EventBus.supplies_changed.emit(1, 1)
-	_expect(_service.step == TutorialService.REPAIR_SMALL and _visible_chips() == 2, "tutorial: then mend a little worn weapon")
+	_expect(_service.step == TutorialService.STALLS and _service.stall_finished(TownArea.STALL_SHOP),
+		"tutorial: a stall done goes back to the stalls left")
+	EventBus.town_stall_requested.emit(TownArea.STALL_SHOP)
+	_expect(_service.step == TutorialService.STALLS, "tutorial: a stall done does not run again")
+	EventBus.town_stall_requested.emit(TownArea.STALL_SMITHY)
+	_expect(_service.step == TutorialService.REPAIR_SMALL and _visible_chips() == 1, "tutorial: the smithy mends a little worn weapon")
 	_service._mark(TutorialService.REPAIR_SMALL)
 	_expect(_service.step == TutorialService.REPAIR_BIG, "tutorial: then one worn by more than one Mithril mends")
 	_service._mark(TutorialService.REPAIR_BIG)
