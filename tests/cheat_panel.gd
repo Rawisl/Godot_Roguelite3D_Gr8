@@ -10,7 +10,10 @@ extends CanvasLayer
 ## Damage of commander sword hits and skills is multiplied by this while instant kill is on.
 @export var instant_kill_mult: float = 1000.0
 ## Bosses the summon list offers next to the plain enemies, by BossData id.
-@export var summon_boss_ids: Array[StringName] = [&"skeletal_centipede"]
+@export var summon_boss_ids: Array[StringName] = [&"skeletal_centipede", &"bulwark"]
+## AI test: units the crowd button drops, and how far from the commander summoned units appear.
+@export var crowd_size: int = 16
+@export var near_distance: float = 8.0
 
 const ENEMY_DIR := "res://entities/enemy/"
 const BASE_ENEMY_SCENE := "enemy.tscn"
@@ -19,6 +22,11 @@ const INSTANT_KILL_SOURCE := &"cheat_instant_kill"
 const INSTANT_KILL_STATS: Array[StringName] = [&"sword_damage", &"skill_damage"]
 ## Added on top of the missing XP when float rounding leaves the commander just short of the level.
 const XP_TOP_UP := 0.001
+const CROWD_SCENE := "res://entities/enemy/grunt.tscn"
+const AI_LABEL_NAME := ^"AiDebugLabel"
+## Height of the AI debug text over a regular unit and over a boss.
+const AI_LABEL_HEIGHT := 2.6
+const AI_BOSS_LABEL_HEIGHT := 5.0
 
 @onready var title_label: Label = %Title
 @onready var invincible_check: CheckButton = %InvincibleCheck
@@ -36,6 +44,9 @@ const XP_TOP_UP := 0.001
 @onready var jump_spin: SpinBox = %JumpSpin
 @onready var jump_button: Button = %JumpButton
 @onready var hint_label: Label = %Hint
+@onready var near_check: CheckButton = %NearCheck
+@onready var crowd_button: Button = %CrowdButton
+@onready var ai_debug_check: CheckButton = %AiDebugCheck
 
 var _invincible := false
 var _instant_kill := false
@@ -58,6 +69,9 @@ func _ready() -> void:
 	skill_button.text = tr(&"debug.cheat.add_skill")
 	jump_label.text = tr(&"debug.cheat.jump_label")
 	jump_button.text = tr(&"debug.cheat.jump_wave")
+	near_check.text = tr(&"debug.cheat.summon_near")
+	crowd_button.text = tr(&"debug.cheat.summon_crowd").format({"value": crowd_size})
+	ai_debug_check.text = tr(&"debug.cheat.ai_debug")
 	_disable_focus()
 
 	_refresh_timer = Timer.new()
@@ -75,6 +89,9 @@ func _ready() -> void:
 	summon_button.pressed.connect(_on_summon_pressed)
 	skill_button.pressed.connect(_on_skill_pressed)
 	jump_button.pressed.connect(_on_jump_pressed)
+	crowd_button.pressed.connect(summon_crowd)
+	ai_debug_check.toggled.connect(set_ai_debug)
+	set_process(false)
 
 	_build_summon_list()
 	_build_skill_list()
@@ -107,6 +124,63 @@ func toggle_panel() -> void:
 	_update_refresh_timer()
 	if visible:
 		refresh()
+
+
+## Shows over every enemy what its AI is doing, until switched off. Stays on with the panel hidden.
+func set_ai_debug(on: bool) -> void:
+	ai_debug_check.set_pressed_no_signal(on)
+	set_process(on)
+	if on:
+		return
+	for enemy in get_tree().get_nodes_in_group(&"enemy"):
+		var label := enemy.get_node_or_null(AI_LABEL_NAME)
+		if label != null:
+			label.queue_free()
+
+
+func _process(_delta: float) -> void:
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		var enemy := node as Enemy
+		if enemy == null:
+			continue
+		var label := enemy.get_node_or_null(AI_LABEL_NAME) as Label3D
+		if label == null:
+			label = Label3D.new()
+			label.name = "AiDebugLabel"
+			label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			label.no_depth_test = true
+			label.fixed_size = true
+			label.pixel_size = 0.001
+			label.position.y = AI_BOSS_LABEL_HEIGHT if enemy.is_boss() else AI_LABEL_HEIGHT
+			enemy.add_child(label)
+		label.text = ai_debug_text(enemy)
+
+
+## State and target of a unit; the chase clock of a regular one, the last pick of a boss.
+## Debug text in code names, so it is not translated.
+func ai_debug_text(enemy: Enemy) -> String:
+	var target := "-"
+	if is_instance_valid(enemy.current_target):
+		target = "HERO" if enemy.current_target.is_in_group(&"commander") else String(enemy.current_target.name)
+	var text := "%s > %s" % [Enums.EnemyState.keys()[enemy.current_state], target]
+	var boss := enemy as BossEnemy
+	if boss != null:
+		return text + "\npick %s | away %.1f\ncommit %.1f" % [
+			boss.get(&"last_decision"), boss.t_away, boss.push_commit_left]
+	text += "\n%s" % Enemy.HeroMode.keys()[enemy.hero_mode]
+	if enemy.hero_mode == Enemy.HeroMode.CHASE:
+		text += " %.1f" % enemy.hero_chase_left
+	return text
+
+
+## Drops crowd_size Grunts in a ring around the commander. Returns how many appeared.
+func summon_crowd() -> int:
+	var scene := load(CROWD_SCENE) as PackedScene
+	var added := 0
+	for i in crowd_size:
+		if summon(scene, TAU * i / crowd_size) != null:
+			added += 1
+	return added
 
 
 ## Makes the Fortress, the commander and every tower take no damage until switched off.
@@ -172,8 +246,9 @@ func add_level() -> bool:
 	return tracker.commander_level > level_before
 
 
-## Adds one scaled enemy to the running wave without touching the spawn queue.
-func summon(scene: PackedScene) -> Node:
+## Adds one scaled enemy to the running wave without touching the spawn queue. It appears in a spawn
+## zone, or around the commander when an angle is given or the "near" switch is on.
+func summon(scene: PackedScene, angle: float = NAN) -> Node:
 	var wm := _wave_manager()
 	if scene == null or wm == null:
 		return null
@@ -189,6 +264,16 @@ func summon(scene: PackedScene) -> Node:
 	enemy.spawn_grace = true
 	enemy.is_in_spawn_zone = true
 	var wave := wm.current_wave
+	var commander := get_tree().get_first_node_in_group(&"commander") as Node3D
+	if commander != null and (near_check.button_pressed or not is_nan(angle)):
+		var around := randf() * TAU if is_nan(angle) else angle
+		var spot := commander.global_position + Vector3(cos(around), 0.0, sin(around)) * near_distance
+		var map := commander.get_world_3d().navigation_map
+		if NavigationServer3D.map_get_iteration_id(map) != 0:
+			spot = NavigationServer3D.map_get_closest_point(map, spot)
+		enemy.position = spot
+		# Outside this box, so the unit leaves spawn grace on its first frame.
+		enemy.spawn_zone_area = wm.get_wave_zone(wave)
 	wm.apply_wave_scale_to(enemy, wave)
 	var boss_data := enemy.data as BossData
 	# The boss id first, so the boss bar names this boss instead of the first one it knows.
@@ -263,7 +348,8 @@ func _step_tier(skill_id: StringName) -> void:
 ## Every control the player can click. Used to keep focus off them.
 func get_clickable_controls() -> Array[Control]:
 	return [invincible_check, heal_button, gold_button, hazard_button, level_button, instant_kill_check,
-		summon_option, summon_button, skill_option, slot_option, skill_button, jump_spin, jump_spin.get_line_edit(), jump_button]
+		summon_option, summon_button, skill_option, slot_option, skill_button, jump_spin, jump_spin.get_line_edit(), jump_button,
+		near_check, crowd_button, ai_debug_check]
 
 
 func get_summon_scenes() -> Array[PackedScene]:
@@ -289,6 +375,8 @@ func refresh() -> void:
 	instant_kill_check.disabled = ended
 	summon_button.disabled = ended or not combat or _summon_scenes.is_empty()
 	summon_option.disabled = summon_button.disabled
+	near_check.disabled = ended
+	crowd_button.disabled = ended or not combat
 	skill_button.disabled = ended or skill_option.item_count == 0
 	skill_option.disabled = skill_button.disabled
 	slot_option.disabled = skill_button.disabled or _selected_is_stat()

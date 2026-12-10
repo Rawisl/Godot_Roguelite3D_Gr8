@@ -850,6 +850,33 @@ func test_push_on_when_circled() -> void:
 			held[0] = false
 		return true)
 	assert_true(held[0], "Hits from the commander do not pull the boss back during the commitment")
+
+	# A hit commander at its back may get stomped; the boss keeps its target and goes on.
+	var old_chance := boss_data.retaliate_stomp_chance
+	var hit := DamageInfo.new(10, Enums.DamageType.SLASH, cmd)
+	bulwark.change_state(Enums.EnemyState.CHASE)
+	bulwark.current_target = fortress
+	bulwark.commander_stomp_cooldown_left = 0.0
+	cmd.global_position = bulwark.global_position - bulwark._combo_forward() * 2.5
+	boss_data.retaliate_stomp_chance = 0.0
+	bulwark.take_damage(hit)
+	assert_true(not bulwark._retaliate_pending, "A lost roll leaves the boss walking")
+	boss_data.retaliate_stomp_chance = 1.0
+	bulwark.take_damage(hit)
+	bulwark._update_state(0.05)
+	if bulwark._retaliate_pending:
+		bulwark._play_attack_anim()
+	var struck: Array = []
+	var on_hit := func(_id: int, step: StringName, targets: Array) -> void:
+		if step == &"STOMP_SLAM":
+			struck.append_array(targets)
+	bulwark.attack_hit.connect(on_hit)
+	assert_true(bulwark.last_chosen_move == Bulwark.MOVE_STOMP and bulwark.current_target == fortress
+			and bulwark.commander_stomp_cooldown_left > 0.0, "A won roll stomps without dropping the push")
+	bulwark._execute_attack_action()
+	bulwark.attack_hit.disconnect(on_hit)
+	assert_true(struck.has(cmd), "The retaliation stomp reaches a commander behind the boss")
+	boss_data.retaliate_stomp_chance = old_chance
 	cmd.free()
 	fortress.free()
 	bulwark.free()

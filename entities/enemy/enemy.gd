@@ -63,8 +63,9 @@ static var stuck_cull_count: int = 0
 ## standing for the rest of this WAIT.
 enum WaitPhase { NOT_MOVED, WALKING_IN, STANDING }
 
-## 70/30 targeting toward the hero. OPEN: advancing, may roll. CHASE: going for the hero for
-## player_chase_duration. LOCKED: advancing, no roll until the hero leaves aggro_range.
+## 70/30 targeting toward the hero. OPEN: advancing, may spot the hero. CHASE: going for the hero
+## until player_chase_duration passes without a hit. LOCKED: advancing, does not spot the hero again
+## until it leaves aggro_range; a hit from the hero still turns the unit.
 enum HeroMode { OPEN, CHASE, LOCKED }
 
 @export var data: EnemyData
@@ -140,8 +141,12 @@ var attack_recovery_timer: float = 0.0
 var is_attacking_active: bool = false
  
 var hero_mode: HeroMode = HeroMode.OPEN
+## True while this melee unit is one of the max_aggro_melee that may close in on the hero.
+var _holds_hero_place: bool = false
 ## Game seconds of chase left (paused while Battle Cry holds the unit).
 var hero_chase_left: float = 0.0
+## Game seconds spent running after the hero, against GameConfig.player_chase_budget.
+var hero_chase_spent: float = 0.0
 ## life_timer value before which the unit does not roll again.
 var _hero_roll_ready_at: float = 0.0
 var _hero_in_range: bool = false
@@ -180,6 +185,9 @@ var _lunge_started: bool = false
 ## moves, the game seconds left of it and its length.
 var _nudge_offset: Vector3 = Vector3.ZERO
 var _nudge_timer: float = 0.0
+## True while the slide is a skill's pull: the unit does not walk on its own meanwhile (its walk
+## clip still plays), so only the pull moves it.
+var _pulled: bool = false
 var _nudge_duration: float = 0.1
 var knockback_immune: bool:
 	get:
@@ -555,8 +563,8 @@ func _will_revive() -> bool:
 
 
 ## Lies down for revive_delay game seconds: no rewards, no enemy_died, not targetable, no
-## attack slot, not counted as stuck. Then stands up where it lay with full HP and its hit damage
-## times revive_dmg_mult. hit_by_commander is kept.
+## attack slot, not counted as stuck. Then stands up where it lay with revive_hp_pct of its max HP
+## and its hit damage times revive_dmg_mult. hit_by_commander is kept.
 func _start_revive() -> void:
 	revives_used += 1
 	is_reviving = true
@@ -575,7 +583,7 @@ func _tick_revive(delta: float) -> void:
 	if _revive_timer > 0.0:
 		return
 	is_reviving = false
-	health.hp = health.max_hp
+	health.hp = clampi(roundi(float(health.max_hp) * data.revive_hp_pct), 1, health.max_hp)
 	health.dot_remainder = 0.0
 	health.hp_changed.emit(health.hp, health.max_hp)
 	scaled_damage = maxi(1, int(round(float(scaled_damage) * data.revive_dmg_mult)))
@@ -1051,6 +1059,10 @@ func _is_stuck_tracked() -> bool:
 		return false
 	if not (is_instance_valid(current_target) or has_target_position):
 		return false
+	# Running after the hero is not being stuck: a hero keeping its distance would otherwise get the
+	# unit removed, and the chase ends on its own (player_chase_budget).
+	if _is_hero(current_target):
+		return false
 	return not _is_blocked_by_commander()
 
 
@@ -1373,6 +1385,10 @@ func _physics_process(delta: float) -> void:
 	_update_state(delta)
 	_update_stuck_ladder(delta)
 	_apply_avoidance(delta)
+	if _pulled and _nudge_timer > 0.0:
+		# Pulled in by a skill: the unit keeps its walk clip but takes no steps of its own.
+		velocity.x = 0.0
+		velocity.z = 0.0
 	var charging := _is_charger() and not spawn_grace and Vector2(velocity.x, velocity.z).length_squared() > 0.001
 	_move_scaled(time_factor)
 	if charging:
@@ -1633,6 +1649,8 @@ func _update_state(delta: float) -> void:
 			if _retarget_timer >= GameConfig.retarget_interval:
 				_retarget_timer = 0.0
 				_find_best_target()
+				if current_state != Enums.EnemyState.ADVANCE:
+					return
  
 			if current_target != null and is_instance_valid(current_target) and _is_target_valid(current_target):
 				change_state(Enums.EnemyState.CHASE)
@@ -1787,6 +1805,13 @@ func _update_state(delta: float) -> void:
 			velocity.z = 0.0
 			if not is_instance_valid(current_target) or not _is_target_valid(current_target):
 				_retarget_now()
+				return
+			# Around the hero the unit follows on the outer ring until a place comes free.
+			if _is_hero(current_target):
+				if _try_hold_hero_place(current_target):
+					change_state(Enums.EnemyState.CHASE)
+					return
+				_wait_near_hero(delta)
 				return
 			# A slot came free (its holder died or left); take it instead of waiting out the timer.
 			if (_uses_melee_slot(current_target) and _try_hold_melee_slot(current_target)
@@ -2136,12 +2161,9 @@ func _find_best_target() -> void:
 		if cmd != null:
 			var dist_to_cmd := global_position.distance_to(cmd.global_position)
 			if dist_to_cmd <= GameConfig.leash_distance:
-				var is_melee := (data != null and not data.is_ranged and not data.is_flying)
-				if is_melee and current_target != cmd and _get_active_melee_attackers_count(cmd) >= GameConfig.max_aggro_melee:
-					set_target(cmd)
-					change_state(Enums.EnemyState.WAIT)
-					return
 				set_target(cmd)
+				if not _try_hold_hero_place(cmd):
+					change_state(Enums.EnemyState.WAIT)
 				return
 			else:
 				taunted_by_player = false
@@ -2153,12 +2175,9 @@ func _find_best_target() -> void:
 	if hero_mode == HeroMode.CHASE:
 		var hero := _get_valid_commander()
 		if hero != null:
-			var is_melee := (data != null and not data.is_ranged and not data.is_flying)
-			if is_melee and current_target != hero and _get_active_melee_attackers_count(hero) >= GameConfig.max_aggro_melee:
-				set_target(hero)
-				change_state(Enums.EnemyState.WAIT)
-				return
 			set_target(hero)
+			if not _try_hold_hero_place(hero):
+				change_state(Enums.EnemyState.WAIT)
 			return
 
 	# Bosses: a hit by the commander overrides regular rules within aggro range.
@@ -2168,12 +2187,9 @@ func _find_best_target() -> void:
 			var dist_to_cmd := global_position.distance_to(cmd.global_position)
 			var max_range: float = data.aggro_range if data != null else 10.0
 			if dist_to_cmd <= max_range:
-				var is_melee := (data != null and not data.is_ranged and not data.is_flying)
-				if is_melee and current_target != cmd and _get_active_melee_attackers_count(cmd) >= GameConfig.max_aggro_melee:
-					set_target(cmd)
-					change_state(Enums.EnemyState.WAIT)
-					return
 				set_target(cmd)
+				if not _try_hold_hero_place(cmd):
+					change_state(Enums.EnemyState.WAIT)
 				return
  
 	if data == null or data.target_rules.is_empty():
@@ -2253,6 +2269,7 @@ func _get_fortress_fallback_position() -> Vector3:
 func set_target(target_node: Node3D) -> void:
 	if target_node != current_target:
 		_release_melee_slot()
+		_holds_hero_place = false
 	current_target = target_node
 	has_target_position = false
 	if current_target != null:
@@ -2284,6 +2301,8 @@ func _uses_melee_slot(t: Node3D) -> bool:
  
 ## Returns false when the unit must WAIT: within crowd_claim_distance of the target and no slot is free.
 func _try_hold_melee_slot(t: Node3D) -> bool:
+	if _is_hero(t):
+		return _try_hold_hero_place(t)
 	if not _uses_melee_slot(t) or t.has_melee_slot(self):
 		return true
 	if _slot_target_distance(t) > GameConfig.crowd_claim_distance:
@@ -2410,6 +2429,7 @@ func _release_melee_slot() -> void:
 	if current_target != null and is_instance_valid(current_target) and current_target.has_method(&"release_melee_slot"):
 		current_target.release_melee_slot(self)
  
+## Melee units holding a place around the hero, not counting this one.
 func _get_active_melee_attackers_count(cmd: Node3D) -> int:
 	var count: int = 0
 	_update_node_cache()
@@ -2417,15 +2437,68 @@ func _get_active_melee_attackers_count(cmd: Node3D) -> int:
 		if e == self or not is_instance_valid(e) or e.is_queued_for_deletion():
 			continue
 		var other := e as Enemy
-		if other == null or other.is_dead:
-			continue
-		if other.current_target == cmd:
-			var other_is_melee := (other.data != null and not other.data.is_ranged and not other.data.is_flying)
-			if other_is_melee and (other.current_state == Enums.EnemyState.CHASE or other.current_state == Enums.EnemyState.ATTACK):
-				count += 1
-				if count >= GameConfig.max_aggro_melee:
-					return count
+		if other != null and not other.is_dead and other.current_target == cmd and other._holds_hero_place:
+			count += 1
+			if count >= GameConfig.max_aggro_melee:
+				return count
 	return count
+
+
+## At most max_aggro_melee regular melee units close in on the hero. True when this unit may: it
+## already holds a place, takes a free one, or needs none (ranged, flying, FRENZY, boss).
+func _try_hold_hero_place(cmd: Node3D) -> bool:
+	if _holds_hero_place or is_boss() or is_frenzied or data == null or data.is_ranged or data.is_flying:
+		return true
+	if _get_active_melee_attackers_count(cmd) >= GameConfig.max_aggro_melee:
+		return false
+	_holds_hero_place = true
+	return true
+
+
+## A waiting unit the hero hits fights back: it takes the place of the holder farthest from the
+## hero, when that one is farther than this unit and not winding up a swing.
+func _take_over_hero_place(cmd: Node3D) -> void:
+	if not _try_hold_hero_place(cmd):
+		var farthest: Enemy = null
+		var best := global_position.distance_squared_to(cmd.global_position)
+		for e in _cached_enemies:
+			var other := e as Enemy
+			if other == null or other == self or not is_instance_valid(other) or other.is_dead:
+				continue
+			if other.current_target != cmd or not other._holds_hero_place or other.attack_windup_timer > 0.0:
+				continue
+			var d := other.global_position.distance_squared_to(cmd.global_position)
+			if d > best:
+				best = d
+				farthest = other
+		if farthest == null:
+			return
+		farthest._holds_hero_place = false
+		farthest.change_state(Enums.EnemyState.WAIT)
+		_holds_hero_place = true
+	change_state(Enums.EnemyState.CHASE)
+
+
+## Follows the hero up to crowd_wait_ring and faces it there until a place comes free.
+func _wait_near_hero(delta: float) -> void:
+	var to_hero := current_target.global_position - global_position
+	to_hero.y = 0.0
+	if to_hero.length() > GameConfig.crowd_wait_ring + WAIT_RING_TOLERANCE:
+		if _wait_phase != WaitPhase.WALKING_IN:
+			_wait_phase = WaitPhase.WALKING_IN
+			_play_locomotion_anim()
+		_path_timer += delta
+		if _path_timer >= PATH_UPDATE_INTERVAL:
+			_path_timer = 0.0
+			nav.target_position = current_target.global_position
+		var dir := nav.get_next_path_position() - global_position
+		dir.y = 0.0
+		_move_towards_direction(dir if dir.length_squared() > 0.001 else to_hero)
+		return
+	if _wait_phase != WaitPhase.STANDING:
+		_wait_phase = WaitPhase.STANDING
+		play_anim(&"general/Idle_B", 1.0)
+	_turn_to_attack_target()
  
 ## Target died, became RUINED/skipped. Choose again instead of waiting for the next retarget_interval scan. 
 func _retarget_now() -> void:
@@ -2533,14 +2606,10 @@ func apply_commander_taunt(commander_node: Node3D, duration: float) -> void:
 	taunted_by_player = true
 	taunt_timer = maxf(taunt_timer, duration)
  
-	# Check melee attacker capacity on Commander
-	var is_melee := (data != null and not data.is_ranged and not data.is_flying)
-	if is_melee and _get_active_melee_attackers_count(commander_node) >= GameConfig.max_aggro_melee:
-		set_target(commander_node)
+	set_target(commander_node)
+	if not _try_hold_hero_place(commander_node):
 		change_state(Enums.EnemyState.WAIT)
 		return
- 
-	set_target(commander_node)
  
 	if current_state == Enums.EnemyState.ADVANCE or current_state == Enums.EnemyState.WAIT or current_state == Enums.EnemyState.SPAWN:
 		change_state(Enums.EnemyState.CHASE)
@@ -2560,7 +2629,8 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 	if info == null:
 		return 0
  
-	if is_instance_valid(info.source) and info.source.is_in_group(&"commander"):
+	# Burn ticks are not fresh hits: they neither turn the unit nor keep its chase going.
+	if not info.is_dot and is_instance_valid(info.source) and info.source.is_in_group(&"commander"):
 		_on_hit_by_hero()
 
 	if DamageCalc.resolve(info, self) <= 0:
@@ -2651,9 +2721,22 @@ func _start_hero_chase() -> void:
 	if taunted_by_player:
 		return
 	_find_best_target()
-	if current_target != null and current_target.is_in_group(&"commander") and (
-			current_state == Enums.EnemyState.ADVANCE or current_state == Enums.EnemyState.SPAWN):
-		change_state(Enums.EnemyState.CHASE)
+	if current_target == null or not current_target.is_in_group(&"commander"):
+		return
+	match current_state:
+		Enums.EnemyState.ADVANCE, Enums.EnemyState.SPAWN:
+			change_state(Enums.EnemyState.CHASE)
+		Enums.EnemyState.WAIT:
+			# Queued at a structure: go now instead of standing out the queue timer.
+			if _try_hold_hero_place(current_target):
+				change_state(Enums.EnemyState.CHASE)
+		Enums.EnemyState.ATTACK:
+			# Not mid-swing and the hero is out of reach: leave the old swing rhythm at once.
+			var gap := current_target.global_position - global_position
+			gap.y = 0.0
+			if (is_attacking_active or attack_windup_timer <= 0.0) and gap.length() > _melee_reach():
+				is_attacking_active = false
+				change_state(Enums.EnemyState.CHASE)
 
 
 func _end_hero_chase() -> void:
@@ -2664,7 +2747,8 @@ func _end_hero_chase() -> void:
 		_retarget_now()
 
 
-## Hit by the hero (any damage it deals): an OPEN unit rolls player_switch_on_hit_chance.
+## Hit by the hero: a chasing unit keeps chasing (its clock starts over), any other turns on the
+## hero with player_switch_on_hit_chance, LOCKED or not. Waiting for a place, it takes one.
 func _on_hit_by_hero() -> void:
 	if is_boss():
 		if not _is_charger():
@@ -2673,10 +2757,25 @@ func _on_hit_by_hero() -> void:
 		return
 	if not _uses_hero_rolls() or _is_charger() or spawn_grace:
 		return
-	if hero_mode != HeroMode.OPEN or life_timer < _hero_roll_ready_at:
+	var hero := _get_valid_commander()
+	if hero == null or global_position.distance_to(hero.global_position) > _hero_chase_limit():
 		return
-	if _hero_roll(GameConfig.player_switch_on_hit_chance):
+	if hero_mode == HeroMode.CHASE:
+		hero_chase_left = GameConfig.player_chase_duration
+		if current_state == Enums.EnemyState.WAIT and current_target == hero:
+			_take_over_hero_place(hero)
+		return
+	if hero_rng.randf() < GameConfig.player_switch_on_hit_chance:
 		_start_hero_chase()
+
+
+## How far the hero may be for this unit to go after it: leash_distance, and once the chase budget
+## is used up only close enough to hit back.
+func _hero_chase_limit() -> float:
+	if hero_chase_spent < GameConfig.player_chase_budget:
+		return GameConfig.leash_distance
+	var rng: float = data.attack_range if data != null else 1.5
+	return maxf(GameConfig.player_hit_back_radius, rng + HERO_HIT_RADIUS)
 
 
 ## Per frame: rolls when the hero walks into aggro_range, runs the chase clock and unlocks a
@@ -2703,13 +2802,15 @@ func _update_hero_rules(delta: float) -> void:
 	_hero_in_range = hero != null and dist <= data.aggro_range
 	match hero_mode:
 		HeroMode.OPEN:
-			if _hero_in_range and not was_in_range and life_timer >= _hero_roll_ready_at:
+			if _hero_in_range and not was_in_range and life_timer >= _hero_roll_ready_at 					and hero_chase_spent < GameConfig.player_chase_budget:
 				if _hero_roll(GameConfig.player_chase_chance):
 					_start_hero_chase()
 		HeroMode.CHASE:
 			if not taunted_by_player:
 				hero_chase_left -= delta
-			if hero == null or dist > GameConfig.leash_distance or hero_chase_left <= 0.0:
+				if current_state != Enums.EnemyState.ATTACK:
+					hero_chase_spent += delta
+			if hero == null or dist > _hero_chase_limit() or hero_chase_left <= 0.0:
 				_end_hero_chase()
 		HeroMode.LOCKED:
 			if not _hero_in_range:
@@ -2812,15 +2913,17 @@ func _start_sword_nudge(info: DamageInfo) -> void:
 
 
 ## Moves the unit by offset over duration game seconds for a skill's push or pull: it slides,
-## easing out, and keeps doing what it was doing (a wind-up goes on, no stagger, no immunity).
-## Refused for bosses, knockback-immune units and dead or spawning ones. Returns whether it slides.
-func apply_skill_slide(offset: Vector3, duration: float) -> bool:
+## easing out, and keeps doing what it was doing (a wind-up goes on, no stagger, no immunity). A
+## pull (pull true) also stops its own steps while it lasts. Refused for bosses, knockback-immune
+## units and dead or spawning ones. Returns whether it slides.
+func apply_skill_slide(offset: Vector3, duration: float, pull := false) -> bool:
 	if is_dead or spawn_grace or is_boss() or is_in_group(&"boss") or knockback_immune:
 		return false
 	var flat := Vector3(offset.x, 0.0, offset.z)
 	if flat.length_squared() <= 0.0001:
 		return false
 	_start_slide(flat, duration)
+	_pulled = pull
 	return true
 
 
@@ -2861,10 +2964,13 @@ func _tick_sword_nudge(delta: float) -> void:
 		return
 	if current_state == Enums.EnemyState.STAGGER:
 		_nudge_timer = 0.0
+		_pulled = false
 		return
 	var before := _ease_out(1.0 - _nudge_timer / _nudge_duration)
 	_nudge_timer = maxf(0.0, _nudge_timer - delta)
 	move_and_collide(_nudge_offset * (_ease_out(1.0 - _nudge_timer / _nudge_duration) - before))
+	if _nudge_timer <= 0.0:
+		_pulled = false
 
 
 static func _ease_out(t: float) -> float:

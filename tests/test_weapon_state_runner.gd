@@ -165,8 +165,10 @@ func test_equip_in_prep() -> void:
 	commander._query_sword_hits(commander.get_stat(&"sword_range", 2.2), 120.0, 0)
 	assert_true(is_equal_approx(commander._sword_prism_keys[0].x, 2.2 * 0.7), "sword prism is rebuilt for the new range")
 	assert_true(is_equal_approx((commander.get("stats") as CharacterStats).sword_range, 2.2), "CharacterStats is not written to")
+	# The first swing is cut a little short so the second follows sooner.
+	var first_hit_share: float = 1.0 - commander.stats.combo_hit1_time_cut / commander.stats.attack_interval
 	commander._start_attack(1)
-	assert_true(is_equal_approx(commander._attack_timer, 0.30), "Swift starts an attack with a 0.30 s interval")
+	assert_true(is_equal_approx(commander._attack_timer, first_hit_share / 1.5 * commander.stats.attack_interval), "Swift starts an attack with the base interval over 1.5")
 	assert_true(is_equal_approx(commander._strike_timer, base_strike_delay / 1.5), "Swift moves the strike earlier in proportion to the interval")
 	assert_true(base_animation_speed > 0.0 and is_equal_approx(animator.get_playing_speed(), base_animation_speed * 1.5), "Swift plays the sword animation at 1.5x speed")
 	commander._end_attack()
@@ -180,7 +182,7 @@ func test_equip_in_prep() -> void:
 	assert_true(is_equal_approx(commander._sword_prism_keys[0].x, base_reach), "sword prism is back to the base range")
 	assert_true(_equipped == [&"swift", &"sword_base"], "each equip sent weapon_equipped")
 	commander._start_attack(1)
-	assert_true(is_equal_approx(commander._attack_timer, 0.45), "base sword restores the attack interval")
+	assert_true(is_equal_approx(commander._attack_timer, first_hit_share * commander.stats.attack_interval), "base sword restores the attack interval")
 	assert_true(is_equal_approx(animator.get_playing_speed(), base_animation_speed), "base sword restores the sword animation speed")
 	commander.free()
 	run_state.free()
@@ -226,7 +228,7 @@ func test_late_commander() -> void:
 	var commander := _new_commander()
 	await get_tree().process_frame
 	assert_true(is_equal_approx(commander.get_stat(&"sword_range", 2.2), 2.2 * 0.7), "new commander starts with the swift range")
-	assert_true(is_equal_approx(commander.get_stat(&"attack_interval", 0.45), 0.30), "new commander starts with the Swift attack interval")
+	assert_true(is_equal_approx(commander.get_stat(&"attack_interval", 0.45), commander.stats.attack_interval / 1.5), "new commander starts with the Swift attack interval")
 	commander.free()
 	run_state.free()
 

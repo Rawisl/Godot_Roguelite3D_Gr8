@@ -14,6 +14,8 @@ extends Node
 @export var wave_max_enemy_types: int = 5
 @export var summary_auto_advance: float = 10.0
 @export var boss_wave_interval: int = 5
+## Most units a boss wave sends with its boss; they and the boss come out together.
+@export var boss_escort_count: int = 4
 ## Wave cycle: the boss_wave_interval - 1 normal waves before a boss are the flags of one cycle.
 ## A flag starts at its time in cycle_flag_times, or early once cycle_clear_ratio of its units died;
 ## the boss wave starts at cycle_length whatever is left on the map.
@@ -42,7 +44,14 @@ extends Node
 ## HP factor of each boss on top of the wave hp_mult, by boss order (first boss = index 0).
 ## A boss past the end of the list uses 1.0. tools/balance/model.py works the values out so the
 ## average player puts each boss down in the target time; copy its report here.
-@export var boss_hp_scale: Array[float] = [0.579, 0.5147, 0.579, 0.5147, 0.579, 0.5147]
+@export var boss_hp_scale: Array[float] = [0.5505, 0.5181, 0.7448, 0.8095, 0.9714, 0.9067]
+## Damage factor of each boss on top of the wave dmg_mult, same order and fallback as boss_hp_scale.
+## tools/balance/model.py works the values out so the strongest boss hit stays under the share of the
+## commander's measured health set in the target_boss sheet; copy its report here.
+@export var boss_dmg_scale: Array[float] = [0.7096, 0.7575, 0.6603, 0.6386, 1.0, 1.0]
+## Boss waves that fight without the armour phase: no armour layer, no resist, and the armour's
+## health (counted past its sword resist) is added to the core instead.
+@export var armorless_boss_waves: Array[int] = [5, 10]
 ## First wave with weather, and how many waves each weather lasts: it changes on 6, 11, 16...,
 ## the normal wave right after each boss wave.
 @export var weather_start_wave: int = 6
@@ -82,6 +91,8 @@ extends Node
 @export var hazard_trigger_hits: int = 6
 ## Speed of everything on the arena while the fight runs in the room.
 @export var hazard_arena_time_scale: float = 0.2
+## The commander goes into a Hazard Trial with at least this share of its health: less is healed up to it.
+@export var hazard_entry_min_hp_pct: float = 0.7
 ## The room boss hits harder and swings more often than on the arena; its HP share is kept.
 @export var hazard_boss_damage_mult: float = 1.3
 @export var hazard_boss_attack_interval_mult: float = 0.8
@@ -147,6 +158,14 @@ extends Node
 @export_group("Armor Caps")
 @export var commander_armor_cap: float = 0.75
 @export var fortress_armor_cap: float = 0.60
+## Share of a unit hit the Fortress takes while the commander is down or inside the town.
+@export var fortress_unmanned_damage_taken: float = 0.4
+## Move speed multiplier while the dodge recharges, the speed-up after a dash.
+@export var dodge_recovery_speed_mult: float = 1.15
+## On top of that, how much faster the run clip plays during the speed-up, so the legs keep up.
+@export var dodge_recovery_run_anim_mult: float = 1.5
+## Share of a hit the commander takes while a skill is being cast, in every wave.
+@export var skill_cast_damage_taken: float = 0.5
 
 @export_group("Tower General")
 @export var max_projectiles: int = 200
@@ -166,11 +185,16 @@ extends Node
 ## 70/30 targeting of regular units. Chance to chase the hero when it walks into aggro_range.
 @export var player_chase_chance: float = 0.7
 ## Chance to switch to the hero when the hero hits a unit that is advancing.
-@export var player_switch_on_hit_chance: float = 0.3
+@export var player_switch_on_hit_chance: float = 0.6
 ## Game seconds between two rolls of the same unit; hits in between do not roll.
 @export var player_roll_cooldown: float = 2.0
 ## Game seconds a unit chases the hero before going back to the Fortress and locking.
 @export var player_chase_duration: float = 10.0
+## Game seconds a regular unit may spend running after the hero over its whole life; time spent
+## swinging does not count, and hits do not give it back.
+@export var player_chase_budget: float = 15.0
+## A unit that used up its budget only fights a hero this close (or within its attack range).
+@export var player_hit_back_radius: float = 3.0
 @export var bat_max_per_target: int = 6
 @export var enemy_windup_time: float = 0.4
 @export var enemy_stagger_time: float = 0.4
@@ -224,9 +248,10 @@ extends Node
 @export_group("Boss")
 @export var boss_intro_duration: float = 2.0
 @export var boss_transition_time: float = 2.5
-@export var boss_timer_base: float = 90.0
-@export var boss_timer_step: float = 3.0
-@export var boss_timer_max: float = 120.0
+## Every boss enrages 30 game seconds into BOSS_COMBAT: the same countdown on every boss wave.
+@export var boss_timer_base: float = 30.0
+@export var boss_timer_step: float = 0.0
+@export var boss_timer_max: float = 30.0
 @export var enrage_warn_time: float = 30.0
 @export var enrage_countdown_time: float = 10.0
 @export var enrage_speed_mult: float = 1.3

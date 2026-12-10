@@ -266,6 +266,8 @@ extends BossData
 @export var turn_roll_full_turns: int = 3
 ## Roll weight multiplier at full pressure.
 @export var turn_roll_max_mult: float = 2.5
+## Game seconds after a turn onto the commander before the boss turns on them again.
+@export var face_cooldown: float = 5.0
 
 @export_group("Centipede AI")
 @export var weight_slash: float = 1.2

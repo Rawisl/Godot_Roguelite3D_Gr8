@@ -2,6 +2,7 @@ extends Node
 ## Acceptance scene for BladeTempestSkill, the tiered burst: one turn (two on the high tier) of the
 ## Whirlwind sweep that hits each enemy in the ring as it passes and throws Sword Waves from the ring
 ## edge at even steps, while the commander spins for the burst's length.
+const SkillTestNumbers = preload("res://tests/skill_test_numbers.gd")
 
 const BLADE_TEMPEST: SkillData = preload("res://data/skills/blade_tempest.tres")
 const WHIRL_DAMAGE := 25
@@ -49,6 +50,7 @@ class DummyEnemy extends Node3D:
 
 
 func _ready() -> void:
+	SkillTestNumbers.pin()
 	print("\n=======================================================")
 	print("              BLADE TEMPEST VERIFICATION                ")
 	print("=======================================================")
@@ -57,12 +59,14 @@ func _ready() -> void:
 	test_head_turns_clockwise()
 	await test_low_tier_hits()
 	await test_high_tier_hits()
+	await test_close_enemy_takes_one_wave_a_turn()
 	await test_commander_spins_for_the_burst()
 	await test_dodge_cuts_the_burst()
 
 	print("=======================================================")
 	print("BLADE TEMPEST TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	print("=======================================================")
+	SkillTestNumbers.unpin()
 	get_tree().quit(0 if fails == 0 else 1)
 
 
@@ -121,6 +125,20 @@ func test_tier_numbers() -> void:
 	var high := BladeTempestSkill.wave_marks(true)
 	assert_true(is_equal_approx(high[5], TAU * (1.0 + 0.5 / 5.0)),
 			"the second turn's first wave sits half a step on from the first turn's")
+	# A wave leaves 0.3 m out, 0.2 m wide, and is at full width as its front leaves the ring.
+	var sweep := SwordWaveSkill.Sweep.new()
+	sweep.width = 4.0
+	sweep.start = BladeTempestSkill.WAVE_START
+	sweep.start_width = BladeTempestSkill.WAVE_START_WIDTH
+	sweep.grow_end = 3.0
+	assert_true(is_equal_approx(BladeTempestSkill.WAVE_START, 0.3) and is_equal_approx(sweep.width_at(0.3), 0.2),
+			"a wave leaves 0.3 m from the caster, 0.2 m wide")
+	assert_true(is_equal_approx(sweep.width_at(1.65), 2.1), "halfway to the ring edge it is halfway to its width")
+	assert_true(is_equal_approx(sweep.width_at(3.0), 4.0) and is_equal_approx(sweep.width_at(5.0), 4.0),
+			"it is at full width from the ring edge on")
+	sweep.start_width = -1.0
+	assert_true(is_equal_approx(sweep.width_at(0.5), 4.0), "a plain Sword Wave is full width from the start")
+	sweep.free()
 
 
 func test_head_turns_clockwise() -> void:
@@ -166,6 +184,25 @@ func test_high_tier_hits() -> void:
 	behind.free()
 	caster.free()
 	await get_tree().process_frame
+
+
+func test_close_enemy_takes_one_wave_a_turn() -> void:
+	print("\n[GROUP 4b] An enemy where the waves overlap takes one wave a turn")
+	for high in [false, true]:
+		var caster := _new_caster()
+		var close := _new_enemy(Vector3(1.0, 0, 0.6))
+		var far := _new_enemy(Vector3(5.0, 0, 0))
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		var skill := TimedSkill.spawn(BladeTempestSkill.new(), caster, BLADE_TEMPEST, 1, 1.0, Vector3.ZERO, high) as BladeTempestSkill
+		_run(skill)
+		var turns := BladeTempestSkill.turns(high)
+		assert_true(close.count(WAVE_DAMAGE) == turns,
+				"%s tier: the close enemy takes %d wave hits, one a turn (got %d)" % ["high" if high else "low", turns, close.count(WAVE_DAMAGE)])
+		assert_true(far.count(WAVE_DAMAGE) >= 1, "%s tier: a wave still reaches an enemy 5 m out" % ["high" if high else "low"])
+		for node in [close, far, caster]:
+			node.free()
+		await get_tree().process_frame
 
 
 func _new_commander() -> CharacterBody3D:

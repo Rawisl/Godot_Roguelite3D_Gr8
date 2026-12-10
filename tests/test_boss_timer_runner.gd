@@ -37,6 +37,7 @@ func _ready() -> void:
 	_setup()
 	test_duration()
 	test_intro_holds_full()
+	await test_waits_for_first_damage()
 	await test_paused_stops()
 	test_milestones()
 	await test_enrage_once()
@@ -96,12 +97,19 @@ func _clear_records() -> void:
 	_enraged_count[0] = 0
 
 
-# Back to a clean PREP state, then a boss wave in combat.
+# Back to a clean PREP state, then a boss wave in combat with the fight on.
 func _start_boss_wave(wave: int) -> void:
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	_clear_records()
 	EventBus.wave_started.emit(wave, wave % GameConfig.boss_wave_interval == 0)
 	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
+	_open_fight()
+
+
+# The countdown starts once the boss has lost health; cases without a boss mark it here.
+func _open_fight() -> void:
+	_timer._boss_hurt = true
+	_timer._start_if_fighting()
 
 
 func _spawn_boss() -> Bulwark:
@@ -159,7 +167,31 @@ func test_intro_holds_full() -> void:
 	assert_true(_changed_values.size() == 1 and is_equal_approx(_changed_values[0], full), "test_intro_holds_full: full value announced exactly once")
 	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
 	_timer.tick(5.0)
-	assert_true(is_equal_approx(_timer.time_left, full - 5.0), "test_intro_holds_full: time drops once BOSS_COMBAT starts")
+	assert_true(is_equal_approx(_timer.time_left, full), "test_intro_holds_full: in BOSS_COMBAT the time holds until the boss loses health")
+	_open_fight()
+	_timer.tick(5.0)
+	assert_true(is_equal_approx(_timer.time_left, full - 5.0), "test_intro_holds_full: time drops once the fight is on")
+
+
+func test_waits_for_first_damage() -> void:
+	print("
+[GROUP 2b] The countdown starts when the boss first loses health")
+	var boss := _spawn_boss()
+	await _wait_frames(2)
+	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
+	_clear_records()
+	EventBus.wave_started.emit(5, true)
+	EventBus.state_changed.emit(&"BOSS_COMBAT", GameState.wave_state)
+	var full: float = GameConfig.get_boss_timer(1)
+	_timer.tick(3.0)
+	assert_true(not _timer.running and is_equal_approx(_timer.time_left, full),
+			"test_waits_for_first_damage: an untouched boss holds the full time in BOSS_COMBAT")
+	boss.take_damage(DamageInfo.new(10, Enums.DamageType.TRUE))
+	assert_true(_timer.running, "test_waits_for_first_damage: the first lost health starts the countdown")
+	_timer.tick(2.0)
+	assert_true(is_equal_approx(_timer.time_left, full - 2.0), "test_waits_for_first_damage: then it counts down")
+	await _wait_frames(3)
+	boss.free()
 
 
 func test_paused_stops() -> void:

@@ -3,7 +3,7 @@ extends TimedSkill
 ## Gravity Well, at the aim point while the caster gathers. From PULL_START to PULL_END it drags
 ## every enemy in the circle in towards its middle, at PULL_SPEED_START metres a second at first,
 ## speeding up to pull_speed over PULL_RAMP seconds; at BURST it hits the whole circle once and
-## pushes everything in it out past the circle's edge, then it is over. A cut cast
+## pushes everything in it away by the circle's radius, then it is over. A cut cast
 ## (EventBus.skill_cast_interrupted) before the sphere is full size (FULL_TIME) stops it; after that
 ## it plays on. The times follow SkillAreaFx's well_pop_in, well_full and well_burst_end.
 

@@ -64,36 +64,110 @@ func _run_checks(knight: Node3D) -> void:
 	_check("fox faces +Z like the knight (sword tip z %.2f)" % tip, tip > 1.0)
 	model.free()
 
-	# Slash trails: reduced flashing hides all three through the shader's opacity, then they come back.
+	# Slash trails: reduced flashing hides all four through the shader's opacity, then they come back.
 	# The saved settings on this machine may already have it on, so each check sets it first.
 	var reduce_before: bool = GameState.get_setting(&"reduce_flash", false) == true
 	var trails := _commander.find_child("FoxSlashTrails", true, false)
 	var ribbons: Array[Node] = trails.find_children("*", "GeometryInstance3D", true, false) if trails != null else []
-	_check("model has the 3 slash trails", ribbons.size() == 3)
+	_check("model has the 4 slash trails", ribbons.size() == 4)
 	_check("slash trail shader declares no instance uniforms (Web build)",
 		not FileAccess.get_file_as_string("res://art/shaders/fox_slash_trail.gdshader").contains("instance uniform"))
 	var lives: Array = []
 	for ribbon in ribbons:
 		lives.append(float(ShaderParams.get_param(ribbon as GeometryInstance3D, &"life")))
 	_check("trails keep their own life on separate materials %s" % [lives],
-		ribbons.size() == 3 and is_equal_approx(float(lives[0]), 4.0) and is_equal_approx(float(lives[2]), 5.0)
-		and (ribbons[0] as GeometryInstance3D).material_override != (ribbons[2] as GeometryInstance3D).material_override)
+		ribbons.size() == 4 and is_equal_approx(float(lives[0]), 4.0) and is_equal_approx(float(lives[3]), 5.0)
+		and (ribbons[0] as GeometryInstance3D).material_override != (ribbons[3] as GeometryInstance3D).material_override)
 	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
-	_check("reduced flashing hides every trail", _trail_opacities(ribbons) == [0.0, 0.0, 0.0])
+	_check("reduced flashing hides every trail", _trail_opacities(ribbons) == [0.0, 0.0, 0.0, 0.0])
 	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
-	_check("trails come back when reduced flashing is turned off", _trail_opacities(ribbons) == [1.0, 1.0, 1.0])
+	_check("trails come back when reduced flashing is turned off", _trail_opacities(ribbons) == [1.0, 1.0, 1.0, 1.0])
 	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
 	var hidden_model := FOX.instantiate() as Node3D
 	add_child(hidden_model)
 	var hidden_ribbons := hidden_model.find_child("FoxSlashTrails", true, false).find_children("*", "GeometryInstance3D", true, false)
-	_check("a model spawned with reduced flashing on starts hidden", _trail_opacities(hidden_ribbons) == [0.0, 0.0, 0.0])
+	_check("a model spawned with reduced flashing on starts hidden", _trail_opacities(hidden_ribbons) == [0.0, 0.0, 0.0, 0.0])
 	hidden_model.free()
 	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
 	var shown_model := FOX.instantiate() as Node3D
 	add_child(shown_model)
 	var shown_ribbons := shown_model.find_child("FoxSlashTrails", true, false).find_children("*", "GeometryInstance3D", true, false)
-	_check("a model spawned with reduced flashing off shows its trails", _trail_opacities(shown_ribbons) == [1.0, 1.0, 1.0])
+	_check("a model spawned with reduced flashing off shows its trails", _trail_opacities(shown_ribbons) == [1.0, 1.0, 1.0, 1.0])
 	shown_model.free()
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", reduce_before)
+
+	# A mark stays full through the swing, then fades out smoothly over trail_duration once the blade has
+	# passed its end; the next hit's clip hiding it lets the fade run on instead of cutting it.
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
+	var ribbon := ribbons[0] as GeometryInstance3D
+	var ribbon_material := ribbon.material_override as ShaderMaterial
+	var end_frame := float(ribbon_material.get_shader_parameter(&"frame_to"))
+	ribbon.visible = true
+	ribbon_material.set_shader_parameter(&"trail_time", end_frame - 1.0)
+	trails._process(0.1)
+	_check("mid swing the mark is full", is_equal_approx(float(ShaderParams.get_param(ribbon, &"linger")), 1.0) and ribbon.visible)
+	var cut_at := ribbon.global_position
+	(trails as Node3D).position += Vector3(3.0, 0.0, 0.0)
+	(trails as Node3D).rotate_y(1.0)
+	_check("a mark being cut stays in the world while the fox moves and turns",
+		ribbon.global_position.is_equal_approx(cut_at) and ribbon.top_level)
+	ribbon_material.set_shader_parameter(&"trail_time", end_frame + 0.5)
+	trails._process(0.016)
+	trails._process(trails.trail_duration * 0.5)
+	var half := float(ShaderParams.get_param(ribbon, &"linger"))
+	_check("halfway through its %.1f s fade the mark is half gone (%.2f)" % [trails.trail_duration, half], ribbon.visible and half > 0.3 and half < 0.7)
+	ribbon.visible = false
+	trails._process(0.016)
+	_check("the next hit's clip hiding it lets the fade run on", ribbon.visible and float(ShaderParams.get_param(ribbon, &"linger")) > 0.0)
+	trails._process(trails.trail_duration * 0.6)
+	_check("the mark is gone once faded", not ribbon.visible and is_zero_approx(float(ShaderParams.get_param(ribbon, &"linger"))))
+	_check("and is back on the fox for its next swing", not ribbon.top_level and ribbon.transform.is_equal_approx(Transform3D.IDENTITY))
+	(trails as Node3D).rotate_y(-1.0)
+	(trails as Node3D).position -= Vector3(3.0, 0.0, 0.0)
+	# The marks lie flat on the sword's hit area: arcs on the edge of the reach across each hit's arc.
+	var chop := trails.get_node("VFX_SlashTrail_M1_Chop") as MeshInstance3D
+	var slice := trails.get_node("VFX_SlashTrail_M2_Slice") as MeshInstance3D
+	var finisher := trails.get_node("VFX_SlashTrail_M3_Finisher") as MeshInstance3D
+	var spin := trails.get_node("VFX_SlashTrail_M3_Spin") as MeshInstance3D
+	var reach: float = _commander.get_stat(&"sword_range", 2.2)
+	for mark: MeshInstance3D in [chop, slice, finisher, spin]:
+		var line := _tip_line(mark)
+		var flat := true
+		for p in line:
+			flat = flat and is_equal_approx(p.y, line[0].y)
+		_check("%s lies flat (at %.2f m)" % [mark.name, line[0].y], flat and line.size() > 20)
+	# The finisher's mark lies on the third hit's longer reach.
+	for pair in [[chop, _commander.stats.sword_arc_deg, reach], [slice, _commander.stats.sword_arc_deg, reach],
+			[finisher, _commander.COMBO_HIT3_ARC_DEG, _commander._hit_range(3)]]:
+		var arc_line := _tip_line(pair[0])
+		var on_edge := true
+		for p in arc_line:
+			on_edge = on_edge and absf(Vector2(p.x, p.z).length() - (float(pair[2]) - trails.EDGE_INSET)) < 0.01
+		var first := Vector2(arc_line[0].z, arc_line[0].x)
+		var last := Vector2(arc_line[arc_line.size() - 1].z, arc_line[arc_line.size() - 1].x)
+		var middle := arc_line[arc_line.size() / 2]
+		_check("%s runs just inside the %.1f m reach across its %.0f degree arc, centred ahead (%.0f)" % [pair[0].name, pair[2], pair[1], absf(rad_to_deg(first.angle_to(last)))],
+			on_edge and is_equal_approx(absf(rad_to_deg(first.angle_to(last))), float(pair[1])) and absf(middle.x) < 0.01 and middle.z > 0.0)
+	var chop_line := _tip_line(chop)
+	var slice_line := _tip_line(slice)
+	_check("the chop and the slice sweep opposite ways", signf(chop_line[0].x) != signf(slice_line[0].x))
+	trails.set_hit_shape(reach + 1.0, _commander.stats.sword_arc_deg, _commander.COMBO_HIT3_ARC_DEG)
+	var grown := _tip_line(finisher)[0]
+	_check("a longer sword reach moves the marks out with it", is_equal_approx(Vector2(grown.x, grown.z).length(), reach + 1.0 - trails.EDGE_INSET))
+	trails.set_hit_shape(reach, _commander.stats.sword_arc_deg, _commander.COMBO_HIT3_ARC_DEG)
+	var frames_from := float(ShaderParams.get_param(chop, &"frame_from"))
+	var frames_to := float(ShaderParams.get_param(chop, &"frame_to"))
+	var frost := trails.palettes[&"frost"] as SkillPalette
+	EventBus.weapon_equipped.emit(&"frost")
+	var painted := ShaderParams.get_param(chop, &"band_color") as Color
+	_check("a mark takes the colours of the equipped sword", painted.is_equal_approx(frost.band))
+	EventBus.weapon_equipped.emit(&"sword_base")
+	_check("and goes back to the base sword's",
+		(ShaderParams.get_param(chop, &"band_color") as Color).is_equal_approx((trails.palettes[&"sword_base"] as SkillPalette).band))
+	_check("the sweep is timed by the frames the blade passed (%.1f to %.1f)" % [frames_from, frames_to], frames_to > frames_from and frames_from >= 0.0)
+	_check("the trail shader keeps the Sword Wave palette",
+		FileAccess.get_file_as_string("res://art/shaders/fox_slash_trail.gdshader").contains("core_color")
+		and FileAccess.get_file_as_string("res://art/shaders/fox_slash_trail.gdshader").contains("band_color"))
 	EventBus.settings_changed.emit(&"settings", &"reduce_flash", reduce_before)
 
 	# First combo hit through commander.gd.
@@ -127,6 +201,18 @@ func _process(_delta: float) -> void:
 		_cam.look_at(_commander.global_position + Vector3.UP)
 
 
+## The band's points on the tip's path (UV.y 0), in order along the cut.
+func _tip_line(mark: MeshInstance3D) -> PackedVector3Array:
+	var arrays := mark.mesh.surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var line := PackedVector3Array()
+	for i in verts.size():
+		if is_zero_approx(uvs[i].y):
+			line.append(verts[i])
+	return line
+
+
 func _trail_opacities(ribbons: Array[Node]) -> Array:
 	var out := []
 	for r in ribbons:
@@ -138,7 +224,7 @@ func _bounds(root: Node, skip: String) -> AABB:
 	var box := AABB()
 	var first := true
 	for n in root.find_children("*", "MeshInstance3D", true, false):
-		if String(n.name).contains(skip):
+		if String(n.name).contains(skip) or String(n.name).begins_with("VFX_"):
 			continue
 		var m := n as MeshInstance3D
 		var b := m.global_transform * m.get_aabb()

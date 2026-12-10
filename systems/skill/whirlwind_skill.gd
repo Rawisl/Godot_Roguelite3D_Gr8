@@ -1,23 +1,26 @@
 class_name WhirlwindSkill
 extends RefCounted
-## Whirlwind: one 360 degree sweep around the caster that hits every enemy it touches. On the high
-## tier the slam's air rush runs out as the turn ends (SWING_TIME), to wave_radius(), hits every
-## enemy inside it with wave_damage and pushes it out past its edge. The VFX takes SHRINK, HIGH_SCALE, WAVE_SCALE and SWING_TIME from here.
+## Whirlwind: one 360 degree sweep around the caster that hits every enemy it touches with damage.
+## Each tier reads its own radius and damage (SkillData.get_tier_value). On the high tier the air
+## rush comes after the spin is over, once its sweeps have faded (rush_delay()): a second hit, with
+## wave_damage, on every enemy in the same circle, then a push away by its radius. The VFX takes
+## SHRINK, SWING_TIME and SPIN_FADE from here and shows the shockwave at the same moment.
 
 const SkillHitOrder = preload("res://systems/skill/skill_hit_order.gd")
-## The drawn ring is SHRINK metres inside the skill radius, HIGH_SCALE times that on the high tier,
-## whose air rush runs out to WAVE_SCALE times the ring when the turn ends, SWING_TIME after the cast.
+## The drawn ring is SHRINK metres inside the skill radius. Without a caster to follow the swing
+## lasts SWING_TIME; its sweeps fade over SPIN_FADE once the swing ends.
 const SHRINK := 0.5
-const HIGH_SCALE := 1.3
-const WAVE_SCALE := 1.6
 const SWING_TIME := 0.25
+const SPIN_FADE := 0.2
+
+
+## Seconds after the cast the high tier's air rush lands: the caster's spin (its short cast,
+## quick_cast_time(), SWING_TIME without one) and the fade of the sweeps after it.
+static func rush_delay(caster: Node) -> float:
+	var spin: float = caster.call(&"quick_cast_time") if caster != null and caster.has_method(&"quick_cast_time") else SWING_TIME
+	return spin + SPIN_FADE
 ## Game seconds the push out of the air rush takes.
 const PUSH_TIME := 0.25
-
-
-## Radius in metres of the high tier's air rush for a skill radius.
-static func wave_radius(radius: float) -> float:
-	return maxf(radius - SHRINK, 0.5) * HIGH_SCALE * WAVE_SCALE
 
 
 ## Returns how many enemies were hit. The sweep is a cylinder around the caster: an enemy is hit when
@@ -25,19 +28,20 @@ static func wave_radius(radius: float) -> float:
 static func cast(caster: Node3D, data: SkillData, level: int, damage_mult: float = 1.0, high_tier := false) -> int:
 	if caster == null or not is_instance_valid(caster) or not caster.is_inside_tree() or data == null:
 		return 0
-	var base_damage := data.get_value(&"damage", level)
+	var base_damage := data.get_tier_value(&"damage", level, high_tier)
+	var radius := data.get_tier_value(&"radius", level, high_tier)
 	var hits := 0
-	for enemy in targets_in_radius(caster, data.get_value(&"radius", level), data.hit_height):
+	for enemy in targets_in_radius(caster, radius, data.hit_height):
 		enemy.call(&"take_damage", DamageInfo.skill_hit(base_damage, damage_mult, data.damage_type, caster, hit_direction(caster, enemy)))
 		hits += 1
 	if high_tier:
-		var wave_damage := data.get_value(&"wave_damage", level) if data.values.has(&"wave_damage") else 0.0
-		TimedSkill.later(caster, SWING_TIME, _air_rush.bind(caster, wave_radius(data.get_value(&"radius", level)),
+		var wave_damage := data.get_tier_value(&"wave_damage", level, true) if data.values.has(&"wave_damage") else 0.0
+		TimedSkill.later(caster, rush_delay(caster), _air_rush.bind(caster, radius,
 				data.hit_height, data.id, wave_damage * damage_mult, data.damage_type))
 	return hits
 
 
-## The high tier's air rush: hits every enemy inside it, then pushes them out past its edge.
+## The high tier's air rush: hits every enemy inside it, then pushes them away by its radius.
 static func _air_rush(caster: Node3D, radius: float, height: float, tag: StringName, damage: float,
 		damage_type: Enums.DamageType) -> void:
 	var targets := targets_in_radius(caster, radius, height, null, tag)

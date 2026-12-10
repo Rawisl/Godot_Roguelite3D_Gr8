@@ -86,7 +86,7 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 @export var dash_count := 3
 @export var dash_length := 2.0
 @export var dash_time := 0.2
-@export var dash_gap := 0.4
+@export var dash_gap := TripleDashSkill.DASH_GAP
 ## Each dash but the last ends in a Whirlwind sweep across a cone ahead: its reach, the cone
 ## (degrees), its height, seconds the sweep takes to cross it and seconds it lives in all. The
 ## first sweeps from the caster's right to its left (counter-clockwise seen from above), as its
@@ -102,21 +102,17 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 ## the way the first went, as the commander spins) in dash_ring_sweep_time, living dash_ring_life
 ## in all; the high tier adds the slam's air rush.
 @export var dash_spin_time := 0.15
-@export var dash_spin_pause := 0.25
+@export var dash_spin_pause := 0.1
 @export var dash_last_length := 3.0
 @export var dash_ring_radius := 3.0
 @export var dash_ring_degrees := 390.0
 @export var dash_ring_sweep_time := 0.3
-@export var dash_ring_life := 0.45
-## High tier: the slam's air rush from the last sweep starts once the sweep has turned half a
-## turn and reaches dash_wave_radius metres.
-@export var dash_wave_radius := 6.6
-## Every sweep and the air rush reach dash_low_scale times their size above; the high tier's cone
-## sweeps open this many degrees wider, and every sweep and the air rush reach dash_high_reach_scale
-## times as far again. These default to TripleDashSkill's, whose hits follow them: change them there.
-@export var dash_low_scale := TripleDashSkill.LOW_SCALE
-@export var dash_high_cone_extra := TripleDashSkill.HIGH_CONE_EXTRA
-@export var dash_high_reach_scale := TripleDashSkill.HIGH_SCALE
+@export var dash_ring_life := TripleDashSkill.RING_LIFE
+## High tier: the slam's air rush comes TripleDashSkill.WAVE_DELAY after the last sweep starts,
+## out to the skill's reach (where its hit and push end), like Whirlwind's.
+## The sizes above are drawn for a skill reach of dash_slash_reach and a cone of dash_slash_cone;
+## a cast passes the reach and cone of its tier (TripleDashSkill hits with them) and every sweep and
+## the air rush scale with that reach.
 ## Over the last part of its turn (this many degrees) the last sweep closes into an even full
 ## ring, so its tail never breaks off as the head comes round again.
 @export var dash_ring_close := 120.0
@@ -203,6 +199,17 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 @export var rain_launch_hold := 1.0
 @export var rain_launch_time := 0.4
 @export var rain_far_distance := 15.0
+## While chasing, each small sword goes for an enemy within rain_seek_radius metres of the cursor
+## (the swords share the nearest ones out in turn) and flies through it at full speed, so it hits
+## and swings back for the next pass; with no enemy there it keeps its spot round the cursor.
+@export var rain_seek_radius := 3.0
+## Height over an enemy's feet the swords aim at.
+@export var rain_seek_height := 0.9
+## High tier: for the last rain_high_seek_time seconds of the chase the swords go for the enemies
+## nearest the caster instead (within rain_high_seek_range metres of it), and the great sword falls
+## on the enemy nearest the caster when the chase ends (on the swords' middle when there is none).
+@export var rain_high_seek_time := 1.5
+@export var rain_high_seek_range := 12.0
 ## High tier finish: when the chase ends a rune circle of rain_circle_radius opens under the
 ## middle of the swords' ring, with a sword rain_big_scale times as big standing point down over
 ## it (point rain_big_hover metres up, its guard rain_big_guard metres wider than in proportion).
@@ -214,6 +221,10 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 ## of rain_impact_time starts rain_impact_lead before it lands, cracks cover the circle, and the
 ## slam's pressure wave, dust and rocks start rain_wave_delay into the frame. All stays
 ## rain_big_hold seconds after the landing, fading out over the last rain_fade.
+## The small swords scan the circle as it opens: each takes a different enemy in it (as many as there
+## are) and hovers over that enemy's spot as it was then, with no tracking, and drops on it. A sword
+## with no enemy of its own hovers over its random spot, and when it drops it picks any enemy in the
+## circle then and stabs at it on a slant (straight down when none is left).
 @export var rain_circle_radius := 8.0
 @export var rain_big_scale := 10.0
 @export var rain_big_hover := 1.0
@@ -295,8 +306,8 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 ## The well goes where the cursor is, at most this many metres (flat on the floor) from the caster.
 @export var well_cast_range := 13.0
 ## The sphere: its full radius in metres and the height of its centre over the cast point.
-@export var well_sphere_radius := 3.0
-@export var well_height := 3.3
+@export var well_sphere_radius := 1.8
+@export var well_height := 2.1
 ## High tier: the sphere, its height, the arcs and the rubble are this much bigger.
 @export var well_high_scale := 1.3
 ## It pops in at well_pop_in from well_pop_scale of its size and reaches full size at well_full.
@@ -339,8 +350,8 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 ## Rubble of the floor: how many pieces and their edge length range in metres.
 @export var well_debris_count := 10
 @export var well_high_debris_count := 20
-@export var well_debris_size_min := 0.9
-@export var well_debris_size_max := 1.7
+@export var well_debris_size_min := 0.55
+@export var well_debris_size_max := 1.0
 ## Each piece rises off the floor as the circle reaches it, by well_full, to a height between
 ## the bottom and the top of the sphere, never inside it (well_debris_clear of the sphere radius
 ## at least from its centre). Then it bobs up and down, well_hover_bob metres at well_hover_rate
@@ -369,9 +380,13 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 @export var well_impact_end := 2.75
 ## The explosion when the sphere pops out: a flash and the slam's pressure wave in the sword's colours.
 @export var well_flash_diameter := 1.6
-## Radius of the slam's pressure wave, and its lifetime: the whole slam timeline scales with
-## that, so at 1.5 the wave reaches its radius about 0.28 s after the burst.
-@export var well_wave_radius := 25.0
+## Radius of the slam's pressure wave as a part of the skill's circle (1 = it ends on the circle the
+## burst hits), and its lifetime: the whole slam timeline scales with that, so at 1.5 the wave
+## reaches its radius about 0.28 s after the burst.
+@export var well_wave_scale := 1.0
+## Every skill shockwave (Whirlwind, Ground Pound, Triple Dash, Gravity Well) stays this long at its
+## circle once it gets there, fading out instead of vanishing; slam timeline seconds (0.47 = the rush).
+@export var shockwave_linger := 0.35
 @export var well_wave_lifetime := 1.5
 ## Big dust clouds of the burst: how many, seconds they last, their size (part of the circle
 ## radius) and how far out they roll (part of the circle radius, reached after well_dust_roll s).
@@ -426,6 +441,7 @@ func _pound_setup(s: BossSlam, high_tier: bool) -> void:
 	s.show_rocks = false
 	# The low tier has no pressure wave; the high tier keeps it and puffs thicker dust.
 	s.show_air = high_tier
+	s.air_linger_time = shockwave_linger
 	if high_tier:
 		s.dust_size_scale = pound_high_dust_scale
 
@@ -715,8 +731,10 @@ func _place_blade(blade: Dictionary, at: Vector3, travelled: float, fade: float,
 ## the sword's colours is left on each dash, and a neon trail streams behind its body while it
 ## dashes; without one, the dashes are laid out from origin.
 func play_triple_dash(origin: Vector3, dir: Vector3, palette: SkillPalette, caster: Node3D = null,
-		high_tier := false, aim: Callable = Callable()) -> void:
+		high_tier := false, aim: Callable = Callable(), reach := -1.0, cone := -1.0) -> void:
 	var fx := _new_effect(&"triple_dash", high_tier)
+	fx["reach_scale"] = reach / dash_slash_reach if reach > 0.0 and dash_slash_reach > 0.0 else 1.0
+	fx["cone"] = cone if cone > 0.0 else dash_slash_cone
 	var flat := Vector3(dir.x, 0.0, dir.z)
 	fx["dir"] = flat.normalized() if flat.length_squared() > 0.0001 else Vector3.FORWARD
 	fx["aim"] = aim
@@ -766,8 +784,8 @@ func _update_triple_dash(fx: Dictionary) -> bool:
 	if fx.ghosted < count and t >= float(fx.ghosted) * dash_gap + dash_ghost_delay:
 		_leave_ghost(fx)
 		fx.ghosted += 1
-	var cone := dash_slash_cone + (dash_high_cone_extra if fx.high_tier else 0.0)
-	var reach_scale := dash_low_scale * (dash_high_reach_scale if fx.high_tier else 1.0)
+	var cone: float = fx.get("cone", dash_slash_cone)
+	var reach_scale: float = fx.get("reach_scale", 1.0)
 	var half := deg_to_rad(cone) * 0.5
 	while fx.done < count - 1 and t >= float(fx.done) * dash_gap + dash_time:
 		var dir: Vector3 = dirs[int(fx.done)]
@@ -787,9 +805,9 @@ func _update_triple_dash(fx: Dictionary) -> bool:
 		fx.slashes.append(fx.ring)
 		fx["ring_at"] = at
 		fx["waved"] = false
-	if fx.high_tier and fx.ring != null and not fx.waved and t >= ring_at + _half_turn_time():
+	if fx.high_tier and fx.ring != null and not fx.waved and t >= ring_at + TripleDashSkill.WAVE_DELAY:
 		fx.waved = true
-		fx.slams.append(_spawn_slam(fx.ring_at, dash_wave_radius * reach_scale, fx.palette, _air_only))
+		fx.slams.append(_spawn_slam(fx.ring_at, dash_slash_reach * reach_scale, fx.palette, _air_only))
 	if fx.trail != null:
 		var caster: Node3D = fx.caster
 		if dashing and caster != null and is_instance_valid(caster):
@@ -804,12 +822,6 @@ func _update_triple_dash(fx: Dictionary) -> bool:
 			ShaderParams.set_param(mesh, &"fade", ghost_fade)
 			ShaderParams.set_param(mesh, &"flicker", _flicker)
 	return t < end + dash_ghost_fade
-
-
-## Seconds into the last sweep when it has turned half a turn (it slows down as it turns).
-func _half_turn_time() -> float:
-	var part := clampf(PI / maxf(deg_to_rad(dash_ring_degrees), 0.001), 0.0, 1.0)
-	return dash_ring_sweep_time * (1.0 - sqrt(1.0 - part))
 
 
 ## Where the caster is at the end of dash i: its real position with a caster, else laid out.
@@ -890,6 +902,7 @@ func _air_only(s: BossSlam) -> void:
 	s.show_flash = false
 	s.show_dust = false
 	s.show_rocks = false
+	s.air_linger_time = shockwave_linger
 
 
 ## A frozen copy of the caster's model where it stands, in the ghost look.
@@ -991,6 +1004,7 @@ func play_blade_rain(origin: Vector3, radius: float, palette: SkillPalette, targ
 			"tip": Vector3.UP,
 			"trail": _make_trail(palette),
 			"history": [],
+			"index": i,
 		})
 	fx["swords"] = swords
 	fx["summon"] = _make_rune(origin, radius, palette)
@@ -1130,6 +1144,7 @@ func _time_finale(fx: Dictionary, end: float) -> void:
 func _update_blade_rain(fx: Dictionary, delta: float) -> bool:
 	var t: float = fx.elapsed
 	var target := _rain_target(fx)
+	var prey := _rain_prey(fx, t, target)
 	var fade := 1.0 - clampf((t - float(fx.end)) / maxf(rain_fade, 0.001), 0.0, 1.0)
 	if fx.finale:
 		fade = _finale_fade(fx, t)
@@ -1151,7 +1166,8 @@ func _update_blade_rain(fx: Dictionary, delta: float) -> bool:
 			sword.speed = minf(float(sword.speed) + rain_launch_accel * delta, rain_launch_speed)
 			sword.pos = _wall_clamp(sword.pos, (sword.pos as Vector3) + tip * float(sword.speed) * delta)
 		else:
-			_move_rain_sword(fx, sword, t, delta, target)
+			var mark: Variant = prey[(sword.index as int) % prey.size()] if not prey.is_empty() else null
+			_move_rain_sword(fx, sword, t, delta, target, mark)
 		var mesh: MeshInstance3D = sword.mesh
 		mesh.visible = t >= float(sword.start) and fade > 0.0
 		_aim_sword(mesh, sword.pos, sword.tip, rain_sword_length * float(fx.sword_size))
@@ -1163,6 +1179,34 @@ func _update_blade_rain(fx: Dictionary, delta: float) -> bool:
 	return fade > 0.0
 
 
+## Enemies the chasing swords go for, nearest first: round the cursor, or round the caster in the
+## high tier's last rain_high_seek_time seconds of the chase. Empty outside the chase.
+func _rain_prey(fx: Dictionary, t: float, cursor: Vector3) -> Array[Node3D]:
+	if t < rain_lift_end or t >= float(fx.end) or fx.released:
+		return []
+	var caster: Node3D = fx.caster if fx.caster != null and is_instance_valid(fx.caster) else null
+	if fx.high_tier and caster != null and t >= float(fx.end) - rain_high_seek_time:
+		return _enemies_near(caster.global_position, rain_high_seek_range)
+	return _enemies_near(cursor, rain_seek_radius)
+
+
+## Live enemies within reach metres (flat) of at, nearest first.
+func _enemies_near(at: Vector3, reach: float) -> Array[Node3D]:
+	var found: Array[Node3D] = []
+	if not is_inside_tree():
+		return found
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		var enemy := node as Node3D
+		if enemy == null or not is_instance_valid(enemy) or enemy.get(&"is_dead") == true:
+			continue
+		var flat := Vector2(enemy.global_position.x - at.x, enemy.global_position.z - at.z)
+		if flat.length() <= reach:
+			found.append(enemy)
+	found.sort_custom(func(a: Node3D, b: Node3D) -> bool:
+		return a.global_position.distance_squared_to(at) < b.global_position.distance_squared_to(at))
+	return found
+
+
 func _rain_target(fx: Dictionary) -> Vector3:
 	var target: Callable = fx.target
 	if target.is_valid():
@@ -1172,7 +1216,8 @@ func _rain_target(fx: Dictionary) -> Vector3:
 	return fx.origin
 
 
-func _move_rain_sword(fx: Dictionary, sword: Dictionary, t: float, delta: float, target: Vector3) -> void:
+func _move_rain_sword(fx: Dictionary, sword: Dictionary, t: float, delta: float, target: Vector3,
+		mark: Variant = null) -> void:
 	var start: float = sword.start
 	if t < start:
 		return
@@ -1203,14 +1248,19 @@ func _move_rain_sword(fx: Dictionary, sword: Dictionary, t: float, delta: float,
 		var aim: Vector3 = (target + Vector3.UP * rain_fly_height) - at
 		sword.tip = Vector3.UP.slerp(aim.normalized() if aim.length() > 0.01 else Vector3.UP, k).normalized()
 		return
-	# Chase: steer towards its own spot in a ring round the cursor with limited speed, push and turn.
+	# Chase: steer towards its own spot in a ring round the cursor with limited speed, push and turn;
+	# a sword with an enemy to go for flies at it at full speed instead, through it and back.
 	var offset: Vector2 = sword.offset
 	var goal := target + Vector3(offset.x, rain_fly_height, offset.y)
+	var striking := mark is Node3D and is_instance_valid(mark)
+	if striking:
+		goal = (mark as Node3D).global_position + Vector3.UP * rain_seek_height
 	var to_goal: Vector3 = goal - sword.pos
 	var dist := to_goal.length()
 	var far := clampf(dist / maxf(rain_far_distance, 0.001), 0.0, 1.0)
 	var top := lerpf(rain_speed, maxf(rain_far_speed, rain_speed), far)
-	var want := to_goal / maxf(dist, 0.001) * top * clampf(dist / maxf(rain_arrive, 0.001), 0.0, 1.0)
+	var slow := 1.0 if striking else clampf(dist / maxf(rain_arrive, 0.001), 0.0, 1.0)
+	var want := to_goal / maxf(dist, 0.001) * top * slow
 	var vel: Vector3 = sword.vel
 	var change := want - vel
 	vel += change.limit_length(rain_accel * top / maxf(rain_speed, 0.001) * delta)
@@ -1306,20 +1356,26 @@ func _finale_sword(fx: Dictionary, sword: Dictionary, t: float) -> void:
 	if not sword.has("finale_from"):
 		sword["finale_from"] = sword.pos
 		sword["finale_tip"] = sword.tip
+		sword["hover_spot"] = sword.finale_spot
+	var drop: float = sword.finale_drop
+	if t >= drop and not sword.has("slant"):
+		_pick_slant_target(fx, sword)
 	var spot: Vector3 = sword.finale_spot
-	var high := spot + Vector3.UP * _big_guard_height()
+	var high := (sword.hover_spot as Vector3) + Vector3.UP * _big_guard_height()
 	var length := rain_sword_length * float(fx.sword_size)
 	var blade := length * _blade_part()
 	var buried := spot + Vector3.UP * (length * 0.5 - blade * rain_small_bury)
 	var rise := clampf((t - end) / maxf(rain_finale_rise, 0.001), 0.0, 1.0)
 	var ease := rise * rise * (3.0 - 2.0 * rise)
 	sword.tip = (sword.finale_tip as Vector3).slerp(Vector3.DOWN, ease).normalized()
-	var drop: float = sword.finale_drop
 	if t < drop:
 		sword.pos = (sword.finale_from as Vector3).lerp(high, ease)
 		return
 	var k := clampf((t - drop) / maxf(rain_small_fall_time, 0.001), 0.0, 1.0)
 	sword.pos = high.lerp(buried, k * k)
+	if sword.slant:
+		# Stabbing from its own spot at the enemy it picked: the point turns along the way down.
+		sword.tip = Vector3.DOWN.slerp((buried - high).normalized(), clampf(k * 4.0, 0.0, 1.0)).normalized()
 	if k >= 1.0 and not sword.get("cracked", false):
 		sword["cracked"] = true
 		var floor_color := floor_color_at(spot)
@@ -1327,6 +1383,32 @@ func _finale_sword(fx: Dictionary, sword: Dictionary, t: float) -> void:
 		slam.set_crack_colors(floor_color.darkened(crack_edge_dark), floor_color.darkened(crack_halo_dark),
 			floor_color.darkened(crack_core_dark))
 		fx.slams.append(slam)
+
+
+## Scans the circle round centre: each sword takes a different enemy in it, up to as many as there are,
+## and its finale spot becomes where that enemy stands now. The others keep their random spots.
+func _mark_enemies(swords: Array, centre: Vector3) -> void:
+	var marks := _enemies_near(centre, rain_circle_radius)
+	marks.shuffle()
+	for i in mini(swords.size(), marks.size()):
+		var at := marks[i].global_position
+		swords[i]["finale_spot"] = Vector3(at.x, centre.y, at.z)
+		swords[i]["finale_marked"] = true
+
+
+## A small sword with no enemy marked when the circle opened picks any enemy in it as it drops and
+## stabs at it on a slant; with none there it drops straight down onto its own spot.
+func _pick_slant_target(fx: Dictionary, sword: Dictionary) -> void:
+	sword["slant"] = false
+	if sword.get("finale_marked", false):
+		return
+	var centre: Vector3 = fx.finish_at
+	var pool := _enemies_near(centre, rain_circle_radius)
+	if pool.is_empty():
+		return
+	var at := pool[randi() % pool.size()].global_position
+	sword["finale_spot"] = Vector3(at.x, centre.y, at.z)
+	sword["slant"] = true
 
 
 ## Part of a sword's length that is blade, from the ghost sword material.
@@ -1509,6 +1591,11 @@ func _open_rune(fx: Dictionary) -> void:
 	for sword: Dictionary in fx.swords:
 		middle += sword.pos as Vector3
 	middle /= float(maxi((fx.swords as Array).size(), 1))
+	# The great sword falls on the enemy nearest the caster, else on the swords' middle.
+	var caster: Node3D = fx.caster if fx.caster != null and is_instance_valid(fx.caster) else null
+	var nearest: Array[Node3D] = _enemies_near(caster.global_position, rain_high_seek_range) if caster != null else []
+	if not nearest.is_empty():
+		middle = nearest[0].global_position
 	var centre := Vector3(middle.x, (fx.origin as Vector3).y, middle.z)
 	var swords: Array = fx.swords
 	var order := range(swords.size())
@@ -1520,6 +1607,7 @@ func _open_rune(fx: Dictionary) -> void:
 		var a := randf() * TAU
 		sword["finale_spot"] = centre + Vector3(cos(a) * r, 0.0, sin(a) * r)
 		sword["finale_drop"] = first + float(order[i]) * rain_finale_gap
+	_mark_enemies(swords, centre)
 	fx["finish_at"] = centre
 	fx.rune = _make_rune(centre, rain_circle_radius, fx.palette)
 	var big := _make_sword(fx.palette, rain_big_scale, centre.y, rain_big_guard, rain_big_width_scale)
@@ -1774,7 +1862,7 @@ func _update_gravity_well(fx: Dictionary, delta: float) -> bool:
 		_run_impact(fx, t, [fx.debris], [fx.circle])
 	if not fx.burst and t >= well_burst_end:
 		fx.burst = true
-		fx.slams.append(_spawn_slam(fx.origin, well_wave_radius, fx.palette, _well_burst_setup))
+		fx.slams.append(_spawn_slam(fx.origin, float(fx.radius) * well_wave_scale, fx.palette, _well_burst_setup))
 		var dust := _burst_dust(fx)
 		if dust != null:
 			fx.particles.append(dust)
@@ -2045,9 +2133,14 @@ func _bob(p: Dictionary, t: float) -> float:
 ## fx.impact_at (a hole fx.impact_size metres wide stays white there), the shapes drawn in black
 ## over it, and the caster's meshes too; the nodes in hide are hidden under the white. It lasts
 ## from fx.impact_start to fx.impact_end. Skipped when flashing is reduced.
+## One frame at a time: a frame still on ends first. Otherwise this one would save that frame's
+## black overlay as what the caster had before, and hand it back for good.
 func _start_impact(fx: Dictionary, shapes: Array, hide: Array) -> void:
 	if _flicker <= 0.0:
 		return
+	for other in _effects:
+		if other.get("impact") != null:
+			_end_impact(other)
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE
 	var screen := MeshInstance3D.new()
@@ -2199,6 +2292,7 @@ func _well_burst_setup(s: BossSlam) -> void:
 	s.show_rocks = false
 	s.flash_diameter = well_flash_diameter
 	s.total_lifetime = well_wave_lifetime
+	s.air_linger_time = shockwave_linger
 #endregion
 
 

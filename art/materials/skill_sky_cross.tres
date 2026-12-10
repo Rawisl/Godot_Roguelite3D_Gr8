@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://pcsjuo1bbiqf"]
+
+[ext_resource type="Shader" uid="uid://df5psqbmyigiy" path="res://art/shaders/skill_sky_cross.gdshader" id="1"]
+
+[resource]
+resource_name = "skill_sky_cross"
+render_priority = 1
+shader = ExtResource("1")

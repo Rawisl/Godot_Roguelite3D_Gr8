@@ -1,5 +1,7 @@
 extends Node
 
+const SkillTestNumbers = preload("res://tests/skill_test_numbers.gd")
+
 var passes := 0
 var fails := 0
 var _deaths := 0
@@ -10,6 +12,7 @@ var _commander: CharacterBody3D
 
 
 func _ready() -> void:
+	SkillTestNumbers.pin()
 	EventBus.commander_died.connect(func() -> void: _deaths += 1)
 	EventBus.commander_hp_changed.connect(func(hp: int, _max_hp: int) -> void:
 		if hp == 0:
@@ -36,6 +39,7 @@ func _ready() -> void:
 	_commander.free()
 	_run_state.free()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
+	SkillTestNumbers.unpin()
 	get_tree().quit(0 if fails == 0 else 1)
 
 

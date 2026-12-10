@@ -1,14 +1,17 @@
 class_name BladeRainSkill
 extends TimedSkill
-## Blade Rain: small swords rise round the caster, then chase the cursor until the chase ends or a
-## click cuts it short (EventBus.skill_release_requested), when they fly straight on. The swords
+## Blade Rain: small swords rise round the caster (the commander's cast), then chase the cursor on
+## their own while the commander is free, each going for an enemy near it (SkillAreaFx.rain_seek_radius;
+## the high tier turns to the enemies nearest the caster at the end), until the chase ends, when
+## they fly straight on. The swords
 ## are moved by the visual effect (SkillAreaFx), so this reads them from it each tick
 ## (blade_rain_blades) and hits what they touch: an enemy within HIT_RADIUS of a sword's body, only
 ## while the sword moves at MIN_SPEED or more. While they chase, a sword hits the same enemy at most
 ## once per hit_interval seconds with damage; once launched, each sword hits each enemy once with
-## launch_damage. The high tier ends in a finish instead: each small sword that strikes the floor
+## launch_damage. A sword's hit grows with how fast it flies: times its speed over speed_ref, held
+## between speed_mult_min and speed_mult_max (speed_mult()). The high tier ends in a finish instead: each small sword that strikes the floor
 ## hits the small circle its crack covers with crack_damage, the great sword hits the big circle
-## with big_damage, and its air rush pushes everything in that circle out past the edge.
+## with big_damage, and its air rush pushes everything in that circle away by the circle's radius.
 ## A cut cast (a dodge) before the great sword is called sends the small swords straight on, with no
 ## great sword (SkillAreaFx.cut_blade_rain); after that the finish plays on. The caster turns to the
 ## middle of the swords while they chase. Without the visual effect in the tree nothing is hit.
@@ -74,6 +77,13 @@ func sword_damage(key: StringName) -> float:
 	return base * float(SWORDS) / float(HIGH_SWORDS) if high_tier else base
 
 
+## Damage factor of a sword flying at speed metres a second; 1 when the skill has no speed_ref.
+func speed_mult(speed: float) -> float:
+	if not data.values.has(&"speed_ref") or value(&"speed_ref") <= 0.0:
+		return 1.0
+	return clampf(speed / value(&"speed_ref"), value(&"speed_mult_min"), value(&"speed_mult_max"))
+
+
 func _on_skill_cast_interrupted(_skill_id: StringName) -> void:
 	pass
 
@@ -100,20 +110,21 @@ func _advance(from: float, to: float) -> bool:
 	var step := maxf(to - from, 0.0001)
 	for i in blades.size():
 		var at: Vector3 = blades[i][0]
-		var moving: bool = _last_pos.has(i) and at.distance_to(_last_pos[i]) / step >= MIN_SPEED
+		var speed: float = at.distance_to(_last_pos[i]) / step if _last_pos.has(i) else 0.0
 		_last_pos[i] = at
-		if not moving:
+		if speed < MIN_SPEED:
 			continue
+		var fast := speed_mult(speed)
 		for enemy in _touched(blades[i], float(state.length), HIT_RADIUS * float(state.get("size", 1.0))):
 			var key := "%d:%d" % [i, enemy.get_instance_id()]
 			if chase:
 				if to < float(_next_hit.get(key, 0.0)):
 					continue
 				_next_hit[key] = to + value(&"hit_interval")
-				hit(enemy, sword_damage(&"damage"), blades[i][1])
+				hit(enemy, sword_damage(&"damage") * fast, blades[i][1])
 			elif not _launch_hits.has(key):
 				_launch_hits[key] = true
-				hit(enemy, sword_damage(&"launch_damage"), blades[i][1])
+				hit(enemy, sword_damage(&"launch_damage") * fast, blades[i][1])
 	return true
 
 

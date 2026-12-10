@@ -13,8 +13,9 @@ description_key = &"skill.whirlwind.desc"
 icon = ExtResource("2_icon")
 icon_plain = ExtResource("3_plain")
 values = Dictionary[StringName, PackedFloat32Array]({
-&"cooldown": PackedFloat32Array(6, 5.5, 5),
-&"damage": PackedFloat32Array(150, 190, 230),
-&"radius": PackedFloat32Array(3, 3, 3),
-&"wave_damage": PackedFloat32Array(75, 95, 115)
+&"damage": PackedFloat32Array(190, 250, 305),
+&"damage_high": PackedFloat32Array(185, 245, 300),
+&"radius": PackedFloat32Array(4, 4, 4),
+&"radius_high": PackedFloat32Array(5, 5, 5),
+&"wave_damage": PackedFloat32Array(93, 120, 150)
 })

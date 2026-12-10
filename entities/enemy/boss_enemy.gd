@@ -17,6 +17,8 @@ var max_armor_hp: int = 1200
 var current_core_hp: int = 900
 var max_core_hp: int = 900
 var phase_broken: bool = false
+## True for the waves in GameConfig.armorless_boss_waves: the boss starts with its core bare.
+var armorless: bool = false
 var is_enraged: bool = false
 
 ## Breaks ties between close scores; seeded from the run so a replay makes the same choices.
@@ -195,8 +197,16 @@ func _init_boss_stats() -> void:
 	var boss_data := data as BossData
 	if boss_data != null:
 		max_armor_hp = boss_data.get_scaled_armor_hp(wave_hp_mult)
-		current_armor_hp = max_armor_hp
 		max_core_hp = boss_data.get_scaled_core_hp(wave_hp_mult)
+		armorless = GameConfig.armorless_boss_waves.has(spawn_wave)
+		if armorless:
+			# The armour's share of health moves to the core, counted the way the sword met it.
+			var sword_resist := maxf(0.1, float(boss_data.resist_table_phase1.get(Enums.DamageType.SLASH, 1.0)))
+			max_core_hp += ceili(float(max_armor_hp) / sword_resist)
+			max_armor_hp = 0
+			phase_broken = true
+			current_phase = Enums.BossPhase.EXPOSED
+		current_armor_hp = max_armor_hp
 		current_core_hp = max_core_hp
 		if health != null:
 			health.max_hp = max_armor_hp + max_core_hp
@@ -293,9 +303,17 @@ func _box_v3(value: Vector3) -> Vector3:
 
 func get_resist(dmg_type: Enums.DamageType) -> float:
 	var boss_data := data as BossData
-	if boss_data == null:
+	if boss_data == null or armorless:
 		return 1.0
 	return boss_data.get_resist(dmg_type, current_phase)
+
+
+## Resist to an active skill's hit (DamageCalc reads it for DamageInfo.is_skill hits).
+func get_skill_resist(dmg_type: Enums.DamageType) -> float:
+	var boss_data := data as BossData
+	if boss_data == null or armorless:
+		return 1.0
+	return boss_data.get_skill_resist(dmg_type, current_phase)
 
 
 func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.SLASH) -> int:
@@ -615,7 +633,7 @@ func _get_attack_interval() -> float:
 	var interval: float = boss_data.attack_interval
 	if in_hazard_trial:
 		interval *= GameConfig.hazard_boss_attack_interval_mult
-	if current_phase == Enums.BossPhase.EXPOSED:
+	if current_phase == Enums.BossPhase.EXPOSED and not armorless:
 		interval /= maxf(0.1, boss_data.phase2_attack_rate_mult)
 	if is_enraged:
 		interval /= maxf(0.1, GameConfig.enrage_attack_rate_mult)

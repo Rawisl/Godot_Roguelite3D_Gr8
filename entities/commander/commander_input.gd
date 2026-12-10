@@ -27,7 +27,7 @@ func _ready() -> void:
 			_actions.append(action)
 	EventBus.town_state_changed.connect(_on_context_changed)
 	EventBus.pause_changed.connect(_on_context_changed)
-	EventBus.state_changed.connect(_on_context_changed.unbind(1))
+	EventBus.state_changed.connect(_on_wave_state_changed.unbind(2))
 	ScreenManager.dialog_context_changed.connect(clear_held)
 
 # Using unhandled input means clicks swallowed by UI never reach the commander.
@@ -105,6 +105,15 @@ func get_blocked() -> Array:
 
 func _on_context_changed(_value: Variant) -> void:
 	clear_held()
+
+## A wave state change (the wave starting, a boss intro, the prep ending) drops pending presses and makes
+## held commands wait for a new press, but a held move key keeps moving: the wave deck drawing in must
+## not stop a commander who is running.
+func _on_wave_state_changed() -> void:
+	discard()
+	for action in COMMANDS:
+		if _actions.has(action) and Input.is_action_pressed(action):
+			_blocked[action] = true
 
 func _unblock_released() -> void:
 	for action in _blocked.keys():

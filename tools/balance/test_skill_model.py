@@ -1,0 +1,73 @@
+from contextlib import closing
+import unittest
+
+import openpyxl
+
+import generate
+import skill_model
+
+
+class SkillModelTests(unittest.TestCase):
+    def setUp(self):
+        with closing(openpyxl.load_workbook(generate.XLSX, data_only=True)) as book:
+            self.targets = skill_model.read_targets(book)
+        self.tiers, self.cooldowns = skill_model.read_reward_tiers()
+        self.skills = skill_model.read_skills()
+
+    def test_cooldown_by_rank(self):
+        self.assertEqual(self.cooldowns, [6.0, 7.0, 8.0, 10.0])
+        self.assertEqual(self.targets["cooldown"], self.cooldowns)
+
+    def test_high_row_read_on_high_tier(self):
+        values = {"damage": [10.0, 20.0, 30.0], "damage_high": [15.0, 25.0, 35.0], "radius": [4.0, 4.0, 4.0]}
+        self.assertEqual(skill_model.value(values, "damage", 2, False), 20.0)
+        self.assertEqual(skill_model.value(values, "damage", 2, True), 25.0)
+        self.assertEqual(skill_model.value(values, "radius", 1, True), 4.0)
+
+    def test_every_rank_meets_its_damage_per_second(self):
+        for skill, values in self.skills.items():
+            for high in (False, True):
+                rank = skill_model.rank_of(skill, self.tiers, high)
+                for level, growth in zip((1, 2, 3), self.targets["growth"]):
+                    want = self.targets["dps"][rank] * growth
+                    got = skill_model.dps(skill, values, level, high, self.tiers, self.cooldowns)
+                    self.assertAlmostEqual(got, want, delta=want * self.targets["tolerance"], msg=f"{skill} {high} {level}")
+
+    def test_areas_grow_with_rank_and_match_inside_one(self):
+        radius = self.targets["radius"]
+        self.assertGreaterEqual(radius[0], 4.0)
+        self.assertTrue(radius[0] < radius[1] < radius[2])
+        self.assertTrue(self.targets["width"][0] < self.targets["width"][1] < self.targets["width"][2])
+        for skill, values in self.skills.items():
+            for high in (False, True):
+                rank = skill_model.rank_of(skill, self.tiers, high)
+                for key, size in skill_model.area(skill, values, 1, high).items():
+                    self.assertEqual(size, self.targets[key][rank], f"{skill} {high} {key}")
+
+    def test_fit_scales_one_tier_to_its_rank(self):
+        values = {"damage": [100.0, 100.0, 100.0], "radius": [3.0, 3.0, 3.0]}
+        rows = skill_model.fit(values, "vortex_pull", {"vortex_pull": 0}, self.targets)
+        busy = skill_model.busy_seconds("vortex_pull", False)
+        self.assertEqual(rows["damage"][0], skill_model._round_damage(self.targets["dps"][0] * (self.cooldowns[0] + busy)))
+        self.assertEqual(rows["damage_high"][0], skill_model._round_damage(self.targets["dps"][1] * (self.cooldowns[1] + busy)))
+        self.assertEqual(rows["radius"], [self.targets["radius"][0]] * 3)
+        self.assertEqual(rows["radius_high"], [self.targets["radius"][1]] * 3)
+
+    def test_ground_pound_high_tier_keeps_the_low_slam(self):
+        values = {"damage": [100.0, 100.0, 100.0], "damage_high": [500.0, 500.0, 500.0],
+                  "wave_damage": [1.0, 1.0, 1.0], "radius": [3.0, 3.0, 3.0]}
+        rows = skill_model.fit(values, "ground_pound", {"ground_pound": 0}, self.targets)
+        self.assertNotIn("damage_high", rows)
+        slam = rows["damage"]
+        self.assertEqual(slam[0], skill_model._round_damage(self.targets["dps"][0] * self.cooldowns[0]))
+        for level, growth in zip((1, 2, 3), self.targets["growth"]):
+            want = self.targets["dps"][1] * growth * self.cooldowns[1]
+            self.assertAlmostEqual(slam[level - 1] + rows["wave_damage"][level - 1], want, delta=5)
+
+    def test_blade_rain_cycle_waits_for_the_swords(self):
+        self.assertAlmostEqual(skill_model.busy_seconds("blade_rain", False), 6.2)
+        self.assertAlmostEqual(skill_model.busy_seconds("blade_rain", True), 11.47)
+
+
+if __name__ == "__main__":
+    unittest.main()

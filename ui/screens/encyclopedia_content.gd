@@ -415,6 +415,7 @@ func _enemy() -> void:
 		"duration": UiFormat.num(data.invuln_duration),
 		"delay": UiFormat.num(data.revive_delay),
 		"mult": UiFormat.num(data.revive_dmg_mult),
+		"hp": roundi(data.revive_hp_pct*100.0),
 	}))
 
 func _boss() -> void:

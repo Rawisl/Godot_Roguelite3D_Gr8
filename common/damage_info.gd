@@ -16,6 +16,8 @@ var raw: float = 0.0
 var dealt_mult: float = 1.0
 var is_dot: bool = false
 var is_weapon_effect: bool = false
+## A hit of an active skill (skill_hit): a boss's armour takes it at BossData.skill_armor_resist.
+var is_skill: bool = false
 ## Poise this hit takes off a regular unit. Only the commander's sword hits set it.
 var poise_damage: int = 0
 ## Metres a sword hit pushes the unit back (CharacterStats.sword_knockback_hit1..3); 0 for other hits.
@@ -79,7 +81,9 @@ static func skill_hit(
 			dealt_mult += float(p_caster.call(&"get_weapon_dealt_bonus"))
 		if p_caster.has_method(&"get_level_damage_scale"):
 			raw *= float(p_caster.call(&"get_level_damage_scale"))
-	return outgoing(raw, dealt_mult, p_damage_type, p_caster, 0.0, p_hit_direction, p_is_dot)
+	var info := outgoing(raw, dealt_mult, p_damage_type, p_caster, 0.0, p_hit_direction, p_is_dot)
+	info.is_skill = true
+	return info
 
 
 ## The caster's base damage for skill percents; the reference sword damage without a caster that has one.
