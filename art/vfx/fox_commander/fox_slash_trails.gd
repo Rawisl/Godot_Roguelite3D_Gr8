@@ -1,35 +1,39 @@
 extends Node3D
-## Slash marks of the Fox Commander combo: one flat crescent plane in front of the fox per combo hit, tilted
-## along the way that hit cuts (SLASH_PLANES: pitch down, roll, size, place, sweep direction). They do not
-## follow the sword. The Blender ribbons are only read for the clip frames the blade passed (frame_from,
-## frame_to), which time the crescent's sweep, and are then replaced by the plane.
+## Slash marks of the Fox Commander combo: one flat band of sword energy per combo hit, lying level on the
+## sword's hit area, so what the mark covers is what the swing hits, and it looks the same size whichever
+## way the fox faces under the raised camera. Every mark is an arc on the edge of the hit area
+## (EDGE_INSET inside sword_range from the fox, across the hit's arc, the whole circle for the spin), swept the way the
+## blade went. Each band
+## runs band_depth metres in toward the fox, with glow_margin metres of glow past its edge (both set in the
+## material), MARK_HEIGHT above the fox's feet. The Blender ribbons (the sword swept over each clip) are read
+## once for the way the blade swept round the fox and the clip frame it passed each point (UV2.x), so the
+## shader opens the band right behind the blade. The commander passes the hit area in with set_hit_shape.
 ## The melee clips key each mark's visible and trail_time (on its own material copy), so this script only
 ## gives each mark its life, frames and opacity.
 ## "Reduce flashing" (setting reduce_flash) hides the bright white trails through the shader's
 ## opacity instead of visible, which the clips would set back on the next hit.
-## After a slash a light trail stays on its ribbon (the shader's linger) instead of vanishing with the
-## swing. The next melee clip hides the ribbon of the hit before it at once; the script catches that and
-## fades the trail out over linger_fade_time instead. A trail nobody follows up (the combo ended) fades
-## by itself linger_hold seconds after its swing stopped.
+## Once the blade has passed the end of a mark, the mark fades out smoothly over trail_duration seconds
+## (the shader's linger, set here) instead of vanishing with the swing. The next melee clip hides the
+## ribbon of the hit before it at once; the script catches that and lets the fade run to its end.
+## A mark is drawn in the world, not on the fox: once the blade starts cutting it, it stays where it was
+## cut while the fox moves on or turns, and goes back onto the fox for its next swing.
 ## Skills reuse the melee clips, so the commander hides the trails the same way while a skill runs
 ## (set_skill_hidden); the trails belong to the plain sword combo only.
 ## The trails stay out of the hit flash: its overlay would draw the whole ribbon in flat white,
 ## ignoring the shader's fade, so a hit during a slash showed a pale disc round the commander.
 
-## How each mark stands in front of the fox (a fox faces +Z): pitch is how far its front edge tips down
-## (negative), roll tilts it side to side, half is half its width in metres, at is where the middle of its
-## front edge is, flip the way the crescent sweeps open (1 left to right, -1 right to left).
-const SLASH_PLANES := {
-	&"VFX_SlashTrail_M1_Chop": {"pitch": -45.0, "roll": 0.0, "half": 1.1, "at": Vector3(0.0, 1.5, 0.35), "flip": 1.0},
-	&"VFX_SlashTrail_M2_Slice": {"pitch": -45.0, "roll": 35.0, "half": 1.25, "at": Vector3(0.0, 1.45, 0.35), "flip": -1.0},
-	&"VFX_SlashTrail_M3_Finisher": {"pitch": -20.0, "roll": -30.0, "half": 1.5, "at": Vector3(0.0, 1.2, 0.3), "flip": 1.0},
-	&"VFX_SlashTrail_M3_Spin": {"pitch": 0.0, "roll": 0.0, "half": 1.7, "at": Vector3(0.0, 0.9, 0.0), "flip": 1.0},
-}
-## The plane reaches this far past the crescent in wave space (as the Sword Wave's does): sideways from
-## the middle, in front of the edge and behind it, each times half_width over the arc's half width.
-const PLANE_SIDE := 1.35
-const PLANE_FRONT := 0.45
-const PLANE_TAIL := 2.6
+## Share of the tip's whole path dropped at each end of a swing, where the blade barely moves (the wind-up
+## hold and the follow-through settle), so the band covers the cut only. Columns of the rebuilt band.
+const STILL_TRIM := 0.05
+const MARK_COLUMNS := 64
+## The finisher's mark spans the finisher's arc, the spin's goes all the way round.
+const FINISHER_MARK := &"VFX_SlashTrail_M3_Finisher"
+const SPIN_MARK := &"VFX_SlashTrail_M3_Spin"
+## Height above the fox's feet the marks lie at: low, on the bodies the swing hits, so a mark reads as the
+## ground it covers under the raised camera.
+const MARK_HEIGHT := 0.5
+## Metres the outer edge of a mark sits inside the reach, so its bright edge and glow stay on the hit area.
+const EDGE_INSET := 0.3
 
 ## The marks take the colours of the equipped sword, as Whirlwind and Sword Wave do (the same palettes,
 ## tuned in art/materials/palettes/); the base sword's are used for a sword with none.
@@ -43,17 +47,22 @@ const BASE_WEAPON := &"sword_base"
 	&"swift": preload("res://art/materials/palettes/skill_palette_swift.tres"),
 }
 
-## Seconds a light trail takes to fade out when the next hit comes, and the longest it stays with
-## no next hit after its swing.
-@export var linger_fade_time := 0.18
-@export var linger_hold := 1.0
+## Seconds a mark takes to fade out once the blade has passed its end.
+@export var trail_duration := 0.4
 
 var _reduce_flash := false
 var _skill_hidden := false
 var _weapon_id: StringName = BASE_WEAPON
-## Per ribbon: {"time": last trail_time, "idle": seconds the swing has stood still, "fade": 0..1 of the
-## fade done or -1 while the trail stays, "shown": the clip has it visible}.
+## Per ribbon: {"time": last trail_time, "fade": 0..1 of the fade done or -1 while the mark is full,
+## "shown": the clip has it visible, "linger": the opacity last sent to the shader, "pinned": it stays in
+## the world instead of on the fox, "rest": its place on the fox}.
 var _ribbons: Dictionary = {}
+## The sword's hit area the marks lie on: its reach, and its arc for the plain hits and the finisher.
+var _reach := 2.2
+var _arc_deg := 90.0
+var _finisher_arc_deg := 90.0
+## Per mark: the blade's path read from its Blender ribbon (see _blade_path).
+var _paths: Dictionary = {}
 
 
 func _ready() -> void:
@@ -61,12 +70,14 @@ func _ready() -> void:
 	# The first write copies the shared material for each ribbon, so the clips can key trail_time
 	# per ribbon. Each ribbon states its own life in its "trail_life" metadata.
 	for mesh in find_children("*", "GeometryInstance3D", true, false):
-		if mesh is MeshInstance3D and SLASH_PLANES.has(StringName(mesh.name)):
-			_stand_plane(mesh as MeshInstance3D, SLASH_PLANES[StringName(mesh.name)])
+		if mesh is MeshInstance3D:
+			_paths[mesh] = _blade_path((mesh as MeshInstance3D).mesh)
+			_build_mark(mesh as MeshInstance3D)
 		if mesh.has_meta(&"trail_life"):
 			ShaderParams.set_param(mesh as GeometryInstance3D, &"life", float(mesh.get_meta(&"trail_life")))
 			ShaderParams.set_param(mesh as GeometryInstance3D, &"linger", 0.0)
-			_ribbons[mesh] = {"time": -1000.0, "idle": 0.0, "fade": -1.0, "shown": false, "linger": 0.0}
+			_ribbons[mesh] = {"time": -1000.0, "fade": -1.0, "shown": false, "linger": 0.0, "pinned": false,
+				"rest": (mesh as Node3D).transform}
 	_reduce_flash = GameState.get_setting(&"reduce_flash", false) == true
 	var run_state := get_tree().get_first_node_in_group(&"run_state")
 	if run_state != null and run_state.get(&"equipped_weapon") is StringName:
@@ -77,41 +88,146 @@ func _ready() -> void:
 	EventBus.weapon_equipped.connect(_on_weapon_equipped)
 
 
-## Swaps the ribbon for its crescent plane, set the way SLASH_PLANES says, timed by the frames the ribbon
-## was swept over.
-func _stand_plane(ribbon: MeshInstance3D, spec: Dictionary) -> void:
-	var frames := _frame_range(ribbon.mesh)
+## Lays the marks on the sword's hit area: reach metres from the fox, across arc_deg for the plain hits and
+## finisher_arc_deg for the finisher. Rebuilds them only when it changed.
+func set_hit_shape(reach: float, arc_deg: float, finisher_arc_deg: float) -> void:
+	if is_equal_approx(reach, _reach) and is_equal_approx(arc_deg, _arc_deg) and is_equal_approx(finisher_arc_deg, _finisher_arc_deg):
+		return
+	_reach = reach
+	_arc_deg = arc_deg
+	_finisher_arc_deg = finisher_arc_deg
+	for mesh: MeshInstance3D in _paths:
+		_build_mark(mesh)
+
+
+## Builds the flat band of one mark on the hit area, timed by the frames the blade swept round the fox.
+func _build_mark(ribbon: MeshInstance3D) -> void:
+	var path: Dictionary = _paths.get(ribbon, {})
+	if path.is_empty():
+		return
 	var material := ribbon.material_override as ShaderMaterial
-	var arc_half: float = float(material.get_shader_parameter(&"arc_half")) if material != null else 0.85
-	var half: float = spec.half
-	var scale_m := half / maxf(arc_half, 0.001)
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(2.0 * PLANE_SIDE * scale_m, (PLANE_FRONT + PLANE_TAIL) * scale_m)
-	# Local -Z is the way the crescent opens: the node sits on the middle of its front edge.
-	plane.center_offset = Vector3(0.0, 0.0, (PLANE_TAIL - PLANE_FRONT) * 0.5 * scale_m)
-	ribbon.mesh = plane
-	var basis := Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, deg_to_rad(float(spec.pitch))) * Basis(Vector3.BACK, deg_to_rad(float(spec.roll)))
-	ribbon.transform = Transform3D(basis, spec.at)
+	var depth := _material_float(material, &"band_depth", 0.95)
+	var margin := _material_float(material, &"glow_margin", 0.15)
+	var sweep := _sweep(path.tip)
+	var name_id := StringName(ribbon.name)
+	var verts := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var uv2s := PackedVector2Array()
+	for i in MARK_COLUMNS + 1:
+		var t := float(i) / MARK_COLUMNS
+		var span := TAU if name_id == SPIN_MARK else deg_to_rad(_finisher_arc_deg if name_id == FINISHER_MARK else _arc_deg)
+		var from: float = float(sweep.start) if name_id == SPIN_MARK else -float(sweep.way) * span * 0.5
+		var angle: float = from + float(sweep.way) * span * t
+		var out := Vector3(sin(angle), 0.0, cos(angle))
+		var edge := out * maxf(_reach - EDGE_INSET, 0.1)
+		var inward := -out
+		edge.y = MARK_HEIGHT
+		var frame := _frame_at(sweep.progress, path.frame, t)
+		for row: float in [-margin, 0.0, depth]:
+			verts.append(edge + inward * row)
+			uvs.append(Vector2(t, row))
+			uv2s.append(Vector2(frame / 100.0, 0.0))
+	var indices := PackedInt32Array()
+	for i in MARK_COLUMNS:
+		for r in 2:
+			var a0 := i * 3 + r
+			var b0 := a0 + 3
+			indices.append_array([a0, b0, a0 + 1, a0 + 1, b0, b0 + 1])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_TEX_UV2] = uv2s
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var band := ArrayMesh.new()
+	band.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	ribbon.mesh = band
 	ribbon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	ShaderParams.set_param(ribbon, &"half_width", half)
-	ShaderParams.set_param(ribbon, &"frame_from", frames.x)
-	ShaderParams.set_param(ribbon, &"frame_to", frames.y)
-	ShaderParams.set_param(ribbon, &"sweep_flip", float(spec.flip))
+	ShaderParams.set_param(ribbon, &"frame_from", float(path.frame[0]))
+	ShaderParams.set_param(ribbon, &"frame_to", float(path.frame[path.frame.size() - 1]))
 
 
-## The clip frames the blade passed along a Blender ribbon: UV2.x times 100, smallest and largest.
-static func _frame_range(mesh: Mesh) -> Vector2:
+## How the blade tip swept round the fox, seen from above: "way" 1 when it turned toward +X (the fox's
+## left), -1 toward -X; "start" the angle it started at (0 straight ahead, along +Z); "progress" the share
+## of the turn done at each point of the path (0 to 1, never going back).
+static func _sweep(tips: PackedVector3Array) -> Dictionary:
+	var angles := PackedFloat32Array()
+	for p in tips:
+		var angle := atan2(p.x, p.z)
+		if not angles.is_empty():
+			angle = angles[angles.size() - 1] + wrapf(angle - angles[angles.size() - 1], -PI, PI)
+		angles.append(angle)
+	var turn := angles[angles.size() - 1] - angles[0]
+	var way := 1.0 if turn >= 0.0 else -1.0
+	var progress := PackedFloat32Array()
+	var furthest := 0.0
+	for angle in angles:
+		furthest = maxf(furthest, clampf((angle - angles[0]) / turn, 0.0, 1.0) if absf(turn) > 0.001 else 0.0)
+		progress.append(furthest)
+	return {"way": way, "start": angles[0], "progress": progress}
+
+
+static func _material_float(material: ShaderMaterial, param: StringName, fallback: float) -> float:
+	var value: Variant = material.get_shader_parameter(param) if material != null else null
+	return float(value) if value != null else fallback
+
+
+## The blade's tip and hilt (the ribbon's outer and inner rows, UV.y 0 and 1) per clip frame, cut to the part
+## of the swing that moves, with t the share of the tip's path covered so far (0 to 1). Empty when the
+## ribbon is not a swept grid.
+static func _blade_path(mesh: Mesh) -> Dictionary:
 	if mesh == null or mesh.get_surface_count() == 0:
-		return Vector2(0.0, 10.0)
-	var uv2s: PackedVector2Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
-	if uv2s.is_empty():
-		return Vector2(0.0, 10.0)
-	var low := INF
-	var high := -INF
-	for uv in uv2s:
-		low = minf(low, uv.x * 100.0)
-		high = maxf(high, uv.x * 100.0)
-	return Vector2(low, high)
+		return {}
+	var arrays := mesh.surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var uv2s: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	if uvs.size() != verts.size() or uv2s.size() != verts.size():
+		return {}
+	var tips := {}
+	var hilts := {}
+	var frames := {}
+	for i in verts.size():
+		var column := snappedf(uvs[i].x, 0.0001)
+		if uvs[i].y < 0.001:
+			tips[column] = verts[i]
+			frames[column] = uv2s[i].x * 100.0
+		elif uvs[i].y > 0.999:
+			hilts[column] = verts[i]
+	var columns := tips.keys().filter(func(c: float) -> bool: return hilts.has(c))
+	columns.sort()
+	if columns.size() < 4:
+		return {}
+	var run := PackedFloat32Array([0.0])
+	for i in range(1, columns.size()):
+		run.append(run[i - 1] + (tips[columns[i]] as Vector3).distance_to(tips[columns[i - 1]]))
+	var total := run[run.size() - 1]
+	if total <= 0.001:
+		return {}
+	var first := 0
+	while first < columns.size() - 2 and run[first + 1] <= total * STILL_TRIM:
+		first += 1
+	var last := columns.size() - 1
+	while last > first + 1 and run[last - 1] >= total * (1.0 - STILL_TRIM):
+		last -= 1
+	var span := maxf(run[last] - run[first], 0.001)
+	var path := {"t": PackedFloat32Array(), "tip": PackedVector3Array(), "hilt": PackedVector3Array(), "frame": PackedFloat32Array()}
+	for i in range(first, last + 1):
+		path.t.append((run[i] - run[first]) / span)
+		path.tip.append(tips[columns[i]])
+		path.hilt.append(hilts[columns[i]])
+		path.frame.append(frames[columns[i]])
+	return path
+
+
+## The clip frame the blade passed the share t of its cut, between the frames either side.
+static func _frame_at(ts: PackedFloat32Array, frames: PackedFloat32Array, t: float) -> float:
+	for i in range(1, ts.size()):
+		if t <= ts[i]:
+			var gap := ts[i] - ts[i - 1]
+			var w := (t - ts[i - 1]) / gap if gap > 0.0001 else 1.0
+			return lerpf(frames[i - 1], frames[i], clampf(w, 0.0, 1.0))
+	return frames[frames.size() - 1]
 
 
 func _process(delta: float) -> void:
@@ -121,33 +237,59 @@ func _process(delta: float) -> void:
 		_track(mesh, _ribbons[mesh], delta)
 
 
-## One ribbon: a new swing brings the full trail back; the clip hiding the ribbon, or a swing left
-## alone for linger_hold, starts the fade of its light trail.
+## One ribbon: a new swing brings the full mark back; once the blade has passed its end (or the next hit's
+## clip hides it first), the mark fades out smoothly over trail_duration seconds, kept up until it is gone.
 func _track(mesh: GeometryInstance3D, state: Dictionary, delta: float) -> void:
 	var time_now := _trail_time(mesh)
-	var swinging := not is_equal_approx(time_now, state.time)
-	if swinging:
-		state.idle = 0.0
-		if time_now < state.time and mesh.visible:
-			# The clip starts this ribbon's swing again: no trail is left over from the last one.
-			state.fade = -1.0
-	else:
-		state.idle += delta
+	if time_now < state.time - 0.001 and mesh.visible:
+		# The clip starts this ribbon's swing again: no trail is left over from the last one.
+		state.fade = -1.0
+		_follow_fox(mesh, state)
 	state.time = time_now
-	if mesh.visible and state.fade < 0.0:
-		state.shown = true
-		_set_linger(mesh, state, 1.0)
-		if state.idle >= linger_hold:
+	if state.fade < 0.0:
+		if mesh.visible:
+			state.shown = true
+			_set_linger(mesh, state, 1.0)
+			if time_now >= _frame_param(mesh, &"frame_from"):
+				_pin_to_world(mesh, state)
+			if time_now >= _frame_param(mesh, &"frame_to"):
+				state.fade = 0.0
+		elif state.shown:
+			# The next hit's clip hid the ribbon before its swing was over: fade it from here.
 			state.fade = 0.0
-	elif state.shown and not mesh.visible and state.fade < 0.0:
-		# The next hit's clip hid the ribbon: keep it up and fade it.
-		mesh.visible = true
-		state.fade = 0.0
-	if state.fade >= 0.0:
-		state.fade += delta / maxf(linger_fade_time, 0.01)
-		_set_linger(mesh, state, 1.0 - clampf(state.fade, 0.0, 1.0))
-		if state.fade >= 1.0:
-			_end_ribbon(mesh, state)
+	if state.fade < 0.0:
+		return
+	mesh.visible = true
+	state.fade += delta / maxf(trail_duration, 0.01)
+	_set_linger(mesh, state, 1.0 - smoothstep(0.0, 1.0, state.fade))
+	if state.fade >= 1.0:
+		_end_ribbon(mesh, state)
+
+
+func _frame_param(mesh: GeometryInstance3D, param: StringName) -> float:
+	var material := mesh.material_override as ShaderMaterial
+	var value: Variant = material.get_shader_parameter(param) if material != null else null
+	return float(value) if value != null else 0.0
+
+
+## Leaves the mark where the fox was when the blade began to cut it: from then on it stays in the world
+## while the fox moves or turns, until it has faded out.
+func _pin_to_world(mesh: GeometryInstance3D, state: Dictionary) -> void:
+	if state.pinned:
+		return
+	var placed := mesh.global_transform
+	mesh.top_level = true
+	mesh.global_transform = placed
+	state.pinned = true
+
+
+## Puts the mark back on the fox (its place in the trails scene) for its next swing.
+func _follow_fox(mesh: GeometryInstance3D, state: Dictionary) -> void:
+	if not state.pinned:
+		return
+	mesh.top_level = false
+	mesh.transform = state.rest
+	state.pinned = false
 
 
 ## The clip's current trail_time on the ribbon's own material; -1000 (not swung yet) until a clip sets it.
@@ -161,7 +303,7 @@ func _end_ribbon(mesh: GeometryInstance3D, state: Dictionary) -> void:
 	mesh.visible = false
 	state.shown = false
 	state.fade = -1.0
-	state.idle = 0.0
+	_follow_fox(mesh, state)
 	_set_linger(mesh, state, 0.0)
 
 

@@ -96,37 +96,63 @@ func _run_checks(knight: Node3D) -> void:
 	shown_model.free()
 	EventBus.settings_changed.emit(&"settings", &"reduce_flash", reduce_before)
 
-	# A light trail stays after the swing; the next hit's clip hiding the ribbon fades it instead of cutting it.
+	# A mark stays full through the swing, then fades out smoothly over trail_duration once the blade has
+	# passed its end; the next hit's clip hiding it lets the fade run on instead of cutting it.
 	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
 	var ribbon := ribbons[0] as GeometryInstance3D
 	var ribbon_material := ribbon.material_override as ShaderMaterial
+	var end_frame := float(ribbon_material.get_shader_parameter(&"frame_to"))
 	ribbon.visible = true
-	ribbon_material.set_shader_parameter(&"trail_time", 20.0)
+	ribbon_material.set_shader_parameter(&"trail_time", end_frame - 1.0)
+	trails._process(0.1)
+	_check("mid swing the mark is full", is_equal_approx(float(ShaderParams.get_param(ribbon, &"linger")), 1.0) and ribbon.visible)
+	var cut_at := ribbon.global_position
+	(trails as Node3D).position += Vector3(3.0, 0.0, 0.0)
+	(trails as Node3D).rotate_y(1.0)
+	_check("a mark being cut stays in the world while the fox moves and turns",
+		ribbon.global_position.is_equal_approx(cut_at) and ribbon.top_level)
+	ribbon_material.set_shader_parameter(&"trail_time", end_frame + 0.5)
 	trails._process(0.016)
-	_check("a swung ribbon keeps a light trail", is_equal_approx(float(ShaderParams.get_param(ribbon, &"linger")), 1.0) and ribbon.visible)
+	trails._process(trails.trail_duration * 0.5)
+	var half := float(ShaderParams.get_param(ribbon, &"linger"))
+	_check("halfway through its %.1f s fade the mark is half gone (%.2f)" % [trails.trail_duration, half], ribbon.visible and half > 0.3 and half < 0.7)
 	ribbon.visible = false
 	trails._process(0.016)
-	var fading := float(ShaderParams.get_param(ribbon, &"linger"))
-	_check("the next hit's clip hiding it starts a fade, not a cut (linger %.2f)" % fading, ribbon.visible and fading < 1.0 and fading > 0.0)
-	for i in 20:
-		trails._process(0.02)
-	_check("the trail is gone once faded", not ribbon.visible and is_zero_approx(float(ShaderParams.get_param(ribbon, &"linger"))))
-	ribbon.visible = true
-	ribbon_material.set_shader_parameter(&"trail_time", 3.0)
-	trails._process(0.016)
-	trails._process(trails.linger_hold + 0.05)
-	_check("a trail nobody follows up starts fading by itself", float(ShaderParams.get_param(ribbon, &"linger")) < 1.0)
-	for i in 20:
-		trails._process(0.02)
-	_check("and goes out", not ribbon.visible)
-	# The marks are flat crescent planes in front of the fox, tilted along the way each hit cuts.
+	_check("the next hit's clip hiding it lets the fade run on", ribbon.visible and float(ShaderParams.get_param(ribbon, &"linger")) > 0.0)
+	trails._process(trails.trail_duration * 0.6)
+	_check("the mark is gone once faded", not ribbon.visible and is_zero_approx(float(ShaderParams.get_param(ribbon, &"linger"))))
+	_check("and is back on the fox for its next swing", not ribbon.top_level and ribbon.transform.is_equal_approx(Transform3D.IDENTITY))
+	(trails as Node3D).rotate_y(-1.0)
+	(trails as Node3D).position -= Vector3(3.0, 0.0, 0.0)
+	# The marks lie flat on the sword's hit area: arcs on the edge of the reach across each hit's arc.
 	var chop := trails.get_node("VFX_SlashTrail_M1_Chop") as MeshInstance3D
 	var slice := trails.get_node("VFX_SlashTrail_M2_Slice") as MeshInstance3D
-	_check("a mark is a flat plane, not the swept ribbon", chop.mesh is PlaneMesh and slice.mesh is PlaneMesh)
-	var tilt := rad_to_deg(acos(clampf(chop.transform.basis.y.dot(Vector3.UP), -1.0, 1.0)))
-	_check("the chop mark tips 45 degrees down in front of the fox (tilt %.0f)" % tilt, is_equal_approx(tilt, 45.0))
-	_check("the marks sit ahead of the fox, not on the sword", chop.position.z > 0.0 and chop.position.y > 1.0)
-	_check("the slice sweeps the other way", float(ShaderParams.get_param(chop, &"sweep_flip")) * float(ShaderParams.get_param(slice, &"sweep_flip")) < 0.0)
+	var finisher := trails.get_node("VFX_SlashTrail_M3_Finisher") as MeshInstance3D
+	var spin := trails.get_node("VFX_SlashTrail_M3_Spin") as MeshInstance3D
+	var reach: float = _commander.get_stat(&"sword_range", 2.2)
+	for mark: MeshInstance3D in [chop, slice, finisher, spin]:
+		var line := _tip_line(mark)
+		var flat := true
+		for p in line:
+			flat = flat and is_equal_approx(p.y, line[0].y)
+		_check("%s lies flat (at %.2f m)" % [mark.name, line[0].y], flat and line.size() > 20)
+	for pair in [[chop, _commander.stats.sword_arc_deg], [slice, _commander.stats.sword_arc_deg], [finisher, _commander.COMBO_HIT3_ARC_DEG]]:
+		var arc_line := _tip_line(pair[0])
+		var on_edge := true
+		for p in arc_line:
+			on_edge = on_edge and absf(Vector2(p.x, p.z).length() - (reach - trails.EDGE_INSET)) < 0.01
+		var first := Vector2(arc_line[0].z, arc_line[0].x)
+		var last := Vector2(arc_line[arc_line.size() - 1].z, arc_line[arc_line.size() - 1].x)
+		var middle := arc_line[arc_line.size() / 2]
+		_check("%s runs just inside the %.1f m reach across its %.0f degree arc, centred ahead (%.0f)" % [pair[0].name, reach, pair[1], absf(rad_to_deg(first.angle_to(last)))],
+			on_edge and is_equal_approx(absf(rad_to_deg(first.angle_to(last))), float(pair[1])) and absf(middle.x) < 0.01 and middle.z > 0.0)
+	var chop_line := _tip_line(chop)
+	var slice_line := _tip_line(slice)
+	_check("the chop and the slice sweep opposite ways", signf(chop_line[0].x) != signf(slice_line[0].x))
+	trails.set_hit_shape(reach + 1.0, _commander.stats.sword_arc_deg, _commander.COMBO_HIT3_ARC_DEG)
+	var grown := _tip_line(finisher)[0]
+	_check("a longer sword reach moves the marks out with it", is_equal_approx(Vector2(grown.x, grown.z).length(), reach + 1.0 - trails.EDGE_INSET))
+	trails.set_hit_shape(reach, _commander.stats.sword_arc_deg, _commander.COMBO_HIT3_ARC_DEG)
 	var frames_from := float(ShaderParams.get_param(chop, &"frame_from"))
 	var frames_to := float(ShaderParams.get_param(chop, &"frame_to"))
 	var frost := trails.palettes[&"frost"] as SkillPalette
@@ -171,6 +197,18 @@ func _process(_delta: float) -> void:
 	if _commander != null and _cam != null:
 		_cam.global_position = _commander.global_position + Vector3(0, 9, 8)
 		_cam.look_at(_commander.global_position + Vector3.UP)
+
+
+## The band's points on the tip's path (UV.y 0), in order along the cut.
+func _tip_line(mark: MeshInstance3D) -> PackedVector3Array:
+	var arrays := mark.mesh.surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var line := PackedVector3Array()
+	for i in verts.size():
+		if is_zero_approx(uvs[i].y):
+			line.append(verts[i])
+	return line
 
 
 func _trail_opacities(ribbons: Array[Node]) -> Array:
