@@ -103,6 +103,19 @@ body {
 	border-radius: 3px;
 }
 
+/* Under the bar, like the Boot screen's StatusLabel (same colour, size and place), which takes
+   over the line once the game starts. */
+#gr8-status-text {
+	position: absolute;
+	left: 0;
+	right: 0;
+	text-align: center;
+	color: #a8a8a8;
+	font-family: 'Open Sans', 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	font-weight: 600;
+	display: none;
+}
+
 #status-notice {
 	background-color: #5b3943;
 	border-radius: 0.5rem;
@@ -230,6 +243,7 @@ body {
 		<div id="status">
 			<img id="status-splash" class="$GODOT_SPLASH_CLASSES" src="$GODOT_SPLASH" alt="">
 			<progress id="status-progress"></progress>
+			<div id="gr8-status-text"></div>
 			<div id="status-notice"></div>
 		</div>
 
@@ -304,6 +318,10 @@ const engine = new Engine(GODOT_CONFIG);
 	const statusOverlay = document.getElementById('status');
 	const statusProgress = document.getElementById('status-progress');
 	const statusNotice = document.getElementById('status-notice');
+	const statusText = document.getElementById('gr8-status-text');
+	// Lines under the bar: downloading, then the engine compiling and starting.
+	const TEXT_DOWNLOAD = 'Đang tải dữ liệu';
+	const TEXT_COMPILE = 'Đang biên dịch';
 
 	let initializing = true;
 	let statusMode = '';
@@ -328,6 +346,7 @@ const engine = new Engine(GODOT_CONFIG);
 		if (creepTimer !== null) {
 			return;
 		}
+		statusText.textContent = TEXT_COMPILE;
 		creepTimer = setInterval(() => {
 			setProgress(statusProgress.value + (CREEP_LIMIT - statusProgress.value) * CREEP_STEP);
 		}, CREEP_TICK_MS);
@@ -343,6 +362,9 @@ const engine = new Engine(GODOT_CONFIG);
 		const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
 		statusProgress.style.height = (20 * scale) + 'px';
 		statusProgress.style.borderRadius = (3 * scale) + 'px';
+		// Boot's StatusLabel: font size 28, 12 units under the bar's bottom at 90% of the height.
+		statusText.style.fontSize = (28 * scale) + 'px';
+		statusText.style.top = 'calc(90% + ' + (12 * scale) + 'px)';
 	}
 	sizeProgress();
 	window.addEventListener('resize', sizeProgress);
@@ -359,6 +381,10 @@ const engine = new Engine(GODOT_CONFIG);
 		}
 		statusOverlay.style.visibility = 'visible';
 		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusText.style.display = mode === 'progress' ? 'block' : 'none';
+		if (mode === 'progress' && statusText.textContent === '') {
+			statusText.textContent = TEXT_DOWNLOAD;
+		}
 		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
 		statusMode = mode;
 	}

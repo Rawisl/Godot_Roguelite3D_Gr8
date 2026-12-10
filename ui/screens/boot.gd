@@ -17,6 +17,8 @@ var _fill_speed := 0.0
 
 @onready var _bar: ProgressBar = %ProgressBar
 @onready var _logo: TextureRect = %TextureRect
+## The line under the bar; on the Web build it takes over from the page's line in the same place.
+@onready var _status: Label = %StatusLabel
 
 
 func _ready() -> void:
@@ -26,9 +28,11 @@ func _ready() -> void:
 	_fill_speed = (_bar.max_value - _bar.value) / maxf(fill_seconds, 0.001)
 	GameState.warm_run_scene()
 	ScreenManager.start_preload()
+	_status.text = tr(&"boot.status.shading")
 	await get_tree().process_frame
 	# Behind the boot screen: the run's shaders compile here instead of on the first run.
 	await ScreenManager.warm_at_boot()
+	_status.text = tr(&"boot.status.finishing")
 	while _bar.value < _bar.max_value:
 		await get_tree().process_frame
 	# Right before the screen change: the recovery notice then waits for the change instead of being closed by it.
