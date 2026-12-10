@@ -1164,7 +1164,8 @@ func _update_blade_rain(fx: Dictionary, delta: float) -> bool:
 		elif fx.get("launched", false) and t >= float(fx.end):
 			var tip: Vector3 = sword.tip
 			sword.speed = minf(float(sword.speed) + rain_launch_accel * delta, rain_launch_speed)
-			sword.pos = _wall_clamp(sword.pos, (sword.pos as Vector3) + tip * float(sword.speed) * delta)
+			sword.pos = _wall_clamp(sword.pos,
+					_clamp_to_rain_range(fx, (sword.pos as Vector3) + tip * float(sword.speed) * delta))
 		else:
 			var mark: Variant = prey[(sword.index as int) % prey.size()] if not prey.is_empty() else null
 			_move_rain_sword(fx, sword, t, delta, target, mark)
@@ -1212,8 +1213,20 @@ func _rain_target(fx: Dictionary) -> Vector3:
 	if target.is_valid():
 		var at: Variant = target.call()
 		if at is Vector3:
-			return at
+			return _clamp_to_rain_range(fx, at)
 	return fx.origin
+
+
+## point pulled in (flat) to skill_blade_rain_range from the caster, or from the cast's origin
+## without one. Height is kept.
+func _clamp_to_rain_range(fx: Dictionary, point: Vector3) -> Vector3:
+	var caster: Variant = fx.get("caster")
+	var centre: Vector3 = (caster as Node3D).global_position if caster != null and is_instance_valid(caster) else fx.origin
+	var flat := Vector2(point.x - centre.x, point.z - centre.z)
+	if flat.length() <= GameConfig.skill_blade_rain_range:
+		return point
+	flat = flat.normalized() * GameConfig.skill_blade_rain_range
+	return Vector3(centre.x + flat.x, point.y, centre.z + flat.y)
 
 
 func _move_rain_sword(fx: Dictionary, sword: Dictionary, t: float, delta: float, target: Vector3,

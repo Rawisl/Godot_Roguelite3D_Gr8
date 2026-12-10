@@ -761,6 +761,13 @@ func test_blade_rain_seeks() -> void:
 	var late := area._rain_prey(fx, 9.2 - area.rain_high_seek_time + 0.1, cursor)
 	assert_true(not late.is_empty() and late[0] == near_fox, "in its last seconds it goes for the enemies nearest the caster")
 	assert_true(area._rain_prey(fx, 1.0, cursor).is_empty(), "nothing is a mark while the swords rise")
+	var reach := GameConfig.skill_blade_rain_range
+	fx["origin"] = Vector3.ZERO
+	fx["target"] = func() -> Vector3: return Vector3(40.0, 1.0, 0.0)
+	assert_true(area._rain_target(fx).is_equal_approx(commander.global_position * Vector3(1, 0, 1) + Vector3(reach, 1.0, 0.0)),
+			"a far cursor is held to the Blade Rain range from the caster")
+	fx["target"] = func() -> Vector3: return Vector3(5.0, 0.0, 0.0)
+	assert_true(area._rain_target(fx).is_equal_approx(Vector3(5.0, 0.0, 0.0)), "a near cursor is followed as it is")
 	area.free()
 	for node in [near_cursor, far_cursor, near_fox, commander]:
 		node.free()
