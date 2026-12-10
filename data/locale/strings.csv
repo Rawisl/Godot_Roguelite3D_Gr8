@@ -884,6 +884,9 @@ encyclopedia.mau_giap,Máu giáp
 encyclopedia.mau_loi,Máu lõi
 encyclopedia.mien_nhiem_pha_giap,Miễn nhiễm pha giáp  {types}
 encyclopedia.ghep,Ghép
+encyclopedia.the_thap,Thẻ tháp
+encyclopedia.bac_cao,Bậc cao
+encyclopedia.khi_vung_kiem,Khi vung kiếm
 encyclopedia.hoi_chieu,Hồi chiêu
 encyclopedia.dieu_kien_xuat_hien,Điều kiện xuất hiện
 encyclopedia.lv1,Lv1
@@ -1098,19 +1101,41 @@ bestiary.weapon.swift.desc,"Đánh nhanh gấp {swift_attack_speed_mult} lần. 
 bestiary.weapon.swift.notes,Hoạt ảnh chém nhanh theo cùng tỉ lệ.
 bestiary.weapon.sword_base.obtain,"Có sẵn từ đầu lượt chơi, lúc nào cũng chọn lại được."
 bestiary.skill.damage,Gây sát thương {type}.
-bestiary.skill.when.active,"Có trong thẻ thưởng khi còn ô chủ động trống, hoặc khi đã có mà chưa đạt Lv3."
-bestiary.skill.when.passive,"Có trong thẻ thưởng khi còn ô bị động trống, hoặc khi đã có mà chưa đạt Lv3."
-bestiary.skill.when.stat,Có trong thẻ thưởng tới khi đã chọn đủ 3 lần. Không chiếm ô.
-bestiary.skill.when.merge,"Chỉ ra dưới dạng thẻ ghép khi có cả Toàn Phong Trảm và Kiếm khí ở Lv3. Ghép xong, hai kỹ năng gốc biến mất tới hết lượt chơi."
-bestiary.skill.whirlwind.notes,Đánh mọi kẻ địch đứng quanh Chỉ huy. Lên Lv3 cùng Kiếm khí thì ghép được thành Toàn Phong Bạo.
-bestiary.skill.sword_wave.notes,Luồng kiếm khí bay thẳng về phía con trỏ chuột. Dừng lại khi chạm tường hay Rào chắn.
+bestiary.skill.when.active,"Có ở hai thẻ chủ động của bảng thưởng khi còn ô chủ động trống, hoặc khi đã có mà chưa đạt Lv3. Bậc của thẻ tuỳ cấp Chỉ huy: cấp càng cao càng dễ ra bậc hiếm. Kỹ năng giữ bậc của thẻ đầu tiên tới hết lượt chơi."
+bestiary.skill.when.passive,"Rút ngẫu nhiên vào thẻ bị động của bảng thưởng khi còn ô bị động trống, hoặc khi đã có mà chưa đạt Lv3. Giá theo bậc của thẻ."
+bestiary.skill.when.stat,Rút ngẫu nhiên vào thẻ bị động của bảng thưởng tới khi đã chọn đủ 3 lần. Không chiếm ô.
+bestiary.skill.whirlwind.notes,"Đánh mọi kẻ địch đứng quanh Chỉ huy trong một vòng xoay. Hồi chiêu ngắn, hợp để dọn quân đang bám sát."
+bestiary.skill.sword_wave.notes,Luồng kiếm khí bay thẳng về phía con trỏ chuột và đánh mọi kẻ địch nó đi qua. Dừng lại khi chạm tường.
 bestiary.skill.firebomb.notes,"Ném tới chỗ con trỏ chuột, để lại một vùng cháy. Là sát thương Nổ nên đánh đủ lên giáp boss."
-bestiary.skill.blade_tempest.notes,Vừa xoay kiếm vừa phóng kiếm khí ra năm hướng. Không làm nguyên liệu ghép tiếp.
+bestiary.skill.blade_tempest.notes,"Chỉ huy xoay kiếm tại chỗ, vừa chém vòng quanh vừa phóng kiếm khí ra ba hướng mỗi vòng. Vẫn di chuyển được trong lúc xoay."
 bestiary.skill.sharpness.notes,Tăng cả đòn kiếm lẫn kỹ năng chủ động.
 bestiary.skill.armored.notes,Giảm sát thương Chỉ huy phải nhận. Là nguồn giáp duy nhất hiện có.
 bestiary.skill.lifesteal.notes,"Chỉ tính quân Chỉ huy hạ bằng kiếm hay kỹ năng, không tính tháp. Ở Tiền tuyến, Chỉ huy không tự hồi máu."
 bestiary.skill.vitality.notes,Cộng thẳng vào máu tối đa và hồi ngay đúng lượng vừa tăng.
 bestiary.skill.mastery.notes,"Chỉ tăng kỹ năng chủ động, không tăng đòn kiếm."
+bestiary.skill.when.tower,"Rút ngẫu nhiên vào thẻ bị động của bảng thưởng khi trên sân có ít nhất một tháp cùng loại, tới khi đã chọn đủ 3 lần. Không chiếm ô."
+bestiary.skill.when.tower_upgrade,Rút ngẫu nhiên vào thẻ bị động của bảng thưởng khi trên sân có tháp cùng loại chưa đạt cấp 3. Chọn được tối đa 8 lần. Không chiếm ô.
+bestiary.skill.high_tier,"Thẻ ra ở bậc {low} hoặc {high}, tuỳ lần rút. Ở bậc {high}: {change}"
+bestiary.skill.whirlwind.high,"vòng chém rộng hơn, và khi vòng xoay kết thúc một luồng khí bung ra, gây thêm sát thương và đẩy văng mọi kẻ địch trong vùng ra ngoài."
+bestiary.skill.sword_wave.high,"kiếm khí bay xa hơn, và ngay sau nhát ngang là một nhát chém dọc thứ hai trên cùng đường bay."
+bestiary.skill.firebomb.high,vùng cháy rộng gấp rưỡi.
+bestiary.skill.blade_tempest.high,"xoay hai vòng nhanh hơn, vòng chém rộng hơn, và mỗi vòng phóng kiếm khí ra năm hướng thay vì ba."
+bestiary.skill.ground_pound.high,mọi kẻ địch trúng đòn bị đẩy văng ra ngoài vùng đập. Boss và quân miễn đẩy lùi đứng yên.
+bestiary.skill.vortex_pull.high,"làm chậm mạnh hơn và gây nhiều sát thương hơn. Khi gió cuộn, kẻ địch bị hút vào sát Chỉ huy rồi nhận phần sát thương còn lại cùng lúc; trong lúc hút, Chỉ huy chỉ nhận một phần sát thương và không bị đẩy."
+bestiary.skill.gravity_well.high,"quả cầu và vụ nổ lớn hơn, dữ hơn. Sát thương, lực hút và vùng đánh không đổi."
+bestiary.skill.sky_blade.high,hai lưỡi khí dài hơn và chớp sáng khi chạm đất lớn hơn. Sát thương và thời gian choáng không đổi.
+bestiary.skill.triple_dash.high,"mỗi nhát chém và vòng xoay cuối với xa hơn, nhát chém mở rộng hơn. Đường lướt không đổi."
+bestiary.skill.blade_rain.high,"gọi năm thanh kiếm to thay vì nhiều thanh nhỏ, đuổi lâu hơn, rồi kết thúc bằng một thanh đại kiếm cắm xuống: mỗi kiếm cắm đất đánh vùng nứt quanh nó, đại kiếm đánh cả vùng lớn và đẩy văng kẻ địch ra ngoài."
+bestiary.skill.ground_pound.notes,"Đập kiếm xuống đất, đánh một lần mọi kẻ địch trong vòng tròn quanh Chỉ huy. Vùng đánh rộng, hợp khi bị vây."
+bestiary.skill.vortex_pull.notes,Chỉ huy đứng gom gió một lúc. Kẻ địch trong vòng bị làm chậm và nhận sát thương Phép từng nhịp. Né hay bị ngắt khi vòng chưa mở hết thì mất chiêu.
+bestiary.skill.gravity_well.notes,"Mở quả cầu ở chỗ ngắm, trong tầm 13 m. Cầu hút kẻ địch trong vùng rộng vào tâm rồi nổ một lần, đánh cả vùng bằng sát thương Phép và đẩy chúng ra. Hồi chiêu dài."
+bestiary.skill.sky_blade.notes,"Chỉ huy bật nhảy tới chỗ ngắm, chém hai lưỡi khí đan chéo xuống. Lưỡi đầu đánh và làm choáng mọi kẻ địch trong vùng, lưỡi sau đánh thêm lần nữa."
+bestiary.skill.triple_dash.notes,"Lướt ba lần về phía con trỏ, mỗi lần đổi hướng theo chuột. Hai lần đầu chém hình quạt phía trước, lần cuối xoay một vòng. Không nhận sát thương khi đang lướt, và dừng lại khi đụng kẻ địch."
+bestiary.skill.blade_rain.notes,"Gọi kiếm hồn bay lên quanh Chỉ huy rồi đuổi theo con trỏ, chém kẻ địch chúng chạm vào. Nhấp chuột trái để phóng hết kiếm bay thẳng đi, mỗi kiếm đánh mỗi kẻ địch một lần. Chỉ huy đứng yên trong lúc điều khiển kiếm."
+bestiary.skill.tower_upgrade_arrow.notes,"Nâng ngay một Tháp cung ngẫu nhiên chưa đạt cấp 3, không tốn vàng. Mỗi cấp tháp bắn thêm một mũi tên mỗi loạt."
+bestiary.skill.tower_upgrade_cannon.notes,"Nâng ngay một Tháp pháo ngẫu nhiên chưa đạt cấp 3, không tốn vàng. Đạn to hơn và nổ rộng hơn."
+bestiary.skill.tower_wound.notes,"Mọi Tháp cung đều được. Quân trúng tên chịu thêm 5 / 10 / 20% sát thương từ mọi nguồn trong 3 giây theo cấp thẻ. Trúng lại thì làm mới thời gian, không cộng dồn."
+bestiary.skill.tower_frost.notes,Mọi Tháp pháo đều được. Quân trong vụ nổ bị làm chậm 10 / 20 / 30% trong 2 giây theo cấp thẻ.
 bestiary.currency.gold.desc,Vàng dùng để xây và nâng cấp công trình trong trận.
 bestiary.currency.gold.scope,"Chỉ dùng trong lượt chơi. Bắt đầu với 0 vàng, hết lượt thì mất."
 bestiary.currency.gold.sources,"Diệt quái, thử thách Hazard và bán công trình."
