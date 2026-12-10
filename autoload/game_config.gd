@@ -90,8 +90,8 @@ extends Node
 @export var hazard_event_step_max: float = 0.25
 ## After this many boss waves in a row without a fall, the next one has the event for certain.
 @export var hazard_event_max_misses: int = 3
-## On that certain wave the pair is also pulled in, whatever the hits and range, once the boss is
-## down to a share of its HP drawn between these two.
+## On that certain wave the hits are not needed once the boss is down to a share of its HP drawn
+## between these two: the commander only has to be within hazard_trigger_range.
 @export var hazard_pull_hp_min: float = 0.4
 @export var hazard_pull_hp_max: float = 0.75
 ## The commander must be this close to the boss, and have hit it this many times since it came

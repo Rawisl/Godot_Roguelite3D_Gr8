@@ -7,7 +7,7 @@ extends Node
 ## hazard_event_max_misses of them the event is certain. A fall puts the chance back.
 ## When the event is on and the commander (Frontline) has hit the arena boss hazard_trigger_hits
 ## times and stands within hazard_trigger_range of it, both fall into the Hazard room. On a certain
-## wave they also fall once the boss is down to a drawn share of its HP, whatever the hits and range.
+## wave the hits are not needed once the boss is down to a drawn share of its HP; the range still is.
 ## In the room:
 ## - The arena boss is taken off the arena (hidden, still, not a target). A copy of it fights in the
 ##   room with the same armor, core and phase, harder hits and faster swings.
@@ -295,7 +295,7 @@ func entry_refusal() -> StringName:
 	if ScreenManager.has_dialog() or get_tree().has_group(&"frees_cursor"):
 		return REASON_DIALOG
 	var flat := Vector2(commander.global_position.x - boss.global_position.x, commander.global_position.z - boss.global_position.z)
-	if flat.length() > GameConfig.hazard_trigger_range and not _forced and not is_pull_due():
+	if flat.length() > GameConfig.hazard_trigger_range and not _forced:
 		return REASON_FAR
 	if _room() == null:
 		return REASON_NO_ROOM

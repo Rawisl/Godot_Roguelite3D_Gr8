@@ -203,7 +203,7 @@ func test_pity() -> void:
 	trial.reset()
 
 
-## The certain wave pulls the pair in at the drawn HP, with no hits and from any range.
+## The certain wave pulls the pair in at the drawn HP with no hits, but only within range.
 func test_certain_pull() -> void:
 	var trial := _trial()
 	var interval := GameConfig.boss_wave_interval
@@ -221,9 +221,13 @@ func test_certain_pull() -> void:
 	boss.health.hp = floori(start_hp * GameConfig.hazard_pull_hp_min)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
+	assert_true(trial.is_pull_due() and not trial._entry_pending and not trial.is_active(), "A low boss does not pull from out of range")
+	boss.global_position = _commander.global_position + Vector3(3.0, 0.0, 0.0)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
 	await get_tree().process_frame
 	await get_tree().process_frame
-	assert_true(trial.is_active(), "A low boss pulls the pair in without hits or range")
+	assert_true(trial.is_active(), "In range, a low boss pulls the pair in without hits")
 	assert_true(is_equal_approx(trial.event_chance(), GameConfig.hazard_event_chance), "A fall puts the chance back")
 	_end_room_by_boss_death()
 	await get_tree().process_frame
