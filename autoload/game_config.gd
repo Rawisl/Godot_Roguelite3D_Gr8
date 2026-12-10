@@ -22,7 +22,7 @@ extends Node
 @export var cycle_flag_times: Array[float] = [0.0, 65.0, 130.0, 195.0]
 @export var cycle_clear_ratio: float = 0.9
 ## Warning before a flag that comes early, and before the boss once the last flag is cleared.
-@export var cycle_early_warning: float = 3.0
+@export var cycle_early_warning: float = 10.0
 @export var cycle_boss_warning: float = 5.0
 ## Longest wait the clock gives one flag (or the boss). Without it the seconds an early clear saves
 ## pile onto the next flag and the countdown keeps growing.
