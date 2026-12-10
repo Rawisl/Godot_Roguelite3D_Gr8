@@ -376,6 +376,22 @@ func leave() -> void:
 	_emit_left()
 
 
+## No cinematic: the screen slowly turns white where it is, then left_room is emitted. The tutorial
+## replay and the training room leave this way.
+func fade_to_white(time := 0.9) -> void:
+	if _leaving:
+		return
+	_leaving = true
+	glanced_back.emit()
+	var fade := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	fade.tween_property(_white, "color:a", 1.0, time)
+	await fade.finished
+	if not is_inside_tree():
+		return
+	await get_tree().create_timer(0.18).timeout
+	_emit_left()
+
+
 ## Cuts the exit short once the fox has set off towards skip_from_marker: the shopkeeper appears
 ## behind him and kicks him out, the doors fly open, he is pulled straight through them like a
 ## skydiver, the camera rushes after him into the light and left_room is emitted.

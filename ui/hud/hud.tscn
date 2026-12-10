@@ -46,6 +46,7 @@
 [ext_resource type="PackedScene" path="res://ui/hud/parts/tutorial_spotlight.tscn" id="61_spot"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/hazard_intro.tscn" id="62_hzintro"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/tutorial_done.tscn" id="63_tutdone"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/skill_kinds_card.tscn" id="65_kinds"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/hazard_guide_button.tscn" id="64_hzguide"]
 [ext_resource type="PackedScene" path="res://ui/world/skill_aim_marker.tscn" id="65_skillaim"]
 [ext_resource type="Script" path="res://ui/world/enemy_route.gd" id="66_route"]
@@ -432,6 +433,9 @@ speed_button = NodePath("../SpeedButtons")
 layout_mode = 1
 
 [node name="TutorialDone" parent="Root" instance=ExtResource("63_tutdone")]
+layout_mode = 1
+
+[node name="SkillKindsCard" parent="Root" instance=ExtResource("65_kinds")]
 layout_mode = 1
 
 [node name="WeaponOverlay" type="Control" parent="Root" unique_id=936034870]

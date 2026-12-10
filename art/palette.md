@@ -142,6 +142,13 @@ Hào quang là vòng dưới chân, không phải viền, nên quân vừa tồn
 | slot_ring_focus | `#EBA847` | Ô mà vòng chọn sẽ mở (dày và phát sáng), cùng màu ô đang chọn để xây | `art/materials/slot_ring.tres` (`selected_color`) |
 | slot_beam | `#EBA847`, cộng màu, đậm 55% ở chân rồi mờ hết ở đỉnh 4 m | Cột sáng trên ô tường còn trống, hiện cùng vòng ô khi còn lượt xây ở PREP đầu, thở nhẹ 0,45 nhịp/giây (đứng yên khi Reduced motion). Cùng màu `slot_ring_focus` để đọc là "chỗ xây" | `art/materials/slot_beam.tres` (`beam_color`) |
 | start_wave_unused_note | chữ `#FFFFFF`, nền `#000000` 82% | Ghi chú giữa màn hình khi bấm vào wave mà còn lượt xây chưa dùng: mỗi ý một dòng, tắt khi bấm chỗ khác hoặc sau 3 giây | `ui/hud/parts/start_wave_button.tscn` (`Note`, `Note/Text`) |
+| phone_weapon_rim | `#FFFFFF`, dày 3 px | Viền ô vũ khí trong bảng nhân vật trên điện thoại, để người chơi thấy có thể bấm vào đổi kiếm | `ui/panels/character_panel.gd` (`phone_weapon_rim`) |
+| training_yard_line | `#FFC83D` 85% | Viền ô vuông giới hạn người chơi trong phòng tập | `levels/training/training_room.tscn` (`yard_line`) |
+| training_damage_panel | nền `#0D0F13` 78%, viền `#F7E4BF` 45%, chữ `#F2EFE6` | Bảng "Sát thương lên bia" trong phòng tập | `ui/training/training_hud.tscn` (`meter`), `training_hud.gd` (`row_color`) |
+| training_board | nền `#3F342C` 97%, viền `#F7E4BF` | Bảng chọn kỹ năng và hộp chọn ô trong phòng tập, cùng kiểu bảng lò rèn/cửa hàng; nút dùng tấm vàng của `stall_button.tscn` | `ui/training/training_hud.tscn` (`window`) |
+| training_focus | `#F2EFE6` | Viền focus bàn phím trên nút kỹ năng và nút chọn ô của phòng tập | `ui/training/training_hud.gd` (`focus_color`) |
+| training_unlocked_dialog | nền `#3F342C` 97%, viền `#F7E4BF`, dải đầu đen 18%, huy hiệu `#1C1F26` viền `#C99A3D`, tiêu đề `#FFEDB8` | Hộp thoại "Đã mở Phòng tập" sau hướng dẫn đầu tiên, cùng khung gỗ và nút vàng của lò rèn/cửa hàng | `ui/hud/parts/training_unlocked_dialog.tscn` |
+| credits_team_card | nền `#1A120B` 55%, mép trên `#C9502F`, chữ vai trò `#E8C25A` | Thẻ thành viên (vai trò trên tên) trong màn Ghi công | `ui/screens/credits.gd` (`card_color`, `card_edge`, `role_color`) |
 | min_range_zone | `#FF9A2E` 25% alpha | Đĩa tô mờ trong vùng cấm `min_range` của tháp (Cannon), hiện cùng vòng tầm khi xem trước lúc xây và khi chọn tháp. Cam cảnh báo (cùng `ui_alert_t2`), không dùng đỏ vì đỏ chỉ dành cho telegraph | `art/materials/min_range_zone.tres` |
 | min_range_edge | `#FF9A2E` 80% alpha | Vành ở bán kính `min_range` | `art/materials/min_range_edge.tres` |
 | gold | `#FFC83D` | Gold, phần thưởng |

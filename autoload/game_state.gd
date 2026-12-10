@@ -238,15 +238,22 @@ func _on_run_ended(end_type: StringName, summary: Dictionary) -> void:
 		await outro.play(fortress)
 		if get_tree().current_scene != battlefield or current != AppState.RUN:
 			return
+	if bool(summary.get("training", false)):
+		change_state(AppState.MAIN_MENU)
+		return
 	if bool(summary.get("tutorial", false)):
 		_end_tutorial_run(end_type)
 		return
 	change_state(AppState.RUN_END, null, play_defeat_outro)
 
 ## The tutorial run leaves no result: finished (or skipped) it loads the real run, lost it loads
-## the tutorial again, left from the pause menu it goes back to the menu.
+## the tutorial again, left from the pause menu it goes back to the menu. A replay from the menu
+## always goes back to the menu.
 func _end_tutorial_run(end_type: StringName) -> void:
-	change_state(AppState.MAIN_MENU if end_type == &"ABANDONED" else AppState.RUN_LOADING)
+	var replay := RunLoader.tutorial_is_replay or RunLoader.tutorial_to_menu
+	RunLoader.tutorial_is_replay = false
+	RunLoader.tutorial_to_menu = false
+	change_state(AppState.MAIN_MENU if replay or end_type == &"ABANDONED" else AppState.RUN_LOADING)
 
 ## Lets F6 on any screen start from the matching state.
 func _sync_with_current_scene() -> void:

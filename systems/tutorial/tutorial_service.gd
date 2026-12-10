@@ -316,6 +316,7 @@ func finish() -> void:
 	if not is_active():
 		return
 	SaveManager.mark_tutorial_done()
+	SaveManager.mark_training_unlocked()
 	_set_step(OFF)
 	var run_state := get_tree().get_first_node_in_group(&"run_state")
 	if run_state != null and run_state.has_method(&"end_run"):

@@ -24,14 +24,17 @@ extends Control
 ## Distance from the screen edge of a hole whose world place is off screen.
 @export var edge_margin := 300.0
 ## How fast the hole slides to a new target (higher is faster).
-@export var follow_speed := 4.0
+@export var follow_speed := 6.0
 ## How fast the dim fades in and out (share of the full dim a second).
 @export var fade_speed := 2.5
 ## How long, in real seconds, the character panel stays open before closing it counts as read.
 @export var read_time := 0.6
 ## Real seconds after the ring round a stall window has come to rest before its row or button is
 ## ringed: the window is lit first, then the place inside it.
-@export var inner_delay := 0.5
+@export var inner_delay := 0.0
+## Pixels from where the ring rests at which it already reads as still: the slide eases out, so
+## its last pixels take long while nothing seems to move.
+@export var rest_slack := 48.0
 
 @export var start_button: Control
 @export var speed_buttons: Control
@@ -285,7 +288,8 @@ func _inner_ready(panel: Control) -> bool:
 		_window = panel
 		_window_at = -1.0
 	var want := _window_of(panel).grow(padding)
-	var still := _strength >= 1.0 and _hole.position.distance_to(want.position) < 1.0 			and _hole.size.distance_to(want.size) < 1.0
+	var still := _strength >= 0.8 and _hole.position.distance_to(want.position) < rest_slack \
+			and _hole.size.distance_to(want.size) < rest_slack
 	if not still:
 		_window_at = -1.0
 		return false

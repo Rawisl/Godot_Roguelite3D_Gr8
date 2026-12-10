@@ -6,8 +6,6 @@ const WALK := [&"move_left", &"move_right", &"move_up", &"move_down"]
 const SKILLS := [&"skill_1", &"skill_2", &"skill_3"]
 const RIM := Color("#e5c381")
 const PLATE := Color(0.09, 0.075, 0.065, 0.68)
-const TOOLS := [&"slot_highlight_toggle", &"character_status"]
-const WOOD_THEME := preload("res://ui/screens/wood_theme_vi.tres")
 const COMMANDER := preload("res://entities/commander/commander.gd")
 ## The skill stick round the held button: its ring and knob radius and the knob's travel in design
 ## pixels, as wide as the walking stick so a small push does not swing the aim. The knob's push maps
@@ -53,8 +51,6 @@ var _body: ScrollContainer
 var _dash_seconds := 0
 var _pause := Vector2.ZERO
 var _more := Vector2.ZERO
-var _tools := GridContainer.new()
-var _grid_button: Button
 var _status_layout: Dictionary[Control, Transform2D] = {}
 var _axis := Vector2.ZERO
 var _factor := 1.0
@@ -110,21 +106,6 @@ func _ready() -> void:
 		var control := get_parent().get_node(part) as Control
 		_status_layout[control] = control.get_transform()
 	_style_speed()
-	_tools.columns = 2
-	_tools.theme = WOOD_THEME
-	_tools.hide()
-	add_child(_tools)
-	for action: StringName in TOOLS:
-		var button := Button.new()
-		button.text = "phone." + String(action)
-		if action == &"slot_highlight_toggle":
-			_grid_button = button
-		button.focus_mode = Control.FOCUS_NONE
-		button.custom_minimum_size = Vector2(310, 108)
-		button.add_theme_font_size_override("font_size", 38)
-		_style_tool(button)
-		button.pressed.connect(_tool_pressed.bind(action))
-		_tools.add_child(button)
 	resized.connect(_layout)
 	visibility_changed.connect(_reset)
 	EventBus.pause_changed.connect(_reset.unbind(1))
@@ -170,7 +151,7 @@ func _layout() -> void:
 	_cancel_at = at.call(0.76, 0.40 if not portrait else 0.60)
 	_pause = at.call(0.967 if not portrait else 0.923, 0.082 if not portrait else 0.043)
 	_more = _pause - Vector2(1.02 * unit, 0)
-	# Same disc size as pause and the tools button: 47 px radius at _factor 1.
+	# Same disc size as pause and the character button: 47 px radius at _factor 1.
 	_place($"../SpeedButtons", _more - Vector2(1.02 * unit, 0), 94.0 * _factor)
 	_place($"../HazardHud", _pause + Vector2(0, unit), 0.82 * unit)
 	var status_ratio := area.size.x * (0.49 if portrait else 0.215) / 529.0
@@ -207,9 +188,6 @@ func _layout() -> void:
 	var weapon_zoom := minf(0.92, minf(area.size.x * 0.88 / weapon_size.x, area.size.y * 0.78 / weapon_size.y))
 	weapon_center.pivot_offset = weapon_center.size * 0.5
 	weapon_center.scale = Vector2.ONE * weapon_zoom
-	_tools.scale = Vector2.ONE * unit / 132.0
-	_tools.reset_size()
-	_tools.position = Vector2(area.end.x - 0.12 * unit - _tools.size.x * _tools.scale.x, _pause.y + 0.52 * unit)
 	# Top right under the round buttons, newest first and growing down, clear of the fight in the
 	# middle.
 	var alerts := $"../AlertLayer" as AlertLayer
@@ -218,23 +196,7 @@ func _layout() -> void:
 	_toasts.global_position = Vector2(area.end.x - 0.12 * unit - _toasts.size.x * toast_scale, _pause.y + 0.62 * unit)
 	queue_redraw()
 
-## Tools menu rows: plain dark rectangles with the gold rim of the round buttons, no wood.
-func _style_tool(button: Button) -> void:
-	for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed"]:
-		var plate := StyleBoxFlat.new()
-		plate.bg_color = Color(PLATE, 0.86).lightened(0.24 if state in [&"pressed", &"hover_pressed"] else 0.0)
-		plate.border_color = RIM
-		plate.set_border_width_all(3)
-		plate.set_corner_radius_all(14)
-		plate.set_content_margin_all(18)
-		plate.anti_aliasing = true
-		button.add_theme_stylebox_override(state, plate)
-	button.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
-	for color: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_hover_pressed_color"]:
-		button.add_theme_color_override(color, Color("#f8e8cd"))
-	button.add_theme_constant_override(&"outline_size", 0)
-
-## The speed button joins pause and tools: a dark disc, gold rim and gold marks.
+## The speed button joins pause and the character button: a dark disc, gold rim and gold marks.
 func _style_speed() -> void:
 	var speed: Control = $"../SpeedButtons"
 	var cycle := speed.get_node("Cycle") as Button
@@ -247,9 +209,9 @@ func _style_speed() -> void:
 		disc.set_corner_radius_all(ceili(radius))
 		disc.anti_aliasing = true
 		cycle.add_theme_stylebox_override(state, disc)
-	speed.triangle_color = RIM
-	speed.triangle_outline = Color.TRANSPARENT
-	speed.triangle_height = 30.0
+	speed.mark_color = RIM
+	speed.mark_outline = Color.TRANSPARENT
+	speed.refresh()
 
 func _layout_drawer(area: Rect2, portrait: bool) -> void:
 	var width := area.size.x * (0.73 if portrait else 0.32)
@@ -320,9 +282,10 @@ func _draw() -> void:
 	_disc(_pause, 47, &"pause")
 	for x in [-15, 5]:
 		draw_rect(Rect2(_pause + Vector2(x, -18) * _factor, Vector2(10, 36) * _factor), RIM)
-	_disc(_more, 47, &"tools")
-	for x in [-20, 0, 20]:
-		draw_circle(_more + Vector2(x, 0) * _factor, 5.5 * _factor, RIM, true, -1, true)
+	# The character button, as on PC: a head over shoulders opens the character panel.
+	_disc(_more, 47, &"character_status")
+	draw_circle(_more + Vector2(0, -10) * _factor, 11 * _factor, RIM, true, -1, true)
+	draw_arc(_more + Vector2(0, 21) * _factor, 19 * _factor, PI, TAU, 24, RIM, 7 * _factor, true)
 
 func _cooldown_changed(id: StringName, remaining: float, _total: float) -> void:
 	if id == &"dodge":
@@ -330,7 +293,7 @@ func _cooldown_changed(id: StringName, remaining: float, _total: float) -> void:
 		queue_redraw()
 
 func _disc(center: Vector2, radius: float, action: StringName) -> void:
-	var lit := _fingers.values().has(action) or (action == &"tools" and _tools.visible)
+	var lit := _fingers.values().has(action)
 	draw_circle(center, radius * _factor, PLATE.lightened(0.24) if lit else PLATE, true, -1, true)
 	draw_arc(center, radius * _factor, 0, TAU, 48, RIM, 3 * _factor, true)
 
@@ -340,7 +303,7 @@ func _region(point: Vector2) -> StringName:
 	if point.distance_to(_pause) <= 61 * _factor:
 		return &"pause"
 	if point.distance_to(_more) <= 61 * _factor:
-		return &"tools"
+		return &"character_status"
 	if point.distance_to(_dash) <= 70 * _factor:
 		return &"dodge"
 	if point.distance_to(_cry) <= 64 * _factor:
@@ -380,11 +343,6 @@ func _gui_input(event: InputEvent) -> void:
 	match action:
 		&"pause":
 			GameState.open_pause()
-		&"tools":
-			var selection := get_tree().get_first_node_in_group(&"selection_controller") as SelectionController
-			if selection != null:
-				_grid_button.text = "phone.show_grid" if selection.rings_hidden else "phone.hide_grid"
-			_tools.visible = not _tools.visible
 		&"walk":
 			_move(event.position)
 		&"interact":
@@ -406,13 +364,6 @@ func _gui_input(event: InputEvent) -> void:
 		_:
 			_press_action(action)
 	queue_redraw()
-
-func _tool_pressed(action: StringName) -> void:
-	_tools.hide()
-	queue_redraw()
-	if TimeManager.is_paused or ScreenManager.has_dialog():
-		return
-	_press_action(action)
 
 func _animate_swap(fraction: float) -> void:
 	if _weapon_tween:
@@ -548,7 +499,6 @@ func _set_axis(axis: Vector2) -> void:
 	queue_redraw()
 
 func _reset() -> void:
-	_tools.hide()
 	_end_aim()
 	if _weapon_tween:
 		_weapon_tween.kill()

@@ -3,6 +3,33 @@ hud.wave,Wave
 hud.gold,Vàng
 hud.cast_bar,Thi triển
 menu.play,Chơi
+menu.replay_tutorial,Chơi lại hướng dẫn
+menu.training,Phòng tập
+menu.training_locked,Mở sau khi hoàn thành hướng dẫn.
+training.unlocked.title,Đã mở Phòng tập
+training.unlocked.body,"Phòng tập đã được mở ở menu chính. Hãy dùng phòng tập để luyện kỹ năng: chọn kỹ năng bất kỳ, đặt vào ô và thử lên bia xương.
+
+Bạn muốn quay về sảnh hay tiếp tục khám phá?"
+training.unlocked.explore,Tiếp tục khám phá
+training.unlocked.lobby,Về sảnh
+training.skills,Chọn kỹ năng
+training.leave,Rời phòng tập
+training.board.title,Thử kỹ năng
+training.board.lead,"Bấm một kỹ năng để mở các cấp, chọn cấp rồi chọn ô để đặt vào."
+training.skill_level,{name} · cấp {level}
+training.ask,Đặt {name} cấp {level} vào ô nào?
+training.slot,Ô {slot}
+training.empty,Trống
+training.cancel,Hủy
+training.damage.title,Sát thương lên bia
+training.damage.empty,"Đánh bia xương để xem sát thương của từng kỹ năng."
+training.level,Cấp {level}
+training.damage.total,Tổng ST
+training.damage.per_second,Tổng ST/s
+training.damage.dps,DPS
+training.damage.sword,Đòn kiếm
+training.damage.other,Khác
+training.damage.reset,Đếm lại
 menu.skip_hint,Bấm phím bất kỳ để bỏ qua
 menu.meta_shop,Cửa hàng
 menu.settings,Cài đặt
@@ -466,6 +493,18 @@ tutorial.speed.action,Tăng tốc trận đánh
 tutorial.speed.where,"Bấm nút tam giác ở góc trên bên phải.\nMỗi lần bấm đổi x1, x2, x3.\nĐợt nào dễ thì cho chạy nhanh."
 tutorial.speed_back.action,Trả về tốc độ x1
 tutorial.speed_back.where,"Bấm nút tốc độ thêm vài lần tới khi về x1.\nVề x1 để học tiếp không bị vội.\nKhi chơi thật, đợt dễ cứ cho chạy nhanh."
+tutorial.kinds.kicker,Hướng dẫn
+tutorial.kinds.title,Các loại thẻ kỹ năng
+tutorial.kinds.lead,"Ngăn ở cạnh dưới màn hình bán bốn loại thẻ. Chữ C, B, A, S trên thẻ là độ hiếm, S là hiếm nhất.\nMua lại một thẻ đã có thì thẻ đó lên cấp, tối đa cấp 3."
+tutorial.kinds.active.title,Kỹ năng chủ động
+tutorial.kinds.active.body,"Chiêu đánh: chém, ném bom, lướt...\nChiếm 1 trong 3 ô kỹ năng.\nBấm để dùng, dùng xong phải chờ hồi chiêu."
+tutorial.kinds.passive.title,Kỹ năng bị động
+tutorial.kinds.passive.body,"Luôn có tác dụng, không cần bấm: hút máu, giáp...\nChiếm 1 trong 3 ô bị động."
+tutorial.kinds.stat.title,Chỉ số
+tutorial.kinds.stat.body,"Cộng thẳng vào chỉ huy: máu tối đa, sát thương kỹ năng...\nKhông chiếm ô, cộng dồn tối đa 3 lần."
+tutorial.kinds.tower.title,Thẻ tháp
+tutorial.kinds.tower.body,"Nâng cấp tháp hoặc thêm hiệu ứng cho tháp.\nChỉ xuất hiện khi đã xây loại tháp đó."
+tutorial.kinds.go,Đã hiểu
 tutorial.skill.action,Mua kỹ năng
 tutorial.skill.where,"Mở ngăn ở cạnh dưới màn hình rồi chọn một thẻ.\nThẻ đầu tiên miễn phí, sau đó trả bằng vàng."
 tutorial.use_skill.action,Dùng kỹ năng vừa mua
@@ -507,6 +546,8 @@ tutorial.key.speed,Đổi tốc độ
 tutorial.done.title,Hoàn thành hướng dẫn
 tutorial.done.body,"Bạn đã nắm đủ cách chơi.\nTrận chính bắt đầu lại từ đợt 1.\nThành, vàng và kỹ năng đều làm mới."
 tutorial.done.go,Vào trận chính
+tutorial.done.go_menu,Về menu chính
+tutorial.done.body_replay,"Bạn đã ôn lại đủ cách chơi.\nBấm nút dưới để quay về menu chính."
 tutorial.done.keys,Phím tắt nên nhớ
 tutorial.key.move,Di chuyển
 tutorial.key.attack,Chém
@@ -602,11 +643,12 @@ credits.by.team_ai,"Nhóm phát triển, dựng bằng Tripo 3D và Hyper3D"
 credits.by.team,Nhóm phát triển
 credits.item.menu_room,"Phòng quán ở menu chính: model, texture đá, gỗ và mái"
 credits.item.arena,"Map arena: tường thành, cổng, bầu trời, shader nền đất và đá"
-credits.role.player,"Chỉ huy, chiến đấu, vũ khí, backend"
-credits.role.enemy,"Quân địch, boss, wave, kết thúc run"
-credits.role.tower,"Tower, Fortress, xây dựng, kinh tế, save"
-credits.role.ui,"Giao diện, màn hình, tutorial, đồng bộ"
-credits.role.art,"Map, model, hoạt ảnh, hiệu ứng, âm thanh"
+credits.role.mentor,Mentor ZPS
+credits.role.pm,Project Manager
+credits.role.design,Game Design
+credits.role.dev,Developer
+credits.role.ui,UI / UX
+credits.role.art,Art & Asset
 credits.thanks,Cảm ơn bạn đã chơi!
 loading.failed.title,Chưa thể vào trận
 loading.failed.body,Không tải được màn chơi. Hãy bấm Chơi để thử lại.
@@ -1381,9 +1423,6 @@ phone.battle_cry,Khiêu khích
 phone.character_status,Nhân vật
 phone.emergency_repair,Sửa thành
 phone.hazard_enter,Vào thử thách
-phone.slot_highlight_toggle,Đánh dấu ô
-phone.hide_grid,Ẩn lưới trụ
-phone.show_grid,Hiện lưới trụ
 phone.show_ranges,Tầm trụ
 phone.camera_view,Góc nhìn
 phone.camera_recenter,Căn camera

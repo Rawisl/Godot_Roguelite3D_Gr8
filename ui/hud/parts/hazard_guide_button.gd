@@ -53,7 +53,7 @@ func _match_phone_style() -> void:
 		return
 	for state: StringName in [&"normal", &"hover", &"pressed", &"focus"]:
 		add_theme_stylebox_override(state, cycle.get_theme_stylebox(&"pressed" if state == &"pressed" else &"normal"))
-	var rim := speed_button.get(&"triangle_color") as Color
+	var rim := speed_button.get(&"mark_color") as Color
 	for color: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color"]:
 		add_theme_color_override(color, rim)
 
