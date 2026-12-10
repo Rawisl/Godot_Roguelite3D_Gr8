@@ -49,6 +49,13 @@ extends MeshInstance3D
 	set(value):
 		length_max = value
 		_rebuild()
+## Above 0 the lines start along a flat column behind the node instead of on the ring: spread over
+## this height (from the node's y up) at radius metres behind it, within +-x_spread across. The
+## Fox uses it for lines from its feet to its head.
+@export var column_height := 0.0:
+	set(value):
+		column_height = value
+		_rebuild()
 @export var random_seed := 1:
 	set(value):
 		random_seed = value
@@ -81,6 +88,8 @@ func build_mesh() -> ArrayMesh:
 		var x := rng.randf_range(-x_spread, x_spread)
 		var length := rng.randf_range(length_min, length_max)
 		var front := Vector3(x, -cos(a) * r, -sin(a) * r)
+		if column_height > 0.0:
+			front = Vector3(x, rng.randf() * column_height, -r)
 		var tail := front + Vector3(0.0, 0.0, -length)
 		var rand := rng.randf()
 		var base := verts.size()

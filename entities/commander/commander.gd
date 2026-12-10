@@ -103,7 +103,7 @@ const CAST_SKILLS := {
 	&"gravity_well": {"clip": ANIM_CAST_RAISE, "time": GravityWellSkill.FULL_TIME},
 	&"vortex_pull": {"clip": ANIM_CAST_RAISE, "clip_time": 0.5, "clip_to": CAST_RAISE_UP, "time": 0.5},
 	# Leaps up, cuts an X down at the target, backflips back onto the spot; only the clip moves.
-	&"sky_blade": {"clip": ANIM_SKY_BLADE, "clip_time": 1.5, "time": 1.55, "iframe": true, "leap": true},
+	&"sky_blade": {"clip": ANIM_SKY_BLADE, "clip_time": 1.2, "time": 1.25, "iframe": true, "leap": true},
 }
 
 const COMBO_ANIM_CLIPS: Array[StringName] = [
@@ -111,7 +111,7 @@ const COMBO_ANIM_CLIPS: Array[StringName] = [
 	&"melee/Melee_1H_Attack_Slice_Diagonal",
 	&"melee/Melee_Combo_Finisher"
 ]
-const COMBO_ANIM_SPEEDS: Array[float] = [2.0, 2.0, 1.0]
+const COMBO_ANIM_SPEEDS: Array[float] = [2.88, 2.88, 1.0]
 ## Second of the finisher clip where the blade crosses straight ahead; the clip is sped up so this
 ## lands on the strike. After the hit the rest of the clip (hold, feet back, sword back to guard)
 ## fills the recovery: feet are back by the end of the move lock, the sword by the attack lock.
@@ -217,7 +217,8 @@ var _spin_loop_left: float = 0.0
 var is_dodging: bool = false
 var _dodge_timer: float = 0.0
 var _dodge_cooldown_timer: float = 0.0
-var _dodge_glow: DodgeGlow
+var _dodge_trail: DodgeTrail
+var _foot_dust: FootDust
 var _dodge_dir: Vector3 = Vector3.ZERO
 var _is_backstep_dodge: bool = false
 
@@ -431,9 +432,12 @@ func _setup_town_and_revive() -> void:
 	town_state = TownState.new()
 	town_state.name = "TownState"
 	add_child(town_state)
-	_dodge_glow = DodgeGlow.new()
-	_dodge_glow.name = "DodgeGlow"
-	add_child(_dodge_glow)
+	_dodge_trail = DodgeTrail.new()
+	_dodge_trail.name = "DodgeTrail"
+	add_child(_dodge_trail)
+	_foot_dust = FootDust.new()
+	_foot_dust.name = "FootDust"
+	add_child(_foot_dust)
 	revive_state = CommanderRevive.new()
 	revive_state.name = "Revive"
 	add_child(revive_state)
@@ -717,7 +721,8 @@ func _update_cooldowns_and_timers(delta: float) -> void:
 		var total_cd := stats.dodge_cooldown if stats else 1.5
 		if _dodge_cooldown_timer == 0.0 or ceili(prev_cd) != ceili(_dodge_cooldown_timer):
 			EventBus.skill_cooldown_changed.emit(&"dodge", _dodge_cooldown_timer, total_cd)
-	_dodge_glow.set_active(_dodge_cooldown_timer > 0.0 and not is_dodging and not is_dead)
+	_dodge_trail.set_active(_dodge_recovering())
+	_foot_dust.set_moving(not is_dead and is_on_floor() and Vector2(velocity.x, velocity.z).length_squared() > 0.25)
 
 	if _battle_cry_cd_timer > 0.0:
 		var prev_cd := _battle_cry_cd_timer
@@ -1016,10 +1021,19 @@ func get_sword_middle() -> Vector3:
 ## when the model holds the top over the target), at the leap target's height. INF when there is
 ## no leap.
 func get_sky_blade_strike_point() -> Vector3:
-	var model := _aim_pivot.get_node_or_null(^"Model") as Node3D if _aim_pivot != null else null
-	if model == null or _leap_to == Vector3.INF:
+	var top := get_sky_blade_top()
+	if top == Vector3.INF:
 		return Vector3.INF
-	return Vector3(model.global_position.x, _leap_to.y, model.global_position.z)
+	return Vector3(top.x, _leap_to.y, top.z)
+
+
+## Where the leaping model holds the top of its leap, worked out from the leap and the body rather than
+## read from the model node, so a model that lags the clip (a frame hitch, a clip cut by a hit) cannot
+## put the cut at the body instead. INF when there is no leap.
+func get_sky_blade_top() -> Vector3:
+	if _aim_pivot == null or _leap_to == Vector3.INF or _leap_from == Vector3.INF:
+		return Vector3.INF
+	return _aim_pivot.global_position + SkyLeap.top(_leap_from, _leap_to)
 
 
 ## Sets a leaping cast to cut at the target (here when INF) pulled into SkyLeap's reach, the way
@@ -1569,11 +1583,13 @@ func _move_facing() -> Vector3:
 	return Vector3(velocity.x, 0.0, velocity.z).normalized()
 
 
-## Plays the run clip forwards. Left alone when it already runs.
+## Plays the run clip forwards, as fast as the commander's speed-up after a dash. Left alone when it
+## already runs at that rate.
 func _play_run() -> void:
-	if _anim_player.current_animation == ANIM_RUN and _anim_player.get_playing_speed() > 0.0:
+	var rate := GameConfig.dodge_recovery_speed_mult if _dodge_recovering() else 1.0
+	if _anim_player.current_animation == ANIM_RUN and is_equal_approx(_anim_player.get_playing_speed(), rate):
 		return
-	_anim_player.play(ANIM_RUN, 0.15)
+	_anim_player.play(ANIM_RUN, 0.15, rate)
 
 
 ## A camera's facing laid on the ground, zero when it looks straight up or down.
@@ -2051,7 +2067,13 @@ func apply_slow_status() -> bool:
 
 
 func get_move_speed() -> float:
-	return get_stat(&"move_speed", 6.0) * (1.0 - status.strength(StatusComponent.SLOW))
+	var speed := get_stat(&"move_speed", 6.0) * (1.0 - status.strength(StatusComponent.SLOW))
+	return speed * GameConfig.dodge_recovery_speed_mult if _dodge_recovering() else speed
+
+
+## True while the dodge recharges after a dash: the commander runs a little faster, with speed lines behind it.
+func _dodge_recovering() -> bool:
+	return _dodge_cooldown_timer > 0.0 and not is_dodging and not is_dead
 
 
 func _max_stun_duration() -> float:

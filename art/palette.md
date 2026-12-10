@@ -405,7 +405,8 @@ Màu loại thẻ (khung, dải nhãn; chủ động và bị động trùng mà
 | boss_roll_eye_halo | `#FF8C1F` (alpha 0,8, cộng sáng) | Quầng cam sáng sau mỗi mắt khi boss gầm, luôn quay về camera, hiện xuyên đầu để thấy được ở camera game (`boss_roll_eye_halo.tres`, chỉnh `falloff` cho độ mềm, kích thước ở `Halo` trong `centipede_fx.tscn`) |
 | boss_roll_eye_spark | `#8C0005` | Hạt đỏ đậm bay ra từ mắt khi mắt sáng (`boss_roll_eye_particle.tres`) |
 | boss_roll_body | `#A040FF` (`veil` và `rim` 0,12) | Lớp sáng tím trong suốt phủ cả thân khi boss bung ra (`boss_roll_body_glow.tres`), không viền |
-| commander_dodge_glow | `#A040FF` (cùng `boss_roll_body_glow.tres`) | Lớp sáng tím phủ thân chỉ huy trong lúc dodge hồi chiêu (`dodge_glow.gd`), chỉnh màu và độ dày ở material của boss |
+| commander_dodge_lines | `#FFFFFF` (alpha 0,8, cùng `boss_roll_speed_lines.tres`) | Nét tốc độ sau lưng chỉ huy từ chân tới đầu khi dodge hồi chiêu (`dodge_trail.gd`) |
+| commander_foot_dust | `#A88D63` (`env_dirt`, alpha 0,5) | Bụi nhẹ dưới chân chỉ huy khi di chuyển (`foot_dust.gd`, `dust_color`) |
 | boss_roll_line | `#FFFFFF` (alpha 0,8) | Nét tốc độ phía sau boss khi lăn (`boss_roll_speed_lines.tres`), không viền |
 | boss_spit_core_hot | `#E4FF8A` | Ánh sáng nhạt ở đầu luồng phun độc (đầu color ramp lõi, `hot_color` trong `boss_spit_*.tres`) |
 | boss_spit_core | `#3DCC1F` → `#1F8C14` | Lõi axit của luồng phun độc (color ramp node `Head/SpitEmitter/Core` trong `art/vfx/centipede_fx.tscn`), có ánh `#8CFF2E` ngay sau miệng |
