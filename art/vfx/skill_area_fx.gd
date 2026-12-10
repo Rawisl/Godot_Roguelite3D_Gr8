@@ -2278,6 +2278,14 @@ func cancel(kind: StringName, keep_after := INF) -> void:
 			_effects.remove_at(i)
 
 
+## Ends every impact frame on screen now, as when the game is paused under a cutscene and
+## _process would never reach their end.
+func end_impacts() -> void:
+	for fx in _effects:
+		if fx.get("impact") != null:
+			_end_impact(fx)
+
+
 ## Removes every effect at once, at the start of a run.
 func clear() -> void:
 	for fx in _effects:
