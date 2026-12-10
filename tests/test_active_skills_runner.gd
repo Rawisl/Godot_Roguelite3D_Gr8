@@ -1082,7 +1082,7 @@ func test_swing_step() -> void:
 
 func test_lunge() -> void:
 	print("
-[GROUP] A swing lunges at a target up to 15 m away: the cursor's first, else the one ahead")
+[GROUP] A swing finds a target up to 15 m away (on the way to the cursor, at the cursor, else ahead) and lunges at most 1 m")
 	var commander := _new_commander()
 	commander.aim_dir = Vector3.RIGHT
 	var ahead := _new_enemy(GRUNT, Vector3(10.0, 0, 0))
@@ -1091,21 +1091,42 @@ func test_lunge() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	var reach: float = commander.get_stat(&"sword_range", 2.2) - commander.stats.sword_step_reach_cut
+	var lunge_max: float = commander.stats.sword_lunge_max
 	commander.aim_point = Vector3(0.0, 0, 8.0)
 	commander._start_attack(1)
 	var hit_point: Vector3 = by_cursor.get_flat_hit_point(commander.global_position) - commander.global_position
 	hit_point.y = 0.0
 	assert_true(commander._attack_strike_dir.is_equal_approx(hit_point.normalized())
-			and is_equal_approx(commander._shift_velocity.length(), hit_point.length() - reach + commander.stats.sword_step_margin),
-			"with the cursor on an enemy the swing turns to it and runs the gap (%.1f m)" % commander._shift_velocity.length())
+			and is_equal_approx(commander._shift_velocity.length(), lunge_max),
+			"with the cursor on an enemy 8 m away the swing turns to it and runs only %.1f m (%.1f m)" % [lunge_max, commander._shift_velocity.length()])
 	assert_true(commander._strike_timer >= commander._shift_duration - 0.0001 and commander._attack_timer > commander._strike_timer,
 			"the strike waits for the arrival")
 	commander._end_attack()
 	commander._stop_shift()
+	var in_the_way := _new_enemy(GRUNT, Vector3(0.5, 0, 5.0))
+	await get_tree().physics_frame
+	commander._start_attack(1)
+	var way_point: Vector3 = in_the_way.get_flat_hit_point(commander.global_position) - commander.global_position
+	way_point.y = 0.0
+	assert_true(commander._attack_strike_dir.is_equal_approx(way_point.normalized()),
+			"an enemy standing on the way to the cursor comes first, the nearest one")
+	commander._end_attack()
+	commander._stop_shift()
+	in_the_way.free()
+	await get_tree().physics_frame
 	commander.aim_point = Vector3.INF
 	commander._start_attack(1)
-	assert_true(commander._attack_strike_dir.is_equal_approx(Vector3.RIGHT) and commander._shift_velocity.length() > 5.0,
-			"with no cursor it lunges at the enemy ahead, 10 m away (%.1f m)" % commander._shift_velocity.length())
+	assert_true(commander._attack_strike_dir.is_equal_approx(Vector3.RIGHT) and is_equal_approx(commander._shift_velocity.length(), lunge_max),
+			"with no cursor it turns to the enemy ahead, 10 m away, and lunges %.1f m (%.1f m)" % [lunge_max, commander._shift_velocity.length()])
+	commander._end_attack()
+	commander._stop_shift()
+	ahead.global_position = Vector3(2.6, 0, 0)
+	await get_tree().physics_frame
+	commander._start_attack(1)
+	var near_point: Vector3 = ahead.get_flat_hit_point(commander.global_position) - commander.global_position
+	near_point.y = 0.0
+	assert_true(is_equal_approx(commander._shift_velocity.length(), near_point.length() - reach + commander.stats.sword_step_margin),
+			"an enemy within reach plus 1 m gets just the gap (%.1f m)" % commander._shift_velocity.length())
 	commander._end_attack()
 	commander._stop_shift()
 	ahead.free()

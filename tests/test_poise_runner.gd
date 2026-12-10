@@ -275,7 +275,7 @@ func test_commander_rhythm() -> void:
 	assert_true(c._shift_timer > 0.0 and is_equal_approx(c._shift_velocity.length(), c.SWORD_STEP_MIN), "An enemy already in reach: the step stays the minimum")
 	c._interrupt_attack()
 	g.free()
-	# Past the reach less 0.2 m: the swing lunges (up to sword_lunge_range) and brings the enemy
+	# Past the reach less 0.2 m: the swing lunges (at most sword_lunge_max) and brings the enemy
 	# sword_step_margin inside that; inside it only the minimum step.
 	assert_true(is_equal_approx(c.stats.sword_step_reach_cut, 0.2), "Only an enemy 0.2 m inside the reach stops the step")
 	var reach: float = c.get_stat(&"sword_range", 2.2) - c.stats.sword_step_reach_cut
@@ -303,7 +303,7 @@ func test_commander_rhythm() -> void:
 		await get_tree().physics_frame
 		await get_tree().physics_frame
 		c._start_attack(case[0])
-		var want: float = maxf(float(case[1]) + margin, c.SWORD_STEP_MIN) if float(case[1]) > 0.0 else c.SWORD_STEP_MIN
+		var want: float = clampf(float(case[1]) + margin, c.SWORD_STEP_MIN, c.stats.sword_lunge_max) if float(case[1]) > 0.0 else c.SWORD_STEP_MIN
 		var got: float = c._shift_velocity.length() if c._shift_timer > 0.0 else 0.0
 		assert_true(absf(got - want) < 0.02, "Hit %d, enemy %.2f m past the reach less 0.2 m: steps %.2f m (%.2f)" % [case[0], case[1], want, got])
 		c._interrupt_attack()

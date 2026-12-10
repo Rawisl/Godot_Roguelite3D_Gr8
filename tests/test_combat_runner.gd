@@ -150,7 +150,7 @@ func test_character_stats() -> void:
 	assert_true(stats.sword_damage == 20, "sword_damage == 20")
 	assert_true(stats.sword_damage_type == Enums.DamageType.SLASH, "sword_damage_type == SLASH")
 	assert_true(is_equal_approx(stats.sword_range, 2.2), "sword_range == 2.2 m")
-	assert_true(is_equal_approx(stats.sword_arc_deg, 120.0), "sword_arc_deg == 120.0 deg")
+	assert_true(is_equal_approx(stats.sword_arc_deg, 90.0), "sword_arc_deg == 90.0 deg, as wide as hit 3")
 	assert_true(stats.sword_max_targets == 3, "sword_max_targets == 3")
 	assert_true(is_equal_approx(stats.attack_interval, 0.39), "attack_interval == 0.39 s")
 	assert_true(is_equal_approx(stats.combo_hit3_mult, 1.5), "combo_hit3_mult == 1.5")

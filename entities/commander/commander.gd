@@ -398,6 +398,8 @@ func _setup_slash_trails() -> void:
 	var trails := find_child("FoxSlashTrails", true, false)
 	if trails != null and trails.has_method(&"set_skill_hidden"):
 		_slash_trails = trails
+	if _slash_trails != null and stats != null and _slash_trails.has_method(&"set_hit_shape"):
+		_slash_trails.call(&"set_hit_shape", get_stat(&"sword_range", 2.2), stats.sword_arc_deg, COMBO_HIT3_ARC_DEG)
 
 
 func _setup_emergency_repair() -> void:
@@ -1697,7 +1699,7 @@ func _start_attack(hit_index: int) -> void:
 		var to := target.get_flat_hit_point(global_position) - global_position
 		to.y = 0.0
 		var reach := get_stat(&"sword_range", 2.2) - stats.sword_step_reach_cut
-		var lunge := minf(to.length() - reach + stats.sword_step_margin, stats.sword_lunge_range)
+		var lunge := minf(to.length() - reach + stats.sword_step_margin, stats.sword_lunge_max)
 		if to.length() > reach and lunge > step:
 			# Turn to the target and run at it; the strike waits for the arrival.
 			step = lunge
@@ -1706,14 +1708,21 @@ func _start_attack(hit_index: int) -> void:
 			_aim_pivot.rotation.y = atan2(_attack_strike_dir.x, _attack_strike_dir.z)
 			_strike_timer = maxf(_strike_timer, step_time)
 			_attack_timer = maxf(_attack_timer, _strike_timer + LUNGE_RECOVERY)
+	if stats != null:
+		# No swing moves the commander further than a lunge may.
+		step = minf(step, maxf(stats.sword_lunge_max, SWORD_STEP_MIN))
+		# The slash marks lie on the area the swing hits.
+		if _slash_trails != null and _slash_trails.has_method(&"set_hit_shape"):
+			_slash_trails.call(&"set_hit_shape", get_stat(&"sword_range", 2.2), stats.sword_arc_deg, COMBO_HIT3_ARC_DEG)
 	if step > 0.0:
 		_start_shift(_attack_strike_dir, step, step_time)
 
 	_play_attack_animation(current_combo_hit)
 
 
-## The enemy a swing lunges at: the one nearest the cursor within sword_lunge_cursor_radius of it, else
-## the nearest one in the cone round the way the commander faces, all within sword_lunge_range. Null when
+## The enemy a swing lunges at: the nearest one on the way to the cursor, else the one nearest the cursor
+## within sword_lunge_cursor_radius of it, else the nearest one in the cone round the way the commander
+## faces, all within sword_lunge_range. Null when
 ## there is none (or no cursor point and nobody ahead).
 func _lunge_target() -> Enemy:
 	if stats == null or not is_inside_tree() or stats.sword_lunge_range <= 0.0:
@@ -1729,6 +1738,9 @@ func _lunge_target() -> Enemy:
 			candidates.append(enemy)
 	var best: Enemy = null
 	if aim_point != Vector3.INF:
+		best = _lunge_lane_target(candidates)
+		if best != null:
+			return best
 		var best_gap: float = stats.sword_lunge_cursor_radius
 		for enemy in candidates:
 			var gap := Vector2(enemy.global_position.x - aim_point.x, enemy.global_position.z - aim_point.z).length()
@@ -1746,6 +1758,31 @@ func _lunge_target() -> Enemy:
 		var to := enemy.get_flat_hit_point(global_position) - global_position
 		to.y = 0.0
 		if facing.angle_to(to) <= cone and to.length() < best_dist:
+			best_dist = to.length()
+			best = enemy
+	return best
+
+
+## The enemy nearest the commander among the candidates standing on the way to the cursor: within
+## sword_lunge_lane_width of the line to it, ahead of the commander and not past the cursor. Null when the
+## way is clear.
+func _lunge_lane_target(candidates: Array[Enemy]) -> Enemy:
+	var lane := Vector3(aim_point.x - global_position.x, 0.0, aim_point.z - global_position.z)
+	var lane_length := lane.length()
+	if lane_length < 0.01:
+		return null
+	var lane_dir := lane / lane_length
+	var best: Enemy = null
+	var best_dist: float = INF
+	for enemy in candidates:
+		var to := enemy.get_flat_hit_point(global_position) - global_position
+		to.y = 0.0
+		var along := to.dot(lane_dir)
+		if along <= 0.0 or along > lane_length:
+			continue
+		if (to - lane_dir * along).length() > stats.sword_lunge_lane_width:
+			continue
+		if to.length() < best_dist:
 			best_dist = to.length()
 			best = enemy
 	return best

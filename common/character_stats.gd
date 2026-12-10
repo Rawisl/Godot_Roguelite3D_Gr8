@@ -26,7 +26,7 @@ const MAX_INT := 9223372036854775807
 @export var sword_damage: int = 20
 @export var sword_damage_type: Enums.DamageType = Enums.DamageType.SLASH
 @export var sword_range: float = 2.2
-@export var sword_arc_deg: float = 120.0
+@export var sword_arc_deg: float = 90.0
 @export var sword_max_targets: int = 3
 ## Height of the sword's hit volume and the height of its middle above the commander's feet.
 @export var sword_hit_height: float = 1.5
@@ -50,11 +50,15 @@ const MAX_INT := 9223372036854775807
 ## twice that far still gets the longest step; with nobody that near ahead it does not step.
 @export var sword_step_margin: float = 0.1
 @export var sword_step_reach_cut: float = 0.2
-## A swing also lunges at a target up to sword_lunge_range metres away: the enemy nearest the cursor
-## (within sword_lunge_cursor_radius of it), else the nearest one within sword_lunge_cone_deg of the way
-## the commander faces. It runs there at sword_lunge_speed metres a second, easing in and out, and the
+## A swing also looks for a target up to sword_lunge_range metres away: the enemy nearest the commander
+## among those standing on the way to the cursor (within sword_lunge_lane_width of the line to it, up to
+## the cursor), else the enemy nearest the cursor (within sword_lunge_cursor_radius of it), else the
+## nearest one within sword_lunge_cone_deg of the way the commander faces. It turns to it and runs at it
+## at sword_lunge_speed metres a second, easing in and out, but at most sword_lunge_max metres, and the
 ## swing lands as it arrives. A lunge longer than the plain step replaces it.
 @export var sword_lunge_range: float = 15.0
+@export var sword_lunge_max: float = 1.0
+@export var sword_lunge_lane_width: float = 1.0
 @export var sword_lunge_speed: float = 45.0
 @export var sword_lunge_cursor_radius: float = 3.0
 @export var sword_lunge_cone_deg: float = 40.0
