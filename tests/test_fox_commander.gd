@@ -64,36 +64,82 @@ func _run_checks(knight: Node3D) -> void:
 	_check("fox faces +Z like the knight (sword tip z %.2f)" % tip, tip > 1.0)
 	model.free()
 
-	# Slash trails: reduced flashing hides all three through the shader's opacity, then they come back.
+	# Slash trails: reduced flashing hides all four through the shader's opacity, then they come back.
 	# The saved settings on this machine may already have it on, so each check sets it first.
 	var reduce_before: bool = GameState.get_setting(&"reduce_flash", false) == true
 	var trails := _commander.find_child("FoxSlashTrails", true, false)
 	var ribbons: Array[Node] = trails.find_children("*", "GeometryInstance3D", true, false) if trails != null else []
-	_check("model has the 3 slash trails", ribbons.size() == 3)
+	_check("model has the 4 slash trails", ribbons.size() == 4)
 	_check("slash trail shader declares no instance uniforms (Web build)",
 		not FileAccess.get_file_as_string("res://art/shaders/fox_slash_trail.gdshader").contains("instance uniform"))
 	var lives: Array = []
 	for ribbon in ribbons:
 		lives.append(float(ShaderParams.get_param(ribbon as GeometryInstance3D, &"life")))
 	_check("trails keep their own life on separate materials %s" % [lives],
-		ribbons.size() == 3 and is_equal_approx(float(lives[0]), 4.0) and is_equal_approx(float(lives[2]), 5.0)
-		and (ribbons[0] as GeometryInstance3D).material_override != (ribbons[2] as GeometryInstance3D).material_override)
+		ribbons.size() == 4 and is_equal_approx(float(lives[0]), 4.0) and is_equal_approx(float(lives[3]), 5.0)
+		and (ribbons[0] as GeometryInstance3D).material_override != (ribbons[3] as GeometryInstance3D).material_override)
 	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
-	_check("reduced flashing hides every trail", _trail_opacities(ribbons) == [0.0, 0.0, 0.0])
+	_check("reduced flashing hides every trail", _trail_opacities(ribbons) == [0.0, 0.0, 0.0, 0.0])
 	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
-	_check("trails come back when reduced flashing is turned off", _trail_opacities(ribbons) == [1.0, 1.0, 1.0])
+	_check("trails come back when reduced flashing is turned off", _trail_opacities(ribbons) == [1.0, 1.0, 1.0, 1.0])
 	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
 	var hidden_model := FOX.instantiate() as Node3D
 	add_child(hidden_model)
 	var hidden_ribbons := hidden_model.find_child("FoxSlashTrails", true, false).find_children("*", "GeometryInstance3D", true, false)
-	_check("a model spawned with reduced flashing on starts hidden", _trail_opacities(hidden_ribbons) == [0.0, 0.0, 0.0])
+	_check("a model spawned with reduced flashing on starts hidden", _trail_opacities(hidden_ribbons) == [0.0, 0.0, 0.0, 0.0])
 	hidden_model.free()
 	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
 	var shown_model := FOX.instantiate() as Node3D
 	add_child(shown_model)
 	var shown_ribbons := shown_model.find_child("FoxSlashTrails", true, false).find_children("*", "GeometryInstance3D", true, false)
-	_check("a model spawned with reduced flashing off shows its trails", _trail_opacities(shown_ribbons) == [1.0, 1.0, 1.0])
+	_check("a model spawned with reduced flashing off shows its trails", _trail_opacities(shown_ribbons) == [1.0, 1.0, 1.0, 1.0])
 	shown_model.free()
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", reduce_before)
+
+	# A light trail stays after the swing; the next hit's clip hiding the ribbon fades it instead of cutting it.
+	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
+	var ribbon := ribbons[0] as GeometryInstance3D
+	var ribbon_material := ribbon.material_override as ShaderMaterial
+	ribbon.visible = true
+	ribbon_material.set_shader_parameter(&"trail_time", 20.0)
+	trails._process(0.016)
+	_check("a swung ribbon keeps a light trail", is_equal_approx(float(ShaderParams.get_param(ribbon, &"linger")), 1.0) and ribbon.visible)
+	ribbon.visible = false
+	trails._process(0.016)
+	var fading := float(ShaderParams.get_param(ribbon, &"linger"))
+	_check("the next hit's clip hiding it starts a fade, not a cut (linger %.2f)" % fading, ribbon.visible and fading < 1.0 and fading > 0.0)
+	for i in 20:
+		trails._process(0.02)
+	_check("the trail is gone once faded", not ribbon.visible and is_zero_approx(float(ShaderParams.get_param(ribbon, &"linger"))))
+	ribbon.visible = true
+	ribbon_material.set_shader_parameter(&"trail_time", 3.0)
+	trails._process(0.016)
+	trails._process(trails.linger_hold + 0.05)
+	_check("a trail nobody follows up starts fading by itself", float(ShaderParams.get_param(ribbon, &"linger")) < 1.0)
+	for i in 20:
+		trails._process(0.02)
+	_check("and goes out", not ribbon.visible)
+	# The marks are flat crescent planes in front of the fox, tilted along the way each hit cuts.
+	var chop := trails.get_node("VFX_SlashTrail_M1_Chop") as MeshInstance3D
+	var slice := trails.get_node("VFX_SlashTrail_M2_Slice") as MeshInstance3D
+	_check("a mark is a flat plane, not the swept ribbon", chop.mesh is PlaneMesh and slice.mesh is PlaneMesh)
+	var tilt := rad_to_deg(acos(clampf(chop.transform.basis.y.dot(Vector3.UP), -1.0, 1.0)))
+	_check("the chop mark tips 45 degrees down in front of the fox (tilt %.0f)" % tilt, is_equal_approx(tilt, 45.0))
+	_check("the marks sit ahead of the fox, not on the sword", chop.position.z > 0.0 and chop.position.y > 1.0)
+	_check("the slice sweeps the other way", float(ShaderParams.get_param(chop, &"sweep_flip")) * float(ShaderParams.get_param(slice, &"sweep_flip")) < 0.0)
+	var frames_from := float(ShaderParams.get_param(chop, &"frame_from"))
+	var frames_to := float(ShaderParams.get_param(chop, &"frame_to"))
+	var frost := trails.palettes[&"frost"] as SkillPalette
+	EventBus.weapon_equipped.emit(&"frost")
+	var painted := ShaderParams.get_param(chop, &"band_color") as Color
+	_check("a mark takes the colours of the equipped sword", painted.is_equal_approx(frost.band))
+	EventBus.weapon_equipped.emit(&"sword_base")
+	_check("and goes back to the base sword's",
+		(ShaderParams.get_param(chop, &"band_color") as Color).is_equal_approx((trails.palettes[&"sword_base"] as SkillPalette).band))
+	_check("the sweep is timed by the frames the blade passed (%.1f to %.1f)" % [frames_from, frames_to], frames_to > frames_from and frames_from >= 0.0)
+	_check("the trail shader keeps the Sword Wave palette",
+		FileAccess.get_file_as_string("res://art/shaders/fox_slash_trail.gdshader").contains("core_color")
+		and FileAccess.get_file_as_string("res://art/shaders/fox_slash_trail.gdshader").contains("band_color"))
 	EventBus.settings_changed.emit(&"settings", &"reduce_flash", reduce_before)
 
 	# First combo hit through commander.gd.
@@ -138,7 +184,7 @@ func _bounds(root: Node, skip: String) -> AABB:
 	var box := AABB()
 	var first := true
 	for n in root.find_children("*", "MeshInstance3D", true, false):
-		if String(n.name).contains(skip):
+		if String(n.name).contains(skip) or String(n.name).begins_with("VFX_"):
 			continue
 		var m := n as MeshInstance3D
 		var b := m.global_transform * m.get_aabb()

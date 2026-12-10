@@ -406,7 +406,7 @@ Màu loại thẻ (khung, dải nhãn; chủ động và bị động trùng mà
 | boss_roll_eye_spark | `#8C0005` | Hạt đỏ đậm bay ra từ mắt khi mắt sáng (`boss_roll_eye_particle.tres`) |
 | boss_roll_body | `#A040FF` (`veil` và `rim` 0,12) | Lớp sáng tím trong suốt phủ cả thân khi boss bung ra (`boss_roll_body_glow.tres`), không viền |
 | commander_dodge_lines | `#FFFFFF` (alpha 0,8, cùng `boss_roll_speed_lines.tres`) | Nét tốc độ sau lưng chỉ huy từ chân tới đầu khi dodge hồi chiêu (`dodge_trail.gd`) |
-| commander_foot_dust | `#A88D63` (`env_dirt`, alpha 0,5) | Bụi nhẹ dưới chân chỉ huy khi di chuyển (`foot_dust.gd`, `dust_color`) |
+| commander_foot_dust | `#ECD5A7` (`env_dirt` sáng hơn để nổi trên nền đất, alpha 0,8) | Bụi nhẹ dưới chân chỉ huy khi di chuyển (`foot_dust.gd`, `dust_color`) |
 | boss_roll_line | `#FFFFFF` (alpha 0,8) | Nét tốc độ phía sau boss khi lăn (`boss_roll_speed_lines.tres`), không viền |
 | boss_spit_core_hot | `#E4FF8A` | Ánh sáng nhạt ở đầu luồng phun độc (đầu color ramp lõi, `hot_color` trong `boss_spit_*.tres`) |
 | boss_spit_core | `#3DCC1F` → `#1F8C14` | Lõi axit của luồng phun độc (color ramp node `Head/SpitEmitter/Core` trong `art/vfx/centipede_fx.tscn`), có ánh `#8CFF2E` ngay sau miệng |
@@ -423,7 +423,7 @@ Màu loại thẻ (khung, dải nhãn; chủ động và bị động trùng mà
 
 ## Fox Commander (VFX)
 
-Vệt chém trắng theo lưỡi kiếm của 3 đòn combo (dải dựng sẵn từ Blender, `art/vfx/fox_commander/fox_slash_trails.tscn`; đòn 3 dùng dải `VFX_SlashTrail_M3_Finisher` của nhát chém quạt 90 độ, độ dài vệt `trail_life` 8 frame clip). Màu đặt trong uniform của shader `fox_slash_trail.gdshader`, chỉnh ở `art/materials/fox_slash_trail.tres`. Khi bật "Giảm nhấp nháy", vệt bị ẩn hẳn (độ đục về 0 qua `fox_slash_trails.gd`), không đổi màu.
+Vết chém của 4 đòn combo (`art/vfx/fox_commander/fox_slash_trails.tscn`) là một mặt phẳng hình trăng khuyết đặt trước mặt cáo, nghiêng theo hướng chém (`SLASH_PLANES` trong `fox_slash_trails.gd`: chém 1 chúc xuống 45 độ, chém 2 chéo ngược chiều, đòn 3 và xoay thoải hơn), không bám theo lưỡi kiếm. Vẽ như Sword Wave nhưng thân dày như một nhát Whirlwind (`trail_length` 2,2) và lấy bộ màu của kiếm đang cầm (cùng palette `art/materials/palettes/` với Whirlwind và Sword Wave, `core`, `rim`, `band`, `shard`, `mid`, `tail`). Mở dần từ đầu này sang đầu kia theo khung hình clip rồi mờ về một vệt nhẹ ở lại (`linger_floor` 0,35), mờ hẳn trong `linger_fade_time` khi đòn kế tiếp bắt đầu, hoặc sau `linger_hold` giây nếu không có đòn kế. Hình dạng đặt trong `art/materials/fox_slash_trail.tres`. Khi bật "Giảm nhấp nháy", vệt bị ẩn hẳn (độ đục về 0 qua `fox_slash_trails.gd`), không đổi màu.
 
 | Tên | Hex | Dùng cho |
 |---|---|---|
