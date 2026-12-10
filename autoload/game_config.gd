@@ -83,8 +83,17 @@ extends Node
 @export var victory_panel_time: float = 5.0
 
 @export_group("Hazard Trial and Mithril")
-## Share of boss waves that roll the Hazard event (seeded per wave).
-@export var hazard_event_chance: float = 0.2
+## Chance of the first boss wave to roll the Hazard event (seeded per wave). Each boss wave that
+## passes without a fall adds a random step to it; a fall puts it back to this value.
+@export var hazard_event_chance: float = 0.3
+@export var hazard_event_step_min: float = 0.15
+@export var hazard_event_step_max: float = 0.25
+## After this many boss waves in a row without a fall, the next one has the event for certain.
+@export var hazard_event_max_misses: int = 3
+## On that certain wave the hits are not needed once the boss is down to a share of its HP drawn
+## between these two: the commander only has to be within hazard_trigger_range.
+@export var hazard_pull_hp_min: float = 0.4
+@export var hazard_pull_hp_max: float = 0.75
 ## The commander must be this close to the boss, and have hit it this many times since it came
 ## out, for the pair to fall into the Hazard room.
 @export var hazard_trigger_range: float = 8.0
@@ -300,6 +309,8 @@ extends Node
 @export var skill_sword_wave_speed: float = 20.0
 ## How far from the commander a Firebomb can land.
 @export var skill_firebomb_cast_range: float = 10.0
+## How far from the commander the Blade Rain's swords follow the cursor and fly when launched.
+@export var skill_blade_rain_range: float = 12.0
 ## Offer weights: an owned skill below max, a new skill while its kind has a free slot, a stat card below max stacks.
 @export var reward_weight_owned: int = 40
 @export var reward_weight_new: int = 30

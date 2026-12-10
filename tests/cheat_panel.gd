@@ -32,6 +32,7 @@ const AI_BOSS_LABEL_HEIGHT := 5.0
 @onready var invincible_check: CheckButton = %InvincibleCheck
 @onready var heal_button: Button = %HealButton
 @onready var hazard_button: Button = %HazardButton
+@onready var hazard_odds_label: Label = %HazardOddsLabel
 @onready var gold_button: Button = %GoldButton
 @onready var level_button: Button = %LevelButton
 @onready var instant_kill_check: CheckButton = %InstantKillCheck
@@ -304,7 +305,12 @@ func jump_to_wave(wave: int) -> bool:
 		return false
 	wm.current_wave = wave
 	run_state.waves_cleared = wave - 1
+	# A jump restarts the wave flow; keep the Hazard odds so they can be tested across jumps.
+	var trial := wm.hazard_trial
+	var pity := trial.get_pity() if trial != null else Vector2.ZERO
 	wm.start_prep()
+	if trial != null:
+		trial.set_pity(pity)
 	return true
 
 
@@ -451,6 +457,20 @@ func _refresh_hazard(wm: WaveManager) -> void:
 	var reason := trial.forced_entry_refusal() if trial != null else HazardTrial.REASON_STATE
 	hazard_button.disabled = reason != &""
 	hazard_button.tooltip_text = tr(reason) if reason != &"" else ""
+	hazard_odds_label.text = hazard_odds_text(trial)
+
+
+func hazard_odds_text(trial: HazardTrial) -> String:
+	if trial == null:
+		return ""
+	var odds := trial.odds()
+	var lines := PackedStringArray()
+	if odds.wave > 0:
+		lines.append("Hazard wave %d: %d%% - %s" % [odds.wave, roundi(odds.chance * 100.0), "ON" if odds.on else "off"])
+	if odds.pull_hp > 0.0:
+		lines.append("Certain: pull at boss HP %d%%" % roundi(odds.pull_hp * 100.0))
+	lines.append("Next boss wave: %d%%" % roundi(odds.next * 100.0))
+	return "\n".join(lines)
 
 
 func _on_refresh_timeout() -> void:

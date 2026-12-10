@@ -193,6 +193,17 @@ func test_undead() -> void:
 	_died.clear()
 	_hit(lying, float(lying.health.max_hp), false)
 	assert_true(lying.is_reviving, "Second Undead lies down")
+	assert_true(not lying.apply_skill_slide(Vector3(4, 0, 0), 0.2), "A skill cannot push or pull a lying Undead")
+
+	var sliding := _unit(UNDEAD_SCENE, Vector3(-3, 0, 4), "Sliding")
+	await _physics_frames()
+	assert_true(sliding.apply_skill_slide(Vector3(4, 0, 0), 0.2), "A standing Undead can be pushed")
+	_hit(sliding, float(sliding.health.max_hp))
+	var lay_at := sliding.global_position
+	sliding._tick_revive(sliding.data.revive_delay + 0.1)
+	sliding._tick_sword_nudge(0.2)
+	assert_true(sliding.global_position.is_equal_approx(lay_at), "A slide cut short by the first death does not resume after the revive")
+	sliding.free()
 	assert_true(lying.cull(&"HARD_CAP"), "A lying Undead can be culled")
 	assert_true(_died.size() == 1 and _died[0].cull and _died[0].gold == 0.0, "Culled while lying: no reward")
 	tower.free()

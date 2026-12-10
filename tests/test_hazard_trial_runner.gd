@@ -23,6 +23,7 @@ class StandInCommander extends CharacterBody3D:
 	var is_dead := false
 	var iframe := false
 	var falls := 0
+	var town_state: TownState
 
 	func _init() -> void:
 		health.max_hp = 200
@@ -57,6 +58,8 @@ func _ready() -> void:
 	await _setup()
 
 	test_roll()
+	test_pity()
+	await test_certain_pull()
 	await test_trigger_rules()
 	await test_enter()
 	await test_intro()
@@ -160,10 +163,77 @@ func test_roll() -> void:
 		if trial.event_roll(boss_wave):
 			on += 1
 	_wm.run_seed = seed_before
-	assert_true(on > 150 and on < 250, "About one boss wave in five rolls the event (%d / 1000)" % on)
+	assert_true(on > 250 and on < 350, "About three boss waves in ten roll the first event (%d / 1000)" % on)
 	_rolls.clear()
 	trial.roll_event(boss_wave - 1)
 	assert_true(_rolls.is_empty() and trial.event_wave == 0, "A normal wave never rolls the event")
+
+
+## Boss waves without a fall raise the chance until it is certain.
+func test_pity() -> void:
+	var trial := _trial()
+	var interval := GameConfig.boss_wave_interval
+	var seed_before := _wm.run_seed
+	var steps_ok := true
+	var certain_ok := true
+	for run in 200:
+		_wm.run_seed = 9000 + run
+		trial.reset()
+		var last := trial.event_chance()
+		steps_ok = steps_ok and is_equal_approx(last, GameConfig.hazard_event_chance)
+		for i in GameConfig.hazard_event_max_misses:
+			trial.roll_event(interval * (i + 1))
+			var now := trial.event_chance()
+			if i + 1 < GameConfig.hazard_event_max_misses:
+				steps_ok = steps_ok and now - last >= GameConfig.hazard_event_step_min - 0.001 \
+						and now - last <= GameConfig.hazard_event_step_max + 0.001
+			last = now
+		var wave := interval * (GameConfig.hazard_event_max_misses + 1)
+		certain_ok = certain_ok and is_equal_approx(last, 1.0)
+		trial.roll_event(wave)
+		certain_ok = certain_ok and trial.event_wave == wave
+	assert_true(steps_ok, "Each missed boss wave adds a random step to the chance")
+	assert_true(certain_ok, "After the missed boss waves the event is certain")
+	var odds := trial.odds()
+	assert_true(odds.on and is_equal_approx(odds.chance, 1.0) and odds.pull_hp >= GameConfig.hazard_pull_hp_min, "The cheat panel reads the certain roll")
+	var pity := trial.get_pity()
+	trial.reset()
+	trial.set_pity(pity)
+	assert_true(is_equal_approx(trial.event_chance(), 1.0), "The odds carry across a wave jump")
+	_wm.run_seed = seed_before
+	trial.reset()
+
+
+## The certain wave pulls the pair in at the drawn HP with no hits, but only within range.
+func test_certain_pull() -> void:
+	var trial := _trial()
+	var interval := GameConfig.boss_wave_interval
+	var wave := interval * (GameConfig.hazard_event_max_misses + 1)
+	var boss := _start_boss_wave(wave)
+	# The stand-in start of a wave resets the trial: set the misses after it.
+	trial._misses = GameConfig.hazard_event_max_misses
+	trial.roll_event(wave)
+	boss.global_position = _commander.global_position + Vector3(GameConfig.hazard_trigger_range + 5.0, 0.0, 0.0)
+	var start_hp := boss.health.hp
+	boss.health.hp = ceili(start_hp * GameConfig.hazard_pull_hp_max) + 1
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_true(not trial.is_pull_due() and not trial._entry_pending and not trial.is_active(), "No pull while the boss is above the drawn HP")
+	boss.health.hp = floori(start_hp * GameConfig.hazard_pull_hp_min)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_true(trial.is_pull_due() and not trial._entry_pending and not trial.is_active(), "A low boss does not pull from out of range")
+	boss.global_position = _commander.global_position + Vector3(3.0, 0.0, 0.0)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(trial.is_active(), "In range, a low boss pulls the pair in without hits")
+	assert_true(is_equal_approx(trial.event_chance(), GameConfig.hazard_event_chance), "A fall puts the chance back")
+	_end_room_by_boss_death()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	trial.reset()
 
 
 func test_trigger_rules() -> void:
@@ -187,6 +257,11 @@ func test_trigger_rules() -> void:
 	TimeManager.request_pause(TimeManager.REASON_USER)
 	assert_true(trial.entry_refusal() == HazardTrial.REASON_PAUSED, "Not while paused")
 	TimeManager.release_pause(TimeManager.REASON_USER)
+	_commander.town_state = TownState.new()
+	_commander.town_state.in_town = true
+	assert_true(trial.entry_refusal() == HazardTrial.REASON_STATE, "Not from inside the town")
+	_commander.town_state.free()
+	_commander.town_state = null
 	_hit(boss)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
