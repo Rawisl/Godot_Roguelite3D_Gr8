@@ -173,9 +173,6 @@ func test_boot_bar_fills_before_menu() -> void:
 	SaveManager.set_repository(LocalSaveRepository.new(TEST_PATH))
 	SaveManager.load_save()
 	var fill := 1.0
-	# The first frame after loading Boot can carry a long delta, which the tween counts too.
-	var slack := 0.25
-	var started := Time.get_ticks_msec()
 	var boot := _start_boot(fill)
 	var bar := boot.get_node("%ProgressBar") as ProgressBar
 	var determinate := not bar.indeterminate
@@ -187,22 +184,25 @@ func test_boot_bar_fills_before_menu() -> void:
 	var values: Array[float] = []
 	bar.value_changed.connect(func(value: float) -> void: values.append(value))
 	var fade_during_boot := false
+	# Frame time the tween counted while Boot was up: the first frame after loading Boot can be
+	# long, so wall clock time would be off by it.
+	var boot_time := 0.0
 	while is_instance_valid(bar) and GameState.current == GameState.AppState.BOOT:
 		fade_during_boot = fade_during_boot or ScreenManager._fade.visible
 		await get_tree().process_frame
+		boot_time += get_process_delta_time()
 	var last_value: float = values.back() if not values.is_empty() else 0.0
 	var never_back := true
 	for i in range(1, values.size()):
 		never_back = never_back and values[i] >= values[i - 1]
-	var elapsed := (Time.get_ticks_msec() - started) / 1000.0
 	var reached := await _wait_main_menu()
 	assert_true(reached, "main menu reached after the bar")
 	assert_true(determinate, "boot bar shows real progress")
 	assert_true(never_back, "boot bar never moves back")
 	assert_true(is_equal_approx(last_value, max_value), "boot bar full before the menu")
 	assert_true(visible_at_start, "boot bar shown from the start")
-	assert_true(is_equal_approx(start_value, 70.0) and is_equal_approx(start_percent, 70.0), "boot bar starts at 70, where the web bar stops")
-	assert_true(elapsed >= fill - slack, "menu waits for fill_seconds")
+	assert_true(is_equal_approx(start_value, start_percent) and is_equal_approx(start_percent, 60.0), "boot bar starts at 60 outside the web build")
+	assert_true(boot_time >= fill - 0.05, "menu waits for fill_seconds")
 	assert_true(not fade_during_boot and not _fade_seen, "no fade after the bar")
 
 

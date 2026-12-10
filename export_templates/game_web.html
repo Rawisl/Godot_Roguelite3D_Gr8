@@ -307,10 +307,36 @@ const engine = new Engine(GODOT_CONFIG);
 
 	let initializing = true;
 	let statusMode = '';
-	// Share of the bar the download fills; the Boot screen fills the rest (Boot's start_percent).
-	const DOWNLOAD_SHARE = 70;
+	// Share of the bar the download fills. Once it is in, the bar creeps on towards CREEP_LIMIT
+	// while the engine starts, and Boot picks up from the last value (window.gr8BootProgress).
+	const DOWNLOAD_SHARE = 60;
+	const CREEP_LIMIT = 90;
+	// Each tick closes this share of the gap to CREEP_LIMIT, so the bar slows as it climbs.
+	const CREEP_STEP = 0.03;
+	const CREEP_TICK_MS = 100;
+	let creepTimer = null;
 	statusProgress.max = 100;
 	statusProgress.value = 0;
+	window.gr8BootProgress = 0;
+
+	function setProgress(value) {
+		statusProgress.value = value;
+		window.gr8BootProgress = value;
+	}
+
+	function startCreep() {
+		if (creepTimer !== null) {
+			return;
+		}
+		creepTimer = setInterval(() => {
+			setProgress(statusProgress.value + (CREEP_LIMIT - statusProgress.value) * CREEP_STEP);
+		}, CREEP_TICK_MS);
+	}
+
+	function stopCreep() {
+		clearInterval(creepTimer);
+		creepTimer = null;
+	}
 
 	// Height follows the game's stretch (1920x1080 base, canvas_items, expand) like the Boot bar's 20 units.
 	function sizeProgress() {
@@ -326,6 +352,7 @@ const engine = new Engine(GODOT_CONFIG);
 			return;
 		}
 		if (mode === 'hidden') {
+			stopCreep();
 			statusOverlay.remove();
 			initializing = false;
 			return;
@@ -411,7 +438,11 @@ const engine = new Engine(GODOT_CONFIG);
 			},
 			'onProgress': function (current, total) {
 				if (current > 0 && total > 0) {
-					statusProgress.value = Math.min(current / total, 1) * DOWNLOAD_SHARE;
+					setProgress(Math.max(statusProgress.value, Math.min(current / total, 1) * DOWNLOAD_SHARE));
+					// The last progress call does not always report every byte, so creep from 99%.
+					if (current >= total * 0.99) {
+						startCreep();
+					}
 				}
 			},
 		}).then(() => {
