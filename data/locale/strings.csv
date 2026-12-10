@@ -563,6 +563,9 @@ debug.cheat.hint_prep,Triệu hồi chỉ dùng lúc đang đánh
 debug.cheat.hint_combat,Nhảy wave chỉ dùng ở PREP: hạ hết quân rồi chờ PREP
 debug.cheat.hint_other,Chờ PREP để nhảy wave
 debug.cheat.hint_ended,Run đã kết thúc
+debug.cheat.summon_near,Triệu hồi cạnh chỉ huy
+debug.cheat.summon_crowd,Thả {value} Grunt quanh chỉ huy
+debug.cheat.ai_debug,Hiện trạng thái AI
 menu.credits,Ghi công
 credits.title,Ghi công
 credits.subtitle,Đồ án SE116
