@@ -1,0 +1,132 @@
+{
+	"blade_rain_high": {
+		"frames": 86,
+		"columns": 8,
+		"fps": 15
+	},
+	"blade_rain_low": {
+		"frames": 46,
+		"columns": 8,
+		"fps": 15
+	},
+	"blade_tempest_high": {
+		"frames": 15,
+		"columns": 8,
+		"fps": 15
+	},
+	"blade_tempest_low": {
+		"frames": 12,
+		"columns": 8,
+		"fps": 15
+	},
+	"firebomb_high": {
+		"frames": 44,
+		"columns": 8,
+		"fps": 15
+	},
+	"firebomb_low": {
+		"frames": 43,
+		"columns": 8,
+		"fps": 15
+	},
+	"gravity_well_high": {
+		"frames": 49,
+		"columns": 8,
+		"fps": 15
+	},
+	"gravity_well_low": {
+		"frames": 49,
+		"columns": 8,
+		"fps": 15
+	},
+	"ground_pound_high": {
+		"frames": 25,
+		"columns": 8,
+		"fps": 15
+	},
+	"ground_pound_low": {
+		"frames": 20,
+		"columns": 8,
+		"fps": 15
+	},
+	"sky_blade_high": {
+		"frames": 16,
+		"columns": 8,
+		"fps": 15
+	},
+	"sky_blade_low": {
+		"frames": 16,
+		"columns": 8,
+		"fps": 15
+	},
+	"sword_wave_high": {
+		"frames": 13,
+		"columns": 8,
+		"fps": 15
+	},
+	"sword_wave_low": {
+		"frames": 7,
+		"columns": 8,
+		"fps": 15
+	},
+	"triple_dash_high": {
+		"frames": 29,
+		"columns": 8,
+		"fps": 15
+	},
+	"triple_dash_low": {
+		"frames": 29,
+		"columns": 8,
+		"fps": 15
+	},
+	"vortex_pull_high": {
+		"frames": 46,
+		"columns": 8,
+		"fps": 15
+	},
+	"vortex_pull_low": {
+		"frames": 45,
+		"columns": 8,
+		"fps": 15
+	},
+	"weapon_burn": {
+		"frames": 36,
+		"columns": 8,
+		"fps": 15
+	},
+	"weapon_chain_lightning": {
+		"frames": 36,
+		"columns": 8,
+		"fps": 15
+	},
+	"weapon_frost": {
+		"frames": 36,
+		"columns": 8,
+		"fps": 15
+	},
+	"weapon_rampage": {
+		"frames": 36,
+		"columns": 8,
+		"fps": 15
+	},
+	"weapon_swift": {
+		"frames": 36,
+		"columns": 8,
+		"fps": 15
+	},
+	"weapon_sword_base": {
+		"frames": 36,
+		"columns": 8,
+		"fps": 15
+	},
+	"whirlwind_high": {
+		"frames": 13,
+		"columns": 8,
+		"fps": 15
+	},
+	"whirlwind_low": {
+		"frames": 9,
+		"columns": 8,
+		"fps": 15
+	}
+}
