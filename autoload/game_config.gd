@@ -44,7 +44,7 @@ extends Node
 ## HP factor of each boss on top of the wave hp_mult, by boss order (first boss = index 0).
 ## A boss past the end of the list uses 1.0. tools/balance/model.py works the values out so the
 ## average player puts each boss down in the target time; copy its report here.
-@export var boss_hp_scale: Array[float] = [0.4922, 0.4632, 0.6659, 0.7238, 0.8686, 0.8107]
+@export var boss_hp_scale: Array[float] = [0.5505, 0.5181, 0.7448, 0.8095, 0.9714, 0.9067]
 ## Damage factor of each boss on top of the wave dmg_mult, same order and fallback as boss_hp_scale.
 ## tools/balance/model.py works the values out so the strongest boss hit stays under the share of the
 ## commander's measured health set in the target_boss sheet; copy its report here.
@@ -91,6 +91,8 @@ extends Node
 @export var hazard_trigger_hits: int = 6
 ## Speed of everything on the arena while the fight runs in the room.
 @export var hazard_arena_time_scale: float = 0.2
+## The commander goes into a Hazard Trial with at least this share of its health: less is healed up to it.
+@export var hazard_entry_min_hp_pct: float = 0.7
 ## The room boss hits harder and swings more often than on the arena; its HP share is kept.
 @export var hazard_boss_damage_mult: float = 1.3
 @export var hazard_boss_attack_interval_mult: float = 0.8
@@ -157,7 +159,9 @@ extends Node
 @export var commander_armor_cap: float = 0.75
 @export var fortress_armor_cap: float = 0.60
 ## Share of a unit hit the Fortress takes while the commander is down or inside the town.
-@export var fortress_unmanned_damage_taken: float = 0.6
+@export var fortress_unmanned_damage_taken: float = 0.4
+## Move speed multiplier while the dodge recharges, the speed-up after a dash.
+@export var dodge_recovery_speed_mult: float = 1.15
 ## Share of a hit the commander takes while a skill is being cast, in every wave.
 @export var skill_cast_damage_taken: float = 0.5
 

@@ -290,6 +290,13 @@ Damage mỗi giây cấp 1 theo `tools/balance/skill_model.py` (cd cũ theo cấ
 | Mục | Chỗ chỉnh | Giá trị |
 | --- | --- | --- |
 | Damage quân wave 5-20 | sheet `targets` (`damage_scale_from` 5, `damage_scale_to` 20, `damage_scale` 0.8) | nhân vào `dmg_mult` và `structure_dmg_mult`, không để wave sau thấp hơn wave trước nên wave 5-8 gần như phẳng; `boss_dmg_scale` wave 5 chỉnh lại để đòn boss vẫn dưới trần 15% |
-| Thành bị đánh | `GameConfig.fortress_unmanned_damage_taken` | 0.6 khi chỉ huy đã chết hoặc đang trong thành, không áp cho TRUE |
+| Thành bị đánh | `GameConfig.fortress_unmanned_damage_taken` | 0.4 khi chỉ huy đã chết hoặc đang trong thành, không áp cho TRUE |
 | Hero thi triển skill | `GameConfig.skill_cast_damage_taken` | 0.5 mọi skill, mọi wave, không áp cho TRUE |
 | Boss wave 5 và 10 | `GameConfig.armorless_boss_waves` | không pha giáp, không kháng; máu giáp (chia cho kháng chém 0.6) cộng vào máu lõi |
+
+## Tam Liên Đột, Sky Blade rank B, Blade Rain rank S, nhóm quái
+| Mục | Chỗ chỉnh | Giá trị |
+| --- | --- | --- |
+| Sky Blade rank B | sheet `skills` (`wave_damage` 3 cấp, `damage_high` chia lại theo model) | thêm đợt damage cột sáng 0.8 s sau khi lưỡi đầu chạm đất; hoạt ảnh nhanh gấp 1.25 (`clip_time` 1.2 trong `CAST_SKILLS`) |
+| Blade Rain rank S | `art/vfx/skill_area_fx.gd` (`_mark_enemies`, `_pick_slant_target`) | mỗi tiểu kiếm chọn một kẻ địch trong vòng tròn ngay khi vòng mở, không tracking; kiếm chưa có mục tiêu chọn bừa một kẻ địch lúc cắm và cắm chéo |
+| Wave thường | `WaveTable` (`group_*`, `group_spawn_delay_*`) | 2 + wave/5 nhóm, tối đa 8, mỗi nhóm tối thiểu 4 quân, cách nhau 0.2 s trong nhóm |

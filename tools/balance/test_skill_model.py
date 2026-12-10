@@ -46,10 +46,10 @@ class SkillModelTests(unittest.TestCase):
 
     def test_fit_scales_one_tier_to_its_rank(self):
         values = {"damage": [100.0, 100.0, 100.0], "radius": [3.0, 3.0, 3.0]}
-        rows = skill_model.fit(values, "sky_blade", {"sky_blade": 0}, self.targets)
-        busy = skill_model.busy_seconds("sky_blade", False)
-        self.assertEqual(rows["damage"][0], skill_model._round_damage(self.targets["dps"][0] * (self.cooldowns[0] + busy) / 2))
-        self.assertEqual(rows["damage_high"][0], skill_model._round_damage(self.targets["dps"][1] * (self.cooldowns[1] + busy) / 2))
+        rows = skill_model.fit(values, "vortex_pull", {"vortex_pull": 0}, self.targets)
+        busy = skill_model.busy_seconds("vortex_pull", False)
+        self.assertEqual(rows["damage"][0], skill_model._round_damage(self.targets["dps"][0] * (self.cooldowns[0] + busy)))
+        self.assertEqual(rows["damage_high"][0], skill_model._round_damage(self.targets["dps"][1] * (self.cooldowns[1] + busy)))
         self.assertEqual(rows["radius"], [self.targets["radius"][0]] * 3)
         self.assertEqual(rows["radius_high"], [self.targets["radius"][1]] * 3)
 

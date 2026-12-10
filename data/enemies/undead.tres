@@ -7,7 +7,7 @@
 script = ExtResource("1_k11ex")
 id = &"undead"
 display_name_key = "enemy.undead"
-base_hp = 115
+base_hp = 92
 base_damage = 9
 attack_interval = 1.2
 attack_range = 1.8

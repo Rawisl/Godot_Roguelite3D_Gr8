@@ -41,7 +41,9 @@ RAIN_LAUNCH_SPEED = 60.0
 RAIN_SWORDS, RAIN_HIGH_SWORDS = 12, 5
 RAIN_LIFT, RAIN_CHASE, RAIN_HIGH_CHASE, RAIN_FINISH = 1.2, 5.0, 8.0, 2.27
 TEMPEST_TURN, TEMPEST_HIGH_TURN, TEMPEST_OVERSHOOT = 0.45, 0.25, 30.0
-SKY_BUSY = 0.59 + 0.15 + 0.1
+SKY_BUSY = 0.58 + 0.15 + 0.1
+# The high tier's light column hits this long after the first blade lands.
+SKY_WAVE_DELAY = 0.8
 DASH_BUSY = 2 * 0.25 + 0.6
 VORTEX_BUSY = 3.0
 WELL_BUSY = 2.7
@@ -102,7 +104,8 @@ def cast_damage(skill: str, values: dict, level: int, high: bool) -> float:
         case "vortex_pull" | "gravity_well":
             return v("damage")
         case "sky_blade":
-            return 2 * v("damage")
+            # The high tier's light column is a third hit.
+            return 2 * v("damage") + (v("wave_damage") if high else 0.0)
         case "blade_tempest":
             return (2 if high else 1) * (v("whirl_damage") + v("wave_damage"))
         case "triple_dash":
@@ -125,7 +128,7 @@ def busy_seconds(skill: str, high: bool) -> float:
         case "blade_tempest":
             return ((2 if high else 1) + TEMPEST_OVERSHOOT / 360.0) * (TEMPEST_HIGH_TURN if high else TEMPEST_TURN)
         case "sky_blade":
-            return SKY_BUSY
+            return SKY_BUSY if not high else SKY_BUSY - 0.1 + SKY_WAVE_DELAY
         case "triple_dash":
             return DASH_BUSY
         case "vortex_pull":
@@ -165,7 +168,7 @@ DAMAGE_KEYS = {
     "sword_wave": (("damage",), ("damage",)),
     "firebomb": (("dps",), ("dps",)),
     "ground_pound": (("damage",), ("damage", "wave_damage")),
-    "sky_blade": (("damage",), ("damage",)),
+    "sky_blade": (("damage",), ("damage", "wave_damage")),
     "blade_tempest": (("whirl_damage", "wave_damage"), ("whirl_damage", "wave_damage")),
     "triple_dash": (("slash_damage", "ring_damage"), ("slash_damage", "ring_damage", "wave_damage")),
     "vortex_pull": (("damage",), ("damage",)),
