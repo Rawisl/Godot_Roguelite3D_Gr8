@@ -88,9 +88,12 @@ func _run() -> void:
 	Input.action_release(&"move_right")
 
 	Input.action_press(&"move_up")
+	Input.action_press(&"attack")
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
-	_check("wave state change drops held keys", _input.get_move_vector() == Vector2.ZERO)
+	_check("a wave state change keeps a held move key moving", _input.get_move_vector().y < 0.0)
+	_check("but a held attack waits for a new press", _input.get_blocked().has(&"attack") and not _input.get_blocked().has(&"move_up"))
 	Input.action_release(&"move_up")
+	Input.action_release(&"attack")
 	_next()
 
 	_check("healing has no action in InputMap", not InputMap.has_action(&"heal_channel"))
