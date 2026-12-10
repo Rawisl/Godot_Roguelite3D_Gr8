@@ -201,7 +201,7 @@ func test_boot_bar_fills_before_menu() -> void:
 	assert_true(never_back, "boot bar never moves back")
 	assert_true(is_equal_approx(last_value, max_value), "boot bar full before the menu")
 	assert_true(visible_at_start, "boot bar shown from the start")
-	assert_true(is_equal_approx(start_value, start_percent) and is_equal_approx(start_percent, 60.0), "boot bar starts at 60 outside the web build")
+	assert_true(is_equal_approx(start_value, start_percent) and is_equal_approx(start_percent, 0.0), "boot bar starts at 0 outside the web build")
 	assert_true(boot_time >= fill - 0.05, "menu waits for fill_seconds")
 	assert_true(not fade_during_boot and not _fade_seen, "no fade after the bar")
 

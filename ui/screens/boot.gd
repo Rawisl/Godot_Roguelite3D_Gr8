@@ -4,9 +4,9 @@ extends Control
 ## and fills the rest over fill_seconds;
 ## MainMenu comes once it is full and the warm-up is done, through a cut instead of a fade.
 
-## Value the bar starts at where there is no web page bar to carry on from. Matches the share the
-## page's download fills (DOWNLOAD_SHARE in export_templates/game_web.html).
-@export_range(0.0, 100.0) var start_percent: float = 60.0
+## Value the bar starts at where there is no web page bar to carry on from (desktop builds), so
+## the bar runs the whole way there.
+@export_range(0.0, 100.0) var start_percent: float = 0.0
 ## Seconds the bar then takes to go from its start to full. Boot stays at least this long.
 @export var fill_seconds: float = 4.0
 ## Most frame time one frame may add to the bar. The warm-up blocks the Web page for long frames,
