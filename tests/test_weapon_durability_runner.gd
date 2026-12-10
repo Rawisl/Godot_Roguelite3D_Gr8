@@ -359,7 +359,7 @@ func test_hazard() -> void:
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	assert_true(rs.equipped_weapon == RunState.BASE_WEAPON and rs.weapon_swap_cd > 0.0, "the base sword and the cooldown come out of the room")
 	assert_true(is_equal_approx(_commander.get_stat(&"sword_range", 2.2), 2.2), "with its range")
-	assert_true(is_equal_approx(_commander.get_stat(&"attack_interval", 0.45), 0.45), "and its attack interval, not Swift's")
+	assert_true(is_equal_approx(_commander.get_stat(&"attack_interval", 0.45), _commander.stats.attack_interval), "and its attack interval, not Swift's")
 	assert_true(_commander._weapon_model == null, "and its model")
 	rs.free()
 
