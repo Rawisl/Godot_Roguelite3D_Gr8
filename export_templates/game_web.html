@@ -74,10 +74,33 @@ body {
 	display: none;
 }
 
+/* Drawn like the Boot screen's ProgressBar (default theme colours, same place and size), which
+   picks up at the same value once the game starts, so the bar seems to carry on. */
 #status-progress {
 	bottom: 10%;
 	width: 50%;
 	margin: 0 auto;
+	height: 20px;
+	border: 0;
+	border-radius: 3px;
+	-webkit-appearance: none;
+	appearance: none;
+	background-color: #2a2f3a;
+}
+
+#status-progress::-webkit-progress-bar {
+	background-color: #2a2f3a;
+	border-radius: 3px;
+}
+
+#status-progress::-webkit-progress-value {
+	background-color: #3f7fd0;
+	border-radius: 3px;
+}
+
+#status-progress::-moz-progress-bar {
+	background-color: #3f7fd0;
+	border-radius: 3px;
 }
 
 #status-notice {
@@ -284,6 +307,19 @@ const engine = new Engine(GODOT_CONFIG);
 
 	let initializing = true;
 	let statusMode = '';
+	// Share of the bar the download fills; the Boot screen fills the rest (Boot's start_percent).
+	const DOWNLOAD_SHARE = 70;
+	statusProgress.max = 100;
+	statusProgress.value = 0;
+
+	// Height follows the game's stretch (1920x1080 base, canvas_items, expand) like the Boot bar's 20 units.
+	function sizeProgress() {
+		const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+		statusProgress.style.height = (20 * scale) + 'px';
+		statusProgress.style.borderRadius = (3 * scale) + 'px';
+	}
+	sizeProgress();
+	window.addEventListener('resize', sizeProgress);
 
 	function setStatusMode(mode) {
 		if (statusMode === mode || !initializing) {
@@ -375,11 +411,7 @@ const engine = new Engine(GODOT_CONFIG);
 			},
 			'onProgress': function (current, total) {
 				if (current > 0 && total > 0) {
-					statusProgress.value = current;
-					statusProgress.max = total;
-				} else {
-					statusProgress.removeAttribute('value');
-					statusProgress.removeAttribute('max');
+					statusProgress.value = Math.min(current / total, 1) * DOWNLOAD_SHARE;
 				}
 			},
 		}).then(() => {
