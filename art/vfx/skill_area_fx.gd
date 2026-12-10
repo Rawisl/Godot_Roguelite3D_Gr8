@@ -102,7 +102,7 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 ## the way the first went, as the commander spins) in dash_ring_sweep_time, living dash_ring_life
 ## in all; the high tier adds the slam's air rush.
 @export var dash_spin_time := 0.15
-@export var dash_spin_pause := 0.25
+@export var dash_spin_pause := 0.1
 @export var dash_last_length := 3.0
 @export var dash_ring_radius := 3.0
 @export var dash_ring_degrees := 390.0

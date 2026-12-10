@@ -18,7 +18,7 @@ const DASH_GAP := 0.25
 const DASH_TIME := 0.2
 const DASH_LENGTH := 2.0
 ## The last dash is longer and slows into the spin: dash_time + dash_spin_time + dash_spin_pause.
-const LAST_DASH_TIME := 0.6
+const LAST_DASH_TIME := 0.45
 const LAST_DASH_LENGTH := 3.0
 ## Seconds the ring lives after the last dash; the caster is busy with the skill until it has faded.
 const RING_LIFE := 0.45
