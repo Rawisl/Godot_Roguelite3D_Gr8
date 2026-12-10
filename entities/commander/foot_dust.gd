@@ -4,9 +4,10 @@ extends CPUParticles3D
 ## (its origin is at the feet); the commander calls set_moving every tick. The puffs stay where they
 ## are made, rise a little and fade out. CPU particles keep it cheap on the Web build.
 
-## Earth colour of the puffs (env_dirt in art/palette.md); the alpha is how dense they start.
-@export var dust_color: Color = Color(0.659, 0.553, 0.388, 0.5)
-@export var puff_size: float = 0.3
+## Colour of the puffs: env_dirt (#A88D63) lightened so it shows against the dirt of the arena; the
+## alpha is how dense they start.
+@export var dust_color: Color = Color(0.925, 0.835, 0.655, 0.8)
+@export var puff_size: float = 0.42
 ## Metres a puff grows to over its life, as a share of its start size.
 @export var growth: float = 1.8
 
@@ -14,7 +15,7 @@ extends CPUParticles3D
 func _ready() -> void:
 	add_to_group(HitReactionManager.NO_FLASH_GROUP)
 	emitting = false
-	amount = 10
+	amount = 14
 	lifetime = 0.55
 	local_coords = false
 	randomness = 0.5

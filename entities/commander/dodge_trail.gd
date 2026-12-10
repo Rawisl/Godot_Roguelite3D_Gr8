@@ -9,7 +9,8 @@ extends Node
 ## Lines behind the body: how many, how high the column goes, how far behind the model and how wide.
 @export var line_count: int = 26
 @export var line_column_height: float = 1.3
-@export var line_distance: float = 0.28
+## Negative starts the lines in front of the model origin, inside the body, which hides their first part.
+@export var line_distance: float = -0.22
 @export var line_spread: float = 0.3
 @export var line_length_min: float = 0.3
 @export var line_length_max: float = 0.7

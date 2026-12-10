@@ -162,6 +162,8 @@ extends Node
 @export var fortress_unmanned_damage_taken: float = 0.4
 ## Move speed multiplier while the dodge recharges, the speed-up after a dash.
 @export var dodge_recovery_speed_mult: float = 1.15
+## On top of that, how much faster the run clip plays during the speed-up, so the legs keep up.
+@export var dodge_recovery_run_anim_mult: float = 1.5
 ## Share of a hit the commander takes while a skill is being cast, in every wave.
 @export var skill_cast_damage_taken: float = 0.5
 

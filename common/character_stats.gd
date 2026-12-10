@@ -50,6 +50,14 @@ const MAX_INT := 9223372036854775807
 ## twice that far still gets the longest step; with nobody that near ahead it does not step.
 @export var sword_step_margin: float = 0.1
 @export var sword_step_reach_cut: float = 0.2
+## A swing also lunges at a target up to sword_lunge_range metres away: the enemy nearest the cursor
+## (within sword_lunge_cursor_radius of it), else the nearest one within sword_lunge_cone_deg of the way
+## the commander faces. It runs there at sword_lunge_speed metres a second, easing in and out, and the
+## swing lands as it arrives. A lunge longer than the plain step replaces it.
+@export var sword_lunge_range: float = 15.0
+@export var sword_lunge_speed: float = 45.0
+@export var sword_lunge_cursor_radius: float = 3.0
+@export var sword_lunge_cone_deg: float = 40.0
 ## Metres each sword hit pushes a unit back (hit 1, 2, 3): a light unit (EnemyData.sword_nudge)
 ## on every hit, any unit with poise while its poise is broken. Bosses are never pushed.
 @export var sword_knockback_hit1: float = 1.2

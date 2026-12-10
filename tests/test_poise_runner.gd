@@ -243,7 +243,7 @@ func test_commander_rhythm() -> void:
 	await get_tree().physics_frame
 	c.aim_dir = Vector3.RIGHT
 	c._start_attack(1)
-	assert_true(c._shift_timer <= 0.0, "A swing with nobody ahead does not step")
+	assert_true(c._shift_timer > 0.0 and is_equal_approx(c._shift_velocity.length(), c.SWORD_STEP_MIN), "A swing with nobody ahead steps the minimum 0.2 m")
 	var interval: float = c.get_stat(&"attack_interval", 0.45)
 	assert_true(absf(c._attack_timer - (interval - c.stats.combo_hit1_time_cut)) < 0.001,
 			"Hit 1 is %.2f s shorter, so hit 2 comes sooner" % c.stats.combo_hit1_time_cut)
@@ -272,15 +272,15 @@ func test_commander_rhythm() -> void:
 	var g := _unit(GRUNT_SCENE, c.global_position + Vector3(1.2, 0.0, 0.0))
 	await get_tree().physics_frame
 	c._start_attack(1)
-	assert_true(c._shift_timer <= 0.0, "No step with an enemy already in reach")
+	assert_true(c._shift_timer > 0.0 and is_equal_approx(c._shift_velocity.length(), c.SWORD_STEP_MIN), "An enemy already in reach: the step stays the minimum")
 	c._interrupt_attack()
 	g.free()
-	# Past the reach less 0.2 m: the step brings the enemy sword_step_margin inside that, at most the
-	# knockback of the hit before (hit 3's for hit 1): 1.6, 1.2, 1.2 m.
+	# Past the reach less 0.2 m: the swing lunges (up to sword_lunge_range) and brings the enemy
+	# sword_step_margin inside that; inside it only the minimum step.
 	assert_true(is_equal_approx(c.stats.sword_step_reach_cut, 0.2), "Only an enemy 0.2 m inside the reach stops the step")
 	var reach: float = c.get_stat(&"sword_range", 2.2) - c.stats.sword_step_reach_cut
 	var margin: float = c.stats.sword_step_margin
-	# [hit, metres the hurt shape is past the shortened reach, step expected (0 = none)]
+	# [hit, metres the hurt shape is past the shortened reach, step expected (0 = only the minimum swing step)]
 	var cases := [
 		[1, -0.1, 0.0],
 		[1, 0.1, 0.1 + margin],
@@ -303,7 +303,7 @@ func test_commander_rhythm() -> void:
 		await get_tree().physics_frame
 		await get_tree().physics_frame
 		c._start_attack(case[0])
-		var want: float = case[2]
+		var want: float = maxf(float(case[1]) + margin, c.SWORD_STEP_MIN) if float(case[1]) > 0.0 else c.SWORD_STEP_MIN
 		var got: float = c._shift_velocity.length() if c._shift_timer > 0.0 else 0.0
 		assert_true(absf(got - want) < 0.02, "Hit %d, enemy %.2f m past the reach less 0.2 m: steps %.2f m (%.2f)" % [case[0], case[1], want, got])
 		c._interrupt_attack()

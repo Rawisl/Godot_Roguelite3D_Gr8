@@ -236,13 +236,17 @@ var _hit3_recovery: float = -1.0
 var _hit3_move_free: bool = false
 ## Game seconds left of the short move lock after hits 1 and 2 (combo_hit_move_lock); a dodge lifts it.
 var _hit_move_lock_left: float = 0.0
-## A short slide added to the velocity: the step of a swing. It eases out (fast first, then settling), so it reads as a step, not a jump. _shift_velocity is the
+## A short slide added to the velocity: the step of a swing. It eases in and out, so it reads as a step, not a jump. _shift_velocity is the
 ## whole way it moves; _shift_timer the game seconds left of _shift_duration.
 var _shift_velocity: Vector3 = Vector3.ZERO
 var _shift_timer: float = 0.0
 var _shift_duration: float = 0.0
 ## Game seconds a swing step takes.
-const SWORD_STEP_DURATION: float = 0.15
+const SWORD_STEP_DURATION: float = 0.18
+## Metres every swing steps forward along the aim, even with the enemy already in reach.
+const SWORD_STEP_MIN: float = 0.2
+## Seconds a lunge's swing takes to recover after it lands.
+const LUNGE_RECOVERY: float = 0.12
 ## The aim direction taken when the skill started, which the model turns to for its length in the
 ## locked view.
 var _skill_cast_dir: Vector3 = Vector3.FORWARD
@@ -657,9 +661,9 @@ func _physics_process(delta: float) -> void:
 		velocity.z += _knockback_velocity.z
 		_knockback_velocity = _knockback_velocity.move_toward(Vector3.ZERO, _knockback_decay * delta)
 	if _shift_timer > 0.0 and delta > 0.0:
-		var done_before := _ease_out(1.0 - _shift_timer / _shift_duration)
+		var done_before := _ease_in_out(1.0 - _shift_timer / _shift_duration)
 		_shift_timer = maxf(0.0, _shift_timer - delta)
-		var share := _ease_out(1.0 - _shift_timer / _shift_duration) - done_before
+		var share := _ease_in_out(1.0 - _shift_timer / _shift_duration) - done_before
 		velocity.x += _shift_velocity.x * share / delta
 		velocity.z += _shift_velocity.z * share / delta
 
@@ -852,6 +856,12 @@ func _start_shift(direction: Vector3, distance: float, duration: float) -> void:
 static func _ease_out(t: float) -> float:
 	var u := clampf(t, 0.0, 1.0)
 	return 1.0 - (1.0 - u) * (1.0 - u)
+
+
+## Smooth start and end, so a step eases in and out instead of jerking.
+static func _ease_in_out(t: float) -> float:
+	var u := clampf(t, 0.0, 1.0)
+	return u * u * (3.0 - 2.0 * u)
 
 
 func _stop_shift() -> void:
@@ -1583,10 +1593,10 @@ func _move_facing() -> Vector3:
 	return Vector3(velocity.x, 0.0, velocity.z).normalized()
 
 
-## Plays the run clip forwards, as fast as the commander's speed-up after a dash. Left alone when it
+## Plays the run clip forwards, faster by the commander's speed-up after a dash and by the extra run animation share. Left alone when it
 ## already runs at that rate.
 func _play_run() -> void:
-	var rate := GameConfig.dodge_recovery_speed_mult if _dodge_recovering() else 1.0
+	var rate := GameConfig.dodge_recovery_speed_mult * GameConfig.dodge_recovery_run_anim_mult if _dodge_recovering() else 1.0
 	if _anim_player.current_animation == ANIM_RUN and is_equal_approx(_anim_player.get_playing_speed(), rate):
 		return
 	_anim_player.play(ANIM_RUN, 0.15, rate)
@@ -1680,11 +1690,65 @@ func _start_attack(hit_index: int) -> void:
 	_attack_strike_dir = aim_dir
 	_aim_pivot.rotation.y = atan2(_attack_strike_dir.x, _attack_strike_dir.z)
 
-	var step := _swing_step(hit_index)
+	var step := maxf(_swing_step(hit_index), SWORD_STEP_MIN)
+	var step_time := SWORD_STEP_DURATION
+	var target := _lunge_target()
+	if target != null:
+		var to := target.get_flat_hit_point(global_position) - global_position
+		to.y = 0.0
+		var reach := get_stat(&"sword_range", 2.2) - stats.sword_step_reach_cut
+		var lunge := minf(to.length() - reach + stats.sword_step_margin, stats.sword_lunge_range)
+		if to.length() > reach and lunge > step:
+			# Turn to the target and run at it; the strike waits for the arrival.
+			step = lunge
+			step_time = maxf(SWORD_STEP_DURATION, lunge / maxf(stats.sword_lunge_speed, 0.1))
+			_attack_strike_dir = to.normalized()
+			_aim_pivot.rotation.y = atan2(_attack_strike_dir.x, _attack_strike_dir.z)
+			_strike_timer = maxf(_strike_timer, step_time)
+			_attack_timer = maxf(_attack_timer, _strike_timer + LUNGE_RECOVERY)
 	if step > 0.0:
-		_start_shift(_attack_strike_dir, step, SWORD_STEP_DURATION)
+		_start_shift(_attack_strike_dir, step, step_time)
 
 	_play_attack_animation(current_combo_hit)
+
+
+## The enemy a swing lunges at: the one nearest the cursor within sword_lunge_cursor_radius of it, else
+## the nearest one in the cone round the way the commander faces, all within sword_lunge_range. Null when
+## there is none (or no cursor point and nobody ahead).
+func _lunge_target() -> Enemy:
+	if stats == null or not is_inside_tree() or stats.sword_lunge_range <= 0.0:
+		return null
+	var candidates: Array[Enemy] = []
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		var enemy := node as Enemy
+		if enemy == null or enemy.is_dead or enemy.in_hazard_room != is_in_hazard_room() or not enemy.can_be_targeted():
+			continue
+		var to := enemy.get_flat_hit_point(global_position) - global_position
+		to.y = 0.0
+		if to.length() <= stats.sword_lunge_range and to.length() > 0.01:
+			candidates.append(enemy)
+	var best: Enemy = null
+	if aim_point != Vector3.INF:
+		var best_gap: float = stats.sword_lunge_cursor_radius
+		for enemy in candidates:
+			var gap := Vector2(enemy.global_position.x - aim_point.x, enemy.global_position.z - aim_point.z).length()
+			if gap <= best_gap:
+				best_gap = gap
+				best = enemy
+		if best != null:
+			return best
+	var facing := Vector3(aim_dir.x, 0.0, aim_dir.z)
+	if facing.is_zero_approx():
+		return null
+	var cone: float = deg_to_rad(stats.sword_lunge_cone_deg)
+	var best_dist: float = INF
+	for enemy in candidates:
+		var to := enemy.get_flat_hit_point(global_position) - global_position
+		to.y = 0.0
+		if facing.angle_to(to) <= cone and to.length() < best_dist:
+			best_dist = to.length()
+			best = enemy
+	return best
 
 
 ## How far the swing hit_index steps along the aim: 0 unless the nearest enemy ahead stands past

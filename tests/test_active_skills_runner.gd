@@ -42,6 +42,8 @@ func _ready() -> void:
 	await test_triple_dash_iframe()
 	await test_cast_halves_damage()
 	await test_dodge_recovery()
+	await test_swing_step()
+	await test_lunge()
 	await test_sky_blade_column()
 	await test_blade_rain_marks()
 	await test_quick_cast()
@@ -950,8 +952,8 @@ func test_dodge_recovery() -> void:
 			"the commander runs %.0f%% faster while the dodge recharges" % ((GameConfig.dodge_recovery_speed_mult - 1.0) * 100.0))
 	commander._play_run()
 	assert_true(commander._anim_player.current_animation == commander.ANIM_RUN
-			and is_equal_approx(commander._anim_player.get_playing_speed(), GameConfig.dodge_recovery_speed_mult),
-			"the run clip plays as much faster as the commander runs")
+			and is_equal_approx(commander._anim_player.get_playing_speed(), GameConfig.dodge_recovery_speed_mult * GameConfig.dodge_recovery_run_anim_mult),
+			"the run clip plays faster than the speed-up itself")
 	var lines := commander.find_child("DodgeSpeedLines", true, false) as MeshInstance3D
 	await get_tree().process_frame
 	await get_tree().create_timer(0.3).timeout
@@ -1060,6 +1062,60 @@ func test_blade_rain_marks() -> void:
 	await get_tree().process_frame
 	assert_true(not empty_sword.slant, "with no enemy left in the circle it drops straight down")
 	area.free()
+	await get_tree().process_frame
+
+
+func test_swing_step() -> void:
+	print("
+[GROUP] Every swing steps 0.2 m forward, eased in and out")
+	var commander := _new_commander()
+	commander.aim_dir = Vector3.RIGHT
+	commander._start_attack(1)
+	assert_true(commander._shift_velocity.length() >= commander.SWORD_STEP_MIN - 0.0001 and commander._shift_velocity.x > 0.0,
+			"a swing with the enemy already in reach steps %.2f m along the aim" % commander._shift_velocity.length())
+	var eased: float = commander._ease_in_out(0.25)
+	assert_true(eased > 0.0 and eased < 0.25 and is_equal_approx(commander._ease_in_out(0.5), 0.5) and is_equal_approx(commander._ease_in_out(1.0), 1.0),
+			"the step starts slowly and settles instead of jerking")
+	commander.free()
+	await get_tree().process_frame
+
+
+func test_lunge() -> void:
+	print("
+[GROUP] A swing lunges at a target up to 15 m away: the cursor's first, else the one ahead")
+	var commander := _new_commander()
+	commander.aim_dir = Vector3.RIGHT
+	var ahead := _new_enemy(GRUNT, Vector3(10.0, 0, 0))
+	var by_cursor := _new_enemy(GRUNT, Vector3(0.0, 0, 8.0))
+	var too_far := _new_enemy(GRUNT, Vector3(-16.0, 0, 0))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var reach: float = commander.get_stat(&"sword_range", 2.2) - commander.stats.sword_step_reach_cut
+	commander.aim_point = Vector3(0.0, 0, 8.0)
+	commander._start_attack(1)
+	var hit_point: Vector3 = by_cursor.get_flat_hit_point(commander.global_position) - commander.global_position
+	hit_point.y = 0.0
+	assert_true(commander._attack_strike_dir.is_equal_approx(hit_point.normalized())
+			and is_equal_approx(commander._shift_velocity.length(), hit_point.length() - reach + commander.stats.sword_step_margin),
+			"with the cursor on an enemy the swing turns to it and runs the gap (%.1f m)" % commander._shift_velocity.length())
+	assert_true(commander._strike_timer >= commander._shift_duration - 0.0001 and commander._attack_timer > commander._strike_timer,
+			"the strike waits for the arrival")
+	commander._end_attack()
+	commander._stop_shift()
+	commander.aim_point = Vector3.INF
+	commander._start_attack(1)
+	assert_true(commander._attack_strike_dir.is_equal_approx(Vector3.RIGHT) and commander._shift_velocity.length() > 5.0,
+			"with no cursor it lunges at the enemy ahead, 10 m away (%.1f m)" % commander._shift_velocity.length())
+	commander._end_attack()
+	commander._stop_shift()
+	ahead.free()
+	by_cursor.free()
+	await get_tree().physics_frame
+	commander._start_attack(1)
+	assert_true(is_equal_approx(commander._shift_velocity.length(), commander.SWORD_STEP_MIN),
+			"an enemy 16 m away is out of range: only the plain step")
+	too_far.free()
+	commander.free()
 	await get_tree().process_frame
 
 
