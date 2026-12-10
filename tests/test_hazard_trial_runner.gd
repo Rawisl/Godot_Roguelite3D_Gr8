@@ -23,6 +23,7 @@ class StandInCommander extends CharacterBody3D:
 	var is_dead := false
 	var iframe := false
 	var falls := 0
+	var town_state: TownState
 
 	func _init() -> void:
 		health.max_hp = 200
@@ -256,6 +257,11 @@ func test_trigger_rules() -> void:
 	TimeManager.request_pause(TimeManager.REASON_USER)
 	assert_true(trial.entry_refusal() == HazardTrial.REASON_PAUSED, "Not while paused")
 	TimeManager.release_pause(TimeManager.REASON_USER)
+	_commander.town_state = TownState.new()
+	_commander.town_state.in_town = true
+	assert_true(trial.entry_refusal() == HazardTrial.REASON_STATE, "Not from inside the town")
+	_commander.town_state.free()
+	_commander.town_state = null
 	_hit(boss)
 	await get_tree().physics_frame
 	await get_tree().physics_frame

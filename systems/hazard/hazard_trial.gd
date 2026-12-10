@@ -289,6 +289,10 @@ func entry_refusal() -> StringName:
 	var health := commander.get(&"health") as HealthComponent
 	if health == null or not health.is_alive() or bool(commander.get(&"is_dead")):
 		return REASON_STATE
+	# Inside the town the commander is behind the gate, however near the boss stands to it.
+	var town := commander.get(&"town_state") as TownState
+	if town != null and town.in_town:
+		return REASON_STATE
 	var weapon_swap := commander.get_node_or_null(^"WeaponSwap") as WeaponSwap
 	if weapon_swap != null and weapon_swap.is_wheel_open():
 		return REASON_DIALOG
