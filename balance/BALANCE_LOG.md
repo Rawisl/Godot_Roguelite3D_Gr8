@@ -285,3 +285,11 @@ Damage mỗi giây cấp 1 theo `tools/balance/skill_model.py` (cd cũ theo cấ
 
 ### Số liệu sau khi đổi
 `check_targets.py`: all balance targets met (dps mỗi rank và cấp trong ±5%, vùng đánh đúng rank). Kiếm Vũ dùng ước lượng 2 lần trúng mỗi giây lúc đuổi; chưa đo trong game. Chưa chạy lại bot.
+
+## Giảm damage quân wave 5-20, hero khi thi triển skill, thành khi hero chết hoặc trong thành, boss wave 5 và 10 không giáp
+| Mục | Chỗ chỉnh | Giá trị |
+| --- | --- | --- |
+| Damage quân wave 5-20 | sheet `targets` (`damage_scale_from` 5, `damage_scale_to` 20, `damage_scale` 0.8) | nhân vào `dmg_mult` và `structure_dmg_mult`, không để wave sau thấp hơn wave trước nên wave 5-8 gần như phẳng; `boss_dmg_scale` wave 5 chỉnh lại để đòn boss vẫn dưới trần 15% |
+| Thành bị đánh | `GameConfig.fortress_unmanned_damage_taken` | 0.6 khi chỉ huy đã chết hoặc đang trong thành, không áp cho TRUE |
+| Hero thi triển skill | `GameConfig.skill_cast_damage_taken` | 0.5 mọi skill, mọi wave, không áp cho TRUE |
+| Boss wave 5 và 10 | `GameConfig.armorless_boss_waves` | không pha giáp, không kháng; máu giáp (chia cho kháng chém 0.6) cộng vào máu lõi |

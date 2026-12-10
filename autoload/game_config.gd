@@ -48,7 +48,10 @@ extends Node
 ## Damage factor of each boss on top of the wave dmg_mult, same order and fallback as boss_hp_scale.
 ## tools/balance/model.py works the values out so the strongest boss hit stays under the share of the
 ## commander's measured health set in the target_boss sheet; copy its report here.
-@export var boss_dmg_scale: Array[float] = [0.647, 0.606, 0.5283, 0.5108, 1.0, 1.0]
+@export var boss_dmg_scale: Array[float] = [0.7096, 0.7575, 0.6603, 0.6386, 1.0, 1.0]
+## Boss waves that fight without the armour phase: no armour layer, no resist, and the armour's
+## health (counted past its sword resist) is added to the core instead.
+@export var armorless_boss_waves: Array[int] = [5, 10]
 ## First wave with weather, and how many waves each weather lasts: it changes on 6, 11, 16...,
 ## the normal wave right after each boss wave.
 @export var weather_start_wave: int = 6
@@ -153,6 +156,10 @@ extends Node
 @export_group("Armor Caps")
 @export var commander_armor_cap: float = 0.75
 @export var fortress_armor_cap: float = 0.60
+## Share of a unit hit the Fortress takes while the commander is down or inside the town.
+@export var fortress_unmanned_damage_taken: float = 0.6
+## Share of a hit the commander takes while a skill is being cast, in every wave.
+@export var skill_cast_damage_taken: float = 0.5
 
 @export_group("Tower General")
 @export var max_projectiles: int = 200

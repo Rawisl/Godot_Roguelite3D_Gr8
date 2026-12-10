@@ -283,10 +283,27 @@ class WaveModelTests(unittest.TestCase):
         for wave, rows in self.waves().items():
             x = wave - 1
             for row in rows:
-                self.assertAlmostEqual(row["structure_dmg_mult"], round(1 + lin * x + quad * x * x, 4), places=4)
+                scale = model.damage_scale(targets, wave)
+                self.assertLessEqual(row["structure_dmg_mult"], round((1 + lin * x + quad * x * x), 4) + 1e-9)
+                if scale == 1.0:
+                    self.assertAlmostEqual(row["structure_dmg_mult"], round(1 + lin * x + quad * x * x, 4), places=4)
         last = self.waves()[30][0]
         self.assertAlmostEqual(last["structure_dmg_mult"], 3.5665, places=4)
         self.assertLess(last["structure_dmg_mult"], last["dmg_mult"])
+
+    def test_damage_scale_softens_only_its_waves(self):
+        targets = self.result.targets
+        low, high, scale = (targets.values[k] for k in ("damage_scale_from", "damage_scale_to", "damage_scale"))
+        self.assertLess(scale, 1.0)
+        self.assertEqual(model.damage_scale(targets, int(low) - 1), 1.0)
+        self.assertEqual(model.damage_scale(targets, int(high) + 1), 1.0)
+        for wave in (int(low), int(high)):
+            self.assertEqual(model.damage_scale(targets, wave), scale)
+            plain = model.hero_hp(model.level_start(targets, wave), STATS) / model.hero_hp(0, STATS)
+            self.assertLess(model.dmg_mult(targets, wave, STATS), round(plain, 4))
+        for wave in range(2, 31):
+            self.assertGreaterEqual(model.dmg_mult(targets, wave, STATS), model.dmg_mult(targets, wave - 1, STATS))
+            self.assertGreaterEqual(model.structure_dmg_mult(targets, wave), model.structure_dmg_mult(targets, wave - 1))
 
     def test_stream_adds_units_to_normal_waves(self):
         run = self.result

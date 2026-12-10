@@ -89,6 +89,8 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 	if not _can_take_damage():
 		return
 	StructureDamage.apply(info, get_tree())
+	if info.damage_type != Enums.DamageType.TRUE and _commander_away():
+		info.amount = maxi(1, roundi(float(info.amount) * GameConfig.fortress_unmanned_damage_taken))
 
 	var final_amount := compute_damage(info.amount, info.damage_type, stats.armor_pct)
 	if final_amount <= 0:
@@ -109,6 +111,14 @@ func apply_death_penalty(pct: float) -> int:
 	if _destroyed or pct <= 0.0:
 		return 0
 	return health.take_damage(DamageInfo.new(roundi(health.max_hp * pct), Enums.DamageType.TRUE))
+
+
+## True while the commander is down or inside the town, so nobody is out defending the walls.
+func _commander_away() -> bool:
+	var commander := get_tree().get_first_node_in_group(&"commander")
+	if commander == null:
+		return false
+	return bool(commander.get(&"is_dead")) or (commander.has_method(&"is_in_town") and commander.is_in_town())
 
 
 func _can_take_damage() -> bool:

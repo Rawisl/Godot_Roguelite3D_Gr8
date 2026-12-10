@@ -21,6 +21,7 @@ func _ready() -> void:
 	test_tower_takes_the_structure_hit()
 	test_other_hits_are_left_alone()
 	test_assassin_hits_walls_softer()
+	test_fortress_softer_without_commander()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	get_tree().quit(0 if fails == 0 else 1)
 
@@ -120,3 +121,37 @@ func test_assassin_hits_walls_softer() -> void:
 	assassin.queue_free()
 	grunt.queue_free()
 	fortress.queue_free()
+
+
+func test_fortress_softer_without_commander() -> void:
+	var stub_script := GDScript.new()
+	stub_script.source_code = "extends Node
+var is_dead := false
+var in_town := false
+func is_in_town() -> bool:
+	return in_town
+"
+	stub_script.reload()
+	var stub := Node.new()
+	stub.set_script(stub_script)
+	stub.add_to_group(&"commander")
+	add_child(stub)
+	var fortress := FORTRESS_SCENE.instantiate()
+	add_child(fortress)
+	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
+	var grunt := _grunt(30)
+	var health := fortress.get(&"health") as HealthComponent
+	var full := _expected(grunt, 30)
+	var states := {"out in the field": [false, false, 1.0], "inside the town": [false, true, GameConfig.fortress_unmanned_damage_taken],
+			"down": [true, false, GameConfig.fortress_unmanned_damage_taken]}
+	for label in states:
+		stub.set(&"is_dead", states[label][0])
+		stub.set(&"in_town", states[label][1])
+		var before := health.hp
+		fortress.take_damage(DamageInfo.new(grunt.scaled_damage, grunt.data.damage_type, grunt))
+		var want := maxi(1, roundi(float(full) * float(states[label][2])))
+		var armor_free := Fortress.compute_damage(want, grunt.data.damage_type, fortress.stats.armor_pct)
+		assert_true(before - health.hp == armor_free, "Commander %s: the Fortress takes %d (want %d)" % [label, before - health.hp, armor_free])
+	grunt.queue_free()
+	fortress.queue_free()
+	stub.queue_free()

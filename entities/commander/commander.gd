@@ -1999,6 +1999,8 @@ func take_damage(damage_input: Variant) -> void:
 		final_amount,
 		info.damage_type,
 		info.source,
+		if is_using_skill:
+			final_amount = maxi(1, ceili(float(final_amount) * GameConfig.skill_cast_damage_taken))
 		info.knockback_force,
 		info.hit_direction
 	)

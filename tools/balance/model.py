@@ -220,16 +220,32 @@ def hp_mult(targets: Targets, wave: int, stats: dict) -> float:
     return round(sword_damage(level_start(targets, wave), stats) / sword_damage(0, stats), 4)
 
 
+def damage_scale(targets: Targets, wave: int) -> float:
+    """Softening of unit damage in the waves damage_scale_from..damage_scale_to; 1 elsewhere and when
+    the targets sheet has no such rows."""
+    low = targets.values.get("damage_scale_from")
+    high = targets.values.get("damage_scale_to")
+    if low is None or high is None or not low <= wave <= high:
+        return 1.0
+    return targets.values.get("damage_scale", 1.0)
+
+
 def structure_dmg_mult(targets: Targets, wave: int) -> float:
     """Unit damage multiplier on the Fortress and the towers: a curve of its own, so the walls do not
-    take the climb that follows the commander's health."""
+    take the climb that follows the commander's health. damage_scale softens it like the commander's."""
     x = wave - 1
-    return round(1.0 + targets.values["structure_dmg_linear"] * x + targets.values["structure_dmg_quadratic"] * x * x, 4)
+    curve = 1.0 + targets.values["structure_dmg_linear"] * x + targets.values["structure_dmg_quadratic"] * x * x
+    value = round(curve * damage_scale(targets, wave), 4)
+    # The softening never takes a wave below the one before it.
+    return max(value, structure_dmg_mult(targets, wave - 1)) if wave > 1 and damage_scale(targets, wave) != 1.0 else value
 
 
 def dmg_mult(targets: Targets, wave: int, stats: dict) -> float:
-    """Unit damage multiplier of the wave: follows the commander's health so the share stays the same."""
-    return round(hero_hp(level_start(targets, wave), stats) / hero_hp(0, stats), 4)
+    """Unit damage multiplier of the wave: follows the commander's health so the share stays the same,
+    softened by damage_scale in its waves."""
+    value = round(hero_hp(level_start(targets, wave), stats) / hero_hp(0, stats) * damage_scale(targets, wave), 4)
+    # The softening never takes a wave below the one before it.
+    return max(value, dmg_mult(targets, wave - 1, stats)) if wave > 1 and damage_scale(targets, wave) != 1.0 else value
 
 
 # --------------------------------------------------------------------------- reward cards
