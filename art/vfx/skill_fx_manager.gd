@@ -105,12 +105,17 @@ const TILT_PASSES := 6
 ## Metres along the sword from the hand to the point the sweeps follow.
 @export var whirlwind_blade_reach := 1.0
 
-@export_group("Sky Blade column")
-## The high tier's light column: an upright Sword Wave crescent this many metres tall, two crossed, standing at
-## the cut for this many seconds, the time SkyBladeSkill.WAVE_DELAY after the first blade lands.
-@export var sky_pillar_height := 3.0
-@export var sky_pillar_life := 0.5
-@export var sky_pillar_tail := 0.3
+@export_group("Sky Blade cross")
+## The high tier's third hit, SkyBladeSkill.WAVE_DELAY after the first blade lands: a glowing arch
+## stands up out of each of the two cuts the blades left in the floor, so the two cross in an X. Each
+## grows from its cut to sky_cross_height metres over sky_cross_rise seconds, stays until
+## sky_cross_life seconds and fades over the last sky_cross_fade. The light, brightest on the cut,
+## and the haze above it are tuned in the material.
+@export var sky_cross_material: ShaderMaterial = preload("res://art/materials/skill_sky_cross.tres")
+@export var sky_cross_height := 3.0
+@export var sky_cross_rise := 0.25
+@export var sky_cross_life := 0.8
+@export var sky_cross_fade := 0.35
 
 @export_group("Sword Wave")
 @export var wave_material: ShaderMaterial = preload("res://art/materials/skill_sword_wave.tres")
@@ -737,34 +742,52 @@ func _launch_cross(fx: Dictionary) -> void:
 		fx["cross_particles"] = _wave_sparks(count, size[4], cross)
 
 
-## The light column of the high tier Sky Blade: two Sword Wave crescents stood upright and crossed at
-## origin, sky_pillar_height tall, which fade out over sky_pillar_life. They do not fly.
+## The glowing X of the high tier Sky Blade: an upright arch on each of the blades' cuts at origin
+## (the same arms as SkillAreaFx draws them), growing up from the cut (see the Sky Blade cross
+## exports). They do not fly.
 func play_sky_pillar(origin: Vector3) -> void:
-	var width := sky_pillar_height
-	var arc_half: float = wave_material.get_shader_parameter(&"arc_half")
-	var scale_m := width * 0.5 / maxf(arc_half, 0.001)
-	var side: float = wave_material.get_shader_parameter(&"side_extent") * scale_m
-	var front: float = wave_material.get_shader_parameter(&"front_margin") * scale_m
-	var tail: float = wave_material.get_shader_parameter(&"tail_extent") * scale_m
-	var blades: Array[MeshInstance3D] = []
-	for i in 2:
-		var blade := _wave_mesh(width, side, front, tail)
-		# The quarter turn stands the arc up; the second blade crosses the first.
-		blade.global_basis = Basis(Vector3.UP, PI * 0.5 * i) * Basis(Vector3.BACK, PI * 0.5)
-		blade.global_position = origin + Vector3.UP * (width * 0.5 + ground_lift)
-		blades.append(blade)
-	_effects.append({"kind": &"sky_pillar", "mesh": blades[0], "cross": blades[1], "elapsed": 0.0, "tail": tail})
+	var half := _area.sky_high_blade_width * 0.5
+	var right := Vector3.RIGHT
+	var cam := get_viewport().get_camera_3d()
+	if cam != null:
+		var flat := Vector3(cam.global_basis.x.x, 0.0, cam.global_basis.x.z)
+		if flat.length_squared() > 0.0001:
+			right = flat.normalized()
+	var arches: Array[MeshInstance3D] = []
+	for sign_ in [1.0, -1.0]:
+		var arm := right.rotated(Vector3.UP, deg_to_rad(_area.sky_cross_angle) * sign_)
+		var quad := QuadMesh.new()
+		# Room past the cut's ends and over the arch for the glow and the blurred top.
+		quad.size = Vector2(2.0 * half + 0.4, sky_cross_height + 0.4)
+		quad.center_offset = Vector3(0.0, quad.size.y * 0.5, 0.0)
+		var mesh := MeshInstance3D.new()
+		mesh.name = "SkyCross"
+		mesh.mesh = quad
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mesh.material_override = _skill_material(&"sky_cross", sky_cross_material)
+		add_child(mesh)
+		mesh.global_basis = Basis(arm, Vector3.UP, arm.cross(Vector3.UP))
+		mesh.global_position = origin + Vector3.UP * ground_lift
+		ShaderParams.set_param(mesh, &"half_length", half)
+		ShaderParams.set_param(mesh, &"height", sky_cross_height)
+		ShaderParams.set_param(mesh, &"seed", randf() * 100.0)
+		arches.append(mesh)
+	var fx := {"kind": &"sky_pillar", "mesh": arches[0], "cross": arches[1], "elapsed": 0.0}
+	_effects.append(fx)
+	_update_sky_pillar(fx)
 
 
 func _update_sky_pillar(fx: Dictionary) -> bool:
 	var t: float = fx.elapsed
-	var fade := clampf(1.0 - t / maxf(sky_pillar_life, 0.001), 0.0, 1.0)
+	var k := clampf(t / maxf(sky_cross_rise, 0.001), 0.0, 1.0)
+	var rise := 1.0 - pow(1.0 - k, 3.0)
+	var fade := 1.0 - clampf((t - (sky_cross_life - sky_cross_fade)) / maxf(sky_cross_fade, 0.001), 0.0, 1.0)
 	for key in [&"mesh", &"cross"]:
-		var blade: MeshInstance3D = fx.get(key)
-		ShaderParams.set_param(blade, &"tail_scale", sky_pillar_tail)
-		ShaderParams.set_param(blade, &"fade", fade)
-		ShaderParams.set_param(blade, &"game_time", t)
-		ShaderParams.set_param(blade, &"flicker", _flicker)
+		var arch: MeshInstance3D = fx.get(key)
+		ShaderParams.set_param(arch, &"rise", rise)
+		ShaderParams.set_param(arch, &"fade", fade)
+		ShaderParams.set_param(arch, &"game_time", t)
+		ShaderParams.set_param(arch, &"flicker", _flicker)
 	return fade > 0.0
 
 

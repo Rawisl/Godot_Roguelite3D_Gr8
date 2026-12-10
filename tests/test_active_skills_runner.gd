@@ -988,7 +988,7 @@ func _glowing_meshes(commander: Node) -> int:
 
 func test_sky_blade_column() -> void:
 	print("
-[GROUP] Sky Blade high tier: a light column hits once more 0.8 s after the first blade lands")
+[GROUP] Sky Blade high tier: a glowing X hits once more 0.8 s after the first blade lands")
 	var commander := _new_commander()
 	var enemy := _new_enemy(GRUNT, Vector3(4.0, 0, 0))
 	await get_tree().physics_frame
@@ -1005,7 +1005,7 @@ func test_sky_blade_column() -> void:
 		var after := enemy.health.max_hp - enemy.health.hp
 		if high:
 			assert_true(after - blades > 0,
-					"the column hits for its own damage after the two blades (%d then %d more)" % [blades, after - blades])
+					"the X hits for its own damage after the two blades (%d then %d more)" % [blades, after - blades])
 		else:
 			assert_true(after == blades, "the low tier has no third hit")
 		if is_instance_valid(skill):
@@ -1013,7 +1013,7 @@ func test_sky_blade_column() -> void:
 	var fx := SkillFxManager.new()
 	add_child(fx)
 	fx.play_sky_pillar(Vector3(4.0, 0, 0))
-	assert_true(fx._effects.size() == 1 and fx._effects[0].mesh != null and fx._effects[0].cross != null, "the column is two crossed crescents")
+	assert_true(fx._effects.size() == 1 and fx._effects[0].mesh != null and fx._effects[0].cross != null, "the glowing X is two arches on the cuts")
 	fx.queue_free()
 	enemy.free()
 	commander.free()

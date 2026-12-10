@@ -8,7 +8,7 @@ extends TimedSkill
 ## with the blades. At the cut the circle moves to where the caster's leaping model cuts down
 ## (get_sky_blade_strike_point), so it follows the model even when the body was moved meanwhile.
 ## The high tier adds a third hit over the same circle WAVE_DELAY after the first blade lands, as the
-## upright light column of the VFX (SkillFxManager.play_sky_pillar) stands up there: wave_damage.
+## glowing X of the VFX (SkillFxManager.play_sky_pillar) rises out of the blades' cuts there: wave_damage.
 ## A cut cast (EventBus.skill_cast_interrupted) stops whatever has not landed.
 
 ## Seconds into the cast when the blades leave the sword, for a caster that cannot say.
@@ -17,7 +17,7 @@ const DEFAULT_CUT := 0.58
 const FALL_TIME := 0.15
 ## Seconds between the first blade landing and the second.
 const STAGGER := 0.1
-## Seconds after the first blade lands that the high tier's light column hits.
+## Seconds after the first blade lands that the high tier's glowing X hits.
 const WAVE_DELAY := 0.8
 
 var _cut := DEFAULT_CUT
@@ -60,7 +60,7 @@ func _advance(from: float, to: float) -> bool:
 	return true
 
 
-## True on the high tier, which has the light column's hit.
+## True on the high tier, which has the glowing X's hit.
 func _has_wave() -> bool:
 	return high_tier and data.values.has(&"wave_damage")
 

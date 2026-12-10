@@ -148,6 +148,8 @@ Hào quang là vòng dưới chân, không phải viền, nên quân vừa tồn
 
 Whirlwind và Sword Wave đổi bộ màu theo kiếm đang cầm (id kiếm lấy từ `weapon_equipped`), hình dạng giữ nguyên. Kiếm thường dùng tông thép bạc trung tính để khi đổi sang kiếm nguyên tố thì màu "bừng lên"; Hàn Sương giữ bộ xanh băng cũ, không trùng vàng của aura. Mỗi bộ là một file `SkillPalette` trong `art/materials/palettes/` (chỉnh màu ở đó); `skill_whirlwind.tres` và `skill_sword_wave.tres` giữ bộ Frost làm mặc định khi xem trong editor. Firebomb dùng hổ phách có họa tiết lửa, không gạch chéo, để không nhầm với telegraph đỏ của boss.
 
+Nhịp 3 của Sky Blade high tier là 2 vòm sáng dựng đứng trên 2 vết chém trong sàn (giao nhau thành chữ X), mọc từ vết chém lên, cũng lấy bộ màu của kiếm: `core` là lõi trắng nằm sát vết chém, `rim` là viền và quầng ngay trên lõi, `band`/`mid`/`tail` là lớp mờ phủ vòm (đậm ở dưới, nhạt và tối dần lên đỉnh), `shard` là mảnh vụn hình thoi bay lên. Độ sáng lõi (`intensity`), quầng, độ mờ, độ cong vòm và mảnh vụn chỉnh trong `art/materials/skill_sky_cross.tres` (shader `art/shaders/skill_sky_cross.gdshader`); chiều cao và thời gian mọc lên, giữ, tắt trong nhóm export `Sky Blade cross` của `art/vfx/skill_fx_manager.gd`.
+
 ### Kiếm thường (`art/materials/palettes/skill_palette_sword_base.tres`)
 
 | Tên | Hex | Dùng cho |
