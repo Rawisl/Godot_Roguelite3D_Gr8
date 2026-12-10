@@ -26,8 +26,12 @@ var aiming: StringName = &""
 var cast_locked := false
 ## How far the mouse may move while a skill key is held before the aim follows it instead.
 const AIM_LOCK_PIXELS := 16.0
+## Seconds after a skill key goes down in which mouse movement is taken as a slip, not as aiming:
+## a skill let go inside it always goes to the picked target.
+const AIM_GRACE := 0.1
 var _aim_mouse := Vector2.INF
 var _aim_free := false
+var _aim_since := 0
 
 var _actions: Array[StringName] = []
 var _presses: Array[StringName] = []
@@ -64,6 +68,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				aiming = action
 				_aim_mouse = get_viewport().get_mouse_position()
 				_aim_free = false
+				_aim_since = Time.get_ticks_msec()
 			else:
 				register_press(action)
 
@@ -121,18 +126,30 @@ func clear_held() -> void:
 	discard()
 	aiming = &""
 	cast_locked = false
-
-## True while the held skill key still aims at the picked target: the mouse has not moved past
-## AIM_LOCK_PIXELS since the key went down (once it has, the aim follows the mouse to the end).
-func aim_locked() -> bool:
-	if aiming == &"" or _aim_free or not _aim_mouse.is_finite():
-		return false
-	if get_viewport().get_mouse_position().distance_to(_aim_mouse) >= AIM_LOCK_PIXELS:
-		_aim_free = true
-	return not _aim_free
 	for action in _actions:
 		if Input.is_action_pressed(action):
 			_blocked[action] = true
+
+## True while the held skill key still aims at the picked target: the mouse has not moved past
+## AIM_LOCK_PIXELS since the key went down (once it has, the aim follows the mouse to the end).
+## Movement inside AIM_GRACE does not count; the distance is measured from where the mouse rests
+## when it ends.
+func aim_locked() -> bool:
+	if aiming == &"" or _aim_free or not _aim_mouse.is_finite():
+		return false
+	if aim_in_grace(_aim_since):
+		return true
+	if _aim_since >= 0:
+		_aim_since = -1
+		_aim_mouse = get_viewport().get_mouse_position()
+	if get_viewport().get_mouse_position().distance_to(_aim_mouse) >= AIM_LOCK_PIXELS:
+		_aim_free = true
+	return not _aim_free
+
+
+## True while less than AIM_GRACE has passed since since_msec (Time.get_ticks_msec).
+static func aim_in_grace(since_msec: int) -> bool:
+	return since_msec >= 0 and Time.get_ticks_msec() - since_msec < AIM_GRACE * 1000.0
 
 func get_buffered() -> StringName:
 	return _buffered
