@@ -10,12 +10,14 @@ extends CPUParticles3D
 @export var puff_size: float = 0.42
 ## Metres a puff grows to over its life, as a share of its start size.
 @export var growth: float = 1.8
+## Puffs alive at once; over the 0.55 s life this sets how often a new puff appears (7 is about 13 a second).
+@export var puff_count: int = 7
 
 
 func _ready() -> void:
 	add_to_group(HitReactionManager.NO_FLASH_GROUP)
 	emitting = false
-	amount = 14
+	amount = puff_count
 	lifetime = 0.55
 	local_coords = false
 	randomness = 0.5
