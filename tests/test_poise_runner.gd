@@ -299,7 +299,9 @@ func test_commander_rhythm() -> void:
 		var near := _unit(GRUNT_SCENE, c.global_position + Vector3(5.0, 0.0, 0.0))
 		var edge := near.get_flat_hit_point(c.global_position) - c.global_position
 		edge.y = 0.0
-		near.global_position += Vector3(reach + float(case[1]) - edge.length(), 0.0, 0.0)
+		# The third hit reaches further (combo_hit3_range_mult): its cases count from its own reach.
+		var hit_reach: float = c._hit_range(case[0]) - c.stats.sword_step_reach_cut
+		near.global_position += Vector3(hit_reach + float(case[1]) - edge.length(), 0.0, 0.0)
 		await get_tree().physics_frame
 		await get_tree().physics_frame
 		c._start_attack(case[0])

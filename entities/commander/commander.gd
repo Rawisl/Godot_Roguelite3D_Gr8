@@ -399,7 +399,8 @@ func _setup_slash_trails() -> void:
 	if trails != null and trails.has_method(&"set_skill_hidden"):
 		_slash_trails = trails
 	if _slash_trails != null and stats != null and _slash_trails.has_method(&"set_hit_shape"):
-		_slash_trails.call(&"set_hit_shape", get_stat(&"sword_range", 2.2), stats.sword_arc_deg, COMBO_HIT3_ARC_DEG)
+		_slash_trails.call(&"set_hit_shape", get_stat(&"sword_range", 2.2), stats.sword_arc_deg, COMBO_HIT3_ARC_DEG,
+			_hit_range(3))
 
 
 func _setup_emergency_repair() -> void:
@@ -1698,7 +1699,7 @@ func _start_attack(hit_index: int) -> void:
 	if target != null:
 		var to := target.get_flat_hit_point(global_position) - global_position
 		to.y = 0.0
-		var reach := get_stat(&"sword_range", 2.2) - stats.sword_step_reach_cut
+		var reach := _hit_range(hit_index) - stats.sword_step_reach_cut
 		var lunge := minf(to.length() - reach + stats.sword_step_margin, stats.sword_lunge_max)
 		if to.length() > reach and lunge > step:
 			# Turn to the target and run at it; the strike waits for the arrival.
@@ -1713,7 +1714,8 @@ func _start_attack(hit_index: int) -> void:
 		step = minf(step, maxf(stats.sword_lunge_max, SWORD_STEP_MIN))
 		# The slash marks lie on the area the swing hits.
 		if _slash_trails != null and _slash_trails.has_method(&"set_hit_shape"):
-			_slash_trails.call(&"set_hit_shape", get_stat(&"sword_range", 2.2), stats.sword_arc_deg, COMBO_HIT3_ARC_DEG)
+			_slash_trails.call(&"set_hit_shape", get_stat(&"sword_range", 2.2), stats.sword_arc_deg, COMBO_HIT3_ARC_DEG,
+				_hit_range(3))
 	if step > 0.0:
 		_start_shift(_attack_strike_dir, step, step_time)
 
@@ -1788,6 +1790,14 @@ func _lunge_lane_target(candidates: Array[Enemy]) -> Enemy:
 	return best
 
 
+## Reach of combo hit hit_index: sword_range, times combo_hit3_range_mult for the third hit.
+func _hit_range(hit_index: int) -> float:
+	var reach := get_stat(&"sword_range", 2.2)
+	if hit_index == 3 and stats != null:
+		reach *= stats.combo_hit3_range_mult
+	return reach
+
+
 ## How far the swing hit_index steps along the aim: 0 unless the nearest enemy ahead stands past
 ## the reach less sword_step_reach_cut, then far enough to bring it sword_step_margin inside that,
 ## at most the knockback of the hit before (hit 3's for hit 1). It looks twice that longest step
@@ -1796,7 +1806,7 @@ func _swing_step(hit_index: int) -> float:
 	if stats == null or not is_inside_tree():
 		return 0.0
 	var longest: float = [stats.sword_knockback_hit3, stats.sword_knockback_hit1, stats.sword_knockback_hit2][clampi(hit_index - 1, 0, 2)]
-	var reach := get_stat(&"sword_range", 2.2) - stats.sword_step_reach_cut
+	var reach := _hit_range(hit_index) - stats.sword_step_reach_cut
 	var arc_deg: float = COMBO_HIT3_ARC_DEG if hit_index == 3 else stats.sword_arc_deg
 	var wide := 1 if hit_index == 3 else 0
 	var nearest := INF
@@ -1890,7 +1900,7 @@ func _execute_sword_strike(combo_step: int) -> void:
 	if stats == null:
 		return
 
-	var max_range: float = get_stat(&"sword_range", 2.2)
+	var max_range: float = _hit_range(combo_step)
 	var arc_deg: float = COMBO_HIT3_ARC_DEG if combo_step == 3 else stats.sword_arc_deg
 
 	var max_targets: int = stats.sword_max_targets

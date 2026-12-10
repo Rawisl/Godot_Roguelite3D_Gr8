@@ -61,6 +61,7 @@ var _ribbons: Dictionary = {}
 var _reach := 2.2
 var _arc_deg := 90.0
 var _finisher_arc_deg := 90.0
+var _finisher_reach := 2.2
 ## Per mark: the blade's path read from its Blender ribbon (see _blade_path).
 var _paths: Dictionary = {}
 
@@ -88,12 +89,17 @@ func _ready() -> void:
 	EventBus.weapon_equipped.connect(_on_weapon_equipped)
 
 
-## Lays the marks on the sword's hit area: reach metres from the fox, across arc_deg for the plain hits and
-## finisher_arc_deg for the finisher. Rebuilds them only when it changed.
-func set_hit_shape(reach: float, arc_deg: float, finisher_arc_deg: float) -> void:
-	if is_equal_approx(reach, _reach) and is_equal_approx(arc_deg, _arc_deg) and is_equal_approx(finisher_arc_deg, _finisher_arc_deg):
+## Lays the marks on the sword's hit area: reach metres from the fox (finisher_reach for the third hit's
+## marks, reach when not given), across arc_deg for the plain hits and finisher_arc_deg for the finisher.
+## Rebuilds them only when it changed.
+func set_hit_shape(reach: float, arc_deg: float, finisher_arc_deg: float, finisher_reach := -1.0) -> void:
+	if finisher_reach <= 0.0:
+		finisher_reach = reach
+	if is_equal_approx(reach, _reach) and is_equal_approx(arc_deg, _arc_deg) \
+			and is_equal_approx(finisher_arc_deg, _finisher_arc_deg) and is_equal_approx(finisher_reach, _finisher_reach):
 		return
 	_reach = reach
+	_finisher_reach = finisher_reach
 	_arc_deg = arc_deg
 	_finisher_arc_deg = finisher_arc_deg
 	for mesh: MeshInstance3D in _paths:
@@ -119,7 +125,8 @@ func _build_mark(ribbon: MeshInstance3D) -> void:
 		var from: float = float(sweep.start) if name_id == SPIN_MARK else -float(sweep.way) * span * 0.5
 		var angle: float = from + float(sweep.way) * span * t
 		var out := Vector3(sin(angle), 0.0, cos(angle))
-		var edge := out * maxf(_reach - EDGE_INSET, 0.1)
+		var reach := _finisher_reach if name_id == SPIN_MARK or name_id == FINISHER_MARK else _reach
+		var edge := out * maxf(reach - EDGE_INSET, 0.1)
 		var inward := -out
 		edge.y = MARK_HEIGHT
 		var frame := _frame_at(sweep.progress, path.frame, t)

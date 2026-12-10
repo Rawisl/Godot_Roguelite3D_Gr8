@@ -136,15 +136,17 @@ func _run_checks(knight: Node3D) -> void:
 		for p in line:
 			flat = flat and is_equal_approx(p.y, line[0].y)
 		_check("%s lies flat (at %.2f m)" % [mark.name, line[0].y], flat and line.size() > 20)
-	for pair in [[chop, _commander.stats.sword_arc_deg], [slice, _commander.stats.sword_arc_deg], [finisher, _commander.COMBO_HIT3_ARC_DEG]]:
+	# The finisher's mark lies on the third hit's longer reach.
+	for pair in [[chop, _commander.stats.sword_arc_deg, reach], [slice, _commander.stats.sword_arc_deg, reach],
+			[finisher, _commander.COMBO_HIT3_ARC_DEG, _commander._hit_range(3)]]:
 		var arc_line := _tip_line(pair[0])
 		var on_edge := true
 		for p in arc_line:
-			on_edge = on_edge and absf(Vector2(p.x, p.z).length() - (reach - trails.EDGE_INSET)) < 0.01
+			on_edge = on_edge and absf(Vector2(p.x, p.z).length() - (float(pair[2]) - trails.EDGE_INSET)) < 0.01
 		var first := Vector2(arc_line[0].z, arc_line[0].x)
 		var last := Vector2(arc_line[arc_line.size() - 1].z, arc_line[arc_line.size() - 1].x)
 		var middle := arc_line[arc_line.size() / 2]
-		_check("%s runs just inside the %.1f m reach across its %.0f degree arc, centred ahead (%.0f)" % [pair[0].name, reach, pair[1], absf(rad_to_deg(first.angle_to(last)))],
+		_check("%s runs just inside the %.1f m reach across its %.0f degree arc, centred ahead (%.0f)" % [pair[0].name, pair[2], pair[1], absf(rad_to_deg(first.angle_to(last)))],
 			on_edge and is_equal_approx(absf(rad_to_deg(first.angle_to(last))), float(pair[1])) and absf(middle.x) < 0.01 and middle.z > 0.0)
 	var chop_line := _tip_line(chop)
 	var slice_line := _tip_line(slice)

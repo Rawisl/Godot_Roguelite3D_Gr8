@@ -154,6 +154,7 @@ func test_character_stats() -> void:
 	assert_true(stats.sword_max_targets == 3, "sword_max_targets == 3")
 	assert_true(is_equal_approx(stats.attack_interval, 0.39), "attack_interval == 0.39 s")
 	assert_true(is_equal_approx(stats.combo_hit3_mult, 1.5), "combo_hit3_mult == 1.5")
+	assert_true(is_equal_approx(stats.combo_hit3_range_mult, 1.2), "combo_hit3_range_mult == 1.2")
 	assert_true([stats.poise_hit1, stats.poise_hit2, stats.poise_hit3] == [1, 1, 2], "sword poise == 1, 1, 2 (hit 3 no longer pushes)")
 	assert_true(is_equal_approx(stats.combo_window, 0.35), "combo_window == 0.35 s")
 	assert_true(is_equal_approx(stats.input_buffer_time, 0.15), "input_buffer_time == 0.15 s")
