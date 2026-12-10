@@ -185,11 +185,16 @@ extends Node
 ## 70/30 targeting of regular units. Chance to chase the hero when it walks into aggro_range.
 @export var player_chase_chance: float = 0.7
 ## Chance to switch to the hero when the hero hits a unit that is advancing.
-@export var player_switch_on_hit_chance: float = 0.3
+@export var player_switch_on_hit_chance: float = 0.6
 ## Game seconds between two rolls of the same unit; hits in between do not roll.
 @export var player_roll_cooldown: float = 2.0
 ## Game seconds a unit chases the hero before going back to the Fortress and locking.
 @export var player_chase_duration: float = 10.0
+## Game seconds a regular unit may spend running after the hero over its whole life; time spent
+## swinging does not count, and hits do not give it back.
+@export var player_chase_budget: float = 15.0
+## A unit that used up its budget only fights a hero this close (or within its attack range).
+@export var player_hit_back_radius: float = 3.0
 @export var bat_max_per_target: int = 6
 @export var enemy_windup_time: float = 0.4
 @export var enemy_stagger_time: float = 0.4
