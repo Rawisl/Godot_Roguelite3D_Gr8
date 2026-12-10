@@ -45,6 +45,7 @@ var is_low := false
 var _hold := 0.0
 var _has_value := false
 var _blink: Tween
+var _hit_blink: Tween
 
 @onready var _label: Label = $Value
 @onready var _low_border: Control = $LowBorder
@@ -79,6 +80,7 @@ func set_hp(hp: int, max_hp: int) -> void:
 ## With reduced flashing the red border stays solid.
 func set_low(low: bool, reduce_flash: bool, blink_period: float) -> void:
 	is_low = low
+	_stop_hit_blink()
 	_low_border.visible = low
 	if _blink != null:
 		_blink.kill()
@@ -88,6 +90,33 @@ func set_low(low: bool, reduce_flash: bool, blink_period: float) -> void:
 		_blink = create_tween().set_ignore_time_scale().set_loops()
 		_blink.tween_property(_low_border, "modulate:a", 0.2, blink_period * 0.5)
 		_blink.tween_property(_low_border, "modulate:a", 1.0, blink_period * 0.5)
+
+## One red blink of the border for a hit while the bar is not low: it shows at full, fades out and
+## goes. With reduced flashing it holds solid for the same time instead. A low bar already pulses, and hits during a blink do not start another, so it never
+## flashes faster than 1 / blink_period a second.
+func flash_hit(reduce_flash: bool, blink_period: float) -> void:
+	if is_low or is_hit_blinking():
+		return
+	_low_border.modulate.a = 1.0
+	_low_border.show()
+	_hit_blink = create_tween().set_ignore_time_scale()
+	if reduce_flash:
+		_hit_blink.tween_interval(blink_period)
+	else:
+		_hit_blink.tween_property(_low_border, "modulate:a", 0.0, blink_period)
+	_hit_blink.tween_callback(_stop_hit_blink)
+
+func is_hit_blinking() -> bool:
+	return _hit_blink != null and _hit_blink.is_valid()
+
+func _stop_hit_blink() -> void:
+	if _hit_blink == null:
+		return
+	_hit_blink.kill()
+	_hit_blink = null
+	if not is_low:
+		_low_border.hide()
+	_low_border.modulate.a = 1.0
 
 func is_pulsing() -> bool:
 	return _blink != null and _blink.is_valid()
