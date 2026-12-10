@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://bq6ijsi6teog7"]
 
 [ext_resource type="PackedScene" uid="uid://cuoxmnktu1r8b" path="res://contents/assets/fortress/fbx/full/_TOWER_2.fbx" id="6_u1vpq"]
+[ext_resource type="Script" path="res://art/occlusion/fortress_occluder.gd" id="occluder_script"]
 [ext_resource type="Material" uid="uid://bsw053arn2t03" path="res://contents/assets/fortress/texture/fortress_material.tres" id="atlas"]
 [ext_resource type="PackedScene" uid="uid://b3fyf1uikahcq" path="res://contents/assets/fortress/fbx/full/_BRAZIER_1.fbx" id="brazier"]
 [ext_resource type="PackedScene" path="res://contents/assets/fortress/arena_fortress_gate_detail.tscn" id="gate"]
@@ -161,6 +162,7 @@ buffer = PackedFloat32Array(1, 0, 0, -1.4472, 0, 1, 0, 6.755, 0, 0, 1, -2.14, 1,
 points = PackedVector3Array(-2.12, 0, -2.225, 2.12, 0, -2.225, 2.59, 0, -1.755, 2.59, 0, 1.755, 2.12, 0, 2.225, -2.12, 0, 2.225, -2.59, 0, 1.755, -2.59, 0, -1.755, -2.12, 4, -2.225, 2.12, 4, -2.225, 2.59, 4, -1.755, 2.59, 4, 1.755, 2.12, 4, 2.225, -2.12, 4, 2.225, -2.59, 4, 1.755, -2.59, 4, -1.755)
 
 [node name="ArenaFortressModel" type="Node3D" unique_id=1033152948]
+script = ExtResource("occluder_script")
 
 [node name="CurtainWalls" parent="." unique_id=1911765394 instance=ExtResource("wings")]
 
