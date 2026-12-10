@@ -111,7 +111,7 @@ const COMBO_ANIM_CLIPS: Array[StringName] = [
 	&"melee/Melee_1H_Attack_Slice_Diagonal",
 	&"melee/Melee_Combo_Finisher"
 ]
-const COMBO_ANIM_SPEEDS: Array[float] = [1.6, 1.6, 1.0]
+const COMBO_ANIM_SPEEDS: Array[float] = [2.0, 2.0, 1.0]
 ## Second of the finisher clip where the blade crosses straight ahead; the clip is sped up so this
 ## lands on the strike. After the hit the rest of the clip (hold, feet back, sword back to guard)
 ## fills the recovery: feet are back by the end of the move lock, the sword by the attack lock.
@@ -217,6 +217,7 @@ var _spin_loop_left: float = 0.0
 var is_dodging: bool = false
 var _dodge_timer: float = 0.0
 var _dodge_cooldown_timer: float = 0.0
+var _dodge_glow: DodgeGlow
 var _dodge_dir: Vector3 = Vector3.ZERO
 var _is_backstep_dodge: bool = false
 
@@ -430,6 +431,9 @@ func _setup_town_and_revive() -> void:
 	town_state = TownState.new()
 	town_state.name = "TownState"
 	add_child(town_state)
+	_dodge_glow = DodgeGlow.new()
+	_dodge_glow.name = "DodgeGlow"
+	add_child(_dodge_glow)
 	revive_state = CommanderRevive.new()
 	revive_state.name = "Revive"
 	add_child(revive_state)
@@ -713,6 +717,7 @@ func _update_cooldowns_and_timers(delta: float) -> void:
 		var total_cd := stats.dodge_cooldown if stats else 1.5
 		if _dodge_cooldown_timer == 0.0 or ceili(prev_cd) != ceili(_dodge_cooldown_timer):
 			EventBus.skill_cooldown_changed.emit(&"dodge", _dodge_cooldown_timer, total_cd)
+	_dodge_glow.set_active(_dodge_cooldown_timer > 0.0 and not is_dodging and not is_dead)
 
 	if _battle_cry_cd_timer > 0.0:
 		var prev_cd := _battle_cry_cd_timer
@@ -1994,13 +1999,13 @@ func take_damage(damage_input: Variant) -> void:
 		final_amount = maxi(1, ceili(float(info.amount) * (1.0 - effective_armor) * skill_mult))
 		if _skill_guard_left > 0.0:
 			final_amount = maxi(1, ceili(float(final_amount) * _skill_guard_taken))
+		if is_using_skill:
+			final_amount = maxi(1, ceili(float(final_amount) * GameConfig.skill_cast_damage_taken))
 
 	var processed_info := DamageInfo.new(
 		final_amount,
 		info.damage_type,
 		info.source,
-		if is_using_skill:
-			final_amount = maxi(1, ceili(float(final_amount) * GameConfig.skill_cast_damage_taken))
 		info.knockback_force,
 		info.hit_direction
 	)

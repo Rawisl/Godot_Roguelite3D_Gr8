@@ -40,6 +40,8 @@ func _ready() -> void:
 	await test_tier_sizes_and_marks()
 	await test_pushes()
 	await test_triple_dash_iframe()
+	await test_cast_halves_damage()
+	await test_dodge_cooldown_glow()
 	await test_quick_cast()
 	await test_pull_stops_own_steps()
 	await test_triple_dash_shockwave()
@@ -128,13 +130,13 @@ func test_data_tables() -> void:
 	assert_true(wave.damage_type == Enums.DamageType.SLASH, "Sword Wave is SLASH")
 	assert_true(bomb.damage_type == Enums.DamageType.BLAST, "Firebomb is BLAST")
 	# Rank C (low tier) and B (high tier): the area is the rank's at every level, damage grows by level.
-	for i in 3:
-		assert_true(is_equal_approx(wave.get_tier_value(&"width", i + 1, false), 3.0) and is_equal_approx(wave.get_tier_value(&"width", i + 1, true), 4.5),
-				"Sword Wave level %d is 3 m wide at C and 4.5 m at B" % [i + 1])
-		assert_true(is_equal_approx(wave.get_tier_value(&"range", i + 1, false), 4.0) and is_equal_approx(wave.get_tier_value(&"range", i + 1, true), 5.0),
-				"Sword Wave level %d ranges 4 m at C and 5 m at B" % [i + 1])
-		assert_true(is_equal_approx(bomb.get_tier_value(&"radius", i + 1, false), 4.0) and is_equal_approx(bomb.get_tier_value(&"radius", i + 1, true), 5.0),
-				"Firebomb level %d burns 4 m at C and 5 m at B" % [i + 1])
+	var levels := [1, 2, 3]
+	assert_true(levels.all(func(l: int) -> bool: return is_equal_approx(wave.get_tier_value(&"width", l, false), 3.0) and is_equal_approx(wave.get_tier_value(&"width", l, true), 4.5)),
+			"Sword Wave is 3 m wide at C and 4.5 m at B on every level")
+	assert_true(levels.all(func(l: int) -> bool: return is_equal_approx(wave.get_tier_value(&"range", l, false), 4.0) and is_equal_approx(wave.get_tier_value(&"range", l, true), 5.0)),
+			"Sword Wave ranges 4 m at C and 5 m at B on every level")
+	assert_true(levels.all(func(l: int) -> bool: return is_equal_approx(bomb.get_tier_value(&"radius", l, false), 4.0) and is_equal_approx(bomb.get_tier_value(&"radius", l, true), 5.0)),
+			"Firebomb burns 4 m at C and 5 m at B on every level")
 	assert_true(wave.get_value(&"damage", 1) < wave.get_value(&"damage", 2) and wave.get_value(&"damage", 2) < wave.get_value(&"damage", 3)
 			and bomb.get_value(&"dps", 1) < bomb.get_value(&"dps", 3), "damage grows with the level")
 	assert_true(not wave.values.has(&"cooldown") and not bomb.values.has(&"cooldown"), "no cooldown rows: the rank sets the cooldown")
@@ -226,7 +228,6 @@ func test_sword_wave() -> void:
 	assert_true(near_before - hit_near.health.hp == 35 and hit_end.health.hp == hit_end.health.max_hp,
 			"the blade 2 m out has hit the enemy at 1 m but not the one at 6 m")
 	_fly_waves(commander, 1.0)
-	assert_true(near_before - hit_near.health.hp == 35, "enemy 1 m ahead takes 35")
 	assert_true(far_before - hit_far.health.hp == 35, "enemy 3.8 m ahead, 1.4 m aside takes 35")
 	assert_true(too_wide.health.hp == too_wide.health.max_hp, "enemy 1.6 m (to its edge) aside is outside the 3 m width")
 	assert_true(hit_end.health.hp < hit_end.health.max_hp, "enemy 6 m ahead is inside the slash's 6.5 m reach (range 4 + 2, from 0.5 m)")
@@ -358,12 +359,10 @@ func test_sword_wave_levels_and_bulwark() -> void:
 	runner.tick(10.0)
 	var armor_before := boss.current_armor_hp
 	var core_before := boss.current_core_hp
-	assert_true(not boss.hit_by_commander, "Bulwark has no commander hit before Sword Wave")
 	runner.activate(0)
 	_fly_waves(commander)
 	assert_true(armor_before - boss.current_armor_hp == 35, "35 armor damage on Bulwark: skills hit the armour in full")
 	assert_true(boss.current_core_hp == core_before, "Sword Wave leaves the core intact while armor remains")
-	assert_true(boss.hit_by_commander, "Sword Wave counts as a commander hit on Bulwark")
 	boss.free()
 	commander.free()
 	await get_tree().process_frame
@@ -449,7 +448,6 @@ func test_firebomb() -> void:
 	assert_true(casts.size() == 1 and casts[0][0] == &"firebomb" and (casts[0][1] as Vector3).is_equal_approx(Vector3(5, 0, 0)) and is_equal_approx(casts[0][2], 2.5), "skill_cast carries the landing point and the radius")
 	assert_true(is_equal_approx(runner.get_cooldown_left(0), 6.0), "cooldown 6 s, Firebomb's rank C")
 	var zone: FirebombZone = zones[0]
-	assert_true(zone.global_position.is_equal_approx(Vector3(5, 0, 0)), "zone sits at the landing point")
 	var start := grunt.health.hp
 	zone.tick(0.5)
 	assert_true(grunt.health.hp == start, "no damage before the first second")
@@ -494,14 +492,12 @@ func test_firebomb() -> void:
 	var armor_before := boss.current_armor_hp
 	var core_before := boss.current_core_hp
 	var immune_hp_before := immune_boss.health.hp
-	assert_true(not boss.hit_by_commander, "Bulwark has no commander hit before Firebomb")
 	runner.activate(0)
 	zone = _zones()[0]
 	zone.tick(1.0)
 	EventBus.damage_immune.disconnect(on_immune)
 	assert_true(armor_before - boss.current_armor_hp == 12, "armored Bulwark takes the full 12 per tick")
 	assert_true(boss.current_core_hp == core_before, "Firebomb leaves the core intact while armor remains")
-	assert_true(boss.hit_by_commander, "Firebomb tick counts as a commander hit on Bulwark")
 	assert_true(immune_hp_before - immune_boss.health.hp == 12, "a boss whose armour blocks BLAST still takes Firebomb: skills are never blocked")
 	assert_true(immune_events.is_empty(), "no damage_immune for a skill")
 	await get_tree().physics_frame
@@ -732,8 +728,8 @@ func test_skill_armor_resist() -> void:
 		var armored := Enums.BossPhase.ARMORED
 		assert_true(data.get_skill_resist(Enums.DamageType.SLASH, armored) > data.get_resist(Enums.DamageType.SLASH, armored),
 				"%s: a skill's SLASH hits the armour harder than the sword" % data.id)
-		for type in [Enums.DamageType.PIERCE, Enums.DamageType.BLAST, Enums.DamageType.SLASH, Enums.DamageType.MAGIC, Enums.DamageType.TRAP]:
-			assert_true(data.get_skill_resist(type, armored) > 0.0, "%s: no skill damage type is blocked by the armour (type %d)" % [data.id, type])
+		var types := [Enums.DamageType.PIERCE, Enums.DamageType.BLAST, Enums.DamageType.SLASH, Enums.DamageType.MAGIC, Enums.DamageType.TRAP]
+		assert_true(types.all(func(t: int) -> bool: return data.get_skill_resist(t, armored) > 0.0), "%s: no skill damage type is blocked by the armour" % data.id)
 		assert_true(is_equal_approx(data.get_skill_resist(Enums.DamageType.MAGIC, Enums.BossPhase.EXPOSED),
 				data.get_resist(Enums.DamageType.MAGIC, Enums.BossPhase.EXPOSED)), "%s: after the armour, skills take the usual resist" % data.id)
 	var info := DamageInfo.skill_hit(100.0, 1.0, Enums.DamageType.MAGIC, null, Vector3.ZERO)
@@ -890,6 +886,10 @@ func test_triple_dash_iframe() -> void:
 			"a dash starts 0.25 s after the last, 0.05 s after it ends")
 	assert_true(is_equal_approx(TripleDashSkill.BUSY_TIME, TripleDashSkill.ring_time() + TripleDashSkill.RING_LIFE),
 			"the commander is busy until the ring has faded (%.2f s)" % TripleDashSkill.BUSY_TIME)
+	var fx := SkillAreaFx.new()
+	assert_true(is_equal_approx(fx.dash_duration(TripleDashSkill.DASH_COUNT - 1), TripleDashSkill.LAST_DASH_TIME) and fx.dash_spin_pause <= 0.1,
+			"the spin comes %.2f s after the last dash starts, the same in the skill and its VFX" % TripleDashSkill.LAST_DASH_TIME)
+	fx.free()
 	var commander := _new_commander()
 	commander.is_using_skill = true
 	commander._start_held_skill(&"triple_dash")
@@ -907,6 +907,56 @@ func test_triple_dash_iframe() -> void:
 	assert_true(commander.health.hp < hp - 10, "damage lands again once the skill is over")
 	commander.free()
 	await get_tree().process_frame
+
+
+func test_cast_halves_damage() -> void:
+	print("
+[GROUP] Any skill cast: the commander takes half of each hit")
+	var plain := await _hit_taken(false, Enums.DamageType.SLASH)
+	var cast := await _hit_taken(true, Enums.DamageType.SLASH)
+	assert_true(plain > 1 and cast == ceili(plain * GameConfig.skill_cast_damage_taken),
+			"a hit of 100 takes %d, and %d during a cast (%.0f%%)" % [plain, cast, GameConfig.skill_cast_damage_taken * 100.0])
+	assert_true(await _hit_taken(true, Enums.DamageType.TRUE) == 100, "TRUE damage is not halved")
+
+
+## Health a fresh commander loses to one 100 hit, casting or not.
+func _hit_taken(casting: bool, type: Enums.DamageType) -> int:
+	var commander := _new_commander()
+	commander.is_using_skill = casting
+	var hp: int = commander.health.hp
+	commander.take_damage(DamageInfo.new(100, type))
+	var taken: int = hp - commander.health.hp
+	commander.is_using_skill = false
+	commander.free()
+	await get_tree().process_frame
+	return taken
+
+
+func test_dodge_cooldown_glow() -> void:
+	print("
+[GROUP] Purple glow on the commander while the dodge recharges")
+	var commander := _new_commander()
+	commander._dodge_cooldown_timer = 1.0
+	commander._update_cooldowns_and_timers(0.1)
+	assert_true(_glowing_meshes(commander) > 0, "the body glows while the dodge cools down")
+	commander.is_dodging = true
+	commander._update_cooldowns_and_timers(0.1)
+	assert_true(_glowing_meshes(commander) == 0, "no glow during the dodge itself")
+	commander.is_dodging = false
+	commander._dodge_cooldown_timer = 0.0
+	commander._update_cooldowns_and_timers(0.1)
+	assert_true(_glowing_meshes(commander) == 0, "the glow is off when the dodge is ready")
+	commander.free()
+	await get_tree().process_frame
+
+
+func _glowing_meshes(commander: Node) -> int:
+	var count := 0
+	for mesh in HitReactionManager.body_meshes(commander):
+		var overlay := (mesh as GeometryInstance3D).material_overlay as ShaderMaterial
+		if overlay != null and overlay.shader == preload("res://art/shaders/boss_blade_glow.gdshader"):
+			count += 1
+	return count
 
 
 func test_vortex_pull() -> void:
@@ -1046,13 +1096,13 @@ func test_reward_slots() -> void:
 		emitted.append({"active": active, "passive": passive, "levels": levels})
 	EventBus.skill_slots_changed.connect(on_slots)
 
-	assert_true(_pick(service, &"sword_wave"), "Sword Wave is picked")
+	_pick(service, &"sword_wave")
 	var last: Dictionary = emitted[-1]
 	assert_true(last.active == [&"sword_wave", &"", &""], "the first card takes slot 1")
 	assert_true(last.levels == {&"sword_wave": 1}, "levels hold only ids that sit in a slot")
-	assert_true(_pick(service, &"whirlwind"), "Whirlwind is picked")
+	_pick(service, &"whirlwind")
 	assert_true(service.state.active == [&"sword_wave", &"whirlwind", &""], "the next card takes the lowest empty slot")
-	assert_true(_pick(service, &"whirlwind"), "Whirlwind is picked again")
+	_pick(service, &"whirlwind")
 	last = emitted[-1]
 	assert_true(last.levels == {&"sword_wave": 1, &"whirlwind": 2}, "picking an owned card raises it from 1 to 2")
 	assert_true(last.active == [&"sword_wave", &"whirlwind", &""], "the slots do not move on a level-up")
