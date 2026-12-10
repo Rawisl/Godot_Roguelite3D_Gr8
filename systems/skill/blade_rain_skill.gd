@@ -11,7 +11,7 @@ extends TimedSkill
 ## launch_damage. A sword's hit grows with how fast it flies: times its speed over speed_ref, held
 ## between speed_mult_min and speed_mult_max (speed_mult()). The high tier ends in a finish instead: each small sword that strikes the floor
 ## hits the small circle its crack covers with crack_damage, the great sword hits the big circle
-## with big_damage, and its air rush pushes everything in that circle out past the edge.
+## with big_damage, and its air rush pushes everything in that circle away by the circle's radius.
 ## A cut cast (a dodge) before the great sword is called sends the small swords straight on, with no
 ## great sword (SkillAreaFx.cut_blade_rain); after that the finish plays on. The caster turns to the
 ## middle of the swords while they chase. Without the visual effect in the tree nothing is hit.

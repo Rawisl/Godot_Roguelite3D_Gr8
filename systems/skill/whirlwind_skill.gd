@@ -3,7 +3,7 @@ extends RefCounted
 ## Whirlwind: one 360 degree sweep around the caster that hits every enemy it touches with damage.
 ## Each tier reads its own radius and damage (SkillData.get_tier_value). On the high tier the air
 ## rush comes after the spin is over, once its sweeps have faded (rush_delay()): a second hit, with
-## wave_damage, on every enemy in the same circle, then a push out past its edge. The VFX takes
+## wave_damage, on every enemy in the same circle, then a push away by its radius. The VFX takes
 ## SHRINK, SWING_TIME and SPIN_FADE from here and shows the shockwave at the same moment.
 
 const SkillHitOrder = preload("res://systems/skill/skill_hit_order.gd")
@@ -41,7 +41,7 @@ static func cast(caster: Node3D, data: SkillData, level: int, damage_mult: float
 	return hits
 
 
-## The high tier's air rush: hits every enemy inside it, then pushes them out past its edge.
+## The high tier's air rush: hits every enemy inside it, then pushes them away by its radius.
 static func _air_rush(caster: Node3D, radius: float, height: float, tag: StringName, damage: float,
 		damage_type: Enums.DamageType) -> void:
 	var targets := targets_in_radius(caster, radius, height, null, tag)

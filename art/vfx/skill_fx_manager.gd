@@ -105,6 +105,13 @@ const TILT_PASSES := 6
 ## Metres along the sword from the hand to the point the sweeps follow.
 @export var whirlwind_blade_reach := 1.0
 
+@export_group("Sky Blade column")
+## The high tier's light column: an upright Sword Wave crescent this many metres tall, two crossed, standing at
+## the cut for this many seconds, the time SkyBladeSkill.WAVE_DELAY after the first blade lands.
+@export var sky_pillar_height := 3.0
+@export var sky_pillar_life := 0.5
+@export var sky_pillar_tail := 0.3
+
 @export_group("Sword Wave")
 @export var wave_material: ShaderMaterial = preload("res://art/materials/skill_sword_wave.tres")
 ## The most the wave tilts towards a low camera, in degrees, even when the camera looks up at it.
@@ -289,6 +296,10 @@ func _on_skill_cast_interrupted(skill_id: StringName) -> void:
 	_area.cancel(skill_id, keep)
 
 
+## Furthest the sword may be from the top of the leap at the cut for the blades to leave from it, in metres.
+const SKY_SWORD_TOLERANCE := 2.5
+
+
 ## Waits for the commander's first cut, then drops the blades from its sword onto origin. A newer
 ## cast or a cut cast in the meantime drops this one.
 func _play_sky_blade_at_cut(origin: Vector3, radius: float, high_tier := false) -> void:
@@ -304,11 +315,22 @@ func _play_sky_blade_at_cut(origin: Vector3, radius: float, high_tier := false) 
 	c = _get_commander()
 	var caster_at := c.global_position if c != null else Vector3.INF
 	var sword_at: Vector3 = c.call(&"get_sword_middle") if c != null and c.has_method(&"get_sword_middle") else Vector3.INF
+	# A model that has not reached the top of its leap (it lags the clip) would send the blades from
+	# beside the body: they leave from the top of the leap instead.
+	var top: Vector3 = c.call(&"get_sky_blade_top") if c != null and c.has_method(&"get_sky_blade_top") else Vector3.INF
+	if top != Vector3.INF and (sword_at == Vector3.INF or sword_at.distance_to(top) > SKY_SWORD_TOLERANCE):
+		sword_at = top
 	# The blades land where the leaping model cuts down, like SkyBladeSkill's hits.
 	var strike: Vector3 = c.call(&"get_sky_blade_strike_point") if c != null and c.has_method(&"get_sky_blade_strike_point") else Vector3.INF
 	if strike != Vector3.INF:
 		origin = strike
 	_area.play_sky_blade(origin, radius, current_palette(), high_tier, caster_at, sword_at)
+	if not high_tier:
+		return
+	await TimeManager.wait_game(SkyBladeSkill.FALL_TIME + SkyBladeSkill.WAVE_DELAY)
+	if cast_id != _sky_blade_cast or not is_inside_tree():
+		return
+	play_sky_pillar(origin)
 
 
 func _on_skill_release_requested(skill_id: StringName) -> void:
@@ -715,6 +737,37 @@ func _launch_cross(fx: Dictionary) -> void:
 		fx["cross_particles"] = _wave_sparks(count, size[4], cross)
 
 
+## The light column of the high tier Sky Blade: two Sword Wave crescents stood upright and crossed at
+## origin, sky_pillar_height tall, which fade out over sky_pillar_life. They do not fly.
+func play_sky_pillar(origin: Vector3) -> void:
+	var width := sky_pillar_height
+	var arc_half: float = wave_material.get_shader_parameter(&"arc_half")
+	var scale_m := width * 0.5 / maxf(arc_half, 0.001)
+	var side: float = wave_material.get_shader_parameter(&"side_extent") * scale_m
+	var front: float = wave_material.get_shader_parameter(&"front_margin") * scale_m
+	var tail: float = wave_material.get_shader_parameter(&"tail_extent") * scale_m
+	var blades: Array[MeshInstance3D] = []
+	for i in 2:
+		var blade := _wave_mesh(width, side, front, tail)
+		# The quarter turn stands the arc up; the second blade crosses the first.
+		blade.global_basis = Basis(Vector3.UP, PI * 0.5 * i) * Basis(Vector3.BACK, PI * 0.5)
+		blade.global_position = origin + Vector3.UP * (width * 0.5 + ground_lift)
+		blades.append(blade)
+	_effects.append({"kind": &"sky_pillar", "mesh": blades[0], "cross": blades[1], "elapsed": 0.0, "tail": tail})
+
+
+func _update_sky_pillar(fx: Dictionary) -> bool:
+	var t: float = fx.elapsed
+	var fade := clampf(1.0 - t / maxf(sky_pillar_life, 0.001), 0.0, 1.0)
+	for key in [&"mesh", &"cross"]:
+		var blade: MeshInstance3D = fx.get(key)
+		ShaderParams.set_param(blade, &"tail_scale", sky_pillar_tail)
+		ShaderParams.set_param(blade, &"fade", fade)
+		ShaderParams.set_param(blade, &"game_time", t)
+		ShaderParams.set_param(blade, &"flicker", _flicker)
+	return fade > 0.0
+
+
 ## One Sword Wave crescent, its node on the front edge of the blade.
 func _wave_mesh(width: float, side: float, front: float, tail: float) -> MeshInstance3D:
 	var plane := PlaneMesh.new()
@@ -914,6 +967,8 @@ func _process(delta: float) -> void:
 				alive = _update_tempest_blade(fx)
 			&"sword_wave":
 				alive = _update_sword_wave(fx)
+			&"sky_pillar":
+				alive = _update_sky_pillar(fx)
 			&"firebomb":
 				alive = _update_firebomb(fx, delta)
 		var particles: CPUParticles3D = fx.get("particles")

@@ -41,7 +41,9 @@ func _ready() -> void:
 	await test_pushes()
 	await test_triple_dash_iframe()
 	await test_cast_halves_damage()
-	await test_dodge_cooldown_glow()
+	await test_dodge_recovery()
+	await test_sky_blade_column()
+	await test_blade_rain_marks()
 	await test_quick_cast()
 	await test_pull_stops_own_steps()
 	await test_triple_dash_shockwave()
@@ -698,8 +700,8 @@ func test_pushes() -> void:
 	var share := pound.get_value(&"wave_damage", 1) / pound.get_value(&"damage", 1)
 	assert_true(hits.size() == 2 and absi(hits[1] - roundi(hits[0] * share)) <= 1,
 			"the high tier hits twice: the low tier's slam, then the shockwave at its own share (%s)" % [hits])
-	assert_true(is_equal_approx(near._nudge_offset.length(), pound.get_tier_value(&"radius", 1, true) + TimedSkill.PUSH_OUT_MARGIN - 2.0),
-			"the high tier Ground Pound pushes out past its circle")
+	assert_true(is_equal_approx(near._nudge_offset.length(), pound.get_tier_value(&"radius", 1, true)),
+			"the high tier Ground Pound is pushed as far as its radius")
 	near._nudge_offset = Vector3.ZERO
 	var whirl := load("res://data/skills/whirlwind.tres") as SkillData
 	near.health.hp = near.health.max_hp
@@ -714,8 +716,8 @@ func test_pushes() -> void:
 	assert_true(near._nudge_offset == Vector3.ZERO and near.health.hp == after_spin, "no shockwave while the spin still shows")
 	await TimeManager.wait_game(0.15)
 	assert_true(near.health.hp < after_spin, "the shockwave is a second hit of its own")
-	assert_true(is_equal_approx(near._nudge_offset.length(), 5.2 + TimedSkill.PUSH_OUT_MARGIN - 2.0),
-			"then the high tier Whirlwind pushes out past its 5.2 m air rush")
+	assert_true(is_equal_approx(near._nudge_offset.length(), 5.2),
+			"then the high tier Whirlwind is pushed 5.2 m, the radius of its air rush")
 	near.free()
 	commander.free()
 	await get_tree().process_frame
@@ -784,8 +786,8 @@ func test_triple_dash_shockwave() -> void:
 	assert_true(hits.size() == 1, "no shockwave until WAVE_DELAY after the turn")
 	dash._advance(TripleDashSkill.ring_time() + TripleDashSkill.WAVE_DELAY - 0.05, TripleDashSkill.ring_time() + TripleDashSkill.WAVE_DELAY)
 	assert_true(hits.size() == 2, "the shockwave is a hit of its own")
-	assert_true(is_equal_approx(enemy._nudge_offset.length(), dash._reach() + TimedSkill.PUSH_OUT_MARGIN - 2.0),
-			"then it pushes out past the turn's reach")
+	assert_true(is_equal_approx(enemy._nudge_offset.length(), dash._reach()),
+			"then it is pushed as far as the turn's reach")
 	enemy.health.damaged.disconnect(on_hit)
 	dash.free()
 	commander.is_using_skill = false
@@ -932,20 +934,43 @@ func _hit_taken(casting: bool, type: Enums.DamageType) -> int:
 	return taken
 
 
-func test_dodge_cooldown_glow() -> void:
+func test_dodge_recovery() -> void:
 	print("
-[GROUP] Purple glow on the commander while the dodge recharges")
+[GROUP] Speed-up and speed lines while the dodge recharges, no purple shell")
 	var commander := _new_commander()
 	commander._dodge_cooldown_timer = 1.0
 	commander._update_cooldowns_and_timers(0.1)
-	assert_true(_glowing_meshes(commander) > 0, "the body glows while the dodge cools down")
+	assert_true(_glowing_meshes(commander) == 0, "the body gets no purple shell while the dodge cools down")
 	commander.is_dodging = true
 	commander._update_cooldowns_and_timers(0.1)
-	assert_true(_glowing_meshes(commander) == 0, "no glow during the dodge itself")
 	commander.is_dodging = false
+	commander._update_cooldowns_and_timers(0.1)
+	var base_speed: float = commander.get_stat(&"move_speed", 6.0)
+	assert_true(is_equal_approx(commander.get_move_speed(), base_speed * GameConfig.dodge_recovery_speed_mult),
+			"the commander runs %.0f%% faster while the dodge recharges" % ((GameConfig.dodge_recovery_speed_mult - 1.0) * 100.0))
+	commander._play_run()
+	assert_true(commander._anim_player.current_animation == commander.ANIM_RUN
+			and is_equal_approx(commander._anim_player.get_playing_speed(), GameConfig.dodge_recovery_speed_mult),
+			"the run clip plays as much faster as the commander runs")
+	var lines := commander.find_child("DodgeSpeedLines", true, false) as MeshInstance3D
+	await get_tree().process_frame
+	await get_tree().create_timer(0.3).timeout
+	assert_true(lines != null and lines.mesh != null and float(ShaderParams.get_param(lines, &"intensity")) > 0.9,
+			"speed lines stream behind the body while it recharges")
 	commander._dodge_cooldown_timer = 0.0
 	commander._update_cooldowns_and_timers(0.1)
-	assert_true(_glowing_meshes(commander) == 0, "the glow is off when the dodge is ready")
+	assert_true(is_equal_approx(commander.get_move_speed(), base_speed), "the speed-up ends when the dodge is ready")
+	commander._play_run()
+	assert_true(is_equal_approx(commander._anim_player.get_playing_speed(), 1.0), "the run clip is back to normal speed")
+	await get_tree().create_timer(0.3).timeout
+	assert_true(float(ShaderParams.get_param(lines, &"intensity")) < 0.05, "the speed lines fade out")
+	var dust := commander.get_node("FootDust") as FootDust
+	commander.velocity = Vector3(3.0, 0.0, 0.0)
+	commander._update_cooldowns_and_timers(0.1)
+	assert_true(dust.emitting == commander.is_on_floor(), "dust rises only while moving on the ground")
+	commander.velocity = Vector3.ZERO
+	commander._update_cooldowns_and_timers(0.1)
+	assert_true(not dust.emitting, "no dust while standing still")
 	commander.free()
 	await get_tree().process_frame
 
@@ -957,6 +982,85 @@ func _glowing_meshes(commander: Node) -> int:
 		if overlay != null and overlay.shader == preload("res://art/shaders/boss_blade_glow.gdshader"):
 			count += 1
 	return count
+
+
+func test_sky_blade_column() -> void:
+	print("
+[GROUP] Sky Blade high tier: a light column hits once more 0.8 s after the first blade lands")
+	var commander := _new_commander()
+	var enemy := _new_enemy(GRUNT, Vector3(4.0, 0, 0))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var data := load("res://data/skills/sky_blade.tres") as SkillData
+	var cut: float = commander.get_sky_blade_cut_time()
+	for high in [false, true]:
+		var skill := TimedSkill.spawn(SkyBladeSkill.new(), commander, data, 1, 1.0, Vector3(4.0, 0, 0), high) as SkyBladeSkill
+		skill.set_physics_process(false)
+		enemy.health.hp = enemy.health.max_hp
+		skill.tick(cut + SkyBladeSkill.FALL_TIME + SkyBladeSkill.STAGGER + 0.02)
+		var blades := enemy.health.max_hp - enemy.health.hp
+		skill.tick(SkyBladeSkill.WAVE_DELAY - SkyBladeSkill.STAGGER - 0.02 + 0.05)
+		var after := enemy.health.max_hp - enemy.health.hp
+		if high:
+			assert_true(after - blades > 0,
+					"the column hits for its own damage after the two blades (%d then %d more)" % [blades, after - blades])
+		else:
+			assert_true(after == blades, "the low tier has no third hit")
+		if is_instance_valid(skill):
+			skill.free()
+	var fx := SkillFxManager.new()
+	add_child(fx)
+	fx.play_sky_pillar(Vector3(4.0, 0, 0))
+	assert_true(fx._effects.size() == 1 and fx._effects[0].mesh != null and fx._effects[0].cross != null, "the column is two crossed crescents")
+	fx.queue_free()
+	enemy.free()
+	commander.free()
+	await get_tree().process_frame
+
+
+func test_blade_rain_marks() -> void:
+	print("
+[GROUP] Blade Rain high tier: each small sword hovers over its own enemy, the rest slant onto any")
+	var area := SkillAreaFx.new()
+	add_child(area)
+	var centre := Vector3(20.0, 0.0, 0.0)
+	var near := _new_enemy(GRUNT, centre + Vector3(2.0, 0, 1.0))
+	var other := _new_enemy(GRUNT, centre + Vector3(-3.0, 0, -2.0))
+	var outside := _new_enemy(GRUNT, centre + Vector3(area.rain_circle_radius + 3.0, 0, 0))
+	await get_tree().physics_frame
+	var swords: Array = []
+	for i in 5:
+		swords.append({"finale_spot": centre + Vector3(0, 0, float(i))})
+	var kept := swords.map(func(sw: Dictionary) -> Vector3: return sw.finale_spot)
+	area._mark_enemies(swords, centre)
+	var marked := swords.filter(func(sw: Dictionary) -> bool: return sw.get("finale_marked", false))
+	assert_true(marked.size() == 2, "two enemies in the circle mark two swords, the one outside marks none (%d)" % marked.size())
+	var spots := marked.map(func(sw: Dictionary) -> Vector3: return sw.finale_spot)
+	var want := [Vector3(22.0, 0.0, 1.0), Vector3(17.0, 0.0, -2.0)]
+	assert_true(want.all(func(v: Vector3) -> bool: return spots.any(func(s: Vector3) -> bool: return s.is_equal_approx(v))),
+			"each marked sword hovers over a different enemy's spot")
+	var unmarked := swords.filter(func(sw: Dictionary) -> bool: return not sw.get("finale_marked", false))
+	assert_true(unmarked.size() == 3 and unmarked.all(func(sw: Dictionary) -> bool: return kept.has(sw.finale_spot)),
+			"swords with no enemy keep their own spots")
+	var fx := {"finish_at": centre}
+	var free_sword: Dictionary = unmarked[0]
+	area._pick_slant_target(fx, free_sword)
+	var landed: Vector3 = free_sword.finale_spot
+	assert_true(free_sword.slant and (landed.is_equal_approx(want[0]) or landed.is_equal_approx(want[1]) or landed.is_equal_approx(near.global_position * Vector3(1, 0, 1))),
+			"an unmarked sword stabs at an enemy in the circle on a slant")
+	var marked_sword: Dictionary = marked[0]
+	var marked_spot: Vector3 = marked_sword.finale_spot
+	area._pick_slant_target(fx, marked_sword)
+	assert_true(not marked_sword.slant and marked_sword.finale_spot == marked_spot, "a marked sword drops straight on its own enemy")
+	near.free()
+	other.free()
+	outside.free()
+	var empty_sword := {"finale_spot": centre}
+	area._pick_slant_target(fx, empty_sword)
+	await get_tree().process_frame
+	assert_true(not empty_sword.slant, "with no enemy left in the circle it drops straight down")
+	area.free()
+	await get_tree().process_frame
 
 
 func test_vortex_pull() -> void:

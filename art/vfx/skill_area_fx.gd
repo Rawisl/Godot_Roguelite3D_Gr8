@@ -221,6 +221,10 @@ const FLOOR_COLOR_PARAMS: Array[StringName] = [&"albedo_color", &"albedo", &"bas
 ## of rain_impact_time starts rain_impact_lead before it lands, cracks cover the circle, and the
 ## slam's pressure wave, dust and rocks start rain_wave_delay into the frame. All stays
 ## rain_big_hold seconds after the landing, fading out over the last rain_fade.
+## The small swords scan the circle as it opens: each takes a different enemy in it (as many as there
+## are) and hovers over that enemy's spot as it was then, with no tracking, and drops on it. A sword
+## with no enemy of its own hovers over its random spot, and when it drops it picks any enemy in the
+## circle then and stabs at it on a slant (straight down when none is left).
 @export var rain_circle_radius := 8.0
 @export var rain_big_scale := 10.0
 @export var rain_big_hover := 1.0
@@ -1352,20 +1356,26 @@ func _finale_sword(fx: Dictionary, sword: Dictionary, t: float) -> void:
 	if not sword.has("finale_from"):
 		sword["finale_from"] = sword.pos
 		sword["finale_tip"] = sword.tip
+		sword["hover_spot"] = sword.finale_spot
+	var drop: float = sword.finale_drop
+	if t >= drop and not sword.has("slant"):
+		_pick_slant_target(fx, sword)
 	var spot: Vector3 = sword.finale_spot
-	var high := spot + Vector3.UP * _big_guard_height()
+	var high := (sword.hover_spot as Vector3) + Vector3.UP * _big_guard_height()
 	var length := rain_sword_length * float(fx.sword_size)
 	var blade := length * _blade_part()
 	var buried := spot + Vector3.UP * (length * 0.5 - blade * rain_small_bury)
 	var rise := clampf((t - end) / maxf(rain_finale_rise, 0.001), 0.0, 1.0)
 	var ease := rise * rise * (3.0 - 2.0 * rise)
 	sword.tip = (sword.finale_tip as Vector3).slerp(Vector3.DOWN, ease).normalized()
-	var drop: float = sword.finale_drop
 	if t < drop:
 		sword.pos = (sword.finale_from as Vector3).lerp(high, ease)
 		return
 	var k := clampf((t - drop) / maxf(rain_small_fall_time, 0.001), 0.0, 1.0)
 	sword.pos = high.lerp(buried, k * k)
+	if sword.slant:
+		# Stabbing from its own spot at the enemy it picked: the point turns along the way down.
+		sword.tip = Vector3.DOWN.slerp((buried - high).normalized(), clampf(k * 4.0, 0.0, 1.0)).normalized()
 	if k >= 1.0 and not sword.get("cracked", false):
 		sword["cracked"] = true
 		var floor_color := floor_color_at(spot)
@@ -1373,6 +1383,32 @@ func _finale_sword(fx: Dictionary, sword: Dictionary, t: float) -> void:
 		slam.set_crack_colors(floor_color.darkened(crack_edge_dark), floor_color.darkened(crack_halo_dark),
 			floor_color.darkened(crack_core_dark))
 		fx.slams.append(slam)
+
+
+## Scans the circle round centre: each sword takes a different enemy in it, up to as many as there are,
+## and its finale spot becomes where that enemy stands now. The others keep their random spots.
+func _mark_enemies(swords: Array, centre: Vector3) -> void:
+	var marks := _enemies_near(centre, rain_circle_radius)
+	marks.shuffle()
+	for i in mini(swords.size(), marks.size()):
+		var at := marks[i].global_position
+		swords[i]["finale_spot"] = Vector3(at.x, centre.y, at.z)
+		swords[i]["finale_marked"] = true
+
+
+## A small sword with no enemy marked when the circle opened picks any enemy in it as it drops and
+## stabs at it on a slant; with none there it drops straight down onto its own spot.
+func _pick_slant_target(fx: Dictionary, sword: Dictionary) -> void:
+	sword["slant"] = false
+	if sword.get("finale_marked", false):
+		return
+	var centre: Vector3 = fx.finish_at
+	var pool := _enemies_near(centre, rain_circle_radius)
+	if pool.is_empty():
+		return
+	var at := pool[randi() % pool.size()].global_position
+	sword["finale_spot"] = Vector3(at.x, centre.y, at.z)
+	sword["slant"] = true
 
 
 ## Part of a sword's length that is blade, from the ghost sword material.
@@ -1571,6 +1607,7 @@ func _open_rune(fx: Dictionary) -> void:
 		var a := randf() * TAU
 		sword["finale_spot"] = centre + Vector3(cos(a) * r, 0.0, sin(a) * r)
 		sword["finale_drop"] = first + float(order[i]) * rain_finale_gap
+	_mark_enemies(swords, centre)
 	fx["finish_at"] = centre
 	fx.rune = _make_rune(centre, rain_circle_radius, fx.palette)
 	var big := _make_sword(fx.palette, rain_big_scale, centre.y, rain_big_guard, rain_big_width_scale)

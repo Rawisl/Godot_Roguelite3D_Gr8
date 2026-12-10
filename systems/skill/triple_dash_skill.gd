@@ -11,7 +11,7 @@ extends TimedSkill
 ## slashes open its cone, each tier with its own; the dashes stay the same. The VFX draws the
 ## sweeps to the same reach and cone. On the high tier a shockwave follows WAVE_DELAY after the
 ## turn, over the same reach circle where the turn ended: a hit of its own with wave_damage, then a
-## push out past its edge.
+## push away by its radius.
 
 const DASH_COUNT := 3
 const DASH_GAP := 0.25
