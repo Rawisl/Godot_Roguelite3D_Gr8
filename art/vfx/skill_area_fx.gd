@@ -2133,9 +2133,14 @@ func _bob(p: Dictionary, t: float) -> float:
 ## fx.impact_at (a hole fx.impact_size metres wide stays white there), the shapes drawn in black
 ## over it, and the caster's meshes too; the nodes in hide are hidden under the white. It lasts
 ## from fx.impact_start to fx.impact_end. Skipped when flashing is reduced.
+## One frame at a time: a frame still on ends first. Otherwise this one would save that frame's
+## black overlay as what the caster had before, and hand it back for good.
 func _start_impact(fx: Dictionary, shapes: Array, hide: Array) -> void:
 	if _flicker <= 0.0:
 		return
+	for other in _effects:
+		if other.get("impact") != null:
+			_end_impact(other)
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE
 	var screen := MeshInstance3D.new()

@@ -88,6 +88,7 @@ func _ready() -> void:
 	await test_sword_wave_unchanged()
 	await test_sword_wave_wall_inside_offset_unchanged()
 	await test_tempest_cleared_on_run_started()
+	test_overlapping_impact_frames()
 
 	TimeManager.reset()
 	print("[skill fx] done: %d passed, %d failed" % [passes, fails])
@@ -818,6 +819,41 @@ func _cast_tilt_pair(origin: Vector3) -> void:
 	_cast(&"whirlwind", origin, WHIRLWIND_RADIUS)
 	_cast(&"sword_wave", origin, 0.0)
 	await _frames(2)
+
+
+## Blade Rain and Gravity Well both black the caster out for a quarter of a second. When the
+## second frame starts inside the first, the caster still gets their own overlay back.
+func test_overlapping_impact_frames() -> void:
+	var area := SkillAreaFx.new()
+	add_child(area)
+	area.set_process(false)
+	# The test is about the overlay, so the frames run whatever the reduced flashing setting says.
+	area._flicker = 1.0
+	var caster := Node3D.new()
+	var body := MeshInstance3D.new()
+	body.mesh = BoxMesh.new()
+	var own := StandardMaterial3D.new()
+	body.material_overlay = own
+	caster.add_child(body)
+	add_child(caster)
+	var frames: Array[Dictionary] = []
+	for i in 2:
+		var fx := {"caster": caster, "elapsed": 0.0, "impact": null, "impact_start": 0.0, "impact_end": 0.25,
+			"impact_at": Vector3.ZERO, "impact_size": 0.0, "saved": []}
+		area._effects.append(fx)
+		frames.append(fx)
+
+	area._start_impact(frames[0], [], [])
+	assert_true(body.material_overlay != own, "the impact frame blacks the caster out")
+	area._start_impact(frames[1], [], [])
+	assert_true(frames[0].impact == null and frames[1].impact != null, "a new impact frame ends the one still on")
+	area._end_impact(frames[0])
+	assert_true(body.material_overlay != own, "the later frame stays on when the earlier one runs out")
+	area._end_impact(frames[1])
+	assert_true(body.material_overlay == own, "the caster gets their overlay back after overlapping frames")
+
+	area.queue_free()
+	caster.queue_free()
 
 
 func _frames(count: int) -> void:
