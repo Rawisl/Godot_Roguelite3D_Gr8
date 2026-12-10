@@ -369,6 +369,8 @@ func _move_commander_in(room: HazardRoom) -> void:
 	var health := _commander.get(&"health") as HealthComponent
 	if health != null and not health.died.is_connected(_on_commander_died):
 		health.died.connect(_on_commander_died)
+	if health != null:
+		health.heal(ceili(health.max_hp * GameConfig.hazard_entry_min_hp_pct) - floori(health.get_precise_hp()))
 
 
 func _move_commander_out() -> void:

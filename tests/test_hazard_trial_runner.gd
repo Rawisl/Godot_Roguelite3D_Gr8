@@ -201,12 +201,15 @@ func test_trigger_rules() -> void:
 
 func test_enter() -> void:
 	var trial := _trial()
-	var boss := _start_boss_wave(GameConfig.boss_wave_interval * 2)
+	var boss := _start_boss_wave(GameConfig.boss_wave_interval * 3)
 	_hit(boss, 300)
 	var outside := _commander.global_position
+	_commander.health.hp = _commander.health.max_hp / 4
 	await _fall_in(boss)
 	var room_boss := trial.get_room_boss()
 	assert_true(trial.is_active() and room_boss != null, "The fall spawns the room boss")
+	assert_true(_commander.health.hp == ceili(_commander.health.max_hp * GameConfig.hazard_entry_min_hp_pct),
+		"A commander under %.0f%% health goes in healed up to it" % (GameConfig.hazard_entry_min_hp_pct * 100.0))
 	assert_true(room_boss.export_hp_state() == boss.export_hp_state() and boss.current_armor_hp < boss.max_armor_hp, "The room boss keeps the arena boss's armor, core and phase")
 	assert_true(is_equal_approx(room_boss.wave_dmg_mult, boss.wave_dmg_mult * GameConfig.hazard_boss_damage_mult),
 		"The room boss hits harder")
