@@ -1,19 +1,33 @@
 extends Control
 ## Reads the save, warms the run's shaders and recovers an interrupted run before MainMenu.
-## The bar starts where the web page's loading bar stopped (start_percent outside the Web build)
-## and fills the rest over fill_seconds;
-## MainMenu comes once it is full and the warm-up is done, through a cut instead of a fade.
+## The bar runs through four status lines, each with its own time and share of the bar, standing
+## still between them. On the Web build the page has shown the first two and part of the shading
+## line already, so Boot carries on from the page's bar on the shading line. MainMenu comes once
+## the bar is full and the warm-up is done, through a cut instead of a fade.
 
 ## Value the bar starts at where there is no web page bar to carry on from (desktop builds), so
 ## the bar runs the whole way there.
 @export_range(0.0, 100.0) var start_percent: float = 0.0
-## Seconds the bar then takes to go from its start to full. Boot stays at least this long.
-@export var fill_seconds: float = 4.0
 ## Most frame time one frame may add to the bar. The warm-up blocks the Web page for long frames,
 ## and counting them whole made the bar jump to full in one step.
 @export var max_frame_seconds: float = 1.0 / 30.0
+## Seconds the bar runs under each status line of STEPS, in the same order. Each line also gets
+## this share of the bar, so a longer line moves it further. The web page uses the same marks
+## (LOADING_MARK, COMPILE_MARK, SHADING_MARK in export_templates/game_web.html).
+@export var step_seconds: Array[float] = [3.0, 2.0, 4.0, 1.0]
+## Seconds the bar stands still before the next status line goes up.
+@export var step_pause_seconds: float = 1.0
 
+## Status lines in order. On the Web build Boot starts at WEB_FIRST_STEP.
+const STEPS: Array[StringName] = [&"boot.status.loading", &"boot.status.compiling",
+		&"boot.status.shading", &"boot.status.post_processing"]
+const SHADING_STEP := 2
+const WEB_FIRST_STEP := SHADING_STEP
+
+## The bar moves towards _fill_target at _fill_speed (units per second of capped frame time).
 var _fill_speed := 0.0
+var _fill_target := 0.0
+var _steps_done := 0
 
 @onready var _bar: ProgressBar = %ProgressBar
 @onready var _logo: TextureRect = %TextureRect
@@ -25,14 +39,11 @@ func _ready() -> void:
 	_place_logo()
 	get_viewport().size_changed.connect(_place_logo)
 	_bar.value = _start_value()
-	_fill_speed = (_bar.max_value - _bar.value) / maxf(fill_seconds, 0.001)
-	GameState.warm_run_scene()
-	ScreenManager.start_preload()
-	_status.text = tr(&"boot.status.shading")
-	await get_tree().process_frame
-	# Behind the boot screen: the run's shaders compile here instead of on the first run.
-	await ScreenManager.warm_at_boot()
-	_status.text = tr(&"boot.status.finishing")
+	_fill_target = _bar.value
+	if OS.has_feature("web"):
+		await _warm_up_web()
+	else:
+		await _warm_up_desktop()
 	while _bar.value < _bar.max_value:
 		await get_tree().process_frame
 	# Right before the screen change: the recovery notice then waits for the change instead of being closed by it.
@@ -41,8 +52,96 @@ func _ready() -> void:
 	GameState.change_state(GameState.AppState.MAIN_MENU)
 
 
+## The page showed loading and compiling and stopped on the shading line; Boot goes on from there.
+func _warm_up_web() -> void:
+	_steps_done = WEB_FIRST_STEP
+	_begin_step()
+	GameState.warm_run_scene()
+	ScreenManager.start_preload()
+	await get_tree().process_frame
+	# Behind the boot screen: the run's shaders compile here instead of on the first run.
+	await ScreenManager.warm_at_boot()
+	await _end_step()
+	_begin_step()
+	await _end_step()
+
+
+## The same work as on the Web, told in four lines. The shader warm-up starts with the compiling
+## line and runs on under the shading one, which waits for it.
+func _warm_up_desktop() -> void:
+	_steps_done = 0
+	_begin_step()
+	GameState.warm_run_scene()
+	ScreenManager.start_preload()
+	await _end_step()
+	_begin_step()
+	var warmed := [false]
+	var warm := func() -> void:
+		await ScreenManager.warm_at_boot()
+		warmed[0] = true
+	warm.call()
+	await _end_step()
+	_begin_step()
+	while not warmed[0]:
+		await get_tree().process_frame
+	await _end_step()
+	_begin_step()
+	await _end_step()
+
+
+## Puts up the next status line and runs the bar to the line's mark over its seconds, or over the
+## part of them left when the bar is already into the line's share (the web page's hand-off).
+func _begin_step() -> void:
+	var i := _steps_done
+	_status.text = tr(STEPS[i])
+	var seconds := _step_seconds(i)
+	var from := _mark(i - 1)
+	var to := _mark(i)
+	var left := clampf((to - _bar.value) / maxf(to - from, 0.001), 0.0, 1.0)
+	_fill_to(to, seconds * left)
+
+
+func _step_seconds(i: int) -> float:
+	return step_seconds[i] if i < step_seconds.size() else 0.0
+
+
+## Bar value at the end of step i (start_percent before the first): each step's share follows its
+## seconds, and the last one ends full.
+func _mark(i: int) -> float:
+	if i < 0:
+		return start_percent
+	if i >= STEPS.size() - 1:
+		return _bar.max_value
+	var total := 0.0
+	var upto := 0.0
+	for j in STEPS.size():
+		total += _step_seconds(j)
+		if j <= i:
+			upto += _step_seconds(j)
+	return start_percent + (_bar.max_value - start_percent) * upto / maxf(total, 0.001)
+
+
+## Waits for the bar to finish the line's share, then stands still step_pause_seconds unless it
+## was the last line.
+func _end_step() -> void:
+	while _bar.value < _fill_target:
+		await get_tree().process_frame
+	_steps_done += 1
+	if _steps_done >= STEPS.size():
+		return
+	var waited := 0.0
+	while waited < step_pause_seconds:
+		await get_tree().process_frame
+		waited += minf(get_process_delta_time(), max_frame_seconds)
+
+
+func _fill_to(target: float, seconds: float) -> void:
+	_fill_target = minf(target, _bar.max_value)
+	_fill_speed = (_fill_target - _bar.value) / maxf(seconds, 0.001)
+
+
 func _process(delta: float) -> void:
-	_bar.value = minf(_bar.value + _fill_speed * minf(delta, max_frame_seconds), _bar.max_value)
+	_bar.value = minf(_bar.value + _fill_speed * minf(delta, max_frame_seconds), _fill_target)
 
 
 ## Where the web page's bar stopped, so the two read as one bar; start_percent elsewhere.

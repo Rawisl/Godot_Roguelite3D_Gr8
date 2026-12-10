@@ -116,7 +116,10 @@ func test_boot_without_flag_no_notice() -> void:
 
 func _start_boot(fill_seconds: float = 0.0) -> Node:
 	var boot := (load("res://ui/screens/boot.tscn") as PackedScene).instantiate()
-	boot.fill_seconds = fill_seconds
+	var quarter := fill_seconds * 0.25
+	var steps: Array[float] = [quarter, quarter, quarter, quarter]
+	boot.step_seconds = steps
+	boot.step_pause_seconds = 0.0
 	get_tree().root.add_child(boot)
 	get_tree().current_scene = boot
 	return boot
