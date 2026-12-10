@@ -1191,8 +1191,7 @@ func _schedule_units(units: Array[Dictionary], wave_num: int, rng: RandomNumberG
 					result.append({"id": unit.id, "scene": unit.scene, "is_ranged": unit.is_ranged, "group_index": 0, "delay": 0.0})
 		return result
 	var table: WaveTable = wave_table if wave_table != null else WaveTable.new()
-	var group_count: int = clampi(2 + int(floor(float(maxi(wave_num, 0)) / 5.0)), 2, 6)
-	group_count = mini(group_count, units.size())
+	var group_count: int = table.get_group_count(wave_num, units.size())
 
 	var groups: Array[Array] = []
 	for g in range(group_count):

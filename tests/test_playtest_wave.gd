@@ -202,9 +202,8 @@ func _update_preview() -> void:
 	var cfg := wave_manager.scale_config if wave_manager.scale_config != null else ScaleConfig.new()
 	var budget: int = cfg.get_budget(w)
 	var duration: float = cfg.get_spawn_duration(w)
-	var group_count: int = clampi(2 + int(floor(float(w) / 5.0)), 2, 6)
-
 	var comp := wave_manager.generate_wave_composition(w, s)
+	var group_count: int = wave_manager.wave_table.get_group_count(w, comp.size())
 	var grunts := 0
 	var archers := 0
 	var brutes := 0

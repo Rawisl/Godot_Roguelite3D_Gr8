@@ -7,8 +7,8 @@ extends Node
 ## - Archer <= 40% of total wave composition
 ## - Brute cap: Brute count <= floor(w / 4)
 ## - Wave 0 fallback: forces exactly 1 Grunt
-## - Grouping: group_count = clamp(2 + floor(w/5), 2, 6), melee first and ranged after in each group
-## - Delays: 0.4-0.8s within group, 3.0s between groups
+## - Grouping: WaveTable.get_group_count (2 + floor(w/5) groups, at most 8, at least 4 units each), melee first and ranged after in each group
+## - Delays: 0.2s within group, 3.0s between groups
 ## - Queue Throttling: surplus enemies remain in queue when enemies_alive >= max_alive (70)
 ## - Candidate position in spawn_zone, overlap check (1m), 0.2s retry, 3s force spawn
 
@@ -209,19 +209,31 @@ func test_grouping_and_melee_first() -> void:
 	var wm := WaveManager.new()
 	add_child(wm)
 
-	# Wave 6: group_count = clamp(2 + floor(6/5), 2, 6) = 3 (boss waves spawn as one group)
-	var comp_w6 := wm.generate_wave_composition(6, 42)
-	var max_group_w6 := 0
-	for u in comp_w6:
-		max_group_w6 = maxi(max_group_w6, u.group_index)
-	assert_true(max_group_w6 == 2, "Wave 6 splits into 3 groups (indices 0..2)")
-
-	# Wave 11: group_count = clamp(2 + floor(11/5), 2, 6) = 4
-	var comp_w11 := wm.generate_wave_composition(11, 42)
-	var max_group_w11 := 0
-	for u in comp_w11:
-		max_group_w11 = maxi(max_group_w11, u.group_index)
-	assert_true(max_group_w11 == 3, "Wave 11 splits into 4 groups (indices 0..3)")
+	# Every normal wave comes out in the groups the table asks for: at most 8, none under 4 units.
+	var table := wm.wave_table
+	assert_true(table.get_group_count(1, 40) == 2 and table.get_group_count(30, 100) == 8 and table.get_group_count(30, 20) == 5
+			and table.get_group_count(10, 3) == 1, "the table grows the groups with the wave, caps them at 8 and keeps 4 units in each")
+	var within_group_gap := true
+	for u in wm.generate_wave_composition(7, 42):
+		if u.delay > 0.0 and u.delay < table.group_pause and not is_equal_approx(u.delay, 0.2):
+			within_group_gap = false
+	assert_true(within_group_gap, "units of one group come 0.2 s apart")
+	var group_rule_holds := true
+	var widest := 0
+	for w in range(1, 31):
+		if wm.is_boss_wave(w):
+			continue
+		var comp := wm.generate_wave_composition(w, 42)
+		var sizes := {}
+		for u in comp:
+			sizes[u.group_index] = int(sizes.get(u.group_index, 0)) + 1
+		widest = maxi(widest, sizes.size())
+		if sizes.size() != table.get_group_count(w, comp.size()) or sizes.size() > 8:
+			group_rule_holds = false
+		if comp.size() >= 4 and sizes.values().any(func(n: int) -> bool: return n < 4):
+			group_rule_holds = false
+			printerr("Wave %d has a group under 4 units: %s" % [w, sizes])
+	assert_true(group_rule_holds and widest >= 4, "every normal wave splits into the table's group count, each group with at least 4 units (widest %d groups)" % widest)
 
 	# Verify melee-first ordering within every single group
 	var all_melee_first := true
