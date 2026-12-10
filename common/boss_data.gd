@@ -83,6 +83,11 @@ func _init() -> void:
 ## Commander in front but out of the slash's reach, inside the ring the stomp would land on: the
 ## boss stomps it, then waits this many game seconds before it stomps the commander again.
 @export var commander_stomp_cooldown: float = 6.0
+## Hit by the commander while heading for a structure: chance per hit that the boss answers with a
+## stomp around its own feet and then carries on, without turning. Shares commander_stomp_cooldown.
+@export var retaliate_stomp_chance: float = 0.3
+## Radius of that stomp, measured from the boss, so a commander at its back is inside.
+@export var retaliate_stomp_radius: float = 4.5
 ## Below this share of total HP (armor + core) the combo competes with the normal attack.
 @export var combo_hp_threshold: float = 0.5
 ## The boss minds the commander within the base aggro_range, or up to this far once the commander
