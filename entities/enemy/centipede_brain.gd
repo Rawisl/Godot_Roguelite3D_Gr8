@@ -34,6 +34,9 @@ class Situation extends RefCounted:
 	var in_slash: bool = false
 	## Standing where the spit's pool would be.
 	var in_spit_reach: bool = false
+	## The same two reaches as they would be once the boss faced the commander.
+	var faced_in_slash: bool = false
+	var faced_in_spit_reach: bool = false
 	## Flat distance to the nearest point of the commander, in metres.
 	var distance: float = 0.0
 	## How far the boss's facing is off the commander, in degrees (0 to 180).
@@ -55,6 +58,8 @@ class Situation extends RefCounted:
 	var spit_ready: bool = false
 	var dash_unlocked: bool = false
 	var dash_ready: bool = false
+	## Long enough since the last turn onto the commander.
+	var face_ready: bool = true
 	## 0 to 1 per side: how much that side is worth (toward the Fortress) and whether it is free.
 	var dash_left_share: float = 0.0
 	var dash_right_share: float = 0.0
@@ -132,14 +137,37 @@ static func score_all(s: Situation, d: CentipedeBossData) -> Dictionary:
 				* _b(s.dash_front_ready) * s.dash_front_share
 				* _b(s.distance >= d.body(d.dash_front_min_distance) and s.distance <= d.body(d.dash_front_max_distance)),
 		CHASE: d.weight_chase * fight * front * _b(not s.in_slash) * s.chase_fortress_share,
-		FACE: d.weight_face * buff_face * hurt_face * fight * _b(needs_face),
+		FACE: d.weight_face * buff_face * hurt_face * fight * _b(needs_face) * _b(s.face_ready),
 		PUSH: d.weight_push * hurt_push * _b(s.has_objective)
 				* (d.push_base + (1.0 - d.push_base) * UtilityBrain.ramp(s.t_away, d.push_after, d.push_after + d.push_ramp)),
 	}
 	for action: StringName in ACTIONS:
 		if (action == PUSH) == s.pushing:
 			scores[action] *= d.stickiness
+	if scores[FACE] > 0.0 and s.has_objective and not _face_pays(s, d):
+		scores[FACE] = 0.0
 	return scores
+
+
+## Turning is only worth it when the boss would then act on the commander once it faces them: a
+## strike that is at least a draw with pushing on, or a chase that beats it. Otherwise it would turn
+## straight back to the Fortress.
+static func _face_pays(s: Situation, d: CentipedeBossData) -> bool:
+	var faced := Situation.new()
+	for property: Dictionary in s.get_property_list():
+		if property.usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			faced.set(property.name, s.get(property.name))
+	faced.in_front = true
+	faced.off_angle_deg = 0.0
+	faced.commander_lateral = 0.0
+	faced.in_slash = s.faced_in_slash
+	faced.in_spit_reach = s.faced_in_spit_reach
+	faced.pushing = false
+	var scores := score_all(faced, d)
+	for action: StringName in [SLASH, COMBO, SPIT]:
+		if scores[action] > 0.0 and scores[action] >= scores[PUSH] - d.tie_margin:
+			return true
+	return scores[CHASE] > scores[PUSH]
 
 
 ## How much a side dash is worth by where the commander stands: 1 when it leaps away from the

@@ -65,6 +65,8 @@ func _ready() -> void:
 	test_tc26_shared_roll_cooldown()
 	test_tc25_turn_pressure()
 	test_hurt_brain_scores()
+	_test_hurt_useless_face()
+	_test_face_owes_strike()
 	test_hurt_pressure_builds_and_decays()
 	test_hurt_ignores_other_sources()
 	test_hurt_follows_process_delta()
@@ -146,7 +148,8 @@ func _roar(boss: SkeletalCentipede) -> float:
 func test_hurt_brain_scores() -> void:
 	print("\n[Hurt] Brain: the commander's hits raise Face and lower the push")
 	var d := BOSS_DATA
-	var base := {"in_front": false, "has_objective": true, "t_away": d.push_after + d.push_ramp, "off_angle_deg": 180.0}
+	var base := {"in_front": false, "has_objective": true, "t_away": d.push_after + d.push_ramp, "off_angle_deg": 180.0,
+			"faced_in_slash": true}
 	var none := CentipedeBrain.score_all(_situation(base), d)
 	assert_true(float(none[CentipedeBrain.PUSH]) > float(none[CentipedeBrain.FACE]), "Without hits the push beats Face at the full ramp")
 	assert_true(_pick(_situation(base)) == CentipedeBrain.PUSH, "Without hits the pick is the push")
@@ -201,6 +204,41 @@ func _hurt_setup() -> Array:
 func _hit_from(boss: SkeletalCentipede, source: Node3D, times: int) -> void:
 	for i in times:
 		boss.take_damage(DamageInfo.new(1, Enums.DamageType.SLASH, source))
+
+
+## A commander out of every reach behind a committed boss is not worth turning to.
+func _test_hurt_useless_face() -> void:
+	var s := CentipedeBrain.Situation.new()
+	s.engaged = true
+	s.has_objective = true
+	s.push_committed = true
+	s.pushing = true
+	s.hurt_pressure = 0.5
+	s.off_angle_deg = 180.0
+	assert_true(is_zero_approx(float(CentipedeBrain.score_all(s, BOSS_DATA)[CentipedeBrain.FACE])),
+			"No turn for a commander it would walk away from at once")
+	s.faced_in_slash = true
+	assert_true(float(CentipedeBrain.score_all(s, BOSS_DATA)[CentipedeBrain.FACE]) > 0.0,
+			"It turns when the commander would be inside the slash")
+	s.face_ready = false
+	assert_true(is_zero_approx(float(CentipedeBrain.score_all(s, BOSS_DATA)[CentipedeBrain.FACE])),
+			"No second turn inside the cooldown")
+
+
+## A boss that turned on the commander attacks before it goes anywhere, wherever they went.
+func _test_face_owes_strike() -> void:
+	var boss := _make_boss()
+	var cmd := _make_commander(Vector3(0.0, 0.0, -BOSS_DATA.body(3.0)))
+	boss.change_state(Enums.EnemyState.ATTACK)
+	boss.stop_attack_sequence()
+	boss._act_in_attack(CentipedeBrain.FACE)
+	assert_true(boss._strike_owed and boss.face_cooldown_left > 0.0, "A turn owes an attack")
+	boss._clear_move_state()
+	cmd.global_position = Vector3(0.0, 0.0, -20.0)
+	boss._act_in_attack(CentipedeBrain.PUSH)
+	assert_true(not boss._strike_owed and boss.last_chosen_move == SkeletalCentipede.MOVE_SLASH
+			and boss.current_target == cmd, "The attack comes before the push")
+	_free_all([boss, cmd])
 
 
 func test_hurt_pressure_builds_and_decays() -> void:
