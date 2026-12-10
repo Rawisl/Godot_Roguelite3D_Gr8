@@ -36,18 +36,57 @@ const ENTRIES := [
 	},
 ]
 
+## The print and the sheet under it rock between two frames, a comic boil that says the game is
+## still working: each frame tilts them a little and nudges the sheet, swapped every boil_time.
+const BOIL_TIME := 0.22
+## Tilt of the print and of the sheet in each frame, in degrees, and the sheet's nudge in pixels.
+const PANEL_TILT := [-0.5, 0.45]
+const BACKING_TILT := [1.6, 1.1]
+const BACKING_NUDGE := [Vector2(14, 12), Vector2(10, 16)]
+
 @onready var _panel: Control = %Panel
+@onready var _backing: ColorRect = %Backing
 @onready var _art: TextureRect = %Art
 @onready var _title: Label = %Title
 @onready var _fact: Label = %Fact
 @onready var _stamp: Control = %Stamp
 
 var _entry_index := -1
+var _boil_time := 0.0
+var _boil_frame := -1
 
 
 func _ready() -> void:
 	_stamp.draw.connect(_draw_stamp)
 	_stamp.resized.connect(_stamp.queue_redraw)
+	visibility_changed.connect(func() -> void: set_process(is_visible_in_tree()))
+	set_process(is_visible_in_tree())
+
+
+func _process(delta: float) -> void:
+	_boil_time += delta
+	var frame := int(_boil_time / BOIL_TIME) % 2
+	if frame != _boil_frame:
+		_set_boil_frame(frame)
+
+
+## Which of the two boil frames shows now, 0 or 1; -1 before the first. For tests.
+func get_boil_frame() -> int:
+	return _boil_frame
+
+
+func _set_boil_frame(frame: int) -> void:
+	_boil_frame = frame
+	_panel.pivot_offset = _panel.size * 0.5
+	_panel.rotation_degrees = PANEL_TILT[frame]
+	_backing.pivot_offset = _backing.size * 0.5
+	_backing.rotation_degrees = BACKING_TILT[frame]
+	_backing.anchor_left = _panel.anchor_left
+	_backing.anchor_right = _panel.anchor_right
+	_backing.offset_left = BACKING_NUDGE[frame].x
+	_backing.offset_right = BACKING_NUDGE[frame].x
+	_backing.offset_top = BACKING_NUDGE[frame].y
+	_backing.offset_bottom = BACKING_NUDGE[frame].y
 
 
 func show_random_entry() -> void:
@@ -62,6 +101,8 @@ func show_random_entry() -> void:
 	print_material.set_shader_parameter("ink", entry["ink"])
 	print_material.set_shader_parameter("highlight", entry["light"])
 	var key: String = entry["key"]
+	_backing.color = Color(entry["ink"], 0.6)
+	_set_boil_frame(0)
 	_title.text = tr("loading.%s.title" % key)
 	_fact.text = tr("loading.%s.fact" % key)
 	_stamp.queue_redraw()

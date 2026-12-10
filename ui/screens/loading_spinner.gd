@@ -1,17 +1,16 @@
 class_name LoadingSpinner
 extends Control
-## Ring of dots that fade one after another while the run is handed over. It fades in only after
-## appear_delay, so a short wait shows nothing. The Web build shows the same ring in HTML (see
-## export_templates/game_web.html), since this one stops while the page's main thread is busy.
+## A Grunt's skull, printed in the ink style of the arena loading cards, that rocks from side to
+## side while something loads: two frames, tilted one way then the other, swapped every
+## frame_time. It fades in only after appear_delay, so a short wait shows nothing. The Web build shows the same skull in HTML (see export_templates/game_web.html),
+## since this one stops while the page's main thread is busy.
 
-@export var dot_color: Color = Color("#4a443d")
-@export var dot_count: int = 8
-@export var dot_diameter: float = 5.5
-@export var ring_radius: float = 13.0
-## Seconds for the bright dot to go once round the ring.
-@export var cycle_time: float = 0.9
-## Opacity of a dot at the end of its fade.
-@export var min_alpha: float = 0.15
+const HEAD := preload("res://ui/screens/loading_head.png")
+
+## Tilt of each frame from upright, in degrees: one frame leans left, the other right.
+@export var tilt_degrees: float = 12.0
+## Seconds each frame stays on screen.
+@export var frame_time: float = 0.25
 @export var appear_delay: float = 0.3
 @export var appear_time: float = 0.25
 
@@ -51,21 +50,25 @@ func stop() -> void:
 	set_process(false)
 
 
-## Opacity of dot i now: 1 when the bright head passes it, down to min_alpha one cycle later.
-func get_dot_alpha(i: int) -> float:
-	var phase := fposmod(_time / cycle_time - float(i) / dot_count, 1.0)
-	return lerpf(1.0, min_alpha, phase)
+## 0 or 1: which of the two frames shows now.
+func get_frame() -> int:
+	return int(_time / frame_time) % 2
+
+
+## Tilt of the frame now, in degrees: -tilt_degrees then +tilt_degrees.
+func get_tilt() -> float:
+	return -tilt_degrees if get_frame() == 0 else tilt_degrees
 
 
 func _process(delta: float) -> void:
+	var frame := get_frame()
 	_time += delta
-	queue_redraw()
+	if get_frame() != frame:
+		queue_redraw()
 
 
 func _draw() -> void:
-	var center := size * 0.5
-	for i in dot_count:
-		var angle := TAU * i / dot_count
-		var color := dot_color
-		color.a *= get_dot_alpha(i)
-		draw_circle(center + Vector2(cos(angle), sin(angle)) * ring_radius, dot_diameter * 0.5, color, true, -1.0, true)
+	var centre := size * 0.5
+	draw_set_transform(centre, deg_to_rad(get_tilt()))
+	draw_texture_rect(HEAD, Rect2(-size * 0.5, size), false)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
