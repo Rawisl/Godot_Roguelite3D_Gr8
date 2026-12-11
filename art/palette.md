@@ -134,6 +134,7 @@ Hào quang là vòng dưới chân, không phải viền, nên quân vừa tồn
 |---|---|---|
 | danger | `#FF2D2D` | Telegraph Stomp, Shell, Overload (vòng đỏ viền đậm + họa tiết). `art/materials/telegraph_ring.tres` vẽ ở `render_priority` 0: trên các lớp sương (âm), dưới vệt chém và VFX trên không (từ 1) để vòng trên đất không đè lên chúng |
 | danger_fill | `#FF2D2D` 35% alpha | Phần nền bên trong telegraph |
+| battle_cry_ring | `#FF2D2D` 90% alpha | Vòng Khiêu khích quanh chỉ huy: lớn từ 20% lên đủ bán kính trong 0.3 s, giữ 2 s rồi mờ (`art/materials/battle_cry_ring.tres`, thời gian ở `@export` của `entities/commander/battle_cry_zone.gd`). Vùng nguy hiểm khi Rết lăn dùng `telegraph_ring.tres` (hình hộp), chỉnh dài và thời gian mờ ở `@export` `roll_zone_*` của `skeletal_centipede.gd` |
 | safe_zone | `#4FE0C0` | Retreat Zone, ReturnZone |
 | build_ring | `#FFFFFF` 60% alpha | Vòng build slot ở PREP |
 | ruined | `#4A4038` | Tông chung của đống đổ nát, chưa file nào dùng trực tiếp. Model dùng bộ `rubble_*` ở mục Công trình |
@@ -415,7 +416,7 @@ Màu loại thẻ (khung, dải nhãn; chủ động và bị động trùng mà
 
 | Tên | Hex | Dùng cho |
 |---|---|---|
-| boss_slash_core | `#FFFFFF` | Thân vệt chém, lớp sáng trên lưỡi, hạt sao `*` (`boss_slash_crescent.tres`, `boss_blade_glow_core.tres`, `boss_star_particle.tres`) |
+| boss_slash_core | `#FFFFFF` | Lớp sáng trên lưỡi, hạt sao `*` (`boss_blade_glow_core.tres`, `boss_star_particle.tres`) |
 | boss_slash_band | `#B8B8B8` | Dải xám ở mép trong của vệt chém |
 | boss_slash_ink | `#050505` | Viền mực của vệt, vết nứt, viền lớp sáng trên lưỡi (`boss_blade_glow_ink.tres`) và viền hạt sao |
 | boss_roll_eye | `#FF2A2A` (alpha 0,45, cộng sáng) | Mắt sáng đỏ khi boss cuộn lại (`boss_roll_eye_glow.tres`), không viền |

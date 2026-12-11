@@ -19,6 +19,8 @@ func _ready() -> void:
 	test_death_cleanup()
 	test_max_aggro_melee_limit()
 	test_hit_provocation_vs_taunt_aggro_range()
+	test_zone_over_time()
+	test_dodge_keeps_zone()
 
 	print("=======================================================")
 	print("BATTLE CRY TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -48,6 +50,9 @@ func test_stats_parameters() -> void:
 	assert_true(is_equal_approx(stats.battle_cry_radius, 6.0), "battle_cry_radius == 6.0 m")
 	assert_true(is_equal_approx(stats.battle_cry_duration, 4.0), "battle_cry_duration == 4.0 s")
 	assert_true(is_equal_approx(stats.battle_cry_damage_mult, 0.7), "battle_cry_damage_mult == 0.7")
+	assert_true(is_equal_approx(stats.battle_cry_cast_time, 0.2), "battle_cry_cast_time == 0.2 s")
+	assert_true(is_equal_approx(stats.battle_cry_zone_time, 2.0), "battle_cry_zone_time == 2.0 s")
+	assert_true(is_equal_approx(stats.battle_cry_taunt_time, 10.0), "battle_cry_taunt_time == 10.0 s")
 
 
 func test_skill_activation_and_timers() -> void:
@@ -62,16 +67,16 @@ func test_skill_activation_and_timers() -> void:
 	commander._start_battle_cry()
 
 	assert_true(commander.is_using_skill, "is_using_skill becomes true on activation")
-	assert_true(is_equal_approx(commander._skill_timer, 0.5), "Skill lock timer set to 0.5s")
+	assert_true(is_equal_approx(commander._skill_timer, 0.2), "Skill lock timer set to the 0.2s cast")
 	assert_true(is_equal_approx(commander._battle_cry_cd_timer, 12.0), "Cooldown initialized to 12.0s")
 	assert_true(is_equal_approx(commander._battle_cry_active_timer, 4.0), "Buff duration initialized to 4.0s")
 	assert_true(commander.velocity.is_zero_approx(), "Velocity reset on activation")
 
-	# Simulate 0.5s passing
-	commander._update_cooldowns_and_timers(0.5)
+	# Simulate 0.2s passing
+	commander._update_cooldowns_and_timers(0.2)
 
-	assert_true(not commander.is_using_skill, "Skill lock ends after 0.5s")
-	assert_true(is_equal_approx(commander._battle_cry_cd_timer, 11.5), "Cooldown timer decreased by 0.5s")
+	assert_true(not commander.is_using_skill, "Skill lock ends after 0.2s")
+	assert_true(is_equal_approx(commander._battle_cry_cd_timer, 11.8), "Cooldown timer decreased by 0.2s")
 	# Verify skill cannot be triggered when dead
 	commander.health.hp = 0
 	commander._battle_cry_cd_timer = 0.0
@@ -164,12 +169,13 @@ func test_aoe_taunt() -> void:
 	spawn_grunt.spawn_grace = true
 	spawn_grunt.is_in_spawn_zone = true
 
-	# Trigger Battle Cry
+	# Trigger Battle Cry; the circle reaches its full radius after grow_time
 	commander._start_battle_cry()
+	commander._battle_cry_zone.tick(0.3)
 
 	assert_true(close_grunt.taunted_by_player, "Close Grunt (3m) is taunted")
 	assert_true(close_grunt.current_target == commander, "Close Grunt targets Commander")
-	assert_true(is_equal_approx(close_grunt.taunt_timer, 4.0), "Close Grunt taunt timer is 4.0s")
+	assert_true(is_equal_approx(close_grunt.taunt_timer, 10.0), "Close Grunt taunt timer is 10.0s")
 
 	assert_true(close_archer.taunted_by_player, "Close Archer (4m) is taunted")
 	assert_true(close_archer.current_target == commander, "Close Archer targets Commander")
@@ -207,6 +213,7 @@ func test_boss_immunity() -> void:
 	boss_dummy.add_to_group(&"boss")
 
 	commander._start_battle_cry()
+	commander._battle_cry_zone.tick(0.3)
 
 	assert_true(not boss_dummy.provoked_by_player, "Boss node in 6m is immune to taunt")
 	assert_true(boss_dummy.current_target != commander, "Boss node does not retarget Commander")
@@ -326,6 +333,7 @@ func test_max_aggro_melee_limit() -> void:
 
 	# Execute Battle Cry
 	commander._start_battle_cry()
+	commander._battle_cry_zone.tick(0.3)
 
 	var chasing_melee_count: int = 0
 	var waiting_melee_count: int = 0
@@ -459,3 +467,90 @@ func test_hit_provocation_vs_taunt_aggro_range() -> void:
 	grunt.free()
 	fortress.free()
 
+
+func _free_units(units: Array) -> void:
+	for unit in units:
+		if is_instance_valid(unit):
+			unit.free()
+
+
+func _grunt_at(pos: Vector3) -> Enemy:
+	var grunt: Enemy = (load("res://entities/enemy/grunt.tscn") as PackedScene).instantiate()
+	add_child(grunt)
+	grunt.global_position = pos
+	grunt.spawn_grace = false
+	grunt.is_in_spawn_zone = false
+	return grunt
+
+
+func test_zone_over_time() -> void:
+	print("\n[GROUP 11] Testing the Battle Cry circle over time")
+	var commander: CharacterBody3D = (load("res://entities/commander/commander.tscn") as PackedScene).instantiate()
+	add_child(commander)
+	commander.global_position = Vector3.ZERO
+	var near := _grunt_at(Vector3(1.0, 0.0, 0.0))
+	var mid := _grunt_at(Vector3(4.0, 0.0, 0.0))
+	var boss := _grunt_at(Vector3(2.0, 0.0, 0.0))
+	boss.add_to_group(&"boss")
+
+	commander._start_battle_cry()
+	var zone: BattleCryZone = commander._battle_cry_zone
+	assert_true(zone != null and zone.get_parent() == commander, "Battle Cry lays a circle round the commander")
+	assert_true(not HitReactionManager.body_meshes(commander).has(zone.get_child(0)), "The hit flash leaves the circle alone")
+	assert_true(is_equal_approx(zone.current_radius(), 1.2), "The circle starts at 20%% of its radius (got %.2f)" % zone.current_radius())
+	assert_true(near.taunted_by_player, "A unit inside the small circle is taunted at once")
+	assert_true(not mid.taunted_by_player, "A unit 4 m away is not inside the circle yet")
+
+	zone.tick(0.3)
+	assert_true(is_equal_approx(zone.current_radius(), 6.0), "The circle reaches its full 6 m radius after 0.3 s")
+	assert_true(mid.taunted_by_player and mid.current_target == commander, "The grown circle taunts the unit 4 m away")
+	assert_true(is_equal_approx(mid.taunt_timer, 10.0), "The caught unit stays on the commander for 10 s")
+	assert_true(not boss.taunted_by_player and boss.current_target != commander, "A boss inside the circle is left alone")
+
+	# A unit that walks in while the circle stays is taunted too.
+	var late := _grunt_at(Vector3(0.0, 0.0, 20.0))
+	zone.tick(0.5)
+	assert_true(not late.taunted_by_player, "A unit far away is not taunted")
+	late.global_position = Vector3(0.0, 0.0, 3.0)
+	zone.tick(0.5)
+	assert_true(zone.is_taunting(), "The circle still taunts 1.3 s after the cast")
+	assert_true(late.taunted_by_player and late.current_target == commander, "A unit walking into the circle is taunted")
+
+	# After 2 s the circle stops taunting and fades out.
+	var after := _grunt_at(Vector3(20.0, 0.0, 0.0))
+	zone.tick(0.8)
+	assert_true(not zone.is_taunting(), "The circle stops taunting after 2 s")
+	after.global_position = Vector3(2.0, 0.0, 0.0)
+	zone.tick(0.1)
+	assert_true(not after.taunted_by_player, "A unit walking in after 2 s is not taunted")
+	assert_true(zone.current_fade() < 1.0, "The circle fades out after 2 s")
+
+	# The taunt runs out after 10 s and the 70/30 rule picks again.
+	mid._update_timers(9.0)
+	assert_true(mid.taunted_by_player, "The taunt still holds 9 s after the circle caught the unit")
+	mid._update_timers(1.1)
+	assert_true(not mid.taunted_by_player, "The taunt ends 10 s after the circle caught the unit")
+
+	_free_units([near, mid, boss, late, after])
+	commander.free()
+
+
+func test_dodge_keeps_zone() -> void:
+	print("\n[GROUP 12] Testing a dodge during the Battle Cry cast")
+	var commander: CharacterBody3D = (load("res://entities/commander/commander.tscn") as PackedScene).instantiate()
+	add_child(commander)
+	commander.global_position = Vector3.ZERO
+	commander._start_battle_cry()
+	var zone: BattleCryZone = commander._battle_cry_zone
+	assert_true(commander._dodge_cuts_skill(), "A dodge may cut the Battle Cry cast")
+	commander._interrupt_skill(true)
+	assert_true(not commander.is_using_skill, "The dodge ends the cast")
+	assert_true(is_instance_valid(zone) and zone.is_taunting(), "The circle stays after the dodge")
+	var grunt := _grunt_at(Vector3(3.0, 0.0, 0.0))
+	zone.tick(0.3)
+	assert_true(grunt.taunted_by_player, "The circle still taunts after the dodge")
+	commander._on_died()
+	zone.tick(0.0)
+	assert_true(not zone.is_taunting(), "Death stops the circle's taunt on its next step")
+	grunt.free()
+	commander.free()

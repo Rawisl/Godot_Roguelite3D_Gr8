@@ -24,6 +24,7 @@ func _ready() -> void:
 	_build_area()
 	test_arena_area()
 	test_penalty()
+	test_speed_reset()
 	test_lethal_penalty()
 	test_countdown_and_pick()
 	test_random_pick()
@@ -114,6 +115,17 @@ func test_penalty() -> void:
 	assert_true(_deaths == 1 and _commander.is_dead, "the commander falls once")
 	assert_true(_fortress.health.hp == max_hp - price, "the Fortress pays %d even in PREP" % price)
 	assert_true(_commander.revive_state.counting, "the countdown starts")
+	_teardown()
+
+
+## The countdown and the pick run on real time, so a fall puts the game back to x1.
+func test_speed_reset() -> void:
+	_setup(PREP)
+	TimeManager.set_time_scale(3)
+	assert_true(TimeManager.get_time_scale() == 3, "the run plays at x3 before the fall")
+	_kill()
+	assert_true(_commander.revive_state.counting and TimeManager.get_time_scale() == 1, "the fall puts the speed back to x1")
+	TimeManager.reset_time_scale()
 	_teardown()
 
 

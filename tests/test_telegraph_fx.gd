@@ -172,7 +172,7 @@ func test_draws_on_top() -> void:
 	assert_true(not code.contains("depth_test_disabled"), "the telegraph shader enables depth test so units stand on top")
 	var ring_priority := _fx.ring_material.render_priority
 	assert_true(ring_priority >= 0, "the telegraph draws after the fog sheets, which use negative priorities")
-	for path in ["res://art/materials/boss_slash_crescent.tres", "res://art/materials/fox_slash_trail.tres",
+	for path in ["res://art/materials/fox_slash_trail.tres",
 			"res://art/materials/boss_blade_glow_ink.tres"]:
 		var trail := load(path) as Material
 		assert_true(trail.render_priority > ring_priority, "%s draws over the telegraph on the ground" % path.get_file())

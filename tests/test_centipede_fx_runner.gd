@@ -39,7 +39,7 @@ func _ready() -> void:
 	print("=======================================================")
 
 	await test_library_tracks_resolve()
-	await test_la1_trail_progresses()
+	await test_la1_lights_the_blade()
 	await test_blade_white_shell_rests_dark()
 	await test_blade_white_shell_follows_glow()
 	await test_head_follows_bone()
@@ -116,7 +116,7 @@ func _uniform(node: Node, uniform: StringName) -> float:
 
 
 func test_no_instance_uniforms_and_per_mesh_values() -> void:
-	for shader_path in ["boss_blade_glow", "boss_roll_eye_glow", "boss_roll_eye_halo", "boss_roll_speed_lines", "boss_slash_crescent"]:
+	for shader_path in ["boss_blade_glow", "boss_roll_eye_glow", "boss_roll_eye_halo", "boss_roll_speed_lines"]:
 		var code := FileAccess.get_file_as_string("res://art/shaders/%s.gdshader" % shader_path)
 		assert_true(not code.is_empty() and not code.contains("instance uniform"),
 			"%s declares no instance uniforms (Web build)" % shader_path)
@@ -129,10 +129,8 @@ func test_no_instance_uniforms_and_per_mesh_values() -> void:
 	assert_true(is_equal_approx(_uniform(eye_l, &"glow"), 0.25) and is_equal_approx(_uniform(eye_r, &"glow"), 0.75)
 		and eye_l.material_override != eye_r.material_override,
 		"two eyes hold different glow at once (per-mesh material copy)")
-	var trail_a := fx.get_node("SlashCombo/VFX_SlashCombo_01") as MeshInstance3D
-	var trail_b := fx.get_node("SlashCombo/VFX_SlashCombo_02") as MeshInstance3D
-	assert_true(trail_a.material_override != trail_b.material_override,
-		"slash trails each own a material copy so the clips animate them separately")
+	assert_true(fx.find_children("VFX_Slash*", "", true, false).is_empty(),
+		"the plain strikes draw no slash trail mesh")
 	_free_rig(rig)
 	await get_tree().process_frame
 
@@ -160,15 +158,12 @@ func test_library_tracks_resolve() -> void:
 	await get_tree().process_frame
 
 
-func test_la1_trail_progresses() -> void:
+func test_la1_lights_the_blade() -> void:
 	var rig := _make_rig()
 	var fx := rig.fx as CentipedeFx
 	var player := fx.get_node("VfxPlayer") as AnimationPlayer
 	fx.play_slash(&"la1_vfx", 1.0)
-	player.advance(0.7)
-	var progress := _uniform(fx.get_node("SlashLA1/VFX_SlashLA1"), &"progress")
-	assert_true(progress > 0.0 and progress < 1.0, "tc2 la1 trail is mid-sweep at 0.7 s (progress %.2f)" % progress)
-	assert_true(is_zero_approx(_uniform(fx.get_node("SlashLA2/VFX_SlashLA2"), &"progress")), "tc2 the other trails stay idle")
+	assert_true(player.is_playing() and player.assigned_animation == &"la1_vfx", "tc2 la1 still plays its blade clip without a trail")
 	_free_rig(rig)
 	await get_tree().process_frame
 
@@ -233,7 +228,7 @@ func test_stop_all_clears() -> void:
 	fx.set_spit_emitting(true)
 	fx.stop_all()
 	var player := fx.get_node("VfxPlayer") as AnimationPlayer
-	assert_true(not player.is_playing() and is_zero_approx(_uniform(fx.get_node("SlashLA3/VFX_SlashLA3_L"), &"opacity")), "tc6 stop_all stops the trail clip and hides the trail")
+	assert_true(not player.is_playing(), "tc6 stop_all stops the blade clip")
 	var quiet := not (fx.get_node("Head/EyeL/SparksL") as CPUParticles3D).emitting \
 			and not (fx.get_node("Head/SpitEmitter/Core") as CPUParticles3D).emitting \
 			and not (fx.get_node("ScytheR/StarParticlesR") as CPUParticles3D).emitting
@@ -298,33 +293,12 @@ func test_detach_slash() -> void:
 	var rig := _make_rig(2.0)
 	var fx := rig.fx as CentipedeFx
 	var player := fx.get_node("VfxPlayer") as AnimationPlayer
-	var first := fx.get_node("SlashCombo/VFX_SlashCombo_01") as MeshInstance3D
-	assert_true(fx.detach_slash() == null, "tc13 detach_slash with no trail showing creates no ghost")
 	fx.play_slash(&"combo_vfx", 1.0)
 	player.advance(0.5)
 	var at := player.current_animation_position
-	var before := first.global_transform
-	var shatter_before := _uniform(first, &"shatter")
-	var ghost := fx.detach_slash()
-	assert_true(ghost != null and ghost.get_parent() == get_tree().current_scene, "tc13 detach_slash leaves a ghost in the current scene")
-	if ghost == null:
-		_free_rig(rig)
-		await get_tree().process_frame
-		return
-	var copy := ghost.get_node("VFX_SlashCombo_01") as MeshInstance3D
-	assert_true(copy.global_transform.is_equal_approx(before), "tc13 the ghost trail keeps the position and scale of the trail it took over")
-	assert_true(not first.visible and not player.is_playing(), "tc13 the trail on the model is hidden and the clip is held")
-	(rig.holder as Node3D).global_position += Vector3(30.0, 0.0, 0.0)
-	assert_true(copy.global_transform.is_equal_approx(before), "tc13 the ghost stays put when the boss moves away")
-	var ghost_player := ghost.get_child(ghost.get_child_count() - 1) as AnimationPlayer
-	assert_true(ghost_player.is_playing() and absf(ghost_player.current_animation_position - at) < 0.01, "tc13 the ghost plays on from the time of the detach")
-	ghost_player.advance(0.2)
-	assert_true(_uniform(copy, &"shatter") > shatter_before, "tc13 the ghost trail keeps shattering over time")
-	ghost_player.advance(10.0)
-	await get_tree().process_frame
-	assert_true(not is_instance_valid(ghost) or ghost.is_queued_for_deletion(), "tc13 the ghost frees itself after its last key")
-	fx.play_slash(&"combo_vfx", 1.0)
-	assert_true(first.visible, "tc13 play_slash shows the trail on the model again")
+	fx.detach_slash()
+	assert_true(not player.is_playing() and is_equal_approx(player.current_animation_position, at), "tc13 detach_slash holds the blade clip between combo hits")
+	assert_true(get_tree().current_scene.find_child("CentipedeSlashGhost", false, false) == null, "tc13 no slash trail is left in the world")
 	_free_rig(rig)
 	await get_tree().process_frame
 
