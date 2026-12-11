@@ -56,8 +56,8 @@ static func get_run_modifiers(levels: Dictionary) -> Dictionary:
 		"gold_pct_meta": gold_add / 100.0,
 		# Extra free tower placements; RunConfig caps the total at GameConfig.tower_placements_max.
 		"extra_tower_placements": roundi(towers_add),
-		# Flat gold at the start of a run; the GOLD_PCT bonus does not apply to it.
-		"starting_gold": roundi(start_gold_add),
+		# Flat gold at the start of a run, on top of the base; the GOLD_PCT bonus does not apply to it.
+		"starting_gold": GameConfig.starting_gold + roundi(start_gold_add),
 	}
 
 ## What the saved level of an item adds on top of level 0, in the item's display unit.

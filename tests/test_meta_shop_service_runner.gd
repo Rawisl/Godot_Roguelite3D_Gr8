@@ -123,8 +123,8 @@ func test_start_gold_levels() -> void:
 	var gold := [0, 60, 120, 200]
 	for level in 4:
 		var mods := MetaUpgrades.get_run_modifiers({"START_GOLD": level})
-		assert_true(int(mods["starting_gold"]) == gold[level], "START_GOLD level %d gives %d gold" % [level, gold[level]])
-	assert_true(RunConfig.create_default(1, MetaUpgrades.get_run_modifiers({"START_GOLD": 3})).starting_gold == 200, "run config starts with the meta gold")
+		assert_true(int(mods["starting_gold"]) == GameConfig.starting_gold + gold[level], "START_GOLD level %d gives %d gold" % [level, gold[level]])
+	assert_true(RunConfig.create_default(1, MetaUpgrades.get_run_modifiers({"START_GOLD": 3})).starting_gold == GameConfig.starting_gold + 200, "run config starts with the base plus the meta gold")
 	assert_true(MetaUpgrades.find_item(&"START_GOLD").get_next_cost(0) == 80 and MetaUpgrades.find_item(&"START_GOLD").get_next_cost(3) == -1, "START_GOLD prices 80/170/300, then max")
 
 func test_catalog_matches_shop_screen() -> void:
