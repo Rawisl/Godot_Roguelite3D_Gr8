@@ -68,6 +68,9 @@ var _service: TutorialService
 var _hole := Rect2()
 ## A second place shown with the first (the two stalls of the market); empty for one place.
 var _second := Rect2()
+## The second ring only frames what the step changes (the health bar, the commander); the hand stays
+## on the main place, the slot to press.
+var _hand_on_main := false
 var _hole2 := Rect2()
 ## How much of the dim shows, 0..1, and whether this frame has a place to show.
 var _strength := 0.0
@@ -87,7 +90,12 @@ var _picked_skill: StringName = &""
 var _active_ids: Array = []
 
 
+## Group the hint card finds this by, to mark the step's keys only while the hand points.
+const GROUP := &"tutorial_spotlight"
+
+
 func _ready() -> void:
+	add_to_group(GROUP)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE if PhoneInput.enabled else Control.MOUSE_FILTER_STOP
 	_shader = material as ShaderMaterial
 	hide()
@@ -131,6 +139,7 @@ func _on_character_panel_toggled() -> void:
 
 func _process(delta: float) -> void:
 	_second = Rect2()
+	_hand_on_main = false
 	var target := _target_rect() if TutorialService.is_step(_service.step) and not TimeManager.is_paused else Rect2()
 	_has_target = target.has_area()
 	# Real time: the fade and the glide keep their pace at x2 and while the game is slowed.
@@ -172,15 +181,20 @@ func _watch_only() -> bool:
 
 
 ## The fingertip on the place to press: the inner place when there is one (a row of an open stall),
-## else the middle of the place. The hand comes from above for a place low on the screen.
+## else the middle of the place; the potion and scroll slots keep it even with a second ring. The hand comes from above for a place low on the screen.
 func _point_hand(watching: bool) -> void:
 	if watching or not _has_target or _strength < 0.5:
 		_hand.point_at = Vector2.INF
 		return
-	var place := _hole2 if _hole2.has_area() else _hole
+	var place := _hole2 if _hole2.has_area() and not _hand_on_main else _hole
 	var tip := place.get_center()
 	_hand.from_above = tip.y > size.y * 0.62
 	_hand.point_at = tip
+
+
+## True while the hand points at a place on screen.
+func is_pointing() -> bool:
+	return visible and _hand != null and _hand.point_at.is_finite()
 
 
 ## The hole moves toward its target instead of jumping; a new hole closes in from the whole screen.
@@ -244,6 +258,7 @@ func _target_rect() -> Rect2:
 		TutorialService.USE_POTION:
 			# Second ring: the commander's health on the top left, which the potion fills.
 			_second = _status_rect()
+			_hand_on_main = true
 			return _rect_of(supplies_bar.get_slot(TownSupplies.POTION)) if supplies_bar != null else Rect2()
 		TutorialService.USE_SCROLL:
 			if _service.is_in_town():
@@ -254,6 +269,7 @@ func _target_rect() -> Rect2:
 			var commander := get_tree().get_first_node_in_group(&"commander") as Node3D
 			if commander != null:
 				_second = _world_rect(commander.global_position + Vector3.UP * commander_lift, world_hole, false)
+			_hand_on_main = true
 			return _rect_of(supplies_bar.get_slot(TownSupplies.SCROLL)) if supplies_bar != null else Rect2()
 	return Rect2()
 

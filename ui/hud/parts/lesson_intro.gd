@@ -2,18 +2,22 @@ class_name LessonIntro
 extends CenterCard
 ## The card that opens each tutorial lesson, before its first step: which lesson it is, why it
 ## matters in a real run (cause), how it is done (teach); its button starts the practice, the
-## lesson's steps. The run waits behind it.
+## lesson's steps. The run waits behind it, and the lesson only starts once it is closed.
 
 ## On phones: the text size of why and how, of their headings, and how wide the card reads.
 @export var phone_text_size := 28
 @export var phone_heading_size := 22
 @export var phone_text_width := 900.0
 
+## Group TutorialService finds the card by: with it, a lesson waits for the Practice button.
+const GROUP := &"lesson_intro"
+
 var _service: TutorialService
 var _shown := false
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	super()
 	if PhoneInput.enabled:
 		for label: Label in [%Why, %How]:
@@ -25,6 +29,8 @@ func _ready() -> void:
 	if _service == null:
 		return
 	_service.step_changed.connect(_on_step_changed)
+	# The run waits behind the card; the lesson itself starts when the card closes.
+	closed.connect(_service.start_practice)
 	EventBus.run_started.connect(func() -> void: _shown = false)
 
 

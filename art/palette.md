@@ -787,6 +787,8 @@ Thẻ bài học dùng lại `status_plate` (`#3F342C`), viền vàng `#C99A3D` 
 | lesson_required_tag | `#C4302B`, chữ `#FFF7E6` | Nhãn "Bắt buộc" trên thẻ bài 1 | `lesson_card.tscn` (`tag`) |
 | lesson_learned | `#8FCF6E` | Dòng "✓ Đã học" trên thẻ | `lesson_card.gd` (`learned_color`) |
 | lesson_waiting | `#A9A79F` | Dòng "Chưa học" trên thẻ | `lesson_card.gd` (`waiting_color`) |
+| lesson_key_box | nền `#E8C25A` 14%, viền `#E8C25A` 75%; ô phím viền `#E8C25A`, chữ phím và chữ mô tả `#FFEDB8` | Dòng phím tắt dưới bước hướng dẫn, nổi hơn chữ hướng dẫn để người chơi thấy phím trước | `tutorial_hint.tscn` (`StyleBoxFlat_inset`, `StyleBoxFlat_key`, `CapText`, `KeyText`) |
+| lesson_key_ring | `#FFC83D`, nét 3 px, thở giữa 55% và 100% | Vòng quanh ô phím tắt của bước hướng dẫn (PC), kèm bàn tay nhỏ chạm ô phím đầu | `tutorial_hint.gd` (`key_ring_color`, `key_ring_width`) |
 | hand_pointer | thân `#FFF6E2`, viền `#2A1D14` | Bàn tay chỉ chỗ cần bấm trong bài học và ở menu | `ui/icons/hand_pointer.svg` |
 
 ## Vòng chạm sạp trên điện thoại
