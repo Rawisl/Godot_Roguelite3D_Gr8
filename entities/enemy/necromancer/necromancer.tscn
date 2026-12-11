@@ -2,7 +2,6 @@
 
 [ext_resource type="PackedScene" uid="uid://dacb3qoymaicw" path="res://entities/enemy/enemy.tscn" id="1_base"]
 [ext_resource type="Script" uid="uid://bw0vrncu8cape" path="res://entities/enemy/necromancer/necromancer.gd" id="2_script"]
-[ext_resource type="Material" uid="uid://bjgi1kbmsjor2" path="res://art/materials/necro_beam_aim.tres" id="3_04ary"]
 [ext_resource type="Resource" uid="uid://1ky3kjn7uot2" path="res://data/bosses/necromancer_boss.tres" id="3_data"]
 [ext_resource type="PackedScene" uid="uid://h4vyph16vhyn" path="res://entities/enemy/necromancer/necromancer_model.tscn" id="4_model"]
 [ext_resource type="Material" uid="uid://cj1wbnbdswwho" path="res://art/materials/necro_beam_fire.tres" id="4_xs7kb"]
@@ -22,7 +21,6 @@ size = Vector3(1.4, 2.8, 1.2)
 
 [node name="EnemyBase" unique_id=132829814 instance=ExtResource("1_base")]
 script = ExtResource("2_script")
-beam_aim_material = ExtResource("3_04ary")
 beam_fire_material = ExtResource("4_xs7kb")
 telegraph_material = ExtResource("5_itkqj")
 rock_material = ExtResource("6_108m4")

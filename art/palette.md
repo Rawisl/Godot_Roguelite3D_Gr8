@@ -784,16 +784,15 @@ Tông tím than của pháp sư, không dùng đỏ cảnh báo của boss cũ (
 
 | Tên | Hex | Dùng cho | Chỗ chỉnh |
 | --- | --- | --- | --- |
-| necro_beam_aim | `#9E4DFF` độ đục 0,35 | Tia ngắm mảnh của laser trước khi bắn | `art/materials/necro_beam_aim.tres` |
-| necro_beam_fire | `#CC8CFF` độ đục 0,9, phát sáng ×3 | Laser gậy và laser lớn lúc bắn | `art/materials/necro_beam_fire.tres` |
+| necro_beam_fire | `#AD6BFF` (glow_color của shader laser trụ Hazard) | Trụ sáng của laser gậy và laser lớn, bắn ngang và dài dần ra, kèm quả cầu nổ ở gốc | `art/materials/necro_beam_fire.tres` |
 | necro_telegraph | `#8C1ACC` độ đục 0,28 | Vòng dội lan ra khi cột laser chạm đất | `art/materials/necro_telegraph.tres` |
 | necro_rock | `#401F59`, phát sáng `#E65926` | Thiên thạch rơi | `art/materials/necro_rock.tres` |
 | necro_star | `#D9BFFF`, phát sáng ×4 | Quả cầu lớn trên đầu boss và các tiểu cầu đuổi | `art/materials/necro_star.tres` |
 | necro_shield | `#7340F2` độ đục 0,35 | Quả cầu khiên bọc quanh boss | `art/materials/necro_shield.tres` |
 | necro_black_hole | `#0D0014` độ đục 0,85, phát sáng `#590D80` | Hố đen, vòng từ trường, cổng đĩa đứng của thiên thạch | `art/materials/necro_black_hole.tres` |
 | necro_column | `#D19EFF` độ đục 0,85, phát sáng ×3,5 | Cột laser rơi khi boss sang phase 2 | `art/materials/necro_column.tres` |
-| necro_spit_drop | `#9959FF` độ đục 0,6 | Giọt độc trong dòng phun của ảo ảnh Centipede | `art/materials/necro_spit_drop.tres` |
-| necro_spit_pool | lõi `#5C29B3` độ đục 0,45, viền `#9E6BFF`, bọt `#D9BFFF` | Bãi độc của ảo ảnh (shader bãi độc của Centipede, tông tím mờ như ảo ảnh) | `art/materials/necro_spit_pool.tres` |
+| necro_cloud | `#8C52E6` độ đục 0,8 nhân texture nhiễu mây, phát sáng `#662EBF` | Các lớp mây của đòn đám mây độc (cao 4 m) và giọt độc rơi | `art/materials/necro_cloud.tres` |
+| necro_poison_trail | texture nhiễu `#4D1F99` → `#AD73FF`, độ đục 0,5 | Vệt độc gộp một mesh dưới đường mây đi | `art/materials/necro_poison_trail.tres` |
 | necro_phantom | `#8C59FF` độ đục 0,55, phát sáng `#7340F2` | Ảo ảnh Centipede và Bulwark (độ đục nhân theo mờ dần) | `art/materials/necro_phantom.tres` |
 | hidden_wave_text | `#D91F1F` | Chữ WAVE ??? | `ui/hud/parts/wave_counter.gd` (`hidden_wave_color`) |
 | screen_glitch_tint | `#D9141A` | Lớp nhiễu sóng toàn màn hình | `art/materials/screen_glitch.tres` (`tint`) |

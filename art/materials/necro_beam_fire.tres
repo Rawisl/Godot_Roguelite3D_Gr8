@@ -1,7 +1,10 @@
-[gd_resource type="StandardMaterial3D" format=3 uid="uid://cj1wbnbdswwho"]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cj1wbnbdswwho"]
+
+[ext_resource type="Shader" path="res://art/shaders/laser_beam.gdshader" id="1_shader"]
 
 [resource]
-transparency = 1
-cull_mode = 2
-shading_mode = 0
-albedo_color = Color(0.8, 0.55, 1, 0.9)
+shader = ExtResource("1_shader")
+shader_parameter/glow_color = Color(0.68, 0.42, 1, 1)
+shader_parameter/fade = 1.0
+shader_parameter/streak_speed = 9.0
+shader_parameter/streak_count = 3.0

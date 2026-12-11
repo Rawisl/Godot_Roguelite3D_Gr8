@@ -51,9 +51,10 @@ static func pick_summons(phase: int, count: int, d: NecromancerBossData, roll: C
 	return out
 
 
-## A star still homes while it is farther than star_straight_distance from the commander.
-static func star_homes(dist_to_target: float, d: NecromancerBossData) -> bool:
-	return dist_to_target > d.star_straight_distance
+## A star keeps homing unless it is inside the star_straight_distance sphere around the commander and
+## its heading is within star_straight_angle_deg of the commander.
+static func star_homes(dist_to_target: float, angle_to_target_deg: float, d: NecromancerBossData) -> bool:
+	return dist_to_target > d.star_straight_distance or angle_to_target_deg > d.star_straight_angle_deg
 
 
 ## The five hits of the phantom combo: {ghost, clip, appear, damage, window}. Phantoms appear

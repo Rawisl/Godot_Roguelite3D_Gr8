@@ -6,6 +6,11 @@ extends BossData
 ## summons, its fall between the stages and its brain lives here. Every move has a windup (cast time)
 ## and a cooldown. The armor, stomp and combo fields of BossData are not used.
 
+@export_group("Pacing")
+## After a move is over the boss waits a random time between these before the next one.
+@export var action_gap_min: float = 1.5
+@export var action_gap_max: float = 2.5
+
 @export_group("Body")
 ## One number that sizes the model, its collision and its hurt boxes (measured at 1).
 @export var model_scale: float = 1.5
@@ -22,12 +27,25 @@ extends BossData
 @export var staff_laser_aim_time: float = 1.0
 ## Seconds between the lock and the shot; the beam's warning box shows for this long.
 @export var staff_laser_lock_time: float = 0.35
-@export var staff_laser_width: float = 0.8
-@export var staff_laser_range: float = 30.0
+## Full width of the beam (twice its radius); the warning box is as wide.
+@export var staff_laser_width: float = 4.0
+## The boss only fires it at a commander this close.
+@export var staff_laser_trigger_range: float = 12.0
+## The beam runs to the commander's spot, but never shorter or longer than these.
+@export var staff_laser_min_length: float = 10.0
+@export var staff_laser_range: float = 15.0
+## Seconds the beam takes to grow from the boss to its full length; its hit area grows with it.
+@export var staff_laser_extend_time: float = 0.3
 @export var staff_laser_cooldown: float = 4.0
 
 @export_group("Big Laser")
-@export var big_laser_width_mult: float = 5.0
+## Width of the big laser as a multiple of the staff laser's (2.5 x 4 m = 10 m).
+@export var big_laser_width_mult: float = 2.5
+## Damage to a commander standing in the big laser's path (the Fortress takes its share below).
+@export var big_laser_commander_damage: int = 40
+@export var big_laser_extend_time: float = 0.6
+## Most metres the big laser runs: far enough to reach the Fortress from anywhere on the map.
+@export var big_laser_range: float = 120.0
 ## Game seconds after the boss appears before the big laser can fire at all.
 @export var big_laser_unlock_time: float = 60.0
 ## Seconds in a row without hurting the commander before the big laser may fire.
@@ -47,8 +65,10 @@ extends BossData
 @export var shield_cooldown: float = 30.0
 
 @export_group("Meteors")
-## Windup: the portals open and the warning rings show for this long before the rocks fly.
-@export var meteor_windup: float = 1.2
+## Windup: the portals open and the warning rings show for this long before the first rock flies.
+@export var meteor_windup: float = 1.5
+## Seconds between two rocks: they leave their portals one after another, not together.
+@export var meteor_interval: float = 0.7
 @export var meteor_count: int = 3
 @export var meteor_radius: float = 2.5
 @export var meteor_damage: int = 35
@@ -70,12 +90,14 @@ extends BossData
 @export var star_interval: float = 0.1
 @export var star_count: int = 15
 ## A star flies at this share of the commander's run speed.
-@export var star_speed_mult: float = 1.1
+@export var star_speed_mult: float = 1.4
 ## Run speed used when the commander gives none.
 @export var star_fallback_speed: float = 6.0
-@export var star_turn_rate_deg: float = 140.0
-## Inside this distance to the commander a star stops homing and flies straight.
-@export var star_straight_distance: float = 5.0
+@export var star_turn_rate_deg: float = 260.0
+## A star stops homing and flies straight only once it is inside this sphere around the commander and
+## already heading at it (within star_straight_angle_deg); otherwise it keeps turning after it.
+@export var star_straight_distance: float = 2.0
+@export var star_straight_angle_deg: float = 30.0
 @export var star_damage: int = 14
 @export var star_hit_radius: float = 0.6
 ## Seconds a star lives; it fades out over its last star_fade_time.
@@ -99,9 +121,36 @@ extends BossData
 
 @export_group("Vortex")
 @export var vortex_windup: float = 0.8
+## The pull reaches a commander inside this radius around the boss; the ring shows it over the windup.
+@export var vortex_radius: float = 20.0
 @export var vortex_pull_speed: float = 7.0
 @export var vortex_duration: float = 1.5
 @export var vortex_cooldown: float = 12.0
+
+@export_group("Poison Cloud")
+## Windup: a ring shows where the cloud gathers in front of the boss.
+@export var cloud_windup: float = 1.0
+## Seconds the cloud chases the commander, at this share of its base run speed.
+@export var cloud_duration: float = 3.0
+@export var cloud_speed_mult: float = 0.7
+## Base run speed used when the commander gives none.
+@export var cloud_fallback_speed: float = 6.0
+## Metres in front of the boss the cloud gathers, its height over the ground and its size.
+@export var cloud_spawn_distance: float = 2.5
+@export var cloud_height: float = 4.0
+@export var cloud_radius: float = 1.2
+## The cloud drips poison every this many metres of its path (and once where it ends); each drip lands
+## cloud_drip_time later and widens the poison trail by a disc of cloud_pool_radius. The warning ring
+## under the cloud has that radius too.
+@export var cloud_pool_spacing: float = 0.8
+@export var cloud_drip_time: float = 0.5
+@export var cloud_pool_radius: float = 1.5
+## The trail hurts like a burn: one tick every cloud_tick_interval to a commander inside it, however
+## many discs overlap there. It lasts cloud_trail_lifetime after its last drip.
+@export var cloud_tick_damage: int = 4
+@export var cloud_tick_interval: float = 0.5
+@export var cloud_trail_lifetime: float = 4.0
+@export var cloud_cooldown: float = 20.0
 
 @export_group("Summons")
 ## Windup: the summon rings show for this long before the units come out.
@@ -127,14 +176,13 @@ extends BossData
 @export var phantom_cooldown_phase2: float = 2.5
 @export var phantom_fade_time: float = 0.15
 @export var combo_cooldown: float = 20.0
-@export var spit_cooldown: float = 20.0
 @export var slam_cooldown: float = 20.0
-## Combo: windup before the first phantom, then one phantom every combo_interval at the commander's
+## Combo: windup before the first phantom (the boss's summon clip stretched over it), then one phantom every combo_interval at the commander's
 ## side, and the last one combo_heavy_delay after the fourth. Each strikes combo_hit_lead after it
 ## appears, its claw box shown as a warning until then.
-@export var combo_windup: float = 1.0
-@export var combo_interval: float = 0.1
-@export var combo_heavy_delay: float = 0.4
+@export var combo_windup: float = 2.0
+@export var combo_interval: float = 0.3
+@export var combo_heavy_delay: float = 1.0
 @export var combo_hit_lead: float = 0.3
 @export var combo_light_damage: int = 10
 @export var combo_heavy_damage: int = 40
@@ -142,13 +190,6 @@ extends BossData
 @export var combo_hit_window_la1: Vector2 = Vector2(0.35, 0.6)
 @export var combo_hit_window_la2: Vector2 = Vector2(0.35, 0.6)
 @export var combo_hit_window_la3: Vector2 = Vector2(0.5, 0.85)
-## Spit: windup with the cone shown, then the stream hurts once and leaves a pool.
-@export var phantom_spit_windup: float = 1.0
-@export var phantom_spit_damage: int = 22
-## Clip seconds the stream runs in the spit clip at speed 1, its reach and its full angle.
-@export var phantom_spit_window: Vector2 = Vector2(0.6, 1.4)
-@export var phantom_spit_range: float = 7.0
-@export var phantom_spit_arc_deg: float = 50.0
 ## Clip second the mace hits the ground in the Bulwark's slam clip at speed 1.
 @export var phantom_slam_impact_time: float = 1.0
 ## Slam: small and quick on a commander inside keep_range_min, wide and slow farther; it pushes the
@@ -202,7 +243,7 @@ extends BossData
 @export var weight_star_rain: float = 0.9
 @export var weight_summon: float = 1.1
 @export var weight_phantom_combo: float = 1.2
-@export var weight_phantom_spit: float = 1.0
+@export var weight_poison_cloud: float = 1.0
 @export var weight_phantom_slam: float = 1.2
 @export var weight_teleport: float = 10.0
 @export var weight_vortex: float = 1.6

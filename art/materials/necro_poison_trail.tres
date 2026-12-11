@@ -1,0 +1,21 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://doeb8ld6k8lm8"]
+
+[sub_resource type="Gradient" id="Tone"]
+colors = PackedColorArray(0.3, 0.12, 0.6, 1, 0.68, 0.45, 1, 1)
+
+[sub_resource type="FastNoiseLite" id="Noise"]
+noise_type = 3
+frequency = 0.03
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture2D" id="PoolTex"]
+noise = SubResource("Noise")
+color_ramp = SubResource("Tone")
+seamless = true
+
+[resource]
+transparency = 1
+depth_draw_mode = 1
+shading_mode = 0
+albedo_color = Color(1, 1, 1, 0.5)
+albedo_texture = SubResource("PoolTex")

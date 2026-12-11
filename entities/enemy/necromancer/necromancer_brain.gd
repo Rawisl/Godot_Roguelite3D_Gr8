@@ -12,7 +12,7 @@ const METEOR: StringName = &"meteor"
 const STAR_RAIN: StringName = &"star_rain"
 const SUMMON: StringName = &"summon"
 const PHANTOM_COMBO: StringName = &"phantom_combo"
-const PHANTOM_SPIT: StringName = &"phantom_spit"
+const POISON_CLOUD: StringName = &"poison_cloud"
 const PHANTOM_SLAM: StringName = &"phantom_slam"
 const TELEPORT: StringName = &"teleport"
 const VORTEX: StringName = &"vortex"
@@ -21,7 +21,7 @@ const REPOSITION: StringName = &"reposition"
 ## Fixed order, so a tie roll is the same for the same seed.
 const ACTIONS: Array[StringName] = [
 	STAFF_LASER, BIG_LASER, SHIELD, METEOR, STAR_RAIN, SUMMON,
-	PHANTOM_COMBO, PHANTOM_SPIT, PHANTOM_SLAM, TELEPORT, VORTEX, REPOSITION,
+	PHANTOM_COMBO, POISON_CLOUD, PHANTOM_SLAM, TELEPORT, VORTEX, REPOSITION,
 ]
 
 
@@ -49,7 +49,7 @@ class Situation extends RefCounted:
 	## The shortest gap between two phantom moves; each phantom move also has its own cooldown.
 	var cd_phantom: float = 0.0
 	var cd_combo: float = 0.0
-	var cd_spit: float = 0.0
+	var cd_cloud: float = 0.0
 	var cd_slam: float = 0.0
 	var cd_reposition: float = 0.0
 	var cd_teleport: float = 0.0
@@ -78,16 +78,16 @@ static func score_all(s: Situation, d: NecromancerBossData) -> Dictionary:
 	var close := s.dist < d.teleport_trigger_range
 	var phantom := _g(s.cd_phantom <= 0.0)
 	scores[TELEPORT] = d.weight_teleport * _g(close and s.cd_teleport <= 0.0)
-	scores[VORTEX] = d.weight_vortex * _g(s.cd_vortex <= 0.0) * _ramp(s.dist, d.keep_range_max, d.keep_range_max + 6.0)
+	scores[VORTEX] = d.weight_vortex * _g(s.cd_vortex <= 0.0 and s.dist <= d.vortex_radius) * _ramp(s.dist, d.keep_range_max, d.keep_range_max + 6.0)
 	scores[REPOSITION] = d.weight_reposition * _g(not close and s.cd_reposition <= 0.0) * clampf(
 			_ramp(d.keep_range_min - s.dist, 0.0, 2.0) + _ramp(s.dist - d.keep_range_max, 0.0, 2.0), 0.0, 1.0)
 	scores[SUMMON] = d.weight_summon * _g(s.cd_summon <= 0.0 and NecromancerRules.summon_count(s.summons_alive, d) > 0) \
 			* (1.0 - float(s.summons_alive) / maxf(1.0, float(d.summon_alive_cap)))
 	scores[PHANTOM_COMBO] = d.weight_phantom_combo * phantom * _g(s.cd_combo <= 0.0) * _ramp(d.keep_range_max - s.dist, 0.0, 6.0)
 	scores[PHANTOM_SLAM] = d.weight_phantom_slam * phantom * _g(s.cd_slam <= 0.0) * _ramp(d.keep_range_max - s.dist, 2.0, 8.0)
-	scores[PHANTOM_SPIT] = d.weight_phantom_spit * phantom * _g(s.cd_spit <= 0.0)
+	scores[POISON_CLOUD] = d.weight_poison_cloud * _g(s.cd_cloud <= 0.0)
 	scores[SHIELD] = d.weight_shield * _g(s.cd_shield <= 0.0) * _ramp(s.recent_damage_taken, 0.02, 0.08)
-	scores[STAFF_LASER] = d.weight_staff_laser * _g(s.cd_staff_laser <= 0.0)
+	scores[STAFF_LASER] = d.weight_staff_laser * _g(s.cd_staff_laser <= 0.0 and s.dist <= d.staff_laser_trigger_range)
 	scores[METEOR] = d.weight_meteor * _g(s.cd_meteor <= 0.0)
 	scores[STAR_RAIN] = d.weight_star_rain * _g(s.cd_star_rain <= 0.0)
 	return scores

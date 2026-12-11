@@ -1,17 +1,21 @@
 class_name NecroBeam
 extends NecroSpell
 
-## A laser from in front of the boss to its target: a thin aim line follows the target for aim_time
-## (the windup), locks, shows its warning box for lock_time, then fires once along the locked line,
-## from the origin to where the target stood. Every target closer to that line than half the width
-## (plus its body) is hit once. The staff laser aims at the commander, the big laser at the Fortress.
+## A laser from in front of the boss, level with the ground, toward its target: it follows the target
+## for aim_time (the windup) with nothing drawn, locks (the boss shows its warning box) for lock_time,
+## then shoots. The beam grows from the origin to its full length over extend_time, and its hit area
+## grows with it: a target is hit once, when the tip passes it within half the width (plus its body).
+## The length runs to where the target stood, kept between min_length and max_length. The shot is a
+## glowing cylinder with a burst at its origin (the Hazard pillars' laser shader) that fades out over
+## FLASH_TIME once it is whole.
 
-const AIM_WIDTH_SHARE := 0.15
 const FLASH_TIME := 0.3
 ## Body radius added to the beam's half width for a target without a better measure.
 const BODY_RADIUS := 0.4
 ## Metres the shot carries past the locked point, so a target standing on it is inside.
 const OVERSHOOT := 1.0
+## The burst ball at the origin is this many beam widths across at its biggest.
+const BURST_WIDTHS := 1.6
 
 var origin_fn: Callable
 var aim_fn: Callable
@@ -20,80 +24,124 @@ var on_hit: Callable
 ## Called once at the lock with the flat origin, the flat direction and the length.
 var on_lock: Callable
 var width: float = 1.0
+var min_length: float = 0.0
 var max_length: float = 30.0
 var aim_time: float = 1.0
 var lock_time: float = 0.35
+## Seconds the beam takes to grow to its full length.
+var extend_time: float = 0.3
 
 var _t: float = 0.0
 var _locked: bool = false
 var _fired: bool = false
+var _shot_t: float = 0.0
+var _origin: Vector3 = Vector3.ZERO
 var _dir: Vector3 = Vector3.FORWARD
 var _length: float = 1.0
-var _mesh: MeshInstance3D
+var _hit: Dictionary = {}
+var _shot: MeshInstance3D
+var _burst: MeshInstance3D
 var _fire_material: Material
 
 
 func setup(p_width: float, p_max_length: float, p_aim_time: float, p_lock_time: float,
-		aim_material: Material, fire_material: Material) -> void:
+		fire_material: Material) -> void:
 	width = p_width
 	max_length = p_max_length
 	aim_time = p_aim_time
 	lock_time = p_lock_time
-	_fire_material = fire_material
-	var box := BoxMesh.new()
-	box.size = Vector3(1, 1, 1)
-	_mesh = MeshInstance3D.new()
-	_mesh.mesh = box
-	_mesh.material_override = aim_material
-	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_mesh)
+	_fire_material = fire_material.duplicate() if fire_material != null else null
+	var tube := CylinderMesh.new()
+	tube.top_radius = 0.5
+	tube.bottom_radius = 0.5
+	tube.height = 1.0
+	tube.radial_segments = 24
+	tube.rings = 1
+	_shot = _mesh(tube, _fire_material)
+	_shot.visible = false
+	var ball := SphereMesh.new()
+	ball.radius = 0.5
+	ball.height = 1.0
+	_burst = _mesh(ball, _fire_material)
+	_burst.visible = false
+
+
+func _mesh(mesh: Mesh, material: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = material
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	return mi
 
 
 func is_fired() -> bool:
 	return _fired
 
 
-## Length of the beam: from the origin to the locked point (and a little past it).
+## Full length of the beam: from the origin to the locked point (and a little past it).
 func beam_length() -> float:
 	return _length
 
 
+## Length the beam has grown to so far (0 before the shot).
+func current_length() -> float:
+	if not _fired:
+		return 0.0
+	return _length * clampf(_shot_t / maxf(0.001, extend_time), 0.0, 1.0)
+
+
 func tick(delta: float) -> bool:
 	_t += delta
-	var from: Vector3 = origin_fn.call()
 	if not _locked:
+		var from: Vector3 = origin_fn.call()
 		var to: Vector3 = aim_fn.call()
-		var d := to - from
+		var d := Vector3(to.x - from.x, 0.0, to.z - from.z)
 		if d.length_squared() > 0.0001:
 			_dir = d.normalized()
-			_length = minf(d.length() + OVERSHOOT, max_length)
-	if not _locked and _t >= aim_time:
-		_locked = true
-		if on_lock.is_valid():
-			var flat := Vector3(_dir.x, 0.0, _dir.z)
-			on_lock.call(Vector3(from.x, 0.0, from.z), flat.normalized() if flat.length_squared() > 0.0001 else Vector3.FORWARD,
-					_length * flat.length(), lock_time)
-	_draw(from, width * (1.0 if _fired else AIM_WIDTH_SHARE))
-	if not _fired and _t >= aim_time + lock_time:
+			_length = clampf(d.length() + OVERSHOOT, min_length, max_length)
+		_origin = from
+		if _t >= aim_time:
+			_locked = true
+			if on_lock.is_valid():
+				on_lock.call(Vector3(_origin.x, 0.0, _origin.z), _dir, _length, lock_time)
+		return true
+	if not _fired:
+		if _t < aim_time + lock_time:
+			return true
 		_fired = true
-		_mesh.material_override = _fire_material
-		_fire(from)
-	return _t < aim_time + lock_time + FLASH_TIME
+		_shot.visible = true
+		_burst.visible = true
+	_shot_t += delta
+	var reach := current_length()
+	_hit_along(reach)
+	var fade := clampf(1.0 - (_shot_t - extend_time) / FLASH_TIME, 0.0, 1.0)
+	_draw_shot(reach, fade)
+	return _shot_t < extend_time + FLASH_TIME
 
 
-func _fire(from: Vector3) -> void:
-	var to := from + _dir * _length
+## Hits every target the beam's tip has passed, once each.
+func _hit_along(reach: float) -> void:
+	var to := _origin + _dir * reach
 	for t in targets_fn.call():
 		var node := t as Node3D
-		if node == null or not is_instance_valid(node):
+		if node == null or not is_instance_valid(node) or _hit.has(node.get_instance_id()):
 			continue
-		if flat_segment_distance(node.global_position, from, to) <= width * 0.5 + BODY_RADIUS:
+		if flat_segment_distance(node.global_position, _origin, to) <= width * 0.5 + BODY_RADIUS:
+			_hit[node.get_instance_id()] = true
 			on_hit.call(node)
 
 
-func _draw(from: Vector3, w: float) -> void:
-	if _mesh == null:
-		return
-	var mid := from + _dir * _length * 0.5
-	var basis := Basis.looking_at(_dir, Vector3.UP if absf(_dir.y) < 0.99 else Vector3.RIGHT)
-	_mesh.global_transform = Transform3D(basis.scaled(Vector3(w, w, _length)), mid)
+## The cylinder lies along the beam (its axis is local Y) from the origin to the tip and thins as it
+## fades; the burst ball sits at the origin.
+func _draw_shot(reach: float, fade: float) -> void:
+	var axis_y := _dir
+	var axis_x := axis_y.cross(Vector3.UP).normalized()
+	var axis_z := axis_x.cross(axis_y).normalized()
+	var w := width * lerpf(0.6, 1.0, fade)
+	var length := maxf(0.01, reach)
+	_shot.global_transform = Transform3D(Basis(axis_x * w, axis_y * length, axis_z * w), _origin + _dir * length * 0.5)
+	var swell := width * BURST_WIDTHS * lerpf(1.0, 0.4, fade)
+	_burst.global_transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * swell), _origin)
+	if _fire_material is ShaderMaterial:
+		(_fire_material as ShaderMaterial).set_shader_parameter(&"fade", fade)

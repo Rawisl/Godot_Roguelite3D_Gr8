@@ -1,15 +1,21 @@
 class_name NecroMeteor
 extends NecroSpell
 
-## A meteor from a portal: a disc stands upright in the air facing its target and opens over the
-## windup, then a rock flies straight out of it to the target point and on_land runs there with the
-## ring's centre and radius. The boss shows the ground warning ring.
+## A meteor from a portal: a disc stands upright in the air and opens over the windup, turning to face
+## aim_fn's point. At the launch on_launch picks the landing point (and the boss shows its warning ring
+## then), and a rock flies straight out of the portal to it; on_land runs there with the centre and
+## the radius.
 
-var target: Vector3 = Vector3.ZERO
 var radius: float = 2.0
 var windup: float = 1.0
 var speed: float = 20.0
+## Where the portal looks while it opens (the commander now).
+var aim_fn: Callable
+## Called once at the launch with the rock's start; returns the landing point.
+var on_launch: Callable
 var on_land: Callable
+## Landing point, known from the launch on.
+var target: Vector3 = Vector3.ZERO
 
 var _t: float = 0.0
 var _portal: MeshInstance3D
@@ -17,9 +23,8 @@ var _rock: MeshInstance3D
 var _flying: bool = false
 
 
-func setup(p_target: Vector3, p_radius: float, p_windup: float, p_speed: float, portal_radius: float,
+func setup(p_radius: float, p_windup: float, p_speed: float, portal_radius: float,
 		portal_material: Material, rock_material: Material) -> void:
-	target = p_target
 	radius = p_radius
 	windup = p_windup
 	speed = p_speed
@@ -44,26 +49,32 @@ func setup(p_target: Vector3, p_radius: float, p_windup: float, p_speed: float, 
 	add_child(_rock)
 
 
-## The portal stands upright with its face toward the target.
-func _ready() -> void:
-	var to := target - global_position
-	if to.length_squared() > 0.0001:
-		_portal.global_basis = Basis.looking_at(to.normalized(), Vector3.UP if absf(to.normalized().y) < 0.99 else Vector3.RIGHT) \
-				* Basis(Vector3.RIGHT, PI * 0.5)
-
-
 func is_flying() -> bool:
 	return _flying
 
 
+## The portal stands upright with its face toward point.
+func _face(point: Vector3) -> void:
+	var to := point - global_position
+	if to.length_squared() < 0.0001:
+		return
+	var dir := to.normalized()
+	_portal.global_basis = Basis.looking_at(dir, Vector3.UP if absf(dir.y) < 0.99 else Vector3.RIGHT) * Basis(Vector3.RIGHT, PI * 0.5)
+
+
 func tick(delta: float) -> bool:
 	_t += delta
-	if _t < windup:
-		var k := clampf(_t / maxf(0.01, windup), 0.0, 1.0)
-		_portal.scale = Vector3.ONE * lerpf(0.1, 1.0, k)
-		_rock.scale = Vector3.ONE * lerpf(0.01, 1.0, k)
-		return true
-	_flying = true
+	if not _flying:
+		if aim_fn.is_valid():
+			_face(aim_fn.call())
+		if _t < windup:
+			var k := clampf(_t / maxf(0.01, windup), 0.0, 1.0)
+			_portal.scale = Vector3.ONE * lerpf(0.1, 1.0, k)
+			_rock.scale = Vector3.ONE * lerpf(0.01, 1.0, k)
+			return true
+		_flying = true
+		target = on_launch.call(_rock.global_position) if on_launch.is_valid() else (aim_fn.call() if aim_fn.is_valid() else global_position)
+		_face(target)
 	_portal.scale = Vector3.ONE * maxf(0.01, 1.0 - (_t - windup) * 2.0)
 	var to := target - _rock.global_position
 	var step := speed * delta

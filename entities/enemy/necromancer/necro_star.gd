@@ -2,7 +2,8 @@ class_name NecroStar
 extends NecroSpell
 
 ## A star of the star rain: it flies at the commander at speed, turning at most turn_rate_deg a
-## second, until it comes within star_straight_distance; from then on it keeps its heading. It hurts on
+## second. Only once it is inside the star_straight_distance sphere around the commander and heading at
+## it does it stop turning and keep its heading. It hurts on
 ## contact, or fades out over its last star_fade_time and is gone after star_lifetime.
 
 const AIM_HEIGHT := 1.0
@@ -58,8 +59,9 @@ func tick(delta: float) -> bool:
 	var valid := target != null and is_instance_valid(target)
 	if valid:
 		var aim := target.global_position + Vector3.UP * AIM_HEIGHT
-		var flat := Vector2(aim.x - global_position.x, aim.z - global_position.z).length()
-		if not _straight and not NecromancerRules.star_homes(flat, data):
+		var to_aim := aim - global_position
+		var angle := rad_to_deg(velocity.angle_to(to_aim)) if to_aim.length_squared() > 0.0001 else 0.0
+		if not _straight and not NecromancerRules.star_homes(to_aim.length(), angle, data):
 			_straight = true
 		if not _straight:
 			var want := (aim - global_position).normalized()

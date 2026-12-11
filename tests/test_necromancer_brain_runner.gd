@@ -5,7 +5,7 @@ extends Node
 ## - the stage change's laser columns stay inside the ring and apart while in the air together
 ## - the big laser waits for 60 s alive, 10 s without a hit and its cooldown
 ## - a summon respects the per-cast and alive caps; stage 1 is mostly tier C and never A, stage 2 only B and A
-## - a star stops homing at 5 m; the combo is five phantoms 0.1 s apart after a 1 s windup, the last 0.4 s later and harder
+## - a star stops homing at 5 m; the combo is five phantoms 0.3 s apart after a 2 s windup, the last 1 s later and harder
 ## - the brain: nothing while holding, the big laser first, a teleport when crowded, the vortex when far,
 ##   no summon at the cap, cooldowns gate (the shared phantom gap, each phantom's own, the step back), the same seed picks the same move
 
@@ -108,11 +108,16 @@ func test_r4_summon_count_and_tiers() -> void:
 
 func test_r5_star_and_combo() -> void:
 	var d := NECRO_DATA
-	assert_true(NecromancerRules.star_homes(5.1, d) and not NecromancerRules.star_homes(5.0, d), "R5 a star stops homing at 5 m")
+	assert_true(not NecromancerRules.star_homes(1.9, 10.0, d), "R5 a star inside 2 m and heading at the commander flies straight")
+	assert_true(NecromancerRules.star_homes(2.1, 10.0, d), "R5 it keeps homing outside 2 m")
+	assert_true(NecromancerRules.star_homes(1.5, 60.0, d), "R5 and inside 2 m when it is not heading at the commander")
 	var steps := NecromancerRules.combo_schedule(d)
 	assert_eq(steps.size(), 5, "R5 five hits")
-	var appear := steps.map(func(st): return snappedf(float(st.appear), 0.001))
-	assert_eq(appear, [1.0, 1.1, 1.2, 1.3, 1.7], "R5 1 s windup, 0.1 s apart, the last 0.4 s later")
+	var want := [2.0, 2.3, 2.6, 2.9, 3.9]
+	var close := true
+	for i in 5:
+		close = close and absf(float(steps[i].appear) - want[i]) < 0.001
+	assert_true(close, "R5 2 s windup, 0.3 s apart, the last 1 s later")
 	var ghosts := {}
 	for st in steps:
 		ghosts[st.ghost] = true
@@ -167,11 +172,12 @@ func test_b6_cooldowns_gate() -> void:
 	s.cd_phantom = 2.0
 	var sc := NecromancerBrain.score_all(s, NECRO_DATA)
 	assert_true(sc[NecromancerBrain.PHANTOM_COMBO] == 0.0 and sc[NecromancerBrain.PHANTOM_SLAM] == 0.0
-			and sc[NecromancerBrain.PHANTOM_SPIT] == 0.0, "B6 the shared phantom gap gates all three phantoms")
+			and sc[NecromancerBrain.POISON_CLOUD] > 0.0, "B6 the shared phantom gap gates both phantoms, not the cloud")
 	s = _ready_situation()
+	s.dist = 6.0
 	s.cd_combo = 5.0
 	sc = NecromancerBrain.score_all(s, NECRO_DATA)
-	assert_true(sc[NecromancerBrain.PHANTOM_COMBO] == 0.0 and sc[NecromancerBrain.PHANTOM_SPIT] > 0.0, "B6 each phantom has its own cooldown")
+	assert_true(sc[NecromancerBrain.PHANTOM_COMBO] == 0.0 and sc[NecromancerBrain.PHANTOM_SLAM] > 0.0, "B6 each phantom has its own cooldown")
 	s = _ready_situation()
 	s.dist = 5.0
 	s.cd_reposition = 3.0
