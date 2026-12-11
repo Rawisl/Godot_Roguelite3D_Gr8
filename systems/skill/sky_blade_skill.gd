@@ -60,6 +60,10 @@ func _advance(from: float, to: float) -> bool:
 	return true
 
 
+func effect_length() -> float:
+	return _wave_hit if _has_wave() else _second_hit
+
+
 ## True on the high tier, which has the glowing X's hit.
 func _has_wave() -> bool:
 	return high_tier and data.values.has(&"wave_damage")

@@ -99,6 +99,14 @@ var _slices_strength := -1.0
 
 func _ready() -> void:
 	add_to_group(&"weather")
+	if RunPreload.is_phone_web():
+		# The near rain and sand are GPU particles, and Safari on a phone closes the page when
+		# they start. There the screen overlays alone show rain and sand.
+		for near: Node in [rain_near, sand_near]:
+			if near != null:
+				near.queue_free()
+		rain_near = null
+		sand_near = null
 	# The level copies the arena's environment and sun in its own _ready, after this one.
 	_set_up.call_deferred()
 	EventBus.wave_started.connect(_on_wave_started)

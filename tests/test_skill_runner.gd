@@ -26,6 +26,7 @@ func _ready() -> void:
 	await test_keys_and_modes()
 	await test_cooldown_time_scale()
 	test_grant_and_remove()
+	await test_effect_cooldown_from_cast()
 
 	print("=======================================================")
 	print("SKILL RUNNER TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -322,6 +323,38 @@ func test_cooldown_time_scale() -> void:
 
 	commander.free()
 	runner.free()
+
+
+func test_effect_cooldown_from_cast() -> void:
+	print("\n[GROUP 8] A skill with a lasting effect counts its cooldown from the cast: effect length plus its own")
+	var commander := _new_commander()
+	var runner: SkillRunner = commander.skill_runner
+	EventBus.skill_granted.emit(&"blade_rain", &"ACTIVE", 1, 0)
+	EventBus.skill_granted.emit(&"blade_tempest", &"ACTIVE", 1, 1)
+	var shown: Array = []
+	var on_shown := func(slot_id: StringName, remaining: float, total: float) -> void:
+		shown.append([slot_id, remaining, total])
+	EventBus.skill_cooldown_changed.connect(on_shown)
+	var cases := [[0, &"blade_rain", BladeRainSkill.held_time(false)], [1, &"blade_tempest", BladeTempestSkill.duration(false)]]
+	for c: Array in cases:
+		shown.clear()
+		var slot: int = c[0]
+		var expected: float = runner.cooldown_of(c[1]) + float(c[2])
+		assert_true(runner.activate(slot) != null, "%s cast accepted" % c[1])
+		assert_true(is_equal_approx(runner.get_cooldown_left(slot), expected),
+			"%s cooldown is its effect length plus its own: %.2f s" % [c[1], expected])
+		var last: Array = shown.back() if not shown.is_empty() else []
+		assert_true(not last.is_empty() and is_equal_approx(last[1], expected) and is_equal_approx(last[2], expected),
+			"%s: the bar is told the full time and the same total" % c[1])
+		assert_true(runner.is_effect_running(slot), "%s effect is still on the field" % c[1])
+		runner.tick(1.0)
+		assert_true(is_equal_approx(runner.get_cooldown_left(slot), expected - 1.0),
+			"%s cooldown counts down while the effect runs" % c[1])
+		runner.tick(expected)
+		assert_true(runner.get_cooldown_left(slot) == 0.0 and runner.can_use(slot), "%s is ready once the whole time has passed" % c[1])
+	EventBus.skill_cooldown_changed.disconnect(on_shown)
+	commander.free()
+	await get_tree().process_frame
 
 
 func test_grant_and_remove() -> void:

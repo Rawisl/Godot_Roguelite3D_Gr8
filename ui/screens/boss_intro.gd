@@ -5,12 +5,14 @@ extends Control
 ## Bosses the card can show; the first one stands in until the wave says which boss it is.
 @export var bosses: Array[BossData] = []
 
-const BULWARK_SPLASH := preload("res://ui/screens/bulwark_intro/intro.tscn")
+# Loaded when a boss first shows, not with the HUD: the splash's full-screen art is tens of MB,
+# too much to hold from the start of a run in a phone browser.
+const BULWARK_SPLASH := "res://ui/screens/bulwark_intro/intro.tscn"
 
-const CENTIPEDE_ART := preload("res://ui/screens/bulwark_intro/centipede.png")
-const CENTIPEDE_TITLE := preload("res://ui/screens/bulwark_intro/centipede_title.png")
-const NECROMANCER_ART := preload("res://ui/screens/bulwark_intro/necromancer.png")
-const NECROMANCER_TITLE := preload("res://ui/screens/bulwark_intro/necromancer_title.png")
+const CENTIPEDE_ART := "res://ui/screens/bulwark_intro/centipede.png"
+const CENTIPEDE_TITLE := "res://ui/screens/bulwark_intro/centipede_title.png"
+const NECROMANCER_ART := "res://ui/screens/bulwark_intro/necromancer.png"
+const NECROMANCER_TITLE := "res://ui/screens/bulwark_intro/necromancer_title.png"
 
 var _splash: Control
 var _boss_id := &""
@@ -35,22 +37,23 @@ func _on_boss_intro_started(boss_id: StringName, _wave_index: int) -> void:
 	if visible:
 		_fill()
 		if boss_id in [&"bulwark", &"skeletal_centipede", &"necromancer"] and not is_instance_valid(_splash):
-			_splash = BULWARK_SPLASH.instantiate()
+			_splash = (load(BULWARK_SPLASH) as PackedScene).instantiate()
 			add_child(_splash)
 			var art := splash_art(boss_id)
 			if art.size() == 2:
-				_splash.use_centipede_art(art[0], art[1])
+				_splash.use_centipede_art(load(art[0]), load(art[1]))
 			%Top.hide()
 			_splash.play(maxf(GameConfig.boss_intro_duration, 0.01))
 
-## Portrait and title lettering the splash swaps in for a boss; empty keeps the Bulwark's own.
-static func splash_art(boss_id: StringName) -> Array[Texture2D]:
+## Paths of the portrait and title lettering the splash swaps in for a boss, loaded when it shows;
+## empty keeps the Bulwark's own.
+static func splash_art(boss_id: StringName) -> PackedStringArray:
 	match boss_id:
 		&"skeletal_centipede":
-			return [CENTIPEDE_ART, CENTIPEDE_TITLE]
+			return PackedStringArray([CENTIPEDE_ART, CENTIPEDE_TITLE])
 		&"necromancer":
-			return [NECROMANCER_ART, NECROMANCER_TITLE]
-	return []
+			return PackedStringArray([NECROMANCER_ART, NECROMANCER_TITLE])
+	return PackedStringArray()
 
 func _on_state_changed(new_state: StringName) -> void:
 	visible = new_state == &"BOSS_INTRO"

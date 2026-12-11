@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://datamxyar24y"
-path="res://.godot/imported/ranger_texture.png-cb5b3f1f03f8d92a830ae0dabdc972fc.ctex"
+path.s3tc="res://.godot/imported/ranger_texture.png-cb5b3f1f03f8d92a830ae0dabdc972fc.s3tc.ctex"
+path.etc2="res://.godot/imported/ranger_texture.png-cb5b3f1f03f8d92a830ae0dabdc972fc.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://contents/assets/characters/commander/Assets/gltf/ranger_texture.png"
-dest_files=["res://.godot/imported/ranger_texture.png-cb5b3f1f03f8d92a830ae0dabdc972fc.ctex"]
+dest_files=["res://.godot/imported/ranger_texture.png-cb5b3f1f03f8d92a830ae0dabdc972fc.s3tc.ctex", "res://.godot/imported/ranger_texture.png-cb5b3f1f03f8d92a830ae0dabdc972fc.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

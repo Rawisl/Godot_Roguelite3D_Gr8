@@ -154,7 +154,8 @@ Hào quang là vòng dưới chân, không phải viền, nên quân vừa tồn
 | min_range_zone | `#FF9A2E` 25% alpha | Đĩa tô mờ trong vùng cấm `min_range` của tháp (Cannon), hiện cùng vòng tầm khi xem trước lúc xây và khi chọn tháp. Cam cảnh báo (cùng `ui_alert_t2`), không dùng đỏ vì đỏ chỉ dành cho telegraph | `art/materials/min_range_zone.tres` |
 | min_range_edge | `#FF9A2E` 80% alpha | Vành ở bán kính `min_range` | `art/materials/min_range_edge.tres` |
 | gold | `#FFC83D` | Gold, phần thưởng |
-| enemy_route | `#B07FE0` 80% alpha | Đường quái wave tới sẽ đi, vạch đứt bò dần về Fortress, chỉ hiện lúc PREP (`color` ở `ui/world/enemy_route.gd`, nạp `range_ring.tres`). Tím nhạt cùng họ `enemy_primary` để đọc là của phe địch |
+| enemy_route | `#B07FE0` 80% alpha | Đường quái của wave vừa bắt đầu, một đường cho mỗi điểm spawn, vạch đứt bò dần về Fortress, hiện 5 giây đầu wave (`color`, `show_time` ở `ui/world/enemy_route.gd`, nạp `range_ring.tres`). Tím nhạt cùng họ `enemy_primary` để đọc là của phe địch |
+| spawn_arrow | `#E0302A` | Tam giác nhỏ ở mép màn hình chỉ về từng điểm spawn của wave vừa bắt đầu khi điểm đó ngoài khung hình, không chữ, hiện 5 giây đầu wave (`spawn_color`, `spawn_arrow_scale`, `spawn_show_time` ở `ui/hud/parts/offscreen_indicators.gd`) |
 | skill_aim_range | `#E5C381` 55% alpha | Vòng tầm skill quanh chỉ huy khi giữ nút skill trên điện thoại, cùng màu viền nút cảm ứng (`range_color` ở `ui/world/skill_aim_marker.gd`) |
 | skill_aim_fill | `#E5C381` 28% alpha | Nền vùng ảnh hưởng ở điểm rơi, làn của skill bắn theo hướng (`fill_color`) |
 | skill_aim_edge | `#E5C381` 90% alpha | Viền vùng ảnh hưởng ở điểm rơi (`edge_color`) |

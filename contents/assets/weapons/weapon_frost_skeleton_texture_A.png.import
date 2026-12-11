@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d3l5nr2uof1ip"
-path="res://.godot/imported/weapon_frost_skeleton_texture_A.png-75a5bcdbb764ee0269a39156b397dbbd.ctex"
+path.s3tc="res://.godot/imported/weapon_frost_skeleton_texture_A.png-75a5bcdbb764ee0269a39156b397dbbd.s3tc.ctex"
+path.etc2="res://.godot/imported/weapon_frost_skeleton_texture_A.png-75a5bcdbb764ee0269a39156b397dbbd.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5b963b13c392e553abdb4cd50f0dc585"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://contents/assets/weapons/weapon_frost_skeleton_texture_A.png"
-dest_files=["res://.godot/imported/weapon_frost_skeleton_texture_A.png-75a5bcdbb764ee0269a39156b397dbbd.ctex"]
+dest_files=["res://.godot/imported/weapon_frost_skeleton_texture_A.png-75a5bcdbb764ee0269a39156b397dbbd.s3tc.ctex", "res://.godot/imported/weapon_frost_skeleton_texture_A.png-75a5bcdbb764ee0269a39156b397dbbd.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

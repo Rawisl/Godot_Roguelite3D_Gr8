@@ -65,6 +65,10 @@ static func held_time(high_tier: bool) -> float:
 	return great_sword_call() + FINISH_TIME if high_tier else LIFT_TIME + CHASE_TIME
 
 
+func effect_length() -> float:
+	return held_time(high_tier)
+
+
 ## A dodge, stun or death of the commander (EventBus.skill_cast_interrupted) cuts it; the effect
 ## decides what is left (cut_blade_rain) and this follows it.
 func stops_with_cast() -> bool:

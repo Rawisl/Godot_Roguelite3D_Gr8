@@ -207,7 +207,7 @@ func test_h10_boss_bar_stage_two() -> void:
 func test_h11_boss_intro_knows_necromancer() -> void:
 	var intro := load("res://ui/screens/boss_intro.gd")
 	var art: Array = intro.splash_art(&"necromancer") if intro != null else []
-	assert_true(art.size() == 2 and art[0] != null and art[1] != null, "H11 the boss intro has the Necromancer's portrait and title")
+	assert_true(art.size() == 2 and ResourceLoader.exists(art[0]) and ResourceLoader.exists(art[1]), "H11 the boss intro has the Necromancer's portrait and title")
 	var scene := (load("res://ui/screens/boss_intro.tscn") as PackedScene).instantiate()
 	var data := BossInfo.find(scene.bosses, &"necromancer")
 	assert_true(data != null and data.id == &"necromancer" and data.display_name_key == "enemy.necromancer", "H11 and its name")

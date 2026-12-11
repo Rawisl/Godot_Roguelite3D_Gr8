@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c8t4042knfkph"
-path="res://.godot/imported/laser_pillar_parts_texture_diffuse.jpg-df271a12166dd2a90edfd91eb9ec4a52.ctex"
+path.s3tc="res://.godot/imported/laser_pillar_parts_texture_diffuse.jpg-df271a12166dd2a90edfd91eb9ec4a52.s3tc.ctex"
+path.etc2="res://.godot/imported/laser_pillar_parts_texture_diffuse.jpg-df271a12166dd2a90edfd91eb9ec4a52.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "092efe3a67a1603f8e33e75a6a1313c4"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://contents/assets/hazard/laser_pillar/laser_pillar_parts_texture_diffuse.jpg"
-dest_files=["res://.godot/imported/laser_pillar_parts_texture_diffuse.jpg-df271a12166dd2a90edfd91eb9ec4a52.ctex"]
+dest_files=["res://.godot/imported/laser_pillar_parts_texture_diffuse.jpg-df271a12166dd2a90edfd91eb9ec4a52.s3tc.ctex", "res://.godot/imported/laser_pillar_parts_texture_diffuse.jpg-df271a12166dd2a90edfd91eb9ec4a52.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
