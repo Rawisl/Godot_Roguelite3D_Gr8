@@ -766,7 +766,7 @@ func test_n25_stage_change_sequence() -> void:
 	_step(boss, d.revive_hidden_time)
 	assert_eq(boss.revive_step, Necromancer.ReviveStep.DESCENT, "N25 0.5 s later it comes back")
 	assert_true(_flat(boss.global_position, died_at) < 0.01, "N25 where it fell")
-	assert_eq(boss.anim_player.current_animation, String(Necromancer.CLIP_T_POSE), "N25 in a T-pose")
+	assert_eq(boss.anim_player.current_animation, String(Necromancer.CLIP_CAST_LONG), "N25 casting as it comes down")
 	var portals := boss._spells.filter(func(s): return s is NecroRing and (s as Node3D).global_position.y > d.revive_descent_height)
 	assert_eq(portals.size(), 1, "N25 out of a portal in the sky")
 	assert_true(_rings.any(func(r): return is_equal_approx(r[1], d.revive_beam_radius) and is_equal_approx(r[2], d.revive_beam_windup)),
@@ -774,17 +774,30 @@ func test_n25_stage_change_sequence() -> void:
 	_place_commander(boss.global_position + Vector3(3, 0, 0))
 	_step(boss, d.revive_descent_time + 0.05)
 	var model := boss.get_node("Model") as Node3D
-	assert_eq(boss.revive_step, Necromancer.ReviveStep.HOVER, "N25 it stops halfway down")
-	assert_true(absf(model.position.y - d.revive_descent_height * 0.5) < 0.1, "N25 hanging at half the height")
+	assert_eq(boss.revive_step, Necromancer.ReviveStep.HOVER, "N25 it slows down halfway")
+	assert_true(absf(model.position.y - d.revive_descent_height * 0.5) < 0.1, "N25 at about half the height")
 	_step(boss, d.revive_beam_windup - d.revive_descent_time - 0.1)
 	assert_eq(_commander.health.hp, _commander.health.max_hp, "N25 nothing during the pillar's windup")
 	_step(boss, d.revive_beam_extend_time + 0.15)
+	var pillar_spells := boss._spells.filter(func(s): return s is NecroPillar)
+	var tube: MeshInstance3D = (pillar_spells[0] as NecroPillar)._tube if pillar_spells.size() == 1 else null
+	assert_true(tube != null and absf(tube.global_position.y - tube.scale.y * 0.5 - boss.global_position.y) < 0.05,
+			"N25 the pillar stands on the ground, risen from below")
 	assert_eq(_commander.health.max_hp - _commander.health.hp, boss._scale_attack_damage(d.revive_beam_damage), "N25 the pillar hits a commander inside its ring")
+	var after_hit := _commander.health.hp
+	_step(boss, d.revive_beam_hold_time * 0.8)
+	assert_true(boss._spells.any(func(s): return s is NecroPillar), "N25 it stays lit for a while")
+	assert_eq(_commander.health.hp, after_hit, "N25 but hurts only once")
 	_place_commander(Vector3(0, 0, 300))
 	var most_at_once := 0
 	var landing_at := -1
+	var last_y := model.position.y
+	var rose := false
 	for i in 1200:
 		boss._physics_process(STEP)
+		if model.position.y > last_y + 0.0001:
+			rose = true
+		last_y = model.position.y
 		var in_air := 0
 		for s in boss._spells:
 			if is_instance_valid(s) and s is NecroColumn and not (s as NecroColumn).is_landed():
@@ -800,6 +813,7 @@ func test_n25_stage_change_sequence() -> void:
 	assert_true(columns.all(func(r): return _flat(r[0], died_at) <= d.revive_strike_radius + 0.01), "N25 all inside 12 m")
 	assert_true(most_at_once >= 2 and most_at_once <= 3, "N25 two or three in the air at once (%d)" % most_at_once)
 	assert_eq(landing_at, ceili(d.revive_column_count * d.revive_land_share), "N25 it sinks to the ground once 70% of the columns are out")
+	assert_true(not rose, "N25 it keeps coming down, never rising")
 	assert_eq(boss.revive_step, Necromancer.ReviveStep.NONE, "N25 then the fight goes on")
 	assert_true(absf(model.position.y) < 0.01, "N25 standing on the ground")
 	_clear(boss)

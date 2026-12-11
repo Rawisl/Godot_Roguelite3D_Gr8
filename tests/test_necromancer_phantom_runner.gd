@@ -29,6 +29,7 @@ func _ready() -> void:
 	await test_p9_phantoms_are_bigger()
 	await test_p10_heavy_warning_covers_hitbox()
 	await test_p11_first_pair_slower()
+	await test_p12_heavy_swings_slower()
 
 	print("=======================================================")
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -87,9 +88,14 @@ func test_p2_four_light_then_heavy() -> void:
 		var gaps := []
 		for k in range(1, 5):
 			gaps.append(snappedf(hits[k][0] - hits[k - 1][0], 0.01))
-		# The first pair strikes combo_hit_lead / combo_first_pair_speed after it appears, the rest combo_hit_lead.
-		var slow_lead := d.combo_hit_lead / d.combo_first_pair_speed
-		var want := [d.combo_pair_inner_delay, d.combo_pair_delay - slow_lead + d.combo_hit_lead, d.combo_pair_inner_delay, d.combo_heavy_delay]
+		# A phantom hurts as its window opens: window.x clip seconds in, at the speed that puts the window's
+		# middle combo_hit_lead after it appears; the first pair runs at combo_first_pair_speed of that.
+		var w := d.combo_hit_window_la1
+		var open := d.combo_hit_lead * w.x / ((w.x + w.y) * 0.5)
+		var slow_open := open / d.combo_first_pair_speed
+		var w3 := d.combo_hit_window_la3
+		var heavy_open := (d.combo_hit_lead + d.combo_heavy_extra_lead) * w3.x / ((w3.x + w3.y) * 0.5)
+		var want := [d.combo_pair_inner_delay, d.combo_pair_delay - slow_open + open, d.combo_pair_inner_delay, d.combo_heavy_delay - open + heavy_open]
 		var ok := true
 		for k in 4:
 			ok = ok and absf(gaps[k] - want[k]) < 0.05
@@ -235,8 +241,20 @@ func test_p11_first_pair_slower() -> void:
 	# Phantoms 0 and 2 both swing LA1, 1 and 3 both LA2: the first pair's clip runs at 60%.
 	assert_true(speeds.size() >= 4 and is_equal_approx(speeds[0], speeds[2] * d.combo_first_pair_speed)
 			and is_equal_approx(speeds[1], speeds[3] * d.combo_first_pair_speed),
-			"P11 the first pair plays at 60%% of the second pair's speed (%s)" % str(speeds))
+			"P11 the first pair plays at 40%% of the second pair's speed (%s)" % str(speeds))
 	_clear(boss)
+
+
+func test_p12_heavy_swings_slower() -> void:
+	var d := NecromancerBossData.new()
+	var steps := NecromancerRules.combo_schedule(d)
+	var heavy_window: Vector2 = steps[4].window
+	var light_window: Vector2 = steps[2].window
+	var heavy_speed := NecromancerRules.clip_speed_for(heavy_window, d.combo_hit_lead) * float(steps[4].speed_mult)
+	var light_speed := NecromancerRules.clip_speed_for(light_window, d.combo_hit_lead) * float(steps[2].speed_mult)
+	var mid := (heavy_window.x + heavy_window.y) * 0.5
+	assert_true(absf(mid / heavy_speed - (d.combo_hit_lead + d.combo_heavy_extra_lead)) < 0.001, "P12 the heavy strike lands 0.3 s later than the others'")
+	assert_true(heavy_speed < light_speed, "P12 and swings slower than the second pair (%.2f vs %.2f)" % [heavy_speed, light_speed])
 
 
 func _live_count(group: StringName) -> int:

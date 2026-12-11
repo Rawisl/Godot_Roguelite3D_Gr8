@@ -78,9 +78,19 @@ static func combo_schedule(d: NecromancerBossData) -> Array[Dictionary]:
 			"appear": appear,
 			"damage": d.combo_heavy_damage if heavy else d.combo_light_damage,
 			"window": window,
-			"speed_mult": d.combo_first_pair_speed if i < 2 else 1.0,
+			"speed_mult": _combo_speed_mult(i, d),
 		})
 	return steps
+
+
+## Share of the normal clip speed a combo hit plays at: the first pair slower, the heavy hit slower
+## still so its strike lands combo_heavy_extra_lead later.
+static func _combo_speed_mult(i: int, d: NecromancerBossData) -> float:
+	if i < 2:
+		return d.combo_first_pair_speed
+	if i == 4:
+		return d.combo_hit_lead / maxf(0.01, d.combo_hit_lead + d.combo_heavy_extra_lead)
+	return 1.0
 
 
 ## Clip speed that puts the middle of a hit window lead seconds after the clip starts.

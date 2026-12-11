@@ -201,7 +201,9 @@ extends BossData
 @export var combo_heavy_delay: float = 1.0
 @export var combo_hit_lead: float = 0.3
 ## The first pair plays its clip, and so strikes, at this share of the other phantoms' speed.
-@export var combo_first_pair_speed: float = 0.6
+@export var combo_first_pair_speed: float = 0.4
+## The last, heavy phantom swings slower: its strike lands this many seconds later than the others'.
+@export var combo_heavy_extra_lead: float = 0.3
 @export var combo_light_damage: int = 10
 @export var combo_heavy_damage: int = 40
 ## Clip seconds the claw box hurts in light_attack_1, _2 and _3 (window around the downstroke).
@@ -231,14 +233,17 @@ extends BossData
 
 @export_group("Stage Change")
 ## Stage 1 ends: the boss sinks into a black hole, stays gone a moment, then drops out of a portal high
-## above where it fell, down to half the height, and hangs there in a T-pose. As it appears the portal
-## shoots a wide laser pillar straight down after revive_beam_windup; revive_column_delay after the
-## pillar a rain of laser columns falls over a ring around it. Once revive_land_share of the columns
-## have started it sinks the rest of the way to the ground. It takes no damage until it lands.
+## above where it fell, casting all the way down: quickly to half the height, then slowly on to
+## revive_hover_low_share of it while the column rain falls, and the rest of the way once
+## revive_land_share of the columns have started. revive_beam_windup after it appears a wide laser
+## pillar bursts up from the ground under it; revive_column_delay after the pillar the rain of laser
+## columns falls over a ring around it. It takes no damage until it lands.
 @export var revive_fall_time: float = 1.2
 @export var revive_hidden_time: float = 0.5
 ## Seconds to drop from the portal to half its height.
 @export var revive_descent_time: float = 1.5
+## Share of the height the boss is still at when the last stretch down starts.
+@export var revive_hover_low_share: float = 0.25
 @export var revive_descent_height: float = 8.0
 @export var revive_portal_radius: float = 2.2
 ## The portal's pillar: windup from the moment the boss appears (its warning ring shows), its radius,
@@ -246,6 +251,9 @@ extends BossData
 @export var revive_beam_windup: float = 2.0
 @export var revive_beam_radius: float = 10.0
 @export var revive_beam_extend_time: float = 0.25
+## Seconds the pillar stays lit after it reached full height; it hurts only once, as it gets there.
+@export var revive_beam_hold_time: float = 1.5
+@export var revive_beam_height: float = 14.0
 @export var revive_beam_damage: int = 30
 ## Seconds from the pillar touching the ground to the first column; the rain's ring is not drawn,
 ## only each column's own warning.

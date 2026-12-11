@@ -18,7 +18,6 @@ const CLIP_IDLE: StringName = &"general/Idle_A"
 const CLIP_WALK: StringName = &"move/Walking_A"
 const CLIP_SPAWN_GROUND: StringName = &"general/Spawn_Ground"
 const CLIP_SPAWN_AIR: StringName = &"general/Spawn_Air"
-const CLIP_T_POSE: StringName = &"general/T-Pose"
 const CLIP_CAST_SHOOT: StringName = &"ranged/Ranged_Magic_Shoot"
 const CLIP_CAST: StringName = &"ranged/Ranged_Magic_Spellcasting"
 const CLIP_CAST_LONG: StringName = &"ranged/Ranged_Magic_Spellcasting_Long"
@@ -309,18 +308,24 @@ func _tick_revive(delta: float) -> void:
 				if model != null:
 					model.position.y = d.revive_descent_height
 				_set_model_visible(true)
-				_play(CLIP_T_POSE)
+				_play(CLIP_CAST_LONG)
 				_open_revive_portal()
 				_column_spots = NecromancerRules.column_spots(global_position, d.revive_strike_radius, d.revive_column_count,
 						d.revive_column_interval, d.revive_column_fall_time, d.revive_column_spacing, _ai_roll)
 				_columns_started = 0
 		ReviveStep.DESCENT, ReviveStep.HOVER:
 			_revive_clock += delta
+			_keep_casting()
 			if revive_step == ReviveStep.DESCENT:
 				if model != null:
 					model.position.y = lerpf(half, d.revive_descent_height, clampf(_revive_left / maxf(0.01, d.revive_descent_time), 0.0, 1.0))
 				if _revive_left <= 0.0:
 					revive_step = ReviveStep.HOVER
+			elif model != null:
+				# Keeps sinking slowly while the rain falls, never standing still in the air.
+				var span := maxf(0.01, _land_start_time() - d.revive_descent_time)
+				var k := clampf((_revive_clock - d.revive_descent_time) / span, 0.0, 1.0)
+				model.position.y = lerpf(half, d.revive_descent_height * d.revive_hover_low_share, k)
 			_tick_revive_columns()
 			if _columns_started >= ceili(float(_column_spots.size()) * d.revive_land_share):
 				revive_step = ReviveStep.LANDING
@@ -328,6 +333,7 @@ func _tick_revive(delta: float) -> void:
 				_land_from = model.position.y if model != null else half
 		ReviveStep.LANDING:
 			_revive_clock += delta
+			_keep_casting()
 			_tick_revive_columns()
 			if model != null:
 				model.position.y = _land_from * clampf(_revive_left / maxf(0.01, d.revive_land_time), 0.0, 1.0)
@@ -337,6 +343,20 @@ func _tick_revive(delta: float) -> void:
 				collision_layer = _saved_layer
 				revive_step = ReviveStep.NONE
 				_play(CLIP_IDLE)
+
+
+## The casting clip runs over and over while the boss comes down.
+func _keep_casting() -> void:
+	if anim_player != null and not anim_player.is_playing():
+		_play(CLIP_CAST_LONG)
+
+
+## Seconds from the boss appearing to the start of the last stretch down: when revive_land_share of
+## the columns have started.
+func _land_start_time() -> float:
+	var d := _nd()
+	var count := ceili(float(d.revive_column_count) * d.revive_land_share)
+	return _first_column_time() + float(maxi(0, count - 1)) * d.revive_column_interval
 
 
 ## Seconds from the boss appearing to the first column: the pillar's windup, its drop and the delay.
@@ -386,7 +406,8 @@ func _drop_column(spot: Vector3) -> void:
 	_warn_ring(spot, d.revive_column_splash_radius, d.revive_column_fall_time)
 
 
-## A portal opens high over the spot, the boss drops out of it, and its pillar's warning ring shows.
+## A portal opens high over the spot, the boss drops out of it, and the pillar's warning ring shows on
+## the ground.
 func _open_revive_portal() -> void:
 	var d := _nd()
 	var portal := NecroRing.new()
@@ -396,7 +417,7 @@ func _open_revive_portal() -> void:
 	_revive_beam_left = d.revive_beam_windup
 
 
-## Counts down to the portal's pillar, then shoots it straight down over the strike ring.
+## Counts down to the pillar, then makes it burst up out of the ground under the boss.
 func _tick_revive_beam(delta: float) -> void:
 	if _revive_beam_left < 0.0:
 		return
@@ -406,7 +427,7 @@ func _tick_revive_beam(delta: float) -> void:
 	_revive_beam_left = -1.0
 	var d := _nd()
 	var pillar := NecroPillar.new()
-	pillar.setup(d.revive_descent_height + 2.0, d.revive_beam_radius, d.revive_beam_extend_time, beam_fire_material)
+	pillar.setup(d.revive_beam_height, d.revive_beam_radius, d.revive_beam_extend_time, d.revive_beam_hold_time, beam_fire_material)
 	pillar.on_land = func(centre: Vector3, radius: float) -> void:
 		_report_ring(&"revive_beam", centre, radius)
 		var cmd := _get_valid_commander()
@@ -579,6 +600,10 @@ func _tick_action(delta: float) -> void:
 			return
 		NecromancerBrain.PHANTOM_COMBO, NecromancerBrain.PHANTOM_SLAM:
 			_tick_phantom(delta)
+			# The move lasts as long as its last phantom does.
+			if _cast_released and _phantom_pending.is_empty() and not _phantoms_left():
+				_finish_action()
+				return
 		NecromancerBrain.STAR_RAIN:
 			_tick_star_rain(delta)
 		NecromancerBrain.VORTEX:
@@ -1194,6 +1219,9 @@ const BULWARK_MODEL: PackedScene = preload("res://contents/assets/characters/ene
 const CENTIPEDE_DATA: CentipedeBossData = preload("res://data/bosses/skeletal_centipede_boss.tres")
 const BULWARK_DATA: BossData = preload("res://data/bosses/bulwark_boss.tres")
 const CLIP_SLAM: StringName = &"melee/Melee_2H_Slam"
+## Most seconds a phantom move waits after its last phantom came out for it to finish its swing; the
+## move ends as soon as the last phantom is gone.
+const PHANTOM_TAIL_MAX := 3.0
 ## Height above the commander's feet tested against the claw boxes.
 const BODY_MID_HEIGHT := 0.9
 
@@ -1235,7 +1263,7 @@ func _start_phantom(action: StringName) -> void:
 				step["lead"] = d.combo_hit_lead
 				_phantom_pending.append(step)
 				last = maxf(last, float(step.appear) + d.combo_hit_lead)
-			_begin_cast(last + d.phantom_fade_time + 0.2, CLIP_SUMMON, Callable(), 0.0, false)
+			_begin_cast(last, CLIP_SUMMON, Callable(), PHANTOM_TAIL_MAX, false)
 			# The summon pose fills the whole windup, so the phantoms come right as it ends.
 			_play_fit(CLIP_SUMMON, d.combo_windup)
 		NecromancerBrain.PHANTOM_SLAM:
@@ -1249,7 +1277,16 @@ func _start_phantom(action: StringName) -> void:
 					"window": Vector2(d.phantom_slam_impact_time, d.phantom_slam_impact_time + 0.05),
 					"kind": &"slam", "radius": radius, "windup": windup})
 			_warn_ring(_phantom_target, radius, windup)
-			_begin_cast(windup + 0.6, CLIP_SUMMON, Callable(), 0.0, false)
+			_begin_cast(windup, CLIP_SUMMON, Callable(), PHANTOM_TAIL_MAX, false)
+
+
+## True while a phantom of the move in progress is still on screen.
+func _phantoms_left() -> bool:
+	for hit in _phantom_live:
+		var node: Variant = hit.phantom
+		if is_instance_valid(node) and not (node as Node).is_queued_for_deletion():
+			return true
+	return false
 
 
 func _tick_phantom(_delta: float) -> void:
