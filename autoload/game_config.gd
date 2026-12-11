@@ -46,7 +46,7 @@ extends Node
 ## HP factor of each boss on top of the wave hp_mult, by boss order (first boss = index 0).
 ## A boss past the end of the list uses 1.0. tools/balance/model.py works the values out so the
 ## average player puts each boss down in the target time; copy its report here.
-@export var boss_hp_scale: Array[float] = [0.4145, 0.395, 0.7448, 0.8095, 0.9714, 0.9067]
+@export var boss_hp_scale: Array[float] = [0.4145, 0.4932, 0.7448, 0.8095, 0.9714, 0.9067]
 ## Damage factor of each boss on top of the wave dmg_mult, same order and fallback as boss_hp_scale.
 ## tools/balance/model.py works the values out so the strongest boss hit stays under the share of the
 ## commander's measured health set in the target_boss sheet; copy its report here.
