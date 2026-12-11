@@ -776,3 +776,4 @@ Nền bảng dùng lại `status_plate` (`#3F342C`, viền `#F7E4BF`); nút chí
 | end_prestige_strip | `#E8C25A` độ đục 0,10, viền 0,45 | Dải danh vọng nhận được | `run_end.tscn` (`gold_strip`) |
 | revive_card | nền `#1E1840`, rê chuột và đã chọn `#272052`, viền `#D67E28` / `#FFB534` | Thẻ buff hồi sinh | `revive_card.tscn` |
 | revive_shade | xám 85%, sáng 55%, mép `#0A0406` độ đục 0,85 | Lớp làm xám thế giới khi chỉ huy gục | `revive_shade.gdshader` |
+| boot_status_text | `#A8A8A8`, cỡ 28 | Dòng trạng thái dưới thanh tải màn boot (cùng giá trị trong `export_templates/game_web.html`) | `boot.tscn` (`StatusLabel`) |
