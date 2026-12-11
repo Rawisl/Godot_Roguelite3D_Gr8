@@ -5,6 +5,9 @@ extends Control
 ## the |>> button, fades out and sends victory_continue_requested so the run goes on to endless.
 ## It opens like the run end screen: the panel and its boxes drop in, then the words fall into place
 ## one by one and the prestige counts up from 0. The countdown starts once the opening is over.
+## Opened while the HUD is hidden (the Hazard exit cutscene hides every other layer), it waits for
+## the HUD to show again: the containers do not lay out a hidden panel, so an opening run then would
+## drop every box from the wrong place.
 
 const FADE_TIME := 0.35
 ## Opening: how far boxes and words fall, how long each takes, and the wait between two of them.
@@ -29,6 +32,8 @@ var _intro_id := 0
 var _intro_running := false
 var _intro_rests: Dictionary[Control, Vector2] = {}
 var _intro_tweens: Array[Tween] = []
+## Shown but not opened yet: the HUD was hidden when the victory came.
+var _open_pending := false
 
 @onready var _panel: Control = %Panel
 @onready var _stats_bar: Control = %StatsBar
@@ -51,7 +56,18 @@ func _ready() -> void:
 	_skip.tooltip_text = tr(&"victory.skip")
 	_skip.pressed.connect(close)
 	EventBus.run_victory.connect(_on_run_victory)
-	EventBus.run_started.connect(hide)
+	EventBus.run_started.connect(_on_run_started)
+
+
+func _on_run_started() -> void:
+	_open_pending = false
+	hide()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and _open_pending and is_visible_in_tree():
+		_open_pending = false
+		_play_intro()
 
 
 func _on_run_victory(_wave_index: int, stats: Dictionary) -> void:
@@ -76,6 +92,10 @@ func show_stats(stats: Dictionary) -> void:
 	_skip.disabled = false
 	modulate.a = 1.0
 	visible = true
+	if not is_visible_in_tree():
+		_open_pending = true
+		return
+	_open_pending = false
 	_play_intro()
 
 
@@ -83,7 +103,7 @@ func _process(_delta: float) -> void:
 	var now := TimeManager.real_time
 	var step := now - _last_real
 	_last_real = now
-	if not visible or _closing or _intro_running or _is_held():
+	if not visible or _closing or _intro_running or _open_pending or _is_held():
 		return
 	_left -= step
 	_skip.progress = clampf(1.0 - _left / _total, 0.0, 1.0) if _total > 0.0 else 1.0
