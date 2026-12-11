@@ -62,7 +62,8 @@ var _weapon_id: StringName = BASE_WEAPON
 ## Per ribbon: {"time": last trail_time, "fade": 0..1 of the fade done or -1 while the mark is full,
 ## "shown": the clip has it visible, "linger": the opacity last sent to the shader, "pinned": it stays in
 ## the world instead of on the fox, "rest": its place on the fox,
-## "blocked": left over from a skill's clip, see-through until its next swing}.
+## "blocked": left over from a skill's clip, see-through until its next swing,
+## "done": faded out for this swing, kept dark until the clip starts the swing again}.
 var _ribbons: Dictionary = {}
 ## The sword's hit area the marks lie on: its reach, and its arc for the plain hits and the finisher.
 var _reach := 2.2
@@ -85,7 +86,7 @@ func _ready() -> void:
 			ShaderParams.set_param(mesh as GeometryInstance3D, &"life", float(mesh.get_meta(&"trail_life")))
 			ShaderParams.set_param(mesh as GeometryInstance3D, &"linger", 0.0)
 			_ribbons[mesh] = {"time": -1000.0, "fade": -1.0, "shown": false, "linger": 0.0, "pinned": false,
-				"rest": (mesh as Node3D).transform, "blocked": false, "blocked_at": -1000.0}
+				"rest": (mesh as Node3D).transform, "blocked": false, "blocked_at": -1000.0, "done": false}
 	_reduce_flash = GameState.get_setting(&"reduce_flash", false) == true
 	var run_state := get_tree().get_first_node_in_group(&"run_state")
 	if run_state != null and run_state.get(&"equipped_weapon") is StringName:
@@ -272,8 +273,16 @@ func _track(mesh: GeometryInstance3D, state: Dictionary, delta: float) -> void:
 	if restarted:
 		# The clip starts this ribbon's swing again: no trail is left over from the last one.
 		state.fade = -1.0
+		state.done = false
 		_follow_fox(mesh, state)
+	if time_now < float(state.time) - 0.001:
+		# The clip went back to an earlier frame: a new swing, even before it keys the ribbon visible.
+		state.done = false
 	state.time = time_now
+	if state.done:
+		# Faded out already while the clip plays on (the finisher's runs long past its cut): the clip
+		# keeps keying the ribbon visible, so without this the mark would light up and fade again.
+		return
 	if state.fade < 0.0:
 		if mesh.visible:
 			state.shown = true
@@ -331,6 +340,7 @@ func _end_ribbon(mesh: GeometryInstance3D, state: Dictionary) -> void:
 	mesh.visible = false
 	state.shown = false
 	state.fade = -1.0
+	state.done = true
 	_follow_fox(mesh, state)
 	_set_linger(mesh, state, 0.0)
 
