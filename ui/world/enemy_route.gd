@@ -3,6 +3,9 @@ extends MeshInstance3D
 ## During PREP, the way the next wave walks to the Fortress, drawn on the ground as dashes that
 ## crawl toward the gate. The route is the navigation path from the wave's spawn zone to the
 ## Fortress gate, worked out again whenever a tower goes up or comes down. Hidden outside PREP.
+## It lies on the ground: the commander, units and towers stand over it. Where it runs under a key
+## hint written on the ground (TownMarkers.GROUND_HINT_GROUP, such as "[E] enter the market") the
+## dashes are cut, so the hint stays readable; elsewhere they run on.
 
 const MATERIAL := preload("res://art/materials/range_ring.tres")
 
@@ -14,6 +17,9 @@ const MATERIAL := preload("res://art/materials/range_ring.tres")
 ## Metres a second the dashes crawl toward the Fortress; 0 under Reduced motion.
 @export var crawl_speed := 1.4
 @export var lift := 0.08
+## Metres kept clear round a ground hint, and the step the route is checked against hints at.
+@export var hint_margin := 0.35
+@export var hint_step := 0.1
 
 var _points := PackedVector3Array()
 var _lengths := PackedFloat32Array()
@@ -26,6 +32,8 @@ func _ready() -> void:
 	var mat := MATERIAL.duplicate() as StandardMaterial3D
 	mat.albedo_color = color
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# The shared ring material draws over everything; the route is printed on the ground instead.
+	mat.no_depth_test = false
 	material_override = mat
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	top_level = true
@@ -94,7 +102,8 @@ func _process(delta: float) -> void:
 		return
 	if not _reduced_motion:
 		_offset = fmod(_offset + crawl_speed * delta, dash + gap)
-		_draw_dashes()
+	# Redrawn every frame: the ground hints come, go and turn.
+	_draw_dashes()
 
 
 ## Flat quads along the path, dash on and gap off, shifted by the crawl.
@@ -104,15 +113,79 @@ func _draw_dashes() -> void:
 	if _points.size() < 2:
 		return
 	var total := _lengths[_lengths.size() - 1]
+	var hidden := _hint_spans(total)
 	var start := _offset - (dash + gap)
+	var any := false
 	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	while start < total:
 		var a := maxf(start, 0.0)
 		var b := minf(start + dash, total)
-		if b > a:
-			_strip(im, a, b)
+		for piece in _without(a, b, hidden):
+			_strip(im, piece.x, piece.y)
+			any = true
 		start += dash + gap
+	if not any:
+		# A surface needs at least one triangle.
+		im.surface_add_vertex(Vector3.ZERO)
+		im.surface_add_vertex(Vector3.ZERO)
+		im.surface_add_vertex(Vector3.ZERO)
 	im.surface_end()
+
+
+## The stretches of the route (start and end distance) that run under a ground hint shown now.
+func _hint_spans(total: float) -> Array[Vector2]:
+	var spans: Array[Vector2] = []
+	var hints: Array[Label3D] = []
+	for node in get_tree().get_nodes_in_group(TownMarkers.GROUND_HINT_GROUP):
+		var label := node as Label3D
+		if label != null and label.is_visible_in_tree() and not label.text.is_empty():
+			hints.append(label)
+	if hints.is_empty():
+		return spans
+	var open := -1.0
+	var d := 0.0
+	while d <= total + hint_step:
+		var at := minf(d, total)
+		var under := false
+		for label in hints:
+			if _under_hint(label, _at(at)):
+				under = true
+				break
+		if under and open < 0.0:
+			open = maxf(at - hint_step, 0.0)
+		elif not under and open >= 0.0:
+			spans.append(Vector2(open, at))
+			open = -1.0
+		d += hint_step
+	if open >= 0.0:
+		spans.append(Vector2(open, total))
+	return spans
+
+
+## True when a point of the route (with its half width) lies on the hint's text, seen from above.
+func _under_hint(label: Label3D, point: Vector3) -> bool:
+	var local := label.global_transform.affine_inverse() * point
+	if absf(local.z) > 1.0:
+		return false
+	var box := label.get_aabb().grow(width * 0.5 + hint_margin)
+	return local.x >= box.position.x and local.x <= box.end.x and local.y >= box.position.y and local.y <= box.end.y
+
+
+## What is left of a dash from a to b once the hidden stretches are taken out.
+func _without(a: float, b: float, hidden: Array[Vector2]) -> Array[Vector2]:
+	var pieces: Array[Vector2] = [Vector2(a, b)]
+	for span in hidden:
+		var kept: Array[Vector2] = []
+		for piece in pieces:
+			if span.y <= piece.x or span.x >= piece.y:
+				kept.append(piece)
+				continue
+			if span.x > piece.x:
+				kept.append(Vector2(piece.x, span.x))
+			if span.y < piece.y:
+				kept.append(Vector2(span.y, piece.y))
+		pieces = kept
+	return pieces.filter(func(piece: Vector2) -> bool: return piece.y - piece.x > 0.01)
 
 
 ## One dash from distance a to b along the path, bending at its corners.
