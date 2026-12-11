@@ -345,6 +345,9 @@ func _sync_rigs() -> void:
 			continue
 		if node.get(&"is_dead") == true:
 			continue
+		# A boss without a core (the Necromancer) gets no rig.
+		if node.has_method(&"wants_core_fx") and not node.call(&"wants_core_fx"):
+			continue
 		_rigs[node.get_instance_id()] = _build_rig(node as Node3D)
 		# Deferred: the boss is still mid-removal when the signal fires.
 		if not node.tree_exiting.is_connected(_prune):

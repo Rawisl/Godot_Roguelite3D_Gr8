@@ -7,7 +7,8 @@ extends Node3D
 ## "enemy" on, every enemy strike as it lands: boss hit shapes, and the reach cone of a regular swing
 ## with a dot on the point it measured, so they can be laid over the red telegraphs), and sets
 ## up one dummy enemy: its type, and a mode cycling Idle, Attack only (stands, swings when in reach)
-## and Free (chases and swings). The dummy has DUMMY_HP and the commander COMMANDER_HP; both are
+## and Free (chases and swings). The Necromancer can be picked too: it keeps its own HP (so its
+## second stage and last shield can be reached) and its summons come out in the lab. The dummy has DUMMY_HP and the commander COMMANDER_HP; both are
 ## healed to full every DUMMY_REFILL seconds. A bar over the commander fills over each skill's cast in orange; a skill whose cast can be
 ## cut without losing its effect (SkillRunner.keep_after) has a white mark there, and the bar turns
 ## green past it. It turns red, held a moment, when the cast is cut; the clock at the top right counts game milliseconds from the last cast and lists
@@ -36,7 +37,9 @@ const DAMAGE_NUMBER_SCRIPT := preload("res://art/vfx/damage_number_layer.gd")
 const DAMAGE_NUMBER_LAYER := 5
 ## Dummy types: every enemy that keeps standing (no Suicide Squad), then the bosses.
 const DUMMY_TYPES: Array[StringName] = [&"grunt", &"brute", &"knight", &"archer", &"sniper", &"assassin",
-	&"rider", &"undead", &"captain", &"bulwark", &"skeletal_centipede"]
+	&"rider", &"undead", &"captain", &"bulwark", &"skeletal_centipede", &"necromancer"]
+## Dummies whose scene is not at ENEMY_SCENE.
+const DUMMY_SCENES := {&"necromancer": "res://entities/enemy/necromancer/necromancer.tscn"}
 const DUMMY_HP := 10000
 const DUMMY_REFILL := 5.0
 ## The commander's HP in the lab, healed to full every DUMMY_REFILL seconds with the dummy, so the
@@ -177,6 +180,7 @@ func _ready() -> void:
 	HitboxQuery.observer = _on_query
 	Enemy.strike_observer = _on_enemy_strike
 	EventBus.skill_cast.connect(_on_skill_cast)
+	EventBus.boss_summon_requested.connect(_on_boss_summon_requested)
 	EventBus.skill_cast_interrupted.connect(_on_skill_cast_interrupted)
 	EventBus.weapon_equipped.emit(SWORDS[_sword])
 	_spawn_dummy()
@@ -515,15 +519,19 @@ func _build_dummy_row() -> void:
 func _spawn_dummy() -> void:
 	if is_instance_valid(_dummy):
 		_dummy.queue_free()
-	var scene := load(ENEMY_SCENE % DUMMY_TYPES[_dummy_type]) as PackedScene
+	_clear_summons()
+	var id := DUMMY_TYPES[_dummy_type]
+	var scene := load(DUMMY_SCENES.get(id, ENEMY_SCENE % id)) as PackedScene
 	_dummy = scene.instantiate() as Enemy
 	add_child(_dummy)
 	_dummy.global_position = DUMMY_SPOT
 	_dummy.spawn_grace = false
 	_dummy.is_in_spawn_zone = false
 	_dummy.change_state(Enums.EnemyState.ADVANCE)
-	_dummy.health.max_hp = DUMMY_HP
-	_dummy.health.hp = DUMMY_HP
+	# The Necromancer keeps its own HP so its fall into stage 2 and its last shield can be reached.
+	if not _dummy is Necromancer:
+		_dummy.health.max_hp = DUMMY_HP
+		_dummy.health.hp = DUMMY_HP
 	_dummy.health.damaged.connect(_on_dummy_damaged)
 	_dummy.health.died.connect(_on_dummy_died)
 	_dummy_refill_at = _clock + DUMMY_REFILL
@@ -562,7 +570,7 @@ func _refill_dummy_when_due() -> void:
 		return
 	_dummy_refill_at = _clock + DUMMY_REFILL
 	_fill_commander()
-	if is_instance_valid(_dummy) and not _dummy.is_dead:
+	if is_instance_valid(_dummy) and not _dummy.is_dead and not _dummy is Necromancer:
 		_dummy.health.hp = DUMMY_HP
 
 
@@ -571,9 +579,32 @@ func _on_dummy_damaged(amount: int, _info: DamageInfo) -> void:
 		_timer_hits.append("%d ms (-%d)" % [roundi(_timer_ms), amount])
 
 
-## A dummy that still died (true damage over its HP) comes back a moment later.
+## A dummy that still died (true damage over its HP) comes back a moment later. The Necromancer's
+## stage 1 ends with the same signal but it rises again, so it only comes back once it is dead.
 func _on_dummy_died() -> void:
-	get_tree().create_timer(1.0, false).timeout.connect(_spawn_dummy)
+	get_tree().create_timer(1.0, false).timeout.connect(func() -> void:
+		if not is_instance_valid(_dummy) or _dummy.is_dead:
+			_spawn_dummy())
+
+
+## There is no wave in the lab: the Necromancer's summons come out here, and go with the dummy.
+func _on_boss_summon_requested(enemy_ids: Array[StringName], positions: Array[Vector3]) -> void:
+	for i in enemy_ids.size():
+		var scene := load(ENEMY_SCENE % enemy_ids[i]) as PackedScene
+		if scene == null:
+			continue
+		var unit := scene.instantiate() as Enemy
+		unit.add_to_group(&"necro_summon")
+		add_child(unit)
+		unit.global_position = positions[i] if i < positions.size() else DUMMY_SPOT
+		unit.spawn_grace = false
+		unit.is_in_spawn_zone = false
+		unit.change_state(Enums.EnemyState.ADVANCE)
+
+
+func _clear_summons() -> void:
+	for unit in get_tree().get_nodes_in_group(&"necro_summon"):
+		unit.queue_free()
 #endregion
 
 

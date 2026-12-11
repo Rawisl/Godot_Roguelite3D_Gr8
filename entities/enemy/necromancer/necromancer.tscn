@@ -1,0 +1,43 @@
+[gd_scene format=3 uid="uid://c2omw85l6vubh"]
+
+[ext_resource type="PackedScene" uid="uid://dacb3qoymaicw" path="res://entities/enemy/enemy.tscn" id="1_base"]
+[ext_resource type="Script" uid="uid://bw0vrncu8cape" path="res://entities/enemy/necromancer/necromancer.gd" id="2_script"]
+[ext_resource type="Material" uid="uid://bjgi1kbmsjor2" path="res://art/materials/necro_beam_aim.tres" id="3_04ary"]
+[ext_resource type="Resource" uid="uid://1ky3kjn7uot2" path="res://data/bosses/necromancer_boss.tres" id="3_data"]
+[ext_resource type="PackedScene" uid="uid://h4vyph16vhyn" path="res://entities/enemy/necromancer/necromancer_model.tscn" id="4_model"]
+[ext_resource type="Material" uid="uid://cj1wbnbdswwho" path="res://art/materials/necro_beam_fire.tres" id="4_xs7kb"]
+[ext_resource type="Material" uid="uid://gvvbqde2w40a" path="res://art/materials/necro_telegraph.tres" id="5_itkqj"]
+[ext_resource type="Material" uid="uid://bx5l7tu35chfr" path="res://art/materials/necro_rock.tres" id="6_108m4"]
+[ext_resource type="Material" uid="uid://cf1l2gyhl7nsw" path="res://art/materials/necro_star.tres" id="7_locy6"]
+[ext_resource type="Material" uid="uid://dnv1mwhgows3p" path="res://art/materials/necro_shield.tres" id="8_k1pa2"]
+[ext_resource type="Material" uid="uid://bd6vn3i20lgx" path="res://art/materials/necro_black_hole.tres" id="9_gun34"]
+[ext_resource type="Material" uid="uid://dr5ewi81qigjy" path="res://art/materials/necro_phantom.tres" id="10_q5yfe"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
+radius = 0.6
+height = 2.7
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_hurt"]
+size = Vector3(1.4, 2.8, 1.2)
+
+[node name="EnemyBase" unique_id=132829814 instance=ExtResource("1_base")]
+script = ExtResource("2_script")
+beam_aim_material = ExtResource("3_04ary")
+beam_fire_material = ExtResource("4_xs7kb")
+telegraph_material = ExtResource("5_itkqj")
+rock_material = ExtResource("6_108m4")
+star_material = ExtResource("7_locy6")
+shield_material = ExtResource("8_k1pa2")
+black_hole_material = ExtResource("9_gun34")
+phantom_material = ExtResource("10_q5yfe")
+data = ExtResource("3_data")
+
+[node name="CollisionShape3D" parent="." index="0" unique_id=427987062]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0)
+shape = SubResource("CapsuleShape3D_body")
+
+[node name="NecromancerModel" parent="Model" parent_id_path=PackedInt32Array(1049866202) index="0" unique_id=1488096019 instance=ExtResource("4_model")]
+
+[node name="CollisionShape3D" parent="HurtBox" parent_id_path=PackedInt32Array(1842004067) index="0" unique_id=755120625]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+shape = SubResource("BoxShape3D_hurt")

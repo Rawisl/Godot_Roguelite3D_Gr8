@@ -1,0 +1,1241 @@
+class_name Necromancer
+extends BossEnemy
+# TODO(Ender-Via): after the first playtest of WAVE ???, set the HP, damage and cooldowns in data/bosses/necromancer_boss.tres; they are placeholders at the Centipede's level.
+# TODO(kimvux): when the boss gets its art pass, replace the plain meshes of necro_beam, necro_meteor, necro_star, necro_orb, necro_column, necro_spit and necro_ring with real VFX, paint ui/screens/bulwark_intro/necromancer.png and necromancer_title.png (renders of the model for now), and add sounds for the spells and the hidden_wave_started glitch.
+
+## The hidden boss after the wave 30 victory. A ranged caster that only ever hunts the commander:
+## staff laser, bubble shield, meteors from portals, star rain, summons, Centipede and Bulwark phantoms,
+## a black hole to slip away when crowded and a vortex to pull a commander that keeps away. Every move
+## has a windup and a cooldown, and every area that hurts shows the game's warning first. Two stages
+## and no armor: at 0 HP in stage 1 it sinks into a black hole, comes down at the map centre with full
+## HP and opens stage 2 with a rain of laser columns. No Enrage timer; its only threat to the Fortress
+## is the big laser, fired when it has not hurt the commander for a while. NecromancerBrain picks every
+## move; the moves themselves live here.
+
+signal stage_changed(stage: int)
+
+const CLIP_IDLE: StringName = &"general/Idle_A"
+const CLIP_WALK: StringName = &"move/Walking_A"
+const CLIP_SPAWN_GROUND: StringName = &"general/Spawn_Ground"
+const CLIP_SPAWN_AIR: StringName = &"general/Spawn_Air"
+const CLIP_CAST_SHOOT: StringName = &"ranged/Ranged_Magic_Shoot"
+const CLIP_CAST: StringName = &"ranged/Ranged_Magic_Spellcasting"
+const CLIP_CAST_LONG: StringName = &"ranged/Ranged_Magic_Spellcasting_Long"
+const CLIP_SUMMON: StringName = &"ranged/Ranged_Magic_Summon"
+const CLIP_RAISE: StringName = &"ranged/Ranged_Magic_Raise"
+
+## Phase name for the boss bar once the boss rose into stage 2.
+const STAGE_2_PHASE: StringName = &"STAGE_2"
+## Kind name of the warnings this boss sends to the telegraph effects.
+const TELEGRAPH_KIND: StringName = &"necromancer"
+## Seconds of damage taken that the shield's score looks back on.
+const RECENT_DAMAGE_WINDOW := 3.0
+## Most seconds one step back or forward lasts.
+const REPOSITION_MAX_TIME := 4.0
+## Metres the model sinks into the black hole at the end of stage 1.
+const SINK_DEPTH := 3.0
+## Collision layer mask of the level geometry the black hole's exit must keep clear of.
+const WORLD_MASK := 1
+
+## Steps of the stage change, in order.
+enum ReviveStep { NONE, FALL, HIDDEN, DESCENT, STRIKE, COLUMNS }
+
+var stage: int = 1
+## Game seconds since the boss appeared (its intro excluded: the battle is frozen then).
+var time_alive: float = 0.0
+## Seconds since the boss or one of its phantoms last hurt the commander.
+var no_hit_time: float = 0.0
+var revive_step: ReviveStep = ReviveStep.NONE
+var last_stand_used: bool = false
+## Game seconds left of the last shield; the blast goes off when it reaches 0.
+var last_stand_left: float = 0.0
+## Game seconds left of the bubble shield.
+var shield_left: float = 0.0
+## Cooldown left of every move, by brain action, plus PHANTOM_GAP for the gap between phantom moves.
+var cooldowns: Dictionary = {}
+## Move in progress (a brain action), &"" between moves.
+var current_action: StringName = &""
+
+## Key in cooldowns of the shortest gap between two phantom moves.
+const PHANTOM_GAP: StringName = &"phantom_gap"
+
+var _action_time: float = 0.0
+var _recent_damage: Array[Vector2] = []
+var _spells: Array[NecroSpell] = []
+
+
+func _ready() -> void:
+	super._ready()
+	add_to_group(&"boss")
+	var d := _nd()
+	if d != null:
+		var model := _model()
+		if model != null:
+			model.scale = Vector3.ONE * d.model_scale
+	for action: StringName in NecromancerBrain.ACTIONS:
+		cooldowns[action] = 0.0
+	cooldowns[PHANTOM_GAP] = 0.0
+
+
+func _nd() -> NecromancerBossData:
+	return data as NecromancerBossData
+
+
+func _model() -> Node3D:
+	return get_node_or_null(^"Model") as Node3D
+
+
+## The boss effects give the other bosses a glowing core; this one has none.
+func wants_core_fx() -> bool:
+	return false
+
+
+## No armor, whatever the wave: the whole health bar is one layer.
+func _init_boss_stats() -> void:
+	super._init_boss_stats()
+	max_core_hp += max_armor_hp if (data as BossData).armor_hp > 0 else 0
+	max_armor_hp = 0
+	current_armor_hp = 0
+	current_core_hp = max_core_hp
+	armorless = true
+	phase_broken = true
+	current_phase = Enums.BossPhase.EXPOSED
+	if health != null:
+		health.max_hp = max_core_hp
+		health.hp = max_core_hp
+	EventBus.boss_hp_changed.emit(0, current_core_hp, _get_phase_name())
+	EventBus.boss_phase_changed.emit(_get_phase_name())
+
+
+func _get_phase_name() -> StringName:
+	return STAGE_2_PHASE if stage >= 2 else &"EXPOSED"
+
+
+#region No Enrage, no structures, no stuck ladder
+func enter_enrage() -> void:
+	pass
+
+
+func _find_structure_target() -> Node3D:
+	return null
+
+
+func _push_on() -> void:
+	pass
+
+
+func _update_stuck_detection(_delta: float) -> void:
+	pass
+
+
+func _update_stuck_ladder(_delta: float) -> void:
+	pass
+
+
+## It walks its own short steps; the crowd avoidance of the walkers would hold them back.
+func _steers_without_avoidance() -> bool:
+	return true
+
+
+func can_be_recycled() -> bool:
+	return false
+
+
+func can_be_culled() -> bool:
+	return false
+
+
+## Gone into the black hole or still coming down: nothing can aim at it.
+func can_be_targeted() -> bool:
+	if revive_step == ReviveStep.HIDDEN or revive_step == ReviveStep.DESCENT:
+		return false
+	return super.can_be_targeted()
+
+
+func is_hidden_from_towers() -> bool:
+	return revive_step == ReviveStep.HIDDEN or revive_step == ReviveStep.DESCENT or super.is_hidden_from_towers()
+#endregion
+
+
+#region Damage and stages
+## True from the fall at the end of stage 1 until the boss lands for stage 2.
+func is_revive_invulnerable() -> bool:
+	return revive_step == ReviveStep.FALL or revive_step == ReviveStep.HIDDEN or revive_step == ReviveStep.DESCENT
+
+
+func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL) -> int:
+	if is_dead or is_revive_invulnerable():
+		return 0
+	var info: DamageInfo = damage_input if damage_input is DamageInfo else null
+	if info == null and damage_input is int:
+		info = DamageInfo.new(damage_input, p_damage_type)
+	if info == null:
+		return 0
+	if shield_left > 0.0:
+		info.immune = true
+		EventBus.damage_immune.emit(self, info)
+		return 0
+	var dealt := super.take_damage(info)
+	if dealt > 0 and not is_dead:
+		_recent_damage.append(Vector2(time_alive, float(dealt)))
+		_check_last_stand()
+	return dealt
+
+
+## Every hit is cut while the last shield is up.
+func get_taken_mult(info: DamageInfo = null) -> float:
+	var mult := super.get_taken_mult(info)
+	if last_stand_left > 0.0:
+		mult *= 1.0 - _nd().last_stand_damage_reduction
+	return mult
+
+
+func _on_died() -> void:
+	if is_dead:
+		return
+	if stage == 1:
+		_begin_revive()
+		return
+	cancel_all_moves()
+	super._on_died()
+
+
+func _check_last_stand() -> void:
+	var d := _nd()
+	if stage < 2 or last_stand_used or revive_step != ReviveStep.NONE or get_hp_fraction() > d.last_stand_hp_share:
+		return
+	last_stand_used = true
+	cancel_all_moves()
+	last_stand_left = d.last_stand_duration
+	velocity = Vector3.ZERO
+	_play(CLIP_RAISE)
+	var n := d.last_stand_ring_shares.size()
+	for i in n:
+		_warn_ring(global_position, d.last_stand_blast_radius * float(n - i) / float(n), d.last_stand_duration)
+
+
+## The last-stand blast: every commander inside the radius takes the share of its ring.
+func _last_stand_blast() -> void:
+	var d := _nd()
+	var cmd := _get_valid_commander()
+	EventBus.boss_slam_impacted.emit(global_position, d.last_stand_blast_radius)
+	if cmd == null:
+		return
+	var share := NecromancerRules.blast_share(_flat_distance(cmd.global_position), d.last_stand_blast_radius, d.last_stand_ring_shares)
+	if share <= 0.0:
+		return
+	deal_commander_damage(cmd, DamageInfo.new(ceili(snappedf(_scale_attack_damage(d.last_stand_blast_damage) * share, 0.001)),
+			Enums.DamageType.MAGIC, self, 0.0, _away_from(global_position, cmd)))
+
+
+## Hurts the commander and resets the no-hit clock when its HP really went down (a dodge, an
+## iframe or the commander being down do not count). Every hit of the boss and its phantoms on the
+## commander goes through here.
+func deal_commander_damage(cmd: Node3D, info: DamageInfo) -> bool:
+	if cmd == null or not is_instance_valid(cmd) or not cmd.has_method(&"take_damage"):
+		return false
+	var hp_node := cmd.get(&"health") as HealthComponent
+	var before := hp_node.hp if hp_node != null else 0
+	cmd.take_damage(info)
+	if hp_node != null and hp_node.hp < before:
+		no_hit_time = 0.0
+		return true
+	return false
+#endregion
+
+
+#region Stage change
+var _revive_left: float = 0.0
+var _saved_layer: int = 0
+var _column_spots: Array[Vector3] = []
+var _columns_started: int = 0
+var _column_time: float = 0.0
+var _column_hit_at: float = -INF
+
+
+## Stage 1 is over: the boss sinks into a black hole (the ground spawn clip played backwards), stays
+## gone, comes down at the map centre with full HP, then raises its staff for the column rain.
+func _begin_revive() -> void:
+	var d := _nd()
+	cancel_all_moves()
+	stage = 2
+	current_core_hp = max_core_hp
+	if health != null:
+		health.hp = health.max_hp
+	velocity = Vector3.ZERO
+	revive_step = ReviveStep.FALL
+	_revive_left = d.revive_fall_time
+	var hole := NecroRing.new()
+	hole.setup(PackedFloat32Array([1.6]), d.revive_fall_time + 0.3, black_hole_material)
+	_add_spell(hole, global_position)
+	_play_fit(CLIP_SPAWN_GROUND, d.revive_fall_time, true)
+	stage_changed.emit(stage)
+	EventBus.boss_phase_changed.emit(_get_phase_name())
+	EventBus.boss_hp_changed.emit(0, current_core_hp, _get_phase_name())
+
+
+func _tick_revive(delta: float) -> void:
+	var d := _nd()
+	_revive_left -= delta
+	var model := _model()
+	match revive_step:
+		ReviveStep.FALL:
+			if model != null:
+				model.position.y = -SINK_DEPTH * clampf(1.0 - _revive_left / maxf(0.01, d.revive_fall_time), 0.0, 1.0)
+			if _revive_left <= 0.0:
+				revive_step = ReviveStep.HIDDEN
+				_revive_left = d.revive_hidden_time
+				_set_model_visible(false)
+				_saved_layer = collision_layer
+				collision_layer = 0
+		ReviveStep.HIDDEN:
+			if _revive_left <= 0.0:
+				revive_step = ReviveStep.DESCENT
+				_revive_left = d.revive_descent_time
+				global_position = map_centre()
+				if model != null:
+					model.position.y = d.revive_descent_height
+				_set_model_visible(true)
+				_play_fit(CLIP_SPAWN_AIR, d.revive_descent_time)
+		ReviveStep.DESCENT:
+			if model != null:
+				model.position.y = d.revive_descent_height * clampf(_revive_left / maxf(0.01, d.revive_descent_time), 0.0, 1.0)
+			if _revive_left <= 0.0:
+				if model != null:
+					model.position.y = 0.0
+				collision_layer = _saved_layer
+				revive_step = ReviveStep.STRIKE
+				_revive_left = d.revive_strike_windup
+				_play(CLIP_RAISE)
+				_warn_ring(global_position, d.revive_strike_radius, d.revive_strike_windup)
+		ReviveStep.STRIKE:
+			if _revive_left <= 0.0:
+				revive_step = ReviveStep.COLUMNS
+				_column_spots = NecromancerRules.column_spots(global_position, d.revive_strike_radius, d.revive_column_count,
+						d.revive_column_interval, d.revive_column_fall_time, d.revive_column_spacing, _ai_roll)
+				_columns_started = 0
+				_column_time = 0.0
+		ReviveStep.COLUMNS:
+			_column_time += delta
+			while _columns_started < _column_spots.size() and _column_time >= float(_columns_started) * d.revive_column_interval:
+				_drop_column(_column_spots[_columns_started])
+				_columns_started += 1
+			var end := float(maxi(0, _column_spots.size() - 1)) * d.revive_column_interval + d.revive_column_fall_time + NecroColumn.SPLASH_TIME
+			if _column_time >= end:
+				revive_step = ReviveStep.NONE
+				_play(CLIP_IDLE)
+
+
+func _drop_column(spot: Vector3) -> void:
+	var d := _nd()
+	spot.y = global_position.y
+	var column := NecroColumn.new()
+	column.setup(d.revive_column_fall_time, d.revive_column_splash_radius, column_material, telegraph_material)
+	column.on_land = func(centre: Vector3, radius: float) -> void:
+		var cmd := _get_valid_commander()
+		if cmd == null or time_alive - _column_hit_at < d.revive_column_hit_gap:
+			return
+		if Vector2(cmd.global_position.x - centre.x, cmd.global_position.z - centre.z).length() > radius:
+			return
+		if deal_commander_damage(cmd, DamageInfo.new(_scale_attack_damage(d.revive_column_damage), Enums.DamageType.MAGIC, self)):
+			_column_hit_at = time_alive
+	_add_spell(column, spot)
+	_warn_ring(spot, d.revive_column_splash_radius, d.revive_column_fall_time)
+
+
+## Halfway between the Fortress and the boss spawn point, on the navmesh; where the boss stands when
+## the level has neither (a test stage).
+func map_centre() -> Vector3:
+	var fortress := _fortress()
+	var spawn := get_tree().get_first_node_in_group(&"boss_spawn_point") as Node3D
+	var centre := global_position
+	if fortress != null and spawn != null:
+		centre = (fortress.global_position + spawn.global_position) * 0.5
+	elif spawn != null:
+		centre = spawn.global_position
+	centre.y = global_position.y
+	if _has_navmesh():
+		var snapped := NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, centre)
+		centre = Vector3(snapped.x, snapped.y, snapped.z)
+	return centre
+#endregion
+
+
+#region Brain
+## True while the boss changes stage or holds its last shield: it casts nothing and does not move.
+func is_holding() -> bool:
+	return revive_step != ReviveStep.NONE or last_stand_left > 0.0
+
+
+func build_situation() -> NecromancerBrain.Situation:
+	var s := NecromancerBrain.Situation.new()
+	s.phase = stage
+	s.time_alive = time_alive
+	s.no_hit_time = no_hit_time
+	s.holding = is_holding()
+	s.summons_alive = summons_alive()
+	var recent := 0.0
+	for e: Vector2 in _recent_damage:
+		recent += e.y
+	s.recent_damage_taken = recent / maxf(1.0, float(health.max_hp if health != null else 1))
+	s.cd_staff_laser = cooldowns.get(NecromancerBrain.STAFF_LASER, 0.0)
+	s.cd_big_laser = cooldowns.get(NecromancerBrain.BIG_LASER, 0.0)
+	s.cd_shield = cooldowns.get(NecromancerBrain.SHIELD, 0.0)
+	s.cd_meteor = cooldowns.get(NecromancerBrain.METEOR, 0.0)
+	s.cd_star_rain = cooldowns.get(NecromancerBrain.STAR_RAIN, 0.0)
+	s.cd_summon = cooldowns.get(NecromancerBrain.SUMMON, 0.0)
+	s.cd_phantom = cooldowns.get(PHANTOM_GAP, 0.0)
+	s.cd_combo = cooldowns.get(NecromancerBrain.PHANTOM_COMBO, 0.0)
+	s.cd_spit = cooldowns.get(NecromancerBrain.PHANTOM_SPIT, 0.0)
+	s.cd_slam = cooldowns.get(NecromancerBrain.PHANTOM_SLAM, 0.0)
+	s.cd_teleport = cooldowns.get(NecromancerBrain.TELEPORT, 0.0)
+	s.cd_vortex = cooldowns.get(NecromancerBrain.VORTEX, 0.0)
+	s.cd_reposition = cooldowns.get(NecromancerBrain.REPOSITION, 0.0)
+	var cmd := _get_valid_commander()
+	s.commander_valid = cmd != null
+	if cmd != null:
+		s.dist = _flat_distance(cmd.global_position)
+	return s
+
+
+## The brain's pick right now; remembers the scores for the debug scenes.
+func choose_action() -> StringName:
+	var d := _nd()
+	if d == null:
+		return &""
+	last_scores = NecromancerBrain.score_all(build_situation(), d)
+	last_decision = NecromancerBrain.pick(last_scores, d, _ai_roll)
+	return last_decision
+
+
+## Live summons of this boss on the map.
+func summons_alive() -> int:
+	var n := 0
+	for unit in get_tree().get_nodes_in_group(&"necro_summon"):
+		if is_instance_valid(unit) and not bool(unit.get(&"is_dead")):
+			n += 1
+	return n
+#endregion
+
+
+#region Update
+func _update_state(delta: float) -> void:
+	if current_state == Enums.EnemyState.SPAWN:
+		spawn_grace = false
+		is_in_spawn_zone = false
+		change_state(Enums.EnemyState.ADVANCE)
+	var d := _nd()
+	if d == null:
+		return
+	time_alive += delta
+	no_hit_time += delta
+	_tick_clocks(delta)
+	_tick_spells(delta)
+	velocity.x = 0.0
+	velocity.z = 0.0
+	if revive_step != ReviveStep.NONE:
+		_tick_revive(delta)
+		return
+	if last_stand_left > 0.0:
+		last_stand_left = maxf(0.0, last_stand_left - delta)
+		if last_stand_left <= 0.0:
+			_last_stand_blast()
+			_play(CLIP_IDLE)
+		return
+	if current_action != &"":
+		_action_time += delta
+		_tick_action(delta)
+		return
+	_face_commander(delta, d.ai_turn_rate_deg)
+	_think_timer -= delta
+	if _think_timer > 0.0:
+		return
+	_think_timer = d.ai_think_interval
+	var action := choose_action()
+	if action != &"":
+		start_action(action)
+	elif anim_player != null and anim_player.current_animation != CLIP_IDLE:
+		_play(CLIP_IDLE)
+
+
+func _tick_clocks(delta: float) -> void:
+	for action in cooldowns:
+		cooldowns[action] = maxf(0.0, float(cooldowns[action]) - delta)
+	if shield_left > 0.0:
+		shield_left = maxf(0.0, shield_left - delta)
+	while not _recent_damage.is_empty() and _recent_damage[0].x < time_alive - RECENT_DAMAGE_WINDOW:
+		_recent_damage.pop_front()
+
+
+## Starts a brain action by name: its cooldown starts now and its windup runs first.
+func start_action(action: StringName) -> void:
+	var d := _nd()
+	current_action = action
+	_action_time = 0.0
+	match action:
+		NecromancerBrain.REPOSITION:
+			cooldowns[action] = d.reposition_cooldown
+			_walked = 0.0
+			_play(CLIP_WALK)
+		NecromancerBrain.STAFF_LASER:
+			cooldowns[action] = d.staff_laser_cooldown
+			_start_staff_laser()
+		NecromancerBrain.BIG_LASER:
+			cooldowns[action] = d.big_laser_cooldown
+			_start_big_laser()
+		NecromancerBrain.SHIELD:
+			cooldowns[action] = d.shield_cooldown
+			_start_shield()
+		NecromancerBrain.METEOR:
+			cooldowns[action] = d.meteor_cooldown
+			_start_meteor()
+		NecromancerBrain.STAR_RAIN:
+			cooldowns[action] = d.star_cooldown
+			_start_star_rain()
+		NecromancerBrain.SUMMON:
+			cooldowns[action] = d.summon_cooldown
+			_start_summon()
+		NecromancerBrain.PHANTOM_COMBO, NecromancerBrain.PHANTOM_SPIT, NecromancerBrain.PHANTOM_SLAM:
+			cooldowns[PHANTOM_GAP] = d.phantom_cooldown_phase2 if stage >= 2 else d.phantom_cooldown_phase1
+			cooldowns[action] = {NecromancerBrain.PHANTOM_COMBO: d.combo_cooldown,
+					NecromancerBrain.PHANTOM_SPIT: d.spit_cooldown, NecromancerBrain.PHANTOM_SLAM: d.slam_cooldown}[action]
+			_start_phantom(action)
+		NecromancerBrain.TELEPORT:
+			cooldowns[action] = d.teleport_cooldown
+			_start_teleport()
+		NecromancerBrain.VORTEX:
+			cooldowns[action] = d.vortex_cooldown
+			_start_vortex()
+		_:
+			current_action = &""
+
+
+## Runs the move in progress; a move ends when its cast is over (_finish_action).
+func _tick_action(delta: float) -> void:
+	match current_action:
+		NecromancerBrain.REPOSITION:
+			_tick_reposition(delta)
+			return
+		NecromancerBrain.PHANTOM_COMBO, NecromancerBrain.PHANTOM_SPIT, NecromancerBrain.PHANTOM_SLAM:
+			_tick_phantom(delta)
+		NecromancerBrain.STAR_RAIN:
+			_tick_star_rain(delta)
+	_tick_cast(delta)
+
+
+func _finish_action() -> void:
+	current_action = &""
+	velocity.x = 0.0
+	velocity.z = 0.0
+	_think_timer = 0.0
+
+
+## Stops whatever runs: the move, its hit zones, phantoms, stars and meteors still on their way.
+func cancel_all_moves() -> void:
+	current_action = &""
+	_action_time = 0.0
+	shield_left = 0.0
+	_cancel_cast()
+	_set_model_visible(true)
+	_phantom_pending.clear()
+	_phantom_live.clear()
+	for spell in _spells:
+		if is_instance_valid(spell):
+			spell.vanish()
+	_spells.clear()
+	for group: StringName in [&"necro_phantom", &"necro_hitzone", &"necro_projectile"]:
+		for node in get_tree().get_nodes_in_group(group):
+			if not is_instance_valid(node):
+				continue
+			if node.get(&"owner_boss") != null and node.get(&"owner_boss") != self:
+				continue
+			if node.has_method(&"vanish"):
+				node.vanish()
+			else:
+				node.queue_free()
+#endregion
+
+
+#region Cast (windup, release, follow-through)
+var _cast_left: float = 0.0
+var _cast_after: float = 0.0
+var _cast_release: Callable = Callable()
+var _cast_face: bool = true
+var _cast_released: bool = false
+
+
+## Every move runs through here: windup seconds with clip playing (facing the commander when face),
+## then release runs once, then after seconds pass before the boss thinks again.
+func _begin_cast(windup: float, clip: StringName, release: Callable, after: float, face: bool = true) -> void:
+	_cast_left = windup
+	_cast_after = after
+	_cast_release = release
+	_cast_face = face
+	_cast_released = false
+	_play(clip)
+	if windup <= 0.0:
+		_release_cast()
+
+
+func _tick_cast(delta: float) -> void:
+	if not _cast_released:
+		_cast_left -= delta
+		if _cast_face:
+			_face_commander(delta, _nd().ai_turn_rate_deg)
+		if _cast_left <= 0.0:
+			_release_cast()
+		return
+	_cast_after -= delta
+	if _cast_after <= 0.0:
+		_finish_action()
+
+
+func _release_cast() -> void:
+	_cast_released = true
+	var release := _cast_release
+	_cast_release = Callable()
+	if release.is_valid():
+		release.call()
+
+
+## True once the move's windup is over.
+func is_cast_released() -> bool:
+	return _cast_released
+
+
+func _cancel_cast() -> void:
+	_cast_left = 0.0
+	_cast_after = 0.0
+	_cast_release = Callable()
+	_cast_released = false
+#endregion
+
+
+#region Reposition
+var _walked: float = 0.0
+
+
+## A short step back into the keep band: at most reposition_max_distance, then the boss stops.
+func _tick_reposition(delta: float) -> void:
+	var d := _nd()
+	var cmd := _get_valid_commander()
+	if cmd == null or _action_time >= REPOSITION_MAX_TIME or _walked >= d.reposition_max_distance:
+		_finish_action()
+		return
+	var dist := _flat_distance(cmd.global_position)
+	if dist >= d.keep_range_min + 0.5 and dist <= d.keep_range_max - 0.5:
+		_finish_action()
+		return
+	var away := global_position - cmd.global_position
+	away.y = 0.0
+	if away.length_squared() < 0.01:
+		away = -_facing()
+	var goal := cmd.global_position + away.normalized() * (d.keep_range_min + d.keep_range_max) * 0.5
+	goal.y = global_position.y
+	var step_dir := goal - global_position
+	if nav != null and _has_navmesh():
+		nav.target_position = goal
+		var next := nav.get_next_path_position() - global_position
+		next.y = 0.0
+		if next.length_squared() > 0.0001:
+			step_dir = next
+	step_dir.y = 0.0
+	if step_dir.length_squared() < 0.0001:
+		_finish_action()
+		return
+	var speed := minf(_move_speed(), (d.reposition_max_distance - _walked) / maxf(0.0001, delta))
+	var dir := step_dir.normalized()
+	velocity.x = dir.x * speed
+	velocity.z = dir.z * speed
+	_walked += speed * delta
+	# Walks backwards while it keeps facing the commander, so its casts never point away.
+	_face_commander(delta, d.ai_turn_rate_deg)
+
+
+## Metres the current step has covered.
+func walked_distance() -> float:
+	return _walked
+#endregion
+
+
+#region Spell nodes and helpers
+@export_group("Spell Materials")
+@export var beam_aim_material: Material = preload("res://art/materials/necro_beam_aim.tres")
+@export var beam_fire_material: Material = preload("res://art/materials/necro_beam_fire.tres")
+@export var telegraph_material: Material = preload("res://art/materials/necro_telegraph.tres")
+@export var rock_material: Material = preload("res://art/materials/necro_rock.tres")
+@export var star_material: Material = preload("res://art/materials/necro_star.tres")
+@export var shield_material: Material = preload("res://art/materials/necro_shield.tres")
+@export var black_hole_material: Material = preload("res://art/materials/necro_black_hole.tres")
+@export var column_material: Material = preload("res://art/materials/necro_column.tres")
+@export var spit_drop_material: Material = preload("res://art/materials/necro_spit_drop.tres")
+@export var spit_pool_material: Material = preload("res://art/materials/necro_spit_pool.tres")
+@export var phantom_material: StandardMaterial3D = preload("res://art/materials/necro_phantom.tres")
+
+
+func _add_spell(spell: NecroSpell, at: Vector3) -> NecroSpell:
+	spell.owner_boss = self
+	var host := get_parent() if get_parent() != null else self
+	host.add_child(spell)
+	spell.global_position = at
+	_spells.append(spell)
+	return spell
+
+
+func _tick_spells(delta: float) -> void:
+	var i := 0
+	while i < _spells.size():
+		var node: Variant = _spells[i]
+		if not is_instance_valid(node) or (node as Node).is_queued_for_deletion():
+			_spells.remove_at(i)
+			continue
+		var spell := node as NecroSpell
+		if not spell.tick(delta):
+			spell.vanish()
+			_spells.remove_at(i)
+			continue
+		i += 1
+
+
+## The game's warning ring on the ground for duration seconds.
+func _warn_ring(pos: Vector3, radius: float, duration: float) -> void:
+	EventBus.telegraph_started.emit(TELEGRAPH_KIND, pos, radius, duration)
+
+
+## The game's warning box (width > 0) or sector (arc_deg > 0) laid from origin along forward.
+func _warn_shape(origin: Vector3, forward: Vector3, reach: float, arc_deg: float, width: float, duration: float) -> void:
+	EventBus.melee_telegraph_started.emit(TELEGRAPH_KIND, origin, forward, reach, arc_deg, width, duration)
+
+
+func _flat_distance(p: Vector3) -> float:
+	return Vector2(p.x - global_position.x, p.z - global_position.z).length()
+
+
+func _away_from(centre: Vector3, target: Node3D) -> Vector3:
+	var dir := target.global_position - centre
+	dir.y = 0.0
+	return dir.normalized() if dir.length_squared() > 0.0001 else -_facing()
+
+
+func _face_commander(delta: float, rate_deg: float) -> void:
+	var cmd := _get_valid_commander()
+	if cmd == null:
+		return
+	var to := cmd.global_position - global_position
+	if Vector2(to.x, to.z).length_squared() < 0.0001:
+		return
+	var want := atan2(to.x, to.z)
+	var step := deg_to_rad(rate_deg) * delta
+	rotation.y = rotation.y + clampf(wrapf(want - rotation.y, -PI, PI), -step, step)
+
+
+func _play(clip: StringName, speed: float = 1.0) -> void:
+	if anim_player == null or not anim_player.has_animation(clip):
+		return
+	anim_player.play(clip, 0.15, speed)
+
+
+## Plays clip stretched to last seconds; backwards plays it from its end to its start.
+func _play_fit(clip: StringName, seconds: float, backwards: bool = false) -> void:
+	if anim_player == null or not anim_player.has_animation(clip):
+		return
+	var speed := anim_player.get_animation(clip).length / maxf(0.05, seconds)
+	if backwards:
+		anim_player.play(clip, 0.1, -speed, true)
+	else:
+		anim_player.play(clip, 0.1, speed)
+
+
+func _set_model_visible(on: bool) -> void:
+	var model := _model()
+	if model != null:
+		model.visible = on
+
+
+func _fortress() -> Node3D:
+	return get_tree().get_first_node_in_group(&"fortress") as Node3D
+
+
+## A point in front of the boss at chest height, where its lasers start.
+func _cast_point() -> Vector3:
+	var sc := _nd().model_scale / 1.5
+	return global_position + _facing() * 1.2 * sc + Vector3.UP * 1.5 * sc
+
+
+func _commander_aim() -> Vector3:
+	var cmd := _get_valid_commander()
+	return (cmd.global_position + Vector3.UP) if cmd != null else _cast_point() + _facing()
+#endregion
+
+
+#region Lasers
+func _start_staff_laser() -> void:
+	var d := _nd()
+	var beam := NecroBeam.new()
+	beam.setup(d.staff_laser_width, d.staff_laser_range, d.staff_laser_aim_time, d.staff_laser_lock_time,
+			beam_aim_material, beam_fire_material)
+	beam.origin_fn = _cast_point
+	beam.aim_fn = _commander_aim
+	beam.targets_fn = func() -> Array:
+		var cmd := _get_valid_commander()
+		return [cmd] if cmd != null else []
+	beam.on_hit = func(t: Node3D) -> void:
+		deal_commander_damage(t, DamageInfo.new(_scale_attack_damage(d.staff_laser_damage), Enums.DamageType.MAGIC, self))
+	beam.on_lock = func(origin: Vector3, forward: Vector3, reach: float, duration: float) -> void:
+		_warn_shape(origin, forward, reach, 0.0, d.staff_laser_width, duration)
+		_play(CLIP_CAST_SHOOT)
+	_add_spell(beam, global_position)
+	_begin_cast(d.staff_laser_aim_time, CLIP_CAST, Callable(), d.staff_laser_lock_time + 0.3)
+
+
+## Five times the staff laser's width, always at the Fortress: a quarter of its max HP as true damage.
+func _start_big_laser() -> void:
+	var d := _nd()
+	var fortress := _fortress()
+	if fortress == null:
+		_finish_action()
+		return
+	var width := d.staff_laser_width * d.big_laser_width_mult
+	var beam := NecroBeam.new()
+	beam.setup(width, d.staff_laser_range * 4.0, d.big_laser_charge_time, d.staff_laser_lock_time,
+			beam_aim_material, beam_fire_material)
+	beam.origin_fn = _cast_point
+	beam.aim_fn = func() -> Vector3:
+		return fortress.global_position + Vector3.UP * 2.0 if is_instance_valid(fortress) else _cast_point() + _facing()
+	beam.targets_fn = func() -> Array:
+		return [fortress] if is_instance_valid(fortress) else []
+	beam.on_hit = func(t: Node3D) -> void:
+		var hp_node := t.get(&"health") as HealthComponent
+		if hp_node == null or not t.has_method(&"take_damage"):
+			return
+		t.take_damage(DamageInfo.true_damage(ceili(hp_node.max_hp * d.big_laser_fortress_share), self))
+	beam.on_lock = func(origin: Vector3, forward: Vector3, reach: float, duration: float) -> void:
+		_warn_shape(origin, forward, reach, 0.0, width, duration)
+		_play(CLIP_CAST_SHOOT)
+	_add_spell(beam, global_position)
+	_begin_cast(d.big_laser_charge_time, CLIP_CAST_LONG, Callable(), d.staff_laser_lock_time + 0.3, false)
+#endregion
+
+
+#region Shield
+## A bubble around the boss: for shield_duration no damage gets in from any side.
+func _start_shield() -> void:
+	var d := _nd()
+	_begin_cast(d.shield_windup, CLIP_RAISE, func() -> void:
+		shield_left = d.shield_duration
+		var bubble := NecroOrb.new()
+		bubble.setup(d.shield_radius * d.model_scale / 1.5, d.shield_duration, shield_material)
+		bubble.follow_fn = func() -> Vector3: return global_position + Vector3.UP * 1.3 * d.model_scale / 1.5
+		_add_spell(bubble, global_position), d.shield_duration, false)
+#endregion
+
+
+#region Meteors and stars
+## Portals open upright in front of the boss and face their rings; after the windup a rock flies
+## straight from each portal to its ring.
+func _start_meteor() -> void:
+	var d := _nd()
+	var cmd := _get_valid_commander()
+	if cmd == null:
+		_finish_action()
+		return
+	var side := _facing().cross(Vector3.UP).normalized()
+	for i in d.meteor_count:
+		var target := cmd.global_position
+		if i > 0:
+			var ang := _ai_roll() * TAU
+			target += Vector3(cos(ang), 0.0, sin(ang)) * d.meteor_scatter * sqrt(_ai_roll())
+		target.y = global_position.y
+		var portal := global_position + _facing() * 1.5 + side * (float(i) - float(d.meteor_count - 1) * 0.5) * d.meteor_portal_spacing \
+				+ Vector3.UP * d.meteor_portal_height
+		var meteor := NecroMeteor.new()
+		meteor.setup(target, d.meteor_radius, d.meteor_windup, d.meteor_speed, d.meteor_portal_radius, black_hole_material, rock_material)
+		meteor.on_land = func(centre: Vector3, radius: float) -> void:
+			var t := _get_valid_commander()
+			if t != null and Vector2(t.global_position.x - centre.x, t.global_position.z - centre.z).length() <= radius:
+				deal_commander_damage(t, DamageInfo.new(_scale_attack_damage(d.meteor_damage), Enums.DamageType.MAGIC, self))
+		_add_spell(meteor, portal)
+		_warn_ring(target, d.meteor_radius, d.meteor_windup + portal.distance_to(target) / maxf(0.1, d.meteor_speed))
+	_begin_cast(d.meteor_windup, CLIP_CAST, Callable(), 0.5)
+
+
+var _stars_thrown: int = 0
+var _star_clock: float = 0.0
+
+
+## The boss points up, a big orb gathers over it, then throws a star every star_interval for the rest
+## of the cast (star_count at most). Stars fly at star_speed_mult of the commander's run speed.
+func _start_star_rain() -> void:
+	var d := _nd()
+	_stars_thrown = 0
+	_star_clock = 0.0
+	var orb := NecroOrb.new()
+	orb.setup(0.8, d.star_windup + d.star_channel_time, star_material)
+	orb.follow_fn = func() -> Vector3: return global_position + Vector3.UP * d.star_orb_height
+	_add_spell(orb, global_position + Vector3.UP * d.star_orb_height)
+	_begin_cast(d.star_windup, CLIP_RAISE, Callable(), d.star_channel_time)
+
+
+func _tick_star_rain(delta: float) -> void:
+	var d := _nd()
+	if not _cast_released or _stars_thrown >= d.star_count:
+		return
+	_star_clock += delta
+	var cmd := _get_valid_commander()
+	while _stars_thrown < d.star_count and _star_clock >= float(_stars_thrown) * d.star_interval:
+		_stars_thrown += 1
+		if cmd == null:
+			continue
+		var speed := d.star_fallback_speed
+		if cmd.has_method(&"get_move_speed"):
+			speed = float(cmd.call(&"get_move_speed"))
+		var ang := _ai_roll() * TAU
+		var dir := (Vector3(cos(ang), 1.2, sin(ang))).normalized()
+		var star := NecroStar.new()
+		star.setup(cmd, d, dir, speed * d.star_speed_mult, star_material)
+		star.on_hit = func(t: Node3D) -> void:
+			deal_commander_damage(t, DamageInfo.new(_scale_attack_damage(d.star_damage), Enums.DamageType.MAGIC, self))
+		_add_spell(star, global_position + Vector3.UP * d.star_orb_height)
+
+
+## Stars thrown in the current cast.
+func stars_thrown() -> int:
+	return _stars_thrown
+#endregion
+
+
+#region Black hole and vortex
+var _teleport_from: Vector3 = Vector3.ZERO
+
+
+## Crowded: a black hole opens under the boss for the windup, the blast ring shows; the boss comes out
+## in the keep band away from the old spot, and the old spot blows up, pushing the commander out by
+## the blast's radius.
+func _start_teleport() -> void:
+	var d := _nd()
+	_teleport_from = global_position
+	var hole := NecroRing.new()
+	hole.setup(PackedFloat32Array([1.4]), d.teleport_windup + 0.2, black_hole_material)
+	_add_spell(hole, global_position)
+	_warn_ring(global_position, d.teleport_blast_radius, d.teleport_windup)
+	_begin_cast(d.teleport_windup, CLIP_CAST_LONG, func() -> void:
+		global_position = teleport_destination()
+		_teleport_blast(_teleport_from), 0.4, false)
+
+
+## A spot in the keep band around the commander, at least teleport_min_distance from where the boss
+## left. Each try is clamped by a ray from the commander so it stops short of walls, snapped to the
+## navmesh, and dropped when the boss's body would overlap the level there. Stays put when no try fits.
+func teleport_destination() -> Vector3:
+	var d := _nd()
+	var cmd := _get_valid_commander()
+	if cmd == null:
+		return global_position
+	var r := (d.keep_range_min + d.keep_range_max) * 0.5
+	var start := _ai_roll() * TAU
+	var space := get_world_3d().direct_space_state
+	var best := global_position
+	var best_gap := -1.0
+	for i in 12:
+		var ang := start + TAU * float(i) / 12.0
+		var spot := _clamp_by_ray(space, cmd.global_position, cmd.global_position + Vector3(cos(ang), 0.0, sin(ang)) * r)
+		if _flat(spot, cmd.global_position) < d.teleport_trigger_range + 1.0:
+			continue
+		if _has_navmesh():
+			var snapped := NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, spot)
+			if _flat(snapped, spot) > 1.0:
+				continue
+			spot = snapped
+		spot.y = global_position.y
+		if not _body_fits(space, spot):
+			continue
+		var gap := _flat(spot, _teleport_from)
+		if gap >= d.teleport_min_distance:
+			return spot
+		if gap > best_gap:
+			best_gap = gap
+			best = spot
+	return best
+
+
+## to, pulled back toward from so the boss's body clears the first wall the ray from from meets.
+func _clamp_by_ray(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> Vector3:
+	var lift := Vector3.UP * 1.0
+	var query := PhysicsRayQueryParameters3D.create(from + lift, to + lift, WORLD_MASK, [get_rid()])
+	var hit := space.intersect_ray(query)
+	if hit.is_empty():
+		return to
+	var dir := (to - from)
+	dir.y = 0.0
+	var back := dir.normalized() * (_body_radius() + 0.3)
+	var at: Vector3 = hit.position - back
+	return Vector3(at.x, to.y, at.z)
+
+
+## True when the boss's body at spot overlaps nothing of the level.
+func _body_fits(space: PhysicsDirectSpaceState3D, spot: Vector3) -> bool:
+	var body := get_node_or_null(^"CollisionShape3D") as CollisionShape3D
+	if body == null or body.shape == null:
+		return true
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = body.shape
+	query.transform = Transform3D(Basis.IDENTITY, spot + body.position + Vector3.UP * 0.05)
+	query.collision_mask = WORLD_MASK
+	query.exclude = [get_rid()]
+	return space.intersect_shape(query, 1).is_empty()
+
+
+func _body_radius() -> float:
+	var body := get_node_or_null(^"CollisionShape3D") as CollisionShape3D
+	if body != null and body.shape is CapsuleShape3D:
+		return (body.shape as CapsuleShape3D).radius
+	return 0.6
+
+
+func _flat(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+func _teleport_blast(centre: Vector3) -> void:
+	var d := _nd()
+	var cmd := _get_valid_commander()
+	EventBus.boss_slam_impacted.emit(centre, d.teleport_blast_radius)
+	if cmd == null or _flat(cmd.global_position, centre) > d.teleport_blast_radius:
+		return
+	deal_commander_damage(cmd, DamageInfo.new(_scale_attack_damage(d.teleport_blast_damage), Enums.DamageType.MAGIC,
+			self, d.teleport_blast_radius, _away_from(centre, cmd)))
+
+
+## Pulls a commander that keeps away back toward the boss after a windup; it does not slow it.
+func _start_vortex() -> void:
+	var d := _nd()
+	var ring := NecroRing.new()
+	ring.setup(PackedFloat32Array([2.5]), d.vortex_windup + d.vortex_duration, black_hole_material)
+	_add_spell(ring, global_position)
+	_begin_cast(d.vortex_windup, CLIP_CAST_LONG, func() -> void:
+		var cmd := _get_valid_commander()
+		if cmd != null and cmd.has_method(&"apply_pull"):
+			cmd.apply_pull(global_position, d.vortex_pull_speed, d.vortex_duration), d.vortex_duration)
+#endregion
+
+
+#region Summons
+## The summon rings show for the windup, then the units come out on them.
+func _start_summon() -> void:
+	var d := _nd()
+	var count := NecromancerRules.summon_count(summons_alive(), d)
+	var ids := NecromancerRules.pick_summons(stage, count, d, _ai_roll)
+	if ids.is_empty():
+		_finish_action()
+		return
+	var spots: Array[Vector3] = []
+	for i in ids.size():
+		var ang := TAU * (float(i) + _ai_roll() * 0.5) / float(ids.size())
+		var r := lerpf(d.summon_ring_min, d.summon_ring_max, _ai_roll())
+		var spot := global_position + Vector3(cos(ang), 0.0, sin(ang)) * r
+		if _has_navmesh():
+			spot = NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, spot)
+		spots.append(spot)
+		_warn_ring(spot, 1.0, d.summon_windup)
+	_begin_cast(d.summon_windup, CLIP_SUMMON, func() -> void:
+		EventBus.boss_summon_requested.emit(ids, spots), 0.4)
+#endregion
+
+
+#region Phantoms (see necro_phantom.gd)
+const CENTIPEDE_MODEL: PackedScene = preload("res://contents/assets/characters/enemy and boss/skeletal_centipede/skeletal_centipede_model.tscn")
+const BULWARK_MODEL: PackedScene = preload("res://contents/assets/characters/enemy and boss/boss_bulwark_model.tscn")
+const CENTIPEDE_DATA: CentipedeBossData = preload("res://data/bosses/skeletal_centipede_boss.tres")
+const BULWARK_DATA: BossData = preload("res://data/bosses/bulwark_boss.tres")
+const POOL_SCENE: PackedScene = preload("res://entities/enemy/poison_pool.tscn")
+const CLIP_SPIT: StringName = &"poison_spit"
+const CLIP_SLAM: StringName = &"melee/Melee_2H_Slam"
+## Height above the commander's feet tested against the claw boxes.
+const BODY_MID_HEIGHT := 0.9
+
+## Phantom hits still to come and the ones on screen ({phantom, window, kind, damage, done, ...}).
+var _phantom_pending: Array[Dictionary] = []
+var _phantom_live: Array[Dictionary] = []
+var _phantom_target: Vector3 = Vector3.ZERO
+var _phantom_fwd: Vector3 = Vector3.FORWARD
+var _combo_base_angle: float = 0.0
+
+
+func _centipede_scale() -> float:
+	return CENTIPEDE_DATA.model_scale * _nd().phantom_scale_mult
+
+
+func _bulwark_scale() -> float:
+	return _nd().phantom_scale_mult
+
+
+func _start_phantom(action: StringName) -> void:
+	var d := _nd()
+	var cmd := _get_valid_commander()
+	if cmd == null:
+		_finish_action()
+		return
+	_phantom_pending.clear()
+	_phantom_live.clear()
+	_phantom_target = cmd.global_position
+	_phantom_fwd = _phantom_target - global_position
+	_phantom_fwd.y = 0.0
+	_phantom_fwd = _phantom_fwd.normalized() if _phantom_fwd.length_squared() > 0.0001 else _facing()
+	match action:
+		NecromancerBrain.PHANTOM_COMBO:
+			_combo_base_angle = _ai_roll() * TAU
+			var last := 0.0
+			for step in NecromancerRules.combo_schedule(d):
+				step["kind"] = &"claw"
+				step["start"] = float(step.appear)
+				step["lead"] = d.combo_hit_lead
+				_phantom_pending.append(step)
+				last = maxf(last, float(step.appear) + d.combo_hit_lead)
+			_begin_cast(last + d.phantom_fade_time + 0.2, CLIP_SUMMON, Callable(), 0.0, false)
+		NecromancerBrain.PHANTOM_SPIT:
+			var window := d.phantom_spit_window
+			var speed := window.x / maxf(0.05, d.phantom_spit_windup)
+			_phantom_pending.append({"start": 0.0, "clip": CLIP_SPIT, "speed": speed, "damage": d.phantom_spit_damage,
+					"window": window, "kind": &"spit"})
+			var stream_time := (window.y - window.x) / speed
+			_begin_cast(d.phantom_spit_windup + stream_time + d.phantom_fade_time + 0.2, CLIP_SUMMON, Callable(), 0.0, false)
+		NecromancerBrain.PHANTOM_SLAM:
+			# A commander inside the keep band's near edge gets the quick small slam, a farther one the slow wide one.
+			var small := _flat_distance(_phantom_target) <= d.keep_range_min
+			var windup := d.slam_small_windup if small else d.slam_large_windup
+			var radius := d.slam_small_radius if small else d.slam_large_radius
+			_phantom_pending.append({"start": 0.0, "clip": CLIP_SLAM, "speed": d.phantom_slam_impact_time / maxf(0.05, windup),
+					"damage": d.slam_small_damage if small else d.slam_large_damage,
+					"window": Vector2(d.phantom_slam_impact_time, d.phantom_slam_impact_time + 0.05),
+					"kind": &"slam", "radius": radius, "windup": windup})
+			_warn_ring(_phantom_target, radius, windup)
+			_begin_cast(windup + 0.6, CLIP_SUMMON, Callable(), 0.0, false)
+
+
+func _tick_phantom(_delta: float) -> void:
+	var d := _nd()
+	while not _phantom_pending.is_empty() and float(_phantom_pending[0].start) <= _action_time:
+		_spawn_phantom_hit(_phantom_pending.pop_front())
+	var cmd := _get_valid_commander()
+	for hit in _phantom_live:
+		# A phantom frees itself when its clip ends; check it is still there before casting it.
+		var node: Variant = hit.phantom
+		if hit.done or not is_instance_valid(node):
+			hit.done = true
+			continue
+		var phantom := node as NecroPhantom
+		var t := phantom.clip_time()
+		var window: Vector2 = hit.window
+		if t < window.x:
+			continue
+		if hit.kind == &"spit" and not hit.get("streaming", false):
+			hit["streaming"] = true
+			var spit := NecroSpit.new()
+			spit.setup(Vector3(sin(phantom.rotation.y), 0.0, cos(phantom.rotation.y)), d.phantom_spit_range,
+					d.phantom_spit_arc_deg, (window.y - window.x) / maxf(0.05, float(hit.speed)), spit_drop_material)
+			_add_spell(spit, phantom.global_position + Vector3.UP * 1.8 * _centipede_scale() / 3.0)
+		if t > window.y + 0.05:
+			hit.done = true
+			if hit.kind == &"spit":
+				_drop_pool(phantom)
+			continue
+		if cmd == null:
+			continue
+		if _phantom_hits(hit, phantom, cmd, d):
+			hit.done = true
+			var info := DamageInfo.new(_scale_attack_damage(int(hit.damage)), Enums.DamageType.PHYSICAL, self)
+			if hit.kind == &"slam":
+				info.knockback_force = float(hit.radius)
+				info.hit_direction = _away_from(_phantom_target, cmd)
+			deal_commander_damage(cmd, info)
+			if hit.kind == &"spit":
+				_drop_pool(phantom)
+
+
+func _spawn_phantom_hit(step: Dictionary) -> void:
+	var d := _nd()
+	var phantom := NecroPhantom.new()
+	var at := _phantom_target
+	var speed := float(step.get("speed", 1.0))
+	var look := _phantom_fwd
+	match step.kind:
+		&"claw":
+			# Each combo phantom stands at its own side of the commander, where its claw box covers it.
+			var cmd := _get_valid_commander()
+			var centre := cmd.global_position if cmd != null else _phantom_target
+			var ang := _combo_base_angle + TAU * float(step.ghost) / 5.0 * 2.0
+			look = -Vector3(cos(ang), 0.0, sin(ang))
+			var box := _claw_box(step.clip)
+			at = centre - look * box.center.z * _centipede_scale()
+			speed = NecromancerRules.clip_speed_for(step.window, float(step.lead))
+			phantom.setup(CENTIPEDE_MODEL, _centipede_scale(), phantom_material)
+		&"spit":
+			phantom.setup(CENTIPEDE_MODEL, _centipede_scale(), phantom_material)
+			at += -_phantom_fwd * d.phantom_spit_range * 0.6
+		&"slam":
+			phantom.setup(BULWARK_MODEL, _bulwark_scale(), phantom_material)
+			at += -_phantom_fwd * BULWARK_DATA.stomp_forward_offset_heights * BULWARK_DATA.fallback_model_height * _bulwark_scale()
+	at.y = global_position.y
+	_add_spell(phantom, at)
+	phantom.rotation.y = atan2(look.x, look.z)
+	phantom.play(step.clip, speed, d.phantom_fade_time, d.phantom_fade_time)
+	var window: Vector2 = step.window
+	var lead := window.x / maxf(0.05, speed)
+	match step.kind:
+		&"claw":
+			var box := _claw_box(step.clip)
+			var sc := _centipede_scale()
+			var side := look.cross(Vector3.UP).normalized()
+			var origin := at + look * (box.center.z - box.size.z * 0.5) * sc - side * box.center.x * sc
+			_warn_shape(origin, look, box.size.z * sc, 0.0, box.size.x * sc, lead)
+		&"spit":
+			_warn_shape(at, look, d.phantom_spit_range, d.phantom_spit_arc_deg, 0.0, lead)
+	var hit := step.duplicate()
+	hit["phantom"] = phantom
+	hit["speed"] = speed
+	hit["done"] = false
+	_phantom_live.append(hit)
+
+
+func _claw_box(clip: StringName) -> HitShape:
+	if clip == NecromancerRules.CLIP_LA1:
+		return CENTIPEDE_DATA.claw_box_right
+	if clip == NecromancerRules.CLIP_LA2:
+		return CENTIPEDE_DATA.claw_box_left
+	return CENTIPEDE_DATA.claw_box_both
+
+
+func _phantom_hits(hit: Dictionary, phantom: NecroPhantom, cmd: Node3D, d: NecromancerBossData) -> bool:
+	var p := cmd.global_position + Vector3.UP * BODY_MID_HEIGHT
+	match hit.kind:
+		&"claw":
+			var box := _claw_box(hit.clip)
+			var sc := _centipede_scale()
+			var local := (phantom.global_transform * box.local_transform(sc)).affine_inverse() * p
+			var half := box.size * sc * 0.5
+			return absf(local.x) <= half.x + 0.4 and absf(local.z) <= half.z + 0.4 and absf(local.y) <= half.y + 1.0
+		&"spit":
+			var to := cmd.global_position - phantom.global_position
+			to.y = 0.0
+			var fwd := Vector3(sin(phantom.rotation.y), 0.0, cos(phantom.rotation.y))
+			return to.length() <= d.phantom_spit_range and rad_to_deg(fwd.angle_to(to)) <= d.phantom_spit_arc_deg * 0.5
+		&"slam":
+			return _flat(cmd.global_position, _phantom_target) <= float(hit.radius)
+	return false
+
+
+## Poison left by a phantom's spit: the Centipede's pool in the phantoms' see-through purple.
+func _drop_pool(phantom: NecroPhantom) -> void:
+	var d := _nd()
+	var pool := POOL_SCENE.instantiate()
+	if pool.has_method(&"setup"):
+		pool.setup(self, _scale_attack_damage(CENTIPEDE_DATA.pool_tick_damage), CENTIPEDE_DATA)
+	var mesh := pool.get_node_or_null(^"Mesh") as MeshInstance3D
+	if mesh != null and spit_pool_material != null:
+		mesh.material_override = spit_pool_material.duplicate()
+	pool.add_to_group(&"necro_pool")
+	var host := get_parent() if get_parent() != null else self
+	host.add_child(pool)
+	var fwd := Vector3(sin(phantom.rotation.y), 0.0, cos(phantom.rotation.y))
+	pool.global_position = phantom.global_position + fwd * d.phantom_spit_range * 0.7
+#endregion

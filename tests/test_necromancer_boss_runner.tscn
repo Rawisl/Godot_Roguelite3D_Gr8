@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://b4qrw4iyh7i0c"]
+
+[ext_resource type="Script" uid="uid://cjt0egxr2u322" path="res://tests/test_necromancer_boss_runner.gd" id="1_runner"]
+
+[node name="TestNecromancerBossRunner" type="Node3D" unique_id=794676728]
+script = ExtResource("1_runner")

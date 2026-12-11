@@ -1,0 +1,15 @@
+[gd_scene format=3 uid="uid://h4vyph16vhyn"]
+
+[ext_resource type="PackedScene" uid="uid://31ornpm4d8td" path="res://contents/assets/characters/enemy and boss/characters/gltf/Necromancer.glb" id="1_ndxht"]
+[ext_resource type="AnimationLibrary" uid="uid://cxakfu6km2wxl" path="res://contents/assets/characters/additional animations/Animations/gltf/Rig_Medium/Rig_Medium_General.glb" id="2_sqnu6"]
+[ext_resource type="AnimationLibrary" uid="uid://b46gkfvyibuc6" path="res://contents/assets/characters/additional animations/Animations/gltf/Rig_Medium/Rig_Medium_MovementBasic.glb" id="3_3nv8h"]
+[ext_resource type="AnimationLibrary" uid="uid://c63mxs8l5dr14" path="res://contents/assets/characters/additional animations/Animations/gltf/Rig_Medium/Rig_Medium_CombatRanged.glb" id="4_e6ob7"]
+
+[node name="NecromancerModel" type="Node3D" unique_id=1115359063]
+
+[node name="Necromancer" parent="." unique_id=1840972823 instance=ExtResource("1_ndxht")]
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Necromancer" unique_id=1052607286]
+libraries/general = ExtResource("2_sqnu6")
+libraries/move = ExtResource("3_3nv8h")
+libraries/ranged = ExtResource("4_e6ob7")
