@@ -60,7 +60,7 @@ const CARD_SIZE := Vector2(340, 440)
 @export var show_shine_band := Color(1, 0.96, 0.82, 0.6)
 @export var show_stagger := 0.3
 ## How far right (screen pixels) a rising card sits from its place in the drawer.
-@export var show_nudge_x := 64.0
+@export var show_nudge_x := 100.0
 
 var _holders: Array[Control] = []
 var _cards: Array[RewardCard] = []
