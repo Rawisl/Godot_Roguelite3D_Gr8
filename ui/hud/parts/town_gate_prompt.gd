@@ -85,12 +85,12 @@ func _show_text(area: TownArea, in_town: bool, feet: Vector3, spot: Vector3, cam
 	_text.visible = true
 
 
-## True while the gate can be walked through: the key, or the phone's hold button, works now.
+## True while the gate can be walked through: the key, or the phone's interact button, works now.
 func can_interact() -> bool:
 	return _text.visible and _can_use()
 
 
-## The phone.interact.* label of the hold button while the gate can be used.
+## The phone.interact.* label of the interact button while the gate can be used.
 func interact_label() -> StringName:
 	var commander := get_tree().get_first_node_in_group(&"commander")
 	var town: TownState = commander.get(&"town_state") if commander != null else null

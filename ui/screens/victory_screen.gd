@@ -125,6 +125,8 @@ func _play_intro() -> void:
 	_finish_intro()
 	_intro_id += 1
 	var id := _intro_id
+	# The countdown waits for the opening, also while the screen waits to be drawn.
+	_intro_running = true
 	var frames: Array[Control] = [_panel, _stats_bar]
 	var words: Array[Control] = [_title, _subtitle, _time, _prestige, _kills, _level, _rank, _rank_label, _skip]
 	for node: Control in frames + words:
@@ -132,6 +134,13 @@ func _play_intro() -> void:
 	_set_prestige(0)
 	# The containers place their children at the end of the frame the texts changed in.
 	await get_tree().process_frame
+	await get_tree().process_frame
+	# A hidden layer is not laid out: the Hazard exit cinematic hides every layer while the boss
+	# that ends the victory wave falls. Wait until the screen is drawn, then let the containers sort.
+	while is_inside_tree() and not is_visible_in_tree():
+		await get_tree().process_frame
+		if id != _intro_id:
+			return
 	await get_tree().process_frame
 	if id != _intro_id:
 		return
@@ -187,6 +196,10 @@ func _finish_intro() -> void:
 		if is_instance_valid(node):
 			node.position = _intro_rests[node]
 			node.modulate.a = 1.0
+			# A box sorted again since the rest was taken: its container puts it right.
+			var holder := node.get_parent() as Container
+			if holder != null:
+				holder.queue_sort()
 	_intro_rests.clear()
 	_set_prestige(_prestige_value)
 	_intro_running = false

@@ -4,6 +4,8 @@ extends Control
 ## smithy repairs weapons for Mithril. It closes on its close button, the pause key (the hint in the
 ## footer), the interact key (not shown, players find it on their own), and when the commander is no
 ## longer in the stall's reach.
+## In the tutorial a stall stays open until its parts are done (the close button greys out) and does
+## not open again once they are (TutorialService.holds_stall, stall_finished).
 
 const GROUP := &"town_stall_panel"
 const ROW_SCENE := preload("res://ui/hud/parts/town_stall_row.tscn")
@@ -68,7 +70,10 @@ func _ready() -> void:
 	_empty_text.text = tr(&"hud.smithy.none")
 	_close_key.text = key_text(&"pause")
 	_close_hint.text = tr(&"hud.stall.close_hint")
-	_close.pressed.connect(hide)
+	_close.pressed.connect(_try_close)
+	# A phone has no Esc key to point at: the close button is there.
+	if PhoneInput.enabled:
+		_close_hint.get_parent().hide()
 	if shop:
 		for item in TownSupplies.ITEMS:
 			var row := _add_row(item, [&"Buy"])
@@ -98,6 +103,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not visible or event.is_echo():
 		return
 	if event.is_action_pressed(TownStallPrompt.ACTION) or event.is_action_pressed(&"pause"):
+		if _held():
+			return
 		get_viewport().set_input_as_handled()
 		hide()
 
@@ -105,13 +112,18 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(_delta: float) -> void:
 	# A pause keeps the panel; walking away or leaving closes it.
 	if visible and not TimeManager.is_paused and not ScreenManager.has_dialog() \
-			and TownStallPrompt.stall_in_reach(get_tree()) != stall:
+			and TownStallPrompt.stall_in_reach(get_tree()) != stall and not _held():
 		hide()
 	if visible:
+		_close.disabled = _held()
 		refresh()
 
 
 func _on_requested(id: StringName) -> void:
+	var tutorial := get_tree().get_first_node_in_group(&"tutorial") as TutorialService
+	# A stall the tutorial keeps shut opens nothing and closes nothing.
+	if tutorial != null and tutorial.stall_locked(id):
+		return
 	visible = id == stall
 	if visible:
 		refresh()
@@ -130,13 +142,36 @@ func window_rect() -> Rect2:
 	return (get_node(^"Window") as Control).get_global_rect()
 
 
-## Moves the window sideways from the middle of the screen by x pixels (0 puts it back), so a
-## card beside it stays readable.
-func shift_window(x: float) -> void:
+## The window's own width, before any zoom from shift_window.
+func _try_close() -> void:
+	if not _held():
+		hide()
+
+
+## True while the tutorial keeps this stall open.
+func _held() -> bool:
+	var tutorial := get_tree().get_first_node_in_group(&"tutorial") as TutorialService
+	return tutorial != null and tutorial.holds_stall(stall)
+
+
+## The close button's rect on screen, for the tutorial to point at.
+func close_rect() -> Rect2:
+	return _close.get_global_rect()
+
+
+func window_width() -> float:
+	return (get_node(^"Window") as Control).size.x
+
+
+## Moves the window sideways from the middle of the screen by x pixels and zooms it round its
+## middle (0 and 1 put it back), so a card beside it stays readable on a narrow screen too.
+func shift_window(x: float, zoom := 1.0) -> void:
 	var window := get_node(^"Window") as Control
 	var half := window.custom_minimum_size.x * 0.5
 	window.offset_left = -half + x
 	window.offset_right = half + x
+	window.pivot_offset = window.size * 0.5
+	window.scale = Vector2.ONE * zoom
 
 
 ## The row of an item or a weapon, null when the panel has none.

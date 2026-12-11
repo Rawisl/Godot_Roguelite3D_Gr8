@@ -17,15 +17,11 @@ unique_name_in_owner = true
 layout_mode = 2
 action = &"use_potion"
 name_key = &"hud.shop.potion"
-
-[node name="Icon" parent="PotionSlot" index="0"]
-texture = ExtResource("3_potion")
+icon_texture = ExtResource("3_potion")
 
 [node name="ScrollSlot" parent="." instance=ExtResource("2_slot")]
 unique_name_in_owner = true
 layout_mode = 2
 action = &"use_scroll"
 name_key = &"hud.shop.scroll"
-
-[node name="Icon" parent="ScrollSlot" index="0"]
-texture = ExtResource("4_scroll")
+icon_texture = ExtResource("4_scroll")

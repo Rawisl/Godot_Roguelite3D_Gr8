@@ -11,6 +11,10 @@ extends Control
 ## the same params) or params "subs", up to three {"key", "params"} entries. An alert with
 ## params "merge" replaces the one of the same group still on screen or waiting, and restarts its
 ## time, instead of stacking a second toast.
+## A banner with params "tone" = &"prompt" asks the player to do something instead of warning: a bare
+## "!" and an orange edge in place of the red warning triangle.
+## params "hold" = true keeps an alert up until an alert of its "merge" group comes with
+## params "close" = true, which takes it away (shown or waiting) and shows nothing.
 
 ## How long each tier stays, in real seconds.
 @export var banner_time := 3.0
@@ -28,6 +32,9 @@ extends Control
 ## Smallest height of a toast and the gap between two of them.
 @export var toast_height := 77.0
 @export var toast_gap := 12.0
+## Stacks the toasts from the top of the column down, newest at the top (the phone puts the column
+## under the corner buttons); else from the bottom up.
+@export var stack_down := false
 
 @export_group("Toast looks")
 @export var orange_style: StyleBox
@@ -41,6 +48,10 @@ var _last_shown: Dictionary = {}  # key -> real time it was last queued
 var _order := 0
 
 @onready var _banner: PanelContainer = %Banner
+## The banner's own look, and the orange one of a prompt banner.
+var _banner_style: StyleBox
+var _banner_mark_color: Color
+var _prompt_style: StyleBoxFlat
 @onready var _column: Control = %ToastColumn
 
 func _ready() -> void:
@@ -63,6 +74,9 @@ func _hide_all() -> void:
 
 func _on_alert_requested(tier: int, key: StringName, params: Dictionary) -> void:
 	var now := TimeManager.real_time
+	if params.get("close", false):
+		_close(params.get("merge", &""))
+		return
 	if params.has("merge") and _merge(key, params):
 		_last_shown[key] = now
 		return
@@ -105,6 +119,7 @@ func _try_show(item: Dictionary) -> bool:
 		if _banner.visible:
 			return false
 		panel = _banner
+		_style_banner(item.params.get("tone", &"") == &"prompt")
 	else:
 		panel = _toast_for(tier)
 		if panel == null:
@@ -114,7 +129,7 @@ func _try_show(item: Dictionary) -> bool:
 	panel.set_meta(&"tier", tier)
 	panel.set_meta(&"order", item.order)
 	panel.set_meta(&"merge", item.params.get("merge", &""))
-	panel.set_meta(&"until", TimeManager.real_time + (banner_time if tier == 1 else toast_time))
+	panel.set_meta(&"until", _until(panel, item.params))
 	panel.set_meta(&"shown_at", TimeManager.real_time)
 	panel.visible = true
 	if panel != _banner:
@@ -137,6 +152,18 @@ func _toast_for(tier: int) -> PanelContainer:
 			oldest = toast
 	return oldest
 
+func _style_banner(prompt: bool) -> void:
+	if _banner_style == null:
+		_banner_style = _banner.get_theme_stylebox(&"panel")
+		_banner_mark_color = (_banner.get_child(0).get_child(0) as NoticeGlyph).color
+		_prompt_style = _banner_style.duplicate() as StyleBoxFlat
+		_prompt_style.border_color = toast_orange
+	_banner.add_theme_stylebox_override(&"panel", _prompt_style if prompt else _banner_style)
+	var mark := _banner.get_child(0).get_child(0) as NoticeGlyph
+	mark.bare = prompt
+	mark.warning = not prompt
+	mark.color = toast_orange if prompt else _banner_mark_color
+
 func _style_toast(panel: PanelContainer, tier: int) -> void:
 	var orange := tier == 2
 	panel.add_theme_stylebox_override(&"panel", orange_style if orange else yellow_style)
@@ -146,6 +173,9 @@ func _style_toast(panel: PanelContainer, tier: int) -> void:
 
 ## Stacks the toasts from the bottom of the column up. Tall ones grow the stack upwards.
 func _layout() -> void:
+	if stack_down:
+		_layout_down()
+		return
 	var bottom := _column.size.y
 	var toasts := _toasts()
 	toasts.reverse()
@@ -157,6 +187,18 @@ func _layout() -> void:
 		toast.size = Vector2(_column.size.x, height)
 		toast.position = Vector2(_slide_offset(toast), bottom)
 		bottom -= toast_gap
+
+func _layout_down() -> void:
+	var top := 0.0
+	var toasts := _toasts()
+	toasts.reverse()
+	for toast in toasts:
+		if not toast.visible:
+			continue
+		var height := maxf(toast_height, toast.get_combined_minimum_size().y)
+		toast.size = Vector2(_column.size.x, height)
+		toast.position = Vector2(_slide_offset(toast), top)
+		top += height + toast_gap
 
 func _slide_offset(toast: Control) -> float:
 	var age := TimeManager.real_time - float(toast.get_meta(&"shown_at", 0.0))
@@ -212,7 +254,7 @@ func _merge(key: StringName, params: Dictionary) -> bool:
 	for panel in _all_panels():
 		if panel.visible and panel.get_meta(&"merge", &"") == group:
 			_fill(panel, key, params)
-			panel.set_meta(&"until", TimeManager.real_time + (banner_time if panel == _banner else toast_time))
+			panel.set_meta(&"until", _until(panel, params))
 			return true
 	for item in _queue:
 		if item.params.get("merge", &"") == group:
@@ -220,6 +262,25 @@ func _merge(key: StringName, params: Dictionary) -> bool:
 			item.params = params
 			return true
 	return false
+
+## When an alert shown now on panel goes away: never for a held one.
+func _until(panel: PanelContainer, params: Dictionary) -> float:
+	if params.get("hold", false):
+		return INF
+	return TimeManager.real_time + (banner_time if panel == _banner else toast_time)
+
+
+## Takes away the alerts of a merge group, on screen and waiting.
+func _close(group: Variant) -> void:
+	var kept: Array[Dictionary] = []
+	for item in _queue:
+		if item.params.get("merge", &"") != group:
+			kept.append(item)
+	_queue = kept
+	for panel in _all_panels():
+		if panel.visible and panel.get_meta(&"merge", &"") == group:
+			panel.set_meta(&"until", 0.0)
+
 
 ## Main line of each alert on screen, banner first. For tests.
 func shown_texts() -> Array[String]:

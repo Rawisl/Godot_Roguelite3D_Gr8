@@ -20,6 +20,9 @@ var _shop: Node
 ## Newest versions of the update log, newest first; empty hides the UPDATE button.
 var _update_entries: Array[UpdateLogEntry] = []
 
+## Height on the lettering plane of the first menu row, and the step down to each next row.
+@export var row_top := 0.4
+@export var row_step := 0.15
 @export_group("Colours")
 ## Ambient light in the menu room behind the main menu.
 @export var room_ambient := Color("#a1a6b4")
@@ -29,6 +32,8 @@ var _update_entries: Array[UpdateLogEntry] = []
 @onready var _layout: Control = %Layout
 @onready var _title: Label3D = %Title
 @onready var _play: Button = %Play
+@onready var _replay_row: Button = %ReplayTutorial
+@onready var _training_row: Button = %Training
 @onready var _meta_shop: Button = %MetaShop
 @onready var _settings: Button = %Settings
 @onready var _account: Button = %Account
@@ -47,19 +52,24 @@ func _ready() -> void:
 	(_room.get_node("Vignette") as CanvasLayer).layer = 0
 	_title.text = tr(&"menu.title").to_upper()
 	_play.text = tr(&"menu.play")
+	_replay_row.text = tr(&"menu.replay_tutorial")
+	_training_row.text = tr(&"menu.training")
 	_meta_shop.text = tr(&"menu.meta_shop")
 	_settings.text = tr(&"menu.settings")
 	_account.text = tr(&"menu.account")
 	_leaderboard.text = tr(&"menu.leaderboard")
 	_credits.text = tr(&"menu.credits")
 	_quit.text = tr(&"menu.quit")
-	_rows.assign([_play, _meta_shop, _leaderboard, _settings, _credits, _quit])
-	for button: Button in [_play, _meta_shop, _leaderboard, _settings, _credits, _quit, _account, _update_log]:
+	_rows.assign([_play, _replay_row, _training_row, _meta_shop, _leaderboard, _settings, _credits, _quit])
+	for button: Button in [_play, _replay_row, _training_row, _meta_shop, _leaderboard, _settings, _credits, _quit, _account, _update_log]:
 		button.mouse_entered.connect(AudioManager.play.bind(&"menu_select"))
 	for i in range(_rows.size()):
-		_rows[i].bind_to_plane(%TextPlane, %TextCamera, 0.37 - 0.18 * i)
+		_rows[i].bind_to_plane(%TextPlane, %TextCamera, row_top - row_step * i)
 		_rows[i].emphasis_changed.connect(_space_menu_rows)
 	_play.pressed.connect(_start_run)
+	_replay_row.pressed.connect(_replay_tutorial)
+	_training_row.pressed.connect(_open_training)
+	_set_up_training()
 	_meta_shop.pressed.connect(_open_shop)
 	_settings.pressed.connect(GameState.change_state.bind(GameState.AppState.SETTINGS))
 	_account.pressed.connect(_on_account_pressed)
@@ -123,7 +133,34 @@ func _unhandled_input(event: InputEvent) -> void:
 		_skip_hint.hide()
 	_room.skip()
 
-func _start_run() -> void:
+## The training room row stays dim until the account has played a real run to its end; pressing it
+## then says when it opens.
+func _set_up_training() -> void:
+	var unlocked := RunLoader.training_unlocked()
+	_training_row.set_dimmed(not unlocked)
+	_training_row.tooltip_text = "" if unlocked else tr(&"menu.training_locked")
+	if not SaveManager.save_loaded.is_connected(_set_up_training):
+		SaveManager.save_loaded.connect(_set_up_training)
+
+
+func _open_training() -> void:
+	if not RunLoader.training_unlocked():
+		ScreenManager.show_notice(&"menu.training", &"menu.training_locked")
+		return
+	RunLoader.start_training = true
+	_start_run(true)
+	if not _leaving_menu:
+		RunLoader.start_training = false
+
+## Plays the tutorial run again, also for an account that has finished it.
+func _replay_tutorial() -> void:
+	RunLoader.replay_tutorial = true
+	_start_run(true)
+	if not _leaving_menu:
+		RunLoader.replay_tutorial = false
+
+## quiet skips the fox's walk to the door: the screen fades to white, then the loading card shows.
+func _start_run(quiet := false) -> void:
 	if _leaving_menu or GameState.current != GameState.AppState.MAIN_MENU or ScreenManager.is_fading():
 		return
 	if OS.has_feature("phone_hud_preview"):
@@ -142,14 +179,17 @@ func _start_run() -> void:
 	var fade := create_tween()
 	fade.tween_property(_layout, ^"modulate:a", 0.0, 0.22)
 	fade.tween_callback(_layout.hide)
-	_starting_run = true
-	_run_started = TimeManager.real_time
-	_skip_hint.text = tr(&"menu.skip_hint")
-	# The walk can only be skipped once the fox has gone a little way: the hint shows from then.
-	_room.skip_available.connect(_skip_hint.show, CONNECT_ONE_SHOT)
 	# The spinner can start as the fox looks back, before the screen turns white.
 	_room.glanced_back.connect(ScreenManager.show_loading_if.bind(GameState.run_load_status), CONNECT_ONE_SHOT)
-	_room.leave()
+	if quiet:
+		_room.fade_to_white()
+	else:
+		_starting_run = true
+		_run_started = TimeManager.real_time
+		_skip_hint.text = tr(&"menu.skip_hint")
+		# The walk can only be skipped once the fox has gone a little way: the hint shows from then.
+		_room.skip_available.connect(_skip_hint.show, CONNECT_ONE_SHOT)
+		_room.leave()
 	await _room.left_room
 	_skip_hint.hide()
 	await ScreenManager.wait_for_arena_load(GameState.run_load_status)
