@@ -71,8 +71,10 @@ static func score_all(s: Situation, d: NecromancerBossData) -> Dictionary:
 		scores[action] = 0.0
 	if s.holding:
 		return scores
+	# The combo and the big laser belong to stage 2 only.
+	var stage2 := _g(s.phase >= 2)
 	# The big laser goes at the Fortress, so it does not need a commander to aim at.
-	scores[BIG_LASER] = d.weight_big_laser * _g(NecromancerRules.big_laser_ready(s.time_alive, s.no_hit_time, s.cd_big_laser, d))
+	scores[BIG_LASER] = d.weight_big_laser * stage2 * _g(NecromancerRules.big_laser_ready(s.time_alive, s.no_hit_time, s.cd_big_laser, d))
 	if not s.commander_valid:
 		return scores
 	var close := s.dist < d.teleport_trigger_range
@@ -84,7 +86,7 @@ static func score_all(s: Situation, d: NecromancerBossData) -> Dictionary:
 			_ramp(d.keep_range_min - s.dist, 0.0, 2.0) + _ramp(s.dist - d.keep_range_max, 0.0, 2.0), 0.0, 1.0)
 	scores[SUMMON] = d.weight_summon * _g(s.cd_summon <= 0.0 and NecromancerRules.summon_count(s.summons_alive, d) > 0) \
 			* (1.0 - float(s.summons_alive) / maxf(1.0, float(d.summon_alive_cap)))
-	scores[PHANTOM_COMBO] = d.weight_phantom_combo * phantom * _g(s.cd_combo <= 0.0) * _ramp(d.keep_range_max - s.dist, 0.0, 6.0)
+	scores[PHANTOM_COMBO] = d.weight_phantom_combo * stage2 * phantom * _g(s.cd_combo <= 0.0) * _ramp(d.keep_range_max - s.dist, 0.0, 6.0)
 	scores[PHANTOM_SLAM] = d.weight_phantom_slam * phantom * _g(s.cd_slam <= 0.0) * _ramp(d.keep_range_max - s.dist, 2.0, 8.0)
 	scores[POISON_CLOUD] = d.weight_poison_cloud * _g(s.cd_cloud <= 0.0)
 	scores[SHIELD] = d.weight_shield * _g(s.cd_shield <= 0.0) * _ramp(s.recent_damage_taken, 0.02, 0.08)

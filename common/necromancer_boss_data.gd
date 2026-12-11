@@ -7,9 +7,15 @@ extends BossData
 ## and a cooldown. The armor, stomp and combo fields of BossData are not used.
 
 @export_group("Pacing")
-## After a move is over the boss waits a random time between these before the next one.
-@export var action_gap_min: float = 1.5
-@export var action_gap_max: float = 2.5
+## After a move is over the boss waits a random time between these before the next one, wandering
+## meanwhile: it circles the commander to one side at wander_speed_mult of its run speed, drifting
+## back toward the middle of the keep band.
+@export var action_gap_min: float = 1.0
+@export var action_gap_max: float = 1.5
+## The same gap in stage 2.
+@export var action_gap_min_phase2: float = 0.6
+@export var action_gap_max_phase2: float = 1.0
+@export var wander_speed_mult: float = 0.5
 
 @export_group("Body")
 ## One number that sizes the model, its collision and its hurt boxes (measured at 1).
@@ -39,6 +45,10 @@ extends BossData
 ## Seconds the beam takes to grow from the boss to its full length; its hit area grows with it.
 @export var staff_laser_extend_time: float = 0.3
 @export var staff_laser_cooldown: float = 4.0
+## In stage 2 one cast fires this many beams one after another, staff_laser_phase2_gap seconds apart;
+## each one aims at the commander on its own.
+@export var staff_laser_phase2_beams: int = 3
+@export var staff_laser_phase2_gap: float = 1.0
 
 @export_group("Big Laser")
 ## Width of the big laser as a multiple of the staff laser's (2.5 x 4 m = 10 m).
@@ -73,16 +83,23 @@ extends BossData
 ## Seconds between two rocks: they leave their portals one after another, not together.
 @export var meteor_interval: float = 0.7
 @export var meteor_count: int = 3
+## Stage 2: more rocks, closer together.
+@export var meteor_count_phase2: int = 6
+@export var meteor_interval_phase2: float = 0.35
 @export var meteor_radius: float = 2.5
 @export var meteor_damage: int = 35
 ## Metres a second a rock flies from its portal to its ring.
 @export var meteor_speed: float = 20.0
 ## Metres around the commander the second and later rings scatter over.
 @export var meteor_scatter: float = 3.0
-## Height of the portals and metres between them, side by side in front of the boss.
+## The portals open at random inside meteor_portal_spread metres around a point meteor_portal_height
+## over the boss's head (never in a row), at least meteor_portal_spacing apart when there is room.
 @export var meteor_portal_height: float = 3.5
-@export var meteor_portal_spacing: float = 2.5
+@export var meteor_portal_spread: float = 2.0
+@export var meteor_portal_spacing: float = 1.2
 @export var meteor_portal_radius: float = 0.9
+## A rock comes out of its portal small and grows to full size over its first this many metres.
+@export var meteor_grow_distance: float = 2.0
 @export var meteor_cooldown: float = 10.0
 
 @export_group("Star Rain")
@@ -109,31 +126,45 @@ extends BossData
 ## Height of the big orb above the boss.
 @export var star_orb_height: float = 3.2
 @export var star_cooldown: float = 16.0
+## Stage 2: the cast and the number of stars both grow by this factor.
+@export var star_phase2_duration_mult: float = 1.5
 
 @export_group("Black Hole")
 ## The boss leaves through a black hole when the commander comes closer than this.
 @export var teleport_trigger_range: float = 4.0
-## Windup: the hole opens and the blast's warning ring shows for this long.
+## Windup: the boss sinks into a hole for this long (the ground spawn clip backwards), then rises out
+## of a hole at its new spot over teleport_rise_time. No warning ring.
 @export var teleport_windup: float = 1.2
+@export var teleport_rise_time: float = 0.8
 ## The boss comes out at least this far from where it left.
 @export var teleport_min_distance: float = 6.0
-## The blast pushes the commander this far: knockback equal to its radius.
-@export var teleport_blast_radius: float = 3.5
+## As it leaves, one thin shock wave (like the last stand's, smaller) rolls out from the old spot to
+## teleport_blast_radius; its band hurts once, with no push.
+@export var teleport_blast_radius: float = 5.5
+## The wave always outruns the commander, even right after a dodge: at least teleport_wave_speed, and
+## at least teleport_wave_outrun times its run speed with the dodge's speed boost.
+@export var teleport_wave_speed: float = 9.0
+@export var teleport_wave_outrun: float = 1.2
+@export var teleport_wave_width: float = 0.5
 @export var teleport_blast_damage: int = 30
 @export var teleport_cooldown: float = 8.0
+## Stage 2 cuts the cooldown by this factor (8 s x 0.5 = 4 s).
+@export var teleport_cooldown_phase2_mult: float = 0.5
 
 @export_group("Vortex")
 @export var vortex_windup: float = 1.5
 ## The pull reaches a commander inside this radius around the boss; the ring shows it over the windup.
 @export var vortex_radius: float = 10.0
-## During the windup a commander inside the ring is drawn in gently at vortex_windup_pull_speed.
-@export var vortex_windup_pull_speed: float = 2.0
+## During the windup a commander inside the ring is drawn in at this share of its base run speed, so
+## running straight out barely gets it anywhere.
+@export var vortex_windup_pull_share: float = 0.9
 ## At the release the pull snaps it in at vortex_pull_speed (a dodge cannot escape it), stopping
 ## vortex_stop_distance from the boss.
 @export var vortex_pull_speed: float = 30.0
 @export var vortex_stop_distance: float = 2.0
-## A commander still inside vortex_radius after the pull is caught: vortex_slam_delay later the boss
-## calls the wide Bulwark phantom slam, whatever the slam's cooldown.
+## Stage 2 only: a commander still inside vortex_radius after the pull is caught: vortex_slam_delay
+## later the boss calls the wide Bulwark phantom slam, whatever the slam's cooldown. In stage 1 the
+## vortex only pulls.
 @export var vortex_slam_delay: float = 0.25
 @export var vortex_cooldown: float = 12.0
 
@@ -146,7 +177,7 @@ extends BossData
 ## Base run speed used when the commander gives none.
 @export var cloud_fallback_speed: float = 6.0
 ## The cloud's height over the ground and its size.
-@export var cloud_height: float = 4.0
+@export var cloud_height: float = 8.0
 @export var cloud_radius: float = 3.0
 ## The cloud drips poison every this many metres of its path (and once where it ends); each drip lands
 ## cloud_drip_time later and widens the poison trail by a disc of cloud_pool_radius. The warning ring
@@ -161,13 +192,15 @@ extends BossData
 @export var cloud_tick_interval: float = 0.7
 @export var cloud_trail_lifetime: float = 4.0
 @export var cloud_cooldown: float = 20.0
+## Stage 2: a faster cloud, same size.
+@export var cloud_speed_mult_phase2: float = 1.15
 
 @export_group("Summons")
 ## Windup: the summon rings show for this long before the units come out.
 @export var summon_windup: float = 1.2
 @export var summon_max_per_cast: int = 4
 @export var summon_alive_cap: int = 8
-@export var summon_cooldown: float = 30.0
+@export var summon_cooldown: float = 60.0
 ## Summons come out on a ring between these distances around the boss.
 @export var summon_ring_min: float = 3.0
 @export var summon_ring_max: float = 5.0
@@ -209,8 +242,8 @@ extends BossData
 @export var combo_hit_window_la3: Vector2 = Vector2(0.5, 0.85)
 ## Clip second the mace hits the ground in the Bulwark's slam clip at speed 1.
 @export var phantom_slam_impact_time: float = 1.0
-## Slam: small and quick on a commander inside keep_range_min, wide and slow farther; it pushes the
-## commander out by its radius.
+## Slam: small and quick in stage 1, wide and slow in stage 2 (and after a stage 2 vortex); it pushes
+## the commander out by its radius.
 @export var slam_small_radius: float = 4.0
 @export var slam_small_windup: float = 0.7
 @export var slam_small_damage: int = 30
@@ -222,7 +255,10 @@ extends BossData
 ## In stage 2 the boss raises its last shield once, the first time its HP falls to this share.
 @export var last_stand_hp_share: float = 0.5
 @export var last_stand_damage_reduction: float = 0.9
+## The boss collapses under the shield and lies there for last_stand_duration, then gets up over
+## last_stand_rise_time; the first wave goes out as it starts to rise.
 @export var last_stand_duration: float = 5.0
+@export var last_stand_rise_time: float = 1.0
 ## When the shield ends, shock waves roll out from the boss one after another, all at the same speed,
 ## each growing to this radius. No warning ring: the waves themselves are the only sign.
 @export var last_stand_blast_radius: float = 15.0
@@ -231,6 +267,8 @@ extends BossData
 @export var last_stand_wave_speed: float = 10.0
 ## Only the wave's band hurts, as it passes over the commander: once per wave.
 @export var last_stand_wave_width: float = 1.5
+## Metres each wave pushes the commander away from the boss.
+@export var last_stand_wave_knockback: float = 2.0
 @export var last_stand_blast_damage: int = 90
 
 @export_group("Stage Change")

@@ -91,7 +91,7 @@ static func clip_speed_for(window: Vector2, lead: float) -> float:
 	return maxf(0.05, (window.x + window.y) * 0.5 / maxf(0.01, lead))
 
 
-## A flat spot for one column inside radius around centre, redrawn (up to tries times) while it is
+## A flat spot for one column (or one meteor portal) inside radius around centre, redrawn (up to tries times) while it is
 ## closer than spacing to one of in_air (the columns still falling). roll returns a number in [0, 1).
 static func column_spot(centre: Vector3, radius: float, in_air: Array, spacing: float, roll: Callable,
 		tries: int = 12) -> Vector3:

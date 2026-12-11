@@ -3,8 +3,9 @@ extends NecroSpell
 
 ## A meteor from a portal: a disc stands upright in the air and opens over the windup, turning to face
 ## aim_fn's point. At the launch on_launch picks the landing point (and the boss shows its warning ring
-## then), and a rock flies straight out of the portal to it; on_land runs there with the centre and
-## the radius.
+## then), and a rock flies straight out of the portal to it, small at first and growing to full size
+## over grow_distance so it never pokes through the disc; on_land runs there with the centre and the
+## radius.
 
 var radius: float = 2.0
 var windup: float = 1.0
@@ -16,11 +17,14 @@ var on_launch: Callable
 var on_land: Callable
 ## Landing point, known from the launch on.
 var target: Vector3 = Vector3.ZERO
+## Metres the rock flies before it reaches full size.
+var grow_distance: float = 2.0
 
 var _t: float = 0.0
 var _portal: MeshInstance3D
 var _rock: MeshInstance3D
 var _flying: bool = false
+var _start: Vector3 = Vector3.ZERO
 
 
 func setup(p_radius: float, p_windup: float, p_speed: float, portal_radius: float,
@@ -70,10 +74,10 @@ func tick(delta: float) -> bool:
 		if _t < windup:
 			var k := clampf(_t / maxf(0.01, windup), 0.0, 1.0)
 			_portal.scale = Vector3.ONE * lerpf(0.1, 1.0, k)
-			_rock.scale = Vector3.ONE * lerpf(0.01, 1.0, k)
 			return true
 		_flying = true
-		target = on_launch.call(_rock.global_position) if on_launch.is_valid() else (aim_fn.call() if aim_fn.is_valid() else global_position)
+		_start = _rock.global_position
+		target = on_launch.call(_start) if on_launch.is_valid() else (aim_fn.call() if aim_fn.is_valid() else global_position)
 		_face(target)
 	_portal.scale = Vector3.ONE * maxf(0.01, 1.0 - (_t - windup) * 2.0)
 	var to := target - _rock.global_position
@@ -82,4 +86,5 @@ func tick(delta: float) -> bool:
 		on_land.call(target, radius)
 		return false
 	_rock.global_position += to.normalized() * step
+	_rock.scale = Vector3.ONE * clampf(_rock.global_position.distance_to(_start) / maxf(0.01, grow_distance), 0.01, 1.0)
 	return true

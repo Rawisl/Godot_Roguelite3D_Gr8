@@ -1,8 +1,9 @@
 class_name NecroCloud
 extends NecroSpell
 
-## A poison cloud: a few layered sheets of cloud texture floating height metres up, drifting after the
-## commander at a set speed for its lifetime. A warning ring on the ground follows right under it.
+## A poison cloud: a few layered sheets of cloud texture floating height metres up. For gather_time it
+## stays put and grows from nothing (the boss's windup); then it drifts after the commander at a set
+## speed for its lifetime. A warning ring on the ground follows right under it.
 ## Every spacing metres of its path (and once where it ends) it lets a drip fall, which lands drip_time
 ## later: on_drop runs there (the boss adds it to the poison trail). It does no damage itself. Once its
 ## time is up it stops, fades and stays until its last drip has landed.
@@ -19,7 +20,10 @@ var spacing: float = 1.0
 var height: float = 4.0
 var drip_time: float = 0.5
 var on_drop: Callable
+## Seconds it gathers in place, growing, before it starts to move and drip.
+var gather_time: float = 0.0
 
+var _gathered: float = 0.0
 var _t: float = 0.0
 var _since_drop: float = 0.0
 var _ended: bool = false
@@ -73,7 +77,21 @@ func ring() -> MeshInstance3D:
 	return _ring
 
 
+## True while the cloud still gathers in place.
+func is_gathering() -> bool:
+	return _gathered < gather_time
+
+
 func tick(delta: float) -> bool:
+	if is_gathering():
+		_gathered += delta
+		var k := clampf(_gathered / maxf(0.01, gather_time), 0.0, 1.0)
+		for sheet in _sheets:
+			sheet.scale = Vector3.ONE * lerpf(0.05, 1.0, k)
+		_ring.visible = false
+		_drift_sheets()
+		return true
+	_ring.visible = true
 	_t += delta
 	_tick_drips(delta)
 	_drift_sheets()

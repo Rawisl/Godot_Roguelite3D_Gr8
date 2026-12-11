@@ -35,6 +35,7 @@ func _ready() -> void:
 	test_b5_summon_respects_cap()
 	test_b6_cooldowns_gate()
 	test_b7_same_seed_same_choice()
+	test_b8_stage_2_moves()
 
 	print("=======================================================")
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -130,6 +131,7 @@ func test_b1_holding_does_nothing() -> void:
 
 func test_b2_big_laser_wins_when_ready() -> void:
 	var s := _ready_situation()
+	s.phase = 2
 	s.time_alive = 61.0
 	s.no_hit_time = 11.0
 	assert_eq(NecromancerBrain.decide(s, NECRO_DATA, _seeded_roll(1)), NecromancerBrain.BIG_LASER, "B2 the big laser goes first")
@@ -174,6 +176,18 @@ func test_b6_cooldowns_gate() -> void:
 	s.dist = 5.0
 	s.cd_reposition = 3.0
 	assert_eq(NecromancerBrain.score_all(s, NECRO_DATA)[NecromancerBrain.REPOSITION], 0.0, "B6 the step back waits for its cooldown")
+
+
+func test_b8_stage_2_moves() -> void:
+	var s := _ready_situation()
+	s.dist = 6.0
+	s.time_alive = 61.0
+	s.no_hit_time = 11.0
+	var sc := NecromancerBrain.score_all(s, NECRO_DATA)
+	assert_true(sc[NecromancerBrain.PHANTOM_COMBO] == 0.0 and sc[NecromancerBrain.BIG_LASER] == 0.0, "B8 no combo and no big laser in stage 1")
+	s.phase = 2
+	sc = NecromancerBrain.score_all(s, NECRO_DATA)
+	assert_true(sc[NecromancerBrain.PHANTOM_COMBO] > 0.0 and sc[NecromancerBrain.BIG_LASER] > 0.0, "B8 both in stage 2")
 
 
 func test_b7_same_seed_same_choice() -> void:

@@ -5,7 +5,7 @@ extends "res://tests/test_necromancer_boss_runner.gd"
 ##   (0.2 s within a pair, 1 s between the pairs, then 1 s); each shows its claw box as a warning before it strikes
 ## - four light hits, then the heavy one; every phantom is gone once its move is over
 ## - phantoms take no hits
-## - the slam: quick and small (4 m) on a close commander, slow and wide (8 m) farther, pushing the
+## - the slam: quick and small (4 m) in stage 1, slow and wide (8 m) in stage 2, pushing the
 ##   commander out by its radius
 ## - each phantom move has its own cooldown on top of the shared gap, shorter in stage 2
 ## - a phantom freed before its move ends leaves no error
@@ -123,18 +123,19 @@ func test_p4_slam_sizes_and_push() -> void:
 	assert_eq(_commander.health.hp, _commander.health.max_hp, "P4 nothing before the slam lands")
 	_step(boss, 0.3)
 	assert_true(_rings.size() >= 1 and is_equal_approx(_rings[0][1], d.slam_small_radius) and is_equal_approx(_rings[0][2], d.slam_small_windup),
-			"P4 a close commander gets the small, quick slam's warning")
+			"P4 stage 1 gets the small, quick slam's warning")
 	var info := _commander.last_info
 	assert_true(info != null and is_equal_approx(info.knockback_force, d.slam_small_radius), "P4 it pushes the commander out by its radius")
 	_clear(boss)
 	_rings.clear()
 	boss = await _spawn_boss()
+	boss.stage = 2
 	_place_commander(Vector3(0, 0, 10))
 	boss.start_action(NecromancerBrain.PHANTOM_SLAM)
 	_place_commander(Vector3(0, 0, 10 + d.slam_large_radius + 1.0))
 	_step(boss, d.slam_large_windup + 0.3)
 	assert_true(_rings.size() >= 1 and is_equal_approx(_rings[0][1], d.slam_large_radius) and is_equal_approx(_rings[0][2], d.slam_large_windup),
-			"P4 a farther commander gets the wide, slow slam's warning")
+			"P4 stage 2 gets the wide, slow slam's warning")
 	assert_eq(_commander.health.hp, _commander.health.max_hp, "P4 stepping out of the 8 m ring avoids it")
 	_clear(boss)
 

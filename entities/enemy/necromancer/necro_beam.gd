@@ -122,16 +122,26 @@ func tick(delta: float) -> bool:
 	return _shot_t < extend_time + FLASH_TIME
 
 
-## Hits every target the beam's tip has passed, once each.
+## Hits every target the beam's tip has passed, once each. The hit area is the warning box: a
+## rectangle from the origin forward, with no round ends (nothing behind or beside the boss).
 func _hit_along(reach: float) -> void:
-	var to := _origin + _dir * reach
 	for t in targets_fn.call():
 		var node := t as Node3D
 		if node == null or not is_instance_valid(node) or _hit.has(node.get_instance_id()):
 			continue
-		if flat_segment_distance(node.global_position, _origin, to) <= width * 0.5 + BODY_RADIUS:
+		if in_box(node.global_position, reach):
 			_hit[node.get_instance_id()] = true
 			on_hit.call(node)
+
+
+## True when p lies in the beam's box up to reach: between the origin and the tip along the beam, and
+## within half its width (plus a body's radius) across it.
+func in_box(p: Vector3, reach: float) -> bool:
+	var rel := Vector3(p.x - _origin.x, 0.0, p.z - _origin.z)
+	var along := rel.dot(_dir)
+	if along < 0.0 or along > reach:
+		return false
+	return (rel - _dir * along).length() <= width * 0.5 + BODY_RADIUS
 
 
 ## The cylinder lies along the beam (its axis is local Y) from the origin to the tip and thins as it

@@ -53,6 +53,8 @@ func _shape() -> void:
 	if _torus == null:
 		return
 	var half := width * 0.5
+	# Inner first down to nothing, so the torus never passes through inner >= outer while it changes.
+	_torus.inner_radius = 0.01
 	_torus.outer_radius = maxf(0.02, radius + half)
 	_torus.inner_radius = maxf(0.01, radius - half)
 	# Fades over the last quarter of its run.
