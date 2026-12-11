@@ -33,8 +33,8 @@ const OUTLINE_COLOR := Color("#120c07")
 @export var card_edge := Color("#c9502f")
 @export var role_color := Color("#e8c25a")
 @export var card_width := 400.0
-## Height the VNG ZPS logo is drawn at over the team.
-@export var logo_height := 96.0
+## Gap between the logos of a row.
+@export var logo_gap := 36.0
 
 @onready var _title: Label = %Title
 @onready var _scroll: ScrollContainer = %Scroll
@@ -129,6 +129,9 @@ func _build_list() -> void:
 	for section in GameCredits.SECTIONS:
 		_add_gap(30)
 		_add_band(tr(section.title))
+		if section.has("logos"):
+			_add_logos(section.logos)
+			continue
 		if section.get("team", false):
 			_add_team(section.entries)
 			continue
@@ -174,17 +177,36 @@ func _add_label(text: String, font_size: int, dim := false) -> Label:
 	return label
 
 
-## The VNG ZPS logo, the mentor's line, then one card per member, role over name, in centred rows.
-func _add_team(entries: Array) -> void:
-	if ResourceLoader.exists(GameCredits.TEAM_LOGO):
-		_add_gap(18)
+## The mentor's line, then one card per member, role over name, in centred rows.
+## Logos side by side, centred; a file that is missing is left out.
+func _add_logos(entries: Array) -> void:
+	var logos := HBoxContainer.new()
+	logos.alignment = BoxContainer.ALIGNMENT_CENTER
+	logos.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	logos.add_theme_constant_override(&"separation", int(logo_gap))
+	for entry: Dictionary in entries:
+		if not ResourceLoader.exists(entry.path):
+			continue
+		var texture: Texture2D = load(entry.path)
+		var height := float(entry.height)
 		var logo := TextureRect.new()
-		logo.texture = load(GameCredits.TEAM_LOGO)
+		logo.texture = texture
 		logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		logo.custom_minimum_size.y = logo_height
+		if entry.get("pixel", false):
+			logo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		logo.custom_minimum_size = Vector2(height * texture.get_width() / texture.get_height(), height)
+		logo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_list.add_child(logo)
+		logos.add_child(logo)
+	if logos.get_child_count() > 0:
+		_add_gap(18)
+		_list.add_child(logos)
+	else:
+		logos.free()
+
+
+func _add_team(entries: Array) -> void:
 	var cards := HFlowContainer.new()
 	cards.alignment = FlowContainer.ALIGNMENT_CENTER
 	cards.mouse_filter = Control.MOUSE_FILTER_IGNORE
