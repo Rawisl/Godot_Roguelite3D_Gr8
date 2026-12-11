@@ -9,6 +9,8 @@ const BULWARK_SPLASH := preload("res://ui/screens/bulwark_intro/intro.tscn")
 
 const CENTIPEDE_ART := preload("res://ui/screens/bulwark_intro/centipede.png")
 const CENTIPEDE_TITLE := preload("res://ui/screens/bulwark_intro/centipede_title.png")
+const NECROMANCER_ART := preload("res://ui/screens/bulwark_intro/necromancer.png")
+const NECROMANCER_TITLE := preload("res://ui/screens/bulwark_intro/necromancer_title.png")
 
 var _splash: Control
 var _boss_id := &""
@@ -32,13 +34,23 @@ func _on_boss_intro_started(boss_id: StringName, _wave_index: int) -> void:
 	_boss_id = boss_id
 	if visible:
 		_fill()
-		if boss_id in [&"bulwark", &"skeletal_centipede"] and not is_instance_valid(_splash):
+		if boss_id in [&"bulwark", &"skeletal_centipede", &"necromancer"] and not is_instance_valid(_splash):
 			_splash = BULWARK_SPLASH.instantiate()
 			add_child(_splash)
-			if boss_id == &"skeletal_centipede":
-				_splash.use_centipede_art(CENTIPEDE_ART, CENTIPEDE_TITLE)
+			var art := splash_art(boss_id)
+			if art.size() == 2:
+				_splash.use_centipede_art(art[0], art[1])
 			%Top.hide()
 			_splash.play(maxf(GameConfig.boss_intro_duration, 0.01))
+
+## Portrait and title lettering the splash swaps in for a boss; empty keeps the Bulwark's own.
+static func splash_art(boss_id: StringName) -> Array[Texture2D]:
+	match boss_id:
+		&"skeletal_centipede":
+			return [CENTIPEDE_ART, CENTIPEDE_TITLE]
+		&"necromancer":
+			return [NECROMANCER_ART, NECROMANCER_TITLE]
+	return []
 
 func _on_state_changed(new_state: StringName) -> void:
 	visible = new_state == &"BOSS_INTRO"

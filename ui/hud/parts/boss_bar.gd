@@ -10,6 +10,10 @@ extends Control
 @export var drain_time := 0.35
 var _max_armor := 0
 var _max_core := 0
+## Stage shown on the layer tag of a boss with stages and no armor (the Necromancer's "II").
+var _stage_text := ""
+## Boss the bar shows, kept for a bar that hides and comes back within one fight.
+var _data: BossData = null
 ## Bar -> the tween draining it.
 var _drains := {}
 @onready var _name: Label = %BossName
@@ -34,6 +38,7 @@ func _ready() -> void:
 	EventBus.boss_intro_started.connect(_on_boss_intro_started)
 	EventBus.boss_spawned.connect(_on_boss_spawned)
 	EventBus.boss_hp_changed.connect(_on_boss_hp_changed)
+	EventBus.boss_phase_changed.connect(_on_boss_phase_changed)
 	EventBus.boss_enraged.connect(_show_enraged_frame)
 	EventBus.boss_defeated.connect(_hide)
 	EventBus.run_started.connect(_hide)
@@ -44,11 +49,24 @@ func _on_boss_intro_started(boss_id: StringName, _wave_index: int) -> void:
 
 func _on_boss_spawned() -> void:
 	if not visible:
-		_show_boss(BossInfo.find(bosses, &""))
+		_show_boss(_data if _data != null else BossInfo.find(bosses, &""))
+
+## A boss that rose into its second stage: the tag reads II.
+func _on_boss_phase_changed(phase: StringName) -> void:
+	_stage_text = "II" if phase == &"STAGE_2" else ""
+	if visible and _stage_text != "":
+		_layer_tag.text = _stage_text
+		_layer_tag.visible = true
+
+## Text of the stage tag, empty when it does not show.
+func get_stage_text() -> String:
+	return _layer_tag.text if _layer_tag.visible and _stage_text != "" else ""
 
 func _show_boss(data: BossData) -> void:
+	_data = data
 	_max_armor = 0
 	_max_core = 0
+	_layer_tag.text = "x2"
 	_name.text = tr(data.display_name_key) if data != null else ""
 	# The bar is full as soon as it shows, before the boss reports its numbers at the end of the intro.
 	var armored := data == null or data.armor_hp > 0
@@ -73,10 +91,14 @@ func _on_boss_hp_changed(armor_hp: int, core_hp: int, _phase: StringName) -> voi
 		_hide()
 		return
 	if not visible:
-		_show_boss(BossInfo.find(bosses, &""))
+		var keep := _max_core
+		_show_boss(_data if _data != null else BossInfo.find(bosses, &""))
+		_max_core = keep
 	var first := _max_core == 0
-	# While the armor stands, the boss has two HP layers to get through.
-	_layer_tag.visible = armor_hp > 0
+	# While the armor stands, the boss has two HP layers to get through; a boss in its second
+	# stage shows II instead.
+	_layer_tag.visible = armor_hp > 0 or _stage_text != ""
+	_layer_tag.text = _stage_text if armor_hp <= 0 and _stage_text != "" else "x2"
 	_resist_row.visible = armor_hp > 0
 	_max_armor = maxi(_max_armor, armor_hp)
 	_max_core = maxi(_max_core, core_hp)
@@ -111,6 +133,17 @@ func _on_state_changed(new_state: StringName) -> void:
 
 func _hide() -> void:
 	visible = false
+	if not _boss_alive():
+		_stage_text = ""
+		_data = null
+
+## The bar can hide for a frame while a boss with stages falls and rises; it forgets the boss only
+## once no boss is left.
+func _boss_alive() -> bool:
+	for boss in get_tree().get_nodes_in_group(&"boss"):
+		if is_instance_valid(boss) and not bool(boss.get(&"is_dead")):
+			return true
+	return false
 	_show_calm_frame()
 
 func _show_calm_frame() -> void:
