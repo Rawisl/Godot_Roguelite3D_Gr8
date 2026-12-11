@@ -13,6 +13,7 @@
 [ext_resource type="AnimationLibrary" path="res://contents/assets/characters/fox_commander/animations/fox_ranged.res" id="11_ranged"]
 [ext_resource type="AnimationLibrary" uid="uid://bpateeudxofq" path="res://contents/assets/characters/fox_commander/animations/fox_skill.res" id="11_skill"]
 [ext_resource type="Script" uid="uid://cr2ogv5ebguxt" path="res://art/vfx/fox_commander/fox_hold_shake.gd" id="12_shake"]
+[ext_resource type="AnimationLibrary" path="res://contents/assets/characters/fox_commander/animations/fox_combo.res" id="13_combo"]
 
 [node name="FoxCommanderModel" type="Node3D" unique_id=1742631941]
 
@@ -40,6 +41,7 @@ libraries/simulation = ExtResource("8_sim")
 libraries/menu = ExtResource("10_menu")
 libraries/ranged = ExtResource("11_ranged")
 libraries/skill = ExtResource("11_skill")
+libraries/combo = ExtResource("13_combo")
 autoplay = &"general/Idle_A"
 
 [node name="FoxSlashTrails" parent="." unique_id=1137688996 instance=ExtResource("9_trails")]
