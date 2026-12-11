@@ -84,6 +84,13 @@ const MAX_INT := 9223372036854775807
 @export var battle_cry_radius: float = 6.0
 @export var battle_cry_duration: float = 4.0
 @export var battle_cry_damage_mult: float = 0.7
+## Seconds Battle Cry roots the commander; after it the commander moves freely.
+@export var battle_cry_cast_time: float = 0.2
+## Seconds the red Battle Cry circle stays round the commander, taunting every regular unit
+## that is inside it or walks in.
+@export var battle_cry_zone_time: float = 2.0
+## Seconds a unit caught by the circle stays on the commander before the 70/30 rule picks again.
+@export var battle_cry_taunt_time: float = 10.0
 
 @export_group("Deploy Point")
 @export var deploy_point_search_radius: float = 4.0

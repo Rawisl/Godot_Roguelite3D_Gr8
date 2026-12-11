@@ -120,6 +120,9 @@ func _on_commander_died() -> void:
 			return
 	_falls += 1
 	counting = true
+	# The countdown and the buff pick run on real time: the game goes back to x1 so nothing moves
+	# faster than the clock the player reads.
+	TimeManager.reset_time_scale()
 	picked = BUFF_NONE
 	countdown_left = GameConfig.revive_countdown
 	_last_real_time = TimeManager.pausable_real_time

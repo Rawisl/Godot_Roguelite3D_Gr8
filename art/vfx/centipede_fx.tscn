@@ -5,11 +5,6 @@
 [ext_resource type="Material" uid="uid://lffgr1ygypm3" path="res://art/materials/boss_blade_glow_ink.tres" id="3_x7tg6"]
 [ext_resource type="Material" uid="uid://doliohnaeaicy" path="res://art/materials/boss_star_particle.tres" id="4_pv8mo"]
 [ext_resource type="PackedScene" uid="uid://11ryx7e6yatd" path="res://art/vfx/boss_centipede/blade_l.glb" id="5_f5dpl"]
-[ext_resource type="PackedScene" uid="uid://pbuvkjao7gyj" path="res://art/vfx/boss_centipede/slash_la1_arc.glb" id="6_6omd8"]
-[ext_resource type="Material" uid="uid://cxjogvjfmgi3v" path="res://art/materials/boss_slash_crescent.tres" id="7_3nhsi"]
-[ext_resource type="PackedScene" uid="uid://c6dx1xx4e3t1a" path="res://art/vfx/boss_centipede/slash_la2_arc.glb" id="8_hdpyd"]
-[ext_resource type="PackedScene" uid="uid://cjhoh65xh1jyl" path="res://art/vfx/boss_centipede/slash_la3_arc.glb" id="9_gubcu"]
-[ext_resource type="PackedScene" uid="uid://dp0f1df6niifh" path="res://art/vfx/boss_centipede/slash_combo_arc.glb" id="10_adoho"]
 [ext_resource type="Material" uid="uid://m1fksucc1ufy" path="res://art/materials/boss_roll_eye_glow.tres" id="11_w5qh7"]
 [ext_resource type="Material" uid="uid://xc23tui0pmi5" path="res://art/materials/boss_roll_eye_particle.tres" id="12_xyoex"]
 [ext_resource type="Material" uid="uid://sewtqy5bsc0s" path="res://art/materials/boss_spit_core.tres" id="13_mgml4"]
@@ -145,78 +140,6 @@ angle_max = 360.0
 scale_amount_min = 0.7
 scale_amount_max = 1.4
 visible = false
-
-[node name="SlashLA1" parent="." unique_id=204421370 instance=ExtResource("6_6omd8")]
-
-[node name="VFX_SlashLA1" parent="SlashLA1" index="0" unique_id=1145416547]
-material_override = ExtResource("7_3nhsi")
-cast_shadow = 0
-
-[node name="SlashLA2" parent="." unique_id=1337304828 instance=ExtResource("8_hdpyd")]
-
-[node name="VFX_SlashLA2" parent="SlashLA2" index="0" unique_id=2008135422]
-material_override = ExtResource("7_3nhsi")
-cast_shadow = 0
-
-[node name="SlashLA3" parent="." unique_id=1096963520 instance=ExtResource("9_gubcu")]
-
-[node name="VFX_SlashLA3_L" parent="SlashLA3" index="0" unique_id=2001525126]
-material_override = ExtResource("7_3nhsi")
-cast_shadow = 0
-
-[node name="VFX_SlashLA3_R" parent="SlashLA3" index="1" unique_id=1563160403]
-material_override = ExtResource("7_3nhsi")
-cast_shadow = 0
-
-[node name="SlashCombo" parent="." unique_id=1444796322 instance=ExtResource("10_adoho")]
-
-[node name="VFX_SlashCombo_01" parent="SlashCombo" index="0" unique_id=1064237547]
-material_override = ExtResource("7_3nhsi")
-cast_shadow = 0
-
-[node name="VFX_SlashCombo_02" parent="SlashCombo" index="1" unique_id=1304082168]
-material_override = ExtResource("7_3nhsi")
-cast_shadow = 0
-
-[node name="VFX_SlashCombo_03" parent="SlashCombo" index="2" unique_id=1827013866]
-material_override = ExtResource("7_3nhsi")
-cast_shadow = 0
-
-[node name="VFX_SlashCombo_04" parent="SlashCombo" index="3" unique_id=699428439]
-material_override = ExtResource("7_3nhsi")
-cast_shadow = 0
-
-[node name="VFX_SlashCombo_05" parent="SlashCombo" index="4" unique_id=215884939]
-material_override = ExtResource("7_3nhsi")
-cast_shadow = 0
-
-[node name="VFX_SlashCombo_06" parent="SlashCombo" index="5" unique_id=1040205252]
-material_override = ExtResource("7_3nhsi")
-cast_shadow = 0
-
-[node name="VFX_SlashCombo_07" parent="SlashCombo" index="6" unique_id=1709914771]
-material_override = ExtResource("7_3nhsi")
-cast_shadow = 0
-
-[node name="VFX_SlashCombo_08" parent="SlashCombo" index="7" unique_id=1769111064]
-material_override = ExtResource("7_3nhsi")
-cast_shadow = 0
-
-[node name="VFX_SlashCombo_09" parent="SlashCombo" index="8" unique_id=2103894422]
-material_override = ExtResource("7_3nhsi")
-cast_shadow = 0
-
-[node name="VFX_SlashCombo_10" parent="SlashCombo" index="9" unique_id=1642763145]
-material_override = ExtResource("7_3nhsi")
-cast_shadow = 0
-
-[node name="VFX_SlashCombo_11_L" parent="SlashCombo" index="10" unique_id=2039455798]
-material_override = ExtResource("7_3nhsi")
-cast_shadow = 0
-
-[node name="VFX_SlashCombo_11_R" parent="SlashCombo" index="11" unique_id=679942941]
-material_override = ExtResource("7_3nhsi")
-cast_shadow = 0
 
 [node name="Head" type="BoneAttachment3D" parent="." unique_id=1538980517]
 bone_name = "Head"
@@ -359,7 +282,3 @@ libraries/ = ExtResource("18_42olr")
 
 [editable path="ScytheR/BladeGlowR"]
 [editable path="ScytheL/BladeGlowL"]
-[editable path="SlashLA1"]
-[editable path="SlashLA2"]
-[editable path="SlashLA3"]
-[editable path="SlashCombo"]

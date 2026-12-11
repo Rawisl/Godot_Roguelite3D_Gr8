@@ -122,6 +122,25 @@ func _run_checks(knight: Node3D) -> void:
 	trails._process(trails.trail_duration * 0.6)
 	_check("the mark is gone once faded", not ribbon.visible and is_zero_approx(float(ShaderParams.get_param(ribbon, &"linger"))))
 	_check("and is back on the fox for its next swing", not ribbon.top_level and ribbon.transform.is_equal_approx(Transform3D.IDENTITY))
+	# A skill cutting into a plain swing hides the trails, but the mark already on screen is handed to
+	# a copy that stays where it was cut and fades out over trail_duration instead of vanishing.
+	ribbon.visible = true
+	ribbon_material.set_shader_parameter(&"trail_time", end_frame - 1.0)
+	trails._process(0.1)
+	var left_at := ribbon.global_transform
+	trails.set_skill_hidden(true)
+	var leftover := trails.find_child(String(ribbon.name) + "_Leftover", false, false) as GeometryInstance3D
+	_check("a skill cutting in leaves the mark on screen as a copy", trails.leftover_count() == 1 and leftover != null and leftover.visible)
+	_check("the copy stays where the mark was and the original is hidden",
+		leftover != null and leftover.global_transform.is_equal_approx(left_at) and not ribbon.visible)
+	_check("the copy keeps its colour while the skill hides the trails",
+		leftover != null and is_equal_approx(float((leftover.material_override as ShaderMaterial).get_shader_parameter(&"opacity")), 1.0))
+	trails._process(trails.trail_duration * 0.5)
+	var copy_half := float((leftover.material_override as ShaderMaterial).get_shader_parameter(&"linger")) if leftover != null else -1.0
+	_check("the copy fades out on its own while the skill runs (%.2f)" % copy_half, copy_half > 0.3 and copy_half < 0.7)
+	trails._process(trails.trail_duration * 0.6)
+	_check("the copy is gone once faded", trails.leftover_count() == 0)
+	trails.set_skill_hidden(false)
 	(trails as Node3D).rotate_y(-1.0)
 	(trails as Node3D).position -= Vector3(3.0, 0.0, 0.0)
 	# The marks lie flat on the sword's hit area: arcs on the edge of the reach across each hit's arc.

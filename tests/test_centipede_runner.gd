@@ -10,7 +10,6 @@ const BOSS_SCENE: PackedScene = preload("res://entities/enemy/skeletal_centipede
 const BOSS_DATA: CentipedeBossData = preload("res://data/bosses/skeletal_centipede_boss.tres")
 const POOL_SCENE: PackedScene = preload("res://entities/enemy/poison_pool.tscn")
 const COMMANDER_SCENE: PackedScene = preload("res://entities/commander/commander.tscn")
-const FX_LIBRARY: AnimationLibrary = preload("res://art/vfx/centipede_fx_library.tres")
 const STEP: float = 1.0 / 60.0
 const SLASH: StringName = SkeletalCentipede.MOVE_SLASH
 const COMBO: StringName = SkeletalCentipede.MOVE_COMBO
@@ -51,6 +50,7 @@ func _ready() -> void:
 	await test_tc6_spit_stream()
 	await test_tc8_roll()
 	test_roll_speed_lines_intensity()
+	test_roll_danger_zone()
 	test_tc9_turn()
 	test_turn_in_place_plays_walk()
 	await test_tc10_armor_phase()
@@ -586,18 +586,6 @@ func test_tc5_combo() -> void:
 			"Boss steps toward the commander and stops at the step gap (moved %.2f m, gap %.2f m)" % [advanced, final_gap])
 	assert_true(boss._move == &"" and boss.combo_cooldown_left > 0.0, "Combo ended and went on cooldown")
 
-	var animation := FX_LIBRARY.get_animation(&"combo_vfx")
-	var frame := 1.0 / 60.0
-	var matched := 0
-	for i in d.combo_hit_windows.size():
-		var track_name := "VFX_SlashCombo_%02d" % (i + 1) if i < 10 else "VFX_SlashCombo_11_L"
-		var span := _trail_span(animation, "SlashCombo/" + track_name)
-		var window := d.combo_hit_windows[i]
-		if absf(window.x - span.x) <= frame and absf(window.y - span.y) <= frame:
-			matched += 1
-		else:
-			print("    window %d is %s, trail %s" % [i, window, span])
-	assert_true(matched == 11, "Every hit window matches its slash trail in the effect library (%d of 11)" % matched)
 	_free_all([cmd, boss])
 
 
@@ -908,11 +896,8 @@ func test_combo_cancel() -> void:
 	assert_true(boss._move == SkeletalCentipede.MOVE_COMBO_CANCEL and moves.has(SkeletalCentipede.MOVE_COMBO_CANCEL),
 			"A commander past the cancel distance cancels the combo during a step")
 	var vfx := _vfx_player(boss)
-	var trail := boss._fx.get_node("SlashCombo/VFX_SlashCombo_01") as GeometryInstance3D
-	assert_true(boss._windows.is_empty() and reported[0] == reported_before and not vfx.is_playing()
-			and is_zero_approx(ShaderParams.get_param(trail, &"progress") as float)
-			and is_zero_approx(ShaderParams.get_param(trail, &"opacity") as float),
-			"The cancel drops the unfinished windows without a report and clears the trails")
+	assert_true(boss._windows.is_empty() and reported[0] == reported_before and not vfx.is_playing(),
+			"The cancel drops the unfinished windows without a report and stops the blade clip")
 	assert_true(boss._combo_step_left == 0.0 and boss._combo_step_index == -1, "The cancel ends the step")
 	cmd.global_position.z = d.body(1.3)
 	await _settle()
@@ -975,21 +960,6 @@ func test_combo_cancel() -> void:
 	assert_true(roar_target.hits.is_empty() and roar_boss._move != COMBO,
 			"A combo cancelled after its roar lands no hit")
 	_free_all([roar_target, roar_boss])
-
-
-## Start and end of the 0 to 1 sweep of a trail's progress track.
-func _trail_span(animation: Animation, node_path: String) -> Vector2:
-	var track := animation.find_track(NodePath(node_path + ":material_override:shader_parameter/progress"), Animation.TYPE_VALUE)
-	var start := 0.0
-	var end := 0.0
-	for key in animation.track_get_key_count(track):
-		var value := float(animation.track_get_key_value(track, key))
-		var time := animation.track_get_key_time(track, key)
-		if value <= 0.0:
-			start = time
-		elif is_zero_approx(end) and value >= 1.0:
-			end = time
-	return Vector2(start, end)
 
 
 func test_tc6_spit_stream() -> void:
@@ -2483,6 +2453,44 @@ func test_roll_speed_lines_intensity() -> void:
 		assert_true(loop_peak > 0.95, "%s: the lines are full in the loop (%.2f)" % [tag, loop_peak])
 		_step(boss, 3.0)
 		assert_true(is_zero_approx(float(ShaderParams.get_param(lines, &"intensity"))), "%s: no lines once the roll is over" % tag)
+		_free_all([cmd, boss])
+
+
+## While the boss rolls, a telegraph box as wide as the hit disc and 2 m long lies ahead of it along
+## the way it moves; none during the roar, and it fades out once the roll is over.
+func test_roll_danger_zone() -> void:
+	print("\n[Roll] Danger zone")
+	for model_scale: float in [3.0, 4.5]:
+		var d := _scaled_data(model_scale)
+		var boss := _make_boss(d)
+		var cmd := _make_commander(Vector3(0.0, 0.0, 40.0))
+		var tag := "scale %.1f" % model_scale
+		_start(boss, cmd, ROLL)
+		var shown_in_roar := false
+		var checked := false
+		var guard := 0
+		while boss._move == ROLL and guard < 2400:
+			_step(boss, STEP)
+			guard += 1
+			var zone := boss._roll_zone
+			if boss._roll_phase == SkeletalCentipede.RollPhase.ROAR:
+				shown_in_roar = shown_in_roar or (zone != null and zone.visible)
+			elif boss._roll_phase == SkeletalCentipede.RollPhase.LOOP and not checked and zone != null:
+				checked = true
+				# The test moves the boss after its process step; place the zone where the boss is now.
+				boss._update_roll_zone(0.0)
+				var forward := boss._combo_forward()
+				var zone_z := zone.global_transform.basis.z.normalized()
+				var centre := boss.to_global(d.body_v3(d.roll_ring_center))
+				assert_true(zone.visible and is_equal_approx(float(ShaderParams.get_param(zone, &"fade")), 1.0), "%s: the zone shows while the boss rolls" % tag)
+				assert_true(zone_z.dot(forward) > 0.99, "%s: the zone points the way the boss moves" % tag)
+				assert_true(Vector2(zone.global_position.x - centre.x, zone.global_position.z - centre.z).length() < 0.01, "%s: the zone starts at the hit disc" % tag)
+				assert_true(is_equal_approx(float(ShaderParams.get_param(zone, &"box_width")), d.body(d.roll_hit_radius) * 2.0), "%s: the zone is as wide as the hit disc" % tag)
+				assert_true(is_equal_approx(float(ShaderParams.get_param(zone, &"radius")), 2.0) and int(ShaderParams.get_param(zone, &"shape")) == 2, "%s: the zone is a 2 m box" % tag)
+		assert_true(not shown_in_roar, "%s: no zone during the roar" % tag)
+		assert_true(checked, "%s: the zone was seen in the roll loop" % tag)
+		_step(boss, 1.0)
+		assert_true(boss._roll_zone == null or not boss._roll_zone.visible, "%s: the zone is gone once the roll is over" % tag)
 		_free_all([cmd, boss])
 
 
