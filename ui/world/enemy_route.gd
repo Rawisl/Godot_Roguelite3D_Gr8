@@ -16,7 +16,11 @@ const MATERIAL := preload("res://art/materials/range_ring.tres")
 @export var gap := 0.7
 ## Metres a second the dashes crawl toward the Fortress; 0 under Reduced motion.
 @export var crawl_speed := 1.4
-@export var lift := 0.08
+@export var lift := 0.04
+## The navigation path runs half a metre above the floor; the route is laid on the ground under it,
+## checked every this many metres. Physics layer 1 (world) is the ground.
+@export var ground_step := 0.5
+const GROUND_MASK := 1
 ## Metres kept clear round a ground hint, and the step the route is checked against hints at.
 @export var hint_margin := 0.35
 @export var hint_step := 0.1
@@ -87,7 +91,7 @@ func refresh() -> void:
 		get_tree().create_timer(0.25).timeout.connect(_refresh_later)
 		return
 	from = NavigationServer3D.map_get_closest_point(map, from)
-	_points = NavigationServer3D.map_get_path(map, from, to, true)
+	_points = _on_ground(NavigationServer3D.map_get_path(map, from, to, true))
 	var total := 0.0
 	_lengths.append(0.0)
 	for i in range(1, _points.size()):
@@ -95,6 +99,28 @@ func refresh() -> void:
 		_lengths.append(total)
 	visible = _points.size() >= 2
 	_draw_dashes()
+
+
+## The path cut into short steps, each point dropped onto the ground below it.
+func _on_ground(path: PackedVector3Array) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	if path.size() < 2:
+		return path
+	var space := get_world_3d().direct_space_state
+	for i in range(path.size() - 1):
+		var a := path[i]
+		var b := path[i + 1]
+		var steps := maxi(1, ceili(a.distance_to(b) / ground_step))
+		for k in steps:
+			out.append(_ground_below(space, a.lerp(b, float(k) / steps)))
+	out.append(_ground_below(space, path[path.size() - 1]))
+	return out
+
+
+func _ground_below(space: PhysicsDirectSpaceState3D, point: Vector3) -> Vector3:
+	var query := PhysicsRayQueryParameters3D.create(point + Vector3.UP * 1.5, point + Vector3.DOWN * 4.0, GROUND_MASK)
+	var hit := space.intersect_ray(query)
+	return Vector3(point.x, hit.position.y, point.z) if not hit.is_empty() else point
 
 
 func _process(delta: float) -> void:
