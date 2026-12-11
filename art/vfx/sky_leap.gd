@@ -10,7 +10,6 @@ extends RefCounted
 ## metres up when the target is far enough for that, lower and at MAX_ANGLE when it is nearer. A
 ## target nearer than MIN_RANGE or farther than MAX_RANGE is pulled to that range along the same
 ## way (clamp_target).
-# TODO(kiezroth): when Sky Blade has its SkillData, read the ranges and height from it instead.
 
 const MIN_RANGE := 2.5
 const MAX_RANGE := 12.0
