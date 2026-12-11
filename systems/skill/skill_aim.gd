@@ -33,7 +33,7 @@ static func of(runner: SkillRunner, slot: int) -> SkillAim:
 		&"firebomb":
 			aim.shape = Shape.POINT
 			aim.reach = GameConfig.skill_firebomb_cast_range
-			aim.area = radius * (FirebombSkill.HIGH_RADIUS_SCALE if high else 1.0)
+			aim.area = data.get_tier_value(&"radius", level, high)
 		&"gravity_well":
 			aim.shape = Shape.POINT
 			aim.reach = data.get_value(&"cast_range", level)

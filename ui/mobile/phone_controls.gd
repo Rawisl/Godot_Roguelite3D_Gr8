@@ -29,7 +29,7 @@ var _aim_target: Node3D
 ## True once the finger moved past the dead zone: the skill then goes where the finger points.
 ## A slip in the first CommanderInput.AIM_GRACE seconds does not count.
 var _aim_moved := false
-var _aim_since := 0
+var _aim_since := 0.0
 var _cancel_at := Vector2.ZERO
 var _cancel_skill := false
 var _weapon_position := Vector2.ZERO
@@ -526,7 +526,7 @@ func _process(_delta: float) -> void:
 ## is cast until the finger lifts.
 func _start_aim() -> void:
 	_aim_moved = false
-	_aim_since = Time.get_ticks_msec()
+	_aim_since = TimeManager.real_time
 	_aim_target = null
 	var commander := _commander()
 	_aim = SkillAim.of(commander.skill_runner, _aim_slot) if commander != null else null

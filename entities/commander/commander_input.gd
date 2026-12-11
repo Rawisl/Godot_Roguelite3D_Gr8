@@ -31,7 +31,7 @@ const AIM_LOCK_PIXELS := 16.0
 const AIM_GRACE := 0.1
 var _aim_mouse := Vector2.INF
 var _aim_free := false
-var _aim_since := 0
+var _aim_since := 0.0
 
 var _actions: Array[StringName] = []
 var _presses: Array[StringName] = []
@@ -68,7 +68,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				aiming = action
 				_aim_mouse = get_viewport().get_mouse_position()
 				_aim_free = false
-				_aim_since = Time.get_ticks_msec()
+				_aim_since = TimeManager.real_time
 			else:
 				register_press(action)
 
@@ -139,17 +139,18 @@ func aim_locked() -> bool:
 		return false
 	if aim_in_grace(_aim_since):
 		return true
-	if _aim_since >= 0:
-		_aim_since = -1
+	if _aim_since >= 0.0:
+		_aim_since = -1.0
 		_aim_mouse = get_viewport().get_mouse_position()
 	if get_viewport().get_mouse_position().distance_to(_aim_mouse) >= AIM_LOCK_PIXELS:
 		_aim_free = true
 	return not _aim_free
 
 
-## True while less than AIM_GRACE has passed since since_msec (Time.get_ticks_msec).
-static func aim_in_grace(since_msec: int) -> bool:
-	return since_msec >= 0 and Time.get_ticks_msec() - since_msec < AIM_GRACE * 1000.0
+## True while less than AIM_GRACE has passed since since (TimeManager.real_time, seconds; < 0 = never).
+## Real time, so the grace stays the same at x2 or x3 speed.
+static func aim_in_grace(since: float) -> bool:
+	return since >= 0.0 and TimeManager.real_time - since < AIM_GRACE
 
 func get_buffered() -> StringName:
 	return _buffered
