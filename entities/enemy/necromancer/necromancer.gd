@@ -1222,6 +1222,8 @@ const CLIP_SLAM: StringName = &"melee/Melee_2H_Slam"
 ## Most seconds a phantom move waits after its last phantom came out for it to finish its swing; the
 ## move ends as soon as the last phantom is gone.
 const PHANTOM_TAIL_MAX := 3.0
+## Below this run speed (m/s) the commander counts as standing still.
+const STILL_SPEED := 0.5
 ## Height above the commander's feet tested against the claw boxes.
 const BODY_MID_HEIGHT := 0.9
 
@@ -1335,6 +1337,8 @@ func _spawn_phantom_hit(step: Dictionary) -> void:
 			var centre := cmd.global_position if cmd != null else _phantom_target
 			var ang := _combo_base_angle + TAU * float(step.ghost) / 5.0 * 2.0
 			look = -Vector3(cos(ang), 0.0, sin(ang))
+			if step.get("block_run", false):
+				look = _facing_run(cmd, look)
 			var box := _claw_box(step.clip)
 			at = centre - look * box.center.z * _centipede_scale()
 			# The first pair plays slower, so it strikes later after it appears.
@@ -1373,6 +1377,19 @@ func _report_phantom_hit(hit: Dictionary, phantom: NecroPhantom) -> void:
 			_report_hit_area(&"claw", box.size.z * sc, box.size.x * sc, Transform3D(xf.basis.orthonormalized(), Vector3(xf.origin.x, global_position.y, xf.origin.z)))
 		&"slam":
 			_report_ring(&"slam", _phantom_target, float(hit.radius))
+
+
+## A blocking phantom (the second of each pair, the heavy one) stands ahead of a running commander,
+## facing back at it, so the long side of its wide claw box lies square across the way it runs. A
+## commander standing still keeps fallback.
+func _facing_run(cmd: Node3D, fallback: Vector3) -> Vector3:
+	var body := cmd as CharacterBody3D
+	if body == null:
+		return fallback
+	var run := Vector3(body.velocity.x, 0.0, body.velocity.z)
+	if run.length() < STILL_SPEED:
+		return fallback
+	return -run.normalized()
 
 
 func _claw_box(clip: StringName) -> HitShape:

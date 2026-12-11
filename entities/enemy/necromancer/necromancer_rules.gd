@@ -79,6 +79,8 @@ static func combo_schedule(d: NecromancerBossData) -> Array[Dictionary]:
 			"damage": d.combo_heavy_damage if heavy else d.combo_light_damage,
 			"window": window,
 			"speed_mult": _combo_speed_mult(i, d),
+			# The second hit of each pair and the heavy one swing square across a running commander's way.
+			"block_run": i == 1 or i == 3 or i == 4,
 		})
 	return steps
 

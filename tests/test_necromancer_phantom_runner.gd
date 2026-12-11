@@ -30,6 +30,7 @@ func _ready() -> void:
 	await test_p10_heavy_warning_covers_hitbox()
 	await test_p11_first_pair_slower()
 	await test_p12_heavy_swings_slower()
+	await test_p13_heavy_across_the_run()
 
 	print("=======================================================")
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -255,6 +256,35 @@ func test_p12_heavy_swings_slower() -> void:
 	var mid := (heavy_window.x + heavy_window.y) * 0.5
 	assert_true(absf(mid / heavy_speed - (d.combo_hit_lead + d.combo_heavy_extra_lead)) < 0.001, "P12 the heavy strike lands 0.3 s later than the others'")
 	assert_true(heavy_speed < light_speed, "P12 and swings slower than the second pair (%.2f vs %.2f)" % [heavy_speed, light_speed])
+
+
+## The heavy phantom stands ahead of a running commander: the long side of its claw box lies square
+## across the way the commander is going.
+func test_p13_heavy_across_the_run() -> void:
+	var boss := await _spawn_boss()
+	_place_commander(Vector3(0, 0, 6))
+	_commander.velocity = Vector3(5, 0, 0)
+	_shapes.clear()
+	boss.start_action(NecromancerBrain.PHANTOM_COMBO)
+	for i in 400:
+		boss._physics_process(STEP)
+		if _shapes.size() >= 5:
+			break
+	_commander.velocity = Vector3.ZERO
+	var heavy: Array = _shapes[4] if _shapes.size() >= 5 else []
+	var fwd: Vector3 = heavy[1] if heavy.size() > 0 else Vector3.ZERO
+	# The box is laid along forward; its width (the long side) is square to forward.
+	assert_true(heavy.size() > 0 and absf(absf(fwd.dot(Vector3(1, 0, 0))) - 1.0) < 0.01 and heavy[4] > heavy[2],
+			"P13 the long side of the heavy box lies square across the run (%s)" % str(fwd))
+	for k in [1, 3]:
+		var f: Vector3 = _shapes[k][1] if _shapes.size() > k else Vector3.ZERO
+		assert_true(absf(absf(f.dot(Vector3(1, 0, 0))) - 1.0) < 0.01, "P13 so does the second hit of pair %d (%s)" % [(k + 1) / 2, str(f)])
+	assert_true(_shapes.size() >= 5, "P13 five warnings")
+	var phantoms := get_tree().get_nodes_in_group(&"necro_phantom")
+	var last: Node3D = phantoms[phantoms.size() - 1] if not phantoms.is_empty() else null
+	assert_true(last != null and last.global_position.x > _commander.global_position.x + 1.0
+			and absf(last.global_position.z - _commander.global_position.z) < 0.5, "P13 standing ahead of the commander on its path")
+	_clear(boss)
 
 
 func _live_count(group: StringName) -> int:
