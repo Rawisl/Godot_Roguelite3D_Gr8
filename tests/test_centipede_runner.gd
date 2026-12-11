@@ -491,6 +491,7 @@ func test_tc1_brain_scores() -> void:
 	cmd.global_position = Vector3(0.0, 0.0, BOSS_DATA.body(5.2))
 	boss.spawn_wave = 10
 	assert_true(boss.choose_attack() == CentipedeBrain.CHASE, "First appearance has no roll: CHASE")
+	assert_true(boss.build_situation().dash_unlocked, "First appearance already has the dash")
 	cmd.global_position = Vector3(0.0, 0.0, -2.0)
 	assert_true(boss.choose_attack() == CentipedeBrain.FACE, "Commander behind: FACE")
 	_free_all([cmd, boss])

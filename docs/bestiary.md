@@ -268,7 +268,7 @@ Kháng: mỗi boss kháng một loại sát thương. Loại bị kháng nhận 
 | Combo | 10 nhát × 4 + nhát cuối 12 | Chuỗi 11 nhát vừa chém vừa bước tới, hai lưỡi hái thay nhau vung, nhát cuối vung cả hai lưỡi cùng lúc và hất văng. Chủ yếu dùng khi máu dưới 50%. Hồi 8 s; Chỉ huy chạy xa quá 2.6 m thì chuỗi bị hủy | Lần 1 |
 | Phun độc | 3 mỗi 0.3 s trong 3 s | Phun tia độc hình quạt (góc 40°) về phía trước, để lại vũng độc bán kính 3 m (4 mỗi 0.5 s, tồn tại 5 s). Đứng trong vũng bị làm chậm 40% (tối đa 3 s sau khi rời vũng). Hồi 30 s | Lần 1 |
 | Lăn | 30, hất văng 4 m | Cuộn tròn lăn thẳng tới (tối đa ~21 m, 11 m/s). Hồi 30 s | Lần 2 |
-| Nhảy né (Dash) | — | Nhảy sang trái, phải hoặc tới trước để đổi vị trí; sau khi nhảy ưu tiên quay mặt, phun độc, lăn. Hồi 20 s | Lần 2 |
+| Nhảy né (Dash) | — | Nhảy sang trái, phải hoặc tới trước để đổi vị trí; sau khi nhảy ưu tiên quay mặt, phun độc, lăn. Hồi 20 s | Lần 1 |
 | Lăn đuổi | 26 | Lăn bám theo Chỉ huy trong 4.5 s, bẻ lái gắt hơn, dừng ngay sau khi trúng. Dùng chung hồi 30 s với Lăn | Lần 3 |
 
 - **Chiến thuật:**
