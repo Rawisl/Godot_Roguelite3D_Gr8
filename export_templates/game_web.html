@@ -74,10 +74,46 @@ body {
 	display: none;
 }
 
+/* Drawn like the Boot screen's ProgressBar (default theme colours, same place and size), which
+   picks up at the same value once the game starts, so the bar seems to carry on. */
 #status-progress {
 	bottom: 10%;
 	width: 50%;
 	margin: 0 auto;
+	height: 20px;
+	border: 0;
+	border-radius: 3px;
+	-webkit-appearance: none;
+	appearance: none;
+	background-color: #2a2f3a;
+}
+
+#status-progress::-webkit-progress-bar {
+	background-color: #2a2f3a;
+	border-radius: 3px;
+}
+
+#status-progress::-webkit-progress-value {
+	background-color: #3f7fd0;
+	border-radius: 3px;
+}
+
+#status-progress::-moz-progress-bar {
+	background-color: #3f7fd0;
+	border-radius: 3px;
+}
+
+/* Under the bar, like the Boot screen's StatusLabel (same colour, size and place), which takes
+   over the line once the game starts. */
+#gr8-status-text {
+	position: absolute;
+	left: 0;
+	right: 0;
+	text-align: center;
+	color: #a8a8a8;
+	font-family: 'Open Sans', 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	font-weight: 600;
+	display: none;
 }
 
 #status-notice {
@@ -207,6 +243,7 @@ body {
 		<div id="status">
 			<img id="status-splash" class="$GODOT_SPLASH_CLASSES" src="$GODOT_SPLASH" alt="">
 			<progress id="status-progress"></progress>
+			<div id="gr8-status-text"></div>
 			<div id="status-notice"></div>
 		</div>
 
@@ -281,21 +318,115 @@ const engine = new Engine(GODOT_CONFIG);
 	const statusOverlay = document.getElementById('status');
 	const statusProgress = document.getElementById('status-progress');
 	const statusNotice = document.getElementById('status-notice');
+	const statusText = document.getElementById('gr8-status-text');
+	// The page tells the first steps of the loading the Boot screen goes on with, the same lines and
+	// bar marks as Boot's desktop steps: the download fills the loading line's share, the compiling
+	// line runs a set time, and the shading line creeps towards its mark until the engine starts.
+	// Boot picks the bar up from the last value (window.gr8BootProgress), still on the shading line.
+	const TEXT_LOADING = 'Đang nạp tài nguyên';
+	const TEXT_COMPILE = 'Đang biên dịch';
+	const TEXT_SHADING = 'Đang đổ bóng';
+	const LOADING_MARK = 30;
+	const COMPILE_MARK = 50;
+	const SHADING_MARK = 90;
+	const COMPILE_MS = 2000;
+	// The bar stands still this long before the next line goes up.
+	const PAUSE_MS = 1000;
+	// While shading, each tick closes this share of the gap to SHADING_MARK, so the bar slows.
+	const SHADING_STEP = 0.015;
+	const TICK_MS = 50;
 
 	let initializing = true;
 	let statusMode = '';
+	// 'loading' (download), 'pause', 'compile', 'shading'.
+	let step = 'loading';
+	let stepStart = 0;
+	let stepFrom = 0;
+	let afterPause = null;
+	let tickTimer = null;
+	statusProgress.max = 100;
+	statusProgress.value = 0;
+	window.gr8BootProgress = 0;
+
+	function setProgress(value) {
+		statusProgress.value = value;
+		window.gr8BootProgress = value;
+	}
+
+	function enterStep(name, text) {
+		step = name;
+		stepStart = performance.now();
+		stepFrom = statusProgress.value;
+		if (text) {
+			statusText.textContent = text;
+		}
+	}
+
+	function pauseThen(next) {
+		afterPause = next;
+		enterStep('pause');
+	}
+
+	function tick() {
+		const elapsed = performance.now() - stepStart;
+		if (step === 'pause') {
+			if (elapsed >= PAUSE_MS) {
+				afterPause();
+			}
+		} else if (step === 'compile') {
+			const t = Math.min(elapsed / COMPILE_MS, 1);
+			setProgress(stepFrom + (COMPILE_MARK - stepFrom) * t);
+			if (t >= 1) {
+				pauseThen(() => enterStep('shading', TEXT_SHADING));
+			}
+		} else if (step === 'shading') {
+			setProgress(statusProgress.value + (SHADING_MARK - statusProgress.value) * SHADING_STEP);
+		}
+	}
+
+	// The download is in (the last progress call does not always report every byte, so from 99%).
+	function downloadDone() {
+		if (step !== 'loading') {
+			return;
+		}
+		setProgress(LOADING_MARK);
+		pauseThen(() => enterStep('compile', TEXT_COMPILE));
+		tickTimer = setInterval(tick, TICK_MS);
+	}
+
+	function stopTicks() {
+		clearInterval(tickTimer);
+		tickTimer = null;
+	}
+
+	// Height follows the game's stretch (1920x1080 base, canvas_items, expand) like the Boot bar's 20 units.
+	function sizeProgress() {
+		const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+		statusProgress.style.height = (20 * scale) + 'px';
+		statusProgress.style.borderRadius = (3 * scale) + 'px';
+		// Boot's StatusLabel: font size 28, 12 units under the bar's bottom at 90% of the height.
+		statusText.style.fontSize = (28 * scale) + 'px';
+		statusText.style.top = 'calc(90% + ' + (12 * scale) + 'px)';
+	}
+	sizeProgress();
+	window.addEventListener('resize', sizeProgress);
 
 	function setStatusMode(mode) {
 		if (statusMode === mode || !initializing) {
 			return;
 		}
 		if (mode === 'hidden') {
+			stopTicks();
 			statusOverlay.remove();
 			initializing = false;
 			return;
 		}
 		statusOverlay.style.visibility = 'visible';
 		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusText.style.display = mode === 'progress' ? 'block' : 'none';
+		if (mode === 'progress' && statusText.textContent === '') {
+			statusText.textContent = TEXT_LOADING;
+		}
 		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
 		statusMode = mode;
 	}
@@ -375,11 +506,12 @@ const engine = new Engine(GODOT_CONFIG);
 			},
 			'onProgress': function (current, total) {
 				if (current > 0 && total > 0) {
-					statusProgress.value = current;
-					statusProgress.max = total;
-				} else {
-					statusProgress.removeAttribute('value');
-					statusProgress.removeAttribute('max');
+					if (step === 'loading') {
+						setProgress(Math.max(statusProgress.value, Math.min(current / total, 1) * LOADING_MARK));
+					}
+					if (current >= total * 0.99) {
+						downloadDone();
+					}
 				}
 			},
 		}).then(() => {

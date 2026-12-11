@@ -3,6 +3,8 @@ extends Node
 ## Automated test runner verifying the interrupted run recovery through the real Boot screen:
 ## - the notice is still on screen once the main menu has faded in, not closed by the fade
 ## - no notice appears when no run was left in progress
+## - Boot cuts to the main menu: no fade and no loading spinner in between, and the cut is used up
+## - the boot bar shows at start_percent, then fills over fill_seconds, and the menu waits for it
 ## Writes only under user://test_save_recovery/, the real save is put back afterwards.
 
 const TEST_DIR := "user://test_save_recovery"
@@ -16,6 +18,9 @@ var passes: int = 0
 var fails: int = 0
 
 var _recovered: int = 0
+## Set by _wait_main_menu when the screen fade or the loading spinner showed on the way to the menu.
+var _fade_seen := false
+var _spinner_seen := false
 
 
 func _ready() -> void:
@@ -35,6 +40,7 @@ func _ready() -> void:
 
 	await test_boot_shows_notice_after_fade()
 	await test_boot_without_flag_no_notice()
+	await test_boot_bar_fills_before_menu()
 
 	EventBus.run_recovered.disconnect(_on_run_recovered)
 	ScreenManager.close_all_dialogs()
@@ -103,19 +109,31 @@ func test_boot_without_flag_no_notice() -> void:
 	assert_true(reached, "main menu reached")
 	assert_true(_notices_in_holder().is_empty() and _pending_notices().is_empty(), "no notice")
 	assert_true(_recovered == 0, "run_recovered not sent")
+	assert_true(not _fade_seen, "no fade between boot and the main menu")
+	assert_true(not _spinner_seen, "no loading spinner before the main menu")
+	assert_true(not ScreenManager._cut_next_change, "the cut is used up, the next change fades")
 
 
-func _start_boot() -> void:
+func _start_boot(fill_seconds: float = 0.0) -> Node:
 	var boot := (load("res://ui/screens/boot.tscn") as PackedScene).instantiate()
+	var quarter := fill_seconds * 0.25
+	var steps: Array[float] = [quarter, quarter, quarter, quarter]
+	boot.step_seconds = steps
+	boot.step_pause_seconds = 0.0
 	get_tree().root.add_child(boot)
 	get_tree().current_scene = boot
+	return boot
 
 
 ## Waits for the main menu to be the current screen and the fade to be over. False when it never gets there.
 func _wait_main_menu() -> bool:
 	var menu_path: String = GameState.SCENES[GameState.AppState.MAIN_MENU]
+	_fade_seen = false
+	_spinner_seen = false
 	for i in 600:
 		await get_tree().process_frame
+		_fade_seen = _fade_seen or ScreenManager._fade.visible
+		_spinner_seen = _spinner_seen or ScreenManager.is_loading_shown()
 		if _menu_ready(menu_path):
 			for j in 2:
 				await get_tree().process_frame
@@ -146,6 +164,49 @@ func _pending_notices() -> Array:
 		if node.get("_title_key") == TITLE_KEY:
 			found.append(node)
 	return found
+
+
+func test_boot_bar_fills_before_menu() -> void:
+	print("\n[CASE] test_boot_bar_fills_before_menu")
+	ScreenManager.close_all_dialogs()
+	await get_tree().process_frame
+	GameState.current = GameState.AppState.BOOT
+	SaveManager._recovery_checked = false
+	_clear_test_dir()
+	SaveManager.set_repository(LocalSaveRepository.new(TEST_PATH))
+	SaveManager.load_save()
+	var fill := 1.0
+	var boot := _start_boot(fill)
+	var bar := boot.get_node("%ProgressBar") as ProgressBar
+	var determinate := not bar.indeterminate
+	var max_value := bar.max_value
+	var visible_at_start := bar.is_visible_in_tree()
+	var start_value := bar.value
+	var start_percent: float = boot.start_percent
+	# Every value the bar takes, so the last one before the scene change is not missed.
+	var values: Array[float] = []
+	bar.value_changed.connect(func(value: float) -> void: values.append(value))
+	var fade_during_boot := false
+	# Frame time the tween counted while Boot was up: the first frame after loading Boot can be
+	# long, so wall clock time would be off by it.
+	var boot_time := 0.0
+	while is_instance_valid(bar) and GameState.current == GameState.AppState.BOOT:
+		fade_during_boot = fade_during_boot or ScreenManager._fade.visible
+		await get_tree().process_frame
+		boot_time += get_process_delta_time()
+	var last_value: float = values.back() if not values.is_empty() else 0.0
+	var never_back := true
+	for i in range(1, values.size()):
+		never_back = never_back and values[i] >= values[i - 1]
+	var reached := await _wait_main_menu()
+	assert_true(reached, "main menu reached after the bar")
+	assert_true(determinate, "boot bar shows real progress")
+	assert_true(never_back, "boot bar never moves back")
+	assert_true(is_equal_approx(last_value, max_value), "boot bar full before the menu")
+	assert_true(visible_at_start, "boot bar shown from the start")
+	assert_true(is_equal_approx(start_value, start_percent) and is_equal_approx(start_percent, 0.0), "boot bar starts at 0 outside the web build")
+	assert_true(boot_time >= fill - 0.05, "menu waits for fill_seconds")
+	assert_true(not fade_during_boot and not _fade_seen, "no fade after the bar")
 
 
 func _disk(section: StringName) -> Dictionary:
