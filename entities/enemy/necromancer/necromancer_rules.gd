@@ -58,7 +58,8 @@ static func star_homes(dist_to_target: float, angle_to_target_deg: float, d: Nec
 
 
 ## The five hits of the phantom combo: {ghost, clip, appear, damage, window}. Phantoms appear
-## combo_interval apart after the windup, the fifth combo_heavy_delay after the fourth. Hits 1 to 4
+## in a 2-2-1 beat after the windup: hits 1 and 2 combo_pair_inner_delay apart, combo_pair_delay later
+## hits 3 and 4 the same way, the fifth combo_heavy_delay after the fourth. Hits 1 to 4
 ## alternate LA1 and LA2, the fifth is LA3 and hits harder. Each phantom strikes combo_hit_lead after
 ## it appears and stands at its own spot around the commander (ghost is its index).
 static func combo_schedule(d: NecromancerBossData) -> Array[Dictionary]:
@@ -66,7 +67,10 @@ static func combo_schedule(d: NecromancerBossData) -> Array[Dictionary]:
 	for i in 5:
 		var heavy := i == 4
 		var clip: StringName = CLIP_LA3 if heavy else (CLIP_LA1 if i % 2 == 0 else CLIP_LA2)
-		var appear := d.combo_windup + d.combo_interval * float(mini(i, 3)) + (d.combo_heavy_delay if heavy else 0.0)
+		var inner := d.combo_pair_inner_delay
+		var offsets := [0.0, inner, inner + d.combo_pair_delay, inner * 2.0 + d.combo_pair_delay,
+				inner * 2.0 + d.combo_pair_delay + d.combo_heavy_delay]
+		var appear := d.combo_windup + float(offsets[i])
 		var window: Vector2 = d.combo_hit_window_la3 if heavy else (d.combo_hit_window_la1 if clip == CLIP_LA1 else d.combo_hit_window_la2)
 		steps.append({
 			"ghost": i,
@@ -74,6 +78,7 @@ static func combo_schedule(d: NecromancerBossData) -> Array[Dictionary]:
 			"appear": appear,
 			"damage": d.combo_heavy_damage if heavy else d.combo_light_damage,
 			"window": window,
+			"speed_mult": d.combo_first_pair_speed if i < 2 else 1.0,
 		})
 	return steps
 

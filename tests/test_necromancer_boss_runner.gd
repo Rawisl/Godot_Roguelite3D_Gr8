@@ -1,7 +1,8 @@
 extends Node3D
 
 ## Automated runner for the Necromancer's body and spells (a floor, a stand-in commander and Fortress):
-## - stage 1 ends in a fall into a black hole, 2 s gone, a descent at the map centre and a column rain;
+## - stage 1 ends in a fall into a black hole, 0.5 s gone, a drop from a portal to half height in a
+##   T-pose, a pillar after 2 s, a 24-column rain, and the last stretch down at 70% of the columns;
 ##   no damage until it lands; stage 2's death is final
 ## - no Enrage, no structure targets, no core; a step back stays within 6 m and waits 20 s
 ## - every move has a windup and starts its cooldown; rising cancels every move
@@ -12,7 +13,7 @@ extends Node3D
 ## - the star rain throws 15 stars over its cast at 1.4 times the commander's speed; they fly straight
 ##   only inside 2 m of the commander and heading at it, then fade out
 ## - the black hole waits 1.2 s, lands in the band clear of walls, its blast pushes by its radius; the
-##   vortex pulls after its windup; the bubble blocks every side for 2 s
+##   vortex pulls after its windup; the bubble halves every hit for 6 s
 ## - the last shield in stage 2 at 50%: once, 90% less damage, nothing else meanwhile, then the 100/70/30 blast
 
 const NECRO_SCENE: PackedScene = preload("res://entities/enemy/necromancer/necromancer.tscn")
@@ -26,6 +27,7 @@ class FakeCommander extends CharacterBody3D:
 	var is_dead := false
 	var last_info: DamageInfo = null
 	var pull_calls: Array = []
+	var slows: int = 0
 
 	func _init() -> void:
 		add_to_group(&"commander")
@@ -48,8 +50,17 @@ class FakeCommander extends CharacterBody3D:
 		last_info = info
 		health.take_damage(info)
 
+	var strong_pulls: Array = []
+
 	func apply_pull(toward: Vector3, speed: float, duration: float) -> void:
 		pull_calls.append([toward, speed, duration])
+
+	func apply_strong_pull(toward: Vector3, speed: float, duration: float) -> void:
+		strong_pulls.append([toward, speed, duration])
+
+	func apply_slow_status() -> bool:
+		slows += 1
+		return true
 
 	func get_move_speed() -> float:
 		return 6.0
@@ -164,11 +175,15 @@ func test_n1_phase1_death_starts_stage_change() -> void:
 
 func test_n2_no_damage_until_landing() -> void:
 	var boss := await _killed_once()
-	var d := boss._nd()
-	assert_eq(boss.take_damage(DamageInfo.new(50, Enums.DamageType.PHYSICAL)), 0, "N2 no damage while it sinks")
-	_step(boss, d.revive_fall_time + d.revive_hidden_time + d.revive_descent_time - 0.1)
-	assert_eq(boss.take_damage(DamageInfo.new(50, Enums.DamageType.PHYSICAL)), 0, "N2 none until it lands")
-	_step(boss, 0.2)
+	_place_commander(Vector3(0, 0, 300))
+	var hurt_in_air := false
+	for i in 3000:
+		if boss.revive_step == Necromancer.ReviveStep.NONE:
+			break
+		if boss.take_damage(DamageInfo.new(50, Enums.DamageType.PHYSICAL)) > 0:
+			hurt_in_air = true
+		boss._physics_process(STEP)
+	assert_true(not hurt_in_air, "N2 no damage from the fall until it lands")
 	assert_true(boss.take_damage(DamageInfo.new(50, Enums.DamageType.PHYSICAL)) > 0, "N2 hurt again once it landed")
 	_clear(boss)
 
@@ -258,9 +273,10 @@ func test_n7b_laser_from_front_to_target() -> void:
 	var origin := boss._cast_point()
 	assert_true((origin - boss.global_position).dot(boss._facing()) > 0.5, "N7 the beam starts in front of the boss")
 	var to_target := origin.distance_to(_commander.global_position + Vector3.UP)
-	var want := clampf(to_target + NecroBeam.OVERSHOOT, d.staff_laser_min_length, d.staff_laser_range)
+	var flat_to_target := Vector2(_commander.global_position.x - origin.x, _commander.global_position.z - origin.z).length()
+	var want := clampf(flat_to_target + d.staff_laser_overshoot, d.staff_laser_min_length, d.staff_laser_range)
 	assert_true(beam != null and absf(beam.beam_length() - want) < 0.2,
-			"N7 and runs to the target, 10-15 m long (%.1f m)" % (beam.beam_length() if beam != null else -1.0))
+			"N7 and runs 5 m past the target (%.1f m)" % (beam.beam_length() if beam != null else -1.0))
 	assert_true(beam != null and is_equal_approx(beam.width, 4.0), "N7 the beam is 4 m wide (2 m radius)")
 	assert_true(_shapes.size() == 1 and is_equal_approx(_shapes[0][4], d.staff_laser_width), "N7 its warning box shows at the lock")
 	_clear(boss)
@@ -284,7 +300,7 @@ func test_n7c_laser_length_and_reach() -> void:
 			if s is NecroBeam:
 				lengths.append((s as NecroBeam).beam_length())
 	assert_true(lengths.size() == 2 and is_equal_approx(lengths[0], d.staff_laser_min_length), "N7 at least 10 m long on a close commander")
-	assert_true(lengths.size() == 2 and is_equal_approx(lengths[1], d.staff_laser_range), "N7 at most 15 m long")
+	assert_true(lengths.size() == 2 and is_equal_approx(lengths[1], d.staff_laser_range), "N7 at most 17 m long (12 m reach + 5 m)")
 	_clear(boss)
 
 
@@ -574,25 +590,47 @@ func test_n18_teleport_blast_pushes_by_radius() -> void:
 func test_n19_vortex_pulls_after_windup() -> void:
 	var boss := await _spawn_boss()
 	var d := boss._nd()
-	_place_commander(Vector3(0, 0, 18))
+	_place_commander(Vector3(0, 0, 9))
 	_rings.clear()
 	boss.start_action(NecromancerBrain.VORTEX)
 	assert_true(_rings.size() == 1 and is_equal_approx(_rings[0][1], d.vortex_radius) and is_equal_approx(_rings[0][2], d.vortex_windup),
 			"N19 the pull's reach shows as a warning ring for the windup")
 	_step(boss, d.vortex_windup - 0.05)
-	assert_eq(_commander.pull_calls.size(), 0, "N19 no pull during the windup")
+	assert_eq(_commander.strong_pulls.size(), 0, "N19 no strong pull during the windup")
+	assert_true(_commander.pull_calls.size() > 10 and _commander.pull_calls.all(func(c): return is_equal_approx(c[1], d.vortex_windup_pull_speed)),
+			"N19 a gentle pull all through the windup")
+	assert_true(_commander.slows >= 2, "N19 and a slow")
 	_step(boss, 0.1)
-	assert_eq(_commander.pull_calls.size(), 1, "N19 then the vortex pulls once")
-	if _commander.pull_calls.size() == 1:
-		var call: Array = _commander.pull_calls[0]
-		assert_true(_flat(call[0], boss.global_position) < 0.01 and call[1] == d.vortex_pull_speed and call[2] == d.vortex_duration,
-				"N19 toward the boss at the vortex speed for its duration")
-	boss.cancel_all_moves()
-	_commander.pull_calls.clear()
+	assert_eq(_commander.strong_pulls.size(), 1, "N19 then one strong pull, which a dodge cannot escape")
+	if _commander.strong_pulls.size() == 1:
+		var call: Array = _commander.strong_pulls[0]
+		var travel: float = call[1] * call[2] * 0.5
+		assert_true(is_equal_approx(call[1], d.vortex_pull_speed) and absf(travel - (9.0 - d.vortex_stop_distance)) < 0.05,
+				"N19 fast, bringing it to 2 m from the boss (%.1f m)" % travel)
+	# The fake commander does not move: put it where the pull would.
+	_place_commander(Vector3(0, 0, d.vortex_stop_distance))
+	_rings.clear()
+	_step(boss, (_commander.strong_pulls[0][2] if _commander.strong_pulls.size() == 1 else 0.5) + d.vortex_slam_delay + 0.05)
+	assert_eq(boss.current_action, NecromancerBrain.PHANTOM_SLAM, "N19 a caught commander gets the slam 0.5 s later")
+	assert_true(_rings.size() == 1 and is_equal_approx(_rings[0][1], d.slam_large_radius), "N19 the wide one, though it stands close")
+	_clear(boss)
+	boss = await _spawn_boss()
+	boss.cooldowns[NecromancerBrain.PHANTOM_SLAM] = 99.0
+	_place_commander(Vector3(0, 0, 9))
+	boss.start_action(NecromancerBrain.VORTEX)
+	_step(boss, d.vortex_windup + 0.05)
+	_place_commander(Vector3(0, 0, d.vortex_stop_distance))
+	_step(boss, 1.5)
+	assert_eq(boss.current_action, NecromancerBrain.PHANTOM_SLAM, "N19 whatever the slam's cooldown")
+	_clear(boss)
+	boss = await _spawn_boss()
+	_place_commander(Vector3(0, 0, 9))
 	boss.start_action(NecromancerBrain.VORTEX)
 	_place_commander(Vector3(0, 0, d.vortex_radius + 2.0))
-	_step(boss, d.vortex_windup + 0.1)
-	assert_eq(_commander.pull_calls.size(), 0, "N19 a commander that left the ring is not pulled")
+	var calls_before := _commander.pull_calls.size()
+	_step(boss, d.vortex_windup + 1.5)
+	assert_true(_commander.strong_pulls.is_empty() and _commander.pull_calls.size() == calls_before, "N19 a commander outside the ring is not pulled")
+	assert_true(boss.current_action != NecromancerBrain.PHANTOM_SLAM, "N19 and gets no slam")
 	_clear(boss)
 
 
@@ -607,15 +645,16 @@ func test_n20_bubble_blocks_every_side() -> void:
 	var back := Node3D.new()
 	add_child(back)
 	back.global_position = Vector3(0, 0, -5)
-	assert_eq(boss.take_damage(DamageInfo.new(40, Enums.DamageType.PHYSICAL, front)), 0, "N20 the bubble blocks a hit from the front")
-	assert_eq(boss.take_damage(DamageInfo.new(40, Enums.DamageType.PHYSICAL, back)), 0, "N20 and from behind")
-	assert_eq(boss.take_damage(DamageInfo.new(40, Enums.DamageType.PHYSICAL)), 0, "N20 and a hit through the body")
-	_step(boss, d.shield_duration)
-	assert_true(boss.take_damage(DamageInfo.new(40, Enums.DamageType.PHYSICAL, back)) > 0, "N20 it lasts 2 s")
+	assert_eq(boss.take_damage(DamageInfo.new(40, Enums.DamageType.PHYSICAL, front)), 20, "N20 the bubble halves a hit from the front")
+	assert_eq(boss.take_damage(DamageInfo.new(40, Enums.DamageType.PHYSICAL, back)), 20, "N20 and from behind")
+	assert_eq(boss.take_damage(DamageInfo.new(40, Enums.DamageType.MAGIC)), 20, "N20 and a hit with no source")
+	_step(boss, d.shield_duration - 0.3)
+	assert_eq(boss.take_damage(DamageInfo.new(40, Enums.DamageType.PHYSICAL, back)), 20, "N20 still up near 6 s")
+	_step(boss, 0.4)
+	assert_eq(boss.take_damage(DamageInfo.new(40, Enums.DamageType.PHYSICAL, back)), 40, "N20 gone after 6 s")
 	front.queue_free()
 	back.queue_free()
 	_clear(boss)
-#endregion
 
 
 func test_n20b_poison_cloud() -> void:
@@ -624,7 +663,8 @@ func test_n20b_poison_cloud() -> void:
 	_rings.clear()
 	boss.start_action(NecromancerBrain.POISON_CLOUD)
 	assert_eq(boss.cooldowns[NecromancerBrain.POISON_CLOUD], d.cloud_cooldown, "N20 the cloud starts its cooldown")
-	assert_true(_rings.size() == 1 and is_equal_approx(_rings[0][2], d.cloud_windup), "N20 a ring shows where the cloud gathers for its windup")
+	assert_true(_rings.size() == 1 and is_equal_approx(_rings[0][2], d.cloud_windup) and _flat(_rings[0][0], _commander.global_position) < 0.01,
+			"N20 a ring shows on the commander's spot for the windup")
 	_step(boss, d.cloud_windup - 0.05)
 	assert_true(boss._spells.filter(func(s): return s is NecroCloud).is_empty(), "N20 no cloud during the windup")
 	_step(boss, 0.1)
@@ -633,7 +673,9 @@ func test_n20b_poison_cloud() -> void:
 	var cloud: NecroCloud = clouds[0] if clouds.size() == 1 else null
 	assert_true(cloud != null and is_equal_approx(cloud.speed, 6.0 * d.cloud_speed_mult), "N20 it drifts at 70% of the commander's base speed")
 	assert_true(cloud != null and cloud._sheets.size() >= 2 and cloud._sheets[0].position.y >= d.cloud_height - 0.2, "N20 layered sheets 4 m up")
+	assert_true(_flat(cloud.global_position, Vector3(0, 0, 10)) < 0.2, "N20 the cloud starts over where the commander stood")
 	var start := cloud.global_position
+	_place_commander(Vector3(8, 0, 10))
 	var rings_before := _rings.size()
 	_step(boss, 1.0)
 	assert_true(_flat(cloud.global_position, _commander.global_position) < _flat(start, _commander.global_position) - 2.0, "N20 toward the commander")
@@ -642,14 +684,17 @@ func test_n20b_poison_cloud() -> void:
 	var trails: Array = boss._spells.filter(func(s): return s is NecroPoisonTrail)
 	assert_eq(trails.size(), 1, "N20 the poison is one trail")
 	var trail: NecroPoisonTrail = trails[0] if trails.size() == 1 else null
-	assert_true(trail != null and trail.spot_count() >= 2 and trail.get_child_count() == 1, "N20 every drip widens the same single mesh")
+	assert_true(trail != null and trail.spot_count() >= 2 and trail.find_children("*", "MeshInstance3D", false, false).size() == 1,
+			"N20 every drip widens the same single mesh")
+	assert_true(trail != null and trail.find_children("*", "CPUParticles3D", false, false).size() == trail.spot_count(), "N20 purple smoke rises from it")
 	# A commander standing where many discs overlap takes one tick per interval, like a burn.
 	_place_commander(start + (cloud.global_position - start) * 0.5)
 	_commander.health.hp = _commander.health.max_hp
 	_step(boss, d.cloud_tick_interval * 4.0 + 0.01)
 	var lost := _commander.health.max_hp - _commander.health.hp
 	var tick := boss._scale_attack_damage(d.cloud_tick_damage)
-	assert_true(lost >= tick * 3 and lost <= tick * 5, "N20 one tick every 0.5 s however many discs overlap (%d)" % lost)
+	assert_true(lost >= tick * 3 and lost <= tick * 5, "N20 one tick every 0.7 s however many discs overlap (%d)" % lost)
+	assert_true(_commander.slows >= 3, "N20 each tick slows the commander (%d)" % _commander.slows)
 	_step(boss, d.cloud_duration + d.cloud_drip_time)
 	assert_true(not is_instance_valid(cloud) or cloud.is_queued_for_deletion(), "N20 the cloud is gone after 3 s and its last drip")
 	_clear(boss)
@@ -717,32 +762,46 @@ func test_n25_stage_change_sequence() -> void:
 	_step(boss, d.revive_fall_time + 0.05)
 	assert_eq(boss.revive_step, Necromancer.ReviveStep.HIDDEN, "N25 after the fall it is gone")
 	assert_true(not boss.get_node("Model").visible and not boss.can_be_targeted(), "N25 unseen and not a target")
+	var died_at := boss.global_position
 	_step(boss, d.revive_hidden_time)
-	assert_eq(boss.revive_step, Necromancer.ReviveStep.DESCENT, "N25 2 s later it comes down")
-	var centre := (_fortress.global_position + _spawn_marker.global_position) * 0.5
-	assert_true(_flat(boss.global_position, centre) < 0.1, "N25 at the map centre")
-	assert_true(boss.get_node("Model").position.y > d.revive_descent_height * 0.9, "N25 from high above")
+	assert_eq(boss.revive_step, Necromancer.ReviveStep.DESCENT, "N25 0.5 s later it comes back")
+	assert_true(_flat(boss.global_position, died_at) < 0.01, "N25 where it fell")
+	assert_eq(boss.anim_player.current_animation, String(Necromancer.CLIP_T_POSE), "N25 in a T-pose")
+	var portals := boss._spells.filter(func(s): return s is NecroRing and (s as Node3D).global_position.y > d.revive_descent_height)
+	assert_eq(portals.size(), 1, "N25 out of a portal in the sky")
+	assert_true(_rings.any(func(r): return is_equal_approx(r[1], d.revive_beam_radius) and is_equal_approx(r[2], d.revive_beam_windup)),
+			"N25 the pillar's warning ring shows for its 2 s windup")
 	_place_commander(boss.global_position + Vector3(3, 0, 0))
 	_step(boss, d.revive_descent_time + 0.05)
-	assert_eq(boss.revive_step, Necromancer.ReviveStep.STRIKE, "N25 it lands and raises its staff")
-	assert_true(_rings.any(func(r): return is_equal_approx(r[1], d.revive_strike_radius)), "N25 the 10 m ring shows as a warning")
-	var hp := _commander.health.hp
-	_step(boss, d.revive_strike_windup - 0.05)
-	assert_eq(_commander.health.hp, hp, "N25 nothing during the windup")
+	var model := boss.get_node("Model") as Node3D
+	assert_eq(boss.revive_step, Necromancer.ReviveStep.HOVER, "N25 it stops halfway down")
+	assert_true(absf(model.position.y - d.revive_descent_height * 0.5) < 0.1, "N25 hanging at half the height")
+	_step(boss, d.revive_beam_windup - d.revive_descent_time - 0.1)
+	assert_eq(_commander.health.hp, _commander.health.max_hp, "N25 nothing during the pillar's windup")
+	_step(boss, d.revive_beam_extend_time + 0.15)
+	assert_eq(_commander.health.max_hp - _commander.health.hp, boss._scale_attack_damage(d.revive_beam_damage), "N25 the pillar hits a commander inside its ring")
+	_place_commander(Vector3(0, 0, 300))
 	var most_at_once := 0
-	for i in 600:
+	var landing_at := -1
+	for i in 1200:
 		boss._physics_process(STEP)
 		var in_air := 0
 		for s in boss._spells:
 			if is_instance_valid(s) and s is NecroColumn and not (s as NecroColumn).is_landed():
 				in_air += 1
 		most_at_once = maxi(most_at_once, in_air)
+		if landing_at < 0 and boss.revive_step == Necromancer.ReviveStep.LANDING:
+			landing_at = boss.columns_started()
 		if boss.revive_step == Necromancer.ReviveStep.NONE:
 			break
-	var columns := _rings.filter(func(r): return is_equal_approx(r[1], d.revive_column_splash_radius)).size()
-	assert_eq(columns, d.revive_column_count, "N25 16 columns, each with its warning")
+	var columns := _rings.filter(func(r): return is_equal_approx(r[1], d.revive_column_splash_radius))
+	assert_eq(columns.size(), d.revive_column_count, "N25 24 columns, each with its own 3 m warning")
+	assert_true(not _rings.any(func(r): return is_equal_approx(r[1], d.revive_strike_radius)), "N25 no ring drawn for the whole rain")
+	assert_true(columns.all(func(r): return _flat(r[0], died_at) <= d.revive_strike_radius + 0.01), "N25 all inside 12 m")
 	assert_true(most_at_once >= 2 and most_at_once <= 3, "N25 two or three in the air at once (%d)" % most_at_once)
+	assert_eq(landing_at, ceili(d.revive_column_count * d.revive_land_share), "N25 it sinks to the ground once 70% of the columns are out")
 	assert_eq(boss.revive_step, Necromancer.ReviveStep.NONE, "N25 then the fight goes on")
+	assert_true(absf(model.position.y) < 0.01, "N25 standing on the ground")
 	_clear(boss)
 
 
@@ -823,6 +882,8 @@ func _spawn_boss() -> Necromancer:
 	_commander.is_dead = false
 	_commander.last_info = null
 	_commander.pull_calls.clear()
+	_commander.strong_pulls.clear()
+	_commander.slows = 0
 	_place_commander(Vector3(0, 0, 10))
 	_fortress.health.hp = _fortress.health.max_hp
 	await get_tree().physics_frame

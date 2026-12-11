@@ -78,7 +78,8 @@ static func score_all(s: Situation, d: NecromancerBossData) -> Dictionary:
 	var close := s.dist < d.teleport_trigger_range
 	var phantom := _g(s.cd_phantom <= 0.0)
 	scores[TELEPORT] = d.weight_teleport * _g(close and s.cd_teleport <= 0.0)
-	scores[VORTEX] = d.weight_vortex * _g(s.cd_vortex <= 0.0 and s.dist <= d.vortex_radius) * _ramp(s.dist, d.keep_range_max, d.keep_range_max + 6.0)
+	# The pull reaches vortex_radius: it scores more the nearer the commander is to that edge.
+	scores[VORTEX] = d.weight_vortex * _g(s.cd_vortex <= 0.0 and s.dist <= d.vortex_radius) * _ramp(s.dist, d.keep_range_min - 2.0, d.vortex_radius)
 	scores[REPOSITION] = d.weight_reposition * _g(not close and s.cd_reposition <= 0.0) * clampf(
 			_ramp(d.keep_range_min - s.dist, 0.0, 2.0) + _ramp(s.dist - d.keep_range_max, 0.0, 2.0), 0.0, 1.0)
 	scores[SUMMON] = d.weight_summon * _g(s.cd_summon <= 0.0 and NecromancerRules.summon_count(s.summons_alive, d) > 0) \

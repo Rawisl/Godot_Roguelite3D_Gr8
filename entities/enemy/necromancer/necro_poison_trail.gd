@@ -2,7 +2,7 @@ class_name NecroPoisonTrail
 extends NecroSpell
 
 ## The poison a cloud leaves along its path, as one area: every spot added is a disc, and all the
-## discs are one mesh (drawn so overlaps do not darken). It hurts like a burn: every tick_interval,
+## discs are one mesh (drawn so overlaps do not darken), with purple smoke rising from each. It hurts like a burn: every tick_interval,
 ## a commander inside any disc takes one tick, however many discs it stands on. It lasts lifetime
 ## after its last spot and fades out over its last FADE_TIME.
 
@@ -23,9 +23,12 @@ var _left: float = 0.0
 var _clock: float = 0.0
 var _mesh: MeshInstance3D
 var _material: Material
+var _smoke_material: Material
+var _smokes: Array[CPUParticles3D] = []
 
 
-func setup(p_radius: float, p_tick_interval: float, p_lifetime: float, material: Material) -> void:
+func setup(p_radius: float, p_tick_interval: float, p_lifetime: float, material: Material, smoke_material: Material = null) -> void:
+	_smoke_material = smoke_material
 	radius = p_radius
 	tick_interval = p_tick_interval
 	lifetime = p_lifetime
@@ -47,6 +50,39 @@ func add_spot(spot: Vector3) -> void:
 	_spots.append(spot)
 	_left = lifetime
 	_rebuild()
+	_add_smoke(spot)
+
+
+## Purple smoke puffs rising slowly from the disc at spot.
+func _add_smoke(spot: Vector3) -> void:
+	if _smoke_material == null:
+		return
+	var puff := SphereMesh.new()
+	puff.radius = radius * 0.25
+	puff.height = radius * 0.5
+	puff.material = _smoke_material
+	var smoke := CPUParticles3D.new()
+	smoke.mesh = puff
+	smoke.amount = 6
+	smoke.lifetime = 1.6
+	smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	smoke.emission_sphere_radius = radius * 0.7
+	smoke.direction = Vector3.UP
+	smoke.spread = 15.0
+	smoke.initial_velocity_min = 0.4
+	smoke.initial_velocity_max = 0.9
+	smoke.gravity = Vector3.ZERO
+	smoke.scale_amount_min = 0.5
+	smoke.scale_amount_max = 1.1
+	var fade := Curve.new()
+	fade.add_point(Vector2(0.0, 0.3))
+	fade.add_point(Vector2(0.4, 1.0))
+	fade.add_point(Vector2(1.0, 0.0))
+	smoke.scale_amount_curve = fade
+	add_child(smoke)
+	smoke.global_position = Vector3(spot.x, global_position.y + 0.2, spot.z)
+	smoke.emitting = true
+	_smokes.append(smoke)
 
 
 ## True when p (world) lies inside any disc.
@@ -61,6 +97,9 @@ func tick(delta: float) -> bool:
 	_left -= delta
 	if _left <= 0.0:
 		return false
+	if _left <= FADE_TIME + 1.6:
+		for smoke in _smokes:
+			smoke.emitting = false
 	_clock += delta
 	if _clock >= tick_interval:
 		_clock -= tick_interval

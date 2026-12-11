@@ -2152,7 +2152,18 @@ func end_skill_guard() -> void:
 ## top of its own run, so it can still walk and act; its run speed is not changed. A dodge, a cast
 ## iframe or the town ignore it.
 func apply_pull(toward: Vector3, speed: float, duration: float) -> void:
-	if is_dead or is_dodging or _cast_iframe or is_untouchable():
+	if is_dodging or _cast_iframe:
+		return
+	_set_pull(toward, speed, duration)
+
+
+## A pull a dodge or a cast iframe cannot escape (a boss's full vortex).
+func apply_strong_pull(toward: Vector3, speed: float, duration: float) -> void:
+	_set_pull(toward, speed, duration)
+
+
+func _set_pull(toward: Vector3, speed: float, duration: float) -> void:
+	if is_dead or is_untouchable():
 		return
 	var dir := toward - global_position
 	dir.y = 0.0

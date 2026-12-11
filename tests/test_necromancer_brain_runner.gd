@@ -5,7 +5,7 @@ extends Node
 ## - the stage change's laser columns stay inside the ring and apart while in the air together
 ## - the big laser waits for 60 s alive, 10 s without a hit and its cooldown
 ## - a summon respects the per-cast and alive caps; stage 1 is mostly tier C and never A, stage 2 only B and A
-## - a star stops homing at 5 m; the combo is five phantoms 0.3 s apart after a 2 s windup, the last 1 s later and harder
+## - a star stops homing near the commander; the combo is five phantoms in a 2-2-1 beat after a 2 s windup, the last harder
 ## - the brain: nothing while holding, the big laser first, a teleport when crowded, the vortex when far,
 ##   no summon at the cap, cooldowns gate (the shared phantom gap, each phantom's own, the step back), the same seed picks the same move
 
@@ -113,11 +113,11 @@ func test_r5_star_and_combo() -> void:
 	assert_true(NecromancerRules.star_homes(1.5, 60.0, d), "R5 and inside 2 m when it is not heading at the commander")
 	var steps := NecromancerRules.combo_schedule(d)
 	assert_eq(steps.size(), 5, "R5 five hits")
-	var want := [2.0, 2.3, 2.6, 2.9, 3.9]
+	var want := [2.0, 2.2, 3.2, 3.4, 4.4]
 	var close := true
 	for i in 5:
 		close = close and absf(float(steps[i].appear) - want[i]) < 0.001
-	assert_true(close, "R5 2 s windup, 0.3 s apart, the last 1 s later")
+	assert_true(close, "R5 2 s windup, then a 2-2-1 beat: 0.2, 1, 0.2, 1 s")
 	var ghosts := {}
 	for st in steps:
 		ghosts[st.ghost] = true
@@ -155,10 +155,12 @@ func test_b3_close_commander_teleports() -> void:
 
 func test_b4_far_commander_vortex_scores() -> void:
 	var s := _ready_situation()
-	s.dist = 20.0
-	assert_true(NecromancerBrain.score_all(s, NECRO_DATA)[NecromancerBrain.VORTEX] > 0.0, "B4 the vortex scores when far")
-	s.dist = 10.0
-	assert_eq(NecromancerBrain.score_all(s, NECRO_DATA)[NecromancerBrain.VORTEX], 0.0, "B4 no vortex inside 8-12 m")
+	s.dist = 9.0
+	assert_true(NecromancerBrain.score_all(s, NECRO_DATA)[NecromancerBrain.VORTEX] > 0.0, "B4 the vortex scores near its 10 m reach")
+	s.dist = 11.0
+	assert_eq(NecromancerBrain.score_all(s, NECRO_DATA)[NecromancerBrain.VORTEX], 0.0, "B4 no vortex past its 10 m reach")
+	s.dist = 5.0
+	assert_eq(NecromancerBrain.score_all(s, NECRO_DATA)[NecromancerBrain.VORTEX], 0.0, "B4 no vortex on a close commander")
 
 
 func test_b5_summon_respects_cap() -> void:

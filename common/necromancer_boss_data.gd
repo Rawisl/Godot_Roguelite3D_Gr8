@@ -31,9 +31,11 @@ extends BossData
 @export var staff_laser_width: float = 4.0
 ## The boss only fires it at a commander this close.
 @export var staff_laser_trigger_range: float = 12.0
-## The beam runs to the commander's spot, but never shorter or longer than these.
+## The beam runs to the commander's spot and staff_laser_overshoot past it, never shorter than
+## staff_laser_min_length nor longer than staff_laser_range (the trigger range plus the overshoot).
+@export var staff_laser_overshoot: float = 5.0
 @export var staff_laser_min_length: float = 10.0
-@export var staff_laser_range: float = 15.0
+@export var staff_laser_range: float = 17.0
 ## Seconds the beam takes to grow from the boss to its full length; its hit area grows with it.
 @export var staff_laser_extend_time: float = 0.3
 @export var staff_laser_cooldown: float = 4.0
@@ -59,9 +61,10 @@ extends BossData
 @export_group("Shield")
 ## Windup before the bubble closes.
 @export var shield_windup: float = 0.4
-## Seconds the bubble lasts; no damage gets through it from any side.
-@export var shield_duration: float = 2.0
-@export var shield_radius: float = 2.0
+## Seconds the bubble lasts; it halves the damage of every hit, from any side and any source.
+@export var shield_duration: float = 6.0
+@export var shield_damage_reduction: float = 0.5
+@export var shield_radius: float = 2.3
 @export var shield_cooldown: float = 30.0
 
 @export_group("Meteors")
@@ -120,35 +123,45 @@ extends BossData
 @export var teleport_cooldown: float = 8.0
 
 @export_group("Vortex")
-@export var vortex_windup: float = 0.8
+@export var vortex_windup: float = 1.5
 ## The pull reaches a commander inside this radius around the boss; the ring shows it over the windup.
-@export var vortex_radius: float = 20.0
-@export var vortex_pull_speed: float = 7.0
-@export var vortex_duration: float = 1.5
+@export var vortex_radius: float = 10.0
+## During the windup a commander inside the ring is slowed (the game's slow, renewed every
+## vortex_slow_interval) and drawn in gently at vortex_windup_pull_speed.
+@export var vortex_windup_pull_speed: float = 2.0
+@export var vortex_slow_interval: float = 0.5
+## At the release the pull snaps it in at vortex_pull_speed (a dodge cannot escape it), stopping
+## vortex_stop_distance from the boss.
+@export var vortex_pull_speed: float = 30.0
+@export var vortex_stop_distance: float = 2.0
+## A commander that ends up this close is caught: vortex_slam_delay later the boss calls the wide
+## Bulwark phantom slam, whatever the slam's cooldown.
+@export var vortex_catch_range: float = 3.5
+@export var vortex_slam_delay: float = 0.5
 @export var vortex_cooldown: float = 12.0
 
 @export_group("Poison Cloud")
-## Windup: a ring shows where the cloud gathers in front of the boss.
+## Windup: a ring shows where the cloud gathers, on the commander's spot as the cast starts.
 @export var cloud_windup: float = 1.0
 ## Seconds the cloud chases the commander, at this share of its base run speed.
 @export var cloud_duration: float = 3.0
 @export var cloud_speed_mult: float = 0.7
 ## Base run speed used when the commander gives none.
 @export var cloud_fallback_speed: float = 6.0
-## Metres in front of the boss the cloud gathers, its height over the ground and its size.
-@export var cloud_spawn_distance: float = 2.5
+## The cloud's height over the ground and its size.
 @export var cloud_height: float = 4.0
-@export var cloud_radius: float = 1.2
+@export var cloud_radius: float = 2.0
 ## The cloud drips poison every this many metres of its path (and once where it ends); each drip lands
 ## cloud_drip_time later and widens the poison trail by a disc of cloud_pool_radius. The warning ring
 ## under the cloud has that radius too.
 @export var cloud_pool_spacing: float = 0.8
 @export var cloud_drip_time: float = 0.5
-@export var cloud_pool_radius: float = 1.5
+@export var cloud_pool_radius: float = 2.0
 ## The trail hurts like a burn: one tick every cloud_tick_interval to a commander inside it, however
-## many discs overlap there. It lasts cloud_trail_lifetime after its last drip.
+## many discs overlap there, and each tick slows it (the game's poison slow). It lasts
+## cloud_trail_lifetime after its last drip.
 @export var cloud_tick_damage: int = 4
-@export var cloud_tick_interval: float = 0.5
+@export var cloud_tick_interval: float = 0.7
 @export var cloud_trail_lifetime: float = 4.0
 @export var cloud_cooldown: float = 20.0
 
@@ -177,13 +190,18 @@ extends BossData
 @export var phantom_fade_time: float = 0.15
 @export var combo_cooldown: float = 20.0
 @export var slam_cooldown: float = 20.0
-## Combo: windup before the first phantom (the boss's summon clip stretched over it), then one phantom every combo_interval at the commander's
-## side, and the last one combo_heavy_delay after the fourth. Each strikes combo_hit_lead after it
+## Combo: windup before the first phantoms (the boss's summon clip stretched over it), then the
+## phantoms come in a 2-2-1 beat at the commander's sides: a pair (its second one combo_pair_inner_delay
+## after the first), combo_pair_delay later another pair, and combo_heavy_delay after that the last
+## one. Each strikes combo_hit_lead after it
 ## appears, its claw box shown as a warning until then.
 @export var combo_windup: float = 2.0
-@export var combo_interval: float = 0.3
+@export var combo_pair_delay: float = 1.0
+@export var combo_pair_inner_delay: float = 0.2
 @export var combo_heavy_delay: float = 1.0
 @export var combo_hit_lead: float = 0.3
+## The first pair plays its clip, and so strikes, at this share of the other phantoms' speed.
+@export var combo_first_pair_speed: float = 0.6
 @export var combo_light_damage: int = 10
 @export var combo_heavy_damage: int = 40
 ## Clip seconds the claw box hurts in light_attack_1, _2 and _3 (window around the downstroke).
@@ -212,23 +230,37 @@ extends BossData
 @export var last_stand_blast_damage: int = 90
 
 @export_group("Stage Change")
-## Stage 1 ends: the boss sinks into a black hole, stays gone, then drifts down at the map centre,
-## raises its staff and calls a rain of laser columns over a ring around it. It takes no damage until
-## it lands.
+## Stage 1 ends: the boss sinks into a black hole, stays gone a moment, then drops out of a portal high
+## above where it fell, down to half the height, and hangs there in a T-pose. As it appears the portal
+## shoots a wide laser pillar straight down after revive_beam_windup; revive_column_delay after the
+## pillar a rain of laser columns falls over a ring around it. Once revive_land_share of the columns
+## have started it sinks the rest of the way to the ground. It takes no damage until it lands.
 @export var revive_fall_time: float = 1.2
-@export var revive_hidden_time: float = 2.0
-@export var revive_descent_time: float = 2.5
+@export var revive_hidden_time: float = 0.5
+## Seconds to drop from the portal to half its height.
+@export var revive_descent_time: float = 1.5
 @export var revive_descent_height: float = 8.0
-## Windup of the column rain: the boss holds its staff up, the ring shows as a warning.
-@export var revive_strike_windup: float = 1.5
-@export var revive_strike_radius: float = 10.0
-@export var revive_column_count: int = 16
+@export var revive_portal_radius: float = 2.2
+## The portal's pillar: windup from the moment the boss appears (its warning ring shows), its radius,
+## how fast it reaches the ground and its damage.
+@export var revive_beam_windup: float = 2.0
+@export var revive_beam_radius: float = 10.0
+@export var revive_beam_extend_time: float = 0.25
+@export var revive_beam_damage: int = 30
+## Seconds from the pillar touching the ground to the first column; the rain's ring is not drawn,
+## only each column's own warning.
+@export var revive_column_delay: float = 0.8
+@export var revive_strike_radius: float = 12.0
+@export var revive_column_count: int = 24
+## Share of the columns started before the boss sinks the rest of the way, and how long that takes.
+@export var revive_land_share: float = 0.7
+@export var revive_land_time: float = 1.0
 ## Seconds between two columns; each takes revive_column_fall_time to reach the ground, so two or three
 ## are in the air at once.
 @export var revive_column_interval: float = 0.3
 @export var revive_column_fall_time: float = 0.7
 ## Each column hurts inside this radius where it lands; the splashes may overlap.
-@export var revive_column_splash_radius: float = 2.0
+@export var revive_column_splash_radius: float = 3.0
 ## Columns in the air at the same time stand at least this far apart.
 @export var revive_column_spacing: float = 4.0
 @export var revive_column_damage: int = 10

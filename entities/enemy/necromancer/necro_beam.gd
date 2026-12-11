@@ -12,7 +12,7 @@ extends NecroSpell
 const FLASH_TIME := 0.3
 ## Body radius added to the beam's half width for a target without a better measure.
 const BODY_RADIUS := 0.4
-## Metres the shot carries past the locked point, so a target standing on it is inside.
+## Metres the shot carries past the locked point unless overshoot says otherwise.
 const OVERSHOOT := 1.0
 ## The burst ball at the origin is this many beam widths across at its biggest.
 const BURST_WIDTHS := 1.6
@@ -25,6 +25,8 @@ var on_hit: Callable
 var on_lock: Callable
 var width: float = 1.0
 var min_length: float = 0.0
+## Metres the beam runs past the target's spot.
+var overshoot: float = OVERSHOOT
 var max_length: float = 30.0
 var aim_time: float = 1.0
 var lock_time: float = 0.35
@@ -99,7 +101,7 @@ func tick(delta: float) -> bool:
 		var d := Vector3(to.x - from.x, 0.0, to.z - from.z)
 		if d.length_squared() > 0.0001:
 			_dir = d.normalized()
-			_length = clampf(d.length() + OVERSHOOT, min_length, max_length)
+			_length = clampf(d.length() + overshoot, min_length, max_length)
 		_origin = from
 		if _t >= aim_time:
 			_locked = true
