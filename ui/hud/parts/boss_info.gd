@@ -1,7 +1,7 @@
 class_name BossInfo
 extends RefCounted
 ## Boss lookups shared by the boss bar and the boss intro card, so both name the boss and its
-## immunities the same way.
+## resisted types the same way.
 
 ## The boss with this id, or the first one when the id is empty or unknown.
 static func find(bosses: Array[BossData], boss_id: StringName) -> BossData:
@@ -10,14 +10,14 @@ static func find(bosses: Array[BossData], boss_id: StringName) -> BossData:
 			return data
 	return bosses[0] if not bosses.is_empty() else null
 
-## Damage type names the boss ignores in this phase, joined for one label; empty when none.
-static func immune_text(data: BossData, phase: Enums.BossPhase) -> String:
+## Damage type names the boss resists, joined for one label; empty when none.
+static func resist_text(data: BossData) -> String:
 	if data == null:
 		return ""
 	var names: PackedStringArray = []
 	for damage_type: int in Enums.DamageType.values():
-		if data.is_immune(damage_type, phase):
-			var key := "damage." + String(Enums.DamageType.keys()[damage_type]).to_lower()
+		if data.resists(damage_type):
+			var key := "damage." + Enums.damage_type_key(damage_type).to_lower()
 			names.append(TranslationServer.translate(StringName(key)))
 	return ", ".join(names)
 

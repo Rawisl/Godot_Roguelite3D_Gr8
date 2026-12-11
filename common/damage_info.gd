@@ -6,7 +6,7 @@ extends RefCounted
 const REFERENCE_STATS: CharacterStats = preload("res://data/config/commander_stats.tres")
 
 var amount: int = 0
-var damage_type: Enums.DamageType = Enums.DamageType.SLASH
+var damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL
 var source: Node = null
 var knockback_force: float = 0.0
 var hit_direction: Vector3 = Vector3.ZERO
@@ -16,8 +16,16 @@ var raw: float = 0.0
 var dealt_mult: float = 1.0
 var is_dot: bool = false
 var is_weapon_effect: bool = false
-## A hit of an active skill (skill_hit): a boss's armour takes it at BossData.skill_armor_resist.
+## A hit of an active skill (skill_hit).
 var is_skill: bool = false
+## Ignores resist, taken multipliers, armour and dodge: the Fortress's death penalty, a fall, a
+## Hazard pillar. Built with true_damage().
+var is_true: bool = false
+## A tower hit: no damage type, so a boss's resisted type does not reduce it. The target's
+## get_untyped_resist still applies (a Knight's invulnerability).
+var typeless: bool = false
+## A blast or a stomp: the hit target gets no slash spark (the area has its own telegraph).
+var is_area: bool = false
 ## Poise this hit takes off a regular unit. Only the commander's sword hits set it.
 var poise_damage: int = 0
 ## Metres a sword hit pushes the unit back (CharacterStats.sword_knockback_hit1..3); 0 for other hits.
@@ -29,7 +37,7 @@ var immune: bool = false
 
 func _init(
 	p_amount: int = 0,
-	p_damage_type: Enums.DamageType = Enums.DamageType.SLASH,
+	p_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL,
 	p_source: Variant = null,
 	p_knockback_force: float = 0.0,
 	p_hit_direction: Vector3 = Vector3.ZERO,
@@ -59,6 +67,13 @@ static func outgoing(
 	info.dealt_mult = p_dealt_mult
 	info.is_dot = p_is_dot
 	info.amount = maxi(1, roundi(p_raw * p_dealt_mult)) if p_raw > 0.0 else 0
+	return info
+
+
+## A hit that ignores resist, taken multipliers, armour and dodge.
+static func true_damage(p_amount: int, p_source: Variant = null) -> DamageInfo:
+	var info := DamageInfo.new(p_amount, Enums.DamageType.PHYSICAL, p_source)
+	info.is_true = true
 	return info
 
 

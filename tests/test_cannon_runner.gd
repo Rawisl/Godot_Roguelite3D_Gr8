@@ -100,7 +100,7 @@ func test_data() -> void:
 	assert_true(radii == expected, "first 3 levels: blast radius 2.5 / 3.0 / 3.5 m (got %s)" % [radii])
 	assert_true(is_zero_approx(CANNON.min_range), "no min_range")
 	assert_true(CANNON.targets_ground and not CANNON.targets_air, "targets ground only")
-	assert_true(CANNON.damage_type == Enums.DamageType.BLAST, "damage type BLAST")
+	assert_true(CANNON.damage_type == Enums.DamageType.PHYSICAL, "damage type BLAST")
 	assert_true(is_equal_approx(CANNON.splash_falloff_edge, 0.5), "falloff edge 0.5")
 	assert_true(CANNON.projectile_scene != null
 			and CANNON.projectile_scene.instantiate() is CannonProjectile, "projectile scene is a CannonProjectile")

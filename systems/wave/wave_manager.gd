@@ -443,6 +443,40 @@ func get_wave_zone(wave_num: int) -> Area3D:
 	return zones[rng.randi_range(0, zones.size() - 1)]
 
 
+## Every spawn zone a wave uses. An endless wave that is not a boss wave uses at least
+## ScaleConfig.endless_min_lanes zones of the level (all of them when it has fewer), drawn from
+## run_seed and the wave; its units come out in one of them at random. Other waves use get_wave_zone.
+func get_wave_zones(wave_num: int) -> Array[Area3D]:
+	var zones: Array[Area3D] = []
+	for zone in _spawn_zones:
+		if is_instance_valid(zone):
+			zones.append(zone)
+	if wave_num <= GameConfig.victory_wave or is_boss_wave(wave_num) or zones.size() <= 1:
+		var single: Array[Area3D] = []
+		var zone := get_wave_zone(wave_num)
+		if zone != null:
+			single.append(zone)
+		return single
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([run_seed, "lanes", wave_num])
+	for i in range(zones.size() - 1, 0, -1):
+		var j: int = rng.randi_range(0, i)
+		var swap := zones[i]
+		zones[i] = zones[j]
+		zones[j] = swap
+	var low: int = clampi(_scale_config().endless_min_lanes, 1, zones.size())
+	zones.resize(rng.randi_range(low, zones.size()))
+	return zones
+
+
+## The zone of the wave a spawn point lies in, get_wave_zone when it lies in none of them.
+func _wave_zone_at(wave_num: int, point: Vector3) -> Area3D:
+	for zone in get_wave_zones(wave_num):
+		if is_in_zone(zone, point):
+			return zone
+	return get_wave_zone(wave_num)
+
+
 ## Name of the wave's spawn zone, as sent on wave_lane_chosen; empty without zones.
 func get_wave_lane(wave_num: int) -> StringName:
 	var zone := get_wave_zone(wave_num)
@@ -454,7 +488,8 @@ func _announce_lane(wave_num: int) -> void:
 	if wave_num == _lane_sent_for or _spawn_zones.is_empty():
 		return
 	_lane_sent_for = wave_num
-	EventBus.wave_lane_chosen.emit(wave_num, get_wave_lane(wave_num))
+	for zone in get_wave_zones(wave_num):
+		EventBus.wave_lane_chosen.emit(wave_num, StringName(zone.name))
 
 
 ## The lane curve of a zone: its "lane" metadata, else the curve that starts nearest to it.
@@ -490,14 +525,15 @@ func _zone_half_extents(zone: Area3D) -> Vector3:
 
 ## A random point inside the spawn zone of `wave_num`, rolled on the wave RNG.
 func _random_point_in_wave_zone(wave_num: int) -> Vector3:
-	var zone := get_wave_zone(wave_num)
+	var rng: RandomNumberGenerator = _wave_rng if _wave_rng != null else RandomNumberGenerator.new()
+	var zones := get_wave_zones(wave_num)
+	var zone: Area3D = zones[rng.randi_range(0, zones.size() - 1)] if zones.size() > 1 else get_wave_zone(wave_num)
 	var centre := spawn_point
 	var half := spawn_zone_half_extents
 	if zone != null:
 		centre = zone.global_position
 		centre.y = 0.0
 		half = _zone_half_extents(zone)
-	var rng: RandomNumberGenerator = _wave_rng if _wave_rng != null else RandomNumberGenerator.new()
 	var offset_x: float = rng.randf_range(-half.x + 0.5, half.x - 0.5)
 	var offset_z: float = rng.randf_range(-half.z + 0.5, half.z - 0.5)
 	return centre + Vector3(offset_x, 0.0, offset_z)
@@ -556,6 +592,12 @@ func get_wave_mults(wave_num: int) -> Vector3:
 			return Vector3(wave_script.get_hp_mult(wave_num), wave_script.get_dmg_mult(wave_num), wave_script.get_speed_mult(wave_num))
 		push_warning("WaveScript has no multipliers for wave %d; using the ScaleConfig formula." % wave_num)
 	var cfg := _scale_config()
+	var last: int = GameConfig.victory_wave
+	if wave_script != null and wave_num > last and wave_script.has_mults(last):
+		# Endless waves climb from the last scripted wave every wave.
+		var past: int = wave_num - last
+		return Vector3(cfg.get_endless_hp_mult(wave_script.get_hp_mult(last), past),
+				cfg.get_endless_dmg_mult(wave_script.get_dmg_mult(last), past), cfg.get_speed_mult(wave_num))
 	return Vector3(cfg.get_hp_mult(wave_num), cfg.get_dmg_mult(wave_num), cfg.get_speed_mult(wave_num))
 
 
@@ -640,15 +682,38 @@ func is_boss_wave(w: int = -1) -> bool:
 
 ## The curse card of a wave, or null. It depends only on the run seed and the wave number, so it
 ## is fixed before the wave spawns and stays the same after a load. Its own RNG stream leaves the
-## spawn positions and compositions untouched. Boss waves never draw one.
+## spawn positions and compositions untouched. Boss waves never draw one. The chance climbs on
+## every normal wave that drew none (get_curse_chance).
 func get_wave_curse(wave_num: int) -> WaveModifierData:
 	if wave_num < GameConfig.curse_min_wave or is_boss_wave(wave_num) or curse_cards.is_empty():
 		return null
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([run_seed, wave_num, "curse"])
-	if rng.randf() >= GameConfig.curse_chance:
+	var rng := _curse_rng(wave_num)
+	if rng.randf() >= get_curse_chance(wave_num):
 		return null
 	return curse_cards[rng.randi_range(0, curse_cards.size() - 1)]
+
+
+## Chance of a curse card on a wave: curse_chance on the first normal wave from curse_min_wave and
+## after a wave that drew one; each normal wave that drew none adds a step drawn from its own RNG,
+## up to curse_chance_max. Worked out again from the run seed, so nothing needs saving.
+func get_curse_chance(wave_num: int) -> float:
+	var chance: float = GameConfig.curse_chance
+	for w in range(GameConfig.curse_min_wave, wave_num):
+		if is_boss_wave(w):
+			continue
+		var rng := _curse_rng(w)
+		if rng.randf() < chance:
+			chance = GameConfig.curse_chance
+		else:
+			var step := rng.randf_range(GameConfig.curse_chance_step_min, GameConfig.curse_chance_step_max)
+			chance = minf(GameConfig.curse_chance_max, chance + step)
+	return chance
+
+
+func _curse_rng(wave_num: int) -> RandomNumberGenerator:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([run_seed, wave_num, "curse"])
+	return rng
 
 
 ## Id of the curse card of a wave, &"" when it has none.
@@ -1019,6 +1084,8 @@ func generate_wave_composition(wave_num: int, p_run_seed: int = 0) -> Array[Dict
 	var units: Array[Dictionary] = []
 	if is_scripted_wave(wave_num):
 		units = _scripted_units(wave_num)
+	elif wave_num > GameConfig.victory_wave:
+		units = _endless_units(wave_num, p_run_seed)
 	else:
 		units = _generated_units(wave_num, p_run_seed)
 	if units.is_empty():
@@ -1046,6 +1113,8 @@ func _unit_entry(enemy_id: StringName) -> Dictionary:
 ## boss of boss_scenes on a scripted wave, the id of boss_data otherwise.
 func get_boss_id(w: int = -1) -> StringName:
 	var wave_num: int = current_wave if w < 0 else w
+	if wave_num > GameConfig.victory_wave and is_boss_wave(wave_num):
+		return _endless_boss_id(wave_num)
 	if is_scripted_wave(wave_num):
 		for entry in wave_script.get_wave(wave_num):
 			var id: StringName = entry.get("enemy_type", &"")
@@ -1161,18 +1230,148 @@ func _generated_units(wave_num: int, p_run_seed: int) -> Array[Dictionary]:
 	return units
 
 
+## Units of an endless wave (past victory_wave): one type of tier C, endless_b_types of tier B and
+## one or two of tier A, with the budget split between the tiers by the ScaleConfig shares, so the
+## wave is mostly B and A units. The unit list is shuffled, so a boss wave's escorts are a mix.
+func _endless_units(wave_num: int, p_run_seed: int) -> Array[Dictionary]:
+	var units: Array[Dictionary] = []
+	var cfg := _scale_config()
+	var table: WaveTable = wave_table if wave_table != null else WaveTable.new()
+	var is_boss: bool = is_boss_wave(wave_num)
+	var budget: int = cfg.get_endless_budget(wave_num)
+	if is_boss:
+		budget = maxi(1, int(floor(float(budget) * table.escort_budget_ratio)))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([p_run_seed, wave_num, "endless"])
+
+	var by_tier: Dictionary = {&"C": [] as Array[WaveGroup], &"B": [] as Array[WaveGroup], &"A": [] as Array[WaveGroup]}
+	for g in table.groups:
+		if g == null or g.enemy == null or not by_tier.has(g.tier) or wave_num < g.min_wave:
+			continue
+		if get_enemy_scene(g.enemy.id) == null:
+			continue
+		(by_tier[g.tier] as Array[WaveGroup]).append(g)
+
+	var max_types: int = maxi(1, GameConfig.wave_max_enemy_types - (1 if is_boss else 0))
+	var want_a: int = rng.randi_range(1, maxi(1, cfg.endless_a_types_max))
+	var want_b: int = maxi(1, cfg.endless_b_types)
+	while want_a + want_b + 1 > max_types and want_a > 1:
+		want_a -= 1
+	while want_a + want_b + 1 > max_types and want_b > 1:
+		want_b -= 1
+	var types: Dictionary = {
+		&"C": _pick_endless_types(by_tier[&"C"], 1, rng),
+		&"B": _pick_endless_types(by_tier[&"B"], want_b, rng),
+		&"A": _pick_endless_types(by_tier[&"A"], want_a, rng),
+	}
+
+	var counts: Dictionary = {}
+	var left: int = 0
+	var shares: Dictionary = {&"A": cfg.endless_share_a, &"B": cfg.endless_share_b, &"C": cfg.endless_share_c}
+	for tier in [&"A", &"B"]:
+		var amount: int = int(floor(float(budget) * float(shares[tier]))) + left
+		left = _spend_endless_budget(types[tier], amount, wave_num, rng, counts, units)
+	_spend_endless_budget(types[&"C"], int(floor(float(budget) * float(shares[&"C"]))), wave_num, rng, counts, units,
+			false, cfg.endless_c_max_units)
+	# What the tiers could not spend goes to A and B past their per-wave caps; C never takes it.
+	for tier in [&"A", &"B"]:
+		left = _spend_endless_budget(types[tier], left, wave_num, rng, counts, units, true)
+
+	for i in range(units.size() - 1, 0, -1):
+		var j: int = rng.randi_range(0, i)
+		var swap := units[i]
+		units[i] = units[j]
+		units[j] = swap
+	return units
+
+
+## count types of a tier drawn by endless weight without repeats.
+func _pick_endless_types(groups: Array[WaveGroup], count: int, rng: RandomNumberGenerator) -> Array[WaveGroup]:
+	var pool: Array[WaveGroup] = groups.duplicate()
+	var picked: Array[WaveGroup] = []
+	while picked.size() < count and not pool.is_empty():
+		var g := _pick_by_weight(pool, rng, true)
+		picked.append(g)
+		pool.erase(g)
+	return picked
+
+
+## Draws units of types by endless weight while they fit amount and their cap, and returns what is left.
+## max_per_wave is lifted when past_caps is true; the Brute rule of get_max_allowed always holds.
+## unit_cap > 0 limits every type to that many units.
+func _spend_endless_budget(types: Array[WaveGroup], amount: int, wave_num: int, rng: RandomNumberGenerator,
+		counts: Dictionary, units: Array[Dictionary], past_caps: bool = false, unit_cap: int = -1) -> int:
+	var mult: int = maxi(1, _scale_config().endless_max_per_wave_mult)
+	while true:
+		var candidates: Array[WaveGroup] = []
+		for g in types:
+			if g.enemy.spawn_cost > amount:
+				continue
+			var cap: int = g.get_max_allowed(wave_num)
+			if g.max_per_wave > 0 and g.enemy.id != &"brute":
+				cap = 999999 if past_caps else g.max_per_wave * mult
+			if unit_cap > 0:
+				cap = mini(cap, unit_cap)
+			if int(counts.get(g.enemy.id, 0)) >= cap:
+				continue
+			candidates.append(g)
+		if candidates.is_empty():
+			break
+		var selected := _pick_by_weight(candidates, rng, true)
+		amount -= selected.enemy.spawn_cost
+		counts[selected.enemy.id] = int(counts.get(selected.enemy.id, 0)) + 1
+		units.append(_unit_entry(selected.enemy.id))
+	return amount
+
+
+## The boss an endless boss wave sends: one of endless_boss_ids, each equally likely.
+func _endless_boss_id(wave_num: int) -> StringName:
+	var ids: Array[StringName] = []
+	for id in _scale_config().endless_boss_ids:
+		if boss_scenes.has(id):
+			ids.append(id)
+	if ids.is_empty():
+		return boss_data.id if boss_data != null else &"bulwark"
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([run_seed, wave_num, "endless_boss"])
+	return ids[rng.randi_range(0, ids.size() - 1)]
+
+
+## True when the boss of an endless boss wave comes out big.
+func is_big_boss(wave_num: int) -> bool:
+	if wave_num <= GameConfig.victory_wave or not is_boss_wave(wave_num):
+		return false
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([run_seed, wave_num, "endless_boss_big"])
+	return rng.randf() < _scale_config().endless_boss_big_chance
+
+
+## True when the unit about to spawn for an endless wave is an elite. Each wave rolls its own elite
+## share in [elite_chance_min, elite_chance_max]; the unit rolls against it.
+func _rolls_elite(wave_num: int, serial: int) -> bool:
+	if wave_num <= GameConfig.victory_wave or is_boss_wave(wave_num):
+		return false
+	var cfg := _scale_config()
+	var share_rng := RandomNumberGenerator.new()
+	share_rng.seed = hash([run_seed, wave_num, "elite_share"])
+	var share: float = share_rng.randf_range(cfg.elite_chance_min, cfg.elite_chance_max)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([run_seed, wave_num, "elite", serial])
+	return rng.randf() < share
+
+
 func _is_intro_wave(g: WaveGroup, wave_num: int) -> bool:
 	return g.intro_count > 0 and g.min_wave == wave_num
 
 
-func _pick_by_weight(groups: Array[WaveGroup], rng: RandomNumberGenerator) -> WaveGroup:
+func _pick_by_weight(groups: Array[WaveGroup], rng: RandomNumberGenerator, endless: bool = false) -> WaveGroup:
 	var total_weight: float = 0.0
 	for g in groups:
-		total_weight += maxf(g.weight, 0.0)
+		total_weight += maxf(g.get_endless_weight() if endless else g.weight, 0.0)
 	var roll: float = rng.randf_range(0.0, total_weight)
 	var accum: float = 0.0
 	for g in groups:
-		accum += maxf(g.weight, 0.0)
+		accum += maxf(g.get_endless_weight() if endless else g.weight, 0.0)
 		if roll <= accum:
 			return g
 	return groups[groups.size() - 1]
@@ -1459,12 +1658,17 @@ func _place_spawned_unit(enemy: Enemy, spawn_pos: Vector3, label: int) -> void:
 	enemy.position = spawn_pos
 	enemy.spawn_grace = true
 	enemy.is_in_spawn_zone = true
-	var zone := get_wave_zone(label)
+	var zone := _wave_zone_at(label, spawn_pos)
 	enemy.spawn_zone_area = zone
 	enemy.lane_path = get_zone_lane_curve(zone)
 
 	# Apply wave scale factors at spawn time. Immutable while alive.
-	apply_wave_scale_to(enemy, label)
+	if _rolls_elite(label, _spawn_serial + 1):
+		var cfg := _scale_config()
+		apply_wave_scale_to(enemy, label, cfg.elite_hp_mult, cfg.elite_damage_mult)
+		enemy.scale = Vector3.ONE * cfg.elite_size
+	else:
+		apply_wave_scale_to(enemy, label)
 	_spawn_serial += 1
 	enemy.hero_rng.seed = hash([run_seed, "hero", _spawn_serial])
 	# Only spawner units carry a card; the Hazard Trial scales its units without one.
@@ -1690,7 +1894,12 @@ func _spawn_boss(wave_num: int) -> void:
 	boss_inst.is_in_spawn_zone = true
 	boss_inst.lane_path = get_zone_lane_curve(_main_zone)
 
-	apply_wave_scale_to(boss_inst, wave_num, boss_hp_scale(wave_num), boss_dmg_scale(wave_num))
+	var boss_hp_factor: float = boss_hp_scale(wave_num)
+	if is_big_boss(wave_num):
+		var cfg := _scale_config()
+		boss_hp_factor *= cfg.endless_boss_big_hp_mult
+		boss_inst.scale = Vector3.ONE * cfg.endless_boss_big_size
+	apply_wave_scale_to(boss_inst, wave_num, boss_hp_factor, boss_dmg_scale(wave_num))
 
 	if enemy_container != null and is_instance_valid(enemy_container):
 		enemy_container.add_child(boss_inst)
@@ -1720,7 +1929,8 @@ func _boss_factor(factors: Array[float], wave_num: int) -> float:
 	var index: int = maxi(0, floori(float(wave_num) / float(maxi(1, GameConfig.boss_wave_interval))) - 1)
 	if index < factors.size():
 		return factors[index]
-	return 1.0
+	# Endless boss waves keep the last boss's factor.
+	return factors[factors.size() - 1] if not factors.is_empty() else 1.0
 
 
 func _on_run_lost() -> void:

@@ -355,6 +355,10 @@ func show_card(card: Dictionary) -> void:
 	if data != null and data.tower_upgrade:
 		# The pick upgrades a random tower, so there is no level of the card itself to show.
 		_level.text = tr(&"reward.level.random_tower")
+	elif card.get("rank_up", false):
+		# The held skill moves to the card's tier and starts again at level 1.
+		_level.text = UiFormat.tr_fmt(&"reward.level.rank_up",
+			{"rank": RewardConfig.Tier.keys()[clampi(tier, 0, RewardConfig.Tier.size() - 1)]})
 	elif not is_new:
 		_level.text = UiFormat.tr_fmt(&"reward.level.up",
 			{"from": card.get("level", 0), "to": card.get("next_level", 1)})

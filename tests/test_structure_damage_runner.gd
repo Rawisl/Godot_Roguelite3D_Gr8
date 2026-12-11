@@ -92,12 +92,12 @@ func test_tower_takes_the_structure_hit() -> void:
 
 func test_other_hits_are_left_alone() -> void:
 	var grunt := _grunt(30)
-	var true_hit := DamageInfo.new(50, Enums.DamageType.TRUE, grunt)
+	var true_hit := DamageInfo.true_damage(50, grunt)
 	assert_true(StructureDamage.apply(true_hit, get_tree()).amount == 50, "TRUE damage is not rescaled")
-	var no_source := DamageInfo.new(50, Enums.DamageType.SLASH, null)
+	var no_source := DamageInfo.new(50, Enums.DamageType.PHYSICAL, null)
 	assert_true(StructureDamage.apply(no_source, get_tree()).amount == 50, "A hit with no unit source is not rescaled")
 	grunt.in_hazard_room = true
-	var room_hit := DamageInfo.new(50, Enums.DamageType.SLASH, grunt)
+	var room_hit := DamageInfo.new(50, Enums.DamageType.PHYSICAL, grunt)
 	assert_true(StructureDamage.apply(room_hit, get_tree()).amount == 50, "A Hazard room unit is not rescaled")
 	grunt.queue_free()
 
@@ -150,7 +150,7 @@ func is_in_town() -> bool:
 		var before := health.hp
 		fortress.take_damage(DamageInfo.new(grunt.scaled_damage, grunt.data.damage_type, grunt))
 		var want := maxi(1, roundi(float(full) * float(states[label][2])))
-		var armor_free := Fortress.compute_damage(want, grunt.data.damage_type, fortress.stats.armor_pct)
+		var armor_free := Fortress.compute_damage(want, false, fortress.stats.armor_pct)
 		assert_true(before - health.hp == armor_free, "Commander %s: the Fortress takes %d (want %d)" % [label, before - health.hp, armor_free])
 	grunt.queue_free()
 	fortress.queue_free()

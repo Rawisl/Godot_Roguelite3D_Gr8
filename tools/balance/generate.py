@@ -29,7 +29,7 @@ HEADER_COMMENT = "; AUTO-GENERATED from balance/balance.xlsx by tools/balance/ge
 SHEETS = ["character", "skills", "towers", "weapons", "enemies", "waves", "wave_rewards"]
 
 # Weapon keys that are fields of WeaponData and not effect parameters (`effect_id` has its own column).
-WEAPON_FIELDS = {"range_mult"}
+WEAPON_FIELDS = {"range_mult", "damage_type"}
 
 
 class BalanceError(Exception):

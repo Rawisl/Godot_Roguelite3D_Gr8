@@ -221,13 +221,15 @@ def hp_mult(targets: Targets, wave: int, stats: dict) -> float:
 
 
 def damage_scale(targets: Targets, wave: int) -> float:
-    """Softening of unit damage in the waves damage_scale_from..damage_scale_to; 1 elsewhere and when
-    the targets sheet has no such rows."""
-    low = targets.values.get("damage_scale_from")
-    high = targets.values.get("damage_scale_to")
-    if low is None or high is None or not low <= wave <= high:
-        return 1.0
-    return targets.values.get("damage_scale", 1.0)
+    """Softening of unit damage in the waves damage_scale_from..damage_scale_to, and a second one in
+    damage_scale2_from..damage_scale2_to that replaces it there; 1 elsewhere and when the targets
+    sheet has no such rows."""
+    for suffix in ("2", ""):
+        low = targets.values.get(f"damage_scale{suffix}_from")
+        high = targets.values.get(f"damage_scale{suffix}_to")
+        if low is not None and high is not None and low <= wave <= high:
+            return targets.values.get(f"damage_scale{suffix}", 1.0)
+    return 1.0
 
 
 def structure_dmg_mult(targets: Targets, wave: int) -> float:
@@ -631,6 +633,8 @@ def apply_model(book_path: Path) -> list[str]:
             need = xp_goal[wave - 1] - (xp_goal[wave - 2] if wave >= 2 else 0.0)
             xp_mult.append(_ceil4(need / (_base_xp(wave_rows, enemies, boss_xp, config) * factor)))
             gold = gold_target(targets, reward, wave)
+            if boss_of_wave(wave, config):
+                gold *= targets.values.get("boss_gold_factor", 1.0)
             gold_mult.append(_ceil4(gold / _base_gold(wave_rows, enemies, config, targets)))
             units = ", ".join(f"{row['enemy_id']} x{row['count']}" for row in wave_rows)
             report.append(f"wave {wave:2}: level {level_start(targets, wave)}->{targets.level_end[wave - 1]}, "

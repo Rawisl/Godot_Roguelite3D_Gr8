@@ -117,7 +117,7 @@ func test_scroll() -> void:
 	assert_true(not _supplies.start_cast(), "no cast inside the quarter")
 	_go_outside()
 	assert_true(_supplies.start_cast() and _supplies.is_casting(), "the cast starts during a wave")
-	_commander.take_damage(DamageInfo.new(5, Enums.DamageType.TRUE))
+	_commander.take_damage(DamageInfo.true_damage(5))
 	assert_true(not _supplies.is_casting() and _supplies.scrolls == 2 and not _commander.is_in_town(), "a hit breaks the cast and keeps the scroll")
 	_supplies.start_cast()
 	_supplies.tick_cast(GameConfig.scroll_cast_time - 0.1)

@@ -186,7 +186,7 @@ func test_waits_for_first_damage() -> void:
 	_timer.tick(3.0)
 	assert_true(not _timer.running and is_equal_approx(_timer.time_left, full),
 			"test_waits_for_first_damage: an untouched boss holds the full time in BOSS_COMBAT")
-	boss.take_damage(DamageInfo.new(10, Enums.DamageType.TRUE))
+	boss.take_damage(DamageInfo.true_damage(10))
 	assert_true(_timer.running, "test_waits_for_first_damage: the first lost health starts the countdown")
 	_timer.tick(2.0)
 	assert_true(is_equal_approx(_timer.time_left, full - 2.0), "test_waits_for_first_damage: then it counts down")
@@ -300,7 +300,7 @@ func test_enrage_effects() -> void:
 	boss.wave_dmg_mult = 1.4
 	boss.current_phase = Enums.BossPhase.ARMORED
 	var hp_before: int = boss.health.hp
-	var resist_before: float = boss.get_resist(Enums.DamageType.SLASH)
+	var resist_before: float = boss.get_resist(Enums.DamageType.PHYSICAL)
 	boss.enter_enrage()
 	boss.enter_enrage()
 	assert_true(boss.is_enraged, "test_enrage_effects: is_enraged set")
@@ -308,7 +308,7 @@ func test_enrage_effects() -> void:
 	assert_true(is_equal_approx(boss._get_attack_interval(), BULWARK_DATA.attack_interval / GameConfig.enrage_attack_rate_mult), "test_enrage_effects: attack interval shortened")
 	var expected_dmg: int = maxi(1, int(round(float(BULWARK_DATA.stomp_damage) * 1.4 * GameConfig.enrage_damage_mult)))
 	assert_true(boss.effective_stomp_damage == expected_dmg, "test_enrage_effects: stomp damage multiplied")
-	assert_true(boss.health.hp == hp_before and is_equal_approx(boss.get_resist(Enums.DamageType.SLASH), resist_before), "test_enrage_effects: HP and resist unchanged")
+	assert_true(boss.health.hp == hp_before and is_equal_approx(boss.get_resist(Enums.DamageType.PHYSICAL), resist_before), "test_enrage_effects: HP and resist unchanged")
 	await _wait_frames(2)
 	boss.free()
 	await _check_phase1_recovery_anim()

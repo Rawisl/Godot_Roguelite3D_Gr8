@@ -66,18 +66,18 @@ func test_scl01_and_scl02_scale_config_formulas() -> void:
 	assert_true(is_equal_approx(cfg.get_dmg_mult(1), 1.00), "Wave 1 dmg_mult == 1.00")
 	assert_true(is_equal_approx(cfg.get_speed_mult(1), 1.000), "Wave 1 speed_mult == 1.000")
 
-	# Wave 5: budget 18, duration 17, hp_mult 1.1821, dmg_mult 1.8414, speed_mult 1.020
+	# Wave 5: budget 18, duration 17, hp_mult 1.1821, dmg_mult 1.5966, speed_mult 1.020
 	assert_true(cfg.get_budget(5) == 18, "Wave 5 budget == 18")
 	assert_true(is_equal_approx(cfg.get_spawn_duration(5), 17.0), "Wave 5 duration == 17.0s")
 	assert_true(is_equal_approx(cfg.get_hp_mult(5), 1.1820689656), "Wave 5 hp_mult == 1.1821")
-	assert_true(is_equal_approx(cfg.get_dmg_mult(5), 1.8413793104), "Wave 5 dmg_mult == 1.8414")
+	assert_true(is_equal_approx(cfg.get_dmg_mult(5), 1.5965517240), "Wave 5 dmg_mult == 1.5966")
 	assert_true(is_equal_approx(cfg.get_speed_mult(5), 1.020), "Wave 5 speed_mult == 1.020")
 
-	# Wave 10: budget 32, duration 19.5, hp_mult 1.4097, dmg_mult 2.8931, speed_mult 1.045
+	# Wave 10: budget 32, duration 19.5, hp_mult 1.4097, dmg_mult 2.3422, speed_mult 1.045
 	assert_true(cfg.get_budget(10) == 32, "Wave 10 budget == 32")
 	assert_true(is_equal_approx(cfg.get_spawn_duration(10), 19.5), "Wave 10 duration == 19.5s")
 	assert_true(is_equal_approx(cfg.get_hp_mult(10), 1.4096551726), "Wave 10 hp_mult == 1.4097")
-	assert_true(is_equal_approx(cfg.get_dmg_mult(10), 2.8931034484), "Wave 10 dmg_mult == 2.8931")
+	assert_true(is_equal_approx(cfg.get_dmg_mult(10), 2.3422413790), "Wave 10 dmg_mult == 2.3422")
 	assert_true(is_equal_approx(cfg.get_speed_mult(10), 1.045), "Wave 10 speed_mult == 1.045")
 
 	# Wave 20: budget 68, duration 24.5, hp_mult 1.8648, dmg_mult 4.9966, speed_mult 1.095

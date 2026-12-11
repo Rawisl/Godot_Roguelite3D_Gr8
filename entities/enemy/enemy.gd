@@ -102,7 +102,7 @@ var wound_timer: float = 0.0
 var burn_per_tick: float = 0.0
 var burn_timer: float = 0.0
 var burn_dealt_mult: float = 1.0
-var burn_damage_type: Enums.DamageType = Enums.DamageType.SLASH
+var burn_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL
 var burn_source: Node = null
 var _burn_clock: float = 0.0
 var _burn_from_commander: bool = false
@@ -526,9 +526,15 @@ func is_hidden_from_towers() -> bool:
 	return data != null and data.is_stealth
 
 
-## Damage multiplier by type: 0 while the Knight is invulnerable (towers drop it, commander hits
-## show IMMUNE), else 1. Bosses override it with their phase table.
+## Damage multiplier by type: 0 while the Knight is invulnerable (commander hits show IMMUNE),
+## else 1. Bosses override it with their resisted types.
 func get_resist(_dmg_type: Enums.DamageType) -> float:
+	return get_untyped_resist()
+
+
+## Damage multiplier for a hit with no type (a tower's): 0 while the Knight is invulnerable (towers
+## drop it), else 1. A boss's resisted types never reduce it.
+func get_untyped_resist() -> float:
 	return 0.0 if is_invulnerable() else 1.0
 
 
@@ -845,7 +851,9 @@ func detonate() -> Array[Node3D]:
 		var hit_dir := dir.normalized() if dir.length_squared() > 0.001 else Vector3.ZERO
 		# Only the commander is pushed by the blast (explode_knockback of the Bomber and the Captain).
 		var kb: float = data.explode_knockback if tgt.is_in_group(&"commander") else 0.0
-		tgt.take_damage(DamageInfo.new(amount, Enums.DamageType.BLAST, self, kb, hit_dir))
+		var blast := DamageInfo.new(amount, Enums.DamageType.PHYSICAL, self, kb, hit_dir)
+		blast.is_area = true
+		tgt.take_damage(blast)
 		hits.append(tgt)
 	_set_model_flag(&"set_fuse", false)
 	var model := get_node_or_null(^"Model") as Node3D
@@ -1501,12 +1509,14 @@ func _hit_charge_commander(commander: Node3D) -> void:
 	end_rush(true)
  
 ## Slows the unit by pct (0.2 = 20% slower) for duration game seconds. A new hit only refreshes
-## the slow, it never adds up. Refused for dead or spawning units and when the hit's damage type
-## cannot hurt the unit (resist 0). damage_type -1 means no type to check.
+## the slow, it never adds up. Refused for dead or spawning units and when the hit cannot hurt the
+## unit (resist 0). damage_type -1 is a hit with no type (a tower's), checked against
+## get_untyped_resist.
 func apply_slow(pct: float, duration: float, damage_type: int = -1, source: StringName = &"other") -> bool:
 	if is_dead or spawn_grace or duration <= 0.0 or pct <= 0.0:
 		return false
-	if damage_type >= 0 and has_method(&"get_resist") and float(call(&"get_resist", damage_type)) <= 0.0:
+	var resist := get_untyped_resist() if damage_type < 0 else float(call(&"get_resist", damage_type))
+	if resist <= 0.0:
 		return false
 	_slows[source] = {"pct": clampf(pct, 0.0, 1.0), "left": duration}
 	return true
@@ -1941,7 +1951,7 @@ func _execute_melee_strike() -> void:
 
 	if current_target.has_method("take_damage"):
 		var dmg: int = scaled_damage if scaled_damage > 0 else (data.base_damage if data else 6)
-		var dmg_type := data.damage_type if data else Enums.DamageType.SLASH
+		var dmg_type := data.damage_type if data else Enums.DamageType.PHYSICAL
 		var hit_dir := diff.normalized() if diff.length_squared() > 0.001 else Vector3.FORWARD
 		var kb_force: float = data.knockback_force if data != null else 0.0
 		if _is_charger() and current_target.is_in_group(&"commander"):
@@ -2619,7 +2629,7 @@ func apply_commander_taunt(commander_node: Node3D, duration: float) -> void:
 	elif current_state == Enums.EnemyState.CHASE:
 		_retarget_timer = 0.0
  
-func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.SLASH) -> int:
+func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL) -> int:
 	if is_dead or spawn_grace or is_reviving:
 		return 0
  
@@ -3021,11 +3031,11 @@ func _on_health_damaged(_amount: int, info: DamageInfo) -> void:
 	if health.hp > 0:
 		_check_invuln_trigger()
 		return
-	# The hit that takes HP to 0 names the killer; TRUE damage is scripted, not a kill.
-	if info != null and info.damage_type != Enums.DamageType.TRUE:
+	# The hit that takes HP to 0 names the killer; true damage is scripted, not a kill.
+	if info != null and not info.is_true:
 		killer_source = &"HERO" if info.is_from_commander() else &"TOWER"
 	# A unit about to revive is not killed yet.
-	if info == null or info.damage_type == Enums.DamageType.TRUE or _will_revive():
+	if info == null or info.is_true or _will_revive():
 		return
 	if is_instance_valid(info.source) and info.source.is_in_group(&"commander"):
 		EventBus.commander_enemy_killed.emit(info.source)

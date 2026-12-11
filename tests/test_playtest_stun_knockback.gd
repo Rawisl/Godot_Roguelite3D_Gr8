@@ -68,7 +68,7 @@ func _spawn_commander() -> void:
 	_commander.health.damaged.connect(func(amount: int, info: DamageInfo):
 		var type_name := "DAMAGE"
 		if info != null and info.damage_type < Enums.DamageType.size():
-			type_name = Enums.DamageType.keys()[info.damage_type]
+			type_name = Enums.damage_type_key(info.damage_type)
 		var kb_text := " (Knockback: %.1fm)" % info.knockback_force if info != null and info.knockback_force > 0.0 else ""
 		_log("[HIT] Commander took %d %s damage%s. HP: %d/%d" % [
 			amount, type_name, kb_text, _commander.health.hp, _commander.health.max_hp
@@ -220,7 +220,7 @@ func _trigger_brute_strike() -> void:
 	var diff := (_commander.global_position - _brute.global_position)
 	diff.y = 0.0
 	var strike_dir := diff.normalized() if diff.length_squared() > 0.001 else Vector3.FORWARD
-	var info := DamageInfo.new(25, Enums.DamageType.SLASH, _brute, 2.0, strike_dir)
+	var info := DamageInfo.new(25, Enums.DamageType.PHYSICAL, _brute, 2.0, strike_dir)
 	_log("[ACTION] Brute executing melee strike (25 SLASH dmg, 2.0m knockback)...")
 	_commander.take_damage(info)
 

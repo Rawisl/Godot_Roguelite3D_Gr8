@@ -51,6 +51,7 @@ func _ready() -> void:
 	await test_triple_dash_shockwave()
 	await test_blade_rain_seeks()
 	test_skill_armor_resist()
+	await test_sword_damage_type()
 	await test_dodge_keeps_effects()
 	await test_vortex_pull()
 	await test_gravity_well_pull()
@@ -131,8 +132,14 @@ func test_data_tables() -> void:
 	var wave: SkillData = load("res://data/skills/sword_wave.tres")
 	var bomb: SkillData = load("res://data/skills/firebomb.tres")
 	assert_true(wave.validate().is_empty() and bomb.validate().is_empty(), "sword_wave and firebomb pass validate()")
-	assert_true(wave.damage_type == Enums.DamageType.SLASH, "Sword Wave is SLASH")
-	assert_true(bomb.damage_type == Enums.DamageType.BLAST, "Firebomb is BLAST")
+	assert_true(wave.damage_type == Enums.DamageType.PHYSICAL, "Sword Wave is Physical")
+	assert_true(bomb.damage_type == Enums.DamageType.MAGIC, "Firebomb is Magic")
+	for id in ["sword_wave", "whirlwind", "sky_blade", "blade_tempest", "triple_dash", "blade_rain"]:
+		var physical: SkillData = load("res://data/skills/%s.tres" % id)
+		assert_true(physical.damage_type == Enums.DamageType.PHYSICAL, "%s deals Physical damage" % id)
+	for id in ["firebomb", "vortex_pull", "gravity_well", "ground_pound"]:
+		var magic: SkillData = load("res://data/skills/%s.tres" % id)
+		assert_true(magic.damage_type == Enums.DamageType.MAGIC, "%s deals Magic damage" % id)
 	# Rank C (low tier) and B (high tier): the area is the rank's at every level, damage grows by level.
 	var levels := [1, 2, 3]
 	assert_true(levels.all(func(l: int) -> bool: return is_equal_approx(wave.get_tier_value(&"width", l, false), 3.0) and is_equal_approx(wave.get_tier_value(&"width", l, true), 4.5)),
@@ -480,13 +487,14 @@ func test_firebomb() -> void:
 	assert_true(start - grunt.health.hp == 50, "4 ticks of 12.6 total 50 with the remainder carried")
 	commander.stat_block.clear_source(&"test")
 
-	print("[GROUP 5c] Bulwark phase 1 takes 100%")
+	print("[GROUP 5c] Armored Bulwark: Firebomb in full unless the boss resists Magic")
 	await get_tree().process_frame
 	var boss := _new_enemy(BULWARK, Vector3(5, 0, 1)) as Bulwark
+	var plain_data := boss.data.duplicate(true) as BossData
+	plain_data.resisted_types = []
+	boss.data = plain_data
 	var immune_boss := _new_enemy(BULWARK, Vector3(5, 0, -1)) as Bulwark
-	var immune_data := immune_boss.data.duplicate(true) as BossData
-	immune_data.resist_table_phase1[Enums.DamageType.BLAST] = 0.0
-	immune_boss.data = immune_data
+	assert_true((immune_boss.data as BossData).resists(Enums.DamageType.MAGIC), "the Bulwark resists Magic")
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	var immune_events: Array[Node3D] = []
@@ -502,8 +510,9 @@ func test_firebomb() -> void:
 	EventBus.damage_immune.disconnect(on_immune)
 	assert_true(armor_before - boss.current_armor_hp == 12, "armored Bulwark takes the full 12 per tick")
 	assert_true(boss.current_core_hp == core_before, "Firebomb leaves the core intact while armor remains")
-	assert_true(immune_hp_before - immune_boss.health.hp == 12, "a boss whose armour blocks BLAST still takes Firebomb: skills are never blocked")
-	assert_true(immune_events.is_empty(), "no damage_immune for a skill")
+	assert_true(immune_hp_before - immune_boss.health.hp == floori(12.0 * 0.3),
+		"the armored Bulwark takes 30% of a Firebomb tick (%d), never nothing" % (immune_hp_before - immune_boss.health.hp))
+	assert_true(immune_events.is_empty(), "no damage_immune for a resisted type")
 	await get_tree().physics_frame
 	zone.free()
 	for node in [grunt, outside, boss, immune_boss, commander]:
@@ -726,18 +735,45 @@ func test_pushes() -> void:
 
 
 func test_skill_armor_resist() -> void:
-	print("\n[GROUP] Boss armour: skills hit harder than the sword and are never blocked")
+	print("\n[GROUP] Boss armour: skills and the sword take the same resist, set by the damage type")
 	for path in ["res://data/bosses/bulwark_boss.tres", "res://data/bosses/skeletal_centipede_boss.tres"]:
 		var data := load(path) as BossData
-		var armored := Enums.BossPhase.ARMORED
-		assert_true(data.get_skill_resist(Enums.DamageType.SLASH, armored) > data.get_resist(Enums.DamageType.SLASH, armored),
-				"%s: a skill's SLASH hits the armour harder than the sword" % data.id)
-		var types := [Enums.DamageType.PIERCE, Enums.DamageType.BLAST, Enums.DamageType.SLASH, Enums.DamageType.MAGIC, Enums.DamageType.TRAP]
-		assert_true(types.all(func(t: int) -> bool: return data.get_skill_resist(t, armored) > 0.0), "%s: no skill damage type is blocked by the armour" % data.id)
-		assert_true(is_equal_approx(data.get_skill_resist(Enums.DamageType.MAGIC, Enums.BossPhase.EXPOSED),
-				data.get_resist(Enums.DamageType.MAGIC, Enums.BossPhase.EXPOSED)), "%s: after the armour, skills take the usual resist" % data.id)
+		for type: int in Enums.DamageType.values():
+			var boss := BulwarkResistProbe.new(data)
+			var sword := DamageInfo.new(100, type)
+			var skill := DamageInfo.skill_hit(100.0, 1.0, type, null, Vector3.ZERO)
+			skill.raw = 100.0
+			DamageCalc.resolve(sword, boss)
+			DamageCalc.resolve(skill, boss)
+			assert_true(is_equal_approx(sword.resist, skill.resist) and sword.resist > 0.0,
+				"%s, %s: a skill and the sword take the same resist (%.2f), never 0" % [data.id, Enums.damage_type_key(type), sword.resist])
+			boss.free()
 	var info := DamageInfo.skill_hit(100.0, 1.0, Enums.DamageType.MAGIC, null, Vector3.ZERO)
 	assert_true(info.is_skill and not DamageInfo.new(10).is_skill, "only skill hits are marked as skills")
+
+
+## A bare node that answers get_resist for an armored boss, so DamageCalc can be read without a scene.
+class BulwarkResistProbe extends Node:
+	var _data: BossData
+
+	func _init(data: BossData) -> void:
+		_data = data
+
+	func get_resist(type: Enums.DamageType) -> float:
+		return _data.get_resist(type, Enums.BossPhase.ARMORED)
+
+
+func test_sword_damage_type() -> void:
+	print("\n[GROUP] Sword hits take the equipped weapon's damage type")
+	var commander := _new_commander()
+	commander._equipped_weapon_data = null
+	assert_true(commander.get_sword_damage_type() == Enums.DamageType.PHYSICAL, "no weapon: Physical")
+	commander._equipped_weapon_data = load("res://data/weapons/rampage.tres")
+	assert_true(commander.get_sword_damage_type() == Enums.DamageType.PHYSICAL, "Rage sword: Physical")
+	commander._equipped_weapon_data = load("res://data/weapons/burn.tres")
+	assert_true(commander.get_sword_damage_type() == Enums.DamageType.MAGIC, "burn sword: Magic")
+	commander.free()
+	await get_tree().process_frame
 
 
 func test_blade_rain_seeks() -> void:
@@ -905,16 +941,16 @@ func test_triple_dash_iframe() -> void:
 	commander.is_using_skill = true
 	commander._start_held_skill(&"triple_dash")
 	var hp: int = commander.health.hp
-	commander.take_damage(DamageInfo.new(10, Enums.DamageType.SLASH))
+	commander.take_damage(DamageInfo.new(10, Enums.DamageType.PHYSICAL))
 	assert_true(commander.health.hp == hp, "no damage from the cast on, before the first dash")
 	commander.skill_dash(0, Vector3.RIGHT, TripleDashSkill.DASH_LENGTH, TripleDashSkill.DASH_TIME)
 	commander._end_skill_dash()
-	commander.take_damage(DamageInfo.new(10, Enums.DamageType.SLASH))
+	commander.take_damage(DamageInfo.new(10, Enums.DamageType.PHYSICAL))
 	assert_true(commander.health.hp == hp, "no damage between two dashes")
-	commander.take_damage(DamageInfo.new(10, Enums.DamageType.TRUE))
-	assert_true(commander.health.hp == hp - 10, "TRUE damage still lands")
+	commander.take_damage(DamageInfo.true_damage(10))
+	assert_true(commander.health.hp == hp - 10, "true damage still lands")
 	commander._end_skill()
-	commander.take_damage(DamageInfo.new(10, Enums.DamageType.SLASH))
+	commander.take_damage(DamageInfo.new(10, Enums.DamageType.PHYSICAL))
 	assert_true(commander.health.hp < hp - 10, "damage lands again once the skill is over")
 	commander.free()
 	await get_tree().process_frame
@@ -923,19 +959,19 @@ func test_triple_dash_iframe() -> void:
 func test_cast_halves_damage() -> void:
 	print("
 [GROUP] Any skill cast: the commander takes half of each hit")
-	var plain := await _hit_taken(false, Enums.DamageType.SLASH)
-	var cast := await _hit_taken(true, Enums.DamageType.SLASH)
+	var plain := await _hit_taken(false, DamageInfo.new(100))
+	var cast := await _hit_taken(true, DamageInfo.new(100))
 	assert_true(plain > 1 and cast == ceili(plain * GameConfig.skill_cast_damage_taken),
 			"a hit of 100 takes %d, and %d during a cast (%.0f%%)" % [plain, cast, GameConfig.skill_cast_damage_taken * 100.0])
-	assert_true(await _hit_taken(true, Enums.DamageType.TRUE) == 100, "TRUE damage is not halved")
+	assert_true(await _hit_taken(true, DamageInfo.true_damage(100)) == 100, "true damage is not halved")
 
 
-## Health a fresh commander loses to one 100 hit, casting or not.
-func _hit_taken(casting: bool, type: Enums.DamageType) -> int:
+## Health a fresh commander loses to one hit, casting or not.
+func _hit_taken(casting: bool, hit: DamageInfo) -> int:
 	var commander := _new_commander()
 	commander.is_using_skill = casting
 	var hp: int = commander.health.hp
-	commander.take_damage(DamageInfo.new(100, type))
+	commander.take_damage(hit)
 	var taken: int = hp - commander.health.hp
 	commander.is_using_skill = false
 	commander.free()
@@ -1259,7 +1295,7 @@ func test_boss_intro_lock() -> void:
 	await _press_and_step(commander, &"attack")
 	assert_true(enemy.health.hp == hp and not commander.is_attacking, "attack is refused")
 	var commander_hp: int = commander.health.hp
-	commander.take_damage(DamageInfo.new(40, Enums.DamageType.SLASH))
+	commander.take_damage(DamageInfo.new(40, Enums.DamageType.PHYSICAL))
 	assert_true(commander.health.hp == commander_hp, "the commander loses no HP")
 
 	var repair: EmergencyRepair = commander.get_node("EmergencyRepair")

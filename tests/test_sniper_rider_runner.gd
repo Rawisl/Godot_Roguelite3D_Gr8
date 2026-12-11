@@ -54,10 +54,10 @@ func test_data() -> void:
 	assert_true(sniper.is_ranged and sniper.attack_range > ARCHER_DATA.attack_range,
 			"Sniper outranges the Archer (%.1f > %.1f)" % [sniper.attack_range, ARCHER_DATA.attack_range])
 	assert_true(sniper.target_rules == ARCHER_DATA.target_rules, "Sniper picks targets like the Archer")
-	assert_true(sniper.damage_type == Enums.DamageType.PIERCE, "Sniper shoots PIERCE")
+	assert_true(sniper.damage_type == Enums.DamageType.PHYSICAL, "Sniper shoots PIERCE")
 	assert_true(not rider.is_ranged and is_equal_approx(rider.attack_range, GRUNT_DATA.attack_range), "Rider fights in melee like the Grunt")
 	assert_true(rider.target_rules == GRUNT_DATA.target_rules, "Rider picks targets like the Grunt")
-	assert_true(rider.move_speed > GRUNT_DATA.move_speed and rider.damage_type == Enums.DamageType.SLASH, "Rider is faster, SLASH")
+	assert_true(rider.move_speed > GRUNT_DATA.move_speed and rider.damage_type == Enums.DamageType.PHYSICAL, "Rider is faster, SLASH")
 	assert_true(sniper.traits.is_empty() and rider.traits.is_empty(), "No special trait")
 
 

@@ -87,7 +87,7 @@ func _state(state: StringName) -> void:
 
 
 func _kill() -> void:
-	_commander.take_damage(DamageInfo.new(100000, Enums.DamageType.TRUE))
+	_commander.take_damage(DamageInfo.true_damage(100000))
 
 
 func _finish_countdown() -> void:
@@ -196,7 +196,7 @@ func _hit_mult(is_boss: bool) -> int:
 	add_child(target)
 	if is_boss:
 		target.add_to_group(&"boss")
-	var amount := DamageCalc.resolve(DamageInfo.outgoing(100.0, 1.0, Enums.DamageType.SLASH, _commander), target)
+	var amount := DamageCalc.resolve(DamageInfo.outgoing(100.0, 1.0, Enums.DamageType.PHYSICAL, _commander), target)
 	target.free()
 	return amount
 
@@ -242,11 +242,11 @@ func test_buff() -> void:
 	var base: float = _commander.stat_block.get_value(&"armor_pct")
 	var armor := minf(base + GameConfig.revive_buff_armor_pct, GameConfig.commander_armor_cap)
 	var before: int = _commander.health.hp
-	_commander.take_damage(DamageInfo.new(50, Enums.DamageType.SLASH))
+	_commander.take_damage(DamageInfo.new(50, Enums.DamageType.PHYSICAL))
 	assert_true(before - _commander.health.hp == maxi(1, ceili(50.0 * (1.0 - armor))), "armor buff adds to the armor")
 	_commander.stat_block.set_add(&"armor_pct", &"test", 1.0)
 	before = _commander.health.hp
-	_commander.take_damage(DamageInfo.new(40, Enums.DamageType.SLASH))
+	_commander.take_damage(DamageInfo.new(40, Enums.DamageType.PHYSICAL))
 	assert_true(before - _commander.health.hp == maxi(1, ceili(40.0 * (1.0 - GameConfig.commander_armor_cap))), "armor stays under the cap")
 	_commander.stat_block.clear_source(&"test")
 	_teardown()
@@ -266,7 +266,7 @@ func test_town_rules() -> void:
 	_state(COMBAT)
 	assert_true(_commander.is_management_locked() and town.in_town, "a new wave locks management; the commander may stay")
 	var hp: int = _commander.health.hp
-	_commander.take_damage(DamageInfo.new(1000, Enums.DamageType.TRUE))
+	_commander.take_damage(DamageInfo.true_damage(1000))
 	assert_true(_commander.health.hp == hp and not _commander.is_dead, "nothing hurts the commander inside")
 	_commander.global_position = _area.inside_gate.global_position
 	assert_true(town.try_use_gate() and not town.in_town and not _commander.is_management_locked(), "walks out any time")

@@ -226,7 +226,7 @@ extends BossData
 @export var dash_trigger_reach: float = 2.6
 ## Shared by the left and the right dash.
 @export var dash_cooldown: float = 20.0
-@export var dash_unlock_appearance: int = 2
+@export var dash_unlock_appearance: int = 1
 ## Score share of the side that leads toward where the boss came from; the Fortress side is 1.
 @export var dash_spawn_side_share: float = 0.2
 ## Side dot product (flat unit vectors) over which the share runs from the spawn side to the Fortress side.

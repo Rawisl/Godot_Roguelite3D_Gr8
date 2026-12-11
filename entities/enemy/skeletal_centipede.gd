@@ -959,7 +959,7 @@ func _commander_in_reach(cmd: Node3D) -> bool:
 
 
 ## Records a hit from the commander for the hurt pressure; other sources add nothing.
-func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.SLASH) -> int:
+func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL) -> int:
 	var dealt := super.take_damage(damage_input, p_damage_type)
 	if dealt <= 0 or cdata == null:
 		return dealt
@@ -1487,8 +1487,8 @@ func _set_lean(angle: float) -> void:
 
 
 ## One strike on a target: nothing for a dodging commander, no knockback while it deploys.
-## Returns true when the hit landed.
-func _strike_target(target: Node3D, base_damage: int, knockback: float, damage_type: Enums.DamageType,
+## An area strike (the roll) shows no slash spark. Returns true when the hit landed.
+func _strike_target(target: Node3D, base_damage: int, knockback: float, is_area: bool,
 		direction: Vector3 = Vector3.ZERO) -> bool:
 	if not is_instance_valid(target):
 		return false
@@ -1499,7 +1499,9 @@ func _strike_target(target: Node3D, base_damage: int, knockback: float, damage_t
 	if is_cmd:
 		kb = knockback
 	var hit_dir := direction if direction.length_squared() > 0.001 else _direction_to(target)
-	target.take_damage(DamageInfo.new(_scale_attack_damage(base_damage), damage_type, self, kb, hit_dir))
+	var info := DamageInfo.new(_scale_attack_damage(base_damage), Enums.DamageType.PHYSICAL, self, kb, hit_dir)
+	info.is_area = is_area
+	target.take_damage(info)
 	if is_cmd:
 		_on_commander_hit()
 	return true
@@ -1557,7 +1559,7 @@ func _sweep_window(window: HitWindow) -> void:
 	for target in _claw_hits(window.arms, window.anchor):
 		if window.hit.has(target):
 			continue
-		if _strike_target(target, window.damage, window.knockback, Enums.DamageType.SLASH):
+		if _strike_target(target, window.damage, window.knockback, false):
 			window.hit.append(target)
 
 
@@ -2062,12 +2064,12 @@ func _roll_hits() -> void:
 		if _roll_hit.has(target):
 			continue
 		if target.is_in_group(&"commander"):
-			if _strike_target(target, _roll_damage(), cdata.roll_knockback, Enums.DamageType.BLAST, _roll_throw_direction(target)):
+			if _strike_target(target, _roll_damage(), cdata.roll_knockback, true, _roll_throw_direction(target)):
 				_roll_hit.append(target)
 				_start_after_hit_run()
 			continue
 		_roll_hit.append(target)
-		_strike_target(target, _roll_damage(), 0.0, Enums.DamageType.BLAST)
+		_strike_target(target, _roll_damage(), 0.0, true)
 		if _roll_phase != RollPhase.END:
 			_enter_roll_phase(RollPhase.END)
 

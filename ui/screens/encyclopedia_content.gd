@@ -107,7 +107,7 @@ const PERCENT_PARAMS: Array[StringName] = [&"burn_total_pct", &"chain_damage_pct
 @export var guide_pages: Dictionary[String, Array] = {
 	"encyclopedia.vong_mot_dot": ["bestiary.page.clock","hud.state.prep","bestiary.page.reward","bestiary.page.deck"],
 	"encyclopedia.boss_va_cuong_no": ["encyclopedia.giap","encyclopedia.choang","encyclopedia.loi","encyclopedia.cuong_no"],
-	"encyclopedia.loai_sat_thuong": ["damage.pierce","damage.blast","damage.slash","damage.magic","damage.trap","damage.true"],
+	"encyclopedia.loai_sat_thuong": ["damage.physical","damage.magic"],
 }
 var category := ""
 var entry := ""
@@ -454,11 +454,14 @@ func _boss() -> void:
 	if view_index == 2:
 		_boss_tactics()
 		return
-	var immune := PackedStringArray()
-	for type in [Enums.DamageType.PIERCE,Enums.DamageType.BLAST,Enums.DamageType.SLASH,Enums.DamageType.MAGIC,Enums.DamageType.TRAP,Enums.DamageType.TRUE]:
-		if data.get_resist(type,Enums.BossPhase.ARMORED) <= 0.0:
-			immune.append(tr(_damage_key(type)))
-	_badge(UiFormat.tr_fmt(&"encyclopedia.mien_nhiem_pha_giap",{"types": ", ".join(immune)}),DARK,IMMUNE_ICON)
+	var resisted := PackedStringArray()
+	for type: int in Enums.DamageType.values():
+		if data.resists(type):
+			resisted.append(tr(_damage_key(type)))
+	if not resisted.is_empty():
+		_badge(UiFormat.tr_fmt(&"encyclopedia.khang_loai",{"types": ", ".join(resisted),
+			"armor": UiFormat.num(data.armor_resist_reduction * 100.0),
+			"after": UiFormat.num(data.resist_reduction * 100.0)}),DARK,IMMUNE_ICON)
 	_lore_block(_texture(PICTURE % ("enemy_" + _entry_id())))
 	_text(_section(self,"encyclopedia.dot_xuat_hien"),_lore("appear"))
 
@@ -676,7 +679,7 @@ func _fmt(key: String, values := {}) -> String:
 	return UiFormat.tr_fmt(StringName(key),shared)
 
 func _damage_key(type: Enums.DamageType) -> String:
-	return "damage." + String(Enums.DamageType.keys()[type]).to_lower()
+	return "damage." + Enums.damage_type_key(type).to_lower()
 
 ## A block written straight on the paper, with an optional name in large red on the left and the
 ## text under it; returns the column to fill. No box: two blocks in a row are parted by a stroke.

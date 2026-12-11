@@ -107,7 +107,7 @@ func _kill_share(wave: int, share: float) -> void:
 			units.append(e)
 	var n := ceili(units.size() * share)
 	for i in range(n):
-		units[i].health.take_damage(DamageInfo.new(99999, Enums.DamageType.TRUE))
+		units[i].health.take_damage(DamageInfo.true_damage(99999))
 	_wm._prune_wave_units()
 
 
@@ -156,7 +156,7 @@ func _kill_count(wave: int, n: int) -> void:
 			break
 		# A unit that comes back to life (Undead) would count as alive again, so it is left standing.
 		if is_instance_valid(e) and not e.is_dead and e.spawn_wave == wave and e.data.revive_count == 0:
-			e.health.take_damage(DamageInfo.new(99999, Enums.DamageType.TRUE))
+			e.health.take_damage(DamageInfo.true_damage(99999))
 			killed += 1
 	_wm._prune_wave_units()
 

@@ -194,7 +194,7 @@ func _hit_boss(pct_of_total: float) -> void:
 		return
 	var total := _boss.max_armor_hp + _boss.max_core_hp
 	var amount := maxi(1, int(round(total * pct_of_total / 100.0)))
-	var dealt := _boss.take_damage(DamageInfo.new(amount, Enums.DamageType.SLASH, _commander))
+	var dealt := _boss.take_damage(DamageInfo.new(amount, Enums.DamageType.PHYSICAL, _commander))
 	_log("Commander hits boss for %d SLASH -> %d dealt (%s)" % [amount, dealt, _boss._get_phase_name()])
 
 
@@ -354,7 +354,7 @@ func _on_move_hit(move: StringName, window: int, targets: Array) -> void:
 
 
 func _on_commander_hit(amount: int, damage_type: Enums.DamageType, knockback: float) -> void:
-	_log("   -> commander takes %d %s%s" % [amount, Enums.DamageType.keys()[damage_type],
+	_log("   -> commander takes %d %s%s" % [amount, Enums.damage_type_key(damage_type),
 		(" | knockback %.1f m" % knockback) if knockback > 0.0 else ""])
 
 

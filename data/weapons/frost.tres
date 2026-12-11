@@ -12,6 +12,7 @@ name_key = &"weapon.frost.name"
 model = ExtResource("2_model")
 icon = ExtResource("3_icon")
 range_mult = 1
+damage_type = 3
 effect_id = &"slow"
 params = Dictionary[StringName, float]({
 &"frost_slow_pct": 0.2,

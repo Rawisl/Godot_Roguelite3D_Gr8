@@ -108,7 +108,7 @@ func test_data() -> void:
 	var captain := load("res://data/enemies/captain.tres") as EnemyData
 	assert_true(squad.explode_on_contact and not squad.explode_on_death and squad.explode_radius > 0.0 and squad.explode_damage > 0, "Suicide Squad blows up on contact")
 	assert_true(captain.explode_on_death and not captain.explode_on_contact and captain.explode_radius > 0.0, "Captain blows up on death")
-	assert_true(squad.damage_type == Enums.DamageType.BLAST, "Suicide Squad damage type is BLAST")
+	assert_true(squad.damage_type == Enums.DamageType.PHYSICAL, "Suicide Squad damage type is Physical")
 
 
 func test_squad_blast() -> void:
@@ -158,7 +158,7 @@ func test_squad_killed_before_blast() -> void:
 	_telegraphs.clear()
 	_cancels.clear()
 	_attack(squad, barricade)
-	squad.take_damage(DamageInfo.new(squad.health.max_hp, Enums.DamageType.SLASH))
+	squad.take_damage(DamageInfo.new(squad.health.max_hp, Enums.DamageType.PHYSICAL))
 	assert_true(squad.is_dead and not squad.self_destructed and not squad.is_fuse_lit(), "Killed during the wind-up: dead, fuse out")
 	assert_true(_cancels.size() == 1 and _cancels[0].kind == &"explode" and _telegraphs.size() == 1 and _cancels[0].pos.is_equal_approx(_telegraphs[0].pos), "Killed during the wind-up: its ring is cancelled where it was drawn")
 	await get_tree().create_timer(squad.data.explode_windup + 0.2).timeout
@@ -199,7 +199,7 @@ func test_captain() -> void:
 	_died.clear()
 	_telegraphs.clear()
 	_cancels.clear()
-	captain.take_damage(DamageInfo.new(captain.health.max_hp, Enums.DamageType.SLASH))
+	captain.take_damage(DamageInfo.new(captain.health.max_hp, Enums.DamageType.PHYSICAL))
 	assert_true(captain.is_dead and captain.blast_pending, "Killed, the Captain waits to blow up")
 	assert_true(_died.size() == 1 and not _died[0].cull and _died[0].gold > 0.0, "Killed, the Captain still pays")
 	assert_true(_telegraphs.size() == 1, "A red ring telegraph where it fell")
@@ -240,7 +240,7 @@ func test_ring_cancelled() -> void:
 	await _physics_frames()
 	_telegraphs.clear()
 	_cancels.clear()
-	captain.take_damage(DamageInfo.new(captain.health.max_hp, Enums.DamageType.SLASH))
+	captain.take_damage(DamageInfo.new(captain.health.max_hp, Enums.DamageType.PHYSICAL))
 	assert_true(captain.blast_pending and _telegraphs.size() == 1 and _cancels.is_empty(), "Killed, the Captain shows its ring")
 	var windup: float = captain.data.explode_windup
 	captain.free()

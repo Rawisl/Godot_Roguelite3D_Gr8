@@ -98,7 +98,7 @@ func _process(delta: float) -> void:
 		_dot_timer += delta
 		while _dot_timer >= DOT_INTERVAL:
 			_dot_timer -= DOT_INTERVAL
-			_grunts[0].take_damage(DamageInfo.outgoing(DOT_RAW, DOT_DEALT, Enums.DamageType.BLAST, _commander, 0.0, Vector3.ZERO, true))
+			_grunts[0].take_damage(DamageInfo.outgoing(DOT_RAW, DOT_DEALT, Enums.DamageType.PHYSICAL, _commander, 0.0, Vector3.ZERO, true))
 	_range_ring.global_position = _commander.global_position + Vector3(0.0, 0.05, 0.0)
 	_range_ring.scale = Vector3.ONE * _sword_reach()
 	for e: Enemy in _titles:
@@ -161,9 +161,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_dot_ticks = 0
 			_log("Fire patch on Grunt A %s" % ("ON" if _dot_on else "OFF"))
 		KEY_5:
-			_test_hit(Enums.DamageType.PIERCE)
+			_test_hit(Enums.DamageType.PHYSICAL)
 		KEY_6:
-			_test_hit(Enums.DamageType.BLAST)
+			_test_hit(Enums.DamageType.PHYSICAL)
 		KEY_F1:
 			var id := _next_weapon(false)
 			_log("Granted %s" % id if id != &"" and _run_state.grant_weapon(id) else "Every weapon is owned already")
@@ -206,7 +206,7 @@ func _cast_whirlwind() -> void:
 
 
 func _test_hit(type: Enums.DamageType) -> void:
-	var name_: String = Enums.DamageType.keys()[type]
+	var name_: String = Enums.damage_type_key(type)
 	_log("Test %s hit, raw %d, on every dummy" % [name_, int(TEST_HIT_RAW)])
 	for e in _grunts + [_bulwark]:
 		var info := DamageInfo.outgoing(TEST_HIT_RAW, 1.0, type, _commander)
@@ -227,7 +227,7 @@ func _all_dummies() -> Array[Enemy]:
 func _apply_slow() -> void:
 	_log("Slow %d%% for %.0f s on every dummy (a second press only resets the time)" % [SLOW_PCT * 100.0, SLOW_TIME])
 	for e in _all_dummies():
-		if not e.apply_slow(SLOW_PCT, SLOW_TIME, Enums.DamageType.SLASH):
+		if not e.apply_slow(SLOW_PCT, SLOW_TIME, Enums.DamageType.PHYSICAL):
 			_log("  %s: refused" % e.name)
 
 
@@ -240,7 +240,7 @@ func _apply_burn() -> void:
 	_log("Burn %.1f over %.0f s (%d%% of sword raw %.1f, x dealt %.2f) on every dummy" % [
 		total, BURN_TIME, BURN_PCT * 100.0, base, _commander.get_sword_dealt_mult()])
 	for e in _all_dummies():
-		if not e.apply_burn(total, BURN_TIME, Enums.DamageType.BLAST, _commander, _commander.get_sword_dealt_mult()):
+		if not e.apply_burn(total, BURN_TIME, Enums.DamageType.PHYSICAL, _commander, _commander.get_sword_dealt_mult()):
 			_log("  %s: refused" % e.name)
 
 

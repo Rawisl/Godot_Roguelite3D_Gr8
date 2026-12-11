@@ -120,7 +120,7 @@ func _play_one_run(index: int) -> Array[String]:
 				continue
 			enemy.spawn_grace = false
 			enemy.is_in_spawn_zone = false
-			enemy.take_damage(DamageInfo.new(KILL_DAMAGE, Enums.DamageType.TRUE))
+			enemy.take_damage(DamageInfo.true_damage(KILL_DAMAGE))
 			if enemy.is_dead:
 				killed += 1
 	var alive := 0

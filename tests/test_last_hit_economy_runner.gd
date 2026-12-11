@@ -88,7 +88,7 @@ func test_killer_source() -> void:
 
 	var by_sword := _unit()
 	units.append(by_sword)
-	by_sword.health.take_damage(DamageInfo.new(99999, Enums.DamageType.SLASH, _sword))
+	by_sword.health.take_damage(DamageInfo.new(99999, Enums.DamageType.PHYSICAL, _sword))
 	assert_true(by_sword.killer_source == &"HERO" and _died.back().killer == &"HERO", "A sword kill is a HERO kill")
 	assert_true(_died.back().cmd and _died.back().wave == 1 and not _died.back().hazard, "enemy_died carries the commander flag, the wave and in_hazard")
 	assert_true(_died.back().gold == int(round(GameConfig.wave_rewards.get_kill_gold(by_sword.data.gold_reward, 1, true))), "A HERO kill shows the full kill gold")
@@ -96,15 +96,15 @@ func test_killer_source() -> void:
 
 	var by_tower := _unit()
 	units.append(by_tower)
-	by_tower.health.take_damage(DamageInfo.new(99999, Enums.DamageType.PIERCE, null))
+	by_tower.health.take_damage(DamageInfo.new(99999, Enums.DamageType.PHYSICAL, null))
 	assert_true(_died.back().killer == &"TOWER", "A tower kill is a TOWER kill")
 	assert_true(_died.back().gold == int(round(GameConfig.wave_rewards.get_kill_gold(by_tower.data.gold_reward, 1, false))), "A TOWER kill shows tower_last_hit_gold_pct of the gold")
 
 	# The commander hit first, a tower finished it: the last hit decides.
 	var finished := _unit()
 	units.append(finished)
-	finished.health.take_damage(DamageInfo.new(1, Enums.DamageType.SLASH, _sword))
-	finished.health.take_damage(DamageInfo.new(99999, Enums.DamageType.PIERCE, null))
+	finished.health.take_damage(DamageInfo.new(1, Enums.DamageType.PHYSICAL, _sword))
+	finished.health.take_damage(DamageInfo.new(99999, Enums.DamageType.PHYSICAL, null))
 	assert_true(_died.back().killer == &"TOWER" and _died.back().cmd, "Only the last hit decides the gold; the commander flag stays for XP")
 
 	# A commander burn tick is a HERO kill, even with the commander far away.
@@ -137,7 +137,7 @@ func test_gold_paid_at_once() -> void:
 	for i in 10:
 		var e := _unit()
 		units.append(e)
-		e.health.take_damage(DamageInfo.new(99999, Enums.DamageType.PIERCE, null))
+		e.health.take_damage(DamageInfo.new(99999, Enums.DamageType.PHYSICAL, null))
 	assert_true(_gold.gold - start == WaveRewardTable.floor_gold(10.0 * each), "Ten tower kills pay the summed fractions at once (MT2)")
 
 	_rs.gold_pct_meta = 0.5
@@ -145,7 +145,7 @@ func test_gold_paid_at_once() -> void:
 	start = _gold.gold
 	var hero := _unit()
 	units.append(hero)
-	hero.health.take_damage(DamageInfo.new(99999, Enums.DamageType.SLASH, _sword))
+	hero.health.take_damage(DamageInfo.new(99999, Enums.DamageType.PHYSICAL, _sword))
 	var full: float = GameConfig.wave_rewards.get_kill_gold(hero.data.gold_reward, 1, true)
 	assert_true(_gold.gold - start == WaveRewardTable.floor_gold(full * 1.5), "The gold bonus is applied after the last-hit share")
 	assert_true(_died.back().gold == int(round(full)), "The floating number shows the kill gold before the bonus")
@@ -153,7 +153,7 @@ func test_gold_paid_at_once() -> void:
 	var prestige_before := _rs.prestige_pending
 	var p := _unit()
 	units.append(p)
-	p.health.take_damage(DamageInfo.new(99999, Enums.DamageType.PIERCE, null))
+	p.health.take_damage(DamageInfo.new(99999, Enums.DamageType.PHYSICAL, null))
 	assert_true(_rs.prestige_pending - prestige_before == p.data.prestige_reward and _rs.wave_prestige_buffer == 0, "Kill prestige goes to prestige_pending at once, no wave buffer")
 	_rs.gold_pct_meta = saved_pct
 	await _free_later(units)
@@ -189,7 +189,7 @@ func test_mithril_rng() -> void:
 	GameConfig.mithril_drop_pct_basic = 1.0
 	var before := _rs.mithril
 	var e := _unit(GRUNT_SCENE, 2)
-	e.health.take_damage(DamageInfo.new(99999, Enums.DamageType.PIERCE, null))
+	e.health.take_damage(DamageInfo.new(99999, Enums.DamageType.PHYSICAL, null))
 	GameConfig.mithril_drop_pct_basic = saved
 	assert_true(_rs.mithril - before == 1 and _died.back().mithril == 1, "A sure drop adds 1 Mithril and enemy_died says so")
 	await _free_later([e])
@@ -232,7 +232,7 @@ func test_boss_reward_at_death() -> void:
 	add_child(boss)
 	boss.spawn_grace = false
 	boss.is_in_spawn_zone = false
-	boss.health.take_damage(DamageInfo.new(9999999, Enums.DamageType.PIERCE, null))
+	boss.health.take_damage(DamageInfo.new(9999999, Enums.DamageType.PHYSICAL, null))
 	assert_true(boss.is_dead, "The boss died")
 	# The payout settles at the end of the frame, after a same-frame loss could cancel it.
 	await get_tree().process_frame

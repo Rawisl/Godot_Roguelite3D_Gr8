@@ -149,14 +149,12 @@ func test_bulwark_attributes_and_resistances() -> void:
 	assert_true(bulwark.stomp_stun_duration == 0.0, "Bulwark stomp stun duration default is 0.0")
 	assert_true(bulwark.data.knockback_immune == true, "Bulwark is knockback immune")
 
-	assert_true(bulwark.get_resist(Enums.DamageType.PIERCE) <= 0.0, "Phase 1 immune to PIERCE")
-	assert_true(bulwark.get_resist(Enums.DamageType.MAGIC) <= 0.0, "Phase 1 immune to MAGIC")
-	assert_true(bulwark.get_resist(Enums.DamageType.BLAST) == 1.0, "Phase 1 takes full BLAST damage")
-	assert_true(bulwark.get_resist(Enums.DamageType.SLASH) == 0.6, "Phase 1 takes 60% SLASH damage")
+	assert_true(is_equal_approx(bulwark.get_resist(Enums.DamageType.MAGIC), 0.3), "Phase 1 takes 30% Magic damage (resisted)")
+	assert_true(bulwark.get_resist(Enums.DamageType.PHYSICAL) == 1.0, "Phase 1 takes full Physical damage")
 
 	bulwark.current_phase = Enums.BossPhase.EXPOSED
-	assert_true(bulwark.get_resist(Enums.DamageType.PIERCE) >= 1.0, "Phase 2 takes PIERCE damage")
-	assert_true(bulwark.get_resist(Enums.DamageType.MAGIC) >= 1.0, "Phase 2 takes MAGIC damage")
+	assert_true(bulwark.get_resist(Enums.DamageType.PHYSICAL) == 1.0, "Phase 2 takes full Physical damage")
+	assert_true(is_equal_approx(bulwark.get_resist(Enums.DamageType.MAGIC), 0.8), "Phase 2 takes 80% Magic damage")
 
 	# Armor & Core HP and phase transition verification
 	bulwark.current_phase = Enums.BossPhase.ARMORED
@@ -168,17 +166,18 @@ func test_bulwark_attributes_and_resistances() -> void:
 	assert_true(bulwark.health.hit_by_commander == false, "Bulwark hit_by_commander initially false")
 
 	var hp_before := bulwark.health.hp
-	var dealt_zero := bulwark.take_damage(DamageInfo.new(100, Enums.DamageType.PIERCE))
-	assert_true(dealt_zero == 0, "take_damage returns 0 on immune hit")
-	assert_true(bulwark.health.hp == hp_before, "Pierce deals zero damage in phase 1")
-	assert_true(bulwark.health.hit_by_commander == false, "Bulwark hit_by_commander remains false on zero damage")
+	var dealt_resisted := bulwark.take_damage(DamageInfo.new(100, Enums.DamageType.MAGIC))
+	assert_true(dealt_resisted == 30, "a resisted Magic hit of 100 deals 30 on the armour, never 0")
+	assert_true(bulwark.health.hp == hp_before - 30 and bulwark.current_armor_hp == 870, "the armour takes the 30")
+	bulwark.current_armor_hp = 900
+	bulwark.health.hp = hp_before
 
-	var dealt_normal := bulwark.take_damage(DamageInfo.new(100, Enums.DamageType.BLAST))
+	var dealt_normal := bulwark.take_damage(DamageInfo.new(100, Enums.DamageType.PHYSICAL))
 	assert_true(dealt_normal == 100, "take_damage returns actual HP deducted (100)")
-	assert_true(bulwark.current_armor_hp == 800, "Armor absorbs 100 BLAST damage")
+	assert_true(bulwark.current_armor_hp == 800, "Armor absorbs 100 Physical damage")
 	assert_true(bulwark.health.hit_by_commander == false, "Bulwark hit_by_commander false for non-commander damage")
 
-	var cmd_damage := DamageInfo.new(100, Enums.DamageType.BLAST)
+	var cmd_damage := DamageInfo.new(100, Enums.DamageType.PHYSICAL)
 	cmd_damage.hit_by_commander = true
 	var dealt_cmd := bulwark.take_damage(cmd_damage)
 	assert_true(dealt_cmd == 100, "take_damage returns actual HP deducted (100)")
@@ -198,7 +197,7 @@ func test_bulwark_attributes_and_resistances() -> void:
 
 	# Break armor: current_armor_hp is 700, hit is 2000.
 	# Overkill discarded, actual damage returned should be 700 (Item 1).
-	var dealt_break := bulwark.take_damage(DamageInfo.new(2000, Enums.DamageType.BLAST))
+	var dealt_break := bulwark.take_damage(DamageInfo.new(2000, Enums.DamageType.PHYSICAL))
 	assert_true(dealt_break == 700, "take_damage returns actual damage deducted (700) instead of incoming 2000 (no phantom damage)")
 	assert_true(bulwark.current_armor_hp == 0, "Armor depleted to 0")
 	assert_true(bulwark.health.hp == 700, "Overkill discarded; core HP intact at 700")
@@ -211,11 +210,9 @@ func test_bulwark_attributes_and_resistances() -> void:
 	assert_true(bulwark.is_attacking_active == false, "is_attacking_active cancelled on TRANSITION")
 	assert_true(bulwark.current_state != Enums.EnemyState.ATTACK, "current_state reset from ATTACK on TRANSITION")
 
-	# Phase TRANSITION resistances (Item 6: 1.5x for all types, no immunities)
-	assert_true(bulwark.get_resist(Enums.DamageType.PIERCE) == 1.5, "TRANSITION takes 1.5x PIERCE")
-	assert_true(bulwark.get_resist(Enums.DamageType.MAGIC) == 1.5, "TRANSITION takes 1.5x MAGIC")
-	assert_true(bulwark.get_resist(Enums.DamageType.BLAST) == 1.5, "TRANSITION takes 1.5x BLAST")
-	assert_true(bulwark.get_resist(Enums.DamageType.SLASH) == 1.5, "TRANSITION takes 1.5x SLASH")
+	# Once the armour is gone: no bonus, the resisted type loses 20%.
+	assert_true(bulwark.get_resist(Enums.DamageType.PHYSICAL) == 1.0, "TRANSITION takes full Physical")
+	assert_true(is_equal_approx(bulwark.get_resist(Enums.DamageType.MAGIC), 0.8), "TRANSITION takes 80% Magic")
 
 	# Simulate 2.5s transition elapsed via _physics_process (Item 6)
 	var dt: float = 0.1
@@ -229,11 +226,8 @@ func test_bulwark_attributes_and_resistances() -> void:
 	# Phase 2 speed multiplier application (Item 6: 1.2x)
 	assert_true(is_equal_approx(bulwark.speed_multiplier, 1.2), "Phase 2 speed multiplier 1.2 applied in EXPOSED")
 
-	# Phase EXPOSED resistances (Item 6: 1.25x for all types, no immunities)
-	assert_true(bulwark.get_resist(Enums.DamageType.PIERCE) == 1.25, "EXPOSED takes 1.25x PIERCE")
-	assert_true(bulwark.get_resist(Enums.DamageType.MAGIC) == 1.25, "EXPOSED takes 1.25x MAGIC")
-	assert_true(bulwark.get_resist(Enums.DamageType.BLAST) == 1.25, "EXPOSED takes 1.25x BLAST")
-	assert_true(bulwark.get_resist(Enums.DamageType.SLASH) == 1.25, "EXPOSED takes 1.25x SLASH")
+	assert_true(bulwark.get_resist(Enums.DamageType.PHYSICAL) == 1.0, "EXPOSED takes full Physical")
+	assert_true(is_equal_approx(bulwark.get_resist(Enums.DamageType.MAGIC), 0.8), "EXPOSED takes 80% Magic")
 
 	# Boss death and boss_defeated signal emission upon core HP depletion (Item 6)
 	var death_event := {"defeated": false}
@@ -243,7 +237,7 @@ func test_bulwark_attributes_and_resistances() -> void:
 
 	# Fatal core hit: current_core_hp is 700. Hit with 2000 TRUE damage.
 	# Actual damage deducted should be 700, not 2000 (Item 1).
-	var fatal_dealt := bulwark.take_damage(DamageInfo.new(2000, Enums.DamageType.TRUE))
+	var fatal_dealt := bulwark.take_damage(DamageInfo.true_damage(2000))
 	assert_true(fatal_dealt == 700, "take_damage returns remaining core HP (700) instead of incoming 2000 on fatal hit")
 	assert_true(bulwark.current_core_hp == 0, "Core HP reduced to 0")
 	assert_true(bulwark.health.hp == 0, "Total health reduced to 0")
@@ -470,8 +464,8 @@ func test_wave_5_boss_spawn_and_defeat() -> void:
 	EventBus.boss_defeated.connect(on_boss_defeated)
 
 	boss_node.spawn_grace = false
-	boss_node.take_damage(DamageInfo.new(999999, Enums.DamageType.TRUE))
-	boss_node.take_damage(DamageInfo.new(999999, Enums.DamageType.TRUE))
+	boss_node.take_damage(DamageInfo.true_damage(999999))
+	boss_node.take_damage(DamageInfo.true_damage(999999))
 	assert_true(record["defeated"], "Boss defeat signal emitted on Bulwark death")
 	assert_true(wm.get("_boss_defeated_this_wave") == true, "WaveManager records boss defeated this wave")
 

@@ -104,7 +104,7 @@ func spawn_enemy(scene: PackedScene, enemy_name: String) -> void:
 	enemy.health.damaged.connect(func(amount: int, info: DamageInfo):
 		var type_str := "SLASH"
 		if info != null and info.damage_type < Enums.DamageType.size():
-			type_str = Enums.DamageType.keys()[info.damage_type]
+			type_str = Enums.damage_type_key(info.damage_type)
 		var src_str := ""
 		if info != null and info.source != null and is_instance_valid(info.source):
 			src_str = " from %s" % info.source.name
@@ -140,7 +140,7 @@ func trigger_stagger_hit_nearest() -> void:
 		_log("[STAGGER TEST] No enemy found!")
 		return
 
-	var info := DamageInfo.new(10, Enums.DamageType.SLASH, _commander)
+	var info := DamageInfo.new(10, Enums.DamageType.PHYSICAL, _commander)
 	nearest_enemy.health.take_damage(info)
 	nearest_enemy.apply_knockback((nearest_enemy.global_position - _commander.global_position).normalized() * 5.0)
 

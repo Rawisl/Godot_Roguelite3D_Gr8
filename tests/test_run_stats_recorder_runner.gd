@@ -169,9 +169,9 @@ func test_casts_dodges_potions_repairs() -> void:
 func test_damage_dealt_by_source() -> void:
 	EventBus.run_started.emit()
 	EventBus.wave_started.emit(8, false)
-	_recorder._on_unit_damaged(30, DamageInfo.new(30, Enums.DamageType.SLASH, null, 0.0, Vector3.ZERO, true), 8)
-	_recorder._on_unit_damaged(20, DamageInfo.new(20, Enums.DamageType.PIERCE, null), 8)
-	_recorder._on_unit_damaged(50, DamageInfo.new(50, Enums.DamageType.TRUE, null), 8)
+	_recorder._on_unit_damaged(30, DamageInfo.new(30, Enums.DamageType.PHYSICAL, null, 0.0, Vector3.ZERO, true), 8)
+	_recorder._on_unit_damaged(20, DamageInfo.new(20, Enums.DamageType.PHYSICAL, null), 8)
+	_recorder._on_unit_damaged(50, DamageInfo.true_damage(50, null), 8)
 	var row := _row(8)
 	assert_true(int(row.get("hero_damage", 0)) == 30 and int(row.get("tower_damage", 0)) == 20,
 		"Damage dealt splits between the commander and the towers, TRUE damage left out")

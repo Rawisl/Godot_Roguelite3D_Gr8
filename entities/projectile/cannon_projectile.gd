@@ -20,8 +20,8 @@ func _ready() -> void:
 	_ensure_visual_fallback()
 
 
-func fire(from: Vector3, to: Node3D, dmg: int, dmg_type: Enums.DamageType, spd: float, src: Node = null) -> void:
-	super.fire(from, to, dmg, dmg_type, spd, src)
+func fire(from: Vector3, to: Node3D, dmg: int, spd: float, src: Node = null) -> void:
+	super.fire(from, to, dmg, spd, src)
 	_radius = 0.0
 	_edge_mult = 1.0
 	var shell_scale := 1.0
@@ -105,9 +105,11 @@ func explode(center: Vector3) -> int:
 		var dir := e.global_position - center
 		dir.y = 0.0
 		var info := DamageInfo.outgoing(raw, mult, damage_type, valid_src, 0.0, dir.normalized())
+		info.typeless = true
+		info.is_area = true
 		var amount: int = e.take_damage(info)
 		EventBus.projectile_hit.emit(e, amount,
-				StringName(Enums.DamageType.keys()[damage_type]), info.resist)
+				&"", info.resist)
 		hits += 1
 		_apply_frost(e)
 	exploded.emit(center, _radius, hits)
@@ -121,7 +123,7 @@ func _apply_frost(e: Enemy) -> void:
 		return
 	var pct := TowerCards.frost_pct(TowerCards.card_level(get_tree(), TowerCards.FROST))
 	if pct > 0.0:
-		e.apply_slow(pct, TowerCards.FROST_DURATION, damage_type, TowerCards.SLOW_SOURCE_FROST_CARD)
+		e.apply_slow(pct, TowerCards.FROST_DURATION, -1, TowerCards.SLOW_SOURCE_FROST_CARD)
 
 
 ## 100% at the centre, edge_mult at the radius, linear in between.
@@ -139,7 +141,7 @@ static func blast_raw(base: int, dist: float, radius: float, edge_mult: float) -
 ## Test hook: set the blast numbers without a Tower.
 func setup_blast(dmg: int, radius: float, edge_mult: float, src: Node = null) -> void:
 	damage = dmg
-	damage_type = Enums.DamageType.BLAST
+	damage_type = Enums.DamageType.PHYSICAL
 	_radius = radius
 	_edge_mult = edge_mult
 	source = src

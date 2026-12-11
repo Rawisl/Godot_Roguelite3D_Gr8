@@ -13,19 +13,13 @@ extends EnemyData
 @export var phase2_speed_mult: float = 1.2
 @export var phase2_attack_rate_mult: float = 1.3
 
-@export_group("Phase 1 Resistances")
-## What the armour takes of an active skill's hit, whatever its damage type: skills are never
-## blocked and break the armour faster than the sword (SLASH 0.6 below).
-@export var skill_armor_resist: float = 1.0
-## Resistance multipliers per damage type in phase 1 (0.0 = immune).
-@export var resist_table_phase1: Dictionary = {
-	Enums.DamageType.PIERCE: 0.0,
-	Enums.DamageType.MAGIC: 0.0,
-	Enums.DamageType.BLAST: 1.0,
-	Enums.DamageType.SLASH: 0.6,
-	Enums.DamageType.TRAP: 1.0,
-	Enums.DamageType.TRUE: 1.0,
-}
+@export_group("Resistances")
+## Damage types the boss resists. Every other type, and tower hits (no type), go in at full damage.
+@export var resisted_types: Array[Enums.DamageType] = []
+## Share of a resisted type's damage the armour takes off while it is up.
+@export var armor_resist_reduction: float = 0.7
+## Share of a resisted type's damage taken off once the armour is gone (transition and exposed).
+@export var resist_reduction: float = 0.2
 
 ## Most hurt boxes a boss builds; parts past this are ignored.
 const MAX_HURT_PARTS := 3
@@ -193,26 +187,16 @@ var stomp_cadence_phase2: float:
 
 
 
+## Damage multiplier for a hit of this type: 1 - armor_resist_reduction on the armour for a resisted
+## type, 1 - resist_reduction after it, 1 for every other type. Never 0: no boss is immune.
 func get_resist(dmg_type: Enums.DamageType, phase: Enums.BossPhase) -> float:
-	if dmg_type == Enums.DamageType.TRUE:
+	if not resists(dmg_type):
 		return 1.0
-	match phase:
-		Enums.BossPhase.ARMORED:
-			return float(resist_table_phase1.get(dmg_type, 1.0))
-		Enums.BossPhase.TRANSITION:
-			return 1.5
-		Enums.BossPhase.EXPOSED:
-			return 1.25
-	return 1.0
+	var reduction := armor_resist_reduction if phase == Enums.BossPhase.ARMORED else resist_reduction
+	return clampf(1.0 - reduction, 0.0, 1.0)
 
-## Resist to an active skill's hit: skill_armor_resist on the armour, the type's resist after it.
-func get_skill_resist(dmg_type: Enums.DamageType, phase: Enums.BossPhase) -> float:
-	if phase == Enums.BossPhase.ARMORED and dmg_type != Enums.DamageType.TRUE:
-		return skill_armor_resist
-	return get_resist(dmg_type, phase)
-
-func is_immune(dmg_type: Enums.DamageType, phase: Enums.BossPhase) -> bool:
-	return is_zero_approx(get_resist(dmg_type, phase))
+func resists(dmg_type: Enums.DamageType) -> bool:
+	return resisted_types.has(dmg_type)
 
 func get_scaled_hp(hp_mult: float) -> int:
 	return get_scaled_armor_hp(hp_mult) + get_scaled_core_hp(hp_mult)

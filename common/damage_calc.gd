@@ -56,15 +56,16 @@ static func has_cap_hook() -> bool:
 ## and returns the final amount. The result depends only on raw, so one DamageInfo can be
 ## sent to several targets and each target gets its own resist, taken_mult and boss rules.
 static func resolve(info: DamageInfo, target: Node) -> int:
-	if info.damage_type == Enums.DamageType.TRUE:
+	if info.is_true:
 		info.resist = 1.0
 		info.immune = false
 		info.amount = maxi(0, roundi(info.raw))
 		return _apply_cap(info, target)
 
 	var resist := 1.0
-	if info.is_skill and target != null and target.has_method(&"get_skill_resist"):
-		resist = float(target.call(&"get_skill_resist", info.damage_type))
+	if info.typeless:
+		if target != null and target.has_method(&"get_untyped_resist"):
+			resist = float(target.call(&"get_untyped_resist"))
 	elif target != null and target.has_method(&"get_resist"):
 		resist = float(target.call(&"get_resist", info.damage_type))
 	var taken := 1.0

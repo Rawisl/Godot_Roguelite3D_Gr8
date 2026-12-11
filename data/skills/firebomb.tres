@@ -12,7 +12,7 @@ name_key = &"skill.firebomb.name"
 description_key = &"skill.firebomb.desc"
 icon = ExtResource("2_icon")
 icon_plain = ExtResource("3_plain")
-damage_type = 1
+damage_type = 3
 values = Dictionary[StringName, PackedFloat32Array]({
 &"burn_damage": PackedFloat32Array(60, 78, 96),
 &"burn_duration": PackedFloat32Array(3, 3, 3),

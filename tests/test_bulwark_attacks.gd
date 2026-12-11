@@ -516,7 +516,7 @@ func _log(text: String) -> void:
 
 func _on_commander_hit_taken(amount: int, damage_type: Enums.DamageType, knockback: float) -> void:
 	_log("[t=%5.2fs]   -> commander takes %d %s%s" % [
-		_sequence_time, amount, Enums.DamageType.keys()[damage_type],
+		_sequence_time, amount, Enums.damage_type_key(damage_type),
 		(" | knockback %.1f m" % knockback) if knockback > 0.0 else "",
 	])
 

@@ -16,7 +16,7 @@ var pool_key: String = ""
  
 @export var speed: float = 20.0
 @export var damage: int = 8
-@export var damage_type: Enums.DamageType = Enums.DamageType.PIERCE
+@export var damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL
 @export var is_parabolic: bool = true
 @export var arc_height: float = 2.5
  
@@ -66,7 +66,7 @@ func launch(
 	p_target_pos: Vector3,
 	p_damage: int,
 	p_source: Node = null,
-	p_damage_type: Enums.DamageType = Enums.DamageType.PIERCE,
+	p_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL,
 	p_parabolic: bool = true,
 	p_arc_height: float = 2.5,
 	p_intended_target: Node3D = null,
@@ -177,7 +177,7 @@ func _apply_hit(target_node: Node) -> void:
 		target_node.take_damage(info)
 		if tower_fire_slow_pct > 0.0 and target_node.has_method(&"apply_fire_slow"):
 			target_node.apply_fire_slow(tower_fire_slow_pct, tower_fire_slow_duration)
-		EventBus.projectile_hit.emit(target_node, damage, Enums.DamageType.keys()[damage_type], 0.0)
+		EventBus.projectile_hit.emit(target_node, damage, Enums.damage_type_key(damage_type), 0.0)
 	queue_free()
  
 const IMPACT_RADIUS: float = 1.0
@@ -259,12 +259,13 @@ func _distance_to_shape(shape_node: CollisionShape3D, point: Vector3) -> float:
 	return (xform * clamped).distance_to(point)
  
 ## Pooled flight toward a node (tower shots). Subclasses set up their movement here.
-## Named fire() because launch() is the Archer's position-based flight above.
-func fire(from: Vector3, to: Node3D, dmg: int, dmg_type: Enums.DamageType, spd: float, src: Node = null) -> void:
+## Named fire() because launch() is the Archer's position-based flight above. A tower shot has no
+## damage type: its hits are typeless (DamageInfo.typeless).
+func fire(from: Vector3, to: Node3D, dmg: int, spd: float, src: Node = null) -> void:
 	global_position = from
 	target = to
 	damage = dmg
-	damage_type = dmg_type
+	damage_type = Enums.DamageType.PHYSICAL
 	speed = spd
 	source = src
 	source_is_enemy = (src != null and is_instance_valid(src) and src.is_in_group(&"enemy"))

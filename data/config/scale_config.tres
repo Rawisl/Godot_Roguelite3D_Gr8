@@ -6,6 +6,6 @@
 script = ExtResource("1_g62l7")
 hp_mult_linear = 0.0455172414
 hp_mult_quadratic = 0.0
-dmg_mult_linear = 0.2103448276
+dmg_mult_linear = 0.1491379310
 dmg_mult_quadratic = 0.0
 metadata/_custom_type_script = "uid://c61cgcrte8flj"

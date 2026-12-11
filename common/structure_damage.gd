@@ -2,13 +2,13 @@ class_name StructureDamage
 extends RefCounted
 ## Unit hits on the Fortress and the towers. A unit's damage is scaled by the WaveScript dmg_mult,
 ## which follows the commander's health; a structure takes the hit on the structure_dmg_mult curve
-## instead, so the walls do not take that climb, times the unit's own structure_damage_mult. TRUE damage, hits with no unit source and Hazard
+## instead, so the walls do not take that climb, times the unit's own structure_damage_mult. True damage, hits with no unit source and Hazard
 ## room units are left as they are.
 
 
 ## Rescales a unit hit for a structure, in place, and returns it.
 static func apply(info: DamageInfo, tree: SceneTree) -> DamageInfo:
-	if info == null or info.damage_type == Enums.DamageType.TRUE:
+	if info == null or info.is_true:
 		return info
 	var unit := info.source as Enemy
 	if unit == null or unit.in_hazard_room:

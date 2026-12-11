@@ -148,7 +148,7 @@ func test_character_stats() -> void:
 	assert_true(is_equal_approx(stats.dodge_iframe, 0.3), "dodge_iframe == 0.3 s")
 	assert_true(is_equal_approx(stats.dodge_cooldown, 1.5), "dodge_cooldown == 1.5 s")
 	assert_true(stats.sword_damage == 20, "sword_damage == 20")
-	assert_true(stats.sword_damage_type == Enums.DamageType.SLASH, "sword_damage_type == SLASH")
+	assert_true(stats.sword_damage_type == Enums.DamageType.PHYSICAL, "sword_damage_type == SLASH")
 	assert_true(is_equal_approx(stats.sword_range, 2.2), "sword_range == 2.2 m")
 	assert_true(is_equal_approx(stats.sword_arc_deg, 90.0), "sword_arc_deg == 90.0 deg, as wide as hit 3")
 	assert_true(stats.sword_max_targets == 3, "sword_max_targets == 3")
@@ -232,11 +232,11 @@ func test_dodge_mechanics() -> void:
 	# I-frame check: normal damage ignored, TRUE damage received
 	var commander_health: HealthComponent = commander.get_node("%Health")
 	var prev_hp: int = commander_health.hp
-	var slash_info := DamageInfo.new(20, Enums.DamageType.SLASH)
+	var slash_info := DamageInfo.new(20, Enums.DamageType.PHYSICAL)
 	commander.call("take_damage", slash_info)
 	assert_true(commander_health.hp == prev_hp, "Normal damage ignored during dodge i-frame")
 
-	var true_info := DamageInfo.new(15, Enums.DamageType.TRUE)
+	var true_info := DamageInfo.true_damage(15)
 	commander.call("take_damage", true_info)
 	assert_true(commander_health.hp == prev_hp - 15, "TRUE damage bypasses dodge i-frame")
 
@@ -347,16 +347,16 @@ func test_health_and_damage_info() -> void:
 	)
 
 	# Test take_damage with DamageInfo
-	var pierce_info := DamageInfo.new(25, Enums.DamageType.PIERCE, null, 1.0, Vector3.FORWARD)
+	var pierce_info := DamageInfo.new(25, Enums.DamageType.PHYSICAL, null, 1.0, Vector3.FORWARD)
 	hc.take_damage(pierce_info)
 
 	assert_true(hc.hp == 75, "Health correctly deducted (100 -> 75)")
 	assert_true(hook_data["amount"] == 25, "damaged signal emitted with correct amount 25")
-	assert_true(hook_data["info"] != null and hook_data["info"].damage_type == Enums.DamageType.PIERCE, "damaged signal preserved damage_type PIERCE")
+	assert_true(hook_data["info"] != null and hook_data["info"].damage_type == Enums.DamageType.PHYSICAL, "damaged signal preserved damage_type PIERCE")
 
 	# Test take_damage with backward compatible int and damage_type argument
-	hc.take_damage(20, Enums.DamageType.BLAST)
+	hc.take_damage(20, Enums.DamageType.PHYSICAL)
 	assert_true(hc.hp == 55, "Health correctly deducted (75 -> 55)")
-	assert_true(hook_data["info"] != null and hook_data["info"].damage_type == Enums.DamageType.BLAST, "damaged signal preserved damage_type BLAST")
+	assert_true(hook_data["info"] != null and hook_data["info"].damage_type == Enums.DamageType.PHYSICAL, "damaged signal preserved damage_type BLAST")
 
 	hc.queue_free()

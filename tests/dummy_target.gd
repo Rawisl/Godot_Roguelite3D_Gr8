@@ -4,7 +4,7 @@ var hp: int = 40
 var max_hp: int = 40
 
 
-func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.SLASH) -> void:
+func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL) -> void:
 	var amount: int = 0
 	var damage_type: Enums.DamageType = p_damage_type
 	if damage_input is DamageInfo:
@@ -16,12 +16,7 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 	var prev_hp := hp
 	hp = maxi(0, hp - amount)
 
-	var type_str := "SLASH"
-	match damage_type:
-		Enums.DamageType.PIERCE: type_str = "PIERCE"
-		Enums.DamageType.BLAST: type_str = "BLAST"
-		Enums.DamageType.SLASH: type_str = "SLASH"
-		Enums.DamageType.TRUE: type_str = "TRUE"
+	var type_str := Enums.damage_type_key(damage_type)
 
 	print("[HIT] %s trúng đòn! Sát thương: %d | Loại: %s | HP: %d/%d" % [
 		name, amount, type_str, hp, max_hp

@@ -185,7 +185,7 @@ func test_actual_captain_hook() -> void:
 	var expected_min_height := captain.explosion_min_height
 	var expected_radius := captain.data.explode_radius
 	var windup := captain.data.explode_windup
-	captain.take_damage(DamageInfo.new(captain.health.max_hp, Enums.DamageType.SLASH))
+	captain.take_damage(DamageInfo.new(captain.health.max_hp, Enums.DamageType.PHYSICAL))
 
 	assert_true(captain.is_dead and captain.blast_pending, "killed captain enters blast_pending windup")
 	var model := captain.get_node_or_null(^"Model") as Node3D
@@ -239,7 +239,7 @@ func test_cancellation_and_no_extra_requests() -> void:
 	squad.current_target = barricade
 	squad.change_state(Enums.EnemyState.ATTACK)
 	squad._update_state(0.016)
-	squad.take_damage(DamageInfo.new(squad.health.max_hp, Enums.DamageType.SLASH))
+	squad.take_damage(DamageInfo.new(squad.health.max_hp, Enums.DamageType.PHYSICAL))
 	await TimeManager.wait_game(squad.data.explode_windup + 0.15)
 	assert_true(exploded_count[0] == 0, "squad killed during fuse emits no enemy_exploded")
 
@@ -254,7 +254,7 @@ func test_cancellation_and_no_extra_requests() -> void:
 	# Freed Captain before timeout emits no explosion event.
 	var freed_cap := _unit(CAPTAIN_SCENE, Vector3(1.0, 0.0, -0.5), "FreedCap")
 	await _physics_frames(2)
-	freed_cap.take_damage(DamageInfo.new(freed_cap.health.max_hp, Enums.DamageType.SLASH))
+	freed_cap.take_damage(DamageInfo.new(freed_cap.health.max_hp, Enums.DamageType.PHYSICAL))
 	freed_cap.free()
 	await TimeManager.wait_game(windup + 0.15)
 	assert_true(exploded_count[0] == 0, "captain freed before timeout emits no enemy_exploded")

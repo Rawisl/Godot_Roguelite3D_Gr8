@@ -36,6 +36,11 @@ extends Control
 ## Gold amount above the reroll button: font size of the number and size of the gold icon after it.
 @export var wallet_font_size := 36
 @export var wallet_icon_size := Vector2(40, 40)
+## Rarity odds between the gold and the reroll button, in two rows (S and A, then B and C), each in
+## the colour of its rank: font, font size and top of the block in tray pixels.
+@export var odds_font: Font = preload("res://ui/theme/fonts/BeVietnamPro-Bold.ttf")
+@export var odds_font_size := 19
+@export var odds_top := 124.0
 ## On phones the tab also takes taps this far (tray pixels) above its top edge, so a thumb that
 ## lands just over it, clear of the system's home bar, still opens the drawer.
 @export var phone_tab_reach := 22.0
@@ -53,6 +58,9 @@ var wallet := Label.new()
 var wallet_box := HBoxContainer.new()
 var wallet_icon := TextureRect.new()
 var cost := Label.new()
+var odds_grid := GridContainer.new()
+## Odds labels by RewardConfig.Tier.
+var odds_labels: Array[Label] = []
 var opened := false
 var motion: Tween
 var spin: Tween
@@ -93,12 +101,12 @@ func _ready() -> void:
 	tab.pressed.connect(func(): _toggle(not opened))
 	if PhoneInput.enabled:
 		_add_tab_reach()
-	roll.position = Vector2(914, 180)
+	roll.position = Vector2(914, 196)
 	roll.size = Vector2(96, 96)
 	roll.disabled = true
 	# The number and the gold icon, centred between the top of the drawer and the brass line.
 	tray.add_child(wallet_box)
-	wallet_box.position = Vector2(884, 45)
+	wallet_box.position = Vector2(884, 22)
 	wallet_box.size = Vector2(156, 116)
 	wallet_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	wallet_box.add_theme_constant_override(&"separation", 6)
@@ -114,9 +122,41 @@ func _ready() -> void:
 	wallet_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	wallet_icon.size_flags_vertical = SIZE_SHRINK_CENTER
 	wallet_icon.mouse_filter = MOUSE_FILTER_IGNORE
+	_build_odds()
 	_decorate()
 	resized.connect(_layout)
 	_layout()
+
+func _build_odds() -> void:
+	tray.add_child(odds_grid)
+	odds_grid.columns = 2
+	odds_grid.position = Vector2(884, odds_top)
+	odds_grid.size = Vector2(156, 60)
+	odds_grid.add_theme_constant_override(&"h_separation", 8)
+	odds_grid.add_theme_constant_override(&"v_separation", 0)
+	odds_grid.mouse_filter = MOUSE_FILTER_IGNORE
+	# Small text reads smoother with linear filtering when the tray is scaled.
+	odds_grid.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	for i in RewardConfig.Tier.size():
+		var label := Label.new()
+		label.add_theme_font_override(&"font", odds_font)
+		label.add_theme_font_size_override(&"font_size", odds_font_size)
+		label.add_theme_color_override(&"font_color", TierRing.color(i))
+		label.size_flags_horizontal = SIZE_EXPAND_FILL
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.mouse_filter = MOUSE_FILTER_IGNORE
+		odds_labels.append(label)
+	# Rows read S, A, then B, C.
+	for tier in [RewardConfig.Tier.S, RewardConfig.Tier.A, RewardConfig.Tier.B, RewardConfig.Tier.C]:
+		odds_grid.add_child(odds_labels[tier])
+	show_odds(PackedFloat32Array())
+
+## Writes the odds of C, B, A, S in percent; an empty list shows dashes.
+func show_odds(odds: PackedFloat32Array) -> void:
+	for tier in odds_labels.size():
+		var letter: String = RewardConfig.Tier.keys()[tier]
+		var value := "-" if tier >= odds.size() else "%s%%" % String.num(odds[tier], 0 if is_equal_approx(odds[tier], roundf(odds[tier])) else 1)
+		odds_labels[tier].text = "%s: %s" % [letter, value]
 
 ## An invisible strip over the tab that presses it, for the taps that land a little high.
 func _add_tab_reach() -> void:
@@ -209,7 +249,7 @@ func _decorate() -> void:
 			button.add_theme_stylebox_override(state, box)
 		button.add_theme_color_override("font_color", Color("ffe5ab"))
 	tray.add_child(cost)
-	cost.position = Vector2(884, 288)
+	cost.position = Vector2(884, 300)
 	cost.size = Vector2(156, 80)
 	cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cost.add_theme_font_size_override("font_size", 22)

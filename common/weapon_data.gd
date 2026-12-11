@@ -9,6 +9,8 @@ extends Resource
 @export var icon: Texture2D
 ## Multiplies the sword range of the base sword. 1.0 = unchanged.
 @export var range_mult: float = 1.0
+## Type of the sword's hits and of its effect (burn, chain).
+@export var damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL
 ## What the weapon does on a hit: none, slow, chain, burn, rampage or swift.
 @export var effect_id: StringName = &"none"
 ## Numbers of the effect, for example frost_slow_pct. Keys depend on effect_id.

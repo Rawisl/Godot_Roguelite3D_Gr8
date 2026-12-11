@@ -94,7 +94,7 @@ func test_snapshot_and_locks() -> void:
 	EventBus.hazard_trial_entered.emit(1, [&"bulwark"])
 	assert_true(_commander.hazard_trial_state.is_in_room() and not _run_state.hazard_session.is_empty(), "entry marks the room in RunState")
 	assert_true(health.hp == 70 and _commander._dodge_cooldown_timer == 1.25, "entry keeps the real HP and cooldowns")
-	_commander.take_damage(DamageInfo.new(50, Enums.DamageType.TRUE))
+	_commander.take_damage(DamageInfo.true_damage(50))
 	assert_true(health.hp == 20, "room damage is applied")
 	assert_true(_commander._ground_actions_allowed(), "room allows movement and combat commands")
 	var repair := _commander.get_node("EmergencyRepair") as EmergencyRepair
@@ -133,7 +133,7 @@ func _enter_without_prep() -> void:
 func test_room_death() -> void:
 	_commander.health.restore_state(70.0, 100, 0.0)
 	_enter_without_prep()
-	_commander.take_damage(DamageInfo.new(1000, Enums.DamageType.TRUE))
+	_commander.take_damage(DamageInfo.true_damage(1000))
 	await get_tree().process_frame
 	assert_true(_commander.health.hp == 0 and not _commander.is_dead, "HP 0 in the room waits for HazardTrial to bring the commander out")
 	assert_true(_deaths == 0 and _run_ends == 0, "no commander_died while still in the room")
@@ -165,10 +165,10 @@ func test_outside_recovery_and_level() -> void:
 func test_uncapped_room_damage() -> void:
 	_enter()
 	var enemy := _enemy()
-	var hit := DamageInfo.outgoing(80.0, 1.0, Enums.DamageType.SLASH, _commander)
+	var hit := DamageInfo.outgoing(80.0, 1.0, Enums.DamageType.PHYSICAL, _commander)
 	assert_true(enemy.take_damage(hit) == 80, "Room entry leaves basic sword damage uncapped")
 	assert_true(enemy.take_damage(DamageInfo.new(80)) == 80, "non-commander damage is not capped")
-	assert_true(enemy.take_damage(DamageInfo.new(80, Enums.DamageType.TRUE, _commander)) == 80, "True damage remains uncapped in the room")
+	assert_true(enemy.take_damage(DamageInfo.true_damage(80, _commander)) == 80, "True damage remains uncapped in the room")
 	_leave()
 	enemy.free()
 	_enter()
@@ -180,7 +180,7 @@ func test_uncapped_room_damage() -> void:
 	boss.health.max_hp = 2100
 	boss.health.hp = 2100
 	_commander._apply_weapon(&"frost")
-	assert_true(boss.take_damage(DamageInfo.new(500, Enums.DamageType.TRUE, _commander)) == 500, "Boss damage remains uncapped in the room")
+	assert_true(boss.take_damage(DamageInfo.true_damage(500, _commander)) == 500, "Boss damage remains uncapped in the room")
 	assert_true(is_equal_approx(boss.get_slow_factor(), 0.8), "Frost slows the armored boss")
 	_leave()
 	boss.free()
@@ -222,9 +222,9 @@ func test_damage_sources() -> void:
 		zone.free()
 	before = enemy.health.hp
 	_commander._apply_weapon(&"burn")
-	enemy.take_damage(DamageInfo.new(1, Enums.DamageType.BLAST, _commander))
+	enemy.take_damage(DamageInfo.new(1, Enums.DamageType.PHYSICAL, _commander))
 	enemy._tick_status(1.0)
-	assert_true(before - enemy.health.hp > 51 and enemy.burn_damage_type == Enums.DamageType.BLAST,
+	assert_true(before - enemy.health.hp > 51 and enemy.burn_damage_type == Enums.DamageType.PHYSICAL,
 		"Burn inherits the triggering type and applies full damage")
 	_commander._apply_weapon(&"chain_lightning")
 	_run_state.chain_cd = 0.0
@@ -241,13 +241,13 @@ func test_damage_sources() -> void:
 	var outsider := _enemy()
 	outsider.position = Vector3(1.3, 0.0, 0.0)
 	before = enemy.health.hp
-	enemy.take_damage(DamageInfo.new(1, Enums.DamageType.SLASH, _commander))
+	enemy.take_damage(DamageInfo.new(1, Enums.DamageType.PHYSICAL, _commander))
 	assert_true(before - enemy.health.hp > 51 and _run_state.chain_cd > 0.0, "The first Chain Lightning bolt and its triggering hit deal damage")
 	assert_true(second.health.hp < 450 and third.health.hp < 450 and fourth.health.hp == 500, "Chain visits three distinct targets with deterministic ties")
 	assert_true(outsider.health.hp == 500, "chain cannot jump across the room boundary")
 	outsider.free()
 	before = second.health.hp
-	second.take_damage(DamageInfo.new(1, Enums.DamageType.SLASH, _commander))
+	second.take_damage(DamageInfo.new(1, Enums.DamageType.PHYSICAL, _commander))
 	assert_true(before - second.health.hp == 1, "chain shares its cooldown across targets and does not recurse")
 	_commander._update_cooldowns_and_timers(1.0)
 	assert_true(is_equal_approx(_run_state.chain_cd, 4.0), "chain cooldown advances in game time")
@@ -262,7 +262,7 @@ func test_damage_sources() -> void:
 	projectile._apply_hit(enemy)
 	assert_true(before - enemy.health.hp == 80, "Commander projectile applies full damage in the room")
 	_leave()
-	assert_true(enemy.take_damage(DamageInfo.new(80, Enums.DamageType.TRUE, _commander)) == 80, "damage is uncapped after leaving")
+	assert_true(enemy.take_damage(DamageInfo.true_damage(80, _commander)) == 80, "damage is uncapped after leaving")
 	_commander.stat_block.clear_source(&"room_damage_test")
 	enemy.free()
 
@@ -271,7 +271,7 @@ func test_weapon_effects_outside_hazard() -> void:
 	_commander.global_position = Vector3.ZERO
 	_commander.aim_dir = Vector3.RIGHT
 	EventBus.level_up.emit(30, 1)
-	var slash := DamageInfo.new(20, Enums.DamageType.SLASH, _commander)
+	var slash := DamageInfo.new(20, Enums.DamageType.PHYSICAL, _commander)
 	var boss := _enemy(true) as Bulwark
 	_commander._apply_weapon(&"frost")
 	boss.take_damage(slash)
@@ -280,8 +280,8 @@ func test_weapon_effects_outside_hazard() -> void:
 	assert_true(is_equal_approx(boss.get_slow_factor(), 0.8) and is_equal_approx(boss.slow_timer, 3.0),
 		"an armored boss receives and refreshes Frost from SLASH hits")
 	boss._tick_status(3.0)
-	boss.take_damage(DamageInfo.new(20, Enums.DamageType.PIERCE, _commander))
-	assert_true(boss.slow_timer == 0.0, "an immune hit does not start Frost")
+	boss.take_damage(DamageInfo.new(20, Enums.DamageType.MAGIC, _commander))
+	assert_true(boss.slow_timer > 0.0, "a resisted hit still starts Frost: no immunity")
 	boss.free()
 
 	_commander._apply_weapon(&"burn")
@@ -290,7 +290,7 @@ func test_weapon_effects_outside_hazard() -> void:
 	burning.health.damaged.connect(func(_amount: int, info: DamageInfo) -> void:
 		if info.is_weapon_effect:
 			burn_hits.append(info))
-	burning.take_damage(DamageInfo.new(1, Enums.DamageType.BLAST, _commander))
+	burning.take_damage(DamageInfo.new(1, Enums.DamageType.PHYSICAL, _commander))
 	var starting_hp := burning.health.hp
 	# Level 30 sword damage: the base 20 grown by damage_growth_per_level each level.
 	var base: float = 20.0 * _level_30_scale()
@@ -309,7 +309,7 @@ func test_weapon_effects_outside_hazard() -> void:
 	assert_true(starting_hp - burning.health.hp == expected_loss,
 		"Burn deals half the level-scaled sword damage over five seconds (%d, expected %d)" % [starting_hp - burning.health.hp, expected_loss])
 	assert_true(not burn_hits.is_empty() and burn_hits.all(func(info: DamageInfo) -> bool:
-		return info.damage_type == Enums.DamageType.BLAST and info.hit_by_commander) and burning.burn_timer == 0.0,
+		return info.damage_type == Enums.DamageType.PHYSICAL and info.hit_by_commander) and burning.burn_timer == 0.0,
 		"Burn preserves the triggering type and credit without refreshing itself")
 	burning.take_damage(slash)
 	burning._tick_status(3.0)
@@ -358,7 +358,7 @@ func test_weapon_effects_outside_hazard() -> void:
 		target.position = Vector3(index * 1.5, 0.0, 0.0)
 		line.append(target)
 	_run_state.chain_cd = 0.0
-	line[0].take_damage(DamageInfo.new(1, Enums.DamageType.BLAST, _commander))
+	line[0].take_damage(DamageInfo.new(1, Enums.DamageType.PHYSICAL, _commander))
 	var bolt := maxi(1, roundi(base * 0.2 * _commander.get_sword_dealt_mult()))
 	assert_true(line[0].health.hp == 499 - bolt and line[1].health.hp == 500 - bolt
 		and line[2].health.hp == 500 - bolt and line[3].health.hp == 500,

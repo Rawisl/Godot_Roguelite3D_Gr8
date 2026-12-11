@@ -12,7 +12,7 @@ const TICK_SECONDS := 1.0
 var caster: Node3D
 var damage_per_tick: float = 0.0
 var damage_mult: float = 1.0
-var damage_type: Enums.DamageType = Enums.DamageType.BLAST
+var damage_type: Enums.DamageType = Enums.DamageType.MAGIC
 var radius: float = 0.0
 var hit_height: float = SkillData.DEFAULT_HIT_HEIGHT
 var tick_count: int = 0

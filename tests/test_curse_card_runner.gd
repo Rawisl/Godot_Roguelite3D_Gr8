@@ -17,6 +17,7 @@ func _ready() -> void:
 	test_no_card_before_wave_21()
 	test_no_card_on_boss_waves()
 	test_draw_rate_and_split()
+	test_chance_climbs_on_misses()
 	test_same_seed_same_card()
 	test_preview_sends_modifier_id()
 	test_overlapping_waves_keep_their_cards()
@@ -89,10 +90,48 @@ func test_draw_rate_and_split() -> void:
 				counts[id] += 1
 	var hits: int = counts[&"swift"] + counts[&"armored"]
 	var rate := float(hits) / float(samples)
-	assert_true(rate >= 0.08 and rate <= 0.12, "draw rate near the configured chance (%.4f)" % rate)
+	assert_true(rate > GameConfig.curse_chance and rate < GameConfig.curse_chance_max,
+		"draw rate sits between the base and the top chance (%.4f)" % rate)
 	for id in counts:
 		var share := float(counts[id]) / float(maxi(hits, 1))
 		assert_true(share >= 0.4 and share <= 0.6, "%s takes a fair share of the draws (%.3f)" % [id, share])
+	wm.free()
+
+
+func test_chance_climbs_on_misses() -> void:
+	var wm := _new_manager()
+	var first_ok := true
+	var reset_ok := true
+	var climb_ok := true
+	var cap_ok := true
+	var reached_cap := false
+	for s in range(SEED_COUNT):
+		wm.run_seed = s
+		if not is_equal_approx(wm.get_curse_chance(GameConfig.curse_min_wave), GameConfig.curse_chance):
+			first_ok = false
+		var previous := -1
+		for w in range(GameConfig.curse_min_wave, 61):
+			if wm.is_boss_wave(w):
+				continue
+			var chance := wm.get_curse_chance(w)
+			if chance > GameConfig.curse_chance_max + 0.0001:
+				cap_ok = false
+			if is_equal_approx(chance, GameConfig.curse_chance_max):
+				reached_cap = true
+			if previous > 0:
+				var before := wm.get_curse_chance(previous)
+				if wm.get_wave_curse_id(previous) != &"":
+					reset_ok = reset_ok and is_equal_approx(chance, GameConfig.curse_chance)
+				else:
+					var step := chance - before
+					var capped := is_equal_approx(chance, GameConfig.curse_chance_max)
+					if not capped and (step < GameConfig.curse_chance_step_min - 0.0001 or step > GameConfig.curse_chance_step_max + 0.0001):
+						climb_ok = false
+			previous = w
+	assert_true(first_ok, "the first curse wave uses the base chance")
+	assert_true(reset_ok, "a wave after a curse card goes back to the base chance")
+	assert_true(climb_ok, "a wave after one without a card climbs by a step in the configured range")
+	assert_true(cap_ok and reached_cap, "the chance stops at the top chance")
 	wm.free()
 
 
@@ -216,7 +255,7 @@ func _resolve(target: Enemy, info: DamageInfo) -> int:
 
 
 func _hit(source: Node, dealt_mult: float = 1.0, is_dot: bool = false) -> DamageInfo:
-	return DamageInfo.outgoing(100.0, dealt_mult, Enums.DamageType.SLASH, source, 0.0, Vector3.ZERO, is_dot)
+	return DamageInfo.outgoing(100.0, dealt_mult, Enums.DamageType.PHYSICAL, source, 0.0, Vector3.ZERO, is_dot)
 
 
 func test_armored_damage_taken() -> void:

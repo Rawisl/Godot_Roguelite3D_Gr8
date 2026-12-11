@@ -104,9 +104,14 @@ func test_slow_refusals() -> void:
 	var stub := _new_enemy("res://entities/enemy/grunt.tscn")
 	stub.set_script(RESIST_STUB)
 	stub.spawn_grace = false
-	stub.resist_table = {Enums.DamageType.PIERCE: 0.0}
-	assert_true(not stub.apply_slow(0.2, 3.0, Enums.DamageType.PIERCE), "resist 0 for the hit's damage type")
-	assert_true(stub.apply_slow(0.2, 3.0, Enums.DamageType.SLASH), "resist 1 for another type")
+	stub.resist_table = {Enums.DamageType.PHYSICAL: 0.0}
+	assert_true(not stub.apply_slow(0.2, 3.0, Enums.DamageType.PHYSICAL), "resist 0 for the hit's damage type")
+	assert_true(stub.apply_slow(0.2, 3.0, Enums.DamageType.MAGIC), "resist 1 for another type")
+	stub._slows.clear()
+	assert_true(stub.apply_slow(0.2, 3.0), "a hit with no type (a tower's) ignores the type resist")
+	stub._slows.clear()
+	stub.untyped_resist = 0.0
+	assert_true(not stub.apply_slow(0.2, 3.0), "a hit with no type is refused when untyped resist is 0")
 	stub.free()
 
 
@@ -152,7 +157,7 @@ func test_burn() -> void:
 	enemy.health.max_hp = 1000
 	enemy.health.hp = 1000
 	var owner_node := _commander_stub()
-	assert_true(enemy.apply_burn(12.5, 5.0, Enums.DamageType.SLASH, owner_node), "burn is accepted")
+	assert_true(enemy.apply_burn(12.5, 5.0, Enums.DamageType.PHYSICAL, owner_node), "burn is accepted")
 	var lost: Array[int] = []
 	var before := enemy.health.hp
 	for i in 5:
@@ -168,7 +173,7 @@ func test_burn() -> void:
 
 	enemy.health.hp = 1000
 	enemy.health.dot_remainder = 0.0
-	enemy.apply_burn(10.0, 5.0, Enums.DamageType.SLASH, owner_node)
+	enemy.apply_burn(10.0, 5.0, Enums.DamageType.PHYSICAL, owner_node)
 	for i in 300:
 		enemy._tick_status(1.0 / 60.0)
 	assert_true(1000 - enemy.health.hp == 10, "5 s in 1/60 s steps still gives 5 ticks")
@@ -181,11 +186,11 @@ func test_burn_refresh_and_clock() -> void:
 	var enemy := _new_enemy(GRUNT)
 	enemy.health.max_hp = 1000
 	enemy.health.hp = 1000
-	enemy.apply_burn(10.0, 5.0, Enums.DamageType.BLAST)
+	enemy.apply_burn(10.0, 5.0, Enums.DamageType.PHYSICAL)
 	for i in 3:
 		enemy._tick_status(1.0)
 	assert_true(1000 - enemy.health.hp == 6 and is_equal_approx(enemy.burn_timer, 2.0), "3 ticks of 2, 2 s left")
-	enemy.apply_burn(10.0, 5.0, Enums.DamageType.BLAST)
+	enemy.apply_burn(10.0, 5.0, Enums.DamageType.PHYSICAL)
 	assert_true(is_equal_approx(enemy.burn_timer, 5.0) and is_equal_approx(enemy.burn_per_tick, 2.0), "timer is back to 5 s, still 2 per tick")
 	for i in 5:
 		enemy._tick_status(1.0)
@@ -196,13 +201,13 @@ func test_burn_refresh_and_clock() -> void:
 	var stub := _new_enemy("res://entities/enemy/grunt.tscn")
 	stub.set_script(RESIST_STUB)
 	stub.spawn_grace = false
-	stub.resist_table = {Enums.DamageType.BLAST: 0.0}
-	assert_true(not stub.apply_burn(10.0, 5.0, Enums.DamageType.BLAST) and stub.burn_timer == 0.0, "burn is refused when resist is 0 for its type")
+	stub.resist_table = {Enums.DamageType.PHYSICAL: 0.0}
+	assert_true(not stub.apply_burn(10.0, 5.0, Enums.DamageType.PHYSICAL) and stub.burn_timer == 0.0, "burn is refused when resist is 0 for its type")
 	stub.free()
 
 	var grace := _new_enemy(GRUNT)
 	grace.spawn_grace = true
-	assert_true(not grace.apply_burn(10.0, 5.0, Enums.DamageType.BLAST), "burn is refused in spawn_grace")
+	assert_true(not grace.apply_burn(10.0, 5.0, Enums.DamageType.PHYSICAL), "burn is refused in spawn_grace")
 	grace.free()
 
 
@@ -211,7 +216,7 @@ func test_bulwark_status() -> void:
 	var boss := _new_enemy(BULWARK) as Bulwark
 	boss.current_phase = Enums.BossPhase.ARMORED
 	var base := _walk_speed(boss)
-	assert_true(boss.apply_slow(0.2, 3.0, Enums.DamageType.SLASH), "slow by a SLASH hit is accepted in phase 1")
+	assert_true(boss.apply_slow(0.2, 3.0, Enums.DamageType.PHYSICAL), "slow by a Physical hit is accepted in phase 1")
 	assert_true(is_equal_approx(_walk_speed(boss), base * 0.8), "boss speed is x0.8")
 	boss.velocity = Vector3.ZERO
 	boss.apply_knockback(Vector3.RIGHT * 5.0)
@@ -219,12 +224,11 @@ func test_bulwark_status() -> void:
 	boss.apply_commander_taunt(null, 4.0)
 	assert_true(not boss.taunted_by_player, "taunt is still ignored")
 	boss._slows.clear()
-	assert_true(not boss.apply_slow(0.2, 3.0, Enums.DamageType.PIERCE), "no slow from PIERCE (resist 0 in phase 1)")
-	assert_true(boss.slow_timer == 0.0, "nothing was set")
-	assert_true(not boss.apply_burn(10.0, 5.0, Enums.DamageType.MAGIC), "no burn from MAGIC (resist 0 in phase 1)")
+	assert_true(boss.apply_slow(0.2, 3.0, Enums.DamageType.MAGIC), "slow by a resisted Magic hit is accepted too: no immunity")
+	assert_true(boss.apply_burn(10.0, 5.0, Enums.DamageType.MAGIC), "burn by a resisted Magic hit is accepted too")
 
-	boss.apply_burn(10.0, 5.0, Enums.DamageType.BLAST)
-	boss.apply_slow(0.2, 3.0, Enums.DamageType.SLASH)
+	boss.apply_burn(10.0, 5.0, Enums.DamageType.PHYSICAL)
+	boss.apply_slow(0.2, 3.0, Enums.DamageType.PHYSICAL)
 	boss.current_phase = Enums.BossPhase.TRANSITION
 	boss._transition_timer = 10.0
 	boss._physics_process(1.0)
@@ -253,27 +257,21 @@ func test_numbers() -> void:
 	EventBus.damage_immune.connect(on_immune)
 
 	var commander := _commander_stub()
-	boss.take_damage(DamageInfo.outgoing(20.0, 1.0, Enums.DamageType.SLASH, commander))
-	assert_true(_count_items(DamageNumberLayer.Kind.RESIST) == 1, "a sword hit on phase 1 shows RESIST")
-	assert_true(immune_events.is_empty(), "no immune signal for a hit that does damage")
-	boss.take_damage(DamageInfo.outgoing(20.0, 1.0, Enums.DamageType.BLAST, commander))
-	assert_true(_count_items(DamageNumberLayer.Kind.RESIST) == 1 and _count_items(DamageNumberLayer.Kind.NORMAL) == 1, "BLAST at 100% shows a plain number")
-
 	var hp := boss.health.hp
-	boss.take_damage(DamageInfo.outgoing(20.0, 1.0, Enums.DamageType.PIERCE, commander))
-	assert_true(boss.health.hp == hp, "PIERCE does no damage")
-	assert_true(immune_events.size() == 1 and immune_events[0][0] == boss, "a commander PIERCE hit emits damage_immune")
-	assert_true(_count_items(DamageNumberLayer.Kind.IMMUNE) == 1, "and shows IMMUNE")
-
-	boss.take_damage(DamageInfo.outgoing(20.0, 1.0, Enums.DamageType.PIERCE, null))
-	assert_true(immune_events.size() == 1, "a PIERCE hit from a tower does not")
+	boss.take_damage(DamageInfo.outgoing(20.0, 1.0, Enums.DamageType.MAGIC, commander))
+	assert_true(_count_items(DamageNumberLayer.Kind.RESIST) == 1, "a resisted Magic hit on phase 1 shows RESIST")
+	assert_true(hp - boss.health.hp == 6, "and deals 30%% of 20 (%d)" % (hp - boss.health.hp))
+	assert_true(immune_events.is_empty(), "no immune signal for a hit that does damage")
+	boss.take_damage(DamageInfo.outgoing(20.0, 1.0, Enums.DamageType.PHYSICAL, commander))
+	assert_true(_count_items(DamageNumberLayer.Kind.RESIST) == 1 and _count_items(DamageNumberLayer.Kind.NORMAL) == 1, "Physical at 100% shows a plain number")
 
 	var grunt := _new_enemy("res://entities/enemy/grunt.tscn")
 	grunt.set_script(RESIST_STUB)
 	grunt.spawn_grace = false
-	grunt.resist_table = {Enums.DamageType.PIERCE: 0.0}
-	grunt.take_damage(DamageInfo.outgoing(20.0, 1.0, Enums.DamageType.PIERCE, commander))
-	assert_true(immune_events.size() == 2 and immune_events[1][0] == grunt, "a regular enemy with resist 0 emits it too")
+	grunt.resist_table = {Enums.DamageType.PHYSICAL: 0.0}
+	grunt.take_damage(DamageInfo.outgoing(20.0, 1.0, Enums.DamageType.PHYSICAL, commander))
+	assert_true(immune_events.size() == 1 and immune_events[0][0] == grunt, "a regular enemy with resist 0 emits damage_immune and shows IMMUNE")
+	assert_true(_count_items(DamageNumberLayer.Kind.IMMUNE) == 1, "one IMMUNE number")
 	EventBus.damage_immune.disconnect(on_immune)
 	for node in [grunt, boss, commander, _layer]:
 		node.free()

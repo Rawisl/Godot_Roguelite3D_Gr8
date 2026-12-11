@@ -53,7 +53,7 @@ func _unit(scene: PackedScene, pos: Vector3 = Vector3(5.0, 0.0, 0.0)) -> Enemy:
 
 ## A sword-like hit: 1 damage, the given poise, pushing along +X push metres.
 func _sword(poise: int, push := 0.8) -> DamageInfo:
-	var info := DamageInfo.new(1, Enums.DamageType.SLASH, null, 0.0, Vector3.RIGHT)
+	var info := DamageInfo.new(1, Enums.DamageType.PHYSICAL, null, 0.0, Vector3.RIGHT)
 	info.poise_damage = poise
 	info.sword_knockback = push
 	return info
@@ -195,7 +195,7 @@ func test_other_sources_take_no_poise() -> void:
 	print("\n[CASE] skills and towers take no poise")
 	var g := _unit(GRUNT_SCENE)
 	for i in range(5):
-		g.take_damage(DamageInfo.new(1, Enums.DamageType.PIERCE, null, 0.0, Vector3.RIGHT))
+		g.take_damage(DamageInfo.new(1, Enums.DamageType.PHYSICAL, null, 0.0, Vector3.RIGHT))
 	assert_true(g.poise_left == -1 or g.poise_left == g.max_poise(), "Hits without poise damage leave the poise full")
 	assert_true(not g.is_poise_broken(), "Not broken")
 	g.free()
@@ -397,9 +397,9 @@ func test_knockback_interrupts_swing() -> void:
 	await get_tree().physics_frame
 	c.aim_dir = Vector3.RIGHT
 	c._start_attack(1)
-	c.take_damage(DamageInfo.new(3, Enums.DamageType.SLASH, null, 0.0, Vector3.LEFT))
+	c.take_damage(DamageInfo.new(3, Enums.DamageType.PHYSICAL, null, 0.0, Vector3.LEFT))
 	assert_true(c.is_attacking, "A plain hit does not interrupt the swing")
-	c.take_damage(DamageInfo.new(3, Enums.DamageType.SLASH, null, 1.5, Vector3.LEFT))
+	c.take_damage(DamageInfo.new(3, Enums.DamageType.PHYSICAL, null, 1.5, Vector3.LEFT))
 	assert_true(not c.is_attacking, "A knockback interrupts the swing")
 	var knight := load("res://data/enemies/knight.tres") as EnemyData
 	var bomber := load("res://data/enemies/suicide_squad.tres") as EnemyData

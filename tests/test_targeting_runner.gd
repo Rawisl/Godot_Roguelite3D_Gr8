@@ -235,16 +235,17 @@ func test_valid_targets() -> void:
 	assert_true(_pick_name(t) == "Ok", "Nearest skips the closer untargetable ones and picks Ok")
 	_clear([ok, grace, in_zone, dead])
 
-	var immune := _resist_grunt(Vector3(-2, 0, 0), {Enums.DamageType.PIERCE: 0.0})
-	var resists := _resist_grunt(Vector3(-4, 0, 0), {Enums.DamageType.PIERCE: 0.5})
+	var immune := _resist_grunt(Vector3(-2, 0, 0), {}, 0.0)
+	var resists := _resist_grunt(Vector3(-4, 0, 0), {Enums.DamageType.PHYSICAL: 0.0, Enums.DamageType.MAGIC: 0.0})
 	await _physics_frames()
-	assert_true(not t._is_valid_target(immune), "resist 0 to PIERCE: the Arrow skips it")
-	assert_true(t._is_valid_target(resists), "resist 0.5 to PIERCE: still a valid target")
+	assert_true(not t._is_valid_target(immune), "no hit can hurt it (untyped resist 0, an invulnerable Knight): the Arrow skips it")
+	assert_true(t._is_valid_target(resists), "resists every damage type: still a valid target, tower hits have no type")
 	var cannon := CANNON_SCENE.instantiate() as Tower
 	cannon.position = Vector3(-10, 0, 0)
 	add_child(cannon)
 	await _physics_frames()
-	assert_true(cannon._is_valid_target(immune), "the same enemy is valid for the Cannon (BLAST not resisted)")
+	assert_true(not cannon._is_valid_target(immune) and cannon._is_valid_target(resists),
+		"the Cannon skips the same unit and still targets the one that resists every type")
 	_clear([immune, resists, cannon])
 
 	# Only immune enemies in range: the tower idles and reports it once.
@@ -252,7 +253,7 @@ func test_valid_targets() -> void:
 	var on_immunity := func(id: StringName, is_immune: bool): events.append([id, is_immune])
 	EventBus.tower_immunity_changed.connect(on_immunity)
 	t.slot_id = &"TestSlot"
-	var only_immune := _resist_grunt(Vector3(-2, 0, 0), {Enums.DamageType.PIERCE: 0.0})
+	var only_immune := _resist_grunt(Vector3(-2, 0, 0), {}, 0.0)
 	await _physics_frames()
 	assert_true(t._pick_target() == null, "only an immune enemy in range: no target")
 	assert_true(t.is_immune_blocked and events == [[&"TestSlot", true]],
@@ -273,13 +274,14 @@ func test_valid_targets() -> void:
 	_clear([t])
 
 
-func _resist_grunt(pos: Vector3, table: Dictionary) -> Enemy:
+func _resist_grunt(pos: Vector3, table: Dictionary, untyped_resist := 1.0) -> Enemy:
 	var g := GRUNT_SCENE.instantiate() as Enemy
 	_strip_model(g)
 	var data := g.data
 	g.set_script(IMMUNE_STUB)
 	g.set(&"data", data)
 	g.set(&"resist_table", table)
+	g.set(&"untyped_resist", untyped_resist)
 	g.position = pos
 	add_child(g)
 	g.set_physics_process(false)
@@ -381,10 +383,7 @@ func _bulwark(pos: Vector3) -> Bulwark:
 
 
 func test_boss_immune_phase() -> void:
-	print("
-[GROUP 8] Bulwark immunity by phase")
-	var pierce_resist: float = BULWARK_DATA.resist_table_phase1[Enums.DamageType.PIERCE]
-	var blast_resist: float = BULWARK_DATA.resist_table_phase1[Enums.DamageType.BLAST]
+	print("\n[GROUP 8] Towers hit a boss in every phase, whatever it resists")
 	var arrow := _arrow(Vector3.ZERO)
 	var cannon := CANNON_SCENE.instantiate() as Tower
 	# Outside the Cannon's minimum range, inside the Arrow's range.
@@ -396,34 +395,22 @@ func test_boss_immune_phase() -> void:
 	arrow.set_physics_process(false)
 	cannon.set_physics_process(false)
 	assert_true(boss.current_phase == Enums.BossPhase.ARMORED, "Bulwark starts in the armored phase")
-	assert_true(arrow.data.damage_type == Enums.DamageType.PIERCE and is_zero_approx(pierce_resist),
-		"the Arrow deals PIERCE and the boss table has no PIERCE resist in phase 1")
-	assert_true(cannon.data.damage_type == Enums.DamageType.BLAST and blast_resist > 0.0,
-		"the Cannon deals BLAST and the boss table resists it in phase 1")
 
 	var events: Array = []
 	var on_immunity := func(id: StringName, is_immune: bool): events.append([id, is_immune])
 	EventBus.tower_immunity_changed.connect(on_immunity)
 	arrow.slot_id = &"BossSlot"
-	assert_true(arrow._pick_target() == null, "armored Bulwark in range: the Arrow has no target")
-	assert_true(arrow.is_immune_blocked and events == [[&"BossSlot", true]],
-		"armored Bulwark: Arrow is immune-blocked and emits tower_immunity_changed(slot, true)")
-	assert_true(cannon._pick_target() == boss, "armored Bulwark: the Cannon picks it")
-	assert_true(not cannon.is_immune_blocked, "the Cannon is not immune-blocked")
+	assert_true(arrow._pick_target() == boss and not arrow.is_immune_blocked and events.is_empty(),
+		"armored Bulwark: the Arrow picks it and is never immune-blocked")
+	assert_true(cannon._pick_target() == boss and not cannon.is_immune_blocked, "armored Bulwark: the Cannon picks it")
 
-	# A Grunt next to the armored boss: the Arrow shoots the Grunt, the boss is skipped.
-	var grunt := _grunt(Vector3(-2, 0, 1), "Grunt")
-	await _physics_frames()
-	assert_true(_pick_name(arrow) == "Grunt", "armored Bulwark and a Grunt in range: the Arrow picks the Grunt")
-	assert_true(not arrow.is_immune_blocked and events.size() == 2 and events[1] == [&"BossSlot", false],
-		"a hittable Grunt arrives: immune-blocked clears with tower_immunity_changed(slot, false)")
-	_clear([grunt])
+	var shot := DamageInfo.outgoing(100.0, 1.0, Enums.DamageType.MAGIC, arrow)
+	shot.typeless = true
+	assert_true(DamageCalc.resolve(shot, boss) == 100 and is_equal_approx(shot.resist, 1.0),
+		"a tower hit on the armored Bulwark takes no resist, even with the type it resists")
 
-	# Exposed phase: PIERCE hits the boss, the Arrow picks it again.
 	boss.current_phase = Enums.BossPhase.EXPOSED
-	assert_true(arrow._pick_target() == boss, "exposed Bulwark: the Arrow picks it")
-	assert_true(not arrow.is_immune_blocked, "exposed Bulwark: Arrow is no longer immune-blocked")
-	assert_true(cannon._pick_target() == boss, "exposed Bulwark: the Cannon still picks it")
+	assert_true(arrow._pick_target() == boss and cannon._pick_target() == boss, "exposed Bulwark: both towers still pick it")
 
 	EventBus.tower_immunity_changed.disconnect(on_immunity)
 	arrow.slot_id = &""

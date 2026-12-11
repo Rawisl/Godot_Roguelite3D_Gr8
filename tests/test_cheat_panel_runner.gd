@@ -164,12 +164,12 @@ func test_health_invulnerable() -> void:
 	var taken := hc.take_damage(30)
 	assert_true(taken == 0 and hc.hp == 100 and _hc_damaged == 0 and _hc_hp_changed == 0,
 		"test_a2_invulnerable_ignores_damage")
-	taken = hc.take_damage(DamageInfo.new(1000, Enums.DamageType.TRUE))
+	taken = hc.take_damage(DamageInfo.true_damage(1000))
 	assert_true(taken == 0 and _hc_died == 0 and hc.is_alive(), "test_a3_invulnerable_ignores_lethal_hit")
 	hc.invulnerable = false
 	taken = hc.take_damage(30)
 	assert_true(taken == 30 and hc.hp == 70 and _hc_damaged == 1, "test_a4_damage_works_after_switch_off")
-	hc.take_damage(DamageInfo.new(1000, Enums.DamageType.TRUE))
+	hc.take_damage(DamageInfo.true_damage(1000))
 	assert_true(_hc_died == 1, "test_a5_lethal_hit_still_emits_died")
 	hc.queue_free()
 
@@ -451,7 +451,7 @@ func test_summon_holds_back_clear() -> void:
 	assert_true(summoned != null and not summoned.is_dead and _wm.wave_state == Enums.WaveState.COMBAT
 		and _rs.waves_cleared == 2, "test_f9_summoned_unit_blocks_clear")
 	summoned.spawn_grace = false
-	summoned.take_damage(DamageInfo.new(summoned.health.max_hp * 10, Enums.DamageType.TRUE))
+	summoned.take_damage(DamageInfo.true_damage(summoned.health.max_hp * 10))
 	await _frames(2)
 	assert_true(_rs.waves_cleared == 3 and _wm.wave_state == Enums.WaveState.PREP,
 		"test_f10_killing_the_summoned_unit_clears_the_wave")

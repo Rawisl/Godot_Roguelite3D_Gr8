@@ -1993,7 +1993,7 @@ func _execute_sword_strike(combo_step: int) -> void:
 		var info := DamageInfo.outgoing(
 			sword_raw,
 			get_sword_dealt_mult(),
-			stats.sword_damage_type,
+			get_sword_damage_type(),
 			self,
 			knockback,
 			hit_dir
@@ -2024,6 +2024,13 @@ func _query_sword_hits(reach: float, arc_deg: float, slot: int) -> Array[Node3D]
 	var origin := global_position + Vector3(0.0, stats.sword_hit_center_y - height * 0.5, 0.0)
 	var xform := Transform3D(Basis.looking_at(flat_dir.normalized(), Vector3.UP), origin)
 	return _sword_query.hit(get_world_3d().direct_space_state, xform)
+
+
+## Type of a sword hit: the equipped weapon's, CharacterStats.sword_damage_type without one.
+func get_sword_damage_type() -> Enums.DamageType:
+	if _equipped_weapon_data != null:
+		return _equipped_weapon_data.damage_type
+	return stats.sword_damage_type if stats != null else Enums.DamageType.PHYSICAL
 
 
 ## Total dealt multiplier for sword hits: 1 + sum of the percentage bonuses.
@@ -2141,17 +2148,17 @@ func take_damage(damage_input: Variant) -> void:
 	if damage_input is DamageInfo:
 		info = damage_input
 	elif damage_input is int:
-		info = DamageInfo.new(damage_input, Enums.DamageType.SLASH)
+		info = DamageInfo.new(damage_input, Enums.DamageType.PHYSICAL)
 	else:
 		return
 
 	if is_instance_valid(info.source) and info.source is Enemy and info.source.in_hazard_room != is_in_hazard_room():
 		return
-	if (is_dodging or _cast_iframe) and info.damage_type != Enums.DamageType.TRUE:
+	if (is_dodging or _cast_iframe) and not info.is_true:
 		return
 
 	var final_amount: int = info.amount
-	if info.damage_type != Enums.DamageType.TRUE and stats != null and info.amount > 0:
+	if not info.is_true and stats != null and info.amount > 0:
 		var buff_armor: float = revive_state.get_armor_bonus() if revive_state != null else 0.0
 		var effective_armor: float = clampf(stat_block.get_value(&"armor_pct") + buff_armor, 0.0, GameConfig.commander_armor_cap)
 		var skill_mult: float = stats.battle_cry_damage_mult if _battle_cry_active_timer > 0.0 else 1.0
@@ -2403,7 +2410,7 @@ func _recover_from_fall() -> void:
 	var fall_pct: float = stats.fall_damage_pct if stats else 0.15
 	var amount := mini(ceili(float(health.max_hp) * fall_pct), health.hp - 1)
 	if amount > 0:
-		take_damage(DamageInfo.new(amount, Enums.DamageType.TRUE))
+		take_damage(DamageInfo.true_damage(amount))
 	print("Commander fell off the map: moved to deploy point, lost %d HP" % (hp_before - health.hp))
 
 
