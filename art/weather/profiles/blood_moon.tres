@@ -19,4 +19,4 @@ moon = 1.0
 moon_color = Color(0.62, 0.17, 0.17, 1)
 screen_tint = Color(0.3, 0.02, 0.05, 0.06)
 ambience = ExtResource("2_ambience")
-ambience_db = -8.0
+ambience_db = -16.0

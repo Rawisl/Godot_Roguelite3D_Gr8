@@ -48,7 +48,7 @@ extends Resource
 @export_group("Sound")
 ## Looping ambience played on the SFX bus while this weather is on.
 @export var ambience: AudioStream
-@export var ambience_db := -12.0
+@export var ambience_db := -20.0
 ## Distant thunder played a moment after each lightning flash, when the weather has lightning.
 @export var thunder: AudioStream
-@export var thunder_db := -8.0
+@export var thunder_db := -16.0
