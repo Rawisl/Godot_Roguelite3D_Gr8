@@ -4,6 +4,8 @@ extends RefCounted
 ## spot that can be used, and the key hint written on the ground once the commander is in reach.
 ## The HUD prompts own them and park them under the TownArea, so they move and hide with the level.
 
+## Group of every key hint lying on the ground, so the enemy route can leave them clear.
+const GROUND_HINT_GROUP := &"ground_hint"
 const TEXT_FONT := preload("res://ui/theme/fonts/BeVietnamPro-Bold.ttf")
 const TEXT_COLOR := Color.WHITE
 const OUTLINE_COLOR := Color(0.02, 0.02, 0.03, 1)
@@ -135,6 +137,7 @@ static var _tap_ring_shader: Shader
 static func make_ground_text() -> Label3D:
 	var label := Label3D.new()
 	label.name = "GroundHint"
+	label.add_to_group(GROUND_HINT_GROUP)
 	label.font = TEXT_FONT
 	label.font_size = 72
 	label.outline_size = 22

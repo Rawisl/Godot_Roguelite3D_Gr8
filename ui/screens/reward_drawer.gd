@@ -106,7 +106,7 @@ func _ready() -> void:
 	roll.position = Vector2(914, 196)
 	roll.size = Vector2(96, 96)
 	roll.disabled = true
-	# The number and the gold icon, centred between the top of the drawer and the brass line.
+	# The number and the gold icon, above the odds.
 	tray.add_child(wallet_box)
 	wallet_box.position = Vector2(884, 22)
 	wallet_box.size = Vector2(156, 116)
@@ -260,14 +260,12 @@ func _decorate() -> void:
 	roll.accessibility_name = tr(&"reward.drawer.reroll_name")
 
 func _wood() -> void:
-	var brass := Color("d6a35f")
 	for j in 64:
 		var grain := PackedVector2Array()
 		for x in range(16, 1041, 8):
 			grain.append(Vector2(x, 15 + j * 6 + 2 * sin(x * 0.03 + j) + sin(x * 0.08)))
 		tray.draw_polyline(grain, Color("ffbb610c"), 1.5, true)
 	tray.draw_line(Vector2(883, 45), Vector2(883, 360), Color("976438"), 2)
-	tray.draw_line(Vector2(905, 161), Vector2(1019, 161), brass, 1)
 
 func _draw_tab() -> void:
 	var ink := Color("ffdb8a")
@@ -312,9 +310,14 @@ func _hop_offset() -> float:
 	var share := t / hop_time
 	return -sin(share * TAU * 2.0) * hop_height * (1.0 - share)
 
-## The tab's outline in tab pixels: up the left slant, along the top, down the right slant.
+## The tab's outline in tab pixels: up the left slant, along the top, down the right slant. While
+## the drawer is shut the slants run on past the bottom of the screen, so a hopping tab still meets
+## the screen's edge instead of floating over it.
 func tab_outline() -> PackedVector2Array:
-	return PackedVector2Array([Vector2(-32, 47), Vector2(0, 2), Vector2(210, 2), Vector2(242, 47)])
+	var below := 0.0 if opened else hop_height * 2.0 + 8.0
+	var spread := below * 32.0 / 45.0
+	return PackedVector2Array([Vector2(-32 - spread, 47 + below), Vector2(0, 2), Vector2(210, 2),
+		Vector2(242 + spread, 47 + below)])
 
 ## 0..1 through the glow's swell, on real time; Reduced motion holds it at the middle.
 func neon_pulse() -> float:
