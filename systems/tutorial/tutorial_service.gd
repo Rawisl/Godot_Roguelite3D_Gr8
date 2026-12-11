@@ -261,7 +261,11 @@ func _start_far_from_gate() -> void:
 		return
 	var out := fortress.global_basis.x.normalized()
 	commander.global_position = area.outside_gate.global_position + out * MARKET_START_DISTANCE
-	commander.look_at(commander.global_position - out, Vector3.UP, true)
+	# The body itself never turns (its movement and run animation read in its own frame); only the
+	# aim pivot faces the gate.
+	var pivot := commander.get(&"_aim_pivot") as Node3D
+	if pivot != null:
+		pivot.rotation.y = atan2(-out.x, -out.z)
 
 
 ## The potion and the scroll a lesson that uses them hands over, when the market lesson is not part
