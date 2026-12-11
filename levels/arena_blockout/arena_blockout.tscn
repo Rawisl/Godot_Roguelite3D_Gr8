@@ -38,6 +38,7 @@
 [ext_resource type="PackedScene" uid="uid://ba5n2nn40orik" path="res://contents/assets/environment/rubble/rubble.glb" id="rubble"]
 [ext_resource type="Material" path="res://contents/assets/environment/stone/Textures/stone_material_static.tres" id="stone"]
 [ext_resource type="Script" path="res://levels/arena_blockout/ground_scatter.gd" id="ground_scatter"]
+[ext_resource type="Script" path="res://levels/arena_blockout/wall_slot_plinths.gd" id="wall_slot_plinths"]
 [ext_resource type="Texture2D" uid="uid://cjbmjd3cai38x" path="res://levels/arena_blockout/textures/ground_dirt_albedo_height.png" id="ground_dirt_map"]
 [ext_resource type="Texture2D" uid="uid://bcknuweht3v8a" path="res://levels/arena_blockout/textures/ground_dirt_normal.png" id="ground_dirt_normal"]
 [ext_resource type="Texture2D" uid="uid://cjseiln1eg7y2" path="res://levels/arena_blockout/textures/ground_grass_albedo_height.png" id="ground_grass_map"]
@@ -237,6 +238,9 @@ shape = SubResource("BoxShape3D_forest_edge")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, 0)
 
 [node name="FortressRockBands" parent="." unique_id=182522510 instance=ExtResource("fortress_rock_bands")]
+
+[node name="WallSlotPlinths" type="Node3D" parent="."]
+script = ExtResource("wall_slot_plinths")
 
 [node name="FortressQuarter" parent="." unique_id=1460282591 instance=ExtResource("fortress_quarter")]
 
