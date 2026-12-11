@@ -3,17 +3,35 @@ extends Node
 ## Commander key handling: resolves same-tick conflicts by priority, keeps a one-slot
 ## buffer for a command pressed just before the commander can act, and drops held keys
 ## on context changes so they must be released and pressed again.
+## Skill keys aim while held and cast when let go (SkillAimMarker shows the reach and the landing
+## spot meanwhile). Phones aim with their own skill sticks and leave this off.
 
 ## Ordered by priority: Dodge > Skill > Attack. Skills keep slot order.
 const COMMANDS: Array[StringName] = [
 	&"dodge", &"battle_cry", &"skill_1", &"skill_2", &"skill_3", &"attack",
 ]
+const SKILLS: Array[StringName] = [&"skill_1", &"skill_2", &"skill_3"]
 const MOVE_ACTIONS: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right"]
 ## These are never queued: they are either accepted now or ignored.
 const UNBUFFERED: Array[StringName] = []
 
 ## How long before the commander can act again a press is still remembered.
 var buffer_time: float = 0.15
+## Skill keys aim while held and cast on release; off on phones.
+var hold_to_aim := true
+## The skill key held to aim, empty while none is.
+var aiming: StringName = &""
+## True when the skill key just let go was held without moving the mouse: the skill then goes to the
+## target it picks by itself (SkillAim.pick_target). Read once by the commander.
+var cast_locked := false
+## How far the mouse may move while a skill key is held before the aim follows it instead.
+const AIM_LOCK_PIXELS := 16.0
+## Seconds after a skill key goes down in which mouse movement is taken as a slip, not as aiming:
+## a skill let go inside it always goes to the picked target.
+const AIM_GRACE := 0.1
+var _aim_mouse := Vector2.INF
+var _aim_free := false
+var _aim_since := 0.0
 
 var _actions: Array[StringName] = []
 var _presses: Array[StringName] = []
@@ -36,10 +54,23 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	for action in _actions:
 		if event.is_action_released(action):
+			var was_blocked := _blocked.has(action)
 			_blocked.erase(action)
+			if action == aiming:
+				cast_locked = aim_locked()
+				aiming = &""
+				if not was_blocked:
+					register_press(action)
 		elif event.is_action_pressed(action, false):
 			_blocked.erase(action)
-			register_press(action)
+			if hold_to_aim and not PhoneInput.enabled and SKILLS.has(action):
+				# Another skill key while one aims takes over the aim; the first is dropped.
+				aiming = action
+				_aim_mouse = get_viewport().get_mouse_position()
+				_aim_free = false
+				_aim_since = TimeManager.real_time
+			else:
+				register_press(action)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
@@ -93,9 +124,33 @@ func discard() -> void:
 ## Ignores every key currently held until it is released.
 func clear_held() -> void:
 	discard()
+	aiming = &""
+	cast_locked = false
 	for action in _actions:
 		if Input.is_action_pressed(action):
 			_blocked[action] = true
+
+## True while the held skill key still aims at the picked target: the mouse has not moved past
+## AIM_LOCK_PIXELS since the key went down (once it has, the aim follows the mouse to the end).
+## Movement inside AIM_GRACE does not count; the distance is measured from where the mouse rests
+## when it ends.
+func aim_locked() -> bool:
+	if aiming == &"" or _aim_free or not _aim_mouse.is_finite():
+		return false
+	if aim_in_grace(_aim_since):
+		return true
+	if _aim_since >= 0.0:
+		_aim_since = -1.0
+		_aim_mouse = get_viewport().get_mouse_position()
+	if get_viewport().get_mouse_position().distance_to(_aim_mouse) >= AIM_LOCK_PIXELS:
+		_aim_free = true
+	return not _aim_free
+
+
+## True while less than AIM_GRACE has passed since since (TimeManager.real_time, seconds; < 0 = never).
+## Real time, so the grace stays the same at x2 or x3 speed.
+static func aim_in_grace(since: float) -> bool:
+	return since >= 0.0 and TimeManager.real_time - since < AIM_GRACE
 
 func get_buffered() -> StringName:
 	return _buffered

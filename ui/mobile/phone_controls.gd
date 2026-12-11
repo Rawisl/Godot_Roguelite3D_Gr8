@@ -6,22 +6,30 @@ const WALK := [&"move_left", &"move_right", &"move_up", &"move_down"]
 const SKILLS := [&"skill_1", &"skill_2", &"skill_3"]
 const RIM := Color("#e5c381")
 const PLATE := Color(0.09, 0.075, 0.065, 0.68)
-const TOOLS := [&"slot_highlight_toggle", &"character_status"]
-const WOOD_THEME := preload("res://ui/screens/wood_theme_vi.tres")
-## Real seconds the interact button must be held before it walks through a gate or opens a stall,
-## so a finger passing over it does not.
-const HOLD_TIME := 0.5
+const COMMANDER := preload("res://entities/commander/commander.gd")
+## The skill stick round the held button: its ring and knob radius and the knob's travel in design
+## pixels, as wide as the walking stick so a small push does not swing the aim. The knob's push maps
+## onto the map round the commander: the rim of the ring is the skill's full reach. A finger must
+## leave the dead zone (a share of the travel) before it aims by hand; until then the lift is a tap.
+const AIM_RING := 140.0
+const AIM_KNOB := 40.0
+const AIM_TRAVEL := 112.0
+const AIM_DEAD_ZONE := 0.3
 
 var _cry := Vector2.ZERO
-## The interact button: where it sits, its phone.interact.* label (empty while hidden), and when
-## the finger on it went down (msec, -1 while not held) and whether that hold already fired.
+## The interact button: where it sits and its phone.interact.* label (empty while hidden).
 var _interact := Vector2.ZERO
 var _interact_label: StringName = &""
-var _hold_from := -1.0
-var _hold_fired := false
 var _aim_slot := -1
 var _aim_origin := Vector2.ZERO
 var _aim_drag := Vector2.ZERO
+## The held skill's reach and area, and the enemy a tap would aim at (picked as the finger lands).
+var _aim: SkillAim
+var _aim_target: Node3D
+## True once the finger moved past the dead zone: the skill then goes where the finger points.
+## A slip in the first CommanderInput.AIM_GRACE seconds does not count.
+var _aim_moved := false
+var _aim_since := 0.0
 var _cancel_at := Vector2.ZERO
 var _cancel_skill := false
 var _weapon_position := Vector2.ZERO
@@ -43,8 +51,6 @@ var _body: ScrollContainer
 var _dash_seconds := 0
 var _pause := Vector2.ZERO
 var _more := Vector2.ZERO
-var _tools := GridContainer.new()
-var _grid_button: Button
 var _status_layout: Dictionary[Control, Transform2D] = {}
 var _axis := Vector2.ZERO
 var _factor := 1.0
@@ -86,6 +92,9 @@ func _ready() -> void:
 		column.add_child(scroll)
 		scroll.add_child(content)
 		for row in rows:
+			# A phone has no Esc key to point at.
+			if row.name == &"Foot":
+				row.hide()
 			if row.name != &"Heading":
 				row.reparent(content, false)
 		_panel_bodies[panel] = scroll
@@ -97,21 +106,6 @@ func _ready() -> void:
 		var control := get_parent().get_node(part) as Control
 		_status_layout[control] = control.get_transform()
 	_style_speed()
-	_tools.columns = 2
-	_tools.theme = WOOD_THEME
-	_tools.hide()
-	add_child(_tools)
-	for action: StringName in TOOLS:
-		var button := Button.new()
-		button.text = "phone." + String(action)
-		if action == &"slot_highlight_toggle":
-			_grid_button = button
-		button.focus_mode = Control.FOCUS_NONE
-		button.custom_minimum_size = Vector2(310, 108)
-		button.add_theme_font_size_override("font_size", 38)
-		_style_tool(button)
-		button.pressed.connect(_tool_pressed.bind(action))
-		_tools.add_child(button)
 	resized.connect(_layout)
 	visibility_changed.connect(_reset)
 	EventBus.pause_changed.connect(_reset.unbind(1))
@@ -119,6 +113,9 @@ func _ready() -> void:
 	EventBus.skill_cooldown_changed.connect(_cooldown_changed)
 	ScreenManager.dialog_context_changed.connect(_reset)
 	_layout()
+
+## Toasts are smaller on a phone: they sit by the corner buttons instead of over the fight.
+var toast_scale := 0.9
 
 func _layout() -> void:
 	_reset()
@@ -154,7 +151,7 @@ func _layout() -> void:
 	_cancel_at = at.call(0.76, 0.40 if not portrait else 0.60)
 	_pause = at.call(0.967 if not portrait else 0.923, 0.082 if not portrait else 0.043)
 	_more = _pause - Vector2(1.02 * unit, 0)
-	# Same disc size as pause and the tools button: 47 px radius at _factor 1.
+	# Same disc size as pause and the character button: 47 px radius at _factor 1.
 	_place($"../SpeedButtons", _more - Vector2(1.02 * unit, 0), 94.0 * _factor)
 	_place($"../HazardHud", _pause + Vector2(0, unit), 0.82 * unit)
 	var status_ratio := area.size.x * (0.49 if portrait else 0.215) / 529.0
@@ -168,12 +165,16 @@ func _layout() -> void:
 	var weather := get_node_or_null("../WeatherChip") as Control
 	if weather != null:
 		_place(weather, at.call(0.86 if portrait else 0.69, 0.14 if portrait else 0.082), 0.6 * unit)
-	_place(_deck, _stick + Vector2(2.15, 0.3) * unit, 0.84 * unit)
 	# The potion and the scroll sit right of the status plate, next to the health they fill.
 	var supplies: Control = $"../SuppliesBar"
 	supplies.scale = Vector2.ONE * 0.74 * unit / 84.0
 	var plate := ($"../StatusPlate" as Control).get_global_rect()
 	supplies.global_position = Vector2(plate.end.x + 0.2 * unit, plate.get_center().y - 42.0 * supplies.scale.y)
+	# The wave's cards hang under the potion and the scroll, clear of the skill drawer at the bottom;
+	# their list opens downward over the field.
+	_place(_deck, Vector2.ZERO, 0.84 * unit)
+	var deck_at := Vector2(supplies.get_global_rect().get_center().x, plate.end.y + 0.95 * unit)
+	_deck.global_position += deck_at - _deck.get_global_rect().get_center()
 	var hint: Control = $"../TutorialHint"
 	hint.scale = Vector2.ONE * minf(area.size.x * (0.73 if portrait else 0.24), area.size.y * 0.5) / maxf(hint.size.x, 1)
 	# Under the status plate, and high enough that the card ends above the stick.
@@ -187,29 +188,15 @@ func _layout() -> void:
 	var weapon_zoom := minf(0.92, minf(area.size.x * 0.88 / weapon_size.x, area.size.y * 0.78 / weapon_size.y))
 	weapon_center.pivot_offset = weapon_center.size * 0.5
 	weapon_center.scale = Vector2.ONE * weapon_zoom
-	_tools.scale = Vector2.ONE * unit / 132.0
-	_tools.reset_size()
-	_tools.position = Vector2(area.end.x - 0.12 * unit - _tools.size.x * _tools.scale.x, _pause.y + 0.52 * unit)
-	_toasts.global_position = Vector2(area.position.x + area.size.x * 0.51 - _toasts.size.x * 0.5, area.position.y + area.size.y * (0.54 if portrait else 0.36) - _toasts.size.y)
+	# Top right under the round buttons, newest first and growing down, clear of the fight in the
+	# middle.
+	var alerts := $"../AlertLayer" as AlertLayer
+	alerts.stack_down = true
+	_toasts.scale = Vector2.ONE * toast_scale
+	_toasts.global_position = Vector2(area.end.x - 0.12 * unit - _toasts.size.x * toast_scale, _pause.y + 0.62 * unit)
 	queue_redraw()
 
-## Tools menu rows: plain dark rectangles with the gold rim of the round buttons, no wood.
-func _style_tool(button: Button) -> void:
-	for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed"]:
-		var plate := StyleBoxFlat.new()
-		plate.bg_color = Color(PLATE, 0.86).lightened(0.24 if state in [&"pressed", &"hover_pressed"] else 0.0)
-		plate.border_color = RIM
-		plate.set_border_width_all(3)
-		plate.set_corner_radius_all(14)
-		plate.set_content_margin_all(18)
-		plate.anti_aliasing = true
-		button.add_theme_stylebox_override(state, plate)
-	button.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
-	for color: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_hover_pressed_color"]:
-		button.add_theme_color_override(color, Color("#f8e8cd"))
-	button.add_theme_constant_override(&"outline_size", 0)
-
-## The speed button joins pause and tools: a dark disc, gold rim and gold marks.
+## The speed button joins pause and the character button: a dark disc, gold rim and gold marks.
 func _style_speed() -> void:
 	var speed: Control = $"../SpeedButtons"
 	var cycle := speed.get_node("Cycle") as Button
@@ -222,9 +209,9 @@ func _style_speed() -> void:
 		disc.set_corner_radius_all(ceili(radius))
 		disc.anti_aliasing = true
 		cycle.add_theme_stylebox_override(state, disc)
-	speed.triangle_color = RIM
-	speed.triangle_outline = Color.TRANSPARENT
-	speed.triangle_height = 30.0
+	speed.mark_color = RIM
+	speed.mark_outline = Color.TRANSPARENT
+	speed.refresh()
 
 func _layout_drawer(area: Rect2, portrait: bool) -> void:
 	var width := area.size.x * (0.73 if portrait else 0.32)
@@ -266,8 +253,6 @@ func _draw() -> void:
 	_disc(_dash, 69, &"dodge")
 	if not _interact_label.is_empty():
 		_disc(_interact, 66, &"interact")
-		if _hold_from >= 0:
-			draw_arc(_interact, 66 * _factor, -PI * 0.5, -PI * 0.5 + TAU * _hold_progress(), 48, RIM, 8 * _factor, true)
 		var label_size := maxi(1, roundi(30 * _factor))
 		var label_font := get_theme_default_font()
 		var lines := tr(_interact_label).split(" ", false, 1)
@@ -280,9 +265,13 @@ func _draw() -> void:
 	var cry_size := maxi(1, roundi(32 * _factor))
 	draw_multiline_string(font, _cry + Vector2(-62, -3) * _factor, tr(&"phone.battle_cry").replace(" ", "\n"), HORIZONTAL_ALIGNMENT_CENTER, 124 * _factor, cry_size, 2, RIM)
 	if _aim_slot >= 0:
-		draw_circle(_aim_origin, 95 * _factor, PLATE, true, -1, true)
-		draw_arc(_aim_origin, 95 * _factor, 0, TAU, 48, RIM, 3 * _factor, true)
-		draw_circle(_aim_origin + _aim_drag.limit_length(75 * _factor), 24 * _factor, RIM, true, -1, true)
+		draw_circle(_aim_origin, AIM_RING * _factor, PLATE, true, -1, true)
+		draw_arc(_aim_origin, AIM_RING * _factor, 0, TAU, 64, RIM, 3 * _factor, true)
+		# The dead zone: lifting inside it is a tap on the nearest enemy.
+		draw_arc(_aim_origin, AIM_DEAD_ZONE * AIM_TRAVEL * _factor, 0, TAU, 40, Color(RIM, 0.35), 2 * _factor, true)
+		var aim_knob := _aim_origin + (_aim_drag.limit_length(AIM_TRAVEL * _factor) if _aim_moved else Vector2.ZERO)
+		draw_circle(aim_knob, AIM_KNOB * _factor, Color("#665541d4"), true, -1, true)
+		draw_arc(aim_knob, AIM_KNOB * _factor, 0, TAU, 40, RIM, 3 * _factor, true)
 		_disc(_cancel_at, 65, &"cancel")
 		var color := Color.ORANGE_RED if _cancel_skill else RIM
 		for diagonal in [Vector2(1,1), Vector2(1,-1)]:
@@ -293,9 +282,10 @@ func _draw() -> void:
 	_disc(_pause, 47, &"pause")
 	for x in [-15, 5]:
 		draw_rect(Rect2(_pause + Vector2(x, -18) * _factor, Vector2(10, 36) * _factor), RIM)
-	_disc(_more, 47, &"tools")
-	for x in [-20, 0, 20]:
-		draw_circle(_more + Vector2(x, 0) * _factor, 5.5 * _factor, RIM, true, -1, true)
+	# The character button, as on PC: a head over shoulders opens the character panel.
+	_disc(_more, 47, &"character_status")
+	draw_circle(_more + Vector2(0, -10) * _factor, 11 * _factor, RIM, true, -1, true)
+	draw_arc(_more + Vector2(0, 21) * _factor, 19 * _factor, PI, TAU, 24, RIM, 7 * _factor, true)
 
 func _cooldown_changed(id: StringName, remaining: float, _total: float) -> void:
 	if id == &"dodge":
@@ -303,7 +293,7 @@ func _cooldown_changed(id: StringName, remaining: float, _total: float) -> void:
 		queue_redraw()
 
 func _disc(center: Vector2, radius: float, action: StringName) -> void:
-	var lit := _fingers.values().has(action) or (action == &"tools" and _tools.visible)
+	var lit := _fingers.values().has(action)
 	draw_circle(center, radius * _factor, PLATE.lightened(0.24) if lit else PLATE, true, -1, true)
 	draw_arc(center, radius * _factor, 0, TAU, 48, RIM, 3 * _factor, true)
 
@@ -313,7 +303,7 @@ func _region(point: Vector2) -> StringName:
 	if point.distance_to(_pause) <= 61 * _factor:
 		return &"pause"
 	if point.distance_to(_more) <= 61 * _factor:
-		return &"tools"
+		return &"character_status"
 	if point.distance_to(_dash) <= 70 * _factor:
 		return &"dodge"
 	if point.distance_to(_cry) <= 64 * _factor:
@@ -353,21 +343,16 @@ func _gui_input(event: InputEvent) -> void:
 	match action:
 		&"pause":
 			GameState.open_pause()
-		&"tools":
-			var selection := get_tree().get_first_node_in_group(&"selection_controller") as SelectionController
-			if selection != null:
-				_grid_button.text = "phone.show_grid" if selection.rings_hidden else "phone.hide_grid"
-			_tools.visible = not _tools.visible
 		&"walk":
 			_move(event.position)
 		&"interact":
-			_hold_from = TimeManager.real_time
-			_hold_fired = false
+			_press_action(&"interact")
 		&"skill_1", &"skill_2", &"skill_3":
 			_aim_slot = SKILLS.find(action)
 			_aim_origin = get_global_transform().affine_inverse() * _skills.get_child(_aim_slot).get_global_rect().get_center()
 			_aim_drag = Vector2.ZERO
 			_cancel_skill = false
+			_start_aim()
 		&"weapon_swap":
 			_animate_swap(0.82)
 			_swap_origin = event.position
@@ -379,13 +364,6 @@ func _gui_input(event: InputEvent) -> void:
 		_:
 			_press_action(action)
 	queue_redraw()
-
-func _tool_pressed(action: StringName) -> void:
-	_tools.hide()
-	queue_redraw()
-	if TimeManager.is_paused or ScreenManager.has_dialog():
-		return
-	_press_action(action)
 
 func _animate_swap(fraction: float) -> void:
 	if _weapon_tween:
@@ -415,6 +393,8 @@ func _input(event: InputEvent) -> void:
 	if action in SKILLS:
 		_aim_drag = point - _aim_origin
 		_cancel_skill = point.distance_to(_cancel_at) <= 72 * _factor
+		if _aim_drag.length() > AIM_DEAD_ZONE * AIM_TRAVEL * _factor and not CommanderInput.aim_in_grace(_aim_since):
+			_aim_moved = true
 		queue_redraw()
 	if action == &"weapon_swap":
 		_swap_delta = (point - _swap_origin) / _factor
@@ -427,13 +407,12 @@ func _input(event: InputEvent) -> void:
 		_fingers.erase(event.index)
 		if action == &"walk":
 			_set_axis(Vector2.ZERO)
-		elif action == &"interact":
-			_hold_from = -1
 		elif action in SKILLS:
-			var commander := get_tree().get_first_node_in_group(&"commander")
-			if not event.canceled and not _cancel_skill and commander != null:
-				commander.release_phone_skill(_aim_slot, _aim_drag / (75 * _factor))
-			_aim_slot = -1
+			var commander := _commander()
+			var spot: Variant = _aim_spot()
+			if not event.canceled and not _cancel_skill and commander != null and spot != null:
+				commander.cast_phone_skill(_aim_slot, spot)
+			_end_aim()
 		elif action == &"weapon_swap" and is_instance_valid(_swap):
 			_animate_swap(1.0)
 			if event.canceled:
@@ -520,9 +499,7 @@ func _set_axis(axis: Vector2) -> void:
 	queue_redraw()
 
 func _reset() -> void:
-	_tools.hide()
-	_hold_from = -1
-	_aim_slot = -1
+	_end_aim()
 	if _weapon_tween:
 		_weapon_tween.kill()
 		_weapon.scale = _weapon_scale
@@ -534,23 +511,87 @@ func _reset() -> void:
 	_fingers.clear()
 	queue_redraw()
 
-## Shows the interact button by a gate or a stall, and fires interact once it is held long enough.
+## Shows the interact button by a gate or a stall; one tap on it walks through or opens the stall.
 func _process(_delta: float) -> void:
+	if _aim_slot >= 0:
+		_show_aim()
 	var label := _interact_now()
 	if label != _interact_label:
 		_interact_label = label
-		if label.is_empty():
-			_hold_from = -1
 		queue_redraw()
-	if _hold_from < 0 or _hold_fired:
+
+
+## A skill button pressed: the nearest enemy in reach is picked at once (in front of the commander
+## first, then behind it), and the marker shows the skill's reach and where it would land. Nothing
+## is cast until the finger lifts.
+func _start_aim() -> void:
+	_aim_moved = false
+	_aim_since = TimeManager.real_time
+	_aim_target = null
+	var commander := _commander()
+	_aim = SkillAim.of(commander.skill_runner, _aim_slot) if commander != null else null
+	if _aim != null:
+		_aim_target = _aim.pick_target(commander, commander.aim_dir)
+	_show_aim()
+
+
+func _end_aim() -> void:
+	_aim_slot = -1
+	_aim = null
+	_aim_target = null
+	_aim_moved = false
+	var marker := _marker()
+	if marker != null:
+		marker.hide_aim()
+
+
+## Where the held skill would land, through the skill's own clamps; null when the finger did not
+## aim by hand and nothing is in reach (the skill is then not used).
+func _aim_spot() -> Variant:
+	var commander := _commander()
+	if commander == null or _aim == null:
+		return null
+	var from := commander.global_position
+	var wish: Vector3
+	if _aim_moved:
+		var camera := get_viewport().get_camera_3d()
+		if camera == null:
+			return null
+		var axis := (_aim_drag / (AIM_TRAVEL * _factor)).limit_length(1.0)
+		var forward := COMMANDER.flat_forward(camera.global_basis)
+		var way := (forward.cross(Vector3.UP) * axis.x - forward * axis.y).normalized()
+		wish = from + way * axis.length() * _aim.reach
+	elif is_instance_valid(_aim_target) and _aim_target.call(&"can_be_targeted"):
+		wish = _aim_target.global_position
+	else:
+		return null
+	return _aim.landing(commander.skill_runner.get_skill_id(_aim_slot), commander, wish, commander.aim_dir)
+
+
+## The marker follows the finger, or the picked enemy while the finger holds still. With nothing
+## in reach it greys out where the skill would go ahead of the commander.
+func _show_aim() -> void:
+	var marker := _marker()
+	var commander := _commander()
+	if marker == null or commander == null or _aim == null:
 		return
-	if _hold_progress() >= 1.0:
-		_hold_fired = true
-		_press_action(&"interact")
-	queue_redraw()
+	var spot: Variant = _aim_spot()
+	var idle: bool = spot == null
+	if idle:
+		var ahead: Vector3 = commander.global_position + commander.aim_dir * _aim.reach
+		spot = _aim.landing(commander.skill_runner.get_skill_id(_aim_slot), commander, ahead, commander.aim_dir)
+	marker.show_aim(_aim, commander.global_position, spot, idle or _cancel_skill)
 
 
-## The label of what holding the button would do now, empty when there is nothing in reach.
+func _commander() -> COMMANDER:
+	return get_tree().get_first_node_in_group(&"commander") as COMMANDER
+
+
+func _marker() -> SkillAimMarker:
+	return get_tree().get_first_node_in_group(&"skill_aim_marker") as SkillAimMarker
+
+
+## The label of what tapping the button would do now, empty when there is nothing in reach.
 func _interact_now() -> StringName:
 	if not is_visible_in_tree() or TimeManager.is_paused or ScreenManager.has_dialog():
 		return &""
@@ -569,10 +610,6 @@ func interact_rect() -> Rect2:
 		return Rect2()
 	var half := Vector2.ONE * 66 * _factor
 	return get_global_transform() * Rect2(_interact - half, half * 2)
-
-
-func _hold_progress() -> float:
-	return clampf((TimeManager.real_time - _hold_from) / HOLD_TIME, 0.0, 1.0)
 
 
 func _notification(what: int) -> void:

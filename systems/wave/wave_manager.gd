@@ -723,6 +723,9 @@ func get_wave_curse_id(wave_num: int) -> StringName:
 
 
 func _on_next_wave_requested() -> void:
+	var rs := _get_run_state()
+	if rs != null and rs.is_training:
+		return
 	if wave_state != Enums.WaveState.PREP and wave_state != Enums.WaveState.COMBAT:
 		return
 	if not _next_wave_available or _waiting_victory_continue:
@@ -768,7 +771,7 @@ func _mark_wave_started(wave_num: int) -> bool:
 ## spawn and when its boss dies. A failed write does not hold the run back.
 func _record_run_progress() -> void:
 	var rs := _get_run_state()
-	if rs != null and rs.is_tutorial:
+	if rs != null and (rs.is_tutorial or rs.is_training):
 		return
 	var start_wave: int = rs.start_wave if rs != null else 1
 	var start_mult: float = rs.start_mult if rs != null else 1.0

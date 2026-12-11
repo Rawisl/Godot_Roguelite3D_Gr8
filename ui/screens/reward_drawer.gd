@@ -27,6 +27,12 @@ extends Control
 @export var tab_shadow_color := Color(0, 0, 0, 0.5)
 @export var tab_shadow_width := 14.0
 @export var tab_shadow_layers := 3
+## While the drawer is shut and a card can be paid, the tab hops up and down over and over until the
+## player opens it: seconds between hops, how long a hop shakes and how high (tray pixels) it starts.
+## Reduced motion keeps it still.
+@export var hop_period := 1.1
+@export var hop_time := 0.45
+@export var hop_height := 12.0
 ## Gold amount above the reroll button: font size of the number and size of the gold icon after it.
 @export var wallet_font_size := 36
 @export var wallet_icon_size := Vector2(40, 40)
@@ -35,6 +41,14 @@ extends Control
 @export var odds_font: Font = preload("res://ui/theme/fonts/BeVietnamPro-Bold.ttf")
 @export var odds_font_size := 19
 @export var odds_top := 124.0
+## On phones the tab also takes taps this far (tray pixels) above its top edge, so a thumb that
+## lands just over it, clear of the system's home bar, still opens the drawer.
+@export var phone_tab_reach := 22.0
+## While the drawer is shut on a phone, the bottom middle of the screen this wide (share of the
+## screen width) also opens it: the system's home bar lies there in landscape and eats taps on the tab.
+@export var phone_bar_reach := 0.24
+
+var _bar_reach: Button
 
 var tray := Panel.new()
 var frame := StyleBoxFlat.new()
@@ -56,6 +70,10 @@ var available := false
 ## Every card on the table can be paid: the red mark shows.
 var all_available := false
 var reduced_motion := false
+## The player opened the drawer while a card could be paid: the tab stops hopping until no card can
+## be paid or a new set is offered.
+var _hop_seen := false
+var _tab_rest := Vector2.ZERO
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -77,9 +95,12 @@ func _ready() -> void:
 		button.focus_mode = FOCUS_NONE
 		button.add_theme_font_size_override("font_size", 23)
 	tab.position = Vector2(423, -46)
+	_tab_rest = tab.position
 	tab.size = Vector2(210, 48)
 	tab.accessibility_name = tr(&"reward.drawer.tab_open")
 	tab.pressed.connect(func(): _toggle(not opened))
+	if PhoneInput.enabled:
+		_add_tab_reach()
 	roll.position = Vector2(914, 196)
 	roll.size = Vector2(96, 96)
 	roll.disabled = true
@@ -137,12 +158,47 @@ func show_odds(odds: PackedFloat32Array) -> void:
 		var value := "-" if tier >= odds.size() else "%s%%" % String.num(odds[tier], 0 if is_equal_approx(odds[tier], roundf(odds[tier])) else 1)
 		odds_labels[tier].text = "%s: %s" % [letter, value]
 
+## An invisible strip over the tab that presses it, for the taps that land a little high.
+func _add_tab_reach() -> void:
+	var reach := Button.new()
+	reach.name = "TabReach"
+	reach.flat = true
+	reach.focus_mode = FOCUS_NONE
+	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+		reach.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	reach.position = _tab_rest + Vector2(0, -phone_tab_reach)
+	reach.size = Vector2(tab.size.x, phone_tab_reach)
+	reach.pressed.connect(func(): _toggle(not opened))
+	tray.add_child(reach)
+	# Behind the tab, so the tab itself still takes its own taps.
+	_bar_reach = Button.new()
+	_bar_reach.name = "HomeBarReach"
+	_bar_reach.flat = true
+	_bar_reach.focus_mode = FOCUS_NONE
+	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+		_bar_reach.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	_bar_reach.pressed.connect(func(): _toggle(true))
+	tray.add_child(_bar_reach)
+	tray.move_child(_bar_reach, tab.get_index())
+
 func _layout() -> void:
 	if motion:
 		motion.kill()
 	frame.shadow_size = 12 if opened else 0
 	tray.scale = Vector2.ONE * minf(size.x / 1150.0, size.y / 960.0)
 	tray.position = Vector2((size.x - tray.size.x * tray.scale.x) / 2, _target())
+	_place_bar_reach()
+
+## Spans the home bar's width round the tab, from the reach strip above the tab to the screen's
+## bottom edge; only while the drawer is shut.
+func _place_bar_reach() -> void:
+	if _bar_reach == null:
+		return
+	_bar_reach.visible = not opened
+	var width := maxf(tab.size.x, size.x * phone_bar_reach / maxf(tray.scale.x, 0.001))
+	var top := _tab_rest.y - phone_tab_reach
+	_bar_reach.position = Vector2(_tab_rest.x + tab.size.x / 2 - width / 2, top)
+	_bar_reach.size = Vector2(width, -top)
 
 func _target() -> float:
 	return size.y - (tray.size.y * tray.scale.y if opened else 0.0)
@@ -156,7 +212,11 @@ func _toggle(value: bool) -> void:
 	if value and TutorialService.holds_drawer(get_tree()):
 		return
 	opened = value
+	if opened and available:
+		_hop_seen = true
 	tab.queue_redraw()
+	if _bar_reach != null:
+		_bar_reach.visible = not opened
 	tab.accessibility_name = tr(&"reward.drawer.tab_close") if opened else tr(&"reward.drawer.tab_open")
 	if motion:
 		motion.kill()
@@ -230,6 +290,25 @@ func _draw_tab() -> void:
 func beat_alert() -> void:
 	if available and not reduced_motion and is_visible_in_tree():
 		tab.queue_redraw()
+	if not available:
+		_hop_seen = false
+	tab.position = _tab_rest + Vector2(0, _hop_offset())
+
+## Lets the tab hop again (a new set of cards came while one can be paid).
+func hop_again() -> void:
+	_hop_seen = false
+
+## How far the tab sits from its place now: a shake up and down that dies out, once per hop_period.
+func _hop_offset() -> float:
+	if not available or opened or _hop_seen or reduced_motion or not is_visible_in_tree():
+		return 0.0
+	if TutorialService.holds_drawer(get_tree()):
+		return 0.0
+	var t := fmod(TimeManager.real_time, hop_period)
+	if t >= hop_time:
+		return 0.0
+	var share := t / hop_time
+	return -sin(share * TAU * 2.0) * hop_height * (1.0 - share)
 
 ## The tab's outline in tab pixels: up the left slant, along the top, down the right slant.
 func tab_outline() -> PackedVector2Array:

@@ -33,8 +33,7 @@ const VIEW_THIRD_PERSON := &"THIRD_PERSON"
 const CHASE_BLEND_TIME := 0.9
 const REALM_TRANSITION :=preload("res://systems/camera/hazard_realm_transition.gd")
 
-## Phones look lower across the field, like a mobile arena game, and a little closer than before.
-const PHONE_PITCH := -45.0
+## Phones see a little more of the field around the commander.
 const PHONE_ZOOM := 1.12
 ## Seconds for the focus and the ortho size to glide.
 @export var transition_time: float = 0.5
@@ -138,6 +137,11 @@ var _home_yaw: float = 0.0
 var _yaw_from: float = 0.0
 var _yaw_to: float = 0.0
 var _yaw_left: float = 0.0
+## A spot the view was sent to (show_spot), held instead of following the commander; INF when none.
+var _spot := Vector3.INF
+## True while a glide to or back from a spot runs: it crosses from the quarter to the arena, so the
+## quarter's limits must not hold it.
+var _spot_glide := false
 
 
 func _ready() -> void:
@@ -158,12 +162,6 @@ func _ready() -> void:
 	reduced_motion = bool(GameState.get_setting(&"reduced_motion", reduced_motion))
 	shake_scale = clampf(float(GameState.get_setting(&"screen_shake", shake_scale)), 0.0, 1.0)
 	if _camera != null and bounds != null:
-		if PhoneInput.enabled:
-			var distance := _camera.position.length()
-			_camera.rotation_degrees = Vector3(PHONE_PITCH, -34.0, 0.0)
-			_camera.position = _camera.basis.z * distance
-			# Leaving the fortress quarter restores this angle, so it keeps the phone pitch.
-			_arena_camera = _camera.transform
 		_camera.size = _target_size()
 	EventBus.town_state_changed.connect(_on_town_state_changed)
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
@@ -325,6 +323,32 @@ func _is_view_toggle(event: InputEvent) -> bool:
 
 
 ## Where the camera goes: the commander.
+## Glides the view to a spot of the arena and widens it, then holds it there instead of following
+## the commander until release_spot(). The tutorial shows the Fortress under attack this way.
+func show_spot(point: Vector3, size_scale: float = 1.0, duration: float = 0.8) -> void:
+	# The arena's limits, even from inside the quarter: the spot may lie outside the walls.
+	var focus := Vector3(point.x, _home.y, point.z)
+	_spot = bounds.clamp_focus(focus, true) if bounds != null else focus
+	_glide_from = position
+	_glide_to = _spot
+	_spot_glide = true
+	_glide_total = maxf(duration, 0.001)
+	_glide_left = 0.0 if reduced_motion else _glide_total
+	if reduced_motion:
+		position = _spot
+	_glide_size_to(_target_size() * size_scale)
+
+
+## Glides back to the commander and its usual size after show_spot().
+func release_spot(duration: float = 0.8) -> void:
+	if not _spot.is_finite():
+		return
+	_spot = Vector3.INF
+	_spot_glide = true
+	_glide_to_focus(duration)
+	_glide_size()
+
+
 func get_default_focus() -> Vector3:
 	var commander := get_tree().get_first_node_in_group(&"commander") as Node3D
 	if commander != null:
@@ -370,7 +394,7 @@ func _follow(real_delta: float) -> void:
 			var weight := 1.0 - exp(-real_delta / maxf(follow_smoothing, 0.001))
 			position = position.lerp(_chase_focus(commander), weight)
 		return
-	if _intro or _glide_left > 0.0:
+	if _intro or _glide_left > 0.0 or _spot.is_finite():
 		return
 	var weight := 1.0 - exp(-real_delta / maxf(follow_smoothing, 0.001))
 	position = _clamped(position.lerp(get_default_focus(), weight))
@@ -395,8 +419,11 @@ func _update_glide(real_delta: float) -> void:
 	_glide_left = maxf(_glide_left - real_delta, 0.0)
 	var progress := 1.0 - _glide_left / _glide_total
 	# The target moves with the commander, so it is read again every frame.
-	_glide_to = get_default_focus()
-	position = _clamped(_glide_from.lerp(_glide_to, _ease_out(progress)))
+	_glide_to = _spot if _spot.is_finite() else get_default_focus()
+	var at := _glide_from.lerp(_glide_to, _ease_out(progress))
+	position = at if _spot_glide else _clamped(at)
+	if _glide_left <= 0.0:
+		_spot_glide = false
 
 
 func _update_size(real_delta: float) -> void:

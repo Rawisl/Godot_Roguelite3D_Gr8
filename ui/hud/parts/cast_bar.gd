@@ -3,7 +3,8 @@ extends Control
 ## the skill's use time, turns green once a dodge no longer takes the skill's effect away (the white
 ## mark), fills up and fades when the skill ends, and turns red when the cast is cut. It starts on
 ## EventBus.skill_cast and reads the commander's time left once the cast is set up, and follows the
-## commander on screen. Game time: it stops while the run is paused.
+## commander on screen. Game time: it stops while the run is paused. Reading a travel scroll fills it
+## too, from EventBus.scroll_cast_changed, with no mark: red when a hit or a move breaks the reading.
 
 enum State { HIDDEN, RUNNING, DONE, CUT }
 
@@ -20,6 +21,9 @@ enum State { HIDDEN, RUNNING, DONE, CUT }
 @export var mark_color := Color(1.0, 1.0, 1.0, 1.0)
 @export var cut_color := Color(0.9, 0.15, 0.15, 1.0)
 
+## A scroll that ends with this little left (one physics step or so) was read through.
+const SCROLL_DONE_MARGIN := 0.1
+
 var _state := State.HIDDEN
 var _skill: StringName = &""
 var _total := 0.0
@@ -30,6 +34,10 @@ var _back: ColorRect
 var _fill: ColorRect
 var _mark: ColorRect
 var _label: Label
+## True while the bar shows a scroll being read instead of a skill.
+var _scroll := false
+## Seconds the scroll reading had left at its last update.
+var _scroll_left := 0.0
 
 
 func _ready() -> void:
@@ -47,6 +55,7 @@ func _ready() -> void:
 	add_child(_label)
 	EventBus.skill_cast.connect(_on_skill_cast)
 	EventBus.skill_cast_interrupted.connect(_on_skill_cast_interrupted)
+	EventBus.scroll_cast_changed.connect(_on_scroll_cast_changed)
 	EventBus.run_started.connect(_hide_bar)
 	EventBus.commander_died.connect(_hide_bar)
 
@@ -71,6 +80,7 @@ func _on_skill_cast(skill_id: StringName, _slot: int, _level: int, _origin: Vect
 
 
 func _start() -> void:
+	_scroll = false
 	var commander := _commander()
 	if commander == null or not commander.has_method(&"get_skill_time_left"):
 		return
@@ -85,6 +95,33 @@ func _start() -> void:
 	if _mark.visible:
 		_mark.position.x = bar_size.x * _keep / _total - 1.0
 	_place()
+
+
+## The scroll ends at 0 both when it is read through and when it breaks: the time it had left
+## before tells which.
+func _on_scroll_cast_changed(seconds_left: float) -> void:
+	if seconds_left > 0.0:
+		if not (_scroll and _state == State.RUNNING):
+			_scroll = true
+			_state = State.RUNNING
+			_total = maxf(GameConfig.scroll_cast_time, seconds_left)
+			_keep = INF
+			_mark.visible = false
+			_fill.color = fill_color
+		_scroll_left = seconds_left
+		_elapsed = _total - seconds_left
+		_place()
+		return
+	if not _scroll or _state != State.RUNNING:
+		return
+	if _scroll_left <= SCROLL_DONE_MARGIN:
+		_state = State.DONE
+		_elapsed = _total
+		_hold = done_hold
+	else:
+		_state = State.CUT
+		_hold = cut_hold
+		_fill.color = cut_color
 
 
 func _on_skill_cast_interrupted(_skill_id: StringName) -> void:
@@ -111,6 +148,8 @@ func _process(delta: float) -> void:
 	# delta is already game time: Engine.time_scale scales it.
 	var step := 0.0 if paused else delta
 	match _state:
+		State.RUNNING when _scroll:
+			pass
 		State.RUNNING:
 			_elapsed += step
 			if _elapsed >= _keep:

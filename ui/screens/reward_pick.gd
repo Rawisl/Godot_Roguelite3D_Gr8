@@ -208,6 +208,7 @@ func _on_slots_changed(active: Array, passive: Array, _levels: Dictionary) -> vo
 
 ## A new set: shown at once, or after the picked card has landed.
 func _on_reward_offered(cards: Array, _rerolls_left: int) -> void:
+	hop_again()
 	if _picking >= 0:
 		_queued = cards
 		_queued_waiting = true
@@ -237,6 +238,8 @@ func _show_set(cards: Array) -> void:
 	if _showing and not _auto_opened:
 		_auto_opened = true
 		_toggle(true)
+		# Opened by the game, not the player: once shut, the tab still hops as it does for a paid set.
+		_hop_seen = false
 
 
 func _refresh_prices() -> void:

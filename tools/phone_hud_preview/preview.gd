@@ -10,10 +10,16 @@ func _open_arena() -> void:
 		tree.change_scene_to_file("res://ui/screens/boot.tscn")
 		return
 	reparent(tree.root)
-	EventBus.run_started.connect(_equip, CONNECT_DEFERRED | CONNECT_ONE_SHOT)
+	# A save that has not played the tutorial opens it, as the first Play does; the trial loadout
+	# is only for the normal run.
+	var scene := RunLoader.scene_path()
+	if scene == RunLoader.RUN_SCENE:
+		EventBus.run_started.connect(_equip, CONNECT_DEFERRED | CONNECT_ONE_SHOT)
+	else:
+		queue_free()
 	GameState.current = GameState.AppState.RUN
 	ScreenManager.show_loading()
-	ScreenManager.change_scene("res://main.tscn")
+	ScreenManager.change_scene(scene)
 
 func _equip() -> void:
 	var tree := get_tree()

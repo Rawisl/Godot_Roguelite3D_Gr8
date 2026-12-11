@@ -5,6 +5,17 @@
 
 [sub_resource type="StyleBoxEmpty" id="empty"]
 
+[sub_resource type="StyleBoxFlat" id="note_box"]
+content_margin_left = 16.0
+content_margin_top = 10.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+bg_color = Color(0, 0, 0, 0.82)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
 [node name="StartWaveButton" type="Button" unique_id=1260135002]
 custom_minimum_size = Vector2(59, 59)
 offset_right = 59.0
@@ -25,3 +36,22 @@ theme_override_styles/disabled = SubResource("empty")
 theme_override_styles/focus = SubResource("empty")
 script = ExtResource("1_eubnk")
 icon_texture = ExtResource("2_icon")
+
+[node name="Note" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+top_level = true
+offset_left = -120.5
+offset_top = 70.0
+offset_right = 179.5
+offset_bottom = 140.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("note_box")
+
+[node name="Text" type="Label" parent="Note"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(268, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1

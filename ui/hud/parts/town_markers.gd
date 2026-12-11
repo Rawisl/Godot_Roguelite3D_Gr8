@@ -251,11 +251,11 @@ static func park(node: Node3D, area: TownArea) -> bool:
 	return true
 
 
-## The ground text by a gate or a stall: "[E]  name" with keys, and on phones which button to hold,
+## The ground text by a gate or a stall: "[E]  name" with keys, and on phones which button to tap,
 ## named by its phone.interact.* label.
 static func interact_text(action: StringName, name: String, phone_button: StringName) -> String:
 	if PhoneInput.enabled:
-		return UiFormat.tr_fmt(&"phone.interact.hold", {"button": TranslationServer.translate(phone_button)})
+		return UiFormat.tr_fmt(&"phone.interact.tap", {"button": TranslationServer.translate(phone_button)})
 	return "[%s]  %s" % [interact_key(action), name]
 
 

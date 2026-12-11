@@ -1,0 +1,407 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/hud/parts/skill_kinds_card.gd" id="s_card"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Bold.ttf" id="f_bold"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf" id="f_semi"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Regular.ttf" id="f_regular"]
+[ext_resource type="FontVariation" path="res://ui/theme/fonts/castle_serif_vi.tres" id="f_castle"]
+
+[ext_resource type="Texture2D" path="res://art/icons/skills/sword_wave_icon.png" id="i_a1"]
+[ext_resource type="Texture2D" path="res://art/icons/skills/firebomb_icon.png" id="i_a2"]
+[ext_resource type="Texture2D" path="res://art/icons/skills/lifesteal_icon.png" id="i_p1"]
+[ext_resource type="Texture2D" path="res://art/icons/skills/armored_icon.png" id="i_p2"]
+[ext_resource type="Texture2D" path="res://art/icons/skills/vitality_icon.png" id="i_s1"]
+[ext_resource type="Texture2D" path="res://art/icons/skills/mastery_icon.png" id="i_s2"]
+[ext_resource type="Texture2D" path="res://art/icons/arrow_icon.png" id="i_t1"]
+[ext_resource type="Texture2D" path="res://art/icons/cannon_icon.png" id="i_t2"]
+
+[sub_resource type="StyleBoxFlat" id="window"]
+content_margin_left = 30.0
+content_margin_top = 22.0
+content_margin_right = 30.0
+content_margin_bottom = 24.0
+bg_color = Color(0.2471, 0.2039, 0.1725, 0.98)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.9686, 0.8941, 0.749, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+corner_detail = 6
+shadow_color = Color(0, 0, 0, 0.45)
+shadow_size = 24
+shadow_offset = Vector2(0, 6)
+
+[sub_resource type="StyleBoxLine" id="rule"]
+color = Color(0.9686, 0.8941, 0.749, 0.3)
+thickness = 2
+
+[sub_resource type="StyleBoxFlat" id="button"]
+content_margin_left = 34.0
+content_margin_top = 10.0
+content_margin_right = 34.0
+content_margin_bottom = 12.0
+bg_color = Color(1, 0.7843, 0.2392, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 4
+border_color = Color(0.3529, 0.2275, 0.0627, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="button_hover"]
+content_margin_left = 34.0
+content_margin_top = 10.0
+content_margin_right = 34.0
+content_margin_bottom = 12.0
+bg_color = Color(1, 0.8471, 0.4314, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 4
+border_color = Color(0.3529, 0.2275, 0.0627, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="button_pressed"]
+content_margin_left = 34.0
+content_margin_top = 11.0
+content_margin_right = 34.0
+content_margin_bottom = 11.0
+bg_color = Color(0.851, 0.6667, 0.2039, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.3529, 0.2275, 0.0627, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="frame"]
+content_margin_left = 3.0
+content_margin_top = 3.0
+content_margin_right = 3.0
+content_margin_bottom = 3.0
+bg_color = Color(0.05098, 0.05882, 0.07451, 0.45)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.9686, 0.8941, 0.749, 0.3)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 6
+
+[node name="SkillKindsCard" type="Control"]
+z_index = 2
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("s_card")
+
+[node name="Dim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0510, 0.0588, 0.0745, 0.6)
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Window" type="PanelContainer" parent="Center"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("window")
+
+[node name="Rows" type="VBoxContainer" parent="Center/Window"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Kicker" type="Label" parent="Center/Window/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9098, 0.7608, 0.3529, 1)
+theme_override_fonts/font = ExtResource("f_semi")
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+uppercase = true
+text = "tutorial.kinds.kicker"
+
+[node name="Title" type="Label" parent="Center/Window/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9294, 0.7216, 1)
+theme_override_colors/font_shadow_color = Color(0.102, 0.07059, 0.04706, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
+theme_override_fonts/font = ExtResource("f_castle")
+theme_override_font_sizes/font_size = 54
+horizontal_alignment = 1
+text = "tutorial.kinds.title"
+
+[node name="Rule" type="HSeparator" parent="Center/Window/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 2
+theme_override_styles/separator = SubResource("rule")
+
+[node name="Lead" type="Label" parent="Center/Window/Rows"]
+custom_minimum_size = Vector2(1200, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_fonts/font = ExtResource("f_regular")
+theme_override_font_sizes/font_size = 24
+text = "tutorial.kinds.lead"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Steps" type="HBoxContainer" parent="Center/Window/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 30
+
+[node name="Step1" type="VBoxContainer" parent="Center/Window/Rows/Steps"]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Frame" type="PanelContainer" parent="Center/Window/Rows/Steps/Step1"]
+custom_minimum_size = Vector2(0, 150)
+layout_mode = 2
+theme_override_styles/panel = SubResource("frame")
+
+[node name="Icons" type="HBoxContainer" parent="Center/Window/Rows/Steps/Step1/Frame"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 18
+
+[node name="First" type="TextureRect" parent="Center/Window/Rows/Steps/Step1/Frame/Icons"]
+custom_minimum_size = Vector2(104, 104)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("i_a1")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Second" type="TextureRect" parent="Center/Window/Rows/Steps/Step1/Frame/Icons"]
+custom_minimum_size = Vector2(104, 104)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("i_a2")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Heading" type="Label" parent="Center/Window/Rows/Steps/Step1"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9098, 0.7608, 0.3529, 1)
+theme_override_fonts/font = ExtResource("f_bold")
+theme_override_font_sizes/font_size = 25
+text = "tutorial.kinds.active.title"
+
+[node name="Body" type="Label" parent="Center/Window/Rows/Steps/Step1"]
+custom_minimum_size = Vector2(1, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
+theme_override_fonts/font = ExtResource("f_regular")
+theme_override_font_sizes/font_size = 21
+text = "tutorial.kinds.active.body"
+autowrap_mode = 3
+
+[node name="Step2" type="VBoxContainer" parent="Center/Window/Rows/Steps"]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Frame" type="PanelContainer" parent="Center/Window/Rows/Steps/Step2"]
+custom_minimum_size = Vector2(0, 150)
+layout_mode = 2
+theme_override_styles/panel = SubResource("frame")
+
+[node name="Icons" type="HBoxContainer" parent="Center/Window/Rows/Steps/Step2/Frame"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 18
+
+[node name="First" type="TextureRect" parent="Center/Window/Rows/Steps/Step2/Frame/Icons"]
+custom_minimum_size = Vector2(104, 104)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("i_p1")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Second" type="TextureRect" parent="Center/Window/Rows/Steps/Step2/Frame/Icons"]
+custom_minimum_size = Vector2(104, 104)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("i_p2")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Heading" type="Label" parent="Center/Window/Rows/Steps/Step2"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9098, 0.7608, 0.3529, 1)
+theme_override_fonts/font = ExtResource("f_bold")
+theme_override_font_sizes/font_size = 25
+text = "tutorial.kinds.passive.title"
+
+[node name="Body" type="Label" parent="Center/Window/Rows/Steps/Step2"]
+custom_minimum_size = Vector2(1, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
+theme_override_fonts/font = ExtResource("f_regular")
+theme_override_font_sizes/font_size = 21
+text = "tutorial.kinds.passive.body"
+autowrap_mode = 3
+
+[node name="Step3" type="VBoxContainer" parent="Center/Window/Rows/Steps"]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Frame" type="PanelContainer" parent="Center/Window/Rows/Steps/Step3"]
+custom_minimum_size = Vector2(0, 150)
+layout_mode = 2
+theme_override_styles/panel = SubResource("frame")
+
+[node name="Icons" type="HBoxContainer" parent="Center/Window/Rows/Steps/Step3/Frame"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 18
+
+[node name="First" type="TextureRect" parent="Center/Window/Rows/Steps/Step3/Frame/Icons"]
+custom_minimum_size = Vector2(104, 104)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("i_s1")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Second" type="TextureRect" parent="Center/Window/Rows/Steps/Step3/Frame/Icons"]
+custom_minimum_size = Vector2(104, 104)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("i_s2")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Heading" type="Label" parent="Center/Window/Rows/Steps/Step3"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9098, 0.7608, 0.3529, 1)
+theme_override_fonts/font = ExtResource("f_bold")
+theme_override_font_sizes/font_size = 25
+text = "tutorial.kinds.stat.title"
+
+[node name="Body" type="Label" parent="Center/Window/Rows/Steps/Step3"]
+custom_minimum_size = Vector2(1, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
+theme_override_fonts/font = ExtResource("f_regular")
+theme_override_font_sizes/font_size = 21
+text = "tutorial.kinds.stat.body"
+autowrap_mode = 3
+
+[node name="Step4" type="VBoxContainer" parent="Center/Window/Rows/Steps"]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Frame" type="PanelContainer" parent="Center/Window/Rows/Steps/Step4"]
+custom_minimum_size = Vector2(0, 150)
+layout_mode = 2
+theme_override_styles/panel = SubResource("frame")
+
+[node name="Icons" type="HBoxContainer" parent="Center/Window/Rows/Steps/Step4/Frame"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 18
+
+[node name="First" type="TextureRect" parent="Center/Window/Rows/Steps/Step4/Frame/Icons"]
+custom_minimum_size = Vector2(104, 104)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("i_t1")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Second" type="TextureRect" parent="Center/Window/Rows/Steps/Step4/Frame/Icons"]
+custom_minimum_size = Vector2(104, 104)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("i_t2")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Heading" type="Label" parent="Center/Window/Rows/Steps/Step4"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9098, 0.7608, 0.3529, 1)
+theme_override_fonts/font = ExtResource("f_bold")
+theme_override_font_sizes/font_size = 25
+text = "tutorial.kinds.tower.title"
+
+[node name="Body" type="Label" parent="Center/Window/Rows/Steps/Step4"]
+custom_minimum_size = Vector2(1, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
+theme_override_fonts/font = ExtResource("f_regular")
+theme_override_font_sizes/font_size = 21
+text = "tutorial.kinds.tower.body"
+autowrap_mode = 3
+
+[node name="Foot" type="CenterContainer" parent="Center/Window/Rows"]
+layout_mode = 2
+
+[node name="GoButton" type="Button" parent="Center/Window/Rows/Foot"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.1647, 0.102, 0.0235, 1)
+theme_override_colors/font_hover_color = Color(0.1647, 0.102, 0.0235, 1)
+theme_override_colors/font_pressed_color = Color(0.1647, 0.102, 0.0235, 1)
+theme_override_colors/font_focus_color = Color(0.1647, 0.102, 0.0235, 1)
+theme_override_fonts/font = ExtResource("f_bold")
+theme_override_font_sizes/font_size = 27
+theme_override_styles/normal = SubResource("button")
+theme_override_styles/hover = SubResource("button_hover")
+theme_override_styles/focus = SubResource("button_hover")
+theme_override_styles/pressed = SubResource("button_pressed")
+text = "tutorial.kinds.go"
