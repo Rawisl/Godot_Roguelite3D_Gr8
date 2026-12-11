@@ -180,6 +180,7 @@ signal reward_offered(cards: Array, rerolls_left: int)  # RewardService -> UI
 signal reward_reroll_requested  # UI -> RewardService: pay the reroll price (or use the free reroll) for three new cards
 signal reward_swap_requested(card_id: StringName, slot_index: int)  # UI -> RewardService: take a card of the offer into slot_index of its full slot group, pushing that skill out
 signal skill_swapped(card_id: StringName, slot_index: int)  # RewardService -> SkillRunner: a card took this active slot from a held skill (after skill_removed and skill_granted, before reward_picked); the slot waits max(time left of the old skill, full cooldown of the new one)
+signal reward_odds_changed(odds: PackedFloat32Array)  # RewardService -> UI: odds of C, B, A, S in percent at the commander level
 signal reward_reroll_price_changed(price: int)  # RewardService -> UI: what the next reroll costs, 0 while the free reroll is left
 signal skill_slots_changed(active: Array, passive: Array, levels: Dictionary)  # Player & Combat -> HUD; levels: id -> level of each skill in a slot
 signal skill_tiers_changed(tiers: Dictionary)  # RewardService -> HUD, just before skill_slots_changed; tiers: id -> rarity tier (RewardConfig.Tier) of each skill in a slot, for the ring colour

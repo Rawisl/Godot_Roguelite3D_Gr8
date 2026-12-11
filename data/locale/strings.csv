@@ -217,6 +217,7 @@ reward.kind.stat,Chỉ số
 reward.level.new,Mới
 reward.badge.new,NEW
 reward.level.up,Cấp {from} › {to}
+reward.level.rank_up,Lên hạng {rank}
 reward.card.tip,"{desc}
 Cấp tối đa: {max}"
 reward.slots.active,Chủ động

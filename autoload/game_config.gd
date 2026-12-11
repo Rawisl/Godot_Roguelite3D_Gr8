@@ -4,6 +4,8 @@ extends Node
 
 @export_group("Run and Wave")
 @export var starting_gold: int = 0
+## Most gold the wallet holds; gold above it is lost. The HUD has room for its five digits.
+@export var gold_max: int = 99999
 @export var victory_wave: int = 30
 ## Free tower placements in the opening PREP, before the "Thêm trụ" meta item, and the cap with it.
 @export var tower_placements_base: int = 2
@@ -44,7 +46,7 @@ extends Node
 ## HP factor of each boss on top of the wave hp_mult, by boss order (first boss = index 0).
 ## A boss past the end of the list uses 1.0. tools/balance/model.py works the values out so the
 ## average player puts each boss down in the target time; copy its report here.
-@export var boss_hp_scale: Array[float] = [0.5505, 0.5181, 0.7448, 0.8095, 0.9714, 0.9067]
+@export var boss_hp_scale: Array[float] = [0.4145, 0.395, 0.7448, 0.8095, 0.9714, 0.9067]
 ## Damage factor of each boss on top of the wave dmg_mult, same order and fallback as boss_hp_scale.
 ## tools/balance/model.py works the values out so the strongest boss hit stays under the share of the
 ## commander's measured health set in the target_boss sheet; copy its report here.
@@ -73,7 +75,13 @@ extends Node
 ## Share of max HP towers get back on an earned PREP or after a boss.
 @export var prep_tower_heal_pct: float = 0.35
 @export var curse_min_wave: int = 21
-@export var curse_chance: float = 0.10
+## Chance of a curse card on a normal wave from curse_min_wave. Each normal wave without one raises
+## it by a step drawn in curse_chance_step_min..max, up to curse_chance_max; a wave with one puts it
+## back to curse_chance.
+@export var curse_chance: float = 0.30
+@export var curse_chance_max: float = 0.70
+@export var curse_chance_step_min: float = 0.10
+@export var curse_chance_step_max: float = 0.25
 ## Highest run_elapsed in seconds for victory ranks A and B.
 @export var victory_rank_a_time: float = 1320.0
 @export var victory_rank_b_time: float = 1680.0

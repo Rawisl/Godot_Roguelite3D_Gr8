@@ -26,6 +26,12 @@ enum Tier { C, B, A, S }
 @export var weight_new: float = 3.0
 ## Weight of new skills when all three active slots hold a skill at its top level.
 @export var weight_new_all_maxed: float = 10.0
+## The passive card's slot: share of passive, stat and tower cards once its tier is rolled; the rest
+## are active cards of that tier, as are all of them when that tier has no passive card left.
+@export var passive_slot_passive_share: float = 0.6
+## Chance, by the level of a held active skill (1, 2, 3), that a card whose rolled tier is the high
+## tier of that skill's pair offers it at that tier while it is held at its low tier.
+@export var rank_up_chances: PackedFloat32Array = PackedFloat32Array([0.1, 0.2, 0.3])
 ## Cards of one offer by kind.
 @export var active_cards: int = 2
 @export var passive_cards: int = 1

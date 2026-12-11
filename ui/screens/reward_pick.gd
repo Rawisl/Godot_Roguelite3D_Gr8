@@ -90,6 +90,7 @@ func _ready() -> void:
 	EventBus.reward_offered.connect(_on_reward_offered)
 	EventBus.reward_picked.connect(_on_reward_picked)
 	EventBus.reward_reroll_price_changed.connect(_on_reroll_price_changed)
+	EventBus.reward_odds_changed.connect(show_odds)
 	EventBus.skill_tiers_changed.connect(func(tiers: Dictionary) -> void: _held_tiers = tiers)
 	EventBus.skill_slots_changed.connect(_on_slots_changed)
 	# While the commander is down only the revive buff is picked; the cards wait.

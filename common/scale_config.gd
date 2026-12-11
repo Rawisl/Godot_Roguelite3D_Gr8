@@ -35,6 +35,42 @@ extends Resource
 @export var hp_growth_per_wave: float = 0.08
 @export var damage_growth_per_wave: float = 0.05
 
+@export_group("Endless")
+## Budget of an endless wave: the budget formula times this.
+@export var endless_budget_mult: float = 1.15
+## Share of that budget each tier gets (C is the weak tier, A the strongest).
+@export var endless_share_c: float = 0.10
+@export var endless_share_b: float = 0.45
+@export var endless_share_a: float = 0.45
+## Most units of the C type of one wave, so cheap Grunts and Suicide Squads stay rare.
+@export var endless_c_max_units: int = 4
+## Types of each tier in a wave: always one C, endless_b_types B and 1 to endless_a_types_max A.
+@export var endless_b_types: int = 2
+@export var endless_a_types_max: int = 2
+## A unit type may come out at most this many times its max_per_wave.
+@export var endless_max_per_wave_mult: int = 3
+## HP and damage multipliers grow from the last scripted wave by 1 + linear * n + quadratic * n^2,
+## n being the waves past victory_wave. No hit-count rule: they just climb every wave.
+@export var endless_hp_linear: float = 0.05
+@export var endless_hp_quadratic: float = 0.0008
+@export var endless_dmg_linear: float = 0.035
+@export var endless_dmg_quadratic: float = 0.0006
+## Spawn zones an endless wave uses at the least (a boss wave keeps the main one).
+@export var endless_min_lanes: int = 2
+## Elite units: each endless wave rolls its elite share in this range; an elite is bigger, with more
+## HP and damage.
+@export var elite_chance_min: float = 0.3
+@export var elite_chance_max: float = 0.5
+@export var elite_hp_mult: float = 1.6
+@export var elite_damage_mult: float = 1.25
+@export var elite_size: float = 1.3
+## Endless boss waves pick one of these at random, each equally likely. A big boss has more HP and
+## is bigger.
+@export var endless_boss_ids: Array[StringName] = [&"bulwark", &"skeletal_centipede"]
+@export var endless_boss_big_chance: float = 0.35
+@export var endless_boss_big_hp_mult: float = 1.5
+@export var endless_boss_big_size: float = 1.25
+
 
 ## Raw unrounded budget formula f(w) = budget_base + budget_linear*(w-1) + budget_quadratic*(w-1)^2
 func get_raw_budget(wave: int) -> float:
@@ -81,6 +117,22 @@ func get_speed_mult(wave: int) -> float:
 func get_gold_reward(base_gold: int, wave: int) -> int:
 	var mult: float = 1.0 + gold_growth_per_wave * float(maxi(1, wave) - 1)
 	return int(round(float(base_gold) * mult))
+
+
+## Budget of an endless wave.
+func get_endless_budget(wave: int) -> int:
+	return int(round(float(get_budget(wave)) * endless_budget_mult))
+
+
+## hp_mult of an endless wave: base (the last scripted wave) times its growth over waves_past waves.
+func get_endless_hp_mult(base: float, waves_past: int) -> float:
+	var n: float = float(maxi(0, waves_past))
+	return base * (1.0 + endless_hp_linear * n + endless_hp_quadratic * n * n)
+
+
+func get_endless_dmg_mult(base: float, waves_past: int) -> float:
+	var n: float = float(maxi(0, waves_past))
+	return base * (1.0 + endless_dmg_linear * n + endless_dmg_quadratic * n * n)
 
 
 func get_scale_summary(wave: int) -> Dictionary:

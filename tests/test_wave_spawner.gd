@@ -37,6 +37,11 @@ func _ready() -> void:
 	test_scripted_wave_scale()
 	test_catalog_has_ten_types()
 	test_wave_plan_matches_queue()
+	test_endless_tiers()
+	test_endless_growth()
+	test_endless_elites()
+	test_endless_boss()
+	test_endless_lanes()
 
 	print("=======================================================")
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -453,7 +458,9 @@ func test_scripted_wave_scale() -> void:
 	var m10 := wm.get_wave_mults(10)
 	assert_true(is_equal_approx(m10.x, wm.wave_script.get_hp_mult(10)) and is_equal_approx(m10.y, wm.wave_script.get_dmg_mult(10)) and is_equal_approx(m10.z, wm.wave_script.get_speed_mult(10)), "Boss wave 10 uses WaveScript multipliers")
 	var m31 := wm.get_wave_mults(31)
-	assert_true(is_equal_approx(m31.x, wm.scale_config.get_hp_mult(31)), "Wave 31 uses the ScaleConfig formula")
+	assert_true(is_equal_approx(m31.x, wm.scale_config.get_endless_hp_mult(wm.wave_script.get_hp_mult(30), 1))
+		and is_equal_approx(m31.y, wm.scale_config.get_endless_dmg_mult(wm.wave_script.get_dmg_mult(30), 1)),
+		"Wave 31 climbs from the multipliers of wave 30 by the endless growth")
 
 	var real_script := wm.wave_script
 	var script := WaveScript.new()
@@ -517,3 +524,229 @@ func test_wave_plan_matches_queue() -> void:
 			printerr("Wave %d sends boss '%s', its WaveScript row names '%s'" % [w, wm.get_boss_id(w), row_boss])
 	assert_true(bosses_match, "Every scripted boss wave sends the boss its WaveScript row names, with that boss's scene")
 	wm.queue_free()
+
+
+func _tier_of(wm: WaveManager) -> Dictionary:
+	var tiers := {}
+	for g in wm.wave_table.groups:
+		tiers[g.enemy.id] = g.tier
+	return tiers
+
+
+func test_endless_tiers() -> void:
+	print("\n[GROUP 15] Endless waves: one C type, two B types, one or two A types, mostly B and A")
+	var wm := WaveManager.new()
+	add_child(wm)
+	var tiers := _tier_of(wm)
+	var shape_ok := true
+	var share_ok := true
+	var boss_ok := true
+	var weak_ok := true
+	var a_total := 0
+	var b_total := 0
+	var all_units := 0
+	for w in range(31, 61):
+		for s in [1, 2, 3, 77, 9001]:
+			var units := wm.generate_wave_composition(w, s)
+			if wm.is_boss_wave(w):
+				boss_ok = boss_ok and units.size() == GameConfig.boss_escort_count
+				continue
+			var types := {&"C": {}, &"B": {}, &"A": {}}
+			var counts := {&"C": 0, &"B": 0, &"A": 0}
+			var weak := 0
+			for u in units:
+				var id: StringName = u.id
+				types[tiers[id]][id] = true
+				counts[tiers[id]] += 1
+				if id == &"grunt" or id == &"suicide_squad":
+					weak += 1
+			if types[&"C"].size() != 1 or types[&"B"].size() < 2 or types[&"A"].is_empty() or types[&"A"].size() > 2:
+				shape_ok = false
+				printerr("Wave %d seed %d types C%d B%d A%d" % [w, s, types[&"C"].size(), types[&"B"].size(), types[&"A"].size()])
+			if float(counts[&"B"] + counts[&"A"]) / float(units.size()) < 0.7:
+				share_ok = false
+			if float(weak) / float(units.size()) > 0.15:
+				weak_ok = false
+			a_total += counts[&"A"]
+			b_total += counts[&"B"]
+			all_units += units.size()
+	assert_true(shape_ok, "Every endless wave has exactly one C type, at least two B types and one or two A types")
+	assert_true(share_ok, "At least 70% of every endless wave is tier B or A")
+	assert_true(weak_ok, "Grunts and Suicide Squads stay under 15% of every endless wave")
+	assert_true(boss_ok, "An endless boss wave sends boss_escort_count escorts")
+	var before := _count_tier_units(wm, tiers, 24, 29)
+	assert_true(float(a_total) / 120.0 > before[&"A"] and float(b_total) / 120.0 > before[&"B"],
+		"Endless waves bring more A and B units than waves 24-29 (A %.1f, B %.1f per wave)" % [float(a_total) / 120.0, float(b_total) / 120.0])
+	wm.queue_free()
+
+
+func _count_tier_units(wm: WaveManager, tiers: Dictionary, from_wave: int, to_wave: int) -> Dictionary:
+	var result := {&"A": 0.0, &"B": 0.0}
+	var waves := 0
+	for w in range(from_wave, to_wave + 1):
+		if wm.is_boss_wave(w):
+			continue
+		waves += 1
+		for u in wm.generate_wave_composition(w, 1):
+			if result.has(tiers[u.id]):
+				result[tiers[u.id]] += 1.0
+	for k in result:
+		result[k] /= float(waves)
+	return result
+
+
+func test_endless_growth() -> void:
+	print("\n[GROUP 16] Endless health and damage climb every wave from wave 30")
+	var wm := WaveManager.new()
+	add_child(wm)
+	var ok := true
+	var previous := wm.get_wave_mults(30)
+	for w in range(31, 81):
+		var m := wm.get_wave_mults(w)
+		if m.x <= previous.x or m.y <= previous.y:
+			ok = false
+		previous = m
+	assert_true(ok, "Health and damage multipliers rise on every endless wave")
+	var m30 := wm.get_wave_mults(30)
+	var m31 := wm.get_wave_mults(31)
+	assert_true(m31.x / m30.x < 1.12 and m31.y / m30.y < 1.12, "Wave 31 does not jump over wave 30")
+	assert_true(wm.get_wave_mults(50).y > m30.y * 1.8, "Damage keeps growing well past wave 30")
+	var cfg := wm.scale_config
+	assert_true(cfg.get_endless_budget(31) > wm.scale_config.get_budget(31), "Endless budget is above the plain budget")
+	wm.queue_free()
+
+
+func test_endless_elites() -> void:
+	print("\n[GROUP 17] Elites: 30-50% of endless units, bigger and stronger")
+	var wm := WaveManager.new()
+	add_child(wm)
+	var cfg := wm.scale_config
+	var in_range := true
+	for w in [31, 32, 33, 34, 36, 37, 41, 52]:
+		var elites := 0
+		for serial in range(1, 601):
+			if wm._rolls_elite(w, serial):
+				elites += 1
+		var rate := float(elites) / 600.0
+		if rate < cfg.elite_chance_min - 0.06 or rate > cfg.elite_chance_max + 0.06:
+			in_range = false
+			printerr("Wave %d elite rate %.2f" % [w, rate])
+	assert_true(in_range, "Each endless wave rolls an elite rate within the configured range")
+	assert_true(not wm._rolls_elite(30, 1) and not wm._rolls_elite(35, 1) and not wm._rolls_elite(10, 1),
+		"Scripted waves and boss waves have no elites")
+	var units := wm.generate_wave_composition(32, 5)
+	var grunt_scene := load("res://entities/enemy/grunt.tscn") as PackedScene
+	var normal := grunt_scene.instantiate() as Enemy
+	var elite := grunt_scene.instantiate() as Enemy
+	add_child(normal)
+	add_child(elite)
+	wm.apply_wave_scale_to(normal, 32)
+	wm.apply_wave_scale_to(elite, 32, cfg.elite_hp_mult, cfg.elite_damage_mult)
+	assert_true(elite.health.max_hp > normal.health.max_hp and elite.scaled_damage > normal.scaled_damage,
+		"An elite has more health and damage than the same unit")
+	assert_true(units.size() > 0, "The wave has units")
+	normal.queue_free()
+	elite.queue_free()
+	wm.queue_free()
+
+
+func test_endless_boss() -> void:
+	print("\n[GROUP 18] Endless bosses: Bulwark or Centipede 50-50, some come out big")
+	var wm := WaveManager.new()
+	add_child(wm)
+	var bulwark := 0
+	var centipede := 0
+	var big := 0
+	var runs := 400
+	for s in range(1, runs + 1):
+		wm.run_seed = s
+		var id := wm.get_boss_id(35)
+		if id == &"bulwark":
+			bulwark += 1
+		elif id == &"skeletal_centipede":
+			centipede += 1
+		if wm.is_big_boss(35):
+			big += 1
+	assert_true(bulwark + centipede == runs, "Only Bulwark and Centipede come out")
+	assert_true(absf(float(bulwark) / float(runs) - 0.5) < 0.1, "Bulwark comes out about half the time (%d of %d)" % [bulwark, runs])
+	var big_rate := float(big) / float(runs)
+	assert_true(big_rate > 0.2 and big_rate < 0.5, "A share of endless bosses comes out big (%.2f)" % big_rate)
+	assert_true(wm.get_boss_scene(35) != null, "The picked boss has a scene")
+	wm.run_seed = 1
+	assert_true(wm.get_boss_id(30) == wm.get_boss_id(30) and not wm.is_big_boss(30), "Wave 30 keeps its scripted boss and is never big")
+	assert_true(wm.boss_hp_scale(35) > 0.0 and is_equal_approx(wm.boss_hp_scale(35), GameConfig.boss_hp_scale[GameConfig.boss_hp_scale.size() - 1]),
+		"Endless bosses keep the last boss health factor")
+	wm.queue_free()
+
+
+func _make_zone(zone_name: String, pos: Vector3, main: bool) -> Area3D:
+	var zone := Area3D.new()
+	zone.name = zone_name
+	zone.add_to_group(&"spawn_zone")
+	if main:
+		zone.add_to_group(&"spawn_zone_main")
+	var col := CollisionShape3D.new()
+	col.name = "CollisionShape3D"
+	var box := BoxShape3D.new()
+	box.size = Vector3(6, 2, 6)
+	col.shape = box
+	zone.add_child(col)
+	add_child(zone)
+	zone.global_position = pos
+	return zone
+
+
+func test_endless_lanes() -> void:
+	print("\n[GROUP 19] Endless waves spawn in at least two zones")
+	var zones: Array[Area3D] = [
+		_make_zone("SpawnMain", Vector3(0, 0, 0), true),
+		_make_zone("SpawnNorth", Vector3(40, 0, 0), false),
+		_make_zone("SpawnSouth", Vector3(-40, 0, 0), false),
+	]
+	var wm := WaveManager.new()
+	add_child(wm)
+	wm._collect_spawn_zones()
+	var ok_count := true
+	var ok_scripted := true
+	var used := {}
+	for s in [1, 2, 3, 4, 5, 6, 7, 8]:
+		wm.run_seed = s
+		for w in [31, 32, 33, 34, 36, 41]:
+			var lanes := wm.get_wave_zones(w)
+			if lanes.size() < 2:
+				ok_count = false
+			for z in lanes:
+				used[z.name] = true
+		if wm.get_wave_zones(29).size() != 1 or wm.get_wave_zones(35).size() != 1:
+			ok_scripted = false
+	assert_true(ok_count, "Every endless wave uses at least two spawn zones")
+	assert_true(ok_scripted, "Scripted waves and endless boss waves keep one zone")
+	assert_true(used.size() == 3, "Endless waves use every zone of the level")
+
+	wm.run_seed = 3
+	wm._wave_rng = RandomNumberGenerator.new()
+	wm._wave_rng.seed = 11
+	var hits := {}
+	var inside := true
+	for i in 200:
+		var p := wm._random_point_in_wave_zone(31)
+		var zone := wm._wave_zone_at(31, p)
+		if zone == null or not WaveManager.is_in_zone(zone, p) or not wm.get_wave_zones(31).has(zone):
+			inside = false
+		elif zone != null:
+			hits[zone.name] = true
+	assert_true(inside, "Every endless spawn point lies in one of the wave's zones and the unit takes that zone")
+	assert_true(hits.size() == wm.get_wave_zones(31).size(), "Units of one endless wave come out of every zone it uses")
+
+	var lit := {}
+	var on_lane := func(wave: int, lane: StringName) -> void:
+		if wave == 31:
+			lit[lane] = true
+	EventBus.wave_lane_chosen.connect(on_lane)
+	wm._lane_sent_for = -1
+	wm._announce_lane(31)
+	EventBus.wave_lane_chosen.disconnect(on_lane)
+	assert_true(lit.size() == wm.get_wave_zones(31).size(), "Every zone of an endless wave lights its warning")
+	wm.queue_free()
+	for z in zones:
+		z.queue_free()

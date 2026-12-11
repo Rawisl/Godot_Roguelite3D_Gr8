@@ -90,7 +90,10 @@ class ModelCurveTests(unittest.TestCase):
 
     def test_mults_at_wave_30(self):
         self.assertAlmostEqual(model.hp_mult(self.targets, 30, STATS), 2.32, delta=0.01)
-        self.assertAlmostEqual(model.dmg_mult(self.targets, 30, STATS), 7.10, delta=0.01)
+        plain = model.hero_hp(model.level_start(self.targets, 30), STATS) / model.hero_hp(0, STATS)
+        self.assertAlmostEqual(plain, 7.10, delta=0.01)
+        self.assertAlmostEqual(model.dmg_mult(self.targets, 30, STATS),
+                               plain * self.targets.values["damage_scale2"], delta=0.02)
         self.assertEqual(model.hp_mult(self.targets, 1, STATS), 1.0)
         self.assertEqual(model.dmg_mult(self.targets, 1, STATS), 1.0)
 
@@ -255,9 +258,13 @@ class WaveModelTests(unittest.TestCase):
         previous = 0.0
         for wave in range(1, 31):
             low, high = model.gold_band(run.targets, run.reward, wave)
+            boss = model.boss_of_wave(wave, run.config) is not None
+            factor = run.targets.values["boss_gold_factor"] if boss else 1.0
             gold = model.wave_gold(run, wave)
-            self.assertTrue(low - 1 <= gold <= high + 1, f"wave {wave}: gold {gold:.0f} not in {low:.0f}-{high:.0f}")
-            self.assertGreaterEqual(gold, previous - 1, f"wave {wave}: gold went down")
+            self.assertTrue(low * factor - 1 <= gold <= high * factor + 1,
+                            f"wave {wave}: gold {gold:.0f} not in {low * factor:.0f}-{high * factor:.0f}")
+            if not model.boss_of_wave(wave - 1, run.config):
+                self.assertGreaterEqual(gold, previous - 1, f"wave {wave}: gold went down")
             previous = gold
 
     def test_combo_cycle(self):
@@ -288,22 +295,44 @@ class WaveModelTests(unittest.TestCase):
                 if scale == 1.0:
                     self.assertAlmostEqual(row["structure_dmg_mult"], round(1 + lin * x + quad * x * x, 4), places=4)
         last = self.waves()[30][0]
-        self.assertAlmostEqual(last["structure_dmg_mult"], 3.5665, places=4)
+        self.assertLess(last["structure_dmg_mult"], round(1 + lin * 29 + quad * 29 * 29, 4))
         self.assertLess(last["structure_dmg_mult"], last["dmg_mult"])
 
     def test_damage_scale_softens_only_its_waves(self):
         targets = self.result.targets
         low, high, scale = (targets.values[k] for k in ("damage_scale_from", "damage_scale_to", "damage_scale"))
+        low2, high2, scale2 = (targets.values[k] for k in ("damage_scale2_from", "damage_scale2_to", "damage_scale2"))
         self.assertLess(scale, 1.0)
+        self.assertLess(scale2, 1.0)
         self.assertEqual(model.damage_scale(targets, int(low) - 1), 1.0)
-        self.assertEqual(model.damage_scale(targets, int(high) + 1), 1.0)
+        self.assertEqual(model.damage_scale(targets, int(high2) + 1), 1.0)
         for wave in (int(low), int(high)):
             self.assertEqual(model.damage_scale(targets, wave), scale)
+        for wave in (int(low2), int(high2)):
+            self.assertEqual(model.damage_scale(targets, wave), scale2)
+        for wave in (int(low), int(high), int(low2), int(high2)):
             plain = model.hero_hp(model.level_start(targets, wave), STATS) / model.hero_hp(0, STATS)
             self.assertLess(model.dmg_mult(targets, wave, STATS), round(plain, 4))
         for wave in range(2, 31):
             self.assertGreaterEqual(model.dmg_mult(targets, wave, STATS), model.dmg_mult(targets, wave - 1, STATS))
             self.assertGreaterEqual(model.structure_dmg_mult(targets, wave), model.structure_dmg_mult(targets, wave - 1))
+
+    def test_damage_does_not_jump_where_the_second_softening_starts(self):
+        targets = self.result.targets
+        wave = int(targets.values["damage_scale2_from"])
+        self.assertLessEqual(model.dmg_mult(targets, wave, STATS), model.dmg_mult(targets, wave - 1, STATS) * 1.1)
+        self.assertLessEqual(model.structure_dmg_mult(targets, wave),
+                             model.structure_dmg_mult(targets, wave - 1) * 1.1)
+
+    def test_boss_waves_pay_the_boss_gold_factor(self):
+        run = self.result
+        factor = run.targets.values["boss_gold_factor"]
+        self.assertGreater(factor, 1.0)
+        for wave in range(1, 31):
+            want = model.gold_target(run.targets, run.reward, wave)
+            if model.boss_of_wave(wave, run.config):
+                want *= factor
+            self.assertAlmostEqual(model.wave_gold(run, wave), want, delta=want * 0.01, msg=f"wave {wave}")
 
     def test_stream_adds_units_to_normal_waves(self):
         run = self.result

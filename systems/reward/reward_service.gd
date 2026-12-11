@@ -43,6 +43,10 @@ func get_level() -> int:
 	var level: Variant = tracker.get(&"commander_level") if tracker != null else null
 	return maxi(1, int(level) if level != null else 1)
 
+## Odds of C, B, A, S in percent at the commander level.
+func get_odds() -> PackedFloat32Array:
+	return config.odds_at(get_level()) if config != null else PackedFloat32Array()
+
 ## 0 while the free reroll is left, else the price of the commander level.
 func get_reroll_price() -> int:
 	if state.free_reroll_left and state.picks_used == 0:
@@ -56,6 +60,7 @@ func refresh_offer() -> Array[Dictionary]:
 	_offer = RewardOfferGenerator.generate(state, get_catalog(), rng, get_level(), config, _tower_levels())
 	EventBus.reward_offered.emit(_offer, 0)
 	EventBus.reward_reroll_price_changed.emit(get_reroll_price())
+	EventBus.reward_odds_changed.emit(get_odds())
 	return _offer
 
 ## Pays the reroll price, or uses the free reroll, for a new set. False when the gold is short.
@@ -76,6 +81,8 @@ func reroll() -> bool:
 func pick(card_id: StringName, slot_index: int = -1) -> bool:
 	var card := _find_card(card_id)
 	var data := card.get("data") as SkillData
+	if card.get("rank_up", false):
+		return _pick_rank_up(card, data)
 	if data == null or not RewardOfferGenerator.can_offer(state, data, _tower_levels()):
 		return false
 	var swap := _needs_swap(data)
@@ -91,6 +98,21 @@ func pick(card_id: StringName, slot_index: int = -1) -> bool:
 		_take(data, int(card.get("tier", 0)))
 	state.picks_used += 1
 	state.free_reroll_left = false
+	_emit_slots()
+	refresh_offer()
+	return true
+
+## A rank up card: pays its price and moves the held skill to the card's tier at level 1.
+func _pick_rank_up(card: Dictionary, data: SkillData) -> bool:
+	if not RewardOfferGenerator.can_rank_up(state, data, config):
+		return false
+	if not _try_pay(int(card.get("price", 0))):
+		return false
+	state.tiers[data.id] = int(card.get("tier", 0))
+	state.levels[data.id] = 1
+	state.picks_used += 1
+	state.free_reroll_left = false
+	EventBus.reward_picked.emit(data.id, &"ACTIVE", 1)
 	_emit_slots()
 	refresh_offer()
 	return true
@@ -203,6 +225,7 @@ func _on_offer_requested() -> void:
 		return
 	EventBus.reward_offered.emit(_offer, 0)
 	EventBus.reward_reroll_price_changed.emit(get_reroll_price())
+	EventBus.reward_odds_changed.emit(get_odds())
 
 func _on_pick_requested(card_id: StringName, _kind: StringName, _level: int) -> void:
 	pick(card_id)
@@ -216,9 +239,10 @@ func _on_reroll_requested() -> void:
 func _on_grant_requested(card_id: StringName, slot_index: int) -> void:
 	grant(find_card_data(card_id), slot_index)
 
-## The reroll price follows the level; the set on the table stays.
+## The reroll price and the odds follow the level; the set on the table stays.
 func _on_level_up(_new_level: int, _pending: int) -> void:
 	EventBus.reward_reroll_price_changed.emit(get_reroll_price())
+	EventBus.reward_odds_changed.emit(get_odds())
 
 ## Switches to the skill state of the RunState in the tree. RunState may be ready after this node,
 ## so run_started calls it again. Without a RunState the local state stays.

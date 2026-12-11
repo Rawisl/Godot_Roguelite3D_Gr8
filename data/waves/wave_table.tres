@@ -16,6 +16,8 @@
 [sub_resource type="Resource" id="Resource_qtorv"]
 script = ExtResource("2_0y014")
 enemy = ExtResource("1_77civ")
+tier = &"C"
+endless_weight = 1.0
 metadata/_custom_type_script = "uid://c4n48ya7fbgkf"
 
 [sub_resource type="Resource" id="Resource_ejb6e"]
@@ -24,6 +26,8 @@ enemy = ExtResource("3_tfp00")
 weight = 4.0
 min_wave = 3
 intro_count = 2
+tier = &"C"
+endless_weight = 3.0
 metadata/_custom_type_script = "uid://c4n48ya7fbgkf"
 
 [sub_resource type="Resource" id="Resource_pgu2a"]
@@ -32,6 +36,7 @@ enemy = ExtResource("4_ufkje")
 weight = 2.0
 min_wave = 6
 intro_count = 1
+tier = &"A"
 metadata/_custom_type_script = "uid://c4n48ya7fbgkf"
 
 [sub_resource type="Resource" id="Resource_sniper"]
@@ -40,6 +45,7 @@ enemy = ExtResource("10_sniper")
 weight = 3.0
 min_wave = 8
 max_per_wave = 4
+tier = &"B"
 metadata/_custom_type_script = "uid://c4n48ya7fbgkf"
 
 [sub_resource type="Resource" id="Resource_rider"]
@@ -48,6 +54,7 @@ enemy = ExtResource("10_rider")
 weight = 3.0
 min_wave = 10
 max_per_wave = -1
+tier = &"B"
 metadata/_custom_type_script = "uid://c4n48ya7fbgkf"
 
 [sub_resource type="Resource" id="Resource_assassin"]
@@ -56,6 +63,7 @@ enemy = ExtResource("10_assassin")
 weight = 2.0
 min_wave = 12
 max_per_wave = 4
+tier = &"B"
 metadata/_custom_type_script = "uid://c4n48ya7fbgkf"
 
 [sub_resource type="Resource" id="Resource_suicide_squad"]
@@ -64,6 +72,8 @@ enemy = ExtResource("10_suicide_squad")
 weight = 2.0
 min_wave = 14
 max_per_wave = 4
+tier = &"C"
+endless_weight = 1.0
 metadata/_custom_type_script = "uid://c4n48ya7fbgkf"
 
 [sub_resource type="Resource" id="Resource_knight"]
@@ -72,6 +82,7 @@ enemy = ExtResource("10_knight")
 weight = 2.0
 min_wave = 16
 max_per_wave = 3
+tier = &"A"
 metadata/_custom_type_script = "uid://c4n48ya7fbgkf"
 
 [sub_resource type="Resource" id="Resource_captain"]
@@ -80,6 +91,7 @@ enemy = ExtResource("10_captain")
 weight = 1.0
 min_wave = 18
 max_per_wave = 2
+tier = &"B"
 metadata/_custom_type_script = "uid://c4n48ya7fbgkf"
 
 [sub_resource type="Resource" id="Resource_undead"]
@@ -88,6 +100,7 @@ enemy = ExtResource("10_undead")
 weight = 2.0
 min_wave = 20
 max_per_wave = 4
+tier = &"B"
 metadata/_custom_type_script = "uid://c4n48ya7fbgkf"
 
 [resource]

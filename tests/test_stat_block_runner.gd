@@ -137,7 +137,7 @@ func test_card_table_levels() -> void:
 	assert_near(block.get_mul_total(&"sword_damage"), 0.24, "mastery leaves sword damage alone")
 
 	applier.apply_pick(&"lifesteal", 3)
-	assert_near(block.get_value(&"lifesteal_pct"), 0.035, "lifesteal L3 is 3.5%")
+	assert_near(block.get_value(&"lifesteal_pct"), 0.01, "lifesteal L3 is 1%")
 
 	applier.apply_pick(&"sharpness", 3)
 	assert_near(block.get_mul_total(&"sword_damage"), 0.24, "picking the same level again does not stack")
@@ -275,13 +275,13 @@ func test_lifesteal_kill_credit() -> void:
 	var rewards := RewardService.new()
 	rewards.pool = preload("res://data/config/reward_pool.tres")
 	add_child(rewards)
-	for _attempt in 60:
-		for card in rewards.refresh_offer():
-			if card.get("id") == &"lifesteal":
-				card["price"] = 0
-		if rewards.pick(&"lifesteal"):
-			break
-		rewards.state.rerolls_used += 1
+	# Lifesteal is an S card, which the odds of a low level never roll, so the card is put on the table.
+	var lifesteal_data := rewards.find_card_data(&"lifesteal")
+	assert_true(lifesteal_data != null, "lifesteal is in the run reward pool")
+	var lifesteal_card := RewardOfferGenerator.make_card(rewards.state, lifesteal_data, rewards.config.tier_of(&"lifesteal"), rewards.config)
+	lifesteal_card["price"] = 0
+	rewards._offer = [lifesteal_card]
+	rewards.pick(&"lifesteal")
 	assert_true(rewards.state.get_level(&"lifesteal") == 1, "lifesteal is picked from the run reward pool")
 
 	var marked := _new_kill_target()
@@ -293,9 +293,9 @@ func test_lifesteal_kill_credit() -> void:
 	var sword_target := _new_kill_target()
 	sword_target.take_damage(DamageInfo.new(100, Enums.DamageType.SLASH, commander))
 	sword_target.take_damage(DamageInfo.new(100, Enums.DamageType.SLASH, commander))
-	assert_near(commander.health.get_precise_hp(), 51.5, "one sword kill heals exactly one and a half HP")
-	assert_near(run_state.commander_hp, 51.5, "run state keeps fractional HP")
-	assert_true(shown_hp[0] == 51, "HUD gets floored HP")
+	assert_near(commander.health.get_precise_hp(), 50.25, "one sword kill heals exactly a quarter HP")
+	assert_near(run_state.commander_hp, 50.25, "run state keeps fractional HP")
+	assert_true(shown_hp[0] == 50, "HUD gets floored HP")
 	sword_target.free()
 
 	var burn_target := _new_kill_target()
@@ -305,8 +305,8 @@ func test_lifesteal_kill_credit() -> void:
 	add_child(zone)
 	zone.tick(1.0)
 	assert_true(burn_target.is_dead, "firebomb tick kills its target")
-	assert_near(commander.health.get_precise_hp(), 53.0, "a second kill from a Firebomb tick completes the HP")
-	assert_true(shown_hp[0] == 53, "HUD shows the completed HP")
+	assert_near(commander.health.get_precise_hp(), 50.5, "a second kill from a Firebomb tick heals again")
+	assert_true(shown_hp[0] == 50, "HUD still shows the floored HP")
 	zone.free()
 	burn_target.free()
 
@@ -318,11 +318,11 @@ func test_lifesteal_kill_credit() -> void:
 	var blast := DamageInfo.new(10, Enums.DamageType.BLAST, commander)
 	boss.take_damage(blast)
 	assert_true(not boss.is_dead, "breaking Bulwark's armor leaves its core alive")
-	assert_near(commander.health.get_precise_hp(), 53.0, "breaking armor grants no lifesteal")
+	assert_near(commander.health.get_precise_hp(), 50.5, "breaking armor grants no lifesteal")
 	boss.current_core_hp = 1
 	boss.take_damage(blast)
 	assert_true(boss.is_dead, "the lethal hit destroys Bulwark's core")
-	assert_near(commander.health.get_precise_hp(), 54.5, "the final core hit grants lifesteal once")
+	assert_near(commander.health.get_precise_hp(), 50.75, "the final core hit grants lifesteal once")
 	boss.free()
 
 	EventBus.commander_hp_changed.disconnect(track_hp)
