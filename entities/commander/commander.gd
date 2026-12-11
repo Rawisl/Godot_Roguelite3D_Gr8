@@ -208,6 +208,8 @@ var _slash_trails: Node
 var _trails_held_by_skill: bool = false
 var _battle_cry_cd_timer: float = 0.0
 var _battle_cry_active_timer: float = 0.0
+## The red circle of the last Battle Cry while it is on.
+var _battle_cry_zone: BattleCryZone
 ## A skill guarding the commander (Vortex Pull's high tier while it pulls): seconds left, and the
 ## share of incoming damage it still takes; no knockback meanwhile.
 var _skill_guard_left: float = 0.0
@@ -494,6 +496,7 @@ func drop_actions() -> void:
 	_post_action_facing_dir = Vector3.ZERO
 	status.clear()
 	_battle_cry_active_timer = 0.0
+	_end_battle_cry_zone()
 	if is_dodging:
 		_end_dodge()
 	if is_attacking:
@@ -1340,11 +1343,14 @@ func _try_battle_cry() -> void:
 	_start_battle_cry()
 
 
+## Roots the commander for battle_cry_cast_time only, like a quick cast: a dodge cuts that root and
+## the circle stays, since it lives on its own (BattleCryZone).
 func _start_battle_cry() -> void:
 	is_using_skill = true
+	_quick_cast = true
 	_skill_cast_dir = aim_dir
 	_skill_locks_movement = true
-	var anim_time: float = stats.skill_animation_time if stats else 0.5
+	var anim_time: float = stats.battle_cry_cast_time if stats else 0.2
 	_skill_timer = anim_time
 
 	var total_cd: float = stats.skill_cooldown if stats else 12.0
@@ -1361,7 +1367,7 @@ func _start_battle_cry() -> void:
 		var speed := anim_len / maxf(0.01, anim_time)
 		_anim_player.play(ANIM_SKILL, 0.05, speed)
 
-	_taunt_enemies_in_range()
+	_start_battle_cry_zone()
 
 
 func _update_skill_movement(delta: float) -> void:
@@ -1458,22 +1464,24 @@ func _cut_effect(skill_id: StringName, by_dodge: bool) -> void:
 	EventBus.skill_cast_interrupted.emit(skill_id)
 
 
-func _taunt_enemies_in_range() -> void:
-	var radius: float = stats.battle_cry_radius if stats else 6.0
-	var radius_sq: float = radius * radius
-	var duration: float = stats.battle_cry_duration if stats else 4.0
-	var enemies := get_tree().get_nodes_in_group(&"enemy")
+## Lays the red circle round the commander; it taunts the units inside for battle_cry_zone_time.
+## A circle still on from the cast before is ended first.
+func _start_battle_cry_zone() -> void:
+	_end_battle_cry_zone()
+	var zone := BattleCryZone.new()
+	zone.name = "BattleCryZone"
+	zone.setup(self, stats.battle_cry_radius if stats else 6.0, stats.battle_cry_zone_time if stats else 2.0,
+		stats.battle_cry_taunt_time if stats else 10.0)
+	add_child(zone)
+	_battle_cry_zone = zone
+	zone.tick(0.0)
 
-	for enemy in enemies:
-		var enemy_node := enemy as Node3D
-		if enemy_node == null or not is_instance_valid(enemy_node) or enemy_node.is_queued_for_deletion():
-			continue
 
-		var diff := enemy_node.global_position - global_position
-		diff.y = 0.0
-		if diff.length_squared() <= radius_sq:
-			if enemy_node.has_method("apply_commander_taunt"):
-				enemy_node.apply_commander_taunt(self, duration)
+## Stops the circle's taunt; it fades out by itself.
+func _end_battle_cry_zone() -> void:
+	if is_instance_valid(_battle_cry_zone):
+		_battle_cry_zone.end()
+	_battle_cry_zone = null
 
 
 func _update_movement(camera: Camera3D, delta: float) -> void:

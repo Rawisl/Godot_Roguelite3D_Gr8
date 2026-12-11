@@ -111,6 +111,25 @@ func _check_victory() -> void:
 	TimeManager.release_pause(TimeManager.REASON_USER)
 	_victory.close()
 	await _frames(60)
+	# Opened while the HUD is hidden (the Hazard exit cutscene hides it), the screen waits to be seen:
+	# laid out hidden, its opening dropped every box off the panel.
+	_continue_count = 0
+	hide()
+	EventBus.run_victory.emit(30, _victory_stats())
+	_victory._left = 0.05
+	await _frames(40)
+	_expect(_victory._open_pending and _continue_count == 0, "victory: under a hidden HUD it waits and does not count down")
+	show()
+	await get_tree().process_frame
+	_expect(not _victory._open_pending, "victory: the opening starts once the HUD shows again")
+	await _frames(150)
+	var panel := _victory._panel.get_global_rect()
+	var inside := true
+	for node: Control in [_victory._title, _victory._subtitle, _victory._time, _victory._level, _victory._rank, _victory._skip]:
+		inside = inside and panel.grow(1.0).encloses(node.get_global_rect())
+	_expect(inside and panel.position.y >= 0.0, "victory: opened after a hidden HUD, every box sits on the panel")
+	_victory.close()
+	await _frames(60)
 
 func _check_fortress_bar() -> void:
 	_show_low_fortress_prep(0)
