@@ -5,7 +5,7 @@ extends Node3D
 ## (EDGE_INSET inside sword_range from the fox, across the hit's arc, the whole circle for the spin), swept the way the
 ## blade went. Each band
 ## runs band_depth metres in toward the fox, with glow_margin metres of glow past its edge (both set in the
-## material), MARK_HEIGHT above the fox's feet. The Blender ribbons (the sword swept over each clip) are read
+## material; further out to the shader's outer shell when it has one), MARK_HEIGHT above the fox's feet. The Blender ribbons (the sword swept over each clip) are read
 ## once for the way the blade swept round the fox and the clip frame it passed each point (UV2.x), so the
 ## shader opens the band right behind the blade. The commander passes the hit area in with set_hit_shape.
 ## The melee clips key each mark's visible and trail_time (on its own material copy), so this script only
@@ -121,6 +121,9 @@ func _build_mark(ribbon: MeshInstance3D) -> void:
 	var material := ribbon.material_override as ShaderMaterial
 	var depth := _material_float(material, &"band_depth", 0.95)
 	var margin := _material_float(material, &"glow_margin", 0.15)
+	# The band reaches out past the edge far enough for the shader's outer shell too.
+	if _material_float(material, &"shell_alpha", 0.0) > 0.0:
+		margin = maxf(margin, _material_float(material, &"shell_gap", 0.0) + _material_float(material, &"shell_width", 0.0))
 	var sweep := _sweep(path.tip)
 	var name_id := StringName(ribbon.name)
 	var verts := PackedVector3Array()
