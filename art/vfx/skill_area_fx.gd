@@ -2386,11 +2386,15 @@ func cancel(kind: StringName, keep_after := INF) -> void:
 
 
 ## Ends every impact frame on screen now, as when the game is paused under a cutscene and
-## _process would never reach their end.
+## _process would never reach their end. The impact frames still to come are dropped too: once the
+## cutscene lets the game run again (the Hazard exit opens on the arena) they would start over it
+## and paint the commander black where it was moved to.
 func end_impacts() -> void:
 	for fx in _effects:
 		if fx.get("impact") != null:
 			_end_impact(fx)
+		if fx.has("impact_done"):
+			fx.impact_done = true
 
 
 ## Removes every effect at once, at the start of a run.

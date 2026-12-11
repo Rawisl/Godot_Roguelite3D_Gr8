@@ -852,6 +852,17 @@ func test_overlapping_impact_frames() -> void:
 	area._end_impact(frames[1])
 	assert_true(body.material_overlay == own, "the caster gets their overlay back after overlapping frames")
 
+	# A cutscene ends the frame on screen and drops the ones still to come: run again after it,
+	# they would black the caster out over the cut.
+	for fx in frames:
+		fx.impact_done = false
+	area._start_impact(frames[0], [], [])
+	area.end_impacts()
+	assert_true(body.material_overlay == own and frames[0].impact == null, "end_impacts puts the caster back at once")
+	frames[1].elapsed = 0.1
+	area._run_impact(frames[1], 0.1, [], [])
+	assert_true(frames[1].impact == null and body.material_overlay == own, "an impact frame due after end_impacts never starts")
+
 	area.queue_free()
 	caster.queue_free()
 
