@@ -139,7 +139,7 @@ func test_slash_hitbox() -> void:
 	_pose(bulwark, Bulwark.CLIP_SLASH_1H, 0.55)
 	bulwark._strike_combo_step(Bulwark.ComboStep.SLASH)
 	assert_true(front.damage_taken == 12, "Combo slash deals 12 SLASH at wave 1")
-	assert_true(front.last_type == Enums.DamageType.SLASH, "Slash damage type is SLASH")
+	assert_true(front.last_type == Enums.DamageType.PHYSICAL, "Slash damage type is SLASH")
 	assert_true(front.knockback_taken == 0.0, "Slash has no knockback")
 	front.free()
 	bulwark.free()
@@ -473,7 +473,7 @@ func test_armor_break_cancels_combo() -> void:
 	print("\n[GROUP 9] Armor break cancels the combo")
 	var bulwark := _make_bulwark()
 	bulwark.play_attack_combo_slam()
-	bulwark.take_damage(DamageInfo.new(bulwark.current_armor_hp + 10, Enums.DamageType.BLAST))
+	bulwark.take_damage(DamageInfo.new(bulwark.current_armor_hp + 10, Enums.DamageType.PHYSICAL))
 	assert_true(bulwark.current_phase == Enums.BossPhase.TRANSITION, "Boss is in TRANSITION")
 	assert_true(bulwark.combo_step == Bulwark.ComboStep.NONE and not bulwark.is_in_attack_sequence, "Combo is cancelled by the armor break")
 	bulwark.free()
@@ -853,7 +853,7 @@ func test_push_on_when_circled() -> void:
 
 	# A hit commander at its back may get stomped; the boss keeps its target and goes on.
 	var old_chance := boss_data.retaliate_stomp_chance
-	var hit := DamageInfo.new(10, Enums.DamageType.SLASH, cmd)
+	var hit := DamageInfo.new(10, Enums.DamageType.PHYSICAL, cmd)
 	bulwark.change_state(Enums.EnemyState.CHASE)
 	bulwark.current_target = fortress
 	bulwark.commander_stomp_cooldown_left = 0.0
@@ -996,7 +996,7 @@ class MockCommander extends Node3D:
 	var is_dodging: bool = false
 	var damage_taken: int = 0
 	var knockback_taken: float = 0.0
-	var last_type: Enums.DamageType = Enums.DamageType.TRUE
+	var last_type: Enums.DamageType = Enums.DamageType.MAGIC
 
 	func _init() -> void:
 		add_to_group(&"commander")

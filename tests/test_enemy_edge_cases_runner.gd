@@ -98,7 +98,7 @@ func _start_with(wm: WaveManager, scenes: Array[PackedScene]) -> Array[Enemy]:
 
 
 func _kill(e: Enemy) -> void:
-	e.take_damage(DamageInfo.new(e.health.max_hp * 10, Enums.DamageType.TRUE))
+	e.take_damage(DamageInfo.true_damage(e.health.max_hp * 10))
 
 
 func _clear(wm: WaveManager) -> void:
@@ -189,7 +189,7 @@ func test_barricade_broken_all_retarget() -> void:
 		g.current_target = barricade
 		g.change_state(Enums.EnemyState.ATTACK)
 	var health := barricade.get(&"health") as HealthComponent
-	health.take_damage(DamageInfo.new(health.max_hp * 10, Enums.DamageType.TRUE))
+	health.take_damage(DamageInfo.true_damage(health.max_hp * 10))
 	await _physics_frames()
 	var all_moved_on := true
 	for g in grunts:

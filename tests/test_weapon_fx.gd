@@ -47,7 +47,7 @@ func _ready() -> void:
 	_check("the mist and the tint stop when the slow ends", not fx.has_frost(a) and not fx.has_tint(a))
 
 	# Burn: flames while burning, counted in the budget.
-	b.apply_burn(50.0, 5.0, Enums.DamageType.SLASH)
+	b.apply_burn(50.0, 5.0, Enums.DamageType.PHYSICAL)
 	await _frames(2)
 	_check("a burning unit shows flames", fx.has_fire(b))
 	_check("the flames count toward the particle budget", fx.active_particles() == fx.fire_amount and fx.is_in_group(ParticleBudget.GROUP))
@@ -55,7 +55,7 @@ func _ready() -> void:
 	await _frames(2)
 	_check("the flames stop when the burn ends", not fx.has_fire(b))
 	ParticleBudget.limit = 0
-	c.apply_burn(50.0, 5.0, Enums.DamageType.SLASH)
+	c.apply_burn(50.0, 5.0, Enums.DamageType.PHYSICAL)
 	await _frames(2)
 	_check("full budget: a new burn gets no flames", not fx.has_fire(c))
 	ParticleBudget.limit = limit_before
@@ -68,7 +68,7 @@ func _ready() -> void:
 	add_child(commander)
 	await get_tree().physics_frame
 	for target in [a, b, c]:
-		var bolt := DamageInfo.outgoing(2.0, 1.0, Enums.DamageType.SLASH, commander)
+		var bolt := DamageInfo.outgoing(2.0, 1.0, Enums.DamageType.PHYSICAL, commander)
 		bolt.is_weapon_effect = true
 		target.take_damage(bolt)
 	_check("the chain bursts at the first unit first, with a bigger orb", fx.bolt_count() == 0 and fx.orb_count() == 1 and fx.pending_jump_count() == 2 and (fx._orbs[0].mesh as SphereMesh).radius > fx.orb_radius)
@@ -84,14 +84,14 @@ func _ready() -> void:
 	_check("the next bolt starts at the previous target", _bolt_start(second).distance_to(b.global_position + Vector3.UP * fx.bolt_height) < 0.01)
 	await _seconds(maxf(fx.bolt_time, fx.orb_time) + 0.1)
 	_check("the bolts and orbs fade out", fx.bolt_count() == 0 and fx.orb_count() == 0)
-	var tick := DamageInfo.outgoing(2.0, 1.0, Enums.DamageType.SLASH, commander, 0.0, Vector3.ZERO, true)
+	var tick := DamageInfo.outgoing(2.0, 1.0, Enums.DamageType.PHYSICAL, commander, 0.0, Vector3.ZERO, true)
 	tick.is_weapon_effect = true
 	a.take_damage(tick)
 	_check("a burn tick draws no bolt and no orb", fx.bolt_count() == 0 and fx.orb_count() == 0)
 	EventBus.settings_changed.emit(&"settings", &"reduce_flash", true)
-	var dim := DamageInfo.outgoing(2.0, 1.0, Enums.DamageType.SLASH, commander)
+	var dim := DamageInfo.outgoing(2.0, 1.0, Enums.DamageType.PHYSICAL, commander)
 	dim.is_weapon_effect = true
-	var dim_next := DamageInfo.outgoing(2.0, 1.0, Enums.DamageType.SLASH, commander)
+	var dim_next := DamageInfo.outgoing(2.0, 1.0, Enums.DamageType.PHYSICAL, commander)
 	dim_next.is_weapon_effect = true
 	await get_tree().physics_frame
 	a.take_damage(dim)

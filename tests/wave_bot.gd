@@ -418,7 +418,7 @@ func _assist_enraged_boss() -> void:
 		var boss := node as Enemy
 		if boss != null and not boss.is_dead and bool(boss.get(&"is_enraged")):
 			_boss_assists += 1
-			boss.health.take_damage(DamageInfo.new(boss.health.max_hp * 10, Enums.DamageType.TRUE))
+			boss.health.take_damage(DamageInfo.true_damage(boss.health.max_hp * 10))
 
 
 func _keep_alive() -> void:
@@ -472,7 +472,7 @@ func _on_enemy_spawned(unit: Node) -> void:
 
 ## HP an enemy lost to one hit, sorted by source; see the header for the three groups.
 func _on_unit_damaged(amount: int, info: DamageInfo, wave: int) -> void:
-	if amount <= 0 or info == null or info.damage_type == Enums.DamageType.TRUE:
+	if amount <= 0 or info == null or info.is_true:
 		return
 	var key := "tower_damage"
 	if info.is_from_commander():

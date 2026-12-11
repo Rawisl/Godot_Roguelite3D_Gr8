@@ -227,7 +227,7 @@ func test_commander_integration() -> void:
 	commander.health.hp = commander.health.max_hp
 	EventBus.reward_picked.emit(&"armored", &"PASSIVE", 3)
 	var before_hp: int = commander.health.hp
-	commander.take_damage(DamageInfo.new(100, Enums.DamageType.SLASH))
+	commander.take_damage(DamageInfo.new(100, Enums.DamageType.PHYSICAL))
 	# Damage is rounded up, so float noise in 1 - 0.22 may land on 78 or 79.
 	assert_true(absf(float(before_hp - commander.health.hp) - 78.0) <= 1.0, "armor 22% reduces 100 damage to about 78")
 
@@ -250,7 +250,7 @@ func test_commander_level_growth() -> void:
 		"level HP adds to meta and vitality without healing")
 	assert_near(commander._get_sword_raw_damage(), 38.0, "sword and weapon effects share scaled raw damage")
 	# 50% of the base sword damage 20 is 10 raw, then the level 30 scale.
-	var hit := DamageInfo.skill_hit(50.0, 1.15, Enums.DamageType.BLAST, commander, Vector3.ZERO, true)
+	var hit := DamageInfo.skill_hit(50.0, 1.15, Enums.DamageType.PHYSICAL, commander, Vector3.ZERO, true)
 	assert_near(hit.raw, 19.0, "skill and DoT multiply the raw damage once")
 	assert_near(hit.dealt_mult, 1.15, "the skill multiplier is independent of the level multiplier")
 	EventBus.run_started.emit()
@@ -285,14 +285,14 @@ func test_lifesteal_kill_credit() -> void:
 	assert_true(rewards.state.get_level(&"lifesteal") == 1, "lifesteal is picked from the run reward pool")
 
 	var marked := _new_kill_target()
-	marked.take_damage(DamageInfo.new(1, Enums.DamageType.SLASH, commander))
+	marked.take_damage(DamageInfo.new(1, Enums.DamageType.PHYSICAL, commander))
 	marked.take_damage(100)
 	assert_near(commander.health.get_precise_hp(), 50.0, "prior commander hit gives no lifesteal on a different killing blow")
 	marked.free()
 
 	var sword_target := _new_kill_target()
-	sword_target.take_damage(DamageInfo.new(100, Enums.DamageType.SLASH, commander))
-	sword_target.take_damage(DamageInfo.new(100, Enums.DamageType.SLASH, commander))
+	sword_target.take_damage(DamageInfo.new(100, Enums.DamageType.PHYSICAL, commander))
+	sword_target.take_damage(DamageInfo.new(100, Enums.DamageType.PHYSICAL, commander))
 	assert_near(commander.health.get_precise_hp(), 50.25, "one sword kill heals exactly a quarter HP")
 	assert_near(run_state.commander_hp, 50.25, "run state keeps fractional HP")
 	assert_true(shown_hp[0] == 50, "HUD gets floored HP")
@@ -315,7 +315,7 @@ func test_lifesteal_kill_credit() -> void:
 	boss.set_physics_process(false)
 	boss.spawn_grace = false
 	boss.current_armor_hp = 1
-	var blast := DamageInfo.new(10, Enums.DamageType.BLAST, commander)
+	var blast := DamageInfo.new(10, Enums.DamageType.PHYSICAL, commander)
 	boss.take_damage(blast)
 	assert_true(not boss.is_dead, "breaking Bulwark's armor leaves its core alive")
 	assert_near(commander.health.get_precise_hp(), 50.5, "breaking armor grants no lifesteal")

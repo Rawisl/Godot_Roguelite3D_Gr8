@@ -73,26 +73,26 @@ func test_damage_info_commander_detection() -> void:
 	assert_true(not default_info.hit_by_commander, "Default DamageInfo has hit_by_commander == false")
 	assert_true(not default_info.is_from_commander(), "Default DamageInfo is_from_commander() == false")
 
-	var explicit_info := DamageInfo.new(10, Enums.DamageType.SLASH, null, 0.0, Vector3.ZERO, true)
+	var explicit_info := DamageInfo.new(10, Enums.DamageType.PHYSICAL, null, 0.0, Vector3.ZERO, true)
 	assert_true(explicit_info.hit_by_commander, "Explicit p_hit_by_commander = true sets flag")
 	assert_true(explicit_info.is_from_commander(), "Explicit p_hit_by_commander is_from_commander() == true")
 
-	var str_source_info := DamageInfo.new(10, Enums.DamageType.SLASH, "commander")
+	var str_source_info := DamageInfo.new(10, Enums.DamageType.PHYSICAL, "commander")
 	assert_true(str_source_info.hit_by_commander, "source='commander' string auto-detects hit_by_commander")
 
-	var sym_source_info := DamageInfo.new(10, Enums.DamageType.SLASH, &"commander")
+	var sym_source_info := DamageInfo.new(10, Enums.DamageType.PHYSICAL, &"commander")
 	assert_true(sym_source_info.hit_by_commander, "source=&'commander' StringName auto-detects hit_by_commander")
 
 	var cmd_node := Node.new()
 	cmd_node.add_to_group(&"commander")
-	var node_source_info := DamageInfo.new(15, Enums.DamageType.SLASH, cmd_node)
+	var node_source_info := DamageInfo.new(15, Enums.DamageType.PHYSICAL, cmd_node)
 	assert_true(node_source_info.hit_by_commander, "Node in group &'commander' auto-detects hit_by_commander")
 	assert_true(node_source_info.is_from_commander(), "node_source_info is_from_commander() == true")
 	cmd_node.free()
 
 	var tower_node := Node.new()
 	tower_node.add_to_group(&"tower")
-	var tower_info := DamageInfo.new(20, Enums.DamageType.PIERCE, tower_node)
+	var tower_info := DamageInfo.new(20, Enums.DamageType.PHYSICAL, tower_node)
 	assert_true(not tower_info.hit_by_commander, "Node in group &'tower' does NOT set hit_by_commander")
 	assert_true(not tower_info.is_from_commander(), "tower_info is_from_commander() == false")
 	tower_node.free()
@@ -107,19 +107,19 @@ func test_health_component_flag_transitions() -> void:
 	assert_true(not hc.hit_by_commander, "HealthComponent initial hit_by_commander == false")
 
 	# Damage from non-commander source
-	var tower_info := DamageInfo.new(10, Enums.DamageType.PIERCE, "tower")
+	var tower_info := DamageInfo.new(10, Enums.DamageType.PHYSICAL, "tower")
 	hc.take_damage(tower_info)
 	assert_true(hc.hp == 90, "HealthComponent took 10 damage from tower")
 	assert_true(not hc.hit_by_commander, "hit_by_commander remains false after tower damage")
 
 	# 0 damage from commander
-	var zero_cmd_info := DamageInfo.new(0, Enums.DamageType.SLASH, "commander")
+	var zero_cmd_info := DamageInfo.new(0, Enums.DamageType.PHYSICAL, "commander")
 	hc.take_damage(zero_cmd_info)
 	assert_true(hc.hp == 90, "HealthComponent HP unchanged on 0 damage")
 	assert_true(not hc.hit_by_commander, "0 damage from commander does NOT activate hit_by_commander")
 
 	# First damage >= 1 from commander
-	var cmd_info := DamageInfo.new(12, Enums.DamageType.SLASH, "commander")
+	var cmd_info := DamageInfo.new(12, Enums.DamageType.PHYSICAL, "commander")
 	hc.take_damage(cmd_info)
 	assert_true(hc.hp == 78, "HealthComponent took 12 damage from commander")
 	assert_true(hc.hit_by_commander, "hit_by_commander flips to true on first damage >= 1 from commander")
@@ -227,7 +227,7 @@ func test_enemy_entity_flag_and_death_event() -> void:
 	add_child(cmd_dummy)
 
 	# Strike grunt with commander sword strike damage
-	var sword_dmg := DamageInfo.new(15, Enums.DamageType.SLASH, cmd_dummy)
+	var sword_dmg := DamageInfo.new(15, Enums.DamageType.PHYSICAL, cmd_dummy)
 	grunt.take_damage(sword_dmg)
 
 	assert_true(grunt.hit_by_commander, "Enemy.hit_by_commander is true after commander sword damage")

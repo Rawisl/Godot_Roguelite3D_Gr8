@@ -171,7 +171,7 @@ func test_cannon_scale() -> void:
 		var p := CANNON_SHOT_SCENE.instantiate() as CannonProjectile
 		add_child(p)
 		var g := _grunt(Vector3(-6, 0, 0), "T")
-		p.fire(Vector3.ZERO, g, 10, Enums.DamageType.BLAST, 12.0, t)
+		p.fire(Vector3.ZERO, g, 10, 12.0, t)
 		var model := p.get_node_or_null(^"Model") as Node3D
 		assert_true(model != null and is_equal_approx(model.scale.x, expected[lv]), "level %d shell scale %.1f" % [lv, expected[lv]])
 		var splash: float = t._lv.splash_radius
@@ -189,7 +189,7 @@ func test_wound_card() -> void:
 	_state.levels.erase(TowerCards.WOUND)
 	var p := ARROW_SHOT_SCENE.instantiate() as Projectile
 	add_child(p)
-	p.fire(Vector3.ZERO, g, 5, Enums.DamageType.PIERCE, 20.0, t)
+	p.fire(Vector3.ZERO, g, 5, 20.0, t)
 	p._hit(g)
 	assert_true(g.wound_pct == 0.0, "no card: no wound")
 	for lv in [1, 2, 3]:
@@ -198,14 +198,14 @@ func test_wound_card() -> void:
 		g.wound_timer = 0.0
 		var q := ARROW_SHOT_SCENE.instantiate() as Projectile
 		add_child(q)
-		q.fire(Vector3.ZERO, g, 5, Enums.DamageType.PIERCE, 20.0, t)
+		q.fire(Vector3.ZERO, g, 5, 20.0, t)
 		q._hit(g)
 		var want: float = [0.05, 0.10, 0.20][lv - 1]
 		assert_true(is_equal_approx(g.wound_pct, want) and g.wound_timer > 2.5, "card level %d wounds %.0f%% for 3 s" % [lv, want * 100.0])
 	g.wound_timer = 1.0
 	var q2 := ARROW_SHOT_SCENE.instantiate() as Projectile
 	add_child(q2)
-	q2.fire(Vector3.ZERO, g, 5, Enums.DamageType.PIERCE, 20.0, t)
+	q2.fire(Vector3.ZERO, g, 5, 20.0, t)
 	q2._hit(g)
 	assert_true(g.wound_timer > 2.5, "a new hit refreshes the timer")
 	var mult := g.get_taken_mult()
@@ -222,7 +222,7 @@ func test_frost_card() -> void:
 	_state.levels.erase(TowerCards.FROST)
 	var p := CANNON_SHOT_SCENE.instantiate() as CannonProjectile
 	add_child(p)
-	p.fire(Vector3(0, 0, 0), g, 5, Enums.DamageType.BLAST, 12.0, t)
+	p.fire(Vector3(0, 0, 0), g, 5, Enums.DamageType.PHYSICAL, 12.0, t)
 	p.explode(Vector3.ZERO)
 	assert_true(g.slow_pct == 0.0, "no card: no slow")
 	for lv in [1, 2, 3]:
@@ -230,7 +230,7 @@ func test_frost_card() -> void:
 		g._slows.clear()
 		var q := CANNON_SHOT_SCENE.instantiate() as CannonProjectile
 		add_child(q)
-		q.fire(Vector3.ZERO, g, 5, Enums.DamageType.BLAST, 12.0, t)
+		q.fire(Vector3.ZERO, g, 5, 12.0, t)
 		q.explode(Vector3.ZERO)
 		var want: float = [0.10, 0.20, 0.30][lv - 1]
 		assert_true(is_equal_approx(g.slow_pct, want), "card level %d slows %.0f%% (got %.2f)" % [lv, want * 100.0, g.slow_pct])
@@ -253,11 +253,11 @@ func test_no_crowd_control() -> void:
 	var hp0: int = g.health.hp
 	var p := ARROW_SHOT_SCENE.instantiate() as Projectile
 	add_child(p)
-	p.fire(Vector3.ZERO, g, 8, Enums.DamageType.PIERCE, 20.0, t)
+	p.fire(Vector3.ZERO, g, 8, 20.0, t)
 	p._hit(g)
 	var q := CANNON_SHOT_SCENE.instantiate() as CannonProjectile
 	add_child(q)
-	q.fire(Vector3.ZERO, g, 20, Enums.DamageType.BLAST, 12.0, c)
+	q.fire(Vector3.ZERO, g, 20, 12.0, c)
 	q.explode(Vector3.ZERO)
 	assert_true(g.health.hp < hp0, "both shots hurt the enemy")
 	assert_true(g.global_position.is_equal_approx(before) and g.knockback_immunity_timer == 0.0, "no knockback from towers")

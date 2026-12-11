@@ -94,17 +94,17 @@ func test_damage_reduction() -> void:
 	commander._battle_cry_active_timer = 4.0
 
 	# 0 damage remains 0 damage
-	var zero_dmg := DamageInfo.new(0, Enums.DamageType.SLASH)
+	var zero_dmg := DamageInfo.new(0, Enums.DamageType.PHYSICAL)
 	commander.take_damage(zero_dmg)
 	assert_true(commander.health.hp == 100, "Zero damage does not deal 1 damage: remains 100")
 
 	# 20 Slash damage with 30% reduction: ceil(20 * 0.7) = 14
-	var slash_dmg := DamageInfo.new(20, Enums.DamageType.SLASH)
+	var slash_dmg := DamageInfo.new(20, Enums.DamageType.PHYSICAL)
 	commander.take_damage(slash_dmg)
 	assert_true(commander.health.hp == 86, "Slash damage reduced by 30%: 100 -> 86 (took 14)")
 
 	# 10 True damage: ignores reduction
-	var true_dmg := DamageInfo.new(10, Enums.DamageType.TRUE)
+	var true_dmg := DamageInfo.true_damage(10)
 	commander.take_damage(true_dmg)
 	assert_true(commander.health.hp == 76, "True damage ignores reduction: 86 -> 76 (took 10)")
 
@@ -389,7 +389,7 @@ func test_hit_provocation_vs_taunt_aggro_range() -> void:
 	short_range_grunt.is_in_spawn_zone = false
 	commander.global_position = Vector3(3.0, 0.0, 0.0)
 
-	var hit_info := DamageInfo.new(5, Enums.DamageType.SLASH, commander)
+	var hit_info := DamageInfo.new(5, Enums.DamageType.PHYSICAL, commander)
 	short_range_grunt.take_damage(hit_info)
 	assert_true(short_range_grunt.hero_mode == Enemy.HeroMode.CHASE, "A hit that wins the roll makes the Grunt chase the hero")
 	assert_true(not short_range_grunt.taunted_by_player, "Hit Grunt is not taunted by Battle Cry")
@@ -430,7 +430,7 @@ func test_hit_provocation_vs_taunt_aggro_range() -> void:
 	grunt._update_timers(GameConfig.player_chase_duration - 1.0)
 	grunt.take_damage(hit_info)
 	assert_true(is_equal_approx(grunt.hero_chase_left, GameConfig.player_chase_duration), "A hit during the chase refreshes it")
-	var burn_info := DamageInfo.new(1, Enums.DamageType.SLASH, commander)
+	var burn_info := DamageInfo.new(1, Enums.DamageType.PHYSICAL, commander)
 	burn_info.is_dot = true
 	grunt._update_timers(1.0)
 	grunt.take_damage(burn_info)

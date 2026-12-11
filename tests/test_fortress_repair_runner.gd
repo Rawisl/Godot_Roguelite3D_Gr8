@@ -108,7 +108,7 @@ func _set_hp(target: int) -> void:
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	var hp := _fortress.get_hp()
 	if hp > target:
-		_fortress.take_damage(hp - target, Enums.DamageType.TRUE)
+		_fortress.take_damage(DamageInfo.true_damage(hp - target))
 	elif hp < target:
 		_fortress.health.heal(target - hp)
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
@@ -181,7 +181,7 @@ func test_destroyed() -> void:
 	_spawn_fortress()
 	_prepare(_max_hp(), 2)
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
-	_fortress.take_damage(_max_hp(), Enums.DamageType.TRUE)
+	_fortress.take_damage(DamageInfo.true_damage(_max_hp()))
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)
 	assert_true(_fortress.is_destroyed(), "Fortress is destroyed")
 	assert_true(not _service.repair_fortress(), "refused")

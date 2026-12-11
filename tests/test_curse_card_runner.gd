@@ -255,7 +255,7 @@ func _resolve(target: Enemy, info: DamageInfo) -> int:
 
 
 func _hit(source: Node, dealt_mult: float = 1.0, is_dot: bool = false) -> DamageInfo:
-	return DamageInfo.outgoing(100.0, dealt_mult, Enums.DamageType.SLASH, source, 0.0, Vector3.ZERO, is_dot)
+	return DamageInfo.outgoing(100.0, dealt_mult, Enums.DamageType.PHYSICAL, source, 0.0, Vector3.ZERO, is_dot)
 
 
 func test_armored_damage_taken() -> void:

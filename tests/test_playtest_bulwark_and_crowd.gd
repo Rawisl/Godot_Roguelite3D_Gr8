@@ -40,11 +40,11 @@ func _setup_ui_connections() -> void:
 	_connect_button("%BtnSpawnBulwark", spawn_bulwark_boss)
 	_connect_button("%BtnTriggerStomp", trigger_bulwark_stomp)
 	_connect_button("%BtnTogglePhase", toggle_bulwark_phase)
-	_connect_button("%BtnDamagePierce", func(): test_damage_bulwark(Enums.DamageType.PIERCE, 30))
+	_connect_button("%BtnDamagePierce", func(): test_damage_bulwark(Enums.DamageType.PHYSICAL, 30))
 	_connect_button("%BtnDamageMagic", func(): test_damage_bulwark(Enums.DamageType.MAGIC, 30))
-	_connect_button("%BtnDamageBlast", func(): test_damage_bulwark(Enums.DamageType.BLAST, 30))
-	_connect_button("%BtnDamageSlash", func(): test_damage_bulwark(Enums.DamageType.SLASH, 30))
-	_connect_button("%BtnKillBulwark", func(): test_damage_bulwark(Enums.DamageType.TRUE, 999999))
+	_connect_button("%BtnDamageBlast", func(): test_damage_bulwark(Enums.DamageType.PHYSICAL, 30))
+	_connect_button("%BtnDamageSlash", func(): test_damage_bulwark(Enums.DamageType.PHYSICAL, 30))
+	_connect_button("%BtnKillBulwark", func(): test_damage_bulwark(Enums.DamageType.PHYSICAL, 999999))
 
 	_connect_button("%BtnToggleDodge", toggle_commander_dodge)
 	_connect_button("%BtnMoveCommander", move_commander_to_boss)
@@ -155,7 +155,7 @@ func test_damage_bulwark(type: Enums.DamageType, amount: int = 30) -> void:
 		return
 
 	var resist: float = _bulwark_instance.get_resist(type)
-	var type_name: String = Enums.DamageType.keys()[type]
+	var type_name: String = Enums.damage_type_key(type)
 	var info := DamageInfo.new(amount, type, commander)
 	_bulwark_instance.take_damage(info)
 	_log_event("Hit Bulwark with %s (base: %d, resist: %.1f). Health left: %d" % [
@@ -228,7 +228,7 @@ func kill_single_attacker() -> void:
 	var owners: Array = slots.get("_owners")
 	for holder in owners:
 		if holder != null and is_instance_valid(holder) and holder.has_method("take_damage"):
-			holder.take_damage(DamageInfo.new(99999, Enums.DamageType.TRUE))
+			holder.take_damage(DamageInfo.true_damage(99999))
 			_log_event("Killed active slot attacker. Checking waiter replacement...")
 			return
 
@@ -263,7 +263,7 @@ func kill_all_enemies() -> void:
 	for enemy in get_tree().get_nodes_in_group(&"enemy"):
 		var e := enemy as Enemy
 		if e != null and is_instance_valid(e) and not e.is_dead:
-			e.take_damage(DamageInfo.new(999999, Enums.DamageType.TRUE))
+			e.take_damage(DamageInfo.true_damage(999999))
 			count += 1
 	_log_event("Killed %d active enemies." % count)
 
@@ -317,7 +317,7 @@ func _update_status_display() -> void:
 			_bulwark_instance.current_armor_hp,
 			_bulwark_instance.current_core_hp,
 			phase_str,
-			_bulwark_instance.get_resist(Enums.DamageType.PIERCE),
+			_bulwark_instance.get_resist(Enums.DamageType.PHYSICAL),
 			_bulwark_instance.get_resist(Enums.DamageType.MAGIC)
 		]
 

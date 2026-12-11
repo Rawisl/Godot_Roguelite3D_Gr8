@@ -123,7 +123,7 @@ func _boss() -> Enemy:
 
 
 func _hit(target: Enemy, source: Node) -> void:
-	target.take_damage(DamageInfo.new(500, Enums.DamageType.SLASH, source))
+	target.take_damage(DamageInfo.new(500, Enums.DamageType.PHYSICAL, source))
 
 
 func _kill(source: Node) -> void:
@@ -174,7 +174,7 @@ func test_indirect_commander_kills() -> void:
 	print("\n[CASE] Burn, Firebomb and the chain bolt")
 	var rs := _new_run([&"burn", &"frost"])
 	var burning := _enemy()
-	burning.apply_burn(500.0, 5.0, Enums.DamageType.SLASH, _commander)
+	burning.apply_burn(500.0, 5.0, Enums.DamageType.PHYSICAL, _commander)
 	rs.equip_weapon(&"frost")
 	burning._tick_status(1.0)
 	assert_true(burning.is_dead and rs.get_durability(&"frost") == 39 and rs.get_durability(&"burn") == 40,
@@ -199,7 +199,7 @@ func test_indirect_commander_kills() -> void:
 
 	rs = _new_run([&"burn"])
 	var late := _enemy()
-	late.apply_burn(500.0, 5.0, Enums.DamageType.SLASH, _commander)
+	late.apply_burn(500.0, 5.0, Enums.DamageType.PHYSICAL, _commander)
 	rs.equip_weapon(RunState.BASE_WEAPON)
 	late._tick_status(1.0)
 	assert_true(late.is_dead and rs.get_durability(&"burn") == 40, "a Burn kill with the base sword in hand wears nothing")
@@ -211,7 +211,7 @@ func test_indirect_commander_kills() -> void:
 	var chained := _enemy("grunt", 1.5)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	_commander.on_weapon_hit(struck, DamageInfo.outgoing(10.0, 1.0, Enums.DamageType.SLASH, _commander))
+	_commander.on_weapon_hit(struck, DamageInfo.outgoing(10.0, 1.0, Enums.DamageType.PHYSICAL, _commander))
 	assert_true(chained.is_dead and rs.get_durability(&"chain_lightning") == 39, "a chain bolt kill wears the weapon")
 	struck.free()
 	chained.free()

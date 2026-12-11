@@ -79,7 +79,7 @@ func _physics_frames(n := 2) -> void:
 
 func _hit(e: Enemy, amount: float, from_commander := true) -> int:
 	var src: Node = _commander if from_commander else null
-	return e.take_damage(DamageInfo.outgoing(amount, 1.0, Enums.DamageType.SLASH, src, 0.0, Vector3.ZERO))
+	return e.take_damage(DamageInfo.outgoing(amount, 1.0, Enums.DamageType.PHYSICAL, src, 0.0, Vector3.ZERO))
 
 
 func test_assassin() -> void:
@@ -101,7 +101,7 @@ func test_assassin() -> void:
 	var blast := CANNON_PROJECTILE_SCENE.instantiate() as CannonProjectile
 	add_child(blast)
 	blast.damage = 10
-	blast.damage_type = Enums.DamageType.BLAST
+	blast.damage_type = Enums.DamageType.PHYSICAL
 	blast._radius = 3.0
 	blast._edge_mult = 1.0
 	var hp_before := assassin.health.hp
@@ -128,7 +128,7 @@ func test_knight() -> void:
 
 	_hit(knight, ceilf(max_hp * 0.55))
 	assert_true(knight.health.hp > 0 and knight.is_invulnerable(), "A hit to 45% HP makes the Knight invulnerable")
-	assert_true(knight.get_resist(Enums.DamageType.PIERCE) == 0.0, "Resist is 0 to every type while invulnerable")
+	assert_true(knight.get_resist(Enums.DamageType.PHYSICAL) == 0.0, "Resist is 0 to every type while invulnerable")
 	assert_true(not tower._is_valid_target(knight), "The tower drops the invulnerable Knight")
 	var immune_before := _immune_hits
 	var hp_mid := knight.health.hp

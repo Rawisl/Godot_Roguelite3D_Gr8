@@ -58,13 +58,9 @@ func _setup_arena() -> void:
 	_commander.add_child(_commander_label)
 
 	_commander.health.damaged.connect(func(amount: int, info: DamageInfo):
-		var type_str := "SLASH"
+		var type_str := "PHYSICAL"
 		if info != null:
-			match info.damage_type:
-				Enums.DamageType.PIERCE: type_str = "PIERCE"
-				Enums.DamageType.BLAST: type_str = "BLAST"
-				Enums.DamageType.SLASH: type_str = "SLASH"
-				Enums.DamageType.TRUE: type_str = "TRUE"
+			type_str = "TRUE" if info.is_true else Enums.damage_type_key(info.damage_type)
 		_log("[DAMAGE] Commander took %d %s damage. HP: %d/%d" % [
 			amount, type_str, _commander.health.hp, _commander.health.max_hp
 		])
@@ -115,7 +111,7 @@ func _spawn_dummy(scene: PackedScene, pos: Vector3, title: String, is_boss: bool
 		enemy.health.damaged.connect(func(amount: int, info: DamageInfo):
 			var dmg_type_str := "SLASH"
 			if info != null and info.damage_type < Enums.DamageType.size():
-				dmg_type_str = Enums.DamageType.keys()[info.damage_type]
+				dmg_type_str = Enums.damage_type_key(info.damage_type)
 			_log("[HIT] %s received %d %s damage" % [title, amount, dmg_type_str])
 		)
 
@@ -155,13 +151,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_1:
 			# Test 20 Slash damage to Commander
 			if _commander != null and is_instance_valid(_commander):
-				var info := DamageInfo.new(20, Enums.DamageType.SLASH)
+				var info := DamageInfo.new(20, Enums.DamageType.PHYSICAL)
 				_log("[TEST] Applying 20 Raw Slash Damage to Commander...")
 				_commander.take_damage(info)
 		KEY_2:
 			# Test 10 True damage to Commander
 			if _commander != null and is_instance_valid(_commander):
-				var info := DamageInfo.new(10, Enums.DamageType.TRUE)
+				var info := DamageInfo.true_damage(10)
 				_log("[TEST] Applying 10 True Damage to Commander...")
 				_commander.take_damage(info)
 		KEY_R:

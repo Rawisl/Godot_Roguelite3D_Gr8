@@ -153,7 +153,7 @@ func _kill(units: Array) -> void:
 			if enemy.is_boss():
 				enemy._on_died()
 			else:
-				enemy.health.take_damage(DamageInfo.new(999999, Enums.DamageType.TRUE))
+				enemy.health.take_damage(DamageInfo.true_damage(999999))
 
 
 func test_boss_wave_opens_without_boss() -> void:
@@ -247,17 +247,20 @@ func test_armorless_waves(wave: int) -> void:
 	var plain_core: int = data.get_scaled_core_hp(boss.wave_hp_mult)
 	var plain_armor: int = data.get_scaled_armor_hp(boss.wave_hp_mult)
 	if GameConfig.armorless_boss_waves.has(wave):
-		var sword_resist: float = float(data.resist_table_phase1[Enums.DamageType.SLASH])
 		assert_true(boss.armorless and boss.max_armor_hp == 0 and boss.current_phase == Enums.BossPhase.EXPOSED,
 			"Wave %d boss has no armour phase" % wave)
-		assert_true(boss.max_core_hp == plain_core + ceili(plain_armor / sword_resist) and boss.max_core_hp > plain_core + plain_armor,
-			"Wave %d core health takes the armour's health with its sword resist (%d)" % [wave, boss.max_core_hp])
-		assert_true(boss.get_resist(Enums.DamageType.PIERCE) == 1.0 and boss.get_resist(Enums.DamageType.SLASH) == 1.0
-				and boss.get_skill_resist(Enums.DamageType.MAGIC) == 1.0, "Wave %d boss resists nothing" % wave)
+		assert_true(boss.max_core_hp == plain_core + plain_armor,
+			"Wave %d core health takes the armour's health as it is (%d)" % [wave, boss.max_core_hp])
+		for type: int in Enums.DamageType.values():
+			var want := 1.0 - data.resist_reduction if data.resists(type) else 1.0
+			assert_true(is_equal_approx(boss.get_resist(type), want),
+				"Wave %d boss: %s at the after-armour resist %.2f" % [wave, Enums.damage_type_key(type), want])
 		boss.spawn_grace = false
 		var before := boss.current_core_hp
-		boss.take_damage(DamageInfo.new(10, Enums.DamageType.PIERCE))
-		assert_true(before - boss.current_core_hp == 10, "Wave %d boss takes a full pierce hit" % wave)
+		var shot := DamageInfo.new(10)
+		shot.typeless = true
+		boss.take_damage(shot)
+		assert_true(before - boss.current_core_hp == 10, "Wave %d boss takes a full tower hit" % wave)
 	else:
 		assert_true(not boss.armorless and boss.max_armor_hp == plain_armor and boss.current_phase == Enums.BossPhase.ARMORED,
 			"Wave %d boss keeps its armour phase" % wave)

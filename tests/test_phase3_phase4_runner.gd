@@ -104,10 +104,10 @@ func test_group_2_archer_projectile_parabolic_specs() -> void:
 
 	var start_pt := Vector3(10.0, 1.2, 0.0)
 	var end_pt := Vector3(0.0, 0.9, 0.0)
-	proj.launch(start_pt, end_pt, 8, null, Enums.DamageType.PIERCE, true, 2.5)
+	proj.launch(start_pt, end_pt, 8, null, Enums.DamageType.PHYSICAL, true, 2.5)
 
 	assert_eq(proj.speed, 20.0, "Projectile speed == 20 m/s")
-	assert_eq(proj.damage_type, Enums.DamageType.PIERCE, "Projectile damage_type == PIERCE")
+	assert_eq(proj.damage_type, Enums.DamageType.PHYSICAL, "Projectile damage_type == PIERCE")
 	assert_true(proj.is_parabolic, "Projectile is_parabolic == true")
 	assert_eq(proj.arc_height, 2.5, "Projectile arc_height == 2.5m")
 
@@ -135,7 +135,7 @@ func test_group_4_dodge_evades_arrow() -> void:
 	# Case A: Commander not dodging -> takes damage
 	var proj_hit := proj_scene.instantiate() as Projectile
 	add_child(proj_hit)
-	proj_hit.launch(Vector3(5.0, 1.2, 0.0), commander.global_position, 8, null, Enums.DamageType.PIERCE, true, 2.5, commander)
+	proj_hit.launch(Vector3(5.0, 1.2, 0.0), commander.global_position, 8, null, Enums.DamageType.PHYSICAL, true, 2.5, commander)
 	proj_hit._apply_hit(commander)
 	assert_true(int(commander.health.hp) < initial_hp, "Commander takes damage when NOT dodging: %d < %d" % [commander.health.hp, initial_hp])
 
@@ -144,7 +144,7 @@ func test_group_4_dodge_evades_arrow() -> void:
 	var hp_before_dodge_shot: int = int(commander.health.hp)
 	var proj_dodge := proj_scene.instantiate() as Projectile
 	add_child(proj_dodge)
-	proj_dodge.launch(Vector3(5.0, 1.2, 0.0), commander.global_position, 8, null, Enums.DamageType.PIERCE, true, 2.5, commander)
+	proj_dodge.launch(Vector3(5.0, 1.2, 0.0), commander.global_position, 8, null, Enums.DamageType.PHYSICAL, true, 2.5, commander)
 	proj_dodge._apply_hit(commander)
 	assert_eq(int(commander.health.hp), hp_before_dodge_shot, "Commander takes 0 damage when DODGING (Dodge né được)")
 
@@ -154,7 +154,7 @@ func test_group_4_dodge_evades_arrow() -> void:
 	var hp_before_move_shot: int = int(commander.health.hp)
 	var proj_move := proj_scene.instantiate() as Projectile
 	add_child(proj_move)
-	proj_move.launch(Vector3(5.0, 1.2, 0.0), Vector3(0.0, 0.9, 0.0), 8, null, Enums.DamageType.PIERCE, true, 2.5, commander)
+	proj_move.launch(Vector3(5.0, 1.2, 0.0), Vector3(0.0, 0.9, 0.0), 8, null, Enums.DamageType.PHYSICAL, true, 2.5, commander)
 	commander.global_position = Vector3(0.0, 0.0, 2.0)
 	proj_move.global_position = Vector3(0.0, 0.9, 0.0)
 	proj_move._on_impact_at_target()
@@ -164,7 +164,7 @@ func test_group_4_dodge_evades_arrow() -> void:
 	var hp_before_edge := int(commander.health.hp)
 	var proj_miss := proj_scene.instantiate() as Projectile
 	add_child(proj_miss)
-	proj_miss.launch(Vector3(5.0, 1.2, 0.0), Vector3(0.0, 0.9, 0.0), 8, null, Enums.DamageType.PIERCE, true, 2.5, commander)
+	proj_miss.launch(Vector3(5.0, 1.2, 0.0), Vector3(0.0, 0.9, 0.0), 8, null, Enums.DamageType.PHYSICAL, true, 2.5, commander)
 	commander.global_position = Vector3(0.0, 0.0, 0.7)
 	proj_miss.global_position = Vector3(0.0, 0.9, 0.0)
 	proj_miss._on_impact_at_target()
@@ -172,7 +172,7 @@ func test_group_4_dodge_evades_arrow() -> void:
 
 	var proj_touch := proj_scene.instantiate() as Projectile
 	add_child(proj_touch)
-	proj_touch.launch(Vector3(5.0, 1.2, 0.0), Vector3(0.0, 0.9, 0.0), 8, null, Enums.DamageType.PIERCE, true, 2.5, commander)
+	proj_touch.launch(Vector3(5.0, 1.2, 0.0), Vector3(0.0, 0.9, 0.0), 8, null, Enums.DamageType.PHYSICAL, true, 2.5, commander)
 	commander.global_position = Vector3(0.0, 0.0, 0.5)
 	proj_touch.global_position = Vector3(0.0, 0.9, 0.0)
 	proj_touch._on_impact_at_target()
@@ -183,7 +183,7 @@ func test_group_4_dodge_evades_arrow() -> void:
 	commander.global_position = Vector3(0.0, 0.0, 0.7)
 	var sniper_miss := proj_scene.instantiate() as Projectile
 	add_child(sniper_miss)
-	sniper_miss.launch(Vector3(4.0, 1.2, 0.0), Vector3(0.0, 0.9, 0.0), 11, null, Enums.DamageType.PIERCE, true, 0.4, commander, 30.0)
+	sniper_miss.launch(Vector3(4.0, 1.2, 0.0), Vector3(0.0, 0.9, 0.0), 11, null, Enums.DamageType.PHYSICAL, true, 0.4, commander, 30.0)
 	for i in 30:
 		await get_tree().physics_frame
 		if not is_instance_valid(sniper_miss):
@@ -195,7 +195,7 @@ func test_group_4_dodge_evades_arrow() -> void:
 	commander.global_position = Vector3(0.0, 0.0, 0.0)
 	var sniper_hit := proj_scene.instantiate() as Projectile
 	add_child(sniper_hit)
-	sniper_hit.launch(Vector3(4.0, 1.2, 0.0), Vector3(0.0, 0.9, 0.0), 11, null, Enums.DamageType.PIERCE, true, 0.4, commander, 30.0)
+	sniper_hit.launch(Vector3(4.0, 1.2, 0.0), Vector3(0.0, 0.9, 0.0), 11, null, Enums.DamageType.PHYSICAL, true, 0.4, commander, 30.0)
 	for i in 30:
 		await get_tree().physics_frame
 		if not is_instance_valid(sniper_hit):
@@ -224,7 +224,7 @@ func test_group_5_stagger_interrupts_windup_and_grants_immunity() -> void:
 	assert_eq(grunt.current_state, Enums.EnemyState.ATTACK, "Grunt begins in ATTACK state")
 
 	# 1. Knockback hit interrupts wind-up and triggers STAGGER
-	var kb_info := DamageInfo.new(10, Enums.DamageType.SLASH, null, 1.5, Vector3.BACK)
+	var kb_info := DamageInfo.new(10, Enums.DamageType.PHYSICAL, null, 1.5, Vector3.BACK)
 	grunt.take_damage(kb_info)
 	assert_eq(grunt.current_state, Enums.EnemyState.STAGGER, "Grunt enters STAGGER on knockback hit")
 	assert_eq(grunt.attack_windup_timer, 0.0, "Wind-up timer reset on stagger")
@@ -258,7 +258,7 @@ func test_group_6_brute_knockback_immune() -> void:
 	brute.attack_windup_timer = 0.3
 
 	# Apply heavy knockback hit to Brute
-	var heavy_kb := DamageInfo.new(30, Enums.DamageType.SLASH, null, 2.5, Vector3.BACK)
+	var heavy_kb := DamageInfo.new(30, Enums.DamageType.PHYSICAL, null, 2.5, Vector3.BACK)
 	brute.take_damage(heavy_kb)
 
 	assert_eq(brute.current_state, Enums.EnemyState.ATTACK, "Brute remains in ATTACK state (immune to knockback/stagger)")
@@ -284,7 +284,7 @@ func test_group_7_no_friendly_fire() -> void:
 	var proj_scene: PackedScene = load("res://entities/projectile/enemy_projectile.tscn")
 	var proj := proj_scene.instantiate() as Projectile
 	add_child(proj)
-	proj.launch(archer.global_position, Vector3(-10, 0, 0), 8, archer, Enums.DamageType.PIERCE, true, 2.5)
+	proj.launch(archer.global_position, Vector3(-10, 0, 0), 8, archer, Enums.DamageType.PHYSICAL, true, 2.5)
 
 	# Simulate collision with friendly grunt
 	proj._apply_hit(grunt)
@@ -333,7 +333,7 @@ func test_group_9_projectile_deals_damage_when_source_freed_mid_flight() -> void
 	var arrow := arrow_scene.instantiate() as ArrowProjectile
 	add_child(arrow)
 	arrow.in_use = true
-	arrow.fire(tower.global_position, grunt, 10, Enums.DamageType.PIERCE, 30.0, tower)
+	arrow.fire(tower.global_position, grunt, 10, 30.0, tower)
 
 	# Destroy the tower while arrow is mid-flight
 	tower.free()
@@ -361,7 +361,7 @@ func test_group_9_projectile_deals_damage_when_source_freed_mid_flight() -> void
 	var enemy_proj_scene: PackedScene = load("res://entities/projectile/enemy_projectile.tscn")
 	var enemy_proj := enemy_proj_scene.instantiate() as Projectile
 	add_child(enemy_proj)
-	enemy_proj.launch(archer.global_position, commander.global_position, 8, archer, Enums.DamageType.PIERCE, true, 2.5, commander)
+	enemy_proj.launch(archer.global_position, commander.global_position, 8, archer, Enums.DamageType.PHYSICAL, true, 2.5, commander)
 
 	# Destroy archer mid-flight
 	archer.free()

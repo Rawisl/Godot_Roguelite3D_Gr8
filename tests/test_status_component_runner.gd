@@ -245,7 +245,7 @@ func test_tower_cooldown_and_removal() -> void:
 	assert_true(tower.get_fire_rate_mult() == 1.0 and not mark.visible, "ST5: it ends after 5 s")
 	tower.apply_fire_slow(0.3, 5.0)
 	_events.clear()
-	tower.take_damage(DamageInfo.new(99999, Enums.DamageType.TRUE))
+	tower.take_damage(DamageInfo.true_damage(99999))
 	assert_true(not tower.status.has(&"FIRE_SLOW") and _events.size() == 1 and not _events[0][3], "a ruined tower loses the effect")
 	assert_true(not tower.apply_fire_slow(0.3, 5.0), "a ruined tower takes none")
 	tower.free()

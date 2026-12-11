@@ -86,7 +86,7 @@ func _test_whirlwind_misses(spot: Array) -> void:
 func _test_sword_wave(spot: Array) -> void:
 	var caster := _caster_at(spot[1])
 	var aim := _boss.global_position - caster.global_position
-	var hits := SwordWaveSkill.strike(caster, aim, 1.0, 3.0, 4.0, 0.0, Enums.DamageType.SLASH, 1.0)
+	var hits := SwordWaveSkill.strike(caster, aim, 1.0, 3.0, 4.0, 0.0, Enums.DamageType.PHYSICAL, 1.0)
 	caster.free()
 	_check(hits == 1, "sword_wave_reaches_%s: a 4 m wave aimed at the boss hits (%d)" % [spot[0], hits])
 
@@ -96,7 +96,8 @@ func _test_firebomb(spot: Array) -> void:
 	add_child(zone)
 	zone.global_position = spot[1]
 	zone.radius = 2.5
-	zone.damage_per_tick = 5.0
+	# Large enough that one tick still lands whole on the Bulwark, which resists the zone's Magic.
+	zone.damage_per_tick = 50.0
 	# Enough ticks that the zone does not run out and free itself during the check.
 	zone.tick_count = 99
 	var before := _boss_hp()

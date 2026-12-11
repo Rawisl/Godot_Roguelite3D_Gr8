@@ -419,20 +419,20 @@ func test_max_hp_meta() -> void:
 
 
 func test_damage_formula() -> void:
-	await _begin_stage(2, "Damage formula", "ceil(raw × (1 - armor)), min 1, armor capped at 60%, TRUE ignores armor")
+	await _begin_stage(2, "Damage formula", "ceil(raw × (1 - armor)), min 1, armor capped at 60%, true damage ignores armor")
 	var f := _spawn_fortress()
 	var cases := [
-		[6, Enums.DamageType.SLASH, 0.0, 6, "armor 0: raw 6 -> 6"],
-		[100, Enums.DamageType.SLASH, 0.6, 40, "armor 60%: 100 -> 40"],
-		[100, Enums.DamageType.SLASH, 0.9, 40, "armor 90% clamped to 60%: 100 -> 40"],
-		[1, Enums.DamageType.SLASH, 0.6, 1, "minimum 1 damage"],
-		[7, Enums.DamageType.PIERCE, 0.25, 6, "rounds up once: ceil(5.25) = 6"],
-		[350, Enums.DamageType.TRUE, 0.6, 350, "TRUE ignores armor"],
-		[-5, Enums.DamageType.SLASH, 0.0, 0, "negative damage does nothing"],
+		[6, false, 0.0, 6, "armor 0: raw 6 -> 6"],
+		[100, false, 0.6, 40, "armor 60%: 100 -> 40"],
+		[100, false, 0.9, 40, "armor 90% clamped to 60%: 100 -> 40"],
+		[1, false, 0.6, 1, "minimum 1 damage"],
+		[7, false, 0.25, 6, "rounds up once: ceil(5.25) = 6"],
+		[350, true, 0.6, 350, "true damage ignores armor"],
+		[-5, false, 0.0, 0, "negative damage does nothing"],
 	]
 	for c in cases:
 		var result := Fortress.compute_damage(c[0], c[1], c[2])
-		_info_label.text = "raw %d %s, armor %d%%  ->  %d" % [c[0], Enums.DamageType.keys()[c[1]], roundi(c[2] * 100.0), result]
+		_info_label.text = "raw %d %s, armor %d%%  ->  %d" % [c[0], "true" if c[1] else "", roundi(c[2] * 100.0), result]
 		_pop_text(f.global_position + Vector3(3.0, 4.5, randf_range(-4.0, 4.0)), "-%d" % result if result > 0 else "0", COLOR_DAMAGE)
 		await assert_true(result == c[3], c[4])
 
@@ -462,7 +462,7 @@ func test_damage_gating_and_destroy_once() -> void:
 	EventBus.fortress_hp_changed.connect(on_hp)
 	_set_state(&"COMBAT")
 	await _wait(step_delay)
-	_hit(f, DamageInfo.new(100, Enums.DamageType.SLASH))
+	_hit(f, DamageInfo.new(100, Enums.DamageType.PHYSICAL))
 	await assert_true(f.get_hp() == 900, "COMBAT: 100 damage -> 900")
 	await assert_true(last_delta[0] == -100, "fortress_hp_changed delta = -100")
 	EventBus.fortress_hp_changed.disconnect(on_hp)
@@ -691,7 +691,7 @@ func test_grunts_attack_fortress_in_level() -> void:
 			victim = g
 			break
 	_pop_text(victim.global_position + Vector3(0.0, 2.0, 0.0), "killed", COLOR_FAIL)
-	victim.take_damage(DamageInfo.new(999, Enums.DamageType.TRUE))
+	victim.take_damage(DamageInfo.true_damage(999))
 	await get_tree().physics_frame
 	await assert_true(fortress.get_free_melee_slots() >= 1, "Dead Grunt frees its slot")
 	await _wait(step_delay * 2.0)
