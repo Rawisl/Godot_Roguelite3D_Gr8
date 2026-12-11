@@ -34,6 +34,10 @@ var _next_pull := PULL_START
 var _burst_done := false
 
 
+func effect_length() -> float:
+	return CAST_TIME
+
+
 func stops_with_cast() -> bool:
 	return true
 

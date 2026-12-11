@@ -61,6 +61,11 @@ func tick(delta: float) -> void:
 		queue_free()
 
 
+## Game seconds the effect normally lasts after the cast; SkillRunner adds it to the cooldown.
+func effect_length() -> float:
+	return 0.0
+
+
 ## True for a skill whose effect goes when its gathering cast is cut.
 func stops_with_cast() -> bool:
 	return false
