@@ -354,6 +354,7 @@ Endless (wave 31 trở đi, sinh trong game): mỗi wave 1 loại C, 2 loại B,
 | Boss không giáp (`armorless_boss_waves`) | `boss_enemy.gd` | máu giáp chia cho kháng chém 0.6 rồi cộng vào lõi | máu giáp cộng thẳng vào lõi; loại bị kháng ×0.8 |
 | `sword_arc_deg` | `balance.xlsx` sheet `character` | bảng 120, `.tres` 90 (lệch) | bảng 90, khớp game |
 | Nhảy né của Rết | `common/centipede_boss_data.gd` (`dash_unlock_appearance`) | từ lần xuất hiện 2 | từ lần xuất hiện 1 |
+| Máu Rết wave 10 | `balance.xlsx` sheet `target_boss` (`hp_tune`), `GameConfig.boss_hp_scale` boss 2 | 0.61 / 0.395: 961 máu (lõi, không giáp) | 0.7615 / 0.4932: 1200 máu (667 giáp cộng 533 lõi, dồn vào lõi) |
 
 ### Số liệu
 - Chưa đo: lần balance lại sau đổi cần chạy bot và `check_targets.py`; thời gian hạ boss sẽ đổi nhiều (kiếm thường lên giáp Bulwark từ ×0.6 thành ×1.0, Rết bị kiếm thường đánh ×0.3, tower đánh boss còn giáp; sau giáp bỏ ×1.25).
