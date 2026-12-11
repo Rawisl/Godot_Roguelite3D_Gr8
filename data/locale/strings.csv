@@ -1469,3 +1469,7 @@ weather.fx.burn_duration,Thời gian thiêu đốt {value}%
 weather.fx.scope,Áp lên cả boss. Không có trong Hazard Trial.
 alert.weather,Thời tiết: {name}
 alert.weather_line,{text}
+boot.status.loading,Đang nạp tài nguyên
+boot.status.compiling,Đang biên dịch
+boot.status.shading,Đang đổ bóng
+boot.status.post_processing,Xử lý hậu kỳ
