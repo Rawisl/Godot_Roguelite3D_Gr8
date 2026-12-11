@@ -143,7 +143,9 @@ func _take_by_swap(data: SkillData, slot_index: int, tier: int) -> void:
 ## its card (the low tier of the pair for an active skill). Stat cards ignore slot_index. Returns {"slot_kind", "slot_index", "new_level"},
 ## {} when slot_index is out of range. The set is drawn again from the new state.
 ## level > 0 sets the skill to that level (the training room) instead of one level up.
-func grant(data: SkillData, slot_index: int, level := 0) -> Dictionary:
+## tier >= 0 sets the skill's tier (the training room's tier question) instead of keeping or taking
+## the card's own.
+func grant(data: SkillData, slot_index: int, level := 0, tier := -1) -> Dictionary:
 	if data == null:
 		return {}
 	var kind := StringName(SkillData.Kind.keys()[data.kind])
@@ -166,7 +168,9 @@ func grant(data: SkillData, slot_index: int, level := 0) -> Dictionary:
 		group[slot_index] = data.id
 	else:
 		slot_index = -1
-	if not state.tiers.has(data.id):
+	if tier >= 0:
+		state.tiers[data.id] = tier
+	elif not state.tiers.has(data.id):
 		state.tiers[data.id] = config.tier_of(data.id) if config != null else 0
 	state.levels[data.id] = new_level
 	EventBus.skill_granted.emit(data.id, kind, new_level, slot_index)

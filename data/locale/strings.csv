@@ -19,6 +19,8 @@ training.board.lead,"Bấm một kỹ năng để mở các cấp, chọn cấp 
 training.skill_level,{name} · cấp {level}
 training.ask,Đặt {name} cấp {level} vào ô nào?
 training.slot,Ô {slot}
+training.ask_tier,Bậc hạng của {name} ở mức nào?
+training.tier,Bậc {tier}
 training.empty,Trống
 training.cancel,Hủy
 training.damage.title,Sát thương lên bia

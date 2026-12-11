@@ -395,6 +395,23 @@ layout_mode = 2
 icon_alignment = 1
 vertical_icon_alignment = 0
 
+[node name="Tiers" type="HBoxContainer" parent="Root/SlotAsk/Center/Window/Rows"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 16
+
+[node name="TierLow" type="Button" parent="Root/SlotAsk/Center/Window/Rows/Tiers"]
+custom_minimum_size = Vector2(0, 170)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="TierHigh" type="Button" parent="Root/SlotAsk/Center/Window/Rows/Tiers"]
+custom_minimum_size = Vector2(0, 170)
+layout_mode = 2
+size_flags_horizontal = 3
+
 [node name="CancelAsk" parent="Root/SlotAsk/Center/Window/Rows" instance=ExtResource("5_stall")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 64)

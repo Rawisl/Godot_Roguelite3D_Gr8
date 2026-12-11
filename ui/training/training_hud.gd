@@ -1,8 +1,9 @@
 class_name TrainingHud
 extends CanvasLayer
 ## The training room's own HUD over the run HUD. Top right, a button opens the skill board: every
-## active and passive skill of the reward pool, with its level now. Picking one asks which of the
-## three slots of its kind it goes into (each slot shows what sits there); RewardService.grant puts it
+## active and passive skill of the reward pool, with its level now. Picking an active skill first asks
+## which tier of its pair it takes (the low or the high one), in the same window as the slot question;
+## then picking asks which of the three slots of its kind it goes into (each slot shows what sits there); RewardService.grant puts it
 ## there, and picking the skill already in that slot raises its level. The run pauses while the board
 ## or the slot question is up. On the left, the damage board lists what each hit source did to the
 ## dummies on its last cast and in total, with a button that starts the count again. A button beside
@@ -23,6 +24,14 @@ const STALL_BUTTON := preload("res://ui/hud/parts/stall_button.tscn")
 @export var slot_icon_size := 72
 ## Font size on the board's skill buttons and the slot buttons.
 @export var card_font_size := 22
+## Font size on the tier buttons, larger than the slot buttons' to fill their bigger face.
+@export var tier_font_size := 44
+## Ring drawn over the plain skill icons on the board and the slot buttons (palette `training_icon_ring`):
+## its colour and its inner and outer edge as a share of the icon's half size. The plain icons' disc
+## ends at about 0.775, so an inner edge below that leaves no gap for the button colour.
+@export var icon_ring_color := Color("#D92B2B")
+@export var icon_ring_inner := 0.74
+@export var icon_ring_outer := 0.96
 ## Keyboard focus ring on the board's buttons (palette `training_focus`).
 @export var focus_color := Color("#F2EFE6")
 
@@ -35,6 +44,7 @@ const STALL_BUTTON := preload("res://ui/hud/parts/stall_button.tscn")
 @onready var _ask: Control = %SlotAsk
 @onready var _ask_title: Label = %AskTitle
 @onready var _slots: HBoxContainer = %Slots
+@onready var _tiers: HBoxContainer = %Tiers
 @onready var _cancel_ask: StallButton = %CancelAsk
 @onready var _damage_rows: VBoxContainer = %DamageRows
 @onready var _damage_empty: Label = %DamageEmpty
@@ -46,6 +56,8 @@ const STALL_BUTTON := preload("res://ui/hud/parts/stall_button.tscn")
 var _service: TrainingService
 var _picked: SkillData
 var _picked_level := 1
+## Tier picked for _picked, or -1 for a skill without a tier pair (it keeps its card's tier).
+var _picked_tier := -1
 var _summary_left := 0.0
 var _paused := false
 
@@ -74,7 +86,12 @@ func _ready() -> void:
 			_service.reset_damage())
 	for button: Button in _slots.get_children():
 		_dress(button)
+		_ring_icon(button)
 		button.pressed.connect(_on_slot.bind(button.get_index()))
+	for button: Button in _tiers.get_children():
+		_dress(button)
+		button.add_theme_font_size_override(&"font_size", tier_font_size)
+		button.pressed.connect(_on_tier.bind(button.get_index()))
 	EventBus.skill_slots_changed.connect(func(_a: Array, _p: Array, _l: Dictionary) -> void:
 		if _board.visible:
 			_fill_board())
@@ -139,8 +156,9 @@ func _fill_grid(grid: GridContainer, cards: Array[SkillData]) -> void:
 		_dress(button)
 		button.custom_minimum_size = Vector2(0, icon_size + 20)
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.icon = data.icon
+		button.icon = _plain_icon(data)
 		button.expand_icon = false
+		_ring_icon(button)
 		button.add_theme_constant_override(&"icon_max_width", icon_size)
 		var level := rewards.state.get_level(data.id) if rewards != null else 0
 		button.text = tr(data.name_key) if level == 0 \
@@ -160,7 +178,7 @@ func _fill_grid(grid: GridContainer, cards: Array[SkillData]) -> void:
 			pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			pick.text = UiFormat.tr_fmt(&"training.level", {"level": n})
 			pick.focus_mode = Control.FOCUS_ALL
-			pick.pressed.connect(_ask_slot.bind(data, n))
+			pick.pressed.connect(_ask_tier.bind(data, n))
 			levels.add_child(pick)
 		cell.add_child(levels)
 		button.pressed.connect(_toggle_levels.bind(levels))
@@ -178,35 +196,80 @@ func _toggle_levels(levels: Control) -> void:
 		(levels.get_child(0) as Button).grab_focus.call_deferred()
 
 
-## The slot question for data at level: three buttons, each with the skill that sits in that slot now.
-func _ask_slot(data: SkillData, level: int) -> void:
+## The tier question for an active skill at level: its low and high tier, in the slot question's
+## window. A passive skill has one tier and goes straight to the slot question.
+func _ask_tier(data: SkillData, level: int) -> void:
+	var rewards := _rewards()
+	var config := rewards.config if rewards != null else null
+	if data.kind != SkillData.Kind.ACTIVE or config == null:
+		_ask_slot(data, level, -1)
+		return
 	_picked = data
 	_picked_level = level
+	var low := config.tier_of(data.id)
+	# The slot buttons are filled first so the tier row takes the slot row's width: the window keeps
+	# its size from one question to the next.
+	_fill_slots(data)
+	_tiers.custom_minimum_size.x = _slots.get_combined_minimum_size().x
+	_ask_title.text = UiFormat.tr_fmt(&"training.ask_tier", {"name": tr(data.name_key)})
+	for i in _tiers.get_child_count():
+		(_tiers.get_child(i) as Button).text = UiFormat.tr_fmt(&"training.tier", {"tier": _tier_name(low + i)})
+	_slots.hide()
+	_tiers.show()
+	_ask.show()
+	(_tiers.get_child(0) as Button).grab_focus.call_deferred()
+
+
+func _on_tier(index: int) -> void:
+	var rewards := _rewards()
+	if _picked == null or rewards == null or rewards.config == null:
+		return
+	_ask_slot(_picked, _picked_level, rewards.config.tier_of(_picked.id) + index)
+
+
+func _tier_name(tier: int) -> String:
+	var names: Array = RewardConfig.Tier.keys()
+	return names[clampi(tier, 0, names.size() - 1)]
+
+
+## The slot question for data at level: three buttons, each with the skill that sits in that slot now.
+func _ask_slot(data: SkillData, level: int, tier: int) -> void:
+	_picked = data
+	_picked_level = level
+	_picked_tier = tier
+	_tiers.hide()
+	_slots.show()
+	_ask_title.text = UiFormat.tr_fmt(&"training.ask", {"name": tr(data.name_key), "level": level})
+	_fill_slots(data)
+	_ask.show()
+	(_slots.get_child(0) as Button).grab_focus.call_deferred()
+
+
+## Each slot button shows the slot and the skill of data's kind that sits there now.
+func _fill_slots(data: SkillData) -> void:
 	var rewards := _rewards()
 	var group: Array = []
 	if rewards != null:
 		group = rewards.state.active if data.kind == SkillData.Kind.ACTIVE else rewards.state.passive
-	_ask_title.text = UiFormat.tr_fmt(&"training.ask", {"name": tr(data.name_key), "level": level})
 	for i in _slots.get_child_count():
 		var button := _slots.get_child(i) as Button
 		var held: StringName = group[i] if i < group.size() else &""
 		var held_data := rewards.find_card_data(held) if rewards != null and held != &"" else null
-		button.icon = held_data.icon if held_data != null else null
+		button.icon = _plain_icon(held_data)
+		button.queue_redraw()
 		button.add_theme_constant_override(&"icon_max_width", slot_icon_size)
 		var held_text := tr(&"training.empty")
 		if held_data != null:
 			held_text = UiFormat.tr_fmt(&"training.skill_level", {"name": tr(held_data.name_key), "level": rewards.state.get_level(held)})
 		button.text = "%s\n%s" % [UiFormat.tr_fmt(&"training.slot", {"slot": i + 1}), held_text]
 		button.disabled = false
-	_ask.show()
-	(_slots.get_child(0) as Button).grab_focus.call_deferred()
 
 
 func _on_slot(slot: int) -> void:
 	var rewards := _rewards()
 	if _picked == null or rewards == null:
 		return
-	rewards.grant(_picked, slot, _picked_level)
+	rewards.grant(_picked, slot, _picked_level, _picked_tier)
 	_picked = null
 	_close_all()
 
@@ -233,8 +296,42 @@ func _dress(button: Button) -> void:
 	stall.free()
 
 
+## The skill's icon without its drawn ring, or its own icon when it has no plain one.
+func _plain_icon(data: SkillData) -> Texture2D:
+	if data == null:
+		return null
+	return data.icon_plain if data.icon_plain != null else data.icon
+
+
+## Draws a ring over the button's icon, where Button draws it: on the left and centred in height on the
+## board, centred at the top on the slot buttons.
+func _ring_icon(button: Button) -> void:
+	button.draw.connect(func() -> void:
+		if button.icon == null:
+			return
+		var style := button.get_theme_stylebox(&"normal")
+		var content := Rect2(Vector2.ZERO, button.size)
+		if style != null:
+			content = content.grow_individual(-style.get_margin(SIDE_LEFT), -style.get_margin(SIDE_TOP),
+					-style.get_margin(SIDE_RIGHT), -style.get_margin(SIDE_BOTTOM))
+		var icon_size := button.icon.get_size()
+		var widest := button.get_theme_constant(&"icon_max_width")
+		if widest > 0 and icon_size.x > widest:
+			icon_size *= widest / icon_size.x
+		var corner := Vector2(content.position.x, content.position.y + (content.size.y - icon_size.y) * 0.5)
+		if button.icon_alignment == HORIZONTAL_ALIGNMENT_CENTER:
+			corner.x = content.position.x + (content.size.x - icon_size.x) * 0.5
+		if button.vertical_icon_alignment == VERTICAL_ALIGNMENT_TOP:
+			corner.y = content.position.y
+		var half := minf(icon_size.x, icon_size.y) * 0.5
+		var width := half * (icon_ring_outer - icon_ring_inner)
+		var radius := half * (icon_ring_outer + icon_ring_inner) * 0.5
+		button.draw_arc(corner + icon_size * 0.5, radius, 0.0, TAU, 64, icon_ring_color, width, true))
+
+
 func _close_ask() -> void:
 	_picked = null
+	_picked_tier = -1
 	_ask.hide()
 
 
