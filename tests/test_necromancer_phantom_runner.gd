@@ -1,8 +1,8 @@
 extends "res://tests/test_necromancer_boss_runner.gd"
 
 ## Automated runner for the Necromancer's phantoms (same stage as the boss runner):
-## - the combo waits 2 s, then each phantom appears at its own side of the commander, 0.3 s apart,
-##   the last 1 s after the fourth; each shows its claw box as a warning before it strikes
+## - the combo waits 2 s, then the phantoms appear at their own sides of the commander in a 2-2-1 beat
+##   (0.2 s within a pair, 1 s between the pairs, then 1 s); each shows its claw box as a warning before it strikes
 ## - four light hits, then the heavy one; every phantom is gone once its move is over
 ## - phantoms are 1.3 times the size of the bosses they copy and take no hits
 ## - the slam: quick and small (4 m) on a close commander, slow and wide (8 m) farther, pushing the
@@ -27,6 +27,8 @@ func _ready() -> void:
 	await test_p7_cooldowns()
 	await test_p8_freed_phantom_mid_move()
 	await test_p9_phantoms_are_bigger()
+	await test_p10_heavy_warning_covers_hitbox()
+	await test_p11_first_pair_slower()
 
 	print("=======================================================")
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -45,7 +47,7 @@ func test_p1_combo_phantoms_around_commander() -> void:
 	assert_eq(_live_count(&"necro_phantom"), 0, "P1 no phantom during the 2 s windup")
 	var spots: Array[Vector3] = []
 	var seen := {}
-	for i in 180:
+	for i in 240:
 		boss._physics_process(STEP)
 		for p in get_tree().get_nodes_in_group(&"necro_phantom"):
 			if not seen.has(p.get_instance_id()) and is_instance_valid(p):
@@ -80,13 +82,18 @@ func test_p2_four_light_then_heavy() -> void:
 			break
 	var light := boss._scale_attack_damage(d.combo_light_damage)
 	var heavy := boss._scale_attack_damage(d.combo_heavy_damage)
-	assert_eq(hits.size(), 5, "P2 five combo hits land")
+	assert_eq(hits.map(func(h): return h[1]), [light, light, light, light, heavy], "P2 four light hits, then the heavy one")
 	if hits.size() == 5:
-		assert_eq(hits.map(func(h): return h[1]), [light, light, light, light, heavy], "P2 four light hits, then the heavy one")
-		var gaps := [hits[1][0] - hits[0][0], hits[2][0] - hits[1][0], hits[3][0] - hits[2][0]]
-		assert_true(gaps.all(func(g): return absf(g - d.combo_interval) < 0.05), "P2 light hits 0.3 s apart (%s)" % str(gaps))
-		var last_gap: float = hits[4][0] - hits[3][0]
-		assert_true(absf(last_gap - d.combo_heavy_delay) < 0.05, "P2 the heavy one 1 s after (%.2f)" % last_gap)
+		var gaps := []
+		for k in range(1, 5):
+			gaps.append(snappedf(hits[k][0] - hits[k - 1][0], 0.01))
+		# The first pair strikes combo_hit_lead / combo_first_pair_speed after it appears, the rest combo_hit_lead.
+		var slow_lead := d.combo_hit_lead / d.combo_first_pair_speed
+		var want := [d.combo_pair_inner_delay, d.combo_pair_delay - slow_lead + d.combo_hit_lead, d.combo_pair_inner_delay, d.combo_heavy_delay]
+		var ok := true
+		for k in 4:
+			ok = ok and absf(gaps[k] - want[k]) < 0.05
+		assert_true(ok, "P2 a 2-2-1 beat with a slower first pair (%s)" % str(gaps))
 	_clear(boss)
 
 
@@ -191,6 +198,44 @@ func test_p9_phantoms_are_bigger() -> void:
 	model = phantom.get_child(0) as Node3D
 	assert_true(is_equal_approx(model.scale.x, Necromancer.CENTIPEDE_DATA.model_scale * d.phantom_scale_mult),
 			"P9 a Centipede phantom is 1.3 times the Centipede")
+	_clear(boss)
+
+
+## The heavy claw box is wider than it is long: its warning must show its full width, not be cut
+## to a square.
+func test_p10_heavy_warning_covers_hitbox() -> void:
+	var fx: Node = (load("res://art/vfx/telegraph_fx_manager.gd") as Script).new()
+	add_child(fx)
+	var boss := await _spawn_boss()
+	var d := boss._nd()
+	_place_commander(Vector3(0, 0, 6))
+	boss.start_action(NecromancerBrain.PHANTOM_COMBO)
+	_step(boss, d.combo_windup + d.combo_pair_inner_delay * 2.0 + d.combo_pair_delay + d.combo_heavy_delay + 0.02)
+	var heavy: Array = _shapes[_shapes.size() - 1] if not _shapes.is_empty() else []
+	var drawn: MeshInstance3D = fx.get_child(fx.get_child_count() - 1) if fx.get_child_count() > 0 else null
+	var plane := drawn.mesh as PlaneMesh if drawn != null else null
+	assert_true(heavy.size() > 0 and heavy[4] > heavy[2] * 2.0, "P10 the heavy box is wider than it is long")
+	assert_true(plane != null and plane.size.x >= heavy[4], "P10 its warning is drawn the full width (%.1f m plane, %.1f m box)" % [plane.size.x if plane else 0.0, heavy[4] if heavy.size() > 0 else 0.0])
+	fx.queue_free()
+	_clear(boss)
+
+
+func test_p11_first_pair_slower() -> void:
+	var boss := await _spawn_boss()
+	var d := boss._nd()
+	_place_commander(Vector3(0, 0, 6))
+	boss.start_action(NecromancerBrain.PHANTOM_COMBO)
+	var speeds := {}
+	for i in 360:
+		boss._physics_process(STEP)
+		for hit in boss._phantom_live:
+			speeds[int(hit.ghost)] = float(hit.speed)
+		if speeds.size() >= 4:
+			break
+	# Phantoms 0 and 2 both swing LA1, 1 and 3 both LA2: the first pair's clip runs at 60%.
+	assert_true(speeds.size() >= 4 and is_equal_approx(speeds[0], speeds[2] * d.combo_first_pair_speed)
+			and is_equal_approx(speeds[1], speeds[3] * d.combo_first_pair_speed),
+			"P11 the first pair plays at 60%% of the second pair's speed (%s)" % str(speeds))
 	_clear(boss)
 
 
