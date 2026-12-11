@@ -36,6 +36,8 @@ class Situation extends RefCounted:
 	## Seconds since the boss or one of its phantoms last hurt the commander.
 	var no_hit_time: float = 0.0
 	var summons_alive: int = 0
+	## Seconds in a row the commander has stayed in the Fortress quarter (0 outside).
+	var town_time: float = 0.0
 	## Rising into stage 2 or holding the last shield: the boss does nothing else.
 	var holding: bool = false
 	## Damage taken in the last few seconds, as a share of max HP.
@@ -76,12 +78,14 @@ static func score_all(s: Situation, d: NecromancerBossData) -> Dictionary:
 	# The big laser goes at the Fortress, so it does not need a commander to aim at.
 	scores[BIG_LASER] = d.weight_big_laser * stage2 * _g(NecromancerRules.big_laser_ready(s.time_alive, s.no_hit_time, s.cd_big_laser, d))
 	if not s.commander_valid:
+		# Hiding in town for too long brings the meteors down on the Fortress.
+		scores[METEOR] = d.weight_meteor * _g(s.cd_meteor <= 0.0 and s.town_time >= d.meteor_town_delay)
 		return scores
 	var close := s.dist < d.teleport_trigger_range
 	var phantom := _g(s.cd_phantom <= 0.0)
 	scores[TELEPORT] = d.weight_teleport * _g(close and s.cd_teleport <= 0.0)
-	# The pull reaches vortex_radius: it scores more the nearer the commander is to that edge.
-	scores[VORTEX] = d.weight_vortex * _g(s.cd_vortex <= 0.0 and s.dist <= d.vortex_radius) * _ramp(s.dist, d.keep_range_min - 2.0, d.vortex_radius)
+	# Both answer a commander that comes close; the vortex wins when it is ready.
+	scores[VORTEX] = d.weight_vortex * _g(s.cd_vortex <= 0.0 and s.dist < d.vortex_trigger_range)
 	scores[REPOSITION] = d.weight_reposition * _g(not close and s.cd_reposition <= 0.0) * clampf(
 			_ramp(d.keep_range_min - s.dist, 0.0, 2.0) + _ramp(s.dist - d.keep_range_max, 0.0, 2.0), 0.0, 1.0)
 	scores[SUMMON] = d.weight_summon * _g(s.cd_summon <= 0.0 and NecromancerRules.summon_count(s.summons_alive, d) > 0) \

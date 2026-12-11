@@ -48,6 +48,8 @@ var stage: int = 1
 var time_alive: float = 0.0
 ## Seconds since the boss or one of its phantoms last hurt the commander.
 var no_hit_time: float = 0.0
+## Seconds in a row the commander has stayed in the Fortress quarter (0 outside).
+var town_time: float = 0.0
 var revive_step: ReviveStep = ReviveStep.NONE
 var last_stand_used: bool = false
 ## Game seconds left of the last shield; the shock waves start when it reaches 0.
@@ -324,6 +326,8 @@ func _tick_revive(delta: float) -> void:
 				if model != null:
 					model.position.y = d.revive_descent_height
 				_set_model_visible(true)
+				# Back from the portal: the Knight's undying glow until it stands on the ground.
+				_set_model_flag(&"set_invulnerable", true)
 				_play(CLIP_CAST_LONG)
 				_open_revive_portal()
 				_column_spots.clear()
@@ -357,6 +361,7 @@ func _tick_revive(delta: float) -> void:
 					model.position.y = 0.0
 				collision_layer = _saved_layer
 				revive_step = ReviveStep.NONE
+				_set_model_flag(&"set_invulnerable", false)
 				_play(CLIP_IDLE)
 
 
@@ -483,6 +488,7 @@ func build_situation() -> NecromancerBrain.Situation:
 	s.phase = stage
 	s.time_alive = time_alive
 	s.no_hit_time = no_hit_time
+	s.town_time = town_time
 	s.holding = is_holding()
 	s.summons_alive = summons_alive()
 	var recent := 0.0
@@ -620,6 +626,11 @@ func _wander(_delta: float) -> bool:
 
 
 func _tick_clocks(delta: float) -> void:
+	var cmd := get_tree().get_first_node_in_group(&"commander")
+	if cmd != null and cmd.has_method(&"is_in_town") and cmd.is_in_town():
+		town_time += delta
+	else:
+		town_time = 0.0
 	for action in cooldowns:
 		cooldowns[action] = maxf(0.0, float(cooldowns[action]) - delta)
 	if shield_left > 0.0:
@@ -1052,11 +1063,18 @@ func _start_shield() -> void:
 ## Portals open upright at random over the boss's head; after the windup the rocks fly one after another,
 ## meteor_interval apart. Each rock picks its ring only as it leaves: the commander's spot then (the
 ## later rocks scattered around it), and its warning ring shows from that moment until it lands.
+## A commander that hides in the Fortress quarter past meteor_town_delay gets the rocks on the Fortress.
 func _start_meteor() -> void:
 	var d := _nd()
+	var fortress: Node3D = null
 	if _get_valid_commander() == null:
-		_finish_action()
-		return
+		fortress = _fortress() if town_time >= d.meteor_town_delay else null
+		if fortress == null:
+			_finish_action()
+			return
+		var to_fortress := fortress.global_position - global_position
+		if Vector2(to_fortress.x, to_fortress.z).length_squared() > 0.0001:
+			rotation.y = atan2(to_fortress.x, to_fortress.z)
 	var count := d.meteor_count_phase2 if stage >= 2 else d.meteor_count
 	var interval := d.meteor_interval_phase2 if stage >= 2 else d.meteor_interval
 	var portals: Array = []
@@ -1070,7 +1088,7 @@ func _start_meteor() -> void:
 				black_hole_material, rock_material)
 		meteor.grow_distance = d.meteor_grow_distance
 		meteor.aim_fn = func() -> Vector3:
-			var t := _get_valid_commander()
+			var t: Node3D = fortress if fortress != null and is_instance_valid(fortress) else _get_valid_commander()
 			var at := t.global_position if t != null else global_position + _facing() * d.keep_range_min
 			at.y = global_position.y
 			return at
@@ -1083,6 +1101,10 @@ func _start_meteor() -> void:
 			return target
 		meteor.on_land = func(centre: Vector3, radius: float) -> void:
 			_report_ring(&"meteor", centre, radius)
+			if fortress != null:
+				if is_instance_valid(fortress) and fortress.has_method(&"take_damage"):
+					fortress.take_damage(DamageInfo.new(_scale_attack_damage(d.meteor_damage), Enums.DamageType.MAGIC, self))
+				return
 			var t := _get_valid_commander()
 			if t != null and Vector2(t.global_position.x - centre.x, t.global_position.z - centre.z).length() <= radius:
 				deal_commander_damage(t, DamageInfo.new(_scale_attack_damage(d.meteor_damage), Enums.DamageType.MAGIC, self))

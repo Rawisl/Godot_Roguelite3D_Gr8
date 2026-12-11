@@ -101,6 +101,9 @@ extends BossData
 ## A rock comes out of its portal small and grows to full size over its first this many metres.
 @export var meteor_grow_distance: float = 2.0
 @export var meteor_cooldown: float = 10.0
+## A commander hiding in the Fortress quarter longer than this brings the meteors down on the Fortress
+## instead (each rock that lands hurts it by meteor_damage).
+@export var meteor_town_delay: float = 10.0
 
 @export_group("Star Rain")
 ## Windup before the big orb starts throwing stars; the cast then lasts star_channel_time.
@@ -152,6 +155,9 @@ extends BossData
 @export var teleport_cooldown_phase2_mult: float = 0.5
 
 @export_group("Vortex")
+## A close-range move like the black hole: only on a commander closer than this, and the brain
+## prefers it to the black hole when both are ready.
+@export var vortex_trigger_range: float = 4.0
 @export var vortex_windup: float = 1.5
 ## The pull reaches a commander inside this radius around the boss; the ring shows it over the windup.
 @export var vortex_radius: float = 10.0
@@ -166,7 +172,7 @@ extends BossData
 ## later the boss calls the wide Bulwark phantom slam, whatever the slam's cooldown. In stage 1 the
 ## vortex only pulls.
 @export var vortex_slam_delay: float = 0.25
-@export var vortex_cooldown: float = 12.0
+@export var vortex_cooldown: float = 45.0
 
 @export_group("Poison Cloud")
 ## Windup: a ring shows where the cloud gathers, on the commander's spot as the cast starts.
@@ -331,5 +337,5 @@ extends BossData
 @export var weight_poison_cloud: float = 1.0
 @export var weight_phantom_slam: float = 1.2
 @export var weight_teleport: float = 10.0
-@export var weight_vortex: float = 1.6
+@export var weight_vortex: float = 12.0
 @export var weight_reposition: float = 2.0

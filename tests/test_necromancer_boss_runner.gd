@@ -132,6 +132,7 @@ func _ready() -> void:
 	await test_n25_stage_change_sequence()
 	await test_n25b_no_columns_while_in_town()
 	await test_n26_every_move_has_windup_and_cooldown()
+	await test_n30_meteors_on_the_fortress_when_hiding()
 	await test_n28_stage_2_variants()
 	await test_n29_wanders_between_moves()
 
@@ -668,6 +669,8 @@ func test_n25_stage_change_sequence() -> void:
 	var died_at := boss.global_position
 	_step(boss, d.revive_hidden_time)
 	assert_eq(boss.revive_step, Necromancer.ReviveStep.DESCENT, "N25 0.5 s later it comes back")
+	var glow_node: Node = boss.get_node("Model").get_child(0)
+	assert_true(glow_node.has_method(&"is_invulnerable") and glow_node.is_invulnerable(), "N25 glowing like an undying Knight while it comes back")
 	assert_true(_flat(boss.global_position, died_at) < 0.01, "N25 where it fell")
 	assert_eq(boss.anim_player.current_animation, String(Necromancer.CLIP_CAST_LONG), "N25 casting as it comes down")
 	var portals := boss._spells.filter(func(s): return s is NecroRing and (s as Node3D).global_position.y > d.revive_descent_height)
@@ -728,6 +731,7 @@ func test_n25_stage_change_sequence() -> void:
 	assert_eq(landing_at, ceili(d.revive_column_count * d.revive_land_share), "N25 it sinks to the ground once 70% of the columns are out")
 	assert_true(not rose, "N25 it keeps coming down, never rising")
 	assert_eq(boss.revive_step, Necromancer.ReviveStep.NONE, "N25 then the fight goes on")
+	assert_true(not glow_node.is_invulnerable(), "N25 the glow ends as it lands")
 	assert_true(absf(model.position.y) < 0.01, "N25 standing on the ground")
 	_clear(boss)
 
@@ -823,6 +827,32 @@ func test_n29_wanders_between_moves() -> void:
 	boss.ai_moves = false
 	boss._physics_process(STEP)
 	assert_true(Vector2(boss.velocity.x, boss.velocity.z).length() < 0.01, "N29 not with moves off")
+	_clear(boss)
+
+
+func test_n30_meteors_on_the_fortress_when_hiding() -> void:
+	var boss := await _spawn_boss()
+	var d := boss._nd()
+	_block_all_but(boss, [NecromancerBrain.METEOR])
+	_fortress.health.hp = _fortress.health.max_hp
+	_commander.in_town = true
+	_step(boss, d.meteor_town_delay - 0.5)
+	assert_eq(boss.current_action, &"", "N30 nothing while the commander has been in town under 10 s")
+	_step(boss, 1.0)
+	assert_eq(boss.current_action, NecromancerBrain.METEOR, "N30 past 10 s in town, meteors")
+	var rocks := boss._spells.filter(func(sp): return sp is NecroMeteor)
+	var far := 0.0
+	_step(boss, d.meteor_windup + 0.05)
+	for r in rocks:
+		if is_instance_valid(r) and r.is_flying():
+			far = _flat(r.target, _fortress.global_position)
+	assert_true(rocks.size() > 0 and far <= d.meteor_scatter + 0.01, "N30 aimed at the Fortress")
+	boss.brain_enabled = false
+	_step(boss, 6.0)
+	assert_true(_fortress.health.hp < _fortress.health.max_hp, "N30 and they hurt it")
+	_commander.in_town = false
+	boss._tick_clocks(STEP)
+	assert_eq(boss.town_time, 0.0, "N30 the clock resets once the commander comes out")
 	_clear(boss)
 
 

@@ -36,6 +36,7 @@ func _ready() -> void:
 	test_b6_cooldowns_gate()
 	test_b7_same_seed_same_choice()
 	test_b8_stage_2_moves()
+	test_b9_meteors_on_a_hiding_commander()
 
 	print("=======================================================")
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -142,17 +143,16 @@ func test_b2_big_laser_wins_when_ready() -> void:
 func test_b3_close_commander_teleports() -> void:
 	var s := _ready_situation()
 	s.dist = 3.0
+	s.cd_vortex = 10.0
 	assert_eq(NecromancerBrain.decide(s, NECRO_DATA, _seeded_roll(1)), NecromancerBrain.TELEPORT, "B3 teleport under 4 m")
 
 
 func test_b4_far_commander_vortex_scores() -> void:
 	var s := _ready_situation()
-	s.dist = 9.0
-	assert_true(NecromancerBrain.score_all(s, NECRO_DATA)[NecromancerBrain.VORTEX] > 0.0, "B4 the vortex scores near its 10 m reach")
-	s.dist = 11.0
-	assert_eq(NecromancerBrain.score_all(s, NECRO_DATA)[NecromancerBrain.VORTEX], 0.0, "B4 no vortex past its 10 m reach")
-	s.dist = 5.0
-	assert_eq(NecromancerBrain.score_all(s, NECRO_DATA)[NecromancerBrain.VORTEX], 0.0, "B4 no vortex on a close commander")
+	s.dist = 3.0
+	assert_eq(NecromancerBrain.decide(s, NECRO_DATA, _seeded_roll(1)), NecromancerBrain.VORTEX, "B4 a close commander gets the vortex before the black hole")
+	s.dist = 6.0
+	assert_eq(NecromancerBrain.score_all(s, NECRO_DATA)[NecromancerBrain.VORTEX], 0.0, "B4 no vortex once it is not close")
 
 
 func test_b5_summon_respects_cap() -> void:
@@ -188,6 +188,15 @@ func test_b8_stage_2_moves() -> void:
 	s.phase = 2
 	sc = NecromancerBrain.score_all(s, NECRO_DATA)
 	assert_true(sc[NecromancerBrain.PHANTOM_COMBO] > 0.0 and sc[NecromancerBrain.BIG_LASER] > 0.0, "B8 both in stage 2")
+
+
+func test_b9_meteors_on_a_hiding_commander() -> void:
+	var s := _ready_situation()
+	s.commander_valid = false
+	s.town_time = 9.0
+	assert_eq(NecromancerBrain.decide(s, NECRO_DATA, _seeded_roll(1)), &"", "B9 nothing before 10 s in town")
+	s.town_time = 10.5
+	assert_eq(NecromancerBrain.decide(s, NECRO_DATA, _seeded_roll(1)), NecromancerBrain.METEOR, "B9 meteors after 10 s in town")
 
 
 func test_b7_same_seed_same_choice() -> void:

@@ -4,8 +4,10 @@
 [ext_resource type="AnimationLibrary" uid="uid://cxakfu6km2wxl" path="res://contents/assets/characters/additional animations/Animations/gltf/Rig_Medium/Rig_Medium_General.glb" id="2_sqnu6"]
 [ext_resource type="AnimationLibrary" uid="uid://b46gkfvyibuc6" path="res://contents/assets/characters/additional animations/Animations/gltf/Rig_Medium/Rig_Medium_MovementBasic.glb" id="3_3nv8h"]
 [ext_resource type="AnimationLibrary" uid="uid://c63mxs8l5dr14" path="res://contents/assets/characters/additional animations/Animations/gltf/Rig_Medium/Rig_Medium_CombatRanged.glb" id="4_e6ob7"]
+[ext_resource type="Script" path="res://art/characters/knight_model.gd" id="5_glow"]
 
 [node name="NecromancerModel" type="Node3D" unique_id=1115359063]
+script = ExtResource("5_glow")
 
 [node name="Necromancer" parent="." unique_id=1840972823 instance=ExtResource("1_ndxht")]
 
