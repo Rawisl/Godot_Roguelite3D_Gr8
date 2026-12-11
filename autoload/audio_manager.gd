@@ -23,6 +23,7 @@ extends Node
 ## - Stings: victory_sting when the victory panel shows, then the track of the wave state the run
 ##   is in; lose_sting at RunEnd, or endless_end_sting when the run had already passed the victory
 ##   wave. Waves follow on without a summary, so no sting plays between them.
+## - Skill sounds are played by the SkillSfx child, fitted to each skill's length.
 ## - Leaving the Hazard Trial room goes back to the track of the wave state still running.
 ##
 ## Settings keys on EventBus.settings_changed: volume_master, volume_music, volume_sfx and
@@ -151,6 +152,8 @@ func _ready() -> void:
 	_last_real = TimeManager.real_time
 	_apply_buses()
 	EventBus.sfx_requested.connect(_on_sfx_requested)
+	if not _silent:
+		add_child(preload("res://audio/skill_sfx.gd").new())
 	EventBus.pause_changed.connect(_on_pause_changed)
 	EventBus.state_changed.connect(_on_wave_state_changed.unbind(1))
 	EventBus.hazard_trial_entered.connect(_on_hazard_trial_entered)
