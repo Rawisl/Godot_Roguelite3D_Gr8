@@ -17,7 +17,7 @@ const AIM_TRAVEL := 112.0
 const AIM_DEAD_ZONE := 0.3
 
 var _cry := Vector2.ZERO
-## The interact button: where it sits and its phone.interact.* label (empty while hidden).
+## The gate button: where it sits and its phone.interact.* label (empty while hidden).
 var _interact := Vector2.ZERO
 var _interact_label: StringName = &""
 var _aim_slot := -1
@@ -25,7 +25,8 @@ var _aim_origin := Vector2.ZERO
 var _aim_drag := Vector2.ZERO
 ## The held skill's reach and area, and the enemy a tap would aim at (picked as the finger lands).
 var _aim: SkillAim
-var _aim_target: Node3D
+## Where the picked enemy stood when the button went down: the aim stays there until the finger moves.
+var _aim_fixed := Vector3.INF
 ## True once the finger moved past the dead zone: the skill then goes where the finger points.
 ## A slip in the first CommanderInput.AIM_GRACE seconds does not count.
 var _aim_moved := false
@@ -116,6 +117,8 @@ func _ready() -> void:
 
 ## Toasts are smaller on a phone: they sit by the corner buttons instead of over the fight.
 var toast_scale := 0.9
+## Share of the screen width the status plate (health, gold, mithril) takes in landscape.
+var status_share := 0.27
 
 func _layout() -> void:
 	_reset()
@@ -154,7 +157,8 @@ func _layout() -> void:
 	# Same disc size as pause and the character button: 47 px radius at _factor 1.
 	_place($"../SpeedButtons", _more - Vector2(1.02 * unit, 0), 94.0 * _factor)
 	_place($"../HazardHud", _pause + Vector2(0, unit), 0.82 * unit)
-	var status_ratio := area.size.x * (0.49 if portrait else 0.215) / 529.0
+	# Wider than its share on PC so the health, gold and mithril numbers read on a small screen.
+	var status_ratio := area.size.x * (0.49 if portrait else status_share) / 529.0
 	for part: Control in _status_layout:
 		var original := _status_layout[part]
 		part.scale = original.get_scale() * status_ratio
@@ -511,7 +515,8 @@ func _reset() -> void:
 	_fingers.clear()
 	queue_redraw()
 
-## Shows the interact button by a gate or a stall; one tap on it walks through or opens the stall.
+## Shows the interact button by a gate; one tap on it walks through. A stall is opened by tapping
+## the stall itself (TownStallPrompt), so it gets no button.
 func _process(_delta: float) -> void:
 	if _aim_slot >= 0:
 		_show_aim()
@@ -522,23 +527,25 @@ func _process(_delta: float) -> void:
 
 
 ## A skill button pressed: the nearest enemy in reach is picked at once (in front of the commander
-## first, then behind it), and the marker shows the skill's reach and where it would land. Nothing
+## first, then behind it), its spot is kept, and the marker shows the skill's reach and where it would land. Nothing
 ## is cast until the finger lifts.
 func _start_aim() -> void:
 	_aim_moved = false
 	_aim_since = TimeManager.real_time
-	_aim_target = null
+	_aim_fixed = Vector3.INF
 	var commander := _commander()
 	_aim = SkillAim.of(commander.skill_runner, _aim_slot) if commander != null else null
 	if _aim != null:
-		_aim_target = _aim.pick_target(commander, commander.aim_dir)
+		var target := _aim.pick_target(commander, commander.aim_dir)
+		if target != null:
+			_aim_fixed = target.global_position
 	_show_aim()
 
 
 func _end_aim() -> void:
 	_aim_slot = -1
 	_aim = null
-	_aim_target = null
+	_aim_fixed = Vector3.INF
 	_aim_moved = false
 	var marker := _marker()
 	if marker != null:
@@ -561,14 +568,14 @@ func _aim_spot() -> Variant:
 		var forward := COMMANDER.flat_forward(camera.global_basis)
 		var way := (forward.cross(Vector3.UP) * axis.x - forward * axis.y).normalized()
 		wish = from + way * axis.length() * _aim.reach
-	elif is_instance_valid(_aim_target) and _aim_target.call(&"can_be_targeted"):
-		wish = _aim_target.global_position
+	elif _aim_fixed.is_finite():
+		wish = _aim_fixed
 	else:
 		return null
 	return _aim.landing(commander.skill_runner.get_skill_id(_aim_slot), commander, wish, commander.aim_dir)
 
 
-## The marker follows the finger, or the picked enemy while the finger holds still. With nothing
+## The marker follows the finger, or stays where the picked enemy stood while the finger holds still. With nothing
 ## in reach it greys out where the skill would go ahead of the commander.
 func _show_aim() -> void:
 	var marker := _marker()
@@ -591,13 +598,10 @@ func _marker() -> SkillAimMarker:
 	return get_tree().get_first_node_in_group(&"skill_aim_marker") as SkillAimMarker
 
 
-## The label of what tapping the button would do now, empty when there is nothing in reach.
+## The label of what tapping the button would do now, empty when there is no gate in reach.
 func _interact_now() -> StringName:
 	if not is_visible_in_tree() or TimeManager.is_paused or ScreenManager.has_dialog():
 		return &""
-	var stall := get_node_or_null(^"../TownStallPrompt")
-	if stall != null and stall.call(&"can_interact"):
-		return &"phone.interact.stall"
 	var gate := get_node_or_null(^"../TownGatePrompt")
 	if gate != null and gate.call(&"can_interact"):
 		return gate.call(&"interact_label")

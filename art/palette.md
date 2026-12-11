@@ -777,3 +777,20 @@ Nền bảng dùng lại `status_plate` (`#3F342C`, viền `#F7E4BF`); nút chí
 | revive_card | nền `#1E1840`, rê chuột và đã chọn `#272052`, viền `#D67E28` / `#FFB534` | Thẻ buff hồi sinh | `revive_card.tscn` |
 | revive_shade | xám 85%, sáng 55%, mép `#0A0406` độ đục 0,85 | Lớp làm xám thế giới khi chỉ huy gục | `revive_shade.gdshader` |
 | boot_status_text | `#A8A8A8`, cỡ 28 | Dòng trạng thái dưới thanh tải màn boot (cùng giá trị trong `export_templates/game_web.html`) | `boot.tscn` (`StatusLabel`) |
+
+## Bảng Hướng dẫn, thẻ bài học và bàn tay chỉ
+
+Thẻ bài học dùng lại `status_plate` (`#3F342C`), viền vàng `#C99A3D` (rê chuột `#FFEDB8`), chữ số bài `#E8C25A`, chữ mô tả `#F2EFE6`. Hộp xác nhận dùng lại hộp gỗ của thông báo mở phòng tập. Màu mới:
+
+| Tên | Hex | Dùng cho | Chỗ chỉnh |
+| --- | --- | --- | --- |
+| lesson_required_tag | `#C4302B`, chữ `#FFF7E6` | Nhãn "Bắt buộc" trên thẻ bài 1 | `lesson_card.tscn` (`tag`) |
+| lesson_learned | `#8FCF6E` | Dòng "✓ Đã học" trên thẻ | `lesson_card.gd` (`learned_color`) |
+| lesson_waiting | `#A9A79F` | Dòng "Chưa học" trên thẻ | `lesson_card.gd` (`waiting_color`) |
+| hand_pointer | thân `#FFF6E2`, viền `#2A1D14` | Bàn tay chỉ chỗ cần bấm trong bài học và ở menu | `ui/icons/hand_pointer.svg` |
+
+## Vòng chạm sạp trên điện thoại
+
+| Tên | Hex | Dùng cho | Chỗ chỉnh |
+| --- | --- | --- | --- |
+| stall_tap_ring | `#FFC83D` (dùng lại `gold`), quầng trong 22% | Vòng vàng nằm dưới đất quanh cửa hàng / lò rèn khi đứng đủ gần trên điện thoại, cứ nở ra rồi thu lại (nhịp 3.4), báo là chạm vào sạp để mở | `ui/hud/parts/town_markers.gd` (`TAP_RING_SHADER`, `TAP_RING_MARGIN`) |

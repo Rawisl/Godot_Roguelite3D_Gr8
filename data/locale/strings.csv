@@ -3,9 +3,8 @@ hud.wave,Wave
 hud.gold,Vàng
 hud.cast_bar,Thi triển
 menu.play,Chơi
-menu.replay_tutorial,Chơi lại hướng dẫn
 menu.training,Phòng tập
-menu.training_locked,Mở sau khi hoàn thành hướng dẫn.
+menu.training_locked,Mở sau khi học xong Bài 1 trong Hướng dẫn.
 training.unlocked.title,Đã mở Phòng tập
 training.unlocked.body,"Phòng tập đã được mở ở menu chính. Hãy dùng phòng tập để luyện kỹ năng: chọn kỹ năng bất kỳ, đặt vào ô và thử lên bia xương.
 
@@ -483,7 +482,7 @@ dialog.save_too_new.note,"Bản lưu được giữ nguyên, không bị ghi đ�
 tutorial.title,Hướng dẫn
 tutorial.step,Bước {n}/{total}
 tutorial.remind,(Nhắc lại)
-tutorial.skip,Bỏ qua hướng dẫn
+tutorial.skip,Thoát bài học
 tutorial.build.action,Xây trụ rồi bắt đầu đợt 1
 tutorial.build.where,"Bấm vào ô sáng trên tường để xây trụ.\nXây miễn phí, chỉ trước đợt 1.\nXây xong thì bấm nút bắt đầu ở trên."
 tutorial.fight.action,Tự tay hạ một kẻ địch
@@ -542,11 +541,7 @@ tutorial.key.smithy,Mở lò rèn
 tutorial.key.repair_one,Bấm +10 độ bền
 tutorial.key.repair_all,Bấm Sửa toàn bộ
 tutorial.key.speed,Đổi tốc độ
-tutorial.done.title,Hoàn thành hướng dẫn
-tutorial.done.body,"Bạn đã nắm đủ cách chơi.\nTrận chính bắt đầu lại từ đợt 1.\nThành, vàng và kỹ năng đều làm mới."
-tutorial.done.go,Vào trận chính
-tutorial.done.go_menu,Về menu chính
-tutorial.done.body_replay,"Bạn đã ôn lại đủ cách chơi.\nBấm nút dưới để quay về menu chính."
+tutorial.done.title,Hoàn thành bài học
 tutorial.done.keys,Phím tắt nên nhớ
 tutorial.key.move,Di chuyển
 tutorial.key.attack,Chém
@@ -1429,7 +1424,7 @@ phone.hint.skill,"Chạm ngăn ở cạnh dưới màn hình rồi chọn một 
 phone.hint.use_skill,"Kỹ năng vừa mua nằm quanh nút kiếm.\nChạm ô kỹ năng để tung vào quân gần nhất trong tầm.\nGiữ rồi kéo để chọn điểm rơi, thả tay để tung.\nDùng xong phải chờ hồi chiêu."
 phone.hint.view_stats,"Kỹ năng bị động và thẻ chỉ số không cần bấm.\nChúng tự tăng máu, sát thương hay tốc độ.\nChạm ảnh chỉ huy để mở bảng nhân vật.\nXem xong thì đóng bảng lại."
 phone.hint.town,Đi tới cổng thành.\nChạm nút Vào chợ để vào khu chợ.
-phone.hint.stalls,"Tới sạp hàng hoặc lò rèn, chạm nút Mở sạp.\nMở bên nào thì làm xong bên đó mới đóng được."
+phone.hint.stalls,"Tới gần sạp hàng hoặc lò rèn. Khi vòng vàng nhấp nháy quanh nó, chạm vào nó để mở.\nMở bên nào thì làm xong bên đó mới đóng được."
 phone.hint.buy_potion,Chạm Mua ở dòng Bình máu.
 phone.hint.buy_scroll,Chạm Mua ở dòng Cuộn dịch chuyển trong sạp.
 phone.hint.repair_small,"Bạn vừa nhận Xích Tiêu Kiếm của boss, mất 4 độ bền.\nVũ khí của boss mòn dần mỗi lần chỉ huy hạ địch.\nChạm +10 độ bền.\nMất dưới 10 thì 1 Mithril là sửa đầy."
@@ -1441,9 +1436,9 @@ phone.hint.use_scroll,"Chỉ huy đã được đưa ra ngoài thành.\nChạm �
 phone.hint.use_scroll_inside,"Cuộn chỉ niệm được ngoài thành.\nRa khỏi cổng trước, rồi mới chạm ô cuộn."
 phone.interact.enter,Vào chợ
 phone.interact.leave,Ra trận
-phone.interact.stall,Mở sạp
+phone.interact.tap_stall,Chạm vào {name}
 phone.interact.tap,Chạm nút {button}
-phone.skip,Bỏ qua
+phone.skip,Thoát bài
 shop.fox_stall,Gian hàng của cáo
 shop.prev_stall,Gian trước
 shop.next_stall,Gian sau
@@ -1463,3 +1458,47 @@ boot.status.loading,Đang nạp tài nguyên
 boot.status.compiling,Đang biên dịch
 boot.status.shading,Đang đổ bóng
 boot.status.post_processing,Xử lý hậu kỳ
+menu.tutorial,Hướng dẫn
+menu.play_locked,Hãy học xong Bài 1 trong Hướng dẫn trước khi vào trận.
+tutorial.done.body_lesson,Bạn đã học xong bài «{lesson}»: {learned}.\nQuay lại bảng Hướng dẫn để học bài tiếp theo.
+tutorial.done.go_board,Về bảng Hướng dẫn
+tutorial.board.title,Hướng dẫn
+tutorial.board.lead_first,Bài 1 là bài bắt buộc: học xong mới vào trận được. Các bài sau học lúc nào cũng được.
+tutorial.board.lead,Chọn một bài để học hoặc ôn lại. Lướt ngang để xem các bài khác.
+tutorial.board.number,Bài {n}
+tutorial.board.required,Bắt buộc
+tutorial.board.learned,✓ Đã học
+tutorial.board.not_learned,Chưa học
+tutorial.board.confirm_title,Học bài này?
+tutorial.board.confirm_body,"Chắc chắn học bài «{lesson}»?\nTrong lúc học, nút Thoát bài học đưa bạn về đây bất cứ lúc nào."
+tutorial.board.confirm_yes,Học ngay
+tutorial.board.confirm_no,Để sau
+tutorial.lesson.why,Vì sao cần học
+tutorial.lesson.how,Cách làm
+tutorial.lesson.practice,Thực hành
+tutorial.lesson.kicker,Bài {n}
+tutorial.lesson.kicker_required,Bài {n} · Bắt buộc
+tutorial.lesson.basics.title,Nhập môn
+tutorial.lesson.basics.desc,"Xây trụ, mở wave, tự tay hạ quái, rồi lấy và dùng kỹ năng đầu tiên."
+tutorial.lesson.basics.why,"Quái theo đường tiến vào thành. Trụ tự bắn quái đi ngang qua, còn cáo chỉ huy phải ra tay dọn những con lọt lưới. Kỹ năng giúp cáo đánh mạnh và rộng hơn."
+tutorial.lesson.basics.how,"Bấm vào ô trống trên tường để đặt trụ, rồi bấm nút mở wave. Đi bằng {move}, bấm chuột trái để chém. Mở ngăn kéo bài ở đáy màn hình để lấy kỹ năng, rồi giữ {skills} để ngắm và thả ra để dùng."
+phone.tutorial.lesson.basics.how,"Chạm ô trống trên tường để đặt trụ, rồi chạm nút mở wave. Kéo cần bên trái để đi, chạm nút kiếm để chém. Mở ngăn kéo bài ở đáy màn hình để lấy kỹ năng, rồi giữ nút kỹ năng bên phải để ngắm và thả ra để dùng."
+tutorial.lesson.basics.done,"đặt trụ, mở wave, chiến đấu và dùng kỹ năng"
+tutorial.lesson.speed.title,Tốc độ & góc nhìn
+tutorial.lesson.speed.desc,Tăng tốc trận đấu lúc rảnh tay và đổi góc nhìn ra sau lưng cáo.
+tutorial.lesson.speed.why,"Lúc chờ quái kéo tới, tăng tốc giúp ván chơi đỡ lê thê. Góc nhìn sau lưng giúp thấy rõ trận đánh quanh cáo."
+tutorial.lesson.speed.how,"Bấm nút tốc độ ở góc trên bên phải để chuyển sang x2, bấm lại để về x1. Bấm {view} để đổi góc nhìn ra sau lưng cáo, bấm {view} lần nữa để quay lại."
+phone.tutorial.lesson.speed.how,"Chạm nút tốc độ ở góc trên bên phải để chuyển sang x2, chạm lại để về x1."
+tutorial.lesson.speed.done,tăng giảm tốc độ trận đấu và đổi góc nhìn
+tutorial.lesson.market.title,Khu chợ
+tutorial.lesson.market.desc,"Vào khu chợ trong thành, mua bình máu, cuộn giấy và sửa vũ khí ở lò rèn."
+tutorial.lesson.market.why,"Vũ khí mòn dần khi đánh và gãy nếu không sửa. Bình máu cứu cáo lúc nguy, cuộn giấy đưa cáo về thành ngay lập tức."
+tutorial.lesson.market.how,Đi tới cổng thành và bấm {interact} để vào khu chợ. Đứng gần cửa hàng hoặc lò rèn rồi bấm {interact} để mở. Trong cửa hàng bấm Mua; ở lò rèn bấm Sửa để sửa vũ khí bằng Mithril.
+phone.tutorial.lesson.market.how,"Đi tới cổng thành và chạm nút Vào chợ. Đứng gần cửa hàng hoặc lò rèn, khi vòng vàng nhấp nháy quanh nó thì chạm thẳng vào nó để mở. Trong cửa hàng chạm Mua; ở lò rèn chạm Sửa để sửa vũ khí bằng Mithril."
+tutorial.lesson.market.done,"vào khu chợ, mua đồ và sửa vũ khí"
+tutorial.lesson.fortress.title,Thành & vật phẩm
+tutorial.lesson.fortress.desc,"Sửa thành khi bị phá, uống bình máu và đọc cuộn giấy để về thành."
+tutorial.lesson.fortress.why,Thành hết máu là thua cả ván. Cáo hết máu thì gục xuống và mất thời gian hồi sinh.
+tutorial.lesson.fortress.how,"Khi máu thành tụt, bấm {repair} để sửa thành bằng Mithril. Bấm {potion} để uống bình máu, bấm {scroll} để đọc cuộn giấy và dịch chuyển về thành."
+phone.tutorial.lesson.fortress.how,"Khi máu thành tụt, chạm nút sửa thành để sửa bằng Mithril. Chạm bình máu cạnh khung nhân vật để hồi máu, chạm cuộn giấy để dịch chuyển về thành."
+tutorial.lesson.fortress.done,"sửa thành, uống bình máu và dùng cuộn giấy"

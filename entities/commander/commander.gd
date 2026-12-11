@@ -898,7 +898,7 @@ func _execute_command(command: StringName, camera: Camera3D) -> void:
 			_try_attack()
 		&"skill_1", &"skill_2", &"skill_3":
 			var slot := _skill_slot(command)
-			var spot := auto_skill_spot(slot) if _cmd_input.cast_locked else Vector3.INF
+			var spot := _cmd_input.locked_spot(self, slot) if _cmd_input.cast_locked else Vector3.INF
 			_cmd_input.cast_locked = false
 			if spot.is_finite():
 				_try_skill(slot, SkillAim.flat_dir(global_position, spot, aim_dir), spot)

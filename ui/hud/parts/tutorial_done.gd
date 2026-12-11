@@ -1,7 +1,7 @@
 class_name TutorialDone
 extends CenterCard
-## The card at the end of the tutorial run. Its button finishes the tutorial: tutorial_done is
-## saved and the game loads the real run. Above it, the keys no HUD button shows.
+## The card at the end of a tutorial lesson: what the lesson taught, and above the button the keys
+## no HUD button shows. Its button saves the lesson as done and goes back to the lesson board.
 
 ## Each row: an input action, named by its controls.* string.
 const SHORTCUTS: Array[StringName] = [&"emergency_repair", &"character_status", &"show_ranges",
@@ -38,10 +38,10 @@ func _fill_keys() -> void:
 		(row.get_node(^"KeyText") as Label).text = tr(StringName("controls." + action))
 
 
-## The first time through, a dialog says the training room is now open and asks: back to the
-## lobby, or on into the real run. A replay goes straight back to the menu.
+## The first time the required lesson is done, a dialog says the training room is now open and
+## asks: back to the lobby, or on to the other lessons.
 func _on_closed() -> void:
-	if RunLoader.tutorial_is_replay or RunLoader.training_unlocked():
+	if not _service.lesson().get("required", false) or RunLoader.training_unlocked():
 		_service.finish()
 		return
 	SaveManager.mark_training_unlocked()
@@ -55,14 +55,15 @@ func _on_closed() -> void:
 
 func _leave_tutorial(to_lobby: bool) -> void:
 	TimeManager.release_pause(TimeManager.REASON_GUIDE)
-	RunLoader.tutorial_to_menu = to_lobby
+	RunLoader.lesson_to_lobby = to_lobby
 	_service.finish()
 
 
 func _on_step_changed(step: StringName) -> void:
 	if step == TutorialService.DONE:
-		# A replay from the menu goes back to the menu, not into the real run.
-		if RunLoader.tutorial_is_replay:
-			%GoButton.text = tr(&"tutorial.done.go_menu")
-			%Body.text = tr(&"tutorial.done.body_replay")
+		var id := String(_service.lesson().id)
+		%Title.text = tr(&"tutorial.done.title")
+		%Body.text = UiFormat.tr_fmt(&"tutorial.done.body_lesson", {"lesson": tr("tutorial.lesson.%s.title" % id),
+			"learned": tr("tutorial.lesson.%s.done" % id)})
+		%GoButton.text = tr(&"tutorial.done.go_board")
 		open()

@@ -93,6 +93,8 @@ func show_step(step: StringName) -> void:
 	_clear_stalls.call_deferred()
 	if not visible:
 		return
+	# The lesson's name over its steps.
+	_title.text = tr("tutorial.lesson.%s.title" % String(_service.lesson().id)) if _service != null else tr(&"tutorial.title")
 	var index := TutorialService.index_of(step)
 	_step.text = UiFormat.tr_fmt(&"tutorial.step", {"n": index + 1, "total": TutorialService.steps().size()})
 	var dots := _dots.get_children()

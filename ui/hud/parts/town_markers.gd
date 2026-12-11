@@ -99,8 +99,36 @@ void fragment() {
 }
 """
 
+## A gold ring lying on the ground round a stall that a tap opens: it keeps growing out and drawing
+## back in, the phone's "tap me" sign.
+const TAP_RING_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+
+uniform vec4 color : source_color = vec4(1.0, 0.784, 0.239, 1.0);
+uniform float speed = 3.4;
+uniform float small = 0.62;
+uniform float big = 0.86;
+uniform float width = 0.07;
+
+void fragment() {
+	float r = length(UV * 2.0 - 1.0);
+	float breath = 0.5 - 0.5 * cos(TIME * speed);
+	float at = mix(small, big, breath);
+	float ring = smoothstep(width, 0.0, abs(r - at));
+	// A soft glow inside the ring so it reads on pale stone too.
+	float fill = smoothstep(at, at - 0.25, r) * smoothstep(0.0, at, r) * 0.22;
+	ALBEDO = color.rgb;
+	ALPHA = clamp(max(ring, fill), 0.0, 1.0) * color.a * (0.75 + 0.25 * breath);
+}
+"""
+## The tap ring: how far it reaches past the building's footprint and how high over the ground.
+const TAP_RING_MARGIN := 1.25
+const TAP_RING_LIFT := 0.06
+
 static var _beacon_shader: Shader
 static var _outline_shader: Shader
+static var _tap_ring_shader: Shader
 
 
 ## The key hint lying flat on the ground. Hidden until place_text() puts it somewhere.
@@ -174,6 +202,56 @@ static func make_beacon() -> MeshInstance3D:
 static func place_beacon(beacon: MeshInstance3D, spot: Vector3, height: float, phase: float) -> void:
 	var bob := sin(TimeManager.real_time * BEACON_BOB_SPEED + phase) * BEACON_BOB
 	beacon.global_position = spot + Vector3.UP * (height + bob)
+
+
+## The gold ring a phone shows round a stall it can tap. Hidden until place_tap_ring() puts it down.
+static func make_tap_ring() -> MeshInstance3D:
+	if _tap_ring_shader == null:
+		_tap_ring_shader = Shader.new()
+		_tap_ring_shader.code = TAP_RING_SHADER
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE
+	var material := ShaderMaterial.new()
+	material.shader = _tap_ring_shader
+	material.render_priority = 1
+	var ring := MeshInstance3D.new()
+	ring.name = "TapRing"
+	ring.mesh = plane
+	ring.material_override = material
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.visible = false
+	return ring
+
+
+## Lays the tap ring on the ground round the building's footprint, or round the spot without one.
+static func place_tap_ring(ring: MeshInstance3D, building: MeshInstance3D, spot: Vector3) -> void:
+	var centre := spot
+	var across := 3.0
+	if building != null:
+		var box := building.global_transform * building.get_aabb()
+		centre = Vector3(box.get_center().x, spot.y, box.get_center().z)
+		across = maxf(box.size.x, box.size.z)
+	var size := across + TAP_RING_MARGIN * 2.0
+	ring.global_transform = Transform3D(Basis.from_scale(Vector3(size, 1.0, size)), centre + Vector3.UP * TAP_RING_LIFT)
+
+
+## The screen rect a tap on a building (and the ring round it) lands in, in viewport pixels.
+static func tap_rect(camera: Camera3D, building: MeshInstance3D, ring: MeshInstance3D) -> Rect2:
+	var points: PackedVector2Array = []
+	var boxes: Array[AABB] = [ring.global_transform * ring.get_aabb()]
+	if building != null:
+		boxes.append(building.global_transform * building.get_aabb())
+	for box in boxes:
+		for i in 8:
+			var corner := box.get_endpoint(i)
+			if not camera.is_position_behind(corner):
+				points.append(camera.unproject_position(corner))
+	if points.is_empty():
+		return Rect2()
+	var rect := Rect2(points[0], Vector2.ZERO)
+	for point in points:
+		rect = rect.expand(point)
+	return rect
 
 
 ## True when the point is on screen, at least margin pixels in from the edges.

@@ -46,6 +46,21 @@ const CARD_SIZE := Vector2(340, 440)
 @export var locked_tint := Color(1, 1, 1, 0.35)
 ## Canvas layer of the swap choice: above the HUD, so no other HUD part takes its clicks.
 @export var swap_canvas_layer := 20
+@export_group("Show-off")
+## While the drawer is shut, a card the gold has just come to cover rises alone out of it, spins
+## round a few times, shines and sinks back. Seconds to rise and sink, full turns and their time,
+## how high its bottom edge stops over the screen's bottom (tray pixels), the shine's brightness and
+## the delay between two cards that become affordable at once. Reduced motion keeps it still.
+@export var show_rise_time := 0.32
+@export var show_turns := 2
+@export var show_spin_time := 0.9
+@export var show_hold_time := 0.45
+@export var show_lift := 60.0
+@export var show_shine := Color(1.7, 1.55, 1.2)
+@export var show_shine_band := Color(1, 0.96, 0.82, 0.6)
+@export var show_stagger := 0.3
+## How far right (screen pixels) a rising card sits from its place in the drawer.
+@export var show_nudge_x := 64.0
 
 var _holders: Array[Control] = []
 var _cards: Array[RewardCard] = []
@@ -74,6 +89,10 @@ var _swap_layer: Control
 var _swap_row: HBoxContainer
 ## Index of the card waiting for the slot the player swaps out, -1 when none.
 var _swap_index := -1
+## Whether the gold covered each card the last time it changed, to see a card become affordable.
+var _could_pay: Array[bool] = [false, false, false]
+## Cards rising out of the shut drawer now, by index.
+var _showing_off: Dictionary = {}
 
 
 func _ready() -> void:
@@ -187,6 +206,14 @@ func _on_gold_changed(gold: int) -> void:
 	_update_wallet()
 	_refresh_prices()
 	_refresh_enabled()
+	var shown := 0
+	for i in mini(CARDS, _offer.size()):
+		var price := int(_offer[i].get("price", 0))
+		var can_pay := price <= _gold
+		if can_pay and not _could_pay[i] and price > 0:
+			_show_off(i, shown * show_stagger)
+			shown += 1
+		_could_pay[i] = can_pay
 
 
 func _on_reroll_price_changed(price: int) -> void:
@@ -235,6 +262,7 @@ func _show_set(cards: Array) -> void:
 		holder.show()
 	_refresh_prices()
 	_refresh_enabled()
+	_remember_payable()
 	if _showing and not _auto_opened:
 		_auto_opened = true
 		_toggle(true)
@@ -246,6 +274,87 @@ func _refresh_prices() -> void:
 	for i in mini(CARDS, _offer.size()):
 		var price := int(_offer[i].get("price", 0))
 		_cards[i].set_price(price, price <= _gold)
+
+
+## A new set: a card it holds that the gold covers already is not news.
+func _remember_payable() -> void:
+	for i in CARDS:
+		_could_pay[i] = i < _offer.size() and int(_offer[i].get("price", 0)) <= _gold
+
+
+## The card at index rises alone out of the shut drawer over its place, turns round show_turns times
+## while it shines, then sinks back. A copy is shown, so the card in the drawer is left as it is.
+func _show_off(index: int, delay: float) -> void:
+	if opened or reduced_motion or not _showing or not is_visible_in_tree() or _showing_off.has(index):
+		return
+	var zoom := tray.scale.x * _holders[index].scale.x
+	var card := CARD_SCENE.instantiate() as RewardCard
+	card.focus_mode = Control.FOCUS_NONE
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.custom_minimum_size = Vector2.ZERO
+	add_child(card)
+	for child in card.find_children("*", "Control", true, false):
+		(child as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.size = CARD_SIZE
+	card.show_card(_offer[index])
+	card.set_price(int(_offer[index].get("price", 0)), true)
+	card.pivot_offset = CARD_SIZE * 0.5
+	card.scale = Vector2.ONE * zoom
+	var x := tray.position.x + _holders[index].position.x * tray.scale.x + show_nudge_x
+	var hidden_y := size.y + 8.0
+	var shown_y := size.y - (CARD_SIZE.y + show_lift) * zoom
+	# The pivot sits in the middle, so the box moves as if scaled round it.
+	var shift := CARD_SIZE * 0.5 * (1.0 - zoom)
+	card.position = Vector2(x, hidden_y) - shift
+	var band := _shine_band(card)
+	_showing_off[index] = card
+	# Owned by the copy, so taking the copy away stops it too.
+	var t := card.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_ignore_time_scale(true)
+	t.tween_interval(delay)
+	t.tween_property(card, ^"position:y", shown_y - shift.y, show_rise_time) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_method(func(turn: float) -> void: card.scale.x = cos(turn * TAU) * zoom,
+			0.0, float(show_turns), show_spin_time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	t.parallel().tween_property(card, ^"modulate", show_shine, show_spin_time * 0.5)
+	t.tween_property(card, ^"modulate", Color.WHITE, show_hold_time)
+	t.parallel().tween_property(band, ^"position:x", CARD_SIZE.x + 120.0, show_hold_time)
+	t.tween_property(card, ^"position:y", hidden_y - shift.y, show_rise_time) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	t.tween_callback(func() -> void:
+		_showing_off.erase(index)
+		card.queue_free())
+
+
+## A slanted light band that sweeps across the card once it stops turning.
+func _shine_band(card: Control) -> Control:
+	var clip := Control.new()
+	clip.clip_contents = true
+	clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clip.size = CARD_SIZE
+	card.add_child(clip)
+	var band := ColorRect.new()
+	band.color = show_shine_band
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.size = Vector2(70, CARD_SIZE.y * 1.6)
+	band.position = Vector2(-160, -CARD_SIZE.y * 0.3)
+	band.rotation = deg_to_rad(18)
+	clip.add_child(band)
+	return band
+
+
+## Takes the shown-off cards away at once, as when the drawer opens or the run ends.
+func _stop_show_off() -> void:
+	for card: Control in _showing_off.values():
+		if is_instance_valid(card):
+			card.queue_free()
+	_showing_off.clear()
+
+
+## Opening the drawer shows the real cards, so a card rising out of it goes away.
+func _toggle(value: bool) -> void:
+	if value:
+		_stop_show_off()
+	super(value)
 
 
 ## A card can be pressed while the game runs, nothing flies and the gold covers its price. The tab
@@ -485,6 +594,7 @@ func _tween_for(holder: Control, channel: StringName) -> Tween:
 
 
 func _reset() -> void:
+	_stop_show_off()
 	for tween: Tween in _tweens.values():
 		if tween != null and tween.is_valid():
 			tween.kill()

@@ -59,7 +59,7 @@ const DEFAULT_DATA := {
 		"waves_cleared": 0,
 		"prestige_pending": 0,
 	},
-	"flags": {"tutorial_done": false, "training_unlocked": false, "update_log_skipped": ""},
+	"flags": {"tutorial_done": false, "training_unlocked": false, "lessons_done": [], "update_log_skipped": ""},
 }
 
 ## Copy the current data came from: &"MAIN", &"TEMP", &"BACKUP" or SOURCE_DEFAULTS.
@@ -295,7 +295,8 @@ func _update_best_run(profile: Dictionary, summary: Dictionary) -> void:
 func is_run_end_saved(summary: Dictionary) -> bool:
 	return not summary.is_empty() and summary == _saved_run_end_summary
 
-## Tutorial finished or skipped. Emits tutorial_completed only when the flag changes.
+## The required lesson of the tutorial is done: the real run opens. Emits tutorial_completed only
+## when the flag changes.
 func mark_tutorial_done() -> Error:
 	var flags := get_section(FLAGS)
 	if flags["tutorial_done"]:
@@ -312,6 +313,22 @@ func mark_training_unlocked() -> Error:
 		return OK
 	flags["training_unlocked"] = true
 	return save()
+
+## A tutorial lesson played to its end (TutorialService.LESSONS id).
+func mark_lesson_done(id: StringName) -> Error:
+	var flags := get_section(FLAGS)
+	var done: Variant = flags.get("lessons_done", [])
+	if not done is Array:
+		done = []
+	if String(id) in done:
+		return OK
+	done.append(String(id))
+	flags["lessons_done"] = done
+	return save()
+
+func is_lesson_done(id: StringName) -> bool:
+	var done: Variant = get_section(FLAGS).get("lessons_done", [])
+	return done is Array and String(id) in done
 
 func has_read_update_section(key: String) -> bool:
 	return get_section(FLAGS).get("update_log_read", {}).has(key)

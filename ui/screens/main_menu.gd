@@ -8,6 +8,9 @@ const TEXT_BUTTON := preload("res://levels/menu_room/menu_room_text_button.gd")
 const UPDATE_LOG_SCENE := preload("res://ui/screens/update_log.tscn")
 const SKIP_GRACE := 0.3
 const SHOP_SCENE := preload("res://ui/screens/meta_shop.tscn")
+const LESSON_BOARD := preload("res://ui/screens/lesson_board.tscn")
+## Canvas layer of the lesson board: over the menu, under the dialogs that ask to start a lesson.
+const BOARD_LAYER := 40
 
 var _rows: Array[TEXT_BUTTON] = []
 ## True from the Play press until the run takes over: any press then skips the cinematic.
@@ -19,6 +22,10 @@ var _leaving_menu := false
 var _shop: Node
 ## Newest versions of the update log, newest first; empty hides the UPDATE button.
 var _update_entries: Array[UpdateLogEntry] = []
+## The lesson board while it is open, and the hand that points at the tutorial row until the
+## required lesson is done.
+var _board: LessonBoard
+var _hand: HandPointer
 
 ## Height on the lettering plane of the first menu row, and the step down to each next row.
 @export var row_top := 0.4
@@ -52,7 +59,7 @@ func _ready() -> void:
 	(_room.get_node("Vignette") as CanvasLayer).layer = 0
 	_title.text = tr(&"menu.title").to_upper()
 	_play.text = tr(&"menu.play")
-	_replay_row.text = tr(&"menu.replay_tutorial")
+	_replay_row.text = tr(&"menu.tutorial")
 	_training_row.text = tr(&"menu.training")
 	_meta_shop.text = tr(&"menu.meta_shop")
 	_settings.text = tr(&"menu.settings")
@@ -67,7 +74,8 @@ func _ready() -> void:
 		_rows[i].bind_to_plane(%TextPlane, %TextCamera, row_top - row_step * i)
 		_rows[i].emphasis_changed.connect(_space_menu_rows)
 	_play.pressed.connect(_start_run)
-	_replay_row.pressed.connect(_replay_tutorial)
+	_replay_row.pressed.connect(_open_lessons)
+	_set_up_first_lesson()
 	_training_row.pressed.connect(_open_training)
 	_set_up_training()
 	_meta_shop.pressed.connect(_open_shop)
@@ -97,8 +105,14 @@ func _ready() -> void:
 		_layout.resized.connect(fit_mobile)
 		_update_log.visibility_changed.connect(fit_mobile)
 		fit_mobile.call()
-	_play.grab_focus()
-	if GameState.open_shop_in_menu:
+	if RunLoader.tutorial_done():
+		_play.grab_focus()
+	else:
+		_replay_row.grab_focus()
+	if RunLoader.open_lessons:
+		RunLoader.open_lessons = false
+		_open_lessons.call_deferred()
+	elif GameState.open_shop_in_menu:
 		GameState.open_shop_in_menu = false
 		_open_shop(true)
 	else:
@@ -152,16 +166,62 @@ func _open_training() -> void:
 	if not _leaving_menu:
 		RunLoader.start_training = false
 
-## Plays the tutorial run again, also for an account that has finished it.
-func _replay_tutorial() -> void:
-	RunLoader.replay_tutorial = true
+## Until the required lesson is done, Play stays dim and a hand taps on the tutorial row: the
+## first thing a new player does is open the lesson board.
+func _set_up_first_lesson() -> void:
+	var done := RunLoader.tutorial_done()
+	_play.set_dimmed(not done)
+	_play.tooltip_text = "" if done else tr(&"menu.play_locked")
+	if _hand == null:
+		_hand = HandPointer.new()
+		add_child(_hand)
+	_hand.set_process(not done)
+	_hand.visible = false
+	if not SaveManager.save_loaded.is_connected(_set_up_first_lesson):
+		SaveManager.save_loaded.connect(_set_up_first_lesson)
+
+
+func _process(_delta: float) -> void:
+	if _hand == null or not _hand.is_processing():
+		return
+	# The fingertip just right of the row's words, the hand coming from below.
+	var row := _replay_row.get_global_rect()
+	var show := _layout.visible and _board == null and row.has_area()
+	_hand.point_at = get_global_transform().affine_inverse() * Vector2(row.end.x + 24.0, row.get_center().y) if show else Vector2.INF
+
+
+func _open_lessons() -> void:
+	if _board != null or _leaving_menu or ScreenManager.has_dialog():
+		return
+	var layer := CanvasLayer.new()
+	layer.layer = BOARD_LAYER
+	add_child(layer)
+	_board = LESSON_BOARD.instantiate() as LessonBoard
+	layer.add_child(_board)
+	_board.lesson_picked.connect(_start_lesson)
+	_board.closed.connect(func() -> void:
+		_board = null
+		layer.queue_free()
+		_replay_row.grab_focus())
+
+
+## A lesson picked on the board: the board goes and the lesson's run loads, without the fox's walk.
+func _start_lesson(id: StringName) -> void:
+	RunLoader.lesson = id
 	_start_run(true)
 	if not _leaving_menu:
-		RunLoader.replay_tutorial = false
+		RunLoader.lesson = &""
+		return
+	if _board != null:
+		_board.close()
 
 ## quiet skips the fox's walk to the door: the screen fades to white, then the loading card shows.
+## The real run waits for the required lesson.
 func _start_run(quiet := false) -> void:
 	if _leaving_menu or GameState.current != GameState.AppState.MAIN_MENU or ScreenManager.is_fading():
+		return
+	if not quiet and not RunLoader.tutorial_done():
+		ScreenManager.show_notice(&"menu.play", &"menu.play_locked")
 		return
 	if OS.has_feature("phone_hud_preview"):
 		_leaving_menu = GameState.change_state(GameState.AppState.RUN_LOADING)

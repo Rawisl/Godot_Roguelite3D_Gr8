@@ -76,6 +76,8 @@ var _hop_seen := false
 var _tab_rest := Vector2.ZERO
 
 func _ready() -> void:
+	# The tutorial shuts the drawer through this group while a lesson holds it.
+	add_to_group(&"reward_drawer")
 	mouse_filter = MOUSE_FILTER_IGNORE
 	reduced_motion = GameState.get_setting(&"reduced_motion", false) == true
 	EventBus.settings_changed.connect(func(_section: StringName, key: StringName, value: Variant) -> void:

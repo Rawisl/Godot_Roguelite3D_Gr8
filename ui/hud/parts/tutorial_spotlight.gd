@@ -1,7 +1,9 @@
 class_name TutorialSpotlight
 extends Control
-## While a tutorial step is shown, everything but the place the step is about is dimmed, with a
-## gold ring around that place: the free wall slot and then the start button, the speed button,
+## While a tutorial step is shown, a hand taps on the place the step is about (HandPointer), with
+## nothing dimmed, so the player keeps seeing what is round it while doing it. The dim with a gold
+## ring is kept for the moments that are only read or watched, not done (the Fortress under attack,
+## its bar filling). The places: the free wall slot and then the start button, the speed button,
 ## the reward drawer, the town gate, the arrow to the market and then its two stalls (an open
 ## stall panel whole, its close button too, with a second ring on the row to buy), the potion slot, and the scroll slot (the gate first while the
 ## commander is still inside). The fight and the skill use point nowhere: the whole field is theirs.
@@ -57,6 +59,11 @@ extends Control
 @onready var _ring: Panel = %Ring
 @onready var _ring2: Panel = %Ring2
 
+## The hand that points while the player must act.
+var _hand: HandPointer
+## 0..1: how much of the dim and rings show; only watch-only moments raise it.
+var _frame := 0.0
+
 var _service: TutorialService
 var _hole := Rect2()
 ## A second place shown with the first (the two stalls of the market); empty for one place.
@@ -89,6 +96,8 @@ func _ready() -> void:
 		set_process(false)
 		return
 	_service.step_changed.connect(_on_step_changed)
+	_hand = HandPointer.new()
+	add_child(_hand)
 	EventBus.reward_picked.connect(func(card_id: StringName, _kind: StringName, _level: int) -> void: _picked_skill = card_id)
 	EventBus.skill_slots_changed.connect(func(active: Array, _passive: Array, _levels: Dictionary) -> void: _active_ids = active)
 	if character_panel != null:
@@ -133,14 +142,18 @@ func _process(delta: float) -> void:
 	if not visible:
 		_hole = Rect2()
 		_hole2 = Rect2()
+		_hand.point_at = Vector2.INF
 		return
 	var weight := 1.0 - exp(-step_time * follow_speed)
 	if _has_target:
 		_hole = _slide(_hole, target.grow(padding), weight)
 		_hole2 = _slide(_hole2, _second.grow(padding), weight) if _second.has_area() else Rect2()
-	_shader.set_shader_parameter(&"strength", _strength * _dim)
-	_ring.modulate.a = _strength
-	_ring2.modulate.a = _strength
+	var watching := _watch_only()
+	_frame = move_toward(_frame, 1.0 if watching else 0.0, step_time * fade_speed)
+	_shader.set_shader_parameter(&"strength", _strength * _dim * _frame)
+	_ring.modulate.a = _strength * _frame
+	_ring2.modulate.a = _strength * _frame
+	_point_hand(watching)
 	_shader.set_shader_parameter(&"hole", _vec(_hole))
 	_shader.set_shader_parameter(&"hole2", _vec(_hole2))
 	_shader.set_shader_parameter(&"size", size)
@@ -149,6 +162,25 @@ func _process(delta: float) -> void:
 	_ring2.visible = _hole2.has_area()
 	_ring2.position = _hole2.position
 	_ring2.size = _hole2.size
+
+
+## True for a moment that is only watched or read (the Fortress under attack, its bar filling):
+## then the dim and the ring frame it, and no hand shows.
+func _watch_only() -> bool:
+	return _service.step == TutorialService.REPAIR_FORTRESS \
+			and _service.fortress_phase in [TutorialService.FORTRESS_ATTACK, TutorialService.FORTRESS_BAR]
+
+
+## The fingertip on the place to press: the inner place when there is one (a row of an open stall),
+## else the middle of the place. The hand comes from above for a place low on the screen.
+func _point_hand(watching: bool) -> void:
+	if watching or not _has_target or _strength < 0.5:
+		_hand.point_at = Vector2.INF
+		return
+	var place := _hole2 if _hole2.has_area() else _hole
+	var tip := place.get_center()
+	_hand.from_above = tip.y > size.y * 0.62
+	_hand.point_at = tip
 
 
 ## The hole moves toward its target instead of jumping; a new hole closes in from the whole screen.
@@ -232,7 +264,7 @@ func _status_rect() -> Rect2:
 
 
 ## An open stall panel whole, the shop's with a second ring on the item's row. Before that, the
-## arrow that leads to the market, and once the two stalls are on screen, both of them.
+## arrow that leads to the market, then the shop itself.
 func _shop_rect(item: StringName) -> Rect2:
 	if _shown(shop_panel):
 		var row := shop_panel.call(&"get_row", item) as Control
@@ -248,13 +280,10 @@ func _shop_rect(item: StringName) -> Rect2:
 	var arrow := get_global_transform().affine_inverse() * stall_prompt.arrow_rect()
 	if arrow.has_area():
 		return arrow
-	# At a stall on a phone, the button held to open it is the second place to look.
-	var hold := _hold_button_rect()
-	_second = hold if hold.has_area() else _world_rect(stall_prompt.stall_front(TownArea.STALL_SMITHY), stall_hole, false)
 	return _world_rect(stall_prompt.stall_front(TownArea.STALL_SHOP), stall_hole)
 
 
-## The phone's button held to use a gate or a stall, in this control's pixels; empty while it is
+## The phone's button held to use a gate, in this control's pixels; empty while it is
 ## hidden or without phone controls.
 func _hold_button_rect() -> Rect2:
 	var controls := get_node_or_null(^"../PhoneControls")
@@ -264,7 +293,7 @@ func _hold_button_rect() -> Rect2:
 
 
 ## The open smithy window, with a second ring on the button the step presses. Before that, the
-## smithy itself, and on a phone the button held to open it.
+## smithy itself, which a phone opens with a tap.
 func _smithy_rect(button: StringName) -> Rect2:
 	if _shown(smithy_panel):
 		var press := smithy_panel.call(&"get_button", TutorialService.REPAIR_WEAPON, button) as Control
@@ -277,7 +306,6 @@ func _smithy_rect(button: StringName) -> Rect2:
 	_window = null
 	if stall_prompt == null:
 		return Rect2()
-	_second = _hold_button_rect()
 	return _world_rect(stall_prompt.stall_front(TownArea.STALL_SMITHY), stall_hole)
 
 
@@ -298,8 +326,8 @@ func _inner_ready(panel: Control) -> bool:
 	return TimeManager.real_time - _window_at >= inner_delay
 
 
-## The stalls still to do: on the way the arrow to the market; on a phone near a stall the button
-## held to open it, with that stall as the second ring; else each stall left.
+## The stalls still to do: on the way the arrow to the market; else the stall in reach, or the first
+## one left, since a tap on it (on a phone) or the key opens it. The hand points at it alone.
 func _stalls_rect() -> Rect2:
 	_window = null
 	if stall_prompt == null:
@@ -313,53 +341,10 @@ func _stalls_rect() -> Rect2:
 			left.append(stall)
 	if left.is_empty():
 		return Rect2()
-	var hold := _hold_button_rect()
-	if hold.has_area():
-		var near := TownStallPrompt.stall_in_reach(get_tree())
-		_second = _world_rect(stall_prompt.stall_front(near if near in left else left[0]), stall_hole, false)
-		return hold
-	var main := _world_rect(stall_prompt.stall_front(left[0]), stall_hole)
-	if left.size() > 1:
-		var other := _world_rect(stall_prompt.stall_front(left[1]), stall_hole, false)
-		# Two stalls side by side keep a ring each, cut back so the two never cross.
-		if other.has_area():
-			var split := _split_apart(main, other)
-			main = split[0]
-			other = split[1]
-		_second = other
-	return main
-
-
-## Two holes cut back along the axis their centres lie apart on, so that with padding they meet no
-## closer than a small gap.
-func _split_apart(a: Rect2, b: Rect2) -> Array[Rect2]:
-	var gap := padding * 2.0 + 12.0
-	if not a.grow(gap / 2.0).intersects(b.grow(gap / 2.0)):
-		return [a, b]
-	var apart := b.get_center() - a.get_center()
-	var first := a
-	var second := b
-	if absf(apart.x) >= absf(apart.y):
-		var left := a if apart.x >= 0.0 else b
-		var right := b if apart.x >= 0.0 else a
-		var middle := (left.get_center().x + right.get_center().x) / 2.0
-		left.size.x = maxf(middle - gap / 2.0 - left.position.x, 1.0)
-		var right_end := right.end.x
-		right.position.x = middle + gap / 2.0
-		right.size.x = maxf(right_end - right.position.x, 1.0)
-		first = left if apart.x >= 0.0 else right
-		second = right if apart.x >= 0.0 else left
-	else:
-		var top := a if apart.y >= 0.0 else b
-		var bottom := b if apart.y >= 0.0 else a
-		var middle := (top.get_center().y + bottom.get_center().y) / 2.0
-		top.size.y = maxf(middle - gap / 2.0 - top.position.y, 1.0)
-		var bottom_end := bottom.end.y
-		bottom.position.y = middle + gap / 2.0
-		bottom.size.y = maxf(bottom_end - bottom.position.y, 1.0)
-		first = top if apart.y >= 0.0 else bottom
-		second = bottom if apart.y >= 0.0 else top
-	return [first, second]
+	var near := TownStallPrompt.stall_in_reach(get_tree())
+	if near in left and left[0] != near:
+		left.reverse()
+	return _world_rect(stall_prompt.stall_front(left[0]), stall_hole)
 
 
 ## A stall panel's close button, in this control's pixels.
