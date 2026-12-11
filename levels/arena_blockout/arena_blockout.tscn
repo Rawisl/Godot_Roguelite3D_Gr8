@@ -37,6 +37,7 @@
 [ext_resource type="PackedScene" uid="uid://bvbeqhxy0tprv" path="res://contents/assets/environment/stone/Fbx/Stone_big_009.fbx" id="rock9"]
 [ext_resource type="PackedScene" uid="uid://ba5n2nn40orik" path="res://contents/assets/environment/rubble/rubble.glb" id="rubble"]
 [ext_resource type="Material" path="res://contents/assets/environment/stone/Textures/stone_material_static.tres" id="stone"]
+[ext_resource type="Script" path="res://levels/arena_blockout/ground_scatter.gd" id="ground_scatter"]
 [ext_resource type="Texture2D" uid="uid://cjbmjd3cai38x" path="res://levels/arena_blockout/textures/ground_dirt_albedo_height.png" id="ground_dirt_map"]
 [ext_resource type="Texture2D" uid="uid://bcknuweht3v8a" path="res://levels/arena_blockout/textures/ground_dirt_normal.png" id="ground_dirt_normal"]
 [ext_resource type="Texture2D" uid="uid://cjseiln1eg7y2" path="res://levels/arena_blockout/textures/ground_grass_albedo_height.png" id="ground_grass_map"]
@@ -213,6 +214,9 @@ collision_mask = 0
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Floor" unique_id=969235992]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 shape = SubResource("BoxShape3D_ground")
+
+[node name="GroundScatter" type="Node3D" parent="Terrain"]
+script = ExtResource("ground_scatter")
 
 [node name="RiverBanks" type="StaticBody3D" parent="Terrain" unique_id=2107077639]
 unique_name_in_owner = true
