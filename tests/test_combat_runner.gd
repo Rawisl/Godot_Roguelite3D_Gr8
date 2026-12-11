@@ -293,7 +293,7 @@ func test_combo_and_cleave() -> void:
 	var hit_count := mini(candidates.size(), max_targets)
 	assert_true(hit_count == 3, "Cleave strictly limits to maximum %d targets" % max_targets)
 
-	# Test unbuffered 3-hit combo progression
+	# Test unbuffered 5-hit combo progression
 	commander.call("_start_attack", 1)
 	assert_true(commander.get("is_attacking") == true, "Combo Hit 1 starts is_attacking = true")
 	commander.call("_end_attack")
@@ -305,9 +305,14 @@ func test_combo_and_cleave() -> void:
 	commander.call("_end_attack")
 	assert_true(commander.get("current_combo_hit") == 3, "Combo step advances to Hit 3 after Hit 2 completion")
 
+	for next_hit in [4, 5]:
+		commander.call("_start_attack", commander.get("current_combo_hit"))
+		commander.call("_end_attack")
+		assert_true(commander.get("current_combo_hit") == next_hit, "Combo step advances to Hit %d" % next_hit)
+
 	commander.call("_start_attack", commander.get("current_combo_hit"))
 	commander.call("_end_attack")
-	assert_true(commander.get("current_combo_hit") == 1, "Combo step resets to 1 after Hit 3 finisher completion")
+	assert_true(commander.get("current_combo_hit") == 1, "Combo step resets to 1 after the Hit 5 spin")
 
 	# Test combo reset on idle timeout (> combo_window)
 	commander.call("_start_attack", 1)
