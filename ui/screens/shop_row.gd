@@ -2,7 +2,8 @@ class_name ShopRow
 extends PanelContainer
 signal buy_pressed
 
-## Items without art of their own borrow a crate (placeholder until each gets its icon in ui/icons/shop/).
+## Items without art of their own borrow a crate until ui/icons/shop/<id lower case>.png exists: a
+## file dropped there is used at once.
 const ART_OVERRIDES := {
 	&"CMD_LEVEL_CAP": "cmd_hp",
 	&"EXTRA_TOWERS": "fort_hp",
@@ -133,7 +134,9 @@ func _highlight() -> void:
 
 func show_item(item: ShopItem, level: int, balance: int, busy: bool) -> void:
 	var cost := item.get_next_cost(level)
-	var art_id: String = ART_OVERRIDES.get(item.id, String(item.id).to_lower())
+	var art_id := String(item.id).to_lower()
+	if not ResourceLoader.exists("res://ui/icons/shop/%s.png" % art_id):
+		art_id = ART_OVERRIDES.get(item.id, art_id)
 	%Art.texture = load("res://ui/icons/shop/%s.png" % art_id)
 	%NameLabel.text = tr(item.name_key)
 	%Price.text = tr(&"shop.max") if cost < 0 else UiFormat.tr_fmt(&"shop.price", {"cost": cost})

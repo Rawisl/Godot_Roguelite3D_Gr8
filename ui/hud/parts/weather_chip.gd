@@ -4,7 +4,8 @@ extends PanelContainer
 ## shows at once what the weather does to the fight, one line per effect with a ▲ or ▼ and a colour
 ## that says whether it helps or hurts the player. The chip is hidden in clear weather and inside the
 ## Hazard Trial room, where there is no weather. It draws only from EventBus signals and never takes
-## a click: the filter passes presses on, so the battle below stays playable through it.
+## a click: the filter passes presses on, so the battle below stays playable through it. A phone has
+## no hover, so there a tap on the chip opens the same list and a tap anywhere closes it.
 
 const WEATHER_DIR := "res://data/weather/%s.tres"
 ## WeatherData stat -> {locale key, true when a higher value is bad for the player}.
@@ -41,15 +42,46 @@ func _ready() -> void:
 	_icon.custom_minimum_size = Vector2(ICON_SIZE, ICON_SIZE)
 	add_child(_icon)
 	visible = false
-	mouse_entered.connect(_show_tip)
-	focus_entered.connect(_show_tip)
-	mouse_exited.connect(_hide_tip)
-	focus_exited.connect(_hide_tip)
+	mouse_entered.connect(_on_hover.bind(true))
+	focus_entered.connect(_on_hover.bind(true))
+	mouse_exited.connect(_on_hover.bind(false))
+	focus_exited.connect(_on_hover.bind(false))
 	EventBus.weather_changed.connect(func(id: StringName, _wave: int) -> void: set_weather(id))
 	EventBus.run_started.connect(func() -> void: set_weather(&""))
 	EventBus.hazard_trial_entered.connect(func(_w: int, _t: Array) -> void: _set_hazard(true))
 	EventBus.hazard_trial_exited.connect(func(_r, _k, _g, _x, _m) -> void: _set_hazard(false))
 	set_process(false)
+
+## Hover and focus drive the list on PC only; a touch also sends them, and a phone uses taps instead.
+func _on_hover(inside: bool) -> void:
+	if PhoneInput.enabled:
+		return
+	if inside:
+		_show_tip()
+	else:
+		_hide_tip()
+
+## On a phone: a tap on the chip opens or closes the list, a tap elsewhere closes it and still
+## reaches whatever is there.
+func _input(event: InputEvent) -> void:
+	if not PhoneInput.enabled or not is_visible_in_tree():
+		return
+	if not event is InputEventScreenTouch or not event.pressed:
+		return
+	var on_chip := Rect2(Vector2.ZERO, size).has_point(get_global_transform_with_canvas().affine_inverse() * event.position)
+	if on_chip:
+		if _tip != null and _tip.visible:
+			_hide_tip()
+		else:
+			_show_tip()
+		get_viewport().set_input_as_handled()
+	elif _tip != null and _tip.visible:
+		_hide_tip()
+
+## On a phone the tap stops at the chip: the click a touch also sends does not reach the map below.
+func _gui_input(event: InputEvent) -> void:
+	if PhoneInput.enabled and event is InputEventMouseButton:
+		accept_event()
 
 func set_weather(id: StringName) -> void:
 	_weather = id
@@ -148,7 +180,8 @@ func _process(_delta: float) -> void:
 func _place_tip() -> void:
 	var size := _tip.get_combined_minimum_size()
 	var screen := get_viewport().get_visible_rect()
-	var origin := get_global_mouse_position() if get_global_rect().has_point(get_global_mouse_position()) else global_position + Vector2(0, self.size.y - TIP_OFFSET.y)
+	var hovered := not PhoneInput.enabled and get_global_rect().has_point(get_global_mouse_position())
+	var origin := get_global_mouse_position() if hovered else global_position + Vector2(0, get_global_rect().size.y - TIP_OFFSET.y)
 	var pos := origin + TIP_OFFSET
 	pos.x = clampf(pos.x, screen.position.x, maxf(screen.end.x - size.x, screen.position.x))
 	pos.y = clampf(pos.y, screen.position.y, maxf(screen.end.y - size.y, screen.position.y))

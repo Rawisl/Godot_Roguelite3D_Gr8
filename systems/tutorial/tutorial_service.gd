@@ -7,7 +7,9 @@ extends Node
 ##   build a tower and start wave 1, finish the enemy with the commander, speed the game up to x2
 ##   and back to x1, buy a skill and use it (a passive or stat card: see what it raised in the
 ##   character panel), walk into the quarter through the gate, buy a potion, buy a
-##   scroll, drink the potion, read the scroll outside the walls to come back.
+##   scroll, repair a boss weapon at the smithy three times (a little worn, worn by more than one
+##   Mithril mends, broken), drink the potion, then, put back outside the walls, read the scroll to
+##   come back.
 ## Each step is the first one not done yet, so doing something early simply skips that step later.
 ## The countdown waits for the first tower, and once wave 1 is over no other wave comes. When every
 ## step is done the run pauses on the finish card; its button (or Skip at any time) saves
@@ -23,20 +25,52 @@ const SPEED := &"speed"
 const SPEED_BACK := &"speed_back"
 const SKILL := &"skill"
 const USE_SKILL := &"use_skill"
+## PC only: T turns the view to the third-person one behind the commander, T again turns it back.
+## Phones have no view toggle and skip it.
+const CAMERA := &"camera"
+## The merge group of the view step's banner, which stays up for the whole step.
+const CAMERA_BANNER := &"tutorial_camera"
 ## Instead of USE_SKILL after a passive or stat card, in the same place of the step bar.
 const VIEW_STATS := &"view_stats"
 const TOWN := &"town"
+## One step for the shop and the smithy, in either order: until a stall is opened it points at the
+## stalls still to do; an open stall turns it into that stall's parts (BUY_*, REPAIR_*), which hold
+## the stall open until they are all done. A stall done closes and stays shut for the tutorial.
+const STALLS := &"stalls"
 const BUY_POTION := &"buy_potion"
 const BUY_SCROLL := &"buy_scroll"
+## The smithy, on a boss weapon the tutorial hands over worn: by less than one Mithril mends, by
+## more, then broken.
+const REPAIR_SMALL := &"repair_small"
+const REPAIR_BIG := &"repair_big"
+const REPAIR_BROKEN := &"repair_broken"
+## The Fortress, shown under attack for the step, then mended with Mithril near its walls.
+const REPAIR_FORTRESS := &"repair_fortress"
+## Parts of the Fortress step: skeletons hit the walls while the view looks on, then the repair
+## button is lit, then the Fortress bar while it fills.
+const FORTRESS_ATTACK := &"attack"
+const FORTRESS_BUTTON := &"button"
+const FORTRESS_BAR := &"bar"
 const USE_POTION := &"use_potion"
 const USE_SCROLL := &"use_scroll"
 ## Every step is done: the finish card is up.
 const DONE := &"done"
 const OFF := &""
+## The short pause after a step is done, before the next one shows: the hint and the spotlight go
+## away, then the next step comes in, so one step does not run straight into the next.
+const BETWEEN := &"between"
+## Steps done in one open window (the shop, the smithy): they follow on with no pause, so the
+## spotlight stays on the window and only its ring moves to the next row or button.
+const SAME_WINDOW: Array[Array] = [[BUY_POTION, BUY_SCROLL], [REPAIR_SMALL, REPAIR_BIG, REPAIR_BROKEN]]
 ## The steps the player is told about, in order; the hint shows "step n of this many".
-const STEPS: Array[StringName] = [BUILD, FIGHT, SPEED, SPEED_BACK, SKILL, USE_SKILL, TOWN, BUY_POTION, BUY_SCROLL, USE_POTION, USE_SCROLL]
+const STEPS: Array[StringName] = [BUILD, FIGHT, SPEED, SPEED_BACK, SKILL, USE_SKILL, CAMERA, TOWN, STALLS,
+	REPAIR_FORTRESS, USE_POTION, USE_SCROLL]
+## The parts of STALLS done in each stall, in order.
+const SHOP_PARTS: Array[StringName] = [BUY_POTION, BUY_SCROLL]
+const SMITHY_PARTS: Array[StringName] = [REPAIR_SMALL, REPAIR_BIG, REPAIR_BROKEN]
 ## Steps that wait on the player alone, so they are reminded after a while.
-const REMINDED: Array[StringName] = [BUILD, SPEED, SPEED_BACK, SKILL, USE_SKILL, VIEW_STATS, TOWN, BUY_POTION, BUY_SCROLL, USE_POTION, USE_SCROLL]
+const REMINDED: Array[StringName] = [BUILD, SPEED, SPEED_BACK, SKILL, USE_SKILL, VIEW_STATS, CAMERA, TOWN, STALLS, BUY_POTION, BUY_SCROLL,
+	REPAIR_SMALL, REPAIR_BIG, REPAIR_BROKEN, REPAIR_FORTRESS, USE_POTION, USE_SCROLL]
 ## Keyboard actions of the run the tutorial holds back: during a step only the ones it lists in
 ## STEP_KEYS work (pause always does). Mouse clicks are held back by TutorialSpotlight instead,
 ## outside the place the step points at.
@@ -50,31 +84,63 @@ const STEP_KEYS := {
 	BUILD: [&"slot_highlight_toggle", &"show_ranges"],
 	FIGHT: MOVE + [&"emergency_repair", &"show_ranges"],
 	USE_SKILL: MOVE + [&"skill_1", &"skill_2", &"skill_3"],
+	CAMERA: MOVE,
 	VIEW_STATS: [&"character_status"],
 	TOWN: MOVE + [&"interact"],
-	BUY_POTION: MOVE + [&"interact"],
-	BUY_SCROLL: MOVE + [&"interact"],
+	STALLS: MOVE + [&"interact"],
+	# A stall's parts run with its window open, which cannot be left before they are done.
+	BUY_POTION: [],
+	BUY_SCROLL: [],
+	REPAIR_SMALL: [],
+	REPAIR_BIG: [],
+	REPAIR_BROKEN: [],
+	REPAIR_FORTRESS: [&"emergency_repair"],
 	USE_POTION: [&"use_potion"],
 	USE_SCROLL: [&"use_scroll"],
 }
 const WALK_OUT: Array[StringName] = MOVE + [&"interact"]
 ## Share of max HP the commander is left with when the potion step starts, so the potion can be drunk.
 const POTION_STEP_HP := 0.55
+## The boss weapon the repair steps hand over, and the durability it has lost at the start of each:
+## less than one Mithril mends, more than that, and all of it (-1).
+const REPAIR_WEAPON := &"burn"
+const REPAIR_LOSS := {REPAIR_SMALL: 4, REPAIR_BIG: 25, REPAIR_BROKEN: -1}
+## Share of max HP the Fortress is left with when its repair step starts.
+const FORTRESS_STEP_HP := 0.6
+## The skeletons shown hitting the Fortress, and the beats of that scene in real seconds: the glide
+## out, the attack, the skeletons fading, the glide back, and the bar lit after the repair.
+const FORTRESS_ATTACKER := &"grunt"
+const FORTRESS_ATTACKERS := 3
+const FORTRESS_GLIDE := 0.9
+const FORTRESS_ATTACK_TIME := 2.4
+const FORTRESS_FADE := 0.35
+const FORTRESS_BAR_TIME := 1.8
+## How much wider the view is while it looks at the Fortress.
+const FORTRESS_VIEW_SCALE := 1.35
+## How far past their melee slots the skeletons stand, so the wall's model does not hide them.
+const FORTRESS_STAND_OUT := 1.6
 
 @export var enabled: bool = true
 ## How far from the commander, toward the enemy lanes, the tutorial's enemy appears.
 @export var enemy_distance: float = 7.0
 
 var step: StringName = OFF
+## The stall whose parts STALLS runs, empty before one is opened; it stays until its parts are done.
+var _open_stall: StringName = &""
+## Real seconds of the pause between two steps; 0 moves on at once (the tests).
+var step_gap := 0.9
 var _step_since := 0.0
 ## What the player has done so far: tower, wave, kill, wave_over, fast, slow, skill, passive,
-## skill_used, town,
-## potion_bought, scroll_bought, potion_used, recalled.
+## skill_used, town, potion_bought, scroll_bought, repair_small, repair_big, repair_broken,
+## fortress_repaired, potion_used, recalled.
 var _done := {}
 ## Where the commander is and what it carries, to tell a purchase from a potion drunk.
 var _in_town := false
 var _potions := 0
 var _scrolls := 0
+## Which part of the Fortress step runs (FORTRESS_*), empty outside it.
+var fortress_phase: StringName = &""
+var _attackers: Array[Node3D] = []
 
 
 func _ready() -> void:
@@ -94,7 +160,11 @@ func _ready() -> void:
 	EventBus.town_state_changed.connect(_on_town_state_changed)
 	EventBus.supplies_changed.connect(_on_supplies_changed)
 	EventBus.potion_used.connect(_mark.bind(&"potion_used"))
+	EventBus.weapon_repaired.connect(_on_weapon_repaired)
+	EventBus.fortress_repaired.connect(_on_fortress_repaired.unbind(2))
 	EventBus.scroll_travel_arrived.connect(_mark.bind(&"recalled"))
+	EventBus.camera_view_changed.connect(_on_camera_view_changed)
+	EventBus.town_stall_requested.connect(_on_stall_requested)
 	set_process(false)
 
 
@@ -107,6 +177,7 @@ func _process(_delta: float) -> void:
 ## Starts the steps when this run is the tutorial run.
 func begin_if_needed() -> void:
 	_done.clear()
+	_open_stall = &""
 	_in_town = false
 	_potions = 0
 	_scrolls = 0
@@ -138,8 +209,10 @@ func is_in_town() -> bool:
 
 ## False for a run key the current step holds back (see HELD_ACTIONS).
 func allows(action: StringName) -> bool:
-	if not is_active() or not action in HELD_ACTIONS:
+	if not is_active() or not action in HELD_ACTIONS or step == BETWEEN:
 		return true
+	if step == REPAIR_FORTRESS and fortress_phase != FORTRESS_BUTTON:
+		return false
 	var keys: Array = WALK_OUT if step == USE_SCROLL and _in_town else STEP_KEYS.get(step, [])
 	return action in keys
 
@@ -160,7 +233,7 @@ static func holds_drawer(tree: SceneTree) -> bool:
 ## Clicks outside the step's place are held back, except while fighting and casting, where the
 ## mouse attacks and aims.
 func holds_clicks() -> bool:
-	return is_step(step) and step != FIGHT and step != USE_SKILL
+	return is_step(step) and step != FIGHT and step != USE_SKILL and step != CAMERA
 
 
 ## The index of the current step from 1, for "step n of m".
@@ -168,9 +241,62 @@ func step_number() -> int:
 	return index_of(step) + 1
 
 
-## Where a step stands in STEPS, -1 for none; VIEW_STATS stands where USE_SKILL does.
+## Where a step stands in steps(), -1 for none; VIEW_STATS stands where USE_SKILL does, and the
+## stall parts where STALLS does.
 static func index_of(of_step: StringName) -> int:
-	return STEPS.find(USE_SKILL if of_step == VIEW_STATS else of_step)
+	if of_step in SHOP_PARTS or of_step in SMITHY_PARTS:
+		of_step = STALLS
+	return steps().find(USE_SKILL if of_step == VIEW_STATS else of_step)
+
+
+## True while a stall's tutorial parts are under way: its window stays open.
+func holds_stall(stall: StringName) -> bool:
+	return is_active() and step in _parts_of(stall)
+
+
+## True once a stall's parts are done in the tutorial: it does not open again.
+func stall_finished(stall: StringName) -> bool:
+	if not is_active():
+		return false
+	for part in _parts_of(stall):
+		if not _part_done(part):
+			return false
+	return true
+
+
+## True when a stall may not open now: it is done, or the other stall's parts are under way.
+func stall_locked(stall: StringName) -> bool:
+	if not is_active():
+		return false
+	if stall_finished(stall):
+		return true
+	return (step in SHOP_PARTS or step in SMITHY_PARTS) and not step in _parts_of(stall)
+
+
+static func _parts_of(stall: StringName) -> Array[StringName]:
+	if stall == TownArea.STALL_SHOP:
+		return SHOP_PARTS
+	if stall == TownArea.STALL_SMITHY:
+		return SMITHY_PARTS
+	return []
+
+
+func _part_done(part: StringName) -> bool:
+	match part:
+		BUY_POTION:
+			return _done.has(&"potion_bought")
+		BUY_SCROLL:
+			return _done.has(&"scroll_bought")
+	return _done.has(part)
+
+
+## The steps of this device: STEPS, less the view step on phones.
+static func steps() -> Array[StringName]:
+	if not PhoneInput.enabled:
+		return STEPS
+	var list := STEPS.duplicate()
+	list.erase(CAMERA)
+	return list
 
 
 ## True for a step the player is told about (not OFF or DONE).
@@ -190,6 +316,7 @@ func finish() -> void:
 	if not is_active():
 		return
 	SaveManager.mark_tutorial_done()
+	SaveManager.mark_training_unlocked()
 	_set_step(OFF)
 	var run_state := get_tree().get_first_node_in_group(&"run_state")
 	if run_state != null and run_state.has_method(&"end_run"):
@@ -230,12 +357,18 @@ func _next_step() -> StringName:
 		return SKILL
 	if not _done.has(&"skill_used"):
 		return VIEW_STATS if _done.get(&"passive", false) else USE_SKILL
+	if not PhoneInput.enabled and not _done.has(&"camera_back"):
+		return CAMERA
 	if not _done.has(&"town"):
 		return TOWN
-	if not _done.has(&"potion_bought"):
-		return BUY_POTION
-	if not _done.has(&"scroll_bought"):
-		return BUY_SCROLL
+	if not (stall_finished(TownArea.STALL_SHOP) and stall_finished(TownArea.STALL_SMITHY)):
+		# The open stall's next part, else the stalls still to do.
+		for part in _parts_of(_open_stall):
+			if not _part_done(part):
+				return part
+		return STALLS
+	if not _done.has(&"fortress_repaired"):
+		return REPAIR_FORTRESS
 	if not _done.has(&"potion_used"):
 		return USE_POTION
 	if not _done.has(&"recalled"):
@@ -252,19 +385,75 @@ func _mark(what: StringName) -> void:
 
 ## Only a running tutorial moves on: once it is off (finished, skipped or no tutorial run) it stays off.
 func _refresh() -> void:
-	if step == OFF:
+	if step == OFF or step == BETWEEN:
 		return
 	var next := _next_step()
 	if next == step:
 		return
 	if is_step(step):
-		EventBus.tutorial_step_completed.emit(step)
+		# Opening a stall only turns STALLS into its parts; STALLS is done when both stalls are.
+		var opens_stall := step == STALLS and next in SHOP_PARTS + SMITHY_PARTS
+		if not opens_stall:
+			EventBus.tutorial_step_completed.emit(step)
+		if step_gap > 0.0 and not opens_stall and not _same_window(step, next):
+			_set_step(BETWEEN)
+			await get_tree().create_timer(step_gap, true, false, true).timeout
+			if step != BETWEEN:
+				return
+			next = _next_step()
 	_set_step(next)
 	match next:
 		BUY_POTION:
 			_top_up_gold()
+		REPAIR_SMALL, REPAIR_BIG, REPAIR_BROKEN:
+			_wear_weapon(next)
+		REPAIR_FORTRESS:
+			_stage_fortress_attack()
 		USE_POTION:
 			_wound_commander()
+		USE_SCROLL:
+			_send_out()
+		CAMERA:
+			_start_camera_step()
+
+
+static func _same_window(a: StringName, b: StringName) -> bool:
+	for group: Array in SAME_WINDOW:
+		if a in group and b in group:
+			return true
+	return false
+
+
+## A stall opened: STALLS turns into its parts unless it is done already (it does not open then).
+func _on_stall_requested(stall: StringName) -> void:
+	if not is_active() or stall_locked(stall):
+		return
+	_open_stall = stall
+	_refresh()
+
+
+## A view already behind the commander counts as the first press; the banner says which press is next.
+func _start_camera_step() -> void:
+	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
+	if rig != null and rig.is_third_person():
+		_done[&"camera_third"] = true
+	_camera_banner()
+
+
+func _camera_banner() -> void:
+	var key := &"alert.tutorial_camera_back" if _done.has(&"camera_third") else &"alert.tutorial_camera"
+	EventBus.alert_requested.emit(int(Enums.AlertTier.T1), key, {"tone": &"prompt", "merge": CAMERA_BANNER, "hold": true})
+
+
+## T once turns the view behind the commander, T again turns it back: then the step is done.
+func _on_camera_view_changed(view: StringName) -> void:
+	if step != CAMERA:
+		return
+	if view != CameraRig.VIEW_TOP_DOWN:
+		_done[&"camera_third"] = true
+		_camera_banner()
+	elif _done.has(&"camera_third"):
+		_mark(&"camera_back")
 
 
 ## The stall must be affordable here, whatever wave 1 paid.
@@ -275,6 +464,177 @@ func _top_up_gold() -> void:
 	var needed := TownSupplies.price(TownSupplies.POTION) + TownSupplies.price(TownSupplies.SCROLL)
 	if gold.gold < needed:
 		gold.add(needed - gold.gold, true, false)
+
+
+## Hands over the boss weapon if it is not owned yet, wears it by the step's loss, and gives just the
+## Mithril that mends it in full.
+func _wear_weapon(repair_step: StringName) -> void:
+	var run := get_tree().get_first_node_in_group(&"run_state") as RunState
+	if run == null:
+		return
+	run.grant_weapon(REPAIR_WEAPON)
+	var max_value := run.get_max_durability(REPAIR_WEAPON)
+	var loss: int = REPAIR_LOSS[repair_step]
+	run.weapon_durability[REPAIR_WEAPON] = 0 if loss < 0 else maxi(0, max_value - loss)
+	# A broken weapon cannot be held: the commander takes the base sword back, as in a real run.
+	if run.is_weapon_broken(REPAIR_WEAPON) and run.equipped_weapon == REPAIR_WEAPON:
+		run.equip_weapon(RunState.BASE_WEAPON)
+	EventBus.weapon_durability_changed.emit(REPAIR_WEAPON, run.get_durability(REPAIR_WEAPON), max_value)
+	var cost := run.repair_full_cost(REPAIR_WEAPON)
+	if run.mithril < cost:
+		run.add_mithril(cost - run.mithril)
+
+
+## A repair step is done once the weapon is whole again, by +10 presses or by the full repair.
+func _on_weapon_repaired(id: StringName, value: int) -> void:
+	var run := get_tree().get_first_node_in_group(&"run_state") as RunState
+	if id != REPAIR_WEAPON or run == null or value < run.get_max_durability(id):
+		return
+	if step in REPAIR_LOSS:
+		_mark(step)
+
+
+## The Fortress step opens on a short scene: the commander stays where the last step left it (by the
+## smithy in the quarter, where PREP lets it repair), the view glides out to the gate, a few skeletons
+## hit the walls down to FORTRESS_STEP_HP and fade away, and the view glides back to the commander. The repair is held back until then (allows, holds_clicks).
+func _stage_fortress_attack() -> void:
+	fortress_phase = FORTRESS_ATTACK
+	_ready_fortress_repair()
+	var fortress := get_tree().get_first_node_in_group(EmergencyRepair.FORTRESS_GROUP) as Fortress
+	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
+	if fortress == null:
+		fortress_phase = FORTRESS_BUTTON
+		return
+	_spawn_attackers(fortress)
+	var front := _attackers_center(fortress)
+	if rig != null:
+		rig.show_spot(front, FORTRESS_VIEW_SCALE, FORTRESS_GLIDE)
+	if not await _wait_in_fortress_step(FORTRESS_GLIDE):
+		return
+	var target := floori(fortress.get_max_hp() * FORTRESS_STEP_HP)
+	var ticks := 6
+	for i in ticks:
+		if not await _wait_in_fortress_step(FORTRESS_ATTACK_TIME / ticks):
+			return
+		_swing_attackers()
+		var goal := roundi(lerpf(fortress.get_max_hp(), target, float(i + 1) / ticks))
+		if fortress.get_hp() > goal:
+			fortress.health.take_damage(DamageInfo.new(fortress.get_hp() - goal, Enums.DamageType.TRUE))
+	# The skeletons' own swings may have taken more: the step always starts from the same HP.
+	if fortress.get_hp() < target:
+		fortress.health.heal(target - fortress.get_hp())
+	_clear_attackers(true)
+	if not await _wait_in_fortress_step(FORTRESS_FADE):
+		return
+	if rig != null:
+		rig.release_spot(FORTRESS_GLIDE)
+	if not await _wait_in_fortress_step(FORTRESS_GLIDE):
+		return
+	fortress_phase = FORTRESS_BUTTON
+
+
+## Waits real seconds; false when the Fortress step ended meanwhile (skip, run over), after
+## clearing the scene.
+func _wait_in_fortress_step(seconds: float) -> bool:
+	await get_tree().create_timer(seconds, true, false, true).timeout
+	if step == REPAIR_FORTRESS:
+		return true
+	_clear_attackers(false)
+	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
+	if rig != null:
+		rig.release_spot(0.0)
+	return false
+
+
+## Skeletons on the Fortress's melee slots, outside the wave: not counted, no reward, no kill. Their
+## own logic is off (they would chase the commander in PREP); the step turns them to the walls and
+## plays their swings.
+func _spawn_attackers(fortress: Fortress) -> void:
+	var waves := get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
+	var scene := waves.get_enemy_scene(FORTRESS_ATTACKER) if waves != null else null
+	if scene == null:
+		return
+	var holder: Node = waves.enemy_container if is_instance_valid(waves.enemy_container) else waves
+	for i in FORTRESS_ATTACKERS:
+		var unit := scene.instantiate() as Node3D
+		if unit == null:
+			continue
+		holder.add_child(unit)
+		var out := fortress.global_basis.x.normalized()
+		fortress.claim_melee_slot(unit)
+		var slot := fortress.get_melee_slot_position(unit)
+		unit.global_position = slot + out * FORTRESS_STAND_OUT
+		unit.process_mode = Node.PROCESS_MODE_DISABLED
+		var anim := unit.get(&"anim_player") as AnimationPlayer
+		if anim != null:
+			anim.process_mode = Node.PROCESS_MODE_ALWAYS
+		unit.look_at(unit.global_position - out, Vector3.UP, true)
+		_attackers.append(unit)
+
+
+## Where the skeletons stand, for the view.
+func _attackers_center(fortress: Fortress) -> Vector3:
+	if _attackers.is_empty():
+		return fortress.global_position
+	var sum := Vector3.ZERO
+	for unit in _attackers:
+		sum += unit.global_position
+	return sum / _attackers.size()
+
+
+func _swing_attackers() -> void:
+	for unit in _attackers:
+		if is_instance_valid(unit) and unit.has_method(&"_play_attack_anim"):
+			unit.call(&"_play_attack_anim")
+
+
+## The skeletons shrink away (or go at once), leaving their slots free.
+func _clear_attackers(fade: bool) -> void:
+	var fortress := get_tree().get_first_node_in_group(EmergencyRepair.FORTRESS_GROUP) as Fortress
+	for unit in _attackers:
+		if not is_instance_valid(unit):
+			continue
+		if fortress != null:
+			fortress.release_melee_slot(unit)
+		if fade:
+			var tween := unit.create_tween()
+			tween.set_process_mode(Tween.TWEEN_PROCESS_IDLE)
+			tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+			tween.tween_property(unit, ^"scale", Vector3.ONE * 0.01, FORTRESS_FADE).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+			tween.tween_callback(unit.queue_free)
+		else:
+			unit.queue_free()
+	_attackers.clear()
+
+
+## The run gets the Mithril, a charge and a finished cooldown for one repair.
+func _ready_fortress_repair() -> void:
+	var run := get_tree().get_first_node_in_group(&"run_state") as RunState
+	if run != null and run.mithril < GameConfig.repair_mithril_cost:
+		run.add_mithril(GameConfig.repair_mithril_cost - run.mithril)
+	var repair := get_tree().get_first_node_in_group(EmergencyRepair.GROUP) as EmergencyRepair
+	if repair != null and (repair.charges <= 0 or repair.get_cooldown_left() > 0.0):
+		repair.reset()
+
+
+## The repair lights the Fortress bar while it fills, then the step is done.
+func _on_fortress_repaired() -> void:
+	if step != REPAIR_FORTRESS or fortress_phase != FORTRESS_BUTTON:
+		return
+	fortress_phase = FORTRESS_BAR
+	await get_tree().create_timer(FORTRESS_BAR_TIME, true, false, true).timeout
+	if step == REPAIR_FORTRESS:
+		fortress_phase = &""
+		_mark(&"fortress_repaired")
+
+
+## The scroll is read outside the walls: the step puts the commander out there instead of making
+## the player walk back through the gate.
+func _send_out() -> void:
+	var commander := get_tree().get_first_node_in_group(&"commander")
+	var town := commander.get(&"town_state") as TownState if commander != null else null
+	if town != null and town.in_town:
+		town.leave()
 
 
 ## A potion is refused at full HP, so the potion step starts with the commander hurt.
@@ -357,6 +717,8 @@ func _on_run_ended() -> void:
 
 
 func _set_step(new_step: StringName) -> void:
+	if step == CAMERA and new_step != CAMERA:
+		EventBus.alert_requested.emit(int(Enums.AlertTier.T1), &"", {"merge": CAMERA_BANNER, "close": true})
 	step = new_step
 	_step_since = TimeManager.pausable_real_time
 	set_process(step in REMINDED)

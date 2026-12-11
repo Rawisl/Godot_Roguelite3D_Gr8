@@ -226,6 +226,7 @@ func _ask_to_buy(index: int) -> void:
 	_pending_index = index
 	_quoted_cost = cost
 	%ConfirmBuy.show()
+	%Dismiss.custom_minimum_size.x = 0.0
 	%Dismiss.text = tr(&"dialog.cancel")
 	%ResultTitle.text = UiFormat.tr_fmt(&"shop.confirm.title", {"name": tr(item.name_key)})
 	%ResultBody.text = UiFormat.tr_fmt(&"shop.confirm.body", {"price": UiFormat.tr_fmt(&"shop.price", {"cost": cost})})
@@ -271,6 +272,10 @@ func _on_item_purchased(_item_id: StringName, _new_level: int) -> void:
 func _show_result(success: bool, message: String) -> void:
 	%ResultTitle.text = tr(&"shop.result.ok") if success else tr(&"shop.result.fail")
 	%ResultBody.text = message
+	# Close alone spans what Buy and Cancel took together, so the card keeps its shape.
+	if %ConfirmBuy.visible:
+		var gap := float((%ConfirmBuy.get_parent() as BoxContainer).get_theme_constant(&"separation"))
+		%Dismiss.custom_minimum_size.x = %ConfirmBuy.get_combined_minimum_size().x + gap + %Dismiss.get_combined_minimum_size().x
 	%ConfirmBuy.hide()
 	%Dismiss.text = tr(&"dialog.close")
 	_open_popup()
