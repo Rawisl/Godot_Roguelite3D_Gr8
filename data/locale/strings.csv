@@ -504,7 +504,7 @@ tutorial.kinds.tower.title,Thẻ tháp
 tutorial.kinds.tower.body,"Nâng cấp tháp hoặc thêm hiệu ứng cho tháp.\nChỉ xuất hiện khi đã xây loại tháp đó."
 tutorial.kinds.go,Đã hiểu
 tutorial.skill.action,Mua kỹ năng
-tutorial.skill.where,"Mở ngăn ở cạnh dưới màn hình rồi chọn một thẻ.\nThẻ đầu tiên miễn phí, sau đó trả bằng vàng."
+tutorial.skill.where,"Mở ngăn ở cạnh dưới màn hình rồi chọn một thẻ.\nThẻ mua bằng vàng, đầu run có sẵn vàng."
 tutorial.use_skill.action,Dùng kỹ năng vừa mua
 tutorial.use_skill.where,"Kỹ năng vừa mua nằm ở ô 1 2 3, góc dưới bên trái.\nBấm phím số để tự tung vào mục tiêu trong tầm.\nGiữ phím rồi rê chuột để tự chọn chỗ, thả ra để tung.\nDùng xong phải chờ hồi chiêu mới dùng lại."
 tutorial.camera.action,Đổi góc nhìn
@@ -1407,8 +1407,6 @@ reward.price,{value} vàng
 reward.price.free,Miễn phí
 reward.drawer.reroll,"Đổi bài
 {value} vàng"
-reward.drawer.reroll_free,"Đổi bài
-Miễn phí"
 phone.dodge,Lướt
 phone.battle_cry,Khiêu khích
 phone.character_status,Nhân vật
@@ -1421,7 +1419,7 @@ phone.hint.fight,"Kéo cần bên trái để đi.\nChạm nút kiếm để ch�
 phone.hint.build,"Chạm vào ô sáng trên tường rồi chọn trụ.\nXây miễn phí, chỉ trước đợt 1.\nXây xong thì chạm nút bắt đầu ở trên."
 phone.hint.speed,"Chạm nút tam giác ở góc trên bên phải.\nMỗi lần chạm đổi x1, x2, x3.\nĐợt nào dễ thì cho chạy nhanh."
 phone.hint.speed_back,Chạm nút tốc độ thêm vài lần tới khi về x1.\nVề x1 để học tiếp không bị vội.
-phone.hint.skill,"Chạm ngăn ở cạnh dưới màn hình rồi chọn một thẻ.\nThẻ đầu tiên miễn phí, sau đó trả bằng vàng."
+phone.hint.skill,"Chạm ngăn ở cạnh dưới màn hình rồi chọn một thẻ.\nThẻ mua bằng vàng, đầu run có sẵn vàng."
 phone.hint.use_skill,"Kỹ năng vừa mua nằm quanh nút kiếm.\nChạm ô kỹ năng để tung vào quân gần nhất trong tầm.\nGiữ rồi kéo để chọn điểm rơi, thả tay để tung.\nDùng xong phải chờ hồi chiêu."
 phone.hint.view_stats,"Kỹ năng bị động và thẻ chỉ số không cần bấm.\nChúng tự tăng máu, sát thương hay tốc độ.\nChạm ảnh chỉ huy để mở bảng nhân vật.\nXem xong thì đóng bảng lại."
 phone.hint.town,Đi tới cổng thành.\nChạm nút Vào chợ để vào khu chợ.

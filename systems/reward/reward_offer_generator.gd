@@ -273,6 +273,6 @@ static func make_card(state: RunSkillState, data: SkillData, tier: int, config: 
 		"is_new": level == 0,
 		"data": data,
 		"tier": tier,
-		"price": 0 if state.picks_used == 0 else config.card_price(tier),
+		"price": config.card_price(tier),
 		"needs_slot": slotted and not held and state.free_slot_index(data.kind) == -1,
 	}

@@ -224,8 +224,7 @@ func _on_reroll_price_changed(price: int) -> void:
 
 func _update_wallet() -> void:
 	wallet.text = str(_gold)
-	cost.text = tr(&"reward.drawer.reroll_free") if _reroll_price <= 0 \
-			else UiFormat.tr_fmt(&"reward.drawer.reroll", {"value": _reroll_price})
+	cost.text = UiFormat.tr_fmt(&"reward.drawer.reroll", {"value": _reroll_price})
 
 
 func _on_slots_changed(active: Array, passive: Array, _levels: Dictionary) -> void:

@@ -33,8 +33,8 @@ func _ready() -> void:
 	test_odds_rows_hold_between_levels()
 	test_reroll_price_by_level()
 	test_card_price_and_tiers()
-	test_offer_shape_and_first_pick_free()
-	test_prices_after_first_pick()
+	test_offer_shape()
+	test_card_prices()
 	test_seed_reproducible()
 	test_level_one_only_low_tier_c()
 	test_tier_falls_down_then_up()
@@ -118,11 +118,10 @@ func test_card_price_and_tiers() -> void:
 	assert_true(not CONFIG.active_has_tier(&"whirlwind", 2), "Whirlwind never comes at A")
 	assert_true(CONFIG.active_has_tier(&"gravity_well", 3), "Gravity Well comes at S")
 
-func test_offer_shape_and_first_pick_free() -> void:
+func test_offer_shape() -> void:
 	print("\n--- Offer shape ---")
 	var pool: RewardPool = load(POOL_PATH)
 	var ok_shape := true
-	var ok_free := true
 	for s in SEED_RUNS:
 		var cards := RewardOfferGenerator.generate(RunSkillState.new(), pool.skills, _rng(s), 30, CONFIG)
 		if cards.size() != 3 or cards[0]["kind"] != &"ACTIVE" or cards[1]["kind"] != &"ACTIVE":
@@ -130,24 +129,21 @@ func test_offer_shape_and_first_pick_free() -> void:
 		if cards.size() == 3 and (cards[0]["id"] == cards[1]["id"] or cards[2]["id"] == cards[0]["id"] \
 				or cards[2]["id"] == cards[1]["id"]):
 			ok_shape = false
-		for card in cards:
-			if int(card["price"]) != 0:
-				ok_free = false
 	assert_true(ok_shape, "two different active cards then a third different card")
-	assert_true(ok_free, "every card of the first pick is free")
 
-func test_prices_after_first_pick() -> void:
-	print("\n--- Prices after the first pick ---")
+func test_card_prices() -> void:
+	print("\n--- Prices, the first pick too ---")
 	var pool: RewardPool = load(POOL_PATH)
 	var ok := true
 	for s in 50:
-		var state := RunSkillState.new()
-		state.picks_used = 1
-		for card in RewardOfferGenerator.generate(state, pool.skills, _rng(s), 40, CONFIG):
-			if int(card["price"]) != CONFIG.card_price(int(card["tier"])):
-				ok = false
-			if card["kind"] != &"ACTIVE" and int(card["tier"]) != CONFIG.tier_of(card["id"]):
-				ok = false
+		for picks in [0, 1]:
+			var state := RunSkillState.new()
+			state.picks_used = picks
+			for card in RewardOfferGenerator.generate(state, pool.skills, _rng(s), 40, CONFIG):
+				if int(card["price"]) != CONFIG.card_price(int(card["tier"])):
+					ok = false
+				if card["kind"] != &"ACTIVE" and int(card["tier"]) != CONFIG.tier_of(card["id"]):
+					ok = false
 	assert_true(ok, "each card costs the price of its tier; a passive card keeps its fixed tier")
 
 func test_seed_reproducible() -> void:
@@ -378,6 +374,7 @@ func test_rank_up_chance_by_level() -> void:
 	add_child(service)
 	service.state = _held([&"whirlwind"], [2])
 	var card := RewardOfferGenerator.make_rank_up_card(service.state, WHIRLWIND, RewardConfig.Tier.B, config)
+	card["price"] = 0  # no gold manager here
 	service._offer = [card]
 	var picked := service.pick(&"whirlwind")
 	assert_true(picked and service.state.get_tier(&"whirlwind") == RewardConfig.Tier.B and service.state.get_level(&"whirlwind") == 1,
