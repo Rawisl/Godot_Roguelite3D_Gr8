@@ -18,6 +18,8 @@ var tower_placements: int = GameConfig.tower_placements_base
 var rerolls_per_run: int = 1
 ## The guided first run: the run loads the tutorial scene (RunLoader.scene_path) instead of main.tscn.
 var tutorial: bool = false
+## The training room: the run loads RunLoader.TRAINING_SCENE, has no waves and records nothing.
+var training: bool = false
 
 
 static func create_default(p_seed: int = 0, p_meta: Dictionary = {}) -> RunConfig:

@@ -27,6 +27,14 @@ const OUTLINE_COLOR := Color("#120c07")
 
 ## Parchment band behind each section heading.
 @export var band_style: StyleBox
+## Team cards: role in small gold over the name, on a dark plate with a gold top edge (palette
+## `credits_team_card`).
+@export var card_color := Color("#1a120b", 0.55)
+@export var card_edge := Color("#c9502f")
+@export var role_color := Color("#e8c25a")
+@export var card_width := 400.0
+## Height the VNG ZPS logo is drawn at over the team.
+@export var logo_height := 96.0
 
 @onready var _title: Label = %Title
 @onready var _scroll: ScrollContainer = %Scroll
@@ -121,6 +129,9 @@ func _build_list() -> void:
 	for section in GameCredits.SECTIONS:
 		_add_gap(30)
 		_add_band(tr(section.title))
+		if section.get("team", false):
+			_add_team(section.entries)
+			continue
 		for entry: Dictionary in section.entries:
 			_add_gap(14)
 			_add_label(_text(entry.name), NAME_SIZE)
@@ -163,6 +174,66 @@ func _add_label(text: String, font_size: int, dim := false) -> Label:
 	return label
 
 
+## The VNG ZPS logo, the mentor's line, then one card per member, role over name, in centred rows.
+func _add_team(entries: Array) -> void:
+	if ResourceLoader.exists(GameCredits.TEAM_LOGO):
+		_add_gap(18)
+		var logo := TextureRect.new()
+		logo.texture = load(GameCredits.TEAM_LOGO)
+		logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		logo.custom_minimum_size.y = logo_height
+		logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_list.add_child(logo)
+	var cards := HFlowContainer.new()
+	cards.alignment = FlowContainer.ALIGNMENT_CENTER
+	cards.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cards.add_theme_constant_override(&"h_separation", 14)
+	cards.add_theme_constant_override(&"v_separation", 14)
+	for entry: Dictionary in entries:
+		if entry.get("mentor", false):
+			_add_gap(16)
+			_list.add_child(_team_card(entry, card_width * 2.0 + 14.0))
+		else:
+			cards.add_child(_team_card(entry, card_width))
+	_add_gap(14)
+	_list.add_child(cards)
+
+
+func _team_card(entry: Dictionary, width: float) -> PanelContainer:
+	var card := PanelContainer.new()
+	card.custom_minimum_size.x = width
+	card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var plate := StyleBoxFlat.new()
+	plate.bg_color = card_color
+	plate.border_width_top = 4
+	plate.border_color = card_edge
+	plate.set_content_margin_all(16)
+	plate.content_margin_left = 20
+	card.add_theme_stylebox_override(&"panel", plate)
+	var rows := VBoxContainer.new()
+	rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rows.add_theme_constant_override(&"separation", 6)
+	var role := Label.new()
+	role.text = _text(entry.get("by", "")).to_upper()
+	role.add_theme_font_override(&"font", NOTE_FONT)
+	role.add_theme_font_size_override(&"font_size", NOTE_SIZE)
+	role.add_theme_color_override(&"font_color", role_color)
+	var name := Label.new()
+	name.text = _text(entry.name)
+	name.theme_type_variation = &"LightHeading"
+	# The same castle serif, size and outline as every other name in the list.
+	name.add_theme_font_size_override(&"font_size", NAME_SIZE)
+	name.add_theme_color_override(&"font_color", NAME_COLOR)
+	name.add_theme_color_override(&"font_outline_color", OUTLINE_COLOR)
+	name.add_theme_constant_override(&"outline_size", 5)
+	rows.add_child(role)
+	rows.add_child(name)
+	card.add_child(rows)
+	return card
+
+
 ## Section heading on a parchment band, centred in the list.
 func _add_band(text: String) -> void:
 	var band := PanelContainer.new()
@@ -193,6 +264,9 @@ func get_text() -> String:
 	for child in _list.get_children():
 		if child is Label:
 			lines.append((child as Label).text)
-		elif child is PanelContainer:
+		elif child is PanelContainer and child.get_child(0) is Label:
 			lines.append((child.get_child(0) as Label).text)
+		elif child is Container:
+			for label in child.find_children("*", "Label", true, false):
+				lines.append((label as Label).text)
 	return "\n".join(lines)

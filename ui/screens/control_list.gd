@@ -20,12 +20,16 @@ const GROUPS := {
 
 ## Extra space above each group heading after the first, on top of the list separation.
 const HEADING_GAP := 18.0
+## The choices of how a skill picks its target by itself, in SkillAim.TARGET_MODES order.
+const TARGET_KEYS: Array[StringName] = [&"settings.auto_target.nearest", &"settings.auto_target.lowest_hp",
+	&"settings.auto_target.lowest_hp_share"]
 
 func _ready() -> void:
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 6)
 	add_child(list)
+	_add_auto_target(list)
 	var buttons: Array[Button] = []
 	for group: String in GROUPS:
 		if list.get_child_count() > 0:
@@ -61,6 +65,37 @@ func _ready() -> void:
 		widest = maxf(widest, button.get_combined_minimum_size().x)
 	for button in buttons:
 		button.custom_minimum_size.x = widest
+
+## The skill aim group: which enemy a skill picks by itself (a phone tap, a PC key let go in place).
+## Each change goes out on EventBus.settings_changed at once; settings.cfg is written on leaving.
+func _add_auto_target(list: VBoxContainer) -> void:
+	var heading := Label.new()
+	heading.text = tr(&"controls.group.skill_aim")
+	heading.theme_type_variation = &"WoodTitle"
+	heading.add_theme_font_size_override("font_size", 34)
+	list.add_child(heading)
+	list.add_child(HSeparator.new())
+	var row := HBoxContainer.new()
+	list.add_child(row)
+	var label := Label.new()
+	label.text = tr(&"controls.auto_target")
+	label.tooltip_text = tr(&"controls.auto_target_tip")
+	label.mouse_filter = Control.MOUSE_FILTER_PASS
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	var choice := OptionButton.new()
+	choice.custom_minimum_size = Vector2(360, 0)
+	for key in TARGET_KEYS:
+		choice.add_item(tr(key))
+	var mode := StringName(str(GameState.get_setting(SkillAim.TARGET_SETTING, SkillAim.TARGET_NEAREST)))
+	choice.select(maxi(SkillAim.TARGET_MODES.find(mode), 0))
+	choice.item_selected.connect(func(index: int) -> void:
+		EventBus.settings_changed.emit(&"settings", SkillAim.TARGET_SETTING, SkillAim.TARGET_MODES[index]))
+	row.add_child(choice)
+	var gap := Control.new()
+	gap.custom_minimum_size.y = HEADING_GAP
+	list.add_child(gap)
+
 
 func _binding(action: String) -> String:
 	if action == CAMERA_VIEW_KEY:

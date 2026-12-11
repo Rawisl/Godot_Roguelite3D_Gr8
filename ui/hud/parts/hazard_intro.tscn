@@ -100,6 +100,7 @@ corner_radius_bottom_left = 12
 corner_detail = 6
 
 [node name="HazardIntro" type="Control"]
+z_index = 2
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -139,7 +140,7 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9098, 0.7608, 0.3529, 1)
 theme_override_fonts/font = ExtResource("f_semi")
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 20
 horizontal_alignment = 1
 uppercase = true
 text = "hazard_intro.kicker"
@@ -152,7 +153,7 @@ theme_override_colors/font_shadow_color = Color(0.102, 0.07059, 0.04706, 1)
 theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 3
 theme_override_fonts/font = ExtResource("f_castle")
-theme_override_font_sizes/font_size = 44
+theme_override_font_sizes/font_size = 54
 horizontal_alignment = 1
 text = "hazard_intro.title"
 
@@ -162,21 +163,21 @@ theme_override_constants/separation = 2
 theme_override_styles/separator = SubResource("rule")
 
 [node name="Lead" type="Label" parent="Center/Window/Rows"]
-custom_minimum_size = Vector2(960, 0)
+custom_minimum_size = Vector2(1200, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
 theme_override_fonts/font = ExtResource("f_regular")
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 24
 text = "hazard_intro.lead"
 horizontal_alignment = 1
 autowrap_mode = 3
 
 [node name="Steps" type="HBoxContainer" parent="Center/Window/Rows"]
 layout_mode = 2
-theme_override_constants/separation = 24
+theme_override_constants/separation = 30
 
 [node name="Step1" type="VBoxContainer" parent="Center/Window/Rows/Steps"]
-custom_minimum_size = Vector2(304, 0)
+custom_minimum_size = Vector2(380, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
@@ -187,7 +188,7 @@ theme_override_styles/panel = SubResource("frame")
 
 [node name="Sketch" type="Control" parent="Center/Window/Rows/Steps/Step1/Frame"]
 clip_contents = true
-custom_minimum_size = Vector2(296, 170)
+custom_minimum_size = Vector2(372, 214)
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("s_sketch")
@@ -197,7 +198,7 @@ kind = 0
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9098, 0.7608, 0.3529, 1)
 theme_override_fonts/font = ExtResource("f_bold")
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 25
 text = "hazard_intro.pillars.title"
 
 [node name="Body" type="Label" parent="Center/Window/Rows/Steps/Step1"]
@@ -205,12 +206,12 @@ custom_minimum_size = Vector2(1, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
 theme_override_fonts/font = ExtResource("f_regular")
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 21
 text = "hazard_intro.pillars.body"
 autowrap_mode = 3
 
 [node name="Step2" type="VBoxContainer" parent="Center/Window/Rows/Steps"]
-custom_minimum_size = Vector2(304, 0)
+custom_minimum_size = Vector2(380, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
@@ -221,7 +222,7 @@ theme_override_styles/panel = SubResource("frame")
 
 [node name="Sketch" type="Control" parent="Center/Window/Rows/Steps/Step2/Frame"]
 clip_contents = true
-custom_minimum_size = Vector2(296, 170)
+custom_minimum_size = Vector2(372, 214)
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("s_sketch")
@@ -231,7 +232,7 @@ kind = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9098, 0.7608, 0.3529, 1)
 theme_override_fonts/font = ExtResource("f_bold")
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 25
 text = "hazard_intro.laser.title"
 
 [node name="Body" type="Label" parent="Center/Window/Rows/Steps/Step2"]
@@ -239,12 +240,12 @@ custom_minimum_size = Vector2(1, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
 theme_override_fonts/font = ExtResource("f_regular")
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 21
 text = "hazard_intro.laser.body"
 autowrap_mode = 3
 
 [node name="Step3" type="VBoxContainer" parent="Center/Window/Rows/Steps"]
-custom_minimum_size = Vector2(304, 0)
+custom_minimum_size = Vector2(380, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
@@ -255,7 +256,7 @@ theme_override_styles/panel = SubResource("frame")
 
 [node name="Sketch" type="Control" parent="Center/Window/Rows/Steps/Step3/Frame"]
 clip_contents = true
-custom_minimum_size = Vector2(296, 170)
+custom_minimum_size = Vector2(372, 214)
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("s_sketch")
@@ -265,7 +266,7 @@ kind = 2
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9098, 0.7608, 0.3529, 1)
 theme_override_fonts/font = ExtResource("f_bold")
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 25
 text = "hazard_intro.boss.title"
 
 [node name="Body" type="Label" parent="Center/Window/Rows/Steps/Step3"]
@@ -273,7 +274,7 @@ custom_minimum_size = Vector2(1, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
 theme_override_fonts/font = ExtResource("f_regular")
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 21
 text = "hazard_intro.boss.body"
 autowrap_mode = 3
 
@@ -288,7 +289,7 @@ theme_override_colors/font_hover_color = Color(0.1647, 0.102, 0.0235, 1)
 theme_override_colors/font_pressed_color = Color(0.1647, 0.102, 0.0235, 1)
 theme_override_colors/font_focus_color = Color(0.1647, 0.102, 0.0235, 1)
 theme_override_fonts/font = ExtResource("f_bold")
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 27
 theme_override_styles/normal = SubResource("button")
 theme_override_styles/hover = SubResource("button_hover")
 theme_override_styles/focus = SubResource("button_hover")

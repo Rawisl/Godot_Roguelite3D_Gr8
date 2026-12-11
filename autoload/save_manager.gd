@@ -59,7 +59,7 @@ const DEFAULT_DATA := {
 		"waves_cleared": 0,
 		"prestige_pending": 0,
 	},
-	"flags": {"tutorial_done": false, "update_log_skipped": ""},
+	"flags": {"tutorial_done": false, "training_unlocked": false, "update_log_skipped": ""},
 }
 
 ## Copy the current data came from: &"MAIN", &"TEMP", &"BACKUP" or SOURCE_DEFAULTS.
@@ -304,6 +304,14 @@ func mark_tutorial_done() -> Error:
 	var error := save()
 	EventBus.tutorial_completed.emit()
 	return error
+
+## The tutorial was played to its end: the training room opens in the menu.
+func mark_training_unlocked() -> Error:
+	var flags := get_section(FLAGS)
+	if bool(flags.get("training_unlocked", false)):
+		return OK
+	flags["training_unlocked"] = true
+	return save()
 
 func has_read_update_section(key: String) -> bool:
 	return get_section(FLAGS).get("update_log_read", {}).has(key)
@@ -562,8 +570,9 @@ func _on_state_changed(new_state: StringName) -> void:
 
 func _on_run_ended(_end_type: StringName, summary: Dictionary) -> void:
 	_in_combat = false
-	# The tutorial run was never recorded as started, so its end changes nothing either.
-	if not bool(summary.get("tutorial", false)):
+	# The tutorial run and the training room were never recorded as started, so their end changes
+	# nothing either.
+	if not bool(summary.get("tutorial", false)) and not bool(summary.get("training", false)):
 		record_run_end(summary)
 	# A duplicate or empty run_ended still writes a save held back in combat.
 	_flush_pending()

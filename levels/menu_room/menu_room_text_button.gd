@@ -11,6 +11,9 @@ const HALF_HEIGHT := 0.084
 @export_group("")
 
 var extra_half_height := 0.0
+## A locked row: the caption shows at dimmed_alpha and never takes the selected tint.
+var _dimmed := false
+@export var dimmed_alpha := 0.4
 var _base_y: float
 var _camera: Camera3D
 var _half_width: float
@@ -86,12 +89,19 @@ func _refresh() -> void:
 	if selected == _selected:
 		return
 	_selected = selected
-	var tint := selected_tint if selected else Color.WHITE
+	var tint := selected_tint if selected and not _dimmed else Color.WHITE
+	if _dimmed:
+		tint.a = dimmed_alpha
 	if _motion:
 		_motion.kill()
 	_motion = create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_motion.tween_method(_set_zoom, _caption.scale.x, 1.18 if selected else 1.0, 0.12)
 	_motion.tween_property(_caption, ^"modulate", tint, 0.12)
+
+func set_dimmed(dimmed: bool) -> void:
+	_dimmed = dimmed
+	_selected = not _selected
+	_refresh()
 
 func _set_zoom(zoom: float) -> void:
 	_caption.scale = Vector3.ONE * zoom

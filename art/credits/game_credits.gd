@@ -6,22 +6,27 @@ extends RefCounted
 ## CC0 entries need no credit but are listed as thanks.
 ##
 ## Each section: title (locale key) and entries. Each entry: name, by, licence, url (all
-## optional except name). `source` lists the repo folders the entry covers, so a test can check
+## optional except name). The team section has team = true: its entries are cards, role (by) over
+## name, and the one with mentor = true heads them, under the VNG ZPS logo at TEAM_LOGO. `source` lists the repo folders the entry covers, so a test can check
 ## that every folder with a licence file is credited.
 
 const CC0 := "CC0 1.0"
 const CC_BY_4 := "Creative Commons: By Attribution 4.0 License"
 const CC_BY_4_URL := "http://creativecommons.org/licenses/by/4.0/"
+## VNG ZPS logo over the team cards; until the file is there, the cards show without it.
+const TEAM_LOGO := "res://art/credits/vng_zps_logo.png"
 
 const SECTIONS: Array[Dictionary] = [
 	{
 		"title": &"credits.section.team",
+		"team": true,
 		"entries": [
-			{"name": "Ngọc", "by": "credits.role.player"},
-			{"name": "Kiệt", "by": "credits.role.enemy"},
-			{"name": "Mạnh", "by": "credits.role.tower"},
-			{"name": "Khang", "by": "credits.role.ui"},
-			{"name": "Kim", "by": "credits.role.art"},
+			{"name": "Nguyễn Du Lịch", "by": "credits.role.mentor", "mentor": true},
+			{"name": "Trần Thị Hoài Ngọc", "by": "credits.role.pm"},
+			{"name": "Nguyễn Đức Mạnh", "by": "credits.role.design"},
+			{"name": "Nguyễn Trí Kiệt", "by": "credits.role.dev"},
+			{"name": "Lê Nguyễn Hữu Khang", "by": "credits.role.ui"},
+			{"name": "Vũ Hoàng Kim", "by": "credits.role.art"},
 		],
 	},
 	{

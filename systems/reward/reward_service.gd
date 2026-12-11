@@ -142,11 +142,16 @@ func _take_by_swap(data: SkillData, slot_index: int, tier: int) -> void:
 ## up by one, capped at the card's maximum; a held card keeps its tier, a new one takes the tier of
 ## its card (the low tier of the pair for an active skill). Stat cards ignore slot_index. Returns {"slot_kind", "slot_index", "new_level"},
 ## {} when slot_index is out of range. The set is drawn again from the new state.
-func grant(data: SkillData, slot_index: int) -> Dictionary:
+## level > 0 sets the skill to that level (the training room) instead of one level up.
+## tier >= 0 sets the skill's tier (the training room's tier question) instead of keeping or taking
+## the card's own.
+func grant(data: SkillData, slot_index: int, level := 0, tier := -1) -> Dictionary:
 	if data == null:
 		return {}
 	var kind := StringName(SkillData.Kind.keys()[data.kind])
 	var new_level := mini(state.get_level(data.id) + 1, data.get_max_level())
+	if level > 0:
+		new_level = clampi(level, 1, data.get_max_level())
 	if data.is_slotted():
 		var group := state.active if data.kind == SkillData.Kind.ACTIVE else state.passive
 		if slot_index < 0 or slot_index >= group.size():
@@ -163,7 +168,9 @@ func grant(data: SkillData, slot_index: int) -> Dictionary:
 		group[slot_index] = data.id
 	else:
 		slot_index = -1
-	if not state.tiers.has(data.id):
+	if tier >= 0:
+		state.tiers[data.id] = tier
+	elif not state.tiers.has(data.id):
 		state.tiers[data.id] = config.tier_of(data.id) if config != null else 0
 	state.levels[data.id] = new_level
 	EventBus.skill_granted.emit(data.id, kind, new_level, slot_index)

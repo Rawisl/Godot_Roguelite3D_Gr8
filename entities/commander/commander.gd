@@ -894,22 +894,37 @@ func _execute_command(command: StringName, camera: Camera3D) -> void:
 		&"attack":
 			_try_attack()
 		&"skill_1", &"skill_2", &"skill_3":
-			_try_skill(_skill_slot(command))
+			var slot := _skill_slot(command)
+			var spot := auto_skill_spot(slot) if _cmd_input.cast_locked else Vector3.INF
+			_cmd_input.cast_locked = false
+			if spot.is_finite():
+				_try_skill(slot, SkillAim.flat_dir(global_position, spot, aim_dir), spot)
+			else:
+				_try_skill(slot)
 
 
-func release_phone_skill(slot: int, axis: Vector2) -> void:
+## Where a skill in slot lands on the target it picks by itself; INF when it has no shape to aim
+## or no enemy is within reach (the skill then goes toward the mouse as before).
+func auto_skill_spot(slot: int) -> Vector3:
+	var aim := SkillAim.of(skill_runner, slot)
+	if aim == null:
+		return Vector3.INF
+	var target := aim.pick_target(self, aim_dir)
+	if target == null:
+		return Vector3.INF
+	return aim.landing(skill_runner.get_skill_id(slot), self, target.global_position, aim_dir)
+
+
+## A phone skill button let go: the skill goes toward point on the ground (the phone works out
+## the spot with SkillAim, so it lands where the marker showed).
+func cast_phone_skill(slot: int, point: Vector3) -> void:
 	if not _ground_actions_allowed() or TimeManager.is_paused or ScreenManager.has_dialog():
 		return
 	if _command_busy_left(SkillRunner.SLOT_IDS[slot]) > 0:
 		return
-	var direction := aim_dir
-	var camera := get_viewport().get_camera_3d()
-	if camera != null and axis.length() > 0.15:
-		var forward := flat_forward(camera.global_basis)
-		direction = (forward.cross(Vector3.UP) * axis.x - forward * axis.y).normalized()
-	_try_skill(slot, direction)
+	_try_skill(slot, SkillAim.flat_dir(global_position, point, aim_dir), point)
 
-func _try_skill(slot: int, cast_direction := Vector3.ZERO) -> void:
+func _try_skill(slot: int, cast_direction := Vector3.ZERO, cast_point := Vector3.INF) -> void:
 	if is_dodging or is_using_skill or is_stunned:
 		return
 	if health != null and health.hp <= 0:
@@ -922,7 +937,7 @@ func _try_skill(slot: int, cast_direction := Vector3.ZERO) -> void:
 	var previous_point := aim_point
 	if not cast_direction.is_zero_approx():
 		aim_dir = cast_direction
-		aim_point = Vector3.INF
+		aim_point = cast_point
 	var data := skill_runner.activate(slot)
 	var direction := aim_dir
 	aim_dir = previous_aim
@@ -937,7 +952,7 @@ func _try_skill(slot: int, cast_direction := Vector3.ZERO) -> void:
 	_skill_timer = anim_time
 	if CAST_SKILLS.has(data.id):
 		if bool(CAST_SKILLS[data.id].get("leap", false)):
-			_aim_leap(aim_point)
+			_aim_leap(cast_point if cast_point.is_finite() else aim_point)
 		_start_cast(data.id, _cast_time(data, skill_runner.get_level(slot)), skill_runner.is_high_tier(data.id))
 		return
 	if HELD_SKILLS.has(data.id):

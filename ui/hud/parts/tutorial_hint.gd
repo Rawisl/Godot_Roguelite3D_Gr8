@@ -19,9 +19,15 @@ const STEP_KEYS := {
 	TutorialService.SKILL: [[&"tutorial.key.mouse", &"tutorial.key.pick_card"]],
 	TutorialService.USE_SKILL: [[[&"skill_1", &"skill_2", &"skill_3"], &"tutorial.key.skills"]],
 	TutorialService.VIEW_STATS: [[&"character_status", &"tutorial.key.character"]],
+	TutorialService.CAMERA: [[&"view_toggle", &"tutorial.key.camera"]],
 	TutorialService.TOWN: [[&"interact", &"tutorial.key.enter"]],
-	TutorialService.BUY_POTION: [[&"interact", &"tutorial.key.stall"], [&"tutorial.key.mouse", &"tutorial.key.buy"]],
+	TutorialService.STALLS: [[&"interact", &"tutorial.key.stall"]],
+	TutorialService.BUY_POTION: [[&"tutorial.key.mouse", &"tutorial.key.buy"]],
 	TutorialService.BUY_SCROLL: [[&"tutorial.key.mouse", &"tutorial.key.buy"]],
+	TutorialService.REPAIR_SMALL: [[&"tutorial.key.mouse", &"tutorial.key.repair_one"]],
+	TutorialService.REPAIR_BIG: [[&"tutorial.key.mouse", &"tutorial.key.repair_all"]],
+	TutorialService.REPAIR_BROKEN: [[&"tutorial.key.mouse", &"tutorial.key.repair_all"]],
+	TutorialService.REPAIR_FORTRESS: [[&"emergency_repair", &"tutorial.key.repair"]],
 	TutorialService.USE_POTION: [[TownSupplies.ACTION_POTION, &"tutorial.key.potion"]],
 	TutorialService.USE_SCROLL: [[TownSupplies.ACTION_SCROLL, &"tutorial.key.scroll"]],
 }
@@ -75,19 +81,25 @@ func _ready() -> void:
 	_service.reminded.connect(_on_reminded)
 	for panel in stall_panels:
 		panel.visibility_changed.connect(_clear_stall.bind(panel))
+	# When the card goes (the tutorial ends or is skipped), every stall window goes back to the middle.
+	visibility_changed.connect(_clear_stalls)
 	show_step(_service.step)
 
 ## Kept apart from the signal so the test scene can draw any step.
 func show_step(step: StringName) -> void:
 	visible = TutorialService.is_step(step)
 	_remind.visible = false
+	# The card's size changes with the step: an open stall window makes room again.
+	_clear_stalls.call_deferred()
 	if not visible:
 		return
 	var index := TutorialService.index_of(step)
-	_step.text = UiFormat.tr_fmt(&"tutorial.step", {"n": index + 1, "total": TutorialService.STEPS.size()})
+	_step.text = UiFormat.tr_fmt(&"tutorial.step", {"n": index + 1, "total": TutorialService.steps().size()})
 	var dots := _dots.get_children()
+	var count := TutorialService.steps().size()
 	for i in dots.size():
 		var dot := dots[i] as Panel
+		dot.visible = i < count
 		var box := (dot.get_theme_stylebox(&"panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
 		box.bg_color = DOT_DONE if i < index else (DOT_NOW if i == index else DOT_WAIT)
 		dot.add_theme_stylebox_override(&"panel", box)
@@ -122,22 +134,37 @@ static func cap_text(cap: Variant) -> String:
 		# Single letters read as one word (WASD); digits and longer names keep a gap.
 		var letters := joined.length() == parts.size() and joined.to_upper() != joined.to_lower()
 		return joined if letters else " ".join(parts)
+	# The view key is the camera's own, not an input action.
+	if cap == &"view_toggle":
+		return OS.get_keycode_string(CameraRig.DEFAULT_VIEW_TOGGLE_KEY)
 	if InputMap.has_action(cap):
 		return TownStallPanel.key_text(cap)
 	return TranslationServer.translate(cap)
 
-## A stall window sits in the middle of the screen, over the card: while the card shows, the window
-## moves right just far enough to leave the card clear, never past the screen edge.
+func _clear_stalls() -> void:
+	for panel in stall_panels:
+		_clear_stall(panel)
+
+
+## A stall window sits in the middle of the screen, over the card: while the card and the window
+## both show, the window moves right just far enough to leave the card clear, never past the screen
+## edge, and where the screen is too narrow for both (a phone's larger card) it also shrinks into
+## the space right of the card. Otherwise it stands in the middle at its own size.
 func _clear_stall(panel: Control) -> void:
-	if not panel.visible:
-		return
 	var shift := 0.0
-	if visible:
-		var window := panel.call(&"window_rect") as Rect2
-		var natural_left := panel.get_global_rect().get_center().x - window.size.x * 0.5
-		var room := panel.get_global_rect().end.x - stall_gap - (natural_left + window.size.x)
-		shift = clampf(get_global_rect().end.x + stall_gap - natural_left, 0.0, maxf(room, 0.0))
-	panel.call(&"shift_window", shift)
+	var zoom := 1.0
+	if visible and panel.visible:
+		var screen := panel.get_global_rect()
+		var width: float = panel.call(&"window_width")
+		var middle := screen.get_center().x
+		var left := get_global_rect().end.x + stall_gap
+		var right := screen.end.x - stall_gap
+		if width <= right - left:
+			shift = clampf(left - (middle - width * 0.5), 0.0, maxf(right - (middle + width * 0.5), 0.0))
+		else:
+			zoom = maxf(right - left, 1.0) / width
+			shift = (left + right) * 0.5 - middle
+	panel.call(&"shift_window", shift, zoom)
 
 
 func _on_reminded(_step_id: StringName) -> void:
