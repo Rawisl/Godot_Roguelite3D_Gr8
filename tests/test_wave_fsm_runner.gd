@@ -493,6 +493,8 @@ func test_wave_victory_flow(victory_wave: int, pending_picks: int, enable_screen
 	GameConfig.victory_wave = victory_wave
 	var wm := WaveManager.new()
 	wm.enable_victory_screen = enable_screen
+	# The victory flow without the hidden boss after it (that one has test_hidden_wave_runner).
+	wm.hidden_boss_id = &""
 	var run_state := RunState.new()
 	run_state.wave_index = victory_wave
 	run_state.waves_cleared = victory_wave - 1

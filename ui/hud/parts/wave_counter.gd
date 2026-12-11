@@ -17,6 +17,8 @@ var pulse_count := 0
 var bump_count := 0
 
 var _wave_index := 1
+## True from the glitch after the wave 30 victory until the hidden boss falls: the label reads WAVE ???.
+var _hidden := false
 var _pulse: Tween
 var _bump: Tween
 var _rest_scale := Vector2.ONE
@@ -32,6 +34,9 @@ var _rest_scale := Vector2.ONE
 @onready var _glow: Control = %Glow
 @onready var _chains: Array[TextureRect] = [%ChainLeft, %ChainRight]
 @onready var _skull: TextureRect = %Skull
+## Colour of the WAVE ??? text during the hidden boss fight.
+@export var hidden_wave_color := Color(0.85, 0.12, 0.12)
+
 @onready var _wave: Label = %Wave
 @onready var _endless: Label = %EndlessTag
 
@@ -44,6 +49,8 @@ func _ready() -> void:
 	_update_chains.call_deferred()
 	EventBus.run_started.connect(_on_run_started)
 	EventBus.wave_started.connect(_on_wave_started.unbind(1))
+	EventBus.hidden_wave_started.connect(_on_hidden_wave_started)
+	EventBus.hidden_wave_ended.connect(_on_hidden_wave_ended)
 	EventBus.wave_warning.connect(_on_wave_warning.unbind(2))
 	_write_wave()
 
@@ -67,7 +74,22 @@ func _draw_glow() -> void:
 func is_boss_skull() -> bool:
 	return _wave_index % GameConfig.boss_wave_interval == 0
 
+func _on_hidden_wave_started(glitch_time: float) -> void:
+	_hidden = true
+	_write_wave()
+	_play_bump()
+	var glitch := GlitchOverlay.new()
+	glitch.duration = glitch_time
+	get_tree().root.add_child(glitch)
+
+
+func _on_hidden_wave_ended() -> void:
+	_hidden = false
+	_write_wave()
+
+
 func _on_run_started() -> void:
+	_hidden = false
 	_wave_index = 1
 	_write_wave()
 
@@ -78,6 +100,14 @@ func _on_wave_started(wave_index: int) -> void:
 
 ## "Wave N / 30" up to the victory wave, then "Wave N" with the Endless tag.
 func _write_wave() -> void:
+	if _hidden:
+		_endless.visible = false
+		_wave.text = tr(&"hud.wave_hidden")
+		_wave.add_theme_color_override(&"font_color", hidden_wave_color)
+		_skull.texture = boss_skull_icon
+		_skull.self_modulate = boss_skull_color
+		return
+	_wave.remove_theme_color_override(&"font_color")
 	var victory := GameConfig.victory_wave
 	var endless := victory > 0 and _wave_index > victory
 	_endless.visible = endless
