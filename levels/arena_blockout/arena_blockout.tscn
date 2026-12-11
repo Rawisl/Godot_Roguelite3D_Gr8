@@ -24,6 +24,13 @@
 [ext_resource type="PackedScene" uid="uid://qx8s2u15mq1" path="res://contents/assets/environment/bush/Grass_temp_climate/Fbx/Grass_007.fbx" id="grass"]
 [ext_resource type="Texture2D" uid="uid://c7mma1wup1a30" path="res://contents/assets/environment/bush/Grass_temp_climate/Textures/T_Grass.png" id="grass_atlas"]
 [ext_resource type="Shader" uid="uid://drdimf3vjbnl2" path="res://levels/arena_blockout/arena_ground.gdshader" id="ground"]
+[ext_resource type="Texture2D" uid="uid://mcxt4luex361" path="res://levels/arena_blockout/textures/ground_cobble_albedo_height.png" id="ground_cobble_map"]
+[ext_resource type="Texture2D" uid="uid://bsm6asfn0r224" path="res://levels/arena_blockout/textures/ground_cobble_normal.png" id="ground_cobble_normal"]
+[ext_resource type="Texture2D" uid="uid://cjbmjd3cai38x" path="res://levels/arena_blockout/textures/ground_dirt_albedo_height.png" id="ground_dirt_map"]
+[ext_resource type="Texture2D" uid="uid://bcknuweht3v8a" path="res://levels/arena_blockout/textures/ground_dirt_normal.png" id="ground_dirt_normal"]
+[ext_resource type="Texture2D" uid="uid://cjseiln1eg7y2" path="res://levels/arena_blockout/textures/ground_grass_albedo_height.png" id="ground_grass_map"]
+[ext_resource type="Texture2D" uid="uid://6jvcmqdb7kvf" path="res://levels/arena_blockout/textures/ground_grass_normal.png" id="ground_grass_normal"]
+[ext_resource type="Script" uid="uid://i5pqar880ytb" path="res://levels/arena_blockout/ground_scatter.gd" id="ground_scatter"]
 [ext_resource type="PackedScene" uid="uid://bic338dysvl0n" path="res://contents/assets/environment/stone/Fbx/Stone_mid_001.fbx" id="mid1"]
 [ext_resource type="PackedScene" uid="uid://dgx1fkh0gsm2x" path="res://contents/assets/environment/stone/Fbx/Stone_mid_003.fbx" id="mid3"]
 [ext_resource type="PackedScene" uid="uid://d2kh1vgl84cfw" path="res://contents/assets/environment/stone/Fbx/Stone_mid_005.fbx" id="mid5"]
@@ -37,18 +44,19 @@
 [ext_resource type="PackedScene" uid="uid://bvbeqhxy0tprv" path="res://contents/assets/environment/stone/Fbx/Stone_big_009.fbx" id="rock9"]
 [ext_resource type="PackedScene" uid="uid://ba5n2nn40orik" path="res://contents/assets/environment/rubble/rubble.glb" id="rubble"]
 [ext_resource type="Material" path="res://contents/assets/environment/stone/Textures/stone_material_static.tres" id="stone"]
-[ext_resource type="Script" path="res://levels/arena_blockout/ground_scatter.gd" id="ground_scatter"]
-[ext_resource type="Script" path="res://levels/arena_blockout/wall_slot_plinths.gd" id="wall_slot_plinths"]
-[ext_resource type="Texture2D" uid="uid://cjbmjd3cai38x" path="res://levels/arena_blockout/textures/ground_dirt_albedo_height.png" id="ground_dirt_map"]
-[ext_resource type="Texture2D" uid="uid://bcknuweht3v8a" path="res://levels/arena_blockout/textures/ground_dirt_normal.png" id="ground_dirt_normal"]
-[ext_resource type="Texture2D" uid="uid://cjseiln1eg7y2" path="res://levels/arena_blockout/textures/ground_grass_albedo_height.png" id="ground_grass_map"]
-[ext_resource type="Texture2D" uid="uid://6jvcmqdb7kvf" path="res://levels/arena_blockout/textures/ground_grass_normal.png" id="ground_grass_normal"]
-[ext_resource type="Texture2D" uid="uid://mcxt4luex361" path="res://levels/arena_blockout/textures/ground_cobble_albedo_height.png" id="ground_cobble_map"]
-[ext_resource type="Texture2D" uid="uid://bsm6asfn0r224" path="res://levels/arena_blockout/textures/ground_cobble_normal.png" id="ground_cobble_normal"]
+[ext_resource type="Script" uid="uid://dqr1nb4xu71f5" path="res://levels/arena_blockout/wall_slot_plinths.gd" id="wall_slot_plinths"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_clouds"]
 shader = ExtResource("arena_sky")
 shader_parameter/panorama = ExtResource("arena_cloud_panorama")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/moon = 0.0
+shader_parameter/moon_color = Color(1, 0.25, 0.2, 1)
+shader_parameter/moon_direction = Vector3(0.55, 0.32, 0.77)
+shader_parameter/flash = 0.0
+shader_parameter/overcast = 0.0
+shader_parameter/overcast_top = Color(0.66, 0.69, 0.73, 1)
+shader_parameter/overcast_horizon = Color(0.8, 0.82, 0.84, 1)
 
 [sub_resource type="Sky" id="Sky_mountains"]
 sky_material = SubResource("ShaderMaterial_clouds")
@@ -92,6 +100,17 @@ shader_parameter/grass_map = ExtResource("ground_grass_map")
 shader_parameter/grass_normal = ExtResource("ground_grass_normal")
 shader_parameter/cobble_map = ExtResource("ground_cobble_map")
 shader_parameter/cobble_normal = ExtResource("ground_cobble_normal")
+shader_parameter/dirt_tile = 6.0
+shader_parameter/grass_tile = 6.0
+shader_parameter/cobble_tile = 3.0
+shader_parameter/detail_strength = 0.45
+shader_parameter/color_amount = 0.1
+shader_parameter/dirt_strength = 1.0
+shader_parameter/grass_strength = 1.0
+shader_parameter/cobble_strength = 0.3
+shader_parameter/parallax_depth = 0.05
+shader_parameter/bump_strength = 1.0
+shader_parameter/parallax_fade_distance = 30.0
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
 size = Vector2(460, 290)
@@ -216,7 +235,7 @@ collision_mask = 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 shape = SubResource("BoxShape3D_ground")
 
-[node name="GroundScatter" type="Node3D" parent="Terrain"]
+[node name="GroundScatter" type="Node3D" parent="Terrain" unique_id=1983663490]
 script = ExtResource("ground_scatter")
 
 [node name="RiverBanks" type="StaticBody3D" parent="Terrain" unique_id=2107077639]
@@ -239,7 +258,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, 0)
 
 [node name="FortressRockBands" parent="." unique_id=182522510 instance=ExtResource("fortress_rock_bands")]
 
-[node name="WallSlotPlinths" type="Node3D" parent="."]
+[node name="WallSlotPlinths" type="Node3D" parent="." unique_id=1193748562]
 script = ExtResource("wall_slot_plinths")
 
 [node name="FortressQuarter" parent="." unique_id=1460282591 instance=ExtResource("fortress_quarter")]

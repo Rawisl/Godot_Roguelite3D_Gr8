@@ -1,7 +1,19 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bo8qrk5b7s1dn"]
 
-[ext_resource type="PackedScene" path="res://tests/skill_lab.tscn" id="1_lab"]
-[ext_resource type="Script" path="res://tests/skill_player.gd" id="2_player"]
+[ext_resource type="PackedScene" uid="uid://gb185fgx6dar" path="res://tests/skill_lab.tscn" id="1_lab"]
+[ext_resource type="Script" uid="uid://bj78yfnuwbfw1" path="res://tests/skill_player.gd" id="2_player"]
 
-[node name="SkillPlayer" instance=ExtResource("1_lab")]
+[node name="SkillPlayer" unique_id=19835974 instance=ExtResource("1_lab")]
 script = ExtResource("2_player")
+
+[node name="Box" parent="UI/Panel" index="0"]
+layout_mode = 2
+
+[node name="Title" parent="UI/Panel/Box" index="0"]
+layout_mode = 2
+
+[node name="Globals" parent="UI/Panel/Box" index="1"]
+layout_mode = 2
+
+[node name="Rows" parent="UI/Panel/Box" index="2"]
+layout_mode = 2
