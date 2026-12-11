@@ -1,0 +1,13 @@
+Skill sounds, cut and time-stretched for the game by tools/audio/make_skill_sfx.py.
+All from Freesound (freesound.org), licence Creative Commons 0 (CC0 1.0):
+http://creativecommons.org/publicdomain/zero/1.0/
+
+- swosh-22 by qubodup -- https://freesound.org/s/60009/ (used for whirlwind, dodge)
+- swoosh-1 by lesaucisson -- https://freesound.org/s/585257/ (used for sword_wave, Blade Tempest waves)
+- Fire_Crackle_1 by KieranKeegan -- https://freesound.org/s/422742/ (used for firebomb)
+- Sword sound 1 by Merrick079 -- https://freesound.org/s/568170/ (used for Blade Tempest, Sky Blade, Triple Dash, plain swings)
+- Rock Smash by NeoSpica -- https://freesound.org/s/512243/ (used for ground_pound, Blade Rain strikes)
+- Fear Riser 2_FX with Verb by NickSamples -- https://freesound.org/s/792945/ (used for vortex_pull)
+- Flying Saucer fly-by_CCW3505 by CCW3505 -- https://freesound.org/s/876891/ (used for gravity_well hum)
+- sfx_thunder blast by bajko -- https://freesound.org/s/399656/ (used for gravity_well burst)
+- Stingers and Stabs 004 by OverlookHotelRecords -- https://freesound.org/s/840810/ (used for blade_rain)

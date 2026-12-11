@@ -45,6 +45,15 @@ All CC0 1.0 (credit not required). Per-file list in `audio/CREDITS.md`.
 - Bump by pyzaist (freesound.org)
 - Slingshot Fly by 2 by saturdaysoundguy (freesound.org)
 - Monster Cry by Algoto (freesound.org)
+- swosh-22 by qubodup (freesound.org), skill sounds in `audio/sfx/skills/` (https://freesound.org/s/60009/)
+- swoosh-1 by lesaucisson (freesound.org), skill sounds in `audio/sfx/skills/` (https://freesound.org/s/585257/)
+- Fire_Crackle_1 by KieranKeegan (freesound.org), skill sounds in `audio/sfx/skills/` (https://freesound.org/s/422742/)
+- Sword sound 1 by Merrick079 (freesound.org), skill sounds in `audio/sfx/skills/` (https://freesound.org/s/568170/)
+- Rock Smash by NeoSpica (freesound.org), skill sounds in `audio/sfx/skills/` (https://freesound.org/s/512243/)
+- Fear Riser 2_FX with Verb by NickSamples (freesound.org), skill sounds in `audio/sfx/skills/` (https://freesound.org/s/792945/)
+- Flying Saucer fly-by_CCW3505 by CCW3505 (freesound.org), skill sounds in `audio/sfx/skills/` (https://freesound.org/s/876891/)
+- sfx_thunder blast by bajko (freesound.org), skill sounds in `audio/sfx/skills/` (https://freesound.org/s/399656/)
+- Stingers and Stabs 004 by OverlookHotelRecords (freesound.org), skill sounds in `audio/sfx/skills/` (https://freesound.org/s/840810/)
 
 ## Models, textures and animation
 
@@ -53,6 +62,7 @@ All CC0 1.0 (credit not required). Per-file list in `audio/CREDITS.md`.
 | KayKit: Adventurers Character Pack | Kay Lousberg (www.kaylousberg.com) | CC0 1.0 | `contents/assets/characters/commander/`, weapon models and icons |
 | KayKit Character Pack: Skeletons | Kay Lousberg (www.kaylousberg.com) | CC0 1.0 | `contents/assets/characters/enemy and boss/` |
 | KayKit: Character Animations | Kay Lousberg (www.kaylousberg.com) | CC0 1.0 | `contents/assets/characters/additional animations/` |
+| Ground textures: brown_mud_leaves_01, aerial_grass_rock, cobblestone_floor_08 | Poly Haven (polyhaven.com) | CC0 1.0 | `levels/arena_blockout/textures/` |
 | Towers, Fortress, bushes and stones | CraftPix (craftpix.net) | [CraftPix File License](https://craftpix.net/file-licenses/) | `contents/assets/towers/`, `contents/assets/fortress/`, `contents/assets/environment/bush/`, `contents/assets/environment/stone/` |
 | Barricade tier models | Made by the team with Hyper3D Rodin | Commercial licence held by the author, no attribution required | `contents/assets/towers/barricade/` |
 | Fox Commander, Skeletal Centipede, heal station, hazard portal | Made by the team with Tripo 3D and Hyper3D | Generated under the author's accounts, no attribution required | `contents/assets/characters/fox_commander/`, `contents/assets/characters/enemy and boss/skeletal_centipede/`, `contents/assets/towers/heal_station*.glb`, `contents/assets/towers/hazard_portal.glb` |
