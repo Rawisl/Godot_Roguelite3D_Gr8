@@ -3,7 +3,7 @@ extends Node
 ## Uses the run's skill state from RunState, or a local one when no RunState is in the tree, and keeps
 ## the three reward cards that always sit on the HUD: two active cards and one passive card from the
 ## reward pool, drawn with the rarity odds of the commander level (RewardOfferGenerator).
-## Taking a card pays its price in gold and a new set of three comes at once. A reroll pays the reroll
+## Taking a card pays its price in gold (free picks from the meta shop cover the low tiers) and a new set of three comes at once. A reroll pays the reroll
 ## price of the commander level for a new set. A card whose slot group is full swaps out the held skill the player chose.
 ## The reward cards on the HUD talk to it through EventBus only. The public functions are for tests,
 ## the cheat panel and internal use.
@@ -90,7 +90,7 @@ func pick(card_id: StringName, slot_index: int = -1) -> bool:
 		_take_by_swap(data, slot_index, int(card.get("tier", 0)))
 	else:
 		_take(data, int(card.get("tier", 0)))
-	state.picks_used += 1
+	_count_pick(card)
 	_emit_slots()
 	refresh_offer()
 	return true
@@ -103,11 +103,17 @@ func _pick_rank_up(card: Dictionary, data: SkillData) -> bool:
 		return false
 	state.tiers[data.id] = int(card.get("tier", 0))
 	state.levels[data.id] = 1
-	state.picks_used += 1
+	_count_pick(card)
 	EventBus.reward_picked.emit(data.id, &"ACTIVE", 1)
 	_emit_slots()
 	refresh_offer()
 	return true
+
+## Counts the pick; a card that cost nothing uses up one free pick.
+func _count_pick(card: Dictionary) -> void:
+	state.picks_used += 1
+	if int(card.get("price", 0)) == 0:
+		state.free_picks_used += 1
 
 ## A slotted card that is not held while every slot of its group is taken.
 func _needs_swap(data: SkillData) -> bool:

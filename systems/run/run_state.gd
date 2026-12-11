@@ -207,6 +207,11 @@ func _process(delta: float) -> void:
 		weapon_swap_cd = maxf(0.0, weapon_swap_cd - delta)
 
 
+## Commander level a run starts at, from the run config; 0 without one.
+func get_start_level() -> int:
+	return _config.start_level if _config != null else 0
+
+
 ## Gold a run starts with: the loaded run config (meta upgrades), else the game default.
 func get_starting_gold() -> int:
 	return _config.starting_gold if _config != null else GameConfig.starting_gold
@@ -243,6 +248,7 @@ func init_from_config(config: RunConfig) -> void:
 	commander_level = 0
 	pending_picks = 0
 	skill_state.reset()
+	skill_state.free_picks_granted = config.free_cards
 	rerolls_left = config.rerolls_per_run
 	mithril = 0
 	owned_weapons = [BASE_WEAPON]

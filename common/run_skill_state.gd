@@ -12,6 +12,13 @@ var flags: Dictionary[StringName, bool] = {}
 var picks_used: int = 0
 ## Rerolls made this run; seeds the reward RNG with picks_used.
 var rerolls_used: int = 0
+## Free reward cards the run was given. RunState sets it with the run config; reset() keeps it, as
+## several systems reset the shared state when a run starts.
+var free_picks_granted: int = 0
+var free_picks_used: int = 0
+## Reward cards of a low enough tier that still cost nothing.
+var free_picks_left: int:
+	get: return maxi(0, free_picks_granted - free_picks_used)
 ## Rarity tier (RewardConfig.Tier) of each skill in a slot and each stat card taken, fixed from the
 ## card that brought it.
 var tiers: Dictionary[StringName, int] = {}
@@ -31,6 +38,7 @@ func reset() -> void:
 	tiers.clear()
 	picks_used = 0
 	rerolls_used = 0
+	free_picks_used = 0
 
 func get_level(id: StringName) -> int:
 	return levels.get(id, 0)
@@ -117,6 +125,7 @@ func to_dict() -> Dictionary:
 		"flags": flags.duplicate(),
 		"picks_used": picks_used,
 		"rerolls_used": rerolls_used,
+		"free_picks_used": free_picks_used,
 		"tiers": tiers.duplicate(),
 	}
 
@@ -134,6 +143,7 @@ func from_dict(d: Dictionary) -> void:
 		flags[StringName(key)] = bool(saved_flags[key])
 	picks_used = int(d.get("picks_used", 0))
 	rerolls_used = int(d.get("rerolls_used", 0))
+	free_picks_used = int(d.get("free_picks_used", 0))
 	var saved_tiers: Dictionary = d.get("tiers", {})
 	for key in saved_tiers:
 		tiers[StringName(key)] = int(saved_tiers[key])

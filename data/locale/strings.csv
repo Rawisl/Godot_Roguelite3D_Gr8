@@ -376,6 +376,12 @@ shop.extra_towers.note,"Tối đa 4 lượt. Chỉ đặt được trong lúc ch
 shop.start_gold.name,Túi tiền khởi hành
 shop.start_gold.effect,Bắt đầu run với +{value} vàng
 shop.start_gold.note,Chỉ có một lần ở đầu run. Không tính vào bonus vàng từ quân.
+shop.start_level.name,Hành trang kinh nghiệm
+shop.start_level.effect,Bắt đầu run ở cấp {value}
+shop.start_level.note,"Cấp cao cho thêm máu, sát thương và dễ ra thẻ bậc cao. Giới hạn cấp không đổi."
+shop.free_cards.name,Bài tủ của Cáo
+shop.free_cards.effect,{value} thẻ đầu run miễn phí
+shop.free_cards.note,"Chỉ áp dụng cho thẻ bậc C và B. Đổi bài vẫn tốn vàng."
 lbd.title,Bảng xếp hạng
 lbd.refresh,Làm mới
 lbd.retry,Thử lại
@@ -1179,7 +1185,7 @@ bestiary.skill.tower_upgrade_cannon.notes,"Nâng ngay một Tháp pháo ngẫu n
 bestiary.skill.tower_wound.notes,"Mọi Tháp cung đều được. Quân trúng tên chịu thêm 5 / 10 / 20% sát thương từ mọi nguồn trong 3 giây theo cấp thẻ. Trúng lại thì làm mới thời gian, không cộng dồn."
 bestiary.skill.tower_frost.notes,Mọi Tháp pháo đều được. Quân trong vụ nổ bị làm chậm 10 / 20 / 30% trong 2 giây theo cấp thẻ.
 bestiary.currency.gold.desc,Vàng dùng để xây và nâng cấp công trình trong trận.
-bestiary.currency.gold.scope,"Chỉ dùng trong lượt chơi. Bắt đầu với 0 vàng, hết lượt thì mất."
+bestiary.currency.gold.scope,"Chỉ dùng trong lượt chơi. Bắt đầu với 250 vàng, hết lượt thì mất."
 bestiary.currency.gold.sources,"Diệt quái, thử thách Hazard và bán công trình."
 bestiary.currency.gold.uses,"Xây và nâng cấp công trình, ngay trong trận."
 bestiary.currency.gold.tips,"Vàng cộng vào ngay khi quân chết.
@@ -1222,6 +1228,8 @@ bestiary.currency.shop.cmd_hp,Tăng máu tối đa của Chỉ huy.
 bestiary.currency.shop.emg_repair,Mỗi lần sửa thành hồi nhiều máu hơn. Số lượt sửa và hồi chiêu không đổi.
 bestiary.currency.shop.cmd_level_cap,Nâng trần cấp của Chỉ huy. Mua được không giới hạn.
 bestiary.currency.shop.start_gold,Cộng vàng ngay từ đầu run để mua thuốc và cuộn ở quầy Thị trấn. Vàng không được giữ lại sang run sau.
+bestiary.currency.shop.start_level,Chỉ huy vào run với cấp cao hơn.
+bestiary.currency.shop.free_cards,"Vài thẻ bậc C và B đầu tiên của run không tốn vàng. Đổi bài vẫn tốn vàng."
 bestiary.currency.shop.extra_towers,Tăng số lượt đặt trụ miễn phí ở đầu mỗi run. Lượt chưa dùng sẽ mất khi đợt 1 bắt đầu.
 bestiary.page.clock,Đồng hồ wave
 bestiary.page.reward,Chọn thưởng

@@ -94,8 +94,19 @@ func _sync_run_level_cap() -> void:
 func _on_run_started() -> void:
 	_sync_run_level_cap()
 	reset(false)
+	_apply_start_level()
 	# Publish after every HUD listener has processed run_started.
 	_emit_xp_changed.call_deferred()
+
+
+## The "start level" meta item: the run begins at that level, and level_up goes out once so the
+## commander takes its stats.
+func _apply_start_level() -> void:
+	var run_state := get_tree().get_first_node_in_group(&"run_state") as RunState
+	if run_state == null or run_state.get_start_level() <= 0:
+		return
+	commander_level = mini(run_state.get_start_level(), level_cap)
+	EventBus.level_up.emit.call_deferred(commander_level, pending_picks)
 
 
 func reset(publish_state: bool = true) -> void:

@@ -43,6 +43,7 @@ func _ready() -> void:
 
 	await test_first_set_and_paid_reroll()
 	await test_first_pick_is_paid()
+	await test_meta_head_start()
 	await test_reroll_price_follows_level()
 	await test_swap_takes_chosen_slot()
 	await test_swap_locked_while_effect_runs()
@@ -151,6 +152,25 @@ func test_first_pick_is_paid() -> void:
 	assert_true(env.service.state.picks_used == 1, "the pick is counted")
 	assert_true(env.picked.back() == card["id"], "reward_picked goes out")
 	assert_true(env.runner.state.active.has(card["id"]), "the skill runner has the skill in a slot")
+	await _teardown(env)
+
+func test_meta_head_start() -> void:
+	print("\n--- Start level and free cards from the meta shop ---")
+	var env := await _build()
+	var config := RunConfig.create_default(11, MetaUpgrades.get_run_modifiers({"START_LEVEL": 2, "FREE_CARDS": 1}))
+	env.run_state.init_from_config(config)
+	env.gold.gold = 0
+	EventBus.run_started.emit()
+	await get_tree().process_frame
+	assert_true(env.tracker.commander_level == 6, "the run starts at level 6")
+	assert_true(env.service.state.free_picks_left == 1, "one free card waits")
+	var card := _first_of_kind(env, true)
+	var offer := env.service.get_current_offer()
+	assert_true(offer.all(func(c: Dictionary) -> bool: return (int(c["price"]) == 0) == (int(c["tier"]) <= RewardConfig.Tier.B)),
+		"only C and B cards are free")
+	assert_true(env.service.pick(card["id"]), "a free card is taken with no gold")
+	assert_true(env.service.state.free_picks_left == 0, "the free card is used up")
+	assert_true(env.service.get_current_offer().all(func(c: Dictionary) -> bool: return int(c["price"]) > 0), "the next set is paid")
 	await _teardown(env)
 
 func test_reroll_price_follows_level() -> void:
