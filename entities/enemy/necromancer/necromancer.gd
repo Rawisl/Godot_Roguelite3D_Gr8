@@ -1,7 +1,7 @@
 class_name Necromancer
 extends BossEnemy
 # TODO(Ender-Via): after the first playtest of WAVE ???, set the HP, damage and cooldowns in data/bosses/necromancer_boss.tres; they are placeholders at the Centipede's level.
-# TODO(kimvux): when the boss gets its art pass, replace the plain meshes of necro_beam, necro_meteor, necro_star, necro_orb, necro_column, necro_cloud and necro_ring with real VFX, paint ui/screens/bulwark_intro/necromancer.png and necromancer_title.png (renders of the model for now), and add sounds for the spells and the hidden_wave_started glitch.
+# TODO(kimvux): when the boss gets its art pass, replace the plain meshes of necro_beam, necro_meteor, necro_star, necro_orb, necro_column, necro_cloud, necro_ring and necro_wave with real VFX, paint ui/screens/bulwark_intro/necromancer.png and necromancer_title.png (renders of the model for now), and add sounds for the spells and the hidden_wave_started glitch.
 
 ## The hidden boss after the wave 30 victory. A ranged caster that only ever hunts the commander:
 ## staff laser, bubble shield, meteors from portals, star rain, a poison cloud, summons, Centipede and Bulwark phantoms,
@@ -47,8 +47,11 @@ var time_alive: float = 0.0
 var no_hit_time: float = 0.0
 var revive_step: ReviveStep = ReviveStep.NONE
 var last_stand_used: bool = false
-## Game seconds left of the last shield; the blast goes off when it reaches 0.
+## Game seconds left of the last shield; the shock waves start when it reaches 0.
 var last_stand_left: float = 0.0
+## Shock waves of the last stand still to send, and seconds since the last one went out.
+var waves_left: int = 0
+var _wave_clock: float = 0.0
 ## Game seconds left of the bubble shield.
 var shield_left: float = 0.0
 ## Cooldown left of every move, by brain action, plus PHANTOM_GAP for the gap between phantom moves.
@@ -211,25 +214,30 @@ func _check_last_stand() -> void:
 	last_stand_left = d.last_stand_duration
 	velocity = Vector3.ZERO
 	_play(CLIP_RAISE)
-	var n := d.last_stand_ring_shares.size()
-	for i in n:
-		_warn_ring(global_position, d.last_stand_blast_radius * float(n - i) / float(n), d.last_stand_duration)
 
 
-## The last-stand blast: every commander inside the radius takes the share of its ring.
-func _last_stand_blast() -> void:
+## Sends one shock wave of the last stand out from the boss; its band hurts the commander as it passes.
+func _send_wave() -> void:
 	var d := _nd()
-	var cmd := _get_valid_commander()
-	EventBus.boss_slam_impacted.emit(global_position, d.last_stand_blast_radius)
-	for i in d.last_stand_ring_shares.size():
-		_report_ring(&"last_stand", global_position, d.last_stand_blast_radius * float(i + 1) / float(d.last_stand_ring_shares.size()))
-	if cmd == null:
-		return
-	var share := NecromancerRules.blast_share(_flat_distance(cmd.global_position), d.last_stand_blast_radius, d.last_stand_ring_shares)
-	if share <= 0.0:
-		return
-	deal_commander_damage(cmd, DamageInfo.new(ceili(snappedf(_scale_attack_damage(d.last_stand_blast_damage) * share, 0.001)),
-			Enums.DamageType.MAGIC, self, 0.0, _away_from(global_position, cmd)))
+	waves_left -= 1
+	_wave_clock = 0.0
+	var centre := global_position
+	EventBus.boss_slam_impacted.emit(centre, d.last_stand_blast_radius)
+	_report_ring(&"last_stand", centre, d.last_stand_blast_radius)
+	var wave := NecroWave.new()
+	wave.setup(d.last_stand_blast_radius, d.last_stand_wave_speed, d.last_stand_wave_width, wave_material)
+	wave.on_sweep = func(from: float, to: float) -> bool:
+		var cmd := _get_valid_commander()
+		if cmd == null:
+			return false
+		var dist := _flat(cmd.global_position, centre)
+		var half := d.last_stand_wave_width * 0.5
+		if dist < from - half or dist > to + half:
+			return false
+		deal_commander_damage(cmd, DamageInfo.new(_scale_attack_damage(d.last_stand_blast_damage),
+				Enums.DamageType.MAGIC, self, 0.0, _away_from(centre, cmd)))
+		return true
+	_add_spell(wave, centre)
 
 
 ## Hurts the commander and resets the no-hit clock when its HP really went down (a dodge, an
@@ -251,7 +259,8 @@ func deal_commander_damage(cmd: Node3D, info: DamageInfo) -> bool:
 #region Stage change
 var _revive_left: float = 0.0
 var _saved_layer: int = 0
-var _column_spots: Array[Vector3] = []
+## Where each column of the rain fell, by column; null for one skipped (the commander was in town).
+var _column_spots: Array = []
 var _columns_started: int = 0
 var _column_hit_at: float = -INF
 ## Seconds left before the portal's pillar fires; negative when there is none to come.
@@ -310,8 +319,7 @@ func _tick_revive(delta: float) -> void:
 				_set_model_visible(true)
 				_play(CLIP_CAST_LONG)
 				_open_revive_portal()
-				_column_spots = NecromancerRules.column_spots(global_position, d.revive_strike_radius, d.revive_column_count,
-						d.revive_column_interval, d.revive_column_fall_time, d.revive_column_spacing, _ai_roll)
+				_column_spots.clear()
 				_columns_started = 0
 		ReviveStep.DESCENT, ReviveStep.HOVER:
 			_revive_clock += delta
@@ -327,7 +335,7 @@ func _tick_revive(delta: float) -> void:
 				var k := clampf((_revive_clock - d.revive_descent_time) / span, 0.0, 1.0)
 				model.position.y = lerpf(half, d.revive_descent_height * d.revive_hover_low_share, k)
 			_tick_revive_columns()
-			if _columns_started >= ceili(float(_column_spots.size()) * d.revive_land_share):
+			if _columns_started >= ceili(float(d.revive_column_count) * d.revive_land_share):
 				revive_step = ReviveStep.LANDING
 				_revive_left = d.revive_land_time
 				_land_from = model.position.y if model != null else half
@@ -368,17 +376,37 @@ func _first_column_time() -> float:
 func _tick_revive_columns() -> void:
 	var d := _nd()
 	var t := _revive_clock - _first_column_time()
-	while _columns_started < _column_spots.size() and t >= float(_columns_started) * d.revive_column_interval:
-		_drop_column(_column_spots[_columns_started])
+	while _columns_started < d.revive_column_count and t >= float(_columns_started) * d.revive_column_interval:
+		_column_spots.append(_next_column_spot())
+		if _column_spots.back() != null:
+			_drop_column(_column_spots.back())
 		_columns_started += 1
+
+
+## Where the next column falls: on the commander every revive_aimed_column_every seconds, at random
+## around it otherwise, clear of the columns still falling; null while it is in town (or gone).
+func _next_column_spot() -> Variant:
+	var d := _nd()
+	var cmd := _get_valid_commander()
+	if cmd == null:
+		return null
+	var i := _columns_started
+	var aim_step := maxi(1, roundi(d.revive_aimed_column_every / maxf(0.01, d.revive_column_interval)))
+	if i % aim_step == 0:
+		return cmd.global_position
+	var in_air: Array = []
+	for j in _column_spots.size():
+		if _column_spots[j] != null and float(i - j) * d.revive_column_interval < d.revive_column_fall_time:
+			in_air.append(_column_spots[j])
+	return NecromancerRules.column_spot(cmd.global_position, d.revive_strike_radius, in_air, d.revive_column_spacing, _ai_roll)
 
 
 ## True once every column has started and the last one has splashed.
 func _columns_done() -> bool:
 	var d := _nd()
-	if _columns_started < _column_spots.size():
+	if _columns_started < d.revive_column_count:
 		return false
-	var end := _first_column_time() + float(maxi(0, _column_spots.size() - 1)) * d.revive_column_interval \
+	var end := _first_column_time() + float(maxi(0, d.revive_column_count - 1)) * d.revive_column_interval \
 			+ d.revive_column_fall_time + NecroColumn.SPLASH_TIME
 	return _revive_clock >= end
 
@@ -440,7 +468,7 @@ func _tick_revive_beam(delta: float) -> void:
 #region Brain
 ## True while the boss changes stage or holds its last shield: it casts nothing and does not move.
 func is_holding() -> bool:
-	return revive_step != ReviveStep.NONE or last_stand_left > 0.0
+	return revive_step != ReviveStep.NONE or last_stand_left > 0.0 or waves_left > 0
 
 
 func build_situation() -> NecromancerBrain.Situation:
@@ -517,7 +545,14 @@ func _update_state(delta: float) -> void:
 	if last_stand_left > 0.0:
 		last_stand_left = maxf(0.0, last_stand_left - delta)
 		if last_stand_left <= 0.0:
-			_last_stand_blast()
+			waves_left = d.last_stand_wave_count
+			_send_wave()
+		return
+	if waves_left > 0:
+		_wave_clock += delta
+		if _wave_clock >= d.last_stand_wave_interval:
+			_send_wave()
+		if waves_left <= 0:
 			_play(CLIP_IDLE)
 		return
 	if current_action != &"":
@@ -628,6 +663,7 @@ func cancel_all_moves() -> void:
 	shield_left = 0.0
 	_cancel_cast()
 	_revive_beam_left = -1.0
+	waves_left = 0
 	_set_model_visible(true)
 	_phantom_pending.clear()
 	_phantom_live.clear()
@@ -759,6 +795,7 @@ func walked_distance() -> float:
 @export var shield_material: Material = preload("res://art/materials/necro_shield.tres")
 @export var black_hole_material: Material = preload("res://art/materials/necro_black_hole.tres")
 @export var column_material: Material = preload("res://art/materials/necro_column.tres")
+@export var wave_material: Material = preload("res://art/materials/necro_wave.tres")
 @export var cloud_material: Material = preload("res://art/materials/necro_cloud.tres")
 @export var poison_trail_material: Material = preload("res://art/materials/necro_poison_trail.tres")
 @export var poison_smoke_material: Material = preload("res://art/materials/necro_poison_smoke.tres")
@@ -1123,16 +1160,12 @@ func _teleport_blast(centre: Vector3) -> void:
 			self, d.teleport_blast_radius, _away_from(centre, cmd)))
 
 
-## The vortex: over the windup a commander inside the ring is slowed and drawn in gently; at the
-## release it is snapped in, a dodge or not, and if it ends up close the boss follows with the wide
+## The vortex: over the windup a commander inside the ring is drawn in gently; at the release it is
+## snapped in, a dodge or not, and if it is still inside the ring the boss follows with the wide
 ## Bulwark phantom slam vortex_slam_delay later, whatever the slam's cooldown.
 func _start_vortex() -> void:
 	var d := _nd()
-	var ring := NecroRing.new()
-	ring.setup(PackedFloat32Array([2.5]), d.vortex_windup + 0.6, black_hole_material)
-	_add_spell(ring, global_position)
 	_warn_ring(global_position, d.vortex_radius, d.vortex_windup)
-	_vortex_slow_clock = 0.0
 	_vortex_wait = -1.0
 	_begin_cast(d.vortex_windup, CLIP_CAST_LONG, _release_vortex, 0.6)
 
@@ -1154,14 +1187,13 @@ func _release_vortex() -> void:
 	_cast_after = _vortex_wait + 0.1
 
 
-var _vortex_slow_clock: float = 0.0
 ## Seconds left before the caught check after the strong pull; negative when there is none.
 var _vortex_wait: float = -1.0
 ## Set when the vortex hands over to the slam: the slam is the wide one.
 var _force_wide_slam: bool = false
 
 
-## Windup: slow and draw in a commander inside the ring. After the pull: the caught check. Returns
+## Windup: draw in a commander inside the ring. After the pull: the caught check. Returns
 ## true when it started the slam (the vortex is over).
 func _tick_vortex(delta: float) -> bool:
 	var d := _nd()
@@ -1171,10 +1203,6 @@ func _tick_vortex(delta: float) -> bool:
 			return false
 		if cmd.has_method(&"apply_pull"):
 			cmd.apply_pull(global_position, d.vortex_windup_pull_speed, 0.2)
-		_vortex_slow_clock -= delta
-		if _vortex_slow_clock <= 0.0 and cmd.has_method(&"apply_slow_status"):
-			_vortex_slow_clock = d.vortex_slow_interval
-			cmd.call(&"apply_slow_status")
 		return false
 	if _vortex_wait < 0.0:
 		return false
@@ -1182,7 +1210,7 @@ func _tick_vortex(delta: float) -> bool:
 	if _vortex_wait > 0.0:
 		return false
 	_vortex_wait = -1.0
-	if cmd == null or _flat_distance(cmd.global_position) > d.vortex_catch_range:
+	if cmd == null or _flat_distance(cmd.global_position) > d.vortex_radius:
 		return false
 	_force_wide_slam = true
 	start_action(NecromancerBrain.PHANTOM_SLAM)

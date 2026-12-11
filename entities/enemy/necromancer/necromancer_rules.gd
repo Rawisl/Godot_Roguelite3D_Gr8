@@ -1,22 +1,13 @@
 class_name NecromancerRules
 extends RefCounted
 
-## Pure rules of the Necromancer fight (no scene), so they are testable on their own: the rings of
-## the last-stand blast, the front shield's cover, when the big laser may fire, what a summon brings
+## Pure rules of the Necromancer fight (no scene), so they are testable on their own: the front
+## shield's cover, when the big laser may fire, what a summon brings
 ## and the timing of the two-phantom Centipede combo.
 
 const CLIP_LA1: StringName = &"light_attack_1"
 const CLIP_LA2: StringName = &"light_attack_2"
 const CLIP_LA3: StringName = &"light_attack_3"
-
-
-## Damage share at dist from the blast centre: radius split into shares.size() even rings, the
-## share of the ring dist falls in; 0 beyond radius.
-static func blast_share(dist: float, radius: float, shares: PackedFloat32Array) -> float:
-	if shares.is_empty() or radius <= 0.0 or dist > radius:
-		return 0.0
-	var ring := clampi(int(floor(dist / (radius / shares.size()))), 0, shares.size() - 1)
-	return shares[ring]
 
 
 static func big_laser_ready(time_alive: float, no_hit_time: float, cooldown_left: float, d: NecromancerBossData) -> bool:
@@ -100,25 +91,15 @@ static func clip_speed_for(window: Vector2, lead: float) -> float:
 	return maxf(0.05, (window.x + window.y) * 0.5 / maxf(0.01, lead))
 
 
-## Flat spots for count columns inside radius around centre, one every interval seconds, each in the air
-## for fall_time: a spot is redrawn (up to tries times) while it is closer than spacing to a column still
-## in the air. roll returns a number in [0, 1).
-static func column_spots(centre: Vector3, radius: float, count: int, interval: float, fall_time: float,
-		spacing: float, roll: Callable, tries: int = 12) -> Array[Vector3]:
-	var spots: Array[Vector3] = []
-	for i in count:
-		var spot := centre
-		for t in tries:
-			var ang := float(roll.call()) * TAU
-			var r := radius * sqrt(float(roll.call()))
-			spot = centre + Vector3(cos(ang), 0.0, sin(ang)) * r
-			var clear := true
-			for j in spots.size():
-				# Column j is still in the air when column i starts.
-				if float(i - j) * interval < fall_time and Vector2(spots[j].x - spot.x, spots[j].z - spot.z).length() < spacing:
-					clear = false
-					break
-			if clear:
-				break
-		spots.append(spot)
-	return spots
+## A flat spot for one column inside radius around centre, redrawn (up to tries times) while it is
+## closer than spacing to one of in_air (the columns still falling). roll returns a number in [0, 1).
+static func column_spot(centre: Vector3, radius: float, in_air: Array, spacing: float, roll: Callable,
+		tries: int = 12) -> Vector3:
+	var spot := centre
+	for t in tries:
+		var ang := float(roll.call()) * TAU
+		var r := radius * sqrt(float(roll.call()))
+		spot = centre + Vector3(cos(ang), 0.0, sin(ang)) * r
+		if in_air.all(func(p: Vector3) -> bool: return Vector2(p.x - spot.x, p.z - spot.z).length() >= spacing):
+			break
+	return spot

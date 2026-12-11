@@ -792,6 +792,7 @@ Tông tím than của pháp sư, không dùng đỏ cảnh báo của boss cũ (
 | necro_shield | `#7340F2` độ đục 0,35 | Quả cầu khiên bọc quanh boss | `art/materials/necro_shield.tres` |
 | necro_black_hole | `#0D0014` độ đục 0,85, phát sáng `#590D80` | Hố đen, vòng từ trường, cổng đĩa đứng của thiên thạch | `art/materials/necro_black_hole.tres` |
 | necro_column | `#D19EFF` độ đục 0,85, phát sáng ×3,5 | Cột laser rơi khi boss sang phase 2 | `art/materials/necro_column.tres` |
+| necro_wave | `#B07AFF` độ đục 0,75 | Các vòng sóng nổ lan ra trên mặt đất khi khiên cuối (50% máu phase 2) hết | `art/materials/necro_wave.tres` |
 | necro_cloud | `#8C52E6` độ đục 0,8 nhân texture nhiễu mây, phát sáng `#662EBF` | Các lớp mây của đòn đám mây độc (cao 4 m) và giọt độc rơi | `art/materials/necro_cloud.tres` |
 | necro_poison_trail | texture nhiễu `#6B2ECC` → `#D19EFF`, độ đục 0,78, phát sáng `#7333D9` | Vệt độc gộp một mesh dưới đường mây đi | `art/materials/necro_poison_trail.tres` |
 | necro_poison_smoke | `#9961F2` độ đục 0,35 | Khói tím bốc lên từ vệt độc | `art/materials/necro_poison_smoke.tres` |

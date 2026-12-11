@@ -18,8 +18,8 @@ extends BossData
 @export var keep_range_min: float = 8.0
 @export var keep_range_max: float = 12.0
 ## Most metres one step back or forward covers, and the game seconds before the next one.
-@export var reposition_max_distance: float = 6.0
-@export var reposition_cooldown: float = 20.0
+@export var reposition_max_distance: float = 2.0
+@export var reposition_cooldown: float = 30.0
 
 @export_group("Staff Laser")
 @export var staff_laser_damage: int = 30
@@ -126,18 +126,15 @@ extends BossData
 @export var vortex_windup: float = 1.5
 ## The pull reaches a commander inside this radius around the boss; the ring shows it over the windup.
 @export var vortex_radius: float = 10.0
-## During the windup a commander inside the ring is slowed (the game's slow, renewed every
-## vortex_slow_interval) and drawn in gently at vortex_windup_pull_speed.
+## During the windup a commander inside the ring is drawn in gently at vortex_windup_pull_speed.
 @export var vortex_windup_pull_speed: float = 2.0
-@export var vortex_slow_interval: float = 0.5
 ## At the release the pull snaps it in at vortex_pull_speed (a dodge cannot escape it), stopping
 ## vortex_stop_distance from the boss.
 @export var vortex_pull_speed: float = 30.0
 @export var vortex_stop_distance: float = 2.0
-## A commander that ends up this close is caught: vortex_slam_delay later the boss calls the wide
-## Bulwark phantom slam, whatever the slam's cooldown.
-@export var vortex_catch_range: float = 3.5
-@export var vortex_slam_delay: float = 0.5
+## A commander still inside vortex_radius after the pull is caught: vortex_slam_delay later the boss
+## calls the wide Bulwark phantom slam, whatever the slam's cooldown.
+@export var vortex_slam_delay: float = 0.25
 @export var vortex_cooldown: float = 12.0
 
 @export_group("Poison Cloud")
@@ -145,18 +142,18 @@ extends BossData
 @export var cloud_windup: float = 1.0
 ## Seconds the cloud chases the commander, at this share of its base run speed.
 @export var cloud_duration: float = 3.0
-@export var cloud_speed_mult: float = 0.7
+@export var cloud_speed_mult: float = 0.95
 ## Base run speed used when the commander gives none.
 @export var cloud_fallback_speed: float = 6.0
 ## The cloud's height over the ground and its size.
 @export var cloud_height: float = 4.0
-@export var cloud_radius: float = 2.0
+@export var cloud_radius: float = 3.0
 ## The cloud drips poison every this many metres of its path (and once where it ends); each drip lands
 ## cloud_drip_time later and widens the poison trail by a disc of cloud_pool_radius. The warning ring
 ## under the cloud has that radius too.
 @export var cloud_pool_spacing: float = 0.8
 @export var cloud_drip_time: float = 0.5
-@export var cloud_pool_radius: float = 2.0
+@export var cloud_pool_radius: float = 3.0
 ## The trail hurts like a burn: one tick every cloud_tick_interval to a commander inside it, however
 ## many discs overlap there, and each tick slows it (the game's poison slow). It lasts
 ## cloud_trail_lifetime after its last drip.
@@ -226,9 +223,14 @@ extends BossData
 @export var last_stand_hp_share: float = 0.5
 @export var last_stand_damage_reduction: float = 0.9
 @export var last_stand_duration: float = 5.0
+## When the shield ends, shock waves roll out from the boss one after another, all at the same speed,
+## each growing to this radius. No warning ring: the waves themselves are the only sign.
 @export var last_stand_blast_radius: float = 15.0
-## Damage share of each ring of the blast, from the centre out; the rings split the radius evenly.
-@export var last_stand_ring_shares: PackedFloat32Array = PackedFloat32Array([1.0, 0.7, 0.3])
+@export var last_stand_wave_count: int = 3
+@export var last_stand_wave_interval: float = 0.8
+@export var last_stand_wave_speed: float = 10.0
+## Only the wave's band hurts, as it passes over the commander: once per wave.
+@export var last_stand_wave_width: float = 1.5
 @export var last_stand_blast_damage: int = 90
 
 @export_group("Stage Change")
@@ -258,14 +260,19 @@ extends BossData
 ## Seconds from the pillar touching the ground to the first column; the rain's ring is not drawn,
 ## only each column's own warning.
 @export var revive_column_delay: float = 0.8
+## Each column falls at random inside this radius around the commander as it drops (the rain follows
+## it); no column drops while the commander is inside the Fortress quarter.
 @export var revive_strike_radius: float = 12.0
-@export var revive_column_count: int = 24
+@export var revive_column_count: int = 36
+## Besides the random ones, a column falls right where the commander stands every this many seconds of
+## the rain, starting with the first column.
+@export var revive_aimed_column_every: float = 1.5
 ## Share of the columns started before the boss sinks the rest of the way, and how long that takes.
 @export var revive_land_share: float = 0.7
 @export var revive_land_time: float = 1.0
 ## Seconds between two columns; each takes revive_column_fall_time to reach the ground, so two or three
 ## are in the air at once.
-@export var revive_column_interval: float = 0.3
+@export var revive_column_interval: float = 0.25
 @export var revive_column_fall_time: float = 0.7
 ## Each column hurts inside this radius where it lands; the splashes may overlap.
 @export var revive_column_splash_radius: float = 3.0

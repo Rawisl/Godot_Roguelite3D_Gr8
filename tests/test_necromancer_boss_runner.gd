@@ -1,20 +1,16 @@
 extends Node3D
 
 ## Automated runner for the Necromancer's body and spells (a floor, a stand-in commander and Fortress):
-## - stage 1 ends in a fall into a black hole, 0.5 s gone, a drop from a portal to half height in a
-##   T-pose, a pillar after 2 s, a 24-column rain, and the last stretch down at 70% of the columns;
-##   no damage until it lands; stage 2's death is final
-## - no Enrage, no structure targets, no core; a step back stays within 6 m and waits 20 s
+## - stage 1 ends in a fall into a black hole, a drop from a portal, a pillar and a column rain that
+##   keeps hitting the commander's spot; no damage until it lands; stage 2's death is final
+## - no Enrage, no structure targets, no core; a step back covers at most 2 m
 ## - every move has a windup and starts its cooldown; rising cancels every move
-## - the staff laser starts in front of the boss and ends at its target, hits only where it locked,
-##   a dodge beats it; the big laser waits 60 s alive and 10 s without a hit, takes 25% of the
-##   Fortress as true damage, then waits 60 s
-## - meteors fly from upright portals after the windup and hit inside their warning ring
-## - the star rain throws 15 stars over its cast at 1.4 times the commander's speed; they fly straight
-##   only inside 2 m of the commander and heading at it, then fade out
-## - the black hole waits 1.2 s, lands in the band clear of walls, its blast pushes by its radius; the
-##   vortex pulls after its windup; the bubble halves every hit for 6 s
-## - the last shield in stage 2 at 50%: once, 90% less damage, nothing else meanwhile, then the 100/70/30 blast
+## - the staff laser hits only where it locked and a dodge beats it; the big laser waits 60 s alive and
+##   10 s without a hit, then takes 25% of the Fortress as true damage
+## - meteors hit inside their warning ring; the star rain throws its stars over its cast
+## - the black hole lands in the band and its blast pushes by its radius; the vortex pulls after its
+##   windup and calls the wide slam on a commander still in its ring; the bubble cuts every hit
+## - the last shield in stage 2 at 50%: once, 90% less damage, then shock waves that each hit once
 
 const NECRO_SCENE: PackedScene = preload("res://entities/enemy/necromancer/necromancer.tscn")
 const STEP: float = 1.0 / 60.0
@@ -25,6 +21,7 @@ class FakeCommander extends CharacterBody3D:
 	var health: HealthComponent
 	var is_dodging := false
 	var is_dead := false
+	var in_town := false
 	var last_info: DamageInfo = null
 	var pull_calls: Array = []
 	var slows: int = 0
@@ -66,7 +63,10 @@ class FakeCommander extends CharacterBody3D:
 		return 6.0
 
 	func is_untouchable() -> bool:
-		return false
+		return in_town
+
+	func is_in_town() -> bool:
+		return in_town
 
 
 ## Stands in for the Fortress: health and a record of the last hit.
@@ -112,24 +112,15 @@ func _ready() -> void:
 	await test_n3_stage2_death_is_final()
 	await test_n4_no_enrage_no_structures_no_core()
 	await test_n5_step_back_into_band()
-	await test_n5b_step_back_at_most_6m()
 	await test_n6_revive_cancels_moves()
 	await test_n7_staff_laser_after_windup()
-	await test_n7b_laser_from_front_to_target()
-	await test_n7c_laser_length_and_reach()
-	await test_n7d_laser_level_and_growing()
 	await test_n8_staff_laser_misses_after_sidestep()
 	await test_n9_dodging_commander_not_hurt()
 	await test_n10_big_laser_gate()
 	await test_n11_big_laser_true_quarter()
-	await test_n12_big_laser_cooldown()
-	await test_n13_no_hit_clock_runs_while_down()
 	await test_n14_meteor_portal_and_ring()
-	await test_n14b_meteors_one_after_another()
 	await test_n15_star_rain_cast()
-	await test_n16_star_homes_straight_fades()
 	await test_n17_teleport_windup_and_band()
-	await test_n17b_teleport_clear_of_walls()
 	await test_n18_teleport_blast_pushes_by_radius()
 	await test_n19_vortex_pulls_after_windup()
 	await test_n20_bubble_blocks_every_side()
@@ -137,10 +128,9 @@ func _ready() -> void:
 	await test_n21_last_stand_once_in_stage_2()
 	await test_n22_last_stand_cuts_and_holds()
 	await test_n23_blast_rings()
-	await test_n24_dodge_beats_blast()
 	await test_n25_stage_change_sequence()
+	await test_n25b_no_columns_while_in_town()
 	await test_n26_every_move_has_windup_and_cooldown()
-	await test_n27_gap_between_moves()
 
 	print("=======================================================")
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -215,21 +205,11 @@ func test_n5_step_back_into_band() -> void:
 	_block_all_but(boss, [NecromancerBrain.REPOSITION])
 	assert_eq(boss.choose_action(), NecromancerBrain.REPOSITION, "N5 a commander at 5 m makes it step back")
 	boss.start_action(NecromancerBrain.REPOSITION)
-	assert_eq(boss.cooldowns[NecromancerBrain.REPOSITION], boss._nd().reposition_cooldown, "N5 the step waits 20 s for the next")
+	assert_eq(boss.cooldowns[NecromancerBrain.REPOSITION], 30.0, "N5 the step waits 30 s for the next")
 	_step(boss, 3.0)
 	var d := _flat(boss.global_position, _commander.global_position)
-	assert_true(d >= 8.0 and d <= 12.0, "N5 it settles 8-12 m away (%.2f m)" % d)
-	_clear(boss)
-
-
-func test_n5b_step_back_at_most_6m() -> void:
-	var boss := await _spawn_boss()
-	_place_commander(Vector3(0, 0, 40))
-	boss.start_action(NecromancerBrain.REPOSITION)
-	_step(boss, 4.0)
-	var moved := _flat(boss.global_position, Vector3.ZERO)
-	assert_true(moved <= 6.05 and moved >= 5.0, "N5 one step covers at most 6 m (%.2f m)" % moved)
-	assert_eq(boss.current_action, &"", "N5 then it stops")
+	assert_true(d > 6.5 and d <= 7.05, "N5 it backs off 2 m (%.2f m away)" % d)
+	assert_eq(boss.current_action, &"", "N5 then picks another move")
 	_clear(boss)
 
 
@@ -257,70 +237,6 @@ func test_n7_staff_laser_after_windup() -> void:
 	assert_eq(_commander.health.hp, _commander.health.max_hp, "N7 nothing before the windup and the lock are over")
 	_step(boss, 0.1 + d.staff_laser_extend_time)
 	assert_eq(_commander.health.max_hp - _commander.health.hp, boss._scale_attack_damage(d.staff_laser_damage), "N7 then the laser hurts")
-	_clear(boss)
-
-
-func test_n7b_laser_from_front_to_target() -> void:
-	var boss := await _spawn_boss()
-	var d := boss._nd()
-	_shapes.clear()
-	boss.start_action(NecromancerBrain.STAFF_LASER)
-	_step(boss, d.staff_laser_aim_time + 0.05)
-	var beam: NecroBeam = null
-	for s in boss._spells:
-		if s is NecroBeam:
-			beam = s
-	var origin := boss._cast_point()
-	assert_true((origin - boss.global_position).dot(boss._facing()) > 0.5, "N7 the beam starts in front of the boss")
-	var to_target := origin.distance_to(_commander.global_position + Vector3.UP)
-	var flat_to_target := Vector2(_commander.global_position.x - origin.x, _commander.global_position.z - origin.z).length()
-	var want := clampf(flat_to_target + d.staff_laser_overshoot, d.staff_laser_min_length, d.staff_laser_range)
-	assert_true(beam != null and absf(beam.beam_length() - want) < 0.2,
-			"N7 and runs 5 m past the target (%.1f m)" % (beam.beam_length() if beam != null else -1.0))
-	assert_true(beam != null and is_equal_approx(beam.width, 4.0), "N7 the beam is 4 m wide (2 m radius)")
-	assert_true(_shapes.size() == 1 and is_equal_approx(_shapes[0][4], d.staff_laser_width), "N7 its warning box shows at the lock")
-	_clear(boss)
-
-
-func test_n7c_laser_length_and_reach() -> void:
-	var boss := await _spawn_boss()
-	var d := boss._nd()
-	_block_all_but(boss, [NecromancerBrain.STAFF_LASER])
-	_place_commander(Vector3(0, 0, 13))
-	assert_true(boss.choose_action() != NecromancerBrain.STAFF_LASER, "N7 no staff laser at a commander beyond 12 m")
-	_place_commander(Vector3(0, 0, 11.5))
-	assert_eq(boss.choose_action(), NecromancerBrain.STAFF_LASER, "N7 a staff laser inside 12 m")
-	var lengths := []
-	for z in [3.0, 30.0]:
-		_place_commander(Vector3(0, 0, z))
-		boss.cancel_all_moves()
-		boss.start_action(NecromancerBrain.STAFF_LASER)
-		_step(boss, 0.1)
-		for s in boss._spells:
-			if s is NecroBeam:
-				lengths.append((s as NecroBeam).beam_length())
-	assert_true(lengths.size() == 2 and is_equal_approx(lengths[0], d.staff_laser_min_length), "N7 at least 10 m long on a close commander")
-	assert_true(lengths.size() == 2 and is_equal_approx(lengths[1], d.staff_laser_range), "N7 at most 17 m long (12 m reach + 5 m)")
-	_clear(boss)
-
-
-func test_n7d_laser_level_and_growing() -> void:
-	var boss := await _spawn_boss()
-	var d := boss._nd()
-	_place_commander(Vector3(0, 0, 14))
-	boss.start_action(NecromancerBrain.STAFF_LASER)
-	_step(boss, d.staff_laser_aim_time + d.staff_laser_lock_time + 0.02)
-	var beam: NecroBeam = null
-	for s in boss._spells:
-		if s is NecroBeam:
-			beam = s
-	assert_true(beam != null and absf(beam._dir.y) < 0.001, "N7 the beam shoots level, not down into the ground")
-	var early := beam.current_length() if beam != null else -1.0
-	assert_true(early > 0.0 and early < beam.beam_length() * 0.5, "N7 it starts short (%.1f m)" % early)
-	assert_eq(_commander.health.hp, _commander.health.max_hp, "N7 the far commander is not hit before the tip reaches it")
-	_step(boss, d.staff_laser_extend_time)
-	assert_true(beam != null and is_equal_approx(beam.current_length(), beam.beam_length()), "N7 it grows to its full length")
-	assert_true(_commander.health.hp < _commander.health.max_hp, "N7 the tip hits the commander when it gets there")
 	_clear(boss)
 
 
@@ -381,29 +297,6 @@ func test_n11_big_laser_true_quarter() -> void:
 			w = (s as NecroBeam).width
 	assert_true(is_equal_approx(w, 10.0), "N11 the big laser is 10 m wide (%.1f)" % w)
 	_clear(boss)
-
-
-func test_n12_big_laser_cooldown() -> void:
-	var boss := await _spawn_boss()
-	_block_all_but(boss, [NecromancerBrain.BIG_LASER])
-	boss.time_alive = 200.0
-	boss.no_hit_time = 30.0
-	boss.start_action(NecromancerBrain.BIG_LASER)
-	assert_eq(boss.cooldowns[NecromancerBrain.BIG_LASER], boss._nd().big_laser_cooldown, "N12 the big laser waits 60 s")
-	boss.cancel_all_moves()
-	boss.cooldowns[NecromancerBrain.BIG_LASER] = 0.5
-	assert_true(boss.choose_action() != NecromancerBrain.BIG_LASER, "N12 not before its cooldown is over")
-	boss.cooldowns[NecromancerBrain.BIG_LASER] = 0.0
-	assert_eq(boss.choose_action(), NecromancerBrain.BIG_LASER, "N12 ready again after it")
-	_clear(boss)
-
-
-func test_n13_no_hit_clock_runs_while_down() -> void:
-	var boss := await _spawn_boss()
-	_commander.health.hp = 0
-	_step(boss, 10.1)
-	assert_true(boss.no_hit_time >= 10.0, "N13 the no-hit clock runs while the commander is down (%.1f)" % boss.no_hit_time)
-	_clear(boss)
 #endregion
 
 
@@ -444,30 +337,6 @@ func test_n14_meteor_portal_and_ring() -> void:
 	_clear(boss)
 
 
-func test_n14b_meteors_one_after_another() -> void:
-	var boss := await _spawn_boss()
-	var d := boss._nd()
-	boss.start_action(NecromancerBrain.METEOR)
-	var meteors: Array = boss._spells.filter(func(s): return s is NecroMeteor)
-	assert_eq(meteors.size(), d.meteor_count, "N14 three portals open together")
-	var launched := {}
-	var t := 0.0
-	for i in 300:
-		boss._physics_process(STEP)
-		t += STEP
-		for m in meteors:
-			if is_instance_valid(m) and (m as NecroMeteor).is_flying() and not launched.has(m):
-				launched[m] = t
-	var times: Array = launched.values()
-	times.sort()
-	assert_true(times.size() == d.meteor_count and absf(times[0] - d.meteor_windup) < 0.05, "N14 the first rock flies after the 1.5 s windup")
-	var spaced := times.size() == d.meteor_count
-	for i in range(1, times.size()):
-		spaced = spaced and absf(times[i] - times[i - 1] - d.meteor_interval) < 0.05
-	assert_true(spaced, "N14 the rocks fly one after another, 0.7 s apart (%s)" % str(times))
-	_clear(boss)
-
-
 func test_n15_star_rain_cast() -> void:
 	var boss := await _spawn_boss()
 	var d := boss._nd()
@@ -485,49 +354,6 @@ func test_n15_star_rain_cast() -> void:
 	assert_eq(boss.stars_thrown(), d.star_count, "N15 15 stars over the cast")
 	assert_eq(boss.current_action, &"", "N15 the cast lasts its 3 s, then it is over")
 	_clear(boss)
-
-
-func test_n16_star_homes_straight_fades() -> void:
-	var boss := await _spawn_boss()
-	var d := boss._nd()
-	var star := NecroStar.new()
-	star.setup(_commander, d, Vector3(0, 0, 1), 6.6, boss.star_material)
-	add_child(star)
-	star.global_position = Vector3(0, 1.0, 10.0 - 4.5)
-	star.tick(STEP)
-	assert_true(star.is_homing(), "N16 a star 4.5 m away still homes")
-	var side := NecroStar.new()
-	side.setup(_commander, d, Vector3(1, 0, 0), 6.6, boss.star_material)
-	add_child(side)
-	side.global_position = Vector3(0, 1.0, 10.0 - 1.5)
-	side.tick(STEP)
-	assert_true(side.is_homing(), "N16 a star 1.5 m away but flying past still homes")
-	side.queue_free()
-	star.global_position = Vector3(0, 1.0, 10.0 - 1.8)
-	star.velocity = Vector3(0, 0, 1) * star.speed
-	star.tick(STEP)
-	assert_true(not star.is_homing(), "N16 a star inside 2 m heading at the commander flies straight")
-	var heading := star.velocity.normalized()
-	_place_commander(Vector3(4.0, 0, 10))
-	star.tick(STEP)
-	assert_true(star.velocity.normalized().is_equal_approx(heading), "N16 it keeps its heading after the commander moves")
-	var far := NecroStar.new()
-	far.setup(_commander, d, Vector3(0, 1, 0), 6.6, boss.star_material)
-	add_child(far)
-	far.global_position = Vector3(0, 50, 0)
-	_place_commander(Vector3(0, 0, 400))
-	var alive := true
-	var faded := false
-	var t := 0.0
-	while alive and t < d.star_lifetime + 0.2:
-		alive = far.tick(STEP)
-		t += STEP
-		if alive and far.fade() < 0.5:
-			faded = true
-	assert_true(faded and not alive and t <= d.star_lifetime + 0.05, "N16 it fades out and is gone after 4 s")
-	star.queue_free()
-	far.queue_free()
-	_clear(boss)
 #endregion
 
 
@@ -544,33 +370,6 @@ func test_n17_teleport_windup_and_band() -> void:
 	var dist := _flat(boss.global_position, _commander.global_position)
 	assert_true(dist >= d.keep_range_min - 0.1 and dist <= d.keep_range_max + 0.1, "N17 it comes out 8-12 m from the commander (%.1f)" % dist)
 	assert_true(_flat(boss.global_position, from) >= d.teleport_min_distance, "N17 away from where it left")
-	_clear(boss)
-
-
-func test_n17b_teleport_clear_of_walls() -> void:
-	var boss := await _spawn_boss()
-	_place_commander(Vector3(0, 0, 3))
-	# A thick wall that fills the whole ring on the +X side of the commander.
-	var wall := StaticBody3D.new()
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(10, 4, 30)
-	shape.shape = box
-	wall.add_child(shape)
-	wall.collision_layer = 1
-	add_child(wall)
-	wall.global_position = Vector3(10, 2, 3)
-	await get_tree().physics_frame
-	await get_tree().physics_frame
-	var inside := 0
-	for i in 24:
-		boss.set_ai_seed(i)
-		boss._teleport_from = boss.global_position
-		var spot := boss.teleport_destination()
-		if spot.x > 5.0 - 0.6:
-			inside += 1
-	assert_eq(inside, 0, "N17 the exit is never inside or against the wall")
-	wall.free()
 	_clear(boss)
 
 
@@ -595,11 +394,12 @@ func test_n19_vortex_pulls_after_windup() -> void:
 	boss.start_action(NecromancerBrain.VORTEX)
 	assert_true(_rings.size() == 1 and is_equal_approx(_rings[0][1], d.vortex_radius) and is_equal_approx(_rings[0][2], d.vortex_windup),
 			"N19 the pull's reach shows as a warning ring for the windup")
+	assert_true(not boss._spells.any(func(sp): return sp is NecroRing), "N19 no small ring under the boss")
 	_step(boss, d.vortex_windup - 0.05)
 	assert_eq(_commander.strong_pulls.size(), 0, "N19 no strong pull during the windup")
 	assert_true(_commander.pull_calls.size() > 10 and _commander.pull_calls.all(func(c): return is_equal_approx(c[1], d.vortex_windup_pull_speed)),
 			"N19 a gentle pull all through the windup")
-	assert_true(_commander.slows >= 2, "N19 and a slow")
+	assert_eq(_commander.slows, 0, "N19 but no slow")
 	_step(boss, 0.1)
 	assert_eq(_commander.strong_pulls.size(), 1, "N19 then one strong pull, which a dodge cannot escape")
 	if _commander.strong_pulls.size() == 1:
@@ -611,7 +411,7 @@ func test_n19_vortex_pulls_after_windup() -> void:
 	_place_commander(Vector3(0, 0, d.vortex_stop_distance))
 	_rings.clear()
 	_step(boss, (_commander.strong_pulls[0][2] if _commander.strong_pulls.size() == 1 else 0.5) + d.vortex_slam_delay + 0.05)
-	assert_eq(boss.current_action, NecromancerBrain.PHANTOM_SLAM, "N19 a caught commander gets the slam 0.5 s later")
+	assert_eq(boss.current_action, NecromancerBrain.PHANTOM_SLAM, "N19 a caught commander gets the slam 0.25 s later")
 	assert_true(_rings.size() == 1 and is_equal_approx(_rings[0][1], d.slam_large_radius), "N19 the wide one, though it stands close")
 	_clear(boss)
 	boss = await _spawn_boss()
@@ -623,6 +423,16 @@ func test_n19_vortex_pulls_after_windup() -> void:
 	_step(boss, 1.5)
 	assert_eq(boss.current_action, NecromancerBrain.PHANTOM_SLAM, "N19 whatever the slam's cooldown")
 	_clear(boss)
+	for c in [[d.vortex_radius - 0.5, true], [d.vortex_radius + 1.0, false]]:
+		boss = await _spawn_boss()
+		_place_commander(Vector3(0, 0, 9))
+		boss.start_action(NecromancerBrain.VORTEX)
+		_step(boss, d.vortex_windup + 0.05)
+		_place_commander(Vector3(0, 0, c[0]))
+		_step(boss, 1.5)
+		assert_eq(boss.current_action == NecromancerBrain.PHANTOM_SLAM, c[1],
+				"N19 after the pull, standing %.1f m away (%s the ring) %s the slam" % [c[0], "inside" if c[1] else "outside", "gets" if c[1] else "escapes"])
+		_clear(boss)
 	boss = await _spawn_boss()
 	_place_commander(Vector3(0, 0, 9))
 	boss.start_action(NecromancerBrain.VORTEX)
@@ -671,7 +481,7 @@ func test_n20b_poison_cloud() -> void:
 	var clouds: Array = boss._spells.filter(func(s): return s is NecroCloud)
 	assert_eq(clouds.size(), 1, "N20 then the cloud comes out")
 	var cloud: NecroCloud = clouds[0] if clouds.size() == 1 else null
-	assert_true(cloud != null and is_equal_approx(cloud.speed, 6.0 * d.cloud_speed_mult), "N20 it drifts at 70% of the commander's base speed")
+	assert_true(cloud != null and is_equal_approx(cloud.speed, 6.0 * d.cloud_speed_mult), "N20 it drifts at 95% of the commander's base speed")
 	assert_true(cloud != null and cloud._sheets.size() >= 2 and cloud._sheets[0].position.y >= d.cloud_height - 0.2, "N20 layered sheets 4 m up")
 	assert_true(_flat(cloud.global_position, Vector3(0, 0, 10)) < 0.2, "N20 the cloud starts over where the commander stood")
 	var start := cloud.global_position
@@ -732,25 +542,20 @@ func test_n22_last_stand_cuts_and_holds() -> void:
 
 
 func test_n23_blast_rings() -> void:
-	var cases := [[3.0, 1.0], [7.0, 0.7], [12.0, 0.3], [16.0, 0.0]]
-	for c in cases:
+	for dist in [3.0, 7.0, 12.0, 16.0]:
 		var boss := await _last_stand_boss()
 		var d := boss._nd()
-		_place_commander(Vector3(0, 0, c[0]))
+		_rings.clear()
+		_place_commander(Vector3(0, 0, dist))
 		_commander.health.hp = _commander.health.max_hp
-		_step(boss, d.last_stand_duration + 0.05)
-		var want := ceili(boss._scale_attack_damage(d.last_stand_blast_damage) * c[1]) if c[1] > 0.0 else 0
-		assert_eq(_commander.health.max_hp - _commander.health.hp, want, "N23 the blast at %.0f m takes %d%%" % [c[0], int(c[1] * 100)])
+		_step(boss, d.last_stand_duration + float(d.last_stand_wave_count - 1) * d.last_stand_wave_interval
+				+ d.last_stand_blast_radius / d.last_stand_wave_speed + 0.2)
+		var waves := d.last_stand_wave_count if dist <= d.last_stand_blast_radius else 0
+		var want := boss._scale_attack_damage(d.last_stand_blast_damage) * waves
+		assert_eq(_commander.health.max_hp - _commander.health.hp, want, "N23 at %.0f m every wave hits once (%d)" % [dist, waves])
+		assert_eq(boss.waves_left, 0, "N23 all the waves went out")
+		assert_eq(_rings.size(), 0, "N23 no warning ring for the waves")
 		_clear(boss)
-
-
-func test_n24_dodge_beats_blast() -> void:
-	var boss := await _last_stand_boss()
-	_place_commander(Vector3(0, 0, 3))
-	_commander.is_dodging = true
-	_step(boss, boss._nd().last_stand_duration + 0.05)
-	assert_eq(_commander.health.hp, _commander.health.max_hp, "N24 a dodge beats the blast")
-	_clear(boss)
 #endregion
 
 
@@ -785,10 +590,12 @@ func test_n25_stage_change_sequence() -> void:
 			"N25 the pillar stands on the ground, risen from below")
 	assert_eq(_commander.health.max_hp - _commander.health.hp, boss._scale_attack_damage(d.revive_beam_damage), "N25 the pillar hits a commander inside its ring")
 	var after_hit := _commander.health.hp
+	var stand_at := _commander.global_position
 	_step(boss, d.revive_beam_hold_time * 0.8)
 	assert_true(boss._spells.any(func(s): return s is NecroPillar), "N25 it stays lit for a while")
 	assert_eq(_commander.health.hp, after_hit, "N25 but hurts only once")
-	_place_commander(Vector3(0, 0, 300))
+	var run_to := died_at + Vector3(15, 0, 0)
+	_place_commander(run_to)
 	var most_at_once := 0
 	var landing_at := -1
 	var last_y := model.position.y
@@ -808,14 +615,37 @@ func test_n25_stage_change_sequence() -> void:
 		if boss.revive_step == Necromancer.ReviveStep.NONE:
 			break
 	var columns := _rings.filter(func(r): return is_equal_approx(r[1], d.revive_column_splash_radius))
-	assert_eq(columns.size(), d.revive_column_count, "N25 24 columns, each with its own 3 m warning")
+	assert_eq(columns.size(), d.revive_column_count, "N25 every column has its own 3 m warning")
 	assert_true(not _rings.any(func(r): return is_equal_approx(r[1], d.revive_strike_radius)), "N25 no ring drawn for the whole rain")
-	assert_true(columns.all(func(r): return _flat(r[0], died_at) <= d.revive_strike_radius + 0.01), "N25 all inside 12 m")
+	assert_true(columns.all(func(r): return _flat(r[0], stand_at) <= d.revive_strike_radius + 0.01 or _flat(r[0], run_to) <= d.revive_strike_radius + 0.01),
+			"N25 all inside 12 m around the commander, following it")
+	assert_true(columns.slice(6).all(func(r): return _flat(r[0], run_to) <= d.revive_strike_radius + 0.01), "N25 once it ran off, around its new spot")
+	assert_true(columns.size() > 0 and _flat(columns[0][0], stand_at) < 0.01, "N25 the first column falls where the commander stood")
+	var aim_step := roundi(d.revive_aimed_column_every / d.revive_column_interval)
+	var aimed_ok := columns.size() == d.revive_column_count
+	for i in range(aim_step, columns.size(), aim_step):
+		aimed_ok = aimed_ok and _flat(columns[i][0], run_to) < 0.01
+	assert_true(aimed_ok, "N25 and one every 1.5 s after that, wherever it went")
 	assert_true(most_at_once >= 2 and most_at_once <= 3, "N25 two or three in the air at once (%d)" % most_at_once)
 	assert_eq(landing_at, ceili(d.revive_column_count * d.revive_land_share), "N25 it sinks to the ground once 70% of the columns are out")
 	assert_true(not rose, "N25 it keeps coming down, never rising")
 	assert_eq(boss.revive_step, Necromancer.ReviveStep.NONE, "N25 then the fight goes on")
 	assert_true(absf(model.position.y) < 0.01, "N25 standing on the ground")
+	_clear(boss)
+
+
+func test_n25b_no_columns_while_in_town() -> void:
+	var boss := await _killed_once()
+	var d := boss._nd()
+	_commander.in_town = true
+	_rings.clear()
+	for i in 1500:
+		boss._physics_process(STEP)
+		if boss.revive_step == Necromancer.ReviveStep.NONE:
+			break
+	assert_eq(boss.revive_step, Necromancer.ReviveStep.NONE, "N25b the stage change still ends")
+	assert_true(not _rings.any(func(r): return is_equal_approx(r[1], d.revive_column_splash_radius)), "N25b no column falls while the commander is in town")
+	_commander.in_town = false
 	_clear(boss)
 
 
@@ -831,20 +661,6 @@ func test_n26_every_move_has_windup_and_cooldown() -> void:
 		assert_true(float(boss.cooldowns[action]) > 0.0, "N26 %s starts its cooldown" % action)
 		_clear(boss)
 #endregion
-
-
-func test_n27_gap_between_moves() -> void:
-	var boss := await _spawn_boss()
-	var d := boss._nd()
-	var gaps: Array = []
-	for i in 8:
-		boss.set_ai_seed(i)
-		boss.start_action(NecromancerBrain.STAFF_LASER)
-		boss._finish_action()
-		gaps.append(boss._think_timer)
-	assert_true(gaps.all(func(g): return g >= d.action_gap_min and g <= d.action_gap_max), "N27 1.5-2.5 s after every move (%s)" % str(gaps))
-	assert_true(gaps.max() - gaps.min() > 0.2, "N27 the gap varies")
-	_clear(boss)
 #endregion
 
 

@@ -1,7 +1,7 @@
 class_name NecroRing
 extends NecroSpell
 
-## Rings drawn on the ground for a while (the last-stand blast rings, the black hole, the vortex). No
+## Rings drawn on the ground for a while (the black hole, the portals). No
 ## damage of its own: the boss deals it when the effect it shows goes off.
 
 var lifetime: float = 1.0

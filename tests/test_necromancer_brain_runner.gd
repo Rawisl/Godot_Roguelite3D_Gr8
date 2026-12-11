@@ -24,7 +24,6 @@ func _ready() -> void:
 	print("        AUTOMATED NECROMANCER BRAIN RUNNER TEST        ")
 	print("=======================================================")
 
-	test_r1_blast_rings()
 	test_r2_column_spots()
 	test_r3_big_laser_gate()
 	test_r4_summon_count_and_tiers()
@@ -59,28 +58,19 @@ func assert_eq(got: Variant, want: Variant, test_name: String) -> void:
 
 
 #region Rules
-func test_r1_blast_rings() -> void:
-	var s := PackedFloat32Array([1.0, 0.7, 0.3])
-	assert_eq(NecromancerRules.blast_share(0.0, 15.0, s), 1.0, "R1 centre takes full damage")
-	assert_eq(NecromancerRules.blast_share(4.9, 15.0, s), 1.0, "R1 inner ring takes full damage")
-	assert_true(is_equal_approx(NecromancerRules.blast_share(5.1, 15.0, s), 0.7), "R1 middle ring takes 70%")
-	assert_true(is_equal_approx(NecromancerRules.blast_share(14.9, 15.0, s), 0.3), "R1 outer ring takes 30%")
-	assert_eq(NecromancerRules.blast_share(15.1, 15.0, s), 0.0, "R1 nothing past 15 m")
-
-
 func test_r2_column_spots() -> void:
 	var d := NECRO_DATA
-	var spots := NecromancerRules.column_spots(Vector3.ZERO, d.revive_strike_radius, d.revive_column_count,
-			d.revive_column_interval, d.revive_column_fall_time, d.revive_column_spacing, _seeded_roll(3))
-	assert_eq(spots.size(), d.revive_column_count, "R2 one spot per column")
-	assert_true(spots.all(func(p): return Vector2(p.x, p.z).length() <= d.revive_strike_radius + 0.001), "R2 every column inside the 10 m ring")
+	var centre := Vector3(5, 0, -3)
+	var roll := _seeded_roll(3)
+	var inside := true
 	var apart := true
-	for i in spots.size():
-		for j in i:
-			var together := float(i - j) * d.revive_column_interval < d.revive_column_fall_time
-			if together and Vector2(spots[i].x - spots[j].x, spots[i].z - spots[j].z).length() < d.revive_column_spacing:
-				apart = false
-	assert_true(apart, "R2 columns in the air together never overlap")
+	for k in 30:
+		var in_air: Array = [centre + Vector3(1, 0, 0), centre + Vector3(-4, 0, 2)]
+		var spot := NecromancerRules.column_spot(centre, d.revive_strike_radius, in_air, d.revive_column_spacing, roll)
+		inside = inside and Vector2(spot.x - centre.x, spot.z - centre.z).length() <= d.revive_strike_radius + 0.001
+		apart = apart and in_air.all(func(p: Vector3) -> bool: return Vector2(p.x - spot.x, p.z - spot.z).length() >= d.revive_column_spacing)
+	assert_true(inside, "R2 every column inside the 12 m ring around its centre")
+	assert_true(apart, "R2 clear of the columns still in the air")
 
 
 func test_r3_big_laser_gate() -> void:
