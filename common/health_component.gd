@@ -25,7 +25,7 @@ func _ready() -> void:
 
 
 ## Accepts either an int amount or a DamageInfo instance for backward compatibility.
-func take_damage(damage_input: Variant, damage_type: Enums.DamageType = Enums.DamageType.SLASH) -> int:
+func take_damage(damage_input: Variant, damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL) -> int:
 	if invulnerable:
 		return 0
 	if hp <= 0:

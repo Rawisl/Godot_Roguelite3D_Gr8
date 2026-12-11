@@ -24,7 +24,7 @@ const MAX_INT := 9223372036854775807
 
 @export_group("Sword & Attack")
 @export var sword_damage: int = 20
-@export var sword_damage_type: Enums.DamageType = Enums.DamageType.SLASH
+@export var sword_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL
 @export var sword_range: float = 2.2
 @export var sword_arc_deg: float = 90.0
 @export var sword_max_targets: int = 3

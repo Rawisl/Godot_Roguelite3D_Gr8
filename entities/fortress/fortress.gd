@@ -66,17 +66,17 @@ func get_missing_pct() -> float:
 
 #region Damage
 ## fortress_damage = raw × (1 - armor), rounded up once, minimum 1.
-## TRUE damage (Overload) ignores armor. Armor is capped at fortress_armor_cap.
-static func compute_damage(raw: int, damage_type: Enums.DamageType, armor_pct: float) -> int:
+## True damage ignores armor. Armor is capped at fortress_armor_cap.
+static func compute_damage(raw: int, is_true: bool, armor_pct: float) -> int:
 	if raw <= 0:
 		return 0
-	if damage_type == Enums.DamageType.TRUE:
+	if is_true:
 		return raw
 	var armor := clampf(armor_pct, 0.0, GameConfig.fortress_armor_cap)
 	return maxi(1, ceili(raw * (1.0 - armor) - PCT_EPSILON))
 
 
-func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.SLASH) -> void:
+func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL) -> void:
 	if _destroyed:
 		return
 	var info: DamageInfo = null
@@ -89,10 +89,10 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 	if not _can_take_damage():
 		return
 	StructureDamage.apply(info, get_tree())
-	if info.damage_type != Enums.DamageType.TRUE and _commander_away():
+	if not info.is_true and _commander_away():
 		info.amount = maxi(1, roundi(float(info.amount) * GameConfig.fortress_unmanned_damage_taken))
 
-	var final_amount := compute_damage(info.amount, info.damage_type, stats.armor_pct)
+	var final_amount := compute_damage(info.amount, info.is_true, stats.armor_pct)
 	if final_amount <= 0:
 		return
 	var final_info := DamageInfo.new(final_amount, info.damage_type, info.source, info.knockback_force, info.hit_direction)
@@ -110,7 +110,7 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 func apply_death_penalty(pct: float) -> int:
 	if _destroyed or pct <= 0.0:
 		return 0
-	return health.take_damage(DamageInfo.new(roundi(health.max_hp * pct), Enums.DamageType.TRUE))
+	return health.take_damage(DamageInfo.true_damage(roundi(health.max_hp * pct)))
 
 
 ## True while the commander is down or inside the town, so nobody is out defending the walls.
@@ -126,7 +126,7 @@ func _can_take_damage() -> bool:
 
 
 static func _damage_type_name(t: Enums.DamageType) -> StringName:
-	return StringName(Enums.DamageType.keys()[t])
+	return StringName(Enums.damage_type_key(t))
 #endregion
 
 

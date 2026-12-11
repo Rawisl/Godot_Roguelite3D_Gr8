@@ -212,7 +212,7 @@ func _on_enemy_spawned(enemy: Node) -> void:
 
 ## Damage dealt to a unit, split between the commander (sword, skills, its burns) and the towers.
 func _on_unit_damaged(amount: int, info: DamageInfo, wave: int) -> void:
-	if amount <= 0 or info == null or info.damage_type == Enums.DamageType.TRUE:
+	if amount <= 0 or info == null or info.is_true:
 		return
 	if info.is_from_commander():
 		_add_to(_row_of(wave), &"hero_damage", amount)

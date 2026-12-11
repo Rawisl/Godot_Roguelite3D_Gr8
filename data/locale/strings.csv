@@ -239,13 +239,9 @@ panel.fortress.repair_mithril,Sửa thành: {cost} Mithril (+{pct}%)
 panel.fortress.repair_mithril_tip,Hồi {hp} máu thành
 panel.fortress.repair_overheal,"Hồi thừa: thành chỉ thiếu {hp} máu"
 panel.fortress.need_mithril,"Cần Mithril, thắng Hazard Trial để nhận"
-hud.boss.immune,Miễn nhiễm: {types}
-damage.pierce,Xuyên
-damage.blast,Nổ
-damage.slash,Chém
+hud.boss.resist,Kháng: {types}
+damage.physical,Vật lý
 damage.magic,Phép
-damage.trap,Bẫy
-damage.true,Chuẩn
 weapon.sword_base.name,Kiếm thường
 weapon.frost.name,Hàn Sương Kiếm
 weapon.chain_lightning.name,Lôi Kiếm
@@ -861,7 +857,7 @@ encyclopedia.chien_thuat,Chiến thuật
 encyclopedia.dot_xuat_hien,Wave xuất hiện
 encyclopedia.mau_giap,Máu giáp
 encyclopedia.mau_loi,Máu lõi
-encyclopedia.mien_nhiem_pha_giap,Miễn nhiễm pha giáp  {types}
+encyclopedia.khang_loai,Kháng {types}: -{armor}% khi còn giáp; -{after}% khi hết giáp
 encyclopedia.ghep,Ghép
 encyclopedia.the_thap,Thẻ tháp
 encyclopedia.bac_cao,Bậc cao
@@ -937,7 +933,7 @@ run_end.tip.3,Khi vết nứt Hazard Trial mở ở Tiền tuyến thì các th�
 run_end.tip.4,Đặt Barricade gần tháp cung để quái bị giữ lại trong tầm bắn.
 run_end.tip.5,Bán trụ hoàn 90% vàng; thu hồi trong 30 giây đầu hoàn 100% nếu trụ chưa được dùng.
 run_end.tip.6,"Wave boss không chồng wave: hạ boss xong, dọn sạch map thì có 30 giây chuẩn bị trước wave sau."
-run_end.tip.7,Xem miễn nhiễm của boss dưới thanh máu trước khi chọn trụ chủ lực.
+run_end.tip.7,Xem loại sát thương boss kháng dưới thanh máu trước khi chọn kiếm và kỹ năng.
 run_end.tip.8,Skill viền đỏ là skill hợp nhất; chọn đúng hai kỹ năng nguồn để mở công thức.
 repair.reason.no_charge,Không đủ lượt sửa
 repair.reason.no_mithril,Không đủ mithril ({value})
@@ -981,7 +977,7 @@ bestiary.brute.notes,"Lực sĩ ủi tới Thành, gây sát thương khi va cô
 bestiary.bulwark.title,Pháo Đài Bất Diệt
 bestiary.bulwark.lore,"Con Lính bộ mạnh nhất lịch sử, một trong hai đại tướng của Quân đoàn Ác mộng. Cả đời chưa từng thua, trong đầu chỉ còn chém giết."
 bestiary.bulwark.appear,"Wave 5, 15 và 25. Từ wave 31, mọi wave boss đều là Bulwark."
-bestiary.bulwark.phase_two,"Giáp vỡ thì boss choáng một lúc và nhận thêm sát thương. Sau đó lộ lõi: hết miễn nhiễm, nhận nhiều sát thương hơn, nhưng đi và đánh nhanh hơn."
+bestiary.bulwark.phase_two,"Giáp vỡ thì boss choáng một lúc. Sau đó lộ lõi: kháng Phép yếu đi nhiều, nhưng đi và đánh nhanh hơn."
 bestiary.bulwark.skill_1.name,Nện chùy
 bestiary.bulwark.skill_1.desc,"Nện xuống vùng tròn trước mặt, có vòng đỏ báo trước. Hất văng và có thể làm choáng."
 bestiary.bulwark.skill_1.from,Lần 1
@@ -1001,7 +997,7 @@ bestiary.bulwark.tactics,"Dùng pháo, kiếm hoặc Bom lửa để phá giáp.
 bestiary.skeletal_centipede.title,Lưỡi Dao Đêm
 bestiary.skeletal_centipede.lore,"Đại tướng thứ hai, con bài tẩy của Quân đoàn, chỉ xuất trận khi chúng muốn tận diệt. Nơi hắn đi qua, ánh dương không trở lại."
 bestiary.skeletal_centipede.appear,"Wave 10, 20 và 30."
-bestiary.skeletal_centipede.phase_two,"Giáp vỡ thì boss choáng một lúc và nhận thêm sát thương. Lõi pha lê trên ngực sáng lên: hết miễn nhiễm, nhận nhiều sát thương hơn, nhưng đi và đánh nhanh hơn."
+bestiary.skeletal_centipede.phase_two,"Giáp vỡ thì boss choáng một lúc. Lõi pha lê trên ngực sáng lên: kháng Vật lý yếu đi nhiều, nhưng đi và đánh nhanh hơn."
 bestiary.skeletal_centipede.skill_1.name,Chém lưỡi hái
 bestiary.skeletal_centipede.skill_1.desc,Chém khi Chỉ huy ở trước mặt. Đứng giữa ăn nhát thứ ba nặng nhất.
 bestiary.skeletal_centipede.skill_1.from,Lần 1
@@ -1030,14 +1026,14 @@ Trụ lên cấp (tối đa 3) bằng thẻ phần thưởng, mỗi thẻ nâng 
 Trụ luôn bắn con gần nhất."
 bestiary.tower.arrow.lore,"Mọi tòa tháp đều dựng theo bản vẽ di sản của tộc người lùn: vũ khí tự vận hành họ để lại cho hậu thế, hi vọng cuối cùng chống lại Quân đoàn Ác mộng.
 Tháp cung là loại cơ bản nhất, với một cây cung tự nhắm theo sát khí của mục tiêu."
-bestiary.tower.arrow.role,"Tháp cung bắn nhanh, xa, gây sát thương Xuyên lên từng mục tiêu, kể cả quân bay. Mỗi cấp bắn thêm một mũi tên mỗi loạt. Chỉ đặt trên tường."
+bestiary.tower.arrow.role,"Tháp cung bắn nhanh, xa, gây sát thương lên từng mục tiêu, kể cả quân bay. Mỗi cấp bắn thêm một mũi tên mỗi loạt. Chỉ đặt trên tường."
 bestiary.tower.arrow.tips,"Không nhắm được Sát thủ đang tàng hình và Hiệp sĩ đang bất tử.
-Boss còn giáp miễn nhiễm Xuyên: Tháp cung bỏ qua boss tới khi giáp vỡ.
+Sát thương của tháp không có loại nên boss không kháng được.
 Tháp tự kết liễu quân thì chỉ cho {last_hit}% vàng. Để Chỉ huy ra đòn cuối thì được đủ.
 Luôn nhắm con gần nhất."
 bestiary.tower.cannon.lore,"Tháp pháo cũng là một bản vẽ di sản của tộc người lùn.
 Khẩu pháo tự xoay nòng về phía kẻ địch, bắn ra những quả đạn nổ tung khi chạm đất. Bắn chậm hơn tháp cung, nhưng mỗi phát trúng cả một vùng."
-bestiary.tower.cannon.role,"Tháp pháo bắn chậm, gây sát thương Nổ lên một vùng quân mặt đất. Cấp càng cao, đạn càng to và nổ càng rộng. Chỉ đặt trên tường."
+bestiary.tower.cannon.role,"Tháp pháo bắn chậm, gây sát thương lên một vùng quân mặt đất. Cấp càng cao, đạn càng to và nổ càng rộng. Chỉ đặt trên tường."
 bestiary.tower.cannon.tips,"Quân đứng sát chân tháp thì pháo không bắn tới.
 Sát thương giảm dần ra mép vùng nổ.
 Nổ lan vẫn trúng Sát thủ đứng gần mục tiêu khác.
@@ -1057,7 +1053,7 @@ bestiary.weapon.frost.effect,Làm chậm
 bestiary.weapon.frost.lore,"Quanh lưỡi kiếm vẫn bao bọc lớp hàn khí mà một anh hùng elf từng làm chủ.
 Mỗi nhát chém mang theo cái lạnh thấu xương của vùng đất phương bắc, quê nhà của người."
 bestiary.weapon.frost.desc,"Đòn trúng làm kẻ địch chậm đi {frost_slow_pct}% trong {frost_duration} giây. Trúng lại chỉ làm mới thời gian, không cộng dồn."
-bestiary.weapon.frost.notes,"Làm chậm được cả boss, trừ khi boss đang miễn nhiễm loại sát thương của đòn đó."
+bestiary.weapon.frost.notes,"Làm chậm được cả boss."
 bestiary.weapon.chain_lightning.effect,Giật sét
 bestiary.weapon.chain_lightning.lore,"Không ai còn nhớ tên chủ nhân của Lôi Kiếm, chỉ biết đó là một anh hùng quả cảm.
 Cơn thịnh nộ của người vẫn tích tụ trong lưỡi kiếm, hóa thành những tia sét."
@@ -1085,7 +1081,7 @@ bestiary.skill.when.passive,"Rút ngẫu nhiên vào thẻ bị động của b�
 bestiary.skill.when.stat,Rút ngẫu nhiên vào thẻ bị động của bảng thưởng tới khi đã chọn đủ 3 lần. Không chiếm ô.
 bestiary.skill.whirlwind.notes,"Đánh mọi kẻ địch đứng quanh Chỉ huy trong một vòng xoay. Hồi chiêu ngắn, hợp để dọn quân đang bám sát."
 bestiary.skill.sword_wave.notes,Luồng kiếm khí bay thẳng về phía con trỏ chuột và đánh mọi kẻ địch nó đi qua. Dừng lại khi chạm tường.
-bestiary.skill.firebomb.notes,"Ném tới chỗ con trỏ chuột, để lại một vùng cháy. Là sát thương Nổ nên đánh đủ lên giáp boss."
+bestiary.skill.firebomb.notes,"Ném tới chỗ con trỏ chuột, để lại một vùng cháy. Là sát thương Phép."
 bestiary.skill.blade_tempest.notes,"Chỉ huy xoay kiếm tại chỗ, vừa chém vòng quanh vừa phóng kiếm khí ra ba hướng mỗi vòng. Vẫn di chuyển được trong lúc xoay."
 bestiary.skill.sharpness.notes,Tăng cả đòn kiếm lẫn kỹ năng chủ động.
 bestiary.skill.armored.notes,Giảm sát thương Chỉ huy phải nhận. Là nguồn giáp duy nhất hiện có.
@@ -1192,30 +1188,23 @@ Trận chính vẫn chạy trong lúc bạn ở trong phòng: quân vẫn tới,
 Chỉ huy vào phòng bằng một bản sao. Ngã trong phòng không thua lượt chơi, nhưng ra khỏi phòng thì chỉ huy bên ngoài mất một phần máu theo sát thương bản sao đã nhận."
 bestiary.guide.boss.1,"Cứ 5 wave lại có một boss. Boss ra giữa wave; lúc đó tên boss lướt qua màn hình và cả trận dừng một nhịp. Boss còn sống thì wave sau không tới.
 Boss có hai thanh máu: lớp giáp bên ngoài và phần lõi bên trong.
-Khi còn giáp, boss miễn nhiễm một số loại sát thương. Biểu tượng gạch chéo dưới thanh máu boss cho biết loại đang bị miễn nhiễm. Tháp gây loại sát thương đó sẽ không nhắm vào boss.
-Bulwark miễn nhiễm Xuyên và Phép. Skeletal Centipede miễn nhiễm Xuyên và Bẫy. Hãy dùng Tháp pháo, Bom lửa và kiếm để phá giáp."
+Mỗi boss kháng một loại sát thương, biểu tượng có vòng đỏ dưới thanh máu boss cho biết loại đó. Khi còn giáp, loại bị kháng mất phần lớn sát thương; hết giáp thì chỉ mất một phần nhỏ. Không boss nào miễn nhiễm. Sát thương của tháp không có loại nên luôn gây đủ.
+Bulwark kháng Phép. Skeletal Centipede kháng Vật lý. Đổi kiếm và kỹ năng theo boss để phá giáp nhanh hơn."
 bestiary.guide.boss.2,"Khi lớp giáp vỡ, boss bị choáng một lúc: đứng yên, không tấn công.
-Trong lúc choáng, mọi loại sát thương đều gây thêm sát thương lên lõi, không còn miễn nhiễm.
+Trong lúc choáng, loại bị kháng chỉ còn mất một phần nhỏ sát thương.
 Đây là lúc dồn hết kỹ năng chủ động."
 bestiary.guide.boss.3,"Hết choáng, lõi boss phát sáng. Boss di chuyển nhanh hơn và đánh dồn dập hơn.
-Ở pha này boss không còn miễn nhiễm và nhận thêm sát thương. Mọi tháp đều nhắm được boss.
+Ở pha này loại bị kháng chỉ còn mất một phần nhỏ sát thương.
 Các đòn lớn của boss đều có dấu hiệu báo trước. Lướt né, phím Space, tránh được mọi đòn."
 bestiary.guide.boss.4,"Mỗi trận boss có một đồng hồ chạy ngầm, bắt đầu đếm khi boss mất máu lần đầu. Trước khi hết giờ sẽ có cảnh báo.
 Hết giờ mà boss còn sống thì boss Cuồng nộ: nhanh hơn, đánh nhanh hơn và mạnh hơn tới khi chết.
 Hạ boss đã Cuồng nộ vẫn qua được wave, nhưng vàng và uy tín từ boss chỉ còn một nửa.
 Hạ boss nhận ngay {boss_mithril} Mithril và thêm 1 lượt Sửa thành. Boss wave 5 đến 25 còn rơi một thanh kiếm mới."
-bestiary.guide.damage.1,"Xuyên là sát thương của mũi tên: từ Tháp cung, và từ Cung thủ, Xạ thủ của quân địch.
-Cả hai boss đều miễn nhiễm Xuyên khi còn giáp, nên Tháp cung bỏ qua boss cho tới khi lớp giáp vỡ."
-bestiary.guide.damage.2,"Nổ là sát thương của Tháp pháo, Bom lửa, và vụ nổ của Lính cảm tử, Đội trưởng cảm tử.
-Nổ đánh trúng cả một vùng, và gây đủ sát thương lên giáp của cả hai boss. Đây là cách tốt nhất để phá giáp."
-bestiary.guide.damage.3,"Chém là sát thương của kiếm chỉ huy và các kỹ năng Toàn Phong Trảm, Kiếm khí, Toàn Phong Bạo.
-Khi boss còn giáp, Chém chỉ gây một phần sát thương."
-bestiary.guide.damage.4,"Phép là sát thương mang ma lực.
-Hiện chưa có tháp hay vũ khí nào gây sát thương Phép. Bulwark miễn nhiễm Phép khi còn giáp."
-bestiary.guide.damage.5,"Bẫy là sát thương từ các loại bẫy đặt trên đường đi.
-Hiện chưa có bẫy trong game. Skeletal Centipede miễn nhiễm Bẫy khi còn giáp."
-bestiary.guide.damage.6,"Chuẩn là sát thương không thể giảm: bỏ qua giáp, kháng và mọi hiệu ứng giảm sát thương.
-Hiện chỉ có một nguồn là rơi ra khỏi bản đồ."
+bestiary.guide.damage.1,"Vật lý là sát thương của Kiếm thường, Nộ Kiếm, các kỹ năng Kiếm khí, Toàn Phong Trảm, Thiên Đao Giáng, Toàn Phong Bạo, Tam Liên Đột, Kiếm Vũ, và đòn đánh của quân địch.
+Skeletal Centipede kháng Vật lý."
+bestiary.guide.damage.2,"Phép là sát thương của Hàn Sương Kiếm, Lôi Kiếm, Xích Tiêu Kiếm, Truy Phong Kiếm và các kỹ năng Bom lửa, Lốc Hút, Trọng Lực Cầu, Chấn Địa.
+Bulwark kháng Phép.
+Sát thương của tháp không thuộc loại nào, nên không bị kháng."
 bestiary.guide.keys.1,"Nút hai thanh kiếm chéo cạnh số wave: gọi wave sau tới ngay.
 Các nút tốc độ trên HUD: tua x1, x2, x3.
 Chuột trái vào lá bài ở đáy màn hình: chọn thẻ thưởng.

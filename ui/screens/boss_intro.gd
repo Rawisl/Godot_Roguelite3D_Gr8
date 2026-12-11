@@ -1,5 +1,5 @@
 extends Control
-## Boss intro card: the boss name and what it is immune to in its first phase. Shown while the
+## Boss intro card: the boss name and the damage types it resists. Shown while the
 ## wave is in BOSS_INTRO. It never takes the mouse, so Pause and the camera pan stay usable.
 
 ## Bosses the card can show; the first one stands in until the wave says which boss it is.
@@ -54,6 +54,6 @@ func _on_state_changed(new_state: StringName) -> void:
 func _fill() -> void:
 	var data := BossInfo.find(bosses, _boss_id)
 	_name.text = tr(data.display_name_key) if data != null else ""
-	var names := BossInfo.immune_text(data, Enums.BossPhase.ARMORED)
+	var names := BossInfo.resist_text(data)
 	_immune_row.visible = names != ""
-	_immune.text = UiFormat.tr_fmt(&"hud.boss.immune", {"types": names})
+	_immune.text = UiFormat.tr_fmt(&"hud.boss.resist", {"types": names})

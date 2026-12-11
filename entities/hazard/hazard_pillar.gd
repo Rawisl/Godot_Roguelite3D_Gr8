@@ -206,7 +206,7 @@ func is_risen() -> bool:
 
 
 ## Sword and skills land here. Only the commander counts; the pillar takes no HP.
-func take_damage(damage_input: Variant, _damage_type: Enums.DamageType = Enums.DamageType.SLASH) -> int:
+func take_damage(damage_input: Variant, _damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL) -> int:
 	if broken or not is_risen():
 		return 0
 	var info := damage_input as DamageInfo

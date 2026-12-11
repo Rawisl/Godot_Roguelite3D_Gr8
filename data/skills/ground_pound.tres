@@ -12,6 +12,7 @@ name_key = &"skill.ground_pound.name"
 description_key = &"skill.ground_pound.desc"
 icon = ExtResource("2_icon")
 icon_plain = ExtResource("3_plain")
+damage_type = 3
 values = Dictionary[StringName, PackedFloat32Array]({
 &"damage": PackedFloat32Array(190, 250, 305),
 &"radius": PackedFloat32Array(4, 4, 4),

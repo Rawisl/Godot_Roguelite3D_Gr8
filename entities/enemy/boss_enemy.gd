@@ -200,9 +200,8 @@ func _init_boss_stats() -> void:
 		max_core_hp = boss_data.get_scaled_core_hp(wave_hp_mult)
 		armorless = GameConfig.armorless_boss_waves.has(spawn_wave)
 		if armorless:
-			# The armour's share of health moves to the core, counted the way the sword met it.
-			var sword_resist := maxf(0.1, float(boss_data.resist_table_phase1.get(Enums.DamageType.SLASH, 1.0)))
-			max_core_hp += ceili(float(max_armor_hp) / sword_resist)
+			# The armour's share of health moves to the core as it is.
+			max_core_hp += max_armor_hp
 			max_armor_hp = 0
 			phase_broken = true
 			current_phase = Enums.BossPhase.EXPOSED
@@ -301,22 +300,15 @@ func _box_v3(value: Vector3) -> Vector3:
 	return value
 
 
+## The resisted type's reduction for the current phase; an armorless boss starts EXPOSED.
 func get_resist(dmg_type: Enums.DamageType) -> float:
 	var boss_data := data as BossData
-	if boss_data == null or armorless:
+	if boss_data == null:
 		return 1.0
 	return boss_data.get_resist(dmg_type, current_phase)
 
 
-## Resist to an active skill's hit (DamageCalc reads it for DamageInfo.is_skill hits).
-func get_skill_resist(dmg_type: Enums.DamageType) -> float:
-	var boss_data := data as BossData
-	if boss_data == null or armorless:
-		return 1.0
-	return boss_data.get_skill_resist(dmg_type, current_phase)
-
-
-func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.SLASH) -> int:
+func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL) -> int:
 	if is_dead or spawn_grace or away_in_hazard:
 		return 0
 

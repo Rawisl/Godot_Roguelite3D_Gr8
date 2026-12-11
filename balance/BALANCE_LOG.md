@@ -335,3 +335,25 @@ Endless (wave 31 trở đi, sinh trong game): mỗi wave 1 loại C, 2 loại B,
 - Mô hình sau đổi: thời gian hạ boss của người chơi trung bình wave 5 = 24.0 s, wave 10 = 20.6 s; gold wave boss 5 / 10 / 15 / 20 / 25 / 30 = 257 / 403 / 869 / 914 / 1740 / 1740.
 - Chưa chạy bot sau đổi: cần chạy `run_balance_report.ps1` rồi bổ sung số đo ở đây.
 
+
+## 2026-12-11: chỉ còn hai loại sát thương Vật lý và Phép, kháng boss, Rết nhảy né từ lần đầu
+
+### Lý do
+- Sáu loại sát thương (Xuyên, Nổ, Chém, Phép, Bẫy, Chuẩn) khó đọc; chỉ có Chém và Nổ thật sự có nguồn, miễn nhiễm làm Tháp cung vô dụng trước boss.
+- Kiếm và skill cần một lựa chọn rõ trước từng boss.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Loại sát thương | `common/enums.gd` | PIERCE, BLAST, SLASH, MAGIC, TRAP, TRUE | PHYSICAL, MAGIC; sát thương bỏ qua giáp và dodge (rơi khỏi map, phạt thành, cột Hazard) là cờ trên đòn, không phải loại |
+| Loại của kiếm | `balance.xlsx` sheet `weapons` (dòng `damage_type`, mới) | mọi kiếm SLASH | Kiếm thường, Nộ Kiếm: PHYSICAL; Hàn Sương, Lôi, Xích Tiêu, Truy Phong: MAGIC (cả hiệu ứng) |
+| Loại của skill | `data/skills/*.tres` | Bom lửa BLAST, Lốc Hút và Trọng Lực Cầu MAGIC, còn lại SLASH | Kiếm khí, Toàn Phong Trảm, Thiên Đao Giáng, Toàn Phong Bạo, Tam Liên Đột, Kiếm Vũ: PHYSICAL; Bom lửa, Lốc Hút, Trọng Lực Cầu, Chấn Địa: MAGIC |
+| Loại đòn của quân | `balance.xlsx` sheet `enemies` | SLASH, PIERCE (Cung thủ, Xạ thủ), BLAST (Lính cảm tử) | PHYSICAL |
+| Tower | `tower_data.gd`, đạn tower | Tháp cung PIERCE, Tháp pháo BLAST, bị bảng kháng chặn | không có loại, không bị kháng (vẫn bỏ qua Hiệp sĩ đang bất tử) |
+| Kháng của boss | `boss_data.gd` (`resisted_types`, `armor_resist_reduction` 0.7, `resist_reduction` 0.2), `bulwark_boss.tres`, `skeletal_centipede_boss.tres` | bảng kháng pha giáp (Bulwark miễn PIERCE, MAGIC; Rết miễn PIERCE, TRAP; SLASH 0.6; skill 1.0 lên giáp); TRANSITION ×1.5, EXPOSED ×1.25 | Bulwark kháng MAGIC, Rết kháng PHYSICAL; loại bị kháng ×0.3 khi còn giáp, ×0.8 khi hết giáp; loại kia ×1.0 mọi pha; bỏ ×1.5 / ×1.25 sau giáp, không còn miễn nhiễm |
+| Boss không giáp (`armorless_boss_waves`) | `boss_enemy.gd` | máu giáp chia cho kháng chém 0.6 rồi cộng vào lõi | máu giáp cộng thẳng vào lõi; loại bị kháng ×0.8 |
+| `sword_arc_deg` | `balance.xlsx` sheet `character` | bảng 120, `.tres` 90 (lệch) | bảng 90, khớp game |
+| Nhảy né của Rết | `common/centipede_boss_data.gd` (`dash_unlock_appearance`) | từ lần xuất hiện 2 | từ lần xuất hiện 1 |
+
+### Số liệu
+- Chưa đo: lần balance lại sau đổi cần chạy bot và `check_targets.py`; thời gian hạ boss sẽ đổi nhiều (kiếm thường lên giáp Bulwark từ ×0.6 thành ×1.0, Rết bị kiếm thường đánh ×0.3, tower đánh boss còn giáp; sau giáp bỏ ×1.25).

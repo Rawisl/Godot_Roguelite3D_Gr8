@@ -37,6 +37,7 @@ target_rules = Array[StringName]([&"PLAYER", &"FORTRESS"])
 hurt_parts = Array[ExtResource("3_hurt")]([SubResource("HurtPart_0"), SubResource("HurtPart_1"), SubResource("HurtPart_2")])
 armor_hp = 900
 core_hp = 700
+resisted_types = Array[int]([3])
 stomp_damage = 30
 normal_attack_damage = 14
 combo_slash_damage = 12

@@ -12,6 +12,7 @@ name_key = &"weapon.swift.name"
 model = ExtResource("2_model")
 icon = ExtResource("3_icon")
 range_mult = 0.7
+damage_type = 3
 effect_id = &"swift"
 params = Dictionary[StringName, float]({
 &"swift_attack_speed_mult": 1.5,

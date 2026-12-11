@@ -227,7 +227,7 @@ func beam_hits_commander(from: Vector3, end: Vector3) -> bool:
 
 
 ## A share of max HP that skips armor. Dodge and skill iframes stop it: the beam is meant to be
-## dodged, so it does not use TRUE damage's way through them.
+## dodged, so it does not use true damage's way through them.
 func _damage_commander(pillar: HazardPillar) -> void:
 	if _commander.has_method(&"has_iframe") and bool(_commander.call(&"has_iframe")):
 		return
@@ -235,7 +235,7 @@ func _damage_commander(pillar: HazardPillar) -> void:
 	if health == null or not health.is_alive():
 		return
 	var amount := maxi(1, ceili(float(health.max_hp) * GameConfig.hazard_laser_damage_pct))
-	var info := DamageInfo.new(amount, Enums.DamageType.TRUE, pillar)
+	var info := DamageInfo.true_damage(amount, pillar)
 	_commander.call(&"take_damage", info)
 
 

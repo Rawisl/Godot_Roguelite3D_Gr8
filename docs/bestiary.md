@@ -25,7 +25,7 @@ Thưởng khi diệt quân (SRS v3.0):
 Quy ước đơn vị:
 - **Sát thương**: sát thương mỗi đòn, kèm nhịp đánh (giây/đòn) và DPS xấp xỉ.
 - **Tốc độ**: m/s. **Tầm đánh**: m.
-- **Loại sát thương**: Chém (SLASH), Xuyên (PIERCE), Nổ (BLAST).
+- **Loại sát thương**: Vật lý (PHYSICAL), Phép (MAGIC). Sát thương của tháp không có loại.
 
 Ưu tiên mục tiêu dùng chung:
 - **Kiểu cận chiến** (Lính bộ, Kỵ binh, Sát thủ, Lính cảm tử, Đội trưởng cảm tử, Hiệp sĩ, Xác sống): Rào chắn → Tháp mặt đất gần nhất → Thành. Bị Chỉ huy đánh trúng thì quay sang đuổi Chỉ huy trong tầm aggro (10 m). Không nhắm được tháp trên tường.
@@ -39,7 +39,7 @@ Quy ước đơn vị:
 - **Lore:** Lính bộ sinh ra từ những ổ xương của quỷ giới, là lực lượng đông đảo và hung hãn nhất của Quân đoàn Ác mộng. Chúng không biết sợ và không biết lùi.
 - **Máu:** 40
 - **Sát thương:** 5 / đòn, 1.0 s/đòn (≈ 5 DPS)
-- **Loại sát thương:** Chém
+- **Loại sát thương:** Vật lý
 - **Tốc độ:** 3.5
 - **Tầm đánh:** 1.5 (cận chiến)
 - **Ưu tiên mục tiêu:** Rào chắn → Tháp mặt đất → Thành; bị đánh thì đuổi Chỉ huy
@@ -52,7 +52,7 @@ Quy ước đơn vị:
 - **Lore:** Cung thủ cũng sinh ra từ những ổ xương ấy. Cùng với Lính bộ, chúng là lực lượng chủ chốt của Quân đoàn Ác mộng: Lính bộ xông lên phía trước, Cung thủ bắn yểm trợ từ phía sau.
 - **Máu:** 30
 - **Sát thương:** 6 / phát, 1.5 s/phát (≈ 4 DPS)
-- **Loại sát thương:** Xuyên
+- **Loại sát thương:** Vật lý
 - **Tốc độ:** 3.0
 - **Tầm đánh:** 11 (tầm xa, đạn 20 m/s)
 - **Ưu tiên mục tiêu:** Tháp (cả trên tường) → Chỉ huy → Rào chắn → Thành, trong tầm 11 m
@@ -65,7 +65,7 @@ Quy ước đơn vị:
 - **Lore:** Xạ thủ là những Cung thủ ưu tú hơn, đổi cung thường lấy trường cung. Chúng đứng xa hơn, bắn chậm hơn, nhưng mỗi phát đều nặng tay.
 - **Máu:** 24
 - **Sát thương:** 11 / phát, 2.5 s/phát (≈ 4.4 DPS)
-- **Loại sát thương:** Xuyên
+- **Loại sát thương:** Vật lý
 - **Tốc độ:** 2.6
 - **Tầm đánh:** 17 (tầm xa, đạn 30 m/s), xa hơn tầm tháp Arrow cấp 1
 - **Ưu tiên mục tiêu:** Như Cung thủ, trong tầm 17 m
@@ -78,7 +78,7 @@ Quy ước đơn vị:
 - **Lore:** Kỵ binh là những tên Lính bộ ưu tú, thuần thục yên cương và điêu luyện binh khí. Chúng thường là toán quân đầu tiên áp sát phòng tuyến.
 - **Máu:** 55
 - **Sát thương:** 8 / đòn, 1.0 s/đòn (≈ 8 DPS)
-- **Loại sát thương:** Chém
+- **Loại sát thương:** Vật lý
 - **Tốc độ:** 6.0 (nhanh nhất)
 - **Tầm đánh:** 1.5 (cận chiến)
 - **Ưu tiên mục tiêu:** Như Lính bộ
@@ -91,7 +91,7 @@ Quy ước đơn vị:
 - **Lore:** Sát thủ cũng là Lính bộ, nhưng sinh ra từ những ổ xương tăm tối hơn. Sức mạnh và sức bền của chúng đều vượt xa Lính bộ thông thường, và chúng di chuyển lẩn khuất trong bóng tối.
 - **Máu:** 25
 - **Sát thương:** 9 / đòn, 0.8 s/đòn (≈ 11 DPS)
-- **Loại sát thương:** Chém
+- **Loại sát thương:** Vật lý
 - **Tốc độ:** 4.0
 - **Tầm đánh:** 1.5 (cận chiến)
 - **Ưu tiên mục tiêu:** Như Lính bộ
@@ -104,7 +104,7 @@ Quy ước đơn vị:
 - **Lore:** Lính cảm tử là lũ quái vật khát máu, hoàn toàn không màng tới mạng sống của chính mình. Mục tiêu duy nhất trong đời chúng là gây ra càng nhiều hủy diệt càng tốt.
 - **Máu:** 30
 - **Sát thương:** Không đánh thường; vụ nổ 40, bán kính 3 m
-- **Loại sát thương:** Nổ
+- **Loại sát thương:** Vật lý
 - **Tốc độ:** 4.0
 - **Tầm đánh:** 1.5 (tới tầm thì châm ngòi)
 - **Ưu tiên mục tiêu:** Như Lính bộ
@@ -117,7 +117,7 @@ Quy ước đơn vị:
 - **Lore:** Đội trưởng cảm tử là kẻ liều mạng nhất và cũng mạnh nhất trong đám cảm tử. Hắn cầm kiếm xông lên trước cả đội, và khi gục xuống thì quả bom trên lưng hắn vẫn phát nổ.
 - **Máu:** 120
 - **Sát thương:** 12 / đòn, 1.2 s/đòn (≈ 10 DPS); nổ khi chết 50, bán kính 3 m
-- **Loại sát thương:** Chém (kiếm), Nổ (vụ nổ)
+- **Loại sát thương:** Vật lý
 - **Tốc độ:** 3.2
 - **Tầm đánh:** 1.5 (cận chiến)
 - **Ưu tiên mục tiêu:** Như Lính bộ
@@ -130,7 +130,7 @@ Quy ước đơn vị:
 - **Lore:** Hiệp sĩ là những tên Lính bộ sử dụng binh khí thượng thừa hơn hẳn đồng loại. Lực chiến của chúng vượt trội, và chúng cũng tàn bạo hơn.
 - **Máu:** 260
 - **Sát thương:** 14 / đòn, 1.5 s/đòn (≈ 9 DPS)
-- **Loại sát thương:** Chém
+- **Loại sát thương:** Vật lý
 - **Tốc độ:** 2.4
 - **Tầm đánh:** 1.8 (cận chiến)
 - **Ưu tiên mục tiêu:** Như Lính bộ
@@ -143,7 +143,7 @@ Quy ước đơn vị:
 - **Lore:** Xác sống không sinh ra từ quỷ giới. Chúng là thân xác của những người đã ngã xuống dưới tay Quân đoàn, bị chiếm đoạt rồi đứng dậy chiến đấu cho kẻ thù.
 - **Máu:** 90
 - **Sát thương:** 10 / đòn, 1.2 s/đòn (≈ 8 DPS); sau hồi sinh 15 / đòn (×1.5)
-- **Loại sát thương:** Chém
+- **Loại sát thương:** Vật lý
 - **Tốc độ:** 3.0
 - **Tầm đánh:** 1.8 (cận chiến)
 - **Ưu tiên mục tiêu:** Như Lính bộ
@@ -156,7 +156,7 @@ Quy ước đơn vị:
 - **Lore:** Lực sĩ là những Lính bộ mạnh nhất về thể chất, được tuyển chọn kỹ càng và chỉ được Quân đoàn dùng tới trong những cuộc xâm lược tổng lực.
 - **Máu:** 200
 - **Sát thương:** 18 / đòn, 2.0 s/đòn (≈ 9 DPS); va công trình 15; va Chỉ huy hất văng (lực 2)
-- **Loại sát thương:** Chém
+- **Loại sát thương:** Vật lý
 - **Tốc độ:** 2.0
 - **Tầm đánh:** 2.0 (cận chiến)
 - **Ưu tiên mục tiêu:** Chỉ Thành, không đổi mục tiêu (không chịu khiêu khích, Battle Cry)
@@ -169,16 +169,16 @@ Quy ước đơn vị:
 
 | Quân | Máu | ST/đòn | Nhịp (s) | DPS | Loại ST | Tốc độ | Tầm | Đặc tính |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Lính bộ | 40 | 5 | 1.0 | 5 | Chém | 3.5 | 1.5 | — |
-| Cung thủ | 30 | 6 | 1.5 | 4 | Xuyên | 3.0 | 11 | — |
-| Xạ thủ | 24 | 11 | 2.5 | 4.4 | Xuyên | 2.6 | 17 | — |
-| Kỵ binh | 55 | 8 | 1.0 | 8 | Chém | 6.0 | 1.5 | — |
-| Sát thủ | 25 | 9 | 0.8 | 11.3 | Chém | 4.0 | 1.5 | Tàng hình |
-| Lính cảm tử | 30 | nổ 40 | — | — | Nổ | 4.0 | 1.5 | Tự nổ |
-| Đội trưởng cảm tử | 120 | 12 (+nổ 50) | 1.2 | 10 | Chém / Nổ | 3.2 | 1.5 | Tự nổ |
-| Hiệp sĩ | 260 | 14 | 1.5 | 9.3 | Chém | 2.4 | 1.8 | Bất tử một lần |
-| Xác sống | 90 | 10 (→15) | 1.2 | 8.3 | Chém | 3.0 | 1.8 | Hồi sinh |
-| Lực sĩ | 200 | 18 | 2.0 | 9 | Chém | 2.0 | 2.0 | Ủi thẳng |
+| Lính bộ | 40 | 5 | 1.0 | 5 | Vật lý | 3.5 | 1.5 | — |
+| Cung thủ | 30 | 6 | 1.5 | 4 | Vật lý | 3.0 | 11 | — |
+| Xạ thủ | 24 | 11 | 2.5 | 4.4 | Vật lý | 2.6 | 17 | — |
+| Kỵ binh | 55 | 8 | 1.0 | 8 | Vật lý | 6.0 | 1.5 | — |
+| Sát thủ | 25 | 9 | 0.8 | 11.3 | Vật lý | 4.0 | 1.5 | Tàng hình |
+| Lính cảm tử | 30 | nổ 40 | — | — | Vật lý | 4.0 | 1.5 | Tự nổ |
+| Đội trưởng cảm tử | 120 | 12 (+nổ 50) | 1.2 | 10 | Vật lý | 3.2 | 1.5 | Tự nổ |
+| Hiệp sĩ | 260 | 14 | 1.5 | 9.3 | Vật lý | 2.4 | 1.8 | Bất tử một lần |
+| Xác sống | 90 | 10 (→15) | 1.2 | 8.3 | Vật lý | 3.0 | 1.8 | Hồi sinh |
+| Lực sĩ | 200 | 18 | 2.0 | 9 | Vật lý | 2.0 | 2.0 | Ủi thẳng |
 
 ---
 
@@ -191,14 +191,14 @@ Sát thương ghi là giá trị gốc ở wave 1; vào trận được nhân h�
 Luật chung của mọi boss:
 - **Xuất hiện giữa wave:** wave boss mở đầu bằng quân hộ tống, boss ra ngay sau khi một nửa số hộ tống đã xuất hiện, luôn ở lối chính. Lúc boss ra, dải tên boss chạy 2 s và cả trận đóng băng trong 2 s đó (không bỏ qua được).
 - **Không chồng wave:** boss còn sống thì wave kế không ra, nút wave kế tiếp ẩn. Boss chết thì chờ dọn sạch map rồi có 30 s Chuẩn bị bảo đảm.
-- **Hai thanh máu:** Giáp (pha 1, ARMORED) rồi Lõi. Giáp vỡ thì boss choáng 2.5 s (TRANSITION, nhận ×1.5 mọi loại sát thương), sau đó lộ lõi (EXPOSED, nhận ×1.25 mọi loại, nhanh hơn 20% và đánh nhanh hơn 30%). Sát thương dư lúc vỡ giáp bị bỏ, giáp không hồi.
+- **Hai thanh máu:** Giáp (pha 1, ARMORED) rồi Lõi. Giáp vỡ thì boss choáng 2.5 s (TRANSITION), sau đó lộ lõi (EXPOSED, nhanh hơn 20% và đánh nhanh hơn 30%). Sát thương dư lúc vỡ giáp bị bỏ, giáp không hồi.
 - **Đồng hồ Cuồng nộ:** hết giờ mà boss còn sống thì Cuồng nộ vĩnh viễn: nhanh ×1.3, đánh nhanh ×1.3, sát thương ×1.5, lõi đỏ rực. Hạ boss sau Cuồng nộ chỉ được nửa vàng và nửa uy tín.
 - **Thưởng** (nhận ngay lúc boss chết, không chờ hết wave): 100 vàng × hệ số wave (luôn đủ 100% dù ai kết liễu), 15 uy tín, 30 XP, **5 Mithril**, +1 lượt Sửa thành, và (wave 5-25) một vũ khí mới được tự cầm lên tay ngay.
-- Biểu tượng miễn nhiễm hiện ngay dưới thanh máu boss.
+- Biểu tượng loại sát thương boss kháng hiện ngay dưới thanh máu boss.
 - Miễn đẩy lùi, khiêu khích, hồi máu. Mọi đòn có thời gian vung báo trước, Dodge né được.
 - Bộ đòn mở dần theo **lần xuất hiện** của chính boss đó (lần 1, 2, 3…). Boss trong Hazard Trial dùng bộ đòn của lần xuất hiện trước đó, không có đồng hồ Cuồng nộ, không rơi vũ khí, Mithril hay lượt Sửa thành.
 
-Bảng kháng: **1.0** = nhận đủ, **0.6** = nhận 60%, **0** = miễn nhiễm.
+Kháng: mỗi boss kháng một loại sát thương. Loại bị kháng nhận 30% khi còn giáp và 80% khi hết giáp (choáng và lộ lõi); loại kia luôn nhận đủ. Không boss nào miễn nhiễm. Tháp không có loại sát thương nên luôn gây đủ.
 
 ---
 
@@ -212,13 +212,13 @@ Bảng kháng: **1.0** = nhận đủ, **0.6** = nhận 60%, **0** = miễn nhi�
 - **Máu giáp:** 900 gốc (wave 5: 1231 · wave 15: 2437 · wave 25: 4183)
 - **Máu lõi:** 700 gốc (wave 5: 958 · wave 15: 1896 · wave 25: 3254)
 - **Đồng hồ Cuồng nộ:** 90 s (wave 5) · 96 s (wave 15) · 102 s (wave 25)
-- **Miễn nhiễm pha giáp:** Xuyên, Phép
+- **Kháng:** Phép
 
-| Xuyên | Nổ | Chém | Phép | Bẫy | Chuẩn |
-| --- | --- | --- | --- | --- | --- |
-| 0 (miễn nhiễm) | 1.0 | 0.6 | 0 (miễn nhiễm) | 1.0 | 1.0 |
+| | Vật lý | Phép |
+| --- | --- | --- |
+| Còn giáp | 1.0 | 0.3 |
+| Hết giáp | 1.0 | 0.8 |
 
-- Pha lõi: mọi loại ×1.25 (lúc choáng ×1.5), không còn miễn nhiễm.
 - Chỉ số khác: tốc độ 1.6 m/s, rất to (bán kính 1.6 m), ưu tiên Chỉ huy → Rào chắn → Tháp mặt đất → Thành.
 
 #### Đòn đánh và chiến thuật
@@ -229,10 +229,10 @@ Bảng kháng: **1.0** = nhận đủ, **0.6** = nhận 60%, **0** = miễn nhi�
 | Chém thường | 14 | Chém một tay vào hình quạt 120° trước mặt (tầm 3.2 m) | Lần 1 |
 | Nện chùy đơn lên Chỉ huy | 30 | Chỉ huy đứng trước mặt nhưng ngoài tầm chém mà trong vòng nện: nện một phát, hồi 6 s | Lần 1 |
 | Nện chùy ×3 | 15 / 15 / 22.5 | Chỉ huy đứng bên hông hoặc sau lưng: ba cú nện, vòng lan rộng dần 3 m → 4.5 m → 6.6 m. Hồi 8 s. Lần 1 thì chỉ nện một cú | Lần 2 |
-| Combo | 12 + 16 + 22.5 | Khi máu dưới 50%: chém quạt 120°, đâm thẳng (tầm 3.8 m, hất 1.5 m), kết bằng cú nện chùy (Nổ) | Lần 3 |
+| Combo | 12 + 16 + 22.5 | Khi máu dưới 50%: chém quạt 120°, đâm thẳng (tầm 3.8 m, hất 1.5 m), kết bằng cú nện chùy | Lần 3 |
 
 - **Chiến thuật:**
-  - Pha giáp miễn nhiễm Xuyên: Tháp cung vô dụng, phải dùng Tháp pháo (Nổ), kiếm và skill Chém (60%), Bom lửa (Nổ, 100%).
+  - Kháng Phép: dùng Kiếm thường, Nộ Kiếm và skill Vật lý để phá giáp; tháp luôn gây đủ.
   - Boss đứng yên và giữ hướng khi đang vung đòn: lách sang hông hoặc ra sau lưng để né. Boss quay chậm (90°/s) giữa hai đòn.
   - Sau Nện chùy ×3 và Combo boss nghỉ 1.75 s: đó là lúc đánh trả.
   - Đứng ngoài tầm quá lâu (sau lưng hoặc chạy vòng) thì boss bỏ Chỉ huy, tiến lên đập công trình.
@@ -250,13 +250,14 @@ Bảng kháng: **1.0** = nhận đủ, **0.6** = nhận 60%, **0** = miễn nhi�
 - **Máu giáp:** 1000 gốc (wave 10: 1963 · wave 20: 3603 · wave 30: 5843)
 - **Máu lõi:** 800 gốc (wave 10: 1570 · wave 20: 2882 · wave 30: 4674)
 - **Đồng hồ Cuồng nộ:** 93 s (wave 10) · 99 s (wave 20) · 105 s (wave 30)
-- **Miễn nhiễm pha giáp:** Xuyên, Bẫy
+- **Kháng:** Vật lý
 
-| Xuyên | Nổ | Chém | Phép | Bẫy | Chuẩn |
-| --- | --- | --- | --- | --- | --- |
-| 0 (miễn nhiễm) | 1.0 | 0.6 | 1.0 | 0 (miễn nhiễm) | 1.0 |
+| | Vật lý | Phép |
+| --- | --- | --- |
+| Còn giáp | 0.3 | 1.0 |
+| Hết giáp | 0.8 | 1.0 |
 
-- Pha lõi: mọi loại ×1.25 (lúc choáng ×1.5), không còn miễn nhiễm. Lõi pha lê trên ngực sáng lên khi vỡ giáp.
+- Lõi pha lê trên ngực sáng lên khi vỡ giáp.
 - Chỉ số khác: tốc độ 1.8 m/s, nhịp đánh 2.4 s, ưu tiên Chỉ huy → Rào chắn → Tháp mặt đất → Thành.
 
 #### Đòn đánh và chiến thuật
@@ -271,7 +272,7 @@ Bảng kháng: **1.0** = nhận đủ, **0.6** = nhận 60%, **0** = miễn nhi�
 | Lăn đuổi | 26 | Lăn bám theo Chỉ huy trong 4.5 s, bẻ lái gắt hơn, dừng ngay sau khi trúng. Dùng chung hồi 30 s với Lăn | Lần 3 |
 
 - **Chiến thuật:**
-  - Pha giáp miễn nhiễm Xuyên: Tháp cung vô dụng. Tháp pháo, kiếm, skill Chém (60%) và Bom lửa vẫn ăn.
+  - Kháng Vật lý: dùng kiếm Phép (Hàn Sương, Lôi, Xích Tiêu, Truy Phong) và skill Phép để phá giáp; tháp luôn gây đủ.
   - Đứng giữa trước mặt là ăn nhát chém thứ ba nặng nhất; lệch sang một bên an toàn hơn.
   - Ra khỏi vũng độc ngay, vũng tồn tại 5 s.
   - Càng bắt boss quay mặt liên tục (chạy vòng) hoặc đánh dồn dập, boss càng hay Lăn và quay lại nhanh hơn; đánh xong một nhịp nên lùi ra.
@@ -303,14 +304,13 @@ Quy ước chung:
 
 - **Lore:** Mọi tòa tháp đều được dựng theo những bản vẽ di sản của tộc người lùn: vũ khí tự vận hành mà họ để lại cho hậu thế, hi vọng cuối cùng để chống lại Quân đoàn Ác mộng. Tháp cung là loại cơ bản nhất trong số đó, với một cây cung tự nhắm theo sát khí của mục tiêu.
 - **Vai trò:** Tháp đánh đơn mục tiêu, bắn nhanh, tầm xa. Bắn được cả mục tiêu bay.
-- **Loại sát thương:** Xuyên (PIERCE)
+- **Loại sát thương:** Không có loại (boss không kháng được)
 - **Mục tiêu bay:** Có
 - **Nơi đặt:** Trên tường hoặc mặt đất
 - **Giá xây:** 20 vàng
 - **Điều kiện mở bậc:** Bậc 2 (cấp 13) cần Chỉ huy cấp 4; bậc 3 (cấp 25) cần Chỉ huy cấp 8
 - **Mẹo:**
   - Không nhắm được Sát thủ (tàng hình) và Hiệp sĩ đang bất tử.
-  - Bulwark ở pha giáp miễn nhiễm sát thương Xuyên: tháp cung bắn vô dụng, cần pháo hoặc Chỉ huy.
   - Xạ thủ bắn trúng thì tháp chậm bắn 30% trong 5 s.
   - Tháp tự kết liễu quân chỉ cho 35% vàng; để Chỉ huy ra đòn cuối thì được đủ.
   - Ưu tiên mặc định: Đầu đoàn (con đi xa nhất).
@@ -326,7 +326,7 @@ Quy ước chung:
 
 - **Lore:** Tháp pháo cũng là một bản vẽ di sản của tộc người lùn. Khẩu pháo trên tháp tự xoay nòng về phía kẻ địch và bắn ra những quả đạn nổ tung khi chạm đất. Nó bắn chậm hơn tháp cung, nhưng mỗi phát đều trúng cả một vùng.
 - **Vai trò:** Bắn đạn nổ gây sát thương lan, chậm nhưng dọn đám đông. Có tầm bắn tối thiểu 4 m.
-- **Loại sát thương:** Nổ (BLAST)
+- **Loại sát thương:** Không có loại (boss không kháng được)
 - **Mục tiêu bay:** Không (chỉ mặt đất)
 - **Nơi đặt:** Trên tường hoặc mặt đất
 - **Giá xây:** 45 vàng
@@ -581,7 +581,7 @@ Luật chung:
 - Vũ khí và độ bền mất khi hết run (không lưu, không có trong Cửa hàng).
 - **Hiệu ứng** kích hoạt ở mọi đòn trúng có sát thương của kiếm và skill chủ động (kể cả từng tick Bom lửa). Sát thương do chính hiệu ứng gây ra (tia sét, tick thiêu đốt) không kích hoạt hiệu ứng lần nữa.
 - "Sát thương cơ bản" = sát thương kiếm của Chỉ huy (đã gồm cấp và Sắc bén), không gồm hệ số đòn thứ 3 của combo. Sát thương hiệu ứng tính là của Chỉ huy (ăn 125% XP, kết liễu bằng hiệu ứng vẫn được đủ vàng) và mang loại sát thương của đòn kích hoạt.
-- Hiệu ứng có tác dụng lên boss (kể cả làm chậm), trừ khi boss đang miễn nhiễm loại sát thương của đòn đó.
+- Hiệu ứng có tác dụng lên boss (kể cả làm chậm). Kiếm Thường và Nộ Kiếm gây sát thương Vật lý; Hàn Sương Kiếm, Lôi Kiếm, Xích Tiêu Kiếm, Truy Phong Kiếm gây sát thương Phép (cả hiệu ứng của chúng).
 
 ---
 
@@ -685,7 +685,7 @@ Quy ước chung:
 
 - **Loại:** Chủ động
 - **Mô tả:** Xoay vũ khí gây sát thương chém lên mọi kẻ địch xung quanh.
-- **Loại sát thương:** Chém
+- **Loại sát thương:** Vật lý
 - **Hồi chiêu:** 6 / 5.5 / 5 giây
 - **Điều kiện xuất hiện:** Luôn có trong thẻ thưởng khi còn ô chủ động trống (hoặc đã có và chưa Lv3)
 
@@ -701,7 +701,7 @@ Quy ước chung:
 
 - **Loại:** Chủ động
 - **Mô tả:** Chém ra một luồng kiếm khí gây sát thương lên mọi kẻ địch trên đường bay.
-- **Loại sát thương:** Chém
+- **Loại sát thương:** Vật lý
 - **Hồi chiêu:** 5 giây
 - **Điều kiện xuất hiện:** Luôn có trong thẻ thưởng khi còn ô chủ động trống (hoặc đã có và chưa Lv3)
 
@@ -718,7 +718,7 @@ Quy ước chung:
 
 - **Loại:** Chủ động
 - **Mô tả:** Ném bom lửa tạo vùng cháy gây sát thương mỗi giây lên kẻ địch trong vùng.
-- **Loại sát thương:** Nổ
+- **Loại sát thương:** Phép
 - **Hồi chiêu:** 8 giây
 - **Điều kiện xuất hiện:** Luôn có trong thẻ thưởng khi còn ô chủ động trống (hoặc đã có và chưa Lv3)
 
@@ -735,7 +735,7 @@ Quy ước chung:
 
 - **Loại:** Chủ động (skill ghép, viền icon màu lửa)
 - **Mô tả:** Xoay kiếm nhanh quanh bản thân, phóng kiếm khí ra và gây sát thương lên kẻ địch xung quanh.
-- **Loại sát thương:** Chém
+- **Loại sát thương:** Vật lý
 - **Hồi chiêu:** 8 giây
 - **Điều kiện xuất hiện:** Chỉ ra dưới dạng **thẻ ghép** khi có cả Lốc xoáy và Kiếm khí ở Lv3. Ghép xong, hai skill gốc biến mất và không ra lại tới hết run; Bão Kiếm vào ô của nguyên liệu ở Lv1, sau đó chỉ ra dưới dạng thẻ nâng cấp.
 
@@ -1127,9 +1127,9 @@ Khung theo màn Bách khoa toàn thư: mỗi mục gồm một hoặc nhiều tr
 
   Boss có hai thanh máu: lớp giáp bên ngoài và phần lõi bên trong.
 
-  Khi còn giáp, boss miễn nhiễm một số loại sát thương. Biểu tượng có gạch chéo ngay dưới thanh máu boss cho biết loại đang bị miễn nhiễm. Tháp gây loại sát thương đó sẽ không nhắm vào boss.
+  Mỗi boss kháng một loại sát thương, biểu tượng có vòng đỏ dưới thanh máu boss cho biết loại đó. Khi còn giáp, loại bị kháng mất phần lớn sát thương; hết giáp thì chỉ mất một phần nhỏ. Không boss nào miễn nhiễm. Sát thương của tháp không có loại nên luôn gây đủ.
 
-  Bulwark miễn nhiễm Xuyên và Phép. Skeletal Centipede miễn nhiễm Xuyên và Bẫy. Cả hai chỉ nhận 60% sát thương Chém. Hãy dùng tháp pháo, Bom lửa và kiếm để phá giáp.
+  Bulwark kháng Phép. Skeletal Centipede kháng Vật lý. Đổi kiếm và kỹ năng theo boss để phá giáp nhanh hơn.
 
 #### Trang 2: Choáng
 
@@ -1138,7 +1138,7 @@ Khung theo màn Bách khoa toàn thư: mỗi mục gồm một hoặc nhiều tr
 
   Khi lớp giáp vỡ, boss bị choáng 2.5 giây: đứng yên, không tấn công.
 
-  Trong lúc choáng, mọi loại sát thương đều gây gấp 1.5 lần lên lõi, không còn miễn nhiễm.
+  Trong lúc choáng, loại bị kháng chỉ còn mất 20% sát thương.
 
   Đây là lúc dồn hết kỹ năng chủ động.
 
@@ -1149,7 +1149,7 @@ Khung theo màn Bách khoa toàn thư: mỗi mục gồm một hoặc nhiều tr
 
   Hết choáng, lõi boss phát sáng. Boss di chuyển nhanh hơn và đánh dồn dập hơn.
 
-  Ở pha này boss không còn miễn nhiễm, mọi loại sát thương gây thêm 25%. Mọi tháp đều nhắm được boss.
+  Ở pha này loại bị kháng chỉ còn mất 20% sát thương.
 
   Các đòn lớn của boss đều có dấu hiệu báo trước. Lướt né (Space) tránh được mọi đòn.
 
@@ -1211,59 +1211,25 @@ Khung theo màn Bách khoa toàn thư: mỗi mục gồm một hoặc nhiều tr
 
 ### Loại sát thương
 
-#### Trang 1: Xuyên
+#### Trang 1: Vật lý
 
 - **Minh họa:** —
 - **Mô tả:**
 
-  Xuyên là sát thương của mũi tên: từ Tháp cung và từ Cung thủ, Xạ thủ của quân địch.
+  Vật lý là sát thương của Kiếm thường, Nộ Kiếm, các kỹ năng Kiếm khí, Toàn Phong Trảm, Thiên Đao Giáng, Toàn Phong Bạo, Tam Liên Đột, Kiếm Vũ, và đòn đánh của quân địch.
 
-  Cả hai boss đều miễn nhiễm Xuyên khi còn giáp, nên Tháp cung sẽ bỏ qua boss cho tới khi lớp giáp vỡ.
+  Skeletal Centipede kháng Vật lý.
 
-#### Trang 2: Nổ
-
-- **Minh họa:** —
-- **Mô tả:**
-
-  Nổ là sát thương của Tháp pháo, Bom lửa, và vụ nổ của Lính cảm tử, Đội trưởng cảm tử.
-
-  Nổ đánh trúng cả một vùng, và gây đủ 100% sát thương lên giáp của cả hai boss. Đây là cách tốt nhất để phá giáp.
-
-#### Trang 3: Chém
+#### Trang 2: Phép
 
 - **Minh họa:** —
 - **Mô tả:**
 
-  Chém là sát thương của kiếm chỉ huy và các kỹ năng Lốc xoáy, Kiếm khí, Bão Kiếm.
+  Phép là sát thương của Hàn Sương Kiếm, Lôi Kiếm, Xích Tiêu Kiếm, Truy Phong Kiếm và các kỹ năng Bom lửa, Lốc Hút, Trọng Lực Cầu, Chấn Địa.
 
-  Khi boss còn giáp, Chém chỉ gây 60% sát thương.
+  Bulwark kháng Phép.
 
-#### Trang 4: Phép
-
-- **Minh họa:** —
-- **Mô tả:**
-
-  Phép là sát thương mang ma lực.
-
-  Hiện chưa có tháp hay vũ khí nào gây sát thương Phép. Bulwark miễn nhiễm Phép khi còn giáp.
-
-#### Trang 5: Bẫy
-
-- **Minh họa:** —
-- **Mô tả:**
-
-  Bẫy là sát thương từ các loại bẫy đặt trên đường đi.
-
-  Hiện chưa có bẫy trong game. Skeletal Centipede miễn nhiễm Bẫy khi còn giáp.
-
-#### Trang 6: Chuẩn
-
-- **Minh họa:** —
-- **Mô tả:**
-
-  Chuẩn là sát thương không thể giảm: bỏ qua giáp, kháng và mọi hiệu ứng giảm sát thương.
-
-  Hiện chỉ có một nguồn là rơi ra khỏi bản đồ.
+  Sát thương của tháp không thuộc loại nào, nên không bị kháng.
 
 ---
 
