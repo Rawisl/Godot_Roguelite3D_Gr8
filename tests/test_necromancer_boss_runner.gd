@@ -121,6 +121,7 @@ func _ready() -> void:
 	await test_n14_meteor_portal_and_ring()
 	await test_n15_star_rain_cast()
 	await test_n17_teleport_windup_and_band()
+	await test_n17c_teleport_only_where_the_commander_can_go()
 	await test_n18_teleport_blast_pushes_by_radius()
 	await test_n19_vortex_pulls_after_windup()
 	await test_n20_bubble_blocks_every_side()
@@ -371,6 +372,48 @@ func test_n15_star_rain_cast() -> void:
 
 
 #region Black hole, vortex, shield
+func test_n17c_teleport_only_where_the_commander_can_go() -> void:
+	var boss := await _spawn_boss()
+	_place_commander(Vector3.ZERO)
+	_commander.collision_mask = 13
+	# A barrier only the commander bumps into (not the boss's world layer).
+	var wall := StaticBody3D.new()
+	var wall_shape := CollisionShape3D.new()
+	var wall_box := BoxShape3D.new()
+	wall_box.size = Vector3(30, 4, 0.5)
+	wall_shape.shape = wall_box
+	wall.add_child(wall_shape)
+	wall.collision_layer = 8
+	add_child(wall)
+	wall.global_position = Vector3(0, 1, 5)
+	var zone := Area3D.new()
+	zone.add_to_group(&"spawn_zone")
+	var zone_shape := CollisionShape3D.new()
+	zone_shape.name = "CollisionShape3D"
+	var zone_box := BoxShape3D.new()
+	zone_box.size = Vector3(6, 4, 6)
+	zone_shape.shape = zone_box
+	zone.add_child(zone_shape)
+	add_child(zone)
+	zone.global_position = Vector3(-10, 0, 0)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_true(boss.commander_can_reach(Vector3(10, 0, 0)), "N17c an open spot the commander can walk to")
+	assert_true(not boss.commander_can_reach(Vector3(0, 0, 10)), "N17c not behind a barrier that blocks the commander")
+	assert_true(not boss.commander_can_reach(Vector3(150, 0, 0)), "N17c not where there is no ground")
+	assert_true(not boss.commander_can_reach(Vector3(-10, 0, 0)), "N17c not inside a spawn zone")
+	var all_ok := true
+	for i in 8:
+		boss._teleport_from = boss.global_position
+		var spot := boss.teleport_destination()
+		all_ok = all_ok and boss.commander_can_reach(spot) and spot.z < 5.0
+	assert_true(all_ok, "N17c the black hole only takes it where the commander can go")
+	wall.queue_free()
+	zone.queue_free()
+	_commander.collision_mask = 0
+	_clear(boss)
+
+
 func test_n17_teleport_windup_and_band() -> void:
 	var boss := await _spawn_boss()
 	var d := boss._nd()

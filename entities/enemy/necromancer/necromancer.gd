@@ -1186,7 +1186,8 @@ func _tick_teleport() -> void:
 
 ## A spot in the keep band around the commander, at least teleport_min_distance from where the boss
 ## left. Each try is clamped by a ray from the commander so it stops short of walls, snapped to the
-## navmesh, and dropped when the boss's body would overlap the level there. Stays put when no try fits.
+## navmesh, and dropped when the boss's body would overlap the level there or the commander could not
+## walk to it. Stays put when no try fits.
 func teleport_destination() -> Vector3:
 	var d := _nd()
 	var cmd := _get_valid_commander()
@@ -1208,7 +1209,7 @@ func teleport_destination() -> Vector3:
 				continue
 			spot = snapped
 		spot.y = global_position.y
-		if not _body_fits(space, spot):
+		if not _body_fits(space, spot) or not commander_can_reach(spot):
 			continue
 		var gap := _flat(spot, _teleport_from)
 		if gap >= d.teleport_min_distance:
@@ -1231,6 +1232,32 @@ func _clamp_by_ray(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3)
 	var back := dir.normalized() * (_body_radius() + 0.3)
 	var at: Vector3 = hit.position - back
 	return Vector3(at.x, to.y, at.z)
+
+
+## True when the commander could walk to spot: a ray from it to the spot meets nothing that blocks
+## the commander (its own collision mask), there is ground under the spot, and the spot is outside
+## every spawn zone (the commander never walks into one).
+func commander_can_reach(spot: Vector3) -> bool:
+	var cmd := _get_valid_commander()
+	if cmd == null:
+		return false
+	var space := get_world_3d().direct_space_state
+	var mask := WORLD_MASK
+	var exclude: Array[RID] = [get_rid()]
+	if cmd is CollisionObject3D:
+		mask = (cmd as CollisionObject3D).collision_mask
+		exclude.append((cmd as CollisionObject3D).get_rid())
+	var lift := Vector3.UP * 1.0
+	var to := Vector3(spot.x, cmd.global_position.y, spot.z)
+	if not space.intersect_ray(PhysicsRayQueryParameters3D.create(cmd.global_position + lift, to + lift, mask, exclude)).is_empty():
+		return false
+	var down := PhysicsRayQueryParameters3D.create(spot + Vector3.UP * 2.0, spot + Vector3.DOWN * 3.0, WORLD_MASK, exclude)
+	if space.intersect_ray(down).is_empty():
+		return false
+	for zone in get_tree().get_nodes_in_group(&"spawn_zone"):
+		if zone is Area3D and WaveManager.is_in_zone(zone as Area3D, spot):
+			return false
+	return true
 
 
 ## True when the boss's body at spot overlaps nothing of the level.
