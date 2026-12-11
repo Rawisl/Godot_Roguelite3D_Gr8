@@ -270,8 +270,8 @@ func _on_boss_defeated() -> void:
 func _on_run_ended(end_type: StringName, summary: Dictionary) -> void:
 	_count_gold_and_rerolls()
 	_running = false
-	# The tutorial run is not a real run, so it leaves no log.
-	if not write_log or not SaveManager.can_write or summary.get("tutorial", false):
+	# The tutorial run and the training room are not real runs, so they leave no log.
+	if not write_log or not SaveManager.can_write or summary.get("tutorial", false) or summary.get("training", false):
 		return
 	var waves := get_waves()
 	var run := {

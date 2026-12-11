@@ -39,6 +39,8 @@ var start_mult: float = 1.0
 var victory_reached: bool = false
 ## The guided first run (RunConfig.tutorial): it records nothing in the save.
 var is_tutorial: bool = false
+## The training room (RunConfig.training): no waves, and it records nothing in the save either.
+var is_training: bool = false
 
 # --- Economy ---
 var gold: int = 0
@@ -171,7 +173,7 @@ func start_run() -> void:
 	if _run_started:
 		return
 	_run_started = true
-	if not is_tutorial:
+	if not is_tutorial and not is_training:
 		SaveManager.record_run_start(start_wave, start_mult)
 	EventBus.run_started.emit()
 
@@ -222,6 +224,8 @@ func init_from_config(config: RunConfig) -> void:
 	# always the real run, also when opened straight from the editor.
 	is_tutorial = is_inside_tree() and get_tree().current_scene != null \
 			and get_tree().current_scene.scene_file_path == RunLoader.TUTORIAL_SCENE
+	is_training = is_inside_tree() and get_tree().current_scene != null \
+			and get_tree().current_scene.scene_file_path == RunLoader.TRAINING_SCENE
 	waves_cleared = maxi(0, config.start_wave - 1)
 	gold = config.starting_gold
 	run_seed = config.run_seed
@@ -549,6 +553,7 @@ func build_summary(end_type: StringName, run_result: StringName) -> Dictionary:
 		# false; the leaderboard leaves such runs out.
 		"recovered": false,
 		"tutorial": is_tutorial,
+		"training": is_training,
 	}
 
 

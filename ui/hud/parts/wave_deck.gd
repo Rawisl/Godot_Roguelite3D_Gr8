@@ -359,8 +359,10 @@ func phone_list_contains(event: InputEventScreenTouch) -> bool:
 func close_phone_list() -> void:
 	_set_list_open(false)
 
+## Opens away from the nearer screen edge: down when the deck sits in the top half.
 func _place_mobile_list() -> void:
-	_list.position = Vector2(0, -_list.size.y - 6)
+	var top_half := get_global_rect().get_center().y < get_viewport_rect().size.y * 0.5
+	_list.position = Vector2(0, size.y + 6) if top_half else Vector2(0, -_list.size.y - 6)
 
 func _set_list_open(open: bool) -> void:
 	_list.visible = open and _stack.visible

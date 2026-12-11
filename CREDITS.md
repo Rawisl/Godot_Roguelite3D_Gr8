@@ -5,11 +5,13 @@ shows the same list from `art/credits/game_credits.gd`; change both together.
 
 ## Team
 
-- Ngọc
-- Kiệt
-- Mạnh
-- Khang
-- Kim
+Mentor (VNG ZPS): Nguyễn Du Lịch
+
+- Project Manager: Trần Thị Hoài Ngọc
+- Game Design: Nguyễn Đức Mạnh
+- Developer: Nguyễn Trí Kiệt
+- UI / UX: Lê Nguyễn Hữu Khang
+- Art & Asset: Vũ Hoàng Kim
 
 ## Music (`audio/music/`)
 
