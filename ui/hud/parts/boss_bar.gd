@@ -1,6 +1,4 @@
 extends Control
-# TODO(kiezroth): when the reward cards at the bottom of the screen are on main, check that they draw in
-# front of this bar, also while they slide down, and that they do not cover the skill row.
 
 @export var bosses: Array[BossData] = []
 ## The rounded frame behind the HP; the enraged one has the dark red rim and the red glow.

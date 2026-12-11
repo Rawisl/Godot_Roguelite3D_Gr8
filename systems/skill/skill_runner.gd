@@ -3,8 +3,8 @@ extends Node
 ## Active skill slots of the commander: keys 1-3, slot assignment, levels from
 ## reward_picked, and cooldowns in game time. Child of the commander; it never reads input
 ## itself, the commander passes a slot index once CommanderInput has chosen the command.
-## A skill whose effect stays on the field (a TimedSkill) does not count its cooldown down until the
-## effect is over, and its slot cannot be swapped out meanwhile. A skill swapped into a slot starts
+## A skill whose effect stays on the field (a TimedSkill) counts its cooldown from the cast, over the
+## effect's length plus the skill's own cooldown, and its slot cannot be swapped out while the effect runs. A skill swapped into a slot starts
 ## ready, with no cooldown.
 
 const SKILLS: Array[SkillData] = [
@@ -47,7 +47,7 @@ var _held: Array[Callable] = []
 var high_tier: Dictionary[StringName, bool] = {}
 ## The effect node of each skill cast that is still on the field.
 var _effects: Dictionary[StringName, Node] = {}
-## Cooldown total that replaces the skill's own while it runs out, after a swap.
+## Cooldown total that replaces the skill's own while it runs out: a cast's effect length plus the skill's own.
 var _cooldown_totals: Dictionary[StringName, float] = {}
 ## Time left of the last skill taken out of a slot, read by skill_swapped; -1 when none.
 
@@ -93,8 +93,6 @@ func tick(delta: float) -> void:
 	for skill_id in _cooldowns:
 		var current: float = _cooldowns[skill_id]
 		if current <= 0.0:
-			continue
-		if _effect_alive(skill_id):
 			continue
 		var next := maxf(0.0, current - delta)
 		_cooldowns[skill_id] = next
@@ -171,13 +169,21 @@ func _effect_alive(skill_id: StringName) -> bool:
 	return false
 
 
-## Keeps the effect node of a cast so the cooldown waits for it.
-func _track(skill_id: StringName, effect: Node) -> void:
-	if effect != null:
-		_effects[skill_id] = effect
+## Keeps the effect node of a cast so its slot stays locked, and lengthens the cooldown that started
+## at the cast by the effect's length.
+func _track(skill_id: StringName, effect: TimedSkill) -> void:
+	if effect == null:
+		return
+	_effects[skill_id] = effect
+	var total := cooldown_of(skill_id) + effect.effect_length()
+	_cooldowns[skill_id] = total
+	_cooldown_totals[skill_id] = total
+	var slot := state.active.find(skill_id)
+	if slot != -1:
+		_emit_cooldown(slot)
 
 
-## The cooldown total shown and kept as a ceiling: the swap total while it runs, else the skill's own.
+## The cooldown total shown and kept as a ceiling: the lengthened total while it runs, else the skill's own.
 func _total_of(data: SkillData, _level: int) -> float:
 	return _cooldown_totals.get(data.id, cooldown_of(data.id))
 

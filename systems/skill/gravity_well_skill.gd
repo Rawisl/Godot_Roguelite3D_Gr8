@@ -38,6 +38,10 @@ static func pull_speed_at(t: float, top: float) -> float:
 	return lerpf(PULL_SPEED_START, top, clampf((t - PULL_START) / PULL_RAMP, 0.0, 1.0))
 
 
+func effect_length() -> float:
+	return BURST
+
+
 func stops_with_cast() -> bool:
 	return true
 

@@ -1,7 +1,4 @@
 extends CharacterBody3D
-# TODO(kiezroth): when Blade Rain's high tier is cast, play its raise and finale clips as the
-# small swords stab down and the great sword lands, the way _rain_finale_fox in tests/skill_lab.gd
-# timed them before the lab moved to the real commander (commit 4a651ee6).
 
 @export var stats: CharacterStats
 @export var debug_aim_marker: Node3D
