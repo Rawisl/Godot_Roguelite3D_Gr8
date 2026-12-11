@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c34g68ccc1uw4"
-path="res://.godot/imported/roof.png-525fc9679bb3a8ebdd6b660b7c7464ac.ctex"
+path.s3tc="res://.godot/imported/roof.png-525fc9679bb3a8ebdd6b660b7c7464ac.s3tc.ctex"
+path.etc2="res://.godot/imported/roof.png-525fc9679bb3a8ebdd6b660b7c7464ac.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://contents/assets/environment/menu_room/textures/roof.png"
-dest_files=["res://.godot/imported/roof.png-525fc9679bb3a8ebdd6b660b7c7464ac.ctex"]
+dest_files=["res://.godot/imported/roof.png-525fc9679bb3a8ebdd6b660b7c7464ac.s3tc.ctex", "res://.godot/imported/roof.png-525fc9679bb3a8ebdd6b660b7c7464ac.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

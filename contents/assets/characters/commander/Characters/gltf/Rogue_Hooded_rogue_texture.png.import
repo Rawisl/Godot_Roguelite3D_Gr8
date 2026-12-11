@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b3sd5poa1f5dg"
-path="res://.godot/imported/Rogue_Hooded_rogue_texture.png-ac8f6e19638f90f35a1cbe2e8a3a90bd.ctex"
+path.s3tc="res://.godot/imported/Rogue_Hooded_rogue_texture.png-ac8f6e19638f90f35a1cbe2e8a3a90bd.s3tc.ctex"
+path.etc2="res://.godot/imported/Rogue_Hooded_rogue_texture.png-ac8f6e19638f90f35a1cbe2e8a3a90bd.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e24a3d2f6e39f79ab8c3dab2f3ab950f"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://contents/assets/characters/commander/Characters/gltf/Rogue_Hooded_rogue_texture.png"
-dest_files=["res://.godot/imported/Rogue_Hooded_rogue_texture.png-ac8f6e19638f90f35a1cbe2e8a3a90bd.ctex"]
+dest_files=["res://.godot/imported/Rogue_Hooded_rogue_texture.png-ac8f6e19638f90f35a1cbe2e8a3a90bd.s3tc.ctex", "res://.godot/imported/Rogue_Hooded_rogue_texture.png-ac8f6e19638f90f35a1cbe2e8a3a90bd.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

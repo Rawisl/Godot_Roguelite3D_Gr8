@@ -49,6 +49,10 @@ var _pending_notices: Array[Control] = []
 @onready var _arena_loading_card: ArenaLoadingCard = %ArenaLoadingCard
 
 func _ready() -> void:
+	if RunPreload.is_phone_web():
+		# A phone draws at up to three device pixels a point: the 3D at half size keeps its
+		# buffers to a quarter. The UI stays sharp.
+		get_viewport().scaling_3d_scale = 0.5
 	_dialog_holder.child_entered_tree.connect(func(_node: Node) -> void:
 		dialog_context_changed.emit())
 	# Deferred: the closing dialog is still a child while it exits the tree.

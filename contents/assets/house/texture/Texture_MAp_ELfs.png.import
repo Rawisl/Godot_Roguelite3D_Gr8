@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bj4c0s08sy5sc"
-path="res://.godot/imported/Texture_MAp_ELfs.png-7c32f9a2efb872db749648530b29f573.ctex"
+path.s3tc="res://.godot/imported/Texture_MAp_ELfs.png-7c32f9a2efb872db749648530b29f573.s3tc.ctex"
+path.etc2="res://.godot/imported/Texture_MAp_ELfs.png-7c32f9a2efb872db749648530b29f573.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://contents/assets/house/texture/Texture_MAp_ELfs.png"
-dest_files=["res://.godot/imported/Texture_MAp_ELfs.png-7c32f9a2efb872db749648530b29f573.ctex"]
+dest_files=["res://.godot/imported/Texture_MAp_ELfs.png-7c32f9a2efb872db749648530b29f573.s3tc.ctex", "res://.godot/imported/Texture_MAp_ELfs.png-7c32f9a2efb872db749648530b29f573.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
