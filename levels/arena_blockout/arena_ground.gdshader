@@ -28,6 +28,35 @@ uniform vec4 grass : source_color = vec4(0.33, 0.49, 0.22, 1.0);
 uniform vec4 shaded_grass : source_color = vec4(0.18, 0.34, 0.14, 1.0);
 uniform vec4 forest_floor : source_color = vec4(0.115, 0.17, 0.159, 1.0);
 
+// Surface detail from photo textures (Poly Haven, CC0): each _albedo_height map has the colour in RGB
+// and the height in A. Only the texture's light and shade (its colour over its average) is laid on the
+// painted colours above, so the ground keeps its palette and gains the texture's grain; color_amount
+// lets a little of the texture's own hue through. The normal maps light the bumps; parallax shifts
+// each texture by its height along the view, so stones and clods look raised. Metres one tile covers.
+uniform sampler2D dirt_map : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D dirt_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D grass_map : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D grass_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D cobble_map : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D cobble_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float dirt_tile = 6.0;
+uniform float grass_tile = 6.0;
+uniform float cobble_tile = 3.0;
+// How strongly the texture's shade marks the painted colour (0 none), and how much of its hue shows.
+uniform float detail_strength : hint_range(0.0, 1.5) = 0.45;
+uniform float color_amount : hint_range(0.0, 1.0) = 0.1;
+// Share of detail_strength each texture gets. The paving keeps its painted stones, so its texture
+// only roughens them: at full strength its own, differently sized stones would show through.
+uniform float dirt_strength : hint_range(0.0, 1.0) = 1.0;
+uniform float grass_strength : hint_range(0.0, 1.0) = 1.0;
+uniform float cobble_strength : hint_range(0.0, 1.0) = 0.3;
+// Metres the highest point of a texture stands out for the parallax (0 turns it off).
+uniform float parallax_depth : hint_range(0.0, 0.2) = 0.05;
+uniform float bump_strength : hint_range(0.0, 2.0) = 1.0;
+// Past this distance from the camera the parallax fades out: far away it cannot be seen, and it
+// shimmers.
+uniform float parallax_fade_distance = 30.0;
+
 varying vec2 ground_position;
 
 float hash_cell(vec2 cell) {
@@ -76,7 +105,8 @@ float dirt_distance(vec2 point) {
 	return min(main_lane, branch) - junction * junction * 0.4;
 }
 
-vec3 fortress_ground(vec2 point, float patches, float grit) {
+// The fortress ground; paving is set to how much of it is stone paving (for its texture).
+vec3 fortress_ground(vec2 point, float patches, float grit, out float paving_out) {
 	vec3 yard = mix(vec3(0.25, 0.28, 0.18), vec3(0.4, 0.345, 0.27), patches);
 	float main_street = 1.0 - smoothstep(1.65, 2.2, abs(point.y + 0.15));
 	float side_street = 1.0 - smoothstep(1.02, 1.62, min(abs(point.x + 34.2), abs(point.x + 52.5)));
@@ -86,6 +116,7 @@ vec3 fortress_ground(vec2 point, float patches, float grit) {
 	float roads = max(max(main_street, side_street), cross_street);
 	roads *= smoothstep(-77.15, -75.9, point.x);
 	float paving = max(plaza, roads);
+	paving_out = paving;
 
 	vec2 grid = point / vec2(0.72, 0.44);
 	grid.x += mod(floor(grid.y), 2.0) * 0.5;
@@ -133,6 +164,28 @@ vec4 river_surface(vec2 point, float center, float grit) {
 	return vec4(mix(shore, water_tint, water), bank);
 }
 
+// The texture at point (metres) shifted by its height along the view (view_xz over view_y per metre of
+// height), its shade relative to its average, and its normal in tangent space.
+struct Detail {
+	vec3 shade;
+	vec3 normal;
+};
+
+Detail sample_detail(sampler2D map, sampler2D nmap, vec2 point, float tile, vec2 view_shift) {
+	vec2 uv = point / tile;
+	float h = texture(map, uv).a;
+	uv += view_shift * (h - 0.5) / tile;
+	vec4 c = texture(map, uv);
+	// The texture's average colour, from its smallest mip.
+	vec3 mean = max(textureLod(map, vec2(0.5), 10.0).rgb, vec3(0.02));
+	Detail d;
+	vec3 tinted = c.rgb / mean;
+	float lum = dot(c.rgb, vec3(0.299, 0.587, 0.114)) / max(dot(mean, vec3(0.299, 0.587, 0.114)), 0.02);
+	d.shade = mix(vec3(lum), tinted, color_amount);
+	d.normal = texture(nmap, uv).rgb;
+	return d;
+}
+
 void vertex() {
 	ground_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 }
@@ -160,9 +213,15 @@ void fragment() {
 
 	float quarter = 1.0 - smoothstep(-21.55, -19.65, point.x);
 	quarter *= smoothstep(-83.0, -74.8, point.x) * (1.0 - smoothstep(44.0, 55.0, abs(point.y)));
+	float paving = 0.0;
 	if (quarter > 0.0) {
-		ground = mix(ground, fortress_ground(point, patches, grit), quarter);
+		ground = mix(ground, fortress_ground(point, patches, grit, paving), quarter);
 	}
+	// How much of each texture lies here; the river below takes it away again over the water.
+	float w_cobble = paving * quarter;
+	float w_dirt = dirt * (1.0 - w_cobble);
+	float w_grass = (1.0 - dirt) * (1.0 - w_cobble);
+	float no_detail = 0.0;
 
 	if (point.x > NORTH_RIVER[0].x && abs(point.y) > 18.0 && abs(point.y) < 34.0) {
 		float channel_center = point.y < 0.0 ? river_center(point.x, NORTH_RIVER) : river_center(point.x, SOUTH_RIVER);
@@ -178,6 +237,7 @@ void fragment() {
 		float contact = 1.0 - smoothstep(crossing_half_width, crossing_half_width + 0.7, side);
 		vec3 water = river.rgb * (1.0 - 0.5 * shadow) * (1.0 - 0.18 * contact);
 		ground = mix(ground, water, river_fade * (1.0 - on_causeway));
+		no_detail = river_fade * (1.0 - on_causeway);
 		// Packed earth on top, its sunlit edge lighter, the shaded edge darker, wet at the foot.
 		float slope = smoothstep(crossing_half_width - 0.9, crossing_half_width - 0.1, side);
 		vec3 top = mix(soil.rgb, silt.rgb, patches * 0.5 + grit * 0.3);
@@ -194,6 +254,38 @@ void fragment() {
 	ground = mix(ground, forest_floor.rgb * 0.15, cave_shadow * 0.96);
 
 	float grain = hash_cell(floor(point * 8.0));
-	ALBEDO = ground * (0.97 + grain * 0.06);
+	ground *= 0.97 + grain * 0.06;
+
+	// Texture detail: parallax along the view, faded out with distance; only the textures that show
+	// here are read.
+	vec3 to_eye = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
+	float near = 1.0 - smoothstep(parallax_fade_distance * 0.6, parallax_fade_distance, length(VERTEX));
+	vec2 view_shift = to_eye.xz / max(to_eye.y, 0.25) * parallax_depth * near;
+	vec3 shade = vec3(0.0);
+	float strength = 0.0;
+	vec3 bump = vec3(0.0);
+	float total = 0.0;
+	float keep = 1.0 - no_detail;
+	if (w_dirt * keep > 0.01) {
+		Detail d = sample_detail(dirt_map, dirt_normal, point, dirt_tile, view_shift);
+		shade += d.shade * w_dirt; bump += d.normal * w_dirt; total += w_dirt; strength += dirt_strength * w_dirt;
+	}
+	if (w_grass * keep > 0.01) {
+		Detail d = sample_detail(grass_map, grass_normal, point, grass_tile, view_shift);
+		shade += d.shade * w_grass; bump += d.normal * w_grass; total += w_grass; strength += grass_strength * w_grass;
+	}
+	if (w_cobble * keep > 0.01) {
+		Detail d = sample_detail(cobble_map, cobble_normal, point, cobble_tile, view_shift);
+		shade += d.shade * w_cobble; bump += d.normal * w_cobble; total += w_cobble; strength += cobble_strength * w_cobble;
+	}
+	if (total > 0.0) {
+		shade /= total;
+		bump /= total;
+		strength /= total;
+		ground *= mix(vec3(1.0), shade, detail_strength * strength * keep);
+		NORMAL_MAP = mix(vec3(0.5, 0.5, 1.0), bump, keep * strength);
+		NORMAL_MAP_DEPTH = bump_strength;
+	}
+	ALBEDO = ground;
 	ROUGHNESS = 1.0;
 }
