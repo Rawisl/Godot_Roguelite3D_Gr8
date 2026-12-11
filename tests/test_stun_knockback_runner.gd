@@ -114,7 +114,7 @@ func test_commander_knockback() -> void:
 
 	var start_pos := commander.global_position
 	var hit_dir := Vector3(0.0, 0.0, 1.0)
-	var dmg := DamageInfo.new(10, Enums.DamageType.SLASH, null, 2.0, hit_dir)
+	var dmg := DamageInfo.new(10, Enums.DamageType.PHYSICAL, null, 2.0, hit_dir)
 
 	commander.take_damage(dmg)
 
@@ -139,7 +139,7 @@ func test_knockback_immunities() -> void:
 
 	# 1. Dodge immunity
 	commander.is_dodging = true
-	var dmg := DamageInfo.new(10, Enums.DamageType.SLASH, null, 2.0, Vector3.FORWARD)
+	var dmg := DamageInfo.new(10, Enums.DamageType.PHYSICAL, null, 2.0, Vector3.FORWARD)
 	commander.take_damage(dmg)
 	assert_true(commander._knockback_velocity.is_zero_approx(), "Knockback ignored during Dodge")
 	commander.is_dodging = false
@@ -319,7 +319,7 @@ func test_bulwark_stomp_mechanics() -> void:
 
 	# Check structures in radius
 	assert_true(tower.received_damage == bulwark.stomp_damage, "Tower in AoE took Stomp damage")
-	assert_true(tower.received_type == Enums.DamageType.BLAST, "Damage type applied to Tower is BLAST")
+	assert_true(tower.received_type == Enums.DamageType.PHYSICAL, "Damage type applied to Tower is Physical")
 	assert_true(fortress.received_damage == bulwark.stomp_damage, "Fortress in AoE took Stomp damage")
 	assert_true(far_tower.received_damage == 0, "Out of range structure unaffected by Stomp")
 	assert_true(dual_structure.hit_count == 1, "Multi-group structure receives Stomp damage only once")
@@ -340,7 +340,7 @@ func test_bulwark_stomp_mechanics() -> void:
 	assert_true(commander._knockback_velocity.is_zero_approx(), "Dodge avoids Stomp knockback")
 
 	# 3. Boss knockback immunity
-	var boss_kb_dmg := DamageInfo.new(20, Enums.DamageType.SLASH, null, 2.0, Vector3.FORWARD)
+	var boss_kb_dmg := DamageInfo.new(20, Enums.DamageType.PHYSICAL, null, 2.0, Vector3.FORWARD)
 	bulwark.velocity = Vector3.ZERO
 	bulwark.take_damage(boss_kb_dmg)
 	var boss_horiz_vel := Vector2(bulwark.velocity.x, bulwark.velocity.z)

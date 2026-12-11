@@ -332,7 +332,7 @@ func _hit_boss(pct_of_total: float) -> void:
 		return
 	var total := _bulwark.max_armor_hp + _bulwark.max_core_hp
 	var amount := maxi(1, int(round(total * pct_of_total / 100.0)))
-	var dealt := _bulwark.take_damage(DamageInfo.new(amount, Enums.DamageType.SLASH, _commander))
+	var dealt := _bulwark.take_damage(DamageInfo.new(amount, Enums.DamageType.PHYSICAL, _commander))
 	_log("Commander hits boss for %d SLASH -> %d dealt (%s)" % [amount, dealt, _bulwark._get_phase_name()])
 
 
@@ -606,7 +606,7 @@ func _on_attack_hit(_attack_id: int, step_name: StringName, targets: Array) -> v
 
 
 func _on_commander_hit_taken(amount: int, damage_type: Enums.DamageType, knockback: float) -> void:
-	_log("   -> commander takes %d %s%s" % [amount, Enums.DamageType.keys()[damage_type],
+	_log("   -> commander takes %d %s%s" % [amount, Enums.damage_type_key(damage_type),
 		(" | knockback %.1f m" % knockback) if knockback > 0.0 else ""])
 
 

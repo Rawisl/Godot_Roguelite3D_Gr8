@@ -194,7 +194,7 @@ func test_stun_deploy_death() -> void:
 		"stun over: on again within one scan")
 
 	_aura_events.clear()
-	c.take_damage(DamageInfo.new(10000, Enums.DamageType.TRUE))
+	c.take_damage(DamageInfo.true_damage(10000))
 	assert_true(c.is_dead and not t.aura_active and _aura_events == [false], "dead: off in the same frame")
 	await _one_scan()
 	assert_true(not t.aura_active, "dead: stays off")
@@ -208,12 +208,12 @@ func test_impact_mult() -> void:
 	var p := ARROW_SHOT_SCENE.instantiate() as Projectile
 	add_child(p)
 	var g := _grunt(Vector3(-30, 0, 0))
-	p.fire(Vector3.ZERO, g, 10, Enums.DamageType.PIERCE, 0.0, t)
+	p.fire(Vector3.ZERO, g, 10, 0.0, t)
 	t.aura_active = false
 	assert_true(is_equal_approx(p.hit_dealt_mult(), 1.0), "aura lost before impact: the hit uses 1.0")
 	t.aura_active = true
 	assert_true(is_equal_approx(p.hit_dealt_mult(), 1.2), "aura gained before impact: the hit uses 1.2")
-	p.fire(Vector3.ZERO, g, 10, Enums.DamageType.PIERCE, 0.0, t)
+	p.fire(Vector3.ZERO, g, 10, 0.0, t)
 	t.free()
 	assert_true(is_equal_approx(p.hit_dealt_mult(), 1.2), "tower destroyed in flight: the value saved at fire() (1.2)")
 	assert_true(Projectile.scaled_damage(10, 1.2) == 12 and Projectile.scaled_damage(1, 0.2) == 1

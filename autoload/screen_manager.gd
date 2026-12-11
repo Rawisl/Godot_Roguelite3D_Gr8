@@ -23,6 +23,8 @@ const HAZARD_SHADERS := [
 @export var fade_duration: float = 0.25
 
 var _is_fading: bool = false
+## The next change_scene swaps straight to the new screen, without the fade. See cut_next_change().
+var _cut_next_change := false
 ## The spinner is the page's HTML copy (Web build) instead of the LoadingSpinner node.
 var use_html_spinner: bool = OS.has_feature("web")
 var _loading_shown := false
@@ -90,19 +92,27 @@ func _input(event: InputEvent) -> void:
 		screen.go_back()
 		get_viewport().set_input_as_handled()
 
+## Makes the next screen change a plain cut. Boot asks for it so the white fade does not flash
+## between its loading bar and the main menu. Input stays locked until the new
+## screen is in, and notices still wait for it like after a fade.
+func cut_next_change() -> void:
+	_cut_next_change = true
+
 func change_scene(scene_path: String, prepared_scene: PackedScene = null, already_black: bool = false) -> void:
 	if _is_fading:
 		return
 	_is_fading = true
+	var cut := _cut_next_change
+	_cut_next_change = false
 	_fade.mouse_filter = Control.MOUSE_FILTER_STOP
 	# Carry the final frame of a cinematic across the deferred scene swap.
 	if already_black:
 		_fade.color = Color.BLACK
 	else:
 		_fade.color = Color.WHITE if prepared_scene else Color.TRANSPARENT
-	_fade.visible = true
+	_fade.visible = not cut
 
-	if prepared_scene == null and not already_black:
+	if prepared_scene == null and not already_black and not cut:
 		await _tween_fade(1.0)
 	if prepared_scene != null and RunLoader.is_run_scene(scene_path):
 		show_loading(true)
@@ -125,7 +135,8 @@ func change_scene(scene_path: String, prepared_scene: PackedScene = null, alread
 		await RenderingServer.frame_post_draw
 	# The new screen has drawn (or failed to load): the wait the spinner stood for is over.
 	hide_loading()
-	await _tween_fade(0.0)
+	if not cut:
+		await _tween_fade(0.0)
 
 	_fade.visible = false
 	_arena_loading_card.hide()

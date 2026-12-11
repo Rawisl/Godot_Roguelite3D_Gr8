@@ -160,6 +160,24 @@ mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 40
 text = "menu.play"
 script = ExtResource("6_text")
+focus_neighbor_bottom = NodePath("../ReplayTutorial")
+
+[node name="ReplayTutorial" type="Button" parent="Interface/Layout/Menu"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 35
+text = "menu.replay_tutorial"
+script = ExtResource("6_text")
+focus_neighbor_top = NodePath("../Play")
+focus_neighbor_bottom = NodePath("../Training")
+
+[node name="Training" type="Button" parent="Interface/Layout/Menu"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 35
+text = "menu.training"
+script = ExtResource("6_text")
+focus_neighbor_top = NodePath("../ReplayTutorial")
 focus_neighbor_bottom = NodePath("../MetaShop")
 
 [node name="MetaShop" type="Button" parent="Interface/Layout/Menu"]
@@ -168,7 +186,7 @@ mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 35
 text = "menu.meta_shop"
 script = ExtResource("6_text")
-focus_neighbor_top = NodePath("../Play")
+focus_neighbor_top = NodePath("../Training")
 focus_neighbor_bottom = NodePath("../Leaderboard")
 
 [node name="Leaderboard" type="Button" parent="Interface/Layout/Menu"]

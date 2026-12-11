@@ -28,6 +28,18 @@ extends BossEnemy
 
 const POOL_SCENE: PackedScene = preload("res://entities/enemy/poison_pool.tscn")
 const ROLL_EXTRA_LIBRARY: AnimationLibrary = preload("res://contents/assets/characters/enemy and boss/skeletal_centipede/skeletal_centipede_roll_extra.res")
+## Shape value of the telegraph shader for a box laid along local +Z.
+const ROLL_ZONE_SHAPE_BOX := 2
+
+## The roll's danger area on the ground while the boss rolls: a box in the telegraph style, as wide
+## as the roll's hit disc and roll_zone_length metres long, from the disc's centre along the way
+## the boss moves. Colour and hatching come from the material.
+@export var roll_zone_material: ShaderMaterial = preload("res://art/materials/telegraph_ring.tres")
+@export var roll_zone_length := 2.0
+## Seconds the box takes to fade in and out.
+@export var roll_zone_fade_time := 0.15
+## Height above the boss's feet, enough to stay above the floor.
+@export var roll_zone_lift := 0.05
 
 ## Clips of the model's own animation player.
 const CLIP_WALK: StringName = &"walk"
@@ -246,6 +258,9 @@ var _slash_step_left: float = 0.0
 var _roll_query: HitboxQuery
 var _roll_shape: CylinderShape3D
 var _spit_query: HitboxQuery
+## The roll's danger box (see roll_zone_material) and how far it has faded in.
+var _roll_zone: MeshInstance3D
+var _roll_zone_fade: float = 0.0
 var _spit_shapes: Array[ConvexPolygonShape3D] = []
 
 var cdata: CentipedeBossData:
@@ -536,6 +551,8 @@ func get_fx_anchors() -> Dictionary:
 
 func _process(delta: float) -> void:
 	if is_dead:
+		if _roll_zone != null:
+			_roll_zone.visible = false
 		_tick_death(delta)
 		return
 	_ai_clock += delta
@@ -551,6 +568,7 @@ func _process(delta: float) -> void:
 		push_commit_left = maxf(0.0, push_commit_left - delta)
 	_structure_lock_left = maxf(0.0, _structure_lock_left - delta)
 	_update_t_away(delta)
+	_update_roll_zone(delta)
 
 
 func _physics_process(delta: float) -> void:
@@ -941,7 +959,7 @@ func _commander_in_reach(cmd: Node3D) -> bool:
 
 
 ## Records a hit from the commander for the hurt pressure; other sources add nothing.
-func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.SLASH) -> int:
+func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL) -> int:
 	var dealt := super.take_damage(damage_input, p_damage_type)
 	if dealt <= 0 or cdata == null:
 		return dealt
@@ -1469,8 +1487,8 @@ func _set_lean(angle: float) -> void:
 
 
 ## One strike on a target: nothing for a dodging commander, no knockback while it deploys.
-## Returns true when the hit landed.
-func _strike_target(target: Node3D, base_damage: int, knockback: float, damage_type: Enums.DamageType,
+## An area strike (the roll) shows no slash spark. Returns true when the hit landed.
+func _strike_target(target: Node3D, base_damage: int, knockback: float, is_area: bool,
 		direction: Vector3 = Vector3.ZERO) -> bool:
 	if not is_instance_valid(target):
 		return false
@@ -1481,7 +1499,9 @@ func _strike_target(target: Node3D, base_damage: int, knockback: float, damage_t
 	if is_cmd:
 		kb = knockback
 	var hit_dir := direction if direction.length_squared() > 0.001 else _direction_to(target)
-	target.take_damage(DamageInfo.new(_scale_attack_damage(base_damage), damage_type, self, kb, hit_dir))
+	var info := DamageInfo.new(_scale_attack_damage(base_damage), Enums.DamageType.PHYSICAL, self, kb, hit_dir)
+	info.is_area = is_area
+	target.take_damage(info)
 	if is_cmd:
 		_on_commander_hit()
 	return true
@@ -1539,7 +1559,7 @@ func _sweep_window(window: HitWindow) -> void:
 	for target in _claw_hits(window.arms, window.anchor):
 		if window.hit.has(target):
 			continue
-		if _strike_target(target, window.damage, window.knockback, Enums.DamageType.SLASH):
+		if _strike_target(target, window.damage, window.knockback, false):
 			window.hit.append(target)
 
 
@@ -2044,12 +2064,12 @@ func _roll_hits() -> void:
 		if _roll_hit.has(target):
 			continue
 		if target.is_in_group(&"commander"):
-			if _strike_target(target, _roll_damage(), cdata.roll_knockback, Enums.DamageType.BLAST, _roll_throw_direction(target)):
+			if _strike_target(target, _roll_damage(), cdata.roll_knockback, true, _roll_throw_direction(target)):
 				_roll_hit.append(target)
 				_start_after_hit_run()
 			continue
 		_roll_hit.append(target)
-		_strike_target(target, _roll_damage(), 0.0, Enums.DamageType.BLAST)
+		_strike_target(target, _roll_damage(), 0.0, true)
 		if _roll_phase != RollPhase.END:
 			_enter_roll_phase(RollPhase.END)
 
@@ -2093,6 +2113,45 @@ func _tick_end_glow() -> void:
 	else:
 		glow = 1.0 - (_roll_phase_time - rise - _fx.body_glow_hold) / maxf(0.001, _fx.body_glow_fall)
 	_fx.set_body_glow(clampf(glow, 0.0, 1.0))
+
+
+## Shows the danger box while the roll runs (its start and loop, where it hits) and fades it out
+## after. It follows the boss and points the way it moves.
+func _update_roll_zone(delta: float) -> void:
+	var rolling := _roll_phase == RollPhase.START or _roll_phase == RollPhase.LOOP
+	var step := delta / maxf(roll_zone_fade_time, 0.001)
+	_roll_zone_fade = move_toward(_roll_zone_fade, 1.0 if rolling else 0.0, step)
+	if _roll_zone_fade <= 0.0:
+		if _roll_zone != null:
+			_roll_zone.visible = false
+		return
+	if _roll_zone == null:
+		_roll_zone = _make_roll_zone()
+	_roll_zone.visible = true
+	var forward := _combo_forward()
+	var origin := to_global(cdata.body_v3(cdata.roll_ring_center))
+	origin.y = global_position.y + roll_zone_lift
+	_roll_zone.global_transform = Transform3D(Basis(Vector3.UP, atan2(forward.x, forward.z)), origin)
+	ShaderParams.set_param(_roll_zone, &"fade", _roll_zone_fade)
+
+
+func _make_roll_zone() -> MeshInstance3D:
+	var width := cdata.body(cdata.roll_hit_radius) * 2.0
+	var zone := MeshInstance3D.new()
+	zone.name = "RollZone"
+	var plane := PlaneMesh.new()
+	# Centred on the origin: big enough for the box along +Z and its outline.
+	plane.size = Vector2.ONE * 2.0 * (maxf(roll_zone_length, width) + 0.3)
+	zone.mesh = plane
+	zone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	zone.material_override = roll_zone_material
+	zone.top_level = true
+	add_child(zone)
+	ShaderParams.set_param(zone, &"shape", ROLL_ZONE_SHAPE_BOX)
+	ShaderParams.set_param(zone, &"radius", roll_zone_length)
+	ShaderParams.set_param(zone, &"box_width", width)
+	ShaderParams.set_param(zone, &"progress", 1.0)
+	return zone
 
 
 func _finish_roll() -> void:

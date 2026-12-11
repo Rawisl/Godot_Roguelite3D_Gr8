@@ -74,7 +74,7 @@ signal tower_placements_changed(left: int)  # free placements still available th
 signal tower_destroyed(slot_id: StringName)
 signal tower_immunity_changed(slot_id: StringName, is_immune: bool)
 signal build_denied(reason: StringName, shortfall: int)
-signal projectile_hit(target: Node, amount: int, damage_type: StringName, resist: float)
+signal projectile_hit(target: Node, amount: int, damage_type: StringName, resist: float)  # damage_type is empty for a tower shot (no type)
 signal damage_immune(target: Node3D, info: DamageInfo)  # Enemy / Bulwark -> damage numbers: a commander hit on a target whose resist is 0, once per hit
 #------------------------------------------------------#
 
@@ -180,6 +180,7 @@ signal reward_offered(cards: Array, rerolls_left: int)  # RewardService -> UI
 signal reward_reroll_requested  # UI -> RewardService: pay the reroll price (or use the free reroll) for three new cards
 signal reward_swap_requested(card_id: StringName, slot_index: int)  # UI -> RewardService: take a card of the offer into slot_index of its full slot group, pushing that skill out
 signal skill_swapped(card_id: StringName, slot_index: int)  # RewardService -> SkillRunner: a card took this active slot from a held skill (after skill_removed and skill_granted, before reward_picked); the slot waits max(time left of the old skill, full cooldown of the new one)
+signal reward_odds_changed(odds: PackedFloat32Array)  # RewardService -> UI: odds of C, B, A, S in percent at the commander level
 signal reward_reroll_price_changed(price: int)  # RewardService -> UI: what the next reroll costs, 0 while the free reroll is left
 signal skill_slots_changed(active: Array, passive: Array, levels: Dictionary)  # Player & Combat -> HUD; levels: id -> level of each skill in a slot
 signal skill_tiers_changed(tiers: Dictionary)  # RewardService -> HUD, just before skill_slots_changed; tiers: id -> rarity tier (RewardConfig.Tier) of each skill in a slot, for the ring colour

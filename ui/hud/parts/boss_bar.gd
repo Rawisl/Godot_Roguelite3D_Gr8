@@ -27,7 +27,7 @@ func _ready() -> void:
 		var icon := preload("res://ui/hud/parts/damage_type_icon.gd").new()
 		icon.name = type_name
 		icon.damage_type = Enums.DamageType[type_name]
-		icon.immunity = true
+		icon.resisted = true
 		icon.tooltip_text = "damage." + type_name.to_lower()
 		icon.custom_minimum_size = Vector2(24, 24)
 		_resist_row.add_child(icon)
@@ -60,9 +60,9 @@ func _show_boss(data: BossData) -> void:
 	_bars.visible = true
 	_layer_tag.visible = armored
 	_show_calm_frame()
-	# Only the types the armor stops; they go away with the armor.
+	# Only the types the boss resists.
 	for icon in _resist_row.get_children():
-		icon.visible = data != null and data.is_immune(icon.damage_type, Enums.BossPhase.ARMORED)
+		icon.visible = data != null and data.resists(icon.damage_type)
 	_resist_row.show()
 	visible = true
 

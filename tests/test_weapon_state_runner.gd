@@ -331,7 +331,7 @@ func test_chain_uses_hurt_box_radius() -> void:
 		grunts.append(g)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	var info := DamageInfo.outgoing(10.0, 1.0, Enums.DamageType.SLASH, commander)
+	var info := DamageInfo.outgoing(10.0, 1.0, Enums.DamageType.PHYSICAL, commander)
 	commander.on_weapon_hit(grunts[0], info)
 	assert_true(grunts[0].health.hp < 500, "the struck enemy takes the bolt")
 	assert_true(grunts[1].health.hp < 500, "an enemy 1.5 m away is chained")

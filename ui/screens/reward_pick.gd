@@ -90,6 +90,7 @@ func _ready() -> void:
 	EventBus.reward_offered.connect(_on_reward_offered)
 	EventBus.reward_picked.connect(_on_reward_picked)
 	EventBus.reward_reroll_price_changed.connect(_on_reroll_price_changed)
+	EventBus.reward_odds_changed.connect(show_odds)
 	EventBus.skill_tiers_changed.connect(func(tiers: Dictionary) -> void: _held_tiers = tiers)
 	EventBus.skill_slots_changed.connect(_on_slots_changed)
 	# While the commander is down only the revive buff is picked; the cards wait.
@@ -207,6 +208,7 @@ func _on_slots_changed(active: Array, passive: Array, _levels: Dictionary) -> vo
 
 ## A new set: shown at once, or after the picked card has landed.
 func _on_reward_offered(cards: Array, _rerolls_left: int) -> void:
+	hop_again()
 	if _picking >= 0:
 		_queued = cards
 		_queued_waiting = true
@@ -236,6 +238,8 @@ func _show_set(cards: Array) -> void:
 	if _showing and not _auto_opened:
 		_auto_opened = true
 		_toggle(true)
+		# Opened by the game, not the player: once shut, the tab still hops as it does for a paid set.
+		_hop_seen = false
 
 
 func _refresh_prices() -> void:

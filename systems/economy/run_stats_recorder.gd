@@ -212,7 +212,7 @@ func _on_enemy_spawned(enemy: Node) -> void:
 
 ## Damage dealt to a unit, split between the commander (sword, skills, its burns) and the towers.
 func _on_unit_damaged(amount: int, info: DamageInfo, wave: int) -> void:
-	if amount <= 0 or info == null or info.damage_type == Enums.DamageType.TRUE:
+	if amount <= 0 or info == null or info.is_true:
 		return
 	if info.is_from_commander():
 		_add_to(_row_of(wave), &"hero_damage", amount)
@@ -270,8 +270,8 @@ func _on_boss_defeated() -> void:
 func _on_run_ended(end_type: StringName, summary: Dictionary) -> void:
 	_count_gold_and_rerolls()
 	_running = false
-	# The tutorial run is not a real run, so it leaves no log.
-	if not write_log or not SaveManager.can_write or summary.get("tutorial", false):
+	# The tutorial run and the training room are not real runs, so they leave no log.
+	if not write_log or not SaveManager.can_write or summary.get("tutorial", false) or summary.get("training", false):
 		return
 	var waves := get_waves()
 	var run := {

@@ -10,7 +10,6 @@ const BOSS_SCENE: PackedScene = preload("res://entities/enemy/skeletal_centipede
 const BOSS_DATA: CentipedeBossData = preload("res://data/bosses/skeletal_centipede_boss.tres")
 const POOL_SCENE: PackedScene = preload("res://entities/enemy/poison_pool.tscn")
 const COMMANDER_SCENE: PackedScene = preload("res://entities/commander/commander.tscn")
-const FX_LIBRARY: AnimationLibrary = preload("res://art/vfx/centipede_fx_library.tres")
 const STEP: float = 1.0 / 60.0
 const SLASH: StringName = SkeletalCentipede.MOVE_SLASH
 const COMBO: StringName = SkeletalCentipede.MOVE_COMBO
@@ -51,6 +50,7 @@ func _ready() -> void:
 	await test_tc6_spit_stream()
 	await test_tc8_roll()
 	test_roll_speed_lines_intensity()
+	test_roll_danger_zone()
 	test_tc9_turn()
 	test_turn_in_place_plays_walk()
 	await test_tc10_armor_phase()
@@ -201,9 +201,10 @@ func _hurt_setup() -> Array:
 	return [boss, cmd, fortress]
 
 
+## Magic, which the centipede does not resist, so a hit of 1 still lands.
 func _hit_from(boss: SkeletalCentipede, source: Node3D, times: int) -> void:
 	for i in times:
-		boss.take_damage(DamageInfo.new(1, Enums.DamageType.SLASH, source))
+		boss.take_damage(DamageInfo.new(1, Enums.DamageType.MAGIC, source))
 
 
 ## A commander out of every reach behind a committed boss is not worth turning to.
@@ -268,11 +269,11 @@ func test_hurt_ignores_other_sources() -> void:
 	var boss: SkeletalCentipede = setup[0]
 	var other := _make_structure(Vector3(5.0, 0.0, 5.0), &"tower")
 	_hit_from(boss, other, 5)
-	boss.take_damage(1, Enums.DamageType.SLASH)
+	boss.take_damage(1, Enums.DamageType.MAGIC)
 	assert_true(is_zero_approx(boss.build_situation().hurt_pressure), "Hits from a tower or with no source add no pressure")
 	var cmd: MockCommander = setup[1]
 	for i in BOSS_DATA.hurt_full_hits:
-		boss.take_damage(DamageInfo.outgoing(1.0, 1.0, Enums.DamageType.SLASH, cmd, 0.0, Vector3.ZERO, true))
+		boss.take_damage(DamageInfo.outgoing(1.0, 1.0, Enums.DamageType.MAGIC, cmd, 0.0, Vector3.ZERO, true))
 	assert_true(is_zero_approx(boss.build_situation().hurt_pressure), "The commander's burn ticks add no pressure")
 	_hit_from(boss, cmd, 1)
 	var one := boss.build_situation().hurt_pressure
@@ -490,6 +491,7 @@ func test_tc1_brain_scores() -> void:
 	cmd.global_position = Vector3(0.0, 0.0, BOSS_DATA.body(5.2))
 	boss.spawn_wave = 10
 	assert_true(boss.choose_attack() == CentipedeBrain.CHASE, "First appearance has no roll: CHASE")
+	assert_true(boss.build_situation().dash_unlocked, "First appearance already has the dash")
 	cmd.global_position = Vector3(0.0, 0.0, -2.0)
 	assert_true(boss.choose_attack() == CentipedeBrain.FACE, "Commander behind: FACE")
 	_free_all([cmd, boss])
@@ -512,7 +514,7 @@ func test_tc4_slash() -> void:
 	assert_true(cmd.hits.size() == 1, "One hit once the window has opened")
 	_step(boss, 0.25)
 	assert_true(cmd.hits.size() == 1, "No second hit after the window")
-	assert_true(clips == [SkeletalCentipede.CLIP_SLASH_3] and cmd.hits[0].amount == d.la3_damage and cmd.hits[0].damage_type == Enums.DamageType.SLASH
+	assert_true(clips == [SkeletalCentipede.CLIP_SLASH_3] and cmd.hits[0].amount == d.la3_damage and cmd.hits[0].damage_type == Enums.DamageType.PHYSICAL
 			and is_equal_approx(cmd.hits[0].knockback_force, d.la3_knockback), "Dead ahead plays the heavy third swing: la3_damage SLASH with knockback")
 	_free_all([cmd, boss])
 
@@ -584,18 +586,6 @@ func test_tc5_combo() -> void:
 			"Boss steps toward the commander and stops at the step gap (moved %.2f m, gap %.2f m)" % [advanced, final_gap])
 	assert_true(boss._move == &"" and boss.combo_cooldown_left > 0.0, "Combo ended and went on cooldown")
 
-	var animation := FX_LIBRARY.get_animation(&"combo_vfx")
-	var frame := 1.0 / 60.0
-	var matched := 0
-	for i in d.combo_hit_windows.size():
-		var track_name := "VFX_SlashCombo_%02d" % (i + 1) if i < 10 else "VFX_SlashCombo_11_L"
-		var span := _trail_span(animation, "SlashCombo/" + track_name)
-		var window := d.combo_hit_windows[i]
-		if absf(window.x - span.x) <= frame and absf(window.y - span.y) <= frame:
-			matched += 1
-		else:
-			print("    window %d is %s, trail %s" % [i, window, span])
-	assert_true(matched == 11, "Every hit window matches its slash trail in the effect library (%d of 11)" % matched)
 	_free_all([cmd, boss])
 
 
@@ -906,11 +896,8 @@ func test_combo_cancel() -> void:
 	assert_true(boss._move == SkeletalCentipede.MOVE_COMBO_CANCEL and moves.has(SkeletalCentipede.MOVE_COMBO_CANCEL),
 			"A commander past the cancel distance cancels the combo during a step")
 	var vfx := _vfx_player(boss)
-	var trail := boss._fx.get_node("SlashCombo/VFX_SlashCombo_01") as GeometryInstance3D
-	assert_true(boss._windows.is_empty() and reported[0] == reported_before and not vfx.is_playing()
-			and is_zero_approx(ShaderParams.get_param(trail, &"progress") as float)
-			and is_zero_approx(ShaderParams.get_param(trail, &"opacity") as float),
-			"The cancel drops the unfinished windows without a report and clears the trails")
+	assert_true(boss._windows.is_empty() and reported[0] == reported_before and not vfx.is_playing(),
+			"The cancel drops the unfinished windows without a report and stops the blade clip")
 	assert_true(boss._combo_step_left == 0.0 and boss._combo_step_index == -1, "The cancel ends the step")
 	cmd.global_position.z = d.body(1.3)
 	await _settle()
@@ -973,21 +960,6 @@ func test_combo_cancel() -> void:
 	assert_true(roar_target.hits.is_empty() and roar_boss._move != COMBO,
 			"A combo cancelled after its roar lands no hit")
 	_free_all([roar_target, roar_boss])
-
-
-## Start and end of the 0 to 1 sweep of a trail's progress track.
-func _trail_span(animation: Animation, node_path: String) -> Vector2:
-	var track := animation.find_track(NodePath(node_path + ":material_override:shader_parameter/progress"), Animation.TYPE_VALUE)
-	var start := 0.0
-	var end := 0.0
-	for key in animation.track_get_key_count(track):
-		var value := float(animation.track_get_key_value(track, key))
-		var time := animation.track_get_key_time(track, key)
-		if value <= 0.0:
-			start = time
-		elif is_zero_approx(end) and value >= 1.0:
-			end = time
-	return Vector2(start, end)
 
 
 func test_tc6_spit_stream() -> void:
@@ -1180,8 +1152,8 @@ func test_tc8_roll() -> void:
 	while boss._move == ROLL and guard < 1200:
 		_step(boss, STEP)
 		guard += 1
-	assert_true(cmd.hits.size() == 1 and cmd.hits[0].amount == d.roll_damage and cmd.hits[0].damage_type == Enums.DamageType.BLAST and cmd.hits[0].knockback_force > 0.0,
-			"The roll hits the commander once for roll_damage BLAST and throws it back")
+	assert_true(cmd.hits.size() == 1 and cmd.hits[0].amount == d.roll_damage and cmd.hits[0].is_area and cmd.hits[0].knockback_force > 0.0,
+			"The roll hits the commander once for roll_damage as an area hit and throws it back")
 	assert_true(boss.global_position.length() <= d.body(d.roll_max_distance) + 0.5 and boss.roll_cooldown_left > 0.0,
 			"The roll stops within its maximum distance (%.2f m) and goes on cooldown" % boss.global_position.length())
 	_free_all([cmd, boss])
@@ -1283,20 +1255,21 @@ func test_tc10_armor_phase() -> void:
 	assert_true(particles.emitting, "The stream's particles run while it spits")
 	var mesh := boss.find_child("SkeletalCentipede_Mesh", true, false) as MeshInstance3D
 	mesh.set_blend_shape_value(0, 0.7)
-	assert_true(boss.take_damage(DamageInfo.new(100, Enums.DamageType.PIERCE)) == 0, "A PIERCE hit deals nothing to armor")
-	boss.take_damage(DamageInfo.new(boss.current_armor_hp, Enums.DamageType.TRUE))
+	assert_true(boss.take_damage(DamageInfo.new(100, Enums.DamageType.PHYSICAL)) == 30, "A Physical hit of 100 deals 30 to the armour it resists")
+	boss.take_damage(DamageInfo.true_damage(boss.current_armor_hp))
 	assert_true(boss.current_phase == Enums.BossPhase.TRANSITION, "Breaking the armor starts the transition")
 	assert_true(boss._move == &"" and not particles.emitting and is_zero_approx(mesh.get_blend_shape_value(0)),
 			"The running move stops, the stream goes out and the ribs close again")
-	assert_true(is_equal_approx(boss.get_resist(Enums.DamageType.SLASH), 1.5), "Transition resist is 1.5")
+	assert_true(is_equal_approx(boss.get_resist(Enums.DamageType.PHYSICAL), 0.8) and boss.get_resist(Enums.DamageType.MAGIC) == 1.0,
+			"Transition: Physical at 0.8, Magic in full")
 	assert_true(boss.get_fx_anchors().get("show_core", false) == true and boss.get_fx_anchors().get("core_scene") is PackedScene, "The centipede asks the effects manager to show its crystal core")
 	var t := 0.0
 	while boss.current_phase == Enums.BossPhase.TRANSITION and t < d.transition_duration + 1.0:
 		boss._physics_process(STEP)
 		t += STEP
 	assert_true(boss.current_phase == Enums.BossPhase.EXPOSED, "The transition ends in the exposed phase")
-	assert_true(is_equal_approx(boss.speed_multiplier, d.phase2_speed_mult) and is_equal_approx(boss.get_resist(Enums.DamageType.SLASH), 1.25),
-			"Exposed speeds the boss up and its resist is 1.25")
+	assert_true(is_equal_approx(boss.speed_multiplier, d.phase2_speed_mult) and is_equal_approx(boss.get_resist(Enums.DamageType.PHYSICAL), 0.8),
+			"Exposed speeds the boss up and Physical stays at 0.8")
 	_free_all([cmd, boss])
 
 	var combo_boss := _make_boss()
@@ -1305,7 +1278,7 @@ func test_tc10_armor_phase() -> void:
 	_start(combo_boss, front, COMBO)
 	_step(combo_boss, _roar(combo_boss) + 0.5)
 	var hits_before := front.hits.size()
-	combo_boss.take_damage(DamageInfo.new(combo_boss.current_armor_hp, Enums.DamageType.TRUE))
+	combo_boss.take_damage(DamageInfo.true_damage(combo_boss.current_armor_hp))
 	_step(combo_boss, 2.0)
 	assert_true(hits_before > 0 and front.hits.size() == hits_before, "The combo had started hitting and no more hits come out once it is stopped")
 	_free_all([front, combo_boss])
@@ -1323,7 +1296,7 @@ func test_tc13_death() -> void:
 	EventBus.boss_defeated.connect(on_defeated)
 	EventBus.boss_hp_changed.connect(on_hp)
 	var model := boss.get_node("Model") as Node3D
-	boss.take_damage(DamageInfo.new(boss.current_core_hp, Enums.DamageType.TRUE))
+	boss.take_damage(DamageInfo.true_damage(boss.current_core_hp))
 	assert_true(boss.is_dead and defeated[0] == 1 and seen["hp"] == [0, 0], "The boss dies, announces its defeat once and sends zero HP to the bar")
 	boss._process(0.0)
 	var t := 0.0
@@ -1337,7 +1310,7 @@ func test_tc13_death() -> void:
 	var room_boss := _make_boss()
 	room_boss.in_hazard_trial = true
 	room_boss.current_phase = Enums.BossPhase.EXPOSED
-	room_boss.take_damage(DamageInfo.new(room_boss.current_core_hp, Enums.DamageType.TRUE))
+	room_boss.take_damage(DamageInfo.true_damage(room_boss.current_core_hp))
 	assert_true(room_boss.is_dead and defeated[0] == 1, "The Hazard Trial copy does not announce a boss defeat")
 	EventBus.boss_defeated.disconnect(on_defeated)
 	EventBus.boss_hp_changed.disconnect(on_hp)
@@ -1933,8 +1906,8 @@ func test_tc21_charge_roll() -> void:
 		if end_frame < 0 and hit_boss._roll_phase == SkeletalCentipede.RollPhase.END:
 			end_frame = frame
 	assert_true(target.hits.size() == 1 and target.hits[0].amount == hit_boss._scale_attack_damage(d.charge_roll_damage)
-			and target.hits[0].damage_type == Enums.DamageType.BLAST and target.hits[0].knockback_force > 0.0,
-			"The charge roll hits the commander once for charge_roll_damage BLAST with knockback")
+			and target.hits[0].is_area and target.hits[0].knockback_force > 0.0,
+			"The charge roll hits the commander once for charge_roll_damage as an area hit with knockback")
 	assert_true(end_frame >= 0 and (end_frame - hit_frame) * STEP <= d.charge_roll_after_hit_time + 2.0 * STEP,
 			"The roll ends shortly after the hit (%d frames)" % (end_frame - hit_frame))
 	_free_all([target, hit_boss])
@@ -2480,6 +2453,44 @@ func test_roll_speed_lines_intensity() -> void:
 		assert_true(loop_peak > 0.95, "%s: the lines are full in the loop (%.2f)" % [tag, loop_peak])
 		_step(boss, 3.0)
 		assert_true(is_zero_approx(float(ShaderParams.get_param(lines, &"intensity"))), "%s: no lines once the roll is over" % tag)
+		_free_all([cmd, boss])
+
+
+## While the boss rolls, a telegraph box as wide as the hit disc and 2 m long lies ahead of it along
+## the way it moves; none during the roar, and it fades out once the roll is over.
+func test_roll_danger_zone() -> void:
+	print("\n[Roll] Danger zone")
+	for model_scale: float in [3.0, 4.5]:
+		var d := _scaled_data(model_scale)
+		var boss := _make_boss(d)
+		var cmd := _make_commander(Vector3(0.0, 0.0, 40.0))
+		var tag := "scale %.1f" % model_scale
+		_start(boss, cmd, ROLL)
+		var shown_in_roar := false
+		var checked := false
+		var guard := 0
+		while boss._move == ROLL and guard < 2400:
+			_step(boss, STEP)
+			guard += 1
+			var zone := boss._roll_zone
+			if boss._roll_phase == SkeletalCentipede.RollPhase.ROAR:
+				shown_in_roar = shown_in_roar or (zone != null and zone.visible)
+			elif boss._roll_phase == SkeletalCentipede.RollPhase.LOOP and not checked and zone != null:
+				checked = true
+				# The test moves the boss after its process step; place the zone where the boss is now.
+				boss._update_roll_zone(0.0)
+				var forward := boss._combo_forward()
+				var zone_z := zone.global_transform.basis.z.normalized()
+				var centre := boss.to_global(d.body_v3(d.roll_ring_center))
+				assert_true(zone.visible and is_equal_approx(float(ShaderParams.get_param(zone, &"fade")), 1.0), "%s: the zone shows while the boss rolls" % tag)
+				assert_true(zone_z.dot(forward) > 0.99, "%s: the zone points the way the boss moves" % tag)
+				assert_true(Vector2(zone.global_position.x - centre.x, zone.global_position.z - centre.z).length() < 0.01, "%s: the zone starts at the hit disc" % tag)
+				assert_true(is_equal_approx(float(ShaderParams.get_param(zone, &"box_width")), d.body(d.roll_hit_radius) * 2.0), "%s: the zone is as wide as the hit disc" % tag)
+				assert_true(is_equal_approx(float(ShaderParams.get_param(zone, &"radius")), 2.0) and int(ShaderParams.get_param(zone, &"shape")) == 2, "%s: the zone is a 2 m box" % tag)
+		assert_true(not shown_in_roar, "%s: no zone during the roar" % tag)
+		assert_true(checked, "%s: the zone was seen in the roll loop" % tag)
+		_step(boss, 1.0)
+		assert_true(boss._roll_zone == null or not boss._roll_zone.visible, "%s: the zone is gone once the roll is over" % tag)
 		_free_all([cmd, boss])
 
 

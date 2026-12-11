@@ -10,4 +10,5 @@ id = &"sword_base"
 name_key = &"weapon.sword_base.name"
 icon = ExtResource("3_icon")
 range_mult = 1
+damage_type = 2
 effect_id = &"none"

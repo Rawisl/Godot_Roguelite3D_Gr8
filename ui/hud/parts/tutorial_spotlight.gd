@@ -20,15 +20,21 @@ extends Control
 ## Height above the commander's feet, in metres, that the ring round the commander centres on.
 @export var commander_lift := 0.8
 ## Hole size around a stall's building.
-@export var stall_hole := Vector2(340, 340)
+@export var stall_hole := Vector2(480, 480)
 ## Distance from the screen edge of a hole whose world place is off screen.
 @export var edge_margin := 300.0
 ## How fast the hole slides to a new target (higher is faster).
-@export var follow_speed := 4.0
+@export var follow_speed := 6.0
 ## How fast the dim fades in and out (share of the full dim a second).
 @export var fade_speed := 2.5
 ## How long, in real seconds, the character panel stays open before closing it counts as read.
 @export var read_time := 0.6
+## Real seconds after the ring round a stall window has come to rest before its row or button is
+## ringed: the window is lit first, then the place inside it.
+@export var inner_delay := 0.0
+## Pixels from where the ring rests at which it already reads as still: the slide eases out, so
+## its last pixels take long while nothing seems to move.
+@export var rest_slack := 48.0
 
 @export var start_button: Control
 @export var speed_buttons: Control
@@ -42,6 +48,11 @@ extends Control
 ## The commander's portrait next to the status bars; with them it opens the character panel.
 @export var avatar: Control
 @export var character_panel: Control
+## The Fortress repair button and the Fortress health bar, for the Fortress repair step.
+@export var fortress_repair: Control
+@export var fortress_bar: Control
+## The HUD's row of active skill cells, on the phone too: the skill step rings the one just picked.
+@export var active_slots: Control
 
 @onready var _ring: Panel = %Ring
 @onready var _ring2: Panel = %Ring2
@@ -53,11 +64,20 @@ var _second := Rect2()
 var _hole2 := Rect2()
 ## How much of the dim shows, 0..1, and whether this frame has a place to show.
 var _strength := 0.0
+## The stall window lit now, and the real time its ring came to rest (-1 while it still moves).
+var _window: Control
+var _window_at := 0.0
+## How much of the screen round the hole is dimmed, 0..1: the skill step leaves the field lit so the
+## player sees the skill land, with only the ring on the skill.
+var _dim := 1.0
 var _has_target := false
 ## When the character panel last opened (msec), -1 while it is shut.
 var _panel_opened_at := -1.0
 var _shader: ShaderMaterial
 var _last_step: StringName = &""
+## The card picked in the skill step, and the active skills in slot order, to find its cell.
+var _picked_skill: StringName = &""
+var _active_ids: Array = []
 
 
 func _ready() -> void:
@@ -69,6 +89,8 @@ func _ready() -> void:
 		set_process(false)
 		return
 	_service.step_changed.connect(_on_step_changed)
+	EventBus.reward_picked.connect(func(card_id: StringName, _kind: StringName, _level: int) -> void: _picked_skill = card_id)
+	EventBus.skill_slots_changed.connect(func(active: Array, _passive: Array, _levels: Dictionary) -> void: _active_ids = active)
 	if character_panel != null:
 		character_panel.visibility_changed.connect(_on_character_panel_toggled)
 
@@ -80,10 +102,11 @@ func _on_step_changed(step: StringName) -> void:
 		character_panel.hide()
 	if _last_step == TutorialService.SKILL and step != TutorialService.SKILL and reward_pick != null:
 		reward_pick.call(&"collapse")
-	if _last_step == TutorialService.BUY_SCROLL and step != TutorialService.BUY_SCROLL:
-		for panel: Control in [shop_panel, smithy_panel]:
-			if panel != null:
-				panel.hide()
+	# The shop closes after the scroll is bought, the smithy after the last repair.
+	if _last_step == TutorialService.BUY_SCROLL and step != TutorialService.BUY_SCROLL and shop_panel != null:
+		shop_panel.hide()
+	if _last_step == TutorialService.REPAIR_BROKEN and step != TutorialService.REPAIR_BROKEN and smithy_panel != null:
+		smithy_panel.hide()
 	_last_step = step
 
 
@@ -104,6 +127,8 @@ func _process(delta: float) -> void:
 	# Real time: the fade and the glide keep their pace at x2 and while the game is slowed.
 	var step_time := delta / maxf(Engine.time_scale, 0.001)
 	_strength = move_toward(_strength, 1.0 if _has_target else 0.0, step_time * fade_speed)
+	var lit := _service.step == TutorialService.USE_SKILL
+	_dim = move_toward(_dim, 0.0 if lit else 1.0, step_time * fade_speed)
 	visible = _strength > 0.0
 	if not visible:
 		_hole = Rect2()
@@ -113,7 +138,7 @@ func _process(delta: float) -> void:
 	if _has_target:
 		_hole = _slide(_hole, target.grow(padding), weight)
 		_hole2 = _slide(_hole2, _second.grow(padding), weight) if _second.has_area() else Rect2()
-	_shader.set_shader_parameter(&"strength", _strength)
+	_shader.set_shader_parameter(&"strength", _strength * _dim)
 	_ring.modulate.a = _strength
 	_ring2.modulate.a = _strength
 	_shader.set_shader_parameter(&"hole", _vec(_hole))
@@ -157,6 +182,8 @@ func _target_rect() -> Rect2:
 			return _rect_of(speed_buttons)
 		TutorialService.SKILL:
 			return _drawer_rect()
+		TutorialService.USE_SKILL:
+			return _picked_cell_rect()
 		TutorialService.VIEW_STATS:
 			if _shown(character_panel):
 				return _rect_of(character_panel)
@@ -165,10 +192,23 @@ func _target_rect() -> Rect2:
 			_second = _hold_button_rect()
 			var area := TownArea.find(get_tree())
 			return _world_rect(area.outside_gate.global_position, world_hole) if area != null and area.outside_gate != null else Rect2()
+		TutorialService.STALLS:
+			return _stalls_rect()
 		TutorialService.BUY_POTION:
 			return _shop_rect(TownSupplies.POTION)
 		TutorialService.BUY_SCROLL:
 			return _shop_rect(TownSupplies.SCROLL)
+		TutorialService.REPAIR_SMALL:
+			return _smithy_rect(&"Repair")
+		TutorialService.REPAIR_BIG, TutorialService.REPAIR_BROKEN:
+			return _smithy_rect(&"RepairFull")
+		TutorialService.REPAIR_FORTRESS:
+			# Nothing dims the attack on the walls; then the repair button, then the bar it fills.
+			match _service.fortress_phase:
+				TutorialService.FORTRESS_BUTTON:
+					return _rect_of(fortress_repair) if _shown(fortress_repair) else Rect2()
+				TutorialService.FORTRESS_BAR:
+					return _rect_of(fortress_bar) if _shown(fortress_bar) else Rect2()
 		TutorialService.USE_POTION:
 			# Second ring: the commander's health on the top left, which the potion fills.
 			_second = _status_rect()
@@ -196,11 +236,13 @@ func _status_rect() -> Rect2:
 func _shop_rect(item: StringName) -> Rect2:
 	if _shown(shop_panel):
 		var row := shop_panel.call(&"get_row", item) as Control
-		if row != null:
+		if row != null and _inner_ready(shop_panel):
 			_second = _rect_of(row)
 		return _window_of(shop_panel)
+	# The smithy opened by mistake: only its close button is lit, so the way back is never held.
 	if _shown(smithy_panel):
-		return _window_of(smithy_panel)
+		return _close_of(smithy_panel)
+	_window = null
 	if stall_prompt == null:
 		return Rect2()
 	var arrow := get_global_transform().affine_inverse() * stall_prompt.arrow_rect()
@@ -221,9 +263,122 @@ func _hold_button_rect() -> Rect2:
 	return get_global_transform().affine_inverse() * (controls.call(&"interact_rect") as Rect2)
 
 
+## The open smithy window, with a second ring on the button the step presses. Before that, the
+## smithy itself, and on a phone the button held to open it.
+func _smithy_rect(button: StringName) -> Rect2:
+	if _shown(smithy_panel):
+		var press := smithy_panel.call(&"get_button", TutorialService.REPAIR_WEAPON, button) as Control
+		if press != null and press.is_visible_in_tree() and _inner_ready(smithy_panel):
+			_second = _rect_of(press)
+		return _window_of(smithy_panel)
+	# The shop opened by mistake: only its close button is lit, so the way back is never held.
+	if _shown(shop_panel):
+		return _close_of(shop_panel)
+	_window = null
+	if stall_prompt == null:
+		return Rect2()
+	_second = _hold_button_rect()
+	return _world_rect(stall_prompt.stall_front(TownArea.STALL_SMITHY), stall_hole)
+
+
+## True once the ring has stood still round the window for inner_delay; a window other than the
+## last one starts again.
+func _inner_ready(panel: Control) -> bool:
+	if panel != _window:
+		_window = panel
+		_window_at = -1.0
+	var want := _window_of(panel).grow(padding)
+	var still := _strength >= 0.8 and _hole.position.distance_to(want.position) < rest_slack \
+			and _hole.size.distance_to(want.size) < rest_slack
+	if not still:
+		_window_at = -1.0
+		return false
+	if _window_at < 0.0:
+		_window_at = TimeManager.real_time
+	return TimeManager.real_time - _window_at >= inner_delay
+
+
+## The stalls still to do: on the way the arrow to the market; on a phone near a stall the button
+## held to open it, with that stall as the second ring; else each stall left.
+func _stalls_rect() -> Rect2:
+	_window = null
+	if stall_prompt == null:
+		return Rect2()
+	var arrow := get_global_transform().affine_inverse() * stall_prompt.arrow_rect()
+	if arrow.has_area():
+		return arrow
+	var left: Array[StringName] = []
+	for stall: StringName in [TownArea.STALL_SHOP, TownArea.STALL_SMITHY]:
+		if not _service.stall_finished(stall):
+			left.append(stall)
+	if left.is_empty():
+		return Rect2()
+	var hold := _hold_button_rect()
+	if hold.has_area():
+		var near := TownStallPrompt.stall_in_reach(get_tree())
+		_second = _world_rect(stall_prompt.stall_front(near if near in left else left[0]), stall_hole, false)
+		return hold
+	var main := _world_rect(stall_prompt.stall_front(left[0]), stall_hole)
+	if left.size() > 1:
+		var other := _world_rect(stall_prompt.stall_front(left[1]), stall_hole, false)
+		# Two stalls side by side keep a ring each, cut back so the two never cross.
+		if other.has_area():
+			var split := _split_apart(main, other)
+			main = split[0]
+			other = split[1]
+		_second = other
+	return main
+
+
+## Two holes cut back along the axis their centres lie apart on, so that with padding they meet no
+## closer than a small gap.
+func _split_apart(a: Rect2, b: Rect2) -> Array[Rect2]:
+	var gap := padding * 2.0 + 12.0
+	if not a.grow(gap / 2.0).intersects(b.grow(gap / 2.0)):
+		return [a, b]
+	var apart := b.get_center() - a.get_center()
+	var first := a
+	var second := b
+	if absf(apart.x) >= absf(apart.y):
+		var left := a if apart.x >= 0.0 else b
+		var right := b if apart.x >= 0.0 else a
+		var middle := (left.get_center().x + right.get_center().x) / 2.0
+		left.size.x = maxf(middle - gap / 2.0 - left.position.x, 1.0)
+		var right_end := right.end.x
+		right.position.x = middle + gap / 2.0
+		right.size.x = maxf(right_end - right.position.x, 1.0)
+		first = left if apart.x >= 0.0 else right
+		second = right if apart.x >= 0.0 else left
+	else:
+		var top := a if apart.y >= 0.0 else b
+		var bottom := b if apart.y >= 0.0 else a
+		var middle := (top.get_center().y + bottom.get_center().y) / 2.0
+		top.size.y = maxf(middle - gap / 2.0 - top.position.y, 1.0)
+		var bottom_end := bottom.end.y
+		bottom.position.y = middle + gap / 2.0
+		bottom.size.y = maxf(bottom_end - bottom.position.y, 1.0)
+		first = top if apart.y >= 0.0 else bottom
+		second = bottom if apart.y >= 0.0 else top
+	return [first, second]
+
+
+## A stall panel's close button, in this control's pixels.
+func _close_of(panel: Control) -> Rect2:
+	_window = null
+	return get_global_transform().affine_inverse() * (panel.call(&"close_rect") as Rect2)
+
+
 ## A stall panel's window, in this control's pixels.
 func _window_of(panel: Control) -> Rect2:
 	return get_global_transform().affine_inverse() * (panel.call(&"window_rect") as Rect2)
+
+
+## The cell of the skill picked in the skill step; empty when it is not on the bar.
+func _picked_cell_rect() -> Rect2:
+	var index := _active_ids.find(_picked_skill)
+	if active_slots == null or index < 0 or index >= active_slots.get_child_count():
+		return Rect2()
+	return _rect_of(active_slots.get_child(index) as Control)
 
 
 func _drawer_rect() -> Rect2:

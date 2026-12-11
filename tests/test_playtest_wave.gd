@@ -120,7 +120,7 @@ func kill_all_enemies() -> void:
 		var enemy := e as Enemy
 		if enemy != null and is_instance_valid(enemy) and not enemy.is_dead:
 			enemy.spawn_grace = false
-			enemy.take_damage(DamageInfo.new(9999, Enums.DamageType.TRUE))
+			enemy.take_damage(DamageInfo.true_damage(9999))
 
 
 func _on_enemy_spawned(node: Node) -> void:

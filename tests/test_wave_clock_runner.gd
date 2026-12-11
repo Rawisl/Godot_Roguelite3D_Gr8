@@ -163,7 +163,7 @@ func _kill(units: Array) -> void:
 			if enemy.is_boss():
 				enemy._on_died()
 			else:
-				enemy.health.take_damage(DamageInfo.new(999999, Enums.DamageType.TRUE))
+				enemy.health.take_damage(DamageInfo.true_damage(999999))
 
 
 func _wave_length(wave: int) -> float:

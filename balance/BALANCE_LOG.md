@@ -300,3 +300,61 @@ Damage mỗi giây cấp 1 theo `tools/balance/skill_model.py` (cd cũ theo cấ
 | Sky Blade rank B | sheet `skills` (`wave_damage` 3 cấp, `damage_high` chia lại theo model) | thêm đợt damage cột sáng 0.8 s sau khi lưỡi đầu chạm đất; hoạt ảnh nhanh gấp 1.25 (`clip_time` 1.2 trong `CAST_SKILLS`) |
 | Blade Rain rank S | `art/vfx/skill_area_fx.gd` (`_mark_enemies`, `_pick_slant_target`) | mỗi tiểu kiếm chọn một kẻ địch trong vòng tròn ngay khi vòng mở, không tracking; kiếm chưa có mục tiêu chọn bừa một kẻ địch lúc cắm và cắm chéo |
 | Wave thường | `WaveTable` (`group_*`, `group_spawn_delay_*`) | 2 + wave/5 nhóm, tối đa 8, mỗi nhóm tối thiểu 4 quân, cách nhau 0.2 s trong nhóm |
+
+## 2026-12-11: máu boss wave 5 và 10, damage wave 21-30, gold boss, nhịp wave, hút máu, Endless (Kiệt)
+
+### Lý do
+- Bulwark hạ trong khoảng 33 s, mục tiêu 25 s; Rết wave 10 làm theo cùng tỉ lệ.
+- Damage quân nhảy 4.84 -> 6.35 (+31%) từ wave 20 sang 21 vì khoảng làm mềm 0.8 kết thúc ở wave 20.
+- Gold wave boss thấp hơn wave trước (wave 5: 211 so với 273 ở wave 4, wave 10: 316 so với 481 ở wave 9), rồi wave sau vọt lên (wave 11: 549).
+- Ngân sách quân các wave 14, 18, 19, 23 lệch nhịp so với wave lân cận.
+- Hút máu hồi quá nhiều; hạ số và đưa thẻ lên rank S.
+- Endless chưa đủ khó.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| `hp_tune` wave 5 / 10 | `balance.xlsx` sheet `target_boss` | 0.85 / 0.80 | 0.64 / 0.61 |
+| `boss_hp_scale` boss 1 / 2 | `autoload/game_config.gd` | 0.5505 / 0.5181 | 0.4145 / 0.395 |
+| `damage_scale2_from/to`, `damage_scale2` | `balance.xlsx` sheet `targets` | không có | 21 / 30 / 0.75 |
+| `boss_gold_factor` | `balance.xlsx` sheet `targets` | không có (1.0) | 1.3 |
+| `budget` wave 11-14 | `balance.xlsx` sheet `target_levels` | 35 / 40 / 42 / 44 | 35 / 39 / 43 / 47 |
+| `budget` wave 16-19 | như trên | 52 / 55 / 60 / 64 | 54 / 58 / 62 / 66 |
+| `budget` wave 21-24 | như trên | 72 / 75 / 81 / 84 | 73 / 77 / 81 / 85 |
+| `budget` wave 26-29 | như trên | 94 / 100 / 104 / 107 | 92 / 96 / 100 / 104 |
+| `lifesteal_pct` cấp 1 / 2 / 3 | `balance.xlsx` sheet `skills` | 0.015 / 0.025 / 0.035 | 0.0025 / 0.005 / 0.01 |
+| Thẻ Hút máu | `data/config/reward_config.tres` | rank A | rank S |
+| `dmg_mult_linear` | `data/config/scale_config.tres` | 0.2103448276 | 0.1491379310 (khớp wave 30 mới, 5.325) |
+
+`dmg_mult` wave 30: 7.10 -> 5.325; hệ số damage vào công trình giảm cùng tỉ lệ. `model.py` hỗ trợ khoảng làm mềm thứ hai và `boss_gold_factor`; `check_targets.py` cho phép wave boss trả `boss_gold_factor` lần mục tiêu và wave sau boss trả ít hơn.
+
+Endless (wave 31 trở đi, sinh trong game): mỗi wave 1 loại C, 2 loại B, 1-2 loại A; ngân sách chia 10/45/45 theo C/B/A, quân C tối đa 4 con; máu và damage tăng mỗi wave từ hệ số wave 30; mỗi wave 30-50% quân tinh anh (x1.3 kích thước, x1.6 máu, x1.25 damage); mỗi wave thường dùng ít nhất 2 vị trí spawn; boss Bulwark hoặc Rết 50-50, 35% boss to (x1.25 kích thước, x1.5 máu). Số trong nhóm Endless của `ScaleConfig` và cột `tier`, `endless_weight` của `wave_table.tres`.
+
+### Số liệu
+- Trước: báo cáo bot 20 seed ngày 2026-12-10 (bot hạ Bulwark wave 5 trong 41.6 s, Rết wave 10 trong 53.3 s, median).
+- Mô hình sau đổi: thời gian hạ boss của người chơi trung bình wave 5 = 24.0 s, wave 10 = 20.6 s; gold wave boss 5 / 10 / 15 / 20 / 25 / 30 = 257 / 403 / 869 / 914 / 1740 / 1740.
+- Chưa chạy bot sau đổi: cần chạy `run_balance_report.ps1` rồi bổ sung số đo ở đây.
+
+
+## 2026-12-11: chỉ còn hai loại sát thương Vật lý và Phép, kháng boss, Rết nhảy né từ lần đầu
+
+### Lý do
+- Sáu loại sát thương (Xuyên, Nổ, Chém, Phép, Bẫy, Chuẩn) khó đọc; chỉ có Chém và Nổ thật sự có nguồn, miễn nhiễm làm Tháp cung vô dụng trước boss.
+- Kiếm và skill cần một lựa chọn rõ trước từng boss.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Loại sát thương | `common/enums.gd` | PIERCE, BLAST, SLASH, MAGIC, TRAP, TRUE | PHYSICAL, MAGIC; sát thương bỏ qua giáp và dodge (rơi khỏi map, phạt thành, cột Hazard) là cờ trên đòn, không phải loại |
+| Loại của kiếm | `balance.xlsx` sheet `weapons` (dòng `damage_type`, mới) | mọi kiếm SLASH | Kiếm thường, Nộ Kiếm: PHYSICAL; Hàn Sương, Lôi, Xích Tiêu, Truy Phong: MAGIC (cả hiệu ứng) |
+| Loại của skill | `data/skills/*.tres` | Bom lửa BLAST, Lốc Hút và Trọng Lực Cầu MAGIC, còn lại SLASH | Kiếm khí, Toàn Phong Trảm, Thiên Đao Giáng, Toàn Phong Bạo, Tam Liên Đột, Kiếm Vũ: PHYSICAL; Bom lửa, Lốc Hút, Trọng Lực Cầu, Chấn Địa: MAGIC |
+| Loại đòn của quân | `balance.xlsx` sheet `enemies` | SLASH, PIERCE (Cung thủ, Xạ thủ), BLAST (Lính cảm tử) | PHYSICAL |
+| Tower | `tower_data.gd`, đạn tower | Tháp cung PIERCE, Tháp pháo BLAST, bị bảng kháng chặn | không có loại, không bị kháng (vẫn bỏ qua Hiệp sĩ đang bất tử) |
+| Kháng của boss | `boss_data.gd` (`resisted_types`, `armor_resist_reduction` 0.7, `resist_reduction` 0.2), `bulwark_boss.tres`, `skeletal_centipede_boss.tres` | bảng kháng pha giáp (Bulwark miễn PIERCE, MAGIC; Rết miễn PIERCE, TRAP; SLASH 0.6; skill 1.0 lên giáp); TRANSITION ×1.5, EXPOSED ×1.25 | Bulwark kháng MAGIC, Rết kháng PHYSICAL; loại bị kháng ×0.3 khi còn giáp, ×0.8 khi hết giáp; loại kia ×1.0 mọi pha; bỏ ×1.5 / ×1.25 sau giáp, không còn miễn nhiễm |
+| Boss không giáp (`armorless_boss_waves`) | `boss_enemy.gd` | máu giáp chia cho kháng chém 0.6 rồi cộng vào lõi | máu giáp cộng thẳng vào lõi; loại bị kháng ×0.8 |
+| `sword_arc_deg` | `balance.xlsx` sheet `character` | bảng 120, `.tres` 90 (lệch) | bảng 90, khớp game |
+| Nhảy né của Rết | `common/centipede_boss_data.gd` (`dash_unlock_appearance`) | từ lần xuất hiện 2 | từ lần xuất hiện 1 |
+| Máu Rết wave 10 | `balance.xlsx` sheet `target_boss` (`hp_tune`), `GameConfig.boss_hp_scale` boss 2 | 0.61 / 0.395: 961 máu (lõi, không giáp) | 0.7615 / 0.4932: 1200 máu (667 giáp cộng 533 lõi, dồn vào lõi) |
+
+### Số liệu
+- Chưa đo: lần balance lại sau đổi cần chạy bot và `check_targets.py`; thời gian hạ boss sẽ đổi nhiều (kiếm thường lên giáp Bulwark từ ×0.6 thành ×1.0, Rết bị kiếm thường đánh ×0.3, tower đánh boss còn giáp; sau giáp bỏ ×1.25).

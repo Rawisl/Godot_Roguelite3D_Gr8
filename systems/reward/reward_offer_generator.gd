@@ -1,11 +1,16 @@
 class_name RewardOfferGenerator
 extends RefCounted
 ## Builds the three reward cards that always sit on the HUD: two different active cards, then one
-## passive card. Each active card rolls a rarity tier from the commander level first, then a card
-## type (level up or new) by weight, then a card of that type at random. The passive card rolls
-## its rarity tier from the commander level the same way, then is drawn evenly from the passive,
-## stat and tower cards of that tier that can be taken now (each of them has one fixed tier). A slot one side cannot fill (every passive, stat and tower card maxed, or no active card
-## left) takes a card of the other side, so the offer keeps all its cards while any can be drawn.
+## passive card. Each active card rolls a rarity tier from the commander level first. A held active
+## skill at the low tier of its pair whose high tier was rolled may then come at that high tier (a
+## rank up card, by its level: RewardConfig.rank_up_chances, which restarts it at level 1 of that
+## tier); otherwise a card type (level up or new)
+## is drawn by weight, then a card of that type at random. The passive card's slot rolls its rarity
+## tier the same way first, then takes a passive, stat or tower card of that tier
+## (passive_slot_passive_share of the time, evenly among them) or an active card of that tier; a tier
+## with no passive card left gives an active card. A slot one side cannot fill (every passive, stat
+## and tower card maxed, or no active card left) takes a card of the other side, so the offer keeps
+## all its cards while any can be drawn.
 ## Pure: reads the state and catalog, changes nothing.
 
 const TYPE_LEVEL_UP := &"LEVEL_UP"
@@ -55,7 +60,7 @@ static func generate(state: RunSkillState, catalog: Array[SkillData], rng: Rando
 		taken[card["id"]] = true
 		cards.append(card)
 	for i in config.passive_cards:
-		var card := _draw_passive(state, catalog, rng, level, config, towers, taken)
+		var card := _draw_passive_slot(state, catalog, rng, level, config, towers, taken)
 		if card.is_empty():
 			break
 		taken[card["id"]] = true
@@ -75,7 +80,15 @@ static func generate(state: RunSkillState, catalog: Array[SkillData], rng: Rando
 ## a time; when C is empty too, the lowest tier that has a candidate is used.
 static func _draw_active(state: RunSkillState, catalog: Array[SkillData], rng: RandomNumberGenerator,
 		level: int, config: RewardConfig, taken: Dictionary) -> Dictionary:
-	var rolled := config.roll_tier(level, rng)
+	return _draw_active_from(state, catalog, rng, config.roll_tier(level, rng), config, taken)
+
+## An active card for a rolled tier: a rank up card when one rolls, else the tier falls as in
+## _draw_active.
+static func _draw_active_from(state: RunSkillState, catalog: Array[SkillData], rng: RandomNumberGenerator,
+		rolled: int, config: RewardConfig, taken: Dictionary) -> Dictionary:
+	var rank_up := _try_rank_up(state, catalog, rng, rolled, config, taken)
+	if not rank_up.is_empty():
+		return rank_up
 	var tier := -1
 	for t in range(rolled, -1, -1):
 		if _has_active_candidate(state, catalog, config, t, taken):
@@ -99,6 +112,69 @@ static func _draw_active(state: RunSkillState, catalog: Array[SkillData], rng: R
 	var source := up if pick_up else fresh
 	var data: SkillData = source[rng.randi_range(0, source.size() - 1)]
 	return make_card(state, data, tier, config)
+
+## Held active skills at the low tier of their pair whose high tier is the rolled tier, in catalog
+## order, each rolling its chance by its level; the first that rolls comes as a rank up card. The
+## type weights do not apply to it.
+static func _try_rank_up(state: RunSkillState, catalog: Array[SkillData], rng: RandomNumberGenerator,
+		tier: int, config: RewardConfig, taken: Dictionary) -> Dictionary:
+	if config.rank_up_chances.is_empty():
+		return {}
+	for data in catalog:
+		if data == null or data.kind != SkillData.Kind.ACTIVE or taken.has(data.id):
+			continue
+		if not can_rank_up(state, data, config) or tier != config.tier_of(data.id) + 1:
+			continue
+		var index := clampi(state.get_level(data.id), 1, config.rank_up_chances.size()) - 1
+		if rng.randf() < config.rank_up_chances[index]:
+			return make_rank_up_card(state, data, tier, config)
+	return {}
+
+## True when a held active skill sits at the low tier of its pair, so its high tier can come.
+static func can_rank_up(state: RunSkillState, data: SkillData, config: RewardConfig) -> bool:
+	if data == null or data.kind != SkillData.Kind.ACTIVE or not state.active.has(data.id):
+		return false
+	var low := config.tier_of(data.id)
+	return state.get_tier(data.id, low) == low
+
+## A card that moves a held skill to the high tier of its pair at level 1.
+static func make_rank_up_card(state: RunSkillState, data: SkillData, tier: int, config: RewardConfig) -> Dictionary:
+	var card := make_card(state, data, tier, config)
+	card["rank_up"] = true
+	card["next_level"] = 1
+	card["is_new"] = false
+	card["needs_slot"] = false
+	return card
+
+## The passive card's slot: rarity first, then a passive card of that tier passive_slot_passive_share
+## of the time and an active card of that tier the rest; a tier without a passive card left gives an
+## active card. When the rolled tier has neither, the passive card falls as in _draw_passive.
+static func _draw_passive_slot(state: RunSkillState, catalog: Array[SkillData], rng: RandomNumberGenerator,
+		level: int, config: RewardConfig, towers: Dictionary, taken: Dictionary) -> Dictionary:
+	var rolled := config.roll_tier(level, rng)
+	var passives := _passive_candidates(state, catalog, rolled, config, towers, taken)
+	var want_passive := rng.randf() < config.passive_slot_passive_share
+	if want_passive and not passives.is_empty():
+		return make_card(state, passives[rng.randi_range(0, passives.size() - 1)], rolled, config)
+	var rank_up := _try_rank_up(state, catalog, rng, rolled, config, taken)
+	if not rank_up.is_empty():
+		return rank_up
+	if _has_active_candidate(state, catalog, config, rolled, taken):
+		return _draw_active_from(state, catalog, rng, rolled, config, taken)
+	if not passives.is_empty():
+		return make_card(state, passives[rng.randi_range(0, passives.size() - 1)], rolled, config)
+	return _draw_passive(state, catalog, rng, level, config, towers, taken)
+
+## Passive, stat and tower cards of a tier that can be taken now.
+static func _passive_candidates(state: RunSkillState, catalog: Array[SkillData], tier: int, config: RewardConfig,
+		towers: Dictionary, taken: Dictionary) -> Array[SkillData]:
+	var out: Array[SkillData] = []
+	for data in catalog:
+		if data == null or data.kind == SkillData.Kind.ACTIVE or taken.has(data.id):
+			continue
+		if config.tier_of(data.id) == tier and can_offer(state, data, towers):
+			out.append(data)
+	return out
 
 ## Level up 5, new 3 while an active skill is held; no active skill yet gives only new skills; all
 ## three slots at their top level give new skills a weight of 10.

@@ -46,6 +46,10 @@
 [ext_resource type="PackedScene" path="res://ui/hud/parts/tutorial_spotlight.tscn" id="61_spot"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/hazard_intro.tscn" id="62_hzintro"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/tutorial_done.tscn" id="63_tutdone"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/skill_kinds_card.tscn" id="65_kinds"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/hazard_guide_button.tscn" id="64_hzguide"]
+[ext_resource type="PackedScene" path="res://ui/world/skill_aim_marker.tscn" id="65_skillaim"]
+[ext_resource type="Script" path="res://ui/world/enemy_route.gd" id="66_route"]
 
 [sub_resource type="StyleBoxFlat" id="HoverHealthTrack"]
 bg_color = Color(0.2, 0.09, 0.04, 1)
@@ -367,7 +371,7 @@ active_slots = NodePath("../SkillBar/ActiveRow")
 avatar = NodePath("../XpBar")
 layout_mode = 1
 
-[node name="TutorialSpotlight" parent="Root" node_paths=PackedStringArray("start_button", "speed_buttons", "reward_pick", "supplies_bar", "build_panel", "shop_panel", "smithy_panel", "stall_prompt", "commander_status", "avatar", "character_panel") instance=ExtResource("61_spot")]
+[node name="TutorialSpotlight" parent="Root" node_paths=PackedStringArray("start_button", "speed_buttons", "reward_pick", "supplies_bar", "build_panel", "shop_panel", "smithy_panel", "stall_prompt", "commander_status", "avatar", "character_panel", "active_slots", "fortress_repair", "fortress_bar") instance=ExtResource("61_spot")]
 layout_mode = 1
 start_button = NodePath("../StartWaveButton")
 speed_buttons = NodePath("../SpeedButtons")
@@ -378,6 +382,9 @@ shop_panel = NodePath("../ShopPanel")
 smithy_panel = NodePath("../SmithyPanel")
 stall_prompt = NodePath("../TownStallPrompt")
 commander_status = NodePath("../CommanderStatus")
+active_slots = NodePath("../SkillBar/ActiveRow")
+fortress_repair = NodePath("../EmergencyRepair")
+fortress_bar = NodePath("../FortressBar")
 avatar = NodePath("../XpBar")
 character_panel = NodePath("../DrawerMotion/Dock/CharacterPanel")
 
@@ -418,10 +425,17 @@ layout_mode = 1
 [node name="OffscreenIndicators" parent="Root" unique_id=352408765 instance=ExtResource("8_gfles")]
 layout_mode = 1
 
+[node name="HazardGuideButton" parent="Root" node_paths=PackedStringArray("card", "speed_button") instance=ExtResource("64_hzguide")]
+card = NodePath("../HazardIntro")
+speed_button = NodePath("../SpeedButtons")
+
 [node name="HazardIntro" parent="Root" instance=ExtResource("62_hzintro")]
 layout_mode = 1
 
 [node name="TutorialDone" parent="Root" instance=ExtResource("63_tutdone")]
+layout_mode = 1
+
+[node name="SkillKindsCard" parent="Root" instance=ExtResource("65_kinds")]
 layout_mode = 1
 
 [node name="WeaponOverlay" type="Control" parent="Root" unique_id=936034870]
@@ -460,6 +474,11 @@ script = ExtResource("15_hk13k")
 unique_name_in_owner = true
 script = ExtResource("15_hk13k")
 color = Color(1, 0.85, 0.3, 0.6)
+
+[node name="EnemyRoute" type="MeshInstance3D" parent="."]
+script = ExtResource("66_route")
+
+[node name="SkillAimMarker" parent="." instance=ExtResource("65_skillaim")]
 
 [node name="HoverHighlight" type="Node" parent="." unique_id=1760754945]
 script = ExtResource("17_olkg6")

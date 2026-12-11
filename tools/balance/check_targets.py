@@ -268,14 +268,20 @@ def check_gold(run: model.Run) -> list[str]:
         if run.config[name]:
             errors.append(f"GameConfig.{name} must stay empty so the per-wave gold_mult rows count")
     previous = 0.0
+    previous_boss = False
     for wave in range(1, len(run.targets.level_end) + 1):
         low, high = model.gold_band(run.targets, run.reward, wave)
+        # A boss wave pays boss_gold_factor times the target, and the wave after it may pay less.
+        boss = model.boss_of_wave(wave, run.config) is not None
+        factor = run.targets.values.get("boss_gold_factor", 1.0) if boss else 1.0
         gold = model.wave_gold(run, wave)
-        if not low - 1 <= gold <= high + 1:
-            errors.append(f"wave {wave}: average player earns {gold:.0f} gold, target {low:.0f}-{high:.0f}")
-        if gold < previous - 1:
+        if not low * factor - 1 <= gold <= high * factor + 1:
+            errors.append(f"wave {wave}: average player earns {gold:.0f} gold, "
+                          f"target {low * factor:.0f}-{high * factor:.0f}")
+        if gold < previous - 1 and not previous_boss:
             errors.append(f"wave {wave}: gold {gold:.0f} is below the wave before ({previous:.0f})")
         previous = gold
+        previous_boss = boss
     return errors
 
 

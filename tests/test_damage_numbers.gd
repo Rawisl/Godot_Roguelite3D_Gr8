@@ -83,13 +83,13 @@ func _ready() -> void:
 
 	var tower := Tower.new()
 	var before := layer.active_count()
-	e_health.take_damage(DamageInfo.new(10, Enums.DamageType.PIERCE, tower))
-	e_health.take_damage(DamageInfo.new(12, Enums.DamageType.PIERCE, tower))
+	e_health.take_damage(DamageInfo.new(10, Enums.DamageType.PHYSICAL, tower))
+	e_health.take_damage(DamageInfo.new(12, Enums.DamageType.PHYSICAL, tower))
 	assert_true(layer.active_count() == before + 1 and _last().amount == 22, "two tower hits within 0.2 s merge into 22")
 
 	await get_tree().create_timer(0.3, true, false, true).timeout
 	before = layer.active_count()
-	e_health.take_damage(DamageInfo.new(10, Enums.DamageType.PIERCE, tower))
+	e_health.take_damage(DamageInfo.new(10, Enums.DamageType.PHYSICAL, tower))
 	assert_true(layer.active_count() == before + 1 and _last().amount == 10, "a hit after 0.2 s starts a new number")
 
 	var wallet := GoldManager.new()
@@ -184,7 +184,7 @@ func _demo(cam: Camera3D) -> void:
 		layer.show_number(dummies[4], 0, DamageNumberLayer.Kind.IMMUNE)
 		# Four hits 0.04 s apart from one tower land as a single "40".
 		for k in 4:
-			healths[5].take_damage(DamageInfo.new(10, Enums.DamageType.PIERCE, tower))
+			healths[5].take_damage(DamageInfo.new(10, Enums.DamageType.PHYSICAL, tower))
 			await get_tree().create_timer(0.04).timeout
 		await get_tree().create_timer(0.9).timeout
 

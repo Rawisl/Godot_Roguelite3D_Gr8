@@ -51,13 +51,9 @@ func _spawn_dummy_enemies() -> void:
 		dummy.health.hp = 99999
 
 		dummy.health.damaged.connect(func(amount: int, info: DamageInfo):
-			var type_str := "SLASH"
+			var type_str := "PHYSICAL"
 			if info != null:
-				match info.damage_type:
-					Enums.DamageType.PIERCE: type_str = "PIERCE"
-					Enums.DamageType.BLAST: type_str = "BLAST"
-					Enums.DamageType.SLASH: type_str = "SLASH"
-					Enums.DamageType.TRUE: type_str = "TRUE"
+				type_str = Enums.damage_type_key(info.damage_type)
 
 			print("[HIT] %s trúng đòn! Sát thương: %d | Loại: %s | Knockback: %.1f m | HP: %d/%d | Vị trí: (%.2f, %.2f)" % [
 				dummy.name,

@@ -200,6 +200,13 @@ func _play_intro() -> void:
 	# The containers place their children at the end of the frame the texts changed in.
 	await get_tree().process_frame
 	await get_tree().process_frame
+	# A hidden layer is not laid out: the Hazard exit cinematic hides every layer while the boss
+	# that ends the victory wave falls. Wait until the screen is drawn, then let the containers sort.
+	while is_inside_tree() and not is_visible_in_tree():
+		await get_tree().process_frame
+		if id != _intro_id:
+			return
+	await get_tree().process_frame
 	if id != _intro_id:
 		return
 	for node: Control in frames + words + [_gain_label]:
@@ -299,6 +306,10 @@ func _finish_intro() -> void:
 		if is_instance_valid(node):
 			node.position = _intro_rests[node]
 			node.modulate.a = 1.0
+			# A box sorted again since the rest was taken: its container puts it right.
+			var holder := node.get_parent() as Container
+			if holder != null:
+				holder.queue_sort()
 	_intro_rests.clear()
 	_gain_label.modulate.a = 0.0
 	if _to_balance >= 0:

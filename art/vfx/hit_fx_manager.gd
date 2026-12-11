@@ -105,11 +105,11 @@ func _on_damaged(_amount: int, info: DamageInfo, target: Node3D) -> void:
 
 	if on_enemy and source != null and source.is_in_group(&"commander"):
 		play_sword(point, dir, slash, target.global_position.y)
-	elif on_enemy and source is Tower and info.damage_type == Enums.DamageType.PIERCE:
+	elif on_enemy and source is Tower and not info.is_area:
 		play_arrow(point, dir)
 	elif not on_enemy and source is Archer:
 		play_arrow(point, dir, true)
-	elif not on_enemy and source is Enemy and info.damage_type != Enums.DamageType.BLAST:
+	elif not on_enemy and source is Enemy and not info.is_area:
 		# Area hits such as the Bulwark's Stomp have their own telegraph, not a slash.
 		play_sword(point, dir, slash, target.global_position.y)
 
@@ -122,7 +122,7 @@ func _on_exploded(center: Vector3, radius: float, _hits: int, shell: CannonProje
 ## The projectile has just left the muzzle.
 func _on_shot_released(muzzle_pos: Vector3, target: Node3D, tower: Tower) -> void:
 	var aim := (target.global_position - muzzle_pos) if is_instance_valid(target) else -tower.global_basis.z
-	var is_cannon := tower.data != null and tower.data.damage_type == Enums.DamageType.BLAST
+	var is_cannon := tower.data != null and tower.data.id == &"cannon"
 	play_muzzle(muzzle_pos, aim, cannon_muzzle if is_cannon else arrow_muzzle)
 
 

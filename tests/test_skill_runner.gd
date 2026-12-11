@@ -115,7 +115,7 @@ func test_whirlwind_table() -> void:
 		assert_true(is_equal_approx(data.get_value(&"damage", i + 1), damage[i]), "level %d damage %d" % [i + 1, damage[i]])
 		assert_true(is_equal_approx(data.get_value(&"radius", i + 1), 3.0), "level %d radius 3 m" % [i + 1])
 	assert_true(not data.values.has(&"cooldown"), "no cooldown in the data: the rank sets it")
-	assert_true(data.damage_type == Enums.DamageType.SLASH, "damage type is SLASH")
+	assert_true(data.damage_type == Enums.DamageType.PHYSICAL, "damage type is SLASH")
 
 
 func test_whirlwind_hits() -> void:

@@ -208,6 +208,8 @@ var _slash_trails: Node
 var _trails_held_by_skill: bool = false
 var _battle_cry_cd_timer: float = 0.0
 var _battle_cry_active_timer: float = 0.0
+## The red circle of the last Battle Cry while it is on.
+var _battle_cry_zone: BattleCryZone
 ## A skill guarding the commander (Vortex Pull's high tier while it pulls): seconds left, and the
 ## share of incoming damage it still takes; no knockback meanwhile.
 var _skill_guard_left: float = 0.0
@@ -494,6 +496,7 @@ func drop_actions() -> void:
 	_post_action_facing_dir = Vector3.ZERO
 	status.clear()
 	_battle_cry_active_timer = 0.0
+	_end_battle_cry_zone()
 	if is_dodging:
 		_end_dodge()
 	if is_attacking:
@@ -894,22 +897,37 @@ func _execute_command(command: StringName, camera: Camera3D) -> void:
 		&"attack":
 			_try_attack()
 		&"skill_1", &"skill_2", &"skill_3":
-			_try_skill(_skill_slot(command))
+			var slot := _skill_slot(command)
+			var spot := auto_skill_spot(slot) if _cmd_input.cast_locked else Vector3.INF
+			_cmd_input.cast_locked = false
+			if spot.is_finite():
+				_try_skill(slot, SkillAim.flat_dir(global_position, spot, aim_dir), spot)
+			else:
+				_try_skill(slot)
 
 
-func release_phone_skill(slot: int, axis: Vector2) -> void:
+## Where a skill in slot lands on the target it picks by itself; INF when it has no shape to aim
+## or no enemy is within reach (the skill then goes toward the mouse as before).
+func auto_skill_spot(slot: int) -> Vector3:
+	var aim := SkillAim.of(skill_runner, slot)
+	if aim == null:
+		return Vector3.INF
+	var target := aim.pick_target(self, aim_dir)
+	if target == null:
+		return Vector3.INF
+	return aim.landing(skill_runner.get_skill_id(slot), self, target.global_position, aim_dir)
+
+
+## A phone skill button let go: the skill goes toward point on the ground (the phone works out
+## the spot with SkillAim, so it lands where the marker showed).
+func cast_phone_skill(slot: int, point: Vector3) -> void:
 	if not _ground_actions_allowed() or TimeManager.is_paused or ScreenManager.has_dialog():
 		return
 	if _command_busy_left(SkillRunner.SLOT_IDS[slot]) > 0:
 		return
-	var direction := aim_dir
-	var camera := get_viewport().get_camera_3d()
-	if camera != null and axis.length() > 0.15:
-		var forward := flat_forward(camera.global_basis)
-		direction = (forward.cross(Vector3.UP) * axis.x - forward * axis.y).normalized()
-	_try_skill(slot, direction)
+	_try_skill(slot, SkillAim.flat_dir(global_position, point, aim_dir), point)
 
-func _try_skill(slot: int, cast_direction := Vector3.ZERO) -> void:
+func _try_skill(slot: int, cast_direction := Vector3.ZERO, cast_point := Vector3.INF) -> void:
 	if is_dodging or is_using_skill or is_stunned:
 		return
 	if health != null and health.hp <= 0:
@@ -922,7 +940,7 @@ func _try_skill(slot: int, cast_direction := Vector3.ZERO) -> void:
 	var previous_point := aim_point
 	if not cast_direction.is_zero_approx():
 		aim_dir = cast_direction
-		aim_point = Vector3.INF
+		aim_point = cast_point
 	var data := skill_runner.activate(slot)
 	var direction := aim_dir
 	aim_dir = previous_aim
@@ -937,7 +955,7 @@ func _try_skill(slot: int, cast_direction := Vector3.ZERO) -> void:
 	_skill_timer = anim_time
 	if CAST_SKILLS.has(data.id):
 		if bool(CAST_SKILLS[data.id].get("leap", false)):
-			_aim_leap(aim_point)
+			_aim_leap(cast_point if cast_point.is_finite() else aim_point)
 		_start_cast(data.id, _cast_time(data, skill_runner.get_level(slot)), skill_runner.is_high_tier(data.id))
 		return
 	if HELD_SKILLS.has(data.id):
@@ -1325,11 +1343,14 @@ func _try_battle_cry() -> void:
 	_start_battle_cry()
 
 
+## Roots the commander for battle_cry_cast_time only, like a quick cast: a dodge cuts that root and
+## the circle stays, since it lives on its own (BattleCryZone).
 func _start_battle_cry() -> void:
 	is_using_skill = true
+	_quick_cast = true
 	_skill_cast_dir = aim_dir
 	_skill_locks_movement = true
-	var anim_time: float = stats.skill_animation_time if stats else 0.5
+	var anim_time: float = stats.battle_cry_cast_time if stats else 0.2
 	_skill_timer = anim_time
 
 	var total_cd: float = stats.skill_cooldown if stats else 12.0
@@ -1346,7 +1367,7 @@ func _start_battle_cry() -> void:
 		var speed := anim_len / maxf(0.01, anim_time)
 		_anim_player.play(ANIM_SKILL, 0.05, speed)
 
-	_taunt_enemies_in_range()
+	_start_battle_cry_zone()
 
 
 func _update_skill_movement(delta: float) -> void:
@@ -1443,22 +1464,24 @@ func _cut_effect(skill_id: StringName, by_dodge: bool) -> void:
 	EventBus.skill_cast_interrupted.emit(skill_id)
 
 
-func _taunt_enemies_in_range() -> void:
-	var radius: float = stats.battle_cry_radius if stats else 6.0
-	var radius_sq: float = radius * radius
-	var duration: float = stats.battle_cry_duration if stats else 4.0
-	var enemies := get_tree().get_nodes_in_group(&"enemy")
+## Lays the red circle round the commander; it taunts the units inside for battle_cry_zone_time.
+## A circle still on from the cast before is ended first.
+func _start_battle_cry_zone() -> void:
+	_end_battle_cry_zone()
+	var zone := BattleCryZone.new()
+	zone.name = "BattleCryZone"
+	zone.setup(self, stats.battle_cry_radius if stats else 6.0, stats.battle_cry_zone_time if stats else 2.0,
+		stats.battle_cry_taunt_time if stats else 10.0)
+	add_child(zone)
+	_battle_cry_zone = zone
+	zone.tick(0.0)
 
-	for enemy in enemies:
-		var enemy_node := enemy as Node3D
-		if enemy_node == null or not is_instance_valid(enemy_node) or enemy_node.is_queued_for_deletion():
-			continue
 
-		var diff := enemy_node.global_position - global_position
-		diff.y = 0.0
-		if diff.length_squared() <= radius_sq:
-			if enemy_node.has_method("apply_commander_taunt"):
-				enemy_node.apply_commander_taunt(self, duration)
+## Stops the circle's taunt; it fades out by itself.
+func _end_battle_cry_zone() -> void:
+	if is_instance_valid(_battle_cry_zone):
+		_battle_cry_zone.end()
+	_battle_cry_zone = null
 
 
 func _update_movement(camera: Camera3D, delta: float) -> void:
@@ -1970,7 +1993,7 @@ func _execute_sword_strike(combo_step: int) -> void:
 		var info := DamageInfo.outgoing(
 			sword_raw,
 			get_sword_dealt_mult(),
-			stats.sword_damage_type,
+			get_sword_damage_type(),
 			self,
 			knockback,
 			hit_dir
@@ -2001,6 +2024,13 @@ func _query_sword_hits(reach: float, arc_deg: float, slot: int) -> Array[Node3D]
 	var origin := global_position + Vector3(0.0, stats.sword_hit_center_y - height * 0.5, 0.0)
 	var xform := Transform3D(Basis.looking_at(flat_dir.normalized(), Vector3.UP), origin)
 	return _sword_query.hit(get_world_3d().direct_space_state, xform)
+
+
+## Type of a sword hit: the equipped weapon's, CharacterStats.sword_damage_type without one.
+func get_sword_damage_type() -> Enums.DamageType:
+	if _equipped_weapon_data != null:
+		return _equipped_weapon_data.damage_type
+	return stats.sword_damage_type if stats != null else Enums.DamageType.PHYSICAL
 
 
 ## Total dealt multiplier for sword hits: 1 + sum of the percentage bonuses.
@@ -2118,17 +2148,17 @@ func take_damage(damage_input: Variant) -> void:
 	if damage_input is DamageInfo:
 		info = damage_input
 	elif damage_input is int:
-		info = DamageInfo.new(damage_input, Enums.DamageType.SLASH)
+		info = DamageInfo.new(damage_input, Enums.DamageType.PHYSICAL)
 	else:
 		return
 
 	if is_instance_valid(info.source) and info.source is Enemy and info.source.in_hazard_room != is_in_hazard_room():
 		return
-	if (is_dodging or _cast_iframe) and info.damage_type != Enums.DamageType.TRUE:
+	if (is_dodging or _cast_iframe) and not info.is_true:
 		return
 
 	var final_amount: int = info.amount
-	if info.damage_type != Enums.DamageType.TRUE and stats != null and info.amount > 0:
+	if not info.is_true and stats != null and info.amount > 0:
 		var buff_armor: float = revive_state.get_armor_bonus() if revive_state != null else 0.0
 		var effective_armor: float = clampf(stat_block.get_value(&"armor_pct") + buff_armor, 0.0, GameConfig.commander_armor_cap)
 		var skill_mult: float = stats.battle_cry_damage_mult if _battle_cry_active_timer > 0.0 else 1.0
@@ -2380,7 +2410,7 @@ func _recover_from_fall() -> void:
 	var fall_pct: float = stats.fall_damage_pct if stats else 0.15
 	var amount := mini(ceili(float(health.max_hp) * fall_pct), health.hp - 1)
 	if amount > 0:
-		take_damage(DamageInfo.new(amount, Enums.DamageType.TRUE))
+		take_damage(DamageInfo.true_damage(amount))
 	print("Commander fell off the map: moved to deploy point, lost %d HP" % (hp_before - health.hp))
 
 

@@ -37,13 +37,13 @@ func _ready() -> void:
 	# Commander combo, every hit the same slash
 	for step in [1, 2, 3]:
 		commander.current_combo_hit = step
-		e_health.take_damage(DamageInfo.new(5, Enums.DamageType.SLASH, commander, 1.5 if step == 3 else 0.0, Vector3.RIGHT))
+		e_health.take_damage(DamageInfo.new(5, Enums.DamageType.PHYSICAL, commander, 1.5 if step == 3 else 0.0, Vector3.RIGHT))
 		assert_true(_playing_sword_style() == mgr.slash, "commander hit %d plays the slash" % step)
 		_stop_all()
 
 	# Tower arrow on an enemy
 	var tower := Tower.new()
-	e_health.take_damage(DamageInfo.new(5, Enums.DamageType.PIERCE, tower, 0.0, Vector3.RIGHT))
+	e_health.take_damage(DamageInfo.new(5, Enums.DamageType.PHYSICAL, tower, 0.0, Vector3.RIGHT))
 	assert_true(_count_playing(HitFxManager.ARROW_HIT) == 1, "tower arrow hit plays an arrow hit")
 	_stop_all()
 
@@ -51,20 +51,22 @@ func _ready() -> void:
 	var grunt := Enemy.new()
 	var brute := Brute.new()
 	var archer := Archer.new()
-	cmd_health.take_damage(DamageInfo.new(5, Enums.DamageType.SLASH, grunt, 0.0, Vector3.LEFT))
+	cmd_health.take_damage(DamageInfo.new(5, Enums.DamageType.PHYSICAL, grunt, 0.0, Vector3.LEFT))
 	assert_true(_playing_sword_style() == mgr.slash, "grunt hit on commander plays the slash")
 	_stop_all()
-	cmd_health.take_damage(DamageInfo.new(5, Enums.DamageType.SLASH, brute, 0.0, Vector3.LEFT))
+	cmd_health.take_damage(DamageInfo.new(5, Enums.DamageType.PHYSICAL, brute, 0.0, Vector3.LEFT))
 	assert_true(_playing_sword_style() == mgr.slash, "brute hit on commander plays the slash")
 	_stop_all()
-	cmd_health.take_damage(DamageInfo.new(5, Enums.DamageType.PIERCE, archer, 0.0, Vector3.LEFT))
+	cmd_health.take_damage(DamageInfo.new(5, Enums.DamageType.PHYSICAL, archer, 0.0, Vector3.LEFT))
 	assert_true(mgr._enemy_arrows.any(func(fx): return fx.is_playing()), "archer hit on commander plays an enemy arrow hit")
 	_stop_all()
 
-	# Bulwark Stomp (an enemy BLAST) on the commander: no slash
+	# Bulwark Stomp (an enemy area hit) on the commander: no slash
 	var bulwark := Enemy.new()
-	cmd_health.take_damage(DamageInfo.new(5, Enums.DamageType.BLAST, bulwark, 0.0, Vector3.LEFT))
-	assert_true(_playing_sword_style() == null, "enemy BLAST (Stomp) on the commander plays no slash")
+	var stomp := DamageInfo.new(5, Enums.DamageType.PHYSICAL, bulwark, 0.0, Vector3.LEFT)
+	stomp.is_area = true
+	cmd_health.take_damage(stomp)
+	assert_true(_playing_sword_style() == null, "enemy area hit (Stomp) on the commander plays no slash")
 	_stop_all()
 	bulwark.free()
 

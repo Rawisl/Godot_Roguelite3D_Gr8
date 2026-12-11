@@ -57,14 +57,7 @@ spit_stream_tick_damage = 3
 pool_tick_damage = 4
 roll_damage = 33
 charge_roll_damage = 29
-resist_table_phase1 = {
-0: 0.0,
-1: 1.0,
-2: 0.6,
-3: 1.0,
-4: 0.0,
-5: 1.0
-}
+resisted_types = Array[int]([2])
 ai_turn_rate_deg = 120.0
 commander_leash = 10.0
 attack_recovery = 0.5

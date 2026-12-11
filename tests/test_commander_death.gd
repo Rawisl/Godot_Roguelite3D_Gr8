@@ -22,7 +22,7 @@ func _spawn() -> CharacterBody3D:
 	_low_events.clear()
 	return commander
 
-func _hit(commander: CharacterBody3D, amount: int, type := Enums.DamageType.SLASH) -> void:
+func _hit(commander: CharacterBody3D, amount: int, type := Enums.DamageType.PHYSICAL) -> void:
 	commander.take_damage(DamageInfo.new(amount, type))
 
 func _run() -> void:

@@ -182,7 +182,7 @@ func test_commander_kill_gold_multiplier() -> void:
 	var grunt: Enemy = GRUNT_SCENE.instantiate() as Enemy
 	add_child(grunt)
 	grunt.spawn_grace = false
-	grunt.health.take_damage(DamageInfo.new(9999, Enums.DamageType.PIERCE, null))
+	grunt.health.take_damage(DamageInfo.new(9999, Enums.DamageType.PHYSICAL, null))
 	var tower_gold: float = GameConfig.wave_rewards.get_kill_gold(grunt.data.gold_reward, 1, false)
 	assert_true(grunt.killer_source == &"TOWER", "A hit from no commander is a tower kill")
 	assert_true(is_equal_approx(tower_gold, float(grunt.data.gold_reward) * GameConfig.wave_rewards.get_gold_mult(1) * GameConfig.tower_last_hit_gold_pct), "Tower kill gold is gold_reward x gold_mult x tower_last_hit_gold_pct")
@@ -197,7 +197,7 @@ func test_commander_kill_gold_multiplier() -> void:
 	var sword := Node3D.new()
 	sword.add_to_group(&"commander")
 	add_child(sword)
-	grunt_comm.health.take_damage(DamageInfo.new(9999, Enums.DamageType.SLASH, sword))
+	grunt_comm.health.take_damage(DamageInfo.new(9999, Enums.DamageType.PHYSICAL, sword))
 	var hero_gold: float = GameConfig.wave_rewards.get_kill_gold(grunt_comm.data.gold_reward, 1, true)
 	assert_true(grunt_comm.killer_source == &"HERO", "A commander hit is a hero kill")
 	assert_true(is_equal_approx(hero_gold, float(grunt_comm.data.gold_reward) * GameConfig.wave_rewards.get_gold_mult(1)), "Hero kill gold is the full table gold")
@@ -211,7 +211,7 @@ func test_commander_kill_gold_multiplier() -> void:
 	add_child(mixed)
 	mixed.spawn_grace = false
 	mixed.hit_by_commander = true
-	mixed.health.take_damage(DamageInfo.new(9999, Enums.DamageType.PIERCE, null))
+	mixed.health.take_damage(DamageInfo.new(9999, Enums.DamageType.PHYSICAL, null))
 	assert_true(mixed.killer_source == &"TOWER" and deltas.size() == 1 and deltas[0] == int(round(tower_gold)),
 		"Only the last hit counts: a tower finishing a commander-hit unit pays the tower share")
 	mixed.free()
@@ -468,7 +468,7 @@ func test_cmb10_firebomb_dot_tick_commander_xp() -> void:
 	xp_tracker.reset()
 
 	# Firebomb DoT tick: source = "commander", damage_type = BLAST
-	var dot_tick := DamageInfo.new(4, Enums.DamageType.BLAST, "commander")
+	var dot_tick := DamageInfo.new(4, Enums.DamageType.PHYSICAL, "commander")
 	grunt.take_damage(dot_tick)
 
 	assert_true(grunt.hit_by_commander, "Grunt hit_by_commander is true after commander DoT tick")
@@ -494,9 +494,9 @@ func test_bulwark_get_resist_and_death_signal() -> void:
 
 	# Check get_resist (1 argument)
 	assert_true(bulwark.has_method(&"get_resist"), "Bulwark implements get_resist(dmg_type)")
-	assert_true(bulwark.get_resist(Enums.DamageType.PIERCE) <= 0.0, "Bulwark Phase 1 is immune to PIERCE (resist <= 0.0)")
-	assert_true(bulwark.get_resist(Enums.DamageType.MAGIC) <= 0.0, "Bulwark Phase 1 is immune to MAGIC (resist <= 0.0)")
-	assert_true(bulwark.get_resist(Enums.DamageType.SLASH) > 0.0, "Bulwark Phase 1 takes SLASH damage")
+	assert_true(bulwark.get_resist(Enums.DamageType.MAGIC) > 0.0 and bulwark.get_resist(Enums.DamageType.MAGIC) < 1.0,
+		"Bulwark Phase 1 resists Magic but is not immune")
+	assert_true(bulwark.get_resist(Enums.DamageType.PHYSICAL) == 1.0, "Bulwark Phase 1 takes full Physical damage")
 
 	# Check boss_defeated signal emitted upon death exactly once
 	var record := {"count": 0}

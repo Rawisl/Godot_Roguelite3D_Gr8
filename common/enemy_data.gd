@@ -13,7 +13,7 @@ extends Resource
 @export var attack_interval: float = 1.0
 @export var attack_range: float = 1.5
 @export var move_speed: float = 3.5
-@export var damage_type: Enums.DamageType = Enums.DamageType.SLASH
+@export var damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL
 @export var knockback_force: float = 0.0
 @export var projectile_speed: float = 20.0
 ## Ranged units: metres around the hero where a shot at it lands, so some miss. 0 aims true.

@@ -133,7 +133,7 @@ var _retaliate_pending: bool = false
 var _retaliating: bool = false
 
 
-func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.SLASH) -> int:
+func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL) -> int:
 	var dealt := super.take_damage(damage_input, p_damage_type)
 	var info := damage_input as DamageInfo
 	if info != null and not info.is_dot and _is_commander(info.source):
@@ -1016,7 +1016,7 @@ func _apply_combo_hit(target: Node3D, base_damage: int, knockback: float) -> boo
 	var diff := target.global_position - global_position
 	diff.y = 0.0
 	var hit_dir := diff.normalized() if diff.length_squared() > 0.001 else _combo_forward()
-	target.take_damage(DamageInfo.new(_scale_attack_damage(base_damage), Enums.DamageType.SLASH, self, kb, hit_dir))
+	target.take_damage(DamageInfo.new(_scale_attack_damage(base_damage), Enums.DamageType.PHYSICAL, self, kb, hit_dir))
 	if is_cmd:
 		_on_commander_hit()
 	return true
@@ -1350,7 +1350,8 @@ func execute_stomp(custom_radius: float = -1.0, custom_shake: float = -1.0, dama
 			kb = stomp_knockback
 
 		var dmg := effective_stomp_damage if is_equal_approx(damage_mult, 1.0) else maxi(1, int(round(effective_stomp_damage * damage_mult)))
-		var info := DamageInfo.new(dmg, Enums.DamageType.BLAST, self, kb, hit_dir)
+		var info := DamageInfo.new(dmg, Enums.DamageType.PHYSICAL, self, kb, hit_dir)
+		info.is_area = true
 		tgt.take_damage(info)
 		hits.append(tgt)
 		if is_cmd:

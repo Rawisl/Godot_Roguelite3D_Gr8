@@ -134,15 +134,31 @@ Hào quang là vòng dưới chân, không phải viền, nên quân vừa tồn
 |---|---|---|
 | danger | `#FF2D2D` | Telegraph Stomp, Shell, Overload (vòng đỏ viền đậm + họa tiết). `art/materials/telegraph_ring.tres` vẽ ở `render_priority` 0: trên các lớp sương (âm), dưới vệt chém và VFX trên không (từ 1) để vòng trên đất không đè lên chúng |
 | danger_fill | `#FF2D2D` 35% alpha | Phần nền bên trong telegraph |
+| battle_cry_ring | `#FF2D2D` 90% alpha | Vòng Khiêu khích quanh chỉ huy: lớn từ 20% lên đủ bán kính trong 0.3 s, giữ 2 s rồi mờ (`art/materials/battle_cry_ring.tres`, thời gian ở `@export` của `entities/commander/battle_cry_zone.gd`). Vùng nguy hiểm khi Rết lăn dùng `telegraph_ring.tres` (hình hộp), chỉnh dài và thời gian mờ ở `@export` `roll_zone_*` của `skeletal_centipede.gd` |
 | safe_zone | `#4FE0C0` | Retreat Zone, ReturnZone |
 | build_ring | `#FFFFFF` 60% alpha | Vòng build slot ở PREP |
 | ruined | `#4A4038` | Tông chung của đống đổ nát, chưa file nào dùng trực tiếp. Model dùng bộ `rubble_*` ở mục Công trình |
 | ruined_ring | `#A8876B` 80% alpha | Vòng slot RUINED trên sàn (sáng hơn `ruined` để đọc được trên cỏ) |
 | slot_ring_near | `#FFFFFF` 80% alpha | Vòng slot trong tầm mở vòng chọn ở Frontline, cả ô đã có tháp | `art/materials/slot_ring.tres` (`near_color`) |
 | slot_ring_focus | `#EBA847` | Ô mà vòng chọn sẽ mở (dày và phát sáng), cùng màu ô đang chọn để xây | `art/materials/slot_ring.tres` (`selected_color`) |
+| slot_beam | `#EBA847`, cộng màu, đậm 55% ở chân rồi mờ hết ở đỉnh 4 m | Cột sáng trên ô tường còn trống, hiện cùng vòng ô khi còn lượt xây ở PREP đầu, thở nhẹ 0,45 nhịp/giây (đứng yên khi Reduced motion). Cùng màu `slot_ring_focus` để đọc là "chỗ xây" | `art/materials/slot_beam.tres` (`beam_color`) |
+| start_wave_unused_note | chữ `#FFFFFF`, nền `#000000` 82% | Ghi chú giữa màn hình khi bấm vào wave mà còn lượt xây chưa dùng: mỗi ý một dòng, tắt khi bấm chỗ khác hoặc sau 3 giây | `ui/hud/parts/start_wave_button.tscn` (`Note`, `Note/Text`) |
+| phone_weapon_rim | `#FFFFFF`, dày 3 px | Viền ô vũ khí trong bảng nhân vật trên điện thoại, để người chơi thấy có thể bấm vào đổi kiếm | `ui/panels/character_panel.gd` (`phone_weapon_rim`) |
+| training_yard_line | `#FFC83D` 85% | Viền ô vuông giới hạn người chơi trong phòng tập | `levels/training/training_room.tscn` (`yard_line`) |
+| training_damage_panel | nền `#0D0F13` 78%, viền `#F7E4BF` 45%, chữ `#F2EFE6` | Bảng "Sát thương lên bia" trong phòng tập | `ui/training/training_hud.tscn` (`meter`), `training_hud.gd` (`row_color`) |
+| training_board | nền `#3F342C` 97%, viền `#F7E4BF` | Bảng chọn kỹ năng và hộp chọn ô trong phòng tập, cùng kiểu bảng lò rèn/cửa hàng; nút dùng tấm vàng của `stall_button.tscn` | `ui/training/training_hud.tscn` (`window`) |
+| training_focus | `#F2EFE6` | Viền focus bàn phím trên nút kỹ năng và nút chọn ô của phòng tập | `ui/training/training_hud.gd` (`focus_color`) |
+| training_icon_ring | `#D92B2B` (đỏ), dải 0,74 – 0,96 bán kính icon | Vòng vẽ đè lên icon kỹ năng (bản không viền) trên nút kỹ năng và nút chọn ô của phòng tập | `ui/training/training_hud.gd` (`icon_ring_color`, `icon_ring_inner`, `icon_ring_outer`) |
+| training_unlocked_dialog | nền `#3F342C` 97%, viền `#F7E4BF`, dải đầu đen 18%, huy hiệu `#1C1F26` viền `#C99A3D`, tiêu đề `#FFEDB8` | Hộp thoại "Đã mở Phòng tập" sau hướng dẫn đầu tiên, cùng khung gỗ và nút vàng của lò rèn/cửa hàng | `ui/hud/parts/training_unlocked_dialog.tscn` |
+| credits_team_card | nền `#1A120B` 55%, mép trên `#C9502F`, chữ vai trò `#E8C25A` | Thẻ thành viên (vai trò trên tên) trong màn Ghi công | `ui/screens/credits.gd` (`card_color`, `card_edge`, `role_color`) |
 | min_range_zone | `#FF9A2E` 25% alpha | Đĩa tô mờ trong vùng cấm `min_range` của tháp (Cannon), hiện cùng vòng tầm khi xem trước lúc xây và khi chọn tháp. Cam cảnh báo (cùng `ui_alert_t2`), không dùng đỏ vì đỏ chỉ dành cho telegraph | `art/materials/min_range_zone.tres` |
 | min_range_edge | `#FF9A2E` 80% alpha | Vành ở bán kính `min_range` | `art/materials/min_range_edge.tres` |
 | gold | `#FFC83D` | Gold, phần thưởng |
+| enemy_route | `#B07FE0` 80% alpha | Đường quái wave tới sẽ đi, vạch đứt bò dần về Fortress, chỉ hiện lúc PREP (`color` ở `ui/world/enemy_route.gd`, nạp `range_ring.tres`). Tím nhạt cùng họ `enemy_primary` để đọc là của phe địch |
+| skill_aim_range | `#E5C381` 55% alpha | Vòng tầm skill quanh chỉ huy khi giữ nút skill trên điện thoại, cùng màu viền nút cảm ứng (`range_color` ở `ui/world/skill_aim_marker.gd`) |
+| skill_aim_fill | `#E5C381` 28% alpha | Nền vùng ảnh hưởng ở điểm rơi, làn của skill bắn theo hướng (`fill_color`) |
+| skill_aim_edge | `#E5C381` 90% alpha | Viền vùng ảnh hưởng ở điểm rơi (`edge_color`) |
+| skill_aim_cancel | `#9A9A9A` 50% alpha | Cả bộ vòng ngắm khi thả tay sẽ không dùng skill: ngón tay đặt lên nút hủy, hoặc chạm mà không có quân trong tầm (`cancel_color`) |
 
 ## Skill chỉ huy (VFX)
 
@@ -400,7 +416,7 @@ Màu loại thẻ (khung, dải nhãn; chủ động và bị động trùng mà
 
 | Tên | Hex | Dùng cho |
 |---|---|---|
-| boss_slash_core | `#FFFFFF` | Thân vệt chém, lớp sáng trên lưỡi, hạt sao `*` (`boss_slash_crescent.tres`, `boss_blade_glow_core.tres`, `boss_star_particle.tres`) |
+| boss_slash_core | `#FFFFFF` | Lớp sáng trên lưỡi, hạt sao `*` (`boss_blade_glow_core.tres`, `boss_star_particle.tres`) |
 | boss_slash_band | `#B8B8B8` | Dải xám ở mép trong của vệt chém |
 | boss_slash_ink | `#050505` | Viền mực của vệt, vết nứt, viền lớp sáng trên lưỡi (`boss_blade_glow_ink.tres`) và viền hạt sao |
 | boss_roll_eye | `#FF2A2A` (alpha 0,45, cộng sáng) | Mắt sáng đỏ khi boss cuộn lại (`boss_roll_eye_glow.tres`), không viền |
@@ -760,3 +776,4 @@ Nền bảng dùng lại `status_plate` (`#3F342C`, viền `#F7E4BF`); nút chí
 | end_prestige_strip | `#E8C25A` độ đục 0,10, viền 0,45 | Dải danh vọng nhận được | `run_end.tscn` (`gold_strip`) |
 | revive_card | nền `#1E1840`, rê chuột và đã chọn `#272052`, viền `#D67E28` / `#FFB534` | Thẻ buff hồi sinh | `revive_card.tscn` |
 | revive_shade | xám 85%, sáng 55%, mép `#0A0406` độ đục 0,85 | Lớp làm xám thế giới khi chỉ huy gục | `revive_shade.gdshader` |
+| boot_status_text | `#A8A8A8`, cỡ 28 | Dòng trạng thái dưới thanh tải màn boot (cùng giá trị trong `export_templates/game_web.html`) | `boot.tscn` (`StatusLabel`) |

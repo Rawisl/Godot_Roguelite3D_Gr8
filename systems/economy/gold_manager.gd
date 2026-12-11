@@ -75,8 +75,9 @@ func add_kill_gold(amount: float, show_delta: bool = false, world_position: Vect
 
 
 func _set_gold(value: int, show_delta: bool = true) -> void:
-	var delta := value - gold
-	gold = maxi(0, value)
+	var before := gold
+	gold = clampi(value, 0, GameConfig.gold_max)
+	var delta := gold - before
 	EventBus.gold_changed.emit(gold)
 	if show_delta and delta != 0:
 		EventBus.gold_delta.emit(delta)

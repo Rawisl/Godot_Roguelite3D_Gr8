@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://og55jctucxje" path="res://main.tscn" id="1_main"]
+[ext_resource type="Script" path="res://systems/training/training_service.gd" id="2_training"]
+[ext_resource type="PackedScene" path="res://ui/training/training_hud.tscn" id="3_hud"]
+
+[sub_resource type="StandardMaterial3D" id="yard_line"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.7843, 0.2392, 0.85)
+
+[sub_resource type="BoxMesh" id="side_x"]
+material = SubResource("yard_line")
+size = Vector3(12.2, 0.06, 0.2)
+
+[sub_resource type="BoxMesh" id="side_z"]
+material = SubResource("yard_line")
+size = Vector3(0.2, 0.06, 12.2)
+
+[node name="TrainingRoom" instance=ExtResource("1_main")]
+
+[node name="WaveManager" parent="Gameplay" index="4"]
+wave_clock_enabled = false
+
+[node name="TrainingService" type="Node" parent="Gameplay"]
+script = ExtResource("2_training")
+
+[node name="YardBorder" type="Node3D" parent="Gameplay/TrainingService"]
+
+[node name="North" type="MeshInstance3D" parent="Gameplay/TrainingService/YardBorder"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0.04, -6)
+mesh = SubResource("side_x")
+
+[node name="South" type="MeshInstance3D" parent="Gameplay/TrainingService/YardBorder"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0.04, 6)
+mesh = SubResource("side_x")
+
+[node name="West" type="MeshInstance3D" parent="Gameplay/TrainingService/YardBorder"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 0.04, 0)
+mesh = SubResource("side_z")
+
+[node name="East" type="MeshInstance3D" parent="Gameplay/TrainingService/YardBorder"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0.04, 0)
+mesh = SubResource("side_z")
+
+[node name="TrainingHud" parent="." instance=ExtResource("3_hud")]

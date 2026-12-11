@@ -136,7 +136,7 @@ func _kill(units: Array) -> void:
 	for enemy in units:
 		if is_instance_valid(enemy) and not enemy.is_dead:
 			enemy.spawn_grace = false
-			enemy.health.take_damage(DamageInfo.new(999999, Enums.DamageType.TRUE))
+			enemy.health.take_damage(DamageInfo.true_damage(999999))
 
 
 func test_clear_goes_to_prep() -> void:

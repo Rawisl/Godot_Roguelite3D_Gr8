@@ -253,7 +253,7 @@ func test_tc6_projectile_hits_after_mask_change() -> void:
 	add_child(proj)
 	var hp := g.health.hp
 	proj.in_use = true
-	proj.fire(Vector3(1003, 0.9, 1000), g, 100, Enums.DamageType.PIERCE, 20.0, null)
+	proj.fire(Vector3(1003, 0.9, 1000), g, 100, Enums.DamageType.PHYSICAL, 20.0, null)
 	await _physics_frames(30)
 	assert_true(g.health.hp < hp, "the tower arrow still damages the grunt")
 	_clear([proj, g])

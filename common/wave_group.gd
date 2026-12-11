@@ -8,6 +8,10 @@ extends Resource
 @export var min_wave: int = 1
 @export var max_per_wave: int = -1
 @export var intro_count: int = 0
+## Tier of the unit for endless waves: C, B or A (&"" is left out of them).
+@export var tier: StringName = &""
+## Weight in endless waves; negative uses weight.
+@export var endless_weight: float = -1.0
 
 
 func is_available_at(wave: int) -> bool:
@@ -19,3 +23,7 @@ func get_max_allowed(wave: int) -> int:
 	if max_per_wave > 0:
 		return max_per_wave
 	return 999999
+
+
+func get_endless_weight() -> float:
+	return endless_weight if endless_weight >= 0.0 else weight

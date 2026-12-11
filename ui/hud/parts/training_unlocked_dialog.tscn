@@ -1,0 +1,156 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/hud/parts/training_unlocked_dialog.gd" id="1_dialog"]
+[ext_resource type="FontVariation" path="res://ui/theme/fonts/castle_serif_vi.tres" id="2_castle"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Regular.ttf" id="4_regular"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/stall_button.tscn" id="5_stall"]
+[ext_resource type="Texture2D" path="res://art/icons/skills/sword_wave_icon.png" id="6_crest"]
+
+[sub_resource type="StyleBoxFlat" id="window"]
+content_margin_bottom = 26.0
+bg_color = Color(0.2471, 0.2039, 0.1725, 0.97)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.9686, 0.8941, 0.749, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+corner_detail = 6
+shadow_color = Color(0, 0, 0, 0.6)
+shadow_size = 30
+shadow_offset = Vector2(0, 18)
+
+[sub_resource type="StyleBoxFlat" id="head"]
+content_margin_left = 30.0
+content_margin_right = 30.0
+bg_color = Color(0, 0, 0, 0.18)
+border_width_bottom = 3
+border_color = Color(0.9686, 0.8941, 0.749, 0.35)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="crest"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0.1098, 0.1216, 0.149, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.7882, 0.6039, 0.2392, 1)
+corner_radius_top_left = 33
+corner_radius_top_right = 33
+corner_radius_bottom_right = 33
+corner_radius_bottom_left = 33
+corner_detail = 6
+
+[node name="TrainingUnlockedDialog" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_dialog")
+
+[node name="Dim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0510, 0.0588, 0.0745, 0.6)
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Window" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(760, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("window")
+
+[node name="Body" type="VBoxContainer" parent="Center/Window"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Head" type="PanelContainer" parent="Center/Window/Body"]
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+theme_override_styles/panel = SubResource("head")
+
+[node name="HeadRow" type="HBoxContainer" parent="Center/Window/Body/Head"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Crest" type="PanelContainer" parent="Center/Window/Body/Head/HeadRow"]
+custom_minimum_size = Vector2(66, 66)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/panel = SubResource("crest")
+
+[node name="CrestIcon" type="TextureRect" parent="Center/Window/Body/Head/HeadRow/Crest"]
+layout_mode = 2
+texture = ExtResource("6_crest")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Center/Window/Body/Head/HeadRow"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(1, 0.9294, 0.7216, 1)
+theme_override_colors/font_shadow_color = Color(0.102, 0.07059, 0.04706, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
+theme_override_fonts/font = ExtResource("2_castle")
+theme_override_font_sizes/font_size = 52
+text = "training.unlocked.title"
+
+[node name="Margin" type="MarginContainer" parent="Center/Window/Body"]
+layout_mode = 2
+theme_override_constants/margin_left = 39
+theme_override_constants/margin_top = 26
+theme_override_constants/margin_right = 39
+theme_override_constants/margin_bottom = 4
+
+[node name="Rows" type="VBoxContainer" parent="Center/Window/Body/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 26
+
+[node name="Message" type="Label" parent="Center/Window/Body/Margin/Rows"]
+custom_minimum_size = Vector2(1, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_fonts/font = ExtResource("4_regular")
+theme_override_font_sizes/font_size = 24
+text = "training.unlocked.body"
+autowrap_mode = 3
+
+[node name="Buttons" type="HBoxContainer" parent="Center/Window/Body/Margin/Rows"]
+layout_mode = 2
+alignment = 2
+theme_override_constants/separation = 16
+
+[node name="Lobby" parent="Center/Window/Body/Margin/Rows/Buttons" instance=ExtResource("5_stall")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 70)
+layout_mode = 2
+min_width = 200.0
+
+[node name="Explore" parent="Center/Window/Body/Margin/Rows/Buttons" instance=ExtResource("5_stall")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 70)
+layout_mode = 2
+min_width = 260.0

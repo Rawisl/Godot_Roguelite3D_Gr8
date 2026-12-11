@@ -12,6 +12,7 @@ name_key = &"weapon.rampage.name"
 model = ExtResource("2_model")
 icon = ExtResource("3_icon")
 range_mult = 1
+damage_type = 2
 effect_id = &"rampage"
 params = Dictionary[StringName, float]({
 &"rampage_hp_hi": 0.8,

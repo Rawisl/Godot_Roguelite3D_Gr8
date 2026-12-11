@@ -122,7 +122,7 @@ func _start_boss_wave(wave: int) -> BossEnemy:
 
 
 func _hit(target: Node, amount: int = 10) -> void:
-	var info := DamageInfo.new(amount, Enums.DamageType.SLASH, _commander)
+	var info := DamageInfo.new(amount, Enums.DamageType.PHYSICAL, _commander)
 	info.hit_by_commander = true
 	target.call(&"take_damage", info)
 
@@ -291,7 +291,7 @@ func test_enter() -> void:
 	assert_true(is_equal_approx(room_boss._get_attack_interval(), boss._get_attack_interval() * GameConfig.hazard_boss_attack_interval_mult),
 		"The room boss swings more often")
 	assert_true(not boss.visible and boss.away_in_hazard and not boss.can_be_targeted(), "The arena boss leaves the arena")
-	assert_true(boss.take_damage(DamageInfo.new(50, Enums.DamageType.TRUE)) == 0, "Nothing hurts the arena boss while it is away")
+	assert_true(boss.take_damage(DamageInfo.true_damage(50)) == 0, "Nothing hurts the arena boss while it is away")
 	assert_true(_commander.global_position.is_equal_approx(_room.get_commander_spawn().global_position), "The commander is in the room")
 	assert_true(is_equal_approx(TimeManager.arena_scale, GameConfig.hazard_arena_time_scale), "The arena slows down")
 	assert_true(is_equal_approx(TimeManager.arena_scale_for(boss), GameConfig.hazard_arena_time_scale)
@@ -481,7 +481,7 @@ func test_hero_died() -> void:
 	var left: Dictionary = room_boss.export_hp_state()
 	_exits.clear()
 	var falls := _commander.falls
-	_commander.health.take_damage(DamageInfo.new(999999, Enums.DamageType.TRUE))
+	_commander.health.take_damage(DamageInfo.true_damage(999999))
 	await get_tree().process_frame
 	assert_true(_exits == [HazardTrial.HERO_DIED], "A fall in the room ends it with HERO_DIED")
 	assert_true(_commander.falls == falls + 1, "The commander goes down outside for the normal revive")

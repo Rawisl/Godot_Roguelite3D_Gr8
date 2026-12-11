@@ -1,0 +1,62 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/hud/parts/hazard_guide_button.gd" id="1_button"]
+[ext_resource type="FontVariation" path="res://ui/theme/fonts/castle_serif_vi.tres" id="2_castle"]
+
+[sub_resource type="StyleBoxFlat" id="normal"]
+bg_color = Color(0.2471, 0.2039, 0.1725, 0.96)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.7882, 0.6039, 0.2392, 1)
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
+corner_detail = 16
+anti_aliasing_size = 1.2
+
+[sub_resource type="StyleBoxFlat" id="hover"]
+bg_color = Color(0.3216, 0.2627, 0.2118, 0.98)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.9294, 0.7216, 1)
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
+corner_detail = 16
+anti_aliasing_size = 1.2
+
+[sub_resource type="StyleBoxFlat" id="pressed"]
+bg_color = Color(0.1647, 0.1255, 0.0627, 0.98)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.9294, 0.7216, 1)
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
+corner_detail = 16
+anti_aliasing_size = 1.2
+
+[node name="HazardGuideButton" type="Button"]
+custom_minimum_size = Vector2(80, 80)
+offset_right = 80.0
+offset_bottom = 80.0
+theme_override_colors/font_color = Color(0.9686, 0.8941, 0.749, 1)
+theme_override_colors/font_hover_color = Color(1, 0.9294, 0.7216, 1)
+theme_override_colors/font_pressed_color = Color(1, 0.9294, 0.7216, 1)
+theme_override_fonts/font = ExtResource("2_castle")
+theme_override_font_sizes/font_size = 46
+theme_override_styles/normal = SubResource("normal")
+theme_override_styles/hover = SubResource("hover")
+theme_override_styles/pressed = SubResource("pressed")
+theme_override_styles/focus = SubResource("hover")
+text = "?"
+script = ExtResource("1_button")

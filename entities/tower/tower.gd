@@ -173,7 +173,7 @@ func _forget_visuals_in(root: Node) -> void:
 
 ## Enemy melee and projectiles call take_damage on the body they hit.
 ## HP = 0 emits destroyed, and the Slot turns RUINED.
-func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.SLASH) -> int:
+func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL) -> int:
 	if damage_input is DamageInfo and is_inside_tree():
 		StructureDamage.apply(damage_input, get_tree())
 	return health.take_damage(damage_input, p_damage_type)
@@ -365,7 +365,7 @@ func _target_distance_sq(obj) -> float:
 	# Inside the minimum range: too close to hit.
 	if d2 < data.min_range * data.min_range:
 		return -1.0
-	if e.has_method(&"get_resist") and e.get_resist(data.damage_type) <= 0.0:
+	if e.has_method(&"get_untyped_resist") and e.get_untyped_resist() <= 0.0:
 		return IMMUNE
 	return d2
 
@@ -430,7 +430,7 @@ func _release_shot() -> void:
 	_release_t = -1.0
 	var from := _shot_origin()
 	shot_released.emit(from, _shot_target)
-	p.fire(from, _shot_target, _lv.damage, data.damage_type, data.projectile_speed, self)
+	p.fire(from, _shot_target, _lv.damage, data.projectile_speed, self)
 	_shot_target = null
 	_volley_fired += 1
 	if _volley_fired < _lv.arrows_per_volley:

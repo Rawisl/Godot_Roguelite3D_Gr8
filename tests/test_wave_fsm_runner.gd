@@ -101,7 +101,7 @@ func test_grunt_spawn_grace_and_invulnerability() -> void:
 	add_child(grunt)
 
 	var initial_hp := grunt.health.hp
-	var hit := DamageInfo.new(10, Enums.DamageType.SLASH)
+	var hit := DamageInfo.new(10, Enums.DamageType.PHYSICAL)
 	grunt.take_damage(hit)
 	assert_true(grunt.health.hp == initial_hp, "Grunt takes NO damage during spawn_grace")
 
@@ -157,7 +157,7 @@ func test_grunt_advance_and_targeting() -> void:
 	# 70/30: a hit makes the unit chase on a player_switch_on_hit_chance roll; forced here.
 	var switch_chance := GameConfig.player_switch_on_hit_chance
 	GameConfig.player_switch_on_hit_chance = 1.0
-	grunt.take_damage(DamageInfo.new(1, Enums.DamageType.SLASH, commander))
+	grunt.take_damage(DamageInfo.new(1, Enums.DamageType.PHYSICAL, commander))
 	GameConfig.player_switch_on_hit_chance = switch_chance
 	assert_true(grunt.hero_mode == Enemy.HeroMode.CHASE, "Grunt chases the Commander after a hit that wins the roll")
 	grunt._find_best_target()
@@ -220,7 +220,7 @@ func test_grunt_stagger_and_ai04() -> void:
 	grunt.change_state(Enums.EnemyState.ATTACK)
 	grunt.attack_windup_timer = 0.2
 
-	var kb_info := DamageInfo.new(5, Enums.DamageType.SLASH, null, 1.5, Vector3.FORWARD)
+	var kb_info := DamageInfo.new(5, Enums.DamageType.PHYSICAL, null, 1.5, Vector3.FORWARD)
 	grunt.take_damage(kb_info)
 
 	assert_true(grunt.current_state == Enums.EnemyState.STAGGER, "Knockback forces STAGGER state")
@@ -252,7 +252,7 @@ func test_frenzy_retention_after_stagger() -> void:
 	assert_true(frenzy_signals.size() == 1, "frenzy_started signal emitted once")
 
 	# Stagger the frenzied enemy
-	var kb := DamageInfo.new(5, Enums.DamageType.SLASH, null, 1.5, Vector3.FORWARD)
+	var kb := DamageInfo.new(5, Enums.DamageType.PHYSICAL, null, 1.5, Vector3.FORWARD)
 	grunt.take_damage(kb)
 	assert_true(grunt.current_state == Enums.EnemyState.STAGGER, "Frenzied enemy enters STAGGER on knockback")
 
@@ -320,7 +320,7 @@ func test_archer_projectile_and_dodge_iframes() -> void:
 
 	var start_pos := Vector3(10.0, 0.0, 0.0)
 	var target_pos := Vector3(0.0, 0.0, 0.0)
-	proj.launch(start_pos, target_pos, 8, null, Enums.DamageType.PIERCE, true, 2.0)
+	proj.launch(start_pos, target_pos, 8, null, Enums.DamageType.PHYSICAL, true, 2.0)
 
 	assert_true(proj.has_launched == true, "Projectile launched successfully")
 	assert_true(proj.is_parabolic == true, "Projectile trajectory is parabolic")
@@ -333,13 +333,13 @@ func test_archer_projectile_and_dodge_iframes() -> void:
 	var mock_cmd := CharacterBody3D.new()
 	mock_cmd.add_to_group(&"commander")
 	var mock_script := GDScript.new()
-	mock_script.source_code = "extends CharacterBody3D\nvar is_dodging: bool = true\nvar hp: int = 100\nfunc take_damage(info: Variant) -> void:\n\tif is_dodging and info is DamageInfo and info.damage_type != Enums.DamageType.TRUE:\n\t\treturn\n\tif info is DamageInfo:\n\t\thp -= info.amount\n"
+	mock_script.source_code = "extends CharacterBody3D\nvar is_dodging: bool = true\nvar hp: int = 100\nfunc take_damage(info: Variant) -> void:\n\tif is_dodging and info is DamageInfo and not info.is_true:\n\t\treturn\n\tif info is DamageInfo:\n\t\thp -= info.amount\n"
 	mock_script.reload()
 	mock_cmd.set_script(mock_script)
 	add_child(mock_cmd)
 
 	var hp_before: int = mock_cmd.get("hp")
-	mock_cmd.call("take_damage", DamageInfo.new(8, Enums.DamageType.PIERCE))
+	mock_cmd.call("take_damage", DamageInfo.new(8, Enums.DamageType.PHYSICAL))
 	assert_true(mock_cmd.get("hp") == hp_before, "Dodge i-frames prevent arrow damage")
 
 	proj.queue_free()
@@ -413,7 +413,7 @@ func test_wave_fsm_and_8_grunts_flow() -> void:
 	# 4. Kill all 8 Grunts one by one
 	for enemy in enemies_spawned:
 		enemy.spawn_grace = false
-		enemy.health.take_damage(DamageInfo.new(999, Enums.DamageType.TRUE))
+		enemy.health.take_damage(DamageInfo.true_damage(999))
 	await get_tree().process_frame
 
 	assert_true(wave_manager.enemies_alive == 0, "enemies_alive is 0 after all 8 Grunts killed")

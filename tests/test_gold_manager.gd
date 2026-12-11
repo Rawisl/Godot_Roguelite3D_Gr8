@@ -31,4 +31,17 @@ func _ready() -> void:
 	g.add(-5, true, false)
 	assert(g.gold == base + 50)
 	assert(rs.run_gold_earned == 30)
+
+	# The wallet stops at gold_max; the change it reports is what was really added.
+	var deltas: Array[int] = []
+	var on_delta := func(d: int) -> void: deltas.append(d)
+	EventBus.gold_delta.connect(on_delta)
+	g.add(GameConfig.gold_max * 2)
+	assert(g.gold == GameConfig.gold_max)
+	deltas.clear()
+	g.add(10)
+	assert(g.gold == GameConfig.gold_max)
+	assert(deltas.is_empty())
+	EventBus.gold_delta.disconnect(on_delta)
 	print("test_gold_manager: OK")
+	get_tree().quit()

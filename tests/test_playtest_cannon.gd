@@ -138,7 +138,7 @@ func _build(slot: Slot) -> void:
 	slot.place_tower(t)
 	t.shot_started.connect(func(_target): _stats.shots += 1)
 	t.health.damaged.connect(func(amount: int, info: DamageInfo):
-		if info != null and info.damage_type == Enums.DamageType.BLAST:
+		if info != null and info.damage_type == Enums.DamageType.PHYSICAL:
 			_stats.tower_blast_dmg += amount)
 	EventBus.tower_built.emit(slot.slot_id, CANNON_DATA.id)
 	_refresh_button(slot)
