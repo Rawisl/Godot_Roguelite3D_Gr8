@@ -54,13 +54,21 @@ Những số không đi qua `generate.py` thì sửa tay và `check_targets.py` 
 - Skill chủ động: mỗi skill có hai rank theo thẻ (rank gốc trong `reward_config.tres` và rank trên nó). Cd lấy theo rank (`tier_cooldowns` trong `reward_config.tres`, khớp cột `cooldown` của `target_skills`), không theo cấp. Rank trên đọc dòng `<khóa>_high` trong sheet `skills` khi có. `tools/balance/skill_model.py` tính damage một lần dùng lên một quân đứng trong vùng, chia cho chu kỳ (cd cộng thời gian hiệu ứng giữ cd lại), rồi nhân các khóa damage của từng rank cho khớp `dps` của rank đó (cấp 2 ×`skill_growth_level2`, cấp 3 ×`skill_growth_level3`, sai số `skill_dps_tolerance`), giữ tỉ lệ giữa các khóa. Vùng đánh mọi cấp bằng cỡ của rank. Chấn Địa rank B dùng chung dòng `damage` với bản C cho cú đập, `wave_damage` của shockwave bù phần còn lại (`SHARED_KEYS` trong `skill_model.py`). Thiêu đốt của Bom lửa rank B (`burn_damage` trong `burn_duration` giây mỗi nhịp cháy) là phần cộng thêm, không tính vào dps chuẩn. Kiếm Vũ là ước lượng: 2 lần trúng mỗi giây lúc đuổi, 3 kiếm trúng khi phóng, 2 vết nứt ở đòn kết; damage mỗi kiếm nhân theo tốc độ bay (`speed_ref`, kẹp `speed_mult_min` đến `speed_mult_max`).
 - Damage vào công trình: ngoài đường `structure_dmg_mult` của wave, mỗi quân có `structure_damage_mult` riêng (cột trong sheet `enemies`, mặc định 1). Assassin là 0.5 vì nó bỏ qua chỉ huy và đi thẳng vào thành.
 
+### Trong game, ngoài `model.py` (wave 1-30)
+
+Ba luật này chạy trong game từ `ScaleConfig` (`data/config/scale_config.tres`), `model.py` không biết tới:
+
+- Số quân: wave thường gửi `enemy_count_mult` (1.4) lần số quân của `wave_script.tres`, làm tròn; wave boss giữ nguyên. Mỗi con của flag chỉ trả một phần thưởng (gold, XP, Danh vọng, tỉ lệ rơi Mithril) sao cho tổng thưởng cả wave bằng lúc 1x, nên các cột `xp_mult`, `gold_mult` của model vẫn đúng. Dòng quân nhả nền không đổi.
+- Tinh anh: mỗi wave thường có `elite_per_wave_min`-`elite_per_wave_max` (1-2) con tinh anh, nằm trong `elite_tail_share` (25%) quân cuối wave. Máu và damage x`elite_hp_mult`/`elite_damage_mult` (2.5), to x`elite_size` (1.5), có cột sáng tím. Wave boss không có.
+- Đường: từ wave `multi_lane_from_wave` (4) mỗi wave thường ra ở ít nhất `wave_min_lanes` (2) điểm spawn; wave 1-3 và wave boss một đường.
+
 ### Endless (wave 31 trở đi)
 
 Không đi qua `model.py`; sinh trong game bằng `ScaleConfig` (`data/config/scale_config.tres`, nhóm Endless) và cột `tier`, `endless_weight` của `data/waves/wave_table.tres`:
 
 - Mỗi wave thường có 1 loại quân C, 2 loại B, 1-2 loại A (tối đa 5 loại), ngân sách chia theo `endless_share_a/b/c`; quân C tối đa `endless_c_max_units` con nên Grunt và Suicide Squad hiếm. Ngân sách là công thức thường nhân `endless_budget_mult`.
 - Máu và damage không theo luật số nhát: bắt đầu từ hệ số wave 30 rồi tăng mỗi wave theo `endless_hp_*`, `endless_dmg_*`.
-- Mỗi wave tự chọn 30-50% quân tinh anh (to hơn, máu và damage cao hơn: `elite_*`).
+- Mỗi wave tự chọn 30-50% quân tinh anh (to hơn, máu và damage cao hơn: `endless_elite_*`).
 - Wave boss chọn Bulwark hoặc Centipede 50-50, một phần boss to hơn và nhiều máu hơn (`endless_boss_big_*`).
 
 ## 3. Lệnh
