@@ -519,7 +519,7 @@ func _stage_fortress_attack() -> void:
 		_swing_attackers()
 		var goal := roundi(lerpf(fortress.get_max_hp(), target, float(i + 1) / ticks))
 		if fortress.get_hp() > goal:
-			fortress.health.take_damage(DamageInfo.new(fortress.get_hp() - goal, Enums.DamageType.TRUE))
+			fortress.health.take_damage(DamageInfo.true_damage(fortress.get_hp() - goal))
 	# The skeletons' own swings may have taken more: the step always starts from the same HP.
 	if fortress.get_hp() < target:
 		fortress.health.heal(target - fortress.get_hp())
