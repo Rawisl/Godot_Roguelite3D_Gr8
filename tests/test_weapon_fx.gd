@@ -153,6 +153,21 @@ func _ready() -> void:
 	EventBus.settings_changed.emit(&"settings", &"reduce_flash", false)
 	rampage.free()
 
+	# The Centipede's roll danger box is an effect: the Frost tint and the hit flash leave it alone.
+	var centipede := preload("res://entities/enemy/skeletal_centipede.tscn").instantiate() as Enemy
+	add_child(centipede)
+	centipede.set_physics_process(false)
+	centipede.spawn_grace = false
+	await _frames(2)
+	var zone: MeshInstance3D = centipede.call(&"_make_roll_zone")
+	centipede.set(&"_roll_zone", zone)
+	_check("the roll danger box is not a body mesh of the Centipede", not HitReactionManager.body_meshes(centipede).has(zone))
+	centipede.apply_slow(0.2, 0.3)
+	await _frames(3)
+	_check("a slowed Centipede gives off icy mist", fx.has_frost(centipede))
+	_check("the tint leaves the roll danger box alone", zone.material_overlay == null)
+	centipede.free()
+
 	EventBus.settings_changed.emit(&"settings", &"reduce_flash", flash_before == true)
 	print("[test] done: %d passed, %d failed" % [_pass, _fail])
 	get_tree().quit(1 if _fail > 0 else 0)

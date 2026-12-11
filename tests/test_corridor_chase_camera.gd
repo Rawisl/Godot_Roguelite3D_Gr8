@@ -41,6 +41,7 @@ func _ready() -> void:
 	test_cursor_captured_in_corridor_chase()
 	test_run_end_frees_cursor()
 	test_selection_frees_cursor()
+	test_victory_screen_frees_cursor()
 	await test_no_picking_while_cursor_captured()
 	test_view_key_ignored_after_run_end()
 	test_min_distance_without_direction()
@@ -324,6 +325,22 @@ func test_selection_frees_cursor() -> void:
 	rig._update_cursor()
 	_check(rig.is_cursor_captured(), "selection_frees_cursor: closing the panel captures again")
 	selection.free()
+
+
+func test_victory_screen_frees_cursor() -> void:
+	_combat_rig()
+	var victory: VictoryScreen = (load("res://ui/screens/victory_screen.tscn") as PackedScene).instantiate()
+	add_child(victory)
+	rig.toggle_view()
+	rig._update_cursor()
+	_check(rig.is_cursor_captured(), "victory_screen_frees_cursor: the third-person view captures first")
+	victory.show_stats({"run_elapsed": 600.0, "prestige_pending": 10})
+	rig._update_cursor()
+	_check(not rig.is_cursor_captured(), "victory_screen_frees_cursor: the victory screen frees the cursor for its |>> button")
+	victory._finish()
+	rig._update_cursor()
+	_check(rig.is_cursor_captured(), "victory_screen_frees_cursor: closing it captures again")
+	victory.free()
 
 
 ## Stands in for BuildService: the opening PREP window is open with a free placement left.

@@ -47,7 +47,7 @@ func _ready() -> void:
 	await test_reroll_price_follows_level()
 	await test_swap_takes_chosen_slot()
 	await test_swap_locked_while_effect_runs()
-	await test_effect_holds_cooldown()
+	await test_cooldown_runs_with_effect()
 	await test_tier_from_card()
 	await test_tiers_for_every_kind()
 	await test_reload_draws_same_cards()
@@ -226,8 +226,8 @@ func test_swap_locked_while_effect_runs() -> void:
 		assert_true(env.service.pick(card["id"], 0), "then the swap works")
 	await _teardown(env)
 
-func test_effect_holds_cooldown() -> void:
-	print("\n--- Cooldown waits for the effect ---")
+func test_cooldown_runs_with_effect() -> void:
+	print("\n--- Cooldown counts while the effect runs ---")
 	var env := await _build()
 	_fill_actives(env)
 	env.runner._cooldowns[&"whirlwind"] = 5.0
@@ -235,10 +235,10 @@ func test_effect_holds_cooldown() -> void:
 	env.world.add_child(effect)
 	env.runner._effects[&"whirlwind"] = effect
 	env.runner.tick(2.0)
-	assert_true(is_equal_approx(env.runner.get_cooldown_left(0), 5.0), "no cooldown counts while the effect runs")
+	assert_true(is_equal_approx(env.runner.get_cooldown_left(0), 3.0), "the cooldown counts while the effect runs")
 	effect.free()
 	env.runner.tick(2.0)
-	assert_true(is_equal_approx(env.runner.get_cooldown_left(0), 3.0), "it counts once the effect is gone")
+	assert_true(is_equal_approx(env.runner.get_cooldown_left(0), 1.0), "and goes on after it is gone")
 	await _teardown(env)
 
 func test_tier_from_card() -> void:

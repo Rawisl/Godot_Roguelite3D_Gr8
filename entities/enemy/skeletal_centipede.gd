@@ -2146,6 +2146,8 @@ func _make_roll_zone() -> MeshInstance3D:
 	zone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	zone.material_override = roll_zone_material
 	zone.top_level = true
+	# An effect, not the body: a hit flash or the Frost tint would paint its whole square solid.
+	zone.add_to_group(HitReactionManager.NO_FLASH_GROUP)
 	add_child(zone)
 	ShaderParams.set_param(zone, &"shape", ROLL_ZONE_SHAPE_BOX)
 	ShaderParams.set_param(zone, &"radius", roll_zone_length)

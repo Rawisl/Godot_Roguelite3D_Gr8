@@ -58,6 +58,10 @@ static func ring_time() -> float:
 	return dash_start(DASH_COUNT - 1) + LAST_DASH_TIME
 
 
+func effect_length() -> float:
+	return ring_time() + (WAVE_DELAY if high_tier else 0.0)
+
+
 ## A stun or death of the commander (EventBus.skill_cast_interrupted) ends it.
 func stops_with_cast() -> bool:
 	return true

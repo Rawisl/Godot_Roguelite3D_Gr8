@@ -55,6 +55,10 @@ static func wave_marks(high_tier: bool) -> Array[float]:
 	return marks
 
 
+func effect_length() -> float:
+	return duration(high_tier)
+
+
 ## A dodge, stun or death of the commander (EventBus.skill_cast_interrupted) stops the sweep.
 func stops_with_cast() -> bool:
 	return true
