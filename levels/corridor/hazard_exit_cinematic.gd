@@ -67,6 +67,10 @@ func play(room: Node3D, hero_died: bool) -> void:
 	_hero_died = hero_died
 	_reduced_motion = _setting(&"reduced_motion")
 	_faint_glitch = _setting(&"reduce_flash")
+	# The game is paused from here, so a skill's impact frame would stay on screen over the cut.
+	var skill_fx := get_tree().get_first_node_in_group(&"skill_fx") as SkillFxManager
+	if skill_fx != null and skill_fx.area_fx() != null:
+		skill_fx.area_fx().end_impacts()
 	_hide_other_layers()
 	_rect = _full_rect()
 	_material = ShaderMaterial.new()

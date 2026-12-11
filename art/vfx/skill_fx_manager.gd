@@ -30,7 +30,7 @@ extends Node
 ## hits land with them. play_blade_tempest still draws the old channelled spin for tools.
 ## Ground Pound, Vortex Pull, Gravity Well, Sky Blade, Triple Dash and Blade Rain are drawn by a
 ## SkillAreaFx made as a child here, in the equipped sword's palette. Blade Rain chases the mouse
-## cursor on the floor; a click (EventBus.skill_release_requested) sends its swords off. Triple
+## cursor on the floor; EventBus.skill_release_requested would send its swords off early. Triple
 ## Dash aims each dash where the commander aims. Sky Blade's blades set off from the commander's
 ## sword when its first cut ends (get_sky_blade_cut_time), not at the cast. Nothing is added to the commander scene. A
 ## gathering skill cut during its cast (EventBus.skill_cast_interrupted) loses its effect at once.
@@ -83,22 +83,20 @@ const TILT_PASSES := 6
 ## radius.
 @export var whirlwind_sweep_delays := PackedFloat32Array([0.0])
 @export var whirlwind_sweep_scales := PackedFloat32Array([1.0])
-## Whirlwind turns once and fades. Its ring is this many metres inside the skill radius, the high
-## tier's this many times the low tier's.
-## These, the air rush scale and the swing time default to WhirlwindSkill's, whose high tier pushes
-## enemies out of the air rush: change them there.
+## Whirlwind turns once and fades. Its ring is this many metres inside the skill radius of its tier;
+## the high tier's air rush runs out over the whole skill radius when the turn ends.
+## These and the swing time default to WhirlwindSkill's, whose high tier pushes enemies out of the
+## air rush: change them there.
 @export var whirlwind_shrink := WhirlwindSkill.SHRINK
-@export var whirlwind_high_scale := WhirlwindSkill.HIGH_SCALE
-## High tier: when the turn ends the slam's air rush runs out to this many times the ring radius.
-@export var whirlwind_wave_scale := WhirlwindSkill.WAVE_SCALE
 ## Degrees over which the Whirlwind trail closes into an even ring as its turn ends, so the end
 ## of the trail meets the head where the turn started.
 @export var whirlwind_ring_close := 90.0
 ## Seconds a new sweep takes to grow to full size, and the size it starts at as a part of it.
 @export var whirlwind_form_time := 0.15
 @export var whirlwind_start_scale := 0.35
-## Seconds the sweeps take to fade once the commander's swing ends.
-@export var whirlwind_fade_time := 0.2
+## Seconds the sweeps take to fade once the commander's swing ends; the high tier's shockwave
+## plays when they are gone, as WhirlwindSkill's air rush hits. Change it there.
+@export var whirlwind_fade_time := WhirlwindSkill.SPIN_FADE
 ## Without a sword to follow (or a commander to say when the swing ends): how long the swing
 ## lasts (Whirlwind turns once in it) and how fast the Blade Tempest channel turns, clockwise
 ## seen from above, in degrees per second.
@@ -106,6 +104,18 @@ const TILT_PASSES := 6
 @export var whirlwind_spin_speed := 1800.0
 ## Metres along the sword from the hand to the point the sweeps follow.
 @export var whirlwind_blade_reach := 1.0
+
+@export_group("Sky Blade cross")
+## The high tier's third hit, SkyBladeSkill.WAVE_DELAY after the first blade lands: a glowing arch
+## stands up out of each of the two cuts the blades left in the floor, so the two cross in an X. Each
+## grows from its cut to sky_cross_height metres over sky_cross_rise seconds, stays until
+## sky_cross_life seconds and fades over the last sky_cross_fade. The light, brightest on the cut,
+## and the haze above it are tuned in the material.
+@export var sky_cross_material: ShaderMaterial = preload("res://art/materials/skill_sky_cross.tres")
+@export var sky_cross_height := 3.0
+@export var sky_cross_rise := 0.25
+@export var sky_cross_life := 0.8
+@export var sky_cross_fade := 0.35
 
 @export_group("Sword Wave")
 @export var wave_material: ShaderMaterial = preload("res://art/materials/skill_sword_wave.tres")
@@ -118,10 +128,9 @@ const TILT_PASSES := 6
 ## High tier: seconds after the flat blade that the upright one leaves, time for the commander's
 ## second, overhead chop.
 @export var wave_cross_delay := SwordWaveSkill.CROSS_DELAY
-## Every wave flies this many metres past its range, the high tier this many times as far. These
-## four default to SwordWaveSkill's, whose hit box and second strike follow them: change them there.
+## Every wave flies this many metres past the range of its tier. These three default to
+## SwordWaveSkill's, whose hit box and second strike follow them: change them there.
 @export var wave_extra_distance := SwordWaveSkill.EXTRA_DISTANCE
-@export var wave_high_distance_scale := SwordWaveSkill.HIGH_DISTANCE_SCALE
 ## The wave appears this far in front of the commander.
 @export var wave_start_offset := SwordWaveSkill.START_OFFSET
 ## Height of the wave above the floor.
@@ -171,8 +180,6 @@ const TILT_PASSES := 6
 @export var ember_color := Color("#FFB347")
 ## Embers per square metre of burn area.
 @export var ember_density := 2.5
-## High tier: the burn area is this many times as wide as the low tier's.
-@export var firebomb_high_radius_scale := FirebombSkill.HIGH_RADIUS_SCALE
 
 @export_group("Shared")
 ## Seconds to fade out at the end of every effect. Fades, never blinks.
@@ -245,13 +252,13 @@ func _on_skill_cast(skill_id: StringName, _slot: int, level: int, origin: Vector
 			play_whirlwind(origin, radius, _aim_dir(), high)
 		&"sword_wave":
 			play_sword_wave(origin, _aim_dir(),
-				_value(skill_id, &"width", level, fallback_wave_width),
-				wave_distance(_value(skill_id, &"range", level, fallback_wave_distance), high),
+				_value(skill_id, &"width", level, fallback_wave_width, high),
+				wave_distance(_value(skill_id, &"range", level, fallback_wave_distance, high)),
 				_wave_speed(), wave_start_offset, high)
 		&"firebomb":
 			var c := _get_commander()
 			var from := c.global_position if c != null else origin
-			play_firebomb(from, origin, radius, _value(skill_id, &"duration", level, fallback_burn_time), high)
+			play_firebomb(from, origin, radius, _value(skill_id, &"duration", level, fallback_burn_time, high), high)
 		&"blade_tempest":
 			play_tempest_blade(origin, _aim_dir(), level, high)
 		&"ground_pound":
@@ -264,7 +271,8 @@ func _on_skill_cast(skill_id: StringName, _slot: int, level: int, origin: Vector
 			_play_sky_blade_at_cut(origin, radius, high)
 		&"triple_dash":
 			_area.play_triple_dash(origin, _aim_dir(), current_palette(), _get_commander(), high,
-				_commander_aim.bind(origin.y))
+				_commander_aim.bind(origin.y), _value(skill_id, &"reach", level, -1.0, high),
+				_value(skill_id, &"cone", level, -1.0, high))
 		&"blade_rain":
 			_area.play_blade_rain(origin, radius, current_palette(), _cursor_on_floor.bind(origin.y),
 				_get_commander(), high)
@@ -293,6 +301,10 @@ func _on_skill_cast_interrupted(skill_id: StringName) -> void:
 	_area.cancel(skill_id, keep)
 
 
+## Furthest the sword may be from the top of the leap at the cut for the blades to leave from it, in metres.
+const SKY_SWORD_TOLERANCE := 2.5
+
+
 ## Waits for the commander's first cut, then drops the blades from its sword onto origin. A newer
 ## cast or a cut cast in the meantime drops this one.
 func _play_sky_blade_at_cut(origin: Vector3, radius: float, high_tier := false) -> void:
@@ -308,11 +320,22 @@ func _play_sky_blade_at_cut(origin: Vector3, radius: float, high_tier := false) 
 	c = _get_commander()
 	var caster_at := c.global_position if c != null else Vector3.INF
 	var sword_at: Vector3 = c.call(&"get_sword_middle") if c != null and c.has_method(&"get_sword_middle") else Vector3.INF
+	# A model that has not reached the top of its leap (it lags the clip) would send the blades from
+	# beside the body: they leave from the top of the leap instead.
+	var top: Vector3 = c.call(&"get_sky_blade_top") if c != null and c.has_method(&"get_sky_blade_top") else Vector3.INF
+	if top != Vector3.INF and (sword_at == Vector3.INF or sword_at.distance_to(top) > SKY_SWORD_TOLERANCE):
+		sword_at = top
 	# The blades land where the leaping model cuts down, like SkyBladeSkill's hits.
 	var strike: Vector3 = c.call(&"get_sky_blade_strike_point") if c != null and c.has_method(&"get_sky_blade_strike_point") else Vector3.INF
 	if strike != Vector3.INF:
 		origin = strike
 	_area.play_sky_blade(origin, radius, current_palette(), high_tier, caster_at, sword_at)
+	if not high_tier:
+		return
+	await TimeManager.wait_game(SkyBladeSkill.FALL_TIME + SkyBladeSkill.WAVE_DELAY)
+	if cast_id != _sky_blade_cast or not is_inside_tree():
+		return
+	play_sky_pillar(origin)
 
 
 func _on_skill_release_requested(skill_id: StringName) -> void:
@@ -373,17 +396,18 @@ func _set_reduce_flash(on: bool) -> void:
 ## start_dir is where the sword starts when there is no sword to follow; the sweeps turn
 ## clockwise from there.
 func play_whirlwind(origin: Vector3, radius: float, start_dir := Vector3.RIGHT, high_tier := false) -> void:
-	var fx := _make_whirlwind(&"whirlwind", origin, whirlwind_size(radius, high_tier), start_dir)
+	var fx := _make_whirlwind(&"whirlwind", origin, whirlwind_size(radius), start_dir)
 	fx.turn_limit = TAU
 	fx.spin_speed = TAU / maxf(whirlwind_swing_time, 0.001)
 	fx.close = deg_to_rad(whirlwind_ring_close)
 	fx["wave"] = high_tier
+	fx["wave_radius"] = radius
 	_effects.append(fx)
 
 
-## Ring radius of a Whirlwind on a skill radius: whirlwind_shrink inside it, wider on the high tier.
-func whirlwind_size(radius: float, high_tier := false) -> float:
-	return maxf(radius - whirlwind_shrink, 0.5) * (whirlwind_high_scale if high_tier else 1.0)
+## Ring radius of a Whirlwind on a skill radius (of the tier it is cast at): whirlwind_shrink inside it.
+func whirlwind_size(radius: float) -> float:
+	return maxf(radius - whirlwind_shrink, 0.5)
 
 
 ## The sweeps, sparks and bookkeeping of a Whirlwind-looking effect of the given kind, not yet in
@@ -517,12 +541,15 @@ func _update_whirlwind(fx: Dictionary) -> bool:
 	_spawn_due_sweeps(fx)
 	if fx.fade_from < 0.0 and _swing_over(fx):
 		fx.fade_from = fx.elapsed
-		if fx.get("wave", false):
-			_area.play_shockwave(fx.at - Vector3.UP * whirlwind_height, fx.radius * whirlwind_wave_scale,
-				current_palette())
 	for sweep: Dictionary in fx.sweeps:
 		_place_sweep(fx, sweep)
-	return fx.fade_from < 0.0 or fx.elapsed - fx.fade_from < fx.fade_len
+	var alive: bool = fx.fade_from < 0.0 or fx.elapsed - fx.fade_from < fx.fade_len
+	# The high tier's shockwave comes once the spin has faded out.
+	if not alive and fx.get("wave", false):
+		fx.wave = false
+		_area.play_shockwave(fx.at - Vector3.UP * whirlwind_height, float(fx.get("wave_radius", fx.radius)),
+			current_palette())
+	return alive
 
 
 ## Keeps the sweeps centred on the commander while it holds the sword they follow, and Blade
@@ -588,7 +615,7 @@ func _cut_tempest() -> void:
 ## the waves are Sword Waves of the skill's width and range on that tier, flying their distance on
 ## from the ring.
 func play_tempest_blade(origin: Vector3, start_dir: Vector3, level: int, high_tier := false) -> void:
-	var ring := whirlwind_size(_value(&"blade_tempest", &"radius", level, fallback_tempest_radius), high_tier)
+	var ring := whirlwind_size(_value(&"blade_tempest", &"radius", level, fallback_tempest_radius, high_tier))
 	var turns := maxi(tempest_high_turns, 1) if high_tier else 1
 	var limit := TAU * turns + deg_to_rad(tempest_overshoot)
 	var speed := TAU / maxf(_tempest_turn(high_tier), 0.001)
@@ -606,8 +633,9 @@ func play_tempest_blade(origin: Vector3, start_dir: Vector3, level: int, high_ti
 			marks.append(TAU * (turn + (float(k) + 0.5 * turn) / per_turn))
 	fx["marks"] = marks
 	fx["fired"] = 0
-	fx["wave_width"] = _value(&"blade_tempest", &"width", level, fallback_wave_width)
-	fx["wave_distance"] = wave_distance(_value(&"blade_tempest", &"range", level, fallback_wave_distance), high_tier)
+	fx["wave_width"] = _value(&"blade_tempest", &"width", level, fallback_wave_width, high_tier)
+	fx["hit_radius"] = _value(&"blade_tempest", &"radius", level, fallback_tempest_radius, high_tier)
+	fx["wave_distance"] = wave_distance(_value(&"blade_tempest", &"range", level, fallback_wave_distance, high_tier))
 	_effects.append(fx)
 	_throw_tempest_waves(fx)
 
@@ -634,9 +662,10 @@ func _throw_tempest_waves(fx: Dictionary) -> void:
 	while fx.fired < marks.size() and fx.turned >= float(marks[fx.fired]) - 0.001:
 		var angle: float = fx.start_head - float(marks[fx.fired])
 		var dir := Vector3(cos(angle), 0.0, -sin(angle))
-		# Each wave leaves from the caster like a plain Sword Wave.
+		# Each wave leaves narrow close to the caster and widens until it clears the ring, as it hits.
 		play_sword_wave(fx.at - Vector3.UP * whirlwind_height, dir, fx.wave_width,
-			fx.wave_distance, _wave_speed(), wave_start_offset)
+			fx.wave_distance, _wave_speed(), BladeTempestSkill.WAVE_START, false,
+			BladeTempestSkill.WAVE_START_WIDTH, float(fx.hit_radius))
 		fx.fired += 1
 
 
@@ -658,9 +687,11 @@ func _update_tempest(fx: Dictionary) -> bool:
 ## Flies from origin along dir for distance metres at speed m/s, stopping early at a wall. It
 ## appears start_offset in front of origin, or at the wall when that is nearer. The high tier
 ## adds an upright crescent wave_cross_delay later along the same path, which would cross the
-## flat one in a plus sign; both are raised so the upright one clears the floor.
+## flat one in a plus sign; both are raised so the upright one clears the floor. With a
+## start_width of 0 or more it appears that wide and widens to width by the time it is grow_end
+## metres from origin (Blade Tempest's waves, as SwordWaveSkill's sweep hits).
 func play_sword_wave(origin: Vector3, dir: Vector3, width: float, distance: float, speed: float,
-		start_offset := wave_start_offset, high_tier := false) -> void:
+		start_offset := wave_start_offset, high_tier := false, start_width := -1.0, grow_end := 0.0) -> void:
 	var flat := Vector3(dir.x, 0.0, dir.z)
 	flat = flat.normalized() if flat.length_squared() > 0.0001 else Vector3.FORWARD
 	var clear: float
@@ -689,6 +720,8 @@ func play_sword_wave(origin: Vector3, dir: Vector3, width: float, distance: floa
 		"start": mesh.global_position, "dir": flat, "fly_time": travel / maxf(speed, 0.001), "speed": speed,
 		"flat": mesh.global_basis, "floor": origin.y, "high_tier": high_tier,
 		"size": [width, side, front, tail, scale_m]}
+	if start_width >= 0.0 and grow_end > offset and width > 0.0:
+		fx["grow"] = [start_width / width, grow_end - offset]
 	_face_camera(mesh, fx.flat, mesh.global_position, fx.floor, wave_max_tilt)
 	var count := clampi(roundi(width * wave_spark_density), 8, 28)
 	if _has_room(count):
@@ -707,6 +740,55 @@ func _launch_cross(fx: Dictionary) -> void:
 	var count := clampi(roundi(float(size[0]) * wave_spark_density), 8, 28)
 	if _has_room(count):
 		fx["cross_particles"] = _wave_sparks(count, size[4], cross)
+
+
+## The glowing X of the high tier Sky Blade: an upright arch on each of the blades' cuts at origin
+## (the same arms as SkillAreaFx draws them), growing up from the cut (see the Sky Blade cross
+## exports). They do not fly.
+func play_sky_pillar(origin: Vector3) -> void:
+	var half := _area.sky_high_blade_width * 0.5
+	var right := Vector3.RIGHT
+	var cam := get_viewport().get_camera_3d()
+	if cam != null:
+		var flat := Vector3(cam.global_basis.x.x, 0.0, cam.global_basis.x.z)
+		if flat.length_squared() > 0.0001:
+			right = flat.normalized()
+	var arches: Array[MeshInstance3D] = []
+	for sign_ in [1.0, -1.0]:
+		var arm := right.rotated(Vector3.UP, deg_to_rad(_area.sky_cross_angle) * sign_)
+		var quad := QuadMesh.new()
+		# Room past the cut's ends and over the arch for the glow and the blurred top.
+		quad.size = Vector2(2.0 * half + 0.4, sky_cross_height + 0.4)
+		quad.center_offset = Vector3(0.0, quad.size.y * 0.5, 0.0)
+		var mesh := MeshInstance3D.new()
+		mesh.name = "SkyCross"
+		mesh.mesh = quad
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mesh.material_override = _skill_material(&"sky_cross", sky_cross_material)
+		add_child(mesh)
+		mesh.global_basis = Basis(arm, Vector3.UP, arm.cross(Vector3.UP))
+		mesh.global_position = origin + Vector3.UP * ground_lift
+		ShaderParams.set_param(mesh, &"half_length", half)
+		ShaderParams.set_param(mesh, &"height", sky_cross_height)
+		ShaderParams.set_param(mesh, &"seed", randf() * 100.0)
+		arches.append(mesh)
+	var fx := {"kind": &"sky_pillar", "mesh": arches[0], "cross": arches[1], "elapsed": 0.0}
+	_effects.append(fx)
+	_update_sky_pillar(fx)
+
+
+func _update_sky_pillar(fx: Dictionary) -> bool:
+	var t: float = fx.elapsed
+	var k := clampf(t / maxf(sky_cross_rise, 0.001), 0.0, 1.0)
+	var rise := 1.0 - pow(1.0 - k, 3.0)
+	var fade := 1.0 - clampf((t - (sky_cross_life - sky_cross_fade)) / maxf(sky_cross_fade, 0.001), 0.0, 1.0)
+	for key in [&"mesh", &"cross"]:
+		var arch: MeshInstance3D = fx.get(key)
+		ShaderParams.set_param(arch, &"rise", rise)
+		ShaderParams.set_param(arch, &"fade", fade)
+		ShaderParams.set_param(arch, &"game_time", t)
+		ShaderParams.set_param(arch, &"flicker", _flicker)
+	return fade > 0.0
 
 
 ## One Sword Wave crescent, its node on the front edge of the blade.
@@ -730,9 +812,9 @@ func _wave_mesh(width: float, side: float, front: float, tail: float) -> MeshIns
 	return mesh
 
 
-## How far a Sword Wave of that range flies: wave_extra_distance past it, longer on the high tier.
-func wave_distance(range_m: float, high_tier := false) -> float:
-	return (range_m + wave_extra_distance) * (wave_high_distance_scale if high_tier else 1.0)
+## How far a Sword Wave of that range flies: wave_extra_distance past it.
+func wave_distance(range_m: float) -> float:
+	return range_m + wave_extra_distance
 
 
 ## Streaks leave the blade of the crescent and fall back through its trail, following the wave.
@@ -771,6 +853,10 @@ func _update_sword_wave(fx: Dictionary) -> bool:
 	var travelled: float = fx.speed * t
 	var at: Vector3 = fx.start + fx.dir * travelled
 	_face_camera(mesh, fx.flat, at, fx.floor, wave_max_tilt)
+	if fx.has("grow"):
+		var grow: Array = fx.grow
+		var across := lerpf(float(grow[0]), 1.0, clampf(travelled / maxf(float(grow[1]), 0.001), 0.0, 1.0))
+		mesh.basis = mesh.basis * Basis.from_scale(Vector3(across, 1.0, 1.0))
 	var fade := _fade_after(fx.elapsed, fx.fly_time)
 	_set_wave(fx, mesh, travelled, fade, fx.elapsed)
 	var sparks: CPUParticles3D = fx.get("particles")
@@ -820,11 +906,9 @@ func _clear_distance(start: Vector3, dir: Vector3, distance: float) -> float:
 
 
 #region Firebomb
-## The bomb flies from from to target, then the burn area stays burn_time seconds. The high tier's
-## area is firebomb_high_radius_scale times as wide (FirebombSkill's, which burns the same area).
+## The bomb flies from from to target, then the burn area (the radius of the cast's tier, as
+## FirebombSkill burns it) stays burn_time seconds.
 func play_firebomb(from: Vector3, target: Vector3, radius: float, burn_time: float, high_tier := false) -> void:
-	if high_tier:
-		radius *= firebomb_high_radius_scale
 	var sphere := SphereMesh.new()
 	sphere.radius = bomb_radius
 	sphere.height = bomb_radius * 2.0
@@ -906,6 +990,8 @@ func _process(delta: float) -> void:
 				alive = _update_tempest_blade(fx)
 			&"sword_wave":
 				alive = _update_sword_wave(fx)
+			&"sky_pillar":
+				alive = _update_sky_pillar(fx)
 			&"firebomb":
 				alive = _update_firebomb(fx, delta)
 		var particles: CPUParticles3D = fx.get("particles")
@@ -1031,14 +1117,14 @@ func active_particles() -> int:
 	return total
 
 
-func _value(skill_id: StringName, key: StringName, level: int, fallback: float) -> float:
+func _value(skill_id: StringName, key: StringName, level: int, fallback: float, high_tier := false) -> float:
 	if not _skill_data.has(skill_id):
 		var path := SKILL_DIR % skill_id
 		_skill_data[skill_id] = load(path) as SkillData if ResourceLoader.exists(path) else null
 	var data: SkillData = _skill_data[skill_id]
 	if data == null or not data.values.has(key):
 		return fallback
-	return data.get_value(key, level)
+	return data.get_tier_value(key, level, high_tier)
 
 
 func _wave_speed() -> float:

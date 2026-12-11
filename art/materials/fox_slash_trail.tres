@@ -2,30 +2,26 @@
 
 [ext_resource type="Shader" uid="uid://c6f76t28cx6v1" path="res://art/shaders/fox_slash_trail.gdshader" id="1_trail"]
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_streak"]
-noise_type = 3
-frequency = 0.02
-
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_streak"]
-width = 256
-height = 256
-noise = SubResource("FastNoiseLite_streak")
-seamless = true
-
 [resource]
 render_priority = 1
 shader = ExtResource("1_trail")
-shader_parameter/color_rim = Color(0.3, 0.42, 0.55, 1)
-shader_parameter/color_mid = Color(0.62, 0.78, 0.9, 1)
-shader_parameter/color_bright = Color(0.88, 0.95, 1, 1)
-shader_parameter/color_core = Color(1, 1, 1, 1)
-shader_parameter/glow = 1.6
-shader_parameter/boost = 1.6
-shader_parameter/alpha_scale = 1.6
-shader_parameter/gap_fill = 0.55
-shader_parameter/edge_power = 2.0
-shader_parameter/hot_core_power = 12.0
-shader_parameter/streak_noise = SubResource("NoiseTexture2D_streak")
-shader_parameter/streak_scale = Vector2(0.3, 5.2)
-shader_parameter/sparkle_scale = Vector2(60, 14)
-shader_parameter/sparkle_size = 0.06
+shader_parameter/linger_floor = 1.0
+shader_parameter/core_color = Color(0.914, 0.988, 1, 1)
+shader_parameter/rim_color = Color(0.663, 0.914, 0.969, 1)
+shader_parameter/band_color = Color(0.161, 0.725, 0.91, 1)
+shader_parameter/shard_color = Color(0.522, 0.859, 0.949, 1)
+shader_parameter/mid_color = Color(0.141, 0.475, 0.616, 1)
+shader_parameter/tail_color = Color(0.09, 0.224, 0.306, 1)
+shader_parameter/band_depth = 1.6
+shader_parameter/body_depth = 0.95
+shader_parameter/tail_alpha = 0.35
+shader_parameter/glow_margin = 0.15
+shader_parameter/trail_falloff = 1.2
+shader_parameter/body_front = 0.8
+shader_parameter/rim_width = 0.11
+shader_parameter/tip_power = 0.7
+shader_parameter/glow_width = 0.12
+shader_parameter/glow_alpha = 0.8
+shader_parameter/head_width = 0.5
+shader_parameter/spot_frames = 0.6
+shader_parameter/brightness = 2.0

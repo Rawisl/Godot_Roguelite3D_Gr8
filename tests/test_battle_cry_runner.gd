@@ -340,6 +340,16 @@ func test_max_aggro_melee_limit() -> void:
 	assert_true(chasing_melee_count == 8, "Exactly 8 melee grunts are attacking/chasing Commander (got %d)" % chasing_melee_count)
 	assert_true(waiting_melee_count == 1, "Surplus 9th melee grunt is standing on outer ring in WAIT state (got %d)" % waiting_melee_count)
 
+	# The surplus unit keeps waiting past crowd_wait_retarget_time instead of joining anyway.
+	for step in int((GameConfig.crowd_wait_retarget_time + 1.0) * 10.0):
+		for grunt in melee_enemies:
+			grunt._update_state(0.1)
+	var closing := 0
+	for grunt in melee_enemies:
+		if grunt.current_state == Enums.EnemyState.CHASE or grunt.current_state == Enums.EnemyState.ATTACK:
+			closing += 1
+	assert_true(closing == 8, "Still exactly 8 closing in after the wait time (got %d)" % closing)
+
 	# Ranged archer is not constrained by melee slot
 	assert_true(archer.taunted_by_player, "Ranged Archer is taunted")
 	assert_true(archer.current_state == Enums.EnemyState.CHASE, "Ranged Archer enters CHASE without taking melee slot")
@@ -412,22 +422,36 @@ func test_hit_provocation_vs_taunt_aggro_range() -> void:
 	assert_true(grunt.hero_mode == Enemy.HeroMode.OPEN, "A lost roll keeps the Grunt advancing")
 	GameConfig.player_switch_on_hit_chance = 1.0
 	grunt.take_damage(hit_info)
-	assert_true(grunt.hero_mode == Enemy.HeroMode.OPEN, "No roll again inside the 2 s cooldown")
-	grunt.life_timer += GameConfig.player_roll_cooldown + 0.01
-	grunt.take_damage(hit_info)
-	assert_true(grunt.hero_mode == Enemy.HeroMode.CHASE, "After the cooldown a hit rolls again")
+	assert_true(grunt.hero_mode == Enemy.HeroMode.CHASE, "A hit has no cooldown: the next winning hit turns the Grunt")
 
-	# 4. The chase lasts player_chase_duration, then the unit locks while the hero stays in range.
+	# 4. The chase lasts player_chase_duration without a hit; a hit starts the clock over.
 	commander.global_position = Vector3(3.0, 0.0, 0.0)
 	grunt._update_timers(0.0)
-	grunt._update_timers(GameConfig.player_chase_duration + 0.1)
-	assert_true(grunt.hero_mode == Enemy.HeroMode.LOCKED, "After 10 s the Grunt locks while the hero is in range")
-	grunt.life_timer += GameConfig.player_roll_cooldown + 0.01
+	grunt._update_timers(GameConfig.player_chase_duration - 1.0)
 	grunt.take_damage(hit_info)
-	assert_true(grunt.hero_mode == Enemy.HeroMode.LOCKED, "A locked Grunt does not roll on hit")
-	commander.global_position = Vector3(20.0, 0.0, 0.0)
+	assert_true(is_equal_approx(grunt.hero_chase_left, GameConfig.player_chase_duration), "A hit during the chase refreshes it")
+	var burn_info := DamageInfo.new(1, Enums.DamageType.SLASH, commander)
+	burn_info.is_dot = true
+	grunt._update_timers(1.0)
+	grunt.take_damage(burn_info)
+	assert_true(grunt.hero_chase_left < GameConfig.player_chase_duration, "A burn tick does not refresh the chase")
+	grunt._update_timers(GameConfig.player_chase_duration + 0.1)
+	assert_true(grunt.hero_mode == Enemy.HeroMode.LOCKED, "Left alone the Grunt locks while the hero is in range")
 	grunt._update_timers(0.0)
-	assert_true(grunt.hero_mode == Enemy.HeroMode.OPEN, "The lock opens once the hero leaves aggro_range")
+	assert_true(grunt.hero_mode == Enemy.HeroMode.LOCKED, "A locked Grunt does not spot the hero again")
+	grunt.take_damage(hit_info)
+	assert_true(grunt.hero_mode == Enemy.HeroMode.CHASE, "A hit turns a locked Grunt")
+
+	# 5. Running after the hero is capped for life; afterwards the unit only hits back up close.
+	grunt.hero_chase_spent = GameConfig.player_chase_budget
+	commander.global_position = grunt.global_position + Vector3(6.0, 0.0, 0.0)
+	grunt._update_timers(0.1)
+	assert_true(grunt.hero_mode != Enemy.HeroMode.CHASE, "A spent Grunt stops following a hero that backs off")
+	grunt.take_damage(hit_info)
+	assert_true(grunt.hero_mode != Enemy.HeroMode.CHASE, "A hit from afar no longer pulls a spent Grunt")
+	commander.global_position = grunt.global_position + Vector3(2.0, 0.0, 0.0)
+	grunt.take_damage(hit_info)
+	assert_true(grunt.hero_mode == Enemy.HeroMode.CHASE, "A spent Grunt still hits back at a hero next to it")
 	GameConfig.player_switch_on_hit_chance = old_chance
 
 	commander.free()

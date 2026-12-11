@@ -82,6 +82,7 @@ func _ready() -> void:
 	test_skill_picker()
 	test_jump_and_phase_gating()
 	await test_combat_cheats()
+	await test_ai_tools()
 	await test_summon_holds_back_clear()
 
 	_cheat.queue_free()
@@ -216,7 +217,7 @@ func test_panel_and_input() -> void:
 	assert_true(paths.has(GRUNT_PATH) and paths.has("res://entities/enemy/archer.tscn")
 		and paths.has("res://entities/enemy/brute.tscn")
 		and not paths.has("res://entities/enemy/enemy.tscn")
-		and not paths.has("res://entities/enemy/bulwark.tscn")
+		and paths.has("res://entities/enemy/bulwark.tscn")
 		and paths.has(CENTIPEDE_PATH)
 		and _panel.summon_option.item_count == scenes.size() and labels_ok,
 		"test_c6_summon_list_plain_enemies_and_listed_bosses")
@@ -420,6 +421,21 @@ func test_combat_cheats() -> void:
 	assert_true(boss is SkeletalCentipede and boss.is_inside_tree() and boss.spawn_wave == 3
 		and _wm.enemies_alive == alive_before_boss + 1
 		and _boss_events == [&"skeletal_centipede", &"spawned"], "test_f8_summon_centipede_boss")
+
+
+func test_ai_tools() -> void:
+	print("\n[GROUP F3] AI test tools: crowd around the commander and the state labels")
+	var before := _wm.enemies_alive
+	var added: int = _panel.summon_crowd()
+	assert_true(added == _panel.crowd_size and _wm.enemies_alive == before + added, "test_f11_crowd_summons")
+	_panel.set_ai_debug(true)
+	_panel._process(0.0)
+	var unit := get_tree().get_first_node_in_group(&"enemy") as Enemy
+	var label := unit.get_node_or_null(^"AiDebugLabel") as Label3D
+	assert_true(label != null and not label.text.is_empty(), "test_f12_ai_labels_shown")
+	_panel.set_ai_debug(false)
+	await get_tree().process_frame
+	assert_true(unit.get_node_or_null(^"AiDebugLabel") == null, "test_f13_ai_labels_removed")
 
 
 func test_summon_holds_back_clear() -> void:

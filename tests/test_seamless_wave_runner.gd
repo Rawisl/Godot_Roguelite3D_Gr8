@@ -332,9 +332,12 @@ func test_victory_wave() -> void:
 	GameConfig.victory_wave = 5
 	await _setup(5)
 	_start_boss_wave()
-	# Part of the escorts are alive, the rest still queued.
+	# The escorts are all out with the boss; a unit of the next wave called early waits in the queue.
 	var boss := _boss()
-	assert_true(not _wm.spawn_queue.is_empty(), "Escorts are still queued")
+	assert_true(_wm.spawn_queue.is_empty(), "Every escort is out with the boss")
+	_wm.spawn_queue.append(GRUNT_SCENE)
+	_wm._spawn_waves.append(6)
+	_wm._spawn_delays.append(0.0)
 	var escorts: int = _spawned.filter(func(e): return e != boss and not e.is_dead).size()
 	_events.clear()
 	boss._on_died()

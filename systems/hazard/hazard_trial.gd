@@ -2,9 +2,13 @@ class_name HazardTrial
 extends Node
 ## The Hazard event of a boss wave.
 ##
-## Each boss wave rolls hazard_event_chance with its own seed. When the event is on and the
-## commander (Frontline) has hit the arena boss hazard_trigger_hits times and stands within
-## hazard_trigger_range of it, both fall into the Hazard room:
+## Each boss wave rolls the event with its own seed. The chance starts at hazard_event_chance and
+## grows by a random step for every boss wave that passes without a fall; after
+## hazard_event_max_misses of them the event is certain. A fall puts the chance back.
+## When the event is on and the commander (Frontline) has hit the arena boss hazard_trigger_hits
+## times and stands within hazard_trigger_range of it, both fall into the Hazard room. On a certain
+## wave the hits are not needed once the boss is down to a drawn share of its HP; the range still is.
+## In the room:
 ## - The arena boss is taken off the arena (hidden, still, not a target). A copy of it fights in the
 ##   room with the same armor, core and phase, harder hits and faster swings.
 ## - The arena runs at hazard_arena_time_scale; the room, the commander and the UI at full speed.
@@ -41,6 +45,16 @@ var wave_manager: WaveManager
 var event_wave: int = 0
 ## Hits the commander landed on the arena boss of the event wave.
 var hits_on_boss: int = 0
+## Boss waves rolled since the last fall, and what their steps added to the chance.
+var _misses: int = 0
+var _chance_bonus: float = 0.0
+## Share of the boss's starting HP that pulls the pair in on a certain wave, 0 on any other.
+var _pull_hp_ratio: float = 0.0
+var _boss_start_hp: int = 0
+## The last boss wave roll (0 wave when none yet), for the cheat panel.
+var _rolled_wave: int = 0
+var _rolled_chance: float = 0.0
+var _rolled_on: bool = false
 var _fallen_wave: int = 0
 var _watched_boss: BossEnemy
 var _next_fortress_alert := 0.0
@@ -94,6 +108,10 @@ func reset() -> void:
 	event_wave = 0
 	hits_on_boss = 0
 	_fallen_wave = 0
+	_misses = 0
+	_chance_bonus = 0.0
+	_pull_hp_ratio = 0.0
+	_rolled_wave = 0
 	_next_fortress_alert = 0.0
 	_unwatch_boss()
 
@@ -106,16 +124,53 @@ func roll_event(wave: int) -> void:
 	if rs != null:
 		rs.hazard_used = false
 	hits_on_boss = 0
+	_pull_hp_ratio = 0.0
 	if not wave_manager.is_boss_wave(wave):
 		return
-	var on := event_roll(wave)
+	var certain := _misses >= GameConfig.hazard_event_max_misses
+	var chance := event_chance()
+	var on := certain or event_roll(wave, chance)
+	_rolled_wave = wave
+	_rolled_chance = chance
+	_rolled_on = on
+	if certain:
+		_pull_hp_ratio = _wave_rng(wave, "hazard_pull").randf_range(
+				GameConfig.hazard_pull_hp_min, GameConfig.hazard_pull_hp_max)
+	# Counted as missed now; a fall during this wave clears the count.
+	_misses += 1
+	_chance_bonus += _wave_rng(wave, "hazard_step").randf_range(
+			GameConfig.hazard_event_step_min, GameConfig.hazard_event_step_max)
 	event_wave = wave if on else 0
 	EventBus.hazard_event_rolled.emit(wave, on)
 
 
-## The seeded roll of one boss wave: the same run seed always gives the same waves.
-func event_roll(wave: int) -> bool:
-	return _wave_rng(wave, "hazard").randf() < GameConfig.hazard_event_chance
+## Chance of the next boss wave to roll the event.
+func event_chance() -> float:
+	if _misses >= GameConfig.hazard_event_max_misses:
+		return 1.0
+	return minf(1.0, GameConfig.hazard_event_chance + _chance_bonus)
+
+
+## Cheat panel: the last boss wave roll, the chance of the next one if there is no fall, and the
+## share of the boss's HP that pulls the pair in (0 when this wave is not a certain one).
+func odds() -> Dictionary:
+	return {"wave": _rolled_wave, "chance": _rolled_chance, "on": _rolled_on,
+			"next": event_chance(), "pull_hp": _pull_hp_ratio}
+
+
+## Cheat panel: the missed boss waves, to carry across a wave jump (which resets the trial).
+func get_pity() -> Vector2:
+	return Vector2(_misses, _chance_bonus)
+
+
+func set_pity(pity: Vector2) -> void:
+	_misses = int(pity.x)
+	_chance_bonus = pity.y
+
+
+## The seeded roll of one boss wave: the same run seed and chance always give the same answer.
+func event_roll(wave: int, chance: float = GameConfig.hazard_event_chance) -> bool:
+	return _wave_rng(wave, "hazard").randf() < chance
 
 
 ## Turns the event on for a boss wave whatever the roll said (cheat panel, tests).
@@ -165,6 +220,7 @@ func _on_boss_spawned() -> void:
 		return
 	_watched_boss = boss
 	hits_on_boss = 0
+	_boss_start_hp = boss.health.hp if boss.health != null else 0
 	if boss.health != null and not boss.health.damaged.is_connected(_on_boss_damaged):
 		boss.health.damaged.connect(_on_boss_damaged)
 
@@ -185,7 +241,7 @@ func _on_boss_damaged(amount: int, info: DamageInfo) -> void:
 func _physics_process(_delta: float) -> void:
 	if _active or _entry_pending or event_wave == 0:
 		return
-	if hits_on_boss < GameConfig.hazard_trigger_hits:
+	if hits_on_boss < GameConfig.hazard_trigger_hits and not is_pull_due():
 		return
 	if entry_refusal() == &"":
 		request_entry()
@@ -198,6 +254,15 @@ func _wave_boss() -> BossEnemy:
 	if boss == null or not is_instance_valid(boss) or boss.is_dead:
 		return null
 	return boss
+
+
+## True on a certain wave once the boss is down to the drawn share of its HP.
+func is_pull_due() -> bool:
+	if _pull_hp_ratio <= 0.0 or _boss_start_hp <= 0 or event_wave != wave_manager.current_wave:
+		return false
+	var boss := _wave_boss()
+	return boss != null and boss.health != null \
+			and boss.health.hp <= _boss_start_hp * _pull_hp_ratio
 
 
 ## Empty when the pair can fall now, otherwise why not.
@@ -223,6 +288,10 @@ func entry_refusal() -> StringName:
 		return REASON_STATE
 	var health := commander.get(&"health") as HealthComponent
 	if health == null or not health.is_alive() or bool(commander.get(&"is_dead")):
+		return REASON_STATE
+	# Inside the town the commander is behind the gate, however near the boss stands to it.
+	var town := commander.get(&"town_state") as TownState
+	if town != null and town.in_town:
 		return REASON_STATE
 	var weapon_swap := commander.get_node_or_null(^"WeaponSwap") as WeaponSwap
 	if weapon_swap != null and weapon_swap.is_wheel_open():
@@ -274,6 +343,8 @@ func enter() -> bool:
 	_arena_boss = _wave_boss()
 	_wave = event_wave
 	_fallen_wave = event_wave
+	_misses = 0
+	_chance_bonus = 0.0
 	_boss_dead = false
 	_hero_dead = false
 	_settle_queued = false
@@ -322,7 +393,8 @@ func _spawn_room_boss(room: HazardRoom) -> void:
 	boss.in_hazard_trial = true
 	boss.spawn_grace = false
 	boss.is_in_spawn_zone = false
-	wave_manager.apply_wave_scale_to(boss, _wave, wave_manager.boss_hp_scale(_wave), GameConfig.hazard_boss_damage_mult)
+	wave_manager.apply_wave_scale_to(boss, _wave, wave_manager.boss_hp_scale(_wave),
+			wave_manager.boss_dmg_scale(_wave) * GameConfig.hazard_boss_damage_mult)
 	add_child(boss)
 	var centre := room.get_commander_spawn()
 	if centre != null:
@@ -368,6 +440,8 @@ func _move_commander_in(room: HazardRoom) -> void:
 	var health := _commander.get(&"health") as HealthComponent
 	if health != null and not health.died.is_connected(_on_commander_died):
 		health.died.connect(_on_commander_died)
+	if health != null:
+		health.heal(ceili(health.max_hp * GameConfig.hazard_entry_min_hp_pct) - floori(health.get_precise_hp()))
 
 
 func _move_commander_out() -> void:

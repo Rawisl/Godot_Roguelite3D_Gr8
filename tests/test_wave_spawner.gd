@@ -7,8 +7,8 @@ extends Node
 ## - Archer <= 40% of total wave composition
 ## - Brute cap: Brute count <= floor(w / 4)
 ## - Wave 0 fallback: forces exactly 1 Grunt
-## - Grouping: group_count = clamp(2 + floor(w/5), 2, 6), melee first and ranged after in each group
-## - Delays: 0.4-0.8s within group, 3.0s between groups
+## - Grouping: WaveTable.get_group_count (2 + floor(w/5) groups, at most 8, at least 4 units each), melee first and ranged after in each group
+## - Delays: 0.2s within group, 3.0s between groups
 ## - Queue Throttling: surplus enemies remain in queue when enemies_alive >= max_alive (70)
 ## - Candidate position in spawn_zone, overlap check (1m), 0.2s retry, 3s force spawn
 
@@ -209,19 +209,31 @@ func test_grouping_and_melee_first() -> void:
 	var wm := WaveManager.new()
 	add_child(wm)
 
-	# Wave 5: group_count = clamp(2 + floor(5/5), 2, 6) = 3
-	var comp_w5 := wm.generate_wave_composition(5, 42)
-	var max_group_w5 := 0
-	for u in comp_w5:
-		max_group_w5 = maxi(max_group_w5, u.group_index)
-	assert_true(max_group_w5 == 2, "Wave 5 splits into 3 groups (indices 0..2)")
-
-	# Wave 10: group_count = clamp(2 + floor(10/5), 2, 6) = 4
-	var comp_w10 := wm.generate_wave_composition(10, 42)
-	var max_group_w10 := 0
-	for u in comp_w10:
-		max_group_w10 = maxi(max_group_w10, u.group_index)
-	assert_true(max_group_w10 == 3, "Wave 10 splits into 4 groups (indices 0..3)")
+	# Every normal wave comes out in the groups the table asks for: at most 8, none under 4 units.
+	var table := wm.wave_table
+	assert_true(table.get_group_count(1, 40) == 2 and table.get_group_count(30, 100) == 8 and table.get_group_count(30, 20) == 5
+			and table.get_group_count(10, 3) == 1, "the table grows the groups with the wave, caps them at 8 and keeps 4 units in each")
+	var within_group_gap := true
+	for u in wm.generate_wave_composition(7, 42):
+		if u.delay > 0.0 and u.delay < table.group_pause and not is_equal_approx(u.delay, 0.2):
+			within_group_gap = false
+	assert_true(within_group_gap, "units of one group come 0.2 s apart")
+	var group_rule_holds := true
+	var widest := 0
+	for w in range(1, 31):
+		if wm.is_boss_wave(w):
+			continue
+		var comp := wm.generate_wave_composition(w, 42)
+		var sizes := {}
+		for u in comp:
+			sizes[u.group_index] = int(sizes.get(u.group_index, 0)) + 1
+		widest = maxi(widest, sizes.size())
+		if sizes.size() != table.get_group_count(w, comp.size()) or sizes.size() > 8:
+			group_rule_holds = false
+		if comp.size() >= 4 and sizes.values().any(func(n: int) -> bool: return n < 4):
+			group_rule_holds = false
+			printerr("Wave %d has a group under 4 units: %s" % [w, sizes])
+	assert_true(group_rule_holds and widest >= 4, "every normal wave splits into the table's group count, each group with at least 4 units (widest %d groups)" % widest)
 
 	# Verify melee-first ordering within every single group
 	var all_melee_first := true
@@ -384,12 +396,14 @@ func test_scripted_waves_follow_wave_script() -> void:
 
 
 func test_schedule_lasts_spawn_duration() -> void:
-	print("\n[GROUP 12] Every schedule lasts at least the wave's spawn duration")
+	print("\n[GROUP 12] Every schedule but a boss wave's lasts at least the wave's spawn duration")
 	var wm := WaveManager.new()
 	add_child(wm)
 	var all_long_enough := true
 	var stretched_exact := true
 	for w in range(1, 46):
+		if wm.is_boss_wave(w):
+			continue
 		for s in [3, 4242]:
 			var comp := wm.generate_wave_composition(w, s)
 			var last := _last_spawn_time(comp)
@@ -400,7 +414,7 @@ func test_schedule_lasts_spawn_duration() -> void:
 	# Wave 1 is short (8 Grunts), so it is stretched to exactly its spawn duration.
 	var w1 := wm.generate_wave_composition(1, 0)
 	stretched_exact = is_equal_approx(_last_spawn_time(w1), wm.get_spawn_duration(1))
-	assert_true(all_long_enough, "Last unit of waves 1-45 spawns at or after spawn_duration")
+	assert_true(all_long_enough, "Last unit of the normal waves 1-45 spawns at or after spawn_duration")
 	assert_true(stretched_exact, "A short schedule ends exactly at spawn_duration")
 	assert_true(is_equal_approx(wm.get_spawn_duration(1), wm.wave_script.get_spawn_duration(1)), "Scripted spawn_duration comes from the WaveScript")
 	assert_true(is_equal_approx(wm.get_spawn_duration(35), wm.scale_config.get_spawn_duration(35)), "Generated waves use the ScaleConfig spawn_duration")

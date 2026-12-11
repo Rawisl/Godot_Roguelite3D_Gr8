@@ -47,8 +47,16 @@ hurt_parts = Array[ExtResource("3_hurt")]([SubResource("HurtPart_0"), SubResourc
 claw_box_right = SubResource("HitShape_claw_right")
 claw_box_left = SubResource("HitShape_claw_left")
 claw_box_both = SubResource("HitShape_claw_both")
-armor_hp = 1000
-core_hp = 800
+armor_hp = 800
+core_hp = 640
+la_damage = 15
+la3_damage = 24
+combo_hit_damage = 4
+combo_finisher_damage = 13
+spit_stream_tick_damage = 3
+pool_tick_damage = 4
+roll_damage = 33
+charge_roll_damage = 29
 resist_table_phase1 = {
 0: 0.0,
 1: 1.0,

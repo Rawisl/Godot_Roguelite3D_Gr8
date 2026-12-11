@@ -127,6 +127,39 @@ var _stun_getting_up := false
 var last_chosen_move: StringName = &""
 
 
+## A hit rolled a retaliation stomp that has not started yet.
+var _retaliate_pending: bool = false
+## True from the wind-up to the impact of a retaliation stomp.
+var _retaliating: bool = false
+
+
+func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.SLASH) -> int:
+	var dealt := super.take_damage(damage_input, p_damage_type)
+	var info := damage_input as DamageInfo
+	if info != null and not info.is_dot and _is_commander(info.source):
+		_roll_retaliation(info.source as Node3D)
+	return dealt
+
+
+func _roll_retaliation(cmd: Node3D) -> void:
+	var boss_data := data as BossData
+	if boss_data == null or is_dead or _retaliate_pending or commander_stomp_cooldown_left > 0.0:
+		return
+	# Only on the way to (or at) a structure: facing the commander it has its normal moves.
+	if _is_commander(current_target) or current_state == Enums.EnemyState.FRENZY \
+			or current_phase == Enums.BossPhase.TRANSITION:
+		return
+	if _get_distance_to_target(cmd, global_position) > boss_data.retaliate_stomp_radius:
+		return
+	_retaliate_pending = randf() < boss_data.retaliate_stomp_chance
+
+
+## Radius of the single stomp that is winding up.
+func _single_stomp_radius() -> float:
+	var boss_data := data as BossData
+	return boss_data.retaliate_stomp_radius if _retaliating and boss_data != null else stomp_radius
+
+
 func _ready() -> void:
 	super._ready()
 	get_model_height()  # measure in the spawn pose, before any swing lifts the arms
@@ -199,6 +232,9 @@ func _update_state(delta: float) -> void:
 	_turn_walking = false
 	if current_state in [Enums.EnemyState.ADVANCE, Enums.EnemyState.CHASE, Enums.EnemyState.WAIT] \
 			and current_phase != Enums.BossPhase.TRANSITION:
+		if _retaliate_pending and not _is_commander(current_target):
+			change_state(Enums.EnemyState.ATTACK)
+			return
 		_think_timer -= delta
 		var boss_data := data as BossData
 		if boss_data != null and _think_timer <= 0.0:
@@ -270,6 +306,14 @@ func _play_locomotion_anim() -> void:
 func _play_attack_anim() -> void:
 	if not is_nan(_yaw_during_attack_update):
 		rotation.y = _yaw_during_attack_update
+	if _retaliate_pending:
+		_retaliate_pending = false
+		if not _is_commander(current_target):
+			var boss_data := data as BossData
+			commander_stomp_cooldown_left = boss_data.commander_stomp_cooldown
+			_retaliating = true
+			_start_move(MOVE_STOMP)
+			return
 	var action := choose_attack()
 	match action:
 		MOVE_PUSH:
@@ -472,9 +516,9 @@ func _hand_back_to_attack_state(speed: float, heavy: bool) -> void:
 
 
 func _play_stomp_anim() -> void:
-	_locked_stomp_center = get_stomp_center()
+	_locked_stomp_center = global_position if _retaliating else get_stomp_center()
 	_stomp_recovering = false
-	EventBus.telegraph_started.emit(&"stomp", _locked_stomp_center, stomp_radius, _get_attack_windup())
+	EventBus.telegraph_started.emit(&"stomp", _locked_stomp_center, _single_stomp_radius(), _get_attack_windup())
 	if anim_player != null and anim_player.has_animation(CLIP_SLAM_2H):
 		anim_player.speed_scale = 1.0
 		anim_player.play(CLIP_SLAM_2H, 0.05, 1.0)
@@ -485,7 +529,9 @@ func _play_stomp_anim() -> void:
 func _execute_attack_action() -> void:
 	var center := _locked_stomp_center
 	_locked_stomp_center = Vector3.INF
-	attack_hit.emit(1, &"STOMP_SLAM", execute_stomp(-1.0, -1.0, 1.0, center))
+	var radius := _single_stomp_radius()
+	_retaliating = false
+	attack_hit.emit(1, &"STOMP_SLAM", execute_stomp(radius, -1.0, 1.0, center))
 	if anim_player == null or anim_player.current_animation != CLIP_SLAM_2H:
 		return
 	_stomp_recovering = true
@@ -1134,7 +1180,10 @@ func get_step_hitbox(attack_id: int, step_name: StringName) -> Dictionary:
 		var index := String(step_name).trim_prefix("TRIPLE_STOMP_").to_int() - 1
 		return _stomp_hitbox(get_triple_stomp_radius(index))
 	elif attack_id == 1 and step_name == &"STOMP_WINDUP":
-		return _stomp_hitbox(stomp_radius)
+		var hitbox := _stomp_hitbox(_single_stomp_radius())
+		if _retaliating:
+			hitbox["forward_offset"] = 0.0
+		return hitbox
 	return {}
 
 
@@ -1230,6 +1279,7 @@ func _end_hazard_stun_anim() -> void:
 ## Stops any active attack sequence and transitions to Idle.
 func stop_attack_sequence() -> void:
 	_attack_token += 1
+	_retaliating = false
 	combo_step = ComboStep.NONE
 	_combo_from_ai = false
 	_triple_index = -1

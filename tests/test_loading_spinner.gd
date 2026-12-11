@@ -1,6 +1,6 @@
 extends Node
-## Checks the dot spinner ScreenManager shows while the run is handed over: hidden at start, a
-## short delay before it shows, dots that chase each other, and show/hide calls that do not stack.
+## Checks the rocking skull ScreenManager shows while the run is handed over: hidden at start, a
+## short delay before it shows, two frames that swap, and show/hide calls that do not stack.
 
 var passes := 0
 var fails := 0
@@ -9,7 +9,7 @@ var fails := 0
 func _ready() -> void:
 	await test_spinner_hidden_at_start()
 	await test_spinner_waits_before_showing()
-	await test_dots_chase()
+	await test_head_rocks()
 	await test_show_twice_hide_once()
 	await test_hide_without_show()
 	await test_web_uses_only_html_spinner()
@@ -51,16 +51,14 @@ func test_spinner_waits_before_showing() -> void:
 	ScreenManager.hide_loading()
 
 
-func test_dots_chase() -> void:
-	ScreenManager.show_loading()
-	await _wait(0.5)
+func test_head_rocks() -> void:
+	ScreenManager.show_loading(true)
 	var spinner := _spinner()
-	var in_range := true
-	for i in spinner.dot_count:
-		var a := spinner.get_dot_alpha(i)
-		in_range = in_range and a >= spinner.min_alpha - 0.001 and a <= 1.001
-	_check(in_range and not is_equal_approx(spinner.get_dot_alpha(0), spinner.get_dot_alpha(4)),
-			"dots_chase: every dot between min_alpha and 1, opposite dots differ")
+	var first := spinner.get_tilt()
+	await _wait(spinner.frame_time * 1.5)
+	var second := spinner.get_tilt()
+	_check(is_equal_approx(absf(first), spinner.tilt_degrees) and is_equal_approx(first, -second),
+			"head_rocks: the skull leans one way then the other (%.1f, %.1f)" % [first, second])
 	ScreenManager.hide_loading()
 
 
@@ -92,7 +90,6 @@ func test_web_uses_only_html_spinner() -> void:
 
 func test_spinner_size() -> void:
 	var spinner := _spinner()
-	_check(is_equal_approx(spinner.size.x, 32.0) and is_equal_approx(spinner.dot_diameter, 5.5)
-			and is_equal_approx(spinner.ring_radius, 13.0)
+	_check(is_equal_approx(spinner.size.x, 72.0)
 			and is_equal_approx(spinner.get_viewport_rect().size.x - spinner.get_global_rect().end.x, 16.0),
-			"spinner_size: 32 px box, 5.5 px dots, 13 px ring, 16 px from the edge (%s)" % spinner.get_global_rect())
+			"spinner_size: 72 px skull, 16 px from the edge (%s)" % spinner.get_global_rect())

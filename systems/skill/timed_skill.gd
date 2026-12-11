@@ -15,8 +15,6 @@ var high_tier: bool = false
 ## Game seconds since the cast.
 var elapsed: float = 0.0
 
-## A push out (push_out) leaves enemies this far past the edge, for the half width of their body.
-const PUSH_OUT_MARGIN := 0.5
 
 var _shape: CylinderShape3D
 var _query: HitboxQuery
@@ -98,8 +96,9 @@ static func crossed(from: float, to: float, at: float) -> bool:
 	return to >= at and (from < at or (from == 0.0 and at == 0.0))
 
 
+## The skill's value for key on this cast's tier (SkillData.get_tier_value).
 func value(key: StringName) -> float:
-	return data.get_value(key, level)
+	return data.get_tier_value(key, level, high_tier)
 
 
 ## Live, damageable enemies whose hurt box touches the circle of radius round centre, nearest first.
@@ -128,8 +127,8 @@ static func flat_dir(centre: Vector3, enemy: Node3D) -> Vector3:
 	return offset.normalized() if not offset.is_zero_approx() else Vector3.FORWARD
 
 
-## Slides every enemy in targets straight out from centre until it stands out_radius metres plus
-## its body away, over duration seconds. Enemies already outside, or that cannot be moved, stay.
+## Slides every enemy in targets straight away from centre by out_radius metres (the skill's radius,
+## wherever the enemy stands in it), over duration seconds. Enemies that cannot be moved stay.
 static func push_out(targets: Array[Node3D], centre: Vector3, out_radius: float, duration: float) -> void:
 	for enemy in targets:
 		if not enemy.has_method(&"apply_skill_slide"):
@@ -137,11 +136,10 @@ static func push_out(targets: Array[Node3D], centre: Vector3, out_radius: float,
 		var offset := enemy.global_position - centre
 		offset.y = 0.0
 		var distance := offset.length()
-		var room := out_radius + PUSH_OUT_MARGIN - distance
-		if room <= 0.0:
+		if out_radius <= 0.0:
 			continue
 		var dir := offset / distance if distance > 0.01 else Vector3.FORWARD
-		enemy.call(&"apply_skill_slide", dir * room, duration)
+		enemy.call(&"apply_skill_slide", dir * out_radius, duration)
 
 
 ## Calls step after seconds of game time, unless node is gone by then.
@@ -156,7 +154,8 @@ static func later(node: Node, seconds: float, step: Callable) -> void:
 
 
 ## Slides every enemy in targets step metres towards centre over duration seconds, stopping
-## stop_at metres short of it. Enemies that cannot be moved are left where they are.
+## stop_at metres short of it; meanwhile they take no steps of their own. Enemies that cannot be
+## moved are left where they are.
 static func pull_towards(targets: Array[Node3D], centre: Vector3, step: float, duration: float, stop_at := 0.5) -> void:
 	for enemy in targets:
 		if not enemy.has_method(&"apply_skill_slide"):
@@ -166,4 +165,4 @@ static func pull_towards(targets: Array[Node3D], centre: Vector3, step: float, d
 		var room := offset.length() - stop_at
 		if room <= 0.0:
 			continue
-		enemy.call(&"apply_skill_slide", offset.normalized() * minf(step, room), duration)
+		enemy.call(&"apply_skill_slide", offset.normalized() * minf(step, room), duration, true)

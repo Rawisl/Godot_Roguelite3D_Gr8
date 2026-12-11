@@ -119,7 +119,7 @@ Không di chuyển node boss thật vào phòng (boss có navmesh agent lớn, t
 
 ### 4.2 Signal (EventBus)
 
-- `hazard_event_rolled(wave: int, active: bool)`: kết quả rút 20% lúc wave boss bắt đầu.
+- `hazard_event_rolled(wave: int, active: bool)`: kết quả rút lúc wave boss bắt đầu (tỉ lệ cộng dồn).
 - `hazard_trial_entered(wave_index, enemy_types)`: **giữ nguyên chữ ký** (hơn 15 chỗ đang nghe); `enemy_types` = `[id boss]`.
 - `hazard_trial_exited(reason, kills, gold, xp, mithril)`: **giữ nguyên chữ ký**; `reason` ∈ `BOSS_DIED`, `HERO_DIED`, `RUN_ENDED`; các số còn lại luôn 0.
 - `hazard_pillar_charging(order: int, charge_time: float)`, `hazard_pillar_fired(order: int, hit: bool)`, `hazard_pillar_broken(order: int)`, `hazard_pillar_wrong_hit(order: int)`.
@@ -129,7 +129,10 @@ Không di chuyển node boss thật vào phòng (boss có navmesh agent lớn, t
 
 | Tham số | Giá trị | Ghi chú |
 | --- | --- | --- |
-| `hazard_event_chance` | 0.2 | Q2 |
+| `hazard_event_chance` | 0.3 (khởi đầu) | Q2 |
+| `hazard_event_step_min` / `_max` | 0.15 / 0.25 | Q2 |
+| `hazard_event_max_misses` | 3 | Q2 |
+| `hazard_pull_hp_min` / `_max` | 0.4 / 0.75 | Q1 |
 | `hazard_trigger_range` | 8.0 m | Q1 |
 | `hazard_trigger_hits` | 6 | Q1 |
 | `hazard_arena_time_scale` | 0.2 | Mục 3.2 |

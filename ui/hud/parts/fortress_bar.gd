@@ -1,5 +1,6 @@
 extends Control
-## Fortress HP under the commander bar. Under the low HP threshold the border of the bar glows red.
+## Fortress HP under the commander bar. Under the low HP threshold the border of the bar glows red,
+## and it blinks red once for every hit the Fortress takes.
 ## In PREP it also says how to fix it: repair with Mithril, or win a Hazard Trial first when there is
 ## no Mithril.
 
@@ -36,8 +37,10 @@ func _ready() -> void:
 func _on_run_started() -> void:
 	_bar.reset()
 
-func _on_hp_changed(hp: int, max_hp: int, _delta: int) -> void:
+func _on_hp_changed(hp: int, max_hp: int, delta: int) -> void:
 	_bar.set_hp(hp, max_hp)
+	if delta < 0 and hp > 0:
+		_bar.flash_hit(_reduce_flash, blink_period)
 	var low := max_hp > 0 and hp < max_hp * commander_stats.commander_low_hp_warning_pct
 	if low != _low:
 		_low = low

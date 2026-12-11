@@ -63,7 +63,9 @@ static func resolve(info: DamageInfo, target: Node) -> int:
 		return _apply_cap(info, target)
 
 	var resist := 1.0
-	if target != null and target.has_method(&"get_resist"):
+	if info.is_skill and target != null and target.has_method(&"get_skill_resist"):
+		resist = float(target.call(&"get_skill_resist", info.damage_type))
+	elif target != null and target.has_method(&"get_resist"):
 		resist = float(target.call(&"get_resist", info.damage_type))
 	var taken := 1.0
 	if target != null and target.has_method(&"get_taken_mult"):

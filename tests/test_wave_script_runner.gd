@@ -107,7 +107,7 @@ func test_boss_waves() -> void:
 				"Wave %d has no boss or escorts" % wave)
 			continue
 		assert_true(actual_boss == expected_boss and boss_count == 1
-			and escort_count >= 1 and escort_flags_valid,
+			and escort_count == GameConfig.boss_escort_count and escort_flags_valid,
 			"Wave %d has its boss and valid escorts" % wave)
 
 
@@ -192,8 +192,11 @@ func test_budget_within_10pct() -> void:
 			var data: EnemyData = enemies.get(entry.enemy_type)
 			if data != null:
 				cost += entry.count * data.spawn_cost
-		var target := float(scale.get_budget(wave)) * (0.5 if has_boss else 1.0)
-		var tolerance := maxf(0.1 * target, 1.0 if has_boss else 0.0)
+		# A boss wave sends a fixed number of escorts instead (test_boss_waves).
+		if has_boss:
+			continue
+		var target := float(scale.get_budget(wave))
+		var tolerance := 0.1 * target
 		assert_true(absf(float(cost) - target) <= tolerance,
 			"Wave %d is within its budget" % wave)
 

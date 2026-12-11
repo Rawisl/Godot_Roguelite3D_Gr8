@@ -217,3 +217,86 @@ Bot Frontline (seed 11/22/33, tối đa 12 wave ở x3) đo trên bản đầu (
 Theo dõi sát thương lên chỉ huy ở wave 5 (seed 11): bot đứng trước Bulwark, không Dodge, không rút khi dưới nửa máu, nhận
 đánh thường 17 mỗi khoảng 2.2 s và một Stomp 36, chết ở giây 25 khi tower mới gây 115 sát thương. Hai seed còn thua là do bot
 đánh boss, không do gold hay tower. Cần playtest người chơi (có Dodge và telegraph) trước khi chỉnh thêm tower.
+
+---
+
+## 2026-12-09: wave boss, Assassin, hai skill kiếm
+
+### Số liệu trước khi đổi
+Báo cáo bot 20 run (seed 1-20, 30 wave) và 76 run người chơi từ bảng `balance_logs` (bản 3.0.0):
+- Thời gian hạ boss (trung vị người chơi): wave 5 43.8 s (13/25 run quá 40 s), wave 10 44.5 s (14/17 run quá 40 s), wave 15 38.2 s, wave 20 34.3 s, wave 25 21.5 s, wave 30 28.2 s. Bot: 41.7 / 53.3 / 47.0 / 38.2 s.
+- `boss_enraged` luôn 0: đồng hồ boss là 90 s (+3 s mỗi boss), boss chết trong 15-83 s nên chưa lần nào hết giờ.
+- Damage vào thành theo loại quân: Assassin 70% ở bot, 38% ở người chơi; mọi run bot không treo đều mất thành ở wave 17-29.
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| `boss_timer_base / _step / _max` | `autoload/game_config.gd` | 90 / 3 / 120 s | 30 / 0 / 30 s |
+| `boss_escort_count` (mới) | `autoload/game_config.gd` | hộ tống theo nửa budget, boss ra sau nửa số quân | 4 hộ tống, ra cùng lúc, boss ra ngay sau |
+| `hp_tune` (sheet mới `target_boss`) | `balance.xlsx` | 1 | wave 5 0.85, 10 0.8, 15 1.15, 20 1.25, 25 1.5, 30 1.4 |
+| `boss_hp_scale` | `autoload/game_config.gd` | 0.579 / 0.5147 xen kẽ | 0.4922, 0.4118, 0.6659, 0.6434, 0.8686, 0.7206 |
+| `max_hit_pct`, `commander_hp` (cột mới, sheet `target_boss`) | `balance.xlsx` | không có | 0.15 ở wave 5, 10, 15, 20; máu chỉ huy trung vị trong report bot 225 / 465 / 560 / 685 |
+| `boss_dmg_scale` (mới) | `autoload/game_config.gd` | boss nhận đủ `dmg_mult` của wave | 0.647, 0.6666, 0.5283, 0.5619, 1, 1: đòn mạnh nhất wave 5/10/15/20 từ 51/104/159/182 xuống 33/69/84/102 |
+| `structure_damage_mult` (cột mới) | `balance.xlsx` sheet `enemies` | 1 | Assassin 0.5, các quân khác 1 |
+| Undead `revive_hp_pct` (cột mới) / `revive_dmg_mult` | `balance.xlsx` sheet `enemies` | hồi sinh đầy máu, damage ×1.5 | hồi sinh 50% máu, damage ×1 |
+| `blade_rain.hit_interval` | `balance.xlsx` sheet `skills` | 0.3 s | 1 s |
+| Toàn Phong Bạo | `systems/skill/blade_tempest_skill.gd` | mỗi luồng kiếm khí đánh riêng | các luồng của một vòng xoay chung danh sách trúng: một quân ăn tối đa một luồng mỗi vòng |
+
+`xp_mult` và `gold_mult` của wave boss do `model.py` tính lại cho ít quân hơn; tổng XP và gold mỗi wave giữ đúng mục tiêu.
+
+### Số liệu sau khi đổi
+`check_targets.py`: all balance targets met. Chưa chạy lại bot.
+
+## 2026-12-09: skill chủ động theo rank
+
+### Mục tiêu
+Cd cố định theo rank của thẻ (C 6 s, B 7 s, A 8 s, S 10 s, mọi cấp); damage mỗi giây và vùng đánh theo rank: C < B < A < S, cùng rank tương đương, rank C vùng đánh ít nhất 4 m.
+
+### Số liệu trước khi đổi
+Damage mỗi giây cấp 1 theo `tools/balance/skill_model.py` (cd cũ theo cấp): C 25-35, bản B của skill C 29-70 (Kiếm khí B 70), B 22-29, A 20-58, S 27-34. Bán kính: Toàn Phong Trảm 3, Bom lửa 2.5-3.5, Chấn Địa 4.5, Lốc Hút 6.5, Trọng Lực Cầu 10; bản high tier phóng to bằng hệ số cứng trong code (×1.3, ×1.5, ×1.6).
+
+### Thay đổi
+| Tham số | File | Cũ | Mới |
+| --- | --- | --- | --- |
+| Cd skill chủ động | `reward_config.tres` (`tier_cooldowns`, mới) | cột `cooldown` theo cấp, 5-20 s | theo rank C/B/A/S: 6 / 7 / 8 / 10 s; bỏ dòng `cooldown` trong sheet `skills` |
+| Sheet mới `target_skills` | `balance.xlsx` | không có | dps cấp 1: C 32, B 40, A 50, S 62; cấp 2 ×1.3, cấp 3 ×1.6; bán kính C 4, B 5, A 6, S 8 m; vệt chém width / range C 3 / 4, B 4.5 / 5, A 5 / 6 |
+| Số high tier | sheet `skills` (dòng `<khóa>_high`) | bằng số rank gốc, vùng nhân hệ số trong code | số riêng; code bỏ hệ số phóng to (Toàn Phong Trảm, Kiếm khí, Bom lửa, Toàn Phong Bạo, Tam Liên Đột) |
+| Damage mọi skill chủ động | sheet `skills` | xem `git log` | `model.py` khớp dps theo rank, giữ tỉ lệ giữa các khóa damage của skill |
+| Kiếm khí của Toàn Phong Bạo | `blade_tempest_skill.gd`, `sword_wave_skill.gd` | ra từ 0.5 m, đủ rộng ngay | ra từ 0.3 m, rộng 0.2 m, rộng dần tới đủ khi ra khỏi vòng whirlwind (hitbox và VFX) |
+| Thi triển ngắn | sheet `character` (`skill_cast_time`, mới) | Toàn Phong Trảm, Kiếm khí, Bom lửa, Chấn Địa không khóa di chuyển | đứng yên 0.3 s, chỉ dodge ngắt, hiệu ứng giữ nguyên |
+| Thi triển Kiếm Vũ, Lốc Hút, Trọng Lực Cầu | `commander.gd` | giữ chỉ huy 6.2 s (Kiếm Vũ, click phóng kiếm), 3 s, 3 s | tới khi đủ 12 kiếm (1.2 s, click không còn kết thúc chiêu), 0.5 s, tới khi quả cầu đủ cỡ (0.5 s) |
+| Dodge | `commander.gd` | ngắt chiêu và mất hiệu ứng (gom gió, Toàn Phong Bạo, Kiếm Vũ) | ngắt phần thi triển, hiệu ứng chạy tiếp; riêng Tam Liên Đột và Thiên Đao Giáng vẫn mất |
+| Lốc Hút | `vortex_pull_skill.gd` | vòng theo chỉ huy, giảm 90% sát thương nhận khi hút | vòng ở chỗ gọi, bỏ giảm sát thương |
+| Bom lửa rank B | sheet `skills` (`burn_damage` 60 / 78 / 96, `burn_duration` 3) | chỉ có damage vùng cháy | thêm thiêu đốt mỗi nhịp, cháy tiếp 3 s sau khi rời vùng; damage vùng giữ nguyên |
+| Chấn Địa rank B | `ground_pound_skill.gd`, sheet `skills` (`wave_damage` 90 / 115 / 145, mới) | một đòn `damage_high` rồi đẩy | đòn đập bằng damage bản C, rồi shockwave là đòn riêng trước khi đẩy; tổng vẫn khớp dps rank B |
+| VFX quả cầu Trọng Lực Cầu | `skill_area_fx.gd` (`well_sphere_radius`, `well_height`) | 3 m, tâm cao 3.3 m | 1.8 m, tâm cao 2.1 m; vùng đánh không đổi |
+| Shockwave skill | `skill_area_fx.gd` (`shockwave_linger` 0.35) | biến mất ngay khi tới mép vòng | đứng ở mép vòng rồi mờ dần |
+| Tam Liên Đột rank A | `triple_dash_skill.gd`, sheet `skills` (`wave_damage`) | shockwave chỉ là hình, 6.6 m | 0.3 s sau cú xoay: đòn riêng (`wave_damage`) và đẩy ra mép tầm với, cỡ đúng tầm với |
+| Lực hút (Trọng Lực Cầu, Lốc Hút) | `enemy.gd`, `timed_skill.gd` | quái vẫn tự bước trong lúc bị hút | quái bị hút không tự bước (vẫn chạy animation đi) |
+| Kiếm Vũ | `skill_area_fx.gd`, `skill_model.py` | kiếm chỉ đuổi theo con trỏ | kiếm tự lao vào quái trong 3 m quanh con trỏ; rank S những 1.5 s cuối đánh quái gần cáo, đại kiếm cắm vào quái gần cáo nhất; model tính 3 nhát/s ở tốc độ đánh |
+| Đổi skill | `skill_runner.gd` | skill mới chờ max(cd còn lại, cd đầy) | skill mới sẵn sàng ngay |
+| Thẻ Hút máu | `reward_config.tres` | rank B | rank A |
+| Skill lên giáp boss | `boss_data.gd` (`skill_armor_resist` 1.0), `damage_calc.gd` | skill theo bảng kháng của giáp (SLASH 0.6, MAGIC và PIERCE 0) | mọi skill ăn đủ 100% lên giáp, không còn miễn nhiễm; kiếm thường vẫn 0.6 |
+| Rết: máu, damage | `skeletal_centipede_boss.tres`, `model.py` (`boss_size`) | giáp 1000 + lõi 800, đòn bằng Bulwark | giáp 800 + lõi 640 (0.9 Bulwark), các đòn ×1.1 (lăn 33); model rút thời gian hạ Rết theo tỉ lệ máu; `boss_hp_scale` 0.4922, 0.4632, 0.6659, 0.7238, 0.8686, 0.8107; `boss_dmg_scale` 0.647, 0.606, 0.5283, 0.5108, 1, 1 |
+| Đồng hồ enrage | `boss_timer.gd` | đếm từ lúc vào BOSS_COMBAT | đếm từ lúc boss mất máu lần đầu |
+| Tam Liên Đột | `triple_dash_skill.gd` (`DASH_GAP`) | lướt cách nhau 0.4 s, chỉ bất tử lúc lướt | 0.25 s, bất tử cả chiêu |
+| Shockwave Toàn Phong Trảm (high tier) | `whirlwind_skill.gd` | 0.25 s sau khi dùng | sau khi vòng kiếm mờ hẳn (thi triển + 0.2 s), đòn riêng |
+| Kiếm Vũ | sheet `skills` (`speed_ref` 22, `speed_mult_min` 0.6, `speed_mult_max` 1.5) | damage mỗi kiếm cố định | nhân tốc độ kiếm / 22 m/s, kẹp 0.6-1.5 (phóng kiếm 60 m/s: ×1.5) |
+
+### Số liệu sau khi đổi
+`check_targets.py`: all balance targets met (dps mỗi rank và cấp trong ±5%, vùng đánh đúng rank). Kiếm Vũ dùng ước lượng 2 lần trúng mỗi giây lúc đuổi; chưa đo trong game. Chưa chạy lại bot.
+
+## Giảm damage quân wave 5-20, hero khi thi triển skill, thành khi hero chết hoặc trong thành, boss wave 5 và 10 không giáp
+| Mục | Chỗ chỉnh | Giá trị |
+| --- | --- | --- |
+| Damage quân wave 5-20 | sheet `targets` (`damage_scale_from` 5, `damage_scale_to` 20, `damage_scale` 0.8) | nhân vào `dmg_mult` và `structure_dmg_mult`, không để wave sau thấp hơn wave trước nên wave 5-8 gần như phẳng; `boss_dmg_scale` wave 5 chỉnh lại để đòn boss vẫn dưới trần 15% |
+| Thành bị đánh | `GameConfig.fortress_unmanned_damage_taken` | 0.4 khi chỉ huy đã chết hoặc đang trong thành, không áp cho TRUE |
+| Hero thi triển skill | `GameConfig.skill_cast_damage_taken` | 0.5 mọi skill, mọi wave, không áp cho TRUE |
+| Boss wave 5 và 10 | `GameConfig.armorless_boss_waves` | không pha giáp, không kháng; máu giáp (chia cho kháng chém 0.6) cộng vào máu lõi |
+
+## Tam Liên Đột, Sky Blade rank B, Blade Rain rank S, nhóm quái
+| Mục | Chỗ chỉnh | Giá trị |
+| --- | --- | --- |
+| Sky Blade rank B | sheet `skills` (`wave_damage` 3 cấp, `damage_high` chia lại theo model) | thêm đợt damage cột sáng 0.8 s sau khi lưỡi đầu chạm đất; hoạt ảnh nhanh gấp 1.25 (`clip_time` 1.2 trong `CAST_SKILLS`) |
+| Blade Rain rank S | `art/vfx/skill_area_fx.gd` (`_mark_enemies`, `_pick_slant_target`) | mỗi tiểu kiếm chọn một kẻ địch trong vòng tròn ngay khi vòng mở, không tracking; kiếm chưa có mục tiêu chọn bừa một kẻ địch lúc cắm và cắm chéo |
+| Wave thường | `WaveTable` (`group_*`, `group_spawn_delay_*`) | 2 + wave/5 nhóm, tối đa 8, mỗi nhóm tối thiểu 4 quân, cách nhau 0.2 s trong nhóm |

@@ -1,15 +1,14 @@
 class_name VortexPullSkill
 extends TimedSkill
-## Vortex Pull, cast round the caster while it gathers for CAST_TIME. Every enemy in the circle is
-## slowed for the whole cast (slow, slow_high on the high tier) and takes the skill's damage bit by
-## bit, one TICK_COUNT-th every TICK seconds. On the high tier the ticks stop when the wind streaks
-## come (PULL_START): enemies are pulled in towards the caster, from PULL_SPEED_START up to
-## PULL_SPEED in PULL_RAMP seconds, and BURST_DELAY after the streaks the rest of the damage lands
-## at once; while they are pulled in the caster takes GUARD_TAKEN of its damage and is not pushed.
-## A cut cast (EventBus.skill_cast_interrupted) before the circle is at its widest (GROW_TIME) takes
-## it all away; after that it plays on where it was cast, the high tier with its pull and burst, but
-## the caster is no longer guarded. The times follow SkillAreaFx's pull_grow_time,
-## pull_streak_start and pull_time.
+## Vortex Pull, a circle where the caster stood when it cast (the commander only gathers for a short
+## cast, then is free). For CAST_TIME every enemy in the circle is slowed (slow, slow_high on the
+## high tier) and takes the skill's damage bit by bit, one TICK_COUNT-th every TICK seconds. On the
+## high tier the ticks stop when the wind streaks come (PULL_START): enemies are pulled in towards
+## the middle, from PULL_SPEED_START up to PULL_SPEED in PULL_RAMP seconds, and BURST_DELAY after
+## the streaks the rest of the damage lands at once. A stun that cuts the cast
+## (EventBus.skill_cast_interrupted) before the circle is at its widest (GROW_TIME) takes it all
+## away; a dodge never does. The times follow SkillAreaFx's pull_grow_time, pull_streak_start and
+## pull_time.
 
 const CAST_TIME := 3.0
 const GROW_TIME := 1.0
@@ -23,8 +22,6 @@ const PULL_RAMP := 0.2
 const BURST_DELAY := 0.1
 ## Enemies stop this far from the caster.
 const PULL_STOP := 0.5
-## Share of the damage the caster takes while the high tier pulls.
-const GUARD_TAKEN := 0.1
 ## The slow is laid on for this long and laid on again while the enemy stays in the circle.
 const SLOW_REFRESH := 0.25
 ## The pull moves enemies in steps of this many game seconds.
@@ -35,9 +32,6 @@ var _next_tick := TICK
 var _ticks_done := 0
 var _next_pull := PULL_START
 var _burst_done := false
-var _guarded := false
-## True once the cast was cut after GROW_TIME: the effect stays where it is, unguarded.
-var _cut := false
 
 
 func stops_with_cast() -> bool:
@@ -50,23 +44,14 @@ func _pulls() -> bool:
 
 
 func _total_damage() -> float:
-	var key := &"damage_high" if high_tier and data.values.has(&"damage_high") else &"damage"
-	return value(key) if data.values.has(key) else 0.0
-
-
-func _on_cut_kept() -> void:
-	_cut = true
-	if caster != null and caster.has_method(&"end_skill_guard"):
-		caster.call(&"end_skill_guard")
+	return value(&"damage") if data.values.has(&"damage") else 0.0
 
 
 func _advance(_from: float, to: float) -> bool:
-	if caster != null and not _cut:
-		global_position = caster.global_position
 	var radius := value(&"radius")
 	if to >= _next_slow and to < CAST_TIME:
 		_next_slow = to + SLOW_REFRESH
-		var slow := value(&"slow_high") if high_tier and data.values.has(&"slow_high") else value(&"slow")
+		var slow := value(&"slow")
 		for enemy in targets_in_circle(global_position, radius):
 			if enemy.has_method(&"apply_slow"):
 				enemy.call(&"apply_slow", slow, SLOW_REFRESH + 0.05, -1, &"vortex")
@@ -91,10 +76,6 @@ func _advance_ticks(to: float, radius: float) -> void:
 
 
 func _advance_pull(to: float, radius: float) -> void:
-	if not _guarded and to >= PULL_START:
-		_guarded = true
-		if not _cut and caster != null and caster.has_method(&"guard_skill"):
-			caster.call(&"guard_skill", CAST_TIME - PULL_START, GUARD_TAKEN)
 	while to >= _next_pull and _next_pull < CAST_TIME:
 		var ramp := clampf((_next_pull - PULL_START) / PULL_RAMP, 0.0, 1.0)
 		var speed := lerpf(PULL_SPEED_START, PULL_SPEED, ramp)

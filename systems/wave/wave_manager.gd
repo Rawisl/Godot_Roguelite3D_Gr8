@@ -12,7 +12,8 @@ extends Node
 ## every run; later waves draw their units from the WaveTable with an RNG of the run seed and scale
 ## by the ScaleConfig. Every schedule is stretched so the last unit spawns no sooner than the
 ## wave's spawn duration.
-## The boss of a boss wave comes out once half of that wave's units have spawned, behind the intro.
+## A boss wave sends at most GameConfig.boss_escort_count units, all at once with no spawn schedule,
+## and its boss comes out behind the intro as soon as the last of them has spawned.
 ## A scripted boss wave sends the boss its WaveScript boss row names; other boss waves send boss_data.
 ## From curse_min_wave a normal wave may draw one curse card, which its spawned units carry.
 ##
@@ -940,7 +941,7 @@ func _end_boss_intro() -> void:
 
 
 ## Starts the upcoming spawns of wave current_wave. A boss wave opens like any other: its boss
-## waits for half of its units.
+## waits for its escorts, which all spawn at once.
 func start_combat() -> void:
 	var old_state := wave_state
 	var is_boss: bool = is_boss_wave(current_wave)
@@ -983,11 +984,11 @@ func start_combat() -> void:
 		_release_pending_boss()
 
 
-## Holds back the boss of wave_num until half of the units queued for that wave have spawned;
-## 0 drops any boss still waiting.
+## Holds back the boss of wave_num until every unit queued for that wave has spawned, so the
+## escorts and the boss come out together; 0 drops any boss still waiting.
 func _set_pending_boss(wave_num: int) -> void:
 	_boss_pending_wave = wave_num
-	_boss_escorts_needed = ceili(_spawn_waves.count(wave_num) / 2.0) if wave_num > 0 else 0
+	_boss_escorts_needed = _spawn_waves.count(wave_num) if wave_num > 0 else 0
 	_boss_escorts_spawned = 0
 
 
@@ -1012,7 +1013,8 @@ func _release_pending_boss() -> void:
 ## The wave's spawn schedule: one entry per unit ({id, scene, is_ranged, group_index, delay}),
 ## delay being the game seconds after the previous spawn. Waves 1 to victory_wave take their units
 ## from the WaveScript and do not depend on the run seed; later waves are drawn with an RNG of the
-## run seed and the wave. The boss is not in the list: it spawns on its own once half of these have.
+## run seed and the wave. The boss is not in the list: it spawns on its own once all of these have.
+## A boss wave keeps its first GameConfig.boss_escort_count units.
 func generate_wave_composition(wave_num: int, p_run_seed: int = 0) -> Array[Dictionary]:
 	var units: Array[Dictionary] = []
 	if is_scripted_wave(wave_num):
@@ -1024,6 +1026,8 @@ func generate_wave_composition(wave_num: int, p_run_seed: int = 0) -> Array[Dict
 		var fallback := _unit_entry(FALLBACK_ENEMY_ID)
 		if not fallback.is_empty():
 			units.append(fallback)
+	if is_boss_wave(wave_num) and units.size() > GameConfig.boss_escort_count:
+		units.resize(maxi(1, GameConfig.boss_escort_count))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([p_run_seed, wave_num, "schedule"])
 	return _schedule_units(units, wave_num, rng)
@@ -1177,14 +1181,20 @@ func _pick_by_weight(groups: Array[WaveGroup], rng: RandomNumberGenerator) -> Wa
 ## Splits the units into clamp(2 + floor(w/5), 2, 6) groups, melee before ranged in each group,
 ## 0.4-0.8 s between units and group_pause between groups. When the last unit would spawn before
 ## the wave's spawn duration, the pauses between groups grow evenly so it spawns right at it; a
-## single group moves only its last unit. A longer schedule is kept.
+## single group moves only its last unit. A longer schedule is kept. A boss wave's escorts all have
+## no delay, so they come out together, melee first.
 func _schedule_units(units: Array[Dictionary], wave_num: int, rng: RandomNumberGenerator) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	if units.is_empty():
 		return result
+	if is_boss_wave(wave_num):
+		for ranged in [false, true]:
+			for unit in units:
+				if unit.is_ranged == ranged:
+					result.append({"id": unit.id, "scene": unit.scene, "is_ranged": unit.is_ranged, "group_index": 0, "delay": 0.0})
+		return result
 	var table: WaveTable = wave_table if wave_table != null else WaveTable.new()
-	var group_count: int = clampi(2 + int(floor(float(maxi(wave_num, 0)) / 5.0)), 2, 6)
-	group_count = mini(group_count, units.size())
+	var group_count: int = table.get_group_count(wave_num, units.size())
 
 	var groups: Array[Array] = []
 	for g in range(group_count):
@@ -1680,7 +1690,7 @@ func _spawn_boss(wave_num: int) -> void:
 	boss_inst.is_in_spawn_zone = true
 	boss_inst.lane_path = get_zone_lane_curve(_main_zone)
 
-	apply_wave_scale_to(boss_inst, wave_num, boss_hp_scale(wave_num))
+	apply_wave_scale_to(boss_inst, wave_num, boss_hp_scale(wave_num), boss_dmg_scale(wave_num))
 
 	if enemy_container != null and is_instance_valid(enemy_container):
 		enemy_container.add_child(boss_inst)
@@ -1698,9 +1708,18 @@ func _spawn_boss(wave_num: int) -> void:
 
 ## Extra HP factor of the boss of wave_num, from GameConfig.boss_hp_scale by boss order.
 func boss_hp_scale(wave_num: int) -> float:
+	return _boss_factor(GameConfig.boss_hp_scale, wave_num)
+
+
+## Extra damage factor of the boss of wave_num, from GameConfig.boss_dmg_scale by boss order.
+func boss_dmg_scale(wave_num: int) -> float:
+	return _boss_factor(GameConfig.boss_dmg_scale, wave_num)
+
+
+func _boss_factor(factors: Array[float], wave_num: int) -> float:
 	var index: int = maxi(0, floori(float(wave_num) / float(maxi(1, GameConfig.boss_wave_interval))) - 1)
-	if index < GameConfig.boss_hp_scale.size():
-		return GameConfig.boss_hp_scale[index]
+	if index < factors.size():
+		return factors[index]
 	return 1.0
 
 
