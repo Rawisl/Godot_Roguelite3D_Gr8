@@ -5,10 +5,12 @@ extends Control
 ## Bosses the card can show; the first one stands in until the wave says which boss it is.
 @export var bosses: Array[BossData] = []
 
-const BULWARK_SPLASH := preload("res://ui/screens/bulwark_intro/intro.tscn")
+# Loaded when a boss first shows, not with the HUD: the splash's full-screen art is tens of MB,
+# too much to hold from the start of a run in a phone browser.
+const BULWARK_SPLASH := "res://ui/screens/bulwark_intro/intro.tscn"
 
-const CENTIPEDE_ART := preload("res://ui/screens/bulwark_intro/centipede.png")
-const CENTIPEDE_TITLE := preload("res://ui/screens/bulwark_intro/centipede_title.png")
+const CENTIPEDE_ART := "res://ui/screens/bulwark_intro/centipede.png"
+const CENTIPEDE_TITLE := "res://ui/screens/bulwark_intro/centipede_title.png"
 
 var _splash: Control
 var _boss_id := &""
@@ -33,10 +35,10 @@ func _on_boss_intro_started(boss_id: StringName, _wave_index: int) -> void:
 	if visible:
 		_fill()
 		if boss_id in [&"bulwark", &"skeletal_centipede"] and not is_instance_valid(_splash):
-			_splash = BULWARK_SPLASH.instantiate()
+			_splash = (load(BULWARK_SPLASH) as PackedScene).instantiate()
 			add_child(_splash)
 			if boss_id == &"skeletal_centipede":
-				_splash.use_centipede_art(CENTIPEDE_ART, CENTIPEDE_TITLE)
+				_splash.use_centipede_art(load(CENTIPEDE_ART), load(CENTIPEDE_TITLE))
 			%Top.hide()
 			_splash.play(maxf(GameConfig.boss_intro_duration, 0.01))
 

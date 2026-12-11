@@ -28,7 +28,13 @@ var _done := false
 
 
 func _ready() -> void:
-	_paths = paths_of(list)
+	_paths = paths_of(list, not is_phone_web())
+
+
+## A phone browser: the whole folder sweep holds every texture in the project (over 1 GB
+## uncompressed), past what Safari lets a tab keep, so only the listed scenes are loaded there.
+static func is_phone_web() -> bool:
+	return OS.has_feature("web_ios") or OS.has_feature("web_android")
 
 
 func _process(_delta: float) -> void:
@@ -58,14 +64,17 @@ func progress() -> float:
 	return 1.0 if _paths.is_empty() else float(_next) / _paths.size()
 
 
-## Every file the list points at, each once: its scenes, UI scenes and all folders.
-static func paths_of(warm_list: ShaderWarmupList) -> Array:
+## Every file the list points at, each once: its scenes, UI scenes and, with folders, all folders.
+static func paths_of(warm_list: ShaderWarmupList, folders := true) -> Array:
 	var paths := []
 	if warm_list == null:
 		return paths
 	var seen := {}
 	var found := Array(warm_list.scenes) + Array(warm_list.ui_scenes) + Array(warm_list.shader_files)
-	for folder in Array(warm_list.preload_folders) + Array(warm_list.scene_folders) + Array(warm_list.shader_folders):
+	var swept: Array = []
+	if folders:
+		swept = Array(warm_list.preload_folders) + Array(warm_list.scene_folders) + Array(warm_list.shader_folders)
+	for folder in swept:
 		found.append_array(ShaderWarmup._files_in(folder, EXTENSIONS))
 	for path: String in found:
 		if not seen.has(path):
