@@ -13,6 +13,11 @@ const BUILD_CANNON := &"build_cannon"
 const BUILD_REST := &"build_rest"
 const LEAVE_TOWN := &"leave_town"
 # Wave 1.
+const VIEW := &"view"
+const VIEW_BACK := &"view_back"
+const LURE_APPROACH := &"lure_approach"
+const LURE := &"lure"
+const LURE_WAIT := &"lure_wait"
 const COUNTDOWN := &"countdown"
 const WATCH_WAVE1 := &"watch_wave1"
 const WAIT_ENEMY := &"wait_enemy"
@@ -29,6 +34,11 @@ const ENTER_TOWN := &"enter_town"
 const BUY_POTIONS := &"buy_potions"
 const BUY_SCROLL := &"buy_scroll"
 const DRINK := &"drink"
+# Practice-only steps, outside the first run's order.
+const DRINK_PAUSE := &"drink_pause"
+const SECOND_DRINK := &"second_drink"
+const USE_KIT := &"use_kit"
+const CLOSE_CARDS := &"close_cards"
 const WATCH_SIEGE := &"watch_siege"
 const DEFEND_OUT := &"defend_out"
 const TAUNT := &"taunt"
@@ -104,6 +114,11 @@ const KEYS := {
 	BUILD_CANNON: [],
 	BUILD_REST: _WALK + [&"slot_highlight_toggle", &"show_ranges"],
 	LEAVE_TOWN: _WALK + [&"interact"],
+	VIEW: _WALK,
+	VIEW_BACK: _WALK,
+	LURE_APPROACH: _WALK,
+	LURE: _WALK + [&"battle_cry"],
+	LURE_WAIT: _WALK,
 	COUNTDOWN: _FIGHT,
 	WATCH_WAVE1: [],
 	WAIT_ENEMY: _FIGHT,
@@ -118,6 +133,10 @@ const KEYS := {
 	BUY_POTIONS: _WALK + [&"interact"],
 	BUY_SCROLL: _WALK + [&"interact"],
 	DRINK: [&"use_potion"],
+	DRINK_PAUSE: [],
+	SECOND_DRINK: [&"use_potion"],
+	USE_KIT: [],
+	CLOSE_CARDS: [],
 	WATCH_SIEGE: [],
 	DEFEND_OUT: _WALK + [&"interact"],
 	TAUNT: _FIGHT + [&"battle_cry"],
@@ -146,8 +165,8 @@ const KEYS := {
 }
 
 ## Steps that only take a click on the place they light.
-const CLICKS_HELD: Array[StringName] = [BUILD_ARROW, BUILD_CANNON, WATCH_WAVE1, CARD_SKILL, CARD_TOWER,
-	WATCH_TOWER, CARD_PASSIVE, CHARACTER, BUY_POTIONS, BUY_SCROLL, DRINK, WATCH_SIEGE, WATCH_WAVE2,
+const CLICKS_HELD: Array[StringName] = [BUILD_ARROW, BUILD_CANNON, VIEW, VIEW_BACK, WATCH_WAVE1, CARD_SKILL, CARD_TOWER,
+	WATCH_TOWER, CARD_PASSIVE, CHARACTER, BUY_POTIONS, BUY_SCROLL, DRINK, DRINK_PAUSE, SECOND_DRINK, USE_KIT, WATCH_SIEGE, WATCH_WAVE2,
 	WALK_TO_GATE, READ_SCROLL, FULL_REPAIR, CARD_RISE, CARD_MORE, SWAP_AGAIN,
 	SPEED_DOWN]
 ## Steps that sell skill cards, in the order of BeginnerData.card_offers; until wave 2 is over the
@@ -156,7 +175,7 @@ const CARD_STEPS: Array[StringName] = [CARD_SKILL, CARD_TOWER, CARD_PASSIVE]
 ## The tower each guided placement takes, on the slots BeginnerStage.guided_slots gives.
 const BUILDS := {BUILD_ARROW: &"arrow", BUILD_CANNON: &"cannon"}
 ## Steps inside the quarter that are not about its stalls: nothing leads to them or opens them.
-const NO_STALLS: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN, DRINK,
+const NO_STALLS: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN, DRINK, DRINK_PAUSE, SECOND_DRINK, USE_KIT,
 	WATCH_SIEGE, DEFEND_OUT, LEAVE_AGAIN]
 ## Steps that only show something; they end by themselves.
 const SCENES: Array[StringName] = [WATCH_WAVE1, WATCH_TOWER, WATCH_SIEGE, WATCH_WAVE2,

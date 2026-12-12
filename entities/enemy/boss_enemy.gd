@@ -19,6 +19,8 @@ var max_core_hp: int = 900
 var phase_broken: bool = false
 ## True for the waves in GameConfig.armorless_boss_waves: the boss starts with its core bare.
 var armorless: bool = false
+## The combat lesson has a full core without an armor layer.
+var practice_boss := false
 var is_enraged: bool = false
 
 ## Breaks ties between close scores; seeded from the run so a replay makes the same choices.
@@ -198,10 +200,11 @@ func _init_boss_stats() -> void:
 	if boss_data != null:
 		max_armor_hp = boss_data.get_scaled_armor_hp(wave_hp_mult)
 		max_core_hp = boss_data.get_scaled_core_hp(wave_hp_mult)
-		armorless = GameConfig.armorless_boss_waves.has(spawn_wave)
+		armorless = practice_boss or GameConfig.armorless_boss_waves.has(spawn_wave)
 		if armorless:
 			# The armour's share of health moves to the core as it is.
-			max_core_hp += max_armor_hp
+			if not practice_boss:
+				max_core_hp += max_armor_hp
 			max_armor_hp = 0
 			phase_broken = true
 			current_phase = Enums.BossPhase.EXPOSED

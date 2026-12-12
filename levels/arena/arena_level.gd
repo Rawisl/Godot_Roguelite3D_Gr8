@@ -41,6 +41,7 @@ func _ready() -> void:
 			node.free()
 	# The fortress entity keeps its hit box but the arena model is what you see.
 	(%Fortress.get_node(^"Model") as Node3D).visible = false
+	_arena.get_node(^"Fortress").add_to_group(&"fortress_model")
 	var slots := %Slots
 	for i in WALL_PADS.size():
 		var slot := slots.get_node("W%d" % (i + 1)) as Node3D

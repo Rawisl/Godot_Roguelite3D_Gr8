@@ -29,6 +29,7 @@ const TOWER_MIDDLE := 2.5
 @export var marks: BeginnerMarks
 
 var data: BeginnerData
+var lure_struck := false
 var siege_units: Array[Enemy] = []
 ## Siege units told to fight back; one swing may cut several at once.
 var _turned: Array[Enemy] = []
@@ -363,7 +364,10 @@ func teach_swap(way: StringName) -> void:
 	if swap == null:
 		return
 	swap.only_way = way
-	if way != &"":
+	if way == WeaponSwap.WAY_TAP:
+		# The run has already switched back. Combat practice leaves the new sword in hand.
+		run_state.clear_weapon_swap_cooldown()
+	elif way == WeaponSwap.WAY_WHEEL:
 		run_state.reset_weapon_change()
 
 
@@ -420,12 +424,36 @@ func play_siege() -> bool:
 
 ## Outside the wave: not counted by it, no reward. In PREP the Fortress takes nothing from them, so
 ## it only loses what play_siege takes.
-func _spawn_siege(target: Fortress) -> void:
+func start_lure() -> void:
+	freeze_towers()
+	ready_battle_cry()
+	hero_health().invulnerable = true
+	lure_struck = false
+	fortress().struck.connect(_on_wall_struck)
+	_spawn_siege(fortress(), true)
+
+
+func _on_wall_struck(source: Node) -> void:
+	if source in siege_units:
+		lure_struck = true
+
+
+func finish_lure() -> void:
+	var wall := fortress()
+	if wall != null and wall.struck.is_connected(_on_wall_struck):
+		wall.struck.disconnect(_on_wall_struck)
+	dismiss_siege()
+	hero_health().invulnerable = false
+	ready_battle_cry()
+	unfreeze()
+
+
+func _spawn_siege(target: Fortress, lure := false) -> void:
 	var scene := wave_manager.get_enemy_scene(data.siege_enemy)
 	if scene == null:
 		return
 	var out := target.global_basis.x.normalized()
-	for i in data.siege_count:
+	for i in (3 if lure else data.siege_count):
 		var unit := scene.instantiate() as Enemy
 		unit.besieging = true
 		wave_manager.apply_wave_scale_to(unit, 1)
@@ -435,7 +463,10 @@ func _spawn_siege(target: Fortress) -> void:
 		unit.is_in_spawn_zone = false
 		unit.health.min_hp = 1
 		target.claim_melee_slot(unit)
-		unit.global_position = target.get_melee_slot_position(unit) + out * SIEGE_RUN_UP
+		if lure:
+			unit.global_position = commander().global_position + out * 3.0 + target.global_basis.z.normalized() * (i - 1) * 1.5
+		else:
+			unit.global_position = target.get_melee_slot_position(unit) + out * SIEGE_RUN_UP
 		unit.change_state(Enums.EnemyState.ADVANCE)
 		siege_units.append(unit)
 		EventBus.enemy_spawned.emit(unit)
@@ -513,14 +544,18 @@ func stop_scene() -> void:
 		(commander().get(&"_cmd_input") as CommanderInput).guided_move = Vector2.ZERO
 
 
-func clear_all() -> void:
-	stop_scene()
+func dismiss_siege() -> void:
 	for unit in living_siege():
 		if fortress() != null:
 			fortress().release_melee_slot(unit)
 		unit.queue_free()
 	siege_units.clear()
 	_turned.clear()
+
+
+func clear_all() -> void:
+	stop_scene()
+	dismiss_siege()
 	unfreeze()
 	if builds() != null:
 		builds().clear_guided_placement()

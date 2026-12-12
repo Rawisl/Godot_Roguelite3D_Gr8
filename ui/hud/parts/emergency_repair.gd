@@ -72,6 +72,21 @@ var _shake_tween: Tween
 @onready var _hint: PanelContainer = %Hint
 @onready var _hint_rows: VBoxContainer = %HintRows
 
+@onready var _original_icon := _face.texture
+var _using_kit := false
+
+
+func show_practice_kit(enabled: bool) -> void:
+	_using_kit = enabled
+	_face.texture = TownStallPanel.ITEM_ICONS[TownSupplies.FULL_REPAIR] if enabled else _original_icon
+	_marks.visible = not enabled
+	_fan.visible = not enabled
+	if enabled:
+		_face.modulate = Color.WHITE
+		_hint.hide()
+		_cooldown.hide()
+
+
 func _ready() -> void:
 	_fan.draw.connect(_draw_fan)
 	_marks.draw.connect(_draw_marks)
@@ -90,6 +105,8 @@ func _ready() -> void:
 	EventBus.pause_changed.connect(_on_pause_changed)
 
 func _process(_delta: float) -> void:
+	if _using_kit:
+		return
 	var left := cooldown_left()
 	if _cooling and left <= 0.0:
 		_flash()
@@ -192,6 +209,11 @@ func _reset() -> void:
 	_hint_until = 0.0
 
 func _on_pressed() -> void:
+	if _using_kit:
+		var guide := BeginnerRun.find(get_tree())
+		if guide != null and guide.step == BeginnerSteps.USE_KIT and not TimeManager.is_paused:
+			guide.stage.supplies().use_practice_kit()
+		return
 	if not missing_reasons().is_empty():
 		_refuse()
 	# Same path as the key, so the repair side runs its own checks.

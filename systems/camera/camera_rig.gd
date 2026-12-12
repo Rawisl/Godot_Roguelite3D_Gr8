@@ -965,6 +965,10 @@ func _wants_captured_cursor() -> bool:
 		return false
 	if _has_selection():
 		return false
+	# The drawer may already be open when the player switches to chase view.
+	var drawer := get_tree().get_first_node_in_group(&"reward_drawer") as RewardTray
+	if drawer != null and drawer.opened and drawer.tray.is_visible_in_tree():
+		return false
 	return not Input.is_physical_key_pressed(free_cursor_key)
 
 

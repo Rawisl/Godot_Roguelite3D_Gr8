@@ -186,7 +186,7 @@ func _build_swap_layer() -> void:
 
 ## A click outside the open drawer closes it; while the swap choice is up its own catcher decides.
 func _input(event: InputEvent) -> void:
-	if not opened or not tray.is_visible_in_tree() or _picking >= 0 or _swap_index >= 0:
+	if TimeManager.is_paused or not opened or not tray.is_visible_in_tree() or _picking >= 0 or _swap_index >= 0:
 		return
 	var press := event as InputEventMouseButton
 	if press == null or not press.pressed or press.button_index != MOUSE_BUTTON_LEFT:

@@ -73,11 +73,13 @@ func _ready() -> void:
 	add_child(_guide_arrow)
 	_run.step_changed.connect(_on_beginner_step)
 	_run.gate_tried.connect(_light_again)
+	if _run.practice == &"trade":
+		EventBus.potion_used.connect(_light_again)
 	character_panel.visibility_changed.connect(_on_character_panel)
 
 
 func _process(delta: float) -> void:
-	visible = _run.is_active() and not TimeManager.is_paused
+	visible = _run.is_active() and not TimeManager.is_paused and _run.step != BeginnerSteps.DRINK_PAUSE
 	var shapes := _lit
 	find_places()
 	_has_target = visible and not _lit.is_empty()
@@ -117,6 +119,10 @@ func _is_frame_due() -> bool:
 		_place = place
 		_light_again()
 	var since := TimeManager.pausable_real_time - _place_at
+	if _run.step == BeginnerSteps.LURE:
+		return fmod(since, frame_time + 1.0) < frame_time
+	if not _run.practice.is_empty() and _run.step in [BeginnerSteps.DRINK, BeginnerSteps.SECOND_DRINK, BeginnerSteps.USE_KIT, BeginnerSteps.COUNTDOWN]:
+		return true
 	return fmod(since, frame_time + frame_pause) < frame_time
 
 
@@ -228,6 +234,11 @@ func find_places() -> void:
 			_light_slot()
 		BeginnerSteps.DASH:
 			_light_swing()
+			if _run.practice == &"combat" and PhoneInput.enabled:
+				var controls := get_parent().get_node_or_null(^"PhoneControls") as Control
+				if controls != null:
+					var rect: Rect2 = controls.call(&"dash_rect")
+					_light_circle(rect.get_center(), rect.size.x * 0.5)
 		BeginnerSteps.CARD_SKILL, BeginnerSteps.CARD_TOWER, BeginnerSteps.CARD_PASSIVE:
 			_light_cards()
 		BeginnerSteps.CHARACTER:
@@ -237,9 +248,29 @@ func find_places() -> void:
 				_light_plate()
 		BeginnerSteps.BUY_POTIONS, BeginnerSteps.BUY_SCROLL, BeginnerSteps.FULL_REPAIR:
 			_light_shop()
-		BeginnerSteps.DRINK:
-			_light_cell(supplies_bar.get_slot(TownSupplies.POTION))
+		BeginnerSteps.DRINK, BeginnerSteps.SECOND_DRINK:
+			var potion := supplies_bar.get_slot(TownSupplies.POTION)
+			_light_cell(potion)
+			if _run.practice == &"trade":
+				_buys_from = Vector2.UP
+				_buys.append(_rect_of(potion))
 			_light_hp_bar()
+		BeginnerSteps.USE_KIT:
+			_light_cell(fortress_repair)
+			_light_fortress_bar()
+			_buys_from = Vector2.DOWN
+			_buys.append(_rect_of(fortress_repair))
+			_clicks.append(_rect_of(fortress_repair))
+		BeginnerSteps.LURE:
+			_light_cell(get_parent().get_node(^"BattleCryCell") as Control)
+		BeginnerSteps.COUNTDOWN:
+			if _run.practice == &"combat":
+				_light_cell(start_button)
+				_buys_from = Vector2.DOWN
+				_buys.append(_rect_of(start_button))
+		BeginnerSteps.CAST:
+			if PhoneInput.enabled and _run.practice == &"skills" and active_slots.get_child_count() > 0:
+				_light_cell(active_slots.get_child(0) as Control)
 		BeginnerSteps.REPAIR:
 			_light_cell(fortress_repair)
 			_light_fortress_bar()
@@ -294,6 +325,12 @@ func _light_swing() -> void:
 		_light_circle((_hero_on_canvas() + _on_canvas(striker.global_position + Vector3.UP * commander_lift)) * 0.5, freeze_radius)
 
 
+func _show_affordable_cards() -> void:
+	if not _run.practice.is_empty():
+		reward_pick.call(&"hop_again")
+	reward_pick.call(&"show_payable")
+
+
 ## The drawer's tab while it is shut, then each card that can be taken and the reroll while it works.
 func _light_cards() -> void:
 	if not bool(reward_pick.get(&"opened")):
@@ -316,7 +353,7 @@ func _light_risen_cards() -> void:
 	var to_canvas := get_global_transform().affine_inverse()
 	for rect: Rect2 in reward_pick.call(&"risen_rects"):
 		_light_rect(to_canvas * rect, 8.0)
-	if _lit.is_empty():
+	if _lit.is_empty() and _run.practice != &"combat":
 		_light_tab()
 	# Nothing can be clicked yet.
 	_clicks.append(Rect2())
@@ -377,6 +414,13 @@ func _light_smithy() -> void:
 ## Each arrow lies beside its button and breathes toward it, like the one that shows the way.
 func _draw_buy_arrows() -> void:
 	var push := sin(TimeManager.real_time * 4.0) * 6.0
+	var stall := _run.market_target()
+	if stall != TownArea.STALL_NONE and not _shown(shop_panel) and not _shown(smithy_panel):
+		var front := stall_prompt.stall_front(stall)
+		var camera := get_viewport().get_camera_3d()
+		if front.is_finite() and camera != null and TownMarkers.on_screen(camera, front, 0.0):
+			var tip := _on_canvas(front) + Vector2.UP * (18.0 + push)
+			TownArrow.draw_head(_arrows, tip, Vector2.DOWN, buy_arrow_length * 1.5, guide_color, _guide_arrow.outline)
 	for button in _buys:
 		var tip := button.get_center() + _buys_from * (button.size * 0.5 + Vector2.ONE * (buy_arrow_gap - push))
 		TownArrow.draw_head(_arrows, tip, -_buys_from, buy_arrow_length, guide_color, _guide_arrow.outline)
@@ -413,16 +457,25 @@ func _on_character_panel() -> void:
 ## The drawer has done its part once a tower is raised or the last card is taken, the shop once
 ## everything is bought, and a window left open would hide what comes next.
 func _on_beginner_step(step: StringName) -> void:
+	if _run.practice == &"trade":
+		fortress_repair.call(&"show_practice_kit", step == BeginnerSteps.USE_KIT)
+		if _run.market_target() != TownArea.STALL_SHOP:
+			shop_panel.hide()
+		if _run.market_target() != TownArea.STALL_SMITHY:
+			smithy_panel.hide()
 	stall_prompt.visible = not BeginnerSteps.NO_STALLS.has(step)
 	reward_pick.call(&"refresh")
 	match step:
 		BeginnerSteps.WATCH_TOWER, BeginnerSteps.CHARACTER, BeginnerSteps.WHEEL_SWAP:
 			reward_pick.call(&"collapse")
 		BeginnerSteps.CARD_RISE:
-			reward_pick.call(&"show_payable")
+			_show_affordable_cards()
 		BeginnerSteps.FREE, BeginnerSteps.OFF:
 			# The fight moves again: the cards would hide it.
 			if _step_before in BeginnerSteps.ASIDES:
+				reward_pick.call(&"collapse")
+		BeginnerSteps.CAST:
+			if _run.practice == &"skills":
 				reward_pick.call(&"collapse")
 		BeginnerSteps.DRINK, BeginnerSteps.LEAVE_AGAIN:
 			shop_panel.hide()

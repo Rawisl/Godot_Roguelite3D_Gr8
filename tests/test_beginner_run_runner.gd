@@ -54,6 +54,7 @@ func _ready() -> void:
 	await test_order_to_the_repair()
 	await test_guided_towers()
 	await test_countdown()
+	await test_drawer_in_chase_view()
 	await test_frozen_swing()
 	await test_dodge_before_its_lesson()
 	await test_cards()
@@ -89,6 +90,7 @@ func _ready() -> void:
 	await test_hint_card()
 	await test_run_ends_during_the_siege()
 	await test_menu_for_a_new_account()
+	await test_chapter_replays()
 
 	data.wave1_glide = lengths[0]
 	data.wave2_glide = lengths[1]
@@ -115,7 +117,7 @@ func assert_true(cond: bool, test_name: String) -> void:
 
 
 #region Playing the run
-func _open(beginner := true) -> void:
+func _open(beginner := true, keep_cards := false) -> void:
 	_steps.clear()
 	TimeManager.reset()
 	SaveManager.set_repository(MemorySaveRepository.new())
@@ -139,7 +141,15 @@ func _open(beginner := true) -> void:
 	_hero = get_tree().get_first_node_in_group(&"commander")
 	_steps.append(_run.step)
 	_run.step_changed.connect(func(step: StringName) -> void: _steps.append(step))
+	if keep_cards:
+		return
 	# Its card pauses the fight too.
+	var action := get_tree().current_scene.find_child("FirstAction", true, false) as CenterCard
+	if action.visible:
+		action.close()
+	action.visibility_changed.connect(func() -> void:
+		if action.visible:
+			action.close.call_deferred())
 	var loot := get_tree().current_scene.find_child("BeginnerLoot", true, false) as CenterCard
 	loot.visibility_changed.connect(func() -> void:
 		if loot.visible:
@@ -220,6 +230,13 @@ func _press(command: StringName) -> void:
 func _play(step: StringName) -> void:
 	var bag: TownSupplies = _hero.town_supplies
 	match step:
+		S.VIEW, S.VIEW_BACK:
+			var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
+			for down: bool in [true, false]:
+				var key := InputEventKey.new()
+				key.physical_keycode = rig.view_toggle_key
+				key.pressed = down
+				get_viewport().push_input(key, true)
 		S.MOVE:
 			_hero.global_position += Vector3(0.0, 0.0, _run.data.move_distance + 0.5)
 		S.BUILD_ARROW, S.BUILD_CANNON:
@@ -296,6 +313,8 @@ func test_order_to_the_repair() -> void:
 	assert_true(not _pointer().stall_prompt.visible, "Nothing leads to the market yet")
 	assert_true(clocks.size() == 1 and clocks[0]._shown == 0, "No countdown shows while it is held")
 	assert_true(await _play_to(S.FREE), "Every step can be done")
+	var guide := get_tree().current_scene.find_child("FirstAction", true, false) as FirstAction
+	assert_true(guide._seen.keys() == [S.VIEW] and S.VIEW not in _steps and S.VIEW_BACK not in _steps, "Only the optional camera tip appears, with no required camera steps")
 	assert_true(_steps == S.ORDER.slice(0, S.ORDER.find(S.FREE) + 1), "They came in order, each once: %s" % [_steps])
 	assert_true(_hero.health.min_hp == 0 and _hero.health.max_hit == 0 and _run.stage.fortress().health.min_hp == 0, "On their own, the commander and the Fortress can be lost")
 	assert_true(get_tree().current_scene.find_children("*", "HandPointer", true, false).all(func(hand: HandPointer) -> bool: return not hand.visible), "No hand points at anything")
@@ -336,15 +355,44 @@ func test_guided_towers() -> void:
 func test_countdown() -> void:
 	print("\n[CASE] test_countdown")
 	RunLoader.beginner_data().first_wave_countdown = 5.0
-	await _open()
+	await _open(true, true)
+	var hint := get_tree().current_scene.find_child("BeginnerHint", true, false) as BeginnerHint
+	var guide := get_tree().current_scene.find_child("FirstAction", true, false) as FirstAction
+	assert_true(hint._where.is_visible_in_tree() and hint._dots.is_visible_in_tree() and not guide.visible, "The real run starts with instructions and chapter progress on the left")
 	await _play_to(S.COUNTDOWN)
+	assert_true(guide.visible and guide._emphasis.get_parsed_text().contains(TutorialHint.cap_text(&"view_toggle")), "One camera tip on leaving town")
+	guide.close()
 	assert_true(_wm.wave_state == Enums.WaveState.PREP and _wm.wave_timer > 4.0 and _wm.wave_timer <= 5.0, "Five seconds are counted outside the gate")
 	var left := _wm.wave_timer
+	await _wait_unpaused(0.6)
+	_play(S.VIEW)
+	await _wait_unpaused(3.2)
+	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
+	assert_true(rig.is_third_person() and not guide.visible and _run.step == S.COUNTDOWN, "The chosen view stays in the main run without another prompt")
 	assert_true(await _until(func() -> bool: return _wm.wave_state == Enums.WaveState.COMBAT, 7.0) and left > 4.0, "Then wave 1 starts by itself")
 	await _frames(2)
 	assert_true(_run.step == S.WATCH_WAVE1, "And the view goes to it")
 	await _close()
 	RunLoader.beginner_data().first_wave_countdown = 0.3
+
+
+func test_drawer_in_chase_view() -> void:
+	print("\n[CASE] test_drawer_in_chase_view")
+	await _open(false, true)
+	var drawer := _pointer().reward_pick as RewardTray
+	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
+	drawer._toggle(true)
+	await _frames(3)
+	_play(S.VIEW)
+	await _frames(3)
+	assert_true(drawer.opened and rig.is_third_person() and not rig.is_cursor_captured(), "Changing view with skills open leaves the cursor free")
+	drawer.tab.pressed.emit()
+	await _frames(3)
+	assert_true(not drawer.opened and rig.is_third_person() and rig.is_cursor_captured(), "Closing the skills drawer recaptures the cursor")
+	drawer.tab.pressed.emit()
+	await _frames(3)
+	assert_true(drawer.opened and not rig.is_cursor_captured(), "Reopening the drawer in chase view frees the cursor")
+	await _close()
 
 
 func test_frozen_swing() -> void:
@@ -740,7 +788,7 @@ func _check_weapon_lesson(how: String) -> void:
 		pass
 	await _frames(2)
 	assert_true(_run.step == S.CALL_WAVE and is_equal_approx(snappedf(_wm.wave_timer, 1.0), 45.0), "%s: mended, 45 free seconds are left" % how)
-	await _until(func() -> bool: return false, 1.0)
+	await _wait_unpaused(1.0)
 	assert_true(_pointer()._buys.size() == 1 and (_pointer().start_button as Button).visible and not _run.holds_clicks(), "%s: an arrow points at the button that calls the next wave" % how)
 	assert_true(await _until(func() -> bool: return not _run.is_active(), 4.0) and _wm.current_wave == 5 and _wm.wave_timer > 40.0, "%s: for three seconds, pressed or not" % how)
 
@@ -832,7 +880,7 @@ func test_boss_armor_card() -> void:
 	await _start_boss_fight()
 	GameConfig.armorless_boss_waves = bare
 	card = get_tree().current_scene.find_child("BossArmorIntro", true, false) as BossArmorIntro
-	await _until(func() -> bool: return false, 1.5)
+	await _wait_unpaused(1.5)
 	assert_true(not card.visible, "The fight goes on for two seconds first")
 	assert_true(await _until(func() -> bool: return card.visible, 4.0) and TimeManager.is_paused, "Then the card stops the fight")
 	var resisted: Enums.DamageType = (_boss().data as BossData).resisted_types[0]
@@ -1036,9 +1084,15 @@ func _fall() -> void:
 func _check_first_fall(how: String) -> void:
 	var revive: CommanderRevive = _hero.revive_state
 	assert_true(await _until(func() -> bool: return _run.overlay == S.REVIVE_PICK, 6.0), "%s: the buffs are explained" % how)
+	# The notice can pause the tree between the guide and the revive component's ticks.
+	# Measure from the first live tick, comparing the two clocks over the same frames.
+	var initial := revive.countdown_left
+	await _until(func() -> bool: return revive.countdown_left < initial)
 	var left := revive.countdown_left
-	await _until(func() -> bool: return false, 0.5)
-	assert_true(left > 5.5 and revive.counting and is_equal_approx(snappedf(left - revive.countdown_left, 0.1), 0.5), "%s: six seconds to pick, counted in real time" % how)
+	var started := TimeManager.pausable_real_time
+	await _wait_unpaused(0.5)
+	var elapsed := TimeManager.pausable_real_time - started
+	assert_true(initial > 5.5 and revive.counting and elapsed >= 0.49 and is_equal_approx(left - revive.countdown_left, elapsed), "%s: six seconds to pick, counted in real time" % how)
 	assert_true(is_equal_approx(Engine.time_scale, 0.5), "%s: over a fight at half speed" % how)
 	EventBus.revive_buff_pick_requested.emit(CommanderRevive.BUFF_NORMAL)
 	assert_true(await _until(func() -> bool: return not revive.counting, 6.0), "%s: it ends with the picked buff" % how)
@@ -1131,6 +1185,12 @@ func _pointer() -> BeginnerPointer:
 	return get_tree().current_scene.find_child("BeginnerPointer", true, false) as BeginnerPointer
 
 
+# Match the tutorial clock, including when the test runs with --fixed-fps.
+func _wait_unpaused(seconds: float) -> void:
+	var until := TimeManager.pausable_real_time + seconds
+	await _until(func() -> bool: return TimeManager.pausable_real_time >= until)
+
+
 func test_every_click_step_has_a_place() -> void:
 	print("\n[CASE] test_every_click_step_has_a_place")
 	await _open()
@@ -1139,14 +1199,14 @@ func test_every_click_step_has_a_place() -> void:
 	for step: StringName in [S.BUILD_ARROW, S.BUILD_CANNON, S.CARD_SKILL, S.CARD_TOWER, S.CARD_PASSIVE, S.CHARACTER, S.BUY_POTIONS, S.DRINK]:
 		await _play_to(step)
 		if S.CARD_STEPS.has(step) and not drawer.get(&"opened"):
-			await _until(func() -> bool: return false, 1.0)
+			await _wait_unpaused(1.0)
 			assert_true(pointer._lit[0].box.has_point((drawer.get(&"tab") as Control).get_global_rect().get_center()), "%s: first the drawer's tab is lit" % step)
 			(drawer.get(&"tab") as Button).pressed.emit()
 		if step == S.BUY_POTIONS:
 			_hero.global_position = TownArea.find(get_tree()).shop_point.global_position
 			await _frames(3)
 			EventBus.town_stall_requested.emit(TownArea.STALL_SHOP)
-		await _until(func() -> bool: return false, 1.2)
+		await _wait_unpaused(1.2)
 		assert_true(pointer._has_target and pointer._strength == 1.0, "%s: its place is lit and the rest dims" % step)
 		assert_true(pointer._has_point(Vector2(5.0, 700.0)), "%s: the rest of the screen takes no click" % step)
 		if step == S.CARD_SKILL:
@@ -1162,14 +1222,16 @@ func test_light_comes_in_turns() -> void:
 	var pointer := _pointer()
 	pointer.frame_pause = 2.0
 	await _play_to(S.BUILD_ARROW)
-	await _until(func() -> bool: return false, 1.2)
+	await _wait_unpaused(1.2)
 	assert_true(pointer._strength == 1.0, "The place is lit at first")
-	await _until(func() -> bool: return false, 2.0)
+	await _wait_unpaused(2.0)
 	assert_true(pointer._strength == 0.0 and pointer._has_target, "After 2 seconds the light goes")
 	assert_true(pointer._has_point(Vector2(5.0, 700.0)), "The wrong clicks are still held back")
-	await _until(func() -> bool: return false, 1.4)
+	await _wait_unpaused(1.4)
 	assert_true(pointer._strength == 1.0, "Not done after the pause, it comes back")
-	assert_true((load("res://ui/hud/hud.tscn") as PackedScene).instantiate().find_child("BeginnerPointer").frame_pause == 5.0, "The pause is 5 seconds")
+	var hud := (load("res://ui/hud/hud.tscn") as PackedScene).instantiate()
+	assert_true(hud.find_child("BeginnerPointer").frame_pause == 5.0, "The pause is 5 seconds")
+	hud.free()
 	await _close()
 
 
@@ -1202,20 +1264,384 @@ func test_menu_for_a_new_account() -> void:
 	print("\n[CASE] test_menu_for_a_new_account")
 	SaveManager.set_repository(MemorySaveRepository.new())
 	SaveManager.load_save()
+	# Do not carry hover or navigation from the previous run into a fresh account.
+	RunLoader.open_lessons = false
+	GameState.open_shop_in_menu = false
+	get_viewport().push_input(InputEventMouseMotion.new(), true)
 	GameState.current = GameState.AppState.MAIN_MENU
 	get_tree().change_scene_to_file("res://ui/screens/main_menu.tscn")
 	await _until(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.is_node_ready())
 	await _frames(5)
 	var menu := get_tree().current_scene
 	assert_true(not menu._play.disabled and menu._play.has_focus(), "Play is open and first")
-	assert_true(menu._hand.get_parent() == menu._play and menu._hand.is_processing(), "The hand points at it")
+	assert_true(menu._play.get_children().all(func(child: Node) -> bool: return not child is HandPointer), "Play has no pointer")
 	assert_true(menu._rows.all(func(row: Button) -> bool: return not row.disabled), "Every row can be opened")
 	menu._open_lessons()
 	await _frames(3)
 	var cards: Array = menu._board._cards
-	assert_true(not cards[0].disabled and cards.slice(1).all(func(card: Button) -> bool: return card.disabled), "The lesson board is as it was: lesson 1 first")
-	SaveManager.mark_beginner_done()
-	menu._point_at_play()
-	assert_true(not menu._hand.is_processing(), "The hand goes once the beginner run is done")
+	assert_true(cards.size() == 4 and not cards[0].disabled and not cards[1].disabled, "Market and skills open first")
+	assert_true(cards[2].disabled and cards[3].disabled and cards[3].get_node("%Title").text == "???", "Combat is locked and Hazard is secret")
+	SaveManager.mark_lesson_done(&"skills")
+	assert_true(RunLoader.practice_lock(&"combat") == &"" and RunLoader.practice_lock(&"hazard") != &"", "Only combat unlocks")
+	SaveManager.mark_guide_page_seen(HazardIntro.SEEN_KEY)
+	assert_true(RunLoader.practice_lock(&"hazard") == &"", "The room unlocks its chapter")
 	await _close()
 #endregion
+
+
+func _open_practice_stall(stall: StringName) -> void:
+	var prompt := _pointer().stall_prompt
+	_hero.global_position = TownArea.find(get_tree()).get_stall_point(stall).global_position
+	await _until(func() -> bool: return prompt.can_interact(), 2.0)
+	await _frames(8)
+	var viewport := prompt.get_viewport()
+	var key := TownMarkers.interact_key(TownStallPrompt.ACTION)
+	if PhoneInput.enabled:
+		assert_true(prompt.can_interact() and not prompt._text.text.contains("[%s]" % key), "Touch hint replaces the keyboard prompt")
+		var touch := InputEventScreenTouch.new()
+		touch.position = prompt.tap_rect().get_center()
+		touch.pressed = true
+		viewport.push_input(touch, true)
+		touch.pressed = false
+		viewport.push_input(touch, true)
+	else:
+		assert_true(prompt.can_interact() and prompt._text.text.contains("[%s]" % key), "The nearby stall shows the interact key")
+		_send_action(TownStallPrompt.ACTION)
+	await _frames(3)
+	var panel := _pointer().shop_panel if stall == TownArea.STALL_SHOP else _pointer().smithy_panel
+	assert_true(panel.visible, "The nearby interaction opens %s" % stall)
+	if not panel.visible:
+		EventBus.town_stall_requested.emit(stall)
+
+
+func _swap_input(down: bool, point: Vector2) -> void:
+	if PhoneInput.enabled:
+		var touch := InputEventScreenTouch.new()
+		touch.position = point
+		touch.pressed = down
+		get_viewport().push_input(touch, true)
+	else:
+		var key := InputEventAction.new()
+		key.action = &"weapon_swap"
+		key.pressed = down
+		get_viewport().push_input(key, true)
+
+
+func _practice_swap(held: bool) -> void:
+	var cell := _pointer().weapon_cell as Control
+	var point := cell.get_global_transform_with_canvas() * (cell.size * 0.5)
+	_swap_input(true, point)
+	if held:
+		var wheel := get_tree().current_scene.find_child("WeaponWheel", true, false) as WeaponWheel
+		await _wait_unpaused(GameConfig.weapon_wheel_hold + 0.1)
+		assert_true(wheel.visible and wheel.ids.has(_run.get_boss_weapon()), "Hold opens a populated wheel")
+		var target := wheel.sector_center(wheel.ids.find(_run.get_boss_weapon()))
+		if PhoneInput.enabled:
+			var controls := get_tree().current_scene.find_child("PhoneControls", true, false) as Control
+			var drag := InputEventScreenDrag.new()
+			var direction := (target - wheel.size * 0.5).normalized()
+			point += controls.get_global_transform_with_canvas().basis_xform(direction * 75.0 * float(controls.get(&"_factor")))
+			drag.position = point
+			assert_true(get_viewport().get_visible_rect().has_point(point), "Wheel selection is in reach on screen")
+			get_viewport().push_input(drag, true)
+		else:
+			wheel.pointer = func() -> Vector2: return target
+	_swap_input(false, point)
+
+
+func test_chapter_replays() -> void:
+	print("\n[CASE] test_chapter_replays")
+	var log_was_opened := UpdateLog.auto_opened_this_launch
+	UpdateLog.auto_opened_this_launch = true
+	for chapter: StringName in RunLoader.PRACTICE:
+		RunLoader.lesson = chapter
+		await _open(false, true)
+		assert_true(_rs.is_tutorial and _run.practice == chapter, "%s is separate from scored runs" % chapter)
+		var guide := get_tree().current_scene.find_child("FirstAction", true, false) as FirstAction
+		var tray := _pointer().reward_pick
+		var bag: TownSupplies = _hero.town_supplies
+		var seen: Array[StringName] = []
+		var first_drink := INF
+		var lure_end := INF
+		var preview_at := INF
+		var wheel_at := INF
+		var swapped_at := INF
+		var boss_fell_at := INF
+		var taunted := false
+		var cast_at := INF
+		var trial := _wm.hazard_trial
+		var started := false
+		var armed := false
+		var fell := false
+		var hazard_intro := get_tree().current_scene.find_child("HazardIntro") as HazardIntro
+		var stop := Time.get_ticks_msec() + 65000
+		while _run.notice != &"done" and Time.get_ticks_msec() < stop:
+			await _frames(3)
+			if _run.notice == &"done":
+				break
+			if guide.visible:
+				var title := StringName(guide.get_node(^"%Title").text)
+				if not seen.has(title):
+					seen.append(title)
+					print("  CARD ", title)
+				assert_true(not guide.get_node(^"%Kicker").visible or title in [tr("practice.normal"), tr("practice.elite"), tr("practice.boss")], "No guide heading on %s" % title)
+				assert_true(not guide._lead.text.contains("  ·  "), "No hotkey footer on %s" % title)
+				if _run.step == S.CARD_MORE:
+					assert_true(chapter == &"skills" and guide._preview.get_child_count() == 3, "Three preview cards in the skills lesson only")
+				if _run.step in [S.VIEW, S.DASH]:
+					assert_true(guide._emphasis.visible != PhoneInput.enabled, "Only desktop shows the highlighted shortcut")
+					if not PhoneInput.enabled:
+						var cap := TutorialHint.cap_text(&"view_toggle" if _run.step == S.VIEW else &"dodge")
+						assert_true(guide._emphasis.get_parsed_text().contains(cap) and not guide._emphasis.get_parsed_text().contains("{key}"), "Keyboard action names the real key")
+				if _run.notice == &"sword":
+					assert_true(_hero.town_state.in_town and bag.scrolls == 0 and _rs.is_weapon_broken(&"burn"), "Scroll leads to the broken sword")
+				if _run.notice == &"mithril":
+					assert_true(_run.stage.fortress().is_full() and not bag.kit_ready, "The player used full repair before Mithril")
+				if _run.step == S.SWAP_AGAIN:
+					assert_true(title == tr("practice.swap.title") and guide._lead.text.contains("\n"), "Replacement instructions have a title and two lines")
+				if _run.step in [S.WHEEL_SWAP, S.TAP_SWAP]:
+					if _run.step == S.TAP_SWAP:
+						var elapsed := TimeManager.pausable_real_time - wheel_at
+						assert_true(elapsed >= 1.0 and elapsed < 1.25, "Quick swap appears a second after the wheel closes")
+					var prefix := "practice.wheel" if _run.step == S.WHEEL_SWAP else "practice.quick_swap"
+					assert_true(title == tr(prefix + ".title"), "Weapon lesson title matches the action")
+					if PhoneInput.enabled:
+						assert_true(not guide._emphasis.visible and guide._lead.text == tr(prefix + ".phone"), "Touch prompt without keyboard controls")
+					else:
+						var phrase := tr(prefix + ".key").format({"key": TutorialHint.cap_text(&"weapon_swap")})
+						assert_true(guide._emphasis.visible and guide._emphasis.text.contains("[outline_color=black][color=#ff4444]%s[/color]" % phrase), "The full swap instruction is red with a black outline")
+				if _run.notice == &"new_weapon":
+					assert_true(guide._lead.text.begins_with("“%s”" % tr("weapon.burn.name")), "No duplicate sword prefix")
+					assert_true(seen.has(tr("practice.stock.title")) and guide._lead.text.contains(tr("weapon.burn.name")) and _wm.clock_held, "Sword follows supplies with the next wave held")
+				var paid := _run.notice in [&"gold", &"afford"]
+				guide.close()
+				if paid:
+					assert_true(tray.get("reduced_motion") or tray.call(&"risen_rects").size() == 3, "All three affordable cards rise")
+				continue
+			if hazard_intro.visible:
+				hazard_intro.home = null
+				hazard_intro.close()
+				continue
+			if TimeManager.is_paused:
+				continue
+			match _run.step:
+				S.BUY_POTIONS, S.BUY_SCROLL, S.FULL_REPAIR:
+					if not _pointer().shop_panel.visible:
+						EventBus.town_stall_requested.emit(TownArea.STALL_SMITHY)
+						assert_true(not _pointer().smithy_panel.visible, "Wrong stall is blocked")
+						await _open_practice_stall(TownArea.STALL_SHOP)
+						_pointer().shop_panel.call(&"_try_close")
+						assert_true(_pointer().shop_panel.visible, "Purchase window stays up")
+					for item in TownSupplies.ITEMS:
+						if _run.needs(item) > 0:
+							var buy := _pointer().shop_panel.call(&"get_button", item, &"Buy") as Button
+							assert_true(buy != null and buy.is_visible_in_tree() and not buy.disabled, "Can buy %s" % item)
+							buy.pressed.emit()
+				S.SMITHY:
+					EventBus.town_stall_requested.emit(TownArea.STALL_SHOP)
+					assert_true(not _pointer().shop_panel.visible, "Shop is blocked during repairs")
+					await _open_practice_stall(TownArea.STALL_SMITHY)
+					await _frames(2)
+					var repair := _pointer().smithy_panel.call(&"get_button", _run.get_boss_weapon(), &"RepairFull") as Button
+					assert_true(repair != null and repair.is_visible_in_tree() and not repair.disabled, "Repair is available at the smithy")
+					if repair == null or repair.disabled:
+						break
+					repair.pressed.emit()
+				S.DRINK, S.SECOND_DRINK:
+					var pointer := _pointer()
+					assert_true(pointer._buys.size() == 1 and pointer._lit.size() >= 2, "Potion and HP bar lit with an arrow")
+					if _run.step == S.DRINK:
+						first_drink = TimeManager.pausable_real_time
+					else:
+						assert_true(TimeManager.pausable_real_time - first_drink >= 1.0, "One second between potion highlights")
+					pointer.supplies_bar.get_slot(TownSupplies.POTION).pressed.emit()
+					if bag.potions == 1:
+						await _frames(4)
+						assert_true(_run.step == S.DRINK_PAUSE and not pointer._has_target and pointer._buys.is_empty() and not bag.use_potion(), "No spotlight or early double use during the pause")
+				S.USE_KIT:
+					assert_true(_run.stage.living_siege().is_empty() and bag.kit_ready and _run.stage.fortress().get_missing_pct() > 0.8, "The kit waits for the siege")
+					var press := _pointer().fortress_repair.get_node(^"%Press") as Button
+					assert_true(press.is_visible_in_tree() and not press.disabled, "Repair control is reachable")
+					press.pressed.emit()
+				S.LEAVE_TOWN:
+					var selection := get_tree().get_first_node_in_group(&"selection_controller") as SelectionController
+					if not PhoneInput.enabled:
+						selection.selected_slot = _run._slots[0].slot_id
+					_play(_run.step)
+				S.VIEW:
+					var hint := get_tree().current_scene.find_child("BeginnerHint", true, false) as BeginnerHint
+					assert_true(not PhoneInput.enabled and hint._key_rings[0].visible and not hint._where.visible, "View key highlighted without side description")
+					_play(_run.step)
+				S.VIEW_BACK:
+					if preview_at == INF:
+						preview_at = TimeManager.pausable_real_time
+						var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
+						assert_true(rig.is_cursor_captured(), "The chase camera captures the cursor after building")
+						_play(S.VIEW_BACK)
+						await _frames(3)
+						assert_true(rig.is_third_person(), "Repeated key cannot cut the preview short")
+				S.LURE_APPROACH:
+					if preview_at != INF:
+						var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
+						assert_true(not rig.is_third_person() and absf(TimeManager.pausable_real_time - preview_at - 3.0) < 0.2, "Automatic top-down after three seconds")
+						preview_at = INF
+					if _pointer()._has_target:
+						assert_true(false, "No early Battlecry highlight")
+						break
+				S.LURE:
+					assert_true(_run.stage.lure_struck and _run.stage.fortress().is_full(), "The first strike lands before the lure without hurting the fortress")
+					var pointer := _pointer()
+					assert_true(pointer._has_target and pointer._is_frame_due(), "Battlecry highlighted")
+					await _wait_unpaused(pointer.frame_time + 0.2)
+					assert_true(not pointer._is_frame_due(), "Battlecry light pauses")
+					await _wait_unpaused(1.0)
+					assert_true(pointer._is_frame_due(), "Battlecry light repeats")
+					_hero.global_position = _run.stage.living_siege()[0].global_position + Vector3.RIGHT
+					_send_action(&"battle_cry")
+				S.LURE_WAIT:
+					taunted = taunted or _run.stage.is_siege_taunted()
+					if lure_end == INF:
+						lure_end = TimeManager.pausable_real_time + _hero._battle_cry_active_timer
+				S.WHEEL_SWAP, S.TAP_SWAP:
+					var swap := _hero.get_node(^"WeaponSwap") as WeaponSwap
+					var held := _run.step == S.WHEEL_SWAP
+					var before := RunState.BASE_WEAPON if held else _run.get_boss_weapon()
+					var after := _run.get_boss_weapon() if held else RunState.BASE_WEAPON
+					assert_true(_wm.clock_held and _rs.equipped_weapon == before and _rs.weapon_swap_cd == 0.0, "Waiting for the taught swap without a cooldown")
+					if not held:
+						swapped_at = TimeManager.pausable_real_time
+					await _practice_swap(held)
+					if held:
+						wheel_at = TimeManager.pausable_real_time
+					assert_true(_rs.equipped_weapon == after, "Wheel selects the new sword and tap returns to base")
+					if _rs.equipped_weapon != after:
+						break
+					await _frames(2)
+					if swapped_at != INF:
+						assert_true(not _wm.clock_held and _wm.wave_timer > 4.8 and _wm.wave_timer <= 5.0 and swap.only_way == &"", "Five seconds start only after quick swap")
+				S.COUNTDOWN:
+					var button := _pointer().start_button as Button
+					assert_true(taunted and absf(TimeManager.pausable_real_time - lure_end) < 0.3, "Countdown follows the end of Battlecry immediately")
+					assert_true(button.visible and not button.disabled and _pointer()._has_target, "Call-wave button is highlighted and usable")
+					button.pressed.emit()
+					await _frames(2)
+					assert_true(_wm.wave_state == Enums.WaveState.COMBAT, "The early start actually begins wave one")
+				S.CARD_MORE, S.CLOSE_CARDS:
+					var rewards := _run.stage.rewards()
+					tray.get("tab").pressed.emit()
+					await _frames(12)
+					assert_true(tray.get("opened"), "Skills drawer opens")
+					if chapter == &"combat":
+						assert_true(_wm.clock_held and _gold.gold >= 10000, "The first clear pays the budget and waits")
+						assert_true(not _pointer()._has_target, "No focus on the close tab")
+					else:
+						assert_true(_pointer()._has_target, "Affordable skill highlighted")
+					rewards.pick(rewards.get_current_offer().filter(_run.wants_card)[0].id)
+					if chapter == &"combat":
+						await _frames(8)
+						var another := rewards.get_current_offer().filter(_run.wants_card)
+						assert_true(not another.is_empty() and rewards.pick(another[0].id), "The player can buy multiple skills")
+						await _frames(6)
+						assert_true(_wm.wave_state == Enums.WaveState.PREP and tray.get("opened"), "No second wave until the drawer closes")
+						tray.get("tab").pressed.emit()
+				S.CAST:
+					if cast_at == INF:
+						cast_at = TimeManager.pausable_real_time
+						if PhoneInput.enabled:
+							var controls := get_tree().current_scene.find_child("PhoneControls", true, false)
+							controls.set("_aim_slot", 0)
+							controls.call(&"_start_aim")
+							var spot: Variant = controls.call(&"_aim_spot")
+							assert_true(spot != null, "Tapping a skill works even without a target in practice")
+							if spot != null:
+								_hero.cast_phone_skill(0, spot)
+							controls.call(&"_end_aim")
+						else:
+							_play(S.CAST)
+				S.SWAP_AGAIN:
+					assert_true(TimeManager.pausable_real_time - cast_at >= 2.0, "Waits after casting")
+					tray.call(&"_open_swap", 0)
+				S.SWAP_PICK:
+					tray.call(&"_on_swap_slot", 1)
+				S.WAIT_ENEMY:
+					_spawn_wave()
+					if not _enemies().is_empty():
+						_bring_striker()
+				S.ATTACK:
+					if not fell:
+						if _hero.is_dodging:
+							continue
+						_fall()
+						if not _hero.is_dead:
+							continue
+						fell = true
+						assert_true(_run.stage.fortress().is_full(), "Death does not cost the fortress HP")
+						await _until(func() -> bool: return not _hero.is_dead)
+						assert_true(_hero.town_state.in_town and not _hero.is_dead, "The commander revives in town")
+						_gate()
+						assert_true(not _hero.town_state.in_town, "The commander can return to combat")
+					_spawn_wave()
+					_kill_all()
+				S.OFF:
+					if chapter == &"hazard":
+						if not started:
+							tray.call(&"_toggle", true)
+							assert_true(tray.get("opened"), "Hazard lets the player open the skill drawer")
+							tray.get("tab").pressed.emit()
+							await _frames(3)
+							assert_true(_run.preparing_hazard and _boss() == null, "Closing without a skill does not start Hazard")
+							tray.get("tab").pressed.emit()
+							await _frames(10)
+							var rewards := _run.stage.rewards()
+							assert_true(rewards.get_reroll_price() == 0 and rewards.reroll() and rewards.get_current_offer().all(func(c: Dictionary) -> bool: return c.price == 0), "Hazard cards and rerolls are free")
+							tray.call(&"_on_chosen", rewards.get_current_offer()[0], 0)
+							await _frames(24)
+							assert_true(_run.preparing_hazard and tray.get("opened") and _boss() == null, "The player can keep picking skills until they close the drawer")
+							tray.get("tab").pressed.emit()
+							await _frames(3)
+							assert_true(not _run.preparing_hazard and not tray.get("opened"), "Closing after a skill starts the encounter without a start button")
+							assert_true(_wm.wave_state == Enums.WaveState.BOSS_INTRO and _boss() != null and _boss().global_position.distance_to(_hero.global_position) <= GameConfig.hazard_trigger_range, "Hazard starts with the boss near the player")
+							assert_true(await _until(func() -> bool: return trial.is_active(), 8.0), "The boss automatically pulls the player into Hazard")
+							started = true
+						elif trial.is_active() and not trial.is_in_intro() and not armed:
+							armed = true
+							trial.get_room_boss()._on_died()
+					elif chapter == &"combat" and _wm.wave_state == Enums.WaveState.COMBAT and _wm.current_wave == 2:
+						_spawn_wave()
+						if not armed:
+							assert_true(_enemies().size() == 3 and _enemies().all(func(e: Enemy) -> bool: return e.is_elite), "Wave two has three elites")
+							armed = true
+						elif not _enemies().is_empty():
+							_kill_all()
+					elif chapter == &"combat" and _wm.wave_state == Enums.WaveState.BOSS_COMBAT and _boss() != null:
+						assert_true(_boss().data.id == &"bulwark" and _boss().current_core_hp == _boss().max_core_hp, "The third wave is a full-health Bulwark")
+						assert_true(_boss().armorless and _boss().max_armor_hp == 0 and _boss().health.hp == _boss().current_core_hp, "No armor in combat practice")
+						var bar := get_tree().current_scene.find_child("BossBar", true, false)
+						assert_true(is_equal_approx(bar._core.ratio, 1.0) and bar._armor.value == 0 and not bar._layer_tag.visible, "Boss HUD shows a full bar and no armor")
+						assert_true(bag.potions == 2 and bag.scrolls == 2, "The second clear gives the supplies")
+						boss_fell_at = TimeManager.pausable_real_time
+						_boss()._on_died()
+				_:
+					_play(_run.step)
+		assert_true(_run.notice == &"done" and guide.visible, "Completion: %s (step %s, wave %s)" % [chapter, _run.step, _wm.current_wave])
+		if chapter == &"skills":
+			assert_true(S.SWAP_CANCEL not in _steps and SaveManager.is_lesson_done(&"skills"), "Replacing once unlocks combat")
+		if chapter == &"trade":
+			assert_true(not SaveManager.has_seen_guide_page("intro_buy_potions"), "Practice leaves the first-run card unread")
+		if chapter == &"combat":
+			assert_true(_steps.has(S.VIEW_BACK) != PhoneInput.enabled and _steps.has(S.LURE_WAIT), "Only PC changes view before Battlecry")
+			assert_true(_steps.has(S.WHEEL_SWAP) and _steps.has(S.TAP_SWAP) and S.WHEEL_DONE in _steps and swapped_at != INF, "Both swap methods before Bulwark")
+			var delay := TimeManager.pausable_real_time - boss_fell_at
+			assert_true(delay >= 2.0 and delay < 2.25, "Two seconds after Bulwark falls before completion")
+			assert_true(not seen.has(tr("practice.card_more.action")), "No second buy-skill popup in combat")
+			assert_true(_steps.slice(0, 2) == [S.BUILD_ARROW, S.BUILD_CANNON] and _steps.has(S.LEAVE_TOWN), "Wall towers before combat")
+			assert_true(seen.has(tr("beginner.attack.action")) and seen.find(tr("beginner.attack.action")) < seen.find(tr("beginner.dash.action")), "Clear the wave is shown before dodge")
+			for category in ["normal", "elite", "boss"]:
+				assert_true(seen.has(tr("practice." + category)), "Encounter: %s" % category)
+		if _run.notice == &"done" and guide.visible:
+			guide._button.pressed.emit()
+			await _until(func() -> bool: return not ScreenManager.is_fading() and get_tree().current_scene != null and get_tree().current_scene.scene_file_path == "res://ui/screens/main_menu.tscn")
+			assert_true(GameState.current == GameState.AppState.MAIN_MENU and not RunLoader.open_lessons and get_tree().current_scene.scene_file_path == "res://ui/screens/main_menu.tscn", "Return to the main menu from %s" % chapter)
+		await _close()
+	UpdateLog.auto_opened_this_launch = log_was_opened
+	RunLoader.lesson = &""

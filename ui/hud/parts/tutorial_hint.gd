@@ -184,6 +184,10 @@ func _process(_delta: float) -> void:
 	var spotlight := get_tree().get_first_node_in_group(TutorialSpotlight.GROUP) as TutorialSpotlight
 	var pointing := spotlight != null and spotlight.is_pointing()
 	var shown := visible and _key_box.visible and not PhoneInput.enabled and pointing
+	_update_key_marks(shown, true)
+
+
+func _update_key_marks(shown: bool, with_hand: bool) -> void:
 	var breath := 0.5 - 0.5 * cos(TAU * key_ring_speed * TimeManager.real_time)
 	for i in _key_rings.size():
 		var ring := _key_rings[i]
@@ -193,7 +197,7 @@ func _process(_delta: float) -> void:
 			ring.global_position = rect.position
 			ring.size = rect.size
 			ring.modulate.a = lerpf(0.55, 1.0, breath)
-	if shown and not _ringed_caps.is_empty():
+	if with_hand and shown and not _ringed_caps.is_empty():
 		# Top level: the hand's position is in canvas pixels, like the cap's global rect.
 		_key_hand.point_at = _ringed_caps[0].get_global_rect().get_center()
 	else:

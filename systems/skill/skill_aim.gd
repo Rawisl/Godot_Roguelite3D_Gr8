@@ -28,7 +28,6 @@ static func of(runner: SkillRunner, slot: int) -> SkillAim:
 	var level := runner.get_level(slot)
 	var high := runner.is_high_tier(data.id)
 	var aim := SkillAim.new()
-	var radius := data.get_value(&"radius", level)
 	match data.id:
 		&"firebomb":
 			aim.shape = Shape.POINT
@@ -37,11 +36,11 @@ static func of(runner: SkillRunner, slot: int) -> SkillAim:
 		&"gravity_well":
 			aim.shape = Shape.POINT
 			aim.reach = data.get_value(&"cast_range", level)
-			aim.area = radius
+			aim.area = data.get_value(&"radius", level)
 		&"sky_blade":
 			aim.shape = Shape.POINT
 			aim.reach = SkyLeap.MAX_RANGE
-			aim.area = radius
+			aim.area = data.get_value(&"radius", level)
 		&"sword_wave":
 			aim.shape = Shape.LINE
 			aim.reach = data.get_value(&"range", level)
@@ -52,8 +51,8 @@ static func of(runner: SkillRunner, slot: int) -> SkillAim:
 			aim.area = 1.0
 		_:
 			aim.shape = Shape.AROUND
-			aim.reach = radius
-			aim.area = radius
+			aim.reach = data.get_value(&"radius", level)
+			aim.area = aim.reach
 	return aim
 
 

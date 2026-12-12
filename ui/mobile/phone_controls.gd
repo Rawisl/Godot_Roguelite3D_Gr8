@@ -535,6 +535,9 @@ func _start_aim() -> void:
 		var target := _aim.pick_target(commander, commander.aim_dir)
 		if target != null:
 			_aim_fixed = target.global_position
+		elif RunLoader.lesson == &"skills":
+			# No enemies in the lesson. A short tap casts ahead, a drag still aims normally.
+			_aim_fixed = commander.global_position + commander.aim_dir * _aim.reach
 	_show_aim()
 
 
@@ -605,6 +608,11 @@ func _interact_now() -> StringName:
 
 
 ## The interact button on screen, empty while it is hidden; the tutorial lights it.
+func dash_rect() -> Rect2:
+	var half := Vector2.ONE * 72 * _factor
+	return get_global_transform() * Rect2(_dash - half, half * 2)
+
+
 func interact_rect() -> Rect2:
 	if _interact_label.is_empty():
 		return Rect2()

@@ -2,9 +2,9 @@ class_name TownStallPrompt
 extends Control
 ## The fortress quarter's stalls. Inside the quarter a beacon floats on the roof of every stall
 ## that is not open, and while neither building is on screen an arrow points at the market. In reach
-## of one, its building gets a white outline and its key hint is written on the ground in front of it.
-## The key asks for the stall's panel. A phone has no button for it: a gold ring keeps growing and
-## shrinking round the stall in reach, and a tap on the stall opens it.
+## of one, its key hint is written on the ground in front of it.
+## Click or tap a visible stall from anywhere inside the quarter. The key and the phone's
+## extra tap ring still target the stall in walking reach.
 
 const ACTION := &"interact"
 const NAME_KEYS := {
@@ -44,12 +44,47 @@ func _exit_tree() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(ACTION) and not event.is_echo() and _text.visible:
-		get_viewport().set_input_as_handled()
-		_open()
-	elif PhoneInput.enabled and event is InputEventScreenTouch and event.pressed and _ring.visible \
-			and tap_rect().has_point(event.position):
-		get_viewport().set_input_as_handled()
-		_open()
+		_open(_stall)
+		return
+	if event is InputEventMouseButton:
+		if PhoneInput.enabled or not event.pressed or event.button_index != MOUSE_BUTTON_LEFT:
+			return
+	elif event is InputEventScreenTouch:
+		if not event.pressed or event.canceled:
+			return
+	else:
+		return
+	if not is_visible_in_tree() or not usable_inside(get_tree()) or TownStallPanel.is_any_open(get_tree()):
+		return
+	var target := _stall_at_screen(event.position)
+	if target == TownArea.STALL_NONE and _ring.visible and tap_rect().has_point(event.position):
+		target = _stall
+	_open(target)
+
+
+## Test each building in local space so a rotated roof does not claim empty screen corners.
+func _stall_at_screen(position_px: Vector2) -> StringName:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return TownArea.STALL_NONE
+	var start := camera.project_ray_origin(position_px)
+	var end := start + camera.project_ray_normal(position_px) * camera.far
+	var nearest := INF
+	var target := TownArea.STALL_NONE
+	for id: StringName in _buildings:
+		if not _allowed(id):
+			continue
+		var building := _buildings[id]
+		if not is_instance_valid(building) or not building.is_visible_in_tree():
+			continue
+		var hit: Variant = building.get_aabb().intersects_segment(building.to_local(start), building.to_local(end))
+		if hit == null:
+			continue
+		var distance := start.distance_squared_to(building.to_global(hit))
+		if distance < nearest:
+			nearest = distance
+			target = id
+	return target
 
 
 func _process(delta: float) -> void:
@@ -58,16 +93,18 @@ func _process(delta: float) -> void:
 	for beacon: MeshInstance3D in _beacons.values():
 		beacon.visible = false
 	_stall = stall_in_reach(get_tree())
-	var near := _stall if not TownStallPanel.is_any_open(get_tree()) else TownArea.STALL_NONE
-	for id: StringName in _buildings:
-		TownMarkers.set_outline(_buildings[id], id == near and is_visible_in_tree(), delta)
+	var guide := BeginnerRun.find(get_tree())
+	var guided := guide != null and guide.market_target() != TownArea.STALL_NONE
+	if not _allowed(_stall):
+		_stall = TownArea.STALL_NONE
 	var area := TownArea.find(get_tree())
 	var camera := get_viewport().get_camera_3d()
-	if camera == null or not is_visible_in_tree() or not _usable_inside(get_tree()):
+	if camera == null or not is_visible_in_tree() or not usable_inside(get_tree()) \
+			or TownStallPanel.is_any_open(get_tree()):
+		for building: MeshInstance3D in _buildings.values():
+			TownMarkers.set_outline(building, false, delta)
 		return
 	if not TownMarkers.park(_text, area) or not TownMarkers.park(_ring, area):
-		return
-	if TownStallPanel.is_any_open(get_tree()):
 		return
 	for i in STALLS.size():
 		var id := STALLS[i]
@@ -79,6 +116,8 @@ func _process(delta: float) -> void:
 			TownMarkers.add_outline(_buildings[id])
 			var toward := camera.global_basis.z.slide(Vector3.UP).normalized()
 			_roofs[id] = TownMarkers.roof_over(_buildings[id], point.global_position, toward)
+		if not _allowed(id) or (guided and id != _stall):
+			continue
 		if id == _stall:
 			_text.text = UiFormat.tr_fmt(&"phone.interact.tap_stall", {"name": tr(NAME_KEYS[id])}) \
 					if PhoneInput.enabled else TownMarkers.interact_text(ACTION, tr(NAME_KEYS[id]), &"")
@@ -93,10 +132,30 @@ func _process(delta: float) -> void:
 		else:
 			_beacons[id].visible = true
 			TownMarkers.place_beacon(_beacons[id], _roofs[id], beacon_height, 1.7 * (i + 1))
-	_lead_to_market(area, camera, delta)
+	_update_outlines(get_viewport().get_mouse_position(), delta)
+	if guided:
+		var target := area.get_stall_point(guide.market_target())
+		if target != null and not TownMarkers.on_screen(camera, target.global_position):
+			_arrow.point_at(guide.stage.commander().global_position, target.global_position, camera, delta)
+	else:
+		_lead_to_market(area, camera, delta)
 
 
-## True while a stall can be opened: the key, or a tap on the stall on a phone, works now.
+func _allowed(id: StringName) -> bool:
+	var guide := BeginnerRun.find(get_tree())
+	return guide == null or guide.allows_stall(id)
+
+
+func _update_outlines(pointer: Vector2, delta: float) -> void:
+	var hovered := TownArea.STALL_NONE
+	if not PhoneInput.enabled and get_viewport().gui_get_hovered_control() == null:
+		hovered = _stall_at_screen(pointer)
+	# On phones the outline is part of the mesh, so the camera clips it with the building.
+	for id: StringName in _buildings:
+		TownMarkers.set_outline(_buildings[id], _allowed(id) and (PhoneInput.enabled or id == hovered), delta)
+
+
+## True while the nearby interaction hint is shown.
 func can_interact() -> bool:
 	return _text.visible
 
@@ -149,14 +208,14 @@ func _middle(id: StringName, spot: Vector3) -> Vector3:
 ## The stall the commander can use right now, STALL_NONE when none: it has to be inside the
 ## quarter, on its feet, with nothing pausing the game.
 static func stall_in_reach(tree: SceneTree) -> StringName:
-	if not _usable_inside(tree):
+	if not usable_inside(tree):
 		return TownArea.STALL_NONE
 	var commander := tree.get_first_node_in_group(&"commander") as Node3D
 	return TownArea.find(tree).stall_at(commander.global_position)
 
 
 ## Inside the quarter, landed, alive and nothing pausing the game.
-static func _usable_inside(tree: SceneTree) -> bool:
+static func usable_inside(tree: SceneTree) -> bool:
 	var commander := tree.get_first_node_in_group(&"commander")
 	var town: TownState = commander.get(&"town_state") if commander != null else null
 	var area := TownArea.find(tree)
@@ -165,6 +224,7 @@ static func _usable_inside(tree: SceneTree) -> bool:
 	return not commander.is_dead and not TimeManager.is_paused and not ScreenManager.has_dialog()
 
 
-func _open() -> void:
-	if _stall != TownArea.STALL_NONE:
-		EventBus.town_stall_requested.emit(_stall)
+func _open(id: StringName) -> void:
+	if id != TownArea.STALL_NONE and _allowed(id):
+		get_viewport().set_input_as_handled()
+		EventBus.town_stall_requested.emit(id)

@@ -18,6 +18,15 @@ static var _pending: RunConfig = null
 ## is the tutorial run playing it. Empty for the real run. Kept while the lesson plays, cleared
 ## when it ends.
 static var lesson: StringName = &""
+const PRACTICE := [&"trade", &"skills", &"combat", &"hazard"]
+
+
+static func practice_lock(id: StringName) -> StringName:
+	if id == &"combat" and not SaveManager.is_lesson_done(&"skills"):
+		return &"practice.need_skill"
+	if id == &"hazard" and not SaveManager.has_seen_guide_page(HazardIntro.SEEN_KEY):
+		return &"practice.need_event"
+	return &""
 ## Set by the menu's training button: the next run is the training room. Used up when that run's
 ## config is built.
 static var start_training := false
@@ -35,7 +44,7 @@ static func scene_path() -> String:
 	if training:
 		return TRAINING_SCENE
 	var tutorial := _pending.tutorial if _pending != null else wants_tutorial()
-	return TUTORIAL_SCENE if tutorial else RUN_SCENE
+	return TUTORIAL_SCENE if tutorial and not lesson in PRACTICE else RUN_SCENE
 
 
 static func is_run_scene(path: String) -> bool:
@@ -104,6 +113,11 @@ static func build_config(meta_levels: Dictionary, run_seed: int = 0) -> RunConfi
 ## The config of a run the player starts from a screen: build_config for this save, as the beginner
 ## run while the account has not finished it. Tools and tests that call build_config get a real run.
 static func build_player_config() -> RunConfig:
+	if lesson in PRACTICE and not start_training:
+		var practice := build_config({})
+		practice.beginner = true
+		practice.start_wave = 1
+		return practice
 	var config := build_config(saved_meta_levels())
 	if config.training or config.tutorial:
 		return config

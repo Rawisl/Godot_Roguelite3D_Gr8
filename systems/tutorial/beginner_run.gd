@@ -40,6 +40,17 @@ var overlay: StringName = BeginnerSteps.OFF
 
 ## The guided waves are over: they ran to their end, or the account is past them. Only
 ## the late lessons are left.
+var practice: StringName = &""
+var notice: StringName = &""
+var preparing_hazard := false
+var _cast_finished := INF
+var _drink_again_at := INF
+var _combat_free := false
+var _view_until := INF
+var _quick_swap_at := INF
+var _drawer_opened := false
+var _stock_given := false
+var _enter_hazard := false
 var _is_over := false
 ## The run ended: no late lesson comes either.
 var _is_gone := false
@@ -95,11 +106,19 @@ func _enter_tree() -> void:
 	wave_manager.guided_boss_wave = data.last_wave
 	wave_manager.guided_boss_hp_mult = data.boss_hp_mult
 	wave_manager.clock_held = true
+	if run_state.is_tutorial and RunLoader.lesson == &"combat":
+		wave_manager.practice_combat = true
+		wave_manager.wave_script = preload("res://data/waves/practice_combat.tres")
+		wave_manager.guided_last_wave = 3
+		wave_manager.guided_boss_wave = 3
+		wave_manager.guided_boss_hp_mult = 1.0
 
 
 func _ready() -> void:
 	set_process(false)
 	stage.data = data
+	if run_state.is_tutorial and run_state.is_beginner:
+		practice = RunLoader.lesson
 	if not run_state.is_beginner and not run_state.has_late_lessons:
 		return
 	add_to_group(GROUP)
@@ -134,6 +153,12 @@ func is_late() -> bool:
 
 
 func allows(action: StringName) -> bool:
+	if practice == &"trade" and step == BeginnerSteps.DRINK and action == &"use_potion" and _drunk > 0:
+		return false
+	if practice == &"combat" and stage.town().in_town and action == &"interact":
+		return true
+	if practice == &"skills" and step == BeginnerSteps.CAST and _cast and action in BeginnerSteps._SKILLS:
+		return false
 	return BeginnerSteps.allows(step, action)
 
 
@@ -152,6 +177,8 @@ static func is_learned(lesson: StringName) -> bool:
 
 
 static func _mark_learned(lesson: StringName) -> void:
+	if RunLoader.lesson in RunLoader.PRACTICE:
+		return
 	SaveManager.mark_guide_page_seen(SEEN_KEY % lesson)
 
 
@@ -181,6 +208,13 @@ static func holds_drawer(tree: SceneTree) -> bool:
 	var run := find(tree)
 	if run == null or run._is_over:
 		return false
+	if run.practice == &"hazard":
+		return run._enter_hazard
+	if run._combat_free:
+		return false
+	if run.practice in [&"skills", &"combat"]:
+		return run.step not in [BeginnerSteps.CARD_MORE, BeginnerSteps.SWAP_AGAIN,
+				BeginnerSteps.SWAP_PICK, BeginnerSteps.CLOSE_CARDS]
 	if not run.is_active():
 		return true
 	return BeginnerSteps.is_before(run.step, BeginnerSteps.FREE) and not BeginnerSteps.CARD_STEPS.has(run.step)
@@ -211,6 +245,8 @@ static func notice_swap_open(tree: SceneTree, card: Dictionary) -> void:
 	if run == null:
 		return
 	run._swapping = true
+	if run.practice != &"":
+		return
 	if card.get("kind") == &"ACTIVE" and not is_learned(BeginnerSteps.LESSON_SWAP) and run._can_teach():
 		_mark_learned(BeginnerSteps.LESSON_SWAP)
 		run._start_aside(BeginnerSteps.SWAP_CANCEL)
@@ -230,8 +266,13 @@ static func holds_swap(tree: SceneTree) -> bool:
 
 ## Runs before the HUD and the commander read the key, so a held back key never reaches them.
 func _input(event: InputEvent) -> void:
-	if not is_active() or event is InputEventMouse:
+	if TimeManager.is_paused or not is_active() or event is InputEventMouse:
 		return
+	if practice == &"combat" and step == BeginnerSteps.VIEW_BACK and event is InputEventKey and event.pressed:
+		var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
+		if rig != null and event.physical_keycode == rig.view_toggle_key:
+			get_viewport().set_input_as_handled()
+			return
 	if step == BeginnerSteps.READ_SCROLL and event.is_action_pressed(&"interact") and stage.town().is_near_gate():
 		_try_gate()
 	if step == BeginnerSteps.DASH and stage.is_fight_frozen() and event.is_action_pressed(&"dodge"):
@@ -247,9 +288,198 @@ func _input(event: InputEvent) -> void:
 			return
 
 
+## Replays take the same steps and completion checks as the run, with the prerequisites
+## of the selected chapter supplied here instead of playing the preceding waves.
+func _begin_practice() -> void:
+	stage.protect()
+	set_process(true)
+	match practice:
+		&"trade":
+			stage.put_in_town()
+			stage.supplies().practice_kit = true
+			_go(BeginnerSteps.BUY_POTIONS)
+		&"skills":
+			_announce(&"afford")
+		&"combat":
+			var hp := stage.fortress().health
+			hp.min_hp = hp.max_hp
+			stage.put_in_town()
+			stage.hold_gate(true)
+			_slots = stage.guided_slots()
+			_go(BeginnerSteps.BUILD_ARROW)
+		&"hazard":
+			stage.drop_limits()
+			EventBus.hazard_trial_exited.connect(_on_practice_exit)
+			stage.rewards().free_practice = true
+			stage.rewards().refresh_offer()
+			_picked = false
+			preparing_hazard = true
+			_announce(&"prepare")
+
+
+func _start_challenge() -> void:
+	preparing_hazard = false
+	_enter_hazard = true
+	stage.town().leave()
+	stage.hold_gate(true)
+	# The boss appears in the player's view for the intro, without a wave of escorts.
+	var distance := minf(4.0, GameConfig.hazard_trigger_range * 0.75)
+	wave_manager.hazard_practice_spawn = stage.commander().global_position + stage.fortress().global_basis.x.normalized() * distance
+	wave_manager.current_wave = data.last_wave
+	wave_manager.start_prep()
+	wave_manager.start_guided_wave()
+
+
+## A practice notice owns the transition until the player acknowledges it.
+func _announce(id: StringName) -> void:
+	notice = id
+	step = BeginnerSteps.OFF
+	step_changed.emit(step)
+
+
+func acknowledge_notice() -> void:
+	var id := notice
+	notice = &""
+	match id:
+		&"sword":
+			_go(BeginnerSteps.SMITHY)
+		&"mithril":
+			_finish_practice()
+		&"afford":
+			_offer_skill([&"sword_wave", &"firebomb", &"blade_rain"])
+			_go(BeginnerSteps.CARD_RISE)
+		&"gold":
+			stage.gold().add(10000, true, false)
+			_go(BeginnerSteps.CARD_RISE)
+		&"stock":
+			stage.supplies().give_practice_supplies()
+			_weapon = TutorialService.REPAIR_WEAPON
+			run_state.grant_weapon(_weapon)
+			_announce(&"new_weapon")
+		&"new_weapon":
+			_go(BeginnerSteps.WHEEL_SWAP)
+		&"done", &"retry":
+			RunLoader.lesson_to_lobby = true
+			run_state.end_run(GameState.TUTORIAL_DONE if id == &"done" else &"ABANDONED")
+
+
+func market_target() -> StringName:
+	if practice != &"trade":
+		return TownArea.STALL_NONE
+	if step == BeginnerSteps.SMITHY:
+		return TownArea.STALL_SMITHY
+	if step in [BeginnerSteps.BUY_POTIONS, BeginnerSteps.BUY_SCROLL, BeginnerSteps.FULL_REPAIR]:
+		return TownArea.STALL_SHOP
+	return TownArea.STALL_NONE
+
+
+func allows_stall(id: StringName) -> bool:
+	return practice != &"trade" or id == market_target()
+
+
+func _offer_skill(ids: Array[StringName]) -> void:
+	stage.rewards().start_guided_offers([{"cards": ids}])
+	stage.ensure_gold(_card_price())
+
+
+func _on_practice_exit(result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int) -> void:
+	if result == HazardTrial.BOSS_DIED:
+		_finish_practice.call_deferred()
+	elif result == HazardTrial.HERO_DIED:
+		_announce.call_deferred(&"retry")
+
+
+func _finish_practice() -> void:
+	if _is_gone:
+		return
+	if practice == &"skills":
+		SaveManager.mark_lesson_done(practice)
+	_announce(&"done")
+
+
+func _advance_practice() -> bool:
+	match [practice, step]:
+		[&"trade", BeginnerSteps.BUY_SCROLL]:
+			_go(BeginnerSteps.DRINK)
+		[&"trade", BeginnerSteps.DRINK]:
+			_drink_again_at = TimeManager.pausable_real_time + 1.0
+			_go(BeginnerSteps.DRINK_PAUSE)
+		[&"trade", BeginnerSteps.DRINK_PAUSE]:
+			_go(BeginnerSteps.SECOND_DRINK)
+		[&"trade", BeginnerSteps.SECOND_DRINK]:
+			stage.town().leave()
+			_go(BeginnerSteps.READ_SCROLL)
+		[&"trade", BeginnerSteps.READ_SCROLL]:
+			stage.free_roam()
+			_weapon = TutorialService.REPAIR_WEAPON
+			run_state.grant_weapon(_weapon)
+			run_state.set_weapon_durability(_weapon, 0)
+			if run_state.equipped_weapon == _weapon:
+				run_state.reset_weapon_change()
+			_announce(&"sword")
+		[&"trade", BeginnerSteps.SMITHY]:
+			_go(BeginnerSteps.FULL_REPAIR)
+		[&"trade", BeginnerSteps.FULL_REPAIR]:
+			stage.town().leave()
+			stage.hold_gate(true)
+			_go(BeginnerSteps.WATCH_SIEGE)
+		[&"trade", BeginnerSteps.WATCH_SIEGE]:
+			stage.dismiss_siege()
+			_go(BeginnerSteps.USE_KIT)
+		[&"trade", BeginnerSteps.USE_KIT]:
+			_announce(&"mithril")
+		[&"combat", BeginnerSteps.LURE_APPROACH]:
+			_go(BeginnerSteps.LURE)
+		[&"combat", BeginnerSteps.LURE]:
+			_go(BeginnerSteps.LURE_WAIT)
+		[&"combat", BeginnerSteps.LURE_WAIT]:
+			stage.finish_lure()
+			_go(BeginnerSteps.COUNTDOWN)
+		[&"combat", BeginnerSteps.ATTACK]:
+			wave_manager.clock_held = true
+			_announce(&"gold")
+		[&"combat", BeginnerSteps.CARD_RISE]:
+			_go(BeginnerSteps.CLOSE_CARDS)
+		[&"combat", BeginnerSteps.TAP_SWAP]:
+			stage.teach_swap(&"")
+			_combat_free = true
+			step = BeginnerSteps.OFF
+			step_changed.emit(step)
+			wave_manager.clock_held = false
+			wave_manager.restart_prep_clock(5.0)
+		[&"combat", BeginnerSteps.CLOSE_CARDS]:
+			_combat_free = true
+			step = BeginnerSteps.OFF
+			step_changed.emit(step)
+			wave_manager.clock_held = false
+			wave_manager.start_guided_wave()
+		[&"skills", BeginnerSteps.CARD_MORE]:
+			_go(BeginnerSteps.CAST)
+		[&"skills", BeginnerSteps.CAST]:
+			var rewards := stage.rewards()
+			rewards.grant(rewards.find_card_data(&"whirlwind"), 1)
+			rewards.grant(rewards.find_card_data(&"ground_pound"), 2)
+			_offer_skill([&"sky_blade", &"blade_tempest", &"gravity_well"])
+			_picked = false
+			_go(BeginnerSteps.SWAP_AGAIN)
+		[&"skills", BeginnerSteps.SWAP_AGAIN]:
+			_go(BeginnerSteps.SWAP_PICK)
+		[&"skills", BeginnerSteps.SWAP_PICK]:
+			if _picked:
+				_finish_practice()
+			else:
+				_go(BeginnerSteps.SWAP_AGAIN)
+		_:
+			return false
+	return true
+
+
 func _begin() -> void:
 	if not run_state.is_beginner:
 		_wait_for_lessons()
+		return
+	if practice != &"":
+		_begin_practice()
 		return
 	stage.put_in_town()
 	stage.protect()
@@ -262,6 +492,28 @@ func _begin() -> void:
 
 
 func _process(_delta: float) -> void:
+	if _combat_free and wave_manager.wave_state == Enums.WaveState.PREP and notice == &"":
+		if wave_manager.waves_cleared == 2 and not _stock_given:
+			wave_manager.clock_held = true
+			_combat_free = false
+			_stock_given = true
+			_announce(&"stock")
+			return
+		if wave_manager.waves_cleared >= 3:
+			if TimeManager.pausable_real_time - _cleared_at >= 2.0:
+				_finish_practice()
+			return
+	# The player may keep picking free cards until they close the drawer.
+	if preparing_hazard and _picked and not TimeManager.is_paused:
+		var drawer := get_tree().get_first_node_in_group(&"reward_drawer") as RewardTray
+		if drawer != null and not drawer.opened:
+			_start_challenge()
+	if _enter_hazard:
+		var trial := wave_manager.hazard_trial
+		if trial.is_active():
+			_enter_hazard = false
+		elif wave_manager.wave_state == Enums.WaveState.BOSS_COMBAT and trial.forced_entry_refusal() == &"":
+			trial.force_entry()
 	_watch_commander()
 	if step == BeginnerSteps.READ_SCROLL:
 		# Walking up to it counts as a try too: a phone shows no button for a gate that is shut.
@@ -280,6 +532,8 @@ func _process(_delta: float) -> void:
 		stage.ensure_mithril(run_state.repair_full_cost(_weapon))
 	_look_for_lesson()
 	while step != BeginnerSteps.OFF and _is_done():
+		if practice != &"" and _advance_practice():
+			return
 		var next := _next_step()
 		if BeginnerSteps.ASIDES.has(step) and not BeginnerSteps.ASIDES.has(next):
 			_end_aside()
@@ -305,6 +559,8 @@ func _can_teach() -> bool:
 
 
 func _look_for_lesson() -> void:
+	if practice != &"":
+		return
 	if step == BeginnerSteps.ATTACK and _is_speed_due():
 		# The fight goes on: the enemies are still far.
 		_back = step
@@ -413,6 +669,17 @@ func _watch_commander() -> void:
 
 
 func _next_step() -> StringName:
+	if practice == &"combat":
+		match step:
+			BeginnerSteps.LEAVE_TOWN:
+				var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
+				if not PhoneInput.enabled and rig != null and rig.corridor_chase != null:
+					return BeginnerSteps.VIEW
+				return BeginnerSteps.LURE_APPROACH
+			BeginnerSteps.VIEW:
+				return BeginnerSteps.VIEW_BACK
+			BeginnerSteps.VIEW_BACK:
+				return BeginnerSteps.LURE_APPROACH
 	if step == BeginnerSteps.CARD_RISE:
 		return BeginnerSteps.CARD_MORE
 	if step == BeginnerSteps.SWAP_CANCEL:
@@ -429,7 +696,7 @@ func _next_step() -> StringName:
 		# The taunt ran out before a skill was used.
 		return BeginnerSteps.TAUNT
 	if step == BeginnerSteps.REPAIR and not _repaired and not stage.fortress().is_full():
-		# Pushed off the circle before the repair.
+		# Pushed out of range before the repair.
 		return BeginnerSteps.GO_REPAIR
 	if BeginnerSteps.WAVE2.has(step) and wave_manager.waves_cleared >= 2:
 		return BeginnerSteps.FREE
@@ -443,6 +710,8 @@ func _is_wave_over(wave: int) -> bool:
 func _is_done() -> bool:
 	if BeginnerSteps.WAVE2.has(step) and wave_manager.waves_cleared >= 2:
 		return true
+	if practice == &"combat" and step == BeginnerSteps.WHEEL_DONE:
+		return TimeManager.pausable_real_time >= _quick_swap_at
 	if BeginnerSteps.SCENES.has(step):
 		return _scene_over
 	if BeginnerSteps.CARD_STEPS.has(step):
@@ -456,6 +725,25 @@ func _is_done() -> bool:
 			return not guided_slot().is_free()
 		BeginnerSteps.BUILD_REST:
 			return stage.builds().get_placements_left() <= 0
+		BeginnerSteps.VIEW, BeginnerSteps.VIEW_BACK:
+			var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
+			if practice == &"combat" and step == BeginnerSteps.VIEW_BACK and rig != null:
+				if TimeManager.pausable_real_time < _view_until:
+					return false
+				if rig.is_third_person():
+					rig.toggle_view()
+			return rig == null or rig.is_third_person() == (step == BeginnerSteps.VIEW)
+		BeginnerSteps.LURE_APPROACH:
+			return stage.lure_struck
+		BeginnerSteps.LURE:
+			if stage.is_siege_taunted():
+				return true
+			# Let the player try again if the area missed all the skeletons.
+			if stage.commander().get(&"_battle_cry_active_timer") <= 0.0 and stage.commander().get(&"_battle_cry_cd_timer") > 0.0:
+				stage.ready_battle_cry()
+			return false
+		BeginnerSteps.LURE_WAIT:
+			return stage.commander().get(&"_battle_cry_active_timer") <= 0.0
 		BeginnerSteps.COUNTDOWN, BeginnerSteps.COUNTDOWN2:
 			return wave_manager.wave_state == Enums.WaveState.COMBAT
 		BeginnerSteps.LEAVE_TOWN, BeginnerSteps.DEFEND_OUT, BeginnerSteps.LEAVE_AGAIN:
@@ -475,11 +763,32 @@ func _is_done() -> bool:
 			return needs(TownSupplies.POTION) == 0
 		BeginnerSteps.BUY_SCROLL:
 			return needs(TownSupplies.SCROLL) == 0
-		BeginnerSteps.DRINK:
+		BeginnerSteps.CLOSE_CARDS:
+			var drawer := get_tree().get_first_node_in_group(&"reward_drawer")
+			if drawer == null:
+				return false
+			if drawer.get(&"opened"):
+				_drawer_opened = true
+				return false
+			return _drawer_opened
+		BeginnerSteps.USE_KIT:
+			return not bag.kit_ready and stage.fortress().is_full()
+		BeginnerSteps.DRINK_PAUSE:
+			return TimeManager.pausable_real_time >= _drink_again_at
+		BeginnerSteps.DRINK, BeginnerSteps.SECOND_DRINK:
+			if practice == &"trade" and step == BeginnerSteps.DRINK:
+				return _drunk >= 1
 			return _drunk >= 2 or bag.potions == 0 or stage.hero_health().hp >= stage.hero_health().max_hp
 		BeginnerSteps.TAUNT:
 			return stage.is_siege_taunted() or stage.living_siege().is_empty()
 		BeginnerSteps.CAST:
+			if practice == &"skills":
+				var runner := get_tree().get_first_node_in_group(&"skill_runner") as SkillRunner
+				if not _cast or stage.commander().get(&"is_using_skill") or (runner != null and runner.is_effect_running(0)):
+					return false
+				if _cast_finished == INF:
+					_cast_finished = TimeManager.pausable_real_time
+				return TimeManager.pausable_real_time - _cast_finished >= 2.0
 			return _cast or not stage.is_siege_taunted()
 		BeginnerSteps.CLEAR_SIEGE:
 			return stage.living_siege().is_empty()
@@ -498,6 +807,8 @@ func _is_done() -> bool:
 			return _is_fall_told() and _is_wave_over(data.last_wave) \
 					and (_weapon != &"" or TimeManager.pausable_real_time - _cleared_at > WEAPON_WAIT)
 		BeginnerSteps.WHEEL_SWAP, BeginnerSteps.TAP_SWAP:
+			if practice == &"combat" and step == BeginnerSteps.TAP_SWAP:
+				return run_state.equipped_weapon == RunState.BASE_WEAPON
 			return _weapon == &"" or run_state.equipped_weapon == _weapon
 		BeginnerSteps.SMITHY:
 			return run_state.get_durability(_weapon) >= run_state.get_max_durability(_weapon)
@@ -538,10 +849,23 @@ func _go(next: StringName) -> void:
 			stage.free_build()
 		BeginnerSteps.LEAVE_TOWN, BeginnerSteps.DEFEND_OUT, BeginnerSteps.ENTER_TOWN:
 			stage.hold_gate(false)
-		BeginnerSteps.COUNTDOWN:
+		BeginnerSteps.VIEW:
 			stage.hold_gate(true)
+			# A selected tower keeps the cursor free for its panel in chase view.
+			var selection := get_tree().get_first_node_in_group(&"selection_controller") as SelectionController
+			if selection != null:
+				selection.clear_selection()
+		BeginnerSteps.VIEW_BACK:
+			if practice == &"combat":
+				_view_until = TimeManager.pausable_real_time + 3.0
+		BeginnerSteps.LURE_APPROACH:
+			stage.hold_gate(true)
+			stage.start_lure()
+		BeginnerSteps.COUNTDOWN:
+			# In combat practice the commander must be able to leave town after reviving.
+			stage.hold_gate(practice != &"combat")
 			wave_manager.clock_held = false
-			wave_manager.restart_prep_clock(data.first_wave_countdown)
+			wave_manager.restart_prep_clock(7.0 if practice == &"combat" else data.first_wave_countdown)
 		BeginnerSteps.WATCH_WAVE1:
 			wave_manager.clock_held = true
 			_play_wave(1, data.wave1_glide)
@@ -645,7 +969,10 @@ func _go(next: StringName) -> void:
 		BeginnerSteps.TAP_SWAP:
 			stage.teach_swap(WeaponSwap.WAY_TAP)
 		BeginnerSteps.WHEEL_DONE:
-			_play_swap_back()
+			if practice == &"combat":
+				_quick_swap_at = TimeManager.pausable_real_time + 1.0
+			else:
+				_play_swap_back()
 		BeginnerSteps.TAP_DONE:
 			# This time the new weapon stays in hand.
 			_play_weapon_shown()
@@ -757,6 +1084,8 @@ func notice_character_read() -> void:
 
 ## The run ended: nothing more comes in it.
 func _stop() -> void:
+	if step in [BeginnerSteps.LURE_APPROACH, BeginnerSteps.LURE, BeginnerSteps.LURE_WAIT]:
+		stage.finish_lure()
 	set_process(false)
 	_is_gone = true
 	_pick_at = INF
@@ -783,14 +1112,17 @@ func _set_overlay(next: StringName) -> void:
 
 
 func _on_wave_cleared(wave: int) -> void:
-	if wave == data.last_wave:
+	if practice == &"combat" and wave == 3:
+		wave_manager.clock_held = true
+		_cleared_at = TimeManager.pausable_real_time
+	elif practice == &"" and wave == data.last_wave:
 		_cleared_at = TimeManager.pausable_real_time
 		SaveManager.mark_beginner_done()
 
 
 ## The first boss weapon of the account comes worn, so there is something to mend.
 func _on_weapon_gained(id: StringName) -> void:
-	if _is_gone or _weapon != &"" or is_learned(BeginnerSteps.LESSON_WEAPON):
+	if _is_gone or practice != &"" or _weapon != &"" or is_learned(BeginnerSteps.LESSON_WEAPON):
 		return
 	if not _is_over and wave_manager.current_wave != data.last_wave:
 		return
@@ -808,7 +1140,7 @@ func _on_commander_died() -> void:
 	# A lesson in the fight ends with the one it is for.
 	if BeginnerSteps.ASIDES.has(step):
 		_end_aside()
-	if _is_gone or is_learned(BeginnerSteps.LESSON_FALL):
+	if _is_gone or practice != &"" or is_learned(BeginnerSteps.LESSON_FALL):
 		return
 	_fell_once = true
 	_pick_at = TimeManager.pausable_real_time + GameConfig.revive_pick_delay
