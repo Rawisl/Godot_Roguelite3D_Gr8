@@ -114,8 +114,9 @@ func _ready() -> void:
 		_open_lessons.call_deferred()
 	elif GameState.open_shop_in_menu:
 		GameState.open_shop_in_menu = false
-		_open_shop(true)
-	else:
+		if RunLoader.tutorial_done():
+			_open_shop(true)
+	elif RunLoader.tutorial_done():
 		_auto_open_update_log()
 
 func _space_menu_rows() -> void:
@@ -170,11 +171,24 @@ func _open_training() -> void:
 ## first thing a new player does is open the lesson board.
 func _set_up_first_lesson() -> void:
 	var done := RunLoader.tutorial_done()
+	for row in _rows:
+		if row == _replay_row:
+			continue
+		row.disabled = not done
+		row.focus_mode = Control.FOCUS_ALL if done else Control.FOCUS_NONE
+		row.mouse_filter = Control.MOUSE_FILTER_STOP if done else Control.MOUSE_FILTER_IGNORE
 	_play.set_dimmed(not done)
+	for button: Button in [_account, _update_log, %Encyclopedia]:
+		button.disabled = not done
+		button.focus_mode = Control.FOCUS_ALL if done else Control.FOCUS_NONE
+		button.mouse_filter = Control.MOUSE_FILTER_STOP if done else Control.MOUSE_FILTER_IGNORE
+	if not done:
+		_replay_row.grab_focus()
 	_play.tooltip_text = "" if done else tr(&"menu.play_locked")
 	if _hand == null:
 		_hand = HandPointer.new()
-		add_child(_hand)
+		_hand.from_right = true
+		_replay_row.add_child(_hand)
 	_hand.set_process(not done)
 	_hand.visible = false
 	if not SaveManager.save_loaded.is_connected(_set_up_first_lesson):
@@ -184,10 +198,10 @@ func _set_up_first_lesson() -> void:
 func _process(_delta: float) -> void:
 	if _hand == null or not _hand.is_processing():
 		return
-	# The fingertip just right of the row's words, the hand coming from below.
-	var row := _replay_row.get_global_rect()
-	var show := _layout.visible and _board == null and row.has_area()
-	_hand.point_at = get_global_transform().affine_inverse() * Vector2(row.end.x + 24.0, row.get_center().y) if show else Vector2.INF
+	# Place the fingertip beside the caption in the same UI canvas.
+	var row := Rect2(Vector2.ZERO, _replay_row.size)
+	var show := _layout.visible and _board == null and not _leaving_menu and not ScreenManager.has_dialog() and row.has_area()
+	_hand.point_at = Vector2(row.end.x + 4.0, row.get_center().y) if show else Vector2.INF
 
 
 func _open_lessons() -> void:
@@ -356,7 +370,7 @@ func _open_book() -> void:
 			if is_inside_tree(): %Encyclopedia.grab_focus())
 
 func _open_update_log() -> bool:
-	if _update_entries.is_empty():
+	if not RunLoader.tutorial_done() or _update_entries.is_empty():
 		return false
 	var update_log: UpdateLog = UPDATE_LOG_SCENE.instantiate()
 	update_log.entries = _update_entries

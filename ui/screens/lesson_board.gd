@@ -3,7 +3,7 @@ extends Control
 ## The menu's lesson board (the "Hướng dẫn" row): in the castle frame of the credits, one tall card
 ## per tutorial lesson (TutorialService.LESSONS), at most three across; more slide in sideways by
 ## a swipe or a drag, the arrows or the keys. Lesson 1 is required before the real run opens.
-## Pressing a card asks to start that lesson; yes sends lesson_picked and the menu starts it.
+## The required first lesson starts immediately. Available lessons ask for confirmation afterwards.
 
 signal lesson_picked(id: StringName)
 signal closed
@@ -31,6 +31,7 @@ var _press_at := Vector2.INF
 var _press_scroll := 0
 var _dragged := false
 var _slide: Tween
+var _required_only := false
 
 @onready var _scroll: ScrollContainer = %Scroll
 @onready var _row: HBoxContainer = %Cards
@@ -41,6 +42,7 @@ var _slide: Tween
 
 
 func _ready() -> void:
+	_required_only = not RunLoader.tutorial_done()
 	%Title.text = tr(&"tutorial.board.title")
 	%Lead.text = tr(&"tutorial.board.lead" if RunLoader.tutorial_done() else &"tutorial.board.lead_first")
 	_back.text = tr(&"menu.back")
@@ -59,8 +61,15 @@ func _ready() -> void:
 		var card := CARD_SCENE.instantiate() as LessonCard
 		_row.add_child(card)
 		card.show_lesson(lesson, i + 1, ICONS.get(lesson.id), _learned(lesson))
-		card.pressed.connect(_on_card_pressed.bind(card))
-		card.mouse_entered.connect(card.grab_focus)
+		if _required_only and not lesson.get("required", false):
+			card.disabled = true
+			card.focus_mode = Control.FOCUS_NONE
+			card.modulate = Color(0.5, 0.5, 0.5)
+		else:
+			card.pressed.connect(_on_card_pressed.bind(card))
+			card.mouse_entered.connect(card.grab_focus)
+			if _required_only:
+				card.point_to_required_tag()
 		_cards.append(card)
 	_scroll.resized.connect(_fit_cards)
 	_scroll.get_h_scroll_bar().value_changed.connect(_refresh_arrows.unbind(1))
@@ -98,7 +107,9 @@ func _max_scroll() -> int:
 
 
 func _refresh_arrows() -> void:
-	var fits := _cards.size() <= cards_across
+	if _required_only and _scroll.scroll_horizontal != 0:
+		_scroll.scroll_horizontal = 0
+	var fits := _required_only or _cards.size() <= cards_across
 	_prev.visible = not fits
 	_next.visible = not fits
 	_prev.disabled = _scroll.scroll_horizontal <= 0
@@ -121,7 +132,7 @@ func _slide_to(card_index: int) -> void:
 ## A press on the cards that travels sideways slides them (a swipe on phones, a drag with the
 ## mouse) and is not taken as a press on a card.
 func _input(event: InputEvent) -> void:
-	if ScreenManager.has_dialog():
+	if _required_only or ScreenManager.has_dialog():
 		return
 	var pressed: Variant = null
 	var at := Vector2.ZERO
@@ -164,7 +175,10 @@ func _clear_drag() -> void:
 
 
 func _on_card_pressed(card: LessonCard) -> void:
-	if _dragged:
+	if _dragged or card.disabled or ScreenManager.has_dialog():
+		return
+	if _required_only:
+		lesson_picked.emit(card.lesson_id)
 		return
 	var id := String(card.lesson_id)
 	var dialog := CONFIRM_SCENE.instantiate() as WoodConfirm

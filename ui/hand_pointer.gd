@@ -17,6 +17,8 @@ const TIP := Vector2(50.0 / 128.0, 6.0 / 148.0)
 var point_at := Vector2.INF
 ## True to come from above, pointing down.
 var from_above := false
+## Menu row: point left and tap horizontally toward the caption.
+var from_right := false
 
 
 func _ready() -> void:
@@ -33,9 +35,14 @@ func _process(_delta: float) -> void:
 		return
 	size = Vector2(hand_width, hand_width * TEXTURE.get_height() / TEXTURE.get_width())
 	pivot_offset = size * TIP
-	rotation = PI if from_above else 0.0
+	rotation = -PI / 2.0 if from_right else (PI if from_above else 0.0)
 	# A tap: a quick push toward the place, then back.
 	var phase := fmod(TimeManager.real_time * taps_per_second, 1.0)
 	var push := (1.0 - absf(phase * 2.0 - 1.0)) * tap_distance
 	var gap := tap_distance - push
-	position = point_at - pivot_offset + Vector2(0, -gap if from_above else gap)
+	position = point_at - pivot_offset + Vector2.DOWN.rotated(rotation) * gap
+
+
+func _draw() -> void:
+	if from_right:
+		draw_arc(size * TIP + Vector2.UP * 3.0, hand_width * 0.14, 0.0, TAU, 32, Color("#ffd456"), 3.0, true)
