@@ -31,13 +31,13 @@ const MAX_PLAYERS := 10
 const GROUND_POUND_PIECES := 3
 ## Seconds before the Gravity Well burst that its thunder starts, so the crack lands with the burst.
 const THUNDER_LEAD := 0.2
-const RAIN_VOLUME_DB := -6.0
-const IMPACT_VOLUME_DB := -2.0
+const RAIN_VOLUME_DB := -12.0
+const IMPACT_VOLUME_DB := -8.0
 ## The great sword's landing: a deeper, booming rock smash (blade_rain_land.ogg), louder than the rest.
-const LAND_VOLUME_DB := 2.0
-## Plain swings: quieter than the skills, the third (the finisher) a little louder and deeper.
-const SWING_VOLUME_DB := -8.0
-const FINISHER_VOLUME_DB := -5.0
+const LAND_VOLUME_DB := -4.0
+## Plain swings: louder than the skills, the third (the finisher) a little louder and deeper.
+const SWING_VOLUME_DB := -1.0
+const FINISHER_VOLUME_DB := 1.0
 const FINISHER_PITCH := 0.9
 const DODGE_VOLUME_DB := -13.0
 const DODGE_PITCH := 0.88
@@ -46,17 +46,18 @@ const DODGE_PITCH := 0.88
 var cues := {
 	&"whirlwind": [{"at": 0.0, "sounds": ["whirlwind.ogg"], "fit": 0.45}],
 	&"sword_wave": [{"at": 0.0, "sounds": ["sword_wave.ogg"], "fit": 0.45}],
-	&"firebomb": [{"at": 0.0, "sounds": ["firebomb.ogg"], "fit": &"firebomb_time"}],
+	&"firebomb": [{"at": 0.0, "sounds": ["firebomb.ogg"], "fit": &"firebomb_time", "volume_db": VOLUME_DB - 6.0}],
 	&"blade_tempest": &"tempest_cues",
 	&"sky_blade": &"sky_blade_cues",
 	&"triple_dash": [
 		{"at": 0.0, "sounds": ["sword.ogg"], "fit": TripleDashSkill.DASH_GAP, "cut": true},
 		{"at": TripleDashSkill.DASH_GAP, "sounds": ["sword.ogg"], "fit": TripleDashSkill.DASH_GAP, "cut": true},
-		{"at": TripleDashSkill.DASH_GAP * 2.0, "sounds": ["sword_long.ogg"],
-			"fit": TripleDashSkill.LAST_DASH_TIME + TripleDashSkill.RING_LIFE, "cut": true},
+		# The third cut is the spin at the end of the long last dash (TripleDashSkill.ring_time()).
+		{"at": TripleDashSkill.DASH_GAP * 2.0 + TripleDashSkill.LAST_DASH_TIME, "sounds": ["sword_long.ogg"],
+			"fit": TripleDashSkill.RING_LIFE, "cut": true},
 	],
 	&"ground_pound": [{"at": 0.0, "sounds": _numbered("ground_pound", GROUND_POUND_PIECES), "fit": 0.6}],
-	&"vortex_pull": [{"at": 0.0, "sounds": ["vortex_pull.ogg"], "fit": VortexPullSkill.CAST_TIME + 0.5, "cut": true}],
+	&"vortex_pull": [{"at": 0.0, "sounds": ["vortex_pull.ogg"], "fit": VortexPullSkill.CAST_TIME + 0.5, "cut": true, "volume_db": VOLUME_DB - 6.0}],
 	&"gravity_well": [
 		{"at": 0.0, "sounds": ["gravity_well_hum.ogg"], "fit": GravityWellSkill.BURST, "cut": true},
 		{"at": GravityWellSkill.BURST - THUNDER_LEAD, "sounds": ["gravity_well_burst.ogg"], "fit": 1.8, "cut": true},
