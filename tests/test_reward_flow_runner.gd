@@ -15,6 +15,16 @@ var passes: int = 0
 var fails: int = 0
 var failed_names: PackedStringArray = []
 
+## Stands in for the commander: a level up raises its max HP the way the real one does.
+class FakeCommander extends Node:
+	var health := HealthComponent.new()
+
+	func _ready() -> void:
+		add_to_group(&"commander")
+		add_child(health)
+		health.restore_state(100.0, 100, 0.0)
+		EventBus.level_up.connect(func(level: int, _picks: int) -> void: health.set_max_hp(100 + level * 10))
+
 class Env extends RefCounted:
 	var world: Node
 	var run_state: RunState
@@ -160,9 +170,12 @@ func test_meta_head_start() -> void:
 	var config := RunConfig.create_default(11, MetaUpgrades.get_run_modifiers({"START_LEVEL": 2, "FREE_CARDS": 1}))
 	env.run_state.init_from_config(config)
 	env.gold.gold = 0
+	var commander := FakeCommander.new()
+	env.world.add_child(commander)
 	EventBus.run_started.emit()
 	await get_tree().process_frame
 	assert_true(env.tracker.commander_level == 6, "the run starts at level 6")
+	assert_true(commander.health.max_hp == 160 and commander.health.hp == 160, "the commander starts with full HP at that level")
 	assert_true(env.service.state.free_picks_left == 1, "one free card waits")
 	var card := _first_of_kind(env, true)
 	var offer := env.service.get_current_offer()

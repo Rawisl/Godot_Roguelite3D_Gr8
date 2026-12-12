@@ -57,13 +57,31 @@ extends Resource
 @export var endless_dmg_quadratic: float = 0.0006
 ## Spawn zones an endless wave uses at the least (a boss wave keeps the main one).
 @export var endless_min_lanes: int = 2
-## Elite units: each endless wave rolls its elite share in this range; an elite is bigger, with more
-## HP and damage.
-@export var elite_chance_min: float = 0.3
-@export var elite_chance_max: float = 0.5
-@export var elite_hp_mult: float = 1.6
-@export var elite_damage_mult: float = 1.25
-@export var elite_size: float = 1.3
+## Waves 1..victory_wave that are not boss waves send this many times the units of their WaveScript
+## row (rounded). Each flag unit then pays the share of its kill rewards (gold, XP, prestige,
+## Mithril chance) that keeps the wave's total what it was at 1x, so the economy does not move.
+@export var enemy_count_mult: float = 1.4
+## From this wave up to victory_wave, a wave that is not a boss wave spawns from at least
+## wave_min_lanes zones (all of them when the level has fewer); earlier waves keep one.
+@export var multi_lane_from_wave: int = 4
+@export var wave_min_lanes: int = 2
+## Elites of waves 1..victory_wave: each wave that is not a boss wave picks this many of its flag
+## units to come out elite (bigger, more HP and damage, a purple aura), all in the last
+## elite_tail_share of the wave so they close it. Boss waves never have one, nor does the
+## background stream.
+@export var elite_per_wave_min: int = 1
+@export var elite_per_wave_max: int = 2
+@export var elite_tail_share: float = 0.25
+@export var elite_hp_mult: float = 2.5
+@export var elite_damage_mult: float = 2.5
+@export var elite_size: float = 1.5
+## Endless elites: each endless wave rolls its elite share in this range instead of a fixed count;
+## so many of them come out that they are weaker than the elites above.
+@export var endless_elite_chance_min: float = 0.3
+@export var endless_elite_chance_max: float = 0.5
+@export var endless_elite_hp_mult: float = 1.6
+@export var endless_elite_damage_mult: float = 1.25
+@export var endless_elite_size: float = 1.3
 ## Endless boss waves pick one of these at random, each equally likely. A big boss has more HP and
 ## is bigger.
 @export var endless_boss_ids: Array[StringName] = [&"bulwark", &"skeletal_centipede"]
