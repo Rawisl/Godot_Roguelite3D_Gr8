@@ -8,7 +8,9 @@ extends Control
 ## Opened while the HUD is hidden (the Hazard exit cutscene hides every other layer), it waits for
 ## the HUD to show again: the containers do not lay out a hidden panel, so an opening run then would
 ## drop every box from the wrong place.
+## While shown it asks for the mouse cursor, so the third-person view lets go of it and |>> can be clicked.
 
+const CURSOR_FREE_GROUP := &"frees_cursor"
 const FADE_TIME := 0.35
 ## Opening: how far boxes and words fall, how long each takes, and the wait between two of them.
 const FRAME_DROP := 60.0
@@ -61,7 +63,13 @@ func _ready() -> void:
 
 func _on_run_started() -> void:
 	_open_pending = false
+	_release_cursor()
 	hide()
+
+
+func _release_cursor() -> void:
+	if is_in_group(CURSOR_FREE_GROUP):
+		remove_from_group(CURSOR_FREE_GROUP)
 
 
 func _notification(what: int) -> void:
@@ -92,6 +100,7 @@ func show_stats(stats: Dictionary) -> void:
 	_skip.disabled = false
 	modulate.a = 1.0
 	visible = true
+	add_to_group(CURSOR_FREE_GROUP)
 	if not is_visible_in_tree():
 		_open_pending = true
 		return
@@ -130,6 +139,7 @@ func close() -> void:
 
 func _finish() -> void:
 	visible = false
+	_release_cursor()
 	if _sent:
 		return
 	_sent = true

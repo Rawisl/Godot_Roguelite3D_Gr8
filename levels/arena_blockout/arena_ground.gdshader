@@ -7,6 +7,16 @@ uniform vec2 center_radii = vec2(27.6, 12.6);
 uniform vec2 north_river[9];
 uniform vec2 south_river[9];
 uniform float river_half_width = 2.7;
+
+// The same courses as north_river and south_river (which arena_blockout.gd reads for the banks),
+// kept here as constants: some Android browsers never receive a uniform array, and the river
+// vanished there. Change both together.
+const vec2 NORTH_RIVER[9] = vec2[](vec2(-21.0, -25.05), vec2(-8.05, -24.5), vec2(2.45, -25.9),
+		vec2(14.45, -26.4), vec2(27.95, -24.9), vec2(41.45, -24.4), vec2(56.45, -25.2),
+		vec2(74.45, -26.65), vec2(105.95, -26.8));
+const vec2 SOUTH_RIVER[9] = vec2[](vec2(-21.0, 25.2), vec2(-8.05, 26.9), vec2(2.45, 26.6),
+		vec2(14.45, 25.3), vec2(27.95, 26.15), vec2(41.45, 25.2), vec2(56.45, 25.9),
+		vec2(74.45, 27.5), vec2(105.95, 26.3));
 // Earth causeways across both rivers at this x, where the side spawn lanes come out of the woods.
 uniform float crossing_x = 24.0;
 uniform float crossing_half_width = 2.2;
@@ -154,10 +164,10 @@ void fragment() {
 		ground = mix(ground, fortress_ground(point, patches, grit), quarter);
 	}
 
-	if (point.x > north_river[0].x && abs(point.y) > 18.0 && abs(point.y) < 34.0) {
-		float channel_center = point.y < 0.0 ? river_center(point.x, north_river) : river_center(point.x, south_river);
+	if (point.x > NORTH_RIVER[0].x && abs(point.y) > 18.0 && abs(point.y) < 34.0) {
+		float channel_center = point.y < 0.0 ? river_center(point.x, NORTH_RIVER) : river_center(point.x, SOUTH_RIVER);
 		vec4 river = river_surface(point, channel_center, grit);
-		float river_fade = river.a * smoothstep(north_river[0].x, north_river[0].x + 0.9, point.x);
+		float river_fade = river.a * smoothstep(NORTH_RIVER[0].x, NORTH_RIVER[0].x + 0.9, point.x);
 		float causeway_dx = point.x - crossing_x + (value_noise(vec2(point.y * 0.55, 7.0)) - 0.5) * 0.45;
 		float side = abs(causeway_dx);
 		float on_causeway = 1.0 - smoothstep(crossing_half_width - 0.15, crossing_half_width + 0.15, side);

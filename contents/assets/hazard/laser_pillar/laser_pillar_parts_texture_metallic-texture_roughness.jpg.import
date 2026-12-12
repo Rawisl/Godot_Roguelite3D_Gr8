@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bm3pl0u6614su"
-path="res://.godot/imported/laser_pillar_parts_texture_metallic-texture_roughness.jpg-e70b3e402df855124d5e19f841363a2c.ctex"
+path.s3tc="res://.godot/imported/laser_pillar_parts_texture_metallic-texture_roughness.jpg-e70b3e402df855124d5e19f841363a2c.s3tc.ctex"
+path.etc2="res://.godot/imported/laser_pillar_parts_texture_metallic-texture_roughness.jpg-e70b3e402df855124d5e19f841363a2c.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "937ca9b870d79c952143f0ac09e9b480"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://contents/assets/hazard/laser_pillar/laser_pillar_parts_texture_metallic-texture_roughness.jpg"
-dest_files=["res://.godot/imported/laser_pillar_parts_texture_metallic-texture_roughness.jpg-e70b3e402df855124d5e19f841363a2c.ctex"]
+dest_files=["res://.godot/imported/laser_pillar_parts_texture_metallic-texture_roughness.jpg-e70b3e402df855124d5e19f841363a2c.s3tc.ctex", "res://.godot/imported/laser_pillar_parts_texture_metallic-texture_roughness.jpg-e70b3e402df855124d5e19f841363a2c.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -13,7 +13,6 @@ static var muted_tags: Dictionary[String, bool] = {}
 ## Tags that write from DEBUG up whatever min_level is (tag -> true), in release builds too,
 ## so one system can be traced in an exported build. Do not commit entries here.
 static var debug_tags: Dictionary[String, bool] = {}
-# TODO(kiezroth): add a FileLogSink, or write recent_sink entries to a file from the Settings data tab (export log).
 ## The last WARN and ERROR lines, kept for the export log. Its own WARN filter is on purpose:
 ## it does not follow min_level, so debug builds keep the same lines as release builds.
 static var recent_sink: MemoryLogSink = MemoryLogSink.new(MemoryLogSink.DEFAULT_CAPACITY, Level.WARN)
