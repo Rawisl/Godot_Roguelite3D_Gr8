@@ -326,7 +326,7 @@ Thứ tự bắt buộc:
 
 **RUN-01.** Không trường nào của RunState (kể cả xp, Cấp Chỉ huy, skill đã nhặt, Mithril, vũ khí và độ bền vũ khí) được ghi xuống đĩa giữa Run, trừ run_flag (FLOW-08) và \[Should] kho buff khi kích hoạt (BUF-04). Số lượt sửa thành không được lưu: mỗi run mới (kể cả sau khi khôi phục run gián đoạn) luôn bắt đầu ở 3/3.
 
-**RUN-03.** run_elapsed (giây, float) là tổng game time (TIME-10 loại a: đã nhân time_scale, dừng khi Pause) của cả run, tính từ frame bắt đầu đếm ngược trước wave đầu tiên tới frame run kết thúc. Trừ mọi lúc Pause với bất kỳ lý do nào (TIME-14), kể cả lúc intro boss dừng trận và lúc panel vũ khí mở. Tính cả PREP, đếm ngược, thời gian chỉ huy ở Hazard Trial và thời gian panel thắng mở (trận vẫn chạy). Không tính RunLoading và RunEnd. Tua x2, x3 không làm run_elapsed nhỏ đi vì game time đã nhân time_scale. Dùng cho hạng xếp loại của panel thắng (SCR-23), RunEnd và bảng xếp hạng (LBD-04, LBD-06).
+**RUN-03.** run_elapsed (giây, float) là tổng thời gian thực dừng khi Pause (delta chia cho Engine.time_scale) của cả run, tính từ frame bắt đầu đếm ngược trước wave đầu tiên tới frame run kết thúc. Trừ mọi lúc Pause với bất kỳ lý do nào (TIME-14), kể cả lúc intro boss dừng trận và lúc panel vũ khí mở. Tính cả PREP, đếm ngược, thời gian chỉ huy ở Hazard Trial và thời gian panel thắng mở (trận vẫn chạy). Không tính RunLoading và RunEnd. Tua x2, x3 làm run_elapsed nhỏ đi: chơi được ở tốc độ cao là kỹ năng đua thời gian. Dùng cho hạng xếp loại của panel thắng (SCR-23), RunEnd và bảng xếp hạng (LBD-04, LBD-06).
 
 ### 3.2.3 Tham số Run
 
@@ -1924,15 +1924,15 @@ Làm sau ACCT-03 đến ACCT-05 (cần đăng nhập và đồng bộ chạy). M
 | LBD-01 | Mỗi tài khoản có đúng một dòng: **lượt chơi tốt nhất**, không cộng dồn qua các lượt | MVP |
 | LBD-02 | **Lượt hợp lệ để gửi điểm:** đã đăng nhập; start_wave = 1 (mốc xuất phát cao có start_mult khác nên không so được); kết thúc bình thường ở RunEnd, tính cả ba loại kết thúc (bỏ cuộc ở wave N cũng chỉ được waves_cleared theo clear tuần tự như thua nên không có lợi thế); **không phải lượt bị gián đoạn rồi khôi phục (FLOW-08)** vì thiếu run_elapsed đầy đủ. Tài khoản khách không có hạng | MVP |
 | LBD-03 | Gửi điểm ở RunEnd, sau khi save cục bộ hoàn tất (END-05). Thất bại thì thử lại ở RunEnd kế tiếp (ACCT-07) | MVP |
-| LBD-04 | **Thứ tự xếp:** (1) waves_cleared giảm dần (wave cao nhất đã clear theo clear tuần tự, mục 3.3); (2) hòa thì run_elapsed nhỏ hơn xếp trên; run_elapsed là game time của cả run (đã nhân time_scale nên tua nhanh), trừ mọi lúc Pause kể cả lúc intro boss dừng trận (mục 3.2.2), nên thời gian ở PREP và trong Hazard Trial có tính; (3) vẫn hòa thì ai gửi trước (timestamp của máy chủ, không dùng giờ máy) xếp trên. Nhờ vậy mọi hạng đều duy nhất | MVP |
+| LBD-04 | **Thứ tự xếp:** (1) waves_cleared giảm dần (wave cao nhất đã clear theo clear tuần tự, mục 3.3); (2) hòa thì run_elapsed nhỏ hơn xếp trên; run_elapsed là thời gian thực của cả run (tua nhanh thì ngắn hơn), trừ mọi lúc Pause kể cả lúc intro boss dừng trận (mục 3.2.2), nên thời gian ở PREP và trong Hazard Trial có tính; (3) vẫn hòa thì ai gửi trước (timestamp của máy chủ, không dùng giờ máy) xếp trên. Nhờ vậy mọi hạng đều duy nhất | MVP |
 | LBD-05 | **Dữ liệu gửi:** waves_cleared, run_elapsed, run_seed, game_version, tên hiển thị. Điểm lấy từ RunState của lượt vừa chơi, **không lấy từ max_wave_cleared trong save** (save chỉ có checksum chống hỏng tệp, sửa tay được) | MVP |
-| LBD-06 | **Kiểm tra ở máy chủ (mức rẻ):** run_elapsed + lbd_elapsed_tolerance (1 s) ≥ lbd_min_seconds_per_wave (15 s) × waves_cleared, và waves_cleared không vượt trần hợp lý do máy chủ cấu hình. Không mô phỏng lại game. Sàn này không bao giờ từ chối một lượt chơi thật: hai lần bắt đầu wave liên tiếp cách nhau ít nhất next_wave_min_age (30 s) game time (nút wave kế tiếp chỉ hiện sau 30 s, đồng hồ wave không ngắn hơn 45 s, wave boss chờ boss chết), wave cuối được clear cần ít nhất spawn_duration của nó để spawn hết (SPN-15), và spawn_duration của mọi wave không nhỏ hơn lbd_min_seconds_per_wave (BAL-05 kiểm wave 1-30; công thức từ wave 31 luôn ≥ 15 s). Đếm ngược trước wave 1 có thể bỏ qua nên không tính vào sàn. Đổi lbd_min_seconds_per_wave thì phải giữ nó ≤ spawn_duration nhỏ nhất và ≤ next_wave_min_age. Gian lận tinh vi hơn được chấp nhận ở phạm vi đồ án (Phụ lục C) | MVP |
+| LBD-06 | **Kiểm tra ở máy chủ (mức rẻ):** run_elapsed + lbd_elapsed_tolerance (1 s) ≥ lbd_min_seconds_per_wave (5 s) × waves_cleared, và waves_cleared không vượt trần hợp lý do máy chủ cấu hình. Không mô phỏng lại game. Sàn này không bao giờ từ chối một lượt chơi thật (mọi mốc game time dưới đây chia 3 khi tua x3): hai lần bắt đầu wave liên tiếp cách nhau ít nhất next_wave_min_age (30 s) game time (nút wave kế tiếp chỉ hiện sau 30 s, đồng hồ wave không ngắn hơn 45 s, wave boss chờ boss chết), wave cuối được clear cần ít nhất spawn_duration của nó để spawn hết (SPN-15), và spawn_duration của mọi wave không nhỏ hơn 3 × lbd_min_seconds_per_wave (BAL-05 kiểm wave 1-30; công thức từ wave 31 luôn ≥ 15 s). Đếm ngược trước wave 1 có thể bỏ qua nên không tính vào sàn. Đổi lbd_min_seconds_per_wave thì phải giữ 3 × giá trị đó ≤ spawn_duration nhỏ nhất và ≤ next_wave_min_age. Gian lận tinh vi hơn được chấp nhận ở phạm vi đồ án (Phụ lục C) | MVP |
 | LBD-07 | **Phiên bản.** Mỗi dòng ghi game_version. Bảng chỉ hiển thị bản đang chạy, và phát hành bản đổi cân bằng thì bảng mới bắt đầu lại, để điểm không so sánh sai giữa hai bản cân bằng | MVP |
 | LBD-08 | **Hiển thị.** Top lbd_top_n (50) và hạng của chính người chơi (hiện thêm một dòng riêng nếu ngoài top 50): hạng, tên hiển thị, waves_cleared, run_elapsed dạng mm:ss. Làm mới khi mở màn. Lỗi mạng: "Không tải được bảng xếp hạng" kèm nút Thử lại. Khách: nút "Đăng nhập để có hạng". Client lấy dữ liệu qua fetch_leaderboard(top_n), trả về {ok, rows, own}: rows là các dòng top theo thứ tự hạng của game_version đang chạy, own là dòng của người chơi đã đăng nhập hoặc rỗng; mỗi dòng có rank, display_name, waves_cleared, run_elapsed | MVP |
 | LBD-09 | **Tên hiển thị** dài từ display_name_min_len (3) đến display_name_max_len (16) ký tự, đặt khi đăng ký. Bộ lọc tên phản cảm và chức năng báo cáo là \[Should] (Phụ lục C mục 34) | MVP |
 | LBD-10 | Bảng xếp hạng phản ánh cả tiến triển meta (FORT_HP, CMD_HP, SELL_REFUND...), không chỉ kỹ năng. Chấp nhận ở phạm vi này, không làm bảng riêng không tính meta | MVP |
 
-Thứ tự xếp giữ nguyên theo waves_cleared: run đã thắng và sống lâu trong endless tự xếp trên run thua trước wave 30. Không có cột riêng cho số lần thắng. Đổi luồng trận ở v3.0 làm run_elapsed đổi nghĩa, nên bản phát hành v3.0 là một game_version mới và bảng bắt đầu lại (LBD-07).
+Thứ tự xếp giữ nguyên theo waves_cleared: run đã thắng và sống lâu trong endless tự xếp trên run thua trước wave 30. Không có cột riêng cho số lần thắng. Đổi luồng trận ở v3.0 làm run_elapsed đổi nghĩa, nên bản phát hành v3.0 là một game_version mới và bảng bắt đầu lại (LBD-07). Từ 3.1.0 run_elapsed tính theo thời gian thực (RUN-03) nên bảng lại bắt đầu lại; best_run trong save ghi kèm game_version và bản ghi của bản khác không được gửi.
 
 ## 3.15 Hazard Trial \[MVP]
 
@@ -2709,7 +2709,7 @@ Nút cân bằng ưu tiên khi chỉnh (không sửa code): tower_gate_tier2/tie
 | online_enabled / backend_url | true / để trống trong repo | ACCT-12. Không đưa khóa riêng vào repo |
 | sync_timeout / lbd_top_n | 10 s / 50 | ACCT-07, LBD-08 |
 | hover_info_delay | 0.3 s (thời gian thực) | MSE-06 |
-| lbd_min_seconds_per_wave | 15 s | LBD-06. Phải ≤ spawn_duration nhỏ nhất của mọi wave (SPN-15, BAL-05) |
+| lbd_min_seconds_per_wave | 5 s | LBD-06. Thời gian thực; 3 × giá trị này phải ≤ spawn_duration nhỏ nhất của mọi wave (SPN-15, BAL-05) |
 | lbd_elapsed_tolerance | 1 s | LBD-06. Sai số tổng do làm tròn frame |
 | display_name_min_len / display_name_max_len | 3 / 16 | LBD-09 |
 
@@ -3120,7 +3120,7 @@ Các test Overload, Retreat, ép x1 ở T-20, cảnh báo y% và retarget sau Ov
 | AC6 | Xếp hạng: hai tài khoản cùng waves_cleared thì run_elapsed nhỏ hơn xếp trên; trùng cả hai thì gửi trước xếp trên. Hạng của chính mình hiện dòng riêng khi ngoài top 50 | LBD-04, LBD-08 |
 | AC7 | Không được tính điểm: tài khoản khách, run bắt đầu từ wave > 1, run khôi phục sau gián đoạn. Điểm lấy từ RunState, sửa max_wave_cleared trong endlesswar_save.json không đổi hạng | LBD-02, LBD-05 |
 | AC8 | Máy chủ từ chối điểm vô lý (ví dụ 40 wave trong 100 s) và dữ liệu của tài khoản khác | LBD-06, ACCT-09 |
-| AC9 | Lượt chơi thật nhanh nhất không bị từ chối: công cụ debug cho sát thương vô hạn, chơi wave 1 đến 10 ở x3, bấm wave kế tiếp ngay khi nút hiện, có vào Hazard Trial và Pause giữa trận. run_elapsed bằng tổng game time của cả run trừ lúc Pause và intro boss (sai số dưới 0.1 s), vẫn tăng khi ở Hazard Trial và trong PREP; chạy lại ở x1 với cùng run_seed thì run_elapsed lệch dưới 1 s so với lần x3. Máy chủ chấp nhận điểm. Gửi tay run_elapsed thấp hơn sàn của LBD-06 thì bị từ chối | RUN-03, WAVE-16, LBD-04, LBD-06 |
+| AC9 | Lượt chơi thật nhanh nhất không bị từ chối: công cụ debug cho sát thương vô hạn, chơi wave 1 đến 10 ở x3, bấm wave kế tiếp ngay khi nút hiện, có vào Hazard Trial và Pause giữa trận. run_elapsed bằng tổng thời gian thực của cả run trừ lúc Pause và intro boss (tổng delta chia Engine.time_scale), vẫn tăng khi ở Hazard Trial và trong PREP; chạy lại ở x1 với cùng run_seed và cùng thao tác thì run_elapsed dài gấp khoảng 3 lần lần x3. Máy chủ chấp nhận điểm. Gửi tay run_elapsed thấp hơn sàn của LBD-06 thì bị từ chối | RUN-03, WAVE-16, LBD-04, LBD-06 |
 
 **Hazard Trial \[MVP] (v2.0)**
 
@@ -3213,7 +3213,7 @@ Các test Overload, Retreat, ép x1 ở T-20, cảnh báo y% và retarget sau Ov
 | WF12 | Thưởng PREP nhận một lần khi PREP bắt đầu: chỉ huy hồi 10% commander_max_hp, mọi tower (trừ trạm hồi và slot RUINED) hồi 35% max_hp, uy tín hoàn thành wave 2 + floor(w/5) của wave cao nhất vừa clear. Gọi wave kế tiếp rồi lại dọn sạch trong cùng đồng hồ mới: thưởng theo PREP mới, không nhân đôi cho cùng wave đã clear | WAVE-23, TWR-18, PRS-09, HLT-21 |
 | WF13 | Viền quân tồn đọng: wave 4 spawn khi còn quân wave 1, 2, 3: quân wave 3 viền vàng, wave 2 viền cam, wave 1 viền đỏ; quân của wave đang spawn không viền. Màu đọc từ material trong art/materials | WAVE-24, EN-31, FBK-16 |
 | WF14 | Ghi run_flag: khi wave bắt đầu spawn (kể cả gọi sớm) và khi boss trên arena chết; không ghi khi wave clear hay khi PREP bắt đầu; mỗi lần ghi không làm khựng khung hình | FLOW-08, SAV-20 |
-| WF15 | run_elapsed tính game time cả run (kể cả PREP và lúc chỉ huy ở Hazard), không tăng khi Pause và trong intro boss | RUN-03, LBD-04 |
+| WF15 | run_elapsed tính thời gian thực cả run (kể cả PREP và lúc chỉ huy ở Hazard), ở x3 tăng 1 s cho mỗi giây ngoài đời, không tăng khi Pause và trong intro boss | RUN-03, LBD-04 |
 
 **Xây dựng trong trận \[MVP] (v3.0)**
 

@@ -21,7 +21,7 @@ func _ready() -> void:
 		var controls := PhoneControls.new()
 		controls.name = "PhoneControls"
 		$Root.add_child(controls)
-		$Root.move_child(controls, %WeaponSwapCell.get_index() + 1)
+		$Root.move_child(controls, %BattleCryCell.get_index() + 1)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"toggle_hud"):

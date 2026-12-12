@@ -75,7 +75,8 @@ func get_boss_appearance(boss_id: StringName, wave: int, boss_wave_interval: int
 
 
 func get_spawn_duration(wave: int) -> float:
-	return _get_value(spawn_duration, wave, GameConfig.lbd_min_seconds_per_wave)
+	# The leaderboard floor is real time; a wave lasts at least that long at the top speed.
+	return _get_value(spawn_duration, wave, GameConfig.lbd_min_seconds_per_wave * TimeManager.SCALE_MAX)
 
 
 func get_hp_mult(wave: int) -> float:

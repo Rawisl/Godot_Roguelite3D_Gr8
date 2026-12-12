@@ -1,6 +1,6 @@
 class_name SuppliesBar
 extends HBoxContainer
-## The carried shop items next to the weapon: the healing potion and the teleport scroll, each a
+## The carried shop items: the healing potion and the teleport scroll, each a
 ## round button with its count and its key (use_potion, use_scroll). Always shown in the run so
 ## the keys are known before anything is bought; a slot with none left stays grey. Draws from EventBus
 ## signals only; a press asks the commander's TownSupplies, like the key does.

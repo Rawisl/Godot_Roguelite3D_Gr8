@@ -1,5 +1,5 @@
 extends Control
-## Phone-only hit regions. SkillBar and WeaponSwapCell keep drawing their live run data.
+## Phone-only hit regions. The HUD cells keep drawing their live run data.
 
 const STRIKE := preload("res://art/icons/frontline_mode_icon.png")
 const WALK := [&"move_left", &"move_right", &"move_up", &"move_down"]
@@ -16,7 +16,6 @@ const AIM_KNOB := 40.0
 const AIM_TRAVEL := 112.0
 const AIM_DEAD_ZONE := 0.3
 
-var _cry := Vector2.ZERO
 ## The gate button: where it sits and its phone.interact.* label (empty while hidden).
 var _interact := Vector2.ZERO
 var _interact_label: StringName = &""
@@ -61,6 +60,7 @@ var _swap_delta := Vector2.ZERO
 var _swap: WeaponSwap
 @onready var _skills: Control = $"../SkillBar/ActiveRow"
 @onready var _weapon: Control = $"../WeaponSwapCell"
+@onready var _battle_cry: Control = $"../BattleCryCell"
 @onready var _deck: WaveDeck = $"../WaveDeckSlot"
 @onready var _wheel: WeaponWheel = $"../WeaponWheel"
 @onready var _toasts: Control = $"../AlertLayer/ToastColumn"
@@ -143,10 +143,11 @@ func _layout() -> void:
 	var angles := [182.0, 224.0, 267.0]
 	for i in SKILLS.size():
 		_place(_skills.get_child(i), _attack + Vector2.RIGHT.rotated(deg_to_rad(angles[i])) * 1.65 * unit, 0.96 * unit)
-	_cry = _attack + Vector2(-2.75, 0.60) * unit
+	var cry_center := _attack + Vector2(-2.75, 0.60) * unit
+	_place(_battle_cry, cry_center, 124.0 * _factor)
 	# Above the skills, clear of the dash button: only shown by a gate or a stall.
 	_interact = _attack + Vector2(-1.95, -2.55) * unit
-	var swap_center := _cry - Vector2(unit, 0)
+	var swap_center := cry_center - Vector2(unit, 0)
 
 	_place(_weapon, swap_center, 0.89 * unit)
 	_weapon_scale = _weapon.scale
@@ -194,8 +195,6 @@ func _layout() -> void:
 	weapon_center.scale = Vector2.ONE * weapon_zoom
 	# Top right under the round buttons, newest first and growing down, clear of the fight in the
 	# middle.
-	var alerts := $"../AlertLayer" as AlertLayer
-	alerts.stack_down = true
 	_toasts.scale = Vector2.ONE * toast_scale
 	_toasts.global_position = Vector2(area.end.x - 0.12 * unit - _toasts.size.x * toast_scale, _pause.y + 0.62 * unit)
 	queue_redraw()
@@ -264,10 +263,7 @@ func _draw() -> void:
 		draw_multiline_string(label_font, _interact + Vector2(-66 * _factor, top), "
 ".join(lines),
 				HORIZONTAL_ALIGNMENT_CENTER, 132 * _factor, label_size, 2, RIM)
-	_disc(_cry, 62, &"battle_cry")
 	var font := get_theme_default_font()
-	var cry_size := maxi(1, roundi(32 * _factor))
-	draw_multiline_string(font, _cry + Vector2(-62, -3) * _factor, tr(&"phone.battle_cry").replace(" ", "\n"), HORIZONTAL_ALIGNMENT_CENTER, 124 * _factor, cry_size, 2, RIM)
 	if _aim_slot >= 0:
 		draw_circle(_aim_origin, AIM_RING * _factor, PLATE, true, -1, true)
 		draw_arc(_aim_origin, AIM_RING * _factor, 0, TAU, 64, RIM, 3 * _factor, true)
@@ -310,7 +306,7 @@ func _region(point: Vector2) -> StringName:
 		return &"character_status"
 	if point.distance_to(_dash) <= 70 * _factor:
 		return &"dodge"
-	if point.distance_to(_cry) <= 64 * _factor:
+	if _battle_cry.is_visible_in_tree() and _inside_cell(_battle_cry, point):
 		return &"battle_cry"
 	var plate: Rect2 = $"../StatusPlate".get_global_rect()
 	if point.distance_to(plate.position + Vector2.ONE * plate.size.y * 0.45) <= plate.size.y * 0.43:

@@ -111,7 +111,15 @@ var is_dead: bool = false
 var spawn_wave: int = 1
 ## Curse card of the wave this unit spawned with, null without one. Kept until the unit dies.
 var curse: WaveModifierData = null
-## Straggler outline and curse aura.
+## Share of its kill rewards this unit pays as (gold, XP, prestige, Mithril chance): below 1 for a
+## flag unit of a wave the spawner grew (WaveManager.get_reward_scale), so the wave pays what it
+## paid before it grew.
+var reward_scale: Vector4 = Vector4.ONE
+## Prestige fractions not paid yet, across units: a 0.7 share of 1 prestige pays on some kills.
+static var _prestige_carry: float = 0.0
+## True for a unit the spawner sent out elite: bigger, stronger, with a purple aura (UnitMarkers).
+var is_elite: bool = false
+## Straggler outline, curse aura and elite aura.
 var _markers: UnitMarkers = null
 var wave_hp_mult: float = 1.0
 var wave_dmg_mult: float = 1.0
@@ -1305,6 +1313,16 @@ func apply_wave_scale(hp_mult: float, dmg_mult: float, p_speed_mult: float, wave
 			health.hp = s_hp
 		scaled_damage = data.get_scaled_damage(dmg_mult)
  
+## Makes a unit about to spawn an elite: size times its own scale and the purple aura. Its HP and
+## damage come from the wave scale the spawner applies with the elite factors.
+func make_elite(size: float) -> void:
+	if is_boss():
+		return
+	is_elite = true
+	scale *= size
+	if _markers != null:
+		_markers.refresh()
+
 ## Puts a curse card on a unit about to spawn, after its wave scale. Bosses never carry one and a
 ## unit keeps the first card it got. The speed factor goes into wave_speed_mult so every later
 ## speed recalculation keeps it.
@@ -3057,6 +3075,8 @@ func _on_died() -> void:
 		_start_revive()
 		return
 	is_dead = true
+	if _markers != null:
+		_markers.refresh()
 	_release_melee_slot()
 	remove_from_group(&"enemy")
 	collision_layer = 0
@@ -3109,10 +3129,10 @@ func _grant_kill_rewards() -> void:
 		if display_gold > 0:
 			EventBus.gold_delta.emit(display_gold)
 		if rs != null:
-			rs.add_prestige(_get_kill_prestige())
-			mithril = rs.roll_mithril(spawn_wave, _mithril_drop_chance())
+			rs.add_prestige(_scaled_prestige())
+			mithril = rs.roll_mithril(spawn_wave, _mithril_drop_chance() * reward_scale.w)
 			rs.add_mithril(mithril)
-		xp = _get_kill_xp(tree)
+		xp = _get_kill_xp(tree) * reward_scale.y
 	EventBus.enemy_died.emit(data.id, spawn_wave, display_gold if source != &"OTHER" else 0, xp, mithril,
 			global_position, source, hit_by_commander, false)
 
@@ -3131,7 +3151,7 @@ func _get_kill_gold() -> float:
 	if not in_hazard_room and killer_source == &"OTHER":
 		return 0.0
 	var hero := in_hazard_room or killer_source == &"HERO"
-	return GameConfig.wave_rewards.get_kill_gold(data.gold_reward, spawn_wave, hero)
+	return GameConfig.wave_rewards.get_kill_gold(data.gold_reward, spawn_wave, hero) * reward_scale.x
 
 
 ## Prestige this unit pays on death. Bosses pay theirs through boss_defeated.
@@ -3139,6 +3159,17 @@ func _get_kill_prestige() -> int:
 	if data is BossData:
 		return 0
 	return data.prestige_reward
+
+
+## Prestige this kill pays after reward_scale; the fraction waits in _prestige_carry.
+func _scaled_prestige() -> int:
+	var base := _get_kill_prestige()
+	if reward_scale.z >= 1.0:
+		return base
+	_prestige_carry += float(base) * reward_scale.z
+	var whole: int = floori(_prestige_carry + 0.0001)
+	_prestige_carry -= float(whole)
+	return whole
 
 
 ## Chance of one Mithril on death: basic for Grunt and Archer, other for the rest.
