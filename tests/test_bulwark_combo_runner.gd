@@ -20,6 +20,8 @@ func _ready() -> void:
 	test_stab_hitbox()
 	test_dodge()
 	test_full_combo_timeline()
+	test_strike_fx()
+	test_slam_trail()
 	test_combo_speeds_up()
 	test_ai_picks_combo()
 	test_turn_rate_limit()
@@ -181,6 +183,59 @@ func test_dodge() -> void:
 	cmd.is_dodging = false
 	cmd.free()
 	bulwark.free()
+
+
+func test_strike_fx() -> void:
+	var boss := _make_bulwark()
+	boss.play_attack_combo_slam()
+	_run_process(boss, 0.4)
+	assert_true(boss._strike_fx == null, "Windup leaves the telegraph clear")
+	_run_process(boss, 0.18)
+	var arc := boss._strike_fx
+	assert_true(arc != null and arc.kind == Bulwark.STRIKE_FX.Kind.SWEEP and arc.mesh.get_surface_count() == 1,
+		"Slash draws a single ribbon surface")
+	if arc != null:
+		assert_true(is_equal_approx(arc.progress, boss._swing_sweep(Bulwark.ComboStep.SLASH)), "Ribbon follows the damaging arc")
+		_run_process(boss, 0.15)
+		assert_true(boss._strike_fx == null and arc.is_processing(), "Released arc fades independently")
+		arc._process(0.25)
+		assert_true(arc.is_queued_for_deletion(), "Arc expires before stab")
+		_run_process(boss, 1.65)
+		var thrust := boss._strike_fx
+		assert_true(thrust != null and thrust.kind == Bulwark.STRIKE_FX.Kind.THRUST, "Stab draws a thrust")
+		boss.stop_attack_sequence()
+		assert_true(thrust != null and not thrust.visible and boss._strike_fx == null, "Interrupt clears the active thrust")
+	boss.free()
+
+
+func test_slam_trail() -> void:
+	var boss := _make_bulwark()
+	boss._play_stomp_anim()
+	_run_process(boss, 0.65)
+	assert_true(boss._strike_fx == null, "No falling trail during the raise")
+	_run_process(boss, 0.26)
+	var trail := boss._strike_fx
+	assert_true(trail != null and trail.kind == Bulwark.STRIKE_FX.Kind.SLAM, "Single stomp draws the overhead arc")
+	boss._execute_attack_action()
+	assert_true(trail != null and trail.progress == 1.0 and trail.is_processing() and boss._strike_fx == null,
+		"Contact completes and releases the arc")
+	boss.play_attack_combo_slam()
+	boss._enter_combo_step(Bulwark.ComboStep.SLAM)
+	_run_process(boss, 0.9)
+	var finisher := boss._strike_fx
+	assert_true(finisher != null and finisher.progress < 1.0, "Combo slam draws before impact")
+	boss.stop_attack_sequence()
+	assert_true(finisher != null and not finisher.visible, "Interrupted slam clears its trail")
+	boss.play_triple_stomp()
+	for i in 3:
+		_run_process(boss, 0.9)
+		var arc := boss._strike_fx
+		assert_true(arc != null and arc.progress < 1.0, "Triple stomp %d has a fresh arc" % (i + 1))
+		_run_process(boss, 0.12)
+		assert_true(arc != null and arc.is_processing() and boss._strike_fx == null, "Triple stomp releases on impact")
+		if i < 2:
+			_run_process(boss, boss.get_triple_stomp_step_length() - boss._triple_time + 0.001)
+	boss.free()
 
 
 func test_full_combo_timeline() -> void:

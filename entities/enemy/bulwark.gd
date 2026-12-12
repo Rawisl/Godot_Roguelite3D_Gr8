@@ -3,6 +3,8 @@ extends BossEnemy
 # TODO(Ender-Via): move the structure pick into BulwarkBrain as a scored action so _find_best_target only reads the result and no longer changes push state or uses the AI roll.
 
 const WALK_ANIM_BASE_SPEED: float = 1.42
+const STRIKE_FX := preload("res://art/vfx/bulwark_strike_fx.gd")
+var _strike_fx: STRIKE_FX
 
 var stomp_damage: int:
 	get:
@@ -65,6 +67,7 @@ const STOMP_CLIP_RECOVERED: float = 2.37
 const STOMP_RECOVER_BLEND: float = 0.15
 ## Clip second of the slam where the mace hits the ground.
 const STOMP_CLIP_IMPACT: float = 0.97
+const SLAM_TRAIL_START := 0.8
 
 enum ComboStep { NONE = -1, SLASH = 0, STAB = 1, SLAM = 2 }
 
@@ -179,6 +182,12 @@ func _process(delta: float) -> void:
 		_tick_combo(delta)
 	if _triple_index >= 0:
 		_tick_triple_stomp(delta)
+	elif combo_step == ComboStep.NONE and _locked_stomp_center.is_finite():
+		if anim_player != null and anim_player.current_animation == CLIP_SLAM_2H:
+			_trace_slam(anim_player.current_animation_position, _get_attack_windup())
+		elif is_instance_valid(_strike_fx) and _strike_fx.kind == STRIKE_FX.Kind.SLAM:
+			_strike_fx.queue_free()
+			_strike_fx = null
 	if _stomp_recovering:
 		_tick_stomp_recovery()
 
@@ -515,6 +524,20 @@ func _hand_back_to_attack_state(speed: float, heavy: bool) -> void:
 	attack_recovery_timer = recovery / maxf(0.05, speed)
 
 
+func _trace_slam(time: float, impact: float) -> void:
+	if not _locked_stomp_center.is_finite() or time < SLAM_TRAIL_START or not is_inside_tree():
+		return
+	if not is_instance_valid(_strike_fx):
+		_strike_fx = STRIKE_FX.new()
+		add_child(_strike_fx)
+		_strike_fx.setup(STRIKE_FX.Kind.SLAM, global_position, _combo_forward(), data, is_enraged)
+	# Retaliation centres the damage on the boss, but the mace still lands in front.
+	var landing := get_stomp_center() if _retaliating else _locked_stomp_center
+	var end := clampf(impact, SLAM_TRAIL_START + 0.01, STOMP_CLIP_IMPACT)
+	var elapsed := inverse_lerp(SLAM_TRAIL_START, end, time)
+	_strike_fx.trace_slam(pow(elapsed, 1.55), landing)
+
+
 func _play_stomp_anim() -> void:
 	_locked_stomp_center = global_position if _retaliating else get_stomp_center()
 	_stomp_recovering = false
@@ -819,6 +842,8 @@ func _tick_combo(delta: float) -> void:
 
 	# Step time advances faster in phase 2 and Enrage, so the data timings stay in clip seconds.
 	_combo_step_time += delta * _combo_speed()
+	if combo_step == ComboStep.SLAM and not _combo_hit_done:
+		_trace_slam(_combo_step_time, _combo_step_hit_time(combo_step))
 	var window := _combo_step_window(combo_step)
 	if window.y > window.x:
 		_tick_hit_window(combo_step, window)
@@ -891,6 +916,9 @@ func _tick_hit_window(step: ComboStep, window: Vector2) -> void:
 
 
 func _close_hit_window(step: ComboStep) -> void:
+	if is_instance_valid(_strike_fx):
+		_strike_fx.release_trail()
+		_strike_fx = null
 	_combo_hit_done = true
 	_swing_origin = Vector3.INF
 	attack_hit.emit(_combo_attack_id, _combo_step_name(step), _combo_hits.duplicate())
@@ -900,6 +928,15 @@ func _close_hit_window(step: ComboStep) -> void:
 ## the step's hit.
 func _swing_tick(step: ComboStep) -> void:
 	var boss_data := data as BossData
+	if _swing_origin.is_finite() and is_inside_tree():
+		if not is_instance_valid(_strike_fx):
+			_strike_fx = STRIKE_FX.new()
+			add_child(_strike_fx)
+			var mode := STRIKE_FX.Kind.SWEEP if step == ComboStep.SLASH else STRIKE_FX.Kind.THRUST
+			_strike_fx.setup(mode, _swing_origin, _swing_forward, boss_data, is_enraged)
+		var window := _combo_step_window(step)
+		var fraction := inverse_lerp(window.x, window.y, _combo_step_time) if window.y > window.x else 1.0
+		_strike_fx.trace(_swing_sweep(step) if step == ComboStep.SLASH else fraction)
 	var damage := boss_data.combo_stab_damage
 	# Only the slam that ends the combo pushes the commander; the slash and the stab do not.
 	var knockback := 0.0
@@ -1129,6 +1166,8 @@ func _tick_triple_stomp(delta: float) -> void:
 		return
 	var boss_data := data as BossData
 	_triple_time += delta * _triple_stomp_speed()
+	if not _triple_hit_done:
+		_trace_slam(_triple_time, boss_data.triple_stomp_hit_time)
 	if not _triple_hit_done and _triple_time >= boss_data.triple_stomp_hit_time:
 		_triple_hit_done = true
 		var shakes := boss_data.triple_stomp_screen_shakes
@@ -1278,6 +1317,10 @@ func _end_hazard_stun_anim() -> void:
 
 ## Stops any active attack sequence and transitions to Idle.
 func stop_attack_sequence() -> void:
+	if is_instance_valid(_strike_fx):
+		_strike_fx.hide()
+		_strike_fx.queue_free()
+		_strike_fx = null
 	_attack_token += 1
 	_retaliating = false
 	combo_step = ComboStep.NONE
@@ -1295,6 +1338,14 @@ func stop_attack_sequence() -> void:
 			anim_player.play(&"general/Idle_A", 0.2)
 		else:
 			anim_player.stop()
+
+
+func _on_died() -> void:
+	if not is_dead and is_inside_tree() and data is BossData:
+		var burst := STRIKE_FX.new()
+		get_parent().add_child(burst)
+		burst.setup(STRIKE_FX.Kind.BREAK, global_position, _combo_forward(), data, is_enraged)
+	super._on_died()
 
 
 ## Returns every node the stomp damaged.
@@ -1327,6 +1378,10 @@ func execute_stomp(custom_radius: float = -1.0, custom_shake: float = -1.0, dama
 
 	var radius: float = custom_radius if custom_radius > 0.0 else stomp_radius
 	var stomp_pos := center if center.is_finite() else get_stomp_center()
+	if is_instance_valid(_strike_fx) and _strike_fx.kind == STRIKE_FX.Kind.SLAM:
+		_strike_fx.trace(1.0)
+		_strike_fx.release_trail()
+		_strike_fx = null
 	EventBus.boss_slam_impacted.emit(stomp_pos, radius)
 	var targets := _query_stomp(stomp_pos, radius)
 
