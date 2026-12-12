@@ -43,6 +43,8 @@ const REVEAL_WAIT_MAX := 3.0
 var wave_manager: WaveManager
 ## Boss wave whose event is on, 0 when none.
 var event_wave: int = 0
+## Boss wave of the beginner run that always has the event and needs no hits, only the range.
+var guided_wave: int = 0
 ## Hits the commander landed on the arena boss of the event wave.
 var hits_on_boss: int = 0
 ## Boss waves rolled since the last fall, and what their steps added to the chance.
@@ -129,7 +131,7 @@ func roll_event(wave: int) -> void:
 		return
 	var certain := _misses >= GameConfig.hazard_event_max_misses
 	var chance := event_chance()
-	var on := certain or event_roll(wave, chance)
+	var on := certain or wave == guided_wave or event_roll(wave, chance)
 	_rolled_wave = wave
 	_rolled_chance = chance
 	_rolled_on = on
@@ -241,7 +243,7 @@ func _on_boss_damaged(amount: int, info: DamageInfo) -> void:
 func _physics_process(_delta: float) -> void:
 	if _active or _entry_pending or event_wave == 0:
 		return
-	if hits_on_boss < GameConfig.hazard_trigger_hits and not is_pull_due():
+	if hits_on_boss < GameConfig.hazard_trigger_hits and not is_pull_due() and event_wave != guided_wave:
 		return
 	if entry_refusal() == &"":
 		request_entry()

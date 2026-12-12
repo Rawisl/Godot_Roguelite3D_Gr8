@@ -48,6 +48,7 @@ signal commander_low_hp_changed(is_low: bool)  # HP below commander_low_hp_warni
 signal weapon_equipped(weapon_id: StringName)  # RunState -> HUD, weapon panel, Commander, Art
 signal weapon_durability_changed(weapon_id: StringName, value: int, max_value: int)  # Combat -> HUD, weapon panel
 signal weapon_repaired(weapon_id: StringName, value: int)  # RunState -> UI, audio: after 1 Mithril was paid
+signal weapon_swap_key_changed(down: bool)  # Commander (F or the phone's button) -> HUD cell: it looks pushed in while down
 signal weapon_wheel_requested(open: bool, commit: bool)  # Commander (F held) -> HUD wheel: on commit the wheel equips the hovered weapon, then closes
 signal weapon_swap_denied(reason: StringName, remaining: float)  # Commander (F) -> HUD: reason is a RunState.BLOCK_ value, remaining = cooldown seconds
 signal status_effect_changed(target_kind: StringName, target_id: StringName, effect_id: StringName, active: bool, duration: float)  # COMMANDER | TOWER (target_id = slot id); SLOW | STUN | FIRE_SLOW

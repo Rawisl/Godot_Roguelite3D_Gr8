@@ -59,7 +59,7 @@ const DEFAULT_DATA := {
 		"waves_cleared": 0,
 		"prestige_pending": 0,
 	},
-	"flags": {"tutorial_done": false, "training_unlocked": false, "lessons_done": [], "update_log_skipped": ""},
+	"flags": {"tutorial_done": false, "training_unlocked": false, "lessons_done": [], "beginner_done": false, "update_log_skipped": ""},
 }
 
 ## Copy the current data came from: &"MAIN", &"TEMP", &"BACKUP" or SOURCE_DEFAULTS.
@@ -326,6 +326,18 @@ func mark_lesson_done(id: StringName) -> Error:
 		return OK
 	done.append(String(id))
 	flags["lessons_done"] = done
+	return save()
+
+## The guided waves of the beginner run are cleared: Play opens the real run from now on. It teaches
+## what lesson 1 does, so the lesson board and the training room open with it.
+func mark_beginner_done() -> Error:
+	var flags := get_section(FLAGS)
+	if bool(flags.get("beginner_done", false)):
+		return OK
+	flags["beginner_done"] = true
+	mark_lesson_done(TutorialService.LESSONS[0].id)
+	mark_training_unlocked()
+	mark_tutorial_done()
 	return save()
 
 func is_lesson_done(id: StringName) -> bool:

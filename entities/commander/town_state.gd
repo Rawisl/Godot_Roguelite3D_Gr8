@@ -11,6 +11,8 @@ const REASON_UNAVAILABLE := &"UNAVAILABLE"
 const STATE_PREP := &"PREP"
 
 var in_town: bool = false
+## Keeps the gate shut both ways while the beginner run needs the commander on this side.
+var gate_held: bool = false
 
 var _commander: CharacterBody3D
 ## Game seconds of the landing animation still to run; no input is taken meanwhile.
@@ -51,7 +53,7 @@ func can_manage() -> bool:
 
 ## Why the gate cannot be used now, REASON_NONE when it can. The distance is not checked here.
 func gate_refusal() -> StringName:
-	if TimeManager.is_paused or get_tree().paused or ScreenManager.has_dialog():
+	if gate_held or TimeManager.is_paused or get_tree().paused or ScreenManager.has_dialog():
 		return REASON_UNAVAILABLE
 	if _commander.is_dead or _commander.is_in_hazard_room():
 		return REASON_UNAVAILABLE

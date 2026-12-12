@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://dk6no44q11lkp"]
+
+[ext_resource type="Script" path="res://tools/beginner_mode/beginner_mode.gd" id="1_beginner"]
+
+[node name="BeginnerMode" type="Node"]
+script = ExtResource("1_beginner")

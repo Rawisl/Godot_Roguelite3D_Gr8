@@ -211,7 +211,7 @@ func collapse() -> void:
 		_toggle(false)
 
 func _toggle(value: bool) -> void:
-	if value and TutorialService.holds_drawer(get_tree()):
+	if value and (TutorialService.holds_drawer(get_tree()) or BeginnerRun.holds_drawer(get_tree())):
 		return
 	opened = value
 	if opened and available:
@@ -302,7 +302,7 @@ func hop_again() -> void:
 func _hop_offset() -> float:
 	if not available or opened or _hop_seen or reduced_motion or not is_visible_in_tree():
 		return 0.0
-	if TutorialService.holds_drawer(get_tree()):
+	if TutorialService.holds_drawer(get_tree()) or BeginnerRun.holds_drawer(get_tree()):
 		return 0.0
 	var t := fmod(TimeManager.real_time, hop_period)
 	if t >= hop_time:

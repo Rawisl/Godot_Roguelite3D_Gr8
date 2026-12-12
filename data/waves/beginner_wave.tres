@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="WaveScript" format=3 uid="uid://jlobsq2tpuv7"]
+
+[ext_resource type="Script" uid="uid://dg8wave5script" path="res://common/wave_script.gd" id="1_script"]
+
+; Wave 1 of the beginner run, edited by hand. The real script follows from wave 2 (WaveScript.merged).
+
+[resource]
+script = ExtResource("1_script")
+wave_of_entry = PackedInt32Array(1)
+enemy_ids = Array[StringName]([&"grunt"])
+counts = PackedInt32Array(15)
+escorts = PackedByteArray(0)
+spawn_duration = PackedFloat32Array(15)
+hp_mult = PackedFloat32Array(1)
+dmg_mult = PackedFloat32Array(0.7)
+speed_mult = PackedFloat32Array(1)
+structure_dmg_mult = PackedFloat32Array(0.7)

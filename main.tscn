@@ -15,6 +15,11 @@
 [ext_resource type="Resource" path="res://data/config/reward_pool.tres" id="21_reward_pool"]
 [ext_resource type="Script" uid="uid://banqev1rqsfq0" path="res://systems/run/run_state.gd" id="22_run_state"]
 [ext_resource type="Script" uid="uid://bumdio8mdm4kc" path="res://systems/tutorial/tutorial_service.gd" id="20_tutorial"]
+[ext_resource type="Script" path="res://systems/tutorial/beginner_stage.gd" id="23_beginner_stage"]
+[ext_resource type="Script" path="res://systems/tutorial/beginner_run.gd" id="24_beginner_run"]
+[ext_resource type="Resource" path="res://data/config/beginner_run.tres" id="25_beginner_data"]
+[ext_resource type="Script" path="res://systems/tutorial/beginner_marks.gd" id="26_beginner_marks"]
+[ext_resource type="Material" path="res://art/materials/beginner_mark.tres" id="27_beginner_mark"]
 [ext_resource type="Script" uid="uid://bwpi3eneylb1j" path="res://systems/economy/run_stats_recorder.gd" id="run_stats_recorder"]
 
 [node name="Main" type="Node" unique_id=631834920]
@@ -58,6 +63,23 @@ pool = ExtResource("21_reward_pool")
 
 [node name="TutorialService" type="Node" parent="Gameplay" unique_id=1253760014]
 script = ExtResource("20_tutorial")
+
+[node name="BeginnerMarks" type="Node3D" parent="Gameplay"]
+script = ExtResource("26_beginner_marks")
+material = ExtResource("27_beginner_mark")
+
+[node name="BeginnerStage" type="Node" parent="Gameplay" node_paths=PackedStringArray("wave_manager", "run_state", "marks")]
+marks = NodePath("../BeginnerMarks")
+script = ExtResource("23_beginner_stage")
+wave_manager = NodePath("../WaveManager")
+run_state = NodePath("../RunState")
+
+[node name="BeginnerRun" type="Node" parent="Gameplay" node_paths=PackedStringArray("wave_manager", "run_state", "stage")]
+script = ExtResource("24_beginner_run")
+wave_manager = NodePath("../WaveManager")
+run_state = NodePath("../RunState")
+stage = NodePath("../BeginnerStage")
+data = ExtResource("25_beginner_data")
 
 [node name="CommanderSpawner" type="Node3D" parent="Gameplay" unique_id=1785302046 node_paths=PackedStringArray("deploy_point")]
 script = ExtResource("13_cmdspawn")

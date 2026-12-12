@@ -52,6 +52,14 @@ func _process(_delta: float) -> void:
 	tick_buff(game_delta)
 
 
+## The countdown starts over from this many seconds.
+func give_time(seconds: float) -> void:
+	if not counting:
+		return
+	countdown_left = seconds
+	EventBus.revive_countdown_changed.emit(countdown_left)
+
+
 func tick_countdown(seconds: float) -> void:
 	if not counting or seconds <= 0.0:
 		return

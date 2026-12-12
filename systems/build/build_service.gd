@@ -24,6 +24,12 @@ const NO_PLACEMENTS := &"NO_PLACEMENTS"
 @export var tower_scenes: Dictionary[StringName, PackedScene] = {}
 
 var _wave_state: StringName = &""
+## The only placement the beginner run lets through now, as {slot_id, type}; empty for any.
+var guided_build: Dictionary = {}
+## On: a tower upgrade card waits for apply_held_upgrades, so the beginner run can bring the tower on
+## screen before it changes.
+var holds_upgrades := false
+var _held_upgrades: Array[StringName] = []
 ## True between run_started and the first wave start; the only time a tower can be placed.
 var _window_open := false
 var _placements_left: int = 0
@@ -50,6 +56,19 @@ func is_prep() -> bool:
 ## True from the start of the run until wave 1 begins.
 func is_placement_window_open() -> bool:
 	return _window_open
+
+## Lets only this tower be placed on this slot; the other slots go dark and take no click.
+func guide_placement(slot_id: StringName, type: StringName) -> void:
+	guided_build = {"slot_id": slot_id, "type": type}
+	EventBus.tower_placements_changed.emit(_placements_left)
+
+func clear_guided_placement() -> void:
+	guided_build = {}
+	EventBus.tower_placements_changed.emit(_placements_left)
+
+## False for a slot the guide keeps shut.
+func is_slot_open(slot_id: StringName) -> bool:
+	return guided_build.is_empty() or guided_build.slot_id == slot_id
 
 ## Free placements still available this run.
 func get_placements_left() -> int:
@@ -133,6 +152,8 @@ func _do_build(slot_id: StringName, type: StringName) -> bool:
 	var data := get_data(type)
 	if slot == null or data == null:
 		return false
+	if not guided_build.is_empty() and (guided_build.slot_id != slot_id or guided_build.type != type):
+		return false
 	var reason := _placement_block_reason()
 	if reason != &"":
 		EventBus.build_denied.emit(reason, 0)
@@ -161,6 +182,9 @@ func get_tower_levels() -> Dictionary:
 ## A tower upgrade card raises one random standing tower of its type that is below the top level.
 ## The choice is seeded from the run seed, the type and the number of picks, so a run replays.
 func _on_reward_picked(card_id: StringName, _slot_kind: StringName, _new_level: int) -> void:
+	if holds_upgrades:
+		_held_upgrades.append(card_id)
+		return
 	var type: StringName
 	match card_id:
 		TowerCards.UPGRADE_ARROW:
@@ -184,6 +208,14 @@ func _on_reward_picked(card_id: StringName, _slot_kind: StringName, _new_level: 
 	var chosen := candidates[rng.randi_range(0, candidates.size() - 1)]
 	chosen.tower.apply_level(chosen.tower.level + 1)
 	EventBus.tower_upgraded.emit(chosen.slot_id, type, chosen.tower.level)
+
+## Raises the towers of the cards taken while they were held.
+func apply_held_upgrades() -> void:
+	holds_upgrades = false
+	var cards := _held_upgrades.duplicate()
+	_held_upgrades.clear()
+	for card_id in cards:
+		_on_reward_picked(card_id, &"", 0)
 
 #region Full repair
 ## True when a standing wall tower is hurt.
