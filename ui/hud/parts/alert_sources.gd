@@ -23,7 +23,7 @@ func _ready() -> void:
 
 ## Says to drink, or where to buy when none is left. Silent where no potion can be drunk or a lesson leads.
 func _on_low_hp_changed(is_low: bool) -> void:
-	if not is_low or _potion_told or BeginnerRun.is_leading(get_tree()):
+	if not is_low or _potion_told or BeginnerRun.is_explaining(get_tree()):
 		return
 	var hero := get_tree().get_first_node_in_group(&"commander")
 	var run := get_tree().get_first_node_in_group(&"run_state") as RunState

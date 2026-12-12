@@ -19,8 +19,8 @@ signal gate_tried
 const GROUP := &"beginner_run"
 ## Real seconds between two answers to a try at the shut gate.
 const TRY_COOLDOWN := 2.0
-## Real seconds after GameConfig.revive_pick_delay until the buff cards have faded in.
-const PICK_FADE := 0.5
+## Real seconds the card about the waiting buff stays before the boss weapon may take its place.
+const BUFF_READ := 5.0
 ## Real seconds the weapon lessons wait for the boss weapon before they are passed over.
 const WEAPON_WAIT := 1.0
 ## From this wave on the speed button always works.
@@ -62,6 +62,7 @@ var _striker: Enemy
 var _slots: Array[Slot] = []
 var _fell_once := false
 var _buff_told := false
+var _buff_told_at := INF
 var _pick_at := INF
 ## When the last guided wave was cleared, in pausable real time.
 var _cleared_at := INF
@@ -75,9 +76,10 @@ var _card_told := false
 var _speed_told := false
 ## Units wave 1 began with.
 var _wave_size := 0
-## The player knows how to call the next wave early.
-var _call_told := false
+## The next wave can be called early.
 var _can_call := false
+## When the word about that goes, in pausable real time.
+var _call_until := INF
 ## A card was taken since the lesson that runs began.
 var _picked := false
 ## The choice of the skill to give up is on screen.
@@ -120,7 +122,6 @@ func _ready() -> void:
 	EventBus.town_state_changed.connect(_on_town_state_changed)
 	EventBus.reward_picked.connect(_on_reward_picked)
 	EventBus.next_wave_available_changed.connect(func(available: bool) -> void: _can_call = available)
-	EventBus.next_wave_requested.connect(_on_next_wave_requested)
 
 
 func is_active() -> bool:
@@ -152,6 +153,17 @@ static func is_learned(lesson: StringName) -> bool:
 
 static func _mark_learned(lesson: StringName) -> void:
 	SaveManager.mark_guide_page_seen(SEEN_KEY % lesson)
+
+
+## True while something is being explained, or is about to be: nothing else may come up over it.
+func is_busy() -> bool:
+	return overlay != BeginnerSteps.OFF or _pick_at != INF or (step != BeginnerSteps.OFF and step != BeginnerSteps.FREE)
+
+
+## True when the guide of the tree is busy explaining.
+static func is_explaining(tree: SceneTree) -> bool:
+	var run := find(tree)
+	return run != null and run.is_busy()
 
 
 static func find(tree: SceneTree) -> BeginnerRun:
@@ -275,7 +287,7 @@ func _process(_delta: float) -> void:
 		_was_at_gate = at_gate
 	if TimeManager.pausable_real_time >= _pick_at:
 		_pick_at = INF
-		_hold_first_pick()
+		_explain_first_pick()
 	if step in [BeginnerSteps.BUY_POTIONS, BeginnerSteps.BUY_SCROLL, BeginnerSteps.FULL_REPAIR]:
 		# Whatever else was bought meanwhile, the rest of the list stays within reach.
 		stage.ensure_gold(_shopping_price())
@@ -302,7 +314,7 @@ func _wait_for_lessons() -> void:
 ## True while the player is on their own in a fight that can be stopped.
 func _can_teach() -> bool:
 	var hero := stage.commander()
-	if _is_gone or overlay != BeginnerSteps.OFF or (step != BeginnerSteps.FREE and not (step == BeginnerSteps.OFF and _is_over)):
+	if _is_gone or is_busy() or (step != BeginnerSteps.FREE and not (step == BeginnerSteps.OFF and _is_over)):
 		return false
 	return hero != null and not hero.get(&"is_dead") and not hero.call(&"is_in_hazard_room") \
 			and wave_manager.wave_state != Enums.WaveState.BOSS_INTRO and not TimeManager.is_paused
@@ -310,14 +322,14 @@ func _can_teach() -> bool:
 
 func _look_for_lesson() -> void:
 	if step == BeginnerSteps.ATTACK and _is_speed_due():
-		_start_aside(BeginnerSteps.SPEED_UP)
+		# The fight goes on: the enemies are still far.
+		_back = step
+		_go(BeginnerSteps.SPEED_UP)
 		return
 	if not _can_teach():
 		return
 	if step == BeginnerSteps.FREE and _is_card_due():
 		_start_aside(BeginnerSteps.CARD_RISE)
-	elif step == BeginnerSteps.FREE and _is_call_due():
-		_start_aside(BeginnerSteps.CALL_WAVE)
 	elif step == BeginnerSteps.OFF and _weapon != &"" and wave_manager.wave_state == Enums.WaveState.PREP \
 			and not is_learned(BeginnerSteps.LESSON_WEAPON):
 		_go(BeginnerSteps.WHEEL_SWAP)
@@ -347,18 +359,6 @@ func _is_speed_due() -> bool:
 func _allows_speed() -> bool:
 	return _is_over or wave_manager.current_wave >= SPEED_FROM_WAVE or step == BeginnerSteps.FREE \
 			or BeginnerSteps.ASIDES.has(step) or (step == BeginnerSteps.ATTACK and _speed_told)
-
-
-## Once the next wave can be called from wave 2 on, or from wave 3 if 2 ran out its clock; the boss
-## is not called for the lesson.
-func _is_call_due() -> bool:
-	return not _call_told and _can_call and wave_manager.current_wave >= 2 and wave_manager.current_wave < data.last_wave - 1
-
-
-## One called in the fight needs no lesson any more.
-func _on_next_wave_requested() -> void:
-	if step == BeginnerSteps.FREE and wave_manager.current_wave >= 2:
-		_call_told = true
 
 
 func _start_aside(lesson: StringName) -> void:
@@ -399,6 +399,15 @@ func _on_reward_picked(_id: StringName, kind: StringName, _level: int) -> void:
 #endregion
 
 
+## Nothing about a fall is left to say, or it was up long enough to be read.
+func _is_fall_told() -> bool:
+	if stage.commander().get(&"is_dead") or _pick_at != INF:
+		return false
+	if overlay == BeginnerSteps.REVIVE_BUFF:
+		return TimeManager.pausable_real_time - _buff_told_at >= BUFF_READ
+	return overlay == BeginnerSteps.OFF
+
+
 func _try_gate() -> void:
 	if TimeManager.pausable_real_time - _tried_at < TRY_COOLDOWN:
 		return
@@ -414,7 +423,8 @@ func _watch_commander() -> void:
 	if step == BeginnerSteps.MOVE and _last_position.is_finite():
 		_walked += hero.global_position.distance_to(_last_position)
 	_last_position = hero.global_position
-	if bool(hero.get(&"is_dodging")) and not BeginnerSteps.is_before(step, BeginnerSteps.WAIT_ENEMY):
+	# Only the dodge the lesson asks for, once the fight moves again.
+	if step == BeginnerSteps.DASH and not stage.is_fight_frozen() and bool(hero.get(&"is_dodging")):
 		_dashed = true
 
 
@@ -426,7 +436,7 @@ func _next_step() -> StringName:
 	if step == BeginnerSteps.SWAP_AGAIN and _swapping:
 		return BeginnerSteps.SWAP_PICK
 	if step == BeginnerSteps.SPEED_UP:
-		return BeginnerSteps.SPEED_WAIT
+		return BeginnerSteps.SPEED_WAIT if TimeManager.get_time_scale() > 1 and not _is_wave_over(1) else _back
 	if step == BeginnerSteps.SPEED_WAIT and TimeManager.get_time_scale() > 1 and not _is_wave_over(1):
 		return BeginnerSteps.SPEED_DOWN
 	if BeginnerSteps.ASIDES.has(step):
@@ -467,7 +477,8 @@ func _is_done() -> bool:
 		BeginnerSteps.LEAVE_TOWN, BeginnerSteps.DEFEND_OUT, BeginnerSteps.LEAVE_AGAIN:
 			return not in_town
 		BeginnerSteps.WAIT_ENEMY:
-			return _is_wave_over(1) or stage.find_striker() != null
+			# A swing that comes while the commander dodges misses anyway: the next one is stopped.
+			return _is_wave_over(1) or (stage.find_striker() != null and not stage.commander().get(&"is_dodging"))
 		BeginnerSteps.DASH:
 			return _dashed
 		BeginnerSteps.ATTACK:
@@ -499,7 +510,8 @@ func _is_done() -> bool:
 			return needs(TownSupplies.FULL_REPAIR) == 0
 		BeginnerSteps.FREE:
 			# The boss weapon is handed over a moment after the boss falls.
-			return _is_wave_over(data.last_wave) \
+			# The card about a fall goes first.
+			return _is_fall_told() and _is_wave_over(data.last_wave) \
 					and (_weapon != &"" or TimeManager.pausable_real_time - _cleared_at > WEAPON_WAIT)
 		BeginnerSteps.WHEEL_SWAP, BeginnerSteps.TAP_SWAP:
 			return _weapon == &"" or run_state.equipped_weapon == _weapon
@@ -508,14 +520,15 @@ func _is_done() -> bool:
 		BeginnerSteps.CARD_MORE:
 			return _picked or not _has_card(false)
 		BeginnerSteps.SPEED_UP:
-			return TimeManager.get_time_scale() >= TimeManager.SCALE_MAX
+			return TimeManager.get_time_scale() >= TimeManager.SCALE_MAX or _is_wave_over(1) \
+					or stage.nearest_enemy_distance() <= data.speed_down_at
 		BeginnerSteps.SPEED_WAIT:
 			return _is_wave_over(1) or TimeManager.get_time_scale() == 1 \
 					or stage.nearest_enemy_distance() <= data.speed_down_at
 		BeginnerSteps.SPEED_DOWN:
 			return TimeManager.get_time_scale() == 1
 		BeginnerSteps.CALL_WAVE:
-			return not _can_call
+			return not _can_call or TimeManager.pausable_real_time >= _call_until
 		BeginnerSteps.SWAP_CANCEL:
 			return not _swapping
 		BeginnerSteps.SWAP_AGAIN:
@@ -550,9 +563,13 @@ func _go(next: StringName) -> void:
 			_play_wave(1, data.wave1_glide)
 			_wave_size = wave_manager.spawn_queue.size() + stage.living_enemies().size()
 		BeginnerSteps.DASH:
+			_dashed = false
 			if stage.find_striker() != null:
 				_striker = stage.find_striker()
 				stage.freeze_fight()
+		BeginnerSteps.ATTACK:
+			# However the dodge came about, the fight never stays stopped.
+			stage.unfreeze()
 		BeginnerSteps.CARD_SKILL:
 			stage.lower_to_start_hp()
 			# The cards first: the gold makes the drawer show off what it can pay for.
@@ -577,13 +594,16 @@ func _go(next: StringName) -> void:
 		BeginnerSteps.TAUNT:
 			stage.hold_gate(true)
 			stage.ready_battle_cry()
+			stage.harden_siege()
 		BeginnerSteps.CAST:
 			_cast = false
 			stage.ready_skills()
 		BeginnerSteps.CLEAR_SIEGE:
+			stage.soften_siege()
 			stage.let_siege_die()
 		BeginnerSteps.GO_REPAIR:
 			stage.show_repair_spot()
+			stage.hero_health().max_hit = 0
 		BeginnerSteps.REPAIR:
 			_repaired = false
 			stage.ready_repair()
@@ -622,29 +642,33 @@ func _go(next: StringName) -> void:
 		BeginnerSteps.SPEED_UP:
 			_speed_told = true
 		BeginnerSteps.SPEED_WAIT:
-			stage.unfreeze()
 			# Or they would shoot down the last ones before the lesson about slowing down.
 			stage.freeze_towers()
 		BeginnerSteps.SPEED_DOWN:
 			stage.freeze_fight()
 		BeginnerSteps.CALL_WAVE:
-			_call_told = true
+			wave_manager.clock_held = false
+			wave_manager.restart_prep_clock(data.free_time_after_repair)
+			_call_until = TimeManager.pausable_real_time + data.call_hint_time
 		BeginnerSteps.CARD_MORE, BeginnerSteps.SWAP_CANCEL:
 			_picked = false
 		BeginnerSteps.WHEEL_SWAP:
+			_set_overlay(BeginnerSteps.OFF)
 			if _weapon != &"":
 				_mark_learned(BeginnerSteps.LESSON_WEAPON)
 			wave_manager.clock_held = true
 			stage.teach_swap(WeaponSwap.WAY_WHEEL)
 		BeginnerSteps.TAP_SWAP:
 			stage.teach_swap(WeaponSwap.WAY_TAP)
-		BeginnerSteps.WHEEL_DONE, BeginnerSteps.TAP_DONE:
+		BeginnerSteps.WHEEL_DONE:
 			_play_swap_back()
+		BeginnerSteps.TAP_DONE:
+			# This time the new weapon stays in hand.
+			_play_weapon_shown()
 		BeginnerSteps.LOOT_TOWN:
 			stage.teach_swap(&"")
 		BeginnerSteps.OFF:
 			_let_go()
-			wave_manager.restart_prep_clock(data.free_time_after_repair)
 			_wait_for_lessons()
 	step_changed.emit(step)
 
@@ -667,6 +691,11 @@ func _play_card_rise() -> void:
 
 func _play_gate_walk() -> void:
 	if await stage.play_gate_walk():
+		_scene_over = true
+
+
+func _play_weapon_shown() -> void:
+	if _weapon == &"" or await stage.play_weapon_shown():
 		_scene_over = true
 
 
@@ -753,6 +782,7 @@ func _stop() -> void:
 
 ## The guided waves are over: everything they held is let go.
 func _let_go() -> void:
+	TimeManager.set_slow(1.0)
 	_is_over = true
 	_set_overlay(BeginnerSteps.OFF)
 	step = BeginnerSteps.OFF
@@ -791,31 +821,41 @@ func _on_time_scale_changed(scale: int) -> void:
 
 #region The first fall
 func _on_commander_died() -> void:
+	# A lesson in the fight ends with the one it is for.
+	if BeginnerSteps.ASIDES.has(step):
+		_end_aside()
 	if _is_gone or is_learned(BeginnerSteps.LESSON_FALL):
 		return
 	_fell_once = true
-	_pick_at = TimeManager.pausable_real_time + GameConfig.revive_pick_delay + PICK_FADE
+	_pick_at = TimeManager.pausable_real_time + GameConfig.revive_pick_delay
 
 
-func _hold_first_pick() -> void:
+func _explain_first_pick() -> void:
 	var revive := stage.revive()
+	if step != BeginnerSteps.FREE and step != BeginnerSteps.OFF:
+		return
 	if revive == null or not revive.counting or revive.picked != CommanderRevive.BUFF_NONE:
 		return
 	_mark_learned(BeginnerSteps.LESSON_FALL)
-	revive.hold_countdown = true
+	# More time than later falls give, over a slower fight.
+	revive.give_time(data.first_pick_time)
+	TimeManager.set_slow(data.first_pick_slow)
 	_set_overlay(BeginnerSteps.REVIVE_PICK)
 
 
 func _on_buff_picked(_id: StringName) -> void:
 	if overlay != BeginnerSteps.REVIVE_PICK:
 		return
-	stage.revive().hold_countdown = false
 	_set_overlay(BeginnerSteps.OFF)
 
 
 func _on_commander_revived() -> void:
+	TimeManager.set_slow(1.0)
+	if step != BeginnerSteps.FREE and step != BeginnerSteps.OFF:
+		return
 	if not _is_gone and _fell_once and stage.revive().buff != CommanderRevive.BUFF_NONE and not _buff_told:
 		_buff_told = true
+		_buff_told_at = TimeManager.pausable_real_time
 		_mark_learned(BeginnerSteps.LESSON_FALL)
 		_set_overlay(BeginnerSteps.REVIVE_BUFF)
 

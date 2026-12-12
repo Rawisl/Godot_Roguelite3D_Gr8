@@ -46,7 +46,7 @@ func _on_state_changed(state: StringName) -> void:
 
 
 func _process(_delta: float) -> void:
-	if TimeManager.pausable_real_time < _due or TimeManager.is_paused:
+	if TimeManager.pausable_real_time < _due or TimeManager.is_paused or BeginnerRun.is_explaining(get_tree()):
 		return
 	var hero := get_tree().get_first_node_in_group(&"commander")
 	if hero == null or hero.get(&"is_dead") or hero.call(&"is_in_hazard_room"):

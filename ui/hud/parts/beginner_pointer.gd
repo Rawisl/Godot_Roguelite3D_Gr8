@@ -254,10 +254,14 @@ func find_places() -> void:
 			_light_risen_cards()
 		BeginnerSteps.CARD_MORE, BeginnerSteps.SWAP_AGAIN:
 			_light_wanted_cards()
-		BeginnerSteps.SPEED_UP, BeginnerSteps.SPEED_DOWN:
+		BeginnerSteps.SPEED_UP:
+			_buys.append(_rect_of(speed_buttons))
+		BeginnerSteps.SPEED_DOWN:
 			_light_box(speed_buttons, 18.0)
 		BeginnerSteps.CALL_WAVE:
-			_light_cell(start_button)
+			# Only an arrow: the fight goes on, so nothing dims.
+			_buys_from = Vector2.DOWN
+			_buys.append(_rect_of(start_button))
 		BeginnerSteps.SWAP_CANCEL:
 			_point_way_out()
 		BeginnerSteps.SWAP_PICK:
@@ -414,8 +418,6 @@ func _on_beginner_step(step: StringName) -> void:
 	match step:
 		BeginnerSteps.WATCH_TOWER, BeginnerSteps.CHARACTER, BeginnerSteps.WHEEL_SWAP:
 			reward_pick.call(&"collapse")
-		BeginnerSteps.CALL_WAVE:
-			reward_pick.call(&"collapse")
 		BeginnerSteps.CARD_RISE:
 			reward_pick.call(&"show_payable")
 		BeginnerSteps.FREE, BeginnerSteps.OFF:
@@ -424,4 +426,6 @@ func _on_beginner_step(step: StringName) -> void:
 				reward_pick.call(&"collapse")
 		BeginnerSteps.DRINK, BeginnerSteps.LEAVE_AGAIN:
 			shop_panel.hide()
+		BeginnerSteps.CALL_WAVE:
+			smithy_panel.hide()
 	_step_before = step

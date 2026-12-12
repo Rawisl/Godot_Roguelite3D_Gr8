@@ -31,6 +31,9 @@ func _ready() -> void:
 	EventBus.mithril_changed.connect(func(value: int, _delta: int) -> void:
 		_mithril = value
 		_refresh_hint())
+	EventBus.state_changed.connect(func(new_state: StringName, _old_state: StringName) -> void:
+		_prep = new_state == &"PREP"
+		_refresh_hint())
 	EventBus.settings_changed.connect(_on_settings_changed)
 
 func _on_run_started() -> void:

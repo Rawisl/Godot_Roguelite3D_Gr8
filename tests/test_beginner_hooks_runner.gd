@@ -76,7 +76,6 @@ func _ready() -> void:
 	test_health_limits()
 	await test_besieging_unit()
 	await test_held_gate()
-	await test_held_revive_countdown()
 	test_weapon_durability()
 
 	SaveManager.set_repository(real_repo)
@@ -500,29 +499,6 @@ func test_held_gate() -> void:
 	town.in_town = true
 	assert_true(town.gate_refusal() == TownState.REASON_UNAVAILABLE, "And from inside")
 	commander.free()
-
-
-func test_held_revive_countdown() -> void:
-	print("\n[CASE] test_held_revive_countdown")
-	var fortress := (load("res://entities/fortress/fortress.tscn") as PackedScene).instantiate() as Fortress
-	add_child(fortress)
-	var commander := (load("res://entities/commander/commander.tscn") as PackedScene).instantiate()
-	add_child(commander)
-	commander.set_physics_process(false)
-	await get_tree().process_frame
-	var revive: CommanderRevive = commander.revive_state
-	revive.set_process(false)
-	commander.die()
-	revive.tick_countdown(2.0)
-	revive.hold_countdown = true
-	revive.tick_countdown(60.0)
-	assert_true(revive.counting and is_equal_approx(revive.countdown_left, GameConfig.revive_countdown - 2.0), "The held countdown stands still")
-	revive.pick(CommanderRevive.BUFF_ARMOR)
-	revive.hold_countdown = false
-	revive.tick_countdown(GameConfig.revive_countdown)
-	assert_true(not revive.counting and revive.buff == CommanderRevive.BUFF_ARMOR, "Released, it ends with the picked buff")
-	commander.free()
-	fortress.free()
 
 
 func test_weapon_durability() -> void:

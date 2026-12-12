@@ -1528,8 +1528,8 @@ beginner.move.action,Đi lại trong thành
 beginner.move.where,Giữ các phím di chuyển để đi.
 phone.beginner.move,Kéo cần bên trái để đi.
 beginner.leave_town.action,Ra khỏi thành
-beginner.leave_town.where,Đi tới cổng để ra ngoài.\nRa tới nơi là đếm ngược 5 giây tới đợt 1.
-phone.beginner.leave_town,Đi tới cổng rồi chạm nút ra ngoài.\nRa tới nơi là đếm ngược 5 giây tới đợt 1.
+beginner.leave_town.where,Đi tới cổng để ra ngoài.
+phone.beginner.leave_town,Đi tới cổng rồi chạm nút ra ngoài.
 beginner.watch_wave1.action,Quân địch đang kéo tới
 beginner.watch_wave1.where,Chúng đi từ đây về phía thành.
 phone.beginner.watch_wave1,Chúng đi từ đây về phía thành.
@@ -1555,8 +1555,8 @@ beginner.defend_out.action,Ra cứu thành
 beginner.defend_out.where,Đi tới cổng để ra ngoài.
 phone.beginner.defend_out,Đi tới cổng rồi chạm nút ra ngoài.
 beginner.taunt.action,Khiêu khích bọn chúng
-beginner.taunt.where,"Chúng chỉ lo phá thành, chém cũng không quay lại.\nĐứng sát rồi khiêu khích để kéo chúng về phía bạn."
-phone.beginner.taunt,"Chúng chỉ lo phá thành, chém cũng không quay lại.\nĐứng sát rồi chạm nút Khiêu khích để kéo chúng về phía bạn."
+beginner.taunt.where,Chém địch thì không phải lúc nào chúng cũng quay lại đánh bạn.\nHãy tận dụng kỹ năng Khiêu khích để kéo cả bầy ra khỏi thành.
+phone.beginner.taunt,Chém địch thì không phải lúc nào chúng cũng quay lại đánh bạn.\nHãy tận dụng nút Khiêu khích để kéo cả bầy ra khỏi thành.
 beginner.cast.action,Tung kỹ năng vào cả bầy
 beginner.cast.where,"Bấm phím số của kỹ năng vừa lấy.\nGiữ phím để ngắm, thả ra để tung."
 phone.beginner.cast,"Chạm ô kỹ năng quanh nút kiếm.\nGiữ rồi kéo để ngắm, thả tay để tung."
@@ -1564,8 +1564,8 @@ beginner.clear_siege.action,Hạ hết bọn chúng
 beginner.clear_siege.where,Kỹ năng đang hồi thì cứ chém.
 phone.beginner.clear_siege,Kỹ năng đang hồi thì cứ chém.
 beginner.repair.action,Sửa thành khẩn cấp
-beginner.repair.where,Bấm phím sửa. Mỗi lần tốn 1 Mithril và một lượt sửa.\nSửa xong là đếm ngược 5 giây tới đợt 2.
-phone.beginner.repair,Chạm nút sửa thành. Mỗi lần tốn 1 Mithril và một lượt sửa.\nSửa xong là đếm ngược 5 giây tới đợt 2.
+beginner.repair.where,Bấm phím sửa. Mỗi lần tốn 1 Mithril và một lượt sửa.
+phone.beginner.repair,Chạm nút sửa thành. Mỗi lần tốn 1 Mithril và một lượt sửa.
 beginner.watch_wave2.action,Đợt 2 bắt đầu
 beginner.watch_wave2.where,Còn địch ngoài kia thì cổng thành đóng.
 phone.beginner.watch_wave2,Còn địch ngoài kia thì cổng thành đóng.
@@ -1582,8 +1582,8 @@ beginner.smithy.action,Sửa vũ khí ở lò rèn
 beginner.smithy.where,Vũ khí của boss mòn dần mỗi khi hạ địch.\nMở lò rèn rồi bấm Sửa toàn bộ.
 phone.beginner.smithy,Vũ khí của boss mòn dần mỗi khi hạ địch.\nChạm lò rèn rồi chạm Sửa toàn bộ.
 beginner.revive_pick.action,Chọn một buff khi hồi sinh
-beginner.revive_pick.where,"Chỉ huy gục thì thành mất máu, nhưng bạn được chọn một buff.\nLần này đồng hồ chờ bạn, từ lần sau chỉ có 5 giây."
-phone.beginner.revive_pick,"Chỉ huy gục thì thành mất máu, nhưng bạn được chọn một buff.\nLần này đồng hồ chờ bạn, từ lần sau chỉ có 5 giây."
+beginner.revive_pick.where,"Chỉ huy gục thì thành mất máu, nhưng bạn được chọn một buff."
+phone.beginner.revive_pick,"Chỉ huy gục thì thành mất máu, nhưng bạn được chọn một buff."
 beginner.revive_buff.action,Buff đang chờ bạn
 beginner.revive_buff.where,"Buff bạn chọn hiện ở giữa phía trên.\nRa khỏi cổng thì buff mới bắt đầu, kéo dài 15 giây."
 phone.beginner.revive_buff,"Buff bạn chọn hiện ở giữa phía trên.\nRa khỏi cổng thì buff mới bắt đầu, kéo dài 15 giây."
@@ -1597,8 +1597,8 @@ beginner.build_rest.action,Xây nốt các trụ còn lại
 beginner.build_rest.where,Bạn còn lượt xây miễn phí.\nĐợt 1 bắt đầu là hết quyền xây.
 phone.beginner.build_rest,Bạn còn lượt xây miễn phí.\nĐợt 1 bắt đầu là hết quyền xây.
 beginner.countdown.action,Đợt 1 sắp bắt đầu
-beginner.countdown.where,Đồng hồ ở giữa phía trên đếm tới lúc địch ra.
-phone.beginner.countdown,Đồng hồ ở giữa phía trên đếm tới lúc địch ra.
+beginner.countdown.where,Đứng trước thành và sẵn sàng đón địch.
+phone.beginner.countdown,Đứng trước thành và sẵn sàng đón địch.
 beginner.card_skill.action,Chọn một kỹ năng
 beginner.card_skill.where,"Mở ngăn thẻ ở cạnh dưới màn hình rồi lấy một thẻ bạn thích.\nChưa ưng thì bấm nút mũi tên xoay để đổi cả ba, được một lần."
 phone.beginner.card_skill,"Chạm ngăn thẻ ở cạnh dưới màn hình rồi lấy một thẻ bạn thích.\nChưa ưng thì chạm nút mũi tên xoay để đổi cả ba, được một lần."
@@ -1632,8 +1632,8 @@ beginner.tap_swap.action,Đổi vũ khí: bấm nhanh
 beginner.tap_swap.where,Cách thứ hai: bấm rồi nhả ngay phím đổi vũ khí.\nMỗi lần bấm là sang vũ khí kế tiếp.
 phone.beginner.tap_swap,Cách thứ hai: chạm rồi nhấc ngay nút vũ khí.\nMỗi lần chạm là sang vũ khí kế tiếp.
 beginner.tap_done.action,Bạn đã biết cả hai cách
-beginner.tap_done.where,"Khi tự chơi, đổi xong phải chờ 30 giây mới đổi lại được.\nSau 5 giây bạn cầm lại kiếm thường."
-phone.beginner.tap_done,"Khi tự chơi, đổi xong phải chờ 30 giây mới đổi lại được.\nSau 5 giây bạn cầm lại kiếm thường."
+beginner.tap_done.where,"Khi tự chơi, đổi xong phải chờ 30 giây mới đổi lại được."
+phone.beginner.tap_done,"Khi tự chơi, đổi xong phải chờ 30 giây mới đổi lại được."
 beginner.go_repair.action,Tới vòng tròn trước thành
 beginner.go_repair.where,"Muốn sửa khẩn cấp thì phải đứng gần thành.\nĐi theo mũi tên, vào trong vòng tròn."
 phone.beginner.go_repair,"Muốn sửa khẩn cấp thì phải đứng gần thành.\nĐi theo mũi tên, vào trong vòng tròn."
@@ -1644,8 +1644,8 @@ beginner.buy_scroll.action,Mua một cuộn phép biến về
 beginner.buy_scroll.where,"Vẫn ở cửa hàng, mua thêm một cuộn phép.\nNó đưa bạn về thành khi cổng đã khóa."
 phone.beginner.buy_scroll,"Vẫn ở cửa hàng, mua thêm một cuộn phép.\nNó đưa bạn về thành khi cổng đã khóa."
 beginner.countdown2.action,Đợt 2 sắp bắt đầu
-beginner.countdown2.where,Đồng hồ ở giữa phía trên đếm 5 giây tới lúc địch ra.
-phone.beginner.countdown2,Đồng hồ ở giữa phía trên đếm 5 giây tới lúc địch ra.
+beginner.countdown2.where,Đứng trước thành và sẵn sàng đón địch.
+phone.beginner.countdown2,Đứng trước thành và sẵn sàng đón địch.
 beginner.card_rise.action,Bạn đủ vàng mua thẻ rồi
 beginner.card_rise.where,Đủ vàng mua thẻ nào thì thẻ đó bay lên để báo cho bạn.\nTrận đấu đang dừng chờ bạn.
 phone.beginner.card_rise,Đủ vàng mua thẻ nào thì thẻ đó bay lên để báo cho bạn.\nTrận đấu đang dừng chờ bạn.
@@ -1671,8 +1671,8 @@ beginner.speed_down.action,Giảm tốc về x1
 beginner.speed_down.where,"Địch tới sát rồi, đánh ở x3 rất dễ dính đòn.\nBấm nút tốc độ một lần nữa để về x1."
 phone.beginner.speed_down,"Địch tới sát rồi, đánh ở x3 rất dễ dính đòn.\nChạm nút tốc độ một lần nữa để về x1."
 beginner.call_wave.action,Gọi sớm đợt tiếp theo
-beginner.call_wave.where,"Hạ gần hết quân của đợt thì nút hai thanh kiếm chéo hiện ra.\nBấm nút để đợt sau tới ngay. Không bấm thì đợt sau tới sau 10 giây, đủ để bạn về thành mua đồ."
-phone.beginner.call_wave,"Hạ gần hết quân của đợt thì nút hai thanh kiếm chéo hiện ra.\nChạm nút để đợt sau tới ngay. Không chạm thì đợt sau tới sau 10 giây, đủ để bạn về thành mua đồ."
+beginner.call_wave.where,Bấm nút hai thanh kiếm để đợt sau tới ngay.
+phone.beginner.call_wave,Chạm nút hai thanh kiếm để đợt sau tới ngay.
 beginner.key.call_wave,Gọi đợt sau
 beginner.key.back_out,Bấm ra ngoài để thoát
 beginner.key.give_up,Chọn kỹ năng để bỏ
@@ -1686,7 +1686,6 @@ boss_armor.resisted.body,"Các kỹ năng này đánh vào giáp rất yếu.\nV
 boss_armor.full.title,"{other}: đủ sát thương"
 boss_armor.full.body,"Dùng các kỹ năng này để phá giáp nhanh.\nTháp không thuộc loại nào nên luôn gây đủ sát thương."
 boss_armor.go,Đã hiểu
-beginner_loot.kicker,Từ đây bạn tự chơi
 beginner_loot.title,Hạ địch để mạnh lên
 beginner_loot.lead,Mỗi kẻ địch gục xuống đều để lại thứ có ích cho bạn.
 beginner_loot.xp.title,Kinh nghiệm

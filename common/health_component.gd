@@ -19,6 +19,8 @@ var invulnerable: bool = false
 ## 0 turns each of them off.
 var min_hp: int = 0
 var max_hit: int = 0
+## Active skills are not held to max_hit.
+var max_hit_spares_skills: bool = false
 ## Fractional DoT damage carried between ticks.
 var dot_remainder: float = 0.0
 var _precise_hp: float = 0.0
@@ -47,7 +49,7 @@ func take_damage(damage_input: Variant, damage_type: Enums.DamageType = Enums.Da
 		return 0
 	if amount <= 0:
 		return 0
-	if max_hit > 0:
+	if max_hit > 0 and not (max_hit_spares_skills and info.is_skill):
 		amount = mini(amount, max_hit)
 	if is_at_floor():
 		# Nothing is lost, but the hit still lands: it is seen and heard like any other.

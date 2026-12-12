@@ -31,13 +31,17 @@ card_offers = Array[Dictionary]([{
 "rerolls": 0
 }])
 card_rise_time = 3.5
+call_hint_time = 3.0
 siege_enemy = &"grunt"
 siege_count = 5
+siege_turn_count = 2
 siege_hp_left = 0.1
 siege_time = 3.0
 repair_spot_radius = 2.0
 scroll_roam = 12.0
 full_repair_gold = 800
+first_pick_time = 6.0
+first_pick_slow = 0.5
 weapon_durability = 20
 swap_back_time = 5.0
 free_time_after_repair = 45.0

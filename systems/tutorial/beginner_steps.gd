@@ -52,13 +52,13 @@ const TAP_SWAP := &"tap_swap"
 const TAP_DONE := &"tap_done"
 const LOOT_TOWN := &"loot_town"
 const SMITHY := &"smithy"
+## The button that calls the next wave is pointed at for a moment.
+const CALL_WAVE := &"call_wave"
 
-# Lessons in the middle of a fight, which stands still meanwhile; the run goes on where it was.
+# Lessons in the middle of a fight, which stands still for most of them; the run goes on where it was.
 ## The first card the gold can pay rises out of the drawer, then one is bought.
 const CARD_RISE := &"card_rise"
 const CARD_MORE := &"card_more"
-## Most of wave 2 is dead: the next wave can be called at once.
-const CALL_WAVE := &"call_wave"
 ## A fourth active skill: how to back out, then the card again and the skill to give up.
 const SWAP_CANCEL := &"swap_cancel"
 const SWAP_AGAIN := &"swap_again"
@@ -68,7 +68,7 @@ const SPEED_UP := &"speed_up"
 const SPEED_WAIT := &"speed_wait"
 const SPEED_DOWN := &"speed_down"
 const SPEED_STEPS: Array[StringName] = [SPEED_UP, SPEED_WAIT, SPEED_DOWN]
-const ASIDES: Array[StringName] = SPEED_STEPS + [CARD_RISE, CARD_MORE, CALL_WAVE, SWAP_CANCEL, SWAP_AGAIN, SWAP_PICK]
+const ASIDES: Array[StringName] = SPEED_STEPS + [CARD_RISE, CARD_MORE, SWAP_CANCEL, SWAP_AGAIN, SWAP_PICK]
 
 # Lessons that wait for something to happen. One an account never came to stays open after the
 # guided waves and shows up in a later run.
@@ -86,7 +86,7 @@ const ORDER: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, L
 	ENTER_TOWN, BUY_POTIONS, BUY_SCROLL, DRINK, WATCH_SIEGE, DEFEND_OUT, TAUNT, CAST, CLEAR_SIEGE, GO_REPAIR, REPAIR,
 	COUNTDOWN2, WATCH_WAVE2,
 	WALK_TO_GATE, READ_SCROLL, FULL_REPAIR, LEAVE_AGAIN, FREE,
-	WHEEL_SWAP, WHEEL_DONE, TAP_SWAP, TAP_DONE, LOOT_TOWN, SMITHY]
+	WHEEL_SWAP, WHEEL_DONE, TAP_SWAP, TAP_DONE, LOOT_TOWN, SMITHY, CALL_WAVE]
 
 ## What the guide can hold back. Pause is never held.
 const HELD: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right", &"dodge",
@@ -120,8 +120,8 @@ const KEYS := {
 	DRINK: [&"use_potion"],
 	WATCH_SIEGE: [],
 	DEFEND_OUT: _WALK + [&"interact"],
-	TAUNT: _WALK + [&"battle_cry"],
-	CAST: _WALK + _SKILLS,
+	TAUNT: _FIGHT + [&"battle_cry"],
+	CAST: _FIGHT + _SKILLS,
 	CLEAR_SIEGE: _FIGHT + _SKILLS + [&"battle_cry"],
 	GO_REPAIR: _WALK,
 	REPAIR: [&"emergency_repair"],
@@ -135,12 +135,11 @@ const KEYS := {
 	WHEEL_DONE: _FIGHT,
 	TAP_SWAP: _WALK + [&"weapon_swap"],
 	TAP_DONE: _FIGHT,
-	SPEED_UP: [],
+	SPEED_UP: _FIGHT,
 	SPEED_WAIT: _FIGHT,
 	SPEED_DOWN: [],
 	CARD_RISE: [],
 	CARD_MORE: [],
-	CALL_WAVE: [],
 	SWAP_CANCEL: [],
 	SWAP_AGAIN: [],
 	SWAP_PICK: [],
@@ -149,8 +148,8 @@ const KEYS := {
 ## Steps that only take a click on the place they light.
 const CLICKS_HELD: Array[StringName] = [BUILD_ARROW, BUILD_CANNON, WATCH_WAVE1, CARD_SKILL, CARD_TOWER,
 	WATCH_TOWER, CARD_PASSIVE, CHARACTER, BUY_POTIONS, BUY_SCROLL, DRINK, WATCH_SIEGE, WATCH_WAVE2,
-	WALK_TO_GATE, READ_SCROLL, FULL_REPAIR, CARD_RISE, CARD_MORE, CALL_WAVE, SWAP_AGAIN,
-	SPEED_UP, SPEED_DOWN]
+	WALK_TO_GATE, READ_SCROLL, FULL_REPAIR, CARD_RISE, CARD_MORE, SWAP_AGAIN,
+	SPEED_DOWN]
 ## Steps that sell skill cards, in the order of BeginnerData.card_offers; until wave 2 is over the
 ## drawer stays shut outside them, so the gold a step hands over is spent on what the step is about.
 const CARD_STEPS: Array[StringName] = [CARD_SKILL, CARD_TOWER, CARD_PASSIVE]
@@ -176,7 +175,7 @@ const CHAPTERS: Array[Array] = [
 	[ENTER_TOWN, BUY_POTIONS, BUY_SCROLL, DRINK],
 	[WATCH_SIEGE, DEFEND_OUT, TAUNT, CAST, CLEAR_SIEGE, GO_REPAIR, REPAIR],
 	[COUNTDOWN2, WATCH_WAVE2, WALK_TO_GATE, READ_SCROLL, FULL_REPAIR, LEAVE_AGAIN],
-	[WHEEL_SWAP, WHEEL_DONE, TAP_SWAP, TAP_DONE, LOOT_TOWN, SMITHY],
+	[WHEEL_SWAP, WHEEL_DONE, TAP_SWAP, TAP_DONE, LOOT_TOWN, SMITHY, CALL_WAVE],
 ]
 
 

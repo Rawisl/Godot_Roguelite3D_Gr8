@@ -5,7 +5,6 @@
 [ext_resource type="Texture2D" path="res://art/icons/gold_icon.png" id="i_gold"]
 [ext_resource type="Texture2D" path="res://art/icons/mithril_icon.png" id="i_mithril"]
 [ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Bold.ttf" id="f_bold"]
-[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf" id="f_semi"]
 [ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Regular.ttf" id="f_regular"]
 [ext_resource type="FontVariation" path="res://ui/theme/fonts/castle_serif_vi.tres" id="f_castle"]
 
@@ -136,16 +135,6 @@ theme_override_styles/panel = SubResource("window")
 [node name="Rows" type="VBoxContainer" parent="Center/Window"]
 layout_mode = 2
 theme_override_constants/separation = 14
-
-[node name="Kicker" type="Label" parent="Center/Window/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.9098, 0.7608, 0.3529, 1)
-theme_override_fonts/font = ExtResource("f_semi")
-theme_override_font_sizes/font_size = 20
-horizontal_alignment = 1
-uppercase = true
-text = "beginner_loot.kicker"
 
 [node name="Title" type="Label" parent="Center/Window/Rows"]
 unique_name_in_owner = true

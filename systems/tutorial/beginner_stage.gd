@@ -30,6 +30,8 @@ const TOWER_MIDDLE := 2.5
 
 var data: BeginnerData
 var siege_units: Array[Enemy] = []
+## Siege units told to fight back; one swing may cut several at once.
+var _turned: Array[Enemy] = []
 ## Metres from the gate the commander may go, INF for anywhere.
 var _roam := INF
 ## What freeze() stopped, with the process mode each had.
@@ -221,6 +223,8 @@ func freeze_fight() -> void:
 	if swap != null:
 		swap.cancel()
 	_stop_node(commander())
+	# Whatever still flies or burns cannot hurt it while it stands still.
+	hero_health().invulnerable = true
 	freeze_enemies()
 
 
@@ -229,6 +233,9 @@ func freeze_enemies() -> void:
 	_stop_node(wave_manager)
 	_stop_node(wave_manager.enemy_container)
 	_stop_node(get_parent().get_node_or_null(^"Projectiles"))
+	# Enemy arrows fly outside that node.
+	for shot in get_tree().current_scene.find_children("*", "Projectile", true, false):
+		_stop_node(shot)
 	freeze_towers()
 
 
@@ -250,6 +257,8 @@ func is_fight_frozen() -> bool:
 
 
 func unfreeze() -> void:
+	if is_fight_frozen():
+		hero_health().invulnerable = false
 	for node: Node in _frozen:
 		if is_instance_valid(node):
 			node.process_mode = _frozen[node]
@@ -332,6 +341,11 @@ func play_spawn_view(wave: int, glide: float) -> bool:
 ## Leaves the card that rises out of the drawer the time to be seen. False when cleared meanwhile.
 func play_card_rise() -> bool:
 	return await _wait(data.card_rise_time, _take)
+
+
+## Leaves the new weapon in hand, with a moment to read. False when cleared meanwhile.
+func play_weapon_shown() -> bool:
+	return await _wait(data.swap_back_time, _take)
 
 
 ## Leaves the new weapon in hand for a moment, then puts the base sword back. False when cleared
@@ -446,6 +460,32 @@ func is_siege_taunted() -> bool:
 	return living_siege().any(func(unit: Enemy) -> bool: return unit.taunted_by_player)
 
 
+## Before the taunt the sword takes 1 HP off a siege unit and hardly any turns round for it; those that
+## do hit the commander as softly as in wave 1.
+func harden_siege() -> void:
+	for unit in living_siege():
+		unit.health.max_hit = 1
+		unit.health.max_hit_spares_skills = true
+		if not unit.health.damaged.is_connected(_on_siege_cut):
+			unit.health.damaged.connect(_on_siege_cut.bind(unit))
+	hero_health().max_hit = data.hero_hit_cap
+
+
+## The skill is learned: the sword hits in full again.
+func soften_siege() -> void:
+	for unit in living_siege():
+		unit.health.max_hit = 0
+
+
+func _on_siege_cut(_amount: int, info: DamageInfo, unit: Enemy) -> void:
+	if info == null or not info.is_from_commander() or unit.health.max_hit == 0 or unit.taunted_by_player:
+		return
+	if _turned.size() < data.siege_turn_count and not _turned.has(unit):
+		_turned.append(unit)
+		# After the hit has run its course.
+		unit.turn_on_hero.call_deferred()
+
+
 func let_siege_die() -> void:
 	for unit in living_siege():
 		unit.health.min_hp = 0
@@ -480,6 +520,7 @@ func clear_all() -> void:
 			fortress().release_melee_slot(unit)
 		unit.queue_free()
 	siege_units.clear()
+	_turned.clear()
 	unfreeze()
 	if builds() != null:
 		builds().clear_guided_placement()
@@ -495,8 +536,6 @@ func clear_all() -> void:
 		_rig().release_spot(data.siege_glide)
 	if rewards() != null:
 		rewards().stop_guided_offers()
-	if revive() != null:
-		revive().hold_countdown = false
 
 
 func _process(_delta: float) -> void:

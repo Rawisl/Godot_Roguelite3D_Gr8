@@ -1195,9 +1195,9 @@ func _scripted_units(wave_num: int, count_mult: float = 1.0) -> Array[Dictionary
 
 
 ## How many times its WaveScript units a wave sends: ScaleConfig.enemy_count_mult on waves 1 to
-## victory_wave that are not boss waves, 1 elsewhere.
+## victory_wave that are not boss waves, 1 elsewhere and on the beginner run's own waves.
 func get_count_mult(wave_num: int) -> float:
-	if not is_scripted_wave(wave_num) or is_boss_wave(wave_num):
+	if not is_scripted_wave(wave_num) or is_boss_wave(wave_num) or _is_guided_wave(wave_num):
 		return 1.0
 	return maxf(_scale_config().enemy_count_mult, 1.0)
 
@@ -1433,14 +1433,14 @@ func is_big_boss(wave_num: int) -> bool:
 ## up to victory_wave that is not a boss wave takes elite_per_wave_min..max of them, all in the last
 ## elite_tail_share of its units so they close the wave: that tail is cut into as many equal slices
 ## and each slice gets one at a random place, so two elites never land back to back. Boss waves, endless waves (they roll a share
-## instead, _rolls_elite) and the tutorial and training runs get none. Seeded by the run seed and
+## instead, _rolls_elite) the beginner run's own waves and the tutorial and training runs get none. Seeded by the run seed and
 ## the wave, so a reload or a replay of the seed picks the same units.
 func get_elite_slots(wave_num: int, unit_count: int) -> Array[int]:
 	var slots: Array[int] = []
 	if wave_num <= 0 or wave_num > GameConfig.victory_wave or is_boss_wave(wave_num) or unit_count <= 0:
 		return slots
 	var rs := _get_run_state()
-	if rs != null and (rs.is_tutorial or rs.is_training):
+	if _is_guided_wave(wave_num) or (rs != null and (rs.is_tutorial or rs.is_training)):
 		return slots
 	var cfg := _scale_config()
 	var rng := RandomNumberGenerator.new()

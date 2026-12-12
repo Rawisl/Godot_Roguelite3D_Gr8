@@ -24,7 +24,7 @@ const KEYS := {
 	BeginnerSteps.BUY_SCROLL: [[&"interact", &"tutorial.key.stall"]],
 	BeginnerSteps.DRINK: [[TownSupplies.ACTION_POTION, &"tutorial.key.potion"]],
 	BeginnerSteps.DEFEND_OUT: [[&"interact", &"beginner.key.leave"]],
-	BeginnerSteps.TAUNT: [[&"battle_cry", &"tutorial.key.battle_cry"]],
+	BeginnerSteps.TAUNT: [[&"battle_cry", &"tutorial.key.battle_cry"], [&"tutorial.key.mouse", &"tutorial.key.attack"]],
 	BeginnerSteps.CAST: [[&"skill_1", &"tutorial.key.skills"]],
 	BeginnerSteps.CLEAR_SIEGE: [[&"tutorial.key.mouse", &"tutorial.key.attack"], [&"skill_1", &"tutorial.key.skills"]],
 	BeginnerSteps.GO_REPAIR: [[[&"move_up", &"move_left", &"move_down", &"move_right"], &"tutorial.key.move"]],

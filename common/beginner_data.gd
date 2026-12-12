@@ -40,9 +40,15 @@ extends Resource
 ## Seconds the fight stands still while the first card that can be paid rises out of the drawer.
 @export var card_rise_time: float
 
+@export_group("Early call")
+## Seconds the button that calls the next wave is pointed at; the fight goes on meanwhile.
+@export var call_hint_time: float
+
 @export_group("Siege")
 @export var siege_enemy: StringName
 @export var siege_count: int
+## How many of them turn on the commander that cuts them before they are taunted.
+@export var siege_turn_count: int
 ## Share of max HP the Fortress is left with, after this many seconds.
 @export var siege_hp_left: float
 @export var siege_time: float
@@ -56,6 +62,11 @@ extends Resource
 @export_group("Full repair")
 ## Gold handed over for the shop's full repair in wave 2.
 @export var full_repair_gold: int
+
+@export_group("First fall")
+## Seconds to pick the first revive buff, and the speed of the game meanwhile.
+@export var first_pick_time: float
+@export var first_pick_slow: float
 
 @export_group("Boss weapon")
 @export var weapon_durability: int
