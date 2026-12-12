@@ -414,6 +414,8 @@ func test_victory_drops_queue() -> void:
 	var original := GameConfig.victory_wave
 	GameConfig.victory_wave = 5
 	await _setup(5)
+	# The victory flow without the hidden boss after it (that one has test_hidden_wave_runner).
+	_wm.hidden_boss_id = &""
 	EventBus.next_wave_requested.emit()
 	_spawn_until_boss()
 	TimeManager.tick_boss_intro(GameConfig.boss_intro_duration + 0.1)

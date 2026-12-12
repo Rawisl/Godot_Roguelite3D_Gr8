@@ -39,6 +39,9 @@ var _open_pending := false
 
 @onready var _panel: Control = %Panel
 @onready var _stats_bar: Control = %StatsBar
+## True while the panel shows the fake victory before the hidden boss.
+var _fake: bool = false
+
 @onready var _title: Label = %Title
 @onready var _subtitle: Label = %Subtitle
 @onready var _time: StatTile = %TimeTile
@@ -58,6 +61,7 @@ func _ready() -> void:
 	_skip.tooltip_text = tr(&"victory.skip")
 	_skip.pressed.connect(close)
 	EventBus.run_victory.connect(_on_run_victory)
+	EventBus.hidden_victory_shown.connect(_on_hidden_victory_shown)
 	EventBus.run_started.connect(_on_run_started)
 
 
@@ -79,6 +83,13 @@ func _notification(what: int) -> void:
 
 
 func _on_run_victory(_wave_index: int, stats: Dictionary) -> void:
+	_fake = false
+	show_stats(stats)
+
+
+## The wave 30 victory before the hidden boss: it looks the same, but closing it starts the glitch.
+func _on_hidden_victory_shown(stats: Dictionary) -> void:
+	_fake = true
 	show_stats(stats)
 
 
@@ -143,6 +154,10 @@ func _finish() -> void:
 	if _sent:
 		return
 	_sent = true
+	if _fake:
+		_fake = false
+		EventBus.hidden_victory_closed.emit()
+		return
 	EventBus.victory_continue_requested.emit()
 
 
