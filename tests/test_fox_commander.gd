@@ -225,7 +225,30 @@ func _run_checks(knight: Node3D) -> void:
 		ap.advance(0.05)
 		_check("run clears root transform after %s" % swing,
 			rig.get_bone_pose(root_bone).is_equal_approx(rig.get_bone_rest(root_bone)))
+	_check_trail_hit_stop(ap)
 	print("[fox] done: %d passed, %d failed" % [_pass, _fail])
+
+
+func _check_trail_hit_stop(ap: AnimationPlayer) -> void:
+	var weather := preload("res://art/weather/weather.tscn").instantiate() as WeatherController
+	add_child(weather)
+	weather.set_weather(&"sandstorm", true)
+	var trail = _commander._combo_trail
+	for clip in [&"Combo7_1", &"Combo7_7"]:
+		ap.play(clip, 0.0)
+		ap.seek(trail._paths[clip].t0 + 0.01, true)
+		# A hit freezes the fox on the first frame of the swing.
+		ap.speed_scale = 0.0
+		trail._process(0.016)
+		var effects: Array = trail._effects
+		_check("%s creates one ribbon in sandstorm" % clip, effects.size() == 1)
+		if not effects.is_empty():
+			_check("Body flash excludes ribbon", not HitReactionManager.body_meshes(_commander).has(effects.back()[0]))
+		ap.speed_scale = 1.0
+		ap.play(_commander.ANIM_RUN, 0.0)
+		trail._process(1.0)
+		_check("%s ribbon expires after hit stop" % clip, effects.is_empty())
+	weather.queue_free()
 
 
 ## Replaces the knight under AimPivot/Model with the fox and points _anim_player at its player.

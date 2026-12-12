@@ -28,6 +28,7 @@ var _effects: Array = []   # [node, age, life, kind]
 
 
 func _ready() -> void:
+	add_to_group(HitReactionManager.NO_FLASH_GROUP)
 	if sword == null:
 		top_level = true
 		global_transform = Transform3D.IDENTITY

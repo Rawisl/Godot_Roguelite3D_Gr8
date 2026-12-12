@@ -37,6 +37,7 @@ var _effects: Array = []    # [mesh_instance, material, age, run, fade]
 
 
 func _ready() -> void:
+	add_to_group(HitReactionManager.NO_FLASH_GROUP)
 	top_level = true
 	global_transform = Transform3D.IDENTITY
 	_swing_audio = AudioStreamPlayer.new()
@@ -207,8 +208,12 @@ func _spawn(path: Dictionary) -> void:
 	node.material_override = mat
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
-	var run := float(path.t1) - float(path.t0)
-	run /= maxf(player.get_playing_speed(), 0.01)
+	# Hit stop can zero the playback speed on the exact frame the ribbon spawns.
+	# Use normal clip time then, and bound the lifetime even during a near-stop.
+	var speed := absf(player.get_playing_speed())
+	if is_zero_approx(speed):
+		speed = FINISHER_SWING_SPEED if finisher else 1.0
+	var run := minf((float(path.t1) - float(path.t0)) / speed, 0.5)
 	if sweep_time > 0.0:
 		run = sweep_time
 	_effects.append([node, mat, 0.0, maxf(run, 0.05), fade_time + (0.1 if finisher else 0.0)])
