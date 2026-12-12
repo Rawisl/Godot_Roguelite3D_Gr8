@@ -29,6 +29,8 @@ func setup(p_target: Node3D, p_data: NecromancerBossData, start_dir: Vector3, p_
 	var sphere := SphereMesh.new()
 	sphere.radius = 0.25
 	sphere.height = 0.5
+	sphere.radial_segments = 12
+	sphere.rings = 6
 	_mesh = MeshInstance3D.new()
 	_mesh.mesh = sphere
 	_material = (material as StandardMaterial3D).duplicate() if material is StandardMaterial3D else null

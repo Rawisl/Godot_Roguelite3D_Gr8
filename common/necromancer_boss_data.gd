@@ -18,7 +18,8 @@ extends BossData
 @export var wander_speed_mult: float = 0.5
 
 @export_group("Body")
-## One number that sizes the model, its collision and its hurt boxes (measured at 1).
+## Size of the model, its bubble and the point its lasers leave from. The collision and hurt boxes in
+## necromancer.tscn are measured at 1.5 and do not follow it.
 @export var model_scale: float = 1.5
 ## The boss keeps the commander between these distances (metres).
 @export var keep_range_min: float = 8.0
@@ -26,6 +27,8 @@ extends BossData
 ## Most metres one step back or forward covers, and the game seconds before the next one.
 @export var reposition_max_distance: float = 2.0
 @export var reposition_cooldown: float = 30.0
+## Most seconds one step lasts, when something holds the boss back.
+@export var reposition_max_time: float = 4.0
 
 @export_group("Staff Laser")
 @export var staff_laser_damage: int = 30
@@ -76,6 +79,8 @@ extends BossData
 @export var shield_damage_reduction: float = 0.5
 @export var shield_radius: float = 2.3
 @export var shield_cooldown: float = 30.0
+## Seconds of damage taken that the shield's score looks back on.
+@export var shield_recent_window: float = 3.0
 
 @export_group("Meteors")
 ## Windup: the portals open and the warning rings show for this long before the first rock flies.

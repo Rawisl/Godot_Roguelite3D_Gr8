@@ -1,7 +1,6 @@
 [gd_resource type="Resource" script_class="NecromancerBossData" format=3 uid="uid://1ky3kjn7uot2"]
 
 [ext_resource type="Script" uid="uid://cj4vyexgjqmyn" path="res://common/necromancer_boss_data.gd" id="1_data"]
-[ext_resource type="Script" uid="uid://dxo37ml7i4uxu" path="res://common/hurt_part.gd" id="1_wbh20"]
 
 [resource]
 script = ExtResource("1_data")
@@ -11,7 +10,6 @@ star_damage = 6
 teleport_blast_damage = 12
 combo_light_damage = 4
 combo_heavy_damage = 14
-phantom_spit_damage = 10
 slam_small_damage = 14
 slam_large_damage = 20
 last_stand_blast_damage = 40

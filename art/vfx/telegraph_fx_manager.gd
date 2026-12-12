@@ -7,7 +7,7 @@ extends Node
 ## Runs on game time: it follows x2 / x3 and holds while the game is paused, like the wind-up.
 ## Never dropped to save particles: a telegraph is never a minor effect.
 ## Every ring is cleared when the state leaves BOSS_COMBAT, so a boss dying mid wind-up leaves
-## nothing behind.
+## nothing behind. EventBus.telegraph_cancelled clears the ones of an attack that was cut short.
 
 const BOSS_STATE := &"BOSS_COMBAT"
 ## Values of the shader's shape uniform.
@@ -24,12 +24,13 @@ const SHAPE_BOX := 2
 ## Room outside the radius for the outline.
 @export var ring_margin := 0.3
 
-var _rings: Array[Dictionary] = []  # {mesh, duration, elapsed}
+var _rings: Array[Dictionary] = []  # {mesh, kind, pos, duration, elapsed}
 
 
 func _ready() -> void:
 	EventBus.telegraph_started.connect(_on_telegraph_started)
 	EventBus.melee_telegraph_started.connect(_on_melee_telegraph_started)
+	EventBus.telegraph_cancelled.connect(_on_telegraph_cancelled)
 	EventBus.state_changed.connect(_on_state_changed.unbind(1))
 
 
@@ -49,19 +50,28 @@ func _on_state_changed(new_state: StringName) -> void:
 		clear()
 
 
-func _on_telegraph_started(_kind: StringName, pos: Vector3, radius: float, duration: float) -> void:
-	_add_shape(SHAPE_RING, pos, Vector3.FORWARD, radius, PI, 0.0, duration)
+func _on_telegraph_started(kind: StringName, pos: Vector3, radius: float, duration: float) -> void:
+	_add_shape(kind, SHAPE_RING, pos, Vector3.FORWARD, radius, PI, 0.0, duration)
 
 
 ## A sector (width 0) or a box (width > 0) laid from origin along forward, like the slash and stab hitboxes.
-func _on_melee_telegraph_started(_kind: StringName, origin: Vector3, forward: Vector3, reach: float,
+func _on_melee_telegraph_started(kind: StringName, origin: Vector3, forward: Vector3, reach: float,
 		arc_deg: float, width: float, duration: float) -> void:
 	var shape := SHAPE_BOX if width > 0.0 else SHAPE_SECTOR
-	_add_shape(shape, origin, forward, reach, deg_to_rad(arc_deg) * 0.5, width, duration)
+	_add_shape(kind, shape, origin, forward, reach, deg_to_rad(arc_deg) * 0.5, width, duration)
 
 
-func _add_shape(shape: int, pos: Vector3, forward: Vector3, radius: float, half_arc: float, width: float,
-		duration: float) -> void:
+## Drops the telegraphs of this kind laid at pos: their attack will not come.
+func _on_telegraph_cancelled(kind: StringName, pos: Vector3) -> void:
+	for i in range(_rings.size() - 1, -1, -1):
+		var ring := _rings[i]
+		if ring.kind == kind and (ring.pos as Vector3).is_equal_approx(pos):
+			ring.mesh.queue_free()
+			_rings.remove_at(i)
+
+
+func _add_shape(kind: StringName, shape: int, pos: Vector3, forward: Vector3, radius: float, half_arc: float,
+		width: float, duration: float) -> void:
 	var plane := PlaneMesh.new()
 	# A box wider than it is long needs the plane to cover its half width too, or its sides are cut off.
 	plane.size = Vector2.ONE * 2.0 * (maxf(radius, width * 0.5) + ring_margin)
@@ -81,7 +91,7 @@ func _add_shape(shape: int, pos: Vector3, forward: Vector3, radius: float, half_
 	if shape != SHAPE_RING:
 		# The shader lays the shape along local +Z.
 		mesh.rotation.y = atan2(forward.x, forward.z)
-	_rings.append({"mesh": mesh, "duration": maxf(duration, 0.001), "elapsed": 0.0})
+	_rings.append({"mesh": mesh, "kind": kind, "pos": pos, "duration": maxf(duration, 0.001), "elapsed": 0.0})
 
 
 func _process(delta: float) -> void:

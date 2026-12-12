@@ -31,10 +31,6 @@ const CLIP_COLLAPSED: StringName = &"general/Death_A_Pose"
 const STAGE_2_PHASE: StringName = &"STAGE_2"
 ## Kind name of the warnings this boss sends to the telegraph effects.
 const TELEGRAPH_KIND: StringName = &"necromancer"
-## Seconds of damage taken that the shield's score looks back on.
-const RECENT_DAMAGE_WINDOW := 3.0
-## Most seconds one step back or forward lasts.
-const REPOSITION_MAX_TIME := 4.0
 ## Metres the model sinks into the black hole at the end of stage 1.
 const SINK_DEPTH := 3.0
 ## Collision layer mask of the level geometry the black hole's exit must keep clear of.
@@ -74,6 +70,8 @@ const PHANTOM_GAP: StringName = &"phantom_gap"
 var _action_time: float = 0.0
 var _recent_damage: Array[Vector2] = []
 var _spells: Array[NecroSpell] = []
+## Warnings still filling on the ground: x, y, z of each and the time_alive it ends at.
+var _warnings: Array[Vector4] = []
 
 
 func _ready() -> void:
@@ -87,6 +85,15 @@ func _ready() -> void:
 	for action: StringName in NecromancerBrain.ACTIONS:
 		cooldowns[action] = 0.0
 	cooldowns[PHANTOM_GAP] = 0.0
+
+
+## The spells are its siblings and only it ticks them, so they go when it is removed without dying.
+func _exit_tree() -> void:
+	super._exit_tree()
+	for spell in _spells:
+		if is_instance_valid(spell):
+			spell.queue_free()
+	_spells.clear()
 
 
 func _nd() -> NecromancerBossData:
@@ -157,15 +164,13 @@ func can_be_culled() -> bool:
 	return false
 
 
-## Gone into the black hole or still coming down: nothing can aim at it.
+## Nothing can aim at it during the whole stage change: no hit counts until it lands.
 func can_be_targeted() -> bool:
-	if revive_step == ReviveStep.HIDDEN or revive_step == ReviveStep.DESCENT:
-		return false
-	return super.can_be_targeted()
+	return not is_revive_invulnerable() and super.can_be_targeted()
 
 
 func is_hidden_from_towers() -> bool:
-	return revive_step == ReviveStep.HIDDEN or revive_step == ReviveStep.DESCENT or super.is_hidden_from_towers()
+	return is_revive_invulnerable() or super.is_hidden_from_towers()
 #endregion
 
 
@@ -173,6 +178,11 @@ func is_hidden_from_towers() -> bool:
 ## True from the fall at the end of stage 1 until the boss lands for stage 2.
 func is_revive_invulnerable() -> bool:
 	return revive_step != ReviveStep.NONE
+
+
+## Stage 1 ends in a rise, so the hit that empties it is not a kill.
+func _will_revive() -> bool:
+	return stage == 1 or super._will_revive()
 
 
 func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL) -> int:
@@ -635,7 +645,7 @@ func _tick_clocks(delta: float) -> void:
 		cooldowns[action] = maxf(0.0, float(cooldowns[action]) - delta)
 	if shield_left > 0.0:
 		shield_left = maxf(0.0, shield_left - delta)
-	while not _recent_damage.is_empty() and _recent_damage[0].x < time_alive - RECENT_DAMAGE_WINDOW:
+	while not _recent_damage.is_empty() and _recent_damage[0].x < time_alive - _nd().shield_recent_window:
 		_recent_damage.pop_front()
 
 
@@ -703,6 +713,10 @@ func _tick_action(delta: float) -> void:
 		NecromancerBrain.VORTEX:
 			if _tick_vortex(delta):
 				return
+		NecromancerBrain.STAFF_LASER:
+			# Goes on turning with the commander between the beams of stage 2.
+			if _cast_released:
+				_face_commander(delta, _nd().ai_turn_rate_deg)
 	_tick_cast(delta)
 
 
@@ -728,6 +742,9 @@ func cancel_all_moves() -> void:
 	_action_time = 0.0
 	shield_left = 0.0
 	_cancel_cast()
+	_cancel_warnings()
+	_vortex_wait = -1.0
+	_force_wide_slam = false
 	_revive_beam_left = -1.0
 	waves_left = 0
 	_set_model_visible(true)
@@ -818,7 +835,7 @@ var _wander_side: float = 1.0
 func _tick_reposition(delta: float) -> void:
 	var d := _nd()
 	var cmd := _get_valid_commander()
-	if cmd == null or _action_time >= REPOSITION_MAX_TIME or _walked >= d.reposition_max_distance:
+	if cmd == null or _action_time >= d.reposition_max_time or _walked >= d.reposition_max_distance:
 		_finish_action()
 		return
 	var dist := _flat_distance(cmd.global_position)
@@ -900,11 +917,26 @@ func _tick_spells(delta: float) -> void:
 ## The game's warning ring on the ground for duration seconds.
 func _warn_ring(pos: Vector3, radius: float, duration: float) -> void:
 	EventBus.telegraph_started.emit(TELEGRAPH_KIND, pos, radius, duration)
+	_remember_warning(pos, duration)
 
 
 ## The game's warning box (width > 0) or sector (arc_deg > 0) laid from origin along forward.
 func _warn_shape(origin: Vector3, forward: Vector3, reach: float, arc_deg: float, width: float, duration: float) -> void:
 	EventBus.melee_telegraph_started.emit(TELEGRAPH_KIND, origin, forward, reach, arc_deg, width, duration)
+	_remember_warning(origin, duration)
+
+
+func _remember_warning(pos: Vector3, duration: float) -> void:
+	_warnings = _warnings.filter(func(w: Vector4) -> bool: return w.w > time_alive)
+	_warnings.append(Vector4(pos.x, pos.y, pos.z, time_alive + duration))
+
+
+## Takes the warnings of the moves that were cut short off the ground.
+func _cancel_warnings() -> void:
+	for w in _warnings:
+		if w.w > time_alive:
+			EventBus.telegraph_cancelled.emit(TELEGRAPH_KIND, Vector3(w.x, w.y, w.z))
+	_warnings.clear()
 
 
 func _flat_distance(p: Vector3) -> float:
@@ -962,6 +994,20 @@ func _cast_point() -> Vector3:
 	return global_position + _facing() * 1.2 * sc + Vector3.UP * 1.5 * sc
 
 
+## Where a staff beam starts: on the commander's side of the boss wherever the boss faces, and short of
+## a commander standing closer than that, so the beam never runs back through the boss.
+func _staff_beam_origin() -> Vector3:
+	var cmd := _get_valid_commander()
+	if cmd == null:
+		return _cast_point()
+	var to_cmd := cmd.global_position - global_position
+	to_cmd.y = 0.0
+	if to_cmd.length_squared() < 0.0001:
+		return _cast_point()
+	var sc := _nd().model_scale / 1.5
+	return global_position + to_cmd.limit_length(minf(1.2 * sc, to_cmd.length() * 0.5)) + Vector3.UP * 1.5 * sc
+
+
 func _commander_aim() -> Vector3:
 	var cmd := _get_valid_commander()
 	return (cmd.global_position + Vector3.UP) if cmd != null else _cast_point() + _facing()
@@ -988,7 +1034,7 @@ func _add_staff_beam(aim_time: float) -> void:
 	beam.min_length = d.staff_laser_min_length
 	beam.overshoot = d.staff_laser_overshoot
 	beam.extend_time = d.staff_laser_extend_time
-	beam.origin_fn = _cast_point
+	beam.origin_fn = _staff_beam_origin
 	beam.aim_fn = _commander_aim
 	beam.targets_fn = func() -> Array:
 		var cmd := _get_valid_commander()
@@ -1340,7 +1386,7 @@ func _release_vortex() -> void:
 	# The pull fades linearly to nothing, so it covers half speed x time: twice the time for the travel.
 	var time := 2.0 * travel / maxf(0.1, d.vortex_pull_speed)
 	if cmd.has_method(&"apply_strong_pull"):
-		cmd.apply_strong_pull(global_position, d.vortex_pull_speed, time)
+		cmd.apply_strong_pull(global_position, d.vortex_pull_speed, time, d.vortex_stop_distance)
 	elif cmd.has_method(&"apply_pull"):
 		cmd.apply_pull(global_position, d.vortex_pull_speed, time)
 	_vortex_wait = time + d.vortex_slam_delay
@@ -1621,8 +1667,8 @@ func _start_poison_cloud() -> void:
 	_warn_ring(spot, pool, d.cloud_windup)
 	# The cloud shows and grows over the windup, then starts after the commander.
 	var trail := NecroPoisonTrail.new()
-	trail.setup(pool, d.cloud_tick_interval, d.cloud_windup + d.cloud_duration + d.cloud_trail_lifetime, poison_trail_material,
-			poison_smoke_material)
+	trail.setup(pool, d.cloud_tick_interval, d.cloud_trail_lifetime, poison_trail_material, poison_smoke_material)
+	trail.hold_time = d.cloud_windup + d.cloud_duration + d.cloud_drip_time
 	trail.target_fn = _get_valid_commander
 	trail.on_tick = func(t: Node3D) -> void:
 		deal_commander_damage(t, DamageInfo.outgoing(float(_scale_attack_damage(d.cloud_tick_damage)), 1.0,

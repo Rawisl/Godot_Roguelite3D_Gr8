@@ -52,8 +52,8 @@ class FakeCommander extends CharacterBody3D:
 	func apply_pull(toward: Vector3, speed: float, duration: float) -> void:
 		pull_calls.append([toward, speed, duration])
 
-	func apply_strong_pull(toward: Vector3, speed: float, duration: float) -> void:
-		strong_pulls.append([toward, speed, duration])
+	func apply_strong_pull(toward: Vector3, speed: float, duration: float, stop_distance: float = 0.0) -> void:
+		strong_pulls.append([toward, speed, duration, stop_distance])
 
 	func apply_slow_status() -> bool:
 		slows += 1
@@ -132,6 +132,12 @@ func _ready() -> void:
 	await test_n25_stage_change_sequence()
 	await test_n25b_no_columns_while_in_town()
 	await test_n26_every_move_has_windup_and_cooldown()
+	await test_n31_cut_move_takes_its_warning_away()
+	await test_n32_stage_1_end_is_no_kill_and_no_target()
+	await test_n33_later_beams_leave_on_the_commander_side()
+	await test_n34_poison_lasts_its_lifetime_after_the_last_drip()
+	await test_n35_spells_go_with_a_removed_boss()
+	await test_n36_pull_on_the_real_commander()
 	await test_n30_meteors_on_the_fortress_when_hiding()
 	await test_n28_stage_2_variants()
 	await test_n29_wanders_between_moves()
@@ -868,6 +874,152 @@ func test_n26_every_move_has_windup_and_cooldown() -> void:
 		assert_true(float(boss.cooldowns[action]) > 0.0, "N26 %s starts its cooldown" % action)
 		_clear(boss)
 #endregion
+
+
+#region Moves cut short, aim and pull
+func test_n31_cut_move_takes_its_warning_away() -> void:
+	var fx := TelegraphFxManager.new()
+	add_child(fx)
+	var boss := await _spawn_boss()
+	boss.start_action(NecromancerBrain.PHANTOM_SLAM)
+	EventBus.telegraph_started.emit(&"explode", Vector3(5, 0, 5), 2.0, 5.0)
+	_step(boss, 0.1)
+	assert_eq(fx.get_active_count(), 2, "N31 the slam's ring and a bomb's ring show")
+	boss.take_damage(DamageInfo.new(boss.health.max_hp * 2, Enums.DamageType.PHYSICAL))
+	assert_eq(fx.get_active_count(), 1, "N31 the end of stage 1 takes the slam's ring away, not the bomb's")
+	_clear(boss)
+	fx.clear()
+	boss = await _stage2_boss()
+	fx.clear()
+	boss.start_action(NecromancerBrain.VORTEX)
+	assert_eq(fx.get_active_count(), 1, "N31 the vortex ring shows")
+	boss.take_damage(DamageInfo.new(int(boss.health.max_hp * 0.55), Enums.DamageType.PHYSICAL))
+	assert_true(boss.last_stand_used and fx.get_active_count() == 0, "N31 the last shield takes it away")
+	_clear(boss)
+	fx.free()
+
+
+func test_n32_stage_1_end_is_no_kill_and_no_target() -> void:
+	var kills := [0]
+	var count_kill := func(_c: Node) -> void: kills[0] += 1
+	EventBus.commander_enemy_killed.connect(count_kill)
+	var boss := await _spawn_boss()
+	boss.take_damage(DamageInfo.new(boss.health.max_hp * 2, Enums.DamageType.PHYSICAL, _commander))
+	assert_true(boss.stage == 2 and kills[0] == 0, "N32 emptying stage 1 is not a kill")
+	var aimed := false
+	var seen := {}
+	for i in 3000:
+		if boss.revive_step == Necromancer.ReviveStep.NONE:
+			break
+		seen[boss.revive_step] = true
+		aimed = aimed or boss.can_be_targeted() or not boss.is_hidden_from_towers()
+		boss._physics_process(STEP)
+	assert_true(seen.size() == 5 and not aimed, "N32 nothing aims at it in any step of the stage change")
+	assert_true(boss.can_be_targeted() and not boss.is_hidden_from_towers(), "N32 once it landed it is a target again")
+	boss.last_stand_used = true
+	boss.take_damage(DamageInfo.new(boss.health.max_hp * 2, Enums.DamageType.PHYSICAL, _commander))
+	assert_true(boss.is_dead and kills[0] == 1, "N32 its death in stage 2 is the one kill")
+	EventBus.commander_enemy_killed.disconnect(count_kill)
+	_clear(boss)
+
+
+func test_n33_later_beams_leave_on_the_commander_side() -> void:
+	var boss := await _spawn_boss()
+	var d := boss._nd()
+	boss.stage = 2
+	_place_commander(Vector3(0, 0, 8))
+	_shapes.clear()
+	boss.start_action(NecromancerBrain.STAFF_LASER)
+	_step(boss, d.staff_laser_aim_time + 0.05)
+	_place_commander(Vector3(0, 0, -8))
+	var facing := boss._facing()
+	_step(boss, d.staff_laser_phase2_gap)
+	assert_eq(_shapes.size(), 2, "N33 the second beam locks on its own")
+	if _shapes.size() == 2:
+		assert_true((_shapes[1][1] as Vector3).z < -0.99 and (_shapes[1][0] as Vector3).z < 0.0,
+				"N33 at a commander that ran behind, from that side of the boss")
+	assert_true(boss._facing().dot(facing) < 0.9, "N33 the boss goes on turning between the beams")
+	_clear(boss)
+	boss = await _spawn_boss()
+	_place_commander(Vector3(0, 0, 0.8))
+	_shapes.clear()
+	boss.start_action(NecromancerBrain.STAFF_LASER)
+	_step(boss, d.staff_laser_aim_time + 0.05)
+	assert_true(_shapes.size() == 1 and (_shapes[0][1] as Vector3).z > 0.99, "N33 a commander right at its feet is not shot through the boss")
+	_clear(boss)
+
+
+func test_n34_poison_lasts_its_lifetime_after_the_last_drip() -> void:
+	var boss := await _spawn_boss()
+	var d := boss._nd()
+	_place_commander(Vector3(0, 0, 5))
+	boss.start_action(NecromancerBrain.POISON_CLOUD)
+	_place_commander(Vector3(40, 0, 5))
+	_step(boss, d.cloud_windup + 1.5)
+	# Standing still under the cloud, so nothing drips until its end.
+	var cloud: NecroCloud = boss._spells.filter(func(s): return s is NecroCloud)[0]
+	_place_commander(cloud.global_position)
+	var trail: NecroPoisonTrail = boss._spells.filter(func(s): return s is NecroPoisonTrail)[0]
+	_step(boss, d.cloud_duration - 1.5 + d.cloud_drip_time - 0.1)
+	assert_true(trail._smokes.all(func(s): return s.emitting), "N34 the poison smokes on while its cloud still hangs there")
+	var spots := trail.spot_count()
+	_step(boss, 0.2)
+	assert_eq(trail.spot_count(), spots + 1, "N34 the last drip lands where the cloud ends")
+	_step(boss, d.cloud_trail_lifetime - 0.4)
+	assert_true(boss._spells.has(trail), "N34 the poison is still there just under 4 s later")
+	_step(boss, 0.5)
+	assert_true(not boss._spells.has(trail), "N34 and gone just after")
+	_clear(boss)
+
+
+func test_n35_spells_go_with_a_removed_boss() -> void:
+	var boss := await _spawn_boss()
+	boss.start_action(NecromancerBrain.METEOR)
+	_step(boss, 0.1)
+	var spells := boss._spells.duplicate()
+	boss.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(spells.size() > 0 and spells.all(func(s): return not is_instance_valid(s)), "N35 a boss removed without dying takes its spells along")
+
+
+## The real commander on the floor, pulled toward the origin.
+func test_n36_pull_on_the_real_commander() -> void:
+	_commander.remove_from_group(&"commander")
+	_place_commander(Vector3(0, 0, 300))
+	var camera := Camera3D.new()
+	add_child(camera)
+	camera.look_at_from_position(Vector3(0, 12, 12), Vector3.ZERO)
+	camera.make_current()
+	var run_state := RunState.new()
+	add_child(run_state)
+	var fox: Node3D = (load("res://entities/commander/commander.tscn") as PackedScene).instantiate()
+	add_child(fox)
+	await get_tree().physics_frame
+	var stop := 2.0
+	var start := Vector3(0, 0, 8)
+	var time := 2.0 * (8.0 - stop) / 30.0
+	# kind: what the commander does during the pull.
+	for kind: StringName in [&"standing", &"running in", &"stunned"]:
+		fox.drop_actions()
+		fox.global_position = start
+		fox.velocity = Vector3.ZERO
+		await get_tree().physics_frame
+		if kind == &"stunned":
+			assert_true(fox.apply_stun(1.0), "N36 the commander is stunned")
+		fox.apply_strong_pull(Vector3.ZERO, 30.0, time, stop)
+		var nearest := INF
+		for i in ceili(time * 60.0) + 10:
+			if kind == &"running in":
+				fox.global_position += Vector3(0, 0, -6.0 / 60.0) if _flat(fox.global_position, Vector3.ZERO) > stop + 0.1 else Vector3.ZERO
+			await get_tree().physics_frame
+			nearest = minf(nearest, _flat(fox.global_position, Vector3.ZERO))
+		assert_true(nearest > stop - 0.15 and nearest < stop + 0.8, "N36 %s, the pull ends 2 m from the boss (%.2f m)" % [kind, nearest])
+		assert_true(fox._pull_velocity.is_zero_approx(), "N36 %s, nothing of the pull is left over" % kind)
+	fox.free()
+	run_state.free()
+	camera.free()
+	_commander.add_to_group(&"commander")
 #endregion
 
 
