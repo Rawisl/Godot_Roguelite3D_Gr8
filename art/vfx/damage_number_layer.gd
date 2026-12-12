@@ -97,8 +97,7 @@ func _on_damaged(amount: int, info: DamageInfo, target: Node3D) -> void:
 	elif info != null and info.resist < 1.0:
 		kind = Kind.RESIST
 	var tower: Node = info.source if info != null and info.source is Tower else null
-	var health := target.get(&"health") as HealthComponent
-	show_number(target, amount, kind, tower, "-" if health != null and health.min_hp > 0 else "")
+	show_number(target, amount, kind, tower)
 
 
 func _on_damage_immune(target: Node3D, _info: DamageInfo) -> void:
@@ -128,9 +127,8 @@ func _flush_heals(now: float) -> void:
 
 
 ## Shows a number above target. Pass the tower as merge_source to add up its hits within MERGE_TIME.
-## RESIST adds the "RESIST" tag; IMMUNE shows only the "IMMUNE" tag. The sign goes before a plain
-## number: the beginner run, where a hit may take nothing, shows "-1" and "-0".
-func show_number(target: Node3D, amount: int, kind: Kind = Kind.NORMAL, merge_source: Node = null, number_sign := "") -> void:
+## RESIST adds the "RESIST" tag; IMMUNE shows only the "IMMUNE" tag.
+func show_number(target: Node3D, amount: int, kind: Kind = Kind.NORMAL, merge_source: Node = null) -> void:
 	if not enabled or not is_instance_valid(target):
 		return
 	var now := TimeManager.pausable_real_time
@@ -143,7 +141,7 @@ func show_number(target: Node3D, amount: int, kind: Kind = Kind.NORMAL, merge_so
 			_items[idx].born = now
 			_set_text(idx)
 			return
-	_spawn_number(target.global_position, amount, kind, now, [target, merge_source] if merge_source != null else null, number_sign)
+	_spawn_number(target.global_position, amount, kind, now, [target, merge_source] if merge_source != null else null)
 
 
 func _on_kill_gold_paid(amount: int, world_position: Vector3) -> void:
@@ -151,7 +149,7 @@ func _on_kill_gold_paid(amount: int, world_position: Vector3) -> void:
 		_spawn_number(world_position, amount, Kind.GOLD, TimeManager.pausable_real_time)
 
 
-func _spawn_number(world_position: Vector3, amount: int, kind: Kind, now: float, key: Variant = null, number_sign := "") -> void:
+func _spawn_number(world_position: Vector3, amount: int, kind: Kind, now: float, key: Variant = null) -> void:
 	var slot := _free_slot(now)
 	var offset := Vector3(randf_range(-JITTER, JITTER), 0, randf_range(-JITTER, JITTER))
 	_items[slot] = {
@@ -161,7 +159,6 @@ func _spawn_number(world_position: Vector3, amount: int, kind: Kind, now: float,
 		"amount": amount,
 		"kind": kind,
 		"key": key,
-		"sign": number_sign,
 	}
 	if key != null:
 		_merge[key] = slot
@@ -189,7 +186,7 @@ func _set_text(idx: int) -> void:
 		Kind.HEAL, Kind.GOLD:
 			_labels[idx].text = "+%d" % item.amount
 		_:
-			_labels[idx].text = "%s%d" % [item.sign, item.amount]
+			_labels[idx].text = str(item.amount)
 
 
 ## A free label, or the oldest one when all 60 are in use.
