@@ -131,6 +131,7 @@ func _on_state_changed(new_state: StringName) -> void:
 
 func _hide() -> void:
 	visible = false
+	_show_calm_frame()
 	if not _boss_alive():
 		_stage_text = ""
 		_data = null
@@ -142,7 +143,6 @@ func _boss_alive() -> bool:
 		if is_instance_valid(boss) and not bool(boss.get(&"is_dead")):
 			return true
 	return false
-	_show_calm_frame()
 
 func _show_calm_frame() -> void:
 	_frame.add_theme_stylebox_override(&"panel", calm_style)

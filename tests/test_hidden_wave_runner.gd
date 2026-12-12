@@ -66,6 +66,8 @@ func _ready() -> void:
 	await test_h9_no_weapon_drop()
 	await test_h10_boss_bar_stage_two()
 	await test_h11_boss_intro_knows_necromancer()
+	await test_h12_boss_bar_calm_after_hiding()
+	await test_h13_glitch_waits_for_a_pause()
 
 	GameConfig.wave_cycle_enabled = cycle_was
 	SaveManager.set_repository(real_repo)
@@ -93,6 +95,8 @@ func test_h1_h2_summons() -> void:
 	before = _wm.enemies_alive
 	EventBus.boss_summon_requested.emit([&"grunt", &"knight"] as Array[StringName], [Vector3(10, 0, 0), Vector3(12, 0, 0)] as Array[Vector3])
 	assert_true(_summons().size() == 2 and _wm.enemies_alive == before + 2, "H1 the summons spawn as units of the fight")
+	assert_true(_summons().all(func(s): return not s.spawn_grace and not s.is_in_spawn_zone and s.current_state != Enums.EnemyState.SPAWN and s.can_be_targeted()),
+			"H1 fighting at once, with no spawn grace")
 	await _teardown()
 
 
@@ -212,6 +216,31 @@ func test_h11_boss_intro_knows_necromancer() -> void:
 	var data := BossInfo.find(scene.bosses, &"necromancer")
 	assert_true(data != null and data.id == &"necromancer" and data.display_name_key == "enemy.necromancer", "H11 and its name")
 	scene.free()
+
+
+func test_h12_boss_bar_calm_after_hiding() -> void:
+	var bar := (load("res://ui/hud/parts/boss_bar.tscn") as PackedScene).instantiate()
+	add_child(bar)
+	await get_tree().process_frame
+	EventBus.boss_enraged.emit()
+	var frame: Panel = bar._frame
+	assert_true(frame.get_theme_stylebox(&"panel") == bar.enraged_style, "H12 an enraged boss has the red frame")
+	EventBus.boss_defeated.emit()
+	assert_true(not bar.visible and frame.get_theme_stylebox(&"panel") == bar.calm_style, "H12 the frame is calm again once the bar hides")
+	bar.queue_free()
+	await get_tree().process_frame
+
+
+func test_h13_glitch_waits_for_a_pause() -> void:
+	var glitch := GlitchOverlay.new()
+	glitch.duration = 0.2
+	add_child(glitch)
+	get_tree().paused = true
+	await get_tree().create_timer(0.5, true).timeout
+	assert_true(is_instance_valid(glitch) and glitch._left > 0.0, "H13 a pause holds the glitch")
+	get_tree().paused = false
+	await get_tree().create_timer(0.4).timeout
+	assert_true(not is_instance_valid(glitch), "H13 then it runs out")
 #endregion
 
 

@@ -2172,7 +2172,8 @@ func _finish_hidden_wave() -> void:
 		_announce_victory()
 
 
-## Units the hidden boss summons, spawned where it asks. Ignored outside its fight.
+## Units the hidden boss summons, spawned where it asks and fighting at once: they did not walk in, so
+## no spawn grace, even when the spot lies in a spawn zone. Ignored outside its fight.
 func _on_boss_summon_requested(enemy_ids: Array[StringName], positions: Array[Vector3]) -> void:
 	if hidden_wave != HiddenWave.FIGHT:
 		return
@@ -2187,4 +2188,7 @@ func _on_boss_summon_requested(enemy_ids: Array[StringName], positions: Array[Ve
 		var at: Vector3 = positions[i] if i < positions.size() else spawn_point
 		total_wave_enemies += 1
 		_place_spawned_unit(enemy, at, current_wave)
+		enemy.spawn_grace = false
+		enemy.is_in_spawn_zone = false
+		enemy.change_state(Enums.EnemyState.ADVANCE)
 #endregion

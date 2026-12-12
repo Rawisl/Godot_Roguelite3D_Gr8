@@ -2,8 +2,8 @@ class_name GlitchOverlay
 extends CanvasLayer
 
 ## Full-screen glitch for the hidden boss's arrival (art/materials/screen_glitch.tres): strong at
-## first, fading out over its duration, then the overlay removes itself. Real time, so a frozen
-## battle does not hold it.
+## first, fading out over its duration, then the overlay removes itself. Game time, like the wave
+## manager's glitch clock: a pause holds both, x2 and x3 speed both up.
 
 const MATERIAL: ShaderMaterial = preload("res://art/materials/screen_glitch.tres")
 
@@ -15,7 +15,7 @@ var _material: ShaderMaterial
 
 func _ready() -> void:
 	layer = 90
-	process_mode = Node.PROCESS_MODE_ALWAYS
+	process_mode = Node.PROCESS_MODE_PAUSABLE
 	_material = MATERIAL.duplicate() as ShaderMaterial
 	_rect = ColorRect.new()
 	_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
