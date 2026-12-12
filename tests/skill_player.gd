@@ -137,5 +137,5 @@ func _play_skill(id: StringName) -> void:
 	_announce_slots()
 	_refresh_tier_button()
 	runner.reset_cooldowns()
-	# Straight up the screen: the dummy stands there.
-	_commander.release_phone_skill(0, Vector2(0.0, -1.0))
+	# Straight up the screen, where the dummy stands.
+	_commander.cast_phone_skill(0, _commander.global_position + Vector3(0.0, 0.0, -4.0))
