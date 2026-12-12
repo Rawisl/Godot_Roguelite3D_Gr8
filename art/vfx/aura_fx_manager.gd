@@ -10,6 +10,9 @@ extends Node
 const TOWER_ICON := preload("res://art/icons/aura_alter_icon.png")
 
 @export_group("Ring")
+## The ring is off: it read as clutter round the commander. The tower icons still show who gets the
+## bonus. Turn on to bring the ring back.
+@export var show_ring := false
 ## Colour, line and ripple are tuned in this material; radius and fade are set per ring.
 @export var ring_material: ShaderMaterial = preload("res://art/materials/aura_ring.tres")
 ## Seconds to fade in or out.
@@ -73,7 +76,7 @@ func _process(delta: float) -> void:
 
 func _update_ring(delta: float) -> void:
 	var c := _get_commander()
-	var target := 1.0 if _aura_on and c != null else 0.0
+	var target := 1.0 if show_ring and _aura_on and c != null else 0.0
 	_ring_fade = move_toward(_ring_fade, target, delta / maxf(fade_time, 0.001))
 	_ring.visible = _ring_fade > 0.0
 	if not _ring.visible:

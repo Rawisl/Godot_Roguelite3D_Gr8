@@ -15,7 +15,13 @@ extends CharacterBody3D
 const WEAPON_DATA_PATH := "res://data/weapons/%s.tres"
 const WEAPON_SOURCE: StringName = &"weapon"
 const WEAPON_DEALT_BONUS: StringName = &"weapon_dealt_bonus"
+## Hits in one combo: chop, diagonal slice, finisher, thrust, spin. The recovery follows the last.
+const COMBO_LENGTH := 5
 const COMBO_HIT3_ARC_DEG: float = 90.0
+## The fourth hit thrusts straight ahead: a narrow fan that reaches combo_hit4_range_mult as far.
+const COMBO_HIT4_ARC_DEG: float = 40.0
+## The fifth hit spins all the way round.
+const COMBO_HIT5_ARC_DEG: float = 360.0
 const STRIKE_RATIO_MELEE: float = 0.38
 const STRIKE_RATIO_HIT3: float = 0.45
 const ROTATION_LERP_SPEED: float = 16.0
@@ -106,9 +112,14 @@ const CAST_SKILLS := {
 const COMBO_ANIM_CLIPS: Array[StringName] = [
 	&"melee/Melee_1H_Attack_Chop",
 	&"melee/Melee_1H_Attack_Slice_Diagonal",
-	&"melee/Melee_Combo_Finisher"
+	&"melee/Melee_Combo_Finisher",
+	&"combo/Melee_1H_Attack_Stab",
+	&"melee/Melee_2H_Attack_Spinning",
 ]
-const COMBO_ANIM_SPEEDS: Array[float] = [2.88, 2.88, 1.0]
+const COMBO_ANIM_SPEEDS: Array[float] = [2.88, 2.88, 1.0, 1.0, 2.2]
+## Second of the thrust clip where the blade is straight out ahead; the clip is sped up so this
+## lands on the strike.
+const STAB_CONTACT_TIME: float = 0.5
 ## Second of the finisher clip where the blade crosses straight ahead; the clip is sped up so this
 ## lands on the strike. After the hit the rest of the clip (hold, feet back, sword back to guard)
 ## fills the recovery: feet are back by the end of the move lock, the sword by the attack lock.
@@ -116,7 +127,7 @@ const HIT3_CONTACT_TIME: float = 0.67
 ## Game seconds the rest of the finisher (hold, feet back, sword back to guard) takes after the hit.
 ## Longer than the attack lock: a swing may start before the sword is back, cutting it short.
 const HIT3_RETURN_TIME: float = 0.8
-## Whirlwind and Blade Tempest keep the spinning swing the third hit used to have.
+## Whirlwind and Blade Tempest use the spinning swing of the fifth hit.
 const ANIM_SKILL_SPIN: StringName = &"melee/Melee_2H_Attack_Spinning"
 
 const KNOCKBACK_DURATION: float = 0.25
@@ -125,9 +136,12 @@ const POST_ACTION_DURATION: float = 0.1
 var aim_dir: Vector3 = Vector3.FORWARD
 ## Mouse point on the ground plane, Vector3.INF until the mouse has been seen or while the locked view looks above the horizon. Firebomb lands near it.
 var aim_point: Vector3 = Vector3.INF
-## One cached sector prism per arc kind (0: normal swing, 1: wide third hit), rebuilt only when the reach or arc changes.
-var _sword_prisms: Array = [[], [], [], []]
-var _sword_prism_keys: Array[Vector3] = [Vector3(-1, -1, -1), Vector3(-1, -1, -1), Vector3(-1, -1, -1), Vector3(-1, -1, -1)]
+## One cached sector prism per hit kind (0: hits 1 and 2, 1: hit 3, 2: the thrust, 3: the spin), and
+## the same four again for the longer reach a swing step looks over; rebuilt only when the reach or
+## arc changes.
+var _sword_prisms: Array = [[], [], [], [], [], [], [], []]
+var _sword_prism_keys: Array[Vector3] = [Vector3(-1, -1, -1), Vector3(-1, -1, -1), Vector3(-1, -1, -1), Vector3(-1, -1, -1),
+	Vector3(-1, -1, -1), Vector3(-1, -1, -1), Vector3(-1, -1, -1), Vector3(-1, -1, -1)]
 var _sword_query := HitboxQuery.new(HitboxQuery.ENEMY_HURT_LAYER)
 var _chain_query := HitboxQuery.new(HitboxQuery.ENEMY_HURT_LAYER, 64)
 var _chain_shape := CylinderShape3D.new()
@@ -895,7 +909,7 @@ func _execute_command(command: StringName, camera: Camera3D) -> void:
 			_try_attack()
 		&"skill_1", &"skill_2", &"skill_3":
 			var slot := _skill_slot(command)
-			var spot := auto_skill_spot(slot) if _cmd_input.cast_locked else Vector3.INF
+			var spot := _cmd_input.locked_spot(self, slot) if _cmd_input.cast_locked else Vector3.INF
 			_cmd_input.cast_locked = false
 			if spot.is_finite():
 				_try_skill(slot, SkillAim.flat_dir(global_position, spot, aim_dir), spot)
@@ -1511,7 +1525,7 @@ func _update_movement(camera: Camera3D, delta: float) -> void:
 	if _anim_player != null and not is_attacking and not is_dodging and health.hp > 0 and _cast_clip == &"":
 		# Swings and skill clips play out; run and idle wait for them.
 		var is_playing_melee := _anim_player.is_playing() and (_anim_player.current_animation.begins_with("melee/")
-			or _anim_player.current_animation.begins_with("skill/"))
+			or _anim_player.current_animation.begins_with("combo/") or _anim_player.current_animation.begins_with("skill/"))
 		# Walking off once the move lock is over cuts the finisher's slow return to guard.
 		var walking_off := not is_move_locked() and Vector2(velocity.x, velocity.z).length() > 0.1
 		if is_playing_melee and walking_off and _anim_player.current_animation == COMBO_ANIM_CLIPS[2]:
@@ -1715,27 +1729,30 @@ func _start_attack(hit_index: int) -> void:
 		interval -= stats.combo_hit1_time_cut * interval / stats.attack_interval
 	_attack_timer = interval
 
-	var hit_ratio := STRIKE_RATIO_HIT3 if hit_index == 3 else STRIKE_RATIO_MELEE
+	var hit_ratio := STRIKE_RATIO_HIT3 if hit_index == 3 or hit_index == COMBO_LENGTH else STRIKE_RATIO_MELEE
 	_strike_timer = interval * hit_ratio
 	_combo_reset_timer = 0.0
 
+	# The swing turns to its target (see _lunge_target) even when it is in reach already.
 	_attack_strike_dir = aim_dir
+	var target := _lunge_target()
+	var to_target := Vector3.ZERO
+	if target != null:
+		to_target = target.get_flat_hit_point(global_position) - global_position
+		to_target.y = 0.0
+		if to_target.length() > 0.01:
+			_attack_strike_dir = to_target.normalized()
 	_aim_pivot.rotation.y = atan2(_attack_strike_dir.x, _attack_strike_dir.z)
 
 	var step := maxf(_swing_step(hit_index), SWORD_STEP_MIN)
 	var step_time := SWORD_STEP_DURATION
-	var target := _lunge_target()
 	if target != null:
-		var to := target.get_flat_hit_point(global_position) - global_position
-		to.y = 0.0
 		var reach := _hit_range(hit_index) - stats.sword_step_reach_cut
-		var lunge := minf(to.length() - reach + stats.sword_step_margin, stats.sword_lunge_max)
-		if to.length() > reach and lunge > step:
-			# Turn to the target and run at it; the strike waits for the arrival.
+		var lunge := minf(to_target.length() - reach + stats.sword_step_margin, stats.sword_lunge_max)
+		if to_target.length() > reach and lunge > step:
+			# Run at the target; the strike waits for the arrival.
 			step = lunge
 			step_time = maxf(SWORD_STEP_DURATION, lunge / maxf(stats.sword_lunge_speed, 0.1))
-			_attack_strike_dir = to.normalized()
-			_aim_pivot.rotation.y = atan2(_attack_strike_dir.x, _attack_strike_dir.z)
 			_strike_timer = maxf(_strike_timer, step_time)
 			_attack_timer = maxf(_attack_timer, _strike_timer + LUNGE_RECOVERY)
 	if stats != null:
@@ -1751,10 +1768,10 @@ func _start_attack(hit_index: int) -> void:
 	_play_attack_animation(current_combo_hit)
 
 
-## The enemy a swing lunges at: the nearest one on the way to the cursor, else the one nearest the cursor
-## within sword_lunge_cursor_radius of it, else the nearest one in the cone round the way the commander
-## faces, all within sword_lunge_range. Null when
-## there is none (or no cursor point and nobody ahead).
+## The enemy a swing turns to and lunges at: the nearest one on the way to the cursor, else the one
+## nearest the cursor within sword_lunge_cursor_radius of it, else the nearest one in the fan of
+## sword_lunge_cone_deg either side of the way the commander faces (a phone has no cursor, so only
+## this), all within sword_lunge_range. Null when there is none.
 func _lunge_target() -> Enemy:
 	if stats == null or not is_inside_tree() or stats.sword_lunge_range <= 0.0:
 		return null
@@ -1819,27 +1836,51 @@ func _lunge_lane_target(candidates: Array[Enemy]) -> Enemy:
 	return best
 
 
-## Reach of combo hit hit_index: sword_range, times combo_hit3_range_mult for the third hit.
+## Reach of combo hit hit_index: sword_range, times combo_hit3_range_mult for the finisher and the
+## spin (their slash marks share that reach), combo_hit4_range_mult for the thrust.
 func _hit_range(hit_index: int) -> float:
 	var reach := get_stat(&"sword_range", 2.2)
-	if hit_index == 3 and stats != null:
+	if stats != null and (hit_index == 3 or hit_index == COMBO_LENGTH):
 		reach *= stats.combo_hit3_range_mult
+	elif stats != null and hit_index == 4:
+		reach *= stats.combo_hit4_range_mult
 	return reach
+
+
+## Width of the fan combo hit hit_index cuts, in degrees.
+func _hit_arc(hit_index: int) -> float:
+	match hit_index:
+		3:
+			return COMBO_HIT3_ARC_DEG
+		4:
+			return COMBO_HIT4_ARC_DEG
+		COMBO_LENGTH:
+			return COMBO_HIT5_ARC_DEG
+	return stats.sword_arc_deg
+
+
+## The cached prism a hit uses (see _sword_prisms): 0 for hits 1 and 2, then one per later hit.
+func _hit_prism(hit_index: int) -> int:
+	return clampi(hit_index - 2, 0, 3)
+
+
+## Value of a per-hit stat for combo hit hit_index, from the five given in hit order.
+func _per_hit(values: Array, hit_index: int) -> Variant:
+	return values[clampi(hit_index - 1, 0, values.size() - 1)]
 
 
 ## How far the swing hit_index steps along the aim: 0 unless the nearest enemy ahead stands past
 ## the reach less sword_step_reach_cut, then far enough to bring it sword_step_margin inside that,
-## at most the knockback of the hit before (hit 3's for hit 1). It looks twice that longest step
-## out: an enemy there but past the longest step still gets the longest step.
+## at most the knockback of the hit before (the last hit's for hit 1). It looks twice that longest
+## step out: an enemy there but past the longest step still gets the longest step.
 func _swing_step(hit_index: int) -> float:
 	if stats == null or not is_inside_tree():
 		return 0.0
-	var longest: float = [stats.sword_knockback_hit3, stats.sword_knockback_hit1, stats.sword_knockback_hit2][clampi(hit_index - 1, 0, 2)]
+	var longest: float = _per_hit([stats.sword_knockback_hit5, stats.sword_knockback_hit1, stats.sword_knockback_hit2,
+		stats.sword_knockback_hit3, stats.sword_knockback_hit4], hit_index)
 	var reach := _hit_range(hit_index) - stats.sword_step_reach_cut
-	var arc_deg: float = COMBO_HIT3_ARC_DEG if hit_index == 3 else stats.sword_arc_deg
-	var wide := 1 if hit_index == 3 else 0
 	var nearest := INF
-	for body in _query_sword_hits(reach + longest * 2.0, arc_deg, 2 + wide):
+	for body in _query_sword_hits(reach + longest * 2.0, _hit_arc(hit_index), 4 + _hit_prism(hit_index)):
 		var enemy := body as Enemy
 		if enemy == null or enemy.is_dead:
 			continue
@@ -1858,19 +1899,19 @@ func _end_attack() -> void:
 
 	_post_action_facing_dir = _attack_strike_dir
 	_post_action_timer = POST_ACTION_DURATION
-	if current_combo_hit >= 3:
+	if current_combo_hit >= COMBO_LENGTH:
 		current_combo_hit = 1
 		_combo_reset_timer = 0.0
 		_start_hit3_recovery()
 	else:
 		current_combo_hit += 1
 		_combo_reset_timer = stats.combo_window if stats else 0.35
-		# Hits 1 and 2 hold the commander in place a moment; the next swing may still follow.
+		# The hits before the last hold the commander in place a moment; the next swing may still follow.
 		_hit_move_lock_left = stats.combo_hit_move_lock if stats != null else 0.1
 
 
-## The third hit ends in a recovery: no walking until the move lock ends, no swing until the attack
-## lock ends.
+## The last hit (the spin) ends in a recovery: no walking until the move lock ends, no swing until
+## the attack lock ends. The names and stats keep "hit3" from when the combo had three hits.
 func _start_hit3_recovery() -> void:
 	_hit3_recovery = 0.0
 	_hit3_move_free = false
@@ -1899,7 +1940,7 @@ func _interrupt_attack() -> void:
 	_post_action_facing_dir = Vector3.ZERO
 
 	if struck:
-		if current_combo_hit >= 3:
+		if current_combo_hit >= COMBO_LENGTH:
 			current_combo_hit = 1
 			_combo_reset_timer = 0.0
 		else:
@@ -1914,13 +1955,16 @@ func _play_attack_animation(combo_step: int) -> void:
 	if _anim_player == null:
 		return
 
-	var idx := clampi(combo_step - 1, 0, 2)
+	var idx := clampi(combo_step - 1, 0, COMBO_ANIM_CLIPS.size() - 1)
 	var anim_clip: StringName = COMBO_ANIM_CLIPS[idx]
 	var anim_speed: float = COMBO_ANIM_SPEEDS[idx] * _weapon_attack_speed()
 
 	if combo_step == 3 and _strike_timer > 0.0:
 		# The finisher clip is timed by its contact: the blade crosses ahead as the strike lands.
 		anim_speed = HIT3_CONTACT_TIME / _strike_timer
+	elif combo_step == 4 and _strike_timer > 0.0:
+		# So is the thrust: the blade is straight out as the strike lands.
+		anim_speed = STAB_CONTACT_TIME / _strike_timer
 	if _anim_player.has_animation(anim_clip):
 		_anim_player.play(anim_clip, 0.05, anim_speed)
 
@@ -1930,20 +1974,19 @@ func _execute_sword_strike(combo_step: int) -> void:
 		return
 
 	var max_range: float = _hit_range(combo_step)
-	var arc_deg: float = COMBO_HIT3_ARC_DEG if combo_step == 3 else stats.sword_arc_deg
+	var arc_deg: float = _hit_arc(combo_step)
 
 	var max_targets: int = stats.sword_max_targets
 	var sword_raw := _get_sword_raw_damage()
 	# No stagger knockback: the enemy slides a light unit, or a broken one, sword_knockback back.
 	var knockback: float = 0.0
-	var step_index := clampi(combo_step - 1, 0, 2)
-	var poise: int = [stats.poise_hit1, stats.poise_hit2, stats.poise_hit3][step_index]
-	var push: float = [stats.sword_knockback_hit1, stats.sword_knockback_hit2, stats.sword_knockback_hit3][step_index]
+	var poise: int = _per_hit([stats.poise_hit1, stats.poise_hit2, stats.poise_hit3, stats.poise_hit4,
+		stats.poise_hit5], combo_step)
+	var push: float = _per_hit([stats.sword_knockback_hit1, stats.sword_knockback_hit2, stats.sword_knockback_hit3,
+		stats.sword_knockback_hit4, stats.sword_knockback_hit5], combo_step)
+	sword_raw *= _per_hit([1.0, 1.0, stats.combo_hit3_mult, stats.combo_hit4_mult, stats.combo_hit5_mult], combo_step)
 
-	if combo_step == 3:
-		sword_raw *= stats.combo_hit3_mult
-
-	var hits := _query_sword_hits(max_range, arc_deg, 1 if combo_step == 3 else 0)
+	var hits := _query_sword_hits(max_range, arc_deg, _hit_prism(combo_step))
 	var candidates: Array[Dictionary] = []
 	for body in hits:
 		if body == self or not body.has_method("take_damage"):
@@ -2005,8 +2048,8 @@ func _execute_sword_strike(combo_step: int) -> void:
 			target_node.take_damage(info)
 
 
-## Owners whose hurt box touches the sword's sector prism. `slot` picks the cached prism (0 normal,
-## 1 wide hit; 2 and 3 the same for the longer reach a swing step looks over).
+## Owners whose hurt box touches the sword's sector prism. `slot` picks the cached prism (see
+## _sword_prisms and _hit_prism; 4 and up the same for the longer reach a swing step looks over).
 func _query_sword_hits(reach: float, arc_deg: float, slot: int) -> Array[Node3D]:
 	var height: float = stats.sword_hit_height
 	var key := Vector3(reach, arc_deg, height)

@@ -3,9 +3,8 @@ extends Node
 ## Uses the run's skill state from RunState, or a local one when no RunState is in the tree, and keeps
 ## the three reward cards that always sit on the HUD: two active cards and one passive card from the
 ## reward pool, drawn with the rarity odds of the commander level (RewardOfferGenerator).
-## Taking a card pays its price in gold (the first pick of a run is free) and a new set of three comes
-## at once. A reroll pays the reroll price of the commander level for a new set; one free reroll waits
-## until the first pick. A card whose slot group is full swaps out the held skill the player chose.
+## Taking a card pays its price in gold (free picks from the meta shop cover the low tiers) and a new set of three comes at once. A reroll pays the reroll
+## price of the commander level for a new set. A card whose slot group is full swaps out the held skill the player chose.
 ## The reward cards on the HUD talk to it through EventBus only. The public functions are for tests,
 ## the cheat panel and internal use.
 
@@ -47,10 +46,8 @@ func get_level() -> int:
 func get_odds() -> PackedFloat32Array:
 	return config.odds_at(get_level()) if config != null else PackedFloat32Array()
 
-## 0 while the free reroll is left, else the price of the commander level.
+## The reroll price of the commander level.
 func get_reroll_price() -> int:
-	if state.free_reroll_left and state.picks_used == 0:
-		return 0
 	return config.reroll_price(get_level()) if config != null else 0
 
 ## Draws the set for the current picks and rerolls and sends it with the reroll price. Same state and
@@ -63,13 +60,10 @@ func refresh_offer() -> Array[Dictionary]:
 	EventBus.reward_odds_changed.emit(get_odds())
 	return _offer
 
-## Pays the reroll price, or uses the free reroll, for a new set. False when the gold is short.
+## Pays the reroll price for a new set. False when the gold is short.
 func reroll() -> bool:
-	var price := get_reroll_price()
-	if not _try_pay(price):
+	if not _try_pay(get_reroll_price()):
 		return false
-	if price == 0:
-		state.free_reroll_left = false
 	state.rerolls_used += 1
 	refresh_offer()
 	return true
@@ -96,8 +90,7 @@ func pick(card_id: StringName, slot_index: int = -1) -> bool:
 		_take_by_swap(data, slot_index, int(card.get("tier", 0)))
 	else:
 		_take(data, int(card.get("tier", 0)))
-	state.picks_used += 1
-	state.free_reroll_left = false
+	_count_pick(card)
 	_emit_slots()
 	refresh_offer()
 	return true
@@ -110,12 +103,17 @@ func _pick_rank_up(card: Dictionary, data: SkillData) -> bool:
 		return false
 	state.tiers[data.id] = int(card.get("tier", 0))
 	state.levels[data.id] = 1
-	state.picks_used += 1
-	state.free_reroll_left = false
+	_count_pick(card)
 	EventBus.reward_picked.emit(data.id, &"ACTIVE", 1)
 	_emit_slots()
 	refresh_offer()
 	return true
+
+## Counts the pick; a card that cost nothing uses up one free pick.
+func _count_pick(card: Dictionary) -> void:
+	state.picks_used += 1
+	if int(card.get("price", 0)) == 0:
+		state.free_picks_used += 1
 
 ## A slotted card that is not held while every slot of its group is taken.
 func _needs_swap(data: SkillData) -> bool:

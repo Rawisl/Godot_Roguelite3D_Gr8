@@ -6,8 +6,8 @@ extends Node
 
 ## Window size in pixels: 1560x720 is 19.5:9 (most phones), 1280x720 is 16:9 (the narrowest).
 @export var window_size := Vector2i(1560, 720)
-## The first Play starts the tutorial again, as on a new account. Only the copy in memory changes;
-## starting the tutorial saves it as done again, as it does for every player.
+## The menu opens as on a new account: Play waits for lesson 1 of the tutorial and a hand points at
+## the tutorial row. Only the copy in memory changes; finishing lesson 1 saves it as done again.
 @export var replay_tutorial := true
 ## A mouse click and drag acts as one finger, so the stick and the buttons answer to the mouse.
 @export var mouse_as_touch := true

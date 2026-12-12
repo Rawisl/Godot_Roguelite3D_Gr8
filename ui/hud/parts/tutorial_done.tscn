@@ -184,7 +184,7 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
 theme_override_fonts/font = ExtResource("f_regular")
 theme_override_font_sizes/font_size = 20
-text = "tutorial.done.body"
+text = "tutorial.done.body_lesson"
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -435,4 +435,4 @@ theme_override_styles/normal = SubResource("button")
 theme_override_styles/hover = SubResource("button_hover")
 theme_override_styles/focus = SubResource("button_hover")
 theme_override_styles/pressed = SubResource("button_pressed")
-text = "tutorial.done.go"
+text = "tutorial.done.go_board"

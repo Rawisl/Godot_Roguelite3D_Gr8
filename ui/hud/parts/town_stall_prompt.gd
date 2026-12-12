@@ -3,7 +3,8 @@ extends Control
 ## The fortress quarter's stalls. Inside the quarter a beacon floats on the roof of every stall
 ## that is not open, and while neither building is on screen an arrow points at the market. In reach
 ## of one, its building gets a white outline and its key hint is written on the ground in front of it.
-## The key asks for the stall's panel.
+## The key asks for the stall's panel. A phone has no button for it: a gold ring keeps growing and
+## shrinking round the stall in reach, and a tap on the stall opens it.
 
 const ACTION := &"interact"
 const NAME_KEYS := {
@@ -17,6 +18,7 @@ const STALLS: Array[StringName] = [TownArea.STALL_SHOP, TownArea.STALL_SMITHY]
 
 var _stall: StringName = TownArea.STALL_NONE
 var _text := TownMarkers.make_ground_text()
+var _ring := TownMarkers.make_tap_ring()
 var _beacons: Dictionary[StringName, MeshInstance3D] = {}
 ## Each stall's building and the roof spot its beacon sits on, found once.
 var _buildings: Dictionary[StringName, MeshInstance3D] = {}
@@ -32,7 +34,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	for marker: Node3D in [_text] + _beacons.values():
+	for marker: Node3D in [_text, _ring] + _beacons.values():
 		if is_instance_valid(marker):
 			marker.queue_free()
 	for building: MeshInstance3D in _buildings.values():
@@ -44,10 +46,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(ACTION) and not event.is_echo() and _text.visible:
 		get_viewport().set_input_as_handled()
 		_open()
+	elif PhoneInput.enabled and event is InputEventScreenTouch and event.pressed and _ring.visible \
+			and tap_rect().has_point(event.position):
+		get_viewport().set_input_as_handled()
+		_open()
 
 
 func _process(delta: float) -> void:
 	_text.visible = false
+	_ring.visible = false
 	for beacon: MeshInstance3D in _beacons.values():
 		beacon.visible = false
 	_stall = stall_in_reach(get_tree())
@@ -58,7 +65,7 @@ func _process(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null or not is_visible_in_tree() or not _usable_inside(get_tree()):
 		return
-	if not TownMarkers.park(_text, area):
+	if not TownMarkers.park(_text, area) or not TownMarkers.park(_ring, area):
 		return
 	if TownStallPanel.is_any_open(get_tree()):
 		return
@@ -73,21 +80,33 @@ func _process(delta: float) -> void:
 			var toward := camera.global_basis.z.slide(Vector3.UP).normalized()
 			_roofs[id] = TownMarkers.roof_over(_buildings[id], point.global_position, toward)
 		if id == _stall:
-			_text.text = TownMarkers.interact_text(ACTION, tr(NAME_KEYS[id]), &"phone.interact.stall")
+			_text.text = UiFormat.tr_fmt(&"phone.interact.tap_stall", {"name": tr(NAME_KEYS[id])}) \
+					if PhoneInput.enabled else TownMarkers.interact_text(ACTION, tr(NAME_KEYS[id]), &"")
 			# Written facing out of the stall, the way the commander walks up to it, and kept so
 			# when it steps round right next to the building.
 			var front := point.global_position - _middle(id, point.global_position)
 			TownMarkers.place_text(_text, front, point.global_position, camera, delta)
 			_text.visible = true
+			if PhoneInput.enabled:
+				TownMarkers.place_tap_ring(_ring, _buildings[id], point.global_position)
+				_ring.visible = true
 		else:
 			_beacons[id].visible = true
 			TownMarkers.place_beacon(_beacons[id], _roofs[id], beacon_height, 1.7 * (i + 1))
 	_lead_to_market(area, camera, delta)
 
 
-## True while a stall can be opened: the key, or the phone's interact button, works now.
+## True while a stall can be opened: the key, or a tap on the stall on a phone, works now.
 func can_interact() -> bool:
 	return _text.visible
+
+
+## Where a tap opens the stall in reach, in viewport pixels; empty while none can be tapped.
+func tap_rect() -> Rect2:
+	var camera := get_viewport().get_camera_3d()
+	if not _ring.visible or camera == null or not _buildings.has(_stall):
+		return Rect2()
+	return TownMarkers.tap_rect(camera, _buildings[_stall], _ring)
 
 
 ## While neither stall's building is on screen, an arrow points at the market between them.

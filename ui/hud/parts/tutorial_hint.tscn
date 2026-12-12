@@ -38,12 +38,12 @@ content_margin_left = 14.0
 content_margin_top = 12.0
 content_margin_right = 14.0
 content_margin_bottom = 12.0
-bg_color = Color(0.05098, 0.05882, 0.07451, 0.45)
+bg_color = Color(0.9098, 0.7608, 0.3529, 0.14)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.9686, 0.8941, 0.749, 0.15)
+border_color = Color(0.9098, 0.7608, 0.3529, 0.75)
 corner_radius_top_left = 12
 corner_radius_top_right = 12
 corner_radius_bottom_right = 12
@@ -60,7 +60,7 @@ border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 4
-border_color = Color(0.9686, 0.8941, 0.749, 0.85)
+border_color = Color(0.9098, 0.7608, 0.3529, 1)
 corner_radius_top_left = 7
 corner_radius_top_right = 7
 corner_radius_bottom_right = 7
@@ -321,7 +321,7 @@ mouse_filter = 2
 theme_override_constants/separation = 10
 
 [node name="Cap" type="PanelContainer" parent="Rows/KeyBox/Keys/Key1" unique_id=173691834]
-custom_minimum_size = Vector2(34, 32)
+custom_minimum_size = Vector2(38, 34)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -329,18 +329,18 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_key")
 
 [node name="CapText" type="Label" parent="Rows/KeyBox/Keys/Key1/Cap" unique_id=1989178594]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.9686, 0.8941, 0.749, 1)
+theme_override_colors/font_color = Color(1, 0.9294, 0.7216, 1)
 theme_override_fonts/font = ExtResource("2_bold")
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 19
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="KeyText" type="Label" parent="Rows/KeyBox/Keys/Key1" unique_id=561214957]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
-theme_override_fonts/font = ExtResource("4_regular")
-theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(1, 0.9294, 0.7216, 1)
+theme_override_fonts/font = ExtResource("3_semi")
+theme_override_font_sizes/font_size = 18
 
 [node name="Key2" type="HBoxContainer" parent="Rows/KeyBox/Keys" unique_id=286846544]
 layout_mode = 2
@@ -349,7 +349,7 @@ mouse_filter = 2
 theme_override_constants/separation = 10
 
 [node name="Cap" type="PanelContainer" parent="Rows/KeyBox/Keys/Key2" unique_id=1586299222]
-custom_minimum_size = Vector2(34, 32)
+custom_minimum_size = Vector2(38, 34)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -357,18 +357,18 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_key")
 
 [node name="CapText" type="Label" parent="Rows/KeyBox/Keys/Key2/Cap" unique_id=1545604195]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.9686, 0.8941, 0.749, 1)
+theme_override_colors/font_color = Color(1, 0.9294, 0.7216, 1)
 theme_override_fonts/font = ExtResource("2_bold")
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 19
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="KeyText" type="Label" parent="Rows/KeyBox/Keys/Key2" unique_id=404953815]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
-theme_override_fonts/font = ExtResource("4_regular")
-theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(1, 0.9294, 0.7216, 1)
+theme_override_fonts/font = ExtResource("3_semi")
+theme_override_font_sizes/font_size = 18
 
 [node name="Key3" type="HBoxContainer" parent="Rows/KeyBox/Keys" unique_id=1340617612]
 layout_mode = 2
@@ -377,7 +377,7 @@ mouse_filter = 2
 theme_override_constants/separation = 10
 
 [node name="Cap" type="PanelContainer" parent="Rows/KeyBox/Keys/Key3" unique_id=818535247]
-custom_minimum_size = Vector2(34, 32)
+custom_minimum_size = Vector2(38, 34)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -385,18 +385,18 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_key")
 
 [node name="CapText" type="Label" parent="Rows/KeyBox/Keys/Key3/Cap" unique_id=126221615]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.9686, 0.8941, 0.749, 1)
+theme_override_colors/font_color = Color(1, 0.9294, 0.7216, 1)
 theme_override_fonts/font = ExtResource("2_bold")
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 19
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="KeyText" type="Label" parent="Rows/KeyBox/Keys/Key3" unique_id=1463861712]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
-theme_override_fonts/font = ExtResource("4_regular")
-theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(1, 0.9294, 0.7216, 1)
+theme_override_fonts/font = ExtResource("3_semi")
+theme_override_font_sizes/font_size = 18
 
 [node name="Key4" type="HBoxContainer" parent="Rows/KeyBox/Keys"]
 layout_mode = 2
@@ -405,7 +405,7 @@ mouse_filter = 2
 theme_override_constants/separation = 10
 
 [node name="Cap" type="PanelContainer" parent="Rows/KeyBox/Keys/Key4"]
-custom_minimum_size = Vector2(34, 32)
+custom_minimum_size = Vector2(38, 34)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -413,15 +413,15 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_key")
 
 [node name="CapText" type="Label" parent="Rows/KeyBox/Keys/Key4/Cap"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.9686, 0.8941, 0.749, 1)
+theme_override_colors/font_color = Color(1, 0.9294, 0.7216, 1)
 theme_override_fonts/font = ExtResource("2_bold")
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 19
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="KeyText" type="Label" parent="Rows/KeyBox/Keys/Key4"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.6627, 0.6549, 0.6235, 1)
-theme_override_fonts/font = ExtResource("4_regular")
-theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(1, 0.9294, 0.7216, 1)
+theme_override_fonts/font = ExtResource("3_semi")
+theme_override_font_sizes/font_size = 18

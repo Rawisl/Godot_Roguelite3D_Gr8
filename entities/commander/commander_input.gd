@@ -32,6 +32,10 @@ const AIM_GRACE := 0.1
 var _aim_mouse := Vector2.INF
 var _aim_free := false
 var _aim_since := 0.0
+## Where the held skill lands on the target picked when its key went down: taken once and kept, so
+## the aim does not slide after an enemy that walks on. INF when nothing was in reach.
+var _spot := Vector3.INF
+var _spot_taken := false
 
 var _actions: Array[StringName] = []
 var _presses: Array[StringName] = []
@@ -66,6 +70,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if hold_to_aim and not PhoneInput.enabled and SKILLS.has(action):
 				# Another skill key while one aims takes over the aim; the first is dropped.
 				aiming = action
+				_spot_taken = false
 				_aim_mouse = get_viewport().get_mouse_position()
 				_aim_free = false
 				_aim_since = TimeManager.real_time
@@ -145,6 +150,15 @@ func aim_locked() -> bool:
 	if get_viewport().get_mouse_position().distance_to(_aim_mouse) >= AIM_LOCK_PIXELS:
 		_aim_free = true
 	return not _aim_free
+
+
+## The landing spot on the target the held skill picked when its key went down (see _spot); taken
+## from commander.auto_skill_spot the first time it is asked for after the press.
+func locked_spot(commander: Node, slot: int) -> Vector3:
+	if not _spot_taken:
+		_spot_taken = true
+		_spot = commander.call(&"auto_skill_spot", slot)
+	return _spot
 
 
 ## True while less than AIM_GRACE has passed since since (TimeManager.real_time, seconds; < 0 = never).

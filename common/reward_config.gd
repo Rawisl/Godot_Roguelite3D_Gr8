@@ -14,6 +14,8 @@ enum Tier { C, B, A, S }
 ## uses it.
 @export var tier_cooldowns: PackedFloat32Array = PackedFloat32Array([6.0, 7.0, 8.0, 10.0])
 ## Card price by tier: C, B, A, S.
+## Highest rarity tier a free pick ("free cards" meta item) pays for.
+@export var free_pick_max_tier: Tier = Tier.B
 @export var card_prices: PackedInt32Array = PackedInt32Array([100, 250, 500, 1000])
 ## First level of each reroll price, ascending, and the price from that level on.
 @export var reroll_levels: PackedInt32Array = PackedInt32Array([1, 10, 20, 40, 50])

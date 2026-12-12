@@ -1,9 +1,10 @@
 class_name TutorialService
 extends Node
 ## The guided tutorial run (RunState.is_tutorial), played in its own scene (RunLoader.TUTORIAL_SCENE):
-## the arena with one enemy in wave 1 and no wave clock. Until an account has finished it, every
-## run it starts is this one, and nothing of it is saved. It walks the player through, one action
-## a step:
+## the arena with one enemy in wave 1 and no wave clock, nothing of it saved. It is cut into lessons
+## (LESSONS), picked one at a time on the menu's lesson board (RunLoader.lesson): a lesson plays only
+## its own steps, the others count as done from the start. The first lesson is required before the
+## real run opens. All the steps, in order:
 ##   build a tower and start wave 1, finish the enemy with the commander, speed the game up to x2
 ##   and back to x1, buy a skill and use it (a passive or stat card: see what it raised in the
 ##   character panel), walk into the quarter through the gate, buy a potion, buy a
@@ -12,8 +13,9 @@ extends Node
 ##   come back.
 ## Each step is the first one not done yet, so doing something early simply skips that step later.
 ## The countdown waits for the first tower, and once wave 1 is over no other wave comes. When every
-## step is done the run pauses on the finish card; its button (or Skip at any time) saves
-## tutorial_done and ends this run, and the game loads the real run. The HUD only shows what it says.
+## step of the lesson is done the run pauses on the finish card; its button saves the lesson as done
+## and goes back to the menu's lesson board. Skip leaves the lesson unfinished. The HUD only shows
+## what it says.
 
 signal step_changed(step: StringName)
 ## The step waited too long without progress, so the hint is shown again.
@@ -68,6 +70,32 @@ const STEPS: Array[StringName] = [BUILD, FIGHT, SPEED, SPEED_BACK, SKILL, USE_SK
 ## The parts of STALLS done in each stall, in order.
 const SHOP_PARTS: Array[StringName] = [BUY_POTION, BUY_SCROLL]
 const SMITHY_PARTS: Array[StringName] = [REPAIR_SMALL, REPAIR_BIG, REPAIR_BROKEN]
+## The lessons of the lesson board, in order: id (tutorial.lesson.<id>.* strings), the steps it
+## plays, and required for the one that opens the real run. Each step belongs to one lesson.
+const LESSONS: Array[Dictionary] = [
+	{"id": &"basics", "steps": [BUILD, FIGHT, SKILL, USE_SKILL], "required": true},
+	{"id": &"speed", "steps": [SPEED, SPEED_BACK, CAMERA]},
+	{"id": &"market", "steps": [TOWN, STALLS]},
+	{"id": &"fortress", "steps": [REPAIR_FORTRESS, USE_POTION, USE_SCROLL]},
+]
+## What the player has done (see _done) once each step is behind them: a lesson starts with these
+## set for every step it does not play.
+const STEP_FLAGS := {
+	BUILD: [&"tower", &"wave"],
+	FIGHT: [&"kill", &"wave_over"],
+	SPEED: [&"fast"],
+	SPEED_BACK: [&"slow"],
+	SKILL: [&"skill"],
+	USE_SKILL: [&"skill_used"],
+	CAMERA: [&"camera_third", &"camera_back"],
+	TOWN: [&"town"],
+	STALLS: [&"potion_bought", &"scroll_bought", REPAIR_SMALL, REPAIR_BIG, REPAIR_BROKEN],
+	REPAIR_FORTRESS: [&"fortress_repaired"],
+	USE_POTION: [&"potion_used"],
+	USE_SCROLL: [&"recalled"],
+}
+## The steps of the lesson being played; empty outside a lesson (every step then plays).
+static var lesson_steps: Array[StringName] = []
 ## Steps that wait on the player alone, so they are reminded after a while.
 const REMINDED: Array[StringName] = [BUILD, SPEED, SPEED_BACK, SKILL, USE_SKILL, VIEW_STATS, CAMERA, TOWN, STALLS, BUY_POTION, BUY_SCROLL,
 	REPAIR_SMALL, REPAIR_BIG, REPAIR_BROKEN, REPAIR_FORTRESS, USE_POTION, USE_SCROLL]
@@ -119,6 +147,9 @@ const FORTRESS_BAR_TIME := 1.8
 const FORTRESS_VIEW_SCALE := 1.35
 ## How far past their melee slots the skeletons stand, so the wall's model does not hide them.
 const FORTRESS_STAND_OUT := 1.6
+## The market lesson starts the commander this many metres out from the gate, so walking to it is
+## part of the lesson.
+const MARKET_START_DISTANCE := 9.0
 
 @export var enabled: bool = true
 ## How far from the commander, toward the enemy lanes, the tutorial's enemy appears.
@@ -140,6 +171,11 @@ var _potions := 0
 var _scrolls := 0
 ## Which part of the Fortress step runs (FORTRESS_*), empty outside it.
 var fortress_phase: StringName = &""
+## False while the lesson's intro card is up: the lesson only starts (the Fortress scene, the hurt
+## commander, the step's own set-up) once its Practice button is pressed (start_practice).
+var practicing := true
+## The step whose set-up waits for the Practice button.
+var _waiting_step: StringName = &""
 var _attackers: Array[Node3D] = []
 
 
@@ -174,18 +210,74 @@ func _process(_delta: float) -> void:
 		reminded.emit(step)
 
 
-## Starts the steps when this run is the tutorial run.
+## Starts the steps of the lesson picked on the board when this run is the tutorial run.
 func begin_if_needed() -> void:
 	_done.clear()
 	_open_stall = &""
+	_waiting_step = &""
+	# Without an intro card (a test scene) the lesson starts at once.
+	practicing = get_tree().get_first_node_in_group(LessonIntro.GROUP) == null
 	_in_town = false
 	_potions = 0
 	_scrolls = 0
-	# The tutorial plays once, on the first Play: it is marked done as it starts, so leaving it
-	# half way or falling in it still leads to the real run next time.
-	if _is_tutorial_run():
-		SaveManager.mark_tutorial_done()
-	_set_step(BUILD if _is_tutorial_run() else OFF)
+	if not _is_tutorial_run():
+		lesson_steps = []
+		_set_step(OFF)
+		return
+	var lesson := lesson_of(RunLoader.lesson)
+	lesson_steps.assign(lesson.get("steps", []))
+	for each_step: StringName in STEP_FLAGS:
+		if not each_step in lesson_steps:
+			for flag: StringName in STEP_FLAGS[each_step]:
+				_done[flag] = true
+	if USE_POTION in lesson_steps or USE_SCROLL in lesson_steps:
+		# After the commander's own reset at run start.
+		_hand_supplies.call_deferred()
+	if TOWN in lesson_steps:
+		_start_far_from_gate.call_deferred()
+	_set_step(_next_step())
+	_enter(step)
+
+
+## The lesson with this id; the first (required) one for an unknown id.
+static func lesson_of(id: StringName) -> Dictionary:
+	for lesson: Dictionary in LESSONS:
+		if lesson.id == id:
+			return lesson
+	return LESSONS[0]
+
+
+## The lesson being played; the first one outside a lesson.
+func lesson() -> Dictionary:
+	return lesson_of(RunLoader.lesson)
+
+
+## Puts the commander out in the field, away from the gate, for the market lesson.
+func _start_far_from_gate() -> void:
+	var commander := get_tree().get_first_node_in_group(&"commander") as Node3D
+	var fortress := get_tree().get_first_node_in_group(EmergencyRepair.FORTRESS_GROUP) as Node3D
+	var area := TownArea.find(get_tree())
+	if commander == null or fortress == null or area == null or area.outside_gate == null:
+		return
+	var out := fortress.global_basis.x.normalized()
+	commander.global_position = area.outside_gate.global_position + out * MARKET_START_DISTANCE
+	# The body itself never turns (its movement and run animation read in its own frame); only the
+	# aim pivot faces the gate.
+	var pivot := commander.get(&"_aim_pivot") as Node3D
+	if pivot != null:
+		pivot.rotation.y = atan2(-out.x, -out.z)
+
+
+## The potion and the scroll a lesson that uses them hands over, when the market lesson is not part
+## of it.
+func _hand_supplies() -> void:
+	var commander := get_tree().get_first_node_in_group(&"commander")
+	var supplies := commander.get(&"town_supplies") as TownSupplies if commander != null else null
+	if supplies == null:
+		return
+	supplies.potions = maxi(supplies.potions, 1)
+	supplies.scrolls = maxi(supplies.scrolls, 1)
+	supplies.call(&"_changed")
 
 
 func is_active() -> bool:
@@ -227,7 +319,10 @@ static func holds(tree: SceneTree, action: StringName) -> bool:
 ## buys a skill, so the first offer does not open over building and fighting.
 static func holds_drawer(tree: SceneTree) -> bool:
 	var service := tree.get_first_node_in_group(&"tutorial") as TutorialService
-	return service != null and is_step(service.step) and index_of(service.step) < index_of(SKILL)
+	if service == null or not is_step(service.step):
+		return false
+	# A lesson without the skill step keeps the drawer shut all along.
+	return index_of(SKILL) < 0 or index_of(service.step) < index_of(SKILL)
 
 
 ## Clicks outside the step's place are held back, except while fighting and casting, where the
@@ -290,12 +385,14 @@ func _part_done(part: StringName) -> bool:
 	return _done.has(part)
 
 
-## The steps of this device: STEPS, less the view step on phones.
+## The steps of this device in the lesson played: STEPS, less the view step on phones.
 static func steps() -> Array[StringName]:
-	if not PhoneInput.enabled:
-		return STEPS
-	var list := STEPS.duplicate()
-	list.erase(CAMERA)
+	var list: Array[StringName] = []
+	for each_step in STEPS:
+		if lesson_steps.is_empty() or each_step in lesson_steps:
+			list.append(each_step)
+	if PhoneInput.enabled:
+		list.erase(CAMERA)
 	return list
 
 
@@ -311,21 +408,30 @@ func notice_character_panel_read() -> void:
 		_mark(&"skill_used")
 
 
-## Saves tutorial_done and ends the tutorial run; the game then loads the real run.
+## Saves the lesson as done (the required one also opens the real run and the training room) and
+## ends the tutorial run; the game goes back to the menu's lesson board.
 func finish() -> void:
 	if not is_active():
 		return
-	SaveManager.mark_tutorial_done()
-	SaveManager.mark_training_unlocked()
+	var played := lesson()
+	SaveManager.mark_lesson_done(played.id)
+	if played.get("required", false):
+		SaveManager.mark_tutorial_done()
+		SaveManager.mark_training_unlocked()
+	_end(GameState.TUTORIAL_DONE)
+
+
+## Skip leaves the lesson without saving it as done.
+func skip() -> void:
+	if is_active():
+		_end(&"ABANDONED")
+
+
+func _end(end_type: StringName) -> void:
 	_set_step(OFF)
 	var run_state := get_tree().get_first_node_in_group(&"run_state")
 	if run_state != null and run_state.has_method(&"end_run"):
-		run_state.end_run(GameState.TUTORIAL_DONE)
-
-
-## Skip ends the tutorial the same way as finishing it.
-func skip() -> void:
-	finish()
+		run_state.end_run(end_type)
 
 
 ## Runs before the HUD and the commander read the key, so a held back key never reaches them.
@@ -402,6 +508,25 @@ func _refresh() -> void:
 				return
 			next = _next_step()
 	_set_step(next)
+	_enter(next)
+
+
+## The Practice button of the lesson's intro card: the lesson starts here.
+func start_practice() -> void:
+	if practicing:
+		return
+	practicing = true
+	_step_since = TimeManager.pausable_real_time
+	if _waiting_step != &"" and _waiting_step == step:
+		_enter(step)
+	_waiting_step = &""
+
+
+## A step's own set-up as it begins; held back until the Practice button is pressed.
+func _enter(next: StringName) -> void:
+	if not practicing:
+		_waiting_step = next
+		return
 	match next:
 		BUY_POTION:
 			_top_up_gold()
@@ -506,6 +631,9 @@ func _stage_fortress_attack() -> void:
 		fortress_phase = FORTRESS_BUTTON
 		return
 	_spawn_attackers(fortress)
+	# The skeletons take the slots by the gate, where the commander may stand: it steps out of sight
+	# while they attack and comes back once they are gone.
+	_show_commander(false)
 	var front := _attackers_center(fortress)
 	if rig != null:
 		rig.show_spot(front, FORTRESS_VIEW_SCALE, FORTRESS_GLIDE)
@@ -526,6 +654,7 @@ func _stage_fortress_attack() -> void:
 	_clear_attackers(true)
 	if not await _wait_in_fortress_step(FORTRESS_FADE):
 		return
+	_show_commander(true)
 	if rig != null:
 		rig.release_spot(FORTRESS_GLIDE)
 	if not await _wait_in_fortress_step(FORTRESS_GLIDE):
@@ -540,6 +669,7 @@ func _wait_in_fortress_step(seconds: float) -> bool:
 	if step == REPAIR_FORTRESS:
 		return true
 	_clear_attackers(false)
+	_show_commander(true)
 	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
 	if rig != null:
 		rig.release_spot(0.0)
@@ -570,6 +700,21 @@ func _spawn_attackers(fortress: Fortress) -> void:
 			anim.process_mode = Node.PROCESS_MODE_ALWAYS
 		unit.look_at(unit.global_position - out, Vector3.UP, true)
 		_attackers.append(unit)
+
+
+## Hides the commander (and keeps it still) during the Fortress scene; showing it pops it back in.
+func _show_commander(shown: bool) -> void:
+	var commander := get_tree().get_first_node_in_group(&"commander") as Node3D
+	if commander == null or commander.visible == shown:
+		return
+	commander.visible = shown
+	commander.process_mode = Node.PROCESS_MODE_INHERIT if shown else Node.PROCESS_MODE_DISABLED
+	if shown:
+		var full := commander.scale
+		commander.scale = full * 0.01
+		var tween := commander.create_tween()
+		tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		tween.tween_property(commander, ^"scale", full, FORTRESS_FADE).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## Where the skeletons stand, for the view.
@@ -722,4 +867,7 @@ func _set_step(new_step: StringName) -> void:
 	step = new_step
 	_step_since = TimeManager.pausable_real_time
 	set_process(step in REMINDED)
+	# The run may have opened the drawer on its first set before the lesson began.
+	if holds_drawer(get_tree()):
+		get_tree().call_group(&"reward_drawer", &"collapse")
 	step_changed.emit(step)
