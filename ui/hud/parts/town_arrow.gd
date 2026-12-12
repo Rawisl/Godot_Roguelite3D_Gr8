@@ -64,19 +64,25 @@ func _process(_delta: float) -> void:
 	_on = on
 
 
+## The arrow's shape with its tip on a spot of canvas.
+static func draw_head(canvas: CanvasItem, tip: Vector2, dir: Vector2, length: float, color: Color, edge: Color) -> void:
+	var side := dir.orthogonal()
+	var back := tip - dir * length
+	var notch := tip - dir * length * 0.62
+	var points := PackedVector2Array([tip, back + side * length * 0.62, notch, back - side * length * 0.62])
+	canvas.draw_colored_polygon(points, color)
+	points.append(tip)
+	canvas.draw_polyline(points, edge, 4.0, true)
+
+
 func _draw() -> void:
 	if not _on:
 		return
 	# A small breathing push towards the spot.
 	var push := sin(TimeManager.real_time * 4.0) * 6.0
 	var tip := _at + _dir * (size_px * 0.6 + push)
-	var side := _dir.orthogonal()
 	var back := tip - _dir * size_px
-	var notch := tip - _dir * size_px * 0.62
-	var points := PackedVector2Array([tip, back + side * size_px * 0.62, notch, back - side * size_px * 0.62])
-	draw_colored_polygon(points, fill)
-	points.append(tip)
-	draw_polyline(points, outline, 4.0, true)
+	draw_head(self, tip, _dir, size_px, fill, outline)
 	# Distance under the arrow, so the player knows how far the walk is.
 	var font := TownMarkers.TEXT_FONT
 	var label := "%d m" % _metres

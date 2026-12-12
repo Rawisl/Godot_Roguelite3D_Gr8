@@ -39,6 +39,10 @@ var start_mult: float = 1.0
 var victory_reached: bool = false
 ## The guided first run (RunConfig.tutorial): it records nothing in the save.
 var is_tutorial: bool = false
+## The beginner run: guided until its last guided wave, otherwise a real run.
+var is_beginner: bool = false
+## The lessons this account never came to may show up in this run (RunConfig.late_lessons).
+var has_late_lessons: bool = false
 ## The training room (RunConfig.training): no waves, and it records nothing in the save either.
 var is_training: bool = false
 
@@ -65,6 +69,8 @@ var equipped_weapon: StringName = BASE_WEAPON
 var chain_cd: float = 0.0
 ## Durability left, by weapon id. A weapon without an entry is full; the base sword has none.
 var weapon_durability: Dictionary[StringName, int] = {}
+## Off while the beginner run teaches how to change weapons: a boss weapon then stays in the pack.
+var equips_boss_drop := true
 ## Seconds of game time until the player may change weapon again.
 var weapon_swap_cd: float = 0.0
 ## The weapon the boss of each wave dropped; a wave drops only once.
@@ -232,6 +238,8 @@ func init_from_config(config: RunConfig) -> void:
 			and get_tree().current_scene.scene_file_path == RunLoader.TUTORIAL_SCENE
 	is_training = is_inside_tree() and get_tree().current_scene != null \
 			and get_tree().current_scene.scene_file_path == RunLoader.TRAINING_SCENE
+	is_beginner = config.beginner
+	has_late_lessons = config.late_lessons
 	waves_cleared = maxi(0, config.start_wave - 1)
 	gold = config.starting_gold
 	run_seed = config.run_seed
@@ -319,6 +327,15 @@ func get_durability(id: StringName) -> int:
 	return weapon_durability.get(id, get_max_durability(id))
 
 
+## Wears or mends an owned weapon to this many points.
+func set_weapon_durability(id: StringName, value: int) -> void:
+	if not owned_weapons.has(id):
+		return
+	var max_value := get_max_durability(id)
+	weapon_durability[id] = clampi(value, 0, max_value)
+	EventBus.weapon_durability_changed.emit(id, weapon_durability[id], max_value)
+
+
 func is_weapon_broken(id: StringName) -> bool:
 	return get_max_durability(id) > 0 and get_durability(id) <= 0
 
@@ -351,6 +368,14 @@ func equip_weapon(id: StringName) -> bool:
 	_set_equipped(id)
 	EventBus.skill_cooldown_changed.emit(SWAP_COOLDOWN_ID, weapon_swap_cd, GameConfig.weapon_swap_cooldown)
 	return true
+
+
+## Takes the base sword back at once and makes the next change free, for the beginner run.
+func reset_weapon_change() -> void:
+	weapon_swap_cd = 0.0
+	EventBus.skill_cooldown_changed.emit(SWAP_COOLDOWN_ID, 0.0, GameConfig.weapon_swap_cooldown)
+	if equipped_weapon != BASE_WEAPON:
+		_set_equipped(BASE_WEAPON)
 
 
 ## The next weapon after the equipped one, in the order they were gained, broken ones skipped.
@@ -453,7 +478,8 @@ func _grant_boss_drop(wave: int) -> void:
 	if not grant_weapon(id):
 		return
 	boss_weapon_by_wave[wave] = id
-	_set_equipped(id)
+	if equips_boss_drop:
+		_set_equipped(id)
 
 
 func _is_dead(group: StringName) -> bool:
@@ -561,6 +587,7 @@ func build_summary(end_type: StringName, run_result: StringName) -> Dictionary:
 		"recovered": false,
 		"tutorial": is_tutorial,
 		"training": is_training,
+		"beginner": is_beginner,
 	}
 
 

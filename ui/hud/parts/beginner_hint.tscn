@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://xr01dfompoco"]
+
+[ext_resource type="PackedScene" path="res://ui/hud/parts/tutorial_hint.tscn" id="1_hint"]
+[ext_resource type="Script" path="res://ui/hud/parts/beginner_hint.gd" id="2_script"]
+
+[node name="BeginnerHint" instance=ExtResource("1_hint")]
+script = ExtResource("2_script")

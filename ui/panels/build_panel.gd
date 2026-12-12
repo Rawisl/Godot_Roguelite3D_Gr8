@@ -14,6 +14,7 @@ const OPTION_SCENE := preload("res://ui/panels/build_option.tscn")
 
 var slot_id: StringName = &""
 var _locked := false
+var _by_type: Dictionary[StringName, BuildOption] = {}
 
 @onready var _title: Label = %Title
 @onready var _options: VBoxContainer = %Options
@@ -35,6 +36,7 @@ func open(id: StringName) -> void:
 
 func refresh() -> void:
 	preview_cleared.emit()
+	_by_type.clear()
 	for child in _options.get_children():
 		child.queue_free()
 	var service := _service()
@@ -52,6 +54,7 @@ func _make_button(opt: Dictionary) -> BuildOption:
 		reason = SlotActions.transaction_block(_service())
 	var option := OPTION_SCENE.instantiate() as BuildOption
 	_options.add_child(option)
+	_by_type[data.id] = option
 	var stats := UiFormat.tr_fmt(&"panel.stats", {
 		"damage": lv.damage, "range": UiFormat.decimal(lv.attack_range),
 		"rate": UiFormat.decimal(lv.fire_rate), "hp": lv.max_hp})
@@ -61,6 +64,10 @@ func _make_button(opt: Dictionary) -> BuildOption:
 	option.mouse_entered.connect(func(): preview_requested.emit(slot_id, data.id, lv.attack_range, false, data.min_range))
 	option.mouse_exited.connect(preview_cleared.emit)
 	return option
+
+## The line of a tower type, null when the panel does not list it. The beginner run points at it.
+func get_option(type: StringName) -> BuildOption:
+	return _by_type.get(type)
 
 func _on_build_pressed(type: StringName) -> void:
 	if _locked:

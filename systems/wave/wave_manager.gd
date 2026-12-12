@@ -90,6 +90,15 @@ const FALLBACK_ENEMY_ID := &"grunt"
 ## Off: no wave starts on a timer and the next wave button only shows in PREP.
 @export var wave_clock_enabled: bool = true
 
+## The beginner run (BeginnerRun) shapes its waves with these; a normal run leaves them alone.
+## Waves up to this one have no clock: the guide starts the next one once the map is clean.
+var guided_last_wave: int = 0
+## Boss wave whose boss has its HP multiplied by guided_boss_hp_mult, 0 for none.
+var guided_boss_wave: int = 0
+var guided_boss_hp_mult: float = 1.0
+## Stops the clock and refuses the next wave button; start_guided_wave still starts the wave.
+var clock_held: bool = false
+
 ## What wave_timer counts down to the next wave; NONE during a boss wave.
 enum Clock { NONE, OPENING, WAVE, POST_BOSS }
 
@@ -753,6 +762,24 @@ func _start_next_wave() -> void:
 	start_combat()
 
 
+## The guide starts the upcoming wave, a held clock or not.
+func start_guided_wave() -> void:
+	if wave_state == Enums.WaveState.PREP:
+		_start_next_wave()
+
+
+## Gives the PREP now running this many game seconds.
+func restart_prep_clock(seconds: float) -> void:
+	if wave_state != Enums.WaveState.PREP:
+		return
+	_set_clock(Clock.POST_BOSS, seconds)
+	_refresh_next_wave_available()
+
+
+func _is_guided_wave(wave_num: int) -> bool:
+	return guided_last_wave > 0 and wave_num <= guided_last_wave
+
+
 ## Queues a wave behind what is still waiting and restarts the clock. False when it already started.
 func _mark_wave_started(wave_num: int) -> bool:
 	if wave_num <= _latest_started_wave:
@@ -766,7 +793,7 @@ func _mark_wave_started(wave_num: int) -> bool:
 	_boss_instance = null
 	_set_pending_boss(wave_num if is_boss_wave(wave_num) else 0)
 	wave_elapsed = 0.0
-	if is_boss_wave(wave_num):
+	if is_boss_wave(wave_num) or _is_guided_wave(wave_num):
 		_cycle_active = false
 		_set_clock(Clock.NONE, 0.0)
 	elif uses_wave_cycle():
@@ -795,7 +822,7 @@ func _set_clock(clock: Clock, seconds: float) -> void:
 
 
 func _clock_seconds_left() -> float:
-	return wave_timer if wave_clock_enabled and _clock != Clock.NONE else 0.0
+	return wave_timer if wave_clock_enabled and _clock != Clock.NONE and not clock_held else 0.0
 
 
 ## Advances the wave clock by game seconds. It stands during the boss intro and the victory screen, and the opening countdown also waits for the tutorial.
@@ -804,7 +831,7 @@ func _tick_clock(delta: float) -> void:
 		return
 	if wave_state == Enums.WaveState.BOSS_INTRO:
 		return
-	var held: bool = _clock == Clock.NONE or (_clock == Clock.OPENING and _is_tutorial_locked())
+	var held: bool = clock_held or _clock == Clock.NONE or (_clock == Clock.OPENING and _is_tutorial_locked())
 	if not held:
 		if _clock == Clock.WAVE:
 			wave_elapsed += delta
@@ -838,7 +865,7 @@ func _is_tutorial_locked() -> bool:
 
 
 func _can_call_next_wave() -> bool:
-	if _waiting_victory_continue:
+	if _waiting_victory_continue or clock_held:
 		return false
 	if not wave_clock_enabled:
 		return wave_state == Enums.WaveState.PREP
@@ -863,7 +890,8 @@ func is_flag_called_early() -> bool:
 
 ## True when normal waves run on the 5-minute cycle instead of their own clocks.
 func uses_wave_cycle() -> bool:
-	return GameConfig.wave_cycle_enabled and wave_clock_enabled and GameConfig.boss_wave_interval > 1
+	return GameConfig.wave_cycle_enabled and wave_clock_enabled and GameConfig.boss_wave_interval > 1 \
+			and not _is_guided_wave(_latest_started_wave)
 
 
 ## Flag of wave_num in its cycle: 0 for the first normal wave, boss_wave_interval - 1 for the boss.
@@ -1167,9 +1195,9 @@ func _scripted_units(wave_num: int, count_mult: float = 1.0) -> Array[Dictionary
 
 
 ## How many times its WaveScript units a wave sends: ScaleConfig.enemy_count_mult on waves 1 to
-## victory_wave that are not boss waves, 1 elsewhere.
+## victory_wave that are not boss waves, 1 elsewhere and on the beginner run's own waves.
 func get_count_mult(wave_num: int) -> float:
-	if not is_scripted_wave(wave_num) or is_boss_wave(wave_num):
+	if not is_scripted_wave(wave_num) or is_boss_wave(wave_num) or _is_guided_wave(wave_num):
 		return 1.0
 	return maxf(_scale_config().enemy_count_mult, 1.0)
 
@@ -1405,14 +1433,14 @@ func is_big_boss(wave_num: int) -> bool:
 ## up to victory_wave that is not a boss wave takes elite_per_wave_min..max of them, all in the last
 ## elite_tail_share of its units so they close the wave: that tail is cut into as many equal slices
 ## and each slice gets one at a random place, so two elites never land back to back. Boss waves, endless waves (they roll a share
-## instead, _rolls_elite) and the tutorial and training runs get none. Seeded by the run seed and
+## instead, _rolls_elite) the beginner run's own waves and the tutorial and training runs get none. Seeded by the run seed and
 ## the wave, so a reload or a replay of the seed picks the same units.
 func get_elite_slots(wave_num: int, unit_count: int) -> Array[int]:
 	var slots: Array[int] = []
 	if wave_num <= 0 or wave_num > GameConfig.victory_wave or is_boss_wave(wave_num) or unit_count <= 0:
 		return slots
 	var rs := _get_run_state()
-	if rs != null and (rs.is_tutorial or rs.is_training):
+	if _is_guided_wave(wave_num) or (rs != null and (rs.is_tutorial or rs.is_training)):
 		return slots
 	var cfg := _scale_config()
 	var rng := RandomNumberGenerator.new()
@@ -2008,7 +2036,8 @@ func _spawn_boss(wave_num: int) -> void:
 
 ## Extra HP factor of the boss of wave_num, from GameConfig.boss_hp_scale by boss order.
 func boss_hp_scale(wave_num: int) -> float:
-	return _boss_factor(GameConfig.boss_hp_scale, wave_num)
+	var factor := _boss_factor(GameConfig.boss_hp_scale, wave_num)
+	return factor * guided_boss_hp_mult if wave_num > 0 and wave_num == guided_boss_wave else factor
 
 
 ## Extra damage factor of the boss of wave_num, from GameConfig.boss_dmg_scale by boss order.

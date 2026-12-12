@@ -22,8 +22,8 @@ var _leaving_menu := false
 var _shop: Node
 ## Newest versions of the update log, newest first; empty hides the UPDATE button.
 var _update_entries: Array[UpdateLogEntry] = []
-## The lesson board while it is open, and the hand that points at the tutorial row until the
-## required lesson is done.
+## The lesson board while it is open, and the hand that points at Play until the account has
+## finished the beginner run.
 var _board: LessonBoard
 var _hand: HandPointer
 
@@ -75,7 +75,7 @@ func _ready() -> void:
 		_rows[i].emphasis_changed.connect(_space_menu_rows)
 	_play.pressed.connect(_start_run)
 	_replay_row.pressed.connect(_open_lessons)
-	_set_up_first_lesson()
+	_point_at_play()
 	_training_row.pressed.connect(_open_training)
 	_set_up_training()
 	_meta_shop.pressed.connect(_open_shop)
@@ -105,18 +105,14 @@ func _ready() -> void:
 		_layout.resized.connect(fit_mobile)
 		_update_log.visibility_changed.connect(fit_mobile)
 		fit_mobile.call()
-	if RunLoader.tutorial_done():
-		_play.grab_focus()
-	else:
-		_replay_row.grab_focus()
+	_play.grab_focus()
 	if RunLoader.open_lessons:
 		RunLoader.open_lessons = false
 		_open_lessons.call_deferred()
 	elif GameState.open_shop_in_menu:
 		GameState.open_shop_in_menu = false
-		if RunLoader.tutorial_done():
-			_open_shop(true)
-	elif RunLoader.tutorial_done():
+		_open_shop(true)
+	elif RunLoader.beginner_done():
 		_auto_open_update_log()
 
 func _space_menu_rows() -> void:
@@ -167,39 +163,24 @@ func _open_training() -> void:
 	if not _leaving_menu:
 		RunLoader.start_training = false
 
-## Until the required lesson is done, Play stays dim and a hand taps on the tutorial row: the
-## first thing a new player does is open the lesson board.
-func _set_up_first_lesson() -> void:
-	var done := RunLoader.tutorial_done()
-	for row in _rows:
-		if row == _replay_row:
-			continue
-		row.disabled = not done
-		row.focus_mode = Control.FOCUS_ALL if done else Control.FOCUS_NONE
-		row.mouse_filter = Control.MOUSE_FILTER_STOP if done else Control.MOUSE_FILTER_IGNORE
-	_play.set_dimmed(not done)
-	for button: Button in [_account, _update_log, %Encyclopedia]:
-		button.disabled = not done
-		button.focus_mode = Control.FOCUS_ALL if done else Control.FOCUS_NONE
-		button.mouse_filter = Control.MOUSE_FILTER_STOP if done else Control.MOUSE_FILTER_IGNORE
-	if not done:
-		_replay_row.grab_focus()
-	_play.tooltip_text = "" if done else tr(&"menu.play_locked")
+## A hand taps on Play until the account has finished the beginner run: the first thing a new player
+## does is play. Called again when another save is loaded.
+func _point_at_play() -> void:
 	if _hand == null:
 		_hand = HandPointer.new()
 		_hand.from_right = true
-		_replay_row.add_child(_hand)
-	_hand.set_process(not done)
+		_play.add_child(_hand)
+	_hand.set_process(not RunLoader.beginner_done())
 	_hand.visible = false
-	if not SaveManager.save_loaded.is_connected(_set_up_first_lesson):
-		SaveManager.save_loaded.connect(_set_up_first_lesson)
+	if not SaveManager.save_loaded.is_connected(_point_at_play):
+		SaveManager.save_loaded.connect(_point_at_play)
 
 
 func _process(_delta: float) -> void:
 	if _hand == null or not _hand.is_processing():
 		return
 	# Place the fingertip beside the caption in the same UI canvas.
-	var row := Rect2(Vector2.ZERO, _replay_row.size)
+	var row := Rect2(Vector2.ZERO, _play.size)
 	var show := _layout.visible and _board == null and not _leaving_menu and not ScreenManager.has_dialog() and row.has_area()
 	_hand.point_at = Vector2(row.end.x + 4.0, row.get_center().y) if show else Vector2.INF
 
@@ -230,12 +211,9 @@ func _start_lesson(id: StringName) -> void:
 		_board.close()
 
 ## quiet skips the fox's walk to the door: the screen fades to white, then the loading card shows.
-## The real run waits for the required lesson.
+## A new account gets the beginner run (RunLoader.build_player_config).
 func _start_run(quiet := false) -> void:
 	if _leaving_menu or GameState.current != GameState.AppState.MAIN_MENU or ScreenManager.is_fading():
-		return
-	if not quiet and not RunLoader.tutorial_done():
-		ScreenManager.show_notice(&"menu.play", &"menu.play_locked")
 		return
 	if OS.has_feature("phone_hud_preview"):
 		_leaving_menu = GameState.change_state(GameState.AppState.RUN_LOADING)
@@ -273,7 +251,7 @@ func _start_run(quiet := false) -> void:
 		ScreenManager.change_scene(GameState.SCENES[GameState.AppState.MAIN_MENU])
 		ScreenManager.show_notice(&"loading.failed.title", &"loading.failed.body")
 		return
-	RunLoader.hand_over(RunLoader.build_config(RunLoader.saved_meta_levels()))
+	RunLoader.hand_over(RunLoader.build_player_config())
 	GameState.change_state(GameState.AppState.RUN, scene)
 
 ## The menu fades out while the room camera glides to the bar, then the shop opens. instant skips
@@ -370,7 +348,7 @@ func _open_book() -> void:
 			if is_inside_tree(): %Encyclopedia.grab_focus())
 
 func _open_update_log() -> bool:
-	if not RunLoader.tutorial_done() or _update_entries.is_empty():
+	if _update_entries.is_empty():
 		return false
 	var update_log: UpdateLog = UPDATE_LOG_SCENE.instantiate()
 	update_log.entries = _update_entries

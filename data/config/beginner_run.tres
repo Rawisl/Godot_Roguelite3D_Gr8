@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="BeginnerData" format=3 uid="uid://byiqf7kxmmf62"]
+
+[ext_resource type="Script" path="res://common/beginner_data.gd" id="1_data"]
+[ext_resource type="Resource" path="res://data/waves/beginner_wave.tres" id="2_wave"]
+
+[resource]
+script = ExtResource("1_data")
+last_wave = 5
+own_waves = 1
+wave_script = ExtResource("2_wave")
+first_wave_countdown = 5.0
+second_wave_countdown = 5.0
+boss_hp_mult = 0.5
+hero_start_hp = 0.3
+hero_floor_hp = 0.2
+hero_hit_cap = 1
+move_distance = 3.0
+freeze_before_hit = 0.12
+speed_up_from = 15.0
+speed_down_at = 5.0
+card_offers = Array[Dictionary]([{
+"cards": [&"ANY_ACTIVE", &"ANY_ACTIVE", &"ANY_ACTIVE"],
+"rerolls": 1
+}, {
+"allow": &"tower_upgrade_arrow",
+"cards": [&"ANY_ACTIVE", &"ANY_ACTIVE", &"tower_upgrade_arrow"],
+"rerolls": 0
+}, {
+"allow": &"armored",
+"cards": [&"ANY_ACTIVE", &"ANY_ACTIVE", &"armored"],
+"rerolls": 0
+}])
+card_rise_time = 3.5
+call_hint_time = 3.0
+siege_enemy = &"grunt"
+siege_count = 5
+siege_turn_count = 2
+siege_hp_left = 0.1
+siege_time = 3.0
+repair_spot_radius = 2.0
+scroll_roam = 12.0
+full_repair_gold = 800
+first_pick_time = 6.0
+first_pick_slow = 0.5
+weapon_durability = 20
+swap_back_time = 5.0
+free_time_after_repair = 45.0
+wave1_glide = 4.0
+wave2_glide = 2.0
+siege_glide = 0.9
+tower_look = 0.9
+tower_rest = 2.2

@@ -172,6 +172,11 @@ var rush_active: bool = false
 ## Bosses only: hit by the commander, minds it for aggro_duration.
 var provoked_by_player: bool = false
 var provoked_timer: float = 0.0
+## A unit of the beginner run's siege: it goes for the Fortress whatever the commander does until it
+## is taunted, towers leave it alone and it pays nothing.
+var besieging: bool = false
+## A besieging unit that has had enough of the commander's sword and fights back instead.
+var turned_on_hero: bool = false
 var taunted_by_player: bool = false
 var taunt_timer: float = 0.0
 var stagger_timer: float = 0.0
@@ -531,7 +536,7 @@ func can_be_targeted() -> bool:
 ## Stealth units are never picked by a tower and do not count as a unit in its range. Area
 ## damage (a Cannon blast aimed at another unit) still hits them.
 func is_hidden_from_towers() -> bool:
-	return data != null and data.is_stealth
+	return besieging or (data != null and data.is_stealth)
 
 
 ## Damage multiplier by type: 0 while the Knight is invulnerable (commander hits show IMMUNE),
@@ -2202,6 +2207,16 @@ func _find_best_target() -> void:
 				provoked_by_player = false
 				provoked_timer = 0.0
  
+	if besieging:
+		var cut_by := _get_valid_commander() if turned_on_hero else null
+		if cut_by == null:
+			_find_default_target()
+			return
+		set_target(cut_by)
+		if not _try_hold_hero_place(cut_by):
+			change_state(Enums.EnemyState.WAIT)
+		return
+
 	# 70/30: a unit chasing the hero goes for it until the chase ends.
 	if hero_mode == HeroMode.CHASE:
 		var hero := _get_valid_commander()
@@ -2397,7 +2412,7 @@ func _walk_to_wait_ring(delta: float) -> void:
  
 ## Preserves current melee target if slot is held and valid.
 func _keeps_slot_target() -> bool:
-	if provoked_by_player or taunted_by_player or hero_mode == HeroMode.CHASE:
+	if provoked_by_player or taunted_by_player or turned_on_hero or hero_mode == HeroMode.CHASE:
 		return false
 	if current_target == null or not is_instance_valid(current_target):
 		return false
@@ -2674,7 +2689,7 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 		kb_dir.y = 0.0
 		var dir_norm := kb_dir.normalized() if kb_dir.length_squared() > 0.001 else Vector3.FORWARD
 		apply_knockback(dir_norm * info.knockback_force)
-	if info.poise_damage > 0 and not _take_poise_hit(info):
+	if info.poise_damage > 0 and not _holds_its_siege() and not _take_poise_hit(info):
 		_start_sword_nudge(info)
  
 	var actual_damage := health.take_damage(info)
@@ -2714,8 +2729,21 @@ func apply_displacement(direction: Vector3, distance: float) -> void:
 	velocity.z = 0.0
 	apply_knockback(direction.normalized() * (speed / KNOCKBACK_IMPULSE_SCALE))
 
+## A besieging unit does not let a sword stop it, until it is taunted or turns on the commander.
+func _holds_its_siege() -> bool:
+	return besieging and not taunted_by_player and not turned_on_hero
+
+
+## Makes a besieging unit fight back.
+func turn_on_hero() -> void:
+	if not besieging or turned_on_hero or is_dead:
+		return
+	turned_on_hero = true
+	_retarget_now()
+
+
 func _ignores_knockback() -> bool:
-	if is_dead or spawn_grace:
+	if is_dead or spawn_grace or _holds_its_siege():
 		return true
 	return is_boss() or is_in_group(&"boss") or knockback_immune or knockback_immunity_timer > 0.0
 
@@ -2736,7 +2764,7 @@ func release_commander_aggro() -> void:
 ## Regular units on the lane roll for the hero; bosses, Hazard room units, FRENZY units and
 ## units that ignore the hero do not.
 func _uses_hero_rolls() -> bool:
-	if is_boss() or in_hazard_room or is_frenzied or data == null:
+	if is_boss() or in_hazard_room or is_frenzied or besieging or data == null:
 		return false
 	return not data.ignores_hero
 
@@ -3082,7 +3110,9 @@ func _on_died() -> void:
 		hurt_shape.set_deferred("disabled", true)
  
 	# A room unit is counted by the Hazard Trial when it reaches DEAD, never by the wave.
-	if data != null and not in_hazard_room:
+	if besieging:
+		_emit_died_without_reward()
+	elif data != null and not in_hazard_room:
 		_grant_kill_rewards()
 
 	# A Captain killed still blows up where it fell; a lit Suicide Squad killed does not.

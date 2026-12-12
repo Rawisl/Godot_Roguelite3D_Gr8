@@ -1,0 +1,204 @@
+class_name BeginnerSteps
+extends RefCounted
+## The steps of the beginner run in order, and what the player may press in each. Only data:
+## BeginnerRun walks through them, BeginnerStage sets the scenes, the HUD reads their texts
+## (beginner.<step>.*).
+
+const OFF := &""
+# Before wave 1, inside the quarter.
+const MOVE := &"move"
+const BUILD_ARROW := &"build_arrow"
+const BUILD_CANNON := &"build_cannon"
+## Free turns past those two, bought in the meta shop: any slot, any tower.
+const BUILD_REST := &"build_rest"
+const LEAVE_TOWN := &"leave_town"
+# Wave 1.
+const COUNTDOWN := &"countdown"
+const WATCH_WAVE1 := &"watch_wave1"
+const WAIT_ENEMY := &"wait_enemy"
+const DASH := &"dash"
+const ATTACK := &"attack"
+# Cards: any skill, then a tower upgrade, then a passive and where to read it.
+const CARD_SKILL := &"card_skill"
+const CARD_TOWER := &"card_tower"
+const WATCH_TOWER := &"watch_tower"
+const CARD_PASSIVE := &"card_passive"
+const CHARACTER := &"character"
+# The quarter: shop, potions, then the siege.
+const ENTER_TOWN := &"enter_town"
+const BUY_POTIONS := &"buy_potions"
+const BUY_SCROLL := &"buy_scroll"
+const DRINK := &"drink"
+const WATCH_SIEGE := &"watch_siege"
+const DEFEND_OUT := &"defend_out"
+const TAUNT := &"taunt"
+const CAST := &"cast"
+const CLEAR_SIEGE := &"clear_siege"
+const GO_REPAIR := &"go_repair"
+const REPAIR := &"repair"
+# Wave 2.
+const COUNTDOWN2 := &"countdown2"
+const WATCH_WAVE2 := &"watch_wave2"
+const WALK_TO_GATE := &"walk_to_gate"
+const READ_SCROLL := &"read_scroll"
+const FULL_REPAIR := &"full_repair"
+const LEAVE_AGAIN := &"leave_again"
+## Waves 2 to 5 on their own: nothing to show.
+const FREE := &"free"
+# After the boss.
+const WHEEL_SWAP := &"wheel_swap"
+const WHEEL_DONE := &"wheel_done"
+const TAP_SWAP := &"tap_swap"
+const TAP_DONE := &"tap_done"
+const LOOT_TOWN := &"loot_town"
+const SMITHY := &"smithy"
+## The button that calls the next wave is pointed at for a moment.
+const CALL_WAVE := &"call_wave"
+
+# Lessons in the middle of a fight, which stands still for most of them; the run goes on where it was.
+## The first card the gold can pay rises out of the drawer, then one is bought.
+const CARD_RISE := &"card_rise"
+const CARD_MORE := &"card_more"
+## A fourth active skill: how to back out, then the card again and the skill to give up.
+const SWAP_CANCEL := &"swap_cancel"
+const SWAP_AGAIN := &"swap_again"
+const SWAP_PICK := &"swap_pick"
+## The rest of wave 1 is far away: speed the walk up, and slow down as they come near.
+const SPEED_UP := &"speed_up"
+const SPEED_WAIT := &"speed_wait"
+const SPEED_DOWN := &"speed_down"
+const SPEED_STEPS: Array[StringName] = [SPEED_UP, SPEED_WAIT, SPEED_DOWN]
+const ASIDES: Array[StringName] = SPEED_STEPS + [CARD_RISE, CARD_MORE, SWAP_CANCEL, SWAP_AGAIN, SWAP_PICK]
+
+# Lessons that wait for something to happen. One an account never came to stays open after the
+# guided waves and shows up in a later run.
+const LESSON_FALL := &"first_fall"
+const LESSON_SWAP := &"skill_swap"
+const LESSON_WEAPON := &"boss_weapon"
+const LATE_LESSONS: Array[StringName] = [LESSON_FALL, LESSON_SWAP, LESSON_WEAPON]
+
+## Shown over the step that runs, around the first fall of the commander.
+const REVIVE_PICK := &"revive_pick"
+const REVIVE_BUFF := &"revive_buff"
+
+const ORDER: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN, COUNTDOWN,
+	WATCH_WAVE1, WAIT_ENEMY, DASH, ATTACK, CARD_SKILL, CARD_TOWER, WATCH_TOWER, CARD_PASSIVE, CHARACTER,
+	ENTER_TOWN, BUY_POTIONS, BUY_SCROLL, DRINK, WATCH_SIEGE, DEFEND_OUT, TAUNT, CAST, CLEAR_SIEGE, GO_REPAIR, REPAIR,
+	COUNTDOWN2, WATCH_WAVE2,
+	WALK_TO_GATE, READ_SCROLL, FULL_REPAIR, LEAVE_AGAIN, FREE,
+	WHEEL_SWAP, WHEEL_DONE, TAP_SWAP, TAP_DONE, LOOT_TOWN, SMITHY, CALL_WAVE]
+
+## What the guide can hold back. Pause is never held.
+const HELD: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right", &"dodge",
+	&"attack", &"battle_cry", &"skill_1", &"skill_2", &"skill_3", &"weapon_swap", &"emergency_repair",
+	&"slot_highlight_toggle", &"use_potion", &"use_scroll", &"interact", &"character_status",
+	&"show_ranges", &"toggle_hud"]
+const _WALK: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right", &"dodge"]
+const _FIGHT: Array[StringName] = _WALK + [&"attack"]
+const _SKILLS: Array[StringName] = [&"skill_1", &"skill_2", &"skill_3"]
+
+## The keys a step lets through. A step that is not listed holds nothing back.
+const KEYS := {
+	MOVE: _WALK,
+	BUILD_ARROW: [],
+	BUILD_CANNON: [],
+	BUILD_REST: _WALK + [&"slot_highlight_toggle", &"show_ranges"],
+	LEAVE_TOWN: _WALK + [&"interact"],
+	COUNTDOWN: _FIGHT,
+	WATCH_WAVE1: [],
+	WAIT_ENEMY: _FIGHT,
+	DASH: _WALK,
+	ATTACK: _FIGHT,
+	CARD_SKILL: [],
+	CARD_TOWER: [],
+	WATCH_TOWER: [],
+	CARD_PASSIVE: [],
+	CHARACTER: [&"character_status"],
+	ENTER_TOWN: _WALK + [&"interact"],
+	BUY_POTIONS: _WALK + [&"interact"],
+	BUY_SCROLL: _WALK + [&"interact"],
+	DRINK: [&"use_potion"],
+	WATCH_SIEGE: [],
+	DEFEND_OUT: _WALK + [&"interact"],
+	TAUNT: _FIGHT + [&"battle_cry"],
+	CAST: _FIGHT + _SKILLS,
+	CLEAR_SIEGE: _FIGHT + _SKILLS + [&"battle_cry"],
+	GO_REPAIR: _WALK,
+	REPAIR: [&"emergency_repair"],
+	COUNTDOWN2: _FIGHT,
+	WATCH_WAVE2: [],
+	WALK_TO_GATE: [],
+	READ_SCROLL: _WALK + [&"interact", &"use_scroll"],
+	FULL_REPAIR: _WALK + [&"interact"],
+	LEAVE_AGAIN: _WALK + [&"interact"],
+	WHEEL_SWAP: _WALK + [&"weapon_swap"],
+	WHEEL_DONE: _FIGHT,
+	TAP_SWAP: _WALK + [&"weapon_swap"],
+	TAP_DONE: _FIGHT,
+	SPEED_UP: _FIGHT,
+	SPEED_WAIT: _FIGHT,
+	SPEED_DOWN: [],
+	CARD_RISE: [],
+	CARD_MORE: [],
+	SWAP_CANCEL: [],
+	SWAP_AGAIN: [],
+	SWAP_PICK: [],
+}
+
+## Steps that only take a click on the place they light.
+const CLICKS_HELD: Array[StringName] = [BUILD_ARROW, BUILD_CANNON, WATCH_WAVE1, CARD_SKILL, CARD_TOWER,
+	WATCH_TOWER, CARD_PASSIVE, CHARACTER, BUY_POTIONS, BUY_SCROLL, DRINK, WATCH_SIEGE, WATCH_WAVE2,
+	WALK_TO_GATE, READ_SCROLL, FULL_REPAIR, CARD_RISE, CARD_MORE, SWAP_AGAIN,
+	SPEED_DOWN]
+## Steps that sell skill cards, in the order of BeginnerData.card_offers; until wave 2 is over the
+## drawer stays shut outside them, so the gold a step hands over is spent on what the step is about.
+const CARD_STEPS: Array[StringName] = [CARD_SKILL, CARD_TOWER, CARD_PASSIVE]
+## The tower each guided placement takes, on the slots BeginnerStage.guided_slots gives.
+const BUILDS := {BUILD_ARROW: &"arrow", BUILD_CANNON: &"cannon"}
+## Steps inside the quarter that are not about its stalls: nothing leads to them or opens them.
+const NO_STALLS: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN, DRINK,
+	WATCH_SIEGE, DEFEND_OUT, LEAVE_AGAIN]
+## Steps that only show something; they end by themselves.
+const SCENES: Array[StringName] = [WATCH_WAVE1, WATCH_TOWER, WATCH_SIEGE, WATCH_WAVE2,
+	WALK_TO_GATE, WHEEL_DONE, TAP_DONE, CARD_RISE]
+## Steps of wave 2, played while its enemies stand still; dropped should the wave be cleared anyway.
+const WAVE2: Array[StringName] = [WALK_TO_GATE, READ_SCROLL, FULL_REPAIR, LEAVE_AGAIN]
+## Steps that walk through the gate: an arrow leads there.
+const GATE_STEPS: Array[StringName] = [LEAVE_TOWN, ENTER_TOWN, DEFEND_OUT, LEAVE_AGAIN, LOOT_TOWN]
+
+
+## The parts of the progress bar on the hint card.
+const CHAPTERS: Array[Array] = [
+	[MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN],
+	[COUNTDOWN, WATCH_WAVE1, WAIT_ENEMY, DASH, ATTACK, SPEED_UP, SPEED_WAIT, SPEED_DOWN],
+	[CARD_SKILL, CARD_TOWER, WATCH_TOWER, CARD_PASSIVE, CHARACTER],
+	[ENTER_TOWN, BUY_POTIONS, BUY_SCROLL, DRINK],
+	[WATCH_SIEGE, DEFEND_OUT, TAUNT, CAST, CLEAR_SIEGE, GO_REPAIR, REPAIR],
+	[COUNTDOWN2, WATCH_WAVE2, WALK_TO_GATE, READ_SCROLL, FULL_REPAIR, LEAVE_AGAIN],
+	[WHEEL_SWAP, WHEEL_DONE, TAP_SWAP, TAP_DONE, LOOT_TOWN, SMITHY, CALL_WAVE],
+]
+
+
+## The chapter a step belongs to, from 0; -1 for none.
+static func chapter_of(step: StringName) -> int:
+	for i in CHAPTERS.size():
+		if CHAPTERS[i].has(step):
+			return i
+	return -1
+
+
+static func next(step: StringName) -> StringName:
+	var index := ORDER.find(step) + 1
+	return ORDER[index] if index < ORDER.size() else OFF
+
+
+## True when step comes before other in the run. A lesson in a fight counts as the step it stops.
+static func is_before(step: StringName, other: StringName) -> bool:
+	var at := ATTACK if SPEED_STEPS.has(step) else (FREE if ASIDES.has(step) else step)
+	return ORDER.find(at) < ORDER.find(other)
+
+
+static func allows(step: StringName, action: StringName) -> bool:
+	if not HELD.has(action) or not KEYS.has(step):
+		return true
+	return (KEYS[step] as Array).has(action)

@@ -1,8 +1,7 @@
 extends Control
 ## Fortress HP under the commander bar. Under the low HP threshold the border of the bar glows red,
 ## and it blinks red once for every hit the Fortress takes.
-## In PREP it also says how to fix it: repair with Mithril, or win a Hazard Trial first when there is
-## no Mithril.
+## In PREP it also says how to fix it while there is Mithril: repair with it.
 
 ## Both HUD bars warn at the same share of HP.
 @export var commander_stats: CharacterStats = preload("res://data/config/commander_stats.tres")
@@ -32,6 +31,9 @@ func _ready() -> void:
 	EventBus.mithril_changed.connect(func(value: int, _delta: int) -> void:
 		_mithril = value
 		_refresh_hint())
+	EventBus.state_changed.connect(func(new_state: StringName, _old_state: StringName) -> void:
+		_prep = new_state == &"PREP"
+		_refresh_hint())
 	EventBus.settings_changed.connect(_on_settings_changed)
 
 func _on_run_started() -> void:
@@ -57,5 +59,5 @@ func _on_settings_changed(_section: StringName, key: StringName, value: Variant)
 		_refresh_low()
 
 func _refresh_hint() -> void:
-	_hint_box.visible = _low and _prep
-	_hint.text = tr(&"hud.fortress_hint" if _mithril > 0 else &"hud.fortress_hint_hazard")
+	_hint_box.visible = _low and _prep and _mithril > 0
+	_hint.text = tr(&"hud.fortress_hint")

@@ -171,7 +171,7 @@ func _update_slot_hover() -> void:
 ## Only a free WALL slot is picked, and only while a tower can be placed. A tower, the Fortress or
 ## a ruined slot never takes the click, so it stays the attack.
 func _rank(node: Node) -> int:
-	if node is Slot and (node as Slot).is_free() and _can_place():
+	if node is Slot and (node as Slot).is_free() and _can_place() and _service().is_slot_open((node as Slot).slot_id):
 		return 2
 	return 99
 
@@ -194,7 +194,9 @@ func toggle_rings() -> void:
 
 func _set_rings_visible(v: bool) -> void:
 	_rings_visible = v
-	get_tree().call_group(&"slot", &"set_buildable_visible", v)
+	var service := _service()
+	for slot: Slot in get_tree().get_nodes_in_group(&"slot"):
+		slot.set_buildable_visible(v and (service == null or service.is_slot_open(slot.slot_id)))
 	_update_slot_hover()
 
 ## The rings show while a tower can be placed (the opening PREP window with a turn left) unless

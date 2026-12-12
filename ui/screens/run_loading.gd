@@ -16,7 +16,7 @@ var _run_scene: PackedScene
 func _ready() -> void:
 	_tip.text = tr(&"loading.tip.1")
 	_bar.value = 0
-	RunLoader.hand_over(RunLoader.build_config(RunLoader.saved_meta_levels()))
+	RunLoader.hand_over(RunLoader.build_player_config())
 	_bar.value = CONFIG_SHARE
 	await _load_run_scene()
 	# Wait for the fade-in to finish, otherwise change_state is refused.

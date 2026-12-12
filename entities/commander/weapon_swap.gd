@@ -5,9 +5,17 @@ extends Node
 ## Child of the commander.
 
 const ACTION := &"weapon_swap"
+## The ways to change, for only_way.
+const WAY_WHEEL := &"WHEEL"
+const WAY_TAP := &"TAP"
+
+## The only way that works while the beginner run teaches it, empty for both.
+var only_way: StringName = &""
 
 var _commander: CharacterBody3D
 var _held := false
+## The key is down, whether or not it can change anything.
+var _down := false
 var _wheel_open := false
 var _pressed_at := 0.0
 
@@ -38,12 +46,14 @@ func _process(_delta: float) -> void:
 	if _is_blocked():
 		cancel()
 		return
-	if not _wheel_open and _held_time() >= GameConfig.weapon_wheel_hold:
+	if only_way != WAY_TAP and not _wheel_open and _held_time() >= GameConfig.weapon_wheel_hold:
 		_wheel_open = true
 		EventBus.weapon_wheel_requested.emit(true, false)
 
 
 func press() -> void:
+	if not _is_blocked():
+		_set_down(true)
 	var run_state := _run_state()
 	# With the base sword alone the key does nothing, not even the wheel.
 	if run_state == null or run_state.owned_weapons.size() < 2 or _is_blocked():
@@ -56,6 +66,7 @@ func press() -> void:
 
 
 func release() -> void:
+	_set_down(false)
 	if not _held:
 		return
 	_held = false
@@ -67,7 +78,7 @@ func release() -> void:
 	if _held_time() >= GameConfig.weapon_wheel_hold:
 		return
 	var run_state := _run_state()
-	if run_state == null:
+	if run_state == null or only_way == WAY_WHEEL:
 		return
 	var next := run_state.next_usable_weapon()
 	if next != &"":
@@ -76,12 +87,20 @@ func release() -> void:
 
 ## Drops the press and closes the wheel without a pick; the key has to be pressed again.
 func cancel() -> void:
+	_set_down(false)
 	if not _held:
 		return
 	_held = false
 	if _wheel_open:
 		_wheel_open = false
 		EventBus.weapon_wheel_requested.emit(false, false)
+
+
+func _set_down(down: bool) -> void:
+	if _down == down:
+		return
+	_down = down
+	EventBus.weapon_swap_key_changed.emit(down)
 
 
 ## Real seconds the key has been down, without paused time, so x3 does not shorten the hold.
