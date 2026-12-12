@@ -62,14 +62,17 @@ Then apply `008_balance_logs.sql` (balance logs of signed-in players, kept at 10
 `009_guest_balance_logs.sql` (guests' balance logs through `submit_guest_balance_log`, rate limited per
 install) on **both dev and demo**, in that order.
 
+Apply `010_leaderboard_realtime.sql` on **both dev and demo** before releasing game version 3.1.0:
+`run_elapsed` is real time from that version, so the minimum per wave drops to 5 seconds.
+
 All requests use the publishable `apikey` header. Authenticated requests also use
 `Authorization: Bearer <access_token>`. `AuthService.rest()` supplies these headers and
 uses `GameConfig.sync_timeout` (10 seconds); never log the token.
 
 | Method and path | Request | Response |
 |---|---|---|
-| `POST /rest/v1/rpc/leaderboard_top` | `{"version":"3.0.0","top_n":50}` | Up to 50 rows: `{rank, display_name, waves_cleared, run_elapsed}`; public access |
-| `POST /rest/v1/rpc/leaderboard_my_rank` | `{"version":"3.0.0"}` | The authenticated player's ranked row, or `[]`; guests receive `[]` |
+| `POST /rest/v1/rpc/leaderboard_top` | `{"version":"3.1.0","top_n":50}` | Up to 50 rows: `{rank, display_name, waves_cleared, run_elapsed}`; public access |
+| `POST /rest/v1/rpc/leaderboard_my_rank` | `{"version":"3.1.0"}` | The authenticated player's ranked row, or `[]`; guests receive `[]` |
 | `PATCH /rest/v1/leaderboard?user_id=eq.<own_id>` | `{waves_cleared, run_elapsed, run_seed, game_version}` | Best row with `Prefer: return=representation`; if absent, insert with `POST /rest/v1/leaderboard` |
 | `GET /rest/v1/saves?user_id=eq.<own_id>&select=revision,device_id,updated_at,data` | No body | Own save as a one-element array, or `[]` |
 | `PATCH /rest/v1/saves?user_id=eq.<own_id>` | `{revision, device_id, data}` | Updated row with `Prefer: return=representation`; if absent, insert using the next endpoint |
@@ -77,7 +80,7 @@ uses `GameConfig.sync_timeout` (10 seconds); never log the token.
 
 Ranking sorts by waves descending, elapsed time ascending, then server submission time
 ascending. UUID is the final deterministic tie breaker. The server accepts
-`run_elapsed + 1 >= 15 * waves_cleared` with a finite, nonnegative elapsed time.
+`run_elapsed + 1 >= 5 * waves_cleared` with a finite, nonnegative elapsed time.
 `GameConfig.game_version` identifies the ranking
 version; each account still stores one best row, which resets when its version changes.
 Clients cannot supply leaderboard names or timestamps.

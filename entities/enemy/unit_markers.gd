@@ -10,6 +10,8 @@ extends Node3D
 ##   puts back base_overlay(mesh) when it ends, and the outline never overwrites a borrower.
 ## - curse aura: a ring under the feet in the curse card's colour, never an
 ##   outline, so it still reads when the unit is outlined too.
+## - elite aura: a purple column of light rising around an elite unit (Enemy.is_elite). A column
+##   and not a ring, so it never reads as the purple ring of the Armored curse card.
 ## - poise break: a small mark over the head for the second the unit is broken.
 ## Colours live in art/materials/ and art/palette.md.
 
@@ -19,6 +21,10 @@ const OUTLINE_MATERIALS: Array[Material] = [
 	preload("res://art/materials/straggler_outline_3.tres"),
 ]
 const CURSE_AURA_MATERIAL := preload("res://art/materials/curse_aura.tres")
+const ELITE_AURA_MATERIAL := preload("res://art/materials/elite_aura.tres")
+## Elite column in the unit's own space (the unit's elite scale grows it with the body).
+const ELITE_AURA_RADIUS := 0.6
+const ELITE_AURA_HEIGHT := 1.8
 const POISE_BREAK_MATERIAL := preload("res://art/materials/poise_break_icon.tres")
 const POISE_MARK_HEIGHT := 2.3
 const POISE_MARK_RADIUS := 0.14
@@ -35,6 +41,7 @@ static var newest_wave: int = 0
 var _enemy: Enemy
 var _age_tier: int = 0
 var _aura: MeshInstance3D = null
+var _elite_aura: MeshInstance3D = null
 var _poise_mark: MeshInstance3D = null
 
 
@@ -64,6 +71,7 @@ func refresh() -> void:
 		return
 	_refresh_outline()
 	_refresh_aura()
+	_refresh_elite_aura()
 
 
 ## 0 for the newest wave and for bosses, else 1, 2 or 3 (3 = three waves old or more).
@@ -161,3 +169,31 @@ static func _aura_material(color: Color) -> Material:
 		mat.set_shader_parameter(&"ring_color", color)
 		_aura_materials[key] = mat
 	return _aura_materials[key]
+
+
+func _refresh_elite_aura() -> void:
+	if not _enemy.is_elite or _enemy.is_dead:
+		if _elite_aura != null:
+			_elite_aura.visible = false
+		return
+	if _elite_aura == null:
+		_elite_aura = MeshInstance3D.new()
+		_elite_aura.name = "EliteAura"
+		var column := CylinderMesh.new()
+		column.top_radius = ELITE_AURA_RADIUS * 0.85
+		column.bottom_radius = ELITE_AURA_RADIUS
+		column.height = ELITE_AURA_HEIGHT
+		column.cap_top = false
+		column.cap_bottom = false
+		column.radial_segments = 24
+		column.rings = 1
+		_elite_aura.mesh = column
+		_elite_aura.material_override = ELITE_AURA_MATERIAL
+		_elite_aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_elite_aura.position = Vector3(0.0, ELITE_AURA_HEIGHT * 0.5, 0.0)
+		add_child(_elite_aura)
+	_elite_aura.visible = true
+
+
+func is_elite_aura_visible() -> bool:
+	return _elite_aura != null and _elite_aura.visible

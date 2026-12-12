@@ -181,6 +181,9 @@ func queue_best_run() -> void:
 	var best: Variant = SaveManager.get_section(SaveManager.PROFILE).get("best_run", {})
 	if not best is Dictionary or not best.has_all(["waves_cleared", "run_elapsed_ms", "run_seed"]):
 		return
+	# A time of another game_version must not enter this version's ranking.
+	if best.get("game_version") != GameConfig.game_version:
+		return
 	# The save keeps whole milliseconds; the leaderboard keeps seconds.
 	# A save read from disk holds its numbers as floats (10.0), which JSON writes as "10.0" and
 	# the integer columns refuse: whole counts only.

@@ -305,8 +305,22 @@ func _test_best_run_after_sign_in() -> void:
 	_auth._pending_scores.clear()
 	_auth._best_sent.clear()
 	_auth.calls.clear()
-	SaveManager.get_section(SaveManager.PROFILE)["best_run"] = {"waves_cleared": 24, "run_elapsed_ms": 400500, "run_seed": 7}
 	var original_owner := SaveManager.owner_id
+	SaveManager.owner_id = _auth.user_id
+	# A best run from before versions were kept: its time was measured by other rules.
+	SaveManager.get_section(SaveManager.PROFILE)["best_run"] = {"waves_cleared": 24, "run_elapsed_ms": 400500, "run_seed": 7}
+	_auth._on_score_session_changed(true)
+	await _frames()
+	_check(_auth.calls.is_empty(), "a best run of another version is not sent")
+	SaveManager.record_run_start(1, 1.0)
+	SaveManager.record_run_end({"start_wave": 1, "waves_cleared": 3, "run_elapsed": 60.0, "run_seed": 5, "prestige_gain": 0})
+	_check(int(SaveManager.get_section(SaveManager.PROFILE)["best_run"]["waves_cleared"]) == 3,
+		"a best run of another version does not block a new one")
+	_auth._pending_scores.clear()
+	_auth._best_sent.clear()
+	_auth.calls.clear()
+	SaveManager.get_section(SaveManager.PROFILE)["best_run"] = {"waves_cleared": 24, "run_elapsed_ms": 400500, "run_seed": 7,
+		"game_version": GameConfig.game_version}
 	SaveManager.owner_id = "account-b"
 	_auth._on_score_session_changed(true)
 	await _frames()
@@ -323,6 +337,7 @@ func _test_best_run_after_sign_in() -> void:
 	_check(_auth.calls.is_empty(), "the same best run is not sent twice")
 	# A best run read back from a save file holds floats; the integer columns refuse "10.0".
 	var from_file: Variant = JSON.parse_string('{"waves_cleared": 10, "run_elapsed_ms": 149000, "run_seed": 42}')
+	from_file["game_version"] = GameConfig.game_version
 	SaveManager.get_section(SaveManager.PROFILE)["best_run"] = from_file
 	_auth._best_sent.clear()
 	_auth._on_score_session_changed(true)

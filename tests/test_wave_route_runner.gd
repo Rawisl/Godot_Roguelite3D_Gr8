@@ -11,7 +11,7 @@ extends Node
 
 const LEVEL_SCENE: PackedScene = preload("res://levels/arena/arena_level.tscn")
 const INDICATORS_SCENE: PackedScene = preload("res://ui/hud/parts/offscreen_indicators.tscn")
-const SCRIPTED_WAVE := 5
+const SCRIPTED_WAVE := 3
 const ENDLESS_WAVE := 31
 
 var passes: int = 0
@@ -118,6 +118,13 @@ func test_scripted_wave() -> void:
 	print("\n[GROUP 2] A scripted wave: one route, one triangle")
 	await _start_wave(SCRIPTED_WAVE)
 	assert_true(_waves.get_wave_zones(SCRIPTED_WAVE).size() == 1, "wave %d uses one spawn zone" % SCRIPTED_WAVE)
+	var multi_ok := true
+	for w in range(_waves.scale_config.multi_lane_from_wave, GameConfig.victory_wave + 1):
+		var n := _waves.get_wave_zones(w).size()
+		if (_waves.is_boss_wave(w) and n != 1) or (not _waves.is_boss_wave(w) and n < 2):
+			multi_ok = false
+			printerr("Wave %d uses %d zones" % [w, n])
+	assert_true(multi_ok, "from multi_lane_from_wave every normal wave uses at least 2 zones, boss waves one")
 	assert_true(_route.visible and _route.route_count() == 1, "one route shows when the wave starts")
 	assert_true(_routes_match(SCRIPTED_WAVE), "the route runs from the wave's zone to the gate")
 	assert_true(_indicators.spawn_arrow_count() == 1, "one red triangle points at the zone off screen")
