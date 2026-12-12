@@ -3,10 +3,8 @@
 [ext_resource type="Script" uid="uid://bt1ys01cdjyws" path="res://ui/hud/parts/boss_bar.gd" id="1_8sfhq"]
 [ext_resource type="Resource" uid="uid://dmtjvtt64ofto" path="res://data/bosses/bulwark_boss.tres" id="2_blwk"]
 [ext_resource type="Resource" uid="uid://d4bsu15pbr3do" path="res://data/bosses/skeletal_centipede_boss.tres" id="2_cent"]
+[ext_resource type="Resource" uid="uid://1ky3kjn7uot2" path="res://data/bosses/necromancer_boss.tres" id="2_necro"]
 [ext_resource type="Script" uid="uid://bhfhlrn5orfb" path="res://common/boss_data.gd" id="5_bdata"]
-
-
-[sub_resource type="StyleBoxEmpty" id="transparent"]
 
 [sub_resource type="StyleBoxFlat" id="calm"]
 bg_color = Color(0.051, 0.0588, 0.0745, 0.92)
@@ -27,12 +25,14 @@ border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
 border_color = Color(0.62, 0.11, 0.14, 1)
-shadow_color = Color(0.9, 0.16, 0.18, 0.55)
-shadow_size = 8
 corner_radius_top_left = 10
 corner_radius_top_right = 10
 corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
+shadow_color = Color(0.9, 0.16, 0.18, 0.55)
+shadow_size = 8
+
+[sub_resource type="StyleBoxEmpty" id="transparent"]
 
 [sub_resource type="StyleBoxFlat" id="core"]
 bg_color = Color(0.7843, 0.1569, 0.1804, 1)
@@ -57,11 +57,11 @@ offset_right = 1127.0
 offset_bottom = 53.0
 mouse_filter = 2
 script = ExtResource("1_8sfhq")
-bosses = Array[ExtResource("5_bdata")]([ExtResource("2_blwk"), ExtResource("2_cent")])
+bosses = Array[ExtResource("5_bdata")]([ExtResource("2_blwk"), ExtResource("2_cent"), ExtResource("2_necro")])
 calm_style = SubResource("calm")
 enraged_style = SubResource("enraged")
 
-[node name="Frame" type="Panel" parent="."]
+[node name="Frame" type="Panel" parent="." unique_id=441328569]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 77.0
@@ -71,7 +71,7 @@ offset_bottom = 37.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("calm")
 
-[node name="Window" type="Control" parent="Frame"]
+[node name="Window" type="Control" parent="Frame" unique_id=533568187]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -85,7 +85,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Bars" type="Control" parent="Frame/Window"]
+[node name="Bars" type="Control" parent="Frame/Window" unique_id=1168728786]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -95,7 +95,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="CoreBar" type="ProgressBar" parent="Frame/Window/Bars"]
+[node name="CoreBar" type="ProgressBar" parent="Frame/Window/Bars" unique_id=1282058100]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -108,7 +108,7 @@ theme_override_styles/background = SubResource("transparent")
 theme_override_styles/fill = SubResource("core")
 show_percentage = false
 
-[node name="ArmorBar" type="ProgressBar" parent="Frame/Window/Bars"]
+[node name="ArmorBar" type="ProgressBar" parent="Frame/Window/Bars" unique_id=702066799]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -121,7 +121,7 @@ theme_override_styles/background = SubResource("transparent")
 theme_override_styles/fill = SubResource("armor")
 show_percentage = false
 
-[node name="LayerTag" type="Label" parent="Frame/Window/Bars"]
+[node name="LayerTag" type="Label" parent="Frame/Window/Bars" unique_id=1472757479]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
@@ -133,7 +133,6 @@ offset_left = -64.0
 offset_right = -28.0
 grow_horizontal = 0
 grow_vertical = 2
-mouse_filter = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0.05, 0.05, 0.06, 1)
 theme_override_constants/outline_size = 3
@@ -141,7 +140,7 @@ theme_override_font_sizes/font_size = 11
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="NameRow" type="HBoxContainer" parent="."]
+[node name="NameRow" type="HBoxContainer" parent="." unique_id=956346967]
 layout_mode = 0
 offset_left = 96.0
 offset_top = -20.0
@@ -150,15 +149,15 @@ offset_bottom = 10.0
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="BossName" type="Label" parent="NameRow"]
-layout_mode = 2
+[node name="BossName" type="Label" parent="NameRow" unique_id=1132990702]
 unique_name_in_owner = true
+layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 22
 
-[node name="ResistRow" type="HBoxContainer" parent="NameRow"]
+[node name="ResistRow" type="HBoxContainer" parent="NameRow" unique_id=131279170]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4

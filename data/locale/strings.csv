@@ -1511,3 +1511,5 @@ tutorial.lesson.fortress.why,Thành hết máu là thua cả ván. Cáo hết m�
 tutorial.lesson.fortress.how,"Khi máu thành tụt, bấm {repair} để sửa thành bằng Mithril. Bấm {potion} để uống bình máu, bấm {scroll} để đọc cuộn giấy và dịch chuyển về thành."
 phone.tutorial.lesson.fortress.how,"Khi máu thành tụt, chạm nút sửa thành để sửa bằng Mithril. Chạm bình máu cạnh khung nhân vật để hồi máu, chạm cuộn giấy để dịch chuyển về thành."
 tutorial.lesson.fortress.done,"sửa thành, uống bình máu và dùng cuộn giấy"
+hud.wave_hidden,WAVE ???
+enemy.necromancer,Necromancer

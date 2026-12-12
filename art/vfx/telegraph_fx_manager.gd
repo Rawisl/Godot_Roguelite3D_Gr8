@@ -63,7 +63,8 @@ func _on_melee_telegraph_started(_kind: StringName, origin: Vector3, forward: Ve
 func _add_shape(shape: int, pos: Vector3, forward: Vector3, radius: float, half_arc: float, width: float,
 		duration: float) -> void:
 	var plane := PlaneMesh.new()
-	plane.size = Vector2.ONE * 2.0 * (radius + ring_margin)
+	# A box wider than it is long needs the plane to cover its half width too, or its sides are cut off.
+	plane.size = Vector2.ONE * 2.0 * (maxf(radius, width * 0.5) + ring_margin)
 	var mesh := MeshInstance3D.new()
 	mesh.name = "Telegraph"
 	mesh.mesh = plane

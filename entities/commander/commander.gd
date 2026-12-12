@@ -153,6 +153,9 @@ var is_dead: bool = false
 
 var _knockback_velocity: Vector3 = Vector3.ZERO
 var _knockback_decay: float = 0.0
+## A boss's vortex pull: added to the run velocity like a push, but it never locks the controls.
+var _pull_velocity: Vector3 = Vector3.ZERO
+var _pull_decay: float = 0.0
 # True if knockback was applied to velocity during this physics frame
 var _was_pushed: bool = false
 var _hit_reaction_timer: float = 0.0
@@ -502,6 +505,7 @@ func drop_actions() -> void:
 	_cmd_input.discard()
 	_knockback_velocity = Vector3.ZERO
 	_knockback_decay = 0.0
+	_pull_velocity = Vector3.ZERO
 	_hit_reaction_timer = 0.0
 	_post_action_timer = 0.0
 	_post_action_facing_dir = Vector3.ZERO
@@ -673,6 +677,10 @@ func _physics_process(delta: float) -> void:
 	else:
 		_update_movement(camera, delta)
 
+	if not _pull_velocity.is_zero_approx():
+		velocity.x += _pull_velocity.x
+		velocity.z += _pull_velocity.z
+		_pull_velocity = _pull_velocity.move_toward(Vector3.ZERO, _pull_decay * delta)
 	_was_pushed = false
 	if not _knockback_velocity.is_zero_approx():
 		_was_pushed = true
@@ -2178,6 +2186,31 @@ func guard_skill(seconds: float, taken: float) -> void:
 
 func end_skill_guard() -> void:
 	_skill_guard_left = 0.0
+
+
+## Pulls the commander toward a point (a boss's vortex): a velocity that fades out over duration on
+## top of its own run, so it can still walk and act; its run speed is not changed. A dodge, a cast
+## iframe or the town ignore it.
+func apply_pull(toward: Vector3, speed: float, duration: float) -> void:
+	if is_dodging or _cast_iframe:
+		return
+	_set_pull(toward, speed, duration)
+
+
+## A pull a dodge or a cast iframe cannot escape (a boss's full vortex).
+func apply_strong_pull(toward: Vector3, speed: float, duration: float) -> void:
+	_set_pull(toward, speed, duration)
+
+
+func _set_pull(toward: Vector3, speed: float, duration: float) -> void:
+	if is_dead or is_untouchable():
+		return
+	var dir := toward - global_position
+	dir.y = 0.0
+	if dir.length_squared() < 0.01:
+		return
+	_pull_velocity = dir.normalized() * speed
+	_pull_decay = speed / maxf(0.05, duration)
 
 
 func take_damage(damage_input: Variant) -> void:

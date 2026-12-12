@@ -797,3 +797,24 @@ Thẻ bài học dùng lại `status_plate` (`#3F342C`), viền vàng `#C99A3D` 
 | Tên | Hex | Dùng cho | Chỗ chỉnh |
 | --- | --- | --- | --- |
 | stall_tap_ring | `#FFC83D` (dùng lại `gold`), quầng trong 22% | Vòng vàng nằm dưới đất quanh cửa hàng / lò rèn khi đứng đủ gần trên điện thoại, cứ nở ra rồi thu lại (nhịp 3.4), báo là chạm vào sạp để mở | `ui/hud/parts/town_markers.gd` (`TAP_RING_SHADER`, `TAP_RING_MARGIN`) |
+
+## Boss ẩn Necromancer (WAVE ???)
+
+Tông tím than của pháp sư, không dùng đỏ cảnh báo của boss cũ (trừ chữ WAVE ??? và lớp nhiễu sóng, cố ý báo động). Vùng cảnh báo nguy hiểm của mọi chiêu dùng chung telegraph đỏ của game (`art/materials/telegraph_ring.tres`), không có màu riêng. Mọi màu chỉnh trong `.tres`; các node phép tự dựng mesh bằng code và nạp material qua `@export` của `entities/enemy/necromancer/necromancer.gd`.
+
+| Tên | Hex | Dùng cho | Chỗ chỉnh |
+| --- | --- | --- | --- |
+| necro_beam_fire | `#AD6BFF` (glow_color của shader laser trụ Hazard) | Trụ sáng của laser gậy và laser lớn, bắn ngang và dài dần ra, kèm quả cầu nổ ở gốc | `art/materials/necro_beam_fire.tres` |
+| necro_telegraph | `#8C1ACC` độ đục 0,28 | Vòng dội lan ra khi cột laser chạm đất | `art/materials/necro_telegraph.tres` |
+| necro_rock | `#401F59`, phát sáng `#E65926` | Thiên thạch rơi | `art/materials/necro_rock.tres` |
+| necro_star | `#D9BFFF`, phát sáng ×4 | Quả cầu lớn trên đầu boss và các tiểu cầu đuổi | `art/materials/necro_star.tres` |
+| necro_shield | `#7340F2` độ đục 0,35 | Quả cầu khiên bọc quanh boss | `art/materials/necro_shield.tres` |
+| necro_black_hole | `#0D0014` độ đục 0,85, phát sáng `#590D80` | Hố đen, vòng từ trường, cổng đĩa đứng của thiên thạch | `art/materials/necro_black_hole.tres` |
+| necro_column | `#D19EFF` độ đục 0,85, phát sáng ×3,5 | Cột laser rơi khi boss sang phase 2 | `art/materials/necro_column.tres` |
+| necro_wave | `#B07AFF` độ đục 0,75 | Các vòng sóng nổ lan ra trên mặt đất khi khiên cuối (50% máu phase 2) hết | `art/materials/necro_wave.tres` |
+| necro_cloud | `#8C52E6` độ đục 0,8 nhân texture nhiễu mây, phát sáng `#662EBF` | Các lớp mây của đòn đám mây độc (cao 4 m) và giọt độc rơi | `art/materials/necro_cloud.tres` |
+| necro_poison_trail | texture nhiễu `#6B2ECC` → `#D19EFF`, độ đục 0,78, phát sáng `#7333D9` | Vệt độc gộp một mesh dưới đường mây đi | `art/materials/necro_poison_trail.tres` |
+| necro_poison_smoke | `#9961F2` độ đục 0,35 | Khói tím bốc lên từ vệt độc | `art/materials/necro_poison_smoke.tres` |
+| necro_phantom | `#8C59FF` độ đục 0,55, phát sáng `#7340F2` | Ảo ảnh Centipede và Bulwark (độ đục nhân theo mờ dần) | `art/materials/necro_phantom.tres` |
+| hidden_wave_text | `#D91F1F` | Chữ WAVE ??? | `ui/hud/parts/wave_counter.gd` (`hidden_wave_color`) |
+| screen_glitch_tint | `#D9141A` | Lớp nhiễu sóng toàn màn hình | `art/materials/screen_glitch.tres` (`tint`) |

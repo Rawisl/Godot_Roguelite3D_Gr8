@@ -57,6 +57,8 @@ var _rolled_chance: float = 0.0
 var _rolled_on: bool = false
 var _fallen_wave: int = 0
 var _watched_boss: BossEnemy
+## The hidden boss after the wave 30 victory never pulls the commander into the room.
+var _hidden_fight: bool = false
 var _next_fortress_alert := 0.0
 
 var _active := false
@@ -81,6 +83,8 @@ func _ready() -> void:
 	EventBus.run_ended.connect(_on_run_ended)
 	EventBus.fortress_hp_changed.connect(_on_fortress_hp_changed)
 	EventBus.boss_spawned.connect(_on_boss_spawned)
+	EventBus.hidden_wave_started.connect(_on_hidden_wave_started)
+	EventBus.hidden_wave_ended.connect(_on_hidden_wave_ended)
 
 
 func _exit_tree() -> void:
@@ -215,6 +219,8 @@ func _wave_rng(wave: int, stream: String) -> RandomNumberGenerator:
 
 func _on_boss_spawned() -> void:
 	_unwatch_boss()
+	if _hidden_fight:
+		return
 	var boss := _wave_boss()
 	if boss == null:
 		return
@@ -584,3 +590,12 @@ func _room() -> HazardRoom:
 
 func _run_state() -> RunState:
 	return get_tree().get_first_node_in_group(&"run_state") as RunState
+
+
+func _on_hidden_wave_started(_glitch_time: float) -> void:
+	_hidden_fight = true
+	_unwatch_boss()
+
+
+func _on_hidden_wave_ended() -> void:
+	_hidden_fight = false

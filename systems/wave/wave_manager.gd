@@ -72,6 +72,13 @@ var _stream_rng: RandomNumberGenerator = null
 	&"bulwark": preload("res://entities/enemy/bulwark.tscn"),
 	&"skeletal_centipede": preload("res://entities/enemy/skeletal_centipede.tscn"),
 }
+## The hidden boss that comes after the wave 30 victory (WAVE ???). Not in boss_scenes, so no
+## WaveScript row or endless wave sends it. An empty hidden_boss_id keeps the old flow: the
+## victory screen of wave 30 is the real one and PREP follows.
+@export var hidden_boss_id: StringName = &"necromancer"
+@export var hidden_boss_scene: PackedScene = preload("res://entities/enemy/necromancer/necromancer.tscn")
+## Game seconds of the screen glitch between the fake victory and the hidden boss's intro.
+@export var hidden_glitch_time: float = 1.5
 @export var scale_config: ScaleConfig = preload("res://data/config/scale_config.tres")
 @export var wave_table: WaveTable = preload("res://data/waves/wave_table.tres")
 ## Units, spawn duration and scale of waves 1 to victory_wave.
@@ -92,6 +99,11 @@ const FALLBACK_ENEMY_ID := &"grunt"
 
 ## What wave_timer counts down to the next wave; NONE during a boss wave.
 enum Clock { NONE, OPENING, WAVE, POST_BOSS }
+## Steps of the hidden boss fight after the wave 30 victory: the fake victory screen, the glitch,
+## the fight, and done (the real victory has been announced).
+enum HiddenWave { NONE, FAKE_VICTORY, GLITCH, FIGHT, DONE }
+var hidden_wave: HiddenWave = HiddenWave.NONE
+var _hidden_glitch_left: float = 0.0
 
 ## Slack for the float error of summed frame times.
 const TIME_EPSILON := 0.0001
@@ -245,6 +257,8 @@ func _ready() -> void:
 	_setup_boss_timer()
 	_setup_hazard_trial()
 	EventBus.victory_continue_requested.connect(_on_victory_continue_requested)
+	EventBus.hidden_victory_closed.connect(_on_hidden_victory_closed)
+	EventBus.boss_summon_requested.connect(_on_boss_summon_requested)
 	TimeManager.boss_intro_finished.connect(_on_boss_intro_finished)
 	_setup_container.call_deferred()
 	_fallback_waves_cleared = maxi(0, current_wave - 1)
@@ -271,6 +285,10 @@ func _exit_tree() -> void:
 		EventBus.boss_enraged.disconnect(_on_boss_enraged)
 	if EventBus.victory_continue_requested.is_connected(_on_victory_continue_requested):
 		EventBus.victory_continue_requested.disconnect(_on_victory_continue_requested)
+	if EventBus.hidden_victory_closed.is_connected(_on_hidden_victory_closed):
+		EventBus.hidden_victory_closed.disconnect(_on_hidden_victory_closed)
+	if EventBus.boss_summon_requested.is_connected(_on_boss_summon_requested):
+		EventBus.boss_summon_requested.disconnect(_on_boss_summon_requested)
 
 
 func _on_boss_defeated() -> void:
@@ -838,7 +856,7 @@ func _is_tutorial_locked() -> bool:
 
 
 func _can_call_next_wave() -> bool:
-	if _waiting_victory_continue:
+	if _waiting_victory_continue or is_hidden_wave_active():
 		return false
 	if not wave_clock_enabled:
 		return wave_state == Enums.WaveState.PREP
@@ -1126,6 +1144,8 @@ func _unit_entry(enemy_id: StringName) -> Dictionary:
 ## boss of boss_scenes on a scripted wave, the id of boss_data otherwise.
 func get_boss_id(w: int = -1) -> StringName:
 	var wave_num: int = current_wave if w < 0 else w
+	if _hidden_boss_out() and wave_num == GameConfig.victory_wave:
+		return hidden_boss_id
 	if wave_num > GameConfig.victory_wave and is_boss_wave(wave_num):
 		return _endless_boss_id(wave_num)
 	if is_scripted_wave(wave_num):
@@ -1138,6 +1158,9 @@ func get_boss_id(w: int = -1) -> StringName:
 
 ## Scene of the boss wave w sends (current_wave when w < 0), bulwark_scene when boss_scenes has none.
 func get_boss_scene(w: int = -1) -> PackedScene:
+	var wave_num: int = current_wave if w < 0 else w
+	if _hidden_boss_out() and wave_num == GameConfig.victory_wave:
+		return hidden_boss_scene
 	var scene: PackedScene = boss_scenes.get(get_boss_id(w))
 	return scene if scene != null else bulwark_scene
 
@@ -1571,6 +1594,8 @@ func get_wave_plan(wave_num: int = -1) -> Dictionary:
 func _physics_process(delta: float) -> void:
 	# The wave clock and the spawner are arena time: slow while the fight runs in the Hazard room.
 	delta *= TimeManager.arena_scale
+	if hidden_wave == HiddenWave.GLITCH:
+		_tick_hidden_glitch(delta)
 	match wave_state:
 		Enums.WaveState.PREP:
 			_tick_clock(delta)
@@ -1930,8 +1955,17 @@ func _finish_wave_clear() -> void:
 	if not map_clean:
 		return
 
-	_enter_prep(cleared, prep_gain)
 	var won: bool = cleared_before < GameConfig.victory_wave and cleared >= GameConfig.victory_wave
+	if won and _hidden_wave_ahead():
+		_begin_fake_victory()
+		return
+	if hidden_wave == HiddenWave.FIGHT:
+		if _boss_defeated_this_wave:
+			_finish_hidden_wave()
+		return
+	if is_hidden_wave_active():
+		return
+	_enter_prep(cleared, prep_gain)
 	if won and not _victory_handled:
 		_announce_victory()
 
@@ -1943,7 +1977,8 @@ func _clear_wave(wave_num: int, _latest: int) -> void:
 	_stragglers.erase(wave_num)
 
 	var rs := _get_run_state()
-	if rs != null and wave_num == GameConfig.victory_wave:
+	# With a hidden boss to come, the run is only won once it falls (_finish_hidden_wave).
+	if rs != null and wave_num == GameConfig.victory_wave and not _hidden_wave_ahead():
 		rs.victory_reached = true
 
 	EventBus.wave_cleared.emit(wave_num)
@@ -2037,3 +2072,90 @@ func _get_run_state() -> RunState:
 	if not is_inside_tree():
 		return null
 	return get_tree().get_first_node_in_group(&"run_state") as RunState
+
+
+#region Hidden boss (WAVE ???)
+func _hidden_wave_enabled() -> bool:
+	return hidden_boss_id != &"" and hidden_boss_scene != null
+
+
+## True while the wave 30 victory still has the hidden boss after it.
+func _hidden_wave_ahead() -> bool:
+	return _hidden_wave_enabled() and hidden_wave == HiddenWave.NONE
+
+
+## From the fake victory to the real one: no next wave, no PREP.
+func is_hidden_wave_active() -> bool:
+	return hidden_wave == HiddenWave.FAKE_VICTORY or hidden_wave == HiddenWave.GLITCH or hidden_wave == HiddenWave.FIGHT
+
+
+func _hidden_boss_out() -> bool:
+	return hidden_wave == HiddenWave.GLITCH or hidden_wave == HiddenWave.FIGHT
+
+
+## The wave 30 victory screen shows as usual, but it is not the win: nothing is recorded yet.
+func _begin_fake_victory() -> void:
+	hidden_wave = HiddenWave.FAKE_VICTORY
+	_refresh_next_wave_available()
+	EventBus.hidden_victory_shown.emit(GameState.run_snapshot())
+	if not enable_victory_screen:
+		_on_hidden_victory_closed()
+
+
+## The fake victory screen closed: the screen glitches, the wave reads WAVE ???, the boss comes.
+func _on_hidden_victory_closed() -> void:
+	if hidden_wave != HiddenWave.FAKE_VICTORY:
+		return
+	hidden_wave = HiddenWave.GLITCH
+	_hidden_glitch_left = hidden_glitch_time
+	EventBus.hidden_wave_started.emit(hidden_glitch_time)
+	if _hidden_glitch_left <= 0.0:
+		_start_hidden_fight()
+
+
+func _tick_hidden_glitch(delta: float) -> void:
+	_hidden_glitch_left -= delta
+	if _hidden_glitch_left <= 0.0:
+		_start_hidden_fight()
+
+
+## The hidden boss's intro, then the fight. No Enrage timer and no escorts: only its summons.
+func _start_hidden_fight() -> void:
+	if hidden_wave != HiddenWave.GLITCH:
+		return
+	hidden_wave = HiddenWave.FIGHT
+	_boss_defeated_this_wave = false
+	_boss_enraged_this_wave = false
+	start_boss_intro()
+	_spawn_boss(current_wave)
+	EventBus.enemy_count_changed.emit(enemies_alive, _queued_count(), total_wave_enemies)
+
+
+## The hidden boss fell and the map is clean: this is the real victory, then PREP and wave 31.
+func _finish_hidden_wave() -> void:
+	hidden_wave = HiddenWave.DONE
+	var rs := _get_run_state()
+	if rs != null:
+		rs.victory_reached = true
+	EventBus.hidden_wave_ended.emit()
+	_enter_prep(waves_cleared, 0)
+	if not _victory_handled:
+		_announce_victory()
+
+
+## Units the hidden boss summons, spawned where it asks. Ignored outside its fight.
+func _on_boss_summon_requested(enemy_ids: Array[StringName], positions: Array[Vector3]) -> void:
+	if hidden_wave != HiddenWave.FIGHT:
+		return
+	for i in enemy_ids.size():
+		var scene := get_enemy_scene(enemy_ids[i])
+		if scene == null:
+			continue
+		var enemy := scene.instantiate() as Enemy
+		if enemy == null:
+			continue
+		enemy.add_to_group(&"necro_summon")
+		var at: Vector3 = positions[i] if i < positions.size() else spawn_point
+		total_wave_enemies += 1
+		_place_spawned_unit(enemy, at, current_wave)
+#endregion

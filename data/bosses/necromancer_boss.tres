@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="NecromancerBossData" format=3 uid="uid://1ky3kjn7uot2"]
+
+[ext_resource type="Script" uid="uid://cj4vyexgjqmyn" path="res://common/necromancer_boss_data.gd" id="1_data"]
+[ext_resource type="Script" uid="uid://dxo37ml7i4uxu" path="res://common/hurt_part.gd" id="1_wbh20"]
+
+[resource]
+script = ExtResource("1_data")
+staff_laser_damage = 12
+meteor_damage = 15
+star_damage = 6
+teleport_blast_damage = 12
+combo_light_damage = 4
+combo_heavy_damage = 14
+phantom_spit_damage = 10
+slam_small_damage = 14
+slam_large_damage = 20
+last_stand_blast_damage = 40
+revive_column_damage = 5
+armor_hp = 0
+core_hp = 1400
+boss_timer = 0.0
+triple_stomp_radius_mults = PackedFloat32Array(1, 1.5, 2.2)
+triple_stomp_screen_shakes = PackedFloat32Array(0.5, 0.8, 1.2)
+triple_stomp_damage_mults = PackedFloat32Array(0.5, 0.5, 0.75)
+id = &"necromancer"
+display_name_key = "enemy.necromancer"
+base_hp = 2100
+attack_interval = 3.0
+attack_range = 12.0
+move_speed = 3.0
+anim_walk = &"move/Walking_A"
+knockback_immune = true
+aggro_range = 30.0
+agent_radius = 0.8
+target_rules = Array[StringName]([&"PLAYER"])
+xp_value = 30

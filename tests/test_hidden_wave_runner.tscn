@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://cftku5jjby3br"]
+
+[ext_resource type="Script" uid="uid://opborqkm4yy8" path="res://tests/test_hidden_wave_runner.gd" id="1_runner"]
+
+[node name="TestHiddenWaveRunner" type="Node" unique_id=859018264]
+script = ExtResource("1_runner")
