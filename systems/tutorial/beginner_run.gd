@@ -5,7 +5,7 @@ extends Node
 ## the real waves with a thinner boss, and the steps of BeginnerSteps teach the game while they are
 ## played. Clearing the last guided wave marks the account (SaveManager.mark_beginner_done); the run then goes on as the real one.
 ## A step is done when the game shows it is, however the player got there, so one done early is
-## passed at once. Skipping drops the guide for this run; the last guided wave still has to be cleared.
+## passed at once. The guide cannot be skipped.
 ## The lessons that wait for something to happen (BeginnerSteps.LATE_LESSONS) come once per account:
 ## one the beginner run never came to stays open, and shows up in a later run when its time comes.
 
@@ -38,10 +38,10 @@ const SEEN_KEY := "beginner/%s"
 var step: StringName = BeginnerSteps.OFF
 var overlay: StringName = BeginnerSteps.OFF
 
-## The guided waves are over: they ran to their end, were skipped, or the account is past them. Only
+## The guided waves are over: they ran to their end, or the account is past them. Only
 ## the late lessons are left.
 var _is_over := false
-## Skipped, or the run ended: no late lesson comes either.
+## The run ended: no late lesson comes either.
 var _is_gone := false
 ## The step a lesson in the fight goes back to.
 var _back: StringName = BeginnerSteps.OFF
@@ -226,22 +226,6 @@ static func notice_swap_shut(tree: SceneTree) -> void:
 static func holds_swap(tree: SceneTree) -> bool:
 	var run := find(tree)
 	return run != null and run.step == BeginnerSteps.SWAP_CANCEL
-
-
-## Drops the guide where it stands and lets the wave clock go on from here.
-func skip() -> void:
-	if not is_active():
-		return
-	var was_held := wave_manager.clock_held
-	_stop()
-	if not was_held or wave_manager.wave_state != Enums.WaveState.PREP:
-		return
-	var seconds := GameConfig.post_boss_prep
-	if wave_manager.waves_cleared == 0:
-		seconds = GameConfig.opening_countdown
-	elif wave_manager.waves_cleared >= data.last_wave:
-		seconds = data.free_time_after_repair
-	wave_manager.restart_prep_clock(seconds)
 
 
 ## Runs before the HUD and the commander read the key, so a held back key never reaches them.
@@ -771,7 +755,7 @@ func notice_character_read() -> void:
 	_character_read = true
 
 
-## Skipped, or the run ended: nothing more comes in this run.
+## The run ended: nothing more comes in it.
 func _stop() -> void:
 	set_process(false)
 	_is_gone = true

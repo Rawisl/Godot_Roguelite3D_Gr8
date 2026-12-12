@@ -2,7 +2,7 @@ extends Node
 
 ## The beginner run played in the real run scene: every step in order, what holds and what is let
 ## go, the money it never runs out of, the siege, the waves, the boss weapon, the first fall, the
-## skip and the save. The steps are done through the same calls the keys and the HUD make.
+## menu and the save. The steps are done through the same calls the keys and the HUD make.
 
 const MAIN: PackedScene = preload("res://main.tscn")
 const S := preload("res://systems/tutorial/beginner_steps.gd")
@@ -87,7 +87,6 @@ func _ready() -> void:
 	await test_every_click_step_has_a_place()
 	await test_light_comes_in_turns()
 	await test_hint_card()
-	await test_skip_everywhere()
 	await test_run_ends_during_the_siege()
 	await test_menu_for_a_new_account()
 
@@ -866,7 +865,7 @@ func _wave_six() -> Array:
 func test_wave_six_is_real() -> void:
 	print("\n[CASE] test_wave_six_is_real")
 	await _open()
-	_run.skip()
+	_run._stop()
 	_wm.set_physics_process(false)
 	_wm.waves_cleared = 5
 	_wm.current_wave = 6
@@ -1115,7 +1114,7 @@ func test_one_lesson_at_a_time() -> void:
 #endregion
 
 
-#region HUD, skip and menu
+#region HUD and menu
 func test_every_step_has_text() -> void:
 	print("\n[CASE] test_every_step_has_text")
 	var missing: Array[String] = []
@@ -1185,47 +1184,8 @@ func test_hint_card() -> void:
 	assert_true(hint._action.text == tr(&"beginner.leave_town.action"), "It follows the steps")
 	await _play_to(S.FREE)
 	assert_true(not hint.visible, "It goes while the player is on their own")
-	hint._skip.pressed.emit()
-	await _frames(2)
-	assert_true(ScreenManager.has_dialog() and TimeManager.is_paused, "Skip asks first, with the game paused")
-	ScreenManager.close_top_dialog()
-	await _frames(3)
-	assert_true(_run.is_active() and not TimeManager.is_paused, "No keeps the guide")
+	assert_true(not hint._skip.visible and lesson_hint._skip.visible, "It cannot be skipped, the lessons still can")
 	await _close()
-
-
-func test_skip_everywhere() -> void:
-	print("\n[CASE] test_skip_everywhere")
-	var left: Array[String] = []
-	for step in S.ORDER:
-		# After the boss takes a whole run of its own; the rest is enough to show it.
-		if step == S.WHEEL_SWAP:
-			break
-		await _open()
-		await _play_to(step)
-		_run.skip()
-		await _frames(3)
-		var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
-		var health: HealthComponent = _hero.health
-		var rest := {
-			"keys": S.HELD.any(func(action: StringName) -> bool: return BeginnerRun.holds(get_tree(), action)),
-			"clicks": _run.holds_clicks(),
-			"camera": rig._spot.is_finite(),
-			"health": health.min_hp != 0 or health.max_hit != 0 or _run.stage.fortress().health.min_hp != 0,
-			"siege": _enemies().any(func(unit: Enemy) -> bool: return unit.besieging),
-			"cards": _run.stage.rewards().guided_left() > 0,
-			"frozen": not _run.stage._frozen.is_empty(),
-			"build": not _run.stage.builds().guided_build.is_empty(),
-			"clock": _wm.clock_held,
-			"gate": _hero.town_state.gate_held,
-			"done": RunLoader.beginner_done(),
-			"no clock": _wm.wave_state == Enums.WaveState.PREP and _wm.wave_timer <= 0.0,
-		}
-		for name: String in rest:
-			if rest[name]:
-				left.append("%s: %s" % [step, name])
-		await _close()
-	assert_true(left.is_empty(), "A skip leaves nothing held %s" % [left])
 
 
 func test_run_ends_during_the_siege() -> void:

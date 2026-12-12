@@ -2,9 +2,7 @@ class_name BeginnerHint
 extends TutorialHint
 ## The hint card of the beginner run: the look of the lessons' card, with the texts and keys of
 ## BeginnerSteps and one segment per chapter. Around the first fall it shows that instead of the
-## step. Skip asks first, with the fight paused.
-
-const CONFIRM_SCENE := preload("res://ui/screens/wood_confirm.tscn")
+## step. It has no Skip button.
 
 ## Keys under each step, as TutorialHint.STEP_KEYS.
 const KEYS := {
@@ -58,11 +56,10 @@ func _ready() -> void:
 		_service.step_changed.disconnect(show_step)
 		_service.reminded.disconnect(_on_reminded)
 		_service = null
-	_skip.text = tr(&"beginner.skip")
+	_skip.hide()
 	_run = get_tree().get_first_node_in_group(BeginnerRun.GROUP) as BeginnerRun
 	if _run == null:
 		return
-	_skip.pressed.connect(_ask_skip)
 	_run.step_changed.connect(_refresh.unbind(1))
 	_run.overlay_changed.connect(_refresh.unbind(1))
 	_refresh()
@@ -113,13 +110,3 @@ func _process(_delta: float) -> void:
 	for panel in stall_panels:
 		if visible and panel.visible:
 			_clear_stall(panel)
-
-
-func _ask_skip() -> void:
-	var dialog := CONFIRM_SCENE.instantiate() as WoodConfirm
-	if not ScreenManager.open_dialog(dialog):
-		return
-	TimeManager.request_pause(TimeManager.REASON_GUIDE)
-	dialog.setup(&"beginner.skip_title", &"beginner.skip_body_late" if _run.is_late() else &"beginner.skip_body", &"beginner.skip_yes", &"beginner.skip_no")
-	dialog.confirmed.connect(_run.skip)
-	dialog.tree_exited.connect(TimeManager.release_pause.bind(TimeManager.REASON_GUIDE))

@@ -1516,12 +1516,6 @@ phone.tutorial.lesson.fortress.how,"Khi máu thành tụt, chạm nút sửa th�
 tutorial.lesson.fortress.done,"sửa thành, uống bình máu và dùng cuộn giấy"
 beginner.title,Trận đầu tiên
 beginner.title_late,Hướng dẫn
-beginner.skip,Bỏ qua
-beginner.skip_title,Bỏ qua hướng dẫn?
-beginner.skip_body,Trận vẫn chạy tiếp nhưng không còn chỉ dẫn.\nChưa qua đợt 5 thì lần sau sẽ được hướng dẫn lại.
-beginner.skip_body_late,Trận vẫn chạy tiếp nhưng không còn chỉ dẫn.
-beginner.skip_yes,Bỏ qua
-beginner.skip_no,Học tiếp
 beginner.key.leave,Ra khỏi thành
 beginner.key.pick_buff,Chọn một buff
 beginner.move.action,Đi lại trong thành

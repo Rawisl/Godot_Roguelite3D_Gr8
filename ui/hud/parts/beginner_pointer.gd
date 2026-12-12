@@ -6,7 +6,7 @@ extends TutorialSpotlight
 ## frame_pause while the step is not done. No hand points: an arrow round the commander leads to the
 ## gate or the repair circle, and the Buy buttons still needed get an arrow each.
 ## While a step holds the clicks (BeginnerRun.holds_clicks) only the lit things take them; the hint
-## card lies above this and keeps its Skip button. Phones take every touch, the touch controls live
+## card lies above this. Phones take every touch, the touch controls live
 ## outside: there the build service and the cards refuse what the step does not ask for.
 
 ## The shader takes this many points and shapes at most.
