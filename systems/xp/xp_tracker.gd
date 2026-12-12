@@ -99,14 +99,23 @@ func _on_run_started() -> void:
 	_emit_xp_changed.call_deferred()
 
 
-## The "start level" meta item: the run begins at that level, and level_up goes out once so the
-## commander takes its stats.
+## The "start level" meta item: the run begins at that level.
 func _apply_start_level() -> void:
 	var run_state := get_tree().get_first_node_in_group(&"run_state") as RunState
 	if run_state == null or run_state.get_start_level() <= 0:
 		return
 	commander_level = mini(run_state.get_start_level(), level_cap)
-	EventBus.level_up.emit.call_deferred(commander_level, pending_picks)
+	_announce_start_level.call_deferred()
+
+
+## level_up goes out once so the commander takes its stats. A level up only raises the max HP, and
+## the run filled the commander at level 0, so the gained HP is filled here.
+func _announce_start_level() -> void:
+	EventBus.level_up.emit(commander_level, pending_picks)
+	var commander := get_tree().get_first_node_in_group(&"commander")
+	var health := commander.get(&"health") as HealthComponent if commander != null else null
+	if health != null:
+		health.heal_fractional(health.max_hp)
 
 
 func reset(publish_state: bool = true) -> void:
