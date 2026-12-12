@@ -3,7 +3,7 @@ extends Node
 ## Poise and the melee rhythm (docs: poise of the units and the melee rhythm): sword hits take
 ## poise, a broken unit is pushed by every sword hit for enemy_poise_break_time, bosses never
 ## break, the third combo hit no longer pushes, the commander steps on each swing and recovers
-## after the third hit, and only a knockback cuts its swing short.
+## after the seventh hit, and only a knockback cuts its swing short.
 
 const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
 const BRUTE_SCENE: PackedScene = preload("res://entities/enemy/brute.tscn")
@@ -207,17 +207,17 @@ func test_sword_takes_poise_and_hit3_no_longer_pushes() -> void:
 	add_child(c)
 	c.set_physics_process(false)
 	c.global_position = Vector3.ZERO
-	# An Undead: a light unit with 3 poise, so hit 3 alone does not break it.
+	# An Undead: a light unit with 3 poise, so hit 7 alone does not break it.
 	var g := _unit(UNDEAD_SCENE, Vector3(1.2, 0.0, 0.0))
 	g.change_state(Enums.EnemyState.CHASE)
 	await get_tree().physics_frame
 	c.aim_dir = Vector3.RIGHT
 	c._attack_strike_dir = Vector3.RIGHT
-	c._execute_sword_strike(3)
-	assert_true(g.poise_left == g.max_poise() - c.stats.poise_hit3, "Hit 3 takes %d poise" % c.stats.poise_hit3)
-	assert_true(g.current_state != Enums.EnemyState.STAGGER, "Hit 3 does not stagger an unbroken unit")
+	c._execute_sword_strike(7)
+	assert_true(g.poise_left == g.max_poise() - c.stats.poise_hit3, "Hit 7 takes %d poise" % c.stats.poise_hit3)
+	assert_true(g.current_state != Enums.EnemyState.STAGGER, "Hit 7 does not stagger an unbroken unit")
 	assert_true(absf(g._nudge_offset.length() - c.stats.sword_knockback_hit3) < 0.001 and g._nudge_offset.x > 0.0,
-			"Hit 3 slides a light unit %.1f m back" % c.stats.sword_knockback_hit3)
+			"Hit 7 slides a light unit %.1f m back" % c.stats.sword_knockback_hit3)
 	g._nudge_timer = 0.0
 	c._execute_sword_strike(1)
 	assert_true(g.is_poise_broken(), "The next hit breaks it")
@@ -235,7 +235,7 @@ func test_sword_takes_poise_and_hit3_no_longer_pushes() -> void:
 
 
 func test_commander_rhythm() -> void:
-	print("\n[CASE] step, recovery after hit 3, dodge")
+	print("\n[CASE] step, recovery after hit 7, dodge")
 	var c := COMMANDER_SCENE.instantiate() as CharacterBody3D
 	add_child(c)
 	c.set_physics_process(false)
@@ -287,11 +287,11 @@ func test_commander_rhythm() -> void:
 		[1, 0.5, 0.5 + margin],
 		[2, 1.0, 1.0 + margin],
 		[2, 1.15, c.stats.sword_knockback_hit1],
-		[3, 1.15, c.stats.sword_knockback_hit2],
+		[7, 1.15, c.stats.sword_knockback_hit2],
 		[1, 1.4, 1.4 + margin],
 		[2, 1.4, c.stats.sword_knockback_hit1],
 		[1, 1.7, c.stats.sword_knockback_hit3],
-		[3, 2.3, c.stats.sword_knockback_hit2],
+		[7, 2.3, c.stats.sword_knockback_hit2],
 		[2, 2.6, 0.0],
 		[1, 3.4, 0.0],
 	]
@@ -299,7 +299,7 @@ func test_commander_rhythm() -> void:
 		var near := _unit(GRUNT_SCENE, c.global_position + Vector3(5.0, 0.0, 0.0))
 		var edge := near.get_flat_hit_point(c.global_position) - c.global_position
 		edge.y = 0.0
-		# The third hit reaches further (combo_hit3_range_mult): its cases count from its own reach.
+		# The seventh hit reaches further (combo_hit3_range_mult): its cases count from its own reach.
 		var hit_reach: float = c._hit_range(case[0]) - c.stats.sword_step_reach_cut
 		near.global_position += Vector3(hit_reach + float(case[1]) - edge.length(), 0.0, 0.0)
 		await get_tree().physics_frame
@@ -312,14 +312,14 @@ func test_commander_rhythm() -> void:
 		near.free()
 	await get_tree().physics_frame
 
-	c._start_attack(3)
-	assert_true(c._shift_velocity.x >= 0.0, "Hit 3 never steps back")
+	c._start_attack(7)
+	assert_true(c._shift_velocity.x >= 0.0, "Hit 7 never steps back")
 	c._update_cooldowns_and_timers(c._strike_timer + 0.001)
 	assert_true(c.is_attacking and c._has_struck and c._shift_velocity.x >= 0.0,
-			"No recoil when hit 3 lands")
+			"No recoil when hit 7 lands")
 	c._end_attack()
-	assert_true(c.is_move_locked(), "After hit 3: no walking")
-	assert_true(is_equal_approx(c.attack_lock_left(), c.stats.combo_hit3_attack_lock), "After hit 3: no swing for %.1f s" % c.stats.combo_hit3_attack_lock)
+	assert_true(c.is_move_locked(), "After hit 7: no walking")
+	assert_true(is_equal_approx(c.attack_lock_left(), c.stats.combo_hit3_attack_lock), "After hit 7: no swing for %.1f s" % c.stats.combo_hit3_attack_lock)
 	c._try_attack()
 	assert_true(not c.is_attacking, "A swing in the lock is refused")
 	c._update_cooldowns_and_timers(c.stats.combo_hit3_move_lock + 0.01)
@@ -331,28 +331,51 @@ func test_commander_rhythm() -> void:
 	c._interrupt_attack()
 
 	# A dodge is free at once and lifts only the move lock.
-	c._start_attack(3)
+	c._start_attack(7)
 	c._end_attack()
 	var cam := Camera3D.new()
 	add_child(cam)
 	c._try_dodge(cam)
-	assert_true(c.is_dodging, "Dodge right after hit 3")
+	assert_true(c.is_dodging, "Dodge right after hit 7")
 	assert_true(not c.is_move_locked(), "The dodge lifts the move lock")
 	assert_true(c.attack_lock_left() > 0.0, "The swing still waits for the attack lock")
 	c._end_dodge()
+	c._update_cooldowns_and_timers(c.stats.dodge_cooldown + 0.1)
+	c._start_attack(5)
+	c._end_attack()
+	c._update_cooldowns_and_timers(c.stats.combo_window - 0.05)
+	c._try_dodge(cam)
+	c._update_cooldowns_and_timers(c.stats.dodge_iframe)
+	c._end_dodge()
+	assert_true(is_equal_approx(c._combo_reset_timer, 0.75), "Late dodge preserves a full combo window")
+	c._update_cooldowns_and_timers(0.55)
+	c._try_attack()
+	assert_true(c.is_attacking and c.current_combo_hit == 6, "Resume hit 6 after dodge")
+	c._dodge_cooldown_timer = 0.0
+	c._try_dodge(cam)
+	assert_true(c.is_dodging and c.current_combo_hit == 6, "Dodge before contact retries hit 6")
+	c._end_dodge()
+	c._try_attack()
+	c._update_cooldowns_and_timers(c._strike_timer + 0.001)
+	c._dodge_cooldown_timer = 0.0
+	c._try_dodge(cam)
+	assert_true(c.is_dodging and c.current_combo_hit == 7, "Dodge after contact keeps finisher ready")
+	c._end_dodge()
+	c._update_cooldowns_and_timers(0.8)
+	assert_true(c.current_combo_hit == 1, "Combo still expires after dodge")
 	cam.free()
 	c.free()
 
 
 func test_finisher_swing() -> void:
 	print("
-[CASE] hit 3: a 90 degree cut ahead, its clip fills the recovery")
+[CASE] hit 7: a 90 degree cut ahead, its clip fills the recovery")
 	var c := COMMANDER_SCENE.instantiate() as CharacterBody3D
 	add_child(c)
 	c.set_physics_process(false)
 	c.global_position = Vector3(0.0, 0.0, -30.0)
 	await get_tree().physics_frame
-	assert_true(is_equal_approx(c.COMBO_HIT3_ARC_DEG, 90.0), "Hit 3 cuts a 90 degree fan")
+	assert_true(is_equal_approx(c.COMBO_HIT3_ARC_DEG, 90.0), "Hit 7 cuts a 90 degree fan")
 	var reach: float = c.get_stat(&"sword_range", 2.2)
 	c._attack_strike_dir = Vector3.RIGHT
 	var inside := _unit(GRUNT_SCENE, c.global_position + Vector3(cos(deg_to_rad(30.0)), 0.0, sin(deg_to_rad(30.0))) * reach * 0.6)
@@ -365,27 +388,25 @@ func test_finisher_swing() -> void:
 	outside.free()
 
 	var ap: AnimationPlayer = c._anim_player
-	var clip: StringName = c.COMBO_ANIM_CLIPS[2]
-	assert_true(clip == &"melee/Melee_Combo_Finisher" and ap.has_animation(clip), "Hit 3 has its own finisher clip")
+	var clip: StringName = c.COMBO_ANIM_CLIPS[-1]
+	assert_true(clip == &"Combo7_7" and ap.has_animation(clip), "Hit 7 has its own finisher clip")
 	assert_true(c.ANIM_SKILL_SPIN != clip and ap.has_animation(c.ANIM_SKILL_SPIN), "Whirlwind keeps the spin clip")
-	var anim := ap.get_animation(clip)
-	var trail := anim.find_track(^"../FoxSlashTrails/VFX_SlashTrail_M3_Finisher:visible", Animation.TYPE_VALUE)
-	assert_true(trail >= 0 and anim.track_get_key_value(trail, 0) == true, "The finisher shows its own slash trail")
+	assert_true(c._combo_trail._paths.size() == 7, "Every swing has a recorded trail")
 	c.aim_dir = Vector3.RIGHT
-	c._start_attack(3)
-	assert_true(ap.current_animation == clip, "Hit 3 plays the finisher clip")
+	c._start_attack(7)
+	assert_true(ap.current_animation == clip, "Hit 7 plays the finisher clip")
+	var windup: float = c._windup_left
+	var slow := ap.get_playing_speed()
+	ap.advance(windup)
+	c._update_cooldowns_and_timers(windup)
+	assert_true(ap.get_playing_speed() > slow * 2.0, "Finisher accelerates after the hold")
 	ap.advance(c._strike_timer)
-	assert_true(absf(ap.current_animation_position - c.HIT3_CONTACT_TIME) < 0.05,
-			"The blade crosses ahead as the strike lands (%.2f s)" % ap.current_animation_position)
-	ap.advance(c._attack_timer - c._strike_timer)
+	assert_true(absf(ap.current_animation_position - c.CONTACT[-1]) < 0.02, "Strike matches forward reach")
 	c._end_attack()
-	var left := (ap.current_animation_length - ap.current_animation_position) / ap.get_playing_speed()
-	assert_true(absf(left - maxf(c.HIT3_RETURN_TIME, c.stats.combo_hit3_attack_lock)) < 0.02 and left > c.stats.combo_hit3_attack_lock,
-			"The sword goes back slowly, past the swing lock (%.2f s)" % left)
 	c.velocity = Vector3.LEFT * 3.0
 	c._turn_model(1.0 / 60.0, c._move_facing())
 	assert_true(absf(angle_difference(c._aim_pivot.rotation.y, atan2(1.0, 0.0))) < 0.01,
-			"Moving back during the hit 3 recovery it still faces the cut")
+			"Moving back during the hit 7 recovery it still faces the cut")
 	c.free()
 
 

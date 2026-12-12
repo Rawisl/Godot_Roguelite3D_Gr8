@@ -1,5 +1,5 @@
 extends Node3D
-## Test-only hit effect for the combo test. A dummy stands in front of the fox; the first frame
+## Sword contact effect. In preview mode, A dummy stands in front of the fox; the first frame
 ## of each hit where the blade crosses the dummy spawns, at the contact point:
 ## - a thin band of light along the cut (white core over the sword colour), opening then fading,
 ## - a white flash that pops and shrinks,
@@ -28,6 +28,10 @@ var _effects: Array = []   # [node, age, life, kind]
 
 
 func _ready() -> void:
+	if sword == null:
+		top_level = true
+		global_transform = Transform3D.IDENTITY
+		return
 	var dummy := MeshInstance3D.new()
 	var cap := CapsuleMesh.new()
 	cap.radius = dummy_radius
@@ -80,7 +84,7 @@ func _process(delta: float) -> void:
 			maxf(blade_base.distance_squared_to(blade_tip), 0.0001), 0.0, 1.0)
 		var direction := (base - last_base).lerp(tip - last_tip, fraction).normalized()
 		_hit_done = true
-		_spawn(contact, direction)
+		spawn_hit(contact, direction)
 		break
 
 
@@ -99,7 +103,7 @@ func _contact(base: Vector3, tip: Vector3) -> Vector3:
 	return on_axis + out.normalized() * dummy_radius
 
 
-func _spawn(at: Vector3, dir: Vector3) -> void:
+func spawn_hit(at: Vector3, dir: Vector3) -> void:
 	var cam := get_viewport().get_camera_3d()
 	var to_cam := (cam.global_position - at).normalized() if cam else Vector3.BACK
 	# Band along the cut, laid flat towards the camera.

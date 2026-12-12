@@ -33,9 +33,9 @@ const MAX_INT := 9223372036854775807
 @export var sword_hit_center_y: float = 0.9
 @export var attack_interval: float = 0.45
 @export var combo_hit3_mult: float = 1.5
-## The third combo hit reaches this many times sword_range (its hit area and its slash mark).
+## The finisher reaches this many times sword_range (its hit area and its slash mark).
 @export var combo_hit3_range_mult: float = 1.2
-@export var combo_window: float = 0.35
+@export var combo_window: float = 0.75
 ## Seconds the first combo hit is shorter than attack_interval, so the second hit comes sooner
 ## (scaled with the weapon's attack speed like the interval).
 @export var combo_hit1_time_cut: float = 0.05
@@ -69,7 +69,7 @@ const MAX_INT := 9223372036854775807
 @export var sword_knockback_hit1: float = 1.2
 @export var sword_knockback_hit2: float = 1.2
 @export var sword_knockback_hit3: float = 1.6
-## After the third hit, one timer from the end of the hit: no walking until move_lock, no swing
+## After the finisher, one timer from the end of the hit: no walking until move_lock, no swing
 ## until attack_lock. A dodge is free at once and lifts the move lock only.
 @export var combo_hit3_move_lock: float = 0.1
 @export var combo_hit3_attack_lock: float = 0.4

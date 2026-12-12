@@ -5,8 +5,8 @@ extends Node3D
 
 const MODEL := preload("res://contents/assets/characters/fox_commander/animations/fox_combo7.glb")
 const COMBO_ANIMATIONS := preload("res://contents/assets/characters/fox_commander/animations/fox_combo7_low_windup.res")
-const TRAIL := preload("res://tests/combo7_trail.gd")
-const HIT_FX := preload("res://tests/combo7_hit_fx.gd")
+const TRAIL := preload("res://art/vfx/fox_commander/combo7_trail.gd")
+const HIT_FX := preload("res://art/vfx/fox_commander/combo7_hit_fx.gd")
 const SWORD_PALETTES := preload("res://art/vfx/sword_palettes.gd").DEFAULTS
 const GROUPS: Array = [[1, 2], [3, 4], [5, 6], [7]]
 const FINISHER_WINDUP_SPEED := 0.60

@@ -35,9 +35,6 @@ const RAIN_VOLUME_DB := -12.0
 const IMPACT_VOLUME_DB := -8.0
 ## The great sword's landing: a deeper, booming rock smash (blade_rain_land.ogg), louder than the rest.
 const LAND_VOLUME_DB := -4.0
-## Plain swings: louder than the skills, the third (the finisher) a little louder and deeper.
-const SWING_VOLUME_DB := -1.0
-const FINISHER_VOLUME_DB := 1.0
 const FINISHER_PITCH := 0.9
 const DODGE_VOLUME_DB := -13.0
 const DODGE_PITCH := 0.88
@@ -79,8 +76,7 @@ var _rain_player: AudioStreamPlayer
 ## sounds (the strikes), which must not be faded as if they were the rain.
 var _rain_play_id := 0
 var _rain_following := false
-## The commander's swing flag at the last frame, to catch it turning true.
-var _was_struck := true
+## The commander's dodge flag at the last frame, to catch it turning true.
 var _was_dodging := true
 var _rain_caster: Node3D
 var _rain_seen := false
@@ -223,19 +219,11 @@ func _process(_delta: float) -> void:
 	_watch_swings()
 
 
-## A plain swing sounds as it strikes: the commander's _has_struck turns true then.
+## Combo ribbons play their own swing sounds at the start of each sweep.
 func _watch_swings() -> void:
 	var commander := get_tree().get_first_node_in_group(&"commander")
 	if commander == null:
 		return
-	var struck := bool(commander.get(&"is_attacking")) and bool(commander.get(&"_has_struck"))
-	if struck and not _was_struck:
-		var finisher := int(commander.get(&"current_combo_hit")) == 3
-		var player := _play_cue({"sounds": ["sword.ogg"],
-			"volume_db": FINISHER_VOLUME_DB if finisher else SWING_VOLUME_DB}, &"attack", 0.0)
-		if player != null and finisher:
-			player.pitch_scale *= FINISHER_PITCH
-	_was_struck = struck
 	var dodging := bool(commander.get(&"is_dodging"))
 	if dodging and not _was_dodging:
 		var stats: Variant = commander.get(&"stats")

@@ -1,11 +1,11 @@
 extends Node3D
-## Test-only slash effect that runs on its own along each hit's sweep path, not glued to the
+## Sword slash effect that runs on its own along each hit's sweep path, not glued to the
 ## blade. At start it plays every combo clip on a hidden copy of the model and records its sweep.
 ## Most hits use the fast part of the arc. The finisher follows the tip through the floor.
 ## When a clip reaches its sweep, a ribbon is laid on the recorded path. The shader runs a head
 ## along it over `sweep_time` seconds, then erodes it over `fade_time`.
 
-const SHADER := preload("res://tests/combo7_trail.gdshader")
+const SHADER := preload("res://art/vfx/fox_commander/combo7_trail.gdshader")
 const SWING_SOUND := preload("res://audio/sfx/skills/sword.ogg")
 const FINISHER_SOUND := preload("res://audio/sfx/skills/sword_long.ogg")
 const SKILL_SFX := preload("res://audio/skill_sfx.gd")
@@ -208,8 +208,7 @@ func _spawn(path: Dictionary) -> void:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 	var run := float(path.t1) - float(path.t0)
-	if finisher:
-		run /= FINISHER_SWING_SPEED
+	run /= maxf(player.get_playing_speed(), 0.01)
 	if sweep_time > 0.0:
 		run = sweep_time
 	_effects.append([node, mat, 0.0, maxf(run, 0.05), fade_time + (0.1 if finisher else 0.0)])
