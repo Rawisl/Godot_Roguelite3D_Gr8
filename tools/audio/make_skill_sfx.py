@@ -109,12 +109,28 @@ def loudest_start(src: Path, span: float) -> float:
     return best / 20.0
 
 
+# Extra filters for sounds that come out harsh: Firebomb's crackle is all sharp highs, so they are
+# rolled off and the pops evened out before the loudness pass.
+TAME = {
+    "firebomb.ogg": ["lowpass=f=5500", "highshelf=f=3500:g=-4",
+                     "acompressor=threshold=-20dB:ratio=3:attack=4:release=90"],
+}
+
+
+def tamed(name: str, filters: list[str]) -> list[str]:
+    extra = TAME.get(name, [])
+    if not extra:
+        return filters
+    i = filters.index(NORMALISE) if NORMALISE in filters else len(filters)
+    return filters[:i] + extra + filters[i:]
+
+
 def fit(src: Path, dst: Path, target: float, mode: str) -> None:
     if mode in ("loudest", "loop"):
         start = loudest_start(src, target)
         fade = LOOP_FADE if mode == "loop" else FADE
-        encode(src, dst, [f"afade=t=in:d={fade}", f"afade=t=out:st={target - fade:.3f}:d={fade}", NORMALISE],
-               start, target)
+        encode(src, dst, tamed(dst.name, [f"afade=t=in:d={fade}", f"afade=t=out:st={target - fade:.3f}:d={fade}",
+                                          NORMALISE]), start, target)
         print(f"{dst.name}: {length(dst):.2f}s from {start:.2f}s ({mode})")
         return
     have = trimmed_length(src)
@@ -126,7 +142,7 @@ def fit(src: Path, dst: Path, target: float, mode: str) -> None:
         filters = [TRIM_START, f"atrim=0:{target:.3f}", f"afade=t=out:st={max(target - FADE, 0):.3f}:d={FADE}",
                    NORMALISE]
         how = "cut"
-    encode(src, dst, filters)
+    encode(src, dst, tamed(dst.name, filters))
     print(f"{dst.name}: {have:.2f}s -> {length(dst):.2f}s ({how})")
 
 

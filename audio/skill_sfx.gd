@@ -46,7 +46,7 @@ const DODGE_PITCH := 0.88
 var cues := {
 	&"whirlwind": [{"at": 0.0, "sounds": ["whirlwind.ogg"], "fit": 0.45}],
 	&"sword_wave": [{"at": 0.0, "sounds": ["sword_wave.ogg"], "fit": 0.45}],
-	&"firebomb": [{"at": 0.0, "sounds": ["firebomb.ogg"], "fit": &"firebomb_time", "volume_db": VOLUME_DB - 6.0}],
+	&"firebomb": [{"at": 0.0, "sounds": ["firebomb.ogg"], "fit": &"firebomb_time", "volume_db": VOLUME_DB - 12.0}],
 	&"blade_tempest": &"tempest_cues",
 	&"sky_blade": &"sky_blade_cues",
 	&"triple_dash": [
@@ -60,7 +60,7 @@ var cues := {
 	&"vortex_pull": [{"at": 0.0, "sounds": ["vortex_pull.ogg"], "fit": VortexPullSkill.CAST_TIME + 0.5, "cut": true, "volume_db": VOLUME_DB - 6.0}],
 	&"gravity_well": [
 		{"at": 0.0, "sounds": ["gravity_well_hum.ogg"], "fit": GravityWellSkill.BURST, "cut": true},
-		{"at": GravityWellSkill.BURST - THUNDER_LEAD, "sounds": ["gravity_well_burst.ogg"], "fit": 1.8, "cut": true},
+		{"at": GravityWellSkill.BURST - THUNDER_LEAD, "sounds": ["gravity_well_burst.ogg"], "fit": 1.8, "cut": true, "volume_db": VOLUME_DB - 6.0},
 	],
 	&"blade_rain": [],
 }
