@@ -45,7 +45,7 @@ const DOT_WAIT := Color(0.2784314, 0.3019608, 0.3529412, 1)
 ## How long the reminder pulse lasts, in real seconds.
 @export var pulse_time := 0.6
 
-## On PC a gold ring breathes round each key cap of the step that is a real key (not the mouse), and
+## On PC a gold frame shrinks onto each highlighted key cap, and
 ## a small hand taps the first one, only while the spotlight's hand points at the place on screen
 ## (the repair key with the repair button, the potion key with the potion slot), never on its own. Palette
 ## `lesson_key_ring`: colour, line width, space round the cap, breaths a second, hand width.
@@ -56,6 +56,7 @@ const DOT_WAIT := Color(0.2784314, 0.3019608, 0.3529412, 1)
 @export var key_hand_width := 54.0
 
 var _pulse: Tween
+var _key_mark_start := -INF
 var _key_rings: Array[Panel] = []
 var _key_hand: HandPointer
 ## The key caps that get a ring for the step shown.
@@ -177,7 +178,7 @@ func _build_key_marks() -> void:
 	add_child(_key_hand)
 
 
-## Keeps the rings on their caps and the hand on the first one; they breathe on real time.
+## Keep the frames over the keys and the hand on the first one.
 func _process(_delta: float) -> void:
 	if _key_hand == null:
 		return
@@ -188,15 +189,25 @@ func _process(_delta: float) -> void:
 
 
 func _update_key_marks(shown: bool, with_hand: bool) -> void:
-	var breath := 0.5 - 0.5 * cos(TAU * key_ring_speed * TimeManager.real_time)
+	if not shown or _ringed_caps.is_empty():
+		_key_mark_start = -INF
+	elif _key_mark_start == -INF:
+		_key_mark_start = TimeManager.real_time
+	var zoom := 0.0
+	if _key_mark_start != -INF and not GameState.get_setting(&"reduced_motion", false):
+		# Start wide, settle on the cap, then hold still before the next reminder.
+		var phase := fmod((TimeManager.real_time - _key_mark_start) * key_ring_speed, 1.0)
+		zoom = pow(maxf(0.0, 1.0 - phase / 0.35), 2.0)
 	for i in _key_rings.size():
 		var ring := _key_rings[i]
 		ring.visible = shown and i < _ringed_caps.size()
 		if ring.visible:
-			var rect := _ringed_caps[i].get_global_rect().grow(key_ring_margin + breath * 2.0)
+			var cap := _ringed_caps[i].get_global_rect()
+			var rect := cap.grow(key_ring_margin + cap.size.y * 0.85 * zoom)
+			rect.position = rect.position.clamp(Vector2.ZERO, get_viewport_rect().size - rect.size)
 			ring.global_position = rect.position
 			ring.size = rect.size
-			ring.modulate.a = lerpf(0.55, 1.0, breath)
+			ring.modulate.a = lerpf(1.0, 0.65, zoom)
 	if with_hand and shown and not _ringed_caps.is_empty():
 		# Top level: the hand's position is in canvas pixels, like the cap's global rect.
 		_key_hand.point_at = _ringed_caps[0].get_global_rect().get_center()

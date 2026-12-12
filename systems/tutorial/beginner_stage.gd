@@ -274,7 +274,7 @@ func repair_spot() -> Vector3:
 
 
 func show_repair_spot() -> void:
-	marks.show_circle(repair_spot(), data.repair_spot_radius)
+	marks.show_gate(fortress())
 
 
 func is_on_repair_spot() -> bool:
@@ -344,18 +344,9 @@ func play_card_rise() -> bool:
 	return await _wait(data.card_rise_time, _take)
 
 
-## Leaves the new weapon in hand, with a moment to read. False when cleared meanwhile.
+## Give the player a moment to read after the quick swap.
 func play_weapon_shown() -> bool:
 	return await _wait(data.swap_back_time, _take)
-
-
-## Leaves the new weapon in hand for a moment, then puts the base sword back. False when cleared
-## meanwhile.
-func play_swap_back() -> bool:
-	if not await _wait(data.swap_back_time, _take):
-		return false
-	run_state.reset_weapon_change()
-	return true
 
 
 ## The way to change weapons that works, empty for both; the change is ready when it is taught.
@@ -365,7 +356,6 @@ func teach_swap(way: StringName) -> void:
 		return
 	swap.only_way = way
 	if way == WeaponSwap.WAY_TAP:
-		# The run has already switched back. Combat practice leaves the new sword in hand.
 		run_state.clear_weapon_swap_cooldown()
 	elif way == WeaponSwap.WAY_WHEEL:
 		run_state.reset_weapon_change()
@@ -560,7 +550,7 @@ func clear_all() -> void:
 	if builds() != null:
 		builds().clear_guided_placement()
 	drop_limits()
-	marks.hide_circle()
+	marks.hide_gate()
 	free_roam()
 	if builds() != null:
 		builds().apply_held_upgrades()

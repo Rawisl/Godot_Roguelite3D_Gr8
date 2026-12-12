@@ -80,7 +80,7 @@ func release() -> void:
 	var run_state := _run_state()
 	if run_state == null or only_way == WAY_WHEEL:
 		return
-	var next := run_state.next_usable_weapon()
+	var next := RunState.BASE_WEAPON if only_way == WAY_TAP else run_state.next_usable_weapon()
 	if next != &"":
 		run_state.equip_weapon(next)
 

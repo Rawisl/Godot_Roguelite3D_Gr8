@@ -76,7 +76,7 @@ var _shake_tween: Tween
 var _using_kit := false
 
 
-func show_practice_kit(enabled: bool) -> void:
+func show_guided_kit(enabled: bool) -> void:
 	_using_kit = enabled
 	_face.texture = TownStallPanel.ITEM_ICONS[TownSupplies.FULL_REPAIR] if enabled else _original_icon
 	_marks.visible = not enabled
@@ -212,7 +212,7 @@ func _on_pressed() -> void:
 	if _using_kit:
 		var guide := BeginnerRun.find(get_tree())
 		if guide != null and guide.step == BeginnerSteps.USE_KIT and not TimeManager.is_paused:
-			guide.stage.supplies().use_practice_kit()
+			guide.stage.supplies().use_guided_kit()
 		return
 	if not missing_reasons().is_empty():
 		_refuse()

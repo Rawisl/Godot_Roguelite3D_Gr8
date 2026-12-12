@@ -69,8 +69,7 @@ const CALL_WAVE := &"call_wave"
 ## The first card the gold can pay rises out of the drawer, then one is bought.
 const CARD_RISE := &"card_rise"
 const CARD_MORE := &"card_more"
-## A fourth active skill: how to back out, then the card again and the skill to give up.
-const SWAP_CANCEL := &"swap_cancel"
+## The replay asks for a fourth card. In a run the lesson begins at the slot choice.
 const SWAP_AGAIN := &"swap_again"
 const SWAP_PICK := &"swap_pick"
 ## The rest of wave 1 is far away: speed the walk up, and slow down as they come near.
@@ -78,7 +77,7 @@ const SPEED_UP := &"speed_up"
 const SPEED_WAIT := &"speed_wait"
 const SPEED_DOWN := &"speed_down"
 const SPEED_STEPS: Array[StringName] = [SPEED_UP, SPEED_WAIT, SPEED_DOWN]
-const ASIDES: Array[StringName] = SPEED_STEPS + [CARD_RISE, CARD_MORE, SWAP_CANCEL, SWAP_AGAIN, SWAP_PICK]
+const ASIDES: Array[StringName] = SPEED_STEPS + [CARD_RISE, CARD_MORE, SWAP_AGAIN, SWAP_PICK]
 
 # Lessons that wait for something to happen. One an account never came to stays open after the
 # guided waves and shows up in a later run.
@@ -93,9 +92,9 @@ const REVIVE_BUFF := &"revive_buff"
 
 const ORDER: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN, COUNTDOWN,
 	WATCH_WAVE1, WAIT_ENEMY, DASH, ATTACK, CARD_SKILL, CARD_TOWER, WATCH_TOWER, CARD_PASSIVE, CHARACTER,
-	ENTER_TOWN, BUY_POTIONS, BUY_SCROLL, DRINK, WATCH_SIEGE, DEFEND_OUT, TAUNT, CAST, CLEAR_SIEGE, GO_REPAIR, REPAIR,
+	ENTER_TOWN, BUY_POTIONS, BUY_SCROLL, DRINK, DRINK_PAUSE, SECOND_DRINK, WATCH_SIEGE, DEFEND_OUT, TAUNT, CAST, CLEAR_SIEGE, GO_REPAIR, REPAIR,
 	COUNTDOWN2, WATCH_WAVE2,
-	WALK_TO_GATE, READ_SCROLL, FULL_REPAIR, LEAVE_AGAIN, FREE,
+	WALK_TO_GATE, READ_SCROLL, FULL_REPAIR, USE_KIT, LEAVE_AGAIN, FREE,
 	WHEEL_SWAP, WHEEL_DONE, TAP_SWAP, TAP_DONE, LOOT_TOWN, SMITHY, CALL_WAVE]
 
 ## What the guide can hold back. Pause is never held.
@@ -159,7 +158,6 @@ const KEYS := {
 	SPEED_DOWN: [],
 	CARD_RISE: [],
 	CARD_MORE: [],
-	SWAP_CANCEL: [],
 	SWAP_AGAIN: [],
 	SWAP_PICK: [],
 }
@@ -181,29 +179,9 @@ const NO_STALLS: Array[StringName] = [MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_RES
 const SCENES: Array[StringName] = [WATCH_WAVE1, WATCH_TOWER, WATCH_SIEGE, WATCH_WAVE2,
 	WALK_TO_GATE, WHEEL_DONE, TAP_DONE, CARD_RISE]
 ## Steps of wave 2, played while its enemies stand still; dropped should the wave be cleared anyway.
-const WAVE2: Array[StringName] = [WALK_TO_GATE, READ_SCROLL, FULL_REPAIR, LEAVE_AGAIN]
+const WAVE2: Array[StringName] = [WALK_TO_GATE, READ_SCROLL, FULL_REPAIR, USE_KIT, LEAVE_AGAIN]
 ## Steps that walk through the gate: an arrow leads there.
 const GATE_STEPS: Array[StringName] = [LEAVE_TOWN, ENTER_TOWN, DEFEND_OUT, LEAVE_AGAIN, LOOT_TOWN]
-
-
-## The parts of the progress bar on the hint card.
-const CHAPTERS: Array[Array] = [
-	[MOVE, BUILD_ARROW, BUILD_CANNON, BUILD_REST, LEAVE_TOWN],
-	[COUNTDOWN, WATCH_WAVE1, WAIT_ENEMY, DASH, ATTACK, SPEED_UP, SPEED_WAIT, SPEED_DOWN],
-	[CARD_SKILL, CARD_TOWER, WATCH_TOWER, CARD_PASSIVE, CHARACTER],
-	[ENTER_TOWN, BUY_POTIONS, BUY_SCROLL, DRINK],
-	[WATCH_SIEGE, DEFEND_OUT, TAUNT, CAST, CLEAR_SIEGE, GO_REPAIR, REPAIR],
-	[COUNTDOWN2, WATCH_WAVE2, WALK_TO_GATE, READ_SCROLL, FULL_REPAIR, LEAVE_AGAIN],
-	[WHEEL_SWAP, WHEEL_DONE, TAP_SWAP, TAP_DONE, LOOT_TOWN, SMITHY, CALL_WAVE],
-]
-
-
-## The chapter a step belongs to, from 0; -1 for none.
-static func chapter_of(step: StringName) -> int:
-	for i in CHAPTERS.size():
-		if CHAPTERS[i].has(step):
-			return i
-	return -1
 
 
 static func next(step: StringName) -> StringName:

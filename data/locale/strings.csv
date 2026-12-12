@@ -1622,17 +1622,17 @@ beginner.wheel_swap.action,Đổi vũ khí: giữ để mở vòng chọn
 beginner.wheel_swap.where,"Boss để lại một vũ khí mới. Cách thứ nhất:\nGiữ phím đổi vũ khí, rê chuột tới vũ khí mới trên vòng, rồi thả phím.\nBấm nhanh lúc này chưa đổi được."
 phone.beginner.wheel_swap,"Boss để lại một vũ khí mới. Cách thứ nhất:\nGiữ nút vũ khí, kéo ngón tay tới vũ khí mới trên vòng, rồi thả tay.\nChạm nhanh lúc này chưa đổi được."
 beginner.wheel_done.action,Bạn đã cầm vũ khí mới
-beginner.wheel_done.where,Mỗi vũ khí của boss có một hiệu ứng riêng.\nSau 5 giây bạn cầm lại kiếm thường để học cách thứ hai.
-phone.beginner.wheel_done,Mỗi vũ khí của boss có một hiệu ứng riêng.\nSau 5 giây bạn cầm lại kiếm thường để học cách thứ hai.
+beginner.wheel_done.where,Mỗi vũ khí của boss có một hiệu ứng riêng.
+phone.beginner.wheel_done,Mỗi vũ khí của boss có một hiệu ứng riêng.
 beginner.tap_swap.action,Đổi vũ khí: bấm nhanh
 beginner.tap_swap.where,Cách thứ hai: bấm rồi nhả ngay phím đổi vũ khí.\nMỗi lần bấm là sang vũ khí kế tiếp.
 phone.beginner.tap_swap,Cách thứ hai: chạm rồi nhấc ngay nút vũ khí.\nMỗi lần chạm là sang vũ khí kế tiếp.
 beginner.tap_done.action,Bạn đã biết cả hai cách
 beginner.tap_done.where,"Khi tự chơi, đổi xong phải chờ 30 giây mới đổi lại được."
 phone.beginner.tap_done,"Khi tự chơi, đổi xong phải chờ 30 giây mới đổi lại được."
-beginner.go_repair.action,Tới vòng tròn trước thành
-beginner.go_repair.where,"Muốn sửa khẩn cấp thì phải đứng gần thành.\nĐi theo mũi tên, vào trong vòng tròn."
-phone.beginner.go_repair,"Muốn sửa khẩn cấp thì phải đứng gần thành.\nĐi theo mũi tên, vào trong vòng tròn."
+beginner.go_repair.action,Đến gần thành
+beginner.go_repair.where,"Đi theo mũi tên tới cổng thành đang sáng để sửa thành."
+phone.beginner.go_repair,"Đi theo mũi tên tới cổng thành đang sáng để sửa thành."
 beginner.buy_potions.action,Mua hai bình máu
 beginner.buy_potions.where,"Tới cửa hàng và mở sạp, rồi mua theo mũi tên.\nBình máu mang theo người, lúc nào cần thì uống."
 phone.beginner.buy_potions,"Tới gần cửa hàng và chạm vào nó, rồi mua theo mũi tên.\nBình máu mang theo người, lúc nào cần thì uống."

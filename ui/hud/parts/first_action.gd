@@ -1,6 +1,6 @@
 class_name FirstAction
 extends CenterCard
-## Practice actions use HazardIntro's frame. The main run only shows the optional camera tip.
+## Shared action cards pause the run once per account, or once per practice session.
 const S := preload("res://systems/tutorial/beginner_steps.gd")
 const FOES := [&"normal", &"elite", &"boss"]
 const PORTRAITS := [
@@ -15,8 +15,6 @@ const ICONS := {
 	S.BUY_SCROLL: preload("res://art/icons/ui/scroll_icon.svg"),
 	S.READ_SCROLL: preload("res://art/icons/ui/scroll_icon.svg"),
 	S.SMITHY: preload("res://art/icons/ui/anvil_icon.svg"),
-	S.GO_REPAIR: preload("res://art/icons/fortress_icon.png"),
-	S.REPAIR: preload("res://art/icons/emergency_repair_icon.png"),
 	S.FULL_REPAIR: TownStallPanel.ITEM_ICONS[TownSupplies.FULL_REPAIR],
 	&"gold": preload("res://art/icons/gold_icon.png"),
 	&"mithril": preload("res://art/icons/mithril_icon.png"),
@@ -28,6 +26,7 @@ var _seen := {}
 var _pending: Array[int] = []
 var _custom_art := &""
 var _showing_note := false
+var _current := &""
 var _portrait := TextureRect.new()
 var _health := ProgressBar.new()
 var _emphasis := RichTextLabel.new()
@@ -80,14 +79,10 @@ func _ready() -> void:
 	_emphasis.hide()
 	_button.text = tr(&"practice.go")
 	closed.connect(_resume)
-	if _run.practice.is_empty():
-		if not PhoneInput.enabled:
-			_run.step_changed.connect(_offer_camera)
-	else:
-		_run.step_changed.connect(_changed)
-		_run.overlay_changed.connect(_changed)
-		if _run.practice == &"combat":
-			EventBus.enemy_spawned.connect(_enemy)
+	_run.step_changed.connect(_changed)
+	_run.overlay_changed.connect(_changed)
+	if _run.practice == &"combat" or (_run.practice.is_empty() and _run.run_state.is_beginner):
+		EventBus.enemy_spawned.connect(_enemy)
 	EventBus.run_ended.connect(_stop.unbind(2))
 	set_process(false)
 
@@ -96,6 +91,14 @@ func _resume() -> void:
 	if _showing_note:
 		_showing_note = false
 		_run.acknowledge_notice()
+		return
+	if _current == S.CARD_SKILL and _run.step == S.CARD_SKILL:
+		# Let the player see the entire animation after dismissing the instructions.
+		var tray := get_tree().get_first_node_in_group(&"reward_drawer") as RewardTray
+		if tray != null:
+			tray.hop_again()
+			tray.show_payable()
+	_current = &""
 
 
 func _art(key: StringName, image: Texture2D = null) -> void:
@@ -162,7 +165,7 @@ func _stop() -> void:
 
 ## The normal countdown continues after dismissal, regardless of the chosen view.
 func _offer_camera(step: StringName) -> void:
-	if step != S.COUNTDOWN or _known(S.VIEW):
+	if step != S.COUNTDOWN or PhoneInput.enabled or _known(S.VIEW):
 		return
 	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
 	if rig == null or rig.corridor_chase == null:
@@ -182,7 +185,7 @@ func _changed(_step: StringName) -> void:
 
 func _enemy(node: Node) -> void:
 	var unit := node as Enemy
-	if unit == null or unit.in_hazard_room or (not unit is BossEnemy and unit.spawn_wave <= 0):
+	if unit == null or unit is Necromancer or unit.in_hazard_room or (not unit is BossEnemy and unit.spawn_wave <= 0):
 		return
 	var index := 2 if unit is BossEnemy else (1 if unit.is_elite else 0)
 	if index not in _pending and not _known(FOES[index]):
@@ -195,10 +198,26 @@ func _known(key: StringName) -> bool:
 
 
 func _show_once(key: StringName) -> void:
+	_current = key
 	_seen[key] = true
 	if _run.practice.is_empty():
 		SaveManager.mark_guide_page_seen("intro_%s" % key)
 	open()
+
+
+func _show_notice(note: StringName) -> void:
+	_health.hide()
+	%Kicker.hide()
+	%Title.text = tr("practice.%s.title" % note)
+	var suffix := "phone" if PhoneInput.enabled and note in [&"gold", &"prepare", &"stock"] else "body"
+	_lead.text = tr("practice.%s.%s" % [note, suffix])
+	_button.text = tr(&"practice.return" if note in [&"done", &"retry"] else &"practice.go")
+	if note == &"new_weapon":
+		var weapon := load(RunState.WEAPON_DATA_PATH % _run.get_boss_weapon()) as WeaponData
+		_lead.text = _lead.text.format({"name": tr(weapon.name_key)})
+		_art(note, weapon.icon)
+	else:
+		_art(note)
 
 
 func _process(_delta: float) -> void:
@@ -206,38 +225,38 @@ func _process(_delta: float) -> void:
 		return
 	var step := _run.overlay if _run.overlay != S.OFF else _run.step
 	if _run.notice != &"":
-		var note := _run.notice
 		_showing_note = true
-		_health.hide()
-		%Kicker.hide()
-		%Title.text = tr("practice.%s.title" % note)
-		var suffix := "phone" if PhoneInput.enabled and note in [&"gold", &"prepare", &"stock"] else "body"
-		_lead.text = tr("practice.%s.%s" % [note, suffix])
-		_button.text = tr(&"practice.return" if note in [&"done", &"retry"] else &"practice.go")
-		if note == &"new_weapon":
-			var weapon := load(RunState.WEAPON_DATA_PATH % _run.get_boss_weapon()) as WeaponData
-			_lead.text = _lead.text.format({"name": tr(weapon.name_key)})
-			_art(note, weapon.icon)
-		else:
-			_art(note)
+		_show_notice(_run.notice)
 		open()
 		return
 	_button.text = tr(&"practice.go")
 	# Explain the objective while the first group approaches, before the dodge prompt.
-	if _run.practice == &"combat" and step in [S.WAIT_ENEMY, S.DASH] and not _known(S.ATTACK):
+	if step in [S.WAIT_ENEMY, S.DASH] and not _known(S.ATTACK):
 		step = S.ATTACK
-	if (step == S.BUY_SCROLL and _known(S.BUY_POTIONS)) or (step == S.BUILD_REST and _run.stage.builds().get_placements_left() == 0):
-		set_process(false)
-		return
-	var already_explained := (_run.practice == &"skills" and step == S.SWAP_PICK) or (
+	if _run.practice.is_empty():
+		if step == S.COUNTDOWN:
+			_offer_camera(step)
+			if visible:
+				return
+		if step == S.CARD_SKILL and not _known(&"afford"):
+			_show_notice(&"afford")
+			_show_once(&"afford")
+			return
+		if step == S.WHEEL_SWAP and _run.get_boss_weapon() != &"" and not _known(&"new_weapon"):
+			_show_notice(&"new_weapon")
+			_show_once(&"new_weapon")
+			return
+	var explained := step == S.GO_REPAIR or (step == S.BUY_SCROLL and _known(S.BUY_POTIONS)) or (
+			step == S.BUILD_REST and _run.stage.builds().get_placements_left() == 0) or (
+			_run.practice == &"skills" and step == S.SWAP_PICK) or (
 			_run.practice == &"trade" and step == S.SMITHY)
-	var early := _run.practice == &"combat" and step == S.COUNTDOWN
-	if (early or BeginnerHint.KEYS.has(step)) and step != S.VIEW_BACK and not already_explained and not _known(step):
+	var actionable := BeginnerHint.KEYS.has(step) or step in [S.COUNTDOWN, S.USE_KIT]
+	if actionable and step != S.VIEW_BACK and not explained and not _known(step):
 		_show_step(step)
 		_show_once(step)
 		return
 	if not _pending.is_empty():
-		if _run.wave_manager.wave_state == Enums.WaveState.BOSS_INTRO or step in S.SCENES:
+		if _run.wave_manager.wave_state == Enums.WaveState.BOSS_INTRO or _run.wave_manager.hazard_trial.is_active() or step in S.SCENES:
 			return
 		var index: int = _pending.pop_front()
 		_show_enemy(index)
@@ -257,15 +276,25 @@ func _show_enemy(index: int) -> void:
 
 func _show_step(step: StringName) -> void:
 	_health.hide()
-	_art(step)
+	match step:
+		S.CARD_SKILL:
+			_art(S.CARD_MORE)
+		S.USE_KIT:
+			_art(S.FULL_REPAIR)
+		S.REPAIR:
+			_art(&"mithril")
+		_:
+			_art(step)
 	%Kicker.hide()
 	%Title.text = BeginnerHint.action_text(step, _run)
 	_lead.text = BeginnerHint.where_text(step, _run)
+	if step == S.REPAIR:
+		_lead.text = tr(&"practice.mithril.body") + "\n" + _lead.text
 	if PhoneInput.enabled:
 		return
 	if step in [S.VIEW, S.DASH]:
 		_emphasize("{key}", TutorialHint.cap_text(&"view_toggle" if step == S.VIEW else &"dodge"))
-	elif _run.practice == &"combat" and step in [S.WHEEL_SWAP, S.TAP_SWAP]:
+	elif step in [S.WHEEL_SWAP, S.TAP_SWAP]:
 		var action := tr(&"practice.wheel.key" if step == S.WHEEL_SWAP else &"practice.quick_swap.key")
 		_emphasize("{action}", action.format({"key": TutorialHint.cap_text(&"weapon_swap")}))
 
