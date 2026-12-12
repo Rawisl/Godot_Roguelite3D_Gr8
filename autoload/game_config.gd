@@ -3,7 +3,7 @@ extends Node
 ## Global game configuration constants and parameters
 
 @export_group("Run and Wave")
-@export var starting_gold: int = 0
+@export var starting_gold: int = 250
 ## Most gold the wallet holds; gold above it is lost. The HUD has room for its five digits.
 @export var gold_max: int = 99999
 @export var victory_wave: int = 30

@@ -246,14 +246,14 @@ func _on_run_ended(end_type: StringName, summary: Dictionary) -> void:
 		return
 	change_state(AppState.RUN_END, null, play_defeat_outro)
 
-## The tutorial run leaves no result: finished (or skipped) it loads the real run, lost it loads
-## the tutorial again, left from the pause menu it goes back to the menu. A replay from the menu
-## always goes back to the menu.
-func _end_tutorial_run(end_type: StringName) -> void:
-	var replay := RunLoader.tutorial_is_replay or RunLoader.tutorial_to_menu
-	RunLoader.tutorial_is_replay = false
-	RunLoader.tutorial_to_menu = false
-	change_state(AppState.MAIN_MENU if replay or end_type == &"ABANDONED" else AppState.RUN_LOADING)
+## A tutorial lesson leaves no result: however it ends (finished, skipped, lost, left from the pause
+## menu) the game goes back to the menu, which opens on the lesson board.
+func _end_tutorial_run(_end_type: StringName) -> void:
+	RunLoader.lesson = &""
+	TutorialService.lesson_steps = []
+	RunLoader.open_lessons = not RunLoader.lesson_to_lobby
+	RunLoader.lesson_to_lobby = false
+	change_state(AppState.MAIN_MENU)
 
 ## Lets F6 on any screen start from the matching state.
 func _sync_with_current_scene() -> void:

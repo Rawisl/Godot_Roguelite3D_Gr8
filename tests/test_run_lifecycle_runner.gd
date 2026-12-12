@@ -104,7 +104,7 @@ func test_build_config_from_meta() -> void:
 	var levels := {"FORT_HP": 2, "GOLD_PCT": 1, "CMD_HP": 3, "EMG_REPAIR": 1}
 	var mods := MetaUpgrades.get_run_modifiers(levels)
 	var config := RunLoader.build_config(levels)
-	assert_true(config.start_wave == 1 and config.starting_gold == 0 and is_equal_approx(config.start_mult, 1.0),
+	assert_true(config.start_wave == 1 and config.starting_gold == GameConfig.starting_gold and is_equal_approx(config.start_mult, 1.0),
 			"A new run starts at wave 1 with 0 gold and start_mult 1")
 	assert_true(config.run_seed != 0, "A new run gets a seed that is not 0")
 	assert_true(config.fortress_max_hp == int(mods["fortress_max_hp"]), "Fortress HP includes the meta upgrade")
@@ -149,7 +149,7 @@ func test_init_resets_the_run() -> void:
 	assert_true(rs.emg_repair_charges == GameConfig.emg_repair_charges_start and rs.emg_repair_cd == 0.0,
 			"Emergency repair starts full with no cooldown")
 	assert_true(rs.chain_cd == 0.0, "Weapon cooldown reset")
-	assert_true(rs.run_seed == 99 and rs.gold == 0 and rs.wave_index == 1, "Seed, gold and wave come from the config")
+	assert_true(rs.run_seed == 99 and rs.gold == config.starting_gold and rs.wave_index == 1, "Seed, gold and wave come from the config")
 	assert_true(is_equal_approx(rs.gold_pct_meta, config.gold_pct_meta), "Gold bonus comes from the config")
 	rs.free()
 

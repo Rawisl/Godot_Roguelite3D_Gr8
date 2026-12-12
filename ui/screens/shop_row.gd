@@ -8,6 +8,8 @@ const ART_OVERRIDES := {
 	&"CMD_LEVEL_CAP": "cmd_hp",
 	&"EXTRA_TOWERS": "fort_hp",
 	&"START_GOLD": "gold_pct",
+	&"START_LEVEL": "run_xp",
+	&"FREE_CARDS": "fox_head_start",
 }
 
 ## Pixels from the cursor to the corner of the detail panel.

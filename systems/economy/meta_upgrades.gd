@@ -14,6 +14,8 @@ const ITEMS: Array[ShopItem] = [
 	COMMANDER_LEVEL_CAP,
 	preload("res://data/config/meta_shop/extra_towers.tres"),
 	preload("res://data/config/meta_shop/start_gold.tres"),
+	preload("res://data/config/meta_shop/start_level.tres"),
+	preload("res://data/config/meta_shop/free_cards.tres"),
 ]
 const FORTRESS_STATS: FortressStats = preload("res://data/config/fortress_stats.tres")
 const COMMANDER_STATS: CharacterStats = preload("res://data/config/commander_stats.tres")
@@ -56,8 +58,11 @@ static func get_run_modifiers(levels: Dictionary) -> Dictionary:
 		"gold_pct_meta": gold_add / 100.0,
 		# Extra free tower placements; RunConfig caps the total at GameConfig.tower_placements_max.
 		"extra_tower_placements": roundi(towers_add),
-		# Flat gold at the start of a run; the GOLD_PCT bonus does not apply to it.
-		"starting_gold": roundi(start_gold_add),
+		# Flat gold at the start of a run, on top of the base; the GOLD_PCT bonus does not apply to it.
+		"starting_gold": GameConfig.starting_gold + roundi(start_gold_add),
+		# Commander level the run starts at, and the first reward cards that cost nothing.
+		"start_level": roundi(_effect_added(&"START_LEVEL", levels)),
+		"free_cards": roundi(_effect_added(&"FREE_CARDS", levels)),
 	}
 
 ## What the saved level of an item adds on top of level 0, in the item's display unit.

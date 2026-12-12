@@ -318,8 +318,11 @@ func test_commander_rhythm() -> void:
 	assert_true(c.is_attacking and c._has_struck and c._shift_velocity.x >= 0.0,
 			"No recoil when hit 3 lands")
 	c._end_attack()
-	assert_true(c.is_move_locked(), "After hit 3: no walking")
-	assert_true(is_equal_approx(c.attack_lock_left(), c.stats.combo_hit3_attack_lock), "After hit 3: no swing for %.1f s" % c.stats.combo_hit3_attack_lock)
+	assert_true(c.current_combo_hit == 4 and c.attack_lock_left() == 0.0, "Hit 3 goes on to hit 4 with no lock")
+	c._start_attack(c.COMBO_LENGTH)
+	c._end_attack()
+	assert_true(c.is_move_locked(), "After the last hit: no walking")
+	assert_true(is_equal_approx(c.attack_lock_left(), c.stats.combo_hit3_attack_lock), "After the last hit: no swing for %.1f s" % c.stats.combo_hit3_attack_lock)
 	c._try_attack()
 	assert_true(not c.is_attacking, "A swing in the lock is refused")
 	c._update_cooldowns_and_timers(c.stats.combo_hit3_move_lock + 0.01)
@@ -331,12 +334,12 @@ func test_commander_rhythm() -> void:
 	c._interrupt_attack()
 
 	# A dodge is free at once and lifts only the move lock.
-	c._start_attack(3)
+	c._start_attack(c.COMBO_LENGTH)
 	c._end_attack()
 	var cam := Camera3D.new()
 	add_child(cam)
 	c._try_dodge(cam)
-	assert_true(c.is_dodging, "Dodge right after hit 3")
+	assert_true(c.is_dodging, "Dodge right after the last hit")
 	assert_true(not c.is_move_locked(), "The dodge lifts the move lock")
 	assert_true(c.attack_lock_left() > 0.0, "The swing still waits for the attack lock")
 	c._end_dodge()
@@ -346,7 +349,7 @@ func test_commander_rhythm() -> void:
 
 func test_finisher_swing() -> void:
 	print("
-[CASE] hit 3: a 90 degree cut ahead, its clip fills the recovery")
+[CASE] hit 3: a 90 degree cut ahead on its own finisher clip")
 	var c := COMMANDER_SCENE.instantiate() as CharacterBody3D
 	add_child(c)
 	c.set_physics_process(false)
@@ -379,13 +382,12 @@ func test_finisher_swing() -> void:
 			"The blade crosses ahead as the strike lands (%.2f s)" % ap.current_animation_position)
 	ap.advance(c._attack_timer - c._strike_timer)
 	c._end_attack()
-	var left := (ap.current_animation_length - ap.current_animation_position) / ap.get_playing_speed()
-	assert_true(absf(left - maxf(c.HIT3_RETURN_TIME, c.stats.combo_hit3_attack_lock)) < 0.02 and left > c.stats.combo_hit3_attack_lock,
-			"The sword goes back slowly, past the swing lock (%.2f s)" % left)
-	c.velocity = Vector3.LEFT * 3.0
-	c._turn_model(1.0 / 60.0, c._move_facing())
-	assert_true(absf(angle_difference(c._aim_pivot.rotation.y, atan2(1.0, 0.0))) < 0.01,
-			"Moving back during the hit 3 recovery it still faces the cut")
+	assert_true(c.current_combo_hit == 4, "Hit 3 is not the last: the thrust comes next")
+	c._start_attack(4)
+	assert_true(ap.current_animation == c.COMBO_ANIM_CLIPS[3] and ap.has_animation(c.COMBO_ANIM_CLIPS[3]), "Hit 4 plays the thrust clip")
+	c._interrupt_attack()
+	c._start_attack(c.COMBO_LENGTH)
+	assert_true(ap.current_animation == c.ANIM_SKILL_SPIN, "Hit 5 plays the spin clip")
 	c.free()
 
 

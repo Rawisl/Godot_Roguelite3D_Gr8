@@ -1,0 +1,200 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/hud/parts/lesson_intro.gd" id="s_card"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Bold.ttf" id="f_bold"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-SemiBold.ttf" id="f_semi"]
+[ext_resource type="FontFile" path="res://ui/theme/fonts/BeVietnamPro-Regular.ttf" id="f_regular"]
+[ext_resource type="FontVariation" path="res://ui/theme/fonts/castle_serif_vi.tres" id="f_castle"]
+
+[sub_resource type="StyleBoxFlat" id="window"]
+content_margin_left = 30.0
+content_margin_top = 22.0
+content_margin_right = 30.0
+content_margin_bottom = 24.0
+bg_color = Color(0.2471, 0.2039, 0.1725, 0.98)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.9686, 0.8941, 0.749, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+corner_detail = 6
+shadow_color = Color(0, 0, 0, 0.45)
+shadow_size = 24
+shadow_offset = Vector2(0, 6)
+
+
+
+[sub_resource type="StyleBoxLine" id="rule"]
+color = Color(0.9686, 0.8941, 0.749, 0.3)
+thickness = 2
+
+[sub_resource type="StyleBoxFlat" id="button"]
+content_margin_left = 34.0
+content_margin_top = 10.0
+content_margin_right = 34.0
+content_margin_bottom = 12.0
+bg_color = Color(1, 0.7843, 0.2392, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 4
+border_color = Color(0.3529, 0.2275, 0.0627, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="button_hover"]
+content_margin_left = 34.0
+content_margin_top = 10.0
+content_margin_right = 34.0
+content_margin_bottom = 12.0
+bg_color = Color(1, 0.8471, 0.4314, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 4
+border_color = Color(0.3529, 0.2275, 0.0627, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 6
+
+[sub_resource type="StyleBoxFlat" id="button_pressed"]
+content_margin_left = 34.0
+content_margin_top = 11.0
+content_margin_right = 34.0
+content_margin_bottom = 11.0
+bg_color = Color(0.851, 0.6667, 0.2039, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.3529, 0.2275, 0.0627, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 6
+
+[node name="LessonIntro" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("s_card")
+
+[node name="Dim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0510, 0.0588, 0.0745, 0.6)
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Window" type="PanelContainer" parent="Center"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("window")
+
+[node name="Rows" type="VBoxContainer" parent="Center/Window"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Kicker" type="Label" parent="Center/Window/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9098, 0.7608, 0.3529, 1)
+theme_override_fonts/font = ExtResource("f_semi")
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+uppercase = true
+text = "tutorial.title"
+
+[node name="Title" type="Label" parent="Center/Window/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9294, 0.7216, 1)
+theme_override_colors/font_shadow_color = Color(0.102, 0.07059, 0.04706, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 3
+theme_override_fonts/font = ExtResource("f_castle")
+theme_override_font_sizes/font_size = 44
+horizontal_alignment = 1
+text = ""
+
+[node name="Rule" type="HSeparator" parent="Center/Window/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 2
+theme_override_styles/separator = SubResource("rule")
+
+[node name="WhyTitle" type="Label" parent="Center/Window/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9098, 0.7608, 0.3529, 1)
+theme_override_fonts/font = ExtResource("f_semi")
+theme_override_font_sizes/font_size = 18
+uppercase = true
+text = "tutorial.lesson.why"
+
+[node name="Why" type="Label" parent="Center/Window/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(620, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_fonts/font = ExtResource("f_regular")
+theme_override_font_sizes/font_size = 21
+autowrap_mode = 3
+
+[node name="HowTitle" type="Label" parent="Center/Window/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9098, 0.7608, 0.3529, 1)
+theme_override_fonts/font = ExtResource("f_semi")
+theme_override_font_sizes/font_size = 18
+uppercase = true
+text = "tutorial.lesson.how"
+
+[node name="How" type="Label" parent="Center/Window/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(620, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
+theme_override_fonts/font = ExtResource("f_regular")
+theme_override_font_sizes/font_size = 21
+autowrap_mode = 3
+
+[node name="Foot" type="CenterContainer" parent="Center/Window/Rows"]
+layout_mode = 2
+
+[node name="GoButton" type="Button" parent="Center/Window/Rows/Foot"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.1647, 0.102, 0.0235, 1)
+theme_override_colors/font_hover_color = Color(0.1647, 0.102, 0.0235, 1)
+theme_override_colors/font_pressed_color = Color(0.1647, 0.102, 0.0235, 1)
+theme_override_colors/font_focus_color = Color(0.1647, 0.102, 0.0235, 1)
+theme_override_fonts/font = ExtResource("f_bold")
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("button")
+theme_override_styles/hover = SubResource("button_hover")
+theme_override_styles/focus = SubResource("button_hover")
+theme_override_styles/pressed = SubResource("button_pressed")
+text = "tutorial.lesson.practice"

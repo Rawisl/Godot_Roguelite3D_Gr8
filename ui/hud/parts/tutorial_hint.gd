@@ -45,7 +45,21 @@ const DOT_WAIT := Color(0.2784314, 0.3019608, 0.3529412, 1)
 ## How long the reminder pulse lasts, in real seconds.
 @export var pulse_time := 0.6
 
+## On PC a gold ring breathes round each key cap of the step that is a real key (not the mouse), and
+## a small hand taps the first one, only while the spotlight's hand points at the place on screen
+## (the repair key with the repair button, the potion key with the potion slot), never on its own. Palette
+## `lesson_key_ring`: colour, line width, space round the cap, breaths a second, hand width.
+@export var key_ring_color := Color("#FFC83D")
+@export var key_ring_width := 3.0
+@export var key_ring_margin := 5.0
+@export var key_ring_speed := 0.55
+@export var key_hand_width := 54.0
+
 var _pulse: Tween
+var _key_rings: Array[Panel] = []
+var _key_hand: HandPointer
+## The key caps that get a ring for the step shown.
+var _ringed_caps: Array[Control] = []
 
 var _service: TutorialService
 @onready var _title: Label = %Title
@@ -72,6 +86,7 @@ func _ready() -> void:
 		_where.add_theme_font_size_override("font_size", 33)
 		_dots.hide()
 	_skip.focus_mode = Control.FOCUS_NONE
+	_build_key_marks()
 	visible = false
 	_service = get_tree().get_first_node_in_group(&"tutorial") as TutorialService
 	if _service == null:
@@ -93,6 +108,8 @@ func show_step(step: StringName) -> void:
 	_clear_stalls.call_deferred()
 	if not visible:
 		return
+	# The lesson's name over its steps.
+	_title.text = tr("tutorial.lesson.%s.title" % String(_service.lesson().id)) if _service != null else tr(&"tutorial.title")
 	var index := TutorialService.index_of(step)
 	_step.text = UiFormat.tr_fmt(&"tutorial.step", {"n": index + 1, "total": TutorialService.steps().size()})
 	var dots := _dots.get_children()
@@ -115,6 +132,7 @@ func show_step(step: StringName) -> void:
 		return
 	var keys: Array = STEP_KEYS.get(step, [])
 	var chips := _keys.get_children()
+	_ringed_caps.clear()
 	for i in chips.size():
 		var chip := chips[i] as HBoxContainer
 		chip.visible = i < keys.size()
@@ -122,7 +140,64 @@ func show_step(step: StringName) -> void:
 			# Each chip is the key cap (a panel holding its label), then what the key does.
 			(chip.get_child(0).get_child(0) as Label).text = cap_text(keys[i][0])
 			(chip.get_child(1) as Label).text = tr(keys[i][1])
+			if is_key(keys[i][0]):
+				_ringed_caps.append(chip.get_child(0) as Control)
 	_key_box.visible = not keys.is_empty()
+
+
+## True for a cap that is a key to press (an input action, a list of them, the view key), not the
+## mouse or another word.
+static func is_key(cap: Variant) -> bool:
+	if cap is Array:
+		return true
+	return cap == &"view_toggle" or InputMap.has_action(cap)
+
+
+## The rings and the hand live outside the card's layout (top level), over the key caps.
+func _build_key_marks() -> void:
+	var box := StyleBoxFlat.new()
+	box.draw_center = false
+	box.set_border_width_all(int(key_ring_width))
+	box.border_color = key_ring_color
+	box.set_corner_radius_all(10)
+	box.corner_detail = 6
+	box.anti_aliasing = true
+	for i in _keys.get_child_count():
+		var ring := Panel.new()
+		ring.top_level = true
+		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ring.add_theme_stylebox_override(&"panel", box)
+		ring.visible = false
+		add_child(ring)
+		_key_rings.append(ring)
+	_key_hand = HandPointer.new()
+	_key_hand.hand_width = key_hand_width
+	_key_hand.tap_distance = 10.0
+	_key_hand.top_level = true
+	add_child(_key_hand)
+
+
+## Keeps the rings on their caps and the hand on the first one; they breathe on real time.
+func _process(_delta: float) -> void:
+	if _key_hand == null:
+		return
+	var spotlight := get_tree().get_first_node_in_group(TutorialSpotlight.GROUP) as TutorialSpotlight
+	var pointing := spotlight != null and spotlight.is_pointing()
+	var shown := visible and _key_box.visible and not PhoneInput.enabled and pointing
+	var breath := 0.5 - 0.5 * cos(TAU * key_ring_speed * TimeManager.real_time)
+	for i in _key_rings.size():
+		var ring := _key_rings[i]
+		ring.visible = shown and i < _ringed_caps.size()
+		if ring.visible:
+			var rect := _ringed_caps[i].get_global_rect().grow(key_ring_margin + breath * 2.0)
+			ring.global_position = rect.position
+			ring.size = rect.size
+			ring.modulate.a = lerpf(0.55, 1.0, breath)
+	if shown and not _ringed_caps.is_empty():
+		# Top level: the hand's position is in canvas pixels, like the cap's global rect.
+		_key_hand.point_at = _ringed_caps[0].get_global_rect().get_center()
+	else:
+		_key_hand.point_at = Vector2.INF
 
 ## The key cap for an action, a list of actions, or a locale key.
 static func cap_text(cap: Variant) -> String:

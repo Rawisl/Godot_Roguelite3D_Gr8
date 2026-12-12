@@ -77,6 +77,8 @@ const TIER_LETTERS: Array[String] = ["C", "B", "A", "S"]
 ## The pill flashes to this brightness once when the price becomes affordable.
 @export var price_flash_modulate := Color(1.9, 1.7, 1.2)
 @export var price_flash_time := 0.4
+## Font size of the description on phones (the scene's size is for PC).
+@export var phone_desc_size := 26
 
 var _card: Dictionary = {}
 var _picked := false
@@ -104,6 +106,9 @@ var _grey_copy: BackBufferCopy
 @onready var _desc: Label = %Desc
 
 func _ready() -> void:
+	if PhoneInput.enabled:
+		# The drawer is small on a phone screen: the description reads larger there.
+		_desc.add_theme_font_size_override(&"font_size", phone_desc_size)
 	_reduced_motion = GameState.get_setting(&"reduced_motion", false) == true
 	EventBus.settings_changed.connect(_on_settings_changed)
 	pressed.connect(_on_pressed)

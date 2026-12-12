@@ -11,20 +11,22 @@ const TUTORIAL_SCENE := "res://levels/tutorial/tutorial_run.tscn"
 const TRAINING_SCENE := "res://levels/training/training_room.tscn"
 
 static var _pending: RunConfig = null
-## Set by the menu's replay button: the next run is the tutorial run even though it was finished.
-## Used up when that run's config is built.
-static var replay_tutorial := false
-## Set by the menu's training button: the next run is the training room. Used up like replay_tutorial.
+## The tutorial lesson picked on the menu's lesson board (TutorialService.LESSONS id): the next run
+## is the tutorial run playing it. Empty for the real run. Kept while the lesson plays, cleared
+## when it ends.
+static var lesson: StringName = &""
+## Set by the menu's training button: the next run is the training room. Used up when that run's
+## config is built.
 static var start_training := false
-## True while the tutorial run is a replay from the menu: however it ends, the game goes back to
-## the menu instead of loading the real run.
-static var tutorial_is_replay := false
-## Set when the player, told the training room is open, picks the lobby at the tutorial's end.
-static var tutorial_to_menu := false
+## Set when a lesson ends: the menu opens on the lesson board, so the next lesson is one click away.
+static var open_lessons := false
+## Set when the player, told the training room is open, picks the lobby: the menu opens without
+## the lesson board.
+static var lesson_to_lobby := false
 
 
-## The scene the next run opens: the training room when asked for, else the tutorial scene until
-## the account has finished the tutorial.
+## The scene the next run opens: the training room or the tutorial scene when asked for, else the
+## real run.
 static func scene_path() -> String:
 	var training := _pending.training if _pending != null else start_training
 	if training:
@@ -47,9 +49,9 @@ static func training_unlocked() -> bool:
 	return stats is Dictionary and int((stats as Dictionary).get("total_runs", 0)) > 0
 
 
-## True when the next run is the tutorial run.
+## True when the next run is the tutorial run: a lesson was picked on the board.
 static func wants_tutorial() -> bool:
-	return replay_tutorial or not tutorial_done()
+	return lesson != &""
 
 
 static func tutorial_done() -> bool:
@@ -74,14 +76,11 @@ static func saved_meta_levels() -> Dictionary:
 static func build_config(meta_levels: Dictionary, run_seed: int = 0) -> RunConfig:
 	var seed_value := run_seed if run_seed != 0 else new_seed()
 	var config := RunConfig.create_default(seed_value, MetaUpgrades.get_run_modifiers(meta_levels))
-	# Until the account has finished it, every run is the tutorial run.
 	config.training = start_training
 	config.tutorial = not config.training and wants_tutorial()
-	tutorial_is_replay = config.tutorial and replay_tutorial and tutorial_done()
 	# Nothing is built in the training room: no free placements, so no slot lights up either.
 	if config.training:
 		config.tower_placements = 0
-	replay_tutorial = false
 	start_training = false
 	return config
 

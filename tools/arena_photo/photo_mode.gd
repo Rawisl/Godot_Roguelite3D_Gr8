@@ -23,6 +23,8 @@ const ATTACKS := [
 	[&"photo_mode.attack_1", COMMANDER.COMBO_ANIM_CLIPS[0]],
 	[&"photo_mode.attack_2", COMMANDER.COMBO_ANIM_CLIPS[1]],
 	[&"photo_mode.attack_3", COMMANDER.COMBO_ANIM_CLIPS[2]],
+	[&"photo_mode.attack_4", COMMANDER.COMBO_ANIM_CLIPS[3]],
+	[&"photo_mode.attack_5", COMMANDER.COMBO_ANIM_CLIPS[4]],
 	[&"skill.whirlwind.name", COMMANDER.ANIM_SKILL_SPIN],
 	[&"skill.sword_wave.name", COMMANDER.SKILL_CLIPS[&"sword_wave"]["clip"]],
 	[&"skill.firebomb.name", COMMANDER.SKILL_CLIPS[&"firebomb"]["clip"]],
