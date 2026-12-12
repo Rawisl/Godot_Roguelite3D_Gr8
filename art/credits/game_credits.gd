@@ -7,16 +7,23 @@ extends RefCounted
 ##
 ## Each section: title (locale key) and entries. Each entry: name, by, licence, url (all
 ## optional except name). The team section has team = true: its entries are cards, role (by) over
-## name, and the one with mentor = true heads them, under the VNG ZPS logo at TEAM_LOGO. `source` lists the repo folders the entry covers, so a test can check
+## name, and the one with mentor = true heads them. A section with `logos` shows them in one row
+## under its title: path, height in pixels, and pixel = true for pixel art drawn without blur. `source` lists the repo folders the entry covers, so a test can check
 ## that every folder with a licence file is credited.
 
 const CC0 := "CC0 1.0"
 const CC_BY_4 := "Creative Commons: By Attribution 4.0 License"
 const CC_BY_4_URL := "http://creativecommons.org/licenses/by/4.0/"
-## VNG ZPS logo over the team cards; until the file is there, the cards show without it.
-const TEAM_LOGO := "res://art/credits/vng_zps_logo.png"
-
 const SECTIONS: Array[Dictionary] = [
+	{
+		"title": &"credits.section.partners",
+		"entries": [],
+		"logos": [
+			{"path": "res://art/credits/uit_logo.png", "height": 140},
+			{"path": "res://art/credits/zps_mascot_logo.png", "height": 150, "pixel": true},
+			{"path": "res://art/credits/zps_uit_logo.png", "height": 92, "pixel": true},
+		],
+	},
 	{
 		"title": &"credits.section.team",
 		"team": true,

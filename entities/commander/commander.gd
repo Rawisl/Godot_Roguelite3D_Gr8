@@ -919,7 +919,7 @@ func _execute_command(command: StringName, camera: Camera3D) -> void:
 			_try_attack()
 		&"skill_1", &"skill_2", &"skill_3":
 			var slot := _skill_slot(command)
-			var spot := auto_skill_spot(slot) if _cmd_input.cast_locked else Vector3.INF
+			var spot := _cmd_input.locked_spot(self, slot) if _cmd_input.cast_locked else Vector3.INF
 			_cmd_input.cast_locked = false
 			if spot.is_finite():
 				_try_skill(slot, SkillAim.flat_dir(global_position, spot, aim_dir), spot)
@@ -1757,22 +1757,24 @@ func _start_attack(hit_index: int) -> void:
 	_combo_reset_timer = 0.0
 
 	_attack_strike_dir = aim_dir
+	var target := _lunge_target()
+	var to_target := Vector3.ZERO
+	if target != null:
+		to_target = target.get_flat_hit_point(global_position) - global_position
+		to_target.y = 0.0
+		if to_target.length() > 0.01:
+			_attack_strike_dir = to_target.normalized()
 	_aim_pivot.rotation.y = atan2(_attack_strike_dir.x, _attack_strike_dir.z)
 
 	var step := maxf(_swing_step(hit_index), SWORD_STEP_MIN)
 	var step_time := SWORD_STEP_DURATION
-	var target := _lunge_target()
 	if target != null:
-		var to := target.get_flat_hit_point(global_position) - global_position
-		to.y = 0.0
 		var reach := _hit_range(hit_index) - stats.sword_step_reach_cut
-		var lunge := minf(to.length() - reach + stats.sword_step_margin, stats.sword_lunge_max)
-		if to.length() > reach and lunge > step:
-			# Turn to the target and run at it; the strike waits for the arrival.
+		var lunge := minf(to_target.length() - reach + stats.sword_step_margin, stats.sword_lunge_max)
+		if to_target.length() > reach and lunge > step:
+			# Run at the target; the strike waits for the arrival.
 			step = lunge
 			step_time = maxf(SWORD_STEP_DURATION, lunge / maxf(stats.sword_lunge_speed, 0.1))
-			_attack_strike_dir = to.normalized()
-			_aim_pivot.rotation.y = atan2(_attack_strike_dir.x, _attack_strike_dir.z)
 			if step_time > _strike_timer:
 				var delay := step_time - _strike_timer
 				if hit_index == FINISHER:
@@ -1796,10 +1798,10 @@ func _start_attack(hit_index: int) -> void:
 	_play_attack_animation(current_combo_hit)
 
 
-## The enemy a swing lunges at: the nearest one on the way to the cursor, else the one nearest the cursor
-## within sword_lunge_cursor_radius of it, else the nearest one in the cone round the way the commander
-## faces, all within sword_lunge_range. Null when
-## there is none (or no cursor point and nobody ahead).
+## The enemy a swing turns to and lunges at: the nearest one on the way to the cursor, else the one
+## nearest the cursor within sword_lunge_cursor_radius of it, else the nearest one in the fan of
+## sword_lunge_cone_deg either side of the way the commander faces (a phone has no cursor, so only
+## this), all within sword_lunge_range. Null when there is none.
 func _lunge_target() -> Enemy:
 	if stats == null or not is_inside_tree() or stats.sword_lunge_range <= 0.0:
 		return null

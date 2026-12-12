@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://b0ncj75b0jni1"]
 
 [ext_resource type="PackedScene" path="res://ui/hud/parts/supplies_bar.tscn" id="60_supbar"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/battle_cry_cell.tscn" id="60_battle_cry"]
 [ext_resource type="PackedScene" uid="uid://cbnuvwg1yjryl" path="res://ui/hud/parts/boss_bar.tscn" id="1_4d6w6"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/status_row.tscn" id="40_status"]
 [ext_resource type="Script" path="res://systems/tutorial/guide_pages.gd" id="34_guide"]
@@ -46,6 +47,7 @@
 [ext_resource type="PackedScene" path="res://ui/hud/parts/tutorial_spotlight.tscn" id="61_spot"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/hazard_intro.tscn" id="62_hzintro"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/tutorial_done.tscn" id="63_tutdone"]
+[ext_resource type="PackedScene" path="res://ui/hud/parts/lesson_intro.tscn" id="63_lessonintro"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/skill_kinds_card.tscn" id="65_kinds"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/hazard_guide_button.tscn" id="64_hzguide"]
 [ext_resource type="PackedScene" path="res://ui/world/skill_aim_marker.tscn" id="65_skillaim"]
@@ -244,15 +246,30 @@ offset_right = 532.0
 offset_bottom = -36.0
 grow_vertical = 0
 
-[node name="SuppliesBar" parent="Root" instance=ExtResource("60_supbar")]
+[node name="BattleCryCell" parent="Root" instance=ExtResource("60_battle_cry")]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = -1
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 556.0
+offset_top = -132.0
+offset_right = 652.0
+offset_bottom = -36.0
+grow_vertical = 0
+
+[node name="SuppliesBar" parent="Root" instance=ExtResource("60_supbar")]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -218.0
 offset_top = -126.0
-offset_right = 736.0
+offset_right = -38.0
 offset_bottom = -42.0
+grow_horizontal = 0
 grow_vertical = 0
 
 [node name="BossBar" parent="Root" unique_id=527914232 instance=ExtResource("1_4d6w6")]
@@ -433,6 +450,9 @@ speed_button = NodePath("../SpeedButtons")
 layout_mode = 1
 
 [node name="TutorialDone" parent="Root" instance=ExtResource("63_tutdone")]
+layout_mode = 1
+
+[node name="LessonIntro" parent="Root" instance=ExtResource("63_lessonintro")]
 layout_mode = 1
 
 [node name="SkillKindsCard" parent="Root" instance=ExtResource("65_kinds")]

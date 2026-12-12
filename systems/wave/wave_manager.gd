@@ -46,6 +46,10 @@ var _prep_reward_wave: int = 0
 ## Cycle background stream (see _tick_cycle_stream).
 var _stream_timer: float = 0.0
 var _stream_pool: Dictionary = {}
+## Flag spawn orders (1-based, per wave) that come out elite, by wave. Filled as a wave is queued.
+var _elite_slots: Dictionary[int, Array] = {}
+## Share of the kill rewards a flag unit of a wave pays (gold, XP, prestige, Mithril chance), by wave.
+var _reward_scales: Dictionary[int, Vector4] = {}
 var _stream_rng: RandomNumberGenerator = null
 ## Every unit type the spawner can send, by EnemyData id. The boss is spawned on its own.
 @export var enemy_scenes: Dictionary[StringName, PackedScene] = {
@@ -443,15 +447,19 @@ func get_wave_zone(wave_num: int) -> Area3D:
 	return zones[rng.randi_range(0, zones.size() - 1)]
 
 
-## Every spawn zone a wave uses. An endless wave that is not a boss wave uses at least
-## ScaleConfig.endless_min_lanes zones of the level (all of them when it has fewer), drawn from
-## run_seed and the wave; its units come out in one of them at random. Other waves use get_wave_zone.
+## Every spawn zone a wave uses. A wave from ScaleConfig.multi_lane_from_wave on that is not a boss
+## wave uses at least ScaleConfig.wave_min_lanes zones (endless_min_lanes past victory_wave) of the
+## level (all of them when it has fewer), drawn from run_seed and the wave; its units come out in one
+## of them at random. Other waves use get_wave_zone.
 func get_wave_zones(wave_num: int) -> Array[Area3D]:
 	var zones: Array[Area3D] = []
 	for zone in _spawn_zones:
 		if is_instance_valid(zone):
 			zones.append(zone)
-	if wave_num <= GameConfig.victory_wave or is_boss_wave(wave_num) or zones.size() <= 1:
+	var cfg := _scale_config()
+	var endless: bool = wave_num > GameConfig.victory_wave
+	var multi: bool = endless or wave_num >= cfg.multi_lane_from_wave
+	if not multi or is_boss_wave(wave_num) or zones.size() <= 1:
 		var single: Array[Area3D] = []
 		var zone := get_wave_zone(wave_num)
 		if zone != null:
@@ -464,7 +472,7 @@ func get_wave_zones(wave_num: int) -> Array[Area3D]:
 		var swap := zones[i]
 		zones[i] = zones[j]
 		zones[j] = swap
-	var low: int = clampi(_scale_config().endless_min_lanes, 1, zones.size())
+	var low: int = clampi(cfg.endless_min_lanes if endless else cfg.wave_min_lanes, 1, zones.size())
 	zones.resize(rng.randi_range(low, zones.size()))
 	return zones
 
@@ -637,6 +645,8 @@ func start_prep() -> void:
 	_cycle_active = false
 	cycle_elapsed = 0.0
 	_flag_spawned.clear()
+	_elite_slots.clear()
+	_reward_scales.clear()
 	_early_called_for = 0
 	_prep_reward_wave = current_wave - 1
 	_stream_timer = 0.0
@@ -1080,10 +1090,13 @@ func _release_pending_boss() -> void:
 ## from the WaveScript and do not depend on the run seed; later waves are drawn with an RNG of the
 ## run seed and the wave. The boss is not in the list: it spawns on its own once all of these have.
 ## A boss wave keeps its first GameConfig.boss_escort_count units.
-func generate_wave_composition(wave_num: int, p_run_seed: int = 0) -> Array[Dictionary]:
+## count_mult < 0 takes get_count_mult(wave_num); 1.0 gives the WaveScript counts as written.
+func generate_wave_composition(wave_num: int, p_run_seed: int = 0, count_mult: float = -1.0) -> Array[Dictionary]:
 	var units: Array[Dictionary] = []
+	if count_mult < 0.0:
+		count_mult = get_count_mult(wave_num)
 	if is_scripted_wave(wave_num):
-		units = _scripted_units(wave_num)
+		units = _scripted_units(wave_num, count_mult)
 	elif wave_num > GameConfig.victory_wave:
 		units = _endless_units(wave_num, p_run_seed)
 	else:
@@ -1131,7 +1144,7 @@ func get_boss_scene(w: int = -1) -> PackedScene:
 
 ## The units the WaveScript lists for a wave, escorts included and the boss left out. A type the
 ## spawner cannot send is skipped with an error.
-func _scripted_units(wave_num: int) -> Array[Dictionary]:
+func _scripted_units(wave_num: int, count_mult: float = 1.0) -> Array[Dictionary]:
 	var units: Array[Dictionary] = []
 	var entries := wave_script.get_wave(wave_num)
 	if entries.is_empty():
@@ -1145,9 +1158,51 @@ func _scripted_units(wave_num: int) -> Array[Dictionary]:
 		if unit.is_empty():
 			push_error("WaveScript wave %d lists '%s', which the spawner has no scene for." % [wave_num, id])
 			continue
-		for i in range(int(entry.get("count", 0))):
+		var count: int = int(entry.get("count", 0))
+		if count > 0:
+			count = maxi(count, int(round(float(count) * count_mult)))
+		for i in range(count):
 			units.append(unit)
 	return units
+
+
+## How many times its WaveScript units a wave sends: ScaleConfig.enemy_count_mult on waves 1 to
+## victory_wave that are not boss waves, 1 elsewhere.
+func get_count_mult(wave_num: int) -> float:
+	if not is_scripted_wave(wave_num) or is_boss_wave(wave_num):
+		return 1.0
+	return maxf(_scale_config().enemy_count_mult, 1.0)
+
+
+## Share of its kill rewards each flag unit of wave_num pays, as (gold, XP, prestige, Mithril
+## chance): the wave's total at 1x over its total at get_count_mult, so a grown wave pays what it
+## paid before. Vector4.ONE when the wave did not grow.
+func get_reward_scale(wave_num: int) -> Vector4:
+	if is_equal_approx(get_count_mult(wave_num), 1.0):
+		return Vector4.ONE
+	if _reward_scales.has(wave_num):
+		return _reward_scales[wave_num]
+	var base := _reward_totals(generate_wave_composition(wave_num, run_seed, 1.0))
+	var grown := _reward_totals(generate_wave_composition(wave_num, run_seed))
+	var result := Vector4.ONE
+	for i in range(4):
+		if grown[i] > 0.0:
+			result[i] = minf(base[i] / grown[i], 1.0)
+	_reward_scales[wave_num] = result
+	return result
+
+
+## Sum over the units of their kill rewards at 1x: gold, XP, prestige, Mithril chance.
+func _reward_totals(units: Array[Dictionary]) -> Vector4:
+	var total := Vector4.ZERO
+	for unit in units:
+		var data := get_enemy_data(unit.id)
+		if data == null:
+			continue
+		var basic: bool = data.id == &"grunt" or data.id == &"archer"
+		total += Vector4(data.gold_reward, data.xp_value, data.prestige_reward,
+				GameConfig.mithril_drop_pct_basic if basic else GameConfig.mithril_drop_pct_other)
+	return total
 
 
 ## Units of a generated wave: the budget of the ScaleConfig (escort_budget_ratio of it on a boss
@@ -1346,15 +1401,42 @@ func is_big_boss(wave_num: int) -> bool:
 	return rng.randf() < _scale_config().endless_boss_big_chance
 
 
+## Flag spawn orders (1-based) of wave_num that come out elite, out of unit_count flag units. A wave
+## up to victory_wave that is not a boss wave takes elite_per_wave_min..max of them, all in the last
+## elite_tail_share of its units so they close the wave: that tail is cut into as many equal slices
+## and each slice gets one at a random place, so two elites never land back to back. Boss waves, endless waves (they roll a share
+## instead, _rolls_elite) and the tutorial and training runs get none. Seeded by the run seed and
+## the wave, so a reload or a replay of the seed picks the same units.
+func get_elite_slots(wave_num: int, unit_count: int) -> Array[int]:
+	var slots: Array[int] = []
+	if wave_num <= 0 or wave_num > GameConfig.victory_wave or is_boss_wave(wave_num) or unit_count <= 0:
+		return slots
+	var rs := _get_run_state()
+	if rs != null and (rs.is_tutorial or rs.is_training):
+		return slots
+	var cfg := _scale_config()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([run_seed, wave_num, "elite_slots"])
+	var lo_count: int = maxi(cfg.elite_per_wave_min, 0)
+	var count: int = mini(rng.randi_range(lo_count, maxi(lo_count, cfg.elite_per_wave_max)), unit_count)
+	var tail: int = clampi(ceili(float(unit_count) * clampf(cfg.elite_tail_share, 0.0, 1.0)), count, unit_count)
+	var first: int = unit_count - tail
+	for i in range(count):
+		var start: int = first + floori(float(i * tail) / count)
+		var end: int = first + floori(float((i + 1) * tail) / count)
+		slots.append(rng.randi_range(start, end - 1) + 1)
+	return slots
+
+
 ## True when the unit about to spawn for an endless wave is an elite. Each wave rolls its own elite
-## share in [elite_chance_min, elite_chance_max]; the unit rolls against it.
+## share in [endless_elite_chance_min, endless_elite_chance_max]; the unit rolls against it.
 func _rolls_elite(wave_num: int, serial: int) -> bool:
 	if wave_num <= GameConfig.victory_wave or is_boss_wave(wave_num):
 		return false
 	var cfg := _scale_config()
 	var share_rng := RandomNumberGenerator.new()
 	share_rng.seed = hash([run_seed, wave_num, "elite_share"])
-	var share: float = share_rng.randf_range(cfg.elite_chance_min, cfg.elite_chance_max)
+	var share: float = share_rng.randf_range(cfg.endless_elite_chance_min, cfg.endless_elite_chance_max)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([run_seed, wave_num, "elite", serial])
 	return rng.randf() < share
@@ -1456,12 +1538,15 @@ func _append_wave_to_queue(wave_num: int) -> void:
 	_wave_rng = RandomNumberGenerator.new()
 	_wave_rng.seed = hash([run_seed, wave_num])
 
+	var queued := 0
 	for item in generate_wave_composition(wave_num, run_seed):
 		var scene := item.scene as PackedScene
 		if scene != null:
 			spawn_queue.append(scene)
 			_spawn_waves.append(wave_num)
 			_spawn_delays.append(float(item.delay))
+			queued += 1
+	_elite_slots[wave_num] = get_elite_slots(wave_num, queued)
 
 
 func _send_wave_preview() -> void:
@@ -1649,12 +1734,15 @@ func _spawn_enemy_at(spawn_pos: Vector3) -> void:
 	if enemy == null:
 		return
 	_flag_spawned[label] = _flag_spawned.get(label, 0) + 1
-	_place_spawned_unit(enemy, spawn_pos, label)
+	var slots: Array = _elite_slots.get(label, [])
+	enemy.reward_scale = get_reward_scale(label)
+	_place_spawned_unit(enemy, spawn_pos, label, slots.has(_flag_spawned[label]))
 	_count_boss_escort(label)
 
 
-## Spawner setup shared by the queue and the cycle stream: lane, wave scale, curse, bookkeeping.
-func _place_spawned_unit(enemy: Enemy, spawn_pos: Vector3, label: int) -> void:
+## Spawner setup shared by the queue and the cycle stream: lane, wave scale, elite, curse,
+## bookkeeping. elite is true for a flag unit get_elite_slots picked.
+func _place_spawned_unit(enemy: Enemy, spawn_pos: Vector3, label: int, elite: bool = false) -> void:
 	enemy.position = spawn_pos
 	enemy.spawn_grace = true
 	enemy.is_in_spawn_zone = true
@@ -1663,10 +1751,13 @@ func _place_spawned_unit(enemy: Enemy, spawn_pos: Vector3, label: int) -> void:
 	enemy.lane_path = get_zone_lane_curve(zone)
 
 	# Apply wave scale factors at spawn time. Immutable while alive.
-	if _rolls_elite(label, _spawn_serial + 1):
-		var cfg := _scale_config()
+	var cfg := _scale_config()
+	if elite:
 		apply_wave_scale_to(enemy, label, cfg.elite_hp_mult, cfg.elite_damage_mult)
-		enemy.scale = Vector3.ONE * cfg.elite_size
+		enemy.make_elite(cfg.elite_size)
+	elif _rolls_elite(label, _spawn_serial + 1):
+		apply_wave_scale_to(enemy, label, cfg.endless_elite_hp_mult, cfg.endless_elite_damage_mult)
+		enemy.make_elite(cfg.endless_elite_size)
 	else:
 		apply_wave_scale_to(enemy, label)
 	_spawn_serial += 1

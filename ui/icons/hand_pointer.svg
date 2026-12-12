@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="148" viewBox="0 0 128 148">
+  <!-- A hand pointing up with the index finger; the fingertip is at (50, 6). -->
+  <path d="M41 16 C41 4 59 4 59 16 L59 62 L63 62 C63 52 79 52 79 62 L79 66 C80 57 95 57 95 67 L95 72 C96 63 111 63 111 74 L111 102 C111 126 96 142 72 142 L60 142 C46 142 37 136 29 124 L11 96 C5 87 17 78 25 86 L41 102 Z"
+        fill="#fff6e2" stroke="#2a1d14" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M59 62 L59 86 M79 66 L79 88 M95 72 L95 90" fill="none" stroke="#2a1d14" stroke-width="5" stroke-linecap="round"/>
+</svg>

@@ -59,7 +59,7 @@ const DEFAULT_DATA := {
 		"waves_cleared": 0,
 		"prestige_pending": 0,
 	},
-	"flags": {"tutorial_done": false, "training_unlocked": false, "update_log_skipped": ""},
+	"flags": {"tutorial_done": false, "training_unlocked": false, "lessons_done": [], "update_log_skipped": ""},
 }
 
 ## Copy the current data came from: &"MAIN", &"TEMP", &"BACKUP" or SOURCE_DEFAULTS.
@@ -276,6 +276,7 @@ func _add_run_to_profile(start_wave: int, waves_cleared: int, prestige_gain: int
 
 ## Keeps the best run that began at wave 1: more waves first, then the shorter time. The time is kept
 ## in whole milliseconds (run_elapsed_ms): the server reads every number of a save as a whole count.
+## A best run of another game_version was measured by other rules and counts as none.
 func _update_best_run(profile: Dictionary, summary: Dictionary) -> void:
 	if int(summary.get("start_wave", 1)) != 1 or not summary.has_all(["waves_cleared", "run_elapsed", "run_seed"]):
 		return
@@ -285,17 +286,19 @@ func _update_best_run(profile: Dictionary, summary: Dictionary) -> void:
 		return
 	var elapsed_ms := roundi(elapsed * 1000.0)
 	var best: Variant = profile.get("best_run", {})
-	if best is Dictionary and not best.is_empty():
+	if best is Dictionary and best.get("game_version") == GameConfig.game_version:
 		var best_waves := int(best.get("waves_cleared", 0))
 		if waves < best_waves or (waves == best_waves and elapsed_ms >= int(best.get("run_elapsed_ms", 9223372036854775807))):
 			return
-	profile["best_run"] = {"waves_cleared": waves, "run_elapsed_ms": elapsed_ms, "run_seed": summary["run_seed"]}
+	profile["best_run"] = {"waves_cleared": waves, "run_elapsed_ms": elapsed_ms, "run_seed": summary["run_seed"],
+		"game_version": GameConfig.game_version}
 
 ## Correlates a score with a successful local write, independent of later save failures.
 func is_run_end_saved(summary: Dictionary) -> bool:
 	return not summary.is_empty() and summary == _saved_run_end_summary
 
-## Tutorial finished or skipped. Emits tutorial_completed only when the flag changes.
+## The required lesson of the tutorial is done: the real run opens. Emits tutorial_completed only
+## when the flag changes.
 func mark_tutorial_done() -> Error:
 	var flags := get_section(FLAGS)
 	if flags["tutorial_done"]:
@@ -312,6 +315,22 @@ func mark_training_unlocked() -> Error:
 		return OK
 	flags["training_unlocked"] = true
 	return save()
+
+## A tutorial lesson played to its end (TutorialService.LESSONS id).
+func mark_lesson_done(id: StringName) -> Error:
+	var flags := get_section(FLAGS)
+	var done: Variant = flags.get("lessons_done", [])
+	if not done is Array:
+		done = []
+	if String(id) in done:
+		return OK
+	done.append(String(id))
+	flags["lessons_done"] = done
+	return save()
+
+func is_lesson_done(id: StringName) -> bool:
+	var done: Variant = get_section(FLAGS).get("lessons_done", [])
+	return done is Array and String(id) in done
 
 func has_read_update_section(key: String) -> bool:
 	return get_section(FLAGS).get("update_log_read", {}).has(key)

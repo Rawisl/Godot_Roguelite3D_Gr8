@@ -2,7 +2,8 @@ class_name SkillAimMarker
 extends Node3D
 ## While a phone skill button is held: the ring of the skill's reach round the commander and, at
 ## the spot it would land, the area it covers (a disc for a thrown skill, a lane for a skill sent
-## along a way, the ring itself for a skill round the commander). Drawn over walls. On PC it follows
+## along a way, the ring itself for a skill round the commander). Drawn on the ground, under the
+## commander and the units, so the fox stays on top of its own aim. On PC it follows
 ## the skill key held to aim (CommanderInput.aiming) and the mouse; on phones PhoneControls drives it.
 
 ## Palette `skill_aim_range`, `skill_aim_fill`, `skill_aim_edge`, and `skill_aim_cancel` while the
@@ -26,6 +27,8 @@ func _ready() -> void:
 	for part: MeshInstance3D in [_range, _disc, _edge, _lane]:
 		part.mesh = part.mesh.duplicate()
 		part.material_override = part.material_override.duplicate()
+		# The shared ring material skips the depth test; here the commander must hide the aim.
+		(part.material_override as StandardMaterial3D).no_depth_test = false
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	hide()
 
@@ -76,8 +79,8 @@ func _process(_delta: float) -> void:
 		hide_aim()
 		return
 	var facing: Vector3 = commander.get(&"aim_dir")
-	# Until the mouse moves, the aim sits on the target the skill picks by itself.
-	var spot: Vector3 = commander.call(&"auto_skill_spot", slot) if input.aim_locked() else Vector3.INF
+	# Until the mouse moves, the aim stays where the target picked at the press stood.
+	var spot: Vector3 = input.locked_spot(commander, slot) if input.aim_locked() else Vector3.INF
 	if not spot.is_finite():
 		var wish: Vector3 = commander.get(&"aim_point")
 		if not wish.is_finite():

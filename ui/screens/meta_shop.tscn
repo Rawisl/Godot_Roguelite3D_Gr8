@@ -18,6 +18,8 @@
 [ext_resource type="Resource" path="res://data/config/meta_shop/cmd_level_cap.tres" id="7_i4"]
 [ext_resource type="Resource" path="res://data/config/meta_shop/extra_towers.tres" id="8_i5"]
 [ext_resource type="Resource" path="res://data/config/meta_shop/start_gold.tres" id="9_i6"]
+[ext_resource type="Resource" path="res://data/config/meta_shop/start_level.tres" id="10_i7"]
+[ext_resource type="Resource" path="res://data/config/meta_shop/free_cards.tres" id="11_i8"]
 [ext_resource type="Theme" path="res://ui/screens/wood_theme_vi.tres" id="wood"]
 [ext_resource type="Script" path="res://ui/screens/castle_frame.gd" id="frame"]
 [ext_resource type="Script" uid="uid://bn2xn25tjibhx" path="res://systems/economy/meta_shop_service.gd" id="10_service"]
@@ -53,7 +55,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("wood")
 script = ExtResource("1_8sgkt")
-items = Array[ExtResource("2_prtp2")]([ExtResource("3_i0"), ExtResource("4_i1"), ExtResource("5_i2"), ExtResource("6_i3"), ExtResource("7_i4"), ExtResource("8_i5"), ExtResource("9_i6")])
+items = Array[ExtResource("2_prtp2")]([ExtResource("3_i0"), ExtResource("4_i1"), ExtResource("5_i2"), ExtResource("6_i3"), ExtResource("7_i4"), ExtResource("8_i5"), ExtResource("9_i6"), ExtResource("10_i7"), ExtResource("11_i8")])
 
 [node name="Background" type="Control" parent="."]
 unique_name_in_owner = true
@@ -242,6 +244,12 @@ layout_mode = 2
 layout_mode = 2
 
 [node name="Row7" parent="Margin/Columns/VBoxContainer/Panel/Inner/Deck/Rows" unique_id=1739300022 instance=ExtResource("2_row")]
+layout_mode = 2
+
+[node name="Row8" parent="Margin/Columns/VBoxContainer/Panel/Inner/Deck/Rows" unique_id=1739300023 instance=ExtResource("2_row")]
+layout_mode = 2
+
+[node name="Row9" parent="Margin/Columns/VBoxContainer/Panel/Inner/Deck/Rows" unique_id=1739300024 instance=ExtResource("2_row")]
 layout_mode = 2
 
 [node name="Back" type="Button" parent="Margin/Columns/VBoxContainer" unique_id=810106182]

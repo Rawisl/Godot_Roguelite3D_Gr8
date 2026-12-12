@@ -1,7 +1,7 @@
 class_name AlertLayer
 extends Control
 ## Shows alert_requested: T1 as the banner in the middle, T2 and T3 as toasts of one shape in a
-## single column at the bottom right, T2 in orange and T3 in yellow. At most one banner and three
+## single column below the upper-right controls, T2 in orange and T3 in yellow. At most one banner and three
 ## toasts at once. A new toast pushes out the oldest one that is not more urgent than itself; when
 ## all three are more urgent it waits, and what waits is shown by tier, then by time. The same alert
 ## is not shown again within repeat_gap (params "repeat" = true skips that, for countdowns).
@@ -32,8 +32,7 @@ extends Control
 ## Smallest height of a toast and the gap between two of them.
 @export var toast_height := 77.0
 @export var toast_gap := 12.0
-## Stacks the toasts from the top of the column down, newest at the top (the phone puts the column
-## under the corner buttons); else from the bottom up.
+## Stacks the toasts from the top of the column down, newest at the top, or from the bottom up.
 @export var stack_down := false
 
 @export_group("Toast looks")

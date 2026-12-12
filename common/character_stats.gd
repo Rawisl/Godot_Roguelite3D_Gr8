@@ -39,16 +39,16 @@ const MAX_INT := 9223372036854775807
 ## Seconds the first combo hit is shorter than attack_interval, so the second hit comes sooner
 ## (scaled with the weapon's attack speed like the interval).
 @export var combo_hit1_time_cut: float = 0.05
-## Game seconds the commander cannot walk after hit 1 or 2 ends (a dodge lifts it; the next swing
+## Game seconds the commander cannot walk after hits 1 to 6 (a dodge lifts it; the next swing
 ## may start at once).
 @export var combo_hit_move_lock: float = 0.1
-## Poise each sword hit takes off a regular unit (hit 1, 2, 3). Only sword hits take poise.
+## Poise each sword hit takes off a regular unit (odd and even regular hits, finisher). Only sword hits take poise.
 @export var poise_hit1: int = 1
 @export var poise_hit2: int = 1
 @export var poise_hit3: int = 2
 ## A swing steps along the aim unless the nearest enemy ahead stands within the reach less
 ## sword_step_reach_cut: far enough to bring it sword_step_margin metres inside that, at most the
-## knockback of the hit before (hit 3's for hit 1), so it makes up for that push. An enemy up to
+## knockback of the hit before (the finisher's for hit 1), so it makes up for that push. An enemy up to
 ## twice that far still gets the longest step; with nobody that near ahead it does not step.
 @export var sword_step_margin: float = 0.1
 @export var sword_step_reach_cut: float = 0.2
@@ -63,8 +63,8 @@ const MAX_INT := 9223372036854775807
 @export var sword_lunge_lane_width: float = 1.0
 @export var sword_lunge_speed: float = 45.0
 @export var sword_lunge_cursor_radius: float = 3.0
-@export var sword_lunge_cone_deg: float = 40.0
-## Metres each sword hit pushes a unit back (hit 1, 2, 3): a light unit (EnemyData.sword_nudge)
+@export var sword_lunge_cone_deg: float = 75.0
+## Metres each sword hit pushes a unit back (odd and even regular hits, finisher): a light unit (EnemyData.sword_nudge)
 ## on every hit, any unit with poise while its poise is broken. Bosses are never pushed.
 @export var sword_knockback_hit1: float = 1.2
 @export var sword_knockback_hit2: float = 1.2

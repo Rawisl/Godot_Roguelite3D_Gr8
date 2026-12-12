@@ -3,7 +3,7 @@ extends Node
 ## Global game configuration constants and parameters
 
 @export_group("Run and Wave")
-@export var starting_gold: int = 0
+@export var starting_gold: int = 250
 ## Most gold the wallet holds; gold above it is lost. The HUD has room for its five digits.
 @export var gold_max: int = 99999
 @export var victory_wave: int = 30
@@ -279,7 +279,7 @@ extends Node
 
 @export_group("Online")
 ## Ranking this build writes to and reads from: raise it when balance or rules change.
-@export var game_version: String = "3.0.0"
+@export var game_version: String = "3.1.0"
 @export var online_enabled: bool = true
 @export var backend_url: String = "https://mtsfrhlqoeqaeywypkyi.supabase.co"
 ## Publishable key: meant to ship with the game, row level security limits what it can do.
@@ -287,7 +287,7 @@ extends Node
 @export var sync_timeout: float = 10.0
 @export var lbd_top_n: int = 50
 ## The server enforces its own copy of this limit; this one is for the client to explain it.
-@export var lbd_min_seconds_per_wave: float = 15.0
+@export var lbd_min_seconds_per_wave: float = 5.0
 @export var lbd_elapsed_tolerance: float = 1.0
 @export var display_name_min_len: int = 3
 @export var display_name_max_len: int = 16

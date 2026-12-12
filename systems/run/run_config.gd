@@ -16,6 +16,10 @@ var gold_pct_meta: float = 0.0
 ## Free tower placements of the run: tower_placements_base plus the "Thêm trụ" meta item.
 var tower_placements: int = GameConfig.tower_placements_base
 var rerolls_per_run: int = 1
+## Commander level at the start of the run ("start level" meta item).
+var start_level: int = 0
+## Reward cards of rank C or B that cost nothing at the start of the run ("free cards" meta item).
+var free_cards: int = 0
 ## The guided first run: the run loads the tutorial scene (RunLoader.scene_path) instead of main.tscn.
 var tutorial: bool = false
 ## The training room: the run loads RunLoader.TRAINING_SCENE, has no waves and records nothing.
@@ -35,4 +39,6 @@ static func create_default(p_seed: int = 0, p_meta: Dictionary = {}) -> RunConfi
 	cfg.gold_pct_meta = float(p_meta.get("gold_pct_meta", 0.0))
 	cfg.tower_placements = clampi(GameConfig.tower_placements_base + int(p_meta.get("extra_tower_placements", 0)), 0, GameConfig.tower_placements_max)
 	cfg.rerolls_per_run = int(p_meta.get("rerolls_per_run", 1))
+	cfg.start_level = clampi(int(p_meta.get("start_level", 0)), 0, cfg.commander_level_cap)
+	cfg.free_cards = maxi(0, int(p_meta.get("free_cards", 0)))
 	return cfg

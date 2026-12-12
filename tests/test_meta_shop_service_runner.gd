@@ -112,9 +112,9 @@ func test_catalog_items() -> void:
 		ids.append(item.id)
 		for cost in item.costs:
 			total_cost += cost
-	assert_true(ids == [&"FORT_HP", &"GOLD_PCT", &"CMD_HP", &"EMG_REPAIR", &"CMD_LEVEL_CAP", &"EXTRA_TOWERS", &"START_GOLD"], "catalog ids in shop order")
-	assert_true(total_cost == 1720 + 5400 + 300 + 550, "finite costs add up to 1720, plus 5400 for CMD_LEVEL_CAP, 300 for EXTRA_TOWERS and 550 for START_GOLD")
-	assert_true(MetaUpgrades.get_max_levels() == {"FORT_HP": 5, "GOLD_PCT": 4, "CMD_HP": 3, "EMG_REPAIR": 3, "CMD_LEVEL_CAP": 15, "EXTRA_TOWERS": 2, "START_GOLD": 3},
+	assert_true(ids == [&"FORT_HP", &"GOLD_PCT", &"CMD_HP", &"EMG_REPAIR", &"CMD_LEVEL_CAP", &"EXTRA_TOWERS", &"START_GOLD", &"START_LEVEL", &"FREE_CARDS"], "catalog ids in shop order")
+	assert_true(total_cost == 1720 + 5400 + 300 + 550 + 650 + 820, "finite costs add up to 1720, plus 5400 for CMD_LEVEL_CAP, 300 for EXTRA_TOWERS, 550 for START_GOLD, 650 for START_LEVEL and 820 for FREE_CARDS")
+	assert_true(MetaUpgrades.get_max_levels() == {"FORT_HP": 5, "GOLD_PCT": 4, "CMD_HP": 3, "EMG_REPAIR": 3, "CMD_LEVEL_CAP": 15, "EXTRA_TOWERS": 2, "START_GOLD": 3, "START_LEVEL": 3, "FREE_CARDS": 3},
 			"max levels follow the cost lists")
 
 func test_start_gold_levels() -> void:
@@ -123,9 +123,13 @@ func test_start_gold_levels() -> void:
 	var gold := [0, 60, 120, 200]
 	for level in 4:
 		var mods := MetaUpgrades.get_run_modifiers({"START_GOLD": level})
-		assert_true(int(mods["starting_gold"]) == gold[level], "START_GOLD level %d gives %d gold" % [level, gold[level]])
-	assert_true(RunConfig.create_default(1, MetaUpgrades.get_run_modifiers({"START_GOLD": 3})).starting_gold == 200, "run config starts with the meta gold")
+		assert_true(int(mods["starting_gold"]) == GameConfig.starting_gold + gold[level], "START_GOLD level %d gives %d gold" % [level, gold[level]])
+	assert_true(RunConfig.create_default(1, MetaUpgrades.get_run_modifiers({"START_GOLD": 3})).starting_gold == GameConfig.starting_gold + 200, "run config starts with the base plus the meta gold")
 	assert_true(MetaUpgrades.find_item(&"START_GOLD").get_next_cost(0) == 80 and MetaUpgrades.find_item(&"START_GOLD").get_next_cost(3) == -1, "START_GOLD prices 80/170/300, then max")
+	var head := RunConfig.create_default(1, MetaUpgrades.get_run_modifiers({"START_LEVEL": 3, "FREE_CARDS": 2}))
+	assert_true(head.start_level == 10 and head.free_cards == 2, "START_LEVEL 3 starts at level 10, FREE_CARDS 2 gives two free cards")
+	var plain := RunConfig.create_default(1, MetaUpgrades.get_run_modifiers({}))
+	assert_true(plain.start_level == 0 and plain.free_cards == 0, "without the items a run has neither")
 
 func test_catalog_matches_shop_screen() -> void:
 	var shop: Node = SHOP_SCENE.instantiate()

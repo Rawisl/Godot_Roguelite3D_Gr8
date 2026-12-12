@@ -1,8 +1,8 @@
 extends Node
 
 ## Automated test runner for the reward cards loop with real nodes: RunState, GoldManager, XpTracker,
-## RewardService and SkillRunner. Covers the free first pick and free reroll, paying for cards and
-## rerolls, the reroll price by level, swapping a held skill out (the new skill starts ready, locked while its
+## RewardService and SkillRunner. Covers paying for cards and
+## rerolls from the first one, the reroll price by level, swapping a held skill out (the new skill starts ready, locked while its
 ## effect runs), the tier the card brings, and a reload drawing the same cards.
 
 const POOL_PATH := "res://data/config/reward_pool.tres"
@@ -14,6 +14,16 @@ const TRAY_SCENE: PackedScene = preload("res://ui/screens/reward_pick.tscn")
 var passes: int = 0
 var fails: int = 0
 var failed_names: PackedStringArray = []
+
+## Stands in for the commander: a level up raises its max HP the way the real one does.
+class FakeCommander extends Node:
+	var health := HealthComponent.new()
+
+	func _ready() -> void:
+		add_to_group(&"commander")
+		add_child(health)
+		health.restore_state(100.0, 100, 0.0)
+		EventBus.level_up.connect(func(level: int, _picks: int) -> void: health.set_max_hp(100 + level * 10))
 
 class Env extends RefCounted:
 	var world: Node
@@ -41,9 +51,9 @@ func _ready() -> void:
 	print("       AUTOMATED REWARD FLOW RUNNER TEST               ")
 	print("=======================================================")
 
-	await test_first_set_and_free_reroll()
-	await test_first_pick_free_then_paid()
-	await test_pick_loses_free_reroll()
+	await test_first_set_and_paid_reroll()
+	await test_first_pick_is_paid()
+	await test_meta_head_start()
 	await test_reroll_price_follows_level()
 	await test_swap_takes_chosen_slot()
 	await test_swap_locked_while_effect_runs()
@@ -124,47 +134,56 @@ func _offer_with_swap(env: Env) -> Dictionary:
 		env.service.refresh_offer()
 	return {}
 
-func test_first_set_and_free_reroll() -> void:
-	print("\n--- First set and free reroll ---")
+func test_first_set_and_paid_reroll() -> void:
+	print("\n--- First set and first reroll ---")
 	var env := await _build()
 	var offer := env.service.get_current_offer()
 	assert_true(offer.size() == 3, "three cards are on the table at the start")
-	assert_true(env.service.get_reroll_price() == 0, "the first reroll is free")
-	assert_true(env.reroll_prices.back() == 0, "the free reroll price is sent")
+	assert_true(env.service.get_reroll_price() == 50, "the first reroll costs 50 at level 1")
+	assert_true(env.reroll_prices.back() == 50, "the reroll price is sent")
+	assert_true(not env.service.reroll(), "with no gold the reroll is refused")
 	var offers_before := env.offers
-	assert_true(env.service.reroll(), "the free reroll works with no gold")
-	assert_true(env.service.state.rerolls_used == 1 and not env.service.state.free_reroll_left, "the free reroll is used")
-	assert_true(env.offers == offers_before + 1, "a new set is sent")
-	assert_true(env.service.get_reroll_price() == 50, "the next reroll costs 50 at level 1")
-	assert_true(not env.service.reroll(), "with no gold the paid reroll is refused")
 	env.gold.gold = 60
-	assert_true(env.service.reroll() and env.gold.gold == 10, "a paid reroll takes 50 gold")
+	assert_true(env.service.reroll() and env.gold.gold == 10, "a reroll takes 50 gold")
+	assert_true(env.service.state.rerolls_used == 1, "the reroll is counted")
+	assert_true(env.offers == offers_before + 1, "a new set is sent")
 	await _teardown(env)
 
-func test_first_pick_free_then_paid() -> void:
-	print("\n--- First pick free, then paid ---")
+func test_first_pick_is_paid() -> void:
+	print("\n--- The first pick is paid ---")
 	var env := await _build()
 	var card := _first_of_kind(env, true)
-	assert_true(int(card.get("price", -1)) == 0, "the first card costs nothing")
-	assert_true(env.service.pick(card["id"]), "the first pick works with no gold")
+	var price := int(card.get("price", 0))
+	assert_true(price == RewardConfig.new().card_price(int(card.get("tier", 0))) and price > 0, "the first card costs the price of its tier")
+	assert_true(not env.service.pick(card["id"]), "a card the gold cannot pay is refused")
+	env.gold.gold = price + 7
+	assert_true(env.service.pick(card["id"]), "with the gold the card is taken")
+	assert_true(env.gold.gold == 7, "exactly the card price is paid")
 	assert_true(env.service.state.picks_used == 1, "the pick is counted")
 	assert_true(env.picked.back() == card["id"], "reward_picked goes out")
 	assert_true(env.runner.state.active.has(card["id"]), "the skill runner has the skill in a slot")
-	var next := _first_of_kind(env, true)
-	var price := int(next.get("price", 0))
-	assert_true(price == RewardConfig.new().card_price(int(next.get("tier", 0))) and price > 0, "the next card costs the price of its tier")
-	assert_true(not env.service.pick(next["id"]), "a card the gold cannot pay is refused")
-	env.gold.gold = price + 7
-	assert_true(env.service.pick(next["id"]), "with the gold the card is taken")
-	assert_true(env.gold.gold == 7, "exactly the card price is paid")
 	await _teardown(env)
 
-func test_pick_loses_free_reroll() -> void:
-	print("\n--- A pick ends the free reroll ---")
+func test_meta_head_start() -> void:
+	print("\n--- Start level and free cards from the meta shop ---")
 	var env := await _build()
-	env.service.pick(_first_of_kind(env, true)["id"])
-	assert_true(not env.service.state.free_reroll_left, "the free reroll is gone after the first pick")
-	assert_true(env.service.get_reroll_price() == 50, "the reroll now costs 50")
+	var config := RunConfig.create_default(11, MetaUpgrades.get_run_modifiers({"START_LEVEL": 2, "FREE_CARDS": 1}))
+	env.run_state.init_from_config(config)
+	env.gold.gold = 0
+	var commander := FakeCommander.new()
+	env.world.add_child(commander)
+	EventBus.run_started.emit()
+	await get_tree().process_frame
+	assert_true(env.tracker.commander_level == 6, "the run starts at level 6")
+	assert_true(commander.health.max_hp == 160 and commander.health.hp == 160, "the commander starts with full HP at that level")
+	assert_true(env.service.state.free_picks_left == 1, "one free card waits")
+	var card := _first_of_kind(env, true)
+	var offer := env.service.get_current_offer()
+	assert_true(offer.all(func(c: Dictionary) -> bool: return (int(c["price"]) == 0) == (int(c["tier"]) <= RewardConfig.Tier.B)),
+		"only C and B cards are free")
+	assert_true(env.service.pick(card["id"]), "a free card is taken with no gold")
+	assert_true(env.service.state.free_picks_left == 0, "the free card is used up")
+	assert_true(env.service.get_current_offer().all(func(c: Dictionary) -> bool: return int(c["price"]) > 0), "the next set is paid")
 	await _teardown(env)
 
 func test_reroll_price_follows_level() -> void:
@@ -247,6 +266,7 @@ func test_tier_from_card() -> void:
 	var card := _first_of_kind(env, true)
 	env.service.get_current_offer()[0]["tier"] = RewardConfig.new().tier_of(card["id"]) + 1
 	card = env.service.get_current_offer()[0]
+	env.gold.gold = 5000
 	env.service.pick(card["id"])
 	assert_true(env.service.state.get_tier(card["id"], -1) == int(card["tier"]), "the skill keeps the tier of its card")
 	assert_true(env.runner.is_high_tier(card["id"]), "the skill runner casts it at the high tier")
@@ -263,6 +283,7 @@ func test_tiers_for_every_kind() -> void:
 	EventBus.skill_tiers_changed.connect(on_tiers)
 	EventBus.skill_slots_changed.connect(on_slots)
 	var card := _first_of_kind(env, false)
+	env.gold.gold = 5000
 	env.service.pick(card["id"])
 	assert_true(env.service.state.get_tier(card["id"], -1) == int(card["tier"]),
 		"a %s card keeps the tier of its card" % String(card["kind"]).to_lower())
@@ -286,6 +307,7 @@ func test_tiers_for_every_kind() -> void:
 func test_reload_draws_same_cards() -> void:
 	print("\n--- Reload ---")
 	var env := await _build(23)
+	env.gold.gold = 5000
 	env.service.pick(_first_of_kind(env, true)["id"])
 	env.service.state.rerolls_used = 4
 	var before := _ids(env.service.refresh_offer())
@@ -293,7 +315,7 @@ func test_reload_draws_same_cards() -> void:
 	env.service.state.reset()
 	env.service.state.from_dict(saved)
 	assert_true(_ids(env.service.refresh_offer()) == before, "the same cards come back after a reload")
-	assert_true(env.service.state.rerolls_used == 4 and not env.service.state.free_reroll_left, "rerolls and the free reroll are saved")
+	assert_true(env.service.state.rerolls_used == 4, "rerolls are saved")
 	await _teardown(env)
 
 ## The drawer shows the service's set with prices and tiers, greys what the gold cannot pay, beats its
@@ -308,6 +330,13 @@ func test_drawer_follows_the_set() -> void:
 	env.service.refresh_offer()
 	await get_tree().process_frame
 	assert_true(tray.is_showing() and tray.tray.visible, "the drawer holds the set")
+	var cards := tray.get_cards()
+	var price := int(env.service.get_current_offer()[0]["price"])
+	assert_true(price > 0 and (cards[0].get_node("Price/Row/Amount") as Label).text == str(price), "the first card shows its price")
+	assert_true(cards[0].disabled and tray.roll.disabled, "with no gold the first cards and the reroll are greyed out")
+	assert_true(not tray.available and not tray.all_available, "with no gold the first set leaves the tab dark")
+	env.gold.add(5000)
+	await get_tree().process_frame
 	var news: Array[Label] = []
 	for c in tray.get_cards():
 		var tag := c.find_child("NewTag", true, false) as Label
@@ -322,12 +351,7 @@ func test_drawer_follows_the_set() -> void:
 	await get_tree().create_timer(0.3, true, false, true).timeout
 	assert_true(not news.is_empty() and news.all(func(t: Label) -> bool: return t.scale.x > 1.0),
 		"NEW pops once the drawer is fully open")
-	var cards := tray.get_cards()
 	assert_true(cards[0].visible and cards[2].visible, "the three cards are filled")
-	assert_true((cards[0].get_node("Price/Row/Amount") as Label).text == tr(&"reward.price.free"), "the first card reads free")
-	assert_true(not cards[0].disabled, "a free card can be pressed")
-	assert_true(not tray.roll.disabled, "the free reroll can be pressed with no gold")
-	assert_true(tray.available and tray.all_available, "the free first set lights the tab and shows the red mark")
 	var saved_offer: Array = tray._offer
 	var saved_gold: int = tray._gold
 	tray._offer = [{"price": 100}, {"price": 300}, {"price": 500}]
@@ -357,6 +381,8 @@ func test_drawer_follows_the_set() -> void:
 	EventBus.settings_changed.emit(&"settings", &"reduced_motion", false)
 	assert_true(not tray.reduced_motion, "turning it off starts the beat again")
 	var first: Dictionary = env.service.get_current_offer()[0]
+	env.gold.gold = int(first["price"])
+	await get_tree().process_frame
 	cards[0].pressed.emit()
 	await get_tree().process_frame
 	assert_true(env.picked.has(first["id"]), "a click on a card takes it")

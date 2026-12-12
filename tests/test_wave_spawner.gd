@@ -40,6 +40,7 @@ func _ready() -> void:
 	test_endless_tiers()
 	test_endless_growth()
 	test_endless_elites()
+	test_wave_elites()
 	test_endless_boss()
 	test_endless_lanes()
 
@@ -125,12 +126,15 @@ func test_spn08_wave_1_grunts_wave_2_archers() -> void:
 	var wm := WaveManager.new()
 	add_child(wm)
 
-	var comp_w1 := wm.generate_wave_composition(1, 42)
+	var comp_w1 := wm.generate_wave_composition(1, 42, 1.0)
 	var all_grunts_w1 := true
 	for u in comp_w1:
 		if u.id != &"grunt":
 			all_grunts_w1 = false
-	assert_true(all_grunts_w1 and comp_w1.size() == 8, "Wave 1 contains exactly 8 enemies, all Grunts")
+	assert_true(all_grunts_w1 and comp_w1.size() == 8, "Wave 1 at 1x contains exactly 8 enemies, all Grunts")
+	var grown_w1 := wm.generate_wave_composition(1, 42)
+	assert_true(grown_w1.size() == maxi(8, int(round(8.0 * wm.get_count_mult(1)))),
+		"Wave 1 sends enemy_count_mult times its 8 Grunts (%d)" % grown_w1.size())
 
 	var comp_w2 := wm.generate_wave_composition(2, 42)
 	var only_grunts_and_archers := true
@@ -277,7 +281,8 @@ func test_queue_throttling_max_alive() -> void:
 	wm.current_wave = 1
 	wm.start_combat()
 	var initial_queued := wm.spawn_queue.size()
-	assert_true(initial_queued == 8, "Combat started with 8 queued enemies")
+	var wave1_units := maxi(8, int(round(8.0 * wm.get_count_mult(1))))
+	assert_true(initial_queued == wave1_units, "Combat started with wave 1's %d queued enemies" % wave1_units)
 
 	# Pretend enemies_alive is at max_alive (70)
 	wm.enemies_alive = GameConfig.max_alive
@@ -379,14 +384,35 @@ func test_scripted_waves_follow_wave_script() -> void:
 			if entry.enemy_type == wm.get_boss_id(w):
 				continue
 			expected[entry.enemy_type] = int(expected.get(entry.enemy_type, 0)) + int(entry.count)
-		var a := _count_ids(wm.generate_wave_composition(w, 1))
-		var b := _count_ids(wm.generate_wave_composition(w, 987654))
+		var a := _count_ids(wm.generate_wave_composition(w, 1, 1.0))
+		var b := _count_ids(wm.generate_wave_composition(w, 987654, 1.0))
 		if a != expected:
 			all_match = false
 			printerr("Wave %d: %s, script says %s" % [w, a, expected])
 		if a != b:
 			seed_free = false
-	assert_true(all_match, "Every scripted wave spawns exactly the WaveScript units (escorts in, boss out)")
+	assert_true(all_match, "Every scripted wave at 1x spawns exactly the WaveScript units (escorts in, boss out)")
+	var grown_ok := true
+	var economy_ok := true
+	for w in range(1, GameConfig.victory_wave + 1):
+		var mult := wm.get_count_mult(w)
+		var base := _count_ids(wm.generate_wave_composition(w, 1, 1.0))
+		var grown := _count_ids(wm.generate_wave_composition(w, 1))
+		for id in base:
+			var want: int = base[id] if wm.is_boss_wave(w) else maxi(base[id], int(round(float(base[id]) * mult)))
+			if int(grown.get(id, 0)) != want:
+				grown_ok = false
+				printerr("Wave %d %s: %d, want %d" % [w, id, grown.get(id, 0), want])
+		# What every flag unit pays, summed over the grown wave, is what the 1x wave paid.
+		var rs := wm.get_reward_scale(w)
+		var paid := wm._reward_totals(wm.generate_wave_composition(w, 1))
+		var was := wm._reward_totals(wm.generate_wave_composition(w, 1, 1.0))
+		for i in range(4):
+			if absf(paid[i] * rs[i] - was[i]) > 0.001:
+				economy_ok = false
+				printerr("Wave %d reward %d: %.2f, was %.2f" % [w, i, paid[i] * rs[i], was[i]])
+	assert_true(grown_ok, "Normal waves send enemy_count_mult times their units, boss waves keep theirs")
+	assert_true(economy_ok, "A grown wave pays the same gold, XP, prestige and Mithril chance as at 1x")
 	assert_true(seed_free, "Scripted wave units do not depend on the run seed")
 
 	# A scripted wave with no units: one Grunt and an error, the wave still runs.
@@ -628,7 +654,7 @@ func test_endless_elites() -> void:
 			if wm._rolls_elite(w, serial):
 				elites += 1
 		var rate := float(elites) / 600.0
-		if rate < cfg.elite_chance_min - 0.06 or rate > cfg.elite_chance_max + 0.06:
+		if rate < cfg.endless_elite_chance_min - 0.06 or rate > cfg.endless_elite_chance_max + 0.06:
 			in_range = false
 			printerr("Wave %d elite rate %.2f" % [w, rate])
 	assert_true(in_range, "Each endless wave rolls an elite rate within the configured range")
@@ -641,10 +667,61 @@ func test_endless_elites() -> void:
 	add_child(normal)
 	add_child(elite)
 	wm.apply_wave_scale_to(normal, 32)
-	wm.apply_wave_scale_to(elite, 32, cfg.elite_hp_mult, cfg.elite_damage_mult)
+	wm.apply_wave_scale_to(elite, 32, cfg.endless_elite_hp_mult, cfg.endless_elite_damage_mult)
 	assert_true(elite.health.max_hp > normal.health.max_hp and elite.scaled_damage > normal.scaled_damage,
 		"An elite has more health and damage than the same unit")
 	assert_true(units.size() > 0, "The wave has units")
+	normal.queue_free()
+	elite.queue_free()
+	wm.queue_free()
+
+
+func test_wave_elites() -> void:
+	print("\n[GROUP 17b] Elites of waves 1-30: 1-2 per wave at its end, never on a boss wave")
+	var wm := WaveManager.new()
+	add_child(wm)
+	var cfg := wm.scale_config
+	var counts_ok := true
+	var spread_ok := true
+	var seen_two := false
+	for seed_value in [1, 7, 42, 999]:
+		wm.run_seed = seed_value
+		for w in range(1, GameConfig.victory_wave + 1):
+			if wm.is_boss_wave(w):
+				continue
+			for n in [1, 2, 9, 30]:
+				var slots := wm.get_elite_slots(w, n)
+				var want_max: int = mini(cfg.elite_per_wave_max, n)
+				if slots.size() < mini(cfg.elite_per_wave_min, n) or slots.size() > want_max:
+					counts_ok = false
+					printerr("Wave %d with %d units: %d elites" % [w, n, slots.size()])
+				if slots.size() == 2:
+					seen_two = true
+				var tail_start: int = n - clampi(ceili(float(n) * cfg.elite_tail_share), slots.size(), n)
+				for i in range(slots.size()):
+					if slots[i] <= tail_start or slots[i] > n or (i > 0 and slots[i] <= slots[i - 1]):
+						spread_ok = false
+	assert_true(counts_ok, "Each normal wave gets elite_per_wave_min..max elites, never more than its units")
+	assert_true(spread_ok, "Elite slots are distinct spawn orders in the last elite_tail_share of the wave")
+	assert_true(seen_two, "Some waves get two elites")
+	wm.run_seed = 42
+	assert_true(wm.get_elite_slots(5, 12) == wm.get_elite_slots(5, 12), "The same seed picks the same elites")
+	var boss_free := true
+	for w in [10, 20, 30, 31, 33]:
+		if not wm.get_elite_slots(w, 12).is_empty():
+			boss_free = false
+	assert_true(boss_free, "Boss waves and endless waves pick no fixed elites")
+	var grunt_scene := load("res://entities/enemy/grunt.tscn") as PackedScene
+	var normal := grunt_scene.instantiate() as Enemy
+	var elite := grunt_scene.instantiate() as Enemy
+	wm.apply_wave_scale_to(normal, 3)
+	wm.apply_wave_scale_to(elite, 3, cfg.elite_hp_mult, cfg.elite_damage_mult)
+	elite.make_elite(cfg.elite_size)
+	add_child(normal)
+	add_child(elite)
+	assert_true(elite.is_elite and elite.health.max_hp >= normal.health.max_hp * 2
+			and elite.scaled_damage >= normal.scaled_damage * 2, "A wave elite has 2.5x HP and damage")
+	assert_true(is_equal_approx(elite.scale.x, normal.scale.x * cfg.elite_size), "A wave elite is 1.5x bigger")
 	normal.queue_free()
 	elite.queue_free()
 	wm.queue_free()
@@ -717,10 +794,11 @@ func test_endless_lanes() -> void:
 				ok_count = false
 			for z in lanes:
 				used[z.name] = true
-		if wm.get_wave_zones(29).size() != 1 or wm.get_wave_zones(35).size() != 1:
+		if wm.get_wave_zones(3).size() != 1 or wm.get_wave_zones(20).size() != 1 \
+				or wm.get_wave_zones(35).size() != 1 or wm.get_wave_zones(29).size() < 2:
 			ok_scripted = false
 	assert_true(ok_count, "Every endless wave uses at least two spawn zones")
-	assert_true(ok_scripted, "Scripted waves and endless boss waves keep one zone")
+	assert_true(ok_scripted, "Waves 1-3 and boss waves keep one zone, wave 4+ normal waves use two or more")
 	assert_true(used.size() == 3, "Endless waves use every zone of the level")
 
 	wm.run_seed = 3
