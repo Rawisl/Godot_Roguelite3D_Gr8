@@ -328,7 +328,20 @@ func _is_view_toggle(event: InputEvent) -> bool:
 func show_spot(point: Vector3, size_scale: float = 1.0, duration: float = 0.8) -> void:
 	# The arena's limits, even from inside the quarter: the spot may lie outside the walls.
 	var focus := Vector3(point.x, _home.y, point.z)
-	_spot = bounds.clamp_focus(focus, true) if bounds != null else focus
+	_glide_to_spot(bounds.clamp_focus(focus, true) if bounds != null else focus, size_scale, duration)
+
+
+## As show_spot, for something on the walls: it comes to the middle of the screen at its own height,
+## past the limits of the arena.
+func show_wall_spot(point: Vector3, duration: float = 0.8) -> void:
+	var view := -global_basis.z if _camera == null else -_camera.global_basis.z
+	var drop := (_home.y - point.y) / view.y if absf(view.y) > 0.001 else 0.0
+	var focus := point + view * drop
+	_glide_to_spot(Vector3(focus.x, _home.y, focus.z), 1.0, duration)
+
+
+func _glide_to_spot(spot: Vector3, size_scale: float, duration: float) -> void:
+	_spot = spot
 	_glide_from = position
 	_glide_to = _spot
 	_spot_glide = true

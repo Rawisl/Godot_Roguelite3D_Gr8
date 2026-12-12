@@ -1,0 +1,8 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://bv3l24rqbqt23"]
+
+[resource]
+resource_name = "beginner_mark"
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.0706, 0.8706, 1, 0.95)

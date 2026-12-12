@@ -36,7 +36,7 @@ func _process(_delta: float) -> void:
 	if not is_instance_valid(_manager):
 		_manager = get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
 	var manager := _manager
-	if manager == null or not manager.wave_clock_enabled:
+	if manager == null or not manager.wave_clock_enabled or manager.clock_held:
 		show_time(0, false)
 		return
 	show_time(ceili(manager.wave_timer - WaveManager.TIME_EPSILON), manager.wave_state == Enums.WaveState.PREP)

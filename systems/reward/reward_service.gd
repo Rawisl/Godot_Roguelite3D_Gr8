@@ -14,6 +14,15 @@ extends Node
 var state := RunSkillState.new()
 var _offer: Array[Dictionary] = []
 
+## In a guided set: any active skill of rank C, one the set before did not show when there is one.
+const ANY_ACTIVE := &"ANY_ACTIVE"
+
+## Sets the beginner run shows in place of the drawn ones, one per pick (BeginnerData.card_offers);
+## empty in a normal run.
+var _guided: Array[Dictionary] = []
+var _guided_rerolls := 0
+var _guided_seen: Array[StringName] = []
+
 func _ready() -> void:
 	add_to_group(&"reward_service")
 	_use_run_state_skills()
@@ -50,11 +59,63 @@ func get_odds() -> PackedFloat32Array:
 func get_reroll_price() -> int:
 	return config.reroll_price(get_level()) if config != null else 0
 
+## Shows these sets one after the other, then goes back to the usual draw.
+func start_guided_offers(offers: Array[Dictionary]) -> void:
+	_guided = offers.duplicate()
+	_open_guided_set()
+	refresh_offer()
+
+func stop_guided_offers() -> void:
+	if _guided.is_empty():
+		return
+	_guided.clear()
+	refresh_offer()
+
+## Guided sets still to be picked from, the one on the table among them; 0 in a normal run.
+func guided_left() -> int:
+	return _guided.size()
+
+## The only card of the guided set that can be taken, empty for any.
+func guided_allow() -> StringName:
+	return _guided[0].get("allow", &"") if not _guided.is_empty() else &""
+
+## False when the guided set on the table allows no more rerolls.
+func can_reroll() -> bool:
+	return _guided.is_empty() or _guided_rerolls > 0
+
+func _open_guided_set() -> void:
+	_guided_seen.clear()
+	_guided_rerolls = int(_guided[0].get("rerolls", 0)) if not _guided.is_empty() else 0
+
+func _draw_guided(rng: RandomNumberGenerator) -> Array[Dictionary]:
+	var cards: Array[Dictionary] = []
+	var taken: Array[StringName] = []
+	for id: StringName in _guided[0].get("cards", []):
+		var data := _draw_any_active(taken, rng) if id == ANY_ACTIVE else find_card_data(id)
+		if data == null:
+			continue
+		taken.append(data.id)
+		cards.append(RewardOfferGenerator.make_card(state, data, config.tier_of(data.id), config))
+	return cards
+
+func _draw_any_active(taken: Array[StringName], rng: RandomNumberGenerator) -> SkillData:
+	var left: Array[SkillData] = []
+	for data in get_catalog():
+		if data.kind != SkillData.Kind.ACTIVE or taken.has(data.id) or config.tier_of(data.id) != 0:
+			continue
+		if RewardOfferGenerator.can_offer(state, data, _tower_levels()):
+			left.append(data)
+	var fresh := left.filter(func(data: SkillData) -> bool: return not _guided_seen.has(data.id))
+	if not fresh.is_empty():
+		left.assign(fresh)
+	return left[rng.randi_range(0, left.size() - 1)] if not left.is_empty() else null
+
 ## Draws the set for the current picks and rerolls and sends it with the reroll price. Same state and
 ## seed give the same cards, so a reload shows the set the player had.
 func refresh_offer() -> Array[Dictionary]:
 	var rng := RewardOfferGenerator.make_rng(_run_seed(), state.picks_used, state.rerolls_used)
-	_offer = RewardOfferGenerator.generate(state, get_catalog(), rng, get_level(), config, _tower_levels())
+	_offer = _draw_guided(rng) if not _guided.is_empty() \
+			else RewardOfferGenerator.generate(state, get_catalog(), rng, get_level(), config, _tower_levels())
 	EventBus.reward_offered.emit(_offer, 0)
 	EventBus.reward_reroll_price_changed.emit(get_reroll_price())
 	EventBus.reward_odds_changed.emit(get_odds())
@@ -62,9 +123,14 @@ func refresh_offer() -> Array[Dictionary]:
 
 ## Pays the reroll price for a new set. False when the gold is short.
 func reroll() -> bool:
+	if not can_reroll():
+		return false
 	if not _try_pay(get_reroll_price()):
 		return false
 	state.rerolls_used += 1
+	if not _guided.is_empty():
+		_guided_rerolls -= 1
+		_guided_seen.assign(_offer.map(func(card: Dictionary) -> StringName: return card.id))
 	refresh_offer()
 	return true
 
@@ -73,6 +139,8 @@ func reroll() -> bool:
 ## set, the gold is short, the card cannot be taken now, or the chosen slot holds a skill whose effect
 ## is still running.
 func pick(card_id: StringName, slot_index: int = -1) -> bool:
+	if guided_allow() != &"" and guided_allow() != card_id:
+		return false
 	var card := _find_card(card_id)
 	var data := card.get("data") as SkillData
 	if card.get("rank_up", false):
@@ -112,6 +180,8 @@ func _pick_rank_up(card: Dictionary, data: SkillData) -> bool:
 ## Counts the pick; a card that cost nothing uses up one free pick.
 func _count_pick(card: Dictionary) -> void:
 	state.picks_used += 1
+	_guided.pop_front()
+	_open_guided_set()
 	if int(card.get("price", 0)) == 0:
 		state.free_picks_used += 1
 
@@ -266,6 +336,7 @@ func _use_run_state_skills() -> void:
 func _on_run_started() -> void:
 	_use_run_state_skills()
 	state.reset()
+	_guided.clear()
 	_offer = []
 	_emit_slots()
 	refresh_offer.call_deferred()

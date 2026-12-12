@@ -818,3 +818,10 @@ Tông tím than của pháp sư, không dùng đỏ cảnh báo của boss cũ (
 | necro_phantom | `#8C59FF` độ đục 0,55, phát sáng `#7340F2` | Ảo ảnh Centipede và Bulwark (độ đục nhân theo mờ dần) | `art/materials/necro_phantom.tres` |
 | hidden_wave_text | `#D91F1F` | Chữ WAVE ??? | `ui/hud/parts/wave_counter.gd` (`hidden_wave_color`) |
 | screen_glitch_tint | `#D9141A` | Lớp nhiễu sóng toàn màn hình | `art/materials/screen_glitch.tres` (`tint`) |
+
+## Chỉ dẫn của run tân thủ
+
+| Tên | Hex | Dùng cho | Chỗ chỉnh |
+| --- | --- | --- | --- |
+| beginner_guide | `#12DEFF` | Mũi tên chỉ đường, mũi tên ở nút mua và vòng tròn chỗ đứng sửa thành; tương phản với nền cát | `beginner_pointer.gd` (`guide_color`), `art/materials/beginner_mark.tres` |
+| beginner_light | `#FFC83D`, nền tối 74% | Viền sáng quanh mục cần bấm, phần còn lại tối đi | `beginner_light.gdshader` (`line_color`, `dim`) |

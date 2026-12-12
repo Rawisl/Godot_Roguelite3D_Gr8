@@ -10,6 +10,9 @@ const TUTORIAL_SCENE := "res://levels/tutorial/tutorial_run.tscn"
 ## The training room: the arena's front yard with skeleton dummies and every skill to try.
 const TRAINING_SCENE := "res://levels/training/training_room.tscn"
 
+## Numbers of the beginner run.
+const BEGINNER_DATA := "res://data/config/beginner_run.tres"
+
 static var _pending: RunConfig = null
 ## The tutorial lesson picked on the menu's lesson board (TutorialService.LESSONS id): the next run
 ## is the tutorial run playing it. Empty for the real run. Kept while the lesson plays, cleared
@@ -58,6 +61,19 @@ static func tutorial_done() -> bool:
 	return bool(SaveManager.get_section(SaveManager.FLAGS).get("tutorial_done", false))
 
 
+## True once the account cleared the guided waves, in the beginner run or in an older real run from
+## wave 1. Until then Play opens the beginner run.
+static func beginner_done() -> bool:
+	if bool(SaveManager.get_section(SaveManager.FLAGS).get("beginner_done", false)):
+		return true
+	var best: Variant = SaveManager.get_section(SaveManager.PROFILE).get("best_by_start", {})
+	return best is Dictionary and int((best as Dictionary).get("1", 0)) >= beginner_data().last_wave
+
+
+static func beginner_data() -> BeginnerData:
+	return load(BEGINNER_DATA) as BeginnerData
+
+
 ## A run seed for a new run. Never 0, so a run built here is told apart from a default config.
 static func new_seed() -> int:
 	var rng := RandomNumberGenerator.new()
@@ -82,6 +98,21 @@ static func build_config(meta_levels: Dictionary, run_seed: int = 0) -> RunConfi
 	if config.training:
 		config.tower_placements = 0
 	start_training = false
+	return config
+
+
+## The config of a run the player starts from a screen: build_config for this save, as the beginner
+## run while the account has not finished it. Tools and tests that call build_config get a real run.
+static func build_player_config() -> RunConfig:
+	var config := build_config(saved_meta_levels())
+	if config.training or config.tutorial:
+		return config
+	config.late_lessons = true
+	if beginner_done():
+		return config
+	config.beginner = true
+	# The gold bought in the meta shop stays on top.
+	config.starting_gold = maxi(0, config.starting_gold - GameConfig.starting_gold + beginner_data().starting_gold)
 	return config
 
 

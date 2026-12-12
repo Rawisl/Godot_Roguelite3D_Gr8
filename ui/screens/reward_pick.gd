@@ -224,7 +224,6 @@ func _on_reroll_price_changed(price: int) -> void:
 
 func _update_wallet() -> void:
 	wallet.text = str(_gold)
-	cost.text = UiFormat.tr_fmt(&"reward.drawer.reroll", {"value": _reroll_price})
 
 
 func _on_slots_changed(active: Array, passive: Array, _levels: Dictionary) -> void:
@@ -284,6 +283,8 @@ func _remember_payable() -> void:
 ## The card at index rises alone out of the shut drawer over its place, turns round show_turns times
 ## while it shines, then sinks back. A copy is shown, so the card in the drawer is left as it is.
 func _show_off(index: int, delay: float) -> void:
+	if BeginnerRun.is_leading(get_tree()):
+		return
 	if opened or reduced_motion or not _showing or not is_visible_in_tree() or _showing_off.has(index):
 		return
 	var zoom := tray.scale.x * _holders[index].scale.x
@@ -324,6 +325,35 @@ func _show_off(index: int, delay: float) -> void:
 		card.queue_free())
 
 
+## Every card the gold covers rises out of the shut drawer, one already on its way left alone.
+func show_payable() -> void:
+	var shown := 0
+	for i in mini(CARDS, _offer.size()):
+		if int(_offer[i].get("price", 0)) <= _gold:
+			_show_off(i, shown * show_stagger)
+			shown += 1
+
+
+## Where the cards that rise are now, on the screen; their spin does not narrow it.
+func risen_rects() -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	for card: Control in _showing_off.values():
+		if is_instance_valid(card):
+			var box := CARD_SIZE * card.scale.y
+			rects.append(get_global_transform() * Rect2(card.position + CARD_SIZE * 0.5 - box * 0.5, box))
+	return rects
+
+
+## The held skills to choose from while a card needs the place of one.
+func get_swap_choices() -> Array[Node]:
+	return _swap_row.get_children().filter(func(choice: Node) -> bool: return not choice.is_queued_for_deletion())
+
+
+## Reads again what can be pressed, for the beginner run.
+func refresh() -> void:
+	_refresh_enabled()
+
+
 ## A slanted light band that sweeps across the card once it stops turning.
 func _shine_band(card: Control) -> Control:
 	var clip := Control.new()
@@ -359,17 +389,23 @@ func _toggle(value: bool) -> void:
 ## A card can be pressed while the game runs, nothing flies and the gold covers its price. The tab
 ## glows while at least one card can be paid.
 func _refresh_enabled() -> void:
+	var rewards := get_tree().get_first_node_in_group(&"reward_service") as RewardService
+	var only := rewards.guided_allow() if rewards != null else &""
 	var any_affordable := false
 	var all_affordable := not _offer.is_empty()
 	for i in mini(CARDS, _offer.size()):
 		var price := int(_offer[i].get("price", 0))
 		any_affordable = any_affordable or price <= _gold
 		all_affordable = all_affordable and price <= _gold
-		_cards[i].disabled = _paused or _picking >= 0 or price > _gold
+		_cards[i].disabled = _paused or _picking >= 0 or price > _gold or (only != &"" and _offer[i].get("id") != only) \
+				or BeginnerRun.refuses_card(get_tree(), _offer[i])
 	available = any_affordable
 	all_available = all_affordable
 	tab.queue_redraw()
-	roll.disabled = _paused or _picking >= 0 or _offer.is_empty() or _reroll_price > _gold
+	var locked := (rewards != null and not rewards.can_reroll()) or BeginnerRun.refuses_reroll(get_tree())
+	cost.text = tr(&"reward.drawer.reroll_locked") if locked \
+			else UiFormat.tr_fmt(&"reward.drawer.reroll", {"value": _reroll_price})
+	roll.disabled = _paused or _picking >= 0 or _offer.is_empty() or _reroll_price > _gold or locked
 	roll.queue_redraw()
 
 
@@ -416,6 +452,8 @@ func _check_answered(i: int) -> void:
 func _open_swap(i: int) -> void:
 	var card: Dictionary = _offer[i]
 	_swap_index = i
+	BeginnerRun.notice_swap_open(get_tree(), card)
+	var held := BeginnerRun.holds_swap(get_tree())
 	for child in _swap_row.get_children():
 		child.queue_free()
 	var active: bool = card.get("kind", &"") == ACTIVE
@@ -425,7 +463,7 @@ func _open_swap(i: int) -> void:
 		var data := pool.find_skill(ids[slot]) if pool != null else null
 		var locked: bool = active and runner != null and runner.has_method(&"is_effect_running") \
 				and runner.is_effect_running(slot)
-		var button := _swap_choice(data, locked)
+		var button := _swap_choice(data, locked or held)
 		button.pressed.connect(_on_swap_slot.bind(slot))
 		_swap_row.add_child(button)
 	var width := ids.size() * swap_icon_size.x + maxi(0, ids.size() - 1) * swap_icon_gap
@@ -503,6 +541,7 @@ func _close_swap() -> void:
 	_swap_index = -1
 	if _swap_layer != null:
 		_swap_layer.visible = false
+	BeginnerRun.notice_swap_shut(get_tree())
 
 
 ## The arrows spin while the service draws the new set.
