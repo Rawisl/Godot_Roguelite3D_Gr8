@@ -331,6 +331,8 @@ func test_victory_wave() -> void:
 	var original := GameConfig.victory_wave
 	GameConfig.victory_wave = 5
 	await _setup(5)
+	# The victory flow without the hidden boss after it (that one has test_hidden_wave_runner).
+	_wm.hidden_boss_id = &""
 	_start_boss_wave()
 	# The escorts are all out with the boss; a unit of the next wave called early waits in the queue.
 	var boss := _boss()

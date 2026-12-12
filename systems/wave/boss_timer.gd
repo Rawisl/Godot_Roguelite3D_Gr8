@@ -20,6 +20,8 @@ var _fired_marks: Dictionary = {}
 var _combat_ready: bool = false
 ## The boss has lost health this wave.
 var _boss_hurt: bool = false
+## The hidden boss after the wave 30 victory has no Enrage timer: no countdown while it runs.
+var _hidden_fight: bool = false
 
 
 func _ready() -> void:
@@ -30,6 +32,8 @@ func _ready() -> void:
 	EventBus.boss_defeated.connect(_on_boss_defeated)
 	EventBus.fortress_destroyed.connect(_on_run_lost)
 	EventBus.boss_hp_changed.connect(_on_boss_hp_changed)
+	EventBus.hidden_wave_started.connect(_on_hidden_wave_started)
+	EventBus.hidden_wave_ended.connect(_on_hidden_wave_ended)
 
 
 func _exit_tree() -> void:
@@ -132,7 +136,7 @@ func _on_state_changed(new_state: StringName) -> void:
 	_last_state = new_state
 	match new_state:
 		&"BOSS_COMBAT":
-			if _wave_ready:
+			if _wave_ready and not _hidden_fight:
 				_begin_combat()
 		&"BOSS_INTRO":
 			pass
@@ -205,3 +209,12 @@ func _write_run_state_enraged() -> void:
 	var rs := get_tree().get_first_node_in_group(&"run_state") as RunState
 	if rs != null:
 		rs.boss_enraged = enraged
+
+
+func _on_hidden_wave_started(_glitch_time: float) -> void:
+	_hidden_fight = true
+	_stop_and_clear()
+
+
+func _on_hidden_wave_ended() -> void:
+	_hidden_fight = false

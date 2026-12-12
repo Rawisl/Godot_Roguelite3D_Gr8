@@ -40,6 +40,8 @@ var pausable_real_time: float = 0.0
 var real_time: float = 0.0
 
 var _time_scale: int = SCALE_MIN
+## Slows the whole game under the chosen speed; real time clocks do not follow it. 1.0 for none.
+var _slow: float = 1.0
 var _pause_requests: Dictionary = {}  # used as a set
 ## Real seconds the frame rate has stayed under the floor at x3.
 var _low_fps_time: float = 0.0
@@ -188,6 +190,7 @@ func reset() -> void:
 	_intro_left = 0.0
 	_pause_requests.clear()
 	_apply_pause(false)
+	set_slow(1.0)
 	_apply_time_scale(SCALE_MIN)
 	set_arena_scale(1.0)
 	reset_clocks()
@@ -204,11 +207,16 @@ func wait_pausable_real(seconds: float) -> Signal:
 func wait_real(seconds: float) -> Signal:
 	return get_tree().create_timer(seconds, true, false, true).timeout
 
+## Set by the beginner run around the first revive, and back to 1.0 after it.
+func set_slow(factor: float) -> void:
+	_slow = factor
+	Engine.time_scale = float(_time_scale) * _slow
+
 func _apply_time_scale(level: int) -> void:
 	if level == _time_scale:
 		return
 	_time_scale = level
-	Engine.time_scale = float(level)
+	Engine.time_scale = float(level) * _slow
 	EventBus.time_scale_changed.emit(level)
 
 func _apply_pause(paused: bool) -> void:

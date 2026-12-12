@@ -19,6 +19,10 @@ signal state_changed(new_state: StringName, old_state: StringName)  # PREP | COM
 signal wave_preview_ready(wave_index: int, composition: Dictionary, is_boss: bool, modifier_id: StringName)  # modifier_id is empty with no curse card
 signal run_victory(wave_index: int, stats: Dictionary)
 signal victory_continue_requested  # UI -> Wave: the player clicked Continue on the victory screen
+signal hidden_victory_shown(stats: Dictionary)  # Wave -> UI: the wave 30 victory screen, shown before the hidden boss (not the win)
+signal hidden_victory_closed  # UI -> Wave: that fake victory screen closed
+signal hidden_wave_started(glitch_time: float)  # Wave -> all: the glitch and WAVE ??? begin, the hidden boss comes after glitch_time
+signal hidden_wave_ended  # Wave -> all: the hidden boss fell, the real victory follows
 signal fortress_destroyed
 signal fortress_hp_changed(new_hp: int, max_hp: int, delta: int)  # delta < 0 on HP loss
 signal fortress_damaged(amount: int, damage_type: StringName, source: StringName)
@@ -48,6 +52,7 @@ signal commander_low_hp_changed(is_low: bool)  # HP below commander_low_hp_warni
 signal weapon_equipped(weapon_id: StringName)  # RunState -> HUD, weapon panel, Commander, Art
 signal weapon_durability_changed(weapon_id: StringName, value: int, max_value: int)  # Combat -> HUD, weapon panel
 signal weapon_repaired(weapon_id: StringName, value: int)  # RunState -> UI, audio: after 1 Mithril was paid
+signal weapon_swap_key_changed(down: bool)  # Commander (F or the phone's button) -> HUD cell: it looks pushed in while down
 signal weapon_wheel_requested(open: bool, commit: bool)  # Commander (F held) -> HUD wheel: on commit the wheel equips the hovered weapon, then closes
 signal weapon_swap_denied(reason: StringName, remaining: float)  # Commander (F) -> HUD: reason is a RunState.BLOCK_ value, remaining = cooldown seconds
 signal status_effect_changed(target_kind: StringName, target_id: StringName, effect_id: StringName, active: bool, duration: float)  # COMMANDER | TOWER (target_id = slot id); SLOW | STUN | FIRE_SLOW
@@ -97,6 +102,7 @@ signal telegraph_cancelled(kind: StringName, position: Vector3)
 signal boss_slam_impacted(position: Vector3, radius: float)
 signal bulwark_sfx(boss_id: int, action: StringName)
 signal boss_defeated
+signal boss_summon_requested(enemy_ids: Array[StringName], positions: Array[Vector3])  # Necromancer -> Wave: units to spawn for the hidden boss fight
 #------------------------------------------------------#
 
 

@@ -139,6 +139,10 @@ func _shape(inset: float = 0.0) -> PackedVector2Array:
 	return PackedVector2Array([Vector2(top_left + inset, inset), Vector2(size.x - inset, inset),
 		Vector2(size.x - skew - inset, size.y - inset), Vector2(left + inset, size.y - inset)])
 
+## The bar's edge, in its own pixels.
+func get_outline() -> PackedVector2Array:
+	return _shape()
+
 ## Share of the bar shown for an amount: any HP left shows at least `min_visible_share`.
 func visible_share(amount: float) -> float:
 	if max_value <= 0.0 or amount <= 0.0:

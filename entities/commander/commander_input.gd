@@ -37,6 +37,9 @@ var _aim_since := 0.0
 var _spot := Vector3.INF
 var _spot_taken := false
 
+## Set by the beginner run to walk the commander somewhere: taken as the movement keys' vector.
+var guided_move := Vector2.ZERO
+
 var _actions: Array[StringName] = []
 var _presses: Array[StringName] = []
 var _buffered: StringName = &""
@@ -82,15 +85,17 @@ func _notification(what: int) -> void:
 		clear_held()
 
 func register_press(action: StringName) -> void:
-	if COMMANDS.has(action):
+	if COMMANDS.has(action) and not BeginnerRun.holds(get_tree(), action):
 		_presses.append(action)
 
 ## Movement vector from WASD with the same diagonal normalisation as Input.get_vector.
 func get_move_vector() -> Vector2:
 	if ScreenManager.has_dialog():
 		return Vector2.ZERO
+	if guided_move != Vector2.ZERO:
+		return guided_move
 	var strength := func(action: StringName) -> float:
-		if _blocked.has(action) or TutorialService.holds(get_tree(), action):
+		if _blocked.has(action) or TutorialService.holds(get_tree(), action) or BeginnerRun.holds(get_tree(), action):
 			return 0.0
 		return Input.get_action_strength(action)
 	var vector := Vector2(

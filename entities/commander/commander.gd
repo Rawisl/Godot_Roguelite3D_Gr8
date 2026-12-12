@@ -141,6 +141,12 @@ var is_dead: bool = false
 
 var _knockback_velocity: Vector3 = Vector3.ZERO
 var _knockback_decay: float = 0.0
+## A boss's vortex pull: added to the run velocity like a push, but it never locks the controls.
+var _pull_velocity: Vector3 = Vector3.ZERO
+var _pull_decay: float = 0.0
+## The pull ends this close to _pull_point, however the commander moves meanwhile; 0 sets no limit.
+var _pull_stop: float = 0.0
+var _pull_point: Vector3 = Vector3.ZERO
 # True if knockback was applied to velocity during this physics frame
 var _was_pushed: bool = false
 var _hit_reaction_timer: float = 0.0
@@ -507,6 +513,7 @@ func drop_actions() -> void:
 	_cmd_input.discard()
 	_knockback_velocity = Vector3.ZERO
 	_knockback_decay = 0.0
+	_pull_velocity = Vector3.ZERO
 	_hit_reaction_timer = 0.0
 	_post_action_timer = 0.0
 	_post_action_facing_dir = Vector3.ZERO
@@ -648,6 +655,7 @@ func _physics_process(delta: float) -> void:
 		_cmd_input.discard()
 		velocity.x = 0.0
 		velocity.z = 0.0
+		_add_pull(delta)
 		if not _knockback_velocity.is_zero_approx():
 			velocity.x += _knockback_velocity.x
 			velocity.z += _knockback_velocity.z
@@ -678,6 +686,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		_update_movement(camera, delta)
 
+	_add_pull(delta)
 	_was_pushed = false
 	if not _knockback_velocity.is_zero_approx():
 		_was_pushed = true
@@ -707,6 +716,7 @@ func _physics_process(delta: float) -> void:
 
 ## In the fortress quarter the commander walks and dodges.
 func _physics_in_town(camera: Camera3D, delta: float) -> void:
+	_pull_velocity = Vector3.ZERO
 	_update_aim(camera)
 	var command := _cmd_input.next_command(_command_busy_left)
 	if town_state.is_landing():
@@ -2171,6 +2181,54 @@ func guard_skill(seconds: float, taken: float) -> void:
 
 func end_skill_guard() -> void:
 	_skill_guard_left = 0.0
+
+
+## Pulls the commander toward a point (a boss's vortex): a velocity that fades out over duration on
+## top of its own run, so it can still walk and act; its run speed is not changed. A dodge, a cast
+## iframe or the town ignore it.
+func apply_pull(toward: Vector3, speed: float, duration: float) -> void:
+	if is_dodging or _cast_iframe:
+		return
+	_set_pull(toward, speed, duration)
+
+
+## A pull a dodge or a cast iframe cannot escape (a boss's full vortex). It ends stop_distance from
+## toward, even when the commander runs or dodges that way.
+func apply_strong_pull(toward: Vector3, speed: float, duration: float, stop_distance: float = 0.0) -> void:
+	_set_pull(toward, speed, duration, stop_distance)
+
+
+func _set_pull(toward: Vector3, speed: float, duration: float, stop_distance: float = 0.0) -> void:
+	if is_dead or is_untouchable():
+		return
+	var dir := toward - global_position
+	dir.y = 0.0
+	if dir.length_squared() < 0.01:
+		return
+	_pull_velocity = dir.normalized() * speed
+	_pull_decay = speed / maxf(0.05, duration)
+	_pull_point = toward
+	_pull_stop = stop_distance
+
+
+## Adds this frame's share of the pull to the velocity and fades it. A pull with a stop distance keeps
+## heading at its point and never carries the commander closer than that.
+func _add_pull(delta: float) -> void:
+	if _pull_velocity.is_zero_approx():
+		return
+	var pull := _pull_velocity
+	if _pull_stop > 0.0:
+		var to_point := _pull_point - global_position
+		to_point.y = 0.0
+		var gap := to_point.length() - _pull_stop
+		if gap <= 0.0:
+			_pull_velocity = Vector3.ZERO
+			return
+		_pull_velocity = to_point.normalized() * _pull_velocity.length()
+		pull = _pull_velocity.limit_length(gap / maxf(0.0001, delta))
+	velocity.x += pull.x
+	velocity.z += pull.z
+	_pull_velocity = _pull_velocity.move_toward(Vector3.ZERO, _pull_decay * delta)
 
 
 func take_damage(damage_input: Variant) -> void:

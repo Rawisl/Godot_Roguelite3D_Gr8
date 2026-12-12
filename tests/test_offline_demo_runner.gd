@@ -94,10 +94,17 @@ func _ready() -> void:
 		_finish(false, "The production run has no tutorial service")
 		return
 	tutorial.skip()
+	var beginner := BeginnerRun.find(get_tree())
+	if beginner == null:
+		_finish(false, "A new guest did not get the beginner run")
+		return
 	var waves := get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
 	if waves == null:
 		_finish(false, "The production run has no WaveManager")
 		return
+	# Only the waves matter here, not the guide.
+	beginner._stop()
+	waves.restart_prep_clock(GameConfig.opening_countdown)
 	EventBus.next_wave_requested.emit()
 	if waves.wave_state != Enums.WaveState.COMBAT:
 		_finish(false, "The guest could not start combat")

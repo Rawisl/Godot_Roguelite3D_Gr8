@@ -70,7 +70,10 @@ func _on_node_added(node: Node) -> void:
 
 
 func _on_damaged(amount: int, info: DamageInfo, target: Node3D) -> void:
-	if amount <= 0 or not is_instance_valid(target) or (info != null and info.is_dot):
+	if not is_instance_valid(target) or (info != null and info.is_dot):
+		return
+	var health := target.get(&"health") as HealthComponent
+	if amount <= 0 and (health == null or not health.is_at_floor()):
 		return
 	var now := TimeManager.pausable_real_time
 	var hit: Dictionary = _hits.get(target, {})

@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://ddwewnpqd8fcm"]
+
+[ext_resource type="PackedScene" path="res://ui/hud/parts/tutorial_spotlight.tscn" id="1_spot"]
+[ext_resource type="Script" path="res://ui/hud/parts/beginner_pointer.gd" id="2_script"]
+[ext_resource type="Shader" path="res://ui/hud/parts/beginner_light.gdshader" id="3_light"]
+
+[sub_resource type="ShaderMaterial" id="light"]
+shader = ExtResource("3_light")
+
+[node name="BeginnerPointer" instance=ExtResource("1_spot")]
+material = SubResource("light")
+script = ExtResource("2_script")
