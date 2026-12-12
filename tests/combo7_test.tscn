@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://cj3ydjnwdsus1"]
+
+[ext_resource type="Script" uid="uid://bx55iea522x48" path="res://tests/combo7_test.gd" id="1"]
+
+[node name="Combo7Test" type="Node3D" unique_id=752132305]
+script = ExtResource("1")

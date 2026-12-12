@@ -42,14 +42,8 @@ const EDGE_INSET := 0.3
 ## The marks take the colours of the equipped sword, as Whirlwind and Sword Wave do (the same palettes,
 ## tuned in art/materials/palettes/); the base sword's are used for a sword with none.
 const BASE_WEAPON := &"sword_base"
-@export var palettes: Dictionary = {
-	&"sword_base": preload("res://art/materials/palettes/skill_palette_sword_base.tres"),
-	&"frost": preload("res://art/materials/palettes/skill_palette_frost.tres"),
-	&"chain_lightning": preload("res://art/materials/palettes/skill_palette_chain_lightning.tres"),
-	&"burn": preload("res://art/materials/palettes/skill_palette_burn.tres"),
-	&"rampage": preload("res://art/materials/palettes/skill_palette_rampage.tres"),
-	&"swift": preload("res://art/materials/palettes/skill_palette_swift.tres"),
-}
+const SWORD_PALETTES := preload("res://art/vfx/sword_palettes.gd")
+@export var palettes: Dictionary = SWORD_PALETTES.DEFAULTS.duplicate()
 
 ## Seconds a mark takes to fade out once the blade has passed its end.
 @export var trail_duration := 0.4
