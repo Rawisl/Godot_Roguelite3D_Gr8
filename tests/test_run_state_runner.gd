@@ -165,6 +165,13 @@ func test_run_elapsed_combat_timing() -> void:
 		TimeManager.release_pause(reason)
 		assert_true(is_equal_approx(rs.run_elapsed, total), "run_elapsed stands under the %s pause" % reason)
 
+	# At x3 the engine hands over three game seconds for each real one.
+	Engine.time_scale = float(TimeManager.SCALE_MAX)
+	rs._process(3.0)
+	Engine.time_scale = 1.0
+	total += 1.0
+	assert_true(is_equal_approx(rs.run_elapsed, total), "run_elapsed counts real time at x3")
+
 	rs.end_run(&"ABANDONED")
 	rs._process(4.0)
 	assert_true(is_equal_approx(rs.run_elapsed, total), "run_elapsed stands once the run ended")

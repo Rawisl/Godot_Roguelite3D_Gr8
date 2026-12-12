@@ -276,6 +276,7 @@ func _add_run_to_profile(start_wave: int, waves_cleared: int, prestige_gain: int
 
 ## Keeps the best run that began at wave 1: more waves first, then the shorter time. The time is kept
 ## in whole milliseconds (run_elapsed_ms): the server reads every number of a save as a whole count.
+## A best run of another game_version was measured by other rules and counts as none.
 func _update_best_run(profile: Dictionary, summary: Dictionary) -> void:
 	if int(summary.get("start_wave", 1)) != 1 or not summary.has_all(["waves_cleared", "run_elapsed", "run_seed"]):
 		return
@@ -285,11 +286,12 @@ func _update_best_run(profile: Dictionary, summary: Dictionary) -> void:
 		return
 	var elapsed_ms := roundi(elapsed * 1000.0)
 	var best: Variant = profile.get("best_run", {})
-	if best is Dictionary and not best.is_empty():
+	if best is Dictionary and best.get("game_version") == GameConfig.game_version:
 		var best_waves := int(best.get("waves_cleared", 0))
 		if waves < best_waves or (waves == best_waves and elapsed_ms >= int(best.get("run_elapsed_ms", 9223372036854775807))):
 			return
-	profile["best_run"] = {"waves_cleared": waves, "run_elapsed_ms": elapsed_ms, "run_seed": summary["run_seed"]}
+	profile["best_run"] = {"waves_cleared": waves, "run_elapsed_ms": elapsed_ms, "run_seed": summary["run_seed"],
+		"game_version": GameConfig.game_version}
 
 ## Correlates a score with a successful local write, independent of later save failures.
 func is_run_end_saved(summary: Dictionary) -> bool:
