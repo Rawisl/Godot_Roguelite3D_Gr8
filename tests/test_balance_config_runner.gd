@@ -57,17 +57,17 @@ func test_waves(waves: WaveScript) -> void:
 			elif entry.is_escort:
 				escorts += entry.count
 		assert_true(not entries.is_empty() and types.size() <= GameConfig.wave_max_enemy_types, "Wave %d respects enemy type limit" % wave)
-		assert_true(waves.get_spawn_duration(wave) >= GameConfig.lbd_min_seconds_per_wave, "Wave %d meets minimum duration" % wave)
+		assert_true(waves.get_spawn_duration(wave) >= GameConfig.lbd_min_seconds_per_wave * TimeManager.SCALE_MAX, "Wave %d meets minimum duration" % wave)
 		if wave % GameConfig.boss_wave_interval == 0:
 			assert_true(bosses == 1 and escorts >= 1, "Wave %d has one boss and escorts" % wave)
 	for wave in [-1, 0, GameConfig.victory_wave + 1]:
 		assert_true(waves.get_wave(wave).is_empty(), "Wave %d entries fall back to empty" % wave)
-		assert_true(waves.get_spawn_duration(wave) == GameConfig.lbd_min_seconds_per_wave
+		assert_true(waves.get_spawn_duration(wave) == GameConfig.lbd_min_seconds_per_wave * TimeManager.SCALE_MAX
 			and waves.get_hp_mult(wave) == 1.0
 			and waves.get_dmg_mult(wave) == 1.0
 			and waves.get_speed_mult(wave) == 1.0, "Wave %d coefficients fall back" % wave)
 	var empty := WaveScript.new()
-	assert_true(empty.get_wave(1).is_empty() and empty.get_spawn_duration(1) == GameConfig.lbd_min_seconds_per_wave
+	assert_true(empty.get_wave(1).is_empty() and empty.get_spawn_duration(1) == GameConfig.lbd_min_seconds_per_wave * TimeManager.SCALE_MAX
 		and empty.get_hp_mult(1) == 1.0, "Empty WaveScript falls back")
 
 
@@ -254,7 +254,7 @@ func test_validation_rejects_invalid_data() -> void:
 	partial.counts = PackedInt32Array([1])
 	partial.escorts = PackedByteArray([0])
 	assert_true(partial.get_wave(1).size() == 1, "Wave entries remain accessible when duration is missing")
-	assert_true(partial.get_spawn_duration(1) == GameConfig.lbd_min_seconds_per_wave, "Missing duration uses configured fallback")
+	assert_true(partial.get_spawn_duration(1) == GameConfig.lbd_min_seconds_per_wave * TimeManager.SCALE_MAX,"Missing duration uses configured fallback")
 	var rewards := WaveRewardTable.new()
 	rewards.gold_mult.resize(GameConfig.victory_wave)
 	rewards.xp_mult.resize(GameConfig.victory_wave)
