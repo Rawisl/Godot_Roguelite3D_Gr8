@@ -11,9 +11,8 @@ extends Node
 ## wave thrown; sky_blade: one per stroke of the X, with the clip). Blade Rain is followed on its own (_follow_rain):
 ## one long sound plays while the swords fly and fades when they are gone or first strike the floor;
 ## each small sword's crack plays a rock smash, and the great sword's landing a deeper, booming one.
-## The commander's plain sword swings play the Sky Blade cut (sword.ogg) as each swing strikes. The
-## commander sends no signal for it, so this watches its _has_struck flag, which turns true at the
-## strike of every swing, hit or miss (_watch_swings).
+## Bulwark reuses the skill clips with its own mix. Its attack events follow the actual strikes,
+## even when the boss speeds up. The fox's plain swings are played by its ribbon.
 ## A dodge plays a whoosh (whirlwind.ogg, a little deeper so it is not taken for the skill) fitted
 ## to the dodge's length (the commander's stats.dodge_iframe), caught the same way from is_dodging.
 ## Pitch never follows the game speed (as in AudioManager): at x2 the fit ends sooner and cuts
@@ -89,6 +88,30 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	EventBus.skill_cast.connect(_on_skill_cast)
 	EventBus.skill_cast_interrupted.connect(_on_skill_cast_interrupted)
+	EventBus.bulwark_sfx.connect(_on_bulwark_sfx)
+
+
+func _on_bulwark_sfx(boss_id: int, action: StringName) -> void:
+	# Only the interrupted boss's moving weapon fades. Impacts and defeat can ring out.
+	var key := StringName("bulwark_%d" % boss_id)
+	if action == &"cancel" or action == &"impact":
+		for player: AudioStreamPlayer in _cut_on.keys():
+			if _cut_on[player] == key:
+				_fade_out(player)
+	match action:
+		&"slash", &"stab", &"downswing", &"impact":
+			var pitches := {&"slash": 0.66, &"stab": 0.82, &"downswing": 0.76, &"impact": 0.54}
+			_play_cue({"sounds": ["whirlwind.ogg"], "pitch": pitches[action], "volume_db": -7.0,
+				"cut": action != &"impact"}, key, 0.0)
+		&"armor_break", &"death":
+			var rocks := _numbered("ground_pound", GROUND_POUND_PIECES)
+			_play_cue({"sounds": rocks, "pitch": 0.87, "volume_db": -10.0,
+				"offsets": {"ground_pound_3.ogg": 0.10}}, key, 0.0)
+			if action == &"armor_break":
+				_play_cue({"sounds": ["blade_rain_land.ogg"], "pitch": 1.13, "volume_db": -7.0}, key, 0.0)
+			elif action == &"death":
+				_play_cue({"sounds": ["gravity_well_burst.ogg"], "pitch": 0.84,
+					"volume_db": -6.0, "offsets": {"gravity_well_burst.ogg": 0.20}}, key, 0.0)
 
 
 static func _numbered(base: String, count: int) -> Array:
@@ -129,19 +152,21 @@ func _on_skill_cast_interrupted(skill_id: StringName) -> void:
 
 func _play_cue(cue: Dictionary, skill_id: StringName, fit: float) -> AudioStreamPlayer:
 	var sounds: Array = cue.sounds
-	var stream := _stream(sounds[randi() % sounds.size()])
+	var file: String = sounds[randi() % sounds.size()]
+	var stream := _stream(file)
 	if stream == null:
 		return null
 	var player := _free_player()
-	var length := stream.get_length()
-	var pitch := 1.0
+	var offset := float(cue.get("offsets", {}).get(file, 0.0))
+	var length := stream.get_length() - offset
+	var pitch := float(cue.get("pitch", 1.0))
 	if fit > 0.0 and length > 0.0:
 		pitch = clampf(length / fit, PITCH_FIT_MIN, PITCH_FIT_MAX)
 	pitch *= randf_range(1.0 - PITCH_JITTER, 1.0 + PITCH_JITTER)
 	player.stream = stream
 	player.pitch_scale = pitch
 	player.volume_db = float(cue.get("volume_db", VOLUME_DB))
-	player.play()
+	player.play(offset)
 	_play_count += 1
 	player.set_meta(&"play_id", _play_count)
 	var play_id := _play_count

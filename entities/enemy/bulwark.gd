@@ -531,6 +531,7 @@ func _trace_slam(time: float, impact: float) -> void:
 		_strike_fx = STRIKE_FX.new()
 		add_child(_strike_fx)
 		_strike_fx.setup(STRIKE_FX.Kind.SLAM, global_position, _combo_forward(), data, is_enraged)
+		EventBus.bulwark_sfx.emit(get_instance_id(), &"downswing")
 	# Retaliation centres the damage on the boss, but the mace still lands in front.
 	var landing := get_stomp_center() if _retaliating else _locked_stomp_center
 	var end := clampf(impact, SLAM_TRAIL_START + 0.01, STOMP_CLIP_IMPACT)
@@ -934,6 +935,7 @@ func _swing_tick(step: ComboStep) -> void:
 			add_child(_strike_fx)
 			var mode := STRIKE_FX.Kind.SWEEP if step == ComboStep.SLASH else STRIKE_FX.Kind.THRUST
 			_strike_fx.setup(mode, _swing_origin, _swing_forward, boss_data, is_enraged)
+			EventBus.bulwark_sfx.emit(get_instance_id(), &"slash" if step == ComboStep.SLASH else &"stab")
 		var window := _combo_step_window(step)
 		var fraction := inverse_lerp(window.x, window.y, _combo_step_time) if window.y > window.x else 1.0
 		_strike_fx.trace(_swing_sweep(step) if step == ComboStep.SLASH else fraction)
@@ -1317,6 +1319,7 @@ func _end_hazard_stun_anim() -> void:
 
 ## Stops any active attack sequence and transitions to Idle.
 func stop_attack_sequence() -> void:
+	EventBus.bulwark_sfx.emit(get_instance_id(), &"cancel")
 	if is_instance_valid(_strike_fx):
 		_strike_fx.hide()
 		_strike_fx.queue_free()
@@ -1340,8 +1343,16 @@ func stop_attack_sequence() -> void:
 			anim_player.stop()
 
 
+func _start_armor_break_transition() -> void:
+	if phase_broken:
+		return
+	super._start_armor_break_transition()
+	EventBus.bulwark_sfx.emit(get_instance_id(), &"armor_break")
+
+
 func _on_died() -> void:
 	if not is_dead and is_inside_tree() and data is BossData:
+		EventBus.bulwark_sfx.emit(get_instance_id(), &"death")
 		var burst := STRIKE_FX.new()
 		get_parent().add_child(burst)
 		burst.setup(STRIKE_FX.Kind.BREAK, global_position, _combo_forward(), data, is_enraged)
@@ -1382,6 +1393,7 @@ func execute_stomp(custom_radius: float = -1.0, custom_shake: float = -1.0, dama
 		_strike_fx.trace(1.0)
 		_strike_fx.release_trail()
 		_strike_fx = null
+	EventBus.bulwark_sfx.emit(get_instance_id(), &"impact")
 	EventBus.boss_slam_impacted.emit(stomp_pos, radius)
 	var targets := _query_stomp(stomp_pos, radius)
 

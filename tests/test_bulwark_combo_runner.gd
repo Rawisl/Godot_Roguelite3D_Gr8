@@ -22,6 +22,7 @@ func _ready() -> void:
 	test_full_combo_timeline()
 	test_strike_fx()
 	test_slam_trail()
+	test_bulwark_sfx()
 	test_combo_speeds_up()
 	test_ai_picks_combo()
 	test_turn_rate_limit()
@@ -236,6 +237,45 @@ func test_slam_trail() -> void:
 		if i < 2:
 			_run_process(boss, boss.get_triple_stomp_step_length() - boss._triple_time + 0.001)
 	boss.free()
+
+
+func test_bulwark_sfx() -> void:
+	# AudioManager skips its sound child in headless runs.
+	var audio := preload("res://audio/skill_sfx.gd").new()
+	add_child(audio)
+	var boss := _make_bulwark()
+	boss.play_attack_combo_slam()
+	_run_process(boss, 0.7)
+	assert_true(audio._play_count == 1 and audio._streams.has("whirlwind.ogg")
+		and audio._players[0].pitch_scale < 0.71, "Slash uses a deep dodge whoosh once per window")
+	_run_process(boss, 1.8)
+	assert_true(audio._play_count == 2 and audio._streams.size() == 1
+		and audio._players.back().pitch_scale > 0.76 and audio._players.back().pitch_scale < 0.88,
+		"Stab uses the same whoosh at a slightly higher pitch")
+	_run_process(boss, 1.38)
+	assert_true(audio._play_count == 3 and audio._streams.has("whirlwind.ogg"), "Whoosh before combo slam")
+	_run_process(boss, 0.25)
+	assert_true(audio._play_count == 4 and audio._streams.size() == 1, "Combo slam uses the shared attack sound")
+	boss.play_triple_stomp()
+	_run_process(boss, boss.get_triple_stomp_step_length() * 3.0 + 0.1)
+	assert_true(audio._play_count == 10, "Triple stomp plays three whooshes and three impacts")
+	boss._play_stomp_anim()
+	_run_process(boss, 0.91)
+	boss._execute_attack_action()
+	assert_true(audio._play_count == 12, "Single stomp has both sounds")
+	boss.play_triple_stomp()
+	_run_process(boss, 0.91)
+	boss._start_armor_break_transition()
+	boss._start_armor_break_transition()
+	_run_process(boss, 0.2)
+	assert_true(audio._play_count == 15 and audio._streams.has("blade_rain_land.ogg") and audio._cut_on.is_empty(),
+		"Armor breaks once and interrupts the swing before impact")
+	boss.in_hazard_trial = true
+	boss._on_died()
+	boss.free()
+	assert_true(audio._play_count == 17 and audio._streams.has("gravity_well_burst.ogg"),
+		"Defeat sound and rocks are independent of the despawned boss")
+	audio.free()
 
 
 func test_full_combo_timeline() -> void:

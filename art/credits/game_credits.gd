@@ -63,6 +63,7 @@ const SECTIONS: Array[Dictionary] = [
 			{"name": "Flying Saucer fly-by_CCW3505", "by": "CCW3505 (freesound.org)", "licence": CC0, "source": ["audio/sfx/skills"]},
 			{"name": "sfx_thunder blast", "by": "bajko (freesound.org)", "licence": CC0, "source": ["audio/sfx/skills"]},
 			{"name": "Stingers and Stabs 004", "by": "OverlookHotelRecords (freesound.org)", "licence": CC0, "source": ["audio/sfx/skills"]},
+			{"name": "spray.mp3", "by": "BernzSed (freesound.org/s/53413/)", "licence": CC0, "source": ["audio/sfx/53413__bernzsed__spray.mp3"]},
 		],
 	},
 	{
