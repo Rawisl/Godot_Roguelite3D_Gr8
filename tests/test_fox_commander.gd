@@ -1,7 +1,7 @@
 extends Node3D
 ## Fox commander model: swaps it into commander.tscn at runtime (the way TV1 will wire it),
 ## checks it, then lets you drive it. commander.tscn itself still uses the knight. Not shipped.
-## F6: WASD moves, attack runs the 3-hit combo, dodge rolls, the camera follows.
+## F6: WASD moves, attack runs the 7-hit combo, dodge rolls, the camera follows.
 ## Headless, it prints the checks and quits.
 
 const COMMANDER := preload("res://entities/commander/commander.tscn")
@@ -157,7 +157,7 @@ func _run_checks(knight: Node3D) -> void:
 		_check("%s lies flat (at %.2f m)" % [mark.name, line[0].y], flat and line.size() > 20)
 	# The finisher's mark lies on the third hit's longer reach.
 	for pair in [[chop, _commander.stats.sword_arc_deg, reach], [slice, _commander.stats.sword_arc_deg, reach],
-			[finisher, _commander.COMBO_HIT3_ARC_DEG, _commander._hit_range(3)]]:
+			[finisher, _commander.COMBO_HIT3_ARC_DEG, _commander._hit_range(7)]]:
 		var arc_line := _tip_line(pair[0])
 		var on_edge := true
 		for p in arc_line:
@@ -193,11 +193,62 @@ func _run_checks(knight: Node3D) -> void:
 	var hand_slot := sword.get_parent() as Node3D
 	var before := hand_slot.global_position
 	_commander._try_attack()
-	await get_tree().create_timer(0.3).timeout
-	_check("attack plays the first combo clip", String(ap.current_animation) == "melee/Melee_1H_Attack_Chop")
+	await get_tree().create_timer(0.20).timeout
+	_check("attack plays the first combo clip", String(ap.current_animation) == "Combo7_1")
 	_check("sword moves with the swing (%.2f m)" % hand_slot.global_position.distance_to(before),
 		hand_slot.global_position.distance_to(before) > 0.1)
+	# Queue one press near the end of each swing through the gameplay input buffer.
+	var queued := 0
+	var landed: Array[int] = []
+	for frame in 300:
+		await get_tree().physics_frame
+		if not _commander.is_attacking:
+			break
+		var hit: int = _commander.current_combo_hit
+		if _commander._has_struck and not landed.has(hit):
+			landed.append(hit)
+			_check("hit %d plays its own clip" % hit, ap.current_animation == "Combo7_%d" % hit)
+		if hit < 7 and hit != queued and _commander._attack_timer < 0.065:
+			_commander._cmd_input.register_press(&"attack")
+			queued = hit
+	_check("buffer chains all seven swings", landed == [1,2,3,4,5,6,7])
+	_check("finisher resets combo and locks attack", _commander.current_combo_hit == 1 and _commander.attack_lock_left() > 0)
+	await get_tree().create_timer(1.0).timeout
+	_commander.set_physics_process(false)
+	var rig := ap.get_parent().get_node("Fox_Rig/Skeleton3D") as Skeleton3D
+	var root_bone := rig.find_bone("root")
+	for swing in _commander.COMBO_ANIM_CLIPS:
+		ap.play(swing, 0.0)
+		ap.seek(ap.current_animation_length * 0.7, true)
+		ap.play(_commander.ANIM_RUN, 0.15)
+		ap.advance(0.2)
+		ap.advance(0.05)
+		_check("run clears root transform after %s" % swing,
+			rig.get_bone_pose(root_bone).is_equal_approx(rig.get_bone_rest(root_bone)))
+	_check_trail_hit_stop(ap)
 	print("[fox] done: %d passed, %d failed" % [_pass, _fail])
+
+
+func _check_trail_hit_stop(ap: AnimationPlayer) -> void:
+	var weather := preload("res://art/weather/weather.tscn").instantiate() as WeatherController
+	add_child(weather)
+	weather.set_weather(&"sandstorm", true)
+	var trail = _commander._combo_trail
+	for clip in [&"Combo7_1", &"Combo7_7"]:
+		ap.play(clip, 0.0)
+		ap.seek(trail._paths[clip].t0 + 0.01, true)
+		# A hit freezes the fox on the first frame of the swing.
+		ap.speed_scale = 0.0
+		trail._process(0.016)
+		var effects: Array = trail._effects
+		_check("%s creates one ribbon in sandstorm" % clip, effects.size() == 1)
+		if not effects.is_empty():
+			_check("Body flash excludes ribbon", not HitReactionManager.body_meshes(_commander).has(effects.back()[0]))
+		ap.speed_scale = 1.0
+		ap.play(_commander.ANIM_RUN, 0.0)
+		trail._process(1.0)
+		_check("%s ribbon expires after hit stop" % clip, effects.is_empty())
+	weather.queue_free()
 
 
 ## Replaces the knight under AimPivot/Model with the fox and points _anim_player at its player.

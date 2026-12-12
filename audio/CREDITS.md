@@ -52,6 +52,23 @@ a little under -12 rather than distort).
 | `565954__algoto__monster-cry.wav` | Monster Cry (boss enrage cue) | Algoto | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [freesound.org/s/565954](https://freesound.org/s/565954/) |
 | `wave_deck_draw.wav` | Wave deck draw: a riffle of cards and a soft rising shimmer, made with `tools/audio/wave_deck_sound.py` | Team | - | - |
 
+## Skill sounds (`audio/sfx/skills/`)
+
+Cut, time-stretched and loudness-normalised from the originals by `tools/audio/make_skill_sfx.py`.
+All CC0 1.0 (credit not required).
+
+| File | Used for | Original | Author | Source |
+|---|---|---|---|---|
+| `whirlwind.ogg` | Whirlwind; the dodge whoosh | swosh-22 | qubodup | https://freesound.org/s/60009/ |
+| `sword_wave.ogg` | Sword Wave; each Blade Tempest wave | swoosh-1 | lesaucisson | https://freesound.org/s/585257/ |
+| `firebomb.ogg` | Firebomb fire zone | Fire_Crackle_1 | KieranKeegan | https://freesound.org/s/422742/ |
+| `sword.ogg, sword_long.ogg` | Sky Blade cuts, Triple Dash, plain sword swings | Sword sound 1 | Merrick079 | https://freesound.org/s/568170/ |
+| `ground_pound_1..3.ogg, blade_rain_land.ogg` | Ground Pound; Blade Rain strikes and the great sword's landing | Rock Smash | NeoSpica | https://freesound.org/s/512243/ |
+| `vortex_pull.ogg` | Vortex Pull | Fear Riser 2_FX with Verb | NickSamples | https://freesound.org/s/792945/ |
+| `gravity_well_hum.ogg` | Gravity Well pull | Flying Saucer fly-by_CCW3505 | CCW3505 | https://freesound.org/s/876891/ |
+| `gravity_well_burst.ogg` | Gravity Well burst | sfx_thunder blast | bajko | https://freesound.org/s/399656/ |
+| `blade_rain.ogg, blade_rain_high.ogg` | Blade Rain while the swords fly | Stingers and Stabs 004 | OverlookHotelRecords | https://freesound.org/s/840810/ |
+
 ## Weather ambience (`audio/ambience/`)
 
 Made by the team with `tools/audio/weather_ambience.py`: synthesized in Python (numpy) from filtered noise, sine partials and a noise

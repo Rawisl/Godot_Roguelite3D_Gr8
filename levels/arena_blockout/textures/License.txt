@@ -1,0 +1,7 @@
+Arena ground textures, resized to 512 px with the height packed into the colour map's alpha.
+All from Poly Haven (polyhaven.com), licence Creative Commons 0 (CC0 1.0):
+http://creativecommons.org/publicdomain/zero/1.0/
+
+- brown_mud_leaves_01 -- https://polyhaven.com/a/brown_mud_leaves_01 (the dirt)
+- aerial_grass_rock -- https://polyhaven.com/a/aerial_grass_rock (the grass)
+- cobblestone_floor_08 -- https://polyhaven.com/a/cobblestone_floor_08 (the paving)

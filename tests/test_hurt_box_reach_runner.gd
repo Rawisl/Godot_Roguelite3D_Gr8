@@ -231,7 +231,7 @@ func test_sword_reach() -> void:
 	assert_true(not await _strike_hits(cmd, 400.0, grunt_out), "Grunt centre at range + radius + 0.01 is not hit")
 	_clear([grunt_out])
 
-	# Behind the strike direction and outside the arc: no hit. Hit 3 is wide enough for 100 degrees.
+	# Behind the strike direction and outside the arc: no hit. The finisher also excludes targets 100 degrees off axis.
 	var behind := _grunt(Vector3(-1.5, 0, 500.0))
 	var side := _grunt(Vector3(1.5 * cos(deg_to_rad(100.0)), 0, 600.0 + 1.5 * sin(deg_to_rad(100.0))))
 	await _physics_frames()
@@ -240,8 +240,8 @@ func test_sword_reach() -> void:
 	cmd.position = Vector3(0, 0, 600.0)
 	cmd._attack_strike_dir = Vector3.RIGHT
 	var side_hp := _hp(side)
-	cmd._execute_sword_strike(3)
-	assert_true(_hp(side) < side_hp, "Grunt 100 degrees off is hit by the third combo hit")
+	cmd._execute_sword_strike(7)
+	assert_true(_hp(side) == side_hp, "Grunt 100 degrees off is outside the 90 degree finisher")
 	_clear([behind, side])
 
 	# A boss with several hurt parts is returned once.

@@ -6,7 +6,7 @@ extends Node
 ## - Scene Groups and Collision Layers
 ## - Movement WASD & Screen Axis (no diagonal speedup)
 ## - Aim plane
-## - 3-hit combo, Cleave & Sorting
+## - 7-hit combo, Cleave & Sorting
 ## - Dodge mechanics 
 ## - HealthComponent & DamageInfo with damage_type
 
@@ -156,7 +156,7 @@ func test_character_stats() -> void:
 	assert_true(is_equal_approx(stats.combo_hit3_mult, 1.5), "combo_hit3_mult == 1.5")
 	assert_true(is_equal_approx(stats.combo_hit3_range_mult, 1.2), "combo_hit3_range_mult == 1.2")
 	assert_true([stats.poise_hit1, stats.poise_hit2, stats.poise_hit3] == [1, 1, 2], "sword poise == 1, 1, 2 (hit 3 no longer pushes)")
-	assert_true(is_equal_approx(stats.combo_window, 0.35), "combo_window == 0.35 s")
+	assert_true(is_equal_approx(stats.combo_window, 0.75), "combo_window == 0.75 s")
 	assert_true(is_equal_approx(stats.input_buffer_time, 0.15), "input_buffer_time == 0.15 s")
 
 
@@ -293,32 +293,29 @@ func test_combo_and_cleave() -> void:
 	var hit_count := mini(candidates.size(), max_targets)
 	assert_true(hit_count == 3, "Cleave strictly limits to maximum %d targets" % max_targets)
 
-	# Test unbuffered 5-hit combo progression
+	# Test unbuffered 7-hit combo progression
 	commander.call("_start_attack", 1)
 	assert_true(commander.get("is_attacking") == true, "Combo Hit 1 starts is_attacking = true")
 	commander.call("_end_attack")
 	assert_true(commander.get("is_attacking") == false, "Combo Hit 1 ends is_attacking = false")
 	assert_true(commander.get("current_combo_hit") == 2, "Combo step advances to Hit 2 after Hit 1 completion")
-	assert_true(is_equal_approx(commander.get("_combo_reset_timer"), stats.combo_window), "Combo timer initialized to combo_window (0.35s)")
+	assert_true(is_equal_approx(commander.get("_combo_reset_timer"), stats.combo_window), "Combo timer initialized to combo_window (0.75s)")
 
 	commander.call("_start_attack", commander.get("current_combo_hit"))
 	commander.call("_end_attack")
 	assert_true(commander.get("current_combo_hit") == 3, "Combo step advances to Hit 3 after Hit 2 completion")
 
-	for next_hit in [4, 5]:
-		commander.call("_start_attack", commander.get("current_combo_hit"))
+	for hit in range(3, 8):
+		commander.call("_try_attack")
+		assert_true(commander.is_attacking and commander.current_combo_hit == hit, "Can chain hit %d" % hit)
 		commander.call("_end_attack")
-		assert_true(commander.get("current_combo_hit") == next_hit, "Combo step advances to Hit %d" % next_hit)
-
-	commander.call("_start_attack", commander.get("current_combo_hit"))
-	commander.call("_end_attack")
-	assert_true(commander.get("current_combo_hit") == 1, "Combo step resets to 1 after the Hit 5 spin")
+	assert_true(commander.current_combo_hit == 1 and commander.attack_lock_left() > 0, "Hit 7 resets and locks the combo")
 
 	# Test combo reset on idle timeout (> combo_window)
 	commander.call("_start_attack", 1)
 	commander.call("_end_attack")
 	assert_true(commander.get("current_combo_hit") == 2, "Combo is at Hit 2 before timeout")
-	commander.call("_update_cooldowns_and_timers", 0.65)
+	commander.call("_update_cooldowns_and_timers", stats.combo_window + 0.1)
 	assert_true(commander.get("current_combo_hit") == 1, "Combo reset timer expiration resets combo back to Hit 1")
 
 	var cam := Camera3D.new()

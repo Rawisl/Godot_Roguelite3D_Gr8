@@ -1016,9 +1016,9 @@ func test_dodge_recovery() -> void:
 	commander.velocity = Vector3.ZERO
 	commander._update_cooldowns_and_timers(0.1)
 	assert_true(not dust.emitting, "no dust while standing still")
-	assert_true(is_equal_approx(commander._hit_range(3), commander._hit_range(1) * commander.stats.combo_hit3_range_mult)
+	assert_true(is_equal_approx(commander._hit_range(7), commander._hit_range(1) * commander.stats.combo_hit3_range_mult)
 			and is_equal_approx(commander._hit_range(2), commander._hit_range(1)),
-			"the third hit reaches combo_hit3_range_mult times as far, the first two the plain reach")
+			"the seventh hit reaches combo_hit3_range_mult times as far, the first two the plain reach")
 	var trails := commander.find_child("FoxSlashTrails", true, false)
 	if trails != null:
 		var ribbon: GeometryInstance3D = trails._ribbons.keys()[0]
