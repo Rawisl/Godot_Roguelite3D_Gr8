@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c6m764dqiirxk"
-path="res://.godot/imported/arena_cloud_panorama.png-106814b3b311173d3c8b4063c780bcb4.ctex"
+path.s3tc="res://.godot/imported/arena_cloud_panorama.png-106814b3b311173d3c8b4063c780bcb4.s3tc.ctex"
+path.etc2="res://.godot/imported/arena_cloud_panorama.png-106814b3b311173d3c8b4063c780bcb4.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://contents/assets/environment/sky/arena_cloud_panorama.png"
-dest_files=["res://.godot/imported/arena_cloud_panorama.png-106814b3b311173d3c8b4063c780bcb4.ctex"]
+dest_files=["res://.godot/imported/arena_cloud_panorama.png-106814b3b311173d3c8b4063c780bcb4.s3tc.ctex", "res://.godot/imported/arena_cloud_panorama.png-106814b3b311173d3c8b4063c780bcb4.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

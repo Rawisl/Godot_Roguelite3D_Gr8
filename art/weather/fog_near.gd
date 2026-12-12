@@ -62,10 +62,11 @@ func set_strength(value: float) -> void:
 	var on := _strength > 0.02
 	for layer in [_puffs, _ground]:
 		layer.emitting = on
-	if on:
-		for i in _materials.size():
-			var tint := _tints[i]
-			_materials[i].set_shader_parameter(&"color", Color(tint, tint.a * _strength))
+	# Also at 0: CPU particles left over after the switch to the top-down view would otherwise
+	# stay on screen at full strength until their lifetime ran out.
+	for i in _materials.size():
+		var tint := _tints[i]
+		_materials[i].set_shader_parameter(&"color", Color(tint, tint.a * _strength))
 
 
 ## Removes every particle at once, for a change of view where a slow fade would look wrong.
