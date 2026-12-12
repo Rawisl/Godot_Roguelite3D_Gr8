@@ -15,6 +15,8 @@ const EPSILON := 0.000001
 ## True between the fall and the landing.
 var counting: bool = false
 var countdown_left: float = 0.0
+## The beginner run stops the countdown here until the first buff is picked.
+var hold_countdown: bool = false
 ## The card chosen during the countdown, BUFF_NONE while none is.
 var picked: StringName = BUFF_NONE
 var buff: StringName = BUFF_NONE
@@ -54,6 +56,10 @@ func _process(_delta: float) -> void:
 
 func tick_countdown(seconds: float) -> void:
 	if not counting or seconds <= 0.0:
+		return
+	if hold_countdown:
+		# Sent every frame, so the ring on the HUD stands still with it.
+		EventBus.revive_countdown_changed.emit(countdown_left)
 		return
 	var shown := ceili(countdown_left - EPSILON)
 	countdown_left = maxf(0.0, countdown_left - seconds)
@@ -97,6 +103,7 @@ func get_armor_bonus() -> float:
 
 func reset() -> void:
 	counting = false
+	hold_countdown = false
 	countdown_left = 0.0
 	picked = BUFF_NONE
 	_falls = 0

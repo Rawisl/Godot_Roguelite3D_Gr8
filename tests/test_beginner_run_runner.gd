@@ -1,0 +1,1188 @@
+extends Node
+
+## The beginner run played in the real run scene: every step in order, what holds and what is let
+## go, the money it never runs out of, the siege, the waves, the boss weapon, the first fall, the
+## skip and the save. The steps are done through the same calls the keys and the HUD make.
+
+const MAIN: PackedScene = preload("res://main.tscn")
+const S := preload("res://systems/tutorial/beginner_steps.gd")
+
+class MemorySaveRepository extends SaveRepository:
+	var stored: Dictionary = {}
+	func has_data() -> bool: return not stored.is_empty()
+	func load_data() -> Dictionary:
+		last_error = OK if has_data() else ERR_FILE_NOT_FOUND
+		return stored.duplicate(true)
+	func save_data(envelope: Dictionary) -> Error:
+		stored = envelope.duplicate(true)
+		last_error = OK
+		return OK
+
+var passes: int = 0
+var fails: int = 0
+var _steps: Array[StringName] = []
+
+var _run: BeginnerRun
+## Leaves the card about the boss's armour to come up.
+var _shows_armor := false
+var _wm: WaveManager
+var _rs: RunState
+var _hero: CharacterBody3D
+var _gold: GoldManager
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var real_repo := SaveManager.repository
+	GameConfig.online_enabled = false
+	GameConfig.hazard_exit_cinematic = false
+	# The runner stays while the run scene is opened and closed as the current scene.
+	get_tree().set_current_scene(null)
+	# Scenes are shortened; the cases about their length put the real numbers back.
+	var data := RunLoader.beginner_data()
+	var lengths := [data.wave1_glide, data.wave2_glide, data.siege_glide, data.siege_time, data.first_wave_countdown, data.tower_rest, data.swap_back_time, data.second_wave_countdown, data.card_rise_time]
+	data.wave1_glide = 0.05
+	data.wave2_glide = 0.05
+	data.siege_glide = 0.05
+	data.siege_time = 0.2
+	data.first_wave_countdown = 0.3
+	data.tower_rest = 0.05
+	data.swap_back_time = 0.1
+	data.second_wave_countdown = 0.3
+	data.card_rise_time = 0.2
+
+	await test_order_to_the_repair()
+	await test_guided_towers()
+	await test_countdown()
+	await test_frozen_swing()
+	await test_cards()
+	await test_wave_one_health()
+	await test_wave_one_cleared_before_the_dash()
+	await test_speed()
+	await test_shop()
+	await test_potions()
+	await test_scroll_is_held()
+	await test_siege(lengths[3])
+	await test_taunt_again()
+	await test_siege_gone_early()
+	await test_clock_stands_still()
+	await test_real_run_is_left_alone()
+	await test_wave_two()
+	await test_wave_two_cleared_early()
+	await test_low_hp_reminder()
+	await test_card_rises()
+	await test_wave_called_early()
+	await test_fourth_skill()
+	await test_lessons_left_for_a_later_run()
+	await test_boss_in_the_hazard_room()
+	await test_boss_killed_on_the_map()
+	await test_boss_armor_card()
+	await test_lost_on_wave_three()
+	await test_wave_six_is_real()
+	await test_first_fall()
+	await test_first_fall_in_the_hazard_room()
+	test_every_step_has_text()
+	await test_every_click_step_has_a_place()
+	await test_light_comes_in_turns()
+	await test_hint_card()
+	await test_skip_everywhere()
+	await test_run_ends_during_the_siege()
+	await test_menu_for_a_new_account()
+
+	data.wave1_glide = lengths[0]
+	data.wave2_glide = lengths[1]
+	data.siege_glide = lengths[2]
+	data.siege_time = lengths[3]
+	data.first_wave_countdown = lengths[4]
+	data.tower_rest = lengths[5]
+	data.swap_back_time = lengths[6]
+	data.second_wave_countdown = lengths[7]
+	data.card_rise_time = lengths[8]
+	SaveManager.set_repository(real_repo)
+	SaveManager.load_save()
+	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
+	get_tree().quit(0 if fails == 0 else 1)
+
+
+func assert_true(cond: bool, test_name: String) -> void:
+	if cond:
+		passes += 1
+		print("  [PASS] %s" % test_name)
+	else:
+		fails += 1
+		printerr("  [FAIL] %s" % test_name)
+
+
+#region Playing the run
+func _open(beginner := true) -> void:
+	_steps.clear()
+	TimeManager.reset()
+	SaveManager.set_repository(MemorySaveRepository.new())
+	SaveManager.load_save()
+	# Its card pauses the fight until the player closes it.
+	SaveManager.mark_guide_page_seen(HazardIntro.SEEN_KEY)
+	if not _shows_armor:
+		SaveManager.mark_guide_page_seen(BossArmorIntro.SEEN_KEY)
+	if not beginner:
+		SaveManager.mark_beginner_done()
+	GameState.current = GameState.AppState.RUN
+	RunLoader.hand_over(RunLoader.build_player_config())
+	get_tree().change_scene_to_packed(MAIN)
+	await _until(func() -> bool: return get_tree().get_first_node_in_group(&"commander") != null)
+	await _frames(5)
+	var gameplay := get_tree().current_scene.get_node(^"Gameplay")
+	_run = gameplay.get_node(^"BeginnerRun")
+	_wm = gameplay.get_node(^"WaveManager")
+	_rs = gameplay.get_node(^"RunState")
+	_gold = gameplay.get_node(^"GoldManager")
+	_hero = get_tree().get_first_node_in_group(&"commander")
+	_steps.append(_run.step)
+	_run.step_changed.connect(func(step: StringName) -> void: _steps.append(step))
+	# Its card pauses the fight too.
+	var loot := get_tree().current_scene.find_child("BeginnerLoot", true, false) as CenterCard
+	loot.visibility_changed.connect(func() -> void:
+		if loot.visible:
+			loot.close.call_deferred())
+
+
+func _close() -> void:
+	get_tree().unload_current_scene()
+	TimeManager.reset()
+	TimeManager.set_arena_scale(1.0)
+	await _frames(3)
+
+
+func _frames(count: int) -> void:
+	for i in count:
+		await get_tree().process_frame
+
+
+func _until(done: Callable, seconds := 12.0) -> bool:
+	var stop := Time.get_ticks_msec() + int(seconds * 1000.0)
+	while not done.call():
+		if Time.get_ticks_msec() > stop:
+			return false
+		await get_tree().process_frame
+	return true
+
+
+func _gate() -> void:
+	var area := TownArea.find(get_tree())
+	var inside: bool = _hero.town_state.in_town
+	_hero.global_position = (area.inside_gate if inside else area.outside_gate).global_position
+	_hero.town_state._landing_left = 0.0
+	EventBus.town_gate_requested.emit()
+
+
+func _send_action(action: StringName) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventAction.new()
+		event.action = action
+		event.pressed = pressed
+		Input.parse_input_event(event)
+
+
+## Puts an enemy next to the commander, at the end of its wind-up.
+func _bring_striker() -> void:
+	var unit: Enemy = _enemies()[0]
+	unit.spawn_grace = false
+	unit.is_in_spawn_zone = false
+	unit.global_position = _hero.global_position + Vector3(1.0, 0.0, 0.0)
+	unit.set_target(_hero)
+	unit.change_state(Enums.EnemyState.ATTACK)
+	unit._aiming_swing = false
+	unit.rotation.y = -PI / 2.0
+	unit.attack_windup_timer = unit._get_attack_windup() - 0.05
+
+
+func _spawn_wave() -> void:
+	var point := _wm.get_wave_zone(_wm.current_wave).global_position
+	while not _wm.spawn_queue.is_empty() and _wm.wave_state != Enums.WaveState.BOSS_INTRO:
+		_wm._spawn_enemy_at(point)
+
+
+func _enemies() -> Array:
+	return get_tree().get_nodes_in_group(&"enemy").filter(func(unit: Node) -> bool: return unit is Enemy and not unit.is_dead)
+
+
+func _kill_all() -> void:
+	for unit: Enemy in _enemies():
+		unit.spawn_grace = false
+		unit.health.take_damage(DamageInfo.true_damage(999999))
+
+
+func _press(command: StringName) -> void:
+	_hero._cmd_input.register_press(command)
+
+
+## Does what the step asks for, as a player would.
+func _play(step: StringName) -> void:
+	var bag: TownSupplies = _hero.town_supplies
+	match step:
+		S.MOVE:
+			_hero.global_position += Vector3(0.0, 0.0, _run.data.move_distance + 0.5)
+		S.BUILD_ARROW, S.BUILD_CANNON:
+			_run.stage.builds().build(_run.guided_slot().slot_id, S.BUILDS[step])
+		S.LEAVE_TOWN, S.ENTER_TOWN, S.DEFEND_OUT, S.LEAVE_AGAIN, S.LOOT_TOWN:
+			_gate()
+		S.WAIT_ENEMY:
+			_spawn_wave()
+			_bring_striker()
+		S.DASH:
+			_send_action(&"dodge")
+		S.ATTACK:
+			_spawn_wave()
+			_kill_all()
+		S.CARD_SKILL, S.CARD_TOWER, S.CARD_PASSIVE:
+			var rewards := _run.stage.rewards()
+			var card: Dictionary = rewards.get_current_offer()[0]
+			for other in rewards.get_current_offer():
+				if other.id == rewards.guided_allow():
+					card = other
+			EventBus.reward_pick_requested.emit(card.id, card.kind, card.next_level)
+		S.CHARACTER:
+			_run.notice_character_read()
+		S.BUY_POTIONS, S.BUY_SCROLL, S.FULL_REPAIR:
+			for item in TownSupplies.ITEMS:
+				if _run.needs(item) > 0:
+					bag.buy(item)
+		S.DRINK:
+			bag.use_potion()
+		S.TAUNT:
+			_hero.global_position = _run.stage.living_siege()[0].global_position + Vector3(1.0, 0.0, 0.0)
+			_press(&"battle_cry")
+		S.CAST:
+			_press(&"skill_1")
+		S.CLEAR_SIEGE:
+			_kill_all()
+		S.GO_REPAIR:
+			_hero.global_position = _run.stage.repair_spot()
+		S.REPAIR:
+			(get_tree().get_first_node_in_group(EmergencyRepair.GROUP) as EmergencyRepair).try_use()
+		S.READ_SCROLL:
+			if not bag.is_casting():
+				bag.start_cast()
+		S.WHEEL_SWAP, S.TAP_SWAP:
+			_rs.equip_weapon(_run.get_boss_weapon())
+
+
+## Plays until this step begins, or one after it: a skill may kill the whole siege at once. False when
+## a step never ends.
+func _play_to(goal: StringName) -> bool:
+	while S.is_before(_run.step, goal):
+		var at := _run.step
+		if at == S.OFF:
+			return false
+		var stop := Time.get_ticks_msec() + 12000
+		while _run.step == at:
+			_play(at)
+			await _frames(3)
+			if Time.get_ticks_msec() > stop:
+				printerr("    stuck at %s" % at)
+				return false
+	return true
+#endregion
+
+
+func test_order_to_the_repair() -> void:
+	print("\n[CASE] test_order_to_the_repair")
+	await _open()
+	assert_true(_run.step == S.MOVE and _hero.town_state.in_town, "It opens inside the quarter with the first step")
+	await _until(func() -> bool: return false, 1.0)
+	assert_true(_hero.health.hp == 30, "The commander has 30 of 100 HP from the very start")
+	assert_true(not _pointer().reward_pick.get(&"opened"), "The skill cards do not open over it")
+	var clocks := get_tree().current_scene.find_children("*", "", true, false).filter(func(node: Node) -> bool: return node.has_method(&"show_time"))
+	assert_true(not _pointer().stall_prompt.visible, "Nothing leads to the market yet")
+	assert_true(clocks.size() == 1 and clocks[0]._shown == 0, "No countdown shows while it is held")
+	assert_true(await _play_to(S.FREE), "Every step can be done")
+	assert_true(_steps == S.ORDER.slice(0, S.ORDER.find(S.FREE) + 1), "They came in order, each once: %s" % [_steps])
+	assert_true(_hero.health.min_hp == 0 and _hero.health.max_hit == 0 and _run.stage.fortress().health.min_hp == 0, "On their own, the commander and the Fortress can be lost")
+	assert_true(get_tree().current_scene.find_children("*", "HandPointer", true, false).all(func(hand: HandPointer) -> bool: return not hand.visible), "No hand points at anything")
+	await _close()
+
+
+func test_guided_towers() -> void:
+	print("\n[CASE] test_guided_towers")
+	await _open()
+	await _play_to(S.BUILD_ARROW)
+	var builds := _run.stage.builds()
+	var camera := get_viewport().get_camera_3d()
+	var slots := get_tree().get_nodes_in_group(&"slot")
+	slots.sort_custom(func(a: Node3D, b: Node3D) -> bool: return camera.unproject_position(a.global_position).y < camera.unproject_position(b.global_position).y)
+	assert_true(_run.guided_slot() == slots[1], "The first tower goes on the second slot from the top")
+	assert_true(not builds.build(slots[2].slot_id, &"arrow") and not builds.build(slots[1].slot_id, &"cannon"), "Another slot or another tower is refused")
+	var picker := get_tree().get_first_node_in_group(&"selection_controller") as SelectionController
+	await _until(func() -> bool: return false, 1.2)
+	var at := camera.unproject_position(slots[1].global_position)
+	assert_true(picker._pick_at(at) == slots[1] and not _pointer()._has_point(at), "A click on the lit slot reaches it")
+	assert_true(slots[1].marker.visible and not slots[2].marker.visible and not slots[0].marker.visible, "Only that slot glows")
+	picker._select_slot(slots[1])
+	await _until(func() -> bool: return false, 1.0)
+	var panel := _pointer().build_panel as BuildPanel
+	assert_true(panel.is_visible_in_tree() and _pointer()._lit[0].box.has_point(panel.get_option(&"arrow").get_global_rect().get_center()), "Its panel lights the arrow tower")
+	assert_true(_pointer()._has_point(panel.get_option(&"cannon").get_global_rect().get_center()), "The cannon takes no click")
+	assert_true(builds.build(slots[1].slot_id, &"arrow"), "An arrow tower goes there")
+	_gate()
+	await _frames(3)
+	assert_true(_run.step == S.BUILD_CANNON and _run.guided_slot() == slots[2], "Then the third slot")
+	assert_true(_hero.town_state.in_town and _wm.wave_state == Enums.WaveState.PREP, "The gate stays shut until then")
+	assert_true(not builds.build(slots[2].slot_id, &"arrow") and builds.build(slots[2].slot_id, &"cannon"), "It takes a cannon")
+	await _frames(3)
+	assert_true(_run.step == S.LEAVE_TOWN and builds.guided_build.is_empty(), "Both stand, the way out is next")
+	await _close()
+
+
+func test_countdown() -> void:
+	print("\n[CASE] test_countdown")
+	RunLoader.beginner_data().first_wave_countdown = 5.0
+	await _open()
+	await _play_to(S.COUNTDOWN)
+	assert_true(_wm.wave_state == Enums.WaveState.PREP and _wm.wave_timer > 4.0 and _wm.wave_timer <= 5.0, "Five seconds are counted outside the gate")
+	var left := _wm.wave_timer
+	assert_true(await _until(func() -> bool: return _wm.wave_state == Enums.WaveState.COMBAT, 7.0) and left > 4.0, "Then wave 1 starts by itself")
+	await _frames(2)
+	assert_true(_run.step == S.WATCH_WAVE1, "And the view goes to it")
+	await _close()
+	RunLoader.beginner_data().first_wave_countdown = 0.3
+
+
+func test_frozen_swing() -> void:
+	print("\n[CASE] test_frozen_swing")
+	await _open()
+	await _play_to(S.WAIT_ENEMY)
+	_spawn_wave()
+	_bring_striker()
+	await _until(func() -> bool: return _run.step == S.DASH, 3.0)
+	var striker := _run.get_striker()
+	assert_true(_run.stage.is_fight_frozen() and striker != null, "The fight freezes as a swing is about to land")
+	var hp: int = _hero.health.hp
+	var at: Vector3 = striker.global_position
+	var windup := striker.attack_windup_timer
+	await _until(func() -> bool: return false, 1.0)
+	assert_true(_hero.health.hp == hp and striker.global_position == at and striker.attack_windup_timer == windup, "Nothing moves and nothing hits until the dodge")
+	assert_true(_pointer()._has_target, "The commander and the swing are lit")
+	_send_action(&"dodge")
+	await _until(func() -> bool: return _run.step == S.ATTACK, 2.0)
+	assert_true(not _run.stage.is_fight_frozen() and _run._dashed, "The dodge key lets it go on with a dodge")
+	await _until(func() -> bool: return false, 0.25)
+	assert_true(_hero.health.hp == hp, "And the swing misses")
+	await _close()
+
+
+func test_cards() -> void:
+	print("\n[CASE] test_cards")
+	await _open()
+	await _play_to(S.CARD_SKILL)
+	var rewards := _run.stage.rewards()
+	assert_true(rewards.get_current_offer().all(func(card: Dictionary) -> bool: return card.kind == &"ACTIVE"), "Three active skills are offered")
+	EventBus.reward_reroll_requested.emit()
+	await _frames(2)
+	assert_true(_run.step == S.CARD_SKILL and _gold.gold >= 100, "After the reroll a card can still be paid")
+	await _play_to(S.CARD_TOWER)
+	var tower: Tower = _run.stage.guided_slots()[0].tower
+	assert_true(tower.level == 1, "The arrow tower is at level 1")
+	await _play_to(S.CARD_PASSIVE)
+	assert_true(tower.level == 2, "The card raised it once the view was on it")
+	await _play_to(S.CHARACTER)
+	assert_true(_rs.skill_state.passive.has(&"armored"), "The passive skill is held")
+	var panel := _pointer().character_panel
+	panel.show()
+	await _until(func() -> bool: return false, 0.8)
+	assert_true(_run.step == S.CHARACTER, "Reading the panel takes a moment")
+	panel.hide()
+	await _frames(3)
+	assert_true(_run.step == S.ENTER_TOWN, "Shut again, the step is done")
+	await _close()
+
+
+func test_wave_one_health() -> void:
+	print("\n[CASE] test_wave_one_health")
+	await _open()
+	await _play_to(S.WATCH_WAVE1)
+	assert_true(_hero.health.hp == 30, "The commander starts wave 1 at 30 of 100 HP")
+	assert_true(not _run.allows(&"move_up") and not _run.allows(&"attack"), "It stands still while the view is away")
+	assert_true(_wm.spawn_queue.size() + _enemies().size() == 15, "Fifteen skeletons come")
+	await _play_to(S.ATTACK)
+	for i in 50:
+		_hero.health.take_damage(DamageInfo.new(25, Enums.DamageType.PHYSICAL))
+	assert_true(_hero.health.hp == 20, "Fifty hits leave it at 20")
+	await _close()
+
+
+func test_wave_one_cleared_before_the_dash() -> void:
+	print("\n[CASE] test_wave_one_cleared_before_the_dash")
+	await _open()
+	await _play_to(S.WAIT_ENEMY)
+	_spawn_wave()
+	_kill_all()
+	await _frames(5)
+	assert_true(_run.step == S.DASH, "The dash is still asked for")
+	await _play_to(S.CARD_SKILL)
+	assert_true(_run.step == S.CARD_SKILL, "One dash goes on to the cards")
+	await _close()
+
+
+## Leaves one unit of wave 1 this far from the commander.
+func _leave_one(distance: float) -> void:
+	_spawn_wave()
+	var foes := _enemies()
+	foes[0].global_position = _hero.global_position + Vector3(distance, 0.0, 0.0)
+	for unit: Enemy in foes.slice(1):
+		unit.health.take_damage(DamageInfo.true_damage(999999))
+
+
+func test_speed() -> void:
+	print("\n[CASE] test_speed")
+	await _open()
+	await _play_to(S.ATTACK)
+	TimeManager.set_time_scale(2)
+	await _frames(2)
+	assert_true(TimeManager.get_time_scale() == 1, "The speed stays at x1 before its lesson")
+	_leave_one(20.0)
+	await _frames(3)
+	assert_true(_run.step == S.SPEED_UP and _run.stage.is_fight_frozen(), "The rest far away, the fight stops at the speed button")
+	assert_true(BeginnerRun.holds_drawer(get_tree()), "The cards stay shut")
+	var button := _pointer().speed_buttons.get(&"_cycle") as Button
+	button.pressed.emit()
+	await _frames(3)
+	assert_true(_run.step == S.SPEED_UP and TimeManager.get_time_scale() == 2, "x2 is not enough")
+	button.pressed.emit()
+	await _frames(3)
+	assert_true(_run.step == S.SPEED_WAIT and TimeManager.get_time_scale() == 3 and not _run.stage.is_fight_frozen(), "At x3 the fight goes on")
+	_enemies()[0].global_position = _hero.global_position + Vector3(4.5, 0.0, 0.0)
+	await _frames(3)
+	assert_true(_run.step == S.SPEED_DOWN and _run.stage.is_fight_frozen(), "With an enemy within 5 m it stops again")
+	button.pressed.emit()
+	await _frames(3)
+	assert_true(_run.step == S.ATTACK and TimeManager.get_time_scale() == 1 and not _run.stage.is_fight_frozen(), "Back at x1 the fight goes on")
+	_kill_all()
+	assert_true(await _play_to(S.CARD_SKILL), "And wave 1 ends as before")
+	await _close()
+
+
+func test_shop() -> void:
+	print("\n[CASE] test_shop")
+	await _open()
+	await _play_to(S.BUY_POTIONS)
+	_gold.gold = 0
+	await _frames(2)
+	var bag: TownSupplies = _hero.town_supplies
+	assert_true(_gold.gold == 270, "Two potions and a scroll are paid for, whatever was left")
+	assert_true(_run.needs(TownSupplies.POTION) == 2 and _run.needs(TownSupplies.SCROLL) == 0, "Only the two potions are asked for")
+	bag.buy(TownSupplies.POTION)
+	bag.buy(TownSupplies.POTION)
+	await _frames(2)
+	assert_true(_run.step == S.BUY_SCROLL and _run.needs(TownSupplies.SCROLL) == 1 and _gold.gold == 150, "Then the scroll, paid for too")
+	bag.buy(TownSupplies.SCROLL)
+	await _frames(2)
+	assert_true(_run.step == S.DRINK, "The scroll ends it")
+	await _close()
+
+
+func test_potions() -> void:
+	print("\n[CASE] test_potions")
+	await _open()
+	await _play_to(S.CARD_SKILL)
+	# Wave 1 may bring a level, and with it more max HP.
+	var low := func() -> int: return ceili(_hero.health.max_hp * 0.3)
+	assert_true(_hero.health.hp <= low.call(), "The cleared wave heals nothing this once")
+	await _play_to(S.ENTER_TOWN)
+	_hero.health.heal(1000)
+	await _play_to(S.DRINK)
+	assert_true(_hero.health.hp == low.call(), "Whatever healed the commander is gone before the potions")
+	_hero.town_supplies.use_potion()
+	await _frames(2)
+	assert_true(_run.step == S.DRINK and _hero.health.hp < _hero.health.max_hp, "One potion is not the end of it")
+	_hero.town_supplies.use_potion()
+	assert_true(_hero.health.hp == _hero.health.max_hp, "Two potions fill it")
+	await _frames(3)
+	assert_true(_run.step == S.WATCH_SIEGE, "Then the siege comes")
+	await _close()
+	await _open()
+	await _play_to(S.DRINK)
+	_hero.town_supplies.use_potion()
+	_hero.health.heal(1000)
+	await _frames(3)
+	assert_true(_run.step != S.DRINK, "Full HP after the first potion does not block the step")
+	await _close()
+
+
+func test_scroll_is_held() -> void:
+	print("\n[CASE] test_scroll_is_held")
+	await _open()
+	var held := true
+	await _play_to(S.DRINK)
+	while _run.step != S.READ_SCROLL:
+		held = held and not _run.allows(&"use_scroll")
+		if not await _play_to(S.next(_run.step)):
+			break
+	assert_true(held and _run.step == S.READ_SCROLL, "The scroll cannot be read before its lesson")
+	assert_true(_run.allows(&"use_scroll") and _hero.town_supplies.scrolls == 1, "Then it can, and it is still there")
+	await _close()
+
+
+func test_siege(siege_time: float) -> void:
+	print("\n[CASE] test_siege")
+	_open_length(siege_time)
+	await _open()
+	await _play_to(S.WATCH_SIEGE)
+	var wall := _run.stage.fortress()
+	var before := wall.get_hp()
+	var started := TimeManager.pausable_real_time
+	var gold_before := _gold.gold
+	assert_true(_run.stage.living_siege().size() == 5, "Five skeletons come")
+	await _until(func() -> bool: return _run.step != S.WATCH_SIEGE)
+	var took := TimeManager.pausable_real_time - started
+	assert_true(before > wall.get_hp() and wall.get_hp() == roundi(wall.get_max_hp() * 0.1), "The Fortress falls to 10% of its HP")
+	assert_true(took >= 3.0 and took < 6.0, "In about 3 seconds (%.1f with the views)" % took)
+	var left := wall.get_hp()
+	await _play_to(S.TAUNT)
+	await _until(func() -> bool: return false, 3.0)
+	assert_true(wall.get_hp() == left, "Then it loses nothing more")
+	assert_true(_run.stage.living_siege().all(func(unit: Enemy) -> bool: return unit.current_state == Enums.EnemyState.ATTACK), "They stand at the wall and swing at it")
+	assert_true(_run.stage.living_siege().size() == 5, "No tower takes one down")
+	for unit in _run.stage.living_siege():
+		unit.take_damage(DamageInfo.new(9999, Enums.DamageType.PHYSICAL, _hero))
+	assert_true(_run.stage.living_siege().size() == 5, "None dies before the taunt and the skill are learned")
+	assert_true(_run.stage.living_siege().all(func(unit: Enemy) -> bool: return unit.current_target == wall), "They keep to the Fortress")
+	await _play_to(S.REPAIR)
+	assert_true(_gold.gold == gold_before and _wm.waves_cleared == 1, "They pay nothing and are no wave")
+	await _play_to(S.COUNTDOWN2)
+	assert_true(wall.get_hp() == roundi(wall.get_max_hp() * 0.3), "The emergency repair brings it to 30%")
+	await _close()
+	_open_length(0.2)
+
+
+func _open_length(seconds: float) -> void:
+	RunLoader.beginner_data().siege_time = seconds
+
+
+func test_taunt_again() -> void:
+	print("\n[CASE] test_taunt_again")
+	await _open()
+	await _play_to(S.CAST)
+	# The circle on the ground taunts for a moment more.
+	await _until(func() -> bool: return false, 2.5)
+	for unit in _run.stage.living_siege():
+		unit._update_timers(60.0)
+	await _frames(3)
+	assert_true(_run.step == S.TAUNT, "A taunt that ran out before the skill is asked for again")
+	assert_true(is_zero_approx(_hero._battle_cry_cd_timer), "And it is ready")
+	assert_true(await _play_to(S.REPAIR), "The siege can still be finished")
+	await _close()
+
+
+## Units can go without being killed (stuck, out of the map): the lessons about them go with them.
+func test_siege_gone_early() -> void:
+	print("\n[CASE] test_siege_gone_early")
+	for at: StringName in [S.TAUNT, S.CAST]:
+		await _open()
+		await _play_to(at)
+		for unit in _run.stage.living_siege():
+			unit.free()
+		# A guard of its own: the frame itself must come to an end.
+		assert_true(_run._next_step() != S.TAUNT, "%s: without the siege the steps do not turn in a circle" % at)
+		if _run._next_step() != S.TAUNT:
+			await _frames(3)
+			assert_true(_run.step == S.REPAIR, "%s: the repair is next" % at)
+		await _close()
+
+
+func test_clock_stands_still() -> void:
+	print("\n[CASE] test_clock_stands_still")
+	await _open()
+	var moved: Array[StringName] = []
+	while _run.step != S.COUNTDOWN:
+		var wave := _wm.current_wave
+		var cleared := _wm.waves_cleared
+		_wm._tick_clock(300.0)
+		EventBus.next_wave_requested.emit()
+		if _wm.current_wave != wave or _wm.waves_cleared != cleared:
+			moved.append(_run.step)
+		if not await _play_to(S.next(_run.step)):
+			break
+	await _play_to(S.CARD_SKILL)
+	while S.is_before(_run.step, S.REPAIR):
+		_wm._tick_clock(300.0)
+		EventBus.next_wave_requested.emit()
+		if _wm.current_wave != 1:
+			moved.append(_run.step)
+		if not await _play_to(S.next(_run.step)):
+			break
+	assert_true(moved.is_empty() and _run.step == S.REPAIR, "No lesson before wave 2 can be overtaken by a wave %s" % [moved])
+	await _close()
+
+
+func test_real_run_is_left_alone() -> void:
+	print("\n[CASE] test_real_run_is_left_alone")
+	await _open(false)
+	assert_true(not _rs.is_beginner and not _run.is_active(), "An account past it gets no guide")
+	assert_true(not _hero.town_state.in_town and not _wm.clock_held and _wm.guided_last_wave == 0, "The run opens as it always did")
+	assert_true(_wm.wave_script == load("res://data/waves/wave_script.tres"), "With the real waves")
+	await _close()
+
+
+#region Waves 2 to 5
+## Ends the wave that runs and goes to the fight of `wave`.
+func _fight_to(wave: int) -> void:
+	await _play_to(S.FREE)
+	while _wm.current_wave < wave or _wm.wave_state == Enums.WaveState.PREP:
+		if _wm.wave_state == Enums.WaveState.PREP or _wm.current_wave < wave and _enemies().is_empty():
+			_wm._tick_clock(_wm.wave_timer)
+		_spawn_wave()
+		if _wm.current_wave >= wave:
+			return
+		_kill_all()
+		await _frames(4)
+
+
+func _boss() -> BossEnemy:
+	return _wm._boss_instance as BossEnemy
+
+
+func _start_boss_fight() -> void:
+	await _fight_to(5)
+	await _until(func() -> bool: return _wm.wave_state == Enums.WaveState.BOSS_COMBAT, 20.0)
+	for unit: Enemy in _enemies():
+		if not unit.is_boss():
+			unit.health.take_damage(DamageInfo.true_damage(999999))
+	_boss().spawn_grace = false
+	_boss().is_in_spawn_zone = false
+
+
+func _check_weapon_lesson(how: String) -> void:
+	await _until(func() -> bool: return _run.step == S.WHEEL_SWAP, 8.0)
+	var id: StringName = _rs.boss_weapon_by_wave.get(5, &"")
+	assert_true(_run.step == S.WHEEL_SWAP and id != &"" and _rs.equipped_weapon == RunState.BASE_WEAPON, "%s: the boss leaves a weapon, and it stays in the pack" % how)
+	assert_true(_rs.get_durability(id) == 20 and _rs.get_max_durability(id) == 40, "%s: it comes at 20 of 40" % how)
+	assert_true(RunLoader.beginner_done(), "%s: the account is done before the weapon is mended" % how)
+	_wm._tick_clock(300.0)
+	assert_true(_wm.current_wave == 5, "%s: wave 6 waits for the smithy" % how)
+	var swap := _hero.get_node(^"WeaponSwap") as WeaponSwap
+	swap.press()
+	swap.release()
+	assert_true(_rs.equipped_weapon == RunState.BASE_WEAPON, "%s: a tap does nothing while the wheel is taught" % how)
+	await _play_to(S.TAP_SWAP)
+	assert_true(_rs.equipped_weapon == RunState.BASE_WEAPON and _rs.weapon_swap_cd == 0.0, "%s: the base sword is back for the second way" % how)
+	swap.press()
+	swap.release()
+	assert_true(_rs.equipped_weapon == id, "%s: a tap changes the weapon" % how)
+	await _play_to(S.LOOT_TOWN)
+	assert_true(_rs.equipped_weapon == RunState.BASE_WEAPON, "%s: and the base sword comes back again" % how)
+	await _play_to(S.SMITHY)
+	var smithy := _pointer().smithy_panel as TownStallPanel
+	var hint := get_tree().current_scene.find_child("BeginnerHint", true, false) as Control
+	# The window shuts by itself away from the smithy.
+	_hero.global_position = TownArea.find(get_tree()).smithy_point.global_position
+	await _frames(3)
+	EventBus.town_stall_requested.emit(TownArea.STALL_SMITHY)
+	await _frames(20)
+	assert_true(smithy.visible and smithy.window_rect().position.x >= hint.get_global_rect().end.x, "%s: the smithy's window leaves the hint card clear" % how)
+	smithy.hide()
+	_rs.spend_mithril(_rs.mithril)
+	await _frames(2)
+	assert_true(_rs.mithril >= _rs.repair_full_cost(id), "%s: there is Mithril enough to mend it" % how)
+	while _rs.get_durability(id) < 40 and _rs.repair_weapon(id):
+		pass
+	await _frames(2)
+	assert_true(not _run.is_active() and is_equal_approx(snappedf(_wm.wave_timer, 1.0), 45.0), "%s: mended, 45 free seconds are left" % how)
+
+
+func test_wave_two() -> void:
+	print("\n[CASE] test_wave_two")
+	await _open()
+	await _play_to(S.WATCH_WAVE2)
+	assert_true(_wm.generate_wave_composition(2).size() == 8, "Wave 2 has the units of a real run")
+	_spawn_wave()
+	var walked: Vector3 = _enemies()[0].global_position
+	_hero.global_position += Vector3(6.0, 0.0, 4.0)
+	await _until(func() -> bool: return _run.step == S.WALK_TO_GATE, 5.0)
+	var foes := _enemies().map(func(unit: Node3D) -> Vector3: return unit.global_position)
+	assert_true(_enemies()[0].global_position.distance_to(walked) > 0.5, "The enemies walk while the view is on them")
+	assert_true(await _until(func() -> bool: return _run.step == S.READ_SCROLL, 8.0), "Then the commander walks to the gate by itself")
+	var gate := TownArea.find(get_tree()).outside_gate.global_position
+	assert_true(Vector2(_hero.global_position.x - gate.x, _hero.global_position.z - gate.z).length() < 3.0, "It stands before the gate")
+	_gate()
+	await _frames(3)
+	assert_true(not _hero.town_state.in_town, "The gate is shut while enemies are out")
+	_hero.global_position += Vector3(30.0, 0.0, 0.0)
+	await _until(func() -> bool: return false, 0.2)
+	assert_true((_hero.global_position - gate).x <= 12.1 and _run.allows(&"move_up"), "It walks freely, but no further than 12 m from the gate")
+	assert_true(await _play_to(S.FULL_REPAIR) and _hero.town_state.in_town, "The scroll brings the commander back in")
+	assert_true(_gold.gold >= 800, "800 gold are handed over")
+	assert_true(await _play_to(S.LEAVE_AGAIN) and _run.stage.fortress().is_full(), "The full repair fills the Fortress")
+	assert_true(_hero.town_supplies.block_reason(TownSupplies.FULL_REPAIR) == TownSupplies.BLOCK_USED, "It works once a wave")
+	assert_true(_enemies().map(func(unit: Node3D) -> Vector3: return unit.global_position) == foes, "Nothing outside has moved meanwhile")
+	var timer := _wm.wave_timer
+	assert_true(await _play_to(S.FREE) and not _hero.town_state.in_town, "And the commander gets out again")
+	await _until(func() -> bool: return false, 0.5)
+	assert_true(not _wm.clock_held and _wm.wave_timer < timer and _enemies()[0].global_position != foes[0], "The wave and its clock go on")
+	await _close()
+
+
+func test_wave_two_cleared_early() -> void:
+	print("\n[CASE] test_wave_two_cleared_early")
+	for at: StringName in S.WAVE2:
+		await _open()
+		await _play_to(at)
+		_spawn_wave()
+		_kill_all()
+		await _frames(5)
+		assert_true(_run.step == S.FREE, "%s: the cleared wave ends its lessons" % at)
+		assert_true(not _wm.clock_held and _wm.wave_timer > 0.0, "%s: the clock to wave 3 runs" % at)
+		if _hero.town_state.in_town:
+			_gate()
+			assert_true(not _hero.town_state.in_town, "%s: the way out is open" % at)
+		await _close()
+
+
+func test_boss_in_the_hazard_room() -> void:
+	print("\n[CASE] test_boss_in_the_hazard_room")
+	await _open()
+	await _start_boss_fight()
+	var trial := _wm.hazard_trial
+	_hero.global_position = _boss().global_position + Vector3(GameConfig.hazard_trigger_range - 1.0, 0.0, 0.0)
+	assert_true(await _until(func() -> bool: return trial.is_active(), 5.0) and trial.hits_on_boss == 0, "Coming near the boss is enough to fall into the room")
+	await _until(func() -> bool: return trial.get_room_boss() != null and not trial.is_in_intro(), 8.0)
+	trial.get_room_boss()._on_died()
+	await _until(func() -> bool: return not trial.is_active(), 8.0)
+	await _check_weapon_lesson("Hazard room")
+	await _close()
+
+
+func test_boss_killed_on_the_map() -> void:
+	print("\n[CASE] test_boss_killed_on_the_map")
+	await _open()
+	await _start_boss_fight()
+	_boss()._on_died()
+	await _check_weapon_lesson("Map")
+	await _close()
+
+
+func test_boss_armor_card() -> void:
+	print("\n[CASE] test_boss_armor_card")
+	_shows_armor = true
+	await _open()
+	await _start_boss_fight()
+	var card := get_tree().current_scene.find_child("BossArmorIntro", true, false) as BossArmorIntro
+	await _until(func() -> bool: return false, 2.6)
+	assert_true(not card.visible, "The wave 5 boss has no armour: nothing to explain yet")
+	await _close()
+	var bare := GameConfig.armorless_boss_waves
+	GameConfig.armorless_boss_waves = []
+	await _open()
+	_shows_armor = false
+	await _start_boss_fight()
+	GameConfig.armorless_boss_waves = bare
+	card = get_tree().current_scene.find_child("BossArmorIntro", true, false) as BossArmorIntro
+	await _until(func() -> bool: return false, 1.5)
+	assert_true(not card.visible, "The fight goes on for two seconds first")
+	assert_true(await _until(func() -> bool: return card.visible, 4.0) and TimeManager.is_paused, "Then the card stops the fight")
+	var resisted: Enums.DamageType = (_boss().data as BossData).resisted_types[0]
+	assert_true(card._sign.damage_type == resisted and card._full_sign.damage_type != resisted, "It names what this boss resists")
+	var actives := _active_ids(99).size()
+	assert_true(card._resisted_skills.get_child_count() > 0 and card._full_skills.get_child_count() > 0 \
+			and card._resisted_skills.get_child_count() + card._full_skills.get_child_count() == actives, "With every active skill under its type")
+	card.close()
+	assert_true(not TimeManager.is_paused and SaveManager.has_seen_guide_page(BossArmorIntro.SEEN_KEY), "Closed, the fight goes on, and it comes once per account")
+	await _close()
+
+
+func test_lost_on_wave_three() -> void:
+	print("\n[CASE] test_lost_on_wave_three")
+	await _open()
+	await _fight_to(3)
+	var summary := _rs.build_summary(&"FORTRESS_DESTROYED", _rs.get_run_result())
+	SaveManager.record_run_end(summary)
+	assert_true(not RunLoader.beginner_done(), "The next run is guided again")
+	assert_true(int(SaveManager.get_section(SaveManager.PROFILE)["best_by_start"]["1"]) == 2, "The two cleared waves are a record")
+	await _close()
+
+
+## Units, numbers and clock of wave 6, to hold against a normal run of the same seed.
+func _wave_six() -> Array:
+	return [_wm.generate_wave_composition(6, 4242).map(func(unit: Dictionary) -> Array: return [unit.id, unit.delay]),
+			_wm.get_wave_mults(6), _wm.boss_hp_scale(10), _wm._clock, _wm.wave_timer, _wm.uses_wave_cycle()]
+
+
+func test_wave_six_is_real() -> void:
+	print("\n[CASE] test_wave_six_is_real")
+	await _open()
+	_run.skip()
+	_wm.set_physics_process(false)
+	_wm.waves_cleared = 5
+	_wm.current_wave = 6
+	_wm.start_combat()
+	var guided := _wave_six()
+	await _close()
+	await _open(false)
+	_wm.set_physics_process(false)
+	_wm.waves_cleared = 5
+	_wm.current_wave = 6
+	_wm.start_combat()
+	assert_true(guided == _wave_six(), "Wave 6 of the beginner run is wave 6 of any run")
+	await _close()
+#endregion
+
+
+#region Lessons in the fight
+## The drawer shows these cards at prices the gold covers.
+func _offer(ids: Array[StringName]) -> void:
+	var rewards := _run.stage.rewards()
+	rewards._offer.clear()
+	for id in ids:
+		rewards._offer.append(RewardOfferGenerator.make_card(rewards.state, rewards.find_card_data(id), 0, rewards.config))
+	EventBus.reward_offered.emit(rewards._offer, 0)
+
+
+func _active_ids(count: int) -> Array[StringName]:
+	var ids: Array[StringName] = []
+	for data in _run.stage.rewards().get_catalog():
+		if data.kind == SkillData.Kind.ACTIVE and ids.size() < count:
+			ids.append(data.id)
+	return ids
+
+
+func _fill_slots(ids: Array[StringName]) -> void:
+	for i in 3:
+		_run.stage.rewards().grant(_run.stage.rewards().find_card_data(ids[i]), i)
+
+
+func test_low_hp_reminder() -> void:
+	print("\n[CASE] test_low_hp_reminder")
+	var told: Array[StringName] = []
+	var listen := func(_tier: int, key: StringName, params: Dictionary) -> void:
+		if key == &"alert.low_hp":
+			told.append(params["sub_key"])
+	EventBus.alert_requested.connect(listen)
+	await _open()
+	await _play_to(S.ATTACK)
+	_hero.health.take_damage(50)
+	for i in 10:
+		_hero.health.take_damage(50)
+	assert_true(told.is_empty(), "Silent in wave 1, where the guide leads")
+	await _close()
+	await _open(false)
+	_wm.start_combat()
+	_hero.town_supplies.potions = 1
+	_hero.health.take_damage(DamageInfo.true_damage(80))
+	assert_true(told == [&"alert.low_hp_drink"], "Coming down to low HP reminds of the potion")
+	_hero.health.heal(80)
+	_hero.health.take_damage(DamageInfo.true_damage(80))
+	assert_true(told.size() == 1, "Once a wave")
+	_hero.health.heal(80)
+	EventBus.wave_started.emit(2, false)
+	_hero.town_supplies.potions = 0
+	_hero.health.take_damage(DamageInfo.true_damage(80))
+	assert_true(told.size() == 2 and told[1] == &"alert.low_hp_empty", "Again in the next one; with none left it says where to buy")
+	EventBus.alert_requested.disconnect(listen)
+	await _close()
+
+
+func test_card_rises() -> void:
+	print("\n[CASE] test_card_rises")
+	await _open()
+	await _play_to(S.FREE)
+	await _frames(3)
+	_spawn_wave()
+	_gold.gold = 0
+	_run._free_since = -INF
+	await _frames(5)
+	assert_true(_run.step == S.FREE, "Nothing happens without the gold")
+	_gold.add(5000, true, false)
+	await _frames(3)
+	assert_true(_run.step == S.CARD_RISE and _run.stage.is_fight_frozen(), "The first gold for a card stops the fight")
+	await _until(func() -> bool: return _run.step == S.CARD_MORE)
+	var drawer := _pointer().reward_pick
+	assert_true(_run.stage.is_fight_frozen() and (drawer.get(&"roll") as Button).disabled, "It waits for the card, and the gold cannot go into a reroll")
+	var card: Dictionary = _run.stage.rewards().get_current_offer().filter(_run.wants_card)[0]
+	EventBus.reward_pick_requested.emit(card.id, card.kind, card.next_level)
+	await _frames(3)
+	assert_true(_run.step == S.FREE and not _run.stage.is_fight_frozen(), "One card more and the fight goes on")
+	_gold.add(5000, true, false)
+	await _frames(5)
+	assert_true(_run.step == S.FREE, "It comes once")
+	await _close()
+
+
+func test_wave_called_early() -> void:
+	print("\n[CASE] test_wave_called_early")
+	await _open()
+	await _play_to(S.FREE)
+	await _frames(3)
+	_run._card_told = true
+	_spawn_wave()
+	await _frames(5)
+	assert_true(_run.step == S.FREE, "Nothing happens while wave 2 stands")
+	for unit: Enemy in _enemies().slice(1):
+		unit.health.take_damage(DamageInfo.true_damage(999999))
+	_enemies()[0].health.take_damage(DamageInfo.true_damage(999999))
+	assert_true(await _until(func() -> bool: return _run.step == S.CALL_WAVE, 3.0) and _run.stage.is_fight_frozen(), "With wave 2 dead the fight stops at the button")
+	var button := _pointer().start_button as Button
+	assert_true(button.visible and not button.disabled, "The button can be pressed")
+	button.pressed.emit()
+	await _frames(3)
+	assert_true(_wm.current_wave == 3 and _run.step == S.FREE and not _run.stage.is_fight_frozen(), "Wave 3 comes at once and the fight goes on")
+	await _close()
+
+
+## Clicks a card that needs the place of another, backs out, clicks it again and gives one up.
+func _check_fourth_skill(how: String) -> void:
+	var ids := _active_ids(6)
+	_fill_slots(ids)
+	_gold.add(5000, true, false)
+	_offer([ids[3], ids[4], ids[5]])
+	await _frames(3)
+	var tray := _pointer().reward_pick as RewardTray
+	var before := _run.step
+	var gold := _gold.gold
+	tray._open_swap(0)
+	assert_true(_run.step == S.SWAP_CANCEL and _run.stage.is_fight_frozen(), "%s: the fourth skill stops the fight" % how)
+	assert_true(tray.get_swap_choices().all(func(choice: Node) -> bool: return (choice as Button).disabled), "%s: none can be given up by mistake" % how)
+	tray._close_swap()
+	await _frames(2)
+	assert_true(_run.step == S.SWAP_AGAIN and _gold.gold == gold, "%s: backing out costs nothing" % how)
+	tray._open_swap(0)
+	await _frames(2)
+	assert_true(_run.step == S.SWAP_PICK and not (tray.get_swap_choices()[1] as Button).disabled, "%s: now one can be given up" % how)
+	tray._on_swap_slot(1)
+	await _frames(2)
+	assert_true(_run.stage.rewards().state.active[1] == ids[3] and _run.step == before and not _run.stage.is_fight_frozen(), "%s: the new skill takes its place and the fight goes on" % how)
+	_offer([ids[4], ids[5], ids[1]])
+	await _until(func() -> bool: return tray._picking < 0)
+	tray._open_swap(0)
+	assert_true(_run.step == before, "%s: the next time is a normal one" % how)
+	tray._close_swap()
+
+
+func test_fourth_skill() -> void:
+	print("\n[CASE] test_fourth_skill")
+	await _open()
+	await _play_to(S.FREE)
+	await _frames(3)
+	_run._card_told = true
+	await _check_fourth_skill("Wave 2")
+	await _close()
+
+
+func test_lessons_left_for_a_later_run() -> void:
+	print("\n[CASE] test_lessons_left_for_a_later_run")
+	await _open(false)
+	assert_true(not _run.is_active() and not BeginnerRun.holds_drawer(get_tree()), "A later run opens without a guide")
+	await _check_fourth_skill("Later run")
+	assert_true(not _rs.equips_boss_drop, "The first boss weapon will stay in the pack")
+	_rs.grant_weapon(&"frost")
+	await _frames(3)
+	assert_true(_run.step == S.WHEEL_SWAP and _rs.get_durability(&"frost") == 20 and _wm.clock_held, "It opens its lesson before the next wave")
+	assert_true(await _play_to(S.SMITHY), "Which goes on to the smithy")
+	_run.stage.ensure_mithril(50)
+	while _rs.get_durability(&"frost") < 40 and _rs.repair_weapon(&"frost"):
+		pass
+	await _frames(3)
+	assert_true(not _run.is_active() and not _wm.clock_held and _rs.equips_boss_drop, "Mended, the run is a normal one again")
+	_gate()
+	_wm.start_combat()
+	_fall()
+	assert_true(await _until(func() -> bool: return _run.overlay == S.REVIVE_PICK, 6.0), "The first fall of the account is explained")
+	EventBus.revive_buff_pick_requested.emit(CommanderRevive.BUFF_NORMAL)
+	await _until(func() -> bool: return not _hero.revive_state.counting, 6.0)
+	await _close()
+
+
+#endregion
+
+
+#region The first fall
+func _fall() -> void:
+	_hero.take_damage(DamageInfo.true_damage(999999))
+
+
+func _check_first_fall(how: String) -> void:
+	var revive: CommanderRevive = _hero.revive_state
+	assert_true(await _until(func() -> bool: return _run.overlay == S.REVIVE_PICK, 6.0), "%s: the buffs are explained" % how)
+	var left := revive.countdown_left
+	await _until(func() -> bool: return false, 1.0)
+	assert_true(revive.counting and is_equal_approx(revive.countdown_left, left) and left > 0.0, "%s: the countdown waits" % how)
+	EventBus.revive_buff_pick_requested.emit(CommanderRevive.BUFF_NORMAL)
+	assert_true(await _until(func() -> bool: return not revive.counting, 6.0), "%s: the pick lets it go on" % how)
+	assert_true(_run.overlay == S.REVIVE_BUFF and revive.buff == CommanderRevive.BUFF_NORMAL, "%s: back up, the buff is explained" % how)
+
+
+func test_first_fall() -> void:
+	print("\n[CASE] test_first_fall")
+	await _open()
+	await _fight_to(3)
+	_fall()
+	await _check_first_fall("Wave 3")
+	assert_true(_run.step == S.FREE, "The run goes on where it was")
+	_kill_all()
+	await _frames(4)
+	_gate()
+	await _frames(2)
+	assert_true(_run.overlay == S.OFF, "Walking out starts the buff and ends the lesson")
+	_fall()
+	await _until(func() -> bool: return _hero.revive_state.countdown_left < 1.0, 8.0)
+	assert_true(_run.overlay == S.OFF and not _hero.revive_state.hold_countdown, "The second fall is a normal one")
+	await _close()
+
+
+func test_first_fall_in_the_hazard_room() -> void:
+	print("\n[CASE] test_first_fall_in_the_hazard_room")
+	await _open()
+	await _start_boss_fight()
+	var trial := _wm.hazard_trial
+	_hero.global_position = _boss().global_position + Vector3(GameConfig.hazard_trigger_range - 1.0, 0.0, 0.0)
+	await _until(func() -> bool: return trial.is_active() and not trial.is_in_intro(), 10.0)
+	_fall()
+	await _check_first_fall("Hazard room")
+	assert_true(_boss() != null and not _boss().is_dead, "The boss is still there")
+	_boss()._on_died()
+	await _check_weapon_lesson("After the fall")
+	await _close()
+#endregion
+
+
+#region HUD, skip and menu
+func test_every_step_has_text() -> void:
+	print("\n[CASE] test_every_step_has_text")
+	var missing: Array[String] = []
+	for step: StringName in S.ORDER + S.ASIDES + [S.REVIVE_PICK, S.REVIVE_BUFF]:
+		if step == S.FREE:
+			continue
+		for key: String in ["beginner.%s.action" % step, "beginner.%s.where" % step, "phone.beginner.%s" % step]:
+			if tr(key) == key:
+				missing.append(key)
+	assert_true(missing.is_empty(), "Every step has its texts %s" % [missing])
+
+
+func _pointer() -> BeginnerPointer:
+	return get_tree().current_scene.find_child("BeginnerPointer", true, false) as BeginnerPointer
+
+
+func test_every_click_step_has_a_place() -> void:
+	print("\n[CASE] test_every_click_step_has_a_place")
+	await _open()
+	var pointer := _pointer()
+	var drawer := pointer.reward_pick
+	for step: StringName in [S.BUILD_ARROW, S.BUILD_CANNON, S.CARD_SKILL, S.CARD_TOWER, S.CARD_PASSIVE, S.CHARACTER, S.BUY_POTIONS, S.DRINK]:
+		await _play_to(step)
+		if S.CARD_STEPS.has(step) and not drawer.get(&"opened"):
+			await _until(func() -> bool: return false, 1.0)
+			assert_true(pointer._lit[0].box.has_point((drawer.get(&"tab") as Control).get_global_rect().get_center()), "%s: first the drawer's tab is lit" % step)
+			(drawer.get(&"tab") as Button).pressed.emit()
+		if step == S.BUY_POTIONS:
+			_hero.global_position = TownArea.find(get_tree()).shop_point.global_position
+			await _frames(3)
+			EventBus.town_stall_requested.emit(TownArea.STALL_SHOP)
+		await _until(func() -> bool: return false, 1.2)
+		assert_true(pointer._has_target and pointer._strength == 1.0, "%s: its place is lit and the rest dims" % step)
+		assert_true(pointer._has_point(Vector2(5.0, 700.0)), "%s: the rest of the screen takes no click" % step)
+		if step == S.CARD_SKILL:
+			assert_true(pointer._clicks.size() == 4, "card_skill: the three cards and the reroll can be clicked")
+		if step == S.BUY_POTIONS:
+			assert_true(pointer._buys.size() == 1, "buy_potions: only the potion has an arrow")
+	await _close()
+
+
+func test_light_comes_in_turns() -> void:
+	print("\n[CASE] test_light_comes_in_turns")
+	await _open()
+	var pointer := _pointer()
+	pointer.frame_pause = 2.0
+	await _play_to(S.BUILD_ARROW)
+	await _until(func() -> bool: return false, 1.2)
+	assert_true(pointer._strength == 1.0, "The place is lit at first")
+	await _until(func() -> bool: return false, 2.0)
+	assert_true(pointer._strength == 0.0 and pointer._has_target, "After 2 seconds the light goes")
+	assert_true(pointer._has_point(Vector2(5.0, 700.0)), "The wrong clicks are still held back")
+	await _until(func() -> bool: return false, 1.4)
+	assert_true(pointer._strength == 1.0, "Not done after the pause, it comes back")
+	assert_true((load("res://ui/hud/hud.tscn") as PackedScene).instantiate().find_child("BeginnerPointer").frame_pause == 5.0, "The pause is 5 seconds")
+	await _close()
+
+
+func test_hint_card() -> void:
+	print("\n[CASE] test_hint_card")
+	await _open()
+	var hint := get_tree().current_scene.find_child("BeginnerHint", true, false) as BeginnerHint
+	var lesson_hint := get_tree().current_scene.find_child("TutorialHint", true, false) as TutorialHint
+	assert_true(hint.visible and not lesson_hint.visible, "Only the beginner card shows")
+	assert_true(hint._action.text == tr(&"beginner.move.action"), "It says the first step")
+	await _play_to(S.LEAVE_TOWN)
+	assert_true(hint._action.text == tr(&"beginner.leave_town.action"), "It follows the steps")
+	await _play_to(S.FREE)
+	assert_true(not hint.visible, "It goes while the player is on their own")
+	hint._skip.pressed.emit()
+	await _frames(2)
+	assert_true(ScreenManager.has_dialog() and TimeManager.is_paused, "Skip asks first, with the game paused")
+	ScreenManager.close_top_dialog()
+	await _frames(3)
+	assert_true(_run.is_active() and not TimeManager.is_paused, "No keeps the guide")
+	await _close()
+
+
+func test_skip_everywhere() -> void:
+	print("\n[CASE] test_skip_everywhere")
+	var left: Array[String] = []
+	for step in S.ORDER:
+		# After the boss takes a whole run of its own; the rest is enough to show it.
+		if step == S.WHEEL_SWAP:
+			break
+		await _open()
+		await _play_to(step)
+		_run.skip()
+		await _frames(3)
+		var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
+		var health: HealthComponent = _hero.health
+		var rest := {
+			"keys": S.HELD.any(func(action: StringName) -> bool: return BeginnerRun.holds(get_tree(), action)),
+			"clicks": _run.holds_clicks(),
+			"camera": rig._spot.is_finite(),
+			"health": health.min_hp != 0 or health.max_hit != 0 or _run.stage.fortress().health.min_hp != 0,
+			"siege": _enemies().any(func(unit: Enemy) -> bool: return unit.besieging),
+			"cards": _run.stage.rewards().guided_left() > 0,
+			"frozen": not _run.stage._frozen.is_empty(),
+			"build": not _run.stage.builds().guided_build.is_empty(),
+			"clock": _wm.clock_held,
+			"gate": _hero.town_state.gate_held,
+			"done": RunLoader.beginner_done(),
+			"no clock": _wm.wave_state == Enums.WaveState.PREP and _wm.wave_timer <= 0.0,
+		}
+		for name: String in rest:
+			if rest[name]:
+				left.append("%s: %s" % [step, name])
+		await _close()
+	assert_true(left.is_empty(), "A skip leaves nothing held %s" % [left])
+
+
+func test_run_ends_during_the_siege() -> void:
+	print("\n[CASE] test_run_ends_during_the_siege")
+	await _open()
+	await _play_to(S.WATCH_SIEGE)
+	EventBus.run_ended.emit(&"ABANDONED", {"tutorial": true})
+	await _frames(5)
+	assert_true(not _run.is_active() and _run.stage.living_siege().is_empty(), "The siege goes with the run")
+	await _close()
+
+
+func test_menu_for_a_new_account() -> void:
+	print("\n[CASE] test_menu_for_a_new_account")
+	SaveManager.set_repository(MemorySaveRepository.new())
+	SaveManager.load_save()
+	GameState.current = GameState.AppState.MAIN_MENU
+	get_tree().change_scene_to_file("res://ui/screens/main_menu.tscn")
+	await _until(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.is_node_ready())
+	await _frames(5)
+	var menu := get_tree().current_scene
+	assert_true(not menu._play.disabled and menu._play.has_focus(), "Play is open and first")
+	assert_true(menu._hand.get_parent() == menu._play and menu._hand.is_processing(), "The hand points at it")
+	assert_true(menu._rows.all(func(row: Button) -> bool: return not row.disabled), "Every row can be opened")
+	menu._open_lessons()
+	await _frames(3)
+	var cards: Array = menu._board._cards
+	assert_true(not cards[0].disabled and cards.slice(1).all(func(card: Button) -> bool: return card.disabled), "The lesson board is as it was: lesson 1 first")
+	SaveManager.mark_beginner_done()
+	menu._point_at_play()
+	assert_true(not menu._hand.is_processing(), "The hand goes once the beginner run is done")
+	await _close()
+#endregion

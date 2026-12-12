@@ -14,6 +14,24 @@ extends Resource
 @export var structure_dmg_mult: PackedFloat32Array = PackedFloat32Array()
 
 
+## A script that takes waves 1 to last_early from `early` and every later wave from `late`.
+static func merged(early: WaveScript, late: WaveScript, last_early: int) -> WaveScript:
+	var out := WaveScript.new()
+	for source: WaveScript in [early, late]:
+		for i in source.wave_of_entry.size():
+			if (source.wave_of_entry[i] <= last_early) != (source == early):
+				continue
+			out.wave_of_entry.append(source.wave_of_entry[i])
+			out.enemy_ids.append(source.enemy_ids[i])
+			out.counts.append(source.counts[i])
+			out.escorts.append(source.escorts[i])
+	for row: StringName in [&"spawn_duration", &"hp_mult", &"dmg_mult", &"speed_mult", &"structure_dmg_mult"]:
+		var first: PackedFloat32Array = early.get(row)
+		var rest: PackedFloat32Array = late.get(row)
+		out.set(row, first.slice(0, last_early) + rest.slice(last_early))
+	return out
+
+
 func get_wave(wave: int) -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
 	if wave < 1:

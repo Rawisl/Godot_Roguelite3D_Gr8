@@ -797,3 +797,10 @@ Thẻ bài học dùng lại `status_plate` (`#3F342C`), viền vàng `#C99A3D` 
 | Tên | Hex | Dùng cho | Chỗ chỉnh |
 | --- | --- | --- | --- |
 | stall_tap_ring | `#FFC83D` (dùng lại `gold`), quầng trong 22% | Vòng vàng nằm dưới đất quanh cửa hàng / lò rèn khi đứng đủ gần trên điện thoại, cứ nở ra rồi thu lại (nhịp 3.4), báo là chạm vào sạp để mở | `ui/hud/parts/town_markers.gd` (`TAP_RING_SHADER`, `TAP_RING_MARGIN`) |
+
+## Chỉ dẫn của run tân thủ
+
+| Tên | Hex | Dùng cho | Chỗ chỉnh |
+| --- | --- | --- | --- |
+| beginner_guide | `#12DEFF` | Mũi tên chỉ đường, mũi tên ở nút mua và vòng tròn chỗ đứng sửa thành; tương phản với nền cát | `beginner_pointer.gd` (`guide_color`), `art/materials/beginner_mark.tres` |
+| beginner_light | `#FFC83D`, nền tối 74% | Viền sáng quanh mục cần bấm, phần còn lại tối đi | `beginner_light.gdshader` (`line_color`, `dim`) |

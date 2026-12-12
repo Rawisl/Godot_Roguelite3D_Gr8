@@ -36,6 +36,11 @@ const ACTION := &"weapon_swap"
 @export var fly_time := 0.45
 @export var flash_modulate := Color(2.2, 2.0, 1.4)
 @export var flash_time := 0.35
+## Size of the cell while the swap key is down, and the real seconds it takes to sink and to spring
+## back. A quick tap still sinks all the way.
+@export var press_size := 0.8
+@export var press_time := 0.06
+@export var press_back_time := 0.18
 
 var _equipped: StringName = RunState.BASE_WEAPON
 ## Weapon id -> Vector2i(durability, max durability).
@@ -50,6 +55,9 @@ var _flash: Tween
 var _card_tween: Tween
 var _card_flying := false
 var _icon_x := 0.0
+var _press: Tween
+## Size of the disc against its place; the key cap and the divider stay.
+var _disc_size := 1.0
 ## Share of the held weapon's durability left, or -1 when it never wears.
 var _wear_share := -1.0
 
@@ -75,6 +83,10 @@ func _ready() -> void:
 	_content.draw.connect(_draw_icon_mask)
 	_frame.draw.connect(_draw_frame)
 	_place_icons()
+	for part: Control in [_content, _frame, _sweep, _cooldown]:
+		part.offset_transform_enabled = true
+		part.offset_transform_visual_only = true
+		part.offset_transform_pivot_ratio = Vector2(0.5, 0.5)
 	_card.focus_mode = Control.FOCUS_NONE
 	_card.pressed.connect(_fly_card)
 	visibility_changed.connect(_sync_card_layer)
@@ -84,6 +96,7 @@ func _ready() -> void:
 	EventBus.weapon_equipped.connect(_on_equipped)
 	EventBus.weapon_gained.connect(_on_gained)
 	EventBus.weapon_durability_changed.connect(_on_durability_changed)
+	EventBus.weapon_swap_key_changed.connect(_on_key_changed)
 	EventBus.weapon_swap_denied.connect(_on_swap_denied.unbind(2))
 	EventBus.skill_cooldown_changed.connect(_on_cooldown_changed)
 
@@ -97,6 +110,7 @@ func _has_point(point: Vector2) -> bool:
 	return SkillRound.is_in_circle(point, size)
 
 func _draw() -> void:
+	draw_set_transform(size * 0.5 * (1.0 - _disc_size), 0.0, Vector2.ONE * _disc_size)
 	draw_colored_polygon(SkillRound.circle_points(size), back_color)
 
 ## The content only clips: what it draws is the shape its icons are cut to.
@@ -202,6 +216,21 @@ func _on_cooldown_changed(skill_id: StringName, remaining: float, total: float) 
 	elif skill_id == &"chain_lightning":
 		_chain_end = TimeManager.game_time + remaining
 		_chain_total = maxf(total, remaining)
+
+func _on_key_changed(down: bool) -> void:
+	if _press != null:
+		_press.kill()
+	_press = create_tween().set_ignore_time_scale()
+	if down or _disc_size > press_size:
+		_press.tween_method(_set_disc_size, _disc_size, press_size, press_time)
+	if not down:
+		_press.tween_method(_set_disc_size, press_size, 1.0, press_back_time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+func _set_disc_size(value: float) -> void:
+	_disc_size = value
+	for part: Control in [_content, _frame, _sweep, _cooldown]:
+		part.offset_transform_scale = Vector2.ONE * value
+	queue_redraw()
 
 func _on_swap_denied() -> void:
 	if _shake != null:

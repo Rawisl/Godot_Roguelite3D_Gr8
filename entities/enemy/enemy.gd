@@ -164,6 +164,9 @@ var rush_active: bool = false
 ## Bosses only: hit by the commander, minds it for aggro_duration.
 var provoked_by_player: bool = false
 var provoked_timer: float = 0.0
+## A unit of the beginner run's siege: it goes for the Fortress whatever the commander does until it
+## is taunted, towers leave it alone and it pays nothing.
+var besieging: bool = false
 var taunted_by_player: bool = false
 var taunt_timer: float = 0.0
 var stagger_timer: float = 0.0
@@ -523,7 +526,7 @@ func can_be_targeted() -> bool:
 ## Stealth units are never picked by a tower and do not count as a unit in its range. Area
 ## damage (a Cannon blast aimed at another unit) still hits them.
 func is_hidden_from_towers() -> bool:
-	return data != null and data.is_stealth
+	return besieging or (data != null and data.is_stealth)
 
 
 ## Damage multiplier by type: 0 while the Knight is invulnerable (commander hits show IMMUNE),
@@ -2184,6 +2187,10 @@ func _find_best_target() -> void:
 				provoked_by_player = false
 				provoked_timer = 0.0
  
+	if besieging:
+		_find_default_target()
+		return
+
 	# 70/30: a unit chasing the hero goes for it until the chase ends.
 	if hero_mode == HeroMode.CHASE:
 		var hero := _get_valid_commander()
@@ -2718,7 +2725,7 @@ func release_commander_aggro() -> void:
 ## Regular units on the lane roll for the hero; bosses, Hazard room units, FRENZY units and
 ## units that ignore the hero do not.
 func _uses_hero_rolls() -> bool:
-	if is_boss() or in_hazard_room or is_frenzied or data == null:
+	if is_boss() or in_hazard_room or is_frenzied or besieging or data == null:
 		return false
 	return not data.ignores_hero
 
@@ -3062,7 +3069,9 @@ func _on_died() -> void:
 		hurt_shape.set_deferred("disabled", true)
  
 	# A room unit is counted by the Hazard Trial when it reaches DEAD, never by the wave.
-	if data != null and not in_hazard_room:
+	if besieging:
+		_emit_died_without_reward()
+	elif data != null and not in_hazard_room:
 		_grant_kill_rewards()
 
 	# A Captain killed still blows up where it fell; a lit Suicide Squad killed does not.

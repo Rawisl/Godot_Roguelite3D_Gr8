@@ -133,10 +133,9 @@ func _check_victory() -> void:
 
 func _check_fortress_bar() -> void:
 	_show_low_fortress_prep(0)
-	_expect(_fortress_bar._hint_box.visible and _fortress_bar._hint.text == tr(&"hud.fortress_hint_hazard"),
-		"fortress bar: low HP in PREP without Mithril points to the Hazard Trial")
+	_expect(not _fortress_bar._hint_box.visible, "fortress bar: without Mithril there is nothing to say")
 	EventBus.mithril_changed.emit(3, 3)
-	_expect(_fortress_bar._hint.text == tr(&"hud.fortress_hint"), "fortress bar: with Mithril the hint says repair")
+	_expect(_fortress_bar._hint_box.visible and _fortress_bar._hint.text == tr(&"hud.fortress_hint"), "fortress bar: with Mithril the hint says repair")
 	EventBus.state_changed.emit(&"COMBAT", GameState.wave_state)
 	_expect(not _fortress_bar._hint_box.visible and _fortress_bar._bar.is_low, "fortress bar: in combat only the warning stays")
 	EventBus.state_changed.emit(&"PREP", GameState.wave_state)

@@ -179,12 +179,12 @@ func _layout() -> void:
 	_place(_deck, Vector2.ZERO, 0.84 * unit)
 	var deck_at := Vector2(supplies.get_global_rect().get_center().x, plate.end.y + 0.95 * unit)
 	_deck.global_position += deck_at - _deck.get_global_rect().get_center()
-	var hint: Control = $"../TutorialHint"
-	hint.scale = Vector2.ONE * minf(area.size.x * (0.73 if portrait else 0.24), area.size.y * 0.5) / maxf(hint.size.x, 1)
-	# Under the status plate, and high enough that the card ends above the stick.
-	hint.position = at.call(0.012, 0.23 if portrait else 0.0)
-	if not portrait:
-		hint.position.y = plate.end.y + 0.25 * unit
+	for hint: Control in [$"../TutorialHint", $"../BeginnerHint"]:
+		hint.scale = Vector2.ONE * minf(area.size.x * (0.73 if portrait else 0.24), area.size.y * 0.5) / maxf(hint.size.x, 1)
+		# Under the status plate, and high enough that the card ends above the stick.
+		hint.position = at.call(0.012, 0.23 if portrait else 0.0)
+		if not portrait:
+			hint.position.y = plate.end.y + 0.25 * unit
 	_layout_drawer(area, portrait)
 	var weapon_center: CenterContainer = $"../WeaponOverlay/Center"
 	var weapon_panel: Control = weapon_center.get_child(0)

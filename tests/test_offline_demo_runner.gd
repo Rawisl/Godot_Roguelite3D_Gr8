@@ -94,6 +94,11 @@ func _ready() -> void:
 		_finish(false, "The production run has no tutorial service")
 		return
 	tutorial.skip()
+	var beginner := BeginnerRun.find(get_tree())
+	if beginner == null:
+		_finish(false, "A new guest did not get the beginner run")
+		return
+	beginner.skip()
 	var waves := get_tree().get_first_node_in_group(&"wave_manager") as WaveManager
 	if waves == null:
 		_finish(false, "The production run has no WaveManager")

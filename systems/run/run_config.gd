@@ -24,6 +24,11 @@ var free_cards: int = 0
 var tutorial: bool = false
 ## The training room: the run loads RunLoader.TRAINING_SCENE, has no waves and records nothing.
 var training: bool = false
+## The beginner run: a real run, recorded as one, whose first waves are guided (BeginnerRun).
+var beginner: bool = false
+## A run the player started: the lessons of the beginner run this account never came to still show
+## up in it (BeginnerRun).
+var late_lessons: bool = false
 
 
 static func create_default(p_seed: int = 0, p_meta: Dictionary = {}) -> RunConfig:
