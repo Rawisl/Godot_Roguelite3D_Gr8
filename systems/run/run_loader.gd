@@ -70,6 +70,11 @@ static func beginner_done() -> bool:
 	return best is Dictionary and int((best as Dictionary).get("1", 0)) >= beginner_data().last_wave
 
 
+## True when the next run is an account's beginner run and it has not seen the film before it.
+static func wants_intro_film() -> bool:
+	return not start_training and not wants_tutorial() and not beginner_done() and not IntroFilm.is_seen()
+
+
 static func beginner_data() -> BeginnerData:
 	return load(BEGINNER_DATA) as BeginnerData
 
