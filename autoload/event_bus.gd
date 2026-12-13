@@ -152,6 +152,7 @@ signal hazard_trial_entered(wave_index: int, enemy_types: Array)  # Wave -> UI, 
 signal hazard_trial_crossing_started(origin: Vector3)  # Trial -> Camera: hold the view and capture the arena
 signal hazard_trial_crossing_cancelled  # Trial -> Camera: entry was interrupted before the transfer
 signal hazard_trial_crossing_finished  # Camera -> UI: the world reveal is done
+signal hazard_trial_intro_finished  # Trial -> Camera: the pillars are up, the fight starts
 signal hazard_trial_exited(reason: StringName, kills: int, gold: int, xp: float, mithril: int)  # reason: BOSS_DIED | HERO_DIED | RUN_ENDED; the numbers stay 0 (the boss pays on the arena)
 signal hazard_event_rolled(wave_index: int, active: bool)  # Wave -> UI: whether this boss wave can pull the fight into the Hazard room
 signal hazard_pillar_charging(order: int, charge_time: float)  # Hazard -> UI, Audio: pillar `order` (1-based) charges its beam
