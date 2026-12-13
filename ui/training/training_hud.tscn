@@ -326,6 +326,21 @@ theme_override_constants/h_separation = 12
 theme_override_constants/v_separation = 14
 columns = 2
 
+[node name="WeaponTitle" type="Label" parent="Root/Board/Window/Rows/Scroll/List"]
+uppercase = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9098, 0.7608, 0.3529, 1)
+theme_override_fonts/font = ExtResource("3_bold")
+theme_override_font_sizes/font_size = 22
+text = "panel.weapon.title"
+
+[node name="WeaponGrid" type="GridContainer" parent="Root/Board/Window/Rows/Scroll/List"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 3
+
 [node name="SlotAsk" type="Control" parent="Root"]
 unique_name_in_owner = true
 visible = false

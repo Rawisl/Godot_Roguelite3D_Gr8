@@ -11,10 +11,10 @@ training.unlocked.body,"Phòng tập đã được mở ở menu chính. Hãy d�
 Bạn muốn quay về sảnh hay tiếp tục khám phá?"
 training.unlocked.explore,Tiếp tục khám phá
 training.unlocked.lobby,Về sảnh
-training.skills,Chọn kỹ năng
+training.skills,Kỹ năng và vũ khí
 training.leave,Rời phòng tập
-training.board.title,Thử kỹ năng
-training.board.lead,"Bấm một kỹ năng để mở các cấp, chọn cấp rồi chọn ô để đặt vào."
+training.board.title,Thử trang bị
+training.board.lead,"Bấm một kỹ năng để chọn cấp rồi chọn ô. Bấm một vũ khí để cầm ngay."
 training.skill_level,{name} · cấp {level}
 training.ask,Đặt {name} cấp {level} vào ô nào?
 training.slot,Ô {slot}
