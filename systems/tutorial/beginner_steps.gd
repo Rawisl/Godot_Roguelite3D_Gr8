@@ -79,6 +79,9 @@ const SPEED_DOWN := &"speed_down"
 const SPEED_STEPS: Array[StringName] = [SPEED_UP, SPEED_WAIT, SPEED_DOWN]
 const ASIDES: Array[StringName] = SPEED_STEPS + [SWAP_PICK]
 
+# One checkpoint for the whole opening, earned by leaving town after the full repair.
+const LESSON_BASICS := &"basics"
+
 # Lessons that wait for something to happen. One an account never came to stays open after the
 # guided waves and shows up in a later run.
 const LESSON_FALL := &"first_fall"
@@ -202,6 +205,12 @@ static func chapter_of(step: StringName) -> int:
 		if CHAPTERS[i].has(step):
 			return i
 	return -1
+
+
+## The camera tip and the speed controls are part of the opening but outside ORDER.
+static func is_basic(step: StringName) -> bool:
+	var index := ORDER.find(step)
+	return step == VIEW or step in SPEED_STEPS or (index >= 0 and index <= ORDER.find(LEAVE_AGAIN))
 
 
 static func next(step: StringName) -> StringName:

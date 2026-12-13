@@ -3,7 +3,8 @@ extends Node
 ## The beginner run: the first run of a new account is a real run, recorded like any other, whose
 ## waves 1 to BeginnerData.last_wave are guided. Wave 1 has its own units and no clock, the others are
 ## the real waves with a thinner boss, and the steps of BeginnerSteps teach the game while they are
-## played. Clearing the last guided wave marks the account (SaveManager.mark_beginner_done); the run then goes on as the real one.
+## played. Leaving town after the repair finishes the opening for future runs. The current run
+## keeps its guided waves and their rewards until the first boss is defeated.
 ## A step is done when the game shows it is, however the player got there, so one done early is
 ## passed at once. The guide cannot be skipped.
 ## The lessons that wait for something to happen (BeginnerSteps.LATE_LESSONS) come once per account:
@@ -170,7 +171,7 @@ func get_boss_weapon() -> StringName:
 	return _weapon
 
 
-## True once the account has come to this late lesson, in whatever run.
+## True once this account has reached the checkpoint for a lesson.
 static func is_learned(lesson: StringName) -> bool:
 	return SaveManager.has_seen_guide_page(SEEN_KEY % lesson)
 
@@ -178,7 +179,7 @@ static func is_learned(lesson: StringName) -> bool:
 static func _mark_learned(lesson: StringName) -> void:
 	if RunLoader.lesson in RunLoader.PRACTICE:
 		return
-	SaveManager.mark_guide_page_seen(SEEN_KEY % lesson)
+	SaveManager.mark_guide_page_seen(SEEN_KEY % lesson, lesson == BeginnerSteps.LESSON_BASICS)
 
 
 ## True while something is being explained, or is about to be: nothing else may come up over it.
@@ -826,6 +827,9 @@ func _is_done() -> bool:
 
 ## Sets a step up and tells the HUD. The flags it waits for start over here.
 func _go(next: StringName) -> void:
+	# A cleared wave can skip directly to FREE. Only an actual exit completes the opening.
+	if step == BeginnerSteps.LEAVE_AGAIN and next == BeginnerSteps.FREE and not stage.town().in_town and practice.is_empty():
+		_mark_learned(BeginnerSteps.LESSON_BASICS)
 	step = next
 	_scene_over = false
 	if not _allows_speed():

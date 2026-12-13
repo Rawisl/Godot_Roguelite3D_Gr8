@@ -70,9 +70,10 @@ static func tutorial_done() -> bool:
 	return bool(SaveManager.get_section(SaveManager.FLAGS).get("tutorial_done", false))
 
 
-## True once the account cleared the guided waves, in the beginner run or in an older real run from
-## wave 1. Until then Play opens the beginner run.
+## The opening ends at the last gate exit. Keep the old wave-based checks for existing saves.
 static func beginner_done() -> bool:
+	if BeginnerRun.is_learned(BeginnerSteps.LESSON_BASICS):
+		return true
 	if bool(SaveManager.get_section(SaveManager.FLAGS).get("beginner_done", false)):
 		return true
 	var best: Variant = SaveManager.get_section(SaveManager.PROFILE).get("best_by_start", {})

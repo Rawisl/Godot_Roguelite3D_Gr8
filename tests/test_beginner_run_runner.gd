@@ -55,6 +55,7 @@ func _ready() -> void:
 	var phone := PhoneInput.enabled
 	PhoneInput.enabled = "--phone" in OS.get_cmdline_user_args()
 	await test_order_to_the_repair()
+	await test_opening_checkpoint()
 	await test_cast_freeze()
 	await test_shop()
 	if PhoneInput.enabled:
@@ -132,13 +133,14 @@ func assert_true(cond: bool, test_name: String) -> void:
 
 
 #region Playing the run
-func _open(beginner := true, keep_cards := false) -> void:
+func _open(beginner := true, keep_cards := false, profile: SaveRepository = null) -> void:
 	_steps.clear()
 	TimeManager.reset()
-	SaveManager.set_repository(MemorySaveRepository.new())
+	SaveManager.set_repository(profile if profile != null else MemorySaveRepository.new())
 	SaveManager.load_save()
 	# Its card pauses the fight until the player closes it.
-	SaveManager.mark_guide_page_seen(HazardIntro.SEEN_KEY)
+	if profile == null:
+		SaveManager.mark_guide_page_seen(HazardIntro.SEEN_KEY)
 	if not _shows_armor:
 		SaveManager.mark_guide_page_seen(BossArmorIntro.SEEN_KEY)
 	if not beginner:
@@ -336,7 +338,7 @@ func test_order_to_the_repair() -> void:
 	assert_true(await _play_to(S.FREE), "Every step can be done")
 	var guide := get_tree().current_scene.find_child("FirstAction", true, false) as FirstAction
 	for key: StringName in [S.CAST, S.FULL_REPAIR, S.LEAVE_AGAIN]:
-		assert_true(SaveManager.has_seen_guide_page("intro_%s" % key), "First-run prompt remembered: %s" % key)
+		assert_true(not SaveManager.has_seen_guide_page("intro_%s" % key), "No separate opening flag: %s" % key)
 	assert_true(guide._seen.has(S.VIEW) != PhoneInput.enabled and S.VIEW not in _steps and S.VIEW_BACK not in _steps, "Optional desktop camera tip, no required camera steps")
 	var expected: Array[StringName] = []
 	for step in _steps:
@@ -354,6 +356,38 @@ func test_order_to_the_repair() -> void:
 	assert_true(_steps == S.ORDER.slice(0, S.ORDER.find(S.FREE) + 1), "They came in order, each once: %s" % [_steps])
 	assert_true(_hero.health.min_hp == 0 and _hero.health.max_hit == 0 and _run.stage.fortress().health.min_hp == 0, "On their own, the commander and the Fortress can be lost")
 	assert_true(get_tree().current_scene.find_children("*", "HandPointer", true, false).all(func(hand: HandPointer) -> bool: return not hand.visible), "No hand points at anything")
+	await _close()
+
+
+func test_opening_checkpoint() -> void:
+	print("\n[CASE] test_opening_checkpoint")
+	var profile := MemorySaveRepository.new()
+	await _open(true, false, profile)
+	assert_true(not RunLoader.beginner_done(), "Fresh profile begins without a checkpoint")
+	await _play_to(S.LEAVE_AGAIN)
+	assert_true(_hero.town_state.in_town and not RunLoader.beginner_done(), "Closing the last card alone does not finish the opening")
+	assert_true(not SaveManager.has_seen_guide_page(HazardIntro.SEEN_KEY), "Opening does not trigger Hazard")
+	SaveManager.mark_guide_page_seen(HazardIntro.SEEN_KEY)
+	# Simulate the individual flags written by an older build before the player quit.
+	for key: StringName in [S.MOVE, S.CAST, S.FULL_REPAIR, S.LEAVE_AGAIN, S.REVIVE_PICK]:
+		SaveManager.mark_guide_page_seen("intro_%s" % key)
+	await _frames(2)
+	SaveManager._flush_on_quit()
+	await _close()
+	await _open(true, false, profile)
+	var guide := get_tree().current_scene.find_child("FirstAction", true, false) as FirstAction
+	assert_true(_run.step == S.MOVE and guide._seen.has(S.MOVE), "An interrupted opening starts again with movement")
+	assert_true(guide._known(S.REVIVE_PICK) and SaveManager.has_seen_guide_page(HazardIntro.SEEN_KEY), "Separate condition flags survive a retry")
+	await _play_to(S.LEAVE_AGAIN)
+	assert_true(guide._seen.has(S.CAST) and guide._seen.has(S.FULL_REPAIR) and guide._seen.has(S.LEAVE_AGAIN), "The full opening replays despite old page flags")
+	assert_true(not RunLoader.beginner_done(), "The final gate is still required on retry")
+	_gate()
+	await _frames(4)
+	assert_true(_run.step == S.FREE and BeginnerRun.is_learned(S.LESSON_BASICS), "The final gate exit saves the whole opening")
+	await _close()
+	await _open(true, false, profile)
+	assert_true(not _rs.is_beginner and not _run.is_active() and _rs.has_late_lessons, "Next run skips the opening and watches for conditional lessons")
+	assert_true(not BeginnerRun.is_learned(S.LESSON_WEAPON) and not BeginnerRun.is_learned(S.LESSON_SWAP), "Weapon and fourth skill are still available")
 	await _close()
 
 
@@ -581,10 +615,6 @@ func test_speed() -> void:
 func test_shop() -> void:
 	print("\n[CASE] test_shop")
 	await _open()
-	var guide := get_tree().current_scene.find_child("FirstAction", true, false) as FirstAction
-	for key: StringName in [S.CAST, S.FULL_REPAIR, S.LEAVE_AGAIN]:
-		SaveManager.mark_guide_page_seen("intro_%s" % key)
-		assert_true(guide._known(key), "Seen prompts stay dismissed on another attempt: %s" % key)
 	await _play_to(S.BUY_POTIONS)
 	await _frames(5)
 	var pointer := _pointer()
@@ -981,7 +1011,7 @@ func test_lost_on_wave_three() -> void:
 	await _fight_to(3)
 	var summary := _rs.build_summary(&"FORTRESS_DESTROYED", _rs.get_run_result())
 	SaveManager.record_run_end(summary)
-	assert_true(not RunLoader.beginner_done(), "The next run is guided again")
+	assert_true(RunLoader.beginner_done() and not RunLoader.build_player_config().beginner, "Losing after the final exit does not restart the opening")
 	assert_true(int(SaveManager.get_section(SaveManager.PROFILE)["best_by_start"]["1"]) == 2, "The two cleared waves are a record")
 	await _close()
 

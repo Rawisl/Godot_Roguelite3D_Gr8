@@ -186,13 +186,18 @@ func _enemy(node: Node) -> void:
 		set_process(true)
 
 
+## Opening prompts are local to this attempt. Ignore individual flags left by older saves.
+func _save_individually(key: StringName) -> bool:
+	return _run.practice.is_empty() and not S.is_basic(key)
+
+
 func _known(key: StringName) -> bool:
-	return _seen.has(key) or (_run.practice.is_empty() and SaveManager.has_seen_guide_page("intro_%s" % key))
+	return _seen.has(key) or (_save_individually(key) and SaveManager.has_seen_guide_page("intro_%s" % key))
 
 
 func _show_once(key: StringName) -> void:
 	_seen[key] = true
-	if _run.practice.is_empty() and key != S.VIEW:
+	if _save_individually(key):
 		SaveManager.mark_guide_page_seen("intro_%s" % key)
 	open()
 
