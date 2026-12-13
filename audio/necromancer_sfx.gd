@@ -27,20 +27,25 @@ const CUES := {
 
 const DEFAULT_VOLUME := 0.5
 const MAX_VOICES := 8
-## Real time matches the audio clock even when the lab alters the simulation speed.
-const MIN_GAP_MS := {&"star": 150, &"column": 185, &"impact": 95}
+## Match the boss's physics clock through pauses and game speed changes.
+const MIN_GAP := {&"star": 0.15, &"column": 0.185, &"impact": 0.095}
 const VARY_PITCH := [&"star", &"meteor", &"impact", &"column", &"slash", &"wave"]
 
 var _volume := DEFAULT_VOLUME
 var _muted := false
 var _voices: Array[AudioStreamPlayer] = []
 var _next_allowed := {}
+var _elapsed := 0.0
 var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
 	EventBus.hidden_wave_started.connect(_on_hidden_wave_started)
 	EventBus.enemy_spawned.connect(_on_enemy_spawned)
+
+
+func _physics_process(delta: float) -> void:
+	_elapsed += delta
 
 
 func _on_hidden_wave_started(_duration: float) -> void:
@@ -58,11 +63,10 @@ func play_cue(cue: StringName) -> void:
 		return
 	if _muted or _volume == 0.0 or not CUES.has(cue):
 		return
-	if MIN_GAP_MS.has(cue):
-		var now := Time.get_ticks_msec()
-		if now < _next_allowed.get(cue, 0):
+	if MIN_GAP.has(cue):
+		if _elapsed < _next_allowed.get(cue, 0.0):
 			return
-		_next_allowed[cue] = now + MIN_GAP_MS[cue]
+		_next_allowed[cue] = _elapsed + MIN_GAP[cue]
 	var pitch := _rng.randf_range(0.92, 1.08) if cue in VARY_PITCH else 1.0
 	_play(cue, pitch)
 
