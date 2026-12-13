@@ -2,6 +2,7 @@ extends Control
 ## Phone-only hit regions. The HUD cells keep drawing their live run data.
 
 const STRIKE := preload("res://art/icons/frontline_mode_icon.png")
+const DASH_ICON := preload("res://art/icons/dash_icon.png")
 const WALK := [&"move_left", &"move_right", &"move_up", &"move_down"]
 const SKILLS := [&"skill_1", &"skill_2", &"skill_3"]
 const RIM := Color("#e5c381")
@@ -70,6 +71,8 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	for slot: SkillCell in _skills.get_children():
 		slot.set_key("")
+	# The dash button here is drawn by _draw, so the PC cell stays out of the way.
+	$"../DashCell".hide()
 	_weapon.get_node("KeyCap").hide()
 	_weapon.get_node("Divider").hide()
 	var motion := _dock.get_parent()
@@ -276,9 +279,7 @@ func _draw() -> void:
 		var color := Color.ORANGE_RED if _cancel_skill else RIM
 		for diagonal in [Vector2(1,1), Vector2(1,-1)]:
 			draw_line(_cancel_at - diagonal * 23 * _factor, _cancel_at + diagonal * 23 * _factor, color, 6 * _factor, true)
-	var px := maxi(1, roundi(42 * _factor))
-	draw_string(font, _dash + Vector2(-69 * _factor, (font.get_ascent(px) - font.get_descent(px)) * 0.5),
-		str(_dash_seconds) if _dash_seconds > 0 else tr("phone.dodge"), HORIZONTAL_ALIGNMENT_CENTER, 138 * _factor, px, RIM)
+	_draw_dash(font)
 	_disc(_pause, 47, &"pause")
 	for x in [-15, 5]:
 		draw_rect(Rect2(_pause + Vector2(x, -18) * _factor, Vector2(10, 36) * _factor), RIM)
@@ -286,6 +287,22 @@ func _draw() -> void:
 	_disc(_more, 47, &"character_status")
 	draw_circle(_more + Vector2(0, -10) * _factor, 11 * _factor, RIM, true, -1, true)
 	draw_arc(_more + Vector2(0, 21) * _factor, 19 * _factor, PI, TAU, 24, RIM, 7 * _factor, true)
+
+## The boot with its name under it, since the lessons call the button by that name; while it cools
+## down the icon dims behind the seconds left.
+func _draw_dash(font: Font) -> void:
+	var cooling := _dash_seconds > 0
+	var icon_size := Vector2.ONE * 92 * _factor
+	draw_texture_rect(DASH_ICON, Rect2(_dash - icon_size * 0.5 - Vector2(0, 12) * _factor, icon_size), false,
+		Color(1, 1, 1, 0.3 if cooling else 1.0))
+	var name_px := maxi(1, roundi(26 * _factor))
+	draw_string(font, _dash + Vector2(-69, 52) * _factor, tr("phone.dodge"),
+		HORIZONTAL_ALIGNMENT_CENTER, 138 * _factor, name_px, RIM)
+	if cooling:
+		var px := maxi(1, roundi(46 * _factor))
+		draw_string(font, _dash + Vector2(-69 * _factor, (font.get_ascent(px) - font.get_descent(px)) * 0.5),
+			str(_dash_seconds), HORIZONTAL_ALIGNMENT_CENTER, 138 * _factor, px, Color.WHITE)
+
 
 func _cooldown_changed(id: StringName, remaining: float, _total: float) -> void:
 	if id == &"dodge":

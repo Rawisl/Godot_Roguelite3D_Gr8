@@ -2,6 +2,7 @@
 
 [ext_resource type="PackedScene" path="res://ui/hud/parts/supplies_bar.tscn" id="60_supbar"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/battle_cry_cell.tscn" id="60_battle_cry"]
+[ext_resource type="Texture2D" path="res://art/icons/dash_icon.png" id="60_dash_icon"]
 [ext_resource type="PackedScene" uid="uid://cbnuvwg1yjryl" path="res://ui/hud/parts/boss_bar.tscn" id="1_4d6w6"]
 [ext_resource type="PackedScene" path="res://ui/hud/parts/status_row.tscn" id="40_status"]
 [ext_resource type="Script" path="res://systems/tutorial/guide_pages.gd" id="34_guide"]
@@ -261,6 +262,22 @@ offset_top = -132.0
 offset_right = 652.0
 offset_bottom = -36.0
 grow_vertical = 0
+
+[node name="DashCell" parent="Root" instance=ExtResource("60_battle_cry")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 676.0
+offset_top = -132.0
+offset_right = 772.0
+offset_bottom = -36.0
+grow_vertical = 0
+action = &"dodge"
+hero_timer = &"_dodge_cooldown_timer"
+icon = ExtResource("60_dash_icon")
+title_key = &"controls.dodge"
 
 [node name="SuppliesBar" parent="Root" instance=ExtResource("60_supbar")]
 layout_mode = 1
