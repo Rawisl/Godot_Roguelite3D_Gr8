@@ -69,6 +69,22 @@ All CC0 1.0 (credit not required).
 | `gravity_well_burst.ogg` | Gravity Well burst | sfx_thunder blast | bajko | https://freesound.org/s/399656/ |
 | `blade_rain.ogg, blade_rain_high.ogg` | Blade Rain while the swords fly | Stingers and Stabs 004 | OverlookHotelRecords | https://freesound.org/s/840810/ |
 
+## Necromancer (`audio/sfx/necromancer/`)
+
+These 20 one-shots use [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) effects.
+The mixes use trimmed and pitch-shifted layers, filters, short noise swells, reverb and fades.
+They are mono 16-bit 44.1 kHz WAV files at approximately -13 to -14 LUFS before the lab volume controls.
+
+| Author and source | Original samples | Mixes (without .wav) |
+|---|---|---|
+| qubodup, [3 Dark Magic Spells](https://opengameart.org/content/3-dark-magic-spells) | `fout-01.flac` to `fout-03.flac` | charge, big_charge, laser, big_laser, shield, star, summon, phantom, slash, teleport, vortex, revive, column, wave, death, glitch |
+| qubodup, [Ghost Monster Voice Moaning & Growling](https://opengameart.org/content/ghost-monster-voice-moaning-growling) | `qubodup-GhostMoan01.wav` to `qubodup-GhostMoan05.wav` | big_charge, summon, phantom, slam, poison, teleport, vortex, revive, death |
+| Ogrebane, [Teleport Spell](https://opengameart.org/content/teleport-spell) | `teleport.wav` | charge, big_charge, shield, meteor, summon, phantom, slash, teleport, revive, wave |
+| Kenney, [Sci-Fi Sounds](https://opengameart.org/content/sci-fi-sounds) | `laserLarge_000/002`, `forceField_002`, `explosionCrunch_000–003`, `lowFrequency_explosion_000/001`, `thrusterFire_002`, `computerNoise_002` | laser, big_laser, shield, meteor, impact, slam, column, wave, death, glitch |
+| rubberduck, [40 CC0 Water Splash Slime SFX](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) | `slime_09.ogg`, `loop_bubbles_02.ogg` | poison |
+| saturdaysoundguy, [Slingshot Fly by 2](https://freesound.org/s/394186/) | `394186__saturdaysoundguy__slingshot-fly-by-2.wav` from the project | star, slash |
+| Kenney, [Impact Sounds](https://kenney.nl/assets/impact-sounds) | `impactPunch_heavy_001.wav` from the project | shield, impact, slam, column |
+
 ## Weather ambience (`audio/ambience/`)
 
 Made by the team with `tools/audio/weather_ambience.py`: synthesized in Python (numpy) from filtered noise, sine partials and a noise
