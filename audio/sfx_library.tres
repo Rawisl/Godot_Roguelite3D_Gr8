@@ -24,6 +24,17 @@
 [ext_resource type="AudioStream" uid="uid://d00fwrdkdv2sb" path="res://audio/sfx/table_chisel.wav" id="table_chisel"]
 [ext_resource type="AudioStream" uid="uid://dqdeh2p2pp4wx" path="res://audio/sfx/table_collapse.wav" id="table_collapse"]
 [ext_resource type="AudioStream" uid="uid://b13ty8tdsy5d" path="res://audio/sfx/wave_deck_draw.wav" id="wave_deck_draw"]
+[ext_resource type="AudioStream" uid="uid://drn1suualcftg" path="res://audio/sfx/film_tick.wav" id="film_tick"]
+[ext_resource type="AudioStream" uid="uid://cmh8l06cfbkx0" path="res://audio/sfx/film_toll.wav" id="film_toll"]
+[ext_resource type="AudioStream" uid="uid://7g0dkjis55vi" path="res://audio/sfx/film_flame.wav" id="film_flame"]
+[ext_resource type="AudioStream" uid="uid://tlabpp6xdult" path="res://audio/sfx/film_ripple_people.wav" id="film_ripple_people"]
+[ext_resource type="AudioStream" uid="uid://dwboiskdvf244" path="res://audio/sfx/film_ripple_enemy.wav" id="film_ripple_enemy"]
+[ext_resource type="AudioStream" uid="uid://dnobtl34p6kga" path="res://audio/sfx/film_ripple_fox.wav" id="film_ripple_fox"]
+[ext_resource type="AudioStream" uid="uid://cqvnmewfum55n" path="res://audio/sfx/film_glitch.wav" id="film_glitch"]
+[ext_resource type="AudioStream" uid="uid://djbijqjnw1wwo" path="res://audio/sfx/film_whisper.wav" id="film_whisper"]
+[ext_resource type="AudioStream" uid="uid://cjoemshdqqk7l" path="res://audio/sfx/film_portal.wav" id="film_portal"]
+[ext_resource type="AudioStream" uid="uid://clwmaaiubvqcm" path="res://audio/sfx/film_zero.wav" id="film_zero"]
+[ext_resource type="AudioStream" uid="uid://etg04r7xi1cn" path="res://audio/sfx/film_heartbeat.wav" id="film_heartbeat"]
 
 [sub_resource type="Resource" id="e0"]
 script = ExtResource("1_entry")
@@ -184,6 +195,94 @@ id = &"kill_gold"
 stream = ExtResource("kill_gold")
 volume_db = -16.0
 
+[sub_resource type="Resource" id="entry_film_tick"]
+script = ExtResource("1_entry")
+id = &"film_tick"
+stream = ExtResource("film_tick")
+bus = &"UI"
+volume_db = -16.0
+priority = 3
+
+[sub_resource type="Resource" id="entry_film_toll"]
+script = ExtResource("1_entry")
+id = &"film_toll"
+stream = ExtResource("film_toll")
+bus = &"UI"
+volume_db = -12.0
+priority = 3
+
+[sub_resource type="Resource" id="entry_film_flame"]
+script = ExtResource("1_entry")
+id = &"film_flame"
+stream = ExtResource("film_flame")
+bus = &"UI"
+volume_db = -16.0
+priority = 3
+
+[sub_resource type="Resource" id="entry_film_ripple_people"]
+script = ExtResource("1_entry")
+id = &"film_ripple_people"
+stream = ExtResource("film_ripple_people")
+bus = &"UI"
+volume_db = -12.0
+priority = 3
+
+[sub_resource type="Resource" id="entry_film_ripple_enemy"]
+script = ExtResource("1_entry")
+id = &"film_ripple_enemy"
+stream = ExtResource("film_ripple_enemy")
+bus = &"UI"
+volume_db = -5.0
+priority = 3
+
+[sub_resource type="Resource" id="entry_film_ripple_fox"]
+script = ExtResource("1_entry")
+id = &"film_ripple_fox"
+stream = ExtResource("film_ripple_fox")
+bus = &"UI"
+volume_db = -12.0
+priority = 3
+
+[sub_resource type="Resource" id="entry_film_glitch"]
+script = ExtResource("1_entry")
+id = &"film_glitch"
+stream = ExtResource("film_glitch")
+bus = &"UI"
+volume_db = -17.0
+priority = 3
+
+[sub_resource type="Resource" id="entry_film_whisper"]
+script = ExtResource("1_entry")
+id = &"film_whisper"
+stream = ExtResource("film_whisper")
+bus = &"UI"
+volume_db = -20.0
+priority = 3
+
+[sub_resource type="Resource" id="entry_film_portal"]
+script = ExtResource("1_entry")
+id = &"film_portal"
+stream = ExtResource("film_portal")
+bus = &"UI"
+volume_db = -9.0
+priority = 3
+
+[sub_resource type="Resource" id="entry_film_zero"]
+script = ExtResource("1_entry")
+id = &"film_zero"
+stream = ExtResource("film_zero")
+bus = &"UI"
+volume_db = -6.0
+priority = 3
+
+[sub_resource type="Resource" id="entry_film_heartbeat"]
+script = ExtResource("1_entry")
+id = &"film_heartbeat"
+stream = ExtResource("film_heartbeat")
+bus = &"UI"
+volume_db = -5.0
+priority = 3
+
 [resource]
 script = ExtResource("2_lib")
-entries = Array[ExtResource("1_entry")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10"), SubResource("e11"), SubResource("e12"), SubResource("e13"), SubResource("entry_menu_select"), SubResource("entry_sign_chain"), SubResource("entry_table_chisel"), SubResource("entry_plank_impact"), SubResource("entry_table_collapse"), SubResource("entry_nail_pull"), SubResource("entry_nail_strike"), SubResource("entry_wave_deck_draw"), SubResource("entry_kill_gold")])
+entries = Array[ExtResource("1_entry")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10"), SubResource("e11"), SubResource("e12"), SubResource("e13"), SubResource("entry_menu_select"), SubResource("entry_sign_chain"), SubResource("entry_table_chisel"), SubResource("entry_plank_impact"), SubResource("entry_table_collapse"), SubResource("entry_nail_pull"), SubResource("entry_nail_strike"), SubResource("entry_wave_deck_draw"), SubResource("entry_kill_gold"), SubResource("entry_film_tick"), SubResource("entry_film_toll"), SubResource("entry_film_flame"), SubResource("entry_film_ripple_people"), SubResource("entry_film_ripple_enemy"), SubResource("entry_film_ripple_fox"), SubResource("entry_film_glitch"), SubResource("entry_film_whisper"), SubResource("entry_film_portal"), SubResource("entry_film_zero"), SubResource("entry_film_heartbeat")])
