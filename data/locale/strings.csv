@@ -40,6 +40,9 @@ dialog.cancel,Hủy
 menu.back,Quay lại
 menu.resume,Tiếp tục
 menu.abandon,Bỏ cuộc
+menu.exit_lesson,Thoát hướng dẫn
+dialog.exit_lesson.title,Thoát hướng dẫn?
+dialog.exit_lesson.body,Bạn sẽ trở về màn hình chọn bài. Lần sau bạn sẽ học lại từ đầu bài này.
 loading.tip.1,Sửa Fortress trong lúc chuẩn bị để giữ máu thành
 loading.fallen.title,Những người nằm lại
 loading.fallen.fact,"Sau mỗi đợt quân, người gác thành đi dọc chiến tuyến để tìm dấu hiệu của những người đã ngã xuống. Có hôm, thứ mang về chỉ là một mảnh giáp."
@@ -1711,15 +1714,17 @@ practice.cast.title,"Sử dụng kỹ năng vừa mua"
 practice.need_skill,"Hoàn thành bài học số 2 để mở khóa."
 practice.need_event,"Cần gặp sự kiện này trong lần chơi chính."
 practice.cast.phone,"Chạm vào ô kỹ năng vừa mua để tung chiêu.\nĐể tự ngắm, nhấn giữ rồi kéo và thả tay."
-practice.sword.title,"Nhận được Xích Tiêu Kiếm"
-practice.sword.body,"Bạn đã nhận được thanh kiếm của lửa, nhưng nó đã bị hỏng. Bạn cần khôi phục độ bền của kiếm để sử dụng."
+beginner.visit_smithy.action,Sửa vũ khí ở lò rèn
+beginner.visit_smithy.where,Đến lò rèn để thực hiện sửa vũ khí.
+phone.beginner.visit_smithy,Đến lò rèn để thực hiện sửa vũ khí.
 practice.mithril.title,"Sửa thành khẩn cấp bằng Mithril"
-practice.mithril.phone,"Dùng 1 Mithril để sửa khẩn cấp một phần độ bền của thành.\nĐứng gần thành và chạm nút sửa bên cạnh thanh độ bền."
-practice.mithril.body,"Dùng 1 Mithril để sửa khẩn cấp một phần độ bền của thành.\nĐứng gần thành và nhấn {key} để sửa."
+practice.mithril.phone,"Dùng 1 Mithril để sửa khẩn cấp một phần độ bền của thành.\nChạm nút sửa bên cạnh thanh độ bền khi thành bị hư hại."
+practice.mithril.body,"Dùng 1 Mithril để sửa khẩn cấp một phần độ bền của thành.\nNhấn {key} để sửa khi thành bị hư hại."
 practice.done.title,"Chúc mừng!"
 practice.done.body,"Bạn đã hoàn thành bài học."
 practice.retry.title,"Thử thách kết thúc"
-practice.retry.body,"Bạn có thể luyện lại trong mục Hướng dẫn."
+practice.retry.body,"Bạn có thể thử lại ngay với các kỹ năng đã chọn."
+practice.retry.button,Thử lại
 practice.return,"Trở về menu"
 practice.prepare.title,"Chuẩn bị cho thử thách"
 practice.prepare.body,"Chọn ít nhất một kỹ năng rồi đóng ngăn thẻ. Boss sẽ xuất hiện và kéo bạn vào Hazard.\nMua, nâng cấp và đổi thẻ đều miễn phí trong bài này."
@@ -1730,9 +1735,8 @@ practice.stock.body,"Dùng bình máu để hồi phục hoặc cuộn biến v�
 beginner.second_drink.action,"Uống bình máu thứ hai"
 beginner.second_drink.where,"Dùng thêm một bình máu để hồi đầy máu."
 phone.beginner.second_drink,"Chạm vào bình máu lần nữa để hồi đầy máu."
-beginner.shop_siege.action,Thành đang bị tấn công!
-beginner.shop_siege.where,Quan sát thanh độ bền của thành.
-phone.beginner.shop_siege,Quan sát thanh độ bền của thành.
+beginner.wall_damage.action,Thành sắp sập
+beginner.partial_damage.action,Thành bị hư hại
 beginner.full_hp.action,Thành đã được sửa toàn bộ
 beginner.full_hp.where,Thanh độ bền của thành đã đầy.
 phone.beginner.full_hp,Thanh độ bền của thành đã đầy.
@@ -1750,7 +1754,7 @@ beginner.view.action,"Chuyển góc nhìn linh hoạt"
 beginner.view.where,"Sử dụng phím {key} để đổi góc nhìn của nhân vật."
 phone.beginner.view,"Góc nhìn từ trên xuống."
 beginner.view_back.action,"Trở lại góc nhìn từ trên xuống"
-beginner.view_back.where,"Đổi về góc nhìn từ trên xuống."
+beginner.view_back.where,"Nhấn {key} lần nữa để trở lại góc nhìn từ trên xuống."
 phone.beginner.view_back,"Góc nhìn từ trên xuống."
 beginner.lure.action,"Khiêu khích quái vật"
 beginner.lure.where,"Sử dụng kỹ năng khiêu khích để dẫn dụ quái vật không đánh vào thành của bạn."

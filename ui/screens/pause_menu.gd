@@ -27,9 +27,26 @@ var _snapshot: Dictionary = {}
 @onready var _encyclopedia: Button = %Encyclopedia
 @onready var _abandon: Button = %Abandon
 @onready var _quit: Button = %Quit
+@onready var _rows: Array[Button] = [_resume, _settings, _encyclopedia, _abandon]
 
 func _ready() -> void:
-	_board.draw.connect(func() -> void: BOARD_ART.draw_noticeboard(_board, _swing_time, _quit.position.y + _quit.pivot_offset.y - 3.0))
+	set_run_snapshot(GameState.run_snapshot())
+	if _snapshot.get("tutorial", false):
+		# The fourth plank is the only way out of a lesson. Centre the shorter chains.
+		_quit.hide()
+		var inset := (_quit.position.y - _abandon.position.y) * 0.5
+		_board.offset_top += inset
+		_board.offset_bottom -= inset
+		_abandon.text = tr(&"menu.exit_lesson")
+		_abandon.pressed.connect(_confirm_exit_lesson)
+	else:
+		_rows.append(_quit)
+		_abandon.text = tr(&"menu.abandon")
+		_quit.text = tr(&"menu.quit")
+		_abandon.pressed.connect(_confirm_end.bind(&"dialog.abandon.title", "dialog.abandon", GameState.abandon_run))
+		_quit.pressed.connect(_confirm_end.bind(&"dialog.quit_run.title", "dialog.quit_run", GameState.quit_from_run))
+	var last := _rows[-1]
+	_board.draw.connect(func() -> void: BOARD_ART.draw_noticeboard(_board, _swing_time, last.position.y + last.pivot_offset.y - 3.0))
 	resized.connect(_board.queue_redraw)
 	if PhoneInput.enabled:
 		resized.connect(_fit_phone_board)
@@ -37,21 +54,15 @@ func _ready() -> void:
 	_resume.text = tr(&"menu.resume")
 	_settings.text = tr(&"menu.settings")
 	_encyclopedia.text = tr(&"menu.encyclopedia")
-	_abandon.text = tr(&"menu.abandon")
-	_quit.text = tr(&"menu.quit")
 	_resume.pressed.connect(GameState.resume)
 	_settings.pressed.connect(_open_settings)
 	_encyclopedia.pressed.connect(_open_encyclopedia)
-	_abandon.pressed.connect(_confirm_end.bind(&"dialog.abandon.title", "dialog.abandon", GameState.abandon_run))
-	_quit.pressed.connect(_confirm_end.bind(&"dialog.quit_run.title", "dialog.quit_run", GameState.quit_from_run))
-	set_run_snapshot(GameState.run_snapshot())
-	var rows: Array[Button] = [_resume, _settings, _encyclopedia, _abandon, _quit]
-	for button in rows:
+	for button in _rows:
 		# Hovering moves keyboard focus too, so only one button is ever highlighted.
 		button.mouse_entered.connect(button.grab_focus)
-	for i in range(rows.size() - 1):
-		rows[i].focus_neighbor_bottom = rows[i].get_path_to(rows[i + 1])
-		rows[i + 1].focus_neighbor_top = rows[i + 1].get_path_to(rows[i])
+	for i in range(_rows.size() - 1):
+		_rows[i].focus_neighbor_bottom = _rows[i].get_path_to(_rows[i + 1])
+		_rows[i + 1].focus_neighbor_top = _rows[i + 1].get_path_to(_rows[i])
 	_resume.grab_focus()
 	_drop_board()
 
@@ -62,7 +73,7 @@ func _fit_phone_board() -> void:
 func _drop_board() -> void:
 	var rest_top := _board.offset_top
 	var travel := get_viewport_rect().size.y * 0.5 + _board.size.y
-	for plank: Button in _board.get_children():
+	for plank in _rows:
 		_rest_positions.append(plank.position)
 		_rest_angles.append(plank.rotation)
 	var caught_at := RELEASE_TIME
@@ -87,7 +98,7 @@ func _set_swing(time: float, rest_top: float, travel: float) -> void:
 	var slack_offset := 0.0
 	var ceiling := -_board.global_position.y
 	for i in _rest_positions.size():
-		var plank = _board.get_child(i)
+		var plank := _rows[i]
 		if i > 0:
 			# Uncaught planks share each released length of chain and pause together.
 			var falling := maxf(time - _catch_times[i - 1] - float(CATCH_DELAYS[i]), 0.0)
@@ -140,6 +151,14 @@ func _on_encyclopedia_closed() -> void:
 
 func set_run_snapshot(snapshot: Dictionary) -> void:
 	_snapshot = snapshot
+
+func _confirm_exit_lesson() -> void:
+	var dialog := DIALOG_SCENE.instantiate()
+	dialog.setup(&"dialog.exit_lesson.title", &"dialog.exit_lesson.body")
+	dialog.set_buttons(&"menu.exit_lesson")
+	dialog.confirmed.connect(GameState.exit_lesson)
+	dialog.cancelled.connect(_abandon.grab_focus)
+	ScreenManager.open_dialog(dialog)
 
 ## Ending the run says what it gives: the wave, defeat or survived, and the prestige.
 func _confirm_end(title_key: StringName, body_prefix: String, on_confirm: Callable) -> void:

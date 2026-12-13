@@ -8,6 +8,8 @@ const ACTION := &"weapon_swap"
 ## The ways to change, for only_way.
 const WAY_WHEEL := &"WHEEL"
 const WAY_TAP := &"TAP"
+## Combat practice only: the wheel was just taught and cannot open on this press.
+const WAY_PRESS := &"PRESS"
 
 ## The only way that works while the beginner run teaches it, empty for both.
 var only_way: StringName = &""
@@ -60,6 +62,9 @@ func press() -> void:
 		return
 	if run_state.weapon_swap_cd > 0.0:
 		EventBus.weapon_swap_denied.emit(RunState.BLOCK_COOLDOWN, run_state.weapon_swap_cd)
+		return
+	if only_way == WAY_PRESS:
+		run_state.equip_weapon(RunState.BASE_WEAPON)
 		return
 	_held = true
 	_pressed_at = TimeManager.pausable_real_time

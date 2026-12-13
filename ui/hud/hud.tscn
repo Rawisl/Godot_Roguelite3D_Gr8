@@ -487,8 +487,9 @@ layout_mode = 1
 [node name="LessonLayer" type="CanvasLayer" parent="Root"]
 layer = 21
 
-[node name="FirstAction" parent="Root/LessonLayer" instance=ExtResource("62_hzintro")]
+[node name="FirstAction" parent="Root/LessonLayer" node_paths=PackedStringArray("supplies_bar") instance=ExtResource("62_hzintro")]
 script = ExtResource("first_action")
+supplies_bar = NodePath("../../SuppliesBar")
 
 [node name="TutorialDone" parent="Root" instance=ExtResource("63_tutdone")]
 layout_mode = 1

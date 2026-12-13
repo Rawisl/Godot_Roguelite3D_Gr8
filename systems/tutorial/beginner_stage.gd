@@ -380,7 +380,7 @@ func teach_swap(way: StringName) -> void:
 	if swap == null:
 		return
 	swap.only_way = way
-	if way == WeaponSwap.WAY_TAP:
+	if way in [WeaponSwap.WAY_TAP, WeaponSwap.WAY_PRESS]:
 		# The run has already switched back. Combat practice leaves the new sword in hand.
 		run_state.clear_weapon_swap_cooldown()
 	elif way == WeaponSwap.WAY_WHEEL:
@@ -414,7 +414,7 @@ func play_gate_walk() -> bool:
 
 ## The siege: the units appear in front of the walls and run in, the Fortress falls to siege_hp_left
 ## of its max HP over siege_time, and the view goes back to the commander. False when cleared meanwhile.
-func play_siege(hp_left: float, dismiss: bool) -> bool:
+func play_siege(hp_left: float) -> bool:
 	var target := fortress()
 	if target == null:
 		return true
@@ -436,6 +436,23 @@ func play_siege(hp_left: float, dismiss: bool) -> bool:
 		rig.show_wall_spot(impact + Vector3.UP, GLIDE_OUT, SIEGE_VIEW_SCALE)
 	if not await _wait(GLIDE_OUT, take):
 		return false
+	if not await _drain_wall(target, hp_left, take):
+		return false
+	_restore_walls()
+	if rig != null:
+		rig.release_spot(data.siege_glide)
+	return await _wait(data.siege_glide, take)
+
+
+## Trade practice stays in town. The HUD highlights the bar before and after the drop.
+func show_wall_damage(hp_left: float) -> bool:
+	var take := _take
+	if not await _wait(0.6, take) or not await _drain_wall(fortress(), hp_left, take):
+		return false
+	return await _wait(1.0, take)
+
+
+func _drain_wall(target: Fortress, hp_left: float, take: int) -> bool:
 	var start := target.get_hp()
 	var loss := maxi(0, start - roundi(target.get_max_hp() * hp_left))
 	for i in SIEGE_TICKS:
@@ -444,12 +461,7 @@ func play_siege(hp_left: float, dismiss: bool) -> bool:
 		var goal := start - roundi(float(loss) * (i + 1) / SIEGE_TICKS)
 		if target.get_hp() > goal:
 			target.health.take_damage(DamageInfo.true_damage(target.get_hp() - goal))
-	_restore_walls()
-	if dismiss:
-		dismiss_siege()
-	if rig != null:
-		rig.release_spot(data.siege_glide)
-	return await _wait(data.siege_glide, take)
+	return true
 
 
 ## Outside the wave: not counted by it, no reward. In PREP the Fortress takes nothing from them, so
@@ -466,6 +478,14 @@ func start_lure() -> void:
 func _on_wall_struck(source: Node) -> void:
 	if source in siege_units:
 		lure_struck = true
+
+
+## Play each practice skeleton's death instead of deleting it. Besiegers pay no rewards.
+func defeat_lure() -> void:
+	for unit in living_siege():
+		unit.health.min_hp = 0
+		unit.health.take_damage(DamageInfo.true_damage(unit.health.max_hp))
+	finish_lure()
 
 
 func finish_lure() -> void:

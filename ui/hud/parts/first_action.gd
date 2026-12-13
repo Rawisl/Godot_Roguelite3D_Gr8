@@ -20,10 +20,12 @@ const ICONS := {
 	S.FULL_REPAIR: TownStallPanel.ITEM_ICONS[TownSupplies.FULL_REPAIR],
 	&"gold": preload("res://art/icons/gold_icon.png"),
 	&"mithril": preload("res://art/icons/mithril_icon.png"),
-	&"sword": preload("res://art/icons/weapons/burn_icon.png"),
+	S.VISIT_SMITHY: preload("res://art/icons/ui/anvil_icon.svg"),
 	S.ATTACK: preload("res://art/icons/frontline_mode_icon.png"),
 }
+@export var supplies_bar: SuppliesBar
 var _run: BeginnerRun
+var _flight: Control
 var _seen := {}
 var _pending: Array[int] = []
 var _custom_art := &""
@@ -127,13 +129,44 @@ func _show_card_preview() -> void:
 		card.scale = Vector2.ONE * (0.34 if i == 0 else 0.29)
 
 
+func _supply_rect(index: int) -> Rect2:
+	return Rect2(_portrait.size * 0.5 + Vector2(-155 + index * 175, -68), Vector2(136, 136))
+
+
+## The card and the inventory are on different canvas layers. Use the live slot
+## positions so the same animation lands next to HP on phones and bottom right on PC.
+func _flight_rect(index: int, progress: float) -> Rect2:
+	var slot := supplies_bar.get_slot(TownSupplies.POTION if index == 0 else TownSupplies.SCROLL)
+	var icon := slot.get_node(^"Icon") as Control
+	var to_layer := _flight.get_global_transform_with_canvas().affine_inverse()
+	var start := to_layer * _portrait.get_global_transform_with_canvas() * _supply_rect(index)
+	var end := to_layer * icon.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, icon.size)
+	var at := smoothstep(0.0, 1.0, progress)
+	var size_now := start.size.lerp(end.size, at)
+	var center := start.get_center().lerp(end.get_center(), at)
+	# Approach the phone slots from below so the potion never flies through the scroll.
+	var bend := Vector2(-135, 25) if PhoneInput.enabled else Vector2(0, -105 + 65 * index)
+	center += bend * sin(PI * at)
+	return Rect2(center - size_now * 0.5, size_now)
+
+
+func _draw_flight() -> void:
+	var progress := _run.supply_flight_progress()
+	for i in 2:
+		var rect := _flight_rect(i, progress)
+		var glow := sin(PI * progress)
+		_flight.draw_circle(rect.get_center(), rect.size.x * 0.62, Color(0.19, 0.1, 0.04, 0.62 * glow))
+		_flight.draw_circle(rect.get_center(), rect.size.x * 0.62, Color(1, 0.79, 0.32, glow), false, 3.0, true)
+		_flight.draw_texture_rect(ICONS[S.DRINK if i == 0 else S.READ_SCROLL], rect, false)
+
+
 func _draw_art() -> void:
 	var center := _portrait.size * 0.5
 	match _custom_art:
 		S.BUY_POTIONS, &"stock":
 			for i in 2:
 				var icon: Texture2D = ICONS[S.DRINK if i == 0 else S.READ_SCROLL]
-				_portrait.draw_texture_rect(icon, Rect2(center + Vector2(-155 + i * 175, -68), Vector2(136, 136)), false)
+				_portrait.draw_texture_rect(icon, _supply_rect(i), false)
 		&"afford", &"prepare":
 			for i in 3:
 				var r := 76.0 if i == 2 else 62.0
@@ -171,6 +204,15 @@ func _offer_camera(step: StringName) -> void:
 
 
 func _changed(_step: StringName) -> void:
+	if _run.step == S.SUPPLY_FLIGHT and _flight == null and supplies_bar != null:
+		# A sibling remains visible after the modal and its dim layer close.
+		_flight = Control.new()
+		_flight.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_flight.draw.connect(_draw_flight)
+		get_parent().add_child(_flight)
+	elif _run.step != S.SUPPLY_FLIGHT and _flight != null:
+		_flight.queue_free()
+		_flight = null
 	set_process(true)
 	# Read the latest objective again when the delay ends, even if the player moved on.
 	_process(0.0)
@@ -205,10 +247,13 @@ func _show_once(key: StringName) -> void:
 func _process(_delta: float) -> void:
 	if visible or TimeManager.is_paused or ScreenManager.has_dialog():
 		return
+	if _flight != null:
+		_flight.queue_redraw()
+		return
 	var step := _run.overlay if _run.overlay != S.OFF else _run.step
+	if _run.prompt_pending():
+		return
 	if _run.practice.is_empty():
-		if _run.prompt_pending():
-			return
 		# One message for the actual action on the left. No practice intros,
 		# rewards, enemy encounters or extra objectives in the live run.
 		set_process(false)
@@ -230,8 +275,11 @@ func _process(_delta: float) -> void:
 		%Title.text = tr("practice.%s.title" % note)
 		var suffix := "phone" if PhoneInput.enabled and note in [&"gold", &"prepare", &"stock", &"mithril"] else "body"
 		_lead.text = tr("practice.%s.%s" % [note, suffix])
-		var returning := note in [&"done", &"retry"]
-		_button.text = tr(&"practice.return" if returning else &"practice.go")
+		_button.text = tr(&"practice.go")
+		if note == &"done":
+			_button.text = tr(&"practice.return")
+		elif note == &"retry":
+			_button.text = tr(&"practice.retry.button")
 		if note == &"new_weapon":
 			var weapon := load(RunState.WEAPON_DATA_PATH % _run.get_boss_weapon()) as WeaponData
 			_lead.text = _lead.text.format({"name": tr(weapon.name_key)})
@@ -240,7 +288,7 @@ func _process(_delta: float) -> void:
 			_art(note)
 		if note == &"mithril" and not PhoneInput.enabled:
 			_emphasize("{key}", TutorialHint.cap_text(&"emergency_repair"))
-		open(not returning)
+		open(note not in [&"done", &"retry"])
 		return
 	_button.text = tr(&"practice.go")
 	# Explain the objective while the first group approaches, before the dodge prompt.
@@ -252,7 +300,7 @@ func _process(_delta: float) -> void:
 	var already_explained := (_run.practice == &"skills" and step == S.SWAP_PICK) or (
 			_run.practice == &"trade" and step in [S.SMITHY, S.REPAIR])
 	var early := _run.practice == &"combat" and step == S.COUNTDOWN
-	if (early or BeginnerHint.KEYS.has(step)) and step != S.VIEW_BACK and not already_explained and not _known(step):
+	if (early or BeginnerHint.KEYS.has(step)) and not already_explained and not _known(step):
 		_show_step(step)
 		_show_once(step)
 		return
@@ -292,8 +340,8 @@ func _show_step(step: StringName) -> void:
 		return
 	if step == S.CHARACTER:
 		_emphasize("{key}", TutorialHint.cap_text(&"character_status"))
-	elif step == S.VIEW or (step == S.DASH and _run.practice == &"combat"):
-		_emphasize("{key}", TutorialHint.cap_text(&"view_toggle" if step == S.VIEW else &"dodge"))
+	elif step in [S.VIEW, S.VIEW_BACK] or (step == S.DASH and _run.practice == &"combat"):
+		_emphasize("{key}", TutorialHint.cap_text(&"view_toggle" if step != S.DASH else &"dodge"))
 	elif step in [S.WHEEL_SWAP, S.TAP_SWAP]:
 		var action := tr(&"practice.wheel.key" if step == S.WHEEL_SWAP else &"practice.quick_swap.key")
 		_emphasize("{action}", action.format({"key": TutorialHint.cap_text(&"weapon_swap")}))

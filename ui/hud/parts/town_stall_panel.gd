@@ -63,23 +63,28 @@ var _rows: Array[TownStallRow] = []
 func _ready() -> void:
 	add_to_group(GROUP)
 	var shop := stall == TownArea.STALL_SHOP
+	var trade_lesson := RunLoader.lesson == &"trade"
 	var coin: Texture2D = GOLD_ICON if shop else MITHRIL_ICON
 	_crest_icon.texture = coin
 	_purse_icon.texture = coin
 	_title.text = tr(TownStallPrompt.NAME_KEYS[stall])
-	_subtitle.text = "" if shop else tr(&"hud.smithy.subtitle")
+	_subtitle.text = "" if shop or trade_lesson else tr(&"hud.smithy.subtitle")
 	_empty_title.text = tr(&"hud.smithy.none_title")
 	_empty_text.text = tr(&"hud.smithy.none")
 	_close_key.text = key_text(&"pause")
 	_close_hint.text = tr(&"hud.stall.close_hint")
 	_close.pressed.connect(_try_close)
-	# A phone has no Esc key to point at: the close button is there.
-	if PhoneInput.enabled:
+	# This lesson hands out the sword itself and holds each window until the task is done.
+	if trade_lesson:
+		_empty_text.hide()
+		_close.hide()
+	if PhoneInput.enabled or trade_lesson:
 		_close_hint.get_parent().hide()
 	if shop:
 		for item in TownSupplies.ITEMS:
 			var row := _add_row(item, [&"Buy"])
-			row.show_item(ITEM_ICONS[item], tr(ITEM_NAMES[item]), key_text(ITEM_KEYS.get(item, &"")))
+			var key := "" if trade_lesson and PhoneInput.enabled else key_text(ITEM_KEYS.get(item, &""))
+			row.show_item(ITEM_ICONS[item], tr(ITEM_NAMES[item]), key)
 			row.show_tag(tr(&"hud.shop.once_per_wave") if item == TownSupplies.FULL_REPAIR else "")
 	else:
 		for id in GameConfig.boss_drop_weapons:

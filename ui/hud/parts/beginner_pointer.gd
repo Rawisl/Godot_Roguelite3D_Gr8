@@ -138,7 +138,7 @@ func _is_frame_due() -> bool:
 	var since := TimeManager.pausable_real_time - _place_at
 	if _run.step == BeginnerSteps.LURE:
 		return fmod(since, frame_time + 1.0) < frame_time
-	if _run.step in [BeginnerSteps.DRINK, BeginnerSteps.SECOND_DRINK, BeginnerSteps.FULL_HP, BeginnerSteps.REPAIR_RESULT, BeginnerSteps.CARD_RISE]:
+	if _run.step in [BeginnerSteps.DRINK, BeginnerSteps.SECOND_DRINK, BeginnerSteps.WALL_DAMAGE, BeginnerSteps.PARTIAL_DAMAGE, BeginnerSteps.FULL_HP, BeginnerSteps.REPAIR_RESULT, BeginnerSteps.CARD_RISE]:
 		return true
 	if _run.wave_manager.wait_for_early_call:
 		return true
@@ -273,7 +273,7 @@ func find_places() -> void:
 			_buys_from = Vector2.DOWN if rect.get_center().y < size.y * 0.5 else Vector2.UP
 			_buys.append(rect)
 			_light_hp_bar()
-		BeginnerSteps.FULL_HP, BeginnerSteps.REPAIR_RESULT:
+		BeginnerSteps.WALL_DAMAGE, BeginnerSteps.PARTIAL_DAMAGE, BeginnerSteps.FULL_HP, BeginnerSteps.REPAIR_RESULT:
 			_light_fortress_bar()
 		BeginnerSteps.LURE, BeginnerSteps.TAUNT:
 			_light_cell(get_parent().get_node(^"BattleCryCell") as Control)
@@ -408,12 +408,18 @@ func _light_shop() -> void:
 ## The smithy's window, its button that mends the boss weapon in full marked by an arrow.
 func _light_smithy() -> void:
 	if not _shown(smithy_panel):
+		_clicks.append(Rect2(Vector2.ZERO, size))
 		return
 	var press := smithy_panel.call(&"get_button", _run.get_boss_weapon(), &"RepairFull") as Control
 	if press != null and press.is_visible_in_tree():
 		# The button left of it mends only a part, so the arrow comes from below.
 		_buys_from = Vector2.DOWN
 		_buys.append(_rect_of(press))
+		if _run.practice == &"trade":
+			_clicks.append_array(_buys)
+			_light_box(press, 10.0)
+			_light_box(smithy_panel.get_node(^"%PurseValue").get_parent() as Control, 10.0)
+			return
 	_light_box(smithy_panel.get_node(^"Window") as Control, 18.0)
 
 
@@ -470,14 +476,17 @@ func _on_character_panel() -> void:
 ## The drawer has done its part once a tower is raised or the last card is taken, the shop once
 ## everything is bought, and a window left open would hide what comes next.
 func _on_beginner_step(step: StringName) -> void:
-	if _run.practice.is_empty():
+	if _run.practice.is_empty() or _run.practice == &"trade" or _step_before in [BeginnerSteps.LURE, BeginnerSteps.TAP_SWAP]:
 		_clear_light()
-	if _run.practice == &"trade":
-		if _run.market_target() != TownArea.STALL_SHOP:
-			shop_panel.hide()
-		if _run.market_target() != TownArea.STALL_SMITHY:
-			smithy_panel.hide()
 	stall_prompt.visible = not BeginnerSteps.NO_STALLS.has(step)
+	if _run.practice == &"trade":
+		var target := _run.market_target()
+		if target == TownArea.STALL_NONE:
+			stall_prompt.hide()
+		if target != TownArea.STALL_SHOP:
+			shop_panel.hide()
+		if target != TownArea.STALL_SMITHY:
+			smithy_panel.hide()
 	reward_pick.call(&"refresh")
 	match step:
 		BeginnerSteps.WATCH_TOWER, BeginnerSteps.CHARACTER, BeginnerSteps.WHEEL_SWAP:

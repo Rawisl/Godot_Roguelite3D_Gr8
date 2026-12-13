@@ -19,6 +19,8 @@ signal gate_tried
 
 const GROUP := &"beginner_run"
 const ACTION_REST := 1.0
+const COMBAT_REST := 2.0
+const SUPPLY_FLIGHT_TIME := 0.95
 const HEALTH_FOCUS := 2.0
 ## Real seconds between two answers to a try at the shut gate.
 const TRY_COOLDOWN := 2.0
@@ -49,11 +51,10 @@ var _show_health_until := INF
 var _repair_prompt_at := INF
 var _cast_finished := INF
 var _pulled_siege := false
-var _smithy_done_at := INF
+var _smithy_at := INF
 var _drink_again_at := INF
 var _combat_free := false
-var _view_until := INF
-var _quick_swap_at := INF
+var _combat_resume_at := INF
 var _drawer_opened := false
 var _stock_given := false
 var _enter_hazard := false
@@ -156,7 +157,7 @@ func is_late() -> bool:
 
 ## The current step owns the delay. Completing it early cancels its pending prompt.
 func prompt_pending() -> bool:
-	return practice.is_empty() and overlay == BeginnerSteps.OFF and TimeManager.pausable_real_time < _prompt_at
+	return overlay == BeginnerSteps.OFF and TimeManager.pausable_real_time < _prompt_at
 
 
 func waiting_for_health_focus() -> bool:
@@ -186,6 +187,8 @@ func allows(action: StringName) -> bool:
 
 
 func holds_clicks() -> bool:
+	if practice == &"trade" and step == BeginnerSteps.SMITHY:
+		return true
 	return overlay == BeginnerSteps.OFF and BeginnerSteps.CLICKS_HELD.has(step) and not waiting_for_health_focus()
 
 
@@ -285,8 +288,13 @@ static func notice_swap_shut(tree: SceneTree) -> void:
 func _input(event: InputEvent) -> void:
 	if TimeManager.is_paused or not is_active() or event is InputEventMouse:
 		return
+	# Take the first key-down after the prompt, before GUI focus can consume it.
+	if practice == &"combat" and step == BeginnerSteps.TAP_SWAP and event.is_action_pressed(WeaponSwap.ACTION):
+		get_viewport().set_input_as_handled()
+		(stage.commander().get_node(^"WeaponSwap") as WeaponSwap).press()
+		return
 	var lock_view := step in [BeginnerSteps.WATCH_WAVE1, BeginnerSteps.WATCH_WAVE2, BeginnerSteps.COUNTDOWN2] \
-			or (practice == &"combat" and step in [BeginnerSteps.VIEW_BACK, BeginnerSteps.COUNTDOWN])
+			or (practice == &"combat" and step == BeginnerSteps.COUNTDOWN)
 	if lock_view and event is InputEventKey and event.pressed:
 		var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
 		if rig != null and event.physical_keycode == rig.view_toggle_key:
@@ -330,6 +338,8 @@ func _begin_practice() -> void:
 		&"hazard":
 			stage.drop_limits()
 			EventBus.hazard_trial_exited.connect(_on_practice_exit)
+			wave_manager.hazard_trial.practice_retry_enabled = true
+			wave_manager.hazard_trial.practice_failed.connect(_announce.bind(&"retry"))
 			stage.rewards().free_practice = true
 			stage.rewards().refresh_offer()
 			_picked = false
@@ -361,10 +371,8 @@ func acknowledge_notice() -> void:
 	var id := notice
 	notice = &""
 	match id:
-		&"sword":
-			_go(BeginnerSteps.SMITHY)
 		&"mithril":
-			_go(BeginnerSteps.REPAIR)
+			_go(BeginnerSteps.PARTIAL_DAMAGE)
 		&"afford":
 			# Keep the castable opening hand, then reuse the real upgrade and passive offers.
 			var offers := data.card_offers.duplicate()
@@ -376,15 +384,16 @@ func acknowledge_notice() -> void:
 			stage.gold().add(10000, true, false)
 			_go(BeginnerSteps.CARD_RISE)
 		&"stock":
-			stage.supplies().give_practice_supplies()
-			_weapon = TutorialService.REPAIR_WEAPON
-			run_state.grant_weapon(_weapon)
-			_announce(&"new_weapon")
+			_go(BeginnerSteps.SUPPLY_FLIGHT)
 		&"new_weapon":
 			_go(BeginnerSteps.WEAPON_ARRIVAL)
-		&"done", &"retry":
+		&"retry":
+			stage.ready_skills()
+			stage.ready_battle_cry()
+			wave_manager.hazard_trial.retry_practice()
+		&"done":
 			RunLoader.lesson_to_lobby = true
-			run_state.end_run(GameState.TUTORIAL_DONE if id == &"done" else &"ABANDONED")
+			run_state.end_run(GameState.TUTORIAL_DONE)
 
 
 ## In a live run the blue arrow guides purchases without locking the other stall.
@@ -395,7 +404,7 @@ func guides_to_shop() -> bool:
 func market_target() -> StringName:
 	if practice != &"trade":
 		return TownArea.STALL_NONE
-	if step == BeginnerSteps.SMITHY:
+	if step in [BeginnerSteps.VISIT_SMITHY, BeginnerSteps.WEAPON_ARRIVAL, BeginnerSteps.SMITHY, BeginnerSteps.SMITHY_DONE]:
 		return TownArea.STALL_SMITHY
 	if step in [BeginnerSteps.BUY_POTIONS, BeginnerSteps.BUY_SCROLL, BeginnerSteps.FULL_REPAIR]:
 		return TownArea.STALL_SHOP
@@ -414,8 +423,6 @@ func _offer_skill(ids: Array[StringName]) -> void:
 func _on_practice_exit(result: StringName, _kills: int, _gold: int, _xp: float, _mithril: int) -> void:
 	if result == HazardTrial.BOSS_DIED:
 		_finish_practice.call_deferred()
-	elif result == HazardTrial.HERO_DIED:
-		_announce.call_deferred(&"retry")
 
 
 func _finish_practice() -> void:
@@ -440,43 +447,53 @@ func _advance_practice() -> bool:
 			_go(BeginnerSteps.READ_SCROLL)
 		[&"trade", BeginnerSteps.READ_SCROLL]:
 			stage.free_roam()
-			_weapon = TutorialService.REPAIR_WEAPON
-			run_state.grant_weapon(_weapon)
-			run_state.set_weapon_durability(_weapon, 0)
-			if run_state.equipped_weapon == _weapon:
-				run_state.reset_weapon_change()
-			_announce(&"sword")
-		[&"trade", BeginnerSteps.SMITHY]:
-			_smithy_done_at = TimeManager.pausable_real_time + 1.0
-			_go(BeginnerSteps.SMITHY_DONE)
-		[&"trade", BeginnerSteps.SMITHY_DONE]:
-			_go(BeginnerSteps.SHOP_SIEGE)
-		[&"trade", BeginnerSteps.SHOP_SIEGE]:
+			_go(BeginnerSteps.WALL_DAMAGE)
+		[&"trade", BeginnerSteps.WALL_DAMAGE]:
 			_go(BeginnerSteps.FULL_REPAIR)
 		[&"trade", BeginnerSteps.FULL_HP]:
-			_go(BeginnerSteps.WATCH_SIEGE)
-		[&"trade", BeginnerSteps.WATCH_SIEGE]:
-			stage.town().leave()
-			stage.hold_gate(true)
-			stage.commander().global_position = stage.repair_spot()
-			stage.ready_repair()
 			_announce(&"mithril")
+		[&"trade", BeginnerSteps.PARTIAL_DAMAGE]:
+			_go(BeginnerSteps.REPAIR)
 		[&"trade", BeginnerSteps.REPAIR]:
 			_go(BeginnerSteps.REPAIR_RESULT)
 		[&"trade", BeginnerSteps.REPAIR_RESULT]:
+			_go(BeginnerSteps.VISIT_SMITHY)
+		[&"trade", BeginnerSteps.VISIT_SMITHY]:
+			_weapon = TutorialService.REPAIR_WEAPON
+			run_state.grant_weapon(_weapon)
+			run_state.set_weapon_durability(_weapon, data.weapon_durability)
+			if run_state.equipped_weapon == _weapon:
+				run_state.reset_weapon_change()
+			stage.ensure_mithril(run_state.repair_full_cost(_weapon))
+			_go(BeginnerSteps.WEAPON_ARRIVAL)
+		[&"trade", BeginnerSteps.WEAPON_ARRIVAL]:
+			_go(BeginnerSteps.SMITHY)
+		[&"trade", BeginnerSteps.SMITHY]:
+			_smithy_at = TimeManager.pausable_real_time + 2.0
+			_go(BeginnerSteps.SMITHY_DONE)
+		[&"trade", BeginnerSteps.SMITHY_DONE]:
 			_finish_practice()
 		[&"combat", BeginnerSteps.LURE_APPROACH]:
 			_go(BeginnerSteps.LURE)
 		[&"combat", BeginnerSteps.LURE]:
 			_go(BeginnerSteps.LURE_WAIT)
 		[&"combat", BeginnerSteps.LURE_WAIT]:
-			stage.finish_lure()
+			stage.defeat_lure()
+			_go(BeginnerSteps.LURE_CLEAR)
+		[&"combat", BeginnerSteps.LURE_CLEAR]:
 			_go(BeginnerSteps.COUNTDOWN)
 		[&"combat", BeginnerSteps.ATTACK]:
 			wave_manager.clock_held = true
 			_announce(&"gold")
 		[&"combat", BeginnerSteps.CARD_RISE]:
 			_go(BeginnerSteps.CLOSE_CARDS)
+		[&"combat", BeginnerSteps.SUPPLY_FLIGHT]:
+			stage.supplies().give_practice_supplies()
+			_go(BeginnerSteps.SUPPLY_REST)
+		[&"combat", BeginnerSteps.SUPPLY_REST]:
+			_weapon = TutorialService.REPAIR_WEAPON
+			run_state.grant_weapon(_weapon)
+			_announce(&"new_weapon")
 		[&"combat", BeginnerSteps.WEAPON_ARRIVAL]:
 			_go(BeginnerSteps.WHEEL_SWAP)
 		[&"combat", BeginnerSteps.TAP_SWAP]:
@@ -729,11 +746,16 @@ func _is_wave_over(wave: int) -> bool:
 	return wave_manager.waves_cleared >= wave and wave_manager.wave_state == Enums.WaveState.PREP
 
 
+func supply_flight_progress() -> float:
+	return clampf(1.0 - (_combat_resume_at - TimeManager.pausable_real_time) / SUPPLY_FLIGHT_TIME, 0.0, 1.0)
+
+
 func _is_done() -> bool:
 	if BeginnerSteps.WAVE2.has(step) and wave_manager.waves_cleared >= 2:
 		return true
-	if practice == &"combat" and step == BeginnerSteps.WHEEL_DONE:
-		return TimeManager.pausable_real_time >= _quick_swap_at
+	if practice == &"combat" and step in [BeginnerSteps.WHEEL_DONE, BeginnerSteps.LURE_CLEAR,
+			BeginnerSteps.SUPPLY_FLIGHT, BeginnerSteps.SUPPLY_REST]:
+		return TimeManager.pausable_real_time >= _combat_resume_at
 	if BeginnerSteps.SCENES.has(step):
 		return _scene_over
 	if BeginnerSteps.CARD_STEPS.has(step):
@@ -749,11 +771,6 @@ func _is_done() -> bool:
 			return stage.builds().get_placements_left() <= 0
 		BeginnerSteps.VIEW, BeginnerSteps.VIEW_BACK:
 			var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
-			if practice == &"combat" and step == BeginnerSteps.VIEW_BACK and rig != null:
-				if TimeManager.pausable_real_time < _view_until:
-					return false
-				if rig.is_third_person():
-					rig.toggle_view()
 			return rig == null or rig.is_third_person() == (step == BeginnerSteps.VIEW)
 		BeginnerSteps.LURE_APPROACH:
 			return stage.lure_struck
@@ -793,8 +810,15 @@ func _is_done() -> bool:
 				_drawer_opened = true
 				return false
 			return _drawer_opened
+		BeginnerSteps.VISIT_SMITHY:
+			# Only the smithy can open here. Show its empty inventory before the sword arrives.
+			if not TownStallPanel.is_any_open(get_tree()):
+				_smithy_at = INF
+			elif _smithy_at == INF:
+				_smithy_at = TimeManager.pausable_real_time + ACTION_REST
+			return TimeManager.pausable_real_time >= _smithy_at
 		BeginnerSteps.SMITHY_DONE:
-			return TimeManager.pausable_real_time >= _smithy_done_at
+			return TimeManager.pausable_real_time >= _smithy_at
 		BeginnerSteps.WEAPON_ARRIVAL:
 			var cell := get_tree().get_first_node_in_group(WeaponSwapCell.GROUP) as WeaponSwapCell
 			return cell == null or not cell.is_card_shown()
@@ -873,6 +897,9 @@ func _is_done() -> bool:
 
 ## Sets a step up and tells the HUD. The flags it waits for start over here.
 func _go(next: StringName) -> void:
+	# Credit the lesson board independently. The opening still has just one checkpoint.
+	if practice.is_empty() and step == BeginnerSteps.CAST and _cast:
+		SaveManager.mark_lesson_done(&"skills")
 	# A cleared wave can skip directly to FREE. Only an actual exit completes the opening.
 	if step == BeginnerSteps.LEAVE_AGAIN and next == BeginnerSteps.FREE and not stage.town().in_town and practice.is_empty():
 		_mark_learned(BeginnerSteps.LESSON_BASICS)
@@ -900,11 +927,15 @@ func _go(next: StringName) -> void:
 			if selection != null:
 				selection.clear_selection()
 		BeginnerSteps.VIEW_BACK:
-			if practice == &"combat":
-				_view_until = TimeManager.pausable_real_time + 3.0
+			# Give the player a moment in chase view. Only their second toggle ends it.
+			_prompt_at = TimeManager.pausable_real_time + 2.0
 		BeginnerSteps.LURE_APPROACH:
 			stage.hold_gate(true)
 			stage.start_lure()
+		BeginnerSteps.LURE_CLEAR, BeginnerSteps.SUPPLY_REST:
+			_combat_resume_at = TimeManager.pausable_real_time + COMBAT_REST
+		BeginnerSteps.SUPPLY_FLIGHT:
+			_combat_resume_at = TimeManager.pausable_real_time + SUPPLY_FLIGHT_TIME
 		BeginnerSteps.COUNTDOWN:
 			# In combat practice the commander must be able to leave town after reviving.
 			stage.hold_gate(practice != &"combat")
@@ -944,7 +975,9 @@ func _go(next: StringName) -> void:
 		BeginnerSteps.DRINK:
 			_drunk = 0
 			stage.ready_to_drink()
-		BeginnerSteps.SHOP_SIEGE, BeginnerSteps.WATCH_SIEGE:
+		BeginnerSteps.WALL_DAMAGE, BeginnerSteps.PARTIAL_DAMAGE:
+			_play_wall_damage(data.siege_hp_left if step == BeginnerSteps.WALL_DAMAGE else 0.7)
+		BeginnerSteps.WATCH_SIEGE:
 			_play_siege()
 		BeginnerSteps.FULL_HP, BeginnerSteps.REPAIR_RESULT:
 			# In a run the player closes the shop themselves before the bar is highlighted.
@@ -1019,10 +1052,10 @@ func _go(next: StringName) -> void:
 			wave_manager.clock_held = true
 			stage.teach_swap(WeaponSwap.WAY_WHEEL)
 		BeginnerSteps.TAP_SWAP:
-			stage.teach_swap(WeaponSwap.WAY_TAP)
+			stage.teach_swap(WeaponSwap.WAY_PRESS if practice == &"combat" else WeaponSwap.WAY_TAP)
 		BeginnerSteps.WHEEL_DONE:
 			if practice == &"combat":
-				_quick_swap_at = TimeManager.pausable_real_time + 1.0
+				_combat_resume_at = TimeManager.pausable_real_time + ACTION_REST
 			else:
 				_play_swap_back()
 		BeginnerSteps.TAP_DONE:
@@ -1074,10 +1107,13 @@ func _play_swap_back() -> void:
 		_scene_over = true
 
 
+func _play_wall_damage(hp_left: float) -> void:
+	if await stage.show_wall_damage(hp_left):
+		_scene_over = true
+
+
 func _play_siege() -> void:
-	var demo := practice == &"trade"
-	var partial := practice == &"trade" and step == BeginnerSteps.WATCH_SIEGE
-	if await stage.play_siege(0.7 if partial else data.siege_hp_left, demo):
+	if await stage.play_siege(data.siege_hp_left):
 		_scene_over = true
 
 

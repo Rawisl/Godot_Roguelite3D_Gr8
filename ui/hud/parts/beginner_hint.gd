@@ -33,6 +33,7 @@ const KEYS := {
 	BeginnerSteps.WHEEL_SWAP: [[&"weapon_swap", &"beginner.key.hold_swap"]],
 	BeginnerSteps.TAP_SWAP: [[&"weapon_swap", &"beginner.key.tap_swap"]],
 	BeginnerSteps.LOOT_TOWN: [[&"interact", &"tutorial.key.enter"]],
+	BeginnerSteps.VISIT_SMITHY: [[&"interact", &"tutorial.key.smithy"]],
 	BeginnerSteps.SMITHY: [[&"tutorial.key.mouse", &"tutorial.key.repair_all"]],
 	BeginnerSteps.CARD_MORE: [[&"tutorial.key.mouse", &"tutorial.key.pick_card"]],
 	BeginnerSteps.SPEED_UP: [[&"tutorial.key.mouse", &"tutorial.key.speed"]],
@@ -74,15 +75,19 @@ func _refresh() -> void:
 
 
 func show_step(step: StringName) -> void:
-	visible = step not in [BeginnerSteps.OFF, BeginnerSteps.FREE, BeginnerSteps.DRINK_PAUSE, BeginnerSteps.LURE_APPROACH,
-			BeginnerSteps.SMITHY_DONE, BeginnerSteps.WEAPON_ARRIVAL]
-	if step == BeginnerSteps.VIEW_BACK and _run.practice == &"combat":
-		visible = false
+	# Keep the smithy window in place while the reward flies in and the repaired sword is shown.
+	var at_smithy := _run != null and _run.practice == &"trade" and step in [BeginnerSteps.WEAPON_ARRIVAL, BeginnerSteps.SMITHY_DONE]
+	visible = at_smithy or step not in [BeginnerSteps.OFF, BeginnerSteps.FREE, BeginnerSteps.DRINK_PAUSE,
+			BeginnerSteps.LURE_APPROACH, BeginnerSteps.LURE_CLEAR, BeginnerSteps.SUPPLY_FLIGHT,
+			BeginnerSteps.SUPPLY_REST, BeginnerSteps.WEAPON_ARRIVAL]
 	_clear_stalls.call_deferred()
 	if not visible:
 		return
 	_remind.visible = false
-	_action.text = tr(&"practice.swap.short") if step in [BeginnerSteps.SWAP_AGAIN, BeginnerSteps.SWAP_PICK] else action_text(step, _run)
+	if step in [BeginnerSteps.SWAP_AGAIN, BeginnerSteps.SWAP_PICK]:
+		_action.text = tr(&"practice.swap.short")
+	else:
+		_action.text = action_text(BeginnerSteps.SMITHY if at_smithy else step, _run)
 	var keys: Array = KEYS.get(step, [])
 	match step:
 		BeginnerSteps.BUY_SCROLL:
@@ -119,6 +124,9 @@ func show_step(step: StringName) -> void:
 
 func _process(_delta: float) -> void:
 	if _run != null:
+		if _run.step == BeginnerSteps.VISIT_SMITHY and _key_box.visible and TownStallPanel.is_any_open(get_tree()):
+			_key_box.hide()
+			reset_size.call_deferred()
 		var settled := not _run.prompt_pending() and not _run.battle_cry_spent()
 		_update_key_marks(visible and _key_box.visible and not TimeManager.is_paused and settled, false)
 	for panel in stall_panels:

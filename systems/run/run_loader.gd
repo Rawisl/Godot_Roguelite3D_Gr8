@@ -22,7 +22,8 @@ const PRACTICE := [&"trade", &"skills", &"combat", &"hazard"]
 
 
 static func practice_lock(id: StringName) -> StringName:
-	if id == &"combat" and not SaveManager.is_lesson_done(&"skills"):
+	# Either the practice chapter or the real opening covers the skill deck.
+	if id == &"combat" and not SaveManager.is_lesson_done(&"skills") and not beginner_done():
 		return &"practice.need_skill"
 	if id == &"hazard" and not SaveManager.has_seen_guide_page(HazardIntro.SEEN_KEY):
 		return &"practice.need_event"
