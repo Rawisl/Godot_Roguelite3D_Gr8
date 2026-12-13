@@ -348,6 +348,11 @@ func _gui_input(event: InputEvent) -> void:
 		&"interact":
 			_press_action(&"interact")
 		&"skill_1", &"skill_2", &"skill_3":
+			var held_commander := _commander()
+			if held_commander != null and held_commander.is_hazard_held():
+				# Waiting for the Hazard pillars: no aim, and the lift casts nothing.
+				_fingers.erase(event.index)
+				return
 			_aim_slot = SKILLS.find(action)
 			_aim_origin = get_global_transform().affine_inverse() * _skills.get_child(_aim_slot).get_global_rect().get_center()
 			_aim_drag = Vector2.ZERO

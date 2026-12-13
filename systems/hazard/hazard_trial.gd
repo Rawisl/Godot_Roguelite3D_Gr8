@@ -12,7 +12,7 @@ extends Node
 ## - The arena boss is taken off the arena (hidden, still, not a target). A copy of it fights in the
 ##   room with the same armor, core and phase, harder hits and faster swings.
 ## - The arena runs at hazard_arena_time_scale; the room, the commander and the UI at full speed.
-## - The room boss stands still while the room is being shown (the camera's crossing) and the
+## - The room boss and the commander stand still while the room is being shown (the camera's crossing) and the
 ##   pillars rise in their order; then PillarSequence fires its lasers until every pillar is
 ##   broken in order, and the boss fights.
 ## The room ends only when one of the two dies:
@@ -368,6 +368,9 @@ func enter() -> bool:
 	_move_commander_in(room)
 	_arena_boss.set_away_in_hazard(true)
 	_spawn_room_boss(room)
+	var state := _commander_state()
+	if state != null:
+		state.hold_face = _room_boss.global_position
 	TimeManager.set_arena_scale(GameConfig.hazard_arena_time_scale)
 	_intro = true
 	_spawn_pillars(room)
@@ -384,7 +387,7 @@ func start_fight() -> void:
 	if is_instance_valid(_pillars):
 		_pillars.start()
 	else:
-		_release_boss()
+		_end_intro_hold()
 
 
 func is_in_intro() -> bool:
@@ -395,9 +398,19 @@ func _on_crossing_finished() -> void:
 	start_fight()
 
 
-func _release_boss() -> void:
+## The pillars are up: the room boss and the commander are let go together.
+func _end_intro_hold() -> void:
 	if is_instance_valid(_room_boss):
 		_room_boss.set_hazard_hold(false)
+	var state := _commander_state()
+	if state != null:
+		state.set_hold(false)
+
+
+func _commander_state() -> HazardTrialState:
+	if not is_instance_valid(_commander):
+		return null
+	return _commander.get_node_or_null(^"HazardTrialState") as HazardTrialState
 
 
 func _spawn_room_boss(room: HazardRoom) -> void:
@@ -437,7 +450,7 @@ func _spawn_pillars(room: HazardRoom) -> void:
 	_pillars.name = "Pillars"
 	add_child(_pillars)
 	_pillars.setup(room.get_enemy_spawns(), _room_boss, _commander, _wave_rng(_wave, "hazard_pillars"))
-	_pillars.risen.connect(_release_boss)
+	_pillars.risen.connect(_end_intro_hold)
 
 
 func _move_commander_in(room: HazardRoom) -> void:
@@ -545,10 +558,9 @@ func _finish(result: StringName) -> void:
 	_clear_room()
 	TimeManager.set_arena_scale(1.0)
 	_move_commander_out()
-	if is_instance_valid(_commander):
-		var state := _commander.get_node_or_null(^"HazardTrialState") as HazardTrialState
-		if state != null:
-			state.restore_outside()
+	var state := _commander_state()
+	if state != null:
+		state.restore_outside()
 	var arena_boss := _arena_boss
 	_arena_boss = null
 	if is_instance_valid(arena_boss):

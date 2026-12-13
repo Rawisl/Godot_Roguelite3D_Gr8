@@ -24,11 +24,29 @@ class StandInCommander extends CharacterBody3D:
 	var iframe := false
 	var falls := 0
 	var town_state: TownState
+	var town_supplies: TownSupplies
+	var is_dodging := false
+	var _knockback_velocity := Vector3.ZERO
+	var _knockback_decay := 0.0
+	var _pull_velocity := Vector3.ZERO
+	var _pull_decay := 0.0
+	var hazard_trial_state := HazardTrialState.new()
 
 	func _init() -> void:
 		health.max_hp = 200
 		add_child(health)
+		hazard_trial_state.name = "HazardTrialState"
+		add_child(hazard_trial_state)
 		add_to_group(&"commander")
+
+	func _end_dodge() -> void:
+		is_dodging = false
+
+	func _interrupt_attack() -> void:
+		pass
+
+	func _interrupt_skill() -> void:
+		pass
 
 	func take_damage(info: DamageInfo) -> void:
 		health.take_damage(info)
@@ -326,8 +344,12 @@ func test_intro() -> void:
 	assert_true(trial.is_in_intro() and room_boss.hazard_hold and seq.charging_order == 0 and sunk,
 		"Until the room is shown the boss holds, the pillars wait under the floor and nothing charges")
 	assert_true(room_boss.global_position.distance_to(start_pos) < 0.05, "The held boss does not move")
+	var state: HazardTrialState = _commander.hazard_trial_state
+	assert_true(state.is_held(), "The commander is held with the boss from the fall")
+	assert_true(state.hold_face.is_equal_approx(room_boss.global_position), "The held commander turns to the room boss")
 	EventBus.hazard_trial_crossing_finished.emit()
 	assert_true(not trial.is_in_intro() and seq.rising and room_boss.hazard_hold, "The room shown, the pillars rise and the boss still waits")
+	assert_true(state.is_held(), "The commander still waits while the pillars rise")
 	var first_up := -1.0
 	var last_up := -1.0
 	var elapsed := 0.0
@@ -341,6 +363,7 @@ func test_intro() -> void:
 	assert_true(first_up >= 0.0 and last_up > first_up, "Pillar 1 is up before the last one: they rise in order")
 	assert_true(not seq.rising and seq.charging_order == 1 and not room_boss.hazard_hold,
 		"Once every pillar is up the first charges and the boss fights")
+	assert_true(not state.is_held(), "The commander is let go together with the boss")
 	_end_room_by_boss_death()
 	await get_tree().process_frame
 
