@@ -32,6 +32,7 @@ const TRANSITIONS := {
 const TUTORIAL_DONE := &"TUTORIAL_DONE"
 
 const PAUSE_MENU_SCENE := preload("res://ui/screens/pause_menu.tscn")
+const RUN_OUTRO := "res://ui/screens/run_outro.tscn"
 const SETTINGS_PATH := "user://settings.cfg"
 const SETTINGS_SECTION := "settings"
 
@@ -121,7 +122,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if current != AppState.RUN or not event.is_action_pressed(&"pause"):
+	if current != AppState.RUN or _in_outro() or not event.is_action_pressed(&"pause"):
 		return
 	# Reached only when no dialog, panel or selection used Esc first.
 	if _pause_menu == null:
@@ -132,7 +133,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _notification(what: int) -> void:
 	# Regaining focus does not resume: the player closes the pause menu.
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and current == AppState.RUN and _pause_menu == null:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and current == AppState.RUN and _pause_menu == null and not _in_outro():
 		open_pause()
 	elif what == NOTIFICATION_WM_CLOSE_REQUEST and _settings_dirty:
 		# A window change still waiting for Keep counts as no answer, so it is not saved.
@@ -227,16 +228,27 @@ func _get_run_state() -> RunState:
 func _on_run_ended(end_type: StringName, summary: Dictionary) -> void:
 	last_run_end_type = end_type
 	last_run_summary = summary
+	var has_summary := not bool(summary.get("training", false)) and not bool(summary.get("tutorial", false))
 	var battlefield := get_tree().current_scene
 	var fortress := battlefield.find_child("Fortress", true, false) as Node3D if battlefield else null
-	var play_defeat_outro := end_type == &"FORTRESS_DESTROYED" and current == AppState.RUN and fortress != null
-	if play_defeat_outro:
+	# An abandoned run leaves the town to the enemy, so the fortress falls there as well.
+	var fortress_falls := fortress != null and (has_summary or end_type == &"FORTRESS_DESTROYED")
+	if current == AppState.RUN and battlefield != null and (fortress_falls or has_summary):
 		TimeManager.reset_time_scale()
 		TimeManager.request_pause(TimeManager.REASON_DEFEAT_OUTRO)
-		var outro := preload("res://ui/screens/defeat_outro.gd").new()
-		battlefield.add_child(outro)
-		await outro.play(fortress)
-		if get_tree().current_scene != battlefield or current != AppState.RUN:
+		# Abandon is pressed in the pause menu, which would stay over the outro.
+		resume()
+		ScreenManager.close_all_dialogs()
+		if fortress_falls:
+			var fall := preload("res://ui/screens/defeat_outro.gd").new()
+			fall.ends_black = not has_summary
+			battlefield.add_child(fall)
+			await fall.play(fortress)
+		if has_summary and _still_in(battlefield):
+			var outro := (load(RUN_OUTRO) as PackedScene).instantiate() as RunOutro
+			battlefield.add_child(outro)
+			await outro.play()
+		if not _still_in(battlefield):
 			return
 	if bool(summary.get("training", false)):
 		change_state(AppState.MAIN_MENU)
@@ -244,7 +256,16 @@ func _on_run_ended(end_type: StringName, summary: Dictionary) -> void:
 	if bool(summary.get("tutorial", false)):
 		_end_tutorial_run(end_type)
 		return
-	change_state(AppState.RUN_END, null, play_defeat_outro)
+	change_state(AppState.RUN_END, null, _in_outro())
+
+
+## False once the run was left while its outro played.
+func _still_in(battlefield: Node) -> bool:
+	return is_instance_valid(battlefield) and get_tree().current_scene == battlefield and current == AppState.RUN
+
+
+func _in_outro() -> bool:
+	return TimeManager.has_pause_reason(TimeManager.REASON_DEFEAT_OUTRO)
 
 ## A tutorial lesson leaves no result: however it ends (finished, skipped, lost, left from the pause
 ## menu) the game goes back to the menu, which opens on the lesson board.

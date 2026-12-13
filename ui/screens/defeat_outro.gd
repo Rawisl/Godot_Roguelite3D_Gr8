@@ -1,8 +1,11 @@
 extends CanvasLayer
-## Plays on the frozen battlefield before leaving for the run summary.
+## The fortress falls on the frozen battlefield. RunOutro follows it before the run summary.
 const CAMERA_TRAVEL_SECONDS := 3.0
 const COLLAPSE_SECONDS := 1.35
 const BLACK_AT_COLLAPSE_DEPTH := 0.9
+
+## Whether the fall ends in black, for a run that leaves from here without a RunOutro.
+var ends_black := true
 
 func play(fortress: Node3D) -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -22,6 +25,8 @@ func play(fortress: Node3D) -> void:
 		camera = _travel_to_fortress(fortress, travel)
 		await travel.finished
 	if reduced_motion or not is_instance_valid(fortress):
+		if not ends_black:
+			return
 		var fade := create_tween().set_ignore_time_scale(true)
 		fade.tween_property(dim, "color:a", 1.0, COLLAPSE_SECONDS)
 		await fade.finished
@@ -73,7 +78,8 @@ func play(fortress: Node3D) -> void:
 	var fall := create_tween().set_ignore_time_scale(true).set_parallel()
 	# The fortress uses cubic ease-in, so depth is the cube of elapsed progress.
 	var fade_duration := COLLAPSE_SECONDS * pow(BLACK_AT_COLLAPSE_DEPTH, 1.0 / 3.0)
-	fall.tween_property(dim, "color:a", 1.0, fade_duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if ends_black:
+		fall.tween_property(dim, "color:a", 1.0, fade_duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	fall.tween_property(fortress, "position:y", fortress.position.y - 10.0, COLLAPSE_SECONDS).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	if camera and shake > 0.0:
 		fall.tween_method(_shake.bind(camera, rest, shake), 0.0, 1.0, COLLAPSE_SECONDS)

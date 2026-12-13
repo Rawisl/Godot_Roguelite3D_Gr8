@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://b4dhp2nhbm367"]
+
+[ext_resource type="Shader" uid="uid://cr2myf8uvi7jh" path="res://art/shaders/run_outro.gdshader" id="1_shader"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/closed = 0.0
+shader_parameter/light = 0.0
+shader_parameter/blur = 5.0
+shader_parameter/rest = 0.035
+shader_parameter/lit = 0.16
+shader_parameter/light_color = Color(0.949, 0.757, 0.306, 1)
+shader_parameter/haze = 0.045
+shader_parameter/reach = Vector2(0.62, 0.26)

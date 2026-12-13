@@ -840,7 +840,8 @@ Bóng người là một màu phẳng cho mỗi phe, có chút sáng từ trên 
 | film_figure | `#F7FAFF`, viền `#CFE8FF` | Người dẫn đường ở cuối, quầng sáng quanh người | `art/shaders/intro_film_shadow.gdshader` (`glow_body`, `glow_rim`), `art/materials/intro_film_glow.tres` |
 | film_soul | `#FFF7D9` → `#FF9940` | Đốm lửa linh hồn | `art/materials/intro_film_flame.tres` |
 | film_spirit | `#FF9440`, viền `#FFCF82` | Cáo hóa hình từ lửa | `art/materials/intro_film_spirit.tres` |
-| film_ink, film_gold | `#D9D6CB`, `#F2C14E` | Đồng hồ và dãy số; số 0 cuối | `intro_film_overlay.gd` (`ink`, `gold`), `art/materials/intro_film_clock*.tres` |
+| film_ink, film_gold | `#D9D6CB`, `#F2C14E` | Đồng hồ và dãy số; số 0 cuối và các chữ số vừa đổi khi hết trận | `levels/intro_film/loop_number.gd` (`ink`, `gold`), dùng chung cho `ui/screens/run_outro.tscn`, `art/materials/intro_film_clock*.tres` |
+| run_outro_light | `#F2C14E` | Ánh sáng của dãy số trên nền đen khi hết trận | `art/materials/run_outro.tres` (`light_color`, `haze`, `lit`; độ tối: `rest`) |
 | film_farewell | `#FF3B30` | Ba chữ của lời chào | `intro_film_overlay.gd` (`farewell_red`) |
 | film_portal | `#AD6E30` → `#FFDB9E`, tâm `#FFFAED` | Cổng ra và ánh sáng trên đất | `art/materials/intro_film_portal.tres`, `intro_film_ground.tres` (`portal_light`) |
 | film_ground | `#0E0F14` | Mặt đất tối, vòng gợn sóng | `art/materials/intro_film_ground.tres` |
