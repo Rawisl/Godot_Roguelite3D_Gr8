@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://d6ywc2qs7r6e"]
+
+[ext_resource type="Shader" path="res://art/shaders/intro_film_eyes.gdshader" id="1_shader"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/opening = null
+shader_parameter/blur = null
+shader_parameter/light = null

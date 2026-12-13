@@ -825,3 +825,22 @@ Tông tím than của pháp sư, không dùng đỏ cảnh báo của boss cũ (
 | --- | --- | --- | --- |
 | beginner_guide | `#12DEFF` | Mũi tên chỉ đường, mũi tên ở nút mua và vòng tròn chỗ đứng sửa thành; tương phản với nền cát | `beginner_pointer.gd` (`guide_color`), `art/materials/beginner_mark.tres` |
 | beginner_light | `#FFC83D`, nền tối 74% | Viền sáng quanh mục cần bấm, phần còn lại tối đi | `beginner_light.gdshader` (`line_color`, `dim`) |
+
+## Phim mở đầu
+
+Bóng người là một màu phẳng cho mỗi phe, có chút sáng từ trên xuống và viền sáng. Đỏ ở đây là quân địch trong phim, không phải cảnh báo.
+
+| Tên | Hex | Dùng cho | Chỗ chỉnh |
+| --- | --- | --- | --- |
+| film_people | `#DFE8FF` | Bố mẹ, trẻ con, dân làng | `levels/intro_film/intro_film.gd` (`people_color`) |
+| film_enemy | `#FF1A14` | Quân địch và boss | `intro_film.gd` (`enemy_color`) |
+| film_guard | `#35D862` | Vệ binh đỡ kiếm Kỵ binh | `intro_film.gd` (`guard_color`) |
+| film_family | `#A7ABB3` | Hai mẹ con | `intro_film.gd` (`family_color`) |
+| film_foxes | `#D8581C` → `#FF9A3A` | Bóng Cáo của các vòng trước | `intro_film.gd` (`fox_colors`) |
+| film_figure | `#F7FAFF`, viền `#CFE8FF` | Người dẫn đường ở cuối, quầng sáng quanh người | `art/shaders/intro_film_shadow.gdshader` (`glow_body`, `glow_rim`), `art/materials/intro_film_glow.tres` |
+| film_soul | `#FFF7D9` → `#FF9940` | Đốm lửa linh hồn | `art/materials/intro_film_flame.tres` |
+| film_spirit | `#FF9440`, viền `#FFCF82` | Cáo hóa hình từ lửa | `art/materials/intro_film_spirit.tres` |
+| film_ink, film_gold | `#D9D6CB`, `#F2C14E` | Đồng hồ và dãy số; số 0 cuối | `intro_film_overlay.gd` (`ink`, `gold`), `art/materials/intro_film_clock*.tres` |
+| film_farewell | `#FF3B30` | Ba chữ của lời chào | `intro_film_overlay.gd` (`farewell_red`) |
+| film_portal | `#AD6E30` → `#FFDB9E`, tâm `#FFFAED` | Cổng ra và ánh sáng trên đất | `art/materials/intro_film_portal.tres`, `intro_film_ground.tres` (`portal_light`) |
+| film_ground | `#0E0F14` | Mặt đất tối, vòng gợn sóng | `art/materials/intro_film_ground.tres` |

@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://c5mn76e5wom3p"]
+
+[ext_resource type="Shader" path="res://art/shaders/intro_film_ground.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/ground = null
+shader_parameter/speck = null
+shader_parameter/ring_color = null
+shader_parameter/fire = null
+shader_parameter/ring_speed = null
+shader_parameter/soul = null
+shader_parameter/soul_glow = null
+shader_parameter/ring_origins = null
+shader_parameter/ring_ages = null
+shader_parameter/portal_light = null
+shader_parameter/portal = null

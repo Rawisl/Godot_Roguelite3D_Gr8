@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bacayqwa517vk"]
+
+[ext_resource type="Shader" path="res://art/shaders/intro_film_shadow.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/tint = null
+shader_parameter/base_light = null
+shader_parameter/top_light = null
+shader_parameter/rim_light = null
+shader_parameter/ripple_origin = null
+shader_parameter/ripple_radius = null
+shader_parameter/front_glow = null
+shader_parameter/presence = null
+shader_parameter/glitch = null
+shader_parameter/film_time = null
+shader_parameter/glowing = null
+shader_parameter/glow_body = null
+shader_parameter/glow_rim = null

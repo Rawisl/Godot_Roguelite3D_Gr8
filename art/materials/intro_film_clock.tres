@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://s7log31hek0a"]
+
+[ext_resource type="Shader" path="res://art/shaders/intro_film_clock.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/intro_film/clock_face.png" id="2_face"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/face = ExtResource("2_face")
+shader_parameter/ink = null
+shader_parameter/opacity = null
+shader_parameter/hour_turn = null
+shader_parameter/minute_turn = null

@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://rto3j6d5xdhg"]
+
+[ext_resource type="Shader" path="res://art/shaders/intro_film_heart.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 6
+shader = ExtResource("1_shader")
+shader_parameter/low = null
+shader_parameter/high = null
+shader_parameter/strength = null
+shader_parameter/film_time = null

@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://c8gjwljm5qu8f"]
+
+[ext_resource type="Shader" path="res://art/shaders/intro_film_flame.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 6
+shader = ExtResource("1_shader")
+shader_parameter/core = null
+shader_parameter/edge = null
+shader_parameter/halo_color = null
+shader_parameter/strength = null
+shader_parameter/film_time = null

@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://du8cbm8w4hmg2"]
+
+[ext_resource type="Shader" path="res://art/shaders/intro_film_portal.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/deep = null
+shader_parameter/warm = null
+shader_parameter/heart = null
+shader_parameter/rim_color = null
+shader_parameter/halo_color = null
+shader_parameter/margin = null
+shader_parameter/open = null
+shader_parameter/film_time = null
