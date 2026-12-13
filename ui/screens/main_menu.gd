@@ -2,7 +2,6 @@ extends MarginContainer
 
 const MOBILE_LAYOUT := preload("res://ui/mobile/menu_layout.tres")
 const LOGIN_SCENE := preload("res://ui/screens/login.tscn")
-const INTRO_FILM := "res://levels/intro_film/intro_film.tscn"
 const CREDITS_SCENE := preload("res://ui/screens/credits.tscn")
 const ROOM_SCRIPT := preload("res://levels/menu_room/menu_room.gd")
 const TEXT_BUTTON := preload("res://levels/menu_room/menu_room_text_button.gd")
@@ -245,12 +244,7 @@ func _start_run(quiet := false) -> void:
 		_room.leave()
 	await _room.left_room
 	_skip_hint.hide()
-	var filmed := RunLoader.wants_intro_film()
-	if filmed:
-		await _play_intro_film()
-		await ScreenManager.wait_for_load(GameState.run_load_status)
-	else:
-		await ScreenManager.wait_for_arena_load(GameState.run_load_status)
+	await ScreenManager.wait_for_arena_load(GameState.run_load_status)
 	var scene := GameState.take_warmed_run()
 	if scene == null:
 		await ScreenManager.hide_arena_loading()
@@ -258,24 +252,7 @@ func _start_run(quiet := false) -> void:
 		ScreenManager.show_notice(&"loading.failed.title", &"loading.failed.body")
 		return
 	RunLoader.hand_over(RunLoader.build_player_config())
-	GameState.change_state(GameState.AppState.RUN, scene, filmed)
-
-## The film of a new account, in place of the loading card: the run goes on loading behind it. It
-## leaves the screen black, and IntroFilmWaking keeps it so until the run stands.
-func _play_intro_film() -> void:
-	var film := (load(INTRO_FILM) as PackedScene).instantiate() as IntroFilm
-	_starting_run = false
-	AudioManager.play_music(null)
-	# The spinner may be up since the fox looked back.
-	ScreenManager.hide_loading()
-	add_child(film)
-	film.play()
-	# The film takes place in the same world, so the room has to go. The menu is not needed again.
-	_room.queue_free()
-	hide()
-	await film.finished
-	get_tree().root.add_child(IntroFilmWaking.create(film.skipped))
-	film.queue_free()
+	GameState.change_state(GameState.AppState.RUN, scene)
 
 ## The menu fades out while the room camera glides to the bar, then the shop opens. instant skips
 ## the fade and the glide: the screen opens straight on the shop.

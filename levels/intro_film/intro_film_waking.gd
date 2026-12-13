@@ -1,19 +1,19 @@
 class_name IntroFilmWaking
 extends CanvasLayer
-## The end of the intro film: the player opens the eyes inside the first run. It lives under the root,
-## so it stays black from the last picture of the film until the run stands, then opens twice a
-## little and the third time for good, each time sharper. The run waits meanwhile.
+## The end of the intro film: the player opens the eyes in the main menu. It lives under the root, so
+## it stays black from the last picture of the film until the menu is there, then opens twice a
+## little and the third time for good, each time sharper. The menu takes no input meanwhile.
 
 signal finished
 
-## When the lids move, in seconds after the run is there: [opens from, open at, closes from, shut at, how far].
+## When the lids move, in seconds after the menu is there: [opens from, open at, closes from, shut at, how far].
 const BLINKS: Array[Array] = [[0.2, 1.5, 1.8, 3.0, 0.22], [3.5, 5.0, 5.5, 7.0, 0.46]]
 const OPEN_FROM := 7.6
 const OPEN_AT := 11.4
 const SHARP_AT := 12.2
 ## What a skipped film leaves: straight to the last opening, faster.
 const SHORT_FROM := 7.2
-## Over the HUD, under the pause menu and the screen fades.
+## Over the menu, under notices and the screen fades.
 const LAYER := 40
 
 const MATERIAL := preload("res://art/materials/intro_film_eyes.tres")
@@ -41,15 +41,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	if _waiting:
-		# The run is there once it is the screen and the change has faded in.
-		if GameState.current != GameState.AppState.RUN:
-			return
-		TimeManager.request_pause(TimeManager.REASON_INTRO_FILM)
-		_waiting = ScreenManager.is_fading()
+		_waiting = GameState.current != GameState.AppState.MAIN_MENU or ScreenManager.is_fading()
 		return
-	if TimeManager.has_pause_reason(TimeManager.REASON_USER):
-		return
-	if GameState.current != GameState.AppState.RUN:
+	if GameState.current != GameState.AppState.MAIN_MENU:
 		_end()
 		return
 	var before := time
@@ -62,8 +56,10 @@ func _process(delta: float) -> void:
 		_end()
 
 
-func _exit_tree() -> void:
-	TimeManager.release_pause(TimeManager.REASON_INTRO_FILM)
+func _input(_event: InputEvent) -> void:
+	# A notice over the menu can still be answered.
+	if not ScreenManager.has_dialog():
+		get_viewport().set_input_as_handled()
 
 
 ## How far the lids are apart, 0 to 1.

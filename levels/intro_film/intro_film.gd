@@ -1,6 +1,6 @@
 class_name IntroFilm
 extends Node3D
-## The film a new player sees before the first run: a soul walks through the dark past the people of
+## The film a new player sees before the main menu, once: a soul walks through the dark past the people of
 ## the quarter, the army that comes for them, and the foxes of earlier loops, to the way out into its
 ## own loop. show_at() draws any moment of it from IntroFilmTimeline; playing is only calling it with
 ## the time that has passed.
@@ -14,7 +14,7 @@ const SKIP_HOLD := 1.0
 const SKIP_FADE := 0.4
 ## How long the word about skipping stays after a press.
 const SKIP_HINT := 2.5
-## Seconds the light of the menu takes to go out at the start.
+## Seconds the colour of the boot screen takes to go out at the start.
 const ARRIVAL := 0.8
 
 const Timeline := preload("res://levels/intro_film/intro_film_timeline.gd")

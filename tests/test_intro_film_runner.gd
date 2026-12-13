@@ -1,6 +1,7 @@
 extends Node
 ## Automated test runner for the intro film: its timeline (the number, the way the soul goes, the
-## clock, the steps), who gets to see it, skipping, sounds, less flashing, and waking up in the run.
+## clock, the steps), who gets to see it, skipping, sounds, less flashing, and the lids. The way from
+## Boot through the film to the menu is in test_run_recovery_boot_runner.
 
 const Timeline := preload("res://levels/intro_film/intro_film_timeline.gd")
 const FILM := preload("res://levels/intro_film/intro_film.tscn")
@@ -112,18 +113,19 @@ func _test_who_sees_it() -> void:
 	var flags := SaveManager.get_section(SaveManager.FLAGS)
 	flags.erase("guide_seen")
 	flags["beginner_done"] = false
-	SaveManager.get_section(SaveManager.PROFILE).erase("best_by_start")
-	RunLoader.lesson = &""
-	RunLoader.start_training = false
-	_check(RunLoader.wants_intro_film(), "a new account gets the film")
-	RunLoader.lesson = &"basics"
-	_check(not RunLoader.wants_intro_film(), "a lesson does not")
-	RunLoader.lesson = &""
-	RunLoader.start_training = true
-	_check(not RunLoader.wants_intro_film(), "nor does the training room")
-	RunLoader.start_training = false
+	var profile := SaveManager.get_section(SaveManager.PROFILE)
+	profile.erase("best_by_start")
+	var stats: Dictionary = profile.get_or_add("stats", {})
+	stats["total_runs"] = 0
+	_check(RunLoader.wants_intro_film(), "a new player gets the film")
+	stats["total_runs"] = 1
+	_check(not RunLoader.wants_intro_film(), "one who has played a run does not")
+	stats["total_runs"] = 0
+	SaveManager.get_section(&"run_flag")["run_in_progress"] = true
+	_check(not RunLoader.wants_intro_film(), "nor one whose first run was cut short")
+	SaveManager.get_section(&"run_flag")["run_in_progress"] = false
 	flags["beginner_done"] = true
-	_check(not RunLoader.wants_intro_film(), "nor an account past the beginner run")
+	_check(not RunLoader.wants_intro_film(), "nor one past the beginner run")
 	flags["beginner_done"] = false
 	SaveManager.mark_guide_page_seen(IntroFilm.SEEN_KEY)
 	_check(not RunLoader.wants_intro_film(), "nor one that has seen it")

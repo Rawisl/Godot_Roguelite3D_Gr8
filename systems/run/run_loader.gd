@@ -70,9 +70,12 @@ static func beginner_done() -> bool:
 	return best is Dictionary and int((best as Dictionary).get("1", 0)) >= beginner_data().last_wave
 
 
-## True when the next run is an account's beginner run and it has not seen the film before it.
+## True for a player who has never played: no run behind them, none cut short, and the film not seen.
 static func wants_intro_film() -> bool:
-	return not start_training and not wants_tutorial() and not beginner_done() and not IntroFilm.is_seen()
+	if IntroFilm.is_seen() or beginner_done() or bool(SaveManager.get_section(&"run_flag").get("run_in_progress", false)):
+		return false
+	var stats: Variant = SaveManager.get_section(SaveManager.PROFILE).get("stats", {})
+	return not (stats is Dictionary and int((stats as Dictionary).get("total_runs", 0)) > 0)
 
 
 static func beginner_data() -> BeginnerData:

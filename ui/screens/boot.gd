@@ -3,7 +3,8 @@ extends Control
 ## The bar runs through four status lines, each with its own time and share of the bar, standing
 ## still between them. On the Web build the page has shown the first two and part of the shading
 ## line already, so Boot carries on from the page's bar on the shading line. MainMenu comes once
-## the bar is full and the warm-up is done, through a cut instead of a fade.
+## the bar is full and the warm-up is done, through a cut instead of a fade. A new player sees the
+## intro film in between and wakes up in the menu.
 
 ## Value the bar starts at where there is no web page bar to carry on from (desktop builds), so
 ## the bar runs the whole way there.
@@ -22,6 +23,7 @@ extends Control
 const STEPS: Array[StringName] = [&"boot.status.loading", &"boot.status.compiling",
 		&"boot.status.shading", &"boot.status.post_processing"]
 const SHADING_STEP := 2
+const INTRO_FILM := "res://levels/intro_film/intro_film.tscn"
 const WEB_FIRST_STEP := SHADING_STEP
 
 ## The bar moves towards _fill_target at _fill_speed (units per second of capped frame time).
@@ -46,10 +48,23 @@ func _ready() -> void:
 		await _warm_up_desktop()
 	while _bar.value < _bar.max_value:
 		await get_tree().process_frame
+	if RunLoader.wants_intro_film():
+		await _play_intro_film()
 	# Right before the screen change: the recovery notice then waits for the change instead of being closed by it.
 	SaveManager.recover_interrupted_run()
 	ScreenManager.cut_next_change()
 	GameState.change_state(GameState.AppState.MAIN_MENU)
+
+
+## The film leaves the screen black, and IntroFilmWaking keeps it so until the menu is there.
+func _play_intro_film() -> void:
+	var film := (load(INTRO_FILM) as PackedScene).instantiate() as IntroFilm
+	add_child(film)
+	# This screen would be drawn over the film.
+	hide()
+	film.play()
+	await film.finished
+	get_tree().root.add_child(IntroFilmWaking.create(film.skipped))
 
 
 ## The page showed loading and compiling and stopped on the shading line; Boot goes on from there.

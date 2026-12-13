@@ -5,6 +5,7 @@ extends Node
 ## - no notice appears when no run was left in progress
 ## - Boot cuts to the main menu: no fade and no loading spinner in between, and the cut is used up
 ## - the boot bar shows at start_percent, then fills over fill_seconds, and the menu waits for it
+## - a new player sees the intro film between the bar and the menu, once, and wakes up in the menu
 ## Writes only under user://test_save_recovery/, the real save is put back afterwards.
 
 const TEST_DIR := "user://test_save_recovery"
@@ -41,6 +42,7 @@ func _ready() -> void:
 	await test_boot_shows_notice_after_fade()
 	await test_boot_without_flag_no_notice()
 	await test_boot_bar_fills_before_menu()
+	await test_new_player_wakes_in_the_menu()
 
 	EventBus.run_recovered.disconnect(_on_run_recovered)
 	ScreenManager.close_all_dialogs()
@@ -103,6 +105,8 @@ func test_boot_without_flag_no_notice() -> void:
 	_clear_test_dir()
 	SaveManager.set_repository(LocalSaveRepository.new(TEST_PATH))
 	SaveManager.load_save()
+	# An empty save is a new player's: without this the intro film would come first.
+	SaveManager.mark_guide_page_seen(IntroFilm.SEEN_KEY)
 	_recovered = 0
 	_start_boot()
 	var reached := await _wait_main_menu()
@@ -175,6 +179,7 @@ func test_boot_bar_fills_before_menu() -> void:
 	_clear_test_dir()
 	SaveManager.set_repository(LocalSaveRepository.new(TEST_PATH))
 	SaveManager.load_save()
+	SaveManager.mark_guide_page_seen(IntroFilm.SEEN_KEY)
 	var fill := 1.0
 	var boot := _start_boot(fill)
 	var bar := boot.get_node("%ProgressBar") as ProgressBar
@@ -207,6 +212,55 @@ func test_boot_bar_fills_before_menu() -> void:
 	assert_true(is_equal_approx(start_value, start_percent) and is_equal_approx(start_percent, 0.0), "boot bar starts at 0 outside the web build")
 	assert_true(boot_time >= fill - 0.05, "menu waits for fill_seconds")
 	assert_true(not fade_during_boot and not _fade_seen, "no fade after the bar")
+
+
+func test_new_player_wakes_in_the_menu() -> void:
+	print("\n[CASE] test_new_player_wakes_in_the_menu")
+	ScreenManager.close_all_dialogs()
+	await get_tree().process_frame
+	GameState.current = GameState.AppState.BOOT
+	SaveManager._recovery_checked = false
+	_clear_test_dir()
+	SaveManager.set_repository(LocalSaveRepository.new(TEST_PATH))
+	SaveManager.load_save()
+	var boot := _start_boot()
+	var film: IntroFilm = null
+	for i in 600:
+		await get_tree().process_frame
+		var found := boot.find_children("*", "IntroFilm", true, false)
+		if not found.is_empty() and (found[0] as IntroFilm).playing:
+			film = found[0]
+			break
+	assert_true(film != null and GameState.current == GameState.AppState.BOOT, "the film plays before the menu")
+	if film == null:
+		return
+	assert_true(not (boot as Control).visible, "the boot screen is out of its way")
+	film.show_at(IntroFilm.Timeline.DARK - 0.05)
+	assert_true(await _wait_main_menu(), "the menu comes after the film")
+	var waking := _waking()
+	assert_true(waking != null and IntroFilmWaking.opening(waking.time) < 0.05, "the eyes are still shut when the menu is there")
+	if waking != null:
+		var press := InputEventKey.new()
+		press.keycode = KEY_ENTER
+		press.pressed = true
+		Input.parse_input_event(press)
+		for i in 3:
+			await get_tree().process_frame
+		assert_true(not get_tree().current_scene.get("_leaving_menu"), "the menu takes no input behind the lids")
+		waking.time = IntroFilmWaking.SHARP_AT - 0.05
+		for i in 60:
+			await get_tree().process_frame
+			if _waking() == null:
+				break
+		assert_true(_waking() == null, "the lids go once the eyes are open")
+	assert_true(not RunLoader.wants_intro_film(), "the film does not come again")
+
+
+func _waking() -> IntroFilmWaking:
+	for node in get_tree().root.get_children():
+		if node is IntroFilmWaking and not node.is_queued_for_deletion():
+			return node
+	return null
 
 
 func _disk(section: StringName) -> Dictionary:
