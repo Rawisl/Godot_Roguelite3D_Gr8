@@ -9,4 +9,5 @@ scene_folders = PackedStringArray("res://entities", "res://art/vfx", "res://syst
 shader_folders = PackedStringArray("res://art", "res://systems", "res://levels", "res://entities", "res://ui")
 ui_scenes = PackedStringArray("res://ui/screens/encyclopedia.tscn")
 preload_folders = PackedStringArray("res://art", "res://audio", "res://contents", "res://data", "res://entities", "res://levels", "res://systems", "res://ui")
+skipped_paths = PackedStringArray("res://art/intro_film/", "res://art/materials/intro_film_", "res://art/shaders/intro_film_", "res://levels/intro_film/")
 code_built_scripts = PackedStringArray("res://entities/hazard/stun_stars.gd", "res://entities/hazard/hazard_pillar.gd")

@@ -105,6 +105,8 @@ func test_empty_list() -> void:
 
 func test_web_list_finds_the_run() -> void:
 	var found := ShaderWarmup.collect(WEB_LIST)
+	_check(not (found["materials"] + found["canvas"]).any(func(m: Material) -> bool: return m is ShaderMaterial and (m as ShaderMaterial).shader.resource_path.contains("intro_film")),
+			"web_list: the shaders of the intro film, seen once, stay out")
 	_check(found["meshes"].size() > 50, "web_list_finds_the_run: %d meshes from the scenes" % found["meshes"].size())
 	var shaders := []
 	var all_spatial := true
@@ -354,6 +356,8 @@ func test_preload_paths() -> void:
 			"preload_paths: the game's list reaches entities, screens and sounds (%d files)" % web.size())
 	_check(not web.any(func(p: String) -> bool: return p.begins_with("res://tests/") or p.begins_with("res://tools/")),
 			"preload_paths: tests and tools stay out")
+	_check(not web.any(func(p: String) -> bool: return p.contains("intro_film")),
+			"preload_paths: the intro film, seen once, stays out")
 	_check(not web.any(func(p: String) -> bool: return p.get_extension().to_lower() in ["fbx", "gltf", "glb", "obj"]),
 			"preload_paths: model files come only with the scenes that use them")
 

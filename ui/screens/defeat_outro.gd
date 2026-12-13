@@ -1,8 +1,13 @@
 extends CanvasLayer
-## Plays on the frozen battlefield before leaving for the run summary.
+## The fortress falls on the frozen battlefield. RunOutro follows it before the run summary.
 const CAMERA_TRAVEL_SECONDS := 3.0
 const COLLAPSE_SECONDS := 1.35
 const BLACK_AT_COLLAPSE_DEPTH := 0.9
+## Metres everything sinks.
+const FALL_DEPTH := 10.0
+
+## Whether the fall ends in black, for a run that leaves from here without a RunOutro.
+var ends_black := true
 
 func play(fortress: Node3D) -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -11,6 +16,9 @@ func play(fortress: Node3D) -> void:
 	for node in battlefield.find_children("*", "CanvasLayer", true, false):
 		if node != self:
 			(node as CanvasLayer).hide()
+	# It keeps running while paused and would fade the fortress for a commander standing behind it.
+	for manager in battlefield.find_children("*", "OcclusionManager", true, false):
+		(manager as OcclusionManager).enabled = false
 	var dim := ColorRect.new()
 	add_child(dim)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -22,6 +30,8 @@ func play(fortress: Node3D) -> void:
 		camera = _travel_to_fortress(fortress, travel)
 		await travel.finished
 	if reduced_motion or not is_instance_valid(fortress):
+		if not ends_black:
+			return
 		var fade := create_tween().set_ignore_time_scale(true)
 		fade.tween_property(dim, "color:a", 1.0, COLLAPSE_SECONDS)
 		await fade.finished
@@ -73,14 +83,29 @@ func play(fortress: Node3D) -> void:
 	var fall := create_tween().set_ignore_time_scale(true).set_parallel()
 	# The fortress uses cubic ease-in, so depth is the cube of elapsed progress.
 	var fade_duration := COLLAPSE_SECONDS * pow(BLACK_AT_COLLAPSE_DEPTH, 1.0 / 3.0)
-	fall.tween_property(dim, "color:a", 1.0, fade_duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	fall.tween_property(fortress, "position:y", fortress.position.y - 10.0, COLLAPSE_SECONDS).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	if ends_black:
+		fall.tween_property(dim, "color:a", 1.0, fade_duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	for part in _falling_parts(fortress):
+		fall.tween_property(part, "position:y", part.position.y - FALL_DEPTH, COLLAPSE_SECONDS).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	if camera and shake > 0.0:
 		fall.tween_method(_shake.bind(camera, rest, shake), 0.0, 1.0, COLLAPSE_SECONDS)
 	await fall.finished
 	if is_instance_valid(camera):
 		camera.h_offset = rest.x
 		camera.v_offset = rest.y
+
+
+## The fortress, and what stands on its wall without being part of it: the wall slots with their
+## towers, and the masonry blocks under them.
+func _falling_parts(fortress: Node3D) -> Array[Node3D]:
+	var parts: Array[Node3D] = [fortress]
+	for node in get_tree().get_nodes_in_group(&"slot"):
+		var slot := node as Slot
+		if slot != null and slot.zone == Enums.SlotZone.WALL:
+			parts.append(slot)
+	for node in get_tree().get_nodes_in_group(&"wall_slot_plinths"):
+		parts.append(node as Node3D)
+	return parts
 
 
 func _shake(progress: float, camera: Camera3D, rest: Vector2, strength: float) -> void:

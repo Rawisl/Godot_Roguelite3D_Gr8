@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://bjd8jlb2j3fpe"]
+
+[ext_resource type="Script" uid="uid://dabl50378ncnw" path="res://tools/intro_film/bake_cast.gd" id="1_bake"]
+
+[node name="BakeCast" type="Node3D" unique_id=895574633]
+script = ExtResource("1_bake")

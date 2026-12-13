@@ -18,6 +18,15 @@ extends Resource
 @export var ui_scenes: PackedStringArray = []
 ## Folders RunPreload loads in full from boot on, besides the ones above.
 @export var preload_folders: PackedStringArray = []
+## Beginnings of paths left out of every folder above: what only a new player sees once warms itself up.
+@export var skipped_paths: PackedStringArray = []
 ## Scripts of nodes that build their meshes and materials in _ready() with nothing else: the
 ## warm-up makes one out of the tree, runs _ready() and draws what it built.
 @export var code_built_scripts: PackedStringArray = []
+
+
+func skips(path: String) -> bool:
+	for start in skipped_paths:
+		if path.begins_with(start):
+			return true
+	return false

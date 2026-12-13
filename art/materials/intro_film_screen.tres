@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://guo5vhw7wgqn"]
+
+[ext_resource type="Shader" path="res://art/shaders/intro_film_screen.gdshader" id="1_shader"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/glitch = null
+shader_parameter/window = null
+shader_parameter/blur = null
+shader_parameter/shade = null
+shader_parameter/dim = null
+shader_parameter/film_time = null

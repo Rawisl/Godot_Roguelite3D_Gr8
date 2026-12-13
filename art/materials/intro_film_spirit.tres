@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://2tkdwo1k7awe"]
+
+[ext_resource type="Shader" path="res://art/shaders/intro_film_spirit.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 5
+shader = ExtResource("1_shader")
+shader_parameter/ember = null
+shader_parameter/outline = null
+shader_parameter/presence = null
+shader_parameter/film_time = null

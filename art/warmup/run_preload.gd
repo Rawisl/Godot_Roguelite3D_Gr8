@@ -75,7 +75,9 @@ static func paths_of(warm_list: ShaderWarmupList, folders := true) -> Array:
 	if folders:
 		swept = Array(warm_list.preload_folders) + Array(warm_list.scene_folders) + Array(warm_list.shader_folders)
 	for folder in swept:
-		found.append_array(ShaderWarmup._files_in(folder, EXTENSIONS))
+		for path: String in ShaderWarmup._files_in(folder, EXTENSIONS):
+			if not warm_list.skips(path):
+				found.append(path)
 	for path: String in found:
 		if not seen.has(path):
 			seen[path] = true
