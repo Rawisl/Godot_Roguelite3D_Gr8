@@ -8,6 +8,7 @@ extends Node
 ## - its death removes its summons without reward and is the real win: run_victory, PREP, then wave 31
 ## - a Fortress falling with it loses; an empty hidden_boss_id keeps the old flow; no weapon drop
 ## - the boss bar reads stage II, the intro knows the Necromancer
+## - on an endless boss wave that rolls it: escorts, no countdown, no Hazard Trial, summons, boss reward
 
 class MemorySaveRepository extends SaveRepository:
 	var stored: Dictionary = {}
@@ -68,6 +69,7 @@ func _ready() -> void:
 	await test_h11_boss_intro_knows_necromancer()
 	await test_h12_boss_bar_calm_after_hiding()
 	await test_h13_glitch_waits_for_a_pause()
+	await test_h14_endless_boss_wave()
 
 	GameConfig.wave_cycle_enabled = cycle_was
 	SaveManager.set_repository(real_repo)
@@ -256,6 +258,48 @@ func test_h13_glitch_waits_for_a_pause() -> void:
 	get_tree().paused = false
 	await get_tree().create_timer(0.4).timeout
 	assert_true(not is_instance_valid(glitch), "H13 then it runs out")
+
+
+func test_h14_endless_boss_wave() -> void:
+	await _setup()
+	_wm.hidden_wave = WaveManager.HiddenWave.DONE
+	_rs.victory_reached = true
+	_rs.waves_cleared = 34
+	while not _wm.is_hidden_boss_wave(35):
+		_wm.run_seed += 1
+	_rs.wave_index = 35
+	var hazard := _wm.find_children("*", "HazardTrial", true, false)[0] as HazardTrial
+	_wm.start_prep()
+	hazard.set_pity(Vector2(GameConfig.hazard_event_max_misses, 0.0))
+	_wm.start_combat()
+	hazard.roll_event(35)
+	assert_true(hazard.event_wave != 35 and is_equal_approx(hazard.get_pity().x, GameConfig.hazard_event_max_misses),
+			"H14 no Hazard event, and the wave does not count as missed")
+	assert_true(_wm._boss_escorts_needed > 0, "H14 the wave keeps its escorts")
+	_wm.spawn_queue.clear()
+	_wm._spawn_waves.clear()
+	_wm._release_pending_boss()
+	_end_intro()
+	await get_tree().process_frame
+	assert_true(_necromancers().size() == 1, "H14 the Necromancer is the boss of wave 35")
+	var boss := _necromancers()[0] as Necromancer
+	var data := boss.data as BossData
+	assert_true(boss.health.max_hp == data.get_scaled_core_hp(_wm.get_wave_mults(35).x * _wm.boss_hp_scale(35)),
+			"H14 with the wave's health (%d)" % boss.health.max_hp)
+	assert_true(hazard._watched_boss == null and hazard.forced_entry_refusal() == HazardTrial.REASON_NO_EVENT, "H14 the Hazard Trial leaves it alone")
+	var timer: Node = _wm.get("_boss_timer")
+	boss.health.hp -= 1
+	EventBus.boss_hp_changed.emit(0, boss.health.hp, &"EXPOSED")
+	assert_true(not bool(timer.get("running")), "H14 no Enrage countdown once it is hurt")
+	EventBus.boss_summon_requested.emit([&"grunt"] as Array[StringName], [Vector3(10, 0, 0)] as Array[Vector3])
+	assert_true(_summons().size() == 1, "H14 its summons come out")
+	var victories := _victories
+	await _kill_necromancer(boss)
+	assert_true(_wm._boss_defeated_this_wave and _victories == victories, "H14 its death is a boss kill, not another victory")
+	var left := _summons().size()
+	EventBus.boss_summon_requested.emit([&"grunt"] as Array[StringName], [Vector3(10, 0, 0)] as Array[Vector3])
+	assert_true(_summons().size() == left, "H14 nothing is summoned once it fell")
+	await _teardown()
 #endregion
 
 

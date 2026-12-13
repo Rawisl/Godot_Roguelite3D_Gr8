@@ -14,7 +14,7 @@ extends Node3D
 ## finds the commander outside an iframe takes hazard_laser_damage_pct of max HP.
 ##
 ## Pillars break with one cut each, but only in order; a cut out of order breaks nothing. When the
-## last one breaks the boss loses hazard_pillars_boss_hp_pct of its max HP and is stunned for
+## last one breaks the boss loses hazard_pillars_boss_hp_pct of its HP left and is stunned for
 ## hazard_pillars_boss_stun seconds. The pillars do not come back in the same fight.
 
 signal cleared
@@ -259,7 +259,7 @@ func _finish() -> void:
 	done = true
 	charging_order = 0
 	if is_instance_valid(_boss) and not _boss.is_dead:
-		_boss.lose_max_hp_share(GameConfig.hazard_pillars_boss_hp_pct)
+		_boss.lose_current_hp_share(GameConfig.hazard_pillars_boss_hp_pct)
 		if not _boss.is_dead:
 			_boss.apply_hazard_stun(GameConfig.hazard_pillars_boss_stun)
 	EventBus.hazard_pillars_cleared.emit()

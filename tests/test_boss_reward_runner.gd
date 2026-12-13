@@ -2,7 +2,7 @@ extends Node
 
 ## Automated test runner for the boss reward:
 ## - boss gold from the reward table, shown and paid the frame the boss dies
-## - boss prestige paid when the boss dies, both halved when the boss died after Enrage
+## - boss prestige paid when the boss dies, both times enrage_reward_mult when the boss died after Enrage
 ## - boss killed as the last unit of the wave still counts (Emergency repair charge, gold)
 
 const GRUNT_SCENE: PackedScene = preload("res://entities/enemy/grunt.tscn")
@@ -56,7 +56,7 @@ func _ready() -> void:
 	await test_boss_gold_from_table_at_clear()
 	await test_boss_popup_without_wallet_change()
 	await test_boss_gold_ignores_commander_flag()
-	await test_enraged_boss_halves_gold_and_prestige()
+	await test_enraged_boss_gold_and_prestige()
 	await test_boss_prestige_at_clear()
 	await test_escort_reward_normal_after_enrage()
 	await test_enrage_flag_resets_next_boss_wave()
@@ -260,8 +260,8 @@ func test_boss_gold_ignores_commander_flag() -> void:
 	await _free_after_nav_setup([bulwark])
 
 
-func test_enraged_boss_halves_gold_and_prestige() -> void:
-	print("\n[CASE] test_enraged_boss_halves_gold_and_prestige")
+func test_enraged_boss_gold_and_prestige() -> void:
+	print("\n[CASE] test_enraged_boss_gold_and_prestige")
 	_reset_logs()
 	var gold_mgr: GoldManager = await _new_gold_manager()
 	var wm := _new_wave_manager(BOSS_WAVE)
@@ -270,9 +270,9 @@ func test_enraged_boss_halves_gold_and_prestige() -> void:
 	await _kill_boss_in_prep()
 	var escort := _escort_gold(wm)
 	_end_wave(wm)
-	assert_true(_deltas.size() == 1 and _deltas[0] == _enraged_boss_gold(BOSS_WAVE), "Shown boss gold is cut by the Enrage multiplier")
-	assert_true(gold_mgr.gold - start == _enraged_boss_gold(BOSS_WAVE) + escort, "Wallet gains the cut boss gold")
-	assert_true(wm._prestige_pending == _enraged_boss_prestige() + PrestigeCalc.wave_clear_prestige(BOSS_WAVE), "Boss prestige is cut by the Enrage multiplier and rounded down")
+	assert_true(_deltas.size() == 1 and _deltas[0] == _enraged_boss_gold(BOSS_WAVE), "Shown boss gold follows the Enrage multiplier")
+	assert_true(gold_mgr.gold - start == _enraged_boss_gold(BOSS_WAVE) + escort, "Wallet gains that boss gold")
+	assert_true(wm._prestige_pending == _enraged_boss_prestige() + PrestigeCalc.wave_clear_prestige(BOSS_WAVE), "Boss prestige follows the Enrage multiplier, rounded down")
 	print("  [INFO] enraged boss gold %d, prestige %d" % [_enraged_boss_gold(BOSS_WAVE), _enraged_boss_prestige()])
 	wm.free()
 	gold_mgr.free()
@@ -537,8 +537,8 @@ func test_boss_reward_past_table() -> void:
 		mult = snappedf(WaveRewardTable.gold_mult_at_points(wave, GameConfig.gold_wave_points, GameConfig.gold_mult_points), WaveRewardTable.SNAP_STEP)
 	var formula: float = float(GameConfig.boss_gold_base) * mult
 	assert_true(is_equal_approx(GameConfig.wave_rewards.get_boss_gold(wave), formula), "Past the last row the boss gold follows the gold points or the growth formula")
-	assert_true(gold_mgr.gold - start - escort == _enraged_boss_gold(wave), "Boss gold past the table is cut by Enrage")
-	assert_true(wm._prestige_pending == _enraged_boss_prestige() + PrestigeCalc.wave_clear_prestige(wave), "Boss prestige past the table is the same cut value")
+	assert_true(gold_mgr.gold - start - escort == _enraged_boss_gold(wave), "Boss gold past the table follows the Enrage multiplier")
+	assert_true(wm._prestige_pending == _enraged_boss_prestige() + PrestigeCalc.wave_clear_prestige(wave), "Boss prestige past the table follows it too")
 	wm.free()
 	gold_mgr.free()
 

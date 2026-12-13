@@ -138,6 +138,14 @@ func roll_event(wave: int) -> void:
 	_pull_hp_ratio = 0.0
 	if not wave_manager.is_boss_wave(wave):
 		return
+	# The hidden boss has no room copy: no event, and the wave does not count as missed.
+	if wave_manager.is_hidden_boss_wave(wave):
+		event_wave = 0
+		_rolled_wave = wave
+		_rolled_chance = 0.0
+		_rolled_on = false
+		EventBus.hazard_event_rolled.emit(wave, false)
+		return
 	var certain := _misses >= GameConfig.hazard_event_max_misses
 	var chance := event_chance()
 	var on := certain or wave == guided_wave or event_roll(wave, chance)
@@ -193,7 +201,8 @@ func force_event(wave: int) -> void:
 ## Cheat panel: why the pair cannot be pulled in right now, ignoring the roll, hits and range.
 ## Only a boss wave whose boss is on the field (BOSS_COMBAT) can be pulled in.
 func forced_entry_refusal() -> StringName:
-	if wave_manager == null or not wave_manager.is_boss_wave():
+	if wave_manager == null or not wave_manager.is_boss_wave() \
+			or wave_manager.is_hidden_boss_wave(wave_manager.current_wave):
 		return REASON_NO_EVENT
 	var was := _forced
 	_forced = true
@@ -226,7 +235,7 @@ func _wave_rng(wave: int, stream: String) -> RandomNumberGenerator:
 
 func _on_boss_spawned() -> void:
 	_unwatch_boss()
-	if _hidden_fight:
+	if _hidden_fight or (wave_manager != null and wave_manager.is_hidden_boss_wave(wave_manager.current_wave)):
 		return
 	var boss := _wave_boss()
 	if boss == null:
