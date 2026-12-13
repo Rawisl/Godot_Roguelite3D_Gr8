@@ -51,6 +51,7 @@ a little under -12 rather than distort).
 | `boss_stomp_windup.wav` | Placeholder made for this project | Team | - | - |
 | `565954__algoto__monster-cry.wav` | Monster Cry (boss enrage cue) | Algoto | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [freesound.org/s/565954](https://freesound.org/s/565954/) |
 | `wave_deck_draw.wav` | Wave deck draw: a riffle of cards and a soft rising shimmer, made with `tools/audio/wave_deck_sound.py` | Team | - | - |
+| `film_*.wav` (11 files) | Placeholders for the intro film and the end of a run, AI-generated for this project | Team | - | - |
 
 ## Skill sounds (`audio/sfx/skills/`)
 
