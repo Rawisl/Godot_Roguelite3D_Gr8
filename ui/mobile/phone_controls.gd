@@ -337,7 +337,7 @@ func _gui_input(event: InputEvent) -> void:
 	if action.is_empty() or _fingers.values().has(action) or TimeManager.is_paused or ScreenManager.has_dialog():
 		return
 	accept_event()
-	if action in SKILLS and _aim_slot >= 0:
+	if action in SKILLS and (_aim_slot >= 0 or BeginnerRun.holds(get_tree(), action)):
 		return
 	_fingers[event.index] = action
 	match action:
@@ -410,7 +410,7 @@ func _input(event: InputEvent) -> void:
 		elif action in SKILLS:
 			var commander := _commander()
 			var spot: Variant = _aim_spot()
-			if not event.canceled and not _cancel_skill and commander != null and spot != null:
+			if not event.canceled and not _cancel_skill and commander != null and spot != null and not BeginnerRun.holds(get_tree(), action):
 				commander.cast_phone_skill(_aim_slot, spot)
 			_end_aim()
 		elif action == &"weapon_swap" and is_instance_valid(_swap):

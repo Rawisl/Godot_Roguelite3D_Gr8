@@ -229,6 +229,19 @@ func freeze_fight() -> void:
 	freeze_enemies()
 
 
+## Keep skill press, aim and release working while the character and its animations stand still.
+func freeze_for_skill() -> void:
+	# The zone has ended. Do not freeze its fade-out over the aiming marker.
+	var zone := commander().get_node_or_null(^"BattleCryZone") as BattleCryZone
+	if zone != null:
+		zone.hide()
+	freeze_fight()
+	var reader := commander().get(&"_cmd_input") as CommanderInput
+	reader.clear_held()
+	_stop_node(reader)
+	reader.process_mode = Node.PROCESS_MODE_PAUSABLE
+
+
 ## Stops the wave and the towers; the commander goes on.
 func freeze_enemies() -> void:
 	_stop_node(wave_manager)
@@ -332,6 +345,8 @@ func play_spawn_view(wave: int, glide: float) -> bool:
 	if zone == null or rig == null:
 		return true
 	var take := _take
+	if wave == 1 and rig.is_third_person_chosen():
+		rig.toggle_view()
 	rig.show_spot(zone.global_position, 1.0, GLIDE_OUT)
 	if not await _wait(GLIDE_OUT + SPAWN_REST, take):
 		return false
@@ -344,9 +359,18 @@ func play_card_rise() -> bool:
 	return await _wait(data.card_rise_time, _take)
 
 
-## Give the player a moment to read after the quick swap.
+## Leaves the new weapon in hand, with a moment to read. False when cleared meanwhile.
 func play_weapon_shown() -> bool:
 	return await _wait(data.swap_back_time, _take)
+
+
+## Leaves the new weapon in hand for a moment, then puts the base sword back. False when cleared
+## meanwhile.
+func play_swap_back() -> bool:
+	if not await _wait(data.swap_back_time, _take):
+		return false
+	run_state.reset_weapon_change()
+	return true
 
 
 ## The way to change weapons that works, empty for both; the change is ready when it is taught.
@@ -356,6 +380,7 @@ func teach_swap(way: StringName) -> void:
 		return
 	swap.only_way = way
 	if way == WeaponSwap.WAY_TAP:
+		# The run has already switched back. Combat practice leaves the new sword in hand.
 		run_state.clear_weapon_swap_cooldown()
 	elif way == WeaponSwap.WAY_WHEEL:
 		run_state.reset_weapon_change()

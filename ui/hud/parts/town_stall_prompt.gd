@@ -137,7 +137,8 @@ func _process(delta: float) -> void:
 		var target := area.get_stall_point(guide.market_target())
 		if target != null and not TownMarkers.on_screen(camera, target.global_position):
 			_arrow.point_at(guide.stage.commander().global_position, target.global_position, camera, delta)
-	else:
+	elif guide == null or not guide.guides_to_shop():
+		# BeginnerPointer already leads to the shop during guided purchases.
 		_lead_to_market(area, camera, delta)
 
 

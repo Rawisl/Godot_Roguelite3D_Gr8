@@ -23,8 +23,8 @@ var potions: int = 0
 var scrolls: int = 0
 ## One full repair per wave; the next wave start opens it again.
 var repair_used: bool = false
-## The first guided purchase and the market replay teach how to activate the kit.
-var guided_kit := false
+## Only the market replay carries a repair kit to the staged attack.
+var practice_kit := false
 var kit_ready := false
 ## Game seconds of the scroll cast still to run, 0 when not casting.
 var cast_left: float = 0.0
@@ -55,8 +55,6 @@ func reset() -> void:
 	potions = 0
 	scrolls = 0
 	repair_used = false
-	guided_kit = false
-	kit_ready = false
 	_changed()
 
 
@@ -85,14 +83,14 @@ func block_reason(item: StringName) -> StringName:
 		var fortress := _fortress()
 		if fortress != null and fortress.is_destroyed():
 			return BLOCK_UNAVAILABLE
-		if not guided_kit and not _has_damage():
+		if not practice_kit and not _has_damage():
 			return BLOCK_NOTHING
 	if not gold.can_afford(price(item)):
 		return BLOCK_NO_GOLD
 	return BLOCK_NONE
 
 
-## A guided purchase waits for the player to use the kit. Other purchases repair immediately.
+## Pays and hands over the item. The full repair is done at once.
 func buy(item: StringName) -> bool:
 	if not ITEMS.has(item) or block_reason(item) != BLOCK_NONE:
 		return false
@@ -105,7 +103,7 @@ func buy(item: StringName) -> bool:
 			scrolls += 1
 		FULL_REPAIR:
 			repair_used = true
-			if guided_kit:
+			if practice_kit:
 				kit_ready = true
 			else:
 				_repair_everything()
@@ -113,7 +111,7 @@ func buy(item: StringName) -> bool:
 	return true
 
 
-func use_guided_kit() -> void:
+func use_practice_kit() -> void:
 	if kit_ready:
 		kit_ready = false
 		_repair_everything()
@@ -145,7 +143,7 @@ func _repair_everything() -> void:
 
 #region Use
 func use_potion() -> bool:
-	if BeginnerRun.holds(get_tree(), ACTION_POTION):
+	if practice_kit and BeginnerRun.holds(get_tree(), ACTION_POTION):
 		return false
 	var health: HealthComponent = _commander.health
 	if potions <= 0 or not _can_use() or health.hp >= health.max_hp:

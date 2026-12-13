@@ -84,7 +84,8 @@ func show_step(step: StringName) -> void:
 	var keys: Array = KEYS.get(step, [])
 	match step:
 		BeginnerSteps.BUY_SCROLL:
-			keys = [[&"tutorial.key.mouse", &"tutorial.key.buy"]]
+			if _run.practice == &"trade":
+				keys = [[&"tutorial.key.mouse", &"tutorial.key.buy"]]
 		BeginnerSteps.SECOND_DRINK:
 			keys = KEYS[BeginnerSteps.DRINK]
 		BeginnerSteps.USE_KIT:
@@ -92,9 +93,15 @@ func show_step(step: StringName) -> void:
 		BeginnerSteps.LURE_WAIT:
 			keys = KEYS[BeginnerSteps.MOVE]
 		BeginnerSteps.COUNTDOWN:
-			keys = KEYS[BeginnerSteps.CALL_WAVE]
+			if _run.practice == &"combat":
+				keys = KEYS[BeginnerSteps.CALL_WAVE]
+			elif _run.practice.is_empty():
+				var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
+				if rig != null and rig.corridor_chase != null:
+					keys = KEYS[BeginnerSteps.VIEW]
 		BeginnerSteps.WAIT_ENEMY:
-			keys = [[&"tutorial.key.mouse", &"tutorial.key.attack"]]
+			if _run.practice == &"combat":
+				keys = [[&"tutorial.key.mouse", &"tutorial.key.attack"]]
 	_key_mark_start = -INF
 	_ringed_caps.clear()
 	var chips := _keys.get_children()
@@ -118,42 +125,47 @@ func _process(_delta: float) -> void:
 			_clear_stall(panel)
 
 
-const SHARED_MESSAGES := {
-	BeginnerSteps.WHEEL_SWAP: "wheel",
-	BeginnerSteps.TAP_SWAP: "quick_swap",
-	BeginnerSteps.COUNTDOWN: "early",
-	BeginnerSteps.SWAP_AGAIN: "swap",
-	BeginnerSteps.SWAP_PICK: "swap",
-	BeginnerSteps.CAST: "cast",
-}
-
-
-static func _message_step(step: StringName) -> StringName:
-	if step == BeginnerSteps.WAIT_ENEMY:
-		return BeginnerSteps.ATTACK
-	if step == BeginnerSteps.TAUNT:
-		return BeginnerSteps.LURE
-	return step
-
-
-static func action_text(step: StringName, _guide: BeginnerRun) -> String:
-	step = _message_step(step)
-	if SHARED_MESSAGES.has(step):
-		return TranslationServer.translate("practice.%s.title" % SHARED_MESSAGES[step])
-	if step in [BeginnerSteps.BUY_POTIONS, BeginnerSteps.DRINK, BeginnerSteps.READ_SCROLL, BeginnerSteps.CARD_MORE]:
+static func action_text(step: StringName, run: BeginnerRun) -> String:
+	if step == BeginnerSteps.SWAP_PICK and run.practice.is_empty():
+		return TranslationServer.translate(&"practice.swap.title")
+	if step in [BeginnerSteps.WHEEL_SWAP, BeginnerSteps.TAP_SWAP]:
+		return TranslationServer.translate(&"practice.wheel.title" if step == BeginnerSteps.WHEEL_SWAP else &"practice.quick_swap.title")
+	if run.practice == &"combat" and step == BeginnerSteps.COUNTDOWN:
+		return TranslationServer.translate(&"practice.early.title")
+	if run.practice == &"combat" and step == BeginnerSteps.WAIT_ENEMY:
+		step = BeginnerSteps.ATTACK
+	if step == BeginnerSteps.SWAP_AGAIN and run.practice == &"skills":
+		return TranslationServer.translate(&"practice.swap.title")
+	if step == BeginnerSteps.CAST and run.practice == &"skills":
+		return TranslationServer.translate(&"practice.cast.title")
+	if not run.practice.is_empty() and step in [BeginnerSteps.BUY_POTIONS, BeginnerSteps.DRINK, BeginnerSteps.READ_SCROLL, BeginnerSteps.CARD_MORE]:
 		return TranslationServer.translate("practice.%s.action" % step)
 	return TranslationServer.translate("beginner.%s.action" % step)
 
 
-static func where_text(step: StringName, _guide: BeginnerRun) -> String:
-	step = _message_step(step)
-	if SHARED_MESSAGES.has(step):
-		return TranslationServer.translate(("practice.%s.phone" if PhoneInput.enabled else "practice.%s.body") % SHARED_MESSAGES[step])
-	if step == BeginnerSteps.FULL_REPAIR:
+static func where_text(step: StringName, run: BeginnerRun) -> String:
+	if step == BeginnerSteps.SWAP_PICK and run.practice.is_empty():
+		return TranslationServer.translate(&"practice.swap.phone" if PhoneInput.enabled else &"practice.swap.body")
+	if step in [BeginnerSteps.WHEEL_SWAP, BeginnerSteps.TAP_SWAP]:
+		if PhoneInput.enabled and run.practice.is_empty() and step == BeginnerSteps.TAP_SWAP:
+			return TranslationServer.translate(&"phone.beginner.tap_swap")
+		var prefix := "practice.wheel" if step == BeginnerSteps.WHEEL_SWAP else "practice.quick_swap"
+		return TranslationServer.translate(prefix + (".phone" if PhoneInput.enabled else ".body"))
+	if run.practice == &"combat" and step == BeginnerSteps.COUNTDOWN:
+		return TranslationServer.translate(&"practice.early.phone" if PhoneInput.enabled else &"practice.early.body")
+	if run.practice == &"combat" and step == BeginnerSteps.WAIT_ENEMY:
+		step = BeginnerSteps.ATTACK
+	if run.practice == &"skills":
+		if step == BeginnerSteps.SWAP_AGAIN:
+			return TranslationServer.translate(&"practice.swap.phone" if PhoneInput.enabled else &"practice.swap.body")
+		if step == BeginnerSteps.CAST:
+			return TranslationServer.translate(&"practice.cast.phone" if PhoneInput.enabled else &"practice.cast.body")
+	if run.practice == &"trade" and step == BeginnerSteps.FULL_REPAIR:
 		return TranslationServer.translate(&"practice.kit.phone" if PhoneInput.enabled else &"practice.kit.buy")
-	if PhoneInput.enabled and step == BeginnerSteps.BUY_SCROLL:
-		return TranslationServer.translate(&"practice.buy_scroll.phone")
-	if step in [BeginnerSteps.DASH, BeginnerSteps.ATTACK, BeginnerSteps.BUY_POTIONS, BeginnerSteps.DRINK,
-			BeginnerSteps.READ_SCROLL, BeginnerSteps.SMITHY, BeginnerSteps.CARD_MORE]:
-		return TranslationServer.translate(("practice.%s.phone" if PhoneInput.enabled else "practice.%s.where") % step)
+	if not run.practice.is_empty():
+		if PhoneInput.enabled and step == BeginnerSteps.BUY_SCROLL:
+			return TranslationServer.translate(&"practice.buy_scroll.phone")
+		if step in [BeginnerSteps.DASH, BeginnerSteps.ATTACK, BeginnerSteps.BUY_POTIONS, BeginnerSteps.DRINK,
+				BeginnerSteps.READ_SCROLL, BeginnerSteps.SMITHY, BeginnerSteps.CARD_MORE]:
+			return TranslationServer.translate(("practice.%s.phone" if PhoneInput.enabled else "practice.%s.where") % step)
 	return TranslationServer.translate(("phone.beginner.%s" if PhoneInput.enabled else "beginner.%s.where") % step)
