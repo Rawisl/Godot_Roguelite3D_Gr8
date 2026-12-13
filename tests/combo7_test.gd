@@ -30,7 +30,6 @@ func _ready() -> void:
 	_ap.add_animation_library(&"", COMBO_ANIMATIONS)
 	_ap.animation_finished.connect(_on_finished)
 	var trail := TRAIL.new()
-	trail.model = MODEL
 	trail.player = _ap
 	trail.fox = fox
 	add_child(trail)

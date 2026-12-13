@@ -39,8 +39,11 @@ uniform sampler2D grass_map : source_color, filter_linear_mipmap_anisotropic, re
 uniform sampler2D grass_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D cobble_map : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D cobble_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec4 dirt_mean : source_color = vec4(0.3961, 0.3294, 0.2039, 1.0);
 uniform float dirt_tile = 6.0;
+uniform vec4 grass_mean : source_color = vec4(0.4471, 0.3804, 0.1373, 1.0);
 uniform float grass_tile = 6.0;
+uniform vec4 cobble_mean : source_color = vec4(0.5725, 0.5451, 0.4980, 1.0);
 uniform float cobble_tile = 3.0;
 // How strongly the texture's shade marks the painted colour (0 none), and how much of its hue shows.
 uniform float detail_strength : hint_range(0.0, 1.5) = 0.45;
@@ -171,18 +174,16 @@ struct Detail {
 	vec3 normal;
 };
 
-Detail sample_detail(sampler2D map, sampler2D nmap, vec2 point, float tile, vec2 view_shift) {
+Detail sample_detail(sampler2D map, sampler2D nmap, vec2 point, float tile, vec2 view_shift, vec2 dx, vec2 dy, vec3 mean) {
 	vec2 uv = point / tile;
-	float h = texture(map, uv).a;
+	float h = textureGrad(map, uv, dx / tile, dy / tile).a;
 	uv += view_shift * (h - 0.5) / tile;
-	vec4 c = texture(map, uv);
-	// The texture's average colour, from its smallest mip.
-	vec3 mean = max(textureLod(map, vec2(0.5), 10.0).rgb, vec3(0.02));
+	vec4 c = textureGrad(map, uv, dx / tile, dy / tile);
 	Detail d;
 	vec3 tinted = c.rgb / mean;
 	float lum = dot(c.rgb, vec3(0.299, 0.587, 0.114)) / max(dot(mean, vec3(0.299, 0.587, 0.114)), 0.02);
 	d.shade = mix(vec3(lum), tinted, color_amount);
-	d.normal = texture(nmap, uv).rgb;
+	d.normal = textureGrad(nmap, uv, dx / tile, dy / tile).rgb;
 	return d;
 }
 
@@ -265,17 +266,19 @@ void fragment() {
 	float strength = 0.0;
 	vec3 bump = vec3(0.0);
 	float total = 0.0;
+	vec2 dx = dFdx(point);
+	vec2 dy = dFdy(point);
 	float keep = 1.0 - no_detail;
 	if (w_dirt * keep > 0.01) {
-		Detail d = sample_detail(dirt_map, dirt_normal, point, dirt_tile, view_shift);
+		Detail d = sample_detail(dirt_map, dirt_normal, point, dirt_tile, view_shift, dx, dy, max(dirt_mean.rgb, vec3(0.02)));
 		shade += d.shade * w_dirt; bump += d.normal * w_dirt; total += w_dirt; strength += dirt_strength * w_dirt;
 	}
 	if (w_grass * keep > 0.01) {
-		Detail d = sample_detail(grass_map, grass_normal, point, grass_tile, view_shift);
+		Detail d = sample_detail(grass_map, grass_normal, point, grass_tile, view_shift, dx, dy, max(grass_mean.rgb, vec3(0.02)));
 		shade += d.shade * w_grass; bump += d.normal * w_grass; total += w_grass; strength += grass_strength * w_grass;
 	}
 	if (w_cobble * keep > 0.01) {
-		Detail d = sample_detail(cobble_map, cobble_normal, point, cobble_tile, view_shift);
+		Detail d = sample_detail(cobble_map, cobble_normal, point, cobble_tile, view_shift, dx, dy, max(cobble_mean.rgb, vec3(0.02)));
 		shade += d.shade * w_cobble; bump += d.normal * w_cobble; total += w_cobble; strength += cobble_strength * w_cobble;
 	}
 	if (total > 0.0) {

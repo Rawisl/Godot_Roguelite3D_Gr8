@@ -63,7 +63,7 @@ const SECTIONS: Array[Dictionary] = [
 			{"name": "Flying Saucer fly-by_CCW3505", "by": "CCW3505 (freesound.org)", "licence": CC0, "source": ["audio/sfx/skills"]},
 			{"name": "sfx_thunder blast", "by": "bajko (freesound.org)", "licence": CC0, "source": ["audio/sfx/skills"]},
 			{"name": "Stingers and Stabs 004", "by": "OverlookHotelRecords (freesound.org)", "licence": CC0, "source": ["audio/sfx/skills"]},
-			{"name": "spray.mp3", "by": "BernzSed (freesound.org/s/53413/)", "licence": CC0, "source": ["audio/sfx/53413__bernzsed__spray.mp3"]},
+			{"name": "spray.mp3", "by": "BernzSed (freesound.org/s/53413/)", "licence": CC0, "source": ["audio/sfx"]},
 		],
 	},
 	{
@@ -73,7 +73,7 @@ const SECTIONS: Array[Dictionary] = [
 			{"name": "KayKit Character Pack: Skeletons", "by": "Kay Lousberg (www.kaylousberg.com)", "licence": CC0, "source": ["contents/assets/characters/enemy and boss"]},
 			{"name": "KayKit: Character Animations", "by": "Kay Lousberg (www.kaylousberg.com)", "licence": CC0, "source": ["contents/assets/characters/additional animations"]},
 			{"name": "Ground textures: brown_mud_leaves_01, aerial_grass_rock, cobblestone_floor_08", "by": "Poly Haven (polyhaven.com)", "licence": CC0, "url": "https://polyhaven.com", "source": ["levels/arena_blockout/textures"]},
-			{"name": "credits.item.towers_env", "by": "CraftPix (craftpix.net)", "licence": "CraftPix File License", "url": "https://craftpix.net/file-licenses/", "source": ["contents/assets/towers", "contents/assets/fortress", "contents/assets/environment/bush", "contents/assets/environment/stone"]},
+			{"name": "credits.item.towers_env", "by": "CraftPix (craftpix.net)", "licence": "CraftPix File License", "url": "https://craftpix.net/file-licenses/", "source": ["contents/assets/towers", "contents/assets/house", "contents/assets/fortress", "contents/assets/environment/bush", "contents/assets/environment/stone"]},
 			{"name": "credits.item.ai_models", "by": "credits.by.team_ai"},
 			{"name": "credits.item.shopkeeper", "by": "credits.by.team_rodin"},
 			{"name": "credits.item.shopkeeper_kick", "by": "Mixamo by Adobe (www.mixamo.com)", "url": "https://www.mixamo.com"},

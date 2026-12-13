@@ -45,6 +45,7 @@ All CC0 1.0 (credit not required). Per-file list in `audio/CREDITS.md`.
 - Bump by pyzaist (freesound.org)
 - Slingshot Fly by 2 by saturdaysoundguy (freesound.org)
 - Monster Cry by Algoto (freesound.org)
+- spray.mp3 by BernzSed (freesound.org/s/53413/), poison spray (CC0 1.0, https://freesound.org/s/53413/)
 - swosh-22 by qubodup (freesound.org), skill sounds in `audio/sfx/skills/` (https://freesound.org/s/60009/)
 - swoosh-1 by lesaucisson (freesound.org), skill sounds in `audio/sfx/skills/` (https://freesound.org/s/585257/)
 - Fire_Crackle_1 by KieranKeegan (freesound.org), skill sounds in `audio/sfx/skills/` (https://freesound.org/s/422742/)
@@ -63,7 +64,7 @@ All CC0 1.0 (credit not required). Per-file list in `audio/CREDITS.md`.
 | KayKit Character Pack: Skeletons | Kay Lousberg (www.kaylousberg.com) | CC0 1.0 | `contents/assets/characters/enemy and boss/` |
 | KayKit: Character Animations | Kay Lousberg (www.kaylousberg.com) | CC0 1.0 | `contents/assets/characters/additional animations/` |
 | Ground textures: brown_mud_leaves_01, aerial_grass_rock, cobblestone_floor_08 | Poly Haven (polyhaven.com) | CC0 1.0 | `levels/arena_blockout/textures/` |
-| Towers, Fortress, bushes and stones | CraftPix (craftpix.net) | [CraftPix File License](https://craftpix.net/file-licenses/) | `contents/assets/towers/`, `contents/assets/fortress/`, `contents/assets/environment/bush/`, `contents/assets/environment/stone/` |
+| Towers, houses, Fortress, bushes and stones | CraftPix (craftpix.net) | [CraftPix File License](https://craftpix.net/file-licenses/) | `contents/assets/towers/`, `contents/assets/house/`, `contents/assets/fortress/`, `contents/assets/environment/bush/`, `contents/assets/environment/stone/` |
 | Barricade tier models | Made by the team with Hyper3D Rodin | Commercial licence held by the author, no attribution required | `contents/assets/towers/barricade/` |
 | Fox Commander, Skeletal Centipede, heal station, hazard portal | Made by the team with Tripo 3D and Hyper3D | Generated under the author's accounts, no attribution required | `contents/assets/characters/fox_commander/`, `contents/assets/characters/enemy and boss/skeletal_centipede/`, `contents/assets/towers/heal_station*.glb`, `contents/assets/towers/hazard_portal.glb` |
 | Shopkeeper NPC (model, tail, eyelids, rig and idle animation) | Made by the team with Hyper3D Rodin (concept art AI-generated with ChatGPT), cleaned up, rigged and animated in Blender | Generated under the author's account, no attribution required | `contents/assets/characters/shopkeeper/` |

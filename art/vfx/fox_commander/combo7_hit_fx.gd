@@ -24,11 +24,17 @@ var _last_tip := Vector3.INF
 var _last_base := Vector3.INF
 var _hit_done := false
 var _last_anim := StringName()
+const MAX_PER_KIND := 16
+var _idle := {}
+var _templates := {}
+var _spark_curve := Curve.new()
 var _effects: Array = []   # [node, age, life, kind]
 
 
 func _ready() -> void:
 	add_to_group(HitReactionManager.NO_FLASH_GROUP)
+	_spark_curve.add_point(Vector2(0, 1))
+	_spark_curve.add_point(Vector2(1, 0))
 	if sword == null:
 		top_level = true
 		global_transform = Transform3D.IDENTITY
@@ -105,14 +111,16 @@ func _contact(base: Vector3, tip: Vector3) -> Vector3:
 
 
 func spawn_hit(at: Vector3, dir: Vector3) -> void:
+	if not visible:
+		return
 	var cam := get_viewport().get_camera_3d()
 	var to_cam := (cam.global_position - at).normalized() if cam else Vector3.BACK
 	# Band along the cut, laid flat towards the camera.
 	var along := (dir - to_cam * dir.dot(to_cam)).normalized()
 	if along.is_zero_approx():
 		along = cam.global_basis.x if cam else Vector3.RIGHT
-	_spawn_band(at, along, to_cam, sword_color, band_width * 2.2, 0.85)
-	_spawn_band(at, along, to_cam, Color.WHITE, band_width, 1.0)
+	_spawn_band(at, along, to_cam, &"rim", sword_color, 0.85)
+	_spawn_band(at, along, to_cam, &"core", Color.WHITE, 1.0)
 	_spawn_flash(at)
 	_spawn_sparks(at, dir)
 	_spawn_sparks(at, dir, true)
@@ -129,7 +137,41 @@ func _additive(col: Color) -> StandardMaterial3D:
 	return m
 
 
-func _spawn_band(at: Vector3, along: Vector3, normal: Vector3, col: Color, width: float, alpha: float) -> void:
+## One template per shape. Meshes, curves and textures stay shared. Only
+## fading surfaces need their own colour so overlapping hits fade independently.
+func _take(kind: StringName) -> Node3D:
+	if not _templates.has(kind):
+		_idle[kind] = []
+		match kind:
+			&"rim", &"core":
+				_templates[kind] = _make_band(band_width * (2.2 if kind == &"rim" else 1.0))
+			&"flash":
+				_templates[kind] = _make_flash()
+			_:
+				_templates[kind] = _make_sparks(kind == &"drift")
+		var template: Node3D = _templates[kind]
+		template.visible = false
+		add_child(template)
+	var node: Node3D
+	if not _idle[kind].is_empty():
+		node = _idle[kind].pop_back()
+	else:
+		node = _templates[kind].duplicate(0)
+		if node is MeshInstance3D:
+			node.material_override = node.material_override.duplicate()
+		add_child(node)
+	node.visible = true
+	return node
+
+
+func _spawn_band(at: Vector3, along: Vector3, normal: Vector3, kind: StringName, col: Color, alpha: float) -> void:
+	var q := _take(kind) as MeshInstance3D
+	(q.material_override as StandardMaterial3D).albedo_color = Color(col.r, col.g, col.b, alpha)
+	q.global_transform = Transform3D(Basis(along, normal.cross(along).normalized(), normal), at)
+	_effects.append([q, 0.0, band_life, kind])
+
+
+func _make_band(width: float) -> MeshInstance3D:
 	var q := MeshInstance3D.new()
 	var mesh := ImmediateMesh.new()
 	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
@@ -139,15 +181,19 @@ func _spawn_band(at: Vector3, along: Vector3, normal: Vector3, col: Color, width
 	mesh.surface_add_vertex(Vector3(band_length * 0.68, 0.0, 0.0))
 	mesh.surface_end()
 	q.mesh = mesh
-	q.material_override = _additive(Color(col.r, col.g, col.b, alpha))
+	q.material_override = _additive(Color.WHITE)
 	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(q)
-	var y := normal.cross(along).normalized()
-	q.global_transform = Transform3D(Basis(along, y, normal), at)
-	_effects.append([q, 0.0, band_life, &"band"])
+	return q
 
 
 func _spawn_flash(at: Vector3) -> void:
+	var q := _take(&"flash") as MeshInstance3D
+	(q.material_override as StandardMaterial3D).albedo_color = Color.WHITE
+	q.global_transform = Transform3D(Basis.IDENTITY, at)
+	_effects.append([q, 0.0, flash_life, &"flash"])
+
+
+func _make_flash() -> MeshInstance3D:
 	var q := MeshInstance3D.new()
 	var mesh := QuadMesh.new()
 	mesh.size = Vector2.ONE * flash_size
@@ -165,19 +211,26 @@ func _spawn_flash(at: Vector3) -> void:
 	m.albedo_texture = tex
 	q.material_override = m
 	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(q)
-	q.global_position = at
-	_effects.append([q, 0.0, flash_life, &"flash"])
+	return q
 
 
 func _spawn_sparks(at: Vector3, dir: Vector3, lingering := false) -> void:
+	var kind := &"drift" if lingering else &"sparks"
+	var p := _take(kind) as CPUParticles3D
+	p.direction = dir
+	p.global_position = at
+	p.restart()
+	p.emitting = true
+	_effects.append([p, 0.0, p.lifetime + 0.08, kind])
+
+
+func _make_sparks(lingering: bool) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.emitting = false
 	p.one_shot = true
 	p.explosiveness = 1.0
 	p.amount = maxi(3, spark_count / 2) if lingering else spark_count
 	p.lifetime = 0.64 if lingering else 0.26
-	p.direction = dir
 	p.spread = 68.0 if lingering else 24.0
 	p.initial_velocity_min = 0.7 if lingering else 3.4
 	p.initial_velocity_max = 2.0 if lingering else 7.0
@@ -186,20 +239,14 @@ func _spawn_sparks(at: Vector3, dir: Vector3, lingering := false) -> void:
 	p.damping_max = 6.0
 	p.scale_amount_min = 0.6
 	p.scale_amount_max = 1.2
-	var curve := Curve.new()
-	curve.add_point(Vector2(0, 1))
-	curve.add_point(Vector2(1, 0))
-	p.scale_amount_curve = curve
+	p.scale_amount_curve = _spark_curve
 	var mesh := QuadMesh.new()
 	mesh.size = Vector2(0.022, 0.022) if lingering else Vector2(0.048, 0.016)
 	var m := _additive(Color(0.62, 0.89, 1.0, 0.74) if lingering else Color.WHITE)
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	mesh.material = m
 	p.mesh = mesh
-	add_child(p)
-	p.global_position = at
-	p.emitting = true
-	_effects.append([p, 0.0, p.lifetime + 0.08, &"sparks"])
+	return p
 
 
 func _tick_effects(delta: float) -> void:
@@ -209,7 +256,7 @@ func _tick_effects(delta: float) -> void:
 		var k: float = clampf(float(e[1]) / float(e[2]), 0.0, 1.0)
 		var node: Node3D = e[0]
 		match e[3]:
-			&"band":
+			&"core", &"rim":
 				# Opens fast along the cut, then thins and fades.
 				var open := 1.0 - pow(1.0 - minf(k * 4.0, 1.0), 3.0)
 				node.scale = Vector3(open, 1.0 - k * 0.6, 1.0)
@@ -220,5 +267,9 @@ func _tick_effects(delta: float) -> void:
 				var fm := (node as MeshInstance3D).material_override as StandardMaterial3D
 				fm.albedo_color.a = 1.0 - k
 		if k >= 1.0:
-			node.queue_free()
+			if _idle[e[3]].size() < MAX_PER_KIND:
+				node.visible = false
+				_idle[e[3]].append(node)
+			else:
+				node.queue_free()
 			_effects.remove_at(i)

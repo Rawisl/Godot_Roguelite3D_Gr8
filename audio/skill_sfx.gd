@@ -67,8 +67,10 @@ var _players: Array[AudioStreamPlayer] = []
 var _cut_on: Dictionary = {}
 ## Cast number per skill: a cue still waiting for its time is dropped when the cast was cut.
 var _cast_serial: Dictionary = {}
-## Counts plays, so a fade timer left from an earlier play never touches a later one.
+## Distinguish the rain loop from a later sound reusing its player.
 var _play_count := 0
+var _fades: Dictionary = {}
+var _pending: Array[Tween] = []
 ## The Blade Rain being followed: its looping player, the commander, the strikes heard so far.
 var _rain_player: AudioStreamPlayer
 ## Play id of the rain sound on _rain_player: once it has faded the player is handed to other
@@ -76,7 +78,7 @@ var _rain_player: AudioStreamPlayer
 var _rain_play_id := 0
 var _rain_following := false
 ## The commander's dodge flag at the last frame, to catch it turning true.
-var _was_dodging := true
+var _was_dodging := false
 var _rain_caster: Node3D
 var _rain_seen := false
 var _rain_cracks := 0
@@ -86,9 +88,27 @@ var _rain_landed := false
 func _ready() -> void:
 	# Gameplay sounds stop on Pause.
 	process_mode = Node.PROCESS_MODE_PAUSABLE
+	GameState.app_state_changed.connect(_on_app_state_changed)
 	EventBus.skill_cast.connect(_on_skill_cast)
 	EventBus.skill_cast_interrupted.connect(_on_skill_cast_interrupted)
 	EventBus.bulwark_sfx.connect(_on_bulwark_sfx)
+
+
+func _on_app_state_changed(state: int, _previous: int) -> void:
+	if state not in [GameState.AppState.MAIN_MENU, GameState.AppState.RUN_LOADING, GameState.AppState.RUN_END]:
+		return
+	for pending in _pending:
+		pending.kill()
+	_pending.clear()
+	_cast_serial.clear()
+	_cut_on.clear()
+	_rain_following = false
+	_rain_player = null
+	_rain_caster = null
+	_was_dodging = false
+	for player in _players:
+		_cancel_fade(player)
+		player.stop()
 
 
 func _on_bulwark_sfx(boss_id: int, action: StringName) -> void:
@@ -138,7 +158,11 @@ func _on_skill_cast(skill_id: StringName, _slot: int, level: int, _origin: Vecto
 		if at <= 0.0:
 			_play_cue(cue, skill_id, fit)
 		else:
-			get_tree().create_timer(at, false).timeout.connect(func() -> void:
+			var pending := create_tween()
+			_pending.append(pending)
+			pending.tween_interval(at)
+			pending.tween_callback(func() -> void:
+				_pending.erase(pending)
 				if _cast_serial.get(skill_id, 0) == serial:
 					_play_cue(cue, skill_id, fit))
 
@@ -157,11 +181,12 @@ func _play_cue(cue: Dictionary, skill_id: StringName, fit: float) -> AudioStream
 	if stream == null:
 		return null
 	var player := _free_player()
+	_cancel_fade(player)
 	var offset := float(cue.get("offsets", {}).get(file, 0.0))
 	var length := stream.get_length() - offset
 	var pitch := float(cue.get("pitch", 1.0))
 	if fit > 0.0 and length > 0.0:
-		pitch = clampf(length / fit, PITCH_FIT_MIN, PITCH_FIT_MAX)
+		pitch *= clampf(length / fit, PITCH_FIT_MIN, PITCH_FIT_MAX)
 	pitch *= randf_range(1.0 - PITCH_JITTER, 1.0 + PITCH_JITTER)
 	player.stream = stream
 	player.pitch_scale = pitch
@@ -169,28 +194,34 @@ func _play_cue(cue: Dictionary, skill_id: StringName, fit: float) -> AudioStream
 	player.play(offset)
 	_play_count += 1
 	player.set_meta(&"play_id", _play_count)
-	var play_id := _play_count
 	if bool(cue.get("cut", false)):
 		_cut_on[player] = skill_id
 	else:
 		_cut_on.erase(player)
 	if fit > 0.0 and length / pitch > fit + 0.02:
-		get_tree().create_timer(maxf(fit - FADE, 0.0), false).timeout.connect(func() -> void:
-			if is_instance_valid(player) and player.get_meta(&"play_id", 0) == play_id:
-				_fade_out(player))
+		_fade_out(player, maxf(fit - FADE, 0.0))
 	return player
 
 
-func _fade_out(player: AudioStreamPlayer) -> void:
-	_cut_on.erase(player)
+func _cancel_fade(player: AudioStreamPlayer) -> void:
+	if _fades.has(player):
+		_fades[player].kill()
+		_fades.erase(player)
+
+
+func _fade_out(player: AudioStreamPlayer, delay := 0.0) -> void:
+	_cancel_fade(player)
+	if delay == 0.0:
+		_cut_on.erase(player)
 	if not player.playing:
 		return
-	var play_id: int = player.get_meta(&"play_id", 0)
 	var tween := player.create_tween()
-	tween.tween_property(player, ^"volume_db", -60.0, FADE)
+	_fades[player] = tween
+	tween.tween_property(player, ^"volume_db", -60.0, FADE).set_delay(delay)
 	tween.tween_callback(func() -> void:
-		if player.get_meta(&"play_id", 0) == play_id:
-			player.stop())
+		_fades.erase(player)
+		_cut_on.erase(player)
+		player.stop())
 
 
 func _free_player() -> AudioStreamPlayer:
@@ -241,21 +272,20 @@ func _runner() -> SkillRunner:
 func _process(_delta: float) -> void:
 	if _rain_following:
 		_follow_rain()
-	_watch_swings()
+	_watch_dodge()
 
 
-## Combo ribbons play their own swing sounds at the start of each sweep.
-func _watch_swings() -> void:
+## Only the dodge needs polling. Combo ribbons handle their own sweeps.
+func _watch_dodge() -> void:
 	var commander := get_tree().get_first_node_in_group(&"commander")
 	if commander == null:
+		_was_dodging = false
 		return
 	var dodging := bool(commander.get(&"is_dodging"))
 	if dodging and not _was_dodging:
 		var stats: Variant = commander.get(&"stats")
 		var length: float = stats.dodge_iframe if stats != null else 0.3
-		var player := _play_cue({"sounds": ["whirlwind.ogg"], "volume_db": DODGE_VOLUME_DB}, &"dodge", length)
-		if player != null:
-			player.pitch_scale *= DODGE_PITCH
+		_play_cue({"sounds": ["whirlwind.ogg"], "volume_db": DODGE_VOLUME_DB, "pitch": DODGE_PITCH}, &"dodge", length)
 	_was_dodging = dodging
 
 

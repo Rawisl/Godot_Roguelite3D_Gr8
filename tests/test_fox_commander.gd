@@ -33,6 +33,9 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	if DisplayServer.get_name() == "headless":
 		await _run_checks(knight)
+		_commander.queue_free()
+		for frame in 4:
+			await get_tree().process_frame
 		get_tree().quit(1 if _fail > 0 else 0)
 
 
@@ -226,10 +229,35 @@ func _run_checks(knight: Node3D) -> void:
 		_check("run clears root transform after %s" % swing,
 			rig.get_bone_pose(root_bone).is_equal_approx(rig.get_bone_rest(root_bone)))
 	_check_trail_hit_stop(ap)
+	_check_contact_reuse()
+	_commander._windup_left = 0.25
+	_commander._interrupt_attack()
+	_check("interrupt clears finisher windup", is_zero_approx(_commander._windup_left))
 	print("[fox] done: %d passed, %d failed" % [_pass, _fail])
 
 
+func _check_contact_reuse() -> void:
+	var fx = _commander._contact_fx
+	fx._tick_effects(1.0)
+	_commander._set_combo_visibility(true)
+	fx.spawn_hit(Vector3.ZERO, Vector3.RIGHT)
+	_check("reduce flash skips contacts", fx._effects.is_empty())
+	_commander._set_combo_visibility(false)
+	fx.spawn_hit(Vector3.ZERO, Vector3.RIGHT)
+	fx.spawn_hit(Vector3.UP, Vector3.RIGHT)
+	var count: int = fx.get_child_count()
+	var first: MeshInstance3D = fx._effects[0][0]
+	var second: MeshInstance3D = fx._effects[5][0]
+	_check("overlapping hits share geometry but fade independently",
+		first.mesh == second.mesh and first.material_override != second.material_override)
+	fx._tick_effects(1.0)
+	fx.spawn_hit(Vector3.UP, Vector3.RIGHT)
+	_check("fresh contact reuses the idle pool", fx.get_child_count() == count and fx._effects.size() == 5)
+	fx._tick_effects(1.0)
+
+
 func _check_trail_hit_stop(ap: AnimationPlayer) -> void:
+	_check("all seven clips have baked paths", _commander._combo_trail._paths.size() == 7)
 	var weather := preload("res://art/weather/weather.tscn").instantiate() as WeatherController
 	add_child(weather)
 	weather.set_weather(&"sandstorm", true)

@@ -413,12 +413,11 @@ func _setup_slash_trails() -> void:
 		_combo_trail = TRAIL.new()
 		_combo_trail.player = _anim_player
 		_combo_trail.fox = _anim_player.get_parent()
-		_combo_trail.model = preload("res://contents/assets/characters/fox_commander/animations/fox_combo7.glb")
 		add_child(_combo_trail)
 		_contact_fx = CONTACT_FX.new()
 		add_child(_contact_fx)
 		_set_combo_color(&"sword_base")
-		_set_combo_visibility(GameState.get_setting(&"reduce_flash", false))
+		_set_combo_visibility(GameState.get_setting(&"reduce_flash", false) == true)
 		EventBus.settings_changed.connect(_on_combo_setting)
 
 	var trails := find_child("FoxSlashTrails", true, false)
@@ -1935,6 +1934,7 @@ func _start_hit3_recovery() -> void:
 
 func _interrupt_attack(by_dodge := false) -> void:
 	var struck := _has_struck
+	_windup_left = 0.0
 	is_attacking = false
 	_stop_shift()
 	_attack_timer = 0.0
@@ -2045,7 +2045,7 @@ func _execute_sword_strike(combo_step: int) -> void:
 			target_node.set("provoked_by_player", true)
 
 		if target_node.has_method("take_damage"):
-			if _contact_fx != null:
+			if _contact_fx != null and _contact_fx.visible:
 				var at: Vector3 = target_node.global_position + Vector3.UP * stats.sword_hit_center_y
 				_contact_fx.spawn_hit(at, _aim_pivot.global_basis * CUT_AXIS[combo_step - 1])
 			target_node.take_damage(info)
@@ -2418,12 +2418,14 @@ func _apply_equipped_weapon() -> void:
 
 func _on_combo_setting(_section: StringName, key: StringName, value: Variant) -> void:
 	if key == &"reduce_flash":
-		_set_combo_visibility(value)
+		_set_combo_visibility(value == true)
 
 
 func _set_combo_visibility(reduced: bool) -> void:
-	_combo_trail.visible = not reduced
-	_contact_fx.visible = not reduced
+	if _combo_trail != null:
+		_combo_trail.visible = not reduced
+	if _contact_fx != null:
+		_contact_fx.visible = not reduced
 
 
 func _set_combo_color(weapon_id: StringName) -> void:

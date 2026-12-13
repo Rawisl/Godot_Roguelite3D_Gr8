@@ -23,6 +23,7 @@ func _ready() -> void:
 	EventBus.boss_enraged.disconnect(autoload._on_boss_enraged)
 	_run()
 	_free_manager()
+	_test_skill_cleanup()
 	EventBus.sfx_requested.connect(autoload._on_sfx_requested)
 	EventBus.pause_changed.connect(autoload._on_pause_changed)
 	EventBus.settings_changed.connect(autoload._on_settings_changed)
@@ -46,6 +47,29 @@ func _free_manager() -> void:
 		(player as AudioStreamPlayer).stop()
 	_am.free()
 	_am = null
+
+func _test_skill_cleanup() -> void:
+	var skills := preload("res://audio/skill_sfx.gd").new()
+	add_child(skills)
+	var cue := {"sounds": ["whirlwind.ogg"]}
+	var first := skills._play_cue(cue, &"whirlwind", 0.0)
+	skills._fade_out(first)
+	var old: Tween = skills._fades[first]
+	skills._fade_out(first)
+	_check("repeat fade cancels the previous tween", not old.is_valid())
+	var fade: Tween = skills._fades[first]
+	for i in skills.MAX_PLAYERS:
+		skills._play_cue(cue, &"whirlwind", 0.0)
+	_check("reused skill voice loses stale fade", not fade.is_valid() and first.playing)
+	skills._on_skill_cast(&"triple_dash", 0, 1, Vector3.ZERO, 0.0)
+	skills._start_rain(false)
+	_check("dash and rain active before exit", not skills._pending.is_empty() and skills._rain_following)
+	var pending: Tween = skills._pending.front()
+	skills._on_app_state_changed(GameState.AppState.MAIN_MENU, GameState.AppState.RUN)
+	_check("run exit cancels delayed skills and rain", not pending.is_valid() and not skills._rain_following and skills._fades.is_empty())
+	_check("no skill audio survives run exit", skills._players.all(func(p): return not p.playing))
+	skills.free()
+
 
 func _new_manager() -> void:
 	_free_manager()

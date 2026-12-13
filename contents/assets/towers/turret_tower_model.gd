@@ -57,6 +57,7 @@ var _pitch := 0.0
 var _posed := Vector2.INF
 ## False until the idle aim away from the fortress has been worked out.
 var _faced_out := false
+var _first_shot := true
 
 
 func _ready() -> void:
@@ -73,6 +74,21 @@ func _ready() -> void:
 	if _tower == null:
 		return
 	_tower.model_tier_changed.connect(_show_level)
+	_tower.shot_started.connect(_on_shot_started)
+
+
+## The idle pose can face directly away from the first target. Align the new
+## rig during the first windup, then track normally without changing fire rate.
+func _on_shot_started(target: Node3D) -> void:
+	if not _first_shot or _shown < 0 or _rigs[_shown].yaw < 0:
+		return
+	_first_shot = false
+	_faced_out = true
+	var rig := _rigs[_shown]
+	var angles := _aim_angles(rig, target.global_position + Vector3.UP * aim_height)
+	_yaw = angles.x
+	_pitch = angles.y
+	_pose(rig)
 
 
 func _build_rig(lv: Node3D) -> Rig:
