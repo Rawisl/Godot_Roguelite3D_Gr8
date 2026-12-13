@@ -12,7 +12,7 @@ extends Node
 ## - The arena boss is taken off the arena (hidden, still, not a target). A copy of it fights in the
 ##   room with the same armor, core and phase, harder hits and faster swings.
 ## - The arena runs at hazard_arena_time_scale; the room, the commander and the UI at full speed.
-## - The room boss stands still while the room is being shown (the camera's crossing) and the
+## - The room boss and the commander stand still while the room is being shown (the camera's crossing) and the
 ##   pillars rise in their order; then PillarSequence fires its lasers until every pillar is
 ##   broken in order, and the boss fights.
 ## The room ends only when one of the two dies:
@@ -393,6 +393,10 @@ func _on_crossing_finished() -> void:
 func _release_boss() -> void:
 	if is_instance_valid(_room_boss):
 		_room_boss.set_hazard_hold(false)
+	if is_instance_valid(_commander):
+		var state := _commander.get_node_or_null(^"HazardTrialState") as HazardTrialState
+		if state != null:
+			state.set_hold(false)
 
 
 func _spawn_room_boss(room: HazardRoom) -> void:

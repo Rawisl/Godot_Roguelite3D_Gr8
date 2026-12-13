@@ -666,6 +666,19 @@ func _physics_process(delta: float) -> void:
 			_anim_player.play(ANIM_IDLE, 0.2)
 		return
 
+	# Hazard room: the commander waits with the boss until the pillars are up.
+	if hazard_trial_state != null and hazard_trial_state.is_held():
+		_cmd_input.discard()
+		velocity.x = 0.0
+		velocity.z = 0.0
+		if not is_on_floor():
+			velocity.y -= _gravity * delta
+		move_and_slide()
+		_update_aim(camera)
+		if _anim_player != null and _anim_player.current_animation != ANIM_IDLE and _anim_player.has_animation(ANIM_IDLE):
+			_anim_player.play(ANIM_IDLE, 0.2)
+		return
+
 	# A turn and a command can arrive in the same tick. Lock the strike or skill to this
 	# camera direction before the command snapshots aim_dir and aim_point.
 	_update_aim(camera)
