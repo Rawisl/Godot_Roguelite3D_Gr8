@@ -2,7 +2,8 @@ class_name SuppliesBar
 extends HBoxContainer
 ## The carried shop items: the healing potion and the teleport scroll, each a
 ## round button with its count and its key (use_potion, use_scroll). Always shown in the run so
-## the keys are known before anything is bought; a slot with none left stays grey. Draws from EventBus
+## the keys are known before anything is bought; a slot with none left stays grey, and both are grey
+## in the Hazard room, where TownSupplies refuses them. Draws from EventBus
 ## signals only; a press asks the commander's TownSupplies, like the key does.
 
 @onready var _potion: SupplySlot = %PotionSlot
@@ -17,6 +18,8 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	EventBus.supplies_changed.connect(_on_supplies_changed)
 	EventBus.scroll_cast_changed.connect(_on_cast_changed)
+	EventBus.hazard_trial_entered.connect(_set_locked.bind(true).unbind(2))
+	EventBus.hazard_trial_exited.connect(_set_locked.bind(false).unbind(5))
 	_potion.pressed.connect(_use.bind(TownSupplies.POTION))
 	_scroll.pressed.connect(_use.bind(TownSupplies.SCROLL))
 	# Phones have no H and X keys: the slots are touched instead.
@@ -29,6 +32,11 @@ func _ready() -> void:
 ## The slot of TownSupplies.POTION or TownSupplies.SCROLL.
 func get_slot(item: StringName) -> SupplySlot:
 	return _potion if item == TownSupplies.POTION else _scroll
+
+
+func _set_locked(locked: bool) -> void:
+	_potion.locked = locked
+	_scroll.locked = locked
 
 
 func _on_supplies_changed(potions: int, scrolls: int) -> void:
