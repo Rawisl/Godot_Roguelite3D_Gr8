@@ -23,6 +23,7 @@ extends Node
 ## - Stings: victory_sting when the victory panel shows, then the track of the wave state the run
 ##   is in; lose_sting at RunEnd, or endless_end_sting when the run had already passed the victory
 ##   wave. Waves follow on without a summary, so no sting plays between them.
+## - Skill sounds are played by the SkillSfx child, fitted to each skill's length.
 ## - Leaving the Hazard Trial room goes back to the track of the wave state still running.
 ##
 ## Settings keys on EventBus.settings_changed: volume_master, volume_music, volume_sfx and
@@ -67,6 +68,9 @@ const VOLUME_BUSES := {
 
 @export_group("Music")
 @export var music: MusicLibrary
+## Added to the run's tracks (prep, combat, boss), so the skills and hits are heard over them;
+## the menu, the run end and the stings keep their volume.
+@export var run_music_db: float = -20.0
 ## Real-time seconds for one track to replace another.
 @export var crossfade_time: float = 1.5
 ## Enemy ids that are bosses: a Hazard Trial group with one of them plays the boss track.
@@ -151,6 +155,8 @@ func _ready() -> void:
 	_last_real = TimeManager.real_time
 	_apply_buses()
 	EventBus.sfx_requested.connect(_on_sfx_requested)
+	if not _silent:
+		add_child(preload("res://audio/skill_sfx.gd").new())
 	EventBus.pause_changed.connect(_on_pause_changed)
 	EventBus.state_changed.connect(_on_wave_state_changed.unbind(1))
 	EventBus.hazard_trial_entered.connect(_on_hazard_trial_entered)
@@ -341,8 +347,13 @@ func _update_music_volume() -> void:
 	var paused := get_tree().paused and not TimeManager.has_pause_reason(TimeManager.REASON_BOSS_INTRO)
 	var offset := _music_db + _duck_db + (pause_music_db if paused else 0.0)
 	for i in _decks.size():
-		_decks[i].volume_db = linear_to_db(maxf(_deck_gain[i], 0.0001)) + offset
+		var run_db := run_music_db if _is_run_track(_decks[i].stream) else 0.0
+		_decks[i].volume_db = linear_to_db(maxf(_deck_gain[i], 0.0001)) + offset + run_db
 	_sting.volume_db = offset
+
+
+func _is_run_track(stream: AudioStream) -> bool:
+	return music != null and stream != null and (stream == music.prep or stream == music.combat or stream == music.boss)
 #endregion
 
 #region Ducking

@@ -1,6 +1,6 @@
 extends Node3D
 ## Automated test for the rigged Arrow and Cannon tower models:
-## - levels 1, 12, 13, 24, 25 and 36 show the Level1, Level2 or Level3 mesh of their model tier, one at a time
+## - levels 1, 2 and 3 show the Level1, Level2 or Level3 mesh of their model tier, one at a time
 ## - the barrel or bolt turns toward the target, wherever it is around the tower
 ## - the Arrow tower tilts down at a close target, the cannon rises with distance
 ## - the muzzle sits at the tip, follows the turn, and is where shots leave from
@@ -106,11 +106,11 @@ func test_levels(scene: PackedScene, label: String) -> void:
 [GROUP] %s: one level mesh at a time, chosen by model tier" % label)
 	var t := _tower(scene)
 	var m := _model(t)
-	assert_true(t.data.levels.size() >= 36, "%s has 36 levels of data (%d)" % [label, t.data.levels.size()])
-	for lv in [1, 12, 13, 24, 25, 36]:
+	assert_true(t.data.levels.size() == 3, "%s has three levels of data (%d)" % [label, t.data.levels.size()])
+	for lv in range(1, t.data.levels.size() + 1):
 		t.apply_level(lv)
 		await get_tree().process_frame
-		var tier := TowerData.model_tier(lv)
+		var tier := lv
 		var shown := []
 		for i in 3:
 			if (m.get_node("Level%d" % (i + 1)) as Node3D).visible:
@@ -143,8 +143,10 @@ func test_pitch() -> void:
 	var arrow := _tower(ARROW_SCENE)
 	var g := _grunt(Vector3(3, 0, 0))
 	await _wait(GameConfig.scan_interval + 1.0)
-	var down := _model(arrow).barrel_direction().y
-	assert_true(down < -0.2, "Arrow tower bolt points down at a unit 3 m away (dir.y %.2f)" % down)
+	var model := _model(arrow)
+	var down := model.barrel_direction().y
+	var expected := (g.global_position + Vector3.UP * model.aim_height - model.muzzle().global_position).normalized().y
+	assert_true(down < 0.0 and absf(down - expected) < 0.05, "Arrow tower bolt points down at a unit 3 m away (dir.y %.2f)" % down)
 	_clear([arrow, g])
 
 	var cannon := _tower(CANNON_SCENE)
@@ -171,7 +173,7 @@ func test_muzzle(scene: PackedScene, label: String) -> void:
 	for n in m.get_node("Level1").find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		top = maxf(top, (mi.global_transform * mi.get_aabb()).end.y)
-	assert_true(mz.y > 2.0 and mz.y < top, "%s muzzle is up on the weapon (y %.2f, model top %.2f)" % [label, mz.y, top])
+	assert_true(mz.y > t.global_position.y + m.aim_height and mz.y < top, "%s muzzle is up on the weapon (y %.2f, model top %.2f)" % [label, mz.y, top])
 	var off := Vector2(mz.x - t.global_position.x, mz.z - t.global_position.z)
 	assert_true(off.length() > 0.2 and off.normalized().dot(Vector2(1, 0)) > 0.8,
 		"%s muzzle swung to the target's side (offset %s)" % [label, off.snapped(Vector2.ONE * 0.01)])

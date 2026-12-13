@@ -115,17 +115,32 @@ func test_h3_fake_victory() -> void:
 
 func test_h4_glitch_then_boss_once() -> void:
 	await _setup()
+	var sfx := preload("res://audio/necromancer_sfx.gd").new()
+	add_child(sfx)
+	assert_true(sfx._streams.is_empty(), "H4 no Necromancer clips loaded before the glitch")
 	await _clear_wave_30()
 	var started := _hidden_started
 	EventBus.hidden_victory_closed.emit()
 	EventBus.hidden_victory_closed.emit()
 	assert_true(_hidden_started == started + 1, "H4 closing the fake victory starts the glitch once")
+	assert_true(sfx.get_child_count() == 1 and sfx.get_child(0).stream.resource_path == sfx.CUES[&"glitch"].path, "H4 plays the glitch once")
 	_wm._physics_process(_wm.hidden_glitch_time * 0.5)
 	assert_true(_necromancers().is_empty(), "H4 the boss waits for the glitch to end")
 	_wm._physics_process(_wm.hidden_glitch_time)
 	_wm._physics_process(0.1)
 	assert_true(_necromancers().size() == 1, "H4 exactly one Necromancer comes after the glitch")
 	assert_true(_wm.wave_state == Enums.WaveState.BOSS_INTRO, "H4 behind its intro")
+	if _necromancers().size() == 1:
+		var boss := _necromancers()[0] as Necromancer
+		boss.cancel_all_moves()
+		boss.start_action(NecromancerBrain.STAFF_LASER)
+		assert_true(sfx.get_child_count() > 0 and sfx.get_child(0).stream.resource_path == sfx.CUES[&"charge"].path, "H4 the spawned boss plays its laser charge")
+	for i in sfx.MAX_VOICES:
+		sfx.play_cue(&"laser")
+	sfx.play_cue(&"big_laser")
+	assert_true(sfx.get_child_count() == sfx.MAX_VOICES and sfx._voices.back().stream.resource_path == sfx.CUES[&"big_laser"].path, "H4 a full pool still plays the big laser")
+	sfx.stop_all()
+	sfx.queue_free()
 	await _teardown()
 
 

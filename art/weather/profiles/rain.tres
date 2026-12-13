@@ -20,5 +20,6 @@ rain = 0.85
 screen_tint = Color(0.2, 0.26, 0.34, 0.18)
 lightning = true
 ambience = ExtResource("2_ambience")
-ambience_db = -10.0
+ambience_db = -18.0
+thunder_db = -16.0
 thunder = ExtResource("3_thunder")

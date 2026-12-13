@@ -52,6 +52,39 @@ a little under -12 rather than distort).
 | `565954__algoto__monster-cry.wav` | Monster Cry (boss enrage cue) | Algoto | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [freesound.org/s/565954](https://freesound.org/s/565954/) |
 | `wave_deck_draw.wav` | Wave deck draw: a riffle of cards and a soft rising shimmer, made with `tools/audio/wave_deck_sound.py` | Team | - | - |
 
+## Skill sounds (`audio/sfx/skills/`)
+
+Cut, time-stretched and loudness-normalised from the originals by `tools/audio/make_skill_sfx.py`.
+All CC0 1.0 (credit not required).
+
+| File | Used for | Original | Author | Source |
+|---|---|---|---|---|
+| `whirlwind.ogg` | Whirlwind; the dodge whoosh | swosh-22 | qubodup | https://freesound.org/s/60009/ |
+| `sword_wave.ogg` | Sword Wave; each Blade Tempest wave | swoosh-1 | lesaucisson | https://freesound.org/s/585257/ |
+| `firebomb.ogg` | Firebomb fire zone | Fire_Crackle_1 | KieranKeegan | https://freesound.org/s/422742/ |
+| `sword.ogg, sword_long.ogg` | Sky Blade cuts, Triple Dash, plain sword swings | Sword sound 1 | Merrick079 | https://freesound.org/s/568170/ |
+| `ground_pound_1..3.ogg, blade_rain_land.ogg` | Ground Pound; Blade Rain strikes and the great sword's landing | Rock Smash | NeoSpica | https://freesound.org/s/512243/ |
+| `vortex_pull.ogg` | Vortex Pull | Fear Riser 2_FX with Verb | NickSamples | https://freesound.org/s/792945/ |
+| `gravity_well_hum.ogg` | Gravity Well pull | Flying Saucer fly-by_CCW3505 | CCW3505 | https://freesound.org/s/876891/ |
+| `gravity_well_burst.ogg` | Gravity Well burst | sfx_thunder blast | bajko | https://freesound.org/s/399656/ |
+| `blade_rain.ogg, blade_rain_high.ogg` | Blade Rain while the swords fly | Stingers and Stabs 004 | OverlookHotelRecords | https://freesound.org/s/840810/ |
+
+## Necromancer (`audio/sfx/necromancer/`)
+
+These 20 one-shots use [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) effects.
+The mixes use trimmed and pitch-shifted layers, filters, short noise swells, reverb and fades.
+They are mono 16-bit 44.1 kHz WAV files at approximately -13 to -14 LUFS before the lab volume controls.
+
+| Author and source | Original samples | Mixes (without .wav) |
+|---|---|---|
+| qubodup, [3 Dark Magic Spells](https://opengameart.org/content/3-dark-magic-spells) | `fout-01.flac` to `fout-03.flac` | charge, big_charge, laser, big_laser, shield, star, summon, phantom, slash, teleport, vortex, revive, column, wave, death, glitch |
+| qubodup, [Ghost Monster Voice Moaning & Growling](https://opengameart.org/content/ghost-monster-voice-moaning-growling) | `qubodup-GhostMoan01.wav` to `qubodup-GhostMoan05.wav` | big_charge, summon, phantom, slam, poison, teleport, vortex, revive, death |
+| Ogrebane, [Teleport Spell](https://opengameart.org/content/teleport-spell) | `teleport.wav` | charge, big_charge, shield, meteor, summon, phantom, slash, teleport, revive, wave |
+| Kenney, [Sci-Fi Sounds](https://opengameart.org/content/sci-fi-sounds) | `laserLarge_000/002`, `forceField_002`, `explosionCrunch_000–003`, `lowFrequency_explosion_000/001`, `thrusterFire_002`, `computerNoise_002` | laser, big_laser, shield, meteor, impact, slam, column, wave, death, glitch |
+| rubberduck, [40 CC0 Water Splash Slime SFX](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) | `slime_09.ogg`, `loop_bubbles_02.ogg` | poison |
+| saturdaysoundguy, [Slingshot Fly by 2](https://freesound.org/s/394186/) | `394186__saturdaysoundguy__slingshot-fly-by-2.wav` from the project | star, slash |
+| Kenney, [Impact Sounds](https://kenney.nl/assets/impact-sounds) | `impactPunch_heavy_001.wav` from the project | shield, impact, slam, column |
+
 ## Weather ambience (`audio/ambience/`)
 
 Made by the team with `tools/audio/weather_ambience.py`: synthesized in Python (numpy) from filtered noise, sine partials and a noise

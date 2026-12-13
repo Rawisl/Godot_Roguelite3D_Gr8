@@ -268,7 +268,11 @@ var cdata: CentipedeBossData:
 		return data as CentipedeBossData
 
 
+var _sfx := preload("res://audio/centipede_sfx.gd").new()
+
+
 func _ready() -> void:
+	add_child(_sfx)
 	super._ready()
 	if cdata == null:
 		return
@@ -1262,6 +1266,7 @@ func _begin_roared_move(move: StringName, clip: StringName, duration: float, ann
 	_roar_left = roar
 	_roar_main_clip = clip
 	_play_clip(CLIP_ROAR, 0.1, _move_clip_speed)
+	_sfx.roar()
 	var announced := duration if announced_length < 0.0 else announced_length
 	move_started.emit(move, CLIP_ROAR, (roar + announced) / _move_clip_speed)
 
@@ -1413,6 +1418,7 @@ func _recovery_after(finished: StringName, on_structure: bool, real_duration: fl
 
 
 func _clear_move_state() -> void:
+	_sfx.end_motion()
 	_move = &""
 	_move_time = 0.0
 	_windows.clear()
@@ -1428,6 +1434,8 @@ func _clear_move_state() -> void:
 
 ## Ends any running move and returns the boss to its resting pose.
 func stop_attack_sequence() -> void:
+	if not _dying:
+		_sfx.stop_move()
 	_strike_owed = false
 	_pending_move = &""
 	_recovery_left = 0.0
@@ -1456,7 +1464,10 @@ func _end_hazard_stun_anim() -> void:
 
 ## The armor break freezes the animation player; show the resting pose instead of a stopped swing.
 func _start_armor_break_transition() -> void:
+	if phase_broken:
+		return
 	super._start_armor_break_transition()
+	_sfx.break_armor()
 	_play_idle(0.1)
 
 
@@ -1546,6 +1557,10 @@ func _tick_windows() -> void:
 		if window.closed or _move_time < window.start:
 			continue
 		if _move_time <= window.end or not window.swept:
+			if not window.swept:
+				var heavy := (_move == MOVE_COMBO and index == _windows.size() - 1) or (
+					_move == MOVE_SLASH and anim_player != null and anim_player.current_animation == CLIP_SLASH_3)
+				_sfx.slash(heavy)
 			_sweep_window(window)
 		if _move_time > window.end:
 			_close_window(index)
@@ -1812,6 +1827,10 @@ func _tick_spit() -> void:
 	var streaming := _move_time >= cdata.spit_stream_start and _move_time < stream_end
 	if streaming != _spit_emitting:
 		_spit_emitting = streaming
+		if streaming:
+			_sfx.spit()
+		else:
+			_sfx.end_motion()
 		if _fx != null:
 			_fx.set_spit_emitting(streaming)
 	while _spit_next_tick <= _move_time and _spit_next_tick <= stream_end + 0.0001:
@@ -1886,6 +1905,7 @@ func _start_roll_frame(move: StringName) -> void:
 	_roll_blocked_time = 0.0
 	_roll_hit.clear()
 	_begin_move(move, CLIP_ROAR, _clip_length(CLIP_ROAR))
+	_sfx.roar()
 
 
 ## Fastest ground speed of the running roll, in metres per second of the lane.
@@ -2329,6 +2349,7 @@ func _tick_turn() -> void:
 
 func _play_death_anim() -> void:
 	_dying = true
+	_sfx.die()
 	_death_left = cdata.death_duration if cdata != null else 2.0
 	if _fx != null:
 		_fx.stop_all()

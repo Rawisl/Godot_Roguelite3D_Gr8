@@ -100,6 +100,7 @@ signal melee_telegraph_started(kind: StringName, origin: Vector3, forward: Vecto
 ## or culled, a Captain freed before its blast): its ring should go away.
 signal telegraph_cancelled(kind: StringName, position: Vector3)
 signal boss_slam_impacted(position: Vector3, radius: float)
+signal bulwark_sfx(boss_id: int, action: StringName)
 signal boss_defeated
 signal boss_summon_requested(enemy_ids: Array[StringName], positions: Array[Vector3])  # Necromancer -> Wave: units to spawn for the hidden boss fight
 #------------------------------------------------------#

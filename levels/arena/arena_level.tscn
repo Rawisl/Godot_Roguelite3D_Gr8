@@ -17,6 +17,7 @@
 [ext_resource type="Script" uid="uid://b1g5qc0fjeal3" path="res://art/vfx/telegraph_fx_manager.gd" id="18_telegraphfx"]
 [ext_resource type="Script" path="res://art/vfx/supply_fx_manager.gd" id="19_supplyfx"]
 [ext_resource type="Script" uid="uid://s8tk5ayl5tn6" path="res://art/vfx/skill_fx_manager.gd" id="19_skillfx"]
+[ext_resource type="Script" uid="uid://gnl0jlndgnlb" path="res://audio/necromancer_sfx.gd" id="necro_sfx"]
 [ext_resource type="Script" uid="uid://bek0xfq4dxoae" path="res://art/vfx/boss_fx_manager.gd" id="20_bossfx"]
 [ext_resource type="Script" uid="uid://tokwkffr20je" path="res://art/vfx/immune_fx_manager.gd" id="21_immunefx"]
 [ext_resource type="PackedScene" uid="uid://dqav6wa12be80" path="res://levels/corridor/hazard_room.tscn" id="22_hazardroom"]
@@ -366,6 +367,9 @@ script = ExtResource("19_skillfx")
 [node name="EnemyExplosionFxManager" parent="." unique_id=15619729 instance=ExtResource("40_enemyexplfx")]
 
 [node name="BossSlamFxManager" parent="." unique_id=1005221307 instance=ExtResource("41_bossslamfx")]
+
+[node name="NecromancerSfx" type="Node" parent="."]
+script = ExtResource("necro_sfx")
 
 [node name="BossFxManager" type="Node" parent="." unique_id=583914276]
 script = ExtResource("20_bossfx")

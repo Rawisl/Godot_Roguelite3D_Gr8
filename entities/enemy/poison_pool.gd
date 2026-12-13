@@ -19,6 +19,7 @@ var _age: float = 0.0
 var _life_left: float = 0.0
 var _tick_clock: float = 0.0
 var _dying: bool = false
+var _sizzle := AudioStreamPlayer.new()
 
 @onready var _mesh: PoisonPoolMesh = $Mesh
 
@@ -41,7 +42,12 @@ func _ready() -> void:
 		return
 	_mesh.disc = true
 	_mesh.length = _data.pool_radius
+	_sizzle.stream = preload("res://audio/ambience/rain_loop.ogg")
+	_sizzle.bus = &"SFX"
+	_sizzle.pitch_scale = 0.78
+	add_child(_sizzle)
 	_update_look()
+	_sizzle.play(2.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -81,6 +87,7 @@ func _update_look() -> void:
 		opacity = clampf(_life_left / _data.pool_fade_time, 0.0, 1.0)
 	ShaderParams.set_param(_mesh, &"spread", spread)
 	ShaderParams.set_param(_mesh, &"opacity", opacity)
+	_sizzle.volume_db = -15.0 + linear_to_db(maxf(0.001, opacity * spread))
 
 
 func _hurt_targets() -> void:
