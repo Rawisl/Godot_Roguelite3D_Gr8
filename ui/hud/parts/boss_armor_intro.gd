@@ -57,7 +57,7 @@ func _process(_delta: float) -> void:
 	set_process(false)
 	SaveManager.mark_guide_page_seen(SEEN_KEY)
 	show_boss(boss.data as BossData)
-	open()
+	open(true)
 
 
 ## The boss on the field with armour left that resists something, null without one.

@@ -22,6 +22,9 @@ extends Node
 ##   comes back with the HP the room left it.
 ## Each boss wave falls at most once.
 
+## Only the Hazard practice lesson listens for a retry inside the room.
+signal practice_failed
+
 const BOSS_DIED := &"BOSS_DIED"
 const HERO_DIED := &"HERO_DIED"
 const RUN_ENDED := &"RUN_ENDED"
@@ -41,6 +44,8 @@ const BOSS_START_OFFSET := Vector3(0.0, 0.0, -7.0)
 const REVEAL_WAIT_MAX := 3.0
 
 var wave_manager: WaveManager
+## Enabled only for the replayable Hazard chapter, never for a normal run.
+var practice_retry_enabled := false
 ## Boss wave whose event is on, 0 when none.
 var event_wave: int = 0
 ## Boss wave of the beginner run that always has the event and needs no hits, only the range.
@@ -514,7 +519,31 @@ func _settle() -> void:
 	if _boss_dead:
 		_finish(BOSS_DIED)
 	elif _hero_dead:
-		_finish(HERO_DIED)
+		if practice_retry_enabled:
+			_clear_room()
+			practice_failed.emit()
+		else:
+			_finish(HERO_DIED)
+
+
+## Keep the arena boss, the room camera and the player's chosen cards for the next attempt.
+func retry_practice() -> void:
+	if not _active or not _hero_dead or not practice_retry_enabled:
+		return
+	_hero_dead = false
+	var room := _room()
+	_commander.call(&"drop_actions")
+	var health := _commander.get(&"health") as HealthComponent
+	health.restore_state(health.max_hp, health.max_hp, 0.0)
+	var spawn := room.get_commander_spawn()
+	if spawn != null:
+		_commander.global_position = spawn.global_position
+	if _commander is CharacterBody3D:
+		(_commander as CharacterBody3D).velocity = Vector3.ZERO
+	_spawn_room_boss(room)
+	_spawn_pillars(room)
+	_intro = true
+	start_fight()
 
 
 func _finish(result: StringName) -> void:

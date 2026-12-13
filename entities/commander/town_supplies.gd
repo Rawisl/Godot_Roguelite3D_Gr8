@@ -105,6 +105,12 @@ func buy(item: StringName) -> bool:
 	return true
 
 
+func give_practice_supplies() -> void:
+	potions = mini(potions + 2, GameConfig.potion_max_carry)
+	scrolls = mini(scrolls + 2, GameConfig.scroll_max_carry)
+	_changed()
+
+
 func _has_damage() -> bool:
 	var fortress := _fortress()
 	if fortress != null and not fortress.is_destroyed() and not fortress.is_full():
@@ -125,6 +131,8 @@ func _repair_everything() -> void:
 
 #region Use
 func use_potion() -> bool:
+	if RunLoader.lesson == &"trade" and BeginnerRun.holds(get_tree(), ACTION_POTION):
+		return false
 	var health: HealthComponent = _commander.health
 	if potions <= 0 or not _can_use() or health.hp >= health.max_hp:
 		return false

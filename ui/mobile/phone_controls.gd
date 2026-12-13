@@ -337,7 +337,7 @@ func _gui_input(event: InputEvent) -> void:
 	if action.is_empty() or _fingers.values().has(action) or TimeManager.is_paused or ScreenManager.has_dialog():
 		return
 	accept_event()
-	if action in SKILLS and _aim_slot >= 0:
+	if action in SKILLS and (_aim_slot >= 0 or BeginnerRun.holds(get_tree(), action)):
 		return
 	_fingers[event.index] = action
 	match action:
@@ -415,7 +415,7 @@ func _input(event: InputEvent) -> void:
 		elif action in SKILLS:
 			var commander := _commander()
 			var spot: Variant = _aim_spot()
-			if not event.canceled and not _cancel_skill and commander != null and spot != null:
+			if not event.canceled and not _cancel_skill and commander != null and spot != null and not BeginnerRun.holds(get_tree(), action):
 				commander.cast_phone_skill(_aim_slot, spot)
 			_end_aim()
 		elif action == &"weapon_swap" and is_instance_valid(_swap):
@@ -540,6 +540,9 @@ func _start_aim() -> void:
 		var target := _aim.pick_target(commander, commander.aim_dir)
 		if target != null:
 			_aim_fixed = target.global_position
+		elif RunLoader.lesson == &"skills":
+			# No enemies in the lesson. A short tap casts ahead, a drag still aims normally.
+			_aim_fixed = commander.global_position + commander.aim_dir * _aim.reach
 	_show_aim()
 
 
@@ -610,6 +613,11 @@ func _interact_now() -> StringName:
 
 
 ## The interact button on screen, empty while it is hidden; the tutorial lights it.
+func dash_rect() -> Rect2:
+	var half := Vector2.ONE * 72 * _factor
+	return get_global_transform() * Rect2(_dash - half, half * 2)
+
+
 func interact_rect() -> Rect2:
 	if _interact_label.is_empty():
 		return Rect2()

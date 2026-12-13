@@ -66,6 +66,15 @@ func _ready() -> void:
 	elif _title_key == &"dialog.run_recovered.title":
 		_show_result(&"dialog.run_recovered.gain", int(_params.get("value", 0)))
 		_body.hide()
+	elif _title_key == &"dialog.exit_lesson.title" and PhoneInput.enabled:
+		# Use the same 1080-unit short edge as the touch HUD.
+		%Panel.custom_minimum_size.x = 1120
+		_title.add_theme_font_size_override(&"font_size", 50)
+		_body.add_theme_font_size_override(&"font_size", 40)
+		_cancel_button.get_parent().add_theme_constant_override(&"separation", 24)
+		for button: Button in [_cancel_button, _confirm_button]:
+			button.add_theme_font_size_override(&"font_size", 42)
+			button.custom_minimum_size = Vector2(400, 120)
 	elif _result_key != &"":
 		_show_result(_result_key, _result_value)
 	_cancel_button.pressed.connect(cancel)

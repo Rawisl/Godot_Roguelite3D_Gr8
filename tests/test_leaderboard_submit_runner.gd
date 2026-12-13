@@ -400,6 +400,11 @@ func _test_run_loading_and_run_end() -> void:
 		var state := get_tree().get_first_node_in_group(&"run_state") as RunState
 		_check(repository.stored["data"]["run_flag"]["run_in_progress"], "RunLoading writes the run flag")
 		state.set_process(false)
+		# A fresh account starts paused on the movement prompt.
+		var opening := get_tree().current_scene.find_child("FirstAction", true, false) as CenterCard
+		if opening != null and opening.visible:
+			opening.close()
+		_check(not TimeManager.is_paused, "Dismissed the first-run prompt before measuring gameplay")
 		# Frames since loading already counted; only the steps below are measured.
 		state.run_elapsed = 0.0
 		for step in [[&"PREP", 42.0], [&"COMBAT", 8.0], [&"HAZARD_TRIAL", 26.0], [&"BOSS_INTRO", 4.0], [&"BOSS_COMBAT", 9.0]]:
@@ -413,6 +418,20 @@ func _test_run_loading_and_run_end() -> void:
 		_check(not repository.stored["data"]["run_flag"]["run_in_progress"], "RunEnd saves locally")
 		_check(_auth.calls.size() == 1 and _auth.calls[0]["body"].get("run_elapsed") == 89.0,
 			"The saved run is submitted once with its elapsed time")
+		if ended:
+			var replay := get_tree().current_scene.get_node(^"%PlayAgain") as Button
+			replay.pressed.emit()
+			var saw_card := false
+			var deadline := Time.get_ticks_msec() + 15000
+			while Time.get_ticks_msec() < deadline:
+				await get_tree().process_frame
+				OS.delay_msec(1)
+				if ScreenManager._arena_loading_card.is_visible_in_tree():
+					saw_card = ScreenManager.is_loading_shown() and get_tree().current_scene.find_child("ProgressBar") == null
+					break
+			_check(saw_card, "Play Again uses the illustrated arena card and spinner")
+			_check(await _wait_for_scene("res://main.tscn"), "Play Again starts another run")
+			_check(not ScreenManager._arena_loading_card.visible, "The loading card is hidden in the new run")
 	_auth.use_real_saves = false
 	GameConfig.online_enabled = original_online
 	SaveManager.set_repository(original_repository)
@@ -420,7 +439,9 @@ func _test_run_loading_and_run_end() -> void:
 
 
 func _wait_for_scene(path: String) -> bool:
-	for frame in 1200:
+	# Allow for the same minimum card display time as Play, even on a fast headless run.
+	var timeout := Time.get_ticks_msec() + 15000
+	while Time.get_ticks_msec() < timeout:
 		await get_tree().process_frame
 		var scene := get_tree().current_scene
 		if scene != null and scene.scene_file_path == path and not ScreenManager.is_fading():

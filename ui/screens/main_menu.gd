@@ -22,10 +22,8 @@ var _leaving_menu := false
 var _shop: Node
 ## Newest versions of the update log, newest first; empty hides the UPDATE button.
 var _update_entries: Array[UpdateLogEntry] = []
-## The lesson board while it is open, and the hand that points at Play until the account has
-## finished the beginner run.
+## The lesson board while it is open.
 var _board: LessonBoard
-var _hand: HandPointer
 
 ## Height on the lettering plane of the first menu row, and the step down to each next row.
 @export var row_top := 0.4
@@ -75,7 +73,6 @@ func _ready() -> void:
 		_rows[i].emphasis_changed.connect(_space_menu_rows)
 	_play.pressed.connect(_start_run)
 	_replay_row.pressed.connect(_open_lessons)
-	_point_at_play()
 	_training_row.pressed.connect(_open_training)
 	_set_up_training()
 	_meta_shop.pressed.connect(_open_shop)
@@ -163,27 +160,6 @@ func _open_training() -> void:
 	if not _leaving_menu:
 		RunLoader.start_training = false
 
-## A hand taps on Play until the account has finished the beginner run: the first thing a new player
-## does is play. Called again when another save is loaded.
-func _point_at_play() -> void:
-	if _hand == null:
-		_hand = HandPointer.new()
-		_hand.from_right = true
-		_play.add_child(_hand)
-	_hand.set_process(not RunLoader.beginner_done())
-	_hand.visible = false
-	if not SaveManager.save_loaded.is_connected(_point_at_play):
-		SaveManager.save_loaded.connect(_point_at_play)
-
-
-func _process(_delta: float) -> void:
-	if _hand == null or not _hand.is_processing():
-		return
-	# Place the fingertip beside the caption in the same UI canvas.
-	var row := Rect2(Vector2.ZERO, _play.size)
-	var show := _layout.visible and _board == null and not _leaving_menu and not ScreenManager.has_dialog() and row.has_area()
-	_hand.point_at = Vector2(row.end.x + 4.0, row.get_center().y) if show else Vector2.INF
-
 
 func _open_lessons() -> void:
 	if _board != null or _leaving_menu or ScreenManager.has_dialog():
@@ -202,6 +178,8 @@ func _open_lessons() -> void:
 
 ## A lesson picked on the board: the board goes and the lesson's run loads, without the fox's walk.
 func _start_lesson(id: StringName) -> void:
+	if RunLoader.practice_lock(id) != &"":
+		return
 	RunLoader.lesson = id
 	_start_run(true)
 	if not _leaving_menu:

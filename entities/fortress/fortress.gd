@@ -3,6 +3,9 @@ extends StaticBody3D
 ## The main Fortress. Unique and fixed; cannot be built, sold or moved.
 ## Its HP is shared across the whole run. Damage, repairs and melee attack slots all go through here.
 
+## A hit can land during practice even while the wall is invulnerable.
+signal struck(source: Node)
+
 ## Tolerance for float comparisons of HP percentages.
 const PCT_EPSILON := 0.000001
 
@@ -86,6 +89,7 @@ func take_damage(damage_input: Variant, p_damage_type: Enums.DamageType = Enums.
 		info = DamageInfo.new(damage_input, p_damage_type)
 	if info == null:
 		return
+	struck.emit(info.source)
 	if not _can_take_damage():
 		return
 	StructureDamage.apply(info, get_tree())

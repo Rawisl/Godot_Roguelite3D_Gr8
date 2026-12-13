@@ -14,4 +14,4 @@ func _ready() -> void:
 
 func _on_step_changed(step: StringName) -> void:
 	if step == TutorialService.SKILL:
-		open()
+		open(true)

@@ -971,6 +971,24 @@ func _execute_command(command: StringName, camera: Camera3D) -> void:
 				_try_skill(slot)
 
 
+## Do not freeze in the middle of a dodge, stun or Battlecry cast that would block all skills.
+func can_wait_for_skill() -> bool:
+	if is_instance_valid(_battle_cry_zone) and _battle_cry_zone.is_taunting():
+		return false
+	return not (is_stunned or is_dodging or is_using_skill or is_attacking or is_dead)
+
+
+## The siege lesson stops physics. Consume only a released skill using the usual aim and slot checks.
+func poll_frozen_skill() -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null or ScreenManager.has_dialog():
+		return
+	_update_aim(camera)
+	var command := _cmd_input.next_command(_command_busy_left)
+	if _is_skill_command(command):
+		_execute_command(command, camera)
+
+
 ## Where a skill in slot lands on the target it picks by itself; INF when it has no shape to aim
 ## or no enemy is within reach (the skill then goes toward the mouse as before).
 func auto_skill_spot(slot: int) -> Vector3:

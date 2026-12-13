@@ -132,6 +132,7 @@ layout_mode = 2
 theme_override_styles/panel = SubResource("window")
 
 [node name="Rows" type="VBoxContainer" parent="Center/Window"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 14
 
@@ -163,6 +164,7 @@ theme_override_constants/separation = 2
 theme_override_styles/separator = SubResource("rule")
 
 [node name="Lead" type="Label" parent="Center/Window/Rows"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(1200, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.949, 0.9373, 0.902, 1)
@@ -173,6 +175,7 @@ horizontal_alignment = 1
 autowrap_mode = 3
 
 [node name="Steps" type="HBoxContainer" parent="Center/Window/Rows"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 30
 
@@ -279,6 +282,7 @@ text = "hazard_intro.boss.body"
 autowrap_mode = 3
 
 [node name="Foot" type="CenterContainer" parent="Center/Window/Rows"]
+unique_name_in_owner = true
 layout_mode = 2
 
 [node name="GoButton" type="Button" parent="Center/Window/Rows/Foot"]

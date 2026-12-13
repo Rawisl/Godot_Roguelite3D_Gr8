@@ -82,6 +82,8 @@ var _stream_rng: RandomNumberGenerator = null
 @export var scale_config: ScaleConfig = preload("res://data/config/scale_config.tres")
 @export var wave_table: WaveTable = preload("res://data/waves/wave_table.tres")
 ## Units, spawn duration and scale of waves 1 to victory_wave.
+var practice_combat := false
+var hazard_practice_spawn := Vector3.INF
 @export var wave_script: WaveScript = preload("res://data/waves/wave_script.tres")
 ## Curse cards a wave can draw, each equally likely.
 @export var curse_cards: Array[WaveModifierData] = [
@@ -105,6 +107,8 @@ var guided_boss_wave: int = 0
 var guided_boss_hp_mult: float = 1.0
 ## Stops the clock and refuses the next wave button; start_guided_wave still starts the wave.
 var clock_held: bool = false
+## Keep the call button usable while the tutorial waits for a deliberate early start.
+var wait_for_early_call := false
 
 ## What wave_timer counts down to the next wave; NONE during a boss wave.
 enum Clock { NONE, OPENING, WAVE, POST_BOSS }
@@ -714,6 +718,8 @@ func _enter_prep(cleared: int, prep_gain: int) -> void:
 
 func is_boss_wave(w: int = -1) -> bool:
 	var wave_num := current_wave if w < 0 else w
+	if practice_combat:
+		return wave_num == 3
 	return (wave_num > 0 and wave_num % GameConfig.boss_wave_interval == 0)
 
 
@@ -849,7 +855,7 @@ func _tick_clock(delta: float) -> void:
 		return
 	if wave_state == Enums.WaveState.BOSS_INTRO:
 		return
-	var held: bool = clock_held or _clock == Clock.NONE or (_clock == Clock.OPENING and _is_tutorial_locked())
+	var held: bool = clock_held or wait_for_early_call or _clock == Clock.NONE or (_clock == Clock.OPENING and _is_tutorial_locked())
 	if not held:
 		if _clock == Clock.WAVE:
 			wave_elapsed += delta
@@ -1064,6 +1070,7 @@ func _end_boss_intro() -> void:
 ## Starts the upcoming spawns of wave current_wave. A boss wave opens like any other: its boss
 ## waits for its escorts, which all spawn at once.
 func start_combat() -> void:
+	wait_for_early_call = false
 	var old_state := wave_state
 	var is_boss: bool = is_boss_wave(current_wave)
 	var is_new_wave := _mark_wave_started(current_wave)
@@ -1073,7 +1080,8 @@ func start_combat() -> void:
 		wave_fsm_state_changed.emit(wave_state, old_state)
 		EventBus.state_changed.emit(&"COMBAT", StringName(Enums.WaveState.keys()[old_state]))
 	if hazard_trial != null:
-		hazard_trial.roll_event(current_wave)
+		if not practice_combat:
+			hazard_trial.roll_event(current_wave)
 	EventBus.wave_started.emit(current_wave, is_boss)
 	# The next wave's lane is fixed the moment this one starts spawning.
 	_announce_lane(current_wave + 1)
@@ -1139,6 +1147,8 @@ func _release_pending_boss() -> void:
 ## count_mult < 0 takes get_count_mult(wave_num); 1.0 gives the WaveScript counts as written.
 func generate_wave_composition(wave_num: int, p_run_seed: int = 0, count_mult: float = -1.0) -> Array[Dictionary]:
 	var units: Array[Dictionary] = []
+	if (practice_combat and wave_num >= 3) or (hazard_practice_spawn.is_finite() and is_boss_wave(wave_num)):
+		return units
 	if count_mult < 0.0:
 		count_mult = get_count_mult(wave_num)
 	if is_scripted_wave(wave_num):
@@ -1460,6 +1470,10 @@ func is_big_boss(wave_num: int) -> bool:
 ## the wave, so a reload or a replay of the seed picks the same units.
 func get_elite_slots(wave_num: int, unit_count: int) -> Array[int]:
 	var slots: Array[int] = []
+	if practice_combat and wave_num == 2:
+		for i in unit_count:
+			slots.append(i + 1)
+		return slots
 	if wave_num <= 0 or wave_num > GameConfig.victory_wave or is_boss_wave(wave_num) or unit_count <= 0:
 		return slots
 	var rs := _get_run_state()
@@ -2041,6 +2055,8 @@ func _spawn_boss(wave_num: int) -> void:
 		if root != null:
 			boss_sp = root.find_child("BossSpawnPoint", true, false) as Node3D
 	var boss_pos: Vector3 = boss_sp.global_position if boss_sp != null else spawn_point
+	if hazard_practice_spawn.is_finite():
+		boss_pos = hazard_practice_spawn
 	boss_pos.y = 0.0
 
 	boss_inst.position = boss_pos
@@ -2048,6 +2064,8 @@ func _spawn_boss(wave_num: int) -> void:
 	boss_inst.is_in_spawn_zone = true
 	boss_inst.lane_path = get_zone_lane_curve(_main_zone)
 
+	if practice_combat and boss_inst is BossEnemy:
+		boss_inst.practice_boss = true
 	var boss_hp_factor: float = boss_hp_scale(wave_num)
 	if is_big_boss(wave_num):
 		var cfg := _scale_config()
@@ -2060,6 +2078,10 @@ func _spawn_boss(wave_num: int) -> void:
 	else:
 		add_child(boss_inst)
 
+	if hazard_practice_spawn.is_finite():
+		boss_inst.spawn_grace = false
+		boss_inst.is_in_spawn_zone = false
+		boss_inst.change_state(Enums.EnemyState.ADVANCE)
 	_boss_instance = boss_inst
 	_wave_units.append(boss_inst)
 	_restart_straggler_clock(wave_num)

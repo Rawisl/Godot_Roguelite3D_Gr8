@@ -13,6 +13,9 @@ func _ready() -> void:
 
 
 func _on_room_shown() -> void:
+	if RunLoader.lesson == &"hazard":
+		open()
+		return
 	if SaveManager.has_seen_guide_page(SEEN_KEY):
 		return
 	SaveManager.mark_guide_page_seen(SEEN_KEY)

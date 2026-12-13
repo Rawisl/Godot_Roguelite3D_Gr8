@@ -19,7 +19,6 @@
 [ext_resource type="Script" path="res://systems/tutorial/beginner_run.gd" id="24_beginner_run"]
 [ext_resource type="Resource" path="res://data/config/beginner_run.tres" id="25_beginner_data"]
 [ext_resource type="Script" path="res://systems/tutorial/beginner_marks.gd" id="26_beginner_marks"]
-[ext_resource type="Material" path="res://art/materials/beginner_mark.tres" id="27_beginner_mark"]
 [ext_resource type="Script" uid="uid://bwpi3eneylb1j" path="res://systems/economy/run_stats_recorder.gd" id="run_stats_recorder"]
 
 [node name="Main" type="Node" unique_id=631834920]
@@ -66,7 +65,6 @@ script = ExtResource("20_tutorial")
 
 [node name="BeginnerMarks" type="Node3D" parent="Gameplay"]
 script = ExtResource("26_beginner_marks")
-material = ExtResource("27_beginner_mark")
 
 [node name="BeginnerStage" type="Node" parent="Gameplay" node_paths=PackedStringArray("wave_manager", "run_state", "marks")]
 marks = NodePath("../BeginnerMarks")

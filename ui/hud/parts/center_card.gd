@@ -19,6 +19,51 @@ var home: Control
 @onready var _dim: Control = $Dim
 var _tween: Tween
 var _closing := false
+var _countdown: Countdown
+
+
+## Only informational cards time out. Keep the button centred and the ring out of its hit area.
+class Countdown extends Control:
+	signal elapsed
+	const SECONDS := 4.0
+	var remaining := SECONDS
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+		size = Vector2(48, 48)
+		position = Vector2(get_parent_control().size.x + 16, (get_parent_control().size.y - size.y) * 0.5)
+		stop()
+
+	func start() -> void:
+		remaining = SECONDS
+		show()
+		queue_redraw()
+		set_process(true)
+
+	func stop() -> void:
+		set_process(false)
+		hide()
+
+	func _process(delta: float) -> void:
+		if TimeManager.has_pause_reason(TimeManager.REASON_USER) or ScreenManager.has_dialog():
+			return
+		remaining -= delta / maxf(Engine.time_scale, 0.001)
+		if remaining <= 0.0:
+			stop()
+			elapsed.emit()
+		else:
+			queue_redraw()
+
+	func _draw() -> void:
+		var center := size * 0.5
+		var gold := Color("ffda71")
+		draw_circle(center, 22.0, Color("261b14"), true, -1, true)
+		draw_circle(center, 21.0, Color("79603b"), false, 4.0, true)
+		draw_arc(center, 21.0, -PI / 2, TAU * remaining / SECONDS - PI / 2, 64, gold, 4.0, true)
+		var font := get_parent_control().get_theme_font(&"font")
+		var baseline := center.y + (font.get_ascent(26) - font.get_descent(26)) * 0.5
+		draw_string(font, Vector2(0, baseline), str(ceili(remaining)), HORIZONTAL_ALIGNMENT_CENTER, size.x, 26, gold)
 
 
 func _ready() -> void:
@@ -28,19 +73,27 @@ func _ready() -> void:
 	_button.pressed.connect(close)
 
 
-func open() -> void:
+func open(auto_close := false) -> void:
 	if visible:
 		return
 	show()
 	TimeManager.request_pause(TimeManager.REASON_GUIDE)
 	_button.grab_focus.call_deferred()
 	_fly(false)
+	if auto_close:
+		if _countdown == null:
+			_countdown = Countdown.new()
+			_button.add_child(_countdown)
+			_countdown.elapsed.connect(close)
+		_countdown.start()
 
 
 func close() -> void:
 	if not visible or _closing:
 		return
 	_closing = true
+	if _countdown != null:
+		_countdown.stop()
 	if _fly(true):
 		await _tween.finished
 	_closing = false

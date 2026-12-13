@@ -446,7 +446,7 @@ func _input(event: InputEvent) -> void:
 
 func _is_tutorial_run() -> bool:
 	var run_state := get_tree().get_first_node_in_group(&"run_state")
-	return run_state != null and bool(run_state.get(&"is_tutorial"))
+	return run_state != null and bool(run_state.get(&"is_tutorial")) and not RunLoader.lesson in RunLoader.PRACTICE
 
 
 ## The first step not done yet.
