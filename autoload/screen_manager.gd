@@ -44,6 +44,13 @@ var run_preload: RunPreload
 var _hazard_shaders_warmed := false
 ## System notices waiting for the current dialog or fade to finish.
 var _pending_notices: Array[Control] = []
+## On from the start of the intro film until the player has woken up: no dialog opens, and notices
+## wait for the end of it.
+var dialogs_held := false:
+	set(value):
+		dialogs_held = value
+		if not value:
+			_open_next_notice.call_deferred()
 
 @onready var _fade: ColorRect = %Fade
 @onready var _dialog_holder: Control = %DialogHolder
@@ -274,7 +281,7 @@ func wait_for_load(status: Callable) -> ResourceLoader.ThreadLoadStatus:
 	return result
 
 func open_dialog(dialog: Control) -> bool:
-	if has_dialog():
+	if has_dialog() or dialogs_held:
 		dialog.queue_free()
 		return false
 	_dialog_holder.add_child(dialog)
@@ -332,7 +339,7 @@ func close_all_dialogs() -> void:
 		dialog.queue_free()
 
 func _open_next_notice() -> void:
-	if _is_fading or has_dialog() or _pending_notices.is_empty():
+	if _is_fading or dialogs_held or has_dialog() or _pending_notices.is_empty():
 		return
 	_dialog_holder.add_child(_pending_notices.pop_front())
 

@@ -7,13 +7,14 @@ extends Node3D
 
 signal finished
 
-## The player has seen it: kept among the guide pages of the account.
-const SEEN_KEY := "intro_film"
+const SEEN_KEY := RunLoader.INTRO_FILM_SEEN
 ## Seconds a key, button or finger is held to skip the film, and to leave it in black then.
 const SKIP_HOLD := 1.0
 const SKIP_FADE := 0.4
 ## How long the word about skipping stays after a press.
 const SKIP_HINT := 2.5
+## Longest step of one frame, in seconds: after a stall the film goes on from where it was.
+const MAX_STEP := 0.1
 ## Seconds the colour of the boot screen takes to go out at the start.
 const ARRIVAL := 0.8
 
@@ -51,7 +52,10 @@ var skipped := false
 ## Share of SKIP_HOLD held so far, and how long the word about it still shows.
 var skip_held := 0.0
 var skip_hint_left := 0.0
-var _pressing := false
+## Every key, button and finger held now, so letting one go does not end the hold of another.
+var _held: Dictionary[String, bool] = {}
+## The player is in another window; the film waits.
+var _away := false
 var _leaving := 0.0
 var _calm := false
 var _still := false
@@ -101,8 +105,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if not playing:
+	if not playing or _away:
 		return
+	delta = minf(delta, MAX_STEP)
 	_watch_skip(delta)
 	if _leaving > 0.0:
 		_leaving -= delta
@@ -121,17 +126,38 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if not playing:
 		return
-	if event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton or event is InputEventScreenTouch:
-		_pressing = event.is_pressed()
-		if _pressing:
-			skip_hint_left = SKIP_HINT
-		get_viewport().set_input_as_handled()
+	var source := _source_of(event)
+	if source.is_empty():
+		return
+	if event.is_pressed():
+		_held[source] = true
+		_away = false
+		skip_hint_left = SKIP_HINT
+	else:
+		_held.erase(source)
+	get_viewport().set_input_as_handled()
+
+
+## Names the key, button or finger of an event; empty for anything that cannot be held.
+func _source_of(event: InputEvent) -> String:
+	if event is InputEventKey:
+		return "key %d" % (event as InputEventKey).physical_keycode
+	if event is InputEventMouseButton:
+		return "mouse %d" % (event as InputEventMouseButton).button_index
+	if event is InputEventJoypadButton:
+		return "joypad %d %d" % [event.device, (event as InputEventJoypadButton).button_index]
+	if event is InputEventScreenTouch:
+		return "finger %d" % (event as InputEventScreenTouch).index
+	return ""
 
 
 func _notification(what: int) -> void:
-	# A key let go in another window is never heard of.
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		_pressing = false
+		# A key let go in another window is never heard of.
+		_held.clear()
+		_away = true
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_away = false
 
 
 ## Plays from a moment on. Everything is drawn once first, under the cover, so no figure makes the
@@ -144,13 +170,10 @@ func play(from := 0.0) -> void:
 	playing = true
 
 
-static func is_seen() -> bool:
-	return SaveManager.has_seen_guide_page(SEEN_KEY)
-
-
 func _watch_skip(delta: float) -> void:
-	skip_hint_left = SKIP_HINT if _pressing else maxf(0.0, skip_hint_left - delta)
-	skip_held = minf(skip_held + delta / SKIP_HOLD, 1.0) if _pressing else 0.0
+	var pressing := not _held.is_empty()
+	skip_hint_left = SKIP_HINT if pressing else maxf(0.0, skip_hint_left - delta)
+	skip_held = minf(skip_held + delta / SKIP_HOLD, 1.0) if pressing else 0.0
 	if skip_held >= 1.0 and _leaving <= 0.0:
 		skipped = true
 		_leaving = SKIP_FADE

@@ -58,6 +58,10 @@ func _ready() -> void:
 
 ## The film leaves the screen black, and IntroFilmWaking keeps it so until the menu is there.
 func _play_intro_film() -> void:
+	# A notice already on screen is read first; later ones wait until the player has woken up.
+	while ScreenManager.has_dialog():
+		await get_tree().process_frame
+	ScreenManager.dialogs_held = true
 	var film := (load(INTRO_FILM) as PackedScene).instantiate() as IntroFilm
 	add_child(film)
 	# This screen would be drawn over the film.

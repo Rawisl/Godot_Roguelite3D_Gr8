@@ -11,4 +11,4 @@ var before := 0.0
 
 func _draw() -> void:
 	_fit_picture()
-	_draw_counter(PICTURE / 2.0, HEIGHT, value, 0.0, alpha, PLACES, before)
+	_draw_counter(PICTURE / 2.0, _fit_digits(HEIGHT), value, 0.0, alpha, PLACES, before)

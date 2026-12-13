@@ -48,7 +48,9 @@ void fragment() {
 		discard;
 	}
 	vec3 up = normalize((VIEW_MATRIX * vec4(0.35, 1.0, 0.2, 0.0)).xyz);
-	float rim = pow(1.0 - abs(dot(NORMAL, VIEW)), 2.24);
+	// Rounding can take the dot product past 1, and pow() of a negative number is undefined.
+	float facing_away = max(1.0 - abs(dot(NORMAL, VIEW)), 0.0);
+	float rim = pow(facing_away, 2.24);
 	vec3 light = tint * (base_light + top_light * pow(max(dot(NORMAL, up), 0.0), 1.5) + rim_light * rim);
 	light += tint * front_glow * exp(-behind * 1.6);
 	if (glitch > 1.2) {
@@ -56,7 +58,7 @@ void fragment() {
 		light = mix(light, light.brg * 0.9 + vec3(0.5, 0.35, 0.4), torn * 0.75);
 	}
 	if (glowing) {
-		light = glow_body * (0.40 + 0.28 * pow(max(dot(NORMAL, up), 0.0), 1.2)) + glow_rim * pow(1.0 - abs(dot(NORMAL, VIEW)), 2.4) * (0.80 + 0.10 * sin(film_time * 3.0));
+		light = glow_body * (0.40 + 0.28 * pow(max(dot(NORMAL, up), 0.0), 1.2)) + glow_rim * pow(facing_away, 2.4) * (0.80 + 0.10 * sin(film_time * 3.0));
 	}
 	ALBEDO = light;
 }

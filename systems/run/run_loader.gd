@@ -13,6 +13,9 @@ const TRAINING_SCENE := "res://levels/training/training_room.tscn"
 ## Numbers of the beginner run.
 const BEGINNER_DATA := "res://data/config/beginner_run.tres"
 
+## The player has seen the intro film: kept among the guide pages of the account.
+const INTRO_FILM_SEEN := "intro_film"
+
 static var _pending: RunConfig = null
 ## The tutorial lesson picked on the menu's lesson board (TutorialService.LESSONS id): the next run
 ## is the tutorial run playing it. Empty for the real run. Kept while the lesson plays, cleared
@@ -82,8 +85,11 @@ static func beginner_done() -> bool:
 
 
 ## True for a player who has never played: no run behind them, none cut short, and the film not seen.
+## A save that could not be read says nothing about that, so its player goes straight to the notice.
 static func wants_intro_film() -> bool:
-	if IntroFilm.is_seen() or beginner_done() or bool(SaveManager.get_section(&"run_flag").get("run_in_progress", false)):
+	if SaveManager.load_failure != &"":
+		return false
+	if SaveManager.has_seen_guide_page(INTRO_FILM_SEEN) or beginner_done() or bool(SaveManager.get_section(&"run_flag").get("run_in_progress", false)):
 		return false
 	var stats: Variant = SaveManager.get_section(SaveManager.PROFILE).get("stats", {})
 	return not (stats is Dictionary and int((stats as Dictionary).get("total_runs", 0)) > 0)

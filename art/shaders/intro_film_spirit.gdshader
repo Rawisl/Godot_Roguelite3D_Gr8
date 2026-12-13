@@ -24,7 +24,8 @@ void fragment() {
 	if (hash(floor(world * 26.0)) > presence) {
 		discard;
 	}
-	float rim = pow(1.0 - abs(dot(NORMAL, VIEW)), 1.76);
+	// Rounding can take the dot product past 1, and pow() of a negative number is undefined.
+	float rim = pow(max(1.0 - abs(dot(NORMAL, VIEW)), 0.0), 1.76);
 	float flow = 0.5 + 0.5 * sin(world.y * 9.0 - film_time * 8.0 + sin(world.x * 11.0 + film_time * 3.0) * 1.4);
 	ALBEDO = ember * (0.10 + 0.22 * flow) + outline * rim * (1.5 + 0.5 * flow);
 	ALPHA = 1.0;

@@ -234,6 +234,10 @@ func test_new_player_wakes_in_the_menu() -> void:
 	assert_true(film != null and GameState.current == GameState.AppState.BOOT, "the film plays before the menu")
 	if film == null:
 		return
+	ScreenManager.show_notice(&"dialog.run_recovered.title", &"dialog.run_recovered.body", {"value": 1})
+	for i in 3:
+		await get_tree().process_frame
+	assert_true(not ScreenManager.has_dialog(), "no notice opens over the film")
 	assert_true(not (boot as Control).visible, "the boot screen is out of its way")
 	film.show_at(IntroFilm.Timeline.DARK - 0.05)
 	assert_true(await _wait_main_menu(), "the menu comes after the film")
@@ -247,12 +251,17 @@ func test_new_player_wakes_in_the_menu() -> void:
 		for i in 3:
 			await get_tree().process_frame
 		assert_true(not get_tree().current_scene.get("_leaving_menu"), "the menu takes no input behind the lids")
+		assert_true(not ScreenManager.has_dialog() and not ScreenManager.open_dialog(Control.new()), "nor any dialog before the eyes are open")
 		waking.time = IntroFilmWaking.SHARP_AT - 0.05
 		for i in 60:
 			await get_tree().process_frame
 			if _waking() == null:
 				break
 		assert_true(_waking() == null, "the lids go once the eyes are open")
+		for i in 3:
+			await get_tree().process_frame
+		assert_true(ScreenManager.has_dialog(), "the notice that waited opens then")
+		ScreenManager.close_all_dialogs()
 	assert_true(not RunLoader.wants_intro_film(), "the film does not come again")
 
 

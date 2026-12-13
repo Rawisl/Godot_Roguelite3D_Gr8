@@ -5,7 +5,8 @@ extends RefCounted
 
 const Timeline := preload("res://levels/intro_film/intro_film_timeline.gd")
 ## Ticks per second while the number falls, at the first three ripples, the next three and the rest.
-const FALL_TICKS: Array[float] = [5.0, 11.0, 17.0]
+## Above 15 some ticks come closer than AudioManager.repeat_window at 60 frames a second and are dropped.
+const FALL_TICKS: Array[float] = [5.0, 11.0, 14.0]
 const SPEECH_TICKS := 7.0
 
 

@@ -15,6 +15,7 @@ const BUBBLES: Array[Array] = [
 ]
 const FAREWELL_FROM := 93.5
 const FAREWELL_TO := 96.6
+const FAREWELL_SIZE := 40
 ## Letters written per second.
 const WRITING := 13.0
 const FAREWELL_WRITING := 17.0
@@ -31,6 +32,13 @@ const FAREWELL_WRITING := 17.0
 ]
 
 var film: IntroFilm
+## One box for every bubble, coloured anew for each.
+var _bubble_style := StyleBoxFlat.new()
+
+
+func _ready() -> void:
+	_bubble_style.set_border_width_all(2)
+	_bubble_style.set_corner_radius_all(8)
 
 
 func _draw() -> void:
@@ -58,7 +66,7 @@ func _draw_skip_hint() -> void:
 	var font_size := 18
 	var width := farewell_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	# Kept to the corner of the screen, not of the picture.
-	var right := PICTURE.x / 2.0 + size.x / (size.y / PICTURE.y) / 2.0 - 36.0
+	var right := (PICTURE.x + _seen_width()) / 2.0 - 36.0
 	var ring := Vector2(right - 12.0, 682.0)
 	_draw_line_of_text(text, Vector2(ring.x - 26.0 - width, 688.0), font_size, alpha)
 	draw_arc(ring, 11.0, 0.0, TAU, 40, Color(ink, alpha * 0.35), 3.0, true)
@@ -84,12 +92,12 @@ func _draw_number(time: float) -> void:
 		_draw_falling_number(time)
 		return
 	var shown := smoothstep(Timeline.TWELVE, Timeline.TWELVE + 0.15, time)
-	var tall := 58.0
+	var tall := _fit_digits(58.0)
 	_draw_counter(PICTURE / 2.0, tall, 0.0, 0.0, shown * (1.0 - smoothstep(Timeline.TOUCH - 0.3, Timeline.TOUCH + 0.2, time)), PLACES - 1)
 	# The golden zero leaves its place, comes to the middle and grows past the edges of the screen.
 	var centred := smoothstep(Timeline.TOUCH - 0.2, Timeline.TOUCH + 0.35, time)
 	var grown := exp(maxf(0.0, time - Timeline.TOUCH - 0.1) * 4.6) - 1.0
-	var from := PICTURE / 2.0 + Vector2(3.5 * tall * 1.136, 0.0)
+	var from := PICTURE / 2.0 + Vector2(3.5 * tall * PLACE_WIDTH, 0.0)
 	var alpha := shown * (1.0 - smoothstep(Timeline.DARK - 0.22, Timeline.DARK, time))
 	var height := tall + 30.0 * centred + 90.0 * grown
 	_draw_golden_digit(0, from.lerp(PICTURE / 2.0, centred) - Vector2(0.28, 0.5) * height, height, alpha)
@@ -103,7 +111,7 @@ func _draw_falling_number(time: float) -> void:
 	var alpha := smoothstep(2.2, 2.6, time) * (1.0 - up * 0.68 * (1.0 - bright))
 	alpha *= 1.0 - smoothstep(Timeline.CLOCK_FROM - 0.2, Timeline.CLOCK_FROM + 0.15, time)
 	var number := Timeline.number(time)
-	_draw_counter(Vector2(640.0, 360.0 - 312.0 * up), 42.0 - 6.0 * up, number[0], number[1], alpha, PLACES)
+	_draw_counter(Vector2(640.0, 360.0 - 312.0 * up), _fit_digits(42.0 - 6.0 * up), number[0], number[1], alpha, PLACES)
 
 
 func _draw_bubble(index: int, time: float) -> void:
@@ -116,14 +124,10 @@ func _draw_bubble(index: int, time: float) -> void:
 	var tone := tones[bubble[5]]
 	var letters: int = bubble[4]
 	var point := film.speaker_point(bubble[0], bubble[3])
-	var box := Rect2(0.0, 0.0, letters * 19.0 + 24.0, 42.0)
-	box.position = Vector2(clampf(point.x - box.size.x * 0.3, 12.0, 1268.0 - box.size.x), maxf(84.0, point.y - 58.0))
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(tone[0], tone[0].a * alpha)
-	style.border_color = Color(tone[1], alpha)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(8)
-	draw_style_box(style, box)
+	var box := _bubble_box(letters, point)
+	_bubble_style.bg_color = Color(tone[0], tone[0].a * alpha)
+	_bubble_style.border_color = Color(tone[1], alpha)
+	draw_style_box(_bubble_style, box)
 	var tip := clampf(point.x, box.position.x + 14.0, box.end.x - 14.0)
 	var tail := PackedVector2Array([Vector2(tip - 7.0, box.end.y - 2.0), Vector2(tip, box.end.y + 11.0), Vector2(tip + 7.0, box.end.y - 2.0)])
 	draw_colored_polygon(tail, Color(tone[0], alpha))
@@ -134,6 +138,13 @@ func _draw_bubble(index: int, time: float) -> void:
 			continue
 		var corner := box.position + Vector2(14.0 + letter * 19.0, 13.0 + sin(time * 5.0 + letter) * 0.8)
 		_draw_rune(index * 57 + letter * 13 + 1, corner, Vector2(13.0, 17.0), Color(tone[2], alpha))
+
+
+## Above the point it speaks from, inside the picture and the screen.
+func _bubble_box(letters: int, point: Vector2) -> Rect2:
+	var wide := letters * 19.0 + 24.0
+	var side := maxf((PICTURE.x - _seen_width()) / 2.0, 0.0) + 12.0
+	return Rect2(clampf(point.x - wide * 0.3, side, PICTURE.x - side - wide), maxf(84.0, point.y - 58.0), wide, 42.0)
 
 
 ## A letter of no alphabet: a few strokes between the nine points of a 3 x 3 grid.
@@ -169,8 +180,8 @@ func _draw_farewell(time: float) -> void:
 		return
 	var alpha := clampf(minf((time - FAREWELL_FROM) / 0.2, (FAREWELL_TO - time) / 0.35), 0.0, 1.0)
 	var text := tr("intro_film.farewell")
-	var font_size := 40
-	var width := farewell_font.get_string_size(text.replace("[", "").replace("]", ""), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var font_size := _farewell_size(text)
+	var width := _farewell_width(text, font_size)
 	var pen := Vector2(640.0 - width / 2.0, 686.0)
 	var written := int((time - FAREWELL_FROM) * FAREWELL_WRITING)
 	var red := false
@@ -191,6 +202,15 @@ func _draw_farewell(time: float) -> void:
 		draw_char_outline(farewell_font, pen + slip, letter, font_size, 8, Color(0.024, 0.024, 0.039, alpha * 0.85))
 		draw_char(farewell_font, pen + slip, letter, font_size, Color(color, alpha))
 		pen.x += farewell_font.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+
+
+## Smaller letters where the line would not fit a narrow screen.
+func _farewell_size(text: String) -> int:
+	return mini(FAREWELL_SIZE, int(FAREWELL_SIZE * (_seen_width() - 2.0 * MARGIN) / _farewell_width(text, FAREWELL_SIZE)))
+
+
+func _farewell_width(text: String, font_size: int) -> float:
+	return farewell_font.get_string_size(text.replace("[", "").replace("]", ""), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 
 
 func _random(value: float) -> float:

@@ -18,6 +18,10 @@ const DIGITS: Array[Array] = [
 	[[0.95, 0.5, 0.0, 0.5, 0.5, 0.0, 0.95, 0.5, 0.42, 1.0]],
 ]
 const PLACES := 8
+## Width of one place, in heights of a digit.
+const PLACE_WIDTH := 1.136
+## Room kept at the sides of a narrow screen.
+const MARGIN := 24.0
 
 @export var ink := Color(0.851, 0.839, 0.796)
 @export var gold := Color(0.949, 0.757, 0.306)
@@ -27,6 +31,16 @@ const PLACES := 8
 func _fit_picture() -> void:
 	var zoom := size.y / PICTURE.y
 	draw_set_transform((size - PICTURE * zoom) / 2.0, 0.0, Vector2.ONE * zoom)
+
+
+## Width of the screen in the measures of the picture; less than PICTURE.x on one narrower than 16:9.
+func _seen_width() -> float:
+	return size.x * PICTURE.y / size.y
+
+
+## The height of the digits, lower where the whole number would not fit a narrow screen.
+func _fit_digits(height: float) -> float:
+	return minf(height, (_seen_width() - 2.0 * MARGIN) / (PLACES * PLACE_WIDTH))
 
 
 ## The digits roll like the drums of a counter: a drum turns only while the ones after it pass 9.
@@ -41,7 +55,7 @@ func _draw_counter(at: Vector2, height: float, value: float, speed: float, alpha
 		var rolling := clampf(speed * 0.15 / unit, 1.0 / unit, 1.0)
 		var roll := clampf((part - (1.0 - rolling)) / rolling, 0.0, 1.0)
 		var leading := 0.38 if value < unit and place < PLACES - 1 else 1.0
-		var left := at.x + (place - (PLACES - 1) / 2.0) * height * 1.136 - height * 0.28
+		var left := at.x + (place - (PLACES - 1) / 2.0) * height * PLACE_WIDTH - height * 0.28
 		for step: int in [0, 1]:
 			var away := step - roll
 			var seen := clampf(1.0 - absf(away) * 1.35, 0.0, 1.0) * alpha * leading

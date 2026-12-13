@@ -26,6 +26,9 @@ func _ready() -> void:
 	_test_who_sees_it()
 	await _test_film()
 	await _test_skip()
+	await _test_two_held()
+	await _test_stall_and_focus()
+	_test_narrow_screen()
 	_test_less_flashing()
 	_test_lids()
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
@@ -107,6 +110,20 @@ func _test_sounds() -> void:
 	_check(missing.is_empty(), "every sound is in the library %s" % [missing])
 	_check(heard.get(&"film_ripple_people") == 3 and heard.get(&"film_ripple_enemy") == 3 and heard.get(&"film_ripple_fox") == 4, "each ripple sounds once")
 	_check(heard.get(&"film_portal") == 1 and heard.get(&"film_zero") == 1 and heard.get(&"film_glitch") == 3, "portal, zero and the three glitches sound")
+	for rate: float in [60.0, 30.0]:
+		_check(_closest_ticks(rate) > AudioManager.repeat_window + 0.01, "no tick of the fastest fall is dropped at %d frames a second" % rate)
+
+
+## Seconds between the closest two ticks of the seventh ripple's fall.
+func _closest_ticks(rate: float) -> float:
+	var closest := INF
+	var last := -INF
+	for frame in range(1, int(rate * (Timeline.FALL_TIME - 0.1))):
+		var t := Timeline.RIPPLES[6] + frame / rate
+		if IntroFilmSound.cues(t, t + 1.0 / rate).has(&"film_tick"):
+			closest = minf(closest, t - last)
+			last = t
+	return closest
 
 
 func _test_who_sees_it() -> void:
@@ -118,6 +135,9 @@ func _test_who_sees_it() -> void:
 	var stats: Dictionary = profile.get_or_add("stats", {})
 	stats["total_runs"] = 0
 	_check(RunLoader.wants_intro_film(), "a new player gets the film")
+	SaveManager.load_failure = SaveManager.REASON_CORRUPT
+	_check(not RunLoader.wants_intro_film(), "one whose save cannot be read does not")
+	SaveManager.load_failure = &""
 	stats["total_runs"] = 1
 	_check(not RunLoader.wants_intro_film(), "one who has played a run does not")
 	stats["total_runs"] = 0
@@ -147,7 +167,7 @@ func _test_film() -> void:
 	await film.play(Timeline.DARK - 0.1)
 	await _wait_until(func() -> bool: return _finished == 1)
 	_check(_finished == 1 and not film.skipped, "the film ends by itself")
-	_check(IntroFilm.is_seen(), "and counts as seen")
+	_check(SaveManager.has_seen_guide_page(IntroFilm.SEEN_KEY), "and counts as seen")
 	film.queue_free()
 
 
@@ -164,7 +184,67 @@ func _test_skip() -> void:
 	film._input(_key(true))
 	await _wait_until(func() -> bool: return _finished == 1)
 	_check(_finished == 1 and film.skipped, "holding it skips the film")
-	_check(IntroFilm.is_seen(), "a skipped film counts as seen")
+	_check(SaveManager.has_seen_guide_page(IntroFilm.SEEN_KEY), "a skipped film counts as seen")
+	film.queue_free()
+
+
+func _test_two_held() -> void:
+	_finished = 0
+	var film := _open_film()
+	await film.play(10.0)
+	film._input(_key(true))
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	film._input(click)
+	await get_tree().create_timer(0.3).timeout
+	var held := film.skip_held
+	click.pressed = false
+	film._input(click)
+	await get_tree().process_frame
+	_check(held > 0.0 and film.skip_held >= held, "letting a mouse button go does not end the hold of a key")
+	await _wait_until(func() -> bool: return _finished == 1)
+	_check(_finished == 1 and film.skipped, "and the key still skips the film")
+	film.queue_free()
+
+
+func _test_stall_and_focus() -> void:
+	var film := _open_film()
+	await film.play(10.0)
+	var before := film.time
+	film._process(5.0)
+	_check(film.time > before and film.time <= before + IntroFilm.MAX_STEP + 0.001, "a long frame does not jump ahead")
+	film._input(_key(true))
+	film.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	before = film.time
+	for frame in 5:
+		await get_tree().process_frame
+	_check(film.time == before, "the film waits while the player is in another window")
+	film.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	for frame in 5:
+		await get_tree().process_frame
+	_check(film.time > before and film.skip_held == 0.0, "and goes on after, with no key held")
+	film.queue_free()
+
+
+func _test_narrow_screen() -> void:
+	var film := _open_film()
+	var overlay := film._overlay
+	overlay.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	overlay.size = Vector2(1920.0, 1080.0)
+	var line := tr("intro_film.farewell")
+	_check(overlay._fit_digits(58.0) == 58.0 and overlay._farewell_size(line) == IntroFilmOverlay.FAREWELL_SIZE, "nothing shrinks at 16:9")
+	_check(overlay._bubble_box(13, Vector2(1270.0, 300.0)).end.x == 1268.0, "bubbles keep to the picture at 16:9")
+	for shape: Vector2 in [Vector2(1920.0, 1440.0), Vector2(1920.0, 3413.0)]:
+		overlay.size = shape
+		var seen := overlay._seen_width()
+		var left := (LoopNumber.PICTURE.x - seen) / 2.0
+		var fits := overlay._fit_digits(58.0) * LoopNumber.PLACES * LoopNumber.PLACE_WIDTH <= seen
+		fits = fits and overlay._farewell_width(line, overlay._farewell_size(line)) <= seen
+		for at: float in [0.0, 640.0, 1280.0]:
+			var box := overlay._bubble_box(13, Vector2(at, 300.0))
+			fits = fits and box.position.x >= left and box.end.x <= left + seen
+		_check(fits, "number, farewell and bubbles fit a screen of %d x %d" % [shape.x, shape.y])
 	film.queue_free()
 
 
