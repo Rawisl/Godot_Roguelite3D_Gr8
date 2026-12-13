@@ -44,6 +44,9 @@ func _ready() -> void:
 	await _test_abandon()
 	await _test_defeat()
 	await _test_training()
+	await _test_tutorial()
+	await _test_reduced_motion()
+	await _test_no_run_state()
 	DirAccess.remove_absolute(SAVE_PATH)
 	print("TEST SUMMARY: %d PASSED, %d FAILED" % [passes, fails])
 	if quit_when_done:
@@ -124,6 +127,42 @@ func _test_training() -> void:
 	_check(_outro(battlefield) == null and GameState.current == GameState.AppState.MAIN_MENU, "leaving the training room has no outro")
 	while ScreenManager.is_fading():
 		await get_tree().process_frame
+
+
+func _test_tutorial() -> void:
+	var battlefield := _start_run()
+	(battlefield.get_node("RunState") as RunState).is_tutorial = true
+	EventBus.fortress_destroyed.emit()
+	var counted := false
+	for frame in 6000:
+		await get_tree().process_frame
+		if GameState.current != GameState.AppState.RUN:
+			break
+		counted = counted or _outro(battlefield) != null
+	_check(not counted and GameState.current == GameState.AppState.MAIN_MENU, "a tutorial lost to the fall of the fortress has no number")
+	while ScreenManager.is_fading():
+		await get_tree().process_frame
+
+
+func _test_reduced_motion() -> void:
+	var before: Variant = GameState.get_setting(&"reduced_motion", false)
+	EventBus.settings_changed.emit(&"settings", &"reduced_motion", true)
+	var battlefield := _start_run()
+	EventBus.fortress_destroyed.emit()
+	var outro := await _wait_for_outro(battlefield)
+	_check(outro != null and (battlefield.get_node("Fortress") as Node3D).position.y == 0.0, "with reduced motion the number comes without the fall")
+	_check(await _wait_for_summary(), "and the summary opens after it")
+	EventBus.settings_changed.emit(&"settings", &"reduced_motion", before)
+
+
+func _test_no_run_state() -> void:
+	var battlefield := _start_run()
+	battlefield.get_node("RunState").free()
+	var runs: int = SaveManager.get_section(SaveManager.PROFILE)["stats"]["total_runs"]
+	GameState.abandon_run()
+	_check(GameState.current == GameState.AppState.RUN_END and _outro(battlefield) == null, "a run that could not be counted shows no number")
+	_check(await _wait_for_summary(), "and still reaches the summary")
+	_check(SaveManager.get_section(SaveManager.PROFILE)["stats"]["total_runs"] == runs, "the number of runs stays")
 
 
 ## A battlefield with nothing but a fortress and the state of the run, as the current screen.

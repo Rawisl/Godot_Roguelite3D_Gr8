@@ -234,7 +234,8 @@ func _get_run_state() -> RunState:
 func _on_run_ended(end_type: StringName, summary: Dictionary) -> void:
 	last_run_end_type = end_type
 	last_run_summary = summary
-	var has_summary := not bool(summary.get("training", false)) and not bool(summary.get("tutorial", false))
+	# Empty when the run had no state to settle: nothing was counted, so there is no number to show.
+	var has_summary := not summary.is_empty() and not bool(summary.get("training", false)) and not bool(summary.get("tutorial", false))
 	var battlefield := get_tree().current_scene
 	var fortress := battlefield.find_child("Fortress", true, false) as Node3D if battlefield else null
 	# An abandoned run leaves the town to the enemy, so the fortress falls there as well.
