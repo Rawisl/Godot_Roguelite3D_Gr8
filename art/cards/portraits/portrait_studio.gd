@@ -18,6 +18,7 @@ const MODELS := {
 	&"bulwark": "res://contents/assets/characters/enemy and boss/boss_bulwark_model.tscn",
 	&"skeletal_centipede":
 			"res://contents/assets/characters/enemy and boss/skeletal_centipede/skeletal_centipede_model.tscn",
+	&"necromancer": "res://entities/enemy/necromancer/necromancer_model.tscn",
 }
 ## Share of the model's height shown, from the top: a bust rather than the whole body.
 const DEFAULT_CROP := 0.45
@@ -25,13 +26,13 @@ const DEFAULT_CROP := 0.45
 const CROP := {&"rider": 0.7, &"skeletal_centipede": 0.8, &"bulwark": 0.6}
 ## Per model, to fix a portrait by hand:
 ## ZOOM above 1 makes the model bigger in the picture, below 1 smaller.
-const ZOOM := {&"rider": 1.25, &"skeletal_centipede": 1.1, &"bulwark": 1.55, &"sniper": 0.8}
+const ZOOM := {&"rider": 1.25, &"skeletal_centipede": 1.1, &"bulwark": 1.55, &"sniper": 0.8, &"necromancer": 0.75}
 ## RAISE moves the model up in the picture (negative moves it down), as a share of the picture's
 ## height: 0.1 lifts it by a tenth.
 ## SHIFT moves the model right in the picture (negative moves it left), as a share of the
 ## picture's width.
 const SHIFT := {&"skeletal_centipede": -0.3}
-const RAISE := {&"brute": 0.3, &"captain": 0.3, &"knight": 0.3, &"assassin": 0.3, &"rider": 0.08, &"bulwark": 0.2, &"sniper": 0.3, &"undead": 0.1, &"suicide_squad": 0.1}
+const RAISE := {&"brute": 0.3, &"captain": 0.3, &"knight": 0.3, &"assassin": 0.3, &"rider": 0.08, &"bulwark": 0.2, &"sniper": 0.3, &"undead": 0.1, &"suicide_squad": 0.1, &"necromancer": 0.1}
 ## Turn of the model towards the camera, in degrees, so it stands three-quarters on.
 const TURN := 28.0
 const OUT_DIR := "res://art/cards/portraits/"
